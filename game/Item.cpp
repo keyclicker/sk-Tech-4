@@ -2111,7 +2111,7 @@ idItemRemover::Event_Trigger
 ================
 */
 void idItemRemover::Event_Trigger( idEntity *activator ) {
-	if ( activator->IsType( idPlayer::Type ) ) {
+	if ( activator && activator->IsType( idPlayer::Type ) ) {
 		RemoveItem( static_cast<idPlayer *>( activator ) );
 	}
 }
@@ -2224,7 +2224,7 @@ void idObjectiveComplete::Event_HideObjective( idEntity *e ) {
 		idVec3 v = player->GetPhysics()->GetOrigin();
 		v -= playerPos;
 		if ( v.Length() > 64.0f ) {
-			player->hud->HandleNamedEvent( "closeObjective" );
+			player->HudEvent( "closeObjective" );
 			PostEventMS( &EV_Remove, 0 );
 		} else {
 			PostEventMS( &EV_HideObjective, 100, player );

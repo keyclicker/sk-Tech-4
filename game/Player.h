@@ -600,6 +600,7 @@ public:
 	void Event_StopAudioLog();
 	void StartAudioLog();
 	void StopAudioLog();
+	void HudEvent( const char *name );
 	void ShowTip( const char *title, const char *tip, bool autoHide );
 	void HideTip();
 	bool IsTipVisible() { return tipUp; };

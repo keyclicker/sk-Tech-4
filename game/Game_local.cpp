@@ -3956,7 +3956,7 @@ idGameLocal::RequirementMet
 bool idGameLocal::RequirementMet(
 	idEntity *activator, const idStr &requiredItem, int removeItem ) {
 	if ( requiredItem.Length() ) {
-		if ( activator->IsType( idPlayer::Type ) ) {
+		if ( activator && activator->IsType( idPlayer::Type ) ) {
 			idPlayer *player = static_cast<idPlayer *>( activator );
 			idDict   *item = player->FindInventoryItem( requiredItem );
 			if ( item ) {

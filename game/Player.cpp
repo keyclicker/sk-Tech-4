@@ -2359,8 +2359,11 @@ void idPlayer::Restore( idRestoreGame *savefile ) {
 	inventory.Restore( savefile );
 	weapon.Restore( savefile );
 
-	for ( i = 0; i < inventory.emails.Num(); i++ ) {
-		GetPDA()->AddEmail( inventory.emails[i] );
+	const idDeclPDA *pda = GetPDA();
+	if ( pda ) {
+		for ( i = 0; i < inventory.emails.Num(); i++ ) {
+			pda->AddEmail( inventory.emails[i] );
+		}
 	}
 
 	savefile->ReadUserInterface( hud );
@@ -4321,7 +4324,11 @@ idPlayer::GiveSecurity
 ===============
 */
 void idPlayer::GiveSecurity( const char *security ) {
-	GetPDA()->SetSecurity( security );
+	const idDeclPDA *pda = GetPDA();
+	if ( pda ) {
+		pda->SetSecurity( security );
+	}
+
 	if ( hud ) {
 		hud->SetStateString( "pda_security", "1" );
 		hud->HandleNamedEvent( "securityPickup" );
@@ -4339,7 +4346,10 @@ void idPlayer::GiveEmail( const char *emailName ) {
 	}
 
 	inventory.emails.AddUnique( emailName );
-	GetPDA()->AddEmail( emailName );
+	const idDeclPDA *pda = GetPDA();
+	if ( pda ) {
+		pda->AddEmail( emailName );
+	}
 
 	if ( hud ) {
 		hud->HandleNamedEvent( "emailPickup" );
@@ -4396,7 +4406,9 @@ void idPlayer::GivePDA( const char *pdaName, idDict *item ) {
 			if ( !objectiveSystemOpen ) {
 				TogglePDA();
 			}
-			objectiveSystem->HandleNamedEvent( "showPDATip" );
+			if ( objectiveSystem ) {
+				objectiveSystem->HandleNamedEvent( "showPDATip" );
+			}
 			// ShowTip( spawnArgs.GetString( "text_infoTitle" ),
 			// spawnArgs.GetString( "text_firstPDA" ), true );
 		}
@@ -6294,11 +6306,15 @@ void idPlayer::SetCurrentHeartRate() {
 		if ( pct != zeroVol ) {
 			StartSound( "snd_heartbeat", SND_CHANNEL_HEART, SSF_PRIVATE_SOUND,
 				false, nullptr );
-			// modify just this channel to a custom volume
-			soundShaderParms_t parms;
-			memset( &parms, 0, sizeof( parms ) );
-			parms.volume = pct;
-			refSound.referenceSound->ModifySound( SND_CHANNEL_HEART, &parms );
+			// modify just this channel to a custom volume, there is none
+			// if the player never made a sound
+			if ( refSound.referenceSound ) {
+				soundShaderParms_t parms;
+				memset( &parms, 0, sizeof( parms ) );
+				parms.volume = pct;
+				refSound.referenceSound->ModifySound(
+					SND_CHANNEL_HEART, &parms );
+			}
 		}
 
 		lastHeartBeat = gameLocal.time;
@@ -6529,8 +6545,6 @@ void idPlayer::UpdatePDAInfo( bool updatePDASel ) {
 		return;
 	}
 
-	assert( hud );
-
 	int currentPDA = objectiveSystem->State().GetInt( "listPDA_sel_0", "0" );
 	if ( currentPDA == -1 ) {
 		currentPDA = 0;
@@ -6722,8 +6736,6 @@ void idPlayer::TogglePDA() {
 		return;
 	}
 
-	assert( hud );
-
 	if ( !objectiveSystemOpen ) {
 		int j, c = inventory.items.Num();
 		objectiveSystem->SetStateInt( "inv_count", c );
@@ -6775,8 +6787,8 @@ void idPlayer::TogglePDA() {
 		UpdatePDAInfo( false );
 		UpdateObjectiveInfo();
 		objectiveSystem->Activate( true, gameLocal.time );
-		hud->HandleNamedEvent( "pdaPickupHide" );
-		hud->HandleNamedEvent( "videoPickupHide" );
+		HudEvent( "pdaPickupHide" );
+		HudEvent( "videoPickupHide" );
 	} else {
 		inventory.selPDA = objectiveSystem->State().GetInt( "listPDA_sel_0" );
 		inventory.selVideo =
@@ -9193,14 +9205,12 @@ void idPlayer::AddAIKill() {
 		return;
 	}
 
-	assert( hud );
-
 	ammo_souls = idWeapon::GetAmmoNumForName( "ammo_souls" );
 	max_souls = inventory.MaxAmmoForAmmoClass( this, "ammo_souls" );
 	if ( inventory.ammo[ammo_souls] < max_souls ) {
 		inventory.ammo[ammo_souls]++;
 		if ( inventory.ammo[ammo_souls] >= max_souls ) {
-			hud->HandleNamedEvent( "soulCubeReady" );
+			HudEvent( "soulCubeReady" );
 			StartSound(
 				"snd_soulcube_ready", SND_CHANNEL_ANY, 0, false, nullptr );
 		}
@@ -10333,9 +10343,7 @@ idPlayer::StartAudioLog
 ===============
 */
 void idPlayer::StartAudioLog() {
-	if ( hud ) {
-		hud->HandleNamedEvent( "audioLogUp" );
-	}
+	HudEvent( "audioLogUp" );
 }
 
 /*
@@ -10344,8 +10352,20 @@ idPlayer::StopAudioLog
 ===============
 */
 void idPlayer::StopAudioLog() {
+	HudEvent( "audioLogDown" );
+}
+
+/*
+===============
+idPlayer::HudEvent
+
+Run a named event of the HUD. The player may have none: its def names it, and
+only the local player of a multiplayer game loads one.
+===============
+*/
+void idPlayer::HudEvent( const char *name ) {
 	if ( hud ) {
-		hud->HandleNamedEvent( "audioLogDown" );
+		hud->HandleNamedEvent( name );
 	}
 }
 
@@ -10358,9 +10378,11 @@ void idPlayer::ShowTip( const char *title, const char *tip, bool autoHide ) {
 	if ( tipUp ) {
 		return;
 	}
-	hud->SetStateString( "tip", tip );
-	hud->SetStateString( "tiptitle", title );
-	hud->HandleNamedEvent( "tipWindowUp" );
+	if ( hud ) {
+		hud->SetStateString( "tip", tip );
+		hud->SetStateString( "tiptitle", title );
+		hud->HandleNamedEvent( "tipWindowUp" );
+	}
 	if ( autoHide ) {
 		PostEventSec( &EV_Player_HideTip, 5.0f );
 	}
@@ -10373,7 +10395,7 @@ idPlayer::HideTip
 ===============
 */
 void idPlayer::HideTip() {
-	hud->HandleNamedEvent( "tipWindowDown" );
+	HudEvent( "tipWindowDown" );
 	tipUp = false;
 }
 
@@ -10392,7 +10414,7 @@ idPlayer::ShowObjective
 ===============
 */
 void idPlayer::ShowObjective( const char *obj ) {
-	hud->HandleNamedEvent( obj );
+	HudEvent( obj );
 	objectiveUp = true;
 }
 
@@ -10402,7 +10424,7 @@ idPlayer::HideObjective
 ===============
 */
 void idPlayer::HideObjective() {
-	hud->HandleNamedEvent( "closeObjective" );
+	HudEvent( "closeObjective" );
 	objectiveUp = false;
 }
 
