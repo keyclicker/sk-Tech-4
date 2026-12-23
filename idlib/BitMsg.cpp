@@ -243,23 +243,30 @@ void idBitMsg::WriteDelta( int oldValue, int newValue, int numBits ) {
 
 /*
 ================
+idBitMsg::WriteDeltaCounter
+
+Writes how many of the low bits have to be sent, 0 to numBits, and those.
+Nothing above them changed.
+================
+*/
+void idBitMsg::WriteDeltaCounter( int oldValue, int newValue, int numBits ) {
+	const dword allBits = ~0u >> ( 32 - numBits );
+	const int   count =
+		std::bit_width( (dword)( oldValue ^ newValue ) & allBits );
+
+	WriteBits( count, std::bit_width( (dword)numBits ) );
+	if ( count ) {
+		WriteBits( newValue & ( ~0u >> ( 32 - count ) ), count );
+	}
+}
+
+/*
+================
 idBitMsg::WriteDeltaByteCounter
 ================
 */
 void idBitMsg::WriteDeltaByteCounter( int oldValue, int newValue ) {
-	int i, x;
-
-	x = oldValue ^ newValue;
-	for ( i = 7; i > 0; i-- ) {
-		if ( x & ( 1 << i ) ) {
-			i++;
-			break;
-		}
-	}
-	WriteBits( i, 3 );
-	if ( i ) {
-		WriteBits( ( ( 1 << i ) - 1 ) & newValue, i );
-	}
+	WriteDeltaCounter( oldValue, newValue, 8 );
 }
 
 /*
@@ -268,19 +275,7 @@ idBitMsg::WriteDeltaShortCounter
 ================
 */
 void idBitMsg::WriteDeltaShortCounter( int oldValue, int newValue ) {
-	int i, x;
-
-	x = oldValue ^ newValue;
-	for ( i = 15; i > 0; i-- ) {
-		if ( x & ( 1 << i ) ) {
-			i++;
-			break;
-		}
-	}
-	WriteBits( i, 4 );
-	if ( i ) {
-		WriteBits( ( ( 1 << i ) - 1 ) & newValue, i );
-	}
+	WriteDeltaCounter( oldValue, newValue, 16 );
 }
 
 /*
@@ -289,19 +284,7 @@ idBitMsg::WriteDeltaLongCounter
 ================
 */
 void idBitMsg::WriteDeltaLongCounter( int oldValue, int newValue ) {
-	int i, x;
-
-	x = oldValue ^ newValue;
-	for ( i = 31; i > 0; i-- ) {
-		if ( x & ( 1 << i ) ) {
-			i++;
-			break;
-		}
-	}
-	WriteBits( i, 5 );
-	if ( i ) {
-		WriteBits( ( ( 1 << i ) - 1 ) & newValue, i );
-	}
+	WriteDeltaCounter( oldValue, newValue, 32 );
 }
 
 /*
@@ -319,7 +302,7 @@ bool idBitMsg::WriteDeltaDict( const idDict &dict, const idDict *base ) {
 			kv = dict.GetKeyVal( i );
 			basekv = base->FindKey( kv->GetKey() );
 			if ( basekv == nullptr
-				|| basekv->GetValue().Icmp( kv->GetValue() ) != 0 ) {
+				|| basekv->GetValue().Cmp( kv->GetValue() ) != 0 ) {
 				WriteString( kv->GetKey() );
 				WriteString( kv->GetValue() );
 				changed = true;
@@ -503,18 +486,28 @@ int idBitMsg::ReadDelta( int oldValue, int numBits ) const {
 
 /*
 ================
+idBitMsg::ReadDeltaCounter
+================
+*/
+int idBitMsg::ReadDeltaCounter( int oldValue, int numBits ) const {
+	const int count = ReadBits( std::bit_width( (dword)numBits ) );
+
+	// more than numBits is nothing that WriteDeltaCounter writes
+	if ( count <= 0 || count > numBits ) {
+		return oldValue;
+	}
+
+	const dword changedBits = ~0u >> ( 32 - count );
+	return ( oldValue & ~changedBits ) | ReadBits( count );
+}
+
+/*
+================
 idBitMsg::ReadDeltaByteCounter
 ================
 */
 int idBitMsg::ReadDeltaByteCounter( int oldValue ) const {
-	int i, newValue;
-
-	i = ReadBits( 3 );
-	if ( !i ) {
-		return oldValue;
-	}
-	newValue = ReadBits( i );
-	return ( ( oldValue & ~( ( 1 << i ) - 1 ) ) | newValue );
+	return ReadDeltaCounter( oldValue, 8 );
 }
 
 /*
@@ -523,14 +516,7 @@ idBitMsg::ReadDeltaShortCounter
 ================
 */
 int idBitMsg::ReadDeltaShortCounter( int oldValue ) const {
-	int i, newValue;
-
-	i = ReadBits( 4 );
-	if ( !i ) {
-		return oldValue;
-	}
-	newValue = ReadBits( i );
-	return ( ( oldValue & ~( ( 1 << i ) - 1 ) ) | newValue );
+	return ReadDeltaCounter( oldValue, 16 );
 }
 
 /*
@@ -539,14 +525,7 @@ idBitMsg::ReadDeltaLongCounter
 ================
 */
 int idBitMsg::ReadDeltaLongCounter( int oldValue ) const {
-	int i, newValue;
-
-	i = ReadBits( 5 );
-	if ( !i ) {
-		return oldValue;
-	}
-	newValue = ReadBits( i );
-	return ( ( oldValue & ~( ( 1 << i ) - 1 ) ) | newValue );
+	return ReadDeltaCounter( oldValue, 32 );
 }
 
 /*

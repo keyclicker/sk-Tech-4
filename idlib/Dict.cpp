@@ -655,7 +655,8 @@ idDict::Init
 ================
 */
 void idDict::Init() {
-	globalKeys.SetCaseSensitive( false );
+	// keys are found without case, but each keeps its spelling
+	globalKeys.SetCaseSensitive( true );
 	globalValues.SetCaseSensitive( true );
 }
 
