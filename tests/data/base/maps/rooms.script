@@ -1,0 +1,45 @@
+// What happens in the map: a walker crosses it, a platform moves, a figure
+// falls, a box gets kicked around
+
+float numTriggered;
+
+void triggered() {
+	numTriggered++;
+	sys.println( "trigger " + numTriggered );
+}
+
+void main() {
+	entity e;
+
+	// the stack comes down, once it has settled: boxes start by dropping to
+	// the floor
+	sys.wait( 0.5 );
+	$box_2.setLinearVelocity( '-120 30 60' );
+	$box_3.setAngularVelocity( '90 200 45' );
+
+	$platform.time( 2 );
+	$platform.accelTime( 0.5 );
+	$platform.decelTime( 0.5 );
+	$platform.moveToPos( '232 -96 64' );
+	sys.waitFor( $platform );
+	sys.println( "platform at " + $platform.getWorldOrigin() );
+
+	sys.wait( 1 );
+	sys.setSpawnArg( "name", "spawned" );
+	sys.setSpawnArg( "origin", '-128 64 80' );
+	sys.setSpawnArg( "model", "box_1" );
+	e = sys.spawn( "test_box" );
+	sys.wait( 0.5 );
+	e.setLinearVelocity( '100 20 50' );
+
+	sys.wait( 1 );
+	sys.radiusDamage( '-128 64 0', $null_entity, $null_entity, $null_entity,
+		"damage_test", 1 );
+
+	// the walker has arrived by now, and becomes a ragdoll
+	sys.wait( 3 );
+	sys.radiusDamage( $walker_1.getWorldOrigin(), $null_entity, $null_entity,
+		$null_entity, "damage_test", 1 );
+	sys.waitFrame();
+	$walker_1.setLinearVelocity( '-60 40 120' );
+}

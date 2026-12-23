@@ -110,6 +110,18 @@ node web/serve.mjs build/web-debug/www
 - `tests/idlib` expects today's behaviour. A checksum that fails after a
   refactoring means the behaviour changed: fix the code, not the number.
   Bugs that stay for now are in `docs/known-bugs.md`.
+- `tests/golden` runs the engine on `tests/data`, content of our own, and
+  compares with `tests/golden/expected` to the last bit. A change that is
+  meant: `GOLDEN_UPDATE=1 ctest --preset linux-release -R golden`, then
+  read the diff. The web build compares with the same files in Node.
+- A refactoring of game code must not change the simulation. Prove it on
+  the demo maps, 7 s in `linux-release`. The dumps are game data too:
+
+  ```sh
+  scripts/game_state.py run /tmp/before       # build of origin/master
+  scripts/game_state.py run /tmp/after --against /tmp/before
+  ```
+
 - New source files go into the `CMakeLists.txt` of their directory.
 - `base.so` and `d3xp.so` have their own copy of `idlib` and its state.
 - A dedicated server announces itself on the internet unless

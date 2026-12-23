@@ -1,0 +1,95 @@
+// The ragdoll of the figure
+
+articulatedFigure figure {
+
+	settings {
+		model			"figure"
+		skin			""
+		friction		0.01, 0.01, 0.8, 0.5
+		suspendSpeed	20, 30, 40, 60
+		noMoveTime		1
+		noMoveTranslation	10
+		noMoveRotation	10
+		minMoveTime		-1
+		maxMoveTime		-1
+		totalMass		80
+		contents		corpse
+		clipMask		solid, corpse
+		selfCollision	1
+	}
+
+	body "hips" {
+		joint			"origin"
+		mod				axis
+		model			box( ( -6, -9, -4 ), ( 6, 9, 5 ) )
+		origin			joint( "hips" )
+		density			0.2
+		friction		0.01, 0.01, 0.8
+		contents		corpse
+		clipMask		solid, corpse
+		selfCollision	1
+		containedJoints	"origin hips"
+	}
+
+	body "leg" {
+		joint			"leg"
+		mod				axis
+		model			cylinder( ( -5, -5, -36 ), ( 5, 5, -1 ), 6 )
+		origin			joint( "leg" )
+		density			0.2
+		contents		corpse
+		clipMask		solid, corpse
+		selfCollision	1
+		containedJoints	"leg"
+	}
+
+	body "chest" {
+		joint			"chest"
+		mod				axis
+		model			box( ( -6, -10, 0 ), ( 6, 10, 13 ) )
+		origin			joint( "chest" )
+		density			0.2
+		contents		corpse
+		clipMask		solid, corpse
+		selfCollision	1
+		containedJoints	"chest"
+	}
+
+	body "head" {
+		joint			"head"
+		mod				axis
+		model			dodecahedron( ( -6, -6, 1 ), ( 6, 6, 13 ) )
+		origin			joint( "head" )
+		density			0.2
+		contents		corpse
+		clipMask		solid, corpse
+		selfCollision	1
+		containedJoints	"head"
+	}
+
+	hinge "knee" {
+		body1			"leg"
+		body2			"hips"
+		anchor			joint( "leg" )
+		axis			( 0, 1, 0 )
+		limit			0, 80, 0
+		friction		0.5
+	}
+
+	universalJoint "waist" {
+		body1			"chest"
+		body2			"hips"
+		anchor			joint( "chest" )
+		shafts			( 0, 0, 1 ), ( 0, 0, -1 )
+		pyramidLimit	( 0, 0, 1 ), 60, 30, 0
+		friction		0.5
+	}
+
+	ballAndSocketJoint "neck" {
+		body1			"head"
+		body2			"chest"
+		anchor			joint( "head" )
+		coneLimit		( 0, 0, 1 ), 45, ( 0, 0, 1 )
+		friction		0.5
+	}
+}

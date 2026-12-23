@@ -1,0 +1,14 @@
+// A figure of four boxes, good enough for a player, a monster and a ragdoll
+
+model figure {
+	mesh	models/figure/figure.md5mesh
+
+	channel	torso ( *chest )
+	channel	legs ( *origin -*chest )
+
+	anim	idle		models/figure/idle.md5anim
+	anim	walk		models/figure/walk.md5anim {
+		frame 3		object_call footstep
+	}
+	anim	af_pose		models/figure/pose.md5anim
+}

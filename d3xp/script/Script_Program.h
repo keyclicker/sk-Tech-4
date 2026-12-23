@@ -488,6 +488,8 @@ public:
 	int											CalculateChecksum( void ) const;		// Used to insure program code has not
 																						//    changed between savegames
 
+	int											VariablesChecksum( void ) const;		// of the values of all globals
+
 	void										Startup( const char *defaultScript );
 	void										Restart( void );
 	bool										CompileText( const char *source, const char *text, bool console );
@@ -538,6 +540,15 @@ public:
 	
 	int											NumFilenames( void ) { return fileList.Num( ); }
 };
+
+/*
+================
+idProgram::VariablesChecksum
+================
+*/
+ID_INLINE int idProgram::VariablesChecksum( void ) const {
+	return MD4_BlockChecksum( variables, numVariables );
+}
 
 /*
 ================

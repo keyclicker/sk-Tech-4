@@ -1,0 +1,275 @@
+Version 2
+// Two rooms with a doorway between them, and things that move in them.
+// Our own work, like all of tests/data
+// the world
+{
+"classname" "worldspawn"
+// floor
+{
+ brushDef3
+ {
+  ( 0 0 -1 -16 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/floor" 0 0 0
+  ( 0 -1 0 -128 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -128 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 -272 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// ceiling
+{
+ brushDef3
+ {
+  ( 0 0 -1 128 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -144 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -128 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -128 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 -272 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// west
+{
+ brushDef3
+ {
+  ( 0 0 -1 -16 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -144 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -144 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -144 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -272 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// east
+{
+ brushDef3
+ {
+  ( 0 0 -1 -16 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -144 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -144 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -144 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 272 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 -288 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// south
+{
+ brushDef3
+ {
+  ( 0 0 -1 -16 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -144 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -144 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 128 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 -272 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// north
+{
+ brushDef3
+ {
+  ( 0 0 -1 -16 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -144 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 128 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -144 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 -272 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// the wall between the rooms, left of the doorway
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -128 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -128 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 32 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 -16 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// right of it
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -128 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 32 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -128 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 -16 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// above it
+{
+ brushDef3
+ {
+  ( 0 0 -1 96 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -128 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -32 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -32 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 -16 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// the portal in the doorway
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( 0 0 1 -96 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( 0 -1 0 -32 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( 0 1 0 -32 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( -1 0 0 4 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/editor/visportal" 0 0 0
+  ( 1 0 0 -12 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+ }
+}
+// a step, low enough to climb
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -24 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/floor" 0 0 0
+  ( 0 -1 0 -128 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 64 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 192 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 -272 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+{
+ patchDef2
+ {
+  "textures/test/curve"
+  ( 3 3 0 0 0 )
+  (
+   ( ( 208 128 0 0 0 ) ( 208 128 64 0 1 ) ( 208 128 128 0 2 ) )
+   ( ( 208 64 0 1 0 ) ( 208 64 64 1 1 ) ( 208 64 128 1 2 ) )
+   ( ( 272 64 0 2 0 ) ( 272 64 64 2 1 ) ( 272 64 128 2 2 ) )
+  )
+ }
+}
+}
+{
+"classname" "light"
+"name" "light_1"
+"origin" "-128 0 96"
+"light_radius" "256 256 192"
+}
+{
+"classname" "light"
+"name" "light_2"
+"origin" "144 0 96"
+"light_radius" "256 256 192"
+}
+{
+"classname" "info_player_start"
+"name" "start"
+"origin" "-208 0 8"
+"angle" "0"
+}
+{
+"classname" "test_box"
+"name" "box_1"
+"model" "box_1"
+"origin" "96 64 40"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+{
+"classname" "test_box"
+"name" "box_2"
+"model" "box_2"
+"origin" "100 68 72"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+{
+"classname" "test_box"
+"name" "box_3"
+"model" "box_3"
+"origin" "92 60 104"
+"angle" "30"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -8.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -8.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -16.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -16.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -8.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -8.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+{
+"classname" "test_mover"
+"name" "platform"
+"model" "platform"
+"origin" "232 -96 32"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -4.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/floor" 0 0 0
+  ( 0 0 1 -4.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/floor" 0 0 0
+  ( 0 -1 0 -24.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/floor" 0 0 0
+  ( 0 1 0 -24.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/floor" 0 0 0
+  ( -1 0 0 -24.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/floor" 0 0 0
+  ( 1 0 0 -24.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/floor" 0 0 0
+ }
+}
+}
+{
+"classname" "test_trigger"
+"name" "trigger_1"
+"model" "trigger_1"
+"origin" "8 0 48"
+"call" "triggered"
+"anyTouch" "1"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -48.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 0 1 -48.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 -1 0 -32.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 1 0 -32.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( -1 0 0 -8.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 1 0 0 -8.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+ }
+}
+}
+{
+"classname" "test_ragdoll"
+"name" "ragdoll"
+"origin" "-64 -64 40"
+"angle" "45"
+}
+{
+"classname" "target_null"
+"name" "goal"
+"origin" "144 0 4"
+}
+{
+"classname" "test_walker"
+"name" "walker_1"
+"origin" "-128 -8 1"
+"angle" "90"
+"goal" "goal"
+}

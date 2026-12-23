@@ -1,0 +1,32 @@
+// Materials the engine asks for by name
+
+_default {
+	{
+		blend	diffusemap
+		map		_default
+	}
+}
+
+// the surface of a trace model
+_tracemodel {
+	collision
+}
+
+// a light without a texture gets one of these
+lights/defaultpointlight {
+	lightFalloffImage	_quadratic
+
+	{
+		map		_white
+		clamp
+	}
+}
+
+lights/defaultprojectedlight {
+	lightFalloffImage	_quadratic
+
+	{
+		map		_white
+		clamp
+	}
+}

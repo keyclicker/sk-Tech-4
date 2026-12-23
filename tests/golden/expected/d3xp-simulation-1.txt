@@ -1,0 +1,131 @@
+map maps/rooms.map time 1136 frame 71
+thread 1 frameCommands
+thread 2 main
+thread 3 walker_1
+thread 4 thread_4
+thread 5 thread_5
+thread 6 thread_6
+thread 7 player1
+thread 8 thread_8
+thread 9 thread_9
+thread 10 thread_10
+thread 11 thread_11
+entity 0 player1 idPlayer
+	health 100 hidden 0 think 0x7 args 0xd0e60c43
+	physics rest 0 contacts 4 contents 0x100
+	body 0 origin -208 0 0.249999881 axis 1 0 0  0 1 0  0 0 1 linear 0 0 0 angular 0 0 0
+	anim 1 idle since 0
+	anim 2 idle since 0
+	view 0 0 0
+	armor 50 weapons 0x1 ammo 0 12 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+	scriptobject player
+		AI_FORWARD 0
+		AI_BACKWARD 0
+		AI_STRAFE_LEFT 0
+		AI_STRAFE_RIGHT 0
+		AI_ATTACK_HELD 0
+		AI_WEAPON_FIRED 0
+		AI_JUMP 0
+		AI_DEAD 0
+		AI_CROUCH 0
+		AI_ONGROUND 1
+		AI_ONLADDER 0
+		AI_HARDLANDING 0
+		AI_SOFTLANDING 0
+		AI_RUN 0
+		AI_PAIN 0
+		AI_RELOAD 0
+		AI_TELEPORT 0
+		AI_TURN_LEFT 0
+		AI_TURN_RIGHT 0
+		numSteps 0
+entity 32 light_1 idLight
+	health 0 hidden 0 think 0x0 args 0x9c68f07b
+	physics rest 1 contacts 0 contents 0x0
+entity 33 light_2 idLight
+	health 0 hidden 0 think 0x0 args 0x878d3a89
+	physics rest 1 contacts 0 contents 0x0
+entity 34 start idPlayerStart
+	health 0 hidden 0 think 0x0 args 0xd3389ed6
+	physics rest 1 contacts 0 contents 0x0
+entity 35 box_1 idMoveable
+	health 0 hidden 0 think 0x0 args 0xedbe145b
+	physics rest 1 contacts 4 contents 0x1
+	body 0 origin 96 64 12.25 axis 1 0 0  0 1 0  0 0 1 linear 0 0 0 angular 0 0 0
+entity 36 box_2 idMoveable
+	health 0 hidden 0 think 0x0 args 0x7e6884c5
+	physics rest 1 contacts 4 contents 0x1
+	body 0 origin 99.8250427 68.0492554 36.5941887 axis 0.999981761 0.00127349468 0.00590742659  -0.00126635481 0.99999845 -0.00121224124  -0.00590896141 0.00120473816 0.999981821 linear 0 0 0 angular 0 0 0
+entity 37 box_3 idMoveable
+	health 0 hidden 0 think 0x2 args 0xf84da841
+	physics rest 0 contacts 0 contents 0x1
+	body 0 origin 94.2732239 25.5509186 45.8989258 axis -0.253861725 0.81609565 0.519174457  0.0804418698 -0.517085254 0.852145493  0.963889658 0.258090496 0.0656198934 linear 13.4683657 -173.168259 -209.223541 angular 5.58337593 4.01526737 4.51239347
+entity 38 platform idMover
+	health 0 hidden 0 think 0x2 args 0x544b709a
+	physics rest 0 contacts 0 contents 0x3
+	body 0 origin 232 -96 39.4105263 axis 1 0 -0  0 1 0  0 0 1 linear 0 0 21.0526314 angular -0 0 0
+entity 39 trigger_1 idTrigger_Multi
+	health 0 hidden 0 think 0x0 args 0x71703b7e
+	physics rest 1 contacts 0 contents 0x1000
+	body 0 origin 8 0 48 axis 1 0 0  0 1 0  0 0 1 linear 0 0 0 angular 0 0 0
+entity 40 ragdoll idAFEntity_Generic
+	health 0 hidden 0 think 0x6 args 0xe1c05480
+	physics rest 0 contacts 0 contents 0x400
+	body 0 origin -21.0346031 -82.4060364 13.8941259 axis -0.44754827 0.619140804 -0.645263672  -0.423753023 0.488577873 0.762709022  0.787485898 0.614781559 0.0437006094 linear -7.88096142 -3.5699451 -31.517416 angular 1.85474956 2.41720033 0.589786828
+	body 1 origin -40.5481377 -93.9732208 10.4795265 axis -0.278696299 0.730506301 -0.623449266  -0.422042519 0.489967376 0.762766063  0.86267519 0.475702167 0.171752617 linear -9.07748985 -8.74328423 -4.93399954 angular 1.8911531 2.32249045 0.662888885
+	body 2 origin -13.9976664 -73.1731415 15.0661898 axis -0.632831097 0.398906231 -0.6636253  -0.653401315 0.184733912 0.734125435  0.415441275 0.898191035 0.143740505 linear -11.4934797 -2.75954461 -23.9436111 angular 2.65947318 1.38313067 0.519219697
+	body 3 origin -9.43914127 -59.5194817 17.5296249 axis 0.972931087 -0.173854947 -0.152248666  -0.110935055 0.226579323 -0.967654467  0.202727914 0.958350778 0.201159447 linear -8.54461956 -12.9227533 66.8055573 angular 10.6718512 -1.38309062 -0.913327456
+entity 41 goal idTarget
+	health 0 hidden 0 think 0x0 args 0x5ed6aca9
+	physics rest 1 contacts 0 contents 0x0
+entity 42 walker_1 idAI
+	health 60 hidden 0 think 0x7 args 0x9b954d14
+	physics rest 0 contacts 4 contents 0x100
+	body 0 origin -46.1278687 1.78968942 0.25 axis 1 0 0  0 1 0  0 0 1 linear 79.9958572 -0.817981362 0 angular 0 0 0
+	anim 1 walk since 16
+	anim 2 walk since 16
+	scriptobject walker
+		AI_TALK 0
+		AI_DAMAGE 0
+		AI_PAIN 0
+		AI_SPECIAL_DAMAGE 0
+		AI_DEAD 0
+		AI_ENEMY_VISIBLE 0
+		AI_ENEMY_IN_FOV 0
+		AI_ENEMY_DEAD 0
+		AI_MOVE_DONE 0
+		AI_ONGROUND 1
+		AI_ACTIVATED 0
+		AI_FORWARD 1
+		AI_JUMP 0
+		AI_BLOCKED 0
+		AI_DEST_UNREACHABLE 0
+		AI_HIT_ENEMY 0
+		AI_OBSTACLE_IN_PATH 0
+		AI_PUSHED 0
+		numSteps 2
+entity 43 player1_weapon idWeapon
+	health 0 hidden 0 think 0x0 args 0x3bc5b11d
+	physics rest 1 contacts 0 contents 0x0
+	scriptobject weapon_thrower
+		WEAPON_ATTACK 0
+		WEAPON_RELOAD 0
+		WEAPON_NETRELOAD 0
+		WEAPON_NETENDRELOAD 0
+		WEAPON_NETFIRING 0
+		WEAPON_RAISEWEAPON 0
+		WEAPON_LOWERWEAPON 0
+entity 44 player1_weapon_worldmodel idAnimatedEntity
+	health 0 hidden 1 think 0x0 args 0x00000000
+	physics rest 1 contacts 0 contents 0x0
+entity 45 idBeam__45 idBeam
+	health 0 hidden 1 think 0x0 args 0x557e80a4
+	physics rest 1 contacts 0 contents 0x0
+entity 46 idBeam__46 idBeam
+	health 0 hidden 1 think 0x0 args 0xfb3df7b1
+	physics rest 1 contacts 0 contents 0x0
+entity 4094 idWorldspawn_worldspawn_4094 idWorldspawn
+	health 0 hidden 0 think 0x0 args 0x348aebc9
+	physics rest 1 contacts 0 contents 0x0
+random 0xfafd4ef5
+globals 0x964c4094

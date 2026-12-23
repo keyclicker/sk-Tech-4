@@ -1,0 +1,5 @@
+// the engine wants the multiplayer menu, even for one player
+
+windowDef Desktop {
+	rect	0, 0, 640, 480
+}

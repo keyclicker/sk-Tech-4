@@ -1,0 +1,280 @@
+// The script language: every kind of statement, and most of the opcodes.
+// The test compares the bytecode and what language_test prints.
+
+float	global_float = 4;
+string	global_string = "global";
+vector	global_vector = '1 2 3';
+boolean	global_boolean;		// takes no initial value
+
+namespace nested {
+	float value = 7;
+
+	float twice( float x ) {
+		return x * 2;
+	}
+}
+
+/*
+	objects
+*/
+
+object counter {
+	float	count;
+	string	label;
+	vector	place;
+	boolean	flag;
+	entity	who;
+
+	void	init();
+	void	destroy();
+	void	add( float amount );
+	float	get();
+	void	background( float times );
+};
+
+object loud_counter : counter {
+	void	init();
+	void	add( float amount );
+};
+
+void counter::init() {
+	label = "counter";
+	sys.println( "counter::init" );
+}
+
+void counter::destroy() {
+	sys.println( label + " destroyed at " + count );
+}
+
+void counter::add( float amount ) {
+	// there is no += for the variables of objects, but there is ++
+	count = count + amount;
+}
+
+float counter::get() {
+	return count;
+}
+
+void counter::background( float times ) {
+	while ( times > 0 ) {
+		times--;
+		add( 1 );
+		sys.waitFrame();
+	}
+	flag = true;
+}
+
+// the constructor of the base class runs first
+void loud_counter::init() {
+	label = "loud counter";
+	sys.println( "loud_counter::init" );
+}
+
+void loud_counter::add( float amount ) {
+	sys.println( label + " adds " + amount );
+	count = count + amount * 10;
+}
+
+/*
+	arithmetic
+*/
+
+void language_float() {
+	float a = 7;
+	float b = 2;
+
+	sys.println( "add " + ( a + b ) + " sub " + ( a - b ) + " mul " + ( a * b )
+		+ " div " + ( a / b ) + " mod " + ( a % b ) );
+	sys.println( "neg " + ( -a ) + " int " + int( ( a / b ) ) + " comp " + ( ~a ) );
+	sys.println( "and " + ( 6 & 3 ) + " or " + ( 6 | 3 ) );
+	sys.println( "precedence " + ( 1 + 2 * 3 - 4 / 2 ) );
+
+	a += 3;		sys.println( "+= " + a );
+	a -= 1;		sys.println( "-= " + a );
+	a *= b;		sys.println( "*= " + a );
+	a /= 4;		sys.println( "/= " + a );
+	a %= 3;		sys.println( "%= " + a );
+	a = 12;
+	a &= 6;		sys.println( "&= " + a );
+	a |= 3;		sys.println( "|= " + a );
+	a++;		sys.println( "++ " + a );
+	a--;		sys.println( "-- " + a );
+
+	sys.println( "compare " + ( a == 7 ) + ( a != 7 ) + ( a < 7 ) + ( a <= 7 )
+		+ ( a > 7 ) + ( a >= 7 ) );
+	sys.println( "logic " + ( a && b ) + ( a && 0 ) + ( a || 0 ) + ( !a ) );
+	sys.println( "divide by zero " + ( ( a / 0 ) > 1000000 ) );
+	sys.println( "fraction " + ( 1 / 3 ) + " large " + ( 1000000 * 3 ) );
+}
+
+void language_vector() {
+	vector v = '1 2 3';
+	vector w = '4 5 6';
+
+	sys.println( "add " + ( v + w ) + " sub " + ( v - w ) );
+	sys.println( "scale " + ( v * 2 ) + " " + ( 2 * v ) + " dot " + ( v * w ) );
+	sys.println( "neg " + ( -v ) + " not " + ( !v ) );
+	sys.println( "compare " + ( v == w ) + ( v != w ) + ( v == '1 2 3' ) );
+
+	v += w;		sys.println( "+= " + v );
+	v -= '1 1 1';	sys.println( "-= " + v );
+	v *= 0.5;	sys.println( "*= " + v );
+	v /= 2;		sys.println( "/= " + v );
+
+	v_x = 9;
+	sys.println( "members " + v_x + " " + v_y + " " + v_z );
+	sys.println( "cross " + sys.CrossProduct( '1 0 0', '0 1 0' )
+		+ " length " + sys.vecLength( '3 4 0' )
+		+ " normal " + sys.vecNormalize( '0 0 5' ) );
+	sys.println( "angles " + sys.VecToAngles( '0 1 0' )
+		+ " forward " + sys.angToForward( '0 90 0' ) );
+}
+
+void language_string() {
+	string s = "text";
+
+	sys.println( s + " " + 1.5 + " " + '1 2 3' );
+	sys.println( "compare " + ( s == "text" ) + ( s != "text" ) );
+
+	s = 12;					sys.println( "from float " + s );
+	s = '1.5 0 -1';			sys.println( "from vector " + s );
+	s = global_boolean;		sys.println( "from boolean " + s );
+
+	s = "abcdef";
+	sys.println( sys.strLength( s ) + sys.strLeft( s, 2 ) + sys.strRight( s, 2 )
+		+ sys.strSkip( s, 4 ) + sys.strMid( s, 1, 3 ) );
+	sys.println( "number " + ( sys.strToFloat( "2.5" ) + 1 ) );
+}
+
+/*
+	flow
+*/
+
+float recurse( float depth ) {
+	if ( depth <= 0 ) {
+		return 0;
+	}
+	return depth + recurse( depth - 1 );
+}
+
+void language_flow() {
+	float i;
+	string s;
+
+	for ( i = 0; i < 10; i++ ) {
+		if ( i == 2 ) {
+			continue;
+		} else if ( i == 6 ) {
+			break;
+		}
+		s = s + i;
+	}
+	sys.println( "for " + s );
+
+	s = "";
+	while ( i > 0 ) {
+		s = s + i;
+		i -= 2;
+	}
+	sys.println( "while " + s );
+
+	s = "";
+	do {
+		s = s + i;
+		i++;
+	} while ( i < 3 );
+	sys.println( "do " + s );
+
+	sys.println( "recurse " + recurse( 10 ) );
+	sys.println( "namespace " + nested::twice( nested::value ) );
+	sys.println( "globals " + global_float + global_string + global_vector );
+}
+
+/*
+	threads and objects
+*/
+
+void language_objects() {
+	entity e;
+	entity e2;
+	counter c;
+	loud_counter l;
+
+	sys.setSpawnArg( "scriptobject", "counter" );
+	sys.setSpawnArg( "name", "language_counter" );
+	e = sys.spawn( "test_scripted" );
+	c = e;
+
+	sys.setSpawnArg( "scriptobject", "loud_counter" );
+	sys.setSpawnArg( "name", "language_loud" );
+	e2 = sys.spawn( "test_scripted" );
+	l = e2;
+
+	c.add( 2 );
+	l.add( 3 );
+	c.count = c.count + 0.5;
+	c.count++;
+	c.place = '1 2 3';
+	c.who = e2;
+	c.label = c.get();
+	sys.println( "object " + c.label + " " + c.place + " " + ( !c.flag ) );
+	sys.println( "entities " + ( c.who == l ) + ( c == l ) + ( e == c )
+		+ ( e != $null_entity ) + c.who.getName() );
+
+	// a cast to an object the entity does not have
+	l = e;
+	sys.println( "bad cast " + ( !l ) );
+
+	thread c.background( 3 );
+	while ( !c.flag ) {
+		sys.waitFrame();
+	}
+	sys.println( "background " + c.get() );
+
+	c.remove();
+	sys.waitFrame();
+	c = sys.getEntity( "language_counter" );
+	sys.println( "removed " + ( !c ) );
+	e = sys.getEntity( "language_loud" );
+	e.remove();
+}
+
+float ticks;
+
+void ticker( float times ) {
+	sys.threadname( "ticker" );
+	while ( times > 0 ) {
+		sys.wait( 0.1 );
+		times--;
+		ticks++;
+	}
+}
+
+void language_threads() {
+	float number;
+	float start = sys.getTime();
+
+	number = thread ticker( 5 );
+	sys.waitForThread( number );
+	sys.println( "joined after " + ticks + " ticks and "
+		+ ( sys.getTime() - start ) + " s" );
+
+	thread ticker( 100 );
+	sys.wait( 0.25 );
+	sys.killthread( "ticker" );
+	sys.wait( 0.5 );
+	sys.println( "killed after " + ticks + " ticks" );
+}
+
+void language_test() {
+	global_boolean = true;
+	ticks = 0;
+
+	language_float();
+	language_vector();
+	language_string();
+	language_flow();
+	language_objects();
+	language_threads();
+	sys.println( "language_test done" );
+}

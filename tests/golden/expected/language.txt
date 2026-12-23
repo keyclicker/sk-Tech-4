@@ -1,0 +1,57 @@
+add 9 sub 5 mul 14 div 3.500000 mod 1
+neg -7 int 3 comp -8
+and 2 or 7
+precedence 5
++= 10
+-= 9
+*= 18
+/= 4.500000
+%= 1
+&= 4
+|= 7
+++ 8
+-- 7
+compare 100101
+logic 1010
+^3WARNING: ^1script/language.script(104): Thread 'ConsoleFunction_0': Divide by zero
+divide by zero 1
+fraction 0.333333 large 3000000
+add 5 7 9 sub -3 -3 -3
+scale 2 4 6 2 4 6 dot 32
+neg -1 -2 -3 not 0
+compare 011
++= 5 7 9
+-= 4 6 8
+*= 2 3 4
+/= 1 1.5 2
+members 9 1.500000 2
+cross 0 0 1 length 5 normal 0 0 1
+angles -0 90 0 forward -0 1 -0
+text 1.500000 1 2 3
+compare 10
+from float 12
+from vector 1.5 0 -1
+from boolean true
+6abefefbcd
+number 3.500000
+for 01345
+while 642
+do 012
+recurse 55
+namespace 14
+globals 4global1 2 3
+ adds 3
+object 2.500000 1 2 3 1
+entities 1011language_loud
+bad cast 1
+counter::init
+counter::init
+loud_counter::init
+background 5.500000
+counter destroyed at 5.500000
+removed 1
+loud counter destroyed at 30
+joined after 5 ticks and 0.560000 s
+trigger 1
+killed after 7 ticks
+language_test done

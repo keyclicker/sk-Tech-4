@@ -1,0 +1,61 @@
+// Materials of the test maps and models
+
+textures/test/wall {
+	{
+		blend	diffusemap
+		map		_white
+	}
+}
+
+textures/test/floor {
+	metal
+
+	{
+		blend	diffusemap
+		map		_white
+	}
+}
+
+textures/test/curve {
+	twosided
+
+	{
+		blend	diffusemap
+		map		_white
+	}
+}
+
+textures/test/box {
+	wood
+
+	{
+		blend	diffusemap
+		map		_white
+	}
+}
+
+models/test/figure {
+	flesh
+
+	{
+		blend	diffusemap
+		map		_white
+	}
+}
+
+// splits the world into areas
+textures/editor/visportal {
+	areaportal
+	noshadows
+}
+
+// the other sides of a portal
+textures/test/nodraw {
+	nonsolid
+	noshadows
+}
+
+textures/test/trigger {
+	trigger
+	noshadows
+}

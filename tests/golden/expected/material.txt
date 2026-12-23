@@ -1,0 +1,37 @@
+test/everything
+	state 2 description "a test"
+	contents 0x3 surface 0x107 sort 5 cull 2
+	coverage 2 deform 5 polygon offset 2 spectrum 3
+	stage 0 lighting 0 state 0x20165
+		condition 1 color 1.5 1 1 0.25
+		matrix 1 0 0.75 / 0 1 0.5
+	stage 1 lighting 0 state 0x20120
+		condition 1 color 1 1 1 1
+test/clip
+	state 2 description "<none>"
+	contents 0x39 surface 0x0 sort 4 cull 0
+	coverage 3 deform 0 polygon offset 0 spectrum 0
+test/syntax_error
+	state 1 description "<none>"
+	contents 0x1 surface 0x0 sort 4 cull 0
+	coverage 3 deform 0 polygon offset 0 spectrum 0
+	stage 0 lighting 0 state 0x165
+		condition 1 color 1 1 1 1
+textures/test/wall
+	state 2 description "<none>"
+	contents 0x3 surface 0x0 sort 0 cull 0
+	coverage 1 deform 0 polygon offset 0 spectrum 0
+	stage 0 lighting 1 state 0x20100
+		condition 1 color 1 1 1 1
+	stage 1 lighting 2 state 0x20100
+		condition 1 color 1 1 1 1
+textures/editor/visportal
+	state 2 description "<none>"
+	contents 0x100000 surface 0x0 sort 4 cull 0
+	coverage 3 deform 0 polygon offset 0 spectrum 0
+test/not_there
+	state 2 description "<none>"
+	contents 0x1 surface 0x0 sort 4 cull 0
+	coverage 3 deform 0 polygon offset 0 spectrum 0
+	stage 0 lighting 0 state 0x165
+		condition 1 color 1 1 1 0.5

@@ -1,0 +1,52 @@
+// Declarations for the tests of the parsers
+
+table test_ramp { { 0, 1 } }
+
+table test_steps { snap { 1, 0.25, 3, -2 } }
+
+table test_clamped { clamp { 0, 10, 20 } }
+
+test/everything
+{
+	// a comment, and a brace on its own line
+	description			"a test"
+	qer_editorimage		_white
+	glass
+	twosided
+	sort				close
+	polygonOffset		2
+	deform				move	parm3
+	noselfshadow
+	noimpact
+	spectrum			3
+	decalInfo			5 2 ( 1 1 1 1 ) ( 0 0 0 0 )
+
+	{
+		blend		blend
+		map			_white
+		rgb			0.5 + 0.25 * 2
+		red			time * 0.5
+		alpha		parm3 * test_ramp[ 0.25 ]
+		alphaTest	0.5
+		translate	time * 0.25, 1 - 0.5
+		if			( parm4 > 0 )
+	}
+	{
+		blend		add
+		map			_black
+		vertexColor
+		clamp
+		linear
+	}
+}
+
+test/syntax_error {
+	thisIsNoKeyword
+}
+
+test/clip {
+	playerclip
+	monsterclip
+	moveableclip
+	noshadows
+}

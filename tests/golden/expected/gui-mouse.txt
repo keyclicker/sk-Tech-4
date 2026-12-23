@@ -1,0 +1,33 @@
+move ""
+Button
+	rect = 300 200 100 50
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 1 1 1 1
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+state
+	text = Test Text!
+	name = a name
+	x = 10
+	y = 2.500000
+	log = activated
+press "pressed"
+release ""
+move away ""
+Button
+	rect = 300 200 100 50
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 1
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+state
+	text = Test Text!
+	name = a name
+	x = 10
+	y = 2.500000
+	log = activated
+	pressed = 1

@@ -1,0 +1,78 @@
+// Entities of the test maps
+
+entityDef test_box {
+	"spawnclass"		"idMoveable"
+	"density"			"0.1"
+	"friction"			"0.2"
+	"bouncyness"		"0.4"
+	"mass"				"40"
+}
+
+entityDef test_ragdoll {
+	"spawnclass"		"idAFEntity_Generic"
+	"model"				"figure"
+	"articulatedFigure"	"figure"
+}
+
+entityDef test_mover {
+	"spawnclass"		"idMover"
+}
+
+entityDef test_trigger {
+	"spawnclass"		"idTrigger_Multi"
+	"wait"				"1"
+}
+
+entityDef test_walker {
+	"spawnclass"		"idAI"
+	"scriptobject"		"walker"
+	"model"				"figure"
+	"ragdoll"			"figure"
+	"use_aas"			"aas_figure"
+	"health"			"60"
+	"mass"				"80"
+	"size"				"32 32 74"
+	"team"				"1"
+	"turn_rate"			"360"
+	"bone_focus"		"head"
+	"eye_height"		"66"
+}
+
+entityDef damage_test {
+	"damage"			"100"
+	"push"				"200"
+}
+
+entityDef test_scripted {
+	"spawnclass"		"idStaticEntity"
+}
+
+entityDef target_null {
+	"spawnclass"		"idTarget"
+}
+
+entityDef weapon_thrower {
+	"spawnclass"		"idItem"
+	"weapon_scriptobject"	"weapon_thrower"
+	"ammoType"			"ammo_balls"
+	"ammoRequired"		"1"
+	"clipSize"			"4"
+	"def_projectile"	"projectile_ball"
+}
+
+entityDef projectile_ball {
+	"spawnclass"		"idProjectile"
+	"mins"				"-3 -3 -3"
+	"maxs"				"3 3 3"
+	"velocity"			"600 0 0"
+	"angular_velocity"	"90 0 30"
+	"gravity"			"1"
+	"bounce"			"0.6"
+	"mass"				"5"
+	"linear_friction"	"0.1"
+	"angular_friction"	"0.2"
+	"contact_friction"	"0.2"
+	"fuse"				"2"
+	"detonate_on_fuse"	"1"
+	"def_damage"		"damage_test"
+}

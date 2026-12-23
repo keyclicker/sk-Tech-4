@@ -1,0 +1,80 @@
+// The only weapon, it throws balls. The boolean variables are those
+// idWeapon writes to.
+
+object weapon_thrower {
+	boolean	WEAPON_ATTACK;
+	boolean	WEAPON_RELOAD;
+	boolean	WEAPON_NETRELOAD;
+	boolean	WEAPON_NETENDRELOAD;
+	boolean	WEAPON_NETFIRING;
+	boolean	WEAPON_RAISEWEAPON;
+	boolean	WEAPON_LOWERWEAPON;
+
+	void	init();
+	void	Raise();
+	void	Lower();
+	void	Idle();
+	void	Fire();
+	void	Reload();
+	void	OwnerDied();
+	void	UpdateSkin();
+};
+
+void weapon_thrower::init() {
+	weaponState( "Raise", 0 );
+}
+
+void weapon_thrower::Raise() {
+	weaponRising();
+	sys.wait( 0.1 );
+	weaponState( "Idle", 0 );
+}
+
+void weapon_thrower::Lower() {
+	weaponLowering();
+	sys.wait( 0.1 );
+	weaponHolstered();
+
+	while ( !WEAPON_RAISEWEAPON ) {
+		sys.waitFrame();
+	}
+	weaponState( "Raise", 0 );
+}
+
+void weapon_thrower::Idle() {
+	weaponReady();
+
+	while ( 1 ) {
+		if ( WEAPON_LOWERWEAPON ) {
+			weaponState( "Lower", 0 );
+		}
+		if ( WEAPON_ATTACK ) {
+			if ( ammoInClip() > 0 ) {
+				weaponState( "Fire", 0 );
+			} else if ( ammoAvailable() > 0 ) {
+				weaponState( "Reload", 0 );
+			}
+		}
+		sys.waitFrame();
+	}
+}
+
+void weapon_thrower::Fire() {
+	launchProjectiles( 1, 2, 0, 1, 1 );
+	sys.wait( 0.25 );
+	weaponState( "Idle", 0 );
+}
+
+void weapon_thrower::Reload() {
+	weaponReloading();
+	sys.wait( 0.5 );
+	addToClip( clipSize() );
+	weaponState( "Idle", 0 );
+}
+
+void weapon_thrower::OwnerDied() {
+	weaponHolstered();
+}
+
+void weapon_thrower::UpdateSkin() {
+}

@@ -1,0 +1,6 @@
+skin test/box {
+	model	box_1
+
+	textures/test/box		textures/test/wall
+	*						textures/test/floor
+}

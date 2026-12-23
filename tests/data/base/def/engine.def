@@ -1,0 +1,80 @@
+// Definitions the engine asks for by name
+
+entityDef worldspawn {
+	"spawnclass"		"idWorldspawn"
+}
+
+entityDef light {
+	"spawnclass"		"idLight"
+}
+
+entityDef info_player_start {
+	"spawnclass"		"idPlayerStart"
+}
+
+entityDef aas_types {
+	"type0"				"aas_figure"
+}
+
+// the bounds of the figure
+entityDef aas_figure {
+	"mins"				"-16 -16 0"
+	"maxs"				"16 16 74"
+	"fileExtension"		"aas_figure"
+	"usePatches"		"0"
+	"writeBrushMap"		"0"
+	"playerFlood"		"0"
+	"allowSwimReachabilities"	"0"
+	"allowFlyReachabilities"	"0"
+	"gravity"			"0 0 -1066"
+	"maxStepHeight"		"18"
+	"maxBarrierHeight"	"32"
+	"maxWaterJumpHeight"	"20"
+	"maxFallHeight"		"64"
+	"minFloorCos"		"0.7"
+	"tt_barrierJump"	"100"
+	"tt_startCrouching"	"100"
+	"tt_waterJump"		"100"
+	"tt_startWalkOffLedge"	"100"
+}
+
+entityDef ammo_types {
+	"ammo_none"			"0"
+	"ammo_balls"		"1"
+}
+
+entityDef ammo_names {
+	"ammo_balls"		"balls"
+}
+
+entityDef player_doommarine {
+	"spawnclass"		"idPlayer"
+	"scriptobject"		"player"
+	"model"				"figure"
+	"ragdoll"			"figure"
+	"health"			"100"
+	"mass"				"80"
+	"bone_hips"			"hips"
+	"bone_chest"		"chest"
+	"bone_head"			"head"
+	"bone_focus"		"head"
+
+	"weapon"			"weapon_thrower"
+	"def_weapon0"		"weapon_thrower"
+	"weapon0_best"		"1"
+	"current_weapon"	"0"
+	"ammo_balls"		"20"
+}
+
+// what falling hard does
+entityDef damage_fatalfall {
+	"damage"			"1000"
+}
+
+entityDef damage_hardfall {
+	"damage"			"25"
+}
+
+entityDef damage_softfall {
+	"damage"			"10"
+}

@@ -1,0 +1,106 @@
+// What the GUI parser and its expressions can do, the test reads the
+// variables of the windows back
+
+#define GRAY	0.5, 0.5, 0.5, 1
+
+windowDef Desktop {
+	rect		0, 0, 640, 480
+	backcolor	0, 0, 0, 1
+
+	float		counter		2
+	definefloat	"scale"		0.5
+	definevec4	"tint"		1, 0.5, 0.25, 1
+
+	onActivate {
+		set "gui::log" "activated" ;
+		set "counter" "3" ;
+		transition "Slider::rect" "0 0 10 10" "100 200 30 40" "1000" ;
+		resetTime "Clock" "0" ;
+	}
+
+	onNamedEvent swap {
+		if ( "gui::swapped" == 0 ) {
+			set "gui::swapped" "1" ;
+			set "Label::text" "swapped" ;
+			set "Label::forecolor" "0 1 0 1" ;
+		} else if ( "gui::swapped" == 1 ) {
+			set "gui::swapped" "2" ;
+			set "Label::text" "$gui::name" ;
+		} else {
+			set "Label::visible" "0" ;
+		}
+	}
+
+	onNamedEvent command {
+		set "cmd" "play sound ; answer 42" ;
+	}
+
+	windowDef Arithmetic {
+		// rect is evaluated from left to right with the usual precedence
+		rect		1 + 2 * 3, ( 1 + 2 ) * 3, 100 / 8, 17 % 5
+		visible		1
+		backcolor	GRAY
+	}
+
+	windowDef State {
+		rect		"gui::x", "gui::y" + 10, "gui::x" * "gui::y", 5
+		visible		"gui::x" > 5 && "gui::y" < 5
+		text		"gui::name"
+		rotate		"gui::x" >= 10 ? 90 : 45
+	}
+
+	windowDef Logic {
+		rect		( 1 == 1 ), ( 1 != 1 ), ( 1 && 0 ), ( 1 || 0 )
+		visible		"gui::missing"
+		matcolor	( 2 <= 2 ), ( 2 >= 3 ), ( 2 < 3 ), ( 2 > 3 )
+	}
+
+	windowDef Table {
+		rect		test_ramp[ 0.5 ] * 100, test_steps[ 0.5 ] * 100, test_ramp[ "gui::x" / 40 ] * 100, test_steps[ 2 ]
+	}
+
+	windowDef Label {
+		rect		10, 10, 200, 20
+		text		"a label"
+		textscale	0.25
+		forecolor	1, 1, 1, 1
+	}
+
+	windowDef Slider {
+		rect		0, 0, 10, 10
+	}
+
+	windowDef Clock {
+		rect		0, 0, 1, 1
+		text		"start"
+
+		onTime 0 {
+			set "text" "tick 0" ;
+		}
+		onTime 200 {
+			set "text" "tick 200" ;
+			set "gui::ticks" "1" ;
+		}
+		onTime 400 {
+			set "text" "tick 400" ;
+			resetTime "0" ;
+		}
+	}
+
+	windowDef Button {
+		rect		300, 200, 100, 50
+		visible		1
+		backcolor	GRAY
+
+		onAction {
+			set "gui::pressed" "1" ;
+			set "cmd" "pressed" ;
+		}
+		onMouseEnter {
+			set "backcolor" "1 1 1 1" ;
+		}
+		onMouseExit {
+			set "backcolor" "0 0 0 1" ;
+		}
+	}
+}
