@@ -36,6 +36,21 @@ intact, stages 3-5 grow a successor.
 - A PR says what was run to check it, and what was not checked.
 - The lead reviews and squash merges.
 
-## Test content
+## Build and test
 
-The free Doom 3 demo lives in `~/assets/doom3-demo/`, outside git.
+```sh
+cmake --preset linux-asan && cmake --build --preset linux-asan -j12
+ctest --preset linux-asan
+
+ASAN_OPTIONS=handle_segv=2 build/linux-asan/sktech4-headless \
+	+set fs_basepath ~/assets/doom3-demo \
+	+map game/demo_mars_city1 +wait 300 +quit
+```
+
+- The free Doom 3 demo lives in `~/assets/doom3-demo/`, outside git.
+- A change to the engine or the game runs the demo map in `linux-asan`
+  before the PR, headless and with `sktech4ded`.
+- New source files go into the `CMakeLists.txt` of their directory.
+- `base.so` and `d3xp.so` have their own copy of `idlib` and its state.
+- A dedicated server announces itself on the internet unless
+  `net_LANServer` is 1.
