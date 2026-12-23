@@ -50,6 +50,9 @@ ASAN_OPTIONS=handle_segv=2 build/linux-asan/sktech4-headless \
 - The free Doom 3 demo lives in `~/assets/doom3-demo/`, outside git.
 - A change to the engine or the game runs the demo map in `linux-asan`
   before the PR, headless and with `sktech4ded`.
+- `sktech4ded` has no `map` command and still exits 0. Load a map with
+  `+set net_LANServer 1 +set si_map <map> +spawnServer`, then look for
+  `entities spawned` in the log. An exit code alone proves nothing.
 - New source files go into the `CMakeLists.txt` of their directory.
 - `base.so` and `d3xp.so` have their own copy of `idlib` and its state.
 - A dedicated server announces itself on the internet unless
