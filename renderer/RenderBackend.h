@@ -79,6 +79,11 @@ public:
 	virtual			~idBackendBuffer() = default;
 };
 
+enum class programType_t {
+	VERTEX,
+	FRAGMENT
+};
+
 class idRenderBackend {
 public:
 	virtual			~idRenderBackend() = default;
@@ -132,6 +137,11 @@ public:
 
 	// The current frame may still use the buffer.
 	virtual void	FreeBuffer( idBackendBuffer *buffer ) = 0;
+
+	// Compile an ARB program, from "!!ARB" to "END", into a slot of the
+	// shared table. Prints what is wrong with it and returns false.
+	virtual bool	LoadProgram( programType_t type, int program,
+						const char *text ) = 0;
 };
 
 // the one r_backend names, NULL before idRenderSystem::Init

@@ -25,6 +25,7 @@ target_sources( engine-sources INTERFACE
 	ModelDecal.cpp
 	ModelManager.cpp
 	ModelOverlay.cpp
+	Program.cpp
 	RenderEntity.cpp
 	RenderSystem.cpp
 	RenderSystem_init.cpp

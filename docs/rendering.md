@@ -115,7 +115,8 @@ public:
 	virtual void	FreeBuffer( idBackendBuffer *buffer ) = 0;
 
 	// ARB program text, by slot in the shared program table
-	virtual bool	LoadProgram( int program, const char *text ) = 0;
+	virtual bool	LoadProgram( programType_t type, int program,
+						const char *text ) = 0;
 
 	// May call back later. The pixels are those at the time of the call.
 	virtual void	ReadPixels( const pixelRect_t &rect,

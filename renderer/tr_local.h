@@ -1241,8 +1241,17 @@ DRAW_*
 void	R_InitGammaCorrection( void );
 void	RB_ARB2_CorrectGamma( void );
 void	RB_ARB2_DrawInteractions( void );
+
+/*
+============================================================
+
+PROGRAMS
+
+============================================================
+*/
+
 void	R_ReloadARBPrograms_f( const idCmdArgs &args );
-int		R_FindARBProgram( GLenum target, const char *program );
+int		R_FindARBProgram( programType_t type, const char *program );
 
 typedef enum {
 	PROG_INVALID,

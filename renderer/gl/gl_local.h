@@ -118,6 +118,9 @@ public:
 						const void *data, int bytes ) override;
 	void			FreeBuffer( idBackendBuffer *buffer ) override;
 
+	bool			LoadProgram( programType_t type, int program,
+						const char *text ) override;
+
 private:
 	// names to use again, OpenGL waits for the frames that use them
 	idList<idBackendBufferGL *>	freeBuffers;
