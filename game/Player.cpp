@@ -5156,13 +5156,16 @@ void idPlayer::UpdateWeapon() {
 
 	// always make sure the weapon is correctly setup before accessing it
 	if ( !weapon.GetEntity()->IsLinked() ) {
-		if ( idealWeapon != -1 ) {
-			animPrefix =
-				spawnArgs.GetString( va( "def_weapon%d", idealWeapon ) );
-			weapon.GetEntity()->GetWeaponDef(
-				animPrefix, inventory.clip[idealWeapon] );
-			assert( weapon.GetEntity()->IsLinked() );
-		} else {
+		if ( idealWeapon == -1 ) {
+			return;
+		}
+
+		animPrefix = spawnArgs.GetString( va( "def_weapon%d", idealWeapon ) );
+		weapon.GetEntity()->GetWeaponDef(
+			animPrefix, inventory.clip[idealWeapon] );
+
+		// the player has no weapon at all
+		if ( !weapon.GetEntity()->IsLinked() ) {
 			return;
 		}
 	}

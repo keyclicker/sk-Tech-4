@@ -449,20 +449,13 @@ idMoveable::EnableDamage
 ================
 */
 void idMoveable::EnableDamage( bool enable, float duration ) {
-#ifdef _D3XP
 	if ( canDamage == enable ) {
 		return;
 	}
-#endif
 
 	canDamage = enable;
 	if ( duration ) {
-#ifdef _D3XP
 		PostEventSec( &EV_EnableDamage, duration, enable ? 0.0f : 1.0f );
-#else
-		// the wrong way around: when the time is up, nothing changes
-		PostEventSec( &EV_EnableDamage, duration, ( !enable ) ? 0.0f : 1.0f );
-#endif
 	}
 }
 

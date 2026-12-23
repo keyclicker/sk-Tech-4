@@ -50,8 +50,7 @@ These have callers in the game or the engine.
 - `renderer/Image_init.cpp:735`: the fog image converts up to 366 to a
   byte, undefined.
 - `framework/Session.cpp:907`, `:1335`, `:2362`: a missing
-  `guis/map/loading.gui` or `guis/msg.gui` is a null pointer. So are the
-  multiplayer ones in `game/MultiplayerGame.cpp:165`-`:175`.
+  `guis/map/loading.gui` or `guis/msg.gui` is a null pointer.
 - `renderer/gl/draw_arb2.cpp:103` `RB_ARB2_DrawInteraction`: a light material
   without a falloff image crashes when it is bound.
 - `renderer/Image_process.cpp` `R_SetAlphaNormalDivergence`: integer
@@ -77,22 +76,17 @@ These have callers in the game or the engine.
   than glibc. `game/ai/AI.cpp:4812` compares such angles exactly and draws
   a random number if they differ, from there on everything drifts. A page
   and a native server predict differently, so may two versions of glibc.
-- `game/Moveable.cpp` `idMoveable::EnableDamage`, base game: a duration ends
-  with the same state it began with. The expansion has it fixed. **Pinned**
 - `game/ai/AAS_routing.cpp` `RemoveObstacle`: a handle is an index, and
   removing an obstacle moves the later ones down. With several
   `func_aas_obstacle` in a map the next one switched off can be the wrong
   one. A fix changes where monsters walk.
 - `game/physics/Clip.cpp` `TestHugeTranslation`, expansion: a move that is too
   long hits entity 0, a player, instead of the world. **Pinned**
-- `game/PlayerIcon.cpp`, base game: a spectator has a chat or lag icon in the
-  air. The expansion has it fixed.
 - `game/AF.cpp` `idAF::Load` compares the types of two enums that are not
   the same, so it deletes every slider and spring of an articulated figure
   that it has just made. A fix changes how figures with those move.
 - `game/Target.cpp` `idTarget_FadeSoundClass`, expansion: the volume is
   restored for class 0, not for the `fadeClass` that was faded.
-- `game/Player.cpp:4025`: a player without any weapon hits the assert.
 - `game/script/Script_Interpreter.cpp` `OP_UMOD_F`: `a %= 0` gives the
   divisor, `a % 0` gives `a`. **Pinned**
 - `game/script/Script_Interpreter.h` `GetScriptObject`: an entity whose
