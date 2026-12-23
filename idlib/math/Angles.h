@@ -59,7 +59,7 @@ public:
 	float yaw;
 	float roll;
 
-	idAngles();
+	idAngles() = default;
 	idAngles( float pitch, float yaw, float roll );
 	explicit idAngles( const idVec3 &v );
 
@@ -71,7 +71,8 @@ public:
 
 	// negate angles, in general not the inverse rotation
 	idAngles operator-() const;
-	idAngles &operator=( const idAngles &a );
+	idAngles( const idAngles &a ) = default;
+	idAngles &operator=( const idAngles &a ) = default;
 	idAngles operator+( const idAngles &a ) const;
 	idAngles &operator+=( const idAngles &a );
 	idAngles operator-( const idAngles &a ) const;
@@ -112,8 +113,6 @@ public:
 
 extern idAngles ang_zero;
 
-ID_INLINE idAngles::idAngles() = default;
-
 ID_INLINE idAngles::idAngles( float pitch, float yaw, float roll ) {
 	this->pitch = pitch;
 	this->yaw = yaw;
@@ -150,8 +149,6 @@ ID_INLINE float &idAngles::operator[]( int index ) {
 ID_INLINE idAngles idAngles::operator-() const {
 	return idAngles( -pitch, -yaw, -roll );
 }
-
-ID_INLINE idAngles &idAngles::operator=( const idAngles &a ) = default;
 
 ID_INLINE idAngles idAngles::operator+( const idAngles &a ) const {
 	return idAngles( pitch + a.pitch, yaw + a.yaw, roll + a.roll );

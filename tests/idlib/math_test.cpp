@@ -20,6 +20,22 @@
 */
 
 // monsters, particles and sounds play the same in a demo because of this
+// a struct of math types is cleared by T(), without a memset
+TEST( math, ValueInitialized ) {
+	struct state_t {
+		idVec3   origin;
+		idMat3   axis;
+		idBounds bounds;
+		idPlane  plane;
+	};
+	static const byte zeros[sizeof( state_t )] = {};
+
+	alignas( state_t ) byte memory[sizeof( state_t )];
+	memset( memory, 0xff, sizeof( memory ) );
+	new ( memory ) state_t();
+	CHECK( memcmp( memory, zeros, sizeof( memory ) ) == 0 );
+}
+
 TEST( math, RandomSequence ) {
 	idRandom         random( 0 );
 	static const int first[] = { 1, 3534, 1015, 14284 };

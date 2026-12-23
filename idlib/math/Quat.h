@@ -56,7 +56,7 @@ public:
 	float z;
 	float w;
 
-	idQuat();
+	idQuat() = default;
 	idQuat( float x, float y, float z, float w );
 
 	void Set( float x, float y, float z, float w );
@@ -64,7 +64,8 @@ public:
 	float operator[]( int index ) const;
 	float &operator[]( int index );
 	idQuat operator-() const;
-	idQuat &operator=( const idQuat &a );
+	idQuat( const idQuat &a ) = default;
+	idQuat &operator=( const idQuat &a ) = default;
 	idQuat operator+( const idQuat &a ) const;
 	idQuat &operator+=( const idQuat &a );
 	idQuat operator-( const idQuat &a ) const;
@@ -105,8 +106,6 @@ public:
 	idQuat &Slerp( const idQuat &from, const idQuat &to, float t );
 };
 
-ID_INLINE idQuat::idQuat() = default;
-
 ID_INLINE idQuat::idQuat( float x, float y, float z, float w ) {
 	this->x = x;
 	this->y = y;
@@ -127,8 +126,6 @@ ID_INLINE float &idQuat::operator[]( int index ) {
 ID_INLINE idQuat idQuat::operator-() const {
 	return idQuat( -x, -y, -z, -w );
 }
-
-ID_INLINE idQuat &idQuat::operator=( const idQuat &a ) = default;
 
 ID_INLINE idQuat idQuat::operator+( const idQuat &a ) const {
 	return idQuat( x + a.x, y + a.y, z + a.z, w + a.w );
@@ -302,7 +299,7 @@ public:
 	float y;
 	float z;
 
-	idCQuat();
+	idCQuat() = default;
 	idCQuat( float x, float y, float z );
 
 	void Set( float x, float y, float z );
@@ -328,8 +325,6 @@ public:
 	float *ToFloatPtr();
 	const char *ToString( int precision = 2 ) const;
 };
-
-ID_INLINE idCQuat::idCQuat() = default;
 
 ID_INLINE idCQuat::idCQuat( float x, float y, float z ) {
 	this->x = x;

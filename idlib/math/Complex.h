@@ -47,7 +47,7 @@ public:
 	float r; // real part
 	float i; // imaginary part
 
-	idComplex();
+	idComplex() = default;
 	idComplex( const float r, const float i );
 
 	void Set( const float r, const float i );
@@ -57,7 +57,8 @@ public:
 	float &operator[]( int index );
 
 	idComplex operator-() const;
-	idComplex &operator=( const idComplex &a );
+	idComplex( const idComplex &a ) = default;
+	idComplex &operator=( const idComplex &a ) = default;
 
 	idComplex operator*( const idComplex &a ) const;
 	idComplex operator/( const idComplex &a ) const;
@@ -105,8 +106,6 @@ public:
 extern idComplex complex_origin;
 #define complex_zero complex_origin
 
-ID_INLINE idComplex::idComplex() = default;
-
 ID_INLINE idComplex::idComplex( const float r, const float i ) {
 	this->r = r;
 	this->i = i;
@@ -134,8 +133,6 @@ ID_INLINE float &idComplex::operator[]( int index ) {
 ID_INLINE idComplex idComplex::operator-() const {
 	return idComplex( -r, -i );
 }
-
-ID_INLINE idComplex &idComplex::operator=( const idComplex &a ) = default;
 
 ID_INLINE idComplex idComplex::operator*( const idComplex &a ) const {
 	return idComplex( r * a.r - i * a.i, i * a.r + r * a.i );
