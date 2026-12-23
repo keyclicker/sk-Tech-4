@@ -1,3 +1,5 @@
+add_subdirectory( arb )
+
 target_sources( engine-sources INTERFACE
 	Cinematic.cpp
 	draw_arb2.cpp

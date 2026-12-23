@@ -75,7 +75,10 @@
 		{
 			"name": "linux-asan",
 			"inherits": "base",
-			"configurePreset": "linux-asan"
+			"configurePreset": "linux-asan",
+			"environment": {
+				"UBSAN_OPTIONS": "halt_on_error=1:print_stacktrace=1"
+			}
 		},
 		{
 			"name": "linux-static-game",

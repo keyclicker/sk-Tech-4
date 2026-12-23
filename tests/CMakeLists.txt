@@ -25,3 +25,5 @@ if( NOT SKTECH4_STATIC_GAME )
 			COMMAND sktech4-module-test $<TARGET_FILE:${game}> )
 	endforeach()
 endif()
+
+add_subdirectory( arb )

@@ -1,0 +1,77 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [ master ]
+
+permissions:
+  contents: read
+
+# A new push to a PR replaces the run before it, master keeps every run
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: ${{ matrix.preset }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { preset: linux-release, cc: gcc, cxx: g++ }
+          - { preset: linux-asan, cc: clang, cxx: clang++ }
+
+    env:
+      CC: ${{ matrix.cc }}
+      CXX: ${{ matrix.cxx }}
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 500M
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # CMake, Ninja and the compilers are in the runner's image
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ccache
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-${{ matrix.preset }}-${{ github.sha }}
+          restore-keys: ccache-${{ matrix.preset }}-
+
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }}
+
+      - name: Build
+        run: |
+          ccache --zero-stats
+          cmake --build --preset ${{ matrix.preset }}
+          ccache --show-stats
+
+      - name: Test
+        run: ctest --preset ${{ matrix.preset }}
+
+      # Called directly, not through ctest: there a missing browser is a
+      # skipped test, here it has to fail
+      - name: Test the WGSL in Chrome
+        if: matrix.preset == 'linux-release'
+        timeout-minutes: 5
+        env:
+          ARB_TEST_CHROMIUM: /usr/bin/google-chrome
+          ARB_TEST_SOFTWARE: 1
+          NODE_PATH: ${{ runner.temp }}/node_modules
+        run: |
+          npm install --prefix '${{ runner.temp }}' --ignore-scripts \
+            --no-audit --no-fund playwright-core@1.66.0
+          node tests/arb/webgpu_test.mjs build/linux-release/arb2wgsl
