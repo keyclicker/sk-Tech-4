@@ -5,13 +5,25 @@ add_executable( sktech4-tests
 	TestSystem.cpp
 	files_test.cpp
 	idlib_test.cpp
+	idlib/bounds_test.cpp
+	idlib/containers_test.cpp
+	idlib/curves_test.cpp
+	idlib/geometry_test.cpp
+	idlib/mapfile_test.cpp
+	idlib/math_test.cpp
+	idlib/matrix_test.cpp
+	idlib/message_test.cpp
+	idlib/parser_test.cpp
+	idlib/simd_test.cpp
+	idlib/strings_test.cpp
 	../framework/Compressor.cpp
 	../framework/File.cpp
 	../framework/Unzip.cpp
 )
 target_link_libraries( sktech4-tests PRIVATE idlib miniz stb )
 
-foreach( group heap containers parser message math files )
+foreach( group heap containers strings parser mapfile message math matrix
+		curves simd bounds geometry files )
 	add_test( NAME ${group} COMMAND sktech4-tests ${group}. )
 endforeach()
 
