@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __LIB_H__
-#define __LIB_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -60,8 +59,8 @@ public:
 	static class idFileSystem *fileSystem;
 	static int                 frameNumber;
 
-	static void Init( void );
-	static void ShutDown( void );
+	static void Init();
+	static void ShutDown();
 
 	// wrapper to idCommon functions
 	static void Error( const char *fmt, ... );
@@ -76,21 +75,17 @@ public:
 ==============================================================================
 */
 
-typedef unsigned char  byte;  // 8 bits
-typedef unsigned short word;  // 16 bits
-typedef unsigned int   dword; // 32 bits
-typedef unsigned int   uint;
-typedef unsigned long  ulong;
+using byte = unsigned char;  // 8 bits
+using word = unsigned short; // 16 bits
+using dword = unsigned int;  // 32 bits
+using uint = unsigned int;
+using ulong = unsigned long;
 
-typedef int qhandle_t;
+using qhandle_t = int;
 
 class idFile;
 class idVec3;
 class idVec4;
-
-#ifndef NULL
-#define NULL ( (void *)0 )
-#endif
 
 #ifndef BIT
 #define BIT( num ) ( 1 << ( num ) )
@@ -136,9 +131,9 @@ float LittleFloat( float l );
 void BigRevBytes( void *bp, int elsize, int elcount );
 void LittleRevBytes( void *bp, int elsize, int elcount );
 void LittleBitField( void *bp, int elsize );
-void Swap_Init( void );
+void Swap_Init();
 
-bool Swap_IsBigEndian( void );
+bool Swap_IsBigEndian();
 
 // for base64
 void SixtetsForInt( byte *out, int src );
@@ -252,5 +247,3 @@ ID_INLINE T Min( T x, T y ) {
 #include "BitMsg.h"
 #include "MapFile.h"
 #include "Timer.h"
-
-#endif /* !__LIB_H__ */

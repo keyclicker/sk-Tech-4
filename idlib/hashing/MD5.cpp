@@ -1,7 +1,6 @@
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 /*
    MD5 Message Digest Algorithm. (RFC1321)
@@ -27,11 +26,11 @@ will fill a supplied 16-byte array with the digest.
 */
 
 /* MD5 context. */
-typedef struct {
+struct MD5_CTX {
 	unsigned int  state[4];
 	unsigned int  bits[2];
 	unsigned char in[64];
-} MD5_CTX;
+};
 
 /* The four core functions - F1 is optimized somewhat */
 /* #define F1(x, y, z) (x & y | ~x & z) */
@@ -170,7 +169,7 @@ void MD5_Update( MD5_CTX *ctx, unsigned char const *buf, unsigned int len ) {
 	/* Update bitcount */
 
 	t = ctx->bits[0];
-	if ( ( ctx->bits[0] = t + ( (unsigned int)len << 3 ) ) < t ) {
+	if ( ( ctx->bits[0] = t + ( len << 3 ) ) < t ) {
 		ctx->bits[1]++; /* Carry from low to high */
 	}
 	ctx->bits[1] += len >> 29;

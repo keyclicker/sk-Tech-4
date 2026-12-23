@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -41,14 +40,6 @@ CLASS_DECLARATION( idPhysics_Base, idPhysics_RigidBody )
 END_CLASS
 
 const float STOP_SPEED = 10.0f;
-
-#undef RB_TIMINGS
-
-#ifdef RB_TIMINGS
-static int     lastTimerReset = 0;
-static int     numRigidBodies = 0;
-static idTimer timer_total, timer_collision;
-#endif
 
 /*
 ================
@@ -190,18 +181,9 @@ idPhysics_RigidBody::CheckForCollisions
 */
 bool idPhysics_RigidBody::CheckForCollisions(
 	const float deltaTime, rigidBodyPState_t &next, trace_t &collision ) {
-	// #define TEST_COLLISION_DETECTION
 	idMat3     axis;
 	idRotation rotation;
 	bool       collided = false;
-
-#ifdef TEST_COLLISION_DETECTION
-	bool startsolid;
-	if ( gameLocal.clip.Contents( current.i.position, clipModel,
-			 current.i.orientation, clipMask, self ) ) {
-		startsolid = true;
-	}
-#endif
 
 	TransposeMultiply( current.i.orientation, next.i.orientation, axis );
 	rotation = axis.ToRotation();
@@ -218,14 +200,6 @@ bool idPhysics_RigidBody::CheckForCollisions(
 		collided = true;
 	}
 
-#ifdef TEST_COLLISION_DETECTION
-	if ( gameLocal.clip.Contents( next.i.position, clipModel,
-			 next.i.orientation, clipMask, self ) ) {
-		if ( !startsolid ) {
-			int bah = 1;
-		}
-	}
-#endif
 	return collided;
 }
 
@@ -300,7 +274,7 @@ idPhysics_RigidBody::TestIfAtRest
   enough.
 ================
 */
-bool idPhysics_RigidBody::TestIfAtRest( void ) const {
+bool idPhysics_RigidBody::TestIfAtRest() const {
 	int            i;
 	float          gv;
 	idVec3         v, av, normal, point;
@@ -389,7 +363,7 @@ idPhysics_RigidBody::DropToFloorAndRest
   rest on the floor.
 ================
 */
-void idPhysics_RigidBody::DropToFloorAndRest( void ) {
+void idPhysics_RigidBody::DropToFloorAndRest() {
 	idVec3  down;
 	trace_t tr;
 
@@ -443,7 +417,7 @@ void idPhysics_RigidBody::DropToFloorAndRest( void ) {
 idPhysics_RigidBody::DebugDraw
 ================
 */
-void idPhysics_RigidBody::DebugDraw( void ) {
+void idPhysics_RigidBody::DebugDraw() {
 	if ( rb_showBodies.GetBool()
 		|| ( rb_showActive.GetBool() && current.atRest < 0 ) ) {
 		collisionModelManager->DrawModel( clipModel->Handle(),
@@ -476,12 +450,12 @@ void idPhysics_RigidBody::DebugDraw( void ) {
 idPhysics_RigidBody::idPhysics_RigidBody
 ================
 */
-idPhysics_RigidBody::idPhysics_RigidBody( void ) {
+idPhysics_RigidBody::idPhysics_RigidBody() {
 	// set default rigid body properties
 	SetClipMask( MASK_SOLID );
 	SetBouncyness( 0.6f );
 	SetFriction( 0.6f, 0.6f, 0.0f );
-	clipModel = NULL;
+	clipModel = nullptr;
 
 	memset( &current, 0, sizeof( current ) );
 
@@ -513,10 +487,6 @@ idPhysics_RigidBody::idPhysics_RigidBody( void ) {
 
 	hasMaster = false;
 	isOrientated = false;
-
-#ifdef RB_TIMINGS
-	lastTimerReset = 0;
-#endif
 }
 
 /*
@@ -524,10 +494,10 @@ idPhysics_RigidBody::idPhysics_RigidBody( void ) {
 idPhysics_RigidBody::~idPhysics_RigidBody
 ================
 */
-idPhysics_RigidBody::~idPhysics_RigidBody( void ) {
+idPhysics_RigidBody::~idPhysics_RigidBody() {
 	if ( clipModel ) {
 		delete clipModel;
-		clipModel = NULL;
+		clipModel = nullptr;
 	}
 	delete integrator;
 }
@@ -717,7 +687,7 @@ idClipModel *idPhysics_RigidBody::GetClipModel( int id ) const {
 idPhysics_RigidBody::GetNumClipModels
 ================
 */
-int idPhysics_RigidBody::GetNumClipModels( void ) const {
+int idPhysics_RigidBody::GetNumClipModels() const {
 	return 1;
 }
 
@@ -776,7 +746,7 @@ void idPhysics_RigidBody::SetBouncyness( const float b ) {
 idPhysics_RigidBody::Rest
 ================
 */
-void idPhysics_RigidBody::Rest( void ) {
+void idPhysics_RigidBody::Rest() {
 	current.atRest = gameLocal.time;
 	current.i.linearMomentum.Zero();
 	current.i.angularMomentum.Zero();
@@ -788,7 +758,7 @@ void idPhysics_RigidBody::Rest( void ) {
 idPhysics_RigidBody::DropToFloor
 ================
 */
-void idPhysics_RigidBody::DropToFloor( void ) {
+void idPhysics_RigidBody::DropToFloor() {
 	dropToFloor = true;
 	testSolid = true;
 }
@@ -798,7 +768,7 @@ void idPhysics_RigidBody::DropToFloor( void ) {
 idPhysics_RigidBody::NoContact
 ================
 */
-void idPhysics_RigidBody::NoContact( void ) {
+void idPhysics_RigidBody::NoContact() {
 	noContact = true;
 }
 
@@ -807,7 +777,7 @@ void idPhysics_RigidBody::NoContact( void ) {
 idPhysics_RigidBody::Activate
 ================
 */
-void idPhysics_RigidBody::Activate( void ) {
+void idPhysics_RigidBody::Activate() {
 	current.atRest = -1;
 	self->BecomeActive( TH_PHYSICS );
 }
@@ -819,7 +789,7 @@ idPhysics_RigidBody::PutToRest
   put to rest untill something collides with this physics object
 ================
 */
-void idPhysics_RigidBody::PutToRest( void ) {
+void idPhysics_RigidBody::PutToRest() {
 	Rest();
 }
 
@@ -828,7 +798,7 @@ void idPhysics_RigidBody::PutToRest( void ) {
 idPhysics_RigidBody::EnableImpact
 ================
 */
-void idPhysics_RigidBody::EnableImpact( void ) {
+void idPhysics_RigidBody::EnableImpact() {
 	noImpact = false;
 }
 
@@ -837,7 +807,7 @@ void idPhysics_RigidBody::EnableImpact( void ) {
 idPhysics_RigidBody::DisableImpact
 ================
 */
-void idPhysics_RigidBody::DisableImpact( void ) {
+void idPhysics_RigidBody::DisableImpact() {
 	noImpact = true;
 }
 
@@ -939,10 +909,6 @@ bool idPhysics_RigidBody::Evaluate( int timeStepMSec, int endTimeMSec ) {
 		return true;
 	}
 
-#ifdef RB_TIMINGS
-	timer_total.Start();
-#endif
-
 	// move the rigid body velocity into the frame of a pusher
 	//	current.i.linearMomentum -= current.pushVelocity.SubVec3( 0 ) * mass;
 	//	current.i.angularMomentum -= current.pushVelocity.SubVec3( 1 ) *
@@ -955,16 +921,8 @@ bool idPhysics_RigidBody::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	// calculate next position and orientation
 	Integrate( timeStep, next );
 
-#ifdef RB_TIMINGS
-	timer_collision.Start();
-#endif
-
 	// check for collisions from the current to the next state
 	collided = CheckForCollisions( timeStep, next, collision );
-
-#ifdef RB_TIMINGS
-	timer_collision.Stop();
-#endif
 
 	// set the new state
 	current = next;
@@ -983,15 +941,8 @@ bool idPhysics_RigidBody::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	DebugDraw();
 
 	if ( !noContact ) {
-#ifdef RB_TIMINGS
-		timer_collision.Start();
-#endif
 		// get contacts
 		EvaluateContacts();
-
-#ifdef RB_TIMINGS
-		timer_collision.Stop();
-#endif
 
 		// check if the body has come to rest
 		if ( TestIfAtRest() ) {
@@ -1037,28 +988,6 @@ bool idPhysics_RigidBody::Evaluate( int timeStepMSec, int endTimeMSec ) {
 		Rest();
 	}
 
-#ifdef RB_TIMINGS
-	timer_total.Stop();
-
-	if ( rb_showTimings->integer == 1 ) {
-		gameLocal.Printf( "%12s: t %1.4f cd %1.4f\n", self->name.c_str(),
-			timer_total.Milliseconds(), timer_collision.Milliseconds() );
-		lastTimerReset = 0;
-	} else if ( rb_showTimings->integer == 2 ) {
-		numRigidBodies++;
-		if ( endTimeMSec > lastTimerReset ) {
-			gameLocal.Printf( "rb %d: t %1.4f cd %1.4f\n", numRigidBodies,
-				timer_total.Milliseconds(), timer_collision.Milliseconds() );
-		}
-	}
-	if ( endTimeMSec > lastTimerReset ) {
-		lastTimerReset = endTimeMSec;
-		numRigidBodies = 0;
-		timer_total.Clear();
-		timer_collision.Clear();
-	}
-#endif
-
 	return true;
 }
 
@@ -1074,7 +1003,7 @@ void idPhysics_RigidBody::UpdateTime( int endTimeMSec ) {}
 idPhysics_RigidBody::GetTime
 ================
 */
-int idPhysics_RigidBody::GetTime( void ) const {
+int idPhysics_RigidBody::GetTime() const {
 	return gameLocal.time;
 }
 
@@ -1139,7 +1068,7 @@ void idPhysics_RigidBody::AddForce(
 idPhysics_RigidBody::IsAtRest
 ================
 */
-bool idPhysics_RigidBody::IsAtRest( void ) const {
+bool idPhysics_RigidBody::IsAtRest() const {
 	return current.atRest >= 0;
 }
 
@@ -1148,7 +1077,7 @@ bool idPhysics_RigidBody::IsAtRest( void ) const {
 idPhysics_RigidBody::GetRestStartTime
 ================
 */
-int idPhysics_RigidBody::GetRestStartTime( void ) const {
+int idPhysics_RigidBody::GetRestStartTime() const {
 	return current.atRest;
 }
 
@@ -1157,7 +1086,7 @@ int idPhysics_RigidBody::GetRestStartTime( void ) const {
 idPhysics_RigidBody::IsPushable
 ================
 */
-bool idPhysics_RigidBody::IsPushable( void ) const {
+bool idPhysics_RigidBody::IsPushable() const {
 	return ( !noImpact && !hasMaster );
 }
 
@@ -1166,7 +1095,7 @@ bool idPhysics_RigidBody::IsPushable( void ) const {
 idPhysics_RigidBody::SaveState
 ================
 */
-void idPhysics_RigidBody::SaveState( void ) {
+void idPhysics_RigidBody::SaveState() {
 	saved = current;
 }
 
@@ -1175,7 +1104,7 @@ void idPhysics_RigidBody::SaveState( void ) {
 idPhysics_RigidBody::RestoreState
 ================
 */
-void idPhysics_RigidBody::RestoreState( void ) {
+void idPhysics_RigidBody::RestoreState() {
 	current = saved;
 
 	clipModel->Link( gameLocal.clip, self, clipModel->GetId(),
@@ -1386,8 +1315,8 @@ int idPhysics_RigidBody::ClipContents( const idClipModel *model ) const {
 			clipModel->GetAxis(), -1, model->Handle(), model->GetOrigin(),
 			model->GetAxis() );
 	} else {
-		return gameLocal.clip.Contents(
-			clipModel->GetOrigin(), clipModel, clipModel->GetAxis(), -1, NULL );
+		return gameLocal.clip.Contents( clipModel->GetOrigin(), clipModel,
+			clipModel->GetAxis(), -1, nullptr );
 	}
 }
 
@@ -1396,7 +1325,7 @@ int idPhysics_RigidBody::ClipContents( const idClipModel *model ) const {
 idPhysics_RigidBody::DisableClip
 ================
 */
-void idPhysics_RigidBody::DisableClip( void ) {
+void idPhysics_RigidBody::DisableClip() {
 	clipModel->Disable();
 }
 
@@ -1405,7 +1334,7 @@ void idPhysics_RigidBody::DisableClip( void ) {
 idPhysics_RigidBody::EnableClip
 ================
 */
-void idPhysics_RigidBody::EnableClip( void ) {
+void idPhysics_RigidBody::EnableClip() {
 	clipModel->Enable();
 }
 
@@ -1414,7 +1343,7 @@ void idPhysics_RigidBody::EnableClip( void ) {
 idPhysics_RigidBody::UnlinkClip
 ================
 */
-void idPhysics_RigidBody::UnlinkClip( void ) {
+void idPhysics_RigidBody::UnlinkClip() {
 	clipModel->Unlink();
 }
 
@@ -1423,7 +1352,7 @@ void idPhysics_RigidBody::UnlinkClip( void ) {
 idPhysics_RigidBody::LinkClip
 ================
 */
-void idPhysics_RigidBody::LinkClip( void ) {
+void idPhysics_RigidBody::LinkClip() {
 	clipModel->Link( gameLocal.clip, self, clipModel->GetId(),
 		current.i.position, current.i.orientation );
 }
@@ -1433,7 +1362,7 @@ void idPhysics_RigidBody::LinkClip( void ) {
 idPhysics_RigidBody::EvaluateContacts
 ================
 */
-bool idPhysics_RigidBody::EvaluateContacts( void ) {
+bool idPhysics_RigidBody::EvaluateContacts() {
 	idVec6 dir;
 	int    num;
 

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "DeviceContext.h"
 #include "Window.h"
@@ -71,7 +70,7 @@ idChoiceWindow::CommonInit
 void idChoiceWindow::CommonInit() {
 	currentChoice = 0;
 	choiceType = 0;
-	cvar = NULL;
+	cvar = nullptr;
 	liveUpdate = true;
 	choices.Clear();
 }
@@ -88,7 +87,7 @@ idChoiceWindow::idChoiceWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	CommonInit();
 }
 
-idChoiceWindow::~idChoiceWindow() {}
+idChoiceWindow::~idChoiceWindow() = default;
 
 void idChoiceWindow::RunNamedEvent( const char *eventName ) {
 	idStr event, group;
@@ -292,7 +291,7 @@ idWinVar *idChoiceWindow::GetWinVarByName(
 }
 
 // update the lists whenever the WinVar have changed
-void idChoiceWindow::UpdateChoicesAndVals( void ) {
+void idChoiceWindow::UpdateChoicesAndVals() {
 	idToken token;
 	idStr   str2, str3;
 	idLexer src;

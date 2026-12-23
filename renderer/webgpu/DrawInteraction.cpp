@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "webgpu_local.h"
 
@@ -135,7 +134,7 @@ static void DrawShadows( const drawSurf_t *surf ) {
 	frame.state.offsetFactor = r_shadowPolygonFactor.GetFloat();
 	frame.state.offsetUnits = -r_shadowPolygonOffset.GetFloat();
 
-	backEnd.currentSpace = NULL;
+	backEnd.currentSpace = nullptr;
 	for ( ; surf; surf = surf->nextOnLight ) {
 		DrawShadow( surf );
 	}
@@ -160,7 +159,7 @@ static void ResetStencil( const idScreenRect &scissor ) {
 	frame.state.stencil = stencilMode_t::RESET;
 
 	SetViewScissor( scissor );
-	frame.SetVertexes( vertexLayout_t::NONE, NULL );
+	frame.SetVertexes( vertexLayout_t::NONE, nullptr );
 	frame.SetUniforms( vec4_zero );
 	frame.Draw( BuiltinShader( builtin_t::FILL ), 3 );
 
@@ -282,7 +281,7 @@ static void DrawSurfaceInteractions( const drawSurf_t *surf ) {
 		test ? globalImages->specular2DTableImage
 			 : globalImages->specularTableImage );
 
-	backEnd.currentSpace = NULL;
+	backEnd.currentSpace = nullptr;
 	for ( ; surf; surf = surf->nextOnLight ) {
 		// this may cause DrawInteraction to be exacuted multiple times with
 		// different colors and images if the surface or light have multiple

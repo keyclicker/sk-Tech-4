@@ -31,8 +31,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef IDRECTANGLE_H_
-#define IDRECTANGLE_H_
+#pragma once
+
 //
 // simple rectangle
 //
@@ -115,7 +115,7 @@ public:
 	idRectangle &operator=( const idVec4 v );
 	int operator==( const idRectangle &a ) const;
 	float &operator[]( const int index );
-	char *String( void ) const;
+	char *String() const;
 	const idVec4 &ToVec4() const;
 };
 
@@ -187,7 +187,7 @@ ID_INLINE float &idRectangle::operator[]( int index ) {
 
 class idRegion {
 public:
-	idRegion() {};
+	idRegion() = default;
 
 	void Empty() { rects.Clear(); }
 
@@ -211,11 +211,9 @@ public:
 		if ( index >= 0 && index < rects.Num() ) {
 			return &rects[index];
 		}
-		return NULL;
+		return nullptr;
 	}
 
 protected:
 	idList<idRectangle> rects;
 };
-
-#endif

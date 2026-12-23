@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../sys_local.h"
 #include "../posix/posix_public.h"
@@ -50,15 +49,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-const char *Sys_DefaultBasePath( void ) {
+const char *Sys_DefaultBasePath() {
 	return WEB_BASE_PATH;
 }
 
-const char *Sys_DefaultSavePath( void ) {
+const char *Sys_DefaultSavePath() {
 	return WEB_SAVE_PATH;
 }
 
-const char *Sys_EXEPath( void ) {
+const char *Sys_EXEPath() {
 	return "";
 }
 
@@ -70,19 +69,19 @@ const char *Sys_EXEPath( void ) {
 ==============================================================================
 */
 
-cpuid_t Sys_GetProcessorId( void ) {
+cpuid_t Sys_GetProcessorId() {
 	return CPUID_GENERIC;
 }
 
-const char *Sys_GetProcessorString( void ) {
+const char *Sys_GetProcessorString() {
 	return "WebAssembly";
 }
 
-double Sys_GetClockTicks( void ) {
+double Sys_GetClockTicks() {
 	return emscripten_get_now();
 }
 
-double Sys_ClockTicksPerSecond( void ) {
+double Sys_ClockTicksPerSecond() {
 	return 1000.0;
 }
 
@@ -93,7 +92,7 @@ Sys_GetSystemRam
 in megabytes, what the heap may grow to
 ================
 */
-int Sys_GetSystemRam( void ) {
+int Sys_GetSystemRam() {
 	return (int)( emscripten_get_heap_max() >> 20 );
 }
 
@@ -113,28 +112,28 @@ void Sys_FPE_handler( int signum, siginfo_t *info, void *context ) {}
 ==============================================================================
 */
 
-void Sys_InitScanTable( void ) {}
+void Sys_InitScanTable() {}
 
 unsigned char Sys_GetConsoleKey( bool shifted ) {
 	return shifted ? '~' : '`';
 }
 
-void Sys_DoPreferences( void ) {}
+void Sys_DoPreferences() {}
 
 // a page has no terminal
-void Posix_InitConsoleInput( void ) {}
+void Posix_InitConsoleInput() {}
 
-void Posix_ShutdownConsoleInput( void ) {}
+void Posix_ShutdownConsoleInput() {}
 
-void Posix_ClearConsoleHistory( void ) {}
+void Posix_ClearConsoleHistory() {}
 
-char *Posix_ConsoleInput( void ) {
-	return NULL;
+char *Posix_ConsoleInput() {
+	return nullptr;
 }
 
-void tty_Hide( void ) {}
+void tty_Hide() {}
 
-void tty_Show( void ) {}
+void tty_Show() {}
 
 /*
 ==============================================================================
@@ -144,7 +143,7 @@ void tty_Show( void ) {}
 ==============================================================================
 */
 
-void Sys_Shutdown( void ) {
+void Sys_Shutdown() {
 	Posix_Shutdown();
 }
 
@@ -176,7 +175,7 @@ The browser calls it once per display refresh. The clock decides how many
 tics that is, none for most calls on a 144 Hz display.
 ================
 */
-static void Web_Frame( void ) {
+static void Web_Frame() {
 	common->Async();
 
 	if ( session->IsFrameReady() ) {
@@ -192,7 +191,7 @@ The browser's thread takes over: it calls Web_Frame for as long as the
 engine runs.
 ================
 */
-void Posix_StartAsyncThread( void ) {
+void Posix_StartAsyncThread() {
 	asyncThread.name = "main loop";
 	asyncThread.threadHandle = 1;
 

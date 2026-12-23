@@ -32,14 +32,16 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-typedef struct {
+#pragma once
+
+struct guiModelSurface_t {
 	const idMaterial *material;
 	float             color[4];
 	int               firstVert;
 	int               numVerts;
 	int               firstIndex;
 	int               numIndexes;
-} guiModelSurface_t;
+};
 
 class idGuiModel {
 public:

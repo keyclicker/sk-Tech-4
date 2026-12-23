@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -63,7 +62,7 @@ static void R_FinishDeform(
 	if ( drawSurf->material->ReceivesLighting() ) {
 		newTri->verts = ac;
 		R_DeriveTangents( newTri, false );
-		newTri->verts = NULL;
+		newTri->verts = nullptr;
 	}
 
 	newTri->ambientCache = vertexCache.AllocFrameTemp(
@@ -279,8 +278,8 @@ static void R_TubeDeform( drawSurf_t *surf ) {
 			idDrawVert *av1 = &ac[i1];
 			idDrawVert *av2 = &ac[i2];
 
-			*av1 = *(idDrawVert *)&tri->verts[i1];
-			*av2 = *(idDrawVert *)&tri->verts[i2];
+			*av1 = tri->verts[i1];
+			*av2 = tri->verts[i2];
 
 			l = 0.5 * lengths[j];
 
@@ -706,7 +705,6 @@ static void R_FlareDeform( drawSurf_t *surf ) {
 		ac[i].st[1] = 0.5;
 	}
 
-#if 1
 	// clang-format off
 	static glIndex_t triIndexes[18 * 3] = {
 		0, 4, 5,  0, 5, 6,  0, 6, 7,  0, 7, 1,  1, 7, 8,  1, 8, 9,
@@ -714,10 +712,6 @@ static void R_FlareDeform( drawSurf_t *surf ) {
 		14, 15, 3,  14, 3, 13,  13, 3, 2,  13, 2, 12,  12, 2, 11,  11, 2, 10
 	};
 	// clang-format on
-#else
-	newTri->numIndexes = 12;
-	static glIndex_t triIndexes[4 * 3] = { 0, 1, 2, 0, 2, 3, 0, 4, 5, 0, 5, 6 };
-#endif
 
 	memcpy( newTri->indexes, triIndexes, sizeof( triIndexes ) );
 
@@ -750,7 +744,7 @@ static void R_ExpandDeform( drawSurf_t *surf ) {
 
 	float dist = surf->shaderRegisters[surf->material->GetDeformRegister( 0 )];
 	for ( i = 0; i < tri->numVerts; i++ ) {
-		ac[i] = *(idDrawVert *)&tri->verts[i];
+		ac[i] = tri->verts[i];
 		ac[i].xyz = tri->verts[i].xyz + tri->verts[i].normal * dist;
 	}
 
@@ -783,7 +777,7 @@ static void R_MoveDeform( drawSurf_t *surf ) {
 
 	float dist = surf->shaderRegisters[surf->material->GetDeformRegister( 0 )];
 	for ( i = 0; i < tri->numVerts; i++ ) {
-		ac[i] = *(idDrawVert *)&tri->verts[i];
+		ac[i] = tri->verts[i];
 		ac[i].xyz[0] += dist;
 	}
 
@@ -831,7 +825,7 @@ static void R_TurbulentDeform( drawSurf_t *surf ) {
 		f = timeOfs + domain * f;
 		f += timeOfs;
 
-		ac[i] = *(idDrawVert *)&tri->verts[i];
+		ac[i] = tri->verts[i];
 
 		ac[i].st[0] += range * table->TableLookup( f );
 		ac[i].st[1] += range * table->TableLookup( f + tOfs );
@@ -851,12 +845,12 @@ AddTriangleToIsland_r
 #define MAX_EYEBALL_TRIS    10
 #define MAX_EYEBALL_ISLANDS 6
 
-typedef struct {
+struct eyeIsland_t {
 	int      tris[MAX_EYEBALL_TRIS];
 	int      numTris;
 	idBounds bounds;
 	idVec3   mid;
-} eyeIsland_t;
+};
 
 static void AddTriangleToIsland_r( const srfTriangles_t *tri, int triangleNum,
 	bool *usedList, eyeIsland_t *island ) {
@@ -1058,8 +1052,8 @@ Emit particles from the surface instead of drawing it
 =====================
 */
 static void R_ParticleDeform( drawSurf_t *surf, bool useArea ) {
-	const struct renderEntity_s *renderEntity = &surf->space->entityDef->parms;
-	const struct viewDef_s      *viewDef = tr.viewDef;
+	const struct renderEntity_t *renderEntity = &surf->space->entityDef->parms;
+	const struct viewDef_t      *viewDef = tr.viewDef;
 	const idDeclParticle        *particleSystem =
 		(idDeclParticle *)surf->material->GetDeformDecl();
 
@@ -1067,20 +1061,12 @@ static void R_ParticleDeform( drawSurf_t *surf, bool useArea ) {
 		return;
 	}
 
-#if 0
-	if ( renderEntity->shaderParms[SHADERPARM_PARTICLE_STOPTIME] && 
-		viewDef->renderView.time*0.001 >= renderEntity->shaderParms[SHADERPARM_PARTICLE_STOPTIME] ) {
-		// the entire system has faded out
-		return NULL;
-	}
-#endif
-
 	//
 	// calculate the area of all the triangles
 	//
 	int                   numSourceTris = surf->geo->numIndexes / 3;
 	float                 totalArea = 0;
-	float                *sourceTriAreas = NULL;
+	float                *sourceTriAreas = nullptr;
 	const srfTriangles_t *srcTri = surf->geo;
 
 	if ( useArea ) {

@@ -34,8 +34,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "../../idlib/precompiled.h"
 #include "posix_public.h"
 
-#include <string.h>
-#include <errno.h>
+#include <cstring>
+#include <cerrno>
 
 const int siglist[] = {
 	SIGHUP,
@@ -86,7 +86,7 @@ void Posix_ClearSigs() {
 
 	i = 0;
 	while ( siglist[i] != -1 ) {
-		if ( sigaction( siglist[i], &action, NULL ) != 0 ) {
+		if ( sigaction( siglist[i], &action, nullptr ) != 0 ) {
 			Sys_Printf( "Failed to reset %s handler: %s\n", signames[i],
 				strerror( errno ) );
 		}
@@ -149,12 +149,12 @@ void Posix_InitSigs() {
 	while ( siglist[i] != -1 ) {
 		if ( siglist[i] == SIGFPE ) {
 			action.sa_sigaction = Sys_FPE_handler;
-			if ( sigaction( siglist[i], &action, NULL ) != 0 ) {
+			if ( sigaction( siglist[i], &action, nullptr ) != 0 ) {
 				Sys_Printf(
 					"Failed to set SIGFPE handler: %s\n", strerror( errno ) );
 			}
 			action.sa_sigaction = sig_handler;
-		} else if ( sigaction( siglist[i], &action, NULL ) != 0 ) {
+		} else if ( sigaction( siglist[i], &action, nullptr ) != 0 ) {
 			Sys_Printf( "Failed to set %s handler: %s\n", signames[i],
 				strerror( errno ) );
 		}

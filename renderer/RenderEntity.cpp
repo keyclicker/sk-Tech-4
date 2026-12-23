@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -41,22 +40,22 @@ idRenderEntityLocal::idRenderEntityLocal() {
 	memset( &parms, 0, sizeof( parms ) );
 	memset( modelMatrix, 0, sizeof( modelMatrix ) );
 
-	world = NULL;
+	world = nullptr;
 	index = 0;
 	lastModifiedFrameNum = 0;
 	archived = false;
-	dynamicModel = NULL;
+	dynamicModel = nullptr;
 	dynamicModelFrameCount = 0;
-	cachedDynamicModel = NULL;
+	cachedDynamicModel = nullptr;
 	referenceBounds = bounds_zero;
 	viewCount = 0;
-	viewEntity = NULL;
+	viewEntity = nullptr;
 	visibleCount = 0;
-	decals = NULL;
-	overlay = NULL;
-	entityRefs = NULL;
-	firstInteraction = NULL;
-	lastInteraction = NULL;
+	decals = nullptr;
+	overlay = nullptr;
+	entityRefs = nullptr;
+	firstInteraction = nullptr;
+	lastInteraction = nullptr;
 	needsPortalSky = false;
 }
 
@@ -88,22 +87,22 @@ idRenderLightLocal::idRenderLightLocal() {
 	memset( frustumWindings, 0, sizeof( frustumWindings ) );
 
 	lightHasMoved = false;
-	world = NULL;
+	world = nullptr;
 	index = 0;
 	areaNum = 0;
 	lastModifiedFrameNum = 0;
 	archived = false;
-	lightShader = NULL;
-	falloffImage = NULL;
+	lightShader = nullptr;
+	falloffImage = nullptr;
 	globalLightOrigin = vec3_zero;
-	frustumTris = NULL;
+	frustumTris = nullptr;
 	numShadowFrustums = 0;
 	viewCount = 0;
-	viewLight = NULL;
-	references = NULL;
-	foggedPortals = NULL;
-	firstInteraction = NULL;
-	lastInteraction = NULL;
+	viewLight = nullptr;
+	references = nullptr;
+	foggedPortals = nullptr;
+	firstInteraction = nullptr;
+	lastInteraction = nullptr;
 }
 
 void idRenderLightLocal::FreeRenderLight() {}

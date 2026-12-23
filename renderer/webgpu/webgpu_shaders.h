@@ -2,8 +2,7 @@
 //
 // The files of shaders/, which CMake puts into the program.
 
-#ifndef __WEBGPU_SHADERS_H__
-#define __WEBGPU_SHADERS_H__
+#pragma once
 
 namespace webgpu {
 
@@ -24,5 +23,3 @@ extern const char *const stagecubeWgsl;
 extern const char *const toolWgsl;
 
 } // namespace webgpu
-
-#endif /* !__WEBGPU_SHADERS_H__ */

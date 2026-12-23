@@ -32,7 +32,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #ifdef _D3XP
 
@@ -64,11 +63,11 @@ END_CLASS
 idGrabber::idGrabber
 ==============
 */
-idGrabber::idGrabber( void ) {
-	dragEnt = NULL;
-	owner = NULL;
-	beam = NULL;
-	beamTarget = NULL;
+idGrabber::idGrabber() {
+	dragEnt = nullptr;
+	owner = nullptr;
+	beam = nullptr;
+	beamTarget = nullptr;
 	oldUcmdFlags = 0;
 	shakeForceFlip = false;
 	holdingAF = false;
@@ -85,14 +84,12 @@ idGrabber::idGrabber( void ) {
 idGrabber::~idGrabber
 ==============
 */
-idGrabber::~idGrabber( void ) {
+idGrabber::~idGrabber() {
 	StopDrag( true );
-	if ( beam ) {
-		delete beam;
-	}
-	if ( beamTarget ) {
-		delete beamTarget;
-	}
+
+	delete beam;
+
+	delete beamTarget;
 }
 
 /*
@@ -175,7 +172,7 @@ void idGrabber::Restore( idRestoreGame *savefile ) {
 idGrabber::Initialize
 ==============
 */
-void idGrabber::Initialize( void ) {
+void idGrabber::Initialize() {
 	if ( !gameLocal.isMultiplayer ) {
 		idDict args;
 
@@ -201,8 +198,8 @@ void idGrabber::Initialize( void ) {
 		endTime = 0;
 		dragTraceDist = MAX_DRAG_TRACE_DISTANCE;
 	} else {
-		beam = NULL;
-		beamTarget = NULL;
+		beam = nullptr;
+		beamTarget = nullptr;
 		endTime = 0;
 		dragTraceDist = MAX_DRAG_TRACE_DISTANCE;
 	};
@@ -374,7 +371,7 @@ void idGrabber::StopDrag( bool dropOnly ) {
 			ent->GetPhysics()->SetLinearVelocity( vec3_origin );
 			thePlayer->StartSoundShader(
 				declManager->FindSound( "grabber_maindrop" ),
-				SND_CHANNEL_WEAPON, 0, false, NULL );
+				SND_CHANNEL_WEAPON, 0, false, nullptr );
 
 			if ( ent->IsType( idExplodingBarrel::Type ) ) {
 				idExplodingBarrel *ebarrel =
@@ -390,7 +387,7 @@ void idGrabber::StopDrag( bool dropOnly ) {
 					* ent->GetPhysics()->GetMass() );
 			thePlayer->StartSoundShader(
 				declManager->FindSound( "grabber_release" ), SND_CHANNEL_WEAPON,
-				0, false, NULL );
+				0, false, nullptr );
 
 			// Orient projectiles away from the player
 			if ( ent->IsType( idProjectile::Type ) ) {
@@ -432,7 +429,7 @@ void idGrabber::StopDrag( bool dropOnly ) {
 	}
 
 	lastFiredTime = gameLocal.time;
-	dragEnt = NULL;
+	dragEnt = nullptr;
 	endTime = 0;
 }
 
@@ -681,7 +678,7 @@ int idGrabber::Update( idPlayer *player, bool hide ) {
 idGrabber::UpdateBeams
 ======================
 */
-void idGrabber::UpdateBeams( void ) {
+void idGrabber::UpdateBeams() {
 	jointHandle_t   muzzle_joint;
 	idVec3          muzzle_origin;
 	idMat3          muzzle_axis;
@@ -723,7 +720,7 @@ void idGrabber::UpdateBeams( void ) {
 idGrabber::ApplyShake
 ==============
 */
-void idGrabber::ApplyShake( void ) {
+void idGrabber::ApplyShake() {
 	float u = 1
 		- (float)( endTime - gameLocal.time )
 			/ ( g_grabberHoldSeconds.GetFloat() * 1000 );
@@ -751,7 +748,7 @@ void idGrabber::ApplyShake( void ) {
 			impulse.Set( 0, 0, -shakeForceMagnitude * u * mass );
 		}
 
-		dragEnt.GetEntity()->ApplyImpulse( NULL, 0, point, impulse );
+		dragEnt.GetEntity()->ApplyImpulse( nullptr, 0, point, impulse );
 	}
 }
 

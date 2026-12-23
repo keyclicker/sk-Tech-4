@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __GAME_WEAPON_H__
-#define __GAME_WEAPON_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -47,16 +46,16 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 extern const idEventDef EV_Weapon_State;
 #endif
 
-typedef enum {
+enum weaponStatus_t {
 	WP_READY,
 	WP_OUTOFAMMO,
 	WP_RELOAD,
 	WP_HOLSTERED,
 	WP_RISING,
 	WP_LOWERING
-} weaponStatus_t;
+};
 
-typedef int      ammo_t;
+using ammo_t = int;
 static const int AMMO_NUMTYPES = 16;
 
 class idPlayer;
@@ -67,7 +66,7 @@ static const int LIGHTID_VIEW_MUZZLE_FLASH = 100;
 class idMoveableItem;
 
 #ifdef _D3XP
-typedef struct {
+struct WeaponParticle_t {
 	char                  name[64];
 	char                  particlename[128];
 	bool                  active;
@@ -76,16 +75,16 @@ typedef struct {
 	bool                  smoke;    // Is this a smoke particle
 	const idDeclParticle *particle; // Used for smoke particles
 	idFuncEmitter        *emitter;  // Used for non-smoke particles
-} WeaponParticle_t;
+};
 
-typedef struct {
+struct WeaponLight_t {
 	char          name[64];
 	bool          active;
 	int           startTime;
 	jointHandle_t joint;
 	int           lightHandle;
 	renderLight_t light;
-} WeaponLight_t;
+};
 #endif
 
 class idWeapon : public idAnimatedEntity {
@@ -93,13 +92,13 @@ public:
 	CLASS_PROTOTYPE( idWeapon );
 
 	idWeapon();
-	virtual ~idWeapon();
+	~idWeapon() override;
 
 	// Init
-	void Spawn( void );
+	void Spawn();
 	void SetOwner( idPlayer *owner );
-	idPlayer *GetOwner( void );
-	virtual bool ShouldConstructScriptObjectAtSpawn( void ) const;
+	idPlayer *GetOwner();
+	bool ShouldConstructScriptObjectAtSpawn() const override;
 
 	static void CacheWeapon( const char *weaponName );
 
@@ -111,43 +110,43 @@ public:
 	void Restore( idRestoreGame *savefile );
 
 	// Weapon definition management
-	void Clear( void );
+	void Clear();
 	void GetWeaponDef( const char *objectname, int ammoinclip );
-	bool IsLinked( void );
-	bool IsWorldModelReady( void );
+	bool IsLinked();
+	bool IsWorldModelReady();
 
 	// GUIs
-	const char *Icon( void ) const;
-	void UpdateGUI( void );
+	const char *Icon() const;
+	void UpdateGUI();
 
-	virtual void SetModel( const char *modelname );
+	void SetModel( const char *modelname ) override;
 	bool GetGlobalJointTransform( bool viewModel,
 		const jointHandle_t jointHandle, idVec3 &offset, idMat3 &axis );
 	void SetPushVelocity( const idVec3 &pushVelocity );
-	bool UpdateSkin( void );
+	bool UpdateSkin();
 
 	// State control/player interface
-	void Think( void );
-	void Raise( void );
-	void PutAway( void );
-	void Reload( void );
-	void LowerWeapon( void );
-	void RaiseWeapon( void );
-	void HideWeapon( void );
-	void ShowWeapon( void );
-	void HideWorldModel( void );
-	void ShowWorldModel( void );
-	void OwnerDied( void );
-	void BeginAttack( void );
-	void EndAttack( void );
-	bool IsReady( void ) const;
-	bool IsReloading( void ) const;
-	bool IsHolstered( void ) const;
-	bool ShowCrosshair( void ) const;
+	void Think() override;
+	void Raise();
+	void PutAway();
+	void Reload();
+	void LowerWeapon();
+	void RaiseWeapon();
+	void HideWeapon();
+	void ShowWeapon();
+	void HideWorldModel();
+	void ShowWorldModel();
+	void OwnerDied();
+	void BeginAttack();
+	void EndAttack();
+	bool IsReady() const;
+	bool IsReloading() const;
+	bool IsHolstered() const;
+	bool ShowCrosshair() const;
 	idEntity *DropItem(
 		const idVec3 &velocity, int activateDelay, int removeDelay, bool died );
-	bool CanDrop( void ) const;
-	void WeaponStolen( void );
+	bool CanDrop() const;
+	void WeaponStolen();
 
 #ifdef _D3XP
 	weaponStatus_t GetStatus() { return status; };
@@ -155,17 +154,17 @@ public:
 #endif
 
 	// Script state management
-	virtual idThread *ConstructScriptObject( void );
-	virtual void DeconstructScriptObject( void );
+	idThread *ConstructScriptObject() override;
+	void DeconstructScriptObject() override;
 	void SetState( const char *statename, int blendFrames );
-	void UpdateScript( void );
-	void EnterCinematic( void );
-	void ExitCinematic( void );
-	void NetCatchup( void );
+	void UpdateScript();
+	void EnterCinematic();
+	void ExitCinematic();
+	void NetCatchup();
 
 	// Visual presentation
 	void PresentWeapon( bool showViewModel );
-	int GetZoomFov( void );
+	int GetZoomFov();
 	void GetWeaponAngleOffsets( int *average, float *scale, float *max );
 	void GetWeaponTimeOffsets( float *time, float *scale );
 	bool BloodSplat( float size );
@@ -174,20 +173,20 @@ public:
 	static ammo_t GetAmmoNumForName( const char *ammoname );
 	static const char *GetAmmoNameForNum( ammo_t ammonum );
 	static const char *GetAmmoPickupNameForNum( ammo_t ammonum );
-	ammo_t GetAmmoType( void ) const;
-	int AmmoAvailable( void ) const;
-	int AmmoInClip( void ) const;
-	void ResetAmmoClip( void );
-	int ClipSize( void ) const;
-	int LowAmmo( void ) const;
-	int AmmoRequired( void ) const;
+	ammo_t GetAmmoType() const;
+	int AmmoAvailable() const;
+	int AmmoInClip() const;
+	void ResetAmmoClip();
+	int ClipSize() const;
+	int LowAmmo() const;
+	int AmmoRequired() const;
 #ifdef _D3XP
 	int AmmoCount() const;
 	int GetGrabberState() const;
 #endif
 
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 	enum {
 		EVENT_RELOAD = idEntity::EVENT_MAXEVENTS,
@@ -195,9 +194,10 @@ public:
 		EVENT_CHANGESKIN,
 		EVENT_MAXEVENTS
 	};
-	virtual bool ClientReceiveEvent( int event, int time, const idBitMsg &msg );
+	bool ClientReceiveEvent(
+		int event, int time, const idBitMsg &msg ) override;
 
-	virtual void ClientPredictionThink( void );
+	void ClientPredictionThink() override;
 
 private:
 	// script control
@@ -363,38 +363,38 @@ private:
 	float weaponOffsetScale;
 
 	// flashlight
-	void AlertMonsters( void );
+	void AlertMonsters();
 
 	// Visual presentation
 	void InitWorldModel( const idDeclEntityDef *def );
-	void MuzzleFlashLight( void );
+	void MuzzleFlashLight();
 	void MuzzleRise( idVec3 &origin, idMat3 &axis );
-	void UpdateNozzleFx( void );
-	void UpdateFlashPosition( void );
+	void UpdateNozzleFx();
+	void UpdateFlashPosition();
 
 	// script events
-	void Event_Clear( void );
-	void Event_GetOwner( void );
+	void Event_Clear();
+	void Event_GetOwner();
 	void Event_WeaponState( const char *statename, int blendFrames );
 	void Event_SetWeaponStatus( float newStatus );
-	void Event_WeaponReady( void );
-	void Event_WeaponOutOfAmmo( void );
-	void Event_WeaponReloading( void );
-	void Event_WeaponHolstered( void );
-	void Event_WeaponRising( void );
-	void Event_WeaponLowering( void );
+	void Event_WeaponReady();
+	void Event_WeaponOutOfAmmo();
+	void Event_WeaponReloading();
+	void Event_WeaponHolstered();
+	void Event_WeaponRising();
+	void Event_WeaponLowering();
 	void Event_UseAmmo( int amount );
 	void Event_AddToClip( int amount );
-	void Event_AmmoInClip( void );
-	void Event_AmmoAvailable( void );
-	void Event_TotalAmmoCount( void );
-	void Event_ClipSize( void );
+	void Event_AmmoInClip();
+	void Event_AmmoAvailable();
+	void Event_TotalAmmoCount();
+	void Event_ClipSize();
 	void Event_PlayAnim( int channel, const char *animname );
 	void Event_PlayCycle( int channel, const char *animname );
 	void Event_AnimDone( int channel, int blendFrames );
 	void Event_SetBlendFrames( int channel, int blendFrames );
 	void Event_GetBlendFrames( int channel );
-	void Event_Next( void );
+	void Event_Next();
 	void Event_SetSkin( const char *skinname );
 	void Event_Flashlight( int enable );
 	void Event_GetLightParm( int parmnum );
@@ -403,22 +403,22 @@ private:
 		float parm0, float parm1, float parm2, float parm3 );
 	void Event_LaunchProjectiles( int num_projectiles, float spread,
 		float fuseOffset, float launchPower, float dmgPower );
-	void Event_CreateProjectile( void );
-	void Event_EjectBrass( void );
-	void Event_Melee( void );
-	void Event_GetWorldModel( void );
+	void Event_CreateProjectile();
+	void Event_EjectBrass();
+	void Event_Melee();
+	void Event_GetWorldModel();
 	void Event_AllowDrop( int allow );
-	void Event_AutoReload( void );
-	void Event_NetReload( void );
-	void Event_IsInvisible( void );
-	void Event_NetEndReload( void );
+	void Event_AutoReload();
+	void Event_NetReload();
+	void Event_IsInvisible();
+	void Event_NetEndReload();
 
 #ifdef _D3XP
 	idGrabber grabber;
 	int       grabberState;
 
 	void Event_Grabber( int enable );
-	void Event_GrabberHasTarget( void );
+	void Event_GrabberHasTarget();
 	void Event_GrabberSetGrabDistance( float dist );
 	void Event_LaunchProjectilesEllipse( int num_projectiles, float spreada,
 		float spreadb, float fuseOffset, float power );
@@ -436,16 +436,14 @@ private:
 #endif
 };
 
-ID_INLINE bool idWeapon::IsLinked( void ) {
+ID_INLINE bool idWeapon::IsLinked() {
 	return isLinked;
 }
 
-ID_INLINE bool idWeapon::IsWorldModelReady( void ) {
-	return ( worldModel.GetEntity() != NULL );
+ID_INLINE bool idWeapon::IsWorldModelReady() {
+	return ( worldModel.GetEntity() != nullptr );
 }
 
-ID_INLINE idPlayer *idWeapon::GetOwner( void ) {
+ID_INLINE idPlayer *idWeapon::GetOwner() {
 	return owner;
 }
-
-#endif /* !__GAME_WEAPON_H__ */

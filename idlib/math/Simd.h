@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MATH_SIMD_H__
-#define __MATH_SIMD_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -48,9 +47,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idSIMD {
 public:
-	static void Init( void );
+	static void Init();
 	static void InitProcessor( const char *module, bool forceGeneric );
-	static void Shutdown( void );
+	static void Shutdown();
 	static void Test_f( const class idCmdArgs &args );
 };
 
@@ -80,27 +79,27 @@ class idPlane;
 class idDrawVert;
 class idJointQuat;
 class idJointMat;
-struct dominantTri_s;
+struct dominantTri_t;
 
 const int MIXBUFFER_SAMPLES = 4096;
 
-typedef enum {
+enum speakerLabel {
 	SPEAKER_LEFT = 0,
 	SPEAKER_RIGHT,
 	SPEAKER_CENTER,
 	SPEAKER_LFE,
 	SPEAKER_BACKLEFT,
 	SPEAKER_BACKRIGHT
-} speakerLabel;
+};
 
 class idSIMDProcessor {
 public:
-	idSIMDProcessor( void ) { cpuid = CPUID_NONE; }
-	virtual ~idSIMDProcessor() {};
+	idSIMDProcessor() { cpuid = CPUID_NONE; }
+	virtual ~idSIMDProcessor() = default;
 
 	cpuid_t cpuid;
 
-	virtual const char *VPCALL GetName( void ) const = 0;
+	virtual const char *VPCALL GetName() const = 0;
 
 	virtual void VPCALL Add( float *dst, const float constant, const float *src,
 		const int count ) = 0;
@@ -254,7 +253,7 @@ public:
 	virtual void VPCALL DeriveTangents( idPlane *planes, idDrawVert *verts,
 		const int numVerts, const int *indexes, const int numIndexes ) = 0;
 	virtual void VPCALL DeriveUnsmoothedTangents( idDrawVert *verts,
-		const dominantTri_s *dominantTris, const int numVerts ) = 0;
+		const dominantTri_t *dominantTris, const int numVerts ) = 0;
 	virtual void VPCALL NormalizeTangents(
 		idDrawVert *verts, const int numVerts ) = 0;
 	virtual void VPCALL CreateTextureSpaceLightVectors( idVec3 *lightVectors,
@@ -294,5 +293,3 @@ public:
 
 // pointer to SIMD processor
 extern idSIMDProcessor *SIMDProcessor;
-
-#endif /* !__MATH_SIMD_H__ */

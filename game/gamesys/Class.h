@@ -40,8 +40,7 @@ run-time instancing of objects.
 
 */
 
-#ifndef __SYS_CLASS_H__
-#define __SYS_CLASS_H__
+#pragma once
 
 #include <type_traits>
 #include <utility>
@@ -53,7 +52,7 @@ extern const idEventDef EV_Remove;
 extern const idEventDef EV_SafeRemove;
 
 // calls the handler of an event on an object
-typedef void ( *eventCallback_t )( idClass *object, const intptr_t *args );
+using eventCallback_t = void ( * )( idClass *object, const intptr_t *args );
 
 template<class Type>
 struct idEventFunc {
@@ -81,7 +80,7 @@ a class may stand for an entity
 ================
 */
 template<typename type>
-consteval char idEventArgType( void ) {
+consteval char idEventArgType() {
 	using plain = std::remove_cvref_t<type>;
 
 	if constexpr ( std::is_same_v<plain, float> ) {
@@ -148,9 +147,9 @@ struct idEventHandler<handler> : idEventHandlerOf<handler, Type, args_t...> {};
 #define EVENT( event, function )                   \
 	{ &( event ), idEventHandler<&function>::Call, \
 		idEventHandler<&function>::argTypes },
-#define END_CLASS        \
-	{ NULL, NULL, NULL } \
-	}                    \
+#define END_CLASS                 \
+	{ nullptr, nullptr, nullptr } \
+	}                             \
 	;
 
 class idEventArg {
@@ -186,7 +185,7 @@ public:
 		type = D_EVENT_ENTITY;
 		value = reinterpret_cast<intptr_t>( data );
 	};
-	idEventArg( const struct trace_s *data ) {
+	idEventArg( const struct trace_t *data ) {
 		type = D_EVENT_TRACE;
 		value = reinterpret_cast<intptr_t>( data );
 	};
@@ -212,11 +211,11 @@ It prototypes variables used in class instanciation and type checking.
 Use this on single inheritance concrete classes only.
 ================
 */
-#define CLASS_PROTOTYPE( nameofclass )         \
-public:                                        \
-	static idTypeInfo Type;                    \
-	static idClass *CreateInstance( void );    \
-	virtual idTypeInfo *GetType( void ) const; \
+#define CLASS_PROTOTYPE( nameofclass )    \
+public:                                   \
+	static idTypeInfo Type;               \
+	static idClass *CreateInstance();     \
+	idTypeInfo *GetType() const override; \
 	static idEventFunc<nameofclass> eventCallbacks[]
 
 /*
@@ -230,27 +229,27 @@ proper superclass is indicated or the run-time type information will be
 incorrect.  Use this on concrete classes only.
 ================
 */
-#define CLASS_DECLARATION( nameofsuperclass, nameofclass )               \
-	idTypeInfo nameofclass::Type( #nameofclass, #nameofsuperclass,       \
-		(idEventFunc<idClass> *)nameofclass::eventCallbacks,             \
-		nameofclass::CreateInstance,                                     \
-		static_cast<void ( idClass::* )( void )>( &nameofclass::Spawn ), \
-		static_cast<void ( idClass::* )( idSaveGame * ) const>(          \
-			&nameofclass::Save ),                                        \
-		static_cast<void ( idClass::* )( idRestoreGame * )>(             \
-			&nameofclass::Restore ) );                                   \
-	idClass *nameofclass::CreateInstance( void ) {                       \
-		try {                                                            \
-			nameofclass *ptr = new nameofclass;                          \
-			ptr->FindUninitializedMemory();                              \
-			return ptr;                                                  \
-		} catch ( idAllocError & ) {                                     \
-			return NULL;                                                 \
-		}                                                                \
-	}                                                                    \
-	idTypeInfo *nameofclass::GetType( void ) const {                     \
-		return &( nameofclass::Type );                                   \
-	}                                                                    \
+#define CLASS_DECLARATION( nameofsuperclass, nameofclass )         \
+	idTypeInfo nameofclass::Type( #nameofclass, #nameofsuperclass, \
+		(idEventFunc<idClass> *)nameofclass::eventCallbacks,       \
+		nameofclass::CreateInstance,                               \
+		static_cast<void ( idClass::* )()>( &nameofclass::Spawn ), \
+		static_cast<void ( idClass::* )( idSaveGame * ) const>(    \
+			&nameofclass::Save ),                                  \
+		static_cast<void ( idClass::* )( idRestoreGame * )>(       \
+			&nameofclass::Restore ) );                             \
+	idClass *nameofclass::CreateInstance() {                       \
+		try {                                                      \
+			nameofclass *ptr = new nameofclass;                    \
+			ptr->FindUninitializedMemory();                        \
+			return ptr;                                            \
+		} catch ( idAllocError & ) {                               \
+			return nullptr;                                        \
+		}                                                          \
+	}                                                              \
+	idTypeInfo *nameofclass::GetType() const {                     \
+		return &( nameofclass::Type );                             \
+	}                                                              \
 	idEventFunc<nameofclass> nameofclass::eventCallbacks[] = {
 /*
 ================
@@ -261,11 +260,11 @@ idClass. It prototypes variables used in class instanciation and type checking.
 Use this on single inheritance abstract classes only.
 ================
 */
-#define ABSTRACT_PROTOTYPE( nameofclass )      \
-public:                                        \
-	static idTypeInfo Type;                    \
-	static idClass *CreateInstance( void );    \
-	virtual idTypeInfo *GetType( void ) const; \
+#define ABSTRACT_PROTOTYPE( nameofclass ) \
+public:                                   \
+	static idTypeInfo Type;               \
+	static idClass *CreateInstance();     \
+	idTypeInfo *GetType() const override; \
 	static idEventFunc<nameofclass> eventCallbacks[]
 
 /*
@@ -279,52 +278,50 @@ indicated or the run-time tyep information will be incorrect.  Use this
 on abstract classes only.
 ================
 */
-#define ABSTRACT_DECLARATION( nameofsuperclass, nameofclass )            \
-	idTypeInfo nameofclass::Type( #nameofclass, #nameofsuperclass,       \
-		(idEventFunc<idClass> *)nameofclass::eventCallbacks,             \
-		nameofclass::CreateInstance,                                     \
-		static_cast<void ( idClass::* )( void )>( &nameofclass::Spawn ), \
-		static_cast<void ( idClass::* )( idSaveGame * ) const>(          \
-			&nameofclass::Save ),                                        \
-		static_cast<void ( idClass::* )( idRestoreGame * )>(             \
-			&nameofclass::Restore ) );                                   \
-	idClass *nameofclass::CreateInstance( void ) {                       \
-		gameLocal.Error(                                                 \
-			"Cannot instanciate abstract class %s.", #nameofclass );     \
-		return NULL;                                                     \
-	}                                                                    \
-	idTypeInfo *nameofclass::GetType( void ) const {                     \
-		return &( nameofclass::Type );                                   \
-	}                                                                    \
+#define ABSTRACT_DECLARATION( nameofsuperclass, nameofclass )        \
+	idTypeInfo nameofclass::Type( #nameofclass, #nameofsuperclass,   \
+		(idEventFunc<idClass> *)nameofclass::eventCallbacks,         \
+		nameofclass::CreateInstance,                                 \
+		static_cast<void ( idClass::* )()>( &nameofclass::Spawn ),   \
+		static_cast<void ( idClass::* )( idSaveGame * ) const>(      \
+			&nameofclass::Save ),                                    \
+		static_cast<void ( idClass::* )( idRestoreGame * )>(         \
+			&nameofclass::Restore ) );                               \
+	idClass *nameofclass::CreateInstance() {                         \
+		gameLocal.Error(                                             \
+			"Cannot instanciate abstract class %s.", #nameofclass ); \
+		return nullptr;                                              \
+	}                                                                \
+	idTypeInfo *nameofclass::GetType() const {                       \
+		return &( nameofclass::Type );                               \
+	}                                                                \
 	idEventFunc<nameofclass> nameofclass::eventCallbacks[] = {
-typedef void ( idClass::*classSpawnFunc_t )( void );
+using classSpawnFunc_t = void ( idClass::* )();
 
 class idSaveGame;
 class idRestoreGame;
 
 class idClass {
 public:
-	ABSTRACT_PROTOTYPE( idClass );
+	// ABSTRACT_PROTOTYPE, but there is nothing to override yet
+	static idTypeInfo Type;
+	static idClass *CreateInstance();
+	virtual idTypeInfo *GetType() const;
+	static idEventFunc<idClass> eventCallbacks[];
 
-#ifdef ID_REDIRECT_NEWDELETE
-#undef new
-#endif
 	void *operator new( size_t );
 	void *operator new( size_t s, int, int, char *, int );
 	void operator delete( void * );
 	void operator delete( void *, int, int, char *, int );
-#ifdef ID_REDIRECT_NEWDELETE
-#define new ID_DEBUG_NEW
-#endif
 
 	virtual ~idClass();
 
-	void Spawn( void );
-	void CallSpawn( void );
+	void Spawn();
+	void CallSpawn();
 	bool IsType( const idTypeInfo &c ) const;
-	const char *GetClassname( void ) const;
-	const char *GetSuperclass( void ) const;
-	void FindUninitializedMemory( void );
+	const char *GetClassname() const;
+	const char *GetSuperclass() const;
+	void FindUninitializedMemory();
 
 	void Save( idSaveGame *savefile ) const {};
 	void Restore( idRestoreGame *savefile ) {};
@@ -392,17 +389,17 @@ public:
 	bool ProcessEventArgPtr( const idEventDef *ev, intptr_t *data );
 	void CancelEvents( const idEventDef *ev );
 
-	void Event_Remove( void );
+	void Event_Remove();
 
 	// Static functions
-	static void Init( void );
-	static void Shutdown( void );
+	static void Init();
+	static void Shutdown();
 	static idTypeInfo *GetClass( const char *name );
 	static void DisplayInfo_f( const idCmdArgs &args );
 	static void ListClasses_f( const idCmdArgs &args );
 	static idClass *CreateInstance( const char *name );
-	static int GetNumTypes( void ) { return types.Num(); }
-	static int GetTypeNumBits( void ) { return typeNumBits; }
+	static int GetNumTypes() { return types.Num(); }
+	static int GetTypeNumBits() { return typeNumBits; }
 	static idTypeInfo *GetType( int num );
 
 private:
@@ -411,7 +408,7 @@ private:
 	bool PostEventArgs( const idEventDef *ev, int time, int numargs, ... );
 	bool ProcessEventArgs( const idEventDef *ev, int numargs, ... );
 
-	void Event_SafeRemove( void );
+	void Event_SafeRemove();
 
 	static bool                 initialized;
 	static idList<idTypeInfo *> types;
@@ -431,8 +428,8 @@ class idTypeInfo {
 public:
 	const char *classname;
 	const char *superclass;
-	idClass *( *CreateInstance )( void );
-	void ( idClass::*Spawn )( void );
+	idClass *( *CreateInstance )();
+	void ( idClass::*Spawn )();
 	void ( idClass::*Save )( idSaveGame *savefile ) const;
 	void ( idClass::*Restore )( idRestoreGame *savefile );
 
@@ -447,14 +444,14 @@ public:
 	idHierarchy<idTypeInfo> node;
 
 	idTypeInfo( const char *classname, const char *superclass,
-		idEventFunc<idClass> *eventCallbacks,
-		idClass *( *CreateInstance )(void), void ( idClass::*Spawn )( void ),
+		idEventFunc<idClass> *eventCallbacks, idClass *( *CreateInstance )(),
+		void ( idClass::*Spawn )(),
 		void ( idClass::*Save )( idSaveGame *savefile ) const,
 		void ( idClass::*Restore )( idRestoreGame *savefile ) );
 	~idTypeInfo();
 
-	void Init( void );
-	void Shutdown( void );
+	void Init();
+	void Shutdown();
 
 	bool IsType( const idTypeInfo &superclass ) const;
 	bool RespondsTo( const idEventDef &ev ) const;
@@ -514,5 +511,3 @@ ID_INLINE bool idClass::RespondsTo( const idEventDef &ev ) const {
 	c = GetType();
 	return c->RespondsTo( ev );
 }
-
-#endif /* !__SYS_CLASS_H__ */

@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __PHYSICS_H__
-#define __PHYSICS_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -71,18 +70,18 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idEntity;
 
-typedef struct impactInfo_s {
+struct impactInfo_t {
 	float  invMass;          // inverse mass
 	idMat3 invInertiaTensor; // inverse inertia tensor
 	idVec3 position;         // impact position relative to center of mass
 	idVec3 velocity;         // velocity at the impact position
-} impactInfo_t;
+};
 
 class idPhysics : public idClass {
 public:
 	ABSTRACT_PROTOTYPE( idPhysics );
 
-	virtual ~idPhysics( void );
+	~idPhysics() override;
 	static int SnapTimeToPhysicsFrame( int t );
 
 	// Must not be virtual
@@ -98,7 +97,7 @@ public:
 		bool freeOld = true ) = 0;
 	virtual void SetClipBox( const idBounds &bounds, float density );
 	virtual idClipModel *GetClipModel( int id = 0 ) const = 0;
-	virtual int GetNumClipModels( void ) const = 0;
+	virtual int GetNumClipModels() const = 0;
 	// get/set the mass of a specific clip model or the whole physics object
 	virtual void SetMass( float mass, int id = -1 ) = 0;
 	virtual float GetMass( int id = -1 ) const = 0;
@@ -118,7 +117,7 @@ public:
 	// update the time without moving
 	virtual void UpdateTime( int endTimeMSec ) = 0;
 	// get the last physics update time
-	virtual int GetTime( void ) const = 0;
+	virtual int GetTime() const = 0;
 	// collision interaction between different physics objects
 	virtual void GetImpactInfo(
 		const int id, const idVec3 &point, impactInfo_t *info ) const = 0;
@@ -126,14 +125,14 @@ public:
 		const int id, const idVec3 &point, const idVec3 &impulse ) = 0;
 	virtual void AddForce(
 		const int id, const idVec3 &point, const idVec3 &force ) = 0;
-	virtual void Activate( void ) = 0;
-	virtual void PutToRest( void ) = 0;
-	virtual bool IsAtRest( void ) const = 0;
-	virtual int GetRestStartTime( void ) const = 0;
-	virtual bool IsPushable( void ) const = 0;
+	virtual void Activate() = 0;
+	virtual void PutToRest() = 0;
+	virtual bool IsAtRest() const = 0;
+	virtual int GetRestStartTime() const = 0;
+	virtual bool IsPushable() const = 0;
 	// save and restore the physics state
-	virtual void SaveState( void ) = 0;
-	virtual void RestoreState( void ) = 0;
+	virtual void SaveState() = 0;
+	virtual void RestoreState() = 0;
 	// set the position and orientation in master space or world space if no
 	// master set
 	virtual void SetOrigin( const idVec3 &newOrigin, int id = -1 ) = 0;
@@ -154,8 +153,8 @@ public:
 	virtual const idVec3 &GetAngularVelocity( int id = 0 ) const = 0;
 	// gravity
 	virtual void SetGravity( const idVec3 &newGravity ) = 0;
-	virtual const idVec3 &GetGravity( void ) const = 0;
-	virtual const idVec3 &GetGravityNormal( void ) const = 0;
+	virtual const idVec3 &GetGravity() const = 0;
+	virtual const idVec3 &GetGravityNormal() const = 0;
 	// get first collision when translating or rotating this physics object
 	virtual void ClipTranslation( trace_t &results, const idVec3 &translation,
 		const idClipModel *model ) const = 0;
@@ -163,20 +162,20 @@ public:
 		const idClipModel *model ) const = 0;
 	virtual int ClipContents( const idClipModel *model ) const = 0;
 	// disable/enable the clip models contained by this physics object
-	virtual void DisableClip( void ) = 0;
-	virtual void EnableClip( void ) = 0;
+	virtual void DisableClip() = 0;
+	virtual void EnableClip() = 0;
 	// link/unlink the clip models contained by this physics object
-	virtual void UnlinkClip( void ) = 0;
-	virtual void LinkClip( void ) = 0;
+	virtual void UnlinkClip() = 0;
+	virtual void LinkClip() = 0;
 	// contacts
-	virtual bool EvaluateContacts( void ) = 0;
-	virtual int GetNumContacts( void ) const = 0;
+	virtual bool EvaluateContacts() = 0;
+	virtual int GetNumContacts() const = 0;
 	virtual const contactInfo_t &GetContact( int num ) const = 0;
-	virtual void ClearContacts( void ) = 0;
+	virtual void ClearContacts() = 0;
 	virtual void AddContactEntity( idEntity *e ) = 0;
 	virtual void RemoveContactEntity( idEntity *e ) = 0;
 	// ground contacts
-	virtual bool HasGroundContacts( void ) const = 0;
+	virtual bool HasGroundContacts() const = 0;
 	virtual bool IsGroundEntity( int entityNum ) const = 0;
 	virtual bool IsGroundClipModel( int entityNum, int id ) const = 0;
 	// set the master entity for objects bound to a master
@@ -188,15 +187,13 @@ public:
 	virtual const idVec3 &GetPushedAngularVelocity(
 		const int id = 0 ) const = 0;
 	// get blocking info, returns NULL if the object is not blocked
-	virtual const trace_t *GetBlockingInfo( void ) const = 0;
-	virtual idEntity *GetBlockingEntity( void ) const = 0;
+	virtual const trace_t *GetBlockingInfo() const = 0;
+	virtual idEntity *GetBlockingEntity() const = 0;
 	// movement end times in msec for reached events at the end of predefined
 	// motion
-	virtual int GetLinearEndTime( void ) const = 0;
-	virtual int GetAngularEndTime( void ) const = 0;
+	virtual int GetLinearEndTime() const = 0;
+	virtual int GetAngularEndTime() const = 0;
 	// networking
 	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const = 0;
 	virtual void ReadFromSnapshot( const idBitMsgDelta &msg ) = 0;
 };
-
-#endif /* !__PHYSICS_H__ */

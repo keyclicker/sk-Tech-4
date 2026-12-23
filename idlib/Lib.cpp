@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "precompiled.h"
-#pragma hdrstop
 
 /*
 ==============================================================================
@@ -45,10 +44,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-idSys        *idLib::sys = NULL;
-idCommon     *idLib::common = NULL;
-idCVarSystem *idLib::cvarSystem = NULL;
-idFileSystem *idLib::fileSystem = NULL;
+idSys        *idLib::sys = nullptr;
+idCommon     *idLib::common = nullptr;
+idCVarSystem *idLib::cvarSystem = nullptr;
+idFileSystem *idLib::fileSystem = nullptr;
 int           idLib::frameNumber = 0;
 
 /*
@@ -56,12 +55,12 @@ int           idLib::frameNumber = 0;
 idLib::Init
 ================
 */
-void idLib::Init( void ) {
-	assert( sizeof( bool ) == 1 );
+void idLib::Init() {
+	static_assert( sizeof( bool ) == 1 );
 
 	// assumptions from the scripting compiler/interpreter
-	assert( sizeof( float ) == sizeof( int ) );
-	assert( sizeof( idVec3 ) == sizeof( float ) * 3 );
+	static_assert( sizeof( float ) == sizeof( int ) );
+	static_assert( sizeof( idVec3 ) == sizeof( float ) * 3 );
 
 	// initialize little/big endian conversion
 	Swap_Init();
@@ -93,7 +92,7 @@ void idLib::Init( void ) {
 idLib::ShutDown
 ================
 */
-void idLib::ShutDown( void ) {
+void idLib::ShutDown() {
 	// shut down the dictionary string pools
 	idDict::Shutdown();
 
@@ -442,18 +441,14 @@ void RevBitFieldSwap( void *bp, int elsize ) {
 RevBytesNoSwap
 ================
 */
-void RevBytesNoSwap( void *bp, int elsize, int elcount ) {
-	return;
-}
+void RevBytesNoSwap( void *bp, int elsize, int elcount ) {}
 
 /*
  ================
  RevBytesNoSwap
  ================
  */
-void RevBitFieldNoSwap( void *bp, int elsize ) {
-	return;
-}
+void RevBitFieldNoSwap( void *bp, int elsize ) {}
 
 /*
 ================
@@ -518,7 +513,7 @@ int IntForSixtetsBig( byte *in ) {
 Swap_Init
 ================
 */
-void Swap_Init( void ) {
+void Swap_Init() {
 	byte swaptest[2] = { 1, 0 };
 
 	// set the byte swapping variables in a portable manner
@@ -556,7 +551,7 @@ void Swap_Init( void ) {
 Swap_IsBigEndian
 ==========
 */
-bool Swap_IsBigEndian( void ) {
+bool Swap_IsBigEndian() {
 	byte swaptest[2] = { 1, 0 };
 	return *(short *)swaptest != 1;
 }

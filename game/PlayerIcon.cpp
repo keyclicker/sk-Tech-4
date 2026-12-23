@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 #include "PlayerIcon.h"
@@ -125,8 +124,9 @@ void idPlayerIcon::Draw( idPlayer *player, const idVec3 &origin ) {
 		&& !player->IsHidden() && !player->AI_DEAD ) {
 		int icon = ICON_TEAM_RED + player->team;
 
-		if ( icon != ICON_TEAM_RED && icon != ICON_TEAM_BLUE )
+		if ( icon != ICON_TEAM_RED && icon != ICON_TEAM_BLUE ) {
 			return;
+		}
 
 		if ( !CreateIcon( player, (playerIconType_t)icon, origin, axis ) ) {
 			UpdateIcon( player, origin, axis );
@@ -142,7 +142,7 @@ void idPlayerIcon::Draw( idPlayer *player, const idVec3 &origin ) {
 idPlayerIcon::FreeIcon
 ===============
 */
-void idPlayerIcon::FreeIcon( void ) {
+void idPlayerIcon::FreeIcon() {
 	if ( iconHandle != -1 ) {
 		gameRenderWorld->FreeEntityDef( iconHandle );
 		iconHandle = -1;
@@ -187,14 +187,14 @@ bool idPlayerIcon::CreateIcon( idPlayer *player, playerIconType_t type,
 	renderEnt.shaderParms[SHADERPARM_SPRITE_WIDTH] = 16.0f;
 	renderEnt.shaderParms[SHADERPARM_SPRITE_HEIGHT] = 16.0f;
 	renderEnt.hModel = renderModelManager->FindModel( "_sprite" );
-	renderEnt.callback = NULL;
+	renderEnt.callback = nullptr;
 	renderEnt.numJoints = 0;
-	renderEnt.joints = NULL;
-	renderEnt.customSkin = 0;
+	renderEnt.joints = nullptr;
+	renderEnt.customSkin = nullptr;
 	renderEnt.noShadow = true;
 	renderEnt.noSelfShadow = true;
 	renderEnt.customShader = declManager->FindMaterial( mtr );
-	renderEnt.referenceShader = 0;
+	renderEnt.referenceShader = nullptr;
 	renderEnt.bounds = renderEnt.hModel->Bounds( &renderEnt );
 
 	iconHandle = gameRenderWorld->AddEntityDef( &renderEnt );

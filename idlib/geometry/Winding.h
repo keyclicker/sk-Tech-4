@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __WINDING_H__
-#define __WINDING_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -45,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idWinding {
 public:
-	idWinding( void );
+	idWinding();
 	explicit idWinding( const int n ); // allocate for n points
 
 	// winding from points
@@ -58,7 +57,7 @@ public:
 	explicit idWinding( const idPlane &plane );
 
 	explicit idWinding( const idWinding &winding );
-	virtual ~idWinding( void );
+	virtual ~idWinding();
 
 	idWinding &operator=( const idWinding &winding );
 	const idVec5 &operator[]( const int index ) const;
@@ -71,9 +70,9 @@ public:
 	void AddPoint( const idVec5 &v );
 
 	// number of points on winding
-	int GetNumPoints( void ) const;
+	int GetNumPoints() const;
 	void SetNumPoints( int n );
-	virtual void Clear( void );
+	virtual void Clear();
 
 	// huge winding for plane, the points go counter clockwise when facing the
 	// front of the plane
@@ -96,9 +95,9 @@ public:
 		const bool keepOn = false );
 
 	// returns a copy of the winding
-	idWinding *Copy( void ) const;
-	idWinding *Reverse( void ) const;
-	void ReverseSelf( void );
+	idWinding *Copy() const;
+	idWinding *Reverse() const;
+	void ReverseSelf();
 	void RemoveEqualPoints( const float epsilon = ON_EPSILON );
 	void RemoveColinearPoints(
 		const idVec3 &normal, const float epsilon = ON_EPSILON );
@@ -120,16 +119,16 @@ public:
 	// check whether the winding is valid or not
 	bool Check( bool print = true ) const;
 
-	float GetArea( void ) const;
-	idVec3 GetCenter( void ) const;
+	float GetArea() const;
+	idVec3 GetCenter() const;
 	float GetRadius( const idVec3 &center ) const;
 	void GetPlane( idVec3 &normal, float &dist ) const;
 	void GetPlane( idPlane &plane ) const;
 	void GetBounds( idBounds &bounds ) const;
 
-	bool IsTiny( void ) const;
-	bool IsHuge( void ) const; // base winding for a plane is typically huge
-	void Print( void ) const;
+	bool IsTiny() const;
+	bool IsHuge() const; // base winding for a plane is typically huge
+	void Print() const;
 
 	float PlaneDistance( const idPlane &plane ) const;
 	int PlaneSide(
@@ -159,14 +158,14 @@ protected:
 	virtual bool ReAllocate( int n, bool keep = false );
 };
 
-ID_INLINE idWinding::idWinding( void ) {
+ID_INLINE idWinding::idWinding() {
 	numPoints = allocedSize = 0;
-	p = NULL;
+	p = nullptr;
 }
 
 ID_INLINE idWinding::idWinding( int n ) {
 	numPoints = allocedSize = 0;
-	p = NULL;
+	p = nullptr;
 	EnsureAlloced( n );
 }
 
@@ -174,7 +173,7 @@ ID_INLINE idWinding::idWinding( const idVec3 *verts, const int n ) {
 	int i;
 
 	numPoints = allocedSize = 0;
-	p = NULL;
+	p = nullptr;
 	if ( !EnsureAlloced( n ) ) {
 		numPoints = 0;
 		return;
@@ -188,13 +187,13 @@ ID_INLINE idWinding::idWinding( const idVec3 *verts, const int n ) {
 
 ID_INLINE idWinding::idWinding( const idVec3 &normal, const float dist ) {
 	numPoints = allocedSize = 0;
-	p = NULL;
+	p = nullptr;
 	BaseForPlane( normal, dist );
 }
 
 ID_INLINE idWinding::idWinding( const idPlane &plane ) {
 	numPoints = allocedSize = 0;
-	p = NULL;
+	p = nullptr;
 	BaseForPlane( plane );
 }
 
@@ -210,9 +209,9 @@ ID_INLINE idWinding::idWinding( const idWinding &winding ) {
 	numPoints = winding.GetNumPoints();
 }
 
-ID_INLINE idWinding::~idWinding( void ) {
+ID_INLINE idWinding::~idWinding() {
 	delete[] p;
-	p = NULL;
+	p = nullptr;
 }
 
 ID_INLINE idWinding &idWinding::operator=( const idWinding &winding ) {
@@ -265,7 +264,7 @@ ID_INLINE void idWinding::AddPoint( const idVec5 &v ) {
 	numPoints++;
 }
 
-ID_INLINE int idWinding::GetNumPoints( void ) const {
+ID_INLINE int idWinding::GetNumPoints() const {
 	return numPoints;
 }
 
@@ -276,10 +275,10 @@ ID_INLINE void idWinding::SetNumPoints( int n ) {
 	numPoints = n;
 }
 
-ID_INLINE void idWinding::Clear( void ) {
+ID_INLINE void idWinding::Clear() {
 	numPoints = 0;
 	delete[] p;
-	p = NULL;
+	p = nullptr;
 }
 
 ID_INLINE void idWinding::BaseForPlane( const idPlane &plane ) {
@@ -309,18 +308,18 @@ ID_INLINE bool idWinding::EnsureAlloced( int n, bool keep ) {
 
 class idFixedWinding : public idWinding {
 public:
-	idFixedWinding( void );
+	idFixedWinding();
 	explicit idFixedWinding( const int n );
 	explicit idFixedWinding( const idVec3 *verts, const int n );
 	explicit idFixedWinding( const idVec3 &normal, const float dist );
 	explicit idFixedWinding( const idPlane &plane );
 	explicit idFixedWinding( const idWinding &winding );
 	explicit idFixedWinding( const idFixedWinding &winding );
-	virtual ~idFixedWinding( void );
+	~idFixedWinding() override;
 
 	idFixedWinding &operator=( const idWinding &winding );
 
-	virtual void Clear( void );
+	void Clear() override;
 
 	// splits the winding in a back and front part, 'this' becomes the front
 	// part returns a SIDE_?
@@ -330,10 +329,10 @@ public:
 protected:
 	idVec5 data[MAX_POINTS_ON_WINDING]; // point data
 
-	virtual bool ReAllocate( int n, bool keep = false );
+	bool ReAllocate( int n, bool keep = false ) override;
 };
 
-ID_INLINE idFixedWinding::idFixedWinding( void ) {
+ID_INLINE idFixedWinding::idFixedWinding() {
 	numPoints = 0;
 	p = data;
 	allocedSize = MAX_POINTS_ON_WINDING;
@@ -407,8 +406,8 @@ ID_INLINE idFixedWinding::idFixedWinding( const idFixedWinding &winding ) {
 	numPoints = winding.GetNumPoints();
 }
 
-ID_INLINE idFixedWinding::~idFixedWinding( void ) {
-	p = NULL; // otherwise it tries to free the fixed buffer
+ID_INLINE idFixedWinding::~idFixedWinding() {
+	p = nullptr; // otherwise it tries to free the fixed buffer
 }
 
 ID_INLINE idFixedWinding &idFixedWinding::operator=(
@@ -426,7 +425,6 @@ ID_INLINE idFixedWinding &idFixedWinding::operator=(
 	return *this;
 }
 
-ID_INLINE void idFixedWinding::Clear( void ) {
+ID_INLINE void idFixedWinding::Clear() {
 	numPoints = 0;
 }
-#endif /* !__WINDING_H__ */

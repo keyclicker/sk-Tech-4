@@ -35,13 +35,12 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
-typedef struct {
+struct keyname_t {
 	const char *name;
 	int         keynum;
 	const char *strId; // localized string id
-} keyname_t;
+};
 
 // keys that can be set without a special name
 static const char unnamedkeys[] =
@@ -140,13 +139,13 @@ static const keyname_t keynames[] = { { "TAB", K_TAB, "#str_07018" },
 	// because a raw apostrophe messes with parsing
 	{ "APOSTROPHE", '\'', "#str_07130" },
 
-	{ NULL, 0, NULL } };
+	{ nullptr, 0, nullptr } };
 
 static const int MAX_KEYS = 256;
 
 class idKey {
 public:
-	idKey( void ) {
+	idKey() {
 		down = false;
 		repeats = 0;
 		usercmdAction = 0;
@@ -158,11 +157,7 @@ public:
 };
 
 bool   key_overstrikeMode = false;
-idKey *keys = NULL;
-
-#define ID_DOOM_LEGACY
-
-#ifdef ID_DOOM_LEGACY
+idKey *keys = nullptr;
 
 static const char *cheatCodes[] = {
 	"iddqd",      // Invincibility
@@ -185,12 +180,10 @@ static const char *cheatCodes[] = {
 	                  "fhhall",		// Kill all enemies in level
 	                  "fhshh",		// Invisible to enemies until attack
 	              */
-	NULL,
+	nullptr,
 };
 char lastKeys[32];
 int  lastKeyIndex;
-
-#endif
 
 /*
 ===================
@@ -216,7 +209,7 @@ void idKeyInput::ArgCompletion_KeyName(
 idKeyInput::GetOverstrikeMode
 ===================
 */
-bool idKeyInput::GetOverstrikeMode( void ) {
+bool idKeyInput::GetOverstrikeMode() {
 	return key_overstrikeMode;
 }
 
@@ -595,7 +588,7 @@ returns the binding for the localized name of the key
 const char *idKeyInput::BindingFromKey( const char *key ) {
 	const int keyNum = idKeyInput::StringToKeyNum( key );
 	if ( keyNum < 0 || keyNum >= MAX_KEYS ) {
-		return NULL;
+		return nullptr;
 	}
 	return keys[keyNum].binding.c_str();
 }
@@ -661,12 +654,11 @@ Called by the system for both key up and key down events
 void idKeyInput::PreliminaryKeyEvent( int keynum, bool down ) {
 	keys[keynum].down = down;
 
-#ifdef ID_DOOM_LEGACY
 	if ( down ) {
 		lastKeys[0 + ( lastKeyIndex & 15 )] = keynum;
 		lastKeys[16 + ( lastKeyIndex & 15 )] = keynum;
 		lastKeyIndex = ( lastKeyIndex + 1 ) & 15;
-		for ( int i = 0; cheatCodes[i] != NULL; i++ ) {
+		for ( int i = 0; cheatCodes[i] != nullptr; i++ ) {
 			int l = strlen( cheatCodes[i] );
 			assert( l <= 16 );
 			if ( idStr::Icmpn( lastKeys + 16 + ( lastKeyIndex & 15 ) - l,
@@ -677,7 +669,6 @@ void idKeyInput::PreliminaryKeyEvent( int keynum, bool down ) {
 			}
 		}
 	}
-#endif
 }
 
 /*
@@ -706,7 +697,7 @@ bool idKeyInput::ExecKeyBinding( int keynum ) {
 idKeyInput::ClearStates
 ===================
 */
-void idKeyInput::ClearStates( void ) {
+void idKeyInput::ClearStates() {
 	int i;
 
 	for ( i = 0; i < MAX_KEYS; i++ ) {
@@ -725,7 +716,7 @@ void idKeyInput::ClearStates( void ) {
 idKeyInput::Init
 ===================
 */
-void idKeyInput::Init( void ) {
+void idKeyInput::Init() {
 	keys = new idKey[MAX_KEYS];
 
 	// register our functions
@@ -746,7 +737,7 @@ void idKeyInput::Init( void ) {
 idKeyInput::Shutdown
 ===================
 */
-void idKeyInput::Shutdown( void ) {
+void idKeyInput::Shutdown() {
 	delete[] keys;
-	keys = NULL;
+	keys = nullptr;
 }

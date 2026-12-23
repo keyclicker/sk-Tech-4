@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __TRACEMODEL_H__
-#define __TRACEMODEL_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -52,7 +51,7 @@ class idMat3;
 class idBounds;
 
 // trace model type
-typedef enum {
+enum traceModel_t {
 	TRM_INVALID,       // invalid trm
 	TRM_BOX,           // box
 	TRM_OCTAHEDRON,    // octahedron
@@ -63,7 +62,7 @@ typedef enum {
 	TRM_POLYGON,       // arbitrary convex polygon
 	TRM_POLYGONVOLUME, // volume for arbitrary convex polygon
 	TRM_CUSTOM         // loaded from map model or ASE/LWO
-} traceModel_t;
+};
 
 // these are bit cache limits
 #define MAX_TRACEMODEL_VERTS     32
@@ -71,20 +70,20 @@ typedef enum {
 #define MAX_TRACEMODEL_POLYS     16
 #define MAX_TRACEMODEL_POLYEDGES 16
 
-typedef idVec3 traceModelVert_t;
+using traceModelVert_t = idVec3;
 
-typedef struct {
+struct traceModelEdge_t {
 	int    v[2];
 	idVec3 normal;
-} traceModelEdge_t;
+};
 
-typedef struct {
+struct traceModelPoly_t {
 	idVec3   normal;
 	float    dist;
 	idBounds bounds;
 	int      numEdges;
 	int      edges[MAX_TRACEMODEL_POLYEDGES];
-} traceModelPoly_t;
+};
 
 class idTraceModel {
 public:
@@ -99,8 +98,7 @@ public:
 	idBounds         bounds;   // bounds of model
 	bool             isConvex; // true when model is convex
 
-public:
-	idTraceModel( void );
+	idTraceModel();
 	// axial bounding box
 	idTraceModel( const idBounds &boxBounds );
 	// cylinder approximation
@@ -130,7 +128,7 @@ public:
 	void SetupPolygon( const idVec3 *v, const int count );
 	void SetupPolygon( const idWinding &w );
 	// generate edge normals
-	int GenerateEdgeNormals( void );
+	int GenerateEdgeNormals();
 	// translate the trm
 	void Translate( const idVec3 &translation );
 	// rotate the trm
@@ -153,23 +151,23 @@ public:
 		idVec3 &centerOfMass, idMat3 &inertiaTensor ) const;
 
 private:
-	void InitBox( void );
-	void InitOctahedron( void );
-	void InitDodecahedron( void );
-	void InitBone( void );
+	void InitBox();
+	void InitOctahedron();
+	void InitDodecahedron();
+	void InitBone();
 
 	void ProjectionIntegrals( int polyNum, int a, int b,
-		struct projectionIntegrals_s &integrals ) const;
+		struct projectionIntegrals_t &integrals ) const;
 	void PolygonIntegrals( int polyNum, int a, int b, int c,
-		struct polygonIntegrals_s &integrals ) const;
-	void VolumeIntegrals( struct volumeIntegrals_s &integrals ) const;
+		struct polygonIntegrals_t &integrals ) const;
+	void VolumeIntegrals( struct volumeIntegrals_t &integrals ) const;
 	void VolumeFromPolygon( idTraceModel &trm, float thickness ) const;
 	int GetOrderedSilhouetteEdges(
 		const int edgeIsSilEdge[MAX_TRACEMODEL_EDGES + 1],
 		int       silEdges[MAX_TRACEMODEL_EDGES] ) const;
 };
 
-ID_INLINE idTraceModel::idTraceModel( void ) {
+ID_INLINE idTraceModel::idTraceModel() {
 	type = TRM_INVALID;
 	numVerts = numEdges = numPolys = 0;
 	bounds.Zero();
@@ -197,5 +195,3 @@ ID_INLINE bool idTraceModel::operator==( const idTraceModel &trm ) const {
 ID_INLINE bool idTraceModel::operator!=( const idTraceModel &trm ) const {
 	return !Compare( trm );
 }
-
-#endif /* !__TRACEMODEL_H__ */

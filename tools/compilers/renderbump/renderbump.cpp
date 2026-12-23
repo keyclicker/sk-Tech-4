@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../../../renderer/gl/gl_local.h"
 
@@ -64,27 +63,27 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define INITIAL_TRI_TO_LINK_EXPANSION 16 // can grow as needed
 #define HASH_AXIS_BINS                100
 
-typedef struct {
+struct triLink_t {
 	int faceNum;
 	int nextLink;
-} triLink_t;
+};
 
-typedef struct {
+struct binLink_t {
 	int triLink;
 	int rayNumber; // don't need to test again if still on same ray
-} binLink_t;
+};
 
 #define MAX_LINKS_PER_BLOCK 0x100000
 #define MAX_LINK_BLOCKS     0x100
-typedef struct {
+struct triHash_t {
 	idBounds   bounds;
 	float      binSize[3];
 	int        numLinkBlocks;
 	triLink_t *linkBlocks[MAX_LINK_BLOCKS];
 	binLink_t  binLinks[HASH_AXIS_BINS][HASH_AXIS_BINS][HASH_AXIS_BINS];
-} triHash_t;
+};
 
-typedef struct {
+struct renderBump_t {
 	char  outputName[MAX_QPATH];
 	char  highName[MAX_QPATH];
 	byte *localPic;
@@ -104,7 +103,7 @@ typedef struct {
 	srfTriangles_t *mesh; // high poly mesh
 	idRenderModel  *highModel;
 	triHash_t      *hash;
-} renderBump_t;
+};
 
 static float traceFraction;
 static int   rayNumber; // for avoiding retests of bins and faces
@@ -116,7 +115,7 @@ static int oldWidth, oldHeight;
 SaveWindow
 ===============
 */
-static void SaveWindow( void ) {
+static void SaveWindow() {
 	oldWidth = glConfig.vidWidth;
 	oldHeight = glConfig.vidHeight;
 }
@@ -133,7 +132,7 @@ static void ResizeWindow( int width, int height ) {}
 RestoreWindow
 ===============
 */
-static void RestoreWindow( void ) {}
+static void RestoreWindow() {}
 
 /*
 ================
@@ -537,7 +536,7 @@ static bool SampleHighMesh( const renderBump_t *rb, const idVec3 &point,
 		}
 
 		// FIXME: casting away const
-		bl = (binLink_t *)&rb->hash->binLinks[block[0]][block[1]][block[2]];
+		bl = &rb->hash->binLinks[block[0]][block[1]][block[2]];
 		if ( bl->rayNumber == rayNumber ) {
 			continue; // already tested this block
 		}
@@ -696,16 +695,12 @@ static void RasterizeTriangle( const srfTriangles_t *lowMesh,
 			localDest = &rb->localPic[k];
 			globalDest = &rb->globalPic[k];
 
-#define SKIP_MIRRORS
-
 			float *edgeDistance = &rb->edgeDistances[k / 4];
-#ifdef SKIP_MIRRORS
 			// if this texel has already been filled by a true interior pixel,
 			// don't overwrite it
 			if ( *edgeDistance == 0 ) {
 				continue;
 			}
-#endif
 
 			// check against the three edges to see if the pixel is inside the
 			// triangle
@@ -731,13 +726,11 @@ static void RasterizeTriangle( const srfTriangles_t *lowMesh,
 				edgeTexel = false;
 			} else {
 				edgeTexel = true;
-#ifdef SKIP_MIRRORS
 				// if this texel has already been filled by another edge pixel,
 				// don't overwrite it
 				if ( *edgeDistance == 1 ) {
 					continue;
 				}
-#endif
 			}
 
 			// calculate the barycentric coordinates in the triangle for this
@@ -777,33 +770,10 @@ static void RasterizeTriangle( const srfTriangles_t *lowMesh,
 				tangents[1] += bary[k] * lowMesh->verts[index].tangents[1];
 			}
 
-#if 0
-			// this doesn't seem to make much difference
-			// an argument can be made that these should not be normalized, because the interpolation
-			// of the light position at rasterization time will be linear, not spherical
-			normal.Normalize();
-			tangents[0].Normalize();
-			tangents[1].Normalize();
-#endif
-
 			// find the best triangle in the high poly model for this
 			// sampledNormal will  normalized
 			if ( !SampleHighMesh(
 					 rb, point, traceNormal, sampledNormal, sampledColor ) ) {
-#if 0
-				// put bright red where all traces missed for debugging.
-				// for production use, it is better to leave it blank so
-				// the outlining fills it in
-				globalDest[0] = 255;
-				globalDest[1] = 0;
-				globalDest[2] = 0;
-				globalDest[3] = 255;
-
-				localDest[0] = 255;
-				localDest[1] = 0;
-				localDest[2] = 0;
-				localDest[3] = 255;
-#endif
 				continue;
 			}
 
@@ -1010,15 +980,6 @@ static void WriteRenderBump( renderBump_t *rb, int outLinePixels ) {
 	width = rb->width;
 	height = rb->height;
 
-#if 0
-	// save the non-outlined version
-	filename = source;
-	filename.setFileExtension();
-	filename.append( "_nooutline.tga" );
-	common->Printf( "writing %s\n", filename.c_str() );
-	WriteTGA( filename, globalPic, width, height );
-#endif
-
 	// outline the image several times to help bilinear filtering across
 	// disconnected edges, and mip-mapping
 	for ( i = 0; i < outLinePixels; i++ ) {
@@ -1176,7 +1137,7 @@ void RenderBump_f( const idCmdArgs &args ) {
 	int            i, j;
 	const char    *cmdLine;
 	int            numRenderBumps;
-	renderBump_t  *renderBumps, *rb = NULL;
+	renderBump_t  *renderBumps, *rb = nullptr;
 	renderBump_t   opt;
 	int            startTime, endTime;
 

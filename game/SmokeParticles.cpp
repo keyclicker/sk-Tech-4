@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -46,12 +45,12 @@ static const char *smokeParticle_SnapshotName = "_SmokeParticle_Snapshot_";
 idSmokeParticles::idSmokeParticles
 ================
 */
-idSmokeParticles::idSmokeParticles( void ) {
+idSmokeParticles::idSmokeParticles() {
 	initialized = false;
 	memset( &renderEntity, 0, sizeof( renderEntity ) );
 	renderEntityHandle = -1;
 	memset( smokes, 0, sizeof( smokes ) );
-	freeSmokes = NULL;
+	freeSmokes = nullptr;
 	numActiveSmokes = 0;
 	currentParticleTime = -1;
 }
@@ -61,7 +60,7 @@ idSmokeParticles::idSmokeParticles( void ) {
 idSmokeParticles::Init
 ================
 */
-void idSmokeParticles::Init( void ) {
+void idSmokeParticles::Init() {
 	if ( initialized ) {
 		Shutdown();
 	}
@@ -70,7 +69,7 @@ void idSmokeParticles::Init( void ) {
 	for ( int i = 0; i < MAX_SMOKE_PARTICLES - 1; i++ ) {
 		smokes[i].next = &smokes[i + 1];
 	}
-	smokes[MAX_SMOKE_PARTICLES - 1].next = NULL;
+	smokes[MAX_SMOKE_PARTICLES - 1].next = nullptr;
 	freeSmokes = &smokes[0];
 	numActiveSmokes = 0;
 
@@ -89,7 +88,7 @@ void idSmokeParticles::Init( void ) {
 	renderEntity.hModel->InitEmpty( smokeParticle_SnapshotName );
 
 	// we certainly don't want particle shadows
-	renderEntity.noShadow = 1;
+	renderEntity.noShadow = true;
 
 	// huge bounds, so it will be present in every world area
 	renderEntity.bounds.AddPoint( idVec3( -100000, -100000, -100000 ) );
@@ -109,15 +108,15 @@ void idSmokeParticles::Init( void ) {
 idSmokeParticles::Shutdown
 ================
 */
-void idSmokeParticles::Shutdown( void ) {
+void idSmokeParticles::Shutdown() {
 	// make sure the render entity is freed before the model is freed
 	if ( renderEntityHandle != -1 ) {
 		gameRenderWorld->FreeEntityDef( renderEntityHandle );
 		renderEntityHandle = -1;
 	}
-	if ( renderEntity.hModel != NULL ) {
+	if ( renderEntity.hModel != nullptr ) {
 		renderModelManager->FreeModel( renderEntity.hModel );
-		renderEntity.hModel = NULL;
+		renderEntity.hModel = nullptr;
 	}
 	initialized = false;
 }
@@ -127,7 +126,7 @@ void idSmokeParticles::Shutdown( void ) {
 idSmokeParticles::FreeSmokes
 ================
 */
-void idSmokeParticles::FreeSmokes( void ) {
+void idSmokeParticles::FreeSmokes() {
 	for ( int activeStageNum = 0; activeStageNum < activeStages.Num();
 		activeStageNum++ ) {
 		singleSmoke_t *smoke, *next, *last;
@@ -135,7 +134,7 @@ void idSmokeParticles::FreeSmokes( void ) {
 		activeSmokeStage_t    *active = &activeStages[activeStageNum];
 		const idParticleStage *stage = active->stage;
 
-		for ( last = NULL, smoke = active->smokes; smoke; smoke = next ) {
+		for ( last = nullptr, smoke = active->smokes; smoke; smoke = next ) {
 			next = smoke->next;
 
 #ifdef _D3XP
@@ -154,7 +153,7 @@ void idSmokeParticles::FreeSmokes( void ) {
 #endif
 			if ( frac >= 1.0f ) {
 				// remove the particle from the stage list
-				if ( last != NULL ) {
+				if ( last != nullptr ) {
 					last->next = smoke->next;
 				} else {
 					active->smokes = smoke->next;
@@ -269,7 +268,7 @@ bool idSmokeParticles::EmitSmoke( const idDeclParticle *smoke,
 		}
 
 		// find an activeSmokeStage that matches this
-		activeSmokeStage_t *active = NULL;
+		activeSmokeStage_t *active = nullptr;
 		int                 i;
 		for ( i = 0; i < activeStages.Num(); i++ ) {
 			active = &activeStages[i];
@@ -281,7 +280,7 @@ bool idSmokeParticles::EmitSmoke( const idDeclParticle *smoke,
 			// add a new one
 			activeSmokeStage_t newActive;
 
-			newActive.smokes = NULL;
+			newActive.smokes = nullptr;
 			newActive.stage = stage;
 			i = activeStages.Append( newActive );
 			active = &activeStages[i];
@@ -324,7 +323,7 @@ idSmokeParticles::UpdateRenderEntity
 ================
 */
 bool idSmokeParticles::UpdateRenderEntity(
-	renderEntity_s *renderEntity, const renderView_t *renderView ) {
+	renderEntity_t *renderEntity, const renderView_t *renderView ) {
 	// FIXME: re-use model surfaces
 	renderEntity->hModel->InitEmpty( smokeParticle_SnapshotName );
 
@@ -372,7 +371,7 @@ bool idSmokeParticles::UpdateRenderEntity(
 		tri->bounds[1][0] = tri->bounds[1][1] = tri->bounds[1][2] = 99999;
 
 		tri->numVerts = 0;
-		for ( last = NULL, smoke = active->smokes; smoke; smoke = next ) {
+		for ( last = nullptr, smoke = active->smokes; smoke; smoke = next ) {
 			next = smoke->next;
 
 #ifdef _D3XP
@@ -390,7 +389,7 @@ bool idSmokeParticles::UpdateRenderEntity(
 #endif
 			if ( g.frac >= 1.0f ) {
 				// remove the particle from the stage list
-				if ( last != NULL ) {
+				if ( last != nullptr ) {
 					last->next = smoke->next;
 				} else {
 					active->smokes = smoke->next;
@@ -461,7 +460,7 @@ idSmokeParticles::ModelCallback
 ================
 */
 bool idSmokeParticles::ModelCallback(
-	renderEntity_s *renderEntity, const renderView_t *renderView ) {
+	renderEntity_t *renderEntity, const renderView_t *renderView ) {
 	// update the particles
 	if ( gameLocal.smokeParticles ) {
 		return gameLocal.smokeParticles->UpdateRenderEntity(

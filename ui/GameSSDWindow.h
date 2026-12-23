@@ -31,8 +31,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __GAME_SSD_WINDOW_H__
-#define __GAME_SSD_WINDOW_H__
+#pragma once
 
 class idGameSSDWindow;
 
@@ -47,9 +46,8 @@ public:
 	int               currentCrosshair;
 	float             crosshairWidth, crosshairHeight;
 
-public:
 	SSDCrossHair();
-	~SSDCrossHair();
+	~SSDCrossHair() = default;
 
 	virtual void WriteToSaveGame( idFile *savefile );
 	virtual void ReadFromSaveGame( idFile *savefile );
@@ -98,7 +96,6 @@ public:
 
 	bool inUse;
 
-public:
 	SSDEntity();
 	virtual ~SSDEntity();
 
@@ -141,16 +138,15 @@ public:
 	idVec3 speed;
 	float  rotationSpeed;
 
-public:
 	SSDMover();
-	virtual ~SSDMover();
+	~SSDMover() override;
 
-	virtual void WriteToSaveGame( idFile *savefile );
-	virtual void ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game );
+	void WriteToSaveGame( idFile *savefile ) override;
+	void ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game ) override;
 
 	void MoverInit( const idVec3 &_speed, float _rotationSpeed );
 
-	virtual void EntityUpdate();
+	void EntityUpdate() override;
 };
 
 /*
@@ -165,17 +161,16 @@ class SSDAsteroid : public SSDMover {
 public:
 	int health;
 
-public:
 	SSDAsteroid();
-	~SSDAsteroid();
+	~SSDAsteroid() override;
 
-	virtual void WriteToSaveGame( idFile *savefile );
-	virtual void ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game );
+	void WriteToSaveGame( idFile *savefile ) override;
+	void ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game ) override;
 
 	void Init( idGameSSDWindow *_game, const idVec3 &startPosition,
 		const idVec2 &_size, float _speed, float rotate, int _health );
 
-	virtual void EntityUpdate();
+	void EntityUpdate() override;
 	static SSDAsteroid *GetNewAsteroid( idGameSSDWindow *_game,
 		const idVec3 &startPosition, const idVec2 &_size, float _speed,
 		float rotate, int _health );
@@ -198,12 +193,11 @@ class SSDAstronaut : public SSDMover {
 public:
 	int health;
 
-public:
 	SSDAstronaut();
-	~SSDAstronaut();
+	~SSDAstronaut() override;
 
-	virtual void WriteToSaveGame( idFile *savefile );
-	virtual void ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game );
+	void WriteToSaveGame( idFile *savefile ) override;
+	void ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game ) override;
 
 	void Init( idGameSSDWindow *_game, const idVec3 &startPosition,
 		float _speed, float rotate, int _health );
@@ -243,18 +237,17 @@ public:
 		EXPLOSION_TELEPORT = 1
 	};
 
-public:
 	SSDExplosion();
-	~SSDExplosion();
+	~SSDExplosion() override;
 
-	virtual void WriteToSaveGame( idFile *savefile );
-	virtual void ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game );
+	void WriteToSaveGame( idFile *savefile ) override;
+	void ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game ) override;
 
 	void Init( idGameSSDWindow *_game, const idVec3 &_position,
 		const idVec2 &_size, int _length, int _type, SSDEntity *_buddy,
 		bool _killBuddy = true, bool _followBuddy = true );
 
-	virtual void EntityUpdate();
+	void EntityUpdate() override;
 	static SSDExplosion *GetNewExplosion( idGameSSDWindow *_game,
 		const idVec3 &_position, const idVec2 &_size, int _length, int _type,
 		SSDEntity *_buddy, bool _killBuddy = true, bool _followBuddy = true );
@@ -282,14 +275,14 @@ class SSDPoints : public SSDEntity {
 
 public:
 	SSDPoints();
-	~SSDPoints();
+	~SSDPoints() override;
 
-	virtual void WriteToSaveGame( idFile *savefile );
-	virtual void ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game );
+	void WriteToSaveGame( idFile *savefile ) override;
+	void ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game ) override;
 
 	void Init( idGameSSDWindow *_game, SSDEntity *_ent, int _points,
 		int _length, int _distance, const idVec4 &color );
-	virtual void EntityUpdate();
+	void EntityUpdate() override;
 
 	static SSDPoints *GetNewPoints( idGameSSDWindow *_game, SSDEntity *_ent,
 		int _points, int _length, int _distance, const idVec4 &color );
@@ -313,14 +306,14 @@ class SSDProjectile : public SSDEntity {
 
 public:
 	SSDProjectile();
-	~SSDProjectile();
+	~SSDProjectile() override;
 
-	virtual void WriteToSaveGame( idFile *savefile );
-	virtual void ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game );
+	void WriteToSaveGame( idFile *savefile ) override;
+	void ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game ) override;
 
 	void Init( idGameSSDWindow *_game, const idVec3 &_beginPosition,
 		const idVec3 &_endPosition, float _speed, float _size );
-	virtual void EntityUpdate();
+	void EntityUpdate() override;
 
 	static SSDProjectile *GetNewProjectile( idGameSSDWindow *_game,
 		const idVec3 &_beginPosition, const idVec3 &_endPosition, float _speed,
@@ -367,15 +360,14 @@ class SSDPowerup : public SSDMover {
 	int powerupType;
 
 public:
-public:
 	SSDPowerup();
-	virtual ~SSDPowerup();
+	~SSDPowerup() override;
 
-	virtual void WriteToSaveGame( idFile *savefile );
-	virtual void ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game );
+	void WriteToSaveGame( idFile *savefile ) override;
+	void ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game ) override;
 
-	virtual void OnHit( int key );
-	virtual void OnStrikePlayer();
+	void OnHit( int key ) override;
+	void OnStrikePlayer() override;
 
 	void OnOpenPowerup();
 	void OnActivatePowerup();
@@ -392,12 +384,12 @@ protected:
 	static SSDPowerup powerupPool[MAX_POWERUPS];
 };
 
-typedef struct {
+struct SSDLevelData_t {
 	float spawnBuffer;
 	int   needToWin;
-} SSDLevelData_t;
+};
 
-typedef struct {
+struct SSDAsteroidData_t {
 	float speedMin, speedMax;
 	float sizeMin, sizeMax;
 	float rotateMin, rotateMax;
@@ -405,35 +397,35 @@ typedef struct {
 	int   asteroidHealth;
 	int   asteroidPoints;
 	int   asteroidDamage;
-} SSDAsteroidData_t;
+};
 
-typedef struct {
+struct SSDAstronautData_t {
 	float speedMin, speedMax;
 	float rotateMin, rotateMax;
 	int   spawnMin, spawnMax;
 	int   health;
 	int   points;
 	int   penalty;
-} SSDAstronautData_t;
+};
 
-typedef struct {
+struct SSDPowerupData_t {
 	float speedMin, speedMax;
 	float rotateMin, rotateMax;
 	int   spawnMin, spawnMax;
-} SSDPowerupData_t;
+};
 
-typedef struct {
+struct SSDWeaponData_t {
 	float speed;
 	int   damage;
 	int   size;
-} SSDWeaponData_t;
+};
 
 /**
  * SSDLevelStats_t
  *	Data that is used for each level. This data is reset
  *	each new level.
  */
-typedef struct {
+struct SSDLevelStats_t {
 	int shotCount;
 	int hitCount;
 	int destroyedAsteroids;
@@ -449,14 +441,14 @@ typedef struct {
 	int nextPowerupSpawnTime;
 
 	SSDEntity *targetEnt;
-} SSDLevelStats_t;
+};
 
 /**
  * SSDGameStats_t
  *	Data that is used for the game that is currently running. Memset this
  *	to completely reset the game
  */
-typedef struct {
+struct SSDGameStats_t {
 	bool gameRunning;
 
 	int score;
@@ -469,23 +461,23 @@ typedef struct {
 	int nextLevel;
 
 	SSDLevelStats_t levelStats;
-} SSDGameStats_t;
+};
 
 class idGameSSDWindow : public idWindow {
 public:
 	idGameSSDWindow( idUserInterfaceLocal *gui );
 	idGameSSDWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
-	~idGameSSDWindow();
+	~idGameSSDWindow() override;
 
-	virtual void WriteToSaveGame( idFile *savefile );
-	virtual void ReadFromSaveGame( idFile *savefile );
+	void WriteToSaveGame( idFile *savefile ) override;
+	void ReadFromSaveGame( idFile *savefile ) override;
 
-	virtual const char *HandleEvent(
-		const sysEvent_t *event, bool *updateVisuals );
-	virtual idWinVar *GetWinVarByName(
-		const char *_name, bool winLookup = false, drawWin_t **owner = NULL );
+	const char *HandleEvent(
+		const sysEvent_t *event, bool *updateVisuals ) override;
+	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
+		drawWin_t **owner = nullptr ) override;
 
-	virtual void Draw( int time, float x, float y );
+	void Draw( int time, float x, float y ) override;
 
 	void AddHealth( int health );
 	void AddScore( SSDEntity *ent, int points );
@@ -504,7 +496,7 @@ public:
 
 private:
 	// Initialization
-	virtual bool ParseInternalVar( const char *name, idParser *src );
+	bool ParseInternalVar( const char *name, idParser *src ) override;
 	void ParseLevelData( int level, const idStr &levelDataString );
 	void ParseAsteroidData( int level, const idStr &asteroidDataString );
 	void ParseWeaponData( int weapon, const idStr &weaponDataString );
@@ -588,5 +580,3 @@ public:
 
 	int currentSound;
 };
-
-#endif //__GAME_SSD_WINDOW_H__

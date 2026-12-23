@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __WINDING2D_H__
-#define __WINDING2D_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -48,15 +47,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idWinding2D {
 public:
-	idWinding2D( void );
+	idWinding2D();
 
 	idWinding2D &operator=( const idWinding2D &winding );
 	const idVec2 &operator[]( const int index ) const;
 	idVec2 &operator[]( const int index );
 
-	void Clear( void );
+	void Clear();
 	void AddPoint( const idVec2 &point );
-	int GetNumPoints( void ) const;
+	int GetNumPoints() const;
 
 	void Expand( const float d );
 	void ExpandForAxialBox( const idVec2 bounds[2] );
@@ -71,17 +70,17 @@ public:
 	bool ClipInPlace( const idVec3 &plane, const float epsilon = ON_EPSILON,
 		const bool keepOn = false );
 
-	idWinding2D *Copy( void ) const;
-	idWinding2D *Reverse( void ) const;
+	idWinding2D *Copy() const;
+	idWinding2D *Reverse() const;
 
-	float GetArea( void ) const;
-	idVec2 GetCenter( void ) const;
+	float GetArea() const;
+	idVec2 GetCenter() const;
 	float GetRadius( const idVec2 &center ) const;
 	void GetBounds( idVec2 bounds[2] ) const;
 
-	bool IsTiny( void ) const;
-	bool IsHuge( void ) const; // base winding for a plane is typically huge
-	void Print( void ) const;
+	bool IsTiny() const;
+	bool IsHuge() const; // base winding for a plane is typically huge
+	void Print() const;
 
 	float PlaneDistance( const idVec3 &plane ) const;
 	int PlaneSide(
@@ -90,7 +89,7 @@ public:
 	bool PointInside( const idVec2 &point, const float epsilon ) const;
 	bool LineIntersection( const idVec2 &start, const idVec2 &end ) const;
 	bool RayIntersection( const idVec2 &start, const idVec2 &dir, float &scale1,
-		float &scale2, int *edgeNums = NULL ) const;
+		float &scale2, int *edgeNums = nullptr ) const;
 
 	static idVec3 Plane2DFromPoints(
 		const idVec2 &start, const idVec2 &end, const bool normalize = false );
@@ -104,7 +103,7 @@ private:
 	idVec2 p[MAX_POINTS_ON_WINDING_2D];
 };
 
-ID_INLINE idWinding2D::idWinding2D( void ) {
+ID_INLINE idWinding2D::idWinding2D() {
 	numPoints = 0;
 }
 
@@ -126,7 +125,7 @@ ID_INLINE idVec2 &idWinding2D::operator[]( const int index ) {
 	return p[index];
 }
 
-ID_INLINE void idWinding2D::Clear( void ) {
+ID_INLINE void idWinding2D::Clear() {
 	numPoints = 0;
 }
 
@@ -134,7 +133,7 @@ ID_INLINE void idWinding2D::AddPoint( const idVec2 &point ) {
 	p[numPoints++] = point;
 }
 
-ID_INLINE int idWinding2D::GetNumPoints( void ) const {
+ID_INLINE int idWinding2D::GetNumPoints() const {
 	return numPoints;
 }
 
@@ -182,5 +181,3 @@ ID_INLINE bool idWinding2D::Plane2DIntersection(
 	point.y = f0 * plane1.y + f1 * plane2.y;
 	return true;
 }
-
-#endif /* !__WINDING2D_H__ */

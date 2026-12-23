@@ -41,7 +41,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "CollisionModel_local.h"
 
@@ -410,8 +409,8 @@ cm_node_t *idCollisionModelManagerLocal::ParseNodes(
 	node = AllocNode( model,
 		model->numNodes < NODE_BLOCK_SIZE_SMALL ? NODE_BLOCK_SIZE_SMALL
 												: NODE_BLOCK_SIZE_LARGE );
-	node->brushes = NULL;
-	node->polygons = NULL;
+	node->brushes = nullptr;
+	node->polygons = nullptr;
 	node->parent = parent;
 	src->ExpectTokenString( "(" );
 	node->planeType = src->ParseInt();
@@ -468,7 +467,7 @@ void idCollisionModelManagerLocal::ParsePolygons(
 		p->contents = p->material->GetContentFlags();
 		p->checkcount = 0;
 		// filter polygon into tree
-		R_FilterPolygonIntoTree( model, model->node, NULL, p );
+		R_FilterPolygonIntoTree( model, model->node, nullptr, p );
 	}
 }
 
@@ -519,7 +518,7 @@ void idCollisionModelManagerLocal::ParseBrushes(
 		b->checkcount = 0;
 		b->primitiveNum = 0;
 		// filter brush into tree
-		R_FilterBrushIntoTree( model, model->node, NULL, b );
+		R_FilterBrushIntoTree( model, model->node, nullptr, b );
 	}
 }
 
@@ -558,7 +557,7 @@ bool idCollisionModelManagerLocal::ParseCollisionModel( idLexer *src ) {
 
 		if ( token == "nodes" ) {
 			src->ExpectTokenString( "{" );
-			model->node = ParseNodes( src, model, NULL );
+			model->node = ParseNodes( src, model, nullptr );
 			src->ExpectTokenString( "}" );
 			continue;
 		}
@@ -641,7 +640,7 @@ bool idCollisionModelManagerLocal::LoadCollisionModelFile(
 	}
 
 	// parse the file
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src->ReadToken( &token ) ) {
 			break;
 		}

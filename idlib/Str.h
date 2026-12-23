@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __STR_H__
-#define __STR_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -114,14 +113,14 @@ const int C_COLOR_BLACK = '9';
 const int STR_ALLOC_BASE = 20;
 const int STR_ALLOC_GRAN = 32;
 
-typedef enum {
+enum Measure_t {
 	MEASURE_SIZE = 0,
 	MEASURE_BANDWIDTH
-} Measure_t;
+};
 
 class idStr {
 public:
-	idStr( void );
+	idStr();
 	idStr( const idStr &text );
 	idStr( const idStr &text, int start, int end );
 	idStr( const char *text );
@@ -131,12 +130,12 @@ public:
 	explicit idStr( const int i );
 	explicit idStr( const unsigned u );
 	explicit idStr( const float f );
-	~idStr( void );
+	~idStr();
 
-	size_t Size( void ) const;
-	const char *c_str( void ) const;
-	operator const char *( void ) const;
-	operator const char *( void );
+	size_t Size() const;
+	const char *c_str() const;
+	operator const char *() const;
+	operator const char *();
 
 	char operator[]( int index ) const;
 	char &operator[]( int index );
@@ -190,25 +189,25 @@ public:
 	int IcmpnPath( const char *text, int n ) const;
 	int IcmpPrefixPath( const char *text ) const;
 
-	int Length( void ) const;
-	int Allocated( void ) const;
-	void Empty( void );
-	bool IsEmpty( void ) const;
-	void Clear( void );
+	int Length() const;
+	int Allocated() const;
+	void Empty();
+	bool IsEmpty() const;
+	void Clear();
 	void Append( const char a );
 	void Append( const idStr &text );
 	void Append( const char *text );
 	void Append( const char *text, int len );
 	void Insert( const char a, int index );
 	void Insert( const char *text, int index );
-	void ToLower( void );
-	void ToUpper( void );
-	bool IsNumeric( void ) const;
-	bool IsColor( void ) const;
-	bool HasLower( void ) const;
-	bool HasUpper( void ) const;
-	int LengthWithoutColors( void ) const;
-	idStr &RemoveColors( void );
+	void ToLower();
+	void ToUpper();
+	bool IsNumeric() const;
+	bool IsColor() const;
+	bool HasLower() const;
+	bool HasUpper() const;
+	int LengthWithoutColors() const;
+	idStr &RemoveColors();
 	void CapLength( int );
 	void Fill( const char ch, int newlen );
 
@@ -259,24 +258,24 @@ public:
 	void Strip( const char *string );
 
 	// strip trailing white space characters
-	void StripTrailingWhitespace( void );
-	idStr &StripQuotes( void ); // strip quotes around string
+	void StripTrailingWhitespace();
+	idStr &StripQuotes(); // strip quotes around string
 	void Replace( const char *old, const char *nw );
 
 	// file name methods
 	// hash key for the filename (skips extension)
-	int FileNameHash( void ) const;
-	idStr &BackSlashesToSlashes( void ); // convert slashes
+	int FileNameHash() const;
+	idStr &BackSlashesToSlashes(); // convert slashes
 
 	// set the given file extension
 	idStr &SetFileExtension( const char *extension );
 
 	// remove any file extension
-	idStr &StripFileExtension( void );
+	idStr &StripFileExtension();
 
 	// remove any file extension looking from front (useful if there are
 	// multiple .'s)
-	idStr &StripAbsoluteFileExtension( void );
+	idStr &StripAbsoluteFileExtension();
 
 	// if there's no file extension use the default
 	idStr &DefaultFileExtension( const char *extension );
@@ -284,8 +283,8 @@ public:
 	// if there's no path use the default
 	idStr &DefaultPath( const char *basepath );
 	void AppendPath( const char *text ); // append a partial path
-	idStr &StripFilename( void );        // remove the filename from a path
-	idStr &StripPath( void );            // remove the path from the filename
+	idStr &StripFilename();              // remove the filename from a path
+	idStr &StripPath();                  // remove the path from the filename
 
 	// copy the file path to another string
 	void ExtractFilePath( idStr &dest ) const;
@@ -362,7 +361,7 @@ public:
 
 	// reallocate string data buffer
 	void ReAllocate( int amount, bool keepold );
-	void FreeData( void ); // free allocated string memory
+	void FreeData(); // free allocated string memory
 
 	// format value in the given measurement with the best unit, returns the
 	// best unit
@@ -371,9 +370,9 @@ public:
 	void SetUnit(
 		const char *format, float value, int unit, Measure_t measure );
 
-	static void InitMemory( void );
-	static void ShutdownMemory( void );
-	static void PurgeMemory( void );
+	static void InitMemory();
+	static void ShutdownMemory();
+	static void PurgeMemory();
 	static void ShowMemoryUsage_f( const idCmdArgs &args );
 
 	int DynamicMemoryUsed() const;
@@ -385,7 +384,7 @@ protected:
 	int   alloced;
 	char  baseBuffer[STR_ALLOC_BASE];
 
-	void Init( void ); // initialize string using base buffer
+	void Init(); // initialize string using base buffer
 
 	// ensure string data buffer is large anough
 	void EnsureAlloced( int amount, bool keepold = true );
@@ -399,17 +398,14 @@ ID_INLINE void idStr::EnsureAlloced( int amount, bool keepold ) {
 	}
 }
 
-ID_INLINE void idStr::Init( void ) {
+ID_INLINE void idStr::Init() {
 	len = 0;
 	alloced = STR_ALLOC_BASE;
 	data = baseBuffer;
 	data[0] = '\0';
-#ifdef ID_DEBUG_UNINITIALIZED_MEMORY
-	memset( baseBuffer, 0, sizeof( baseBuffer ) );
-#endif
 }
 
-ID_INLINE idStr::idStr( void ) {
+ID_INLINE idStr::idStr() {
 	Init();
 }
 
@@ -537,32 +533,34 @@ ID_INLINE idStr::idStr( const float f ) {
 
 	Init();
 	l = idStr::snPrintf( text, sizeof( text ), "%f", f );
-	while ( l > 0 && text[l - 1] == '0' )
+	while ( l > 0 && text[l - 1] == '0' ) {
 		text[--l] = '\0';
-	while ( l > 0 && text[l - 1] == '.' )
+	}
+	while ( l > 0 && text[l - 1] == '.' ) {
 		text[--l] = '\0';
+	}
 	EnsureAlloced( l + 1 );
 	strcpy( data, text );
 	len = l;
 }
 
-ID_INLINE idStr::~idStr( void ) {
+ID_INLINE idStr::~idStr() {
 	FreeData();
 }
 
-ID_INLINE size_t idStr::Size( void ) const {
+ID_INLINE size_t idStr::Size() const {
 	return sizeof( *this ) + Allocated();
 }
 
-ID_INLINE const char *idStr::c_str( void ) const {
+ID_INLINE const char *idStr::c_str() const {
 	return data;
 }
 
-ID_INLINE idStr::operator const char *( void ) {
+ID_INLINE idStr::operator const char *() {
 	return c_str();
 }
 
-ID_INLINE idStr::operator const char *( void ) const {
+ID_INLINE idStr::operator const char *() const {
 	return c_str();
 }
 
@@ -773,11 +771,11 @@ ID_INLINE int idStr::IcmpPrefixPath( const char *text ) const {
 	return idStr::IcmpnPath( data, text, strlen( text ) );
 }
 
-ID_INLINE int idStr::Length( void ) const {
+ID_INLINE int idStr::Length() const {
 	return len;
 }
 
-ID_INLINE int idStr::Allocated( void ) const {
+ID_INLINE int idStr::Allocated() const {
 	if ( data != baseBuffer ) {
 		return alloced;
 	} else {
@@ -785,17 +783,17 @@ ID_INLINE int idStr::Allocated( void ) const {
 	}
 }
 
-ID_INLINE void idStr::Empty( void ) {
+ID_INLINE void idStr::Empty() {
 	EnsureAlloced( 1 );
 	data[0] = '\0';
 	len = 0;
 }
 
-ID_INLINE bool idStr::IsEmpty( void ) const {
+ID_INLINE bool idStr::IsEmpty() const {
 	return ( idStr::Cmp( data, "" ) == 0 );
 }
 
-ID_INLINE void idStr::Clear( void ) {
+ID_INLINE void idStr::Clear() {
 	FreeData();
 	Init();
 }
@@ -888,7 +886,7 @@ ID_INLINE void idStr::Insert( const char *text, int index ) {
 	len += l;
 }
 
-ID_INLINE void idStr::ToLower( void ) {
+ID_INLINE void idStr::ToLower() {
 	for ( int i = 0; data[i]; i++ ) {
 		if ( CharIsUpper( data[i] ) ) {
 			data[i] += ( 'a' - 'A' );
@@ -896,7 +894,7 @@ ID_INLINE void idStr::ToLower( void ) {
 	}
 }
 
-ID_INLINE void idStr::ToUpper( void ) {
+ID_INLINE void idStr::ToUpper() {
 	for ( int i = 0; data[i]; i++ ) {
 		if ( CharIsLower( data[i] ) ) {
 			data[i] -= ( 'a' - 'A' );
@@ -904,29 +902,29 @@ ID_INLINE void idStr::ToUpper( void ) {
 	}
 }
 
-ID_INLINE bool idStr::IsNumeric( void ) const {
+ID_INLINE bool idStr::IsNumeric() const {
 	return idStr::IsNumeric( data );
 }
 
-ID_INLINE bool idStr::IsColor( void ) const {
+ID_INLINE bool idStr::IsColor() const {
 	return idStr::IsColor( data );
 }
 
-ID_INLINE bool idStr::HasLower( void ) const {
+ID_INLINE bool idStr::HasLower() const {
 	return idStr::HasLower( data );
 }
 
-ID_INLINE bool idStr::HasUpper( void ) const {
+ID_INLINE bool idStr::HasUpper() const {
 	return idStr::HasUpper( data );
 }
 
-ID_INLINE idStr &idStr::RemoveColors( void ) {
+ID_INLINE idStr &idStr::RemoveColors() {
 	idStr::RemoveColors( data );
 	len = Length( data );
 	return *this;
 }
 
-ID_INLINE int idStr::LengthWithoutColors( void ) const {
+ID_INLINE int idStr::LengthWithoutColors() const {
 	return idStr::LengthWithoutColors( data );
 }
 
@@ -1115,5 +1113,3 @@ ID_INLINE int idStr::ColorIndex( int c ) {
 ID_INLINE int idStr::DynamicMemoryUsed() const {
 	return ( data == baseBuffer ) ? 0 : alloced;
 }
-
-#endif /* !__STR_H__ */

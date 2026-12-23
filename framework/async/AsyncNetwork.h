@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __ASYNCNETWORK_H__
-#define __ASYNCNETWORK_H__
+#pragma once
 
 /*
 DOOM III gold:	33
@@ -138,22 +137,22 @@ enum {
 	SERVER_PAK_END
 };
 
-typedef struct master_s {
+struct master_t {
 	idCVar  *var;
 	netadr_t address;
 	bool     resolved;
-} master_t;
+};
 
 class idAsyncNetwork {
 public:
 	idAsyncNetwork();
 
-	static void Init( void );
-	static void Shutdown( void );
-	static bool IsActive( void ) {
+	static void Init();
+	static void Shutdown();
+	static bool IsActive() {
 		return ( server.IsActive() || client.IsActive() );
 	}
-	static void RunFrame( void );
+	static void RunFrame();
 
 	static void WriteUserCmdDelta(
 		idBitMsg &msg, const usercmd_t &cmd, const usercmd_t *base );
@@ -169,7 +168,7 @@ public:
 	// be resolved)
 	static bool GetMasterAddress( int index, netadr_t &adr );
 	// get the hardcoded idnet master, equivalent to GetMasterAddress( 0, .. )
-	static netadr_t GetMasterAddress( void );
+	static netadr_t GetMasterAddress();
 
 	static void GetNETServers();
 
@@ -241,5 +240,3 @@ private:
 	static void CheckNewVersion_f( const idCmdArgs &args );
 	static void UpdateUI_f( const idCmdArgs &args );
 };
-
-#endif /* !__ASYNCNETWORK_H__ */

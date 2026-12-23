@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -52,9 +51,9 @@ static const char *brittleFracture_SnapshotName = "_BrittleFracture_Snapshot_";
 idBrittleFracture::idBrittleFracture
 ================
 */
-idBrittleFracture::idBrittleFracture( void ) {
-	material = NULL;
-	decalMaterial = NULL;
+idBrittleFracture::idBrittleFracture() {
+	material = nullptr;
+	decalMaterial = nullptr;
 	decalSize = 0.0f;
 	maxShardArea = 0.0f;
 	maxShatterRadius = 0.0f;
@@ -85,7 +84,7 @@ idBrittleFracture::idBrittleFracture( void ) {
 idBrittleFracture::~idBrittleFracture
 ================
 */
-idBrittleFracture::~idBrittleFracture( void ) {
+idBrittleFracture::~idBrittleFracture() {
 	int i;
 
 	for ( i = 0; i < shards.Num(); i++ ) {
@@ -263,7 +262,7 @@ void idBrittleFracture::Restore( idRestoreGame *savefile ) {
 idBrittleFracture::Spawn
 ================
 */
-void idBrittleFracture::Spawn( void ) {
+void idBrittleFracture::Spawn() {
 	// get shard properties
 	decalMaterial =
 		declManager->FindMaterial( spawnArgs.GetString( "mtr_decal" ) );
@@ -291,11 +290,11 @@ void idBrittleFracture::Spawn( void ) {
 	fl.takedamage = true;
 
 	// FIXME: set "bleed" so idProjectile calls AddDamageEffect
-	spawnArgs.SetBool( "bleed", 1 );
+	spawnArgs.SetBool( "bleed", true );
 
 #ifdef _D3XP
 	// check for xray surface
-	if ( 1 ) {
+	if ( true ) {
 		const idRenderModel *model = renderEntity.hModel;
 
 		isXraySurface = false;
@@ -364,7 +363,7 @@ idBrittleFracture::UpdateRenderEntity
 ================
 */
 bool idBrittleFracture::UpdateRenderEntity(
-	renderEntity_s *renderEntity, const renderView_t *renderView ) const {
+	renderEntity_t *renderEntity, const renderView_t *renderView ) const {
 	int             i, j, k, n, msec, numTris, numDecalTris;
 	float           fade;
 	dword           packedColor;
@@ -559,7 +558,7 @@ idBrittleFracture::ModelCallback
 ================
 */
 bool idBrittleFracture::ModelCallback(
-	renderEntity_s *renderEntity, const renderView_t *renderView ) {
+	renderEntity_t *renderEntity, const renderView_t *renderView ) {
 	const idBrittleFracture *ent;
 
 	ent = static_cast<idBrittleFracture *>(
@@ -607,7 +606,7 @@ void idBrittleFracture::Present() {
 idBrittleFracture::Think
 ================
 */
-void idBrittleFracture::Think( void ) {
+void idBrittleFracture::Think() {
 	int      i, startTime, endTime, droppedTime;
 	shard_t *shard;
 	bool     atRest = true, fading = false;
@@ -740,8 +739,8 @@ void idBrittleFracture::ProjectDecal( const idVec3 &point, const idVec3 &dir,
 
 	if ( time >= gameLocal.time ) {
 		// try to get the sound from the damage def
-		const idDeclEntityDef *damageDef = NULL;
-		const idSoundShader   *sndShader = NULL;
+		const idDeclEntityDef *damageDef = nullptr;
+		const idSoundShader   *sndShader = nullptr;
 		if ( damageDefName ) {
 			damageDef = gameLocal.FindEntityDef( damageDefName, false );
 			if ( damageDef ) {
@@ -751,9 +750,9 @@ void idBrittleFracture::ProjectDecal( const idVec3 &point, const idVec3 &dir,
 		}
 
 		if ( sndShader ) {
-			StartSoundShader( sndShader, SND_CHANNEL_ANY, 0, false, NULL );
+			StartSoundShader( sndShader, SND_CHANNEL_ANY, 0, false, nullptr );
 		} else {
-			StartSound( "snd_bullethole", SND_CHANNEL_ANY, 0, false, NULL );
+			StartSound( "snd_bullethole", SND_CHANNEL_ANY, 0, false, nullptr );
 		}
 	}
 
@@ -846,7 +845,7 @@ void idBrittleFracture::DropShard( shard_t *shard, const idVec3 &point,
 
 	// remove the clip model from the static physics object
 	clipModelId = shard->clipModel->GetId();
-	physicsObj.SetClipModel( NULL, 1.0f, clipModelId, false );
+	physicsObj.SetClipModel( nullptr, 1.0f, clipModelId, false );
 
 	origin = shard->clipModel->GetOrigin();
 	axis = shard->clipModel->GetAxis();
@@ -909,7 +908,7 @@ void idBrittleFracture::Shatter(
 	}
 
 	if ( time > ( gameLocal.time - SHARD_ALIVE_TIME ) ) {
-		StartSound( "snd_shatter", SND_CHANNEL_ANY, 0, false, NULL );
+		StartSound( "snd_shatter", SND_CHANNEL_ANY, 0, false, nullptr );
 	}
 
 	if ( !IsBroken() ) {
@@ -1020,7 +1019,7 @@ void idBrittleFracture::DropFloatingIslands(
 idBrittleFracture::Break
 ================
 */
-void idBrittleFracture::Break( void ) {
+void idBrittleFracture::Break() {
 	fl.takedamage = false;
 	physicsObj.SetContents( CONTENTS_RENDERMODEL | CONTENTS_TRIGGER );
 }
@@ -1030,7 +1029,7 @@ void idBrittleFracture::Break( void ) {
 idBrittleFracture::IsBroken
 ================
 */
-bool idBrittleFracture::IsBroken( void ) const {
+bool idBrittleFracture::IsBroken() const {
 	return ( fl.takedamage == false );
 }
 
@@ -1075,7 +1074,7 @@ void idBrittleFracture::Fracture_r( idFixedWinding &w ) {
 	idTraceModel   trm;
 	idClipModel   *clipModel;
 
-	while ( 1 ) {
+	while ( true ) {
 		origin = w.GetCenter();
 		w.GetPlane( windingPlane );
 
@@ -1241,7 +1240,7 @@ void idBrittleFracture::CreateFractures( const idRenderModel *renderModel ) {
 idBrittleFracture::FindNeighbours
 ================
 */
-void idBrittleFracture::FindNeighbours( void ) {
+void idBrittleFracture::FindNeighbours() {
 	int     i, j, k, l;
 	idVec3  p1, p2, dir;
 	idMat3  axis;
@@ -1369,7 +1368,7 @@ void idBrittleFracture::Event_Touch( idEntity *other, trace_t *trace ) {
 idBrittleFracture::ClientPredictionThink
 ================
 */
-void idBrittleFracture::ClientPredictionThink( void ) {
+void idBrittleFracture::ClientPredictionThink() {
 	// only think forward because the state is not synced through snapshots
 	if ( !gameLocal.isNewFrame ) {
 		return;
@@ -1395,7 +1394,7 @@ bool idBrittleFracture::ClientReceiveEvent(
 			dir[0] = msg.ReadFloat();
 			dir[1] = msg.ReadFloat();
 			dir[2] = msg.ReadFloat();
-			ProjectDecal( point, dir, time, NULL );
+			ProjectDecal( point, dir, time, nullptr );
 			return true;
 		}
 		case EVENT_SHATTER: {

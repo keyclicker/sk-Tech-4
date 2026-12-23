@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "DeviceContext.h"
 #include "Window.h"
@@ -63,7 +62,7 @@ void idRenderWindow::CommonInit() {
 	lightColor = idVec4( 1.0f, 1.0f, 1.0f, 1.0f );
 	modelOrigin.Zero();
 	viewOffset = idVec4( -128.0f, 0.0f, 0.0f, 1.0f );
-	modelAnim = NULL;
+	modelAnim = nullptr;
 	animLength = 0;
 	animEndTime = -1;
 	modelDef = -1;
@@ -90,7 +89,7 @@ void idRenderWindow::BuildAnimation( int time ) {
 
 void idRenderWindow::PreRender() {
 	if ( needsRender ) {
-		world->InitFromMap( NULL );
+		world->InitFromMap( nullptr );
 		idDict spawnArgs;
 		spawnArgs.Set( "classname", "light" );
 		spawnArgs.Set( "name", "light_1" );
@@ -166,8 +165,7 @@ void idRenderWindow::Draw( int time, float x, float y ) {
 	refdef.width = drawRect.w;
 	refdef.height = drawRect.h;
 	refdef.fov_x = 90;
-	refdef.fov_y =
-		2 * atan( (float)drawRect.h / drawRect.w ) * idMath::M_RAD2DEG;
+	refdef.fov_y = 2 * atan( drawRect.h / drawRect.w ) * idMath::M_RAD2DEG;
 
 	refdef.time = time;
 	world->RenderScene( &refdef );

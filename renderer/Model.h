@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MODEL_H__
-#define __MODEL_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -53,36 +52,36 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // using shorts for triangle indexes can save a significant amount of traffic,
 // but to support the large models that renderBump loads, they need to be 32
 // bits
-typedef int glIndex_t;
+using glIndex_t = int;
 
-typedef struct {
+struct silEdge_t {
 	// NOTE: making this a glIndex is dubious, as there can be 2x the faces as
 	// verts
 	glIndex_t p1, p2; // planes defining the edge
 	glIndex_t v1, v2; // verts defining the edge
-} silEdge_t;
+};
 
 // this is used for calculating unsmoothed normals and tangents for deformed
 // models
-typedef struct dominantTri_s {
+struct dominantTri_t {
 	glIndex_t v2, v3;
 	float     normalizationScale[3];
-} dominantTri_t;
+};
 
-typedef struct lightingCache_s {
+struct lightingCache_t {
 	// this is the statically computed vector to the light
 	// in texture space for cards without vertex programs
 	idVec3 localLightVector;
-} lightingCache_t;
+};
 
-typedef struct shadowCache_s {
+struct shadowCache_t {
 	idVec4 xyz; // we use homogenous coordinate tricks
-} shadowCache_t;
+};
 
 const int SHADOW_CAP_INFINITE = 64;
 
 // our only drawing geometry type
-typedef struct srfTriangles_s {
+struct srfTriangles_t {
 	idBounds bounds; // for culling
 
 	int ambientViewCount; // if == tr.viewCount, it is visible this view
@@ -147,26 +146,26 @@ typedef struct srfTriangles_s {
 
 	// for light interactions, point back at the original surface that generated
 	// the interaction, which we will get the ambientCache from
-	struct srfTriangles_s *ambientSurface;
+	srfTriangles_t *ambientSurface;
 
-	struct srfTriangles_s *nextDeferredFree; // chain of tris to free next frame
+	srfTriangles_t *nextDeferredFree; // chain of tris to free next frame
 
 	// data in vertex object space, not directly readable by the CPU
-	struct vertCache_s *indexCache;    // int
-	struct vertCache_s *ambientCache;  // idDrawVert
-	struct vertCache_s *lightingCache; // lightingCache_t
-	struct vertCache_s *shadowCache;   // shadowCache_t
-} srfTriangles_t;
+	struct vertCache_t *indexCache;    // int
+	struct vertCache_t *ambientCache;  // idDrawVert
+	struct vertCache_t *lightingCache; // lightingCache_t
+	struct vertCache_t *shadowCache;   // shadowCache_t
+};
 
-typedef idList<srfTriangles_t *> idTriList;
+using idTriList = idList<srfTriangles_t *>;
 
-typedef struct modelSurface_s {
+struct modelSurface_t {
 	int               id;
 	const idMaterial *shader;
 	srfTriangles_t   *geometry;
-} modelSurface_t;
+};
 
-typedef enum {
+enum dynamicModel_t {
 	DM_STATIC, // never creates a dynamic model
 
 	// once created, stays constant until the entity is updated (animating
@@ -176,15 +175,15 @@ typedef enum {
 	// must be recreated for every single view (time dependent things like
 	// particles)
 	DM_CONTINUOUS
-} dynamicModel_t;
+};
 
-typedef enum : int {
+enum jointHandle_t : int {
 	INVALID_JOINT = -1
-} jointHandle_t;
+};
 
 class idMD5Joint {
 public:
-	idMD5Joint() { parent = NULL; }
+	idMD5Joint() { parent = nullptr; }
 	idStr             name;
 	const idMD5Joint *parent;
 };
@@ -194,7 +193,7 @@ public:
 
 class idRenderModel {
 public:
-	virtual ~idRenderModel() {};
+	virtual ~idRenderModel() = default;
 
 	// Loads static models only, dynamic models must be loaded by the
 	// modelManager
@@ -306,7 +305,7 @@ public:
 	// dynamic models should return a fast, conservative approximation
 	// static models should usually return the exact value
 	virtual idBounds Bounds(
-		const struct renderEntity_s *ent = NULL ) const = 0;
+		const struct renderEntity_t *ent = nullptr ) const = 0;
 
 	// returns value != 0.0f if the model requires the depth hack
 	virtual float DepthHack() const = 0;
@@ -319,14 +318,14 @@ public:
 	// This isn't const, because it may need to reload a purged model if it
 	// wasn't precached correctly.
 	virtual idRenderModel *InstantiateDynamicModel(
-		const struct renderEntity_s *ent, const struct viewDef_s *view,
+		const struct renderEntity_t *ent, const struct viewDef_t *view,
 		idRenderModel *cachedModel ) = 0;
 
 	// Returns the number of joints or 0 if the model is not an MD5
-	virtual int NumJoints( void ) const = 0;
+	virtual int NumJoints() const = 0;
 
 	// Returns the MD5 joints or NULL if the model is not an MD5
-	virtual const idMD5Joint *GetJoints( void ) const = 0;
+	virtual const idMD5Joint *GetJoints() const = 0;
 
 	// Returns the handle for the joint with the given name.
 	virtual jointHandle_t GetJointHandle( const char *name ) const = 0;
@@ -335,7 +334,7 @@ public:
 	virtual const char *GetJointName( jointHandle_t handle ) const = 0;
 
 	// Returns the default animation pose or NULL if the model is not an MD5.
-	virtual const idJointQuat *GetDefaultPose( void ) const = 0;
+	virtual const idJointQuat *GetDefaultPose() const = 0;
 
 	// Returns number of the joint nearest to the given triangle.
 	virtual int NearestJoint( int surfaceNum, int a, int c, int b ) const = 0;
@@ -344,5 +343,3 @@ public:
 	virtual void ReadFromDemoFile( class idDemoFile *f ) = 0;
 	virtual void WriteToDemoFile( class idDemoFile *f ) = 0;
 };
-
-#endif /* !__MODEL_H__ */

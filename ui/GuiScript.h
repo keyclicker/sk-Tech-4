@@ -31,15 +31,14 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __GUISCRIPT_H
-#define __GUISCRIPT_H
+#pragma once
 
 #include "Window.h"
 #include "Winvar.h"
 
 struct idGSWinVar {
 	idGSWinVar() {
-		var = NULL;
+		var = nullptr;
 		own = false;
 	}
 	idWinVar *var;
@@ -104,5 +103,3 @@ public:
 	void WriteToSaveGame( idFile *savefile );
 	void ReadFromSaveGame( idFile *savefile );
 };
-
-#endif // __GUISCRIPT_H

@@ -33,14 +33,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 /*
 =====================
 idQuat::ToAngles
 =====================
 */
-idAngles idQuat::ToAngles( void ) const {
+idAngles idQuat::ToAngles() const {
 	return ToMat3().ToAngles();
 }
 
@@ -49,7 +48,7 @@ idAngles idQuat::ToAngles( void ) const {
 idQuat::ToRotation
 =====================
 */
-idRotation idQuat::ToRotation( void ) const {
+idRotation idQuat::ToRotation() const {
 	idVec3 vec;
 	float  angle;
 
@@ -73,7 +72,7 @@ idRotation idQuat::ToRotation( void ) const {
 idQuat::ToMat3
 =====================
 */
-idMat3 idQuat::ToMat3( void ) const {
+idMat3 idQuat::ToMat3() const {
 	idMat3 mat;
 	float  wx, wy, wz;
 	float  xx, yy, yz;
@@ -116,7 +115,7 @@ idMat3 idQuat::ToMat3( void ) const {
 idQuat::ToMat4
 =====================
 */
-idMat4 idQuat::ToMat4( void ) const {
+idMat4 idQuat::ToMat4() const {
 	return ToMat3().ToMat4();
 }
 
@@ -125,7 +124,7 @@ idMat4 idQuat::ToMat4( void ) const {
 idQuat::ToCQuat
 =====================
 */
-idCQuat idQuat::ToCQuat( void ) const {
+idCQuat idQuat::ToCQuat() const {
 	if ( w < 0.0f ) {
 		return idCQuat( -x, -y, -z );
 	}
@@ -137,7 +136,7 @@ idCQuat idQuat::ToCQuat( void ) const {
 idQuat::ToAngularVelocity
 ============
 */
-idVec3 idQuat::ToAngularVelocity( void ) const {
+idVec3 idQuat::ToAngularVelocity() const {
 	idVec3 vec;
 
 	vec.x = x;
@@ -191,18 +190,11 @@ idQuat &idQuat::Slerp( const idQuat &from, const idQuat &to, float t ) {
 	}
 
 	if ( ( 1.0f - cosom ) > 1e-6f ) {
-#if 0
-		omega = acos( cosom );
-		sinom = 1.0f / sin( omega );
-		scale0 = sin( ( 1.0f - t ) * omega ) * sinom;
-		scale1 = sin( t * omega ) * sinom;
-#else
 		scale0 = 1.0f - cosom * cosom;
 		sinom = idMath::InvSqrt( scale0 );
 		omega = idMath::ATan16( scale0 * sinom, cosom );
 		scale0 = idMath::Sin16( ( 1.0f - t ) * omega ) * sinom;
 		scale1 = idMath::Sin16( t * omega ) * sinom;
-#endif
 	} else {
 		scale0 = 1.0f - t;
 		scale1 = t;
@@ -217,7 +209,7 @@ idQuat &idQuat::Slerp( const idQuat &from, const idQuat &to, float t ) {
 idCQuat::ToAngles
 =============
 */
-idAngles idCQuat::ToAngles( void ) const {
+idAngles idCQuat::ToAngles() const {
 	return ToQuat().ToAngles();
 }
 
@@ -226,7 +218,7 @@ idAngles idCQuat::ToAngles( void ) const {
 idCQuat::ToRotation
 =============
 */
-idRotation idCQuat::ToRotation( void ) const {
+idRotation idCQuat::ToRotation() const {
 	return ToQuat().ToRotation();
 }
 
@@ -235,7 +227,7 @@ idRotation idCQuat::ToRotation( void ) const {
 idCQuat::ToMat3
 =============
 */
-idMat3 idCQuat::ToMat3( void ) const {
+idMat3 idCQuat::ToMat3() const {
 	return ToQuat().ToMat3();
 }
 
@@ -244,7 +236,7 @@ idMat3 idCQuat::ToMat3( void ) const {
 idCQuat::ToMat4
 =============
 */
-idMat4 idCQuat::ToMat4( void ) const {
+idMat4 idCQuat::ToMat4() const {
 	return ToQuat().ToMat4();
 }
 

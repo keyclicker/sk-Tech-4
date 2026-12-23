@@ -38,7 +38,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include <sys/types.h>
 #include <sys/stat.h>
-#include <errno.h>
+#include <cerrno>
 #include <dirent.h>
 #include <unistd.h>
 #include <sys/mman.h>
@@ -46,7 +46,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include <pwd.h>
 #include <pthread.h>
 #include <dlfcn.h>
-#include <signal.h>
+#include <csignal>
 #include <fcntl.h>
 
 #include "posix_public.h"
@@ -131,7 +131,7 @@ void idSysLocal::StartProcess( const char *exeName, bool quit ) {
 Sys_Quit
 ================
 */
-void Sys_Quit( void ) {
+void Sys_Quit() {
 	Posix_Exit( EXIT_SUCCESS );
 }
 
@@ -152,11 +152,11 @@ unsigned long sys_timeBase = 0;
          or is it 48 days? the specs say int, but maybe it's casted from
          unsigned int?
 */
-int Sys_Milliseconds( void ) {
+int Sys_Milliseconds() {
 	int            curtime;
 	struct timeval tp;
 
-	gettimeofday( &tp, NULL );
+	gettimeofday( &tp, nullptr );
 
 	if ( !sys_timeBase ) {
 		sys_timeBase = tp.tv_sec;
@@ -195,8 +195,9 @@ int Sys_ListFiles(
 
 	debug = cvarSystem->GetCVarBool( "fs_debug" );
 
-	if ( !extension )
+	if ( !extension ) {
 		extension = "";
+	}
 
 	// passing a slash as extension will find directories
 	if ( extension[0] == '/' && extension[1] == 0 ) {
@@ -206,18 +207,19 @@ int Sys_ListFiles(
 
 	// search
 	// NOTE: case sensitivity of directory path can screw us up here
-	if ( ( fdir = opendir( directory ) ) == NULL ) {
+	if ( ( fdir = opendir( directory ) ) == nullptr ) {
 		if ( debug ) {
 			common->Printf( "Sys_ListFiles: opendir %s failed\n", directory );
 		}
 		return -1;
 	}
 
-	while ( ( d = readdir( fdir ) ) != NULL ) {
+	while ( ( d = readdir( fdir ) ) != nullptr ) {
 		idStr::snPrintf(
 			search, sizeof( search ), "%s/%s", directory, d->d_name );
-		if ( stat( search, &st ) == -1 )
+		if ( stat( search, &st ) == -1 ) {
 			continue;
+		}
 		if ( !dironly ) {
 			idStr look( search );
 			idStr ext;
@@ -227,8 +229,9 @@ int Sys_ListFiles(
 			}
 		}
 		if ( ( dironly && !( st.st_mode & S_IFDIR ) )
-			|| ( !dironly && ( st.st_mode & S_IFDIR ) ) )
+			|| ( !dironly && ( st.st_mode & S_IFDIR ) ) ) {
 			continue;
+		}
 
 		list.Append( d->d_name );
 	}
@@ -248,13 +251,14 @@ int Sys_ListFiles(
 Posix_Cwd
 ================
 */
-const char *Posix_Cwd( void ) {
+const char *Posix_Cwd() {
 	static char cwd[MAX_OSPATH];
 
-	if ( getcwd( cwd, sizeof( cwd ) - 1 ) )
+	if ( getcwd( cwd, sizeof( cwd ) - 1 ) ) {
 		cwd[MAX_OSPATH - 1] = 0;
-	else
+	} else {
 		cwd[0] = 0;
+	}
 
 	return cwd;
 }
@@ -282,14 +286,14 @@ Sys_Init
 Posix_EarlyInit/Posix_LateInit is better
 =================
 */
-void Sys_Init( void ) {}
+void Sys_Init() {}
 
 /*
 =================
 Posix_Shutdown
 =================
 */
-void Posix_Shutdown( void ) {
+void Posix_Shutdown() {
 	Posix_ClearConsoleHistory();
 }
 
@@ -315,7 +319,7 @@ Sys_DLL_GetProcAddress
 void *Sys_DLL_GetProcAddress( uintptr_t handle, const char *sym ) {
 	const char *error;
 	void       *ret = dlsym( (void *)handle, sym );
-	if ( ( error = dlerror() ) != NULL ) {
+	if ( ( error = dlerror() ) != nullptr ) {
 		Sys_Printf( "dlsym '%s' failed: %s\n", sym, error );
 	}
 	return ret;
@@ -340,7 +344,7 @@ void Sys_ShowConsole( int visLevel, bool quitOnClose ) {}
 // ---------------------------------------------------------------------------
 
 // only relevant when specified on command line
-const char *Sys_DefaultCDPath( void ) {
+const char *Sys_DefaultCDPath() {
 	return "";
 }
 
@@ -355,13 +359,13 @@ void Sys_FlushCacheMemory( void *base, int bytes ) {
 	//  Sys_Printf("Sys_FlushCacheMemory stub\n");
 }
 
-bool Sys_FPU_StackIsEmpty( void ) {
+bool Sys_FPU_StackIsEmpty() {
 	return true;
 }
 
-void Sys_FPU_ClearStack( void ) {}
+void Sys_FPU_ClearStack() {}
 
-const char *Sys_FPU_GetState( void ) {
+const char *Sys_FPU_GetState() {
 	return "";
 }
 
@@ -411,7 +415,7 @@ Sys_AlreadyRunning
 return true if there is a copy of D3 running already
 ================
 */
-bool Sys_AlreadyRunning( void ) {
+bool Sys_AlreadyRunning() {
 	return false;
 }
 
@@ -420,7 +424,7 @@ bool Sys_AlreadyRunning( void ) {
 Posix_EarlyInit
 ===============
 */
-void Posix_EarlyInit( void ) {
+void Posix_EarlyInit() {
 	memset( &asyncThread, 0, sizeof( asyncThread ) );
 	exit_spawn[0] = '\0';
 	Posix_InitSigs();
@@ -434,7 +438,7 @@ void Posix_EarlyInit( void ) {
 Posix_LateInit
 ===============
 */
-void Posix_LateInit( void ) {
+void Posix_LateInit() {
 	Posix_InitConsoleInput();
 	com_pid.SetInteger( getpid() );
 	common->Printf( "pid: %d\n", com_pid.GetInteger() );
@@ -452,7 +456,7 @@ Sys_GenerateEvents
 called during frame loops, pacifier updates etc.
 ================
 */
-void Sys_GenerateEvents( void ) {
+void Sys_GenerateEvents() {
 	char *s;
 	if ( ( s = Posix_ConsoleInput() ) ) {
 		char *b;

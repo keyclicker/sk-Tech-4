@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -51,9 +50,9 @@ idAnimState::idAnimState
 =====================
 */
 idAnimState::idAnimState() {
-	self = NULL;
-	animator = NULL;
-	thread = NULL;
+	self = nullptr;
+	animator = nullptr;
+	thread = nullptr;
 	idleAnim = true;
 	disabled = true;
 	channel = ANIMCHANNEL_ALL;
@@ -143,9 +142,9 @@ void idAnimState::Init(
 idAnimState::Shutdown
 =====================
 */
-void idAnimState::Shutdown( void ) {
+void idAnimState::Shutdown() {
 	delete thread;
-	thread = NULL;
+	thread = nullptr;
 }
 
 /*
@@ -221,7 +220,7 @@ void idAnimState::CycleAnim( int anim ) {
 idAnimState::BecomeIdle
 =====================
 */
-void idAnimState::BecomeIdle( void ) {
+void idAnimState::BecomeIdle() {
 	idleAnim = true;
 }
 
@@ -230,7 +229,7 @@ void idAnimState::BecomeIdle( void ) {
 idAnimState::Disabled
 =====================
 */
-bool idAnimState::Disabled( void ) const {
+bool idAnimState::Disabled() const {
 	return disabled;
 }
 
@@ -258,7 +257,7 @@ bool idAnimState::AnimDone( int blendFrames ) const {
 idAnimState::IsIdle
 =====================
 */
-bool idAnimState::IsIdle( void ) const {
+bool idAnimState::IsIdle() const {
 	return disabled || idleAnim;
 }
 
@@ -267,7 +266,7 @@ bool idAnimState::IsIdle( void ) const {
 idAnimState::GetAnimFlags
 =====================
 */
-animFlags_t idAnimState::GetAnimFlags( void ) const {
+animFlags_t idAnimState::GetAnimFlags() const {
 	animFlags_t flags;
 
 	memset( &flags, 0, sizeof( flags ) );
@@ -300,7 +299,7 @@ void idAnimState::Enable( int blendFrames ) {
 idAnimState::Disable
 =====================
 */
-void idAnimState::Disable( void ) {
+void idAnimState::Disable() {
 	disabled = true;
 	idleAnim = false;
 }
@@ -310,7 +309,7 @@ void idAnimState::Disable( void ) {
 idAnimState::UpdateState
 =====================
 */
-bool idAnimState::UpdateState( void ) {
+bool idAnimState::UpdateState() {
 	if ( disabled ) {
 		return false;
 	}
@@ -358,27 +357,27 @@ const idEventDef AI_EnableAnim( "enableAnim", "dd" );
 const idEventDef AI_PreventPain( "preventPain", "f" );
 const idEventDef AI_DisablePain( "disablePain" );
 const idEventDef AI_EnablePain( "enablePain" );
-const idEventDef AI_GetPainAnim( "getPainAnim", NULL, 's' );
+const idEventDef AI_GetPainAnim( "getPainAnim", nullptr, 's' );
 const idEventDef AI_SetAnimPrefix( "setAnimPrefix", "s" );
 const idEventDef AI_HasAnim( "hasAnim", "ds", 'f' );
 const idEventDef AI_CheckAnim( "checkAnim", "ds" );
 const idEventDef AI_ChooseAnim( "chooseAnim", "ds", 's' );
 const idEventDef AI_AnimLength( "animLength", "ds", 'f' );
 const idEventDef AI_AnimDistance( "animDistance", "ds", 'f' );
-const idEventDef AI_HasEnemies( "hasEnemies", NULL, 'd' );
+const idEventDef AI_HasEnemies( "hasEnemies", nullptr, 'd' );
 const idEventDef AI_NextEnemy( "nextEnemy", "E", 'e' );
 const idEventDef AI_ClosestEnemyToPoint( "closestEnemyToPoint", "v", 'e' );
 const idEventDef AI_SetNextState( "setNextState", "s" );
 const idEventDef AI_SetState( "setState", "s" );
-const idEventDef AI_GetState( "getState", NULL, 's' );
-const idEventDef AI_GetHead( "getHead", NULL, 'e' );
+const idEventDef AI_GetState( "getState", nullptr, 's' );
+const idEventDef AI_GetHead( "getHead", nullptr, 'e' );
 #ifdef _D3XP
 const idEventDef EV_SetDamageGroupScale( "setDamageGroupScale", "sf" );
 const idEventDef EV_SetDamageGroupScaleAll( "setDamageGroupScaleAll", "f" );
 const idEventDef EV_GetDamageGroupScale( "getDamageGroupScale", "s", 'f' );
 const idEventDef EV_SetDamageCap( "setDamageCap", "f" );
 const idEventDef EV_SetWaitState( "setWaitState", "s" );
-const idEventDef EV_GetWaitState( "getWaitState", NULL, 's' );
+const idEventDef EV_GetWaitState( "getWaitState", nullptr, 's' );
 #endif
 
 CLASS_DECLARATION( idAFEntity_Gibbable, idActor )
@@ -438,14 +437,14 @@ END_CLASS
 idActor::idActor
 =====================
 */
-idActor::idActor( void ) {
+idActor::idActor() {
 	viewAxis.Identity();
 
 	// initialized by ConstructScriptObject, which is called by idEntity::Spawn
-	scriptThread = NULL;
+	scriptThread = nullptr;
 
 	use_combat_bbox = false;
-	head = NULL;
+	head = nullptr;
 
 	team = 0;
 	rank = 0;
@@ -455,8 +454,8 @@ idActor::idActor( void ) {
 	pain_delay = 0;
 	pain_threshold = 0;
 
-	state = NULL;
-	idealState = NULL;
+	state = nullptr;
+	idealState = nullptr;
 
 	leftEyeJoint = INVALID_JOINT;
 	rightEyeJoint = INVALID_JOINT;
@@ -493,7 +492,7 @@ idActor::idActor( void ) {
 idActor::~idActor
 =====================
 */
-idActor::~idActor( void ) {
+idActor::~idActor() {
 	int       i;
 	idEntity *ent;
 
@@ -503,7 +502,7 @@ idActor::~idActor( void ) {
 	StopSound( SND_CHANNEL_ANY, false );
 
 	delete combatModel;
-	combatModel = NULL;
+	combatModel = nullptr;
 
 	if ( head.GetEntity() ) {
 		head.GetEntity()->ClearBody();
@@ -526,15 +525,15 @@ idActor::~idActor( void ) {
 idActor::Spawn
 =====================
 */
-void idActor::Spawn( void ) {
+void idActor::Spawn() {
 	idEntity    *ent;
 	idStr        jointName;
 	float        fovDegrees;
 	copyJoints_t copyJoint;
 
 	animPrefix = "";
-	state = NULL;
-	idealState = NULL;
+	state = nullptr;
+	idealState = nullptr;
 
 	spawnArgs.GetInt( "rank", "0", rank );
 	spawnArgs.GetInt( "team", "0", team );
@@ -563,7 +562,7 @@ void idActor::Spawn( void ) {
 	animator.SetFrame( ANIMCHANNEL_ALL, animator.GetAnim( IK_ANIM ), 0, 0, 0 );
 
 	// spawn any attachments we might have
-	const idKeyValue *kv = spawnArgs.MatchPrefix( "def_attach", NULL );
+	const idKeyValue *kv = spawnArgs.MatchPrefix( "def_attach", nullptr );
 	while ( kv ) {
 		idDict args;
 
@@ -602,8 +601,8 @@ void idActor::Spawn( void ) {
 
 	if ( headEnt ) {
 		// set up the list of joints to copy to the head
-		for ( kv = spawnArgs.MatchPrefix( "copy_joint", NULL ); kv != NULL;
-			kv = spawnArgs.MatchPrefix( "copy_joint", kv ) ) {
+		for ( kv = spawnArgs.MatchPrefix( "copy_joint", nullptr );
+			kv != nullptr; kv = spawnArgs.MatchPrefix( "copy_joint", kv ) ) {
 			if ( kv->GetValue() == "" ) {
 				// probably clearing out inherited key, so skip it
 				continue;
@@ -675,11 +674,11 @@ void idActor::Spawn( void ) {
 idActor::FinishSetup
 ================
 */
-void idActor::FinishSetup( void ) {
+void idActor::FinishSetup() {
 	const char *scriptObjectName;
 
 	// setup script object
-	if ( spawnArgs.GetString( "scriptobject", NULL, &scriptObjectName ) ) {
+	if ( spawnArgs.GetString( "scriptobject", nullptr, &scriptObjectName ) ) {
 		if ( !scriptObject.SetType( scriptObjectName ) ) {
 			gameLocal.Error( "Script object '%s' not found on entity '%s'.",
 				scriptObjectName, name.c_str() );
@@ -696,7 +695,7 @@ void idActor::FinishSetup( void ) {
 idActor::SetupHead
 ================
 */
-void idActor::SetupHead( void ) {
+void idActor::SetupHead() {
 	idAFAttachment   *headEnt;
 	idStr             jointName;
 	const char       *headModel;
@@ -729,7 +728,7 @@ void idActor::SetupHead( void ) {
 
 		// copy any sounds in case we have frame commands on the head
 		idDict args;
-		sndKV = spawnArgs.MatchPrefix( "snd_", NULL );
+		sndKV = spawnArgs.MatchPrefix( "snd_", nullptr );
 		while ( sndKV ) {
 			args.Set( sndKV->GetKey(), sndKV->GetValue() );
 			sndKV = spawnArgs.MatchPrefix( "snd_", sndKV );
@@ -773,7 +772,7 @@ void idActor::SetupHead( void ) {
 idActor::CopyJointsFromBodyToHead
 ================
 */
-void idActor::CopyJointsFromBodyToHead( void ) {
+void idActor::CopyJointsFromBodyToHead() {
 	idEntity   *headEnt = head.GetEntity();
 	idAnimator *headAnimator;
 	int         i;
@@ -814,7 +813,7 @@ void idActor::CopyJointsFromBodyToHead( void ) {
 idActor::Restart
 ================
 */
-void idActor::Restart( void ) {
+void idActor::Restart() {
 	assert( !head.GetEntity() );
 	SetupHead();
 	FinishSetup();
@@ -836,7 +835,8 @@ void idActor::Save( idSaveGame *savefile ) const {
 	savefile->WriteMat3( viewAxis );
 
 	savefile->WriteInt( enemyList.Num() );
-	for ( ent = enemyList.Next(); ent != NULL; ent = ent->enemyNode.Next() ) {
+	for ( ent = enemyList.Next(); ent != nullptr;
+		ent = ent->enemyNode.Next() ) {
 		savefile->WriteObject( ent );
 	}
 
@@ -1056,7 +1056,7 @@ void idActor::Restore( idRestoreGame *savefile ) {
 idActor::Hide
 ================
 */
-void idActor::Hide( void ) {
+void idActor::Hide() {
 	idEntity *ent;
 	idEntity *next;
 
@@ -1065,7 +1065,7 @@ void idActor::Hide( void ) {
 		head.GetEntity()->Hide();
 	}
 
-	for ( ent = GetNextTeamEntity(); ent != NULL; ent = next ) {
+	for ( ent = GetNextTeamEntity(); ent != nullptr; ent = next ) {
 		next = ent->GetNextTeamEntity();
 		if ( ent->GetBindMaster() == this ) {
 			ent->Hide();
@@ -1082,7 +1082,7 @@ void idActor::Hide( void ) {
 idActor::Show
 ================
 */
-void idActor::Show( void ) {
+void idActor::Show() {
 	idEntity *ent;
 	idEntity *next;
 
@@ -1090,7 +1090,7 @@ void idActor::Show( void ) {
 	if ( head.GetEntity() ) {
 		head.GetEntity()->Show();
 	}
-	for ( ent = GetNextTeamEntity(); ent != NULL; ent = next ) {
+	for ( ent = GetNextTeamEntity(); ent != nullptr; ent = next ) {
 		next = ent->GetNextTeamEntity();
 		if ( ent->GetBindMaster() == this ) {
 			ent->Show();
@@ -1112,7 +1112,7 @@ void idActor::Show( void ) {
 idActor::GetDefaultSurfaceType
 ==============
 */
-int idActor::GetDefaultSurfaceType( void ) const {
+int idActor::GetDefaultSurfaceType() const {
 	return SURFTYPE_FLESH;
 }
 
@@ -1128,7 +1128,7 @@ void idActor::ProjectOverlay( const idVec3 &origin, const idVec3 &dir,
 
 	idEntity::ProjectOverlay( origin, dir, size, material );
 
-	for ( ent = GetNextTeamEntity(); ent != NULL; ent = next ) {
+	for ( ent = GetNextTeamEntity(); ent != nullptr; ent = next ) {
 		next = ent->GetNextTeamEntity();
 		if ( ent->GetBindMaster() == this ) {
 			if ( ent->fl.takedamage && ent->spawnArgs.GetBool( "bleed" ) ) {
@@ -1143,7 +1143,7 @@ void idActor::ProjectOverlay( const idVec3 &origin, const idVec3 &dir,
 idActor::LoadAF
 ================
 */
-bool idActor::LoadAF( void ) {
+bool idActor::LoadAF() {
 	idStr fileName;
 
 	if ( !spawnArgs.GetString( "ragdoll", "*unknown*", fileName )
@@ -1159,7 +1159,7 @@ bool idActor::LoadAF( void ) {
 idActor::SetupBody
 =====================
 */
-void idActor::SetupBody( void ) {
+void idActor::SetupBody() {
 	const char *jointname;
 
 	animator.ClearAllAnims( gameLocal.time, 0 );
@@ -1234,7 +1234,7 @@ void idActor::SetupBody( void ) {
 idActor::CheckBlink
 =====================
 */
-void idActor::CheckBlink( void ) {
+void idActor::CheckBlink() {
 	// check if it's time to blink
 	if ( !blink_anim || ( health <= 0 ) || !allowEyeFocus
 		|| ( blink_time > gameLocal.time ) ) {
@@ -1297,7 +1297,7 @@ bool idActor::GetPhysicsToSoundTransform( idVec3 &origin, idMat3 &axis ) {
 idActor::ShutdownThreads
 ================
 */
-void idActor::ShutdownThreads( void ) {
+void idActor::ShutdownThreads() {
 	headAnim.Shutdown();
 	torsoAnim.Shutdown();
 	legsAnim.Shutdown();
@@ -1306,7 +1306,7 @@ void idActor::ShutdownThreads( void ) {
 		scriptThread->EndThread();
 		scriptThread->PostEventMS( &EV_Remove, 0 );
 		delete scriptThread;
-		scriptThread = NULL;
+		scriptThread = nullptr;
 	}
 }
 
@@ -1318,7 +1318,7 @@ Called during idEntity::Spawn to see if it should construct the script object or
 not. Overridden by subclasses that need to spawn the script object themselves.
 ================
 */
-bool idActor::ShouldConstructScriptObjectAtSpawn( void ) const {
+bool idActor::ShouldConstructScriptObjectAtSpawn() const {
 	return false;
 }
 
@@ -1330,7 +1330,7 @@ Called during idEntity::Spawn.  Calls the constructor on the script object.
 Can be overridden by subclasses when a thread doesn't need to be allocated.
 ================
 */
-idThread *idActor::ConstructScriptObject( void ) {
+idThread *idActor::ConstructScriptObject() {
 	const function_t *constructor;
 
 	// make sure we have a scriptObject
@@ -1421,7 +1421,7 @@ void idActor::SetState( const char *statename ) {
 idActor::UpdateScript
 =====================
 */
-void idActor::UpdateScript( void ) {
+void idActor::UpdateScript() {
 	int i;
 
 	if ( ai_debugScript.GetInteger() == entityNumber ) {
@@ -1466,7 +1466,7 @@ idActor::setFov
 =====================
 */
 void idActor::SetFOV( float fov ) {
-	fovDot = (float)cos( DEG2RAD( fov * 0.5f ) );
+	fovDot = cos( DEG2RAD( fov * 0.5f ) );
 }
 
 /*
@@ -1483,7 +1483,7 @@ void idActor::SetEyeHeight( float height ) {
 idActor::EyeHeight
 =====================
 */
-float idActor::EyeHeight( void ) const {
+float idActor::EyeHeight() const {
 	return eyeOffset.z;
 }
 
@@ -1492,7 +1492,7 @@ float idActor::EyeHeight( void ) const {
 idActor::EyeOffset
 =====================
 */
-idVec3 idActor::EyeOffset( void ) const {
+idVec3 idActor::EyeOffset() const {
 	return GetPhysics()->GetGravityNormal() * -eyeOffset.z;
 }
 
@@ -1501,7 +1501,7 @@ idVec3 idActor::EyeOffset( void ) const {
 idActor::GetEyePosition
 =====================
 */
-idVec3 idActor::GetEyePosition( void ) const {
+idVec3 idActor::GetEyePosition() const {
 	return GetPhysics()->GetOrigin()
 		+ ( GetPhysics()->GetGravityNormal() * -eyeOffset.z );
 }
@@ -1632,7 +1632,7 @@ renderView_t *idActor::GetRenderView() {
 idActor::SetCombatModel
 ================
 */
-void idActor::SetCombatModel( void ) {
+void idActor::SetCombatModel() {
 	idAFAttachment *headEnt;
 
 	if ( !use_combat_bbox ) {
@@ -1655,7 +1655,7 @@ void idActor::SetCombatModel( void ) {
 idActor::GetCombatModel
 ================
 */
-idClipModel *idActor::GetCombatModel( void ) const {
+idClipModel *idActor::GetCombatModel() const {
 	return combatModel;
 }
 
@@ -1664,7 +1664,7 @@ idClipModel *idActor::GetCombatModel( void ) const {
 idActor::LinkCombat
 ================
 */
-void idActor::LinkCombat( void ) {
+void idActor::LinkCombat() {
 	idAFAttachment *headEnt;
 
 	if ( fl.hidden || use_combat_bbox ) {
@@ -1686,7 +1686,7 @@ void idActor::LinkCombat( void ) {
 idActor::UnlinkCombat
 ================
 */
-void idActor::UnlinkCombat( void ) {
+void idActor::UnlinkCombat() {
 	idAFAttachment *headEnt;
 
 	if ( combatModel ) {
@@ -1703,7 +1703,7 @@ void idActor::UnlinkCombat( void ) {
 idActor::StartRagdoll
 ================
 */
-bool idActor::StartRagdoll( void ) {
+bool idActor::StartRagdoll() {
 	float slomoStart, slomoEnd;
 	float jointFrictionDent, jointFrictionDentStart, jointFrictionDentEnd;
 	float contactFrictionDent, contactFrictionDentStart, contactFrictionDentEnd;
@@ -1755,10 +1755,10 @@ bool idActor::StartRagdoll( void ) {
 		contactFrictionDent, contactFrictionDentStart, contactFrictionDentEnd );
 
 	// drop any items the actor is holding
-	idMoveableItem::DropItems( this, "death", NULL );
+	idMoveableItem::DropItems( this, "death", nullptr );
 
 	// drop any articulated figures the actor is holding
-	idAFEntity_Base::DropAFs( this, "death", NULL );
+	idAFEntity_Base::DropAFs( this, "death", nullptr );
 
 	RemoveAttachments();
 
@@ -1770,7 +1770,7 @@ bool idActor::StartRagdoll( void ) {
 idActor::StopRagdoll
 ================
 */
-void idActor::StopRagdoll( void ) {
+void idActor::StopRagdoll() {
 	if ( af.IsActive() ) {
 		af.Stop();
 	}
@@ -1781,7 +1781,7 @@ void idActor::StopRagdoll( void ) {
 idActor::UpdateAnimationControllers
 ================
 */
-bool idActor::UpdateAnimationControllers( void ) {
+bool idActor::UpdateAnimationControllers() {
 	if ( af.IsActive() ) {
 		return idAFEntity_Base::UpdateAnimationControllers();
 	} else {
@@ -1801,7 +1801,7 @@ bool idActor::UpdateAnimationControllers( void ) {
 idActor::RemoveAttachments
 ================
 */
-void idActor::RemoveAttachments( void ) {
+void idActor::RemoveAttachments() {
 	int       i;
 	idEntity *ent;
 
@@ -1875,7 +1875,7 @@ void idActor::Teleport(
 idActor::GetDeltaViewAngles
 ================
 */
-const idAngles &idActor::GetDeltaViewAngles( void ) const {
+const idAngles &idActor::GetDeltaViewAngles() const {
 	return deltaViewAngles;
 }
 
@@ -1893,10 +1893,11 @@ void idActor::SetDeltaViewAngles( const idAngles &delta ) {
 idActor::HasEnemies
 ================
 */
-bool idActor::HasEnemies( void ) const {
+bool idActor::HasEnemies() const {
 	idActor *ent;
 
-	for ( ent = enemyList.Next(); ent != NULL; ent = ent->enemyNode.Next() ) {
+	for ( ent = enemyList.Next(); ent != nullptr;
+		ent = ent->enemyNode.Next() ) {
 		if ( !ent->fl.hidden ) {
 			return true;
 		}
@@ -1918,8 +1919,9 @@ idActor *idActor::ClosestEnemyToPoint( const idVec3 &pos ) {
 	idVec3   delta;
 
 	bestDistSquared = idMath::INFINITY;
-	bestEnt = NULL;
-	for ( ent = enemyList.Next(); ent != NULL; ent = ent->enemyNode.Next() ) {
+	bestEnt = nullptr;
+	for ( ent = enemyList.Next(); ent != nullptr;
+		ent = ent->enemyNode.Next() ) {
 		if ( ent->fl.hidden ) {
 			continue;
 		}
@@ -1944,8 +1946,9 @@ idActor *idActor::EnemyWithMostHealth() {
 	idActor *bestEnt;
 
 	int most = -9999;
-	bestEnt = NULL;
-	for ( ent = enemyList.Next(); ent != NULL; ent = ent->enemyNode.Next() ) {
+	bestEnt = nullptr;
+	for ( ent = enemyList.Next(); ent != nullptr;
+		ent = ent->enemyNode.Next() ) {
 		if ( !ent->fl.hidden && ( ent->health > most ) ) {
 			bestEnt = ent;
 			most = ent->health;
@@ -1959,7 +1962,7 @@ idActor *idActor::EnemyWithMostHealth() {
 idActor::OnLadder
 ================
 */
-bool idActor::OnLadder( void ) const {
+bool idActor::OnLadder() const {
 	return false;
 }
 
@@ -2052,7 +2055,7 @@ const char *idActor::GetAnimState( int channel ) const {
 
 		default:
 			gameLocal.Error( "idActor::GetAnimState: Unknown anim group" );
-			return NULL;
+			return nullptr;
 			break;
 	}
 }
@@ -2095,11 +2098,11 @@ bool idActor::InAnimState( int channel, const char *statename ) const {
 idActor::WaitState
 =====================
 */
-const char *idActor::WaitState( void ) const {
+const char *idActor::WaitState() const {
 	if ( waitState.Length() ) {
 		return waitState;
 	} else {
-		return NULL;
+		return nullptr;
 	}
 }
 
@@ -2117,7 +2120,7 @@ void idActor::SetWaitState( const char *_waitstate ) {
 idActor::UpdateAnimState
 =====================
 */
-void idActor::UpdateAnimState( void ) {
+void idActor::UpdateAnimState() {
 	headAnim.UpdateState();
 	torsoAnim.UpdateState();
 	legsAnim.UpdateState();
@@ -2357,7 +2360,7 @@ void idActor::Damage( idEntity *inflictor, idEntity *attacker,
 idActor::ClearPain
 =====================
 */
-void idActor::ClearPain( void ) {
+void idActor::ClearPain() {
 	pain_debounce_time = 0;
 }
 
@@ -2384,13 +2387,13 @@ bool idActor::Pain( idEntity *inflictor, idEntity *attacker, int damage,
 	pain_debounce_time = gameLocal.time + pain_delay;
 
 	if ( health > 75 ) {
-		StartSound( "snd_pain_small", SND_CHANNEL_VOICE, 0, false, NULL );
+		StartSound( "snd_pain_small", SND_CHANNEL_VOICE, 0, false, nullptr );
 	} else if ( health > 50 ) {
-		StartSound( "snd_pain_medium", SND_CHANNEL_VOICE, 0, false, NULL );
+		StartSound( "snd_pain_medium", SND_CHANNEL_VOICE, 0, false, nullptr );
 	} else if ( health > 25 ) {
-		StartSound( "snd_pain_large", SND_CHANNEL_VOICE, 0, false, NULL );
+		StartSound( "snd_pain_large", SND_CHANNEL_VOICE, 0, false, nullptr );
 	} else {
-		StartSound( "snd_pain_huge", SND_CHANNEL_VOICE, 0, false, NULL );
+		StartSound( "snd_pain_huge", SND_CHANNEL_VOICE, 0, false, nullptr );
 	}
 
 	if ( !allowPain || ( gameLocal.time < painTime ) ) {
@@ -2464,7 +2467,7 @@ idActor::SetupDamageGroups
 FIXME: only store group names once and store an index for each joint
 =====================
 */
-void idActor::SetupDamageGroups( void ) {
+void idActor::SetupDamageGroups() {
 	int                   i;
 	const idKeyValue     *arg;
 	idStr                 groupname;
@@ -2474,7 +2477,7 @@ void idActor::SetupDamageGroups( void ) {
 
 	// create damage zones
 	damageGroups.SetNum( animator.NumJoints() );
-	arg = spawnArgs.MatchPrefix( "damage_zone ", NULL );
+	arg = spawnArgs.MatchPrefix( "damage_zone ", nullptr );
 	while ( arg ) {
 		groupname = arg->GetKey();
 		groupname.Strip( "damage_zone " );
@@ -2494,7 +2497,7 @@ void idActor::SetupDamageGroups( void ) {
 	}
 
 	// set the percentage on damage zones
-	arg = spawnArgs.MatchPrefix( "damage_scale ", NULL );
+	arg = spawnArgs.MatchPrefix( "damage_scale ", nullptr );
 	while ( arg ) {
 		scale = atof( arg->GetValue() );
 		groupname = arg->GetKey();
@@ -2545,8 +2548,8 @@ const char *idActor::GetDamageGroup( int location ) {
 idActor::Event_EnableEyeFocus
 =====================
 */
-void idActor::PlayFootStepSound( void ) {
-	const char       *sound = NULL;
+void idActor::PlayFootStepSound() {
+	const char       *sound = nullptr;
 	const idMaterial *material;
 
 	if ( !GetPhysics()->HasGroundContacts() ) {
@@ -2555,16 +2558,16 @@ void idActor::PlayFootStepSound( void ) {
 
 	// start footstep sound based on material type
 	material = GetPhysics()->GetContact( 0 ).material;
-	if ( material != NULL ) {
+	if ( material != nullptr ) {
 		sound = spawnArgs.GetString( va( "snd_footstep_%s",
-			gameLocal.sufaceTypeNames[material->GetSurfaceType()] ) );
+			idGameLocal::sufaceTypeNames[material->GetSurfaceType()] ) );
 	}
 	if ( *sound == '\0' ) {
 		sound = spawnArgs.GetString( "snd_footstep" );
 	}
 	if ( *sound != '\0' ) {
-		StartSoundShader(
-			declManager->FindSound( sound ), SND_CHANNEL_BODY, 0, false, NULL );
+		StartSoundShader( declManager->FindSound( sound ), SND_CHANNEL_BODY, 0,
+			false, nullptr );
 	}
 }
 
@@ -2573,7 +2576,7 @@ void idActor::PlayFootStepSound( void ) {
 idActor::Event_EnableEyeFocus
 =====================
 */
-void idActor::Event_EnableEyeFocus( void ) {
+void idActor::Event_EnableEyeFocus() {
 	allowEyeFocus = true;
 	blink_time = gameLocal.time + blink_min
 		+ gameLocal.random.RandomFloat() * ( blink_max - blink_min );
@@ -2584,7 +2587,7 @@ void idActor::Event_EnableEyeFocus( void ) {
 idActor::Event_DisableEyeFocus
 =====================
 */
-void idActor::Event_DisableEyeFocus( void ) {
+void idActor::Event_DisableEyeFocus() {
 	allowEyeFocus = false;
 
 	idEntity *headEnt = head.GetEntity();
@@ -2601,7 +2604,7 @@ void idActor::Event_DisableEyeFocus( void ) {
 idActor::Event_Footstep
 ===============
 */
-void idActor::Event_Footstep( void ) {
+void idActor::Event_Footstep() {
 	PlayFootStepSound();
 }
 
@@ -2610,7 +2613,7 @@ void idActor::Event_Footstep( void ) {
 idActor::Event_EnableWalkIK
 =====================
 */
-void idActor::Event_EnableWalkIK( void ) {
+void idActor::Event_EnableWalkIK() {
 	walkIK.EnableAll();
 }
 
@@ -2619,7 +2622,7 @@ void idActor::Event_EnableWalkIK( void ) {
 idActor::Event_DisableWalkIK
 =====================
 */
-void idActor::Event_DisableWalkIK( void ) {
+void idActor::Event_DisableWalkIK() {
 	walkIK.DisableAll();
 }
 
@@ -2655,7 +2658,7 @@ void idActor::Event_PreventPain( float duration ) {
 idActor::Event_DisablePain
 ===============
 */
-void idActor::Event_DisablePain( void ) {
+void idActor::Event_DisablePain() {
 	allowPain = false;
 }
 
@@ -2664,7 +2667,7 @@ void idActor::Event_DisablePain( void ) {
 idActor::Event_EnablePain
 ===============
 */
-void idActor::Event_EnablePain( void ) {
+void idActor::Event_EnablePain() {
 	allowPain = true;
 }
 
@@ -2673,7 +2676,7 @@ void idActor::Event_EnablePain( void ) {
 idActor::Event_GetPainAnim
 =====================
 */
-void idActor::Event_GetPainAnim( void ) {
+void idActor::Event_GetPainAnim() {
 	if ( !painAnim.Length() ) {
 		idThread::ReturnString( "pain" );
 	} else {
@@ -3338,7 +3341,7 @@ void idActor::Event_AnimDistance( int channel, const char *animname ) {
 idActor::Event_HasEnemies
 ================
 */
-void idActor::Event_HasEnemies( void ) {
+void idActor::Event_HasEnemies() {
 	bool hasEnemy;
 
 	hasEnemy = HasEnemies();
@@ -3367,14 +3370,14 @@ void idActor::Event_NextEnemy( idEntity *ent ) {
 		}
 	}
 
-	for ( ; actor != NULL; actor = actor->enemyNode.Next() ) {
+	for ( ; actor != nullptr; actor = actor->enemyNode.Next() ) {
 		if ( !actor->fl.hidden ) {
 			idThread::ReturnEntity( actor );
 			return;
 		}
 	}
 
-	idThread::ReturnEntity( NULL );
+	idThread::ReturnEntity( nullptr );
 }
 
 /*
@@ -3410,7 +3413,7 @@ idActor::Event_SetNextState
 void idActor::Event_SetNextState( const char *name ) {
 	idealState = GetScriptFunction( name );
 	if ( idealState == state ) {
-		state = NULL;
+		state = nullptr;
 	}
 }
 
@@ -3422,7 +3425,7 @@ idActor::Event_SetState
 void idActor::Event_SetState( const char *name ) {
 	idealState = GetScriptFunction( name );
 	if ( idealState == state ) {
-		state = NULL;
+		state = nullptr;
 	}
 	scriptThread->DoneProcessing();
 }
@@ -3432,7 +3435,7 @@ void idActor::Event_SetState( const char *name ) {
 idActor::Event_GetState
 =====================
 */
-void idActor::Event_GetState( void ) {
+void idActor::Event_GetState() {
 	if ( state ) {
 		idThread::ReturnString( state->Name() );
 	} else {
@@ -3445,7 +3448,7 @@ void idActor::Event_GetState( void ) {
 idActor::Event_GetHead
 =====================
 */
-void idActor::Event_GetHead( void ) {
+void idActor::Event_GetHead() {
 	idThread::ReturnEntity( head.GetEntity() );
 }
 

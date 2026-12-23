@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "dmap.h"
 
@@ -55,8 +54,9 @@ int CountBrushList( uBrush_t *brushes ) {
 	int c;
 
 	c = 0;
-	for ( ; brushes; brushes = brushes->next )
+	for ( ; brushes; brushes = brushes->next ) {
 		c++;
+	}
 	return c;
 }
 
@@ -97,12 +97,9 @@ void FreeBrush( uBrush_t *brushes ) {
 	int i;
 
 	for ( i = 0; i < brushes->numsides; i++ ) {
-		if ( brushes->sides[i].winding ) {
-			delete brushes->sides[i].winding;
-		}
-		if ( brushes->sides[i].visibleHull ) {
-			delete brushes->sides[i].visibleHull;
-		}
+		delete brushes->sides[i].winding;
+
+		delete brushes->sides[i].visibleHull;
 	}
 	Mem_Free( brushes );
 	c_active_brushes--;
@@ -141,8 +138,9 @@ uBrush_t *CopyBrush( uBrush_t *brush ) {
 	memcpy( newbrush, brush, size );
 
 	for ( i = 0; i < brush->numsides; i++ ) {
-		if ( brush->sides[i].winding )
+		if ( brush->sides[i].winding ) {
 			newbrush->sides[i].winding = brush->sides[i].winding->Copy();
+		}
 	}
 
 	return newbrush;
@@ -178,10 +176,12 @@ bool BoundBrush( uBrush_t *brush ) {
 	brush->bounds.Clear();
 	for ( i = 0; i < brush->numsides; i++ ) {
 		w = brush->sides[i].winding;
-		if ( !w )
+		if ( !w ) {
 			continue;
-		for ( j = 0; j < w->GetNumPoints(); j++ )
+		}
+		for ( j = 0; j < w->GetNumPoints(); j++ ) {
 			brush->bounds.AddPoint( ( *w )[j].ToVec3() );
+		}
 	}
 
 	for ( i = 0; i < 3; i++ ) {
@@ -224,9 +224,9 @@ bool CreateBrushWindings( uBrush_t *brush ) {
 			plane = &dmapGlobals.mapPlanes[brush->sides[j].planenum ^ 1];
 			w = w->Clip( *plane, 0 ); // CLIP_EPSILON);
 		}
-		if ( side->winding ) {
-			delete side->winding;
-		}
+
+		delete side->winding;
+
 		side->winding = w;
 	}
 
@@ -276,16 +276,18 @@ float BrushVolume( uBrush_t *brush ) {
 	float      d, area, volume;
 	idPlane   *plane;
 
-	if ( !brush )
+	if ( !brush ) {
 		return 0;
+	}
 
 	// grab the first valid point as the corner
 
-	w = NULL;
+	w = nullptr;
 	for ( i = 0; i < brush->numsides; i++ ) {
 		w = brush->sides[i].winding;
-		if ( w )
+		if ( w ) {
 			break;
+		}
 	}
 	if ( !w ) {
 		return 0;
@@ -297,8 +299,9 @@ float BrushVolume( uBrush_t *brush ) {
 	volume = 0;
 	for ( ; i < brush->numsides; i++ ) {
 		w = brush->sides[i].winding;
-		if ( !w )
+		if ( !w ) {
 			continue;
+		}
 		plane = &dmapGlobals.mapPlanes[brush->sides[i].planenum];
 		d = -plane->Distance( corner );
 		area = w->GetArea();
@@ -432,7 +435,7 @@ void FilterBrushesIntoTree( uEntity_t *e ) {
 AllocTree
 ================
 */
-tree_t *AllocTree( void ) {
+tree_t *AllocTree() {
 	tree_t *tree;
 
 	tree = (tree_t *)Mem_Alloc( sizeof( *tree ) );
@@ -447,7 +450,7 @@ tree_t *AllocTree( void ) {
 AllocNode
 ================
 */
-node_t *AllocNode( void ) {
+node_t *AllocNode() {
 	node_t *node;
 
 	node = (node_t *)Mem_Alloc( sizeof( *node ) );
@@ -474,8 +477,9 @@ int BrushMostlyOnSide( uBrush_t *brush, idPlane &plane ) {
 	side = PSIDE_FRONT;
 	for ( i = 0; i < brush->numsides; i++ ) {
 		w = brush->sides[i].winding;
-		if ( !w )
+		if ( !w ) {
 			continue;
+		}
 		for ( j = 0; j < w->GetNumPoints(); j++ ) {
 			d = plane.Distance( ( *w )[j].ToVec3() );
 			if ( d > max ) {
@@ -507,7 +511,7 @@ void SplitBrush(
 	side_t    *s, *cs;
 	float      d, d_front, d_back;
 
-	*front = *back = NULL;
+	*front = *back = nullptr;
 	idPlane &plane = dmapGlobals.mapPlanes[planenum];
 
 	// check all points
@@ -519,10 +523,12 @@ void SplitBrush(
 		}
 		for ( j = 0; j < w->GetNumPoints(); j++ ) {
 			d = plane.Distance( ( *w )[j].ToVec3() );
-			if ( d > 0 && d > d_front )
+			if ( d > 0 && d > d_front ) {
 				d_front = d;
-			if ( d < 0 && d < d_back )
+			}
+			if ( d < 0 && d < d_back ) {
 				d_back = d;
+			}
 		}
 	}
 	if ( d_front < 0.1 ) // PLANESIDE_EPSILON)
@@ -549,10 +555,12 @@ void SplitBrush(
 		int side;
 
 		side = BrushMostlyOnSide( brush, plane );
-		if ( side == PSIDE_FRONT )
+		if ( side == PSIDE_FRONT ) {
 			*front = CopyBrush( brush );
-		if ( side == PSIDE_BACK )
+		}
+		if ( side == PSIDE_BACK ) {
 			*back = CopyBrush( brush );
+		}
 		return;
 	}
 
@@ -568,7 +576,7 @@ void SplitBrush(
 		b[i] = AllocBrush( brush->numsides + 1 );
 		memcpy( b[i], brush, sizeof( uBrush_t ) - sizeof( brush->sides ) );
 		b[i]->numsides = 0;
-		b[i]->next = NULL;
+		b[i]->next = nullptr;
 		b[i]->original = brush->original;
 	}
 
@@ -577,8 +585,9 @@ void SplitBrush(
 	for ( i = 0; i < brush->numsides; i++ ) {
 		s = &brush->sides[i];
 		w = s->winding;
-		if ( !w )
+		if ( !w ) {
 			continue;
+		}
 		w->Split( plane, 0 /*PLANESIDE_EPSILON*/, &cw[0], &cw[1] );
 		for ( j = 0; j < 2; j++ ) {
 			if ( !cw[j] ) {
@@ -607,15 +616,16 @@ void SplitBrush(
 
 		if ( b[i]->numsides < 3 ) {
 			FreeBrush( b[i] );
-			b[i] = NULL;
+			b[i] = nullptr;
 		}
 	}
 
 	if ( !( b[0] && b[1] ) ) {
-		if ( !b[0] && !b[1] )
+		if ( !b[0] && !b[1] ) {
 			common->Printf( "split removed brush\n" );
-		else
+		} else {
 			common->Printf( "split not on both sides\n" );
+		}
 		if ( b[0] ) {
 			FreeBrush( b[0] );
 			*front = CopyBrush( brush );
@@ -633,11 +643,12 @@ void SplitBrush(
 		b[i]->numsides++;
 
 		cs->planenum = planenum ^ i ^ 1;
-		cs->material = NULL;
-		if ( i == 0 )
+		cs->material = nullptr;
+		if ( i == 0 ) {
 			cs->winding = midwinding->Copy();
-		else
+		} else {
 			cs->winding = midwinding;
+		}
 	}
 
 	{
@@ -648,7 +659,7 @@ void SplitBrush(
 			v1 = BrushVolume( b[i] );
 			if ( v1 < 1.0 ) {
 				FreeBrush( b[i] );
-				b[i] = NULL;
+				b[i] = nullptr;
 				//			common->Printf ("tiny volume after clip\n");
 			}
 		}

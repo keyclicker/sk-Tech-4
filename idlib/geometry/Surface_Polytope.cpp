@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 #define POLYTOPE_VERTEX_EPSILON 0.1f
 
@@ -297,7 +296,7 @@ int idSurface_Polytope::SplitPolytope( const idPlane &plane,
 			polytopeSurfaces[s] = new idSurface_Polytope;
 			polytopeSurfaces[s]->SwapTriangles( *surface[s] );
 			delete surface[s];
-			surface[s] = NULL;
+			surface[s] = nullptr;
 		}
 	}
 

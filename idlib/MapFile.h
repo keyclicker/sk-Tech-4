@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MAPFILE_H__
-#define __MAPFILE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -67,9 +66,9 @@ public:
 
 	idDict epairs;
 
-	idMapPrimitive( void ) { type = TYPE_INVALID; }
-	virtual ~idMapPrimitive( void ) {}
-	int GetType( void ) const { return type; }
+	idMapPrimitive() { type = TYPE_INVALID; }
+	virtual ~idMapPrimitive() = default;
+	int GetType() const { return type; }
 
 protected:
 	int type;
@@ -79,11 +78,11 @@ class idMapBrushSide {
 	friend class idMapBrush;
 
 public:
-	idMapBrushSide( void );
-	~idMapBrushSide( void ) {}
-	const char *GetMaterial( void ) const { return material; }
+	idMapBrushSide();
+	~idMapBrushSide() = default;
+	const char *GetMaterial() const { return material; }
 	void SetMaterial( const char *p ) { material = p; }
-	const idPlane &GetPlane( void ) const { return plane; }
+	const idPlane &GetPlane() const { return plane; }
 	void SetPlane( const idPlane &p ) { plane = p; }
 	void SetTextureMatrix( const idVec3 mat[2] ) {
 		texMat[0] = mat[0];
@@ -102,7 +101,7 @@ protected:
 	idVec3  origin;
 };
 
-ID_INLINE idMapBrushSide::idMapBrushSide( void ) {
+ID_INLINE idMapBrushSide::idMapBrushSide() {
 	plane.Zero();
 	texMat[0].Zero();
 	texMat[1].Zero();
@@ -111,19 +110,19 @@ ID_INLINE idMapBrushSide::idMapBrushSide( void ) {
 
 class idMapBrush : public idMapPrimitive {
 public:
-	idMapBrush( void ) {
+	idMapBrush() {
 		type = TYPE_BRUSH;
 		sides.Resize( 8, 4 );
 	}
-	~idMapBrush( void ) { sides.DeleteContents( true ); }
+	~idMapBrush() override { sides.DeleteContents( true ); }
 	static idMapBrush *Parse( idLexer &src, const idVec3 &origin,
 		bool newFormat = true, float version = CURRENT_MAP_VERSION );
 	static idMapBrush *ParseQ3( idLexer &src, const idVec3 &origin );
 	bool Write( idFile *fp, int primitiveNum, const idVec3 &origin ) const;
-	int GetNumSides( void ) const { return sides.Num(); }
+	int GetNumSides() const { return sides.Num(); }
 	int AddSide( idMapBrushSide *side ) { return sides.Append( side ); }
 	idMapBrushSide *GetSide( int i ) const { return sides[i]; }
-	unsigned int GetGeometryCRC( void ) const;
+	unsigned int GetGeometryCRC() const;
 
 protected:
 	int                      numSides;
@@ -132,21 +131,21 @@ protected:
 
 class idMapPatch : public idMapPrimitive, public idSurface_Patch {
 public:
-	idMapPatch( void );
+	idMapPatch();
 	idMapPatch( int maxPatchWidth, int maxPatchHeight );
-	~idMapPatch( void ) {}
+	~idMapPatch() override = default;
 	static idMapPatch *Parse( idLexer &src, const idVec3 &origin,
 		bool patchDef3 = true, float version = CURRENT_MAP_VERSION );
 	bool Write( idFile *fp, int primitiveNum, const idVec3 &origin ) const;
-	const char *GetMaterial( void ) const { return material; }
+	const char *GetMaterial() const { return material; }
 	void SetMaterial( const char *p ) { material = p; }
-	int GetHorzSubdivisions( void ) const { return horzSubdivisions; }
-	int GetVertSubdivisions( void ) const { return vertSubdivisions; }
-	bool GetExplicitlySubdivided( void ) const { return explicitSubdivisions; }
+	int GetHorzSubdivisions() const { return horzSubdivisions; }
+	int GetVertSubdivisions() const { return vertSubdivisions; }
+	bool GetExplicitlySubdivided() const { return explicitSubdivisions; }
 	void SetHorzSubdivisions( int n ) { horzSubdivisions = n; }
 	void SetVertSubdivisions( int n ) { vertSubdivisions = n; }
 	void SetExplicitlySubdivided( bool b ) { explicitSubdivisions = b; }
-	unsigned int GetGeometryCRC( void ) const;
+	unsigned int GetGeometryCRC() const;
 
 protected:
 	idStr material;
@@ -155,7 +154,7 @@ protected:
 	bool  explicitSubdivisions;
 };
 
-ID_INLINE idMapPatch::idMapPatch( void ) {
+ID_INLINE idMapPatch::idMapPatch() {
 	type = TYPE_PATCH;
 	horzSubdivisions = vertSubdivisions = 0;
 	explicitSubdivisions = false;
@@ -181,16 +180,15 @@ class idMapEntity {
 public:
 	idDict epairs;
 
-public:
-	idMapEntity( void ) { epairs.SetHashSize( 64 ); }
-	~idMapEntity( void ) { primitives.DeleteContents( true ); }
+	idMapEntity() { epairs.SetHashSize( 64 ); }
+	~idMapEntity() { primitives.DeleteContents( true ); }
 	static idMapEntity *Parse( idLexer &src, bool worldSpawn = false,
 		float version = CURRENT_MAP_VERSION );
 	bool Write( idFile *fp, int entityNum ) const;
-	int GetNumPrimitives( void ) const { return primitives.Num(); }
+	int GetNumPrimitives() const { return primitives.Num(); }
 	idMapPrimitive *GetPrimitive( int i ) const { return primitives[i]; }
 	void AddPrimitive( idMapPrimitive *p ) { primitives.Append( p ); }
-	unsigned int GetGeometryCRC( void ) const;
+	unsigned int GetGeometryCRC() const;
 	void RemovePrimitiveData();
 
 protected:
@@ -199,8 +197,8 @@ protected:
 
 class idMapFile {
 public:
-	idMapFile( void );
-	~idMapFile( void ) { entities.DeleteContents( true ); }
+	idMapFile();
+	~idMapFile() { entities.DeleteContents( true ); }
 
 	// filename does not require an extension
 	// normally this will use a .reg file instead of a .map file if it exists,
@@ -211,16 +209,16 @@ public:
 	bool Write(
 		const char *fileName, const char *ext, bool fromBasePath = true );
 	// get the number of entities in the map
-	int GetNumEntities( void ) const { return entities.Num(); }
+	int GetNumEntities() const { return entities.Num(); }
 	// get the specified entity
 	idMapEntity *GetEntity( int i ) const { return entities[i]; }
 	// get the name without file extension
-	const char *GetName( void ) const { return name; }
+	const char *GetName() const { return name; }
 	// get the file time
-	ID_TIME_T GetFileTime( void ) const { return fileTime; }
+	ID_TIME_T GetFileTime() const { return fileTime; }
 	// get CRC for the map geometry
 	// texture coordinates and entity key/value pairs are not taken into account
-	unsigned int GetGeometryCRC( void ) const { return geometryCRC; }
+	unsigned int GetGeometryCRC() const { return geometryCRC; }
 	// returns true if the file on disk changed
 	bool NeedsReload();
 
@@ -241,15 +239,13 @@ protected:
 	bool                  hasPrimitiveData;
 
 private:
-	void SetGeometryCRC( void );
+	void SetGeometryCRC();
 };
 
-ID_INLINE idMapFile::idMapFile( void ) {
+ID_INLINE idMapFile::idMapFile() {
 	version = CURRENT_MAP_VERSION;
 	fileTime = 0;
 	geometryCRC = 0;
 	entities.Resize( 1024, 256 );
 	hasPrimitiveData = false;
 }
-
-#endif /* !__MAPFILE_H__ */

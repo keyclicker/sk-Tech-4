@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -47,7 +46,7 @@ idList<idForce *> idForce::forceList;
 idForce::idForce
 ================
 */
-idForce::idForce( void ) {
+idForce::idForce() {
 	forceList.Append( this );
 }
 
@@ -56,7 +55,7 @@ idForce::idForce( void ) {
 idForce::~idForce
 ================
 */
-idForce::~idForce( void ) {
+idForce::~idForce() {
 	forceList.Remove( this );
 }
 
@@ -78,7 +77,7 @@ void idForce::DeletePhysics( const idPhysics *phys ) {
 idForce::ClearForceList
 ================
 */
-void idForce::ClearForceList( void ) {
+void idForce::ClearForceList() {
 	forceList.Clear();
 }
 

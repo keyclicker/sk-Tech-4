@@ -31,8 +31,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __FIELDWINDOW_H
-#define __FIELDWINDOW_H
+#pragma once
 
 #include "Window.h"
 
@@ -40,12 +39,12 @@ class idFieldWindow : public idWindow {
 public:
 	idFieldWindow( idUserInterfaceLocal *gui );
 	idFieldWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
-	virtual ~idFieldWindow();
+	~idFieldWindow() override;
 
-	virtual void Draw( int time, float x, float y );
+	void Draw( int time, float x, float y ) override;
 
 private:
-	virtual bool ParseInternalVar( const char *name, idParser *src );
+	bool ParseInternalVar( const char *name, idParser *src ) override;
 	void CommonInit();
 	void CalcPaintOffset( int len );
 	int   cursorPos;
@@ -55,5 +54,3 @@ private:
 	bool  showCursor;
 	idStr cursorVar;
 };
-
-#endif // __FIELDWINDOW_H

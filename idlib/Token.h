@@ -34,8 +34,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
-#ifndef __TOKEN_H__
-#define __TOKEN_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -88,24 +87,23 @@ public:
 	int linesCrossed; // number of lines crossed in white space before token
 	int flags;        // token flags, used for recursive defines
 
-public:
-	idToken( void );
+	idToken();
 	idToken( const idToken *token );
-	~idToken( void );
+	~idToken();
 
 	void operator=( const idStr &text );
 	void operator=( const char *text );
 
-	double GetDoubleValue( void );            // double value of TT_NUMBER
-	float GetFloatValue( void );              // float value of TT_NUMBER
-	unsigned int GetUnsignedIntValue( void ); // unsigned int value of TT_NUMBER
-	int GetIntValue( void );                  // int value of TT_NUMBER
+	double GetDoubleValue();            // double value of TT_NUMBER
+	float GetFloatValue();              // float value of TT_NUMBER
+	unsigned int GetUnsignedIntValue(); // unsigned int value of TT_NUMBER
+	int GetIntValue();                  // int value of TT_NUMBER
 
 	// returns length of whitespace before token
-	int WhiteSpaceBeforeToken( void ) const;
-	void ClearTokenWhiteSpace( void ); // forget whitespace before token
+	int WhiteSpaceBeforeToken() const;
+	void ClearTokenWhiteSpace(); // forget whitespace before token
 
-	void NumberValue( void ); // calculate values for a TT_NUMBER
+	void NumberValue(); // calculate values for a TT_NUMBER
 
 private:
 	unsigned int intvalue;   // integer value
@@ -123,13 +121,13 @@ private:
 	void AppendDirty( const char a );
 };
 
-ID_INLINE idToken::idToken( void ) {}
+ID_INLINE idToken::idToken() = default;
 
 ID_INLINE idToken::idToken( const idToken *token ) {
 	*this = *token;
 }
 
-ID_INLINE idToken::~idToken( void ) {}
+ID_INLINE idToken::~idToken() = default;
 
 ID_INLINE void idToken::operator=( const char *text ) {
 	*static_cast<idStr *>( this ) = text;
@@ -139,7 +137,7 @@ ID_INLINE void idToken::operator=( const idStr &text ) {
 	*static_cast<idStr *>( this ) = text;
 }
 
-ID_INLINE double idToken::GetDoubleValue( void ) {
+ID_INLINE double idToken::GetDoubleValue() {
 	if ( type != TT_NUMBER ) {
 		return 0.0;
 	}
@@ -149,11 +147,11 @@ ID_INLINE double idToken::GetDoubleValue( void ) {
 	return floatvalue;
 }
 
-ID_INLINE float idToken::GetFloatValue( void ) {
+ID_INLINE float idToken::GetFloatValue() {
 	return (float)GetDoubleValue();
 }
 
-ID_INLINE unsigned int idToken::GetUnsignedIntValue( void ) {
+ID_INLINE unsigned int idToken::GetUnsignedIntValue() {
 	if ( type != TT_NUMBER ) {
 		return 0;
 	}
@@ -163,11 +161,11 @@ ID_INLINE unsigned int idToken::GetUnsignedIntValue( void ) {
 	return intvalue;
 }
 
-ID_INLINE int idToken::GetIntValue( void ) {
+ID_INLINE int idToken::GetIntValue() {
 	return (int)GetUnsignedIntValue();
 }
 
-ID_INLINE int idToken::WhiteSpaceBeforeToken( void ) const {
+ID_INLINE int idToken::WhiteSpaceBeforeToken() const {
 	return ( whiteSpaceEnd_p > whiteSpaceStart_p );
 }
 
@@ -175,5 +173,3 @@ ID_INLINE void idToken::AppendDirty( const char a ) {
 	EnsureAlloced( len + 2, true );
 	data[len++] = a;
 }
-
-#endif /* !__TOKEN_H__ */

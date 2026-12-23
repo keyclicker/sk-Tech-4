@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -218,12 +217,12 @@ int c_caps, c_sils;
 // call the preprocessor optimizer after clipping occluders
 static bool callOptimizer;
 
-typedef struct {
+struct indexRef_t {
 	int frontCapStart;
 	int rearCapStart;
 	int silStart;
 	int end;
-} indexRef_t;
+};
 static indexRef_t indexRef[6];
 
 // which shadow generating side of a light the indexRef is for
@@ -323,7 +322,6 @@ static void R_ProjectPointsToFarPlane( const idRenderEntityLocal *ent,
 	R_GlobalPointToLocal( ent->modelMatrix, light->globalLightOrigin, lv );
 	R_LightProjectionMatrix( lv, lightPlaneLocal, mat );
 
-#if 1
 	// make a projected copy of the even verts into the odd spots
 	in = &shadowVerts[firstShadowVert];
 	for ( i = firstShadowVert; i < numShadowVerts; i += 2, in += 2 ) {
@@ -343,28 +341,14 @@ static void R_ProjectPointsToFarPlane( const idRenderEntityLocal *ent,
 		in[1].z = ( in->ToVec3() * mat[2].ToVec3() + mat[2][3] ) * oow;
 		in[1].w = 1;
 	}
-
-#else
-	// messing with W seems to cause some depth precision problems
-
-	// make a projected copy of the even verts into the odd spots
-	in = &shadowVerts[firstShadowVert];
-	for ( i = firstShadowVert; i < numShadowVerts; i += 2, in += 2 ) {
-		in[0].w = 1;
-		in[1].x = *in * mat[0].ToVec3() + mat[0][3];
-		in[1].y = *in * mat[1].ToVec3() + mat[1][3];
-		in[1].z = *in * mat[2].ToVec3() + mat[2][3];
-		in[1].w = *in * mat[3].ToVec3() + mat[3][3];
-	}
-#endif
 }
 
 #define MAX_CLIPPED_POINTS 20
-typedef struct {
+struct clipTri_t {
 	int    numVerts;
 	idVec3 verts[MAX_CLIPPED_POINTS];
 	int    edgeFlags[MAX_CLIPPED_POINTS];
-} clipTri_t;
+};
 
 /*
 =============
@@ -587,12 +571,6 @@ static bool R_ClipLineToLight( const idVec3 &a, const idVec3 &b,
 			clip = p2.ToFloatPtr();
 		}
 
-#if 0
-		if ( idMath::Fabs(d1 - d2) < 0.001 ) {
-			d2 = d1 - 0.1;
-		}
-#endif
-
 		f = d1 / ( d1 - d2 );
 		clip[0] = p1[0] + f * ( p2[0] - p1[0] );
 		clip[1] = p1[1] + f * ( p2[1] - p1[1] );
@@ -612,7 +590,7 @@ the frustum.
 Only done for simple projected lights, not point lights.
 ==================
 */
-static void R_AddClipSilEdges( void ) {
+static void R_AddClipSilEdges() {
 	int v1, v2;
 	int v1_back, v2_back;
 	int i;
@@ -1070,38 +1048,6 @@ void R_MakeShadowFrustums( idRenderLightLocal *light ) {
 	int i, j;
 
 	if ( light->parms.pointLight ) {
-#if 0
-		idVec3	adjustedRadius;
-
-		// increase the light radius to cover any origin offsets.
-		// this will cause some shadows to extend out of the exact light
-		// volume, but is simpler than adjusting all the frustums
-		adjustedRadius[0] = light->parms.lightRadius[0] + idMath::Fabs( light->parms.lightCenter[0] );
-		adjustedRadius[1] = light->parms.lightRadius[1] + idMath::Fabs( light->parms.lightCenter[1] );
-		adjustedRadius[2] = light->parms.lightRadius[2] + idMath::Fabs( light->parms.lightCenter[2] );
-
-		light->numShadowFrustums = 0;
-		// a point light has to project against six planes
-		for ( i = 0 ; i < 6 ; i++ ) {
-			shadowFrustum_t	*frust = &light->shadowFrustums[ light->numShadowFrustums ];
-
-			frust->numPlanes = 6;
-			frust->makeClippedPlanes = false;
-			for ( j = 0 ; j < 6 ; j++ ) {
-				idPlane &plane = frust->planes[j];
-				plane[0] = pointLightFrustums[i][j][0] / adjustedRadius[0];
-				plane[1] = pointLightFrustums[i][j][1] / adjustedRadius[1];
-				plane[2] = pointLightFrustums[i][j][2] / adjustedRadius[2];
-				plane.Normalize();
-				plane[3] = -( plane.Normal() * light->globalLightOrigin );
-				if ( j == 5 ) {
-					plane[3] += adjustedRadius[i>>1];
-				}
-			}
-
-			light->numShadowFrustums++;
-		}
-#else
 		// exact projection,taking into account asymetric frustums when
 		// globalLightOrigin isn't centered
 
@@ -1203,7 +1149,6 @@ void R_MakeShadowFrustums( idRenderLightLocal *light ) {
 			light->numShadowFrustums++;
 		}
 
-#endif
 		return;
 	}
 
@@ -1267,11 +1212,11 @@ srfTriangles_t *R_CreateShadowVolume( const idRenderEntityLocal *ent,
 	int             capPlaneBits;
 
 	if ( !r_shadows.GetBool() ) {
-		return NULL;
+		return nullptr;
 	}
 
 	if ( tri->numSilEdges == 0 || tri->numIndexes == 0 || tri->numVerts == 0 ) {
-		return NULL;
+		return nullptr;
 	}
 
 	if ( tri->numIndexes < 0 ) {
@@ -1308,7 +1253,7 @@ srfTriangles_t *R_CreateShadowVolume( const idRenderEntityLocal *ent,
 	}
 	if ( allFront ) {
 		// if no faces are the right direction, don't make a shadow at all
-		return NULL;
+		return nullptr;
 	}
 
 	// clear the shadow volume
@@ -1368,7 +1313,7 @@ srfTriangles_t *R_CreateShadowVolume( const idRenderEntityLocal *ent,
 		// if we couldn't make a complete shadow volume, it is better to
 		// not draw one at all, avoiding streamer problems
 		if ( overflowed ) {
-			return NULL;
+			return nullptr;
 		}
 
 		if ( indexFrustumNumber != oldFrustumNumber ) {
@@ -1383,7 +1328,7 @@ srfTriangles_t *R_CreateShadowVolume( const idRenderEntityLocal *ent,
 	// if no faces have been defined for the shadow volume,
 	// there won't be anything at all
 	if ( numShadowIndexes == 0 ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// this should have been prevented by the overflowed flag, so if it ever
@@ -1412,7 +1357,7 @@ srfTriangles_t *R_CreateShadowVolume( const idRenderEntityLocal *ent,
 
 	R_AllocStaticTriSurfIndexes( newTri, newTri->numIndexes );
 
-	if ( 1 /* sortCapIndexes */ ) {
+	if ( true /* sortCapIndexes */ ) {
 		newTri->shadowCapPlaneBits = capPlaneBits;
 
 		// copy the sil indexes first

@@ -40,7 +40,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -125,7 +124,7 @@ void idSecurityCamera::Restore( idRestoreGame *savefile ) {
 idSecurityCamera::Spawn
 ================
 */
-void idSecurityCamera::Spawn( void ) {
+void idSecurityCamera::Spawn() {
 	idStr str;
 
 	sweepAngle = spawnArgs.GetFloat( "sweepAngle", "90" );
@@ -183,7 +182,7 @@ void idSecurityCamera::Spawn( void ) {
 	GetPhysics()->SetClipMask(
 		MASK_SOLID | CONTENTS_BODY | CONTENTS_CORPSE | CONTENTS_MOVEABLECLIP );
 	// setup the physics
-	UpdateChangeableSpawnArgs( NULL );
+	UpdateChangeableSpawnArgs( nullptr );
 }
 
 /*
@@ -191,7 +190,7 @@ void idSecurityCamera::Spawn( void ) {
 idSecurityCamera::Event_AddLight
 ================
 */
-void idSecurityCamera::Event_AddLight( void ) {
+void idSecurityCamera::Event_AddLight() {
 	idDict   args;
 	idVec3   right, up, target, temp;
 	idVec3   dir;
@@ -234,7 +233,7 @@ void idSecurityCamera::Event_AddLight( void ) {
 idSecurityCamera::DrawFov
 ================
 */
-void idSecurityCamera::DrawFov( void ) {
+void idSecurityCamera::DrawFov() {
 	int    i;
 	float  radius, a, s, c, halfRadius;
 	idVec3 right, up;
@@ -293,7 +292,7 @@ renderView_t *idSecurityCamera::GetRenderView() {
 idSecurityCamera::CanSeePlayer
 ================
 */
-bool idSecurityCamera::CanSeePlayer( void ) {
+bool idSecurityCamera::CanSeePlayer() {
 	int         i;
 	float       dist;
 	idPlayer   *ent;
@@ -362,7 +361,7 @@ void idSecurityCamera::SetAlertMode( int alert ) {
 idSecurityCamera::Think
 ================
 */
-void idSecurityCamera::Think( void ) {
+void idSecurityCamera::Think() {
 	float pct;
 	float travel;
 
@@ -394,7 +393,7 @@ void idSecurityCamera::Think( void ) {
 				}
 				sweeping = false;
 				StopSound( SND_CHANNEL_ANY, false );
-				StartSound( "snd_sight", SND_CHANNEL_BODY, 0, false, NULL );
+				StartSound( "snd_sight", SND_CHANNEL_BODY, 0, false, nullptr );
 
 				sightTime = spawnArgs.GetFloat( "sightTime", "5" );
 				PostEventSec( &EV_SecurityCam_Alert, sightTime );
@@ -434,7 +433,7 @@ void idSecurityCamera::Think( void ) {
 idSecurityCamera::GetAxis
 ================
 */
-const idVec3 idSecurityCamera::GetAxis( void ) const {
+idVec3 idSecurityCamera::GetAxis() const {
 	return ( flipAxis ) ? -GetPhysics()->GetAxis()[modelAxis]
 						: GetPhysics()->GetAxis()[modelAxis];
 };
@@ -444,7 +443,7 @@ const idVec3 idSecurityCamera::GetAxis( void ) const {
 idSecurityCamera::SweepSpeed
 ================
 */
-float idSecurityCamera::SweepSpeed( void ) const {
+float idSecurityCamera::SweepSpeed() const {
 	return spawnArgs.GetFloat( "sweepSpeed", "5" );
 }
 
@@ -453,7 +452,7 @@ float idSecurityCamera::SweepSpeed( void ) const {
 idSecurityCamera::StartSweep
 ================
 */
-void idSecurityCamera::StartSweep( void ) {
+void idSecurityCamera::StartSweep() {
 	int speed;
 
 	sweeping = true;
@@ -461,7 +460,7 @@ void idSecurityCamera::StartSweep( void ) {
 	speed = SEC2MS( SweepSpeed() );
 	sweepEnd = sweepStart + speed;
 	PostEventMS( &EV_SecurityCam_Pause, speed );
-	StartSound( "snd_moving", SND_CHANNEL_BODY, 0, false, NULL );
+	StartSound( "snd_moving", SND_CHANNEL_BODY, 0, false, nullptr );
 }
 
 /*
@@ -469,7 +468,7 @@ void idSecurityCamera::StartSweep( void ) {
 idSecurityCamera::Event_ContinueSweep
 ================
 */
-void idSecurityCamera::Event_ContinueSweep( void ) {
+void idSecurityCamera::Event_ContinueSweep() {
 	float pct = ( stopSweeping - sweepStart ) / ( sweepEnd - sweepStart );
 	float f = gameLocal.time - ( sweepEnd - sweepStart ) * pct;
 	int   speed;
@@ -478,7 +477,7 @@ void idSecurityCamera::Event_ContinueSweep( void ) {
 	speed = MS2SEC( SweepSpeed() );
 	sweepEnd = sweepStart + speed;
 	PostEventMS( &EV_SecurityCam_Pause, speed * ( 1.0 - pct ) );
-	StartSound( "snd_moving", SND_CHANNEL_BODY, 0, false, NULL );
+	StartSound( "snd_moving", SND_CHANNEL_BODY, 0, false, nullptr );
 	SetAlertMode( SCANNING );
 	sweeping = true;
 }
@@ -488,12 +487,12 @@ void idSecurityCamera::Event_ContinueSweep( void ) {
 idSecurityCamera::Event_Alert
 ================
 */
-void idSecurityCamera::Event_Alert( void ) {
+void idSecurityCamera::Event_Alert() {
 	float wait;
 
 	SetAlertMode( ACTIVATED );
 	StopSound( SND_CHANNEL_ANY, false );
-	StartSound( "snd_activate", SND_CHANNEL_BODY, 0, false, NULL );
+	StartSound( "snd_activate", SND_CHANNEL_BODY, 0, false, nullptr );
 	ActivateTargets( this );
 	CancelEvents( &EV_SecurityCam_ContinueSweep );
 
@@ -506,7 +505,7 @@ void idSecurityCamera::Event_Alert( void ) {
 idSecurityCamera::Event_ReverseSweep
 ================
 */
-void idSecurityCamera::Event_ReverseSweep( void ) {
+void idSecurityCamera::Event_ReverseSweep() {
 	angle = GetPhysics()->GetAxis().ToAngles().yaw;
 	negativeSweep = !negativeSweep;
 	StartSweep();
@@ -517,13 +516,13 @@ void idSecurityCamera::Event_ReverseSweep( void ) {
 idSecurityCamera::Event_Pause
 ================
 */
-void idSecurityCamera::Event_Pause( void ) {
+void idSecurityCamera::Event_Pause() {
 	float sweepWait;
 
 	sweepWait = spawnArgs.GetFloat( "sweepWait", "0.5" );
 	sweeping = false;
 	StopSound( SND_CHANNEL_ANY, false );
-	StartSound( "snd_stop", SND_CHANNEL_BODY, 0, false, NULL );
+	StartSound( "snd_stop", SND_CHANNEL_BODY, 0, false, nullptr );
 	PostEventSec( &EV_SecurityCam_ReverseSweep, sweepWait );
 }
 
@@ -538,7 +537,7 @@ void idSecurityCamera::Killed( idEntity *inflictor, idEntity *attacker,
 	StopSound( SND_CHANNEL_ANY, false );
 	const char *fx = spawnArgs.GetString( "fx_destroyed" );
 	if ( fx[0] != '\0' ) {
-		idEntityFx::StartFx( fx, NULL, NULL, this, true );
+		idEntityFx::StartFx( fx, nullptr, nullptr, this, true );
 	}
 
 	physicsObj.SetSelf( this );
@@ -564,7 +563,7 @@ bool idSecurityCamera::Pain( idEntity *inflictor, idEntity *attacker,
 	int damage, const idVec3 &dir, int location ) {
 	const char *fx = spawnArgs.GetString( "fx_damage" );
 	if ( fx[0] != '\0' ) {
-		idEntityFx::StartFx( fx, NULL, NULL, this, true );
+		idEntityFx::StartFx( fx, nullptr, nullptr, this, true );
 	}
 	return true;
 }
@@ -577,7 +576,7 @@ Present is called to allow entities to generate refEntities, lights, etc for the
 renderer.
 ================
 */
-void idSecurityCamera::Present( void ) {
+void idSecurityCamera::Present() {
 	// don't present to the renderer if the entity hasn't changed
 	if ( !( thinkFlags & TH_UPDATEVISUALS ) ) {
 		return;

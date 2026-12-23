@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -46,7 +45,7 @@ const char *imageFilter[] = {
 	"GL_LINEAR",
 	"GL_NEAREST_MIPMAP_NEAREST",
 	"GL_NEAREST_MIPMAP_LINEAR",
-	NULL,
+	nullptr,
 };
 
 idCVar idImageManager::image_filter( "image_filter", imageFilter[1],
@@ -147,7 +146,7 @@ struct imageClassificate_t {
 	int         maxHeight;
 };
 
-typedef idList<int> intList;
+using intList = idList<int>;
 
 const imageClassificate_t IC_Info[] = {
 	{ "models/characters", "Characters", IC_NPC, 512, 512 },
@@ -204,9 +203,6 @@ static void R_SpecularTableImage( idImage *image ) {
 
 	for ( x = 0; x < 256; x++ ) {
 		float f = x / 255.f;
-#if 0
-		f = pow(f, 16);
-#else
 		// this is the behavior of the hacked up fragment programs that
 		// can't really do a power function
 		f = ( f - 0.75 ) * 4;
@@ -214,7 +210,6 @@ static void R_SpecularTableImage( idImage *image ) {
 			f = 0;
 		}
 		f = f * f;
-#endif
 		int b = (int)( f * 255 );
 
 		data[x][0] = data[x][1] = data[x][2] = data[x][3] = b;
@@ -461,7 +456,7 @@ static void R_AmbientNormalImage( idImage *image ) {
 	image->GenerateCubeImage( pics, 2, TF_DEFAULT, true, TD_HIGH_QUALITY );
 }
 
-static void CreateSquareLight( void ) {
+static void CreateSquareLight() {
 	byte *buffer;
 	int   x, y;
 	int   dx, dy;
@@ -507,7 +502,7 @@ static void CreateSquareLight( void ) {
 	R_StaticFree( buffer );
 }
 
-static void CreateFlashOff( void ) {
+static void CreateFlashOff() {
 	byte *buffer;
 	int   x, y;
 	int   d;
@@ -538,7 +533,7 @@ static void CreateFlashOff( void ) {
 CreatePitFogImage
 ===============
 */
-void CreatePitFogImage( void ) {
+void CreatePitFogImage() {
 	byte data[16][16][4];
 	int  i, j;
 
@@ -546,11 +541,6 @@ void CreatePitFogImage( void ) {
 	for ( i = 0; i < 16; i++ ) {
 		int a;
 
-#if 0
-		if ( i > 14 ) {
-			a = 0;
-		} else
-#endif
 		{
 			a = i * 255 / 15;
 			if ( a > 255 ) {
@@ -572,7 +562,7 @@ void CreatePitFogImage( void ) {
 CreatealphaSquareImage
 ===============
 */
-void CreatealphaSquareImage( void ) {
+void CreatealphaSquareImage() {
 	byte data[16][16][4];
 	int  i, j;
 
@@ -924,7 +914,7 @@ This resets filtering on all loaded images
 New images will automatically pick up the current values.
 ===============
 */
-void idImageManager::ChangeTextureFilter( void ) {
+void idImageManager::ChangeTextureFilter() {
 	int         i;
 	idImage    *glt;
 	const char *string;
@@ -1000,10 +990,10 @@ void idImage::Reload( bool checkPrecompressed, bool force ) {
 		ID_TIME_T current;
 
 		if ( cubeFiles != CF_2D ) {
-			R_LoadCubeImages( imgName, cubeFiles, NULL, NULL, &current );
+			R_LoadCubeImages( imgName, cubeFiles, nullptr, nullptr, &current );
 		} else {
 			// get the current values
-			R_LoadImageProgram( imgName, NULL, NULL, NULL, &current );
+			R_LoadImageProgram( imgName, nullptr, nullptr, nullptr, &current );
 		}
 		if ( current <= timestamp ) {
 			return;
@@ -1064,10 +1054,10 @@ void R_ReloadImages_f( const idCmdArgs &args ) {
 	}
 }
 
-typedef struct {
+struct sortedImage_t {
 	idImage *image;
 	int      size;
-} sortedImage_t;
+};
 
 /*
 =======================
@@ -1420,7 +1410,7 @@ idImage *idImageManager::ImageFromFile( const char *_name,
 				&& image->depth == depth ) {
 				// note that it is used this level load
 				image->levelLoadReferenced = true;
-				if ( image->partialImage != NULL ) {
+				if ( image->partialImage != nullptr ) {
 					image->partialImage->levelLoadReferenced = true;
 				}
 				return image;
@@ -1439,7 +1429,7 @@ idImage *idImageManager::ImageFromFile( const char *_name,
 				&& image->depth == depth ) {
 				// the already created one is already the highest quality
 				image->levelLoadReferenced = true;
-				if ( image->partialImage != NULL ) {
+				if ( image->partialImage != nullptr ) {
 					image->partialImage->levelLoadReferenced = true;
 				}
 				return image;
@@ -1448,7 +1438,7 @@ idImage *idImageManager::ImageFromFile( const char *_name,
 			image->allowDownSize = allowDownSize;
 			image->depth = depth;
 			image->levelLoadReferenced = true;
-			if ( image->partialImage != NULL ) {
+			if ( image->partialImage != nullptr ) {
 				image->partialImage->levelLoadReferenced = true;
 			}
 			if ( image_preload.GetBool() && !insideLevelLoad ) {
@@ -1570,7 +1560,7 @@ idImage *idImageManager::GetImage( const char *_name ) const {
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -1633,7 +1623,8 @@ void R_CombineCubeImages_f( const idCmdArgs &args ) {
 				orderRemap[side], frameNum );
 
 			common->Printf( "reading %s\n", filename );
-			R_LoadImage( filename, &pics[side], &width, &height, NULL, true );
+			R_LoadImage(
+				filename, &pics[side], &width, &height, nullptr, true );
 
 			if ( !pics[side] ) {
 				common->Printf( "not found.\n" );
@@ -1698,7 +1689,7 @@ void idImage::StartBackgroundImageLoad() {
 		>= idImageManager::MAX_BACKGROUND_IMAGE_LOADS ) {
 		return;
 	}
-	if ( globalImages->image_showBackgroundLoads.GetBool() ) {
+	if ( idImageManager::image_showBackgroundLoads.GetBool() ) {
 		common->Printf(
 			"idImage::StartBackgroundImageLoad: %s\n", imgName.c_str() );
 	}
@@ -1749,12 +1740,12 @@ void idImage::StartBackgroundImageLoad() {
 	int needed = this->StorageSize();
 
 	while ( ( totalSize + needed )
-		> globalImages->image_cacheMegs.GetFloat() * 1024 * 1024 ) {
+		> idImageManager::image_cacheMegs.GetFloat() * 1024 * 1024 ) {
 		// purge the least recently used
 		idImage *check = globalImages->cacheLRU.cacheUsagePrev;
 		if ( check->backendImage ) {
 			totalSize -= check->StorageSize();
-			if ( globalImages->image_showBackgroundLoads.GetBool() ) {
+			if ( idImageManager::image_showBackgroundLoads.GetBool() ) {
 				common->Printf( "purging %s\n", check->imgName.c_str() );
 			}
 			check->PurgeImage();
@@ -1762,8 +1753,8 @@ void idImage::StartBackgroundImageLoad() {
 		// remove it from the cached list
 		check->cacheUsageNext->cacheUsagePrev = check->cacheUsagePrev;
 		check->cacheUsagePrev->cacheUsageNext = check->cacheUsageNext;
-		check->cacheUsageNext = NULL;
-		check->cacheUsagePrev = NULL;
+		check->cacheUsageNext = nullptr;
+		check->cacheUsagePrev = nullptr;
 	}
 }
 
@@ -1775,7 +1766,7 @@ Do we need to worry about vid_restarts here?
 ==================
 */
 void idImageManager::CompleteBackgroundImageLoads() {
-	idImage *remainingList = NULL;
+	idImage *remainingList = nullptr;
 	idImage *next;
 
 	for ( idImage *image = backgroundImageLoads; image; image = next ) {
@@ -2040,7 +2031,7 @@ void idImageManager::FinishBuild( bool removeDups ) {
 	idFile *batchFile;
 	if ( removeDups ) {
 		ddsList.Clear();
-		char *buffer = NULL;
+		char *buffer = nullptr;
 		fileSystem->ReadFile( "makedds.bat", (void **)&buffer );
 		if ( buffer ) {
 			idStr str = buffer;

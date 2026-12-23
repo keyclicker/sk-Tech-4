@@ -38,8 +38,7 @@ sys_event.h
 
 Event are used for scheduling tasks and for linking script commands.
 */
-#ifndef __SYS_EVENT_H__
-#define __SYS_EVENT_H__
+#pragma once
 
 #define D_EVENT_MAXARGS 8
 
@@ -77,19 +76,19 @@ private:
 	static int         numEventDefs;
 
 public:
-	idEventDef( const char *command, const char *formatspec = NULL,
+	idEventDef( const char *command, const char *formatspec = nullptr,
 		char returnType = 0 );
 
-	const char *GetName( void ) const;
-	const char *GetArgFormat( void ) const;
+	const char *GetName() const;
+	const char *GetArgFormat() const;
 	bool TakesArgs( const char *argTypes ) const;
-	char GetReturnType( void ) const;
-	int GetEventNum( void ) const;
-	int GetNumArgs( void ) const;
-	size_t GetArgSize( void ) const;
+	char GetReturnType() const;
+	int GetEventNum() const;
+	int GetNumArgs() const;
+	size_t GetArgSize() const;
 	int GetArgOffset( int arg ) const;
 
-	static int NumEventCommands( void );
+	static int NumEventCommands();
 	static const idEventDef *GetEventCommand( int eventnum );
 	static const idEventDef *FindEvent( const char *name );
 };
@@ -118,19 +117,19 @@ public:
 	static void CopyArgs( const idEventDef *evdef, int numargs, va_list args,
 		intptr_t data[D_EVENT_MAXARGS] );
 
-	void Free( void );
+	void Free();
 	void Schedule( idClass *object, const idTypeInfo *cls, int time );
-	byte *GetData( void );
+	byte *GetData();
 
 	static void CancelEvents(
-		const idClass *obj, const idEventDef *evdef = NULL );
-	static void ClearEventList( void );
-	static void ServiceEvents( void );
+		const idClass *obj, const idEventDef *evdef = nullptr );
+	static void ClearEventList();
+	static void ServiceEvents();
 #ifdef _D3XP
 	static void ServiceFastEvents();
 #endif
-	static void Init( void );
-	static void Shutdown( void );
+	static void Init();
+	static void Shutdown();
 
 	// save games
 	// archives object for save game file
@@ -147,7 +146,7 @@ public:
 idEvent::GetData
 ================
 */
-ID_INLINE byte *idEvent::GetData( void ) {
+ID_INLINE byte *idEvent::GetData() {
 	return data;
 }
 
@@ -156,7 +155,7 @@ ID_INLINE byte *idEvent::GetData( void ) {
 idEventDef::GetName
 ================
 */
-ID_INLINE const char *idEventDef::GetName( void ) const {
+ID_INLINE const char *idEventDef::GetName() const {
 	return name;
 }
 
@@ -165,7 +164,7 @@ ID_INLINE const char *idEventDef::GetName( void ) const {
 idEventDef::GetArgFormat
 ================
 */
-ID_INLINE const char *idEventDef::GetArgFormat( void ) const {
+ID_INLINE const char *idEventDef::GetArgFormat() const {
 	return formatspec;
 }
 
@@ -174,7 +173,7 @@ ID_INLINE const char *idEventDef::GetArgFormat( void ) const {
 idEventDef::GetReturnType
 ================
 */
-ID_INLINE char idEventDef::GetReturnType( void ) const {
+ID_INLINE char idEventDef::GetReturnType() const {
 	return returnType;
 }
 
@@ -183,7 +182,7 @@ ID_INLINE char idEventDef::GetReturnType( void ) const {
 idEventDef::GetNumArgs
 ================
 */
-ID_INLINE int idEventDef::GetNumArgs( void ) const {
+ID_INLINE int idEventDef::GetNumArgs() const {
 	return numargs;
 }
 
@@ -192,7 +191,7 @@ ID_INLINE int idEventDef::GetNumArgs( void ) const {
 idEventDef::GetArgSize
 ================
 */
-ID_INLINE size_t idEventDef::GetArgSize( void ) const {
+ID_INLINE size_t idEventDef::GetArgSize() const {
 	return argsize;
 }
 
@@ -211,8 +210,6 @@ ID_INLINE int idEventDef::GetArgOffset( int arg ) const {
 idEventDef::GetEventNum
 ================
 */
-ID_INLINE int idEventDef::GetEventNum( void ) const {
+ID_INLINE int idEventDef::GetEventNum() const {
 	return eventnum;
 }
-
-#endif /* !__SYS_EVENT_H__ */

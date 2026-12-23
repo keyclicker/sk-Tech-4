@@ -32,17 +32,16 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __SIMPLEWIN_H__
-#define __SIMPLEWIN_H__
+#pragma once
 
 class idUserInterfaceLocal;
 class idDeviceContext;
 class idSimpleWindow;
 
-typedef struct {
+struct drawWin_t {
 	idWindow       *win;
 	idSimpleWindow *simp;
-} drawWin_t;
+};
 
 class idSimpleWindow {
 	friend class idWindow;
@@ -59,7 +58,7 @@ public:
 	intptr_t GetWinVarOffset( idWinVar *wv, drawWin_t *owner );
 	size_t Size();
 
-	idWindow *GetParent( void ) { return mParent; }
+	idWindow *GetParent() { return mParent; }
 
 	virtual void WriteToSaveGame( idFile *savefile );
 	virtual void ReadFromSaveGame( idFile *savefile );
@@ -104,5 +103,3 @@ protected:
 
 	idWinBool hideCursor;
 };
-
-#endif /* !__SIMPLEWIN_H__ */

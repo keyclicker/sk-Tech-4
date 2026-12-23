@@ -34,8 +34,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
+#include <utility>
+
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "snd_local.h"
 
@@ -132,7 +133,7 @@ void GeneratePermutedList( int *list, int listLength, int permute ) {
 	PermuteList_r( list, listLength, permute, maxPermute );
 }
 
-void TestPermutations( void ) {
+void TestPermutations() {
 	int list[SOUND_MAX_LIST_WAVS];
 
 	for ( int len = 1; len < 5; len++ ) {
@@ -157,8 +158,8 @@ void TestPermutations( void ) {
 idSoundChannel::idSoundChannel
 ===================
 */
-idSoundChannel::idSoundChannel( void ) {
-	decoder = NULL;
+idSoundChannel::idSoundChannel() {
+	decoder = nullptr;
 	Clear();
 }
 
@@ -167,7 +168,7 @@ idSoundChannel::idSoundChannel( void ) {
 idSoundChannel::~idSoundChannel
 ===================
 */
-idSoundChannel::~idSoundChannel( void ) {
+idSoundChannel::~idSoundChannel() {
 	Clear();
 }
 
@@ -176,16 +177,16 @@ idSoundChannel::~idSoundChannel( void ) {
 idSoundChannel::Clear
 ===================
 */
-void idSoundChannel::Clear( void ) {
+void idSoundChannel::Clear() {
 	int j;
 
 	Stop();
-	soundShader = NULL;
+	soundShader = nullptr;
 	lastVolume = 0.0f;
 	triggerChannel = SCHANNEL_ANY;
 	channelFade.Clear();
 	diversity = 0.0f;
-	leadinSample = NULL;
+	leadinSample = nullptr;
 	trigger44kHzTime = 0;
 	for ( j = 0; j < 6; j++ ) {
 		lastV[j] = 0.0f;
@@ -198,9 +199,9 @@ void idSoundChannel::Clear( void ) {
 idSoundChannel::Start
 ===================
 */
-void idSoundChannel::Start( void ) {
+void idSoundChannel::Start() {
 	triggerState = true;
-	if ( decoder == NULL ) {
+	if ( decoder == nullptr ) {
 		decoder = idSampleDecoder::Alloc();
 	}
 }
@@ -210,11 +211,11 @@ void idSoundChannel::Start( void ) {
 idSoundChannel::Stop
 ===================
 */
-void idSoundChannel::Stop( void ) {
+void idSoundChannel::Stop() {
 	triggerState = false;
-	if ( decoder != NULL ) {
+	if ( decoder != nullptr ) {
 		idSampleDecoder::Free( decoder );
-		decoder = NULL;
+		decoder = nullptr;
 	}
 }
 
@@ -312,8 +313,8 @@ idSoundEmitterLocal::idSoundEmitterLocal
 
 ===============
 */
-idSoundEmitterLocal::idSoundEmitterLocal( void ) {
-	soundWorld = NULL;
+idSoundEmitterLocal::idSoundEmitterLocal() {
+	soundWorld = nullptr;
 	Clear();
 }
 
@@ -322,7 +323,7 @@ idSoundEmitterLocal::idSoundEmitterLocal( void ) {
 idSoundEmitterLocal::~idSoundEmitterLocal
 ===============
 */
-idSoundEmitterLocal::~idSoundEmitterLocal( void ) {
+idSoundEmitterLocal::~idSoundEmitterLocal() {
 	Clear();
 }
 
@@ -331,7 +332,7 @@ idSoundEmitterLocal::~idSoundEmitterLocal( void ) {
 idSoundEmitterLocal::Clear
 ===============
 */
-void idSoundEmitterLocal::Clear( void ) {
+void idSoundEmitterLocal::Clear() {
 	int i;
 
 	for ( i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
@@ -447,7 +448,7 @@ void idSoundEmitterLocal::CheckForCompletion( int current44kHzTime ) {
 			}
 
 			// free decoder memory if no sound was decoded for a while
-			if ( chan->decoder != NULL
+			if ( chan->decoder != nullptr
 				&& chan->decoder->GetLastDecodeTime()
 					< current44kHzTime - SOUND_DECODER_FREE_DELAY ) {
 				chan->decoder->ClearDecoder();
@@ -540,7 +541,8 @@ void idSoundEmitterLocal::Spatialize(
 			return;
 		}
 
-		soundWorld->ResolveOrigin( 0, NULL, soundInArea, 0.0f, origin, this );
+		soundWorld->ResolveOrigin(
+			0, nullptr, soundInArea, 0.0f, origin, this );
 		distance /= METERS_TO_DOOM;
 	} else {
 		// no portals available
@@ -889,7 +891,7 @@ void idSoundEmitterLocal::ModifySound(
 
 		OverrideParms( &chan->parms, parms, &chan->parms );
 
-		if ( chan->parms.shakes > 0.0f && chan->soundShader != NULL ) {
+		if ( chan->parms.shakes > 0.0f && chan->soundShader != nullptr ) {
 			chan->soundShader->CheckShakesAndOgg();
 		}
 	}
@@ -936,8 +938,8 @@ void idSoundEmitterLocal::StopSound( const s_channelType channel ) {
 			chan->leadinSample->PurgeSoundSample();
 		}
 
-		chan->leadinSample = NULL;
-		chan->soundShader = NULL;
+		chan->leadinSample = nullptr;
+		chan->soundShader = nullptr;
 	}
 
 	Sys_LeaveCriticalSection();
@@ -1009,7 +1011,7 @@ void idSoundEmitterLocal::FadeSound(
 idSoundEmitterLocal::CurrentlyPlaying
 ===================
 */
-bool idSoundEmitterLocal::CurrentlyPlaying( void ) const {
+bool idSoundEmitterLocal::CurrentlyPlaying() const {
 	return playing;
 }
 
@@ -1018,7 +1020,7 @@ bool idSoundEmitterLocal::CurrentlyPlaying( void ) const {
 idSoundEmitterLocal::Index
 ===================
 */
-int idSoundEmitterLocal::Index( void ) const {
+int idSoundEmitterLocal::Index() const {
 	return index;
 }
 
@@ -1030,7 +1032,7 @@ this is called from the main thread by the material shader system
 to allow lights and surface flares to vary with the sound amplitude
 ===================
 */
-float idSoundEmitterLocal::CurrentAmplitude( void ) {
+float idSoundEmitterLocal::CurrentAmplitude() {
 	if ( idSoundSystemLocal::s_constantAmplitude.GetFloat() >= 0.0f ) {
 		return idSoundSystemLocal::s_constantAmplitude.GetFloat();
 	}
@@ -1048,8 +1050,8 @@ float idSoundEmitterLocal::CurrentAmplitude( void ) {
 
 	// calculate a new value
 	ampTime = localTime;
-	amplitude =
-		soundWorld->FindAmplitude( this, localTime, NULL, SCHANNEL_ANY, false );
+	amplitude = soundWorld->FindAmplitude(
+		this, localTime, nullptr, SCHANNEL_ANY, false );
 
 	return amplitude;
 }
@@ -1071,7 +1073,7 @@ idSoundEmitterLocal::SetSlowChannel
 */
 void idSoundEmitterLocal::SetSlowChannel(
 	const idSoundChannel *chan, idSlowChannel slow ) {
-	slowChannels[chan - channels] = slow;
+	slowChannels[chan - channels] = std::move( slow );
 }
 
 /*
@@ -1094,7 +1096,7 @@ void idSlowChannel::Reset() {
 	// (SoundFX_LowpassFast) has a vtable
 	// memset( this, 0, sizeof( *this ) );
 	active = false;
-	chan = NULL;
+	chan = nullptr;
 	playbackState = triggerOffset = 0;
 	lowpass.Clear();
 
@@ -1222,6 +1224,7 @@ void idSlowChannel::GatherChannelSamples(
 	GenerateSlowChannel( newPosition, sampleCount44k, dest );
 
 	// finish off
-	if ( state == PLAYBACK_ADVANCING )
+	if ( state == PLAYBACK_ADVANCING ) {
 		curPosition = newPosition;
+	}
 }

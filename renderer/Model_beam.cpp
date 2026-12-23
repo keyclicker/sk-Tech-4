@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 #include "Model_local.h"
@@ -71,7 +70,7 @@ idRenderModelBeam::InstantiateDynamicModel
 ===============
 */
 idRenderModel *idRenderModelBeam::InstantiateDynamicModel(
-	const struct renderEntity_s *renderEntity, const struct viewDef_s *viewDef,
+	const struct renderEntity_t *renderEntity, const struct viewDef_t *viewDef,
 	idRenderModel *cachedModel ) {
 	idRenderModelStatic *staticModel;
 	srfTriangles_t      *tri;
@@ -79,16 +78,16 @@ idRenderModel *idRenderModelBeam::InstantiateDynamicModel(
 
 	if ( cachedModel ) {
 		delete cachedModel;
-		cachedModel = NULL;
+		cachedModel = nullptr;
 	}
 
-	if ( renderEntity == NULL || viewDef == NULL ) {
+	if ( renderEntity == nullptr || viewDef == nullptr ) {
 		delete cachedModel;
-		return NULL;
+		return nullptr;
 	}
 
-	if ( cachedModel != NULL ) {
-		assert( dynamic_cast<idRenderModelStatic *>( cachedModel ) != NULL );
+	if ( cachedModel != nullptr ) {
+		assert( dynamic_cast<idRenderModelStatic *>( cachedModel ) != nullptr );
 		assert( idStr::Icmp( cachedModel->Name(), beam_SnapshotName ) == 0 );
 
 		staticModel = static_cast<idRenderModelStatic *>( cachedModel );
@@ -204,7 +203,7 @@ idRenderModelBeam::Bounds
 ===============
 */
 idBounds idRenderModelBeam::Bounds(
-	const struct renderEntity_s *renderEntity ) const {
+	const struct renderEntity_t *renderEntity ) const {
 	idBounds b;
 
 	b.Zero();

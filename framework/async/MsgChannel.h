@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MSGCHANNEL_H__
-#define __MSGCHANNEL_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -67,10 +66,10 @@ public:
 
 	bool Add( const byte *data, const int size );
 	bool Get( byte *data, int &size );
-	int GetTotalSize( void ) const;
-	int GetSpaceLeft( void ) const;
-	int GetFirst( void ) const { return first; }
-	int GetLast( void ) const { return last; }
+	int GetTotalSize() const;
+	int GetSpaceLeft() const;
+	int GetFirst() const { return first; }
+	int GetLast() const { return last; }
 	void CopyToBuffer( byte *buf ) const;
 
 private:
@@ -81,11 +80,11 @@ private:
 	int  endIndex;   // index pointing to the first byte after the last message
 
 	void WriteByte( byte b );
-	byte ReadByte( void );
+	byte ReadByte();
 	void WriteShort( int s );
-	int ReadShort( void );
+	int ReadShort();
 	void WriteLong( int l );
-	int ReadLong( void );
+	int ReadLong();
 	void WriteData( const byte *data, const int size );
 	void ReadData( byte *data, const int size );
 };
@@ -95,32 +94,32 @@ public:
 	idMsgChannel();
 
 	void Init( const netadr_t adr, const int id );
-	void Shutdown( void );
-	void ResetRate( void );
+	void Shutdown();
+	void ResetRate();
 
 	// Sets the maximum outgoing rate.
 	void SetMaxOutgoingRate( int rate ) { maxRate = rate; }
 
 	// Gets the maximum outgoing rate.
-	int GetMaxOutgoingRate( void ) { return maxRate; }
+	int GetMaxOutgoingRate() { return maxRate; }
 
 	// Returns the address of the entity at the other side of the channel.
-	netadr_t GetRemoteAddress( void ) const { return remoteAddress; }
+	netadr_t GetRemoteAddress() const { return remoteAddress; }
 
 	// Returns the average outgoing rate over the last second.
-	int GetOutgoingRate( void ) const { return outgoingRateBytes; }
+	int GetOutgoingRate() const { return outgoingRateBytes; }
 
 	// Returns the average incoming rate over the last second.
-	int GetIncomingRate( void ) const { return incomingRateBytes; }
+	int GetIncomingRate() const { return incomingRateBytes; }
 
 	// Returns the average outgoing compression ratio over the last second.
-	float GetOutgoingCompression( void ) const { return outgoingCompression; }
+	float GetOutgoingCompression() const { return outgoingCompression; }
 
 	// Returns the average incoming compression ratio over the last second.
-	float GetIncomingCompression( void ) const { return incomingCompression; }
+	float GetIncomingCompression() const { return incomingCompression; }
 
 	// Returns the average incoming packet loss over the last 5 seconds.
-	float GetIncomingPacketLoss( void ) const;
+	float GetIncomingPacketLoss() const;
 
 	// Returns true if the channel is ready to send new data based on the
 	// maximum rate.
@@ -134,7 +133,7 @@ public:
 	void SendNextFragment( idPort &port, const int time );
 
 	// Returns true if there are unsent fragments left.
-	bool UnsentFragmentsLeft( void ) const { return unsentFragments; }
+	bool UnsentFragmentsLeft() const { return unsentFragments; }
 
 	// Processes the incoming message. Returns true when a complete message
 	// is ready for further processing. In that case the read pointer of msg
@@ -150,7 +149,7 @@ public:
 	bool GetReliableMessage( idBitMsg &msg );
 
 	// Removes any pending outgoing or incoming reliable messages.
-	void ClearReliableMessages( void );
+	void ClearReliableMessages();
 
 private:
 	netadr_t      remoteAddress; // address of remote host
@@ -196,7 +195,6 @@ private:
 	idMsgQueue reliableSend;
 	idMsgQueue reliableReceive;
 
-private:
 	void WriteMessageData( idBitMsg &out, const idBitMsg &msg );
 	bool ReadMessageData( idBitMsg &out, const idBitMsg &msg );
 
@@ -206,5 +204,3 @@ private:
 	void UpdatePacketLoss(
 		const int time, const int numReceived, const int numDropped );
 };
-
-#endif /* !__MSGCHANNEL_H__ */

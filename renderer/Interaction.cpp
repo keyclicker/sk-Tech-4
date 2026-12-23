@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -63,7 +62,7 @@ void R_CalcInteractionFacing( const idRenderEntityLocal *ent,
 	srfCullInfo_t &cullInfo ) {
 	idVec3 localLightOrigin;
 
-	if ( cullInfo.facing != NULL ) {
+	if ( cullInfo.facing != nullptr ) {
 		return;
 	}
 
@@ -105,7 +104,7 @@ void R_CalcInteractionCullBits( const idRenderEntityLocal *ent,
 	srfCullInfo_t &cullInfo ) {
 	int i, frontBits;
 
-	if ( cullInfo.cullBits != NULL ) {
+	if ( cullInfo.cullBits != nullptr ) {
 		return;
 	}
 
@@ -154,23 +153,23 @@ R_FreeInteractionCullInfo
 ================
 */
 void R_FreeInteractionCullInfo( srfCullInfo_t &cullInfo ) {
-	if ( cullInfo.facing != NULL ) {
+	if ( cullInfo.facing != nullptr ) {
 		R_StaticFree( cullInfo.facing );
-		cullInfo.facing = NULL;
+		cullInfo.facing = nullptr;
 	}
-	if ( cullInfo.cullBits != NULL ) {
+	if ( cullInfo.cullBits != nullptr ) {
 		if ( cullInfo.cullBits != LIGHT_CULL_ALL_FRONT ) {
 			R_StaticFree( cullInfo.cullBits );
 		}
-		cullInfo.cullBits = NULL;
+		cullInfo.cullBits = nullptr;
 	}
 }
 
 #define MAX_CLIPPED_POINTS 20
-typedef struct {
+struct clipTri_t {
 	int    numVerts;
 	idVec3 verts[MAX_CLIPPED_POINTS];
-} clipTri_t;
+};
 
 /*
 =============
@@ -315,7 +314,7 @@ static srfTriangles_t *R_CreateLightTris( const idRenderEntityLocal *ent,
 	c_distance = 0;
 
 	numIndexes = 0;
-	indexes = NULL;
+	indexes = nullptr;
 
 	// it is debatable if non-shadowing lights should light back faces. we
 	// aren't at the moment
@@ -451,7 +450,7 @@ static srfTriangles_t *R_CreateLightTris( const idRenderEntityLocal *ent,
 
 	if ( !numIndexes ) {
 		R_ReallyFreeStaticTriSurf( newTri );
-		return NULL;
+		return nullptr;
 	}
 
 	newTri->numIndexes = numIndexes;
@@ -466,18 +465,18 @@ static srfTriangles_t *R_CreateLightTris( const idRenderEntityLocal *ent,
 idInteraction::idInteraction
 ===============
 */
-idInteraction::idInteraction( void ) {
+idInteraction::idInteraction() {
 	numSurfaces = 0;
-	surfaces = NULL;
-	entityDef = NULL;
-	lightDef = NULL;
-	lightNext = NULL;
-	lightPrev = NULL;
-	entityNext = NULL;
-	entityPrev = NULL;
+	surfaces = nullptr;
+	entityDef = nullptr;
+	lightDef = nullptr;
+	lightNext = nullptr;
+	lightPrev = nullptr;
+	entityNext = nullptr;
+	entityPrev = nullptr;
 	dynamicModelFrameCount = 0;
 	frustumState = FRUSTUM_UNINITIALIZED;
-	frustumAreas = NULL;
+	frustumAreas = nullptr;
 }
 
 /*
@@ -502,16 +501,16 @@ idInteraction *idInteraction::AllocAndLink(
 	interaction->entityDef = edef;
 
 	interaction->numSurfaces = -1; // not checked yet
-	interaction->surfaces = NULL;
+	interaction->surfaces = nullptr;
 
 	interaction->frustumState = idInteraction::FRUSTUM_UNINITIALIZED;
-	interaction->frustumAreas = NULL;
+	interaction->frustumAreas = nullptr;
 
 	// link at the start of the entity's list
 	interaction->lightNext = ldef->firstInteraction;
-	interaction->lightPrev = NULL;
+	interaction->lightPrev = nullptr;
 	ldef->firstInteraction = interaction;
-	if ( interaction->lightNext != NULL ) {
+	if ( interaction->lightNext != nullptr ) {
 		interaction->lightNext->lightPrev = interaction;
 	} else {
 		ldef->lastInteraction = interaction;
@@ -519,9 +518,9 @@ idInteraction *idInteraction::AllocAndLink(
 
 	// link at the start of the light's list
 	interaction->entityNext = edef->firstInteraction;
-	interaction->entityPrev = NULL;
+	interaction->entityPrev = nullptr;
 	edef->firstInteraction = interaction;
-	if ( interaction->entityNext != NULL ) {
+	if ( interaction->entityNext != nullptr ) {
 		interaction->entityNext->entityPrev = interaction;
 	} else {
 		edef->lastInteraction = interaction;
@@ -531,7 +530,7 @@ idInteraction *idInteraction::AllocAndLink(
 	if ( renderWorld->interactionTable ) {
 		int index =
 			ldef->index * renderWorld->interactionTableWidth + edef->index;
-		if ( renderWorld->interactionTable[index] != NULL ) {
+		if ( renderWorld->interactionTable[index] != nullptr ) {
 			common->Error(
 				"idInteraction::AllocAndLink: non NULL table entry" );
 		}
@@ -549,7 +548,7 @@ Frees the surfaces, but leaves the interaction linked in, so it
 will be regenerated automatically
 ===============
 */
-void idInteraction::FreeSurfaces( void ) {
+void idInteraction::FreeSurfaces() {
 	if ( this->surfaces ) {
 		for ( int i = 0; i < this->numSurfaces; i++ ) {
 			surfaceInteraction_t *sint = &this->surfaces[i];
@@ -558,21 +557,21 @@ void idInteraction::FreeSurfaces( void ) {
 				if ( sint->lightTris != LIGHT_TRIS_DEFERRED ) {
 					R_FreeStaticTriSurf( sint->lightTris );
 				}
-				sint->lightTris = NULL;
+				sint->lightTris = nullptr;
 			}
 			if ( sint->shadowTris ) {
 				// if it doesn't have an entityDef, it is part of a prelight
 				// model, not a generated interaction
 				if ( this->entityDef ) {
 					R_FreeStaticTriSurf( sint->shadowTris );
-					sint->shadowTris = NULL;
+					sint->shadowTris = nullptr;
 				}
 			}
 			R_FreeInteractionCullInfo( sint->cullInfo );
 		}
 
 		R_StaticFree( this->surfaces );
-		this->surfaces = NULL;
+		this->surfaces = nullptr;
 	}
 	this->numSurfaces = -1;
 }
@@ -582,7 +581,7 @@ void idInteraction::FreeSurfaces( void ) {
 idInteraction::Unlink
 ===============
 */
-void idInteraction::Unlink( void ) {
+void idInteraction::Unlink() {
 	// unlink from the entity's list
 	if ( this->entityPrev ) {
 		this->entityPrev->entityNext = this->entityNext;
@@ -594,7 +593,7 @@ void idInteraction::Unlink( void ) {
 	} else {
 		this->entityDef->lastInteraction = this->entityPrev;
 	}
-	this->entityNext = this->entityPrev = NULL;
+	this->entityNext = this->entityPrev = nullptr;
 
 	// unlink from the light's list
 	if ( this->lightPrev ) {
@@ -607,7 +606,7 @@ void idInteraction::Unlink( void ) {
 	} else {
 		this->lightDef->lastInteraction = this->lightPrev;
 	}
-	this->lightNext = this->lightPrev = NULL;
+	this->lightNext = this->lightPrev = nullptr;
 }
 
 /*
@@ -617,7 +616,7 @@ idInteraction::UnlinkAndFree
 Removes links and puts it back on the free list.
 ===============
 */
-void idInteraction::UnlinkAndFree( void ) {
+void idInteraction::UnlinkAndFree() {
 	// clear the table pointer
 	idRenderWorldLocal *renderWorld = this->lightDef->world;
 	if ( renderWorld->interactionTable ) {
@@ -627,7 +626,7 @@ void idInteraction::UnlinkAndFree( void ) {
 			common->Error(
 				"idInteraction::UnlinkAndFree: interactionTable wasn't set" );
 		}
-		renderWorld->interactionTable[index] = NULL;
+		renderWorld->interactionTable[index] = nullptr;
 	}
 
 	Unlink();
@@ -653,14 +652,14 @@ Makes the interaction empty and links it at the end of the entity's and light's
 interaction lists.
 ===============
 */
-void idInteraction::MakeEmpty( void ) {
+void idInteraction::MakeEmpty() {
 	// an empty interaction has no surfaces
 	numSurfaces = 0;
 
 	Unlink();
 
 	// relink at the end of the entity's list
-	this->entityNext = NULL;
+	this->entityNext = nullptr;
 	this->entityPrev = this->entityDef->lastInteraction;
 	this->entityDef->lastInteraction = this;
 	if ( this->entityPrev ) {
@@ -670,7 +669,7 @@ void idInteraction::MakeEmpty( void ) {
 	}
 
 	// relink at the end of the light's list
-	this->lightNext = NULL;
+	this->lightNext = nullptr;
 	this->lightPrev = this->lightDef->lastInteraction;
 	this->lightDef->lastInteraction = this;
 	if ( this->lightPrev ) {
@@ -685,7 +684,7 @@ void idInteraction::MakeEmpty( void ) {
 idInteraction::HasShadows
 ===============
 */
-ID_INLINE bool idInteraction::HasShadows( void ) const {
+ID_INLINE bool idInteraction::HasShadows() const {
 	return ( !lightDef->parms.noShadows && !entityDef->parms.noShadow
 		&& lightDef->lightShader->LightCastsShadows() );
 }
@@ -698,7 +697,7 @@ Counts up the memory used by all the surfaceInteractions, which
 will be used to determine when we need to start purging old interactions.
 ===============
 */
-int idInteraction::MemoryUsed( void ) {
+int idInteraction::MemoryUsed() {
 	int total = 0;
 
 	for ( int i = 0; i < numSurfaces; i++ ) {
@@ -972,10 +971,10 @@ void idInteraction::CreateInteraction( const idRenderModel *model ) {
 
 		// if the interaction has shadows and this surface casts a shadow
 		if ( HasShadows() && shader->SurfaceCastsShadow()
-			&& tri->silEdges != NULL ) {
+			&& tri->silEdges != nullptr ) {
 			// if the light has an optimized shadow volume, don't create shadows
 			// for any models that are part of the base areas
-			if ( lightDef->parms.prelightModel == NULL
+			if ( lightDef->parms.prelightModel == nullptr
 				|| !model->IsStaticWorldModel()
 				|| !r_useOptimizedShadows.GetBool() ) {
 				// this is the only place during gameplay (outside the
@@ -1098,7 +1097,7 @@ with this type of light, it can be skipped, but we might need to
 instantiate the dynamic model to find out
 ==================
 */
-void idInteraction::AddActiveInteraction( void ) {
+void idInteraction::AddActiveInteraction() {
 	viewLight_t  *vLight;
 	viewEntity_t *vEntity;
 	idScreenRect  shadowScissor;
@@ -1143,7 +1142,7 @@ void idInteraction::AddActiveInteraction( void ) {
 	// the model itself wasn't visible.  This just returns a cached value after
 	// it has been generated once in the view.
 	idRenderModel *model = R_EntityDefDynamicModel( entityDef );
-	if ( model == NULL || model->NumSurfaces() <= 0 ) {
+	if ( model == nullptr || model->NumSurfaces() <= 0 ) {
 		return;
 	}
 
@@ -1338,10 +1337,10 @@ void idInteraction::AddActiveInteraction( void ) {
 
 			if ( sint->shader->TestMaterialFlag( MF_NOSELFSHADOW ) ) {
 				R_LinkLightSurf( &vLight->localShadows, shadowTris, vEntity,
-					lightDef, NULL, shadowScissor, inside );
+					lightDef, nullptr, shadowScissor, inside );
 			} else {
 				R_LinkLightSurf( &vLight->globalShadows, shadowTris, vEntity,
-					lightDef, NULL, shadowScissor, inside );
+					lightDef, nullptr, shadowScissor, inside );
 			}
 		}
 	}
@@ -1370,12 +1369,12 @@ void R_ShowInteractionMemory_f( const idCmdArgs &args ) {
 		if ( !def ) {
 			continue;
 		}
-		if ( def->firstInteraction == NULL ) {
+		if ( def->firstInteraction == nullptr ) {
 			continue;
 		}
 		entities++;
 
-		for ( idInteraction *inter = def->firstInteraction; inter != NULL;
+		for ( idInteraction *inter = def->firstInteraction; inter != nullptr;
 			inter = inter->entityNext ) {
 			interactions++;
 			total += inter->MemoryUsed();

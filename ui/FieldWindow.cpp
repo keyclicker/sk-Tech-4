@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "DeviceContext.h"
 #include "Window.h"
@@ -60,7 +59,7 @@ idFieldWindow::idFieldWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	CommonInit();
 }
 
-idFieldWindow::~idFieldWindow() {}
+idFieldWindow::~idFieldWindow() = default;
 
 bool idFieldWindow::ParseInternalVar( const char *_name, idParser *src ) {
 	if ( idStr::Icmp( _name, "cursorvar" ) == 0 ) {

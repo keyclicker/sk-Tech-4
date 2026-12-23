@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 /*
 =================
@@ -85,7 +84,7 @@ float idDeclTable::TableLookup( float index ) const {
 idDeclTable::Size
 =================
 */
-size_t idDeclTable::Size( void ) const {
+size_t idDeclTable::Size() const {
 	return sizeof( idDeclTable ) + values.Allocated();
 }
 
@@ -94,7 +93,7 @@ size_t idDeclTable::Size( void ) const {
 idDeclTable::FreeData
 =================
 */
-void idDeclTable::FreeData( void ) {
+void idDeclTable::FreeData() {
 	snap = false;
 	clamp = false;
 	values.Clear();
@@ -105,7 +104,7 @@ void idDeclTable::FreeData( void ) {
 idDeclTable::DefaultDefinition
 =================
 */
-const char *idDeclTable::DefaultDefinition( void ) const {
+const char *idDeclTable::DefaultDefinition() const {
 	return "{ { 0 } }";
 }
 
@@ -127,7 +126,7 @@ bool idDeclTable::Parse( const char *text, const int textLength ) {
 	clamp = false;
 	values.Clear();
 
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -141,7 +140,7 @@ bool idDeclTable::Parse( const char *text, const int textLength ) {
 		} else if ( token.Icmp( "clamp" ) == 0 ) {
 			clamp = true;
 		} else if ( token.Icmp( "{" ) == 0 ) {
-			while ( 1 ) {
+			while ( true ) {
 				bool errorFlag;
 
 				v = src.ParseFloat( &errorFlag );

@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 #include "Model_local.h"
@@ -52,12 +51,12 @@ static int c_numVerts = 0;
 static int c_numWeights = 0;
 static int c_numWeightJoints = 0;
 
-typedef struct vertexWeight_s {
+struct vertexWeight_t {
 	int    vert;
 	int    joint;
 	idVec3 offset;
 	float  jointWeight;
-} vertexWeight_t;
+};
 
 /*
 ====================
@@ -65,11 +64,11 @@ idMD5Mesh::idMD5Mesh
 ====================
 */
 idMD5Mesh::idMD5Mesh() {
-	scaledWeights = NULL;
-	weightIndex = NULL;
-	shader = NULL;
+	scaledWeights = nullptr;
+	weightIndex = nullptr;
+	shader = nullptr;
 	numTris = 0;
-	deformInfo = NULL;
+	deformInfo = nullptr;
 	surfaceNum = 0;
 }
 
@@ -83,7 +82,7 @@ idMD5Mesh::~idMD5Mesh() {
 	Mem_Free16( weightIndex );
 	if ( deformInfo ) {
 		R_FreeDeformInfo( deformInfo );
-		deformInfo = NULL;
+		deformInfo = nullptr;
 	}
 }
 
@@ -299,7 +298,7 @@ void idMD5Mesh::TransformScaledVerts(
 idMD5Mesh::UpdateSurface
 ====================
 */
-void idMD5Mesh::UpdateSurface( const struct renderEntity_s *ent,
+void idMD5Mesh::UpdateSurface( const struct renderEntity_t *ent,
 	const idJointMat *entJoints, modelSurface_t *surf ) {
 	int             i, base;
 	srfTriangles_t *tri;
@@ -344,7 +343,7 @@ void idMD5Mesh::UpdateSurface( const struct renderEntity_s *ent,
 	tri->dominantTris = deformInfo->dominantTris;
 	tri->numVerts = deformInfo->numOutputVerts;
 
-	if ( tri->verts == NULL ) {
+	if ( tri->verts == nullptr ) {
 		R_AllocStaticTriSurfVerts( tri, tri->numVerts );
 		for ( i = 0; i < deformInfo->numSourceVerts; i++ ) {
 			tri->verts[i].Clear();
@@ -442,7 +441,7 @@ int idMD5Mesh::NearestJoint( int a, int b, int c ) const {
 idMD5Mesh::NumVerts
 ====================
 */
-int idMD5Mesh::NumVerts( void ) const {
+int idMD5Mesh::NumVerts() const {
 	return texCoords.Num();
 }
 
@@ -451,7 +450,7 @@ int idMD5Mesh::NumVerts( void ) const {
 idMD5Mesh::NumTris
 ====================
 */
-int idMD5Mesh::NumTris( void ) const {
+int idMD5Mesh::NumTris() const {
 	return numTris;
 }
 
@@ -460,7 +459,7 @@ int idMD5Mesh::NumTris( void ) const {
 idMD5Mesh::NumWeights
 ====================
 */
-int idMD5Mesh::NumWeights( void ) const {
+int idMD5Mesh::NumWeights() const {
 	return numWeights;
 }
 
@@ -491,7 +490,7 @@ void idRenderModelMD5::ParseJoint(
 	//
 	num = parser.ParseInt();
 	if ( num < 0 ) {
-		joint->parent = NULL;
+		joint->parent = nullptr;
 	} else {
 		if ( num >= joints.Num() - 1 ) {
 			parser.Error(
@@ -612,7 +611,7 @@ void idRenderModelMD5::LoadModel() {
 	CalculateBounds( poseMat3 );
 
 	// set the timestamp for reloadmodels
-	fileSystem->ReadFile( name, NULL, &timeStamp );
+	fileSystem->ReadFile( name, nullptr, &timeStamp );
 }
 
 /*
@@ -694,15 +693,6 @@ transforming all the points
 ====================
 */
 idBounds idRenderModelMD5::Bounds( const renderEntity_t *ent ) const {
-#if 0
-	// we can't calculate a rational bounds without an entity,
-	// because joints could be positioned to deform it into an
-	// arbitrarily large shape
-	if ( !ent ) {
-		common->Error( "idRenderModelMD5::Bounds: called without entity" );
-	}
-#endif
-
 	if ( !ent ) {
 		// this is the bounds for the reference pose
 		return bounds;
@@ -717,7 +707,7 @@ idRenderModelMD5::DrawJoints
 ====================
 */
 void idRenderModelMD5::DrawJoints(
-	const renderEntity_t *ent, const struct viewDef_s *view ) const {
+	const renderEntity_t *ent, const struct viewDef_t *view ) const {
 	int               i;
 	int               num;
 	idVec3            pos;
@@ -773,7 +763,7 @@ idRenderModelMD5::InstantiateDynamicModel
 ====================
 */
 idRenderModel *idRenderModelMD5::InstantiateDynamicModel(
-	const struct renderEntity_s *ent, const struct viewDef_s *view,
+	const struct renderEntity_t *ent, const struct viewDef_t *view,
 	idRenderModel *cachedModel ) {
 	int                  i, surfaceNum;
 	idMD5Mesh           *mesh;
@@ -781,7 +771,7 @@ idRenderModel *idRenderModelMD5::InstantiateDynamicModel(
 
 	if ( cachedModel && !r_useCachedDynamicModels.GetBool() ) {
 		delete cachedModel;
-		cachedModel = NULL;
+		cachedModel = nullptr;
 	}
 
 	if ( purged ) {
@@ -794,20 +784,20 @@ idRenderModel *idRenderModelMD5::InstantiateDynamicModel(
 						"joints on renderEntity for '%s'\n",
 			Name() );
 		delete cachedModel;
-		return NULL;
+		return nullptr;
 	} else if ( ent->numJoints != joints.Num() ) {
 		common->Printf(
 			"idRenderModelMD5::InstantiateDynamicModel: renderEntity has "
 			"different number of joints than model for '%s'\n",
 			Name() );
 		delete cachedModel;
-		return NULL;
+		return nullptr;
 	}
 
 	tr.pc.c_generateMd5++;
 
 	if ( cachedModel ) {
-		assert( dynamic_cast<idRenderModelStatic *>( cachedModel ) != NULL );
+		assert( dynamic_cast<idRenderModelStatic *>( cachedModel ) != nullptr );
 		assert( idStr::Icmp( cachedModel->Name(), MD5_SnapshotName ) == 0 );
 		staticModel = static_cast<idRenderModelStatic *>( cachedModel );
 	} else {
@@ -818,7 +808,7 @@ idRenderModel *idRenderModelMD5::InstantiateDynamicModel(
 	staticModel->bounds.Clear();
 
 	if ( r_showSkel.GetInteger() ) {
-		if ( ( view != NULL )
+		if ( ( view != nullptr )
 			&& ( !r_skipSuppress.GetBool() || !ent->suppressSurfaceInViewID
 				|| ( ent->suppressSurfaceInViewID
 					!= view->renderView.viewID ) ) ) {
@@ -861,8 +851,8 @@ idRenderModel *idRenderModelMD5::InstantiateDynamicModel(
 
 			mesh->surfaceNum = staticModel->NumSurfaces();
 			surf = &staticModel->surfaces.Alloc();
-			surf->geometry = NULL;
-			surf->shader = NULL;
+			surf->geometry = nullptr;
+			surf->shader = nullptr;
 			surf->id = i;
 		}
 
@@ -889,7 +879,7 @@ dynamicModel_t idRenderModelMD5::IsDynamicModel() const {
 idRenderModelMD5::NumJoints
 ====================
 */
-int idRenderModelMD5::NumJoints( void ) const {
+int idRenderModelMD5::NumJoints() const {
 	return joints.Num();
 }
 
@@ -898,7 +888,7 @@ int idRenderModelMD5::NumJoints( void ) const {
 idRenderModelMD5::GetJoints
 ====================
 */
-const idMD5Joint *idRenderModelMD5::GetJoints( void ) const {
+const idMD5Joint *idRenderModelMD5::GetJoints() const {
 	return joints.Ptr();
 }
 
@@ -907,7 +897,7 @@ const idMD5Joint *idRenderModelMD5::GetJoints( void ) const {
 idRenderModelMD5::GetDefaultPose
 ====================
 */
-const idJointQuat *idRenderModelMD5::GetDefaultPose( void ) const {
+const idJointQuat *idRenderModelMD5::GetDefaultPose() const {
 	return defaultPose.Ptr();
 }
 

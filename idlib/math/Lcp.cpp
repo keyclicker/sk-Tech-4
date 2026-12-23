@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 static idCVar lcp_showFailures( "lcp_showFailures", "0",
 	CVAR_SYSTEM | CVAR_BOOL, "show LCP solver failures" );
@@ -43,8 +42,6 @@ const float LCP_ACCEL_EPSILON = 1e-5f;
 const float LCP_DELTA_ACCEL_EPSILON = 1e-9f;
 const float LCP_DELTA_FORCE_EPSILON = 1e-9f;
 
-#define IGNORE_UNSATISFIABLE_VARIABLES
-
 //===============================================================
 //                                                        M
 //  idLCP_Square                                         MrE
@@ -53,8 +50,9 @@ const float LCP_DELTA_FORCE_EPSILON = 1e-9f;
 
 class idLCP_Square : public idLCP {
 public:
-	virtual bool Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
-		const idVecX &o_lo, const idVecX &o_hi, const int *o_boxIndex );
+	bool Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
+		const idVecX &o_lo, const idVecX &o_hi,
+		const int *o_boxIndex ) override;
 
 private:
 	idMatX m;                // original matrix
@@ -80,8 +78,7 @@ private:
 	// set to true if the rows of the initial matrix are 16 byte padded
 	bool padded;
 
-private:
-	bool FactorClamped( void );
+	bool FactorClamped();
 	void SolveClamped( idVecX &x, const float *b );
 	void Swap( int i, int j );
 	void AddClamped( int r );
@@ -99,7 +96,7 @@ private:
 idLCP_Square::FactorClamped
 ============
 */
-bool idLCP_Square::FactorClamped( void ) {
+bool idLCP_Square::FactorClamped() {
 	int   i, j, k;
 	float s, d;
 
@@ -345,7 +342,6 @@ void idLCP_Square::RemoveClamped( int r ) {
 			clamped[j][i] = d;
 		}
 	}
-	return;
 }
 
 /*
@@ -553,7 +549,7 @@ bool idLCP_Square::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 		boxIndex = (int *)_alloca16( o_x.GetSize() * sizeof( int ) );
 		memcpy( boxIndex, o_boxIndex, o_x.GetSize() * sizeof( int ) );
 	} else {
-		boxIndex = NULL;
+		boxIndex = nullptr;
 	}
 
 	// we override the const on o_m here but on exit the matrix is unchanged
@@ -631,16 +627,14 @@ bool idLCP_Square::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 		}
 	}
 
-#ifdef IGNORE_UNSATISFIABLE_VARIABLES
 	int numIgnored = 0;
-#endif
 
 	// allocate for delta force and delta acceleration
 	delta_f.SetData( m.GetNumRows(), VECX_ALLOCA( m.GetNumRows() ) );
 	delta_a.SetData( m.GetNumRows(), VECX_ALLOCA( m.GetNumRows() ) );
 
 	// solve for bounded variables
-	failed = NULL;
+	failed = nullptr;
 	for ( i = numUnbounded; i < m.GetNumRows(); i++ ) {
 		// once we hit the box start index we can initialize the low and high
 		// boundaries of the variables using the box index
@@ -701,15 +695,11 @@ bool idLCP_Square::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 			GetMaxStep( i, dir, maxStep, limit, limitSide );
 
 			if ( maxStep <= 0.0f ) {
-#ifdef IGNORE_UNSATISFIABLE_VARIABLES
 				// ignore the current variable completely
 				lo[i] = hi[i] = 0.0f;
 				f[i] = 0.0f;
 				side[i] = -1;
 				numIgnored++;
-#else
-				failed = va( "invalid step size %.4f", maxStep );
-#endif
 				break;
 			}
 
@@ -760,7 +750,6 @@ bool idLCP_Square::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 		}
 	}
 
-#ifdef IGNORE_UNSATISFIABLE_VARIABLES
 	if ( numIgnored ) {
 		if ( lcp_showFailures.GetBool() ) {
 			idLib::common->Printf(
@@ -768,7 +757,6 @@ bool idLCP_Square::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 				numIgnored, m.GetNumRows() - numUnbounded );
 		}
 	}
-#endif
 
 	// if failed clear remaining forces
 	if ( failed ) {
@@ -781,32 +769,6 @@ bool idLCP_Square::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 			f[j] = 0.0f;
 		}
 	}
-
-#if defined( _DEBUG ) && 0
-	if ( !failed ) {
-		// test whether or not the solution satisfies the complementarity
-		// conditions
-		for ( i = 0; i < m.GetNumRows(); i++ ) {
-			a[i] = -b[i];
-			for ( j = 0; j < m.GetNumRows(); j++ ) {
-				a[i] += rowPtrs[i][j] * f[j];
-			}
-
-			if ( f[i] == lo[i] ) {
-				if ( lo[i] != hi[i] && a[i] < -LCP_ACCEL_EPSILON ) {
-					int bah1 = 1;
-				}
-			} else if ( f[i] == hi[i] ) {
-				if ( lo[i] != hi[i] && a[i] > LCP_ACCEL_EPSILON ) {
-					int bah2 = 1;
-				}
-			} else if ( f[i] < lo[i] || f[i] > hi[i]
-				|| idMath::Fabs( a[i] ) > 1.0f ) {
-				int bah3 = 1;
-			}
-		}
-	}
-#endif
 
 	// unpermute result
 	for ( i = 0; i < f.GetSize(); i++ ) {
@@ -837,8 +799,9 @@ bool idLCP_Square::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 
 class idLCP_Symmetric : public idLCP {
 public:
-	virtual bool Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
-		const idVecX &o_lo, const idVecX &o_hi, const int *o_boxIndex );
+	bool Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
+		const idVecX &o_lo, const idVecX &o_hi,
+		const int *o_boxIndex ) override;
 
 private:
 	idMatX m;                // original matrix
@@ -868,8 +831,7 @@ private:
 	// set to true if the rows of the initial matrix are 16 byte padded
 	bool padded;
 
-private:
-	bool FactorClamped( void );
+	bool FactorClamped();
 	void SolveClamped( idVecX &x, const float *b );
 	void Swap( int i, int j );
 	void AddClamped( int r, bool useSolveCache );
@@ -887,7 +849,7 @@ private:
 idLCP_Symmetric::FactorClamped
 ============
 */
-bool idLCP_Symmetric::FactorClamped( void ) {
+bool idLCP_Symmetric::FactorClamped() {
 	clampedChangeStart = 0;
 
 	for ( int i = 0; i < numClamped; i++ ) {
@@ -1378,7 +1340,7 @@ bool idLCP_Symmetric::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 		boxIndex = (int *)_alloca16( o_x.GetSize() * sizeof( int ) );
 		memcpy( boxIndex, o_boxIndex, o_x.GetSize() * sizeof( int ) );
 	} else {
-		boxIndex = NULL;
+		boxIndex = nullptr;
 	}
 
 	// we override the const on o_m here but on exit the matrix is unchanged
@@ -1458,16 +1420,14 @@ bool idLCP_Symmetric::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 		}
 	}
 
-#ifdef IGNORE_UNSATISFIABLE_VARIABLES
 	int numIgnored = 0;
-#endif
 
 	// allocate for delta force and delta acceleration
 	delta_f.SetData( m.GetNumRows(), VECX_ALLOCA( m.GetNumRows() ) );
 	delta_a.SetData( m.GetNumRows(), VECX_ALLOCA( m.GetNumRows() ) );
 
 	// solve for bounded variables
-	failed = NULL;
+	failed = nullptr;
 	for ( i = numUnbounded; i < m.GetNumRows(); i++ ) {
 		clampedChangeStart = 0;
 
@@ -1530,15 +1490,11 @@ bool idLCP_Symmetric::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 			GetMaxStep( i, dir, maxStep, limit, limitSide );
 
 			if ( maxStep <= 0.0f ) {
-#ifdef IGNORE_UNSATISFIABLE_VARIABLES
 				// ignore the current variable completely
 				lo[i] = hi[i] = 0.0f;
 				f[i] = 0.0f;
 				side[i] = -1;
 				numIgnored++;
-#else
-				failed = va( "invalid step size %.4f", maxStep );
-#endif
 				break;
 			}
 
@@ -1589,7 +1545,6 @@ bool idLCP_Symmetric::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 		}
 	}
 
-#ifdef IGNORE_UNSATISFIABLE_VARIABLES
 	if ( numIgnored ) {
 		if ( lcp_showFailures.GetBool() ) {
 			idLib::common->Printf(
@@ -1597,7 +1552,6 @@ bool idLCP_Symmetric::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 				numIgnored, m.GetNumRows() - numUnbounded );
 		}
 	}
-#endif
 
 	// if failed clear remaining forces
 	if ( failed ) {
@@ -1610,32 +1564,6 @@ bool idLCP_Symmetric::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 			f[j] = 0.0f;
 		}
 	}
-
-#if defined( _DEBUG ) && 0
-	if ( !failed ) {
-		// test whether or not the solution satisfies the complementarity
-		// conditions
-		for ( i = 0; i < m.GetNumRows(); i++ ) {
-			a[i] = -b[i];
-			for ( j = 0; j < m.GetNumRows(); j++ ) {
-				a[i] += rowPtrs[i][j] * f[j];
-			}
-
-			if ( f[i] == lo[i] ) {
-				if ( lo[i] != hi[i] && a[i] < -LCP_ACCEL_EPSILON ) {
-					int bah1 = 1;
-				}
-			} else if ( f[i] == hi[i] ) {
-				if ( lo[i] != hi[i] && a[i] > LCP_ACCEL_EPSILON ) {
-					int bah2 = 1;
-				}
-			} else if ( f[i] < lo[i] || f[i] > hi[i]
-				|| idMath::Fabs( a[i] ) > 1.0f ) {
-				int bah3 = 1;
-			}
-		}
-	}
-#endif
 
 	// unpermute result
 	for ( i = 0; i < f.GetSize(); i++ ) {
@@ -1669,7 +1597,7 @@ bool idLCP_Symmetric::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 idLCP::AllocSquare
 ============
 */
-idLCP *idLCP::AllocSquare( void ) {
+idLCP *idLCP::AllocSquare() {
 	idLCP *lcp = new idLCP_Square;
 	lcp->SetMaxIterations( 32 );
 	return lcp;
@@ -1680,7 +1608,7 @@ idLCP *idLCP::AllocSquare( void ) {
 idLCP::AllocSymmetric
 ============
 */
-idLCP *idLCP::AllocSymmetric( void ) {
+idLCP *idLCP::AllocSymmetric() {
 	idLCP *lcp = new idLCP_Symmetric;
 	lcp->SetMaxIterations( 32 );
 	return lcp;
@@ -1691,7 +1619,7 @@ idLCP *idLCP::AllocSymmetric( void ) {
 idLCP::~idLCP
 ============
 */
-idLCP::~idLCP( void ) {}
+idLCP::~idLCP() = default;
 
 /*
 ============
@@ -1707,6 +1635,6 @@ void idLCP::SetMaxIterations( int max ) {
 idLCP::GetMaxIterations
 ============
 */
-int idLCP::GetMaxIterations( void ) {
+int idLCP::GetMaxIterations() {
 	return maxIterations;
 }

@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../framework/Session_local.h"
 
@@ -480,7 +479,7 @@ void idListWindow::InitScroller( bool horizontal ) {
 
 	scroller->InitWithDefaults( scrollerName, scrollRect, foreColor, matColor,
 		mat->GetName(), thumbImage, !horizontal, true );
-	InsertChild( scroller, NULL );
+	InsertChild( scroller, nullptr );
 	scroller->SetBuddy( this );
 }
 

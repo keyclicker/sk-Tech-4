@@ -39,7 +39,6 @@ Worldspawn class.  Each map has one worldspawn which handles global spawnargs.
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -60,13 +59,13 @@ END_CLASS
 idWorldspawn::Spawn
 ================
 */
-void idWorldspawn::Spawn( void ) {
+void idWorldspawn::Spawn() {
 	idStr             scriptname;
 	idThread         *thread;
 	const function_t *func;
 	const idKeyValue *kv;
 
-	assert( gameLocal.world == NULL );
+	assert( gameLocal.world == nullptr );
 	gameLocal.world = this;
 
 	g_gravity.SetFloat(
@@ -80,12 +79,12 @@ void idWorldspawn::Spawn( void ) {
 	// load script
 	scriptname = gameLocal.GetMapName();
 	scriptname.SetFileExtension( ".script" );
-	if ( fileSystem->ReadFile( scriptname, NULL, NULL ) > 0 ) {
+	if ( fileSystem->ReadFile( scriptname, nullptr, nullptr ) > 0 ) {
 		gameLocal.program.CompileFile( scriptname );
 
 		// call the main function by default
 		func = gameLocal.program.FindFunction( "main" );
-		if ( func != NULL ) {
+		if ( func != nullptr ) {
 			thread = new idThread( func );
 			thread->DelayedStart( 0 );
 		}
@@ -93,9 +92,9 @@ void idWorldspawn::Spawn( void ) {
 
 	// call any functions specified in worldspawn
 	kv = spawnArgs.MatchPrefix( "call" );
-	while ( kv != NULL ) {
+	while ( kv != nullptr ) {
 		func = gameLocal.program.FindFunction( kv->GetValue() );
-		if ( func == NULL ) {
+		if ( func == nullptr ) {
 			gameLocal.Error(
 				"Function '%s' not found in script for '%s' key on worldspawn",
 				kv->GetValue().c_str(), kv->GetKey().c_str() );
@@ -138,7 +137,7 @@ idWorldspawn::~idWorldspawn
 */
 idWorldspawn::~idWorldspawn() {
 	if ( gameLocal.world == this ) {
-		gameLocal.world = NULL;
+		gameLocal.world = nullptr;
 	}
 }
 
@@ -147,6 +146,6 @@ idWorldspawn::~idWorldspawn() {
 idWorldspawn::Event_Remove
 ================
 */
-void idWorldspawn::Event_Remove( void ) {
+void idWorldspawn::Event_Remove() {
 	gameLocal.Error( "Tried to remove world" );
 }

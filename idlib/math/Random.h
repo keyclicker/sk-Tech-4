@@ -34,8 +34,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
-#ifndef __MATH_RANDOM_H__
-#define __MATH_RANDOM_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -50,12 +49,12 @@ public:
 	idRandom( int seed = 0 );
 
 	void SetSeed( int seed );
-	int GetSeed( void ) const;
+	int GetSeed() const;
 
-	int RandomInt( void );      // random integer in the range [0, MAX_RAND]
-	int RandomInt( int max );   // random integer in the range [0, max[
-	float RandomFloat( void );  // random number in the range [0.0f, 1.0f]
-	float CRandomFloat( void ); // random number in the range [-1.0f, 1.0f]
+	int RandomInt();          // random integer in the range [0, MAX_RAND]
+	int RandomInt( int max ); // random integer in the range [0, max[
+	float RandomFloat();      // random number in the range [0.0f, 1.0f]
+	float CRandomFloat();     // random number in the range [-1.0f, 1.0f]
 
 	static const int MAX_RAND = 0x7fff;
 
@@ -71,11 +70,11 @@ ID_INLINE void idRandom::SetSeed( int seed ) {
 	this->seed = seed;
 }
 
-ID_INLINE int idRandom::GetSeed( void ) const {
+ID_INLINE int idRandom::GetSeed() const {
 	return seed;
 }
 
-ID_INLINE int idRandom::RandomInt( void ) {
+ID_INLINE int idRandom::RandomInt() {
 	// DG: prevent signed int overflow by letting an unsigned int overflow
 	// instead
 	unsigned s = 69069u * (unsigned)seed + 1u;
@@ -90,11 +89,11 @@ ID_INLINE int idRandom::RandomInt( int max ) {
 	return RandomInt() % max;
 }
 
-ID_INLINE float idRandom::RandomFloat( void ) {
+ID_INLINE float idRandom::RandomFloat() {
 	return ( RandomInt() / (float)( idRandom::MAX_RAND + 1 ) );
 }
 
-ID_INLINE float idRandom::CRandomFloat( void ) {
+ID_INLINE float idRandom::CRandomFloat() {
 	return ( 2.0f * ( RandomFloat() - 0.5f ) );
 }
 
@@ -111,12 +110,12 @@ public:
 	idRandom2( unsigned int seed = 0 );
 
 	void SetSeed( unsigned int seed );
-	unsigned int GetSeed( void ) const;
+	unsigned int GetSeed() const;
 
-	int RandomInt( void );      // random integer in the range [0, MAX_RAND]
-	int RandomInt( int max );   // random integer in the range [0, max]
-	float RandomFloat( void );  // random number in the range [0.0f, 1.0f]
-	float CRandomFloat( void ); // random number in the range [-1.0f, 1.0f]
+	int RandomInt();          // random integer in the range [0, MAX_RAND]
+	int RandomInt( int max ); // random integer in the range [0, max]
+	float RandomFloat();      // random number in the range [0.0f, 1.0f]
+	float CRandomFloat();     // random number in the range [-1.0f, 1.0f]
 
 	static const int MAX_RAND = 0x7fff;
 
@@ -135,11 +134,11 @@ ID_INLINE void idRandom2::SetSeed( unsigned int seed ) {
 	this->seed = seed;
 }
 
-ID_INLINE unsigned int idRandom2::GetSeed( void ) const {
+ID_INLINE unsigned int idRandom2::GetSeed() const {
 	return seed;
 }
 
-ID_INLINE int idRandom2::RandomInt( void ) {
+ID_INLINE int idRandom2::RandomInt() {
 	seed = 1664525 * seed + 1013904223;
 	return ( (int)seed & idRandom2::MAX_RAND );
 }
@@ -151,18 +150,16 @@ ID_INLINE int idRandom2::RandomInt( int max ) {
 	return ( RandomInt() >> ( 16 - idMath::BitsForInteger( max ) ) ) % max;
 }
 
-ID_INLINE float idRandom2::RandomFloat( void ) {
+ID_INLINE float idRandom2::RandomFloat() {
 	unsigned int i;
 	seed = 1664525 * seed + 1013904223;
 	i = idRandom2::IEEE_ONE | ( seed & idRandom2::IEEE_MASK );
 	return ( ( *(float *)&i ) - 1.0f );
 }
 
-ID_INLINE float idRandom2::CRandomFloat( void ) {
+ID_INLINE float idRandom2::CRandomFloat() {
 	unsigned int i;
 	seed = 1664525 * seed + 1013904223;
 	i = idRandom2::IEEE_ONE | ( seed & idRandom2::IEEE_MASK );
 	return ( 2.0f * ( *(float *)&i ) - 3.0f );
 }
-
-#endif /* !__MATH_RANDOM_H__ */

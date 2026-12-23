@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -50,11 +49,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idIK::idIK
 ================
 */
-idIK::idIK( void ) {
+idIK::idIK() {
 	ik_activate = false;
 	initialized = false;
-	self = NULL;
-	animator = NULL;
+	self = nullptr;
+	animator = nullptr;
 	modifiedAnim = 0;
 	modelOffset.Zero();
 }
@@ -64,7 +63,7 @@ idIK::idIK( void ) {
 idIK::~idIK
 ================
 */
-idIK::~idIK( void ) {}
+idIK::~idIK() = default;
 
 /*
 ================
@@ -75,7 +74,8 @@ void idIK::Save( idSaveGame *savefile ) const {
 	savefile->WriteBool( initialized );
 	savefile->WriteBool( ik_activate );
 	savefile->WriteObject( self );
-	savefile->WriteString( animator != NULL && animator->GetAnim( modifiedAnim )
+	savefile->WriteString(
+		animator != nullptr && animator->GetAnim( modifiedAnim )
 			? animator->GetAnim( modifiedAnim )->Name()
 			: "" );
 	savefile->WriteVec3( modelOffset );
@@ -97,7 +97,7 @@ void idIK::Restore( idRestoreGame *savefile ) {
 
 	if ( self ) {
 		animator = self->GetAnimator();
-		if ( animator == NULL || animator->ModelDef() == NULL ) {
+		if ( animator == nullptr || animator->ModelDef() == nullptr ) {
 			gameLocal.Warning(
 				"idIK::Restore: IK for entity '%s' at (%s) has no model set.",
 				self->name.c_str(),
@@ -111,7 +111,7 @@ void idIK::Restore( idRestoreGame *savefile ) {
 				self->GetPhysics()->GetOrigin().ToString( 0 ) );
 		}
 	} else {
-		animator = NULL;
+		animator = nullptr;
 		modifiedAnim = 0;
 	}
 }
@@ -121,7 +121,7 @@ void idIK::Restore( idRestoreGame *savefile ) {
 idIK::IsInitialized
 ================
 */
-bool idIK::IsInitialized( void ) const {
+bool idIK::IsInitialized() const {
 	return initialized && ik_enable.GetBool();
 }
 
@@ -133,27 +133,27 @@ idIK::Init
 bool idIK::Init( idEntity *self, const char *anim, const idVec3 &modelOffset ) {
 	idRenderModel *model;
 
-	if ( self == NULL ) {
+	if ( self == nullptr ) {
 		return false;
 	}
 
 	this->self = self;
 
 	animator = self->GetAnimator();
-	if ( animator == NULL || animator->ModelDef() == NULL ) {
+	if ( animator == nullptr || animator->ModelDef() == nullptr ) {
 		gameLocal.Warning(
 			"idIK::Init: IK for entity '%s' at (%s) has no model set.",
 			self->name.c_str(), self->GetPhysics()->GetOrigin().ToString( 0 ) );
 		return false;
 	}
-	if ( animator->ModelDef()->ModelHandle() == NULL ) {
+	if ( animator->ModelDef()->ModelHandle() == nullptr ) {
 		gameLocal.Warning(
 			"idIK::Init: IK for entity '%s' at (%s) uses default model.",
 			self->name.c_str(), self->GetPhysics()->GetOrigin().ToString( 0 ) );
 		return false;
 	}
 	model = animator->ModelHandle();
-	if ( model == NULL ) {
+	if ( model == nullptr ) {
 		gameLocal.Warning(
 			"idIK::Init: IK for entity '%s' at (%s) has no model set.",
 			self->name.c_str(), self->GetPhysics()->GetOrigin().ToString( 0 ) );
@@ -177,14 +177,14 @@ bool idIK::Init( idEntity *self, const char *anim, const idVec3 &modelOffset ) {
 idIK::Evaluate
 ================
 */
-void idIK::Evaluate( void ) {}
+void idIK::Evaluate() {}
 
 /*
 ================
 idIK::ClearJointMods
 ================
 */
-void idIK::ClearJointMods( void ) {
+void idIK::ClearJointMods() {
 	ik_activate = false;
 }
 
@@ -254,7 +254,7 @@ idIK_Walk::idIK_Walk() {
 	int i;
 
 	initialized = false;
-	footModel = NULL;
+	footModel = nullptr;
 	numLegs = 0;
 	enabledLegs = 0;
 	for ( i = 0; i < MAX_LEGS; i++ ) {
@@ -299,9 +299,7 @@ idIK_Walk::~idIK_Walk
 ================
 */
 idIK_Walk::~idIK_Walk() {
-	if ( footModel ) {
-		delete footModel;
-	}
+	delete footModel;
 }
 
 /*
@@ -318,32 +316,43 @@ void idIK_Walk::Save( idSaveGame *savefile ) const {
 
 	savefile->WriteInt( numLegs );
 	savefile->WriteInt( enabledLegs );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteInt( footJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteInt( ankleJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteInt( kneeJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteInt( hipJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteInt( dirJoints[i] );
+	}
 	savefile->WriteInt( waistJoint );
 
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteVec3( hipForward[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteVec3( kneeForward[i] );
+	}
 
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteFloat( upperLegLength[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteFloat( lowerLegLength[i] );
+	}
 
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteMat3( upperLegToHipJoint[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteMat3( lowerLegToKneeJoint[i] );
+	}
 
 	savefile->WriteFloat( smoothing );
 	savefile->WriteFloat( waistSmoothing );
@@ -381,32 +390,43 @@ void idIK_Walk::Restore( idRestoreGame *savefile ) {
 
 	savefile->ReadInt( numLegs );
 	savefile->ReadInt( enabledLegs );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadInt( (int &)footJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadInt( (int &)ankleJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadInt( (int &)kneeJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadInt( (int &)hipJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadInt( (int &)dirJoints[i] );
+	}
 	savefile->ReadInt( (int &)waistJoint );
 
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadVec3( hipForward[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadVec3( kneeForward[i] );
+	}
 
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadFloat( upperLegLength[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadFloat( lowerLegLength[i] );
+	}
 
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadMat3( upperLegToHipJoint[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadMat3( lowerLegToKneeJoint[i] );
+	}
 
 	savefile->ReadFloat( smoothing );
 	savefile->ReadFloat( waistSmoothing );
@@ -584,7 +604,7 @@ bool idIK_Walk::Init(
 idIK_Walk::Evaluate
 ================
 */
-void idIK_Walk::Evaluate( void ) {
+void idIK_Walk::Evaluate() {
 	int   i, newPivotFoot = 0;
 	float modelHeight, jointHeight, lowestHeight, floorHeights[MAX_LEGS];
 	float shift, smallestShift, newHeight, step, newPivotYaw, height,
@@ -678,7 +698,7 @@ void idIK_Walk::Evaluate( void ) {
 	bool onPlat = false;
 	for ( i = 0; i < phys->GetNumContacts(); i++ ) {
 		idEntity *ent = gameLocal.entities[phys->GetContact( i ).entityNum];
-		if ( ent != NULL && ent->IsType( idPlat::Type ) ) {
+		if ( ent != nullptr && ent->IsType( idPlat::Type ) ) {
 			onPlat = true;
 			break;
 		}
@@ -819,7 +839,7 @@ void idIK_Walk::Evaluate( void ) {
 idIK_Walk::ClearJointMods
 ================
 */
-void idIK_Walk::ClearJointMods( void ) {
+void idIK_Walk::ClearJointMods() {
 	int i;
 
 	if ( !self || !ik_activate ) {
@@ -842,7 +862,7 @@ void idIK_Walk::ClearJointMods( void ) {
 idIK_Walk::EnableAll
 ================
 */
-void idIK_Walk::EnableAll( void ) {
+void idIK_Walk::EnableAll() {
 	enabledLegs = ( 1 << numLegs ) - 1;
 	oldHeightsValid = false;
 }
@@ -852,7 +872,7 @@ void idIK_Walk::EnableAll( void ) {
 idIK_Walk::DisableAll
 ================
 */
-void idIK_Walk::DisableAll( void ) {
+void idIK_Walk::DisableAll() {
 	enabledLegs = 0;
 	oldHeightsValid = false;
 }
@@ -913,7 +933,7 @@ idIK_Reach::idIK_Reach() {
 idIK_Reach::~idIK_Reach
 ================
 */
-idIK_Reach::~idIK_Reach() {}
+idIK_Reach::~idIK_Reach() = default;
 
 /*
 ================
@@ -926,29 +946,39 @@ void idIK_Reach::Save( idSaveGame *savefile ) const {
 
 	savefile->WriteInt( numArms );
 	savefile->WriteInt( enabledArms );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteInt( handJoints[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteInt( elbowJoints[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteInt( shoulderJoints[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteInt( dirJoints[i] );
+	}
 
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteVec3( shoulderForward[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteVec3( elbowForward[i] );
+	}
 
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteFloat( upperArmLength[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteFloat( lowerArmLength[i] );
+	}
 
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteMat3( upperArmToShoulderJoint[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteMat3( lowerArmToElbowJoint[i] );
+	}
 }
 
 /*
@@ -962,29 +992,39 @@ void idIK_Reach::Restore( idRestoreGame *savefile ) {
 
 	savefile->ReadInt( numArms );
 	savefile->ReadInt( enabledArms );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadInt( (int &)handJoints[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadInt( (int &)elbowJoints[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadInt( (int &)shoulderJoints[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadInt( (int &)dirJoints[i] );
+	}
 
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadVec3( shoulderForward[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadVec3( elbowForward[i] );
+	}
 
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadFloat( upperArmLength[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadFloat( lowerArmLength[i] );
+	}
 
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadMat3( upperArmToShoulderJoint[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadMat3( lowerArmToElbowJoint[i] );
+	}
 }
 
 /*
@@ -1096,7 +1136,7 @@ bool idIK_Reach::Init(
 idIK_Reach::Evaluate
 ================
 */
-void idIK_Reach::Evaluate( void ) {
+void idIK_Reach::Evaluate() {
 	int    i;
 	idVec3 modelOrigin, shoulderOrigin, elbowOrigin, handOrigin, shoulderDir,
 		elbowDir;
@@ -1170,7 +1210,7 @@ void idIK_Reach::Evaluate( void ) {
 idIK_Reach::ClearJointMods
 ================
 */
-void idIK_Reach::ClearJointMods( void ) {
+void idIK_Reach::ClearJointMods() {
 	int i;
 
 	if ( !self || !ik_activate ) {

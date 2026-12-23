@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __FORCE_SPRING_H__
-#define __FORCE_SPRING_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -47,8 +46,8 @@ class idForce_Spring : public idForce {
 public:
 	CLASS_PROTOTYPE( idForce_Spring );
 
-	idForce_Spring( void );
-	virtual ~idForce_Spring( void );
+	idForce_Spring();
+	~idForce_Spring() override;
 	// initialize the spring
 	void InitSpring(
 		float Kstretch, float Kcompress, float damping, float restLength );
@@ -58,8 +57,8 @@ public:
 		idPhysics *physics2, int id2, const idVec3 &p2 );
 
 public: // common force interface
-	virtual void Evaluate( int time );
-	virtual void RemovePhysics( const idPhysics *phys );
+	void Evaluate( int time ) override;
+	void RemovePhysics( const idPhysics *phys ) override;
 
 private:
 	// spring properties
@@ -76,5 +75,3 @@ private:
 	int        id2;      // clip model id of second physics object
 	idVec3     p2;       // position on clip model
 };
-
-#endif /* !__FORCE_SPRING_H__ */

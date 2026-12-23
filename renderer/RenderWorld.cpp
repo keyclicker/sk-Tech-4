@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -62,7 +61,7 @@ void R_ListRenderLightDefs_f( const idCmdArgs &args ) {
 
 		// count up the interactions
 		int iCount = 0;
-		for ( idInteraction *inter = ldef->firstInteraction; inter != NULL;
+		for ( idInteraction *inter = ldef->firstInteraction; inter != nullptr;
 			inter = inter->lightNext ) {
 			iCount++;
 		}
@@ -110,7 +109,7 @@ void R_ListRenderEntityDefs_f( const idCmdArgs &args ) {
 
 		// count up the interactions
 		int iCount = 0;
-		for ( idInteraction *inter = mdef->firstInteraction; inter != NULL;
+		for ( idInteraction *inter = mdef->firstInteraction; inter != nullptr;
 			inter = inter->entityNext ) {
 			iCount++;
 		}
@@ -143,16 +142,16 @@ idRenderWorldLocal::idRenderWorldLocal() {
 
 	generateAllInteractionsCalled = false;
 
-	areaNodes = NULL;
+	areaNodes = nullptr;
 	numAreaNodes = 0;
 
-	portalAreas = NULL;
+	portalAreas = nullptr;
 	numPortalAreas = 0;
 
-	doublePortals = NULL;
+	doublePortals = nullptr;
 	numInterAreaPortals = 0;
 
-	interactionTable = 0;
+	interactionTable = nullptr;
 	interactionTableWidth = 0;
 	interactionTableHeight = 0;
 }
@@ -183,7 +182,7 @@ void idRenderWorldLocal::ResizeInteractionTable() {
 	common->Printf( "idRenderWorldLocal::ResizeInteractionTable: overflowed "
 					"interactionTableWidth, dumping\n" );
 	R_StaticFree( interactionTable );
-	interactionTable = NULL;
+	interactionTable = nullptr;
 }
 
 /*
@@ -195,7 +194,7 @@ qhandle_t idRenderWorldLocal::AddEntityDef( const renderEntity_t *re ) {
 	// try and reuse a free spot
 	int entityHandle = entityDefs.FindNull();
 	if ( entityHandle == -1 ) {
-		entityHandle = entityDefs.Append( NULL );
+		entityHandle = entityDefs.Append( nullptr );
 		if ( interactionTable && entityDefs.Num() > interactionTableWidth ) {
 			ResizeInteractionTable();
 		}
@@ -234,7 +233,7 @@ void idRenderWorldLocal::UpdateEntityDef(
 			"idRenderWorld::UpdateEntityDef: index = %i", entityHandle );
 	}
 	while ( entityHandle >= entityDefs.Num() ) {
-		entityDefs.Append( NULL );
+		entityDefs.Append( nullptr );
 	}
 
 	idRenderEntityLocal *def = entityDefs[entityHandle];
@@ -338,12 +337,12 @@ void idRenderWorldLocal::FreeEntityDef( qhandle_t entityHandle ) {
 	// in R_FreeEntityDefDerivedData(), otherwise the gui
 	// object still exists in the game
 
-	def->parms.gui[0] = NULL;
-	def->parms.gui[1] = NULL;
-	def->parms.gui[2] = NULL;
+	def->parms.gui[0] = nullptr;
+	def->parms.gui[1] = nullptr;
+	def->parms.gui[2] = nullptr;
 
 	delete def;
-	entityDefs[entityHandle] = NULL;
+	entityDefs[entityHandle] = nullptr;
 }
 
 /*
@@ -359,14 +358,14 @@ const renderEntity_t *idRenderWorldLocal::GetRenderEntity(
 		common->Printf(
 			"idRenderWorld::GetRenderEntity: invalid handle %i [0, %i]\n",
 			entityHandle, entityDefs.Num() );
-		return NULL;
+		return nullptr;
 	}
 
 	def = entityDefs[entityHandle];
 	if ( !def ) {
 		common->Printf( "idRenderWorld::GetRenderEntity: handle %i is NULL\n",
 			entityHandle );
-		return NULL;
+		return nullptr;
 	}
 
 	return &def->parms;
@@ -382,7 +381,7 @@ qhandle_t idRenderWorldLocal::AddLightDef( const renderLight_t *rlight ) {
 	int lightHandle = lightDefs.FindNull();
 
 	if ( lightHandle == -1 ) {
-		lightHandle = lightDefs.Append( NULL );
+		lightHandle = lightDefs.Append( nullptr );
 		if ( interactionTable && lightDefs.Num() > interactionTableHeight ) {
 			ResizeInteractionTable();
 		}
@@ -416,7 +415,7 @@ void idRenderWorldLocal::UpdateLightDef(
 			"idRenderWorld::UpdateLightDef: index = %i", lightHandle );
 	}
 	while ( lightHandle >= lightDefs.Num() ) {
-		lightDefs.Append( NULL );
+		lightDefs.Append( nullptr );
 	}
 
 	bool                justUpdate = false;
@@ -462,7 +461,7 @@ void idRenderWorldLocal::UpdateLightDef(
 	}
 
 	if ( light->lightHasMoved ) {
-		light->parms.prelightModel = NULL;
+		light->parms.prelightModel = nullptr;
 	}
 
 	if ( !justUpdate ) {
@@ -504,7 +503,7 @@ void idRenderWorldLocal::FreeLightDef( qhandle_t lightHandle ) {
 	}
 
 	delete light;
-	lightDefs[lightHandle] = NULL;
+	lightDefs[lightHandle] = nullptr;
 }
 
 /*
@@ -519,14 +518,14 @@ const renderLight_t *idRenderWorldLocal::GetRenderLight(
 	if ( lightHandle < 0 || lightHandle >= lightDefs.Num() ) {
 		common->Printf( "idRenderWorld::GetRenderLight: handle %i > %i\n",
 			lightHandle, lightDefs.Num() );
-		return NULL;
+		return nullptr;
 	}
 
 	def = lightDefs[lightHandle];
 	if ( !def ) {
 		common->Printf(
 			"idRenderWorld::GetRenderLight: handle %i is NULL\n", lightHandle );
-		return NULL;
+		return nullptr;
 	}
 
 	return &def->parms;
@@ -566,12 +565,12 @@ void idRenderWorldLocal::ProjectDecalOntoWorld( const idFixedWinding &winding,
 
 			// completely ignore any dynamic or callback models
 			model = def->parms.hModel;
-			if ( model == NULL || model->IsDynamicModel() != DM_STATIC
+			if ( model == nullptr || model->IsDynamicModel() != DM_STATIC
 				|| def->parms.callback ) {
 				continue;
 			}
 
-			if ( def->parms.customShader != NULL
+			if ( def->parms.customShader != nullptr
 				&& !def->parms.customShader->AllowOverlays() ) {
 				continue;
 			}
@@ -589,7 +588,7 @@ void idRenderWorldLocal::ProjectDecalOntoWorld( const idFixedWinding &winding,
 			// local space
 			idRenderModelDecal::GlobalProjectionInfoToLocal(
 				localInfo, info, def->parms.origin, def->parms.axis );
-			localInfo.force = ( def->parms.customShader != NULL );
+			localInfo.force = ( def->parms.customShader != nullptr );
 
 			if ( !def->decals ) {
 				def->decals = idRenderModelDecal::Alloc();
@@ -623,7 +622,7 @@ void idRenderWorldLocal::ProjectDecal( qhandle_t entityHandle,
 
 	const idRenderModel *model = def->parms.hModel;
 
-	if ( model == NULL || model->IsDynamicModel() != DM_STATIC
+	if ( model == nullptr || model->IsDynamicModel() != DM_STATIC
 		|| def->parms.callback ) {
 		return;
 	}
@@ -646,9 +645,9 @@ void idRenderWorldLocal::ProjectDecal( qhandle_t entityHandle,
 	// space
 	idRenderModelDecal::GlobalProjectionInfoToLocal(
 		localInfo, info, def->parms.origin, def->parms.axis );
-	localInfo.force = ( def->parms.customShader != NULL );
+	localInfo.force = ( def->parms.customShader != nullptr );
 
-	if ( def->decals == NULL ) {
+	if ( def->decals == nullptr ) {
 		def->decals = idRenderModelDecal::Alloc();
 	}
 	def->decals->CreateDecal( model, localInfo );
@@ -681,7 +680,7 @@ void idRenderWorldLocal::ProjectOverlay( qhandle_t entityHandle,
 	}
 	model = R_EntityDefDynamicModel( def );
 
-	if ( def->overlay == NULL ) {
+	if ( def->overlay == nullptr ) {
 		def->overlay = idRenderModelOverlay::Alloc();
 	}
 	def->overlay->CreateOverlay( model, localTextureAxis, material );
@@ -820,20 +819,6 @@ void idRenderWorldLocal::RenderScene( const renderView_t *renderView ) {
 		WriteRenderView( renderView );
 	}
 
-#if 0
-	for ( int i = 0 ; i < entityDefs.Num() ; i++ ) {
-		idRenderEntityLocal	*def = entityDefs[i];
-		if ( !def ) {
-			continue;
-		}
-		if ( def->parms.callback ) {
-			continue;
-		}
-		if ( def->parms.hModel->IsDynamicModel() == DM_CONTINUOUS ) {
-		}
-	}
-#endif
-
 	int endTime = Sys_Milliseconds();
 
 	tr.pc.frontEndMsec += endTime - startTime;
@@ -848,7 +833,7 @@ void idRenderWorldLocal::RenderScene( const renderView_t *renderView ) {
 NumAreas
 ===================
 */
-int idRenderWorldLocal::NumAreas( void ) const {
+int idRenderWorldLocal::NumAreas() const {
 	return numPortalAreas;
 }
 
@@ -927,7 +912,7 @@ int idRenderWorldLocal::PointInArea( const idVec3 &point ) const {
 	if ( !node ) {
 		return -1;
 	}
-	while ( 1 ) {
+	while ( true ) {
 		d = point * node->plane.Normal() + node->plane[3];
 		if ( d > 0 ) {
 			nodeNum = node->children[0];
@@ -994,8 +979,6 @@ void idRenderWorldLocal::BoundsInAreas_r( int nodeNum, const idBounds &bounds,
 			nodeNum = node->children[0];
 		}
 	} while ( nodeNum != 0 );
-
-	return;
 }
 
 /*
@@ -1071,7 +1054,7 @@ guiPoint_t idRenderWorldLocal::GuiTrace(
 	R_GlobalPointToLocal( def->modelMatrix, end, localEnd );
 
 	float                 best = 99999.0;
-	const modelSurface_t *bestSurf = NULL;
+	const modelSurface_t *bestSurf = nullptr;
 
 	for ( j = 0; j < model->NumSurfaces(); j++ ) {
 		const modelSurface_t *surf = model->Surface( j );
@@ -1224,10 +1207,10 @@ const char *playerModelExcludeList[] = {
 	"models/md5/characters/player/d3xp_spplayer.md5mesh",
 	"models/md5/characters/player/head/d3xp_head.md5mesh",
 	"models/md5/weapons/pistol_world/worldpistol.md5mesh",
-	NULL,
+	nullptr,
 };
 
-const char *playerMaterialExcludeList[] = { "muzzlesmokepuff", NULL };
+const char *playerMaterialExcludeList[] = { "muzzlesmokepuff", nullptr };
 
 bool idRenderWorldLocal::Trace( modelTrace_t &trace, const idVec3 &start,
 	const idVec3 &end, const float radius, bool skipDynamic,
@@ -1276,7 +1259,6 @@ bool idRenderWorldLocal::Trace( modelTrace_t &trace, const idVec3 &start,
 					continue;
 				}
 
-#if 1 /* _D3XP addition. could use a cleaner approach */
 				if ( skipPlayer ) {
 					idStr       name = model->Name();
 					const char *exclude;
@@ -1293,7 +1275,6 @@ bool idRenderWorldLocal::Trace( modelTrace_t &trace, const idVec3 &start,
 						continue;
 					}
 				}
-#endif
 
 				model = R_EntityDefDynamicModel( def );
 				if ( !model ) {
@@ -1324,7 +1305,6 @@ bool idRenderWorldLocal::Trace( modelTrace_t &trace, const idVec3 &start,
 					continue;
 				}
 
-#if 1 /* _D3XP addition. could use a cleaner approach */
 				if ( skipPlayer ) {
 					idStr       name = shader->GetName();
 					const char *exclude;
@@ -1341,7 +1321,6 @@ bool idRenderWorldLocal::Trace( modelTrace_t &trace, const idVec3 &start,
 						continue;
 					}
 				}
-#endif
 
 				tri = surf->geometry;
 
@@ -1456,7 +1435,7 @@ bool idRenderWorldLocal::FastWorldTrace(
 	modelTrace_t &results, const idVec3 &start, const idVec3 &end ) const {
 	memset( &results, 0, sizeof( modelTrace_t ) );
 	results.fraction = 1.0f;
-	if ( areaNodes != NULL ) {
+	if ( areaNodes != nullptr ) {
 		RecurseProcBSP_r( &results, -1, 0, 0.0f, 1.0f, start, end );
 		return ( results.fraction < 1.0f );
 	}
@@ -1557,7 +1536,7 @@ void idRenderWorldLocal::GenerateAllInteractions() {
 
 	// let idRenderWorldLocal::CreateLightDefInteractions() know that it
 	// shouldn't try and do any view specific optimizations
-	tr.viewDef = NULL;
+	tr.viewDef = nullptr;
 
 	for ( int i = 0; i < this->lightDefs.Num(); i++ ) {
 		idRenderLightLocal *ldef = this->lightDefs[i];
@@ -1589,7 +1568,7 @@ void idRenderWorldLocal::GenerateAllInteractions() {
 				continue;
 			}
 			idInteraction *inter;
-			for ( inter = ldef->firstInteraction; inter != NULL;
+			for ( inter = ldef->firstInteraction; inter != nullptr;
 				inter = inter->lightNext ) {
 				idRenderEntityLocal *edef = inter->entityDef;
 				int index = ldef->index * interactionTableWidth + edef->index;
@@ -1623,7 +1602,7 @@ void idRenderWorldLocal::FreeInteractions() {
 			continue;
 		}
 		// free all the interactions
-		while ( def->firstInteraction != NULL ) {
+		while ( def->firstInteraction != nullptr ) {
 			def->firstInteraction->UnlinkAndFree();
 		}
 	}
@@ -1748,7 +1727,7 @@ void idRenderWorldLocal::PushVolumeIntoTree( idRenderEntityLocal *def,
 	float  radSquared, lr;
 	idVec3 mid, dir;
 
-	if ( areaNodes == NULL ) {
+	if ( areaNodes == nullptr ) {
 		return;
 	}
 
@@ -2201,7 +2180,7 @@ R_RemapShaderBySkin
 const idMaterial *R_RemapShaderBySkin( const idMaterial *shader,
 	const idDeclSkin *skin, const idMaterial *customShader ) {
 	if ( !shader ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// never remap surfaces that were originally nodraw, like collision hulls
@@ -2214,7 +2193,7 @@ const idMaterial *R_RemapShaderBySkin( const idMaterial *shader,
 		// surfaces, so the item highlight overlay doesn't highlight the
 		// autosprite surface
 		if ( shader->Deform() ) {
-			return NULL;
+			return nullptr;
 		}
 		return const_cast<idMaterial *>( customShader );
 	}

@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __PLANESET_H__
-#define __PLANESET_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -45,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idPlaneSet : public idList<idPlane> {
 public:
-	void Clear( void ) {
+	void Clear() {
 		idList<idPlane>::Clear();
 		hash.Free();
 	}
@@ -87,5 +86,3 @@ ID_INLINE int idPlaneSet::FindPlane(
 		return ( Num() - 2 );
 	}
 }
-
-#endif /* !__PLANESET_H__ */

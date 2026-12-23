@@ -110,11 +110,11 @@ std::optional<Component> FindComponent( char letter ) {
 	constexpr std::string_view POSITION = "xyzw";
 	constexpr std::string_view COLOR = "rgba";
 
-	if ( const auto i = POSITION.find( letter ); i != POSITION.npos ) {
+	if ( const auto i = POSITION.find( letter ); i != std::string_view::npos ) {
 		return Component{ static_cast<int>( i ), false };
 	}
 
-	if ( const auto i = COLOR.find( letter ); i != COLOR.npos ) {
+	if ( const auto i = COLOR.find( letter ); i != std::string_view::npos ) {
 		return Component{ static_cast<int>( i ), true };
 	}
 
@@ -603,7 +603,7 @@ void idArbParser::Declare( std::string_view name, Symbol symbol ) {
 
 	if ( std::ranges::contains( RESERVED, name ) ) {
 		Fail( std::format( "'{}' is a reserved word", name ) );
-	} else if ( !symbols.try_emplace( name, std::move( symbol ) ).second ) {
+	} else if ( !symbols.try_emplace( name, symbol ).second ) {
 		Fail( std::format( "'{}' is declared twice", name ) );
 	}
 }

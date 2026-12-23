@@ -31,28 +31,27 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __RENDERWINDOW_H
-#define __RENDERWINDOW_H
+#pragma once
 
 class idUserInterfaceLocal;
 class idRenderWindow : public idWindow {
 public:
 	idRenderWindow( idUserInterfaceLocal *gui );
 	idRenderWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
-	virtual ~idRenderWindow();
+	~idRenderWindow() override;
 
-	virtual void PostParse();
-	virtual void Draw( int time, float x, float y );
-	virtual size_t Allocated() { return idWindow::Allocated(); };
+	void PostParse() override;
+	void Draw( int time, float x, float y ) override;
+	size_t Allocated() override { return idWindow::Allocated(); };
 	//
 	//
-	virtual idWinVar *GetWinVarByName(
-		const char *_name, bool winLookup = false, drawWin_t **owner = NULL );
+	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
+		drawWin_t **owner = nullptr ) override;
 	//
 
 private:
 	void CommonInit();
-	virtual bool ParseInternalVar( const char *name, idParser *src );
+	bool ParseInternalVar( const char *name, idParser *src ) override;
 	void Render( int time );
 	void PreRender();
 	void BuildAnimation( int time );
@@ -78,5 +77,3 @@ private:
 	int       animEndTime;
 	bool      updateAnimation;
 };
-
-#endif // __RENDERWINDOW_H

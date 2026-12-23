@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -200,8 +199,8 @@ void idEntityFx::Setup( const char *fx ) {
 idEntityFx::EffectName
 ================
 */
-const char *idEntityFx::EffectName( void ) {
-	return fxEffect ? fxEffect->GetName() : NULL;
+const char *idEntityFx::EffectName() {
+	return fxEffect ? fxEffect->GetName() : nullptr;
 }
 
 /*
@@ -209,8 +208,8 @@ const char *idEntityFx::EffectName( void ) {
 idEntityFx::Joint
 ================
 */
-const char *idEntityFx::Joint( void ) {
-	return fxEffect ? fxEffect->joint.c_str() : NULL;
+const char *idEntityFx::Joint() {
+	return fxEffect ? fxEffect->joint.c_str() : nullptr;
 }
 
 /*
@@ -218,7 +217,7 @@ const char *idEntityFx::Joint( void ) {
 idEntityFx::CleanUp
 ================
 */
-void idEntityFx::CleanUp( void ) {
+void idEntityFx::CleanUp() {
 	if ( !fxEffect ) {
 		return;
 	}
@@ -275,7 +274,7 @@ void idEntityFx::Start( int time ) {
 idEntityFx::Stop
 ================
 */
-void idEntityFx::Stop( void ) {
+void idEntityFx::Stop() {
 	CleanUp();
 	started = -1;
 }
@@ -285,7 +284,7 @@ void idEntityFx::Stop( void ) {
 idEntityFx::Duration
 ================
 */
-const int idEntityFx::Duration( void ) {
+int idEntityFx::Duration() {
 	int max = 0;
 
 	if ( !fxEffect ) {
@@ -307,7 +306,7 @@ const int idEntityFx::Duration( void ) {
 idEntityFx::Done
 ================
 */
-const bool idEntityFx::Done() {
+bool idEntityFx::Done() {
 	if ( started > 0 && gameLocal.time > started + Duration() ) {
 		return true;
 	}
@@ -364,9 +363,9 @@ idEntityFx::Run
 */
 void idEntityFx::Run( int time ) {
 	int           ieff, j;
-	idEntity     *ent = NULL;
-	const idDict *projectileDef = NULL;
-	idProjectile *projectile = NULL;
+	idEntity     *ent = nullptr;
+	const idDict *projectileDef = nullptr;
+	idProjectile *projectile = nullptr;
 
 	if ( !fxEffect ) {
 		return;
@@ -490,7 +489,8 @@ void idEntityFx::Run( int time ) {
 					useAction->soundStarted = true;
 					const idSoundShader *shader =
 						declManager->FindSound( fxaction.data );
-					StartSoundShader( shader, SND_CHANNEL_ANY, 0, false, NULL );
+					StartSoundShader(
+						shader, SND_CHANNEL_ANY, 0, false, nullptr );
 					for ( j = 0; j < fxEffect->events.Num(); j++ ) {
 						idFXLocalAction &laction2 = actions[j];
 						if ( laction2.lightDefHandle != -1 ) {
@@ -536,7 +536,7 @@ void idEntityFx::Run( int time ) {
 					}
 					if ( fxaction.shakeImpulse != 0.0f
 						&& fxaction.shakeDistance != 0.0f ) {
-						idEntity *ignore_ent = NULL;
+						idEntity *ignore_ent = nullptr;
 						if ( gameLocal.isMultiplayer ) {
 							ignore_ent = this;
 							if ( fxaction.shakeIgnoreMaster ) {
@@ -603,7 +603,7 @@ void idEntityFx::Run( int time ) {
 				}
 				if ( !useAction->launched ) {
 					useAction->launched = true;
-					projectile = NULL;
+					projectile = nullptr;
 					// FIXME: may need to cache this if it is slow
 					projectileDef =
 						gameLocal.FindEntityDefDict( fxaction.data, false );
@@ -664,7 +664,7 @@ idEntityFx::idEntityFx
 ================
 */
 idEntityFx::idEntityFx() {
-	fxEffect = NULL;
+	fxEffect = nullptr;
 	started = -1;
 	nextTriggerTime = -1;
 	fl.networkSync = true;
@@ -677,7 +677,7 @@ idEntityFx::~idEntityFx
 */
 idEntityFx::~idEntityFx() {
 	CleanUp();
-	fxEffect = NULL;
+	fxEffect = nullptr;
 }
 
 /*
@@ -685,14 +685,14 @@ idEntityFx::~idEntityFx() {
 idEntityFx::Spawn
 ================
 */
-void idEntityFx::Spawn( void ) {
+void idEntityFx::Spawn() {
 	if ( g_skipFX.GetBool() ) {
 		return;
 	}
 
 	const char *fx;
 	nextTriggerTime = 0;
-	fxEffect = NULL;
+	fxEffect = nullptr;
 	if ( spawnArgs.GetString( "fx", "", &fx ) ) {
 		systemName = fx;
 	}
@@ -712,7 +712,7 @@ idEntityFx::Think
   Clears any visual fx started when {item,mob,player} was spawned
 ================
 */
-void idEntityFx::Think( void ) {
+void idEntityFx::Think() {
 	if ( g_skipFX.GetBool() ) {
 		return;
 	}
@@ -732,7 +732,7 @@ idEntityFx::Event_ClearFx
   Clears any visual fx started when item(mob) was spawned
 ================
 */
-void idEntityFx::Event_ClearFx( void ) {
+void idEntityFx::Event_ClearFx() {
 	if ( g_skipFX.GetBool() ) {
 		return;
 	}
@@ -799,7 +799,7 @@ idEntityFx::StartFx
 idEntityFx *idEntityFx::StartFx( const char *fx, const idVec3 *useOrigin,
 	const idMat3 *useAxis, idEntity *ent, bool bind ) {
 	if ( g_skipFX.GetBool() || !fx || !*fx ) {
-		return NULL;
+		return nullptr;
 	}
 
 	idDict args;
@@ -834,7 +834,7 @@ idEntityFx::WriteToSnapshot
 void idEntityFx::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	GetPhysics()->WriteToSnapshot( msg );
 	WriteBindToSnapshot( msg );
-	msg.WriteLong( ( fxEffect != NULL )
+	msg.WriteLong( ( fxEffect != nullptr )
 			? gameLocal.ServerRemapDecl( -1, DECL_FX, fxEffect->Index() )
 			: -1 );
 	msg.WriteLong( started );
@@ -876,7 +876,7 @@ void idEntityFx::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 idEntityFx::ClientPredictionThink
 =================
 */
-void idEntityFx::ClientPredictionThink( void ) {
+void idEntityFx::ClientPredictionThink() {
 	if ( gameLocal.isNewFrame ) {
 		Run( gameLocal.time );
 	}
@@ -906,5 +906,5 @@ void idTeleporter::Event_DoAction( idEntity *activator ) {
 
 	angle = spawnArgs.GetFloat( "angle" );
 	idAngles a( 0, spawnArgs.GetFloat( "angle" ), 0 );
-	activator->Teleport( GetPhysics()->GetOrigin(), a, NULL );
+	activator->Teleport( GetPhysics()->GetOrigin(), a, nullptr );
 }

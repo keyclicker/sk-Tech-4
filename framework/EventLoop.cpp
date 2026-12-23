@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 idCVar idEventLoop::com_journal( "com_journal", "0", CVAR_INIT | CVAR_SYSTEM,
 	"1 = record journal, 2 = play back journal", 0, 2,
@@ -47,9 +46,9 @@ idEventLoop *eventLoop = &eventLoopLocal;
 idEventLoop::idEventLoop
 =================
 */
-idEventLoop::idEventLoop( void ) {
-	com_journalFile = NULL;
-	com_journalDataFile = NULL;
+idEventLoop::idEventLoop() {
+	com_journalFile = nullptr;
+	com_journalDataFile = nullptr;
 	initialTimeOffset = 0;
 }
 
@@ -58,14 +57,13 @@ idEventLoop::idEventLoop( void ) {
 idEventLoop::~idEventLoop
 =================
 */
-idEventLoop::~idEventLoop( void ) {}
 
 /*
 =================
 idEventLoop::GetRealEvent
 =================
 */
-sysEvent_t idEventLoop::GetRealEvent( void ) {
+sysEvent_t idEventLoop::GetRealEvent() {
 	int        r;
 	sysEvent_t ev;
 
@@ -138,7 +136,7 @@ void idEventLoop::PushEvent( sysEvent_t *event ) {
 idEventLoop::GetEvent
 =================
 */
-sysEvent_t idEventLoop::GetEvent( void ) {
+sysEvent_t idEventLoop::GetEvent() {
 	if ( com_pushedEventsHead > com_pushedEventsTail ) {
 		com_pushedEventsTail++;
 		return com_pushedEvents[( com_pushedEventsTail - 1 )
@@ -180,7 +178,7 @@ idEventLoop::RunEventLoop
 int idEventLoop::RunEventLoop( bool commandExecution ) {
 	sysEvent_t ev;
 
-	while ( 1 ) {
+	while ( true ) {
 		if ( commandExecution ) {
 			// execute any bound commands before processing another event
 			cmdSystem->ExecuteCommandBuffer();
@@ -203,7 +201,7 @@ int idEventLoop::RunEventLoop( bool commandExecution ) {
 idEventLoop::Init
 =============
 */
-void idEventLoop::Init( void ) {
+void idEventLoop::Init() {
 	initialTimeOffset = Sys_Milliseconds();
 
 	common->StartupVariable( "journal", false );
@@ -220,8 +218,8 @@ void idEventLoop::Init( void ) {
 
 	if ( !com_journalFile || !com_journalDataFile ) {
 		com_journal.SetInteger( 0 );
-		com_journalFile = 0;
-		com_journalDataFile = 0;
+		com_journalFile = nullptr;
+		com_journalDataFile = nullptr;
 		common->Printf( "Couldn't open journal files\n" );
 	}
 }
@@ -231,14 +229,14 @@ void idEventLoop::Init( void ) {
 idEventLoop::Shutdown
 =============
 */
-void idEventLoop::Shutdown( void ) {
+void idEventLoop::Shutdown() {
 	if ( com_journalFile ) {
 		fileSystem->CloseFile( com_journalFile );
-		com_journalFile = NULL;
+		com_journalFile = nullptr;
 	}
 	if ( com_journalDataFile ) {
 		fileSystem->CloseFile( com_journalDataFile );
-		com_journalDataFile = NULL;
+		com_journalDataFile = nullptr;
 	}
 }
 
@@ -249,26 +247,12 @@ idEventLoop::Milliseconds
 Can be used for profiling, but will be journaled accurately
 ================
 */
-int idEventLoop::Milliseconds( void ) {
+int idEventLoop::Milliseconds() {
 	if ( com_fixedStep.GetBool() ) {
 		return com_ticNumber * USERCMD_MSEC;
 	}
 
-#if 1 // FIXME!
 	return Sys_Milliseconds() - initialTimeOffset;
-#else
-	sysEvent_t ev;
-
-	// get events and push them until we get a null event with the current time
-	do {
-		ev = Com_GetRealEvent();
-		if ( ev.evType != SE_NONE ) {
-			Com_PushEvent( &ev );
-		}
-	} while ( ev.evType != SE_NONE );
-
-	return ev.evTime;
-#endif
 }
 
 /*
@@ -276,6 +260,6 @@ int idEventLoop::Milliseconds( void ) {
 idEventLoop::JournalLevel
 ================
 */
-int idEventLoop::JournalLevel( void ) const {
+int idEventLoop::JournalLevel() const {
 	return com_journal.GetInteger();
 }

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "dmap.h"
 
@@ -82,7 +81,7 @@ void FreeTreePortals_r( node_t *node ) {
 		RemovePortalFromNode( p, p->nodes[!s] );
 		FreePortal( p );
 	}
-	node->portals = NULL;
+	node->portals = nullptr;
 }
 
 /*
@@ -125,14 +124,16 @@ void PrintTree_r( node_t *node, int depth ) {
 	int       i;
 	uBrush_t *bb;
 
-	for ( i = 0; i < depth; i++ )
+	for ( i = 0; i < depth; i++ ) {
 		common->Printf( "  " );
+	}
 	if ( node->planenum == PLANENUM_LEAF ) {
-		if ( !node->brushlist )
+		if ( !node->brushlist ) {
 			common->Printf( "NULL\n" );
-		else {
-			for ( bb = node->brushlist; bb; bb = bb->next )
+		} else {
+			for ( bb = node->brushlist; bb; bb = bb->next ) {
 				common->Printf( "%i ", bb->original->brushnum );
+			}
 			common->Printf( "\n" );
 		}
 		return;
@@ -150,7 +151,7 @@ void PrintTree_r( node_t *node, int depth ) {
 AllocBspFace
 ================
 */
-bspface_t *AllocBspFace( void ) {
+bspface_t *AllocBspFace() {
 	bspface_t *f;
 
 	f = (bspface_t *)Mem_Alloc( sizeof( *f ) );
@@ -165,9 +166,8 @@ FreeBspFace
 ================
 */
 void FreeBspFace( bspface_t *f ) {
-	if ( f->w ) {
-		delete f->w;
-	}
+	delete f->w;
+
 	Mem_Free( f );
 }
 
@@ -302,8 +302,8 @@ void BuildFaceTree_r( node_t *node, bspface_t *list ) {
 	// partition the list
 	node->planenum = splitPlaneNum;
 	idPlane &plane = dmapGlobals.mapPlanes[splitPlaneNum];
-	childLists[0] = NULL;
-	childLists[1] = NULL;
+	childLists[0] = nullptr;
+	childLists[1] = nullptr;
 	for ( split = list; split; split = next ) {
 		next = split->next;
 
@@ -421,7 +421,7 @@ bspface_t *MakeStructuralBspFaceList( primitive_t *list ) {
 	idWinding *w;
 	bspface_t *f, *flist;
 
-	flist = NULL;
+	flist = nullptr;
 	for ( ; list; list = list->next ) {
 		b = list->brush;
 		if ( !b ) {
@@ -466,7 +466,7 @@ bspface_t *MakeVisibleBspFaceList( primitive_t *list ) {
 	idWinding *w;
 	bspface_t *f, *flist;
 
-	flist = NULL;
+	flist = nullptr;
 	for ( ; list; list = list->next ) {
 		b = list->brush;
 		if ( !b ) {

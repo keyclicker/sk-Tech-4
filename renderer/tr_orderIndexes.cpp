@@ -32,7 +32,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -77,10 +76,10 @@ int R_MeshCost( int numIndexes, glIndex_t *indexes ) {
 	return c_loads;
 }
 
-typedef struct vertRef_s {
-	struct vertRef_s *next;
-	int               tri;
-} vertRef_t;
+struct vertRef_t {
+	vertRef_t *next;
+	int        tri;
+};
 
 /*
 ====================
@@ -193,7 +192,7 @@ void R_OrderIndexes( int numIndexes, glIndex_t *indexes ) {
 			if ( i == 3 ) {
 				break;
 			}
-		} while ( 1 );
+		} while ( true );
 	}
 
 	c_cost = R_MeshCost( numIndexes, indexes );

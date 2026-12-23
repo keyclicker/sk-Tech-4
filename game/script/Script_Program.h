@@ -34,8 +34,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
-#ifndef __SCRIPT_PROGRAM_H__
-#define __SCRIPT_PROGRAM_H__
+#pragma once
 
 class idScriptObject;
 class idEventDef;
@@ -66,7 +65,7 @@ class idRestoreGame;
 #define MAX_STATEMENTS 81920 // statement_t - 18 bytes last I checked
 #endif
 
-typedef enum {
+enum etype_t {
 	ev_error = -1,
 	ev_void,
 	ev_scriptevent,
@@ -83,16 +82,16 @@ typedef enum {
 	ev_jumpoffset,
 	ev_argsize,
 	ev_boolean
-} etype_t;
+};
 
 class function_t {
 public:
 	function_t();
 
-	size_t Allocated( void ) const;
+	size_t Allocated() const;
 	void SetName( const char *name );
-	const char *Name( void ) const;
-	void Clear( void );
+	const char *Name() const;
+	void Clear();
 
 private:
 	idStr name;
@@ -109,14 +108,14 @@ public:
 	idList<int>       parmSize;
 };
 
-typedef union eval_s {
+union eval_t {
 	const char *stringPtr;
 	float       _float;
 	float       vector[3];
 	function_t *function;
 	int         _int;
 	int         entity;
-} eval_t;
+};
 
 /***********************************************************************
 
@@ -145,7 +144,7 @@ public:
 	idTypeDef( etype_t etype, idVarDef *edef, const char *ename, int esize,
 		idTypeDef *aux );
 	void operator=( const idTypeDef &other );
-	size_t Allocated( void ) const;
+	size_t Allocated() const;
 
 	bool Inherits( const idTypeDef *basetype ) const;
 	bool MatchesType( const idTypeDef &matchtype ) const;
@@ -154,27 +153,27 @@ public:
 	void AddField( idTypeDef *fieldtype, const char *name );
 
 	void SetName( const char *newname );
-	const char *Name( void ) const;
+	const char *Name() const;
 
-	etype_t Type( void ) const;
-	int Size( void ) const;
+	etype_t Type() const;
+	int Size() const;
 
-	idTypeDef *SuperClass( void ) const;
+	idTypeDef *SuperClass() const;
 
-	idTypeDef *ReturnType( void ) const;
+	idTypeDef *ReturnType() const;
 	void SetReturnType( idTypeDef *type );
 
-	idTypeDef *FieldType( void ) const;
+	idTypeDef *FieldType() const;
 	void SetFieldType( idTypeDef *type );
 
-	idTypeDef *PointerType( void ) const;
+	idTypeDef *PointerType() const;
 	void SetPointerType( idTypeDef *type );
 
-	int NumParameters( void ) const;
+	int NumParameters() const;
 	idTypeDef *GetParmType( int parmNumber ) const;
 	const char *GetParmName( int parmNumber ) const;
 
-	int NumFunctions( void ) const;
+	int NumFunctions() const;
 	int GetFunctionNumber( const function_t *func ) const;
 	const function_t *GetFunction( int funcNumber ) const;
 	void AddFunction( const function_t *func );
@@ -205,14 +204,14 @@ public:
 	// unarchives object from save game file
 	void Restore( idRestoreGame *savefile );
 
-	void Free( void );
+	void Free();
 	bool SetType( const char *typeName );
-	void ClearObject( void );
-	bool HasObject( void ) const;
-	idTypeDef *GetTypeDef( void ) const;
-	const char *GetTypeName( void ) const;
-	const function_t *GetConstructor( void ) const;
-	const function_t *GetDestructor( void ) const;
+	void ClearObject();
+	bool HasObject() const;
+	idTypeDef *GetTypeDef() const;
+	const char *GetTypeName() const;
+	const function_t *GetConstructor() const;
+	const function_t *GetDestructor() const;
 	const function_t *GetFunction( const char *name ) const;
 
 	byte *GetVariable( const char *name, etype_t etype ) const;
@@ -235,8 +234,8 @@ private:
 
 public:
 	idScriptVariable();
-	bool IsLinked( void ) const;
-	void Unlink( void );
+	bool IsLinked() const;
+	void Unlink();
 	void LinkTo( idScriptObject &obj, const char *name );
 	idScriptVariable &operator=( const returnType &value );
 	operator returnType() const;
@@ -244,18 +243,17 @@ public:
 
 template<class type, etype_t etype, class returnType>
 ID_INLINE idScriptVariable<type, etype, returnType>::idScriptVariable() {
-	data = NULL;
+	data = nullptr;
 }
 
 template<class type, etype_t etype, class returnType>
-ID_INLINE bool idScriptVariable<type, etype, returnType>::IsLinked(
-	void ) const {
-	return ( data != NULL );
+ID_INLINE bool idScriptVariable<type, etype, returnType>::IsLinked() const {
+	return ( data != nullptr );
 }
 
 template<class type, etype_t etype, class returnType>
-ID_INLINE void idScriptVariable<type, etype, returnType>::Unlink( void ) {
-	data = NULL;
+ID_INLINE void idScriptVariable<type, etype, returnType>::Unlink() {
+	data = nullptr;
 }
 
 template<class type, etype_t etype, class returnType>
@@ -307,11 +305,11 @@ sample the data for non-dynamic values.
 
 ***********************************************************************/
 
-typedef idScriptVariable<int, ev_boolean, int>           idScriptBool;
-typedef idScriptVariable<float, ev_float, float>         idScriptFloat;
-typedef idScriptVariable<float, ev_float, int>           idScriptInt;
-typedef idScriptVariable<idVec3, ev_vector, idVec3>      idScriptVector;
-typedef idScriptVariable<idStr, ev_string, const char *> idScriptString;
+using idScriptBool = idScriptVariable<int, ev_boolean, int>;
+using idScriptFloat = idScriptVariable<float, ev_float, float>;
+using idScriptInt = idScriptVariable<float, ev_float, int>;
+using idScriptVector = idScriptVariable<idVec3, ev_vector, idVec3>;
+using idScriptString = idScriptVariable<idStr, ev_string, const char *>;
 
 /***********************************************************************
 
@@ -336,7 +334,7 @@ defined in script.
 
 ***********************************************************************/
 
-typedef union varEval_s {
+union varEval_t {
 	idScriptObject **objectPtrPtr;
 	char            *stringPtr;
 	float           *floatPtr;
@@ -349,9 +347,9 @@ typedef union varEval_s {
 	int              jumpOffset;
 	int              stackOffset; // offset in stack for local variables
 	int              argSize;
-	varEval_s       *evalPtr;
+	varEval_t       *evalPtr;
 	int              ptrOffset;
-} varEval_t;
+};
 
 class idVarDefName;
 
@@ -364,26 +362,25 @@ public:
 	idVarDef *scope;    // function, namespace, or object the var was defined in
 	int       numUsers; // number of users if this is a constant
 
-	typedef enum {
+	enum initialized_t {
 		uninitialized,
 		initializedVariable,
 		initializedConstant,
 		stackVariable
-	} initialized_t;
+	};
 
 	initialized_t initialized;
 
-public:
-	idVarDef( idTypeDef *typeptr = NULL );
+	idVarDef( idTypeDef *typeptr = nullptr );
 	~idVarDef();
 
-	const char *Name( void ) const;
-	const char *GlobalName( void ) const;
+	const char *Name() const;
+	const char *GlobalName() const;
 
 	void SetTypeDef( idTypeDef *_type ) { typeDef = _type; }
-	idTypeDef *TypeDef( void ) const { return typeDef; }
-	etype_t Type( void ) const {
-		return ( typeDef != NULL ) ? typeDef->Type() : ev_void;
+	idTypeDef *TypeDef() const { return typeDef; }
+	etype_t Type() const {
+		return ( typeDef != nullptr ) ? typeDef->Type() : ev_void;
 	}
 
 	int DepthOfScope( const idVarDef *otherScope ) const;
@@ -393,7 +390,7 @@ public:
 	void SetValue( const eval_t &value, bool constant );
 	void SetString( const char *string, bool constant );
 
-	idVarDef *Next( void ) const { return next; } // next var def with same name
+	idVarDef *Next() const { return next; } // next var def with same name
 
 	void PrintInfo( idFile *file, int instructionPointer ) const;
 
@@ -411,14 +408,14 @@ private:
 
 class idVarDefName {
 public:
-	idVarDefName( void ) { defs = NULL; }
+	idVarDefName() { defs = nullptr; }
 	idVarDefName( const char *n ) {
 		name = n;
-		defs = NULL;
+		defs = nullptr;
 	}
 
-	const char *Name( void ) const { return name; }
-	idVarDef *GetDefs( void ) const { return defs; }
+	const char *Name() const { return name; }
+	idVarDef *GetDefs() const { return defs; }
 
 	void AddDef( idVarDef *def );
 	void RemoveDef( idVarDef *def );
@@ -466,14 +463,14 @@ extern idVarDef def_jumpoffset; // only used for jump opcodes
 extern idVarDef def_argsize; // only used for function call and thread opcodes
 extern idVarDef def_boolean;
 
-typedef struct statement_s {
+struct statement_t {
 	unsigned short op;
 	idVarDef      *a;
 	idVarDef      *b;
 	idVarDef      *c;
 	unsigned short linenumber;
 	unsigned short file;
-} statement_t;
+};
 
 /***********************************************************************
 
@@ -510,7 +507,7 @@ private:
 	int top_defs;
 	int top_files;
 
-	void CompileStats( void );
+	void CompileStats();
 	byte *ReserveMem( int size );
 	idVarDef *AllocVarDef( idTypeDef *type, const char *name, idVarDef *scope );
 
@@ -527,21 +524,21 @@ public:
 
 	// Used to insure program code has not
 	//    changed between savegames
-	int CalculateChecksum( void ) const;
+	int CalculateChecksum() const;
 
-	int VariablesChecksum( void ) const; // of the values of all globals
+	int VariablesChecksum() const; // of the values of all globals
 
 	void Startup( const char *defaultScript );
-	void Restart( void );
+	void Restart();
 	bool CompileText( const char *source, const char *text, bool console );
 	const function_t *CompileFunction(
 		const char *functionName, const char *text );
 	void CompileFile( const char *filename );
-	void BeginCompilation( void );
-	void FinishCompilation( void );
+	void BeginCompilation();
+	void FinishCompilation();
 	void DisassembleStatement( idFile *file, int instructionPointer ) const;
-	void Disassemble( void ) const;
-	void FreeData( void );
+	void Disassemble() const;
+	void FreeData();
 
 	const char *GetFilename( int num );
 	int GetFilenum( const char *name );
@@ -575,11 +572,11 @@ public:
 
 	void SetEntity( const char *name, idEntity *ent );
 
-	statement_t *AllocStatement( void );
+	statement_t *AllocStatement();
 	statement_t &GetStatement( int index );
-	int NumStatements( void ) { return statements.Num(); }
+	int NumStatements() { return statements.Num(); }
 
-	int GetReturnedInteger( void );
+	int GetReturnedInteger();
 
 	void ReturnFloat( float value );
 	void ReturnInteger( int value );
@@ -587,7 +584,7 @@ public:
 	void ReturnString( const char *string );
 	void ReturnEntity( idEntity *ent );
 
-	int NumFilenames( void ) { return fileList.Num(); }
+	int NumFilenames() { return fileList.Num(); }
 };
 
 /*
@@ -595,7 +592,7 @@ public:
 idProgram::VariablesChecksum
 ================
 */
-ID_INLINE int idProgram::VariablesChecksum( void ) const {
+ID_INLINE int idProgram::VariablesChecksum() const {
 	return MD4_BlockChecksum( variables, numVariables );
 }
 
@@ -631,7 +628,7 @@ ID_INLINE int idProgram::GetFunctionIndex( const function_t *func ) {
 idProgram::GetReturnedInteger
 ================
 */
-ID_INLINE int idProgram::GetReturnedInteger( void ) {
+ID_INLINE int idProgram::GetReturnedInteger() {
 	return *returnDef->value.intPtr;
 }
 
@@ -697,5 +694,3 @@ idProgram::GetFilenameForStatement
 ID_INLINE const char *idProgram::GetFilenameForStatement( int index ) {
 	return GetFilename( statements[index].file );
 }
-
-#endif /* !__SCRIPT_PROGRAM_H__ */

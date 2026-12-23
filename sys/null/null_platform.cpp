@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../../renderer/tr_local.h"
 #include "../../sound/snd_local.h"
@@ -59,16 +58,16 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-void Sys_InitInput( void ) {}
+void Sys_InitInput() {}
 
-void Sys_ShutdownInput( void ) {}
+void Sys_ShutdownInput() {}
 
 void Sys_GrabMouseCursor( bool grabIt ) {}
 
-void Sys_PumpInput( void ) {}
+void Sys_PumpInput() {}
 
-char *Sys_GetClipboardData( void ) {
-	return NULL;
+char *Sys_GetClipboardData() {
+	return nullptr;
 }
 
 void Sys_SetClipboardData( const char *string ) {}
@@ -97,7 +96,7 @@ bool Sys_OpenWindow( const glimpParms_t &parms ) {
 
 void Sys_SetWindowParms( const glimpParms_t &parms ) {}
 
-void Sys_CloseWindow( void ) {}
+void Sys_CloseWindow() {}
 
 /*
 ================
@@ -106,7 +105,7 @@ Sys_GetVideoRam
 returns in megabytes
 ================
 */
-int Sys_GetVideoRam( void ) {
+int Sys_GetVideoRam() {
 	return 512;
 }
 
@@ -120,12 +119,12 @@ int Sys_GetVideoRam( void ) {
 
 class idAudioHardwareNull : public idAudioHardware {
 public:
-	virtual bool Initialize( void ) { return true; }
+	bool Initialize() override { return true; }
 
-	virtual void Write( void ) {}
+	void Write() override {}
 
-	virtual int GetNumberOfSpeakers( void ) { return NUM_SPEAKERS; }
-	virtual short *GetMixBuffer( void ) { return mixBuffer; }
+	int GetNumberOfSpeakers() override { return NUM_SPEAKERS; }
+	short *GetMixBuffer() override { return mixBuffer; }
 
 private:
 	static const int NUM_SPEAKERS = 2;
@@ -138,6 +137,6 @@ private:
 idAudioHardware::Alloc
 ================
 */
-idAudioHardware *idAudioHardware::Alloc( void ) {
+idAudioHardware *idAudioHardware::Alloc() {
 	return new idAudioHardwareNull;
 }

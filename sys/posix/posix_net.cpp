@@ -33,7 +33,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
-#include <signal.h>
+#include <csignal>
 #include <unistd.h>
 #include <fcntl.h>
 #include <sys/socket.h>
@@ -45,7 +45,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include <sys/param.h>
 #include <sys/ioctl.h>
 #include <sys/uio.h>
-#include <errno.h>
+#include <cerrno>
 #include <sys/select.h>
 #include <net/if.h>
 
@@ -57,10 +57,10 @@ idCVar net_ip( "net_ip", "localhost", CVAR_SYSTEM, "local IP address" );
 idCVar net_port(
 	"net_port", "", CVAR_SYSTEM | CVAR_INTEGER, "local IP port number" );
 
-typedef struct {
+struct net_interface {
 	unsigned int ip;
 	unsigned int mask;
-} net_interface;
+};
 
 #define MAX_INTERFACES 32
 int           num_interfaces = 0;
@@ -118,7 +118,7 @@ static bool ExtractPort( const char *src, char *buf, int bufsize, int *port ) {
 		return false;
 	}
 	*p = '\0';
-	*port = strtol( p + 1, NULL, 10 );
+	*port = strtol( p + 1, nullptr, 10 );
 	if ( ( *port == 0 && errno == EINVAL )
 		|| ( ( *port == INT_MIN || *port == INT_MAX ) && errno == ERANGE ) ) {
 		return false;
@@ -215,11 +215,6 @@ bool Sys_IsLANAddress( const netadr_t adr ) {
 	int          i;
 	unsigned int ip;
 
-#if ID_NOLANADDRESS
-	common->Printf( "Sys_IsLANAddress: ID_NOLANADDRESS\n" );
-	return false;
-#endif
-
 	if ( adr.type == NA_LOOPBACK ) {
 		return true;
 	}
@@ -276,7 +271,7 @@ bool Sys_CompareNetAdrBase( const netadr_t a, const netadr_t b ) {
 NET_InitNetworking
 ====================
 */
-void Sys_InitNetworking( void ) {
+void Sys_InitNetworking() {
 	// haven't been able to clearly pinpoint which standards or RFCs define
 	// SIOCGIFCONF, SIOCGIFADDR, SIOCGIFNETMASK ioctls it seems fairly
 	// widespread, in Linux kernel ioctl, and in BSD .. so let's assume it's
@@ -349,7 +344,7 @@ IPSocket
 ====================
 */
 static int IPSocket(
-	const char *net_interface, int port, netadr_t *bound_to = NULL ) {
+	const char *net_interface, int port, netadr_t *bound_to = nullptr ) {
 	int                newsocket;
 	struct sockaddr_in address;
 	int                i = 1;
@@ -510,7 +505,7 @@ bool idPort::GetPacketBlocking(
 
 	tv.tv_sec = timeout / 1000;
 	tv.tv_usec = ( timeout % 1000 ) * 1000;
-	ret = select( netSocket + 1, &set, NULL, NULL, &tv );
+	ret = select( netSocket + 1, &set, nullptr, nullptr, &tv );
 	if ( ret == -1 ) {
 		if ( errno == EINTR ) {
 			common->DPrintf( "idPort::GetPacketBlocking: select EINTR\n" );
@@ -761,7 +756,7 @@ int idTCP::Write( void *data, int size ) {
 		return -1;
 	}
 
-	if ( sigaction( SIGPIPE, &bak_action, NULL ) != 0 ) {
+	if ( sigaction( SIGPIPE, &bak_action, nullptr ) != 0 ) {
 		common->Printf(
 			"ERROR: idTCP::Write: failed to reset SIGPIPE handler\n" );
 		Close();

@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -103,40 +102,9 @@ bool R_CreateLightingCache( const idRenderEntityLocal *ent,
 	int size = tri->ambientSurface->numVerts * sizeof( lightingCache_t );
 	lightingCache_t *cache = (lightingCache_t *)_alloca16( size );
 
-#if 1
-
 	SIMDProcessor->CreateTextureSpaceLightVectors( &cache[0].localLightVector,
 		localLightOrigin, tri->ambientSurface->verts,
 		tri->ambientSurface->numVerts, tri->indexes, tri->numIndexes );
-
-#else
-
-	bool *used =
-		(bool *)_alloca16( tri->ambientSurface->numVerts * sizeof( used[0] ) );
-	memset( used, 0, tri->ambientSurface->numVerts * sizeof( used[0] ) );
-
-	// because the interaction may be a very small subset of the full surface,
-	// it makes sense to only deal with the verts used
-	for ( int j = 0; j < tri->numIndexes; j++ ) {
-		int i = tri->indexes[j];
-		if ( used[i] ) {
-			continue;
-		}
-		used[i] = true;
-
-		idVec3            lightDir;
-		const idDrawVert *v;
-
-		v = &tri->ambientSurface->verts[i];
-
-		lightDir = localLightOrigin - v->xyz;
-
-		cache[i].localLightVector[0] = lightDir * v->tangents[0];
-		cache[i].localLightVector[1] = lightDir * v->tangents[1];
-		cache[i].localLightVector[2] = lightDir * v->normal;
-	}
-
-#endif
 
 	vertexCache.Alloc( cache, size, &tri->lightingCache );
 	if ( !tri->lightingCache ) {
@@ -170,7 +138,7 @@ takes care of projecting the verts to infinity.
 ==================
 */
 void R_CreateVertexProgramShadowCache( srfTriangles_t *tri ) {
-	if ( tri->verts == NULL ) {
+	if ( tri->verts == nullptr ) {
 		return;
 	}
 
@@ -180,28 +148,8 @@ void R_CreateVertexProgramShadowCache( srfTriangles_t *tri ) {
 	shadowCache_t *temp = (shadowCache_t *)Mem_MallocA(
 		tri->numVerts * 2 * sizeof( shadowCache_t ), tempOnStack );
 
-#if 1
-
 	SIMDProcessor->CreateVertexProgramShadowCache(
 		&temp->xyz, tri->verts, tri->numVerts );
-
-#else
-
-	int               numVerts = tri->numVerts;
-	const idDrawVert *verts = tri->verts;
-	for ( int i = 0; i < numVerts; i++ ) {
-		const float *v = verts[i].xyz.ToFloatPtr();
-		temp[i * 2 + 0].xyz[0] = v[0];
-		temp[i * 2 + 1].xyz[0] = v[0];
-		temp[i * 2 + 0].xyz[1] = v[1];
-		temp[i * 2 + 1].xyz[1] = v[1];
-		temp[i * 2 + 0].xyz[2] = v[2];
-		temp[i * 2 + 1].xyz[2] = v[2];
-		temp[i * 2 + 0].xyz[3] = 1.0f; // on the model surface
-		temp[i * 2 + 1].xyz[3] = 0.0f; // will be projected to infinity
-	}
-
-#endif
 
 	vertexCache.Alloc(
 		temp, tri->numVerts * 2 * sizeof( shadowCache_t ), &tri->shadowCache );
@@ -339,52 +287,9 @@ static void R_SpecularTexGen(
 	int     size = tri->numVerts * sizeof( idVec4 );
 	idVec4 *texCoords = (idVec4 *)_alloca16( size );
 
-#if 1
-
 	SIMDProcessor->CreateSpecularTextureCoords( texCoords, localLightOrigin,
 		localViewOrigin, tri->verts, tri->numVerts, tri->indexes,
 		tri->numIndexes );
-
-#else
-
-	bool *used = (bool *)_alloca16( tri->numVerts * sizeof( used[0] ) );
-	memset( used, 0, tri->numVerts * sizeof( used[0] ) );
-
-	// because the interaction may be a very small subset of the full surface,
-	// it makes sense to only deal with the verts used
-	for ( int j = 0; j < tri->numIndexes; j++ ) {
-		int i = tri->indexes[j];
-		if ( used[i] ) {
-			continue;
-		}
-		used[i] = true;
-
-		float ilength;
-
-		const idDrawVert *v = &tri->verts[i];
-
-		idVec3 lightDir = localLightOrigin - v->xyz;
-		idVec3 viewDir = localViewOrigin - v->xyz;
-
-		ilength = idMath::RSqrt( lightDir * lightDir );
-		lightDir[0] *= ilength;
-		lightDir[1] *= ilength;
-		lightDir[2] *= ilength;
-
-		ilength = idMath::RSqrt( viewDir * viewDir );
-		viewDir[0] *= ilength;
-		viewDir[1] *= ilength;
-		viewDir[2] *= ilength;
-
-		lightDir += viewDir;
-
-		texCoords[i][0] = lightDir * v->tangents[0];
-		texCoords[i][1] = lightDir * v->tangents[1];
-		texCoords[i][2] = lightDir * v->normal;
-		texCoords[i][3] = 1;
-	}
-
-#endif
 
 	surf->dynamicTexCoords = vertexCache.AllocFrameTemp( texCoords, size );
 }
@@ -537,7 +442,7 @@ viewLight_t *R_SetLightDefViewLight( idRenderLightLocal *light ) {
 	vLight->lightShader = light->lightShader;
 
 	// allocated and evaluated in R_AddLightSurfaces
-	vLight->shaderRegisters = NULL;
+	vLight->shaderRegisters = nullptr;
 
 	// link the view light
 	vLight->next = tr.viewDef->viewLights;
@@ -657,7 +562,7 @@ void idRenderWorldLocal::CreateLightDefInteractions(
 				// but it is assumed that there will be less lights in an area
 				// than models so the entity chains should be somewhat shorter
 				// (they tend to be fairly close).
-				for ( inter = edef->firstInteraction; inter != NULL;
+				for ( inter = edef->firstInteraction; inter != nullptr;
 					inter = inter->entityNext ) {
 					if ( inter->lightDef == ldef ) {
 						break;
@@ -666,7 +571,7 @@ void idRenderWorldLocal::CreateLightDefInteractions(
 
 				// if we already have an interaction, we don't need to do
 				// anything
-				if ( inter != NULL ) {
+				if ( inter != nullptr ) {
 					// if this entity wasn't in view already, the scissor rect
 					// will be empty, so it will only be used for shadow casting
 					if ( !inter->IsEmpty() ) {
@@ -742,7 +647,7 @@ void R_LinkLightSurf( const drawSurf_t **link, const srfTriangles_t *tri,
 
 	if ( !shader ) {
 		// shadows won't have a shader
-		drawSurf->shaderRegisters = NULL;
+		drawSurf->shaderRegisters = nullptr;
 	} else {
 		// process the shader expressions for conditionals / color / texcoords
 		const float *constRegs = shader->ConstantRegisters();
@@ -958,7 +863,7 @@ Create any new interactions needed between the viewLights
 and the viewEntitys due to game movement
 =================
 */
-void R_AddLightSurfaces( void ) {
+void R_AddLightSurfaces() {
 	viewLight_t        *vLight;
 	idRenderLightLocal *light;
 	viewLight_t       **ptr;
@@ -1063,15 +968,6 @@ void R_AddLightSurfaces( void ) {
 			}
 		}
 
-#if 0
-		// this never happens, because CullLightByPortals() does a more precise job
-		if ( vLight->scissorRect.IsEmpty() ) {
-			// this light doesn't touch anything on screen, so remove it from the list
-			*ptr = vLight->next;
-			continue;
-		}
-#endif
-
 		// this one stays on the list
 		ptr = &vLight->next;
 
@@ -1149,8 +1045,8 @@ void R_AddLightSurfaces( void ) {
 				vertexCache.Touch( tri->indexCache );
 			}
 
-			R_LinkLightSurf( &vLight->globalShadows, tri, NULL, light, NULL,
-				vLight->scissorRect, true /* FIXME? */ );
+			R_LinkLightSurf( &vLight->globalShadows, tri, nullptr, light,
+				nullptr, vLight->scissorRect, true /* FIXME? */ );
 		}
 	}
 }
@@ -1176,7 +1072,7 @@ bool R_IssueEntityDefCallback( idRenderEntityLocal *def ) {
 	if ( tr.viewDef ) {
 		update = def->parms.callback( &def->parms, &tr.viewDef->renderView );
 	} else {
-		update = def->parms.callback( &def->parms, NULL );
+		update = def->parms.callback( &def->parms, nullptr );
 	}
 
 	if ( !def->parms.hModel ) {
@@ -1232,7 +1128,7 @@ idRenderModel *R_EntityDefDynamicModel( idRenderEntityLocal *def ) {
 	}
 
 	if ( model->IsDynamicModel() == DM_STATIC ) {
-		def->dynamicModel = NULL;
+		def->dynamicModel = nullptr;
 		def->dynamicModelFrameCount = 0;
 		return model;
 	}
@@ -1347,10 +1243,11 @@ void R_AddDrawSurf( const srfTriangles_t *tri, const viewEntity_t *space,
 		}
 		tr.viewDef->drawSurfs = (drawSurf_t **)R_FrameAlloc(
 			tr.viewDef->maxDrawSurfs * sizeof( tr.viewDef->drawSurfs[0] ) );
-		if ( count > 0 )
+		if ( count > 0 ) {
 			// XXX null pointer passed as argument 2, which is declared to never
 			// be null
 			memcpy( tr.viewDef->drawSurfs, old, count );
+		}
 	}
 	tr.viewDef->drawSurfs[tr.viewDef->numDrawSurfs] = drawSurf;
 	tr.viewDef->numDrawSurfs++;
@@ -1427,7 +1324,7 @@ void R_AddDrawSurf( const srfTriangles_t *tri, const viewEntity_t *space,
 	}
 
 	// check for gui surfaces
-	idUserInterface *gui = NULL;
+	idUserInterface *gui = nullptr;
 
 	if ( !space->entityDef ) {
 		gui = shader->GlobalGui();
@@ -1436,7 +1333,7 @@ void R_AddDrawSurf( const srfTriangles_t *tri, const viewEntity_t *space,
 		if ( guiNum >= 0 && guiNum < MAX_RENDERENTITY_GUI ) {
 			gui = renderEntity->gui[guiNum];
 		}
-		if ( gui == NULL ) {
+		if ( gui == nullptr ) {
 			gui = shader->GlobalGui();
 		}
 	}
@@ -1621,7 +1518,7 @@ shadows are generated, since dynamic models will typically be lit by
 two or more lights.
 ===================
 */
-void R_AddModelSurfaces( void ) {
+void R_AddModelSurfaces() {
 	viewEntity_t  *vEntity;
 	idInteraction *inter, *next;
 	idRenderModel *model;
@@ -1683,7 +1580,7 @@ void R_AddModelSurfaces( void ) {
 		// add the ambient surface if it has a visible rectangle
 		if ( !vEntity->scissorRect.IsEmpty() ) {
 			model = R_EntityDefDynamicModel( vEntity->entityDef );
-			if ( model == NULL || model->NumSurfaces() <= 0 ) {
+			if ( model == nullptr || model->NumSurfaces() <= 0 ) {
 				if ( vEntity->entityDef->parms.timeGroup ) {
 					tr.viewDef->floatTime = oldFloatTime;
 					tr.viewDef->renderView.time = oldTime;
@@ -1704,7 +1601,7 @@ void R_AddModelSurfaces( void ) {
 		if ( tr.viewDef->isXraySubview ) {
 			if ( vEntity->entityDef->parms.xrayIndex == 2 ) {
 				for ( inter = vEntity->entityDef->firstInteraction;
-					inter != NULL && !inter->IsEmpty(); inter = next ) {
+					inter != nullptr && !inter->IsEmpty(); inter = next ) {
 					next = inter->entityNext;
 					if ( inter->lightDef->viewCount != tr.viewCount ) {
 						continue;
@@ -1716,7 +1613,7 @@ void R_AddModelSurfaces( void ) {
 			// all empty interactions are at the end of the list so once the
 			// first is encountered all the remaining interactions are empty
 			for ( inter = vEntity->entityDef->firstInteraction;
-				inter != NULL && !inter->IsEmpty(); inter = next ) {
+				inter != nullptr && !inter->IsEmpty(); inter = next ) {
 				next = inter->entityNext;
 
 				// skip any lights that aren't currently visible
@@ -1742,7 +1639,7 @@ void R_AddModelSurfaces( void ) {
 R_RemoveUnecessaryViewLights
 =====================
 */
-void R_RemoveUnecessaryViewLights( void ) {
+void R_RemoveUnecessaryViewLights() {
 	viewLight_t *vLight;
 
 	// go through each visible light
@@ -1752,8 +1649,8 @@ void R_RemoveUnecessaryViewLights( void ) {
 		// draws
 		if ( !vLight->localInteractions && !vLight->globalInteractions
 			&& !vLight->translucentInteractions ) {
-			vLight->localShadows = NULL;
-			vLight->globalShadows = NULL;
+			vLight->localShadows = nullptr;
+			vLight->globalShadows = nullptr;
 		}
 	}
 

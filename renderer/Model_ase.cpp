@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Model_ase.h"
 
@@ -56,7 +55,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 	}
 
 // working variables used during parsing
-typedef struct {
+struct ase_t {
 	const char *buffer;
 	const char *curpos;
 	int         len;
@@ -70,28 +69,31 @@ typedef struct {
 	aseMaterial_t *currentMaterial;
 	int            currentFace;
 	int            currentVertex;
-} ase_t;
+};
 
 static ase_t ase;
 
-static aseMesh_t *ASE_GetCurrentMesh( void ) {
+static aseMesh_t *ASE_GetCurrentMesh() {
 	return ase.currentMesh;
 }
 
 static int CharIsTokenDelimiter( int ch ) {
-	if ( ch <= 32 )
+	if ( ch <= 32 ) {
 		return 1;
+	}
 	return 0;
 }
 
 static int ASE_GetToken( bool restOfLine ) {
 	int i = 0;
 
-	if ( ase.buffer == 0 )
+	if ( ase.buffer == nullptr ) {
 		return 0;
+	}
 
-	if ( ( ase.curpos - ase.buffer ) == ase.len )
+	if ( ( ase.curpos - ase.buffer ) == ase.len ) {
 		return 0;
+	}
 
 	// skip over crap
 	while (
@@ -126,18 +128,20 @@ static void ASE_ParseBracedBlock( void ( *parser )( const char *token ) ) {
 			indent++;
 		} else if ( !strcmp( ase.token, "}" ) ) {
 			--indent;
-			if ( indent == 0 )
+			if ( indent == 0 ) {
 				break;
-			else if ( indent < 0 )
+			} else if ( indent < 0 ) {
 				common->Error( "Unexpected '}'" );
+			}
 		} else {
-			if ( parser )
+			if ( parser ) {
 				parser( ase.token );
+			}
 		}
 	}
 }
 
-static void ASE_SkipEnclosingBraces( void ) {
+static void ASE_SkipEnclosingBraces() {
 	int indent = 0;
 
 	while ( ASE_GetToken( false ) ) {
@@ -145,15 +149,16 @@ static void ASE_SkipEnclosingBraces( void ) {
 			indent++;
 		} else if ( !strcmp( ase.token, "}" ) ) {
 			indent--;
-			if ( indent == 0 )
+			if ( indent == 0 ) {
 				break;
-			else if ( indent < 0 )
+			} else if ( indent < 0 ) {
 				common->Error( "Unexpected '}'" );
+			}
 		}
 	}
 }
 
-static void ASE_SkipRestOfLine( void ) {
+static void ASE_SkipRestOfLine() {
 	ASE_GetToken( true );
 }
 
@@ -671,7 +676,7 @@ static void ASE_KeyGEOMOBJECT( const char *token ) {
 	}
 }
 
-void ASE_ParseGeomObject( void ) {
+void ASE_ParseGeomObject() {
 	aseObject_t *object;
 
 	VERBOSE( ( "GEOMOBJECT" ) );
@@ -705,7 +710,7 @@ aseModel_t *ASE_Parse( const char *buffer, bool verbose ) {
 	ase.buffer = buffer;
 	ase.len = strlen( buffer );
 	ase.curpos = ase.buffer;
-	ase.currentObject = NULL;
+	ase.currentObject = nullptr;
 
 	// NOTE: using new operator because aseModel_t contains idList class objects
 	ase.model = new aseModel_t;
@@ -752,7 +757,7 @@ aseModel_t *ASE_Load( const char *fileName ) {
 
 	fileSystem->ReadFile( fileName, (void **)&buf, &timeStamp );
 	if ( !buf ) {
-		return NULL;
+		return nullptr;
 	}
 
 	ase = ASE_Parse( buf, false );

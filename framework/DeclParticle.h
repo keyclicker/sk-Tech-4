@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __DECLPARTICLE_H__
-#define __DECLPARTICLE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -45,8 +44,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idParticleParm {
 public:
-	idParticleParm( void ) {
-		table = NULL;
+	idParticleParm() {
+		table = nullptr;
 		from = to = 0.0f;
 	}
 
@@ -58,41 +57,41 @@ public:
 	float Integrate( float frac, idRandom &rand ) const;
 };
 
-typedef enum {
+enum prtDistribution_t {
 	PDIST_RECT,     // ( sizeX sizeY sizeZ )
 	PDIST_CYLINDER, // ( sizeX sizeY sizeZ )
 	PDIST_SPHERE    // ( sizeX sizeY sizeZ ringFraction )
 	             // a ringFraction of zero allows the entire sphere, 0.9 would
 	             // only allow the outer 10% of the sphere
-} prtDistribution_t;
+};
 
-typedef enum {
+enum prtDirection_t {
 	PDIR_CONE, // parm0 is the solid cone angle
 
 	// direction is relative to offset from origin, parm0 is an upward bias
 	PDIR_OUTWARD
-} prtDirection_t;
+};
 
-typedef enum {
+enum prtCustomPth_t {
 	PPATH_STANDARD,
 	PPATH_HELIX, // ( sizeX sizeY sizeZ radialSpeed climbSpeed )
 	PPATH_FLIES,
 	PPATH_ORBIT,
 	PPATH_DRIP
-} prtCustomPth_t;
+};
 
-typedef enum {
+enum prtOrientation_t {
 	POR_VIEW,
 	POR_AIMED, // angle and aspect are disregarded
 	POR_X,
 	POR_Y,
 	POR_Z
-} prtOrientation_t;
+};
 
-typedef struct renderEntity_s renderEntity_t;
-typedef struct renderView_s   renderView_t;
+struct renderEntity_t;
+struct renderView_t;
 
-typedef struct {
+struct particleGen_t {
 	const renderEntity_t *renderEnt; // for shaderParms, etc
 	const renderView_t   *renderView;
 	int                   index; // particle number in the system
@@ -111,15 +110,15 @@ typedef struct {
 
 	// set by ParticleTexCoords, used to make the cross faded version
 	float animationFrameFrac;
-} particleGen_t;
+};
 
 //
 // single particle stage
 //
 class idParticleStage {
 public:
-	idParticleStage( void );
-	virtual ~idParticleStage( void ) {}
+	idParticleStage();
+	virtual ~idParticleStage() = default;
 
 	void Default();
 
@@ -234,19 +233,19 @@ public:
 //
 class idDeclParticle : public idDecl {
 public:
-	virtual size_t Size( void ) const;
-	virtual const char *DefaultDefinition( void ) const;
-	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
+	size_t Size() const override;
+	const char *DefaultDefinition() const override;
+	bool Parse( const char *text, const int textLength ) override;
+	void FreeData() override;
 
-	bool Save( const char *fileName = NULL );
+	bool Save( const char *fileName = nullptr );
 
 	idList<idParticleStage *> stages;
 	idBounds                  bounds;
 	float                     depthHack;
 
 private:
-	bool RebuildTextSource( void );
+	bool RebuildTextSource();
 	void GetStageBounds( idParticleStage *stage );
 	idParticleStage *ParseParticleStage( idLexer &src );
 	void ParseParms( idLexer &src, float *parms, int maxParms );
@@ -254,5 +253,3 @@ private:
 	void WriteStage( idFile *f, idParticleStage *stage );
 	void WriteParticleParm( idFile *f, idParticleParm *parm, const char *name );
 };
-
-#endif /* !__DECLPARTICLE_H__ */

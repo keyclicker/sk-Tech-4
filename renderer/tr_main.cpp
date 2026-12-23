@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -200,7 +199,7 @@ void R_ShowColoredScreenRect( const idScreenRect &rect, int colorIndex ) {
 R_ToggleSmpFrame
 ====================
 */
-void R_ToggleSmpFrame( void ) {
+void R_ToggleSmpFrame() {
 	if ( r_lockSurfaces.GetBool() ) {
 		return;
 	}
@@ -235,7 +234,7 @@ void R_ToggleSmpFrame( void ) {
 R_ShutdownFrameData
 =====================
 */
-void R_ShutdownFrameData( void ) {
+void R_ShutdownFrameData() {
 	frameData_t        *frame;
 	frameMemoryBlock_t *block;
 
@@ -253,7 +252,7 @@ void R_ShutdownFrameData( void ) {
 		Mem_Free16( block );
 	}
 	Mem_Free( frame );
-	frameData = NULL;
+	frameData = nullptr;
 }
 
 /*
@@ -261,7 +260,7 @@ void R_ShutdownFrameData( void ) {
 R_InitFrameData
 =====================
 */
-void R_InitFrameData( void ) {
+void R_InitFrameData() {
 	int                 size;
 	frameData_t        *frame;
 	frameMemoryBlock_t *block;
@@ -277,7 +276,7 @@ void R_InitFrameData( void ) {
 	}
 	block->size = size;
 	block->used = 0;
-	block->next = NULL;
+	block->next = nullptr;
 	frame->memory = block;
 	frame->memoryHighwater = 0;
 
@@ -289,7 +288,7 @@ void R_InitFrameData( void ) {
 R_CountFrameData
 ================
 */
-int R_CountFrameData( void ) {
+int R_CountFrameData() {
 	frameData_t        *frame;
 	frameMemoryBlock_t *block;
 	int                 count;
@@ -411,7 +410,7 @@ void *R_FrameAlloc( int bytes ) {
 		}
 		block->size = size;
 		block->used = 0;
-		block->next = NULL;
+		block->next = nullptr;
 		frame->alloc->next = block;
 	}
 
@@ -776,19 +775,6 @@ myGlMultMatrix
 ==========================
 */
 void myGlMultMatrix( const float a[16], const float b[16], float out[16] ) {
-#if 0
-	int		i, j;
-
-	for ( i = 0 ; i < 4 ; i++ ) {
-		for ( j = 0 ; j < 4 ; j++ ) {
-			out[ i * 4 + j ] =
-				a [ i * 4 + 0 ] * b [ 0 * 4 + j ]
-				+ a [ i * 4 + 1 ] * b [ 1 * 4 + j ]
-				+ a [ i * 4 + 2 ] * b [ 2 * 4 + j ]
-				+ a [ i * 4 + 3 ] * b [ 3 * 4 + j ];
-		}
-	}
-#else
 	out[0 * 4 + 0] = a[0 * 4 + 0] * b[0 * 4 + 0] + a[0 * 4 + 1] * b[1 * 4 + 0]
 		+ a[0 * 4 + 2] * b[2 * 4 + 0] + a[0 * 4 + 3] * b[3 * 4 + 0];
 	out[0 * 4 + 1] = a[0 * 4 + 0] * b[0 * 4 + 1] + a[0 * 4 + 1] * b[1 * 4 + 1]
@@ -821,7 +807,6 @@ void myGlMultMatrix( const float a[16], const float b[16], float out[16] ) {
 		+ a[3 * 4 + 2] * b[2 * 4 + 2] + a[3 * 4 + 3] * b[3 * 4 + 2];
 	out[3 * 4 + 3] = a[3 * 4 + 0] * b[0 * 4 + 3] + a[3 * 4 + 1] * b[1 * 4 + 3]
 		+ a[3 * 4 + 2] * b[2 * 4 + 3] + a[3 * 4 + 3] * b[3 * 4 + 3];
-#endif
 }
 
 /*
@@ -909,7 +894,7 @@ R_SetupProjection
 This uses the "infinite far z" trick
 ===============
 */
-void R_SetupProjection( void ) {
+void R_SetupProjection() {
 	float           xmin, xmax, ymin, ymax;
 	float           width, height;
 	float           zNear;
@@ -984,7 +969,7 @@ Setup that culling frustum planes for the current view
 FIXME: derive from modelview matrix times projection matrix
 =================
 */
-static void R_SetupViewFrustum( void ) {
+static void R_SetupViewFrustum() {
 	int   i;
 	float xs, xc;
 	float ang;
@@ -1039,7 +1024,7 @@ static void R_SetupViewFrustum( void ) {
 R_ConstrainViewFrustum
 ===================
 */
-static void R_ConstrainViewFrustum( void ) {
+static void R_ConstrainViewFrustum() {
 	idBounds bounds;
 
 	// constrain the view frustum to the total bounds of all visible lights and
@@ -1095,7 +1080,7 @@ static int R_QsortSurfaces( const void *a, const void *b ) {
 R_SortDrawSurfs
 =================
 */
-static void R_SortDrawSurfs( void ) {
+static void R_SortDrawSurfs() {
 	// sort the drawsurfs by sort type, then orientation, then shader
 	qsort( tr.viewDef->drawSurfs, tr.viewDef->numDrawSurfs,
 		sizeof( tr.viewDef->drawSurfs[0] ), R_QsortSurfaces );
@@ -1144,8 +1129,7 @@ void R_RenderView( viewDef_t *parms ) {
 
 	// identify all the visible portalAreas, and the entityDefs and
 	// lightDefs that are in them and pass culling.
-	static_cast<idRenderWorldLocal *>( parms->renderWorld )
-		->FindViewLightsAndEntities();
+	parms->renderWorld->FindViewLightsAndEntities();
 
 	// constrain the view frustum to the view lights and entities
 	R_ConstrainViewFrustum();
@@ -1178,8 +1162,7 @@ void R_RenderView( viewDef_t *parms ) {
 
 	// write everything needed to the demo file
 	if ( session->writeDemo ) {
-		static_cast<idRenderWorldLocal *>( parms->renderWorld )
-			->WriteVisibleDefs( tr.viewDef );
+		parms->renderWorld->WriteVisibleDefs( tr.viewDef );
 	}
 
 	// add the rendering commands for this viewDef

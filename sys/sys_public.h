@@ -34,8 +34,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
-#ifndef __SYS_PUBLIC__
-#define __SYS_PUBLIC__
+#pragma once
 
 /*
 ==============================================================================
@@ -74,13 +73,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define PATHSEPERATOR_STR  "/"
 #define PATHSEPERATOR_CHAR '/'
 
-#define __cdecl
-#define ASSERT assert
-
 #define ID_INLINE inline
-#define ID_STATIC_TEMPLATE
-
-#define assertmem( x, y )
 
 #define THREAD_RETURN_TYPE void *
 
@@ -94,13 +87,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define ID_GAME_API
 #endif
 
-#ifdef __GNUC__
 #define id_attribute( x ) __attribute__( x )
-#else
-#define id_attribute( x )
-#endif
 
-typedef enum {
+enum cpuid_t {
 	CPUID_NONE = 0x00000,
 	CPUID_UNSUPPORTED = 0x00001, // unsupported (386/486)
 	CPUID_GENERIC = 0x00002,     // unrecognized processor
@@ -125,31 +114,31 @@ typedef enum {
 
 	// Denormals-Are-Zero mode (denormal source operands are set to zero)
 	CPUID_DAZ = 0x08000
-} cpuid_t;
+};
 
-typedef enum {
+enum fpuExceptions_t {
 	FPU_EXCEPTION_INVALID_OPERATION = 1,
 	FPU_EXCEPTION_DENORMALIZED_OPERAND = 2,
 	FPU_EXCEPTION_DIVIDE_BY_ZERO = 4,
 	FPU_EXCEPTION_NUMERIC_OVERFLOW = 8,
 	FPU_EXCEPTION_NUMERIC_UNDERFLOW = 16,
 	FPU_EXCEPTION_INEXACT_RESULT = 32
-} fpuExceptions_t;
+};
 
-typedef enum {
+enum fpuPrecision_t {
 	FPU_PRECISION_SINGLE = 0,
 	FPU_PRECISION_DOUBLE = 1,
 	FPU_PRECISION_DOUBLE_EXTENDED = 2
-} fpuPrecision_t;
+};
 
-typedef enum {
+enum fpuRounding_t {
 	FPU_ROUNDING_TO_NEAREST = 0,
 	FPU_ROUNDING_DOWN = 1,
 	FPU_ROUNDING_UP = 2,
 	FPU_ROUNDING_TO_ZERO = 3
-} fpuRounding_t;
+};
 
-typedef enum {
+enum joystickAxis_t {
 	AXIS_SIDE,
 	AXIS_FORWARD,
 	AXIS_UP,
@@ -157,9 +146,9 @@ typedef enum {
 	AXIS_YAW,
 	AXIS_PITCH,
 	MAX_JOYSTICK_AXIS
-} joystickAxis_t;
+};
 
-typedef enum {
+enum sysEventType_t {
 	SE_NONE,  // evTime is still valid
 	SE_KEY,   // evValue is a key code, evValue2 is the down flag
 	SE_CHAR,  // evValue is an ascii char
@@ -169,9 +158,9 @@ typedef enum {
 	SE_JOYSTICK_AXIS,
 
 	SE_CONSOLE // evPtr is a char*, from typing something at a non-game console
-} sysEventType_t;
+};
 
-typedef enum {
+enum sys_mEvents {
 	M_ACTION1,
 	M_ACTION2,
 	M_ACTION3,
@@ -183,17 +172,17 @@ typedef enum {
 	M_DELTAX,
 	M_DELTAY,
 	M_DELTAZ
-} sys_mEvents;
+};
 
-typedef struct sysEvent_s {
+struct sysEvent_t {
 	sysEventType_t evType;
 	int            evValue;
 	int            evValue2;
 	int   evPtrLength; // bytes of data pointed to by evPtr, for journaling
 	void *evPtr;       // this must be manually freed if not NULL
-} sysEvent_t;
+};
 
-typedef struct sysMemoryStats_s {
+struct sysMemoryStats_t {
 	int memoryLoad;
 	int totalPhysical;
 	int availPhysical;
@@ -202,23 +191,23 @@ typedef struct sysMemoryStats_s {
 	int totalVirtual;
 	int availVirtual;
 	int availExtendedVirtual;
-} sysMemoryStats_t;
+};
 
-typedef uintptr_t address_t;
+using address_t = uintptr_t;
 
 // for Sys_ListFiles
 template<class type>
 class idList;
 
-void Sys_Init( void );
-void Sys_Shutdown( void );
+void Sys_Init();
+void Sys_Shutdown();
 void Sys_Error( const char *error, ... );
-void Sys_Quit( void );
+void Sys_Quit();
 
-bool Sys_AlreadyRunning( void );
+bool Sys_AlreadyRunning();
 
 // note that this isn't journaled...
-char *Sys_GetClipboardData( void );
+char *Sys_GetClipboardData();
 void Sys_SetClipboardData( const char *string );
 
 // will go to the various text consoles
@@ -250,24 +239,24 @@ void Sys_Sleep( int msec );
 
 // Sys_Milliseconds should only be used for profiling purposes,
 // any game related timing information should come from event timestamps
-int Sys_Milliseconds( void );
+int Sys_Milliseconds();
 
 // for accurate performance testing
-double Sys_GetClockTicks( void );
-double Sys_ClockTicksPerSecond( void );
+double Sys_GetClockTicks();
+double Sys_ClockTicksPerSecond();
 
 // returns a selection of the CPUID_* flags
-cpuid_t Sys_GetProcessorId( void );
-const char *Sys_GetProcessorString( void );
+cpuid_t Sys_GetProcessorId();
+const char *Sys_GetProcessorString();
 
 // returns true if the FPU stack is empty
-bool Sys_FPU_StackIsEmpty( void );
+bool Sys_FPU_StackIsEmpty();
 
 // empties the FPU stack
-void Sys_FPU_ClearStack( void );
+void Sys_FPU_ClearStack();
 
 // returns the FPU state as a string
-const char *Sys_FPU_GetState( void );
+const char *Sys_FPU_GetState();
 
 // enables the given FPU exceptions
 void Sys_FPU_EnableExceptions( int exceptions );
@@ -285,10 +274,10 @@ void Sys_FPU_SetFTZ( bool enable );
 void Sys_FPU_SetDAZ( bool enable );
 
 // returns amount of system ram
-int Sys_GetSystemRam( void );
+int Sys_GetSystemRam();
 
 // returns amount of video ram
-int Sys_GetVideoRam( void );
+int Sys_GetVideoRam();
 
 // returns amount of drive space in path
 int Sys_GetDriveFreeSpace( const char *path );
@@ -310,7 +299,7 @@ const char *Sys_GetCallStackStr(
 	const address_t *callStack, const int callStackSize );
 const char *Sys_GetCallStackCurStr( int depth );
 const char *Sys_GetCallStackCurAddressStr( int depth );
-void Sys_ShutdownSymbols( void );
+void Sys_ShutdownSymbols();
 
 // DLL loading, the path should be a fully qualified OS path to the DLL file to
 // be loaded
@@ -319,16 +308,16 @@ void *Sys_DLL_GetProcAddress( uintptr_t dllHandle, const char *procName );
 void Sys_DLL_Unload( uintptr_t dllHandle );
 
 // event generation
-void Sys_GenerateEvents( void );
-sysEvent_t Sys_GetEvent( void );
-void Sys_ClearEvents( void );
+void Sys_GenerateEvents();
+sysEvent_t Sys_GetEvent();
+void Sys_ClearEvents();
 
 // input is tied to windows, so it needs to be started up and shut down whenever
 // the main window is recreated
-void Sys_InitInput( void );
-void Sys_ShutdownInput( void );
-void Sys_InitScanTable( void );
-const unsigned char *Sys_GetScanTable( void );
+void Sys_InitInput();
+void Sys_ShutdownInput();
+void Sys_InitScanTable();
+const unsigned char *Sys_GetScanTable();
 unsigned char Sys_GetConsoleKey( bool shifted );
 // map a scancode key to a char
 // does nothing on win32, as SE_KEY == SE_CHAR there
@@ -336,14 +325,14 @@ unsigned char Sys_GetConsoleKey( bool shifted );
 unsigned char Sys_MapCharForKey( int key );
 
 // keyboard input polling
-int Sys_PollKeyboardInputEvents( void );
+int Sys_PollKeyboardInputEvents();
 int Sys_ReturnKeyboardInputEvent( const int n, int &ch, bool &state );
-void Sys_EndKeyboardInputEvents( void );
+void Sys_EndKeyboardInputEvents();
 
 // mouse input polling
-int Sys_PollMouseInputEvents( void );
+int Sys_PollMouseInputEvents();
 int Sys_ReturnMouseInputEvent( const int n, int &action, int &value );
-void Sys_EndMouseInputEvents( void );
+void Sys_EndMouseInputEvents();
 
 // when the console is down, or the game is about to perform a lengthy
 // operation like map loading, the system can release the mouse cursor
@@ -351,17 +340,17 @@ void Sys_EndMouseInputEvents( void );
 void Sys_GrabMouseCursor( bool grabIt );
 
 void Sys_ShowWindow( bool show );
-bool Sys_IsWindowVisible( void );
+bool Sys_IsWindowVisible();
 void Sys_ShowConsole( int visLevel, bool quitOnClose );
 
 void Sys_Mkdir( const char *path );
 ID_TIME_T Sys_FileTimeStamp( FILE *fp );
 // NOTE: do we need to guarantee the same output on all platforms?
 const char *Sys_TimeStampToStr( ID_TIME_T timeStamp );
-const char *Sys_DefaultCDPath( void );
-const char *Sys_DefaultBasePath( void );
-const char *Sys_DefaultSavePath( void );
-const char *Sys_EXEPath( void );
+const char *Sys_DefaultCDPath();
+const char *Sys_DefaultBasePath();
+const char *Sys_DefaultSavePath();
+const char *Sys_EXEPath();
 
 // use fs_debug to verbose Sys_ListFiles
 // returns -1 if directory was not found (the list is cleared)
@@ -373,7 +362,7 @@ int Sys_ListFiles(
 void Sys_SetFatalError( const char *error );
 
 // display perference dialog
-void Sys_DoPreferences( void );
+void Sys_DoPreferences();
 
 /*
 ==============================================================
@@ -383,18 +372,18 @@ void Sys_DoPreferences( void );
 ==============================================================
 */
 
-typedef enum {
+enum netadrtype_t {
 	NA_BAD, // an address lookup failed
 	NA_LOOPBACK,
 	NA_BROADCAST,
 	NA_IP
-} netadrtype_t;
+};
 
-typedef struct {
+struct netadr_t {
 	netadrtype_t   type;
 	unsigned char  ip[4];
 	unsigned short port;
-} netadr_t;
+};
 
 #define PORT_ANY -1
 
@@ -405,8 +394,8 @@ public:
 
 	// if the InitForPort fails, the idPort.port field will remain 0
 	bool InitForPort( int portNumber );
-	int GetPort( void ) const { return bound_to.port; }
-	netadr_t GetAdr( void ) const { return bound_to; }
+	int GetPort() const { return bound_to.port; }
+	netadr_t GetAdr() const { return bound_to; }
 	void Close();
 
 	bool GetPacket( netadr_t &from, void *data, int &size, int maxSize );
@@ -455,8 +444,8 @@ const char *Sys_NetAdrToString( const netadr_t a );
 bool Sys_IsLANAddress( const netadr_t a );
 bool Sys_CompareNetAdrBase( const netadr_t a, const netadr_t b );
 
-void Sys_InitNetworking( void );
-void Sys_ShutdownNetworking( void );
+void Sys_InitNetworking();
+void Sys_ShutdownNetworking();
 
 /*
 ==============================================================
@@ -466,19 +455,19 @@ void Sys_ShutdownNetworking( void );
 ==============================================================
 */
 
-typedef THREAD_RETURN_TYPE ( *xthread_t )( void * );
+using xthread_t = THREAD_RETURN_TYPE ( * )( void * );
 
-typedef enum {
+enum xthreadPriority {
 	THREAD_NORMAL,
 	THREAD_ABOVE_NORMAL,
 	THREAD_HIGHEST
-} xthreadPriority;
+};
 
-typedef struct {
+struct xthreadInfo {
 	const char *name;
 	intptr_t    threadHandle;
 	size_t      threadId;
-} xthreadInfo;
+};
 
 const int           MAX_THREADS = 10;
 extern xthreadInfo *g_threads[MAX_THREADS];
@@ -491,7 +480,7 @@ void Sys_DestroyThread( xthreadInfo &info ); // sets threadHandle back to 0
 
 // find the name of the calling thread
 // if index != NULL, set the index in g_threads array (use -1 for "main" thread)
-const char *Sys_GetThreadName( int *index = 0 );
+const char *Sys_GetThreadName( int *index = nullptr );
 
 const int MAX_CRITICAL_SECTIONS = 4;
 
@@ -531,12 +520,12 @@ public:
 		id_attribute( ( format( printf, 2, 3 ) ) ) = 0;
 	virtual void DebugVPrintf( const char *fmt, va_list arg ) = 0;
 
-	virtual double GetClockTicks( void ) = 0;
-	virtual double ClockTicksPerSecond( void ) = 0;
-	virtual cpuid_t GetProcessorId( void ) = 0;
-	virtual const char *GetProcessorString( void ) = 0;
-	virtual const char *FPU_GetState( void ) = 0;
-	virtual bool FPU_StackIsEmpty( void ) = 0;
+	virtual double GetClockTicks() = 0;
+	virtual double ClockTicksPerSecond() = 0;
+	virtual cpuid_t GetProcessorId() = 0;
+	virtual const char *GetProcessorString() = 0;
+	virtual const char *FPU_GetState() = 0;
+	virtual bool FPU_StackIsEmpty() = 0;
 	virtual void FPU_SetFTZ( bool enable ) = 0;
 	virtual void FPU_SetDAZ( bool enable ) = 0;
 
@@ -550,7 +539,7 @@ public:
 	virtual const char *GetCallStackStr(
 		const address_t *callStack, const int callStackSize ) = 0;
 	virtual const char *GetCallStackCurStr( int depth ) = 0;
-	virtual void ShutdownSymbols( void ) = 0;
+	virtual void ShutdownSymbols() = 0;
 
 	virtual uintptr_t DLL_Load( const char *dllName ) = 0;
 	virtual void *DLL_GetProcAddress(
@@ -567,5 +556,3 @@ public:
 };
 
 extern idSys *sys;
-
-#endif /* !__SYS_PUBLIC__ */

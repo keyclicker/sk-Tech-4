@@ -32,6 +32,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
+#pragma once
+
 /*
 ==============================================================================
 
@@ -40,41 +42,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-// memory debugging
-// #define ID_REDIRECT_NEWDELETE
-// #define ID_DEBUG_MEMORY
-// #define ID_DEBUG_UNINITIALIZED_MEMORY
-
-// if enabled, the console won't toggle upon ~, unless you start the binary with
-// +set com_allowConsole 1 Ctrl+Alt+~ will always toggle the console no matter
-// what
-#ifndef ID_CONSOLE_LOCK
-#define ID_CONSOLE_LOCK 0
-#endif
-
-// useful for network debugging, turns off 'LAN' checks, all IPs are classified
-// 'internet'
-#ifndef ID_NOLANADDRESS
-#define ID_NOLANADDRESS 0
-#endif
-
-// let .dds be loaded from FS without altering pure state. only for
-// developement.
-#ifndef ID_PURE_ALLOWDDS
-#define ID_PURE_ALLOWDDS 0
-#endif
-
-// build an exe with no CVAR_CHEAT controls
-#ifndef ID_ALLOW_CHEATS
-#define ID_ALLOW_CHEATS 0
-#endif
-
-// verify checksums in clientinfo traffic
-// NOTE: this makes the network protocol incompatible
-#ifndef ID_CLIENTINFO_TAGS
-#define ID_CLIENTINFO_TAGS 0
-#endif
-
 // set by the build for the dedicated server executable
 // #define ID_DEDICATED
 
@@ -82,9 +49,4 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // show. In a page the browser prints them
 #if !defined( _DEBUG ) || defined( __EMSCRIPTEN__ )
 #define ID_BT_STUB
-#endif
-
-// ask for a CD key before a game starts. The key servers are long gone
-#ifndef ID_ENFORCE_KEY
-#define ID_ENFORCE_KEY 0
 #endif

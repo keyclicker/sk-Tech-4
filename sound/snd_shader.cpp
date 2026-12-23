@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "snd_local.h"
 
@@ -42,14 +41,14 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idSoundShader::Init
 ===============
 */
-void idSoundShader::Init( void ) {
+void idSoundShader::Init() {
 	desc = "<no description>";
 	errorDuringParse = false;
 	onDemand = false;
 	numEntries = 0;
 	numLeadins = 0;
 	leadinVolume = 0;
-	altSound = NULL;
+	altSound = nullptr;
 }
 
 /*
@@ -57,7 +56,7 @@ void idSoundShader::Init( void ) {
 idSoundShader::idSoundShader
 ===============
 */
-idSoundShader::idSoundShader( void ) {
+idSoundShader::idSoundShader() {
 	Init();
 }
 
@@ -66,14 +65,14 @@ idSoundShader::idSoundShader( void ) {
 idSoundShader::~idSoundShader
 ===============
 */
-idSoundShader::~idSoundShader( void ) {}
+idSoundShader::~idSoundShader() = default;
 
 /*
 =================
 idSoundShader::Size
 =================
 */
-size_t idSoundShader::Size( void ) const {
+size_t idSoundShader::Size() const {
 	return sizeof( idSoundShader );
 }
 
@@ -92,7 +91,7 @@ void idSoundShader::FreeData() {
 idSoundShader::SetDefaultText
 ===================
 */
-bool idSoundShader::SetDefaultText( void ) {
+bool idSoundShader::SetDefaultText() {
 	idStr wavname;
 
 	wavname = GetName();
@@ -101,7 +100,7 @@ bool idSoundShader::SetDefaultText( void ) {
 	wavname.DefaultFileExtension( ".wav" );
 
 	// if there exists a wav file with the same name
-	if ( 1 ) { // fileSystem->ReadFile( wavname, NULL ) != -1 ) {
+	if ( true ) { // fileSystem->ReadFile( wavname, NULL ) != -1 ) {
 		char generated[2048];
 		idStr::snPrintf( generated, sizeof( generated ),
 			"sound %s // IMPLICITLY GENERATED\n"
@@ -170,11 +169,11 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 	parms.soundClass = 0;
 
 	speakerMask = 0;
-	altSound = NULL;
+	altSound = nullptr;
 
 	for ( i = 0; i < SOUND_MAX_LIST_WAVS; i++ ) {
-		leadins[i] = NULL;
-		entries[i] = NULL;
+		leadins[i] = nullptr;
+		entries[i] = nullptr;
 	}
 	numEntries = 0;
 	numLeadins = 0;
@@ -185,7 +184,7 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 		maxSamples = SOUND_MAX_LIST_WAVS;
 	}
 
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ExpectAnyToken( &token ) ) {
 			return false;
 		}
@@ -359,12 +358,13 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 					work.ToLower();
 					work.StripLeading( "sound/vo/" );
 					work = va( "sound/vo/%s/%s", lang.c_str(), work.c_str() );
-					if ( fileSystem->ReadFile( work, NULL, NULL ) > 0 ) {
+					if ( fileSystem->ReadFile( work, nullptr, nullptr ) > 0 ) {
 						token = work;
 					} else {
 						// also try to find it with the .ogg extension
 						work.SetFileExtension( ".ogg" );
-						if ( fileSystem->ReadFile( work, NULL, NULL ) > 0 ) {
+						if ( fileSystem->ReadFile( work, nullptr, nullptr )
+							> 0 ) {
 							token = work;
 						}
 					}
@@ -391,7 +391,7 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 idSoundShader::CheckShakesAndOgg
 ===============
 */
-bool idSoundShader::CheckShakesAndOgg( void ) const {
+bool idSoundShader::CheckShakesAndOgg() const {
 	int  i;
 	bool ret = false;
 
@@ -451,7 +451,7 @@ void idSoundShader::List() const {
 idSoundShader::GetAltSound
 ===============
 */
-const idSoundShader *idSoundShader::GetAltSound( void ) const {
+const idSoundShader *idSoundShader::GetAltSound() const {
 	return altSound;
 }
 

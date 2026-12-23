@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -52,9 +51,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idAF::idAF
 ================
 */
-idAF::idAF( void ) {
-	self = NULL;
-	animator = NULL;
+idAF::idAF() {
+	self = nullptr;
+	animator = nullptr;
 	modifiedAnim = 0;
 	baseOrigin.Zero();
 	baseAxis.Identity();
@@ -70,7 +69,7 @@ idAF::idAF( void ) {
 idAF::~idAF
 ================
 */
-idAF::~idAF( void ) {}
+idAF::~idAF() = default;
 
 /*
 ================
@@ -106,7 +105,7 @@ void idAF::Restore( idRestoreGame *savefile ) {
 	savefile->ReadBool( isLoaded );
 	savefile->ReadBool( isActive );
 
-	animator = NULL;
+	animator = nullptr;
 	modifiedAnim = 0;
 
 	if ( self ) {
@@ -138,7 +137,7 @@ void idAF::Restore( idRestoreGame *savefile ) {
 idAF::UpdateAnimation
 ================
 */
-bool idAF::UpdateAnimation( void ) {
+bool idAF::UpdateAnimation() {
 	int             i;
 	idVec3          origin, renderOrigin, bodyOrigin;
 	idMat3          axis, renderAxis, bodyAxis;
@@ -202,7 +201,7 @@ idAF::GetBounds
   returns bounds for the current pose
 ================
 */
-idBounds idAF::GetBounds( void ) const {
+idBounds idAF::GetBounds() const {
 	int       i;
 	idAFBody *body;
 	idVec3    origin, entityOrigin;
@@ -396,7 +395,7 @@ int idAF::EntitiesTouchingAF( afTouch_t touchList[MAX_GENTITIES] ) const {
 				touchList[numTouching].touchedClipModel = cm;
 				touchList[numTouching].touchedEnt = cm->GetEntity();
 				numTouching++;
-				clipModels[j] = NULL;
+				clipModels[j] = nullptr;
 			}
 		}
 	}
@@ -857,7 +856,7 @@ bool idAF::Load( idEntity *ent, const char *fileName ) {
 	self = ent;
 	physicsObj.SetSelf( self );
 
-	if ( animator == NULL ) {
+	if ( animator == nullptr ) {
 		gameLocal.Warning(
 			"Couldn't load af '%s' for entity '%s' at (%s): NULL animator\n",
 			name.c_str(), ent->name.c_str(),
@@ -887,7 +886,7 @@ bool idAF::Load( idEntity *ent, const char *fileName ) {
 	}
 
 	modelDef = animator->ModelDef();
-	if ( modelDef == NULL || modelDef->GetState() == DS_DEFAULTED ) {
+	if ( modelDef == nullptr || modelDef->GetState() == DS_DEFAULTED ) {
 		gameLocal.Warning( "idAF::Load: articulated figure '%s' for entity "
 						   "'%s' at (%s) has no or defaulted modelDef '%s'",
 			name.c_str(), ent->name.c_str(),
@@ -897,7 +896,7 @@ bool idAF::Load( idEntity *ent, const char *fileName ) {
 	}
 
 	model = animator->ModelHandle();
-	if ( model == NULL || model->IsDefaultModel() ) {
+	if ( model == nullptr || model->IsDefaultModel() ) {
 		gameLocal.Warning( "idAF::Load: articulated figure '%s' for entity "
 						   "'%s' at (%s) has no or defaulted model '%s'",
 			name.c_str(), ent->name.c_str(),
@@ -1025,7 +1024,7 @@ bool idAF::Load( idEntity *ent, const char *fileName ) {
 idAF::Start
 ================
 */
-void idAF::Start( void ) {
+void idAF::Start() {
 	if ( !IsLoaded() ) {
 		return;
 	}
@@ -1045,7 +1044,7 @@ void idAF::Start( void ) {
 idAF::TestSolid
 ================
 */
-bool idAF::TestSolid( void ) const {
+bool idAF::TestSolid() const {
 	int       i;
 	idAFBody *body;
 	trace_t   trace;
@@ -1129,7 +1128,7 @@ void idAF::StartFromCurrentPose( int inheritVelocityTime ) {
 idAF::Stop
 ================
 */
-void idAF::Stop( void ) {
+void idAF::Stop() {
 	// disable the articulated figure for collision detection
 	physicsObj.UnlinkClip();
 	isActive = false;
@@ -1140,7 +1139,7 @@ void idAF::Stop( void ) {
 idAF::Rest
 ================
 */
-void idAF::Rest( void ) {
+void idAF::Rest() {
 	physicsObj.PutToRest();
 }
 
@@ -1161,7 +1160,7 @@ void idAF::SetConstraintPosition( const char *name, const idVec3 &pos ) {
 		return;
 	}
 
-	if ( constraint->GetBody2() != NULL ) {
+	if ( constraint->GetBody2() != nullptr ) {
 		gameLocal.Warning(
 			"constraint '%s' does not bind to another entity", name );
 		return;
@@ -1227,7 +1226,7 @@ void idAF::LoadState( const idDict &args ) {
 	idVec3            origin;
 	idAngles          angles;
 
-	kv = args.MatchPrefix( "body ", NULL );
+	kv = args.MatchPrefix( "body ", nullptr );
 	while ( kv ) {
 		name = kv->GetKey();
 		name.Strip( "body " );
@@ -1253,7 +1252,7 @@ void idAF::LoadState( const idDict &args ) {
 idAF::AddBindConstraints
 ================
 */
-void idAF::AddBindConstraints( void ) {
+void idAF::AddBindConstraints() {
 	const idKeyValue *kv;
 	idStr             name;
 	idAFBody         *body;
@@ -1275,7 +1274,7 @@ void idAF::AddBindConstraints( void ) {
 	renderOrigin = origin - baseOrigin * renderAxis;
 
 	// parse all the bind constraints
-	for ( kv = args.MatchPrefix( "bindConstraint ", NULL ); kv;
+	for ( kv = args.MatchPrefix( "bindConstraint ", nullptr ); kv;
 		kv = args.MatchPrefix( "bindConstraint ", kv ) ) {
 		name = kv->GetKey();
 		name.Strip( "bindConstraint " );
@@ -1297,12 +1296,12 @@ void idAF::AddBindConstraints( void ) {
 		if ( type.Icmp( "fixed" ) == 0 ) {
 			idAFConstraint_Fixed *c;
 
-			c = new idAFConstraint_Fixed( name, body, NULL );
+			c = new idAFConstraint_Fixed( name, body, nullptr );
 			physicsObj.AddConstraint( c );
 		} else if ( type.Icmp( "ballAndSocket" ) == 0 ) {
 			idAFConstraint_BallAndSocketJoint *c;
 
-			c = new idAFConstraint_BallAndSocketJoint( name, body, NULL );
+			c = new idAFConstraint_BallAndSocketJoint( name, body, nullptr );
 			physicsObj.AddConstraint( c );
 			lexer.ReadToken( &jointName );
 
@@ -1318,7 +1317,7 @@ void idAF::AddBindConstraints( void ) {
 		} else if ( type.Icmp( "universal" ) == 0 ) {
 			idAFConstraint_UniversalJoint *c;
 
-			c = new idAFConstraint_UniversalJoint( name, body, NULL );
+			c = new idAFConstraint_UniversalJoint( name, body, nullptr );
 			physicsObj.AddConstraint( c );
 			lexer.ReadToken( &jointName );
 
@@ -1348,7 +1347,7 @@ void idAF::AddBindConstraints( void ) {
 idAF::RemoveBindConstraints
 ================
 */
-void idAF::RemoveBindConstraints( void ) {
+void idAF::RemoveBindConstraints() {
 	const idKeyValue *kv;
 
 	if ( !IsLoaded() ) {
@@ -1358,7 +1357,7 @@ void idAF::RemoveBindConstraints( void ) {
 	const idDict &args = self->spawnArgs;
 	idStr         name;
 
-	kv = args.MatchPrefix( "bindConstraint ", NULL );
+	kv = args.MatchPrefix( "bindConstraint ", nullptr );
 	while ( kv ) {
 		name = kv->GetKey();
 		name.Strip( "bindConstraint " );

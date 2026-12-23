@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "snd_local.h"
 
@@ -184,8 +183,9 @@ void ListSounds_f( const idCmdArgs &args ) {
 
 		if ( !sample->purged ) {
 			totalSamples += sample->objectSize;
-			if ( info.wFormatTag != WAVE_FORMAT_TAG_OGG )
+			if ( info.wFormatTag != WAVE_FORMAT_TAG_OGG ) {
 				totalPCMMemory += sample->objectMemSize;
+			}
 			totalMemory += sample->objectMemSize;
 		}
 		totalSounds++;
@@ -217,13 +217,13 @@ void ListSoundDecoders_f( const idCmdArgs &args ) {
 		for ( j = 0; j < SOUND_MAX_CHANNELS; j++ ) {
 			idSoundChannel *chan = &sound->channels[j];
 
-			if ( chan->decoder == NULL ) {
+			if ( chan->decoder == nullptr ) {
 				continue;
 			}
 
 			idSoundSample *sample = chan->decoder->GetSample();
 
-			if ( sample != NULL ) {
+			if ( sample != nullptr ) {
 				continue;
 			}
 
@@ -249,13 +249,13 @@ void ListSoundDecoders_f( const idCmdArgs &args ) {
 		for ( j = 0; j < SOUND_MAX_CHANNELS; j++ ) {
 			idSoundChannel *chan = &sound->channels[j];
 
-			if ( chan->decoder == NULL ) {
+			if ( chan->decoder == nullptr ) {
 				continue;
 			}
 
 			idSoundSample *sample = chan->decoder->GetSample();
 
-			if ( sample == NULL ) {
+			if ( sample == nullptr ) {
 				continue;
 			}
 
@@ -339,8 +339,8 @@ void idSoundSystemLocal::Init() {
 	muted = false;
 	shutdown = false;
 
-	currentSoundWorld = NULL;
-	soundCache = NULL;
+	currentSoundWorld = nullptr;
+	soundCache = nullptr;
 
 	CurrentSoundTime = 0;
 
@@ -357,7 +357,7 @@ void idSoundSystemLocal::Init() {
 	// make a 16 byte aligned finalMixBuffer
 	finalMixBuffer = (float *)( ( ( (intptr_t)realAccum ) + 15 ) & ~15 );
 
-	graph = NULL;
+	graph = nullptr;
 
 	if ( !s_noSound.GetBool() ) {
 		soundCache = new idSoundCache();
@@ -389,7 +389,7 @@ void idSoundSystemLocal::Shutdown() {
 
 	// destroy all the sounds
 	delete soundCache;
-	soundCache = NULL;
+	soundCache = nullptr;
 
 	idSampleDecoder::Shutdown();
 }
@@ -407,13 +407,13 @@ bool idSoundSystemLocal::InitHW() {
 	delete snd_audio_hw;
 	snd_audio_hw = idAudioHardware::Alloc();
 
-	if ( snd_audio_hw == NULL ) {
+	if ( snd_audio_hw == nullptr ) {
 		return false;
 	}
 
 	if ( !snd_audio_hw->Initialize() ) {
 		delete snd_audio_hw;
-		snd_audio_hw = NULL;
+		snd_audio_hw = nullptr;
 		return false;
 	}
 
@@ -449,13 +449,13 @@ bool idSoundSystemLocal::ShutdownHW() {
 	common->Printf( "Shutting down sound hardware\n" );
 
 	delete snd_audio_hw;
-	snd_audio_hw = NULL;
+	snd_audio_hw = nullptr;
 
 	isInitialized = false;
 
 	if ( graph ) {
 		Mem_Free( graph );
-		graph = NULL;
+		graph = nullptr;
 	}
 
 	return true;
@@ -466,7 +466,7 @@ bool idSoundSystemLocal::ShutdownHW() {
 idSoundSystemLocal::GetCurrent44kHzTime
 ===============
 */
-int idSoundSystemLocal::GetCurrent44kHzTime( void ) const {
+int idSoundSystemLocal::GetCurrent44kHzTime() const {
 	if ( snd_audio_hw ) {
 		return CurrentSoundTime;
 	} else {
@@ -614,13 +614,6 @@ cinData_t idSoundSystemLocal::ImageForTime(
 				for ( x = 0; x < xsize; x++ ) {
 					graph[( 127 - y ) * 256 + offset + x] = color;
 				}
-#if 0
-				if ( y == 80 ) {
-					color = 0xff00ffff;
-				} else if ( y == 112 ) {
-					color = 0xff0000ff;
-				}
-#endif
 				if ( y > meter ) {
 					break;
 				}
@@ -754,13 +747,13 @@ int idSoundSystemLocal::GetSoundDecoderInfo(
 		for ( j = firstChannel; j < SOUND_MAX_CHANNELS; j++ ) {
 			idSoundChannel *chan = &sound->channels[j];
 
-			if ( chan->decoder == NULL ) {
+			if ( chan->decoder == nullptr ) {
 				continue;
 			}
 
 			idSoundSample *sample = chan->decoder->GetSample();
 
-			if ( sample == NULL ) {
+			if ( sample == nullptr ) {
 				continue;
 			}
 
@@ -844,7 +837,7 @@ void idSoundSystemLocal::SetPlayingSoundWorld( idSoundWorld *soundWorld ) {
 idSoundSystemLocal::GetPlayingSoundWorld
 ===================
 */
-idSoundWorld *idSoundSystemLocal::GetPlayingSoundWorld( void ) {
+idSoundWorld *idSoundSystemLocal::GetPlayingSoundWorld() {
 	return currentSoundWorld;
 }
 
@@ -932,8 +925,9 @@ void SoundFX_LowpassFast::SetParms( float p1, float p2, float p3 ) {
 }
 
 void SoundFX_Comb::Initialize() {
-	if ( initialized )
+	if ( initialized ) {
 		return;
+	}
 
 	initialized = true;
 	maxlen = 50000;
@@ -953,8 +947,9 @@ void SoundFX_Comb::ProcessSample( float *in, float *out ) {
 
 	// increment current time
 	currentTime++;
-	if ( currentTime >= len )
+	if ( currentTime >= len ) {
 		currentTime -= len;
+	}
 }
 
 /*
@@ -1002,8 +997,9 @@ void idSoundSystemLocal::DoEnviroSuit(
 			SoundFX *fx = fxList[k];
 
 			// skip if we're not the right channel
-			if ( fx->GetChannel() != i )
+			if ( fx->GetChannel() != i ) {
 				continue;
+			}
 
 			// get samples and continuity
 			fx->GetContinuitySamples(

@@ -31,8 +31,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef REGEXP_H_
-#define REGEXP_H_
+#pragma once
 
 class idWindow;
 
@@ -94,5 +93,3 @@ public:
 	void ReadFromDemoFile( idDemoFile *f );
 	void WriteToDemoFile( idDemoFile *f );
 };
-
-#endif

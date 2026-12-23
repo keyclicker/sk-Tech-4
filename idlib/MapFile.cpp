@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "precompiled.h"
-#pragma hdrstop
 
 /*
 ===============
@@ -122,25 +121,25 @@ idMapPatch *idMapPatch::Parse(
 	int         i, j;
 
 	if ( !src.ExpectTokenString( "{" ) ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// read the material (we had an implicit 'textures/' in the old format...)
 	if ( !src.ReadToken( &token ) ) {
 		src.Error( "idMapPatch::Parse: unexpected EOF" );
-		return NULL;
+		return nullptr;
 	}
 
 	// Parse it
 	if ( patchDef3 ) {
 		if ( !src.Parse1DMatrix( 7, info ) ) {
 			src.Error( "idMapPatch::Parse: unable to Parse patchDef3 info" );
-			return NULL;
+			return nullptr;
 		}
 	} else {
 		if ( !src.Parse1DMatrix( 5, info ) ) {
 			src.Error( "idMapPatch::Parse: unable to parse patchDef2 info" );
-			return NULL;
+			return nullptr;
 		}
 	}
 
@@ -161,20 +160,20 @@ idMapPatch *idMapPatch::Parse(
 	if ( patch->GetWidth() < 0 || patch->GetHeight() < 0 ) {
 		src.Error( "idMapPatch::Parse: bad size" );
 		delete patch;
-		return NULL;
+		return nullptr;
 	}
 
 	// these were written out in the wrong order, IMHO
 	if ( !src.ExpectTokenString( "(" ) ) {
 		src.Error( "idMapPatch::Parse: bad patch vertex data" );
 		delete patch;
-		return NULL;
+		return nullptr;
 	}
 	for ( j = 0; j < patch->GetWidth(); j++ ) {
 		if ( !src.ExpectTokenString( "(" ) ) {
 			src.Error( "idMapPatch::Parse: bad vertex row data" );
 			delete patch;
-			return NULL;
+			return nullptr;
 		}
 		for ( i = 0; i < patch->GetHeight(); i++ ) {
 			float v[5];
@@ -182,7 +181,7 @@ idMapPatch *idMapPatch::Parse(
 			if ( !src.Parse1DMatrix( 5, v ) ) {
 				src.Error( "idMapPatch::Parse: bad vertex column data" );
 				delete patch;
-				return NULL;
+				return nullptr;
 			}
 
 			vert = &( ( *patch )[i * patch->GetWidth() + j] );
@@ -196,14 +195,14 @@ idMapPatch *idMapPatch::Parse(
 			delete patch;
 			src.Error(
 				"idMapPatch::Parse: unable to parse patch control points" );
-			return NULL;
+			return nullptr;
 		}
 	}
 	if ( !src.ExpectTokenString( ")" ) ) {
 		src.Error( "idMapPatch::Parse: unable to parse patch control points, "
 				   "no closure" );
 		delete patch;
-		return NULL;
+		return nullptr;
 	}
 
 	// read any key/value pairs
@@ -266,7 +265,7 @@ bool idMapPatch::Write(
 idMapPatch::GetGeometryCRC
 ===============
 */
-unsigned int idMapPatch::GetGeometryCRC( void ) const {
+unsigned int idMapPatch::GetGeometryCRC() const {
 	int          i, j;
 	unsigned int crc;
 
@@ -299,14 +298,14 @@ idMapBrush *idMapBrush::Parse(
 	idDict                   epairs;
 
 	if ( !src.ExpectTokenString( "{" ) ) {
-		return NULL;
+		return nullptr;
 	}
 
 	do {
 		if ( !src.ReadToken( &token ) ) {
 			src.Error( "idMapBrush::Parse: unexpected EOF" );
 			sides.DeleteContents( true );
-			return NULL;
+			return nullptr;
 		}
 		if ( token == "}" ) {
 			break;
@@ -324,7 +323,7 @@ idMapBrush *idMapBrush::Parse(
 						   "epair key string",
 					token.c_str() );
 				sides.DeleteContents( true );
-				return NULL;
+				return nullptr;
 			}
 
 			idStr key = token;
@@ -333,7 +332,7 @@ idMapBrush *idMapBrush::Parse(
 				src.Error( "idMapBrush::Parse: expected epair value string not "
 						   "found" );
 				sides.DeleteContents( true );
-				return NULL;
+				return nullptr;
 			}
 
 			epairs.Set( key, token );
@@ -342,9 +341,9 @@ idMapBrush *idMapBrush::Parse(
 			if ( !src.ReadToken( &token ) ) {
 				src.Error( "idMapBrush::Parse: unexpected EOF" );
 				sides.DeleteContents( true );
-				return NULL;
+				return nullptr;
 			}
-		} while ( 1 );
+		} while ( true );
 
 		src.UnreadToken( &token );
 
@@ -356,7 +355,7 @@ idMapBrush *idMapBrush::Parse(
 				src.Error( "idMapBrush::Parse: unable to read brush side plane "
 						   "definition" );
 				sides.DeleteContents( true );
-				return NULL;
+				return nullptr;
 			}
 		} else {
 			// read the three point plane definition
@@ -366,7 +365,7 @@ idMapBrush *idMapBrush::Parse(
 				src.Error( "idMapBrush::Parse: unable to read brush side plane "
 						   "definition" );
 				sides.DeleteContents( true );
-				return NULL;
+				return nullptr;
 			}
 
 			planepts[0] -= origin;
@@ -383,7 +382,7 @@ idMapBrush *idMapBrush::Parse(
 			src.Error(
 				"idMapBrush::Parse: unable to read brush side texture matrix" );
 			sides.DeleteContents( true );
-			return NULL;
+			return nullptr;
 		}
 		side->origin = origin;
 
@@ -392,7 +391,7 @@ idMapBrush *idMapBrush::Parse(
 			src.Error(
 				"idMapBrush::Parse: unable to read brush side material" );
 			sides.DeleteContents( true );
-			return NULL;
+			return nullptr;
 		}
 
 		// we had an implicit 'textures/' in the old format...
@@ -409,11 +408,11 @@ idMapBrush *idMapBrush::Parse(
 				if ( src.ReadTokenOnLine( &token ) ) {}
 			}
 		}
-	} while ( 1 );
+	} while ( true );
 
 	if ( !src.ExpectTokenString( "}" ) ) {
 		sides.DeleteContents( true );
-		return NULL;
+		return nullptr;
 	}
 
 	idMapBrush *brush = new idMapBrush();
@@ -455,7 +454,7 @@ idMapBrush *idMapBrush::ParseQ3( idLexer &src, const idVec3 &origin ) {
 			src.Error( "idMapBrush::ParseQ3: unable to read brush side plane "
 					   "definition" );
 			sides.DeleteContents( true );
-			return NULL;
+			return nullptr;
 		}
 
 		planepts[0] -= origin;
@@ -469,7 +468,7 @@ idMapBrush *idMapBrush::ParseQ3( idLexer &src, const idVec3 &origin ) {
 			src.Error(
 				"idMapBrush::ParseQ3: unable to read brush side material" );
 			sides.DeleteContents( true );
-			return NULL;
+			return nullptr;
 		}
 
 		// we have an implicit 'textures/' in the old format
@@ -492,7 +491,7 @@ idMapBrush *idMapBrush::ParseQ3( idLexer &src, const idVec3 &origin ) {
 				if ( src.ReadTokenOnLine( &token ) ) {}
 			}
 		}
-	} while ( 1 );
+	} while ( true );
 
 	idMapBrush *brush = new idMapBrush();
 	for ( i = 0; i < sides.Num(); i++ ) {
@@ -545,7 +544,7 @@ bool idMapBrush::Write(
 idMapBrush::GetGeometryCRC
 ===============
 */
-unsigned int idMapBrush::GetGeometryCRC( void ) const {
+unsigned int idMapBrush::GetGeometryCRC() const {
 	int             i, j;
 	idMapBrushSide *mapSide;
 	unsigned int    crc;
@@ -578,12 +577,12 @@ idMapEntity *idMapEntity::Parse(
 	double       v1, v2, v3;
 
 	if ( !src.ReadToken( &token ) ) {
-		return NULL;
+		return nullptr;
 	}
 
 	if ( token != "{" ) {
 		src.Error( "idMapEntity::Parse: { not found, found %s", token.c_str() );
-		return NULL;
+		return nullptr;
 	}
 
 	mapEnt = new idMapEntity();
@@ -597,7 +596,7 @@ idMapEntity *idMapEntity::Parse(
 	do {
 		if ( !src.ReadToken( &token ) ) {
 			src.Error( "idMapEntity::Parse: EOF without closing brace" );
-			return NULL;
+			return nullptr;
 		}
 		if ( token == "}" ) {
 			break;
@@ -607,7 +606,7 @@ idMapEntity *idMapEntity::Parse(
 			// parse a brush or patch
 			if ( !src.ReadToken( &token ) ) {
 				src.Error( "idMapEntity::Parse: unexpected EOF" );
-				return NULL;
+				return nullptr;
 			}
 
 			if ( worldent ) {
@@ -621,7 +620,7 @@ idMapEntity *idMapEntity::Parse(
 						|| !token.Icmp( "brushDef3" ) ),
 					version );
 				if ( !mapBrush ) {
-					return NULL;
+					return nullptr;
 				}
 				mapEnt->AddPrimitive( mapBrush );
 			}
@@ -630,7 +629,7 @@ idMapEntity *idMapEntity::Parse(
 				mapPatch = idMapPatch::Parse(
 					src, origin, !token.Icmp( "patchDef3" ), version );
 				if ( !mapPatch ) {
-					return NULL;
+					return nullptr;
 				}
 				mapEnt->AddPrimitive( mapPatch );
 			}
@@ -639,7 +638,7 @@ idMapEntity *idMapEntity::Parse(
 				src.UnreadToken( &token );
 				mapBrush = idMapBrush::ParseQ3( src, origin );
 				if ( !mapBrush ) {
-					return NULL;
+					return nullptr;
 				}
 				mapEnt->AddPrimitive( mapBrush );
 			}
@@ -671,7 +670,7 @@ idMapEntity *idMapEntity::Parse(
 				worldent = true;
 			}
 		}
-	} while ( 1 );
+	} while ( true );
 
 	return mapEnt;
 }
@@ -730,7 +729,7 @@ void idMapEntity::RemovePrimitiveData() {
 idMapEntity::GetGeometryCRC
 ===============
 */
-unsigned int idMapEntity::GetGeometryCRC( void ) const {
+unsigned int idMapEntity::GetGeometryCRC() const {
 	int             i;
 	unsigned int    crc;
 	idMapPrimitive *mapPrim;
@@ -796,7 +795,7 @@ bool idMapFile::Parse( const char *filename, bool ignoreRegion, bool osPath ) {
 		version = token.GetFloatValue();
 	}
 
-	while ( 1 ) {
+	while ( true ) {
 		mapEnt = idMapEntity::Parse( src, ( entities.Num() == 0 ), version );
 		if ( !mapEnt ) {
 			break;
@@ -811,7 +810,7 @@ bool idMapFile::Parse( const char *filename, bool ignoreRegion, bool osPath ) {
 		// "removeEntities" "classname" can be set in the worldspawn to remove
 		// all entities with the given classname
 		const idKeyValue *removeEntities =
-			entities[0]->epairs.MatchPrefix( "removeEntities", NULL );
+			entities[0]->epairs.MatchPrefix( "removeEntities", nullptr );
 		while ( removeEntities ) {
 			RemoveEntities( removeEntities->GetValue() );
 			removeEntities = entities[0]->epairs.MatchPrefix(
@@ -921,7 +920,7 @@ bool idMapFile::Write(
 idMapFile::SetGeometryCRC
 ===============
 */
-void idMapFile::SetGeometryCRC( void ) {
+void idMapFile::SetGeometryCRC() {
 	int i;
 
 	geometryCRC = 0;
@@ -952,7 +951,7 @@ idMapEntity *idMapFile::FindEntity( const char *name ) {
 			return ent;
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -1013,7 +1012,7 @@ idMapFile::NeedsReload
 bool idMapFile::NeedsReload() {
 	if ( name.Length() ) {
 		ID_TIME_T time = (ID_TIME_T)-1;
-		if ( idLib::fileSystem->ReadFile( name, NULL, &time ) > 0 ) {
+		if ( idLib::fileSystem->ReadFile( name, nullptr, &time ) > 0 ) {
 			return ( time > fileTime );
 		}
 	}

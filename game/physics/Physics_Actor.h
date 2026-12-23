@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __PHYSICS_ACTOR_H__
-#define __PHYSICS_ACTOR_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -51,55 +50,55 @@ class idPhysics_Actor : public idPhysics_Base {
 public:
 	CLASS_PROTOTYPE( idPhysics_Actor );
 
-	idPhysics_Actor( void );
-	~idPhysics_Actor( void );
+	idPhysics_Actor();
+	~idPhysics_Actor() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
 	// get delta yaw of master
-	float GetMasterDeltaYaw( void ) const;
+	float GetMasterDeltaYaw() const;
 	// returns the ground entity
-	idEntity *GetGroundEntity( void ) const;
+	idEntity *GetGroundEntity() const;
 	// align the clip model with the gravity direction
-	void SetClipModelAxis( void );
+	void SetClipModelAxis();
 
 public: // common physics interface
-	void SetClipModel(
-		idClipModel *model, float density, int id = 0, bool freeOld = true );
-	idClipModel *GetClipModel( int id = 0 ) const;
-	int GetNumClipModels( void ) const;
+	void SetClipModel( idClipModel *model, float density, int id = 0,
+		bool freeOld = true ) override;
+	idClipModel *GetClipModel( int id = 0 ) const override;
+	int GetNumClipModels() const override;
 
-	void SetMass( float mass, int id = -1 );
-	float GetMass( int id = -1 ) const;
+	void SetMass( float mass, int id = -1 ) override;
+	float GetMass( int id = -1 ) const override;
 
-	void SetContents( int contents, int id = -1 );
-	int GetContents( int id = -1 ) const;
+	void SetContents( int contents, int id = -1 ) override;
+	int GetContents( int id = -1 ) const override;
 
-	const idBounds &GetBounds( int id = -1 ) const;
-	const idBounds &GetAbsBounds( int id = -1 ) const;
+	const idBounds &GetBounds( int id = -1 ) const override;
+	const idBounds &GetAbsBounds( int id = -1 ) const override;
 
-	bool IsPushable( void ) const;
+	bool IsPushable() const override;
 
-	const idVec3 &GetOrigin( int id = 0 ) const;
-	const idMat3 &GetAxis( int id = 0 ) const;
+	const idVec3 &GetOrigin( int id = 0 ) const override;
+	const idMat3 &GetAxis( int id = 0 ) const override;
 
-	void SetGravity( const idVec3 &newGravity );
-	const idMat3 &GetGravityAxis( void ) const;
+	void SetGravity( const idVec3 &newGravity ) override;
+	const idMat3 &GetGravityAxis() const;
 
 	void ClipTranslation( trace_t &results, const idVec3 &translation,
-		const idClipModel *model ) const;
+		const idClipModel *model ) const override;
 	void ClipRotation( trace_t &results, const idRotation &rotation,
-		const idClipModel *model ) const;
-	int ClipContents( const idClipModel *model ) const;
+		const idClipModel *model ) const override;
+	int ClipContents( const idClipModel *model ) const override;
 
-	void DisableClip( void );
-	void EnableClip( void );
+	void DisableClip() override;
+	void EnableClip() override;
 
-	void UnlinkClip( void );
-	void LinkClip( void );
+	void UnlinkClip() override;
+	void LinkClip() override;
 
-	bool EvaluateContacts( void );
+	bool EvaluateContacts() override;
 
 protected:
 	idClipModel *clipModel; // clip model used for collision detection
@@ -117,5 +116,3 @@ protected:
 	// results of last evaluate
 	idEntityPtr<idEntity> groundEntityPtr;
 };
-
-#endif /* !__PHYSICS_ACTOR_H__ */

@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "dmap.h"
 
@@ -116,7 +115,7 @@ bool ProcessModel( uEntity_t *e, bool floodFill ) {
 ProcessModels
 ============
 */
-bool ProcessModels( void ) {
+bool ProcessModels() {
 	bool       oldVerbose;
 	uEntity_t *entity;
 
@@ -155,7 +154,7 @@ bool ProcessModels( void ) {
 DmapHelp
 ============
 */
-void DmapHelp( void ) {
+void DmapHelp() {
 	common->Printf(
 
 		"Usage: dmap [options] mapfile\n"
@@ -172,12 +171,12 @@ void DmapHelp( void ) {
 ResetDmapGlobals
 ============
 */
-void ResetDmapGlobals( void ) {
+void ResetDmapGlobals() {
 	dmapGlobals.mapFileBase[0] = '\0';
-	dmapGlobals.dmapFile = NULL;
+	dmapGlobals.dmapFile = nullptr;
 	dmapGlobals.mapPlanes.Clear();
 	dmapGlobals.num_entities = 0;
-	dmapGlobals.uEntities = NULL;
+	dmapGlobals.uEntities = nullptr;
 	dmapGlobals.entityNum = 0;
 	dmapGlobals.mapLights.Clear();
 	dmapGlobals.verbose = false;

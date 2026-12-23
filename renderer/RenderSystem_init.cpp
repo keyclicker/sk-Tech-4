@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -45,7 +44,7 @@ glconfig_t glConfig;
 
 idRenderBackend *backend;
 
-static void GfxInfo_f( void );
+static void GfxInfo_f();
 
 // the first one is the default
 static const char *r_backendArgs[] = {
@@ -56,9 +55,9 @@ static const char *r_backendArgs[] = {
 	"webgpu",
 #endif
 	"null",
-	NULL,
+	nullptr,
 };
-const char *r_rendererArgs[] = { "best", "arb2", NULL };
+const char *r_rendererArgs[] = { "best", "arb2", nullptr };
 
 idCVar r_useLightPortalFlow( "r_useLightPortalFlow", "1",
 	CVAR_RENDERER | CVAR_BOOL,
@@ -468,10 +467,10 @@ will be used instead. -2 leaves the size to the platform
 and is returned as 0 x 0.
 ====================
 */
-typedef struct vidmode_s {
+struct vidmode_t {
 	const char *description;
 	int         width, height;
-} vidmode_t;
+};
 
 vidmode_t r_vidModes[] = {
 	{ "Mode  0: 320x240", 320, 240 },
@@ -524,7 +523,7 @@ R_FindBackend
 the one r_backend names
 ==================
 */
-static idRenderBackend *R_FindBackend( void ) {
+static idRenderBackend *R_FindBackend() {
 #ifdef SKTECH4_GL
 	if ( !idStr::Icmp( r_backend.GetString(), "gl" ) ) {
 		return R_GetBackendGL();
@@ -553,7 +552,7 @@ all renderSystem functions will still operate properly, notably the material
 and model information functions.
 ==================
 */
-static void R_InitBackend( void ) {
+static void R_InitBackend() {
 	glimpParms_t parms;
 	int          i;
 
@@ -621,7 +620,7 @@ static void R_InitBackend( void ) {
 R_ShutdownBackend
 ==================
 */
-static void R_ShutdownBackend( void ) {
+static void R_ShutdownBackend() {
 	// none yet after an early fatal error
 	if ( backend ) {
 		vertexCache.Shutdown();
@@ -687,9 +686,9 @@ void R_TestImage_f( const idCmdArgs &args ) {
 
 	if ( tr.testVideo ) {
 		delete tr.testVideo;
-		tr.testVideo = NULL;
+		tr.testVideo = nullptr;
 	}
-	tr.testImage = NULL;
+	tr.testImage = nullptr;
 
 	if ( args.Argc() != 2 ) {
 		return;
@@ -716,9 +715,9 @@ Plays the cinematic file in a testImage
 void R_TestVideo_f( const idCmdArgs &args ) {
 	if ( tr.testVideo ) {
 		delete tr.testVideo;
-		tr.testVideo = NULL;
+		tr.testVideo = nullptr;
 	}
-	tr.testImage = NULL;
+	tr.testImage = nullptr;
 
 	if ( args.Argc() < 2 ) {
 		return;
@@ -733,8 +732,8 @@ void R_TestVideo_f( const idCmdArgs &args ) {
 	cin = tr.testVideo->ImageForTime( 0 );
 	if ( !cin.image ) {
 		delete tr.testVideo;
-		tr.testVideo = NULL;
-		tr.testImage = NULL;
+		tr.testVideo = nullptr;
+		tr.testImage = nullptr;
 		return;
 	}
 
@@ -849,7 +848,7 @@ void R_ReportImageDuplication_f( const idCmdArgs &args ) {
 		byte *data1;
 		int   w1, h1;
 
-		R_LoadImageProgram( image1->imgName, &data1, &w1, &h1, NULL );
+		R_LoadImageProgram( image1->imgName, &data1, &w1, &h1, nullptr );
 
 		for ( j = 0; j < i; j++ ) {
 			idImage *image2 = globalImages->images[j];
@@ -881,14 +880,14 @@ void R_ReportImageDuplication_f( const idCmdArgs &args ) {
 			byte *data2;
 			int   w2, h2;
 
-			R_LoadImageProgram( image2->imgName, &data2, &w2, &h2, NULL );
+			R_LoadImageProgram( image2->imgName, &data2, &w2, &h2, nullptr );
 
 			if ( w2 != w1 || h2 != h1 ) {
 				R_StaticFree( data2 );
 				continue;
 			}
 
-			if ( memcmp( data1, data2, w1 * h1 * 4 ) ) {
+			if ( memcmp( data1, data2, w1 * h1 * 4 ) != 0 ) {
 				R_StaticFree( data2 );
 				continue;
 			}
@@ -928,11 +927,11 @@ static float R_RenderingFPS( const renderView_t *renderView ) {
 	int              end;
 	int              count = 0;
 
-	while ( 1 ) {
+	while ( true ) {
 		// render
 		renderSystem->BeginFrame( glConfig.vidWidth, glConfig.vidHeight );
 		tr.primaryWorld->RenderScene( renderView );
-		renderSystem->EndFrame( NULL, NULL );
+		renderSystem->EndFrame( nullptr, nullptr );
 		backend->Finish();
 		count++;
 		end = Sys_Milliseconds();
@@ -971,11 +970,11 @@ void R_Benchmark_f( const idCmdArgs &args ) {
 	}
 
 	// enable r_singleTriangle 1 while r_screenFraction is still at 10
-	r_singleTriangle.SetBool( 1 );
+	r_singleTriangle.SetBool( true );
 	fps = R_RenderingFPS( &view );
 	msec = 1000.0 / fps;
 	common->Printf( "single tri  msec:%5.1f fps:%5.1f\n", msec, fps );
-	r_singleTriangle.SetBool( 0 );
+	r_singleTriangle.SetBool( false );
 	r_screenFraction.SetInteger( 100 );
 
 	// enable r_skipRenderContext 1
@@ -1088,7 +1087,7 @@ static void R_ReadTiledPixels(
 			if ( ref ) {
 				tr.BeginFrame( oldWidth, oldHeight );
 				tr.primaryWorld->RenderScene( ref );
-				tr.EndFrame( NULL, NULL );
+				tr.EndFrame( nullptr, nullptr );
 			} else {
 				session->UpdateScreen();
 			}
@@ -1217,7 +1216,7 @@ void R_ScreenshotFilename(
 		if ( lastNumber == 99999 ) {
 			break;
 		}
-		int len = fileSystem->ReadFile( fileName, NULL, NULL );
+		int len = fileSystem->ReadFile( fileName, nullptr, nullptr );
 		if ( len <= 0 ) {
 			break;
 		}
@@ -1281,7 +1280,7 @@ void R_ScreenShot_f( const idCmdArgs &args ) {
 	// put the console away
 	console->Close();
 
-	tr.TakeScreenshot( width, height, checkname, blends, NULL );
+	tr.TakeScreenshot( width, height, checkname, blends, nullptr );
 
 	common->Printf( "Wrote %s\n", checkname.c_str() );
 }
@@ -1504,7 +1503,7 @@ void R_MakeAmbientMap_f( const idCmdArgs &args ) {
 		sprintf( fullname, "env/%s%s", baseName, extensions[i] );
 		common->Printf( "loading %s\n", fullname.c_str() );
 		session->UpdateScreen();
-		R_LoadImage( fullname, &buffers[i], &width, &height, NULL, true );
+		R_LoadImage( fullname, &buffers[i], &width, &height, nullptr, true );
 		if ( !buffers[i] ) {
 			common->Printf( "failed.\n" );
 			for ( i--; i >= 0; i-- ) {
@@ -1540,7 +1539,7 @@ void R_MakeAmbientMap_f( const idCmdArgs &args ) {
 						// unit sphere but not behind dir, which is a robust way
 						// to evenly sample a hemisphere
 						idVec3 test;
-						while ( 1 ) {
+						while ( true ) {
 							for ( int j = 0; j < 3; j++ ) {
 								test[j] = -1
 									+ 2 * ( rand() & 0x7fff ) / (float)0x7fff;
@@ -1694,7 +1693,7 @@ void R_VidRestart_f( const idCmdArgs &args ) {
 
 	// make sure the regeneration doesn't use anything no longer valid
 	tr.viewCount++;
-	tr.viewDef = NULL;
+	tr.viewDef = nullptr;
 
 	// regenerate all necessary interactions
 	R_RegenerateWorld_f( idCmdArgs() );
@@ -1711,7 +1710,7 @@ void R_VidRestart_f( const idCmdArgs &args ) {
 R_InitMaterials
 =================
 */
-void R_InitMaterials( void ) {
+void R_InitMaterials() {
 	tr.defaultMaterial = declManager->FindMaterial( "_default", false );
 	if ( !tr.defaultMaterial ) {
 		common->FatalError( "_default material not found" );
@@ -1778,7 +1777,7 @@ void R_TouchGui_f( const idCmdArgs &args ) {
 R_InitCvars
 =================
 */
-void R_InitCvars( void ) {
+void R_InitCvars() {
 	// update latched cvars here
 }
 
@@ -1787,7 +1786,7 @@ void R_InitCvars( void ) {
 R_InitCommands
 =================
 */
-void R_InitCommands( void ) {
+void R_InitCommands() {
 #ifdef SKTECH4_GL
 	cmdSystem->AddCommand( "MakeMegaTexture", idMegaTexture::MakeMegaTexture_f,
 		CMD_FL_RENDERER | CMD_FL_CHEAT, "processes giant images" );
@@ -1848,7 +1847,7 @@ void R_InitCommands( void ) {
 idRenderSystemLocal::Clear
 ===============
 */
-void idRenderSystemLocal::Clear( void ) {
+void idRenderSystemLocal::Clear() {
 	registered = false;
 	frameCount = 0;
 	viewCount = 0;
@@ -1864,22 +1863,22 @@ void idRenderSystemLocal::Clear( void ) {
 	ambientLightVector.Zero();
 	sortOffset = 0;
 	worlds.Clear();
-	primaryWorld = NULL;
+	primaryWorld = nullptr;
 	memset( &primaryRenderView, 0, sizeof( primaryRenderView ) );
-	primaryView = NULL;
-	defaultMaterial = NULL;
-	testImage = NULL;
-	ambientCubeImage = NULL;
-	viewDef = NULL;
+	primaryView = nullptr;
+	defaultMaterial = nullptr;
+	testImage = nullptr;
+	ambientCubeImage = nullptr;
+	viewDef = nullptr;
 	memset( &pc, 0, sizeof( pc ) );
 	memset( &lockSurfacesCmd, 0, sizeof( lockSurfacesCmd ) );
 	memset( &identitySpace, 0, sizeof( identitySpace ) );
-	logFile = NULL;
+	logFile = nullptr;
 	memset( renderCrops, 0, sizeof( renderCrops ) );
 	currentRenderCrop = 0;
 	guiRecursionLevel = 0;
-	guiModel = NULL;
-	demoGuiModel = NULL;
+	guiModel = nullptr;
+	demoGuiModel = nullptr;
 	takingScreenshot = false;
 }
 
@@ -1888,7 +1887,7 @@ void idRenderSystemLocal::Clear( void ) {
 idRenderSystemLocal::Init
 ===============
 */
-void idRenderSystemLocal::Init( void ) {
+void idRenderSystemLocal::Init() {
 	common->Printf( "------- Initializing renderSystem --------\n" );
 
 	// clear all our internal state
@@ -1944,7 +1943,7 @@ void idRenderSystemLocal::Init( void ) {
 idRenderSystemLocal::Shutdown
 ===============
 */
-void idRenderSystemLocal::Shutdown( void ) {
+void idRenderSystemLocal::Shutdown() {
 	common->Printf( "idRenderSystem::Shutdown()\n" );
 
 	// without a renderer there's nothing to refresh
@@ -1966,7 +1965,7 @@ void idRenderSystemLocal::Shutdown( void ) {
 	if ( logFile ) {
 		fprintf( logFile, "*** CLOSING LOG ***\n" );
 		fclose( logFile );
-		logFile = 0;
+		logFile = nullptr;
 	}
 
 	// free frame memory
@@ -1992,7 +1991,7 @@ void idRenderSystemLocal::Shutdown( void ) {
 idRenderSystemLocal::BeginLevelLoad
 ========================
 */
-void idRenderSystemLocal::BeginLevelLoad( void ) {
+void idRenderSystemLocal::BeginLevelLoad() {
 	renderModelManager->BeginLevelLoad();
 	globalImages->BeginLevelLoad();
 }
@@ -2002,7 +2001,7 @@ void idRenderSystemLocal::BeginLevelLoad( void ) {
 idRenderSystemLocal::EndLevelLoad
 ========================
 */
-void idRenderSystemLocal::EndLevelLoad( void ) {
+void idRenderSystemLocal::EndLevelLoad() {
 	renderModelManager->EndLevelLoad();
 	globalImages->EndLevelLoad();
 }
@@ -2012,7 +2011,7 @@ void idRenderSystemLocal::EndLevelLoad( void ) {
 idRenderSystemLocal::InitOpenGL
 ========================
 */
-void idRenderSystemLocal::InitOpenGL( void ) {
+void idRenderSystemLocal::InitOpenGL() {
 	// if OpenGL isn't started, start it now
 	if ( !glConfig.isInitialized ) {
 		R_InitBackend();
@@ -2029,7 +2028,7 @@ void idRenderSystemLocal::InitOpenGL( void ) {
 idRenderSystemLocal::ShutdownOpenGL
 ========================
 */
-void idRenderSystemLocal::ShutdownOpenGL( void ) {
+void idRenderSystemLocal::ShutdownOpenGL() {
 	// free the context and close the window
 	R_ShutdownFrameData();
 	R_ShutdownBackend();
@@ -2040,7 +2039,7 @@ void idRenderSystemLocal::ShutdownOpenGL( void ) {
 idRenderSystemLocal::IsOpenGLRunning
 ========================
 */
-bool idRenderSystemLocal::IsOpenGLRunning( void ) const {
+bool idRenderSystemLocal::IsOpenGLRunning() const {
 	if ( !glConfig.isInitialized ) {
 		return false;
 	}
@@ -2052,7 +2051,7 @@ bool idRenderSystemLocal::IsOpenGLRunning( void ) const {
 idRenderSystemLocal::IsFullScreen
 ========================
 */
-bool idRenderSystemLocal::IsFullScreen( void ) const {
+bool idRenderSystemLocal::IsFullScreen() const {
 	return glConfig.isFullscreen;
 }
 
@@ -2061,7 +2060,7 @@ bool idRenderSystemLocal::IsFullScreen( void ) const {
 idRenderSystemLocal::GetScreenWidth
 ========================
 */
-int idRenderSystemLocal::GetScreenWidth( void ) const {
+int idRenderSystemLocal::GetScreenWidth() const {
 	return glConfig.vidWidth;
 }
 
@@ -2070,6 +2069,6 @@ int idRenderSystemLocal::GetScreenWidth( void ) const {
 idRenderSystemLocal::GetScreenHeight
 ========================
 */
-int idRenderSystemLocal::GetScreenHeight( void ) const {
+int idRenderSystemLocal::GetScreenHeight() const {
 	return glConfig.vidHeight;
 }

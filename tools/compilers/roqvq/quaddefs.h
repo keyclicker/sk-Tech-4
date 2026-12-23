@@ -31,9 +31,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __quaddefs_h__
-#define __quaddefs_h__
-
 #pragma once
 
 #define DEP  0
@@ -74,13 +71,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define RoQ_QUAD_JPEG     0x1012
 #define RoQ_QUAD_CODEBOOK 0x1002
 
-typedef struct {
+struct shortQuadCel {
 	byte size; //	32, 16, 8, or 4
 	word xat;  // where is it at on the screen
 	word yat;  //
-} shortQuadCel;
+};
 
-typedef struct {
+struct quadcel {
 	byte size; //	32, 16, 8, or 4
 	word xat;  // where is it at on the screen
 	word yat;  //
@@ -108,30 +105,28 @@ typedef struct {
 	int   status;
 	bool  mark;
 	float snr[DEAD + 1]; // snrssss
-} quadcel;
+};
 
-typedef struct {
+struct dataQuadCel {
 	float        snr[DEAD + 1]; // snrssss
 	unsigned int cols[8];
 	unsigned int bitmaps[7]; // ccc bitmap
-} dataQuadCel;
+};
 
-typedef struct {
+struct norm {
 	float              normal;
 	unsigned short int index;
-} norm;
+};
 
-typedef struct {
+struct dtlCel {
 	unsigned char dtlMap[256];
 	int           r[4];
 	int           g[4];
 	int           b[4];
 	int           a[4];
 	float         ymean;
-} dtlCel;
+};
 
-typedef struct {
+struct pPixel {
 	byte r, g, b, a;
-} pPixel;
-
-#endif // quaddef
+};

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -47,15 +46,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // event defs
 //
 const idEventDef EV_Weapon_Clear( "<clear>" );
-const idEventDef EV_Weapon_GetOwner( "getOwner", NULL, 'e' );
+const idEventDef EV_Weapon_GetOwner( "getOwner", nullptr, 'e' );
 const idEventDef EV_Weapon_Next( "nextWeapon" );
 const idEventDef EV_Weapon_State( "weaponState", "sd" );
 const idEventDef EV_Weapon_UseAmmo( "useAmmo", "d" );
 const idEventDef EV_Weapon_AddToClip( "addToClip", "d" );
-const idEventDef EV_Weapon_AmmoInClip( "ammoInClip", NULL, 'f' );
-const idEventDef EV_Weapon_AmmoAvailable( "ammoAvailable", NULL, 'f' );
-const idEventDef EV_Weapon_TotalAmmoCount( "totalAmmoCount", NULL, 'f' );
-const idEventDef EV_Weapon_ClipSize( "clipSize", NULL, 'f' );
+const idEventDef EV_Weapon_AmmoInClip( "ammoInClip", nullptr, 'f' );
+const idEventDef EV_Weapon_AmmoAvailable( "ammoAvailable", nullptr, 'f' );
+const idEventDef EV_Weapon_TotalAmmoCount( "totalAmmoCount", nullptr, 'f' );
+const idEventDef EV_Weapon_ClipSize( "clipSize", nullptr, 'f' );
 const idEventDef EV_Weapon_WeaponOutOfAmmo( "weaponOutOfAmmo" );
 const idEventDef EV_Weapon_WeaponReady( "weaponReady" );
 const idEventDef EV_Weapon_WeaponReloading( "weaponReloading" );
@@ -64,17 +63,17 @@ const idEventDef EV_Weapon_WeaponRising( "weaponRising" );
 const idEventDef EV_Weapon_WeaponLowering( "weaponLowering" );
 const idEventDef EV_Weapon_Flashlight( "flashlight", "d" );
 const idEventDef EV_Weapon_LaunchProjectiles( "launchProjectiles", "dffff" );
-const idEventDef EV_Weapon_CreateProjectile( "createProjectile", NULL, 'e' );
+const idEventDef EV_Weapon_CreateProjectile( "createProjectile", nullptr, 'e' );
 const idEventDef EV_Weapon_EjectBrass( "ejectBrass" );
-const idEventDef EV_Weapon_Melee( "melee", NULL, 'd' );
-const idEventDef EV_Weapon_GetWorldModel( "getWorldModel", NULL, 'e' );
+const idEventDef EV_Weapon_Melee( "melee", nullptr, 'd' );
+const idEventDef EV_Weapon_GetWorldModel( "getWorldModel", nullptr, 'e' );
 const idEventDef EV_Weapon_AllowDrop( "allowDrop", "d" );
-const idEventDef EV_Weapon_AutoReload( "autoReload", NULL, 'f' );
+const idEventDef EV_Weapon_AutoReload( "autoReload", nullptr, 'f' );
 const idEventDef EV_Weapon_NetReload( "netReload" );
-const idEventDef EV_Weapon_IsInvisible( "isInvisible", NULL, 'f' );
+const idEventDef EV_Weapon_IsInvisible( "isInvisible", nullptr, 'f' );
 const idEventDef EV_Weapon_NetEndReload( "netEndReload" );
 #ifdef _D3XP
-const idEventDef EV_Weapon_GrabberHasTarget( "grabberHasTarget", NULL, 'd' );
+const idEventDef EV_Weapon_GrabberHasTarget( "grabberHasTarget", nullptr, 'd' );
 const idEventDef EV_Weapon_Grabber( "grabber", "d" );
 const idEventDef EV_Weapon_Grabber_SetGrabDistance(
 	"grabberGrabDistance", "f" );
@@ -158,10 +157,10 @@ idWeapon::idWeapon()
 ================
 */
 idWeapon::idWeapon() {
-	owner = NULL;
-	worldModel = NULL;
-	weaponDef = NULL;
-	thread = NULL;
+	owner = nullptr;
+	worldModel = nullptr;
+	weaponDef = nullptr;
+	thread = nullptr;
 
 	memset( &guiLight, 0, sizeof( guiLight ) );
 	memset( &muzzleFlash, 0, sizeof( muzzleFlash ) );
@@ -204,16 +203,16 @@ idWeapon::~idWeapon() {
 idWeapon::Spawn
 ================
 */
-void idWeapon::Spawn( void ) {
+void idWeapon::Spawn() {
 	if ( !gameLocal.isClient ) {
 		// setup the world model
 		worldModel = static_cast<idAnimatedEntity *>(
-			gameLocal.SpawnEntityType( idAnimatedEntity::Type, NULL ) );
+			gameLocal.SpawnEntityType( idAnimatedEntity::Type, nullptr ) );
 		worldModel.GetEntity()->fl.networkSync = true;
 	}
 
 #ifdef _D3XP
-	if ( 1 /*!gameLocal.isMultiplayer*/ ) {
+	if ( true /*!gameLocal.isMultiplayer*/ ) {
 		grabber.Initialize();
 	}
 #endif
@@ -249,7 +248,7 @@ Called during idEntity::Spawn to see if it should construct the script object or
 not. Overridden by subclasses that need to spawn the script object themselves.
 ================
 */
-bool idWeapon::ShouldConstructScriptObjectAtSpawn( void ) const {
+bool idWeapon::ShouldConstructScriptObjectAtSpawn() const {
 	return false;
 }
 
@@ -694,7 +693,7 @@ void idWeapon::Restore( idRestoreGame *savefile ) {
 idWeapon::Clear
 ================
 */
-void idWeapon::Clear( void ) {
+void idWeapon::Clear() {
 	CancelEvents( &EV_Weapon_Clear );
 
 	DeconstructScriptObject();
@@ -734,7 +733,7 @@ void idWeapon::Clear( void ) {
 
 	renderEntity.noShadow = true;
 	renderEntity.noSelfShadow = true;
-	renderEntity.customSkin = NULL;
+	renderEntity.customSkin = nullptr;
 
 	// set default shader parms
 	renderEntity.shaderParms[SHADERPARM_RED] = 1.0f;
@@ -776,10 +775,10 @@ void idWeapon::Clear( void ) {
 	hide = false;
 	disabled = false;
 
-	weaponSmoke = NULL;
+	weaponSmoke = nullptr;
 	weaponSmokeStartTime = 0;
 	continuousSmoke = false;
-	strikeSmoke = NULL;
+	strikeSmoke = nullptr;
 	strikeSmokeStartTime = 0;
 	strikePos.Zero();
 	strikeAxis = mat3_identity;
@@ -802,7 +801,7 @@ void idWeapon::Clear( void ) {
 	animDoneTime = 0;
 
 	projectileDict.Clear();
-	meleeDef = NULL;
+	meleeDef = nullptr;
 	meleeDefName = "";
 	meleeDistance = 0.0f;
 	brassDict.Clear();
@@ -869,7 +868,7 @@ void idWeapon::Clear( void ) {
 	nozzleFxFade = 1500;
 	lastAttack = 0;
 	nozzleGlowHandle = -1;
-	nozzleGlowShader = NULL;
+	nozzleGlowShader = nullptr;
 	nozzleGlowRadius = 10;
 	nozzleGlowColor.Zero();
 
@@ -884,10 +883,10 @@ void idWeapon::Clear( void ) {
 	animator.ClearAllAnims( gameLocal.time, 0 );
 	FreeModelDef();
 
-	sndHum = NULL;
+	sndHum = nullptr;
 
 	isLinked = false;
-	projectileEnt = NULL;
+	projectileEnt = nullptr;
 
 	isFiring = false;
 }
@@ -908,7 +907,7 @@ void idWeapon::InitWorldModel( const idDeclEntityDef *def ) {
 	const char *model = def->dict.GetString( "model_world" );
 	const char *attach = def->dict.GetString( "joint_attach" );
 
-	ent->SetSkin( NULL );
+	ent->SetSkin( nullptr );
 	if ( model[0] && attach[0] ) {
 		ent->Show();
 		ent->SetModel( model );
@@ -916,7 +915,7 @@ void idWeapon::InitWorldModel( const idDeclEntityDef *def ) {
 			ent->SetSkin( ent->GetAnimator()->ModelDef()->GetDefaultSkin() );
 		}
 		ent->GetPhysics()->SetContents( 0 );
-		ent->GetPhysics()->SetClipModel( NULL, 1.0f );
+		ent->GetPhysics()->SetClipModel( nullptr, 1.0f );
 		ent->BindToJoint( owner, attach, true );
 		ent->GetPhysics()->SetOrigin( vec3_origin );
 		ent->GetPhysics()->SetAxis( mat3_identity );
@@ -991,7 +990,7 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 		weaponSmoke = static_cast<const idDeclParticle *>(
 			declManager->FindType( DECL_PARTICLE, smokeName ) );
 	} else {
-		weaponSmoke = NULL;
+		weaponSmoke = nullptr;
 	}
 	continuousSmoke = weaponDef->dict.GetBool( "continuousSmoke" );
 	weaponSmokeStartTime = ( continuousSmoke ) ? gameLocal.time : 0;
@@ -1001,7 +1000,7 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 		strikeSmoke = static_cast<const idDeclParticle *>(
 			declManager->FindType( DECL_PARTICLE, smokeName ) );
 	} else {
-		strikeSmoke = NULL;
+		strikeSmoke = nullptr;
 	}
 	strikeSmokeStartTime = 0;
 	strikePos.Zero();
@@ -1178,7 +1177,7 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 #endif
 	}
 
-	renderEntity.gui[0] = NULL;
+	renderEntity.gui[0] = nullptr;
 	guiName = weaponDef->dict.GetString( "gui" );
 	if ( guiName[0] ) {
 		renderEntity.gui[0] = uiManager->FindGui( guiName, true, false, true );
@@ -1199,7 +1198,7 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 		weaponDef->dict.GetFloat( "weaponOffsetScale", "0.005" );
 
 	if ( !weaponDef->dict.GetString(
-			 "weapon_scriptobject", NULL, &objectType ) ) {
+			 "weapon_scriptobject", nullptr, &objectType ) ) {
 		gameLocal.Error( "No 'weapon_scriptobject' set on '%s'.", objectname );
 	}
 
@@ -1225,7 +1224,7 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 	shader = spawnArgs.GetString( "snd_hum" );
 	if ( shader && *shader ) {
 		sndHum = declManager->FindSound( shader );
-		StartSoundShader( sndHum, SND_CHANNEL_BODY, 0, false, NULL );
+		StartSoundShader( sndHum, SND_CHANNEL_BODY, 0, false, nullptr );
 	}
 
 	isLinked = true;
@@ -1246,7 +1245,7 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 	// Initialize the particles
 	if ( !gameLocal.isMultiplayer ) {
 		const idKeyValue *pkv =
-			weaponDef->dict.MatchPrefix( "weapon_particle", NULL );
+			weaponDef->dict.MatchPrefix( "weapon_particle", nullptr );
 		while ( pkv ) {
 			WeaponParticle_t newParticle;
 			memset( &newParticle, 0, sizeof( newParticle ) );
@@ -1292,7 +1291,7 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 		}
 
 		const idKeyValue *lkv =
-			weaponDef->dict.MatchPrefix( "weapon_light", NULL );
+			weaponDef->dict.MatchPrefix( "weapon_light", nullptr );
 		while ( lkv ) {
 			WeaponLight_t newLight;
 			memset( &newLight, 0, sizeof( newLight ) );
@@ -1340,7 +1339,7 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 idWeapon::Icon
 ================
 */
-const char *idWeapon::Icon( void ) const {
+const char *idWeapon::Icon() const {
 	return icon;
 }
 
@@ -1349,7 +1348,7 @@ const char *idWeapon::Icon( void ) const {
 idWeapon::UpdateGUI
 ================
 */
-void idWeapon::UpdateGUI( void ) {
+void idWeapon::UpdateGUI() {
 	if ( !renderEntity.gui[0] ) {
 		return;
 	}
@@ -1437,7 +1436,7 @@ void idWeapon::UpdateGUI( void ) {
 idWeapon::UpdateFlashPosition
 ================
 */
-void idWeapon::UpdateFlashPosition( void ) {
+void idWeapon::UpdateFlashPosition() {
 	// the flash has an explicit joint for locating it
 	GetGlobalJointTransform(
 		true, flashJointView, muzzleFlash.origin, muzzleFlash.axis );
@@ -1461,7 +1460,7 @@ void idWeapon::UpdateFlashPosition( void ) {
 idWeapon::MuzzleFlashLight
 ================
 */
-void idWeapon::MuzzleFlashLight( void ) {
+void idWeapon::MuzzleFlashLight() {
 	if ( !lightOn
 		&& ( !g_muzzleFlash.GetBool() || !muzzleFlash.lightRadius[0] ) ) {
 		return;
@@ -1502,7 +1501,7 @@ void idWeapon::MuzzleFlashLight( void ) {
 idWeapon::UpdateSkin
 ================
 */
-bool idWeapon::UpdateSkin( void ) {
+bool idWeapon::UpdateSkin() {
 	const function_t *func;
 
 	if ( !isLinked ) {
@@ -1541,10 +1540,10 @@ void idWeapon::SetModel( const char *modelname ) {
 		renderEntity.customSkin = animator.ModelDef()->GetDefaultSkin();
 		animator.GetJoints( &renderEntity.numJoints, &renderEntity.joints );
 	} else {
-		renderEntity.customSkin = NULL;
-		renderEntity.callback = NULL;
+		renderEntity.customSkin = nullptr;
+		renderEntity.callback = nullptr;
 		renderEntity.numJoints = 0;
-		renderEntity.joints = NULL;
+		renderEntity.joints = nullptr;
 	}
 
 	// hide the model until an animation is played
@@ -1605,7 +1604,7 @@ void idWeapon::SetPushVelocity( const idVec3 &pushVelocity ) {
 idWeapon::Think
 ================
 */
-void idWeapon::Think( void ) {
+void idWeapon::Think() {
 	// do nothing because the present is called from the player through
 	// PresentWeapon
 }
@@ -1615,7 +1614,7 @@ void idWeapon::Think( void ) {
 idWeapon::Raise
 ================
 */
-void idWeapon::Raise( void ) {
+void idWeapon::Raise() {
 	if ( isLinked ) {
 		WEAPON_RAISEWEAPON = true;
 	}
@@ -1626,7 +1625,7 @@ void idWeapon::Raise( void ) {
 idWeapon::PutAway
 ================
 */
-void idWeapon::PutAway( void ) {
+void idWeapon::PutAway() {
 	hasBloodSplat = false;
 	if ( isLinked ) {
 		WEAPON_LOWERWEAPON = true;
@@ -1639,7 +1638,7 @@ idWeapon::Reload
 NOTE: this is only for impulse-triggered reload, auto reload is scripted
 ================
 */
-void idWeapon::Reload( void ) {
+void idWeapon::Reload() {
 	if ( isLinked ) {
 		WEAPON_RELOAD = true;
 	}
@@ -1650,7 +1649,7 @@ void idWeapon::Reload( void ) {
 idWeapon::LowerWeapon
 ================
 */
-void idWeapon::LowerWeapon( void ) {
+void idWeapon::LowerWeapon() {
 	if ( !hide ) {
 		hideStart = 0.0f;
 		hideEnd = hideDistance;
@@ -1669,7 +1668,7 @@ void idWeapon::LowerWeapon( void ) {
 idWeapon::RaiseWeapon
 ================
 */
-void idWeapon::RaiseWeapon( void ) {
+void idWeapon::RaiseWeapon() {
 	Show();
 
 	if ( hide ) {
@@ -1690,7 +1689,7 @@ void idWeapon::RaiseWeapon( void ) {
 idWeapon::HideWeapon
 ================
 */
-void idWeapon::HideWeapon( void ) {
+void idWeapon::HideWeapon() {
 	Hide();
 	if ( worldModel.GetEntity() ) {
 		worldModel.GetEntity()->Hide();
@@ -1703,7 +1702,7 @@ void idWeapon::HideWeapon( void ) {
 idWeapon::ShowWeapon
 ================
 */
-void idWeapon::ShowWeapon( void ) {
+void idWeapon::ShowWeapon() {
 	Show();
 	if ( worldModel.GetEntity() ) {
 		worldModel.GetEntity()->Show();
@@ -1718,7 +1717,7 @@ void idWeapon::ShowWeapon( void ) {
 idWeapon::HideWorldModel
 ================
 */
-void idWeapon::HideWorldModel( void ) {
+void idWeapon::HideWorldModel() {
 	if ( worldModel.GetEntity() ) {
 		worldModel.GetEntity()->Hide();
 	}
@@ -1729,7 +1728,7 @@ void idWeapon::HideWorldModel( void ) {
 idWeapon::ShowWorldModel
 ================
 */
-void idWeapon::ShowWorldModel( void ) {
+void idWeapon::ShowWorldModel() {
 	if ( worldModel.GetEntity() ) {
 		worldModel.GetEntity()->Show();
 	}
@@ -1740,7 +1739,7 @@ void idWeapon::ShowWorldModel( void ) {
 idWeapon::OwnerDied
 ================
 */
-void idWeapon::OwnerDied( void ) {
+void idWeapon::OwnerDied() {
 	if ( isLinked ) {
 		SetState( "OwnerDied", 0 );
 		thread->Execute();
@@ -1768,7 +1767,7 @@ void idWeapon::OwnerDied( void ) {
 idWeapon::BeginAttack
 ================
 */
-void idWeapon::BeginAttack( void ) {
+void idWeapon::BeginAttack() {
 	if ( status != WP_OUTOFAMMO ) {
 		lastAttack = gameLocal.time;
 	}
@@ -1795,7 +1794,7 @@ void idWeapon::BeginAttack( void ) {
 idWeapon::EndAttack
 ================
 */
-void idWeapon::EndAttack( void ) {
+void idWeapon::EndAttack() {
 	if ( !WEAPON_ATTACK.IsLinked() ) {
 		return;
 	}
@@ -1807,7 +1806,7 @@ void idWeapon::EndAttack( void ) {
 #else
 		if ( sndHum ) {
 #endif
-			StartSoundShader( sndHum, SND_CHANNEL_BODY, 0, false, NULL );
+			StartSoundShader( sndHum, SND_CHANNEL_BODY, 0, false, nullptr );
 		}
 	}
 }
@@ -1817,7 +1816,7 @@ void idWeapon::EndAttack( void ) {
 idWeapon::isReady
 ================
 */
-bool idWeapon::IsReady( void ) const {
+bool idWeapon::IsReady() const {
 	return !hide && !IsHidden()
 		&& ( ( status == WP_RELOAD ) || ( status == WP_READY )
 			|| ( status == WP_OUTOFAMMO ) );
@@ -1828,7 +1827,7 @@ bool idWeapon::IsReady( void ) const {
 idWeapon::IsReloading
 ================
 */
-bool idWeapon::IsReloading( void ) const {
+bool idWeapon::IsReloading() const {
 	return ( status == WP_RELOAD );
 }
 
@@ -1837,7 +1836,7 @@ bool idWeapon::IsReloading( void ) const {
 idWeapon::IsHolstered
 ================
 */
-bool idWeapon::IsHolstered( void ) const {
+bool idWeapon::IsHolstered() const {
 	return ( status == WP_HOLSTERED );
 }
 
@@ -1846,7 +1845,7 @@ bool idWeapon::IsHolstered( void ) const {
 idWeapon::ShowCrosshair
 ================
 */
-bool idWeapon::ShowCrosshair( void ) const {
+bool idWeapon::ShowCrosshair() const {
 	return !( state == idStr( WP_RISING ) || state == idStr( WP_LOWERING )
 		|| state == idStr( WP_HOLSTERED ) );
 }
@@ -1856,7 +1855,7 @@ bool idWeapon::ShowCrosshair( void ) const {
 idWeapon::CanDrop
 =====================
 */
-bool idWeapon::CanDrop( void ) const {
+bool idWeapon::CanDrop() const {
 	if ( !weaponDef || !worldModel.GetEntity() ) {
 		return false;
 	}
@@ -1872,14 +1871,14 @@ bool idWeapon::CanDrop( void ) const {
 idWeapon::WeaponStolen
 ================
 */
-void idWeapon::WeaponStolen( void ) {
+void idWeapon::WeaponStolen() {
 	assert( !gameLocal.isClient );
 	if ( projectileEnt ) {
 		if ( isLinked ) {
 			SetState( "WeaponStolen", 0 );
 			thread->Execute();
 		}
-		projectileEnt = NULL;
+		projectileEnt = nullptr;
 	}
 
 	// set to holstered so we can switch weapons right away
@@ -1896,14 +1895,14 @@ idWeapon::DropItem
 idEntity *idWeapon::DropItem(
 	const idVec3 &velocity, int activateDelay, int removeDelay, bool died ) {
 	if ( !weaponDef || !worldModel.GetEntity() ) {
-		return NULL;
+		return nullptr;
 	}
 	if ( !allowDrop ) {
-		return NULL;
+		return nullptr;
 	}
 	const char *classname = weaponDef->dict.GetString( "def_dropItem" );
 	if ( !classname[0] ) {
-		return NULL;
+		return nullptr;
 	}
 	StopSound( SND_CHANNEL_BODY, true );
 	StopSound( SND_CHANNEL_BODY3, true );
@@ -1962,7 +1961,7 @@ void idWeapon::SetState( const char *statename, int blendFrames ) {
 idWeapon::UpdateNozzelFx
 ================
 */
-void idWeapon::UpdateNozzleFx( void ) {
+void idWeapon::UpdateNozzleFx() {
 	if ( !nozzleFx ) {
 		return;
 	}
@@ -2122,7 +2121,7 @@ Called during idEntity::Spawn.  Calls the constructor on the script object.
 Can be overridden by subclasses when a thread doesn't need to be allocated.
 ================
 */
-idThread *idWeapon::ConstructScriptObject( void ) {
+idThread *idWeapon::ConstructScriptObject() {
 	const function_t *constructor;
 
 	thread->EndThread();
@@ -2151,7 +2150,7 @@ Can be overridden by subclasses when a thread doesn't need to be allocated.
 Not called during idGameLocal::MapShutdown.
 ================
 */
-void idWeapon::DeconstructScriptObject( void ) {
+void idWeapon::DeconstructScriptObject() {
 	const function_t *destructor;
 
 	if ( !thread ) {
@@ -2183,7 +2182,7 @@ void idWeapon::DeconstructScriptObject( void ) {
 idWeapon::UpdateScript
 ================
 */
-void idWeapon::UpdateScript( void ) {
+void idWeapon::UpdateScript() {
 	int count;
 
 	if ( !isLinked ) {
@@ -2217,7 +2216,7 @@ void idWeapon::UpdateScript( void ) {
 idWeapon::AlertMonsters
 ================
 */
-void idWeapon::AlertMonsters( void ) {
+void idWeapon::AlertMonsters() {
 	trace_t   tr;
 	idEntity *ent;
 	idVec3    end = muzzleFlash.origin + muzzleFlash.axis * muzzleFlash.target;
@@ -2361,6 +2360,8 @@ void idWeapon::PresentWeapon( bool showViewModel ) {
 			GetGlobalJointTransform(
 				true, barrelJointView, muzzleOrigin, muzzleAxis );
 #else
+		// true for no joint too, see docs/known-bugs.md
+		// NOLINTNEXTLINE(bugprone-non-zero-enum-to-bool-conversion)
 		if ( barrelJointView ) {
 			GetGlobalJointTransform(
 				true, barrelJointView, muzzleOrigin, muzzleAxis );
@@ -2495,7 +2496,7 @@ void idWeapon::PresentWeapon( bool showViewModel ) {
 idWeapon::EnterCinematic
 ================
 */
-void idWeapon::EnterCinematic( void ) {
+void idWeapon::EnterCinematic() {
 	StopSound( SND_CHANNEL_ANY, false );
 
 	if ( isLinked ) {
@@ -2527,7 +2528,7 @@ void idWeapon::EnterCinematic( void ) {
 idWeapon::ExitCinematic
 ================
 */
-void idWeapon::ExitCinematic( void ) {
+void idWeapon::ExitCinematic() {
 	disabled = false;
 
 	if ( isLinked ) {
@@ -2543,7 +2544,7 @@ void idWeapon::ExitCinematic( void ) {
 idWeapon::NetCatchup
 ================
 */
-void idWeapon::NetCatchup( void ) {
+void idWeapon::NetCatchup() {
 	if ( isLinked ) {
 		SetState( "NetCatchup", 0 );
 		thread->Execute();
@@ -2555,7 +2556,7 @@ void idWeapon::NetCatchup( void ) {
 idWeapon::GetZoomFov
 ================
 */
-int idWeapon::GetZoomFov( void ) {
+int idWeapon::GetZoomFov() {
 	return zoomFov;
 }
 
@@ -2698,7 +2699,7 @@ const char *idWeapon::GetAmmoNameForNum( ammo_t ammonum ) {
 	}
 #endif
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -2738,7 +2739,7 @@ const char *idWeapon::GetAmmoPickupNameForNum( ammo_t ammonum ) {
 idWeapon::AmmoAvailable
 ================
 */
-int idWeapon::AmmoAvailable( void ) const {
+int idWeapon::AmmoAvailable() const {
 	if ( owner ) {
 		return owner->inventory.HasAmmo( ammoType, ammoRequired );
 	} else {
@@ -2751,7 +2752,7 @@ int idWeapon::AmmoAvailable( void ) const {
 idWeapon::AmmoInClip
 ================
 */
-int idWeapon::AmmoInClip( void ) const {
+int idWeapon::AmmoInClip() const {
 	return ammoClip;
 }
 
@@ -2760,7 +2761,7 @@ int idWeapon::AmmoInClip( void ) const {
 idWeapon::ResetAmmoClip
 ================
 */
-void idWeapon::ResetAmmoClip( void ) {
+void idWeapon::ResetAmmoClip() {
 	ammoClip = -1;
 }
 
@@ -2769,7 +2770,7 @@ void idWeapon::ResetAmmoClip( void ) {
 idWeapon::GetAmmoType
 ================
 */
-ammo_t idWeapon::GetAmmoType( void ) const {
+ammo_t idWeapon::GetAmmoType() const {
 	return ammoType;
 }
 
@@ -2778,7 +2779,7 @@ ammo_t idWeapon::GetAmmoType( void ) const {
 idWeapon::ClipSize
 ================
 */
-int idWeapon::ClipSize( void ) const {
+int idWeapon::ClipSize() const {
 	return clipSize;
 }
 
@@ -2796,7 +2797,7 @@ int idWeapon::LowAmmo() const {
 idWeapon::AmmoRequired
 ================
 */
-int idWeapon::AmmoRequired( void ) const {
+int idWeapon::AmmoRequired() const {
 	return ammoRequired;
 }
 
@@ -2900,7 +2901,7 @@ bool idWeapon::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) {
 			renderEntity.customSkin = ( index != -1 )
 				? static_cast<const idDeclSkin *>(
 					  declManager->DeclByIndex( DECL_SKIN, index ) )
-				: NULL;
+				: nullptr;
 			UpdateVisuals();
 			if ( worldModel.GetEntity() ) {
 				worldModel.GetEntity()->SetSkin( renderEntity.customSkin );
@@ -2925,7 +2926,7 @@ bool idWeapon::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) {
 idWeapon::Event_Clear
 ===============
 */
-void idWeapon::Event_Clear( void ) {
+void idWeapon::Event_Clear() {
 	Clear();
 }
 
@@ -2934,7 +2935,7 @@ void idWeapon::Event_Clear( void ) {
 idWeapon::Event_GetOwner
 ===============
 */
-void idWeapon::Event_GetOwner( void ) {
+void idWeapon::Event_GetOwner() {
 	idThread::ReturnEntity( owner );
 }
 
@@ -2970,13 +2971,13 @@ void idWeapon::Event_WeaponState( const char *statename, int blendFrames ) {
 idWeapon::Event_WeaponReady
 ===============
 */
-void idWeapon::Event_WeaponReady( void ) {
+void idWeapon::Event_WeaponReady() {
 	status = WP_READY;
 	if ( isLinked ) {
 		WEAPON_RAISEWEAPON = false;
 	}
 	if ( sndHum ) {
-		StartSoundShader( sndHum, SND_CHANNEL_BODY, 0, false, NULL );
+		StartSoundShader( sndHum, SND_CHANNEL_BODY, 0, false, nullptr );
 	}
 }
 
@@ -2985,7 +2986,7 @@ void idWeapon::Event_WeaponReady( void ) {
 idWeapon::Event_WeaponOutOfAmmo
 ===============
 */
-void idWeapon::Event_WeaponOutOfAmmo( void ) {
+void idWeapon::Event_WeaponOutOfAmmo() {
 	status = WP_OUTOFAMMO;
 	if ( isLinked ) {
 		WEAPON_RAISEWEAPON = false;
@@ -2997,7 +2998,7 @@ void idWeapon::Event_WeaponOutOfAmmo( void ) {
 idWeapon::Event_WeaponReloading
 ===============
 */
-void idWeapon::Event_WeaponReloading( void ) {
+void idWeapon::Event_WeaponReloading() {
 	status = WP_RELOAD;
 }
 
@@ -3006,7 +3007,7 @@ void idWeapon::Event_WeaponReloading( void ) {
 idWeapon::Event_WeaponHolstered
 ===============
 */
-void idWeapon::Event_WeaponHolstered( void ) {
+void idWeapon::Event_WeaponHolstered() {
 	status = WP_HOLSTERED;
 	if ( isLinked ) {
 		WEAPON_LOWERWEAPON = false;
@@ -3018,7 +3019,7 @@ void idWeapon::Event_WeaponHolstered( void ) {
 idWeapon::Event_WeaponRising
 ===============
 */
-void idWeapon::Event_WeaponRising( void ) {
+void idWeapon::Event_WeaponRising() {
 	status = WP_RISING;
 	if ( isLinked ) {
 		WEAPON_LOWERWEAPON = false;
@@ -3031,7 +3032,7 @@ void idWeapon::Event_WeaponRising( void ) {
 idWeapon::Event_WeaponLowering
 ===============
 */
-void idWeapon::Event_WeaponLowering( void ) {
+void idWeapon::Event_WeaponLowering() {
 	status = WP_LOWERING;
 	if ( isLinked ) {
 		WEAPON_RAISEWEAPON = false;
@@ -3103,7 +3104,7 @@ void idWeapon::Event_AddToClip( int amount ) {
 idWeapon::Event_AmmoInClip
 ===============
 */
-void idWeapon::Event_AmmoInClip( void ) {
+void idWeapon::Event_AmmoInClip() {
 	int ammo = AmmoInClip();
 	idThread::ReturnFloat( ammo );
 }
@@ -3113,7 +3114,7 @@ void idWeapon::Event_AmmoInClip( void ) {
 idWeapon::Event_AmmoAvailable
 ===============
 */
-void idWeapon::Event_AmmoAvailable( void ) {
+void idWeapon::Event_AmmoAvailable() {
 #ifdef _D3XP
 	int ammoAvail = owner->inventory.HasAmmo( ammoType, ammoRequired );
 	ammoAvail += AmmoInClip();
@@ -3129,7 +3130,7 @@ void idWeapon::Event_AmmoAvailable( void ) {
 idWeapon::Event_TotalAmmoCount
 ===============
 */
-void idWeapon::Event_TotalAmmoCount( void ) {
+void idWeapon::Event_TotalAmmoCount() {
 	int ammoAvail = owner->inventory.HasAmmo( ammoType, 1 );
 	idThread::ReturnFloat( ammoAvail );
 }
@@ -3139,7 +3140,7 @@ void idWeapon::Event_TotalAmmoCount( void ) {
 idWeapon::Event_ClipSize
 ===============
 */
-void idWeapon::Event_ClipSize( void ) {
+void idWeapon::Event_ClipSize() {
 	idThread::ReturnFloat( clipSize );
 }
 
@@ -3148,7 +3149,7 @@ void idWeapon::Event_ClipSize( void ) {
 idWeapon::Event_AutoReload
 ===============
 */
-void idWeapon::Event_AutoReload( void ) {
+void idWeapon::Event_AutoReload() {
 	assert( owner );
 	if ( gameLocal.isClient ) {
 		idThread::ReturnFloat( 0.0f );
@@ -3163,10 +3164,10 @@ void idWeapon::Event_AutoReload( void ) {
 idWeapon::Event_NetReload
 ===============
 */
-void idWeapon::Event_NetReload( void ) {
+void idWeapon::Event_NetReload() {
 	assert( owner );
 	if ( gameLocal.isServer ) {
-		ServerSendEvent( EVENT_RELOAD, NULL, false, -1 );
+		ServerSendEvent( EVENT_RELOAD, nullptr, false, -1 );
 	}
 }
 
@@ -3175,10 +3176,10 @@ void idWeapon::Event_NetReload( void ) {
 idWeapon::Event_NetEndReload
 ===============
 */
-void idWeapon::Event_NetEndReload( void ) {
+void idWeapon::Event_NetEndReload() {
 	assert( owner );
 	if ( gameLocal.isServer ) {
-		ServerSendEvent( EVENT_ENDRELOAD, NULL, false, -1 );
+		ServerSendEvent( EVENT_ENDRELOAD, nullptr, false, -1 );
 	}
 }
 
@@ -3282,7 +3283,7 @@ void idWeapon::Event_GetBlendFrames( int channel ) {
 idWeapon::Event_Next
 ================
 */
-void idWeapon::Event_Next( void ) {
+void idWeapon::Event_Next() {
 	// change to another weapon if possible
 	owner->NextBestWeapon();
 }
@@ -3296,7 +3297,7 @@ void idWeapon::Event_SetSkin( const char *skinname ) {
 	const idDeclSkin *skinDecl;
 
 	if ( !skinname || !skinname[0] ) {
-		skinDecl = NULL;
+		skinDecl = nullptr;
 	} else {
 		skinDecl = declManager->FindSkin( skinname );
 	}
@@ -3313,7 +3314,7 @@ void idWeapon::Event_SetSkin( const char *skinname ) {
 		byte     msgBuf[MAX_EVENT_PARAM_SIZE];
 
 		msg.Init( msgBuf, sizeof( msgBuf ) );
-		msg.WriteLong( ( skinDecl != NULL )
+		msg.WriteLong( ( skinDecl != nullptr )
 				? gameLocal.ServerRemapDecl( -1, DECL_SKIN, skinDecl->Index() )
 				: -1 );
 		ServerSendEvent( EVENT_CHANGESKIN, &msg, false, -1 );
@@ -3421,9 +3422,9 @@ void idWeapon::Event_GrabberSetGrabDistance( float dist ) {
 idWeapon::Event_CreateProjectile
 ================
 */
-void idWeapon::Event_CreateProjectile( void ) {
+void idWeapon::Event_CreateProjectile() {
 	if ( !gameLocal.isClient ) {
-		projectileEnt = NULL;
+		projectileEnt = nullptr;
 		gameLocal.SpawnEntityDef( projectileDict, &projectileEnt, false );
 		if ( projectileEnt ) {
 			projectileEnt->SetOrigin( GetPhysics()->GetOrigin() );
@@ -3432,7 +3433,7 @@ void idWeapon::Event_CreateProjectile( void ) {
 		}
 		idThread::ReturnEntity( projectileEnt );
 	} else {
-		idThread::ReturnEntity( NULL );
+		idThread::ReturnEntity( nullptr );
 	}
 }
 
@@ -3568,7 +3569,7 @@ void idWeapon::Event_LaunchProjectiles( int num_projectiles, float spread,
 					- playerViewAxis[1] * ( ang * idMath::Cos( spin ) );
 				dir.Normalize();
 				gameLocal.clip.Translation( tr, muzzle_pos,
-					muzzle_pos + dir * 4096.0f, NULL, mat3_identity,
+					muzzle_pos + dir * 4096.0f, nullptr, mat3_identity,
 					MASK_SHOT_RENDERMODEL, owner );
 				if ( tr.fraction < 1.0f ) {
 					idProjectile::ClientPredictionCollide(
@@ -3595,7 +3596,7 @@ void idWeapon::Event_LaunchProjectiles( int num_projectiles, float spread,
 				ent = projectileEnt;
 				ent->Show();
 				ent->Unbind();
-				projectileEnt = NULL;
+				projectileEnt = nullptr;
 			} else {
 				gameLocal.SpawnEntityDef( projectileDict, &ent, false );
 			}
@@ -3642,9 +3643,12 @@ void idWeapon::Event_LaunchProjectiles( int num_projectiles, float spread,
 
 		// toss the brass
 #ifdef _D3XP
-		if ( brassDelay >= 0 )
-#endif
+		if ( brassDelay >= 0 ) {
 			PostEventMS( &EV_Weapon_EjectBrass, brassDelay );
+		}
+#else
+		PostEventMS( &EV_Weapon_EjectBrass, brassDelay );
+#endif
 	}
 
 	// add the light for the muzzleflash
@@ -3925,7 +3929,7 @@ void idWeapon::Event_StopWeaponLight( const char *name ) {
 idWeapon::Event_Melee
 =====================
 */
-void idWeapon::Event_Melee( void ) {
+void idWeapon::Event_Melee() {
 	idEntity *ent;
 	trace_t   tr;
 
@@ -3944,7 +3948,7 @@ void idWeapon::Event_Melee( void ) {
 		if ( tr.fraction < 1.0f ) {
 			ent = gameLocal.GetTraceEntity( tr );
 		} else {
-			ent = NULL;
+			ent = nullptr;
 		}
 
 		if ( g_debugWeapon.GetBool() ) {
@@ -3983,13 +3987,9 @@ void idWeapon::Event_Melee( void ) {
 					|| gameLocal.serverInfo.GetBool( "si_teamDamage" )
 					|| ( owner->team
 						!= static_cast<idPlayer *>( ent )->team ) ) ) {
-#ifdef _D3XP
-
-				if ( gameLocal.mpGame
-						 .IsGametypeFlagBased() ) { /* Do nothing ... */
-				} else
-#endif
+				if ( !gameLocal.mpGame.IsGametypeFlagBased() ) {
 					owner->StealWeapon( static_cast<idPlayer *>( ent ) );
+				}
 			}
 
 			if ( ent->fl.takedamage ) {
@@ -4029,7 +4029,8 @@ void idWeapon::Event_Melee( void ) {
 						type = GetDefaultSurfaceType();
 					}
 
-					const char *materialType = gameLocal.sufaceTypeNames[type];
+					const char *materialType =
+						idGameLocal::sufaceTypeNames[type];
 
 					// start impact sound based on material type
 					hitSound = meleeDef->dict.GetString(
@@ -4060,7 +4061,7 @@ void idWeapon::Event_Melee( void ) {
 
 		if ( *hitSound != '\0' ) {
 			const idSoundShader *snd = declManager->FindSound( hitSound );
-			StartSoundShader( snd, SND_CHANNEL_BODY2, 0, true, NULL );
+			StartSoundShader( snd, SND_CHANNEL_BODY2, 0, true, nullptr );
 		}
 
 		idThread::ReturnInt( hit );
@@ -4077,7 +4078,7 @@ void idWeapon::Event_Melee( void ) {
 idWeapon::Event_GetWorldModel
 =====================
 */
-void idWeapon::Event_GetWorldModel( void ) {
+void idWeapon::Event_GetWorldModel() {
 	idThread::ReturnEntity( worldModel.GetEntity() );
 }
 
@@ -4101,7 +4102,7 @@ idWeapon::Event_EjectBrass
 Toss a shell model out from the breach if the bone is present
 ================
 */
-void idWeapon::Event_EjectBrass( void ) {
+void idWeapon::Event_EjectBrass() {
 	if ( !g_showBrass.GetBool() || !owner->CanShowWeaponViewmodel() ) {
 		return;
 	}
@@ -4147,7 +4148,7 @@ void idWeapon::Event_EjectBrass( void ) {
 idWeapon::Event_IsInvisible
 ===============
 */
-void idWeapon::Event_IsInvisible( void ) {
+void idWeapon::Event_IsInvisible() {
 	if ( !owner ) {
 		idThread::ReturnFloat( 0 );
 		return;
@@ -4160,6 +4161,6 @@ void idWeapon::Event_IsInvisible( void ) {
 idWeapon::ClientPredictionThink
 ===============
 */
-void idWeapon::ClientPredictionThink( void ) {
+void idWeapon::ClientPredictionThink() {
 	UpdateAnimation();
 }

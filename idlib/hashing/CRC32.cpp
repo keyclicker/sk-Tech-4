@@ -1,7 +1,6 @@
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 /*
    CRC-32
@@ -10,58 +9,6 @@
 
 #define CRC32_INIT_VALUE 0xffffffff
 #define CRC32_XOR_VALUE  0xffffffff
-
-#ifdef CREATE_CRC_TABLE
-
-static unsigned int crctable[256];
-
-/*
-   Generate a table for a byte-wise 32-bit CRC calculation on the polynomial:
-   x^32+x^26+x^23+x^22+x^16+x^12+x^11+x^10+x^8+x^7+x^5+x^4+x^2+x^1+x^0.
-
-   Polynomials over GF(2) are represented in binary, one bit per coefficient,
-   with the lowest powers in the most significant bit.  Then adding polynomials
-   is just exclusive-or, and multiplying a polynomial by x is a right shift by
-   one.  If we call the above polynomial p, and represent a byte as the
-   polynomial q, also with the lowest power in the most significant bit (so the
-   byte 0xb1 is the polynomial x^7+x^3+x^1+x^0), then the CRC is (q*x^32) mod p,
-   where a mod b means the remainder after dividing a by b.
-
-   This calculation is done using the shift-register method of multiplying and
-   taking the remainder.  The register is initialized to zero, and for each
-   incoming bit, x^32 is added mod p to the register if the bit is a one (where
-   x^32 mod p is p+x^32 = x^26+...+x^0), and the register is multiplied mod p by
-   x (which is shifting right by one and adding x^32 mod p if the bit shifted
-   out is a one).  We start with the highest power (least significant bit) of
-   q and repeat for all eight bits of q.
-
-   The table is simply the CRC of all possible eight bit values. This is all
-   the information needed to generate CRC's on data a byte at a time for all
-   combinations of CRC register values and incoming bytes.
-*/
-
-void make_crc_table( void ) {
-	int               i, j;
-	unsigned int      c, poly;
-	/* terms of polynomial defining this crc (except x^32): */
-	static const byte p[] = { 0, 1, 2, 4, 5, 7, 8, 10, 11, 12, 16, 22, 23, 26 };
-
-	/* make exclusive-or pattern from polynomial (0xedb88320L) */
-	poly = 0L;
-	for ( i = 0; i < sizeof( p ) / sizeof( byte ); i++ ) {
-		poly |= 1L << ( 31 - p[i] );
-	}
-
-	for ( i = 0; i < 256; i++ ) {
-		c = (unsigned int)i;
-		for ( j = 0; j < 8; j++ ) {
-			c = ( c & 1 ) ? poly ^ ( c >> 1 ) : ( c >> 1 );
-		}
-		crctable[i] = c;
-	}
-}
-
-#else
 
 /*
   Table of CRC-32's of all single-byte values (made by make_crc_table)
@@ -134,8 +81,6 @@ static unsigned int crctable[256] = {
 	0xb40bbe37L, 0xc30c8ea1L, 0x5a05df1bL, 0x2d02ef8dL
 };
 // clang-format on
-
-#endif
 
 void CRC32_InitChecksum( unsigned int &crcvalue ) {
 	crcvalue = CRC32_INIT_VALUE;

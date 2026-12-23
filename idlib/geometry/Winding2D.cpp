@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 #include "Winding2D.h"
 
@@ -184,7 +183,7 @@ int idWinding2D::Split( const idVec3 &plane, const float epsilon,
 	sides[i] = sides[0];
 	dists[i] = dists[0];
 
-	*front = *back = NULL;
+	*front = *back = nullptr;
 
 	// if nothing at the front of the clipping plane
 	if ( !counts[SIDE_FRONT] ) {
@@ -377,7 +376,7 @@ bool idWinding2D::ClipInPlace(
 idWinding2D::Copy
 =============
 */
-idWinding2D *idWinding2D::Copy( void ) const {
+idWinding2D *idWinding2D::Copy() const {
 	idWinding2D *w;
 
 	w = new idWinding2D;
@@ -391,7 +390,7 @@ idWinding2D *idWinding2D::Copy( void ) const {
 idWinding2D::Reverse
 =============
 */
-idWinding2D *idWinding2D::Reverse( void ) const {
+idWinding2D *idWinding2D::Reverse() const {
 	idWinding2D *w;
 	int          i;
 
@@ -408,7 +407,7 @@ idWinding2D *idWinding2D::Reverse( void ) const {
 idWinding2D::GetArea
 ============
 */
-float idWinding2D::GetArea( void ) const {
+float idWinding2D::GetArea() const {
 	int    i;
 	idVec2 d1, d2;
 	float  total;
@@ -427,7 +426,7 @@ float idWinding2D::GetArea( void ) const {
 idWinding2D::GetCenter
 ============
 */
-idVec2 idWinding2D::GetCenter( void ) const {
+idVec2 idWinding2D::GetCenter() const {
 	int    i;
 	idVec2 center;
 
@@ -495,7 +494,7 @@ idWinding2D::IsTiny
 */
 #define EDGE_LENGTH 0.2f
 
-bool idWinding2D::IsTiny( void ) const {
+bool idWinding2D::IsTiny() const {
 	int    i;
 	float  len;
 	idVec2 delta;
@@ -519,7 +518,7 @@ bool idWinding2D::IsTiny( void ) const {
 idWinding2D::IsHuge
 =============
 */
-bool idWinding2D::IsHuge( void ) const {
+bool idWinding2D::IsHuge() const {
 	int i, j;
 
 	for ( i = 0; i < numPoints; i++ ) {
@@ -537,7 +536,7 @@ bool idWinding2D::IsHuge( void ) const {
 idWinding2D::Print
 =============
 */
-void idWinding2D::Print( void ) const {
+void idWinding2D::Print() const {
 	int i;
 
 	for ( i = 0; i < numPoints; i++ ) {

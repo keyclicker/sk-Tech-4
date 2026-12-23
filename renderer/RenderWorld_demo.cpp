@@ -34,18 +34,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
-// #define WRITE_GUIS
-
-typedef struct {
+struct demoHeader_t {
 	int  version;
 	int  sizeofRenderEntity;
 	int  sizeofRenderLight;
 	char mapname[256];
-} demoHeader_t;
+};
 
 /*
 ==============
@@ -113,8 +110,9 @@ bool idRenderWorldLocal::ProcessDemoCommand(
 			readDemo->ReadInt( header.version );
 			readDemo->ReadInt( header.sizeofRenderEntity );
 			readDemo->ReadInt( header.sizeofRenderLight );
-			for ( int i = 0; i < 256; i++ )
+			for ( int i = 0; i < 256; i++ ) {
 				readDemo->ReadChar( header.mapname[i] );
+			}
 			// the internal version value got replaced by DS_VERSION at toplevel
 			if ( header.version != 4 ) {
 				common->Error( "Demo version mismatch.\n" );
@@ -147,10 +145,11 @@ bool idRenderWorldLocal::ProcessDemoCommand(
 			readDemo->ReadChar( tmp );
 			readDemo->ReadChar( tmp );
 			readDemo->ReadInt( renderView->time );
-			for ( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ )
+			for ( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
 				readDemo->ReadFloat( renderView->shaderParms[i] );
+			}
 
-			renderView->globalMaterial = NULL;
+			renderView->globalMaterial = nullptr;
 			if ( !readDemo->ReadInt( i ) ) {
 				return false;
 			}
@@ -281,8 +280,9 @@ void idRenderWorldLocal::WriteLoadMap() {
 	session->writeDemo->WriteInt( header.version );
 	session->writeDemo->WriteInt( header.sizeofRenderEntity );
 	session->writeDemo->WriteInt( header.sizeofRenderLight );
-	for ( int i = 0; i < 256; i++ )
+	for ( int i = 0; i < 256; i++ ) {
 		session->writeDemo->WriteChar( header.mapname[i] );
+	}
 
 	if ( r_showDemo.GetBool() ) {
 		common->Printf( "write DC_DELETE_LIGHTDEF: %s\n", mapName.c_str() );
@@ -364,8 +364,9 @@ void idRenderWorldLocal::WriteRenderView( const renderView_t *renderView ) {
 	session->writeDemo->WriteUnsignedChar( 0 );
 	session->writeDemo->WriteUnsignedChar( 0 );
 	session->writeDemo->WriteInt( renderView->time );
-	for ( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ )
+	for ( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
 		session->writeDemo->WriteFloat( renderView->shaderParms[i] );
+	}
 	session->writeDemo->WriteInt( 0 ); // renderView->globalMaterial
 
 	if ( r_showDemo.GetBool() ) {
@@ -473,8 +474,9 @@ void idRenderWorldLocal::WriteRenderLight(
 	session->writeDemo->WriteInt( light->prelightModel ? 1 : 0 );
 	session->writeDemo->WriteInt( light->lightId );
 	session->writeDemo->WriteInt( light->shader ? 1 : 0 );
-	for ( int i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ )
+	for ( int i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ ) {
 		session->writeDemo->WriteFloat( light->shaderParms[i] );
+	}
 	session->writeDemo->WriteInt( light->referenceSound ? 1 : 0 );
 
 	if ( light->prelightModel ) {
@@ -526,24 +528,27 @@ void idRenderWorldLocal::ReadRenderLight() {
 	session->readDemo->ReadInt( prelightModel );
 	session->readDemo->ReadInt( light.lightId );
 	session->readDemo->ReadInt( shader );
-	for ( i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ )
+	for ( i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ ) {
 		session->readDemo->ReadFloat( light.shaderParms[i] );
+	}
 	session->readDemo->ReadInt( referenceSound );
-	if ( prelightModel )
+	if ( prelightModel ) {
 		light.prelightModel = renderModelManager->FindModel(
 			session->readDemo->ReadHashString() );
-	else
-		light.prelightModel = NULL;
-	if ( shader )
+	} else {
+		light.prelightModel = nullptr;
+	}
+	if ( shader ) {
 		light.shader =
 			declManager->FindMaterial( session->readDemo->ReadHashString() );
-	else
-		light.shader = NULL;
+	} else {
+		light.shader = nullptr;
+	}
 	if ( referenceSound ) {
 		session->readDemo->ReadInt( i );
 		light.referenceSound = session->sw->EmitterForIndex( i );
 	} else {
-		light.referenceSound = NULL;
+		light.referenceSound = nullptr;
 	}
 
 	UpdateLightDef( index, &light );
@@ -587,10 +592,12 @@ void idRenderWorldLocal::WriteRenderEntity(
 	session->writeDemo->WriteInt( ent->referenceShader ? 1 : 0 );
 	session->writeDemo->WriteInt( ent->customSkin ? 1 : 0 );
 	session->writeDemo->WriteInt( ent->referenceSound ? 1 : 0 );
-	for ( int i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ )
+	for ( int i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ ) {
 		session->writeDemo->WriteFloat( ent->shaderParms[i] );
-	for ( int i = 0; i < MAX_RENDERENTITY_GUI; i++ )
+	}
+	for ( int i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
 		session->writeDemo->WriteInt( ent->gui[i] ? 1 : 0 );
+	}
 	session->writeDemo->WriteInt( 0 ); // ent->remoteRenderView
 	session->writeDemo->WriteInt( ent->numJoints );
 	session->writeDemo->WriteInt( 0 ); // ent->joints
@@ -620,8 +627,9 @@ void idRenderWorldLocal::WriteRenderEntity(
 	if ( ent->numJoints ) {
 		for ( int i = 0; i < ent->numJoints; i++ ) {
 			float *data = ent->joints[i].ToFloatPtr();
-			for ( int j = 0; j < 12; ++j )
+			for ( int j = 0; j < 12; ++j ) {
 				session->writeDemo->WriteFloat( data[j] );
+			}
 		}
 	}
 
@@ -633,18 +641,6 @@ void idRenderWorldLocal::WriteRenderEntity(
 	    ent->overlay->WriteToDemoFile( session->writeDemo );
 	}
 	*/
-
-#ifdef WRITE_GUIS
-	if ( ent->gui ) {
-		ent->gui->WriteToDemoFile( session->writeDemo );
-	}
-	if ( ent->gui2 ) {
-		ent->gui2->WriteToDemoFile( session->writeDemo );
-	}
-	if ( ent->gui3 ) {
-		ent->gui3->WriteToDemoFile( session->writeDemo );
-	}
-#endif
 
 	// RENDERDEMO_VERSION >= 2 ( Doom3 1.2 )
 	session->writeDemo->WriteInt( ent->timeGroup );
@@ -703,46 +699,51 @@ void idRenderWorldLocal::ReadRenderEntity() {
 	session->readDemo->ReadBool( ent.noDynamicInteractions );
 	session->readDemo->ReadBool( ent.weaponDepthHack );
 	session->readDemo->ReadInt( ent.forceUpdate );
-	ent.callback = NULL;
-	if ( customShader )
+	ent.callback = nullptr;
+	if ( customShader ) {
 		ent.customShader =
 			declManager->FindMaterial( session->readDemo->ReadHashString() );
-	else
-		ent.customShader = NULL;
-	if ( customSkin )
+	} else {
+		ent.customShader = nullptr;
+	}
+	if ( customSkin ) {
 		ent.customSkin =
 			declManager->FindSkin( session->readDemo->ReadHashString() );
-	else
-		ent.customSkin = NULL;
-	if ( hModel )
+	} else {
+		ent.customSkin = nullptr;
+	}
+	if ( hModel ) {
 		ent.hModel = renderModelManager->FindModel(
 			session->readDemo->ReadHashString() );
-	else
-		ent.hModel = NULL;
-	if ( referenceShader )
+	} else {
+		ent.hModel = nullptr;
+	}
+	if ( referenceShader ) {
 		ent.referenceShader =
 			declManager->FindMaterial( session->readDemo->ReadHashString() );
-	else
-		ent.referenceShader = NULL;
+	} else {
+		ent.referenceShader = nullptr;
+	}
 	if ( referenceSound ) {
 		session->readDemo->ReadInt( tmp );
 		ent.referenceSound = session->sw->EmitterForIndex( tmp );
 	} else {
-		ent.referenceSound = NULL;
+		ent.referenceSound = nullptr;
 	}
-	ent.remoteRenderView = NULL;
+	ent.remoteRenderView = nullptr;
 	if ( ent.numJoints ) {
 		ent.joints = (idJointMat *)Mem_Alloc16(
 			ent.numJoints * sizeof( ent.joints[0] ) );
 		for ( int i = 0; i < ent.numJoints; i++ ) {
 			float *data = ent.joints[i].ToFloatPtr();
-			for ( int j = 0; j < 12; ++j )
+			for ( int j = 0; j < 12; ++j ) {
 				session->readDemo->ReadFloat( data[j] );
+			}
 		}
 	} else {
-		ent.joints = NULL;
+		ent.joints = nullptr;
 	}
-	ent.callbackData = NULL;
+	ent.callbackData = nullptr;
 
 	/*
 	if ( ent.decals ) {
@@ -758,11 +759,8 @@ void idRenderWorldLocal::ReadRenderEntity() {
 	for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
 		if ( gui[i] ) {
 			ent.gui[i] = uiManager->Alloc();
-#ifdef WRITE_GUIS
-			ent.gui[i]->ReadFromDemoFile( session->readDemo );
-#endif
 		} else {
-			ent.gui[i] = NULL;
+			ent.gui[i] = nullptr;
 		}
 	}
 

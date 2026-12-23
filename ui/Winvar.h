@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __WINVAR_H__
-#define __WINVAR_H__
+#pragma once
 
 #include "Rectangle.h"
 
@@ -58,7 +57,7 @@ public:
 	}
 	void SetName( const char *_name ) {
 		delete[] name;
-		name = NULL;
+		name = nullptr;
 		if ( _name ) {
 			name = new char[strlen( _name ) + 1];
 			strcpy( name, _name );
@@ -72,7 +71,7 @@ public:
 	}
 
 	idDict *GetDict() const { return guiDict; }
-	bool NeedsUpdate() { return ( guiDict != NULL ); }
+	bool NeedsUpdate() { return ( guiDict != nullptr ); }
 
 	virtual void Init( const char *_name, idWindow *win ) = 0;
 	virtual void Set( const char *val ) = 0;
@@ -86,7 +85,7 @@ public:
 	virtual void WriteToSaveGame( idFile *savefile ) = 0;
 	virtual void ReadFromSaveGame( idFile *savefile ) = 0;
 
-	virtual float x( void ) const = 0;
+	virtual float x() const = 0;
 
 	void SetEval( bool b ) { eval = b; }
 	bool GetEval() { return eval; }
@@ -99,9 +98,9 @@ protected:
 
 class idWinBool : public idWinVar {
 public:
-	idWinBool() : idWinVar() {};
-	~idWinBool() {};
-	virtual void Init( const char *_name, idWindow *win ) {
+	idWinBool() = default;
+	~idWinBool() override = default;
+	void Init( const char *_name, idWindow *win ) override {
 		idWinVar::Init( _name, win );
 		if ( guiDict ) {
 			data = guiDict->GetBool( GetName() );
@@ -115,41 +114,37 @@ public:
 		}
 		return data;
 	}
-	idWinBool &operator=( const idWinBool &other ) {
-		idWinVar::operator=( other );
-		data = other.data;
-		return *this;
-	}
+	idWinBool &operator=( const idWinBool &other ) = default;
 
 	operator bool() const { return data; }
 
-	virtual void Set( const char *val ) {
+	void Set( const char *val ) override {
 		data = ( atoi( val ) != 0 );
 		if ( guiDict ) {
 			guiDict->SetBool( GetName(), data );
 		}
 	}
 
-	virtual void Update() {
+	void Update() override {
 		const char *s = GetName();
 		if ( guiDict && s[0] != '\0' ) {
 			data = guiDict->GetBool( s );
 		}
 	}
 
-	virtual const char *c_str() const { return va( "%i", data ); }
+	const char *c_str() const override { return va( "%i", data ); }
 
 	// SaveGames
-	virtual void WriteToSaveGame( idFile *savefile ) {
+	void WriteToSaveGame( idFile *savefile ) override {
 		savefile->Write( &eval, sizeof( eval ) );
 		savefile->Write( &data, sizeof( data ) );
 	}
-	virtual void ReadFromSaveGame( idFile *savefile ) {
+	void ReadFromSaveGame( idFile *savefile ) override {
 		savefile->Read( &eval, sizeof( eval ) );
 		savefile->Read( &data, sizeof( data ) );
 	}
 
-	virtual float x( void ) const { return data ? 1.0f : 0.0f; };
+	float x() const override { return data ? 1.0f : 0.0f; };
 
 protected:
 	bool data;
@@ -157,9 +152,9 @@ protected:
 
 class idWinStr : public idWinVar {
 public:
-	idWinStr() : idWinVar() {};
-	~idWinStr() {};
-	virtual void Init( const char *_name, idWindow *win ) {
+	idWinStr() = default;
+	~idWinStr() override = default;
+	void Init( const char *_name, idWindow *win ) override {
 		idWinVar::Init( _name, win );
 		if ( guiDict ) {
 			data = guiDict->GetString( GetName() );
@@ -174,11 +169,7 @@ public:
 		}
 		return data;
 	}
-	idWinStr &operator=( const idWinStr &other ) {
-		idWinVar::operator=( other );
-		data = other.data;
-		return *this;
-	}
+	idWinStr &operator=( const idWinStr &other ) = default;
 	operator const char *() const { return data.c_str(); }
 	operator const idStr &() const { return data; }
 	int LengthWithoutColors() {
@@ -199,29 +190,29 @@ public:
 		}
 		data.RemoveColors();
 	}
-	virtual const char *c_str() const { return data.c_str(); }
+	const char *c_str() const override { return data.c_str(); }
 
-	virtual void Set( const char *val ) {
+	void Set( const char *val ) override {
 		data = val;
 		if ( guiDict ) {
 			guiDict->Set( GetName(), data );
 		}
 	}
 
-	virtual void Update() {
+	void Update() override {
 		const char *s = GetName();
 		if ( guiDict && s[0] != '\0' ) {
 			data = guiDict->GetString( s );
 		}
 	}
 
-	virtual size_t Size() {
+	size_t Size() override {
 		size_t sz = idWinVar::Size();
 		return sz + data.Allocated();
 	}
 
 	// SaveGames
-	virtual void WriteToSaveGame( idFile *savefile ) {
+	void WriteToSaveGame( idFile *savefile ) override {
 		savefile->Write( &eval, sizeof( eval ) );
 
 		int len = data.Length();
@@ -230,7 +221,7 @@ public:
 			savefile->Write( data.c_str(), len );
 		}
 	}
-	virtual void ReadFromSaveGame( idFile *savefile ) {
+	void ReadFromSaveGame( idFile *savefile ) override {
 		savefile->Read( &eval, sizeof( eval ) );
 
 		int len;
@@ -242,7 +233,7 @@ public:
 	}
 
 	// return wether string is emtpy
-	virtual float x( void ) const { return data[0] ? 1.0f : 0.0f; };
+	float x() const override { return data[0] ? 1.0f : 0.0f; };
 
 protected:
 	idStr data;
@@ -250,9 +241,9 @@ protected:
 
 class idWinInt : public idWinVar {
 public:
-	idWinInt() : idWinVar() {};
-	~idWinInt() {};
-	virtual void Init( const char *_name, idWindow *win ) {
+	idWinInt() = default;
+	~idWinInt() override = default;
+	void Init( const char *_name, idWindow *win ) override {
 		idWinVar::Init( _name, win );
 		if ( guiDict ) {
 			data = guiDict->GetInt( GetName() );
@@ -265,13 +256,9 @@ public:
 		}
 		return data;
 	}
-	idWinInt &operator=( const idWinInt &other ) {
-		idWinVar::operator=( other );
-		data = other.data;
-		return *this;
-	}
+	idWinInt &operator=( const idWinInt &other ) = default;
 	operator int() const { return data; }
-	virtual void Set( const char *val ) {
+	void Set( const char *val ) override {
 		data = atoi( val );
 		;
 		if ( guiDict ) {
@@ -279,26 +266,26 @@ public:
 		}
 	}
 
-	virtual void Update() {
+	void Update() override {
 		const char *s = GetName();
 		if ( guiDict && s[0] != '\0' ) {
 			data = guiDict->GetInt( s );
 		}
 	}
-	virtual const char *c_str() const { return va( "%i", data ); }
+	const char *c_str() const override { return va( "%i", data ); }
 
 	// SaveGames
-	virtual void WriteToSaveGame( idFile *savefile ) {
+	void WriteToSaveGame( idFile *savefile ) override {
 		savefile->Write( &eval, sizeof( eval ) );
 		savefile->Write( &data, sizeof( data ) );
 	}
-	virtual void ReadFromSaveGame( idFile *savefile ) {
+	void ReadFromSaveGame( idFile *savefile ) override {
 		savefile->Read( &eval, sizeof( eval ) );
 		savefile->Read( &data, sizeof( data ) );
 	}
 
 	// no suitable conversion
-	virtual float x( void ) const {
+	float x() const override {
 		assert( false );
 		return 0.0f;
 	};
@@ -309,19 +296,15 @@ protected:
 
 class idWinFloat : public idWinVar {
 public:
-	idWinFloat() : idWinVar() {};
-	~idWinFloat() {};
-	virtual void Init( const char *_name, idWindow *win ) {
+	idWinFloat() = default;
+	~idWinFloat() override = default;
+	void Init( const char *_name, idWindow *win ) override {
 		idWinVar::Init( _name, win );
 		if ( guiDict ) {
 			data = guiDict->GetFloat( GetName() );
 		}
 	}
-	idWinFloat &operator=( const idWinFloat &other ) {
-		idWinVar::operator=( other );
-		data = other.data;
-		return *this;
-	}
+	idWinFloat &operator=( const idWinFloat &other ) = default;
 	float &operator=( const float &other ) {
 		data = other;
 		if ( guiDict ) {
@@ -330,30 +313,30 @@ public:
 		return data;
 	}
 	operator float() const { return data; }
-	virtual void Set( const char *val ) {
+	void Set( const char *val ) override {
 		data = atof( val );
 		if ( guiDict ) {
 			guiDict->SetFloat( GetName(), data );
 		}
 	}
-	virtual void Update() {
+	void Update() override {
 		const char *s = GetName();
 		if ( guiDict && s[0] != '\0' ) {
 			data = guiDict->GetFloat( s );
 		}
 	}
-	virtual const char *c_str() const { return va( "%f", data ); }
+	const char *c_str() const override { return va( "%f", data ); }
 
-	virtual void WriteToSaveGame( idFile *savefile ) {
+	void WriteToSaveGame( idFile *savefile ) override {
 		savefile->Write( &eval, sizeof( eval ) );
 		savefile->Write( &data, sizeof( data ) );
 	}
-	virtual void ReadFromSaveGame( idFile *savefile ) {
+	void ReadFromSaveGame( idFile *savefile ) override {
 		savefile->Read( &eval, sizeof( eval ) );
 		savefile->Read( &data, sizeof( data ) );
 	}
 
-	virtual float x( void ) const { return data; };
+	float x() const override { return data; };
 
 protected:
 	float data;
@@ -361,9 +344,9 @@ protected:
 
 class idWinRectangle : public idWinVar {
 public:
-	idWinRectangle() : idWinVar() {};
-	~idWinRectangle() {};
-	virtual void Init( const char *_name, idWindow *win ) {
+	idWinRectangle() = default;
+	~idWinRectangle() override = default;
+	void Init( const char *_name, idWindow *win ) override {
 		idWinVar::Init( _name, win );
 		if ( guiDict ) {
 			idVec4 v = guiDict->GetVec4( GetName() );
@@ -378,11 +361,7 @@ public:
 		return ( other == data );
 	}
 
-	idWinRectangle &operator=( const idWinRectangle &other ) {
-		idWinVar::operator=( other );
-		data = other.data;
-		return *this;
-	}
+	idWinRectangle &operator=( const idWinRectangle &other ) = default;
 	idRectangle &operator=( const idVec4 &other ) {
 		data = other;
 		if ( guiDict ) {
@@ -402,7 +381,7 @@ public:
 
 	operator const idRectangle &() const { return data; }
 
-	float x() const { return data.x; }
+	float x() const override { return data.x; }
 	float y() const { return data.y; }
 	float w() const { return data.w; }
 	float h() const { return data.h; }
@@ -413,7 +392,7 @@ public:
 		ret = data.ToVec4();
 		return ret;
 	}
-	virtual void Set( const char *val ) {
+	void Set( const char *val ) override {
 		if ( strchr( val, ',' ) ) {
 			sscanf( val, "%f,%f,%f,%f", &data.x, &data.y, &data.w, &data.h );
 		} else {
@@ -424,7 +403,7 @@ public:
 			guiDict->SetVec4( GetName(), v );
 		}
 	}
-	virtual void Update() {
+	void Update() override {
 		const char *s = GetName();
 		if ( guiDict && s[0] != '\0' ) {
 			idVec4 v = guiDict->GetVec4( s );
@@ -435,13 +414,13 @@ public:
 		}
 	}
 
-	virtual const char *c_str() const { return data.ToVec4().ToString(); }
+	const char *c_str() const override { return data.ToVec4().ToString(); }
 
-	virtual void WriteToSaveGame( idFile *savefile ) {
+	void WriteToSaveGame( idFile *savefile ) override {
 		savefile->Write( &eval, sizeof( eval ) );
 		savefile->Write( &data, sizeof( data ) );
 	}
-	virtual void ReadFromSaveGame( idFile *savefile ) {
+	void ReadFromSaveGame( idFile *savefile ) override {
 		savefile->Read( &eval, sizeof( eval ) );
 		savefile->Read( &data, sizeof( data ) );
 	}
@@ -452,20 +431,16 @@ protected:
 
 class idWinVec2 : public idWinVar {
 public:
-	idWinVec2() : idWinVar() {};
-	~idWinVec2() {};
-	virtual void Init( const char *_name, idWindow *win ) {
+	idWinVec2() = default;
+	~idWinVec2() override = default;
+	void Init( const char *_name, idWindow *win ) override {
 		idWinVar::Init( _name, win );
 		if ( guiDict ) {
 			data = guiDict->GetVec2( GetName() );
 		}
 	}
 	int operator==( const idVec2 &other ) const { return ( other == data ); }
-	idWinVec2 &operator=( const idWinVec2 &other ) {
-		idWinVar::operator=( other );
-		data = other.data;
-		return *this;
-	}
+	idWinVec2 &operator=( const idWinVec2 &other ) = default;
 
 	idVec2 &operator=( const idVec2 &other ) {
 		data = other;
@@ -474,9 +449,9 @@ public:
 		}
 		return data;
 	}
-	float x() const { return data.x; }
+	float x() const override { return data.x; }
 	float y() const { return data.y; }
-	virtual void Set( const char *val ) {
+	void Set( const char *val ) override {
 		if ( strchr( val, ',' ) ) {
 			sscanf( val, "%f,%f", &data.x, &data.y );
 		} else {
@@ -487,20 +462,20 @@ public:
 		}
 	}
 	operator const idVec2 &() const { return data; }
-	virtual void Update() {
+	void Update() override {
 		const char *s = GetName();
 		if ( guiDict && s[0] != '\0' ) {
 			data = guiDict->GetVec2( s );
 		}
 	}
-	virtual const char *c_str() const { return data.ToString(); }
+	const char *c_str() const override { return data.ToString(); }
 	void Zero() { data.Zero(); }
 
-	virtual void WriteToSaveGame( idFile *savefile ) {
+	void WriteToSaveGame( idFile *savefile ) override {
 		savefile->Write( &eval, sizeof( eval ) );
 		savefile->Write( &data, sizeof( data ) );
 	}
-	virtual void ReadFromSaveGame( idFile *savefile ) {
+	void ReadFromSaveGame( idFile *savefile ) override {
 		savefile->Read( &eval, sizeof( eval ) );
 		savefile->Read( &data, sizeof( data ) );
 	}
@@ -511,20 +486,16 @@ protected:
 
 class idWinVec4 : public idWinVar {
 public:
-	idWinVec4() : idWinVar() {};
-	~idWinVec4() {};
-	virtual void Init( const char *_name, idWindow *win ) {
+	idWinVec4() = default;
+	~idWinVec4() override = default;
+	void Init( const char *_name, idWindow *win ) override {
 		idWinVar::Init( _name, win );
 		if ( guiDict ) {
 			data = guiDict->GetVec4( GetName() );
 		}
 	}
 	int operator==( const idVec4 &other ) const { return ( other == data ); }
-	idWinVec4 &operator=( const idWinVec4 &other ) {
-		idWinVar::operator=( other );
-		data = other.data;
-		return *this;
-	}
+	idWinVec4 &operator=( const idWinVec4 &other ) = default;
 	idVec4 &operator=( const idVec4 &other ) {
 		data = other;
 		if ( guiDict ) {
@@ -534,14 +505,14 @@ public:
 	}
 	operator const idVec4 &() const { return data; }
 
-	float x() const { return data.x; }
+	float x() const override { return data.x; }
 
 	float y() const { return data.y; }
 
 	float z() const { return data.z; }
 
 	float w() const { return data.w; }
-	virtual void Set( const char *val ) {
+	void Set( const char *val ) override {
 		if ( strchr( val, ',' ) ) {
 			sscanf( val, "%f,%f,%f,%f", &data.x, &data.y, &data.z, &data.w );
 		} else {
@@ -551,13 +522,13 @@ public:
 			guiDict->SetVec4( GetName(), data );
 		}
 	}
-	virtual void Update() {
+	void Update() override {
 		const char *s = GetName();
 		if ( guiDict && s[0] != '\0' ) {
 			data = guiDict->GetVec4( s );
 		}
 	}
-	virtual const char *c_str() const { return data.ToString(); }
+	const char *c_str() const override { return data.ToString(); }
 
 	void Zero() {
 		data.Zero();
@@ -568,11 +539,11 @@ public:
 
 	const idVec3 &ToVec3() const { return data.ToVec3(); }
 
-	virtual void WriteToSaveGame( idFile *savefile ) {
+	void WriteToSaveGame( idFile *savefile ) override {
 		savefile->Write( &eval, sizeof( eval ) );
 		savefile->Write( &data, sizeof( data ) );
 	}
-	virtual void ReadFromSaveGame( idFile *savefile ) {
+	void ReadFromSaveGame( idFile *savefile ) override {
 		savefile->Read( &eval, sizeof( eval ) );
 		savefile->Read( &data, sizeof( data ) );
 	}
@@ -583,20 +554,16 @@ protected:
 
 class idWinVec3 : public idWinVar {
 public:
-	idWinVec3() : idWinVar() {};
-	~idWinVec3() {};
-	virtual void Init( const char *_name, idWindow *win ) {
+	idWinVec3() = default;
+	~idWinVec3() override = default;
+	void Init( const char *_name, idWindow *win ) override {
 		idWinVar::Init( _name, win );
 		if ( guiDict ) {
 			data = guiDict->GetVector( GetName() );
 		}
 	}
 	int operator==( const idVec3 &other ) const { return ( other == data ); }
-	idWinVec3 &operator=( const idWinVec3 &other ) {
-		idWinVar::operator=( other );
-		data = other.data;
-		return *this;
-	}
+	idWinVec3 &operator=( const idWinVec3 &other ) = default;
 	idVec3 &operator=( const idVec3 &other ) {
 		data = other;
 		if ( guiDict ) {
@@ -606,25 +573,25 @@ public:
 	}
 	operator const idVec3 &() const { return data; }
 
-	float x() const { return data.x; }
+	float x() const override { return data.x; }
 
 	float y() const { return data.y; }
 
 	float z() const { return data.z; }
 
-	virtual void Set( const char *val ) {
+	void Set( const char *val ) override {
 		sscanf( val, "%f %f %f", &data.x, &data.y, &data.z );
 		if ( guiDict ) {
 			guiDict->SetVector( GetName(), data );
 		}
 	}
-	virtual void Update() {
+	void Update() override {
 		const char *s = GetName();
 		if ( guiDict && s[0] != '\0' ) {
 			data = guiDict->GetVector( s );
 		}
 	}
-	virtual const char *c_str() const { return data.ToString(); }
+	const char *c_str() const override { return data.ToString(); }
 
 	void Zero() {
 		data.Zero();
@@ -633,11 +600,11 @@ public:
 		}
 	}
 
-	virtual void WriteToSaveGame( idFile *savefile ) {
+	void WriteToSaveGame( idFile *savefile ) override {
 		savefile->Write( &eval, sizeof( eval ) );
 		savefile->Write( &data, sizeof( data ) );
 	}
-	virtual void ReadFromSaveGame( idFile *savefile ) {
+	void ReadFromSaveGame( idFile *savefile ) override {
 		savefile->Read( &eval, sizeof( eval ) );
 		savefile->Read( &data, sizeof( data ) );
 	}
@@ -648,9 +615,9 @@ protected:
 
 class idWinBackground : public idWinStr {
 public:
-	idWinBackground() : idWinStr() { mat = NULL; };
-	~idWinBackground() {};
-	virtual void Init( const char *_name, idWindow *win ) {
+	idWinBackground() { mat = nullptr; };
+	~idWinBackground() override = default;
+	void Init( const char *_name, idWindow *win ) override {
 		idWinStr::Init( _name, win );
 		if ( guiDict ) {
 			data = guiDict->GetString( GetName() );
@@ -665,7 +632,7 @@ public:
 		}
 		if ( mat ) {
 			if ( data == "" ) {
-				( *mat ) = NULL;
+				( *mat ) = nullptr;
 			} else {
 				( *mat ) = declManager->FindMaterial( data );
 			}
@@ -678,7 +645,7 @@ public:
 		mat = other.mat;
 		if ( mat ) {
 			if ( data == "" ) {
-				( *mat ) = NULL;
+				( *mat ) = nullptr;
 			} else {
 				( *mat ) = declManager->FindMaterial( data );
 			}
@@ -693,29 +660,29 @@ public:
 		}
 		return data.Length();
 	}
-	virtual const char *c_str() const { return data.c_str(); }
+	const char *c_str() const override { return data.c_str(); }
 
-	virtual void Set( const char *val ) {
+	void Set( const char *val ) override {
 		data = val;
 		if ( guiDict ) {
 			guiDict->Set( GetName(), data );
 		}
 		if ( mat ) {
 			if ( data == "" ) {
-				( *mat ) = NULL;
+				( *mat ) = nullptr;
 			} else {
 				( *mat ) = declManager->FindMaterial( data );
 			}
 		}
 	}
 
-	virtual void Update() {
+	void Update() override {
 		const char *s = GetName();
 		if ( guiDict && s[0] != '\0' ) {
 			data = guiDict->GetString( s );
 			if ( mat ) {
 				if ( data == "" ) {
-					( *mat ) = NULL;
+					( *mat ) = nullptr;
 				} else {
 					( *mat ) = declManager->FindMaterial( data );
 				}
@@ -723,14 +690,14 @@ public:
 		}
 	}
 
-	virtual size_t Size() {
+	size_t Size() override {
 		size_t sz = idWinVar::Size();
 		return sz + data.Allocated();
 	}
 
 	void SetMaterialPtr( const idMaterial **m ) { mat = m; }
 
-	virtual void WriteToSaveGame( idFile *savefile ) {
+	void WriteToSaveGame( idFile *savefile ) override {
 		savefile->Write( &eval, sizeof( eval ) );
 
 		int len = data.Length();
@@ -739,7 +706,7 @@ public:
 			savefile->Write( data.c_str(), len );
 		}
 	}
-	virtual void ReadFromSaveGame( idFile *savefile ) {
+	void ReadFromSaveGame( idFile *savefile ) override {
 		savefile->Read( &eval, sizeof( eval ) );
 
 		int len;
@@ -752,7 +719,7 @@ public:
 			if ( len > 0 ) {
 				( *mat ) = declManager->FindMaterial( data );
 			} else {
-				( *mat ) = NULL;
+				( *mat ) = nullptr;
 			}
 		}
 	}
@@ -771,8 +738,6 @@ multiplexes access to a list if idWinVar*
 class idMultiWinVar : public idList<idWinVar *> {
 public:
 	void Set( const char *val );
-	void Update( void );
+	void Update();
 	void SetGuiInfo( idDict *dict );
 };
-
-#endif /* !__WINVAR_H__ */

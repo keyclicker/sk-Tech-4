@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -83,7 +82,7 @@ const char *idCompiler::punctuation[] = {
 	"&",
 	"|",
 	":",
-	NULL,
+	nullptr,
 };
 
 const opcode_t idCompiler::opcodes[] = {
@@ -242,7 +241,7 @@ const opcode_t idCompiler::opcodes[] = {
 	{ "<BREAK>", "BREAK", -1, false, &def_float, &def_void, &def_void },
 	{ "<CONTINUE>", "CONTINUE", -1, false, &def_float, &def_void, &def_void },
 
-	{ NULL },
+	{ nullptr },
 };
 
 /*
@@ -255,7 +254,7 @@ idCompiler::idCompiler() {
 	int          id;
 
 	// make sure we have the right # of opcodes in the table
-	assert(
+	static_assert(
 		( sizeof( opcodes ) / sizeof( opcodes[0] ) ) == ( NUM_OPCODES + 1 ) );
 
 	eof = true;
@@ -265,8 +264,8 @@ idCompiler::idCompiler() {
 	loopDepth = 0;
 	eof = false;
 	braceDepth = 0;
-	immediateType = NULL;
-	basetype = NULL;
+	immediateType = nullptr;
+	basetype = nullptr;
 	currentLineNumber = 0;
 	currentFileNumber = 0;
 	errorCount = 0;
@@ -275,7 +274,7 @@ idCompiler::idCompiler() {
 
 	memset( &immediate, 0, sizeof( immediate ) );
 	memset( punctuationValid, 0, sizeof( punctuationValid ) );
-	for ( ptr = punctuation; *ptr != NULL; ptr++ ) {
+	for ( ptr = punctuation; *ptr != nullptr; ptr++ ) {
 		id = parserPtr->GetPunctuationId( *ptr );
 		if ( ( id >= 0 ) && ( id < 256 ) ) {
 			punctuationValid[id] = true;
@@ -432,7 +431,7 @@ idVarDef *idCompiler::FindImmediate(
 	etype = type->Type();
 
 	// check for a constant with the same value
-	for ( def = gameLocal.program.GetDefList( "<IMMEDIATE>" ); def != NULL;
+	for ( def = gameLocal.program.GetDefList( "<IMMEDIATE>" ); def != nullptr;
 		def = def->Next() ) {
 		if ( def->TypeDef() != type ) {
 			continue;
@@ -493,7 +492,7 @@ idVarDef *idCompiler::FindImmediate(
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -537,10 +536,10 @@ idVarDef *idCompiler::OptimizeOpcode(
 	idTypeDef *type;
 
 	if ( var_a && var_a->initialized != idVarDef::initializedConstant ) {
-		return NULL;
+		return nullptr;
 	}
 	if ( var_b && var_b->initialized != idVarDef::initializedConstant ) {
-		return NULL;
+		return nullptr;
 	}
 
 	idVec3 &vec_c = *reinterpret_cast<idVec3 *>( &c.vector[0] );
@@ -716,23 +715,23 @@ idVarDef *idCompiler::OptimizeOpcode(
 			c._float = (float)~(int)*var_a->value.floatPtr;
 			type = &type_float;
 			break;
-		default: type = NULL; break;
+		default: type = nullptr; break;
 	}
 
 	if ( !type ) {
-		return NULL;
+		return nullptr;
 	}
 
 	if ( var_a ) {
 		var_a->numUsers--;
 		if ( var_a->numUsers <= 0 ) {
-			gameLocal.program.FreeDef( var_a, NULL );
+			gameLocal.program.FreeDef( var_a, nullptr );
 		}
 	}
 	if ( var_b ) {
 		var_b->numUsers--;
 		if ( var_b->numUsers <= 0 ) {
-			gameLocal.program.FreeDef( var_b, NULL );
+			gameLocal.program.FreeDef( var_b, nullptr );
 		}
 	}
 
@@ -769,7 +768,7 @@ idVarDef *idCompiler::EmitOpcode(
 
 	if ( ( op->type_c == &def_void ) || op->rightAssociative ) {
 		// ifs, gotos, and assignments don't need vars allocated
-		var_c = NULL;
+		var_c = nullptr;
 	} else {
 		// allocate result space
 		// try to reuse result defs as much as possible
@@ -815,7 +814,7 @@ bool idCompiler::EmitPush( idVarDef *expression, const idTypeDef *funcArg ) {
 	const opcode_t *op;
 	const opcode_t *out;
 
-	out = NULL;
+	out = nullptr;
 	for ( op = &opcodes[OP_PUSH_F]; op->name && !strcmp( op->name, "<PUSH>" );
 		op++ ) {
 		if ( ( funcArg->Type() == op->type_a->Type() )
@@ -834,7 +833,7 @@ bool idCompiler::EmitPush( idVarDef *expression, const idTypeDef *funcArg ) {
 		out = &opcodes[OP_PUSH_ENT];
 	}
 
-	EmitOpcode( out, expression, 0 );
+	EmitOpcode( out, expression, nullptr );
 
 	return true;
 }
@@ -846,11 +845,11 @@ idCompiler::NextToken
 Sets token, immediateType, and possibly immediate
 ==============
 */
-void idCompiler::NextToken( void ) {
+void idCompiler::NextToken() {
 	int i;
 
 	// reset our type
-	immediateType = NULL;
+	immediateType = nullptr;
 	memset( &immediate, 0, sizeof( immediate ) );
 
 	// Save the token's line number and filename since when we emit opcodes the
@@ -1015,7 +1014,7 @@ idCompiler::SkipOutOfFunction
 For error recovery, pops out of nested braces
 ============
 */
-void idCompiler::SkipOutOfFunction( void ) {
+void idCompiler::SkipOutOfFunction() {
 	while ( braceDepth ) {
 		parserPtr->SkipBracedSection( false );
 		braceDepth--;
@@ -1030,7 +1029,7 @@ idCompiler::SkipToSemicolon
 For error recovery
 ============
 */
-void idCompiler::SkipToSemicolon( void ) {
+void idCompiler::SkipToSemicolon() {
 	do {
 		if ( CheckToken( ";" ) ) {
 			return;
@@ -1047,7 +1046,7 @@ idCompiler::CheckType
 Parses a variable type, including functions types
 ============
 */
-idTypeDef *idCompiler::CheckType( void ) {
+idTypeDef *idCompiler::CheckType() {
 	idTypeDef *type;
 
 	if ( token == "float" ) {
@@ -1071,7 +1070,7 @@ idTypeDef *idCompiler::CheckType( void ) {
 	} else {
 		type = gameLocal.program.FindType( token.c_str() );
 		if ( type && !type->Inherits( &type_object ) ) {
-			type = NULL;
+			type = nullptr;
 		}
 	}
 
@@ -1085,7 +1084,7 @@ idCompiler::ParseType
 Parses a variable type, including functions types
 ============
 */
-idTypeDef *idCompiler::ParseType( void ) {
+idTypeDef *idCompiler::ParseType() {
 	idTypeDef *type;
 
 	type = CheckType();
@@ -1114,7 +1113,7 @@ idCompiler::ParseImmediate
 Looks for a preexisting constant
 ============
 */
-idVarDef *idCompiler::ParseImmediate( void ) {
+idVarDef *idCompiler::ParseImmediate() {
 	idVarDef *def;
 
 	def = GetImmediate( immediateType, &immediate, token.c_str() );
@@ -1178,7 +1177,7 @@ idVarDef *idCompiler::EmitFunctionParms(
 	}
 
 	if ( op == OP_CALL ) {
-		EmitOpcode( op, func, 0 );
+		EmitOpcode( op, func, nullptr );
 	} else if ( ( op == OP_OBJECTCALL ) || ( op == OP_OBJTHREAD ) ) {
 		EmitOpcode( op, object, VirtualFunctionConstant( func ) );
 
@@ -1266,7 +1265,7 @@ idVarDef *idCompiler::ParseFunctionCall( idVarDef *funcDef ) {
 			Error( "Built-in functions cannot be called as threads" );
 		}
 		callthread = false;
-		return EmitFunctionParms( OP_THREAD, funcDef, 0, 0, NULL );
+		return EmitFunctionParms( OP_THREAD, funcDef, 0, 0, nullptr );
 	} else {
 		if ( ( funcDef->initialized != idVarDef::uninitialized )
 			&& funcDef->value.functionPtr->eventdef ) {
@@ -1286,7 +1285,7 @@ idVarDef *idCompiler::ParseFunctionCall( idVarDef *funcDef ) {
 			}
 		}
 
-		return EmitFunctionParms( OP_CALL, funcDef, 0, 0, NULL );
+		return EmitFunctionParms( OP_CALL, funcDef, 0, 0, nullptr );
 	}
 }
 
@@ -1332,7 +1331,7 @@ idVarDef *idCompiler::ParseEventCall( idVarDef *object, idVarDef *funcDef ) {
 	}
 
 	return EmitFunctionParms(
-		OP_EVENTCALL, funcDef, 0, type_object.Size(), NULL );
+		OP_EVENTCALL, funcDef, 0, type_object.Size(), nullptr );
 }
 
 /*
@@ -1358,7 +1357,7 @@ idVarDef *idCompiler::ParseSysObjectCall( idVarDef *funcDef ) {
 		Error( "\"%s\" is not callable as a 'sys' function", funcDef->Name() );
 	}
 
-	return EmitFunctionParms( OP_SYSCALL, funcDef, 0, 0, NULL );
+	return EmitFunctionParms( OP_SYSCALL, funcDef, 0, 0, nullptr );
 }
 
 /*
@@ -1377,17 +1376,17 @@ idVarDef *idCompiler::LookupDef( const char *name, const idVarDef *baseobj ) {
 	if ( baseobj && ( baseobj->Type() == ev_object ) ) {
 		const idVarDef *tdef;
 
-		def = NULL;
+		def = nullptr;
 		for ( tdef = baseobj; tdef != &def_object;
 			tdef = tdef->TypeDef()->SuperClass()->def ) {
-			def = gameLocal.program.GetDef( NULL, name, tdef );
+			def = gameLocal.program.GetDef( nullptr, name, tdef );
 			if ( def ) {
 				break;
 			}
 		}
 	} else {
 		// first look through the defs in our scope
-		def = gameLocal.program.GetDef( NULL, name, scope );
+		def = gameLocal.program.GetDef( nullptr, name, scope );
 		if ( !def ) {
 			// if we're in a member function, check types local to the object
 			if ( ( scope->Type() != ev_namespace )
@@ -1465,7 +1464,7 @@ idCompiler::ParseValue
 Returns the def for the current token
 ============
 */
-idVarDef *idCompiler::ParseValue( void ) {
+idVarDef *idCompiler::ParseValue() {
 	idVarDef *def;
 	idVarDef *namespaceDef;
 	idStr     name;
@@ -1502,7 +1501,7 @@ idVarDef *idCompiler::ParseValue( void ) {
 			ExpectToken( "::" );
 			ParseName( name );
 			namespaceDef = def;
-			def = gameLocal.program.GetDef( NULL, name, namespaceDef );
+			def = gameLocal.program.GetDef( nullptr, name, namespaceDef );
 			if ( !def ) {
 				Error( "Unknown value \"%s::%s\"", namespaceDef->GlobalName(),
 					name.c_str() );
@@ -1519,7 +1518,7 @@ idVarDef *idCompiler::ParseValue( void ) {
 idCompiler::GetTerm
 ============
 */
-idVarDef *idCompiler::GetTerm( void ) {
+idVarDef *idCompiler::GetTerm() {
 	idVarDef *e;
 	int       op;
 
@@ -1536,7 +1535,7 @@ idVarDef *idCompiler::GetTerm( void ) {
 				break;
 		}
 
-		return EmitOpcode( op, e, 0 );
+		return EmitOpcode( op, e, nullptr );
 	}
 
 	if ( !immediateType && CheckToken( "!" ) ) {
@@ -1569,7 +1568,7 @@ idVarDef *idCompiler::GetTerm( void ) {
 				break;
 		}
 
-		return EmitOpcode( op, e, 0 );
+		return EmitOpcode( op, e, nullptr );
 	}
 
 	// check for negation operator
@@ -1596,7 +1595,7 @@ idVarDef *idCompiler::GetTerm( void ) {
 					op = OP_NEG_F;
 					break;
 			}
-			return EmitOpcode( &opcodes[op], e, 0 );
+			return EmitOpcode( &opcodes[op], e, nullptr );
 		}
 	}
 
@@ -1610,7 +1609,7 @@ idVarDef *idCompiler::GetTerm( void ) {
 
 		ExpectToken( ")" );
 
-		return EmitOpcode( OP_INT_F, e, 0 );
+		return EmitOpcode( OP_INT_F, e, nullptr );
 	}
 
 	if ( CheckToken( "thread" ) ) {
@@ -1682,7 +1681,7 @@ idVarDef *idCompiler::GetExpression( int priority ) {
 		return e;
 	}
 
-	while ( 1 ) {
+	while ( true ) {
 		if ( ( priority == FUNCTION_PRIORITY ) && CheckToken( "(" ) ) {
 			return ParseFunctionCall( e );
 		}
@@ -1705,7 +1704,7 @@ idVarDef *idCompiler::GetExpression( int priority ) {
 
 		// unary operators act only on the left operand
 		if ( op->type_b == &def_void ) {
-			e = EmitOpcode( op, e, 0 );
+			e = EmitOpcode( op, e, nullptr );
 			return e;
 		}
 
@@ -1899,7 +1898,7 @@ void idCompiler::PatchLoop( int start, int continuePos ) {
 idCompiler::ParseReturnStatement
 ================
 */
-void idCompiler::ParseReturnStatement( void ) {
+void idCompiler::ParseReturnStatement() {
 	idVarDef       *e;
 	etype_t         type_a;
 	etype_t         type_b;
@@ -1910,7 +1909,7 @@ void idCompiler::ParseReturnStatement( void ) {
 			Error( "expecting return value" );
 		}
 
-		EmitOpcode( OP_RETURN, 0, 0 );
+		EmitOpcode( OP_RETURN, nullptr, nullptr );
 		return;
 	}
 
@@ -1921,7 +1920,7 @@ void idCompiler::ParseReturnStatement( void ) {
 	type_b = scope->TypeDef()->ReturnType()->Type();
 
 	if ( TypeMatches( type_a, type_b ) ) {
-		EmitOpcode( OP_RETURN, e, 0 );
+		EmitOpcode( OP_RETURN, e, nullptr );
 		return;
 	}
 
@@ -1948,7 +1947,7 @@ void idCompiler::ParseReturnStatement( void ) {
 		gameLocal.program.returnDef->SetTypeDef( returnType );
 		EmitOpcode( op, e, gameLocal.program.returnDef );
 	}
-	EmitOpcode( OP_RETURN, 0, 0 );
+	EmitOpcode( OP_RETURN, nullptr, nullptr );
 }
 
 /*
@@ -1956,7 +1955,7 @@ void idCompiler::ParseReturnStatement( void ) {
 idCompiler::ParseWhileStatement
 ================
 */
-void idCompiler::ParseWhileStatement( void ) {
+void idCompiler::ParseWhileStatement() {
 	idVarDef *e;
 	int       patch1;
 	int       patch2;
@@ -1974,12 +1973,12 @@ void idCompiler::ParseWhileStatement( void ) {
 		// FIXME: we can completely skip generation of this code in the opposite
 		// case
 		ParseStatement();
-		EmitOpcode( OP_GOTO, JumpTo( patch2 ), 0 );
+		EmitOpcode( OP_GOTO, JumpTo( patch2 ), nullptr );
 	} else {
 		patch1 = gameLocal.program.NumStatements();
-		EmitOpcode( OP_IFNOT, e, 0 );
+		EmitOpcode( OP_IFNOT, e, nullptr );
 		ParseStatement();
-		EmitOpcode( OP_GOTO, JumpTo( patch2 ), 0 );
+		EmitOpcode( OP_GOTO, JumpTo( patch2 ), nullptr );
 		gameLocal.program.GetStatement( patch1 ).b = JumpFrom( patch1 );
 	}
 
@@ -2028,7 +2027,7 @@ process:
 end:
 ================
 */
-void idCompiler::ParseForStatement( void ) {
+void idCompiler::ParseForStatement() {
 	idVarDef *e;
 	int       start;
 	int       patch1;
@@ -2059,12 +2058,12 @@ void idCompiler::ParseForStatement( void ) {
 
 	// FIXME: add check for constant expression
 	patch1 = gameLocal.program.NumStatements();
-	EmitOpcode( OP_IFNOT, e, 0 );
+	EmitOpcode( OP_IFNOT, e, nullptr );
 
 	// counter
 	if ( !CheckToken( ")" ) ) {
 		patch3 = gameLocal.program.NumStatements();
-		EmitOpcode( OP_IF, e, 0 );
+		EmitOpcode( OP_IF, e, nullptr );
 
 		patch4 = patch2;
 		patch2 = gameLocal.program.NumStatements();
@@ -2075,7 +2074,7 @@ void idCompiler::ParseForStatement( void ) {
 		ExpectToken( ")" );
 
 		// goto patch4
-		EmitOpcode( OP_GOTO, JumpTo( patch4 ), 0 );
+		EmitOpcode( OP_GOTO, JumpTo( patch4 ), nullptr );
 
 		// fixup patch3
 		gameLocal.program.GetStatement( patch3 ).b = JumpFrom( patch3 );
@@ -2084,7 +2083,7 @@ void idCompiler::ParseForStatement( void ) {
 	ParseStatement();
 
 	// goto patch2
-	EmitOpcode( OP_GOTO, JumpTo( patch2 ), 0 );
+	EmitOpcode( OP_GOTO, JumpTo( patch2 ), nullptr );
 
 	// fixup patch1
 	gameLocal.program.GetStatement( patch1 ).b = JumpFrom( patch1 );
@@ -2100,7 +2099,7 @@ void idCompiler::ParseForStatement( void ) {
 idCompiler::ParseDoWhileStatement
 ================
 */
-void idCompiler::ParseDoWhileStatement( void ) {
+void idCompiler::ParseDoWhileStatement() {
 	idVarDef *e;
 	int       patch1;
 
@@ -2127,7 +2126,7 @@ void idCompiler::ParseDoWhileStatement( void ) {
 idCompiler::ParseIfStatement
 ================
 */
-void idCompiler::ParseIfStatement( void ) {
+void idCompiler::ParseIfStatement() {
 	idVarDef *e;
 	int       patch1;
 	int       patch2;
@@ -2138,13 +2137,13 @@ void idCompiler::ParseIfStatement( void ) {
 
 	// FIXME: add check for constant expression
 	patch1 = gameLocal.program.NumStatements();
-	EmitOpcode( OP_IFNOT, e, 0 );
+	EmitOpcode( OP_IFNOT, e, nullptr );
 
 	ParseStatement();
 
 	if ( CheckToken( "else" ) ) {
 		patch2 = gameLocal.program.NumStatements();
-		EmitOpcode( OP_GOTO, 0, 0 );
+		EmitOpcode( OP_GOTO, nullptr, nullptr );
 		gameLocal.program.GetStatement( patch1 ).b = JumpFrom( patch1 );
 		ParseStatement();
 		gameLocal.program.GetStatement( patch2 ).a = JumpFrom( patch2 );
@@ -2158,7 +2157,7 @@ void idCompiler::ParseIfStatement( void ) {
 idCompiler::ParseStatement
 ============
 */
-void idCompiler::ParseStatement( void ) {
+void idCompiler::ParseStatement() {
 	if ( CheckToken( ";" ) ) {
 		// skip semicolons, which are harmless and ok syntax
 		return;
@@ -2197,7 +2196,7 @@ void idCompiler::ParseStatement( void ) {
 		if ( !loopDepth ) {
 			Error( "cannot break outside of a loop" );
 		}
-		EmitOpcode( OP_BREAK, 0, 0 );
+		EmitOpcode( OP_BREAK, nullptr, nullptr );
 		return;
 	}
 
@@ -2206,11 +2205,11 @@ void idCompiler::ParseStatement( void ) {
 		if ( !loopDepth ) {
 			Error( "cannot contine outside of a loop" );
 		}
-		EmitOpcode( OP_CONTINUE, 0, 0 );
+		EmitOpcode( OP_CONTINUE, nullptr, nullptr );
 		return;
 	}
 
-	if ( CheckType() != NULL ) {
+	if ( CheckType() != nullptr ) {
 		ParseDefs();
 		return;
 	}
@@ -2236,7 +2235,7 @@ void idCompiler::ParseObjectDef( const char *objname ) {
 	idTypeDef  *fieldtype;
 	idStr       name;
 	const char *fieldname;
-	idTypeDef   newtype( ev_field, NULL, "", 0, NULL );
+	idTypeDef   newtype( ev_field, nullptr, "", 0, nullptr );
 	idVarDef   *oldscope;
 	int         num;
 	int         i;
@@ -2247,7 +2246,7 @@ void idCompiler::ParseObjectDef( const char *objname ) {
 	}
 
 	// make sure it doesn't exist before we create it
-	if ( gameLocal.program.FindType( objname ) != NULL ) {
+	if ( gameLocal.program.FindType( objname ) != nullptr ) {
 		Error( "'%s' : redefinition; different basic types", objname );
 	}
 
@@ -2261,7 +2260,7 @@ void idCompiler::ParseObjectDef( const char *objname ) {
 		}
 	}
 
-	objtype = gameLocal.program.AllocType( ev_object, NULL, objname,
+	objtype = gameLocal.program.AllocType( ev_object, nullptr, objname,
 		parentType == &type_object ? 0 : parentType->Size(), parentType );
 	objtype->def = gameLocal.program.AllocDef( objtype, objname, scope, true );
 	scope = objtype->def;
@@ -2316,7 +2315,7 @@ parse a function type
 idTypeDef *idCompiler::ParseFunction(
 	idTypeDef *returnType, const char *name ) {
 	idTypeDef newtype(
-		ev_function, NULL, name, type_function.Size(), returnType );
+		ev_function, nullptr, name, type_function.Size(), returnType );
 	idTypeDef *type;
 
 	if ( scope->Type() != ev_namespace ) {
@@ -2435,7 +2434,7 @@ void idCompiler::ParseFunctionDef( idTypeDef *returnType, const char *name ) {
 	if ( oldscope->TypeDef()->Inherits( &type_object )
 		&& !idStr::Icmp( name, "init" ) ) {
 		idTypeDef  *superClass;
-		function_t *constructorFunc = NULL;
+		function_t *constructorFunc = nullptr;
 
 		// find the superclass constructor
 		for ( superClass = oldscope->TypeDef()->SuperClass();
@@ -2454,7 +2453,7 @@ void idCompiler::ParseFunctionDef( idTypeDef *returnType, const char *name ) {
 				type->GetParmType( 0 ), type->GetParmName( 0 ), def );
 			assert( selfDef );
 			EmitPush( selfDef, selfDef->TypeDef() );
-			EmitOpcode( &opcodes[OP_CALL], constructorFunc->def, 0 );
+			EmitOpcode( &opcodes[OP_CALL], constructorFunc->def, nullptr );
 		}
 	}
 
@@ -2467,7 +2466,7 @@ void idCompiler::ParseFunctionDef( idTypeDef *returnType, const char *name ) {
 	if ( oldscope->TypeDef()->Inherits( &type_object )
 		&& !idStr::Icmp( name, "destroy" ) ) {
 		idTypeDef  *superClass;
-		function_t *destructorFunc = NULL;
+		function_t *destructorFunc = nullptr;
 
 		// find the superclass destructor
 		for ( superClass = oldscope->TypeDef()->SuperClass();
@@ -2499,22 +2498,14 @@ void idCompiler::ParseFunctionDef( idTypeDef *returnType, const char *name ) {
 				type->GetParmType( 0 ), type->GetParmName( 0 ), def );
 			assert( selfDef );
 			EmitPush( selfDef, selfDef->TypeDef() );
-			EmitOpcode( &opcodes[OP_CALL], destructorFunc->def, 0 );
+			EmitOpcode( &opcodes[OP_CALL], destructorFunc->def, nullptr );
 		}
 	}
 
-// Disabled code since it caused a function to fall through to the next function
-// when last statement is in the form "if ( x ) { return; }"
-#if 0
-	// don't bother adding a return opcode if the "return" statement was used.
-	if ( ( func->firstStatement == gameLocal.program.NumStatements() ) || ( gameLocal.program.GetStatement( gameLocal.program.NumStatements() - 1 ).op != OP_RETURN ) ) {
-		// emit an end of statements opcode
-		EmitOpcode( OP_RETURN, 0, 0 );
-	}
-#else
-	// always emit the return opcode
-	EmitOpcode( OP_RETURN, 0, 0 );
-#endif
+	// Disabled code since it caused a function to fall through to the next
+	// function when last statement is in the form "if ( x ) { return; }" always
+	// emit the return opcode
+	EmitOpcode( OP_RETURN, nullptr, nullptr );
 
 	// record the number of statements in the function
 	func->numStatements =
@@ -2619,7 +2610,7 @@ void idCompiler::ParseVariableDef( idTypeDef *type, const char *name ) {
 		}
 	} else if ( type->Inherits( &type_object ) ) {
 		if ( scope->Type() != ev_function ) {
-			def->SetObject( NULL );
+			def->SetObject( nullptr );
 		}
 	}
 }
@@ -2651,12 +2642,12 @@ idTypeDef *idCompiler::GetTypeForEventArg( char argType ) {
 
 		case D_EVENT_TRACE:
 			// This data type isn't available from script
-			type = NULL;
+			type = nullptr;
 			break;
 
 		default:
 			// probably a typo
-			type = NULL;
+			type = nullptr;
 			break;
 	}
 
@@ -2695,7 +2686,7 @@ void idCompiler::ParseEventDef( idTypeDef *returnType, const char *name ) {
 	}
 
 	idTypeDef newtype(
-		ev_function, NULL, name, type_function.Size(), returnType );
+		ev_function, nullptr, name, type_function.Size(), returnType );
 
 	ExpectToken( "(" );
 
@@ -2766,7 +2757,7 @@ idCompiler::ParseDefs
 Called at the outer layer and when a local statement is hit
 ================
 */
-void idCompiler::ParseDefs( void ) {
+void idCompiler::ParseDefs() {
 	idStr      name;
 	idTypeDef *type;
 	idVarDef  *def;
@@ -2794,7 +2785,7 @@ void idCompiler::ParseDefs( void ) {
 		}
 		ParseNamespace( def );
 	} else if ( CheckToken( "::" ) ) {
-		def = gameLocal.program.GetDef( NULL, name, scope );
+		def = gameLocal.program.GetDef( nullptr, name, scope );
 		if ( !def ) {
 			Error( "Unknown object name '%s'", name.c_str() );
 		}
@@ -2867,12 +2858,12 @@ void idCompiler::CompileFile(
 	idStr origFileName = filename;
 
 	scope = &def_namespace;
-	basetype = NULL;
+	basetype = nullptr;
 	callthread = false;
 	loopDepth = 0;
 	eof = false;
 	braceDepth = 0;
-	immediateType = NULL;
+	immediateType = nullptr;
 	currentLineNumber = 0;
 	console = toConsole;
 

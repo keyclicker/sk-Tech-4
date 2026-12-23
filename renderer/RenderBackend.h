@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __RENDERBACKEND_H__
-#define __RENDERBACKEND_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -177,6 +176,4 @@ idRenderBackend *R_GetBackendNull();
 // Opening it fills the size and fullscreen state in glConfig.
 bool Sys_OpenWindow( const glimpParms_t &parms );
 void Sys_SetWindowParms( const glimpParms_t &parms );
-void Sys_CloseWindow( void );
-
-#endif /* !__RENDERBACKEND_H__ */
+void Sys_CloseWindow();

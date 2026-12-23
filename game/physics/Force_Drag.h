@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __FORCE_DRAG_H__
-#define __FORCE_DRAG_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -47,8 +46,8 @@ class idForce_Drag : public idForce {
 public:
 	CLASS_PROTOTYPE( idForce_Drag );
 
-	idForce_Drag( void );
-	virtual ~idForce_Drag( void );
+	idForce_Drag();
+	~idForce_Drag() override;
 	// initialize the drag force
 	void Init( float damping );
 	// set physics object being dragged
@@ -56,13 +55,13 @@ public:
 	// set position to drag towards
 	void SetDragPosition( const idVec3 &pos );
 	// get the position dragged towards
-	const idVec3 &GetDragPosition( void ) const;
+	const idVec3 &GetDragPosition() const;
 	// get the position on the dragged physics object
-	const idVec3 GetDraggedPosition( void ) const;
+	idVec3 GetDraggedPosition() const;
 
 public: // common force interface
-	virtual void Evaluate( int time );
-	virtual void RemovePhysics( const idPhysics *phys );
+	void Evaluate( int time ) override;
+	void RemovePhysics( const idPhysics *phys ) override;
 
 private:
 	// properties
@@ -74,5 +73,3 @@ private:
 	idVec3     p;            // position on clip model
 	idVec3     dragPosition; // drag towards this position
 };
-
-#endif /* !__FORCE_DRAG_H__ */

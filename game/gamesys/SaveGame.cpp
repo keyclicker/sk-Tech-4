@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -83,7 +82,7 @@ idSaveGame::idSaveGame( idFile *savefile ) {
 
 	// Put NULL at the start of the list so we can skip over it.
 	objects.Clear();
-	objects.Append( NULL );
+	objects.Append( nullptr );
 }
 
 /*
@@ -102,7 +101,7 @@ idSaveGame::~idSaveGame() {
 idSaveGame::Close
 ================
 */
-void idSaveGame::Close( void ) {
+void idSaveGame::Close() {
 	int i;
 
 	WriteSoundCommands();
@@ -115,13 +114,6 @@ void idSaveGame::Close( void ) {
 	}
 
 	objects.Clear();
-
-#ifdef ID_DEBUG_MEMORY
-	idStr gameState = file->GetName();
-	gameState.StripFileExtension();
-	WriteGameState_f(
-		idCmdArgs( va( "test %s_save", gameState.c_str() ), false ) );
-#endif
 }
 
 /*
@@ -129,7 +121,7 @@ void idSaveGame::Close( void ) {
 idSaveGame::WriteObjectList
 ================
 */
-void idSaveGame::WriteObjectList( void ) {
+void idSaveGame::WriteObjectList() {
 	int i;
 
 	WriteInt( objects.Num() - 1 );
@@ -532,7 +524,7 @@ void idSaveGame::WriteRenderEntity( const renderEntity_t &renderEntity ) {
 	WriteMaterial( renderEntity.referenceShader );
 	WriteSkin( renderEntity.customSkin );
 
-	if ( renderEntity.referenceSound != NULL ) {
+	if ( renderEntity.referenceSound != nullptr ) {
 		WriteInt( renderEntity.referenceSound->Index() );
 	} else {
 		WriteInt( 0 );
@@ -600,7 +592,7 @@ void idSaveGame::WriteRenderLight( const renderLight_t &renderLight ) {
 		WriteFloat( renderLight.shaderParms[i] );
 	}
 
-	if ( renderLight.referenceSound != NULL ) {
+	if ( renderLight.referenceSound != nullptr ) {
 		WriteInt( renderLight.referenceSound->Index() );
 	} else {
 		WriteInt( 0 );
@@ -757,7 +749,7 @@ idSaveGame::WriteClipModel
 ===================
 */
 void idSaveGame::WriteClipModel( const idClipModel *clipModel ) {
-	if ( clipModel != NULL ) {
+	if ( clipModel != nullptr ) {
 		WriteBool( true );
 		clipModel->Save( this );
 	} else {
@@ -770,7 +762,7 @@ void idSaveGame::WriteClipModel( const idClipModel *clipModel ) {
 idSaveGame::WriteSoundCommands
 ===================
 */
-void idSaveGame::WriteSoundCommands( void ) {
+void idSaveGame::WriteSoundCommands() {
 	gameSoundWorld->WriteToSaveGame( file );
 }
 
@@ -803,14 +795,14 @@ idRestoreGame::idRestoreGame( idFile *savefile ) {
 idRestoreGame::~idRestoreGame()
 ================
 */
-idRestoreGame::~idRestoreGame() {}
+idRestoreGame::~idRestoreGame() = default;
 
 /*
 ================
 void idRestoreGame::CreateObjects
 ================
 */
-void idRestoreGame::CreateObjects( void ) {
+void idRestoreGame::CreateObjects() {
 	int         i, num;
 	idStr       classname;
 	idTypeInfo *type;
@@ -829,10 +821,6 @@ void idRestoreGame::CreateObjects( void ) {
 				classname.c_str() );
 		}
 		objects[i] = type->CreateInstance();
-
-#ifdef ID_DEBUG_MEMORY
-		InitTypeVariables( objects[i], type->classname, 0xce );
-#endif
 	}
 }
 
@@ -841,7 +829,7 @@ void idRestoreGame::CreateObjects( void ) {
 void idRestoreGame::RestoreObjects
 ================
 */
-void idRestoreGame::RestoreObjects( void ) {
+void idRestoreGame::RestoreObjects() {
 	int i;
 
 	ReadSoundCommands();
@@ -862,16 +850,6 @@ void idRestoreGame::RestoreObjects( void ) {
 			ent->Present();
 		}
 	}
-
-#ifdef ID_DEBUG_MEMORY
-	idStr gameState = file->GetName();
-	gameState.StripFileExtension();
-	WriteGameState_f(
-		idCmdArgs( va( "test %s_restore", gameState.c_str() ), false ) );
-	// CompareGameState_f( idCmdArgs( va( "test %s_save", gameState.c_str() ) )
-	// );
-	gameLocal.Error( "dumped game states" );
-#endif
 }
 
 /*
@@ -879,7 +857,7 @@ void idRestoreGame::RestoreObjects( void ) {
 void idRestoreGame::DeleteObjects
 ====================
 */
-void idRestoreGame::DeleteObjects( void ) {
+void idRestoreGame::DeleteObjects() {
 	// Remove the NULL object before deleting
 	objects.RemoveIndex( 0 );
 
@@ -1132,7 +1110,7 @@ void idRestoreGame::ReadDict( idDict *dict ) {
 	ReadInt( num );
 
 	if ( num < 0 ) {
-		dict = NULL;
+		dict = nullptr;
 	} else {
 		dict->Clear();
 		for ( i = 0; i < num; i++ ) {
@@ -1153,7 +1131,7 @@ void idRestoreGame::ReadMaterial( const idMaterial *&material ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		material = NULL;
+		material = nullptr;
 	} else {
 		material = declManager->FindMaterial( name );
 	}
@@ -1169,7 +1147,7 @@ void idRestoreGame::ReadSkin( const idDeclSkin *&skin ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		skin = NULL;
+		skin = nullptr;
 	} else {
 		skin = declManager->FindSkin( name );
 	}
@@ -1185,7 +1163,7 @@ void idRestoreGame::ReadParticle( const idDeclParticle *&particle ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		particle = NULL;
+		particle = nullptr;
 	} else {
 		particle = static_cast<const idDeclParticle *>(
 			declManager->FindType( DECL_PARTICLE, name ) );
@@ -1202,7 +1180,7 @@ void idRestoreGame::ReadFX( const idDeclFX *&fx ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		fx = NULL;
+		fx = nullptr;
 	} else {
 		fx = static_cast<const idDeclFX *>(
 			declManager->FindType( DECL_FX, name ) );
@@ -1219,7 +1197,7 @@ void idRestoreGame::ReadSoundShader( const idSoundShader *&shader ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		shader = NULL;
+		shader = nullptr;
 	} else {
 		shader = declManager->FindSound( name );
 	}
@@ -1235,7 +1213,7 @@ void idRestoreGame::ReadModelDef( const idDeclModelDef *&modelDef ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		modelDef = NULL;
+		modelDef = nullptr;
 	} else {
 		modelDef = static_cast<const idDeclModelDef *>(
 			declManager->FindType( DECL_MODELDEF, name, false ) );
@@ -1252,7 +1230,7 @@ void idRestoreGame::ReadModel( idRenderModel *&model ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		model = NULL;
+		model = nullptr;
 	} else {
 		model = renderModelManager->FindModel( name );
 	}
@@ -1268,7 +1246,7 @@ void idRestoreGame::ReadUserInterface( idUserInterface *&ui ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		ui = NULL;
+		ui = nullptr;
 	} else {
 		bool unique;
 		ReadBool( unique );
@@ -1301,8 +1279,8 @@ void idRestoreGame::ReadRenderEntity( renderEntity_t &renderEntity ) {
 	ReadBounds( renderEntity.bounds );
 
 	// callback is set by class's Restore function
-	renderEntity.callback = NULL;
-	renderEntity.callbackData = NULL;
+	renderEntity.callback = nullptr;
+	renderEntity.callbackData = nullptr;
 
 	ReadInt( renderEntity.suppressSurfaceInViewID );
 	ReadInt( renderEntity.suppressShadowInViewID );
@@ -1329,9 +1307,9 @@ void idRestoreGame::ReadRenderEntity( renderEntity_t &renderEntity ) {
 
 	// idEntity will restore "cameraTarget", which will be used in
 	// idEntity::Present to restore the remoteRenderView
-	renderEntity.remoteRenderView = NULL;
+	renderEntity.remoteRenderView = nullptr;
 
-	renderEntity.joints = NULL;
+	renderEntity.joints = nullptr;
 	renderEntity.numJoints = 0;
 
 	ReadFloat( renderEntity.modelDepthHack );
@@ -1379,7 +1357,7 @@ void idRestoreGame::ReadRenderLight( renderLight_t &renderLight ) {
 
 	// only idLight has a prelightModel and it's always based on the entityname,
 	// so we'll restore it there ReadModel( renderLight.prelightModel );
-	renderLight.prelightModel = NULL;
+	renderLight.prelightModel = nullptr;
 
 	ReadInt( renderLight.lightId );
 
@@ -1548,7 +1526,7 @@ void idRestoreGame::ReadClipModel( idClipModel *&clipModel ) {
 		clipModel = new idClipModel();
 		clipModel->Restore( this );
 	} else {
-		clipModel = NULL;
+		clipModel = nullptr;
 	}
 }
 
@@ -1557,7 +1535,7 @@ void idRestoreGame::ReadClipModel( idClipModel *&clipModel ) {
 idRestoreGame::ReadSoundCommands
 =====================
 */
-void idRestoreGame::ReadSoundCommands( void ) {
+void idRestoreGame::ReadSoundCommands() {
 	gameSoundWorld->StopAllSounds();
 	gameSoundWorld->ReadFromSaveGame( file );
 }
@@ -1567,7 +1545,7 @@ void idRestoreGame::ReadSoundCommands( void ) {
 idRestoreGame::ReadBuildNumber
 =====================
 */
-void idRestoreGame::ReadBuildNumber( void ) {
+void idRestoreGame::ReadBuildNumber() {
 	file->ReadInt( buildNumber );
 }
 
@@ -1576,6 +1554,6 @@ void idRestoreGame::ReadBuildNumber( void ) {
 idRestoreGame::GetBuildNumber
 =====================
 */
-int idRestoreGame::GetBuildNumber( void ) {
+int idRestoreGame::GetBuildNumber() {
 	return buildNumber;
 }

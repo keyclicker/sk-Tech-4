@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -50,16 +49,16 @@ in the portal areas that can be seen from the current viewpoint.
 // view down, which is still correct, just conservative
 const int MAX_PORTAL_PLANES = 20;
 
-typedef struct portalStack_s {
-	portal_t                   *p;
-	const struct portalStack_s *next;
+struct portalStack_t {
+	portal_t            *p;
+	const portalStack_t *next;
 
 	idScreenRect rect;
 
 	int     numPortalPlanes;
 	idPlane portalPlanes[MAX_PORTAL_PLANES + 1];
 	// positive side is outside the visible frustum
-} portalStack_t;
+};
 
 //====================================================================
 
@@ -156,7 +155,7 @@ FloodViewThroughArea_r
 ===================
 */
 void idRenderWorldLocal::FloodViewThroughArea_r(
-	const idVec3 origin, int areaNum, const struct portalStack_s *ps ) {
+	const idVec3 origin, int areaNum, const struct portalStack_t *ps ) {
 	portal_t            *p;
 	float                d;
 	portalArea_t        *area;
@@ -295,8 +294,8 @@ void idRenderWorldLocal::FlowViewThroughPortals(
 	portalStack_t ps;
 	int           i;
 
-	ps.next = NULL;
-	ps.p = NULL;
+	ps.next = nullptr;
+	ps.p = nullptr;
 
 	for ( i = 0; i < numPlanes; i++ ) {
 		ps.portalPlanes[i] = planes[i];
@@ -332,11 +331,11 @@ FloodLightThroughArea_r
 ===================
 */
 void idRenderWorldLocal::FloodLightThroughArea_r(
-	idRenderLightLocal *light, int areaNum, const struct portalStack_s *ps ) {
+	idRenderLightLocal *light, int areaNum, const struct portalStack_t *ps ) {
 	portal_t            *p;
 	float                d;
 	portalArea_t        *area;
-	const portalStack_t *check, *firstPortalStack = NULL;
+	const portalStack_t *check, *firstPortalStack = nullptr;
 	portalStack_t        newStack;
 	int                  i, j;
 	idVec3               v1, v2;
@@ -829,7 +828,7 @@ BuildConnectedAreas
 This is only valid for a given view, not all views in a frame
 ===================
 */
-void idRenderWorldLocal::BuildConnectedAreas( void ) {
+void idRenderWorldLocal::BuildConnectedAreas() {
 	int i;
 
 	tr.viewDef->connectedAreas = (bool *)R_FrameAlloc(
@@ -860,10 +859,10 @@ The scissorRects on the viewEntitys and viewLights may be empty if
 they were considered, but not actually visible.
 =============
 */
-void idRenderWorldLocal::FindViewLightsAndEntities( void ) {
+void idRenderWorldLocal::FindViewLightsAndEntities() {
 	// clear the visible lightDef and entityDef lists
-	tr.viewDef->viewLights = NULL;
-	tr.viewDef->viewEntitys = NULL;
+	tr.viewDef->viewLights = nullptr;
+	tr.viewDef->viewEntitys = nullptr;
 
 	// find the area to start the portal flooding in
 	if ( !r_usePortals.GetBool() ) {
@@ -918,7 +917,7 @@ void idRenderWorldLocal::FindViewLightsAndEntities( void ) {
 NumPortals
 ==============
 */
-int idRenderWorldLocal::NumPortals( void ) const {
+int idRenderWorldLocal::NumPortals() const {
 	return numInterAreaPortals;
 }
 

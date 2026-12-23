@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -70,18 +69,19 @@ const int HEALTHPULSE_TIME = 333;
 // minimum speed to bob and play run/walk animations at
 const float MIN_BOB_SPEED = 5.0f;
 
-const idEventDef EV_Player_GetButtons( "getButtons", NULL, 'd' );
-const idEventDef EV_Player_GetMove( "getMove", NULL, 'v' );
-const idEventDef EV_Player_GetViewAngles( "getViewAngles", NULL, 'v' );
+const idEventDef EV_Player_GetButtons( "getButtons", nullptr, 'd' );
+const idEventDef EV_Player_GetMove( "getMove", nullptr, 'v' );
+const idEventDef EV_Player_GetViewAngles( "getViewAngles", nullptr, 'v' );
 const idEventDef EV_Player_StopFxFov( "stopFxFov" );
 const idEventDef EV_Player_EnableWeapon( "enableWeapon" );
 const idEventDef EV_Player_DisableWeapon( "disableWeapon" );
-const idEventDef EV_Player_GetCurrentWeapon( "getCurrentWeapon", NULL, 's' );
-const idEventDef EV_Player_GetPreviousWeapon( "getPreviousWeapon", NULL, 's' );
+const idEventDef EV_Player_GetCurrentWeapon( "getCurrentWeapon", nullptr, 's' );
+const idEventDef EV_Player_GetPreviousWeapon(
+	"getPreviousWeapon", nullptr, 's' );
 const idEventDef EV_Player_SelectWeapon( "selectWeapon", "s" );
-const idEventDef EV_Player_GetWeaponEntity( "getWeaponEntity", NULL, 'e' );
+const idEventDef EV_Player_GetWeaponEntity( "getWeaponEntity", nullptr, 'e' );
 const idEventDef EV_Player_OpenPDA( "openPDA" );
-const idEventDef EV_Player_InPDA( "inPDA", NULL, 'd' );
+const idEventDef EV_Player_InPDA( "inPDA", nullptr, 'd' );
 const idEventDef EV_Player_ExitTeleporter( "exitTeleporter" );
 const idEventDef EV_Player_StopAudioLog( "stopAudioLog" );
 const idEventDef EV_Player_HideTip( "hideTip" );
@@ -91,7 +91,7 @@ const idEventDef EV_SpectatorTouch( "spectatorTouch", "et" );
 const idEventDef EV_Player_GiveInventoryItem( "giveInventoryItem", "s" );
 const idEventDef EV_Player_RemoveInventoryItem( "removeInventoryItem", "s" );
 #endif
-const idEventDef EV_Player_GetIdealWeapon( "getIdealWeapon", NULL, 's' );
+const idEventDef EV_Player_GetIdealWeapon( "getIdealWeapon", nullptr, 's' );
 #ifdef _D3XP
 const idEventDef EV_Player_SetPowerupTime( "setPowerupTime", "dd" );
 const idEventDef EV_Player_IsPowerupActive( "isPowerupActive", "d", 'd' );
@@ -166,7 +166,7 @@ idVec3 idPlayer::colorBarTable[5] = {
 idInventory::Clear
 ==============
 */
-void idInventory::Clear( void ) {
+void idInventory::Clear() {
 	maxHealth = 0;
 	weapons = 0;
 	powerups = 0;
@@ -222,7 +222,7 @@ idInventory::GivePowerUp
 void idInventory::GivePowerUp( idPlayer *player, int powerup, int msec ) {
 	if ( !msec ) {
 		// get the duration from the .def files
-		const idDeclEntityDef *def = NULL;
+		const idDeclEntityDef *def = nullptr;
 		switch ( powerup ) {
 			case BERSERK:
 				def = gameLocal.FindEntityDef( "powerup_berserk", false );
@@ -258,7 +258,7 @@ void idInventory::GivePowerUp( idPlayer *player, int powerup, int msec ) {
 idInventory::ClearPowerUps
 ==============
 */
-void idInventory::ClearPowerUps( void ) {
+void idInventory::ClearPowerUps() {
 	int i;
 	for ( i = 0; i < MAX_POWERUPS; i++ ) {
 		powerupEndTime[i] = 0;
@@ -460,10 +460,11 @@ void idInventory::RestoreInventory( idPlayer *owner, const idDict &dict ) {
 	weapons = dict.GetInt( "weapon_bits", "0" );
 
 	if ( g_skill.GetInteger() >= 3 ) {
-		Give( owner, dict, "weapon", dict.GetString( "weapon_nightmare" ), NULL,
-			false );
+		Give( owner, dict, "weapon", dict.GetString( "weapon_nightmare" ),
+			nullptr, false );
 	} else {
-		Give( owner, dict, "weapon", dict.GetString( "weapon" ), NULL, false );
+		Give(
+			owner, dict, "weapon", dict.GetString( "weapon" ), nullptr, false );
 	}
 
 	num = dict.GetInt( "levelTriggers" );
@@ -929,7 +930,7 @@ bool idInventory::Give( idPlayer *owner, const idDict &spawnArgs,
 		GivePowerUp( owner, MEGAHEALTH, SEC2MS( atof( value ) ) );
 	} else if ( !idStr::Icmp( statname, "weapon" ) ) {
 		tookWeapon = false;
-		for ( pos = value; pos != NULL; pos = end ) {
+		for ( pos = value; pos != nullptr; pos = end ) {
 			end = strchr( pos, ',' );
 			if ( end ) {
 				len = end - pos;
@@ -1042,7 +1043,7 @@ void idInventory::Drop(
 			spawnArgs.GetString( va( "def_weapon%d", weapon_index ) );
 	}
 	weapons &= ( 0xffffffff ^ ( 1 << weapon_index ) );
-	ammo_t ammo_i = AmmoIndexForWeaponClass( weapon_classname, NULL );
+	ammo_t ammo_i = AmmoIndexForWeaponClass( weapon_classname, nullptr );
 	if ( ammo_i ) {
 		clip[weapon_index] = -1;
 		ammo[ammo_i] = 0;
@@ -1154,7 +1155,7 @@ bool idInventory::UseAmmo( ammo_t type, int amount ) {
 idInventory::UpdateArmor
 ===============
 */
-void idInventory::UpdateArmor( void ) {
+void idInventory::UpdateArmor() {
 	if ( deplete_armor != 0.0f && deplete_armor < armor ) {
 		if ( !nextArmorDepleteTime ) {
 			nextArmorDepleteTime = gameLocal.time + deplete_rate * 1000;
@@ -1281,15 +1282,15 @@ idPlayer::idPlayer() {
 	lastSndHitTime = 0;
 	lastSavingThrowTime = 0;
 
-	weapon = NULL;
+	weapon = nullptr;
 
-	hud = NULL;
-	objectiveSystem = NULL;
+	hud = nullptr;
+	objectiveSystem = nullptr;
 	objectiveSystemOpen = false;
 
 #ifdef _D3XP
-	mountedObject = NULL;
-	enviroSuitLight = NULL;
+	mountedObject = nullptr;
+	enviroSuitLight = nullptr;
 #endif
 
 	heartRate = BASE_HEARTRATE;
@@ -1369,8 +1370,8 @@ idPlayer::idPlayer() {
 #endif
 	showWeaponViewModel = true;
 
-	skin = NULL;
-	powerUpSkin = NULL;
+	skin = nullptr;
+	powerUpSkin = nullptr;
 	baseSkinName = "";
 
 	numProjectilesFired = 0;
@@ -1391,23 +1392,23 @@ idPlayer::idPlayer() {
 	influenceFov = 0;
 	influenceActive = 0;
 	influenceRadius = 0.0f;
-	influenceEntity = NULL;
-	influenceMaterial = NULL;
-	influenceSkin = NULL;
+	influenceEntity = nullptr;
+	influenceMaterial = nullptr;
+	influenceSkin = nullptr;
 
-	privateCameraView = NULL;
+	privateCameraView = nullptr;
 
 	memset( loggedViewAngles, 0, sizeof( loggedViewAngles ) );
 	memset( loggedAccel, 0, sizeof( loggedAccel ) );
 	currentLoggedAccel = 0;
 
 	focusTime = 0;
-	focusGUIent = NULL;
-	focusUI = NULL;
-	focusCharacter = NULL;
+	focusGUIent = nullptr;
+	focusUI = nullptr;
+	focusCharacter = nullptr;
 	talkCursor = 0;
-	focusVehicle = NULL;
-	cursor = NULL;
+	focusVehicle = nullptr;
+	cursor = nullptr;
 
 	oldMouseX = 0;
 	oldMouseY = 0;
@@ -1436,7 +1437,7 @@ idPlayer::idPlayer() {
 	hiddenWeapon = false;
 	tipUp = false;
 	objectiveUp = false;
-	teleportEntity = NULL;
+	teleportEntity = nullptr;
 	teleportKiller = -1;
 	respawning = false;
 	ready = false;
@@ -1472,7 +1473,7 @@ idPlayer::LinkScriptVariables
 set up conditions for animation
 ==============
 */
-void idPlayer::LinkScriptVariables( void ) {
+void idPlayer::LinkScriptVariables() {
 	AI_FORWARD.LinkTo( scriptObject, "AI_FORWARD" );
 	AI_BACKWARD.LinkTo( scriptObject, "AI_BACKWARD" );
 	AI_STRAFE_LEFT.LinkTo( scriptObject, "AI_STRAFE_LEFT" );
@@ -1499,7 +1500,7 @@ void idPlayer::LinkScriptVariables( void ) {
 idPlayer::SetupWeaponEntity
 ==============
 */
-void idPlayer::SetupWeaponEntity( void ) {
+void idPlayer::SetupWeaponEntity() {
 	int         w;
 	const char *weap;
 
@@ -1509,7 +1510,7 @@ void idPlayer::SetupWeaponEntity( void ) {
 		currentWeapon = -1;
 	} else if ( !gameLocal.isClient ) {
 		weapon = static_cast<idWeapon *>(
-			gameLocal.SpawnEntityType( idWeapon::Type, NULL ) );
+			gameLocal.SpawnEntityType( idWeapon::Type, nullptr ) );
 		weapon.GetEntity()->SetOwner( this );
 		currentWeapon = -1;
 	}
@@ -1527,7 +1528,7 @@ void idPlayer::SetupWeaponEntity( void ) {
 idPlayer::Init
 ==============
 */
-void idPlayer::Init( void ) {
+void idPlayer::Init() {
 	const char       *value;
 	const idKeyValue *kv;
 
@@ -1571,16 +1572,16 @@ void idPlayer::Init( void ) {
 	influenceFov = 0;
 	influenceActive = 0;
 	influenceRadius = 0.0f;
-	influenceEntity = NULL;
-	influenceMaterial = NULL;
-	influenceSkin = NULL;
+	influenceEntity = nullptr;
+	influenceMaterial = nullptr;
+	influenceSkin = nullptr;
 
 #ifdef _D3XP
-	mountedObject = NULL;
+	mountedObject = nullptr;
 	if ( enviroSuitLight.IsValid() ) {
 		enviroSuitLight.GetEntity()->PostEventMS( &EV_Remove, 0 );
 	}
-	enviroSuitLight = NULL;
+	enviroSuitLight = nullptr;
 	healthRecharge = false;
 	lastHealthRechargeTime = 0;
 	rechargeSpeed = 500;
@@ -1597,11 +1598,11 @@ void idPlayer::Init( void ) {
 	currentLoggedAccel = 0;
 
 	focusTime = 0;
-	focusGUIent = NULL;
-	focusUI = NULL;
-	focusCharacter = NULL;
+	focusGUIent = nullptr;
+	focusUI = nullptr;
+	focusCharacter = nullptr;
 	talkCursor = 0;
-	focusVehicle = NULL;
+	focusVehicle = nullptr;
 
 	// remove any damage effects
 	playerView.ClearEffects();
@@ -1635,7 +1636,7 @@ void idPlayer::Init( void ) {
 
 	// set the pm_ cvars
 	if ( !gameLocal.isMultiplayer || gameLocal.isServer ) {
-		kv = spawnArgs.MatchPrefix( "pm_", NULL );
+		kv = spawnArgs.MatchPrefix( "pm_", nullptr );
 		while ( kv ) {
 			cvarSystem->SetCVarString( kv->GetKey(), kv->GetValue() );
 			kv = spawnArgs.MatchPrefix( "pm_", kv );
@@ -1688,7 +1689,7 @@ void idPlayer::Init( void ) {
 	if ( ( gameLocal.isMultiplayer || g_testDeath.GetBool() ) && skin ) {
 		SetSkin( skin );
 		renderEntity.shaderParms[6] = 0.0f;
-	} else if ( spawnArgs.GetString( "spawn_skin", NULL, &value ) ) {
+	} else if ( spawnArgs.GetString( "spawn_skin", nullptr, &value ) ) {
 		skin = declManager->FindSkin( value );
 		SetSkin( skin );
 		renderEntity.shaderParms[6] = 0.0f;
@@ -1746,7 +1747,7 @@ void idPlayer::Init( void ) {
 	forceScoreBoard = false;
 	forcedReady = false;
 
-	privateCameraView = NULL;
+	privateCameraView = nullptr;
 
 	lastSpectateChange = 0;
 	lastTeleFX = -9999;
@@ -1754,11 +1755,11 @@ void idPlayer::Init( void ) {
 	hiddenWeapon = false;
 	tipUp = false;
 	objectiveUp = false;
-	teleportEntity = NULL;
+	teleportEntity = nullptr;
 	teleportKiller = -1;
 	leader = false;
 
-	SetPrivateCameraView( NULL );
+	SetPrivateCameraView( nullptr );
 
 	lastSnapshotSequence = 0;
 
@@ -1782,7 +1783,7 @@ idPlayer::Spawn
 Prepare any resources used by the player.
 ==============
 */
-void idPlayer::Spawn( void ) {
+void idPlayer::Spawn() {
 	idStr    temp;
 	idBounds bounds;
 
@@ -2002,17 +2003,17 @@ void idPlayer::Spawn( void ) {
 #ifdef _D3XP
 	// Setup the weapon toggle lists
 	const idKeyValue *kv;
-	kv = spawnArgs.MatchPrefix( "weapontoggle", NULL );
+	kv = spawnArgs.MatchPrefix( "weapontoggle", nullptr );
 	while ( kv ) {
 		WeaponToggle_t newToggle;
 		strcpy( newToggle.name, kv->GetKey().c_str() );
 
-		idStr toggleData = kv->GetValue();
+		const idStr &toggleData = kv->GetValue();
 
 		idLexer src;
 		idToken token;
 		src.LoadMemory( toggleData, toggleData.Length(), "toggleData" );
-		while ( 1 ) {
+		while ( true ) {
 			if ( !src.ReadToken( &token ) ) {
 				break;
 			}
@@ -2057,7 +2058,7 @@ Release any resources used by the player.
 */
 idPlayer::~idPlayer() {
 	delete weapon.GetEntity();
-	weapon = NULL;
+	weapon = nullptr;
 #ifdef _D3XP
 	if ( enviroSuitLight.IsValid() ) {
 		enviroSuitLight.GetEntity()->ProcessEvent( &EV_Remove );
@@ -2531,7 +2532,7 @@ void idPlayer::Restore( idRestoreGame *savefile ) {
 
 	savefile->ReadObject( reinterpret_cast<idClass *&>( focusGUIent ) );
 	// can't save focusUI
-	focusUI = NULL;
+	focusUI = nullptr;
 	savefile->ReadObject( reinterpret_cast<idClass *&>( focusCharacter ) );
 	savefile->ReadInt( talkCursor );
 	savefile->ReadInt( focusTime );
@@ -2564,7 +2565,7 @@ void idPlayer::Restore( idRestoreGame *savefile ) {
 
 	// set the pm_ cvars
 	const idKeyValue *kv;
-	kv = spawnArgs.MatchPrefix( "pm_", NULL );
+	kv = spawnArgs.MatchPrefix( "pm_", nullptr );
 	while ( kv ) {
 		cvarSystem->SetCVarString( kv->GetKey(), kv->GetValue() );
 		kv = spawnArgs.MatchPrefix( "pm_", kv );
@@ -2614,7 +2615,7 @@ void idPlayer::Restore( idRestoreGame *savefile ) {
 idPlayer::PrepareForRestart
 ================
 */
-void idPlayer::PrepareForRestart( void ) {
+void idPlayer::PrepareForRestart() {
 	ClearPowerUps();
 	Spectate( true );
 	forceRespawn = true;
@@ -2642,7 +2643,7 @@ void idPlayer::PrepareForRestart( void ) {
 idPlayer::Restart
 ================
 */
-void idPlayer::Restart( void ) {
+void idPlayer::Restart() {
 	idActor::Restart();
 
 	// client needs to setup the animation script object again
@@ -2707,7 +2708,7 @@ void idPlayer::SelectInitialSpawnPoint( idVec3 &origin, idAngles &angles ) {
 	spot = gameLocal.SelectInitialSpawnPoint( this );
 
 	// set the player skin from the spawn location
-	if ( spot->spawnArgs.GetString( "skin", NULL, skin ) ) {
+	if ( spot->spawnArgs.GetString( "skin", nullptr, skin ) ) {
 		spawnArgs.Set( "spawn_skin", skin );
 	}
 
@@ -2728,7 +2729,7 @@ idPlayer::SpawnFromSpawnSpot
 Chooses a spawn location and spawns the player
 ============
 */
-void idPlayer::SpawnFromSpawnSpot( void ) {
+void idPlayer::SpawnFromSpawnSpot() {
 	idVec3   spawn_origin;
 	idAngles spawn_angles;
 
@@ -2810,7 +2811,7 @@ void idPlayer::SpawnToPoint(
 			// double fx and 'fly to the roof'
 			if ( lastTeleFX < gameLocal.time - 1000 ) {
 				idEntityFx::StartFx( spawnArgs.GetString( "fx_spawn" ),
-					&spawn_origin, NULL, this, true );
+					&spawn_origin, nullptr, this, true );
 				lastTeleFX = gameLocal.time;
 			}
 		}
@@ -2838,7 +2839,7 @@ void idPlayer::SpawnToPoint(
 		forceRespawn = false;
 	}
 
-	privateCameraView = NULL;
+	privateCameraView = nullptr;
 
 	BecomeActive( TH_THINK );
 
@@ -2859,7 +2860,7 @@ idPlayer::SavePersistantInfo
 Saves any inventory and player stats when changing levels.
 ===============
 */
-void idPlayer::SavePersistantInfo( void ) {
+void idPlayer::SavePersistantInfo() {
 	idDict &playerInfo = gameLocal.persistentPlayerInfo[entityNumber];
 
 	playerInfo.Clear();
@@ -2875,7 +2876,7 @@ idPlayer::RestorePersistantInfo
 Restores any inventory and player stats when changing levels.
 ===============
 */
-void idPlayer::RestorePersistantInfo( void ) {
+void idPlayer::RestorePersistantInfo() {
 	if ( gameLocal.isMultiplayer ) {
 		gameLocal.persistentPlayerInfo[entityNumber].Clear();
 	}
@@ -2894,7 +2895,7 @@ void idPlayer::RestorePersistantInfo( void ) {
 idPlayer::GetUserInfo
 ================
 */
-idDict *idPlayer::GetUserInfo( void ) {
+idDict *idPlayer::GetUserInfo() {
 	return &gameLocal.userInfo[entityNumber];
 }
 
@@ -2964,7 +2965,7 @@ void idPlayer::UpdateSkinSetup( bool restart ) {
 idPlayer::BalanceTDM
 ==============
 */
-bool idPlayer::BalanceTDM( void ) {
+bool idPlayer::BalanceTDM() {
 	int       i, balanceTeam, teamCount[2];
 	idEntity *ent;
 
@@ -3190,13 +3191,13 @@ void idPlayer::UpdateHudStats( idUserInterface *_hud ) {
 
 	if ( healthPulse ) {
 		_hud->HandleNamedEvent( "healthPulse" );
-		StartSound( "snd_healthpulse", SND_CHANNEL_ITEM, 0, false, NULL );
+		StartSound( "snd_healthpulse", SND_CHANNEL_ITEM, 0, false, nullptr );
 		healthPulse = false;
 	}
 
 	if ( healthTake ) {
 		_hud->HandleNamedEvent( "healthPulse" );
-		StartSound( "snd_healthtake", SND_CHANNEL_ITEM, 0, false, NULL );
+		StartSound( "snd_healthtake", SND_CHANNEL_ITEM, 0, false, nullptr );
 		healthTake = false;
 	}
 
@@ -3335,7 +3336,7 @@ void idPlayer::DrawHUD( idUserInterface *_hud ) {
 idPlayer::EnterCinematic
 ===============
 */
-void idPlayer::EnterCinematic( void ) {
+void idPlayer::EnterCinematic() {
 #ifdef _D3XP
 	if ( PowerUpActive( HELLTIME ) ) {
 		StopHelltime();
@@ -3385,7 +3386,7 @@ void idPlayer::EnterCinematic( void ) {
 idPlayer::ExitCinematic
 ===============
 */
-void idPlayer::ExitCinematic( void ) {
+void idPlayer::ExitCinematic() {
 	Show();
 
 	if ( weaponEnabled && weapon.GetEntity() ) {
@@ -3401,7 +3402,7 @@ void idPlayer::ExitCinematic( void ) {
 idPlayer::UpdateConditions
 =====================
 */
-void idPlayer::UpdateConditions( void ) {
+void idPlayer::UpdateConditions() {
 	idVec3 velocity;
 	float  fallspeed;
 	float  forwardspeed;
@@ -3466,7 +3467,7 @@ void idPlayer::WeaponFireFeedback( const idDict *weaponDef ) {
 idPlayer::StopFiring
 ===============
 */
-void idPlayer::StopFiring( void ) {
+void idPlayer::StopFiring() {
 	AI_ATTACK_HELD = false;
 	AI_WEAPON_FIRED = false;
 	AI_RELOAD = false;
@@ -3480,7 +3481,7 @@ void idPlayer::StopFiring( void ) {
 idPlayer::FireWeapon
 ===============
 */
-void idPlayer::FireWeapon( void ) {
+void idPlayer::FireWeapon() {
 	idMat3 axis;
 	idVec3 muzzle;
 
@@ -3548,7 +3549,7 @@ void idPlayer::FireWeapon( void ) {
 idPlayer::CacheWeapons
 ===============
 */
-void idPlayer::CacheWeapons( void ) {
+void idPlayer::CacheWeapons() {
 	idStr weap;
 	int   w;
 
@@ -3700,7 +3701,7 @@ bool idPlayer::GiveItem( idItem *item ) {
 		}
 	}
 
-	arg = item->spawnArgs.MatchPrefix( "inv_weapon", NULL );
+	arg = item->spawnArgs.MatchPrefix( "inv_weapon", nullptr );
 	if ( arg && hud ) {
 		// We need to update the weapon hud manually, but not
 		// the armor/ammo/health because they are updated every
@@ -3804,7 +3805,7 @@ bool idPlayer::GivePowerUp( int powerup, int time ) {
 			inventory.GivePowerUp( this, powerup, time );
 		}
 
-		const idDeclEntityDef *def = NULL;
+		const idDeclEntityDef *def = nullptr;
 
 		switch ( powerup ) {
 			case BERSERK: {
@@ -3820,7 +3821,7 @@ bool idPlayer::GivePowerUp( int powerup, int time ) {
 				if ( spawnArgs.GetString( "snd_berserk_third", "", &sound ) ) {
 #endif
 					StartSoundShader( declManager->FindSound( sound ),
-						SND_CHANNEL_DEMONIC, 0, false, NULL );
+						SND_CHANNEL_DEMONIC, 0, false, nullptr );
 				}
 				if ( baseSkinName.Length() ) {
 					powerUpSkin =
@@ -3860,7 +3861,7 @@ bool idPlayer::GivePowerUp( int powerup, int time ) {
 #ifndef _D3XP
 				if ( spawnArgs.GetString( "snd_invisibility", "", &sound ) ) {
 					StartSoundShader( declManager->FindSound( sound ),
-						SND_CHANNEL_ANY, 0, false, NULL );
+						SND_CHANNEL_ANY, 0, false, nullptr );
 				}
 #endif
 				break;
@@ -3880,7 +3881,7 @@ bool idPlayer::GivePowerUp( int powerup, int time ) {
 #endif
 				if ( spawnArgs.GetString( "snd_megahealth", "", &sound ) ) {
 					StartSoundShader( declManager->FindSound( sound ),
-						SND_CHANNEL_ANY, 0, false, NULL );
+						SND_CHANNEL_ANY, 0, false, nullptr );
 				}
 				def = gameLocal.FindEntityDef( "powerup_megahealth", false );
 				if ( def ) {
@@ -3989,7 +3990,7 @@ void idPlayer::ClearPowerup( int i ) {
 		ServerSendEvent( EVENT_POWERUP, &msg, false, -1 );
 	}
 
-	powerUpSkin = NULL;
+	powerUpSkin = nullptr;
 	inventory.powerups &= ~( 1 << i );
 	inventory.powerupEndTime[i] = 0;
 	switch ( i ) {
@@ -4029,7 +4030,7 @@ void idPlayer::ClearPowerup( int i ) {
 			if ( enviroSuitLight.IsValid() ) {
 				enviroSuitLight.GetEntity()->PostEventMS( &EV_Remove, 0 );
 			}
-			enviroSuitLight = NULL;
+			enviroSuitLight = nullptr;
 			break;
 		}
 		case INVULNERABILITY: {
@@ -4051,7 +4052,7 @@ void idPlayer::ClearPowerup( int i ) {
 idPlayer::UpdatePowerUps
 ==============
 */
-void idPlayer::UpdatePowerUps( void ) {
+void idPlayer::UpdatePowerUps() {
 	int i;
 
 	if ( !gameLocal.isClient ) {
@@ -4153,7 +4154,7 @@ void idPlayer::UpdatePowerUps( void ) {
 idPlayer::ClearPowerUps
 ===============
 */
-void idPlayer::ClearPowerUps( void ) {
+void idPlayer::ClearPowerUps() {
 	int i;
 	for ( i = 0; i < MAX_POWERUPS; i++ ) {
 		if ( PowerUpActive( i ) ) {
@@ -4234,8 +4235,8 @@ bool idPlayer::GiveInventoryItem( const char *name ) {
 idPlayer::UpdateObjectiveInfo
 ==============
  */
-void idPlayer::UpdateObjectiveInfo( void ) {
-	if ( objectiveSystem == NULL ) {
+void idPlayer::UpdateObjectiveInfo() {
+	if ( objectiveSystem == nullptr ) {
 		return;
 	}
 	objectiveSystem->SetStateString( "objective1", "" );
@@ -4297,7 +4298,7 @@ idPlayer::GiveVideo
 ===============
 */
 void idPlayer::GiveVideo( const char *videoName, idDict *item ) {
-	if ( videoName == NULL || *videoName == 0 ) {
+	if ( videoName == nullptr || *videoName == 0 ) {
 		return;
 	}
 
@@ -4333,7 +4334,7 @@ idPlayer::GiveEmail
 ===============
 */
 void idPlayer::GiveEmail( const char *emailName ) {
-	if ( emailName == NULL || *emailName == 0 ) {
+	if ( emailName == nullptr || *emailName == 0 ) {
 		return;
 	}
 
@@ -4359,7 +4360,7 @@ void idPlayer::GivePDA( const char *pdaName, idDict *item ) {
 		inventory.pdaSecurity.AddUnique( item->GetString( "inv_name" ) );
 	}
 
-	if ( pdaName == NULL || *pdaName == 0 ) {
+	if ( pdaName == nullptr || *pdaName == 0 ) {
 		pdaName = "personal";
 	}
 
@@ -4420,7 +4421,7 @@ idDict *idPlayer::FindInventoryItem( const char *name ) {
 			}
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -4506,7 +4507,7 @@ int idPlayer::SlotForWeapon( const char *weaponName ) {
 idPlayer::Reload
 ===============
 */
-void idPlayer::Reload( void ) {
+void idPlayer::Reload() {
 	if ( gameLocal.isClient ) {
 		return;
 	}
@@ -4525,7 +4526,7 @@ void idPlayer::Reload( void ) {
 idPlayer::NextBestWeapon
 ===============
 */
-void idPlayer::NextBestWeapon( void ) {
+void idPlayer::NextBestWeapon() {
 	const char *weap;
 	int         w = MAX_WEAPONS;
 
@@ -4571,7 +4572,7 @@ void idPlayer::NextBestWeapon( void ) {
 idPlayer::NextWeapon
 ===============
 */
-void idPlayer::NextWeapon( void ) {
+void idPlayer::NextWeapon() {
 	const char *weap;
 	int         w;
 
@@ -4590,7 +4591,7 @@ void idPlayer::NextWeapon( void ) {
 	}
 
 	w = idealWeapon;
-	while ( 1 ) {
+	while ( true ) {
 		w++;
 		if ( w >= MAX_WEAPONS ) {
 			w = 0;
@@ -4627,7 +4628,7 @@ void idPlayer::NextWeapon( void ) {
 idPlayer::PrevWeapon
 ===============
 */
-void idPlayer::PrevWeapon( void ) {
+void idPlayer::PrevWeapon() {
 	const char *weap;
 	int         w;
 
@@ -4646,7 +4647,7 @@ void idPlayer::PrevWeapon( void ) {
 	}
 
 	w = idealWeapon;
-	while ( 1 ) {
+	while ( true ) {
 		w--;
 		if ( w < 0 ) {
 			w = MAX_WEAPONS - 1;
@@ -4805,7 +4806,7 @@ void idPlayer::DropWeapon( bool died ) {
 
 	assert( !gameLocal.isClient );
 
-	if ( spectating || weaponGone || weapon.GetEntity() == NULL ) {
+	if ( spectating || weaponGone || weapon.GetEntity() == nullptr ) {
 		return;
 	}
 
@@ -4841,13 +4842,13 @@ void idPlayer::DropWeapon( bool died ) {
 		common->DPrintf( "idPlayer::DropWeapon: bad ammo setup\n" );
 		return;
 	}
-	idEntity *item = NULL;
+	idEntity *item = nullptr;
 	if ( died ) {
 		// ain't gonna throw you no weapon if I'm dead
 		item = weapon.GetEntity()->DropItem(
 			vec3_origin, 0, WEAPON_DROP_TIME, died );
 	} else {
-		viewAngles.ToVectors( &forward, NULL, &up );
+		viewAngles.ToVectors( &forward, nullptr, &up );
 		item = weapon.GetEntity()->DropItem(
 			250.0f * forward + 150.0f * up, 500, WEAPON_DROP_TIME, died );
 	}
@@ -4927,7 +4928,7 @@ void idPlayer::StealWeapon( idPlayer *player ) {
 	}
 
 	player->weapon.GetEntity()->WeaponStolen();
-	player->inventory.Drop( player->spawnArgs, NULL, newweap );
+	player->inventory.Drop( player->spawnArgs, nullptr, newweap );
 	player->SelectWeapon( weapon_fists, false );
 	// in case the robbed player is firing rounds with a continuous fire weapon
 	// like the chaingun/plasma etc. this will ensure the firing actually stops
@@ -4936,7 +4937,7 @@ void idPlayer::StealWeapon( idPlayer *player ) {
 	// give weapon, setup the ammo count
 	Give( "weapon", weapon_classname );
 	ammo_t ammo_i =
-		player->inventory.AmmoIndexForWeaponClass( weapon_classname, NULL );
+		player->inventory.AmmoIndexForWeaponClass( weapon_classname, nullptr );
 	idealWeapon = newweap;
 	inventory.ammo[ammo_i] += ammoavailable;
 
@@ -4950,7 +4951,7 @@ void idPlayer::StealWeapon( idPlayer *player ) {
 idPlayer::ActiveGui
 ===============
 */
-idUserInterface *idPlayer::ActiveGui( void ) {
+idUserInterface *idPlayer::ActiveGui() {
 	if ( objectiveSystemOpen ) {
 		return objectiveSystem;
 	}
@@ -4963,7 +4964,7 @@ idUserInterface *idPlayer::ActiveGui( void ) {
 idPlayer::Weapon_Combat
 ===============
 */
-void idPlayer::Weapon_Combat( void ) {
+void idPlayer::Weapon_Combat() {
 	if ( influenceActive || !weaponEnabled || gameLocal.inCinematic
 		|| privateCameraView ) {
 		return;
@@ -4981,7 +4982,7 @@ void idPlayer::Weapon_Combat( void ) {
 	}
 
 	if ( idealWeapon == weapon_soulcube
-		&& soulCubeProjectile.GetEntity() != NULL ) {
+		&& soulCubeProjectile.GetEntity() != nullptr ) {
 		idealWeapon = currentWeapon;
 	}
 
@@ -5071,7 +5072,7 @@ void idPlayer::Weapon_Combat( void ) {
 idPlayer::Weapon_NPC
 ===============
 */
-void idPlayer::Weapon_NPC( void ) {
+void idPlayer::Weapon_NPC() {
 	if ( idealWeapon != currentWeapon ) {
 		Weapon_Combat();
 	}
@@ -5090,7 +5091,7 @@ void idPlayer::Weapon_NPC( void ) {
 idPlayer::LowerWeapon
 ===============
 */
-void idPlayer::LowerWeapon( void ) {
+void idPlayer::LowerWeapon() {
 	if ( weapon.GetEntity() && !weapon.GetEntity()->IsHidden() ) {
 		weapon.GetEntity()->LowerWeapon();
 	}
@@ -5101,7 +5102,7 @@ void idPlayer::LowerWeapon( void ) {
 idPlayer::RaiseWeapon
 ===============
 */
-void idPlayer::RaiseWeapon( void ) {
+void idPlayer::RaiseWeapon() {
 	if ( weapon.GetEntity() && weapon.GetEntity()->IsHidden() ) {
 		weapon.GetEntity()->RaiseWeapon();
 	}
@@ -5112,7 +5113,7 @@ void idPlayer::RaiseWeapon( void ) {
 idPlayer::WeaponLoweringCallback
 ===============
 */
-void idPlayer::WeaponLoweringCallback( void ) {
+void idPlayer::WeaponLoweringCallback() {
 	SetState( "LowerWeapon" );
 	UpdateScript();
 }
@@ -5122,7 +5123,7 @@ void idPlayer::WeaponLoweringCallback( void ) {
 idPlayer::WeaponRisingCallback
 ===============
 */
-void idPlayer::WeaponRisingCallback( void ) {
+void idPlayer::WeaponRisingCallback() {
 	SetState( "RaiseWeapon" );
 	UpdateScript();
 }
@@ -5132,7 +5133,7 @@ void idPlayer::WeaponRisingCallback( void ) {
 idPlayer::Weapon_GUI
 ===============
 */
-void idPlayer::Weapon_GUI( void ) {
+void idPlayer::Weapon_GUI() {
 	if ( !objectiveSystemOpen ) {
 		if ( idealWeapon != currentWeapon ) {
 			Weapon_Combat();
@@ -5149,7 +5150,7 @@ void idPlayer::Weapon_GUI( void ) {
 
 	if ( ( oldButtons ^ usercmd.buttons ) & BUTTON_ATTACK ) {
 		sysEvent_t  ev;
-		const char *command = NULL;
+		const char *command = nullptr;
 		bool        updateVisuals = false;
 
 		idUserInterface *ui = ActiveGui();
@@ -5178,7 +5179,7 @@ void idPlayer::Weapon_GUI( void ) {
 idPlayer::UpdateWeapon
 ===============
 */
-void idPlayer::UpdateWeapon( void ) {
+void idPlayer::UpdateWeapon() {
 	if ( health <= 0 ) {
 		return;
 	}
@@ -5284,7 +5285,7 @@ void idPlayer::SpectateFreeFly( bool force ) {
 idPlayer::SpectateCycle
 ===============
 */
-void idPlayer::SpectateCycle( void ) {
+void idPlayer::SpectateCycle() {
 	idPlayer *player;
 
 	if ( gameLocal.time > lastSpectateChange ) {
@@ -5306,7 +5307,7 @@ void idPlayer::SpectateCycle( void ) {
 idPlayer::UpdateSpectating
 ===============
 */
-void idPlayer::UpdateSpectating( void ) {
+void idPlayer::UpdateSpectating() {
 	assert( spectating );
 	assert( !gameLocal.isClient );
 	assert( IsHidden() );
@@ -5403,7 +5404,8 @@ bool idPlayer::HandleSingleGuiCommand( idEntity *entityGui, idLexer *src ) {
 				if ( pdaVideoWave.Length() ) {
 					const idSoundShader *shader =
 						declManager->FindSound( pdaVideoWave );
-					StartSoundShader( shader, SND_CHANNEL_PDA, 0, false, NULL );
+					StartSoundShader(
+						shader, SND_CHANNEL_PDA, 0, false, nullptr );
 				}
 			}
 		}
@@ -5469,7 +5471,7 @@ idPlayer::UpdateLocation
 Searches nearby locations
 ================
 */
-void idPlayer::UpdateLocation( void ) {
+void idPlayer::UpdateLocation() {
 	if ( hud ) {
 		idLocationEntity *locationEntity =
 			gameLocal.LocationForPoint( GetEyePosition() );
@@ -5489,11 +5491,11 @@ idPlayer::ClearFocus
 Clears the focus cursor
 ================
 */
-void idPlayer::ClearFocus( void ) {
-	focusCharacter = NULL;
-	focusGUIent = NULL;
-	focusUI = NULL;
-	focusVehicle = NULL;
+void idPlayer::ClearFocus() {
+	focusCharacter = nullptr;
+	focusGUIent = nullptr;
+	focusUI = nullptr;
+	focusVehicle = nullptr;
 	talkCursor = 0;
 }
 
@@ -5505,7 +5507,7 @@ Searches nearby entities for interactive guis, possibly making one of them
 the focus and sending it a mouse move event
 ================
 */
-void idPlayer::UpdateFocus( void ) {
+void idPlayer::UpdateFocus() {
 	idClipModel        *clipModelList[MAX_GENTITIES];
 	idClipModel        *clip;
 	int                 listedClipModels;
@@ -5666,7 +5668,7 @@ void idPlayer::UpdateFocus( void ) {
 				ui = focusGUIrenderEntity->gui[2];
 			}
 
-			if ( ui == NULL ) {
+			if ( ui == nullptr ) {
 				continue;
 			}
 
@@ -5688,7 +5690,7 @@ void idPlayer::UpdateFocus( void ) {
 					focusUI->SetStateString( va( "inv_name_%i", j ), iname );
 					focusUI->SetStateString( va( "inv_icon_%i", j ), iicon );
 					focusUI->SetStateString( va( "inv_text_%i", j ), itext );
-					kv = item->MatchPrefix( "inv_id", NULL );
+					kv = item->MatchPrefix( "inv_id", nullptr );
 					if ( kv ) {
 						focusUI->SetStateString(
 							va( "inv_id_%i", j ), kv->GetValue() );
@@ -5722,7 +5724,7 @@ void idPlayer::UpdateFocus( void ) {
 				focusUI->SetStateString(
 					"player_armor", va( "%i%%", inventory.armor ) );
 
-				kv = focusGUIent->spawnArgs.MatchPrefix( "gui_parm", NULL );
+				kv = focusGUIent->spawnArgs.MatchPrefix( "gui_parm", nullptr );
 				while ( kv ) {
 					focusUI->SetStateString( kv->GetKey(), kv->GetValue() );
 					kv = focusGUIent->spawnArgs.MatchPrefix( "gui_parm", kv );
@@ -5748,14 +5750,14 @@ void idPlayer::UpdateFocus( void ) {
 		if ( !oldFocus || oldFocus != focusGUIent ) {
 			command = focusUI->Activate( true, gameLocal.time );
 			HandleGuiCommands( focusGUIent, command );
-			StartSound( "snd_guienter", SND_CHANNEL_ANY, 0, false, NULL );
+			StartSound( "snd_guienter", SND_CHANNEL_ANY, 0, false, nullptr );
 			// HideTip();
 			// HideObjective();
 		}
 	} else if ( oldFocus && oldUI ) {
 		command = oldUI->Activate( false, gameLocal.time );
 		HandleGuiCommands( oldFocus, command );
-		StartSound( "snd_guiexit", SND_CHANNEL_ANY, 0, false, NULL );
+		StartSound( "snd_guiexit", SND_CHANNEL_ANY, 0, false, nullptr );
 	}
 
 	if ( cursor && ( oldTalkCursor != talkCursor ) ) {
@@ -5831,7 +5833,7 @@ void idPlayer::CrashLand( const idVec3 &oldOrigin, const idVec3 &oldVelocity ) {
 		const contactInfo_t &contact = physicsObj.GetContact( i );
 		if ( contact.material->GetSurfaceFlags() & SURF_NODAMAGE ) {
 			noDamage = true;
-			StartSound( "snd_land_hard", SND_CHANNEL_ANY, 0, false, NULL );
+			StartSound( "snd_land_hard", SND_CHANNEL_ANY, 0, false, nullptr );
 			break;
 		}
 	}
@@ -5885,8 +5887,8 @@ void idPlayer::CrashLand( const idVec3 &oldOrigin, const idVec3 &oldVelocity ) {
 		if ( !noDamage ) {
 			// ignore pain since we'll play our landing anim
 			pain_debounce_time = gameLocal.time + pain_delay + 1;
-			Damage(
-				NULL, NULL, idVec3( 0, 0, -1 ), "damage_fatalfall", 1.0f, 0 );
+			Damage( nullptr, nullptr, idVec3( 0, 0, -1 ), "damage_fatalfall",
+				1.0f, 0 );
 		}
 	} else if ( delta > hardDelta ) {
 		AI_HARDLANDING = true;
@@ -5895,8 +5897,8 @@ void idPlayer::CrashLand( const idVec3 &oldOrigin, const idVec3 &oldVelocity ) {
 		if ( !noDamage ) {
 			// ignore pain since we'll play our landing anim
 			pain_debounce_time = gameLocal.time + pain_delay + 1;
-			Damage(
-				NULL, NULL, idVec3( 0, 0, -1 ), "damage_hardfall", 1.0f, 0 );
+			Damage( nullptr, nullptr, idVec3( 0, 0, -1 ), "damage_hardfall",
+				1.0f, 0 );
 		}
 	} else if ( delta > 30 ) {
 		AI_HARDLANDING = true;
@@ -5905,8 +5907,8 @@ void idPlayer::CrashLand( const idVec3 &oldOrigin, const idVec3 &oldVelocity ) {
 		if ( !noDamage ) {
 			// ignore pain since we'll play our landing anim
 			pain_debounce_time = gameLocal.time + pain_delay + 1;
-			Damage(
-				NULL, NULL, idVec3( 0, 0, -1 ), "damage_softfall", 1.0f, 0 );
+			Damage( nullptr, nullptr, idVec3( 0, 0, -1 ), "damage_softfall",
+				1.0f, 0 );
 		}
 	} else if ( delta > 7 ) {
 		AI_SOFTLANDING = true;
@@ -6086,7 +6088,7 @@ void idPlayer::SetViewAngles( const idAngles &angles ) {
 idPlayer::UpdateViewAngles
 ================
 */
-void idPlayer::UpdateViewAngles( void ) {
+void idPlayer::UpdateViewAngles() {
 	int      i;
 	idAngles delta;
 
@@ -6235,7 +6237,7 @@ void idPlayer::AdjustHeartRate(
 idPlayer::GetBaseHeartRate
 ==============
 */
-int idPlayer::GetBaseHeartRate( void ) {
+int idPlayer::GetBaseHeartRate() {
 	int base = idMath::FtoiFast( ( BASE_HEARTRATE + LOWHEALTH_HEARTRATE_ADJ )
 		- ( (float)health / 100.0f ) * LOWHEALTH_HEARTRATE_ADJ );
 	int rate = idMath::FtoiFast( base
@@ -6252,7 +6254,7 @@ int idPlayer::GetBaseHeartRate( void ) {
 idPlayer::SetCurrentHeartRate
 ==============
 */
-void idPlayer::SetCurrentHeartRate( void ) {
+void idPlayer::SetCurrentHeartRate() {
 	int base = idMath::FtoiFast( ( BASE_HEARTRATE + LOWHEALTH_HEARTRATE_ADJ )
 		- ( (float)health / 100.0f ) * LOWHEALTH_HEARTRATE_ADJ );
 
@@ -6291,7 +6293,7 @@ void idPlayer::SetCurrentHeartRate( void ) {
 
 		if ( pct != zeroVol ) {
 			StartSound( "snd_heartbeat", SND_CHANNEL_HEART, SSF_PRIVATE_SOUND,
-				false, NULL );
+				false, nullptr );
 			// modify just this channel to a custom volume
 			soundShaderParms_t parms;
 			memset( &parms, 0, sizeof( parms ) );
@@ -6308,7 +6310,7 @@ void idPlayer::SetCurrentHeartRate( void ) {
 idPlayer::UpdateAir
 ==============
 */
-void idPlayer::UpdateAir( void ) {
+void idPlayer::UpdateAir() {
 	if ( health <= 0 ) {
 		return;
 	}
@@ -6345,8 +6347,8 @@ void idPlayer::UpdateAir( void ) {
 	if ( newAirless ) {
 		if ( !airless ) {
 			StartSound(
-				"snd_decompress", SND_CHANNEL_ANY, SSF_GLOBAL, false, NULL );
-			StartSound( "snd_noAir", SND_CHANNEL_BODY2, 0, false, NULL );
+				"snd_decompress", SND_CHANNEL_ANY, SSF_GLOBAL, false, nullptr );
+			StartSound( "snd_noAir", SND_CHANNEL_BODY2, 0, false, nullptr );
 			if ( hud ) {
 				hud->HandleNamedEvent( "noAir" );
 			}
@@ -6361,7 +6363,8 @@ void idPlayer::UpdateAir( void ) {
 				* ( ( damageDef ) ? damageDef->GetFloat( "delay", "3.0" )
 								  : 3.0f );
 			if ( gameLocal.time > lastAirDamage + dmgTiming ) {
-				Damage( NULL, NULL, vec3_origin, "damage_noair", 1.0f, 0 );
+				Damage(
+					nullptr, nullptr, vec3_origin, "damage_noair", 1.0f, 0 );
 				lastAirDamage = gameLocal.time;
 			}
 		}
@@ -6369,7 +6372,7 @@ void idPlayer::UpdateAir( void ) {
 	} else {
 		if ( airless ) {
 			StartSound(
-				"snd_recompress", SND_CHANNEL_ANY, SSF_GLOBAL, false, NULL );
+				"snd_recompress", SND_CHANNEL_ANY, SSF_GLOBAL, false, nullptr );
 			StopSound( SND_CHANNEL_BODY2, false );
 			if ( hud ) {
 				hud->HandleNamedEvent( "Air" );
@@ -6446,7 +6449,7 @@ int idPlayer::AddGuiPDAData( const declType_t dataType, const char *listName,
 		c = src->GetNumEmails();
 		for ( i = 0; i < c; i++ ) {
 			const idDeclEmail *email = src->GetEmailByIndex( i );
-			if ( email == NULL ) {
+			if ( email == nullptr ) {
 				work = va( "-\tEmail %d not found\t-", i );
 			} else {
 				work = email->GetFrom();
@@ -6462,7 +6465,7 @@ int idPlayer::AddGuiPDAData( const declType_t dataType, const char *listName,
 		c = src->GetNumAudios();
 		for ( i = 0; i < c; i++ ) {
 			const idDeclAudio *audio = src->GetAudioByIndex( i );
-			if ( audio == NULL ) {
+			if ( audio == nullptr ) {
 				work = va( "Audio Log %d not found", i );
 			} else {
 				work = audio->GetAudioName();
@@ -6474,7 +6477,7 @@ int idPlayer::AddGuiPDAData( const declType_t dataType, const char *listName,
 		c = inventory.videos.Num();
 		for ( i = 0; i < c; i++ ) {
 			const idDeclVideo *video = GetVideo( i );
-			if ( video == NULL ) {
+			if ( video == nullptr ) {
 				work =
 					va( "Video CD %s not found", inventory.videos[i].c_str() );
 			} else {
@@ -6492,12 +6495,12 @@ int idPlayer::AddGuiPDAData( const declType_t dataType, const char *listName,
 idPlayer::GetPDA
 ==============
  */
-const idDeclPDA *idPlayer::GetPDA( void ) const {
+const idDeclPDA *idPlayer::GetPDA() const {
 	if ( inventory.pdas.Num() ) {
 		return static_cast<const idDeclPDA *>(
 			declManager->FindType( DECL_PDA, inventory.pdas[0] ) );
 	} else {
-		return NULL;
+		return nullptr;
 	}
 }
 
@@ -6511,7 +6514,7 @@ const idDeclVideo *idPlayer::GetVideo( int index ) {
 		return static_cast<const idDeclVideo *>( declManager->FindType(
 			DECL_VIDEO, inventory.videos[index], false ) );
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -6522,7 +6525,7 @@ idPlayer::UpdatePDAInfo
 void idPlayer::UpdatePDAInfo( bool updatePDASel ) {
 	int j, sel;
 
-	if ( objectiveSystem == NULL ) {
+	if ( objectiveSystem == nullptr ) {
 		return;
 	}
 
@@ -6566,7 +6569,7 @@ void idPlayer::UpdatePDAInfo( bool updatePDASel ) {
 		const idDeclPDA *pda = static_cast<const idDeclPDA *>(
 			declManager->FindType( DECL_PDA, inventory.pdas[j], false ) );
 
-		if ( pda == NULL ) {
+		if ( pda == nullptr ) {
 			continue;
 		}
 
@@ -6616,7 +6619,7 @@ void idPlayer::UpdatePDAInfo( bool updatePDASel ) {
 					DECL_VIDEO, "listPDAVideo", pda, objectiveSystem );
 				sel = objectiveSystem->State().GetInt(
 					"listPDAVideo_sel_0", "0" );
-				const idDeclVideo *vid = NULL;
+				const idDeclVideo *vid = nullptr;
 				if ( sel >= 0 && sel < inventory.videos.Num() ) {
 					vid =
 						static_cast<const idDeclVideo *>( declManager->FindType(
@@ -6659,7 +6662,7 @@ void idPlayer::UpdatePDAInfo( bool updatePDASel ) {
 				objectiveSystem->SetStateInt( "audioLogCount", audioCount );
 				sel = objectiveSystem->State().GetInt(
 					"listPDAAudio_sel_0", "0" );
-				const idDeclAudio *aud = NULL;
+				const idDeclAudio *aud = nullptr;
 				if ( sel >= 0 ) {
 					aud = pda->GetAudioByIndex( sel );
 				}
@@ -6708,8 +6711,8 @@ void idPlayer::UpdatePDAInfo( bool updatePDASel ) {
 idPlayer::TogglePDA
 ==============
 */
-void idPlayer::TogglePDA( void ) {
-	if ( objectiveSystem == NULL ) {
+void idPlayer::TogglePDA() {
+	if ( objectiveSystem == nullptr ) {
 		return;
 	}
 
@@ -6741,7 +6744,7 @@ void idPlayer::TogglePDA( void ) {
 					va( "inv_icon_%i", j ), iicon );
 				objectiveSystem->SetStateString(
 					va( "inv_text_%i", j ), itext );
-				const idKeyValue *kv = item->MatchPrefix( "inv_id", NULL );
+				const idKeyValue *kv = item->MatchPrefix( "inv_id", nullptr );
 				if ( kv ) {
 					objectiveSystem->SetStateString(
 						va( "inv_id_%i", j ), kv->GetValue() );
@@ -6792,7 +6795,7 @@ void idPlayer::TogglePDA( void ) {
 idPlayer::ToggleScoreboard
 ==============
 */
-void idPlayer::ToggleScoreboard( void ) {
+void idPlayer::ToggleScoreboard() {
 	scoreBoardOpen ^= 1;
 }
 
@@ -6808,7 +6811,7 @@ void idPlayer::Spectate( bool spectate ) {
 	// track invisible player bug
 	// all hiding and showing should be performed through Spectate calls
 	// except for the private camera view, which is used for teleports
-	assert( ( teleportEntity.GetEntity() != NULL )
+	assert( ( teleportEntity.GetEntity() != nullptr )
 		|| ( IsHidden() == spectating ) );
 
 	if ( spectating == spectate ) {
@@ -6851,7 +6854,7 @@ void idPlayer::Spectate( bool spectate ) {
 idPlayer::SetClipModel
 ==============
 */
-void idPlayer::SetClipModel( void ) {
+void idPlayer::SetClipModel() {
 	idBounds bounds;
 
 	if ( spectating ) {
@@ -6882,7 +6885,7 @@ void idPlayer::SetClipModel( void ) {
 idPlayer::UseVehicle
 ==============
 */
-void idPlayer::UseVehicle( void ) {
+void idPlayer::UseVehicle() {
 	trace_t   trace;
 	idVec3    start, end;
 	idEntity *ent;
@@ -6985,7 +6988,7 @@ void idPlayer::PerformImpulse( int impulse ) {
 				&& ( gameLocal.serverInfo.GetInt( "si_midnight" ) == 2 ) ) {
 				if ( enviroSuitLight.IsValid() ) {
 					enviroSuitLight.GetEntity()->PostEventMS( &EV_Remove, 0 );
-					enviroSuitLight = NULL;
+					enviroSuitLight = nullptr;
 				} else {
 					const idDict *lightDef = gameLocal.FindEntityDefDict(
 						"envirosuit_light", false );
@@ -7054,7 +7057,7 @@ void idPlayer::PerformImpulse( int impulse ) {
 	}
 }
 
-bool idPlayer::HandleESC( void ) {
+bool idPlayer::HandleESC() {
 	if ( gameLocal.inCinematic ) {
 		return SkipCinematic();
 	}
@@ -7067,8 +7070,8 @@ bool idPlayer::HandleESC( void ) {
 	return false;
 }
 
-bool idPlayer::SkipCinematic( void ) {
-	StartSound( "snd_skipcinematic", SND_CHANNEL_ANY, 0, false, NULL );
+bool idPlayer::SkipCinematic() {
+	StartSound( "snd_skipcinematic", SND_CHANNEL_ANY, 0, false, nullptr );
 	return gameLocal.SkipCinematic();
 }
 
@@ -7077,7 +7080,7 @@ bool idPlayer::SkipCinematic( void ) {
 idPlayer::EvaluateControls
 ==============
 */
-void idPlayer::EvaluateControls( void ) {
+void idPlayer::EvaluateControls() {
 	// check for respawning
 	if ( health <= 0 ) {
 		if ( ( gameLocal.time > minRespawnTime )
@@ -7116,7 +7119,7 @@ void idPlayer::EvaluateControls( void ) {
 idPlayer::AdjustSpeed
 ==============
 */
-void idPlayer::AdjustSpeed( void ) {
+void idPlayer::AdjustSpeed() {
 	float speed;
 	float rate;
 
@@ -7177,7 +7180,7 @@ void idPlayer::AdjustSpeed( void ) {
 idPlayer::AdjustBodyAngles
 ==============
 */
-void idPlayer::AdjustBodyAngles( void ) {
+void idPlayer::AdjustBodyAngles() {
 	idMat3 lookAxis;
 	idMat3 legsAxis;
 	bool   blend;
@@ -7283,7 +7286,7 @@ void idPlayer::AdjustBodyAngles( void ) {
 idPlayer::InitAASLocation
 ==============
 */
-void idPlayer::InitAASLocation( void ) {
+void idPlayer::InitAASLocation() {
 	int      i;
 	int      num;
 	idVec3   size;
@@ -7317,7 +7320,7 @@ void idPlayer::InitAASLocation( void ) {
 idPlayer::SetAASLocation
 ==============
 */
-void idPlayer::SetAASLocation( void ) {
+void idPlayer::SetAASLocation() {
 	int      i;
 	int      areaNum;
 	idVec3   size;
@@ -7357,7 +7360,7 @@ idPlayer::GetAASLocation
 void idPlayer::GetAASLocation( idAAS *aas, idVec3 &pos, int &areaNum ) const {
 	int i;
 
-	if ( aas != NULL ) {
+	if ( aas != nullptr ) {
 		for ( i = 0; i < aasLocation.Num(); i++ ) {
 			if ( aas == gameLocal.GetAAS( i ) ) {
 				areaNum = aasLocation[i].areaNum;
@@ -7376,7 +7379,7 @@ void idPlayer::GetAASLocation( idAAS *aas, idVec3 &pos, int &areaNum ) const {
 idPlayer::Move
 ==============
 */
-void idPlayer::Move( void ) {
+void idPlayer::Move() {
 	float  newEyeOffset;
 	idVec3 oldOrigin;
 	idVec3 oldVelocity;
@@ -7502,7 +7505,7 @@ void idPlayer::Move( void ) {
 		int new_rung = physicsObj.GetOrigin().z / LADDER_RUNG_DISTANCE;
 
 		if ( old_rung != new_rung ) {
-			StartSound( "snd_stepladder", SND_CHANNEL_ANY, 0, false, NULL );
+			StartSound( "snd_stepladder", SND_CHANNEL_ANY, 0, false, nullptr );
 		}
 	}
 
@@ -7515,7 +7518,7 @@ void idPlayer::Move( void ) {
 idPlayer::UpdateHud
 ==============
 */
-void idPlayer::UpdateHud( void ) {
+void idPlayer::UpdateHud() {
 	idPlayer *aimed;
 
 	if ( !hud ) {
@@ -7675,7 +7678,7 @@ idPlayer::Think
 Called every tic for each player
 ==============
 */
-void idPlayer::Think( void ) {
+void idPlayer::Think() {
 	renderEntity_t *headRenderEnt;
 
 	UpdatePlayerIcons();
@@ -7889,14 +7892,14 @@ void idPlayer::Think( void ) {
 	if ( head.GetEntity() ) {
 		headRenderEnt = head.GetEntity()->GetRenderEntity();
 	} else {
-		headRenderEnt = NULL;
+		headRenderEnt = nullptr;
 	}
 
 	if ( headRenderEnt ) {
 		if ( influenceSkin ) {
 			headRenderEnt->customSkin = influenceSkin;
 		} else {
-			headRenderEnt->customSkin = NULL;
+			headRenderEnt->customSkin = nullptr;
 		}
 	}
 
@@ -7938,7 +7941,7 @@ void idPlayer::Think( void ) {
 	if ( g_showEnemies.GetBool() ) {
 		idActor *ent;
 		int      num = 0;
-		for ( ent = enemyList.Next(); ent != NULL;
+		for ( ent = enemyList.Next(); ent != nullptr;
 			ent = ent->enemyNode.Next() ) {
 			gameLocal.Printf(
 				"enemy (%d)'%s'\n", ent->entityNumber, ent->name.c_str() );
@@ -8227,7 +8230,7 @@ void idPlayer::Killed( idEntity *inflictor, idEntity *attacker, int damage,
 	}
 
 	physicsObj.SetMovementType( PM_DEAD );
-	StartSound( "snd_death", SND_CHANNEL_VOICE, 0, false, NULL );
+	StartSound( "snd_death", SND_CHANNEL_VOICE, 0, false, nullptr );
 	StopSound( SND_CHANNEL_BODY2, false );
 
 	fl.takedamage = true; // can still be gibbed
@@ -8251,7 +8254,7 @@ void idPlayer::Killed( idEntity *inflictor, idEntity *attacker, int damage,
 	}
 
 	if ( gameLocal.isMultiplayer || g_testDeath.GetBool() ) {
-		idPlayer *killer = NULL;
+		idPlayer *killer = nullptr;
 		// no gibbing in MP. Event_Gib will early out in MP
 		if ( attacker->IsType( idPlayer::Type ) ) {
 			killer = static_cast<idPlayer *>( attacker );
@@ -8311,7 +8314,7 @@ void idPlayer::DamageFeedback(
 	if ( damage && ( victim != this )
 		&& ( victim->IsType( idActor::Type )
 			|| victim->IsType( idDamagable::Type ) ) ) {
-		idPlayer *victimPlayer = NULL;
+		idPlayer *victimPlayer = nullptr;
 
 		if ( victim->IsType( idPlayer::Type ) ) {
 			victimPlayer = static_cast<idPlayer *>( victim );
@@ -8349,7 +8352,7 @@ void idPlayer::CalcDamagePoints( idEntity *inflictor, idEntity *attacker,
 
 	idPlayer *player = attacker->IsType( idPlayer::Type )
 		? static_cast<idPlayer *>( attacker )
-		: NULL;
+		: nullptr;
 	if ( !gameLocal.isMultiplayer ) {
 		if ( inflictor != gameLocal.world ) {
 			switch ( g_skill.GetInteger() ) {
@@ -8532,16 +8535,16 @@ void idPlayer::Damage( idEntity *inflictor, idEntity *attacker,
 		inventory.armor -= armorSave;
 
 		if ( gameLocal.time > lastArmorPulse + 200 ) {
-			StartSound( "snd_hitArmor", SND_CHANNEL_ITEM, 0, false, NULL );
+			StartSound( "snd_hitArmor", SND_CHANNEL_ITEM, 0, false, nullptr );
 		}
 		lastArmorPulse = gameLocal.time;
 	}
 
 	if ( damageDef->dict.GetBool( "burn" ) ) {
-		StartSound( "snd_burn", SND_CHANNEL_BODY3, 0, false, NULL );
+		StartSound( "snd_burn", SND_CHANNEL_BODY3, 0, false, nullptr );
 	} else if ( damageDef->dict.GetBool( "no_air" ) ) {
 		if ( !armorSave && health > 0 ) {
-			StartSound( "snd_airGasp", SND_CHANNEL_ITEM, 0, false, NULL );
+			StartSound( "snd_airGasp", SND_CHANNEL_ITEM, 0, false, nullptr );
 		}
 	}
 
@@ -8672,7 +8675,7 @@ void idPlayer::Teleport(
 		if ( gameLocal.isMultiplayer ) {
 			// kill anything at the new position or mark for kill depending on
 			// immediate or delayed teleport
-			gameLocal.KillBox( this, destination != NULL );
+			gameLocal.KillBox( this, destination != nullptr );
 		} else {
 			// kill anything at the new position
 			gameLocal.KillBox( this, true );
@@ -8710,7 +8713,7 @@ idPlayer::DefaultFov
 Returns the base FOV
 ====================
 */
-float idPlayer::DefaultFov( void ) const {
+float idPlayer::DefaultFov() const {
 	float fov;
 
 	fov = g_fov.GetFloat();
@@ -8771,7 +8774,7 @@ generate a rotational offset for the gun based on the view angle
 history in loggedViewAngles
 ==============
 */
-idAngles idPlayer::GunTurningOffset( void ) {
+idAngles idPlayer::GunTurningOffset() {
 	idAngles a;
 
 	a.Zero();
@@ -8829,7 +8832,7 @@ generate a positional offset for the gun based on the movement
 history in loggedAccelerations
 ==============
 */
-idVec3 idPlayer::GunAcceleratingOffset( void ) {
+idVec3 idPlayer::GunAcceleratingOffset() {
 	idVec3 ofs;
 
 	float weaponOffsetTime, weaponOffsetScale;
@@ -9010,7 +9013,7 @@ void idPlayer::OffsetThirdPersonView(
 idPlayer::GetEyePosition
 ===============
 */
-idVec3 idPlayer::GetEyePosition( void ) const {
+idVec3 idPlayer::GetEyePosition() const {
 	idVec3 org;
 
 	// use the smoothed origin if spectating another player in multiplayer
@@ -9056,7 +9059,7 @@ void idPlayer::GetViewPos( idVec3 &origin, idMat3 &axis ) const {
 idPlayer::CalculateFirstPersonView
 ===============
 */
-void idPlayer::CalculateFirstPersonView( void ) {
+void idPlayer::CalculateFirstPersonView() {
 	if ( ( pm_modelView.GetInteger() == 1 )
 		|| ( ( pm_modelView.GetInteger() == 2 ) && ( health <= 0 ) ) ) {
 		//	Displays the view from the point of view of the "camera" joint in
@@ -9078,10 +9081,6 @@ void idPlayer::CalculateFirstPersonView( void ) {
 	} else {
 		// offset for local bobbing and kicks
 		GetViewPos( firstPersonViewOrigin, firstPersonViewAxis );
-#if 0
-		// shakefrom sound stuff only happens in first person
-		firstPersonViewAxis = firstPersonViewAxis * playerView.ShakeAxis();
-#endif
 	}
 }
 
@@ -9092,7 +9091,7 @@ idPlayer::GetRenderView
 Returns the renderView that was calculated for this tic
 ==================
 */
-renderView_t *idPlayer::GetRenderView( void ) {
+renderView_t *idPlayer::GetRenderView() {
 	return renderView;
 }
 
@@ -9103,7 +9102,7 @@ idPlayer::CalculateRenderView
 create the renderView for the current tic
 ==================
 */
-void idPlayer::CalculateRenderView( void ) {
+void idPlayer::CalculateRenderView() {
 	int   i;
 	float range;
 
@@ -9183,7 +9182,7 @@ void idPlayer::CalculateRenderView( void ) {
 idPlayer::AddAIKill
 =============
 */
-void idPlayer::AddAIKill( void ) {
+void idPlayer::AddAIKill() {
 #ifndef _D3XP
 
 	int max_souls;
@@ -9202,7 +9201,8 @@ void idPlayer::AddAIKill( void ) {
 		inventory.ammo[ammo_souls]++;
 		if ( inventory.ammo[ammo_souls] >= max_souls ) {
 			hud->HandleNamedEvent( "soulCubeReady" );
-			StartSound( "snd_soulcube_ready", SND_CHANNEL_ANY, 0, false, NULL );
+			StartSound(
+				"snd_soulcube_ready", SND_CHANNEL_ANY, 0, false, nullptr );
 		}
 	}
 #endif
@@ -9241,7 +9241,7 @@ idPlayer::SetLastHitTime
 =============
 */
 void idPlayer::SetLastHitTime( int time ) {
-	idPlayer *aimed = NULL;
+	idPlayer *aimed = nullptr;
 
 	if ( time && lastHitTime != time ) {
 		lastHitToggle ^= 1;
@@ -9254,7 +9254,7 @@ void idPlayer::SetLastHitTime( int time ) {
 	if ( gameLocal.isMultiplayer && ( time - lastSndHitTime ) > 10 ) {
 		lastSndHitTime = time;
 		StartSound( "snd_hit_feedback", SND_CHANNEL_ANY, SSF_PRIVATE_SOUND,
-			false, NULL );
+			false, nullptr );
 	}
 	if ( cursor ) {
 		cursor->HandleNamedEvent( "hitTime" );
@@ -9304,8 +9304,8 @@ idPlayer::SetInfluenceLevel
 void idPlayer::SetInfluenceLevel( int level ) {
 	if ( level != influenceActive ) {
 		if ( level ) {
-			for ( idEntity *ent = gameLocal.spawnedEntities.Next(); ent != NULL;
-				ent = ent->spawnNode.Next() ) {
+			for ( idEntity *ent = gameLocal.spawnedEntities.Next();
+				ent != nullptr; ent = ent->spawnNode.Next() ) {
 				if ( ent->IsType( idProjectile::Type ) ) {
 					// remove all projectiles
 					ent->PostEventMS( &EV_Remove, 0 );
@@ -9331,9 +9331,9 @@ idPlayer::SetInfluenceView
 */
 void idPlayer::SetInfluenceView(
 	const char *mtr, const char *skinname, float radius, idEntity *ent ) {
-	influenceMaterial = NULL;
-	influenceEntity = NULL;
-	influenceSkin = NULL;
+	influenceMaterial = nullptr;
+	influenceEntity = nullptr;
+	influenceSkin = nullptr;
 	if ( mtr && *mtr ) {
 		influenceMaterial = declManager->FindMaterial( mtr );
 	}
@@ -9367,7 +9367,7 @@ void idPlayer::SetInfluenceFov( float fov ) {
 idPlayer::OnLadder
 ================
 */
-bool idPlayer::OnLadder( void ) const {
+bool idPlayer::OnLadder() const {
 	return physicsObj.OnLadder();
 }
 
@@ -9376,7 +9376,7 @@ bool idPlayer::OnLadder( void ) const {
 idPlayer::Event_GetButtons
 ==================
 */
-void idPlayer::Event_GetButtons( void ) {
+void idPlayer::Event_GetButtons() {
 	idThread::ReturnInt( usercmd.buttons );
 }
 
@@ -9385,7 +9385,7 @@ void idPlayer::Event_GetButtons( void ) {
 idPlayer::Event_GetMove
 ==================
 */
-void idPlayer::Event_GetMove( void ) {
+void idPlayer::Event_GetMove() {
 	idVec3 move( usercmd.forwardmove, usercmd.rightmove, usercmd.upmove );
 	idThread::ReturnVector( move );
 }
@@ -9395,7 +9395,7 @@ void idPlayer::Event_GetMove( void ) {
 idPlayer::Event_GetViewAngles
 ================
 */
-void idPlayer::Event_GetViewAngles( void ) {
+void idPlayer::Event_GetViewAngles() {
 	idThread::ReturnVector(
 		idVec3( viewAngles[0], viewAngles[1], viewAngles[2] ) );
 }
@@ -9405,7 +9405,7 @@ void idPlayer::Event_GetViewAngles( void ) {
 idPlayer::Event_StopFxFov
 ==================
 */
-void idPlayer::Event_StopFxFov( void ) {
+void idPlayer::Event_StopFxFov() {
 	fxFov = false;
 }
 
@@ -9424,7 +9424,7 @@ void idPlayer::StartFxFov( float duration ) {
 idPlayer::Event_EnableWeapon
 ==================
 */
-void idPlayer::Event_EnableWeapon( void ) {
+void idPlayer::Event_EnableWeapon() {
 	hiddenWeapon = gameLocal.world->spawnArgs.GetBool( "no_Weapons" );
 	weaponEnabled = true;
 	if ( weapon.GetEntity() ) {
@@ -9437,7 +9437,7 @@ void idPlayer::Event_EnableWeapon( void ) {
 idPlayer::Event_DisableWeapon
 ==================
 */
-void idPlayer::Event_DisableWeapon( void ) {
+void idPlayer::Event_DisableWeapon() {
 	hiddenWeapon = gameLocal.world->spawnArgs.GetBool( "no_Weapons" );
 	weaponEnabled = false;
 	if ( weapon.GetEntity() ) {
@@ -9470,7 +9470,7 @@ void idPlayer::Event_RemoveInventoryItem( const char *name ) {
 idPlayer::Event_GetIdealWeapon
 ==================
 */
-void idPlayer::Event_GetIdealWeapon( void ) {
+void idPlayer::Event_GetIdealWeapon() {
 	const char *weapon;
 
 	if ( idealWeapon >= 0 ) {
@@ -9555,7 +9555,7 @@ bool idPlayer::WeaponAvailable( const char *name ) {
 idPlayer::Event_GetCurrentWeapon
 ==================
 */
-void idPlayer::Event_GetCurrentWeapon( void ) {
+void idPlayer::Event_GetCurrentWeapon() {
 	const char *weapon;
 
 	if ( currentWeapon >= 0 ) {
@@ -9571,7 +9571,7 @@ void idPlayer::Event_GetCurrentWeapon( void ) {
 idPlayer::Event_GetPreviousWeapon
 ==================
 */
-void idPlayer::Event_GetPreviousWeapon( void ) {
+void idPlayer::Event_GetPreviousWeapon() {
 	const char *weapon;
 
 	if ( previousWeapon >= 0 ) {
@@ -9633,7 +9633,7 @@ void idPlayer::Event_SelectWeapon( const char *weaponName ) {
 idPlayer::Event_GetWeaponEntity
 ==================
 */
-void idPlayer::Event_GetWeaponEntity( void ) {
+void idPlayer::Event_GetWeaponEntity() {
 	idThread::ReturnEntity( weapon.GetEntity() );
 }
 
@@ -9642,7 +9642,7 @@ void idPlayer::Event_GetWeaponEntity( void ) {
 idPlayer::Event_OpenPDA
 ==================
 */
-void idPlayer::Event_OpenPDA( void ) {
+void idPlayer::Event_OpenPDA() {
 	if ( !gameLocal.isMultiplayer ) {
 		TogglePDA();
 	}
@@ -9653,7 +9653,7 @@ void idPlayer::Event_OpenPDA( void ) {
 idPlayer::Event_InPDA
 ==================
 */
-void idPlayer::Event_InPDA( void ) {
+void idPlayer::Event_InPDA() {
 	idThread::ReturnInt( objectiveSystemOpen );
 }
 
@@ -9671,7 +9671,7 @@ void idPlayer::TeleportDeath( int killer ) {
 idPlayer::Event_ExitTeleporter
 ==================
 */
-void idPlayer::Event_ExitTeleporter( void ) {
+void idPlayer::Event_ExitTeleporter() {
 	idEntity *exitEnt;
 	float     pushVel;
 
@@ -9687,10 +9687,10 @@ void idPlayer::Event_ExitTeleporter( void ) {
 	pushVel = exitEnt->spawnArgs.GetFloat( "push", "300" );
 
 	if ( gameLocal.isServer ) {
-		ServerSendEvent( EVENT_EXIT_TELEPORTER, NULL, false, -1 );
+		ServerSendEvent( EVENT_EXIT_TELEPORTER, nullptr, false, -1 );
 	}
 
-	SetPrivateCameraView( NULL );
+	SetPrivateCameraView( nullptr );
 	// setup origin and push according to the exit target
 	SetOrigin(
 		exitEnt->GetPhysics()->GetOrigin() + idVec3( 0, 0, CM_CLIP_EPSILON ) );
@@ -9706,7 +9706,7 @@ void idPlayer::Event_ExitTeleporter( void ) {
 
 	UpdateVisuals();
 
-	StartSound( "snd_teleport_exit", SND_CHANNEL_ANY, 0, false, NULL );
+	StartSound( "snd_teleport_exit", SND_CHANNEL_ANY, 0, false, nullptr );
 
 	if ( teleportKiller != -1 ) {
 		// we got killed while being teleported
@@ -9718,7 +9718,7 @@ void idPlayer::Event_ExitTeleporter( void ) {
 		// kill anything that would have waited at teleport exit
 		gameLocal.KillBox( this );
 	}
-	teleportEntity = NULL;
+	teleportEntity = nullptr;
 }
 
 /*
@@ -9726,7 +9726,7 @@ void idPlayer::Event_ExitTeleporter( void ) {
 idPlayer::ClientPredictionThink
 ================
 */
-void idPlayer::ClientPredictionThink( void ) {
+void idPlayer::ClientPredictionThink() {
 	renderEntity_t *headRenderEnt;
 
 	oldFlags = usercmd.flags;
@@ -9835,14 +9835,14 @@ void idPlayer::ClientPredictionThink( void ) {
 	if ( head.GetEntity() ) {
 		headRenderEnt = head.GetEntity()->GetRenderEntity();
 	} else {
-		headRenderEnt = NULL;
+		headRenderEnt = nullptr;
 	}
 
 	if ( headRenderEnt ) {
 		if ( influenceSkin ) {
 			headRenderEnt->customSkin = influenceSkin;
 		} else {
-			headRenderEnt->customSkin = NULL;
+			headRenderEnt->customSkin = nullptr;
 		}
 	}
 
@@ -10104,7 +10104,7 @@ void idPlayer::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 		StartRagdoll();
 		physicsObj.SetMovementType( PM_DEAD );
 		if ( !stateHitch ) {
-			StartSound( "snd_death", SND_CHANNEL_VOICE, 0, false, NULL );
+			StartSound( "snd_death", SND_CHANNEL_VOICE, 0, false, nullptr );
 		}
 		if ( weapon.GetEntity() ) {
 			weapon.GetEntity()->OwnerDied();
@@ -10127,8 +10127,8 @@ void idPlayer::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 			if ( def ) {
 				playerView.DamageImpulse(
 					lastDamageDir * viewAxis.Transpose(), &def->dict );
-				AI_PAIN = Pain( NULL, NULL, oldHealth - health, lastDamageDir,
-					lastDamageLocation );
+				AI_PAIN = Pain( nullptr, nullptr, oldHealth - health,
+					lastDamageDir, lastDamageLocation );
 				lastDmgTime = gameLocal.time;
 			} else {
 				common->Warning(
@@ -10255,7 +10255,9 @@ bool idPlayer::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) {
 
 	switch ( event ) {
 		case EVENT_EXIT_TELEPORTER: Event_ExitTeleporter(); return true;
-		case EVENT_ABORT_TELEPORTER: SetPrivateCameraView( NULL ); return true;
+		case EVENT_ABORT_TELEPORTER:
+			SetPrivateCameraView( nullptr );
+			return true;
 		case EVENT_POWERUP: {
 			powerup = msg.ReadShort();
 			start = msg.ReadBits( 1 ) != 0;
@@ -10300,7 +10302,7 @@ bool idPlayer::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) {
 idPlayer::Hide
 ================
 */
-void idPlayer::Hide( void ) {
+void idPlayer::Hide() {
 	idWeapon *weap;
 
 	idActor::Hide();
@@ -10315,7 +10317,7 @@ void idPlayer::Hide( void ) {
 idPlayer::Show
 ================
 */
-void idPlayer::Show( void ) {
+void idPlayer::Show() {
 	idWeapon *weap;
 
 	idActor::Show();
@@ -10330,7 +10332,7 @@ void idPlayer::Show( void ) {
 idPlayer::StartAudioLog
 ===============
 */
-void idPlayer::StartAudioLog( void ) {
+void idPlayer::StartAudioLog() {
 	if ( hud ) {
 		hud->HandleNamedEvent( "audioLogUp" );
 	}
@@ -10341,7 +10343,7 @@ void idPlayer::StartAudioLog( void ) {
 idPlayer::StopAudioLog
 ===============
 */
-void idPlayer::StopAudioLog( void ) {
+void idPlayer::StopAudioLog() {
 	if ( hud ) {
 		hud->HandleNamedEvent( "audioLogDown" );
 	}
@@ -10370,7 +10372,7 @@ void idPlayer::ShowTip( const char *title, const char *tip, bool autoHide ) {
 idPlayer::HideTip
 ===============
 */
-void idPlayer::HideTip( void ) {
+void idPlayer::HideTip() {
 	hud->HandleNamedEvent( "tipWindowDown" );
 	tipUp = false;
 }
@@ -10380,7 +10382,7 @@ void idPlayer::HideTip( void ) {
 idPlayer::Event_HideTip
 ===============
 */
-void idPlayer::Event_HideTip( void ) {
+void idPlayer::Event_HideTip() {
 	HideTip();
 }
 
@@ -10399,7 +10401,7 @@ void idPlayer::ShowObjective( const char *obj ) {
 idPlayer::HideObjective
 ===============
 */
-void idPlayer::HideObjective( void ) {
+void idPlayer::HideObjective() {
 	hud->HandleNamedEvent( "closeObjective" );
 	objectiveUp = false;
 }
@@ -10409,7 +10411,7 @@ void idPlayer::HideObjective( void ) {
 idPlayer::Event_StopAudioLog
 ===============
 */
-void idPlayer::Event_StopAudioLog( void ) {
+void idPlayer::Event_StopAudioLog() {
 	StopAudioLog();
 }
 
@@ -10418,7 +10420,7 @@ void idPlayer::Event_StopAudioLog( void ) {
 idPlayer::SetSpectateOrigin
 ===============
 */
-void idPlayer::SetSpectateOrigin( void ) {
+void idPlayer::SetSpectateOrigin() {
 	idVec3 neworig;
 
 	neworig = GetPhysics()->GetOrigin();
@@ -10443,7 +10445,7 @@ void idPlayer::RemoveWeapon( const char *weap ) {
 idPlayer::CanShowWeaponViewmodel
 ===============
 */
-bool idPlayer::CanShowWeaponViewmodel( void ) const {
+bool idPlayer::CanShowWeaponViewmodel() const {
 	return showWeaponViewModel;
 }
 
@@ -10467,7 +10469,7 @@ void idPlayer::SetLevelTrigger(
 idPlayer::Event_LevelTrigger
 ===============
 */
-void idPlayer::Event_LevelTrigger( void ) {
+void idPlayer::Event_LevelTrigger() {
 	idStr mapName = gameLocal.GetMapName();
 	mapName.StripPath();
 	mapName.StripFileExtension();
@@ -10488,14 +10490,14 @@ void idPlayer::Event_LevelTrigger( void ) {
 idPlayer::Event_Gibbed
 ===============
 */
-void idPlayer::Event_Gibbed( void ) {}
+void idPlayer::Event_Gibbed() {}
 
 /*
 ===============
 idPlayer::UpdatePlayerIcons
 ===============
 */
-void idPlayer::UpdatePlayerIcons( void ) {
+void idPlayer::UpdatePlayerIcons() {
 	int time =
 		networkSystem->ServerGetClientTimeSinceLastPacket( entityNumber );
 	if ( time > cvarSystem->GetCVarInteger( "net_clientMaxPrediction" ) ) {
@@ -10510,7 +10512,7 @@ void idPlayer::UpdatePlayerIcons( void ) {
 idPlayer::DrawPlayerIcons
 ===============
 */
-void idPlayer::DrawPlayerIcons( void ) {
+void idPlayer::DrawPlayerIcons() {
 	if ( !NeedsIcon() ) {
 		playerIcon.FreeIcon();
 		return;
@@ -10518,8 +10520,9 @@ void idPlayer::DrawPlayerIcons( void ) {
 
 #ifdef _D3XP
 	// Never draw icons for hidden players.
-	if ( this->IsHidden() )
+	if ( this->IsHidden() ) {
 		return;
+	}
 #endif
 
 	playerIcon.Draw( this, headJoint );
@@ -10530,7 +10533,7 @@ void idPlayer::DrawPlayerIcons( void ) {
 idPlayer::HidePlayerIcons
 ===============
 */
-void idPlayer::HidePlayerIcons( void ) {
+void idPlayer::HidePlayerIcons() {
 	playerIcon.FreeIcon();
 }
 
@@ -10539,7 +10542,7 @@ void idPlayer::HidePlayerIcons( void ) {
 idPlayer::NeedsIcon
 ==============
 */
-bool idPlayer::NeedsIcon( void ) {
+bool idPlayer::NeedsIcon() {
 	// local clients don't render their own icons... they're only info for other
 	// clients
 #ifdef _D3XP
@@ -10560,10 +10563,11 @@ bool idPlayer::NeedsIcon( void ) {
 idPlayer::DropFlag()
 ==============
 */
-void idPlayer::DropFlag( void ) {
+void idPlayer::DropFlag() {
 	if ( !carryingFlag || !gameLocal.isMultiplayer
-		|| !gameLocal.mpGame.IsGametypeFlagBased() )
+		|| !gameLocal.mpGame.IsGametypeFlagBased() ) {
 		return;
+	}
 
 	idEntity *entity = gameLocal.mpGame.GetTeamFlag( 1 - this->latchedTeam );
 	if ( entity ) {
@@ -10578,8 +10582,9 @@ void idPlayer::DropFlag( void ) {
 
 void idPlayer::ReturnFlag() {
 	if ( !carryingFlag || !gameLocal.isMultiplayer
-		|| !gameLocal.mpGame.IsGametypeFlagBased() )
+		|| !gameLocal.mpGame.IsGametypeFlagBased() ) {
 		return;
+	}
 
 	idEntity *entity = gameLocal.mpGame.GetTeamFlag( 1 - this->latchedTeam );
 	if ( entity ) {
@@ -10592,10 +10597,11 @@ void idPlayer::ReturnFlag() {
 	}
 }
 
-void idPlayer::FreeModelDef( void ) {
+void idPlayer::FreeModelDef() {
 	idAFEntity_Base::FreeModelDef();
-	if ( gameLocal.isMultiplayer && gameLocal.mpGame.IsGametypeFlagBased() )
+	if ( gameLocal.isMultiplayer && gameLocal.mpGame.IsGametypeFlagBased() ) {
 		playerIcon.FreeIcon();
+	}
 }
 
 #endif

@@ -38,7 +38,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 Sys_ShutdownSymbols
 ==================
 */
-void Sys_ShutdownSymbols( void ) {}
+void Sys_ShutdownSymbols() {}
 
 #ifdef ID_BT_STUB
 

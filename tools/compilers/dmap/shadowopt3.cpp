@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "dmap.h"
 #include "../../../renderer/tr_local.h"
@@ -100,7 +99,7 @@ for each triangle
     if points project onto different planes, clip
 */
 
-typedef struct {
+struct shadowTri_t {
 	idVec3    v[3];
 	idVec3    edge[3]; // positive side is inside the triangle
 	glIndex_t index[3];
@@ -110,37 +109,37 @@ typedef struct {
 
 	// from original triangle, not calculated from the clipped verts
 	int planeNum;
-} shadowTri_t;
+};
 
 static const int MAX_SHADOW_TRIS = 32768;
 
 static shadowTri_t outputTris[MAX_SHADOW_TRIS];
 static int         numOutputTris;
 
-typedef struct shadowOptEdge_s {
-	glIndex_t               index[2];
-	struct shadowOptEdge_s *nextEdge;
-} shadowOptEdge_t;
+struct shadowOptEdge_t {
+	glIndex_t        index[2];
+	shadowOptEdge_t *nextEdge;
+};
 
 static const int       MAX_SIL_EDGES = MAX_SHADOW_TRIS * 3;
 static shadowOptEdge_t silEdges[MAX_SIL_EDGES];
 static int             numSilEdges;
 
-typedef struct silQuad_s {
-	int               nearV[2];
-	int               farV[2]; // will always be a projection of near[]
-	struct silQuad_s *nextQuad;
-} silQuad_t;
+struct silQuad_t {
+	int        nearV[2];
+	int        farV[2]; // will always be a projection of near[]
+	silQuad_t *nextQuad;
+};
 
 static const int MAX_SIL_QUADS = MAX_SHADOW_TRIS * 3;
 static silQuad_t silQuads[MAX_SIL_QUADS];
 static int       numSilQuads;
 
-typedef struct {
+struct silPlane_t {
 	idVec3           normal; // all sil planes go through the projection origin
 	shadowOptEdge_t *edges;
 	silQuad_t       *fragmentedQuads;
-} silPlane_t;
+};
 
 static float EDGE_PLANE_EPSILON = 0.1f;
 static float UNIQUE_EPSILON = 0.1f;
@@ -179,23 +178,6 @@ static void CreateEdgesForTri( shadowTri_t *tri ) {
 static const float EDGE_EPSILON = 0.1f;
 
 static bool TriOutsideTri( const shadowTri_t *a, const shadowTri_t *b ) {
-#if 0
-	if ( a->v[0] * b->edge[0] <= EDGE_EPSILON
-		&& a->v[1] * b->edge[0] <= EDGE_EPSILON
-		&& a->v[2] * b->edge[0] <= EDGE_EPSILON ) {
-			return true;
-		}
-	if ( a->v[0] * b->edge[1] <= EDGE_EPSILON
-		&& a->v[1] * b->edge[1] <= EDGE_EPSILON
-		&& a->v[2] * b->edge[1] <= EDGE_EPSILON ) {
-			return true;
-		}
-	if ( a->v[0] * b->edge[2] <= EDGE_EPSILON
-		&& a->v[1] * b->edge[2] <= EDGE_EPSILON
-		&& a->v[2] * b->edge[2] <= EDGE_EPSILON ) {
-			return true;
-		}
-#else
 	for ( int i = 0; i < 3; i++ ) {
 		int j;
 		for ( j = 0; j < 3; j++ ) {
@@ -208,7 +190,6 @@ static bool TriOutsideTri( const shadowTri_t *a, const shadowTri_t *b ) {
 			return true;
 		}
 	}
-#endif
 	return false;
 }
 
@@ -291,9 +272,8 @@ static void ClipTriangle_r( const shadowTri_t *tri, int startTri, int skipTri,
 			delete w;
 			w = front;
 		}
-		if ( w ) {
-			delete w;
-		}
+
+		delete w;
 
 		c_removedFragments++;
 		// any fragments will have been added recursively
@@ -396,11 +376,11 @@ static void ClipOccluders( idVec4 *verts, glIndex_t *indexes, int numIndexes,
 OptimizeOutputTris
 ================
 */
-static void OptimizeOutputTris( void ) {
+static void OptimizeOutputTris() {
 	int i;
 
 	// optimize the clipped surfaces
-	optimizeGroup_t *optGroups = NULL;
+	optimizeGroup_t *optGroups = nullptr;
 	optimizeGroup_t *checkGroup;
 
 	for ( i = 0; i < numOutputTris; i++ ) {
@@ -471,7 +451,7 @@ We could skip this and rely completely on the matched quad removal
 for all sil edges, but this will avoid the bulk of the checks.
 =====================
 */
-static void GenerateSilEdges( void ) {
+static void GenerateSilEdges() {
 	int i, j;
 
 	unsigned *edges =
@@ -545,7 +525,7 @@ GenerateSilPlanes
 Groups the silEdges into common planes
 =====================
 */
-void GenerateSilPlanes( void ) {
+void GenerateSilPlanes() {
 	numSilPlanes = 0;
 	silPlanes = (silPlane_t *)Mem_Alloc( sizeof( *silPlanes ) * numSilEdges );
 
@@ -577,9 +557,9 @@ void GenerateSilPlanes( void ) {
 			// create a new silPlane
 			silPlanes[j].normal.Cross( v2, v1 );
 			silPlanes[j].normal.Normalize();
-			silEdges[i].nextEdge = NULL;
+			silEdges[i].nextEdge = nullptr;
 			silPlanes[j].edges = &silEdges[i];
-			silPlanes[j].fragmentedQuads = NULL;
+			silPlanes[j].fragmentedQuads = nullptr;
 			numSilPlanes++;
 		}
 	}
@@ -772,7 +752,7 @@ static void FragmentSilQuad( silQuad_t quad, silPlane_t *silPlane,
 FragmentSilQuads
 ===============
 */
-static void FragmentSilQuads( void ) {
+static void FragmentSilQuads() {
 	// group the edges into common planes
 	GenerateSilPlanes();
 
@@ -805,7 +785,7 @@ EmitFragmentedSilQuads
 
 =====================
 */
-static void EmitFragmentedSilQuads( void ) {
+static void EmitFragmentedSilQuads() {
 	int       i, j, k;
 	mapTri_t *mtri;
 
@@ -868,21 +848,6 @@ static void EmitFragmentedSilQuads( void ) {
 
 				mtri->next = gr->triList;
 				gr->triList = mtri;
-
-#if 0
-				// emit a sil quad all the way to the projection plane
-				int index = ret.totalIndexes;
-				if ( index + 6 > maxRetIndexes ) {
-					common->Error( "maxRetIndexes exceeded" );
-				}
-				ret.indexes[index+0] = f1->nearV[0];
-				ret.indexes[index+1] = f1->nearV[1];
-				ret.indexes[index+2] = f1->farV[1];
-				ret.indexes[index+3] = f1->farV[0];
-				ret.indexes[index+4] = f1->nearV[0];
-				ret.indexes[index+5] = f1->farV[1];
-				ret.totalIndexes += 6;
-#endif
 			}
 		}
 
@@ -918,7 +883,7 @@ static void EmitFragmentedSilQuads( void ) {
 EmitUnoptimizedSilEdges
 =================
 */
-static void EmitUnoptimizedSilEdges( void ) {
+static void EmitUnoptimizedSilEdges() {
 	int i;
 
 	for ( i = 0; i < numSilEdges; i++ ) {
@@ -971,7 +936,7 @@ and generating numUniqued and uniqued.
 These are still in projection-centered space, not global space
 ===================
 */
-static void UniqueVerts( void ) {
+static void UniqueVerts() {
 	int i, j;
 
 	// we may add to uniqued later when splitting sil edges, so leave
@@ -1268,14 +1233,14 @@ srfTriangles_t *CreateLightShadow(
 	// combine all the triangles into one list
 	mapTri_t *combined;
 
-	combined = NULL;
+	combined = nullptr;
 	for ( optimizeGroup_t *group = shadowerGroups; group;
 		group = group->nextGroup ) {
 		combined = MergeTriLists( combined, CopyTriList( group->triList ) );
 	}
 
 	if ( !combined ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// find uniqued vertexes

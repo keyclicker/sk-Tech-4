@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -57,7 +56,7 @@ const char *si_gameTypeArgs[] = {
 	"Team DM",
 	"Last Man",
 	"CTF",
-	NULL,
+	nullptr,
 };
 #else
 const char *si_gameTypeArgs[] = {
@@ -66,12 +65,12 @@ const char *si_gameTypeArgs[] = {
 	"Tourney",
 	"Team DM",
 	"Last Man",
-	NULL,
+	nullptr,
 };
 #endif
 
-const char *si_readyArgs[] = { "Not Ready", "Ready", NULL };
-const char *si_spectateArgs[] = { "Play", "Spectate", NULL };
+const char *si_readyArgs[] = { "Not Ready", "Ready", nullptr };
+const char *si_spectateArgs[] = { "Play", "Spectate", nullptr };
 
 #ifdef _D3XP
 const char *ui_skinArgs[] = {
@@ -83,7 +82,7 @@ const char *ui_skinArgs[] = {
 	"skins/characters/player/marine_mp_purple",
 	"skins/characters/player/marine_mp_grey",
 	"skins/characters/player/marine_mp_orange",
-	NULL,
+	nullptr,
 };
 #else
 const char *ui_skinArgs[] = {
@@ -92,14 +91,14 @@ const char *ui_skinArgs[] = {
 	"skins/characters/player/marine_mp_blue",
 	"skins/characters/player/marine_mp_green",
 	"skins/characters/player/marine_mp_yellow",
-	NULL,
+	nullptr,
 };
 #endif
 
-const char *ui_teamArgs[] = { "Red", "Blue", NULL };
+const char *ui_teamArgs[] = { "Red", "Blue", nullptr };
 
 struct gameVersion_s {
-	gameVersion_s( void ) {
+	gameVersion_s() {
 		sprintf( string, "%s.%d%s %s %s %s", ENGINE_VERSION, BUILD_NUMBER,
 			BUILD_DEBUG, BUILD_STRING, __DATE__, __TIME__ );
 	}

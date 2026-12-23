@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -60,13 +59,9 @@ const float  SUSPEND_ANGULAR_ACCELERATION = 30.0f;
 const idVec6 vec6_lcp_epsilon = idVec6( LCP_EPSILON, LCP_EPSILON, LCP_EPSILON,
 	LCP_EPSILON, LCP_EPSILON, LCP_EPSILON );
 
-#define AF_TIMINGS
-
-#ifdef AF_TIMINGS
 static int     lastTimerReset = 0;
 static int     numArticulatedFigures = 0;
 static idTimer timer_total, timer_pc, timer_ac, timer_collision, timer_lcp;
-#endif
 
 //===============================================================
 //
@@ -79,12 +74,12 @@ static idTimer timer_total, timer_pc, timer_ac, timer_collision, timer_lcp;
 idAFConstraint::idAFConstraint
 ================
 */
-idAFConstraint::idAFConstraint( void ) {
+idAFConstraint::idAFConstraint() {
 	type = CONSTRAINT_INVALID;
 	name = "noname";
-	body1 = NULL;
-	body2 = NULL;
-	physics = NULL;
+	body1 = nullptr;
+	body2 = nullptr;
+	physics = nullptr;
 
 	lo.Zero( 6 );
 	lo.SubVec6( 0 ) = -vec6_infinity;
@@ -93,7 +88,7 @@ idAFConstraint::idAFConstraint( void ) {
 	e.SetSize( 6 );
 	e.SubVec6( 0 ) = vec6_lcp_epsilon;
 
-	boxConstraint = NULL;
+	boxConstraint = nullptr;
 	boxIndex[0] = -1;
 	boxIndex[1] = -1;
 	boxIndex[2] = -1;
@@ -111,7 +106,7 @@ idAFConstraint::idAFConstraint( void ) {
 idAFConstraint::~idAFConstraint
 ================
 */
-idAFConstraint::~idAFConstraint( void ) {}
+idAFConstraint::~idAFConstraint() = default;
 
 /*
 ================
@@ -146,7 +141,7 @@ void idAFConstraint::SetBody2( idAFBody *body ) {
 idAFConstraint::GetMultiplier
 ================
 */
-const idVecX &idAFConstraint::GetMultiplier( void ) {
+const idVecX &idAFConstraint::GetMultiplier() {
 	return lm;
 }
 
@@ -222,7 +217,7 @@ void idAFConstraint::GetCenter( idVec3 &center ) {
 idAFConstraint::DebugDraw
 ================
 */
-void idAFConstraint::DebugDraw( void ) {}
+void idAFConstraint::DebugDraw() {}
 
 /*
 ================
@@ -288,7 +283,7 @@ idAFConstraint_Fixed::idAFConstraint_Fixed(
 idAFConstraint_Fixed::InitOffset
 ================
 */
-void idAFConstraint_Fixed::InitOffset( void ) {
+void idAFConstraint_Fixed::InitOffset() {
 	if ( body2 ) {
 		offset = ( body1->GetWorldOrigin() - body2->GetWorldOrigin() )
 			* body2->GetWorldAxis().Transpose();
@@ -416,7 +411,7 @@ void idAFConstraint_Fixed::GetCenter( idVec3 &center ) {
 idAFConstraint_Fixed::DebugDraw
 ================
 */
-void idAFConstraint_Fixed::DebugDraw( void ) {
+void idAFConstraint_Fixed::DebugDraw() {
 	idAFBody *master;
 
 	master = body2 ? body2 : physics->GetMasterBody();
@@ -470,10 +465,10 @@ idAFConstraint_BallAndSocketJoint::idAFConstraint_BallAndSocketJoint(
 	this->body1 = body1;
 	this->body2 = body2;
 	InitSize( 3 );
-	coneLimit = NULL;
-	pyramidLimit = NULL;
+	coneLimit = nullptr;
+	pyramidLimit = nullptr;
 	friction = 0.0f;
-	fc = NULL;
+	fc = nullptr;
 	fl.allowPrimary = true;
 	fl.noCollision = true;
 }
@@ -483,13 +478,10 @@ idAFConstraint_BallAndSocketJoint::idAFConstraint_BallAndSocketJoint(
 idAFConstraint_BallAndSocketJoint::~idAFConstraint_BallAndSocketJoint
 ================
 */
-idAFConstraint_BallAndSocketJoint::~idAFConstraint_BallAndSocketJoint( void ) {
-	if ( coneLimit ) {
-		delete coneLimit;
-	}
-	if ( pyramidLimit ) {
-		delete pyramidLimit;
-	}
+idAFConstraint_BallAndSocketJoint::~idAFConstraint_BallAndSocketJoint() {
+	delete coneLimit;
+
+	delete pyramidLimit;
 }
 
 /*
@@ -523,7 +515,7 @@ void idAFConstraint_BallAndSocketJoint::SetAnchor(
 idAFConstraint_BallAndSocketJoint::GetAnchor
 ================
 */
-idVec3 idAFConstraint_BallAndSocketJoint::GetAnchor( void ) const {
+idVec3 idAFConstraint_BallAndSocketJoint::GetAnchor() const {
 	if ( body2 ) {
 		return body2->GetWorldOrigin() + body2->GetWorldAxis() * anchor2;
 	}
@@ -535,14 +527,14 @@ idVec3 idAFConstraint_BallAndSocketJoint::GetAnchor( void ) const {
 idAFConstraint_BallAndSocketJoint::SetNoLimit
 ================
 */
-void idAFConstraint_BallAndSocketJoint::SetNoLimit( void ) {
+void idAFConstraint_BallAndSocketJoint::SetNoLimit() {
 	if ( coneLimit ) {
 		delete coneLimit;
-		coneLimit = NULL;
+		coneLimit = nullptr;
 	}
 	if ( pyramidLimit ) {
 		delete pyramidLimit;
-		pyramidLimit = NULL;
+		pyramidLimit = nullptr;
 	}
 }
 
@@ -555,7 +547,7 @@ void idAFConstraint_BallAndSocketJoint::SetConeLimit(
 	const idVec3 &coneAxis, const float coneAngle, const idVec3 &body1Axis ) {
 	if ( pyramidLimit ) {
 		delete pyramidLimit;
-		pyramidLimit = NULL;
+		pyramidLimit = nullptr;
 	}
 	if ( !coneLimit ) {
 		coneLimit = new idAFConstraint_ConeLimit;
@@ -581,7 +573,7 @@ void idAFConstraint_BallAndSocketJoint::SetPyramidLimit(
 	const float angle2, const idVec3 &body1Axis ) {
 	if ( coneLimit ) {
 		delete coneLimit;
-		coneLimit = NULL;
+		coneLimit = nullptr;
 	}
 	if ( !pyramidLimit ) {
 		pyramidLimit = new idAFConstraint_PyramidLimit;
@@ -617,7 +609,7 @@ void idAFConstraint_BallAndSocketJoint::SetLimitEpsilon( const float e ) {
 idAFConstraint_BallAndSocketJoint::GetFriction
 ================
 */
-float idAFConstraint_BallAndSocketJoint::GetFriction( void ) const {
+float idAFConstraint_BallAndSocketJoint::GetFriction() const {
 	if ( af_forceFriction.GetFloat() > 0.0f ) {
 		return af_forceFriction.GetFloat();
 	}
@@ -764,7 +756,7 @@ void idAFConstraint_BallAndSocketJoint::GetCenter( idVec3 &center ) {
 idAFConstraint_BallAndSocketJoint::DebugDraw
 ================
 */
-void idAFConstraint_BallAndSocketJoint::DebugDraw( void ) {
+void idAFConstraint_BallAndSocketJoint::DebugDraw() {
 	idVec3 a1 = body1->GetWorldOrigin() + anchor1 * body1->GetWorldAxis();
 	gameRenderWorld->DebugLine(
 		colorBlue, a1 - idVec3( 5, 0, 0 ), a1 + idVec3( 5, 0, 0 ) );
@@ -831,11 +823,11 @@ idAFConstraint_BallAndSocketJointFriction::idAFConstraint_BallAndSocketJointFric
 ================
 */
 idAFConstraint_BallAndSocketJointFriction::
-	idAFConstraint_BallAndSocketJointFriction( void ) {
+	idAFConstraint_BallAndSocketJointFriction() {
 	type = CONSTRAINT_FRICTION;
 	name = "ballAndSocketJointFriction";
 	InitSize( 3 );
-	joint = NULL;
+	joint = nullptr;
 	fl.allowPrimary = false;
 	fl.frameConstraint = true;
 }
@@ -938,10 +930,10 @@ idAFConstraint_UniversalJoint::idAFConstraint_UniversalJoint(
 	this->body1 = body1;
 	this->body2 = body2;
 	InitSize( 4 );
-	coneLimit = NULL;
-	pyramidLimit = NULL;
+	coneLimit = nullptr;
+	pyramidLimit = nullptr;
 	friction = 0.0f;
-	fc = NULL;
+	fc = nullptr;
 	fl.allowPrimary = true;
 	fl.noCollision = true;
 }
@@ -951,16 +943,12 @@ idAFConstraint_UniversalJoint::idAFConstraint_UniversalJoint(
 idAFConstraint_UniversalJoint::~idAFConstraint_UniversalJoint
 ================
 */
-idAFConstraint_UniversalJoint::~idAFConstraint_UniversalJoint( void ) {
-	if ( coneLimit ) {
-		delete coneLimit;
-	}
-	if ( pyramidLimit ) {
-		delete pyramidLimit;
-	}
-	if ( fc ) {
-		delete fc;
-	}
+idAFConstraint_UniversalJoint::~idAFConstraint_UniversalJoint() {
+	delete coneLimit;
+
+	delete pyramidLimit;
+
+	delete fc;
 }
 
 /*
@@ -993,7 +981,7 @@ void idAFConstraint_UniversalJoint::SetAnchor( const idVec3 &worldPosition ) {
 idAFConstraint_UniversalJoint::GetAnchor
 ================
 */
-idVec3 idAFConstraint_UniversalJoint::GetAnchor( void ) const {
+idVec3 idAFConstraint_UniversalJoint::GetAnchor() const {
 	if ( body2 ) {
 		return body2->GetWorldOrigin() + body2->GetWorldAxis() * anchor2;
 	}
@@ -1047,14 +1035,14 @@ void idAFConstraint_UniversalJoint::SetShafts(
 idAFConstraint_UniversalJoint::SetNoLimit
 ================
 */
-void idAFConstraint_UniversalJoint::SetNoLimit( void ) {
+void idAFConstraint_UniversalJoint::SetNoLimit() {
 	if ( coneLimit ) {
 		delete coneLimit;
-		coneLimit = NULL;
+		coneLimit = nullptr;
 	}
 	if ( pyramidLimit ) {
 		delete pyramidLimit;
-		pyramidLimit = NULL;
+		pyramidLimit = nullptr;
 	}
 }
 
@@ -1067,7 +1055,7 @@ void idAFConstraint_UniversalJoint::SetConeLimit(
 	const idVec3 &coneAxis, const float coneAngle ) {
 	if ( pyramidLimit ) {
 		delete pyramidLimit;
-		pyramidLimit = NULL;
+		pyramidLimit = nullptr;
 	}
 	if ( !coneLimit ) {
 		coneLimit = new idAFConstraint_ConeLimit;
@@ -1090,7 +1078,7 @@ void idAFConstraint_UniversalJoint::SetPyramidLimit( const idVec3 &pyramidAxis,
 	const idVec3 &baseAxis, const float angle1, const float angle2 ) {
 	if ( coneLimit ) {
 		delete coneLimit;
-		coneLimit = NULL;
+		coneLimit = nullptr;
 	}
 	if ( !pyramidLimit ) {
 		pyramidLimit = new idAFConstraint_PyramidLimit;
@@ -1126,7 +1114,7 @@ void idAFConstraint_UniversalJoint::SetLimitEpsilon( const float e ) {
 idAFConstraint_UniversalJoint::GetFriction
 ================
 */
-float idAFConstraint_UniversalJoint::GetFriction( void ) const {
+float idAFConstraint_UniversalJoint::GetFriction() const {
 	if ( af_forceFriction.GetFloat() > 0.0f ) {
 		return af_forceFriction.GetFloat();
 	}
@@ -1303,7 +1291,7 @@ void idAFConstraint_UniversalJoint::GetCenter( idVec3 &center ) {
 idAFConstraint_UniversalJoint::DebugDraw
 ================
 */
-void idAFConstraint_UniversalJoint::DebugDraw( void ) {
+void idAFConstraint_UniversalJoint::DebugDraw() {
 	idVec3    a1, a2, s1, s2, d1, d2, v;
 	idAFBody *master;
 
@@ -1408,12 +1396,11 @@ void idAFConstraint_UniversalJoint::Restore( idRestoreGame *saveFile ) {
 idAFConstraint_UniversalJointFriction::idAFConstraint_UniversalJointFriction
 ================
 */
-idAFConstraint_UniversalJointFriction::idAFConstraint_UniversalJointFriction(
-	void ) {
+idAFConstraint_UniversalJointFriction::idAFConstraint_UniversalJointFriction() {
 	type = CONSTRAINT_FRICTION;
 	name = "universalJointFriction";
 	InitSize( 2 );
-	joint = NULL;
+	joint = nullptr;
 	fl.allowPrimary = false;
 	fl.frameConstraint = true;
 }
@@ -1565,7 +1552,7 @@ void idAFConstraint_CylindricalJoint::Rotate( const idRotation &rotation ) {
 idAFConstraint_CylindricalJoint::DebugDraw
 ================
 */
-void idAFConstraint_CylindricalJoint::DebugDraw( void ) {
+void idAFConstraint_CylindricalJoint::DebugDraw() {
 	assert( 0 ); // FIXME: implement
 }
 
@@ -1588,10 +1575,10 @@ idAFConstraint_Hinge::idAFConstraint_Hinge(
 	this->body1 = body1;
 	this->body2 = body2;
 	InitSize( 5 );
-	coneLimit = NULL;
-	steering = NULL;
+	coneLimit = nullptr;
+	steering = nullptr;
 	friction = 0.0f;
-	fc = NULL;
+	fc = nullptr;
 	fl.allowPrimary = true;
 	fl.noCollision = true;
 	initialAxis = body1->GetWorldAxis();
@@ -1605,16 +1592,12 @@ idAFConstraint_Hinge::idAFConstraint_Hinge(
 idAFConstraint_Hinge::~idAFConstraint_Hinge
 ================
 */
-idAFConstraint_Hinge::~idAFConstraint_Hinge( void ) {
-	if ( coneLimit ) {
-		delete coneLimit;
-	}
-	if ( fc ) {
-		delete fc;
-	}
-	if ( steering ) {
-		delete steering;
-	}
+idAFConstraint_Hinge::~idAFConstraint_Hinge() {
+	delete coneLimit;
+
+	delete fc;
+
+	delete steering;
 }
 
 /*
@@ -1644,7 +1627,7 @@ void idAFConstraint_Hinge::SetAnchor( const idVec3 &worldPosition ) {
 idAFConstraint_Hinge::GetAnchor
 ================
 */
-idVec3 idAFConstraint_Hinge::GetAnchor( void ) const {
+idVec3 idAFConstraint_Hinge::GetAnchor() const {
 	if ( body2 ) {
 		return body2->GetWorldOrigin() + body2->GetWorldAxis() * anchor2;
 	}
@@ -1677,7 +1660,7 @@ void idAFConstraint_Hinge::SetAxis( const idVec3 &axis ) {
 idAFConstraint_Hinge::GetAxis
 ================
 */
-idVec3 idAFConstraint_Hinge::GetAxis( void ) const {
+idVec3 idAFConstraint_Hinge::GetAxis() const {
 	if ( body2 ) {
 		return axis2 * body2->GetWorldAxis();
 	}
@@ -1689,10 +1672,10 @@ idVec3 idAFConstraint_Hinge::GetAxis( void ) const {
 idAFConstraint_Hinge::SetNoLimit
 ================
 */
-void idAFConstraint_Hinge::SetNoLimit( void ) {
+void idAFConstraint_Hinge::SetNoLimit() {
 	if ( coneLimit ) {
 		delete coneLimit;
-		coneLimit = NULL;
+		coneLimit = nullptr;
 	}
 }
 
@@ -1733,7 +1716,7 @@ void idAFConstraint_Hinge::SetLimitEpsilon( const float e ) {
 idAFConstraint_Hinge::GetFriction
 ================
 */
-float idAFConstraint_Hinge::GetFriction( void ) const {
+float idAFConstraint_Hinge::GetFriction() const {
 	if ( af_forceFriction.GetFloat() > 0.0f ) {
 		return af_forceFriction.GetFloat();
 	}
@@ -1745,7 +1728,7 @@ float idAFConstraint_Hinge::GetFriction( void ) const {
 idAFConstraint_Hinge::GetAngle
 ================
 */
-float idAFConstraint_Hinge::GetAngle( void ) const {
+float idAFConstraint_Hinge::GetAngle() const {
 	idMat3     axis;
 	idRotation rotation;
 	float      angle;
@@ -1768,7 +1751,7 @@ idAFConstraint_Hinge::SetSteerAngle
 void idAFConstraint_Hinge::SetSteerAngle( const float degrees ) {
 	if ( coneLimit ) {
 		delete coneLimit;
-		coneLimit = NULL;
+		coneLimit = nullptr;
 	}
 	if ( !steering ) {
 		steering = new idAFConstraint_HingeSteering();
@@ -1942,7 +1925,7 @@ void idAFConstraint_Hinge::GetCenter( idVec3 &center ) {
 idAFConstraint_Hinge::DebugDraw
 ================
 */
-void idAFConstraint_Hinge::DebugDraw( void ) {
+void idAFConstraint_Hinge::DebugDraw() {
 	idVec3 vecX, vecY;
 	idVec3 a1 = body1->GetWorldOrigin() + anchor1 * body1->GetWorldAxis();
 	idVec3 x1 = axis1 * body1->GetWorldAxis();
@@ -2044,11 +2027,11 @@ void idAFConstraint_Hinge::Restore( idRestoreGame *saveFile ) {
 idAFConstraint_HingeFriction::idAFConstraint_HingeFriction
 ================
 */
-idAFConstraint_HingeFriction::idAFConstraint_HingeFriction( void ) {
+idAFConstraint_HingeFriction::idAFConstraint_HingeFriction() {
 	type = CONSTRAINT_FRICTION;
 	name = "hingeFriction";
 	InitSize( 1 );
-	hinge = NULL;
+	hinge = nullptr;
 	fl.allowPrimary = false;
 	fl.frameConstraint = true;
 }
@@ -2148,11 +2131,11 @@ void idAFConstraint_HingeFriction::Rotate( const idRotation &rotation ) {}
 idAFConstraint_HingeSteering::idAFConstraint_HingeSteering
 ================
 */
-idAFConstraint_HingeSteering::idAFConstraint_HingeSteering( void ) {
+idAFConstraint_HingeSteering::idAFConstraint_HingeSteering() {
 	type = CONSTRAINT_HINGESTEERING;
 	name = "hingeFriction";
 	InitSize( 1 );
-	hinge = NULL;
+	hinge = nullptr;
 	fl.allowPrimary = false;
 	fl.frameConstraint = true;
 	steerSpeed = 0.0f;
@@ -2418,7 +2401,7 @@ void idAFConstraint_Slider::GetCenter( idVec3 &center ) {
 idAFConstraint_Slider::DebugDraw
 ================
 */
-void idAFConstraint_Slider::DebugDraw( void ) {
+void idAFConstraint_Slider::DebugDraw() {
 	idVec3    ofs;
 	idAFBody *master;
 
@@ -2514,7 +2497,7 @@ void idAFConstraint_Line::Rotate( const idRotation &rotation ) {
 idAFConstraint_Line::DebugDraw
 ================
 */
-void idAFConstraint_Line::DebugDraw( void ) {
+void idAFConstraint_Line::DebugDraw() {
 	assert( 0 ); // FIXME: implement
 }
 
@@ -2637,7 +2620,7 @@ void idAFConstraint_Plane::Rotate( const idRotation &rotation ) {
 idAFConstraint_Plane::DebugDraw
 ================
 */
-void idAFConstraint_Plane::DebugDraw( void ) {
+void idAFConstraint_Plane::DebugDraw() {
 	idVec3    a1, normal, right, up;
 	idAFBody *master;
 
@@ -2896,7 +2879,7 @@ void idAFConstraint_Spring::GetCenter( idVec3 &center ) {
 idAFConstraint_Spring::DebugDraw
 ================
 */
-void idAFConstraint_Spring::DebugDraw( void ) {
+void idAFConstraint_Spring::DebugDraw() {
 	idAFBody *master;
 	float     length;
 	idVec3    a1, a2, dir, mid, p;
@@ -2986,11 +2969,11 @@ void idAFConstraint_Spring::Restore( idRestoreGame *saveFile ) {
 idAFConstraint_Contact::idAFConstraint_Contact
 ================
 */
-idAFConstraint_Contact::idAFConstraint_Contact( void ) {
+idAFConstraint_Contact::idAFConstraint_Contact() {
 	name = "contact";
 	type = CONSTRAINT_CONTACT;
 	InitSize( 1 );
-	fc = NULL;
+	fc = nullptr;
 	fl.allowPrimary = false;
 	fl.frameConstraint = true;
 }
@@ -3000,10 +2983,8 @@ idAFConstraint_Contact::idAFConstraint_Contact( void ) {
 idAFConstraint_Contact::~idAFConstraint_Contact
 ================
 */
-idAFConstraint_Contact::~idAFConstraint_Contact( void ) {
-	if ( fc ) {
-		delete fc;
-	}
+idAFConstraint_Contact::~idAFConstraint_Contact() {
+	delete fc;
 }
 
 /*
@@ -3050,7 +3031,7 @@ void idAFConstraint_Contact::Setup(
 	e[0] = CONTACT_LCP_EPSILON;
 	lo[0] = 0.0f;
 	hi[0] = idMath::INFINITY;
-	boxConstraint = NULL;
+	boxConstraint = nullptr;
 	boxIndex[0] = -1;
 }
 
@@ -3157,7 +3138,7 @@ void idAFConstraint_Contact::GetCenter( idVec3 &center ) {
 idAFConstraint_Contact::DebugDraw
 ================
 */
-void idAFConstraint_Contact::DebugDraw( void ) {
+void idAFConstraint_Contact::DebugDraw() {
 	idVec3 x, y;
 	contact.normal.NormalVectors( x, y );
 	gameRenderWorld->DebugLine(
@@ -3179,11 +3160,11 @@ void idAFConstraint_Contact::DebugDraw( void ) {
 idAFConstraint_ContactFriction::idAFConstraint_ContactFriction
 ================
 */
-idAFConstraint_ContactFriction::idAFConstraint_ContactFriction( void ) {
+idAFConstraint_ContactFriction::idAFConstraint_ContactFriction() {
 	type = CONSTRAINT_FRICTION;
 	name = "contactFriction";
 	InitSize( 2 );
-	cc = NULL;
+	cc = nullptr;
 	fl.allowPrimary = false;
 	fl.frameConstraint = true;
 }
@@ -3353,7 +3334,7 @@ void idAFConstraint_ContactFriction::Rotate( const idRotation &rotation ) {}
 idAFConstraint_ContactFriction::DebugDraw
 ================
 */
-void idAFConstraint_ContactFriction::DebugDraw( void ) {}
+void idAFConstraint_ContactFriction::DebugDraw() {}
 
 //===============================================================
 //
@@ -3366,7 +3347,7 @@ void idAFConstraint_ContactFriction::DebugDraw( void ) {}
 idAFConstraint_ConeLimit::idAFConstraint_ConeLimit
 ================
 */
-idAFConstraint_ConeLimit::idAFConstraint_ConeLimit( void ) {
+idAFConstraint_ConeLimit::idAFConstraint_ConeLimit() {
 	type = CONSTRAINT_CONELIMIT;
 	name = "coneLimit";
 	InitSize( 1 );
@@ -3394,9 +3375,9 @@ void idAFConstraint_ConeLimit::Setup( idAFBody *b1, idAFBody *b2,
 	this->coneAnchor = coneAnchor;
 	this->body1Axis = body1Axis;
 	this->body1Axis.Normalize();
-	this->cosAngle = (float)cos( DEG2RAD( coneAngle * 0.5f ) );
-	this->sinHalfAngle = (float)sin( DEG2RAD( coneAngle * 0.25f ) );
-	this->cosHalfAngle = (float)cos( DEG2RAD( coneAngle * 0.25f ) );
+	this->cosAngle = cos( DEG2RAD( coneAngle * 0.5f ) );
+	this->sinHalfAngle = sin( DEG2RAD( coneAngle * 0.25f ) );
+	this->cosHalfAngle = cos( DEG2RAD( coneAngle * 0.25f ) );
 }
 
 /*
@@ -3539,7 +3520,7 @@ void idAFConstraint_ConeLimit::Rotate( const idRotation &rotation ) {
 idAFConstraint_ConeLimit::DebugDraw
 ================
 */
-void idAFConstraint_ConeLimit::DebugDraw( void ) {
+void idAFConstraint_ConeLimit::DebugDraw() {
 	idVec3    ax, anchor, x, y, z, start, end;
 	float     sinAngle, a, size = 10.0f;
 	idAFBody *master;
@@ -3566,8 +3547,8 @@ void idAFConstraint_ConeLimit::DebugDraw( void ) {
 	z = anchor + ax * size * cosAngle;
 	start = x + z;
 	for ( a = 0.0f; a < 360.0f; a += 45.0f ) {
-		end = x * (float)cos( DEG2RAD( a + 45.0f ) )
-			+ y * (float)sin( DEG2RAD( a + 45.0f ) ) + z;
+		end = x * cos( DEG2RAD( a + 45.0f ) ) + y * sin( DEG2RAD( a + 45.0f ) )
+			+ z;
 		gameRenderWorld->DebugLine( colorMagenta, anchor, start );
 		gameRenderWorld->DebugLine( colorMagenta, start, end );
 		start = end;
@@ -3617,7 +3598,7 @@ void idAFConstraint_ConeLimit::Restore( idRestoreGame *saveFile ) {
 idAFConstraint_PyramidLimit::idAFConstraint_PyramidLimit
 ================
 */
-idAFConstraint_PyramidLimit::idAFConstraint_PyramidLimit( void ) {
+idAFConstraint_PyramidLimit::idAFConstraint_PyramidLimit() {
 	type = CONSTRAINT_PYRAMIDLIMIT;
 	name = "pyramidLimit";
 	InitSize( 1 );
@@ -3646,12 +3627,12 @@ void idAFConstraint_PyramidLimit::Setup( idAFBody *b1, idAFBody *b2,
 	// pyramid top
 	this->pyramidAnchor = pyramidAnchor;
 	// angles
-	cosAngle[0] = (float)cos( DEG2RAD( pyramidAngle1 * 0.5f ) );
-	cosAngle[1] = (float)cos( DEG2RAD( pyramidAngle2 * 0.5f ) );
-	sinHalfAngle[0] = (float)sin( DEG2RAD( pyramidAngle1 * 0.25f ) );
-	sinHalfAngle[1] = (float)sin( DEG2RAD( pyramidAngle2 * 0.25f ) );
-	cosHalfAngle[0] = (float)cos( DEG2RAD( pyramidAngle1 * 0.25f ) );
-	cosHalfAngle[1] = (float)cos( DEG2RAD( pyramidAngle2 * 0.25f ) );
+	cosAngle[0] = cos( DEG2RAD( pyramidAngle1 * 0.5f ) );
+	cosAngle[1] = cos( DEG2RAD( pyramidAngle2 * 0.5f ) );
+	sinHalfAngle[0] = sin( DEG2RAD( pyramidAngle1 * 0.25f ) );
+	sinHalfAngle[1] = sin( DEG2RAD( pyramidAngle2 * 0.25f ) );
+	cosHalfAngle[0] = cos( DEG2RAD( pyramidAngle1 * 0.25f ) );
+	cosHalfAngle[1] = cos( DEG2RAD( pyramidAngle2 * 0.25f ) );
 
 	this->body1Axis = body1Axis;
 }
@@ -3811,7 +3792,7 @@ void idAFConstraint_PyramidLimit::Rotate( const idRotation &rotation ) {
 idAFConstraint_PyramidLimit::DebugDraw
 ================
 */
-void idAFConstraint_PyramidLimit::DebugDraw( void ) {
+void idAFConstraint_PyramidLimit::DebugDraw() {
 	int       i;
 	float     size = 10.0f;
 	idVec3    anchor, dir, p[4];
@@ -3906,7 +3887,7 @@ void idAFConstraint_PyramidLimit::Restore( idRestoreGame *saveFile ) {
 idAFConstraint_Suspension::idAFConstraint_Suspension
 ================
 */
-idAFConstraint_Suspension::idAFConstraint_Suspension( void ) {
+idAFConstraint_Suspension::idAFConstraint_Suspension() {
 	type = CONSTRAINT_SUSPENSION;
 	name = "suspension";
 	InitSize( 3 );
@@ -3924,7 +3905,7 @@ idAFConstraint_Suspension::idAFConstraint_Suspension( void ) {
 	motorEnabled = false;
 	motorForce = 0.0f;
 	motorVelocity = 0.0f;
-	wheelModel = NULL;
+	wheelModel = nullptr;
 	memset( &trace, 0, sizeof( trace ) );
 	epsilon = LCP_EPSILON;
 }
@@ -3938,7 +3919,7 @@ void idAFConstraint_Suspension::Setup( const char *name, idAFBody *body,
 	const idVec3 &origin, const idMat3 &axis, idClipModel *clipModel ) {
 	this->name = name;
 	body1 = body;
-	body2 = NULL;
+	body2 = nullptr;
 	localOrigin =
 		( origin - body->GetWorldOrigin() ) * body->GetWorldAxis().Transpose();
 	localAxis = axis * body->GetWorldAxis().Transpose();
@@ -3964,7 +3945,7 @@ void idAFConstraint_Suspension::SetSuspension( const float up, const float down,
 idAFConstraint_Suspension::GetWheelOrigin
 ================
 */
-const idVec3 idAFConstraint_Suspension::GetWheelOrigin( void ) const {
+idVec3 idAFConstraint_Suspension::GetWheelOrigin() const {
 	return body1->GetWorldOrigin() + wheelOffset * body1->GetWorldAxis();
 }
 
@@ -3991,7 +3972,7 @@ void idAFConstraint_Suspension::Evaluate( float invTimeStep ) {
 	axis *= rotation.ToMat3();
 
 	gameLocal.clip.Translation(
-		trace, start, end, wheelModel, axis, MASK_SOLID, NULL );
+		trace, start, end, wheelModel, axis, MASK_SOLID, nullptr );
 
 	wheelOffset = ( trace.endpos - body1->GetWorldOrigin() )
 		* body1->GetWorldAxis().Transpose();
@@ -4047,7 +4028,7 @@ void idAFConstraint_Suspension::Evaluate( float invTimeStep ) {
 	e[0] = 1e-4f;
 	lo[0] = 0.0f;
 	hi[0] = springForce;
-	boxConstraint = NULL;
+	boxConstraint = nullptr;
 	boxIndex[0] = -1;
 
 	// project the friction direction into the contact plane
@@ -4131,7 +4112,7 @@ void idAFConstraint_Suspension::Rotate( const idRotation &rotation ) {}
 idAFConstraint_Suspension::DebugDraw
 ================
 */
-void idAFConstraint_Suspension::DebugDraw( void ) {
+void idAFConstraint_Suspension::DebugDraw() {
 	idVec3     origin;
 	idMat3     axis;
 	idRotation rotation;
@@ -4166,7 +4147,7 @@ void idAFConstraint_Suspension::DebugDraw( void ) {
 idAFBody::idAFBody
 ================
 */
-idAFBody::idAFBody( void ) {
+idAFBody::idAFBody() {
 	Init();
 }
 
@@ -4182,7 +4163,7 @@ idAFBody::idAFBody( const idStr &name, idClipModel *clipModel, float density ) {
 	Init();
 
 	this->name = name;
-	this->clipModel = NULL;
+	this->clipModel = nullptr;
 
 	SetClipModel( clipModel );
 	SetDensity( density );
@@ -4197,7 +4178,7 @@ idAFBody::idAFBody( const idStr &name, idClipModel *clipModel, float density ) {
 idAFBody::~idAFBody
 ================
 */
-idAFBody::~idAFBody( void ) {
+idAFBody::~idAFBody() {
 	delete clipModel;
 }
 
@@ -4206,12 +4187,12 @@ idAFBody::~idAFBody( void ) {
 idAFBody::Init
 ================
 */
-void idAFBody::Init( void ) {
+void idAFBody::Init() {
 	name = "noname";
-	parent = NULL;
-	clipModel = NULL;
-	primaryConstraint = NULL;
-	tree = NULL;
+	parent = nullptr;
+	clipModel = nullptr;
+	primaryConstraint = nullptr;
+	tree = nullptr;
 
 	linearFriction = -1.0f;
 	angularFriction = -1.0f;
@@ -4246,8 +4227,8 @@ void idAFBody::Init( void ) {
 	auxForce.Zero( 6 );
 	acceleration.Zero( 6 );
 
-	response = NULL;
-	responseIndex = NULL;
+	response = nullptr;
+	responseIndex = nullptr;
 	numResponses = 0;
 	maxAuxiliaryIndex = 0;
 	maxSubTreeAuxiliaryIndex = 0;
@@ -4517,10 +4498,10 @@ idAFTree::Factor
   factor matrix for the primary constraints in the tree
 ================
 */
-void idAFTree::Factor( void ) const {
+void idAFTree::Factor() const {
 	int             i, j;
 	idAFBody       *body;
-	idAFConstraint *child = NULL;
+	idAFConstraint *child = nullptr;
 	idMatX          childI;
 
 	childI.SetData( 6, 6, MATX_ALLOCA( 6 * 6 ) );
@@ -4827,7 +4808,7 @@ void idAFTree::CalculateForces( float timeStep ) const {
 idAFTree::SetMaxSubTreeAuxiliaryIndex
 ================
 */
-void idAFTree::SetMaxSubTreeAuxiliaryIndex( void ) {
+void idAFTree::SetMaxSubTreeAuxiliaryIndex() {
 	int       i, j;
 	idAFBody *body, *child;
 
@@ -4870,7 +4851,7 @@ idAFTree::SortBodies
   sort body list to make sure parents come first
 ================
 */
-void idAFTree::SortBodies( void ) {
+void idAFTree::SortBodies() {
 	int       i;
 	idAFBody *body;
 
@@ -5006,7 +4987,7 @@ void idPhysics_AF::EvaluateBodies( float timeStep ) {
 idPhysics_AF::AddFrameConstraints
 ================
 */
-void idPhysics_AF::AddFrameConstraints( void ) {
+void idPhysics_AF::AddFrameConstraints() {
 	int i;
 
 	// add frame constraints to auxiliary constraints
@@ -5020,7 +5001,7 @@ void idPhysics_AF::AddFrameConstraints( void ) {
 idPhysics_AF::RemoveFrameConstraints
 ================
 */
-void idPhysics_AF::RemoveFrameConstraints( void ) {
+void idPhysics_AF::RemoveFrameConstraints() {
 	// remove all the frame constraints from the auxiliary constraints
 	auxiliaryConstraints.SetNum(
 		auxiliaryConstraints.Num() - frameConstraints.Num(), false );
@@ -5098,7 +5079,7 @@ void idPhysics_AF::ApplyFriction( float timeStep, float endTimeMSec ) {
 idPhysics_AF::PrimaryFactor
 ================
 */
-void idPhysics_AF::PrimaryFactor( void ) {
+void idPhysics_AF::PrimaryFactor() {
 	int i;
 
 	for ( i = 0; i < trees.Num(); i++ ) {
@@ -5322,18 +5303,14 @@ void idPhysics_AF::AuxiliaryForces( float timeStep ) {
 		}
 	}
 
-#ifdef AF_TIMINGS
 	timer_lcp.Start();
-#endif
 
 	// calculate lagrange multipliers for auxiliary constraints
 	if ( !lcp->Solve( jmk, lm, rhs, lo, hi, boxIndex ) ) {
 		return; // bad monkey!
 	}
 
-#ifdef AF_TIMINGS
 	timer_lcp.Stop();
-#endif
 
 	// calculate auxiliary constraint forces
 	for ( k = 0, i = 0; i < auxiliaryConstraints.Num(); i++ ) {
@@ -5371,8 +5348,8 @@ void idPhysics_AF::AuxiliaryForces( float timeStep ) {
 	// clear pointers pointing to stack space so tools don't get confused
 	for ( i = 0; i < bodies.Num(); i++ ) {
 		body = bodies[i];
-		body->response = NULL;
-		body->responseIndex = NULL;
+		body->response = nullptr;
+		body->responseIndex = nullptr;
 	}
 }
 
@@ -5381,39 +5358,7 @@ void idPhysics_AF::AuxiliaryForces( float timeStep ) {
 idPhysics_AF::VerifyContactConstraints
 ================
 */
-void idPhysics_AF::VerifyContactConstraints( void ) {
-#if 0
-	int i;
-	float impulseNumerator, impulseDenominator;
-	idVec3 r, velocity, normalVelocity, normal, impulse;
-	idAFBody *body;
-
-	for ( i = 0; i < contactConstraints.Num(); i++ ) {
-		body = contactConstraints[i]->body1;
-		const contactInfo_t &contact = contactConstraints[i]->GetContact();
-
-		r = contact.point - body->GetCenterOfMass();
-
-		// calculate velocity at contact point
-		velocity = body->GetLinearVelocity() + body->GetAngularVelocity().Cross( r );
-
-		// velocity along normal vector
-		normalVelocity = ( velocity * contact.normal ) * contact.normal;
-
-		// if moving towards the surface at the contact point
-		if ( normalVelocity * contact.normal < 0.0f ) {
-			// calculate impulse
-			normal = -normalVelocity;
-			impulseNumerator = normal.Normalize();
-			impulseDenominator = body->GetInverseMass() + ( ( body->GetInverseWorldInertia() * r.Cross( normal ) ).Cross( r ) * normal );
-			impulse = (impulseNumerator / impulseDenominator) * normal * 1.0001f;
-
-			// apply impulse
-			body->SetLinearVelocity( body->GetLinearVelocity() + impulse );
-			body->SetAngularVelocity( body->GetAngularVelocity() + r.Cross( impulse ) );
-		}
-	}
-#else
+void idPhysics_AF::VerifyContactConstraints() {
 	int       i;
 	idAFBody *body;
 	idVec3    normal;
@@ -5437,7 +5382,6 @@ void idPhysics_AF::VerifyContactConstraints( void ) {
 				* normal;
 		}
 	}
-#endif
 }
 
 /*
@@ -5602,7 +5546,7 @@ idEntity *idPhysics_AF::SetupCollisionForBody( idAFBody *body ) const {
 	idAFBody *b;
 	idEntity *passEntity;
 
-	passEntity = NULL;
+	passEntity = nullptr;
 
 	if ( !selfCollision || !body->fl.selfCollision
 		|| af_skipSelfCollision.GetBool() ) {
@@ -5617,7 +5561,7 @@ idEntity *idPhysics_AF::SetupCollisionForBody( idAFBody *body ) const {
 				continue;
 			}
 			// if this constraint attaches the body to the world
-			if ( body->constraints[i]->body2 == NULL ) {
+			if ( body->constraints[i]->body2 == nullptr ) {
 				// don't collide with the world collision model
 				passEntity = gameLocal.world;
 			}
@@ -5642,7 +5586,7 @@ idEntity *idPhysics_AF::SetupCollisionForBody( idAFBody *body ) const {
 				continue;
 			}
 			// if this constraint attaches the body to the world
-			if ( body->constraints[i]->body2 == NULL ) {
+			if ( body->constraints[i]->body2 == nullptr ) {
 				// don't collide with the world collision model
 				passEntity = gameLocal.world;
 			} else {
@@ -5673,7 +5617,6 @@ idPhysics_AF::CheckForCollisions
 ================
 */
 void idPhysics_AF::CheckForCollisions( float timeStep ) {
-	//	#define TEST_COLLISION_DETECTION
 	int        i, index;
 	idAFBody  *body;
 	idMat3     axis;
@@ -5694,15 +5637,6 @@ void idPhysics_AF::CheckForCollisions( float timeStep ) {
 		if ( body->clipMask != 0 ) {
 			passEntity = SetupCollisionForBody( body );
 
-#ifdef TEST_COLLISION_DETECTION
-			bool startsolid = false;
-			if ( gameLocal.clip.Contents( body->current->worldOrigin,
-					 body->clipModel, body->current->worldAxis, body->clipMask,
-					 passEntity ) ) {
-				startsolid = true;
-			}
-#endif
-
 			TransposeMultiply(
 				body->current->worldAxis, body->next->worldAxis, axis );
 			rotation = axis.ToRotation();
@@ -5722,16 +5656,6 @@ void idPhysics_AF::CheckForCollisions( float timeStep ) {
 				collisions[index].trace = collision;
 				collisions[index].body = body;
 			}
-
-#ifdef TEST_COLLISION_DETECTION
-			if ( gameLocal.clip.Contents( body->next->worldOrigin,
-					 body->clipModel, body->next->worldAxis, body->clipMask,
-					 passEntity ) ) {
-				if ( !startsolid ) {
-					int bah = 1;
-				}
-			}
-#endif
 		}
 
 		body->clipModel->Link( gameLocal.clip, self, body->clipModel->GetId(),
@@ -5744,7 +5668,7 @@ void idPhysics_AF::CheckForCollisions( float timeStep ) {
 idPhysics_AF::EvaluateContacts
 ================
 */
-bool idPhysics_AF::EvaluateContacts( void ) {
+bool idPhysics_AF::EvaluateContacts() {
 	int           i, j, k, numContacts, numBodyContacts;
 	idAFBody     *body;
 	contactInfo_t contactInfo[10];
@@ -5786,7 +5710,6 @@ bool idPhysics_AF::EvaluateContacts( void ) {
 			body->clipModel, body->current->worldAxis, body->clipMask,
 			passEntity );
 
-#if 1
 		// merge nearby contacts between the same bodies
 		// and assure there are at most three planar contacts between any pair
 		// of bodies
@@ -5817,14 +5740,6 @@ bool idPhysics_AF::EvaluateContacts( void ) {
 				contactBodies.Append( i );
 			}
 		}
-
-#else
-
-		for ( j = 0; j < numContacts; j++ ) {
-			contacts.Append( contactInfo[j] );
-			contactBodies.Append( i );
-		}
-#endif
 	}
 
 	AddContactEntitiesForContacts();
@@ -5837,7 +5752,7 @@ bool idPhysics_AF::EvaluateContacts( void ) {
 idPhysics_AF::SetupContactConstraints
 ================
 */
-void idPhysics_AF::SetupContactConstraints( void ) {
+void idPhysics_AF::SetupContactConstraints() {
 	int i;
 
 	// make sure enough contact constraints are allocated
@@ -5854,7 +5769,7 @@ void idPhysics_AF::SetupContactConstraints( void ) {
 				bodies[contactBodies[i]], bodies[contacts[i].id], contacts[i] );
 		} else {
 			contactConstraints[i]->Setup(
-				bodies[contactBodies[i]], NULL, contacts[i] );
+				bodies[contactBodies[i]], nullptr, contacts[i] );
 		}
 	}
 }
@@ -5864,33 +5779,14 @@ void idPhysics_AF::SetupContactConstraints( void ) {
 idPhysics_AF::ApplyContactForces
 ================
 */
-void idPhysics_AF::ApplyContactForces( void ) {
-#if 0
-	int i;
-	idEntity *ent;
-	idVec3 force;
-
-	for ( i = 0; i < contactConstraints.Num(); i++ ) {
-		if ( contactConstraints[i]->body2 != NULL ) {
-			continue;
-		}
-		const contactInfo_t &contact = contactConstraints[i]->GetContact();
-		ent = gameLocal.entities[contact.entityNum];
-		if ( !ent ) {
-			continue;
-		}
-		force.Zero();
-		ent->AddForce( self, contact.id, contact.point, force );
-	}
-#endif
-}
+void idPhysics_AF::ApplyContactForces() {}
 
 /*
 ================
 idPhysics_AF::ClearExternalForce
 ================
 */
-void idPhysics_AF::ClearExternalForce( void ) {
+void idPhysics_AF::ClearExternalForce() {
 	int       i;
 	idAFBody *body;
 
@@ -5908,7 +5804,7 @@ void idPhysics_AF::ClearExternalForce( void ) {
 idPhysics_AF::AddGravity
 ================
 */
-void idPhysics_AF::AddGravity( void ) {
+void idPhysics_AF::AddGravity() {
 	int       i;
 	idAFBody *body;
 
@@ -5924,7 +5820,7 @@ void idPhysics_AF::AddGravity( void ) {
 idPhysics_AF::SwapStates
 ================
 */
-void idPhysics_AF::SwapStates( void ) {
+void idPhysics_AF::SwapStates() {
 	int             i;
 	idAFBody       *body;
 	AFBodyPState_t *swap;
@@ -5944,7 +5840,7 @@ void idPhysics_AF::SwapStates( void ) {
 idPhysics_AF::UpdateClipModels
 ================
 */
-void idPhysics_AF::UpdateClipModels( void ) {
+void idPhysics_AF::UpdateClipModels() {
 	int       i;
 	idAFBody *body;
 
@@ -6015,7 +5911,7 @@ void idPhysics_AF::SetJointFrictionDent(
 idPhysics_AF::GetJointFrictionScale
 ================
 */
-float idPhysics_AF::GetJointFrictionScale( void ) const {
+float idPhysics_AF::GetJointFrictionScale() const {
 	if ( jointFrictionDentScale > 0.0f ) {
 		return jointFrictionDentScale;
 	} else if ( jointFrictionScale > 0.0f ) {
@@ -6043,7 +5939,7 @@ void idPhysics_AF::SetContactFrictionDent(
 idPhysics_AF::GetContactFrictionScale
 ================
 */
-float idPhysics_AF::GetContactFrictionScale( void ) const {
+float idPhysics_AF::GetContactFrictionScale() const {
 	if ( contactFrictionDentScale > 0.0f ) {
 		return contactFrictionDentScale;
 	} else if ( contactFrictionScale > 0.0f ) {
@@ -6153,7 +6049,7 @@ bool idPhysics_AF::TestIfAtRest( float timeStep ) {
 idPhysics_AF::Rest
 ================
 */
-void idPhysics_AF::Rest( void ) {
+void idPhysics_AF::Rest() {
 	int i;
 
 	current.atRest = gameLocal.time;
@@ -6171,7 +6067,7 @@ void idPhysics_AF::Rest( void ) {
 idPhysics_AF::Activate
 ================
 */
-void idPhysics_AF::Activate( void ) {
+void idPhysics_AF::Activate() {
 	// if the articulated figure was at rest
 	if ( current.atRest >= 0 ) {
 		// normally gravity is added at the end of a simulation frame
@@ -6193,7 +6089,7 @@ idPhysics_AF::PutToRest
   put to rest untill something collides with this physics object
 ================
 */
-void idPhysics_AF::PutToRest( void ) {
+void idPhysics_AF::PutToRest() {
 	Rest();
 }
 
@@ -6202,7 +6098,7 @@ void idPhysics_AF::PutToRest( void ) {
 idPhysics_AF::EnableImpact
 ================
 */
-void idPhysics_AF::EnableImpact( void ) {
+void idPhysics_AF::EnableImpact() {
 	noImpact = false;
 }
 
@@ -6211,7 +6107,7 @@ void idPhysics_AF::EnableImpact( void ) {
 idPhysics_AF::DisableImpact
 ================
 */
-void idPhysics_AF::DisableImpact( void ) {
+void idPhysics_AF::DisableImpact() {
 	noImpact = true;
 }
 
@@ -6247,7 +6143,7 @@ idClipModel *idPhysics_AF::GetClipModel( int id ) const {
 	if ( id >= 0 && id < bodies.Num() ) {
 		return bodies[id]->GetClipModel();
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -6255,7 +6151,7 @@ idClipModel *idPhysics_AF::GetClipModel( int id ) const {
 idPhysics_AF::GetNumClipModels
 ================
 */
-int idPhysics_AF::GetNumClipModels( void ) const {
+int idPhysics_AF::GetNumClipModels() const {
 	return bodies.Num();
 }
 
@@ -6424,13 +6320,9 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	// move the af velocity into the frame of a pusher
 	AddPushVelocity( -current.pushVelocity );
 
-#ifdef AF_TIMINGS
 	timer_total.Start();
-#endif
 
-#ifdef AF_TIMINGS
 	timer_collision.Start();
-#endif
 
 	// evaluate contacts
 	EvaluateContacts();
@@ -6438,9 +6330,7 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	// setup contact constraints
 	SetupContactConstraints();
 
-#ifdef AF_TIMINGS
 	timer_collision.Stop();
-#endif
 
 	// evaluate constraint equations
 	EvaluateConstraints( timeStep );
@@ -6451,7 +6341,6 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	// add frame constraints
 	AddFrameConstraints();
 
-#ifdef AF_TIMINGS
 	int i, numPrimary = 0, numAuxiliary = 0;
 	for ( i = 0; i < primaryConstraints.Num(); i++ ) {
 		numPrimary += primaryConstraints[i]->J1.GetNumRows();
@@ -6460,7 +6349,6 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 		numAuxiliary += auxiliaryConstraints[i]->J1.GetNumRows();
 	}
 	timer_pc.Start();
-#endif
 
 	// factor matrices for primary constraints
 	PrimaryFactor();
@@ -6468,17 +6356,13 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	// calculate forces on bodies after applying primary constraints
 	PrimaryForces( timeStep );
 
-#ifdef AF_TIMINGS
 	timer_pc.Stop();
 	timer_ac.Start();
-#endif
 
 	// calculate and apply auxiliary constraint forces
 	AuxiliaryForces( timeStep );
 
-#ifdef AF_TIMINGS
 	timer_ac.Stop();
-#endif
 
 	// evolve current state to next state
 	Evolve( timeStep );
@@ -6495,16 +6379,12 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	// remove all frame constraints
 	RemoveFrameConstraints();
 
-#ifdef AF_TIMINGS
 	timer_collision.Start();
-#endif
 
 	// check for collisions between current and next state
 	CheckForCollisions( timeStep );
 
-#ifdef AF_TIMINGS
 	timer_collision.Stop();
-#endif
 
 	// swap the current and next state
 	SwapStates();
@@ -6544,7 +6424,6 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 		Rest();
 	}
 
-#ifdef AF_TIMINGS
 	timer_total.Stop();
 
 	if ( af_showTimings.GetInteger() == 1 ) {
@@ -6575,7 +6454,6 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 		timer_collision.Clear();
 		timer_lcp.Clear();
 	}
-#endif
 
 	return true;
 }
@@ -6592,7 +6470,7 @@ void idPhysics_AF::UpdateTime( int endTimeMSec ) {}
 idPhysics_AF::GetTime
 ================
 */
-int idPhysics_AF::GetTime( void ) const {
+int idPhysics_AF::GetTime() const {
 	return gameLocal.time;
 }
 
@@ -6627,10 +6505,10 @@ void DrawTraceModelSilhouette(
 idPhysics_AF::DebugDraw
 ================
 */
-void idPhysics_AF::DebugDraw( void ) {
+void idPhysics_AF::DebugDraw() {
 	int       i;
-	idAFBody *body, *highlightBody = NULL, *constrainedBody1 = NULL,
-					*constrainedBody2 = NULL;
+	idAFBody *body, *highlightBody = nullptr, *constrainedBody1 = nullptr,
+					*constrainedBody2 = nullptr;
 	idAFConstraint *constraint;
 	idVec3          center;
 	idMat3          axis;
@@ -6791,7 +6669,7 @@ void idPhysics_AF::DebugDraw( void ) {
 idPhysics_AF::idPhysics_AF
 ================
 */
-idPhysics_AF::idPhysics_AF( void ) {
+idPhysics_AF::idPhysics_AF() {
 	trees.Clear();
 	bodies.Clear();
 	constraints.Clear();
@@ -6801,7 +6679,7 @@ idPhysics_AF::idPhysics_AF( void ) {
 	contacts.Clear();
 	collisions.Clear();
 	changedAF = true;
-	masterBody = NULL;
+	masterBody = nullptr;
 
 	lcp = idLCP::AllocSymmetric();
 
@@ -6851,9 +6729,7 @@ idPhysics_AF::idPhysics_AF( void ) {
 	worldConstraintsLocked = false;
 	forcePushable = false;
 
-#ifdef AF_TIMINGS
 	lastTimerReset = 0;
-#endif
 }
 
 /*
@@ -6861,7 +6737,7 @@ idPhysics_AF::idPhysics_AF( void ) {
 idPhysics_AF::~idPhysics_AF
 ================
 */
-idPhysics_AF::~idPhysics_AF( void ) {
+idPhysics_AF::~idPhysics_AF() {
 	int i;
 
 	trees.DeleteContents( true );
@@ -6881,9 +6757,7 @@ idPhysics_AF::~idPhysics_AF( void ) {
 
 	delete lcp;
 
-	if ( masterBody ) {
-		delete masterBody;
-	}
+	delete masterBody;
 }
 
 /*
@@ -7081,7 +6955,7 @@ bool idPhysics_AF::IsClosedLoop(
 idPhysics_AF::BuildTrees
 ================
 */
-void idPhysics_AF::BuildTrees( void ) {
+void idPhysics_AF::BuildTrees() {
 	int             i;
 	float           scale;
 	idAFBody       *b;
@@ -7095,11 +6969,11 @@ void idPhysics_AF::BuildTrees( void ) {
 	totalMass = 0.0f;
 	for ( i = 0; i < bodies.Num(); i++ ) {
 		b = bodies[i];
-		b->parent = NULL;
-		b->primaryConstraint = NULL;
+		b->parent = nullptr;
+		b->primaryConstraint = nullptr;
 		b->constraints.SetNum( 0, false );
 		b->children.Clear();
-		b->tree = NULL;
+		b->tree = nullptr;
 		totalMass += b->mass;
 	}
 
@@ -7127,7 +7001,8 @@ void idPhysics_AF::BuildTrees( void ) {
 			// only bilateral constraints between two non-world bodies that do
 			// not create loops can be used as primary constraints
 			if ( !c->body1->primaryConstraint && c->fl.allowPrimary
-				&& c->body2 != NULL && !IsClosedLoop( c->body1, c->body2 ) ) {
+				&& c->body2 != nullptr
+				&& !IsClosedLoop( c->body1, c->body2 ) ) {
 				c->body1->primaryConstraint = c;
 				c->body1->parent = c->body2;
 				c->body2->children.Append( c->body1 );
@@ -7395,7 +7270,7 @@ int idPhysics_AF::GetConstraintId( const char *constraintName ) const {
 idPhysics_AF::GetNumBodies
 ================
 */
-int idPhysics_AF::GetNumBodies( void ) const {
+int idPhysics_AF::GetNumBodies() const {
 	return bodies.Num();
 }
 
@@ -7404,7 +7279,7 @@ int idPhysics_AF::GetNumBodies( void ) const {
 idPhysics_AF::GetNumConstraints
 ================
 */
-int idPhysics_AF::GetNumConstraints( void ) const {
+int idPhysics_AF::GetNumConstraints() const {
 	return constraints.Num();
 }
 
@@ -7422,7 +7297,7 @@ idAFBody *idPhysics_AF::GetBody( const char *bodyName ) const {
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -7433,7 +7308,7 @@ idPhysics_AF::GetBody
 idAFBody *idPhysics_AF::GetBody( const int id ) const {
 	if ( id < 0 || id >= bodies.Num() ) {
 		gameLocal.Error( "GetBody: no body with id %d exists\n", id );
-		return NULL;
+		return nullptr;
 	}
 	return bodies[id];
 }
@@ -7453,7 +7328,7 @@ idAFConstraint *idPhysics_AF::GetConstraint(
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -7465,7 +7340,7 @@ idAFConstraint *idPhysics_AF::GetConstraint( const int id ) const {
 	if ( id < 0 || id >= constraints.Num() ) {
 		gameLocal.Error(
 			"GetConstraint: no constraint with id %d exists\n", id );
-		return NULL;
+		return nullptr;
 	}
 	return constraints[id];
 }
@@ -7686,7 +7561,7 @@ void idPhysics_AF::AddForce(
 idPhysics_AF::IsAtRest
 ================
 */
-bool idPhysics_AF::IsAtRest( void ) const {
+bool idPhysics_AF::IsAtRest() const {
 	return current.atRest >= 0;
 }
 
@@ -7695,7 +7570,7 @@ bool idPhysics_AF::IsAtRest( void ) const {
 idPhysics_AF::GetRestStartTime
 ================
 */
-int idPhysics_AF::GetRestStartTime( void ) const {
+int idPhysics_AF::GetRestStartTime() const {
 	return current.atRest;
 }
 
@@ -7704,8 +7579,8 @@ int idPhysics_AF::GetRestStartTime( void ) const {
 idPhysics_AF::IsPushable
 ================
 */
-bool idPhysics_AF::IsPushable( void ) const {
-	return ( !noImpact && ( masterBody == NULL || forcePushable ) );
+bool idPhysics_AF::IsPushable() const {
+	return ( !noImpact && ( masterBody == nullptr || forcePushable ) );
 }
 
 /*
@@ -7713,7 +7588,7 @@ bool idPhysics_AF::IsPushable( void ) const {
 idPhysics_AF::SaveState
 ================
 */
-void idPhysics_AF::SaveState( void ) {
+void idPhysics_AF::SaveState() {
 	int i;
 
 	saved = current;
@@ -7729,7 +7604,7 @@ void idPhysics_AF::SaveState( void ) {
 idPhysics_AF::RestoreState
 ================
 */
-void idPhysics_AF::RestoreState( void ) {
+void idPhysics_AF::RestoreState() {
 	int i;
 
 	current = saved;
@@ -8014,7 +7889,7 @@ int idPhysics_AF::ClipContents( const idClipModel *model ) const {
 						model->Handle(), model->GetOrigin(), model->GetAxis() );
 			} else {
 				contents |= gameLocal.clip.Contents( body->current->worldOrigin,
-					body->clipModel, body->current->worldAxis, -1, NULL );
+					body->clipModel, body->current->worldAxis, -1, nullptr );
 			}
 		}
 	}
@@ -8027,7 +7902,7 @@ int idPhysics_AF::ClipContents( const idClipModel *model ) const {
 idPhysics_AF::DisableClip
 ================
 */
-void idPhysics_AF::DisableClip( void ) {
+void idPhysics_AF::DisableClip() {
 	int i;
 
 	for ( i = 0; i < bodies.Num(); i++ ) {
@@ -8040,7 +7915,7 @@ void idPhysics_AF::DisableClip( void ) {
 idPhysics_AF::EnableClip
 ================
 */
-void idPhysics_AF::EnableClip( void ) {
+void idPhysics_AF::EnableClip() {
 	int i;
 
 	for ( i = 0; i < bodies.Num(); i++ ) {
@@ -8053,7 +7928,7 @@ void idPhysics_AF::EnableClip( void ) {
 idPhysics_AF::UnlinkClip
 ================
 */
-void idPhysics_AF::UnlinkClip( void ) {
+void idPhysics_AF::UnlinkClip() {
 	int i;
 
 	for ( i = 0; i < bodies.Num(); i++ ) {
@@ -8066,7 +7941,7 @@ void idPhysics_AF::UnlinkClip( void ) {
 idPhysics_AF::LinkClip
 ================
 */
-void idPhysics_AF::LinkClip( void ) {
+void idPhysics_AF::LinkClip() {
 	UpdateClipModels();
 }
 
@@ -8134,7 +8009,7 @@ void idPhysics_AF::SetMaster( idEntity *master, const bool orientated ) {
 			// world space to master space
 			rotation = masterAxis.Transpose().ToRotation();
 			for ( i = 0; i < constraints.Num(); i++ ) {
-				if ( constraints[i]->GetBody2() == NULL ) {
+				if ( constraints[i]->GetBody2() == nullptr ) {
 					constraints[i]->Translate( -masterOrigin );
 					constraints[i]->Rotate( rotation );
 				}
@@ -8149,14 +8024,14 @@ void idPhysics_AF::SetMaster( idEntity *master, const bool orientated ) {
 			// master space to world space
 			rotation = masterBody->current->worldAxis.ToRotation();
 			for ( i = 0; i < constraints.Num(); i++ ) {
-				if ( constraints[i]->GetBody2() == NULL ) {
+				if ( constraints[i]->GetBody2() == nullptr ) {
 					constraints[i]->Rotate( rotation );
 					constraints[i]->Translate(
 						masterBody->current->worldOrigin );
 				}
 			}
 			delete masterBody;
-			masterBody = NULL;
+			masterBody = nullptr;
 			Activate();
 		}
 	}

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AASFile.h"
 #include "AASFile_local.h"
@@ -381,12 +380,12 @@ idAASFileLocal::Trace
 */
 #define TRACEPLANE_EPSILON 0.125f
 
-typedef struct aasTraceStack_s {
+struct aasTraceStack_t {
 	idVec3 start;
 	idVec3 end;
 	int    planeNum;
 	int    nodeNum;
-} aasTraceStack_t;
+};
 
 bool idAASFileLocal::Trace(
 	aasTrace_t &trace, const idVec3 &start, const idVec3 &end ) const {
@@ -409,7 +408,7 @@ bool idAASFileLocal::Trace(
 	tstack_p->nodeNum = 1; // start with the root of the tree
 	tstack_p++;
 
-	while ( 1 ) {
+	while ( true ) {
 		tstack_p--;
 		// if the trace stack is empty
 		if ( tstack_p < tracestack ) {
@@ -616,7 +615,7 @@ void idAASFileLocal::MaxTreeDepth_r(
 idAASFileLocal::MaxTreeDepth
 ============
 */
-int idAASFileLocal::MaxTreeDepth( void ) const {
+int idAASFileLocal::MaxTreeDepth() const {
 	int depth, maxDepth;
 
 	depth = maxDepth = 0;

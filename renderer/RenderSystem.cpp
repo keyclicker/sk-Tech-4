@@ -32,7 +32,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -47,7 +46,7 @@ This prints both front and back end counters, so it should
 only be called when the back end thread is idle.
 =====================
 */
-static void R_PerformanceCounters( void ) {
+static void R_PerformanceCounters() {
 	if ( r_showPrimitives.GetInteger() != 0 ) {
 		float megaBytes = globalImages->SumOfUsedImages() / ( 1024 * 1024.0 );
 
@@ -128,7 +127,7 @@ R_IssueRenderCommands
 Called by R_EndFrame each frame
 ====================
 */
-static void R_IssueRenderCommands( void ) {
+static void R_IssueRenderCommands() {
 	if ( frameData->cmdHead->commandId == RC_NOP
 		&& !frameData->cmdHead->next ) {
 		// nothing to issue
@@ -163,7 +162,7 @@ void *R_GetCommandBuffer( int bytes ) {
 	emptyCommand_t *cmd;
 
 	cmd = (emptyCommand_t *)R_FrameAlloc( bytes );
-	cmd->next = NULL;
+	cmd->next = nullptr;
 	frameData->cmdTail->next = &cmd->commandId;
 	frameData->cmdTail = cmd;
 
@@ -178,12 +177,12 @@ Called after every buffer submission
 and by R_ToggleSmpFrame
 ====================
 */
-void R_ClearCommandChain( void ) {
+void R_ClearCommandChain() {
 	// clear the command chain
 	frameData->cmdHead = frameData->cmdTail =
 		(emptyCommand_t *)R_FrameAlloc( sizeof( *frameData->cmdHead ) );
 	frameData->cmdHead->commandId = RC_NOP;
-	frameData->cmdHead->next = NULL;
+	frameData->cmdHead->next = nullptr;
 }
 
 /*
@@ -272,7 +271,7 @@ R_CheckCvars
 See if some cvars that we watch have changed
 =============
 */
-static void R_CheckCvars( void ) {
+static void R_CheckCvars() {
 	globalImages->CheckCvars();
 }
 
@@ -281,7 +280,7 @@ static void R_CheckCvars( void ) {
 idRenderSystemLocal::idRenderSystemLocal
 =============
 */
-idRenderSystemLocal::idRenderSystemLocal( void ) {
+idRenderSystemLocal::idRenderSystemLocal() {
 	Clear();
 }
 
@@ -290,7 +289,7 @@ idRenderSystemLocal::idRenderSystemLocal( void ) {
 idRenderSystemLocal::~idRenderSystemLocal
 =============
 */
-idRenderSystemLocal::~idRenderSystemLocal( void ) {}
+idRenderSystemLocal::~idRenderSystemLocal() = default;
 
 /*
 =============
@@ -620,14 +619,14 @@ void idRenderSystemLocal::DrawDemoPics() {
 R_OpenLogFile
 ====================
 */
-static void R_OpenLogFile( void ) {
+static void R_OpenLogFile() {
 	idStr name;
 	int   i = 0;
 
 	// never write over an earlier log
 	do {
 		name = va( "renderlog_%i.txt", i++ );
-	} while ( fileSystem->ReadFile( name, NULL, NULL ) != -1 );
+	} while ( fileSystem->ReadFile( name, nullptr, nullptr ) != -1 );
 
 	idStr path = fileSystem->RelativePathToOSPath( name, "fs_savepath" );
 	fileSystem->CreateOSPath( path );
@@ -652,7 +651,7 @@ Called between frames. RB_LogComment writes while the file is open, r_logFile
 counts the frames left.
 ====================
 */
-static void R_UpdateLogFile( void ) {
+static void R_UpdateLogFile() {
 	if ( !tr.logFile ) {
 		if ( r_logFile.GetInteger() > 0 ) {
 			R_OpenLogFile();
@@ -664,7 +663,7 @@ static void R_UpdateLogFile( void ) {
 
 	if ( r_logFile.GetInteger() == 0 ) {
 		fclose( tr.logFile );
-		tr.logFile = NULL;
+		tr.logFile = nullptr;
 		common->Printf( "closed the render log\n" );
 	}
 }
@@ -979,7 +978,7 @@ FreeRenderWorld
 */
 void idRenderSystemLocal::FreeRenderWorld( idRenderWorld *rw ) {
 	if ( primaryWorld == rw ) {
-		primaryWorld = NULL;
+		primaryWorld = nullptr;
 	}
 	worlds.Remove( static_cast<idRenderWorldLocal *>( rw ) );
 	delete rw;

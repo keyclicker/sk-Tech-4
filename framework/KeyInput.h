@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __KEYINPUT_H__
-#define __KEYINPUT_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -49,7 +48,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // western european keyboards are inserted in this table so that those keys
 // are bindable (otherwise they get bound as one of the special keys in this
 // table)
-typedef enum {
+enum keyNum_t {
 	K_TAB = 9,
 	K_ENTER = 13,
 	K_ESCAPE = 27,
@@ -195,21 +194,21 @@ typedef enum {
 	K_PRINT_SCR = 252, // SysRq / PrintScr
 	K_RIGHT_ALT = 253, // used by some languages as "Alt-Gr"
 	K_LAST_KEY = 254   // this better be < 256!
-} keyNum_t;
+};
 
 class idKeyInput {
 public:
-	static void Init( void );
-	static void Shutdown( void );
+	static void Init();
+	static void Shutdown();
 
 	static void ArgCompletion_KeyName(
 		const idCmdArgs &args, void ( *callback )( const char *s ) );
 	static void PreliminaryKeyEvent( int keyNum, bool down );
 	static bool IsDown( int keyNum );
 	static int GetUsercmdAction( int keyNum );
-	static bool GetOverstrikeMode( void );
+	static bool GetOverstrikeMode();
 	static void SetOverstrikeMode( bool state );
-	static void ClearStates( void );
+	static void ClearStates();
 	static int StringToKeyNum( const char *str );
 	static const char *KeyNumToString( int keyNum, bool localized );
 
@@ -223,5 +222,3 @@ public:
 	static bool KeyIsBoundTo( int keyNum, const char *binding );
 	static void WriteBindings( idFile *f );
 };
-
-#endif /* !__KEYINPUT_H__ */

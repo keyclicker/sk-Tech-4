@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "DeviceContext.h"
 #include "Window.h"
@@ -57,7 +56,7 @@ idBindWindow::idBindWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	CommonInit();
 }
 
-idBindWindow::~idBindWindow() {}
+idBindWindow::~idBindWindow() = default;
 
 const char *idBindWindow::HandleEvent(
 	const sysEvent_t *event, bool *updateVisuals ) {

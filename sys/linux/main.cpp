@@ -39,7 +39,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include <initializer_list>
 #include <pthread.h>
-#include <errno.h>
+#include <cerrno>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -53,7 +53,7 @@ static idStr savepath;
 Sys_InitScanTable
 ===========
 */
-void Sys_InitScanTable( void ) {
+void Sys_InitScanTable() {
 	common->DPrintf( "TODO: Sys_InitScanTable\n" );
 }
 
@@ -71,7 +71,7 @@ THREAD_RETURN_TYPE Sys_AsyncThread( void * ) {
 	int ticked, to_ticked;
 	now = Sys_Milliseconds();
 	ticked = now >> 4;
-	while ( 1 ) {
+	while ( true ) {
 		// sleep
 		now = Sys_Milliseconds();
 		next = ( now & 0xFFFFFFF0 ) + 0x10;
@@ -84,26 +84,7 @@ THREAD_RETURN_TYPE Sys_AsyncThread( void * ) {
 		now = Sys_Milliseconds();
 		to_ticked = now >> 4;
 
-// show ticking statistics - every 100 ticks, print a summary
-#if 0
-#define STAT_BUF 100
-			static int stats[STAT_BUF];
-			static int counter = 0;
-			// how many ticks to play
-			stats[counter] = to_ticked - ticked;
-			counter++;
-			if (counter == STAT_BUF) {
-				Sys_DebugPrintf("\n");
-				for( int i = 0; i < STAT_BUF; i++) {
-					if ( ! (i & 0xf) ) {
-						Sys_DebugPrintf("\n");
-					}
-					Sys_DebugPrintf( "%d ", stats[i] );
-				}
-				Sys_DebugPrintf("\n");
-				counter = 0;
-			}
-#endif
+		// show ticking statistics - every 100 ticks, print a summary
 
 		while ( ticked < to_ticked ) {
 			common->Async();
@@ -114,7 +95,7 @@ THREAD_RETURN_TYPE Sys_AsyncThread( void * ) {
 		pthread_testcancel();
 	}
 
-	return (THREAD_RETURN_TYPE)0;
+	return ( THREAD_RETURN_TYPE ) nullptr;
 }
 
 /*
@@ -122,7 +103,7 @@ THREAD_RETURN_TYPE Sys_AsyncThread( void * ) {
  Sys_DefaultSavePath
  ==============
  */
-const char *Sys_DefaultSavePath( void ) {
+const char *Sys_DefaultSavePath() {
 	const char *home = getenv( "HOME" );
 
 	savepath = va( "%s/.doom3", home ? home : "." );
@@ -133,7 +114,7 @@ const char *Sys_DefaultSavePath( void ) {
 Sys_EXEPath
 ==============
 */
-const char *Sys_EXEPath( void ) {
+const char *Sys_EXEPath() {
 	static char buf[1024];
 	idStr       linkpath;
 	int         len;
@@ -181,7 +162,7 @@ Get the default base path
 Try to be intelligent: if there is no game data, try the next path
 ================
 */
-const char *Sys_DefaultBasePath( void ) {
+const char *Sys_DefaultBasePath() {
 	basepath = Sys_EXEPath();
 	basepath.StripFilename();
 	if ( HasGameData( basepath ) ) {
@@ -215,7 +196,7 @@ unsigned char Sys_GetConsoleKey( bool shifted ) {
 Sys_Shutdown
 ===============
 */
-void Sys_Shutdown( void ) {
+void Sys_Shutdown() {
 	basepath.Clear();
 	savepath.Clear();
 	Posix_Shutdown();
@@ -226,7 +207,7 @@ void Sys_Shutdown( void ) {
 Sys_GetProcessorId
 ===============
 */
-cpuid_t Sys_GetProcessorId( void ) {
+cpuid_t Sys_GetProcessorId() {
 	return CPUID_GENERIC;
 }
 
@@ -235,7 +216,7 @@ cpuid_t Sys_GetProcessorId( void ) {
 Sys_GetProcessorString
 ===============
 */
-const char *Sys_GetProcessorString( void ) {
+const char *Sys_GetProcessorString() {
 	return "generic";
 }
 
@@ -263,7 +244,7 @@ Sys_GetClockTicks
 nanoseconds, the same on every CPU
 ===============
 */
-double Sys_GetClockTicks( void ) {
+double Sys_GetClockTicks() {
 	struct timespec now;
 
 	clock_gettime( CLOCK_MONOTONIC, &now );
@@ -275,7 +256,7 @@ double Sys_GetClockTicks( void ) {
 Sys_ClockTicksPerSecond
 ===============
 */
-double Sys_ClockTicksPerSecond( void ) {
+double Sys_ClockTicksPerSecond() {
 	return 1000000000.0;
 }
 
@@ -285,7 +266,7 @@ Sys_GetSystemRam
 returns in megabytes
 ================
 */
-int Sys_GetSystemRam( void ) {
+int Sys_GetSystemRam() {
 	long count, page_size;
 	int  mb;
 
@@ -336,12 +317,13 @@ void Sys_DoStartProcess( const char *exeName, bool dofork ) {
 			case 0:
 				if ( use_system ) {
 					printf( "system %s\n", exeName );
-					if ( system( exeName ) == -1 )
+					if ( system( exeName ) == -1 ) {
 						printf( "system failed: %s\n", strerror( errno ) );
+					}
 					_exit( 0 );
 				} else {
 					printf( "execl %s\n", exeName );
-					execl( exeName, exeName, NULL );
+					execl( exeName, exeName, nullptr );
 					printf( "execl failed: %s\n", strerror( errno ) );
 					_exit( -1 );
 				}
@@ -351,15 +333,16 @@ void Sys_DoStartProcess( const char *exeName, bool dofork ) {
 	} else {
 		if ( use_system ) {
 			printf( "system %s\n", exeName );
-			if ( system( exeName ) == -1 )
+			if ( system( exeName ) == -1 ) {
 				printf( "system failed: %s\n", strerror( errno ) );
-			else
+			} else {
 				// on some systems I've seen that starting the new process and
 				// exiting this one should not be too close
 				sleep( 1 );
+			}
 		} else {
 			printf( "execl %s\n", exeName );
-			execl( exeName, exeName, NULL );
+			execl( exeName, exeName, nullptr );
 			printf( "execl failed: %s\n", strerror( errno ) );
 		}
 		// terminate
@@ -424,7 +407,7 @@ void idSysLocal::OpenURL( const char *url, bool quit ) {
  Sys_DoPreferences
  ==================
  */
-void Sys_DoPreferences( void ) {}
+void Sys_DoPreferences() {}
 
 /*
 ================

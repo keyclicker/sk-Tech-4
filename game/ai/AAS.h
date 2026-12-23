@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __AAS_H__
-#define __AAS_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -50,44 +49,44 @@ enum {
 	PATHTYPE_JUMP
 };
 
-typedef struct aasPath_s {
+struct aasPath_t {
 	int    type;          // path type
 	idVec3 moveGoal;      // point the AI should move towards
 	int    moveAreaNum;   // number of the area the AI should move towards
 	idVec3 secondaryGoal; // secondary move goal for complex navigation
 	const idReachability *reachability; // reachability used for navigation
-} aasPath_t;
+};
 
-typedef struct aasGoal_s {
+struct aasGoal_t {
 	int    areaNum; // area the goal is in
 	idVec3 origin;  // position of goal
-} aasGoal_t;
+};
 
-typedef struct aasObstacle_s {
+struct aasObstacle_t {
 	idBounds absBounds;    // absolute bounds of obstacle
 	idBounds expAbsBounds; // expanded absolute bounds of obstacle
-} aasObstacle_t;
+};
 
 class idAASCallback {
 public:
-	virtual ~idAASCallback() {};
+	virtual ~idAASCallback() = default;
 	virtual bool TestArea( const class idAAS *aas, int areaNum ) = 0;
 };
 
-typedef int aasHandle_t;
+using aasHandle_t = int;
 
 class idAAS {
 public:
-	static idAAS *Alloc( void );
-	virtual ~idAAS( void ) = 0;
+	static idAAS *Alloc();
+	virtual ~idAAS() = 0;
 	// Initialize for the given map.
 	virtual bool Init( const idStr &mapName, unsigned int mapFileCRC ) = 0;
 	// Print AAS stats.
-	virtual void Stats( void ) const = 0;
+	virtual void Stats() const = 0;
 	// Test from the given origin.
 	virtual void Test( const idVec3 &origin ) = 0;
 	// Get the AAS settings.
-	virtual const idAASSettings *GetSettings( void ) const = 0;
+	virtual const idAASSettings *GetSettings() const = 0;
 	// Returns the number of the area the origin is in.
 	virtual int PointAreaNum( const idVec3 &origin ) const = 0;
 	// Returns the number of the nearest reachable area for the given point.
@@ -127,7 +126,7 @@ public:
 	// Remove an obstacle from the routing system.
 	virtual void RemoveObstacle( const aasHandle_t handle ) = 0;
 	// Remove all obstacles from the routing system.
-	virtual void RemoveAllObstacles( void ) = 0;
+	virtual void RemoveAllObstacles() = 0;
 	// Returns the travel time towards the goal area in 100th of a second.
 	virtual int TravelTimeToGoalArea( int areaNum, const idVec3 &origin,
 		int goalAreaNum, int travelFlags ) const = 0;
@@ -166,5 +165,3 @@ public:
 		aasObstacle_t *obstacles, int numObstacles,
 		idAASCallback &callback ) const = 0;
 };
-
-#endif /* !__AAS_H__ */

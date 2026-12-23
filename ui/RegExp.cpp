@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "RegExp.h"
 #include "DeviceContext.h"
@@ -54,7 +53,7 @@ void idRegister::SetToRegs( float *registers ) {
 	idVec3      v3;
 	idRectangle rect;
 
-	if ( !enabled || var == NULL
+	if ( !enabled || var == nullptr
 		|| ( var && ( var->GetDict() || !var->GetEval() ) ) ) {
 		return;
 	}
@@ -113,7 +112,7 @@ void idRegister::GetFromRegs( float *registers ) {
 	idVec4      v;
 	idRectangle rect;
 
-	if ( !enabled || var == NULL
+	if ( !enabled || var == nullptr
 		|| ( var && ( var->GetDict() || !var->GetEval() ) ) ) {
 		return;
 	}
@@ -171,8 +170,9 @@ void idRegister::ReadFromDemoFile( idDemoFile *f ) {
 	f->ReadBool( enabled );
 	f->ReadShort( type );
 	f->ReadInt( regCount );
-	for ( int i = 0; i < 4; i++ )
+	for ( int i = 0; i < 4; i++ ) {
 		f->ReadUnsignedShort( regs[i] );
+	}
 	name = f->ReadHashString();
 }
 
@@ -185,8 +185,9 @@ void idRegister::WriteToDemoFile( idDemoFile *f ) {
 	f->WriteBool( enabled );
 	f->WriteShort( type );
 	f->WriteInt( regCount );
-	for ( int i = 0; i < 4; i++ )
+	for ( int i = 0; i < 4; i++ ) {
 		f->WriteUnsignedShort( regs[i] );
+	}
 	f->WriteHashString( name );
 }
 
@@ -237,7 +238,7 @@ idRegisterList::AddReg
 */
 void idRegisterList::AddReg(
 	const char *name, int type, idVec4 data, idWindow *win, idWinVar *var ) {
-	if ( FindReg( name ) == NULL ) {
+	if ( FindReg( name ) == nullptr ) {
 		assert( type >= 0 && type < idRegister::NUMTYPES );
 		int         numRegs = idRegister::REGCOUNT[type];
 		idRegister *reg = new idRegister( name, type );
@@ -261,7 +262,7 @@ void idRegisterList::AddReg(
 
 	reg = FindReg( name );
 
-	if ( reg == NULL ) {
+	if ( reg == nullptr ) {
 		assert( type >= 0 && type < idRegister::NUMTYPES );
 		int numRegs = idRegister::REGCOUNT[type];
 		reg = new idRegister( name, type );
@@ -274,7 +275,7 @@ void idRegisterList::AddReg(
 			}
 		} else {
 			for ( int i = 0; i < numRegs; i++ ) {
-				reg->regs[i] = win->ParseExpression( src, NULL );
+				reg->regs[i] = win->ParseExpression( src, nullptr );
 				if ( i < numRegs - 1 ) {
 					src->ExpectTokenString( "," );
 				}
@@ -292,7 +293,7 @@ void idRegisterList::AddReg(
 			}
 		} else {
 			for ( int i = 0; i < numRegs; i++ ) {
-				reg->regs[i] = win->ParseExpression( src, NULL );
+				reg->regs[i] = win->ParseExpression( src, nullptr );
 				if ( i < numRegs - 1 ) {
 					src->ExpectTokenString( "," );
 				}
@@ -337,7 +338,7 @@ idRegister *idRegisterList::FindReg( const char *name ) {
 			return regs[i];
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "gl_local.h"
 
@@ -449,13 +448,8 @@ void GL_CopyFramebuffer( idImage *image, int x, int y, int imageWidth,
 			junk = (byte *)Mem_Alloc( potWidth * potHeight * 4 );
 			memset( junk, 0, potWidth * potHeight * 4 ); //!@#
 
-// Disabling because it's unnecessary and introduces a green strip on edge of
-// _currentRender
-#if 0
-			for ( int i = 0 ; i < potWidth * potHeight * 4 ; i+=4 ) {
-				junk[i+1] = 255;
-			}
-#endif
+			// Disabling because it's unnecessary and introduces a green strip
+			// on edge of _currentRender
 			qglTexImage2D( GL_TEXTURE_2D, 0, GL_RGB, potWidth, potHeight, 0,
 				GL_RGBA, GL_UNSIGNED_BYTE, junk );
 			Mem_Free( junk );

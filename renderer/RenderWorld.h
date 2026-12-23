@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __RENDERWORLD_H__
-#define __RENDERWORLD_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -85,10 +84,10 @@ const int SHADERPARM_PARTICLE_STOPTIME = 8;
 // guis
 const int MAX_RENDERENTITY_GUI = 3;
 
-typedef bool ( *deferredEntityCallback_t )(
-	renderEntity_s *, const renderView_s * );
+using deferredEntityCallback_t = bool ( * )(
+	renderEntity_t *, const renderView_t * );
 
-typedef struct renderEntity_s {
+struct renderEntity_t {
 	idRenderModel *hModel; // this can only be null if callback is set
 
 	int entityNum;
@@ -147,7 +146,7 @@ typedef struct renderEntity_s {
 	class idUserInterface *gui[MAX_RENDERENTITY_GUI];
 
 	// any remote camera surfaces will use this
-	struct renderView_s *remoteRenderView;
+	struct renderView_t *remoteRenderView;
 
 	int numJoints;
 
@@ -178,9 +177,9 @@ typedef struct renderEntity_s {
 	int forceUpdate;
 	int timeGroup;
 	int xrayIndex;
-} renderEntity_t;
+};
 
-typedef struct renderLight_s {
+struct renderLight_t {
 	idMat3 axis; // rotation vectors, must be unit length
 	idVec3 origin;
 
@@ -238,9 +237,9 @@ typedef struct renderLight_s {
 
 	// for shader sound tables, allowing effects to vary with sounds
 	idSoundEmitter *referenceSound;
-} renderLight_t;
+};
 
-typedef struct renderView_s {
+struct renderView_t {
 	// player views will set this to a non-zero integer for model suppress /
 	// allow subviews (mirrors, cameras, etc) will always clear it to zero
 	int viewID;
@@ -265,37 +264,37 @@ typedef struct renderView_s {
 	// can be used in any way by shader
 	float             shaderParms[MAX_GLOBAL_SHADER_PARMS];
 	const idMaterial *globalMaterial; // used to override everything draw
-} renderView_t;
+};
 
 // exitPortal_t is returned by idRenderWorld::GetPortal()
-typedef struct {
+struct exitPortal_t {
 	int areas[2]; // areas connected by this portal
 
 	// winding points have counter clockwise ordering seen from areas[0]
 	const idWinding *w;
 	int              blockingBits; // PS_BLOCK_VIEW, PS_BLOCK_AIR, etc
 	qhandle_t        portalHandle;
-} exitPortal_t;
+};
 
 // guiPoint_t is returned by idRenderWorld::GuiTrace()
-typedef struct {
+struct guiPoint_t {
 	float x, y;  // 0.0 to 1.0 range if trace hit a gui, otherwise -1
 	int   guiId; // id of gui ( 0, 1, or 2 ) that the trace happened against
-} guiPoint_t;
+};
 
 // modelTrace_t is for tracing vs. visual geometry
-typedef struct modelTrace_s {
+struct modelTrace_t {
 	float                 fraction; // fraction of trace completed
 	idVec3                point;    // end point of trace in global space
 	idVec3                normal; // hit triangle normal vector in global space
 	const idMaterial     *material;    // material of hit surface
 	const renderEntity_t *entity;      // render entity that was hit
 	int                   jointNumber; // md5 joint nearest to the hit triangle
-} modelTrace_t;
+};
 
 static const int NUM_PORTAL_ATTRIBUTES = 3;
 
-typedef enum {
+enum portalConnection_t {
 	PS_BLOCK_NONE = 0,
 
 	PS_BLOCK_VIEW = 1,
@@ -303,11 +302,11 @@ typedef enum {
 	PS_BLOCK_AIR = 4,      // windows between pressurized and unpresurized areas
 
 	PS_BLOCK_ALL = ( 1 << NUM_PORTAL_ATTRIBUTES ) - 1
-} portalConnection_t;
+};
 
 class idRenderWorld {
 public:
-	virtual ~idRenderWorld() {};
+	virtual ~idRenderWorld() = default;
 
 	// The same render world can be reinitialized as often as desired
 	// a NULL or empty mapName will create an empty, single area world
@@ -381,7 +380,7 @@ public:
 	//-------------- Portal Area Information -----------------
 
 	// returns the number of portals
-	virtual int NumPortals( void ) const = 0;
+	virtual int NumPortals() const = 0;
 
 	// returns 0 if no portal contacts the bounds
 	// This is used by the game to identify portals that are contained
@@ -402,7 +401,7 @@ public:
 
 	// returns the number of portal areas in a map, so game code can build
 	// information tables for the different areas
-	virtual int NumAreas( void ) const = 0;
+	virtual int NumAreas() const = 0;
 
 	// Will return -1 if the point is not in an area, otherwise
 	// it will return 0 <= value < NumAreas()
@@ -502,5 +501,3 @@ public:
 		const idVec4 &color, const idMat3 &viewAxis, const int align = 1,
 		const int lifetime = 0, bool depthTest = false ) = 0;
 };
-
-#endif /* !__RENDERWORLD_H__ */

@@ -33,8 +33,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 #include <sys/types.h>
 #include <sys/stat.h>
-#include <errno.h>
-#include <stdio.h>
+#include <cerrno>
+#include <cstdio>
 #include <dirent.h>
 #include <unistd.h>
 #include <sys/mman.h>
@@ -159,7 +159,7 @@ xthreadInfo *g_threads[MAX_THREADS];
 
 int g_thread_count = 0;
 
-typedef void *( *pthread_function_t )( void * );
+using pthread_function_t = void *(*)( void * );
 
 /*
 ==================
@@ -202,19 +202,19 @@ void Sys_DestroyThread( xthreadInfo &info ) {
 	if ( pthread_cancel( (pthread_t)info.threadHandle ) != 0 ) {
 		common->Error( "ERROR: pthread_cancel %s failed\n", info.name );
 	}
-	if ( pthread_join( (pthread_t)info.threadHandle, NULL ) != 0 ) {
+	if ( pthread_join( (pthread_t)info.threadHandle, nullptr ) != 0 ) {
 		common->Error( "ERROR: pthread_join %s failed\n", info.name );
 	}
 	info.threadHandle = 0;
 	Sys_EnterCriticalSection();
 	for ( int i = 0; i < g_thread_count; i++ ) {
 		if ( &info == g_threads[i] ) {
-			g_threads[i] = NULL;
+			g_threads[i] = nullptr;
 			int j;
 			for ( j = i + 1; j < g_thread_count; j++ ) {
 				g_threads[j - 1] = g_threads[j];
 			}
-			g_threads[j - 1] = NULL;
+			g_threads[j - 1] = nullptr;
 			g_thread_count--;
 			break;
 		}
@@ -262,7 +262,7 @@ Posix_StartAsyncThread
 */
 void Posix_StartAsyncThread() {
 	if ( asyncThread.threadHandle == 0 ) {
-		Sys_CreateThread( Sys_AsyncThread, NULL, THREAD_NORMAL, asyncThread,
+		Sys_CreateThread( Sys_AsyncThread, nullptr, THREAD_NORMAL, asyncThread,
 			"Async", g_threads, &g_thread_count );
 	} else {
 		common->Printf( "Async thread already running\n" );
@@ -289,13 +289,13 @@ void Posix_InitPThreads() {
 
 	// init event sleep/triggers
 	for ( i = 0; i < MAX_TRIGGER_EVENTS; i++ ) {
-		pthread_cond_init( &event_cond[i], NULL );
+		pthread_cond_init( &event_cond[i], nullptr );
 		signaled[i] = false;
 		waiting[i] = false;
 	}
 
 	// init threads table
 	for ( i = 0; i < MAX_THREADS; i++ ) {
-		g_threads[i] = NULL;
+		g_threads[i] = nullptr;
 	}
 }

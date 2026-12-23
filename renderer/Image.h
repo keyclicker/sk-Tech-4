@@ -32,6 +32,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
+#pragma once
+
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 /*
@@ -46,11 +48,11 @@ No texture is ever used that does not have a corresponding idImage.
 ====================================================================
 */
 
-typedef enum {
+enum imageState_t {
 	IS_UNLOADED, // no backend image
 	IS_PARTIAL,  // has a backend image and the low mip levels loaded
 	IS_LOADED    // has a backend image and the full mip hierarchy
-} imageState_t;
+};
 
 static const int MAX_TEXTURE_LEVELS = 14;
 
@@ -82,7 +84,7 @@ const unsigned int DDSF_MIPMAP = 0x00400000l;
 #define DDS_MAKEFOURCC( a, b, c, d ) \
 	( ( a ) | ( ( b ) << 8 ) | ( ( c ) << 16 ) | ( ( d ) << 24 ) )
 
-typedef struct {
+struct ddsFilePixelFormat_t {
 	unsigned int dwSize;
 	unsigned int dwFlags;
 	unsigned int dwFourCC;
@@ -91,9 +93,9 @@ typedef struct {
 	unsigned int dwGBitMask;
 	unsigned int dwBBitMask;
 	unsigned int dwABitMask;
-} ddsFilePixelFormat_t;
+};
 
-typedef struct {
+struct ddsFileHeader_t {
 	unsigned int         dwSize;
 	unsigned int         dwFlags;
 	unsigned int         dwHeight;
@@ -106,33 +108,33 @@ typedef struct {
 	unsigned int         dwCaps1;
 	unsigned int         dwCaps2;
 	unsigned int         dwReserved2[3];
-} ddsFileHeader_t;
+};
 
 // increasing numeric values imply more information is stored
-typedef enum {
+enum textureDepth_t {
 	TD_SPECULAR,    // may be compressed, and always zeros the alpha channel
 	TD_DIFFUSE,     // may be compressed
 	TD_DEFAULT,     // will use compressed formats when possible
 	TD_BUMP,        // may be compressed with 8 bit lookup
 	TD_HIGH_QUALITY // either 32 bit or a component format, no loss at all
-} textureDepth_t;
+};
 
-typedef enum {
+enum textureType_t {
 	TT_DISABLED,
 	TT_2D,
 	TT_3D,
 	TT_CUBIC,
 	TT_RECT
-} textureType_t;
+};
 
-typedef enum {
+enum cubeFiles_t {
 	CF_2D,     // not a cube map
 	CF_NATIVE, // _px, _nx, _py, etc, directly sent to the backend
 
 	// _forward, _back, etc, rotated and flipped as needed before sending to the
 	// backend
 	CF_CAMERA
-} cubeFiles_t;
+};
 
 // How a backend should keep an image. One that lacks a format takes RGBA8
 // instead: it reads the same, if alpha is set to 1 for the opaque ones.
@@ -286,18 +288,18 @@ public:
 };
 
 ID_INLINE idImage::idImage() {
-	backendImage = NULL;
-	partialImage = NULL;
+	backendImage = nullptr;
+	partialImage = nullptr;
 	type = TT_DISABLED;
 	isPartialImage = false;
 	frameUsed = 0;
 	classification = 0;
 	backgroundLoadInProgress = false;
 	bgl.opcode = DLTYPE_FILE;
-	bgl.f = NULL;
-	bglNext = NULL;
+	bgl.f = nullptr;
+	bglNext = nullptr;
 	imgName[0] = '\0';
-	generatorFunction = NULL;
+	generatorFunction = nullptr;
 	allowDownSize = false;
 	filter = TF_DEFAULT;
 	repeat = TR_REPEAT;
@@ -311,8 +313,8 @@ ID_INLINE idImage::idImage() {
 	bindCount = 0;
 	uploadWidth = uploadHeight = uploadDepth = 0;
 	format = imageFormat_t::NONE;
-	cacheUsagePrev = cacheUsageNext = NULL;
-	hashNext = NULL;
+	cacheUsagePrev = cacheUsageNext = nullptr;
+	hashNext = nullptr;
 	isMonochrome = false;
 	refCount = 0;
 }
@@ -551,5 +553,5 @@ IMAGEPROGRAM
 */
 
 void R_LoadImageProgram( const char *name, byte **pic, int *width, int *height,
-	ID_TIME_T *timestamp, textureDepth_t *depth = NULL );
+	ID_TIME_T *timestamp, textureDepth_t *depth = nullptr );
 const char *R_ParsePastImageProgram( idLexer &src );

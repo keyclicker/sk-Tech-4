@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MULTIPLAYERGAME_H__
-#define __MULTIPLAYERGAME_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -49,7 +48,7 @@ class idPlayer;
 class idItemTeam;
 #endif
 
-typedef enum {
+enum gameType_t {
 	GAME_SP,
 	GAME_DM,
 	GAME_TOURNEY,
@@ -59,28 +58,28 @@ typedef enum {
 	GAME_CTF,
 	GAME_COUNT,
 #endif
-} gameType_t;
+};
 
 #ifdef _D3XP
 
 // Used by the UI
-typedef enum {
+enum flagStatus_t {
 	FLAGSTATUS_INBASE = 0,
 	FLAGSTATUS_TAKEN = 1,
 	FLAGSTATUS_STRAY = 2,
 	FLAGSTATUS_NONE = 3
-} flagStatus_t;
+};
 
 #endif
 
-typedef enum {
+enum playerVote_t {
 	PLAYER_VOTE_NONE,
 	PLAYER_VOTE_NO,
 	PLAYER_VOTE_YES,
 	PLAYER_VOTE_WAIT // mark a player allowed to vote
-} playerVote_t;
+};
 
-typedef struct mpPlayerState_s {
+struct mpPlayerState_t {
 	int          ping;          // player ping
 	int          fragCount;     // kills
 	int          teamFragCount; // team kills
@@ -91,7 +90,7 @@ typedef struct mpPlayerState_s {
 	// the scoreboard gui
 	bool scoreBoardUp;
 	bool ingame;
-} mpPlayerState_t;
+};
 
 const int NUM_CHAT_NOTIFY = 5;
 const int CHAT_FADE_TIME = 400;
@@ -110,12 +109,12 @@ const int MP_PLAYER_MAXPING = 999;
 const int MP_CTF_MAXPOINTS = 25;
 #endif
 
-typedef struct mpChatLine_s {
+struct mpChatLine_t {
 	idStr line;
 	short fade; // starts high and decreases, line is removed once reached 0
-} mpChatLine_t;
+};
 
-typedef enum {
+enum snd_evt_t {
 	SND_YOUWIN = 0,
 	SND_YOULOSE,
 	SND_FIGHT,
@@ -136,22 +135,22 @@ typedef enum {
 	SND_FLAG_DROPPED_THEIRS,
 #endif
 	SND_COUNT
-} snd_evt_t;
+};
 
 class idMultiplayerGame {
 public:
 	idMultiplayerGame();
 
-	void Shutdown( void );
+	void Shutdown();
 
 	// resets everything and prepares for a match
-	void Reset( void );
+	void Reset();
 
 	// setup local data for a new player
 	void SpawnPlayer( int clientNum );
 
 	// checks rules and updates state of the mp game
-	void Run( void );
+	void Run();
 
 	// draws mp hud, scoredboard, etc..
 	bool Draw( int clientNum );
@@ -165,16 +164,16 @@ public:
 	void AddChatLine( const char *fmt, ... )
 		id_attribute( ( format( printf, 2, 3 ) ) );
 
-	void UpdateMainGui( void );
-	idUserInterface *StartMenu( void );
+	void UpdateMainGui();
+	idUserInterface *StartMenu();
 	const char *HandleGuiCommands( const char *menuCommand );
-	void SetMenuSkin( void );
+	void SetMenuSkin();
 
 	void WriteToSnapshot( idBitMsgDelta &msg ) const;
 	void ReadFromSnapshot( const idBitMsgDelta &msg );
 
 	// game state
-	typedef enum {
+	enum gameState_t {
 		INACTIVE = 0, // not running
 		WARMUP,       // warming up
 		COUNTDOWN,    // post warmup pre-game
@@ -187,19 +186,20 @@ public:
 
 		NEXTGAME,
 		STATE_COUNT
-	} gameState_t;
+	};
 	static const char *GameStateStrings[STATE_COUNT];
-	idMultiplayerGame::gameState_t GetGameState( void ) const;
+	idMultiplayerGame::gameState_t GetGameState() const;
 
 	static const char *GlobalSoundStrings[SND_COUNT];
-	void PlayGlobalSound( int to, snd_evt_t evt, const char *shader = NULL );
+	void PlayGlobalSound( int to, snd_evt_t evt, const char *shader = nullptr );
 #ifdef _D3XP
 	// sound that's sent only to member of toTeam team
-	void PlayTeamSound( int toTeam, snd_evt_t evt, const char *shader = NULL );
+	void PlayTeamSound(
+		int toTeam, snd_evt_t evt, const char *shader = nullptr );
 #endif
 
 	// more compact than a chat line
-	typedef enum {
+	enum msg_evt_t {
 		MSG_SUICIDE = 0,
 		MSG_KILLED,
 		MSG_KILLEDTEAM,
@@ -226,7 +226,7 @@ public:
 
 #endif
 		MSG_COUNT
-	} msg_evt_t;
+	};
 	void PrintMessageEvent(
 		int to, msg_evt_t evt, int parm1 = -1, int parm2 = -1 );
 
@@ -237,7 +237,7 @@ public:
 	static void VoiceChat_f( const idCmdArgs &args );
 	static void VoiceChatTeam_f( const idCmdArgs &args );
 
-	typedef enum {
+	enum vote_flags_t {
 		VOTE_RESTART = 0,
 		VOTE_TIMELIMIT,
 		VOTE_FRAGLIMIT,
@@ -248,15 +248,15 @@ public:
 		VOTE_NEXTMAP,
 		VOTE_COUNT,
 		VOTE_NONE
-	} vote_flags_t;
+	};
 
-	typedef enum {
+	enum vote_result_t {
 		VOTE_UPDATE,
 		VOTE_FAILED,
 		VOTE_PASSED, // passed, but no reset yet
 		VOTE_ABORTED,
 		VOTE_RESET // tell clients to reset vote state
-	} vote_result_t;
+	};
 
 	static void Vote_f( const idCmdArgs &args );
 	static void CallVote_f( const idCmdArgs &args );
@@ -267,26 +267,26 @@ public:
 		int clientNum, vote_flags_t voteIndex, const char *voteValue );
 	void ClientUpdateVote( vote_result_t result, int yesCount, int noCount );
 	void CastVote( int clientNum, bool vote );
-	void ExecuteVote( void );
+	void ExecuteVote();
 
 	void WantKilled( int clientNum );
-	int NumActualClients( bool countSpectators, int *teamcount = NULL );
+	int NumActualClients( bool countSpectators, int *teamcount = nullptr );
 	void DropWeapon( int clientNum );
-	void MapRestart( void );
+	void MapRestart();
 	// called by idPlayer whenever it detects a team change (init or switch)
 	void SwitchToTeam( int clientNum, int oldteam, int newteam );
-	bool IsPureReady( void ) const;
+	bool IsPureReady() const;
 	void ProcessChatMessage( int clientNum, bool team, const char *name,
 		const char *text, const char *sound );
 	void ProcessVoiceChat( int clientNum, bool team, int index );
 
-	void Precache( void );
+	void Precache();
 
 	// throttle UI switch rates
-	void ThrottleUserInfo( void );
-	void ToggleSpectate( void );
-	void ToggleReady( void );
-	void ToggleTeam( void );
+	void ThrottleUserInfo();
+	void ToggleSpectate();
+	void ToggleReady();
+	void ToggleTeam();
 
 	void ClearFrags( int clientNum );
 
@@ -301,10 +301,10 @@ public:
 
 	void ServerClientConnect( int clientNum );
 #ifdef _D3XP
-	void ClearHUDStatus( void );
+	void ClearHUDStatus();
 	int GetFlagPoints( int team ); // Team points in CTF
 	void SetFlagMsg( bool b );     // allow flag event messages to be sent
-	bool IsFlagMsgOn( void );      // should flag event messages go through?
+	bool IsFlagMsgOn();            // should flag event messages go through?
 
 	int player_red_flag;  // Ent num of red flag carrier for HUD
 	int player_blue_flag; // Ent num of blue flag carrier for HUD
@@ -396,7 +396,6 @@ private:
 	const char *gameTypeVoteMap[GAME_COUNT];
 #endif
 
-private:
 	void UpdatePlayerRanks();
 
 	// updates the passed gui with current score information
@@ -408,55 +407,55 @@ private:
 #endif
 	void DrawScoreBoard( idPlayer *player );
 	void UpdateHud( idPlayer *player, idUserInterface *hud );
-	bool Warmup( void );
-	void CheckVote( void );
-	bool AllPlayersReady( void );
-	idPlayer *FragLimitHit( void );
-	idPlayer *FragLeader( void );
-	bool TimeLimitHit( void );
+	bool Warmup();
+	void CheckVote();
+	bool AllPlayersReady();
+	idPlayer *FragLimitHit();
+	idPlayer *FragLeader();
+	bool TimeLimitHit();
 #ifdef _D3XP
-	bool PointLimitHit( void );
+	bool PointLimitHit();
 	// return team with most points
-	int WinningTeam( void );
+	int WinningTeam();
 #endif
-	void NewState( gameState_t news, idPlayer *player = NULL );
+	void NewState( gameState_t news, idPlayer *player = nullptr );
 	void UpdateWinsLosses( idPlayer *winner );
 	// fill any empty tourney slots based on the current tourney ranks
-	void FillTourneySlots( void );
-	void CycleTourneyPlayers( void );
+	void FillTourneySlots();
+	void CycleTourneyPlayers();
 	// walk through the tourneyRank to build a wait list for the clients
-	void UpdateTourneyLine( void );
-	const char *GameTime( void );
-	void Clear( void );
-	bool EnoughClientsToPlay( void );
-	void ClearChatData( void );
-	void DrawChat( void );
+	void UpdateTourneyLine();
+	const char *GameTime();
+	void Clear();
+	bool EnoughClientsToPlay();
+	void ClearChatData();
+	void DrawChat();
 	// go through the clients, and see if they want to be respawned, and if the
 	// game allows it called during normal gameplay for death -> respawn cycles
 	// and for a spectator who want back in the game (see param)
-	void CheckRespawns( idPlayer *spectator = NULL );
+	void CheckRespawns( idPlayer *spectator = nullptr );
 	void ForceReady();
 	// when clients disconnect or join spectate during game, check if we need to
 	// end the game
-	void CheckAbortGame( void );
+	void CheckAbortGame();
 	void MessageMode( const idCmdArgs &args );
-	void DisableMenu( void );
-	void SetMapShot( void );
+	void DisableMenu();
+	void SetMapShot();
 	// scores in TDM
 	void TeamScore( int entityNumber, int team, int delta );
 	void VoiceChat( const idCmdArgs &args, bool team );
-	void DumpTourneyLine( void );
-	void SuddenRespawn( void );
+	void DumpTourneyLine();
+	void SuddenRespawn();
 
 #ifdef _D3XP
-	void FindTeamFlags( void );
+	void FindTeamFlags();
 #endif
 
 public:
-	void ClearGuis( void );
+	void ClearGuis();
 
-	bool IsGametypeFlagBased( void );
-	bool IsGametypeTeamBased( void );
+	bool IsGametypeFlagBased();
+	bool IsGametypeTeamBased();
 
 #ifdef _D3XP
 	idItemTeam *GetTeamFlag( int team );
@@ -465,7 +464,7 @@ public:
 	void PlayerScoreCTF( int playerIdx, int delta );
 	// returns entityNum to team flag carrier, -1 if no flag carrier
 	int GetFlagCarrier( int team );
-	void UpdateScoreboardFlagStatus( void );
+	void UpdateScoreboardFlagStatus();
 
 	void SetBestGametype( const char *map );
 	void ReloadScoreboard();
@@ -474,12 +473,12 @@ public:
 #endif
 };
 
-ID_INLINE idMultiplayerGame::gameState_t idMultiplayerGame::GetGameState(
-	void ) const {
+ID_INLINE idMultiplayerGame::gameState_t idMultiplayerGame::GetGameState()
+	const {
 	return gameState;
 }
 
-ID_INLINE bool idMultiplayerGame::IsPureReady( void ) const {
+ID_INLINE bool idMultiplayerGame::IsPureReady() const {
 	return pureReady;
 }
 
@@ -490,5 +489,3 @@ ID_INLINE void idMultiplayerGame::ClearFrags( int clientNum ) {
 ID_INLINE bool idMultiplayerGame::IsInGame( int clientNum ) {
 	return playerState[clientNum].ingame;
 }
-
-#endif /* !__MULTIPLAYERGAME_H__ */

@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -67,34 +66,34 @@ const int   MAX_OBSTACLES = 256;
 const int   MAX_PATH_NODES = 256;
 const int   MAX_OBSTACLE_PATH = 64;
 
-typedef struct obstacle_s {
+struct obstacle_t {
 	idVec2      bounds[2];
 	idWinding2D winding;
 	idEntity   *entity;
-} obstacle_t;
+};
 
-typedef struct pathNode_s {
-	int                dir;
-	idVec2             pos;
-	idVec2             delta;
-	float              dist;
-	int                obstacle;
-	int                edgeNum;
-	int                numNodes;
-	struct pathNode_s *parent;
-	struct pathNode_s *children[2];
-	struct pathNode_s *next;
+struct pathNode_t {
+	int         dir;
+	idVec2      pos;
+	idVec2      delta;
+	float       dist;
+	int         obstacle;
+	int         edgeNum;
+	int         numNodes;
+	pathNode_t *parent;
+	pathNode_t *children[2];
+	pathNode_t *next;
 	void Init();
-} pathNode_t;
+};
 
-void pathNode_s::Init() {
+void pathNode_t::Init() {
 	dir = 0;
 	pos.Zero();
 	delta.Zero();
 	obstacle = -1;
 	edgeNum = -1;
 	numNodes = 0;
-	parent = children[0] = children[1] = next = NULL;
+	parent = children[0] = children[1] = next = nullptr;
 }
 
 idBlockAlloc<pathNode_t, 128> pathNodeAllocator;
@@ -197,13 +196,14 @@ void GetPointOutsideObstacles( const obstacle_t *obstacles,
 			bestEdgeNum = i;
 		}
 		// if this is a wall always try to pop out at the first edge
-		if ( obstacles[bestObstacle].entity == NULL ) {
+		if ( obstacles[bestObstacle].entity == nullptr ) {
 			break;
 		}
 	}
 
-	if ( i == 0 )
+	if ( i == 0 ) {
 		return;
+	}
 
 	newPoint = point - ( bestd + PUSH_OUTSIDE_OBSTACLES ) * bestPlane.ToVec2();
 	if ( PointInsideObstacle( obstacles, numObstacles, newPoint ) == -1 ) {
@@ -514,7 +514,7 @@ int GetObstacles( const idPhysics *physics, const idAAS *aas,
 				obstacle.winding[0] += edgeDir;
 			}
 			obstacle.winding.GetBounds( obstacle.bounds );
-			obstacle.entity = NULL;
+			obstacle.entity = nullptr;
 
 			memcpy( lastVerts, verts, sizeof( lastVerts ) );
 			lastEdgeNormal = edgeNormal;
@@ -596,7 +596,7 @@ bool GetPathNodeDelta( pathNode_t *node, const obstacle_t *obstacles,
 	numPoints = obstacles[node->obstacle].winding.GetNumPoints();
 
 	// get delta along the current edge
-	while ( 1 ) {
+	while ( true ) {
 		edgeNum = ( node->edgeNum + node->dir ) % numPoints;
 		node->delta = obstacles[node->obstacle].winding[edgeNum] - node->pos;
 		if ( node->delta.LengthSqr() > 0.01f ) {
@@ -699,7 +699,7 @@ pathNode_t *BuildPathTree( const obstacle_t *obstacles, int numObstacles,
 		if ( GetFirstBlockingObstacle( obstacles, numObstacles, node->obstacle,
 				 node->pos, node->delta, blockingScale, blockingObstacle,
 				 blockingEdgeNum ) ) {
-			if ( path.firstObstacle == NULL ) {
+			if ( path.firstObstacle == nullptr ) {
 				path.firstObstacle = obstacles[blockingObstacle].entity;
 			}
 
@@ -809,7 +809,7 @@ void PrunePathTree( pathNode_t *root, const idVec2 &seekPos ) {
 			for ( i = 0; i < 2; i++ ) {
 				if ( bestNode->children[i] ) {
 					FreePathTree_r( bestNode->children[i] );
-					bestNode->children[i] = NULL;
+					bestNode->children[i] = nullptr;
 				}
 			}
 
@@ -990,7 +990,7 @@ bool FindOptimalPath( const pathNode_t *root, const obstacle_t *obstacles,
 	}
 
 	if ( !pathToGoalExists ) {
-		if ( root->children[0] != NULL ) {
+		if ( root->children[0] != nullptr ) {
 			seekPos.ToVec2() = root->children[0]->pos;
 		} else {
 			seekPos.ToVec2() = root->pos;
@@ -1034,11 +1034,11 @@ bool idAI::FindPathAroundObstacles( const idPhysics *physics, const idAAS *aas,
 	bool        pathToGoalExists;
 
 	path.seekPos = seekPos;
-	path.firstObstacle = NULL;
+	path.firstObstacle = nullptr;
 	path.startPosOutsideObstacles = startPos;
-	path.startPosObstacle = NULL;
+	path.startPosObstacle = nullptr;
 	path.seekPosOutsideObstacles = seekPos;
-	path.seekPosObstacle = NULL;
+	path.seekPosObstacle = nullptr;
 
 	if ( !aas ) {
 		return true;
@@ -1060,14 +1060,14 @@ bool idAI::FindPathAroundObstacles( const idPhysics *physics, const idAAS *aas,
 
 	// get a source position outside the obstacles
 	GetPointOutsideObstacles( obstacles, numObstacles,
-		path.startPosOutsideObstacles.ToVec2(), &insideObstacle, NULL );
+		path.startPosOutsideObstacles.ToVec2(), &insideObstacle, nullptr );
 	if ( insideObstacle != -1 ) {
 		path.startPosObstacle = obstacles[insideObstacle].entity;
 	}
 
 	// get a goal position outside the obstacles
 	GetPointOutsideObstacles( obstacles, numObstacles,
-		path.seekPosOutsideObstacles.ToVec2(), &insideObstacle, NULL );
+		path.seekPosOutsideObstacles.ToVec2(), &insideObstacle, nullptr );
 	if ( insideObstacle != -1 ) {
 		path.seekPosObstacle = obstacles[insideObstacle].entity;
 	}
@@ -1112,7 +1112,7 @@ bool idAI::FindPathAroundObstacles( const idPhysics *physics, const idAAS *aas,
 idAI::FreeObstacleAvoidanceNodes
 ============
 */
-void idAI::FreeObstacleAvoidanceNodes( void ) {
+void idAI::FreeObstacleAvoidanceNodes() {
 	pathNodeAllocator.Shutdown();
 }
 
@@ -1130,12 +1130,12 @@ void idAI::FreeObstacleAvoidanceNodes( void ) {
 const float OVERCLIP = 1.001f;
 const int   MAX_FRAME_SLIDE = 5;
 
-typedef struct pathTrace_s {
+struct pathTrace_t {
 	float           fraction;
 	idVec3          endPos;
 	idVec3          normal;
 	const idEntity *blockingEntity;
-} pathTrace_t;
+};
 
 /*
 ============
@@ -1145,7 +1145,7 @@ PathTrace
 ============
 */
 bool PathTrace( const idEntity *ent, const idAAS *aas, const idVec3 &start,
-	const idVec3 &end, int stopEvent, struct pathTrace_s &trace,
+	const idVec3 &end, int stopEvent, struct pathTrace_t &trace,
 	predictedPath_t &path ) {
 	trace_t    clipTrace;
 	aasTrace_t aasTrace;
@@ -1228,7 +1228,7 @@ bool PathTrace( const idEntity *ent, const idAAS *aas, const idVec3 &start,
 	}
 
 	if ( trace.fraction >= 1.0f ) {
-		trace.blockingEntity = NULL;
+		trace.blockingEntity = nullptr;
 	}
 
 	return false;
@@ -1271,7 +1271,7 @@ bool idAI::PredictPath( const idEntity *ent, const idAAS *aas,
 	path.endNormal.Zero();
 	path.endEvent = 0;
 	path.endTime = 0;
-	path.blockingEntity = NULL;
+	path.blockingEntity = nullptr;
 
 	curStart = start;
 	curVelocity = velocity;
@@ -1417,10 +1417,10 @@ Ballistics
   also get the time it takes for the projectile to arrive at the target
 =====================
 */
-typedef struct ballistics_s {
+struct ballistics_t {
 	float angle; // angle in degrees in the range [-180, 180]
 	float time;  // time it takes before the projectile arrives
-} ballistics_t;
+};
 
 static int Ballistics( const idVec3 &start, const idVec3 &end, float speed,
 	float gravity, ballistics_t bal[2] ) {

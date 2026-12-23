@@ -33,14 +33,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 /*
 =================
 idDeclPDA::Size
 =================
 */
-size_t idDeclPDA::Size( void ) const {
+size_t idDeclPDA::Size() const {
 	return sizeof( idDeclPDA );
 }
 
@@ -49,7 +48,7 @@ size_t idDeclPDA::Size( void ) const {
 idDeclPDA::Print
 ===============
 */
-void idDeclPDA::Print( void ) const {
+void idDeclPDA::Print() const {
 	common->Printf( "Implement me\n" );
 }
 
@@ -58,7 +57,7 @@ void idDeclPDA::Print( void ) const {
 idDeclPDA::List
 ===============
 */
-void idDeclPDA::List( void ) const {
+void idDeclPDA::List() const {
 	common->Printf( "Implement me\n" );
 }
 
@@ -76,7 +75,7 @@ bool idDeclPDA::Parse( const char *text, const int textLength ) {
 	src.SkipUntilString( "{" );
 
 	// scan through, identifying each individual parameter
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -164,7 +163,7 @@ bool idDeclPDA::Parse( const char *text, const int textLength ) {
 idDeclPDA::DefaultDefinition
 ===================
 */
-const char *idDeclPDA::DefaultDefinition( void ) const {
+const char *idDeclPDA::DefaultDefinition() const {
 	return "{\n"
 		   "\t"
 		   "name  \"default pda\"\n"
@@ -176,7 +175,7 @@ const char *idDeclPDA::DefaultDefinition( void ) const {
 idDeclPDA::FreeData
 ===================
 */
-void idDeclPDA::FreeData( void ) {
+void idDeclPDA::FreeData() {
 	videos.Clear();
 	audios.Clear();
 	emails.Clear();
@@ -190,10 +189,10 @@ idDeclPDA::AddVideo
 =================
 */
 void idDeclPDA::AddVideo( const char *name, bool unique ) const {
-	if ( unique && ( videos.Find( name ) != NULL ) ) {
+	if ( unique && ( videos.Find( name ) != nullptr ) ) {
 		return;
 	}
-	if ( declManager->FindType( DECL_VIDEO, name, false ) == NULL ) {
+	if ( declManager->FindType( DECL_VIDEO, name, false ) == nullptr ) {
 		common->Printf( "Video %s not found\n", name );
 		return;
 	}
@@ -206,10 +205,10 @@ idDeclPDA::AddAudio
 =================
 */
 void idDeclPDA::AddAudio( const char *name, bool unique ) const {
-	if ( unique && ( audios.Find( name ) != NULL ) ) {
+	if ( unique && ( audios.Find( name ) != nullptr ) ) {
 		return;
 	}
-	if ( declManager->FindType( DECL_AUDIO, name, false ) == NULL ) {
+	if ( declManager->FindType( DECL_AUDIO, name, false ) == nullptr ) {
 		common->Printf( "Audio log %s not found\n", name );
 		return;
 	}
@@ -222,10 +221,10 @@ idDeclPDA::AddEmail
 =================
 */
 void idDeclPDA::AddEmail( const char *name, bool unique ) const {
-	if ( unique && ( emails.Find( name ) != NULL ) ) {
+	if ( unique && ( emails.Find( name ) != nullptr ) ) {
 		return;
 	}
-	if ( declManager->FindType( DECL_EMAIL, name, false ) == NULL ) {
+	if ( declManager->FindType( DECL_EMAIL, name, false ) == nullptr ) {
 		common->Printf( "Email %s not found\n", name );
 		return;
 	}
@@ -266,7 +265,7 @@ void idDeclPDA::SetSecurity( const char *sec ) const {
 idDeclPDA::GetNumVideos
 =================
 */
-const int idDeclPDA::GetNumVideos() const {
+int idDeclPDA::GetNumVideos() const {
 	return videos.Num();
 }
 
@@ -275,7 +274,7 @@ const int idDeclPDA::GetNumVideos() const {
 idDeclPDA::GetNumAudios
 =================
 */
-const int idDeclPDA::GetNumAudios() const {
+int idDeclPDA::GetNumAudios() const {
 	return audios.Num();
 }
 
@@ -284,7 +283,7 @@ const int idDeclPDA::GetNumAudios() const {
 idDeclPDA::GetNumEmails
 =================
 */
-const int idDeclPDA::GetNumEmails() const {
+int idDeclPDA::GetNumEmails() const {
 	return emails.Num();
 }
 
@@ -298,7 +297,7 @@ const idDeclVideo *idDeclPDA::GetVideoByIndex( int index ) const {
 		return static_cast<const idDeclVideo *>(
 			declManager->FindType( DECL_VIDEO, videos[index], false ) );
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -311,7 +310,7 @@ const idDeclAudio *idDeclPDA::GetAudioByIndex( int index ) const {
 		return static_cast<const idDeclAudio *>(
 			declManager->FindType( DECL_AUDIO, audios[index], false ) );
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -324,7 +323,7 @@ const idDeclEmail *idDeclPDA::GetEmailByIndex( int index ) const {
 		return static_cast<const idDeclEmail *>(
 			declManager->FindType( DECL_EMAIL, emails[index], false ) );
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -332,7 +331,7 @@ const idDeclEmail *idDeclPDA::GetEmailByIndex( int index ) const {
 idDeclEmail::Size
 =================
 */
-size_t idDeclEmail::Size( void ) const {
+size_t idDeclEmail::Size() const {
 	return sizeof( idDeclEmail );
 }
 
@@ -341,7 +340,7 @@ size_t idDeclEmail::Size( void ) const {
 idDeclEmail::Print
 ===============
 */
-void idDeclEmail::Print( void ) const {
+void idDeclEmail::Print() const {
 	common->Printf( "Implement me\n" );
 }
 
@@ -350,7 +349,7 @@ void idDeclEmail::Print( void ) const {
 idDeclEmail::List
 ===============
 */
-void idDeclEmail::List( void ) const {
+void idDeclEmail::List() const {
 	common->Printf( "Implement me\n" );
 }
 
@@ -371,7 +370,7 @@ bool idDeclEmail::Parse( const char *_text, const int textLength ) {
 
 	text = "";
 	// scan through, identifying each individual parameter
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -435,7 +434,7 @@ bool idDeclEmail::Parse( const char *_text, const int textLength ) {
 idDeclEmail::DefaultDefinition
 ===================
 */
-const char *idDeclEmail::DefaultDefinition( void ) const {
+const char *idDeclEmail::DefaultDefinition() const {
 	return "{\n"
 		   "\t"
 		   "{\n"
@@ -455,14 +454,14 @@ const char *idDeclEmail::DefaultDefinition( void ) const {
 idDeclEmail::FreeData
 ===================
 */
-void idDeclEmail::FreeData( void ) {}
+void idDeclEmail::FreeData() {}
 
 /*
 =================
 idDeclVideo::Size
 =================
 */
-size_t idDeclVideo::Size( void ) const {
+size_t idDeclVideo::Size() const {
 	return sizeof( idDeclVideo );
 }
 
@@ -471,7 +470,7 @@ size_t idDeclVideo::Size( void ) const {
 idDeclVideo::Print
 ===============
 */
-void idDeclVideo::Print( void ) const {
+void idDeclVideo::Print() const {
 	common->Printf( "Implement me\n" );
 }
 
@@ -480,7 +479,7 @@ void idDeclVideo::Print( void ) const {
 idDeclVideo::List
 ===============
 */
-void idDeclVideo::List( void ) const {
+void idDeclVideo::List() const {
 	common->Printf( "Implement me\n" );
 }
 
@@ -500,7 +499,7 @@ bool idDeclVideo::Parse( const char *text, const int textLength ) {
 	src.SkipUntilString( "{" );
 
 	// scan through, identifying each individual parameter
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -554,7 +553,7 @@ bool idDeclVideo::Parse( const char *text, const int textLength ) {
 idDeclVideo::DefaultDefinition
 ===================
 */
-const char *idDeclVideo::DefaultDefinition( void ) const {
+const char *idDeclVideo::DefaultDefinition() const {
 	return "{\n"
 		   "\t"
 		   "{\n"
@@ -570,14 +569,14 @@ const char *idDeclVideo::DefaultDefinition( void ) const {
 idDeclVideo::FreeData
 ===================
 */
-void idDeclVideo::FreeData( void ) {}
+void idDeclVideo::FreeData() {}
 
 /*
 =================
 idDeclAudio::Size
 =================
 */
-size_t idDeclAudio::Size( void ) const {
+size_t idDeclAudio::Size() const {
 	return sizeof( idDeclAudio );
 }
 
@@ -586,7 +585,7 @@ size_t idDeclAudio::Size( void ) const {
 idDeclAudio::Print
 ===============
 */
-void idDeclAudio::Print( void ) const {
+void idDeclAudio::Print() const {
 	common->Printf( "Implement me\n" );
 }
 
@@ -595,7 +594,7 @@ void idDeclAudio::Print( void ) const {
 idDeclAudio::List
 ===============
 */
-void idDeclAudio::List( void ) const {
+void idDeclAudio::List() const {
 	common->Printf( "Implement me\n" );
 }
 
@@ -615,7 +614,7 @@ bool idDeclAudio::Parse( const char *text, const int textLength ) {
 	src.SkipUntilString( "{" );
 
 	// scan through, identifying each individual parameter
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -662,7 +661,7 @@ bool idDeclAudio::Parse( const char *text, const int textLength ) {
 idDeclAudio::DefaultDefinition
 ===================
 */
-const char *idDeclAudio::DefaultDefinition( void ) const {
+const char *idDeclAudio::DefaultDefinition() const {
 	return "{\n"
 		   "\t"
 		   "{\n"
@@ -678,4 +677,4 @@ const char *idDeclAudio::DefaultDefinition( void ) const {
 idDeclAudio::FreeData
 ===================
 */
-void idDeclAudio::FreeData( void ) {}
+void idDeclAudio::FreeData() {}

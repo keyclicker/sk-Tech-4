@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "snd_local.h"
 
@@ -43,15 +42,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 //       Then call Read() as needed.  Calling the destructor or Close()
 //       will close the file.
 //-----------------------------------------------------------------------------
-idWaveFile::idWaveFile( void ) {
+idWaveFile::idWaveFile() {
 	memset( &mpwfx, 0, sizeof( waveformatextensible_t ) );
-	mhmmio = NULL;
+	mhmmio = nullptr;
 	mdwSize = 0;
 	mseekBase = 0;
 	mbIsReadingFromMemory = false;
-	mpbData = NULL;
-	ogg = NULL;
-	oggData = NULL;
+	mpbData = nullptr;
+	ogg = nullptr;
+	oggData = nullptr;
 	isOgg = false;
 }
 
@@ -59,7 +58,7 @@ idWaveFile::idWaveFile( void ) {
 // Name: idWaveFile::~idWaveFile()
 // Desc: Destructs the class
 //-----------------------------------------------------------------------------
-idWaveFile::~idWaveFile( void ) {
+idWaveFile::~idWaveFile() {
 	Close();
 
 	if ( mbIsReadingFromMemory && mpbData ) {
@@ -76,10 +75,10 @@ idWaveFile::~idWaveFile( void ) {
 int idWaveFile::Open( const char *strFileName, waveformatex_t *pwfx ) {
 	mbIsReadingFromMemory = false;
 
-	mpbData = NULL;
+	mpbData = nullptr;
 	mpbDataCur = mpbData;
 
-	if ( strFileName == NULL ) {
+	if ( strFileName == nullptr ) {
 		return -1;
 	}
 
@@ -87,7 +86,7 @@ int idWaveFile::Open( const char *strFileName, waveformatex_t *pwfx ) {
 
 	// note: used to only check for .wav when making a build
 	name.SetFileExtension( ".ogg" );
-	if ( fileSystem->ReadFile( name, NULL, NULL ) != -1 ) {
+	if ( fileSystem->ReadFile( name, nullptr, nullptr ) != -1 ) {
 		return OpenOGG( name, pwfx );
 	}
 
@@ -99,7 +98,7 @@ int idWaveFile::Open( const char *strFileName, waveformatex_t *pwfx ) {
 		return -1;
 	}
 	if ( mhmmio->Length() <= 0 ) {
-		mhmmio = NULL;
+		mhmmio = nullptr;
 		return -1;
 	}
 	if ( ReadMMIO() != 0 ) {
@@ -151,7 +150,7 @@ int idWaveFile::OpenFromMemory(
 //       mhmmio must be valid before calling.  This function uses it to
 //       update mckRiff, and mpwfx.
 //-----------------------------------------------------------------------------
-int idWaveFile::ReadMMIO( void ) {
+int idWaveFile::ReadMMIO() {
 	mminfo_t        ckIn;          // chunk info. for general use.
 	pcmwaveformat_t pcmWaveFormat; // Temp PCM structure to load in.
 
@@ -212,20 +211,6 @@ int idWaveFile::ReadMMIO( void ) {
 		mpwfx.Format.cbSize = 0;
 	} else {
 		return -1; // we don't handle these (32 bit wavefiles, etc)
-#if 0
-		// Read in length of extra bytes.
-		word cbExtraBytes = 0L;
-		if( mhmmio->Read( (char*)&cbExtraBytes, sizeof(word) ) != sizeof(word) )
-			return -1;
-
-		mpwfx.Format.cbSize = cbExtraBytes;
-
-		// Now, read those extra bytes into the structure, if cbExtraAlloc != 0.
-		if( mhmmio->Read( (char*)(((byte*)&(mpwfx.Format.cbSize))+sizeof(word)), cbExtraBytes ) != cbExtraBytes ) {
-			memset( &mpwfx, 0, sizeof( waveformatextensible_t ) );
-			return -1;
-		}
-#endif
 	}
 
 	return 0;
@@ -236,11 +221,11 @@ int idWaveFile::ReadMMIO( void ) {
 // Desc: Resets the internal mck pointer so reading starts from the
 //       beginning of the file again
 //-----------------------------------------------------------------------------
-int idWaveFile::ResetFile( void ) {
+int idWaveFile::ResetFile() {
 	if ( mbIsReadingFromMemory ) {
 		mpbDataCur = mpbData;
 	} else {
-		if ( mhmmio == NULL ) {
+		if ( mhmmio == nullptr ) {
 			return -1;
 		}
 
@@ -279,11 +264,11 @@ int idWaveFile::ResetFile( void ) {
 //       Reset() is called.
 //-----------------------------------------------------------------------------
 int idWaveFile::Read( byte *pBuffer, int dwSizeToRead, int *pdwSizeRead ) {
-	if ( ogg != NULL ) {
+	if ( ogg != nullptr ) {
 		return ReadOGG( pBuffer, dwSizeToRead, pdwSizeRead );
 
 	} else if ( mbIsReadingFromMemory ) {
-		if ( mpbDataCur == NULL ) {
+		if ( mpbDataCur == nullptr ) {
 			return -1;
 		}
 		if ( (byte *)( mpbDataCur + dwSizeToRead )
@@ -293,17 +278,17 @@ int idWaveFile::Read( byte *pBuffer, int dwSizeToRead, int *pdwSizeRead ) {
 		SIMDProcessor->Memcpy( pBuffer, mpbDataCur, dwSizeToRead );
 		mpbDataCur += dwSizeToRead;
 
-		if ( pdwSizeRead != NULL ) {
+		if ( pdwSizeRead != nullptr ) {
 			*pdwSizeRead = dwSizeToRead;
 		}
 
 		return dwSizeToRead;
 
 	} else {
-		if ( mhmmio == NULL ) {
+		if ( mhmmio == nullptr ) {
 			return -1;
 		}
-		if ( pBuffer == NULL ) {
+		if ( pBuffer == nullptr ) {
 			return -1;
 		}
 
@@ -313,7 +298,7 @@ int idWaveFile::Read( byte *pBuffer, int dwSizeToRead, int *pdwSizeRead ) {
 			LittleRevBytes( pBuffer, 2, dwSizeToRead / 2 );
 		}
 
-		if ( pdwSizeRead != NULL ) {
+		if ( pdwSizeRead != nullptr ) {
 			*pdwSizeRead = dwSizeToRead;
 		}
 
@@ -325,13 +310,13 @@ int idWaveFile::Read( byte *pBuffer, int dwSizeToRead, int *pdwSizeRead ) {
 // Name: idWaveFile::Close()
 // Desc: Closes the wave file
 //-----------------------------------------------------------------------------
-int idWaveFile::Close( void ) {
-	if ( ogg != NULL ) {
+int idWaveFile::Close() {
+	if ( ogg != nullptr ) {
 		return CloseOGG();
 	}
-	if ( mhmmio != NULL ) {
+	if ( mhmmio != nullptr ) {
 		fileSystem->CloseFile( mhmmio );
-		mhmmio = NULL;
+		mhmmio = nullptr;
 	}
 	return 0;
 }
@@ -340,14 +325,14 @@ int idWaveFile::Close( void ) {
 // Name: idWaveFile::Seek()
 //-----------------------------------------------------------------------------
 int idWaveFile::Seek( int offset ) {
-	if ( ogg != NULL ) {
+	if ( ogg != nullptr ) {
 		common->FatalError( "idWaveFile::Seek: cannot seek on an OGG file\n" );
 
 	} else if ( mbIsReadingFromMemory ) {
 		mpbDataCur = mpbData + offset;
 
 	} else {
-		if ( mhmmio == NULL ) {
+		if ( mhmmio == nullptr ) {
 			return -1;
 		}
 

@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __QUEUE_H__
-#define __QUEUE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -44,15 +43,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #define idQueue( type, next ) \
-	idQueueTemplate<type, (int)&( ( (type *)NULL )->next )>
+	idQueueTemplate<type, (int)&( ( (type *)nullptr )->next )>
 
 template<class type, int nextOffset>
 class idQueueTemplate {
 public:
-	idQueueTemplate( void );
+	idQueueTemplate();
 
 	void Add( type *element );
-	type *Get( void );
+	type *Get();
 
 private:
 	type *first;
@@ -63,13 +62,13 @@ private:
 	( *( (type **)( ( (byte *)element ) + nextOffset ) ) )
 
 template<class type, int nextOffset>
-idQueueTemplate<type, nextOffset>::idQueueTemplate( void ) {
-	first = last = NULL;
+idQueueTemplate<type, nextOffset>::idQueueTemplate() {
+	first = last = nullptr;
 }
 
 template<class type, int nextOffset>
 void idQueueTemplate<type, nextOffset>::Add( type *element ) {
-	QUEUE_NEXT_PTR( element ) = NULL;
+	QUEUE_NEXT_PTR( element ) = nullptr;
 	if ( last ) {
 		QUEUE_NEXT_PTR( last ) = element;
 	} else {
@@ -79,18 +78,16 @@ void idQueueTemplate<type, nextOffset>::Add( type *element ) {
 }
 
 template<class type, int nextOffset>
-type *idQueueTemplate<type, nextOffset>::Get( void ) {
+type *idQueueTemplate<type, nextOffset>::Get() {
 	type *element;
 
 	element = first;
 	if ( element ) {
 		first = QUEUE_NEXT_PTR( first );
 		if ( last == element ) {
-			last = NULL;
+			last = nullptr;
 		}
-		QUEUE_NEXT_PTR( element ) = NULL;
+		QUEUE_NEXT_PTR( element ) = nullptr;
 	}
 	return element;
 }
-
-#endif /* !__QUEUE_H__ */

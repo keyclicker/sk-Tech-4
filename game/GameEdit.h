@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __GAME_EDIT_H__
-#define __GAME_EDIT_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -47,12 +46,12 @@ class idCursor3D : public idEntity {
 public:
 	CLASS_PROTOTYPE( idCursor3D );
 
-	idCursor3D( void );
-	~idCursor3D( void );
+	idCursor3D();
+	~idCursor3D() override;
 
-	void Spawn( void );
-	void Present( void );
-	void Think( void );
+	void Spawn();
+	void Present() override;
+	void Think() override;
 
 	idForce_Drag drag;
 	idVec3       draggedPosition;
@@ -68,16 +67,16 @@ public:
 
 class idDragEntity {
 public:
-	idDragEntity( void );
-	~idDragEntity( void );
+	idDragEntity();
+	~idDragEntity();
 
 	void Clear();
 	void Update( idPlayer *player );
 	void SetSelected( idEntity *ent );
-	idEntity *GetSelected( void ) const { return selected.GetEntity(); }
-	void DeleteSelected( void );
-	void BindSelected( void );
-	void UnbindSelected( void );
+	idEntity *GetSelected() const { return selected.GetEntity(); }
+	void DeleteSelected();
+	void BindSelected();
+	void UnbindSelected();
 
 private:
 	idEntityPtr<idEntity> dragEnt;          // entity being dragged
@@ -89,7 +88,7 @@ private:
 	idCursor3D           *cursor;           // cursor entity
 	idEntityPtr<idEntity> selected;         // last dragged entity
 
-	void StopDrag( void );
+	void StopDrag();
 };
 
 /*
@@ -99,27 +98,25 @@ private:
 
 ==============================================================================
 */
-typedef struct selectedTypeInfo_s {
+struct selectedTypeInfo_t {
 	idTypeInfo *typeInfo;
 	idStr       textKey;
-} selectedTypeInfo_t;
+};
 
 class idEditEntities {
 public:
-	idEditEntities( void );
+	idEditEntities();
 	bool SelectEntity(
 		const idVec3 &origin, const idVec3 &dir, const idEntity *skip );
 	void AddSelectedEntity( idEntity *ent );
 	void RemoveSelectedEntity( idEntity *ent );
-	void ClearSelectedEntities( void );
-	void DisplayEntities( void );
+	void ClearSelectedEntities();
+	void DisplayEntities();
 	bool EntityIsSelectable(
-		idEntity *ent, idVec4 *color = NULL, idStr *text = NULL );
+		idEntity *ent, idVec4 *color = nullptr, idStr *text = nullptr );
 
 private:
 	int                        nextSelectTime;
 	idList<selectedTypeInfo_t> selectableEntityClasses;
 	idList<idEntity *>         selectedEntities;
 };
-
-#endif /* !__GAME_EDIT_H__ */

@@ -1,5 +1,4 @@
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../../renderer/gl/gl_local.h"
 #include "sdl_local.h"
@@ -15,7 +14,7 @@
 ==============================================================================
 */
 
-static SDL_GLContext glContext = NULL;
+static SDL_GLContext glContext = nullptr;
 
 /*
 ================
@@ -103,10 +102,10 @@ bool GLimp_SetScreenParms( glimpParms_t parms ) {
 GLimp_Shutdown
 ================
 */
-void GLimp_Shutdown( void ) {
+void GLimp_Shutdown() {
 	if ( glContext ) {
 		SDL_GL_DestroyContext( glContext );
-		glContext = NULL;
+		glContext = nullptr;
 	}
 	SDLWindow_Destroy();
 }
@@ -116,7 +115,7 @@ void GLimp_Shutdown( void ) {
 GLimp_SwapBuffers
 ================
 */
-void GLimp_SwapBuffers( void ) {
+void GLimp_SwapBuffers() {
 	if ( r_swapInterval.IsModified() ) {
 		r_swapInterval.ClearModified();
 		SDL_GL_SetSwapInterval( r_swapInterval.GetInteger() );
@@ -129,7 +128,7 @@ void GLimp_SwapBuffers( void ) {
 GLimp_ActivateContext
 ================
 */
-void GLimp_ActivateContext( void ) {
+void GLimp_ActivateContext() {
 	SDL_GL_MakeCurrent( sdlWindow, glContext );
 }
 
@@ -138,6 +137,6 @@ void GLimp_ActivateContext( void ) {
 GLimp_DeactivateContext
 ================
 */
-void GLimp_DeactivateContext( void ) {
-	SDL_GL_MakeCurrent( sdlWindow, NULL );
+void GLimp_DeactivateContext() {
+	SDL_GL_MakeCurrent( sdlWindow, nullptr );
 }

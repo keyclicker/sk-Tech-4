@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __SYS_CVAR_H__
-#define __SYS_CVAR_H__
+#pragma once
 
 extern idCVar developer;
 
@@ -301,5 +300,3 @@ extern idCVar net_clientLagOMeter;
 extern const char *si_gameTypeArgs[];
 
 extern const char *ui_skinArgs[];
-
-#endif /* !__SYS_CVAR_H__ */

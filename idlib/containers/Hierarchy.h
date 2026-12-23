@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __HIERARCHY_H__
-#define __HIERARCHY_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -50,23 +49,23 @@ public:
 	~idHierarchy();
 
 	void SetOwner( type *object );
-	type *Owner( void ) const;
+	type *Owner() const;
 	void ParentTo( idHierarchy &node );
 	void MakeSiblingAfter( idHierarchy &node );
 	bool ParentedBy( const idHierarchy &node ) const;
-	void RemoveFromParent( void );
-	void RemoveFromHierarchy( void );
+	void RemoveFromParent();
+	void RemoveFromHierarchy();
 
-	type *GetParent( void ) const;  // parent of this node
-	type *GetChild( void ) const;   // first child of this node
-	type *GetSibling( void ) const; // next node with the same parent
+	type *GetParent() const;  // parent of this node
+	type *GetChild() const;   // first child of this node
+	type *GetSibling() const; // next node with the same parent
 
 	// previous node with the same parent
-	type *GetPriorSibling( void ) const;
-	type *GetNext( void ) const; // goes through all nodes of the hierarchy
+	type *GetPriorSibling() const;
+	type *GetNext() const; // goes through all nodes of the hierarchy
 
 	// goes through all leaf nodes of the hierarchy
-	type *GetNextLeaf( void ) const;
+	type *GetNextLeaf() const;
 
 private:
 	idHierarchy *parent;
@@ -75,7 +74,7 @@ private:
 	type        *owner;
 
 	// previous node with the same parent
-	idHierarchy<type> *GetPriorSiblingNode( void ) const;
+	idHierarchy<type> *GetPriorSiblingNode() const;
 };
 
 /*
@@ -85,10 +84,10 @@ idHierarchy<type>::idHierarchy
 */
 template<class type>
 idHierarchy<type>::idHierarchy() {
-	owner = NULL;
-	parent = NULL;
-	sibling = NULL;
-	child = NULL;
+	owner = nullptr;
+	parent = nullptr;
+	sibling = nullptr;
+	child = nullptr;
 }
 
 /*
@@ -109,7 +108,7 @@ Gets the object that is associated with this node.
 ================
 */
 template<class type>
-type *idHierarchy<type>::Owner( void ) const {
+type *idHierarchy<type>::Owner() const {
 	return owner;
 }
 
@@ -177,7 +176,7 @@ idHierarchy<type>::RemoveFromParent
 ================
 */
 template<class type>
-void idHierarchy<type>::RemoveFromParent( void ) {
+void idHierarchy<type>::RemoveFromParent() {
 	idHierarchy<type> *prev;
 
 	if ( parent ) {
@@ -189,8 +188,8 @@ void idHierarchy<type>::RemoveFromParent( void ) {
 		}
 	}
 
-	parent = NULL;
-	sibling = NULL;
+	parent = nullptr;
+	sibling = nullptr;
 }
 
 /*
@@ -201,7 +200,7 @@ Removes the node from the hierarchy and adds it's children to the parent.
 ================
 */
 template<class type>
-void idHierarchy<type>::RemoveFromHierarchy( void ) {
+void idHierarchy<type>::RemoveFromHierarchy() {
 	idHierarchy<type> *parentNode;
 	idHierarchy<type> *node;
 
@@ -227,11 +226,11 @@ idHierarchy<type>::GetParent
 ================
 */
 template<class type>
-type *idHierarchy<type>::GetParent( void ) const {
+type *idHierarchy<type>::GetParent() const {
 	if ( parent ) {
 		return parent->owner;
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -240,11 +239,11 @@ idHierarchy<type>::GetChild
 ================
 */
 template<class type>
-type *idHierarchy<type>::GetChild( void ) const {
+type *idHierarchy<type>::GetChild() const {
 	if ( child ) {
 		return child->owner;
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -253,11 +252,11 @@ idHierarchy<type>::GetSibling
 ================
 */
 template<class type>
-type *idHierarchy<type>::GetSibling( void ) const {
+type *idHierarchy<type>::GetSibling() const {
 	if ( sibling ) {
 		return sibling->owner;
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -268,17 +267,17 @@ Returns NULL if no parent, or if it is the first child.
 ================
 */
 template<class type>
-idHierarchy<type> *idHierarchy<type>::GetPriorSiblingNode( void ) const {
+idHierarchy<type> *idHierarchy<type>::GetPriorSiblingNode() const {
 	if ( !parent || ( parent->child == this ) ) {
-		return NULL;
+		return nullptr;
 	}
 
 	idHierarchy<type> *prev;
 	idHierarchy<type> *node;
 
 	node = parent->child;
-	prev = NULL;
-	while ( ( node != this ) && ( node != NULL ) ) {
+	prev = nullptr;
+	while ( ( node != this ) && ( node != nullptr ) ) {
 		prev = node;
 		node = node->sibling;
 	}
@@ -299,7 +298,7 @@ Returns NULL if no parent, or if it is the first child.
 ================
 */
 template<class type>
-type *idHierarchy<type>::GetPriorSibling( void ) const {
+type *idHierarchy<type>::GetPriorSibling() const {
 	idHierarchy<type> *prior;
 
 	prior = GetPriorSiblingNode();
@@ -307,7 +306,7 @@ type *idHierarchy<type>::GetPriorSibling( void ) const {
 		return prior->owner;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -318,20 +317,20 @@ Goes through all nodes of the hierarchy.
 ================
 */
 template<class type>
-type *idHierarchy<type>::GetNext( void ) const {
+type *idHierarchy<type>::GetNext() const {
 	const idHierarchy<type> *node;
 
 	if ( child ) {
 		return child->owner;
 	} else {
 		node = this;
-		while ( node && node->sibling == NULL ) {
+		while ( node && node->sibling == nullptr ) {
 			node = node->parent;
 		}
 		if ( node ) {
 			return node->sibling->owner;
 		} else {
-			return NULL;
+			return nullptr;
 		}
 	}
 }
@@ -344,7 +343,7 @@ Goes through all leaf nodes of the hierarchy.
 ================
 */
 template<class type>
-type *idHierarchy<type>::GetNextLeaf( void ) const {
+type *idHierarchy<type>::GetNextLeaf() const {
 	const idHierarchy<type> *node;
 
 	if ( child ) {
@@ -355,7 +354,7 @@ type *idHierarchy<type>::GetNextLeaf( void ) const {
 		return node->owner;
 	} else {
 		node = this;
-		while ( node && node->sibling == NULL ) {
+		while ( node && node->sibling == nullptr ) {
 			node = node->parent;
 		}
 		if ( node ) {
@@ -365,9 +364,7 @@ type *idHierarchy<type>::GetNextLeaf( void ) const {
 			}
 			return node->owner;
 		} else {
-			return NULL;
+			return nullptr;
 		}
 	}
 }
-
-#endif /* !__HIERARCHY_H__ */

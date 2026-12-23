@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __GAME_LIGHT_H__
-#define __GAME_LIGHT_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -52,9 +51,9 @@ public:
 	CLASS_PROTOTYPE( idLight );
 
 	idLight();
-	~idLight();
+	~idLight() override;
 
-	void Spawn( void );
+	void Spawn();
 
 	// archives object for save game file
 	void Save( idSaveGame *savefile ) const;
@@ -62,46 +61,47 @@ public:
 	// unarchives object from save game file
 	void Restore( idRestoreGame *savefile );
 
-	virtual void UpdateChangeableSpawnArgs( const idDict *source );
-	virtual void Think( void );
-	virtual void FreeLightDef( void );
-	virtual bool GetPhysicsToSoundTransform( idVec3 &origin, idMat3 &axis );
-	void Present( void );
+	void UpdateChangeableSpawnArgs( const idDict *source ) override;
+	void Think() override;
+	void FreeLightDef() override;
+	bool GetPhysicsToSoundTransform( idVec3 &origin, idMat3 &axis ) override;
+	void Present() override;
 
 	void SaveState( idDict *args );
-	virtual void SetColor( float red, float green, float blue );
-	virtual void SetColor( const idVec4 &color );
-	virtual void GetColor( idVec3 &out ) const;
-	virtual void GetColor( idVec4 &out ) const;
-	const idVec3 &GetBaseColor( void ) const { return baseColor; }
+	void SetColor( float red, float green, float blue ) override;
+	void SetColor( const idVec4 &color ) override;
+	void GetColor( idVec3 &out ) const override;
+	void GetColor( idVec4 &out ) const override;
+	const idVec3 &GetBaseColor() const { return baseColor; }
 	void SetShader( const char *shadername );
 	void SetLightParm( int parmnum, float value );
 	void SetLightParms( float parm0, float parm1, float parm2, float parm3 );
 	void SetRadiusXYZ( float x, float y, float z );
 	void SetRadius( float radius );
-	void On( void );
-	void Off( void );
+	void On();
+	void Off();
 	void Fade( const idVec4 &to, float fadeTime );
 	void FadeOut( float time );
 	void FadeIn( float time );
 	void Killed( idEntity *inflictor, idEntity *attacker, int damage,
-		const idVec3 &dir, int location );
+		const idVec3 &dir, int location ) override;
 	void BecomeBroken( idEntity *activator );
-	qhandle_t GetLightDefHandle( void ) const { return lightDefHandle; }
+	qhandle_t GetLightDefHandle() const { return lightDefHandle; }
 	void SetLightParent( idEntity *lparent ) { lightParent = lparent; }
-	void SetLightLevel( void );
+	void SetLightLevel();
 
-	virtual void ShowEditingDialog( void );
+	void ShowEditingDialog() override;
 
 	enum {
 		EVENT_BECOMEBROKEN = idEntity::EVENT_MAXEVENTS,
 		EVENT_MAXEVENTS
 	};
 
-	virtual void ClientPredictionThink( void );
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
-	virtual bool ClientReceiveEvent( int event, int time, const idBitMsg &msg );
+	void ClientPredictionThink() override;
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
+	bool ClientReceiveEvent(
+		int event, int time, const idBitMsg &msg ) override;
 
 private:
 	renderLight_t renderLight;  // light presented to the renderer
@@ -122,9 +122,8 @@ private:
 	int       fadeEnd;
 	bool      soundWasPlaying;
 
-private:
-	void PresentLightDefChange( void );
-	void PresentModelDefChange( void );
+	void PresentLightDefChange();
+	void PresentModelDefChange();
 
 	void Event_SetShader( const char *shadername );
 	void Event_GetLightParm( int parmnum );
@@ -133,14 +132,12 @@ private:
 		float parm0, float parm1, float parm2, float parm3 );
 	void Event_SetRadiusXYZ( float x, float y, float z );
 	void Event_SetRadius( float radius );
-	void Event_Hide( void );
-	void Event_Show( void );
-	void Event_On( void );
-	void Event_Off( void );
+	void Event_Hide();
+	void Event_Show();
+	void Event_On();
+	void Event_Off();
 	void Event_ToggleOnOff( idEntity *activator );
-	void Event_SetSoundHandles( void );
+	void Event_SetSoundHandles();
 	void Event_FadeOut( float time );
 	void Event_FadeIn( float time );
 };
-
-#endif /* !__GAME_LIGHT_H__ */

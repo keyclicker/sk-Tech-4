@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -54,7 +53,7 @@ idPlayerView::idPlayerView
 idPlayerView::idPlayerView() {
 	memset( screenBlobs, 0, sizeof( screenBlobs ) );
 	memset( &view, 0, sizeof( view ) );
-	player = NULL;
+	player = nullptr;
 	dvMaterial = declManager->FindMaterial( "_scratch" );
 	tunnelMaterial = declManager->FindMaterial( "textures/decals/tunnel" );
 	armorMaterial = declManager->FindMaterial( "armorViewEffect" );
@@ -76,7 +75,7 @@ idPlayerView::idPlayerView() {
 	fadeColor.Zero();
 	shakeAng.Zero();
 #ifdef _D3XP
-	fxManager = NULL;
+	fxManager = nullptr;
 
 	if ( !fxManager ) {
 		fxManager = new FullscreenFXManager;
@@ -502,7 +501,7 @@ void idPlayerView::SingleView(
 			gameLocal.portalSkyEnt.GetEntity()->GetPhysics()->GetOrigin();
 
 		// setup global fixup projection vars
-		if ( 1 ) {
+		if ( true ) {
 			int    vidWidth, vidHeight;
 			idVec2 shiftScale;
 
@@ -807,7 +806,7 @@ void idPlayerView::InfluenceVision(
 		renderSystem->SetColor4( 1.0f, 1.0f, 1.0f, pct );
 		renderSystem->DrawStretchPic( 0.0f, 0.0f, 640.0f, 480.0f, 0.0f, 0.0f,
 			1.0f, 1.0f, player->GetInfluenceMaterial() );
-	} else if ( player->GetInfluenceEntity() == NULL ) {
+	} else if ( player->GetInfluenceEntity() == nullptr ) {
 		SingleView( hud, view );
 		return;
 	} else {
@@ -1612,7 +1611,7 @@ void FullscreenFX_InfluenceVision::HighQuality() {
 		renderSystem->SetColor4( 1.0f, 1.0f, 1.0f, pct );
 		renderSystem->DrawStretchPic( 0.0f, 0.0f, 640.0f, 480.0f, 0.0f, 0.0f,
 			1.0f, 1.0f, player->GetInfluenceMaterial() );
-	} else if ( player->GetInfluenceEntity() == NULL ) {
+	} else if ( player->GetInfluenceEntity() == nullptr ) {
 		return;
 	} else {
 		//		int offset =  25 + sinf( gameLocal.SlowTime() );
@@ -1758,8 +1757,8 @@ FullscreenFXManager::FullscreenFXManager
 */
 FullscreenFXManager::FullscreenFXManager() {
 	highQualityMode = false;
-	playerView = NULL;
-	blendBackMaterial = NULL;
+	playerView = nullptr;
+	blendBackMaterial = nullptr;
 	shiftScale.Set( 0, 0 );
 }
 
@@ -1768,21 +1767,21 @@ FullscreenFXManager::FullscreenFXManager() {
 FullscreenFXManager::~FullscreenFXManager
 ==================
 */
-FullscreenFXManager::~FullscreenFXManager() {}
+FullscreenFXManager::~FullscreenFXManager() = default;
 
 /*
 ==================
 FullscreenFXManager::FindFX
 ==================
 */
-FullscreenFX *FullscreenFXManager::FindFX( idStr name ) {
+FullscreenFX *FullscreenFXManager::FindFX( const idStr &name ) {
 	for ( int i = 0; i < fx.Num(); i++ ) {
 		if ( fx[i]->GetName() == name ) {
 			return fx[i];
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -1790,8 +1789,9 @@ FullscreenFX *FullscreenFXManager::FindFX( idStr name ) {
 FullscreenFXManager::CreateFX
 ==================
 */
-void FullscreenFXManager::CreateFX( idStr name, idStr fxtype, int fade ) {
-	FullscreenFX *pfx = NULL;
+void FullscreenFXManager::CreateFX(
+	const idStr &name, const idStr &fxtype, int fade ) {
+	FullscreenFX *pfx = nullptr;
 
 	if ( fxtype == "helltime" ) {
 		pfx = new FullscreenFX_Helltime;

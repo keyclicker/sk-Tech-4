@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "precompiled.h"
-#pragma hdrstop
 
 idStrPool idDict::globalKeys;
 idStrPool idDict::globalValues;
@@ -93,7 +92,7 @@ void idDict::Copy( const idDict &other ) {
 			found[i] = FindKeyIndex( other.args[i].GetKey() );
 		}
 	} else {
-		found = NULL;
+		found = nullptr;
 	}
 
 	for ( i = 0; i < n; i++ ) {
@@ -213,7 +212,7 @@ void idDict::SetDefaults( const idDict *dict ) {
 idDict::Clear
 ================
 */
-void idDict::Clear( void ) {
+void idDict::Clear() {
 	int i;
 
 	for ( i = 0; i < args.Num(); i++ ) {
@@ -250,7 +249,7 @@ int KeyCompare( const idKeyValue *a, const idKeyValue *b ) {
 idDict::Checksum
 ================
 */
-int idDict::Checksum( void ) const {
+int idDict::Checksum() const {
 	unsigned int ret;
 	int          i, n;
 
@@ -273,7 +272,7 @@ int idDict::Checksum( void ) const {
 idDict::Allocated
 ================
 */
-size_t idDict::Allocated( void ) const {
+size_t idDict::Allocated() const {
 	int    i;
 	size_t size;
 
@@ -294,7 +293,7 @@ void idDict::Set( const char *key, const char *value ) {
 	int        i;
 	idKeyValue kv;
 
-	if ( key == NULL || key[0] == '\0' ) {
+	if ( key == nullptr || key[0] == '\0' ) {
 		return;
 	}
 
@@ -480,9 +479,9 @@ idDict::FindKey
 const idKeyValue *idDict::FindKey( const char *key ) const {
 	int i, hash;
 
-	if ( key == NULL || key[0] == '\0' ) {
+	if ( key == nullptr || key[0] == '\0' ) {
 		idLib::common->DWarning( "idDict::FindKey: empty key" );
-		return NULL;
+		return nullptr;
 	}
 
 	hash = argHash.GenerateKey( key, false );
@@ -492,7 +491,7 @@ const idKeyValue *idDict::FindKey( const char *key ) const {
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -501,7 +500,7 @@ idDict::FindKeyIndex
 ================
 */
 int idDict::FindKeyIndex( const char *key ) const {
-	if ( key == NULL || key[0] == '\0' ) {
+	if ( key == nullptr || key[0] == '\0' ) {
 		idLib::common->DWarning( "idDict::FindKeyIndex: empty key" );
 		return 0;
 	}
@@ -534,13 +533,6 @@ void idDict::Delete( const char *key ) {
 			break;
 		}
 	}
-
-#if 0
-	// make sure all keys can still be found in the hash index
-	for ( i = 0; i < args.Num(); i++ ) {
-		assert( FindKey( args[i].GetKey() ) != NULL );
-	}
-#endif
 }
 
 /*
@@ -571,7 +563,7 @@ const idKeyValue *idDict::MatchPrefix(
 			return &args[i];
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -655,7 +647,7 @@ void idDict::ReadFromFileHandle( idFile *f ) {
 idDict::Init
 ================
 */
-void idDict::Init( void ) {
+void idDict::Init() {
 	globalKeys.SetCaseSensitive( false );
 	globalValues.SetCaseSensitive( true );
 }
@@ -665,7 +657,7 @@ void idDict::Init( void ) {
 idDict::Shutdown
 ================
 */
-void idDict::Shutdown( void ) {
+void idDict::Shutdown() {
 	globalKeys.Clear();
 	globalValues.Clear();
 }

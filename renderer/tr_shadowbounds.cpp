@@ -32,7 +32,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -46,8 +45,9 @@ struct MyArray {
 	MyArray() : s( 0 ) {}
 
 	MyArray( const MyArray<T, N> &cpy ) : s( cpy.s ) {
-		for ( int i = 0; i < s; i++ )
+		for ( int i = 0; i < s; i++ ) {
 			v[i] = cpy.v[i];
+		}
 	}
 
 	void push_back( const T &i ) {
@@ -70,9 +70,9 @@ struct MyArray {
 	//	static int max_size;
 };
 
-typedef MyArray<int, 4>     MyArrayInt;
+using MyArrayInt = MyArray<int, 4>;
 // int MyArrayInt::max_size = 0;
-typedef MyArray<idVec4, 16> MyArrayVec4;
+using MyArrayVec4 = MyArray<idVec4, 16>;
 // int MyArrayVec4::max_size = 0;
 
 struct poly {
@@ -81,7 +81,7 @@ struct poly {
 	idVec4     plane;
 };
 
-typedef MyArray<poly, 9> MyArrayPoly;
+using MyArrayPoly = MyArray<poly, 9>;
 // int MyArrayPoly::max_size = 0;
 
 struct edge {
@@ -89,7 +89,7 @@ struct edge {
 	int pi[2];
 };
 
-typedef MyArray<edge, 15> MyArrayEdge;
+using MyArrayEdge = MyArray<edge, 15>;
 // int MyArrayEdge::max_size = 0;
 
 MyArrayInt four_ints( int a, int b, int c, int d ) {
@@ -127,8 +127,9 @@ idVec4 compute_homogeneous_plane( idVec4 a, idVec4 b, idVec4 c ) {
 	}
 
 	// can't handle 3 infinite points
-	if ( a[3] == 0 )
+	if ( a[3] == 0 ) {
 		return v;
+	}
 
 	idVec3 vb = homogeneous_difference( a, b );
 	idVec3 vc = homogeneous_difference( a, c );
@@ -161,8 +162,9 @@ struct polyhedron {
 	void discard_neighbor_info() {
 		for ( unsigned int i = 0; i < p.size(); i++ ) {
 			MyArrayInt &ni = p[i].ni;
-			for ( unsigned int j = 0; j < ni.size(); j++ )
+			for ( unsigned int j = 0; j < ni.size(); j++ ) {
 				ni[j] = -1;
+			}
 		}
 	}
 
@@ -185,8 +187,9 @@ struct polyhedron {
 				int ii1 = ( ii + 1 ) % Si;
 
 				// continue if we've already found this neighbor
-				if ( ni[ii] != -1 )
+				if ( ni[ii] != -1 ) {
 					continue;
+				}
 				found = false;
 				// check all remaining polygons
 				for ( int j = i + 1; j < P; j++ ) {
@@ -212,8 +215,9 @@ struct polyhedron {
 							fprintf( stderr, "why am I here?\n" );
 						}
 					}
-					if ( found )
+					if ( found ) {
 						break;
+					}
 				}
 			}
 		}
@@ -228,8 +232,9 @@ struct polyhedron {
 	}
 
 	void transform( const idMat4 &m ) {
-		for ( unsigned int i = 0; i < v.size(); i++ )
+		for ( unsigned int i = 0; i < v.size(); i++ ) {
 			v[i] = m * v[i];
+		}
 		recompute_planes();
 	}
 };
@@ -295,8 +300,9 @@ polyhedron make_sv( const polyhedron &oc, idVec4 light ) {
 	int               index = 0;
 
 	for ( unsigned int i = 0; i < 6; i++ ) {
-		if ( ( oc.p[i].plane * light ) > 0 )
+		if ( ( oc.p[i].plane * light ) > 0 ) {
 			index |= 1 << i;
+		}
 	}
 
 	if ( lut[index].e.size() == 0 ) {
@@ -317,8 +323,9 @@ polyhedron make_sv( const polyhedron &oc, idVec4 light ) {
 			}
 		}
 
-		if ( ph.p.size() == 0 )
+		if ( ph.p.size() == 0 ) {
 			return ph = polyhedron();
+		}
 
 		ph.compute_neighbors();
 
@@ -341,8 +348,9 @@ polyhedron make_sv( const polyhedron &oc, idVec4 light ) {
 				}
 			}
 		}
-		for ( unsigned int i = 0; i < vpg.size(); i++ )
+		for ( unsigned int i = 0; i < vpg.size(); i++ ) {
 			ph.p.push_back( vpg[i] );
+		}
 
 		ph.compute_neighbors();
 		ph.v.empty(); // no need to copy this data since it'll be replaced
@@ -364,13 +372,14 @@ polyhedron make_sv( const polyhedron &oc, idVec4 light ) {
 	return ph2;
 }
 
-typedef MyArray<idVec4, 36> MySegments;
+using MySegments = MyArray<idVec4, 36>;
 // int MySegments::max_size = 0;
 
 void polyhedron_edges( polyhedron &a, MySegments &e ) {
 	e.empty();
-	if ( a.e.size() == 0 && a.p.size() != 0 )
+	if ( a.e.size() == 0 && a.p.size() != 0 ) {
 		a.compute_neighbors();
+	}
 
 	for ( unsigned int i = 0; i < a.e.size(); i++ ) {
 		e.push_back( a.v[a.e[i].vi[0]] );
@@ -395,10 +404,12 @@ void clip_segments( const polyhedron &ph, MySegments &is, MySegments &os ) {
 			float rdw = 1 / ( da - db );
 
 			int code = 0;
-			if ( da > 0 )
+			if ( da > 0 ) {
 				code = 2;
-			if ( db > 0 )
+			}
+			if ( db > 0 ) {
 				code |= 1;
+			}
 
 			switch ( code ) {
 				case 3: discard = true; break;
@@ -418,8 +429,9 @@ void clip_segments( const polyhedron &ph, MySegments &is, MySegments &os ) {
 				default: common->Printf( "bad clip code!\n" ); break;
 			}
 
-			if ( discard )
+			if ( discard ) {
 				break;
+			}
 		}
 
 		if ( !discard ) {

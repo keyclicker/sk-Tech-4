@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 const float idMath::PI = 3.14159265358979323846f;
 const float idMath::TWO_PI = 2.0f * PI;
@@ -59,7 +58,7 @@ dword idMath::iSqrt[SQRT_TABLE_SIZE]; // inverse square root lookup table
 idMath::Init
 ===============
 */
-void idMath::Init( void ) {
+void idMath::Init() {
 	union _flint fi, fo;
 
 	for ( int i = 0; i < SQRT_TABLE_SIZE; i++ ) {

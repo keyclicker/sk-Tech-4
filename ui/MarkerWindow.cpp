@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 // included for image uploading for player stat graph
 #include "../renderer/Image.h"
@@ -49,9 +48,9 @@ void idMarkerWindow::CommonInit() {
 	currentTime = -1;
 	currentMarker = -1;
 	stopTime = -1;
-	imageBuff = NULL;
-	markerMat = NULL;
-	markerStop = NULL;
+	imageBuff = nullptr;
+	markerMat = nullptr;
+	markerStop = nullptr;
 }
 
 idMarkerWindow::idMarkerWindow( idDeviceContext *d, idUserInterfaceLocal *g )
@@ -66,7 +65,7 @@ idMarkerWindow::idMarkerWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	CommonInit();
 }
 
-idMarkerWindow::~idMarkerWindow() {}
+idMarkerWindow::~idMarkerWindow() = default;
 
 bool idMarkerWindow::ParseInternalVar( const char *_name, idParser *src ) {
 	if ( idStr::Icmp( _name, "markerMat" ) == 0 ) {

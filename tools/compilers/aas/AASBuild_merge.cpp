@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AASBuild_local.h"
 
@@ -150,8 +149,6 @@ void idAASBuild::MergeLeafNodes_r( idBrushBSP &bsp, idBrushBSPNode *node ) {
 
 	MergeLeafNodes_r( bsp, node->GetChild( 0 ) );
 	MergeLeafNodes_r( bsp, node->GetChild( 1 ) );
-
-	return;
 }
 
 /*

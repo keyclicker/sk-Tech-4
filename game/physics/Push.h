@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __PUSH_H__
-#define __PUSH_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -49,8 +48,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define PUSHFL_CLIP         4  // also clip against all non-moveable entities
 #define PUSHFL_CRUSH        8  // kill blocking entities
 #define PUSHFL_APPLYIMPULSE 16 // apply impulse to pushed entities
-
-// #define NEW_PUSH
 
 class idPush {
 public:
@@ -68,11 +65,11 @@ public:
 		idMat3 &newAxis );
 
 	// initialize saving the positions of entities being pushed
-	void InitSavingPushedEntityPositions( void );
+	void InitSavingPushedEntityPositions();
 	// move all pushed entities back to their previous position
-	void RestorePushedEntityPositions( void );
+	void RestorePushedEntityPositions();
 	// returns the number of pushed entities
-	int GetNumPushedEntities( void ) const { return numPushed; }
+	int GetNumPushedEntities() const { return numPushed; }
 	// get the ith pushed entity
 	idEntity *GetPushedEntity( int i ) const {
 		assert( i >= 0 && i < numPushed );
@@ -94,26 +91,8 @@ private:
 	} pushedGroup[MAX_GENTITIES];
 	int pushedGroupSize;
 
-private:
 	void SaveEntityPosition( idEntity *ent );
 	bool RotateEntityToAxial( idEntity *ent, idVec3 rotationPoint );
-#ifdef NEW_PUSH
-	bool CanPushEntity( idEntity *ent, idEntity *pusher,
-		idEntity *initialPusher, const int flags );
-	void AddEntityToPushedGroup(
-		idEntity *ent, float fraction, bool groundContact );
-	bool IsFullyPushed( idEntity *ent );
-	bool ClipTranslationAgainstPusher( trace_t &results, idEntity *ent,
-		idEntity *pusher, const idVec3 &translation );
-	int GetPushableEntitiesForTranslation( idEntity *pusher,
-		idEntity *initialPusher, const int flags, const idVec3 &translation,
-		idEntity *entityList[], int maxEntities );
-	bool ClipRotationAgainstPusher( trace_t &results, idEntity *ent,
-		idEntity *pusher, const idRotation &rotation );
-	int GetPushableEntitiesForRotation( idEntity *pusher,
-		idEntity *initialPusher, const int flags, const idRotation &rotation,
-		idEntity *entityList[], int maxEntities );
-#else
 	void ClipEntityRotation( trace_t &trace, const idEntity *ent,
 		const idClipModel *clipModel, idClipModel *skip,
 		const idRotation &rotation );
@@ -128,7 +107,4 @@ private:
 		const idRotation &rotation );
 	int DiscardEntities(
 		idEntity *entityList[], int numEntities, int flags, idEntity *pusher );
-#endif
 };
-
-#endif /* !__PUSH_H__ */

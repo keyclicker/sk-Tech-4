@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AsyncNetwork.h"
 
@@ -132,14 +131,14 @@ master_t idAsyncNetwork::masters[MAX_MASTER_SERVERS];
 idAsyncNetwork::idAsyncNetwork
 ==================
 */
-idAsyncNetwork::idAsyncNetwork( void ) {}
+idAsyncNetwork::idAsyncNetwork() = default;
 
 /*
 ==================
 idAsyncNetwork::Init
 ==================
 */
-void idAsyncNetwork::Init( void ) {
+void idAsyncNetwork::Init() {
 	realTime = 0;
 
 	memset( masters, 0, sizeof( masters ) );
@@ -180,7 +179,7 @@ void idAsyncNetwork::Init( void ) {
 idAsyncNetwork::GetMasterAddress
 ==================
 */
-netadr_t idAsyncNetwork::GetMasterAddress( void ) {
+netadr_t idAsyncNetwork::GetMasterAddress() {
 	netadr_t ret;
 	GetMasterAddress( 0, ret );
 	return masters[0].address;
@@ -222,7 +221,7 @@ bool idAsyncNetwork::GetMasterAddress( int index, netadr_t &adr ) {
 idAsyncNetwork::Shutdown
 ==================
 */
-void idAsyncNetwork::Shutdown( void ) {
+void idAsyncNetwork::Shutdown() {
 	client.serverList.Shutdown();
 	client.DisconnectFromServer();
 	client.ClearServers();
@@ -236,7 +235,7 @@ void idAsyncNetwork::Shutdown( void ) {
 idAsyncNetwork::RunFrame
 ==================
 */
-void idAsyncNetwork::RunFrame( void ) {
+void idAsyncNetwork::RunFrame() {
 	if ( console->Active() ) {
 		Sys_GrabMouseCursor( false );
 		usercmdGen->InhibitUsercmd( INHIBIT_ASYNC, true );
@@ -331,12 +330,15 @@ bool idAsyncNetwork::DuplicateUsercmd( const usercmd_t &previousUserCmd,
 
 		if ( currentUserCmd.duplicateCount > MAX_USERCMD_DUPLICATION ) {
 			currentUserCmd.buttons &= ~BUTTON_ATTACK;
-			if ( abs( currentUserCmd.forwardmove ) > 2 )
+			if ( abs( currentUserCmd.forwardmove ) > 2 ) {
 				currentUserCmd.forwardmove >>= 1;
-			if ( abs( currentUserCmd.rightmove ) > 2 )
+			}
+			if ( abs( currentUserCmd.rightmove ) > 2 ) {
 				currentUserCmd.rightmove >>= 1;
-			if ( abs( currentUserCmd.upmove ) > 2 )
+			}
+			if ( abs( currentUserCmd.upmove ) > 2 ) {
 				currentUserCmd.upmove >>= 1;
+			}
 		}
 
 		return true;
@@ -544,7 +546,7 @@ idAsyncNetwork::ExecuteSessionCommand
 void idAsyncNetwork::ExecuteSessionCommand( const char *sessCmd ) {
 	if ( sessCmd[0] ) {
 		if ( !idStr::Icmp( sessCmd, "game_startmenu" ) ) {
-			session->SetGUI( game->StartMenu(), NULL );
+			session->SetGUI( game->StartMenu(), nullptr );
 		}
 	}
 }

@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -50,11 +49,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-typedef struct {
+struct progDef_t {
 	programType_t type;
 	int           ident;
 	char          name[64];
-} progDef_t;
+};
 
 static const int MAX_GLPROGS = 200;
 
@@ -92,7 +91,7 @@ static void R_LoadARBProgram( int progIndex ) {
 	// load the program even if we don't support it, so
 	// fs_copyfiles can generate cross-platform data dumps
 	char *buffer;
-	fileSystem->ReadFile( fullPath.c_str(), (void **)&buffer, NULL );
+	fileSystem->ReadFile( fullPath.c_str(), (void **)&buffer, nullptr );
 	if ( !buffer ) {
 		common->Printf( ": File not found\n" );
 		return;
@@ -113,7 +112,7 @@ static void R_LoadARBProgram( int progIndex ) {
 	// the end
 	char *start = strstr(
 		buffer, prog.type == programType_t::VERTEX ? "!!ARBvp" : "!!ARBfp" );
-	char *end = start ? strstr( start, "END" ) : NULL;
+	char *end = start ? strstr( start, "END" ) : nullptr;
 
 	if ( !start ) {
 		common->Printf( ": !!ARB not found\n" );

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Window.h"
 #include "Winvar.h"
@@ -159,7 +158,7 @@ Script_ResetTime
 */
 void Script_ResetTime( idWindow *window, idList<idGSWinVar> *src ) {
 	idWinStr  *parm = dynamic_cast<idWinStr *>( ( *src )[0].var );
-	drawWin_t *win = NULL;
+	drawWin_t *win = nullptr;
 	if ( parm && src->Num() > 1 ) {
 		win = window->GetGui()->GetDesktop()->FindChildByName( *parm );
 		parm = dynamic_cast<idWinStr *>( ( *src )[1].var );
@@ -190,17 +189,17 @@ Script_Transition
 void Script_Transition( idWindow *window, idList<idGSWinVar> *src ) {
 	// transitions always affect rect or vec4 vars
 	if ( src->Num() >= 4 ) {
-		idWinRectangle *rect = NULL;
+		idWinRectangle *rect = nullptr;
 		idWinVec4      *vec4 = dynamic_cast<idWinVec4 *>( ( *src )[0].var );
 		//
 		//  added float variable
-		idWinFloat     *val = NULL;
+		idWinFloat     *val = nullptr;
 		//
-		if ( vec4 == NULL ) {
+		if ( vec4 == nullptr ) {
 			rect = dynamic_cast<idWinRectangle *>( ( *src )[0].var );
 			//
 			//  added float variable
-			if ( NULL == rect ) {
+			if ( nullptr == rect ) {
 				val = dynamic_cast<idWinFloat *>( ( *src )[0].var );
 			}
 			//
@@ -244,12 +243,12 @@ void Script_Transition( idWindow *window, idList<idGSWinVar> *src ) {
 	}
 }
 
-typedef struct {
+struct guiCommandDef_t {
 	const char *name;
 	void ( *handler )( idWindow *window, idList<idGSWinVar> *src );
 	int mMinParms;
 	int mMaxParms;
-} guiCommandDef_t;
+};
 
 guiCommandDef_t commandList[] = {
 	{ "set", Script_Set, 2, 999 },
@@ -272,10 +271,10 @@ idGuiScript::idGuiScript
 =========================
 */
 idGuiScript::idGuiScript() {
-	ifList = NULL;
-	elseList = NULL;
+	ifList = nullptr;
+	elseList = nullptr;
 	conditionReg = -1;
-	handler = NULL;
+	handler = nullptr;
 	parms.SetGranularity( 2 );
 }
 
@@ -360,7 +359,7 @@ bool idGuiScript::Parse( idParser *src ) {
 		return false;
 	}
 
-	handler = NULL;
+	handler = nullptr;
 
 	for ( i = 0; i < scriptCommandCount; i++ ) {
 		if ( idStr::Icmp( token, commandList[i].name ) == 0 ) {
@@ -369,13 +368,13 @@ bool idGuiScript::Parse( idParser *src ) {
 		}
 	}
 
-	if ( handler == NULL ) {
+	if ( handler == nullptr ) {
 		src->Error( "Uknown script call %s", token.c_str() );
 	}
 	// now read parms til ;
 	// all parms are read as idWinStr's but will be fixed up later
 	// to be proper types
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src->ReadToken( &token ) ) {
 			src->Error( "Unexpected end of file" );
 			return false;
@@ -454,7 +453,7 @@ void idGuiScript::FixupParms( idWindow *win ) {
 			parms[0].var = dest;
 			parms[0].own = false;
 
-			if ( dynamic_cast<idWinBackground *>( dest ) != NULL ) {
+			if ( dynamic_cast<idWinBackground *>( dest ) != nullptr ) {
 				precacheBackground = true;
 			}
 		} else if ( idStr::Icmp( str->c_str(), "cmd" ) == 0 ) {
@@ -561,7 +560,7 @@ void idGuiScript::FixupParms( idWindow *win ) {
 				dest = win->GetWinVarByName(
 					(const char *)( *str ) + 1, true, &owner );
 			} else {
-				dest = NULL;
+				dest = nullptr;
 			}
 
 			if ( dest ) {

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -212,7 +211,7 @@ void R_CreateEntityRefs( idRenderEntityLocal *def ) {
 	tr.viewCount++;
 
 	// push these points down the BSP tree into areas
-	def->world->PushVolumeIntoTree( def, NULL, 8, transformed );
+	def->world->PushVolumeIntoTree( def, nullptr, 8, transformed );
 }
 
 /*
@@ -339,13 +338,13 @@ void R_FreeLightDefFrustum( idRenderLightLocal *ldef ) {
 	// free the frustum tris
 	if ( ldef->frustumTris ) {
 		R_FreeStaticTriSurf( ldef->frustumTris );
-		ldef->frustumTris = NULL;
+		ldef->frustumTris = nullptr;
 	}
 	// free frustum windings
 	for ( i = 0; i < 6; i++ ) {
 		if ( ldef->frustumWindings[i] ) {
 			delete ldef->frustumWindings[i];
-			ldef->frustumWindings[i] = NULL;
+			ldef->frustumWindings[i] = nullptr;
 		}
 	}
 }
@@ -512,7 +511,8 @@ void R_CreateLightRefs( idRenderLightLocal *light ) {
 		light->world->FlowLightThroughPortals( light );
 	} else {
 		// push these points down the BSP tree into areas
-		light->world->PushVolumeIntoTree( NULL, light, tri->numVerts, points );
+		light->world->PushVolumeIntoTree(
+			nullptr, light, tri->numVerts, points );
 	}
 }
 
@@ -575,7 +575,7 @@ void R_CreateLightDefFogPortals( idRenderLightLocal *ldef ) {
 	areaReference_t *lref;
 	portalArea_t    *area;
 
-	ldef->foggedPortals = NULL;
+	ldef->foggedPortals = nullptr;
 
 	if ( !ldef->lightShader->IsFogLight() ) {
 		return;
@@ -625,11 +625,11 @@ void R_FreeLightDefDerivedData( idRenderLightLocal *ldef ) {
 	// rmove any portal fog references
 	for ( doublePortal_t *dp = ldef->foggedPortals; dp;
 		dp = dp->nextFoggedPortal ) {
-		dp->fogLight = NULL;
+		dp->fogLight = nullptr;
 	}
 
 	// free all the interactions
-	while ( ldef->firstInteraction != NULL ) {
+	while ( ldef->firstInteraction != nullptr ) {
 		ldef->firstInteraction->UnlinkAndFree();
 	}
 
@@ -644,7 +644,7 @@ void R_FreeLightDefDerivedData( idRenderLightLocal *ldef ) {
 		// put it back on the free list for reuse
 		ldef->world->areaReferenceAllocator.Free( lref );
 	}
-	ldef->references = NULL;
+	ldef->references = nullptr;
 
 	R_FreeLightDefFrustum( ldef );
 }
@@ -667,28 +667,28 @@ void R_FreeEntityDefDerivedData(
 	if ( session->readDemo ) {
 		if ( def->parms.joints ) {
 			Mem_Free16( def->parms.joints );
-			def->parms.joints = NULL;
+			def->parms.joints = nullptr;
 		}
 		if ( def->parms.callbackData ) {
 			Mem_Free( def->parms.callbackData );
-			def->parms.callbackData = NULL;
+			def->parms.callbackData = nullptr;
 		}
 		for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
 			if ( def->parms.gui[i] ) {
 				delete def->parms.gui[i];
-				def->parms.gui[i] = NULL;
+				def->parms.gui[i] = nullptr;
 			}
 		}
 	}
 
 	// free all the interactions
-	while ( def->firstInteraction != NULL ) {
+	while ( def->firstInteraction != nullptr ) {
 		def->firstInteraction->UnlinkAndFree();
 	}
 
 	// clear the dynamic model if present
 	if ( def->dynamicModel ) {
-		def->dynamicModel = NULL;
+		def->dynamicModel = nullptr;
 	}
 
 	if ( !keepDecals ) {
@@ -698,7 +698,7 @@ void R_FreeEntityDefDerivedData(
 
 	if ( !keepCachedDynamicModel ) {
 		delete def->cachedDynamicModel;
-		def->cachedDynamicModel = NULL;
+		def->cachedDynamicModel = nullptr;
 	}
 
 	// free the entityRefs from the areas
@@ -712,7 +712,7 @@ void R_FreeEntityDefDerivedData(
 		// put it back on the free list for reuse
 		def->world->areaReferenceAllocator.Free( ref );
 	}
-	def->entityRefs = NULL;
+	def->entityRefs = nullptr;
 }
 
 /*
@@ -727,13 +727,13 @@ R_FreeEntityDefDerivedData
 void R_ClearEntityDefDynamicModel( idRenderEntityLocal *def ) {
 	// free all the interaction surfaces
 	for ( idInteraction *inter = def->firstInteraction;
-		inter != NULL && !inter->IsEmpty(); inter = inter->entityNext ) {
+		inter != nullptr && !inter->IsEmpty(); inter = inter->entityNext ) {
 		inter->FreeSurfaces();
 	}
 
 	// clear the dynamic model if present
 	if ( def->dynamicModel ) {
-		def->dynamicModel = NULL;
+		def->dynamicModel = nullptr;
 	}
 }
 
@@ -767,7 +767,7 @@ R_FreeEntityDefOverlay
 void R_FreeEntityDefOverlay( idRenderEntityLocal *def ) {
 	if ( def->overlay ) {
 		idRenderModelOverlay::Free( def->overlay );
-		def->overlay = NULL;
+		def->overlay = nullptr;
 	}
 }
 
@@ -779,7 +779,7 @@ ReloadModels and RegenerateWorld call this
 // FIXME: need to do this for all worlds
 ===================
 */
-void R_FreeDerivedData( void ) {
+void R_FreeDerivedData() {
 	int                  i, j;
 	idRenderWorldLocal  *rw;
 	idRenderEntityLocal *def;
@@ -842,7 +842,7 @@ ReloadModels and RegenerateWorld call this
 // FIXME: need to do this for all worlds
 ===================
 */
-void R_ReCreateWorldReferences( void ) {
+void R_ReCreateWorldReferences() {
 	int                  i, j;
 	idRenderWorldLocal  *rw;
 	idRenderEntityLocal *def;
@@ -850,7 +850,7 @@ void R_ReCreateWorldReferences( void ) {
 
 	// let the interaction generation code know this shouldn't be optimized for
 	// a particular view
-	tr.viewDef = NULL;
+	tr.viewDef = nullptr;
 
 	for ( j = 0; j < tr.worlds.Num(); j++ ) {
 		rw = tr.worlds[j];

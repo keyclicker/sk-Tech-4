@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -45,15 +44,15 @@ END_CLASS
 idForce_Spring::idForce_Spring
 ================
 */
-idForce_Spring::idForce_Spring( void ) {
+idForce_Spring::idForce_Spring() {
 	Kstretch = 100.0f;
 	Kcompress = 100.0f;
 	damping = 0.0f;
 	restLength = 0.0f;
-	physics1 = NULL;
+	physics1 = nullptr;
 	id1 = 0;
 	p1 = vec3_zero;
-	physics2 = NULL;
+	physics2 = nullptr;
 	id2 = 0;
 	p2 = vec3_zero;
 }
@@ -63,7 +62,7 @@ idForce_Spring::idForce_Spring( void ) {
 idForce_Spring::~idForce_Spring
 ================
 */
-idForce_Spring::~idForce_Spring( void ) {}
+idForce_Spring::~idForce_Spring() = default;
 
 /*
 ================
@@ -168,9 +167,9 @@ idForce_Spring::RemovePhysics
 */
 void idForce_Spring::RemovePhysics( const idPhysics *phys ) {
 	if ( physics1 == phys ) {
-		physics1 = NULL;
+		physics1 = nullptr;
 	}
 	if ( physics2 == phys ) {
-		physics2 = NULL;
+		physics2 = nullptr;
 	}
 }

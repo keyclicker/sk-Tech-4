@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __SLIDERWINDOW_H__
-#define __SLIDERWINDOW_H__
+#pragma once
 
 class idUserInterfaceLocal;
 
@@ -41,7 +40,7 @@ class idSliderWindow : public idWindow {
 public:
 	idSliderWindow( idUserInterfaceLocal *gui );
 	idSliderWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
-	virtual ~idSliderWindow();
+	~idSliderWindow() override;
 
 	void InitWithDefaults( const char *_name, const idRectangle &rect,
 		const idVec4 &foreColor, const idVec4 &matColor,
@@ -55,22 +54,22 @@ public:
 	void SetValue( float _value );
 	float GetValue() { return value; };
 
-	virtual size_t Allocated() { return idWindow::Allocated(); };
-	virtual idWinVar *GetWinVarByName(
-		const char *_name, bool winLookup = false, drawWin_t **owner = NULL );
-	virtual const char *HandleEvent(
-		const sysEvent_t *event, bool *updateVisuals );
-	virtual void PostParse();
-	virtual void Draw( int time, float x, float y );
-	virtual void DrawBackground( const idRectangle &drawRect );
-	virtual const char *RouteMouseCoords( float xd, float yd );
-	virtual void Activate( bool activate, idStr &act );
-	virtual void SetBuddy( idWindow *buddy );
+	size_t Allocated() override { return idWindow::Allocated(); };
+	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
+		drawWin_t **owner = nullptr ) override;
+	const char *HandleEvent(
+		const sysEvent_t *event, bool *updateVisuals ) override;
+	void PostParse() override;
+	void Draw( int time, float x, float y ) override;
+	void DrawBackground( const idRectangle &drawRect ) override;
+	const char *RouteMouseCoords( float xd, float yd ) override;
+	void Activate( bool activate, idStr &act ) override;
+	void SetBuddy( idWindow *buddy ) override;
 
-	void RunNamedEvent( const char *eventName );
+	void RunNamedEvent( const char *eventName ) override;
 
 private:
-	virtual bool ParseInternalVar( const char *name, idParser *src );
+	bool ParseInternalVar( const char *name, idParser *src ) override;
 	void CommonInit();
 	void InitCvar();
 	// true: read the updated cvar from cvar system
@@ -99,5 +98,3 @@ private:
 	idWinBool liveUpdate;
 	idWinStr  cvarGroup;
 };
-
-#endif /* !__SLIDERWINDOW_H__ */

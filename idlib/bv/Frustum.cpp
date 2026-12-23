@@ -33,9 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../precompiled.h"
-#pragma hdrstop
-
-// #define FRUSTUM_DEBUG
 
 /*
   bit 0 = min x
@@ -715,10 +712,12 @@ bool idFrustum::LocalRayIntersection( const idVec3 &start, const idVec3 &dir,
 			f = d1 / ( d1 - d2 );
 			if ( idMath::Fabs( start.y + f * dir.y ) <= dNear * leftScale ) {
 				if ( idMath::Fabs( start.z + f * dir.z ) <= dNear * upScale ) {
-					if ( f < scale1 )
+					if ( f < scale1 ) {
 						scale1 = f;
-					if ( f > scale2 )
+					}
+					if ( f > scale2 ) {
 						scale2 = f;
+					}
 				}
 			}
 		}
@@ -732,10 +731,12 @@ bool idFrustum::LocalRayIntersection( const idVec3 &start, const idVec3 &dir,
 		f = d1 / ( d1 - d2 );
 		if ( idMath::Fabs( start.y + f * dir.y ) <= dFar * leftScale ) {
 			if ( idMath::Fabs( start.z + f * dir.z ) <= dFar * upScale ) {
-				if ( f < scale1 )
+				if ( f < scale1 ) {
 					scale1 = f;
-				if ( f > scale2 )
+				}
+				if ( f > scale2 ) {
 					scale2 = f;
+				}
 			}
 		}
 	}
@@ -754,10 +755,12 @@ bool idFrustum::LocalRayIntersection( const idVec3 &start, const idVec3 &dir,
 		x = start.x + f * dir.x;
 		if ( x >= dNear && x <= dFar ) {
 			if ( idMath::Fabs( start.z + f * dir.z ) <= x * upScale ) {
-				if ( f < scale1 )
+				if ( f < scale1 ) {
 					scale1 = f;
-				if ( f > scale2 )
+				}
+				if ( f > scale2 ) {
 					scale2 = f;
+				}
 			}
 		}
 	}
@@ -771,10 +774,12 @@ bool idFrustum::LocalRayIntersection( const idVec3 &start, const idVec3 &dir,
 		x = start.x + f * dir.x;
 		if ( x >= dNear && x <= dFar ) {
 			if ( idMath::Fabs( start.z + f * dir.z ) <= x * upScale ) {
-				if ( f < scale1 )
+				if ( f < scale1 ) {
 					scale1 = f;
-				if ( f > scale2 )
+				}
+				if ( f > scale2 ) {
 					scale2 = f;
+				}
 			}
 		}
 	}
@@ -793,10 +798,12 @@ bool idFrustum::LocalRayIntersection( const idVec3 &start, const idVec3 &dir,
 		x = start.x + f * dir.x;
 		if ( x >= dNear && x <= dFar ) {
 			if ( idMath::Fabs( start.y + f * dir.y ) <= x * leftScale ) {
-				if ( f < scale1 )
+				if ( f < scale1 ) {
 					scale1 = f;
-				if ( f > scale2 )
+				}
+				if ( f > scale2 ) {
 					scale2 = f;
+				}
 			}
 		}
 	}
@@ -810,10 +817,12 @@ bool idFrustum::LocalRayIntersection( const idVec3 &start, const idVec3 &dir,
 		x = start.x + f * dir.x;
 		if ( x >= dNear && x <= dFar ) {
 			if ( idMath::Fabs( start.y + f * dir.y ) <= x * leftScale ) {
-				if ( f < scale1 )
+				if ( f < scale1 ) {
 					scale1 = f;
-				if ( f > scale2 )
+				}
+				if ( f > scale2 ) {
 					scale2 = f;
+				}
 			}
 		}
 	}
@@ -1317,8 +1326,6 @@ bool idFrustum::FromProjection(
 		}
 	}
 
-#if 1
-
 	int    j, minX, minY, maxY, minZ, maxZ;
 	idVec3 points[8];
 
@@ -1385,91 +1392,6 @@ bool idFrustum::FromProjection(
 					idMath::Fabs( points[maxZ].z / points[maxZ].x ) )
 		* dFar;
 	this->invFar = 1.0f / dFar;
-
-#elif 1
-
-	int      j;
-	float    f, x;
-	idBounds b;
-	idVec3   points[8];
-
-	for ( j = 0; j < 2; j++ ) {
-		axis[0] = dir;
-		axis[1] = box.GetAxis()[bestAxis]
-			- ( box.GetAxis()[bestAxis] * axis[0] ) * axis[0];
-		axis[1].Normalize();
-		axis[2].Cross( axis[0], axis[1] );
-
-		BoxToPoints( ( box.GetCenter() - projectionOrigin ) * axis.Transpose(),
-			box.GetExtents(), box.GetAxis() * axis.Transpose(), points );
-
-		b.Clear();
-		for ( i = 0; i < 8; i++ ) {
-			x = points[i].x;
-			if ( x <= 1.0f ) {
-				return false;
-			}
-			f = 1.0f / x;
-			points[i].y *= f;
-			points[i].z *= f;
-			b.AddPoint( points[i] );
-		}
-
-		if ( j == 0 ) {
-			dir += idMath::Tan16( 0.5f
-					   * ( idMath::ATan16( b[1][1] )
-						   + idMath::ATan16( b[0][1] ) ) )
-				* axis[1];
-			dir += idMath::Tan16( 0.5f
-					   * ( idMath::ATan16( b[1][2] )
-						   + idMath::ATan16( b[0][2] ) ) )
-				* axis[2];
-			dir.Normalize();
-		}
-	}
-
-	this->origin = projectionOrigin;
-	this->dNear = b[0][0];
-	this->dFar = dFar;
-	this->dLeft =
-		Max( idMath::Fabs( b[0][1] ), idMath::Fabs( b[1][1] ) ) * dFar;
-	this->dUp = Max( idMath::Fabs( b[0][2] ), idMath::Fabs( b[1][2] ) ) * dFar;
-	this->invFar = 1.0f / dFar;
-
-#else
-
-	float  dist;
-	idVec3 org;
-
-	axis[0] = dir;
-	axis[1] = box.GetAxis()[bestAxis]
-		- ( box.GetAxis()[bestAxis] * axis[0] ) * axis[0];
-	axis[1].Normalize();
-	axis[2].Cross( axis[0], axis[1] );
-
-	for ( i = 0; i < 3; i++ ) {
-		dist[i] =
-			idMath::Fabs( box.GetExtents()[0] * ( axis[i] * box.GetAxis()[0] ) )
-			+ idMath::Fabs(
-				box.GetExtents()[1] * ( axis[i] * box.GetAxis()[1] ) )
-			+ idMath::Fabs(
-				box.GetExtents()[2] * ( axis[i] * box.GetAxis()[2] ) );
-	}
-
-	dist[0] = axis[0] * ( box.GetCenter() - projectionOrigin ) - dist[0];
-	if ( dist[0] <= 1.0f ) {
-		return false;
-	}
-	float invDist = 1.0f / dist[0];
-
-	this->origin = projectionOrigin;
-	this->dNear = dist[0];
-	this->dFar = dFar;
-	this->dLeft = dist[1] * invDist * dFar;
-	this->dUp = dist[2] * invDist * dFar;
-	this->invFar = 1.0f / dFar;
-
-#endif
 
 	return true;
 }
@@ -1836,16 +1758,6 @@ void idFrustum::AddLocalLineToProjectionBoundsSetCull( const idVec3 &start,
 	float  leftScale, upScale;
 	int    cull1, cull2;
 
-#ifdef FRUSTUM_DEBUG
-	static idCVar r_showInteractionScissors( "r_showInteractionScissors", "0",
-		CVAR_RENDERER | CVAR_INTEGER, "", 0, 2,
-		idCmdSystem::ArgCompletion_Integer<0, 2> );
-	if ( r_showInteractionScissors.GetInteger() > 1 ) {
-		session->rw->DebugLine(
-			colorGreen, origin + start * axis, origin + end * axis );
-	}
-#endif
-
 	leftScale = dLeft * invFar;
 	upScale = dUp * invFar;
 	dir = end - start;
@@ -1984,16 +1896,6 @@ void idFrustum::AddLocalLineToProjectionBoundsUseCull( const idVec3 &start,
 		return;
 	}
 
-#ifdef FRUSTUM_DEBUG
-	static idCVar r_showInteractionScissors( "r_showInteractionScissors", "0",
-		CVAR_RENDERER | CVAR_INTEGER, "", 0, 2,
-		idCmdSystem::ArgCompletion_Integer<0, 2> );
-	if ( r_showInteractionScissors.GetInteger() > 1 ) {
-		session->rw->DebugLine(
-			colorGreen, origin + start * axis, origin + end * axis );
-	}
-#endif
-
 	leftScale = dLeft * invFar;
 	upScale = dUp * invFar;
 	dir = end - start;
@@ -2123,10 +2025,12 @@ bool idFrustum::BoundsRayIntersection( const idBounds &bounds,
 			if ( bounds[0].y <= p.y && p.y <= bounds[1].y ) {
 				p.z = start.z + f * dir.z;
 				if ( bounds[0].z <= p.z && p.z <= bounds[1].z ) {
-					if ( f < scale1 )
+					if ( f < scale1 ) {
 						scale1 = f;
-					if ( f > scale2 )
+					}
+					if ( f > scale2 ) {
 						scale2 = f;
+					}
 				}
 			}
 		}
@@ -2140,10 +2044,12 @@ bool idFrustum::BoundsRayIntersection( const idBounds &bounds,
 			if ( bounds[0].x <= p.x && p.x <= bounds[1].x ) {
 				p.z = start.z + f * dir.z;
 				if ( bounds[0].z <= p.z && p.z <= bounds[1].z ) {
-					if ( f < scale1 )
+					if ( f < scale1 ) {
 						scale1 = f;
-					if ( f > scale2 )
+					}
+					if ( f > scale2 ) {
 						scale2 = f;
+					}
 				}
 			}
 		}
@@ -2157,10 +2063,12 @@ bool idFrustum::BoundsRayIntersection( const idBounds &bounds,
 			if ( bounds[0].x <= p.x && p.x <= bounds[1].x ) {
 				p.y = start.y + f * dir.y;
 				if ( bounds[0].y <= p.y && p.y <= bounds[1].y ) {
-					if ( f < scale1 )
+					if ( f < scale1 ) {
 						scale1 = f;
-					if ( f > scale2 )
+					}
+					if ( f > scale2 ) {
 						scale2 = f;
+					}
 				}
 			}
 		}

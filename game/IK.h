@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __GAME_IK_H__
-#define __GAME_IK_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -47,18 +46,18 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idIK {
 public:
-	idIK( void );
-	virtual ~idIK( void );
+	idIK();
+	virtual ~idIK();
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	bool IsInitialized( void ) const;
+	bool IsInitialized() const;
 
 	virtual bool Init(
 		idEntity *self, const char *anim, const idVec3 &modelOffset );
-	virtual void Evaluate( void );
-	virtual void ClearJointMods( void );
+	virtual void Evaluate();
+	virtual void ClearJointMods();
 
 	bool SolveTwoBones( const idVec3 &startPos, const idVec3 &endPos,
 		const idVec3 &dir, float len0, float len1, idVec3 &jointPos );
@@ -84,19 +83,19 @@ protected:
 
 class idIK_Walk : public idIK {
 public:
-	idIK_Walk( void );
-	virtual ~idIK_Walk( void );
+	idIK_Walk();
+	~idIK_Walk() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual bool Init(
-		idEntity *self, const char *anim, const idVec3 &modelOffset );
-	virtual void Evaluate( void );
-	virtual void ClearJointMods( void );
+	bool Init(
+		idEntity *self, const char *anim, const idVec3 &modelOffset ) override;
+	void Evaluate() override;
+	void ClearJointMods() override;
 
-	void EnableAll( void );
-	void DisableAll( void );
+	void EnableAll();
+	void DisableAll();
 	void EnableLeg( int num );
 	void DisableLeg( int num );
 
@@ -154,16 +153,16 @@ private:
 
 class idIK_Reach : public idIK {
 public:
-	idIK_Reach( void );
-	virtual ~idIK_Reach( void );
+	idIK_Reach();
+	~idIK_Reach() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual bool Init(
-		idEntity *self, const char *anim, const idVec3 &modelOffset );
-	virtual void Evaluate( void );
-	virtual void ClearJointMods( void );
+	bool Init(
+		idEntity *self, const char *anim, const idVec3 &modelOffset ) override;
+	void Evaluate() override;
+	void ClearJointMods() override;
 
 private:
 	static const int MAX_ARMS = 2;
@@ -184,5 +183,3 @@ private:
 	idMat3 upperArmToShoulderJoint[MAX_ARMS];
 	idMat3 lowerArmToElbowJoint[MAX_ARMS];
 };
-
-#endif /* !__GAME_IK_H__ */

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -45,9 +44,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-const idEventDef EV_Speaker_On( "On", NULL );
-const idEventDef EV_Speaker_Off( "Off", NULL );
-const idEventDef EV_Speaker_Timer( "<timer>", NULL );
+const idEventDef EV_Speaker_On( "On", nullptr );
+const idEventDef EV_Speaker_Off( "Off", nullptr );
+const idEventDef EV_Speaker_Timer( "<timer>", nullptr );
 
 CLASS_DECLARATION( idEntity, idSound )
 	EVENT( EV_Activate, idSound::Event_Trigger )
@@ -61,7 +60,7 @@ END_CLASS
 idSound::idSound
 ================
 */
-idSound::idSound( void ) {
+idSound::idSound() {
 	lastSoundVol = 0.0f;
 	soundVol = 0.0f;
 	shakeTranslate.Zero();
@@ -109,7 +108,7 @@ void idSound::Restore( idRestoreGame *savefile ) {
 idSound::Spawn
 ================
 */
-void idSound::Spawn( void ) {
+void idSound::Spawn() {
 	spawnArgs.GetVector( "move", "0 0 0", shakeTranslate );
 	spawnArgs.GetAngles( "rotate", "0 0 0", shakeRotate );
 	spawnArgs.GetFloat( "random", "0", random );
@@ -179,7 +178,7 @@ void idSound::Event_Trigger( idEntity *activator ) {
 idSound::Event_Timer
 ================
 */
-void idSound::Event_Timer( void ) {
+void idSound::Event_Timer() {
 	DoSound( true );
 	PostEventSec(
 		&EV_Speaker_Timer, wait + gameLocal.random.CRandomFloat() * random );
@@ -190,7 +189,7 @@ void idSound::Event_Timer( void ) {
 idSound::Think
 ================
 */
-void idSound::Think( void ) {
+void idSound::Think() {
 	idAngles ang;
 
 	// run physics
@@ -291,7 +290,7 @@ void idSound::DoSound( bool play ) {
 idSound::Event_On
 ================
 */
-void idSound::Event_On( void ) {
+void idSound::Event_On() {
 	if ( wait > 0.0f ) {
 		timerOn = true;
 		PostEventSec( &EV_Speaker_Timer,
@@ -305,7 +304,7 @@ void idSound::Event_On( void ) {
 idSound::Event_Off
 ================
 */
-void idSound::Event_Off( void ) {
+void idSound::Event_Off() {
 	if ( timerOn ) {
 		timerOn = false;
 		CancelEvents( &EV_Speaker_Timer );
@@ -318,6 +317,6 @@ void idSound::Event_Off( void ) {
 idSound::ShowEditingDialog
 ===============
 */
-void idSound::ShowEditingDialog( void ) {
+void idSound::ShowEditingDialog() {
 	common->InitTool( EDITOR_SOUND, &spawnArgs );
 }

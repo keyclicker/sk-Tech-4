@@ -31,16 +31,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __GAME_BUSTOUT_WINDOW_H__
-#define __GAME_BUSTOUT_WINDOW_H__
+#pragma once
 
 class idGameBustOutWindow;
 
-typedef enum {
+enum powerupType_t {
 	POWERUP_NONE = 0,
 	POWERUP_BIGPADDLE,
 	POWERUP_MULTIBALL
-} powerupType_t;
+};
 
 class BOEntity {
 public:
@@ -60,7 +59,6 @@ public:
 
 	idGameBustOutWindow *game;
 
-public:
 	BOEntity( idGameBustOutWindow *_game );
 	virtual ~BOEntity();
 
@@ -79,13 +77,13 @@ public:
 private:
 };
 
-typedef enum {
+enum collideDir_t {
 	COLLIDE_NONE = 0,
 	COLLIDE_DOWN,
 	COLLIDE_UP,
 	COLLIDE_LEFT,
 	COLLIDE_RIGHT
-} collideDir_t;
+};
 
 class BOBrick {
 public:
@@ -99,7 +97,6 @@ public:
 
 	BOEntity *ent;
 
-public:
 	BOBrick();
 	BOBrick( BOEntity *_ent, float _x, float _y, float _width, float _height );
 	virtual ~BOBrick();
@@ -120,17 +117,17 @@ class idGameBustOutWindow : public idWindow {
 public:
 	idGameBustOutWindow( idUserInterfaceLocal *gui );
 	idGameBustOutWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
-	~idGameBustOutWindow();
+	~idGameBustOutWindow() override;
 
-	virtual void WriteToSaveGame( idFile *savefile );
-	virtual void ReadFromSaveGame( idFile *savefile );
+	void WriteToSaveGame( idFile *savefile ) override;
+	void ReadFromSaveGame( idFile *savefile ) override;
 
-	virtual const char *HandleEvent(
-		const sysEvent_t *event, bool *updateVisuals );
-	virtual void PostParse();
-	virtual void Draw( int time, float x, float y );
-	virtual idWinVar *GetWinVarByName(
-		const char *_name, bool winLookup = false, drawWin_t **owner = NULL );
+	const char *HandleEvent(
+		const sysEvent_t *event, bool *updateVisuals ) override;
+	void PostParse() override;
+	void Draw( int time, float x, float y ) override;
+	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
+		drawWin_t **owner = nullptr ) override;
 
 	idList<BOEntity *> entities;
 
@@ -153,9 +150,8 @@ private:
 	BOEntity *CreateNewBall();
 	BOEntity *CreatePowerup( BOBrick *brick );
 
-	virtual bool ParseInternalVar( const char *name, idParser *src );
+	bool ParseInternalVar( const char *name, idParser *src ) override;
 
-private:
 	idWinBool gamerunning;
 	idWinBool onFire;
 	idWinBool onContinue;
@@ -190,5 +186,3 @@ private:
 	BOBrick          *paddle;
 	idList<BOBrick *> board[BOARD_ROWS];
 };
-
-#endif //__GAME_BUSTOUT_WINDOW_H__

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 int idHashIndex::INVALID_INDEX[1] = { -1 };
 
@@ -79,7 +78,7 @@ void idHashIndex::Allocate( const int newHashSize, const int newIndexSize ) {
 idHashIndex::Free
 ================
 */
-void idHashIndex::Free( void ) {
+void idHashIndex::Free() {
 	if ( hash != INVALID_INDEX ) {
 		delete[] hash;
 		hash = INVALID_INDEX;
@@ -129,7 +128,7 @@ void idHashIndex::ResizeIndex( const int newIndexSize ) {
 idHashIndex::GetSpread
 ================
 */
-int idHashIndex::GetSpread( void ) const {
+int idHashIndex::GetSpread() const {
 	int i, index, totalItems, *numHashItems, average, error, e;
 
 	if ( hash == INVALID_INDEX ) {

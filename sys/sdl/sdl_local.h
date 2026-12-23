@@ -9,8 +9,7 @@
 ==============================================================================
 */
 
-#ifndef __SDL_LOCAL_H__
-#define __SDL_LOCAL_H__
+#pragma once
 
 #include <SDL3/SDL.h>
 
@@ -23,9 +22,7 @@ bool SDLWindow_Create( const glimpParms_t &parms, SDL_WindowFlags extraFlags );
 // Change size and fullscreen state, the window stays
 void SDLWindow_SetParms( const glimpParms_t &parms );
 
-void SDLWindow_Destroy( void );
+void SDLWindow_Destroy();
 
 // Tell the renderer how many pixels there are to draw
-void SDLWindow_UpdateSize( void );
-
-#endif /* !__SDL_LOCAL_H__ */
+void SDLWindow_UpdateSize();

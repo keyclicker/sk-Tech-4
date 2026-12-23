@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __VECTORSET_H__
-#define __VECTORSET_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -48,21 +47,21 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 template<class type, int dimension>
 class idVectorSet : public idList<type> {
 public:
-	idVectorSet( void );
+	idVectorSet();
 	idVectorSet( const type &mins, const type &maxs, const int boxHashSize,
 		const int initialSize );
 
 	// returns total size of allocated memory
-	size_t Allocated( void ) const {
+	size_t Allocated() const {
 		return idList<type>::Allocated() + hash.Allocated();
 	}
 	// returns total size of allocated memory including size of type
-	size_t Size( void ) const { return sizeof( *this ) + Allocated(); }
+	size_t Size() const { return sizeof( *this ) + Allocated(); }
 
 	void Init( const type &mins, const type &maxs, const int boxHashSize,
 		const int initialSize );
 	void ResizeIndex( const int newSize );
-	void Clear( void );
+	void Clear();
 
 	int FindVector( const type &v, const float epsilon );
 
@@ -76,7 +75,7 @@ private:
 };
 
 template<class type, int dimension>
-ID_INLINE idVectorSet<type, dimension>::idVectorSet( void ) {
+ID_INLINE idVectorSet<type, dimension>::idVectorSet() {
 	boxHashSize = 16;
 	hash.Clear( idMath::IPow( boxHashSize, dimension ), 128 );
 	memset( boxInvSize, 0, dimension * sizeof( boxInvSize[0] ) );
@@ -118,7 +117,7 @@ ID_INLINE void idVectorSet<type, dimension>::ResizeIndex( const int newSize ) {
 }
 
 template<class type, int dimension>
-ID_INLINE void idVectorSet<type, dimension>::Clear( void ) {
+ID_INLINE void idVectorSet<type, dimension>::Clear() {
 	idList<type>::Clear();
 	hash.Clear();
 }
@@ -178,20 +177,20 @@ ID_INLINE int idVectorSet<type, dimension>::FindVector(
 template<class type, int dimension>
 class idVectorSubset {
 public:
-	idVectorSubset( void );
+	idVectorSubset();
 	idVectorSubset( const type &mins, const type &maxs, const int boxHashSize,
 		const int initialSize );
 
 	// returns total size of allocated memory
-	size_t Allocated( void ) const {
+	size_t Allocated() const {
 		return idList<type>::Allocated() + hash.Allocated();
 	}
 	// returns total size of allocated memory including size of type
-	size_t Size( void ) const { return sizeof( *this ) + Allocated(); }
+	size_t Size() const { return sizeof( *this ) + Allocated(); }
 
 	void Init( const type &mins, const type &maxs, const int boxHashSize,
 		const int initialSize );
-	void Clear( void );
+	void Clear();
 
 	// returns either vectorNum or an index to a previously found vector
 	int FindVector(
@@ -207,7 +206,7 @@ private:
 };
 
 template<class type, int dimension>
-ID_INLINE idVectorSubset<type, dimension>::idVectorSubset( void ) {
+ID_INLINE idVectorSubset<type, dimension>::idVectorSubset() {
 	boxHashSize = 16;
 	hash.Clear( idMath::IPow( boxHashSize, dimension ), 128 );
 	memset( boxInvSize, 0, dimension * sizeof( boxInvSize[0] ) );
@@ -240,7 +239,7 @@ ID_INLINE void idVectorSubset<type, dimension>::Init( const type &mins,
 }
 
 template<class type, int dimension>
-ID_INLINE void idVectorSubset<type, dimension>::Clear( void ) {
+ID_INLINE void idVectorSubset<type, dimension>::Clear() {
 	idList<type>::Clear();
 	hash.Clear();
 }
@@ -286,5 +285,3 @@ ID_INLINE int idVectorSubset<type, dimension>::FindVector(
 	hash.Add( hashKey, vectorNum );
 	return vectorNum;
 }
-
-#endif /* !__VECTORSET_H__ */

@@ -32,7 +32,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../framework/Session_local.h"
 
@@ -61,7 +60,7 @@ BSEntity::BSEntity( idGameBearShootWindow *_game ) {
 
 	entColor = colorWhite;
 	materialName = "";
-	material = NULL;
+	material = nullptr;
 	width = height = 8;
 	rotation = 0.f;
 	rotationSpeed = 0.f;
@@ -72,7 +71,7 @@ BSEntity::BSEntity( idGameBearShootWindow *_game ) {
 	velocity.Zero();
 }
 
-BSEntity::~BSEntity() {}
+BSEntity::~BSEntity() = default;
 
 /*
 ======================
@@ -502,7 +501,7 @@ idGameBearShootWindow::GetWinVarByName
 */
 idWinVar *idGameBearShootWindow::GetWinVarByName(
 	const char *_name, bool winLookup, drawWin_t **owner ) {
-	idWinVar *retVar = NULL;
+	idWinVar *retVar = nullptr;
 
 	if ( idStr::Icmp( _name, "gamerunning" ) == 0 ) {
 		retVar = &gamerunning;

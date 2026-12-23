@@ -33,11 +33,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
-
-// #define TEST_TRACE
 
 /*
 =================
@@ -57,11 +54,6 @@ localTrace_t R_LocalTrace( const idVec3 &start, const idVec3 &end,
 	idVec3       startDir;
 	byte         totalOr;
 	float        radiusSqr;
-
-#ifdef TEST_TRACE
-	idTimer trace_timer;
-	trace_timer.Start();
-#endif
 
 	hit.fraction = 1.0f;
 
@@ -288,14 +280,6 @@ localTrace_t R_LocalTrace( const idVec3 &start, const idVec3 &end,
 		hit.indexes[1] = tri->indexes[i + 1];
 		hit.indexes[2] = tri->indexes[i + 2];
 	}
-
-#ifdef TEST_TRACE
-	trace_timer.Stop();
-	common->Printf( "testVerts:%i c_testPlanes:%i c_testEdges:%i "
-					"c_intersect:%i msec:%1.4f\n",
-		tri->numVerts, c_testPlanes, c_testEdges, c_intersect,
-		trace_timer.Milliseconds() );
-#endif
 
 	return hit;
 }

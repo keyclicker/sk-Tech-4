@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __AASFILELOCAL_H__
-#define __AASFILELOCAL_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -49,42 +48,40 @@ class idAASFileLocal : public idAASFile {
 	friend class idAASCluster;
 
 public:
-	idAASFileLocal( void );
-	virtual ~idAASFileLocal( void );
+	idAASFileLocal();
+	~idAASFileLocal() override;
 
-public:
-	virtual idVec3 EdgeCenter( int edgeNum ) const;
-	virtual idVec3 FaceCenter( int faceNum ) const;
-	virtual idVec3 AreaCenter( int areaNum ) const;
+	idVec3 EdgeCenter( int edgeNum ) const override;
+	idVec3 FaceCenter( int faceNum ) const override;
+	idVec3 AreaCenter( int areaNum ) const override;
 
-	virtual idBounds EdgeBounds( int edgeNum ) const;
-	virtual idBounds FaceBounds( int faceNum ) const;
-	virtual idBounds AreaBounds( int areaNum ) const;
+	idBounds EdgeBounds( int edgeNum ) const override;
+	idBounds FaceBounds( int faceNum ) const override;
+	idBounds AreaBounds( int areaNum ) const override;
 
-	virtual int PointAreaNum( const idVec3 &origin ) const;
-	virtual int PointReachableAreaNum( const idVec3 &origin,
+	int PointAreaNum( const idVec3 &origin ) const override;
+	int PointReachableAreaNum( const idVec3 &origin,
 		const idBounds &searchBounds, const int areaFlags,
-		const int excludeTravelFlags ) const;
-	virtual int BoundsReachableAreaNum( const idBounds &bounds,
-		const int areaFlags, const int excludeTravelFlags ) const;
-	virtual void PushPointIntoAreaNum( int areaNum, idVec3 &point ) const;
-	virtual bool Trace(
-		aasTrace_t &trace, const idVec3 &start, const idVec3 &end ) const;
-	virtual void PrintInfo( void ) const;
+		const int excludeTravelFlags ) const override;
+	int BoundsReachableAreaNum( const idBounds &bounds, const int areaFlags,
+		const int excludeTravelFlags ) const override;
+	void PushPointIntoAreaNum( int areaNum, idVec3 &point ) const override;
+	bool Trace( aasTrace_t &trace, const idVec3 &start,
+		const idVec3 &end ) const override;
+	void PrintInfo() const override;
 
-public:
 	bool Load( const idStr &fileName, unsigned int mapFileCRC );
 	bool Write( const idStr &fileName, unsigned int mapFileCRC );
 
-	int MemorySize( void ) const;
-	void ReportRoutingEfficiency( void ) const;
-	void Optimize( void );
-	void LinkReversedReachability( void );
-	void FinishAreas( void );
+	int MemorySize() const;
+	void ReportRoutingEfficiency() const;
+	void Optimize();
+	void LinkReversedReachability();
+	void FinishAreas();
 
-	void Clear( void );
-	void DeleteReachabilities( void );
-	void DeleteClusters( void );
+	void Clear();
+	void DeleteReachabilities();
+	void DeleteClusters();
 
 private:
 	bool ParseIndex( idLexer &src, idList<aasIndex_t> &indexes );
@@ -98,14 +95,11 @@ private:
 	bool ParsePortals( idLexer &src );
 	bool ParseClusters( idLexer &src );
 
-private:
 	int BoundsReachableAreaNum_r( int nodeNum, const idBounds &bounds,
 		const int areaFlags, const int excludeTravelFlags ) const;
 	void MaxTreeDepth_r( int nodeNum, int &depth, int &maxDepth ) const;
-	int MaxTreeDepth( void ) const;
+	int MaxTreeDepth() const;
 	int AreaContentsTravelFlags( int areaNum ) const;
 	idVec3 AreaReachableGoal( int areaNum ) const;
-	int NumReachabilities( void ) const;
+	int NumReachabilities() const;
 };
-
-#endif /* !__AASFILELOCAL_H__ */

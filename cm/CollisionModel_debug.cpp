@@ -41,7 +41,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "CollisionModel_local.h"
 
@@ -69,7 +68,7 @@ const char *cm_contentsNameByIndex[] = {
 	"aas_solid",          // 12
 	"aas_obstacle",       // 13
 	"flashlight_trigger", // 14
-	NULL,
+	nullptr,
 };
 
 int cm_contentsFlagByIndex[] = {
@@ -124,7 +123,7 @@ int idCollisionModelManagerLocal::ContentsFromString(
 		if ( token == "," ) {
 			continue;
 		}
-		for ( i = 1; cm_contentsNameByIndex[i] != NULL; i++ ) {
+		for ( i = 1; cm_contentsNameByIndex[i] != nullptr; i++ ) {
 			if ( token.Icmp( cm_contentsNameByIndex[i] ) == 0 ) {
 				contents |= cm_contentsFlagByIndex[i];
 				break;
@@ -285,7 +284,7 @@ void idCollisionModelManagerLocal::DrawNodePolygons( cm_model_t *model,
 	cm_polygon_t    *p;
 	cm_polygonRef_t *pref;
 
-	while ( 1 ) {
+	while ( true ) {
 		for ( pref = node->polygons; pref; pref = pref->next ) {
 			p = pref->p;
 			if ( radius ) {
@@ -475,14 +474,16 @@ void idCollisionModelManagerLocal::DebugOutput( const idVec3 &origin ) {
 	}
 	timer.Stop();
 	t = timer.Milliseconds();
-	if ( t < min_translation )
+	if ( t < min_translation ) {
 		min_translation = t;
-	if ( t > max_translation )
+	}
+	if ( t > max_translation ) {
 		max_translation = t;
+	}
 	num_translation++;
 	total_translation += t;
 	if ( cm_testTimes.GetInteger() > 9999 ) {
-		sprintf( buf, "%3dK", (int)( cm_testTimes.GetInteger() / 1000 ) );
+		sprintf( buf, "%3dK", cm_testTimes.GetInteger() / 1000 );
 	} else {
 		sprintf( buf, "%4d", cm_testTimes.GetInteger() );
 	}
@@ -527,14 +528,16 @@ void idCollisionModelManagerLocal::DebugOutput( const idVec3 &origin ) {
 		}
 		timer.Stop();
 		t = timer.Milliseconds();
-		if ( t < min_rotation )
+		if ( t < min_rotation ) {
 			min_rotation = t;
-		if ( t > max_rotation )
+		}
+		if ( t > max_rotation ) {
 			max_rotation = t;
+		}
 		num_rotation++;
 		total_rotation += t;
 		if ( cm_testTimes.GetInteger() > 9999 ) {
-			sprintf( buf, "%3dK", (int)( cm_testTimes.GetInteger() / 1000 ) );
+			sprintf( buf, "%3dK", cm_testTimes.GetInteger() / 1000 );
 		} else {
 			sprintf( buf, "%4d", cm_testTimes.GetInteger() );
 		}
@@ -545,5 +548,5 @@ void idCollisionModelManagerLocal::DebugOutput( const idVec3 &origin ) {
 	}
 
 	Mem_Free( testend );
-	testend = NULL;
+	testend = nullptr;
 }

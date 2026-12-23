@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __GL_LOCAL_H__
-#define __GL_LOCAL_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -175,16 +174,16 @@ bool GLimp_Init( glimpParms_t parms );
 bool GLimp_SetScreenParms( glimpParms_t parms );
 // will set up gl up with the new parms
 
-void GLimp_Shutdown( void );
+void GLimp_Shutdown();
 // Destroys the rendering context, closes the window and resets the resolution.
 
-void GLimp_SwapBuffers( void );
+void GLimp_SwapBuffers();
 // Calls the system specific swapbuffers routine, and may also perform
 // other system specific cvar checks that happen every frame.
 // This will not be called if 'r_drawBuffer GL_FRONT'
 
-void GLimp_ActivateContext( void );
-void GLimp_DeactivateContext( void );
+void GLimp_ActivateContext();
+void GLimp_DeactivateContext();
 // These are used for managing SMP handoffs of the OpenGL context
 // between threads, and as a performance tunining aid.  Setting
 // 'r_skipRenderContext 1' will call GLimp_DeactivateContext() before
@@ -202,8 +201,8 @@ GL wrapper/helper functions
 */
 
 void GL_SelectTexture( int unit );
-void GL_CheckErrors( void );
-void GL_ClearStateDelta( void );
+void GL_CheckErrors();
+void GL_ClearStateDelta();
 void GL_State( int stateVector );
 void GL_TexEnv( int env );
 void GL_Cull( int cullType );
@@ -232,8 +231,8 @@ void RB_LoadShaderTextureMatrix(
 
 void RB_DrawView( const void *data );
 
-void RB_STD_LightScale( void );
-void RB_BeginDrawingView( void );
+void RB_STD_LightScale();
+void RB_BeginDrawingView();
 
 /*
 ============================================================
@@ -254,8 +253,8 @@ void RB_BindStageTexture( const float *shaderRegisters,
 void RB_FinishStageTexture(
 	const textureStage_t *texture, const drawSurf_t *surf );
 void RB_StencilShadowPass( const drawSurf_t *drawSurfs );
-void RB_STD_DrawView( void );
-void RB_STD_FogAllLights( void );
+void RB_STD_DrawView();
+void RB_STD_FogAllLights();
 
 /*
 ============================================================
@@ -265,9 +264,9 @@ DRAW_*
 ============================================================
 */
 
-void R_InitGammaCorrection( void );
-void RB_ARB2_CorrectGamma( void );
-void RB_ARB2_DrawInteractions( void );
+void R_InitGammaCorrection();
+void RB_ARB2_CorrectGamma();
+void RB_ARB2_DrawInteractions();
 
 /*
 ============================================================
@@ -278,9 +277,9 @@ TR_RENDERTOOLS
 */
 
 void RB_DrawBounds( const idBounds &bounds );
-void RB_PolygonClear( void );
-void RB_ScanStencilBuffer( void );
-void RB_ShowDestinationAlpha( void );
+void RB_PolygonClear();
+void RB_ScanStencilBuffer();
+void RB_ShowDestinationAlpha();
 void RB_RenderDebugTools( drawSurf_t **drawSurfs, int numDrawSurfs );
 
 /*
@@ -291,7 +290,5 @@ TR_BACKEND
 =============================================================
 */
 
-void RB_SetDefaultGLState( void );
-void RB_SetGL2D( void );
-
-#endif /* !__GL_LOCAL_H__ */
+void RB_SetDefaultGLState();
+void RB_SetGL2D();

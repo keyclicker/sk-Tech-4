@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AsyncNetwork.h"
 
@@ -50,8 +49,8 @@ const int PREDICTION_FAST_ADJUST = 4;
 idAsyncClient::idAsyncClient
 ==================
 */
-idAsyncClient::idAsyncClient( void ) {
-	guiNetMenu = NULL;
+idAsyncClient::idAsyncClient() {
+	guiNetMenu = nullptr;
 	updateState = UPDATE_NONE;
 	Clear();
 }
@@ -61,7 +60,7 @@ idAsyncClient::idAsyncClient( void ) {
 idAsyncClient::Clear
 ==================
 */
-void idAsyncClient::Clear( void ) {
+void idAsyncClient::Clear() {
 	active = false;
 	realTime = 0;
 	clientTime = 0;
@@ -103,8 +102,8 @@ void idAsyncClient::Clear( void ) {
 idAsyncClient::Shutdown
 ==================
 */
-void idAsyncClient::Shutdown( void ) {
-	guiNetMenu = NULL;
+void idAsyncClient::Shutdown() {
+	guiNetMenu = nullptr;
 	updateMSG.Clear();
 	updateURL.Clear();
 	updateFile.Clear();
@@ -118,7 +117,7 @@ void idAsyncClient::Shutdown( void ) {
 idAsyncClient::InitPort
 ==================
 */
-bool idAsyncClient::InitPort( void ) {
+bool idAsyncClient::InitPort() {
 	// if this is the first time we connect to a server, open the UDP port
 	if ( !clientPort.GetPort() ) {
 		if ( !clientPort.InitForPort( PORT_ANY ) ) {
@@ -137,7 +136,7 @@ bool idAsyncClient::InitPort( void ) {
 idAsyncClient::ClosePort
 ==================
 */
-void idAsyncClient::ClosePort( void ) {
+void idAsyncClient::ClosePort() {
 	clientPort.Close();
 }
 
@@ -146,7 +145,7 @@ void idAsyncClient::ClosePort( void ) {
 idAsyncClient::ClearPendingPackets
 ==================
 */
-void idAsyncClient::ClearPendingPackets( void ) {
+void idAsyncClient::ClearPendingPackets() {
 	int      size;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
 	netadr_t from;
@@ -168,7 +167,7 @@ const char *idAsyncClient::HandleGuiCommandInternal( const char *cmd ) {
 		common->DWarning(
 			"idAsyncClient::HandleGuiCommand: unknown cmd %s", cmd );
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -233,7 +232,7 @@ void idAsyncClient::ConnectToServer( const netadr_t adr ) {
 idAsyncClient::Reconnect
 ==================
 */
-void idAsyncClient::Reconnect( void ) {
+void idAsyncClient::Reconnect() {
 	ConnectToServer( serverAddress );
 }
 
@@ -280,7 +279,7 @@ void idAsyncClient::ConnectToServer( const char *address ) {
 idAsyncClient::DisconnectFromServer
 ==================
 */
-void idAsyncClient::DisconnectFromServer( void ) {
+void idAsyncClient::DisconnectFromServer() {
 	idBitMsg msg;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
 
@@ -370,7 +369,7 @@ void idAsyncClient::GetServerInfo( const char *address ) {
 idAsyncClient::GetLANServers
 ==================
 */
-void idAsyncClient::GetLANServers( void ) {
+void idAsyncClient::GetLANServers() {
 	int      i;
 	idBitMsg msg;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
@@ -401,7 +400,7 @@ void idAsyncClient::GetLANServers( void ) {
 idAsyncClient::GetNETServers
 ==================
 */
-void idAsyncClient::GetNETServers( void ) {
+void idAsyncClient::GetNETServers() {
 	idBitMsg msg;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
 
@@ -432,7 +431,7 @@ void idAsyncClient::GetNETServers( void ) {
 idAsyncClient::ListServers
 ==================
 */
-void idAsyncClient::ListServers( void ) {
+void idAsyncClient::ListServers() {
 	int i;
 
 	for ( i = 0; i < serverList.Num(); i++ ) {
@@ -447,7 +446,7 @@ void idAsyncClient::ListServers( void ) {
 idAsyncClient::ClearServers
 ==================
 */
-void idAsyncClient::ClearServers( void ) {
+void idAsyncClient::ClearServers() {
 	serverList.Clear();
 }
 
@@ -494,7 +493,7 @@ void idAsyncClient::RemoteConsole( const char *command ) {
 idAsyncClient::GetPrediction
 ==================
 */
-int idAsyncClient::GetPrediction( void ) const {
+int idAsyncClient::GetPrediction() const {
 	if ( clientState < CS_CONNECTED ) {
 		return -1;
 	} else {
@@ -507,7 +506,7 @@ int idAsyncClient::GetPrediction( void ) const {
 idAsyncClient::GetTimeSinceLastPacket
 ==================
 */
-int idAsyncClient::GetTimeSinceLastPacket( void ) const {
+int idAsyncClient::GetTimeSinceLastPacket() const {
 	if ( clientState < CS_CONNECTED ) {
 		return -1;
 	} else {
@@ -520,7 +519,7 @@ int idAsyncClient::GetTimeSinceLastPacket( void ) const {
 idAsyncClient::GetOutgoingRate
 ==================
 */
-int idAsyncClient::GetOutgoingRate( void ) const {
+int idAsyncClient::GetOutgoingRate() const {
 	if ( clientState < CS_CONNECTED ) {
 		return -1;
 	} else {
@@ -533,7 +532,7 @@ int idAsyncClient::GetOutgoingRate( void ) const {
 idAsyncClient::GetIncomingRate
 ==================
 */
-int idAsyncClient::GetIncomingRate( void ) const {
+int idAsyncClient::GetIncomingRate() const {
 	if ( clientState < CS_CONNECTED ) {
 		return -1;
 	} else {
@@ -546,7 +545,7 @@ int idAsyncClient::GetIncomingRate( void ) const {
 idAsyncClient::GetOutgoingCompression
 ==================
 */
-float idAsyncClient::GetOutgoingCompression( void ) const {
+float idAsyncClient::GetOutgoingCompression() const {
 	if ( clientState < CS_CONNECTED ) {
 		return 0.0f;
 	} else {
@@ -559,7 +558,7 @@ float idAsyncClient::GetOutgoingCompression( void ) const {
 idAsyncClient::GetIncomingCompression
 ==================
 */
-float idAsyncClient::GetIncomingCompression( void ) const {
+float idAsyncClient::GetIncomingCompression() const {
 	if ( clientState < CS_CONNECTED ) {
 		return 0.0f;
 	} else {
@@ -572,7 +571,7 @@ float idAsyncClient::GetIncomingCompression( void ) const {
 idAsyncClient::GetIncomingPacketLoss
 ==================
 */
-float idAsyncClient::GetIncomingPacketLoss( void ) const {
+float idAsyncClient::GetIncomingPacketLoss() const {
 	if ( clientState < CS_CONNECTED ) {
 		return 0.0f;
 	} else {
@@ -604,7 +603,7 @@ void idAsyncClient::DuplicateUsercmds( int frame, int time ) {
 idAsyncClient::SendUserInfoToServer
 ==================
 */
-void idAsyncClient::SendUserInfoToServer( void ) {
+void idAsyncClient::SendUserInfoToServer() {
 	idBitMsg msg;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
 	idDict   info;
@@ -696,7 +695,7 @@ void idAsyncClient::SendPingResponseToServer( int time ) {
 idAsyncClient::SendUsercmdsToServer
 ==================
 */
-void idAsyncClient::SendUsercmdsToServer( void ) {
+void idAsyncClient::SendUsercmdsToServer() {
 	int        i, numUsercmds, index;
 	idBitMsg   msg;
 	byte       msgBuf[MAX_MESSAGE_SIZE];
@@ -729,7 +728,8 @@ void idAsyncClient::SendUsercmdsToServer( void ) {
 	// write the user commands
 	msg.WriteLong( gameFrame );
 	msg.WriteByte( numUsercmds );
-	for ( last = NULL, i = gameFrame - numUsercmds + 1; i <= gameFrame; i++ ) {
+	for ( last = nullptr, i = gameFrame - numUsercmds + 1; i <= gameFrame;
+		i++ ) {
 		index = i & ( MAX_USERCMD_BACKUP - 1 );
 		idAsyncNetwork::WriteUserCmdDelta(
 			msg, userCmds[index][clientNum], last );
@@ -795,7 +795,7 @@ void idAsyncClient::ProcessUnreliableServerMessage( const idBitMsg &msg ) {
 		case SERVER_UNRELIABLE_MESSAGE_GAMEINIT: {
 			serverGameFrame = msg.ReadLong();
 			serverGameTime = msg.ReadLong();
-			msg.ReadDeltaDict( serverSI, NULL );
+			msg.ReadDeltaDict( serverSI, nullptr );
 			pureWait = serverSI.GetBool( "si_pure" );
 
 			InitGame(
@@ -825,7 +825,7 @@ void idAsyncClient::ProcessUnreliableServerMessage( const idBitMsg &msg ) {
 					"pure_abort" );
 			} else {
 				// load map
-				session->SetGUI( NULL, NULL );
+				session->SetGUI( nullptr, nullptr );
 				sessLocal.ExecuteMapChange();
 			}
 
@@ -852,7 +852,7 @@ void idAsyncClient::ProcessUnreliableServerMessage( const idBitMsg &msg ) {
 				aheadOfServer, msg );
 
 			// read user commands of other clients from the snapshot
-			for ( last = NULL, i = msg.ReadByte(); i < MAX_ASYNC_CLIENTS;
+			for ( last = nullptr, i = msg.ReadByte(); i < MAX_ASYNC_CLIENTS;
 				i = msg.ReadByte() ) {
 				numUsercmds = msg.ReadByte();
 				if ( numUsercmds > MAX_USERCMD_RELAY ) {
@@ -956,7 +956,7 @@ void idAsyncClient::ProcessReliableMessagePure( const idBitMsg &msg ) {
 	int      i;
 	int      serverGameInitId;
 
-	session->SetGUI( NULL, NULL );
+	session->SetGUI( nullptr, nullptr );
 
 	serverGameInitId = msg.ReadLong();
 
@@ -1017,7 +1017,7 @@ void idAsyncClient::ReadLocalizedServerString(
 idAsyncClient::ProcessReliableServerMessages
 ==================
 */
-void idAsyncClient::ProcessReliableServerMessages( void ) {
+void idAsyncClient::ProcessReliableServerMessages() {
 	idBitMsg msg;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
 	byte     id;
@@ -1034,27 +1034,10 @@ void idAsyncClient::ProcessReliableServerMessages( void ) {
 				idDict &info = sessLocal.mapSpawnData.userInfo[clientNum];
 				bool    haveBase = ( msg.ReadBits( 1 ) != 0 );
 
-#if ID_CLIENTINFO_TAGS
-				int checksum = info.Checksum();
-				int srv_checksum = msg.ReadLong();
-				if ( checksum != srv_checksum ) {
-					common->DPrintf(
-						"SERVER_RELIABLE_MESSAGE_CLIENTINFO %d (haveBase: %s): "
-						"!= checksums srv: 0x%x local: 0x%x\n",
-						clientNum, haveBase ? "true" : "false", checksum,
-						srv_checksum );
-					info.Print();
-				} else {
-					common->DPrintf( "SERVER_RELIABLE_MESSAGE_CLIENTINFO %d "
-									 "(haveBase: %s): checksums ok 0x%x\n",
-						clientNum, haveBase ? "true" : "false", checksum );
-				}
-#endif
-
 				if ( haveBase ) {
 					msg.ReadDeltaDict( info, &info );
 				} else {
-					msg.ReadDeltaDict( info, NULL );
+					msg.ReadDeltaDict( info, nullptr );
 				}
 
 				// server forces us to a different userinfo
@@ -1240,12 +1223,12 @@ void idAsyncClient::ProcessConnectResponseMessage(
 	serverGameInitId = msg.ReadLong();
 	serverGameFrame = msg.ReadLong();
 	serverGameTime = msg.ReadLong();
-	msg.ReadDeltaDict( serverSI, NULL );
+	msg.ReadDeltaDict( serverSI, nullptr );
 
 	InitGame( serverGameInitId, serverGameFrame, serverGameTime, serverSI );
 
 	// load map
-	session->SetGUI( NULL, NULL );
+	session->SetGUI( nullptr, nullptr );
 	sessLocal.ExecuteMapChange();
 
 	clientPredictTime = clientPrediction =
@@ -1270,7 +1253,7 @@ void idAsyncClient::ProcessDisconnectMessage(
 	}
 	session->Stop();
 	session->MessageBox( MSG_OK,
-		common->GetLanguageDict()->GetString( "#str_04320" ), NULL, true );
+		common->GetLanguageDict()->GetString( "#str_04320" ), nullptr, true );
 	session->StartMenu();
 }
 
@@ -1299,7 +1282,7 @@ void idAsyncClient::ProcessInfoResponseMessage(
 			protocol & 0xffff, ASYNC_PROTOCOL_MAJOR, ASYNC_PROTOCOL_MINOR );
 		return;
 	}
-	msg.ReadDeltaDict( serverInfo.serverInfo, NULL );
+	msg.ReadDeltaDict( serverInfo.serverInfo, nullptr );
 
 	if ( verbose ) {
 		common->Printf(
@@ -1475,7 +1458,7 @@ void idAsyncClient::ProcessAuthKeyMessage(
 		// get rid of the bad key - at least that's gonna annoy people who stole
 		// a fake key
 		if ( clientState == CS_CONNECTING ) {
-			while ( 1 ) {
+			while ( true ) {
 				// here we use the auth status message
 				retkey = session->MessageBox( MSG_CDKEY, auth_msg,
 					common->GetLanguageDict()->GetString( "#str_04325" ),
@@ -1507,7 +1490,7 @@ void idAsyncClient::ProcessAuthKeyMessage(
 		msg.ReadString( read_string, MAX_STRING_CHARS );
 		cvarSystem->SetCVarString( "com_guid", read_string );
 		common->Printf( "guid set to %s\n", read_string );
-		session->CDKeysAuthReply( true, NULL );
+		session->CDKeysAuthReply( true, nullptr );
 	}
 }
 
@@ -1822,7 +1805,7 @@ void idAsyncClient::ProcessMessage( const netadr_t from, idBitMsg &msg ) {
 idAsyncClient::SetupConnection
 ==================
 */
-void idAsyncClient::SetupConnection( void ) {
+void idAsyncClient::SetupConnection() {
 	idBitMsg msg;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
 
@@ -1911,7 +1894,7 @@ void idAsyncClient::SendReliableGameMessage( const idBitMsg &msg ) {
 idAsyncClient::Idle
 ==================
 */
-void idAsyncClient::Idle( void ) {
+void idAsyncClient::Idle() {
 	// also need to read mouse for the connecting guis
 	usercmdGen->GetDirectUsercmd();
 
@@ -1938,7 +1921,7 @@ int idAsyncClient::UpdateTime( int clamp ) {
 idAsyncClient::RunFrame
 ==================
 */
-void idAsyncClient::RunFrame( void ) {
+void idAsyncClient::RunFrame() {
 	int      msec, size;
 	bool     newPacket;
 	idBitMsg msg;
@@ -2070,7 +2053,7 @@ void idAsyncClient::RunFrame( void ) {
 idAsyncClient::PacifierUpdate
 ==================
 */
-void idAsyncClient::PacifierUpdate( void ) {
+void idAsyncClient::PacifierUpdate() {
 	if ( !IsActive() ) {
 		return;
 	}
@@ -2136,7 +2119,7 @@ void idAsyncClient::SendVersionDLUpdate( int state ) {
 idAsyncClient::HandleDownloads
 ==================
 */
-void idAsyncClient::HandleDownloads( void ) {
+void idAsyncClient::HandleDownloads() {
 	if ( updateState == UPDATE_SENT && clientTime > updateSentTime + 2000 ) {
 		// timing out on no reply
 		updateState = UPDATE_DONE;
@@ -2397,7 +2380,7 @@ bool idAsyncClient::SendAuthCheck( const char *cdkey, const char *xpkey ) {
 idAsyncClient::CheckTimeout
 ===============
 */
-bool idAsyncClient::CheckTimeout( void ) {
+bool idAsyncClient::CheckTimeout() {
 	if ( lastPacketTime > 0
 		&& ( lastPacketTime
 				+ idAsyncNetwork::clientServerTimeout.GetInteger() * 1000
@@ -2547,7 +2530,8 @@ idAsyncClient::GetDownloadRequest
 int idAsyncClient::GetDownloadRequest(
 	const int checksums[MAX_PURE_PAKS], int count ) {
 	assert( !checksums[count] ); // 0-terminated
-	if ( memcmp( dlChecksums, checksums, sizeof( int ) * ( count + 1 ) ) ) {
+	if ( memcmp( dlChecksums, checksums, sizeof( int ) * ( count + 1 ) )
+		!= 0 ) {
 		idRandom newreq;
 
 		memcpy( dlChecksums, checksums, sizeof( int ) * ( count + 1 ) );

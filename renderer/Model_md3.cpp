@@ -34,7 +34,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 #include "Model_local.h"
@@ -48,7 +47,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // DG: added constructor to make sure all members are initialized
 idRenderModelMD3::idRenderModelMD3()
-	: index( -1 ), dataSize( 0 ), md3( NULL ), numLods( 0 ) {}
+	: index( -1 ), dataSize( 0 ), md3( nullptr ), numLods( 0 ) {}
 
 #define LL( x ) x = LittleLong( x )
 
@@ -73,7 +72,7 @@ void idRenderModelMD3::InitFromFile( const char *fileName ) {
 
 	name = fileName;
 
-	size = fileSystem->ReadFile( fileName, &buffer, NULL );
+	size = fileSystem->ReadFile( fileName, &buffer, nullptr );
 	if ( size <= sizeof( md3Header_t ) ) {
 		return;
 	}
@@ -232,7 +231,7 @@ idRenderModelMD3::LerpMeshVertexes
 =================
 */
 void idRenderModelMD3::LerpMeshVertexes( srfTriangles_t *tri,
-	const struct md3Surface_s *surf, const float backlerp, const int frame,
+	const struct md3Surface_t *surf, const float backlerp, const int frame,
 	const int oldframe ) const {
 	short *oldXyz, *newXyz;
 	float  oldXyzScale, newXyzScale;
@@ -288,7 +287,7 @@ idRenderModelMD3::InstantiateDynamicModel
 =============
 */
 idRenderModel *idRenderModelMD3::InstantiateDynamicModel(
-	const struct renderEntity_s *ent, const struct viewDef_s *view,
+	const struct renderEntity_t *ent, const struct viewDef_t *view,
 	idRenderModel *cachedModel ) {
 	int                  i, j;
 	float                backlerp;
@@ -302,7 +301,7 @@ idRenderModel *idRenderModelMD3::InstantiateDynamicModel(
 
 	if ( cachedModel ) {
 		delete cachedModel;
-		cachedModel = NULL;
+		cachedModel = nullptr;
 	}
 
 	staticModel = new idRenderModelStatic;
@@ -331,7 +330,7 @@ idRenderModel *idRenderModelMD3::InstantiateDynamicModel(
 		// FIXME: theoretically there can be multiple shaders?
 		// DG: turned md3Shader_t::shader (pointer) into an int (index)
 		int shaderIdx = shaders->shaderIndex;
-		surf.shader = ( shaderIdx >= 0 ) ? this->shaders[shaderIdx] : NULL;
+		surf.shader = ( shaderIdx >= 0 ) ? this->shaders[shaderIdx] : nullptr;
 
 		LerpMeshVertexes( tri, surface, backlerp, frame, oldframe );
 
@@ -372,7 +371,7 @@ idRenderModelMD3::Bounds
 =====================
 */
 
-idBounds idRenderModelMD3::Bounds( const struct renderEntity_s *ent ) const {
+idBounds idRenderModelMD3::Bounds( const struct renderEntity_t *ent ) const {
 	idBounds ret;
 
 	ret.Clear();

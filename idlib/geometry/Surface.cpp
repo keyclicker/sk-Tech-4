@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 /*
 =================
@@ -97,7 +96,7 @@ int idSurface::Split( const idPlane &plane, const float epsilon,
 		counts[sides[i]]++;
 	}
 
-	*front = *back = NULL;
+	*front = *back = nullptr;
 
 	// if coplanar, put on the front side if the normals match
 	if ( !counts[SIDE_FRONT] && !counts[SIDE_BACK] ) {
@@ -689,7 +688,7 @@ bool idSurface::ClipInPlace(
 idSurface::IsConnected
 =============
 */
-bool idSurface::IsConnected( void ) const {
+bool idSurface::IsConnected() const {
 	int        i, j, numIslands, numTris;
 	int        queueStart, queueEnd;
 	int       *queue, *islandNum;
@@ -746,7 +745,7 @@ bool idSurface::IsConnected( void ) const {
 idSurface::IsClosed
 =================
 */
-bool idSurface::IsClosed( void ) const {
+bool idSurface::IsClosed() const {
 	for ( int i = 0; i < edges.Num(); i++ ) {
 		if ( edges[i].tris[0] < 0 || edges[i].tris[1] < 0 ) {
 			return false;
@@ -770,8 +769,9 @@ bool idSurface::IsPolytope( const float epsilon ) const {
 
 	for ( i = 0; i < indexes.Num(); i += 3 ) {
 		if ( !plane.FromPoints( verts[indexes[i + 0]].xyz,
-				 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) )
+				 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) ) {
 			return false;
+		}
 
 		for ( j = 0; j < verts.Num(); j++ ) {
 			if ( plane.Side( verts[j].xyz, epsilon ) == SIDE_FRONT ) {
@@ -905,16 +905,18 @@ bool idSurface::RayIntersection( const idVec3 &start, const idVec3 &dir,
 
 		if ( s0 & s1 & s2 ) {
 			if ( !plane.FromPoints( verts[indexes[i + 0]].xyz,
-					 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) )
+					 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) ) {
 				return false;
+			}
 			plane.RayIntersection( start, dir, s );
 			if ( idMath::Fabs( s ) < idMath::Fabs( scale ) ) {
 				scale = s;
 			}
 		} else if ( !backFaceCull && !( s0 | s1 | s2 ) ) {
 			if ( !plane.FromPoints( verts[indexes[i + 0]].xyz,
-					 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) )
+					 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) ) {
 				return false;
+			}
 			plane.RayIntersection( start, dir, s );
 			if ( idMath::Fabs( s ) < idMath::Fabs( scale ) ) {
 				scale = s;
@@ -935,7 +937,7 @@ idSurface::GenerateEdgeIndexes
   Assumes each edge is shared by at most two triangles.
 =================
 */
-void idSurface::GenerateEdgeIndexes( void ) {
+void idSurface::GenerateEdgeIndexes() {
 	int           i, j, i0, i1, i2, s, v0, v1, edgeNum;
 	int          *index, *vertexEdges, *edgeChain;
 	surfaceEdge_t e[3];

@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "DeviceContext.h"
 
@@ -164,8 +163,8 @@ void idDeviceContext::Shutdown() {
 
 void idDeviceContext::Clear() {
 	initialized = false;
-	useFont = NULL;
-	activeFont = NULL;
+	useFont = nullptr;
+	activeFont = nullptr;
 	mbcs = false;
 }
 
@@ -583,7 +582,7 @@ void idDeviceContext::DrawFilledRect(
 
 	renderSystem->SetColor( color );
 
-	if ( ClippedCoords( &x, &y, &w, &h, NULL, NULL, NULL, NULL ) ) {
+	if ( ClippedCoords( &x, &y, &w, &h, nullptr, nullptr, nullptr, nullptr ) ) {
 		return;
 	}
 
@@ -599,7 +598,7 @@ void idDeviceContext::DrawRect(
 
 	renderSystem->SetColor( color );
 
-	if ( ClippedCoords( &x, &y, &w, &h, NULL, NULL, NULL, NULL ) ) {
+	if ( ClippedCoords( &x, &y, &w, &h, nullptr, nullptr, nullptr, nullptr ) ) {
 		return;
 	}
 
@@ -783,7 +782,7 @@ int idDeviceContext::TextWidth( const char *text, float scale, int limit ) {
 	SetFontByScale( scale );
 	const glyphInfo_t *glyphs = useFont->glyphs;
 
-	if ( text == NULL ) {
+	if ( text == nullptr ) {
 		return 0;
 	}
 
@@ -867,19 +866,7 @@ const idMaterial *idDeviceContext::GetScrollBarImage( int index ) {
 // this only supports left aligned text
 idRegion *idDeviceContext::GetTextRegion( const char *text, float textScale,
 	idRectangle rectDraw, float xStart, float yStart ) {
-#if 0
-	const char	*p, *textPtr, *newLinePtr;
-	char		buff[1024];
-	int			len, textWidth, newLine, newLineWidth;
-	float		y;
-
-	float charSkip = MaxCharWidth(textScale) + 1;
-	float lineSkip = MaxCharHeight(textScale);
-
-	textWidth = 0;
-	newLinePtr = NULL;
-#endif
-	return NULL;
+	return nullptr;
 	/*
 	    if (text == NULL) {
 	        return;
@@ -968,7 +955,7 @@ int idDeviceContext::DrawText( const char *text, float textScale, int textAlign,
 	SetFontByScale( textScale );
 
 	textWidth = 0;
-	newLinePtr = NULL;
+	newLinePtr = nullptr;
 
 	if ( !calcOnly && !( text && *text ) ) {
 		if ( cursor == 0 ) {
@@ -1109,7 +1096,7 @@ int idDeviceContext::DrawText( const char *text, float textScale, int textAlign,
 idRectangle::String
 =============
 */
-char *idRectangle::String( void ) const {
+char *idRectangle::String() const {
 	static int  index = 0;
 	static char str[8][48];
 	char       *s;

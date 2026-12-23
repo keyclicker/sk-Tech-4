@@ -33,23 +33,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "dmap.h"
 
 //============================================================================
-
-#if 0
-
-should we try and snap values very close to 0.5, 0.25, 0.125, etc?
-
-  do we write out normals, or just a "smooth shade" flag?
-resolved: normals.  otherwise adjacent facet shaded surfaces get their
-		  vertexes merged, and they would have to be split apart before drawing
-
-  do we save out "wings" for shadow silhouette info?
-
-#endif
 
 static idFile *procFile;
 
@@ -395,11 +382,11 @@ static void WriteOutputSurfaces( int entityNum, int areaNum ) {
 	                    //	int			col;
 	srfTriangles_t  *uTri;
 	//	mapTri_t	*tri;
-	typedef struct interactionTris_s {
-		struct interactionTris_s *next;
-		mapTri_t                 *triList;
-		mapLight_t               *light;
-	} interactionTris_t;
+	struct interactionTris_t {
+		interactionTris_t *next;
+		mapTri_t          *triList;
+		mapLight_t        *light;
+	};
 
 	interactionTris_t *interactions, *checkInter; //, *nextInter;
 
@@ -436,11 +423,11 @@ static void WriteOutputSurfaces( int entityNum, int areaNum ) {
 		// surface, even though they couldn't be merged together to save
 		// vertexes because they had different planes, texture coordinates, or
 		// lights. Different mergeGroups will stay in separate surfaces.
-		ambient = NULL;
+		ambient = nullptr;
 
 		// each light that illuminates any of the groups in the surface will
 		// get its own list of indexes out of the original surface
-		interactions = NULL;
+		interactions = nullptr;
 
 		for ( groupStep = group; groupStep; groupStep = groupStep->nextGroup ) {
 			if ( groupStep->surfaceEmited ) {
@@ -648,7 +635,7 @@ static void WriteOutputEntity( int entityNum ) {
 WriteOutputFile
 ====================
 */
-void WriteOutputFile( void ) {
+void WriteOutputFile() {
 	int        i;
 	uEntity_t *entity;
 	idStr      qpath;
@@ -691,7 +678,7 @@ void WriteOutputFile( void ) {
 		procFile->WriteFloatString( "}\n\n" );
 
 		R_FreeStaticTriSurf( light->shadowTris );
-		light->shadowTris = NULL;
+		light->shadowTris = nullptr;
 	}
 
 	fileSystem->CloseFile( procFile );

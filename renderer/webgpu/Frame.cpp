@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "webgpu_local.h"
 
@@ -32,7 +31,7 @@ void idFrame::Begin() {
 
 		EndPass();
 		wgpuCommandEncoderRelease( encoder );
-		encoder = NULL;
+		encoder = nullptr;
 		ReleasePresented();
 		uniformStream.Reset();
 		vertexStream.Reset();
@@ -41,7 +40,7 @@ void idFrame::Begin() {
 
 	ResizeTargets();
 
-	encoder = wgpuDeviceCreateCommandEncoder( gpu.device, NULL );
+	encoder = wgpuDeviceCreateCommandEncoder( gpu.device, nullptr );
 
 	state = {};
 	bindings = {};
@@ -71,7 +70,7 @@ void idFrame::Submit() {
 	EndPass();
 
 	const WGPUCommandBuffer commands = FinishCommands( encoder );
-	encoder = NULL;
+	encoder = nullptr;
 
 	UploadPendingBuffers();
 	uniformStream.Upload();
@@ -109,7 +108,7 @@ wgpu gives up on a surface texture that is released before it is shown
 void idFrame::ReleasePresented() {
 	if ( presented ) {
 		wgpuTextureRelease( presented );
-		presented = NULL;
+		presented = nullptr;
 	}
 }
 
@@ -122,7 +121,7 @@ void idFrame::Shutdown() {
 	if ( encoder ) {
 		EndPass();
 		wgpuCommandEncoderRelease( encoder );
-		encoder = NULL;
+		encoder = nullptr;
 	}
 
 	ReleasePresented();
@@ -142,7 +141,7 @@ void idFrame::FreeTargets() {
 
 	if ( sceneDepthOnly ) {
 		wgpuTextureViewRelease( sceneDepthOnly );
-		sceneDepthOnly = NULL;
+		sceneDepthOnly = nullptr;
 	}
 }
 
@@ -287,7 +286,7 @@ void idFrame::EndPass() {
 	if ( pass ) {
 		wgpuRenderPassEncoderEnd( pass );
 		wgpuRenderPassEncoderRelease( pass );
-		pass = NULL;
+		pass = nullptr;
 	}
 }
 
@@ -604,7 +603,7 @@ bool idFrame::PrepareTextures( const shader_t &shader ) {
 	const WGPUBindGroup group = FindTextureGroup( shader, bindings );
 	if ( group != set.textureGroup ) {
 		set.textureGroup = group;
-		wgpuRenderPassEncoderSetBindGroup( pass, 1, group, 0, NULL );
+		wgpuRenderPassEncoderSetBindGroup( pass, 1, group, 0, nullptr );
 	}
 	bindingsChanged = false;
 
@@ -919,7 +918,7 @@ void idFrame::Present() {
 		1.0f / r_gamma.GetFloat(),
 	};
 
-	const WGPUTextureView view = wgpuTextureCreateView( target, NULL );
+	const WGPUTextureView view = wgpuTextureCreateView( target, nullptr );
 
 	state = {};
 	layout = vertexLayout_t::NONE;
@@ -1002,7 +1001,7 @@ void idFrame::ReadPixels(
 	};
 
 	const WGPUCommandEncoder copy =
-		wgpuDeviceCreateCommandEncoder( gpu.device, NULL );
+		wgpuDeviceCreateCommandEncoder( gpu.device, nullptr );
 	wgpuCommandEncoderCopyTextureToBuffer( copy, &source, &destination, &size );
 	if ( const WGPUCommandBuffer commands = FinishCommands( copy ) ) {
 		SubmitCommands( commands );

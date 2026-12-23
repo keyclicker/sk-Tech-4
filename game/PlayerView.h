@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __GAME_PLAYERVIEW_H__
-#define __GAME_PLAYERVIEW_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -44,14 +43,14 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 // screenBlob_t are for the on-screen damage claw marks, etc
-typedef struct {
+struct screenBlob_t {
 	const idMaterial *material;
 	float             x, y, w, h;
 	float             s1, t1, s2, t2;
 	int               finishTime;
 	int               startFadeTime;
 	float             driftAmount;
-} screenBlob_t;
+};
 
 #define MAX_SCREEN_BLOBS 8
 
@@ -129,8 +128,8 @@ protected:
 	FullscreenFXManager *fxman;
 
 public:
-	FullscreenFX() { fxman = NULL; };
-	virtual ~FullscreenFX() {};
+	FullscreenFX() { fxman = nullptr; };
+	virtual ~FullscreenFX() = default;
 
 	virtual void Initialize() = 0;
 	virtual bool Active() = 0;
@@ -139,7 +138,7 @@ public:
 	virtual void AccumPass( const renderView_t *view ) {};
 	virtual bool HasAccum() { return false; };
 
-	void SetName( idStr n ) { name = n; };
+	void SetName( const idStr &n ) { name = n; };
 	idStr GetName() { return name; };
 
 	void SetFXManager( FullscreenFXManager *fx ) { fxman = fx; };
@@ -170,13 +169,13 @@ class FullscreenFX_Helltime : public FullscreenFX {
 	int DetermineLevel();
 
 public:
-	virtual void Initialize();
-	virtual bool Active();
-	virtual void HighQuality();
-	virtual void AccumPass( const renderView_t *view );
-	virtual bool HasAccum() { return true; };
+	void Initialize() override;
+	bool Active() override;
+	void HighQuality() override;
+	void AccumPass( const renderView_t *view ) override;
+	bool HasAccum() override { return true; };
 
-	virtual void Restore( idRestoreGame *savefile );
+	void Restore( idRestoreGame *savefile ) override;
 };
 
 /*
@@ -195,13 +194,13 @@ class FullscreenFX_Multiplayer : public FullscreenFX {
 	int DetermineLevel();
 
 public:
-	virtual void Initialize();
-	virtual bool Active();
-	virtual void HighQuality();
-	virtual void AccumPass( const renderView_t *view );
-	virtual bool HasAccum() { return true; };
+	void Initialize() override;
+	bool Active() override;
+	void HighQuality() override;
+	void AccumPass( const renderView_t *view ) override;
+	bool HasAccum() override { return true; };
 
-	virtual void Restore( idRestoreGame *savefile );
+	void Restore( idRestoreGame *savefile ) override;
 };
 
 /*
@@ -217,17 +216,17 @@ class FullscreenFX_Warp : public FullscreenFX {
 	void DrawWarp( WarpPolygon_t wp, float interp );
 
 public:
-	virtual void Initialize();
-	virtual bool Active();
-	virtual void HighQuality();
+	void Initialize() override;
+	bool Active() override;
+	void HighQuality() override;
 
 	void EnableGrabber( bool active ) {
 		grabberEnabled = active;
 		startWarpTime = gameLocal.slow.time;
 	};
 
-	virtual void Save( idSaveGame *savefile );
-	virtual void Restore( idRestoreGame *savefile );
+	void Save( idSaveGame *savefile ) override;
+	void Restore( idRestoreGame *savefile ) override;
 };
 
 /*
@@ -239,9 +238,9 @@ class FullscreenFX_EnviroSuit : public FullscreenFX {
 	const idMaterial *material;
 
 public:
-	virtual void Initialize();
-	virtual bool Active();
-	virtual void HighQuality();
+	void Initialize() override;
+	bool Active() override;
+	void HighQuality() override;
 };
 
 /*
@@ -253,9 +252,9 @@ class FullscreenFX_DoubleVision : public FullscreenFX {
 	const idMaterial *material;
 
 public:
-	virtual void Initialize();
-	virtual bool Active();
-	virtual void HighQuality();
+	void Initialize() override;
+	bool Active() override;
+	void HighQuality() override;
 };
 
 /*
@@ -265,9 +264,9 @@ FullscreenFX_InfluenceVision
 */
 class FullscreenFX_InfluenceVision : public FullscreenFX {
 public:
-	virtual void Initialize();
-	virtual bool Active();
-	virtual void HighQuality();
+	void Initialize() override;
+	bool Active() override;
+	void HighQuality() override;
 };
 
 /*
@@ -284,12 +283,12 @@ class FullscreenFX_Bloom : public FullscreenFX {
 	float targetIntensity;
 
 public:
-	virtual void Initialize();
-	virtual bool Active();
-	virtual void HighQuality();
+	void Initialize() override;
+	bool Active() override;
+	void HighQuality() override;
 
-	virtual void Save( idSaveGame *savefile );
-	virtual void Restore( idRestoreGame *savefile );
+	void Save( idSaveGame *savefile ) override;
+	void Restore( idRestoreGame *savefile ) override;
 };
 
 /*
@@ -305,7 +304,7 @@ class FullscreenFXManager {
 	idPlayerView     *playerView;
 	const idMaterial *blendBackMaterial;
 
-	void CreateFX( idStr name, idStr fxtype, int fade );
+	void CreateFX( const idStr &name, const idStr &fxtype, int fade );
 
 public:
 	FullscreenFXManager();
@@ -323,7 +322,7 @@ public:
 
 	int GetNum() { return fx.Num(); };
 	FullscreenFX *GetFX( int index ) { return fx[index]; };
-	FullscreenFX *FindFX( idStr name );
+	FullscreenFX *FindFX( const idStr &name );
 
 	void Save( idSaveGame *savefile );
 	void Restore( idRestoreGame *savefile );
@@ -340,17 +339,17 @@ public:
 
 	void SetPlayerEntity( class idPlayer *playerEnt );
 
-	void ClearEffects( void );
+	void ClearEffects();
 
 	void DamageImpulse( idVec3 localKickDir, const idDict *damageDef );
 
 	void WeaponFireFeedback( const idDict *weaponDef );
 
-	idAngles AngleOffset( void ) const; // returns the current kick angle
+	idAngles AngleOffset() const; // returns the current kick angle
 
-	idMat3 ShakeAxis( void ) const; // returns the current shake angle
+	idMat3 ShakeAxis() const; // returns the current shake angle
 
-	void CalculateShake( void );
+	void CalculateShake();
 
 	// this may involve rendering to a texture and displaying
 	// that with a warp model or in double vision mode
@@ -413,11 +412,8 @@ public:
 #ifdef _D3XP
 	FullscreenFXManager *fxManager;
 
-public:
 	int AddWarp( idVec3 worldOrigin, float centerx, float centery,
 		float initialRadius, float durationMsec );
 	void FreeWarp( int id );
 #endif
 };
-
-#endif /* !__GAME_PLAYERVIEW_H__ */

@@ -33,12 +33,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
-#ifndef __SCRIPT_COMPILER_H__
-#define __SCRIPT_COMPILER_H__
+#pragma once
 
 const char *const RESULT_STRING = "<RESULT>";
 
-typedef struct opcode_s {
+struct opcode_t {
 	const char *name;
 	const char *opname;
 	int         priority;
@@ -46,7 +45,7 @@ typedef struct opcode_s {
 	idVarDef   *type_a;
 	idVarDef   *type_b;
 	idVarDef   *type_c;
-} opcode_t;
+};
 
 // These opcodes are no longer necessary:
 // OP_PUSH_OBJ:
@@ -237,14 +236,14 @@ private:
 		const opcode_t *op, idVarDef *var_a, idVarDef *var_b );
 	idVarDef *EmitOpcode( int op, idVarDef *var_a, idVarDef *var_b );
 	bool EmitPush( idVarDef *expression, const idTypeDef *funcArg );
-	void NextToken( void );
+	void NextToken();
 	void ExpectToken( const char *string );
 	bool CheckToken( const char *string );
 	void ParseName( idStr &name );
-	void SkipOutOfFunction( void );
-	void SkipToSemicolon( void );
-	idTypeDef *CheckType( void );
-	idTypeDef *ParseType( void );
+	void SkipOutOfFunction();
+	void SkipToSemicolon();
+	idTypeDef *CheckType();
+	idTypeDef *ParseType();
 	idVarDef *FindImmediate(
 		const idTypeDef *type, const eval_t *eval, const char *string ) const;
 	idVarDef *GetImmediate(
@@ -255,7 +254,7 @@ private:
 	idVarDef *JumpDef( int jumpfrom, int jumpto );
 	idVarDef *JumpTo( int jumpto );
 	idVarDef *JumpFrom( int jumpfrom );
-	idVarDef *ParseImmediate( void );
+	idVarDef *ParseImmediate();
 	idVarDef *EmitFunctionParms(
 		int op, idVarDef *func, int startarg, int startsize, idVarDef *object );
 	idVarDef *ParseFunctionCall( idVarDef *func );
@@ -263,24 +262,24 @@ private:
 	idVarDef *ParseEventCall( idVarDef *object, idVarDef *func );
 	idVarDef *ParseSysObjectCall( idVarDef *func );
 	idVarDef *LookupDef( const char *name, const idVarDef *baseobj );
-	idVarDef *ParseValue( void );
-	idVarDef *GetTerm( void );
+	idVarDef *ParseValue();
+	idVarDef *GetTerm();
 	bool TypeMatches( etype_t type1, etype_t type2 ) const;
 	idVarDef *GetExpression( int priority );
 	idTypeDef *GetTypeForEventArg( char argType );
 	void PatchLoop( int start, int continuePos );
-	void ParseReturnStatement( void );
-	void ParseWhileStatement( void );
-	void ParseForStatement( void );
-	void ParseDoWhileStatement( void );
-	void ParseIfStatement( void );
-	void ParseStatement( void );
+	void ParseReturnStatement();
+	void ParseWhileStatement();
+	void ParseForStatement();
+	void ParseDoWhileStatement();
+	void ParseIfStatement();
+	void ParseStatement();
 	void ParseObjectDef( const char *objname );
 	idTypeDef *ParseFunction( idTypeDef *returnType, const char *name );
 	void ParseFunctionDef( idTypeDef *returnType, const char *name );
 	void ParseVariableDef( idTypeDef *type, const char *name );
 	void ParseEventDef( idTypeDef *type, const char *name );
-	void ParseDefs( void );
+	void ParseDefs();
 	void ParseNamespace( idVarDef *newScope );
 
 public:
@@ -289,5 +288,3 @@ public:
 	idCompiler();
 	void CompileFile( const char *text, const char *filename, bool console );
 };
-
-#endif /* !__SCRIPT_COMPILER_H__ */

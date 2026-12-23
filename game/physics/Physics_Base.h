@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __PHYSICS_BASE_H__
-#define __PHYSICS_BASE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -49,106 +48,109 @@ class idPhysics_Base : public idPhysics {
 public:
 	CLASS_PROTOTYPE( idPhysics_Base );
 
-	idPhysics_Base( void );
-	~idPhysics_Base( void );
+	idPhysics_Base();
+	~idPhysics_Base() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
 public: // common physics interface
-	void SetSelf( idEntity *e );
+	void SetSelf( idEntity *e ) override;
 
-	void SetClipModel(
-		idClipModel *model, float density, int id = 0, bool freeOld = true );
-	idClipModel *GetClipModel( int id = 0 ) const;
-	int GetNumClipModels( void ) const;
+	void SetClipModel( idClipModel *model, float density, int id = 0,
+		bool freeOld = true ) override;
+	idClipModel *GetClipModel( int id = 0 ) const override;
+	int GetNumClipModels() const override;
 
-	void SetMass( float mass, int id = -1 );
-	float GetMass( int id = -1 ) const;
+	void SetMass( float mass, int id = -1 ) override;
+	float GetMass( int id = -1 ) const override;
 
-	void SetContents( int contents, int id = -1 );
-	int GetContents( int id = -1 ) const;
+	void SetContents( int contents, int id = -1 ) override;
+	int GetContents( int id = -1 ) const override;
 
-	void SetClipMask( int mask, int id = -1 );
-	int GetClipMask( int id = -1 ) const;
+	void SetClipMask( int mask, int id = -1 ) override;
+	int GetClipMask( int id = -1 ) const override;
 
-	const idBounds &GetBounds( int id = -1 ) const;
-	const idBounds &GetAbsBounds( int id = -1 ) const;
+	const idBounds &GetBounds( int id = -1 ) const override;
+	const idBounds &GetAbsBounds( int id = -1 ) const override;
 
-	bool Evaluate( int timeStepMSec, int endTimeMSec );
-	void UpdateTime( int endTimeMSec );
-	int GetTime( void ) const;
+	bool Evaluate( int timeStepMSec, int endTimeMSec ) override;
+	void UpdateTime( int endTimeMSec ) override;
+	int GetTime() const override;
 
 	void GetImpactInfo(
-		const int id, const idVec3 &point, impactInfo_t *info ) const;
+		const int id, const idVec3 &point, impactInfo_t *info ) const override;
 	void ApplyImpulse(
-		const int id, const idVec3 &point, const idVec3 &impulse );
-	void AddForce( const int id, const idVec3 &point, const idVec3 &force );
-	void Activate( void );
-	void PutToRest( void );
-	bool IsAtRest( void ) const;
-	int GetRestStartTime( void ) const;
-	bool IsPushable( void ) const;
+		const int id, const idVec3 &point, const idVec3 &impulse ) override;
+	void AddForce(
+		const int id, const idVec3 &point, const idVec3 &force ) override;
+	void Activate() override;
+	void PutToRest() override;
+	bool IsAtRest() const override;
+	int GetRestStartTime() const override;
+	bool IsPushable() const override;
 
-	void SaveState( void );
-	void RestoreState( void );
+	void SaveState() override;
+	void RestoreState() override;
 
-	void SetOrigin( const idVec3 &newOrigin, int id = -1 );
-	void SetAxis( const idMat3 &newAxis, int id = -1 );
+	void SetOrigin( const idVec3 &newOrigin, int id = -1 ) override;
+	void SetAxis( const idMat3 &newAxis, int id = -1 ) override;
 
-	void Translate( const idVec3 &translation, int id = -1 );
-	void Rotate( const idRotation &rotation, int id = -1 );
+	void Translate( const idVec3 &translation, int id = -1 ) override;
+	void Rotate( const idRotation &rotation, int id = -1 ) override;
 
-	const idVec3 &GetOrigin( int id = 0 ) const;
-	const idMat3 &GetAxis( int id = 0 ) const;
+	const idVec3 &GetOrigin( int id = 0 ) const override;
+	const idMat3 &GetAxis( int id = 0 ) const override;
 
-	void SetLinearVelocity( const idVec3 &newLinearVelocity, int id = 0 );
-	void SetAngularVelocity( const idVec3 &newAngularVelocity, int id = 0 );
+	void SetLinearVelocity(
+		const idVec3 &newLinearVelocity, int id = 0 ) override;
+	void SetAngularVelocity(
+		const idVec3 &newAngularVelocity, int id = 0 ) override;
 
-	const idVec3 &GetLinearVelocity( int id = 0 ) const;
-	const idVec3 &GetAngularVelocity( int id = 0 ) const;
+	const idVec3 &GetLinearVelocity( int id = 0 ) const override;
+	const idVec3 &GetAngularVelocity( int id = 0 ) const override;
 
-	void SetGravity( const idVec3 &newGravity );
-	const idVec3 &GetGravity( void ) const;
-	const idVec3 &GetGravityNormal( void ) const;
+	void SetGravity( const idVec3 &newGravity ) override;
+	const idVec3 &GetGravity() const override;
+	const idVec3 &GetGravityNormal() const override;
 
 	void ClipTranslation( trace_t &results, const idVec3 &translation,
-		const idClipModel *model ) const;
+		const idClipModel *model ) const override;
 	void ClipRotation( trace_t &results, const idRotation &rotation,
-		const idClipModel *model ) const;
-	int ClipContents( const idClipModel *model ) const;
+		const idClipModel *model ) const override;
+	int ClipContents( const idClipModel *model ) const override;
 
-	void DisableClip( void );
-	void EnableClip( void );
+	void DisableClip() override;
+	void EnableClip() override;
 
-	void UnlinkClip( void );
-	void LinkClip( void );
+	void UnlinkClip() override;
+	void LinkClip() override;
 
-	bool EvaluateContacts( void );
-	int GetNumContacts( void ) const;
-	const contactInfo_t &GetContact( int num ) const;
-	void ClearContacts( void );
-	void AddContactEntity( idEntity *e );
-	void RemoveContactEntity( idEntity *e );
+	bool EvaluateContacts() override;
+	int GetNumContacts() const override;
+	const contactInfo_t &GetContact( int num ) const override;
+	void ClearContacts() override;
+	void AddContactEntity( idEntity *e ) override;
+	void RemoveContactEntity( idEntity *e ) override;
 
-	bool HasGroundContacts( void ) const;
-	bool IsGroundEntity( int entityNum ) const;
-	bool IsGroundClipModel( int entityNum, int id ) const;
+	bool HasGroundContacts() const override;
+	bool IsGroundEntity( int entityNum ) const override;
+	bool IsGroundClipModel( int entityNum, int id ) const override;
 
-	void SetPushed( int deltaTime );
-	const idVec3 &GetPushedLinearVelocity( const int id = 0 ) const;
-	const idVec3 &GetPushedAngularVelocity( const int id = 0 ) const;
+	void SetPushed( int deltaTime ) override;
+	const idVec3 &GetPushedLinearVelocity( const int id = 0 ) const override;
+	const idVec3 &GetPushedAngularVelocity( const int id = 0 ) const override;
 
-	void SetMaster( idEntity *master, const bool orientated = true );
+	void SetMaster( idEntity *master, const bool orientated = true ) override;
 
-	const trace_t *GetBlockingInfo( void ) const;
-	idEntity *GetBlockingEntity( void ) const;
+	const trace_t *GetBlockingInfo() const override;
+	idEntity *GetBlockingEntity() const override;
 
-	int GetLinearEndTime( void ) const;
-	int GetAngularEndTime( void ) const;
+	int GetLinearEndTime() const override;
+	int GetAngularEndTime() const override;
 
-	void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 protected:
 	idEntity             *self;     // entity using this physics object
@@ -160,17 +162,14 @@ protected:
 	// entities touching this physics object
 	idList<contactEntity_t> contactEntities;
 
-protected:
 	// add ground contacts for the clip model
 	void AddGroundContacts( const idClipModel *clipModel );
 	// add contact entity links to contact entities
-	void AddContactEntitiesForContacts( void );
+	void AddContactEntitiesForContacts();
 	// active all contact entities
-	void ActivateContactEntities( void );
+	void ActivateContactEntities();
 	// returns true if the whole physics object is outside the world bounds
-	bool IsOutsideWorld( void ) const;
+	bool IsOutsideWorld() const;
 	// draw linear and angular velocity
 	void DrawVelocity( int id, float linearScale, float angularScale ) const;
 };
-
-#endif /* !__PHYSICS_BASE_H__ */

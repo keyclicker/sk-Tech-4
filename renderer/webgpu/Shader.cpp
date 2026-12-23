@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "webgpu_local.h"
 #include "webgpu_shaders.h"
@@ -304,7 +303,7 @@ static const shader_t *FindPair( int vertexProgram, int fragmentProgram ) {
 	}
 
 	const programPair_t &pair = found->second;
-	return pair.valid && !IsBroken( pair.shader.id ) ? &pair.shader : NULL;
+	return pair.valid && !IsBroken( pair.shader.id ) ? &pair.shader : nullptr;
 }
 
 /*

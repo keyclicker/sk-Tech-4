@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Brush.h"
 
@@ -44,8 +43,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define BRUSH_PLANE_DIST_EPSILON   0.01f
 
 #define OUTPUT_UPDATE_TIME 500 // update every 500 msec
-
-// #define OUTPUT_CHOP_STATS
 
 /*
 ============
@@ -79,10 +76,10 @@ void DisplayRealTimeString( const char *string, ... ) {
 idBrushSide::idBrushSide
 ============
 */
-idBrushSide::idBrushSide( void ) {
+idBrushSide::idBrushSide() {
 	flags = 0;
 	planeNum = -1;
-	winding = NULL;
+	winding = nullptr;
 }
 
 /*
@@ -94,7 +91,7 @@ idBrushSide::idBrushSide( const idPlane &plane, int planeNum ) {
 	this->flags = 0;
 	this->plane = plane;
 	this->planeNum = planeNum;
-	this->winding = NULL;
+	this->winding = nullptr;
 }
 
 /*
@@ -102,10 +99,8 @@ idBrushSide::idBrushSide( const idPlane &plane, int planeNum ) {
 idBrushSide::~idBrushSide
 ============
 */
-idBrushSide::~idBrushSide( void ) {
-	if ( winding ) {
-		delete winding;
-	}
+idBrushSide::~idBrushSide() {
+	delete winding;
 }
 
 /*
@@ -113,7 +108,7 @@ idBrushSide::~idBrushSide( void ) {
 idBrushSide::Copy
 ============
 */
-idBrushSide *idBrushSide::Copy( void ) const {
+idBrushSide *idBrushSide::Copy() const {
 	idBrushSide *side;
 
 	side = new idBrushSide( plane, planeNum );
@@ -121,7 +116,7 @@ idBrushSide *idBrushSide::Copy( void ) const {
 	if ( winding ) {
 		side->winding = winding->Copy();
 	} else {
-		side->winding = NULL;
+		side->winding = nullptr;
 	}
 	return side;
 }
@@ -137,7 +132,7 @@ int idBrushSide::Split(
 
 	assert( winding );
 
-	*front = *back = NULL;
+	*front = *back = nullptr;
 
 	winding->Split( splitPlane, 0.0f, &frontWinding, &backWinding );
 
@@ -173,7 +168,7 @@ int idBrushSide::Split(
 idBrush::idBrush
 ============
 */
-idBrush::idBrush( void ) {
+idBrush::idBrush() {
 	contents = flags = 0;
 	bounds.Clear();
 	sides.Clear();
@@ -185,7 +180,7 @@ idBrush::idBrush( void ) {
 idBrush::~idBrush
 ============
 */
-idBrush::~idBrush( void ) {
+idBrush::~idBrush() {
 	for ( int i = 0; i < sides.Num(); i++ ) {
 		delete sides[i];
 	}
@@ -196,7 +191,7 @@ idBrush::~idBrush( void ) {
 idBrush::RemoveSidesWithoutWinding
 ============
 */
-bool idBrush::RemoveSidesWithoutWinding( void ) {
+bool idBrush::RemoveSidesWithoutWinding() {
 	int i;
 
 	for ( i = 0; i < sides.Num(); i++ ) {
@@ -216,7 +211,7 @@ bool idBrush::RemoveSidesWithoutWinding( void ) {
 idBrush::CreateWindings
 ============
 */
-bool idBrush::CreateWindings( void ) {
+bool idBrush::CreateWindings() {
 	int          i, j;
 	idBrushSide *side;
 
@@ -224,9 +219,7 @@ bool idBrush::CreateWindings( void ) {
 	for ( i = 0; i < sides.Num(); i++ ) {
 		side = sides[i];
 
-		if ( side->winding ) {
-			delete side->winding;
-		}
+		delete side->winding;
 
 		side->winding =
 			new idWinding( side->plane.Normal(), side->plane.Dist() );
@@ -439,14 +432,14 @@ void idBrush::Transform( const idVec3 &origin, const idMat3 &axis ) {
 idBrush::GetVolume
 ============
 */
-float idBrush::GetVolume( void ) const {
+float idBrush::GetVolume() const {
 	int        i;
 	idWinding *w;
 	idVec3     corner;
 	float      d, area, volume;
 
 	// grab the first valid point as a corner
-	w = NULL;
+	w = nullptr;
 	for ( i = 0; i < sides.Num(); i++ ) {
 		w = sides[i]->winding;
 		if ( w ) {
@@ -641,10 +634,10 @@ int idBrush::Split( const idPlane &plane, int planeNum, idBrush **front,
 	assert( windingsValid );
 
 	if ( front ) {
-		*front = NULL;
+		*front = nullptr;
 	}
 	if ( back ) {
-		*back = NULL;
+		*back = nullptr;
 	}
 
 	res = bounds.PlaneSide( plane, -BRUSH_EPSILON );
@@ -718,7 +711,7 @@ int idBrush::Split( const idPlane &plane, int planeNum, idBrush **front,
 	if ( mid ) {
 		if ( mid->IsTiny() ) {
 			delete mid;
-			mid = NULL;
+			mid = nullptr;
 		} else if ( mid->IsHuge() ) {
 			// if the winding is huge then the brush is unbounded
 			common->Warning( "brush %d on entity %d is unbounded"
@@ -729,7 +722,7 @@ int idBrush::Split( const idPlane &plane, int planeNum, idBrush **front,
 				bounds[1][0] - bounds[0][0], bounds[1][1] - bounds[0][1],
 				bounds[1][2] - bounds[0][2] );
 			delete mid;
-			mid = NULL;
+			mid = nullptr;
 		}
 	}
 
@@ -829,7 +822,7 @@ idBrush::AddBevelsForAxialBox
 */
 #define BRUSH_BEVEL_EPSILON 0.1f
 
-void idBrush::AddBevelsForAxialBox( void ) {
+void idBrush::AddBevelsForAxialBox() {
 	int          axis, dir, i, j, k, l, order;
 	idBrushSide *side, *newSide;
 	idPlane      plane;
@@ -1007,7 +1000,7 @@ void idBrush::ExpandForAxialBox( const idBounds &bounds ) {
 idBrush::Copy
 ============
 */
-idBrush *idBrush::Copy( void ) const {
+idBrush *idBrush::Copy() const {
 	int      i;
 	idBrush *b;
 
@@ -1034,9 +1027,9 @@ idBrush *idBrush::Copy( void ) const {
 idBrushList::idBrushList
 ============
 */
-idBrushList::idBrushList( void ) {
+idBrushList::idBrushList() {
 	numBrushes = numBrushSides = 0;
-	head = tail = NULL;
+	head = tail = nullptr;
 }
 
 /*
@@ -1044,14 +1037,13 @@ idBrushList::idBrushList( void ) {
 idBrushList::~idBrushList
 ============
 */
-idBrushList::~idBrushList( void ) {}
 
 /*
 ============
 idBrushList::GetBounds
 ============
 */
-idBounds idBrushList::GetBounds( void ) const {
+idBounds idBrushList::GetBounds() const {
 	idBounds bounds;
 	idBrush *b;
 
@@ -1068,7 +1060,7 @@ idBrushList::AddToTail
 ============
 */
 void idBrushList::AddToTail( idBrush *brush ) {
-	brush->next = NULL;
+	brush->next = nullptr;
 	if ( tail ) {
 		tail->next = brush;
 	}
@@ -1090,7 +1082,7 @@ void idBrushList::AddToTail( idBrushList &list ) {
 
 	for ( brush = list.head; brush; brush = next ) {
 		next = brush->next;
-		brush->next = NULL;
+		brush->next = nullptr;
 		if ( tail ) {
 			tail->next = brush;
 		}
@@ -1101,7 +1093,7 @@ void idBrushList::AddToTail( idBrushList &list ) {
 		numBrushes++;
 		numBrushSides += brush->sides.Num();
 	}
-	list.head = list.tail = NULL;
+	list.head = list.tail = nullptr;
 	list.numBrushes = 0;
 }
 
@@ -1138,7 +1130,7 @@ void idBrushList::AddToFront( idBrushList &list ) {
 		numBrushes++;
 		numBrushSides += brush->sides.Num();
 	}
-	list.head = list.tail = NULL;
+	list.head = list.tail = nullptr;
 	list.numBrushes = 0;
 }
 
@@ -1150,7 +1142,7 @@ idBrushList::Remove
 void idBrushList::Remove( idBrush *brush ) {
 	idBrush *b, *last;
 
-	last = NULL;
+	last = nullptr;
 	for ( b = head; b; b = b->next ) {
 		if ( b == brush ) {
 			if ( last ) {
@@ -1177,7 +1169,7 @@ idBrushList::Delete
 void idBrushList::Delete( idBrush *brush ) {
 	idBrush *b, *last;
 
-	last = NULL;
+	last = nullptr;
 	for ( b = head; b; b = b->next ) {
 		if ( b == brush ) {
 			if ( last ) {
@@ -1202,7 +1194,7 @@ void idBrushList::Delete( idBrush *brush ) {
 idBrushList::Copy
 ============
 */
-idBrushList *idBrushList::Copy( void ) const {
+idBrushList *idBrushList::Copy() const {
 	idBrush     *brush;
 	idBrushList *list;
 
@@ -1219,14 +1211,14 @@ idBrushList *idBrushList::Copy( void ) const {
 idBrushList::Free
 ============
 */
-void idBrushList::Free( void ) {
+void idBrushList::Free() {
 	idBrush *brush, *next;
 
 	for ( brush = head; brush; brush = next ) {
 		next = brush->next;
 		delete brush;
 	}
-	head = tail = NULL;
+	head = tail = nullptr;
 	numBrushes = numBrushSides = 0;
 }
 
@@ -1283,11 +1275,6 @@ void idBrushList::Chop( bool ( *ChopAllowed )( idBrush *b1, idBrush *b2 ) ) {
 	idBrushList sub1, sub2, keep;
 	int         i, j, c1, c2;
 	idPlaneSet  planeList;
-
-#ifdef OUTPUT_CHOP_STATS
-	common->Printf( "[Brush CSG]\n" );
-	common->Printf( "%6d original brushes\n", this->Num() );
-#endif
 
 	CreatePlaneList( planeList );
 
@@ -1386,17 +1373,10 @@ void idBrushList::Chop( bool ( *ChopAllowed )( idBrush *b1, idBrush *b2 ) ) {
 			// b1 is no longer intersecting anything, so keep it
 			this->Remove( b1 );
 			keep.AddToTail( b1 );
-#ifdef OUTPUT_CHOP_STATS
-			DisplayRealTimeString( "\r%6d", keep.numBrushes );
-#endif
 		}
 	}
 
 	*this = keep;
-
-#ifdef OUTPUT_CHOP_STATS
-	common->Printf( "\r%6d output brushes\n", Num() );
-#endif
 }
 
 /*
@@ -1544,7 +1524,7 @@ idBrushMap::idBrushMap( const idStr &fileName, const idStr &ext ) {
 idBrushMap::~idBrushMap
 ============
 */
-idBrushMap::~idBrushMap( void ) {
+idBrushMap::~idBrushMap() {
 	if ( !fp ) {
 		return;
 	}

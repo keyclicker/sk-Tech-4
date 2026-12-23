@@ -33,15 +33,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "precompiled.h"
-#pragma hdrstop
 
-#if !defined( ID_REDIRECT_NEWDELETE )
-#define USE_STRING_DATA_ALLOCATOR
-#endif
-
-#ifdef USE_STRING_DATA_ALLOCATOR
 static idDynamicBlockAlloc<char, 1 << 18, 128> stringDataAllocator;
-#endif
 
 idVec4 g_color_table[16] = {
 	idVec4( 0.0f, 0.0f, 0.0f, 1.0f ),
@@ -97,22 +90,14 @@ void idStr::ReAllocate( int amount, bool keepold ) {
 	}
 	alloced = newsize;
 
-#ifdef USE_STRING_DATA_ALLOCATOR
 	newbuffer = stringDataAllocator.Alloc( alloced );
-#else
-	newbuffer = new char[alloced];
-#endif
 	if ( keepold && data ) {
 		data[len] = '\0';
 		strcpy( newbuffer, data );
 	}
 
 	if ( data && data != baseBuffer ) {
-#ifdef USE_STRING_DATA_ALLOCATOR
 		stringDataAllocator.Free( data );
-#else
-		delete[] data;
-#endif
 	}
 
 	data = newbuffer;
@@ -123,13 +108,9 @@ void idStr::ReAllocate( int amount, bool keepold ) {
 idStr::FreeData
 ============
 */
-void idStr::FreeData( void ) {
+void idStr::FreeData() {
 	if ( data && data != baseBuffer ) {
-#ifdef USE_STRING_DATA_ALLOCATOR
 		stringDataAllocator.Free( data );
-#else
-		delete[] data;
-#endif
 		data = baseBuffer;
 	}
 }
@@ -432,19 +413,23 @@ const char *idStr::FloatArrayToString(
 	idStr::snPrintf( format, sizeof( format ), "%%.%df", precision );
 	n = idStr::snPrintf( s, sizeof( str[0] ), format, array[0] );
 	if ( precision > 0 ) {
-		while ( n > 0 && s[n - 1] == '0' )
+		while ( n > 0 && s[n - 1] == '0' ) {
 			s[--n] = '\0';
-		while ( n > 0 && s[n - 1] == '.' )
+		}
+		while ( n > 0 && s[n - 1] == '.' ) {
 			s[--n] = '\0';
+		}
 	}
 	idStr::snPrintf( format, sizeof( format ), " %%.%df", precision );
 	for ( i = 1; i < length; i++ ) {
 		n += idStr::snPrintf( s + n, sizeof( str[0] ) - n, format, array[i] );
 		if ( precision > 0 ) {
-			while ( n > 0 && s[n - 1] == '0' )
+			while ( n > 0 && s[n - 1] == '0' ) {
 				s[--n] = '\0';
-			while ( n > 0 && s[n - 1] == '.' )
+			}
+			while ( n > 0 && s[n - 1] == '.' ) {
 				s[--n] = '\0';
+			}
 		}
 	}
 	return s;
@@ -615,7 +600,7 @@ const char *idStr::Mid( int start, int len, idStr &result ) const {
 
 	i = Length();
 	if ( i == 0 || len <= 0 || start >= i ) {
-		return NULL;
+		return nullptr;
 	}
 
 	if ( start + len >= i ) {
@@ -653,7 +638,7 @@ idStr idStr::Mid( int start, int len ) const {
 idStr::StripTrailingWhitespace
 ============
 */
-void idStr::StripTrailingWhitespace( void ) {
+void idStr::StripTrailingWhitespace() {
 	int i;
 
 	// cast to unsigned char to prevent stripping off high-ASCII characters
@@ -670,7 +655,7 @@ idStr::StripQuotes
 Removes the quotes from the beginning and end of the string
 ============
 */
-idStr &idStr::StripQuotes( void ) {
+idStr &idStr::StripQuotes() {
 	if ( data[0] != '\"' ) {
 		return *this;
 	}
@@ -702,7 +687,7 @@ idStr &idStr::StripQuotes( void ) {
 idStr::FileNameHash
 ============
 */
-int idStr::FileNameHash( void ) const {
+int idStr::FileNameHash() const {
 	int  i;
 	int  hash;
 	char letter;
@@ -729,7 +714,7 @@ int idStr::FileNameHash( void ) const {
 idStr::BackSlashesToSlashes
 ============
 */
-idStr &idStr::BackSlashesToSlashes( void ) {
+idStr &idStr::BackSlashesToSlashes() {
 	int i;
 
 	for ( i = 0; i < len; i++ ) {
@@ -759,7 +744,7 @@ idStr &idStr::SetFileExtension( const char *extension ) {
 idStr::StripFileExtension
 ============
 */
-idStr &idStr::StripFileExtension( void ) {
+idStr &idStr::StripFileExtension() {
 	int i;
 
 	for ( i = len - 1; i >= 0; i-- ) {
@@ -777,7 +762,7 @@ idStr &idStr::StripFileExtension( void ) {
 idStr::StripAbsoluteFileExtension
 ============
 */
-idStr &idStr::StripAbsoluteFileExtension( void ) {
+idStr &idStr::StripAbsoluteFileExtension() {
 	int i;
 
 	for ( i = 0; i < len; i++ ) {
@@ -866,7 +851,7 @@ void idStr::AppendPath( const char *text ) {
 idStr::StripFilename
 ==================
 */
-idStr &idStr::StripFilename( void ) {
+idStr &idStr::StripFilename() {
 	int pos;
 
 	pos = Length() - 1;
@@ -888,7 +873,7 @@ idStr &idStr::StripFilename( void ) {
 idStr::StripPath
 ==================
 */
-idStr &idStr::StripPath( void ) {
+idStr &idStr::StripPath() {
 	int pos;
 
 	pos = Length();
@@ -1239,11 +1224,6 @@ idStr::IcmpPath
 int idStr::IcmpPath( const char *s1, const char *s2 ) {
 	int c1, c2, d;
 
-#if 0
-//#if !defined( _WIN32 )
-	idLib::common->Printf( "WARNING: IcmpPath used on a case-sensitive filesystem?\n" );
-#endif
-
 	do {
 		c1 = *s1++;
 		c2 = *s2++;
@@ -1307,11 +1287,6 @@ idStr::IcmpnPath
 */
 int idStr::IcmpnPath( const char *s1, const char *s2, int n ) {
 	int c1, c2, d;
-
-#if 0
-//#if !defined( _WIN32 )
-	idLib::common->Printf( "WARNING: IcmpPath used on a case-sensitive filesystem?\n" );
-#endif
 
 	assert( n >= 0 );
 
@@ -1623,10 +1598,8 @@ void idStr::SetUnit(
 idStr::InitMemory
 ================
 */
-void idStr::InitMemory( void ) {
-#ifdef USE_STRING_DATA_ALLOCATOR
+void idStr::InitMemory() {
 	stringDataAllocator.Init();
-#endif
 }
 
 /*
@@ -1634,10 +1607,8 @@ void idStr::InitMemory( void ) {
 idStr::ShutdownMemory
 ================
 */
-void idStr::ShutdownMemory( void ) {
-#ifdef USE_STRING_DATA_ALLOCATOR
+void idStr::ShutdownMemory() {
 	stringDataAllocator.Shutdown();
-#endif
 }
 
 /*
@@ -1645,10 +1616,8 @@ void idStr::ShutdownMemory( void ) {
 idStr::PurgeMemory
 ================
 */
-void idStr::PurgeMemory( void ) {
-#ifdef USE_STRING_DATA_ALLOCATOR
+void idStr::PurgeMemory() {
 	stringDataAllocator.FreeEmptyBaseBlocks();
-#endif
 }
 
 /*
@@ -1657,14 +1626,12 @@ idStr::ShowMemoryUsage_f
 ================
 */
 void idStr::ShowMemoryUsage_f( const idCmdArgs &args ) {
-#ifdef USE_STRING_DATA_ALLOCATOR
 	idLib::common->Printf( "%6d KB string memory (%d KB free in %d blocks, %d "
 						   "empty base blocks)\n",
 		stringDataAllocator.GetBaseBlockMemory() >> 10,
 		stringDataAllocator.GetFreeBlockMemory() >> 10,
 		stringDataAllocator.GetNumFreeBlocks(),
 		stringDataAllocator.GetNumEmptyBaseBlocks() );
-#endif
 }
 
 /*

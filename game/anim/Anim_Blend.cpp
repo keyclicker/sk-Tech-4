@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -59,7 +58,7 @@ idAnim::idAnim
 =====================
 */
 idAnim::idAnim() {
-	modelDef = NULL;
+	modelDef = nullptr;
 	numAnims = 0;
 	memset( anims, 0, sizeof( anims ) );
 	memset( &flags, 0, sizeof( flags ) );
@@ -128,7 +127,7 @@ void idAnim::SetAnim( const idDeclModelDef *modelDef, const char *sourcename,
 
 	for ( i = 0; i < numAnims; i++ ) {
 		anims[i]->DecreaseRefs();
-		anims[i] = NULL;
+		anims[i] = nullptr;
 	}
 
 	assert( ( num > 0 ) && ( num <= ANIM_MaxSyncedAnims ) );
@@ -156,7 +155,7 @@ void idAnim::SetAnim( const idDeclModelDef *modelDef, const char *sourcename,
 idAnim::Name
 =====================
 */
-const char *idAnim::Name( void ) const {
+const char *idAnim::Name() const {
 	return name;
 }
 
@@ -165,7 +164,7 @@ const char *idAnim::Name( void ) const {
 idAnim::FullName
 =====================
 */
-const char *idAnim::FullName( void ) const {
+const char *idAnim::FullName() const {
 	return realname;
 }
 
@@ -177,8 +176,8 @@ index 0 will never be NULL.  Any anim >= NumAnims will return NULL.
 =====================
 */
 const idMD5Anim *idAnim::MD5Anim( int num ) const {
-	if ( anims[0] == NULL ) {
-		return NULL;
+	if ( anims[0] == nullptr ) {
+		return nullptr;
 	}
 	return anims[num];
 }
@@ -188,7 +187,7 @@ const idMD5Anim *idAnim::MD5Anim( int num ) const {
 idAnim::ModelDef
 =====================
 */
-const idDeclModelDef *idAnim::ModelDef( void ) const {
+const idDeclModelDef *idAnim::ModelDef() const {
 	return modelDef;
 }
 
@@ -197,7 +196,7 @@ const idDeclModelDef *idAnim::ModelDef( void ) const {
 idAnim::Length
 =====================
 */
-int idAnim::Length( void ) const {
+int idAnim::Length() const {
 	if ( !anims[0] ) {
 		return 0;
 	}
@@ -210,7 +209,7 @@ int idAnim::Length( void ) const {
 idAnim::NumFrames
 =====================
 */
-int idAnim::NumFrames( void ) const {
+int idAnim::NumFrames() const {
 	if ( !anims[0] ) {
 		return 0;
 	}
@@ -223,7 +222,7 @@ int idAnim::NumFrames( void ) const {
 idAnim::NumAnims
 =====================
 */
-int idAnim::NumAnims( void ) const {
+int idAnim::NumAnims() const {
 	return numAnims;
 }
 
@@ -232,7 +231,7 @@ int idAnim::NumAnims( void ) const {
 idAnim::TotalMovementDelta
 =====================
 */
-const idVec3 &idAnim::TotalMovementDelta( void ) const {
+const idVec3 &idAnim::TotalMovementDelta() const {
 	if ( !anims[0] ) {
 		return vec3_zero;
 	}
@@ -481,7 +480,7 @@ const char *idAnim::AddFrameCommand( const idDeclModelDef *modelDef,
 		}
 		fc.type = FC_SKIN;
 		if ( token == "none" ) {
-			fc.skin = NULL;
+			fc.skin = nullptr;
 		} else {
 			fc.skin = declManager->FindSkin( token );
 			if ( !fc.skin ) {
@@ -726,7 +725,7 @@ const char *idAnim::AddFrameCommand( const idDeclModelDef *modelDef,
 	frameLookup[framenum].num++;
 
 	// return with no error
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -772,7 +771,7 @@ void idAnim::CallFrameCommands( idEntity *ent, int from, int to ) const {
 				case FC_SOUND: {
 					if ( !command.soundShader ) {
 						if ( !ent->StartSound( command.string->c_str(),
-								 SND_CHANNEL_ANY, 0, false, NULL ) ) {
+								 SND_CHANNEL_ANY, 0, false, nullptr ) ) {
 							gameLocal.Warning(
 								"Framecommand 'sound' on entity '%s', anim "
 								"'%s', frame %d: Could not find sound '%s'",
@@ -781,14 +780,14 @@ void idAnim::CallFrameCommands( idEntity *ent, int from, int to ) const {
 						}
 					} else {
 						ent->StartSoundShader( command.soundShader,
-							SND_CHANNEL_ANY, 0, false, NULL );
+							SND_CHANNEL_ANY, 0, false, nullptr );
 					}
 					break;
 				}
 				case FC_SOUND_VOICE: {
 					if ( !command.soundShader ) {
 						if ( !ent->StartSound( command.string->c_str(),
-								 SND_CHANNEL_VOICE, 0, false, NULL ) ) {
+								 SND_CHANNEL_VOICE, 0, false, nullptr ) ) {
 							gameLocal.Warning( "Framecommand 'sound_voice' on "
 											   "entity '%s', anim '%s', frame "
 											   "%d: Could not find sound '%s'",
@@ -797,14 +796,14 @@ void idAnim::CallFrameCommands( idEntity *ent, int from, int to ) const {
 						}
 					} else {
 						ent->StartSoundShader( command.soundShader,
-							SND_CHANNEL_VOICE, 0, false, NULL );
+							SND_CHANNEL_VOICE, 0, false, nullptr );
 					}
 					break;
 				}
 				case FC_SOUND_VOICE2: {
 					if ( !command.soundShader ) {
 						if ( !ent->StartSound( command.string->c_str(),
-								 SND_CHANNEL_VOICE2, 0, false, NULL ) ) {
+								 SND_CHANNEL_VOICE2, 0, false, nullptr ) ) {
 							gameLocal.Warning( "Framecommand 'sound_voice2' on "
 											   "entity '%s', anim '%s', frame "
 											   "%d: Could not find sound '%s'",
@@ -813,14 +812,14 @@ void idAnim::CallFrameCommands( idEntity *ent, int from, int to ) const {
 						}
 					} else {
 						ent->StartSoundShader( command.soundShader,
-							SND_CHANNEL_VOICE2, 0, false, NULL );
+							SND_CHANNEL_VOICE2, 0, false, nullptr );
 					}
 					break;
 				}
 				case FC_SOUND_BODY: {
 					if ( !command.soundShader ) {
 						if ( !ent->StartSound( command.string->c_str(),
-								 SND_CHANNEL_BODY, 0, false, NULL ) ) {
+								 SND_CHANNEL_BODY, 0, false, nullptr ) ) {
 							gameLocal.Warning( "Framecommand 'sound_body' on "
 											   "entity '%s', anim '%s', frame "
 											   "%d: Could not find sound '%s'",
@@ -829,14 +828,14 @@ void idAnim::CallFrameCommands( idEntity *ent, int from, int to ) const {
 						}
 					} else {
 						ent->StartSoundShader( command.soundShader,
-							SND_CHANNEL_BODY, 0, false, NULL );
+							SND_CHANNEL_BODY, 0, false, nullptr );
 					}
 					break;
 				}
 				case FC_SOUND_BODY2: {
 					if ( !command.soundShader ) {
 						if ( !ent->StartSound( command.string->c_str(),
-								 SND_CHANNEL_BODY2, 0, false, NULL ) ) {
+								 SND_CHANNEL_BODY2, 0, false, nullptr ) ) {
 							gameLocal.Warning( "Framecommand 'sound_body2' on "
 											   "entity '%s', anim '%s', frame "
 											   "%d: Could not find sound '%s'",
@@ -845,14 +844,14 @@ void idAnim::CallFrameCommands( idEntity *ent, int from, int to ) const {
 						}
 					} else {
 						ent->StartSoundShader( command.soundShader,
-							SND_CHANNEL_BODY2, 0, false, NULL );
+							SND_CHANNEL_BODY2, 0, false, nullptr );
 					}
 					break;
 				}
 				case FC_SOUND_BODY3: {
 					if ( !command.soundShader ) {
 						if ( !ent->StartSound( command.string->c_str(),
-								 SND_CHANNEL_BODY3, 0, false, NULL ) ) {
+								 SND_CHANNEL_BODY3, 0, false, nullptr ) ) {
 							gameLocal.Warning( "Framecommand 'sound_body3' on "
 											   "entity '%s', anim '%s', frame "
 											   "%d: Could not find sound '%s'",
@@ -861,14 +860,14 @@ void idAnim::CallFrameCommands( idEntity *ent, int from, int to ) const {
 						}
 					} else {
 						ent->StartSoundShader( command.soundShader,
-							SND_CHANNEL_BODY3, 0, false, NULL );
+							SND_CHANNEL_BODY3, 0, false, nullptr );
 					}
 					break;
 				}
 				case FC_SOUND_WEAPON: {
 					if ( !command.soundShader ) {
 						if ( !ent->StartSound( command.string->c_str(),
-								 SND_CHANNEL_WEAPON, 0, false, NULL ) ) {
+								 SND_CHANNEL_WEAPON, 0, false, nullptr ) ) {
 							gameLocal.Warning( "Framecommand 'sound_weapon' on "
 											   "entity '%s', anim '%s', frame "
 											   "%d: Could not find sound '%s'",
@@ -877,14 +876,15 @@ void idAnim::CallFrameCommands( idEntity *ent, int from, int to ) const {
 						}
 					} else {
 						ent->StartSoundShader( command.soundShader,
-							SND_CHANNEL_WEAPON, 0, false, NULL );
+							SND_CHANNEL_WEAPON, 0, false, nullptr );
 					}
 					break;
 				}
 				case FC_SOUND_GLOBAL: {
 					if ( !command.soundShader ) {
 						if ( !ent->StartSound( command.string->c_str(),
-								 SND_CHANNEL_ANY, SSF_GLOBAL, false, NULL ) ) {
+								 SND_CHANNEL_ANY, SSF_GLOBAL, false,
+								 nullptr ) ) {
 							gameLocal.Warning( "Framecommand 'sound_global' on "
 											   "entity '%s', anim '%s', frame "
 											   "%d: Could not find sound '%s'",
@@ -893,14 +893,14 @@ void idAnim::CallFrameCommands( idEntity *ent, int from, int to ) const {
 						}
 					} else {
 						ent->StartSoundShader( command.soundShader,
-							SND_CHANNEL_ANY, SSF_GLOBAL, false, NULL );
+							SND_CHANNEL_ANY, SSF_GLOBAL, false, nullptr );
 					}
 					break;
 				}
 				case FC_SOUND_ITEM: {
 					if ( !command.soundShader ) {
 						if ( !ent->StartSound( command.string->c_str(),
-								 SND_CHANNEL_ITEM, 0, false, NULL ) ) {
+								 SND_CHANNEL_ITEM, 0, false, nullptr ) ) {
 							gameLocal.Warning( "Framecommand 'sound_item' on "
 											   "entity '%s', anim '%s', frame "
 											   "%d: Could not find sound '%s'",
@@ -909,7 +909,7 @@ void idAnim::CallFrameCommands( idEntity *ent, int from, int to ) const {
 						}
 					} else {
 						ent->StartSoundShader( command.soundShader,
-							SND_CHANNEL_ITEM, 0, false, NULL );
+							SND_CHANNEL_ITEM, 0, false, nullptr );
 					}
 					break;
 				}
@@ -917,7 +917,7 @@ void idAnim::CallFrameCommands( idEntity *ent, int from, int to ) const {
 					if ( ent->CanPlayChatterSounds() ) {
 						if ( !command.soundShader ) {
 							if ( !ent->StartSound( command.string->c_str(),
-									 SND_CHANNEL_VOICE, 0, false, NULL ) ) {
+									 SND_CHANNEL_VOICE, 0, false, nullptr ) ) {
 								gameLocal.Warning(
 									"Framecommand 'sound_chatter' on entity "
 									"'%s', anim '%s', frame %d: Could not find "
@@ -927,14 +927,14 @@ void idAnim::CallFrameCommands( idEntity *ent, int from, int to ) const {
 							}
 						} else {
 							ent->StartSoundShader( command.soundShader,
-								SND_CHANNEL_VOICE, 0, false, NULL );
+								SND_CHANNEL_VOICE, 0, false, nullptr );
 						}
 					}
 					break;
 				}
 				case FC_FX: {
 					idEntityFx::StartFx(
-						command.string->c_str(), NULL, NULL, ent, true );
+						command.string->c_str(), nullptr, nullptr, ent, true );
 					break;
 				}
 				case FC_SKIN: {
@@ -1145,7 +1145,7 @@ int idAnim::FindFrameForFrameCommand(
 	}
 
 	if ( command ) {
-		*command = NULL;
+		*command = nullptr;
 	}
 
 	return -1;
@@ -1156,7 +1156,7 @@ int idAnim::FindFrameForFrameCommand(
 idAnim::HasFrameCommands
 =====================
 */
-bool idAnim::HasFrameCommands( void ) const {
+bool idAnim::HasFrameCommands() const {
 	if ( !frameCommands.Num() ) {
 		return false;
 	}
@@ -1177,7 +1177,7 @@ void idAnim::SetAnimFlags( const animFlags_t &animflags ) {
 idAnim::GetAnimFlags
 =====================
 */
-const animFlags_t &idAnim::GetAnimFlags( void ) const {
+const animFlags_t &idAnim::GetAnimFlags() const {
 	return flags;
 }
 
@@ -1192,8 +1192,8 @@ const animFlags_t &idAnim::GetAnimFlags( void ) const {
 idAnimBlend::idAnimBlend
 =====================
 */
-idAnimBlend::idAnimBlend( void ) {
-	Reset( NULL );
+idAnimBlend::idAnimBlend() {
+	Reset( nullptr );
 }
 
 /*
@@ -1297,7 +1297,7 @@ void idAnimBlend::Reset( const idDeclModelDef *_modelDef ) {
 idAnimBlend::FullName
 =====================
 */
-const char *idAnimBlend::AnimFullName( void ) const {
+const char *idAnimBlend::AnimFullName() const {
 	const idAnim *anim = Anim();
 	if ( !anim ) {
 		return "";
@@ -1311,7 +1311,7 @@ const char *idAnimBlend::AnimFullName( void ) const {
 idAnimBlend::AnimName
 =====================
 */
-const char *idAnimBlend::AnimName( void ) const {
+const char *idAnimBlend::AnimName() const {
 	const idAnim *anim = Anim();
 	if ( !anim ) {
 		return "";
@@ -1325,7 +1325,7 @@ const char *idAnimBlend::AnimName( void ) const {
 idAnimBlend::NumFrames
 =====================
 */
-int idAnimBlend::NumFrames( void ) const {
+int idAnimBlend::NumFrames() const {
 	const idAnim *anim = Anim();
 	if ( !anim ) {
 		return 0;
@@ -1339,7 +1339,7 @@ int idAnimBlend::NumFrames( void ) const {
 idAnimBlend::Length
 =====================
 */
-int idAnimBlend::Length( void ) const {
+int idAnimBlend::Length() const {
 	const idAnim *anim = Anim();
 	if ( !anim ) {
 		return 0;
@@ -1376,7 +1376,7 @@ float idAnimBlend::GetWeight( int currentTime ) const {
 idAnimBlend::GetFinalWeight
 =====================
 */
-float idAnimBlend::GetFinalWeight( void ) const {
+float idAnimBlend::GetFinalWeight() const {
 	return blendEndValue;
 }
 
@@ -1401,7 +1401,7 @@ void idAnimBlend::SetWeight( float newweight, int currentTime, int blendTime ) {
 idAnimBlend::NumSyncedAnims
 =====================
 */
-int idAnimBlend::NumSyncedAnims( void ) const {
+int idAnimBlend::NumSyncedAnims() const {
 	const idAnim *anim = Anim();
 	if ( !anim ) {
 		return 0;
@@ -1626,7 +1626,7 @@ bool idAnimBlend::FrameHasChanged( int currentTime ) const {
 idAnimBlend::GetCycleCount
 =====================
 */
-int idAnimBlend::GetCycleCount( void ) const {
+int idAnimBlend::GetCycleCount() const {
 	return cycle;
 }
 
@@ -1703,7 +1703,7 @@ void idAnimBlend::SetPlaybackRate( int currentTime, float newRate ) {
 idAnimBlend::GetPlaybackRate
 =====================
 */
-float idAnimBlend::GetPlaybackRate( void ) const {
+float idAnimBlend::GetPlaybackRate() const {
 	return rate;
 }
 
@@ -1724,7 +1724,7 @@ void idAnimBlend::SetStartTime( int _startTime ) {
 idAnimBlend::GetStartTime
 =====================
 */
-int idAnimBlend::GetStartTime( void ) const {
+int idAnimBlend::GetStartTime() const {
 	if ( !animNum ) {
 		return 0;
 	}
@@ -1737,7 +1737,7 @@ int idAnimBlend::GetStartTime( void ) const {
 idAnimBlend::GetEndTime
 =====================
 */
-int idAnimBlend::GetEndTime( void ) const {
+int idAnimBlend::GetEndTime() const {
 	if ( !animNum ) {
 		return 0;
 	}
@@ -1750,7 +1750,7 @@ int idAnimBlend::GetEndTime( void ) const {
 idAnimBlend::PlayLength
 =====================
 */
-int idAnimBlend::PlayLength( void ) const {
+int idAnimBlend::PlayLength() const {
 	if ( !animNum ) {
 		return 0;
 	}
@@ -1785,9 +1785,9 @@ void idAnimBlend::AllowFrameCommands( bool allow ) {
 idAnimBlend::Anim
 =====================
 */
-const idAnim *idAnimBlend::Anim( void ) const {
+const idAnim *idAnimBlend::Anim() const {
 	if ( !modelDef ) {
-		return NULL;
+		return nullptr;
 	}
 
 	const idAnim *anim = modelDef->GetAnim( animNum );
@@ -1799,7 +1799,7 @@ const idAnim *idAnimBlend::Anim( void ) const {
 idAnimBlend::AnimNum
 =====================
 */
-int idAnimBlend::AnimNum( void ) const {
+int idAnimBlend::AnimNum() const {
 	return animNum;
 }
 
@@ -2028,11 +2028,7 @@ bool idAnimBlend::BlendAnim( int currentTime, int channel, int numJoints,
 
 	if ( removeOriginOffset ) {
 		if ( allowMove ) {
-#ifdef VELOCITY_MOVE
-			jointFrame[0].t.x = 0.0f;
-#else
 			jointFrame[0].t.Zero();
-#endif
 		}
 
 		if ( anim->GetAnimFlags().anim_turn ) {
@@ -2313,8 +2309,8 @@ idDeclModelDef::idDeclModelDef
 =====================
 */
 idDeclModelDef::idDeclModelDef() {
-	modelHandle = NULL;
-	skin = NULL;
+	modelHandle = nullptr;
+	skin = nullptr;
 	offset.Zero();
 	for ( int i = 0; i < ANIM_NumAnimChannels; i++ ) {
 		channelJoints[i].Clear();
@@ -2335,7 +2331,7 @@ idDeclModelDef::~idDeclModelDef() {
 idDeclModelDef::Size
 =================
 */
-size_t idDeclModelDef::Size( void ) const {
+size_t idDeclModelDef::Size() const {
 	return sizeof( idDeclModelDef );
 }
 
@@ -2374,12 +2370,12 @@ void idDeclModelDef::CopyDecl( const idDeclModelDef *decl ) {
 idDeclModelDef::FreeData
 =====================
 */
-void idDeclModelDef::FreeData( void ) {
+void idDeclModelDef::FreeData() {
 	anims.DeleteContents( true );
 	joints.Clear();
 	jointParents.Clear();
-	modelHandle = NULL;
-	skin = NULL;
+	modelHandle = nullptr;
+	skin = nullptr;
 	offset.Zero();
 	for ( int i = 0; i < ANIM_NumAnimChannels; i++ ) {
 		channelJoints[i].Clear();
@@ -2391,7 +2387,7 @@ void idDeclModelDef::FreeData( void ) {
 idDeclModelDef::DefaultDefinition
 ================
 */
-const char *idDeclModelDef::DefaultDefinition( void ) const {
+const char *idDeclModelDef::DefaultDefinition() const {
 	return "{ }";
 }
 
@@ -2405,7 +2401,7 @@ const jointInfo_t *idDeclModelDef::FindJoint( const char *name ) const {
 	const idMD5Joint *joint;
 
 	if ( !modelHandle ) {
-		return NULL;
+		return nullptr;
 	}
 
 	joint = modelHandle->GetJoints();
@@ -2415,7 +2411,7 @@ const jointInfo_t *idDeclModelDef::FindJoint( const char *name ) const {
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -2423,7 +2419,7 @@ const jointInfo_t *idDeclModelDef::FindJoint( const char *name ) const {
 idDeclModelDef::ModelHandle
 =====================
 */
-idRenderModel *idDeclModelDef::ModelHandle( void ) const {
+idRenderModel *idDeclModelDef::ModelHandle() const {
 	return (idRenderModel *)modelHandle;
 }
 
@@ -2526,7 +2522,7 @@ void idDeclModelDef::GetJointList(
 idDeclModelDef::Touch
 =====================
 */
-void idDeclModelDef::Touch( void ) const {
+void idDeclModelDef::Touch() const {
 	if ( modelHandle ) {
 		renderModelManager->FindModel( modelHandle->Name() );
 	}
@@ -2537,7 +2533,7 @@ void idDeclModelDef::Touch( void ) const {
 idDeclModelDef::GetDefaultSkin
 =====================
 */
-const idDeclSkin *idDeclModelDef::GetDefaultSkin( void ) const {
+const idDeclSkin *idDeclModelDef::GetDefaultSkin() const {
 	return skin;
 }
 
@@ -2546,7 +2542,7 @@ const idDeclSkin *idDeclModelDef::GetDefaultSkin( void ) const {
 idDeclModelDef::GetDefaultPose
 =====================
 */
-const idJointQuat *idDeclModelDef::GetDefaultPose( void ) const {
+const idJointQuat *idDeclModelDef::GetDefaultPose() const {
 	return modelHandle->GetDefaultPose();
 }
 
@@ -2563,7 +2559,7 @@ void idDeclModelDef::SetupJoints( int *numJoints, idJointMat **jointList,
 
 	if ( !modelHandle || modelHandle->IsDefaultModel() ) {
 		Mem_Free16( ( *jointList ) );
-		( *jointList ) = NULL;
+		( *jointList ) = nullptr;
 		frameBounds.Clear();
 		return;
 	}
@@ -2585,12 +2581,7 @@ void idDeclModelDef::SetupJoints( int *numJoints, idJointMat **jointList,
 
 	// check if we offset the model by the origin joint
 	if ( removeOriginOffset ) {
-#ifdef VELOCITY_MOVE
-		list[0].SetTranslation( idVec3(
-			offset.x, offset.y + pose[0].t.y, offset.z + pose[0].t.z ) );
-#else
 		list[0].SetTranslation( offset );
-#endif
 	} else {
 		list[0].SetTranslation( pose[0].t + offset );
 	}
@@ -2603,7 +2594,7 @@ void idDeclModelDef::SetupJoints( int *numJoints, idJointMat **jointList,
 	*jointList = list;
 
 	// get the bounds of the default pose
-	frameBounds = modelHandle->Bounds( NULL );
+	frameBounds = modelHandle->Bounds( nullptr );
 }
 
 /*
@@ -2723,7 +2714,7 @@ bool idDeclModelDef::ParseAnim( idLexer &src, int numDefaultAnims ) {
 
 	// parse any frame commands or animflags
 	if ( src.CheckTokenString( "{" ) ) {
-		while ( 1 ) {
+		while ( true ) {
 			if ( !src.ReadToken( &token ) ) {
 				src.Warning( "Unexpected end of file" );
 				MakeDefault();
@@ -2765,7 +2756,7 @@ bool idDeclModelDef::ParseAnim( idLexer &src, int numDefaultAnims ) {
 				framenum = token.GetIntValue();
 
 				// put the command on the specified frame of the animation
-				err = anim->AddFrameCommand( this, framenum, src, NULL );
+				err = anim->AddFrameCommand( this, framenum, src, nullptr );
 				if ( err ) {
 					src.Warning( "%s", err );
 					MakeDefault();
@@ -2810,7 +2801,7 @@ bool idDeclModelDef::Parse( const char *text, const int textLength ) {
 	src.SkipUntilString( "{" );
 
 	numDefaultAnims = 0;
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -3048,7 +3039,7 @@ bool idDeclModelDef::HasAnim( const char *name ) const {
 idDeclModelDef::NumAnims
 =====================
 */
-int idDeclModelDef::NumAnims( void ) const {
+int idDeclModelDef::NumAnims() const {
 	return anims.Num() + 1;
 }
 
@@ -3080,7 +3071,7 @@ idDeclModelDef::GetAnim
 */
 const idAnim *idDeclModelDef::GetAnim( int index ) const {
 	if ( ( index < 1 ) || ( index > anims.Num() ) ) {
-		return NULL;
+		return nullptr;
 	}
 
 	return anims[index - 1];
@@ -3131,7 +3122,7 @@ int idDeclModelDef::GetAnim( const char *name ) const {
 idDeclModelDef::GetSkin
 =====================
 */
-const idDeclSkin *idDeclModelDef::GetSkin( void ) const {
+const idDeclSkin *idDeclModelDef::GetSkin() const {
 	return skin;
 }
 
@@ -3140,7 +3131,7 @@ const idDeclSkin *idDeclModelDef::GetSkin( void ) const {
 idDeclModelDef::GetModelName
 =====================
 */
-const char *idDeclModelDef::GetModelName( void ) const {
+const char *idDeclModelDef::GetModelName() const {
 	if ( modelHandle ) {
 		return modelHandle->Name();
 	} else {
@@ -3153,7 +3144,7 @@ const char *idDeclModelDef::GetModelName( void ) const {
 idDeclModelDef::Joints
 =====================
 */
-const idList<jointInfo_t> &idDeclModelDef::Joints( void ) const {
+const idList<jointInfo_t> &idDeclModelDef::Joints() const {
 	return joints;
 }
 
@@ -3162,7 +3153,7 @@ const idList<jointInfo_t> &idDeclModelDef::Joints( void ) const {
 idDeclModelDef::JointParents
 =====================
 */
-const int *idDeclModelDef::JointParents( void ) const {
+const int *idDeclModelDef::JointParents() const {
 	return jointParents.Ptr();
 }
 
@@ -3171,7 +3162,7 @@ const int *idDeclModelDef::JointParents( void ) const {
 idDeclModelDef::NumJoints
 =====================
 */
-int idDeclModelDef::NumJoints( void ) const {
+int idDeclModelDef::NumJoints() const {
 	return joints.Num();
 }
 
@@ -3197,7 +3188,7 @@ const char *idDeclModelDef::GetJointName( int jointHandle ) const {
 	const idMD5Joint *joint;
 
 	if ( !modelHandle ) {
-		return NULL;
+		return nullptr;
 	}
 
 	if ( ( jointHandle < 0 ) || ( jointHandle > joints.Num() ) ) {
@@ -3236,7 +3227,7 @@ const int *idDeclModelDef::GetChannelJoints( int channel ) const {
 			"idDeclModelDef::GetChannelJoints : channel out of range" );
 
 		// unreachable, (Error() doesn't return) just to shut up compiler
-		return NULL;
+		return nullptr;
 	}
 	return channelJoints[channel].Ptr();
 }
@@ -3246,7 +3237,7 @@ const int *idDeclModelDef::GetChannelJoints( int channel ) const {
 idDeclModelDef::GetVisualOffset
 =====================
 */
-const idVec3 &idDeclModelDef::GetVisualOffset( void ) const {
+const idVec3 &idDeclModelDef::GetVisualOffset() const {
 	return offset;
 }
 
@@ -3264,10 +3255,10 @@ idAnimator::idAnimator
 idAnimator::idAnimator() {
 	int i, j;
 
-	modelDef = NULL;
-	entity = NULL;
+	modelDef = nullptr;
+	entity = nullptr;
 	numJoints = 0;
-	joints = NULL;
+	joints = nullptr;
 	lastTransformTime = -1;
 	stoppedAnimatingUpdate = false;
 	removeOriginOffset = false;
@@ -3283,7 +3274,7 @@ idAnimator::idAnimator() {
 
 	for ( i = ANIMCHANNEL_ALL; i < ANIM_NumAnimChannels; i++ ) {
 		for ( j = 0; j < ANIM_MaxAnimsPerChannel; j++ ) {
-			channels[i][j].Reset( NULL );
+			channels[i][j].Reset( nullptr );
 		}
 	}
 }
@@ -3302,7 +3293,7 @@ idAnimator::~idAnimator() {
 idAnimator::Allocated
 =====================
 */
-size_t idAnimator::Allocated( void ) const {
+size_t idAnimator::Allocated() const {
 	size_t size;
 
 	size = jointMods.Allocated() + numJoints * sizeof( joints[0] )
@@ -3469,7 +3460,7 @@ void idAnimator::Restore( idRestoreGame *savefile ) {
 idAnimator::FreeData
 =====================
 */
-void idAnimator::FreeData( void ) {
+void idAnimator::FreeData() {
 	int i, j;
 
 	if ( entity ) {
@@ -3478,17 +3469,17 @@ void idAnimator::FreeData( void ) {
 
 	for ( i = ANIMCHANNEL_ALL; i < ANIM_NumAnimChannels; i++ ) {
 		for ( j = 0; j < ANIM_MaxAnimsPerChannel; j++ ) {
-			channels[i][j].Reset( NULL );
+			channels[i][j].Reset( nullptr );
 		}
 	}
 
 	jointMods.DeleteContents( true );
 
 	Mem_Free16( joints );
-	joints = NULL;
+	joints = nullptr;
 	numJoints = 0;
 
-	modelDef = NULL;
+	modelDef = nullptr;
 
 	ForceUpdate();
 }
@@ -3529,19 +3520,19 @@ idRenderModel *idAnimator::SetModel( const char *modelname ) {
 
 	// check if we're just clearing the model
 	if ( !modelname || !*modelname ) {
-		return NULL;
+		return nullptr;
 	}
 
 	modelDef = static_cast<const idDeclModelDef *>(
 		declManager->FindType( DECL_MODELDEF, modelname, false ) );
 	if ( !modelDef ) {
-		return NULL;
+		return nullptr;
 	}
 
 	idRenderModel *renderModel = modelDef->ModelHandle();
 	if ( !renderModel ) {
-		modelDef = NULL;
-		return NULL;
+		modelDef = nullptr;
+		return nullptr;
 	}
 
 	// make sure model hasn't been purged
@@ -3566,7 +3557,7 @@ idRenderModel *idAnimator::SetModel( const char *modelname ) {
 idAnimator::Size
 =====================
 */
-size_t idAnimator::Size( void ) const {
+size_t idAnimator::Size() const {
 	return sizeof( *this ) + Allocated();
 }
 
@@ -3584,7 +3575,7 @@ void idAnimator::SetEntity( idEntity *ent ) {
 idAnimator::GetEntity
 =====================
 */
-idEntity *idAnimator::GetEntity( void ) const {
+idEntity *idAnimator::GetEntity() const {
 	return entity;
 }
 
@@ -3602,7 +3593,7 @@ void idAnimator::RemoveOriginOffset( bool remove ) {
 idAnimator::RemoveOrigin
 =====================
 */
-bool idAnimator::RemoveOrigin( void ) const {
+bool idAnimator::RemoveOrigin() const {
 	return removeOriginOffset;
 }
 
@@ -3623,7 +3614,7 @@ void idAnimator::GetJointList(
 idAnimator::NumAnims
 =====================
 */
-int idAnimator::NumAnims( void ) const {
+int idAnimator::NumAnims() const {
 	if ( !modelDef ) {
 		return 0;
 	}
@@ -3638,7 +3629,7 @@ idAnimator::GetAnim
 */
 const idAnim *idAnimator::GetAnim( int index ) const {
 	if ( !modelDef ) {
-		return NULL;
+		return nullptr;
 	}
 
 	return modelDef->GetAnim( index );
@@ -3675,7 +3666,7 @@ bool idAnimator::HasAnim( const char *name ) const {
 idAnimator::NumJoints
 =====================
 */
-int idAnimator::NumJoints( void ) const {
+int idAnimator::NumJoints() const {
 	return numJoints;
 }
 
@@ -3684,9 +3675,9 @@ int idAnimator::NumJoints( void ) const {
 idAnimator::ModelHandle
 =====================
 */
-idRenderModel *idAnimator::ModelHandle( void ) const {
+idRenderModel *idAnimator::ModelHandle() const {
 	if ( !modelDef ) {
-		return NULL;
+		return nullptr;
 	}
 
 	return modelDef->ModelHandle();
@@ -3697,7 +3688,7 @@ idRenderModel *idAnimator::ModelHandle( void ) const {
 idAnimator::ModelDef
 =====================
 */
-const idDeclModelDef *idAnimator::ModelDef( void ) const {
+const idDeclModelDef *idAnimator::ModelDef() const {
 	return modelDef;
 }
 
@@ -3854,7 +3845,7 @@ void idAnimator::SetJointPos( jointHandle_t jointnum,
 		return;
 	}
 
-	jointMod = NULL;
+	jointMod = nullptr;
 	for ( i = 0; i < jointMods.Num(); i++ ) {
 		if ( jointMods[i]->jointnum == jointnum ) {
 			jointMod = jointMods[i];
@@ -3896,7 +3887,7 @@ void idAnimator::SetJointAxis( jointHandle_t jointnum,
 		return;
 	}
 
-	jointMod = NULL;
+	jointMod = nullptr;
 	for ( i = 0; i < jointMods.Num(); i++ ) {
 		if ( jointMods[i]->jointnum == jointnum ) {
 			jointMod = jointMods[i];
@@ -3953,7 +3944,7 @@ void idAnimator::ClearJoint( jointHandle_t jointnum ) {
 idAnimator::ClearAllJoints
 =====================
 */
-void idAnimator::ClearAllJoints( void ) {
+void idAnimator::ClearAllJoints() {
 	if ( jointMods.Num() ) {
 		ForceUpdate();
 	}
@@ -4151,7 +4142,7 @@ bool idAnimator::GetBounds( int currentTime, idBounds &bounds ) {
 idAnimator::InitAFPose
 =====================
 */
-void idAnimator::InitAFPose( void ) {
+void idAnimator::InitAFPose() {
 	if ( !modelDef ) {
 		return;
 	}
@@ -4225,11 +4216,7 @@ void idAnimator::FinishAFPose(
 		modelDef->NumJointsOnChannel( ANIMCHANNEL_ALL ) );
 
 	if ( removeOriginOffset ) {
-#ifdef VELOCITY_MOVE
-		jointFrame[0].t.x = 0.0f;
-#else
 		jointFrame[0].t.Zero();
-#endif
 	}
 
 	idJointMat *joints =
@@ -4361,7 +4348,7 @@ bool idAnimator::BlendAFPose( idJointQuat *blendFrame ) const {
 idAnimator::ClearAFPose
 =====================
 */
-void idAnimator::ClearAFPose( void ) {
+void idAnimator::ClearAFPose() {
 	if ( AFPoseJoints.Num() ) {
 		ForceUpdate();
 	}
@@ -4747,7 +4734,7 @@ bool idAnimator::CreateFrame( int currentTime, bool force ) {
 idAnimator::ForceUpdate
 =====================
 */
-void idAnimator::ForceUpdate( void ) {
+void idAnimator::ForceUpdate() {
 	lastTransformTime = -1;
 	forceUpdate = true;
 }
@@ -4757,7 +4744,7 @@ void idAnimator::ForceUpdate( void ) {
 idAnimator::ClearForceUpdate
 =====================
 */
-void idAnimator::ClearForceUpdate( void ) {
+void idAnimator::ClearForceUpdate() {
 	forceUpdate = false;
 }
 
@@ -4911,7 +4898,7 @@ void idAnimator::GetJoints( int *numJoints, idJointMat **jointsPtr ) {
 idAnimator::GetAnimFlags
 =====================
 */
-const animFlags_t idAnimator::GetAnimFlags( int animNum ) const {
+animFlags_t idAnimator::GetAnimFlags( int animNum ) const {
 	animFlags_t result;
 
 	const idAnim *anim = GetAnim( animNum );
@@ -5028,7 +5015,7 @@ const idDeclModelDef *ANIM_GetModelDefFromEntityDef( const idDict *args ) {
 		return modelDef;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -5040,7 +5027,7 @@ idRenderModel *idGameEdit::ANIM_GetModelFromEntityDef( const idDict *args ) {
 	idRenderModel        *model;
 	const idDeclModelDef *modelDef;
 
-	model = NULL;
+	model = nullptr;
 
 	idStr name = args->GetString( "model" );
 	modelDef = static_cast<const idDeclModelDef *>(
@@ -5054,7 +5041,7 @@ idRenderModel *idGameEdit::ANIM_GetModelFromEntityDef( const idDict *args ) {
 	}
 
 	if ( model && model->IsDefaultModel() ) {
-		return NULL;
+		return nullptr;
 	}
 
 	return model;
@@ -5070,7 +5057,7 @@ idRenderModel *idGameEdit::ANIM_GetModelFromEntityDef( const char *classname ) {
 
 	args = gameLocal.FindEntityDefDict( classname, false );
 	if ( !args ) {
-		return NULL;
+		return nullptr;
 	}
 
 	return ANIM_GetModelFromEntityDef( args );
@@ -5108,7 +5095,7 @@ idRenderModel *idGameEdit::ANIM_GetModelFromName( const char *modelName ) {
 	const idDeclModelDef *modelDef;
 	idRenderModel        *model;
 
-	model = NULL;
+	model = nullptr;
 	modelDef = static_cast<const idDeclModelDef *>(
 		declManager->FindType( DECL_MODELDEF, modelName, false ) );
 	if ( modelDef ) {
@@ -5136,10 +5123,10 @@ const idMD5Anim *idGameEdit::ANIM_GetAnimFromEntityDef(
 
 	args = gameLocal.FindEntityDefDict( classname, false );
 	if ( !args ) {
-		return NULL;
+		return nullptr;
 	}
 
-	md5anim = NULL;
+	md5anim = nullptr;
 	modelname = args->GetString( "model" );
 	modelDef = static_cast<const idDeclModelDef *>(
 		declManager->FindType( DECL_MODELDEF, modelname, false ) );
@@ -5324,12 +5311,12 @@ idRenderModel *idGameEdit::ANIM_CreateMeshForAnim( idRenderModel *model,
 	const idDeclModelDef *modelDef;
 
 	if ( !model || model->IsDefaultModel() ) {
-		return NULL;
+		return nullptr;
 	}
 
 	args = gameLocal.FindEntityDefDict( classname, false );
 	if ( !args ) {
-		return NULL;
+		return nullptr;
 	}
 
 	memset( &ent, 0, sizeof( ent ) );
@@ -5341,11 +5328,11 @@ idRenderModel *idGameEdit::ANIM_CreateMeshForAnim( idRenderModel *model,
 	if ( modelDef ) {
 		animNum = modelDef->GetAnim( animname );
 		if ( !animNum ) {
-			return NULL;
+			return nullptr;
 		}
 		anim = modelDef->GetAnim( animNum );
 		if ( !anim ) {
-			return NULL;
+			return nullptr;
 		}
 		md5anim = anim->MD5Anim( 0 );
 		ent.customSkin = modelDef->GetDefaultSkin();
@@ -5362,7 +5349,7 @@ idRenderModel *idGameEdit::ANIM_CreateMeshForAnim( idRenderModel *model,
 	}
 
 	if ( !md5anim ) {
-		return NULL;
+		return nullptr;
 	}
 
 	temp = args->GetString( "skin", "" );
@@ -5377,10 +5364,10 @@ idRenderModel *idGameEdit::ANIM_CreateMeshForAnim( idRenderModel *model,
 	ANIM_CreateAnimFrame( model, md5anim, ent.numJoints, ent.joints,
 		FRAME2MS( frame ), offset, remove_origin_offset );
 
-	newmodel = model->InstantiateDynamicModel( &ent, NULL, NULL );
+	newmodel = model->InstantiateDynamicModel( &ent, nullptr, nullptr );
 
 	Mem_Free16( ent.joints );
-	ent.joints = NULL;
+	ent.joints = nullptr;
 
 	return newmodel;
 }

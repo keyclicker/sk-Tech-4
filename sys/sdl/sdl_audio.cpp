@@ -1,5 +1,4 @@
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../../sound/snd_local.h"
 
@@ -20,19 +19,19 @@
 
 class idAudioHardwareSDL : public idAudioHardware {
 public:
-	~idAudioHardwareSDL( void );
+	~idAudioHardwareSDL() override;
 
-	virtual bool Initialize( void );
-	virtual void Write( void );
+	bool Initialize() override;
+	void Write() override;
 
-	virtual int GetNumberOfSpeakers( void ) { return numSpeakers; }
-	virtual short *GetMixBuffer( void ) { return mixBuffer; }
+	int GetNumberOfSpeakers() override { return numSpeakers; }
+	short *GetMixBuffer() override { return mixBuffer; }
 
 private:
 	static const int MAX_SPEAKERS = 6;
 	static const int CUSHION_SAMPLES = MIXBUFFER_SAMPLES / 2;
 
-	SDL_AudioStream *stream = NULL;
+	SDL_AudioStream *stream = nullptr;
 	int              numSpeakers = 2;
 	short            mixBuffer[MIXBUFFER_SAMPLES * MAX_SPEAKERS];
 
@@ -46,7 +45,7 @@ private:
 idAudioHardware::Alloc
 ================
 */
-idAudioHardware *idAudioHardware::Alloc( void ) {
+idAudioHardware *idAudioHardware::Alloc() {
 	return new idAudioHardwareSDL;
 }
 
@@ -55,7 +54,7 @@ idAudioHardware *idAudioHardware::Alloc( void ) {
 idAudioHardwareSDL::~idAudioHardwareSDL
 ================
 */
-idAudioHardwareSDL::~idAudioHardwareSDL( void ) {
+idAudioHardwareSDL::~idAudioHardwareSDL() {
 	if ( stream ) {
 		// closes the device as well
 		SDL_DestroyAudioStream( stream );
@@ -68,7 +67,7 @@ idAudioHardwareSDL::~idAudioHardwareSDL( void ) {
 idAudioHardwareSDL::Initialize
 ================
 */
-bool idAudioHardwareSDL::Initialize( void ) {
+bool idAudioHardwareSDL::Initialize() {
 	common->Printf( "------ SDL sound initialization ------\n" );
 
 	if ( !SDL_InitSubSystem( SDL_INIT_AUDIO ) ) {
@@ -79,7 +78,7 @@ bool idAudioHardwareSDL::Initialize( void ) {
 	// mix 5.1 only for a device that has it
 	SDL_AudioSpec device = {};
 	SDL_GetAudioDeviceFormat(
-		SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &device, NULL );
+		SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &device, nullptr );
 	if ( idSoundSystemLocal::s_numberOfSpeakers.GetInteger() >= 6
 		&& device.channels >= 6 ) {
 		numSpeakers = 6;
@@ -88,7 +87,7 @@ bool idAudioHardwareSDL::Initialize( void ) {
 	const SDL_AudioSpec mix = { SDL_AUDIO_S16, numSpeakers, PRIMARYFREQ };
 
 	stream = SDL_OpenAudioDeviceStream(
-		SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &mix, NULL, NULL );
+		SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &mix, nullptr, nullptr );
 	if ( !stream ) {
 		common->Printf( "no sound: %s\n", SDL_GetError() );
 		SDL_QuitSubSystem( SDL_INIT_AUDIO );
@@ -109,7 +108,7 @@ idAudioHardwareSDL::Write
 called by the async thread
 ================
 */
-void idAudioHardwareSDL::Write( void ) {
+void idAudioHardwareSDL::Write() {
 	int queued = SDL_GetAudioStreamQueued( stream );
 
 	// the device was asleep: what it hasn't played is too old

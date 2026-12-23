@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 #include "sys_local.h"
 
 const char *sysLanguageNames[] = {
@@ -49,7 +48,7 @@ const char *sysLanguageNames[] = {
 	"korean",
 	"japanese",
 	"chinese",
-	NULL,
+	nullptr,
 };
 
 idCVar sys_lang( "sys_lang", "english", CVAR_SYSTEM | CVAR_ARCHIVE, "",
@@ -70,27 +69,27 @@ void idSysLocal::DebugVPrintf( const char *fmt, va_list arg ) {
 	Sys_DebugVPrintf( fmt, arg );
 }
 
-double idSysLocal::GetClockTicks( void ) {
+double idSysLocal::GetClockTicks() {
 	return Sys_GetClockTicks();
 }
 
-double idSysLocal::ClockTicksPerSecond( void ) {
+double idSysLocal::ClockTicksPerSecond() {
 	return Sys_ClockTicksPerSecond();
 }
 
-cpuid_t idSysLocal::GetProcessorId( void ) {
+cpuid_t idSysLocal::GetProcessorId() {
 	return Sys_GetProcessorId();
 }
 
-const char *idSysLocal::GetProcessorString( void ) {
+const char *idSysLocal::GetProcessorString() {
 	return Sys_GetProcessorString();
 }
 
-const char *idSysLocal::FPU_GetState( void ) {
+const char *idSysLocal::FPU_GetState() {
 	return Sys_FPU_GetState();
 }
 
-bool idSysLocal::FPU_StackIsEmpty( void ) {
+bool idSysLocal::FPU_StackIsEmpty() {
 	return Sys_FPU_StackIsEmpty();
 }
 
@@ -123,7 +122,7 @@ const char *idSysLocal::GetCallStackCurStr( int depth ) {
 	return Sys_GetCallStackCurStr( depth );
 }
 
-void idSysLocal::ShutdownSymbols( void ) {
+void idSysLocal::ShutdownSymbols() {
 	Sys_ShutdownSymbols();
 }
 
@@ -151,7 +150,7 @@ sysEvent_t idSysLocal::GenerateMouseButtonEvent( int button, bool down ) {
 	ev.evValue = K_MOUSE1 + button - 1;
 	ev.evValue2 = down;
 	ev.evPtrLength = 0;
-	ev.evPtr = NULL;
+	ev.evPtr = nullptr;
 	return ev;
 }
 
@@ -161,7 +160,7 @@ sysEvent_t idSysLocal::GenerateMouseMoveEvent( int deltax, int deltay ) {
 	ev.evValue = deltax;
 	ev.evValue2 = deltay;
 	ev.evPtrLength = 0;
-	ev.evPtr = NULL;
+	ev.evPtr = nullptr;
 	return ev;
 }
 

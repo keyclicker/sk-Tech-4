@@ -32,6 +32,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
+#pragma once
+
 class idWindow;
 
 class idUserInterfaceLocal : public idUserInterface {
@@ -39,56 +41,56 @@ class idUserInterfaceLocal : public idUserInterface {
 
 public:
 	idUserInterfaceLocal();
-	virtual ~idUserInterfaceLocal();
+	~idUserInterfaceLocal() override;
 
-	virtual const char *Name() const;
-	virtual const char *Comment() const;
-	virtual bool IsInteractive() const;
-	virtual bool InitFromFile(
-		const char *qpath, bool rebuild = true, bool cache = true );
-	virtual const char *HandleEvent(
-		const sysEvent_t *event, int time, bool *updateVisuals );
-	virtual void HandleNamedEvent( const char *namedEvent );
-	virtual void Redraw( int time );
-	virtual void DrawCursor();
-	virtual const idDict &State() const;
-	virtual void DeleteStateVar( const char *varName );
-	virtual void SetStateString( const char *varName, const char *value );
-	virtual void SetStateBool( const char *varName, const bool value );
-	virtual void SetStateInt( const char *varName, const int value );
-	virtual void SetStateFloat( const char *varName, const float value );
+	const char *Name() const override;
+	const char *Comment() const override;
+	bool IsInteractive() const override;
+	bool InitFromFile(
+		const char *qpath, bool rebuild = true, bool cache = true ) override;
+	const char *HandleEvent(
+		const sysEvent_t *event, int time, bool *updateVisuals ) override;
+	void HandleNamedEvent( const char *namedEvent ) override;
+	void Redraw( int time ) override;
+	void DrawCursor() override;
+	const idDict &State() const override;
+	void DeleteStateVar( const char *varName ) override;
+	void SetStateString( const char *varName, const char *value ) override;
+	void SetStateBool( const char *varName, const bool value ) override;
+	void SetStateInt( const char *varName, const int value ) override;
+	void SetStateFloat( const char *varName, const float value ) override;
 
 	// Gets a gui state variable
-	virtual const char *GetStateString(
-		const char *varName, const char *defaultString = "" ) const;
-	virtual bool GetStateBool(
-		const char *varName, const char *defaultString = "0" ) const;
-	virtual int GetStateInt(
-		const char *varName, const char *defaultString = "0" ) const;
-	virtual float GetStateFloat(
-		const char *varName, const char *defaultString = "0" ) const;
+	const char *GetStateString(
+		const char *varName, const char *defaultString = "" ) const override;
+	bool GetStateBool(
+		const char *varName, const char *defaultString = "0" ) const override;
+	int GetStateInt(
+		const char *varName, const char *defaultString = "0" ) const override;
+	float GetStateFloat(
+		const char *varName, const char *defaultString = "0" ) const override;
 
-	virtual void StateChanged( int time, bool redraw );
-	virtual const char *Activate( bool activate, int time );
-	virtual void Trigger( int time );
-	virtual void ReadFromDemoFile( class idDemoFile *f );
-	virtual void WriteToDemoFile( class idDemoFile *f );
-	virtual bool WriteToSaveGame( idFile *savefile ) const;
-	virtual bool ReadFromSaveGame( idFile *savefile );
-	virtual void SetKeyBindingNames( void );
-	virtual bool IsUniqued() const { return uniqued; };
-	virtual void SetUniqued( bool b ) { uniqued = b; };
-	virtual void SetCursor( float x, float y );
+	void StateChanged( int time, bool redraw ) override;
+	const char *Activate( bool activate, int time ) override;
+	void Trigger( int time ) override;
+	void ReadFromDemoFile( class idDemoFile *f ) override;
+	void WriteToDemoFile( class idDemoFile *f ) override;
+	bool WriteToSaveGame( idFile *savefile ) const override;
+	bool ReadFromSaveGame( idFile *savefile ) override;
+	void SetKeyBindingNames() override;
+	bool IsUniqued() const override { return uniqued; };
+	void SetUniqued( bool b ) override { uniqued = b; };
+	void SetCursor( float x, float y ) override;
 
-	virtual float CursorX() { return cursorX; }
-	virtual float CursorY() { return cursorY; }
+	float CursorX() override { return cursorX; }
+	float CursorY() override { return cursorY; }
 
 	size_t Size();
 
 	idDict *GetStateDict() { return &state; }
 
-	const char *GetSourceFile( void ) const { return source; }
-	ID_TIME_T GetTimeStamp( void ) const { return timeStamp; }
+	const char *GetSourceFile() const { return source; }
+	ID_TIME_T GetTimeStamp() const { return timeStamp; }
 
 	idWindow *GetDesktop() const { return desktop; }
 	void SetBindHandler( idWindow *win ) { bindHandler = win; }
@@ -132,23 +134,23 @@ class idUserInterfaceManagerLocal : public idUserInterfaceManager {
 	friend class idUserInterfaceLocal;
 
 public:
-	virtual void Init();
-	virtual void Shutdown();
-	virtual void Touch( const char *name );
-	virtual void WritePrecacheCommands( idFile *f );
-	virtual void SetSize( float width, float height );
-	virtual void BeginLevelLoad();
-	virtual void EndLevelLoad();
-	virtual void Reload( bool all );
-	virtual void ListGuis() const;
-	virtual bool CheckGui( const char *qpath ) const;
-	virtual idUserInterface *Alloc( void ) const;
-	virtual void DeAlloc( idUserInterface *gui );
-	virtual idUserInterface *FindGui( const char *qpath, bool autoLoad = false,
-		bool needInteractive = false, bool forceUnique = false );
-	virtual idUserInterface *FindDemoGui( const char *qpath );
-	virtual idListGUI *AllocListGUI( void ) const;
-	virtual void FreeListGUI( idListGUI *listgui );
+	void Init() override;
+	void Shutdown() override;
+	void Touch( const char *name ) override;
+	void WritePrecacheCommands( idFile *f ) override;
+	void SetSize( float width, float height ) override;
+	void BeginLevelLoad() override;
+	void EndLevelLoad() override;
+	void Reload( bool all ) override;
+	void ListGuis() const override;
+	bool CheckGui( const char *qpath ) const override;
+	idUserInterface *Alloc() const override;
+	void DeAlloc( idUserInterface *gui ) override;
+	idUserInterface *FindGui( const char *qpath, bool autoLoad = false,
+		bool needInteractive = false, bool forceUnique = false ) override;
+	idUserInterface *FindDemoGui( const char *qpath ) override;
+	idListGUI *AllocListGUI() const override;
+	void FreeListGUI( idListGUI *listgui ) override;
 
 private:
 	idRectangle     screenRect;

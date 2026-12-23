@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 idPlane plane_origin( 0.0f, 0.0f, 0.0f, 0.0f );
 
@@ -42,7 +41,7 @@ idPlane plane_origin( 0.0f, 0.0f, 0.0f, 0.0f );
 idPlane::Type
 ================
 */
-int idPlane::Type( void ) const {
+int idPlane::Type() const {
 	if ( Normal()[0] == 0.0f ) {
 		if ( Normal()[1] == 0.0f ) {
 			return Normal()[2] > 0.0f ? PLANETYPE_Z : PLANETYPE_NEGZ;

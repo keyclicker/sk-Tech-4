@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __LIST_H__
-#define __LIST_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -49,19 +48,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idListSortCompare<type>
 ================
 */
-#ifdef __INTEL_COMPILER
-// the intel compiler doesn't do the right thing here
-template<class type>
-ID_INLINE int idListSortCompare( const type *a, const type *b ) {
-	assert( 0 );
-	return 0;
-}
-#else
 template<class type>
 ID_INLINE int idListSortCompare( const type *a, const type *b ) {
 	return *a - *b;
 }
-#endif
 
 /*
 ================
@@ -69,7 +59,7 @@ idListNewElement<type>
 ================
 */
 template<class type>
-ID_INLINE type *idListNewElement( void ) {
+ID_INLINE type *idListNewElement() {
 	return new type;
 }
 
@@ -88,34 +78,34 @@ ID_INLINE void idSwap( type &a, type &b ) {
 template<class type>
 class idList {
 public:
-	typedef int cmp_t( const type *, const type * );
-	typedef type new_t( void );
+	using cmp_t = int( const type *, const type * );
+	using new_t = type();
 
 	idList( int newgranularity = 16 );
 	idList( const idList<type> &other );
-	~idList( void );
+	~idList();
 
-	void Clear( void );             // clear the list
-	int Num( void ) const;          // returns number of elements in list
-	int NumAllocated( void ) const; // returns number of elements allocated for
+	void Clear();             // clear the list
+	int Num() const;          // returns number of elements in list
+	int NumAllocated() const; // returns number of elements allocated for
 	void SetGranularity( int newgranularity ); // set new granularity
-	int GetGranularity( void ) const;          // get the current granularity
+	int GetGranularity() const;                // get the current granularity
 
 	// returns total size of allocated memory
-	size_t Allocated( void ) const;
+	size_t Allocated() const;
 
 	// returns total size of allocated memory including size of list type
-	size_t Size( void ) const;
+	size_t Size() const;
 
 	// returns size of the used elements in the list
-	size_t MemoryUsed( void ) const;
+	size_t MemoryUsed() const;
 
 	idList<type> &operator=( const idList<type> &other );
 	const type &operator[]( int index ) const;
 	type &operator[]( int index );
 
 	// resizes list to exactly the number of elements it contains
-	void Condense( void );
+	void Condense();
 	void Resize( int newsize ); // resizes list to the given number of elements
 
 	// resizes list and sets new granularity
@@ -135,11 +125,11 @@ public:
 	// new elements
 	void AssureSizeAlloc( int newSize, new_t *allocator );
 
-	type *Ptr( void );             // returns a pointer to the list
-	const type *Ptr( void ) const; // returns a pointer to the list
+	type *Ptr();             // returns a pointer to the list
+	const type *Ptr() const; // returns a pointer to the list
 
 	// returns reference to a new data element at the end of the list
-	type &Alloc( void );
+	type &Alloc();
 	int Append( const type &obj );           // append element
 	int Append( const idList<type> &other ); // append list
 	int AddUnique( const type &obj );        // add unique element
@@ -152,7 +142,7 @@ public:
 	type *Find( type const &obj ) const; // find pointer to the given element
 
 	// find the index for the first NULL pointer in the list
-	int FindNull( void ) const;
+	int FindNull() const;
 
 	// returns the index for the pointer to an element in the list
 	int IndexOf( const type *obj ) const;
@@ -180,7 +170,7 @@ template<class type>
 ID_INLINE idList<type>::idList( int newgranularity ) {
 	assert( newgranularity > 0 );
 
-	list = NULL;
+	list = nullptr;
 	granularity = newgranularity;
 	Clear();
 }
@@ -192,7 +182,7 @@ idList<type>::idList( const idList<type> &other )
 */
 template<class type>
 ID_INLINE idList<type>::idList( const idList<type> &other ) {
-	list = NULL;
+	list = nullptr;
 	*this = other;
 }
 
@@ -202,7 +192,7 @@ idList<type>::~idList<type>
 ================
 */
 template<class type>
-ID_INLINE idList<type>::~idList( void ) {
+ID_INLINE idList<type>::~idList() {
 	Clear();
 }
 
@@ -215,12 +205,10 @@ handles freeing up memory.
 ================
 */
 template<class type>
-ID_INLINE void idList<type>::Clear( void ) {
-	if ( list ) {
-		delete[] list;
-	}
+ID_INLINE void idList<type>::Clear() {
+	delete[] list;
 
-	list = NULL;
+	list = nullptr;
 	num = 0;
 	size = 0;
 }
@@ -244,7 +232,7 @@ ID_INLINE void idList<type>::DeleteContents( bool clear ) {
 
 	for ( i = 0; i < num; i++ ) {
 		delete list[i];
-		list[i] = NULL;
+		list[i] = nullptr;
 	}
 
 	if ( clear ) {
@@ -263,7 +251,7 @@ account additional memory allocated by type
 ================
 */
 template<class type>
-ID_INLINE size_t idList<type>::Allocated( void ) const {
+ID_INLINE size_t idList<type>::Allocated() const {
 	return size * sizeof( type );
 }
 
@@ -276,7 +264,7 @@ memory allocated by type
 ================
 */
 template<class type>
-ID_INLINE size_t idList<type>::Size( void ) const {
+ID_INLINE size_t idList<type>::Size() const {
 	return sizeof( idList<type> ) + Allocated();
 }
 
@@ -286,7 +274,7 @@ idList<type>::MemoryUsed
 ================
 */
 template<class type>
-ID_INLINE size_t idList<type>::MemoryUsed( void ) const {
+ID_INLINE size_t idList<type>::MemoryUsed() const {
 	return num * sizeof( *list );
 }
 
@@ -299,7 +287,7 @@ Note that this is NOT an indication of the memory allocated.
 ================
 */
 template<class type>
-ID_INLINE int idList<type>::Num( void ) const {
+ID_INLINE int idList<type>::Num() const {
 	return num;
 }
 
@@ -311,7 +299,7 @@ Returns the number of elements currently allocated for.
 ================
 */
 template<class type>
-ID_INLINE int idList<type>::NumAllocated( void ) const {
+ID_INLINE int idList<type>::NumAllocated() const {
 	return size;
 }
 
@@ -363,7 +351,7 @@ Get the current granularity.
 ================
 */
 template<class type>
-ID_INLINE int idList<type>::GetGranularity( void ) const {
+ID_INLINE int idList<type>::GetGranularity() const {
 	return granularity;
 }
 
@@ -376,7 +364,7 @@ memory if empty.
 ================
 */
 template<class type>
-ID_INLINE void idList<type>::Condense( void ) {
+ID_INLINE void idList<type>::Condense() {
 	if ( list ) {
 		if ( num ) {
 			Resize( num );
@@ -426,9 +414,8 @@ ID_INLINE void idList<type>::Resize( int newsize ) {
 	}
 
 	// delete the old list if it exists
-	if ( temp ) {
-		delete[] temp;
-	}
+
+	delete[] temp;
 }
 
 /*
@@ -469,9 +456,8 @@ ID_INLINE void idList<type>::Resize( int newsize, int newgranularity ) {
 	}
 
 	// delete the old list if it exists
-	if ( temp ) {
-		delete[] temp;
-	}
+
+	delete[] temp;
 }
 
 /*
@@ -633,7 +619,7 @@ FIXME: Create an iterator template for this kind of thing.
 ================
 */
 template<class type>
-ID_INLINE type *idList<type>::Ptr( void ) {
+ID_INLINE type *idList<type>::Ptr() {
 	return list;
 }
 
@@ -650,7 +636,7 @@ FIXME: Create an iterator template for this kind of thing.
 ================
 */
 template<class type>
-const ID_INLINE type *idList<type>::Ptr( void ) const {
+const ID_INLINE type *idList<type>::Ptr() const {
 	return list;
 }
 
@@ -662,7 +648,7 @@ Returns a reference to a new data element at the end of the list.
 ================
 */
 template<class type>
-ID_INLINE type &idList<type>::Alloc( void ) {
+ID_INLINE type &idList<type>::Alloc() {
 	if ( !list ) {
 		Resize( granularity );
 	}
@@ -830,7 +816,7 @@ ID_INLINE type *idList<type>::Find( type const &obj ) const {
 		return &list[i];
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -844,11 +830,11 @@ on non-pointer lists will cause a compiler error.
 ================
 */
 template<class type>
-ID_INLINE int idList<type>::FindNull( void ) const {
+ID_INLINE int idList<type>::FindNull() const {
 	int i;
 
 	for ( i = 0; i < num; i++ ) {
-		if ( list[i] == NULL ) {
+		if ( list[i] == nullptr ) {
 			return i;
 		}
 	}
@@ -894,7 +880,7 @@ template<class type>
 ID_INLINE bool idList<type>::RemoveIndex( int index ) {
 	int i;
 
-	assert( list != NULL );
+	assert( list != nullptr );
 	assert( index >= 0 );
 	assert( index < num );
 
@@ -947,7 +933,7 @@ ID_INLINE void idList<type>::Sort( cmp_t *compare ) {
 	if ( !list ) {
 		return;
 	}
-	typedef int cmp_c( const void *, const void * );
+	using cmp_c = int( const void *, const void * );
 
 	cmp_c *vCompare = (cmp_c *)compare;
 	qsort( (void *)list, (size_t)num, sizeof( type ), vCompare );
@@ -975,10 +961,10 @@ ID_INLINE void idList<type>::SortSubSection(
 	if ( startIndex >= endIndex ) {
 		return;
 	}
-	typedef int cmp_c( const void *, const void * );
+	using cmp_c = int( const void *, const void * );
 
 	cmp_c *vCompare = (cmp_c *)compare;
-	qsort( (void *)( &list[startIndex] ), (size_t)( endIndex - startIndex + 1 ),
+	qsort( (void *)( &list[startIndex] ), (size_t)endIndex - startIndex + 1,
 		sizeof( type ), vCompare );
 }
 
@@ -996,5 +982,3 @@ ID_INLINE void idList<type>::Swap( idList<type> &other ) {
 	idSwap( granularity, other.granularity );
 	idSwap( list, other.list );
 }
-
-#endif /* !__LIST_H__ */

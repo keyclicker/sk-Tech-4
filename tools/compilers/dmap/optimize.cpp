@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 // #pragma optimize( "", off )
 
@@ -100,7 +99,7 @@ static void ValidateEdgeCounts( optIsland_t *island ) {
 AllocEdge
 ====================
 */
-static optEdge_t *AllocEdge( void ) {
+static optEdge_t *AllocEdge() {
 	optEdge_t *e;
 
 	if ( numOptEdges == MAX_OPT_EDGES ) {
@@ -206,7 +205,7 @@ static optVertex_t *FindOptVertex( idDrawVert *v, optimizeGroup_t *opt ) {
 
 	if ( numOptVerts >= MAX_OPT_VERTEXES ) {
 		common->Error( "MAX_OPT_VERTEXES" );
-		return NULL;
+		return nullptr;
 	}
 
 	numOptVerts++;
@@ -270,7 +269,7 @@ static optVertex_t *EdgeIntersection( const optVertex_t *p1,
 	cross2 = dir1.Cross( dir2 );
 
 	if ( cross1[2] - cross2[2] == 0 ) {
-		return NULL;
+		return nullptr;
 	}
 
 	f = cross1[2] / ( cross1[2] - cross2[2] );
@@ -409,10 +408,10 @@ static bool TryAddNewEdge(
 	return true;
 }
 
-typedef struct {
+struct edgeLength_t {
 	optVertex_t *v1, *v2;
 	float        length;
-} edgeLength_t;
+};
 
 static int LengthSort( const void *a, const void *b ) {
 	const edgeLength_t *ea, *eb;
@@ -516,8 +515,8 @@ static void RemoveIfColinear( optVertex_t *ov, optIsland_t *island ) {
 	v2 = ov;
 
 	// we must find exactly two edges before testing for colinear
-	e1 = NULL;
-	e2 = NULL;
+	e1 = nullptr;
+	e2 = nullptr;
 	for ( e = ov->edges; e; ) {
 		if ( !e1 ) {
 			e1 = e;
@@ -679,7 +678,7 @@ static void FreeOptTriangles( optIsland_t *island ) {
 		Mem_Free( opt );
 	}
 
-	island->tris = NULL;
+	island->tris = nullptr;
 }
 
 /*
@@ -729,7 +728,6 @@ Returns false if it is either front or back facing
 */
 static bool IsTriangleDegenerate(
 	const optVertex_t *v1, const optVertex_t *v2, const optVertex_t *v3 ) {
-#if 1
 	idVec3 d1, d2, normal;
 
 	d1 = v2->pv - v1->pv;
@@ -739,9 +737,6 @@ static bool IsTriangleDegenerate(
 		return true;
 	}
 	return false;
-#else
-	return (bool)!IsTriangleValid( v1, v2, v3 );
-#endif
 }
 
 /*
@@ -930,9 +925,9 @@ Generate a new list of triangles from the optEdeges
 ====================
 */
 static void BuildOptTriangles( optIsland_t *island ) {
-	optVertex_t *ov, *second = NULL, *third = NULL, *middle = NULL;
-	optEdge_t   *e1, *e1Next = NULL, *e2, *e2Next = NULL, *check,
-				   *checkNext = NULL;
+	optVertex_t *ov, *second = nullptr, *third = nullptr, *middle = nullptr;
+	optEdge_t   *e1, *e1Next = nullptr, *e2, *e2Next = nullptr, *check,
+				   *checkNext = nullptr;
 
 	// free them
 	FreeOptTriangles( island );
@@ -944,7 +939,7 @@ static void BuildOptTriangles( optIsland_t *island ) {
 
 	// clear the edge triangle links
 	for ( check = island->edges; check; check = check->islandLink ) {
-		check->frontTri = check->backTri = NULL;
+		check->frontTri = check->backTri = nullptr;
 	}
 
 	// check all possible triangle made up out of the
@@ -1138,9 +1133,9 @@ static void RemoveInteriorEdges( optIsland_t *island ) {
 
 //============================================================================
 
-typedef struct {
+struct originalEdges_t {
 	optVertex_t *v1, *v2;
-} originalEdges_t;
+};
 
 /*
 =================
@@ -1170,16 +1165,16 @@ void AddEdgeIfNotAlready( optVertex_t *v1, optVertex_t *v2 ) {
 	e->v1 = v1;
 	e->v2 = v2;
 
-	e->islandLink = NULL;
+	e->islandLink = nullptr;
 
 	// link the edge to its verts
 	LinkEdge( e );
 }
 
-typedef struct edgeCrossing_s {
-	struct edgeCrossing_s *next;
-	optVertex_t           *ov;
-} edgeCrossing_t;
+struct edgeCrossing_t {
+	edgeCrossing_t *next;
+	optVertex_t    *ov;
+};
 
 static originalEdges_t *originalEdges;
 static int              numOriginalEdges;
@@ -1342,15 +1337,6 @@ void SplitOriginalEdgesAtCrossings( optimizeGroup_t *opt ) {
 
 				continue;
 			}
-#if 0
-if ( newVert && newVert != v1 && newVert != v2 && newVert != v3 && newVert != v4 ) {
-common->Printf( "lines %i (%i to %i) and %i (%i to %i) cross at new point %i\n", i, v1 - optVerts, v2 - optVerts, 
-		   j, v3 - optVerts, v4 - optVerts, newVert - optVerts );
-} else if ( newVert ) {
-common->Printf( "lines %i (%i to %i) and %i (%i to %i) intersect at old point %i\n", i, v1 - optVerts, v2 - optVerts, 
-		  j, v3 - optVerts, v4 - optVerts, newVert - optVerts );
-}
-#endif
 			if ( newVert != v1 && newVert != v2 ) {
 				cross = (edgeCrossing_t *)Mem_ClearedAlloc( sizeof( *cross ) );
 				cross->ov = newVert;
@@ -1671,7 +1657,7 @@ static void OptimizeOptList( optimizeGroup_t *opt ) {
 	// so we can match edges
 	// can we avoid doing this if colinear vertexes break edges?
 	oldNext = opt->nextGroup;
-	opt->nextGroup = NULL;
+	opt->nextGroup = nullptr;
 	FixAreaGroupsTjunctions( opt );
 	opt->nextGroup = oldNext;
 
@@ -1682,13 +1668,7 @@ static void OptimizeOptList( optimizeGroup_t *opt ) {
 	AddOriginalEdges( opt );
 	SplitOriginalEdgesAtCrossings( opt );
 
-#if 0
-	// seperate any discontinuous areas for individual optimization
-	// to reduce the scope of the problem
-	SeparateIslands( opt );
-#else
 	DontSeparateIslands( opt );
-#endif
 
 	// now free the hash verts
 	FreeTJunctionHash();
@@ -1696,7 +1676,7 @@ static void OptimizeOptList( optimizeGroup_t *opt ) {
 	// free the original list and use the new one
 	FreeTriList( opt->triList );
 	opt->triList = opt->regeneratedTris;
-	opt->regeneratedTris = NULL;
+	opt->regeneratedTris = nullptr;
 }
 
 /*

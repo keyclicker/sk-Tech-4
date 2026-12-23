@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 #include "Model_local.h"
@@ -64,7 +63,7 @@ idRenderModelStatic::idRenderModelStatic() {
 	lastModifiedFrame = 0;
 	lastArchivedFrame = 0;
 	overlaysAdded = 0;
-	shadowHull = NULL;
+	shadowHull = nullptr;
 	isStaticWorldModel = false;
 	defaulted = false;
 	purged = false;
@@ -492,7 +491,7 @@ idRenderModelStatic::Bounds
 ================
 */
 idBounds idRenderModelStatic::Bounds(
-	const struct renderEntity_s *mdef ) const {
+	const struct renderEntity_t *mdef ) const {
 	return bounds;
 }
 
@@ -511,15 +510,15 @@ idRenderModelStatic::InstantiateDynamicModel
 ================
 */
 idRenderModel *idRenderModelStatic::InstantiateDynamicModel(
-	const struct renderEntity_s *ent, const struct viewDef_s *view,
+	const struct renderEntity_t *ent, const struct viewDef_t *view,
 	idRenderModel *cachedModel ) {
 	if ( cachedModel ) {
 		delete cachedModel;
-		cachedModel = NULL;
+		cachedModel = nullptr;
 	}
 	common->Error(
 		"InstantiateDynamicModel called on static model '%s'", name.c_str() );
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -527,7 +526,7 @@ idRenderModel *idRenderModelStatic::InstantiateDynamicModel(
 idRenderModelStatic::NumJoints
 ================
 */
-int idRenderModelStatic::NumJoints( void ) const {
+int idRenderModelStatic::NumJoints() const {
 	return 0;
 }
 
@@ -536,8 +535,8 @@ int idRenderModelStatic::NumJoints( void ) const {
 idRenderModelStatic::GetJoints
 ================
 */
-const idMD5Joint *idRenderModelStatic::GetJoints( void ) const {
-	return NULL;
+const idMD5Joint *idRenderModelStatic::GetJoints() const {
+	return nullptr;
 }
 
 /*
@@ -563,8 +562,8 @@ const char *idRenderModelStatic::GetJointName( jointHandle_t handle ) const {
 idRenderModelStatic::GetDefaultPose
 ================
 */
-const idJointQuat *idRenderModelStatic::GetDefaultPose( void ) const {
-	return NULL;
+const idJointQuat *idRenderModelStatic::GetDefaultPose() const {
+	return nullptr;
 }
 
 /*
@@ -642,12 +641,12 @@ void idRenderModelStatic::FinishSurfaces() {
 	for ( i = 0; i < numOriginalSurfaces; i++ ) {
 		const modelSurface_t *surf = &surfaces[i];
 
-		if ( surf->geometry == NULL || surf->shader == NULL ) {
+		if ( surf->geometry == nullptr || surf->shader == nullptr ) {
 			MakeDefaultModel();
 			common->Error(
 				"Model %s, surface %i had NULL geometry", name.c_str(), i );
 		}
-		if ( surf->shader == NULL ) {
+		if ( surf->shader == nullptr ) {
 			MakeDefaultModel();
 			common->Error(
 				"Model %s, surface %i had NULL shader", name.c_str(), i );
@@ -744,15 +743,15 @@ void idRenderModelStatic::FinishSurfaces() {
 idRenderModelStatic::ConvertASEToModelSurfaces
 =================
 */
-typedef struct matchVert_s {
-	struct matchVert_s *next;
-	int                 v, tv;
-	byte                color[4];
-	idVec3              normal;
-} matchVert_t;
+struct matchVert_t {
+	matchVert_t *next;
+	int          v, tv;
+	byte         color[4];
+	idVec3       normal;
+};
 
 bool idRenderModelStatic::ConvertASEToModelSurfaces(
-	const struct aseModel_s *ase ) {
+	const struct aseModel_t *ase ) {
 	aseObject_t      *object;
 	aseMesh_t        *mesh;
 	aseMaterial_t    *material;
@@ -788,7 +787,7 @@ bool idRenderModelStatic::ConvertASEToModelSurfaces(
 	// material, but we would like to mege them together where possible
 	// meaning that this->NumSurfaces() <= ase->objects.currentElements
 	mergeTo = (int *)_alloca( ase->objects.Num() * sizeof( *mergeTo ) );
-	surf.geometry = NULL;
+	surf.geometry = nullptr;
 	if ( ase->materials.Num() == 0 ) {
 		// if we don't have any materials, dump everything into a single surface
 		surf.shader = tr.defaultMaterial;
@@ -846,8 +845,8 @@ bool idRenderModelStatic::ConvertASEToModelSurfaces(
 		mesh = &object->mesh;
 		material = ( ase->materials.Num() > object->materialRef )
 			? ase->materials[object->materialRef]
-			: NULL;
-		im1 = declManager->FindMaterial( material ? material->name : NULL );
+			: nullptr;
+		im1 = declManager->FindMaterial( material ? material->name : nullptr );
 
 		bool normalsParsed = mesh->normalsParsed;
 
@@ -976,7 +975,7 @@ bool idRenderModelStatic::ConvertASEToModelSurfaces(
 				}
 
 				// find a matching vert
-				for ( lastmv = NULL, mv = mvHash[v]; mv != NULL;
+				for ( lastmv = nullptr, mv = mvHash[v]; mv != nullptr;
 					lastmv = mv, mv = mv->next ) {
 					if ( mv->tv != tv ) {
 						continue;
@@ -1000,7 +999,7 @@ bool idRenderModelStatic::ConvertASEToModelSurfaces(
 					mv->tv = tv;
 					mv->normal = normal;
 					*(unsigned *)mv->color = *(unsigned *)color;
-					mv->next = NULL;
+					mv->next = nullptr;
 					if ( lastmv ) {
 						lastmv->next = mv;
 					} else {
@@ -1087,7 +1086,7 @@ idRenderModelStatic::ConvertLWOToModelSurfaces
 =================
 */
 bool idRenderModelStatic::ConvertLWOToModelSurfaces(
-	const struct st_lwObject *lwo ) {
+	const struct lwObject *lwo ) {
 	const idMaterial *im1, *im2;
 	srfTriangles_t   *tri;
 	lwSurface        *lwoSurf;
@@ -1110,7 +1109,7 @@ bool idRenderModelStatic::ConvertLWOToModelSurfaces(
 	if ( !lwo ) {
 		return false;
 	}
-	if ( lwo->surf == NULL ) {
+	if ( lwo->surf == nullptr ) {
 		return false;
 	}
 
@@ -1373,7 +1372,7 @@ bool idRenderModelStatic::ConvertLWOToModelSurfaces(
 				}
 
 				// find a matching vert
-				for ( lastmv = NULL, mv = mvHash[v]; mv != NULL;
+				for ( lastmv = nullptr, mv = mvHash[v]; mv != nullptr;
 					lastmv = mv, mv = mv->next ) {
 					if ( mv->tv != tv ) {
 						continue;
@@ -1397,7 +1396,7 @@ bool idRenderModelStatic::ConvertLWOToModelSurfaces(
 					mv->tv = tv;
 					mv->normal = normal;
 					*(unsigned *)mv->color = *(unsigned *)color;
-					mv->next = NULL;
+					mv->next = nullptr;
 					if ( lastmv ) {
 						lastmv->next = mv;
 					} else {
@@ -1462,13 +1461,13 @@ bool idRenderModelStatic::ConvertLWOToModelSurfaces(
 idRenderModelStatic::ConvertLWOToASE
 =================
 */
-struct aseModel_s *idRenderModelStatic::ConvertLWOToASE(
-	const struct st_lwObject *obj, const char *fileName ) {
+struct aseModel_t *idRenderModelStatic::ConvertLWOToASE(
+	const struct lwObject *obj, const char *fileName ) {
 	int         j, k;
 	aseModel_t *ase;
 
 	if ( !obj ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// NOTE: using new operator because aseModel_t contains idList class objects
@@ -1654,7 +1653,7 @@ idRenderModelStatic::ConvertMAToModelSurfaces
 =================
 */
 bool idRenderModelStatic::ConvertMAToModelSurfaces(
-	const struct maModel_s *ma ) {
+	const struct maModel_t *ma ) {
 	maObject_t   *object;
 	maMesh_t     *mesh;
 	maMaterial_t *material;
@@ -1692,7 +1691,7 @@ bool idRenderModelStatic::ConvertMAToModelSurfaces(
 	// meaning that this->NumSurfaces() <= ma->objects.currentElements
 	mergeTo = (int *)_alloca( ma->objects.Num() * sizeof( *mergeTo ) );
 
-	surf.geometry = NULL;
+	surf.geometry = nullptr;
 	if ( ma->materials.Num() == 0 ) {
 		// if we don't have any materials, dump everything into a single surface
 		surf.shader = tr.defaultMaterial;
@@ -1891,7 +1890,7 @@ bool idRenderModelStatic::ConvertMAToModelSurfaces(
 				}
 
 				// find a matching vert
-				for ( lastmv = NULL, mv = mvHash[v]; mv != NULL;
+				for ( lastmv = nullptr, mv = mvHash[v]; mv != nullptr;
 					lastmv = mv, mv = mv->next ) {
 					if ( mv->tv != tv ) {
 						continue;
@@ -1915,7 +1914,7 @@ bool idRenderModelStatic::ConvertMAToModelSurfaces(
 					mv->tv = tv;
 					mv->normal = normal;
 					*(unsigned *)mv->color = *(unsigned *)color;
-					mv->next = NULL;
+					mv->next = nullptr;
 					if ( lastmv ) {
 						lastmv->next = mv;
 					} else {
@@ -2005,7 +2004,7 @@ bool idRenderModelStatic::LoadASE( const char *fileName ) {
 	aseModel_t *ase;
 
 	ase = ASE_Load( fileName );
-	if ( ase == NULL ) {
+	if ( ase == nullptr ) {
 		return false;
 	}
 
@@ -2027,7 +2026,7 @@ bool idRenderModelStatic::LoadLWO( const char *fileName ) {
 	lwObject    *lwo;
 
 	lwo = lwGetObject( fileName, &failID, &failPos );
-	if ( lwo == NULL ) {
+	if ( lwo == nullptr ) {
 		return false;
 	}
 
@@ -2047,7 +2046,7 @@ bool idRenderModelStatic::LoadMA( const char *fileName ) {
 	maModel_t *ma;
 
 	ma = MA_Load( fileName );
-	if ( ma == NULL ) {
+	if ( ma == nullptr ) {
 		return false;
 	}
 
@@ -2091,7 +2090,6 @@ bool idRenderModelStatic::LoadFLT( const char *fileName ) {
 			max = data[i];
 		}
 	}
-#if 1
 	// write out a gray scale height map
 	byte *image = (byte *)R_StaticAlloc( len );
 	byte *image_p = image;
@@ -2106,8 +2104,7 @@ bool idRenderModelStatic::LoadFLT( const char *fileName ) {
 	tgaName += ".tga";
 	R_WriteTGA( tgaName.c_str(), image, size, size, false );
 	R_StaticFree( image );
-// return false;
-#endif
+	// return false;
 
 	// find the island above sea level
 	int minX, maxX, minY, maxY;
@@ -2189,21 +2186,12 @@ bool idRenderModelStatic::LoadFLT( const char *fileName ) {
 	for ( int i = 0; i < height - 1; i++ ) {
 		for ( int j = 0; j < width - 1; j++ ) {
 			int v = ( i * ( width - 1 ) + j ) * 6;
-#if 0
-			tri->indexes[ v + 0 ] = i * width + j;
-			tri->indexes[ v + 1 ] = (i+1) * width + j;
-			tri->indexes[ v + 2 ] = (i+1) * width + j + 1;
-			tri->indexes[ v + 3 ] = i * width + j;
-			tri->indexes[ v + 4 ] = (i+1) * width + j + 1;
-			tri->indexes[ v + 5 ] = i * width + j + 1;
-#else
 			tri->indexes[v + 0] = i * width + j;
 			tri->indexes[v + 1] = i * width + j + 1;
 			tri->indexes[v + 2] = ( i + 1 ) * width + j + 1;
 			tri->indexes[v + 3] = i * width + j;
 			tri->indexes[v + 4] = ( i + 1 ) * width + j + 1;
 			tri->indexes[v + 5] = ( i + 1 ) * width + j;
-#endif
 		}
 	}
 
@@ -2252,7 +2240,7 @@ idRenderModelStatic::FreeVertexCache
 We are about to restart the vertex cache, so dump everything
 ==============
 */
-void idRenderModelStatic::FreeVertexCache( void ) {
+void idRenderModelStatic::FreeVertexCache() {
 	for ( int j = 0; j < surfaces.Num(); j++ ) {
 		srfTriangles_t *tri = surfaces[j].geometry;
 		if ( !tri ) {
@@ -2260,12 +2248,12 @@ void idRenderModelStatic::FreeVertexCache( void ) {
 		}
 		if ( tri->ambientCache ) {
 			vertexCache.Free( tri->ambientCache );
-			tri->ambientCache = NULL;
+			tri->ambientCache = nullptr;
 		}
 		// static shadows may be present
 		if ( tri->shadowCache ) {
 			vertexCache.Free( tri->shadowCache );
-			tri->shadowCache = NULL;
+			tri->shadowCache = nullptr;
 		}
 	}
 }
@@ -2292,8 +2280,9 @@ void idRenderModelStatic::ReadFromDemoFile( class idDemoFile *f ) {
 
 		f->ReadInt( tri->numIndexes );
 		R_AllocStaticTriSurfIndexes( tri, tri->numIndexes );
-		for ( j = 0; j < tri->numIndexes; ++j )
+		for ( j = 0; j < tri->numIndexes; ++j ) {
 			f->ReadInt( (int &)tri->indexes[j] );
+		}
 
 		f->ReadInt( tri->numVerts );
 		R_AllocStaticTriSurfVerts( tri, tri->numVerts );
@@ -2341,8 +2330,9 @@ void idRenderModelStatic::WriteToDemoFile( class idDemoFile *f ) {
 
 		srfTriangles_t *tri = surf->geometry;
 		f->WriteInt( tri->numIndexes );
-		for ( j = 0; j < tri->numIndexes; ++j )
+		for ( j = 0; j < tri->numIndexes; ++j ) {
 			f->WriteInt( (int &)tri->indexes[j] );
+		}
 		f->WriteInt( tri->numVerts );
 		for ( j = 0; j < tri->numVerts; ++j ) {
 			f->WriteVec3( tri->verts[j].xyz );
@@ -2363,7 +2353,7 @@ void idRenderModelStatic::WriteToDemoFile( class idDemoFile *f ) {
 idRenderModelStatic::IsLoaded
 ================
 */
-bool idRenderModelStatic::IsLoaded( void ) const {
+bool idRenderModelStatic::IsLoaded() const {
 	return !purged;
 }
 
@@ -2381,7 +2371,7 @@ void idRenderModelStatic::SetLevelLoadReferenced( bool referenced ) {
 idRenderModelStatic::IsLevelLoadReferenced
 ================
 */
-bool idRenderModelStatic::IsLevelLoadReferenced( void ) {
+bool idRenderModelStatic::IsLevelLoadReferenced() {
 	return levelLoadReferenced;
 }
 
@@ -2390,7 +2380,7 @@ bool idRenderModelStatic::IsLevelLoadReferenced( void ) {
 idRenderModelStatic::TouchData
 =================
 */
-void idRenderModelStatic::TouchData( void ) {
+void idRenderModelStatic::TouchData() {
 	for ( int i = 0; i < surfaces.Num(); i++ ) {
 		const modelSurface_t *surf = &surfaces[i];
 
@@ -2423,7 +2413,7 @@ bool idRenderModelStatic::DeleteSurfaceWithId( int id ) {
 idRenderModelStatic::DeleteSurfacesWithNegativeId
 =================
 */
-void idRenderModelStatic::DeleteSurfacesWithNegativeId( void ) {
+void idRenderModelStatic::DeleteSurfacesWithNegativeId() {
 	int i;
 
 	for ( i = 0; i < surfaces.Num(); i++ ) {

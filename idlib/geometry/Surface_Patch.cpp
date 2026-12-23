@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 /*
 =================
@@ -63,7 +62,7 @@ idSurface_Patch::PutOnCurve
 Expects an expanded patch.
 =================
 */
-void idSurface_Patch::PutOnCurve( void ) {
+void idSurface_Patch::PutOnCurve() {
 	int        i, j;
 	idDrawVert prev, next;
 
@@ -113,7 +112,7 @@ idSurface_Patch::RemoveLinearColumnsRows
 Expects an expanded patch.
 ================
 */
-void idSurface_Patch::RemoveLinearColumnsRows( void ) {
+void idSurface_Patch::RemoveLinearColumnsRows() {
 	int    i, j, k;
 	float  len, maxLength;
 	idVec3 proj, dir;
@@ -196,7 +195,7 @@ void idSurface_Patch::ResizeExpanded( int newHeight, int newWidth ) {
 idSurface_Patch::Collapse
 ================
 */
-void idSurface_Patch::Collapse( void ) {
+void idSurface_Patch::Collapse() {
 	int i, j;
 
 	if ( !expanded ) {
@@ -219,7 +218,7 @@ void idSurface_Patch::Collapse( void ) {
 idSurface_Patch::Expand
 ================
 */
-void idSurface_Patch::Expand( void ) {
+void idSurface_Patch::Expand() {
 	int i, j;
 
 	if ( expanded ) {
@@ -265,7 +264,7 @@ Expects a Not expanded patch.
 */
 #define COPLANAR_EPSILON 0.1f
 
-void idSurface_Patch::GenerateNormals( void ) {
+void idSurface_Patch::GenerateNormals() {
 	int        i, j, k, dist;
 	idVec3     norm;
 	idVec3     sum;
@@ -416,7 +415,7 @@ void idSurface_Patch::GenerateNormals( void ) {
 idSurface_Patch::GenerateIndexes
 =================
 */
-void idSurface_Patch::GenerateIndexes( void ) {
+void idSurface_Patch::GenerateIndexes() {
 	int i, j, v1, v2, v3, v4, index;
 
 	indexes.SetNum( ( width - 1 ) * ( height - 1 ) * 2 * 3, false );

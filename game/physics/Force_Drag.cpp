@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -45,10 +44,10 @@ END_CLASS
 idForce_Drag::idForce_Drag
 ================
 */
-idForce_Drag::idForce_Drag( void ) {
+idForce_Drag::idForce_Drag() {
 	damping = 0.5f;
 	dragPosition = vec3_zero;
-	physics = NULL;
+	physics = nullptr;
 	id = 0;
 	p = vec3_zero;
 	dragPosition = vec3_zero;
@@ -59,7 +58,7 @@ idForce_Drag::idForce_Drag( void ) {
 idForce_Drag::~idForce_Drag
 ================
 */
-idForce_Drag::~idForce_Drag( void ) {}
+idForce_Drag::~idForce_Drag() = default;
 
 /*
 ================
@@ -97,7 +96,7 @@ void idForce_Drag::SetDragPosition( const idVec3 &pos ) {
 idForce_Drag::GetDragPosition
 ================
 */
-const idVec3 &idForce_Drag::GetDragPosition( void ) const {
+const idVec3 &idForce_Drag::GetDragPosition() const {
 	return this->dragPosition;
 }
 
@@ -106,7 +105,7 @@ const idVec3 &idForce_Drag::GetDragPosition( void ) const {
 idForce_Drag::GetDraggedPosition
 ================
 */
-const idVec3 idForce_Drag::GetDraggedPosition( void ) const {
+idVec3 idForce_Drag::GetDraggedPosition() const {
 	return ( physics->GetOrigin( id ) + p * physics->GetAxis( id ) );
 }
 
@@ -127,7 +126,7 @@ void idForce_Drag::Evaluate( int time ) {
 	}
 
 	clipModel = physics->GetClipModel( id );
-	if ( clipModel != NULL && clipModel->IsTraceModel() ) {
+	if ( clipModel != nullptr && clipModel->IsTraceModel() ) {
 		clipModel->GetMassProperties( 1.0f, mass, centerOfMass, inertiaTensor );
 	} else {
 		centerOfMass.Zero();
@@ -159,6 +158,6 @@ idForce_Drag::RemovePhysics
 */
 void idForce_Drag::RemovePhysics( const idPhysics *phys ) {
 	if ( physics == phys ) {
-		physics = NULL;
+		physics = nullptr;
 	}
 }

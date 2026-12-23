@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 idVec2 vec2_origin( 0.0f, 0.0f );
 idVec3 vec3_origin( 0.0f, 0.0f, 0.0f );
@@ -86,7 +85,7 @@ void idVec2::Lerp( const idVec2 &v1, const idVec2 &v2, const float l ) {
 idVec3::ToYaw
 =============
 */
-float idVec3::ToYaw( void ) const {
+float idVec3::ToYaw() const {
 	float yaw;
 
 	if ( ( y == 0.0f ) && ( x == 0.0f ) ) {
@@ -106,7 +105,7 @@ float idVec3::ToYaw( void ) const {
 idVec3::ToPitch
 =============
 */
-float idVec3::ToPitch( void ) const {
+float idVec3::ToPitch() const {
 	float forward;
 	float pitch;
 
@@ -117,7 +116,7 @@ float idVec3::ToPitch( void ) const {
 			pitch = 270.0f;
 		}
 	} else {
-		forward = (float)idMath::Sqrt( x * x + y * y );
+		forward = idMath::Sqrt( x * x + y * y );
 		pitch = RAD2DEG( atan2( z, forward ) );
 		if ( pitch < 0.0f ) {
 			pitch += 360.0f;
@@ -132,7 +131,7 @@ float idVec3::ToPitch( void ) const {
 idVec3::ToAngles
 =============
 */
-idAngles idVec3::ToAngles( void ) const {
+idAngles idVec3::ToAngles() const {
 	float forward;
 	float yaw;
 	float pitch;
@@ -150,7 +149,7 @@ idAngles idVec3::ToAngles( void ) const {
 			yaw += 360.0f;
 		}
 
-		forward = (float)idMath::Sqrt( x * x + y * y );
+		forward = idMath::Sqrt( x * x + y * y );
 		pitch = RAD2DEG( atan2( z, forward ) );
 		if ( pitch < 0.0f ) {
 			pitch += 360.0f;
@@ -165,7 +164,7 @@ idAngles idVec3::ToAngles( void ) const {
 idVec3::ToPolar
 =============
 */
-idPolar3 idVec3::ToPolar( void ) const {
+idPolar3 idVec3::ToPolar() const {
 	float forward;
 	float yaw;
 	float pitch;
@@ -183,7 +182,7 @@ idPolar3 idVec3::ToPolar( void ) const {
 			yaw += 360.0f;
 		}
 
-		forward = (float)idMath::Sqrt( x * x + y * y );
+		forward = idMath::Sqrt( x * x + y * y );
 		pitch = RAD2DEG( atan2( z, forward ) );
 		if ( pitch < 0.0f ) {
 			pitch += 360.0f;
@@ -197,7 +196,7 @@ idPolar3 idVec3::ToPolar( void ) const {
 idVec3::ToMat3
 =============
 */
-idMat3 idVec3::ToMat3( void ) const {
+idMat3 idVec3::ToMat3() const {
 	idMat3 mat;
 	float  d;
 

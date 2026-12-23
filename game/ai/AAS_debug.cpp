@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AAS_local.h"
 #include "../Game_local.h" // for cvars and debug drawing
@@ -199,7 +198,7 @@ void idAASLocal::DrawArea( int areaNum ) const {
 idAASLocal::DefaultSearchBounds
 ============
 */
-const idBounds &idAASLocal::DefaultSearchBounds( void ) const {
+const idBounds &idAASLocal::DefaultSearchBounds() const {
 	return file->GetSettings().boundingBoxes[0];
 }
 

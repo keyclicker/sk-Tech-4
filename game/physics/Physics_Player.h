@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __PHYSICS_PLAYER_H__
-#define __PHYSICS_PLAYER_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -47,24 +46,24 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 // movementType
-typedef enum {
+enum pmtype_t {
 	PM_NORMAL,    // normal physics
 	PM_DEAD,      // no acceleration or turning, but free falling
 	PM_SPECTATOR, // flying without gravity but with collision detection
 	PM_FREEZE,    // stuck in place without control
 	PM_NOCLIP     // flying without collision detection nor gravity
-} pmtype_t;
+};
 
-typedef enum {
+enum waterLevel_t {
 	WATERLEVEL_NONE,
 	WATERLEVEL_FEET,
 	WATERLEVEL_WAIST,
 	WATERLEVEL_HEAD
-} waterLevel_t;
+};
 
 #define MAXTOUCH 32
 
-typedef struct playerPState_s {
+struct playerPState_t {
 	idVec3 origin;
 	idVec3 velocity;
 	idVec3 localOrigin;
@@ -73,13 +72,13 @@ typedef struct playerPState_s {
 	int    movementType;
 	int    movementFlags;
 	int    movementTime;
-} playerPState_t;
+};
 
 class idPhysics_Player : public idPhysics_Actor {
 public:
 	CLASS_PROTOTYPE( idPhysics_Player );
 
-	idPhysics_Player( void );
+	idPhysics_Player();
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
@@ -87,55 +86,56 @@ public:
 	// initialisation
 	void SetSpeed( const float newWalkSpeed, const float newCrouchSpeed );
 	void SetMaxStepHeight( const float newMaxStepHeight );
-	float GetMaxStepHeight( void ) const;
+	float GetMaxStepHeight() const;
 	void SetMaxJumpHeight( const float newMaxJumpHeight );
 	void SetMovementType( const pmtype_t type );
 	void SetPlayerInput( const usercmd_t &cmd, const idAngles &newViewAngles );
 	void SetKnockBack( const int knockBackTime );
 	void SetDebugLevel( bool set );
 	// feed back from last physics frame
-	waterLevel_t GetWaterLevel( void ) const;
-	int GetWaterType( void ) const;
-	bool HasJumped( void ) const;
-	bool HasSteppedUp( void ) const;
-	float GetStepUp( void ) const;
-	bool IsCrouching( void ) const;
-	bool OnLadder( void ) const;
-	const idVec3 &PlayerGetOrigin( void ) const; // != GetOrigin
+	waterLevel_t GetWaterLevel() const;
+	int GetWaterType() const;
+	bool HasJumped() const;
+	bool HasSteppedUp() const;
+	float GetStepUp() const;
+	bool IsCrouching() const;
+	bool OnLadder() const;
+	const idVec3 &PlayerGetOrigin() const; // != GetOrigin
 
 public: // common physics interface
-	bool Evaluate( int timeStepMSec, int endTimeMSec );
-	void UpdateTime( int endTimeMSec );
-	int GetTime( void ) const;
+	bool Evaluate( int timeStepMSec, int endTimeMSec ) override;
+	void UpdateTime( int endTimeMSec ) override;
+	int GetTime() const override;
 
 	void GetImpactInfo(
-		const int id, const idVec3 &point, impactInfo_t *info ) const;
+		const int id, const idVec3 &point, impactInfo_t *info ) const override;
 	void ApplyImpulse(
-		const int id, const idVec3 &point, const idVec3 &impulse );
-	bool IsAtRest( void ) const;
-	int GetRestStartTime( void ) const;
+		const int id, const idVec3 &point, const idVec3 &impulse ) override;
+	bool IsAtRest() const override;
+	int GetRestStartTime() const override;
 
-	void SaveState( void );
-	void RestoreState( void );
+	void SaveState() override;
+	void RestoreState() override;
 
-	void SetOrigin( const idVec3 &newOrigin, int id = -1 );
-	void SetAxis( const idMat3 &newAxis, int id = -1 );
+	void SetOrigin( const idVec3 &newOrigin, int id = -1 ) override;
+	void SetAxis( const idMat3 &newAxis, int id = -1 ) override;
 
-	void Translate( const idVec3 &translation, int id = -1 );
-	void Rotate( const idRotation &rotation, int id = -1 );
+	void Translate( const idVec3 &translation, int id = -1 ) override;
+	void Rotate( const idRotation &rotation, int id = -1 ) override;
 
-	void SetLinearVelocity( const idVec3 &newLinearVelocity, int id = 0 );
+	void SetLinearVelocity(
+		const idVec3 &newLinearVelocity, int id = 0 ) override;
 
-	const idVec3 &GetLinearVelocity( int id = 0 ) const;
+	const idVec3 &GetLinearVelocity( int id = 0 ) const override;
 
-	void SetPushed( int deltaTime );
-	const idVec3 &GetPushedLinearVelocity( const int id = 0 ) const;
-	void ClearPushedVelocity( void );
+	void SetPushed( int deltaTime ) override;
+	const idVec3 &GetPushedLinearVelocity( const int id = 0 ) const override;
+	void ClearPushedVelocity();
 
-	void SetMaster( idEntity *master, const bool orientated = true );
+	void SetMaster( idEntity *master, const bool orientated = true ) override;
 
-	void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 private:
 	// player physics state
@@ -174,30 +174,27 @@ private:
 	waterLevel_t waterLevel;
 	int          waterType;
 
-private:
 	float CmdScale( const usercmd_t &cmd ) const;
 	void Accelerate(
 		const idVec3 &wishdir, const float wishspeed, const float accel );
 	bool SlideMove( bool gravity, bool stepUp, bool stepDown, bool push );
-	void Friction( void );
-	void WaterJumpMove( void );
-	void WaterMove( void );
-	void FlyMove( void );
-	void AirMove( void );
-	void WalkMove( void );
-	void DeadMove( void );
-	void NoclipMove( void );
-	void SpectatorMove( void );
-	void LadderMove( void );
+	void Friction();
+	void WaterJumpMove();
+	void WaterMove();
+	void FlyMove();
+	void AirMove();
+	void WalkMove();
+	void DeadMove();
+	void NoclipMove();
+	void SpectatorMove();
+	void LadderMove();
 	void CorrectAllSolid( trace_t &trace, int contents );
-	void CheckGround( void );
-	void CheckDuck( void );
-	void CheckLadder( void );
-	bool CheckJump( void );
-	bool CheckWaterJump( void );
-	void SetWaterLevel( void );
-	void DropTimers( void );
+	void CheckGround();
+	void CheckDuck();
+	void CheckLadder();
+	bool CheckJump();
+	bool CheckWaterJump();
+	void SetWaterLevel();
+	void DropTimers();
 	void MovePlayer( int msec );
 };
-
-#endif /* !__PHYSICS_PLAYER_H__ */

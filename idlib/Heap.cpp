@@ -35,14 +35,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #ifndef USE_LIBC_MALLOC
 #define USE_LIBC_MALLOC 0
-#endif
-
-#ifndef CRASH_ON_STATIC_ALLOCATION
-//	#define CRASH_ON_STATIC_ALLOCATION
 #endif
 
 //===============================================================
@@ -64,9 +59,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idHeap {
 public:
-	idHeap( void );
-	~idHeap( void );   // frees all associated data
-	void Init( void ); // initialize
+	idHeap();
+	~idHeap();   // frees all associated data
+	void Init(); // initialize
 
 	// allocate memory
 	void *Allocate( const dword bytes );
@@ -76,9 +71,9 @@ public:
 	void *Allocate16( const dword bytes ); // allocate 16 byte aligned memory
 	void Free16( void *p );                // free 16 byte aligned memory
 	dword Msize( void *p );                // return size of data block
-	void Dump( void );
+	void Dump();
 
-	void AllocDefragBlock( void ); // hack for huge renderbumps
+	void AllocDefragBlock(); // hack for huge renderbumps
 
 private:
 	enum {
@@ -157,7 +152,7 @@ private:
 	void *LargeAllocate( dword bytes ); // allocate large block from OS directly
 	void LargeFree( void *ptr ); // free memory allocated by large heap manager
 
-	void ReleaseSwappedPages( void );
+	void ReleaseSwappedPages();
 	void FreePageReal( idHeap::page_s *p );
 };
 
@@ -172,21 +167,21 @@ void idHeap::Init() {
 	pageSize = 65536 - sizeof( idHeap::page_s );
 	pagesAllocated = 0; // reset page allocation counter
 
-	largeFirstUsedPage = NULL; // init large heap manager
-	swapPage = NULL;
+	largeFirstUsedPage = nullptr; // init large heap manager
+	swapPage = nullptr;
 
 	// init small heap manager
 	memset( smallFirstFree, 0, sizeof( smallFirstFree ) );
-	smallFirstUsedPage = NULL;
+	smallFirstUsedPage = nullptr;
 	smallCurPage = AllocatePage( pageSize );
 	assert( smallCurPage );
 	smallCurPageOffset = SMALL_ALIGN( 0 );
 
-	defragBlock = NULL;
+	defragBlock = nullptr;
 
-	mediumFirstFreePage = NULL; // init medium heap manager
-	mediumLastFreePage = NULL;
-	mediumFirstUsedPage = NULL;
+	mediumFirstFreePage = nullptr; // init medium heap manager
+	mediumLastFreePage = nullptr;
+	mediumFirstUsedPage = nullptr;
 
 	c_heapAllocRunningCount = 0;
 }
@@ -196,7 +191,7 @@ void idHeap::Init() {
 idHeap::idHeap
 ================
 */
-idHeap::idHeap( void ) {
+idHeap::idHeap() {
 	Init();
 }
 
@@ -207,7 +202,7 @@ idHeap::~idHeap
   returns all allocated memory back to OS
 ================
 */
-idHeap::~idHeap( void ) {
+idHeap::~idHeap() {
 	idHeap::page_s *p;
 
 	if ( smallCurPage ) {
@@ -255,13 +250,13 @@ idHeap::~idHeap( void ) {
 idHeap::AllocDefragBlock
 ================
 */
-void idHeap::AllocDefragBlock( void ) {
+void idHeap::AllocDefragBlock() {
 	int size = 0x40000000;
 
 	if ( defragBlock ) {
 		return;
 	}
-	while ( 1 ) {
+	while ( true ) {
 		defragBlock = malloc( size );
 		if ( defragBlock ) {
 			break;
@@ -279,7 +274,7 @@ idHeap::Allocate
 */
 void *idHeap::Allocate( const dword bytes ) {
 	if ( !bytes ) {
-		return NULL;
+		return nullptr;
 	}
 	c_heapAllocRunningCount++;
 
@@ -347,7 +342,7 @@ void *idHeap::Allocate16( const dword bytes ) {
 			idLib::common->Printf(
 				"Freeing defragBlock on alloc of %i.\n", bytes );
 			free( defragBlock );
-			defragBlock = NULL;
+			defragBlock = nullptr;
 			ptr = (byte *)malloc( bytes + 16 + sizeof( intptr_t ) );
 			AllocDefragBlock();
 		}
@@ -423,7 +418,7 @@ idHeap::Dump
   dump contents of the heap
 ================
 */
-void idHeap::Dump( void ) {
+void idHeap::Dump() {
 	idHeap::page_s *pg;
 
 	for ( pg = smallFirstUsedPage; pg; pg = pg->next ) {
@@ -481,7 +476,7 @@ void idHeap::ReleaseSwappedPages() {
 	if ( swapPage ) {
 		FreePageReal( swapPage );
 	}
-	swapPage = NULL;
+	swapPage = nullptr;
 }
 
 /*
@@ -501,7 +496,7 @@ idHeap::page_s *idHeap::AllocatePage( dword bytes ) {
 	if ( swapPage && swapPage->dataSize == bytes ) {
 		// if we've got a swap page somewhere
 		p = swapPage;
-		swapPage = NULL;
+		swapPage = nullptr;
 	} else {
 		dword size;
 
@@ -513,7 +508,7 @@ idHeap::page_s *idHeap::AllocatePage( dword bytes ) {
 				idLib::common->Printf(
 					"Freeing defragBlock on alloc of %i.\n", size + ALIGN - 1 );
 				free( defragBlock );
-				defragBlock = NULL;
+				defragBlock = nullptr;
 				p = (idHeap::page_s *)::malloc( size + ALIGN - 1 );
 				AllocDefragBlock();
 			}
@@ -525,13 +520,13 @@ idHeap::page_s *idHeap::AllocatePage( dword bytes ) {
 		p->data = (void *)ALIGN_SIZE(
 			(intptr_t)( (byte *)( p ) ) + sizeof( idHeap::page_s ) );
 		p->dataSize = size - sizeof( idHeap::page_s );
-		p->firstFree = NULL;
+		p->firstFree = nullptr;
 		p->largestFree = 0;
 		OSAllocs++;
 	}
 
-	p->prev = NULL;
-	p->next = NULL;
+	p->prev = nullptr;
+	p->next = nullptr;
 
 	pagesAllocated++;
 
@@ -598,7 +593,7 @@ void *idHeap::SmallAllocate( dword bytes ) {
 		smallFirstUsedPage = smallCurPage;
 		smallCurPage = AllocatePage( pageSize );
 		if ( !smallCurPage ) {
-			return NULL;
+			return nullptr;
 		}
 		// make sure the first allocation is aligned
 		smallCurPageOffset = SMALL_ALIGN( 0 );
@@ -658,7 +653,7 @@ idHeap::MediumAllocateFromPage
 ================
 */
 void *idHeap::MediumAllocateFromPage( idHeap::page_s *p, dword sizeNeeded ) {
-	mediumHeapEntry_s *best, *nw = NULL;
+	mediumHeapEntry_s *best, *nw = nullptr;
 	byte              *ret;
 
 	best = (mediumHeapEntry_s *)( p->firstFree ); // first block is largest
@@ -674,8 +669,8 @@ void *idHeap::MediumAllocateFromPage( idHeap::page_s *p, dword sizeNeeded ) {
 		nw->page = p;
 		nw->prev = best;
 		nw->next = best->next;
-		nw->prevFree = NULL;
-		nw->nextFree = NULL;
+		nw->prevFree = nullptr;
+		nw->nextFree = nullptr;
 		nw->size = sizeNeeded;
 		nw->freeBlock = 0; // used block
 		if ( best->next ) {
@@ -695,8 +690,8 @@ void *idHeap::MediumAllocateFromPage( idHeap::page_s *p, dword sizeNeeded ) {
 			best->nextFree->prevFree = best->prevFree;
 		}
 
-		best->prevFree = NULL;
-		best->nextFree = NULL;
+		best->prevFree = nullptr;
+		best->nextFree = nullptr;
 		best->freeBlock = 0; // used block
 		nw = best;
 
@@ -734,9 +729,9 @@ void *idHeap::MediumAllocate( dword bytes ) {
 	if ( !p ) { // need to allocate new page?
 		p = AllocatePage( pageSize );
 		if ( !p ) {
-			return NULL; // malloc failure!
+			return nullptr; // malloc failure!
 		}
-		p->prev = NULL;
+		p->prev = nullptr;
 		p->next = mediumFirstFreePage;
 		if ( p->next ) {
 			p->next->prev = p;
@@ -747,17 +742,17 @@ void *idHeap::MediumAllocate( dword bytes ) {
 		mediumFirstFreePage = p;
 
 		p->largestFree = pageSize;
-		p->firstFree = (void *)p->data;
+		p->firstFree = p->data;
 
 		mediumHeapEntry_s *e;
 		e = (mediumHeapEntry_s *)( p->firstFree );
 		e->page = p;
 		// make sure ((byte *)e + e->size) is aligned
 		e->size = pageSize & ~( ALIGN - 1 );
-		e->prev = NULL;
-		e->next = NULL;
-		e->prevFree = NULL;
-		e->nextFree = NULL;
+		e->prev = nullptr;
+		e->next = nullptr;
+		e->prevFree = nullptr;
+		e->nextFree = nullptr;
 		e->freeBlock = 1;
 	}
 
@@ -785,7 +780,7 @@ void *idHeap::MediumAllocate( dword bytes ) {
 		}
 
 		// link to "completely used" list
-		p->prev = NULL;
+		p->prev = nullptr;
 		p->next = mediumFirstUsedPage;
 		if ( p->next ) {
 			p->next->prev = p;
@@ -805,8 +800,8 @@ void *idHeap::MediumAllocate( dword bytes ) {
 		mediumLastFreePage->next = mediumFirstFreePage;
 		mediumFirstFreePage->prev = mediumLastFreePage;
 		mediumLastFreePage = p->prev;
-		p->prev->next = NULL;
-		p->prev = NULL;
+		p->prev->next = nullptr;
+		p->prev = nullptr;
 		mediumFirstFreePage = p;
 	}
 
@@ -845,7 +840,7 @@ void idHeap::MediumFree( void *ptr ) {
 		}
 		e = prev;
 	} else {
-		e->prevFree = NULL; // link to beginning of free list
+		e->prevFree = nullptr; // link to beginning of free list
 		e->nextFree = (mediumHeapEntry_s *)p->firstFree;
 		if ( e->nextFree ) {
 			assert( !( e->nextFree->prevFree ) );
@@ -900,7 +895,7 @@ void idHeap::MediumFree( void *ptr ) {
 		}
 
 		e->nextFree = (mediumHeapEntry_s *)p->firstFree;
-		e->prevFree = NULL;
+		e->prevFree = nullptr;
 		if ( e->nextFree ) {
 			e->nextFree->prevFree = e;
 		}
@@ -921,7 +916,7 @@ void idHeap::MediumFree( void *ptr ) {
 			mediumFirstUsedPage = p->next;
 		}
 
-		p->next = NULL;
+		p->next = nullptr;
 		p->prev = mediumLastFreePage;
 
 		if ( mediumLastFreePage ) {
@@ -955,7 +950,7 @@ void *idHeap::LargeAllocate( dword bytes ) {
 	assert( p );
 
 	if ( !p ) {
-		return NULL;
+		return nullptr;
 	}
 
 	byte     *d = (byte *)( p->data ) + ALIGN_SIZE( LARGE_HEADER_SIZE );
@@ -964,7 +959,7 @@ void *idHeap::LargeAllocate( dword bytes ) {
 	d[-1] = LARGE_ALLOC; // allocation identifier
 
 	// link to 'large used page list'
-	p->prev = NULL;
+	p->prev = nullptr;
 	p->next = largeFirstUsedPage;
 	if ( p->next ) {
 		p->next->prev = p;
@@ -1001,7 +996,7 @@ void idHeap::LargeFree( void *ptr ) {
 	if ( pg == largeFirstUsedPage ) {
 		largeFirstUsedPage = pg->next;
 	}
-	pg->next = pg->prev = NULL;
+	pg->next = pg->prev = nullptr;
 
 	FreePage( pg );
 }
@@ -1014,7 +1009,7 @@ void idHeap::LargeFree( void *ptr ) {
 
 #undef new
 
-static idHeap       *mem_heap = NULL;
+static idHeap       *mem_heap = nullptr;
 static memoryStats_t mem_total_allocs = { 0, 0x0fffffff, -1, 0 };
 static memoryStats_t mem_frame_allocs;
 static memoryStats_t mem_frame_frees;
@@ -1024,7 +1019,7 @@ static memoryStats_t mem_frame_frees;
 Mem_ClearFrameStats
 ==================
 */
-void Mem_ClearFrameStats( void ) {
+void Mem_ClearFrameStats() {
 	mem_frame_allocs.num = mem_frame_frees.num = 0;
 	mem_frame_allocs.minSize = mem_frame_frees.minSize = 0x0fffffff;
 	mem_frame_allocs.maxSize = mem_frame_frees.maxSize = -1;
@@ -1087,8 +1082,6 @@ void Mem_UpdateFreeStats( int size ) {
 	mem_total_allocs.totalSize -= size;
 }
 
-#ifndef ID_DEBUG_MEMORY
-
 /*
 ==================
 Mem_Alloc
@@ -1096,12 +1089,9 @@ Mem_Alloc
 */
 void *Mem_Alloc( const int size ) {
 	if ( !size ) {
-		return NULL;
+		return nullptr;
 	}
 	if ( !mem_heap ) {
-#ifdef CRASH_ON_STATIC_ALLOCATION
-		*( (int *)0x0 ) = 1;
-#endif
 		return malloc( size );
 	}
 	void *mem = mem_heap->Allocate( size );
@@ -1119,9 +1109,6 @@ void Mem_Free( void *ptr ) {
 		return;
 	}
 	if ( !mem_heap ) {
-#ifdef CRASH_ON_STATIC_ALLOCATION
-		*( (int *)0x0 ) = 1;
-#endif
 		free( ptr );
 		return;
 	}
@@ -1136,12 +1123,9 @@ Mem_Alloc16
 */
 void *Mem_Alloc16( const int size ) {
 	if ( !size ) {
-		return NULL;
+		return nullptr;
 	}
 	if ( !mem_heap ) {
-#ifdef CRASH_ON_STATIC_ALLOCATION
-		*( (int *)0x0 ) = 1;
-#endif
 		return malloc( size );
 	}
 	void *mem = mem_heap->Allocate16( size );
@@ -1160,9 +1144,6 @@ void Mem_Free16( void *ptr ) {
 		return;
 	}
 	if ( !mem_heap ) {
-#ifdef CRASH_ON_STATIC_ALLOCATION
-		*( (int *)0x0 ) = 1;
-#endif
 		free( ptr );
 		return;
 	}
@@ -1189,7 +1170,7 @@ void *Mem_ClearedAlloc( const int size ) {
 Mem_ClearedAlloc
 ==================
 */
-void Mem_AllocDefragBlock( void ) {
+void Mem_AllocDefragBlock() {
 	mem_heap->AllocDefragBlock();
 }
 
@@ -1225,7 +1206,7 @@ void Mem_DumpCompressed_f( const idCmdArgs &args ) {}
 Mem_Init
 ==================
 */
-void Mem_Init( void ) {
+void Mem_Init() {
 	mem_heap = new idHeap;
 	Mem_ClearFrameStats();
 }
@@ -1235,9 +1216,9 @@ void Mem_Init( void ) {
 Mem_Shutdown
 ==================
 */
-void Mem_Shutdown( void ) {
+void Mem_Shutdown() {
 	idHeap *m = mem_heap;
-	mem_heap = NULL;
+	mem_heap = nullptr;
 	delete m;
 }
 
@@ -1247,584 +1228,3 @@ Mem_EnableLeakTest
 ==================
 */
 void Mem_EnableLeakTest( const char *name ) {}
-
-#else /* !ID_DEBUG_MEMORY */
-
-#undef Mem_Alloc
-#undef Mem_ClearedAlloc
-#undef Com_ClearedReAlloc
-#undef Mem_Free
-#undef Mem_CopyString
-#undef Mem_Alloc16
-#undef Mem_Free16
-
-#define MAX_CALLSTACK_DEPTH 6
-
-// size of this struct must be a multiple of 16 bytes
-typedef struct debugMemory_s {
-	const char           *fileName;
-	int                   lineNumber;
-	int                   frameNumber;
-	int                   size;
-	address_t             callStack[MAX_CALLSTACK_DEPTH];
-	struct debugMemory_s *prev;
-	struct debugMemory_s *next;
-} debugMemory_t;
-
-static debugMemory_t *mem_debugMemory = NULL;
-static char           mem_leakName[256] = "";
-
-/*
-==================
-Mem_CleanupFileName
-==================
-*/
-const char *Mem_CleanupFileName( const char *fileName ) {
-	int         i1, i2;
-	idStr       newFileName;
-	static char newFileNames[4][MAX_STRING_CHARS];
-	static int  index;
-
-	newFileName = fileName;
-	newFileName.BackSlashesToSlashes();
-	i1 = newFileName.Find( "neo", false );
-	if ( i1 >= 0 ) {
-		i1 = newFileName.Find( "/", false, i1 );
-		newFileName = newFileName.Right( newFileName.Length() - ( i1 + 1 ) );
-	}
-	while ( 1 ) {
-		i1 = newFileName.Find( "/../" );
-		if ( i1 <= 0 ) {
-			break;
-		}
-		i2 = i1 - 1;
-		while ( i2 > 1 && newFileName[i2 - 1] != '/' ) {
-			i2--;
-		}
-		newFileName = newFileName.Left( i2 - 1 )
-			+ newFileName.Right( newFileName.Length() - ( i1 + 4 ) );
-	}
-	index = ( index + 1 ) & 3;
-	idStr::Copynz( newFileNames[index], newFileName.c_str(),
-		sizeof( newFileNames[index] ) );
-	return newFileNames[index];
-}
-
-/*
-==================
-Mem_Dump
-==================
-*/
-void Mem_Dump( const char *fileName ) {
-	int            i, numBlocks;
-	long long      totalSize;
-	char           dump[32], *ptr;
-	debugMemory_t *b;
-	idStr          module, funcName;
-	FILE          *f;
-
-	f = fopen( fileName, "wb" );
-	if ( !f ) {
-		return;
-	}
-
-	totalSize = 0;
-	for ( numBlocks = 0, b = mem_debugMemory; b; b = b->next, numBlocks++ ) {
-		ptr = ( (char *)b ) + sizeof( debugMemory_t );
-		totalSize += b->size;
-		for ( i = 0; i < ( sizeof( dump ) - 1 ) && i < b->size; i++ ) {
-			if ( ptr[i] >= 32 && ptr[i] < 127 ) {
-				dump[i] = ptr[i];
-			} else {
-				dump[i] = '_';
-			}
-		}
-		dump[i] = '\0';
-		if ( ( b->size >> 10 ) != 0 ) {
-			fprintf( f, "size: %6d KB: %s, line: %d [%s], call stack: %s\r\n",
-				( b->size >> 10 ), Mem_CleanupFileName( b->fileName ),
-				b->lineNumber, dump,
-				idLib::sys->GetCallStackStr(
-					b->callStack, MAX_CALLSTACK_DEPTH ) );
-		} else {
-			fprintf( f, "size: %7d B: %s, line: %d [%s], call stack: %s\r\n",
-				b->size, Mem_CleanupFileName( b->fileName ), b->lineNumber,
-				dump,
-				idLib::sys->GetCallStackStr(
-					b->callStack, MAX_CALLSTACK_DEPTH ) );
-		}
-	}
-
-	idLib::sys->ShutdownSymbols();
-
-	fprintf( f, "%8d total memory blocks allocated\r\n", numBlocks );
-	fprintf( f, "%8lld KB memory allocated\r\n", ( totalSize >> 10 ) );
-
-	fclose( f );
-}
-
-/*
-==================
-Mem_Dump_f
-==================
-*/
-void Mem_Dump_f( const idCmdArgs &args ) {
-	const char *fileName;
-
-	if ( args.Argc() >= 2 ) {
-		fileName = args.Argv( 1 );
-	} else {
-		fileName = "memorydump.txt";
-	}
-	Mem_Dump( fileName );
-}
-
-/*
-==================
-Mem_DumpCompressed
-==================
-*/
-typedef struct allocInfo_s {
-	const char         *fileName;
-	int                 lineNumber;
-	int                 size;
-	int                 numAllocs;
-	address_t           callStack[MAX_CALLSTACK_DEPTH];
-	struct allocInfo_s *next;
-} allocInfo_t;
-
-typedef enum {
-	MEMSORT_SIZE,
-	MEMSORT_LOCATION,
-	MEMSORT_NUMALLOCS,
-	MEMSORT_CALLSTACK
-} memorySortType_t;
-
-void Mem_DumpCompressed( const char *fileName, memorySortType_t memSort,
-	int sortCallStack, int numFrames ) {
-	int            numBlocks, totalSize, r, j;
-	debugMemory_t *b;
-	allocInfo_t   *a, *nexta, *allocInfo = NULL, *sortedAllocInfo = NULL,
-							*prevSorted, *nextSorted;
-	idStr module, funcName;
-	FILE *f;
-
-	// build list with memory allocations
-	totalSize = 0;
-	numBlocks = 0;
-	for ( b = mem_debugMemory; b; b = b->next ) {
-		if ( numFrames && b->frameNumber < idLib::frameNumber - numFrames ) {
-			continue;
-		}
-
-		numBlocks++;
-		totalSize += b->size;
-
-		// search for an allocation from the same source location
-		for ( a = allocInfo; a; a = a->next ) {
-			if ( a->lineNumber != b->lineNumber ) {
-				continue;
-			}
-			for ( j = 0; j < MAX_CALLSTACK_DEPTH; j++ ) {
-				if ( a->callStack[j] != b->callStack[j] ) {
-					break;
-				}
-			}
-			if ( j < MAX_CALLSTACK_DEPTH ) {
-				continue;
-			}
-			if ( idStr::Cmp( a->fileName, b->fileName ) != 0 ) {
-				continue;
-			}
-			a->numAllocs++;
-			a->size += b->size;
-			break;
-		}
-
-		// if this is an allocation from a new source location
-		if ( !a ) {
-			a = (allocInfo_t *)::malloc( sizeof( allocInfo_t ) );
-			a->fileName = b->fileName;
-			a->lineNumber = b->lineNumber;
-			a->size = b->size;
-			a->numAllocs = 1;
-			for ( j = 0; j < MAX_CALLSTACK_DEPTH; j++ ) {
-				a->callStack[j] = b->callStack[j];
-			}
-			a->next = allocInfo;
-			allocInfo = a;
-		}
-	}
-
-	// sort list
-	for ( a = allocInfo; a; a = nexta ) {
-		nexta = a->next;
-
-		prevSorted = NULL;
-		switch ( memSort ) {
-			// sort on size
-			case MEMSORT_SIZE: {
-				for ( nextSorted = sortedAllocInfo; nextSorted;
-					nextSorted = nextSorted->next ) {
-					if ( a->size > nextSorted->size ) {
-						break;
-					}
-					prevSorted = nextSorted;
-				}
-				break;
-			}
-			// sort on file name and line number
-			case MEMSORT_LOCATION: {
-				for ( nextSorted = sortedAllocInfo; nextSorted;
-					nextSorted = nextSorted->next ) {
-					r = idStr::Cmp( Mem_CleanupFileName( a->fileName ),
-						Mem_CleanupFileName( nextSorted->fileName ) );
-					if ( r < 0
-						|| ( r == 0
-							&& a->lineNumber < nextSorted->lineNumber ) ) {
-						break;
-					}
-					prevSorted = nextSorted;
-				}
-				break;
-			}
-			// sort on the number of allocations
-			case MEMSORT_NUMALLOCS: {
-				for ( nextSorted = sortedAllocInfo; nextSorted;
-					nextSorted = nextSorted->next ) {
-					if ( a->numAllocs > nextSorted->numAllocs ) {
-						break;
-					}
-					prevSorted = nextSorted;
-				}
-				break;
-			}
-			// sort on call stack
-			case MEMSORT_CALLSTACK: {
-				for ( nextSorted = sortedAllocInfo; nextSorted;
-					nextSorted = nextSorted->next ) {
-					if ( a->callStack[sortCallStack]
-						< nextSorted->callStack[sortCallStack] ) {
-						break;
-					}
-					prevSorted = nextSorted;
-				}
-				break;
-			}
-		}
-		if ( !prevSorted ) {
-			a->next = sortedAllocInfo;
-			sortedAllocInfo = a;
-		} else {
-			prevSorted->next = a;
-			a->next = nextSorted;
-		}
-	}
-
-	f = fopen( fileName, "wb" );
-	if ( !f ) {
-		return;
-	}
-
-	// write list to file
-	for ( a = sortedAllocInfo; a; a = nexta ) {
-		nexta = a->next;
-		fprintf( f,
-			"size: %6d KB, allocs: %5d: %s, line: %d, call stack: %s\r\n",
-			( a->size >> 10 ), a->numAllocs, Mem_CleanupFileName( a->fileName ),
-			a->lineNumber,
-			idLib::sys->GetCallStackStr( a->callStack, MAX_CALLSTACK_DEPTH ) );
-		::free( a );
-	}
-
-	idLib::sys->ShutdownSymbols();
-
-	fprintf( f, "%8d total memory blocks allocated\r\n", numBlocks );
-	fprintf( f, "%8lld KB memory allocated\r\n", ( totalSize >> 10 ) );
-
-	fclose( f );
-}
-
-/*
-==================
-Mem_DumpCompressed_f
-==================
-*/
-void Mem_DumpCompressed_f( const idCmdArgs &args ) {
-	int              argNum;
-	const char      *arg, *fileName;
-	memorySortType_t memSort = MEMSORT_LOCATION;
-	int              sortCallStack = 0, numFrames = 0;
-
-	// get cmd-line options
-	argNum = 1;
-	arg = args.Argv( argNum );
-	while ( arg[0] == '-' ) {
-		arg = args.Argv( ++argNum );
-		if ( idStr::Icmp( arg, "s" ) == 0 ) {
-			memSort = MEMSORT_SIZE;
-		} else if ( idStr::Icmp( arg, "l" ) == 0 ) {
-			memSort = MEMSORT_LOCATION;
-		} else if ( idStr::Icmp( arg, "a" ) == 0 ) {
-			memSort = MEMSORT_NUMALLOCS;
-		} else if ( idStr::Icmp( arg, "cs1" ) == 0 ) {
-			memSort = MEMSORT_CALLSTACK;
-			sortCallStack = 2;
-		} else if ( idStr::Icmp( arg, "cs2" ) == 0 ) {
-			memSort = MEMSORT_CALLSTACK;
-			sortCallStack = 1;
-		} else if ( idStr::Icmp( arg, "cs3" ) == 0 ) {
-			memSort = MEMSORT_CALLSTACK;
-			sortCallStack = 0;
-		} else if ( arg[0] == 'f' ) {
-			numFrames = atoi( arg + 1 );
-		} else {
-			idLib::common->Printf(
-				"memoryDumpCompressed [options] [filename]\n"
-				"options:\n"
-				"  -s     sort on size\n"
-				"  -l     sort on location\n"
-				"  -a     sort on the number of allocations\n"
-				"  -cs1   sort on first function on call stack\n"
-				"  -cs2   sort on second function on call stack\n"
-				"  -cs3   sort on third function on call stack\n"
-				"  -f<X>  only report allocations the last X frames\n"
-				"By default the memory allocations are sorted on location.\n"
-				"By default a 'memorydump.txt' is written if no file name is "
-				"specified.\n" );
-			return;
-		}
-		arg = args.Argv( ++argNum );
-	}
-	if ( argNum >= args.Argc() ) {
-		fileName = "memorydump.txt";
-	} else {
-		fileName = arg;
-	}
-	Mem_DumpCompressed( fileName, memSort, sortCallStack, numFrames );
-}
-
-/*
-==================
-Mem_AllocDebugMemory
-==================
-*/
-void *Mem_AllocDebugMemory( const int size, const char *fileName,
-	const int lineNumber, const bool align16 ) {
-	void          *p;
-	debugMemory_t *m;
-
-	if ( !size ) {
-		return NULL;
-	}
-
-	if ( !mem_heap ) {
-#ifdef CRASH_ON_STATIC_ALLOCATION
-		*( (int *)0x0 ) = 1;
-#endif
-		// NOTE: set a breakpoint here to find memory allocations before
-		// mem_heap is initialized
-		return malloc( size );
-	}
-
-	if ( align16 ) {
-		p = mem_heap->Allocate16( size + sizeof( debugMemory_t ) );
-	} else {
-		p = mem_heap->Allocate( size + sizeof( debugMemory_t ) );
-	}
-
-	Mem_UpdateAllocStats( size );
-
-	m = (debugMemory_t *)p;
-	m->fileName = fileName;
-	m->lineNumber = lineNumber;
-	m->frameNumber = idLib::frameNumber;
-	m->size = size;
-	m->next = mem_debugMemory;
-	m->prev = NULL;
-	if ( mem_debugMemory ) {
-		mem_debugMemory->prev = m;
-	}
-	mem_debugMemory = m;
-	idLib::sys->GetCallStack( m->callStack, MAX_CALLSTACK_DEPTH );
-
-	return ( ( (byte *)p ) + sizeof( debugMemory_t ) );
-}
-
-/*
-==================
-Mem_FreeDebugMemory
-==================
-*/
-void Mem_FreeDebugMemory(
-	void *p, const char *fileName, const int lineNumber, const bool align16 ) {
-	debugMemory_t *m;
-
-	if ( !p ) {
-		return;
-	}
-
-	if ( !mem_heap ) {
-#ifdef CRASH_ON_STATIC_ALLOCATION
-		*( (int *)0x0 ) = 1;
-#endif
-		// NOTE: set a breakpoint here to find memory being freed before
-		// mem_heap is initialized
-		free( p );
-		return;
-	}
-
-	m = (debugMemory_t *)( ( (byte *)p ) - sizeof( debugMemory_t ) );
-
-	if ( m->size < 0 ) {
-		idLib::common->FatalError(
-			"memory freed twice, first from %s, now from %s",
-			idLib::sys->GetCallStackStr( m->callStack, MAX_CALLSTACK_DEPTH ),
-			idLib::sys->GetCallStackCurStr( MAX_CALLSTACK_DEPTH ) );
-	}
-
-	Mem_UpdateFreeStats( m->size );
-
-	if ( m->next ) {
-		m->next->prev = m->prev;
-	}
-	if ( m->prev ) {
-		m->prev->next = m->next;
-	} else {
-		mem_debugMemory = m->next;
-	}
-
-	m->fileName = fileName;
-	m->lineNumber = lineNumber;
-	m->frameNumber = idLib::frameNumber;
-	m->size = -m->size;
-	idLib::sys->GetCallStack( m->callStack, MAX_CALLSTACK_DEPTH );
-
-	if ( align16 ) {
-		mem_heap->Free16( m );
-	} else {
-		mem_heap->Free( m );
-	}
-}
-
-/*
-==================
-Mem_Alloc
-==================
-*/
-void *Mem_Alloc( const int size, const char *fileName, const int lineNumber ) {
-	if ( !size ) {
-		return NULL;
-	}
-	return Mem_AllocDebugMemory( size, fileName, lineNumber, false );
-}
-
-/*
-==================
-Mem_Free
-==================
-*/
-void Mem_Free( void *ptr, const char *fileName, const int lineNumber ) {
-	if ( !ptr ) {
-		return;
-	}
-	Mem_FreeDebugMemory( ptr, fileName, lineNumber, false );
-}
-
-/*
-==================
-Mem_Alloc16
-==================
-*/
-void *Mem_Alloc16(
-	const int size, const char *fileName, const int lineNumber ) {
-	if ( !size ) {
-		return NULL;
-	}
-	void *mem = Mem_AllocDebugMemory( size, fileName, lineNumber, true );
-	// make sure the memory is 16 byte aligned
-	assert( ( ( (int)mem ) & 15 ) == 0 );
-	return mem;
-}
-
-/*
-==================
-Mem_Free16
-==================
-*/
-void Mem_Free16( void *ptr, const char *fileName, const int lineNumber ) {
-	if ( !ptr ) {
-		return;
-	}
-	// make sure the memory is 16 byte aligned
-	assert( ( ( (int)ptr ) & 15 ) == 0 );
-	Mem_FreeDebugMemory( ptr, fileName, lineNumber, true );
-}
-
-/*
-==================
-Mem_ClearedAlloc
-==================
-*/
-void *Mem_ClearedAlloc(
-	const int size, const char *fileName, const int lineNumber ) {
-	void *mem = Mem_Alloc( size, fileName, lineNumber );
-	if ( mem ) {
-		SIMDProcessor->Memset( mem, 0, size );
-	}
-	return mem;
-}
-
-/*
-==================
-Mem_CopyString
-==================
-*/
-char *Mem_CopyString(
-	const char *in, const char *fileName, const int lineNumber ) {
-	char *out;
-
-	out = (char *)Mem_Alloc( strlen( in ) + 1, fileName, lineNumber );
-	strcpy( out, in );
-	return out;
-}
-
-/*
-==================
-Mem_Init
-==================
-*/
-void Mem_Init( void ) {
-	mem_heap = new idHeap;
-}
-
-/*
-==================
-Mem_Shutdown
-==================
-*/
-void Mem_Shutdown( void ) {
-	if ( mem_leakName[0] != '\0' ) {
-		Mem_DumpCompressed(
-			va( "%s_leak_size.txt", mem_leakName ), MEMSORT_SIZE, 0, 0 );
-		Mem_DumpCompressed( va( "%s_leak_location.txt", mem_leakName ),
-			MEMSORT_LOCATION, 0, 0 );
-		Mem_DumpCompressed(
-			va( "%s_leak_cs1.txt", mem_leakName ), MEMSORT_CALLSTACK, 2, 0 );
-	}
-
-	idHeap *m = mem_heap;
-	mem_heap = NULL;
-	delete m;
-}
-
-/*
-==================
-Mem_EnableLeakTest
-==================
-*/
-void Mem_EnableLeakTest( const char *name ) {
-	idStr::Copynz( mem_leakName, name, sizeof( mem_leakName ) );
-}
-
-#endif /* !ID_DEBUG_MEMORY */

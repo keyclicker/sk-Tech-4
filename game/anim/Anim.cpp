@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -73,7 +72,7 @@ idMD5Anim::~idMD5Anim() {
 idMD5Anim::Free
 ====================
 */
-void idMD5Anim::Free( void ) {
+void idMD5Anim::Free() {
 	numFrames = 0;
 	numJoints = 0;
 	frameRate = 24;
@@ -92,7 +91,7 @@ void idMD5Anim::Free( void ) {
 idMD5Anim::NumFrames
 ====================
 */
-int idMD5Anim::NumFrames( void ) const {
+int idMD5Anim::NumFrames() const {
 	return numFrames;
 }
 
@@ -101,7 +100,7 @@ int idMD5Anim::NumFrames( void ) const {
 idMD5Anim::NumJoints
 ====================
 */
-int idMD5Anim::NumJoints( void ) const {
+int idMD5Anim::NumJoints() const {
 	return numJoints;
 }
 
@@ -110,7 +109,7 @@ int idMD5Anim::NumJoints( void ) const {
 idMD5Anim::Length
 ====================
 */
-int idMD5Anim::Length( void ) const {
+int idMD5Anim::Length() const {
 	return animLength;
 }
 
@@ -119,7 +118,7 @@ int idMD5Anim::Length( void ) const {
 idMD5Anim::TotalMovementDelta
 =====================
 */
-const idVec3 &idMD5Anim::TotalMovementDelta( void ) const {
+const idVec3 &idMD5Anim::TotalMovementDelta() const {
 	return totaldelta;
 }
 
@@ -128,7 +127,7 @@ const idVec3 &idMD5Anim::TotalMovementDelta( void ) const {
 idMD5Anim::TotalMovementDelta
 =====================
 */
-const char *idMD5Anim::Name( void ) const {
+const char *idMD5Anim::Name() const {
 	return name;
 }
 
@@ -137,7 +136,7 @@ const char *idMD5Anim::Name( void ) const {
 idMD5Anim::Reload
 ====================
 */
-bool idMD5Anim::Reload( void ) {
+bool idMD5Anim::Reload() {
 	idStr filename;
 
 	filename = name;
@@ -151,7 +150,7 @@ bool idMD5Anim::Reload( void ) {
 idMD5Anim::Allocated
 ====================
 */
-size_t idMD5Anim::Allocated( void ) const {
+size_t idMD5Anim::Allocated() const {
 	size_t size = bounds.Allocated() + jointInfo.Allocated()
 		+ componentFrames.Allocated() + name.Allocated();
 	return size;
@@ -353,7 +352,7 @@ bool idMD5Anim::LoadAnim( const char *filename ) {
 idMD5Anim::IncreaseRefs
 ====================
 */
-void idMD5Anim::IncreaseRefs( void ) const {
+void idMD5Anim::IncreaseRefs() const {
 	ref_count++;
 }
 
@@ -362,7 +361,7 @@ void idMD5Anim::IncreaseRefs( void ) const {
 idMD5Anim::DecreaseRefs
 ====================
 */
-void idMD5Anim::DecreaseRefs( void ) const {
+void idMD5Anim::DecreaseRefs() const {
 	ref_count--;
 }
 
@@ -371,7 +370,7 @@ void idMD5Anim::DecreaseRefs( void ) const {
 idMD5Anim::NumRefs
 ====================
 */
-int idMD5Anim::NumRefs( void ) const {
+int idMD5Anim::NumRefs() const {
 	return ref_count;
 }
 
@@ -965,7 +964,7 @@ void idMD5Anim::CheckModelHierarchy( const idRenderModel *model ) const {
 idAnimManager::idAnimManager
 ====================
 */
-idAnimManager::idAnimManager() {}
+idAnimManager::idAnimManager() = default;
 
 /*
 ====================
@@ -981,7 +980,7 @@ idAnimManager::~idAnimManager() {
 idAnimManager::Shutdown
 ====================
 */
-void idAnimManager::Shutdown( void ) {
+void idAnimManager::Shutdown() {
 	animations.DeleteContents();
 	jointnames.Clear();
 	jointnamesHash.Free();
@@ -997,7 +996,7 @@ idMD5Anim *idAnimManager::GetAnim( const char *name ) {
 	idMD5Anim  *anim;
 
 	// see if it has been asked for before
-	animptrptr = NULL;
+	animptrptr = nullptr;
 	if ( animations.Get( name, &animptrptr ) ) {
 		anim = *animptrptr;
 	} else {
@@ -1006,14 +1005,14 @@ idMD5Anim *idAnimManager::GetAnim( const char *name ) {
 
 		filename.ExtractFileExtension( extension );
 		if ( extension != MD5_ANIM_EXT ) {
-			return NULL;
+			return nullptr;
 		}
 
 		anim = new idMD5Anim();
 		if ( !anim->LoadAnim( filename ) ) {
 			gameLocal.Warning( "Couldn't load anim: '%s'", filename.c_str() );
 			delete anim;
-			anim = NULL;
+			anim = nullptr;
 		}
 		animations.Set( filename, anim );
 	}
@@ -1026,7 +1025,7 @@ idMD5Anim *idAnimManager::GetAnim( const char *name ) {
 idAnimManager::ReloadAnims
 ================
 */
-void idAnimManager::ReloadAnims( void ) {
+void idAnimManager::ReloadAnims() {
 	int         i;
 	idMD5Anim **animptr;
 
@@ -1073,7 +1072,7 @@ const char *idAnimManager::JointName( int index ) const {
 idAnimManager::ListAnims
 ================
 */
-void idAnimManager::ListAnims( void ) const {
+void idAnimManager::ListAnims() const {
 	int         i;
 	idMD5Anim **animptr;
 	idMD5Anim  *anim;
@@ -1111,7 +1110,7 @@ void idAnimManager::ListAnims( void ) const {
 idAnimManager::FlushUnusedAnims
 ================
 */
-void idAnimManager::FlushUnusedAnims( void ) {
+void idAnimManager::FlushUnusedAnims() {
 	int                 i;
 	idMD5Anim         **animptr;
 	idList<idMD5Anim *> removeAnims;

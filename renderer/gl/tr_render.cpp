@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "gl_local.h"
 
@@ -58,7 +57,7 @@ void RB_DrawElementsImmediate( const srfTriangles_t *tri ) {
 	backEnd.pc.c_drawIndexes += tri->numIndexes;
 	backEnd.pc.c_drawVertexes += tri->numVerts;
 
-	if ( tri->ambientSurface != NULL ) {
+	if ( tri->ambientSurface != nullptr ) {
 		if ( tri->indexes == tri->ambientSurface->indexes ) {
 			backEnd.pc.c_drawRefIndexes += tri->numIndexes;
 		}
@@ -85,7 +84,7 @@ void RB_DrawElementsWithCounters( const srfTriangles_t *tri ) {
 	backEnd.pc.c_drawIndexes += tri->numIndexes;
 	backEnd.pc.c_drawVertexes += tri->numVerts;
 
-	if ( tri->ambientSurface != NULL ) {
+	if ( tri->ambientSurface != nullptr ) {
 		if ( tri->indexes == tri->ambientSurface->indexes ) {
 			backEnd.pc.c_drawRefIndexes += tri->numIndexes;
 		}
@@ -230,7 +229,7 @@ void RB_RenderDrawSurfListWithFunction( drawSurf_t **drawSurfs,
 	int               i;
 	const drawSurf_t *drawSurf;
 
-	backEnd.currentSpace = NULL;
+	backEnd.currentSpace = nullptr;
 
 	for ( i = 0; i < numDrawSurfs; i++ ) {
 		drawSurf = drawSurfs[i];
@@ -280,7 +279,7 @@ void RB_RenderDrawSurfChainWithFunction(
 	const drawSurf_t *drawSurfs, void ( *triFunc_ )( const drawSurf_t * ) ) {
 	const drawSurf_t *drawSurf;
 
-	backEnd.currentSpace = NULL;
+	backEnd.currentSpace = nullptr;
 
 	for ( drawSurf = drawSurfs; drawSurf; drawSurf = drawSurf->nextOnLight ) {
 		// change the matrix if needed
@@ -468,7 +467,7 @@ Any mirrored or portaled views have already been drawn, so prepare
 to actually render the visible surfaces for this view
 =================
 */
-void RB_BeginDrawingView( void ) {
+void RB_BeginDrawingView() {
 	// set the modelview matrix for the viewer
 	qglMatrixMode( GL_PROJECTION );
 	qglLoadMatrixf( backEnd.viewDef->projectionMatrix );

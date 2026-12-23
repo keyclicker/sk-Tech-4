@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __COMPRESSOR_H__
-#define __COMPRESSOR_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -48,32 +47,30 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 class idCompressor : public idFile {
 public:
 	// compressor allocation
-	static idCompressor *AllocNoCompression( void );
-	static idCompressor *AllocBitStream( void );
-	static idCompressor *AllocRunLength( void );
-	static idCompressor *AllocRunLength_ZeroBased( void );
-	static idCompressor *AllocHuffman( void );
-	static idCompressor *AllocArithmetic( void );
-	static idCompressor *AllocLZSS( void );
-	static idCompressor *AllocLZSS_WordAligned( void );
-	static idCompressor *AllocLZW( void );
+	static idCompressor *AllocNoCompression();
+	static idCompressor *AllocBitStream();
+	static idCompressor *AllocRunLength();
+	static idCompressor *AllocRunLength_ZeroBased();
+	static idCompressor *AllocHuffman();
+	static idCompressor *AllocArithmetic();
+	static idCompressor *AllocLZSS();
+	static idCompressor *AllocLZSS_WordAligned();
+	static idCompressor *AllocLZW();
 
 	// initialization
 	virtual void Init( idFile *f, bool compress, int wordLength ) = 0;
-	virtual void FinishCompress( void ) = 0;
-	virtual float GetCompressionRatio( void ) const = 0;
+	virtual void FinishCompress() = 0;
+	virtual float GetCompressionRatio() const = 0;
 
 	// common idFile interface
-	virtual const char *GetName( void ) = 0;
-	virtual const char *GetFullPath( void ) = 0;
-	virtual int Read( void *outData, int outLength ) = 0;
-	virtual int Write( const void *inData, int inLength ) = 0;
-	virtual int Length( void ) = 0;
-	virtual ID_TIME_T Timestamp( void ) = 0;
-	virtual int Tell( void ) = 0;
-	virtual void ForceFlush( void ) = 0;
-	virtual void Flush( void ) = 0;
-	virtual int Seek( long offset, fsOrigin_t origin ) = 0;
+	const char *GetName() override = 0;
+	const char *GetFullPath() override = 0;
+	int Read( void *outData, int outLength ) override = 0;
+	int Write( const void *inData, int inLength ) override = 0;
+	int Length() override = 0;
+	ID_TIME_T Timestamp() override = 0;
+	int Tell() override = 0;
+	void ForceFlush() override = 0;
+	void Flush() override = 0;
+	int Seek( long offset, fsOrigin_t origin ) override = 0;
 };
-
-#endif /* !__COMPRESSOR_H__ */

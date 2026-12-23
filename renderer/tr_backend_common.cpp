@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -163,7 +162,7 @@ we should also look at surface evaluations, which would let surfaces
 overbright past 1.0
 =================
 */
-void RB_DetermineLightScale( void ) {
+void RB_DetermineLightScale() {
 	viewLight_t         *vLight;
 	const idMaterial    *shader;
 	float                max;
@@ -503,9 +502,9 @@ void RB_CreateSingleDrawInteractions(
 				backEnd.lightTextureMatrix );
 		}
 
-		inter.bumpImage = NULL;
-		inter.specularImage = NULL;
-		inter.diffuseImage = NULL;
+		inter.bumpImage = nullptr;
+		inter.specularImage = nullptr;
+		inter.diffuseImage = nullptr;
 		inter.diffuseColor[0] = inter.diffuseColor[1] = inter.diffuseColor[2] =
 			inter.diffuseColor[3] = 0;
 		inter.specularColor[0] = inter.specularColor[1] =
@@ -542,10 +541,10 @@ void RB_CreateSingleDrawInteractions(
 					}
 					// draw any previous interaction
 					RB_SubmittInteraction( &inter, funcs );
-					inter.diffuseImage = NULL;
-					inter.specularImage = NULL;
+					inter.diffuseImage = nullptr;
+					inter.specularImage = nullptr;
 					R_SetDrawInteraction( surfaceStage, surfaceRegs,
-						&inter.bumpImage, inter.bumpMatrix, NULL );
+						&inter.bumpImage, inter.bumpMatrix, nullptr );
 					break;
 				}
 				case SL_DIFFUSE: {
@@ -601,7 +600,7 @@ RB_ShowOverdraw
 Replaces the materials of the view with one that adds up
 ==================
 */
-void RB_ShowOverdraw( void ) {
+void RB_ShowOverdraw() {
 	const idMaterial *material;
 	int               i;
 	drawSurf_t      **drawSurfs;
@@ -615,7 +614,7 @@ void RB_ShowOverdraw( void ) {
 
 	material =
 		declManager->FindMaterial( "textures/common/overdrawtest", false );
-	if ( material == NULL ) {
+	if ( material == nullptr ) {
 		return;
 	}
 
@@ -658,8 +657,8 @@ void RB_ShowOverdraw( void ) {
 			const_cast<drawSurf_t *>( surf )->material = material;
 			newDrawSurfs[i++] = const_cast<drawSurf_t *>( surf );
 		}
-		vLight->localInteractions = NULL;
-		vLight->globalInteractions = NULL;
+		vLight->localInteractions = nullptr;
+		vLight->globalInteractions = nullptr;
 	}
 
 	switch ( r_showOverDraw.GetInteger() ) {

@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __PHYSICS_PARAMETRIC_H__
-#define __PHYSICS_PARAMETRIC_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -48,7 +47,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-typedef struct parametricPState_s {
+struct parametricPState_t {
 	int      time;        // physics time
 	int      atRest;      // set when simulation is suspended
 	idVec3   origin;      // world origin
@@ -76,28 +75,28 @@ typedef struct parametricPState_s {
 	idInterpolateAccelDecelLinear<float> splineInterpolate;
 
 	bool useSplineAngles; // set the orientation using the spline
-} parametricPState_t;
+};
 
 class idPhysics_Parametric : public idPhysics_Base {
 public:
 	CLASS_PROTOTYPE( idPhysics_Parametric );
 
-	idPhysics_Parametric( void );
-	~idPhysics_Parametric( void );
+	idPhysics_Parametric();
+	~idPhysics_Parametric() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
 	void SetPusher( int flags );
-	bool IsPusher( void ) const;
+	bool IsPusher() const;
 
 	void SetLinearExtrapolation( extrapolation_t type, int time, int duration,
 		const idVec3 &base, const idVec3 &speed, const idVec3 &baseSpeed );
 	void SetAngularExtrapolation( extrapolation_t type, int time, int duration,
 		const idAngles &base, const idAngles &speed,
 		const idAngles &baseSpeed );
-	extrapolation_t GetLinearExtrapolationType( void ) const;
-	extrapolation_t GetAngularExtrapolationType( void ) const;
+	extrapolation_t GetLinearExtrapolationType() const;
+	extrapolation_t GetAngularExtrapolationType() const;
 
 	void SetLinearInterpolation( int time, int accelTime, int decelTime,
 		int duration, const idVec3 &startPos, const idVec3 &endPos );
@@ -106,10 +105,10 @@ public:
 
 	void SetSpline( idCurve_Spline<idVec3> *spline, int accelTime,
 		int decelTime, bool useSplineAngles );
-	idCurve_Spline<idVec3> *GetSpline( void ) const;
-	int GetSplineAcceleration( void ) const;
-	int GetSplineDeceleration( void ) const;
-	bool UsingSplineAngles( void ) const;
+	idCurve_Spline<idVec3> *GetSpline() const;
+	int GetSplineAcceleration() const;
+	int GetSplineDeceleration() const;
+	bool UsingSplineAngles() const;
 
 	void GetLocalOrigin( idVec3 &curOrigin ) const;
 	void GetLocalAngles( idAngles &curAngles ) const;
@@ -117,63 +116,65 @@ public:
 	void GetAngles( idAngles &curAngles ) const;
 
 public: // common physics interface
-	void SetClipModel(
-		idClipModel *model, float density, int id = 0, bool freeOld = true );
-	idClipModel *GetClipModel( int id = 0 ) const;
-	int GetNumClipModels( void ) const;
+	void SetClipModel( idClipModel *model, float density, int id = 0,
+		bool freeOld = true ) override;
+	idClipModel *GetClipModel( int id = 0 ) const override;
+	int GetNumClipModels() const override;
 
-	void SetMass( float mass, int id = -1 );
-	float GetMass( int id = -1 ) const;
+	void SetMass( float mass, int id = -1 ) override;
+	float GetMass( int id = -1 ) const override;
 
-	void SetContents( int contents, int id = -1 );
-	int GetContents( int id = -1 ) const;
+	void SetContents( int contents, int id = -1 ) override;
+	int GetContents( int id = -1 ) const override;
 
-	const idBounds &GetBounds( int id = -1 ) const;
-	const idBounds &GetAbsBounds( int id = -1 ) const;
+	const idBounds &GetBounds( int id = -1 ) const override;
+	const idBounds &GetAbsBounds( int id = -1 ) const override;
 
-	bool Evaluate( int timeStepMSec, int endTimeMSec );
-	void UpdateTime( int endTimeMSec );
-	int GetTime( void ) const;
+	bool Evaluate( int timeStepMSec, int endTimeMSec ) override;
+	void UpdateTime( int endTimeMSec ) override;
+	int GetTime() const override;
 
-	void Activate( void );
-	bool IsAtRest( void ) const;
-	int GetRestStartTime( void ) const;
-	bool IsPushable( void ) const;
+	void Activate() override;
+	bool IsAtRest() const override;
+	int GetRestStartTime() const override;
+	bool IsPushable() const override;
 
-	void SaveState( void );
-	void RestoreState( void );
+	void SaveState() override;
+	void RestoreState() override;
 
-	void SetOrigin( const idVec3 &newOrigin, int id = -1 );
-	void SetAxis( const idMat3 &newAxis, int id = -1 );
+	void SetOrigin( const idVec3 &newOrigin, int id = -1 ) override;
+	void SetAxis( const idMat3 &newAxis, int id = -1 ) override;
 
-	void Translate( const idVec3 &translation, int id = -1 );
-	void Rotate( const idRotation &rotation, int id = -1 );
+	void Translate( const idVec3 &translation, int id = -1 ) override;
+	void Rotate( const idRotation &rotation, int id = -1 ) override;
 
-	const idVec3 &GetOrigin( int id = 0 ) const;
-	const idMat3 &GetAxis( int id = 0 ) const;
+	const idVec3 &GetOrigin( int id = 0 ) const override;
+	const idMat3 &GetAxis( int id = 0 ) const override;
 
-	void SetLinearVelocity( const idVec3 &newLinearVelocity, int id = 0 );
-	void SetAngularVelocity( const idVec3 &newAngularVelocity, int id = 0 );
+	void SetLinearVelocity(
+		const idVec3 &newLinearVelocity, int id = 0 ) override;
+	void SetAngularVelocity(
+		const idVec3 &newAngularVelocity, int id = 0 ) override;
 
-	const idVec3 &GetLinearVelocity( int id = 0 ) const;
-	const idVec3 &GetAngularVelocity( int id = 0 ) const;
+	const idVec3 &GetLinearVelocity( int id = 0 ) const override;
+	const idVec3 &GetAngularVelocity( int id = 0 ) const override;
 
-	void DisableClip( void );
-	void EnableClip( void );
+	void DisableClip() override;
+	void EnableClip() override;
 
-	void UnlinkClip( void );
-	void LinkClip( void );
+	void UnlinkClip() override;
+	void LinkClip() override;
 
-	void SetMaster( idEntity *master, const bool orientated = true );
+	void SetMaster( idEntity *master, const bool orientated = true ) override;
 
-	const trace_t *GetBlockingInfo( void ) const;
-	idEntity *GetBlockingEntity( void ) const;
+	const trace_t *GetBlockingInfo() const override;
+	idEntity *GetBlockingEntity() const override;
 
-	int GetLinearEndTime( void ) const;
-	int GetAngularEndTime( void ) const;
+	int GetLinearEndTime() const override;
+	int GetAngularEndTime() const override;
 
-	void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 private:
 	// parametric physics state
@@ -193,9 +194,6 @@ private:
 	bool hasMaster;
 	bool isOrientated;
 
-private:
-	bool TestIfAtRest( void ) const;
-	void Rest( void );
+	bool TestIfAtRest() const;
+	void Rest();
 };
-
-#endif /* !__PHYSICS_PARAMETRIC_H__ */

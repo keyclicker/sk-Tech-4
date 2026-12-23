@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -55,7 +54,7 @@ END_CLASS
 idMultiModelAF::Spawn
 ================
 */
-void idMultiModelAF::Spawn( void ) {
+void idMultiModelAF::Spawn() {
 	physicsObj.SetSelf( this );
 }
 
@@ -64,7 +63,7 @@ void idMultiModelAF::Spawn( void ) {
 idMultiModelAF::~idMultiModelAF
 ================
 */
-idMultiModelAF::~idMultiModelAF( void ) {
+idMultiModelAF::~idMultiModelAF() {
 	int i;
 
 	for ( i = 0; i < modelDefHandles.Num(); i++ ) {
@@ -81,7 +80,7 @@ idMultiModelAF::SetModelForId
 ================
 */
 void idMultiModelAF::SetModelForId( int id, const idStr &modelName ) {
-	modelHandles.AssureSize( id + 1, NULL );
+	modelHandles.AssureSize( id + 1, nullptr );
 	modelDefHandles.AssureSize( id + 1, -1 );
 	modelHandles[id] = renderModelManager->FindModel( modelName );
 }
@@ -91,7 +90,7 @@ void idMultiModelAF::SetModelForId( int id, const idStr &modelName ) {
 idMultiModelAF::Present
 ================
 */
-void idMultiModelAF::Present( void ) {
+void idMultiModelAF::Present() {
 	int i;
 
 	// don't present to the renderer if the entity hasn't changed
@@ -125,7 +124,7 @@ void idMultiModelAF::Present( void ) {
 idMultiModelAF::Think
 ================
 */
-void idMultiModelAF::Think( void ) {
+void idMultiModelAF::Think() {
 	RunPhysics();
 	Present();
 }
@@ -169,7 +168,7 @@ void idChain::BuildChain( const idStr &name, const idVec3 &origin,
 
 	org = origin - idVec3( 0, 0, halfLinkLength );
 
-	lastBody = NULL;
+	lastBody = nullptr;
 	for ( i = 0; i < numLinks; i++ ) {
 		// add body
 		clip = new idClipModel( trm );
@@ -222,7 +221,7 @@ void idChain::BuildChain( const idStr &name, const idVec3 &origin,
 idChain::Spawn
 ================
 */
-void idChain::Spawn( void ) {
+void idChain::Spawn() {
 	int    numLinks;
 	float  length, linkLength, linkWidth, density;
 	bool   drop;
@@ -262,9 +261,9 @@ END_CLASS
 idAFAttachment::idAFAttachment
 =====================
 */
-idAFAttachment::idAFAttachment( void ) {
-	body = NULL;
-	combatModel = NULL;
+idAFAttachment::idAFAttachment() {
+	body = nullptr;
+	combatModel = nullptr;
 	idleAnim = 0;
 	attachJoint = INVALID_JOINT;
 }
@@ -274,11 +273,11 @@ idAFAttachment::idAFAttachment( void ) {
 idAFAttachment::~idAFAttachment
 =====================
 */
-idAFAttachment::~idAFAttachment( void ) {
+idAFAttachment::~idAFAttachment() {
 	StopSound( SND_CHANNEL_ANY, false );
 
 	delete combatModel;
-	combatModel = NULL;
+	combatModel = nullptr;
 }
 
 /*
@@ -286,7 +285,7 @@ idAFAttachment::~idAFAttachment( void ) {
 idAFAttachment::Spawn
 =====================
 */
-void idAFAttachment::Spawn( void ) {
+void idAFAttachment::Spawn() {
 	idleAnim = animator.GetAnim( "idle" );
 }
 
@@ -313,8 +312,8 @@ void idAFAttachment::SetBody(
 idAFAttachment::ClearBody
 =====================
 */
-void idAFAttachment::ClearBody( void ) {
-	body = NULL;
+void idAFAttachment::ClearBody() {
+	body = nullptr;
 	attachJoint = INVALID_JOINT;
 	Hide();
 }
@@ -324,7 +323,7 @@ void idAFAttachment::ClearBody( void ) {
 idAFAttachment::GetBody
 =====================
 */
-idEntity *idAFAttachment::GetBody( void ) const {
+idEntity *idAFAttachment::GetBody() const {
 	return body;
 }
 
@@ -362,7 +361,7 @@ void idAFAttachment::Restore( idRestoreGame *savefile ) {
 idAFAttachment::Hide
 ================
 */
-void idAFAttachment::Hide( void ) {
+void idAFAttachment::Hide() {
 	idEntity::Hide();
 	UnlinkCombat();
 }
@@ -372,7 +371,7 @@ void idAFAttachment::Hide( void ) {
 idAFAttachment::Show
 ================
 */
-void idAFAttachment::Show( void ) {
+void idAFAttachment::Show() {
 	idEntity::Show();
 	LinkCombat();
 }
@@ -471,7 +470,7 @@ void idAFAttachment::PlayIdleAnim( int blendTime ) {
 idAfAttachment::Think
 ================
 */
-void idAFAttachment::Think( void ) {
+void idAFAttachment::Think() {
 	idAnimatedEntity::Think();
 	if ( thinkFlags & TH_UPDATEPARTICLES ) {
 		UpdateDamageEffects();
@@ -483,7 +482,7 @@ void idAFAttachment::Think( void ) {
 idAFAttachment::SetCombatModel
 ================
 */
-void idAFAttachment::SetCombatModel( void ) {
+void idAFAttachment::SetCombatModel() {
 	if ( combatModel ) {
 		combatModel->Unlink();
 		combatModel->LoadModel( modelDefHandle );
@@ -498,7 +497,7 @@ void idAFAttachment::SetCombatModel( void ) {
 idAFAttachment::GetCombatModel
 ================
 */
-idClipModel *idAFAttachment::GetCombatModel( void ) const {
+idClipModel *idAFAttachment::GetCombatModel() const {
 	return combatModel;
 }
 
@@ -507,7 +506,7 @@ idClipModel *idAFAttachment::GetCombatModel( void ) const {
 idAFAttachment::LinkCombat
 ================
 */
-void idAFAttachment::LinkCombat( void ) {
+void idAFAttachment::LinkCombat() {
 	if ( fl.hidden ) {
 		return;
 	}
@@ -523,7 +522,7 @@ void idAFAttachment::LinkCombat( void ) {
 idAFAttachment::UnlinkCombat
 ================
 */
-void idAFAttachment::UnlinkCombat( void ) {
+void idAFAttachment::UnlinkCombat() {
 	if ( combatModel ) {
 		combatModel->Unlink();
 	}
@@ -552,8 +551,8 @@ static const float BOUNCE_SOUND_MAX_VELOCITY = 200.0f;
 idAFEntity_Base::idAFEntity_Base
 ================
 */
-idAFEntity_Base::idAFEntity_Base( void ) {
-	combatModel = NULL;
+idAFEntity_Base::idAFEntity_Base() {
+	combatModel = nullptr;
 	combatModelContents = 0;
 	nextSoundTime = 0;
 	spawnOrigin.Zero();
@@ -565,9 +564,9 @@ idAFEntity_Base::idAFEntity_Base( void ) {
 idAFEntity_Base::~idAFEntity_Base
 ================
 */
-idAFEntity_Base::~idAFEntity_Base( void ) {
+idAFEntity_Base::~idAFEntity_Base() {
 	delete combatModel;
-	combatModel = NULL;
+	combatModel = nullptr;
 }
 
 /*
@@ -605,7 +604,7 @@ void idAFEntity_Base::Restore( idRestoreGame *savefile ) {
 idAFEntity_Base::Spawn
 ================
 */
-void idAFEntity_Base::Spawn( void ) {
+void idAFEntity_Base::Spawn() {
 	spawnOrigin = GetPhysics()->GetOrigin();
 	spawnAxis = GetPhysics()->GetAxis();
 	nextSoundTime = 0;
@@ -616,7 +615,7 @@ void idAFEntity_Base::Spawn( void ) {
 idAFEntity_Base::LoadAF
 ================
 */
-bool idAFEntity_Base::LoadAF( void ) {
+bool idAFEntity_Base::LoadAF() {
 	idStr fileName;
 
 	if ( !spawnArgs.GetString( "articulatedFigure", "*unknown*", fileName ) ) {
@@ -649,7 +648,7 @@ bool idAFEntity_Base::LoadAF( void ) {
 idAFEntity_Base::Think
 ================
 */
-void idAFEntity_Base::Think( void ) {
+void idAFEntity_Base::Think() {
 	RunPhysics();
 	UpdateAnimation();
 	if ( thinkFlags & TH_UPDATEVISUALS ) {
@@ -679,7 +678,7 @@ void idAFEntity_Base::SaveState( idDict &args ) const {
 	af.SaveState( args );
 
 	// save all the bind constraints
-	kv = spawnArgs.MatchPrefix( "bindConstraint ", NULL );
+	kv = spawnArgs.MatchPrefix( "bindConstraint ", nullptr );
 	while ( kv ) {
 		args.Set( kv->GetKey(), kv->GetValue() );
 		kv = spawnArgs.MatchPrefix( "bindConstraint ", kv );
@@ -714,7 +713,7 @@ void idAFEntity_Base::LoadState( const idDict &args ) {
 idAFEntity_Base::AddBindConstraints
 ================
 */
-void idAFEntity_Base::AddBindConstraints( void ) {
+void idAFEntity_Base::AddBindConstraints() {
 	af.AddBindConstraints();
 }
 
@@ -723,7 +722,7 @@ void idAFEntity_Base::AddBindConstraints( void ) {
 idAFEntity_Base::RemoveBindConstraints
 ================
 */
-void idAFEntity_Base::RemoveBindConstraints( void ) {
+void idAFEntity_Base::RemoveBindConstraints() {
 	af.RemoveBindConstraints();
 }
 
@@ -789,7 +788,8 @@ bool idAFEntity_Base::Collide(
 					* ( 1.0f
 						/ idMath::Sqrt( BOUNCE_SOUND_MAX_VELOCITY
 							- BOUNCE_SOUND_MIN_VELOCITY ) );
-			if ( StartSound( "snd_bounce", SND_CHANNEL_ANY, 0, false, NULL ) ) {
+			if ( StartSound(
+					 "snd_bounce", SND_CHANNEL_ANY, 0, false, nullptr ) ) {
 				// don't set the volume unless there is a bounce sound as it
 				// overrides the entire channel which causes footsteps on ai's
 				// to not honor their shader parms
@@ -821,7 +821,7 @@ bool idAFEntity_Base::GetPhysicsToVisualTransform(
 idAFEntity_Base::UpdateAnimationControllers
 ================
 */
-bool idAFEntity_Base::UpdateAnimationControllers( void ) {
+bool idAFEntity_Base::UpdateAnimationControllers() {
 	if ( af.IsActive() ) {
 		if ( af.UpdateAnimation() ) {
 			return true;
@@ -835,7 +835,7 @@ bool idAFEntity_Base::UpdateAnimationControllers( void ) {
 idAFEntity_Base::SetCombatModel
 ================
 */
-void idAFEntity_Base::SetCombatModel( void ) {
+void idAFEntity_Base::SetCombatModel() {
 	if ( combatModel ) {
 		combatModel->Unlink();
 		combatModel->LoadModel( modelDefHandle );
@@ -849,7 +849,7 @@ void idAFEntity_Base::SetCombatModel( void ) {
 idAFEntity_Base::GetCombatModel
 ================
 */
-idClipModel *idAFEntity_Base::GetCombatModel( void ) const {
+idClipModel *idAFEntity_Base::GetCombatModel() const {
 	return combatModel;
 }
 
@@ -876,7 +876,7 @@ void idAFEntity_Base::SetCombatContents( bool enable ) {
 idAFEntity_Base::LinkCombat
 ================
 */
-void idAFEntity_Base::LinkCombat( void ) {
+void idAFEntity_Base::LinkCombat() {
 	if ( fl.hidden ) {
 		return;
 	}
@@ -891,7 +891,7 @@ void idAFEntity_Base::LinkCombat( void ) {
 idAFEntity_Base::UnlinkCombat
 ================
 */
-void idAFEntity_Base::UnlinkCombat( void ) {
+void idAFEntity_Base::UnlinkCombat() {
 	if ( combatModel ) {
 		combatModel->Unlink();
 	}
@@ -902,7 +902,7 @@ void idAFEntity_Base::UnlinkCombat( void ) {
 idAFEntity_Base::FreeModelDef
 ================
 */
-void idAFEntity_Base::FreeModelDef( void ) {
+void idAFEntity_Base::FreeModelDef() {
 	UnlinkCombat();
 	idEntity::FreeModelDef();
 }
@@ -912,7 +912,7 @@ void idAFEntity_Base::FreeModelDef( void ) {
 idAFEntity_Base::ShowEditingDialog
 ===============
 */
-void idAFEntity_Base::ShowEditingDialog( void ) {
+void idAFEntity_Base::ShowEditingDialog() {
 	common->InitTool( EDITOR_AF, &spawnArgs );
 }
 
@@ -939,7 +939,7 @@ void idAFEntity_Base::DropAFs(
 	const idDeclSkin *skin;
 
 	// drop the articulated figures
-	kv = ent->spawnArgs.MatchPrefix( va( "def_drop%sAF", type ), NULL );
+	kv = ent->spawnArgs.MatchPrefix( va( "def_drop%sAF", type ), nullptr );
 	while ( kv ) {
 		args.Set( "classname", kv->GetValue() );
 		gameLocal.SpawnEntityDef( args, &newEnt );
@@ -996,8 +996,8 @@ END_CLASS
 idAFEntity_Gibbable::idAFEntity_Gibbable
 ================
 */
-idAFEntity_Gibbable::idAFEntity_Gibbable( void ) {
-	skeletonModel = NULL;
+idAFEntity_Gibbable::idAFEntity_Gibbable() {
+	skeletonModel = nullptr;
 	skeletonModelDefHandle = -1;
 	gibbed = false;
 #ifdef _D3XP
@@ -1024,7 +1024,7 @@ idAFEntity_Gibbable::Save
 */
 void idAFEntity_Gibbable::Save( idSaveGame *savefile ) const {
 	savefile->WriteBool( gibbed );
-	savefile->WriteBool( combatModel != NULL );
+	savefile->WriteBool( combatModel != nullptr );
 #ifdef _D3XP
 	savefile->WriteBool( wasThrown );
 #endif
@@ -1057,7 +1057,7 @@ void idAFEntity_Gibbable::Restore( idRestoreGame *savefile ) {
 idAFEntity_Gibbable::Spawn
 ================
 */
-void idAFEntity_Gibbable::Spawn( void ) {
+void idAFEntity_Gibbable::Spawn() {
 	InitSkeletonModel();
 
 	gibbed = false;
@@ -1071,16 +1071,16 @@ void idAFEntity_Gibbable::Spawn( void ) {
 idAFEntity_Gibbable::InitSkeletonModel
 ================
 */
-void idAFEntity_Gibbable::InitSkeletonModel( void ) {
+void idAFEntity_Gibbable::InitSkeletonModel() {
 	const char           *modelName;
 	const idDeclModelDef *modelDef;
 
-	skeletonModel = NULL;
+	skeletonModel = nullptr;
 	skeletonModelDefHandle = -1;
 
 	modelName = spawnArgs.GetString( "model_gib" );
 
-	modelDef = NULL;
+	modelDef = nullptr;
 	if ( modelName[0] != '\0' ) {
 		modelDef = static_cast<const idDeclModelDef *>(
 			declManager->FindType( DECL_MODELDEF, modelName, false ) );
@@ -1089,7 +1089,7 @@ void idAFEntity_Gibbable::InitSkeletonModel( void ) {
 		} else {
 			skeletonModel = renderModelManager->FindModel( modelName );
 		}
-		if ( skeletonModel != NULL && renderEntity.hModel != NULL ) {
+		if ( skeletonModel != nullptr && renderEntity.hModel != nullptr ) {
 			if ( skeletonModel->NumJoints()
 				!= renderEntity.hModel->NumJoints() ) {
 				gameLocal.Error( "gib model '%s' has different number of "
@@ -1105,7 +1105,7 @@ void idAFEntity_Gibbable::InitSkeletonModel( void ) {
 idAFEntity_Gibbable::Present
 ================
 */
-void idAFEntity_Gibbable::Present( void ) {
+void idAFEntity_Gibbable::Present() {
 	renderEntity_t skeleton;
 
 	if ( !gameLocal.isNewFrame ) {
@@ -1118,7 +1118,7 @@ void idAFEntity_Gibbable::Present( void ) {
 	}
 
 	// update skeleton model
-	if ( gibbed && !IsHidden() && skeletonModel != NULL ) {
+	if ( gibbed && !IsHidden() && skeletonModel != nullptr ) {
 		skeleton = renderEntity;
 		skeleton.hModel = skeletonModel;
 		// add to refresh list
@@ -1300,7 +1300,7 @@ void idAFEntity_Gibbable::Gib( const idVec3 &dir, const char *damageDefName ) {
 			renderEntity.noShadow = true;
 			renderEntity.shaderParms[SHADERPARM_TIME_OF_DEATH] =
 				gameLocal.time * 0.001f;
-			StartSound( "snd_gibbed", SND_CHANNEL_ANY, 0, false, NULL );
+			StartSound( "snd_gibbed", SND_CHANNEL_ANY, 0, false, nullptr );
 			gibbed = true;
 		}
 	} else {
@@ -1336,7 +1336,7 @@ END_CLASS
 idAFEntity_Generic::idAFEntity_Generic
 ================
 */
-idAFEntity_Generic::idAFEntity_Generic( void ) {
+idAFEntity_Generic::idAFEntity_Generic() {
 	keepRunningPhysics = false;
 }
 
@@ -1345,7 +1345,7 @@ idAFEntity_Generic::idAFEntity_Generic( void ) {
 idAFEntity_Generic::~idAFEntity_Generic
 ================
 */
-idAFEntity_Generic::~idAFEntity_Generic( void ) {}
+idAFEntity_Generic::~idAFEntity_Generic() = default;
 
 /*
 ================
@@ -1370,7 +1370,7 @@ void idAFEntity_Generic::Restore( idRestoreGame *savefile ) {
 idAFEntity_Generic::Think
 ================
 */
-void idAFEntity_Generic::Think( void ) {
+void idAFEntity_Generic::Think() {
 	idAFEntity_Base::Think();
 
 	if ( keepRunningPhysics ) {
@@ -1383,7 +1383,7 @@ void idAFEntity_Generic::Think( void ) {
 idAFEntity_Generic::Spawn
 ================
 */
-void idAFEntity_Generic::Spawn( void ) {
+void idAFEntity_Generic::Spawn() {
 	if ( !LoadAF() ) {
 		gameLocal.Error( "Couldn't load af file on entity '%s'", name.c_str() );
 	}
@@ -1451,7 +1451,7 @@ idAFEntity_WithAttachedHead::idAFEntity_WithAttachedHead
 ================
 */
 idAFEntity_WithAttachedHead::idAFEntity_WithAttachedHead() {
-	head = NULL;
+	head = nullptr;
 }
 
 /*
@@ -1471,7 +1471,7 @@ idAFEntity_WithAttachedHead::~idAFEntity_WithAttachedHead() {
 idAFEntity_WithAttachedHead::Spawn
 ================
 */
-void idAFEntity_WithAttachedHead::Spawn( void ) {
+void idAFEntity_WithAttachedHead::Spawn() {
 	SetupHead();
 
 	LoadAF();
@@ -1520,7 +1520,7 @@ void idAFEntity_WithAttachedHead::Restore( idRestoreGame *savefile ) {
 idAFEntity_WithAttachedHead::SetupHead
 ================
 */
-void idAFEntity_WithAttachedHead::SetupHead( void ) {
+void idAFEntity_WithAttachedHead::SetupHead() {
 	idAFAttachment *headEnt;
 	idStr           jointName;
 	const char     *headModel;
@@ -1538,7 +1538,7 @@ void idAFEntity_WithAttachedHead::SetupHead( void ) {
 		}
 
 		headEnt = static_cast<idAFAttachment *>(
-			gameLocal.SpawnEntityType( idAFAttachment::Type, NULL ) );
+			gameLocal.SpawnEntityType( idAFAttachment::Type, nullptr ) );
 		headEnt->SetName( va( "%s_head", name.c_str() ) );
 		headEnt->SetBody( this, headModel, joint );
 		headEnt->SetCombatModel();
@@ -1564,7 +1564,7 @@ void idAFEntity_WithAttachedHead::SetupHead( void ) {
 idAFEntity_WithAttachedHead::Think
 ================
 */
-void idAFEntity_WithAttachedHead::Think( void ) {
+void idAFEntity_WithAttachedHead::Think() {
 	idAFEntity_Base::Think();
 }
 
@@ -1573,7 +1573,7 @@ void idAFEntity_WithAttachedHead::Think( void ) {
 idAFEntity_WithAttachedHead::LinkCombat
 ================
 */
-void idAFEntity_WithAttachedHead::LinkCombat( void ) {
+void idAFEntity_WithAttachedHead::LinkCombat() {
 	idAFAttachment *headEnt;
 
 	if ( fl.hidden ) {
@@ -1595,7 +1595,7 @@ void idAFEntity_WithAttachedHead::LinkCombat( void ) {
 idAFEntity_WithAttachedHead::UnlinkCombat
 ================
 */
-void idAFEntity_WithAttachedHead::UnlinkCombat( void ) {
+void idAFEntity_WithAttachedHead::UnlinkCombat() {
 	idAFAttachment *headEnt;
 
 	if ( combatModel ) {
@@ -1612,7 +1612,7 @@ void idAFEntity_WithAttachedHead::UnlinkCombat( void ) {
 idAFEntity_WithAttachedHead::Hide
 ================
 */
-void idAFEntity_WithAttachedHead::Hide( void ) {
+void idAFEntity_WithAttachedHead::Hide() {
 	idAFEntity_Base::Hide();
 	if ( head.GetEntity() ) {
 		head.GetEntity()->Hide();
@@ -1625,7 +1625,7 @@ void idAFEntity_WithAttachedHead::Hide( void ) {
 idAFEntity_WithAttachedHead::Show
 ================
 */
-void idAFEntity_WithAttachedHead::Show( void ) {
+void idAFEntity_WithAttachedHead::Show() {
 	idAFEntity_Base::Show();
 	if ( head.GetEntity() ) {
 		head.GetEntity()->Show();
@@ -1721,14 +1721,14 @@ END_CLASS
 idAFEntity_Vehicle::idAFEntity_Vehicle
 ================
 */
-idAFEntity_Vehicle::idAFEntity_Vehicle( void ) {
-	player = NULL;
+idAFEntity_Vehicle::idAFEntity_Vehicle() {
+	player = nullptr;
 	eyesJoint = INVALID_JOINT;
 	steeringWheelJoint = INVALID_JOINT;
 	wheelRadius = 0.0f;
 	steerAngle = 0.0f;
 	steerSpeed = 0.0f;
-	dustSmoke = NULL;
+	dustSmoke = nullptr;
 }
 
 /*
@@ -1736,7 +1736,7 @@ idAFEntity_Vehicle::idAFEntity_Vehicle( void ) {
 idAFEntity_Vehicle::Spawn
 ================
 */
-void idAFEntity_Vehicle::Spawn( void ) {
+void idAFEntity_Vehicle::Spawn() {
 	const char *eyesJointName = spawnArgs.GetString( "eyesJoint", "eyes" );
 	const char *steeringWheelJointName =
 		spawnArgs.GetString( "steeringWheelJoint", "steeringWheel" );
@@ -1764,7 +1764,7 @@ void idAFEntity_Vehicle::Spawn( void ) {
 	spawnArgs.GetFloat( "wheelRadius", "20", wheelRadius );
 	spawnArgs.GetFloat( "steerSpeed", "5", steerSpeed );
 
-	player = NULL;
+	player = nullptr;
 	steerAngle = 0.0f;
 
 	const char *smokeName =
@@ -1787,7 +1787,7 @@ void idAFEntity_Vehicle::Use( idPlayer *other ) {
 	if ( player ) {
 		if ( player == other ) {
 			other->Unbind();
-			player = NULL;
+			player = nullptr;
 
 			af.GetPhysics()->SetComeToRest( true );
 		}
@@ -1808,7 +1808,7 @@ void idAFEntity_Vehicle::Use( idPlayer *other ) {
 idAFEntity_Vehicle::GetSteerAngle
 ================
 */
-float idAFEntity_Vehicle::GetSteerAngle( void ) {
+float idAFEntity_Vehicle::GetSteerAngle() {
 	float idealSteerAngle, angleDelta;
 
 	idealSteerAngle = player->usercmd.rightmove * ( 30.0f / 128.0f );
@@ -1841,10 +1841,10 @@ END_CLASS
 idAFEntity_VehicleSimple::idAFEntity_VehicleSimple
 ================
 */
-idAFEntity_VehicleSimple::idAFEntity_VehicleSimple( void ) {
+idAFEntity_VehicleSimple::idAFEntity_VehicleSimple() {
 	int i;
 	for ( i = 0; i < 4; i++ ) {
-		suspension[i] = NULL;
+		suspension[i] = nullptr;
 	}
 }
 
@@ -1853,9 +1853,9 @@ idAFEntity_VehicleSimple::idAFEntity_VehicleSimple( void ) {
 idAFEntity_VehicleSimple::~idAFEntity_VehicleSimple
 ================
 */
-idAFEntity_VehicleSimple::~idAFEntity_VehicleSimple( void ) {
+idAFEntity_VehicleSimple::~idAFEntity_VehicleSimple() {
 	delete wheelModel;
-	wheelModel = NULL;
+	wheelModel = nullptr;
 }
 
 /*
@@ -1863,7 +1863,7 @@ idAFEntity_VehicleSimple::~idAFEntity_VehicleSimple( void ) {
 idAFEntity_VehicleSimple::Spawn
 ================
 */
-void idAFEntity_VehicleSimple::Spawn( void ) {
+void idAFEntity_VehicleSimple::Spawn() {
 	static const char *wheelJointKeys[] = {
 		"wheelJointFrontLeft",
 		"wheelJointFrontRight",
@@ -1925,7 +1925,7 @@ void idAFEntity_VehicleSimple::Spawn( void ) {
 idAFEntity_VehicleSimple::Think
 ================
 */
-void idAFEntity_VehicleSimple::Think( void ) {
+void idAFEntity_VehicleSimple::Think() {
 	int        i;
 	float      force = 0.0f, velocity = 0.0f, steerAngle = 0.0f;
 	idVec3     origin;
@@ -2054,16 +2054,16 @@ END_CLASS
 idAFEntity_VehicleFourWheels::idAFEntity_VehicleFourWheels
 ================
 */
-idAFEntity_VehicleFourWheels::idAFEntity_VehicleFourWheels( void ) {
+idAFEntity_VehicleFourWheels::idAFEntity_VehicleFourWheels() {
 	int i;
 
 	for ( i = 0; i < 4; i++ ) {
-		wheels[i] = NULL;
+		wheels[i] = nullptr;
 		wheelJoints[i] = INVALID_JOINT;
 		wheelAngles[i] = 0.0f;
 	}
-	steering[0] = NULL;
-	steering[1] = NULL;
+	steering[0] = nullptr;
+	steering[1] = nullptr;
 }
 
 /*
@@ -2071,7 +2071,7 @@ idAFEntity_VehicleFourWheels::idAFEntity_VehicleFourWheels( void ) {
 idAFEntity_VehicleFourWheels::Spawn
 ================
 */
-void idAFEntity_VehicleFourWheels::Spawn( void ) {
+void idAFEntity_VehicleFourWheels::Spawn() {
 	int                i;
 	static const char *wheelBodyKeys[] = {
 		"wheelBodyFrontLeft",
@@ -2144,7 +2144,7 @@ void idAFEntity_VehicleFourWheels::Spawn( void ) {
 idAFEntity_VehicleFourWheels::Think
 ================
 */
-void idAFEntity_VehicleFourWheels::Think( void ) {
+void idAFEntity_VehicleFourWheels::Think() {
 	int        i;
 	float      force = 0.0f, velocity = 0.0f, steerAngle = 0.0f;
 	idVec3     origin;
@@ -2253,18 +2253,18 @@ END_CLASS
 idAFEntity_VehicleSixWheels::idAFEntity_VehicleSixWheels
 ================
 */
-idAFEntity_VehicleSixWheels::idAFEntity_VehicleSixWheels( void ) {
+idAFEntity_VehicleSixWheels::idAFEntity_VehicleSixWheels() {
 	int i;
 
 	for ( i = 0; i < 6; i++ ) {
-		wheels[i] = NULL;
+		wheels[i] = nullptr;
 		wheelJoints[i] = INVALID_JOINT;
 		wheelAngles[i] = 0.0f;
 	}
-	steering[0] = NULL;
-	steering[1] = NULL;
-	steering[2] = NULL;
-	steering[3] = NULL;
+	steering[0] = nullptr;
+	steering[1] = nullptr;
+	steering[2] = nullptr;
+	steering[3] = nullptr;
 }
 
 /*
@@ -2272,7 +2272,7 @@ idAFEntity_VehicleSixWheels::idAFEntity_VehicleSixWheels( void ) {
 idAFEntity_VehicleSixWheels::Spawn
 ================
 */
-void idAFEntity_VehicleSixWheels::Spawn( void ) {
+void idAFEntity_VehicleSixWheels::Spawn() {
 	int                i;
 	static const char *wheelBodyKeys[] = {
 		"wheelBodyFrontLeft",
@@ -2351,7 +2351,7 @@ void idAFEntity_VehicleSixWheels::Spawn( void ) {
 idAFEntity_VehicleSixWheels::Think
 ================
 */
-void idAFEntity_VehicleSixWheels::Think( void ) {
+void idAFEntity_VehicleSixWheels::Think() {
 	int i;
 #ifndef _D3XP
 	float force = 0.0f, velocity = 0.0f, steerAngle = 0.0f;
@@ -2482,11 +2482,11 @@ END_CLASS
 idAFEntity_VehicleAutomated::Spawn
 ================
 */
-void idAFEntity_VehicleAutomated::Spawn( void ) {
+void idAFEntity_VehicleAutomated::Spawn() {
 	velocity = force = steerAngle = 0.f;
 	currentSteering = steeringSpeed = 0.f;
 	originHeight = 0.f;
-	waypoint = NULL;
+	waypoint = nullptr;
 
 	spawnArgs.GetFloat( "velocity", "150", velocity );
 	spawnArgs.GetFloat( "torque", "200000", force );
@@ -2501,7 +2501,7 @@ void idAFEntity_VehicleAutomated::Spawn( void ) {
 idAFEntity_VehicleAutomated::PostSpawn
 ================
 */
-void idAFEntity_VehicleAutomated::PostSpawn( void ) {
+void idAFEntity_VehicleAutomated::PostSpawn() {
 	if ( targets.Num() ) {
 		waypoint = targets[0].GetEntity();
 	}
@@ -2551,7 +2551,7 @@ idAFEntity_VehicleAutomated::Think
 */
 #define HIT_WAYPOINT_THRESHOLD 80.f
 
-void idAFEntity_VehicleAutomated::Think( void ) {
+void idAFEntity_VehicleAutomated::Think() {
 	// If we don't have a waypoint, coast to a stop
 	if ( !waypoint ) {
 		velocity = force = steerAngle = 0.f;
@@ -2582,7 +2582,7 @@ void idAFEntity_VehicleAutomated::Think( void ) {
 		waypoint->spawnArgs.GetString( "call", "", callfunc );
 		if ( callfunc.Length() ) {
 			func = gameLocal.program.FindFunction( callfunc );
-			if ( func != NULL ) {
+			if ( func != nullptr ) {
 				thread = new idThread( func );
 				thread->DelayedStart( 0 );
 			}
@@ -2592,7 +2592,7 @@ void idAFEntity_VehicleAutomated::Think( void ) {
 		if ( waypoint->targets.Num() ) {
 			waypoint = waypoint->targets[0].GetEntity();
 		} else {
-			waypoint = NULL;
+			waypoint = nullptr;
 		}
 
 		// We are switching waypoints, adjust steering next frame
@@ -2672,7 +2672,7 @@ END_CLASS
 idAFEntity_SteamPipe::idAFEntity_SteamPipe
 ================
 */
-idAFEntity_SteamPipe::idAFEntity_SteamPipe( void ) {
+idAFEntity_SteamPipe::idAFEntity_SteamPipe() {
 	steamBody = 0;
 	steamForce = 0.0f;
 	steamUpForce = 0.0f;
@@ -2685,7 +2685,7 @@ idAFEntity_SteamPipe::idAFEntity_SteamPipe( void ) {
 idAFEntity_SteamPipe::~idAFEntity_SteamPipe
 ================
 */
-idAFEntity_SteamPipe::~idAFEntity_SteamPipe( void ) {
+idAFEntity_SteamPipe::~idAFEntity_SteamPipe() {
 	if ( steamModelDefHandle >= 0 ) {
 		gameRenderWorld->FreeEntityDef( steamModelDefHandle );
 	}
@@ -2712,7 +2712,7 @@ void idAFEntity_SteamPipe::Restore( idRestoreGame *savefile ) {
 idAFEntity_SteamPipe::Spawn
 ================
 */
-void idAFEntity_SteamPipe::Spawn( void ) {
+void idAFEntity_SteamPipe::Spawn() {
 	idVec3      steamDir;
 	const char *steamBodyName;
 
@@ -2743,7 +2743,7 @@ void idAFEntity_SteamPipe::Spawn( void ) {
 idAFEntity_SteamPipe::InitSteamRenderEntity
 ================
 */
-void idAFEntity_SteamPipe::InitSteamRenderEntity( void ) {
+void idAFEntity_SteamPipe::InitSteamRenderEntity() {
 	const char           *temp;
 	const idDeclModelDef *modelDef;
 
@@ -2751,7 +2751,7 @@ void idAFEntity_SteamPipe::InitSteamRenderEntity( void ) {
 	steamRenderEntity.shaderParms[SHADERPARM_RED] = 1.0f;
 	steamRenderEntity.shaderParms[SHADERPARM_GREEN] = 1.0f;
 	steamRenderEntity.shaderParms[SHADERPARM_BLUE] = 1.0f;
-	modelDef = NULL;
+	modelDef = nullptr;
 	temp = spawnArgs.GetString( "model_steam" );
 	if ( *temp != '\0' ) {
 		if ( !strstr( temp, "." ) ) {
@@ -2784,7 +2784,7 @@ void idAFEntity_SteamPipe::InitSteamRenderEntity( void ) {
 idAFEntity_SteamPipe::Think
 ================
 */
-void idAFEntity_SteamPipe::Think( void ) {
+void idAFEntity_SteamPipe::Think() {
 	idVec3 steamDir;
 
 	if ( thinkFlags & TH_THINK ) {
@@ -2836,11 +2836,11 @@ static const char *clawConstraintNames[] = {
 idAFEntity_ClawFourFingers::idAFEntity_ClawFourFingers
 ================
 */
-idAFEntity_ClawFourFingers::idAFEntity_ClawFourFingers( void ) {
-	fingers[0] = NULL;
-	fingers[1] = NULL;
-	fingers[2] = NULL;
-	fingers[3] = NULL;
+idAFEntity_ClawFourFingers::idAFEntity_ClawFourFingers() {
+	fingers[0] = nullptr;
+	fingers[1] = nullptr;
+	fingers[2] = nullptr;
+	fingers[3] = nullptr;
 }
 
 /*
@@ -2879,7 +2879,7 @@ void idAFEntity_ClawFourFingers::Restore( idRestoreGame *savefile ) {
 idAFEntity_ClawFourFingers::Spawn
 ================
 */
-void idAFEntity_ClawFourFingers::Spawn( void ) {
+void idAFEntity_ClawFourFingers::Spawn() {
 	int i;
 
 	LoadAF();
@@ -2923,7 +2923,7 @@ void idAFEntity_ClawFourFingers::Event_SetFingerAngle( float angle ) {
 idAFEntity_ClawFourFingers::Event_StopFingers
 ================
 */
-void idAFEntity_ClawFourFingers::Event_StopFingers( void ) {
+void idAFEntity_ClawFourFingers::Event_StopFingers() {
 	int i;
 
 	for ( i = 0; i < 4; i++ ) {
@@ -3007,7 +3007,7 @@ void idGameEdit::AF_UpdateEntities( const char *fileName ) {
 
 	// reload any idAFEntity_Generic which uses the given articulated figure
 	// file
-	for ( ent = gameLocal.spawnedEntities.Next(); ent != NULL;
+	for ( ent = gameLocal.spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		if ( ent->IsType( idAFEntity_Base::Type ) ) {
 			af = static_cast<idAFEntity_Base *>( ent );
@@ -3024,7 +3024,7 @@ void idGameEdit::AF_UpdateEntities( const char *fileName ) {
 idGameEdit::AF_UndoChanges
 ================
 */
-void idGameEdit::AF_UndoChanges( void ) {
+void idGameEdit::AF_UndoChanges() {
 	int              i, c;
 	idEntity        *ent;
 	idAFEntity_Base *af;
@@ -3042,7 +3042,7 @@ void idGameEdit::AF_UndoChanges( void ) {
 		declManager->FindType( DECL_AF, decl->GetName() );
 
 		// reload all AF entities using the file
-		for ( ent = gameLocal.spawnedEntities.Next(); ent != NULL;
+		for ( ent = gameLocal.spawnedEntities.Next(); ent != nullptr;
 			ent = ent->spawnNode.Next() ) {
 			if ( ent->IsType( idAFEntity_Base::Type ) ) {
 				af = static_cast<idAFEntity_Base *>( ent );
@@ -3059,10 +3059,10 @@ void idGameEdit::AF_UndoChanges( void ) {
 GetJointTransform
 ================
 */
-typedef struct {
+struct jointTransformData_t {
 	renderEntity_t   *ent;
 	const idMD5Joint *joints;
-} jointTransformData_t;
+};
 
 static bool GetJointTransform( void *model, const idJointMat *frame,
 	const char *jointName, idVec3 &origin, idMat3 &axis ) {
@@ -3140,7 +3140,7 @@ idRenderModel *idGameEdit::AF_CreateMesh( const idDict &args,
 	af = static_cast<const idDeclAF *>(
 		declManager->FindType( DECL_AF, afName ) );
 	if ( !af ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// get the md5 model
@@ -3148,7 +3148,7 @@ idRenderModel *idGameEdit::AF_CreateMesh( const idDict &args,
 	modelDef = static_cast<const idDeclModelDef *>(
 		declManager->FindType( DECL_MODELDEF, modelName, false ) );
 	if ( !modelDef ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// make sure model hasn't been purged
@@ -3159,17 +3159,17 @@ idRenderModel *idGameEdit::AF_CreateMesh( const idDict &args,
 	// get the md5
 	md5 = modelDef->ModelHandle();
 	if ( !md5 || md5->IsDefaultModel() ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// get the articulated figure pose anim
 	int animNum = modelDef->GetAnim( "af_pose" );
 	if ( !animNum ) {
-		return NULL;
+		return nullptr;
 	}
 	const idAnim *anim = modelDef->GetAnim( animNum );
 	if ( !anim ) {
-		return NULL;
+		return nullptr;
 	}
 	MD5anim = anim->MD5Anim( 0 );
 	MD5joints = md5->GetJoints();
@@ -3217,7 +3217,7 @@ idRenderModel *idGameEdit::AF_CreateMesh( const idDict &args,
 	}
 
 	// get any new body transforms stored in the key/value pairs
-	for ( arg = args.MatchPrefix( "body ", NULL ); arg;
+	for ( arg = args.MatchPrefix( "body ", nullptr ); arg;
 		arg = args.MatchPrefix( "body ", arg ) ) {
 		name = arg->GetKey();
 		name.Strip( "body " );
@@ -3322,7 +3322,7 @@ idRenderModel *idGameEdit::AF_CreateMesh( const idDict &args,
 	}
 
 	// instantiate a mesh using the joint information from the render entity
-	return md5->InstantiateDynamicModel( &ent, NULL, NULL );
+	return md5->InstantiateDynamicModel( &ent, nullptr, nullptr );
 }
 
 #ifdef _D3XP
@@ -3334,7 +3334,7 @@ idHarvestable
 */
 
 const idEventDef EV_Harvest_SpawnHarvestTrigger(
-	"<spawnHarvestTrigger>", NULL );
+	"<spawnHarvestTrigger>", nullptr );
 
 CLASS_DECLARATION( idEntity, idHarvestable )
 	EVENT( EV_Harvest_SpawnHarvestTrigger,
@@ -3343,14 +3343,14 @@ CLASS_DECLARATION( idEntity, idHarvestable )
 END_CLASS
 
 idHarvestable::idHarvestable() {
-	trigger = NULL;
-	parentEnt = NULL;
+	trigger = nullptr;
+	parentEnt = nullptr;
 }
 
 idHarvestable::~idHarvestable() {
 	if ( trigger ) {
 		delete trigger;
-		trigger = NULL;
+		trigger = nullptr;
 	}
 }
 
@@ -3382,7 +3382,7 @@ void idHarvestable::Init( idEntity *parent ) {
 		parent->SetSkin( declManager->FindSkin( skin.c_str() ) );
 	}
 
-	idEntity *head = NULL;
+	idEntity *head = nullptr;
 	if ( parent->IsType( idActor::Type ) ) {
 		idActor *withHead = (idActor *)parent;
 		head = withHead->GetHeadEntity();
@@ -3401,7 +3401,7 @@ void idHarvestable::Init( idEntity *parent ) {
 
 	idStr sound = parent->spawnArgs.GetString( "harvest_sound" );
 	if ( sound.Length() > 0 ) {
-		parent->StartSound( sound.c_str(), SND_CHANNEL_ANY, 0, false, NULL );
+		parent->StartSound( sound.c_str(), SND_CHANNEL_ANY, 0, false, nullptr );
 	}
 
 	PostEventMS( &EV_Harvest_SpawnHarvestTrigger, 0 );
@@ -3527,7 +3527,7 @@ void idHarvestable::BeginBurn() {
 	parent->SetShaderParm(
 		SHADERPARM_TIME_OF_DEATH, gameLocal.slow.time * 0.001f );
 
-	idEntity *head = NULL;
+	idEntity *head = nullptr;
 	if ( parent->IsType( idActor::Type ) ) {
 		idActor *withHead = (idActor *)parent;
 		head = withHead->GetHeadEntity();
@@ -3560,13 +3560,13 @@ void idHarvestable::BeginFX() {
 		return;
 	}
 
-	idMat3 *orientAxis = NULL;
+	idMat3 *orientAxis = nullptr;
 	idMat3  orientAxisLocal;
 
 	if ( GetFxOrientationAxis( orientAxisLocal ) ) {
 		orientAxis = &orientAxisLocal;
 	}
-	fx = idEntityFx::StartFx( spawnArgs.GetString( "fx" ), NULL, orientAxis,
+	fx = idEntityFx::StartFx( spawnArgs.GetString( "fx" ), nullptr, orientAxis,
 		this, spawnArgs.GetBool( "fx_bind" ) );
 }
 
@@ -3668,7 +3668,7 @@ bool idHarvestable::GetFxOrientationAxis( idMat3 &mat ) {
 idAFEntity_Harvest::Event_SpawnHarvestTrigger
 ================
 */
-void idHarvestable::Event_SpawnHarvestTrigger( void ) {
+void idHarvestable::Event_SpawnHarvestTrigger() {
 	idBounds bounds;
 
 	idEntity *parent = parentEnt.GetEntity();
@@ -3699,8 +3699,9 @@ void idHarvestable::Event_Touch( idEntity *other, trace_t *trace ) {
 	}
 	if ( parent->IsType( idAFEntity_Gibbable::Type ) ) {
 		idAFEntity_Gibbable *gibParent = (idAFEntity_Gibbable *)parent;
-		if ( gibParent->IsGibbed() )
+		if ( gibParent->IsGibbed() ) {
 			return;
+		}
 	}
 
 	if ( !startTime && other && other->IsType( idPlayer::Type ) ) {
@@ -3767,7 +3768,8 @@ idAFEntity_Harvest
 ==============================================================================
 */
 
-const idEventDef EV_Harvest_SpawnHarvestEntity( "<spawnHarvestEntity>", NULL );
+const idEventDef EV_Harvest_SpawnHarvestEntity(
+	"<spawnHarvestEntity>", nullptr );
 
 CLASS_DECLARATION( idAFEntity_WithAttachedHead, idAFEntity_Harvest )
 	EVENT( EV_Harvest_SpawnHarvestEntity,
@@ -3780,7 +3782,7 @@ idAFEntity_Harvest::idAFEntity_Harvest
 ================
 */
 idAFEntity_Harvest::idAFEntity_Harvest() {
-	harvestEnt = NULL;
+	harvestEnt = nullptr;
 }
 
 /*
@@ -3820,7 +3822,7 @@ void idAFEntity_Harvest::Restore( idRestoreGame *savefile ) {
 idAFEntity_Harvest::Spawn
 ================
 */
-void idAFEntity_Harvest::Spawn( void ) {
+void idAFEntity_Harvest::Spawn() {
 	PostEventMS( &EV_Harvest_SpawnHarvestEntity, 0 );
 }
 
@@ -3829,11 +3831,11 @@ void idAFEntity_Harvest::Spawn( void ) {
 idAFEntity_Harvest::Think
 ================
 */
-void idAFEntity_Harvest::Think( void ) {
+void idAFEntity_Harvest::Think() {
 	idAFEntity_WithAttachedHead::Think();
 }
 
-void idAFEntity_Harvest::Event_SpawnHarvestEntity( void ) {
+void idAFEntity_Harvest::Event_SpawnHarvestEntity() {
 	const idDict *harvestDef = gameLocal.FindEntityDefDict(
 		spawnArgs.GetString( "def_harvest_type" ), false );
 	if ( harvestDef ) {

@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AASFile.h"
 #include "AASFile_local.h"
@@ -55,7 +54,7 @@ Reachability_Write
 */
 bool Reachability_Write( idFile *fp, idReachability *reach ) {
 	fp->WriteFloatString( "\t\t%d %d (%f %f %f) (%f %f %f) %d %d",
-		(int)reach->travelType, (int)reach->toAreaNum, reach->start.x,
+		reach->travelType, (int)reach->toAreaNum, reach->start.x,
 		reach->start.y, reach->start.z, reach->end.x, reach->end.y,
 		reach->end.z, reach->edgeNum, (int)reach->travelTime );
 	return true;
@@ -150,7 +149,7 @@ bool Reachability_Special_Read( idLexer &src, idReachability_Special *reach ) {
 idAASSettings::idAASSettings
 ============
 */
-idAASSettings::idAASSettings( void ) {
+idAASSettings::idAASSettings() {
 	numBoundingBoxes = 1;
 	boundingBoxes[0] = idBounds( idVec3( -16, -16, 0 ), idVec3( 16, 16, 72 ) );
 	usePatches = false;
@@ -271,7 +270,7 @@ bool idAASSettings::FromParser( idLexer &src ) {
 	}
 
 	// parse the file
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -566,11 +565,11 @@ bool idAASSettings::ValidEntity( const char *classname ) const {
 
 	const idDeclEntityDef *decl = static_cast<const idDeclEntityDef *>(
 		declManager->FindType( DECL_ENTITYDEF, classname, false ) );
-	if ( decl && decl->dict.GetString( "use_aas", NULL, use_aas )
+	if ( decl && decl->dict.GetString( "use_aas", nullptr, use_aas )
 		&& !fileExtension.Icmp( use_aas ) ) {
-		if ( decl->dict.GetVector( "mins", NULL, bounds[0] ) ) {
-			decl->dict.GetVector( "maxs", NULL, bounds[1] );
-		} else if ( decl->dict.GetVector( "size", NULL, size ) ) {
+		if ( decl->dict.GetVector( "mins", nullptr, bounds[0] ) ) {
+			decl->dict.GetVector( "maxs", nullptr, bounds[1] );
+		} else if ( decl->dict.GetVector( "size", nullptr, size ) ) {
 			bounds[0].Set( size.x * -0.5f, size.y * -0.5f, 0.0f );
 			bounds[1].Set( size.x * 0.5f, size.y * 0.5f, size.z );
 		}
@@ -605,7 +604,7 @@ bool idAASSettings::ValidEntity( const char *classname ) const {
 idAASFileLocal::idAASFileLocal
 ================
 */
-idAASFileLocal::idAASFileLocal( void ) {
+idAASFileLocal::idAASFileLocal() {
 	planeList.SetGranularity( AAS_PLANE_GRANULARITY );
 	vertices.SetGranularity( AAS_VERTEX_GRANULARITY );
 	edges.SetGranularity( AAS_EDGE_GRANULARITY );
@@ -624,7 +623,7 @@ idAASFileLocal::idAASFileLocal( void ) {
 idAASFileLocal::~idAASFileLocal
 ================
 */
-idAASFileLocal::~idAASFileLocal( void ) {
+idAASFileLocal::~idAASFileLocal() {
 	int             i;
 	idReachability *reach, *next;
 
@@ -641,7 +640,7 @@ idAASFileLocal::~idAASFileLocal( void ) {
 idAASFileLocal::Clear
 ================
 */
-void idAASFileLocal::Clear( void ) {
+void idAASFileLocal::Clear() {
 	planeList.Clear();
 	vertices.Clear();
 	edges.Clear();
@@ -955,8 +954,8 @@ bool idAASFileLocal::ParseReachabilities( idLexer &src, int areaNum ) {
 
 	num = src.ParseInt();
 	src.ExpectTokenString( "{" );
-	area->reach = NULL;
-	area->rev_reach = NULL;
+	area->reach = nullptr;
+	area->rev_reach = nullptr;
 	area->travelFlags = AreaContentsTravelFlags( areaNum );
 	for ( j = 0; j < num; j++ ) {
 		Reachability_Read( src, &reach );
@@ -981,7 +980,7 @@ bool idAASFileLocal::ParseReachabilities( idLexer &src, int areaNum ) {
 idAASFileLocal::LinkReversedReachability
 ================
 */
-void idAASFileLocal::LinkReversedReachability( void ) {
+void idAASFileLocal::LinkReversedReachability() {
 	int             i;
 	idReachability *reach;
 
@@ -1017,8 +1016,8 @@ bool idAASFileLocal::ParseAreas( idLexer &src ) {
 		area.numFaces = src.ParseInt();
 		area.cluster = src.ParseInt();
 		area.clusterAreaNum = src.ParseInt();
-		area.reach = NULL;
-		area.rev_reach = NULL;
+		area.reach = nullptr;
+		area.rev_reach = nullptr;
 		area.bounds.Zero();
 		area.center.Zero();
 		area.travelFlags = 0;
@@ -1130,7 +1129,7 @@ bool idAASFileLocal::ParseClusters( idLexer &src ) {
 idAASFileLocal::FinishAreas
 ================
 */
-void idAASFileLocal::FinishAreas( void ) {
+void idAASFileLocal::FinishAreas() {
 	int i;
 
 	for ( i = 0; i < areas.Num(); i++ ) {
@@ -1187,7 +1186,7 @@ bool idAASFileLocal::Load( const idStr &fileName, unsigned int mapFileCRC ) {
 	Clear();
 
 	// parse the file
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -1264,7 +1263,7 @@ bool idAASFileLocal::Load( const idStr &fileName, unsigned int mapFileCRC ) {
 idAASFileLocal::MemorySize
 ================
 */
-int idAASFileLocal::MemorySize( void ) const {
+int idAASFileLocal::MemorySize() const {
 	int size;
 
 	size = planeList.Size();
@@ -1288,7 +1287,7 @@ int idAASFileLocal::MemorySize( void ) const {
 idAASFileLocal::PrintInfo
 ================
 */
-void idAASFileLocal::PrintInfo( void ) const {
+void idAASFileLocal::PrintInfo() const {
 	common->Printf( "%6d KB file size\n", MemorySize() >> 10 );
 	common->Printf( "%6d areas\n", areas.Num() );
 	common->Printf( "%6d max tree depth\n", MaxTreeDepth() );
@@ -1300,7 +1299,7 @@ void idAASFileLocal::PrintInfo( void ) const {
 idAASFileLocal::NumReachabilities
 ================
 */
-int idAASFileLocal::NumReachabilities( void ) const {
+int idAASFileLocal::NumReachabilities() const {
 	int             i, num;
 	idReachability *reach;
 
@@ -1318,7 +1317,7 @@ int idAASFileLocal::NumReachabilities( void ) const {
 idAASFileLocal::ReportRoutingEfficiency
 ================
 */
-void idAASFileLocal::ReportRoutingEfficiency( void ) const {
+void idAASFileLocal::ReportRoutingEfficiency() const {
 	int numReachableAreas, total, i, n;
 
 	numReachableAreas = 0;
@@ -1340,7 +1339,7 @@ void idAASFileLocal::ReportRoutingEfficiency( void ) const {
 idAASFileLocal::DeleteReachabilities
 ================
 */
-void idAASFileLocal::DeleteReachabilities( void ) {
+void idAASFileLocal::DeleteReachabilities() {
 	int             i;
 	idReachability *reach, *nextReach;
 
@@ -1349,8 +1348,8 @@ void idAASFileLocal::DeleteReachabilities( void ) {
 			nextReach = reach->next;
 			delete reach;
 		}
-		areas[i].reach = NULL;
-		areas[i].rev_reach = NULL;
+		areas[i].reach = nullptr;
+		areas[i].rev_reach = nullptr;
 	}
 }
 
@@ -1359,7 +1358,7 @@ void idAASFileLocal::DeleteReachabilities( void ) {
 idAASFileLocal::DeleteClusters
 ================
 */
-void idAASFileLocal::DeleteClusters( void ) {
+void idAASFileLocal::DeleteClusters() {
 	aasPortal_t  portal;
 	aasCluster_t cluster;
 

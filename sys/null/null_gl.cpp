@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../../renderer/gl/gl_local.h"
 
@@ -151,10 +150,10 @@ bool GLimp_SetScreenParms( glimpParms_t parms ) {
 	return true;
 }
 
-void GLimp_Shutdown( void ) {}
+void GLimp_Shutdown() {}
 
-void GLimp_SwapBuffers( void ) {}
+void GLimp_SwapBuffers() {}
 
-void GLimp_ActivateContext( void ) {}
+void GLimp_ActivateContext() {}
 
-void GLimp_DeactivateContext( void ) {}
+void GLimp_DeactivateContext() {}

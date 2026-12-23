@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __DECLENTITYDEF_H__
-#define __DECLENTITYDEF_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -47,11 +46,9 @@ class idDeclEntityDef : public idDecl {
 public:
 	idDict dict;
 
-	virtual size_t Size( void ) const;
-	virtual const char *DefaultDefinition() const;
-	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
-	virtual void Print( void ) const;
+	size_t Size() const override;
+	const char *DefaultDefinition() const override;
+	bool Parse( const char *text, const int textLength ) override;
+	void FreeData() override;
+	void Print() const override;
 };
-
-#endif /* !__DECLENTITYDEF_H__ */

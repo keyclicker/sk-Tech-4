@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __SESSIONLOCAL_H__
-#define __SESSIONLOCAL_H__
+#pragma once
 
 /*
 
@@ -56,10 +55,10 @@ else
 
 */
 
-typedef struct {
+struct logCmd_t {
 	usercmd_t cmd;
 	int       consistencyHash;
-} logCmd_t;
+};
 
 struct fileTIME_T {
 	int       index;
@@ -68,7 +67,7 @@ struct fileTIME_T {
 	operator int() const { return timeStamp; }
 };
 
-typedef struct {
+struct mapSpawnData_t {
 	idDict serverInfo;
 	idDict syncedCVars;
 	idDict userInfo[MAX_ASYNC_CLIENTS];
@@ -76,13 +75,13 @@ typedef struct {
 
 	// needed for tracking delta angles
 	usercmd_t mapSpawnUsercmd[MAX_ASYNC_CLIENTS];
-} mapSpawnData_t;
+};
 
-typedef enum {
+enum timeDemo_t {
 	TD_NO,
 	TD_YES,
 	TD_YES_THEN_QUIT
-} timeDemo_t;
+};
 
 const int USERCMD_PER_DEMO_FRAME = 2;
 const int CONNECT_TRANSMIT_TIME = 1000;
@@ -93,57 +92,57 @@ const int MAX_LOGGED_USERCMDS = 60 * 60 * 60;
 class idSessionLocal : public idSession {
 public:
 	idSessionLocal();
-	virtual ~idSessionLocal();
+	~idSessionLocal() override;
 
-	virtual void Init();
+	void Init() override;
 
-	virtual void Shutdown();
+	void Shutdown() override;
 
-	virtual void Stop();
+	void Stop() override;
 
-	virtual void UpdateScreen( bool outOfSequence = true );
+	void UpdateScreen( bool outOfSequence = true ) override;
 
-	virtual void PacifierUpdate();
+	void PacifierUpdate() override;
 
-	virtual void Frame();
-	virtual bool IsFrameReady();
+	void Frame() override;
+	bool IsFrameReady() override;
 
-	virtual bool IsPlaying();
+	bool IsPlaying() override;
 
-	virtual bool IsMultiplayer();
+	bool IsMultiplayer() override;
 
-	virtual bool ProcessEvent( const sysEvent_t *event );
+	bool ProcessEvent( const sysEvent_t *event ) override;
 
-	virtual void StartMenu( bool playIntro = false );
+	void StartMenu( bool playIntro = false ) override;
 	virtual void ExitMenu();
-	virtual void GuiFrameEvents();
-	virtual void SetGUI( idUserInterface *gui, HandleGuiCommand_t handle );
+	void GuiFrameEvents() override;
+	void SetGUI( idUserInterface *gui, HandleGuiCommand_t handle ) override;
 
-	virtual const char *MessageBox( msgBoxType_t type, const char *message,
-		const char *title = NULL, bool wait = false,
-		const char *fire_yes = NULL, const char *fire_no = NULL,
-		bool network = false );
-	virtual void StopBox( void );
-	virtual void DownloadProgressBox( backgroundDownload_t *bgl,
-		const char *title, int progress_start = 0, int progress_end = 100 );
-	virtual void SetPlayingSoundWorld();
+	const char *MessageBox( msgBoxType_t type, const char *message,
+		const char *title = nullptr, bool wait = false,
+		const char *fire_yes = nullptr, const char *fire_no = nullptr,
+		bool network = false ) override;
+	void StopBox() override;
+	void DownloadProgressBox( backgroundDownload_t *bgl, const char *title,
+		int progress_start = 0, int progress_end = 100 ) override;
+	void SetPlayingSoundWorld() override;
 
-	virtual void TimeHitch( int msec );
+	void TimeHitch( int msec ) override;
 
-	virtual void ReadCDKey( void );
-	virtual void WriteCDKey( void );
-	virtual const char *GetCDKey( bool xp );
-	virtual bool CheckKey(
-		const char *key, bool netConnect, bool offline_valid[2] );
-	virtual bool CDKeysAreValid( bool strict );
-	virtual void ClearCDKey( bool valid[2] );
-	virtual void SetCDKeyGuiVars( void );
-	virtual bool WaitingForGameAuth( void );
-	virtual void CDKeysAuthReply( bool valid, const char *auth_msg );
+	void ReadCDKey() override;
+	void WriteCDKey() override;
+	const char *GetCDKey( bool xp ) override;
+	bool CheckKey(
+		const char *key, bool netConnect, bool offline_valid[2] ) override;
+	bool CDKeysAreValid( bool strict ) override;
+	void ClearCDKey( bool valid[2] ) override;
+	void SetCDKeyGuiVars() override;
+	bool WaitingForGameAuth() override;
+	void CDKeysAuthReply( bool valid, const char *auth_msg ) override;
 
-	virtual int GetSaveGameVersion( void );
+	int GetSaveGameVersion() override;
 
-	virtual const char *GetCurrentMapName();
+	const char *GetCurrentMapName() override;
 
 	//=====================================
 
@@ -173,7 +172,7 @@ public:
 	bool LoadGame( const char *saveName );
 	bool SaveGame( const char *saveName, bool autosave = false );
 
-	const char *GetAuthMsg( void );
+	const char *GetAuthMsg();
 
 	//=====================================
 
@@ -282,10 +281,6 @@ public:
 	int               wipeStopTic;
 	bool              wipeHold;
 
-#if ID_CONSOLE_LOCK
-	int emptyDrawCount; // watchdog to force the main menu to restart
-#endif
-
 	//=====================================
 	void Clear();
 
@@ -337,7 +332,7 @@ public:
 	void UnloadMap();
 
 	// return true if we actually waiting on an auth reply
-	bool MaybeWaitOnCDKey( void );
+	bool MaybeWaitOnCDKey();
 
 	//------------------
 	// Session_menu.cpp
@@ -360,25 +355,25 @@ public:
 	void HandleNoteCommands( const char *menuCommand );
 	void GetSaveGameList( idStrList &fileList, idList<fileTIME_T> &fileTimes );
 	void TakeNotes( const char *p, bool extended = false );
-	void UpdateMPLevelShot( void );
+	void UpdateMPLevelShot();
 
-	void SetSaveGameGuiVars( void );
-	void SetMainMenuGuiVars( void );
-	void SetModsMenuGuiVars( void );
-	void SetMainMenuSkin( void );
-	void SetPbMenuGuiVars( void );
+	void SetSaveGameGuiVars();
+	void SetMainMenuGuiVars();
+	void SetModsMenuGuiVars();
+	void SetMainMenuSkin();
+	void SetPbMenuGuiVars();
 
 private:
-	bool BoxDialogSanityCheck( void );
-	void EmitGameAuth( void );
+	bool BoxDialogSanityCheck();
+	void EmitGameAuth();
 
-	typedef enum {
+	enum cdKeyState_t {
 		CDKEY_UNKNOWN,  // need to perform checks on the key
 		CDKEY_INVALID,  // that key is wrong
 		CDKEY_OK,       // valid
 		CDKEY_CHECKING, // sent a check request ( gameAuth only )
 		CDKEY_NA        // does not apply, xp key when xp is not present
-	} cdKeyState_t;
+	};
 
 	static const int CDKEY_BUF_LEN = 17;
 	static const int CDKEY_AUTH_TIMEOUT = 5000;
@@ -394,5 +389,3 @@ private:
 };
 
 extern idSessionLocal sessLocal;
-
-#endif /* !__SESSIONLOCAL_H__ */

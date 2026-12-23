@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __DEVICECONTEXT_H__
-#define __DEVICECONTEXT_H__
+#pragma once
 
 // device context support for gui stuff
 //
@@ -47,7 +46,7 @@ const int BLINK_DIVISOR = 200;
 class idDeviceContext {
 public:
 	idDeviceContext();
-	~idDeviceContext() {}
+	~idDeviceContext() = default;
 
 	void Init();
 	void Shutdown();
@@ -66,7 +65,7 @@ public:
 		float x, float y, float width, float height, const idVec4 &color );
 	int DrawText( const char *text, float textScale, int textAlign,
 		idVec4 color, idRectangle rectDraw, bool wrap, int cursor = -1,
-		bool calcOnly = false, idList<int> *breaks = NULL, int limit = 0 );
+		bool calcOnly = false, idList<int> *breaks = nullptr, int limit = 0 );
 	void DrawMaterialRect( float x, float y, float w, float h, float size,
 		const idMaterial *mat, const idVec4 &color );
 	void DrawStretchPic( float x, float y, float w, float h, float s0, float t0,
@@ -155,7 +154,7 @@ private:
 	void PaintChar( float x, float y, float width, float height, float scale,
 		float s, float t, float s2, float t2, const idMaterial *hShader );
 	void SetFontByScale( float scale );
-	void Clear( void );
+	void Clear();
 
 	const idMaterial *cursorImages[CURSOR_COUNT];
 	const idMaterial *scrollBarImages[SCROLLBAR_COUNT];
@@ -186,5 +185,3 @@ private:
 
 	bool mbcs;
 };
-
-#endif /* !__DEVICECONTEXT_H__ */

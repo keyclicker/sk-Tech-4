@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "webgpu_local.h"
 
@@ -274,7 +273,7 @@ void DrawSurfaceElements( const shader_t &shader, const srfTriangles_t *tri ) {
 	backEnd.pc.c_drawIndexes += tri->numIndexes;
 	backEnd.pc.c_drawVertexes += tri->numVerts;
 
-	if ( tri->ambientSurface != NULL ) {
+	if ( tri->ambientSurface != nullptr ) {
 		if ( tri->indexes == tri->ambientSurface->indexes ) {
 			backEnd.pc.c_drawRefIndexes += tri->numIndexes;
 		}
@@ -472,7 +471,7 @@ static void FillDepthBuffer( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	RB_LogComment( "---------- FillDepthBuffer ----------\n" );
 
 	frame.state.stateBits = GLS_DEPTHFUNC_LESS;
-	backEnd.currentSpace = NULL;
+	backEnd.currentSpace = nullptr;
 
 	for ( int i = 0; i < numDrawSurfs; i++ ) {
 		FillSurfaceDepth( drawSurfs[i] );
@@ -616,7 +615,7 @@ static void DrawReflectStage(
 	DrawSurfaceElements( *shader, surf->geo );
 
 	if ( stage->texture.hasMatrix ) {
-		GetTextureMatrix( {}, NULL, matrices.texture );
+		GetTextureMatrix( {}, nullptr, matrices.texture );
 	}
 }
 
@@ -833,7 +832,7 @@ static int DrawAllShaderPasses( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	RB_GetProgramEnvironment(
 		programParms.vertexEnv, programParms.fragmentEnv );
 
-	backEnd.currentSpace = NULL;
+	backEnd.currentSpace = nullptr;
 
 	int i;
 	for ( i = 0; i < numDrawSurfs; i++ ) {
@@ -886,7 +885,7 @@ DrawBlendLightSurfaces
 */
 static void DrawBlendLightSurfaces(
 	const drawSurf_t *surf, blendLightUniforms_t &uniforms ) {
-	backEnd.currentSpace = NULL;
+	backEnd.currentSpace = nullptr;
 
 	for ( ; surf; surf = surf->nextOnLight ) {
 		const srfTriangles_t *tri = surf->geo;
@@ -1054,7 +1053,7 @@ static void DrawFog( const viewLight_t *light ) {
 
 	for ( const drawSurf_t *chain :
 		{ light->globalInteractions, light->localInteractions } ) {
-		backEnd.currentSpace = NULL;
+		backEnd.currentSpace = nullptr;
 
 		for ( const drawSurf_t *surf = chain; surf; surf = surf->nextOnLight ) {
 			DrawFogSurface( surf, distance, enter, uniforms );
@@ -1071,7 +1070,7 @@ static void DrawFog( const viewLight_t *light ) {
 	frame.state.stateBits = GLS_DEPTHMASK | GLS_SRCBLEND_SRC_ALPHA
 		| GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHFUNC_LESS;
 	frame.state.cull = CT_BACK_SIDED;
-	backEnd.currentSpace = NULL;
+	backEnd.currentSpace = nullptr;
 	DrawFogSurface( &frustum, distance, enter, uniforms );
 	frame.state.cull = CT_FRONT_SIDED;
 }
@@ -1132,7 +1131,7 @@ static void ScaleLight() {
 	frame.state.stateBits = GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_SRC_COLOR;
 	frame.state.cull = CT_TWO_SIDED; // so mirror views also get it
 	frame.state.depthTest = false;
-	frame.SetVertexes( vertexLayout_t::NONE, NULL );
+	frame.SetVertexes( vertexLayout_t::NONE, nullptr );
 
 	float value = 1.0f;
 	// a little extra slop
@@ -1180,7 +1179,7 @@ static void BeginView() {
 		frame.state.depthTest = false;
 	}
 
-	GetTextureMatrix( {}, NULL, matrices.texture );
+	GetTextureMatrix( {}, nullptr, matrices.texture );
 	matrices.texture[2] = mat4_identity[2];
 	matrices.texture[3] = mat4_identity[3];
 }

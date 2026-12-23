@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -53,7 +52,7 @@ void idPhysics_Monster::CheckGround( monsterPState_t &state ) {
 
 	if ( gravityNormal == vec3_zero ) {
 		state.onGround = false;
-		groundEntityPtr = NULL;
+		groundEntityPtr = nullptr;
 		return;
 	}
 
@@ -63,7 +62,7 @@ void idPhysics_Monster::CheckGround( monsterPState_t &state ) {
 
 	if ( groundTrace.fraction == 1.0f ) {
 		state.onGround = false;
-		groundEntityPtr = NULL;
+		groundEntityPtr = nullptr;
 		return;
 	}
 
@@ -104,7 +103,7 @@ monsterMoveResult_t idPhysics_Monster::SlideMove(
 	trace_t tr;
 	idVec3  move;
 
-	blockingEntity = NULL;
+	blockingEntity = nullptr;
 	move = delta;
 	for ( i = 0; i < 3; i++ ) {
 		gameLocal.clip.Translation( tr, start, start + move, clipModel,
@@ -238,7 +237,7 @@ monsterMoveResult_t idPhysics_Monster::StepMove(
 idPhysics_Monster::Activate
 ================
 */
-void idPhysics_Monster::Activate( void ) {
+void idPhysics_Monster::Activate() {
 	current.atRest = -1;
 	self->BecomeActive( TH_PHYSICS );
 }
@@ -248,7 +247,7 @@ void idPhysics_Monster::Activate( void ) {
 idPhysics_Monster::Rest
 ================
 */
-void idPhysics_Monster::Rest( void ) {
+void idPhysics_Monster::Rest() {
 	current.atRest = gameLocal.time;
 	current.velocity.Zero();
 	self->BecomeInactive( TH_PHYSICS );
@@ -259,7 +258,7 @@ void idPhysics_Monster::Rest( void ) {
 idPhysics_Monster::PutToRest
 ================
 */
-void idPhysics_Monster::PutToRest( void ) {
+void idPhysics_Monster::PutToRest() {
 	Rest();
 }
 
@@ -268,7 +267,7 @@ void idPhysics_Monster::PutToRest( void ) {
 idPhysics_Monster::idPhysics_Monster
 ================
 */
-idPhysics_Monster::idPhysics_Monster( void ) {
+idPhysics_Monster::idPhysics_Monster() {
 	memset( &current, 0, sizeof( current ) );
 	current.atRest = -1;
 	saved = current;
@@ -281,7 +280,7 @@ idPhysics_Monster::idPhysics_Monster( void ) {
 	fly = false;
 	useVelocityMove = false;
 	noImpact = false;
-	blockingEntity = NULL;
+	blockingEntity = nullptr;
 }
 
 /*
@@ -384,7 +383,7 @@ void idPhysics_Monster::SetMaxStepHeight( const float newMaxStepHeight ) {
 idPhysics_Monster::GetMaxStepHeight
 ================
 */
-float idPhysics_Monster::GetMaxStepHeight( void ) const {
+float idPhysics_Monster::GetMaxStepHeight() const {
 	return maxStepHeight;
 }
 
@@ -393,7 +392,7 @@ float idPhysics_Monster::GetMaxStepHeight( void ) const {
 idPhysics_Monster::OnGround
 ================
 */
-bool idPhysics_Monster::OnGround( void ) const {
+bool idPhysics_Monster::OnGround() const {
 	return current.onGround;
 }
 
@@ -402,7 +401,7 @@ bool idPhysics_Monster::OnGround( void ) const {
 idPhysics_Monster::GetSlideMoveEntity
 ================
 */
-idEntity *idPhysics_Monster::GetSlideMoveEntity( void ) const {
+idEntity *idPhysics_Monster::GetSlideMoveEntity() const {
 	return blockingEntity;
 }
 
@@ -411,7 +410,7 @@ idEntity *idPhysics_Monster::GetSlideMoveEntity( void ) const {
 idPhysics_Monster::GetMoveResult
 ================
 */
-monsterMoveResult_t idPhysics_Monster::GetMoveResult( void ) const {
+monsterMoveResult_t idPhysics_Monster::GetMoveResult() const {
 	return moveResult;
 }
 
@@ -447,7 +446,7 @@ void idPhysics_Monster::UseVelocityMove( bool force ) {
 idPhysics_Monster::EnableImpact
 ================
 */
-void idPhysics_Monster::EnableImpact( void ) {
+void idPhysics_Monster::EnableImpact() {
 	noImpact = false;
 }
 
@@ -456,7 +455,7 @@ void idPhysics_Monster::EnableImpact( void ) {
 idPhysics_Monster::DisableImpact
 ================
 */
-void idPhysics_Monster::DisableImpact( void ) {
+void idPhysics_Monster::DisableImpact() {
 	noImpact = true;
 }
 
@@ -473,7 +472,7 @@ bool idPhysics_Monster::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	timeStep = MS2SEC( timeStepMSec );
 
 	moveResult = MM_OK;
-	blockingEntity = NULL;
+	blockingEntity = nullptr;
 	oldOrigin = current.origin;
 
 	// if bound to a master
@@ -581,7 +580,7 @@ void idPhysics_Monster::UpdateTime( int endTimeMSec ) {}
 idPhysics_Monster::GetTime
 ================
 */
-int idPhysics_Monster::GetTime( void ) const {
+int idPhysics_Monster::GetTime() const {
 	return gameLocal.time;
 }
 
@@ -617,7 +616,7 @@ void idPhysics_Monster::ApplyImpulse(
 idPhysics_Monster::IsAtRest
 ================
 */
-bool idPhysics_Monster::IsAtRest( void ) const {
+bool idPhysics_Monster::IsAtRest() const {
 	return current.atRest >= 0;
 }
 
@@ -626,7 +625,7 @@ bool idPhysics_Monster::IsAtRest( void ) const {
 idPhysics_Monster::GetRestStartTime
 ================
 */
-int idPhysics_Monster::GetRestStartTime( void ) const {
+int idPhysics_Monster::GetRestStartTime() const {
 	return current.atRest;
 }
 
@@ -635,7 +634,7 @@ int idPhysics_Monster::GetRestStartTime( void ) const {
 idPhysics_Monster::SaveState
 ================
 */
-void idPhysics_Monster::SaveState( void ) {
+void idPhysics_Monster::SaveState() {
 	saved = current;
 }
 
@@ -644,7 +643,7 @@ void idPhysics_Monster::SaveState( void ) {
 idPhysics_Monster::RestoreState
 ================
 */
-void idPhysics_Monster::RestoreState( void ) {
+void idPhysics_Monster::RestoreState() {
 	current = saved;
 
 	clipModel->Link(
@@ -781,7 +780,7 @@ void idPhysics_Monster::SetMaster( idEntity *master, const bool orientated ) {
 		ClearContacts();
 	} else {
 		if ( masterEntity ) {
-			masterEntity = NULL;
+			masterEntity = nullptr;
 			Activate();
 		}
 	}

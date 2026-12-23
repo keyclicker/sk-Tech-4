@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MODELDECAL_H__
-#define __MODELDECAL_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -52,7 +51,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 const int NUM_DECAL_BOUNDING_PLANES = 6;
 
-typedef struct decalProjectionInfo_s {
+struct decalProjectionInfo_t {
 	idVec3            projectionOrigin;
 	idBounds          projectionBounds;
 	idPlane           boundingPlanes[6];
@@ -63,14 +62,14 @@ typedef struct decalProjectionInfo_s {
 	float             fadeDepth;
 	int               startTime;
 	bool              force;
-} decalProjectionInfo_t;
+};
 
 class idRenderModelDecal {
 public:
-	idRenderModelDecal( void );
-	~idRenderModelDecal( void );
+	idRenderModelDecal();
+	~idRenderModelDecal() = default;
 
-	static idRenderModelDecal *Alloc( void );
+	static idRenderModelDecal *Alloc();
 	static void Free( idRenderModelDecal *decal );
 
 	// Creates decal projection info.
@@ -94,10 +93,10 @@ public:
 
 	// Updates the vertex colors, removing any faded indexes,
 	// then copy the verts to temporary vertex cache and adds a drawSurf.
-	void AddDecalDrawSurf( struct viewEntity_s *space );
+	void AddDecalDrawSurf( struct viewEntity_t *space );
 
 	// Returns the next decal in the chain.
-	idRenderModelDecal *Next( void ) const { return nextDecal; }
+	idRenderModelDecal *Next() const { return nextDecal; }
 
 	void ReadFromDemoFile( class idDemoFile *f );
 	void WriteToDemoFile( class idDemoFile *f ) const;
@@ -128,5 +127,3 @@ private:
 		const idMaterial *decalMaterial, const idPlane fadePlanes[2],
 		float fadeDepth, int startTime );
 };
-
-#endif /* !__MODELDECAL_H__ */

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -182,8 +181,8 @@ imageFormat_t idImage::SelectFormat( const byte **dataPtrs, int numDataPtrs,
 
 	// catch normal maps first
 	if ( minimumDepth == TD_BUMP ) {
-		if ( globalImages->image_useCompression.GetBool()
-			&& globalImages->image_useNormalCompression.GetInteger()
+		if ( idImageManager::image_useCompression.GetBool()
+			&& idImageManager::image_useNormalCompression.GetInteger()
 			&& glConfig.textureCompressionAvailable ) {
 			// the rxgb format produces really good quality for medium settings
 			return imageFormat_t::BC3;
@@ -194,7 +193,7 @@ imageFormat_t idImage::SelectFormat( const byte **dataPtrs, int numDataPtrs,
 	}
 
 	// allow a complete override of image compression with a cvar
-	if ( !globalImages->image_useCompression.GetBool() ) {
+	if ( !idImageManager::image_useCompression.GetBool() ) {
 		minimumDepth = TD_HIGH_QUALITY;
 	}
 
@@ -225,7 +224,7 @@ imageFormat_t idImage::SelectFormat( const byte **dataPtrs, int numDataPtrs,
 	// there will probably be some drivers that don't
 	// correctly handle the intensity/alpha/luminance/luminance+alpha
 	// formats, so provide a fallback that only uses the rgb/rgba formats
-	if ( !globalImages->image_useAllFormats.GetBool() ) {
+	if ( !idImageManager::image_useAllFormats.GetBool() ) {
 		// pretend rgb is varying and inconsistant, which
 		// prevents any of the more compact forms
 		rgbDiffer = 1;
@@ -252,16 +251,6 @@ imageFormat_t idImage::SelectFormat( const byte **dataPtrs, int numDataPtrs,
 		}
 		return imageFormat_t::I8; // single byte for all channels
 	}
-
-#if 0
-	// we don't support alpha textures any more, because there
-	// is a discrepancy in the definition of TEX_ENV_COMBINE that
-	// causes them to be treated as 0 0 0 A, instead of 1 1 1 A as
-	// normal texture modulation treats them
-	if ( rgbAnd == 255 ) {
-		return imageFormat_t::A8;		// single byte, only alpha
-	}
-#endif
 
 	if ( minimumDepth == TD_HIGH_QUALITY ) {
 		return imageFormat_t::RGBA8; // four bytes
@@ -311,20 +300,21 @@ void idImage::GetDownsize( int &scaled_width, int &scaled_height ) const {
 
 	// perform optional picmip operation to save texture memory
 	if ( depth == TD_SPECULAR
-		&& globalImages->image_downSizeSpecular.GetInteger() ) {
-		size = globalImages->image_downSizeSpecularLimit.GetInteger();
+		&& idImageManager::image_downSizeSpecular.GetInteger() ) {
+		size = idImageManager::image_downSizeSpecularLimit.GetInteger();
 		if ( size == 0 ) {
 			size = 64;
 		}
 	} else if ( depth == TD_BUMP
-		&& globalImages->image_downSizeBump.GetInteger() ) {
-		size = globalImages->image_downSizeBumpLimit.GetInteger();
+		&& idImageManager::image_downSizeBump.GetInteger() ) {
+		size = idImageManager::image_downSizeBumpLimit.GetInteger();
 		if ( size == 0 ) {
 			size = 64;
 		}
-	} else if ( ( allowDownSize || globalImages->image_forceDownSize.GetBool() )
-		&& globalImages->image_downSize.GetInteger() ) {
-		size = globalImages->image_downSizeLimit.GetInteger();
+	} else if ( ( allowDownSize
+					|| idImageManager::image_forceDownSize.GetBool() )
+		&& idImageManager::image_downSize.GetInteger() ) {
+		size = idImageManager::image_downSizeLimit.GetInteger();
 		if ( size == 0 ) {
 			size = 256;
 		}
@@ -431,7 +421,7 @@ void idImage::GenerateImage( const byte *pic, int width, int height,
 	// Optionally modify our width/height based on options/hardware
 	GetDownsize( scaled_width, scaled_height );
 
-	scaledBuffer = NULL;
+	scaledBuffer = nullptr;
 
 	// select proper format before we resample
 	format = SelectFormat( &pic, 1, width, height, depth, &isMonochrome );
@@ -488,21 +478,21 @@ void idImage::GenerateImage( const byte *pic, int width, int height,
 
 		rgba[0] = rgba[1] = rgba[2] = 0;
 		rgba[3] = 255;
-		R_SetBorderTexels( (byte *)scaledBuffer, width, height, rgba );
+		R_SetBorderTexels( scaledBuffer, width, height, rgba );
 	}
 	if ( repeat == TR_CLAMP_TO_ZERO_ALPHA ) {
 		byte rgba[4];
 
 		rgba[0] = rgba[1] = rgba[2] = 255;
 		rgba[3] = 0;
-		R_SetBorderTexels( (byte *)scaledBuffer, width, height, rgba );
+		R_SetBorderTexels( scaledBuffer, width, height, rgba );
 	}
 
-	if ( generatorFunction == NULL
+	if ( generatorFunction == nullptr
 		&& ( ( depth == TD_BUMP
-				 && globalImages->image_writeNormalTGA.GetBool() )
+				 && idImageManager::image_writeNormalTGA.GetBool() )
 			|| ( depth != TD_BUMP
-				&& globalImages->image_writeTGA.GetBool() ) ) ) {
+				&& idImageManager::image_writeTGA.GetBool() ) ) ) {
 		// Optionally write out the texture to a .tga
 		char filename[MAX_IMAGE_NAME];
 		ImageProgramStringToCompressedFileName( imgName, filename );
@@ -576,9 +566,9 @@ void idImage::GenerateImage( const byte *pic, int width, int height,
 		// Changing the color doesn't help with lumminance/alpha/intensity
 		// formats...
 		if ( depth == TD_DIFFUSE
-			&& globalImages->image_colorMipLevels.GetBool() ) {
-			R_BlendOverTexture( (byte *)scaledBuffer,
-				scaled_width * scaled_height, mipBlendColors[miplevel] );
+			&& idImageManager::image_colorMipLevels.GetBool() ) {
+			R_BlendOverTexture( scaledBuffer, scaled_width * scaled_height,
+				mipBlendColors[miplevel] );
 		}
 
 		levels.Append( { scaledBuffer, scaled_width * scaled_height * 4 } );
@@ -793,8 +783,8 @@ versions of everything to speed future load times.
 void idImage::WritePrecompressedImage() {
 	// Always write the precompressed image if we're making a build
 	if ( !com_makingBuild.GetBool() ) {
-		if ( !globalImages->image_writePrecompressedTextures.GetBool()
-			|| !globalImages->image_usePrecompressedTextures.GetBool() ) {
+		if ( !idImageManager::image_writePrecompressedTextures.GetBool()
+			|| !idImageManager::image_usePrecompressedTextures.GetBool() ) {
 			return;
 		}
 	}
@@ -831,7 +821,7 @@ void idImage::WritePrecompressedImage() {
 			}
 	}
 
-	if ( globalImages->image_useOffLineCompression.GetBool() && compressed ) {
+	if ( idImageManager::image_useOffLineCompression.GetBool() && compressed ) {
 		idStr outFile =
 			fileSystem->RelativePathToOSPath( filename, "fs_basepath" );
 		idStr inFile = outFile;
@@ -925,7 +915,7 @@ void idImage::WritePrecompressedImage() {
 	}
 
 	idFile *f = fileSystem->OpenFileWrite( filename );
-	if ( f == NULL ) {
+	if ( f == nullptr ) {
 		common->Warning(
 			"Could not open %s trying to write precompressed image", filename );
 		return;
@@ -1000,7 +990,7 @@ bool idImage::ShouldImageBePartialCached() {
 		return false;
 	}
 
-	if ( !globalImages->image_useCache.GetBool() ) {
+	if ( !idImageManager::image_useCache.GetBool() ) {
 		return false;
 	}
 
@@ -1009,7 +999,7 @@ bool idImage::ShouldImageBePartialCached() {
 		return false;
 	}
 
-	if ( globalImages->image_cacheMinK.GetInteger() <= 0 ) {
+	if ( idImageManager::image_cacheMinK.GetInteger() <= 0 ) {
 		return false;
 	}
 
@@ -1022,7 +1012,7 @@ bool idImage::ShouldImageBePartialCached() {
 	ImageProgramStringToCompressedFileName( imgName, filename );
 
 	// get the file timestamp
-	fileSystem->ReadFile( filename, NULL, &timestamp );
+	fileSystem->ReadFile( filename, nullptr, &timestamp );
 
 	if ( timestamp == FILE_NOT_FOUND_TIMESTAMP ) {
 		return false;
@@ -1039,7 +1029,7 @@ bool idImage::ShouldImageBePartialCached() {
 	int len = f->Length();
 	fileSystem->CloseFile( f );
 
-	if ( len <= globalImages->image_cacheMinK.GetInteger() * 1024 ) {
+	if ( len <= idImageManager::image_cacheMinK.GetInteger() * 1024 ) {
 		return false;
 	}
 
@@ -1059,16 +1049,15 @@ bool idImage::CheckPrecompressedImage( bool fullLoad ) {
 		return false;
 	}
 
-// ( _D3XP had disabled ) - Allow grabbing of DDS's from original Doom pak files
-#if 1
-	// if we are doing a copyFiles, make sure the original images are referenced
+	// ( _D3XP had disabled ) - Allow grabbing of DDS's from original Doom pak
+	// files if we are doing a copyFiles, make sure the original images are
+	// referenced
 	if ( fileSystem->PerformingCopyFiles() ) {
 		return false;
 	}
-#endif
 
 	if ( depth == TD_BUMP
-		&& !globalImages->image_useNormalCompression.GetInteger() ) {
+		&& !idImageManager::image_useNormalCompression.GetInteger() ) {
 		return false;
 	}
 
@@ -1083,7 +1072,7 @@ bool idImage::CheckPrecompressedImage( bool fullLoad ) {
 
 	// get the file timestamp
 	ID_TIME_T precompTimestamp;
-	fileSystem->ReadFile( filename, NULL, &precompTimestamp );
+	fileSystem->ReadFile( filename, nullptr, &precompTimestamp );
 
 	if ( precompTimestamp == FILE_NOT_FOUND_TIMESTAMP ) {
 		return false;
@@ -1112,17 +1101,8 @@ bool idImage::CheckPrecompressedImage( bool fullLoad ) {
 		return false;
 	}
 
-// DG: no idea what this was exactly meant to achieve, but it's definitely a bad
-// idea:
-#if 0
-	//     we might try to load the lower mipmap levels of the image, but we'd still have
-	//     to load the whole .dds file first.
-	//     What's even weirder: idImage::ShouldImageBePartiallyCached() returns false
-	//     if the file size is LESS THAN image_cacheMinK * 1024...
-	if ( !fullLoad && len > globalImages->image_cacheMinK.GetInteger() * 1024 ) {
-		len = globalImages->image_cacheMinK.GetInteger() * 1024;
-	}
-#endif
+	// DG: no idea what this was exactly meant to achieve, but it's definitely a
+	// bad idea:
 
 	byte *data = (byte *)R_StaticAlloc( len );
 
@@ -1365,7 +1345,7 @@ void idImage::ActuallyLoadImage(
 		// we don't check for pre-compressed cube images currently
 		R_LoadCubeImages( imgName, cubeFiles, pics, &width, &timestamp );
 
-		if ( pics[0] == NULL ) {
+		if ( pics[0] == nullptr ) {
 			common->Warning( "Couldn't load cube image: %s", imgName.c_str() );
 			MakeDefault();
 			return;
@@ -1384,7 +1364,7 @@ void idImage::ActuallyLoadImage(
 		// see if we have a pre-generated image file that is
 		// already image processed and compressed
 		if ( checkForPrecompressed
-			&& globalImages->image_usePrecompressedTextures.GetBool() ) {
+			&& idImageManager::image_usePrecompressedTextures.GetBool() ) {
 			if ( CheckPrecompressedImage( true ) ) {
 				// we got the precompressed image
 				return;
@@ -1395,7 +1375,7 @@ void idImage::ActuallyLoadImage(
 		R_LoadImageProgram(
 			imgName, &pic, &width, &height, &timestamp, &depth );
 
-		if ( pic == NULL ) {
+		if ( pic == nullptr ) {
 			common->Warning( "Couldn't load image: %s", imgName.c_str() );
 			MakeDefault();
 			return;
@@ -1443,7 +1423,7 @@ void idImage::PurgeImage() {
 	if ( backendImage ) {
 		// this should be the ONLY place it is ever called!
 		backend->FreeImage( backendImage );
-		backendImage = NULL;
+		backendImage = nullptr;
 	}
 }
 

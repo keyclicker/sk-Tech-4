@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "gl_local.h"
 
@@ -75,7 +74,7 @@ R_CheckRequiredExtensions
 The ARB2 path is the only one, so a driver without these is of no use
 ==================
 */
-static void R_CheckRequiredExtensions( void ) {
+static void R_CheckRequiredExtensions() {
 	static const char *required[] = {
 		"GL_ARB_multitexture",
 		"GL_ARB_texture_env_combine",
@@ -137,7 +136,7 @@ static void R_CheckRequiredExtensions( void ) {
 R_CheckOptionalExtensions
 ==================
 */
-static void R_CheckOptionalExtensions( void ) {
+static void R_CheckOptionalExtensions() {
 	const float glVersion = atof( glConfig.version_string );
 
 	// GL_ARB_texture_compression + GL_S3_s3tc
@@ -195,7 +194,7 @@ static void R_CheckOptionalExtensions( void ) {
 GL_CheckErrors
 ==================
 */
-void GL_CheckErrors( void ) {
+void GL_CheckErrors() {
 	int  err;
 	char s[64];
 	int  i;

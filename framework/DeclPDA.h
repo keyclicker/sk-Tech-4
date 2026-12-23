@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __DECLPDA_H__
-#define __DECLPDA_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -45,14 +44,14 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idDeclEmail : public idDecl {
 public:
-	idDeclEmail() {}
+	idDeclEmail() = default;
 
-	virtual size_t Size( void ) const;
-	virtual const char *DefaultDefinition( void ) const;
-	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
-	virtual void Print( void ) const;
-	virtual void List( void ) const;
+	size_t Size() const override;
+	const char *DefaultDefinition() const override;
+	bool Parse( const char *text, const int textLength ) override;
+	void FreeData() override;
+	void Print() const override;
+	void List() const override;
 
 	const char *GetFrom() const { return from; }
 	const char *GetBody() const { return text; }
@@ -72,14 +71,14 @@ private:
 
 class idDeclVideo : public idDecl {
 public:
-	idDeclVideo() {};
+	idDeclVideo() = default;
 
-	virtual size_t Size( void ) const;
-	virtual const char *DefaultDefinition( void ) const;
-	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
-	virtual void Print( void ) const;
-	virtual void List( void ) const;
+	size_t Size() const override;
+	const char *DefaultDefinition() const override;
+	bool Parse( const char *text, const int textLength ) override;
+	void FreeData() override;
+	void Print() const override;
+	void List() const override;
 
 	const char *GetRoq() const { return video; }
 	const char *GetWave() const { return audio; }
@@ -97,14 +96,14 @@ private:
 
 class idDeclAudio : public idDecl {
 public:
-	idDeclAudio() {};
+	idDeclAudio() = default;
 
-	virtual size_t Size( void ) const;
-	virtual const char *DefaultDefinition( void ) const;
-	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
-	virtual void Print( void ) const;
-	virtual void List( void ) const;
+	size_t Size() const override;
+	const char *DefaultDefinition() const override;
+	bool Parse( const char *text, const int textLength ) override;
+	void FreeData() override;
+	void Print() const override;
+	void List() const override;
 
 	const char *GetAudioName() const { return audioName; }
 	const char *GetWave() const { return audio; }
@@ -122,21 +121,21 @@ class idDeclPDA : public idDecl {
 public:
 	idDeclPDA() { originalEmails = originalVideos = 0; };
 
-	virtual size_t Size( void ) const;
-	virtual const char *DefaultDefinition( void ) const;
-	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
-	virtual void Print( void ) const;
-	virtual void List( void ) const;
+	size_t Size() const override;
+	const char *DefaultDefinition() const override;
+	bool Parse( const char *text, const int textLength ) override;
+	void FreeData() override;
+	void Print() const override;
+	void List() const override;
 
 	virtual void AddVideo( const char *name, bool unique = true ) const;
 	virtual void AddAudio( const char *name, bool unique = true ) const;
 	virtual void AddEmail( const char *name, bool unique = true ) const;
 	virtual void RemoveAddedEmailsAndVideos() const;
 
-	virtual const int GetNumVideos() const;
-	virtual const int GetNumAudios() const;
-	virtual const int GetNumEmails() const;
+	virtual int GetNumVideos() const;
+	virtual int GetNumAudios() const;
+	virtual int GetNumEmails() const;
 	virtual const idDeclVideo *GetVideoByIndex( int index ) const;
 	virtual const idDeclAudio *GetAudioByIndex( int index ) const;
 	virtual const idDeclEmail *GetEmailByIndex( int index ) const;
@@ -165,5 +164,3 @@ private:
 	mutable int       originalEmails;
 	mutable int       originalVideos;
 };
-
-#endif /* !__DECLPDA_H__ */

@@ -33,14 +33,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 /*
 =============
 idDrawVert::Normalize
 =============
 */
-void idDrawVert::Normalize( void ) {
+void idDrawVert::Normalize() {
 	normal.Normalize();
 	tangents[1].Cross( normal, tangents[0] );
 	tangents[1].Normalize();

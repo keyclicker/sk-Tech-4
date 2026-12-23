@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "precompiled.h"
-#pragma hdrstop
 
 /*
 ==============================================================================
@@ -51,8 +50,8 @@ idBitMsg::idBitMsg
 ================
 */
 idBitMsg::idBitMsg() {
-	writeData = NULL;
-	readData = NULL;
+	writeData = nullptr;
+	readData = nullptr;
 	maxSize = 0;
 	curSize = 0;
 	writeBit = 0;
@@ -329,11 +328,11 @@ bool idBitMsg::WriteDeltaDict( const idDict &dict, const idDict *base ) {
 	const idKeyValue *kv, *basekv;
 	bool              changed = false;
 
-	if ( base != NULL ) {
+	if ( base != nullptr ) {
 		for ( i = 0; i < dict.GetNumKeyVals(); i++ ) {
 			kv = dict.GetKeyVal( i );
 			basekv = base->FindKey( kv->GetKey() );
-			if ( basekv == NULL
+			if ( basekv == nullptr
 				|| basekv->GetValue().Icmp( kv->GetValue() ) != 0 ) {
 				WriteString( kv->GetKey() );
 				WriteString( kv->GetValue() );
@@ -346,7 +345,7 @@ bool idBitMsg::WriteDeltaDict( const idDict &dict, const idDict *base ) {
 		for ( i = 0; i < base->GetNumKeyVals(); i++ ) {
 			basekv = base->GetKeyVal( i );
 			kv = dict.FindKey( basekv->GetKey() );
-			if ( kv == NULL ) {
+			if ( kv == nullptr ) {
 				WriteString( basekv->GetKey() );
 				changed = true;
 			}
@@ -445,7 +444,7 @@ int idBitMsg::ReadString( char *buffer, int bufferSize ) const {
 
 	ReadByteAlign();
 	l = 0;
-	while ( 1 ) {
+	while ( true ) {
 		c = ReadByte();
 		if ( c <= 0 || c >= 255 ) {
 			break;
@@ -579,7 +578,7 @@ bool idBitMsg::ReadDeltaDict( idDict &dict, const idDict *base ) const {
 	char value[MAX_STRING_CHARS];
 	bool changed = false;
 
-	if ( base != NULL ) {
+	if ( base != nullptr ) {
 		dict = *base;
 	} else {
 		dict.Clear();
@@ -846,15 +845,15 @@ idBitMsgDelta::WriteDict
 */
 void idBitMsgDelta::WriteDict( const idDict &dict ) {
 	if ( newBase ) {
-		newBase->WriteDeltaDict( dict, NULL );
+		newBase->WriteDeltaDict( dict, nullptr );
 	}
 
 	if ( !base ) {
-		writeDelta->WriteDeltaDict( dict, NULL );
+		writeDelta->WriteDeltaDict( dict, nullptr );
 		changed = true;
 	} else {
 		idDict baseDict;
-		base->ReadDeltaDict( baseDict, NULL );
+		base->ReadDeltaDict( baseDict, nullptr );
 		changed = writeDelta->WriteDeltaDict( dict, &baseDict );
 	}
 }
@@ -992,11 +991,11 @@ idBitMsgDelta::ReadDict
 */
 void idBitMsgDelta::ReadDict( idDict &dict ) {
 	if ( !base ) {
-		readDelta->ReadDeltaDict( dict, NULL );
+		readDelta->ReadDeltaDict( dict, nullptr );
 		changed = true;
 	} else {
 		idDict baseDict;
-		base->ReadDeltaDict( baseDict, NULL );
+		base->ReadDeltaDict( baseDict, nullptr );
 		if ( !readDelta ) {
 			dict = baseDict;
 		} else {
@@ -1005,7 +1004,7 @@ void idBitMsgDelta::ReadDict( idDict &dict ) {
 	}
 
 	if ( newBase ) {
-		newBase->WriteDeltaDict( dict, NULL );
+		newBase->WriteDeltaDict( dict, nullptr );
 	}
 }
 

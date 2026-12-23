@@ -31,32 +31,29 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __BINDWINDOW_H
-#define __BINDWINDOW_H
+#pragma once
 
 class idUserInterfaceLocal;
 class idBindWindow : public idWindow {
 public:
 	idBindWindow( idUserInterfaceLocal *gui );
 	idBindWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
-	virtual ~idBindWindow();
+	~idBindWindow() override;
 
-	virtual const char *HandleEvent(
-		const sysEvent_t *event, bool *updateVisuals );
-	virtual void PostParse();
-	virtual void Draw( int time, float x, float y );
-	virtual size_t Allocated() { return idWindow::Allocated(); };
+	const char *HandleEvent(
+		const sysEvent_t *event, bool *updateVisuals ) override;
+	void PostParse() override;
+	void Draw( int time, float x, float y ) override;
+	size_t Allocated() override { return idWindow::Allocated(); };
 	//
 	//
-	virtual idWinVar *GetWinVarByName(
-		const char *_name, bool winLookup = false, drawWin_t **owner = NULL );
+	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
+		drawWin_t **owner = nullptr ) override;
 	//
-	virtual void Activate( bool activate, idStr &act );
+	void Activate( bool activate, idStr &act ) override;
 
 private:
 	void CommonInit();
 	idWinStr bindName;
 	bool     waitingOnKey;
 };
-
-#endif // __BINDWINDOW_H

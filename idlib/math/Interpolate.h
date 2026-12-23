@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MATH_INTERPOLATE_H__
-#define __MATH_INTERPOLATE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -60,11 +59,11 @@ public:
 	type GetCurrentValue( float time ) const;
 	bool IsDone( float time ) const { return ( time >= startTime + duration ); }
 
-	float GetStartTime( void ) const { return startTime; }
-	float GetEndTime( void ) const { return startTime + duration; }
-	float GetDuration( void ) const { return duration; }
-	const type &GetStartValue( void ) const { return startValue; }
-	const type &GetEndValue( void ) const { return endValue; }
+	float GetStartTime() const { return startTime; }
+	float GetEndTime() const { return startTime + duration; }
+	float GetDuration() const { return duration; }
+	const type &GetStartValue() const { return startValue; }
+	const type &GetEndValue() const { return endValue; }
 
 private:
 	float         startTime;
@@ -121,7 +120,7 @@ ID_INLINE type idInterpolate<type>::GetCurrentValue( float time ) const {
 			currentValue = endValue;
 		} else {
 			currentValue = startValue
-				+ ( endValue - startValue ) * ( (float)deltaTime / duration );
+				+ ( endValue - startValue ) * ( deltaTime / duration );
 		}
 	}
 	return currentValue;
@@ -163,17 +162,15 @@ public:
 		return ( time >= startTime + accelTime + linearTime + decelTime );
 	}
 
-	float GetStartTime( void ) const { return startTime; }
-	float GetEndTime( void ) const {
+	float GetStartTime() const { return startTime; }
+	float GetEndTime() const {
 		return startTime + accelTime + linearTime + decelTime;
 	}
-	float GetDuration( void ) const {
-		return accelTime + linearTime + decelTime;
-	}
-	float GetAcceleration( void ) const { return accelTime; }
-	float GetDeceleration( void ) const { return decelTime; }
-	const type &GetStartValue( void ) const { return startValue; }
-	const type &GetEndValue( void ) const { return endValue; }
+	float GetDuration() const { return accelTime + linearTime + decelTime; }
+	float GetAcceleration() const { return accelTime; }
+	float GetDeceleration() const { return decelTime; }
+	const type &GetStartValue() const { return startValue; }
+	const type &GetEndValue() const { return endValue; }
 
 private:
 	float                       startTime;
@@ -184,7 +181,7 @@ private:
 	type                        endValue;
 	mutable idExtrapolate<type> extrapolate;
 
-	void Invalidate( void );
+	void Invalidate();
 	void SetPhase( float time ) const;
 };
 
@@ -229,7 +226,7 @@ ID_INLINE void idInterpolateAccelDecelLinear<type>::Init( const float startTime,
 	this->linearTime = duration - this->accelTime - this->decelTime;
 	speed = ( endValue - startValue )
 		* ( 1000.0f
-			/ ( (float)this->linearTime
+			/ ( this->linearTime
 				+ ( this->accelTime + this->decelTime ) * 0.5f ) );
 
 	if ( this->accelTime ) {
@@ -250,7 +247,7 @@ idInterpolateAccelDecelLinear::Invalidate
 ====================
 */
 template<class type>
-ID_INLINE void idInterpolateAccelDecelLinear<type>::Invalidate( void ) {
+ID_INLINE void idInterpolateAccelDecelLinear<type>::Invalidate() {
 	extrapolate.Init( 0, 0, extrapolate.GetStartValue(),
 		extrapolate.GetBaseSpeed(), extrapolate.GetSpeed(),
 		EXTRAPOLATION_NONE );
@@ -353,17 +350,15 @@ public:
 		return ( time >= startTime + accelTime + linearTime + decelTime );
 	}
 
-	float GetStartTime( void ) const { return startTime; }
-	float GetEndTime( void ) const {
+	float GetStartTime() const { return startTime; }
+	float GetEndTime() const {
 		return startTime + accelTime + linearTime + decelTime;
 	}
-	float GetDuration( void ) const {
-		return accelTime + linearTime + decelTime;
-	}
-	float GetAcceleration( void ) const { return accelTime; }
-	float GetDeceleration( void ) const { return decelTime; }
-	const type &GetStartValue( void ) const { return startValue; }
-	const type &GetEndValue( void ) const { return endValue; }
+	float GetDuration() const { return accelTime + linearTime + decelTime; }
+	float GetAcceleration() const { return accelTime; }
+	float GetDeceleration() const { return decelTime; }
+	const type &GetStartValue() const { return startValue; }
+	const type &GetEndValue() const { return endValue; }
 
 private:
 	float                       startTime;
@@ -374,7 +369,7 @@ private:
 	type                        endValue;
 	mutable idExtrapolate<type> extrapolate;
 
-	void Invalidate( void );
+	void Invalidate();
 	void SetPhase( float time ) const;
 };
 
@@ -419,7 +414,7 @@ ID_INLINE void idInterpolateAccelDecelSine<type>::Init( const float startTime,
 	this->linearTime = duration - this->accelTime - this->decelTime;
 	speed = ( endValue - startValue )
 		* ( 1000.0f
-			/ ( (float)this->linearTime
+			/ ( this->linearTime
 				+ ( this->accelTime + this->decelTime )
 					* idMath::SQRT_1OVER2 ) );
 
@@ -441,7 +436,7 @@ idInterpolateAccelDecelSine::Invalidate
 ====================
 */
 template<class type>
-ID_INLINE void idInterpolateAccelDecelSine<type>::Invalidate( void ) {
+ID_INLINE void idInterpolateAccelDecelSine<type>::Invalidate() {
 	extrapolate.Init( 0, 0, extrapolate.GetStartValue(),
 		extrapolate.GetBaseSpeed(), extrapolate.GetSpeed(),
 		EXTRAPOLATION_NONE );
@@ -507,5 +502,3 @@ ID_INLINE type idInterpolateAccelDecelSine<type>::GetCurrentSpeed(
 	SetPhase( time );
 	return extrapolate.GetCurrentSpeed( time );
 }
-
-#endif /* !__MATH_INTERPOLATE_H__ */

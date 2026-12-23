@@ -38,7 +38,6 @@ Invisible entities that affect other entities or the world when activated.
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -242,7 +241,7 @@ void idTarget_WaitForButton::Event_Activate( idEntity *activator ) {
 idTarget_WaitForButton::Think
 ================
 */
-void idTarget_WaitForButton::Think( void ) {
+void idTarget_WaitForButton::Think() {
 	idPlayer *player;
 
 	if ( thinkFlags & TH_THINK ) {
@@ -389,7 +388,7 @@ END_CLASS
 idTarget_FadeEntity::idTarget_FadeEntity
 ================
 */
-idTarget_FadeEntity::idTarget_FadeEntity( void ) {
+idTarget_FadeEntity::idTarget_FadeEntity() {
 	fadeFrom.Zero();
 	fadeStart = 0;
 	fadeEnd = 0;
@@ -452,7 +451,7 @@ void idTarget_FadeEntity::Event_Activate( idEntity *activator ) {
 idTarget_FadeEntity::Think
 ================
 */
-void idTarget_FadeEntity::Think( void ) {
+void idTarget_FadeEntity::Think() {
 	int       i;
 	idEntity *ent;
 	idVec4    color;
@@ -587,7 +586,7 @@ END_CLASS
 idTarget_Give::Spawn
 ================
 */
-void idTarget_Give::Spawn( void ) {
+void idTarget_Give::Spawn() {
 	if ( spawnArgs.GetBool( "onSpawn" ) ) {
 		PostEventMS( &EV_Activate, 50 );
 	}
@@ -606,7 +605,7 @@ void idTarget_Give::Event_Activate( idEntity *activator ) {
 	static int giveNum = 0;
 	idPlayer  *player = gameLocal.GetLocalPlayer();
 	if ( player ) {
-		const idKeyValue *kv = spawnArgs.MatchPrefix( "item", NULL );
+		const idKeyValue *kv = spawnArgs.MatchPrefix( "item", nullptr );
 		while ( kv ) {
 			const idDict *dict =
 				gameLocal.FindEntityDefDict( kv->GetValue(), false );
@@ -614,7 +613,7 @@ void idTarget_Give::Event_Activate( idEntity *activator ) {
 				idDict d2;
 				d2.Copy( *dict );
 				d2.Set( "name", va( "givenitem_%i", giveNum++ ) );
-				idEntity *ent = NULL;
+				idEntity *ent = nullptr;
 				if ( gameLocal.SpawnEntityDef( d2, &ent ) && ent
 					&& ent->IsType( idItem::Type ) ) {
 					idItem *item = static_cast<idItem *>( ent );
@@ -643,7 +642,7 @@ END_CLASS
 idTarget_GiveEmail::Spawn
 ================
 */
-void idTarget_GiveEmail::Spawn( void ) {}
+void idTarget_GiveEmail::Spawn() {}
 
 /*
 ================
@@ -678,11 +677,11 @@ END_CLASS
 idTarget_SetModel::Spawn
 ================
 */
-void idTarget_SetModel::Spawn( void ) {
+void idTarget_SetModel::Spawn() {
 	const char *model;
 
 	model = spawnArgs.GetString( "newmodel" );
-	if ( declManager->FindType( DECL_MODELDEF, model, false ) == NULL ) {
+	if ( declManager->FindType( DECL_MODELDEF, model, false ) == nullptr ) {
 		// precache the render model
 		renderModelManager->FindModel( model );
 		// precache .cm files only
@@ -730,11 +729,11 @@ END_CLASS
 idTarget_SetInfluence::idTarget_SetInfluence
 ================
 */
-idTarget_SetInfluence::idTarget_SetInfluence( void ) {
+idTarget_SetInfluence::idTarget_SetInfluence() {
 	flashIn = 0.0f;
 	flashOut = 0.0f;
 	delay = 0.0f;
-	switchToCamera = NULL;
+	switchToCamera = nullptr;
 	soundFaded = false;
 	restoreOnTrigger = false;
 }
@@ -892,14 +891,16 @@ idTarget_SetInfluence::Event_Flash
 void idTarget_SetInfluence::Event_Flash( float flash, int out ) {
 	idPlayer *player = gameLocal.GetLocalPlayer();
 	player->playerView.Fade( idVec4( 1, 1, 1, 1 ), flash );
-	const idSoundShader *shader = NULL;
+	const idSoundShader *shader = nullptr;
 	if ( !out && flashInSound.Length() ) {
 		shader = declManager->FindSound( flashInSound );
-		player->StartSoundShader( shader, SND_CHANNEL_VOICE, 0, false, NULL );
+		player->StartSoundShader(
+			shader, SND_CHANNEL_VOICE, 0, false, nullptr );
 	} else if ( out && ( flashOutSound.Length() || flashInSound.Length() ) ) {
 		shader = declManager->FindSound(
 			flashOutSound.Length() ? flashOutSound : flashInSound );
-		player->StartSoundShader( shader, SND_CHANNEL_VOICE, 0, false, NULL );
+		player->StartSoundShader(
+			shader, SND_CHANNEL_VOICE, 0, false, nullptr );
 	}
 	PostEventSec( &EV_ClearFlash, flash, flash );
 }
@@ -984,7 +985,7 @@ void idTarget_SetInfluence::Event_GatherEntities() {
 	}
 	idStr temp;
 	temp = spawnArgs.GetString( "switchToView" );
-	switchToCamera = ( temp.Length() ) ? gameLocal.FindEntity( temp ) : NULL;
+	switchToCamera = ( temp.Length() ) ? gameLocal.FindEntity( temp ) : nullptr;
 }
 
 /*
@@ -1059,7 +1060,7 @@ void idTarget_SetInfluence::Event_Activate( idEntity *activator ) {
 
 	for ( i = 0; i < genericList.Num(); i++ ) {
 		ent = gameLocal.entities[genericList[i]];
-		if ( ent == NULL ) {
+		if ( ent == nullptr ) {
 			continue;
 		}
 		generic = static_cast<idStaticEntity *>( ent );
@@ -1070,7 +1071,7 @@ void idTarget_SetInfluence::Event_Activate( idEntity *activator ) {
 
 	for ( i = 0; i < lightList.Num(); i++ ) {
 		ent = gameLocal.entities[lightList[i]];
-		if ( ent == NULL || !ent->IsType( idLight::Type ) ) {
+		if ( ent == nullptr || !ent->IsType( idLight::Type ) ) {
 			continue;
 		}
 		light = static_cast<idLight *>( ent );
@@ -1087,7 +1088,7 @@ void idTarget_SetInfluence::Event_Activate( idEntity *activator ) {
 
 	for ( i = 0; i < soundList.Num(); i++ ) {
 		ent = gameLocal.entities[soundList[i]];
-		if ( ent == NULL || !ent->IsType( idSound::Type ) ) {
+		if ( ent == nullptr || !ent->IsType( idSound::Type ) ) {
 			continue;
 		}
 		sound = static_cast<idSound *>( ent );
@@ -1095,7 +1096,7 @@ void idTarget_SetInfluence::Event_Activate( idEntity *activator ) {
 		if ( parm && *parm ) {
 			if ( sound->spawnArgs.GetBool( "overlayDemonic" ) ) {
 				sound->StartSound(
-					"snd_demonic", SND_CHANNEL_DEMONIC, 0, false, NULL );
+					"snd_demonic", SND_CHANNEL_DEMONIC, 0, false, nullptr );
 			} else {
 				sound->StopSound( SND_CHANNEL_ANY, false );
 				sound->SetSound( parm );
@@ -1105,7 +1106,7 @@ void idTarget_SetInfluence::Event_Activate( idEntity *activator ) {
 
 	for ( i = 0; i < guiList.Num(); i++ ) {
 		ent = gameLocal.entities[guiList[i]];
-		if ( ent == NULL || ent->GetRenderEntity() == NULL ) {
+		if ( ent == nullptr || ent->GetRenderEntity() == nullptr ) {
 			continue;
 		}
 		update = false;
@@ -1163,7 +1164,7 @@ void idTarget_SetInfluence::Event_Activate( idEntity *activator ) {
 idTarget_SetInfluence::Think
 ================
 */
-void idTarget_SetInfluence::Think( void ) {
+void idTarget_SetInfluence::Think() {
 	if ( thinkFlags & TH_THINK ) {
 		idPlayer *player = gameLocal.GetLocalPlayer();
 		player->SetInfluenceFov( fovSetting.GetCurrentValue( gameLocal.time ) );
@@ -1203,7 +1204,7 @@ void idTarget_SetInfluence::Event_RestoreInfluence() {
 
 	for ( i = 0; i < genericList.Num(); i++ ) {
 		ent = gameLocal.entities[genericList[i]];
-		if ( ent == NULL ) {
+		if ( ent == nullptr ) {
 			continue;
 		}
 		generic = static_cast<idStaticEntity *>( ent );
@@ -1213,7 +1214,7 @@ void idTarget_SetInfluence::Event_RestoreInfluence() {
 
 	for ( i = 0; i < lightList.Num(); i++ ) {
 		ent = gameLocal.entities[lightList[i]];
-		if ( ent == NULL || !ent->IsType( idLight::Type ) ) {
+		if ( ent == nullptr || !ent->IsType( idLight::Type ) ) {
 			continue;
 		}
 		light = static_cast<idLight *>( ent );
@@ -1229,7 +1230,7 @@ void idTarget_SetInfluence::Event_RestoreInfluence() {
 
 	for ( i = 0; i < soundList.Num(); i++ ) {
 		ent = gameLocal.entities[soundList[i]];
-		if ( ent == NULL || !ent->IsType( idSound::Type ) ) {
+		if ( ent == nullptr || !ent->IsType( idSound::Type ) ) {
 			continue;
 		}
 		sound = static_cast<idSound *>( ent );
@@ -1239,7 +1240,7 @@ void idTarget_SetInfluence::Event_RestoreInfluence() {
 
 	for ( i = 0; i < guiList.Num(); i++ ) {
 		ent = gameLocal.entities[guiList[i]];
-		if ( ent == NULL || GetRenderEntity() == NULL ) {
+		if ( ent == nullptr || GetRenderEntity() == nullptr ) {
 			continue;
 		}
 		update = false;
@@ -1263,9 +1264,9 @@ void idTarget_SetInfluence::Event_RestoreInfluence() {
 
 	idPlayer *player = gameLocal.GetLocalPlayer();
 	player->SetInfluenceLevel( 0 );
-	player->SetInfluenceView( NULL, NULL, 0.0f, NULL );
+	player->SetInfluenceView( nullptr, nullptr, 0.0f, nullptr );
 	player->SetInfluenceFov( 0 );
-	gameLocal.SetGlobalMaterial( NULL );
+	gameLocal.SetGlobalMaterial( nullptr );
 	float fadeTime = spawnArgs.GetFloat( "fadeWorldSounds" );
 	if ( fadeTime ) {
 		gameSoundWorld->FadeSoundClasses( 0, 0.0f, fadeTime / 2.0f );
@@ -1320,7 +1321,7 @@ void idTarget_SetKeyVal::Event_Activate( idEntity *activator ) {
 				}
 				kv = spawnArgs.MatchPrefix( "keyval", kv );
 			}
-			ent->UpdateChangeableSpawnArgs( NULL );
+			ent->UpdateChangeableSpawnArgs( nullptr );
 			ent->UpdateVisuals();
 			ent->Present();
 		}
@@ -1392,7 +1393,7 @@ void idTarget_SetFov::Event_Activate( idEntity *activator ) {
 idTarget_SetFov::Think
 ================
 */
-void idTarget_SetFov::Think( void ) {
+void idTarget_SetFov::Think() {
 	if ( thinkFlags & TH_THINK ) {
 		idPlayer *player = gameLocal.GetLocalPlayer();
 		player->SetInfluenceFov( fovSetting.GetCurrentValue( gameLocal.time ) );
@@ -1586,7 +1587,7 @@ END_CLASS
 idTarget_Tip::idTarget_Tip
 ================
 */
-idTarget_Tip::idTarget_Tip( void ) {
+idTarget_Tip::idTarget_Tip() {
 	playerPos.Zero();
 }
 
@@ -1595,7 +1596,7 @@ idTarget_Tip::idTarget_Tip( void ) {
 idTarget_Tip::Spawn
 ================
 */
-void idTarget_Tip::Spawn( void ) {}
+void idTarget_Tip::Spawn() {}
 
 /*
 ================
@@ -1620,7 +1621,7 @@ void idTarget_Tip::Restore( idRestoreGame *savefile ) {
 idTarget_Tip::Event_Activate
 ================
 */
-void idTarget_Tip::Event_GetPlayerPos( void ) {
+void idTarget_Tip::Event_GetPlayerPos() {
 	idPlayer *player = gameLocal.GetLocalPlayer();
 	if ( player ) {
 		playerPos = player->GetPhysics()->GetOrigin();
@@ -1651,7 +1652,7 @@ void idTarget_Tip::Event_Activate( idEntity *activator ) {
 idTarget_Tip::Event_TipOff
 ================
 */
-void idTarget_Tip::Event_TipOff( void ) {
+void idTarget_Tip::Event_TipOff() {
 	idPlayer *player = gameLocal.GetLocalPlayer();
 	if ( player ) {
 		idVec3 v = player->GetPhysics()->GetOrigin() - playerPos;
@@ -1708,7 +1709,7 @@ void idTarget_RemoveWeapons::Event_Activate( idEntity *activator ) {
 	for ( int i = 0; i < gameLocal.numClients; i++ ) {
 		if ( gameLocal.entities[i] ) {
 			idPlayer *player = static_cast<idPlayer *>( gameLocal.entities[i] );
-			const idKeyValue *kv = spawnArgs.MatchPrefix( "weapon", NULL );
+			const idKeyValue *kv = spawnArgs.MatchPrefix( "weapon", nullptr );
 			while ( kv ) {
 				player->RemoveWeapon( kv->GetValue() );
 				kv = spawnArgs.MatchPrefix( "weapon", kv );

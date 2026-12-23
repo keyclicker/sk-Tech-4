@@ -34,11 +34,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
-#ifndef __SND_LOCAL_H__
-#define __SND_LOCAL_H__
+#pragma once
 
 // demo sound commands
-typedef enum {
+enum soundDemoCommand_t {
 	SCMD_STATE, // followed by a load game state
 	SCMD_PLACE_LISTENER,
 	SCMD_ALLOC_EMITTER,
@@ -49,7 +48,7 @@ typedef enum {
 	SCMD_MODIFY,
 	SCMD_STOP,
 	SCMD_FADE
-} soundDemoCommand_t;
+};
 
 const int SOUND_MAX_CHANNELS = 8;
 
@@ -78,7 +77,7 @@ class idSoundWorldLocal;
 ==============================================================================
 */
 
-struct waveformatex_s {
+struct waveformatex_t {
 	word  wFormatTag;      /* format type */
 	word  nChannels;       /* number of channels (i.e. mono, stereo...) */
 	dword nSamplesPerSec;  /* sample rate */
@@ -89,18 +88,14 @@ struct waveformatex_s {
 	                            extra information (after cbSize) */
 } PACKED;
 
-typedef waveformatex_s waveformatex_t;
-
 /* OLD general waveform format structure (information common to all formats) */
-struct waveformat_s {
+struct waveformat_t {
 	word  wFormatTag;      /* format type */
 	word  nChannels;       /* number of channels (i.e. mono, stereo, etc.) */
 	dword nSamplesPerSec;  /* sample rate */
 	dword nAvgBytesPerSec; /* for buffer estimation */
 	word  nBlockAlign;     /* block size of data */
 } PACKED;
-
-typedef waveformat_s waveformat_t;
 
 /* flags for wFormatTag field of WAVEFORMAT */
 enum {
@@ -109,12 +104,10 @@ enum {
 };
 
 /* specific waveform format structure for PCM data */
-struct pcmwaveformat_s {
+struct pcmwaveformat_t {
 	waveformat_t wf;
 	word         wBitsPerSample;
 } PACKED;
-
-typedef pcmwaveformat_s pcmwaveformat_t;
 
 #ifndef mmioFOURCC
 #define mmioFOURCC( ch0, ch1, ch2, ch3 )                   \
@@ -124,7 +117,7 @@ typedef pcmwaveformat_s pcmwaveformat_t;
 
 #define fourcc_riff mmioFOURCC( 'R', 'I', 'F', 'F' )
 
-struct waveformatextensible_s {
+struct waveformatextensible_t {
 	waveformatex_t Format;
 	union {
 		word wValidBitsPerSample; /* bits of precision  */
@@ -136,19 +129,15 @@ struct waveformatextensible_s {
 	int   SubFormat;
 } PACKED;
 
-typedef waveformatextensible_s waveformatextensible_t;
-
-typedef dword fourcc;
+using fourcc = dword;
 
 /* RIFF chunk information data structure */
-struct mminfo_s {
+struct mminfo_t {
 	fourcc ckid;         /* chunk ID */
 	dword  cksize;       /* chunk size */
 	fourcc fccType;      /* form type or list type */
 	dword  dwDataOffset; /* offset of data portion of chunk */
 } PACKED;
-
-typedef mminfo_s mminfo_t;
 
 /*
 ==============================================================================
@@ -160,19 +149,19 @@ idWaveFile
 
 class idWaveFile {
 public:
-	idWaveFile( void );
-	~idWaveFile( void );
+	idWaveFile();
+	~idWaveFile();
 
-	int Open( const char *strFileName, waveformatex_t *pwfx = NULL );
+	int Open( const char *strFileName, waveformatex_t *pwfx = nullptr );
 	int OpenFromMemory(
 		short *pbData, int ulDataSize, waveformatextensible_t *pwfx );
 	int Read( byte *pBuffer, int dwSizeToRead, int *pdwSizeRead );
 	int Seek( int offset );
-	int Close( void );
-	int ResetFile( void );
+	int Close();
+	int ResetFile();
 
-	int GetOutputSize( void ) { return mdwSize; }
-	int GetMemorySize( void ) { return mMemSize; }
+	int GetOutputSize() { return mdwSize; }
+	int GetMemorySize() { return mMemSize; }
 
 	waveformatextensible_t mpwfx; // Pointer to waveformatex structure
 
@@ -194,12 +183,11 @@ private:
 	byte              *oggData; // the encoded file ogg reads from
 	bool               isOgg;
 
-private:
-	int ReadMMIO( void );
+	int ReadMMIO();
 
-	int OpenOGG( const char *strFileName, waveformatex_t *pwfx = NULL );
+	int OpenOGG( const char *strFileName, waveformatex_t *pwfx = nullptr );
 	int ReadOGG( byte *pBuffer, int dwSizeToRead, int *pdwSizeRead );
-	int CloseOGG( void );
+	int CloseOGG();
 };
 
 /*
@@ -214,17 +202,17 @@ class idAudioHardware {
 public:
 	static idAudioHardware *Alloc();
 
-	virtual ~idAudioHardware() {}
+	virtual ~idAudioHardware() = default;
 
 	virtual bool Initialize() = 0;
 
 	// play what is in the mix buffer after everything written before it
-	virtual void Write( void ) = 0;
+	virtual void Write() = 0;
 
-	virtual int GetNumberOfSpeakers( void ) = 0;
+	virtual int GetNumberOfSpeakers() = 0;
 
 	// MIXBUFFER_SAMPLES 16-bit samples per speaker, interleaved
-	virtual short *GetMixBuffer( void ) = 0;
+	virtual short *GetMixBuffer() = 0;
 };
 
 /*
@@ -238,9 +226,9 @@ Encapsulates functionality of a DirectSound buffer.
 class idAudioBuffer {
 public:
 	virtual int Play( dword dwPriority = 0, dword dwFlags = 0 ) = 0;
-	virtual int Stop( void ) = 0;
-	virtual int Reset( void ) = 0;
-	virtual bool IsSoundPlaying( void ) = 0;
+	virtual int Stop() = 0;
+	virtual int Reset() = 0;
+	virtual bool IsSoundPlaying() = 0;
 	virtual void SetVolume( float x ) = 0;
 };
 
@@ -252,12 +240,12 @@ idSoundEmitterLocal
 ==============================================================================
 */
 
-typedef enum {
+enum removeStatus_t {
 	REMOVE_STATUS_INVALID = -1,
 	REMOVE_STATUS_ALIVE = 0,
 	REMOVE_STATUS_WAITSAMPLEFINISHED = 1,
 	REMOVE_STATUS_SAMPLEFINISHED = 2
-} removeStatus_t;
+};
 
 class idSoundFade {
 public:
@@ -285,15 +273,12 @@ protected:
 public:
 	SoundFX() {
 		channel = 0;
-		buffer = NULL;
+		buffer = nullptr;
 		initialized = false;
 		maxlen = 0;
 		memset( continuitySamples, 0, sizeof( float ) * 4 );
 	};
-	virtual ~SoundFX() {
-		if ( buffer )
-			delete buffer;
-	};
+	virtual ~SoundFX() { delete buffer; };
 
 	virtual void Initialize() {};
 	virtual void ProcessSample( float *in, float *out ) = 0;
@@ -320,7 +305,7 @@ public:
 
 class SoundFX_Lowpass : public SoundFX {
 public:
-	virtual void ProcessSample( float *in, float *out );
+	void ProcessSample( float *in, float *out ) override;
 };
 
 class SoundFX_LowpassFast : public SoundFX {
@@ -330,7 +315,7 @@ class SoundFX_LowpassFast : public SoundFX {
 	float b1, b2;
 
 public:
-	virtual void ProcessSample( float *in, float *out );
+	void ProcessSample( float *in, float *out ) override;
 	void SetParms( float p1 = 0, float p2 = 0, float p3 = 0 );
 
 	void Clear() {
@@ -344,8 +329,8 @@ class SoundFX_Comb : public SoundFX {
 	int currentTime;
 
 public:
-	virtual void Initialize();
-	virtual void ProcessSample( float *in, float *out );
+	void Initialize() override;
+	void ProcessSample( float *in, float *out ) override;
 };
 
 class FracTime {
@@ -407,12 +392,12 @@ public:
 
 class idSoundChannel {
 public:
-	idSoundChannel( void );
-	~idSoundChannel( void );
+	idSoundChannel();
+	~idSoundChannel();
 
-	void Clear( void );
-	void Start( void );
-	void Stop( void );
+	void Clear();
+	void Start();
+	void Stop();
 	void GatherChannelSamples(
 		int sampleOffset44k, int sampleCount44k, float *dest ) const;
 
@@ -438,8 +423,8 @@ public:
 
 class idSoundEmitterLocal : public idSoundEmitter {
 public:
-	idSoundEmitterLocal( void );
-	virtual ~idSoundEmitterLocal( void );
+	idSoundEmitterLocal();
+	~idSoundEmitterLocal() override;
 
 	//----------------------------------------------
 
@@ -447,35 +432,36 @@ public:
 	// queries return deterministic values regardless of async buffer scheduling
 
 	// a non-immediate free will let all currently playing sounds complete
-	virtual void Free( bool immediate );
+	void Free( bool immediate ) override;
 
 	// the parms specified will be the default overrides for all sounds started
 	// on this emitter. NULL is acceptable for parms
-	virtual void UpdateEmitter(
-		const idVec3 &origin, int listenerId, const soundShaderParms_t *parms );
+	void UpdateEmitter( const idVec3 &origin, int listenerId,
+		const soundShaderParms_t *parms ) override;
 
 	// returns the length of the started sound in msec
-	virtual int StartSound( const idSoundShader *shader,
-		const s_channelType channel, float diversity = 0, int shaderFlags = 0,
-		bool allowSlow = true /* D3XP */ );
+	int StartSound( const idSoundShader *shader, const s_channelType channel,
+		float diversity = 0, int shaderFlags = 0,
+		bool allowSlow = true /* D3XP */ ) override;
 
 	// can pass SCHANNEL_ANY
-	virtual void ModifySound(
-		const s_channelType channel, const soundShaderParms_t *parms );
-	virtual void StopSound( const s_channelType channel );
-	virtual void FadeSound( const s_channelType channel, float to, float over );
+	void ModifySound(
+		const s_channelType channel, const soundShaderParms_t *parms ) override;
+	void StopSound( const s_channelType channel ) override;
+	void FadeSound(
+		const s_channelType channel, float to, float over ) override;
 
-	virtual bool CurrentlyPlaying( void ) const;
+	bool CurrentlyPlaying() const override;
 
 	// can pass SCHANNEL_ANY
-	virtual float CurrentAmplitude( void );
+	float CurrentAmplitude() override;
 
 	// used for save games
-	virtual int Index( void ) const;
+	int Index() const override;
 
 	//----------------------------------------------
 
-	void Clear( void );
+	void Clear();
 
 	void OverrideParms( const soundShaderParms_t *base,
 		const soundShaderParms_t *over, soundShaderParms_t *out );
@@ -539,7 +525,7 @@ idSoundWorldLocal
 
 class s_stats {
 public:
-	s_stats( void ) {
+	s_stats() {
 		rinuse = 0;
 		runs = 1;
 		timeinprocess = 0;
@@ -555,61 +541,62 @@ public:
 	int activeSounds;
 };
 
-typedef struct soundPortalTrace_s {
-	int                              portalArea;
-	const struct soundPortalTrace_s *prevStack;
-} soundPortalTrace_t;
+struct soundPortalTrace_t {
+	int                       portalArea;
+	const soundPortalTrace_t *prevStack;
+};
 
 class idSoundWorldLocal : public idSoundWorld {
 public:
-	virtual ~idSoundWorldLocal( void );
+	~idSoundWorldLocal() override;
 
 	// call at each map start
-	virtual void ClearAllSoundEmitters( void );
-	virtual void StopAllSounds( void );
+	void ClearAllSoundEmitters() override;
+	void StopAllSounds() override;
 
 	// get a new emitter that can play sounds in this world
-	virtual idSoundEmitter *AllocSoundEmitter( void );
+	idSoundEmitter *AllocSoundEmitter() override;
 
 	// for load games
-	virtual idSoundEmitter *EmitterForIndex( int index );
+	idSoundEmitter *EmitterForIndex( int index ) override;
 
 	// query data from all emitters in the world
-	virtual float CurrentShakeAmplitudeForPosition(
-		const int time, const idVec3 &listererPosition );
+	float CurrentShakeAmplitudeForPosition(
+		const int time, const idVec3 &listererPosition ) override;
 
 	// where is the camera/microphone
 	// listenerId allows listener-private sounds to be added
-	virtual void PlaceListener( const idVec3 &origin, const idMat3 &axis,
-		const int listenerId, const int gameTime, const idStr &areaName );
+	void PlaceListener( const idVec3 &origin, const idMat3 &axis,
+		const int listenerId, const int gameTime,
+		const idStr &areaName ) override;
 
 	// fade all sounds in the world with a given shader soundClass
 	// to is in Db (sigh), over is in seconds
-	virtual void FadeSoundClasses(
-		const int soundClass, const float to, const float over );
+	void FadeSoundClasses(
+		const int soundClass, const float to, const float over ) override;
 
 	// dumps the current state and begins archiving commands
-	virtual void StartWritingDemo( idDemoFile *demo );
-	virtual void StopWritingDemo( void );
+	void StartWritingDemo( idDemoFile *demo ) override;
+	void StopWritingDemo() override;
 
 	// read a sound command from a demo file
-	virtual void ProcessDemoCommand( idDemoFile *readDemo );
+	void ProcessDemoCommand( idDemoFile *readDemo ) override;
 
 	// background music
-	virtual void PlayShaderDirectly( const char *name, int channel = -1 );
+	void PlayShaderDirectly( const char *name, int channel = -1 ) override;
 
 	// pause and unpause the sound world
-	virtual void Pause( void );
-	virtual void UnPause( void );
-	virtual bool IsPaused( void );
+	void Pause() override;
+	void UnPause() override;
+	bool IsPaused() override;
 
 	// avidump
-	virtual void AVIOpen( const char *path, const char *name );
-	virtual void AVIClose( void );
+	void AVIOpen( const char *path, const char *name ) override;
+	void AVIClose() override;
 
 	// SaveGame Support
-	virtual void WriteToSaveGame( idFile *savefile );
-	virtual void ReadFromSaveGame( idFile *savefile );
+	void WriteToSaveGame( idFile *savefile ) override;
+	void ReadFromSaveGame( idFile *savefile ) override;
 
 	virtual void ReadFromSaveGameSoundChannel(
 		idFile *saveGame, idSoundChannel *ch );
@@ -620,17 +607,17 @@ public:
 	virtual void WriteToSaveGameSoundShaderParams(
 		idFile *saveGame, soundShaderParms_t *params );
 
-	virtual void SetSlowmo( bool active );
-	virtual void SetSlowmoSpeed( float speed );
-	virtual void SetEnviroSuit( bool active );
+	void SetSlowmo( bool active ) override;
+	void SetSlowmoSpeed( float speed ) override;
+	void SetEnviroSuit( bool active ) override;
 
 	//=======================================
 
-	idSoundWorldLocal( void );
+	idSoundWorldLocal();
 
-	void Shutdown( void );
+	void Shutdown();
 	void Init( idRenderWorld *rw );
-	void ClearBuffer( void );
+	void ClearBuffer();
 
 	// update
 	void ForegroundUpdate( int currentTime );
@@ -643,7 +630,7 @@ public:
 		idSoundChannel *chan, int current44kHz, int numSpeakers,
 		float *finalMixBuffer );
 	void MixLoop( int current44kHz, int numSpeakers, float *finalMixBuffer );
-	void AVIUpdate( void );
+	void AVIUpdate();
 	void ResolveOrigin( const int stackDepth,
 		const soundPortalTrace_t *prevStack, const int soundArea,
 		const float dist, const idVec3 &soundOrigin, idSoundEmitterLocal *def );
@@ -698,44 +685,45 @@ public:
 	idSoundSystemLocal() { isInitialized = false; }
 
 	// all non-hardware initialization
-	virtual void Init( void );
+	void Init() override;
 
 	// shutdown routine
-	virtual void Shutdown( void );
+	void Shutdown() override;
 
 	// sound is attached to the window, and must be recreated when the window is
 	// changed
-	virtual bool ShutdownHW( void );
-	virtual bool InitHW( void );
+	bool ShutdownHW() override;
+	bool InitHW() override;
 
 	// async loop, called at 60Hz
-	virtual int AsyncUpdate( int time );
+	int AsyncUpdate( int time ) override;
 
-	virtual void SetMute( bool mute );
+	void SetMute( bool mute ) override;
 
-	virtual cinData_t ImageForTime(
-		const int milliseconds, const bool waveform );
+	cinData_t ImageForTime(
+		const int milliseconds, const bool waveform ) override;
 
-	int GetSoundDecoderInfo( int index, soundDecoderInfo_t &decoderInfo );
+	int GetSoundDecoderInfo(
+		int index, soundDecoderInfo_t &decoderInfo ) override;
 
 	// if rw == NULL, no portal occlusion or rendered debugging is available
-	virtual idSoundWorld *AllocSoundWorld( idRenderWorld *rw );
+	idSoundWorld *AllocSoundWorld( idRenderWorld *rw ) override;
 
 	// specifying NULL will cause silence to be played
-	virtual void SetPlayingSoundWorld( idSoundWorld *soundWorld );
+	void SetPlayingSoundWorld( idSoundWorld *soundWorld ) override;
 
 	// some tools, like the sound dialog, may be used in both the game and the
 	// editor This can return NULL, so check!
-	virtual idSoundWorld *GetPlayingSoundWorld( void );
+	idSoundWorld *GetPlayingSoundWorld() override;
 
-	virtual void BeginLevelLoad( void );
-	virtual void EndLevelLoad( const char *mapString );
+	void BeginLevelLoad() override;
+	void EndLevelLoad( const char *mapString ) override;
 
-	virtual void PrintMemInfo( MemInfo_t *mi );
+	void PrintMemInfo( MemInfo_t *mi ) override;
 
 	//-------------------------
 
-	int GetCurrent44kHzTime( void ) const;
+	int GetCurrent44kHzTime() const;
 	float dB2Scale( const float val ) const;
 	int SamplesToMilliseconds( int samples ) const;
 	int MillisecondsToSamples( int ms ) const;
@@ -846,7 +834,7 @@ public:
 	bool levelLoadReferenced;
 
 	int LengthIn44kHzSamples() const;
-	ID_TIME_T GetNewTimeStamp( void ) const;
+	ID_TIME_T GetNewTimeStamp() const;
 	void MakeDefault(); // turns it into a beep
 	void Load();        // loads the current sound based on name
 
@@ -868,16 +856,16 @@ public:
 
 class idSampleDecoder {
 public:
-	static void Shutdown( void );
-	static idSampleDecoder *Alloc( void );
+	static void Shutdown();
+	static idSampleDecoder *Alloc();
 	static void Free( idSampleDecoder *decoder );
 
-	virtual ~idSampleDecoder( void ) {}
+	virtual ~idSampleDecoder() = default;
 	virtual void Decode( idSoundSample *sample, int sampleOffset44k,
 		int sampleCount44k, float *dest ) = 0;
-	virtual void ClearDecoder( void ) = 0;
-	virtual idSoundSample *GetSample( void ) const = 0;
-	virtual int GetLastDecodeTime( void ) const = 0;
+	virtual void ClearDecoder() = 0;
+	virtual idSoundSample *GetSample() const = 0;
+	virtual int GetLastDecodeTime() const = 0;
 };
 
 /*
@@ -895,7 +883,7 @@ public:
 
 	idSoundSample *FindSound( const idStr &fname, bool loadOnDemandOnly );
 
-	const int GetNumObjects( void ) { return listCache.Num(); }
+	int GetNumObjects() { return listCache.Num(); }
 	const idSoundSample *GetObject( const int index ) const;
 
 	void ReloadSounds( bool force );
@@ -909,5 +897,3 @@ private:
 	bool                    insideLevelLoad;
 	idList<idSoundSample *> listCache;
 };
-
-#endif /* !__SND_LOCAL_H__ */

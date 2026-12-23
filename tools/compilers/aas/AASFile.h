@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __AASFILE_H__
-#define __AASFILE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -118,7 +117,6 @@ public:
 	// this area
 	unsigned short *areaTravelTimes;
 
-public:
 	void CopyBase( idReachability &reach );
 };
 
@@ -140,27 +138,27 @@ public:
 };
 
 // index
-typedef int aasIndex_t;
+using aasIndex_t = int;
 
 // vertex
-typedef idVec3 aasVertex_t;
+using aasVertex_t = idVec3;
 
 // edge
-typedef struct aasEdge_s {
+struct aasEdge_t {
 	int vertexNum[2]; // numbers of the vertexes of this edge
-} aasEdge_t;
+};
 
 // area boundary face
-typedef struct aasFace_s {
+struct aasFace_t {
 	unsigned short planeNum;  // number of the plane this face is on
 	unsigned short flags;     // face flags
 	int            numEdges;  // number of edges in the boundary of the face
 	int            firstEdge; // first edge in the edge index
 	short          areas[2];  // area at the front and back of this face
-} aasFace_t;
+};
 
 // area with a boundary of faces
-typedef struct aasArea_s {
+struct aasArea_t {
 	int numFaces; // number of faces used for the boundary of the area
 
 	// first face in the face index used for the boundary of the area
@@ -174,17 +172,17 @@ typedef struct aasArea_s {
 	int   travelFlags;         // travel flags for traveling through this area
 	idReachability *reach;     // reachabilities that start from this area
 	idReachability *rev_reach; // reachabilities that lead to this area
-} aasArea_t;
+};
 
 // nodes of the bsp tree
-typedef struct aasNode_s {
+struct aasNode_t {
 	// number of the plane that splits the subspace at this node
 	unsigned short planeNum;
 	int children[2]; // child nodes, zero is solid, negative is -(area number)
-} aasNode_t;
+};
 
 // cluster portal
-typedef struct aasPortal_s {
+struct aasPortal_t {
 	short areaNum;     // number of the area that is the actual portal
 	short clusters[2]; // number of cluster at the front and back of the portal
 
@@ -193,18 +191,18 @@ typedef struct aasPortal_s {
 
 	// maximum travel time through the portal area
 	unsigned short maxAreaTravelTime;
-} aasPortal_t;
+};
 
 // cluster
-typedef struct aasCluster_s {
+struct aasCluster_t {
 	int numAreas;          // number of areas in the cluster
 	int numReachableAreas; // number of areas with reachabilities
 	int numPortals;        // number of cluster portals
 	int firstPortal;       // first cluster portal in the index
-} aasCluster_t;
+};
 
 // trace through the world
-typedef struct aasTrace_s {
+struct aasTrace_t {
 	// parameters
 	int flags;       // areas with these flags block the trace
 	int travelFlags; // areas with these travel flags block the trace
@@ -221,13 +219,13 @@ typedef struct aasTrace_s {
 	int     numAreas;        // number of areas the trace went through
 	int    *areas;           // array to store areas the trace went through
 	idVec3 *points;          // points where the trace entered each new area
-	aasTrace_s( void ) {
-		areas = NULL;
-		points = NULL;
+	aasTrace_t() {
+		areas = nullptr;
+		points = nullptr;
 		getOutOfSolid = false;
 		flags = travelFlags = maxAreas = 0;
 	}
-} aasTrace_t;
+};
 
 // settings
 class idAASSettings {
@@ -258,8 +256,7 @@ public:
 	int      tt_waterJump;
 	int      tt_startWalkOffLedge;
 
-public:
-	idAASSettings( void );
+	idAASSettings();
 
 	bool FromFile( const idStr &fileName );
 	bool FromParser( idLexer &src );
@@ -301,43 +298,43 @@ private:
 
 class idAASFile {
 public:
-	virtual ~idAASFile( void ) {}
+	virtual ~idAASFile() = default;
 
-	const char *GetName( void ) const { return name.c_str(); }
-	unsigned int GetCRC( void ) const { return crc; }
+	const char *GetName() const { return name.c_str(); }
+	unsigned int GetCRC() const { return crc; }
 
-	int GetNumPlanes( void ) const { return planeList.Num(); }
+	int GetNumPlanes() const { return planeList.Num(); }
 	const idPlane &GetPlane( int index ) const { return planeList[index]; }
-	int GetNumVertices( void ) const { return vertices.Num(); }
+	int GetNumVertices() const { return vertices.Num(); }
 	const aasVertex_t &GetVertex( int index ) const { return vertices[index]; }
-	int GetNumEdges( void ) const { return edges.Num(); }
+	int GetNumEdges() const { return edges.Num(); }
 	const aasEdge_t &GetEdge( int index ) const { return edges[index]; }
-	int GetNumEdgeIndexes( void ) const { return edgeIndex.Num(); }
+	int GetNumEdgeIndexes() const { return edgeIndex.Num(); }
 	const aasIndex_t &GetEdgeIndex( int index ) const {
 		return edgeIndex[index];
 	}
-	int GetNumFaces( void ) const { return faces.Num(); }
+	int GetNumFaces() const { return faces.Num(); }
 	const aasFace_t &GetFace( int index ) const { return faces[index]; }
-	int GetNumFaceIndexes( void ) const { return faceIndex.Num(); }
+	int GetNumFaceIndexes() const { return faceIndex.Num(); }
 	const aasIndex_t &GetFaceIndex( int index ) const {
 		return faceIndex[index];
 	}
-	int GetNumAreas( void ) const { return areas.Num(); }
+	int GetNumAreas() const { return areas.Num(); }
 	const aasArea_t &GetArea( int index ) { return areas[index]; }
-	int GetNumNodes( void ) const { return nodes.Num(); }
+	int GetNumNodes() const { return nodes.Num(); }
 	const aasNode_t &GetNode( int index ) const { return nodes[index]; }
-	int GetNumPortals( void ) const { return portals.Num(); }
+	int GetNumPortals() const { return portals.Num(); }
 	const aasPortal_t &GetPortal( int index ) { return portals[index]; }
-	int GetNumPortalIndexes( void ) const { return portalIndex.Num(); }
+	int GetNumPortalIndexes() const { return portalIndex.Num(); }
 	const aasIndex_t &GetPortalIndex( int index ) const {
 		return portalIndex[index];
 	}
-	int GetNumClusters( void ) const { return clusters.Num(); }
+	int GetNumClusters() const { return clusters.Num(); }
 	const aasCluster_t &GetCluster( int index ) const {
 		return clusters[index];
 	}
 
-	const idAASSettings &GetSettings( void ) const { return settings; }
+	const idAASSettings &GetSettings() const { return settings; }
 
 	void SetPortalMaxTravelTime( int index, int time ) {
 		portals[index].maxAreaTravelTime = time;
@@ -366,7 +363,7 @@ public:
 	virtual void PushPointIntoAreaNum( int areaNum, idVec3 &point ) const = 0;
 	virtual bool Trace(
 		aasTrace_t &trace, const idVec3 &start, const idVec3 &end ) const = 0;
-	virtual void PrintInfo( void ) const = 0;
+	virtual void PrintInfo() const = 0;
 
 protected:
 	idStr        name;
@@ -385,5 +382,3 @@ protected:
 	idList<aasCluster_t> clusters;
 	idAASSettings        settings;
 };
-
-#endif /* !__AASFILE_H__ */

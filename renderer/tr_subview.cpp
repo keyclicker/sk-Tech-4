@@ -33,14 +33,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
-typedef struct {
+struct orientation_t {
 	idVec3 origin;
 	idMat3 axis;
-} orientation_t;
+};
 
 /*
 =================
@@ -583,7 +582,7 @@ view have been generated, because it may create a subview which
 would change tr.viewCount.
 ================
 */
-bool R_GenerateSubViews( void ) {
+bool R_GenerateSubViews() {
 	drawSurf_t       *drawSurf;
 	int               i;
 	bool              subviews;

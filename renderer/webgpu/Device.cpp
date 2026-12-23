@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "webgpu_local.h"
 
@@ -98,7 +97,7 @@ CreateInstance
 */
 static WGPUInstance CreateInstance() {
 #ifdef __EMSCRIPTEN__
-	return wgpuCreateInstance( NULL );
+	return wgpuCreateInstance( nullptr );
 #else
 	// not OpenGL, which can't do all we need and is slow to look for
 	WGPUInstanceExtras extras = {};
@@ -245,7 +244,7 @@ static void CloseDevice() {
 	}
 
 	gpu = {};
-	adapter = NULL;
+	adapter = nullptr;
 
 	numDeviceErrors = 0;
 	objectErrors.clear();
@@ -264,7 +263,7 @@ bool OpenDevice() {
 	CloseDevice();
 
 #ifndef __EMSCRIPTEN__
-	WebGPU_RequestDevice( NULL );
+	WebGPU_RequestDevice( nullptr );
 
 	while ( !request.done ) {
 		wgpuInstanceProcessEvents( instance );
@@ -369,7 +368,7 @@ PollDevice
 void PollDevice( bool wait ) {
 #ifndef __EMSCRIPTEN__
 	if ( !DeviceLost() ) {
-		wgpuDevicePoll( gpu.device, wait, NULL );
+		wgpuDevicePoll( gpu.device, wait, nullptr );
 	}
 #endif
 	wgpuInstanceProcessEvents( instance );
@@ -498,13 +497,13 @@ WGPUCommandBuffer FinishCommands( WGPUCommandEncoder encoder ) {
 	const int count = numDeviceErrors;
 
 	const WGPUCommandBuffer commands =
-		wgpuCommandEncoderFinish( encoder, NULL );
+		wgpuCommandEncoderFinish( encoder, nullptr );
 	wgpuCommandEncoderRelease( encoder );
 
 	// only wgpu-native has told by now, and only it needs to be spared them
 	if ( numDeviceErrors != count || DeviceLost() ) {
 		wgpuCommandBufferRelease( commands );
-		return NULL;
+		return nullptr;
 	}
 	return commands;
 }
@@ -647,7 +646,7 @@ void CloseSurface() {
 		wgpuSurfaceRelease( output.surface );
 	}
 
-	output.surface = NULL;
+	output.surface = nullptr;
 	output.width = output.height = 0;
 }
 
@@ -667,7 +666,7 @@ AcquireSurfaceTexture
 */
 WGPUTexture AcquireSurfaceTexture() {
 	if ( !output.surface ) {
-		return NULL;
+		return nullptr;
 	}
 
 	const int swapInterval = r_swapInterval.GetInteger();
@@ -693,7 +692,7 @@ WGPUTexture AcquireSurfaceTexture() {
 
 	// wgpu-native aborts if we ask for a texture of a lost device
 	if ( DeviceLost() ) {
-		return NULL;
+		return nullptr;
 	}
 
 	WGPUSurfaceTexture current = WGPU_SURFACE_TEXTURE_INIT;
@@ -714,7 +713,7 @@ WGPUTexture AcquireSurfaceTexture() {
 				wgpuTextureRelease( current.texture );
 			}
 			output.width = 0;
-			return NULL;
+			return nullptr;
 	}
 }
 

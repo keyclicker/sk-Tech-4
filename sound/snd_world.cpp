@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "snd_local.h"
 
@@ -46,7 +45,7 @@ idSoundWorldLocal::Init
 */
 void idSoundWorldLocal::Init( idRenderWorld *renderWorld ) {
 	rw = renderWorld;
-	writeDemo = NULL;
+	writeDemo = nullptr;
 
 	listenerAxis.Identity();
 	listenerPos.Zero();
@@ -69,12 +68,12 @@ void idSoundWorldLocal::Init( idRenderWorld *renderWorld ) {
 	idSoundEmitterLocal *placeHolder = new idSoundEmitterLocal;
 	emitters.Append( placeHolder );
 
-	fpa[0] = fpa[1] = fpa[2] = fpa[3] = fpa[4] = fpa[5] = NULL;
+	fpa[0] = fpa[1] = fpa[2] = fpa[3] = fpa[4] = fpa[5] = nullptr;
 
 	aviDemoPath = "";
 	aviDemoName = "";
 
-	localSound = NULL;
+	localSound = nullptr;
 
 	slowmoActive = false;
 	slowmoSpeed = 0;
@@ -86,7 +85,7 @@ void idSoundWorldLocal::Init( idRenderWorld *renderWorld ) {
 idSoundWorldLocal::idSoundWorldLocal
 ===============
 */
-idSoundWorldLocal::idSoundWorldLocal() {}
+idSoundWorldLocal::idSoundWorldLocal() = default;
 
 /*
 ===============
@@ -108,7 +107,7 @@ void idSoundWorldLocal::Shutdown() {
 	int i;
 
 	if ( soundSystemLocal.currentSoundWorld == this ) {
-		soundSystemLocal.currentSoundWorld = NULL;
+		soundSystemLocal.currentSoundWorld = nullptr;
 	}
 
 	AVIClose();
@@ -116,10 +115,10 @@ void idSoundWorldLocal::Shutdown() {
 	for ( i = 0; i < emitters.Num(); i++ ) {
 		if ( emitters[i] ) {
 			delete emitters[i];
-			emitters[i] = NULL;
+			emitters[i] = nullptr;
 		}
 	}
-	localSound = NULL;
+	localSound = nullptr;
 }
 
 /*
@@ -138,7 +137,7 @@ void idSoundWorldLocal::ClearAllSoundEmitters() {
 		idSoundEmitterLocal *sound = emitters[i];
 		sound->Clear();
 	}
-	localSound = NULL;
+	localSound = nullptr;
 
 	Sys_LeaveCriticalSection();
 }
@@ -150,7 +149,7 @@ idSoundWorldLocal::AllocLocalSoundEmitter
 */
 idSoundEmitterLocal *idSoundWorldLocal::AllocLocalSoundEmitter() {
 	int                  i, index;
-	idSoundEmitterLocal *def = NULL;
+	idSoundEmitterLocal *def = nullptr;
 
 	index = -1;
 
@@ -238,7 +237,7 @@ idSoundWorldLocal::StopWritingDemo
 ===================
 */
 void idSoundWorldLocal::StopWritingDemo() {
-	writeDemo = NULL;
+	writeDemo = nullptr;
 }
 
 /*
@@ -565,8 +564,6 @@ void idSoundWorldLocal::AVIUpdate() {
 	}
 
 	lastAVI44kHz += MIXBUFFER_SAMPLES;
-
-	return;
 }
 
 /*
@@ -574,7 +571,7 @@ void idSoundWorldLocal::AVIUpdate() {
 idSoundWorldLocal::AVIClose
 ===================
 */
-void idSoundWorldLocal::AVIClose( void ) {
+void idSoundWorldLocal::AVIClose() {
 	int i;
 
 	if ( !fpa[0] ) {
@@ -587,9 +584,9 @@ void idSoundWorldLocal::AVIClose( void ) {
 	game44kHz -= MIXBUFFER_SAMPLES;
 
 	for ( i = 0; i < 6; i++ ) {
-		if ( fpa[i] != NULL ) {
+		if ( fpa[i] != nullptr ) {
 			fileSystem->CloseFile( fpa[i] );
-			fpa[i] = NULL;
+			fpa[i] = nullptr;
 		}
 	}
 	if ( soundSystemLocal.snd_audio_hw->GetNumberOfSpeakers() == 2 ) {
@@ -742,7 +739,6 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth,
 		}
 
 		// pick a point on the portal to serve as our virtual sound origin
-#if 1
 		idVec3 source;
 
 		idPlane pl;
@@ -776,58 +772,6 @@ void idSoundWorldLocal::ResolveOrigin( const int stackDepth,
 				}
 			}
 		}
-#else
-		// clip the ray from the listener to the center of the portal by
-		// all the portal edge planes, then project that point (or the original
-		// if not clipped) onto the portal plane to get the spatialized origin
-
-		idVec3 start = listenerQU;
-		idVec3 mid = re.w->GetCenter();
-		bool   wasClipped = false;
-
-		for ( int i = 0; i < re.w->GetNumPoints(); i++ ) {
-			int    j = ( i + 1 ) % re.w->GetNumPoints();
-			idVec3 v1 = ( *( re.w ) )[j].ToVec3() - soundOrigin;
-			idVec3 v2 = ( *( re.w ) )[i].ToVec3() - soundOrigin;
-
-			v1.Normalize();
-			v2.Normalize();
-
-			idVec3 edgeNormal;
-
-			edgeNormal.Cross( v1, v2 );
-
-			idVec3 fromVert = start - soundOrigin;
-			float  d1 = edgeNormal * fromVert;
-
-			if ( d1 > 0.0f ) {
-				fromVert = mid - ( *( re.w ) )[j].ToVec3();
-				float d2 = edgeNormal * fromVert;
-
-				// move it in
-				float f = d1 / ( d1 - d2 );
-
-				idVec3 clipped = start * ( 1.0f - f ) + mid * f;
-				start = clipped;
-				wasClipped = true;
-			}
-		}
-
-		idVec3 source;
-		if ( wasClipped ) {
-			// now project it onto the portal plane
-			idPlane pl;
-			re.w->GetPlane( pl );
-
-			float f1 = pl.Distance( start );
-			float f2 = pl.Distance( soundOrigin );
-
-			float f = f1 / ( f1 - f2 );
-			source = start * ( 1.0f - f ) + soundOrigin * f;
-		} else {
-			source = soundOrigin;
-		}
-#endif
 
 		idVec3 tlen = source - soundOrigin;
 		float  tlenLength = tlen.LengthFast();
@@ -1036,7 +980,7 @@ void idSoundWorldLocal::OffsetSoundTime( int offset44kHz ) {
 	int i, j;
 
 	for ( i = 0; i < emitters.Num(); i++ ) {
-		if ( emitters[i] == NULL ) {
+		if ( emitters[i] == nullptr ) {
 			continue;
 		}
 		for ( j = 0; j < SOUND_MAX_CHANNELS; j++ ) {
@@ -1095,8 +1039,9 @@ void idSoundWorldLocal::WriteToSaveGame( idFile *savefile ) {
 		WriteToSaveGameSoundShaderParams( savefile, &def->parms );
 		savefile->WriteFloat( def->amplitude );
 		savefile->WriteInt( def->ampTime );
-		for ( int k = 0; k < SOUND_MAX_CHANNELS; k++ )
+		for ( int k = 0; k < SOUND_MAX_CHANNELS; k++ ) {
 			WriteToSaveGameSoundChannel( savefile, &def->channels[k] );
+		}
 		savefile->WriteFloat( def->distance );
 		savefile->WriteBool( def->hasShakes );
 		savefile->WriteInt( def->lastValidPortalArea );
@@ -1170,8 +1115,9 @@ void idSoundWorldLocal::WriteToSaveGameSoundChannel(
 	saveGame->WriteInt( 0 /* ch->decoder */ );
 	saveGame->WriteFloat( ch->diversity );
 	saveGame->WriteFloat( ch->lastVolume );
-	for ( int m = 0; m < 6; m++ )
+	for ( int m = 0; m < 6; m++ ) {
 		saveGame->WriteFloat( ch->lastV[m] );
+	}
 	saveGame->WriteInt( ch->channelFade.fadeStart44kHz );
 	saveGame->WriteInt( ch->channelFade.fadeEnd44kHz );
 	saveGame->WriteFloat( ch->channelFade.fadeStartVolume );
@@ -1242,8 +1188,9 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 		ReadFromSaveGameSoundShaderParams( savefile, &def->parms );
 		savefile->ReadFloat( def->amplitude );
 		savefile->ReadInt( def->ampTime );
-		for ( int k = 0; k < SOUND_MAX_CHANNELS; k++ )
+		for ( int k = 0; k < SOUND_MAX_CHANNELS; k++ ) {
 			ReadFromSaveGameSoundChannel( savefile, &def->channels[k] );
+		}
 		savefile->ReadFloat( def->distance );
 		savefile->ReadBool( def->hasShakes );
 		savefile->ReadInt( def->lastValidPortalArea );
@@ -1279,7 +1226,7 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 				chan->leadinSample = soundSystemLocal.soundCache->FindSound(
 					soundShader, false );
 			} else {
-				chan->leadinSample = NULL;
+				chan->leadinSample = nullptr;
 			}
 
 			// adjust the hardware start time
@@ -1341,16 +1288,17 @@ void idSoundWorldLocal::ReadFromSaveGameSoundChannel(
 	saveGame->ReadInt( ch->triggerGame44kHzTime );
 	ReadFromSaveGameSoundShaderParams( saveGame, &ch->parms );
 	saveGame->ReadInt( i );
-	ch->leadinSample = NULL;
+	ch->leadinSample = nullptr;
 	saveGame->ReadInt( ch->triggerChannel );
 	saveGame->ReadInt( i );
-	ch->soundShader = NULL;
+	ch->soundShader = nullptr;
 	saveGame->ReadInt( i );
-	ch->decoder = NULL;
+	ch->decoder = nullptr;
 	saveGame->ReadFloat( ch->diversity );
 	saveGame->ReadFloat( ch->lastVolume );
-	for ( int m = 0; m < 6; m++ )
+	for ( int m = 0; m < 6; m++ ) {
 		saveGame->ReadFloat( ch->lastV[m] );
+	}
 	saveGame->ReadInt( ch->channelFade.fadeStart44kHz );
 	saveGame->ReadInt( ch->channelFade.fadeEnd44kHz );
 	saveGame->ReadFloat( ch->channelFade.fadeStartVolume );
@@ -1364,7 +1312,7 @@ idSoundWorldLocal::EmitterForIndex
 */
 idSoundEmitter *idSoundWorldLocal::EmitterForIndex( int index ) {
 	if ( index == 0 ) {
-		return NULL;
+		return nullptr;
 	}
 	if ( index >= emitters.Num() ) {
 		common->Error( "idSoundWorldLocal::EmitterForIndex: %i > %i", index,
@@ -1392,7 +1340,7 @@ void idSoundWorldLocal::StopAllSounds() {
 idSoundWorldLocal::Pause
 ===============
 */
-void idSoundWorldLocal::Pause( void ) {
+void idSoundWorldLocal::Pause() {
 	if ( pause44kHz >= 0 ) {
 		common->Warning( "idSoundWorldLocal::Pause: already paused" );
 		return;
@@ -1406,7 +1354,7 @@ void idSoundWorldLocal::Pause( void ) {
 idSoundWorldLocal::UnPause
 ===============
 */
-void idSoundWorldLocal::UnPause( void ) {
+void idSoundWorldLocal::UnPause() {
 	int offset44kHz;
 
 	if ( pause44kHz < 0 ) {
@@ -1425,7 +1373,7 @@ void idSoundWorldLocal::UnPause( void ) {
 idSoundWorldLocal::IsPaused
 ===============
 */
-bool idSoundWorldLocal::IsPaused( void ) {
+bool idSoundWorldLocal::IsPaused() {
 	return ( pause44kHz >= 0 );
 }
 
@@ -1566,7 +1514,7 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound,
 
 	// fetch the actual wave file and see if it's valid
 	idSoundSample *sample = chan->leadinSample;
-	if ( sample == NULL ) {
+	if ( sample == nullptr ) {
 		return;
 	}
 

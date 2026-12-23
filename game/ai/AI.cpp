@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -64,7 +63,7 @@ idMoveState::idMoveState() {
 	moveStatus = MOVE_STATUS_DONE;
 	moveDest.Zero();
 	moveDir.Set( 1.0f, 0.0f, 0.0f );
-	goalEntity = NULL;
+	goalEntity = nullptr;
 	goalEntityOrigin.Zero();
 	toAreaNum = 0;
 	startTime = 0;
@@ -74,7 +73,7 @@ idMoveState::idMoveState() {
 	wanderYaw = 0;
 	nextWanderTime = 0;
 	blockTime = 0;
-	obstacle = NULL;
+	obstacle = nullptr;
 	lastMoveOrigin = vec3_origin;
 	lastMoveTime = 0;
 	anim = 0;
@@ -210,7 +209,7 @@ bool idAASFindAreaOutOfRange::TestArea( const idAAS *aas, int areaNum ) {
 	}
 
 	gameLocal.clip.TracePoint( trace, targetPos,
-		areaCenter + idVec3( 0.0f, 0.0f, 1.0f ), MASK_OPAQUE, NULL );
+		areaCenter + idVec3( 0.0f, 0.0f, 1.0f ), MASK_OPAQUE, nullptr );
 	if ( trace.fraction < 1.0f ) {
 		return false;
 	}
@@ -301,7 +300,7 @@ idAI::idAI
 =====================
 */
 idAI::idAI() {
-	aas = NULL;
+	aas = nullptr;
 	travelFlags = TFL_WALK | TFL_AIR;
 
 	kickForce = 2048.0f;
@@ -333,19 +332,19 @@ idAI::idAI() {
 	lastAttackTime = 0;
 	melee_range = 0.0f;
 	projectile_height_to_distance_ratio = 1.0f;
-	projectileDef = NULL;
-	projectile = NULL;
-	projectileClipModel = NULL;
+	projectileDef = nullptr;
+	projectile = nullptr;
+	projectileClipModel = nullptr;
 	projectileRadius = 0.0f;
 	projectileVelocity = vec3_origin;
 	projectileGravity = vec3_origin;
 	projectileSpeed = 0.0f;
-	chat_snd = NULL;
+	chat_snd = nullptr;
 	chat_min = 0;
 	chat_max = 0;
 	chat_time = 0;
 	talk_state = TALK_NEVER;
-	talkTarget = NULL;
+	talkTarget = nullptr;
 
 	particles.Clear();
 	restartParticles = true;
@@ -355,7 +354,7 @@ idAI::idAI() {
 	memset( &worldMuzzleFlash, 0, sizeof( worldMuzzleFlash ) );
 	worldMuzzleFlashHandle = -1;
 
-	enemy = NULL;
+	enemy = nullptr;
 	lastVisibleEnemyPos.Zero();
 	lastVisibleEnemyEyeOffset.Zero();
 	lastVisibleReachableEnemyPos.Zero();
@@ -368,7 +367,7 @@ idAI::idAI() {
 
 #ifdef _D3XP
 	spawnClearMoveables = false;
-	harvestEnt = NULL;
+	harvestEnt = nullptr;
 #endif
 
 	num_cinematics = 0;
@@ -377,7 +376,7 @@ idAI::idAI() {
 	allowEyeFocus = true;
 	allowPain = true;
 	allowJointMod = true;
-	focusEntity = NULL;
+	focusEntity = nullptr;
 	focusTime = 0;
 	alignHeadTime = 0;
 	forceAlignHeadTime = 0;
@@ -638,7 +637,7 @@ void idAI::Restore( idRestoreGame *savefile ) {
 	if ( projectileName.Length() ) {
 		projectileDef = gameLocal.FindEntityDefDict( projectileName );
 	} else {
-		projectileDef = NULL;
+		projectileDef = nullptr;
 	}
 	savefile->ReadFloat( projectileRadius );
 	savefile->ReadFloat( projectileSpeed );
@@ -781,7 +780,7 @@ void idAI::Restore( idRestoreGame *savefile ) {
 idAI::Spawn
 =====================
 */
-void idAI::Spawn( void ) {
+void idAI::Spawn() {
 	const char       *jointname;
 	const idKeyValue *kv;
 	idStr             jointName;
@@ -815,7 +814,7 @@ void idAI::Spawn( void ) {
 	spawnArgs.GetFloat( "turn_rate", "360", turnRate );
 
 	spawnArgs.GetBool( "talks", "0", talks );
-	if ( spawnArgs.GetString( "npc_name", NULL ) != NULL ) {
+	if ( spawnArgs.GetString( "npc_name", nullptr ) != nullptr ) {
 		if ( talks ) {
 			talk_state = TALK_OK;
 		} else {
@@ -839,7 +838,7 @@ void idAI::Spawn( void ) {
 	LinkScriptVariables();
 
 	fl.takedamage = !spawnArgs.GetBool( "noDamage" );
-	enemy = NULL;
+	enemy = nullptr;
 	allowMove = true;
 	allowHiddenMovement = false;
 
@@ -853,7 +852,7 @@ void idAI::Spawn( void ) {
 
 	lookJoints.SetGranularity( 1 );
 	lookJointAngles.SetGranularity( 1 );
-	kv = spawnArgs.MatchPrefix( "look_joint", NULL );
+	kv = spawnArgs.MatchPrefix( "look_joint", nullptr );
 	while ( kv ) {
 		jointName = kv->GetKey();
 		jointName.StripLeadingOnce( "look_joint " );
@@ -970,9 +969,9 @@ void idAI::Spawn( void ) {
 
 	SetAAS();
 
-	projectile = NULL;
-	projectileDef = NULL;
-	projectileClipModel = NULL;
+	projectile = nullptr;
+	projectileDef = nullptr;
+	projectileClipModel = nullptr;
 	idStr projectileName;
 	if ( spawnArgs.GetString( "def_projectile", "", projectileName )
 		&& projectileName.Length() ) {
@@ -987,7 +986,7 @@ void idAI::Spawn( void ) {
 		projectileGravity = idProjectile::GetGravity( projectileDef );
 		projectileSpeed = projectileVelocity.Length();
 		delete projectile.GetEntity();
-		projectile = NULL;
+		projectile = nullptr;
 	}
 
 	particles.Clear();
@@ -1004,7 +1003,7 @@ void idAI::Spawn( void ) {
 		Hide();
 	} else {
 		// play a looping ambient sound if we have one
-		StartSound( "snd_ambient", SND_CHANNEL_AMBIENT, 0, false, NULL );
+		StartSound( "snd_ambient", SND_CHANNEL_AMBIENT, 0, false, nullptr );
 	}
 
 	if ( health <= 0 ) {
@@ -1046,7 +1045,7 @@ void idAI::Gib( const idVec3 &dir, const char *damageDefName ) {
 idAI::InitMuzzleFlash
 ===================
 */
-void idAI::InitMuzzleFlash( void ) {
+void idAI::InitMuzzleFlash() {
 	const char *shader;
 	idVec3      flashColor;
 
@@ -1114,7 +1113,7 @@ idAI::DormantBegin
 called when entity becomes dormant
 ================
 */
-void idAI::DormantBegin( void ) {
+void idAI::DormantBegin() {
 	// since dormant happens on a timer, we wont get to update particles to
 	// hidden through the think loop, but we need to hide them though.
 	if ( particles.Num() ) {
@@ -1137,7 +1136,7 @@ idAI::DormantEnd
 called when entity wakes from being dormant
 ================
 */
-void idAI::DormantEnd( void ) {
+void idAI::DormantEnd() {
 	if ( enemy.GetEntity() && !enemyNode.InList() ) {
 		// let our enemy know we're back on the trail
 		enemyNode.AddToEnd( enemy.GetEntity()->enemyList );
@@ -1157,7 +1156,7 @@ void idAI::DormantEnd( void ) {
 idAI::Think
 =====================
 */
-void idAI::Think( void ) {
+void idAI::Think() {
 	// if we are completely closed off from the player, don't do anything at all
 	if ( CheckDormant() ) {
 		return;
@@ -1274,7 +1273,7 @@ void idAI::Think( void ) {
 #ifdef _D3XP
 	if ( ai_showHealth.GetBool() ) {
 		idVec3 aboveHead( 0, 0, 20 );
-		gameRenderWorld->DrawText( va( "%d", (int)health ),
+		gameRenderWorld->DrawText( va( "%d", health ),
 			this->GetEyePosition() + aboveHead, 0.5f, colorWhite,
 			gameLocal.GetLocalPlayer()->viewAngles.ToMat3() );
 	}
@@ -1292,7 +1291,7 @@ void idAI::Think( void ) {
 idAI::LinkScriptVariables
 =====================
 */
-void idAI::LinkScriptVariables( void ) {
+void idAI::LinkScriptVariables() {
 	AI_TALK.LinkTo( scriptObject, "AI_TALK" );
 	AI_DAMAGE.LinkTo( scriptObject, "AI_DAMAGE" );
 	AI_PAIN.LinkTo( scriptObject, "AI_PAIN" );
@@ -1318,7 +1317,7 @@ void idAI::LinkScriptVariables( void ) {
 idAI::UpdateAIScript
 =====================
 */
-void idAI::UpdateAIScript( void ) {
+void idAI::UpdateAIScript() {
 	UpdateScript();
 
 	// clear the hit enemy flag so we catch the next time we hit someone
@@ -1429,10 +1428,10 @@ bool ValidForBounds( const idAASSettings *settings, const idBounds &bounds ) {
 idAI::SetAAS
 =====================
 */
-void idAI::SetAAS( void ) {
+void idAI::SetAAS() {
 	idStr use_aas;
 
-	spawnArgs.GetString( "use_aas", NULL, use_aas );
+	spawnArgs.GetString( "use_aas", nullptr, use_aas );
 	aas = gameLocal.GetAAS( use_aas );
 	if ( aas ) {
 		const idAASSettings *settings = aas->GetSettings();
@@ -1445,7 +1444,7 @@ void idAI::SetAAS( void ) {
 			physicsObj.SetMaxStepHeight( height );
 			return;
 		} else {
-			aas = NULL;
+			aas = nullptr;
 		}
 	}
 	gameLocal.Printf( "WARNING: %s has no AAS file\n", name.c_str() );
@@ -1456,7 +1455,7 @@ void idAI::SetAAS( void ) {
 idAI::DrawRoute
 =====================
 */
-void idAI::DrawRoute( void ) const {
+void idAI::DrawRoute() const {
 	if ( aas && move.toAreaNum && move.moveCommand != MOVE_NONE
 		&& move.moveCommand != MOVE_WANDER
 		&& move.moveCommand != MOVE_FACE_ENEMY
@@ -1659,7 +1658,7 @@ void idAI::StopMove( moveStatus_t status ) {
 	move.moveCommand = MOVE_NONE;
 	move.moveStatus = status;
 	move.toAreaNum = 0;
-	move.goalEntity = NULL;
+	move.goalEntity = nullptr;
 	move.moveDest = physicsObj.GetOrigin();
 	AI_DEST_UNREACHABLE = false;
 	AI_OBSTACLE_IN_PATH = false;
@@ -1682,7 +1681,7 @@ Continually face the enemy's last known position.  MoveDone is always true in
 this case.
 =====================
 */
-bool idAI::FaceEnemy( void ) {
+bool idAI::FaceEnemy() {
 	idActor *enemyEnt = enemy.GetEntity();
 	if ( !enemyEnt ) {
 		StopMove( MOVE_STATUS_DEST_NOT_FOUND );
@@ -1743,7 +1742,7 @@ bool idAI::DirectMoveToPosition( const idVec3 &pos ) {
 	}
 
 	move.moveDest = pos;
-	move.goalEntity = NULL;
+	move.goalEntity = nullptr;
 	move.moveCommand = MOVE_TO_POSITION_DIRECT;
 	move.moveStatus = MOVE_STATUS_MOVING;
 	move.startTime = gameLocal.time;
@@ -1767,7 +1766,7 @@ bool idAI::DirectMoveToPosition( const idVec3 &pos ) {
 idAI::MoveToEnemyHeight
 =====================
 */
-bool idAI::MoveToEnemyHeight( void ) {
+bool idAI::MoveToEnemyHeight() {
 	idActor *enemyEnt = enemy.GetEntity();
 
 	if ( !enemyEnt || ( move.moveType != MOVETYPE_FLY ) ) {
@@ -1794,7 +1793,7 @@ bool idAI::MoveToEnemyHeight( void ) {
 idAI::MoveToEnemy
 =====================
 */
-bool idAI::MoveToEnemy( void ) {
+bool idAI::MoveToEnemy() {
 	int       areaNum;
 	aasPath_t path;
 	idActor  *enemyEnt = enemy.GetEntity();
@@ -2087,7 +2086,7 @@ bool idAI::MoveToPosition( const idVec3 &pos ) {
 	}
 
 	move.moveDest = org;
-	move.goalEntity = NULL;
+	move.goalEntity = nullptr;
 	move.moveCommand = MOVE_TO_POSITION;
 	move.moveStatus = MOVE_STATUS_MOVING;
 	move.startTime = gameLocal.time;
@@ -2158,7 +2157,7 @@ bool idAI::SlideToPosition( const idVec3 &pos, float time ) {
 	StopMove( MOVE_STATUS_DONE );
 
 	move.moveDest = pos;
-	move.goalEntity = NULL;
+	move.goalEntity = nullptr;
 	move.moveCommand = MOVE_SLIDE_TO_POSITION;
 	move.moveStatus = MOVE_STATUS_MOVING;
 	move.startTime = gameLocal.time;
@@ -2184,7 +2183,7 @@ bool idAI::SlideToPosition( const idVec3 &pos, float time ) {
 idAI::WanderAround
 =====================
 */
-bool idAI::WanderAround( void ) {
+bool idAI::WanderAround() {
 	StopMove( MOVE_STATUS_DONE );
 
 	move.moveDest = physicsObj.GetOrigin()
@@ -2210,7 +2209,7 @@ bool idAI::WanderAround( void ) {
 idAI::MoveDone
 =====================
 */
-bool idAI::MoveDone( void ) const {
+bool idAI::MoveDone() const {
 	return ( move.moveCommand == MOVE_NONE );
 }
 
@@ -2537,11 +2536,11 @@ bool idAI::EntityCanSeePos(
 idAI::BlockedFailSafe
 =====================
 */
-void idAI::BlockedFailSafe( void ) {
+void idAI::BlockedFailSafe() {
 	if ( !ai_blockedFailSafe.GetBool() || blockedRadius < 0.0f ) {
 		return;
 	}
-	if ( !physicsObj.OnGround() || enemy.GetEntity() == NULL
+	if ( !physicsObj.OnGround() || enemy.GetEntity() == nullptr
 		|| ( physicsObj.GetOrigin() - move.lastMoveOrigin ).LengthSqr()
 			> Square( blockedRadius ) ) {
 		move.lastMoveOrigin = physicsObj.GetOrigin();
@@ -2566,7 +2565,7 @@ void idAI::BlockedFailSafe( void ) {
 idAI::Turn
 =====================
 */
-void idAI::Turn( void ) {
+void idAI::Turn() {
 	float       diff;
 	float       diff2;
 	float       turnAmount;
@@ -2649,7 +2648,7 @@ void idAI::Turn( void ) {
 idAI::FacingIdeal
 =====================
 */
-bool idAI::FacingIdeal( void ) {
+bool idAI::FacingIdeal() {
 	float diff;
 
 	if ( !turnRate ) {
@@ -2692,7 +2691,7 @@ bool idAI::TurnToward( const idVec3 &pos ) {
 	local_dir.z = 0.0f;
 	lengthSqr = local_dir.LengthSqr();
 	if ( lengthSqr > Square( 2.0f )
-		|| ( lengthSqr > Square( 0.1f ) && enemy.GetEntity() == NULL ) ) {
+		|| ( lengthSqr > Square( 0.1f ) && enemy.GetEntity() == nullptr ) ) {
 		ideal_yaw = idMath::AngleNormalize180( local_dir.ToYaw() );
 	}
 
@@ -2762,13 +2761,13 @@ void idAI::CheckObstacleAvoidance( const idVec3 &goalPos, idVec3 &newPos ) {
 
 	if ( ignore_obstacles ) {
 		newPos = goalPos;
-		move.obstacle = NULL;
+		move.obstacle = nullptr;
 		return;
 	}
 
 	const idVec3 &origin = physicsObj.GetOrigin();
 
-	obstacle = NULL;
+	obstacle = nullptr;
 	AI_OBSTACLE_IN_PATH = false;
 	foundPath = FindPathAroundObstacles(
 		&physicsObj, aas, enemy.GetEntity(), origin, goalPos, path );
@@ -2799,17 +2798,6 @@ void idAI::CheckObstacleAvoidance( const idVec3 &goalPos, idVec3 &newPos ) {
 			// Blocked by wall
 			move.moveStatus = MOVE_STATUS_BLOCKED_BY_WALL;
 		}
-#if 0
-	} else if ( path.startPosObstacle ) {
-		// check if we're past where the our origin was pushed out of the obstacle
-		dir = goalPos - origin;
-		dir.Normalize();
-		dist = ( path.seekPos - origin ) * dir;
-		if ( dist < 1.0f ) {
-			AI_OBSTACLE_IN_PATH = true;
-			obstacle = path.startPosObstacle;
-		}
-#endif
 	} else if ( path.seekPosObstacle ) {
 		// if the AI is very close to the path.seekPos already and
 		// path.seekPosObstacle != NULL then we want to push the
@@ -2844,7 +2832,7 @@ void idAI::CheckObstacleAvoidance( const idVec3 &goalPos, idVec3 &newPos ) {
 		move.obstacle = obstacle;
 	} else {
 		newPos = path.seekPos;
-		move.obstacle = NULL;
+		move.obstacle = nullptr;
 	}
 }
 
@@ -2853,7 +2841,7 @@ void idAI::CheckObstacleAvoidance( const idVec3 &goalPos, idVec3 &newPos ) {
 idAI::DeadMove
 =====================
 */
-void idAI::DeadMove( void ) {
+void idAI::DeadMove() {
 	idVec3              delta;
 	monsterMoveResult_t moveResult;
 
@@ -2873,7 +2861,7 @@ void idAI::DeadMove( void ) {
 idAI::AnimMove
 =====================
 */
-void idAI::AnimMove( void ) {
+void idAI::AnimMove() {
 	idVec3              goalPos;
 	idVec3              delta;
 	idVec3              goalDelta;
@@ -2891,7 +2879,7 @@ void idAI::AnimMove( void ) {
 		move.lastMoveTime = gameLocal.time;
 	}
 
-	move.obstacle = NULL;
+	move.obstacle = nullptr;
 	if ( ( move.moveCommand == MOVE_FACE_ENEMY ) && enemy.GetEntity() ) {
 		TurnToward( lastVisibleEnemyPos );
 		goalPos = oldorigin;
@@ -3006,7 +2994,7 @@ idVec3 Seek(
 idAI::SlideMove
 =====================
 */
-void idAI::SlideMove( void ) {
+void idAI::SlideMove() {
 	idVec3              goalPos;
 	idVec3              delta;
 	idVec3              goalDelta;
@@ -3024,7 +3012,7 @@ void idAI::SlideMove( void ) {
 		move.lastMoveTime = gameLocal.time;
 	}
 
-	move.obstacle = NULL;
+	move.obstacle = nullptr;
 	if ( ( move.moveCommand == MOVE_FACE_ENEMY ) && enemy.GetEntity() ) {
 		TurnToward( lastVisibleEnemyPos );
 		goalPos = move.moveDest;
@@ -3128,7 +3116,7 @@ void idAI::SlideMove( void ) {
 idAI::AdjustFlyingAngles
 =====================
 */
-void idAI::AdjustFlyingAngles( void ) {
+void idAI::AdjustFlyingAngles() {
 	idVec3 vel;
 	float  speed;
 	float  roll;
@@ -3285,7 +3273,7 @@ void idAI::AdjustFlySpeed( idVec3 &vel ) {
 idAI::FlyTurn
 =====================
 */
-void idAI::FlyTurn( void ) {
+void idAI::FlyTurn() {
 	if ( move.moveCommand == MOVE_FACE_ENEMY ) {
 		TurnToward( lastVisibleEnemyPos );
 	} else if ( ( move.moveCommand == MOVE_FACE_ENTITY )
@@ -3305,7 +3293,7 @@ void idAI::FlyTurn( void ) {
 idAI::FlyMove
 =====================
 */
-void idAI::FlyMove( void ) {
+void idAI::FlyMove() {
 	idVec3 goalPos;
 	idVec3 oldorigin;
 	idVec3 newDest;
@@ -3400,7 +3388,7 @@ void idAI::FlyMove( void ) {
 idAI::StaticMove
 =====================
 */
-void idAI::StaticMove( void ) {
+void idAI::StaticMove() {
 	idActor *enemyEnt = enemy.GetEntity();
 
 	if ( AI_DEAD ) {
@@ -3528,7 +3516,7 @@ idAI::SpawnParticles
 =====================
 */
 void idAI::SpawnParticles( const char *keyName ) {
-	const idKeyValue *kv = spawnArgs.MatchPrefix( keyName, NULL );
+	const idKeyValue *kv = spawnArgs.MatchPrefix( keyName, nullptr );
 	while ( kv ) {
 		particleEmitter_t pe;
 
@@ -3570,7 +3558,7 @@ const idDeclParticle *idAI::SpawnParticlesOnJoint(
 		gameLocal.Warning(
 			"Unknown particleJoint '%s' on '%s'", jointName, name.c_str() );
 		pe.time = 0;
-		pe.particle = NULL;
+		pe.particle = nullptr;
 	} else {
 		animator.GetJointTransform( pe.joint, gameLocal.time, origin, axis );
 		origin = renderEntity.origin + origin * renderEntity.axis;
@@ -3661,13 +3649,13 @@ void idAI::Killed( idEntity *inflictor, idEntity *attacker, int damage,
 	Unbind();
 
 	if ( StartRagdoll() ) {
-		StartSound( "snd_death", SND_CHANNEL_VOICE, 0, false, NULL );
+		StartSound( "snd_death", SND_CHANNEL_VOICE, 0, false, nullptr );
 	}
 
 	if ( spawnArgs.GetString( "model_death", "", &modelDeath ) ) {
 		// lost soul is only case that does not use a ragdoll and has a
 		// model_death so get the death sound in here
-		StartSound( "snd_death", SND_CHANNEL_VOICE, 0, false, NULL );
+		StartSound( "snd_death", SND_CHANNEL_VOICE, 0, false, nullptr );
 		renderEntity.shaderParms[SHADERPARM_TIMEOFFSET] =
 			-MS2SEC( gameLocal.time );
 		SetModel( modelDeath );
@@ -3686,7 +3674,7 @@ void idAI::Killed( idEntity *inflictor, idEntity *attacker, int damage,
 	SetState( state );
 	SetWaitState( "" );
 
-	const idKeyValue *kv = spawnArgs.MatchPrefix( "def_drops", NULL );
+	const idKeyValue *kv = spawnArgs.MatchPrefix( "def_drops", nullptr );
 	while ( kv ) {
 		idDict args;
 
@@ -3733,7 +3721,7 @@ void idAI::Killed( idEntity *inflictor, idEntity *attacker, int damage,
 idAI::PlayCinematic
 =====================
 */
-void idAI::PlayCinematic( void ) {
+void idAI::PlayCinematic() {
 	const char *animname;
 
 	if ( current_cinematic >= num_cinematics ) {
@@ -3756,7 +3744,8 @@ void idAI::PlayCinematic( void ) {
 	allowJointMod = false;
 	allowEyeFocus = false;
 
-	spawnArgs.GetString( va( "anim%d", current_cinematic ), NULL, &animname );
+	spawnArgs.GetString(
+		va( "anim%d", current_cinematic ), nullptr, &animname );
 	if ( !animname ) {
 		gameLocal.Warning(
 			"missing 'anim%d' key on %s", current_cinematic, name.c_str() );
@@ -3872,7 +3861,7 @@ void idAI::Activate( idEntity *activator ) {
 idAI::EnemyDead
 =====================
 */
-void idAI::EnemyDead( void ) {
+void idAI::EnemyDead() {
 	ClearEnemy();
 	AI_ENEMY_DEAD = true;
 }
@@ -3907,7 +3896,7 @@ void idAI::TalkTo( idActor *actor ) {
 idAI::GetEnemy
 =====================
 */
-idActor *idAI::GetEnemy( void ) const {
+idActor *idAI::GetEnemy() const {
 	return enemy.GetEntity();
 }
 
@@ -3916,7 +3905,7 @@ idActor *idAI::GetEnemy( void ) const {
 idAI::GetTalkState
 =====================
 */
-talkState_t idAI::GetTalkState( void ) const {
+talkState_t idAI::GetTalkState() const {
 	if ( ( talk_state != TALK_NEVER ) && AI_DEAD ) {
 		return TALK_DEAD;
 	}
@@ -3942,13 +3931,13 @@ void idAI::TouchedByFlashlight( idActor *flashlight_owner ) {
 idAI::ClearEnemy
 =====================
 */
-void idAI::ClearEnemy( void ) {
+void idAI::ClearEnemy() {
 	if ( move.moveCommand == MOVE_TO_ENEMY ) {
 		StopMove( MOVE_STATUS_DEST_NOT_FOUND );
 	}
 
 	enemyNode.Remove();
-	enemy = NULL;
+	enemy = nullptr;
 	AI_ENEMY_IN_FOV = false;
 	AI_ENEMY_VISIBLE = false;
 	AI_ENEMY_DEAD = true;
@@ -3961,7 +3950,7 @@ void idAI::ClearEnemy( void ) {
 idAI::EnemyPositionValid
 =====================
 */
-bool idAI::EnemyPositionValid( void ) const {
+bool idAI::EnemyPositionValid() const {
 	trace_t tr;
 	idVec3  muzzle;
 	idMat3  axis;
@@ -3989,7 +3978,7 @@ bool idAI::EnemyPositionValid( void ) const {
 idAI::SetEnemyPosition
 =====================
 */
-void idAI::SetEnemyPosition( void ) {
+void idAI::SetEnemyPosition() {
 	idActor  *enemyEnt = enemy.GetEntity();
 	int       enemyAreaNum;
 	int       areaNum;
@@ -4084,7 +4073,7 @@ void idAI::SetEnemyPosition( void ) {
 idAI::UpdateEnemyPosition
 =====================
 */
-void idAI::UpdateEnemyPosition( void ) {
+void idAI::UpdateEnemyPosition() {
 	idActor        *enemyEnt = enemy.GetEntity();
 	int             enemyAreaNum;
 	int             areaNum;
@@ -4253,7 +4242,7 @@ idAI::CalculateAttackOffsets
 calculate joint positions on attack frames so we can do proper "can hit" tests
 ===================
 */
-void idAI::CalculateAttackOffsets( void ) {
+void idAI::CalculateAttackOffsets() {
 	const idDeclModelDef *modelDef;
 	int                   num;
 	int                   i;
@@ -4307,8 +4296,8 @@ void idAI::CalculateAttackOffsets( void ) {
 idAI::CreateProjectileClipModel
 =====================
 */
-void idAI::CreateProjectileClipModel( void ) const {
-	if ( projectileClipModel == NULL ) {
+void idAI::CreateProjectileClipModel() const {
+	if ( projectileClipModel == nullptr ) {
 		idBounds projectileBounds( vec3_origin );
 		projectileBounds.ExpandSelf( projectileRadius );
 		projectileClipModel =
@@ -4335,7 +4324,7 @@ bool idAI::GetAimDir( const idVec3 &firePos, idEntity *aimAtEnt,
 		return false;
 	}
 
-	if ( projectileClipModel == NULL ) {
+	if ( projectileClipModel == nullptr ) {
 		CreateProjectileClipModel();
 	}
 
@@ -4397,7 +4386,7 @@ void idAI::BeginAttack( const char *name ) {
 idAI::EndAttack
 =====================
 */
-void idAI::EndAttack( void ) {
+void idAI::EndAttack() {
 	attack = "";
 }
 
@@ -4434,10 +4423,10 @@ idProjectile *idAI::CreateProjectile( const idVec3 &pos, const idVec3 &dir ) {
 idAI::RemoveProjectile
 =====================
 */
-void idAI::RemoveProjectile( void ) {
+void idAI::RemoveProjectile() {
 	if ( projectile.GetEntity() ) {
 		projectile.GetEntity()->PostEventMS( &EV_Remove, 0 );
-		projectile = NULL;
+		projectile = nullptr;
 	}
 }
 
@@ -4475,7 +4464,7 @@ idProjectile *idAI::LaunchProjectile(
 	if ( !projectileDef ) {
 		gameLocal.Warning( "%s (%s) doesn't have a projectile specified",
 			name.c_str(), GetEntityDefName() );
-		return NULL;
+		return nullptr;
 	}
 
 	attack_accuracy = spawnArgs.GetFloat( "attack_accuracy", "7" );
@@ -4494,7 +4483,7 @@ idProjectile *idAI::LaunchProjectile(
 
 	lastProjectile = projectile.GetEntity();
 
-	if ( target != NULL ) {
+	if ( target != nullptr ) {
 		tmp = target->GetPhysics()->GetAbsBounds().GetCenter() - muzzle;
 		tmp.Normalize();
 		axis = tmp.ToMat3();
@@ -4581,7 +4570,7 @@ idProjectile *idAI::LaunchProjectile(
 		}
 		lastProjectile = projectile.GetEntity();
 		lastProjectile->Launch( muzzle, dir, vec3_origin );
-		projectile = NULL;
+		projectile = nullptr;
 	}
 
 	TriggerWeaponEffects( muzzle );
@@ -4638,7 +4627,7 @@ void idAI::DirectDamage( const char *meleeDefName, idEntity *ent ) {
 	if ( !ent->fl.takedamage ) {
 		const idSoundShader *shader =
 			declManager->FindSound( meleeDef->GetString( "snd_miss" ) );
-		StartSoundShader( shader, SND_CHANNEL_DAMAGE, 0, false, NULL );
+		StartSoundShader( shader, SND_CHANNEL_DAMAGE, 0, false, nullptr );
 		return;
 	}
 
@@ -4648,7 +4637,7 @@ void idAI::DirectDamage( const char *meleeDefName, idEntity *ent ) {
 	p = meleeDef->GetString( "snd_hit" );
 	if ( p && *p ) {
 		shader = declManager->FindSound( p );
-		StartSoundShader( shader, SND_CHANNEL_DAMAGE, 0, false, NULL );
+		StartSoundShader( shader, SND_CHANNEL_DAMAGE, 0, false, nullptr );
 	}
 
 	idVec3 kickDir;
@@ -4668,7 +4657,7 @@ void idAI::DirectDamage( const char *meleeDefName, idEntity *ent ) {
 idAI::TestMelee
 =====================
 */
-bool idAI::TestMelee( void ) const {
+bool idAI::TestMelee() const {
 	trace_t  trace;
 	idActor *enemyEnt = enemy.GetEntity();
 
@@ -4742,7 +4731,7 @@ bool idAI::AttackMelee( const char *meleeDefName ) {
 		p = meleeDef->GetString( "snd_miss" );
 		if ( p && *p ) {
 			shader = declManager->FindSound( p );
-			StartSoundShader( shader, SND_CHANNEL_DAMAGE, 0, false, NULL );
+			StartSoundShader( shader, SND_CHANNEL_DAMAGE, 0, false, nullptr );
 		}
 		return false;
 	}
@@ -4775,7 +4764,7 @@ bool idAI::AttackMelee( const char *meleeDefName ) {
 		p = meleeDef->GetString( "snd_miss" );
 		if ( p && *p ) {
 			shader = declManager->FindSound( p );
-			StartSoundShader( shader, SND_CHANNEL_DAMAGE, 0, false, NULL );
+			StartSoundShader( shader, SND_CHANNEL_DAMAGE, 0, false, nullptr );
 		}
 		return false;
 	}
@@ -4786,7 +4775,7 @@ bool idAI::AttackMelee( const char *meleeDefName ) {
 	p = meleeDef->GetString( "snd_hit" );
 	if ( p && *p ) {
 		shader = declManager->FindSound( p );
-		StartSoundShader( shader, SND_CHANNEL_DAMAGE, 0, false, NULL );
+		StartSoundShader( shader, SND_CHANNEL_DAMAGE, 0, false, nullptr );
 	}
 
 	idVec3 kickDir;
@@ -4808,7 +4797,7 @@ bool idAI::AttackMelee( const char *meleeDefName ) {
 idAI::PushWithAF
 ================
 */
-void idAI::PushWithAF( void ) {
+void idAI::PushWithAF() {
 	int       i, j;
 	afTouch_t touchList[MAX_GENTITIES];
 	idEntity *pushed_ents[MAX_GENTITIES];
@@ -4921,7 +4910,7 @@ void idAI::TriggerWeaponEffects( const idVec3 &muzzle ) {
 idAI::UpdateMuzzleFlash
 ================
 */
-void idAI::UpdateMuzzleFlash( void ) {
+void idAI::UpdateMuzzleFlash() {
 	if ( worldMuzzleFlashHandle != -1 ) {
 		if ( gameLocal.time >= muzzleFlashEnd ) {
 			gameRenderWorld->FreeLightDef( worldMuzzleFlashHandle );
@@ -4947,7 +4936,7 @@ void idAI::UpdateMuzzleFlash( void ) {
 idAI::Hide
 ================
 */
-void idAI::Hide( void ) {
+void idAI::Hide() {
 	idActor::Hide();
 	fl.takedamage = false;
 	physicsObj.SetContents( 0 );
@@ -4965,7 +4954,7 @@ void idAI::Hide( void ) {
 idAI::Show
 ================
 */
-void idAI::Show( void ) {
+void idAI::Show() {
 	idActor::Show();
 	if ( spawnArgs.GetBool( "big_monster" ) ) {
 		physicsObj.SetContents( 0 );
@@ -4977,7 +4966,7 @@ void idAI::Show( void ) {
 	physicsObj.GetClipModel()->Link( gameLocal.clip );
 	fl.takedamage = !spawnArgs.GetBool( "noDamage" );
 	SetChatSound();
-	StartSound( "snd_ambient", SND_CHANNEL_AMBIENT, 0, false, NULL );
+	StartSound( "snd_ambient", SND_CHANNEL_AMBIENT, 0, false, nullptr );
 }
 
 /*
@@ -4985,21 +4974,21 @@ void idAI::Show( void ) {
 idAI::SetChatSound
 =====================
 */
-void idAI::SetChatSound( void ) {
+void idAI::SetChatSound() {
 	const char *snd;
 
 	if ( IsHidden() ) {
-		snd = NULL;
+		snd = nullptr;
 	} else if ( enemy.GetEntity() ) {
-		snd = spawnArgs.GetString( "snd_chatter_combat", NULL );
+		snd = spawnArgs.GetString( "snd_chatter_combat", nullptr );
 		chat_min = SEC2MS( spawnArgs.GetFloat( "chatter_combat_min", "5" ) );
 		chat_max = SEC2MS( spawnArgs.GetFloat( "chatter_combat_max", "10" ) );
 	} else if ( !spawnArgs.GetBool( "no_idle_chatter" ) ) {
-		snd = spawnArgs.GetString( "snd_chatter", NULL );
+		snd = spawnArgs.GetString( "snd_chatter", nullptr );
 		chat_min = SEC2MS( spawnArgs.GetFloat( "chatter_min", "5" ) );
 		chat_max = SEC2MS( spawnArgs.GetFloat( "chatter_max", "10" ) );
 	} else {
-		snd = NULL;
+		snd = nullptr;
 	}
 
 	if ( snd && *snd ) {
@@ -5009,7 +4998,7 @@ void idAI::SetChatSound( void ) {
 		chat_time = gameLocal.time + chat_min
 			+ gameLocal.random.RandomFloat() * ( chat_max - chat_min );
 	} else {
-		chat_snd = NULL;
+		chat_snd = nullptr;
 	}
 }
 
@@ -5020,7 +5009,7 @@ idAI::CanPlayChatterSounds
 Used for playing chatter sounds on monsters.
 ================
 */
-bool idAI::CanPlayChatterSounds( void ) const {
+bool idAI::CanPlayChatterSounds() const {
 	if ( AI_DEAD ) {
 		return false;
 	}
@@ -5045,13 +5034,13 @@ bool idAI::CanPlayChatterSounds( void ) const {
 idAI::PlayChatter
 =====================
 */
-void idAI::PlayChatter( void ) {
+void idAI::PlayChatter() {
 	// check if it's time to play a chat sound
 	if ( AI_DEAD || !chat_snd || ( chat_time > gameLocal.time ) ) {
 		return;
 	}
 
-	StartSoundShader( chat_snd, SND_CHANNEL_VOICE, 0, false, NULL );
+	StartSoundShader( chat_snd, SND_CHANNEL_VOICE, 0, false, nullptr );
 
 	// set the next chat time
 	chat_time = gameLocal.time + chat_min
@@ -5063,7 +5052,7 @@ void idAI::PlayChatter( void ) {
 idAI::UpdateParticles
 =====================
 */
-void idAI::UpdateParticles( void ) {
+void idAI::UpdateParticles() {
 	if ( ( thinkFlags & TH_UPDATEPARTICLES ) && !IsHidden() ) {
 		idVec3 realVector;
 		idMat3 realAxis;
@@ -5128,7 +5117,7 @@ void idAI::TriggerParticles( const char *jointName ) {
 #ifdef _D3XP
 void idAI::TriggerFX( const char *joint, const char *fx ) {
 	if ( !strcmp( joint, "origin" ) ) {
-		idEntityFx::StartFx( fx, NULL, NULL, this, true );
+		idEntityFx::StartFx( fx, nullptr, nullptr, this, true );
 	} else {
 		idVec3        joint_origin;
 		idMat3        joint_axis;
@@ -5216,7 +5205,7 @@ idEntity *idAI::GetEmitter( const char *name ) {
 	if ( emitter ) {
 		return emitter->particle;
 	}
-	return NULL;
+	return nullptr;
 }
 
 void idAI::StopEmitter( const char *name ) {
@@ -5242,7 +5231,7 @@ void idAI::StopEmitter( const char *name ) {
 idAI::UpdateAnimationControllers
 ================
 */
-bool idAI::UpdateAnimationControllers( void ) {
+bool idAI::UpdateAnimationControllers() {
 	idVec3          local;
 	idVec3          focusPos;
 	idQuat          jawQuat;
@@ -5313,7 +5302,7 @@ bool idAI::UpdateAnimationControllers( void ) {
 	idEntity *focusEnt = focusEntity.GetEntity();
 	if ( !allowJointMod || !allowEyeFocus || ( gameLocal.time >= focusTime ) ) {
 		focusPos = GetEyePosition() + orientationJointAxis[0] * 512.0f;
-	} else if ( focusEnt == NULL ) {
+	} else if ( focusEnt == nullptr ) {
 		// keep looking at last position until focusTime is up
 		focusPos = currentFocusPos;
 	} else if ( focusEnt == enemy.GetEntity() ) {
@@ -5337,12 +5326,6 @@ bool idAI::UpdateAnimationControllers( void ) {
 		idMath::AngleNormalize180( dir.ToYaw() - orientationJointYaw );
 	newLookAng.roll = 0.0f;
 	newLookAng.pitch = 0.0f;
-
-#if 0
-	gameRenderWorld->DebugLine( colorRed, orientationJointPos, focusPos, gameLocal.msec );
-	gameRenderWorld->DebugLine( colorYellow, orientationJointPos, orientationJointPos + orientationJointAxis[ 0 ] * 32.0f, gameLocal.msec );
-	gameRenderWorld->DebugLine( colorGreen, orientationJointPos, orientationJointPos + newLookAng.ToForward() * 48.0f, gameLocal.msec );
-#endif
 
 	// determine pitch from joint position
 	dir = focusPos - eyepos;
@@ -5461,7 +5444,7 @@ END_CLASS
 idCombatNode::idCombatNode
 =====================
 */
-idCombatNode::idCombatNode( void ) {
+idCombatNode::idCombatNode() {
 	min_dist = 0.0f;
 	max_dist = 0.0f;
 	cone_dist = 0.0f;
@@ -5512,7 +5495,7 @@ void idCombatNode::Restore( idRestoreGame *savefile ) {
 idCombatNode::Spawn
 =====================
 */
-void idCombatNode::Spawn( void ) {
+void idCombatNode::Spawn() {
 	float fov;
 	float yaw;
 	float height;
@@ -5544,7 +5527,7 @@ void idCombatNode::Spawn( void ) {
 idCombatNode::IsDisabled
 =====================
 */
-bool idCombatNode::IsDisabled( void ) const {
+bool idCombatNode::IsDisabled() const {
 	return disabled;
 }
 
@@ -5553,14 +5536,14 @@ bool idCombatNode::IsDisabled( void ) const {
 idCombatNode::DrawDebugInfo
 =====================
 */
-void idCombatNode::DrawDebugInfo( void ) {
+void idCombatNode::DrawDebugInfo() {
 	idEntity     *ent;
 	idCombatNode *node;
 	idPlayer     *player = gameLocal.GetLocalPlayer();
 	idVec4        color;
 	idBounds      bounds( idVec3( -16, -16, 0 ), idVec3( 16, 16, 0 ) );
 
-	for ( ent = gameLocal.spawnedEntities.Next(); ent != NULL;
+	for ( ent = gameLocal.spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		if ( !ent->IsType( idCombatNode::Type ) ) {
 			continue;
@@ -5658,7 +5641,7 @@ void idCombatNode::Event_Activate( idEntity *activator ) {
 idCombatNode::Event_MarkUsed
 =====================
 */
-void idCombatNode::Event_MarkUsed( void ) {
+void idCombatNode::Event_MarkUsed() {
 	if ( spawnArgs.GetBool( "use_once" ) ) {
 		disabled = true;
 	}

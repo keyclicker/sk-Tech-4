@@ -172,6 +172,14 @@ These have callers in the game or the engine.
   multiplayer ones in `game/MultiplayerGame.cpp:165`-`:175`.
 - `renderer/gl/draw_arb2.cpp:103` `RB_ARB2_DrawInteraction`: a light material
   without a falloff image crashes when it is bound.
+- `renderer/Image_process.cpp` `R_SetAlphaNormalDivergence`: integer
+  division, a normal has only -1, 0 and 1 in it. Nobody calls it.
+- `idlib/Lexer.cpp` `ReadPunctuation`: a character above 127 outside of a
+  string or a comment is a negative index, out of the table.
+- `framework/async/ServerScan.cpp` `InfoResponse`: addresses are compared
+  with `memcmp`, padding included, so a server may be listed twice.
+- `renderer/Model.cpp` `ConvertASEToModelSurfaces`: `web-debug` traps with
+  an alignment fault in the demo map (`web-map`).
 - After `Sys_Error` the destructors of static strings use the string pool
   that is already gone.
 
@@ -197,6 +205,9 @@ These have callers in the game or the engine.
   long hits entity 0, a player, instead of the world. **Pinned**
 - `game/PlayerIcon.cpp`, base game: a spectator has a chat or lag icon in the
   air. The expansion has it fixed.
+- `game/GameEdit.cpp` `GetBindJoint()`, and in the base game
+  `game/Weapon.cpp` `barrelJointView`: the test is true for "no joint",
+  which is -1, and false for the first joint.
 - `game/Player.cpp:4025`: a player without any weapon hits the assert.
 - `game/script/Script_Compiler.cpp`: `int( a / b )` needs a second pair of
   parentheses (`INT_PRIORITY`, `:37`). A statement that starts with

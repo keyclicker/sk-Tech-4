@@ -33,14 +33,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 /*
 =================
 idDeclEntityDef::Size
 =================
 */
-size_t idDeclEntityDef::Size( void ) const {
+size_t idDeclEntityDef::Size() const {
 	return sizeof( idDeclEntityDef ) + dict.Allocated();
 }
 
@@ -49,7 +48,7 @@ size_t idDeclEntityDef::Size( void ) const {
 idDeclEntityDef::FreeData
 ================
 */
-void idDeclEntityDef::FreeData( void ) {
+void idDeclEntityDef::FreeData() {
 	dict.Clear();
 }
 
@@ -66,7 +65,7 @@ bool idDeclEntityDef::Parse( const char *text, const int textLength ) {
 	src.SetFlags( DECL_LEXER_FLAGS );
 	src.SkipUntilString( "{" );
 
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -104,9 +103,9 @@ bool idDeclEntityDef::Parse( const char *text, const int textLength ) {
 	// the dict
 	idList<const idDeclEntityDef *> defList;
 
-	while ( 1 ) {
+	while ( true ) {
 		const idKeyValue *kv;
-		kv = dict.MatchPrefix( "inherit", NULL );
+		kv = dict.MatchPrefix( "inherit", nullptr );
 		if ( !kv ) {
 			break;
 		}
@@ -143,7 +142,7 @@ bool idDeclEntityDef::Parse( const char *text, const int textLength ) {
 idDeclEntityDef::DefaultDefinition
 ================
 */
-const char *idDeclEntityDef::DefaultDefinition( void ) const {
+const char *idDeclEntityDef::DefaultDefinition() const {
 	return "{\n"
 		   "\t"
 		   "\"DEFAULTED\"\t\"1\"\n"
@@ -157,6 +156,6 @@ idDeclEntityDef::Print
 Dumps all key/value pairs, including inherited ones
 ================
 */
-void idDeclEntityDef::Print( void ) const {
+void idDeclEntityDef::Print() const {
 	dict.Print();
 }

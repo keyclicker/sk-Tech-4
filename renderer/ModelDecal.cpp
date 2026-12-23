@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 #include "Model_local.h"
@@ -54,12 +53,12 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idRenderModelDecal::idRenderModelDecal
 ==================
 */
-idRenderModelDecal::idRenderModelDecal( void ) {
+idRenderModelDecal::idRenderModelDecal() {
 	memset( &tri, 0, sizeof( tri ) );
 	tri.verts = verts;
 	tri.indexes = indexes;
-	material = NULL;
-	nextDecal = NULL;
+	material = nullptr;
+	nextDecal = nullptr;
 }
 
 /*
@@ -67,14 +66,13 @@ idRenderModelDecal::idRenderModelDecal( void ) {
 idRenderModelDecal::~idRenderModelDecal
 ==================
 */
-idRenderModelDecal::~idRenderModelDecal( void ) {}
 
 /*
 ==================
 idRenderModelDecal::idRenderModelDecal
 ==================
 */
-idRenderModelDecal *idRenderModelDecal::Alloc( void ) {
+idRenderModelDecal *idRenderModelDecal::Alloc() {
 	return new idRenderModelDecal;
 }
 
@@ -103,7 +101,7 @@ bool idRenderModelDecal::CreateProjectionInfo( decalProjectionInfo_t &info,
 		return false;
 	}
 
-	assert( material != NULL );
+	assert( material != nullptr );
 
 	info.projectionOrigin = projectionOrigin;
 	info.material = material;
@@ -239,7 +237,7 @@ void idRenderModelDecal::AddWinding( const idWinding &w,
 	float       invFadeDepth, fade;
 	decalInfo_t decalInfo;
 
-	if ( ( material == NULL || material == decalMaterial )
+	if ( ( material == nullptr || material == decalMaterial )
 		&& tri.numVerts + w.GetNumPoints() < MAX_DECAL_VERTS
 		&& tri.numIndexes + ( w.GetNumPoints() - 2 ) * 3 < MAX_DECAL_INDEXES ) {
 		material = decalMaterial;
@@ -395,8 +393,9 @@ void idRenderModelDecal::CreateDecal(
 					dir = fw[j].ToVec3() - localInfo.projectionOrigin;
 					if ( !localInfo
 							 .boundingPlanes[NUM_DECAL_BOUNDING_PLANES - 1]
-							 .RayIntersection( fw[j].ToVec3(), dir, scale ) )
+							 .RayIntersection( fw[j].ToVec3(), dir, scale ) ) {
 						scale = 0.0f;
+					}
 					dir = fw[j].ToVec3() + scale * dir;
 					fw[j].s = localInfo.textureAxis[0].Distance( dir );
 					fw[j].t = localInfo.textureAxis[1].Distance( dir );
@@ -436,15 +435,15 @@ idRenderModelDecal *idRenderModelDecal::RemoveFadedDecals(
 	decalInfo_t         decalInfo;
 	idRenderModelDecal *nextDecal;
 
-	if ( decals == NULL ) {
-		return NULL;
+	if ( decals == nullptr ) {
+		return nullptr;
 	}
 
 	// recursively free any next decals
 	decals->nextDecal = RemoveFadedDecals( decals->nextDecal, time );
 
 	// free the decals if no material set
-	if ( decals->material == NULL ) {
+	if ( decals->material == nullptr ) {
 		nextDecal = decals->nextDecal;
 		Free( decals );
 		return nextDecal;

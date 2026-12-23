@@ -32,7 +32,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "roqParam.h"
 
@@ -89,7 +88,7 @@ void roqParam::InitFromFile( const char *fileName ) {
 	jpegDefault = 85;
 
 	realnum = 0;
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src->ReadToken( &token ) ) {
 			break;
 		}
@@ -370,8 +369,9 @@ void roqParam::InitFromFile( const char *fileName ) {
 		}
 	}
 
-	if ( TwentyFourToThirty() )
+	if ( TwentyFourToThirty() ) {
 		realnum = realnum + ( realnum >> 2 );
+	}
 	numInputFiles = realnum;
 	common->Printf( "  + reading a total of %d frames in %s\n", numInputFiles,
 		currentPath.c_str() );
@@ -381,8 +381,9 @@ void roqParam::InitFromFile( const char *fileName ) {
 void roqParam::GetNthInputFileName( idStr &fileName, int n ) {
 	int  i, myfield, index, hrs, mins, secs, frs;
 	char tempfile[33], left[256], right[256], *strp;
-	if ( n > realnum )
+	if ( n > realnum ) {
 		n = realnum;
+	}
 	// overcome starting at zero by ++ing and then --ing.
 	if ( TwentyFourToThirty() ) {
 		n++;
@@ -479,7 +480,7 @@ void roqParam::GetNthInputFileName( idStr &fileName, int n ) {
 	}
 }
 
-const char *roqParam::GetNextImageFilename( void ) {
+const char *roqParam::GetNextImageFilename() {
 	idStr tempBuffer;
 	int   i;
 	int   len;
@@ -505,53 +506,55 @@ const char *roqParam::GetNextImageFilename( void ) {
 	return currentFile.c_str();
 }
 
-const char *roqParam::RoqFilename( void ) {
+const char *roqParam::RoqFilename() {
 	return outputFilename.c_str();
 }
 
-const char *roqParam::SoundFilename( void ) {
+const char *roqParam::SoundFilename() {
 	return soundfile.c_str();
 }
 
-const char *roqParam::RoqTempFilename( void ) {
+const char *roqParam::RoqTempFilename() {
 	int i, j, len;
 
 	j = 0;
 	len = outputFilename.Length();
-	for ( i = 0; i < len; i++ )
-		if ( outputFilename[i] == '/' )
+	for ( i = 0; i < len; i++ ) {
+		if ( outputFilename[i] == '/' ) {
 			j = i;
+		}
+	}
 
 	sprintf( tempFilename, "/%s.temp", &outputFilename[j + 1] );
 
 	return tempFilename.c_str();
 }
 
-bool roqParam::Timecode( void ) {
+bool roqParam::Timecode() {
 	return useTimecodeForRange;
 }
 
-bool roqParam::OutputVectors( void ) {
+bool roqParam::OutputVectors() {
 	return makeVectors;
 }
 
-bool roqParam::HasSound( void ) {
+bool roqParam::HasSound() {
 	return hasSound;
 }
 
-bool roqParam::DeltaFrames( void ) {
+bool roqParam::DeltaFrames() {
 	return justDelta;
 }
 
-bool roqParam::NoAlpha( void ) {
+bool roqParam::NoAlpha() {
 	return noAlphaAtAll;
 }
 
-bool roqParam::SearchType( void ) {
+bool roqParam::SearchType() {
 	return fullSearch;
 }
 
-bool roqParam::MoreFrames( void ) {
+bool roqParam::MoreFrames() {
 	if ( onFrame < numInputFiles ) {
 		return true;
 	} else {
@@ -559,27 +562,27 @@ bool roqParam::MoreFrames( void ) {
 	}
 }
 
-bool roqParam::TwentyFourToThirty( void ) {
+bool roqParam::TwentyFourToThirty() {
 	return twentyFourToThirty;
 }
 
-int roqParam::NumberOfFrames( void ) {
+int roqParam::NumberOfFrames() {
 	return numInputFiles;
 }
 
-int roqParam::FirstFrameSize( void ) {
+int roqParam::FirstFrameSize() {
 	return firstframesize;
 }
 
-int roqParam::NormalFrameSize( void ) {
+int roqParam::NormalFrameSize() {
 	return normalframesize;
 }
 
-bool roqParam::IsScaleable( void ) {
+bool roqParam::IsScaleable() {
 	return isScaleable;
 }
 
-int roqParam::JpegQuality( void ) {
+int roqParam::JpegQuality() {
 	return jpegDefault;
 }
 

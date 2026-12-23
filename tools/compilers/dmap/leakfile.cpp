@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "dmap.h"
 
@@ -65,8 +64,9 @@ void LeakFile( tree_t *tree ) {
 	node_t *node;
 	int     count;
 
-	if ( !tree->outside_node.occupied )
+	if ( !tree->outside_node.occupied ) {
 		return;
+	}
 
 	common->Printf( "--- LeakFile ---\n" );
 
@@ -84,8 +84,8 @@ void LeakFile( tree_t *tree ) {
 	node = &tree->outside_node;
 	while ( node->occupied > 1 ) {
 		int        next;
-		uPortal_t *p, *nextportal = NULL;
-		node_t    *nextnode = NULL;
+		uPortal_t *p, *nextportal = nullptr;
+		node_t    *nextnode = nullptr;
 		int        s;
 
 		// find the best portal exit

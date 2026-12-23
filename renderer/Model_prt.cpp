@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 #include "Model_local.h"
@@ -47,7 +46,7 @@ idRenderModelPrt::idRenderModelPrt
 ====================
 */
 idRenderModelPrt::idRenderModelPrt() {
-	particleSystem = NULL;
+	particleSystem = nullptr;
 }
 
 /*
@@ -66,7 +65,7 @@ void idRenderModelPrt::InitFromFile( const char *fileName ) {
 idRenderModelPrt::TouchData
 =================
 */
-void idRenderModelPrt::TouchData( void ) {
+void idRenderModelPrt::TouchData() {
 	// Ensure our particle system is added to the list of referenced decls
 	particleSystem = static_cast<const idDeclParticle *>(
 		declManager->FindType( DECL_PARTICLE, name ) );
@@ -78,25 +77,25 @@ idRenderModelPrt::InstantiateDynamicModel
 ====================
 */
 idRenderModel *idRenderModelPrt::InstantiateDynamicModel(
-	const struct renderEntity_s *renderEntity, const struct viewDef_s *viewDef,
+	const struct renderEntity_t *renderEntity, const struct viewDef_t *viewDef,
 	idRenderModel *cachedModel ) {
 	idRenderModelStatic *staticModel;
 
 	if ( cachedModel && !r_useCachedDynamicModels.GetBool() ) {
 		delete cachedModel;
-		cachedModel = NULL;
+		cachedModel = nullptr;
 	}
 
 	// this may be triggered by a model trace or other non-view related source,
 	// to which we should look like an empty model
-	if ( renderEntity == NULL || viewDef == NULL ) {
+	if ( renderEntity == nullptr || viewDef == nullptr ) {
 		delete cachedModel;
-		return NULL;
+		return nullptr;
 	}
 
 	if ( r_skipParticles.GetBool() ) {
 		delete cachedModel;
-		return NULL;
+		return nullptr;
 	}
 
 	/*
@@ -109,8 +108,8 @@ idRenderModel *idRenderModelPrt::InstantiateDynamicModel(
 	}
 	*/
 
-	if ( cachedModel != NULL ) {
-		assert( dynamic_cast<idRenderModelStatic *>( cachedModel ) != NULL );
+	if ( cachedModel != nullptr ) {
+		assert( dynamic_cast<idRenderModelStatic *>( cachedModel ) != nullptr );
 		assert(
 			idStr::Icmp( cachedModel->Name(), parametricParticle_SnapshotName )
 			== 0 );
@@ -285,7 +284,7 @@ dynamicModel_t idRenderModelPrt::IsDynamicModel() const {
 idRenderModelPrt::Bounds
 ====================
 */
-idBounds idRenderModelPrt::Bounds( const struct renderEntity_s *ent ) const {
+idBounds idRenderModelPrt::Bounds( const struct renderEntity_t *ent ) const {
 	return particleSystem->bounds;
 }
 

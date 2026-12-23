@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 struct ParticleParmDesc {
 	const char *name;
@@ -78,7 +77,7 @@ const int CustomParticleCount =
 idDeclParticle::Size
 =================
 */
-size_t idDeclParticle::Size( void ) const {
+size_t idDeclParticle::Size() const {
 	return sizeof( idDeclParticle );
 }
 
@@ -166,7 +165,7 @@ void idDeclParticle::ParseParms( idLexer &src, float *parms, int maxParms ) {
 
 	memset( parms, 0, maxParms * sizeof( *parms ) );
 	int count = 0;
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadTokenOnLine( &token ) ) {
 			return;
 		}
@@ -188,7 +187,7 @@ idDeclParticle::ParseParametric
 void idDeclParticle::ParseParametric( idLexer &src, idParticleParm *parm ) {
 	idToken token;
 
-	parm->table = NULL;
+	parm->table = nullptr;
 	parm->from = parm->to = 0.0f;
 
 	if ( !src.ReadToken( &token ) ) {
@@ -228,7 +227,7 @@ idParticleStage *idDeclParticle::ParseParticleStage( idLexer &src ) {
 	idParticleStage *stage = new idParticleStage;
 	stage->Default();
 
-	while ( 1 ) {
+	while ( true ) {
 		if ( src.HadError() ) {
 			break;
 		}
@@ -447,7 +446,7 @@ bool idDeclParticle::Parse( const char *text, const int textLength ) {
 
 	depthHack = 0.0f;
 
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -498,7 +497,7 @@ bool idDeclParticle::Parse( const char *text, const int textLength ) {
 idDeclParticle::FreeData
 ================
 */
-void idDeclParticle::FreeData( void ) {
+void idDeclParticle::FreeData() {
 	stages.DeleteContents( true );
 }
 
@@ -507,7 +506,7 @@ void idDeclParticle::FreeData( void ) {
 idDeclParticle::DefaultDefinition
 ================
 */
-const char *idDeclParticle::DefaultDefinition( void ) const {
+const char *idDeclParticle::DefaultDefinition() const {
 	return "{\n"
 		   "\t"
 		   "{\n"
@@ -650,7 +649,7 @@ void idDeclParticle::WriteStage( idFile *f, idParticleStage *stage ) {
 idDeclParticle::RebuildTextSource
 ================
 */
-bool idDeclParticle::RebuildTextSource( void ) {
+bool idDeclParticle::RebuildTextSource() {
 	idFile_Memory f;
 
 	f.WriteFloatString( "\n\n/*\n"
@@ -726,8 +725,8 @@ idParticleStage
 idParticleStage::idParticleStage
 ================
 */
-idParticleStage::idParticleStage( void ) {
-	material = NULL;
+idParticleStage::idParticleStage() {
+	material = nullptr;
 	totalParticles = 0;
 	cycles = 0.0f;
 	cycleMsec = 0;
@@ -802,7 +801,7 @@ void idParticleStage::Default() {
 	orientationParms[3] = 0.0f;
 	speed.from = 150.0f;
 	speed.to = 150.0f;
-	speed.table = NULL;
+	speed.table = nullptr;
 	gravity = 1.0f;
 	worldGravity = false;
 	customPathType = PPATH_STANDARD;
@@ -820,13 +819,13 @@ void idParticleStage::Default() {
 	initialAngle = 0.0f;
 	rotationSpeed.from = 0.0f;
 	rotationSpeed.to = 0.0f;
-	rotationSpeed.table = NULL;
+	rotationSpeed.table = nullptr;
 	size.from = 4.0f;
 	size.to = 4.0f;
-	size.table = NULL;
+	size.table = nullptr;
 	aspect.from = 1.0f;
 	aspect.to = 1.0f;
-	aspect.table = NULL;
+	aspect.table = nullptr;
 	color.x = 1.0f;
 	color.y = 1.0f;
 	color.z = 1.0f;

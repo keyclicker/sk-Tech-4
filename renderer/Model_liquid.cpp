@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 #include "Model_local.h"
@@ -56,7 +55,7 @@ idRenderModelLiquid::idRenderModelLiquid() {
 	drop_height = 4;
 	drop_radius = 4;
 	drop_delay = 1000;
-	shader = declManager->FindMaterial( NULL );
+	shader = declManager->FindMaterial( nullptr );
 	update_tics = 33; // ~30 hz
 	time = 0;
 	seed = 0;
@@ -235,7 +234,7 @@ void idRenderModelLiquid::IntersectBounds(
 idRenderModelLiquid::Update
 ====================
 */
-void idRenderModelLiquid::Update( void ) {
+void idRenderModelLiquid::Update() {
 	int    x, y;
 	float *p2;
 	float *p1;
@@ -458,7 +457,7 @@ void idRenderModelLiquid::InitFromFile( const char *fileName ) {
 		( verts_y - 1 ) * scale_y, drop_height * 10.0f ) );
 
 	// set the timestamp for reloadmodels
-	fileSystem->ReadFile( name, NULL, &timeStamp );
+	fileSystem->ReadFile( name, nullptr, &timeStamp );
 
 	Reset();
 }
@@ -469,7 +468,7 @@ idRenderModelLiquid::InstantiateDynamicModel
 ====================
 */
 idRenderModel *idRenderModelLiquid::InstantiateDynamicModel(
-	const struct renderEntity_s *ent, const struct viewDef_s *view,
+	const struct renderEntity_t *ent, const struct viewDef_t *view,
 	idRenderModel *cachedModel ) {
 	idRenderModelStatic *staticModel;
 	int                  frames;
@@ -478,11 +477,11 @@ idRenderModel *idRenderModelLiquid::InstantiateDynamicModel(
 
 	if ( cachedModel ) {
 		delete cachedModel;
-		cachedModel = NULL;
+		cachedModel = nullptr;
 	}
 
 	if ( !deformInfo ) {
-		return NULL;
+		return nullptr;
 	}
 
 	if ( !view ) {
@@ -530,7 +529,7 @@ dynamicModel_t idRenderModelLiquid::IsDynamicModel() const {
 idRenderModelLiquid::Bounds
 ====================
 */
-idBounds idRenderModelLiquid::Bounds( const struct renderEntity_s *ent ) const {
+idBounds idRenderModelLiquid::Bounds( const struct renderEntity_t *ent ) const {
 	// FIXME: need to do this better
 	return bounds;
 }

@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __BTREE_H__
-#define __BTREE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -42,8 +41,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ==============================================================================
 */
-
-// #define BTREE_CHECK
 
 template<class objType, class keyType>
 class idBTreeNode {
@@ -61,11 +58,11 @@ public:
 template<class objType, class keyType, int maxChildrenPerNode>
 class idBTree {
 public:
-	idBTree( void );
-	~idBTree( void );
+	idBTree();
+	~idBTree();
 
-	void Init( void );
-	void Shutdown( void );
+	void Init();
+	void Shutdown();
 
 	// add an object to the tree
 	idBTreeNode<objType, keyType> *Add( objType *object, keyType key );
@@ -82,10 +79,10 @@ public:
 	objType *FindLargestSmallerEqual( keyType key ) const;
 
 	// returns the root node of the tree
-	idBTreeNode<objType, keyType> *GetRoot( void ) const;
+	idBTreeNode<objType, keyType> *GetRoot() const;
 
 	// returns the total number of nodes in the tree
-	int GetNodeCount( void ) const;
+	int GetNodeCount() const;
 	idBTreeNode<objType, keyType> *GetNext(
 		idBTreeNode<objType, keyType> *node )
 		const; // goes through all nodes of the tree
@@ -97,7 +94,7 @@ private:
 	idBTreeNode<objType, keyType>                   *root;
 	idBlockAlloc<idBTreeNode<objType, keyType>, 128> nodeAllocator;
 
-	idBTreeNode<objType, keyType> *AllocNode( void );
+	idBTreeNode<objType, keyType> *AllocNode();
 	void FreeNode( idBTreeNode<objType, keyType> *node );
 	void SplitNode( idBTreeNode<objType, keyType> *node );
 	idBTreeNode<objType, keyType> *MergeNodes(
@@ -106,29 +103,29 @@ private:
 
 	void CheckTree_r(
 		idBTreeNode<objType, keyType> *node, int &numNodes ) const;
-	void CheckTree( void ) const;
+	void CheckTree() const;
 };
 
 template<class objType, class keyType, int maxChildrenPerNode>
-ID_INLINE idBTree<objType, keyType, maxChildrenPerNode>::idBTree( void ) {
+ID_INLINE idBTree<objType, keyType, maxChildrenPerNode>::idBTree() {
 	assert( maxChildrenPerNode >= 4 );
-	root = NULL;
+	root = nullptr;
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
-ID_INLINE idBTree<objType, keyType, maxChildrenPerNode>::~idBTree( void ) {
+ID_INLINE idBTree<objType, keyType, maxChildrenPerNode>::~idBTree() {
 	Shutdown();
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
-ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::Init( void ) {
+ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::Init() {
 	root = AllocNode();
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
-ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::Shutdown( void ) {
+ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::Shutdown() {
 	nodeAllocator.Shutdown();
-	root = NULL;
+	root = nullptr;
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
@@ -151,7 +148,7 @@ ID_INLINE idBTreeNode<objType, keyType> *idBTree<objType, keyType,
 	newNode->key = key;
 	newNode->object = object;
 
-	for ( node = root; node->firstChild != NULL; node = child ) {
+	for ( node = root; node->firstChild != nullptr; node = child ) {
 		if ( key > node->key ) {
 			node->key = key;
 		}
@@ -190,10 +187,6 @@ ID_INLINE idBTreeNode<objType, keyType> *idBTree<objType, keyType,
 			newNode->parent = node;
 			node->numChildren++;
 
-#ifdef BTREE_CHECK
-			CheckTree();
-#endif
-
 			return newNode;
 		}
 
@@ -213,10 +206,6 @@ ID_INLINE idBTreeNode<objType, keyType> *idBTree<objType, keyType,
 	root->lastChild = newNode;
 	root->numChildren++;
 
-#ifdef BTREE_CHECK
-	CheckTree();
-#endif
-
 	return newNode;
 }
 
@@ -225,7 +214,7 @@ ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::Remove(
 	idBTreeNode<objType, keyType> *node ) {
 	idBTreeNode<objType, keyType> *parent;
 
-	assert( node->object != NULL );
+	assert( node->object != nullptr );
 
 	// unlink the node from it's parent
 	if ( node->prev ) {
@@ -259,7 +248,7 @@ ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::Remove(
 			break;
 		}
 	}
-	for ( ; parent != NULL && parent->lastChild != NULL;
+	for ( ; parent != nullptr && parent->lastChild != nullptr;
 		parent = parent->parent ) {
 		// a parent may not use a key higher than the key of it's last child
 		if ( parent->key > parent->lastChild->key ) {
@@ -271,16 +260,12 @@ ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::Remove(
 	FreeNode( node );
 
 	// remove the root node if it has a single internal node as child
-	if ( root->numChildren == 1 && root->firstChild->object == NULL ) {
+	if ( root->numChildren == 1 && root->firstChild->object == nullptr ) {
 		idBTreeNode<objType, keyType> *oldRoot = root;
-		root->firstChild->parent = NULL;
+		root->firstChild->parent = nullptr;
 		root = root->firstChild;
 		FreeNode( oldRoot );
 	}
-
-#ifdef BTREE_CHECK
-	CheckTree();
-#endif
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
@@ -288,7 +273,7 @@ ID_INLINE objType *idBTree<objType, keyType, maxChildrenPerNode>::Find(
 	keyType key ) const {
 	idBTreeNode<objType, keyType> *node;
 
-	for ( node = root->firstChild; node != NULL; node = node->firstChild ) {
+	for ( node = root->firstChild; node != nullptr; node = node->firstChild ) {
 		while ( node->next ) {
 			if ( node->key >= key ) {
 				break;
@@ -299,11 +284,11 @@ ID_INLINE objType *idBTree<objType, keyType, maxChildrenPerNode>::Find(
 			if ( node->key == key ) {
 				return node->object;
 			} else {
-				return NULL;
+				return nullptr;
 			}
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
@@ -311,7 +296,7 @@ ID_INLINE objType *idBTree<objType, keyType,
 	maxChildrenPerNode>::FindSmallestLargerEqual( keyType key ) const {
 	idBTreeNode<objType, keyType> *node;
 
-	for ( node = root->firstChild; node != NULL; node = node->firstChild ) {
+	for ( node = root->firstChild; node != nullptr; node = node->firstChild ) {
 		while ( node->next ) {
 			if ( node->key >= key ) {
 				break;
@@ -322,11 +307,11 @@ ID_INLINE objType *idBTree<objType, keyType,
 			if ( node->key >= key ) {
 				return node->object;
 			} else {
-				return NULL;
+				return nullptr;
 			}
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
@@ -334,7 +319,7 @@ ID_INLINE objType *idBTree<objType, keyType,
 	maxChildrenPerNode>::FindLargestSmallerEqual( keyType key ) const {
 	idBTreeNode<objType, keyType> *node;
 
-	for ( node = root->lastChild; node != NULL; node = node->lastChild ) {
+	for ( node = root->lastChild; node != nullptr; node = node->lastChild ) {
 		while ( node->prev ) {
 			if ( node->key <= key ) {
 				break;
@@ -345,22 +330,22 @@ ID_INLINE objType *idBTree<objType, keyType,
 			if ( node->key <= key ) {
 				return node->object;
 			} else {
-				return NULL;
+				return nullptr;
 			}
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
 ID_INLINE idBTreeNode<objType, keyType> *idBTree<objType, keyType,
-	maxChildrenPerNode>::GetRoot( void ) const {
+	maxChildrenPerNode>::GetRoot() const {
 	return root;
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
-ID_INLINE int idBTree<objType, keyType, maxChildrenPerNode>::GetNodeCount(
-	void ) const {
+ID_INLINE int idBTree<objType, keyType, maxChildrenPerNode>::GetNodeCount()
+	const {
 	return nodeAllocator.GetAllocCount();
 }
 
@@ -370,7 +355,7 @@ ID_INLINE idBTreeNode<objType, keyType> *idBTree<objType, keyType,
 	if ( node->firstChild ) {
 		return node->firstChild;
 	} else {
-		while ( node && node->next == NULL ) {
+		while ( node && node->next == nullptr ) {
 			node = node->parent;
 		}
 		return node;
@@ -387,7 +372,7 @@ ID_INLINE idBTreeNode<objType, keyType> *idBTree<objType, keyType,
 		}
 		return node;
 	} else {
-		while ( node && node->next == NULL ) {
+		while ( node && node->next == nullptr ) {
 			node = node->parent;
 		}
 		if ( node ) {
@@ -397,23 +382,23 @@ ID_INLINE idBTreeNode<objType, keyType> *idBTree<objType, keyType,
 			}
 			return node;
 		} else {
-			return NULL;
+			return nullptr;
 		}
 	}
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
 ID_INLINE idBTreeNode<objType, keyType> *idBTree<objType, keyType,
-	maxChildrenPerNode>::AllocNode( void ) {
+	maxChildrenPerNode>::AllocNode() {
 	idBTreeNode<objType, keyType> *node = nodeAllocator.Alloc();
 	node->key = 0;
-	node->parent = NULL;
-	node->next = NULL;
-	node->prev = NULL;
+	node->parent = nullptr;
+	node->next = nullptr;
+	node->prev = nullptr;
 	node->numChildren = 0;
-	node->firstChild = NULL;
-	node->lastChild = NULL;
-	node->object = NULL;
+	node->firstChild = nullptr;
+	node->lastChild = nullptr;
+	node->object = nullptr;
 	return node;
 }
 
@@ -449,8 +434,8 @@ ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::SplitNode(
 	node->numChildren -= newNode->numChildren;
 	node->firstChild = child->next;
 
-	child->next->prev = NULL;
-	child->next = NULL;
+	child->next->prev = nullptr;
+	child->next = nullptr;
 
 	// add the new child to the parent before the split node
 	assert( node->parent->numChildren < maxChildrenPerNode );
@@ -475,7 +460,7 @@ ID_INLINE idBTreeNode<objType, keyType> *idBTree<objType, keyType,
 
 	assert( node1->parent == node2->parent );
 	assert( node1->next == node2 && node2->prev == node1 );
-	assert( node1->object == NULL && node2->object == NULL );
+	assert( node1->object == nullptr && node2->object == nullptr );
 	assert( node1->numChildren >= 1 && node2->numChildren >= 1 );
 
 	for ( child = node1->firstChild; child->next; child = child->next ) {
@@ -513,23 +498,23 @@ ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::CheckTree_r(
 	// children, all other nodes should have at least 2 and at most
 	// maxChildrenPerNode children
 	assert( ( node == root )
-		|| ( node->object != NULL && node->numChildren == 0 )
+		|| ( node->object != nullptr && node->numChildren == 0 )
 		|| ( node->numChildren >= 2
 			&& node->numChildren <= maxChildrenPerNode ) );
 	// the key of a node may never be larger than the key of it's last child
-	assert(
-		( node->lastChild == NULL ) || ( node->key <= node->lastChild->key ) );
+	assert( ( node->lastChild == nullptr )
+		|| ( node->key <= node->lastChild->key ) );
 
 	numChildren = 0;
 	for ( child = node->firstChild; child; child = child->next ) {
 		numChildren++;
 		// make sure the children are properly linked
-		if ( child->prev == NULL ) {
+		if ( child->prev == nullptr ) {
 			assert( node->firstChild == child );
 		} else {
 			assert( child->prev->next == child );
 		}
-		if ( child->next == NULL ) {
+		if ( child->next == nullptr ) {
 			assert( node->lastChild == child );
 		} else {
 			assert( child->next->prev == child );
@@ -542,8 +527,8 @@ ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::CheckTree_r(
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
-ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::CheckTree(
-	void ) const {
+ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::CheckTree()
+	const {
 	int                            numNodes = 0;
 	idBTreeNode<objType, keyType> *node, *lastNode;
 
@@ -562,5 +547,3 @@ ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::CheckTree(
 		}
 	}
 }
-
-#endif /* !__BTREE_H__ */

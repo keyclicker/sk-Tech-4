@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __GAME_ENTITY_H__
-#define __GAME_ENTITY_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -80,7 +79,7 @@ enum {
 // make sure to change script/doom_defs.script if you add any, or change their
 // order
 //
-typedef enum {
+enum signalNum_t {
 	SIG_TOUCH,   // object was touched
 	SIG_USE,     // object was used
 	SIG_TRIGGER, // object was activated
@@ -94,7 +93,7 @@ typedef enum {
 	SIG_MOVER_2TO1, // mover changing from position 2 to 1
 
 	NUM_SIGNALS
-} signalNum_t;
+};
 
 // FIXME: At some point we may want to just limit it to one thread per signal,
 // but for now, I'm allowing multiple threads.  We should reevaluate this later
@@ -200,22 +199,21 @@ public:
 #endif
 
 	// the clock the entity runs on, TIME_GROUP1 is that of the world
-	int GetTimeGroup( void ) const;
+	int GetTimeGroup() const;
 
-public:
 	ABSTRACT_PROTOTYPE( idEntity );
 
 	idEntity();
-	~idEntity();
+	~idEntity() override;
 
-	void Spawn( void );
+	void Spawn();
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	const char *GetEntityDefName( void ) const;
+	const char *GetEntityDefName() const;
 	void SetName( const char *name );
-	const char *GetName( void ) const;
+	const char *GetName() const;
 	virtual void UpdateChangeableSpawnArgs( const idDict *source );
 
 	// clients generate views based on all the player specific options,
@@ -224,59 +222,59 @@ public:
 	virtual renderView_t *GetRenderView();
 
 	// thinking
-	virtual void Think( void );
+	virtual void Think();
 
 	// dormant == on the active list, but out of PVS
-	bool CheckDormant( void );
-	virtual void DormantBegin( void ); // called when entity becomes dormant
+	bool CheckDormant();
+	virtual void DormantBegin(); // called when entity becomes dormant
 
 	// called when entity wakes from being dormant
-	virtual void DormantEnd( void );
-	bool IsActive( void ) const;
+	virtual void DormantEnd();
+	bool IsActive() const;
 	void BecomeActive( int flags );
 	void BecomeInactive( int flags );
 	void UpdatePVSAreas( const idVec3 &pos );
 
 	// visuals
-	virtual void Present( void );
-	virtual renderEntity_t *GetRenderEntity( void );
-	virtual int GetModelDefHandle( void );
+	virtual void Present();
+	virtual renderEntity_t *GetRenderEntity();
+	virtual int GetModelDefHandle();
 	virtual void SetModel( const char *modelname );
 	void SetSkin( const idDeclSkin *skin );
-	const idDeclSkin *GetSkin( void ) const;
+	const idDeclSkin *GetSkin() const;
 	void SetShaderParm( int parmnum, float value );
 	virtual void SetColor( float red, float green, float blue );
 	virtual void SetColor( const idVec3 &color );
 	virtual void GetColor( idVec3 &out ) const;
 	virtual void SetColor( const idVec4 &color );
 	virtual void GetColor( idVec4 &out ) const;
-	virtual void FreeModelDef( void );
-	virtual void FreeLightDef( void );
-	virtual void Hide( void );
-	virtual void Show( void );
-	bool IsHidden( void ) const;
-	void UpdateVisuals( void );
-	void UpdateModel( void );
-	void UpdateModelTransform( void );
+	virtual void FreeModelDef();
+	virtual void FreeLightDef();
+	virtual void Hide();
+	virtual void Show();
+	bool IsHidden() const;
+	void UpdateVisuals();
+	void UpdateModel();
+	void UpdateModelTransform();
 	virtual void ProjectOverlay( const idVec3 &origin, const idVec3 &dir,
 		float size, const char *material );
-	int GetNumPVSAreas( void );
-	const int *GetPVSAreas( void );
-	void ClearPVSAreas( void );
+	int GetNumPVSAreas();
+	const int *GetPVSAreas();
+	void ClearPVSAreas();
 	bool PhysicsTeamInPVS( pvsHandle_t pvsHandle );
 
 	// animation
-	virtual bool UpdateAnimationControllers( void );
+	virtual bool UpdateAnimationControllers();
 	bool UpdateRenderEntity(
-		renderEntity_s *renderEntity, const renderView_t *renderView );
+		renderEntity_t *renderEntity, const renderView_t *renderView );
 	static bool ModelCallback(
-		renderEntity_s *renderEntity, const renderView_t *renderView );
+		renderEntity_t *renderEntity, const renderView_t *renderView );
 
 	// returns animator object used by this entity
-	virtual idAnimator *GetAnimator( void );
+	virtual idAnimator *GetAnimator();
 
 	// sound
-	virtual bool CanPlayChatterSounds( void ) const;
+	virtual bool CanPlayChatterSounds() const;
 	bool StartSound( const char *soundName, const s_channelType channel,
 		int soundShaderFlags, bool broadcast, int *length );
 	bool StartSoundShader( const idSoundShader *shader,
@@ -286,16 +284,16 @@ public:
 	// pass SND_CHANNEL_ANY to stop all sounds
 	void StopSound( const s_channelType channel, bool broadcast );
 	void SetSoundVolume( float volume );
-	void UpdateSound( void );
-	int GetListenerId( void ) const;
-	idSoundEmitter *GetSoundEmitter( void ) const;
+	void UpdateSound();
+	int GetListenerId() const;
+	idSoundEmitter *GetSoundEmitter() const;
 	void FreeSoundEmitter( bool immediate );
 
 	// entity binding
-	virtual void PreBind( void );
-	virtual void PostBind( void );
-	virtual void PreUnbind( void );
-	virtual void PostUnbind( void );
+	virtual void PreBind();
+	virtual void PostBind();
+	virtual void PreUnbind();
+	virtual void PostUnbind();
 	void JoinTeam( idEntity *teammember );
 	void Bind( idEntity *master, bool orientated );
 	void BindToJoint(
@@ -303,14 +301,14 @@ public:
 	void BindToJoint(
 		idEntity *master, jointHandle_t jointnum, bool orientated );
 	void BindToBody( idEntity *master, int bodyId, bool orientated );
-	void Unbind( void );
-	bool IsBound( void ) const;
+	void Unbind();
+	bool IsBound() const;
 	bool IsBoundTo( idEntity *master ) const;
-	idEntity *GetBindMaster( void ) const;
-	jointHandle_t GetBindJoint( void ) const;
-	int GetBindBody( void ) const;
-	idEntity *GetTeamMaster( void ) const;
-	idEntity *GetNextTeamEntity( void ) const;
+	idEntity *GetBindMaster() const;
+	jointHandle_t GetBindJoint() const;
+	int GetBindBody() const;
+	idEntity *GetTeamMaster() const;
+	idEntity *GetNextTeamEntity() const;
 	void ConvertLocalToWorldTransform( idVec3 &offset, idMat3 &axis );
 	idVec3 GetLocalVector( const idVec3 &vec ) const;
 	idVec3 GetLocalCoordinates( const idVec3 &vec ) const;
@@ -324,11 +322,11 @@ public:
 	// set a new physics object to be used by this entity
 	void SetPhysics( idPhysics *phys );
 	// get the physics object used by this entity
-	idPhysics *GetPhysics( void ) const;
+	idPhysics *GetPhysics() const;
 	// restore physics pointer for save games
 	void RestorePhysics( idPhysics *phys );
 	// run the physics for this entity
-	bool RunPhysics( void );
+	bool RunPhysics();
 	// set the origin of the physics object (relative to bindMaster if not NULL)
 	void SetOrigin( const idVec3 &org );
 	// set the axis of the physics object (relative to bindMaster if not NULL)
@@ -360,9 +358,9 @@ public:
 	// activate the physics object, 'ent' is the entity activating this entity
 	virtual void ActivatePhysics( idEntity *ent );
 	// returns true if the physics object is at rest
-	virtual bool IsAtRest( void ) const;
+	virtual bool IsAtRest() const;
 	// returns the time the physics object came to rest
-	virtual int GetRestStartTime( void ) const;
+	virtual int GetRestStartTime() const;
 	// add a contact entity
 	virtual void AddContactEntity( idEntity *ent );
 	// remove a touching entity
@@ -390,9 +388,9 @@ public:
 		const idVec3 &dir, int location );
 
 	// scripting
-	virtual bool ShouldConstructScriptObjectAtSpawn( void ) const;
-	virtual idThread *ConstructScriptObject( void );
-	virtual void DeconstructScriptObject( void );
+	virtual bool ShouldConstructScriptObjectAtSpawn() const;
+	virtual idThread *ConstructScriptObject();
+	virtual void DeconstructScriptObject();
 	void SetSignal(
 		signalNum_t signalnum, idThread *thread, const function_t *function );
 	void ClearSignal( idThread *thread, signalNum_t signalnum );
@@ -402,21 +400,21 @@ public:
 	void SignalEvent( idThread *thread, signalNum_t signalnum );
 
 	// gui
-	void TriggerGuis( void );
+	void TriggerGuis();
 	bool HandleGuiCommands( idEntity *entityGui, const char *cmds );
 	virtual bool HandleSingleGuiCommand( idEntity *entityGui, idLexer *src );
 
 	// targets
-	void FindTargets( void );
-	void RemoveNullTargets( void );
+	void FindTargets();
+	void RemoveNullTargets();
 	void ActivateTargets( idEntity *activator ) const;
 
 	// misc
 	virtual void Teleport(
 		const idVec3 &origin, const idAngles &angles, idEntity *destination );
-	bool TouchTriggers( void ) const;
-	idCurve_Spline<idVec3> *GetSpline( void ) const;
-	virtual void ShowEditingDialog( void );
+	bool TouchTriggers() const;
+	idCurve_Spline<idVec3> *GetSpline() const;
+	virtual void ShowEditingDialog();
 
 	enum {
 		EVENT_STARTSOUNDSHADER,
@@ -424,7 +422,7 @@ public:
 		EVENT_MAXEVENTS
 	};
 
-	virtual void ClientPredictionThink( void );
+	virtual void ClientPredictionThink();
 	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
 	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
 	virtual bool ServerReceiveEvent( int event, int time, const idBitMsg &msg );
@@ -464,11 +462,10 @@ private:
 
 	int mpGUIState; // local cache to avoid systematic SetStateInt
 
-private:
 	void FixupLocalizedStrings();
 
 	// dormant == on the active list, but out of PVS
-	bool DoDormantTests( void );
+	bool DoDormantTests();
 
 	// physics
 	// initialize the default physics
@@ -478,27 +475,27 @@ private:
 
 	// entity binding
 	bool InitBind( idEntity *master ); // initialize an entity binding
-	void FinishBind( void );           // finish an entity binding
-	void RemoveBinds( void ); // deletes any entities bound to this object
-	void QuitTeam( void );    // leave the current team
+	void FinishBind();                 // finish an entity binding
+	void RemoveBinds(); // deletes any entities bound to this object
+	void QuitTeam();    // leave the current team
 
-	void UpdatePVSAreas( void );
+	void UpdatePVSAreas();
 
 	// events
-	void Event_GetName( void );
+	void Event_GetName();
 	void Event_SetName( const char *name );
-	void Event_FindTargets( void );
+	void Event_FindTargets();
 	void Event_ActivateTargets( idEntity *activator );
-	void Event_NumTargets( void );
+	void Event_NumTargets();
 	void Event_GetTarget( float index );
 	void Event_RandomTarget( const char *ignore );
 	void Event_Bind( idEntity *master );
 	void Event_BindPosition( idEntity *master );
 	void Event_BindToJoint(
 		idEntity *master, const char *jointname, float orientated );
-	void Event_Unbind( void );
-	void Event_RemoveBinds( void );
-	void Event_SpawnBind( void );
+	void Event_Unbind();
+	void Event_RemoveBinds();
+	void Event_SpawnBind();
 	void Event_SetOwner( idEntity *owner );
 	void Event_SetModel( const char *modelname );
 	void Event_SetSkin( const char *skinname );
@@ -507,29 +504,29 @@ private:
 	void Event_SetShaderParms(
 		float parm0, float parm1, float parm2, float parm3 );
 	void Event_SetColor( float red, float green, float blue );
-	void Event_GetColor( void );
-	void Event_IsHidden( void );
-	void Event_Hide( void );
-	void Event_Show( void );
+	void Event_GetColor();
+	void Event_IsHidden();
+	void Event_Hide();
+	void Event_Show();
 	void Event_CacheSoundShader( const char *soundName );
 	void Event_StartSoundShader( const char *soundName, int channel );
 	void Event_StopSound( int channel, int netSync );
 	void Event_StartSound( const char *soundName, int channel, int netSync );
 	void Event_FadeSound( int channel, float to, float over );
-	void Event_GetWorldOrigin( void );
+	void Event_GetWorldOrigin();
 	void Event_SetWorldOrigin( idVec3 const &org );
-	void Event_GetOrigin( void );
+	void Event_GetOrigin();
 	void Event_SetOrigin( const idVec3 &org );
-	void Event_GetAngles( void );
+	void Event_GetAngles();
 	void Event_SetAngles( const idAngles &ang );
 	void Event_SetLinearVelocity( const idVec3 &velocity );
-	void Event_GetLinearVelocity( void );
+	void Event_GetLinearVelocity();
 	void Event_SetAngularVelocity( const idVec3 &velocity );
-	void Event_GetAngularVelocity( void );
+	void Event_GetAngularVelocity();
 	void Event_SetSize( const idVec3 &mins, const idVec3 &maxs );
-	void Event_GetSize( void );
-	void Event_GetMins( void );
-	void Event_GetMaxs( void );
+	void Event_GetSize();
+	void Event_GetMins();
+	void Event_GetMaxs();
 	void Event_Touches( idEntity *ent );
 	void Event_SetGuiParm( const char *key, const char *val );
 	void Event_SetGuiFloat( const char *key, float f );
@@ -540,12 +537,12 @@ private:
 	void Event_GetFloatKey( const char *key );
 	void Event_GetVectorKey( const char *key );
 	void Event_GetEntityKey( const char *key );
-	void Event_RestorePosition( void );
-	void Event_UpdateCameraTarget( void );
+	void Event_RestorePosition();
+	void Event_UpdateCameraTarget();
 	void Event_DistanceTo( idEntity *ent );
 	void Event_DistanceToPoint( const idVec3 &point );
 	void Event_StartFx( const char *fx );
-	void Event_WaitFrame( void );
+	void Event_WaitFrame();
 	void Event_Wait( float time );
 	void Event_HasFunction( const char *name );
 	void Event_CallFunction( const char *name );
@@ -559,7 +556,7 @@ private:
 #endif
 };
 
-ID_INLINE int idEntity::GetTimeGroup( void ) const {
+ID_INLINE int idEntity::GetTimeGroup() const {
 #ifdef _D3XP
 	return timeGroup;
 #else
@@ -575,47 +572,48 @@ ID_INLINE int idEntity::GetTimeGroup( void ) const {
 ==============================================================================
 */
 
-typedef struct damageEffect_s {
-	jointHandle_t          jointNum;
-	idVec3                 localOrigin;
-	idVec3                 localNormal;
-	int                    time;
-	const idDeclParticle  *type;
-	struct damageEffect_s *next;
-} damageEffect_t;
+struct damageEffect_t {
+	jointHandle_t         jointNum;
+	idVec3                localOrigin;
+	idVec3                localNormal;
+	int                   time;
+	const idDeclParticle *type;
+	damageEffect_t       *next;
+};
 
 class idAnimatedEntity : public idEntity {
 public:
 	CLASS_PROTOTYPE( idAnimatedEntity );
 
 	idAnimatedEntity();
-	~idAnimatedEntity();
+	~idAnimatedEntity() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void ClientPredictionThink( void );
-	virtual void Think( void );
+	void ClientPredictionThink() override;
+	void Think() override;
 
-	void UpdateAnimation( void );
+	void UpdateAnimation();
 
-	virtual idAnimator *GetAnimator( void );
-	virtual void SetModel( const char *modelname );
+	idAnimator *GetAnimator() override;
+	void SetModel( const char *modelname ) override;
 
 	bool GetJointWorldTransform( jointHandle_t jointHandle, int currentTime,
 		idVec3 &offset, idMat3 &axis );
 	bool GetJointTransformForAnim( jointHandle_t jointHandle, int animNum,
 		int currentTime, idVec3 &offset, idMat3 &axis ) const;
 
-	virtual int GetDefaultSurfaceType( void ) const;
-	virtual void AddDamageEffect( const trace_t &collision,
-		const idVec3 &velocity, const char *damageDefName );
+	virtual int GetDefaultSurfaceType() const;
+	void AddDamageEffect( const trace_t &collision, const idVec3 &velocity,
+		const char *damageDefName ) override;
 	void AddLocalDamageEffect( jointHandle_t jointNum, const idVec3 &localPoint,
 		const idVec3 &localNormal, const idVec3 &localDir,
 		const idDeclEntityDef *def, const idMaterial *collisionMaterial );
-	void UpdateDamageEffects( void );
+	void UpdateDamageEffects();
 
-	virtual bool ClientReceiveEvent( int event, int time, const idBitMsg &msg );
+	bool ClientReceiveEvent(
+		int event, int time, const idBitMsg &msg ) override;
 
 	enum {
 		EVENT_ADD_DAMAGE_EFFECT = idEntity::EVENT_MAXEVENTS,
@@ -628,7 +626,7 @@ protected:
 
 private:
 	void Event_GetJointHandle( const char *jointname );
-	void Event_ClearAllJoints( void );
+	void Event_ClearAllJoints();
 	void Event_ClearJoint( jointHandle_t jointnum );
 	void Event_SetJointPos( jointHandle_t jointnum,
 		jointModTransform_t transform_type, const idVec3 &pos );
@@ -706,5 +704,3 @@ ID_INLINE SetTimeState::~SetTimeState() {
 	}
 }
 #endif
-
-#endif /* !__GAME_ENTITY_H__ */

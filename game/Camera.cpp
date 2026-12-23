@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -55,7 +54,7 @@ END_CLASS
 idCamera::Spawn
 =====================
 */
-void idCamera::Spawn( void ) {}
+void idCamera::Spawn() {}
 
 /*
 =====================
@@ -73,7 +72,7 @@ renderView_t *idCamera::GetRenderView() {
   idCameraView
 
 ***********************************************************************/
-const idEventDef EV_Camera_SetAttachments( "<getattachments>", NULL );
+const idEventDef EV_Camera_SetAttachments( "<getattachments>", nullptr );
 
 CLASS_DECLARATION( idCamera, idCameraView )
 	EVENT( EV_Activate, idCameraView::Event_Activate )
@@ -87,8 +86,8 @@ idCameraView::idCameraView
 */
 idCameraView::idCameraView() {
 	fov = 90.0f;
-	attachedTo = NULL;
-	attachedView = NULL;
+	attachedTo = nullptr;
+	attachedView = nullptr;
 }
 
 /*
@@ -142,7 +141,7 @@ void idCameraView::Event_Activate( idEntity *activator ) {
 				gameLocal.Printf(
 					"%d: '%s' stop\n", gameLocal.framenum, GetName() );
 			}
-			gameLocal.SetCamera( NULL );
+			gameLocal.SetCamera( nullptr );
 		}
 	}
 }
@@ -152,11 +151,11 @@ void idCameraView::Event_Activate( idEntity *activator ) {
 idCameraView::Stop
 =====================
 */
-void idCameraView::Stop( void ) {
+void idCameraView::Stop() {
 	if ( g_debugCinematic.GetBool() ) {
 		gameLocal.Printf( "%d: '%s' stop\n", gameLocal.framenum, GetName() );
 	}
-	gameLocal.SetCamera( NULL );
+	gameLocal.SetCamera( nullptr );
 	ActivateTargets( gameLocal.GetLocalPlayer() );
 }
 
@@ -177,7 +176,7 @@ void idCameraView::SetAttachment( idEntity **e, const char *p ) {
 idCameraView::Spawn
 =====================
 */
-void idCameraView::Spawn( void ) {
+void idCameraView::Spawn() {
 	// if no target specified use ourself
 	const char *cam = spawnArgs.GetString( "cameraTarget" );
 	if ( strlen( cam ) == 0 ) {
@@ -187,7 +186,7 @@ void idCameraView::Spawn( void ) {
 
 	PostEventMS( &EV_Camera_SetAttachments, 0 );
 
-	UpdateChangeableSpawnArgs( NULL );
+	UpdateChangeableSpawnArgs( nullptr );
 }
 
 /*
@@ -198,7 +197,7 @@ idCameraView::GetViewParms
 void idCameraView::GetViewParms( renderView_t *view ) {
 	assert( view );
 
-	if ( view == NULL ) {
+	if ( view == nullptr ) {
 		return;
 	}
 
@@ -231,8 +230,8 @@ void idCameraView::GetViewParms( renderView_t *view ) {
 ==============================================================================
 */
 
-const idEventDef EV_Camera_Start( "start", NULL );
-const idEventDef EV_Camera_Stop( "stop", NULL );
+const idEventDef EV_Camera_Start( "start", nullptr );
+const idEventDef EV_Camera_Stop( "stop", nullptr );
 
 CLASS_DECLARATION( idCamera, idCameraAnim )
 	EVENT( EV_Thread_SetCallback, idCameraAnim::Event_SetCallback )
@@ -252,7 +251,7 @@ idCameraAnim::idCameraAnim() {
 	frameRate = 0;
 	cycle = 1;
 	starttime = 0;
-	activator = NULL;
+	activator = nullptr;
 }
 
 /*
@@ -262,7 +261,7 @@ idCameraAnim::~idCameraAnim
 */
 idCameraAnim::~idCameraAnim() {
 	if ( gameLocal.GetCamera() == this ) {
-		gameLocal.SetCamera( NULL );
+		gameLocal.SetCamera( nullptr );
 	}
 }
 
@@ -301,7 +300,7 @@ void idCameraAnim::Restore( idRestoreGame *savefile ) {
 idCameraAnim::Spawn
 =====================
 */
-void idCameraAnim::Spawn( void ) {
+void idCameraAnim::Spawn() {
 	if ( spawnArgs.GetVector( "old_origin", "0 0 0", offset ) ) {
 		offset = GetPhysics()->GetOrigin() - offset;
 	} else {
@@ -319,7 +318,7 @@ void idCameraAnim::Spawn( void ) {
 idCameraAnim::Load
 ================
 */
-void idCameraAnim::LoadAnim( void ) {
+void idCameraAnim::LoadAnim() {
 	int         version;
 	idLexer     parser( LEXFL_ALLOWPATHNAMES | LEXFL_NOSTRINGESCAPECHARS
 			| LEXFL_NOSTRINGCONCAT );
@@ -405,50 +404,6 @@ void idCameraAnim::LoadAnim( void ) {
 		camera[i].fov = parser.ParseFloat();
 	}
 	parser.ExpectTokenString( "}" );
-
-#if 0
-	if ( !gameLocal.GetLocalPlayer() ) {
-		return;
-	}
-
-	idDebugGraph gGraph;
-	idDebugGraph tGraph;
-	idDebugGraph qGraph;
-	idDebugGraph dtGraph;
-	idDebugGraph dqGraph;
-	gGraph.SetNumSamples( numFrames );
-	tGraph.SetNumSamples( numFrames );
-	qGraph.SetNumSamples( numFrames );
-	dtGraph.SetNumSamples( numFrames );
-	dqGraph.SetNumSamples( numFrames );
-
-	gameLocal.Printf( "\n\ndelta vec:\n" );
-	float diff_t, last_t, t;
-	float diff_q, last_q, q;
-	diff_t = last_t = 0.0f;
-	diff_q = last_q = 0.0f;
-	for( i = 1; i < numFrames; i++ ) {
-		t = ( camera[ i ].t - camera[ i - 1 ].t ).Length();
-		q = ( camera[ i ].q.ToQuat() - camera[ i - 1 ].q.ToQuat() ).Length();
-		diff_t = t - last_t;
-		diff_q = q - last_q;
-		gGraph.AddValue( ( i % 10 ) == 0 );
-		tGraph.AddValue( t );
-		qGraph.AddValue( q );
-		dtGraph.AddValue( diff_t );
-		dqGraph.AddValue( diff_q );
-
-		gameLocal.Printf( "%d: %.8f  :  %.8f,     %.8f  :  %.8f\n", i, t, diff_t, q, diff_q  );
-		last_t = t;
-		last_q = q;
-	}
-
-	gGraph.Draw( colorBlue, 300.0f );
-	tGraph.Draw( colorOrange, 60.0f );
-	dtGraph.Draw( colorYellow, 6000.0f );
-	qGraph.Draw( colorGreen, 60.0f );
-	dqGraph.Draw( colorCyan, 6000.0f );
-#endif
 }
 
 /*
@@ -456,7 +411,7 @@ void idCameraAnim::LoadAnim( void ) {
 idCameraAnim::Start
 ================
 */
-void idCameraAnim::Start( void ) {
+void idCameraAnim::Start() {
 	cycle = spawnArgs.GetInt( "cycle" );
 	if ( !cycle ) {
 		cycle = 1;
@@ -482,7 +437,7 @@ void idCameraAnim::Start( void ) {
 idCameraAnim::Stop
 =====================
 */
-void idCameraAnim::Stop( void ) {
+void idCameraAnim::Stop() {
 	if ( gameLocal.GetCamera() == this ) {
 		if ( g_debugCinematic.GetBool() ) {
 			gameLocal.Printf(
@@ -490,7 +445,7 @@ void idCameraAnim::Stop( void ) {
 		}
 
 		BecomeInactive( TH_THINK );
-		gameLocal.SetCamera( NULL );
+		gameLocal.SetCamera( nullptr );
 		if ( threadNum ) {
 			idThread::ObjectMoveDone( threadNum, this );
 			threadNum = 0;
@@ -504,7 +459,7 @@ void idCameraAnim::Stop( void ) {
 idCameraAnim::Think
 =====================
 */
-void idCameraAnim::Think( void ) {
+void idCameraAnim::Think() {
 	int frame;
 	int frameTime;
 
@@ -640,7 +595,7 @@ void idCameraAnim::GetViewParms( renderView_t *view ) {
 		}
 
 		Stop();
-		if ( gameLocal.GetCamera() != NULL ) {
+		if ( gameLocal.GetCamera() != nullptr ) {
 			// we activated another camera when we stopped, so get it's
 			// viewparms instead
 			gameLocal.GetCamera()->GetViewParms( view );
@@ -673,20 +628,6 @@ void idCameraAnim::GetViewParms( renderView_t *view ) {
 	// setup the pvs for this frame
 	UpdatePVSAreas( view->vieworg );
 
-#if 0
-	static int lastFrame = 0;
-	static idVec3 lastFrameVec( 0.0f, 0.0f, 0.0f );
-	if ( gameLocal.time != lastFrame ) {
-		gameRenderWorld->DebugBounds( colorCyan, idBounds( view->vieworg ).Expand( 16.0f ), vec3_origin, gameLocal.msec );
-		gameRenderWorld->DebugLine( colorRed, view->vieworg, view->vieworg + idVec3( 0.0f, 0.0f, 2.0f ), 10000, false );
-		gameRenderWorld->DebugLine( colorCyan, lastFrameVec, view->vieworg, 10000, false );
-		gameRenderWorld->DebugLine( colorYellow, view->vieworg + view->viewaxis[ 0 ] * 64.0f, view->vieworg + view->viewaxis[ 0 ] * 66.0f, 10000, false );
-		gameRenderWorld->DebugLine( colorOrange, view->vieworg + view->viewaxis[ 0 ] * 64.0f, view->vieworg + view->viewaxis[ 0 ] * 64.0f + idVec3( 0.0f, 0.0f, 2.0f ), 10000, false );
-		lastFrameVec = view->vieworg;
-		lastFrame = gameLocal.time;
-	}
-#endif
-
 	if ( g_showcamerainfo.GetBool() ) {
 		gameLocal.Printf( "^5Frame: ^7%d/%d\n\n\n", realFrame + 1,
 			camera.Num() - cameraCuts.Num() );
@@ -712,7 +653,7 @@ void idCameraAnim::Event_Activate( idEntity *_activator ) {
 idCameraAnim::Event_Start
 ================
 */
-void idCameraAnim::Event_Start( void ) {
+void idCameraAnim::Event_Start() {
 	Start();
 }
 
@@ -721,7 +662,7 @@ void idCameraAnim::Event_Start( void ) {
 idCameraAnim::Event_Stop
 ================
 */
-void idCameraAnim::Event_Stop( void ) {
+void idCameraAnim::Event_Stop() {
 	Stop();
 }
 
@@ -730,7 +671,7 @@ void idCameraAnim::Event_Stop( void ) {
 idCameraAnim::Event_SetCallback
 ================
 */
-void idCameraAnim::Event_SetCallback( void ) {
+void idCameraAnim::Event_SetCallback() {
 	if ( ( gameLocal.GetCamera() == this ) && !threadNum ) {
 		threadNum = idThread::CurrentThreadNum();
 		idThread::ReturnInt( true );

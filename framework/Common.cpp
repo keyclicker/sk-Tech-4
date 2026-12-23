@@ -35,19 +35,18 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../renderer/Image.h"
 
 #define MAX_PRINT_MSG_SIZE 4096
 #define MAX_WARNING_LIST   256
 
-typedef enum {
+enum errorParm_t {
 	ERP_NONE,
 	ERP_FATAL,     // exit the entire game with a popup window
 	ERP_DROP,      // print to console and disconnect from game
 	ERP_DISCONNECT // don't kill server
-} errorParm_t;
+};
 
 #if defined( _DEBUG )
 #define BUILD_DEBUG "-debug"
@@ -56,7 +55,7 @@ typedef enum {
 #endif
 
 struct version_s {
-	version_s( void ) {
+	version_s() {
 		sprintf( string, "%s.%d%s %s %s %s", ENGINE_VERSION, BUILD_NUMBER,
 			BUILD_DEBUG, BUILD_STRING, __DATE__, __TIME__ );
 	}
@@ -142,85 +141,82 @@ int          com_editors;      // currently opened editor(s)
 bool         com_editorActive; //  true if an editor has focus
 
 #ifdef __DOOM_DLL__
-idGame     *game = NULL;
-idGameEdit *gameEdit = NULL;
+idGame     *game = nullptr;
+idGameEdit *gameEdit = nullptr;
 #endif
-
-// writes si_version to the config file - in a kinda obfuscated way
-// #define ID_WRITE_VERSION
 
 class idCommonLocal : public idCommon {
 public:
-	idCommonLocal( void );
+	idCommonLocal();
 
-	virtual void Init( int argc, const char **argv, const char *cmdline );
-	virtual void Shutdown( void );
-	virtual void Quit( void );
-	virtual bool IsInitialized( void ) const;
-	virtual void Frame( void );
-	virtual void GUIFrame( bool execCmd, bool network );
-	virtual void Async( void );
-	virtual void StartupVariable( const char *match, bool once );
-	virtual void InitTool( const toolFlag_t tool, const idDict *dict );
-	virtual void ActivateTool( bool active );
-	virtual void WriteConfigToFile( const char *filename );
-	virtual void WriteFlaggedCVarsToFile(
-		const char *filename, int flags, const char *setCmd );
-	virtual void BeginRedirect(
-		char *buffer, int buffersize, void ( *flush )( const char * ) );
-	virtual void EndRedirect( void );
-	virtual void SetRefreshOnPrint( bool set );
-	virtual void Printf( const char *fmt, ... )
+	void Init( int argc, const char **argv, const char *cmdline ) override;
+	void Shutdown() override;
+	void Quit() override;
+	bool IsInitialized() const override;
+	void Frame() override;
+	void GUIFrame( bool execCmd, bool network ) override;
+	void Async() override;
+	void StartupVariable( const char *match, bool once ) override;
+	void InitTool( const toolFlag_t tool, const idDict *dict ) override;
+	void ActivateTool( bool active ) override;
+	void WriteConfigToFile( const char *filename ) override;
+	void WriteFlaggedCVarsToFile(
+		const char *filename, int flags, const char *setCmd ) override;
+	void BeginRedirect( char *buffer, int buffersize,
+		void ( *flush )( const char * ) ) override;
+	void EndRedirect() override;
+	void SetRefreshOnPrint( bool set ) override;
+	void Printf( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
-	virtual void VPrintf( const char *fmt, va_list arg );
-	virtual void DPrintf( const char *fmt, ... )
+	void VPrintf( const char *fmt, va_list arg ) override;
+	void DPrintf( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
-	virtual void Warning( const char *fmt, ... )
+	void Warning( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
-	virtual void DWarning( const char *fmt, ... )
+	void DWarning( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
-	virtual void PrintWarnings( void );
-	virtual void ClearWarnings( const char *reason );
-	virtual void Error( const char *fmt, ... )
+	void PrintWarnings() override;
+	void ClearWarnings( const char *reason ) override;
+	void Error( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
-	virtual void FatalError( const char *fmt, ... )
+	void FatalError( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
-	virtual const idLangDict *GetLanguageDict( void );
+	const idLangDict *GetLanguageDict() override;
 
-	virtual const char *KeysFromBinding( const char *bind );
-	virtual const char *BindingFromKey( const char *key );
+	const char *KeysFromBinding( const char *bind ) override;
+	const char *BindingFromKey( const char *key ) override;
 
-	virtual int ButtonState( int key );
-	virtual int KeyState( int key );
-	virtual void WaitForTic( void );
+	int ButtonState( int key ) override;
+	int KeyState( int key ) override;
+	void WaitForTic() override;
 
-	void InitGame( void );
+	void InitGame();
 	void ShutdownGame( bool reloading );
 
 	// localization
-	void InitLanguageDict( void );
+	void InitLanguageDict();
 	void LocalizeGui( const char *fileName, idLangDict &langDict );
 	void LocalizeMapData( const char *fileName, idLangDict &langDict );
 	void LocalizeSpecificMapData( const char *fileName, idLangDict &langDict,
 		const idLangDict &replaceArgs );
 
-	void SetMachineSpec( void );
+	void SetMachineSpec();
 
 private:
-	void InitCommands( void );
-	void InitRenderSystem( void );
-	void InitSIMD( void );
-	bool AddStartupCommands( void );
+	void InitCommands();
+	void InitRenderSystem();
+	void InitSIMD();
+	bool AddStartupCommands();
 	void ParseCommandLine( int argc, const char **argv );
-	void ClearCommandLine( void );
-	bool SafeMode( void );
-	void CheckToolMode( void );
-	void CloseLogFile( void );
-	void WriteConfiguration( void );
-	void DumpWarnings( void );
-	void SingleAsyncTic( void );
-	void LoadGameDLL( void );
-	void UnloadGameDLL( void );
+	void ClearCommandLine();
+	bool SafeMode();
+	void CheckToolMode();
+	void CloseLogFile();
+	void WriteConfiguration();
+	void DumpWarnings();
+	void SingleAsyncTic();
+	void LoadGameDLL();
+	void UnloadGameDLL();
 	void PrintLoadingMessage( const char *msg );
 	void FilterLangList( idStrList *list, idStr lang );
 
@@ -244,10 +240,6 @@ private:
 	uintptr_t gameDLL;
 
 	idLangDict languageDict;
-
-#ifdef ID_WRITE_VERSION
-	idCompressor *config_compressor;
-#endif
 };
 
 idCommonLocal commonLocal;
@@ -258,25 +250,21 @@ idCommon     *common = &commonLocal;
 idCommonLocal::idCommonLocal
 ==================
 */
-idCommonLocal::idCommonLocal( void ) {
+idCommonLocal::idCommonLocal() {
 	com_fullyInitialized = false;
 	com_refreshOnPrint = false;
 	com_errorEntered = 0;
 	com_shuttingDown = false;
 
-	logFile = NULL;
+	logFile = nullptr;
 
 	strcpy( errorMessage, "" );
 
-	rd_buffer = NULL;
+	rd_buffer = nullptr;
 	rd_buffersize = 0;
-	rd_flush = NULL;
+	rd_flush = nullptr;
 
 	gameDLL = 0;
-
-#ifdef ID_WRITE_VERSION
-	config_compressor = NULL;
-#endif
 }
 
 /*
@@ -301,14 +289,14 @@ void idCommonLocal::BeginRedirect(
 idCommonLocal::EndRedirect
 ==================
 */
-void idCommonLocal::EndRedirect( void ) {
+void idCommonLocal::EndRedirect() {
 	if ( rd_flush && rd_buffer[0] ) {
 		rd_flush( rd_buffer );
 	}
 
-	rd_buffer = NULL;
+	rd_buffer = nullptr;
 	rd_buffersize = 0;
-	rd_flush = NULL;
+	rd_flush = nullptr;
 }
 
 /*
@@ -316,12 +304,12 @@ void idCommonLocal::EndRedirect( void ) {
 idCommonLocal::CloseLogFile
 ==================
 */
-void idCommonLocal::CloseLogFile( void ) {
+void idCommonLocal::CloseLogFile() {
 	if ( logFile ) {
 		// make sure no further VPrintf attempts to open the log file again
 		com_logFile.SetBool( false );
 		fileSystem->CloseFile( logFile );
-		logFile = NULL;
+		logFile = nullptr;
 	}
 }
 
@@ -395,9 +383,6 @@ void idCommonLocal::VPrintf( const char *fmt, va_list args ) {
 
 	// print to script debugger server
 	// DebuggerServerPrint( msg );
-
-#if 0 // !@#
-#endif
 
 	// logFile
 	if ( com_logFile.GetInteger() && !logFileFailed
@@ -549,7 +534,7 @@ void idCommonLocal::Warning( const char *fmt, ... ) {
 idCommonLocal::PrintWarnings
 ==================
 */
-void idCommonLocal::PrintWarnings( void ) {
+void idCommonLocal::PrintWarnings() {
 	int i;
 
 	if ( !warningList.Num() ) {
@@ -589,7 +574,7 @@ void idCommonLocal::ClearWarnings( const char *reason ) {
 idCommonLocal::DumpWarnings
 ==================
 */
-void idCommonLocal::DumpWarnings( void ) {
+void idCommonLocal::DumpWarnings() {
 	int     i;
 	idFile *warningFile;
 
@@ -777,7 +762,7 @@ void idCommonLocal::FatalError( const char *fmt, ... ) {
 idCommonLocal::Quit
 ==================
 */
-void idCommonLocal::Quit( void ) {
+void idCommonLocal::Quit() {
 	// don't try to shutdown if we are in a recursive error
 	if ( !com_errorEntered ) {
 		Shutdown();
@@ -836,7 +821,7 @@ void idCommonLocal::ParseCommandLine( int argc, const char **argv ) {
 idCommonLocal::ClearCommandLine
 ==================
 */
-void idCommonLocal::ClearCommandLine( void ) {
+void idCommonLocal::ClearCommandLine() {
 	com_numConsoleLines = 0;
 }
 
@@ -848,7 +833,7 @@ Check for "safe" on the command line, which will
 skip loading of config file (DoomConfig.cfg)
 ==================
 */
-bool idCommonLocal::SafeMode( void ) {
+bool idCommonLocal::SafeMode() {
 	int i;
 
 	for ( i = 0; i < com_numConsoleLines; i++ ) {
@@ -869,7 +854,7 @@ Check for "renderbump", "dmap", or "editor" on the command line,
 and force fullscreen off in those cases
 ==================
 */
-void idCommonLocal::CheckToolMode( void ) {
+void idCommonLocal::CheckToolMode() {
 	int i;
 
 	for ( i = 0; i < com_numConsoleLines; i++ ) {
@@ -952,7 +937,7 @@ Returns true if any late commands were added, which
 will keep the demoloop from immediately starting
 ==================
 */
-bool idCommonLocal::AddStartupCommands( void ) {
+bool idCommonLocal::AddStartupCommands() {
 	int  i;
 	bool added;
 
@@ -1018,32 +1003,12 @@ idCommonLocal::WriteConfigToFile
 */
 void idCommonLocal::WriteConfigToFile( const char *filename ) {
 	idFile *f;
-#ifdef ID_WRITE_VERSION
-	ID_TIME_T     t;
-	char         *curtime;
-	idStr         runtag;
-	idFile_Memory compressed( "compressed" );
-	idBase64      out;
-#endif
 
 	f = fileSystem->OpenFileWrite( filename );
 	if ( !f ) {
 		Printf( "Couldn't write %s.\n", filename );
 		return;
 	}
-
-#ifdef ID_WRITE_VERSION
-	assert( config_compressor );
-	t = time( NULL );
-	curtime = ctime( &t );
-	sprintf(
-		runtag, "%s - %s", cvarSystem->GetCVarString( "si_version" ), curtime );
-	config_compressor->Init( &compressed, true, 8 );
-	config_compressor->Write( runtag.c_str(), runtag.Length() );
-	config_compressor->FinishCompress();
-	out.Encode( (const byte *)compressed.GetDataPtr(), compressed.Length() );
-	f->Printf( "// %s\n", out.c_str() );
-#endif
 
 	idKeyInput::WriteBindings( f );
 	cvarSystem->WriteFlaggedVariables( CVAR_ARCHIVE, "seta", f );
@@ -1057,7 +1022,7 @@ idCommonLocal::WriteConfiguration
 Writes key bindings and archived cvars to config file if modified
 ===============
 */
-void idCommonLocal::WriteConfiguration( void ) {
+void idCommonLocal::WriteConfiguration() {
 	// if we are quiting without fully initializing, make sure
 	// we don't write out anything
 	if ( !com_fullyInitialized ) {
@@ -1216,7 +1181,7 @@ static void Com_Freeze_f( const idCmdArgs &args ) {
 
 	start = eventLoop->Milliseconds();
 
-	while ( 1 ) {
+	while ( true ) {
 		now = eventLoop->Milliseconds();
 		if ( ( now - start ) * 0.001f > s ) {
 			break;
@@ -1237,11 +1202,7 @@ static void Com_Crash_f( const idCmdArgs &args ) {
 		return;
 	}
 
-#ifdef __GNUC__
 	__builtin_trap();
-#else
-	*(int *)0 = 0x12345678;
-#endif
 }
 
 /*
@@ -1462,7 +1423,7 @@ void Com_ReloadEngine_f( const idCmdArgs &args ) {
 idCommonLocal::GetLanguageDict
 ===============
 */
-const idLangDict *idCommonLocal::GetLanguageDict( void ) {
+const idLangDict *idCommonLocal::GetLanguageDict() {
 	return &languageDict;
 }
 
@@ -1489,7 +1450,7 @@ void idCommonLocal::FilterLangList( idStrList *list, idStr lang ) {
 idCommonLocal::InitLanguageDict
 ===============
 */
-void idCommonLocal::InitLanguageDict( void ) {
+void idCommonLocal::InitLanguageDict() {
 	idStr fileName;
 	languageDict.Clear();
 
@@ -1568,7 +1529,7 @@ idCommonLocal::LocalizeMapData
 */
 void idCommonLocal::LocalizeMapData(
 	const char *fileName, idLangDict &langDict ) {
-	const char *buffer = NULL;
+	const char *buffer = nullptr;
 	idLexer     src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
 			| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
@@ -1614,7 +1575,7 @@ idCommonLocal::LocalizeGui
 */
 void idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict ) {
 	idStr       out, ws, work;
-	const char *buffer = NULL;
+	const char *buffer = nullptr;
 	out.Empty();
 	int     k;
 	char    ch;
@@ -1708,10 +1669,10 @@ void Com_ReloadLanguage_f( const idCmdArgs &args ) {
 	commonLocal.InitLanguageDict();
 }
 
-typedef idHashTable<idStrList> ListHash;
+using ListHash = idHashTable<idStrList>;
 void LoadMapLocalizeData( ListHash &listHash ) {
 	idStr       fileName = "map_localize.cfg";
-	const char *buffer = NULL;
+	const char *buffer = nullptr;
 	idLexer     src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
 			| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
@@ -1742,7 +1703,7 @@ void LoadMapLocalizeData( ListHash &listHash ) {
 
 void LoadGuiParmExcludeList( idStrList &list ) {
 	idStr       fileName = "guiparm_exclude.cfg";
-	const char *buffer = NULL;
+	const char *buffer = nullptr;
 	idLexer     src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
 			| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
@@ -2179,7 +2140,7 @@ Com_FinishBuild_f
 */
 void Com_FinishBuild_f( const idCmdArgs &args ) {
 	if ( game ) {
-		game->CacheDictionaryMedia( NULL );
+		game->CacheDictionaryMedia( nullptr );
 	}
 	globalImages->FinishBuild( ( args.Argc() > 1 ) );
 }
@@ -2221,7 +2182,7 @@ void Com_Help_f( const idCmdArgs &args ) {
 idCommonLocal::InitCommands
 =================
 */
-void idCommonLocal::InitCommands( void ) {
+void idCommonLocal::InitCommands() {
 	cmdSystem->AddCommand(
 		"error", Com_Error_f, CMD_FL_SYSTEM | CMD_FL_CHEAT, "causes an error" );
 	cmdSystem->AddCommand(
@@ -2318,7 +2279,7 @@ void idCommonLocal::InitCommands( void ) {
 idCommonLocal::InitRenderSystem
 =================
 */
-void idCommonLocal::InitRenderSystem( void ) {
+void idCommonLocal::InitRenderSystem() {
 	if ( com_skipRenderer.GetBool() ) {
 		return;
 	}
@@ -2344,7 +2305,7 @@ void idCommonLocal::PrintLoadingMessage( const char *msg ) {
 	renderSystem->DrawSmallStringExt( ( 640 - len * SMALLCHAR_WIDTH ) / 2, 410,
 		msg, idVec4( 0.0f, 0.81f, 0.94f, 1.0f ), true,
 		declManager->FindMaterial( "textures/bigchars" ) );
-	renderSystem->EndFrame( NULL, NULL );
+	renderSystem->EndFrame( nullptr, nullptr );
 }
 
 /*
@@ -2352,7 +2313,7 @@ void idCommonLocal::PrintLoadingMessage( const char *msg ) {
 idCommonLocal::InitSIMD
 =================
 */
-void idCommonLocal::InitSIMD( void ) {
+void idCommonLocal::InitSIMD() {
 	idSIMD::InitProcessor( "doom", com_forceGenericSIMD.GetBool() );
 	com_forceGenericSIMD.ClearModified();
 }
@@ -2362,7 +2323,7 @@ void idCommonLocal::InitSIMD( void ) {
 idCommonLocal::Frame
 =================
 */
-void idCommonLocal::Frame( void ) {
+void idCommonLocal::Frame() {
 	try {
 		if ( com_fixedStep.GetBool() ) {
 			SingleAsyncTic();
@@ -2466,21 +2427,21 @@ be VERY VERY careful about what it calls.
 =================
 */
 
-typedef struct {
+struct asyncStats_t {
 	int milliseconds; // should always be incremeting by 60hz
 	int deltaMsec;    // should always be 16
 	int timeConsumed; // msec spent in Com_AsyncThread()
 	int clientPacketsReceived;
 	int serverPacketsReceived;
 	int mostRecentServerPacketSequence;
-} asyncStats_t;
+};
 
 static const int MAX_ASYNC_STATS = 1024;
 asyncStats_t     com_asyncStats[MAX_ASYNC_STATS]; // indexed by com_ticNumber
 int              prevAsyncMsec;
 int              lastTicMsec;
 
-void idCommonLocal::SingleAsyncTic( void ) {
+void idCommonLocal::SingleAsyncTic() {
 	// main thread code can prevent this from happening while modifying
 	// critical data structures
 	Sys_EnterCriticalSection();
@@ -2514,7 +2475,7 @@ void idCommonLocal::SingleAsyncTic( void ) {
 idCommonLocal::WaitForTic
 =================
 */
-void idCommonLocal::WaitForTic( void ) {
+void idCommonLocal::WaitForTic() {
 	// with a fixed step nobody else runs them
 	if ( com_fixedStep.GetBool() ) {
 		SingleAsyncTic();
@@ -2529,7 +2490,7 @@ void idCommonLocal::WaitForTic( void ) {
 idCommonLocal::Async
 =================
 */
-void idCommonLocal::Async( void ) {
+void idCommonLocal::Async() {
 	// with a fixed step the frames run the tics
 	if ( com_shuttingDown || com_fixedStep.GetBool() ) {
 		return;
@@ -2575,7 +2536,7 @@ void idCommonLocal::Async( void ) {
 idCommonLocal::LoadGameDLL
 =================
 */
-void idCommonLocal::LoadGameDLL( void ) {
+void idCommonLocal::LoadGameDLL() {
 #ifdef __DOOM_DLL__
 	char dllPath[MAX_OSPATH];
 
@@ -2646,7 +2607,7 @@ void idCommonLocal::LoadGameDLL( void ) {
 #endif
 
 	// initialize the game object
-	if ( game != NULL ) {
+	if ( game != nullptr ) {
 		game->Init();
 	}
 }
@@ -2656,9 +2617,9 @@ void idCommonLocal::LoadGameDLL( void ) {
 idCommonLocal::UnloadGameDLL
 =================
 */
-void idCommonLocal::UnloadGameDLL( void ) {
+void idCommonLocal::UnloadGameDLL() {
 	// shut down the game object
-	if ( game != NULL ) {
+	if ( game != nullptr ) {
 		game->Shutdown();
 	}
 
@@ -2668,8 +2629,8 @@ void idCommonLocal::UnloadGameDLL( void ) {
 		Sys_DLL_Unload( gameDLL );
 		gameDLL = 0;
 	}
-	game = NULL;
-	gameEdit = NULL;
+	game = nullptr;
+	gameEdit = nullptr;
 
 #endif
 }
@@ -2679,7 +2640,7 @@ void idCommonLocal::UnloadGameDLL( void ) {
 idCommonLocal::IsInitialized
 =================
 */
-bool idCommonLocal::IsInitialized( void ) const {
+bool idCommonLocal::IsInitialized() const {
 	return com_fullyInitialized;
 }
 
@@ -2688,7 +2649,7 @@ bool idCommonLocal::IsInitialized( void ) const {
 idCommonLocal::SetMachineSpec
 =================
 */
-void idCommonLocal::SetMachineSpec( void ) {
+void idCommonLocal::SetMachineSpec() {
 	int vidRam = Sys_GetVideoRam();
 	int sysRam = Sys_GetSystemRam();
 
@@ -2765,7 +2726,7 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 		Sys_InitNetworking();
 
 		// override cvars from command line
-		StartupVariable( NULL, false );
+		StartupVariable( nullptr, false );
 
 		if ( !idAsyncNetwork::serverDedicated.GetInteger()
 			&& Sys_AlreadyRunning() ) {
@@ -2778,19 +2739,11 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 		// init commands
 		InitCommands();
 
-#ifdef ID_WRITE_VERSION
-		config_compressor = idCompressor::AllocArithmetic();
-#endif
-
 		// game specific initialization
 		InitGame();
 
 		// don't add startup commands if no CD key is present
-#if ID_ENFORCE_KEY
-		if ( !session->CDKeysAreValid( false ) || !AddStartupCommands() ) {
-#else
 		if ( !AddStartupCommands() ) {
-#endif
 			// if the user didn't give any commands, run default action
 			session->StartMenu( true );
 		}
@@ -2822,7 +2775,7 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 idCommonLocal::Shutdown
 =================
 */
-void idCommonLocal::Shutdown( void ) {
+void idCommonLocal::Shutdown() {
 	com_shuttingDown = true;
 
 	idAsyncNetwork::server.Kill();
@@ -2846,11 +2799,6 @@ void idCommonLocal::Shutdown( void ) {
 	// shut down the console command system
 	cmdSystem->Shutdown();
 
-#ifdef ID_WRITE_VERSION
-	delete config_compressor;
-	config_compressor = NULL;
-#endif
-
 	// free any buffered warning messages
 	ClearWarnings( GAME_NAME " shutdown" );
 	warningCaption.Clear();
@@ -2871,7 +2819,7 @@ void idCommonLocal::Shutdown( void ) {
 idCommonLocal::InitGame
 =================
 */
-void idCommonLocal::InitGame( void ) {
+void idCommonLocal::InitGame() {
 	// initialize the file system
 	fileSystem->Init();
 
@@ -2883,7 +2831,7 @@ void idCommonLocal::InitGame( void ) {
 
 	idFile *file = fileSystem->OpenExplicitFileRead(
 		fileSystem->RelativePathToOSPath( CONFIG_SPEC, "fs_savepath" ) );
-	bool sysDetect = ( file == NULL );
+	bool sysDetect = ( file == nullptr );
 	if ( file ) {
 		fileSystem->CloseFile( file );
 	} else {
@@ -2932,7 +2880,7 @@ void idCommonLocal::InitGame( void ) {
 	cmdSystem->ExecuteCommandBuffer();
 
 	// re-override anything from the config files with command line args
-	StartupVariable( NULL, false );
+	StartupVariable( nullptr, false );
 
 	// if any archived cvars are modified after this, we will trigger a writing
 	// of the config file
@@ -3047,9 +2995,6 @@ void idCommonLocal::ShutdownGame( bool reloading ) {
 	UnloadGameDLL();
 
 	// dump warnings to "warnings.txt"
-#ifdef DEBUG
-	DumpWarnings();
-#endif
 	// only shut down the log file after all output is done
 	CloseLogFile();
 

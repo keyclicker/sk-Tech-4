@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AASBuild_local.h"
 
@@ -50,14 +49,14 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idAASBuild::idAASBuild
 ============
 */
-idAASBuild::idAASBuild( void ) {
-	file = NULL;
-	procNodes = NULL;
+idAASBuild::idAASBuild() {
+	file = nullptr;
+	procNodes = nullptr;
 	numProcNodes = 0;
 	numGravitationalSubdivisions = 0;
 	numMergedLeafNodes = 0;
 	numLedgeSubdivisions = 0;
-	ledgeMap = NULL;
+	ledgeMap = nullptr;
 }
 
 /*
@@ -65,7 +64,7 @@ idAASBuild::idAASBuild( void ) {
 idAASBuild::~idAASBuild
 ============
 */
-idAASBuild::~idAASBuild( void ) {
+idAASBuild::~idAASBuild() {
 	Shutdown();
 }
 
@@ -74,11 +73,11 @@ idAASBuild::~idAASBuild( void ) {
 idAASBuild::Shutdown
 ================
 */
-void idAASBuild::Shutdown( void ) {
-	aasSettings = NULL;
+void idAASBuild::Shutdown() {
+	aasSettings = nullptr;
 	if ( file ) {
 		delete file;
-		file = NULL;
+		file = nullptr;
 	}
 	DeleteProcBSP();
 	numGravitationalSubdivisions = 0;
@@ -87,7 +86,7 @@ void idAASBuild::Shutdown( void ) {
 	ledgeList.Clear();
 	if ( ledgeMap ) {
 		delete ledgeMap;
-		ledgeMap = NULL;
+		ledgeMap = nullptr;
 	}
 }
 
@@ -157,7 +156,7 @@ bool idAASBuild::LoadProcBSP( const char *name, ID_TIME_T minFileTime ) {
 	}
 
 	// parse the file
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src->ReadToken( &token ) ) {
 			break;
 		}
@@ -196,10 +195,10 @@ bool idAASBuild::LoadProcBSP( const char *name, ID_TIME_T minFileTime ) {
 idAASBuild::DeleteProcBSP
 ============
 */
-void idAASBuild::DeleteProcBSP( void ) {
+void idAASBuild::DeleteProcBSP() {
 	if ( procNodes ) {
 		Mem_Free( procNodes );
-		procNodes = NULL;
+		procNodes = nullptr;
 	}
 	numProcNodes = 0;
 }
@@ -272,7 +271,7 @@ void idAASBuild::ClipBrushSidesWithProcBSP( idBrushList &brushList ) {
 	idVec3         origin;
 
 	// if the .proc file has no BSP tree
-	if ( idAASBuild::procNodes == NULL ) {
+	if ( idAASBuild::procNodes == nullptr ) {
 		return;
 	}
 
@@ -937,7 +936,7 @@ void RunAAS_f( const idCmdArgs &args ) {
 	}
 
 	const idKeyValue *kv = dict->MatchPrefix( "type" );
-	while ( kv != NULL ) {
+	while ( kv != nullptr ) {
 		const idDict *settingsDict =
 			gameEdit->FindEntityDefDict( kv->GetValue(), false );
 		if ( !settingsDict ) {
@@ -1002,7 +1001,7 @@ void RunAASDir_f( const idCmdArgs &args ) {
 		}
 
 		const idKeyValue *kv = dict->MatchPrefix( "type" );
-		while ( kv != NULL ) {
+		while ( kv != nullptr ) {
 			const idDict *settingsDict =
 				gameEdit->FindEntityDefDict( kv->GetValue(), false );
 			if ( !settingsDict ) {
@@ -1055,7 +1054,7 @@ void RunReach_f( const idCmdArgs &args ) {
 	}
 
 	const idKeyValue *kv = dict->MatchPrefix( "type" );
-	while ( kv != NULL ) {
+	while ( kv != nullptr ) {
 		const idDict *settingsDict =
 			gameEdit->FindEntityDefDict( kv->GetValue(), false );
 		if ( !settingsDict ) {

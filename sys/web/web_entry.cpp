@@ -52,14 +52,14 @@ static std::vector<std::string> commandLine;
 Web_Start
 ================
 */
-static void Web_Start( void ) {
+static void Web_Start() {
 	std::vector<const char *> args;
 
 	for ( const std::string &arg : commandLine ) {
 		args.push_back( arg.c_str() );
 	}
 
-	common->Init( args.size(), args.data(), NULL );
+	common->Init( args.size(), args.data(), nullptr );
 
 	Posix_LateInit();
 }

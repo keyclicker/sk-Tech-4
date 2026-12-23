@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __GAMETYPEINFO_H__
-#define __GAMETYPEINFO_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -44,40 +43,38 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-typedef struct {
+struct constantInfo_t {
 	const char *name;
 	const char *type;
 	const char *value;
-} constantInfo_t;
+};
 
-typedef struct {
+struct enumValueInfo_t {
 	const char *name;
 	int         value;
-} enumValueInfo_t;
+};
 
-typedef struct {
+struct enumTypeInfo_t {
 	const char            *typeName;
 	const enumValueInfo_t *values;
-} enumTypeInfo_t;
+};
 
-typedef struct {
+struct classVariableInfo_t {
 	const char *type;
 	const char *name;
 	int         offset;
 	int         size;
-} classVariableInfo_t;
+};
 
-typedef struct {
+struct classTypeInfo_t {
 	const char                *typeName;
 	const char                *superType;
 	int                        size;
 	const classVariableInfo_t *variables;
-} classTypeInfo_t;
+};
 
-static constantInfo_t constantInfo[] = { { NULL, NULL, NULL } };
+static constantInfo_t constantInfo[] = { { nullptr, nullptr, nullptr } };
 
-static enumTypeInfo_t enumTypeInfo[] = { { NULL, NULL } };
+static enumTypeInfo_t enumTypeInfo[] = { { nullptr, nullptr } };
 
-static classTypeInfo_t classTypeInfo[] = { { NULL, NULL, 0, NULL } };
-
-#endif /* !__GAMETYPEINFO_H__ */
+static classTypeInfo_t classTypeInfo[] = { { nullptr, nullptr, 0, nullptr } };

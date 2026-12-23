@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -45,7 +44,7 @@ END_CLASS
 idPhysics::~idPhysics
 ================
 */
-idPhysics::~idPhysics( void ) {}
+idPhysics::~idPhysics() = default;
 
 /*
 ================

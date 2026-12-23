@@ -1,5 +1,4 @@
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../../renderer/tr_local.h"
 #include "sdl_local.h"
@@ -15,7 +14,7 @@
 ==============================================================================
 */
 
-SDL_Window *sdlWindow = NULL;
+SDL_Window *sdlWindow = nullptr;
 
 // what was asked for last, to tell a new r_mode from a window the user resized
 static glimpParms_t lastParms;
@@ -72,7 +71,7 @@ static void SetFullscreen( const glimpParms_t &parms ) {
 		}
 	}
 
-	SDL_SetWindowFullscreenMode( sdlWindow, found ? &mode : NULL );
+	SDL_SetWindowFullscreenMode( sdlWindow, found ? &mode : nullptr );
 
 	if ( !SDL_SetWindowFullscreen( sdlWindow, true ) ) {
 		common->Printf( "...can't go fullscreen: %s\n", SDL_GetError() );
@@ -144,10 +143,10 @@ void SDLWindow_SetParms( const glimpParms_t &parms ) {
 SDLWindow_Destroy
 ================
 */
-void SDLWindow_Destroy( void ) {
+void SDLWindow_Destroy() {
 	if ( sdlWindow ) {
 		SDL_DestroyWindow( sdlWindow );
-		sdlWindow = NULL;
+		sdlWindow = nullptr;
 		SDL_QuitSubSystem( SDL_INIT_VIDEO );
 	}
 }
@@ -157,7 +156,7 @@ void SDLWindow_Destroy( void ) {
 SDLWindow_UpdateSize
 ================
 */
-void SDLWindow_UpdateSize( void ) {
+void SDLWindow_UpdateSize() {
 	int width, height;
 
 	// a minimized window may have no pixels, but the renderer needs some
@@ -207,7 +206,7 @@ void Sys_SetWindowParms( const glimpParms_t &parms ) {
 Sys_CloseWindow
 ================
 */
-void Sys_CloseWindow( void ) {
+void Sys_CloseWindow() {
 	SDLWindow_Destroy();
 }
 
@@ -218,7 +217,7 @@ Sys_GetVideoRam
 in megabytes. SDL can't tell, and every GPU that runs this has enough
 ================
 */
-int Sys_GetVideoRam( void ) {
+int Sys_GetVideoRam() {
 #ifdef __EMSCRIPTEN__
 	// gets the high quality preset, as ultra would unpack every texture
 	return 256;

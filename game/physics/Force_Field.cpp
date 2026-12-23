@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -45,7 +44,7 @@ END_CLASS
 idForce_Field::idForce_Field
 ================
 */
-idForce_Field::idForce_Field( void ) {
+idForce_Field::idForce_Field() {
 	type = FORCEFIELD_UNIFORM;
 	applyType = FORCEFIELD_APPLY_FORCE;
 	magnitude = 0.0f;
@@ -53,7 +52,7 @@ idForce_Field::idForce_Field( void ) {
 	randomTorque = 0.0f;
 	playerOnly = false;
 	monsterOnly = false;
-	clipModel = NULL;
+	clipModel = nullptr;
 }
 
 /*
@@ -61,10 +60,8 @@ idForce_Field::idForce_Field( void ) {
 idForce_Field::~idForce_Field
 ================
 */
-idForce_Field::~idForce_Field( void ) {
-	if ( this->clipModel ) {
-		delete this->clipModel;
-	}
+idForce_Field::~idForce_Field() {
+	delete this->clipModel;
 }
 
 /*

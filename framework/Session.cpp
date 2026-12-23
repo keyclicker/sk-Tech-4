@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Session_local.h"
 
@@ -72,7 +71,7 @@ const int PREVIEW_Y = 31;
 const int PREVIEW_WIDTH = 398;
 const int PREVIEW_HEIGHT = 298;
 
-void RandomizeStack( void ) {
+void RandomizeStack() {
 	// attempt to force uninitialized stack memory bugs
 	int   bytes = 4000000;
 	byte *buf = (byte *)_alloca( bytes );
@@ -226,12 +225,12 @@ static void Sess_WritePrecache_f( const idCmdArgs &args ) {
 idSessionLocal::MaybeWaitOnCDKey
 ===============
 */
-bool idSessionLocal::MaybeWaitOnCDKey( void ) {
+bool idSessionLocal::MaybeWaitOnCDKey() {
 	if ( authEmitTimeout > 0 ) {
 		authWaitBox = true;
 		sessLocal.MessageBox( MSG_WAIT,
-			common->GetLanguageDict()->GetString( "#str_07191" ), NULL, true,
-			NULL, NULL, true );
+			common->GetLanguageDict()->GetString( "#str_07191" ), nullptr, true,
+			nullptr, nullptr, true );
 		return true;
 	}
 	return false;
@@ -269,8 +268,8 @@ static void Session_PromptKey_f( const idCmdArgs &args ) {
 			prompt_msg = common->GetLanguageDict()->GetString( "#str_04308" );
 		}
 		retkey = sessLocal.MessageBox( MSG_CDKEY, prompt_msg,
-			common->GetLanguageDict()->GetString( "#str_04305" ), true, NULL,
-			NULL, true );
+			common->GetLanguageDict()->GetString( "#str_04305" ), true, nullptr,
+			nullptr, true );
 		if ( retkey ) {
 			if ( sessLocal.CheckKey( retkey, false, valid ) ) {
 				// if all went right, then we may have sent an auth request to
@@ -286,7 +285,7 @@ static void Session_PromptKey_f( const idCmdArgs &args ) {
 						sessLocal.MessageBox( MSG_OK, sessLocal.GetAuthMsg(),
 							common->GetLanguageDict()->GetString(
 								"#str_04310" ),
-							true, NULL, NULL, true );
+							true, nullptr, nullptr, true );
 						canExit = false;
 					}
 				}
@@ -296,7 +295,7 @@ static void Session_PromptKey_f( const idCmdArgs &args ) {
 					sessLocal.MessageBox( MSG_OK,
 						common->GetLanguageDict()->GetString( "#str_04307" ),
 						common->GetLanguageDict()->GetString( "#str_04305" ),
-						true, NULL, NULL, true );
+						true, nullptr, nullptr, true );
 					break;
 				}
 			} else {
@@ -309,7 +308,7 @@ static void Session_PromptKey_f( const idCmdArgs &args ) {
 				idAsyncNetwork::BuildInvalidKeyMsg( msg, valid );
 				sessLocal.MessageBox( MSG_OK, msg,
 					common->GetLanguageDict()->GetString( "#str_04310" ), true,
-					NULL, NULL, true );
+					nullptr, nullptr, true );
 			}
 		} else if ( args.Argc() == 2
 			&& idStr::Icmp( args.Argv( 1 ), "force" ) == 0 ) {
@@ -342,7 +341,7 @@ void idSessionLocal::Clear() {
 	finishMapChangeFrame = 0;
 
 	loadingSaveGame = false;
-	savegameFile = NULL;
+	savegameFile = nullptr;
 	savegameVersion = 0;
 
 	currentMapName.Clear();
@@ -352,31 +351,28 @@ void idSessionLocal::Clear() {
 
 	timeHitch = 0;
 
-	rw = NULL;
-	sw = NULL;
-	menuSoundWorld = NULL;
-	readDemo = NULL;
-	writeDemo = NULL;
+	rw = nullptr;
+	sw = nullptr;
+	menuSoundWorld = nullptr;
+	readDemo = nullptr;
+	writeDemo = nullptr;
 	renderdemoVersion = 0;
-	cmdDemoFile = NULL;
+	cmdDemoFile = nullptr;
 
 	syncNextGameFrame = false;
 	mapSpawned = false;
-	guiActive = NULL;
+	guiActive = nullptr;
 	aviCaptureMode = false;
 	timeDemo = TD_NO;
 	waitingOnBind = false;
 	lastPacifierTime = 0;
 
 	msgRunning = false;
-	guiMsgRestore = NULL;
+	guiMsgRestore = nullptr;
 	msgIgnoreButtons = false;
 
 	bytesNeededForMapLoad = 0;
 
-#if ID_CONSOLE_LOCK
-	emptyDrawCount = 0;
-#endif
 	ClearWipe();
 
 	loadGameList.Clear();
@@ -396,9 +392,9 @@ idSessionLocal::idSessionLocal
 idSessionLocal::idSessionLocal() {
 	guiInGame = guiMainMenu = guiIntro = guiRestartMenu = guiLoading =
 		guiGameOver = guiActive = guiTest = guiMsg = guiMsgRestore =
-			guiTakeNotes = NULL;
+			guiTakeNotes = nullptr;
 
-	menuSoundWorld = NULL;
+	menuSoundWorld = nullptr;
 
 	Clear();
 }
@@ -408,7 +404,7 @@ idSessionLocal::idSessionLocal() {
 idSessionLocal::~idSessionLocal
 ===============
 */
-idSessionLocal::~idSessionLocal() {}
+idSessionLocal::~idSessionLocal() = default;
 
 /*
 ===============
@@ -437,7 +433,7 @@ void idSessionLocal::Stop() {
 	insideExecuteMapChange = false;
 
 	// drop all guis
-	SetGUI( NULL, NULL );
+	SetGUI( nullptr, nullptr );
 }
 
 /*
@@ -461,17 +457,17 @@ void idSessionLocal::Shutdown() {
 
 	if ( rw ) {
 		delete rw;
-		rw = NULL;
+		rw = nullptr;
 	}
 
 	if ( sw ) {
 		delete sw;
-		sw = NULL;
+		sw = nullptr;
 	}
 
 	if ( menuSoundWorld ) {
 		delete menuSoundWorld;
-		menuSoundWorld = NULL;
+		menuSoundWorld = nullptr;
 	}
 
 	mapSpawnData.serverInfo.Clear();
@@ -481,10 +477,10 @@ void idSessionLocal::Shutdown() {
 		mapSpawnData.persistentPlayerInfo[i].Clear();
 	}
 
-	if ( guiMainMenu_MapList != NULL ) {
+	if ( guiMainMenu_MapList != nullptr ) {
 		guiMainMenu_MapList->Shutdown();
 		uiManager->FreeListGUI( guiMainMenu_MapList );
-		guiMainMenu_MapList = NULL;
+		guiMainMenu_MapList = nullptr;
 	}
 
 	Clear();
@@ -538,9 +534,6 @@ void idSessionLocal::CompleteWipe() {
 		return;
 	}
 	while ( com_ticNumber < wipeStopTic ) {
-#if ID_CONSOLE_LOCK
-		emptyDrawCount = 0;
-#endif
 		UpdateScreen( true );
 	}
 }
@@ -564,7 +557,6 @@ void idSessionLocal::ShowLoadingGui() {
 
 	// introduced in D3XP code. don't think it actually fixes anything, but
 	// doesn't hurt either
-#if 1
 	// Try and prevent the while loop from being skipped over (long hitch on the
 	// main thread?)
 	int stop = Sys_Milliseconds() + 1000;
@@ -574,14 +566,6 @@ void idSessionLocal::ShowLoadingGui() {
 		session->Frame();
 		session->UpdateScreen( false );
 	}
-#else
-	int stop = com_ticNumber + 1000.0f / USERCMD_MSEC * 1.0f;
-	while ( com_ticNumber < stop ) {
-		com_frameTime = com_ticNumber * USERCMD_MSEC;
-		session->Frame();
-		session->UpdateScreen( false );
-	}
-#endif
 }
 
 /*
@@ -589,7 +573,7 @@ void idSessionLocal::ShowLoadingGui() {
 idSessionLocal::ClearWipe
 ================
 */
-void idSessionLocal::ClearWipe( void ) {
+void idSessionLocal::ClearWipe() {
 	wipeHold = false;
 	wipeStopTic = 0;
 	wipeStartTic = wipeStopTic + 1;
@@ -613,7 +597,7 @@ void idSessionLocal::TestGUI( const char *guiName ) {
 	if ( guiName && *guiName ) {
 		guiTest = uiManager->FindGui( guiName, true, false, true );
 	} else {
-		guiTest = NULL;
+		guiTest = nullptr;
 	}
 }
 
@@ -628,7 +612,7 @@ static idStr FindUnusedFileName( const char *format ) {
 
 	for ( i = 0; i < 999; i++ ) {
 		sprintf( filename, format, i );
-		int len = fileSystem->ReadFile( filename, NULL, NULL );
+		int len = fileSystem->ReadFile( filename, nullptr, nullptr );
 		if ( len <= 0 ) {
 			return filename; // file doesn't exist
 		}
@@ -814,7 +798,7 @@ static void Session_ExitCmdDemo_f( const idCmdArgs &args ) {
 	fileSystem->CloseFile( sessLocal.cmdDemoFile );
 	common->Printf(
 		"Command demo exited at logIndex %i\n", sessLocal.logIndex );
-	sessLocal.cmdDemoFile = NULL;
+	sessLocal.cmdDemoFile = nullptr;
 }
 
 /*
@@ -841,7 +825,7 @@ void idSessionLocal::StartRecordingRenderDemo( const char *demoName ) {
 	if ( !writeDemo->OpenForWriting( demoName ) ) {
 		common->Printf( "error opening %s\n", demoName );
 		delete writeDemo;
-		writeDemo = NULL;
+		writeDemo = nullptr;
 		return;
 	}
 
@@ -872,7 +856,7 @@ void idSessionLocal::StopRecordingRenderDemo() {
 	common->Printf( "stopped recording %s.\n", writeDemo->GetName() );
 	writeDemo->Close();
 	delete writeDemo;
-	writeDemo = NULL;
+	writeDemo = nullptr;
 }
 
 /*
@@ -900,7 +884,7 @@ void idSessionLocal::StopPlayingRenderDemo() {
 	soundSystem->SetPlayingSoundWorld( menuSoundWorld );
 
 	delete readDemo;
-	readDemo = NULL;
+	readDemo = nullptr;
 
 	if ( timeDemo ) {
 		// report the stats
@@ -971,7 +955,7 @@ void idSessionLocal::StartPlayingRenderDemo( idStr demoName ) {
 	if ( !readDemo->OpenForReading( demoName ) ) {
 		common->Printf( "couldn't open %s\n", demoName.c_str() );
 		delete readDemo;
-		readDemo = NULL;
+		readDemo = nullptr;
 		Stop();
 		StartMenu();
 		soundSystem->SetMute( false );
@@ -1204,25 +1188,7 @@ idSessionLocal::StartNewGame
 void idSessionLocal::StartNewGame( const char *mapName, bool devmap ) {
 #ifdef ID_DEDICATED
 	common->Printf( "Dedicated servers cannot start singleplayer games.\n" );
-	return;
 #else
-#if ID_ENFORCE_KEY
-	// strict check. don't let a game start without a definitive answer
-	if ( !CDKeysAreValid( true ) ) {
-		bool prompt = true;
-		if ( MaybeWaitOnCDKey() ) {
-			// check again, maybe we just needed more time
-			if ( CDKeysAreValid( true ) ) {
-				// can continue directly
-				prompt = false;
-			}
-		}
-		if ( prompt ) {
-			cmdSystem->BufferCommandText( CMD_EXEC_NOW, "promptKey force" );
-			cmdSystem->ExecuteCommandBuffer();
-		}
-	}
-#endif
 	if ( idAsyncNetwork::server.IsActive() ) {
 		common->Printf( "Server running, use si_map / serverMapRestart\n" );
 		return;
@@ -1394,7 +1360,7 @@ void idSessionLocal::StartPlayingCmdDemo( const char *demoName ) {
 	fullDemoName.DefaultFileExtension( ".cdemo" );
 	cmdDemoFile = fileSystem->OpenFileRead( fullDemoName );
 
-	if ( cmdDemoFile == NULL ) {
+	if ( cmdDemoFile == nullptr ) {
 		common->Printf( "Couldn't open %s\n", fullDemoName.c_str() );
 		return;
 	}
@@ -1474,7 +1440,7 @@ void idSessionLocal::UnloadMap() {
 
 	if ( cmdDemoFile ) {
 		fileSystem->CloseFile( cmdDemoFile );
-		cmdDemoFile = NULL;
+		cmdDemoFile = nullptr;
 	}
 
 	if ( writeDemo ) {
@@ -1620,7 +1586,7 @@ void idSessionLocal::FinishMapChange() {
 	if ( loadingSaveGame ) {
 		fileSystem->CloseFile( savegameFile );
 		loadingSaveGame = false;
-		savegameFile = NULL;
+		savegameFile = nullptr;
 	}
 
 	if ( autoSaveNewMap ) {
@@ -1629,7 +1595,7 @@ void idSessionLocal::FinishMapChange() {
 			true );
 	}
 
-	SetGUI( NULL, NULL );
+	SetGUI( nullptr, nullptr );
 }
 
 /*
@@ -1660,7 +1626,7 @@ void idSessionLocal::BeginMapChange( bool noFadeWipe ) {
 	if ( IsMultiplayer() ) {
 		// make sure the mp GUI isn't up, or when players get back in the
 		// map, mpGame's menu and the gui will be out of sync.
-		SetGUI( NULL, NULL );
+		SetGUI( nullptr, nullptr );
 	}
 
 	// mute sound
@@ -1792,7 +1758,7 @@ void idSessionLocal::LoadMap() {
 			// persistent data
 			loadingSaveGame = false;
 			fileSystem->CloseFile( savegameFile );
-			savegameFile = NULL;
+			savegameFile = nullptr;
 
 			game->SetServerInfo( mapSpawnData.serverInfo );
 			game->InitFromNewMap( fullMapName + ".map", rw, sw,
@@ -1971,12 +1937,6 @@ void idSessionLocal::TakeNotes( const char *p, bool extended ) {
 	}
 
 	if ( extended ) {
-#if 0
-		const char *people[] = {
-			"Nobody", "Adam", "Brandon", "David", "PHook", "Jay", "Jake",
-				"PatJ", "Brett", "Ted", "Darin", "Brian", "Sean",
-		};
-#else
 		const char *people[] = {
 			"Tim",
 			"Kenneth",
@@ -2002,7 +1962,6 @@ void idSessionLocal::TakeNotes( const char *p, bool extended ) {
 			"Adrian",
 			"Nobody",
 		};
-#endif
 		const int numPeople = sizeof( people ) / sizeof( people[0] );
 
 		idListGUI *guiList_people = uiManager->AllocListGUI();
@@ -2013,7 +1972,7 @@ void idSessionLocal::TakeNotes( const char *p, bool extended ) {
 		uiManager->FreeListGUI( guiList_people );
 	}
 
-	SetGUI( guiTakeNotes, NULL );
+	SetGUI( guiTakeNotes, nullptr );
 	guiActive->SetStateString( "note", "" );
 	guiActive->SetStateString( "notefile", p );
 	guiActive->SetStateBool( "extended", extended );
@@ -2129,7 +2088,7 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 	idSoundWorld *pauseWorld = soundSystem->GetPlayingSoundWorld();
 	if ( pauseWorld ) {
 		pauseWorld->Pause();
-		soundSystem->SetPlayingSoundWorld( NULL );
+		soundSystem->SetPlayingSoundWorld( nullptr );
 	}
 
 	// setup up filenames and paths
@@ -2147,7 +2106,7 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 
 	// Open savegame file
 	idFile *fileOut = fileSystem->OpenFileWrite( gameFile );
-	if ( fileOut == NULL ) {
+	if ( fileOut == nullptr ) {
 		common->Warning( "Failed to open save file '%s'\n", gameFile.c_str() );
 		if ( pauseWorld ) {
 			soundSystem->SetPlayingSoundWorld( pauseWorld );
@@ -2194,7 +2153,7 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 	// Write description, which is just a text file with
 	// the unclean save name on line 1, map name on line 2, screenshot on line 3
 	idFile *fileDesc = fileSystem->OpenFileWrite( descriptionFile );
-	if ( fileDesc == NULL ) {
+	if ( fileDesc == nullptr ) {
 		common->Warning(
 			"Failed to open description file '%s'\n", descriptionFile.c_str() );
 		if ( pauseWorld ) {
@@ -2273,9 +2232,9 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 	// game to load
 	idStr game = cvarSystem->GetCVarString( "fs_game" );
 	savegameFile =
-		fileSystem->OpenFileRead( in, true, game.Length() ? game : NULL );
+		fileSystem->OpenFileRead( in, true, game.Length() ? game : nullptr );
 
-	if ( savegameFile == NULL ) {
+	if ( savegameFile == nullptr ) {
 		common->Warning( "Couldn't open savegame file %s", in.c_str() );
 		return false;
 	}
@@ -2295,7 +2254,7 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 
 		loadingSaveGame = false;
 		fileSystem->CloseFile( savegameFile );
-		savegameFile = NULL;
+		savegameFile = nullptr;
 		return false;
 	}
 
@@ -2320,7 +2279,7 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 						 "starting level with persistent data" );
 		loadingSaveGame = false;
 		fileSystem->CloseFile( savegameFile );
-		savegameFile = NULL;
+		savegameFile = nullptr;
 	}
 
 	common->DPrintf( "loading a v%d savegame\n", savegameVersion );
@@ -2350,7 +2309,7 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 	} else if ( loadingSaveGame ) {
 		fileSystem->CloseFile( savegameFile );
 		loadingSaveGame = false;
-		savegameFile = NULL;
+		savegameFile = nullptr;
 	}
 
 	return true;
@@ -2368,13 +2327,13 @@ bool idSessionLocal::ProcessEvent( const sysEvent_t *event ) {
 		&& event->evValue == K_ESCAPE ) {
 		console->Close();
 		if ( game ) {
-			idUserInterface *gui = NULL;
+			idUserInterface *gui = nullptr;
 			escReply_t       op;
 			op = game->HandleESC( &gui );
 			if ( op == ESC_IGNORE ) {
 				return true;
 			} else if ( op == ESC_GUI ) {
-				SetGUI( gui, NULL );
+				SetGUI( gui, nullptr );
 				return true;
 			}
 		}
@@ -2392,7 +2351,7 @@ bool idSessionLocal::ProcessEvent( const sysEvent_t *event ) {
 		// hitting escape exits the testgui
 		if ( event->evType == SE_KEY && event->evValue2 == 1
 			&& event->evValue == K_ESCAPE ) {
-			guiTest = NULL;
+			guiTest = nullptr;
 			return true;
 		}
 
@@ -2648,38 +2607,11 @@ void idSessionLocal::Draw() {
 			renderSystem->WriteDemoPics();
 		}
 	} else {
-#if ID_CONSOLE_LOCK
-		if ( com_allowConsole.GetBool() ) {
-			console->Draw( true );
-		} else {
-			emptyDrawCount++;
-			if ( emptyDrawCount > 5 ) {
-				// it's best if you can avoid triggering the watchgod by doing
-				// the right thing somewhere else
-				assert( false );
-				common->Warning( "idSession: triggering mainmenu watchdog" );
-				emptyDrawCount = 0;
-				StartMenu();
-			}
-			renderSystem->SetColor4( 0, 0, 0, 1 );
-			renderSystem->DrawStretchPic( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0,
-				0, 1, 1, declManager->FindMaterial( "_white" ) );
-		}
-#else
 		// draw the console full screen - this should only ever happen in
 		// developer builds
 		console->Draw( true );
-#endif
 		fullConsole = true;
 	}
-
-#if ID_CONSOLE_LOCK
-	if ( !fullConsole && emptyDrawCount ) {
-		common->DPrintf( "idSession: %d empty frame draws\n", emptyDrawCount );
-		emptyDrawCount = 0;
-	}
-	fullConsole = false;
-#endif
 
 	// draw the wipe material on top of this if it hasn't completed yet
 	DrawWipeModel();
@@ -2722,7 +2654,7 @@ void idSessionLocal::UpdateScreen( bool outOfSequence ) {
 	if ( com_speeds.GetBool() ) {
 		renderSystem->EndFrame( &time_frontend, &time_backend );
 	} else {
-		renderSystem->EndFrame( NULL, NULL );
+		renderSystem->EndFrame( nullptr, nullptr );
 	}
 
 	insideUpdateScreen = false;
@@ -2820,7 +2752,7 @@ void idSessionLocal::Frame() {
 			while ( c-- ) {
 				renderSystem->TakeScreenshot( com_aviDemoWidth.GetInteger(),
 					com_aviDemoHeight.GetInteger(), name,
-					com_aviDemoSamples.GetInteger(), NULL );
+					com_aviDemoSamples.GetInteger(), nullptr );
 				name = va( "demos/%s/%s_%05i.tga", aviDemoShortName.c_str(),
 					aviDemoShortName.c_str(), ++aviTicStart );
 			}
@@ -2834,7 +2766,7 @@ void idSessionLocal::Frame() {
 		// > 1
 		renderSystem->TakeScreenshot( com_aviDemoWidth.GetInteger(),
 			com_aviDemoHeight.GetInteger(), name,
-			com_aviDemoSamples.GetInteger(), NULL );
+			com_aviDemoSamples.GetInteger(), nullptr );
 	}
 
 	// at startup, we may be backwards
@@ -2845,7 +2777,7 @@ void idSessionLocal::Frame() {
 	int minTic = NextFrameTic();
 
 	// FIXME: deserves a cleanup and abstraction
-	while ( 1 ) {
+	while ( true ) {
 		latchedTicNumber = com_ticNumber;
 		if ( latchedTicNumber >= minTic ) {
 			break;
@@ -3003,7 +2935,7 @@ void idSessionLocal::RunGameTic() {
 			common->Printf(
 				"Command demo completed at logIndex %i\n", logIndex );
 			fileSystem->CloseFile( cmdDemoFile );
-			cmdDemoFile = NULL;
+			cmdDemoFile = nullptr;
 			if ( aviCaptureMode ) {
 				EndAVICapture();
 				cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "quit\n" );
@@ -3087,7 +3019,7 @@ void idSessionLocal::RunGameTic() {
 		} else if ( !idStr::Icmp( args.Argv( 0 ), "died" ) ) {
 			// restart on the same map
 			UnloadMap();
-			SetGUI( guiRestartMenu, NULL );
+			SetGUI( guiRestartMenu, nullptr );
 		} else if ( !idStr::Icmp( args.Argv( 0 ), "disconnect" ) ) {
 			cmdSystem->BufferCommandText(
 				CMD_EXEC_INSERT, "stoprecording ; disconnect" );
@@ -3210,11 +3142,11 @@ void idSessionLocal::Init() {
 
 	whiteMaterial = declManager->FindMaterial( "_white" );
 
-	guiInGame = NULL;
-	guiTest = NULL;
+	guiInGame = nullptr;
+	guiTest = nullptr;
 
-	guiActive = NULL;
-	guiHandle = NULL;
+	guiActive = nullptr;
+	guiHandle = nullptr;
 
 	ReadCDKey();
 
@@ -3279,7 +3211,7 @@ void idSessionLocal::TimeHitch( int msec ) {
 idSessionLocal::ReadCDKey
 =================
 */
-void idSessionLocal::ReadCDKey( void ) {
+void idSessionLocal::ReadCDKey() {
 	idStr   filename;
 	idFile *f;
 	char    buffer[32];
@@ -3320,7 +3252,7 @@ void idSessionLocal::ReadCDKey( void ) {
 idSessionLocal::WriteCDKey
 ================
 */
-void idSessionLocal::WriteCDKey( void ) {
+void idSessionLocal::WriteCDKey() {
 	idStr       filename;
 	idFile     *f;
 	const char *OSPath;
@@ -3385,7 +3317,7 @@ const char *idSessionLocal::GetCDKey( bool xp ) {
 	if ( xpkey_state == CDKEY_OK || xpkey_state == CDKEY_CHECKING ) {
 		return xpkey;
 	}
-	return NULL;
+	return nullptr;
 }
 
 // digits to letters table
@@ -3398,12 +3330,12 @@ we toggled some key state to CDKEY_CHECKING. send a standalone auth packet to
 validate
 ===============
 */
-void idSessionLocal::EmitGameAuth( void ) {
+void idSessionLocal::EmitGameAuth() {
 	// make sure the auth reply is empty, we use it to indicate an auth reply
 	authMsg.Empty();
 	if ( idAsyncNetwork::client.SendAuthCheck(
-			 cdkey_state == CDKEY_CHECKING ? cdkey : NULL,
-			 xpkey_state == CDKEY_CHECKING ? xpkey : NULL ) ) {
+			 cdkey_state == CDKEY_CHECKING ? cdkey : nullptr,
+			 xpkey_state == CDKEY_CHECKING ? xpkey : nullptr ) ) {
 		authEmitTimeout = Sys_Milliseconds() + CDKEY_AUTH_TIMEOUT;
 		common->DPrintf( "authing with the master..\n" );
 	} else {
@@ -3573,7 +3505,7 @@ bool idSessionLocal::CDKeysAreValid( bool strict ) {
 idSessionLocal::WaitingForGameAuth
 ===============
 */
-bool idSessionLocal::WaitingForGameAuth( void ) {
+bool idSessionLocal::WaitingForGameAuth() {
 	return authEmitTimeout != 0;
 }
 
@@ -3625,7 +3557,7 @@ const char *idSessionLocal::GetCurrentMapName() {
 idSessionLocal::GetSaveGameVersion
 ===============
 */
-int idSessionLocal::GetSaveGameVersion( void ) {
+int idSessionLocal::GetSaveGameVersion() {
 	return savegameVersion;
 }
 
@@ -3634,6 +3566,6 @@ int idSessionLocal::GetSaveGameVersion( void ) {
 idSessionLocal::GetAuthMsg
 ===============
 */
-const char *idSessionLocal::GetAuthMsg( void ) {
+const char *idSessionLocal::GetAuthMsg() {
 	return authMsg.c_str();
 }

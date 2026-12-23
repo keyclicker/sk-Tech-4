@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __SESSION_H__
-#define __SESSION_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -44,16 +43,16 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 // needed by the gui system for the load game menu
-typedef struct {
+struct logStats_t {
 	short health;
 	short heartRate;
 	short stamina;
 	short combat;
-} logStats_t;
+};
 
 static const int MAX_LOGGED_STATS = 60 * 120; // log every half second
 
-typedef enum {
+enum msgBoxType_t {
 	MSG_OK,
 	MSG_ABORT,
 	MSG_OKCANCEL,
@@ -62,13 +61,13 @@ typedef enum {
 	MSG_CDKEY,
 	MSG_INFO,
 	MSG_WAIT
-} msgBoxType_t;
+};
 
-typedef const char *( *HandleGuiCommand_t )( const char * );
+using HandleGuiCommand_t = const char *(*)( const char * );
 
 class idSession {
 public:
-	virtual ~idSession() {}
+	virtual ~idSession() = default;
 
 	// Called in an orderly fashion at system startup,
 	// so commands, cvars, files, etc are all available.
@@ -123,10 +122,10 @@ public:
 	// network tells wether one should still run the network loop in a wait
 	// dialog
 	virtual const char *MessageBox( msgBoxType_t type, const char *message,
-		const char *title = NULL, bool wait = false,
-		const char *fire_yes = NULL, const char *fire_no = NULL,
+		const char *title = nullptr, bool wait = false,
+		const char *fire_yes = nullptr, const char *fire_no = nullptr,
 		bool network = false ) = 0;
-	virtual void StopBox( void ) = 0;
+	virtual void StopBox() = 0;
 	// monitor this download in a progress box to either abort or completion
 	virtual void DownloadProgressBox( backgroundDownload_t *bgl,
 		const char *title, int progress_start = 0, int progress_end = 100 ) = 0;
@@ -139,8 +138,8 @@ public:
 
 	// read and write the cd key data to files
 	// doesn't perform any validity checks
-	virtual void ReadCDKey( void ) = 0;
-	virtual void WriteCDKey( void ) = 0;
+	virtual void ReadCDKey() = 0;
+	virtual void WriteCDKey() = 0;
 
 	// returns NULL for if xp is true and xp key is not valid or not present
 	virtual const char *GetCDKey( bool xp ) = 0;
@@ -157,16 +156,16 @@ public:
 	virtual void ClearCDKey( bool valid[2] ) = 0;
 
 	// configure gui variables for mainmenu.gui and cd key state
-	virtual void SetCDKeyGuiVars( void ) = 0;
+	virtual void SetCDKeyGuiVars() = 0;
 
-	virtual bool WaitingForGameAuth( void ) = 0;
+	virtual bool WaitingForGameAuth() = 0;
 
 	// got reply from master about the keys. if !valid, auth_msg given
 	virtual void CDKeysAuthReply( bool valid, const char *auth_msg ) = 0;
 
-	virtual const char *GetCurrentMapName( void ) = 0;
+	virtual const char *GetCurrentMapName() = 0;
 
-	virtual int GetSaveGameVersion( void ) = 0;
+	virtual int GetSaveGameVersion() = 0;
 
 	// The render world and sound world used for this session.
 	idRenderWorld *rw;
@@ -180,5 +179,3 @@ public:
 };
 
 extern idSession *session;
-
-#endif /* !__SESSION_H__ */

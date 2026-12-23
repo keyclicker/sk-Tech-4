@@ -32,15 +32,14 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "roq.h"
 
 void R_LoadImage( const char *name, byte **pic, int *width, int *height,
 	ID_TIME_T *timestamp, bool makePowerOf2 );
 
-NSBitmapImageRep::NSBitmapImageRep( void ) {
-	bmap = NULL;
+NSBitmapImageRep::NSBitmapImageRep() {
+	bmap = nullptr;
 	width = 0;
 	height = 0;
 	timestamp = 0;
@@ -63,30 +62,30 @@ void R_StaticFree( void *data );
 
 NSBitmapImageRep::~NSBitmapImageRep() {
 	R_StaticFree( bmap );
-	bmap = NULL;
+	bmap = nullptr;
 }
 
-int NSBitmapImageRep::samplesPerPixel( void ) {
+int NSBitmapImageRep::samplesPerPixel() {
 	return 4;
 }
 
-int NSBitmapImageRep::pixelsWide( void ) {
+int NSBitmapImageRep::pixelsWide() {
 	return width;
 }
 
-int NSBitmapImageRep::pixelsHigh( void ) {
+int NSBitmapImageRep::pixelsHigh() {
 	return height;
 }
 
-byte *NSBitmapImageRep::bitmapData( void ) {
+byte *NSBitmapImageRep::bitmapData() {
 	return bmap;
 }
 
-bool NSBitmapImageRep::hasAlpha( void ) {
+bool NSBitmapImageRep::hasAlpha() {
 	return false;
 }
 
-bool NSBitmapImageRep::isPlanar( void ) {
+bool NSBitmapImageRep::isPlanar() {
 	return false;
 }
 

@@ -35,16 +35,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
-const idEventDef EV_Thread_Execute( "<execute>", NULL );
-const idEventDef EV_Thread_SetCallback( "<script_setcallback>", NULL );
+const idEventDef EV_Thread_Execute( "<execute>", nullptr );
+const idEventDef EV_Thread_SetCallback( "<script_setcallback>", nullptr );
 
 // script callable events
 const idEventDef EV_Thread_TerminateThread( "terminate", "d" );
-const idEventDef EV_Thread_Pause( "pause", NULL );
+const idEventDef EV_Thread_Pause( "pause", nullptr );
 const idEventDef EV_Thread_Wait( "wait", "f" );
 const idEventDef EV_Thread_WaitFrame( "waitFrame" );
 const idEventDef EV_Thread_WaitFor( "waitFor", "e" );
@@ -60,7 +59,7 @@ const idEventDef EV_Thread_Random( "random", "f", 'f' );
 #ifdef _D3XP
 const idEventDef EV_Thread_RandomInt( "randomInt", "d", 'd' );
 #endif
-const idEventDef EV_Thread_GetTime( "getTime", NULL, 'f' );
+const idEventDef EV_Thread_GetTime( "getTime", nullptr, 'f' );
 const idEventDef EV_Thread_KillThread( "killthread", "s" );
 const idEventDef EV_Thread_SetThreadName( "threadname", "s" );
 const idEventDef EV_Thread_GetEntity( "getEntity", "s", 'e' );
@@ -100,15 +99,15 @@ const idEventDef EV_Thread_RotateVector( "rotateVector", "vv", 'v' );
 const idEventDef EV_Thread_OnSignal( "onSignal", "des" );
 const idEventDef EV_Thread_ClearSignal( "clearSignalThread", "de" );
 const idEventDef EV_Thread_SetCamera( "setCamera", "e" );
-const idEventDef EV_Thread_FirstPerson( "firstPerson", NULL );
+const idEventDef EV_Thread_FirstPerson( "firstPerson", nullptr );
 const idEventDef EV_Thread_Trace( "trace", "vvvvde", 'f' );
 const idEventDef EV_Thread_TracePoint( "tracePoint", "vvde", 'f' );
-const idEventDef EV_Thread_GetTraceFraction( "getTraceFraction", NULL, 'f' );
-const idEventDef EV_Thread_GetTraceEndPos( "getTraceEndPos", NULL, 'v' );
-const idEventDef EV_Thread_GetTraceNormal( "getTraceNormal", NULL, 'v' );
-const idEventDef EV_Thread_GetTraceEntity( "getTraceEntity", NULL, 'e' );
-const idEventDef EV_Thread_GetTraceJoint( "getTraceJoint", NULL, 's' );
-const idEventDef EV_Thread_GetTraceBody( "getTraceBody", NULL, 's' );
+const idEventDef EV_Thread_GetTraceFraction( "getTraceFraction", nullptr, 'f' );
+const idEventDef EV_Thread_GetTraceEndPos( "getTraceEndPos", nullptr, 'v' );
+const idEventDef EV_Thread_GetTraceNormal( "getTraceNormal", nullptr, 'v' );
+const idEventDef EV_Thread_GetTraceEntity( "getTraceEntity", nullptr, 'e' );
+const idEventDef EV_Thread_GetTraceJoint( "getTraceJoint", nullptr, 's' );
+const idEventDef EV_Thread_GetTraceBody( "getTraceBody", nullptr, 's' );
 const idEventDef EV_Thread_FadeIn( "fadeIn", "vf" );
 const idEventDef EV_Thread_FadeOut( "fadeOut", "vf" );
 const idEventDef EV_Thread_FadeTo( "fadeTo", "vff" );
@@ -122,16 +121,16 @@ const idEventDef EV_Thread_StrSkip( "strSkip", "sd", 's' );
 const idEventDef EV_Thread_StrMid( "strMid", "sdd", 's' );
 const idEventDef EV_Thread_StrToFloat( "strToFloat", "s", 'f' );
 const idEventDef EV_Thread_RadiusDamage( "radiusDamage", "vEEEsf" );
-const idEventDef EV_Thread_IsClient( "isClient", NULL, 'f' );
-const idEventDef EV_Thread_IsMultiplayer( "isMultiplayer", NULL, 'f' );
-const idEventDef EV_Thread_GetFrameTime( "getFrameTime", NULL, 'f' );
-const idEventDef EV_Thread_GetTicsPerSecond( "getTicsPerSecond", NULL, 'f' );
+const idEventDef EV_Thread_IsClient( "isClient", nullptr, 'f' );
+const idEventDef EV_Thread_IsMultiplayer( "isMultiplayer", nullptr, 'f' );
+const idEventDef EV_Thread_GetFrameTime( "getFrameTime", nullptr, 'f' );
+const idEventDef EV_Thread_GetTicsPerSecond( "getTicsPerSecond", nullptr, 'f' );
 const idEventDef EV_Thread_DebugLine( "debugLine", "vvvf" );
 const idEventDef EV_Thread_DebugArrow( "debugArrow", "vvvdf" );
 const idEventDef EV_Thread_DebugCircle( "debugCircle", "vvvfdf" );
 const idEventDef EV_Thread_DebugBounds( "debugBounds", "vvvf" );
 const idEventDef EV_Thread_DrawText( "drawText", "svfvdf" );
-const idEventDef EV_Thread_InfluenceActive( "influenceActive", NULL, 'd' );
+const idEventDef EV_Thread_InfluenceActive( "influenceActive", nullptr, 'd' );
 
 CLASS_DECLARATION( idClass, idThread )
 	EVENT( EV_Thread_Execute, idThread::Event_Execute )
@@ -226,7 +225,7 @@ CLASS_DECLARATION( idClass, idThread )
 	EVENT( EV_Thread_InfluenceActive, idThread::Event_InfluenceActive )
 END_CLASS
 
-idThread          *idThread::currentThread = NULL;
+idThread          *idThread::currentThread = nullptr;
 int                idThread::threadIndex = 0;
 idList<idThread *> idThread::threadList;
 trace_t            idThread::trace;
@@ -236,7 +235,7 @@ trace_t            idThread::trace;
 idThread::CurrentThread
 ================
 */
-idThread *idThread::CurrentThread( void ) {
+idThread *idThread::CurrentThread() {
 	return currentThread;
 }
 
@@ -245,7 +244,7 @@ idThread *idThread::CurrentThread( void ) {
 idThread::CurrentThreadNum
 ================
 */
-int idThread::CurrentThreadNum( void ) {
+int idThread::CurrentThreadNum() {
 	if ( currentThread ) {
 		return currentThread->GetThreadNum();
 	} else {
@@ -383,7 +382,7 @@ idThread::~idThread() {
 	}
 
 	if ( currentThread == this ) {
-		currentThread = NULL;
+		currentThread = nullptr;
 	}
 }
 
@@ -392,7 +391,7 @@ idThread::~idThread() {
 idThread::ManualDelete
 ================
 */
-void idThread::ManualDelete( void ) {
+void idThread::ManualDelete() {
 	interpreter.terminateOnExit = false;
 }
 
@@ -449,7 +448,7 @@ void idThread::Restore( idRestoreGame *savefile ) {
 idThread::Init
 ================
 */
-void idThread::Init( void ) {
+void idThread::Init() {
 	// create a unique threadNum
 	do {
 		threadIndex++;
@@ -488,7 +487,7 @@ idThread *idThread::GetThread( int num ) {
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -496,7 +495,7 @@ idThread *idThread::GetThread( int num ) {
 idThread::DisplayInfo
 ================
 */
-void idThread::DisplayInfo( void ) {
+void idThread::DisplayInfo() {
 	gameLocal.Printf( "%12i: '%s'\n"
 					  "        File: %s(%d)\n"
 					  "     Created: %d (%d ms ago)\n"
@@ -559,14 +558,14 @@ void idThread::ListThreads_f( const idCmdArgs &args ) {
 idThread::Restart
 ================
 */
-void idThread::Restart( void ) {
+void idThread::Restart() {
 	int i;
 	int n;
 
 	// reset the threadIndex
 	threadIndex = 0;
 
-	currentThread = NULL;
+	currentThread = nullptr;
 	n = threadList.Num();
 	for ( i = n - 1; i >= 0; i-- ) {
 		delete threadList[i];
@@ -595,7 +594,7 @@ void idThread::DelayedStart( int delay ) {
 idThread::Start
 ================
 */
-bool idThread::Start( void ) {
+bool idThread::Start() {
 	bool result;
 
 	CancelEvents( &EV_Thread_Execute );
@@ -636,7 +635,7 @@ void idThread::ObjectMoveDone( int threadnum, idEntity *obj ) {
 idThread::End
 ================
 */
-void idThread::End( void ) {
+void idThread::End() {
 	// Tell thread to die.  It will exit on its own.
 	Pause();
 	interpreter.threadDying = true;
@@ -692,7 +691,7 @@ void idThread::KillThread( int num ) {
 idThread::Execute
 ================
 */
-bool idThread::Execute( void ) {
+bool idThread::Execute() {
 	idThread *oldThread;
 	bool      done;
 
@@ -731,7 +730,7 @@ idThread::IsWaiting
 Checks if thread is still waiting for some event to occur.
 ================
 */
-bool idThread::IsWaiting( void ) {
+bool idThread::IsWaiting() {
 	if ( waitingForThread || ( waitingFor != ENTITYNUM_NONE ) ) {
 		return true;
 	}
@@ -776,9 +775,9 @@ void idThread::CallFunction(
 idThread::ClearWaitFor
 ================
 */
-void idThread::ClearWaitFor( void ) {
+void idThread::ClearWaitFor() {
 	waitingFor = ENTITYNUM_NONE;
-	waitingForThread = NULL;
+	waitingForThread = nullptr;
 	waitingUntil = 0;
 }
 
@@ -915,7 +914,7 @@ void idThread::ReturnEntity( idEntity *ent ) {
 idThread::Event_Execute
 ================
 */
-void idThread::Event_Execute( void ) {
+void idThread::Event_Execute() {
 	Execute();
 }
 
@@ -924,7 +923,7 @@ void idThread::Event_Execute( void ) {
 idThread::Pause
 ================
 */
-void idThread::Pause( void ) {
+void idThread::Pause() {
 	ClearWaitFor();
 	interpreter.doneProcessing = true;
 }
@@ -953,7 +952,7 @@ void idThread::WaitSec( float time ) {
 idThread::WaitFrame
 ================
 */
-void idThread::WaitFrame( void ) {
+void idThread::WaitFrame() {
 	Pause();
 
 	// manual control threads don't set waitingUntil so that they can be run
@@ -986,7 +985,7 @@ void idThread::Event_TerminateThread( int num ) {
 idThread::Event_Pause
 ================
 */
-void idThread::Event_Pause( void ) {
+void idThread::Event_Pause() {
 	Pause();
 }
 
@@ -1004,7 +1003,7 @@ void idThread::Event_Wait( float time ) {
 idThread::Event_WaitFrame
 ================
 */
-void idThread::Event_WaitFrame( void ) {
+void idThread::Event_WaitFrame() {
 	WaitFrame();
 }
 
@@ -1137,7 +1136,7 @@ void idThread::Event_RandomInt( int range ) const {
 idThread::Event_GetTime
 ================
 */
-void idThread::Event_GetTime( void ) {
+void idThread::Event_GetTime() {
 	ReturnFloat( MS2SEC( gameLocal.realClientTime ) );
 }
 
@@ -1248,7 +1247,7 @@ void idThread::Event_SpawnVector( const char *key, idVec3 &defaultvalue ) {
 idThread::Event_ClearPersistantArgs
 ================
 */
-void idThread::Event_ClearPersistantArgs( void ) {
+void idThread::Event_ClearPersistantArgs() {
 	gameLocal.persistentLevelInfo.Clear();
 }
 
@@ -1314,7 +1313,7 @@ idThread::Event_AngToRight
 void idThread::Event_AngToRight( idAngles &ang ) {
 	idVec3 vec;
 
-	ang.ToVectors( NULL, &vec );
+	ang.ToVectors( nullptr, &vec );
 	ReturnVector( vec );
 }
 
@@ -1326,7 +1325,7 @@ idThread::Event_AngToUp
 void idThread::Event_AngToUp( idAngles &ang ) {
 	idVec3 vec;
 
-	ang.ToVectors( NULL, NULL, &vec );
+	ang.ToVectors( nullptr, nullptr, &vec );
 	ReturnVector( vec );
 }
 
@@ -1520,8 +1519,8 @@ void idThread::Event_SetCamera( idEntity *ent ) {
 idThread::Event_FirstPerson
 ================
 */
-void idThread::Event_FirstPerson( void ) {
-	gameLocal.SetCamera( NULL );
+void idThread::Event_FirstPerson() {
+	gameLocal.SetCamera( nullptr );
 }
 
 /*
@@ -1558,7 +1557,7 @@ void idThread::Event_TracePoint( const idVec3 &start, const idVec3 &end,
 idThread::Event_GetTraceFraction
 ================
 */
-void idThread::Event_GetTraceFraction( void ) {
+void idThread::Event_GetTraceFraction() {
 	ReturnFloat( trace.fraction );
 }
 
@@ -1567,7 +1566,7 @@ void idThread::Event_GetTraceFraction( void ) {
 idThread::Event_GetTraceEndPos
 ================
 */
-void idThread::Event_GetTraceEndPos( void ) {
+void idThread::Event_GetTraceEndPos() {
 	ReturnVector( trace.endpos );
 }
 
@@ -1576,7 +1575,7 @@ void idThread::Event_GetTraceEndPos( void ) {
 idThread::Event_GetTraceNormal
 ================
 */
-void idThread::Event_GetTraceNormal( void ) {
+void idThread::Event_GetTraceNormal() {
 	if ( trace.fraction < 1.0f ) {
 		ReturnVector( trace.c.normal );
 	} else {
@@ -1589,11 +1588,11 @@ void idThread::Event_GetTraceNormal( void ) {
 idThread::Event_GetTraceEntity
 ================
 */
-void idThread::Event_GetTraceEntity( void ) {
+void idThread::Event_GetTraceEntity() {
 	if ( trace.fraction < 1.0f ) {
 		ReturnEntity( gameLocal.entities[trace.c.entityNum] );
 	} else {
-		ReturnEntity( (idEntity *)NULL );
+		ReturnEntity( (idEntity *)nullptr );
 	}
 }
 
@@ -1602,7 +1601,7 @@ void idThread::Event_GetTraceEntity( void ) {
 idThread::Event_GetTraceJoint
 ================
 */
-void idThread::Event_GetTraceJoint( void ) {
+void idThread::Event_GetTraceJoint() {
 	if ( trace.fraction < 1.0f && trace.c.id < 0 ) {
 		idAFEntity_Base *af = static_cast<idAFEntity_Base *>(
 			gameLocal.entities[trace.c.entityNum] );
@@ -1620,7 +1619,7 @@ void idThread::Event_GetTraceJoint( void ) {
 idThread::Event_GetTraceBody
 ================
 */
-void idThread::Event_GetTraceBody( void ) {
+void idThread::Event_GetTraceBody() {
 	if ( trace.fraction < 1.0f && trace.c.id < 0 ) {
 		idAFEntity_Base *af = static_cast<idAFEntity_Base *>(
 			gameLocal.entities[trace.c.entityNum] );
@@ -1861,7 +1860,7 @@ void idThread::Event_RadiusDamage( const idVec3 &origin, idEntity *inflictor,
 idThread::Event_IsClient
 ================
 */
-void idThread::Event_IsClient( void ) {
+void idThread::Event_IsClient() {
 	idThread::ReturnFloat( gameLocal.isClient );
 }
 
@@ -1870,7 +1869,7 @@ void idThread::Event_IsClient( void ) {
 idThread::Event_IsMultiplayer
 ================
 */
-void idThread::Event_IsMultiplayer( void ) {
+void idThread::Event_IsMultiplayer() {
 	idThread::ReturnFloat( gameLocal.isMultiplayer );
 }
 
@@ -1879,7 +1878,7 @@ void idThread::Event_IsMultiplayer( void ) {
 idThread::Event_GetFrameTime
 ================
 */
-void idThread::Event_GetFrameTime( void ) {
+void idThread::Event_GetFrameTime() {
 	idThread::ReturnFloat( MS2SEC( gameLocal.msec ) );
 }
 
@@ -1888,7 +1887,7 @@ void idThread::Event_GetFrameTime( void ) {
 idThread::Event_GetTicsPerSecond
 ================
 */
-void idThread::Event_GetTicsPerSecond( void ) {
+void idThread::Event_GetTicsPerSecond() {
 	idThread::ReturnFloat( USERCMD_HZ );
 }
 
@@ -1964,7 +1963,7 @@ void idThread::Event_DrawText( const char *text, const idVec3 &origin,
 idThread::Event_InfluenceActive
 ================
 */
-void idThread::Event_InfluenceActive( void ) {
+void idThread::Event_InfluenceActive() {
 	idPlayer *player;
 
 	player = gameLocal.GetLocalPlayer();

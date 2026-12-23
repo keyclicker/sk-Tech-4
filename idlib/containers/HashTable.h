@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __HASHTABLE_H__
-#define __HASHTABLE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -49,26 +48,26 @@ class idHashTable {
 public:
 	idHashTable( int newtablesize = 256 );
 	idHashTable( const idHashTable<Type> &map );
-	~idHashTable( void );
+	~idHashTable();
 
 	// returns total size of allocated memory
-	size_t Allocated( void ) const;
+	size_t Allocated() const;
 	// returns total size of allocated memory including size of hash table type
-	size_t Size( void ) const;
+	size_t Size() const;
 
 	void Set( const char *key, Type &value );
-	bool Get( const char *key, Type **value = NULL ) const;
+	bool Get( const char *key, Type **value = nullptr ) const;
 	bool Remove( const char *key );
 
-	void Clear( void );
-	void DeleteContents( void );
+	void Clear();
+	void DeleteContents();
 
 	// the entire contents can be itterated over, but note that the
 	// exact index for a given element may change when new elements are added
-	int Num( void ) const;
+	int Num() const;
 	Type *GetIndex( int index ) const;
 
-	int GetSpread( void ) const;
+	int GetSpread() const;
 
 private:
 	struct hashnode_s {
@@ -78,7 +77,7 @@ private:
 
 		hashnode_s( const idStr &k, Type v, hashnode_s *n )
 			: key( k ), value( v ), next( n ) {};
-		hashnode_s( const char *k, Type v, hashnode_s *n )
+		hashnode_s( const char *k, const Type &v, hashnode_s *n )
 			: key( k ), value( v ), next( n ) {};
 	};
 
@@ -131,13 +130,13 @@ ID_INLINE idHashTable<Type>::idHashTable( const idHashTable<Type> &map ) {
 
 	for ( i = 0; i < tablesize; i++ ) {
 		if ( !map.heads[i] ) {
-			heads[i] = NULL;
+			heads[i] = nullptr;
 			continue;
 		}
 
 		prev = &heads[i];
-		for ( node = map.heads[i]; node != NULL; node = node->next ) {
-			*prev = new hashnode_s( node->key, node->value, NULL );
+		for ( node = map.heads[i]; node != nullptr; node = node->next ) {
+			*prev = new hashnode_s( node->key, node->value, nullptr );
 			prev = &( *prev )->next;
 		}
 	}
@@ -149,7 +148,7 @@ idHashTable<Type>::~idHashTable<Type>
 ================
 */
 template<class Type>
-ID_INLINE idHashTable<Type>::~idHashTable( void ) {
+ID_INLINE idHashTable<Type>::~idHashTable() {
 	Clear();
 	delete[] heads;
 }
@@ -160,7 +159,7 @@ idHashTable<Type>::Allocated
 ================
 */
 template<class Type>
-ID_INLINE size_t idHashTable<Type>::Allocated( void ) const {
+ID_INLINE size_t idHashTable<Type>::Allocated() const {
 	return sizeof( heads ) * tablesize + sizeof( *heads ) * numentries;
 }
 
@@ -170,7 +169,7 @@ idHashTable<Type>::Size
 ================
 */
 template<class Type>
-ID_INLINE size_t idHashTable<Type>::Size( void ) const {
+ID_INLINE size_t idHashTable<Type>::Size() const {
 	return sizeof( idHashTable<Type> ) + sizeof( heads ) * tablesize
 		+ sizeof( *heads ) * numentries;
 }
@@ -196,7 +195,7 @@ ID_INLINE void idHashTable<Type>::Set( const char *key, Type &value ) {
 	int         hash, s;
 
 	hash = GetHash( key );
-	for ( nextPtr = &( heads[hash] ), node = *nextPtr; node != NULL;
+	for ( nextPtr = &( heads[hash] ), node = *nextPtr; node != nullptr;
 		nextPtr = &( node->next ), node = *nextPtr ) {
 		s = node->key.Cmp( key );
 		if ( s == 0 ) {
@@ -225,7 +224,7 @@ ID_INLINE bool idHashTable<Type>::Get( const char *key, Type **value ) const {
 	int         hash, s;
 
 	hash = GetHash( key );
-	for ( node = heads[hash]; node != NULL; node = node->next ) {
+	for ( node = heads[hash]; node != nullptr; node = node->next ) {
 		s = node->key.Cmp( key );
 		if ( s == 0 ) {
 			if ( value ) {
@@ -239,7 +238,7 @@ ID_INLINE bool idHashTable<Type>::Get( const char *key, Type **value ) const {
 	}
 
 	if ( value ) {
-		*value = NULL;
+		*value = nullptr;
 	}
 
 	return false;
@@ -261,12 +260,12 @@ ID_INLINE Type *idHashTable<Type>::GetIndex( int index ) const {
 
 	if ( ( index < 0 ) || ( index > numentries ) ) {
 		assert( 0 );
-		return NULL;
+		return nullptr;
 	}
 
 	count = 0;
 	for ( i = 0; i < tablesize; i++ ) {
-		for ( node = heads[i]; node != NULL; node = node->next ) {
+		for ( node = heads[i]; node != nullptr; node = node->next ) {
 			if ( count == index ) {
 				return &node->value;
 			}
@@ -274,7 +273,7 @@ ID_INLINE Type *idHashTable<Type>::GetIndex( int index ) const {
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -292,7 +291,7 @@ ID_INLINE bool idHashTable<Type>::Remove( const char *key ) {
 	hash = GetHash( key );
 	head = &heads[hash];
 	if ( *head ) {
-		for ( prev = NULL, node = *head; node != NULL;
+		for ( prev = nullptr, node = *head; node != nullptr;
 			prev = node, node = node->next ) {
 			if ( node->key == key ) {
 				if ( prev ) {
@@ -317,20 +316,20 @@ idHashTable<Type>::Clear
 ================
 */
 template<class Type>
-ID_INLINE void idHashTable<Type>::Clear( void ) {
+ID_INLINE void idHashTable<Type>::Clear() {
 	int         i;
 	hashnode_s *node;
 	hashnode_s *next;
 
 	for ( i = 0; i < tablesize; i++ ) {
 		next = heads[i];
-		while ( next != NULL ) {
+		while ( next != nullptr ) {
 			node = next;
 			next = next->next;
 			delete node;
 		}
 
-		heads[i] = NULL;
+		heads[i] = nullptr;
 	}
 
 	numentries = 0;
@@ -342,21 +341,21 @@ idHashTable<Type>::DeleteContents
 ================
 */
 template<class Type>
-ID_INLINE void idHashTable<Type>::DeleteContents( void ) {
+ID_INLINE void idHashTable<Type>::DeleteContents() {
 	int         i;
 	hashnode_s *node;
 	hashnode_s *next;
 
 	for ( i = 0; i < tablesize; i++ ) {
 		next = heads[i];
-		while ( next != NULL ) {
+		while ( next != nullptr ) {
 			node = next;
 			next = next->next;
 			delete node->value;
 			delete node;
 		}
 
-		heads[i] = NULL;
+		heads[i] = nullptr;
 	}
 
 	numentries = 0;
@@ -368,47 +367,6 @@ idHashTable<Type>::Num
 ================
 */
 template<class Type>
-ID_INLINE int idHashTable<Type>::Num( void ) const {
+ID_INLINE int idHashTable<Type>::Num() const {
 	return numentries;
 }
-
-#if defined( ID_TYPEINFO )
-#define __GNUC__ 99
-#endif
-
-#if !defined( __GNUC__ ) || __GNUC__ < 4
-/*
-================
-idHashTable<Type>::GetSpread
-================
-*/
-template<class Type>
-int idHashTable<Type>::GetSpread( void ) const {
-	int         i, average, error, e;
-	hashnode_s *node;
-
-	// if no items in hash
-	if ( !numentries ) {
-		return 100;
-	}
-	average = numentries / tablesize;
-	error = 0;
-	for ( i = 0; i < tablesize; i++ ) {
-		numItems = 0;
-		for ( node = heads[i]; node != NULL; node = node->next ) {
-			numItems++;
-		}
-		e = abs( numItems - average );
-		if ( e > 1 ) {
-			error += e - 1;
-		}
-	}
-	return 100 - ( error * 100 / numentries );
-}
-#endif
-
-#if defined( ID_TYPEINFO )
-#undef __GNUC__
-#endif
-
-#endif /* !__HASHTABLE_H__ */

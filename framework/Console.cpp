@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 void SCR_DrawTextLeftAlign( float &y, const char *text, ... )
 	id_attribute( ( format( printf, 2, 3 ) ) );
@@ -56,15 +55,15 @@ void SCR_DrawTextRightAlign( float &y, const char *text, ... )
 
 class idConsoleLocal : public idConsole {
 public:
-	virtual void Init( void );
-	virtual void Shutdown( void );
-	virtual void LoadGraphics( void );
-	virtual bool ProcessEvent( const sysEvent_t *event, bool forceAccept );
-	virtual bool Active( void );
-	virtual void ClearNotifyLines( void );
-	virtual void Close( void );
-	virtual void Print( const char *text );
-	virtual void Draw( bool forceFullScreen );
+	void Init() override;
+	void Shutdown() override;
+	void LoadGraphics() override;
+	bool ProcessEvent( const sysEvent_t *event, bool forceAccept ) override;
+	bool Active() override;
+	void ClearNotifyLines() override;
+	void Close() override;
+	void Print( const char *text ) override;
+	void Draw( bool forceFullScreen ) override;
 
 	void Dump( const char *toFile );
 	void Clear();
@@ -89,7 +88,7 @@ private:
 
 	void Scroll();
 	void SetDisplayFraction( float frac );
-	void UpdateDisplayFraction( void );
+	void UpdateDisplayFraction();
 
 	//============================
 
@@ -138,15 +137,9 @@ idCVar idConsoleLocal::con_speed( "con_speed", "3", CVAR_SYSTEM,
 	"speed at which the console moves up and down" );
 idCVar idConsoleLocal::con_notifyTime( "con_notifyTime", "3", CVAR_SYSTEM,
 	"time messages are displayed onscreen when console is pulled up" );
-#ifdef DEBUG
-idCVar idConsoleLocal::con_noPrint( "con_noPrint", "0",
-	CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT,
-	"print on the console but not onscreen when console is pulled up" );
-#else
 idCVar idConsoleLocal::con_noPrint( "con_noPrint", "1",
 	CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT,
 	"print on the console but not onscreen when console is pulled up" );
-#endif
 
 /*
 =============================================================================
@@ -388,7 +381,7 @@ static void Con_Dump_f( const idCmdArgs &args ) {
 idConsoleLocal::Init
 ==============
 */
-void idConsoleLocal::Init( void ) {
+void idConsoleLocal::Init() {
 	int i;
 
 	keyCatching = false;
@@ -416,7 +409,7 @@ void idConsoleLocal::Init( void ) {
 idConsoleLocal::Shutdown
 ==============
 */
-void idConsoleLocal::Shutdown( void ) {
+void idConsoleLocal::Shutdown() {
 	cmdSystem->RemoveCommand( "clear" );
 	cmdSystem->RemoveCommand( "conDump" );
 }
@@ -440,7 +433,7 @@ void idConsoleLocal::LoadGraphics() {
 idConsoleLocal::Active
 ================
 */
-bool idConsoleLocal::Active( void ) {
+bool idConsoleLocal::Active() {
 	return keyCatching;
 }
 
@@ -510,11 +503,14 @@ void idConsoleLocal::Dump( const char *fileName ) {
 	}
 	for ( ; l <= current; l++ ) {
 		line = text + ( l % TOTAL_LINES ) * LINE_WIDTH;
-		for ( x = 0; x < LINE_WIDTH; x++ )
-			if ( ( line[x] & 0xff ) > ' ' )
+		for ( x = 0; x < LINE_WIDTH; x++ ) {
+			if ( ( line[x] & 0xff ) > ' ' ) {
 				break;
-		if ( x != LINE_WIDTH )
+			}
+		}
+		if ( x != LINE_WIDTH ) {
 			break;
+		}
 	}
 
 	// write the remaining lines
@@ -544,7 +540,7 @@ void idConsoleLocal::Dump( const char *fileName ) {
 idConsoleLocal::PageUp
 ================
 */
-void idConsoleLocal::PageUp( void ) {
+void idConsoleLocal::PageUp() {
 	display -= 2;
 	if ( current - display >= TOTAL_LINES ) {
 		display = current - TOTAL_LINES + 1;
@@ -556,7 +552,7 @@ void idConsoleLocal::PageUp( void ) {
 idConsoleLocal::PageDown
 ================
 */
-void idConsoleLocal::PageDown( void ) {
+void idConsoleLocal::PageDown() {
 	display += 2;
 	if ( display > current ) {
 		display = current;
@@ -568,7 +564,7 @@ void idConsoleLocal::PageDown( void ) {
 idConsoleLocal::Top
 ================
 */
-void idConsoleLocal::Top( void ) {
+void idConsoleLocal::Top() {
 	display = 0;
 }
 
@@ -577,7 +573,7 @@ void idConsoleLocal::Top( void ) {
 idConsoleLocal::Bottom
 ================
 */
-void idConsoleLocal::Bottom( void ) {
+void idConsoleLocal::Bottom() {
 	display = current;
 }
 
@@ -745,7 +741,7 @@ UpdateDisplayFraction
 Scrolls the console up or down based on conspeed
 ==============
 */
-void idConsoleLocal::UpdateDisplayFraction( void ) {
+void idConsoleLocal::UpdateDisplayFraction() {
 	if ( con_speed.GetFloat() <= 0.1f ) {
 		fracTime = com_frameTime;
 		displayFrac = finalFrac;
@@ -780,16 +776,6 @@ bool idConsoleLocal::ProcessEvent( const sysEvent_t *event, bool forceAccept ) {
 	consoleKey = event->evType == SE_KEY
 		&& ( event->evValue == Sys_GetConsoleKey( false )
 			|| event->evValue == Sys_GetConsoleKey( true ) );
-
-#if ID_CONSOLE_LOCK
-	// If the console's not already down, and we have it turned off, check for
-	// ctrl+alt
-	if ( !keyCatching && !com_allowConsole.GetBool() ) {
-		if ( !idKeyInput::IsDown( K_CTRL ) || !idKeyInput::IsDown( K_ALT ) ) {
-			consoleKey = false;
-		}
-	}
-#endif
 
 	// we always catch the console key event
 	if ( !forceAccept && consoleKey ) {

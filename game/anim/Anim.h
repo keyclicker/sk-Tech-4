@@ -31,8 +31,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __ANIM_H__
-#define __ANIM_H__
+#pragma once
 
 //
 // animation channels
@@ -64,33 +63,33 @@ class idEntity;
 class idSaveGame;
 class idRestoreGame;
 
-typedef struct {
+struct frameBlend_t {
 	// how many times the anim has wrapped to the begining (0 for clamped anims)
 	int   cycleCount;
 	int   frame1;
 	int   frame2;
 	float frontlerp;
 	float backlerp;
-} frameBlend_t;
+};
 
-typedef struct {
+struct jointAnimInfo_t {
 	int nameIndex;
 	int parentNum;
 	int animBits;
 	int firstComponent;
-} jointAnimInfo_t;
+};
 
-typedef struct {
+struct jointInfo_t {
 	jointHandle_t num;
 	jointHandle_t parentNum;
 	int           channel;
-} jointInfo_t;
+};
 
 //
 // joint modifier modes.  make sure to change script/doom_defs.script if you add
 // any, or change their order.
 //
-typedef enum {
+enum jointModTransform_t {
 	JOINTMOD_NONE, // no modification
 
 	// modifies the joint's position or orientation in joint local space
@@ -103,15 +102,15 @@ typedef enum {
 
 	// sets the joint's position or orientation in model space
 	JOINTMOD_WORLD_OVERRIDE
-} jointModTransform_t;
+};
 
-typedef struct {
+struct jointMod_t {
 	jointHandle_t       jointnum;
 	idMat3              mat;
 	idVec3              pos;
 	jointModTransform_t transform_pos;
 	jointModTransform_t transform_axis;
-} jointMod_t;
+};
 
 #define ANIM_TX BIT( 0 )
 #define ANIM_TY BIT( 1 )
@@ -120,7 +119,7 @@ typedef struct {
 #define ANIM_QY BIT( 4 )
 #define ANIM_QZ BIT( 5 )
 
-typedef enum {
+enum frameCommandType_t {
 	FC_SCRIPTFUNCTION,
 	FC_SCRIPTFUNCTIONOBJECT,
 	FC_EVENTFUNCTION,
@@ -169,14 +168,14 @@ typedef enum {
 	FC_START_EMITTER,
 	FC_STOP_EMITTER,
 #endif
-} frameCommandType_t;
+};
 
-typedef struct {
+struct frameLookup_t {
 	int num;
 	int firstCommand;
-} frameLookup_t;
+};
 
-typedef struct {
+struct frameCommand_t {
 	frameCommandType_t type;
 	idStr             *string;
 
@@ -186,14 +185,14 @@ typedef struct {
 		const idDeclSkin    *skin;
 		int                  index;
 	};
-} frameCommand_t;
+};
 
-typedef struct {
+struct animFlags_t {
 	bool prevent_idle_override : 1;
 	bool random_cycle_start    : 1;
 	bool ai_no_turn            : 1;
 	bool anim_turn             : 1;
-} animFlags_t;
+};
 
 /*
 ==============================================================================
@@ -222,26 +221,26 @@ public:
 	idMD5Anim();
 	~idMD5Anim();
 
-	void Free( void );
-	bool Reload( void );
-	size_t Allocated( void ) const;
-	size_t Size( void ) const { return sizeof( *this ) + Allocated(); };
+	void Free();
+	bool Reload();
+	size_t Allocated() const;
+	size_t Size() const { return sizeof( *this ) + Allocated(); };
 	bool LoadAnim( const char *filename );
 
-	void IncreaseRefs( void ) const;
-	void DecreaseRefs( void ) const;
-	int NumRefs( void ) const;
+	void IncreaseRefs() const;
+	void DecreaseRefs() const;
+	int NumRefs() const;
 
 	void CheckModelHierarchy( const idRenderModel *model ) const;
 	void GetInterpolatedFrame( frameBlend_t &frame, idJointQuat *joints,
 		const int *index, int numIndexes ) const;
 	void GetSingleFrame( int framenum, idJointQuat *joints, const int *index,
 		int numIndexes ) const;
-	int Length( void ) const;
-	int NumFrames( void ) const;
-	int NumJoints( void ) const;
-	const idVec3 &TotalMovementDelta( void ) const;
-	const char *Name( void ) const;
+	int Length() const;
+	int NumFrames() const;
+	int NumJoints() const;
+	const idVec3 &TotalMovementDelta() const;
+	const char *Name() const;
 
 	// frame 1 is first frame
 	void GetFrameBlend( int framenum, frameBlend_t &frame ) const;
@@ -280,14 +279,14 @@ public:
 	void SetAnim( const idDeclModelDef *modelDef, const char *sourcename,
 		const char *animname, int num,
 		const idMD5Anim *md5anims[ANIM_MaxSyncedAnims] );
-	const char *Name( void ) const;
-	const char *FullName( void ) const;
+	const char *Name() const;
+	const char *FullName() const;
 	const idMD5Anim *MD5Anim( int num ) const;
-	const idDeclModelDef *ModelDef( void ) const;
-	int Length( void ) const;
-	int NumFrames( void ) const;
-	int NumAnims( void ) const;
-	const idVec3 &TotalMovementDelta( void ) const;
+	const idDeclModelDef *ModelDef() const;
+	int Length() const;
+	int NumFrames() const;
+	int NumAnims() const;
+	const idVec3 &TotalMovementDelta() const;
 	bool GetOrigin(
 		idVec3 &offset, int animNum, int time, int cyclecount ) const;
 	bool GetOriginRotation(
@@ -297,14 +296,14 @@ public:
 	const char *AddFrameCommand( const class idDeclModelDef *modelDef,
 		int framenum, idLexer &src, const idDict *def );
 	void CallFrameCommands( idEntity *ent, int from, int to ) const;
-	bool HasFrameCommands( void ) const;
+	bool HasFrameCommands() const;
 
 	// returns first frame (zero based) that command occurs.  returns -1 if not
 	// found.
 	int FindFrameForFrameCommand(
 		frameCommandType_t framecommand, const frameCommand_t **command ) const;
 	void SetAnimFlags( const animFlags_t &animflags );
-	const animFlags_t &GetAnimFlags( void ) const;
+	const animFlags_t &GetAnimFlags() const;
 };
 
 /*
@@ -318,46 +317,45 @@ public:
 class idDeclModelDef : public idDecl {
 public:
 	idDeclModelDef();
-	~idDeclModelDef();
+	~idDeclModelDef() override;
 
-	virtual size_t Size( void ) const;
-	virtual const char *DefaultDefinition( void ) const;
-	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
+	size_t Size() const override;
+	const char *DefaultDefinition() const override;
+	bool Parse( const char *text, const int textLength ) override;
+	void FreeData() override;
 
-	void Touch( void ) const;
+	void Touch() const;
 
-	const idDeclSkin *GetDefaultSkin( void ) const;
-	const idJointQuat *GetDefaultPose( void ) const;
+	const idDeclSkin *GetDefaultSkin() const;
+	const idJointQuat *GetDefaultPose() const;
 	void SetupJoints( int *numJoints, idJointMat **jointList,
 		idBounds &frameBounds, bool removeOriginOffset ) const;
-	idRenderModel *ModelHandle( void ) const;
+	idRenderModel *ModelHandle() const;
 	void GetJointList(
 		const char *jointnames, idList<jointHandle_t> &jointList ) const;
 	const jointInfo_t *FindJoint( const char *name ) const;
 
-	int NumAnims( void ) const;
+	int NumAnims() const;
 	const idAnim *GetAnim( int index ) const;
 	int GetSpecificAnim( const char *name ) const;
 	int GetAnim( const char *name ) const;
 	bool HasAnim( const char *name ) const;
-	const idDeclSkin *GetSkin( void ) const;
-	const char *GetModelName( void ) const;
-	const idList<jointInfo_t> &Joints( void ) const;
-	const int *JointParents( void ) const;
-	int NumJoints( void ) const;
+	const idDeclSkin *GetSkin() const;
+	const char *GetModelName() const;
+	const idList<jointInfo_t> &Joints() const;
+	const int *JointParents() const;
+	int NumJoints() const;
 	const jointInfo_t *GetJoint( int jointHandle ) const;
 	const char *GetJointName( int jointHandle ) const;
 	int NumJointsOnChannel( int channel ) const;
 	const int *GetChannelJoints( int channel ) const;
 
-	const idVec3 &GetVisualOffset( void ) const;
+	const idVec3 &GetVisualOffset() const;
 
 private:
 	void CopyDecl( const idDeclModelDef *decl );
 	bool ParseAnim( idLexer &src, int numDefaultAnims );
 
-private:
 	idVec3              offset;
 	idList<jointInfo_t> joints;
 	idList<int>         jointParents;
@@ -421,32 +419,32 @@ public:
 	idAnimBlend();
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile, const idDeclModelDef *modelDef );
-	const char *AnimName( void ) const;
-	const char *AnimFullName( void ) const;
+	const char *AnimName() const;
+	const char *AnimFullName() const;
 	float GetWeight( int currenttime ) const;
-	float GetFinalWeight( void ) const;
+	float GetFinalWeight() const;
 	void SetWeight( float newweight, int currenttime, int blendtime );
-	int NumSyncedAnims( void ) const;
+	int NumSyncedAnims() const;
 	bool SetSyncedAnimWeight( int num, float weight );
 	void Clear( int currentTime, int clearTime );
 	bool IsDone( int currentTime ) const;
 	bool FrameHasChanged( int currentTime ) const;
-	int GetCycleCount( void ) const;
+	int GetCycleCount() const;
 	void SetCycleCount( int count );
 	void SetPlaybackRate( int currentTime, float newRate );
-	float GetPlaybackRate( void ) const;
+	float GetPlaybackRate() const;
 	void SetStartTime( int startTime );
-	int GetStartTime( void ) const;
-	int GetEndTime( void ) const;
+	int GetStartTime() const;
+	int GetEndTime() const;
 	int GetFrameNumber( int currenttime ) const;
 	int AnimTime( int currenttime ) const;
-	int NumFrames( void ) const;
-	int Length( void ) const;
-	int PlayLength( void ) const;
+	int NumFrames() const;
+	int Length() const;
+	int PlayLength() const;
 	void AllowMovement( bool allow );
 	void AllowFrameCommands( bool allow );
-	const idAnim *Anim( void ) const;
-	int AnimNum( void ) const;
+	const idAnim *Anim() const;
+	int AnimNum() const;
 };
 
 /*
@@ -457,22 +455,22 @@ public:
 ==============================================================================
 */
 
-typedef enum {
+enum AFJointModType_t {
 	AF_JOINTMOD_AXIS,
 	AF_JOINTMOD_ORIGIN,
 	AF_JOINTMOD_BOTH
-} AFJointModType_t;
+};
 
 class idAFPoseJointMod {
 public:
-	idAFPoseJointMod( void );
+	idAFPoseJointMod();
 
 	AFJointModType_t mod;
 	idMat3           axis;
 	idVec3           origin;
 };
 
-ID_INLINE idAFPoseJointMod::idAFPoseJointMod( void ) {
+ID_INLINE idAFPoseJointMod::idAFPoseJointMod() {
 	mod = AF_JOINTMOD_AXIS;
 	axis.Identity();
 	origin.Zero();
@@ -491,8 +489,8 @@ public:
 	idAnimator();
 	~idAnimator();
 
-	size_t Allocated( void ) const;
-	size_t Size( void ) const;
+	size_t Allocated() const;
+	size_t Size() const;
 
 	// archives object for save game file
 	void Save( idSaveGame *savefile ) const;
@@ -501,14 +499,14 @@ public:
 	void Restore( idRestoreGame *savefile );
 
 	void SetEntity( idEntity *ent );
-	idEntity *GetEntity( void ) const;
+	idEntity *GetEntity() const;
 	void RemoveOriginOffset( bool remove );
-	bool RemoveOrigin( void ) const;
+	bool RemoveOrigin() const;
 
 	void GetJointList(
 		const char *jointnames, idList<jointHandle_t> &jointList ) const;
 
-	int NumAnims( void ) const;
+	int NumAnims() const;
 	const idAnim *GetAnim( int index ) const;
 	int GetAnim( const char *name ) const;
 	bool HasAnim( const char *name ) const;
@@ -517,16 +515,16 @@ public:
 	bool IsAnimating( int currentTime ) const;
 
 	void GetJoints( int *numJoints, idJointMat **jointsPtr );
-	int NumJoints( void ) const;
+	int NumJoints() const;
 	jointHandle_t GetFirstChild( jointHandle_t jointnum ) const;
 	jointHandle_t GetFirstChild( const char *name ) const;
 
 	idRenderModel *SetModel( const char *modelname );
-	idRenderModel *ModelHandle( void ) const;
-	const idDeclModelDef *ModelDef( void ) const;
+	idRenderModel *ModelHandle() const;
+	const idDeclModelDef *ModelDef() const;
 
-	void ForceUpdate( void );
-	void ClearForceUpdate( void );
+	void ForceUpdate();
+	void ClearForceUpdate();
 	bool CreateFrame( int animtime, bool force );
 	bool FrameHasChanged( int animtime ) const;
 	void GetDelta( int fromtime, int totime, idVec3 &delta ) const;
@@ -554,15 +552,15 @@ public:
 	void SetJointAxis( jointHandle_t jointnum,
 		jointModTransform_t transform_type, const idMat3 &mat );
 	void ClearJoint( jointHandle_t jointnum );
-	void ClearAllJoints( void );
+	void ClearAllJoints();
 
-	void InitAFPose( void );
+	void InitAFPose();
 	void SetAFPoseJointMod( const jointHandle_t jointNum,
 		const AFJointModType_t mod, const idMat3 &axis, const idVec3 &origin );
 	void FinishAFPose( int animnum, const idBounds &bounds, const int time );
 	void SetAFPoseBlendWeight( float blendWeight );
 	bool BlendAFPose( idJointQuat *blendFrame ) const;
-	void ClearAFPose( void );
+	void ClearAFPose();
 
 	void ClearAllAnims( int currentTime, int cleartime );
 
@@ -574,7 +572,7 @@ public:
 	bool GetJointLocalTransform( jointHandle_t jointHandle, int currentTime,
 		idVec3 &offset, idMat3 &axis );
 
-	const animFlags_t GetAnimFlags( int animnum ) const;
+	animFlags_t GetAnimFlags( int animnum ) const;
 	int NumFrames( int animnum ) const;
 	int NumSyncedAnims( int animnum ) const;
 	const char *AnimName( int animnum ) const;
@@ -583,10 +581,9 @@ public:
 	const idVec3 &TotalMovementDelta( int animnum ) const;
 
 private:
-	void FreeData( void );
+	void FreeData();
 	void PushAnims( int channel, int currentTime, int blendTime );
 
-private:
 	const idDeclModelDef *modelDef;
 	idEntity             *entity;
 
@@ -624,20 +621,18 @@ public:
 	idAnimManager();
 	~idAnimManager();
 
-	void Shutdown( void );
+	void Shutdown();
 	idMD5Anim *GetAnim( const char *name );
-	void ReloadAnims( void );
-	void ListAnims( void ) const;
+	void ReloadAnims();
+	void ListAnims() const;
 	int JointIndex( const char *name );
 	const char *JointName( int index ) const;
 
-	void ClearAnimsInUse( void );
-	void FlushUnusedAnims( void );
+	void ClearAnimsInUse();
+	void FlushUnusedAnims();
 
 private:
 	idHashTable<idMD5Anim *> animations;
 	idStrList                jointnames;
 	idHashIndex              jointnamesHash;
 };
-
-#endif /* !__ANIM_H__ */

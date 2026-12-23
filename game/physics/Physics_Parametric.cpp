@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -45,7 +44,7 @@ END_CLASS
 idPhysics_Parametric::Activate
 ================
 */
-void idPhysics_Parametric::Activate( void ) {
+void idPhysics_Parametric::Activate() {
 	current.atRest = -1;
 	self->BecomeActive( TH_PHYSICS );
 }
@@ -55,7 +54,7 @@ void idPhysics_Parametric::Activate( void ) {
 idPhysics_Parametric::TestIfAtRest
 ================
 */
-bool idPhysics_Parametric::TestIfAtRest( void ) const {
+bool idPhysics_Parametric::TestIfAtRest() const {
 	if ( ( current.linearExtrapolation.GetExtrapolationType()
 			 & ~EXTRAPOLATION_NOSTOP )
 			== EXTRAPOLATION_NONE
@@ -64,7 +63,7 @@ bool idPhysics_Parametric::TestIfAtRest( void ) const {
 			== EXTRAPOLATION_NONE
 		&& current.linearInterpolation.GetDuration() == 0
 		&& current.angularInterpolation.GetDuration() == 0
-		&& current.spline == NULL ) {
+		&& current.spline == nullptr ) {
 		return true;
 	}
 
@@ -84,7 +83,8 @@ bool idPhysics_Parametric::TestIfAtRest( void ) const {
 		return false;
 	}
 
-	if ( current.spline != NULL && !current.spline->IsDone( current.time ) ) {
+	if ( current.spline != nullptr
+		&& !current.spline->IsDone( current.time ) ) {
 		return false;
 	}
 
@@ -96,7 +96,7 @@ bool idPhysics_Parametric::TestIfAtRest( void ) const {
 idPhysics_Parametric::Rest
 ================
 */
-void idPhysics_Parametric::Rest( void ) {
+void idPhysics_Parametric::Rest() {
 	current.atRest = gameLocal.time;
 	self->BecomeInactive( TH_PHYSICS );
 }
@@ -106,7 +106,7 @@ void idPhysics_Parametric::Rest( void ) {
 idPhysics_Parametric::idPhysics_Parametric
 ================
 */
-idPhysics_Parametric::idPhysics_Parametric( void ) {
+idPhysics_Parametric::idPhysics_Parametric() {
 	current.time = gameLocal.time;
 	current.atRest = -1;
 	current.useSplineAngles = false;
@@ -121,14 +121,14 @@ idPhysics_Parametric::idPhysics_Parametric( void ) {
 		0, 0, ang_zero, ang_zero, ang_zero, EXTRAPOLATION_NONE );
 	current.linearInterpolation.Init( 0, 0, 0, 0, vec3_zero, vec3_zero );
 	current.angularInterpolation.Init( 0, 0, 0, 0, ang_zero, ang_zero );
-	current.spline = NULL;
+	current.spline = nullptr;
 	current.splineInterpolate.Init( 0, 1, 1, 2, 0, 0 );
 
 	saved = current;
 
 	isPusher = false;
 	pushFlags = 0;
-	clipModel = NULL;
+	clipModel = nullptr;
 	isBlocked = false;
 	memset( &pushResults, 0, sizeof( pushResults ) );
 
@@ -141,14 +141,14 @@ idPhysics_Parametric::idPhysics_Parametric( void ) {
 idPhysics_Parametric::~idPhysics_Parametric
 ================
 */
-idPhysics_Parametric::~idPhysics_Parametric( void ) {
-	if ( clipModel != NULL ) {
+idPhysics_Parametric::~idPhysics_Parametric() {
+	if ( clipModel != nullptr ) {
 		delete clipModel;
-		clipModel = NULL;
+		clipModel = nullptr;
 	}
-	if ( current.spline != NULL ) {
+	if ( current.spline != nullptr ) {
 		delete current.spline;
-		current.spline = NULL;
+		current.spline = nullptr;
 	}
 }
 
@@ -338,7 +338,7 @@ void idPhysics_Parametric::SetPusher( int flags ) {
 idPhysics_Parametric::IsPusher
 ================
 */
-bool idPhysics_Parametric::IsPusher( void ) const {
+bool idPhysics_Parametric::IsPusher() const {
 	return isPusher;
 }
 
@@ -377,7 +377,7 @@ void idPhysics_Parametric::SetAngularExtrapolation( extrapolation_t type,
 idPhysics_Parametric::GetLinearExtrapolationType
 ================
 */
-extrapolation_t idPhysics_Parametric::GetLinearExtrapolationType( void ) const {
+extrapolation_t idPhysics_Parametric::GetLinearExtrapolationType() const {
 	return current.linearExtrapolation.GetExtrapolationType();
 }
 
@@ -386,8 +386,7 @@ extrapolation_t idPhysics_Parametric::GetLinearExtrapolationType( void ) const {
 idPhysics_Parametric::GetAngularExtrapolationType
 ================
 */
-extrapolation_t idPhysics_Parametric::GetAngularExtrapolationType(
-	void ) const {
+extrapolation_t idPhysics_Parametric::GetAngularExtrapolationType() const {
 	return current.angularExtrapolation.GetExtrapolationType();
 }
 
@@ -428,12 +427,12 @@ idPhysics_Parametric::SetSpline
 */
 void idPhysics_Parametric::SetSpline( idCurve_Spline<idVec3> *spline,
 	int accelTime, int decelTime, bool useSplineAngles ) {
-	if ( current.spline != NULL ) {
+	if ( current.spline != nullptr ) {
 		delete current.spline;
-		current.spline = NULL;
+		current.spline = nullptr;
 	}
 	current.spline = spline;
-	if ( current.spline != NULL ) {
+	if ( current.spline != nullptr ) {
 		float startTime = current.spline->GetTime( 0 );
 		float endTime =
 			current.spline->GetTime( current.spline->GetNumValues() - 1 );
@@ -450,7 +449,7 @@ void idPhysics_Parametric::SetSpline( idCurve_Spline<idVec3> *spline,
 idPhysics_Parametric::GetSpline
 ================
 */
-idCurve_Spline<idVec3> *idPhysics_Parametric::GetSpline( void ) const {
+idCurve_Spline<idVec3> *idPhysics_Parametric::GetSpline() const {
 	return current.spline;
 }
 
@@ -459,7 +458,7 @@ idCurve_Spline<idVec3> *idPhysics_Parametric::GetSpline( void ) const {
 idPhysics_Parametric::GetSplineAcceleration
 ================
 */
-int idPhysics_Parametric::GetSplineAcceleration( void ) const {
+int idPhysics_Parametric::GetSplineAcceleration() const {
 	return current.splineInterpolate.GetAcceleration();
 }
 
@@ -468,7 +467,7 @@ int idPhysics_Parametric::GetSplineAcceleration( void ) const {
 idPhysics_Parametric::GetSplineDeceleration
 ================
 */
-int idPhysics_Parametric::GetSplineDeceleration( void ) const {
+int idPhysics_Parametric::GetSplineDeceleration() const {
 	return current.splineInterpolate.GetDeceleration();
 }
 
@@ -477,7 +476,7 @@ int idPhysics_Parametric::GetSplineDeceleration( void ) const {
 idPhysics_Parametric::UsingSplineAngles
 ================
 */
-bool idPhysics_Parametric::UsingSplineAngles( void ) const {
+bool idPhysics_Parametric::UsingSplineAngles() const {
 	return current.useSplineAngles;
 }
 
@@ -530,8 +529,8 @@ idClipModel *idPhysics_Parametric::GetClipModel( int id ) const {
 idPhysics_Parametric::GetNumClipModels
 ================
 */
-int idPhysics_Parametric::GetNumClipModels( void ) const {
-	return ( clipModel != NULL );
+int idPhysics_Parametric::GetNumClipModels() const {
+	return ( clipModel != nullptr );
 }
 
 /*
@@ -617,7 +616,7 @@ bool idPhysics_Parametric::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	current.localOrigin.Zero();
 	current.localAngles.Zero();
 
-	if ( current.spline != NULL ) {
+	if ( current.spline != nullptr ) {
 		float length = current.splineInterpolate.GetCurrentValue( endTimeMSec );
 		float t = current.spline->GetTimeForLength( length, 0.01f );
 		current.localOrigin = current.spline->GetCurrentValue( t );
@@ -709,7 +708,7 @@ void idPhysics_Parametric::UpdateTime( int endTimeMSec ) {
 		current.linearInterpolation.GetStartTime() + timeLeap );
 	current.angularInterpolation.SetStartTime(
 		current.angularInterpolation.GetStartTime() + timeLeap );
-	if ( current.spline != NULL ) {
+	if ( current.spline != nullptr ) {
 		current.spline->ShiftTime( timeLeap );
 		current.splineInterpolate.SetStartTime(
 			current.splineInterpolate.GetStartTime() + timeLeap );
@@ -721,7 +720,7 @@ void idPhysics_Parametric::UpdateTime( int endTimeMSec ) {
 idPhysics_Parametric::GetTime
 ================
 */
-int idPhysics_Parametric::GetTime( void ) const {
+int idPhysics_Parametric::GetTime() const {
 	return current.time;
 }
 
@@ -730,7 +729,7 @@ int idPhysics_Parametric::GetTime( void ) const {
 idPhysics_Parametric::IsAtRest
 ================
 */
-bool idPhysics_Parametric::IsAtRest( void ) const {
+bool idPhysics_Parametric::IsAtRest() const {
 	return current.atRest >= 0;
 }
 
@@ -739,7 +738,7 @@ bool idPhysics_Parametric::IsAtRest( void ) const {
 idPhysics_Parametric::GetRestStartTime
 ================
 */
-int idPhysics_Parametric::GetRestStartTime( void ) const {
+int idPhysics_Parametric::GetRestStartTime() const {
 	return current.atRest;
 }
 
@@ -748,7 +747,7 @@ int idPhysics_Parametric::GetRestStartTime( void ) const {
 idPhysics_Parametric::IsPushable
 ================
 */
-bool idPhysics_Parametric::IsPushable( void ) const {
+bool idPhysics_Parametric::IsPushable() const {
 	return false;
 }
 
@@ -757,7 +756,7 @@ bool idPhysics_Parametric::IsPushable( void ) const {
 idPhysics_Parametric::SaveState
 ================
 */
-void idPhysics_Parametric::SaveState( void ) {
+void idPhysics_Parametric::SaveState() {
 	saved = current;
 }
 
@@ -766,7 +765,7 @@ void idPhysics_Parametric::SaveState( void ) {
 idPhysics_Parametric::RestoreState
 ================
 */
-void idPhysics_Parametric::RestoreState( void ) {
+void idPhysics_Parametric::RestoreState() {
 	current = saved;
 
 	if ( clipModel ) {
@@ -942,7 +941,7 @@ const idVec3 &idPhysics_Parametric::GetAngularVelocity( int id ) const {
 idPhysics_Parametric::DisableClip
 ================
 */
-void idPhysics_Parametric::DisableClip( void ) {
+void idPhysics_Parametric::DisableClip() {
 	if ( clipModel ) {
 		clipModel->Disable();
 	}
@@ -953,7 +952,7 @@ void idPhysics_Parametric::DisableClip( void ) {
 idPhysics_Parametric::EnableClip
 ================
 */
-void idPhysics_Parametric::EnableClip( void ) {
+void idPhysics_Parametric::EnableClip() {
 	if ( clipModel ) {
 		clipModel->Enable();
 	}
@@ -964,7 +963,7 @@ void idPhysics_Parametric::EnableClip( void ) {
 idPhysics_Parametric::UnlinkClip
 ================
 */
-void idPhysics_Parametric::UnlinkClip( void ) {
+void idPhysics_Parametric::UnlinkClip() {
 	if ( clipModel ) {
 		clipModel->Unlink();
 	}
@@ -975,7 +974,7 @@ void idPhysics_Parametric::UnlinkClip( void ) {
 idPhysics_Parametric::LinkClip
 ================
 */
-void idPhysics_Parametric::LinkClip( void ) {
+void idPhysics_Parametric::LinkClip() {
 	if ( clipModel ) {
 		clipModel->Link(
 			gameLocal.clip, self, 0, current.origin, current.axis );
@@ -987,8 +986,8 @@ void idPhysics_Parametric::LinkClip( void ) {
 idPhysics_Parametric::GetBlockingInfo
 ================
 */
-const trace_t *idPhysics_Parametric::GetBlockingInfo( void ) const {
-	return ( isBlocked ? &pushResults : NULL );
+const trace_t *idPhysics_Parametric::GetBlockingInfo() const {
+	return ( isBlocked ? &pushResults : nullptr );
 }
 
 /*
@@ -996,11 +995,11 @@ const trace_t *idPhysics_Parametric::GetBlockingInfo( void ) const {
 idPhysics_Parametric::GetBlockingEntity
 ================
 */
-idEntity *idPhysics_Parametric::GetBlockingEntity( void ) const {
+idEntity *idPhysics_Parametric::GetBlockingEntity() const {
 	if ( isBlocked ) {
 		return gameLocal.entities[pushResults.c.entityNum];
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -1050,8 +1049,8 @@ void idPhysics_Parametric::SetMaster(
 idPhysics_Parametric::GetLinearEndTime
 ================
 */
-int idPhysics_Parametric::GetLinearEndTime( void ) const {
-	if ( current.spline != NULL ) {
+int idPhysics_Parametric::GetLinearEndTime() const {
+	if ( current.spline != nullptr ) {
 		if ( current.spline->GetBoundaryType()
 			!= idCurve_Spline<idVec3>::BT_CLOSED ) {
 			return current.spline->GetTime(
@@ -1071,7 +1070,7 @@ int idPhysics_Parametric::GetLinearEndTime( void ) const {
 idPhysics_Parametric::GetAngularEndTime
 ================
 */
-int idPhysics_Parametric::GetAngularEndTime( void ) const {
+int idPhysics_Parametric::GetAngularEndTime() const {
 	if ( current.angularInterpolation.GetDuration() != 0 ) {
 		return current.angularInterpolation.GetEndTime();
 	} else {

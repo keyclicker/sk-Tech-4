@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "DeviceContext.h"
 #include "Window.h"
@@ -124,7 +123,7 @@ idSimpleWindow::idSimpleWindow( idWindow *win ) {
 	}
 }
 
-idSimpleWindow::~idSimpleWindow() {}
+idSimpleWindow::~idSimpleWindow() = default;
 
 void idSimpleWindow::StateChanged( bool redraw ) {
 	if ( redraw && background && background->CinematicLength() ) {
@@ -296,7 +295,7 @@ intptr_t idSimpleWindow::GetWinVarOffset( idWinVar *wv, drawWin_t *owner ) {
 }
 
 idWinVar *idSimpleWindow::GetWinVarByName( const char *_name ) {
-	idWinVar *retVar = NULL;
+	idWinVar *retVar = nullptr;
 	if ( idStr::Icmp( _name, "background" ) == 0 ) {
 		retVar = &backGroundName;
 	}
@@ -421,7 +420,7 @@ void idSimpleWindow::ReadFromSaveGame( idFile *savefile ) {
 		background = declManager->FindMaterial( backName );
 		background->SetSort( SS_GUI );
 	} else {
-		background = NULL;
+		background = nullptr;
 	}
 }
 

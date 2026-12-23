@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 //===============================================================
 //
@@ -135,7 +134,7 @@ int idWinding::Split( const idPlane &plane, const float epsilon,
 	sides[i] = sides[0];
 	dists[i] = dists[0];
 
-	*front = *back = NULL;
+	*front = *back = nullptr;
 
 	// if coplanar, put on the front side if the normals match
 	if ( !counts[SIDE_FRONT] && !counts[SIDE_BACK] ) {
@@ -265,7 +264,7 @@ idWinding *idWinding::Clip(
 	// uninitialized memory below
 	if ( numPoints == 0 ) {
 		delete this;
-		return NULL;
+		return nullptr;
 	}
 
 	dists = (float *)_alloca( ( numPoints + 4 ) * sizeof( float ) );
@@ -295,7 +294,7 @@ idWinding *idWinding::Clip(
 	// if nothing at the front of the clipping plane
 	if ( !counts[SIDE_FRONT] ) {
 		delete this;
-		return NULL;
+		return nullptr;
 	}
 	// if nothing at the back of the clipping plane
 	if ( !counts[SIDE_BACK] ) {
@@ -487,7 +486,7 @@ bool idWinding::ClipInPlace(
 idWinding::Copy
 =============
 */
-idWinding *idWinding::Copy( void ) const {
+idWinding *idWinding::Copy() const {
 	idWinding *w;
 
 	w = new idWinding( numPoints );
@@ -501,7 +500,7 @@ idWinding *idWinding::Copy( void ) const {
 idWinding::Reverse
 =============
 */
-idWinding *idWinding::Reverse( void ) const {
+idWinding *idWinding::Reverse() const {
 	idWinding *w;
 	int        i;
 
@@ -518,7 +517,7 @@ idWinding *idWinding::Reverse( void ) const {
 idWinding::ReverseSelf
 =============
 */
-void idWinding::ReverseSelf( void ) {
+void idWinding::ReverseSelf() {
 	idVec5 v;
 	int    i;
 
@@ -626,7 +625,7 @@ bool idWinding::Check( bool print ) const {
 idWinding::GetArea
 =============
 */
-float idWinding::GetArea( void ) const {
+float idWinding::GetArea() const {
 	int    i;
 	idVec3 d1, d2, cross;
 	float  total;
@@ -667,7 +666,7 @@ float idWinding::GetRadius( const idVec3 &center ) const {
 idWinding::GetCenter
 =============
 */
-idVec3 idWinding::GetCenter( void ) const {
+idVec3 idWinding::GetCenter() const {
 	int    i;
 	idVec3 center;
 
@@ -1056,7 +1055,7 @@ idWinding *idWinding::TryMerge(
 	//
 	// find a idLib::common edge
 	//
-	p1 = p2 = NULL; // stop compiler warning
+	p1 = p2 = nullptr; // stop compiler warning
 	j = 0;
 
 	for ( i = 0; i < f1->numPoints; i++ ) {
@@ -1083,7 +1082,7 @@ idWinding *idWinding::TryMerge(
 	}
 
 	if ( i == f1->numPoints ) {
-		return NULL; // no matching edges
+		return nullptr; // no matching edges
 	}
 
 	//
@@ -1099,7 +1098,7 @@ idWinding *idWinding::TryMerge(
 	delta = ( *back ) - ( *p1 );
 	dot = delta * normal;
 	if ( dot > CONTINUOUS_EPSILON ) {
-		return NULL; // not a convex polygon
+		return nullptr; // not a convex polygon
 	}
 
 	keep1 = (bool)( dot < -CONTINUOUS_EPSILON );
@@ -1113,7 +1112,7 @@ idWinding *idWinding::TryMerge(
 	delta = ( *back ) - ( *p2 );
 	dot = delta * normal;
 	if ( dot > CONTINUOUS_EPSILON ) {
-		return NULL; // not a convex polygon
+		return nullptr; // not a convex polygon
 	}
 
 	keep2 = (bool)( dot < -CONTINUOUS_EPSILON );
@@ -1251,7 +1250,7 @@ idWinding::IsTiny
 */
 #define EDGE_LENGTH 0.2f
 
-bool idWinding::IsTiny( void ) const {
+bool idWinding::IsTiny() const {
 	int    i;
 	float  len;
 	idVec3 delta;
@@ -1275,7 +1274,7 @@ bool idWinding::IsTiny( void ) const {
 idWinding::IsHuge
 =============
 */
-bool idWinding::IsHuge( void ) const {
+bool idWinding::IsHuge() const {
 	int i, j;
 
 	for ( i = 0; i < numPoints; i++ ) {
@@ -1293,7 +1292,7 @@ bool idWinding::IsHuge( void ) const {
 idWinding::Print
 =============
 */
-void idWinding::Print( void ) const {
+void idWinding::Print() const {
 	int i;
 
 	for ( i = 0; i < numPoints; i++ ) {

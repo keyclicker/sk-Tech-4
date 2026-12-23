@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __BASE64_H__
-#define __BASE64_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -45,15 +44,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idBase64 {
 public:
-	idBase64( void );
+	idBase64();
 	idBase64( const idStr &s );
-	~idBase64( void );
+	~idBase64();
 
 	void Encode( const byte *from, int size );
 	void Encode( const idStr &src );
 
 	// minimum size in bytes of destination buffer for decoding
-	int DecodeLength( void ) const;
+	int DecodeLength() const;
 
 	// does not append a \0 - needs a DecodeLength() bytes buffer
 	int Decode( byte *to ) const;
@@ -72,12 +71,12 @@ private:
 	int   len;
 	int   alloced;
 
-	void Init( void );
-	void Release( void );
+	void Init();
+	void Release();
 	void EnsureAlloced( int size );
 };
 
-ID_INLINE idBase64::idBase64( void ) {
+ID_INLINE idBase64::idBase64() {
 	Init();
 }
 
@@ -86,24 +85,23 @@ ID_INLINE idBase64::idBase64( const idStr &s ) {
 	*this = s;
 }
 
-ID_INLINE idBase64::~idBase64( void ) {
+ID_INLINE idBase64::~idBase64() {
 	Release();
 }
 
-ID_INLINE const char *idBase64::c_str( void ) const {
+ID_INLINE const char *idBase64::c_str() const {
 	return (const char *)data;
 }
 
-ID_INLINE void idBase64::Init( void ) {
+ID_INLINE void idBase64::Init() {
 	len = 0;
 	alloced = 0;
-	data = NULL;
+	data = nullptr;
 }
 
-ID_INLINE void idBase64::Release( void ) {
-	if ( data ) {
-		delete[] data;
-	}
+ID_INLINE void idBase64::Release() {
+	delete[] data;
+
 	Init();
 }
 
@@ -121,5 +119,3 @@ ID_INLINE void idBase64::operator=( const idStr &s ) {
 	strcpy( (char *)data, s.c_str() );
 	len = s.Length();
 }
-
-#endif /* !__BASE64_H__ */

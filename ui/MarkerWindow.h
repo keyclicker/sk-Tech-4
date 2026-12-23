@@ -31,35 +31,34 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __MARKERWINDOW_H
-#define __MARKERWINDOW_H
+#pragma once
 
 class idUserInterfaceLocal;
 
-typedef struct {
+struct markerData_t {
 	int               time;
 	const idMaterial *mat;
 	idRectangle       rect;
-} markerData_t;
+};
 
 class idMarkerWindow : public idWindow {
 public:
 	idMarkerWindow( idUserInterfaceLocal *gui );
 	idMarkerWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
-	virtual ~idMarkerWindow();
-	virtual size_t Allocated() { return idWindow::Allocated(); };
+	~idMarkerWindow() override;
+	size_t Allocated() override { return idWindow::Allocated(); };
 
-	virtual const char *HandleEvent(
-		const sysEvent_t *event, bool *updateVisuals );
-	virtual void PostParse();
-	virtual void Draw( int time, float x, float y );
-	virtual const char *RouteMouseCoords( float xd, float yd );
-	virtual void Activate( bool activate, idStr &act );
-	virtual void MouseExit();
-	virtual void MouseEnter();
+	const char *HandleEvent(
+		const sysEvent_t *event, bool *updateVisuals ) override;
+	void PostParse() override;
+	void Draw( int time, float x, float y ) override;
+	const char *RouteMouseCoords( float xd, float yd ) override;
+	void Activate( bool activate, idStr &act ) override;
+	void MouseExit() override;
+	void MouseEnter() override;
 
 private:
-	virtual bool ParseInternalVar( const char *name, idParser *src );
+	bool ParseInternalVar( const char *name, idParser *src ) override;
 	void CommonInit();
 	void Line( int x1, int y1, int x2, int y2, dword *out, dword color );
 	void Point( int x, int y, dword *out, dword color );
@@ -75,5 +74,3 @@ private:
 	int                  currentTime;
 	int                  stopTime;
 };
-
-#endif // __MARKERWINDOW_H

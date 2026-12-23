@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MATH_LCP_H__
-#define __MATH_LCP_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -67,18 +66,16 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idLCP {
 public:
-	static idLCP *AllocSquare( void );    // A must be a square matrix
-	static idLCP *AllocSymmetric( void ); // A must be a symmetric matrix
+	static idLCP *AllocSquare();    // A must be a square matrix
+	static idLCP *AllocSymmetric(); // A must be a symmetric matrix
 
-	virtual ~idLCP( void );
+	virtual ~idLCP();
 
 	virtual bool Solve( const idMatX &A, idVecX &x, const idVecX &b,
-		const idVecX &lo, const idVecX &hi, const int *boxIndex = NULL ) = 0;
+		const idVecX &lo, const idVecX &hi, const int *boxIndex = nullptr ) = 0;
 	virtual void SetMaxIterations( int max );
-	virtual int GetMaxIterations( void );
+	virtual int GetMaxIterations();
 
 protected:
 	int maxIterations;
 };
-
-#endif /* !__MATH_LCP_H__ */

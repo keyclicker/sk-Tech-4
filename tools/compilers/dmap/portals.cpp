@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "dmap.h"
 
@@ -48,12 +47,13 @@ int c_peak_portals;
 AllocPortal
 ===========
 */
-uPortal_t *AllocPortal( void ) {
+uPortal_t *AllocPortal() {
 	uPortal_t *p;
 
 	c_active_portals++;
-	if ( c_active_portals > c_peak_portals )
+	if ( c_active_portals > c_peak_portals ) {
 		c_peak_portals = c_active_portals;
+	}
 
 	p = (uPortal_t *)Mem_Alloc( sizeof( uPortal_t ) );
 	memset( p, 0, sizeof( uPortal_t ) );
@@ -62,8 +62,7 @@ uPortal_t *AllocPortal( void ) {
 }
 
 void FreePortal( uPortal_t *p ) {
-	if ( p->winding )
-		delete p->winding;
+	delete p->winding;
 	c_active_portals--;
 	Mem_Free( p );
 }
@@ -127,28 +126,31 @@ void RemovePortalFromNode( uPortal_t *portal, node_t *l ) {
 
 	// remove reference to the current portal
 	pp = &l->portals;
-	while ( 1 ) {
+	while ( true ) {
 		t = *pp;
-		if ( !t )
+		if ( !t ) {
 			common->Error( "RemovePortalFromNode: portal not in leaf" );
+		}
 
-		if ( t == portal )
+		if ( t == portal ) {
 			break;
+		}
 
-		if ( t->nodes[0] == l )
+		if ( t->nodes[0] == l ) {
 			pp = &t->next[0];
-		else if ( t->nodes[1] == l )
+		} else if ( t->nodes[1] == l ) {
 			pp = &t->next[1];
-		else
+		} else {
 			common->Error( "RemovePortalFromNode: portal not bounding leaf" );
+		}
 	}
 
 	if ( portal->nodes[0] == l ) {
 		*pp = portal->next[0];
-		portal->nodes[0] = NULL;
+		portal->nodes[0] = nullptr;
 	} else if ( portal->nodes[1] == l ) {
 		*pp = portal->next[1];
-		portal->nodes[1] = NULL;
+		portal->nodes[1] = nullptr;
 	} else {
 		common->Error( "RemovePortalFromNode: mislinked" );
 	}
@@ -161,9 +163,10 @@ void PrintPortal( uPortal_t *p ) {
 	idWinding *w;
 
 	w = p->winding;
-	for ( i = 0; i < w->GetNumPoints(); i++ )
+	for ( i = 0; i < w->GetNumPoints(); i++ ) {
 		common->Printf(
 			"(%5.0f,%5.0f,%5.0f)\n", ( *w )[i][0], ( *w )[i][1], ( *w )[i][2] );
+	}
 }
 
 /*
@@ -184,8 +187,8 @@ static void MakeHeadnodePortals( tree_t *tree ) {
 	node = tree->headnode;
 
 	tree->outside_node.planenum = PLANENUM_LEAF;
-	tree->outside_node.brushlist = NULL;
-	tree->outside_node.portals = NULL;
+	tree->outside_node.brushlist = nullptr;
+	tree->outside_node.portals = nullptr;
 	tree->outside_node.opaque = false;
 
 	// if no nodes, don't go any farther
@@ -366,13 +369,13 @@ static void SplitNodePortals( node_t *node ) {
 
 		if ( frontwinding && frontwinding->IsTiny() ) {
 			delete frontwinding;
-			frontwinding = NULL;
+			frontwinding = nullptr;
 			c_tinyportals++;
 		}
 
 		if ( backwinding && backwinding->IsTiny() ) {
 			delete backwinding;
-			backwinding = NULL;
+			backwinding = nullptr;
 			c_tinyportals++;
 		}
 
@@ -382,18 +385,20 @@ static void SplitNodePortals( node_t *node ) {
 
 		if ( !frontwinding ) {
 			delete backwinding;
-			if ( side == 0 )
+			if ( side == 0 ) {
 				AddPortalToNodes( p, b, other_node );
-			else
+			} else {
 				AddPortalToNodes( p, other_node, b );
+			}
 			continue;
 		}
 		if ( !backwinding ) {
 			delete frontwinding;
-			if ( side == 0 )
+			if ( side == 0 ) {
 				AddPortalToNodes( p, f, other_node );
-			else
+			} else {
 				AddPortalToNodes( p, other_node, f );
+			}
 			continue;
 		}
 
@@ -413,7 +418,7 @@ static void SplitNodePortals( node_t *node ) {
 		}
 	}
 
-	node->portals = NULL;
+	node->portals = nullptr;
 }
 
 /*
@@ -633,7 +638,7 @@ bool FloodEntities( tree_t *tree ) {
 		common->Printf( "entity reached from outside -- no filling\n" );
 	}
 
-	return (bool)( inside && !tree->outside_node.occupied );
+	return inside && !tree->outside_node.occupied;
 }
 
 /*
@@ -686,7 +691,7 @@ static side_t *FindSideForPortal( uPortal_t *p ) {
 						continue;
 					}
 					s2 = orig->sides + k;
-					if ( s2->visibleHull == NULL ) {
+					if ( s2->visibleHull == nullptr ) {
 						continue;
 					}
 					if ( !( s2->material->GetContentFlags()
@@ -697,13 +702,13 @@ static side_t *FindSideForPortal( uPortal_t *p ) {
 						"brush has multiple area portal sides at %s",
 						s2->visibleHull->GetCenter().ToString() );
 					delete s2->visibleHull;
-					s2->visibleHull = NULL;
+					s2->visibleHull = nullptr;
 				}
 				return s;
 			}
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*

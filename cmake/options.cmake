@@ -23,9 +23,6 @@ target_compile_options( sktech4-options INTERFACE
 target_compile_options( sktech4-options INTERFACE
 	-Wall
 
-	# #pragma hdrstop
-	-Wno-unknown-pragmas
-
 	# structs with vectors in them are cleared with memset
 	$<$<CXX_COMPILER_ID:GNU>:-Wno-class-memaccess>
 	$<$<CXX_COMPILER_ID:Clang>:-Wno-nontrivial-memcall>

@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AASBuild_local.h"
 
@@ -59,7 +58,7 @@ int          aas_vertexShift;
 idAASBuild::SetupHash
 ================
 */
-void idAASBuild::SetupHash( void ) {
+void idAASBuild::SetupHash() {
 	aas_vertexHash = new idHashIndex( VERTEX_HASH_SIZE, 1024 );
 	aas_edgeHash = new idHashIndex( EDGE_HASH_SIZE, 1024 );
 }
@@ -69,7 +68,7 @@ void idAASBuild::SetupHash( void ) {
 idAASBuild::ShutdownHash
 ================
 */
-void idAASBuild::ShutdownHash( void ) {
+void idAASBuild::ShutdownHash() {
 	delete aas_vertexHash;
 	delete aas_edgeHash;
 }
@@ -92,7 +91,7 @@ void idAASBuild::ClearHash( const idBounds &bounds ) {
 	if ( f > max ) {
 		max = f;
 	}
-	aas_vertexShift = (float)max / VERTEX_HASH_BOXSIZE;
+	aas_vertexShift = max / VERTEX_HASH_BOXSIZE;
 	for ( i = 0; ( 1 << i ) < aas_vertexShift; i++ ) {}
 	if ( i == 0 ) {
 		aas_vertexShift = 1;
@@ -307,8 +306,8 @@ bool idAASBuild::GetAreaForLeafNode( idBrushBSPNode *node, int *areaNum ) {
 	area.contents = node->GetContents();
 	area.firstFace = file->faceIndex.Num();
 	area.numFaces = 0;
-	area.reach = NULL;
-	area.rev_reach = NULL;
+	area.reach = nullptr;
+	area.rev_reach = nullptr;
 	area.bounds.Zero();
 	area.center.Zero();
 	area.travelFlags = 0;
@@ -394,15 +393,15 @@ int idAASBuild::StoreTree_r( idBrushBSPNode *node ) {
 idAASBuild::GetSizeEstimate_r
 ================
 */
-typedef struct sizeEstimate_s {
+struct sizeEstimate_t {
 	int numEdgeIndexes;
 	int numFaceIndexes;
 	int numAreas;
 	int numNodes;
-} sizeEstimate_t;
+};
 
 void idAASBuild::GetSizeEstimate_r( idBrushBSPNode *parent,
-	idBrushBSPNode *node, struct sizeEstimate_s &size ) {
+	idBrushBSPNode *node, struct sizeEstimate_t &size ) {
 	idBrushBSPPortal *p;
 	int               s;
 
@@ -446,7 +445,7 @@ void idAASBuild::SetSizeEstimate(
 	size.numAreas = 1;
 	size.numNodes = 1;
 
-	GetSizeEstimate_r( NULL, bsp.GetRootNode(), size );
+	GetSizeEstimate_r( nullptr, bsp.GetRootNode(), size );
 
 	file->planeList.Resize( size.numNodes / 2, 1024 );
 	file->vertices.Resize( size.numEdgeIndexes / 3, 1024 );

@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __SURFACE_POLYTOPE_H__
-#define __SURFACE_POLYTOPE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -47,7 +46,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idSurface_Polytope : public idSurface {
 public:
-	idSurface_Polytope( void );
+	idSurface_Polytope();
 
 	void FromPlanes( const idPlane *planes, const int numPlanes );
 
@@ -70,6 +69,4 @@ protected:
 idSurface_Polytope::idSurface_Polytope
 ====================
 */
-ID_INLINE idSurface_Polytope::idSurface_Polytope( void ) {}
-
-#endif /* !__SURFACE_POLYTOPE_H__ */
+ID_INLINE idSurface_Polytope::idSurface_Polytope() = default;

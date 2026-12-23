@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "dmap.h"
 
@@ -48,7 +47,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 AllocTri
 ===============
 */
-mapTri_t *AllocTri( void ) {
+mapTri_t *AllocTri() {
 	mapTri_t *tri;
 
 	tri = (mapTri_t *)Mem_Alloc( sizeof( *tri ) );
@@ -108,7 +107,7 @@ mapTri_t *CopyTriList( const mapTri_t *a ) {
 	mapTri_t       *testList;
 	const mapTri_t *tri;
 
-	testList = NULL;
+	testList = nullptr;
 	for ( tri = a; tri; tri = tri->next ) {
 		mapTri_t *copy;
 
@@ -173,7 +172,7 @@ mapTri_t *RemoveBadTris( const mapTri_t *list ) {
 	mapTri_t       *copy;
 	const mapTri_t *tri;
 
-	newList = NULL;
+	newList = nullptr;
 
 	for ( tri = list; tri; tri = tri->next ) {
 		if ( MapTriArea( tri ) > 0 ) {
@@ -212,8 +211,8 @@ void FlipTriList( mapTri_t *tris ) {
 
 	for ( tri = tris; tri; tri = tri->next ) {
 		idDrawVert               v;
-		const struct hashVert_s *hv;
-		struct optVertex_s      *ov;
+		const struct hashVert_t *hv;
+		struct optVertex_t      *ov;
 
 		v = tri->v[0];
 		tri->v[0] = tri->v[2];
@@ -308,10 +307,10 @@ mapTri_t *WindingToTriList( const idWinding *w, const mapTri_t *originalTri ) {
 	const idVec3 *vec;
 
 	if ( !w ) {
-		return NULL;
+		return nullptr;
 	}
 
-	triList = NULL;
+	triList = nullptr;
 	for ( i = 2; i < w->GetNumPoints(); i++ ) {
 		tri = AllocTri();
 		if ( !originalTri ) {
@@ -352,8 +351,8 @@ void ClipTriList( const mapTri_t *list, const idPlane &plane, float epsilon,
 	mapTri_t       *newList;
 	idWinding      *w, *frontW, *backW;
 
-	*front = NULL;
-	*back = NULL;
+	*front = nullptr;
+	*back = nullptr;
 
 	for ( tri = list; tri; tri = tri->next ) {
 		w = WindingForTri( tri );

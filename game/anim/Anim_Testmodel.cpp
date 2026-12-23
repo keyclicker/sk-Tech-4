@@ -55,7 +55,6 @@ move around it to view it from different angles.
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -70,8 +69,8 @@ idTestModel::idTestModel
 ================
 */
 idTestModel::idTestModel() {
-	head = NULL;
-	headAnimator = NULL;
+	head = nullptr;
+	headAnimator = nullptr;
 	anim = 0;
 	headAnim = 0;
 	starttime = 0;
@@ -103,7 +102,7 @@ void idTestModel::Restore( idRestoreGame *savefile ) {
 idTestModel::Spawn
 ================
 */
-void idTestModel::Spawn( void ) {
+void idTestModel::Spawn() {
 	idVec3            size;
 	idBounds          bounds;
 	const char       *headModel;
@@ -130,11 +129,11 @@ void idTestModel::Spawn( void ) {
 	physicsObj.SetOrigin( GetPhysics()->GetOrigin() );
 	physicsObj.SetAxis( GetPhysics()->GetAxis() );
 
-	if ( spawnArgs.GetVector( "mins", NULL, bounds[0] ) ) {
-		spawnArgs.GetVector( "maxs", NULL, bounds[1] );
+	if ( spawnArgs.GetVector( "mins", nullptr, bounds[0] ) ) {
+		spawnArgs.GetVector( "maxs", nullptr, bounds[1] );
 		physicsObj.SetClipBox( bounds, 1.0f );
 		physicsObj.SetContents( 0 );
-	} else if ( spawnArgs.GetVector( "size", NULL, size ) ) {
+	} else if ( spawnArgs.GetVector( "size", nullptr, size ) ) {
 		bounds[0].Set( size.x * -0.5f, size.y * -0.5f, 0.0f );
 		bounds[1].Set( size.x * 0.5f, size.y * 0.5f, size.z );
 		physicsObj.SetClipBox( bounds, 1.0f );
@@ -154,7 +153,7 @@ void idTestModel::Spawn( void ) {
 		} else {
 			// copy any sounds in case we have frame commands on the head
 			idDict            args;
-			const idKeyValue *sndKV = spawnArgs.MatchPrefix( "snd_", NULL );
+			const idKeyValue *sndKV = spawnArgs.MatchPrefix( "snd_", nullptr );
 			while ( sndKV ) {
 				args.Set( sndKV->GetKey(), sndKV->GetValue() );
 				sndKV = spawnArgs.MatchPrefix( "snd_", sndKV );
@@ -173,7 +172,8 @@ void idTestModel::Spawn( void ) {
 			headAnimator = head.GetEntity()->GetAnimator();
 
 			// set up the list of joints to copy to the head
-			for ( kv = spawnArgs.MatchPrefix( "copy_joint", NULL ); kv != NULL;
+			for ( kv = spawnArgs.MatchPrefix( "copy_joint", nullptr );
+				kv != nullptr;
 				kv = spawnArgs.MatchPrefix( "copy_joint", kv ) ) {
 				jointName = kv->GetKey();
 
@@ -228,7 +228,7 @@ idTestModel::~idTestModel() {
 		gameLocal.Printf( "Removing testmodel\n" );
 	}
 	if ( gameLocal.testmodel == this ) {
-		gameLocal.testmodel = NULL;
+		gameLocal.testmodel = nullptr;
 	}
 	if ( head.GetEntity() ) {
 		head.GetEntity()->StopSound( SND_CHANNEL_ANY, false );
@@ -241,8 +241,8 @@ idTestModel::~idTestModel() {
 idTestModel::Event_Footstep
 ===============
 */
-void idTestModel::Event_Footstep( void ) {
-	StartSound( "snd_footstep", SND_CHANNEL_BODY, 0, false, NULL );
+void idTestModel::Event_Footstep() {
+	StartSound( "snd_footstep", SND_CHANNEL_BODY, 0, false, nullptr );
 }
 
 /*
@@ -253,7 +253,7 @@ Called during idEntity::Spawn to see if it should construct the script object or
 not. Overridden by subclasses that need to spawn the script object themselves.
 ================
 */
-bool idTestModel::ShouldConstructScriptObjectAtSpawn( void ) const {
+bool idTestModel::ShouldConstructScriptObjectAtSpawn() const {
 	return false;
 }
 
@@ -262,7 +262,7 @@ bool idTestModel::ShouldConstructScriptObjectAtSpawn( void ) const {
 idTestModel::Think
 ================
 */
-void idTestModel::Think( void ) {
+void idTestModel::Think() {
 	idVec3   pos;
 	idMat3   axis;
 	idAngles ang;
@@ -629,7 +629,7 @@ void idTestModel::TestAnim( const idCmdArgs &args ) {
 		return;
 	}
 
-	newanim = NULL;
+	newanim = nullptr;
 
 	name = args.Argv( 1 );
 	animNum = animator.GetAnim( name );
@@ -725,7 +725,7 @@ void idTestModel::KeepTestModel_f( const idCmdArgs &args ) {
 	gameLocal.Printf(
 		"modelDef %p kept\n", gameLocal.testmodel->renderEntity.hModel );
 
-	gameLocal.testmodel = NULL;
+	gameLocal.testmodel = nullptr;
 }
 
 /*
@@ -754,7 +754,7 @@ void idTestModel::TestSkin_f( const idCmdArgs &args ) {
 
 	if ( args.Argc() < 2 ) {
 		common->Printf( "removing testSkin.\n" );
-		gameLocal.testmodel->SetSkin( NULL );
+		gameLocal.testmodel->SetSkin( nullptr );
 		return;
 	}
 
@@ -831,7 +831,7 @@ void idTestModel::TestModel_f( const idCmdArgs &args ) {
 	// delete the testModel if active
 	if ( gameLocal.testmodel ) {
 		delete gameLocal.testmodel;
-		gameLocal.testmodel = NULL;
+		gameLocal.testmodel = nullptr;
 	}
 
 	if ( args.Argc() < 2 ) {
@@ -892,7 +892,7 @@ void idTestModel::ArgCompletion_TestModel(
 			+ declManager->DeclByIndex( DECL_MODELDEF, i, false )->GetName() );
 	}
 	cmdSystem->ArgCompletion_FolderExtension( args, callback, "models/", false,
-		".lwo", ".ase", ".md5mesh", ".ma", ".mb", NULL );
+		".lwo", ".ase", ".md5mesh", ".ma", ".mb", nullptr );
 }
 
 /*
