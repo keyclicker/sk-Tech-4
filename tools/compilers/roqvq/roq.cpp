@@ -31,574 +31,293 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
+
 #include "../../../idlib/precompiled.h"
 
+#include "codec.h"
 #include "roq.h"
 
-#include <stb_image_write.h>
-#include "codec.h"
+// On loading this will be noted and converted to 1000 / 30. As with any new
+// sound dump avi demos we need to playback at the speed the sound engine dumps
+// the audio
+const int ROQ_FPS = 30;
 
-roq *theRoQ; // current roq file
-
-roq::roq() {
-	image = nullptr;
-	quietMode = false;
-	encoder = nullptr;
-	previousSize = 0;
-	lastFrame = false;
-	dataStuff = false;
-}
+roq::roq() = default;
 
 roq::~roq() {
-	delete image;
-
-	delete encoder;
-}
-
-void roq::EncodeQuietly( bool which ) {
-	quietMode = which;
-}
-
-bool roq::IsQuiet() {
-	return quietMode;
-}
-
-bool roq::IsLastFrame() {
-	return lastFrame;
-}
-
-bool roq::Scaleable() {
-	return paramFile->IsScaleable();
-}
-
-bool roq::ParamNoAlpha() {
-	return paramFile->NoAlpha();
-}
-
-bool roq::MakingVideo() {
-	return true; // paramFile->timecode];
-}
-
-bool roq::SearchType() {
-	return paramFile->SearchType();
-}
-
-bool roq::HasSound() {
-	return paramFile->HasSound();
-}
-
-int roq::PreviousFrameSize() {
-	return previousSize;
-}
-
-int roq::FirstFrameSize() {
-	return paramFile->FirstFrameSize();
-}
-
-int roq::NormalFrameSize() {
-	return paramFile->NormalFrameSize();
-}
-
-const char *roq::CurrentFilename() {
-	return currentFile.c_str();
-}
-
-void roq::EncodeStream( const char *paramInputFile ) {
-	int   onFrame;
-	idStr f0, f1, f2;
-	int   morestuff;
-
-	onFrame = 1;
-
-	encoder = new codec;
-	paramFile = new roqParam;
-	paramFile->numInputFiles = 0;
-
-	paramFile->InitFromFile( paramInputFile );
-
-	if ( !paramFile->NumberOfFrames() ) {
-		return;
+	if ( RoQFile ) {
+		fileSystem->CloseFile( RoQFile );
 	}
-
-	InitRoQFile( paramFile->outputFilename );
-
-	numberOfFrames = paramFile->NumberOfFrames();
-
-	if ( paramFile->NoAlpha() == true ) {
-		common->Printf( "encodeStream: eluding alpha\n" );
-	}
-
-	f0 = "";
-	f1 = paramFile->GetNextImageFilename();
-	if ( ( paramFile->MoreFrames() == true ) ) {
-		f2 = paramFile->GetNextImageFilename();
-	}
-	morestuff = numberOfFrames;
-
-	while ( morestuff ) {
-		LoadAndDisplayImage( f1 );
-
-		if ( onFrame == 1 ) {
-			encoder->SparseEncode();
-			//			WriteLossless();
-		} else {
-			if ( !strcmp( f0, f1 ) && strcmp( f1, f2 ) ) {
-				WriteHangFrame();
-			} else {
-				encoder->SparseEncode();
-			}
-		}
-
-		onFrame++;
-		f0 = f1;
-		f1 = f2;
-		if ( paramFile->MoreFrames() == true ) {
-			f2 = paramFile->GetNextImageFilename();
-		}
-		morestuff--;
-		session->UpdateScreen();
-	}
-
-	//	if (numberOfFrames != 1) {
-	//		if (image->hasAlpha() && paramFile->NoAlpha()==false) {
-	//			lastFrame = true;
-	//			encoder->SparseEncode();
-	//		} else {
-	//			WriteLossless();
-	//		}
-	//	}
-	CloseRoQFile();
-}
-
-void roq::Write16Word( word *aWord, idFile *stream ) {
-	byte a, b;
-
-	a = *aWord & 0xff;
-	b = *aWord >> 8;
-
-	stream->Write( &a, 1 );
-	stream->Write( &b, 1 );
-}
-
-void roq::Write32Word( unsigned int *aWord, idFile *stream ) {
-	byte a, b, c, d;
-
-	a = *aWord & 0xff;
-	b = ( *aWord >> 8 ) & 0xff;
-	c = ( *aWord >> 16 ) & 0xff;
-	d = ( *aWord >> 24 ) & 0xff;
-
-	stream->Write( &a, 1 );
-	stream->Write( &b, 1 );
-	stream->Write( &c, 1 );
-	stream->Write( &d, 1 );
-}
-
-int roq::SizeFile( idFile *ftosize ) {
-	return ftosize->Length();
 }
 
 /*
 ================
-AppendJPEG
-
-stb_image_write calls this for each piece of the file
+roq::EncodeStream
 ================
 */
-static void AppendJPEG( void *context, void *data, int size ) {
-	idList<byte> &jpeg = *static_cast<idList<byte> *>( context );
-	int           start = jpeg.Num();
-
-	jpeg.AssureSize( start + size );
-	memcpy( &jpeg[start], data, size );
-}
-
-void roq::WriteLossless() {
-	word direct;
-	uint directdw;
-
-	if ( !dataStuff ) {
-		InitRoQPatterns();
-		dataStuff = true;
-	}
-	direct = RoQ_QUAD_JPEG;
-	Write16Word( &direct, RoQFile );
-
-	idList<byte> jpeg( 1 << 16 );
-
-	// images are stored bottom up
-	stbi_flip_vertically_on_write( true );
-	stbi_write_jpg_to_func( AppendJPEG, &jpeg, image->pixelsWide(),
-		image->pixelsHigh(), 4, image->bitmapData(), paramFile->JpegQuality() );
-
-	directdw = jpeg.Num();
-	common->Printf(
-		"writeLossless: writing %d bytes to RoQ_QUAD_JPEG\n", jpeg.Num() );
-	Write32Word( &directdw, RoQFile );
-	direct = 0; // flags
-	Write16Word( &direct, RoQFile );
-
-	RoQFile->Write( jpeg.Ptr(), jpeg.Num() );
-
-	/* And we're done! */
-	encoder->SetPreviousImage( "first frame", image );
-}
-
-void roq::InitRoQFile( const char *RoQFilename ) {
-	word       i;
-	static int finit = 0;
-
-	if ( !finit ) {
-		finit++;
-		common->Printf( "initRoQFile: %s\n", RoQFilename );
-		RoQFile = fileSystem->OpenFileWrite( RoQFilename );
-		//		chmod(RoQFilename, S_IREAD|S_IWRITE|S_ISUID|S_ISGID|0070|0007 );
-		if ( !RoQFile ) {
-			common->Error( "Unable to open output file %s.\n", RoQFilename );
-		}
-
-		i = RoQ_ID;
-		Write16Word( &i, RoQFile );
-
-		i = 0xffff;
-		Write16Word( &i, RoQFile );
-		Write16Word( &i, RoQFile );
-
-		// to retain exact file format write out 32 for new roq's
-		// on loading this will be noted and converted to 1000 / 30
-		// as with any new sound dump avi demos we need to playback
-		// at the speed the sound engine dumps the audio
-		i = 30; // framerate
-		Write16Word( &i, RoQFile );
-	}
-	roqOutfile = RoQFilename;
-}
-
-void roq::InitRoQPatterns() {
-	uint j;
-	word direct;
-
-	direct = RoQ_QUAD_INFO;
-	Write16Word( &direct, RoQFile );
-
-	j = 8;
-
-	Write32Word( &j, RoQFile );
-	common->Printf( "initRoQPatterns: outputting %d bytes to RoQ_INFO\n", j );
-	direct = image->hasAlpha();
-	if ( ParamNoAlpha() == true ) {
-		direct = 0;
-	}
-
-	Write16Word( &direct, RoQFile );
-
-	direct = image->pixelsWide();
-	Write16Word( &direct, RoQFile );
-	direct = image->pixelsHigh();
-	Write16Word( &direct, RoQFile );
-	direct = 8;
-	Write16Word( &direct, RoQFile );
-	direct = 4;
-	Write16Word( &direct, RoQFile );
-}
-
-void roq::CloseRoQFile() {
-	common->Printf( "closeRoQFile: closing RoQ file\n" );
-	fileSystem->CloseFile( RoQFile );
-}
-
-void roq::WriteHangFrame() {
-	uint j;
-	word direct;
-	common->Printf( "**********************************************************"
-					"*********\n" );
-	direct = RoQ_QUAD_HANG;
-	Write16Word( &direct, RoQFile );
-	j = 0;
-	Write32Word( &j, RoQFile );
-	direct = 0;
-	Write16Word( &direct, RoQFile );
-}
-
-void roq::WriteCodeBookToStream( byte *codebook, int csize, word cflags ) {
-	uint j;
-	word direct;
-
-	if ( !csize ) {
-		common->Printf( "writeCodeBook: false VQ DATA!!!!\n" );
+void roq::EncodeStream( const char *paramInputFile ) {
+	if ( !param.InitFromFile( paramInputFile )
+		|| param.NumberOfFrames() == 0 ) {
 		return;
 	}
 
-	direct = RoQ_QUAD_CODEBOOK;
-
-	Write16Word( &direct, RoQFile );
-
-	j = csize;
-
-	Write32Word( &j, RoQFile );
-	common->Printf(
-		"writeCodeBook: outputting %d bytes to RoQ_QUAD_CODEBOOK\n", j );
-
-	direct = cflags;
-	Write16Word( &direct, RoQFile );
-
-	RoQFile->Write( codebook, j );
-}
-
-void roq::WriteCodeBook( byte *codebook ) {
-	memcpy( codes, codebook, 4096 );
-}
-
-void roq::WriteFrame( quadcel *pquad ) {
-	word  action, direct;
-	int   onCCC, onAction, i, code;
-	uint  j;
-	byte *cccList;
-	bool *use2, *use4;
-	int   dx, dy, dxMean, dyMean, index2[256], index4[256], dimension;
-
-	cccList = (byte *)Mem_Alloc( numQuadCels * 8 ); // maximum length
-	use2 = (bool *)Mem_Alloc( 256 * sizeof( bool ) );
-	use4 = (bool *)Mem_Alloc( 256 * sizeof( bool ) );
-
-	for ( i = 0; i < 256; i++ ) {
-		use2[i] = false;
-		use4[i] = false;
+	common->Printf( "initRoQFile: %s\n", param.RoqFilename() );
+	RoQFile = fileSystem->OpenFileWrite( param.RoqFilename() );
+	if ( !RoQFile ) {
+		common->Error(
+			"Unable to open output file %s.\n", param.RoqFilename() );
 	}
 
-	action = 0;
-	j = onAction = 0;
-	onCCC = 2; // onAction going to go at zero
+	encoder = std::make_unique<codec>( *this );
 
-	dxMean = encoder->MotMeanX();
-	dyMean = encoder->MotMeanY();
+	idStr lastFilename;
 
-	if ( image->hasAlpha() ) {
-		dimension = 10;
-	} else {
-		dimension = 6;
+	for ( int i = 0; i < param.NumberOfFrames(); i++ ) {
+		const idStr filename = param.InputFileName( i );
+
+		if ( filename == lastFilename ) {
+			WriteHangFrame();
+			continue;
+		}
+
+		common->Printf( "loadAndDisplayImage: %s\n", filename.c_str() );
+		const NSBitmapImageRep image( filename );
+		common->Printf( "loadAndDisplayImage: %dx%d\n", image.pixelsWide(),
+			image.pixelsHigh() );
+
+		if ( i == 0 ) {
+			InitRoQFile( image );
+		}
+
+		encoder->SparseEncode( image );
+		lastFilename = filename;
+		session->UpdateScreen();
 	}
 
-	for ( i = 0; i < numQuadCels; i++ ) {
-		if ( pquad[i].size && pquad[i].size < 16 ) {
-			switch ( pquad[i].status ) {
-				case SLD:
-					use4[pquad[i].patten[0]] = true;
-					use2[codes[dimension * 256 + ( pquad[i].patten[0] * 4 )
-						+ 0]] = true;
-					use2[codes[dimension * 256 + ( pquad[i].patten[0] * 4 )
-						+ 1]] = true;
-					use2[codes[dimension * 256 + ( pquad[i].patten[0] * 4 )
-						+ 2]] = true;
-					use2[codes[dimension * 256 + ( pquad[i].patten[0] * 4 )
-						+ 3]] = true;
-					break;
-				case PAT:
-					use4[pquad[i].patten[0]] = true;
-					use2[codes[dimension * 256 + ( pquad[i].patten[0] * 4 )
-						+ 0]] = true;
-					use2[codes[dimension * 256 + ( pquad[i].patten[0] * 4 )
-						+ 1]] = true;
-					use2[codes[dimension * 256 + ( pquad[i].patten[0] * 4 )
-						+ 2]] = true;
-					use2[codes[dimension * 256 + ( pquad[i].patten[0] * 4 )
-						+ 3]] = true;
-					break;
-				case CCC:
-					use2[pquad[i].patten[1]] = true;
-					use2[pquad[i].patten[2]] = true;
-					use2[pquad[i].patten[3]] = true;
-					use2[pquad[i].patten[4]] = true;
+	common->Printf( "closeRoQFile: closing RoQ file\n" );
+	fileSystem->CloseFile( RoQFile );
+	RoQFile = nullptr;
+}
+
+/*
+================
+roq::WriteChunk
+================
+*/
+void roq::WriteChunk( word id, const byte *data, int size, word flags ) {
+	RoQFile->WriteUnsignedShort( id );
+	RoQFile->WriteInt( size );
+	RoQFile->WriteUnsignedShort( flags );
+	RoQFile->Write( data, size );
+}
+
+/*
+================
+roq::InitRoQFile
+
+Writes what comes before the first frame
+================
+*/
+void roq::InitRoQFile( const NSBitmapImageRep &image ) {
+	// a chunk without a size
+	RoQFile->WriteUnsignedShort( RoQ_ID );
+	RoQFile->WriteUnsignedShort( 0xffff );
+	RoQFile->WriteUnsignedShort( 0xffff );
+	RoQFile->WriteUnsignedShort( ROQ_FPS );
+
+	const int  width = image.pixelsWide();
+	const int  height = image.pixelsHigh();
+	const byte info[] = {
+		byte( width & 0xff ),
+		byte( width >> 8 ),
+		byte( height & 0xff ),
+		byte( height >> 8 ),
+		8, // the biggest quad
+		0,
+		4, // the smallest quad
+		0,
+	};
+	WriteChunk( RoQ_QUAD_INFO, info, sizeof( info ), 0 );
+}
+
+/*
+================
+roq::WriteHangFrame
+
+The last frame stays
+================
+*/
+void roq::WriteHangFrame() {
+	WriteChunk( RoQ_QUAD_HANG, nullptr, 0, 0 );
+}
+
+/*
+================
+roq::WriteFrame
+================
+*/
+void roq::WriteFrame(
+	const quadcel *pquad, int numQuadCels, const byte *codebook ) {
+	const byte *const cels4 = codebook + FILE_CEL4_START;
+
+	//
+	// see which cels are in use
+	//
+	bool use2[CODEBOOK_SIZE] = {};
+	bool use4[CODEBOOK_SIZE] = {};
+
+	for ( int i = 0; i < numQuadCels; i++ ) {
+		if ( pquad[i].size == 0 || pquad[i].size == 16 ) {
+			continue;
+		}
+
+		const byte *const patten = pquad[i].patten;
+		if ( pquad[i].status == SLD || pquad[i].status == PAT ) {
+			use4[patten[0]] = true;
+			for ( int j = 0; j < FILE_CEL4_SIZE; j++ ) {
+				use2[cels4[patten[0] * FILE_CEL4_SIZE + j]] = true;
+			}
+		} else if ( pquad[i].status == CCC ) {
+			for ( int j = 1; j <= 4; j++ ) {
+				use2[patten[j]] = true;
 			}
 		}
 	}
 
-	if ( !dataStuff ) {
-		dataStuff = true;
-		InitRoQPatterns();
-		if ( image->hasAlpha() ) {
-			i = 3584;
-		} else {
-			i = 2560;
+	//
+	// leave out the others, and number the rest anew
+	//
+	idList<byte> smallCodebook;
+	byte         index2[CODEBOOK_SIZE] = {};
+	byte         index4[CODEBOOK_SIZE] = {};
+	int          num2 = 0;
+	int          num4 = 0;
+
+	for ( int i = 0; i < CODEBOOK_SIZE; i++ ) {
+		if ( use2[i] ) {
+			index2[i] = num2++;
+			for ( int j = 0; j < FILE_CEL2_SIZE; j++ ) {
+				smallCodebook.Append( codebook[i * FILE_CEL2_SIZE + j] );
+			}
 		}
-		WriteCodeBookToStream( codes, i, 0 );
-		for ( i = 0; i < 256; i++ ) {
+	}
+
+	for ( int i = 0; i < CODEBOOK_SIZE; i++ ) {
+		if ( use4[i] ) {
+			index4[i] = num4++;
+			for ( int j = 0; j < FILE_CEL4_SIZE; j++ ) {
+				smallCodebook.Append( index2[cels4[i * FILE_CEL4_SIZE + j]] );
+			}
+		}
+	}
+
+	common->Printf( "writeFrame: really used %d 2x2 cels\n", num2 );
+	common->Printf( "writeFrame: really used %d 4x4 cels\n", num4 );
+
+	// The counts are a byte each in the flags, 0 is 256 for the 2x2 cels.
+	// Flags of 0 mean a full codebook, all numbers are as they were then
+	const word flags = ( num2 << 8 ) + num4;
+
+	if ( firstFrame || num4 == CODEBOOK_SIZE || ( flags == 0 && num2 > 0 ) ) {
+		for ( int i = 0; i < CODEBOOK_SIZE; i++ ) {
 			index2[i] = i;
 			index4[i] = i;
 		}
-	} else {
-		j = 0;
-		for ( i = 0; i < 256; i++ ) {
-			if ( use2[i] ) {
-				index2[i] = j;
-				for ( dx = 0; dx < dimension; dx++ ) {
-					cccList[j * dimension + dx] = codes[i * dimension + dx];
+		WriteChunk( RoQ_QUAD_CODEBOOK, codebook, FILE_CODEBOOK_SIZE, 0 );
+		firstFrame = false;
+	} else if ( smallCodebook.Num() ) {
+		WriteChunk( RoQ_QUAD_CODEBOOK, smallCodebook.Ptr(), smallCodebook.Num(),
+			flags );
+	}
+
+	//
+	// two bits for each quad, in words of eight. What the eight need more
+	// follows each word
+	//
+	idList<byte> data;
+	int          onAction = 0;
+	unsigned int action = 0;
+	int          numActions = 0;
+
+	data.Resize( numQuadCels * 5 );
+	data.SetNum( 2, false );
+
+	for ( int i = 0; i < numQuadCels; i++ ) {
+		if ( pquad[i].size == 0 || pquad[i].size == 16 ) {
+			continue;
+		}
+
+		int code = 0;
+		switch ( pquad[i].status ) {
+			case MOT: code = 0; break;
+			case FCC: {
+				const int dx = ( pquad[i].domain >> 8 ) - 128 + 8;
+				const int dy = ( pquad[i].domain & 0xff ) - 128 + 8;
+
+				if ( dx > 15 || dx < 0 || dy > 15 || dy < 0 ) {
+					common->Error( "writeFrame: FCC error %d,%d at %d,%d,%d "
+								   "rmse %f\n",
+						dx, dy, pquad[i].xat, pquad[i].yat, pquad[i].size,
+						pquad[i].snr[FCC] );
 				}
-				j++;
+				code = 1;
+				data.Append( ( dx << 4 ) + dy );
+				break;
 			}
-		}
-		code = j * dimension;
-		direct = j;
-		common->Printf( "writeFrame: really used %d 2x2 cels\n", j );
-		j = 0;
-		for ( i = 0; i < 256; i++ ) {
-			if ( use4[i] ) {
-				index4[i] = j;
-				for ( dx = 0; dx < 4; dx++ ) {
-					cccList[j * 4 + code + dx] =
-						index2[codes[i * 4 + ( dimension * 256 ) + dx]];
+			case SLD:
+			case PAT:
+				code = 2;
+				data.Append( index4[pquad[i].patten[0]] );
+				break;
+			case CCC:
+				code = 3;
+				for ( int j = 1; j <= 4; j++ ) {
+					data.Append( index2[pquad[i].patten[j]] );
 				}
-				j++;
-			}
+				break;
+			case DEP: code = 3; break;
+			default: common->Error( "dead cels in picture\n" );
 		}
-		code += j * 4;
-		direct = ( direct << 8 ) + j;
-		common->Printf( "writeFrame: really used %d 4x4 cels\n", j );
-		if ( image->hasAlpha() ) {
-			i = 3584;
-		} else {
-			i = 2560;
-		}
-		if ( code == i || j == 256 ) {
-			WriteCodeBookToStream( codes, i, 0 );
-		} else {
-			WriteCodeBookToStream( cccList, code, direct );
-		}
-	}
 
-	action = 0;
-	j = onAction = 0;
+		action = ( action << 2 ) | code;
+		if ( ++numActions == 8 ) {
+			data[onAction + 0] = action & 0xff;
+			data[onAction + 1] = ( action >> 8 ) & 0xff;
 
-	for ( i = 0; i < numQuadCels; i++ ) {
-		if ( pquad[i].size && pquad[i].size < 16 ) {
-			code = -1;
-			switch ( pquad[i].status ) {
-				case DEP: code = 3; break;
-				case SLD:
-					code = 2;
-					cccList[onCCC++] = index4[pquad[i].patten[0]];
-					break;
-				case MOT: code = 0; break;
-				case FCC:
-					code = 1;
-					dx = ( ( pquad[i].domain >> 8 ) ) - 128 - dxMean + 8;
-					dy = ( ( pquad[i].domain & 0xff ) ) - 128 - dyMean + 8;
-					if ( dx > 15 || dx < 0 || dy > 15 || dy < 0 ) {
-						common->Error( "writeFrame: FCC error %d,%d mean %d,%d "
-									   "at %d,%d,%d rmse %f\n",
-							dx, dy, dxMean, dyMean, pquad[i].xat, pquad[i].yat,
-							pquad[i].size, pquad[i].snr[FCC] );
-					}
-					cccList[onCCC++] = ( dx << 4 ) + dy;
-					break;
-				case PAT:
-					code = 2;
-					cccList[onCCC++] = index4[pquad[i].patten[0]];
-					break;
-				case CCC:
-					code = 3;
-					cccList[onCCC++] = index2[pquad[i].patten[1]];
-					cccList[onCCC++] = index2[pquad[i].patten[2]];
-					cccList[onCCC++] = index2[pquad[i].patten[3]];
-					cccList[onCCC++] = index2[pquad[i].patten[4]];
-					break;
-				case DEAD: common->Error( "dead cels in picture\n" ); break;
-			}
-			if ( code == -1 ) {
-				common->Error(
-					"writeFrame: an error occurred writing the frame\n" );
-			}
-
-			action = ( action << 2 ) | code;
-			j++;
-			if ( j == 8 ) {
-				j = 0;
-				cccList[onAction + 0] = ( action & 0xff );
-				cccList[onAction + 1] = ( ( action >> 8 ) & 0xff );
-				onAction = onCCC;
-				onCCC += 2;
-			}
+			onAction = data.Num();
+			data.Append( 0 );
+			data.Append( 0 );
+			numActions = 0;
 		}
 	}
 
-	if ( j ) {
-		action <<= ( ( 8 - j ) * 2 );
-		cccList[onAction + 0] = ( action & 0xff );
-		cccList[onAction + 1] = ( ( action >> 8 ) & 0xff );
+	if ( numActions ) {
+		action <<= ( 8 - numActions ) * 2;
+		data[onAction + 0] = action & 0xff;
+		data[onAction + 1] = ( action >> 8 ) & 0xff;
 	}
 
-	direct = RoQ_QUAD_VQ;
-
-	Write16Word( &direct, RoQFile );
-
-	j = onCCC;
-	Write32Word( &j, RoQFile );
-
-	direct = dyMean;
-	direct &= 0xff;
-	direct += ( dxMean << 8 ); // flags
-
-	Write16Word( &direct, RoQFile );
-
-	common->Printf( "writeFrame: outputting %d bytes to RoQ_QUAD_VQ\n", j );
-
-	previousSize = j;
-
-	RoQFile->Write( cccList, onCCC );
-
-	Mem_Free( cccList );
-	Mem_Free( use2 );
-	Mem_Free( use4 );
+	common->Printf(
+		"writeFrame: outputting %d bytes to RoQ_QUAD_VQ\n", data.Num() );
+	WriteChunk( RoQ_QUAD_VQ, data.Ptr(), data.Num(), 0 );
 }
 
-//
-// load a frame, create a window (if neccesary) and display the frame
-//
-void roq::LoadAndDisplayImage( const char *filename ) {
-	delete image;
-
-	common->Printf( "loadAndDisplayImage: %s\n", filename );
-
-	currentFile = filename;
-
-	image = new NSBitmapImageRep( filename );
-
-	numQuadCels =
-		( ( image->pixelsWide() & 0xfff0 ) * ( image->pixelsHigh() & 0xfff0 ) )
-		/ ( MINSIZE * MINSIZE );
-	numQuadCels += numQuadCels / 4 + numQuadCels / 16;
-
-	//	if (paramFile->deltaFrames] == true && cleared == false && [image
-	// isPlanar] == false) { 		cleared = true; 		imageData = [image
-	// data]; 		memset( imageData, 0,
-	// image->pixelsWide()*image->pixelsHigh()*[image samplesPerPixel]);
-	//	}
-
-	if ( !quietMode ) {
-		common->Printf( "loadAndDisplayImage: %dx%d\n", image->pixelsWide(),
-			image->pixelsHigh() );
-	}
-}
-
-void roq::MarkQuadx( int xat, int yat, int size, float cerror, int choice ) {}
-
-NSBitmapImageRep *roq::CurrentImage() {
-	return image;
-}
-
-int roq::NumberOfFrames() {
-	return numberOfFrames;
-}
-
+/*
+================
+RoQFileEncode_f
+================
+*/
 void RoQFileEncode_f( const idCmdArgs &args ) {
 	if ( args.Argc() != 2 ) {
 		common->Printf( "Usage: roq <paramfile>\n" );
 		return;
 	}
-	theRoQ = new roq;
-	int startMsec = Sys_Milliseconds();
-	theRoQ->EncodeStream( args.Argv( 1 ) );
-	int stopMsec = Sys_Milliseconds();
-	common->Printf(
-		"total encoding time: %i second\n", ( stopMsec - startMsec ) / 1000 );
+
+	const int startMsec = Sys_Milliseconds();
+
+	roq encoder;
+	encoder.EncodeStream( args.Argv( 1 ) );
+
+	common->Printf( "total encoding time: %i second\n",
+		( Sys_Milliseconds() - startMsec ) / 1000 );
 }

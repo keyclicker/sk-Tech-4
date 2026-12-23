@@ -31,78 +31,44 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
+
 #include "../../../idlib/precompiled.h"
 
+#include "../../../renderer/tr_local.h"
 #include "roq.h"
 
-void R_LoadImage( const char *name, byte **pic, int *width, int *height,
-	ID_TIME_T *timestamp, bool makePowerOf2 );
-
-NSBitmapImageRep::NSBitmapImageRep() {
-	bmap = nullptr;
-	width = 0;
-	height = 0;
-	timestamp = 0;
-}
-
+/*
+================
+NSBitmapImageRep::NSBitmapImageRep
+================
+*/
 NSBitmapImageRep::NSBitmapImageRep( const char *filename ) {
-	R_LoadImage( filename, &bmap, &width, &height, &timestamp, false );
-	if ( !width || !height ) {
-		common->FatalError( "roqvq: unable to load image %s\n", filename );
-	}
-}
+	byte *pic = nullptr;
 
-NSBitmapImageRep::NSBitmapImageRep( int wide, int high ) {
-	bmap = (byte *)Mem_ClearedAlloc( wide * high * 4 );
-	width = wide;
-	height = high;
-}
-
-void R_StaticFree( void *data );
-
-NSBitmapImageRep::~NSBitmapImageRep() {
-	R_StaticFree( bmap );
-	bmap = nullptr;
-}
-
-int NSBitmapImageRep::samplesPerPixel() {
-	return 4;
-}
-
-int NSBitmapImageRep::pixelsWide() {
-	return width;
-}
-
-int NSBitmapImageRep::pixelsHigh() {
-	return height;
-}
-
-byte *NSBitmapImageRep::bitmapData() {
-	return bmap;
-}
-
-bool NSBitmapImageRep::hasAlpha() {
-	return false;
-}
-
-bool NSBitmapImageRep::isPlanar() {
-	return false;
-}
-
-NSBitmapImageRep &NSBitmapImageRep::operator=( const NSBitmapImageRep &a ) {
-	// check for assignment to self
-	if ( this == &a ) {
-		return *this;
+	R_LoadImage( filename, &pic, &width, &height, nullptr, false );
+	if ( !pic ) {
+		common->Error( "roqvq: unable to load image %s\n", filename );
 	}
 
-	if ( bmap ) {
-		Mem_Free( bmap );
-	}
-	bmap = (byte *)Mem_Alloc( a.width * a.height * 4 );
-	memcpy( bmap, a.bmap, a.width * a.height * 4 );
-	width = a.width;
-	height = a.height;
-	timestamp = a.timestamp;
+	bitmap.SetNum( width * height * 4 );
+	memcpy( bitmap.Ptr(), pic, bitmap.Num() );
+	R_StaticFree( pic );
+}
 
-	return *this;
+NSBitmapImageRep::NSBitmapImageRep( int wide, int high )
+	: width( wide ), height( high ) {
+	bitmap.SetNum( width * height * 4 );
+}
+
+/*
+================
+NSBitmapImageRep::Pixel
+================
+*/
+const byte *NSBitmapImageRep::Pixel( int x, int y ) const {
+	return bitmap.Ptr() + ( y * width + x ) * 4;
+}
+
+byte *NSBitmapImageRep::Pixel( int x, int y ) {
+	return bitmap.Ptr() + ( y * width + x ) * 4;
 }
