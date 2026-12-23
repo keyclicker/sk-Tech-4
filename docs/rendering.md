@@ -216,22 +216,25 @@ Extension strings and flags move to a static struct in `renderer/gl/`.
 r_backend   "gl" | "webgpu" | "null"   CVAR_INIT
 ```
 
-Default: `gl` natively until 1.13 matches, `webgpu` on the web, where it
-is the only one built. CMake: `SKTECH4_GL`, `SKTECH4_WEBGPU`.
+Default: `gl` natively, `webgpu` on the web, where it is the only one
+built. CMake: `SKTECH4_GL`, `SKTECH4_WEBGPU`.
 
 `CVAR_INIT`: a window made for GL can't become a WebGPU one, and
 restarting the program is cheap. It is not archived: a config file can't
-set a `CVAR_INIT` either. It has the value `gl` alone until W1, which
-also adds the CMake options.
+set a `CVAR_INIT` either.
 
 | Step | Shared | Backend |
 |---|---|---|
 | Init | mode loop, then `vertexCache.Init`, `R_InitFrameData`, reload programs and images | `Init`: window, device, `glConfig` |
 | `vid_restart` | as today: free derived data, purge images and vertex cache, reload | `Shutdown`, `Init` |
-| Resize | read the size in `BeginFrame` | `Resize`: scene targets, surface |
+| Resize | read the size in `BeginFrame` | nothing to call: a frame that finds another size in `glConfig` makes new targets and configures the surface |
 
 `Init` on the web runs after the device exists
 ([6.1](#61-init)), so it stays synchronous.
+
+The window of every backend but GL comes from `Sys_OpenWindow`,
+`Sys_SetWindowParms` and `Sys_CloseWindow`, which the platform
+implements. GL keeps `GLimp_*`: its window has to know the context.
 
 ## 3. Pull requests
 
@@ -266,14 +269,18 @@ comes with 1.10 and not after it. S1-S7 and B1 can go in parallel.
 
 ```
 renderer/webgpu/
-	RenderBackendWebGPU.h	class, device state, frame state
-	Device.cpp				instance, adapter, device, surface, present
-	Image.cpp				formats, uploads, samplers, scratch, copies
-	Buffer.cpp				vertex cache buffers, uniform and index rings
-	Pipeline.cpp			state to key, pipeline cache, bind groups
-	Draw.cpp				commands, views, depth, stages, fog
+	webgpu_public.h			what the platform calls and implements
+	webgpu_local.h			what the files below share
+	Device.cpp				instance, adapter, device, surface, errors
+	Buffer.cpp				vertex cache buffers, streams of per-frame data
+	Image.cpp				formats, uploads, samplers, BC decoder
+	Shader.cpp				built-in shaders, translated programs
+	Pipeline.cpp			state to key, pipeline and bind group caches
+	Frame.cpp				targets, passes, draw calls, copies, present
+	Draw.cpp				views, depth, stages, fog
 	DrawInteraction.cpp		lights, interactions, shadows
 	Tools.cpp				r_show*
+	RenderBackendWebGPU.cpp	the interface, the commands
 	shaders/*.wgsl			embedded by CMake
 ```
 
@@ -282,6 +289,12 @@ renderer/webgpu/
 **Draw the scene upside down.** Every vertex shader negates clip y, so
 row 0 of the scene texture is the bottom row, as in GL. The present pass
 flips it back. **[spike]**
+
+**Edges of 2D views.** Which pixel an edge through its centre belongs to
+follows from the row order, so the flip turns it round. GUIs hit that all
+the time: their polygons lie on half pixels. Views without depth
+therefore sit 1/256 of a pixel off in y, and then match GL. In 3D views
+the same offset makes more edges differ, not fewer.
 
 | Thing | With the flip |
 |---|---|
@@ -315,10 +328,14 @@ The projection matrix stays GL's.
 | Target | Format | Usage |
 |---|---|---|
 | `sceneColor` | `RGBA8Unorm` | attachment, copy source, sampled |
-| `sceneDepth` | `Depth24PlusStencil8` | attachment, sampled by tools |
+| `sceneDepth` | `Depth24PlusStencil8` | attachment; sampled only while `r_showDepth` is on |
 | surface | first format it reports | attachment |
 
 Never an sRGB format: the engine blends in gamma space.
+A depth texture that shaders may read costs 0.3 to 0.6 ms a frame at
+1080p on RADV, as the GPU then compresses it less. So the usage changes
+with the cvar.
+
 `Depth24PlusStencil8` is always available; `Depth32FloatStencil8` is an
 optional feature.
 
@@ -332,11 +349,14 @@ One `ExecuteCommands` is one command encoder and one submit:
 | `RC_DRAW_VIEW`, 2D | continue the open pass |
 | `RC_COPY_RENDER` | end pass, copy, next pass loads everything |
 | `RC_SWAP_BUFFERS` | present pass into the surface texture |
-| end | upload ring and temp vertexes, submit, free deferred objects |
+| end | upload the streams, submit, free deferred objects |
 
 A clear by load op ignores the scissor, which is right for the first
 two. The scissored stencil clear per light is not one: it is a quad, see
 [4.5](#45-shadows).
+
+Keep the surface's texture until after `wgpuSurfacePresent`: wgpu-native
+destroys it with the last reference, and the submit then fails.
 
 Uploads happen before the submit that uses them, whatever the order of
 the calls. That is a trap:
@@ -388,9 +408,11 @@ what GL ignores. All else is in the pipeline key:
 | depth bias, slope | material and shadow offsets |
 | texture dimensions | 2D, cube, 3D per unit |
 
-Vertex layout follows from the shader. Look the key up in an
-`idHashIndex`; build on a miss. Pipelines of a map's materials can be
-built at the end of the load to avoid hitches; do it if hitches show.
+The key also has the vertex layout and the target. It is looked up in a
+hash map and built on a miss. **Nothing is built ahead**: a map needs
+about 33 pipelines, 31 ms together with an empty driver cache. Half of
+that is in the first frame after the load, and no later frame loses more
+than 2 ms.
 
 | id | WebGPU |
 |---|---|
@@ -404,7 +426,7 @@ built at the end of the load to avoid hitches; do it if hitches show.
 | `weaponDepthHack` | viewport depth 0 to 0.5, projection as today |
 | `modelDepthHack` | projection as today |
 | `GLS_ATEST_*` | nothing, no material sets them |
-| depth bounds test | none. Only an optimisation, skip it |
+| depth bounds test | none. Only an optimisation, but `r_showShadows` shows it: compare with `r_useDepthBoundsTest 0` |
 | `GLS_POLYMODE_LINE` | none, see [4.8](#48-debug-tools) |
 
 `CT_FRONT_SIDED` culling GL's front face is not a typo: id's triangles
@@ -413,7 +435,8 @@ are clockwise.
 Bias units: `Depth24Plus` may be a float format underneath, where one
 unit shrinks with depth. In [0.5, 1) it is 2^-24, as in GL's 24 bits.
 With `r_znear 3` that is everything beyond about 6 units, so decals
-match. View weapons sit below it: check decals on them by eye.
+match. View weapons sit below it, and no view of the tests shows a
+difference there.
 
 ### 4.5 Shadows
 
@@ -465,10 +488,15 @@ group 1   binding 2n  texture of unit n
 This is `renderer/arb/`'s default layout. Built-in WGSL uses it too, so
 there is one kind of pipeline layout.
 
-- **Ring**: a CPU array. Each draw appends its blocks at 256-byte steps
-  and keeps the offsets. One `wgpuQueueWriteBuffer` before the submit
-  **[spike]**. Start at 4 MB, grow between submits. Skip the append if
+- **Streams**, for uniforms, vertexes and indexes: pages of CPU memory,
+  each with its GPU buffer. Each draw appends its blocks at 256-byte
+  steps and keeps the offsets. One `wgpuQueueWriteBuffer` per page
+  before the submit **[spike]**. A full page is followed by another one,
+  as a ring can't grow while commands refer to it. Skip the append if
   the block did not change.
+- **Temporary vertexes** of the vertex cache are written many times
+  before one submit, so its buffers keep a copy in CPU memory and upload
+  the part that changed.
 - **Translated programs**: walk `Shader::parameters` and copy each slot
   from the engine's `env`, `local` and matrix arrays.
 - **Group 1 cache**: keyed by the units' texture and sampler ids. Ids
@@ -499,20 +527,24 @@ Built-in shaders, one uniform struct each:
 | `fog` | fog surfaces and frustum | mvp, 4 texgen planes, colour |
 | `blendlight` | blend lights | mvp, light project S, T, Q, falloff S, colour |
 | `present` | swap | brightness, 1 / gamma |
-| `flat` | stencil reset, debug tools | mvp, colour |
+| `copy` | `_currentRender`, `_scratch` | origin, size |
+| `fill` | stencil reset, light scale | colour |
+| `flat` | shadows without a program, debug tools | mvp, colour |
+| `tool` | debug tools | mvp |
+| `showdepth`, `showintensity` | `r_showDepth`, `r_showIntensity` | none |
 
 How the special cases map:
 
 | Case | In WGSL |
 |---|---|
-| `SVC_MODULATE`, `SVC_INVERSE_MODULATE` | `(vertex * modulate + add) * colour`, as the interaction does |
+| `SVC_MODULATE`, `SVC_INVERSE_MODULATE` | `(vertex * modulate + add) * colour`, as the interaction does. Inverse keeps the alpha, as `GL_ONE_MINUS_SRC_COLOR` in the combiner does |
 | Texture matrix | two rows, in the vertex shader |
 | Alpha test per stage | function and reference as uniforms, then `discard` |
 | `TG_DIFFUSE_CUBE` | sample by normal |
 | `TG_SKYBOX_CUBE`, `TG_WOBBLESKY_CUBE` | sample by slot 1 |
 | `TG_SCREEN`, `TG_SCREEN2` | clip position without the flip, divide per fragment |
 | `TG_REFLECT_CUBE` | `environment.vfp` or `bumpyEnvironment.vfp` |
-| Mirror clip plane | `discard` in the depth fill only, later passes test `Equal` |
+| Mirror clip plane | alpha 0 behind it in the depth fill, so only the alpha test of perforated stages discards. id's GL code does no more, and it matches |
 | Subview surfaces | blend `DstColor`, `Zero` in the depth fill |
 | Fog, blend lights | stencil off, depth `Equal`; the fog frustum `LessEqual`, back sided |
 
@@ -538,7 +570,8 @@ alpha flag. Levels smaller than a block upload as one whole block
 
 GL asks the driver to compress TGAs: `format` is BC and `precompressed`
 is false. WebGPU does not compress, so textures without a DDS take 4 to
-8 times the memory.
+8 times the memory, and look better than in GL. The sky of the demo is
+one.
 
 `ReadImage` serves `image_writePrecompressedTextures`, a tool that saves
 what the GL driver compressed. WebGPU returns false.
@@ -552,35 +585,34 @@ what the GL driver compressed. WebGPU returns false.
 - **Clamp to zero** needs no border colour. `R_SetBorderTexels` already
   writes the border into the texels, and GL then clamps to the edge.
   Do the same. Only `_borderClamp` uses a GL border, for MegaTextures.
-- **Copies** (`RC_COPY_RENDER`, `_currentRender`): end the pass,
-  `CopyTextureToTexture`, begin again with load ops **[spike]**. Keep
+- **Copies** (`RC_COPY_RENDER`, `_currentRender`): end the pass, draw the
+  part of the scene into the image, begin again with load ops. Not
+  `CopyTextureToTexture`: it can't repeat the last row and column, nor
+  set the alpha to 1, which it is in GL as `_currentRender` is RGB. Keep
   id's sizes: power of two, never shrinking, one extra row and column
   repeated for filtering. Texture coordinates depend on them.
-- `_currentRender` is RGB in GL, so its alpha reads 1. The WebGPU copy
-  keeps the scene's alpha. W5 checks whether any program reads it.
+- `r_webgpuCompression 0` takes the CPU decoder on any GPU, to test it.
 
 ### 4.8 Debug tools
 
-No polygon mode, no immediate mode, no depth copies in WebGPU. One line
-batcher (`LineList`, frame vertexes, `flat` shader) covers most.
+All of them work. No polygon mode, no immediate mode and no wide lines in
+WebGPU, so `Tools.cpp` differs from GL in the means:
 
-| When | Tools | How |
-|---|---|---|
-| W2 | everything that only prints; `r_showImages` | shared, or a quad |
-| W6 | `r_showTris`, `r_showNormals`, `r_showShadows 1`, `r_showLights`, `r_showPortals`, `r_showSkel`, `r_showViewEntitys`, scissors, debug lines, polygons and text | line batcher; triangle edges are generated on the CPU |
-| W6 | `r_showShadows 2`, `r_showVertexColor`, `r_showTexturePolarity`, `r_showTangentSpace` | `flat` with vertex colours |
-| W6 | `r_showDepth`, `r_showIntensity` | full-screen pass that samples the target |
-| later | `r_showOverDraw`, `r_showLightCount`, `r_showShadowCount` | stencil drawn as colour; totals by reading back the stencil aspect |
-| GL only | `r_showTrace` hit drawing | |
+| Tools | How |
+|---|---|
+| wire frames: `r_showTris`, `r_showShadows 1`, `r_showSilhouette` | each triangle's edges as `LineList`. The GPU culls triangles only, so the CPU leaves out what faces away |
+| normals, lights, portals, debug lines, polygons and text | collected as between `glBegin` and `glEnd`, drawn from the vertex stream |
+| `r_showDepth`, `r_showIntensity` | a full-screen pass that reads the target, into a second texture |
+| `r_showLightCount`, `r_showShadowCount`, `r_showOverDraw` | the stencil counts, then a fill per value. The totals are not printed |
 
-Unsupported ones print a warning once. No silent nothing.
+`r_debugLineWidth` has no effect.
 
 ### 4.9 Not supported at first
 
 | What | Why |
 |---|---|
 | MegaTexture | The demo does not use it. The stage is skipped with a warning |
-| `TG_GLASSWARP` | Needs `arbFP_glasswarp`, a file id did not ship in the demo |
+| `TG_GLASSWARP` | Needs `arbFP_glasswarp`, a file id did not ship in the demo. Skipped with a warning |
 | `r_multiSamples` | Mid-frame copies would need resolves. Default is 0 |
 | Partial image cache | `image_useCache` is 0 by default and needs a thread |
 
@@ -591,7 +623,7 @@ the same maths per pixel:
 
 ```wgsl
 let c = textureSampleLevel( scene, point, st, 0.0 ).rgb;
-return vec4f( pow( c * u.brightness, vec3f( 1.0 / u.gamma ) ), 1.0 );
+return vec4f( pow( saturate( c * u.brightness ), vec3f( 1.0 / u.gamma ) ), 1.0 );
 ```
 
 GL gets it as a final pass that copies the back buffer to a texture.
@@ -600,7 +632,7 @@ Screenshots stay without it, as before: the ramp was in the monitor.
 ## 5. Shaders
 
 One rule: **if GL loads a file, WebGPU translates that file. If GL uses
-fixed function, there is WGSL by hand.** The six above are by hand.
+fixed function, there is WGSL by hand.** The ones above are by hand.
 All `glprogs/*` go through `renderer/arb/`, `interaction.vfp` and
 `shadow.vp` included.
 
@@ -619,8 +651,6 @@ default binding layout, translated on `LoadProgram`, WGSL kept until
 `reloadARBprograms`. If the translation fails: a warning with file and
 line, and the stage is skipped, as GL does now. For `interaction.vfp`
 and `shadow.vp` it is a fatal error.
-
-W3 depends on 1.12. If that is late, W1 and W2 do not wait for it.
 
 ## 6. One source for two `webgpu.h`
 
@@ -665,7 +695,9 @@ waits for the browser's garbage collector.
 ### 6.1 Init
 
 Same code for both. The rest of `main` starts from the callback, so
-`idRenderBackend::Init` finds a device and never waits.
+`idRenderBackend::Init` finds a device and never waits. On the web `main`
+calls `WebGPU_RequestDevice` with what starts the engine. Native needs no
+call: `Init` asks for the device itself and polls.
 
 ```cpp
 static void RequestDevice( void ( *ready )() ) {
@@ -706,7 +738,7 @@ The web surface:
 ```cpp
 WGPUEmscriptenSurfaceSourceCanvasHTMLSelector canvas =
 	WGPU_EMSCRIPTEN_SURFACE_SOURCE_CANVAS_HTML_SELECTOR_INIT;
-canvas.selector = { "#canvas", WGPU_STRLEN };
+canvas.selector = { "#canvas", WGPU_STRLEN };	// SDL's id property has the # too
 
 WGPUSurfaceDescriptor desc = WGPU_SURFACE_DESCRIPTOR_INIT;
 desc.nextInChain = &canvas.chain;
@@ -870,7 +902,18 @@ Same backend. Different: the surface source from SDL3 properties
 present call, and polling.
 
 Without a window, `Init` skips the surface and swaps present nowhere.
-Tests use that.
+Tests use that. Nothing slows such a run down, so a submit waits when the
+GPU is several frames behind.
+
+A device lives until the program ends, also over `vid_restart`: programs
+and images are loaded again, and a second device would only cost time.
+
+At 1080p on a Radeon 890M, `benchmark`:
+
+| View | GL | WebGPU |
+|---|---|---|
+| `city1`, lobby | 1.6 ms | 1.8 ms |
+| `city1`, infirmary | 1.5 ms | 1.5 ms |
 
 ## 9. Regression tests
 
@@ -888,31 +931,42 @@ and compares two runs, see AGENTS.md. What makes a frame repeatable:
 | `image_anisotropy 1`, `r_multiSamples 0` | not specified exactly by either API |
 | `r_mode -1`, 1280x720 | same size |
 
-Between two APIs also set `r_useDepthBoundsTest 0`, for the same work.
-Release and sanitizer builds draw the same pixels.
+Release and sanitizer builds draw the same pixels. Two sessions are about
+what goes wrong: `bad-data` has broken textures and programs, and the last
+view of `underground` comes after a lost device.
 
 | Comparison | Pass |
 |---|---|
 | GL against GL, same machine, S1-S7 | identical |
 | WebGPU native against web, same machine | identical in the spike; allow 1 per channel |
-| WebGPU against GL | 99.5% of pixels within 8 of 255 per channel, mean error below 1 |
+| WebGPU against GL, same machine | 99.8% of pixels within 1 of 255 per channel |
 
-The last row is a starting point, **not measured**. Set it in W6 from
-real frames: silhouettes and shadow edges will differ by a pixel,
-interiors should not. On failure write both pictures and the difference
-to `/tmp`. They show game data: never commit them, nor upload them in
+The last row is measured, on RADV: `--max-delta 1 --max-percent 0.2`. In
+the 55 views without debug drawing at most 0.15% of the pixels differ by
+more than 1, the mean difference is 0.002 to 0.027 of 255. What is left:
+
+| Where | How much | Why |
+|---|---|---|
+| all over | 1 level | rounding of filters and blends |
+| silhouettes, shadow edges | up to 143 pixels a view by more than 4 | the rasterizer's ties, turned round by the flip |
+| `debug-depth` | 9% | shows the last bits of the depth |
+| `debug-tangents`, `debug-shadow-fill` | 6%, 1.5% | which of two surfaces in one plane wins |
+
+The debug views have their own allowance in `views.toml`. Other GPUs are
+not measured. On failure the script writes both pictures and the
+difference. They show game data: never commit them, nor upload them in
 CI.
 
-CI has no game data. It runs a synthetic scene like the spike's on
-Mesa's software Vulkan: stencil modes, blend modes, BC, copies.
+CI has no game data, so nothing compares pictures there yet. The way is a
+map of our own, drawn by both backends on Mesa's software drivers.
 
 ## 10. Risks
 
 | Risk | Sign | Answer |
 |---|---|---|
-| `Equal` depth fails between shaders | speckled surfaces | the same dot products and `@invariant`. Held in the spike; W3 checks it with the real translator output |
+| `Equal` depth fails between shaders | speckled surfaces | the same dot products and `@invariant`. They hold in the spike and in every view of the tests |
 | Interaction draws too slow through JS | CPU time in `wgpu*` | skip unchanged state; render bundles for static ones |
-| Pipeline built mid-game | hitches | build a map's pipelines at the end of the load |
+| Pipeline built mid-game | hitches | none measured. If they come: build a map's pipelines at the end of the load |
 | 484 MB in JS on small machines | tab killed | the Worker design in [7.3](#73-pack-files) |
 | wgpu-native breaks its API in a major version | build fails | pinned; all native-only calls are in `Device.cpp` |
 
@@ -937,5 +991,5 @@ with Vulkan. Not committed.
 | Asynchronous init and readback | no Asyncify, no JSPI |
 | 484 MB pack through `fread` | heap does not grow |
 
-Not checked: other GPUs and browsers, a native window, the CPU decode of
-BC, any real Doom 3 frame, and any comparison with GL.
+Not checked by the spike: other GPUs and browsers. The backend checked
+the rest.

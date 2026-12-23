@@ -87,12 +87,22 @@ node web/serve.mjs build/web-debug/www
   scripts/screenshots.py run /tmp/after --against /tmp/before
   ```
 
-  63 views in 20 s, `--binary` and `--backend` pick what draws,
+  65 views in 20 s, `--binary` and `--backend` pick what draws,
   `--max-delta` and `--max-percent` allow a difference. Look at the
   pictures in `/tmp/after/diff`: before, after, difference. They are game
   data, keep them out of git. New views go into
   `tests/screenshots/views.toml`, at the end of a session. Brightness and
   gamma are not in a screenshot.
+- `+set r_backend webgpu` draws with WebGPU. A change to either backend
+  compares the two, with the tolerance that was measured for them:
+
+  ```sh
+  scripts/screenshots.py run /tmp/gl --backend gl
+  scripts/screenshots.py run /tmp/webgpu --backend webgpu \
+  	--against /tmp/gl --max-delta 1 --max-percent 0.2
+  ```
+
+  An error of WebGPU ends a debug build and fails this script.
 - New source files go into the `CMakeLists.txt` of their directory.
 - `base.so` and `d3xp.so` have their own copy of `idlib` and its state.
 - A dedicated server announces itself on the internet unless

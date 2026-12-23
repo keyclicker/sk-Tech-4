@@ -1,0 +1,33 @@
+// What a mod may get wrong, for the session bad-data of views.toml
+
+gui/baddata/extra_mip
+{
+	{
+		map		textures/baddata/extra_mip
+	}
+}
+
+gui/baddata/no_size
+{
+	{
+		map		textures/baddata/no_size
+	}
+}
+
+gui/baddata/no_fragment_program
+{
+	{
+		vertexProgram	heatHaze.vfp
+		fragmentProgram	baddata_missing.vfp
+		fragmentMap		0	_white
+	}
+}
+
+gui/baddata/no_vertex_program
+{
+	{
+		vertexProgram	baddata_missing.vfp
+		fragmentProgram	heatHaze.vfp
+		fragmentMap		0	_white
+	}
+}
