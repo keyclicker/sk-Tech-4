@@ -34,6 +34,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #pragma once
 
+#include <memory>
+#include <vector>
+
 /*
 ==============================================================================
 
@@ -45,54 +48,57 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 struct aseFace_t {
 	int    vertexNum[3];
 	int    tVertexNum[3];
-	idVec3 faceNormal;
+	int    cVertexNum[3]; // -1 without a color
 	idVec3 vertexNormals[3];
-	byte   vertexColors[3][4];
 };
 
 struct aseMesh_t {
-	int timeValue;
+	// what the file says there is, the lists have what was really there
+	int numVertexes = 0;
+	int numTVertexes = 0;
+	int numCVertexes = 0;
+	int numFaces = 0;
+	int numTVFaces = 0;
 
-	int numVertexes;
-	int numTVertexes;
-	int numCVertexes;
-	int numFaces;
-	int numTVFaces;
-	int numCVFaces;
+	// applied to normals
+	idVec3 transform[3] = {
+		idVec3( 1.0f, 0.0f, 0.0f ),
+		idVec3( 0.0f, 1.0f, 0.0f ),
+		idVec3( 0.0f, 0.0f, 1.0f ),
+	};
 
-	idVec3 transform[4]; // applied to normals
+	bool normalsParsed = false;
 
-	bool       colorsParsed;
-	bool       normalsParsed;
-	idVec3    *vertexes;
-	idVec2    *tvertexes;
-	idVec3    *cvertexes;
-	aseFace_t *faces;
+	std::vector<idVec3>    vertexes;
+	std::vector<idVec2>    tvertexes;
+	std::vector<idVec3>    cvertexes;
+	std::vector<aseFace_t> faces;
 };
 
 struct aseMaterial_t {
-	char  name[128];
-	float uOffset,
-		vOffset; // max lets you offset by material without changing texCoords
-	float uTiling, vTiling; // multiply tex coords by this
-	float angle;            // in clockwise radians
+	idStr name;
+
+	// max lets you offset by material without changing texCoords
+	float uOffset = 0.0f;
+	float vOffset = 0.0f;
+
+	// multiply tex coords by this
+	float uTiling = 1.0f;
+	float vTiling = 1.0f;
+
+	float angle = 0.0f; // in clockwise radians
 };
 
 struct aseObject_t {
-	char name[128];
-	int  materialRef;
-
+	int       materialRef = 0;
 	aseMesh_t mesh;
-
-	// frames are only present with animations
-	idList<aseMesh_t *> frames; // aseMesh_t
 };
 
 struct aseModel_t {
-	ID_TIME_T               timeStamp;
-	idList<aseMaterial_t *> materials;
-	idList<aseObject_t *>   objects;
+	ID_TIME_T                  timeStamp = 0;
+	std::vector<aseMaterial_t> materials;
+	std::vector<aseObject_t>   objects;
 };
 
-aseModel_t *ASE_Load( const char *fileName );
-void ASE_Free( aseModel_t *ase );
+// null, with a warning, when there is no such file or it is damaged
+std::unique_ptr<aseModel_t> ASE_Load( const char *fileName );

@@ -36,6 +36,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "Model_ase.h"
 
+#include <algorithm>
+#include <iterator>
+#include <utility>
+
 /*
 ======================================================================
 
@@ -47,703 +51,479 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ======================================================================
 */
 
-#define VERBOSE( x )          \
-	{                         \
-		if ( ase.verbose ) {  \
-			common->Printf x; \
-		}                     \
-	}
+class idASEParser {
+public:
+	idASEParser( const char *buffer, int length );
 
-// working variables used during parsing
-struct ase_t {
-	const char *buffer;
+	// throws idException when the file makes no sense
+	std::unique_ptr<aseModel_t> Parse();
+
+private:
+	using keyParser_t = void ( idASEParser::* )();
+
 	const char *curpos;
-	int         len;
+	const char *end;
 	char        token[1024];
 
-	bool verbose;
+	std::unique_ptr<aseModel_t> model;
+	int                         currentFace;
 
-	aseModel_t    *model;
-	aseObject_t   *currentObject;
-	aseMesh_t     *currentMesh;
-	aseMaterial_t *currentMaterial;
-	int            currentFace;
-	int            currentVertex;
+	// the one that is being read
+	aseMaterial_t &Material() { return model->materials.back(); }
+	aseObject_t &Object() { return model->objects.back(); }
+	aseMesh_t &Mesh() { return Object().mesh; }
+	aseFace_t &NextFace();
+
+	bool Is( const char *key ) const { return !strcmp( token, key ); }
+
+	bool GetToken( bool restOfLine );
+	void SkipRestOfLine() { GetToken( true ); }
+	int GetInt();
+	int GetCount();
+	float GetFloat();
+	idVec3 GetVec3();
+	idVec3 GetNormal();
+
+	void ParseBracedBlock( keyParser_t parser );
+	void SkipBracedBlock();
+
+	void KeyMapDiffuse();
+	void KeyMaterial();
+	void KeyMaterialList();
+	void KeyNodeTM();
+	void KeyVertexList();
+	void KeyFaceList();
+	void KeyTVertList();
+	void KeyTFaceList();
+	void KeyCVertList();
+	void KeyCFaceList();
+	void KeyNormals();
+	void KeyMesh();
+	void KeyGeomObject();
+	void KeyGroup();
+
+	void ParseGeomObject();
 };
 
-static ase_t ase;
-
-static aseMesh_t *ASE_GetCurrentMesh() {
-	return ase.currentMesh;
+/*
+=================
+ASE_Error
+=================
+*/
+[[noreturn]] static void ASE_Error( const char *text ) {
+	throw idException( text );
 }
 
-static int CharIsTokenDelimiter( int ch ) {
-	if ( ch <= 32 ) {
-		return 1;
-	}
-	return 0;
+/*
+=================
+idASEParser::idASEParser
+=================
+*/
+idASEParser::idASEParser( const char *buffer, int length )
+	: curpos( buffer ), end( buffer + length ), currentFace( 0 ) {
+	token[0] = '\0';
 }
 
-static int ASE_GetToken( bool restOfLine ) {
-	int i = 0;
+/*
+=================
+IsTokenDelimiter
 
-	if ( ase.buffer == nullptr ) {
-		return 0;
-	}
+A char past ASCII is one too, whatever the sign of char is
+=================
+*/
+static bool IsTokenDelimiter( char ch ) {
+	return static_cast<signed char>( ch ) <= ' ';
+}
 
-	if ( ( ase.curpos - ase.buffer ) == ase.len ) {
-		return 0;
+/*
+=================
+idASEParser::GetToken
+
+What doesn't fit into the token is dropped
+=================
+*/
+bool idASEParser::GetToken( bool restOfLine ) {
+	int length = 0;
+
+	token[0] = '\0';
+	if ( curpos == end ) {
+		return false;
 	}
 
 	// skip over crap
-	while (
-		( ( ase.curpos - ase.buffer ) < ase.len ) && ( *ase.curpos <= 32 ) ) {
-		ase.curpos++;
+	while ( curpos < end && IsTokenDelimiter( *curpos ) ) {
+		curpos++;
 	}
 
-	while ( ( ase.curpos - ase.buffer ) < ase.len ) {
-		ase.token[i] = *ase.curpos;
+	while ( curpos < end ) {
+		const char ch = *curpos++;
 
-		ase.curpos++;
-		i++;
-
-		if ( ( CharIsTokenDelimiter( ase.token[i - 1] ) && !restOfLine )
-			|| ( ( ase.token[i - 1] == '\n' )
-				|| ( ase.token[i - 1] == '\r' ) ) ) {
-			ase.token[i - 1] = 0;
+		if ( ch == '\n' || ch == '\r'
+			|| ( !restOfLine && IsTokenDelimiter( ch ) ) ) {
 			break;
 		}
-	}
-
-	ase.token[i] = 0;
-
-	return 1;
-}
-
-static void ASE_ParseBracedBlock( void ( *parser )( const char *token ) ) {
-	int indent = 0;
-
-	while ( ASE_GetToken( false ) ) {
-		if ( !strcmp( ase.token, "{" ) ) {
-			indent++;
-		} else if ( !strcmp( ase.token, "}" ) ) {
-			--indent;
-			if ( indent == 0 ) {
-				break;
-			} else if ( indent < 0 ) {
-				common->Error( "Unexpected '}'" );
-			}
-		} else {
-			if ( parser ) {
-				parser( ase.token );
-			}
+		if ( length < static_cast<int>( sizeof( token ) ) - 1 ) {
+			token[length++] = ch;
 		}
 	}
+
+	token[length] = '\0';
+	return true;
 }
 
-static void ASE_SkipEnclosingBraces() {
+int idASEParser::GetInt() {
+	GetToken( false );
+	return atoi( token );
+}
+
+float idASEParser::GetFloat() {
+	GetToken( false );
+	return atof( token );
+}
+
+idVec3 idASEParser::GetVec3() {
+	const float x = GetFloat();
+	const float y = GetFloat();
+	const float z = GetFloat();
+
+	return idVec3( x, y, z );
+}
+
+/*
+=================
+idASEParser::GetCount
+
+Everything that is counted takes some text, which keeps a damaged count from
+asking for all the memory
+=================
+*/
+int idASEParser::GetCount() {
+	const int count = GetInt();
+	if ( count < 0 || count > end - curpos ) {
+		ASE_Error( va( "bad count %i", count ) );
+	}
+	return count;
+}
+
+/*
+=================
+idASEParser::GetNormal
+
+The normals are in the space of the object
+=================
+*/
+idVec3 idASEParser::GetNormal() {
+	const idVec3  n = GetVec3();
+	const idVec3 *transform = Mesh().transform;
+
+	idVec3 normal =
+		n[0] * transform[0] + n[1] * transform[1] + n[2] * transform[2];
+	normal.Normalize();
+	return normal;
+}
+
+/*
+=================
+idASEParser::NextFace
+=================
+*/
+aseFace_t &idASEParser::NextFace() {
+	std::vector<aseFace_t> &faces = Mesh().faces;
+	if ( currentFace >= static_cast<int>( faces.size() ) ) {
+		ASE_Error( "more face data than faces" );
+	}
+	return faces[currentFace++];
+}
+
+/*
+=================
+idASEParser::ParseBracedBlock
+
+Calls the parser for every token that is no brace
+=================
+*/
+void idASEParser::ParseBracedBlock( keyParser_t parser ) {
 	int indent = 0;
 
-	while ( ASE_GetToken( false ) ) {
-		if ( !strcmp( ase.token, "{" ) ) {
+	while ( GetToken( false ) ) {
+		if ( Is( "{" ) ) {
 			indent++;
-		} else if ( !strcmp( ase.token, "}" ) ) {
+		} else if ( Is( "}" ) ) {
 			indent--;
 			if ( indent == 0 ) {
 				break;
 			} else if ( indent < 0 ) {
-				common->Error( "Unexpected '}'" );
+				ASE_Error( "unexpected '}'" );
 			}
+		} else if ( parser ) {
+			( this->*parser )();
 		}
 	}
 }
 
-static void ASE_SkipRestOfLine() {
-	ASE_GetToken( true );
+void idASEParser::SkipBracedBlock() {
+	ParseBracedBlock( nullptr );
 }
 
-static void ASE_KeyMAP_DIFFUSE( const char *token ) {
-	aseMaterial_t *material;
-
-	if ( !strcmp( token, "*BITMAP" ) ) {
-		idStr qpath;
-		idStr matname;
-
-		ASE_GetToken( false );
+void idASEParser::KeyMapDiffuse() {
+	if ( Is( "*BITMAP" ) ) {
+		GetToken( false );
 
 		// remove the quotes
-		char *s = strstr( ase.token + 1, "\"" );
-		if ( s ) {
-			*s = 0;
+		idStr bitmap = token[0] ? token + 1 : "";
+		if ( const int quote = bitmap.Find( '"' ); quote != -1 ) {
+			bitmap.CapLength( quote );
 		}
-		matname = ase.token + 1;
 
 		// convert the 3DSMax material pathname to a qpath
-		matname.BackSlashesToSlashes();
-		qpath = fileSystem->OSPathToRelativePath( matname );
-		idStr::Copynz( ase.currentMaterial->name, qpath,
-			sizeof( ase.currentMaterial->name ) );
-	} else if ( !strcmp( token, "*UVW_U_OFFSET" ) ) {
-		material = ase.model->materials[ase.model->materials.Num() - 1];
-		ASE_GetToken( false );
-		material->uOffset = atof( ase.token );
-	} else if ( !strcmp( token, "*UVW_V_OFFSET" ) ) {
-		material = ase.model->materials[ase.model->materials.Num() - 1];
-		ASE_GetToken( false );
-		material->vOffset = atof( ase.token );
-	} else if ( !strcmp( token, "*UVW_U_TILING" ) ) {
-		material = ase.model->materials[ase.model->materials.Num() - 1];
-		ASE_GetToken( false );
-		material->uTiling = atof( ase.token );
-	} else if ( !strcmp( token, "*UVW_V_TILING" ) ) {
-		material = ase.model->materials[ase.model->materials.Num() - 1];
-		ASE_GetToken( false );
-		material->vTiling = atof( ase.token );
-	} else if ( !strcmp( token, "*UVW_ANGLE" ) ) {
-		material = ase.model->materials[ase.model->materials.Num() - 1];
-		ASE_GetToken( false );
-		material->angle = atof( ase.token );
-	} else {
+		bitmap.BackSlashesToSlashes();
+		Material().name = fileSystem->OSPathToRelativePath( bitmap );
+	} else if ( Is( "*UVW_U_OFFSET" ) ) {
+		Material().uOffset = GetFloat();
+	} else if ( Is( "*UVW_V_OFFSET" ) ) {
+		Material().vOffset = GetFloat();
+	} else if ( Is( "*UVW_U_TILING" ) ) {
+		Material().uTiling = GetFloat();
+	} else if ( Is( "*UVW_V_TILING" ) ) {
+		Material().vTiling = GetFloat();
+	} else if ( Is( "*UVW_ANGLE" ) ) {
+		Material().angle = GetFloat();
 	}
 }
 
-static void ASE_KeyMATERIAL( const char *token ) {
-	if ( !strcmp( token, "*MAP_DIFFUSE" ) ) {
-		ASE_ParseBracedBlock( ASE_KeyMAP_DIFFUSE );
-	} else {
+void idASEParser::KeyMaterial() {
+	if ( Is( "*MAP_DIFFUSE" ) ) {
+		ParseBracedBlock( &idASEParser::KeyMapDiffuse );
 	}
 }
 
-static void ASE_KeyMATERIAL_LIST( const char *token ) {
-	if ( !strcmp( token, "*MATERIAL_COUNT" ) ) {
-		ASE_GetToken( false );
-		VERBOSE( ( "..num materials: %s\n", ase.token ) );
-	} else if ( !strcmp( token, "*MATERIAL" ) ) {
-		VERBOSE( ( "..material %d\n", ase.model->materials.Num() ) );
-
-		ase.currentMaterial =
-			(aseMaterial_t *)Mem_Alloc( sizeof( aseMaterial_t ) );
-		memset( ase.currentMaterial, 0, sizeof( aseMaterial_t ) );
-		ase.currentMaterial->uTiling = 1;
-		ase.currentMaterial->vTiling = 1;
-		ase.model->materials.Append( ase.currentMaterial );
-
-		ASE_ParseBracedBlock( ASE_KeyMATERIAL );
+void idASEParser::KeyMaterialList() {
+	if ( Is( "*MATERIAL" ) ) {
+		model->materials.emplace_back();
+		ParseBracedBlock( &idASEParser::KeyMaterial );
 	}
 }
 
-static void ASE_KeyNODE_TM( const char *token ) {
-	int i;
-
-	if ( !strcmp( token, "*TM_ROW0" ) ) {
-		for ( i = 0; i < 3; i++ ) {
-			ASE_GetToken( false );
-			ase.currentObject->mesh.transform[0][i] = atof( ase.token );
-		}
-	} else if ( !strcmp( token, "*TM_ROW1" ) ) {
-		for ( i = 0; i < 3; i++ ) {
-			ASE_GetToken( false );
-			ase.currentObject->mesh.transform[1][i] = atof( ase.token );
-		}
-	} else if ( !strcmp( token, "*TM_ROW2" ) ) {
-		for ( i = 0; i < 3; i++ ) {
-			ASE_GetToken( false );
-			ase.currentObject->mesh.transform[2][i] = atof( ase.token );
-		}
-	} else if ( !strcmp( token, "*TM_ROW3" ) ) {
-		for ( i = 0; i < 3; i++ ) {
-			ASE_GetToken( false );
-			ase.currentObject->mesh.transform[3][i] = atof( ase.token );
-		}
+void idASEParser::KeyNodeTM() {
+	if ( Is( "*TM_ROW0" ) ) {
+		Mesh().transform[0] = GetVec3();
+	} else if ( Is( "*TM_ROW1" ) ) {
+		Mesh().transform[1] = GetVec3();
+	} else if ( Is( "*TM_ROW2" ) ) {
+		Mesh().transform[2] = GetVec3();
 	}
 }
 
-static void ASE_KeyMESH_VERTEX_LIST( const char *token ) {
-	aseMesh_t *pMesh = ASE_GetCurrentMesh();
+void idASEParser::KeyVertexList() {
+	if ( !Is( "*MESH_VERTEX" ) ) {
+		ASE_Error( va( "unknown token '%s' in MESH_VERTEX_LIST", token ) );
+	}
 
-	if ( !strcmp( token, "*MESH_VERTEX" ) ) {
-		ASE_GetToken( false ); // skip number
+	GetToken( false ); // skip number
+	Mesh().vertexes.push_back( GetVec3() );
+}
 
-		ASE_GetToken( false );
-		pMesh->vertexes[ase.currentVertex].x = atof( ase.token );
+void idASEParser::KeyFaceList() {
+	if ( !Is( "*MESH_FACE" ) ) {
+		ASE_Error( va( "unknown token '%s' in MESH_FACE_LIST", token ) );
+	}
 
-		ASE_GetToken( false );
-		pMesh->vertexes[ase.currentVertex].y = atof( ase.token );
+	aseFace_t face = {};
 
-		ASE_GetToken( false );
-		pMesh->vertexes[ase.currentVertex].z = atof( ase.token );
+	GetToken( false ); // skip face number
 
-		ase.currentVertex++;
+	// we are flipping the order here to change the front/back facing
+	// from 3DS to our standard (clockwise facing out)
+	for ( int vertex : { 0, 2, 1 } ) {
+		GetToken( false ); // skip label
+		face.vertexNum[vertex] = GetInt();
+		face.vertexNormals[vertex].Zero();
+		face.cVertexNum[vertex] = -1;
+	}
 
-		if ( ase.currentVertex > pMesh->numVertexes ) {
-			common->Error( "ase.currentVertex >= pMesh->numVertexes" );
-		}
-	} else {
-		common->Error(
-			"Unknown token '%s' while parsing MESH_VERTEX_LIST", token );
+	// the material id and smoothing groups
+	SkipRestOfLine();
+
+	Mesh().faces.push_back( face );
+}
+
+void idASEParser::KeyTFaceList() {
+	if ( !Is( "*MESH_TFACE" ) ) {
+		ASE_Error( va( "unknown token '%s' in MESH_TFACELIST", token ) );
+	}
+
+	aseFace_t &face = NextFace();
+
+	GetToken( false ); // skip face number
+	for ( int vertex : { 0, 2, 1 } ) {
+		face.tVertexNum[vertex] = GetInt();
 	}
 }
 
-static void ASE_KeyMESH_FACE_LIST( const char *token ) {
-	aseMesh_t *pMesh = ASE_GetCurrentMesh();
+void idASEParser::KeyCFaceList() {
+	if ( !Is( "*MESH_CFACE" ) ) {
+		ASE_Error( va( "unknown token '%s' in MESH_CFACELIST", token ) );
+	}
 
-	if ( !strcmp( token, "*MESH_FACE" ) ) {
-		ASE_GetToken( false ); // skip face number
+	aseFace_t &face = NextFace();
 
-		// we are flipping the order here to change the front/back facing
-		// from 3DS to our standard (clockwise facing out)
-		ASE_GetToken( false ); // skip label
-		ASE_GetToken( false ); // first vertex
-		pMesh->faces[ase.currentFace].vertexNum[0] = atoi( ase.token );
-
-		ASE_GetToken( false ); // skip label
-		ASE_GetToken( false ); // second vertex
-		pMesh->faces[ase.currentFace].vertexNum[2] = atoi( ase.token );
-
-		ASE_GetToken( false ); // skip label
-		ASE_GetToken( false ); // third vertex
-		pMesh->faces[ase.currentFace].vertexNum[1] = atoi( ase.token );
-
-		ASE_GetToken( true );
-
-		// we could parse material id and smoothing groups here
-		/*
-		        if ( ( p = strstr( ase.token, "*MESH_MTLID" ) ) != 0 )
-		        {
-		            p += strlen( "*MESH_MTLID" ) + 1;
-		            mtlID = atoi( p );
-		        }
-		        else
-		        {
-		            common->Error( "No *MESH_MTLID found for face!" );
-		        }
-		*/
-
-		ase.currentFace++;
-	} else {
-		common->Error(
-			"Unknown token '%s' while parsing MESH_FACE_LIST", token );
+	GetToken( false ); // skip face number
+	for ( int vertex : { 0, 2, 1 } ) {
+		face.cVertexNum[vertex] = GetInt();
 	}
 }
 
-static void ASE_KeyTFACE_LIST( const char *token ) {
-	aseMesh_t *pMesh = ASE_GetCurrentMesh();
+void idASEParser::KeyTVertList() {
+	if ( !Is( "*MESH_TVERT" ) ) {
+		ASE_Error( va( "unknown token '%s' in MESH_TVERTLIST", token ) );
+	}
 
-	if ( !strcmp( token, "*MESH_TFACE" ) ) {
-		int a, b, c;
+	GetToken( false ); // skip number
+	const float u = GetFloat();
 
-		ASE_GetToken( false );
+	// our OpenGL second texture axis is inverted from MAX's sense
+	GetToken( false );
+	const float v = 1.0 - atof( token );
 
-		ASE_GetToken( false );
-		a = atoi( ase.token );
-		ASE_GetToken( false );
-		c = atoi( ase.token );
-		ASE_GetToken( false );
-		b = atoi( ase.token );
+	GetToken( false ); // skip w
+	Mesh().tvertexes.emplace_back( u, v );
+}
 
-		pMesh->faces[ase.currentFace].tVertexNum[0] = a;
-		pMesh->faces[ase.currentFace].tVertexNum[1] = b;
-		pMesh->faces[ase.currentFace].tVertexNum[2] = c;
+void idASEParser::KeyCVertList() {
+	if ( !Is( "*MESH_VERTCOL" ) ) {
+		ASE_Error( va( "unknown token '%s' in MESH_CVERTLIST", token ) );
+	}
 
-		ase.currentFace++;
-	} else {
-		common->Error( "Unknown token '%s' in MESH_TFACE", token );
+	GetToken( false ); // skip number
+	Mesh().cvertexes.push_back( GetVec3() );
+}
+
+void idASEParser::KeyNormals() {
+	aseMesh_t &mesh = Mesh();
+
+	if ( Is( "*MESH_FACENORMAL" ) ) {
+		if ( GetInt() != currentFace ) {
+			ASE_Error( "MESH_NORMALS has the faces in another order" );
+		}
+
+		NextFace();
+		GetVec3();
+		mesh.normalsParsed = true;
+	} else if ( Is( "*MESH_VERTEXNORMAL" ) ) {
+		if ( currentFace == 0 ) {
+			ASE_Error( "MESH_VERTEXNORMAL before a MESH_FACENORMAL" );
+		}
+
+		aseFace_t &face = mesh.faces[currentFace - 1];
+		const int  num = GetInt();
+		const int *corner =
+			std::find( face.vertexNum, std::end( face.vertexNum ), num );
+		if ( corner == std::end( face.vertexNum ) ) {
+			ASE_Error( "MESH_NORMALS vertex index doesn't match face" );
+		}
+
+		face.vertexNormals[corner - face.vertexNum] = GetNormal();
 	}
 }
 
-static void ASE_KeyCFACE_LIST( const char *token ) {
-	aseMesh_t *pMesh = ASE_GetCurrentMesh();
+void idASEParser::KeyMesh() {
+	aseMesh_t &mesh = Mesh();
 
-	if ( !strcmp( token, "*MESH_CFACE" ) ) {
-		ASE_GetToken( false );
-
-		for ( int i = 0; i < 3; i++ ) {
-			ASE_GetToken( false );
-			int a = atoi( ase.token );
-
-			// we flip the vertex order to change the face direction to our
-			// style
-			static int remap[3] = { 0, 2, 1 };
-			pMesh->faces[ase.currentFace].vertexColors[remap[i]][0] =
-				pMesh->cvertexes[a][0] * 255;
-			pMesh->faces[ase.currentFace].vertexColors[remap[i]][1] =
-				pMesh->cvertexes[a][1] * 255;
-			pMesh->faces[ase.currentFace].vertexColors[remap[i]][2] =
-				pMesh->cvertexes[a][2] * 255;
-			pMesh->faces[ase.currentFace].vertexColors[remap[i]][3] = 255;
+	if ( Is( "*MESH_NUMVERTEX" ) ) {
+		mesh.numVertexes = GetCount();
+	} else if ( Is( "*MESH_NUMTVERTEX" ) ) {
+		mesh.numTVertexes = GetCount();
+	} else if ( Is( "*MESH_NUMCVERTEX" ) ) {
+		mesh.numCVertexes = GetCount();
+	} else if ( Is( "*MESH_NUMFACES" ) ) {
+		mesh.numFaces = GetCount();
+	} else if ( Is( "*MESH_NUMTVFACES" ) ) {
+		mesh.numTVFaces = GetCount();
+		if ( mesh.numTVFaces != mesh.numFaces ) {
+			ASE_Error( "MESH_NUMTVFACES != MESH_NUMFACES" );
 		}
-
-		ase.currentFace++;
-	} else {
-		common->Error( "Unknown token '%s' in MESH_CFACE", token );
+	} else if ( Is( "*MESH_VERTEX_LIST" ) ) {
+		mesh.vertexes.clear();
+		mesh.vertexes.reserve( mesh.numVertexes );
+		ParseBracedBlock( &idASEParser::KeyVertexList );
+	} else if ( Is( "*MESH_TVERTLIST" ) ) {
+		mesh.tvertexes.clear();
+		mesh.tvertexes.reserve( mesh.numTVertexes );
+		ParseBracedBlock( &idASEParser::KeyTVertList );
+	} else if ( Is( "*MESH_CVERTLIST" ) ) {
+		mesh.cvertexes.clear();
+		mesh.cvertexes.reserve( mesh.numCVertexes );
+		ParseBracedBlock( &idASEParser::KeyCVertList );
+	} else if ( Is( "*MESH_FACE_LIST" ) ) {
+		mesh.faces.clear();
+		mesh.faces.reserve( mesh.numFaces );
+		ParseBracedBlock( &idASEParser::KeyFaceList );
+	} else if ( Is( "*MESH_TFACELIST" ) ) {
+		currentFace = 0;
+		ParseBracedBlock( &idASEParser::KeyTFaceList );
+	} else if ( Is( "*MESH_CFACELIST" ) ) {
+		currentFace = 0;
+		ParseBracedBlock( &idASEParser::KeyCFaceList );
+	} else if ( Is( "*MESH_NORMALS" ) ) {
+		currentFace = 0;
+		ParseBracedBlock( &idASEParser::KeyNormals );
 	}
 }
 
-static void ASE_KeyMESH_TVERTLIST( const char *token ) {
-	aseMesh_t *pMesh = ASE_GetCurrentMesh();
-
-	if ( !strcmp( token, "*MESH_TVERT" ) ) {
-		char u[80], v[80], w[80];
-
-		ASE_GetToken( false );
-
-		ASE_GetToken( false );
-		strcpy( u, ase.token );
-
-		ASE_GetToken( false );
-		strcpy( v, ase.token );
-
-		ASE_GetToken( false );
-		strcpy( w, ase.token );
-
-		pMesh->tvertexes[ase.currentVertex].x = atof( u );
-		// our OpenGL second texture axis is inverted from MAX's sense
-		pMesh->tvertexes[ase.currentVertex].y = 1.0f - atof( v );
-
-		ase.currentVertex++;
-
-		if ( ase.currentVertex > pMesh->numTVertexes ) {
-			common->Error( "ase.currentVertex > pMesh->numTVertexes" );
-		}
-	} else {
-		common->Error(
-			"Unknown token '%s' while parsing MESH_TVERTLIST", token );
+void idASEParser::KeyGeomObject() {
+	if ( Is( "*NODE_NAME" ) || Is( "*NODE_PARENT" ) || Is( "*PROP_MOTIONBLUR" )
+		|| Is( "*PROP_CASTSHADOW" ) || Is( "*PROP_RECVSHADOW" ) ) {
+		SkipRestOfLine();
+	} else if ( Is( "*NODE_TM" ) || Is( "*TM_ANIMATION" ) ) {
+		ParseBracedBlock( &idASEParser::KeyNodeTM );
+	} else if ( Is( "*MESH" ) ) {
+		ParseBracedBlock( &idASEParser::KeyMesh );
+	} else if ( Is( "*MATERIAL_REF" ) ) {
+		Object().materialRef = GetInt();
+	} else if ( Is( "*MESH_ANIMATION" ) ) {
+		// a mesh for every frame, nothing here is animated with them
+		SkipBracedBlock();
 	}
 }
 
-static void ASE_KeyMESH_CVERTLIST( const char *token ) {
-	aseMesh_t *pMesh = ASE_GetCurrentMesh();
-
-	pMesh->colorsParsed = true;
-
-	if ( !strcmp( token, "*MESH_VERTCOL" ) ) {
-		ASE_GetToken( false );
-
-		ASE_GetToken( false );
-		pMesh->cvertexes[ase.currentVertex][0] = atof( token );
-
-		ASE_GetToken( false );
-		pMesh->cvertexes[ase.currentVertex][1] = atof( token );
-
-		ASE_GetToken( false );
-		pMesh->cvertexes[ase.currentVertex][2] = atof( token );
-
-		ase.currentVertex++;
-
-		if ( ase.currentVertex > pMesh->numCVertexes ) {
-			common->Error( "ase.currentVertex > pMesh->numCVertexes" );
-		}
-	} else {
-		common->Error(
-			"Unknown token '%s' while parsing MESH_CVERTLIST", token );
-	}
+void idASEParser::ParseGeomObject() {
+	model->objects.emplace_back();
+	ParseBracedBlock( &idASEParser::KeyGeomObject );
 }
 
-static void ASE_KeyMESH_NORMALS( const char *token ) {
-	aseMesh_t *pMesh = ASE_GetCurrentMesh();
-	aseFace_t *f;
-	idVec3     n;
-
-	pMesh->normalsParsed = true;
-	f = &pMesh->faces[ase.currentFace];
-
-	if ( !strcmp( token, "*MESH_FACENORMAL" ) ) {
-		int num;
-
-		ASE_GetToken( false );
-		num = atoi( ase.token );
-
-		if ( num >= pMesh->numFaces || num < 0 ) {
-			common->Error( "MESH_NORMALS face index out of range: %i", num );
-		}
-
-		if ( num != ase.currentFace ) {
-			common->Error( "MESH_NORMALS face index != currentFace" );
-		}
-
-		ASE_GetToken( false );
-		n[0] = atof( ase.token );
-		ASE_GetToken( false );
-		n[1] = atof( ase.token );
-		ASE_GetToken( false );
-		n[2] = atof( ase.token );
-
-		f->faceNormal[0] = n[0] * pMesh->transform[0][0]
-			+ n[1] * pMesh->transform[1][0] + n[2] * pMesh->transform[2][0];
-		f->faceNormal[1] = n[0] * pMesh->transform[0][1]
-			+ n[1] * pMesh->transform[1][1] + n[2] * pMesh->transform[2][1];
-		f->faceNormal[2] = n[0] * pMesh->transform[0][2]
-			+ n[1] * pMesh->transform[1][2] + n[2] * pMesh->transform[2][2];
-
-		f->faceNormal.Normalize();
-
-		ase.currentFace++;
-	} else if ( !strcmp( token, "*MESH_VERTEXNORMAL" ) ) {
-		int num;
-		int v;
-
-		ASE_GetToken( false );
-		num = atoi( ase.token );
-
-		if ( num >= pMesh->numVertexes || num < 0 ) {
-			common->Error( "MESH_NORMALS vertex index out of range: %i", num );
-		}
-
-		f = &pMesh->faces[ase.currentFace - 1];
-
-		for ( v = 0; v < 3; v++ ) {
-			if ( num == f->vertexNum[v] ) {
-				break;
-			}
-		}
-
-		if ( v == 3 ) {
-			common->Error( "MESH_NORMALS vertex index doesn't match face" );
-		}
-
-		ASE_GetToken( false );
-		n[0] = atof( ase.token );
-		ASE_GetToken( false );
-		n[1] = atof( ase.token );
-		ASE_GetToken( false );
-		n[2] = atof( ase.token );
-
-		f->vertexNormals[v][0] = n[0] * pMesh->transform[0][0]
-			+ n[1] * pMesh->transform[1][0] + n[2] * pMesh->transform[2][0];
-		f->vertexNormals[v][1] = n[0] * pMesh->transform[0][1]
-			+ n[1] * pMesh->transform[1][1] + n[2] * pMesh->transform[2][1];
-		f->vertexNormals[v][2] = n[0] * pMesh->transform[0][2]
-			+ n[1] * pMesh->transform[1][2] + n[2] * pMesh->transform[2][2];
-
-		f->vertexNormals[v].Normalize();
-	}
-}
-
-static void ASE_KeyMESH( const char *token ) {
-	aseMesh_t *pMesh = ASE_GetCurrentMesh();
-
-	if ( !strcmp( token, "*TIMEVALUE" ) ) {
-		ASE_GetToken( false );
-
-		pMesh->timeValue = atoi( ase.token );
-		VERBOSE( ( ".....timevalue: %d\n", pMesh->timeValue ) );
-	} else if ( !strcmp( token, "*MESH_NUMVERTEX" ) ) {
-		ASE_GetToken( false );
-
-		pMesh->numVertexes = atoi( ase.token );
-		VERBOSE( ( ".....num vertexes: %d\n", pMesh->numVertexes ) );
-	} else if ( !strcmp( token, "*MESH_NUMTVERTEX" ) ) {
-		ASE_GetToken( false );
-
-		pMesh->numTVertexes = atoi( ase.token );
-		VERBOSE( ( ".....num tvertexes: %d\n", pMesh->numTVertexes ) );
-	} else if ( !strcmp( token, "*MESH_NUMCVERTEX" ) ) {
-		ASE_GetToken( false );
-
-		pMesh->numCVertexes = atoi( ase.token );
-		VERBOSE( ( ".....num cvertexes: %d\n", pMesh->numCVertexes ) );
-	} else if ( !strcmp( token, "*MESH_NUMFACES" ) ) {
-		ASE_GetToken( false );
-
-		pMesh->numFaces = atoi( ase.token );
-		VERBOSE( ( ".....num faces: %d\n", pMesh->numFaces ) );
-	} else if ( !strcmp( token, "*MESH_NUMTVFACES" ) ) {
-		ASE_GetToken( false );
-
-		pMesh->numTVFaces = atoi( ase.token );
-		VERBOSE( ( ".....num tvfaces: %d\n", pMesh->numTVFaces ) );
-
-		if ( pMesh->numTVFaces != pMesh->numFaces ) {
-			common->Error( "MESH_NUMTVFACES != MESH_NUMFACES" );
-		}
-	} else if ( !strcmp( token, "*MESH_NUMCVFACES" ) ) {
-		ASE_GetToken( false );
-
-		pMesh->numCVFaces = atoi( ase.token );
-		VERBOSE( ( ".....num cvfaces: %d\n", pMesh->numCVFaces ) );
-
-		if ( pMesh->numTVFaces != pMesh->numFaces ) {
-			common->Error( "MESH_NUMCVFACES != MESH_NUMFACES" );
-		}
-	} else if ( !strcmp( token, "*MESH_VERTEX_LIST" ) ) {
-		pMesh->vertexes =
-			(idVec3 *)Mem_Alloc( sizeof( idVec3 ) * pMesh->numVertexes );
-		ase.currentVertex = 0;
-		VERBOSE( ( ".....parsing MESH_VERTEX_LIST\n" ) );
-		ASE_ParseBracedBlock( ASE_KeyMESH_VERTEX_LIST );
-	} else if ( !strcmp( token, "*MESH_TVERTLIST" ) ) {
-		ase.currentVertex = 0;
-		pMesh->tvertexes =
-			(idVec2 *)Mem_Alloc( sizeof( idVec2 ) * pMesh->numTVertexes );
-		VERBOSE( ( ".....parsing MESH_TVERTLIST\n" ) );
-		ASE_ParseBracedBlock( ASE_KeyMESH_TVERTLIST );
-	} else if ( !strcmp( token, "*MESH_CVERTLIST" ) ) {
-		ase.currentVertex = 0;
-		pMesh->cvertexes =
-			(idVec3 *)Mem_Alloc( sizeof( idVec3 ) * pMesh->numCVertexes );
-		VERBOSE( ( ".....parsing MESH_CVERTLIST\n" ) );
-		ASE_ParseBracedBlock( ASE_KeyMESH_CVERTLIST );
-	} else if ( !strcmp( token, "*MESH_FACE_LIST" ) ) {
-		pMesh->faces =
-			(aseFace_t *)Mem_Alloc( sizeof( aseFace_t ) * pMesh->numFaces );
-		ase.currentFace = 0;
-		VERBOSE( ( ".....parsing MESH_FACE_LIST\n" ) );
-		ASE_ParseBracedBlock( ASE_KeyMESH_FACE_LIST );
-	} else if ( !strcmp( token, "*MESH_TFACELIST" ) ) {
-		if ( !pMesh->faces ) {
-			common->Error( "*MESH_TFACELIST before *MESH_FACE_LIST" );
-		}
-		ase.currentFace = 0;
-		VERBOSE( ( ".....parsing MESH_TFACE_LIST\n" ) );
-		ASE_ParseBracedBlock( ASE_KeyTFACE_LIST );
-	} else if ( !strcmp( token, "*MESH_CFACELIST" ) ) {
-		if ( !pMesh->faces ) {
-			common->Error( "*MESH_CFACELIST before *MESH_FACE_LIST" );
-		}
-		ase.currentFace = 0;
-		VERBOSE( ( ".....parsing MESH_CFACE_LIST\n" ) );
-		ASE_ParseBracedBlock( ASE_KeyCFACE_LIST );
-	} else if ( !strcmp( token, "*MESH_NORMALS" ) ) {
-		if ( !pMesh->faces ) {
-			common->Warning( "*MESH_NORMALS before *MESH_FACE_LIST" );
-		}
-		ase.currentFace = 0;
-		VERBOSE( ( ".....parsing MESH_NORMALS\n" ) );
-		ASE_ParseBracedBlock( ASE_KeyMESH_NORMALS );
-	}
-}
-
-static void ASE_KeyMESH_ANIMATION( const char *token ) {
-	aseMesh_t *mesh;
-
-	// loads a single animation frame
-	if ( !strcmp( token, "*MESH" ) ) {
-		VERBOSE( ( "...found MESH\n" ) );
-
-		mesh = (aseMesh_t *)Mem_Alloc( sizeof( aseMesh_t ) );
-		memset( mesh, 0, sizeof( aseMesh_t ) );
-		ase.currentMesh = mesh;
-
-		ase.currentObject->frames.Append( mesh );
-
-		ASE_ParseBracedBlock( ASE_KeyMESH );
-	} else {
-		common->Error(
-			"Unknown token '%s' while parsing MESH_ANIMATION", token );
-	}
-}
-
-static void ASE_KeyGEOMOBJECT( const char *token ) {
-	aseObject_t *object;
-
-	object = ase.currentObject;
-
-	if ( !strcmp( token, "*NODE_NAME" ) ) {
-		ASE_GetToken( true );
-		VERBOSE( ( " %s\n", ase.token ) );
-		idStr::Copynz( object->name, ase.token, sizeof( object->name ) );
-	} else if ( !strcmp( token, "*NODE_PARENT" ) ) {
-		ASE_SkipRestOfLine();
-	}
-	// ignore unused data blocks
-	else if ( !strcmp( token, "*NODE_TM" )
-		|| !strcmp( token, "*TM_ANIMATION" ) ) {
-		ASE_ParseBracedBlock( ASE_KeyNODE_TM );
-	}
-	// ignore regular meshes that aren't part of animation
-	else if ( !strcmp( token, "*MESH" ) ) {
-		// cleared with its object, *NODE_TM has set the transform by now
-		ase.currentMesh = &ase.currentObject->mesh;
-
-		ASE_ParseBracedBlock( ASE_KeyMESH );
-	}
-	// according to spec these are obsolete
-	else if ( !strcmp( token, "*MATERIAL_REF" ) ) {
-		ASE_GetToken( false );
-
-		object->materialRef = atoi( ase.token );
-	}
-	// loads a sequence of animation frames
-	else if ( !strcmp( token, "*MESH_ANIMATION" ) ) {
-		VERBOSE( ( "..found MESH_ANIMATION\n" ) );
-
-		ASE_ParseBracedBlock( ASE_KeyMESH_ANIMATION );
-	}
-	// skip unused info
-	else if ( !strcmp( token, "*PROP_MOTIONBLUR" )
-		|| !strcmp( token, "*PROP_CASTSHADOW" )
-		|| !strcmp( token, "*PROP_RECVSHADOW" ) ) {
-		ASE_SkipRestOfLine();
-	}
-}
-
-void ASE_ParseGeomObject() {
-	aseObject_t *object;
-
-	VERBOSE( ( "GEOMOBJECT" ) );
-
-	object = (aseObject_t *)Mem_Alloc( sizeof( aseObject_t ) );
-	memset( object, 0, sizeof( aseObject_t ) );
-	ase.model->objects.Append( object );
-	ase.currentObject = object;
-
-	object->frames.Resize( 32, 32 );
-
-	ASE_ParseBracedBlock( ASE_KeyGEOMOBJECT );
-}
-
-static void ASE_KeyGROUP( const char *token ) {
-	if ( !strcmp( token, "*GEOMOBJECT" ) ) {
-		ASE_ParseGeomObject();
+void idASEParser::KeyGroup() {
+	if ( Is( "*GEOMOBJECT" ) ) {
+		ParseGeomObject();
 	}
 }
 
 /*
 =================
-ASE_Parse
+idASEParser::Parse
 =================
 */
-aseModel_t *ASE_Parse( const char *buffer, bool verbose ) {
-	memset( &ase, 0, sizeof( ase ) );
+std::unique_ptr<aseModel_t> idASEParser::Parse() {
+	model = std::make_unique<aseModel_t>();
 
-	ase.verbose = verbose;
-
-	ase.buffer = buffer;
-	ase.len = strlen( buffer );
-	ase.curpos = ase.buffer;
-	ase.currentObject = nullptr;
-
-	// NOTE: using new operator because aseModel_t contains idList class objects
-	ase.model = new aseModel_t;
-	memset( ase.model, 0, sizeof( aseModel_t ) );
-	ase.model->objects.Resize( 32, 32 );
-	ase.model->materials.Resize( 32, 32 );
-
-	while ( ASE_GetToken( false ) ) {
-		if ( !strcmp( ase.token, "*3DSMAX_ASCIIEXPORT" )
-			|| !strcmp( ase.token, "*COMMENT" ) ) {
-			ASE_SkipRestOfLine();
-		} else if ( !strcmp( ase.token, "*SCENE" ) ) {
-			ASE_SkipEnclosingBraces();
-		} else if ( !strcmp( ase.token, "*GROUP" ) ) {
-			ASE_GetToken( false ); // group name
-			ASE_ParseBracedBlock( ASE_KeyGROUP );
-		} else if ( !strcmp( ase.token, "*SHAPEOBJECT" ) ) {
-			ASE_SkipEnclosingBraces();
-		} else if ( !strcmp( ase.token, "*CAMERAOBJECT" ) ) {
-			ASE_SkipEnclosingBraces();
-		} else if ( !strcmp( ase.token, "*MATERIAL_LIST" ) ) {
-			VERBOSE( ( "MATERIAL_LIST\n" ) );
-
-			ASE_ParseBracedBlock( ASE_KeyMATERIAL_LIST );
-		} else if ( !strcmp( ase.token, "*GEOMOBJECT" ) ) {
-			ASE_ParseGeomObject();
-		} else if ( ase.token[0] ) {
-			common->Printf( "Unknown token '%s'\n", ase.token );
+	while ( GetToken( false ) ) {
+		if ( Is( "*3DSMAX_ASCIIEXPORT" ) || Is( "*COMMENT" ) ) {
+			SkipRestOfLine();
+		} else if ( Is( "*SCENE" ) || Is( "*SHAPEOBJECT" )
+			|| Is( "*CAMERAOBJECT" ) ) {
+			SkipBracedBlock();
+		} else if ( Is( "*GROUP" ) ) {
+			GetToken( false ); // group name
+			ParseBracedBlock( &idASEParser::KeyGroup );
+		} else if ( Is( "*MATERIAL_LIST" ) ) {
+			ParseBracedBlock( &idASEParser::KeyMaterialList );
+		} else if ( Is( "*GEOMOBJECT" ) ) {
+			ParseGeomObject();
+		} else if ( token[0] ) {
+			common->Printf( "Unknown token '%s'\n", token );
 		}
 	}
 
-	return ase.model;
+	return std::move( model );
 }
 
 /*
@@ -751,82 +531,24 @@ aseModel_t *ASE_Parse( const char *buffer, bool verbose ) {
 ASE_Load
 =================
 */
-aseModel_t *ASE_Load( const char *fileName ) {
-	char       *buf;
-	ID_TIME_T   timeStamp;
-	aseModel_t *ase;
-
-	fileSystem->ReadFile( fileName, (void **)&buf, &timeStamp );
+std::unique_ptr<aseModel_t> ASE_Load( const char *fileName ) {
+	char     *buf;
+	ID_TIME_T timeStamp;
+	const int length =
+		fileSystem->ReadFile( fileName, (void **)&buf, &timeStamp );
 	if ( !buf ) {
 		return nullptr;
 	}
 
-	ase = ASE_Parse( buf, false );
-	ase->timeStamp = timeStamp;
+	std::unique_ptr<aseModel_t> ase;
+	try {
+		ase = idASEParser( buf, length ).Parse();
+		ase->timeStamp = timeStamp;
+	} catch ( const idException &e ) {
+		common->Warning( "ASE file '%s': %s", fileName, e.error );
+	}
 
 	fileSystem->FreeFile( buf );
 
 	return ase;
-}
-
-/*
-=================
-ASE_Free
-=================
-*/
-void ASE_Free( aseModel_t *ase ) {
-	int            i, j;
-	aseObject_t   *obj;
-	aseMesh_t     *mesh;
-	aseMaterial_t *material;
-
-	if ( !ase ) {
-		return;
-	}
-	for ( i = 0; i < ase->objects.Num(); i++ ) {
-		obj = ase->objects[i];
-		for ( j = 0; j < obj->frames.Num(); j++ ) {
-			mesh = obj->frames[j];
-			if ( mesh->vertexes ) {
-				Mem_Free( mesh->vertexes );
-			}
-			if ( mesh->tvertexes ) {
-				Mem_Free( mesh->tvertexes );
-			}
-			if ( mesh->cvertexes ) {
-				Mem_Free( mesh->cvertexes );
-			}
-			if ( mesh->faces ) {
-				Mem_Free( mesh->faces );
-			}
-			Mem_Free( mesh );
-		}
-
-		obj->frames.Clear();
-
-		// free the base nesh
-		mesh = &obj->mesh;
-		if ( mesh->vertexes ) {
-			Mem_Free( mesh->vertexes );
-		}
-		if ( mesh->tvertexes ) {
-			Mem_Free( mesh->tvertexes );
-		}
-		if ( mesh->cvertexes ) {
-			Mem_Free( mesh->cvertexes );
-		}
-		if ( mesh->faces ) {
-			Mem_Free( mesh->faces );
-		}
-		Mem_Free( obj );
-	}
-	ase->objects.Clear();
-
-	for ( i = 0; i < ase->materials.Num(); i++ ) {
-		material = ase->materials[i];
-		Mem_Free( material );
-	}
-	ase->materials.Clear();
-
-	delete ase;
 }

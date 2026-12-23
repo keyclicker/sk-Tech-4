@@ -45,175 +45,142 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ***********************************************************************/
 
-// DG: added constructor to make sure all members are initialized
-idRenderModelMD3::idRenderModelMD3()
-	: index( -1 ), dataSize( 0 ), md3( nullptr ), numLods( 0 ) {}
+idRenderModelMD3::~idRenderModelMD3() {
+	Mem_Free( md3 );
+}
 
-#define LL( x ) x = LittleLong( x )
+/*
+=================
+idRenderModelMD3::Validate
+
+All the counts and offsets of the file, everything after this trusts them.
+Returns what is wrong, or null
+=================
+*/
+const char *idRenderModelMD3::Validate( int size ) const {
+	// a list of things, from an offset that counts from the base
+	auto inFile = [&]( const void *base, int ofs, int64_t count, int length ) {
+		const int64_t start =
+			reinterpret_cast<const byte *>( base ) - (const byte *)md3 + ofs;
+
+		return ofs >= 0 && count >= 0 && ofs % 4 == 0
+			&& start + count * length <= size;
+	};
+
+	if ( md3->version != MD3_VERSION ) {
+		return va(
+			"has wrong version (%i should be %i)", md3->version, MD3_VERSION );
+	}
+	if ( md3->numFrames < 1 ) {
+		return "has no frames";
+	}
+	if ( !inFile( md3, md3->ofsFrames, md3->numFrames, sizeof( md3Frame_t ) )
+		|| md3->numSurfaces < 0 ) {
+		return "is cut off";
+	}
+
+	const byte *data = (const byte *)md3;
+	const byte *next = data + md3->ofsSurfaces;
+	if ( !inFile( md3, md3->ofsSurfaces, 0, 0 ) ) {
+		return "is cut off";
+	}
+
+	for ( int i = 0; i < md3->numSurfaces; i++ ) {
+		const md3Surface_t *surf = (const md3Surface_t *)next;
+
+		if ( !inFile( surf, 0, 1, sizeof( md3Surface_t ) ) ) {
+			return "is cut off";
+		}
+		if ( surf->numVerts < 0 || surf->numVerts > SHADER_MAX_VERTEXES ) {
+			return va( "has more than %i verts on a surface (%i)",
+				SHADER_MAX_VERTEXES, surf->numVerts );
+		}
+		if ( surf->numTriangles < 0
+			|| surf->numTriangles > SHADER_MAX_INDEXES / 3 ) {
+			return va( "has more than %i triangles on a surface (%i)",
+				SHADER_MAX_INDEXES / 3, surf->numTriangles );
+		}
+
+		const int64_t numXyz =
+			static_cast<int64_t>( surf->numVerts ) * md3->numFrames;
+		if ( !inFile( surf, surf->ofsShaders, surf->numShaders,
+				 sizeof( md3Shader_t ) )
+			|| !inFile( surf, surf->ofsTriangles, surf->numTriangles,
+				sizeof( md3Triangle_t ) )
+			|| !inFile( surf, surf->ofsSt, surf->numVerts, sizeof( md3St_t ) )
+			|| !inFile(
+				surf, surf->ofsXyzNormals, numXyz, sizeof( md3XyzNormal_t ) )
+			|| !inFile( surf, surf->ofsEnd, 0, 0 ) ) {
+			return "is cut off";
+		}
+
+		const int *indexes =
+			(const int *)( (const byte *)surf + surf->ofsTriangles );
+		for ( int j = 0; j < surf->numTriangles * 3; j++ ) {
+			if ( indexes[j] < 0 || indexes[j] >= surf->numVerts ) {
+				return "has bad vertex indexes";
+			}
+		}
+
+		next += surf->ofsEnd;
+	}
+	return nullptr;
+}
 
 /*
 =================
 idRenderModelMD3::InitFromFile
+
+The file is kept as it is: like the engine, it is little endian
 =================
 */
 void idRenderModelMD3::InitFromFile( const char *fileName ) {
-	int             i, j;
-	md3Header_t    *pinmodel;
-	md3Frame_t     *frame;
-	md3Surface_t   *surf;
-	md3Shader_t    *shader;
-	md3Triangle_t  *tri;
-	md3St_t        *st;
-	md3XyzNormal_t *xyz;
-	md3Tag_t       *tag;
-	void           *buffer;
-	int             version;
-	int             size;
+	void *buffer;
 
-	name = fileName;
+	InitEmpty( fileName );
+	reloadable = true;
+	shaders.Clear();
+	Mem_Free( md3 );
+	md3 = nullptr;
 
-	size = fileSystem->ReadFile( fileName, &buffer, nullptr );
-	if ( size <= sizeof( md3Header_t ) ) {
+	const int size = fileSystem->ReadFile( fileName, &buffer, &timeStamp );
+	if ( !buffer ) {
+		MakeDefaultModel();
 		return;
 	}
 
-	pinmodel = (md3Header_t *)buffer;
+	const char *problem = "is cut off";
+	if ( size >= static_cast<int>( sizeof( md3Header_t ) ) ) {
+		md3 = (md3Header_t *)Mem_Alloc( size );
+		memcpy( md3, buffer, size );
+		problem = Validate( size );
+	}
+	fileSystem->FreeFile( buffer );
 
-	version = LittleLong( pinmodel->version );
-	if ( version != MD3_VERSION ) {
-		fileSystem->FreeFile( buffer );
-		common->Warning( "InitFromFile: %s has wrong version (%i should be %i)",
-			fileName, version, MD3_VERSION );
+	if ( problem ) {
+		common->Warning( "InitFromFile: %s %s", fileName, problem );
+		Mem_Free( md3 );
+		md3 = nullptr;
+		MakeDefaultModel();
 		return;
 	}
 
-	size = LittleLong( pinmodel->ofsEnd );
-	dataSize += size;
-	md3 = (md3Header_t *)Mem_Alloc( size );
+	// register the shaders
+	md3Surface_t *surf = (md3Surface_t *)( (byte *)md3 + md3->ofsSurfaces );
+	for ( int i = 0; i < md3->numSurfaces; i++ ) {
+		md3Shader_t *shader =
+			(md3Shader_t *)( (byte *)surf + surf->ofsShaders );
 
-	memcpy( md3, buffer, LittleLong( pinmodel->ofsEnd ) );
-
-	LL( md3->ident );
-	LL( md3->version );
-	LL( md3->numFrames );
-	LL( md3->numTags );
-	LL( md3->numSurfaces );
-	LL( md3->ofsFrames );
-	LL( md3->ofsTags );
-	LL( md3->ofsSurfaces );
-	LL( md3->ofsEnd );
-
-	if ( md3->numFrames < 1 ) {
-		common->Warning( "InitFromFile: %s has no frames", fileName );
-		fileSystem->FreeFile( buffer );
-		return;
-	}
-
-	// swap all the frames
-	frame = (md3Frame_t *)( (byte *)md3 + md3->ofsFrames );
-	for ( i = 0; i < md3->numFrames; i++, frame++ ) {
-		frame->radius = LittleFloat( frame->radius );
-		for ( j = 0; j < 3; j++ ) {
-			frame->bounds[0][j] = LittleFloat( frame->bounds[0][j] );
-			frame->bounds[1][j] = LittleFloat( frame->bounds[1][j] );
-			frame->localOrigin[j] = LittleFloat( frame->localOrigin[j] );
-		}
-	}
-
-	// swap all the tags
-	tag = (md3Tag_t *)( (byte *)md3 + md3->ofsTags );
-	for ( i = 0; i < md3->numTags * md3->numFrames; i++, tag++ ) {
-		for ( j = 0; j < 3; j++ ) {
-			tag->origin[j] = LittleFloat( tag->origin[j] );
-			tag->axis[0][j] = LittleFloat( tag->axis[0][j] );
-			tag->axis[1][j] = LittleFloat( tag->axis[1][j] );
-			tag->axis[2][j] = LittleFloat( tag->axis[2][j] );
-		}
-	}
-
-	// swap all the surfaces
-	surf = (md3Surface_t *)( (byte *)md3 + md3->ofsSurfaces );
-	for ( i = 0; i < md3->numSurfaces; i++ ) {
-		LL( surf->ident );
-		LL( surf->flags );
-		LL( surf->numFrames );
-		LL( surf->numShaders );
-		LL( surf->numTriangles );
-		LL( surf->ofsTriangles );
-		LL( surf->numVerts );
-		LL( surf->ofsShaders );
-		LL( surf->ofsSt );
-		LL( surf->ofsXyzNormals );
-		LL( surf->ofsEnd );
-
-		if ( surf->numVerts > SHADER_MAX_VERTEXES ) {
-			common->Error(
-				"InitFromFile: %s has more than %i verts on a surface (%i)",
-				fileName, SHADER_MAX_VERTEXES, surf->numVerts );
-		}
-		if ( surf->numTriangles * 3 > SHADER_MAX_INDEXES ) {
-			common->Error(
-				"InitFromFile: %s has more than %i triangles on a surface (%i)",
-				fileName, SHADER_MAX_INDEXES / 3, surf->numTriangles );
-		}
-
-		// change to surface identifier
-		surf->ident = 0; // SF_MD3;
-
-		// lowercase the surface name so skin compares are faster
-		int slen = (int)strlen( surf->name );
-		for ( j = 0; j < slen; j++ ) {
-			surf->name[j] = tolower( surf->name[j] );
-		}
-
-		// strip off a trailing _1 or _2
-		// this is a crutch for q3data being a mess
-		j = strlen( surf->name );
-		if ( j > 2 && surf->name[j - 2] == '_' ) {
-			surf->name[j - 2] = 0;
-		}
-
-		// register the shaders
-		shader = (md3Shader_t *)( (byte *)surf + surf->ofsShaders );
-		for ( j = 0; j < surf->numShaders; j++, shader++ ) {
-			const idMaterial *sh = declManager->FindMaterial( shader->name );
-			// DG: md3Shadder_t must use an index to the material instead of a
-			// pointer,
-			//     otherwise the sizes are wrong on 64bit and we get data
-			//     corruption
-			shader->shaderIndex = shaders.AddUnique( sh );
-		}
-
-		// swap all the triangles
-		tri = (md3Triangle_t *)( (byte *)surf + surf->ofsTriangles );
-		for ( j = 0; j < surf->numTriangles; j++, tri++ ) {
-			LL( tri->indexes[0] );
-			LL( tri->indexes[1] );
-			LL( tri->indexes[2] );
-		}
-
-		// swap all the ST
-		st = (md3St_t *)( (byte *)surf + surf->ofsSt );
-		for ( j = 0; j < surf->numVerts; j++, st++ ) {
-			st->st[0] = LittleFloat( st->st[0] );
-			st->st[1] = LittleFloat( st->st[1] );
-		}
-
-		// swap all the XyzNormals
-		xyz = (md3XyzNormal_t *)( (byte *)surf + surf->ofsXyzNormals );
-		for ( j = 0; j < surf->numVerts * surf->numFrames; j++, xyz++ ) {
-			xyz->xyz[0] = LittleShort( xyz->xyz[0] );
-			xyz->xyz[1] = LittleShort( xyz->xyz[1] );
-			xyz->xyz[2] = LittleShort( xyz->xyz[2] );
-
-			xyz->normal = LittleShort( xyz->normal );
+		for ( int j = 0; j < surf->numShaders; j++, shader++ ) {
+			// the name isn't terminated in a damaged file
+			shader->name[MAX_MD3PATH - 1] = '\0';
+			shader->shaderIndex =
+				shaders.AddUnique( declManager->FindMaterial( shader->name ) );
 		}
 
 		// find the next surface
 		surf = (md3Surface_t *)( (byte *)surf + surf->ofsEnd );
 	}
-
-	fileSystem->FreeFile( buffer );
 }
 
 /*
@@ -222,7 +189,20 @@ idRenderModelMD3::IsDynamicModel
 =================
 */
 dynamicModel_t idRenderModelMD3::IsDynamicModel() const {
-	return DM_CACHED;
+	// a damaged file leaves the static default model
+	return md3 ? DM_CACHED : DM_STATIC;
+}
+
+/*
+=================
+idRenderModelMD3::FrameNum
+
+A frame there is, whatever the entity asks for
+=================
+*/
+int idRenderModelMD3::FrameNum( float parm ) const {
+	return static_cast<int>(
+		idMath::ClampFloat( 0, md3->numFrames - 1, parm ) );
 }
 
 /*
@@ -233,12 +213,12 @@ idRenderModelMD3::LerpMeshVertexes
 void idRenderModelMD3::LerpMeshVertexes( srfTriangles_t *tri,
 	const struct md3Surface_t *surf, const float backlerp, const int frame,
 	const int oldframe ) const {
-	short *oldXyz, *newXyz;
-	float  oldXyzScale, newXyzScale;
-	int    vertNum;
-	int    numVerts;
+	const short *oldXyz, *newXyz;
+	float        oldXyzScale, newXyzScale;
+	int          vertNum;
+	int          numVerts;
 
-	newXyz = (short *)( (byte *)surf + surf->ofsXyzNormals )
+	newXyz = (const short *)( (const byte *)surf + surf->ofsXyzNormals )
 		+ ( frame * surf->numVerts * 4 );
 
 	newXyzScale = MD3_XYZ_SCALE * ( 1.0 - backlerp );
@@ -262,7 +242,7 @@ void idRenderModelMD3::LerpMeshVertexes( srfTriangles_t *tri,
 		//
 		// interpolate and copy the vertexes
 		//
-		oldXyz = (short *)( (byte *)surf + surf->ofsXyzNormals )
+		oldXyz = (const short *)( (const byte *)surf + surf->ofsXyzNormals )
 			+ ( oldframe * surf->numVerts * 4 );
 
 		oldXyzScale = MD3_XYZ_SCALE * backlerp;
@@ -311,8 +291,8 @@ idRenderModel *idRenderModelMD3::InstantiateDynamicModel(
 
 	// TODO: these need set by an entity
 	// probably want to keep frames < 1000 or so
-	frame = ent->shaderParms[SHADERPARM_MD3_FRAME];
-	oldframe = ent->shaderParms[SHADERPARM_MD3_LASTFRAME];
+	frame = FrameNum( ent->shaderParms[SHADERPARM_MD3_FRAME] );
+	oldframe = FrameNum( ent->shaderParms[SHADERPARM_MD3_LASTFRAME] );
 	backlerp = ent->shaderParms[SHADERPARM_MD3_BACKLERP];
 
 	for ( i = 0; i < md3->numSurfaces; i++ ) {
@@ -320,6 +300,9 @@ idRenderModel *idRenderModelMD3::InstantiateDynamicModel(
 		R_AllocStaticTriSurfVerts( tri, surface->numVerts );
 		R_AllocStaticTriSurfIndexes( tri, surface->numTriangles * 3 );
 		tri->bounds.Clear();
+		for ( j = 0; j < surface->numVerts; j++ ) {
+			tri->verts[j].Clear();
+		}
 
 		modelSurface_t surf;
 
@@ -328,9 +311,9 @@ idRenderModel *idRenderModelMD3::InstantiateDynamicModel(
 		md3Shader_t *shaders =
 			(md3Shader_t *)( (byte *)surface + surface->ofsShaders );
 		// FIXME: theoretically there can be multiple shaders?
-		// DG: turned md3Shader_t::shader (pointer) into an int (index)
-		int shaderIdx = shaders->shaderIndex;
-		surf.shader = ( shaderIdx >= 0 ) ? this->shaders[shaderIdx] : nullptr;
+		surf.shader = surface->numShaders > 0
+			? this->shaders[shaders->shaderIndex]
+			: tr.defaultMaterial;
 
 		LerpMeshVertexes( tri, surface, backlerp, frame, oldframe );
 
@@ -376,7 +359,11 @@ idBounds idRenderModelMD3::Bounds( const struct renderEntity_t *ent ) const {
 
 	ret.Clear();
 
-	if ( !ent || !md3 ) {
+	if ( !md3 ) {
+		return bounds;
+	}
+
+	if ( !ent ) {
 		// just give it the editor bounds
 		ret.AddPoint( idVec3( -10, -10, -10 ) );
 		ret.AddPoint( idVec3( 10, 10, 10 ) );
@@ -386,7 +373,7 @@ idBounds idRenderModelMD3::Bounds( const struct renderEntity_t *ent ) const {
 	md3Frame_t *frame = (md3Frame_t *)( (byte *)md3 + md3->ofsFrames );
 
 	// DG: use bounds of current frame
-	frame += (int)ent->shaderParms[SHADERPARM_MD3_FRAME];
+	frame += FrameNum( ent->shaderParms[SHADERPARM_MD3_FRAME] );
 
 	ret.AddPoint( frame->bounds[0] );
 	ret.AddPoint( frame->bounds[1] );
