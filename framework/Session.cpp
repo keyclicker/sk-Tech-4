@@ -745,24 +745,6 @@ static void Session_Disconnect_f( const idCmdArgs &args ) {
 	}
 }
 
-#ifdef ID_DEMO_BUILD
-/*
-================
-Session_EndOfDemo_f
-================
-*/
-static void Session_EndOfDemo_f( const idCmdArgs &args ) {
-	sessLocal.Stop();
-	sessLocal.StartMenu();
-	if ( soundSystem ) {
-		soundSystem->SetMute( false );
-	}
-	if ( sessLocal.guiActive ) {
-		sessLocal.guiActive->HandleNamedEvent( "endOfDemo" );
-	}
-}
-#endif
-
 /*
 ================
 Session_ExitCmdDemo_f
@@ -2470,15 +2452,6 @@ idSessionLocal::UpdateScreen
 */
 void idSessionLocal::UpdateScreen( bool outOfSequence ) {
 
-#ifdef _WIN32
-
-	if ( com_editors ) {
-		if ( !Sys_IsWindowVisible() ) {
-			return;
-		}
-	}
-#endif
-
 	if ( insideUpdateScreen ) {
 		return;
 //		common->FatalError( "idSessionLocal::UpdateScreen: recursively called" );
@@ -2584,18 +2557,6 @@ void idSessionLocal::Frame() {
 	}
 
 	// FIXME: deserves a cleanup and abstraction
-#if defined( _WIN32 )
-	// Spin in place if needed.  The game should yield the cpu if
-	// it is running over 60 hz, because there is fundamentally
-	// nothing useful for it to do.
-	while( 1 ) {
-		latchedTicNumber = com_ticNumber;
-		if ( latchedTicNumber >= minTic ) {
-			break;
-		}
-		Sys_Sleep( 1 );
-	}
-#else
 	while( 1 ) {
 		latchedTicNumber = com_ticNumber;
 		if ( latchedTicNumber >= minTic ) {
@@ -2603,7 +2564,6 @@ void idSessionLocal::Frame() {
 		}
 		Sys_WaitForEvent( TRIGGER_EVENT_ONE );
 	}
-#endif
 
 	if ( authEmitTimeout ) {
 		// waiting for a game auth
@@ -2872,10 +2832,6 @@ void idSessionLocal::Init() {
 #endif
 
 	cmdSystem->AddCommand( "disconnect", Session_Disconnect_f, CMD_FL_SYSTEM, "disconnects from a game" );
-
-#ifdef ID_DEMO_BUILD
-	cmdSystem->AddCommand( "endOfDemo", Session_EndOfDemo_f, CMD_FL_SYSTEM, "ends the demo version of the game" );
-#endif
 
 	cmdSystem->AddCommand( "demoShot", Session_DemoShot_f, CMD_FL_SYSTEM, "writes a screenshot for a demo" );
 	cmdSystem->AddCommand( "testGUI", Session_TestGUI_f, CMD_FL_SYSTEM, "tests a gui" );

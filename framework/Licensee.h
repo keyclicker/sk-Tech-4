@@ -40,14 +40,12 @@ If you have questions concerning this license or the applicable additional terms
 
 // paths
 #define	CD_BASEDIR						"Doom"
-#ifdef ID_DEMO_BUILD
-	#define BASE_GAMEDIR					"demo"
-#else
-	#define	BASE_GAMEDIR					"base"
-#endif
+#define BASE_GAMEDIR					"base"
+
+// directory of the freely downloadable demo
+#define DEMO_GAMEDIR					"demo"
 
 // filenames
-#define	CD_EXE							"doom.exe"
 #define CONFIG_FILE						"DoomConfig.cfg"
 
 // base folder where the source code lives
@@ -87,22 +85,8 @@ If you have questions concerning this license or the applicable additional terms
 // Doom v1.2: 2
 #define RENDERDEMO_VERSION				2
 
-// editor info
-#define EDITOR_DEFAULT_PROJECT			"doom.qe4"
-#define EDITOR_REGISTRY_KEY				"DOOMRadiant"
-#define EDITOR_WINDOWTEXT				"DOOMEdit"
-
-// win32 info
-#define WIN32_CONSOLE_CLASS				"DOOM 3 WinConsole"
-#define	WIN32_WINDOW_CLASS_NAME			"DOOM3"
-#define	WIN32_FAKE_WINDOW_CLASS_NAME	"DOOM3_WGL_FAKE"
-
 // Linux info
-#ifdef ID_DEMO_BUILD
-	#define LINUX_DEFAULT_PATH			"/usr/local/games/doom3-demo"
-#else
-	#define LINUX_DEFAULT_PATH			"/usr/local/games/doom3"
-#endif
+#define LINUX_DEFAULT_PATH				"/usr/local/games/doom3"
 
 // CD Key file info
 // goes into BASE_GAMEDIR whatever the fs_game is set to

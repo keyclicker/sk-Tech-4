@@ -31,8 +31,6 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "../Game_local.h"
 
-bool idAnimManager::forceExport = false;
-
 /***********************************************************************
 
 	idMD5Anim

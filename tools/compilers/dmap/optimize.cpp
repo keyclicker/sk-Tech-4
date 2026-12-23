@@ -32,10 +32,6 @@ If you have questions concerning this license or the applicable additional terms
 //#pragma optimize( "", off )
 
 #include "dmap.h"
-#ifdef WIN32
-#include <windows.h>
-#include <GL/gl.h>
-#endif
 
 /*
 

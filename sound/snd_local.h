@@ -29,24 +29,6 @@ If you have questions concerning this license or the applicable additional terms
 #ifndef __SND_LOCAL_H__
 #define __SND_LOCAL_H__
 
-// you need the OpenAL headers for build, even if AL is not enabled - http://www.openal.org/
-#ifdef _WIN32
-#include "../openal/include/al.h"
-#include "../openal/include/alc.h"
-#include "../openal/idal.h"
-// broken OpenAL SDK ?
-#define ID_ALCHAR (ALubyte *)
-#elif defined( MACOS_X )
-#include <OpenAL/al.h>
-#include <OpenAL/alc.h>
-#define ID_ALCHAR
-#else         
-#include <AL/al.h>
-#include <AL/alc.h>
-#define ID_ALCHAR
-#endif
-#include "../openal/include/efxlib.h"
-
 // demo sound commands
 typedef enum {
 	SCMD_STATE,				// followed by a load game state
@@ -87,12 +69,6 @@ class idSoundWorldLocal;
 ===================================================================================
 */
 
-#ifdef WIN32
-#pragma pack(1)
-#endif
-#ifdef __MWERKS__
-#pragma pack (push, 1)
-#endif
 struct waveformatex_s {
     word    wFormatTag;        /* format type */
     word    nChannels;         /* number of channels (i.e. mono, stereo...) */
@@ -165,13 +141,6 @@ struct mminfo_s {
 
 typedef mminfo_s mminfo_t;
 
-#ifdef WIN32
-#pragma pack()
-#endif
-#ifdef __MWERKS__
-#pragma pack (pop)
-#endif
-
 /*
 ===================================================================================
 
@@ -211,7 +180,8 @@ private:
     short *			mpbDataCur;
     dword			mulDataSize;
 
-	void *			ogg;			// only !NULL when !s_realTimeDecoding
+	struct stb_vorbis *	ogg;		// only !NULL when !s_realTimeDecoding
+	byte *			oggData;		// the encoded file ogg reads from
 	bool			isOgg;
 
 private:
@@ -235,7 +205,7 @@ class idAudioHardware {
 public:
 	static idAudioHardware *Alloc();
 
-    virtual					~idAudioHardware();
+    virtual					~idAudioHardware() {}
 
     virtual bool			Initialize( ) = 0;
 
@@ -413,7 +383,6 @@ public:
 	void				Start( void );
 	void				Stop( void );
 	void				GatherChannelSamples( int sampleOffset44k, int sampleCount44k, float *dest ) const;
-	void				ALStop( void );			// free OpenAL resources if any
 
 	bool				triggerState;
 	int					trigger44kHzTime;		// hardware time sample the channel started
@@ -427,14 +396,7 @@ public:
 	float				lastVolume;				// last calculated volume based on distance
 	float				lastV[6];				// last calculated volume for each speaker, so we can smoothly fade
 	idSoundFade			channelFade;
-	bool				triggered;
-	ALuint				openalSource;
-	ALuint				openalStreamingOffset;
-	ALuint				openalStreamingBuffer[3];
-	ALuint				lastopenalStreamingBuffer[3];
-
 	bool				disallowSlow;
-
 };
 
 class idSoundEmitterLocal : public idSoundEmitter {
@@ -487,7 +449,6 @@ public:
 	idVec3				origin;
 	int					listenerId;		
 	soundShaderParms_t	parms;						// default overrides for all channels
-
 
 	// the following are calculated in UpdateEmitter, and don't need to be archived
 	float				maxDistance;				// greatest of all playing channel distances
@@ -670,15 +631,6 @@ idSoundSystemLocal
 ===================================================================================
 */
 
-typedef struct {
-	ALuint			handle;
-	int				startTime;
-	idSoundChannel	*chan;
-	bool			inUse;
-	bool			looping;
-	bool			stereo;
-} openalSource_t;
-
 class idSoundSystemLocal : public idSoundSystem {
 public:
 	idSoundSystemLocal( ) {
@@ -724,8 +676,6 @@ public:
 
 	virtual void			PrintMemInfo( MemInfo_t *mi );
 
-	virtual int				IsEAXAvailable( void );
-
 	//-------------------------
 
 	int						GetCurrent44kHzTime( void ) const;
@@ -734,9 +684,6 @@ public:
 	int						MillisecondsToSamples( int ms ) const;
 
 	void					DoEnviroSuit( float* samples, int numSamples, int numSpeakers );
-
-	ALuint					AllocOpenALSource( idSoundChannel *chan, bool looping, bool stereo );
-	void					FreeOpenALSource( ALuint handle );
 
 	idAudioHardware *		snd_audio_hw;
 	idSoundCache *			soundCache;
@@ -767,23 +714,6 @@ public:
 
 	idList<SoundFX*>		fxList;
 
-	ALCdevice				*openalDevice;
-	ALCcontext				*openalContext;
-	ALsizei					openalSourceCount;
-	openalSource_t			openalSources[256];
-	EAXSet					alEAXSet;
-	EAXGet					alEAXGet;
-	EAXSetBufferMode		alEAXSetBufferMode;
-	EAXGetBufferMode		alEAXGetBufferMode;
-	idEFXFile				EFXDatabase;
-	bool					efxloaded;
-							// latches
-	static bool				useOpenAL;
-	static bool				useEAXReverb;
-							// mark available during initialization, or through an explicit test
-	static int				EAXAvailable;
-
-
 	static idCVar			s_noSound;
 	static idCVar			s_quadraticFalloff;
 	static idCVar			s_drawSounds;
@@ -809,11 +739,6 @@ public:
 	static idCVar			s_force22kHz;
 	static idCVar			s_clipVolumes;
 	static idCVar			s_realTimeDecoding;
-	static idCVar			s_libOpenAL;
-	static idCVar			s_useOpenAL;
-	static idCVar			s_useEAXReverb;
-	static idCVar			s_muteEAXReverb;
-	static idCVar			s_decompressionLimit;
 
 	static idCVar			s_slowAttenuate;
 
@@ -853,9 +778,6 @@ public:
 	int						objectSize;					// size of waveform in samples, excludes the header
 	int						objectMemSize;				// object size in memory
 	byte *					nonCacheData;				// if it's not cached
-	byte *					amplitudeData;				// precomputed min,max amplitude pairs
-	ALuint					openalBuffer;				// openal buffer
-	bool					hardwareBuffer;
 	bool					defaultSound;
 	bool					onDemand;
 	bool					purged;
@@ -882,12 +804,9 @@ public:
 
 class idSampleDecoder {
 public:
-	static void				Init( void );
 	static void				Shutdown( void );
 	static idSampleDecoder *Alloc( void );
 	static void				Free( idSampleDecoder *decoder );
-	static int				GetNumUsedBlocks( void );
-	static int				GetUsedBlockMemory( void );
 
 	virtual					~idSampleDecoder( void ) {}
 	virtual void			Decode( idSoundSample *sample, int sampleOffset44k, int sampleCount44k, float *dest ) = 0;

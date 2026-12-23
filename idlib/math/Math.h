@@ -29,12 +29,6 @@ If you have questions concerning this license or the applicable additional terms
 #ifndef __MATH_MATH_H__
 #define __MATH_MATH_H__
 
-#ifdef MACOS_X
-// for square root estimate instruction
-#include <ppc_intrinsics.h>
-// for FLT_MIN
-#include <float.h>
-#endif
 /*
 ===============================================================================
 
@@ -386,19 +380,8 @@ ID_INLINE double idMath::Cos64( float a ) {
 }
 
 ID_INLINE void idMath::SinCos( float a, float &s, float &c ) {
-#ifdef _WIN32
-	_asm {
-		fld		a
-		fsincos
-		mov		ecx, c
-		mov		edx, s
-		fstp	dword ptr [ecx]
-		fstp	dword ptr [edx]
-	}
-#else
 	s = sinf( a );
 	c = cosf( a );
-#endif
 }
 
 ID_INLINE void idMath::SinCos16( float a, float &s, float &c ) {
@@ -439,19 +422,8 @@ ID_INLINE void idMath::SinCos16( float a, float &s, float &c ) {
 }
 
 ID_INLINE void idMath::SinCos64( float a, double &s, double &c ) {
-#ifdef _WIN32
-	_asm {
-		fld		a
-		fsincos
-		mov		ecx, c
-		mov		edx, s
-		fstp	qword ptr [ecx]
-		fstp	qword ptr [edx]
-	}
-#else
 	s = sin( a );
 	c = cos( a );
-#endif
 }
 
 ID_INLINE float idMath::Tan( float a ) {
@@ -797,12 +769,7 @@ ID_INLINE int idMath::Ftoi( float f ) {
 }
 
 ID_INLINE int idMath::FtoiFast( float f ) {
-#ifdef _WIN32
-	int i;
-	__asm fld		f
-	__asm fistp		i		// use default rouding mode (round nearest)
-	return i;
-#elif 0						// round chop (C/C++ standard)
+#if   0						// round chop (C/C++ standard)
 	int i, s, e, m, shift;
 	i = *reinterpret_cast<int *>(&f);
 	s = i >> IEEE_FLT_SIGN_BIT;
@@ -829,13 +796,7 @@ ID_INLINE unsigned int idMath::Ftol( float f ) {
 }
 
 ID_INLINE unsigned int idMath::FtolFast( float f ) {
-#ifdef _WIN32
-	// FIXME: this overflows on 31bits still .. same as FtoiFast
-	unsigned int i;
-	__asm fld		f
-	__asm fistp		i		// use default rouding mode (round nearest)
-	return i;
-#elif 0						// round chop (C/C++ standard)
+#if   0						// round chop (C/C++ standard)
 	int i, s, e, m, shift;
 	i = *reinterpret_cast<int *>(&f);
 	s = i >> IEEE_FLT_SIGN_BIT;

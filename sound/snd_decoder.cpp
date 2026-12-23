@@ -30,129 +30,17 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "snd_local.h"
-#include "OggVorbis/vorbis/codec.h"
-#include "OggVorbis/vorbis/vorbisfile.h"
 
-
-/*
-===================================================================================
-
-  Thread safe decoder memory allocator.
-
-  Each OggVorbis decoder consumes about 150kB of memory.
-
-===================================================================================
-*/
-
-idDynamicBlockAlloc<byte, 1<<20, 128>		decoderMemoryAllocator;
-
-const int MIN_OGGVORBIS_MEMORY				= 768 * 1024;
-
-extern "C" {
-	void *_decoder_malloc( size_t size );
-	void *_decoder_calloc( size_t num, size_t size );
-	void *_decoder_realloc( void *memblock, size_t size );
-	void _decoder_free( void *memblock );
-}
-
-void *_decoder_malloc( size_t size ) {
-	void *ptr = decoderMemoryAllocator.Alloc( size );
-	assert( size == 0 || ptr != NULL );
-	return ptr;
-}
-
-void *_decoder_calloc( size_t num, size_t size ) {
-	void *ptr = decoderMemoryAllocator.Alloc( num * size );
-	assert( ( num * size ) == 0 || ptr != NULL );
-	memset( ptr, 0, num * size );
-	return ptr;
-}
-
-void *_decoder_realloc( void *memblock, size_t size ) {
-	void *ptr = decoderMemoryAllocator.Resize( (byte *)memblock, size );
-	assert( size == 0 || ptr != NULL );
-	return ptr;
-}
-
-void _decoder_free( void *memblock ) {
-	decoderMemoryAllocator.Free( (byte *)memblock );
-}
-
+#define STB_VORBIS_HEADER_ONLY
+#include <stb_vorbis.c>
 
 /*
 ===================================================================================
 
-  OggVorbis file loading/decoding.
+  OggVorbis file loading/decoding with stb_vorbis.
 
 ===================================================================================
 */
-
-/*
-====================
-FS_ReadOGG
-====================
-*/
-size_t FS_ReadOGG( void *dest, size_t size1, size_t size2, void *fh ) {
-	idFile *f = reinterpret_cast<idFile *>(fh);
-	return f->Read( dest, size1 * size2 );
-}
-
-/*
-====================
-FS_SeekOGG
-====================
-*/
-int FS_SeekOGG( void *fh, ogg_int64_t to, int type ) {
-	fsOrigin_t retype = FS_SEEK_SET;
-
-	if ( type == SEEK_CUR ) {
-		retype = FS_SEEK_CUR;
-	} else if ( type == SEEK_END ) {
-		retype = FS_SEEK_END;
-	} else if ( type == SEEK_SET ) {
-		retype = FS_SEEK_SET;
-	} else {
-		common->FatalError( "fs_seekOGG: seek without type\n" );
-	}
-	idFile *f = reinterpret_cast<idFile *>(fh);
-	return f->Seek( to, retype );
-}
-
-/*
-====================
-FS_CloseOGG
-====================
-*/
-int FS_CloseOGG( void *fh ) {
-	return 0;
-}
-
-/*
-====================
-FS_TellOGG
-====================
-*/
-long FS_TellOGG( void *fh ) {
-	idFile *f = reinterpret_cast<idFile *>(fh);
-	return f->Tell();
-}
-
-/*
-====================
-ov_openFile
-====================
-*/
-int ov_openFile( idFile *f, OggVorbis_File *vf ) {
-	ov_callbacks callbacks;
-
-	memset( vf, 0, sizeof( OggVorbis_File ) );
-
-	callbacks.read_func = FS_ReadOGG;
-	callbacks.seek_func = FS_SeekOGG;
-	callbacks.close_func = FS_CloseOGG;
-	callbacks.tell_func = FS_TellOGG;
-	return ov_open_callbacks((void *)f, vf, NULL, -1, callbacks);
-}
 
 /*
 ====================
@@ -160,7 +48,7 @@ idWaveFile::OpenOGG
 ====================
 */
 int idWaveFile::OpenOGG( const char* strFileName, waveformatex_t *pwfx ) {
-	OggVorbis_File *ov;
+	int error;
 
 	memset( pwfx, 0, sizeof( waveformatex_t ) );
 
@@ -169,50 +57,43 @@ int idWaveFile::OpenOGG( const char* strFileName, waveformatex_t *pwfx ) {
 		return -1;
 	}
 
-	Sys_EnterCriticalSection( CRITICAL_SECTION_ONE );
+	const int fileSize = mhmmio->Length();
+	oggData = (byte *)Mem_Alloc( fileSize );
+	mhmmio->Read( oggData, fileSize );
 
-	ov = new OggVorbis_File;
-
-	if( ov_openFile( mhmmio, ov ) < 0 ) {
-		delete ov;
-		Sys_LeaveCriticalSection( CRITICAL_SECTION_ONE );
-		fileSystem->CloseFile( mhmmio );
-		mhmmio = NULL;
+	ogg = stb_vorbis_open_memory( oggData, fileSize, &error, NULL );
+	if ( !ogg ) {
+		common->Warning( "'%s': stb_vorbis error %d", strFileName, error );
+		CloseOGG();
 		return -1;
 	}
 
 	mfileTime = mhmmio->Timestamp();
 
-	vorbis_info *vi = ov_info( ov, -1 );
+	const stb_vorbis_info info = stb_vorbis_get_info( ogg );
 
-	mpwfx.Format.nSamplesPerSec = vi->rate;
-	mpwfx.Format.nChannels = vi->channels;
+	mpwfx.Format.nSamplesPerSec = info.sample_rate;
+	mpwfx.Format.nChannels = info.channels;
 	mpwfx.Format.wBitsPerSample = sizeof(short) * 8;
-	mdwSize = ov_pcm_total( ov, -1 ) * vi->channels;	// pcm samples * num channels
+	mdwSize = stb_vorbis_stream_length_in_samples( ogg ) * info.channels;	// pcm samples * num channels
 	mbIsReadingFromMemory = false;
 
 	if ( idSoundSystemLocal::s_realTimeDecoding.GetBool() ) {
 
-		ov_clear( ov );
-		fileSystem->CloseFile( mhmmio );
-		mhmmio = NULL;
-		delete ov;
+		// hand out the encoded file
+		CloseOGG();
 
 		mpwfx.Format.wFormatTag = WAVE_FORMAT_TAG_OGG;
 		mhmmio = fileSystem->OpenFileRead( strFileName );
-		mMemSize = mhmmio->Length();
+		mMemSize = fileSize;
 
 	} else {
-
-		ogg = ov;
 
 		mpwfx.Format.wFormatTag = WAVE_FORMAT_TAG_PCM;
 		mMemSize = mdwSize * sizeof( short );
 	}
 
 	memcpy( pwfx, &mpwfx, sizeof( waveformatex_t ) );
-
-	Sys_LeaveCriticalSection( CRITICAL_SECTION_ONE );
 
 	isOgg = true;
 
@@ -225,21 +106,19 @@ idWaveFile::ReadOGG
 ====================
 */
 int idWaveFile::ReadOGG( byte* pBuffer, int dwSizeToRead, int *pdwSizeRead ) {
-	int total = dwSizeToRead;
-	char *bufferPtr = (char *)pBuffer;
-	OggVorbis_File *ov = (OggVorbis_File *) ogg;
+	const int channels = mpwfx.Format.nChannels;
+	short *bufferPtr = (short *)pBuffer;
+	int total = dwSizeToRead / sizeof( short );
 
-	do {
-		int ret = ov_read( ov, bufferPtr, total >= 4096 ? 4096 : total, Swap_IsBigEndian(), 2, 1, &ov->stream );
+	while ( total >= channels ) {
+		// takes a number of shorts and returns a number of samples per channel
+		int ret = stb_vorbis_get_samples_short_interleaved( ogg, channels, bufferPtr, total );
 		if ( ret == 0 ) {
 			break;
 		}
-		if ( ret < 0 ) {
-			return -1;
-		}
-		bufferPtr += ret;
-		total -= ret;
-	} while( total > 0 );
+		bufferPtr += ret * channels;
+		total -= ret * channels;
+	}
 
 	dwSizeToRead = (byte *)bufferPtr - pBuffer;
 
@@ -256,18 +135,20 @@ idWaveFile::CloseOGG
 ====================
 */
 int idWaveFile::CloseOGG( void ) {
-	OggVorbis_File *ov = (OggVorbis_File *) ogg;
-	if ( ov != NULL ) {
-		Sys_EnterCriticalSection( CRITICAL_SECTION_ONE );
-		ov_clear( ov );
-		delete ov;
-		Sys_LeaveCriticalSection( CRITICAL_SECTION_ONE );
-		fileSystem->CloseFile( mhmmio );
-		mhmmio = NULL;
-		ogg = NULL;
-		return 0;
+	if ( oggData == NULL ) {
+		return -1;
 	}
-	return -1;
+
+	stb_vorbis_close( ogg );
+	ogg = NULL;
+
+	Mem_Free( oggData );
+	oggData = NULL;
+
+	fileSystem->CloseFile( mhmmio );
+	mhmmio = NULL;
+
+	return 0;
 }
 
 
@@ -296,23 +177,11 @@ private:
 	idSoundSample *			lastSample;			// last sample being decoded
 	int						lastSampleOffset;	// last offset into the decoded sample
 	int						lastDecodeTime;		// last time decoding sound
-	idFile_Memory			file;				// encoded file in memory
 
-	OggVorbis_File			ogg;				// OggVorbis file
+	stb_vorbis *			ogg;				// decodes the nonCacheData of the lastSample
 };
 
 idBlockAlloc<idSampleDecoderLocal, 64>		sampleDecoderAllocator;
-
-/*
-====================
-idSampleDecoder::Init
-====================
-*/
-void idSampleDecoder::Init( void ) {
-	decoderMemoryAllocator.Init();
-	decoderMemoryAllocator.SetLockMemory( true );
-	decoderMemoryAllocator.SetFixedBlocks( idSoundSystemLocal::s_realTimeDecoding.GetBool() ? 10 : 1 );
-}
 
 /*
 ====================
@@ -320,7 +189,6 @@ idSampleDecoder::Shutdown
 ====================
 */
 void idSampleDecoder::Shutdown( void ) {
-	decoderMemoryAllocator.Shutdown();
 	sampleDecoderAllocator.Shutdown();
 }
 
@@ -348,24 +216,6 @@ void idSampleDecoder::Free( idSampleDecoder *decoder ) {
 
 /*
 ====================
-idSampleDecoder::GetNumUsedBlocks
-====================
-*/
-int idSampleDecoder::GetNumUsedBlocks( void ) {
-	return decoderMemoryAllocator.GetNumUsedBlocks();
-}
-
-/*
-====================
-idSampleDecoder::GetUsedBlockMemory
-====================
-*/
-int idSampleDecoder::GetUsedBlockMemory( void ) {
-	return decoderMemoryAllocator.GetUsedBlockMemory();
-}
-
-/*
-====================
 idSampleDecoderLocal::Clear
 ====================
 */
@@ -375,6 +225,7 @@ void idSampleDecoderLocal::Clear( void ) {
 	lastSample = NULL;
 	lastSampleOffset = 0;
 	lastDecodeTime = 0;
+	ogg = NULL;
 }
 
 /*
@@ -390,8 +241,7 @@ void idSampleDecoderLocal::ClearDecoder( void ) {
 			break;
 		}
 		case WAVE_FORMAT_TAG_OGG: {
-			ov_clear( &ogg );
-			memset( &ogg, 0, sizeof( ogg ) );
+			stb_vorbis_close( ogg );
 			break;
 		}
 	}
@@ -516,17 +366,14 @@ int idSampleDecoderLocal::DecodeOGG( idSoundSample *sample, int sampleOffset44k,
 
 	// open OGG file if not yet opened
 	if ( lastSample == NULL ) {
-		// make sure there is enough space for another decoder
-		if ( decoderMemoryAllocator.GetFreeBlockMemory() < MIN_OGGVORBIS_MEMORY ) {
-			return 0;
-		}
 		if ( sample->nonCacheData == NULL ) {
 			assert( false );	// this should never happen
 			failed = true;
 			return 0;
 		}
-		file.SetData( (const char *)sample->nonCacheData, sample->objectMemSize );
-		if ( ov_openFile( &file, &ogg ) < 0 ) {
+		int error;
+		ogg = stb_vorbis_open_memory( sample->nonCacheData, sample->objectMemSize, &error, NULL );
+		if ( ogg == NULL ) {
 			failed = true;
 			return 0;
 		}
@@ -536,7 +383,7 @@ int idSampleDecoderLocal::DecodeOGG( idSoundSample *sample, int sampleOffset44k,
 
 	// seek to the right offset if necessary
 	if ( sampleOffset != lastSampleOffset ) {
-		if ( ov_pcm_seek( &ogg, sampleOffset / sample->objectInfo.nChannels ) != 0 ) {
+		if ( !stb_vorbis_seek( ogg, sampleOffset / sample->objectInfo.nChannels ) ) {
 			failed = true;
 			return 0;
 		}
@@ -545,26 +392,26 @@ int idSampleDecoderLocal::DecodeOGG( idSoundSample *sample, int sampleOffset44k,
 	lastSampleOffset = sampleOffset;
 
 	// decode OGG samples
+	const int channels = sample->objectInfo.nChannels;
 	totalSamples = sampleCount;
 	readSamples = 0;
-	do {
-		float **samples;
-		int ret = ov_read_float( &ogg, &samples, totalSamples / sample->objectInfo.nChannels, &ogg.stream );
+	while ( totalSamples >= channels ) {
+		float decoded[2][MIXBUFFER_SAMPLES];
+		float *samples[2] = { decoded[0], decoded[1] };
+
+		int ret = stb_vorbis_get_samples_float( ogg, channels, samples, Min( totalSamples / channels, MIXBUFFER_SAMPLES ) );
 		if ( ret == 0 ) {
-			failed = true;
+			// the caller clears what is missing at the end of the stream
+			failed = ( stb_vorbis_get_error( ogg ) != VORBIS__no_error );
 			break;
 		}
-		if ( ret < 0 ) {
-			failed = true;
-			return 0;
-		}
-		ret *= sample->objectInfo.nChannels;
+		ret *= channels;
 
-		SIMDProcessor->UpSampleOGGTo44kHz( dest + ( readSamples << shift ), samples, ret, sample->objectInfo.nSamplesPerSec, sample->objectInfo.nChannels );
+		SIMDProcessor->UpSampleOGGTo44kHz( dest + ( readSamples << shift ), samples, ret, sample->objectInfo.nSamplesPerSec, channels );
 
 		readSamples += ret;
 		totalSamples -= ret;
-	} while( totalSamples > 0 );
+	}
 
 	lastSampleOffset += readSamples;
 

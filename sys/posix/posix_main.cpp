@@ -44,7 +44,6 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "posix_public.h"
 
-#define					MAX_OSPATH 256
 #define					COMMAND_HISTORY 64
 
 static int				input_hide = 0;
@@ -107,7 +106,7 @@ Posix_SetExit
 ================
 */
 void Posix_SetExit(int ret) {
-	set_exit = 0;
+	set_exit = ret;
 }
 
 /*
@@ -702,7 +701,7 @@ void tty_Show() {
 }
 
 void tty_FlushIn() {
-  char key;
+  int key;
   while ( ( key = getchar() ) != EOF ) {
 	  Sys_Printf( "'%d' ", key );
   }
@@ -718,7 +717,7 @@ Return NULL if a complete line is not ready.
 */
 char *Posix_ConsoleInput( void ) {
 	if ( tty_enabled ) {
-		char	key;
+		int		key;
 		bool	hidden = false;
 		while ( ( key = getchar() ) != EOF ) {
 			if ( !hidden ) {
@@ -930,7 +929,6 @@ char *Posix_ConsoleInput( void ) {
 	} else {
 		// disabled on OSX. works fine from a terminal, but launching from Finder is causing trouble
 		// I'm pretty sure it could be re-enabled if needed, and just handling the Finder failure case right (TTimo)
-#ifndef MACOS_X
 		// no terminal support - read only complete lines
 		int				len;
 		fd_set			fdset;
@@ -961,7 +959,6 @@ char *Posix_ConsoleInput( void ) {
 
 		input_ret[ len-1 ] = '\0';		// rip off the \n and terminate
 		return input_ret;
-#endif
 	}
 	return NULL;
 }
@@ -1039,9 +1036,3 @@ void Sys_Error(const char *error, ...) {
 	Posix_Exit( EXIT_FAILURE );
 }
 
-/*
-===============
-Sys_FreeOpenAL
-===============
-*/
-void Sys_FreeOpenAL( void ) { }

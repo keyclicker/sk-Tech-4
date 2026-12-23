@@ -1611,7 +1611,6 @@ bool idGameLocal::DownloadRequest( const char *IP, const char *guid, const char 
 		return true;
 	} else {
 		// 2: table of pak URLs
-		// first token is the game pak if request, empty if not requested by the client
 		// there may be empty tokens for paks the server couldn't pinpoint - the order matters
 		idStr reply = "2;";
 		idStrList dlTable, pakList;
@@ -1625,12 +1624,7 @@ bool idGameLocal::DownloadRequest( const char *IP, const char *guid, const char 
 				reply += ";";
 			}
 			if ( pakList[ i ][ 0 ] == '\0' ) {
-				if ( i == 0 ) {
-					// pak 0 will always miss when client doesn't ask for game bin
-					common->DPrintf( "no game pak request\n" );
-				} else {
-					common->DPrintf( "no pak %d\n", i );
-				}
+				common->DPrintf( "no pak %d\n", i );
 				continue;
 			}
 			for ( j = 0; j < dlTable.Num(); j++ ) {

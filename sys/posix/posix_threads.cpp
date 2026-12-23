@@ -39,10 +39,6 @@ If you have questions concerning this license or the applicable additional terms
 #include "../../idlib/precompiled.h"
 #include "posix_public.h"
 
-#if defined(_DEBUG)
-// #define ID_VERBOSE_PTHREADS 
-#endif
-
 /*
 ======================================================
 locks
@@ -60,16 +56,7 @@ Sys_EnterCriticalSection
 */
 void Sys_EnterCriticalSection( int index ) {
 	assert( index >= 0 && index < MAX_LOCAL_CRITICAL_SECTIONS );
-#ifdef ID_VERBOSE_PTHREADS	
-	if ( pthread_mutex_trylock( &global_lock[index] ) == EBUSY ) {
-		Sys_Printf( "busy lock %d in thread '%s'\n", index, Sys_GetThreadName() );
-		if ( pthread_mutex_lock( &global_lock[index] ) == EDEADLK ) {
-			Sys_Printf( "FATAL: DEADLOCK %d, in thread '%s'\n", index, Sys_GetThreadName() );
-		}
-	}	
-#else
 	pthread_mutex_lock( &global_lock[index] );
-#endif
 }
 
 /*
@@ -79,13 +66,7 @@ Sys_LeaveCriticalSection
 */
 void Sys_LeaveCriticalSection( int index ) {
 	assert( index >= 0 && index < MAX_LOCAL_CRITICAL_SECTIONS );
-#ifdef ID_VERBOSE_PTHREADS
-	if ( pthread_mutex_unlock( &global_lock[index] ) == EPERM ) {
-		Sys_Printf( "FATAL: NOT LOCKED %d, in thread '%s'\n", index, Sys_GetThreadName() );
-	}
-#else
 	pthread_mutex_unlock( &global_lock[index] );
-#endif
 }
 
 /*
@@ -149,7 +130,6 @@ thread create and destroy
 */
 
 // not a hard limit, just what we keep track of for debugging
-#define MAX_THREADS 10
 xthreadInfo *g_threads[MAX_THREADS];
 
 int g_thread_count = 0;

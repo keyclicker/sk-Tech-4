@@ -35,57 +35,6 @@ If you have questions concerning this license or the applicable additional terms
 
 #define ID_TIME_T time_t
 
-#ifdef _WIN32
-
-#define _ATL_CSTRING_EXPLICIT_CONSTRUCTORS	// prevent auto literal to string conversion
-
-#ifndef _D3SDK
-#ifndef GAME_DLL
-
-#define WINVER				0x501
-
-#if 0
-// Dedicated server hits unresolved when trying to link this way now. Likely because of the 2010/Win7 transition? - TTimo
-
-#ifdef	ID_DEDICATED
-// dedicated sets windows version here
-#define	_WIN32_WINNT WINVER
-#define	WIN32_LEAN_AND_MEAN
-#else
-// non-dedicated includes MFC and sets windows version here
-#include "../tools/comafx/StdAfx.h"			// this will go away when MFC goes away
-#endif
-
-#else
-
-#include "../tools/comafx/StdAfx.h"
-
-#endif
-
-#include <winsock2.h>
-#include <mmsystem.h>
-#include <mmreg.h>
-
-#define DIRECTINPUT_VERSION  0x0800			// was 0x0700 with the old mssdk
-#define DIRECTSOUND_VERSION  0x0800
-
-#include <dsound.h>
-#include <dinput.h>
-
-#endif /* !GAME_DLL */
-#endif /* !_D3SDK */
-
-#pragma warning(disable : 4100)				// unreferenced formal parameter
-#pragma warning(disable : 4244)				// conversion to smaller type, possible loss of data
-#pragma warning(disable : 4714)				// function marked as __forceinline not inlined
-#pragma warning(disable : 4996)				// unsafe string operations
-
-#include <malloc.h>							// no malloc.h on mac or unix
-#include <windows.h>						// for qgl.h
-#undef FindText								// stupid namespace poluting Microsoft monkeys
-
-#endif /* _WIN32 */
-
 //-----------------------------------------------------
 
 #if !defined( _DEBUG ) && !defined( NDEBUG )
@@ -173,8 +122,6 @@ const int MAX_EXPRESSION_REGISTERS = 4096;
 
 //-----------------------------------------------------
 
-#ifndef _D3SDK
-
 #ifdef GAME_DLL
 
 #if defined(_D3XP)
@@ -199,16 +146,10 @@ const int MAX_EXPRESSION_REGISTERS = 4096;
 // asynchronous networking
 #include "../framework/async/AsyncNetwork.h"
 
-// The editor entry points are always declared, but may just be
-// stubbed out on non-windows platforms.
-#include "../tools/edit_public.h"
-
 // Compilers for map, model, video etc. processing.
 #include "../tools/compilers/compiler_public.h"
 
 #endif /* !GAME_DLL */
-
-#endif /* !_D3SDK */
 
 //-----------------------------------------------------
 

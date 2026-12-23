@@ -1,0 +1,37 @@
+# Compiler settings for all of the engine's own code, as the target
+# sktech4-options.
+
+add_library( sktech4-options INTERFACE )
+
+target_compile_features( sktech4-options INTERFACE cxx_std_23 )
+
+target_compile_definitions( sktech4-options INTERFACE
+	$<$<CONFIG:Debug>:_DEBUG>
+)
+
+# -fno-strict-aliasing: the code reads floats as ints and casts between
+# unrelated structs all over the place
+# -ffp-contract=off: no fused multiply-add, the same results on every CPU
+target_compile_options( sktech4-options INTERFACE
+	-fno-strict-aliasing
+	-ffp-contract=off
+	-fvisibility=hidden
+
+	-Wall
+	-Wno-sign-compare
+	-Wno-unused-variable
+	-Wno-unused-but-set-variable
+)
+
+set_property( TARGET sktech4-options
+	PROPERTY INTERFACE_POSITION_INDEPENDENT_CODE ON )
+
+# applied to the third-party code as well
+if( SKTECH4_SANITIZE )
+	add_compile_options(
+		-fsanitize=${SKTECH4_SANITIZE}
+		-fno-sanitize-recover=undefined
+		-fno-omit-frame-pointer
+	)
+	add_link_options( -fsanitize=${SKTECH4_SANITIZE} )
+endif()

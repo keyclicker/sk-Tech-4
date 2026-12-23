@@ -879,7 +879,6 @@ void idAsyncClient::ProcessReliableMessagePure( const idBitMsg &msg ) {
 	byte		msgBuf[ MAX_MESSAGE_SIZE ];
 	int			inChecksums[ MAX_PURE_PAKS ];
 	int			i;
-	int			gamePakChecksum;
 	int			serverGameInitId;
 
 	session->SetGUI( NULL, NULL );
@@ -904,7 +903,7 @@ void idAsyncClient::ProcessReliableMessagePure( const idBitMsg &msg ) {
 	sessLocal.ExecuteMapChange( true );
 
 	// upon receiving our pure list, the server will send us SCS_INGAME and we'll start getting snapshots
-	fileSystem->GetPureServerChecksums( inChecksums, -1, &gamePakChecksum );
+	fileSystem->GetPureServerChecksums( inChecksums );
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.WriteByte( CLIENT_RELIABLE_MESSAGE_PURE );
 
@@ -915,7 +914,6 @@ void idAsyncClient::ProcessReliableMessagePure( const idBitMsg &msg ) {
 		outMsg.WriteLong( inChecksums[ i++ ] );
 	}
 	outMsg.WriteLong( 0 );
-	outMsg.WriteLong( gamePakChecksum );
 
 	if ( !channel.SendReliableMessage( outMsg ) ) {
 		common->Error( "client->server reliable messages overflow\n" );
@@ -1197,7 +1195,6 @@ void idAsyncClient::ProcessInfoResponseMessage( const netadr_t from, const idBit
 		}
 		serverInfo.clients++;
 	}
-	serverInfo.OSMask = msg.ReadLong();
 	index = serverList.InfoResponse( serverInfo );
 
 	common->Printf( "%d: server %s - protocol %d.%d - %s\n", index, Sys_NetAdrToString( serverInfo.adr ), protocol >> 16, protocol & 0xffff, serverInfo.serverInfo.GetString( "si_name" ) );
@@ -1381,9 +1378,7 @@ idAsyncClient::ValidatePureServerChecksums
 bool idAsyncClient::ValidatePureServerChecksums( const netadr_t from, const idBitMsg &msg ) {
 	int			i, numChecksums, numMissingChecksums;
 	int			inChecksums[ MAX_PURE_PAKS ];
-	int			inGamePakChecksum;
 	int			missingChecksums[ MAX_PURE_PAKS ];
-	int			missingGamePakChecksum;
 	idBitMsg	dlmsg;
 	byte		msgBuf[MAX_MESSAGE_SIZE];
 
@@ -1400,16 +1395,15 @@ bool idAsyncClient::ValidatePureServerChecksums( const netadr_t from, const idBi
 		}
 	} while ( i );
 	inChecksums[ numChecksums ] = 0;
-	inGamePakChecksum = msg.ReadLong();
 
-	fsPureReply_t reply = fileSystem->SetPureServerChecksums( inChecksums, inGamePakChecksum, missingChecksums, &missingGamePakChecksum );
+	fsPureReply_t reply = fileSystem->SetPureServerChecksums( inChecksums, missingChecksums );
 	switch ( reply ) {
 		case PURE_RESTART:
 			// need to restart the filesystem with a different pure configuration
 			cmdSystem->BufferCommandText( CMD_EXEC_NOW, "disconnect" );
 			// restart with the right FS configuration and get back to the server
-			clientState = CS_PURERESTART;	
-			fileSystem->SetRestartChecksums( inChecksums, inGamePakChecksum );
+			clientState = CS_PURERESTART;
+			fileSystem->SetRestartChecksums( inChecksums );
 			cmdSystem->BufferCommandText( CMD_EXEC_NOW, "reloadEngine" );
 			return false;
 		case PURE_MISSING: {
@@ -1429,9 +1423,6 @@ bool idAsyncClient::ValidatePureServerChecksums( const netadr_t from, const idBi
 				if ( numMissingChecksums > 0 ) {
 					message += va( common->GetLanguageDict()->GetString( "#str_06751" ), numMissingChecksums, checksums.c_str() );
 				}
-				if ( missingGamePakChecksum ) {
-					message += va( common->GetLanguageDict()->GetString( "#str_06750" ), missingGamePakChecksum );
-				}
 
 				common->Printf( "%s", message.c_str() );
 				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "disconnect" );
@@ -1443,12 +1434,9 @@ bool idAsyncClient::ValidatePureServerChecksums( const netadr_t from, const idBi
 					return false;
 				}
 				// ask the server to send back download info
-				common->DPrintf( "missing %d paks: %s\n", numMissingChecksums + ( missingGamePakChecksum ? 1 : 0 ), checksums.c_str() );
-				if ( missingGamePakChecksum ) {
-					common->DPrintf( "game code pak: 0x%x\n", missingGamePakChecksum );
-				}
+				common->DPrintf( "missing %d paks: %s\n", numMissingChecksums, checksums.c_str() );
 				// store the requested downloads
-				GetDownloadRequest( missingChecksums, numMissingChecksums, missingGamePakChecksum );
+				GetDownloadRequest( missingChecksums, numMissingChecksums );
 				// build the download request message
 				// NOTE: in a specific function?
 				dlmsg.Init( msgBuf, sizeof( msgBuf ) );
@@ -1458,8 +1446,6 @@ bool idAsyncClient::ValidatePureServerChecksums( const netadr_t from, const idBi
 				dlmsg.WriteShort( clientId );
 				// used to make sure the server replies to the same download request
 				dlmsg.WriteLong( dlRequest );
-				// special case the code pak - if we have a 0 checksum then we don't need to download it
-				dlmsg.WriteLong( missingGamePakChecksum );
 				// 0-terminated list of missing paks
 				i = 0;
 				while ( missingChecksums[ i ] ) {
@@ -1471,10 +1457,6 @@ bool idAsyncClient::ValidatePureServerChecksums( const netadr_t from, const idBi
 
 			return false;
 		}
-		case PURE_NODLL:
-			common->Printf( common->GetLanguageDict()->GetString( "#str_07211" ), Sys_NetAdrToString( from ) );
-			cmdSystem->BufferCommandText( CMD_EXEC_NOW, "disconnect" );
-			return false;
 		default:
 			return true;
 	}
@@ -1491,7 +1473,6 @@ void idAsyncClient::ProcessPureMessage( const netadr_t from, const idBitMsg &msg
 	byte		msgBuf[ MAX_MESSAGE_SIZE ];
 	int			i;
 	int			inChecksums[ MAX_PURE_PAKS ];
-	int			gamePakChecksum;
 
 	if ( clientState != CS_CONNECTING ) {
 		common->Printf( "clientState != CS_CONNECTING, pure msg ignored\n" );
@@ -1502,7 +1483,7 @@ void idAsyncClient::ProcessPureMessage( const netadr_t from, const idBitMsg &msg
 		return;
 	}
 
-	fileSystem->GetPureServerChecksums( inChecksums, -1, &gamePakChecksum );
+	fileSystem->GetPureServerChecksums( inChecksums );
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.WriteShort( CONNECTIONLESS_MESSAGE_ID );
 	outMsg.WriteString( "pureClient" );
@@ -1513,7 +1494,6 @@ void idAsyncClient::ProcessPureMessage( const netadr_t from, const idBitMsg &msg
 		outMsg.WriteLong( inChecksums[ i++ ] );
 	}
 	outMsg.WriteLong( 0 );
-	outMsg.WriteLong( gamePakChecksum );
 	clientPort.SendPacket( from, outMsg.GetData(), outMsg.GetSize() );
 }
 
@@ -1670,12 +1650,6 @@ void idAsyncClient::SetupConnection( void ) {
 		msg.WriteShort( CONNECTIONLESS_MESSAGE_ID );
 		msg.WriteString( "connect" );
 		msg.WriteLong( ASYNC_PROTOCOL_VERSION );
-#if ID_FAKE_PURE
-		// fake win32 OS - might need to adapt depending on the case
-		msg.WriteShort( 0 );
-#else
-		msg.WriteShort( BUILD_OS_ID );
-#endif
 		msg.WriteLong( clientDataChecksum );
 		msg.WriteLong( serverChallenge );
 		msg.WriteShort( clientId );
@@ -1922,7 +1896,6 @@ void idAsyncClient::SendVersionCheck( bool fromMenu ) {
 	msg.WriteShort( CONNECTIONLESS_MESSAGE_ID );
 	msg.WriteString( "versionCheck" );
 	msg.WriteLong( ASYNC_PROTOCOL_VERSION );
-	msg.WriteShort( BUILD_OS_ID );
 	msg.WriteString( cvarSystem->GetCVarString( "si_version" ) );
 	msg.WriteString( cvarSystem->GetCVarString( "com_guid" ) );
 	clientPort.SendPacket( idAsyncNetwork::GetMasterAddress(), msg.GetData(), msg.GetSize() );
@@ -2200,7 +2173,6 @@ void idAsyncClient::ProcessDownloadInfoMessage( const netadr_t from, const idBit
 	pakDlEntry_t	entry;
 	bool			gotAllFiles = true;
 	idStr			sizeStr;
-	bool			gotGame = false;
 
 	if ( dlRequest == -1 || srvDlRequest != dlRequest ) {
 		common->Warning( "bad download id from server, ignored" );
@@ -2231,9 +2203,6 @@ void idAsyncClient::ProcessDownloadInfoMessage( const netadr_t from, const idBit
 			pakIndex++;
 			pakDl = msg.ReadByte();
 			if ( pakDl == SERVER_PAK_YES ) {
-				if ( pakIndex == 0 ) {
-					gotGame = true;
-				}
 				msg.ReadString( buf, MAX_STRING_CHARS );
 				entry.filename = buf;
 				msg.ReadString( buf, MAX_STRING_CHARS );
@@ -2251,11 +2220,8 @@ void idAsyncClient::ProcessDownloadInfoMessage( const netadr_t from, const idBit
 				entry.size = 0;
 				entry.checksum = 0;
 				dlList.Append( entry );
-				// first pak is game pak, only fail it if we actually requested it
-				if ( pakIndex != 0 || dlChecksums[ 0 ] != 0 ) {
-					common->Printf( "no download offered for %s ( 0x%x )\n", entry.filename.c_str(), dlChecksums[ pakIndex ] );
-					gotAllFiles = false;
-				}
+				common->Printf( "no download offered for %s ( 0x%x )\n", entry.filename.c_str(), dlChecksums[ pakIndex ] );
+				gotAllFiles = false;
 			} else {
 				assert( pakDl == SERVER_PAK_END );
 			}			
@@ -2274,18 +2240,7 @@ void idAsyncClient::ProcessDownloadInfoMessage( const netadr_t from, const idBit
 			session->MessageBox( MSG_OK, common->GetLanguageDict()->GetString( "#str_07219" ), common->GetLanguageDict()->GetString( "#str_07218" ), true );
 			return;
 		}
-		bool asked = false;
-		if ( gotGame ) {
-			asked = true;
-			// "You need to download game code to connect to this server. Are you sure? You should only answer yes if you trust the server administrators."
-			// "Missing game binaries"
-			if ( !session->MessageBox( MSG_YESNO, common->GetLanguageDict()->GetString( "#str_07220" ), common->GetLanguageDict()->GetString( "#str_07221" ), true, "yes" )[ 0 ] ) {
-				dlList.Clear();
-				return;
-			}
-		}
 		if ( !gotAllFiles ) {
-			asked = true;
 			// "The server only offers to download some of the files required to connect ( %s ). Download anyway?"
 			// "Missing required files"
 			if ( !session->MessageBox( MSG_YESNO, va( common->GetLanguageDict()->GetString( "#str_07222" ), sizeStr.c_str() ),
@@ -2293,8 +2248,7 @@ void idAsyncClient::ProcessDownloadInfoMessage( const netadr_t from, const idBit
 				dlList.Clear();
 				return;
 			}
-		}
-		if ( !asked && idAsyncNetwork::clientDownload.GetInteger() == 1 ) {
+		} else if ( idAsyncNetwork::clientDownload.GetInteger() == 1 ) {
 			// "You need to download some files to connect to this server ( %s ), proceed?"
 			// "Missing required files"
 			if ( !session->MessageBox( MSG_YESNO, va( common->GetLanguageDict()->GetString( "#str_07224" ), sizeStr.c_str() ),
@@ -2316,17 +2270,16 @@ void idAsyncClient::ProcessDownloadInfoMessage( const netadr_t from, const idBit
 idAsyncClient::GetDownloadRequest
 ===============
 */
-int idAsyncClient::GetDownloadRequest( const int checksums[ MAX_PURE_PAKS ], int count, int gamePakChecksum ) {
+int idAsyncClient::GetDownloadRequest( const int checksums[ MAX_PURE_PAKS ], int count ) {
 	assert( !checksums[ count ] ); // 0-terminated
-	if ( memcmp( dlChecksums + 1, checksums, sizeof( int ) * count ) || gamePakChecksum != dlChecksums[ 0 ] ) {
+	if ( memcmp( dlChecksums, checksums, sizeof( int ) * ( count + 1 ) ) ) {
 		idRandom newreq;
 
-		dlChecksums[ 0 ] = gamePakChecksum;
-		memcpy( dlChecksums + 1, checksums, sizeof( int ) * MAX_PURE_PAKS );
+		memcpy( dlChecksums, checksums, sizeof( int ) * ( count + 1 ) );
 
 		newreq.SetSeed( Sys_Milliseconds() );
 		dlRequest = newreq.RandomInt();
-		dlCount = count + ( gamePakChecksum ? 1 : 0 );
+		dlCount = count;
 		return dlRequest;
 	}
 	// this is the same dlRequest, we haven't heard from the server. keep the same id

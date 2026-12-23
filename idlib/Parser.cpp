@@ -671,21 +671,8 @@ static bool my_localtime(const time_t* t, struct tm* ts)
 {
 	// TODO: does any non-windows platform not support localtime_r()?
 	//       then add them here (or handle them specially with their own #elif)
-#ifdef _WIN32
-	// localtime() is C89 so it should be available everywhere, but it *may* not be threadsafe.
-	// It *is* threadsafe on Windows though (there it returns a thread-local variable).
-	// (yes, Windows has localtime_s(), but it's unclear if MinGW supports that
-	//  or localtime_r() and in the end, *on Windows* localtime() is safe so use it)
-
-	struct tm* tmp = localtime(t);
-	if(tmp != NULL) {
-		*ts = *tmp;
-		return true;
-	}
-#else // localtime_r() assumed available, use it (all Unix-likes incl. macOS support it, AROS as well)
 	if(localtime_r(t, ts) != NULL)
 		return true;
-#endif
 	// if we get here, the localtime() (or localtime_r() or whatever) call failed
 	memset(ts, 0, sizeof(*ts)); // make sure ts has deterministic content
 	return false;

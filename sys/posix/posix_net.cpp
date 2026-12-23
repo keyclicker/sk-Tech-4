@@ -40,9 +40,6 @@ If you have questions concerning this license or the applicable additional terms
 #include <errno.h>
 #include <sys/select.h>
 #include <net/if.h>
-#if MACOS_X
-#include <ifaddrs.h>
-#endif
 
 #include "../../idlib/precompiled.h"
 
@@ -272,52 +269,6 @@ void Sys_InitNetworking(void)
 	// haven't been able to clearly pinpoint which standards or RFCs define SIOCGIFCONF, SIOCGIFADDR, SIOCGIFNETMASK ioctls
 	// it seems fairly widespread, in Linux kernel ioctl, and in BSD .. so let's assume it's always available on our targets
 
-#if MACOS_X
-	unsigned int ip, mask;
-	struct ifaddrs *ifap, *ifp;
-	
-	num_interfaces = 0;
-	
-	if( getifaddrs( &ifap ) < 0 ) {
-		common->FatalError( "InitNetworking: SIOCGIFCONF error - %s\n", strerror( errno ) );
-		return;
-	}
-	
-	for( ifp = ifap; ifp; ifp = ifp->ifa_next ) {
-		if ( !ifp->ifa_addr )
-			continue;
-
-		if ( ifp->ifa_addr->sa_family != AF_INET )
-			continue;
-
-		if ( !( ifp->ifa_flags & IFF_UP ) )
-			continue;
-
-		if ( !ifp->ifa_netmask )
-			continue;
-
-		ip = ntohl( *( unsigned int *)&ifp->ifa_addr->sa_data[2] );
-		mask = ntohl( *( unsigned int *)&ifp->ifa_netmask->sa_data[2] );
-
-		if ( ip == INADDR_LOOPBACK ) {
-			common->Printf( "loopback\n" );
-		} else {
-			common->Printf( "IP: %d.%d.%d.%d\n",
-							(unsigned char)ifp->ifa_addr->sa_data[2],
-							(unsigned char)ifp->ifa_addr->sa_data[3],
-							(unsigned char)ifp->ifa_addr->sa_data[4],
-							(unsigned char)ifp->ifa_addr->sa_data[5] );
-			common->Printf( "NetMask: %d.%d.%d.%d\n",
-							(unsigned char)ifp->ifa_netmask->sa_data[2],
-							(unsigned char)ifp->ifa_netmask->sa_data[3],
-							(unsigned char)ifp->ifa_netmask->sa_data[4],
-							(unsigned char)ifp->ifa_netmask->sa_data[5] );
-		}
-		netint[ num_interfaces ].ip = ip;
-		netint[ num_interfaces ].mask = mask;
-		num_interfaces++;
-	}
-#else
 	int		s;
 	char	buf[ MAX_INTERFACES*sizeof( ifreq ) ];
 	ifconf	ifc;
@@ -374,7 +325,6 @@ void Sys_InitNetworking(void)
 		}
 		ifindex += sizeof( ifreq );
 	}
-#endif
 }
 
 /*

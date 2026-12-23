@@ -183,12 +183,6 @@ void idSoundChannel::Clear( void ) {
 		lastV[j] = 0.0f;
 	}
 	memset( &parms, 0, sizeof(parms) );
-
-	triggered = false;
-	openalSource = 0;
-	openalStreamingOffset = 0;
-	openalStreamingBuffer[0] = openalStreamingBuffer[1] = openalStreamingBuffer[2] = 0;
-	lastopenalStreamingBuffer[0] = lastopenalStreamingBuffer[1] = lastopenalStreamingBuffer[2] = 0;
 }
 
 /*
@@ -213,38 +207,6 @@ void idSoundChannel::Stop( void ) {
 	if ( decoder != NULL ) {
 		idSampleDecoder::Free( decoder );
 		decoder = NULL;
-	}
-}
-
-/*
-===================
-idSoundChannel::ALStop
-===================
-*/
-void idSoundChannel::ALStop( void ) {
-	if ( idSoundSystemLocal::useOpenAL ) {
-
-		if ( alIsSource( openalSource ) ) {
-			alSourceStop( openalSource );
-			alSourcei( openalSource, AL_BUFFER, 0 );
-			soundSystemLocal.FreeOpenALSource( openalSource );
-		}
-
-		if ( openalStreamingBuffer[0] && openalStreamingBuffer[1] && openalStreamingBuffer[2] ) {
-			alGetError();
-			alDeleteBuffers( 3, &openalStreamingBuffer[0] );
-			if ( alGetError() == AL_NO_ERROR ) {
-				openalStreamingBuffer[0] = openalStreamingBuffer[1] = openalStreamingBuffer[2] = 0;
-			}
-		}
-
-		if ( lastopenalStreamingBuffer[0] && lastopenalStreamingBuffer[1] && lastopenalStreamingBuffer[2] ) {
-			alGetError();
-			alDeleteBuffers( 3, &lastopenalStreamingBuffer[0] );
-			if ( alGetError() == AL_NO_ERROR ) {
-				lastopenalStreamingBuffer[0] = lastopenalStreamingBuffer[1] = lastopenalStreamingBuffer[2] = 0;
-			}
-		}
 	}
 }
 
@@ -363,7 +325,6 @@ void idSoundEmitterLocal::Clear( void ) {
 	int i;
 
 	for( i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
-		channels[i].ALStop();
 		channels[i].Clear();
 	}
 
@@ -450,11 +411,6 @@ void idSoundEmitterLocal::CheckForCompletion( int current44kHzTime ) {
 
 			// see if this channel has completed
 			if ( !( chan->parms.soundShaderFlags & SSF_LOOPING ) ) {
-				ALint state = AL_PLAYING;
-
-				if ( idSoundSystemLocal::useOpenAL && alIsSource( chan->openalSource ) ) {
-					alGetSourcei( chan->openalSource, AL_SOURCE_STATE, &state );
-				}
 				idSlowChannel slow = GetSlowChannel( chan );
 
 				if ( soundWorld->slowmoActive && slow.IsActive() ) {
@@ -466,12 +422,9 @@ void idSoundEmitterLocal::CheckForCompletion( int current44kHzTime ) {
 						}
 						continue;
 					}
-				} else if ( ( chan->trigger44kHzTime + chan->leadinSample->LengthIn44kHzSamples() < current44kHzTime ) || ( state == AL_STOPPED ) ) {
+				} else if ( chan->trigger44kHzTime + chan->leadinSample->LengthIn44kHzSamples() < current44kHzTime ) {
 					chan->Stop();
 
-					// free hardware resources
-					chan->ALStop();
-					
 					// if this was an onDemand sound, purge the sample now
 					if ( chan->leadinSample->onDemand ) {
 						chan->leadinSample->PurgeSoundSample();
@@ -769,7 +722,6 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader, const s_channe
 
 				// if this was an onDemand sound, purge the sample now
 				if ( chan->leadinSample->onDemand ) {
-					chan->ALStop();
 					chan->leadinSample->PurgeSoundSample();
 				}
 				break;
@@ -828,8 +780,6 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader, const s_channe
 	ResetSlowChannel( chan );
 
 	// the sound will start mixing in the next async mix block
-	chan->triggered = true;
-	chan->openalStreamingOffset = 0;
 	chan->trigger44kHzTime = start44kHz;
 	chan->parms = chanParms;
 	chan->triggerGame44kHzTime = soundWorld->game44kHz;
@@ -946,9 +896,6 @@ void idSoundEmitterLocal::StopSound( const s_channelType channel ) {
 
 		// stop it
 		chan->Stop();
-
-		// free hardware resources
-		chan->ALStop();
 
 		// if this was an onDemand sound, purge the sample now
 		if ( chan->leadinSample->onDemand ) {

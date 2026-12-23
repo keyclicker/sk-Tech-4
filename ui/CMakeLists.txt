@@ -1,0 +1,22 @@
+target_sources( engine-sources INTERFACE
+	BindWindow.cpp
+	ChoiceWindow.cpp
+	DeviceContext.cpp
+	EditWindow.cpp
+	FieldWindow.cpp
+	GameBearShootWindow.cpp
+	GameBustOutWindow.cpp
+	GameSSDWindow.cpp
+	GameWindow.cpp
+	GuiScript.cpp
+	ListGUI.cpp
+	ListWindow.cpp
+	MarkerWindow.cpp
+	RegExp.cpp
+	RenderWindow.cpp
+	SimpleWindow.cpp
+	SliderWindow.cpp
+	UserInterface.cpp
+	Window.cpp
+	Winvar.cpp
+)
