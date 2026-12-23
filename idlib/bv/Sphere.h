@@ -44,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idSphere {
 public:
-	idSphere();
+	idSphere() = default;
 	explicit idSphere( const idVec3 &point );
 	explicit idSphere( const idVec3 &point, const float r );
 
@@ -115,8 +115,6 @@ private:
 };
 
 extern idSphere sphere_zero;
-
-ID_INLINE idSphere::idSphere() = default;
 
 ID_INLINE idSphere::idSphere( const idVec3 &point ) {
 	origin = point;

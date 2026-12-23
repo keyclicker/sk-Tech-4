@@ -44,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idBox {
 public:
-	idBox();
+	idBox() = default;
 	explicit idBox(
 		const idVec3 &center, const idVec3 &extents, const idMat3 &axis );
 	explicit idBox( const idVec3 &point );
@@ -133,8 +133,6 @@ private:
 };
 
 extern idBox box_zero;
-
-ID_INLINE idBox::idBox() = default;
 
 ID_INLINE idBox::idBox(
 	const idVec3 &center, const idVec3 &extents, const idMat3 &axis ) {

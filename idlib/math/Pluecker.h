@@ -44,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idPluecker {
 public:
-	idPluecker();
+	idPluecker() = default;
 	explicit idPluecker( const float *a );
 	explicit idPluecker( const idVec3 &start, const idVec3 &end );
 	explicit idPluecker( const float a1, const float a2, const float a3,
@@ -105,8 +105,6 @@ private:
 
 extern idPluecker pluecker_origin;
 #define pluecker_zero pluecker_origin
-
-ID_INLINE idPluecker::idPluecker() = default;
 
 ID_INLINE idPluecker::idPluecker( const float *a ) {
 	memcpy( p, a, 6 * sizeof( float ) );

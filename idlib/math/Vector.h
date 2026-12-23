@@ -59,7 +59,7 @@ public:
 	float x;
 	float y;
 
-	idVec2();
+	idVec2() = default;
 	explicit idVec2( const float x, const float y );
 
 	void Set( const float x, const float y );
@@ -109,8 +109,6 @@ public:
 
 extern idVec2 vec2_origin;
 #define vec2_zero vec2_origin
-
-ID_INLINE idVec2::idVec2() = default;
 
 ID_INLINE idVec2::idVec2( const float x, const float y ) {
 	this->x = x;
@@ -323,7 +321,7 @@ public:
 	float y;
 	float z;
 
-	idVec3();
+	idVec3() = default;
 	explicit idVec3( const float x, const float y, const float z );
 
 	void Set( const float x, const float y, const float z );
@@ -334,7 +332,8 @@ public:
 	idVec3 operator-() const;
 
 	// required because of a msvc 6 & 7 bug
-	idVec3 &operator=( const idVec3 &a );
+	idVec3( const idVec3 &a ) = default;
+	idVec3 &operator=( const idVec3 &a ) = default;
 	float operator*( const idVec3 &a ) const;
 	idVec3 operator*( const float a ) const;
 	idVec3 operator/( const float a ) const;
@@ -402,8 +401,6 @@ public:
 extern idVec3 vec3_origin;
 #define vec3_zero vec3_origin
 
-ID_INLINE idVec3::idVec3() = default;
-
 ID_INLINE idVec3::idVec3( const float x, const float y, const float z ) {
 	this->x = x;
 	this->y = y;
@@ -431,8 +428,6 @@ ID_INLINE void idVec3::Zero() {
 ID_INLINE idVec3 idVec3::operator-() const {
 	return idVec3( -x, -y, -z );
 }
-
-ID_INLINE idVec3 &idVec3::operator=( const idVec3 &a ) = default;
 
 ID_INLINE idVec3 idVec3::operator-( const idVec3 &a ) const {
 	return idVec3( x - a.x, y - a.y, z - a.z );
@@ -818,7 +813,7 @@ public:
 	float z;
 	float w;
 
-	idVec4();
+	idVec4() = default;
 	explicit idVec4(
 		const float x, const float y, const float z, const float w );
 
@@ -868,8 +863,6 @@ public:
 
 extern idVec4 vec4_origin;
 #define vec4_zero vec4_origin
-
-ID_INLINE idVec4::idVec4() = default;
 
 ID_INLINE idVec4::idVec4(
 	const float x, const float y, const float z, const float w ) {
@@ -1080,7 +1073,7 @@ public:
 	float s;
 	float t;
 
-	idVec5();
+	idVec5() = default;
 	explicit idVec5( const idVec3 &xyz, const idVec2 &st );
 	explicit idVec5( const float x, const float y, const float z, const float s,
 		const float t );
@@ -1102,8 +1095,6 @@ public:
 
 extern idVec5 vec5_origin;
 #define vec5_zero vec5_origin
-
-ID_INLINE idVec5::idVec5() = default;
 
 ID_INLINE idVec5::idVec5( const idVec3 &xyz, const idVec2 &st ) {
 	x = xyz.x;
@@ -1166,7 +1157,7 @@ ID_INLINE float *idVec5::ToFloatPtr() {
 
 class idVec6 {
 public:
-	idVec6();
+	idVec6() = default;
 	explicit idVec6( const float *a );
 	explicit idVec6( const float a1, const float a2, const float a3,
 		const float a4, const float a5, const float a6 );
@@ -1217,8 +1208,6 @@ private:
 extern idVec6 vec6_origin;
 #define vec6_zero vec6_origin
 extern idVec6 vec6_infinity;
-
-ID_INLINE idVec6::idVec6() = default;
 
 ID_INLINE idVec6::idVec6( const float *a ) {
 	memcpy( p, a, 6 * sizeof( float ) );
@@ -1890,7 +1879,7 @@ class idPolar3 {
 public:
 	float radius, theta, phi;
 
-	idPolar3();
+	idPolar3() = default;
 	explicit idPolar3( const float radius, const float theta, const float phi );
 
 	void Set( const float radius, const float theta, const float phi );
@@ -1898,12 +1887,11 @@ public:
 	float operator[]( const int index ) const;
 	float &operator[]( const int index );
 	idPolar3 operator-() const;
-	idPolar3 &operator=( const idPolar3 &a );
+	idPolar3( const idPolar3 &a ) = default;
+	idPolar3 &operator=( const idPolar3 &a ) = default;
 
 	idVec3 ToVec3() const;
 };
-
-ID_INLINE idPolar3::idPolar3() = default;
 
 ID_INLINE idPolar3::idPolar3(
 	const float radius, const float theta, const float phi ) {
@@ -1932,8 +1920,6 @@ ID_INLINE float &idPolar3::operator[]( const int index ) {
 ID_INLINE idPolar3 idPolar3::operator-() const {
 	return idPolar3( radius, -theta, -phi );
 }
-
-ID_INLINE idPolar3 &idPolar3::operator=( const idPolar3 &a ) = default;
 
 ID_INLINE idVec3 idPolar3::ToVec3() const {
 	float sp, cp, st, ct;

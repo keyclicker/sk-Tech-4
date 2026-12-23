@@ -44,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idBounds {
 public:
-	idBounds();
+	idBounds() = default;
 	explicit idBounds( const idVec3 &mins, const idVec3 &maxs );
 	explicit idBounds( const idVec3 &point );
 
@@ -142,8 +142,6 @@ private:
 };
 
 extern idBounds bounds_zero;
-
-ID_INLINE idBounds::idBounds() = default;
 
 ID_INLINE idBounds::idBounds( const idVec3 &mins, const idVec3 &maxs ) {
 	b[0] = mins;

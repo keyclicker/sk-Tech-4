@@ -51,6 +51,32 @@ idFileSystem *idLib::fileSystem = nullptr;
 int           idLib::frameNumber = 0;
 
 /*
+==============================================================================
+
+    Plain data: T() is all zeros, T alone sets nothing, memcpy copies it.
+    A constructor that is defaulted outside its class would break the first
+    without a word, also for every struct that has such a member.
+
+==============================================================================
+*/
+
+template<class... types>
+constexpr bool isPlainData =
+	( ( std::is_trivially_default_constructible_v<types>
+		  && std::is_trivially_copyable_v<types> )
+		&& ... );
+
+static_assert( isPlainData<idVec2, idVec3, idVec4, idVec5, idVec6, idPolar3> );
+static_assert( isPlainData<idMat2, idMat3, idMat4, idMat5, idMat6> );
+static_assert( isPlainData<idAngles, idQuat, idCQuat, idRotation> );
+static_assert( isPlainData<idComplex, idPlane, idPluecker> );
+static_assert( isPlainData<idBounds, idSphere, idBox> );
+static_assert( isPlainData<idDrawVert, idJointQuat, idJointMat> );
+
+// starts out empty instead of undefined
+static_assert( std::is_trivially_copyable_v<idFrustum> );
+
+/*
 ================
 idLib::Init
 ================

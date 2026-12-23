@@ -61,7 +61,7 @@ class idMat4;
 
 class idMat2 {
 public:
-	idMat2();
+	idMat2() = default;
 	explicit idMat2( const idVec2 &x, const idVec2 &y );
 	explicit idMat2(
 		const float xx, const float xy, const float yx, const float yy );
@@ -123,8 +123,6 @@ private:
 extern idMat2 mat2_zero;
 extern idMat2 mat2_identity;
 #define mat2_default mat2_identity
-
-ID_INLINE idMat2::idMat2() = default;
 
 ID_INLINE idMat2::idMat2( const idVec2 &x, const idVec2 &y ) {
 	mat[0].x = x.x;
@@ -314,7 +312,7 @@ ID_INLINE idMat2 idMat2::Inverse() const {
 	idMat2 invMat;
 
 	invMat = *this;
-	int r = invMat.InverseSelf();
+	[[maybe_unused]] const bool r = invMat.InverseSelf();
 	assert( r );
 	return invMat;
 }
@@ -323,7 +321,7 @@ ID_INLINE idMat2 idMat2::InverseFast() const {
 	idMat2 invMat;
 
 	invMat = *this;
-	int r = invMat.InverseFastSelf();
+	[[maybe_unused]] const bool r = invMat.InverseFastSelf();
 	assert( r );
 	return invMat;
 }
@@ -350,7 +348,7 @@ ID_INLINE float *idMat2::ToFloatPtr() {
 
 class idMat3 {
 public:
-	idMat3();
+	idMat3() = default;
 	explicit idMat3( const idVec3 &x, const idVec3 &y, const idVec3 &z );
 	explicit idMat3( const float xx, const float xy, const float xz,
 		const float yx, const float yy, const float yz, const float zx,
@@ -440,8 +438,6 @@ private:
 extern idMat3 mat3_zero;
 extern idMat3 mat3_identity;
 #define mat3_default mat3_identity
-
-ID_INLINE idMat3::idMat3() = default;
 
 ID_INLINE idMat3::idMat3( const idVec3 &x, const idVec3 &y, const idVec3 &z ) {
 	mat[0].x = x.x;
@@ -767,7 +763,7 @@ ID_INLINE idMat3 idMat3::Inverse() const {
 	idMat3 invMat;
 
 	invMat = *this;
-	int r = invMat.InverseSelf();
+	[[maybe_unused]] const bool r = invMat.InverseSelf();
 	assert( r );
 	return invMat;
 }
@@ -776,7 +772,7 @@ ID_INLINE idMat3 idMat3::InverseFast() const {
 	idMat3 invMat;
 
 	invMat = *this;
-	int r = invMat.InverseFastSelf();
+	[[maybe_unused]] const bool r = invMat.InverseFastSelf();
 	assert( r );
 	return invMat;
 }
@@ -840,7 +836,7 @@ ID_INLINE float *idMat3::ToFloatPtr() {
 
 class idMat4 {
 public:
-	idMat4();
+	idMat4() = default;
 	explicit idMat4(
 		const idVec4 &x, const idVec4 &y, const idVec4 &z, const idVec4 &w );
 	explicit idMat4( const float xx, const float xy, const float xz,
@@ -914,8 +910,6 @@ private:
 extern idMat4 mat4_zero;
 extern idMat4 mat4_identity;
 #define mat4_default mat4_identity
-
-ID_INLINE idMat4::idMat4() = default;
 
 ID_INLINE idMat4::idMat4(
 	const idVec4 &x, const idVec4 &y, const idVec4 &z, const idVec4 &w ) {
@@ -1277,7 +1271,7 @@ ID_INLINE idMat4 idMat4::Inverse() const {
 	idMat4 invMat;
 
 	invMat = *this;
-	int r = invMat.InverseSelf();
+	[[maybe_unused]] const bool r = invMat.InverseSelf();
 	assert( r );
 	return invMat;
 }
@@ -1286,7 +1280,7 @@ ID_INLINE idMat4 idMat4::InverseFast() const {
 	idMat4 invMat;
 
 	invMat = *this;
-	int r = invMat.InverseFastSelf();
+	[[maybe_unused]] const bool r = invMat.InverseFastSelf();
 	assert( r );
 	return invMat;
 }
@@ -1318,7 +1312,7 @@ ID_INLINE float *idMat4::ToFloatPtr() {
 
 class idMat5 {
 public:
-	idMat5();
+	idMat5() = default;
 	explicit idMat5( const idVec5 &v0, const idVec5 &v1, const idVec5 &v2,
 		const idVec5 &v3, const idVec5 &v4 );
 	explicit idMat5( const float src[5][5] );
@@ -1378,8 +1372,6 @@ private:
 extern idMat5 mat5_zero;
 extern idMat5 mat5_identity;
 #define mat5_default mat5_identity
-
-ID_INLINE idMat5::idMat5() = default;
 
 ID_INLINE idMat5::idMat5( const float src[5][5] ) {
 	mat[0].x = src[0][0];
@@ -1711,7 +1703,7 @@ ID_INLINE idMat5 idMat5::Inverse() const {
 	idMat5 invMat;
 
 	invMat = *this;
-	int r = invMat.InverseSelf();
+	[[maybe_unused]] const bool r = invMat.InverseSelf();
 	assert( r );
 	return invMat;
 }
@@ -1720,7 +1712,7 @@ ID_INLINE idMat5 idMat5::InverseFast() const {
 	idMat5 invMat;
 
 	invMat = *this;
-	int r = invMat.InverseFastSelf();
+	[[maybe_unused]] const bool r = invMat.InverseFastSelf();
 	assert( r );
 	return invMat;
 }
@@ -1745,7 +1737,7 @@ ID_INLINE float *idMat5::ToFloatPtr() {
 
 class idMat6 {
 public:
-	idMat6();
+	idMat6() = default;
 	explicit idMat6( const idVec6 &v0, const idVec6 &v1, const idVec6 &v2,
 		const idVec6 &v3, const idVec6 &v4, const idVec6 &v5 );
 	explicit idMat6( const idMat3 &m0, const idMat3 &m1, const idMat3 &m2,
@@ -1808,8 +1800,6 @@ private:
 extern idMat6 mat6_zero;
 extern idMat6 mat6_identity;
 #define mat6_default mat6_identity
-
-ID_INLINE idMat6::idMat6() = default;
 
 ID_INLINE idMat6::idMat6(
 	const idMat3 &m0, const idMat3 &m1, const idMat3 &m2, const idMat3 &m3 ) {
@@ -2169,7 +2159,7 @@ ID_INLINE idMat6 idMat6::Inverse() const {
 	idMat6 invMat;
 
 	invMat = *this;
-	int r = invMat.InverseSelf();
+	[[maybe_unused]] const bool r = invMat.InverseSelf();
 	assert( r );
 	return invMat;
 }
@@ -2178,7 +2168,7 @@ ID_INLINE idMat6 idMat6::InverseFast() const {
 	idMat6 invMat;
 
 	invMat = *this;
-	int r = invMat.InverseFastSelf();
+	[[maybe_unused]] const bool r = invMat.InverseFastSelf();
 	assert( r );
 	return invMat;
 }
@@ -3007,7 +2997,7 @@ ID_INLINE idMatX idMatX::Inverse() const {
 
 	invMat.SetTempSize( numRows, numColumns );
 	memcpy( invMat.mat, mat, numRows * numColumns * sizeof( float ) );
-	int r = invMat.InverseSelf();
+	[[maybe_unused]] const bool r = invMat.InverseSelf();
 	assert( r );
 	return invMat;
 }
@@ -3036,7 +3026,7 @@ ID_INLINE idMatX idMatX::InverseFast() const {
 
 	invMat.SetTempSize( numRows, numColumns );
 	memcpy( invMat.mat, mat, numRows * numColumns * sizeof( float ) );
-	int r = invMat.InverseFastSelf();
+	[[maybe_unused]] const bool r = invMat.InverseFastSelf();
 	assert( r );
 	return invMat;
 }
