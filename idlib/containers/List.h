@@ -49,19 +49,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idListSortCompare<type>
 ================
 */
-#ifdef __INTEL_COMPILER
-// the intel compiler doesn't do the right thing here
-template<class type>
-ID_INLINE int idListSortCompare( const type *a, const type *b ) {
-	assert( 0 );
-	return 0;
-}
-#else
 template<class type>
 ID_INLINE int idListSortCompare( const type *a, const type *b ) {
 	return *a - *b;
 }
-#endif
 
 /*
 ================

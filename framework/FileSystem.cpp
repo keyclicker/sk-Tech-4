@@ -170,10 +170,6 @@ for instance to base a mod of D3 + D3XP assets, fs_game mymod, fs_game_base d3xp
 =============================================================================
 */
 
-// define to fix special-cases for GetPackStatus so that files that shipped in
-// the wrong place for Doom 3 don't break pure servers.
-#define DOOM3_PURE_SPECIAL_CASES
-
 typedef bool ( *pureExclusionFunc_t )(
 	const struct pureExclusion_s &excl, int l, const idStr &name );
 
@@ -219,7 +215,6 @@ static pureExclusion_t pureExclusions[] = {
 	{ 0, 0, NULL, ".lang", excludeExtension },
 	{ 0, 0, "sound/VO", ".ogg", excludePathPrefixAndExtension },
 	{ 0, 0, "sound/VO", ".wav", excludePathPrefixAndExtension },
-#if defined DOOM3_PURE_SPECIAL_CASES
 	// add any special-case files or paths for pure servers here
 	{ 0, 0, "sound/ed/marscity/vo_intro_cutscene.ogg", NULL, excludeFullName },
 	{ 0, 0, "sound/weapons/soulcube/energize_01.ogg", NULL, excludeFullName },
@@ -240,7 +235,6 @@ static pureExclusion_t pureExclusions[] = {
 	// russian zpak001.pk4
 	{ 0, 0, "fonts", ".dat", excludePathPrefixAndExtension },
 	{ 0, 0, "guis/temp.guied", NULL, excludeFullName },
-#endif
 	{ 0, 0, NULL, NULL, NULL },
 };
 
@@ -2996,9 +2990,6 @@ bool idFileSystemLocal::FileAllowedFromDir( const char *path ) {
 		|| ( l > 10
 			&& !strcmp( path + l - 10,
 				".scriptcfg" ) ) // configuration script, such as map cycle
-#if ID_PURE_ALLOWDDS
-		|| !strcmp( path + l - 4, ".dds" )
-#endif
 	) {
 		// note: cd and xp keys, as well as config.spec are opened through an
 		// explicit OS path and don't hit this
@@ -3774,21 +3765,6 @@ bool idFileSystemLocal::HasD3XP( void ) {
 		return true;
 	}
 
-#if 0
-	// check for a d3xp directory with a pk4 file
-	// copied over from ListMods - only looks in basepath
-	ListOSFiles( fs_basepath.GetString(), "/", dirs );
-	for ( i = 0; i < dirs.Num(); i++ ) {
-		if ( dirs[i].Icmp( "d3xp" ) == 0 ) {
-			gamepath = BuildOSPath( fs_basepath.GetString(), dirs[ i ], "" );
-			ListOSFiles( gamepath, ".pk4", pk4s );
-			if ( pk4s.Num() ) {
-				d3xp = 1;
-				return true;
-			}
-		}
-	}
-#else
 	// check for d3xp's d3xp/pak000.pk4 in any search path
 	// checking wether the pak is loaded by checksum wouldn't be enough:
 	// we may have a different fs_game right now but still need to reply that
@@ -3808,7 +3784,6 @@ bool idFileSystemLocal::HasD3XP( void ) {
 			return true;
 		}
 	}
-#endif
 
 	// if we didn't find a pk4 file then the user might have unpacked so look
 	// for default.cfg file that's the old way mostly used during developement.

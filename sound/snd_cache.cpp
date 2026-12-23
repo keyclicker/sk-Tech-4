@@ -36,13 +36,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "snd_local.h"
 
-#define USE_SOUND_CACHE_ALLOCATOR
-
-#ifdef USE_SOUND_CACHE_ALLOCATOR
 static idDynamicBlockAlloc<byte, 1 << 20, 1 << 10> soundCacheAllocator;
-#else
-static idDynamicAlloc<byte, 1 << 20, 1 << 10> soundCacheAllocator;
-#endif
 
 /*
 ===================

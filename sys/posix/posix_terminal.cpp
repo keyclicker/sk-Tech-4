@@ -125,12 +125,6 @@ void Posix_InitConsoleInput( void ) {
 			Sys_Printf( "terminal support may not work correctly. Use +set "
 						"in_tty 0 to disable it\n" );
 		}
-#if 0
-		// make the output non blocking
-		if ( fcntl( STDOUT_FILENO, F_SETFL, fcntl( STDOUT_FILENO, F_GETFL, 0 ) | O_NONBLOCK ) == -1 ) {
-			Sys_Printf( "fcntl STDOUT non blocking failed: %s\n", strerror( errno ) );
-		}
-#endif
 		tty_enabled = true;
 		// check the terminal type for the supported ones
 		char *term = getenv( "TERM" );

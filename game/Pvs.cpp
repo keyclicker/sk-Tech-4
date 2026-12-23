@@ -1438,45 +1438,6 @@ void idPVS::DrawCurrentPVS(
 	}
 }
 
-#if ASYNC_WRITE_PVS
-
-/*
-===================
-idPVS::WritePVS
-===================
-*/
-void idPVS::WritePVS( const pvsHandle_t handle, idBitMsg &msg ) {
-	msg.WriteData( currentPVS[handle.i].pvs, areaVisBytes );
-}
-
-/*
-===================
-idPVS::ReadPVS
-===================
-*/
-void idPVS::ReadPVS( const pvsHandle_t handle, const idBitMsg &msg ) {
-	byte l_pvs[256];
-	int  i;
-
-	assert( areaVisBytes <= 256 );
-	msg.ReadData( l_pvs, areaVisBytes );
-	if ( memcmp( l_pvs, currentPVS[handle.i].pvs, areaVisBytes ) ) {
-		common->Printf(
-			"PVS not matching ( %d areaVisBytes ) - server then client:\n",
-			areaVisBytes );
-		for ( i = 0; i < areaVisBytes; i++ ) {
-			common->Printf( "%x ", l_pvs[i] );
-		}
-		common->Printf( "\n" );
-		for ( i = 0; i < areaVisBytes; i++ ) {
-			common->Printf( "%x ", currentPVS[handle.i].pvs[i] );
-		}
-		common->Printf( "\n" );
-	}
-}
-
-#endif
-
 #ifdef _D3XP
 /*
 ================

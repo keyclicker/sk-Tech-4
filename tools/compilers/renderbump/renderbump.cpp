@@ -696,16 +696,12 @@ static void RasterizeTriangle( const srfTriangles_t *lowMesh,
 			localDest = &rb->localPic[k];
 			globalDest = &rb->globalPic[k];
 
-#define SKIP_MIRRORS
-
 			float *edgeDistance = &rb->edgeDistances[k / 4];
-#ifdef SKIP_MIRRORS
 			// if this texel has already been filled by a true interior pixel,
 			// don't overwrite it
 			if ( *edgeDistance == 0 ) {
 				continue;
 			}
-#endif
 
 			// check against the three edges to see if the pixel is inside the
 			// triangle
@@ -731,13 +727,11 @@ static void RasterizeTriangle( const srfTriangles_t *lowMesh,
 				edgeTexel = false;
 			} else {
 				edgeTexel = true;
-#ifdef SKIP_MIRRORS
 				// if this texel has already been filled by another edge pixel,
 				// don't overwrite it
 				if ( *edgeDistance == 1 ) {
 					continue;
 				}
-#endif
 			}
 
 			// calculate the barycentric coordinates in the triangle for this
@@ -777,33 +771,10 @@ static void RasterizeTriangle( const srfTriangles_t *lowMesh,
 				tangents[1] += bary[k] * lowMesh->verts[index].tangents[1];
 			}
 
-#if 0
-			// this doesn't seem to make much difference
-			// an argument can be made that these should not be normalized, because the interpolation
-			// of the light position at rasterization time will be linear, not spherical
-			normal.Normalize();
-			tangents[0].Normalize();
-			tangents[1].Normalize();
-#endif
-
 			// find the best triangle in the high poly model for this
 			// sampledNormal will  normalized
 			if ( !SampleHighMesh(
 					 rb, point, traceNormal, sampledNormal, sampledColor ) ) {
-#if 0
-				// put bright red where all traces missed for debugging.
-				// for production use, it is better to leave it blank so
-				// the outlining fills it in
-				globalDest[0] = 255;
-				globalDest[1] = 0;
-				globalDest[2] = 0;
-				globalDest[3] = 255;
-
-				localDest[0] = 255;
-				localDest[1] = 0;
-				localDest[2] = 0;
-				localDest[3] = 255;
-#endif
 				continue;
 			}
 
@@ -1009,15 +980,6 @@ static void WriteRenderBump( renderBump_t *rb, int outLinePixels ) {
 
 	width = rb->width;
 	height = rb->height;
-
-#if 0
-	// save the non-outlined version
-	filename = source;
-	filename.setFileExtension();
-	filename.append( "_nooutline.tga" );
-	common->Printf( "writing %s\n", filename.c_str() );
-	WriteTGA( filename, globalPic, width, height );
-#endif
 
 	// outline the image several times to help bilinear filtering across
 	// disconnected edges, and mip-mapping

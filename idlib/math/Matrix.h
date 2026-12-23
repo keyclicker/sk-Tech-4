@@ -2215,7 +2215,6 @@ ID_INLINE float *idMat6::ToFloatPtr( void ) {
 		mat[s++] = 0.0f;               \
 	}
 #define MATX_ALLOCA( n ) ( (float *)_alloca16( MATX_QUAD( n ) ) )
-#define MATX_SIMD
 
 class idMatX {
 public:
@@ -2562,11 +2561,7 @@ ID_INLINE float *idMatX::operator[]( int index ) {
 
 ID_INLINE idMatX &idMatX::operator=( const idMatX &a ) {
 	SetSize( a.numRows, a.numColumns );
-#ifdef MATX_SIMD
 	SIMDProcessor->Copy16( mat, a.mat, a.numRows * a.numColumns );
-#else
-	memcpy( mat, a.mat, a.numRows * a.numColumns * sizeof( float ) );
-#endif
 	idMatX::tempIndex = 0;
 	return *this;
 }
@@ -2575,15 +2570,7 @@ ID_INLINE idMatX idMatX::operator*( const float a ) const {
 	idMatX m;
 
 	m.SetTempSize( numRows, numColumns );
-#ifdef MATX_SIMD
 	SIMDProcessor->Mul16( m.mat, mat, a, numRows * numColumns );
-#else
-	int i, s;
-	s = numRows * numColumns;
-	for ( i = 0; i < s; i++ ) {
-		m.mat[i] = mat[i] * a;
-	}
-#endif
 	return m;
 }
 
@@ -2593,11 +2580,7 @@ ID_INLINE idVecX idMatX::operator*( const idVecX &vec ) const {
 	assert( numColumns == vec.GetSize() );
 
 	dst.SetTempSize( numRows );
-#ifdef MATX_SIMD
 	SIMDProcessor->MatX_MultiplyVecX( dst, *this, vec );
-#else
-	Multiply( dst, vec );
-#endif
 	return dst;
 }
 
@@ -2607,11 +2590,7 @@ ID_INLINE idMatX idMatX::operator*( const idMatX &a ) const {
 	assert( numColumns == a.numRows );
 
 	dst.SetTempSize( numRows, a.numColumns );
-#ifdef MATX_SIMD
 	SIMDProcessor->MatX_MultiplyMatX( dst, *this, a );
-#else
-	Multiply( dst, a );
-#endif
 	return dst;
 }
 
@@ -2620,15 +2599,7 @@ ID_INLINE idMatX idMatX::operator+( const idMatX &a ) const {
 
 	assert( numRows == a.numRows && numColumns == a.numColumns );
 	m.SetTempSize( numRows, numColumns );
-#ifdef MATX_SIMD
 	SIMDProcessor->Add16( m.mat, mat, a.mat, numRows * numColumns );
-#else
-	int i, s;
-	s = numRows * numColumns;
-	for ( i = 0; i < s; i++ ) {
-		m.mat[i] = mat[i] + a.mat[i];
-	}
-#endif
 	return m;
 }
 
@@ -2637,28 +2608,12 @@ ID_INLINE idMatX idMatX::operator-( const idMatX &a ) const {
 
 	assert( numRows == a.numRows && numColumns == a.numColumns );
 	m.SetTempSize( numRows, numColumns );
-#ifdef MATX_SIMD
 	SIMDProcessor->Sub16( m.mat, mat, a.mat, numRows * numColumns );
-#else
-	int i, s;
-	s = numRows * numColumns;
-	for ( i = 0; i < s; i++ ) {
-		m.mat[i] = mat[i] - a.mat[i];
-	}
-#endif
 	return m;
 }
 
 ID_INLINE idMatX &idMatX::operator*=( const float a ) {
-#ifdef MATX_SIMD
 	SIMDProcessor->MulAssign16( mat, a, numRows * numColumns );
-#else
-	int i, s;
-	s = numRows * numColumns;
-	for ( i = 0; i < s; i++ ) {
-		mat[i] *= a;
-	}
-#endif
 	idMatX::tempIndex = 0;
 	return *this;
 }
@@ -2671,30 +2626,14 @@ ID_INLINE idMatX &idMatX::operator*=( const idMatX &a ) {
 
 ID_INLINE idMatX &idMatX::operator+=( const idMatX &a ) {
 	assert( numRows == a.numRows && numColumns == a.numColumns );
-#ifdef MATX_SIMD
 	SIMDProcessor->AddAssign16( mat, a.mat, numRows * numColumns );
-#else
-	int i, s;
-	s = numRows * numColumns;
-	for ( i = 0; i < s; i++ ) {
-		mat[i] += a.mat[i];
-	}
-#endif
 	idMatX::tempIndex = 0;
 	return *this;
 }
 
 ID_INLINE idMatX &idMatX::operator-=( const idMatX &a ) {
 	assert( numRows == a.numRows && numColumns == a.numColumns );
-#ifdef MATX_SIMD
 	SIMDProcessor->SubAssign16( mat, a.mat, numRows * numColumns );
-#else
-	int i, s;
-	s = numRows * numColumns;
-	for ( i = 0; i < s; i++ ) {
-		mat[i] -= a.mat[i];
-	}
-#endif
 	idMatX::tempIndex = 0;
 	return *this;
 }
@@ -2793,29 +2732,17 @@ ID_INLINE void idMatX::SetData( int rows, int columns, float *data ) {
 }
 
 ID_INLINE void idMatX::Zero( void ) {
-#ifdef MATX_SIMD
 	SIMDProcessor->Zero16( mat, numRows * numColumns );
-#else
-	memset( mat, 0, numRows * numColumns * sizeof( float ) );
-#endif
 }
 
 ID_INLINE void idMatX::Zero( int rows, int columns ) {
 	SetSize( rows, columns );
-#ifdef MATX_SIMD
 	SIMDProcessor->Zero16( mat, numRows * numColumns );
-#else
-	memset( mat, 0, rows * columns * sizeof( float ) );
-#endif
 }
 
 ID_INLINE void idMatX::Identity( void ) {
 	assert( numRows == numColumns );
-#ifdef MATX_SIMD
 	SIMDProcessor->Zero16( mat, numRows * numColumns );
-#else
-	memset( mat, 0, numRows * numColumns * sizeof( float ) );
-#endif
 	for ( int i = 0; i < numRows; i++ ) {
 		mat[i * numColumns + i] = 1.0f;
 	}
@@ -2861,15 +2788,7 @@ ID_INLINE void idMatX::Random(
 }
 
 ID_INLINE void idMatX::Negate( void ) {
-#ifdef MATX_SIMD
 	SIMDProcessor->Negate16( mat, numRows * numColumns );
-#else
-	int i, s;
-	s = numRows * numColumns;
-	for ( i = 0; i < s; i++ ) {
-		mat[i] = -mat[i];
-	}
-#endif
 }
 
 ID_INLINE void idMatX::Clamp( float min, float max ) {
@@ -3149,11 +3068,7 @@ ID_INLINE idVecX idMatX::Multiply( const idVecX &vec ) const {
 	assert( numColumns == vec.GetSize() );
 
 	dst.SetTempSize( numRows );
-#ifdef MATX_SIMD
 	SIMDProcessor->MatX_MultiplyVecX( dst, *this, vec );
-#else
-	Multiply( dst, vec );
-#endif
 	return dst;
 }
 
@@ -3163,11 +3078,7 @@ ID_INLINE idMatX idMatX::Multiply( const idMatX &a ) const {
 	assert( numColumns == a.numRows );
 
 	dst.SetTempSize( numRows, a.numColumns );
-#ifdef MATX_SIMD
 	SIMDProcessor->MatX_MultiplyMatX( dst, *this, a );
-#else
-	Multiply( dst, a );
-#endif
 	return dst;
 }
 
@@ -3177,11 +3088,7 @@ ID_INLINE idVecX idMatX::TransposeMultiply( const idVecX &vec ) const {
 	assert( numRows == vec.GetSize() );
 
 	dst.SetTempSize( numColumns );
-#ifdef MATX_SIMD
 	SIMDProcessor->MatX_TransposeMultiplyVecX( dst, *this, vec );
-#else
-	TransposeMultiply( dst, vec );
-#endif
 	return dst;
 }
 
@@ -3191,211 +3098,43 @@ ID_INLINE idMatX idMatX::TransposeMultiply( const idMatX &a ) const {
 	assert( numRows == a.numRows );
 
 	dst.SetTempSize( numColumns, a.numColumns );
-#ifdef MATX_SIMD
 	SIMDProcessor->MatX_TransposeMultiplyMatX( dst, *this, a );
-#else
-	TransposeMultiply( dst, a );
-#endif
 	return dst;
 }
 
 ID_INLINE void idMatX::Multiply( idVecX &dst, const idVecX &vec ) const {
-#ifdef MATX_SIMD
 	SIMDProcessor->MatX_MultiplyVecX( dst, *this, vec );
-#else
-	int          i, j;
-	const float *mPtr, *vPtr;
-	float       *dstPtr;
-
-	mPtr = mat;
-	vPtr = vec.ToFloatPtr();
-	dstPtr = dst.ToFloatPtr();
-	for ( i = 0; i < numRows; i++ ) {
-		float sum = mPtr[0] * vPtr[0];
-		for ( j = 1; j < numColumns; j++ ) {
-			sum += mPtr[j] * vPtr[j];
-		}
-		dstPtr[i] = sum;
-		mPtr += numColumns;
-	}
-#endif
 }
 
 ID_INLINE void idMatX::MultiplyAdd( idVecX &dst, const idVecX &vec ) const {
-#ifdef MATX_SIMD
 	SIMDProcessor->MatX_MultiplyAddVecX( dst, *this, vec );
-#else
-	int          i, j;
-	const float *mPtr, *vPtr;
-	float       *dstPtr;
-
-	mPtr = mat;
-	vPtr = vec.ToFloatPtr();
-	dstPtr = dst.ToFloatPtr();
-	for ( i = 0; i < numRows; i++ ) {
-		float sum = mPtr[0] * vPtr[0];
-		for ( j = 1; j < numColumns; j++ ) {
-			sum += mPtr[j] * vPtr[j];
-		}
-		dstPtr[i] += sum;
-		mPtr += numColumns;
-	}
-#endif
 }
 
 ID_INLINE void idMatX::MultiplySub( idVecX &dst, const idVecX &vec ) const {
-#ifdef MATX_SIMD
 	SIMDProcessor->MatX_MultiplySubVecX( dst, *this, vec );
-#else
-	int          i, j;
-	const float *mPtr, *vPtr;
-	float       *dstPtr;
-
-	mPtr = mat;
-	vPtr = vec.ToFloatPtr();
-	dstPtr = dst.ToFloatPtr();
-	for ( i = 0; i < numRows; i++ ) {
-		float sum = mPtr[0] * vPtr[0];
-		for ( j = 1; j < numColumns; j++ ) {
-			sum += mPtr[j] * vPtr[j];
-		}
-		dstPtr[i] -= sum;
-		mPtr += numColumns;
-	}
-#endif
 }
 
 ID_INLINE void idMatX::TransposeMultiply(
 	idVecX &dst, const idVecX &vec ) const {
-#ifdef MATX_SIMD
 	SIMDProcessor->MatX_TransposeMultiplyVecX( dst, *this, vec );
-#else
-	int          i, j;
-	const float *mPtr, *vPtr;
-	float       *dstPtr;
-
-	vPtr = vec.ToFloatPtr();
-	dstPtr = dst.ToFloatPtr();
-	for ( i = 0; i < numColumns; i++ ) {
-		mPtr = mat + i;
-		float sum = mPtr[0] * vPtr[0];
-		for ( j = 1; j < numRows; j++ ) {
-			mPtr += numColumns;
-			sum += mPtr[0] * vPtr[j];
-		}
-		dstPtr[i] = sum;
-	}
-#endif
 }
 
 ID_INLINE void idMatX::TransposeMultiplyAdd(
 	idVecX &dst, const idVecX &vec ) const {
-#ifdef MATX_SIMD
 	SIMDProcessor->MatX_TransposeMultiplyAddVecX( dst, *this, vec );
-#else
-	int          i, j;
-	const float *mPtr, *vPtr;
-	float       *dstPtr;
-
-	vPtr = vec.ToFloatPtr();
-	dstPtr = dst.ToFloatPtr();
-	for ( i = 0; i < numColumns; i++ ) {
-		mPtr = mat + i;
-		float sum = mPtr[0] * vPtr[0];
-		for ( j = 1; j < numRows; j++ ) {
-			mPtr += numColumns;
-			sum += mPtr[0] * vPtr[j];
-		}
-		dstPtr[i] += sum;
-	}
-#endif
 }
 
 ID_INLINE void idMatX::TransposeMultiplySub(
 	idVecX &dst, const idVecX &vec ) const {
-#ifdef MATX_SIMD
 	SIMDProcessor->MatX_TransposeMultiplySubVecX( dst, *this, vec );
-#else
-	int          i, j;
-	const float *mPtr, *vPtr;
-	float       *dstPtr;
-
-	vPtr = vec.ToFloatPtr();
-	dstPtr = dst.ToFloatPtr();
-	for ( i = 0; i < numColumns; i++ ) {
-		mPtr = mat + i;
-		float sum = mPtr[0] * vPtr[0];
-		for ( j = 1; j < numRows; j++ ) {
-			mPtr += numColumns;
-			sum += mPtr[0] * vPtr[j];
-		}
-		dstPtr[i] -= sum;
-	}
-#endif
 }
 
 ID_INLINE void idMatX::Multiply( idMatX &dst, const idMatX &a ) const {
-#ifdef MATX_SIMD
 	SIMDProcessor->MatX_MultiplyMatX( dst, *this, a );
-#else
-	int          i, j, k, l, n;
-	float       *dstPtr;
-	const float *m1Ptr, *m2Ptr;
-	double       sum;
-
-	assert( numColumns == a.numRows );
-
-	dstPtr = dst.ToFloatPtr();
-	m1Ptr = ToFloatPtr();
-	m2Ptr = a.ToFloatPtr();
-	k = numRows;
-	l = a.GetNumColumns();
-
-	for ( i = 0; i < k; i++ ) {
-		for ( j = 0; j < l; j++ ) {
-			m2Ptr = a.ToFloatPtr() + j;
-			sum = m1Ptr[0] * m2Ptr[0];
-			for ( n = 1; n < numColumns; n++ ) {
-				m2Ptr += l;
-				sum += m1Ptr[n] * m2Ptr[0];
-			}
-			*dstPtr++ = sum;
-		}
-		m1Ptr += numColumns;
-	}
-#endif
 }
 
 ID_INLINE void idMatX::TransposeMultiply( idMatX &dst, const idMatX &a ) const {
-#ifdef MATX_SIMD
 	SIMDProcessor->MatX_TransposeMultiplyMatX( dst, *this, a );
-#else
-	int          i, j, k, l, n;
-	float       *dstPtr;
-	const float *m1Ptr, *m2Ptr;
-	double       sum;
-
-	assert( numRows == a.numRows );
-
-	dstPtr = dst.ToFloatPtr();
-	m1Ptr = ToFloatPtr();
-	k = numColumns;
-	l = a.numColumns;
-
-	for ( i = 0; i < k; i++ ) {
-		for ( j = 0; j < l; j++ ) {
-			m1Ptr = ToFloatPtr() + i;
-			m2Ptr = a.ToFloatPtr() + j;
-			sum = m1Ptr[0] * m2Ptr[0];
-			for ( n = 1; n < numRows; n++ ) {
-				m1Ptr += numColumns;
-				m2Ptr += a.numColumns;
-				sum += m1Ptr[0] * m2Ptr[0];
-			}
-			*dstPtr++ = sum;
-		}
-	}
-#endif
 }
 
 ID_INLINE int idMatX::GetDimension( void ) const {

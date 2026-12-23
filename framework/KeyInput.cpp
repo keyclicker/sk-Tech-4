@@ -160,10 +160,6 @@ public:
 bool   key_overstrikeMode = false;
 idKey *keys = NULL;
 
-#define ID_DOOM_LEGACY
-
-#ifdef ID_DOOM_LEGACY
-
 static const char *cheatCodes[] = {
 	"iddqd",      // Invincibility
 	"idkfa",      // All weapons, keys, ammo, and 200% armor
@@ -189,8 +185,6 @@ static const char *cheatCodes[] = {
 };
 char lastKeys[32];
 int  lastKeyIndex;
-
-#endif
 
 /*
 ===================
@@ -661,7 +655,6 @@ Called by the system for both key up and key down events
 void idKeyInput::PreliminaryKeyEvent( int keynum, bool down ) {
 	keys[keynum].down = down;
 
-#ifdef ID_DOOM_LEGACY
 	if ( down ) {
 		lastKeys[0 + ( lastKeyIndex & 15 )] = keynum;
 		lastKeys[16 + ( lastKeyIndex & 15 )] = keynum;
@@ -677,7 +670,6 @@ void idKeyInput::PreliminaryKeyEvent( int keynum, bool down ) {
 			}
 		}
 	}
-#endif
 }
 
 /*

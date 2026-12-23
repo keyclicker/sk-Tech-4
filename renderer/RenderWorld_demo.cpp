@@ -38,8 +38,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "tr_local.h"
 
-// #define WRITE_GUIS
-
 typedef struct {
 	int  version;
 	int  sizeofRenderEntity;
@@ -634,18 +632,6 @@ void idRenderWorldLocal::WriteRenderEntity(
 	}
 	*/
 
-#ifdef WRITE_GUIS
-	if ( ent->gui ) {
-		ent->gui->WriteToDemoFile( session->writeDemo );
-	}
-	if ( ent->gui2 ) {
-		ent->gui2->WriteToDemoFile( session->writeDemo );
-	}
-	if ( ent->gui3 ) {
-		ent->gui3->WriteToDemoFile( session->writeDemo );
-	}
-#endif
-
 	// RENDERDEMO_VERSION >= 2 ( Doom3 1.2 )
 	session->writeDemo->WriteInt( ent->timeGroup );
 	session->writeDemo->WriteInt( ent->xrayIndex );
@@ -758,9 +744,6 @@ void idRenderWorldLocal::ReadRenderEntity() {
 	for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
 		if ( gui[i] ) {
 			ent.gui[i] = uiManager->Alloc();
-#ifdef WRITE_GUIS
-			ent.gui[i]->ReadFromDemoFile( session->readDemo );
-#endif
 		} else {
 			ent.gui[i] = NULL;
 		}

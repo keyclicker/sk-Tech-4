@@ -952,13 +952,6 @@ void idAsyncServer::SendUserInfoBroadcast(
 		msg.WriteBits( 1, 1 );
 	}
 
-#if ID_CLIENTINFO_TAGS
-	msg.WriteLong( sessLocal.mapSpawnData.userInfo[userInfoNum].Checksum() );
-	common->DPrintf( "broadcast for client %d: 0x%x\n", userInfoNum,
-		sessLocal.mapSpawnData.userInfo[userInfoNum].Checksum() );
-	sessLocal.mapSpawnData.userInfo[userInfoNum].Print();
-#endif
-
 	if ( gameModifiedInfo || sendToAll ) {
 		msg.WriteDeltaDict( *gameInfo, NULL );
 	} else {
@@ -1013,12 +1006,6 @@ void idAsyncServer::SendUserInfoToClient(
 	msg.WriteByte( SERVER_RELIABLE_MESSAGE_CLIENTINFO );
 	msg.WriteByte( userInfoNum );
 	msg.WriteBits( 0, 1 );
-
-#if ID_CLIENTINFO_TAGS
-	msg.WriteLong( 0 );
-	common->DPrintf(
-		"user info %d to client %d: NULL base\n", userInfoNum, clientNum );
-#endif
 
 	msg.WriteDeltaDict( info, NULL );
 

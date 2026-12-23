@@ -68,88 +68,12 @@ void Mem_Dump_f( const class idCmdArgs &args );
 void Mem_DumpCompressed_f( const class idCmdArgs &args );
 void Mem_AllocDefragBlock( void );
 
-#ifndef ID_DEBUG_MEMORY
-
 void *Mem_Alloc( const int size );
 void *Mem_ClearedAlloc( const int size );
 void Mem_Free( void *ptr );
 char *Mem_CopyString( const char *in );
 void *Mem_Alloc16( const int size );
 void Mem_Free16( void *ptr );
-
-#ifdef ID_REDIRECT_NEWDELETE
-
-__inline void *operator new( size_t s ) {
-	return Mem_Alloc( s );
-}
-__inline void operator delete( void *p ) {
-	Mem_Free( p );
-}
-__inline void *operator new[]( size_t s ) {
-	return Mem_Alloc( s );
-}
-__inline void operator delete[]( void *p ) {
-	Mem_Free( p );
-}
-
-#endif
-
-#else /* ID_DEBUG_MEMORY */
-
-void *Mem_Alloc( const int size, const char *fileName, const int lineNumber );
-void *Mem_ClearedAlloc(
-	const int size, const char *fileName, const int lineNumber );
-void Mem_Free( void *ptr, const char *fileName, const int lineNumber );
-char *Mem_CopyString(
-	const char *in, const char *fileName, const int lineNumber );
-void *Mem_Alloc16( const int size, const char *fileName, const int lineNumber );
-void Mem_Free16( void *ptr, const char *fileName, const int lineNumber );
-
-#ifdef ID_REDIRECT_NEWDELETE
-
-__inline void *operator new(
-	size_t s, int t1, int t2, char *fileName, int lineNumber ) {
-	return Mem_Alloc( s, fileName, lineNumber );
-}
-__inline void operator delete(
-	void *p, int t1, int t2, char *fileName, int lineNumber ) {
-	Mem_Free( p, fileName, lineNumber );
-}
-__inline void *operator new[](
-	size_t s, int t1, int t2, char *fileName, int lineNumber ) {
-	return Mem_Alloc( s, fileName, lineNumber );
-}
-__inline void operator delete[](
-	void *p, int t1, int t2, char *fileName, int lineNumber ) {
-	Mem_Free( p, fileName, lineNumber );
-}
-__inline void *operator new( size_t s ) {
-	return Mem_Alloc( s, "", 0 );
-}
-__inline void operator delete( void *p ) {
-	Mem_Free( p, "", 0 );
-}
-__inline void *operator new[]( size_t s ) {
-	return Mem_Alloc( s, "", 0 );
-}
-__inline void operator delete[]( void *p ) {
-	Mem_Free( p, "", 0 );
-}
-
-#define ID_DEBUG_NEW new ( 0, 0, __FILE__, __LINE__ )
-#undef new
-#define new ID_DEBUG_NEW
-
-#endif
-
-#define Mem_Alloc( size )        Mem_Alloc( size, __FILE__, __LINE__ )
-#define Mem_ClearedAlloc( size ) Mem_ClearedAlloc( size, __FILE__, __LINE__ )
-#define Mem_Free( ptr )          Mem_Free( ptr, __FILE__, __LINE__ )
-#define Mem_CopyString( s )      Mem_CopyString( s, __FILE__, __LINE__ )
-#define Mem_Alloc16( size )      Mem_Alloc16( size, __FILE__, __LINE__ )
-#define Mem_Free16( ptr )        Mem_Free16( ptr, __FILE__, __LINE__ )
-
-#endif /* ID_DEBUG_MEMORY */
 
 // allocate SIZE bytes, aligned to 16 bytes - possibly on the stack (like
 // _alloca16()) if it's too big (> ID_MAX_ALLOCA_SIZE, 1MB), it gets allocated
@@ -395,8 +319,6 @@ void idDynamicAlloc<type, baseBlockSize, minBlockSize>::Clear( void ) {
 
 #include "containers/BTree.h"
 
-// #define DYNAMIC_BLOCK_ALLOC_CHECK
-
 template<class type>
 class idDynamicBlock {
 public:
@@ -406,11 +328,6 @@ public:
 	int GetSize( void ) const { return abs( size ); }
 	void SetSize( int s, bool isBaseBlock ) { size = isBaseBlock ? -s : s; }
 	bool IsBaseBlock( void ) const { return ( size < 0 ); }
-
-#ifdef DYNAMIC_BLOCK_ALLOC_CHECK
-	int   id[3];
-	void *allocator;
-#endif
 
 	int                   size; // size in bytes of the block
 	idDynamicBlock<type> *prev; // previous memory block
@@ -457,10 +374,6 @@ private:
 
 	bool allowAllocs; // allow base block allocations
 	bool lockMemory;  // lock memory so it cannot get swapped out
-
-#ifdef DYNAMIC_BLOCK_ALLOC_CHECK
-	int blockId[3];
-#endif
 
 	int numBaseBlocks;   // number of base blocks
 	int baseBlockMemory; // total memory in base blocks
@@ -535,10 +448,6 @@ void idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::SetFixedBlocks(
 		if ( lockMemory ) {
 			idLib::sys->LockMemory( block, baseBlockSize );
 		}
-#ifdef DYNAMIC_BLOCK_ALLOC_CHECK
-		memcpy( block->id, blockId, sizeof( block->id ) );
-		block->allocator = (void *)this;
-#endif
 		block->SetSize(
 			baseBlockSize - (int)sizeof( idDynamicBlock<type> ), true );
 		block->next = NULL;
@@ -597,10 +506,6 @@ void idDynamicBlockAlloc<type, baseBlockSize,
 			Mem_Free16( block );
 		}
 	}
-
-#ifdef DYNAMIC_BLOCK_ALLOC_CHECK
-	CheckMemory();
-#endif
 }
 
 template<class type, int baseBlockSize, int minBlockSize>
@@ -639,10 +544,6 @@ type *idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::Alloc(
 		return NULL;
 	}
 
-#ifdef DYNAMIC_BLOCK_ALLOC_CHECK
-	CheckMemory();
-#endif
-
 	numUsedBlocks++;
 	usedBlockMemory += block->GetSize();
 
@@ -673,10 +574,6 @@ type *idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::Resize(
 		return NULL;
 	}
 
-#ifdef DYNAMIC_BLOCK_ALLOC_CHECK
-	CheckMemory();
-#endif
-
 	usedBlockMemory += block->GetSize();
 
 	return block->GetMemory();
@@ -697,10 +594,6 @@ void idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::Free( type *ptr ) {
 	usedBlockMemory -= block->GetSize();
 
 	FreeInternal( block );
-
-#ifdef DYNAMIC_BLOCK_ALLOC_CHECK
-	CheckMemory();
-#endif
 }
 
 template<class type, int baseBlockSize, int minBlockSize>
@@ -718,16 +611,6 @@ const char *idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::CheckMemory(
 	if ( block->node != NULL ) {
 		return "memory has been freed";
 	}
-
-#ifdef DYNAMIC_BLOCK_ALLOC_CHECK
-	if ( block->id[0] != 0x11111111 || block->id[1] != 0x22222222
-		|| block->id[2] != 0x33333333 ) {
-		return "memory has invalid id";
-	}
-	if ( block->allocator != (void *)this ) {
-		return "memory was allocated with different allocator";
-	}
-#endif
 
 	/* base blocks can be larger than baseBlockSize which can cause this code to
 fail
@@ -762,12 +645,6 @@ void idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::Clear( void ) {
 	numAllocs = 0;
 	numResizes = 0;
 	numFrees = 0;
-
-#ifdef DYNAMIC_BLOCK_ALLOC_CHECK
-	blockId[0] = 0x11111111;
-	blockId[1] = 0x22222222;
-	blockId[2] = 0x33333333;
-#endif
 }
 
 template<class type, int baseBlockSize, int minBlockSize>
@@ -786,10 +663,6 @@ idDynamicBlock<type> *idDynamicBlockAlloc<type, baseBlockSize,
 		if ( lockMemory ) {
 			idLib::sys->LockMemory( block, baseBlockSize );
 		}
-#ifdef DYNAMIC_BLOCK_ALLOC_CHECK
-		memcpy( block->id, blockId, sizeof( block->id ) );
-		block->allocator = (void *)this;
-#endif
 		block->SetSize( allocSize - (int)sizeof( idDynamicBlock<type> ), true );
 		block->next = NULL;
 		block->prev = lastBlock;
@@ -813,11 +686,6 @@ idDynamicBlock<type> *idDynamicBlockAlloc<type, baseBlockSize,
 	minBlockSize>::ResizeInternal( idDynamicBlock<type> *block,
 	const int                                            num ) {
 	int alignedBytes = ( num * sizeof( type ) + 15 ) & ~15;
-
-#ifdef DYNAMIC_BLOCK_ALLOC_CHECK
-	assert( block->id[0] == 0x11111111 && block->id[1] == 0x22222222
-		&& block->id[2] == 0x33333333 && block->allocator == (void *)this );
-#endif
 
 	// if the new size is larger
 	if ( alignedBytes > block->GetSize() ) {
@@ -863,10 +731,6 @@ idDynamicBlock<type> *idDynamicBlockAlloc<type, baseBlockSize,
 
 	newBlock = (idDynamicBlock<type> *)( ( (byte *)block )
 		+ (int)sizeof( idDynamicBlock<type> ) + alignedBytes );
-#ifdef DYNAMIC_BLOCK_ALLOC_CHECK
-	memcpy( newBlock->id, blockId, sizeof( newBlock->id ) );
-	newBlock->allocator = (void *)this;
-#endif
 	newBlock->SetSize(
 		block->GetSize() - alignedBytes - (int)sizeof( idDynamicBlock<type> ),
 		false );
@@ -890,11 +754,6 @@ template<class type, int baseBlockSize, int minBlockSize>
 void idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::FreeInternal(
 	idDynamicBlock<type> *block ) {
 	assert( block->node == NULL );
-
-#ifdef DYNAMIC_BLOCK_ALLOC_CHECK
-	assert( block->id[0] == 0x11111111 && block->id[1] == 0x22222222
-		&& block->id[2] == 0x33333333 && block->allocator == (void *)this );
-#endif
 
 	// try to merge with a next free block
 	idDynamicBlock<type> *nextBlock = block->next;

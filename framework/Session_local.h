@@ -282,10 +282,6 @@ public:
 	int               wipeStopTic;
 	bool              wipeHold;
 
-#if ID_CONSOLE_LOCK
-	int emptyDrawCount; // watchdog to force the main menu to restart
-#endif
-
 	//=====================================
 	void Clear();
 

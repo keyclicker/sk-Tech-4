@@ -214,9 +214,6 @@ private: // pathing
 	idVec3 SubSampleWalkPath( int areaNum, const idVec3 &origin,
 		const idVec3 &start, const idVec3 &end, int travelFlags,
 		int &endAreaNum ) const;
-	idVec3 SubSampleFlyPath( int areaNum, const idVec3 &origin,
-		const idVec3 &start, const idVec3 &end, int travelFlags,
-		int &endAreaNum ) const;
 
 private: // debug
 	const idBounds &DefaultSearchBounds( void ) const;

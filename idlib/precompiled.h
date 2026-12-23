@@ -35,8 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #ifndef __PRECOMPILED_H__
 #define __PRECOMPILED_H__
 
-#ifdef __cplusplus
-
 //-----------------------------------------------------
 
 #define ID_TIME_T time_t
@@ -153,7 +151,5 @@ const int MAX_EXPRESSION_REGISTERS = 4096;
 #endif /* !GAME_DLL */
 
 //-----------------------------------------------------
-
-#endif /* __cplusplus */
 
 #endif /* !__PRECOMPILED_H__ */

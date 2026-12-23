@@ -374,9 +374,6 @@ void idSessionLocal::Clear() {
 
 	bytesNeededForMapLoad = 0;
 
-#if ID_CONSOLE_LOCK
-	emptyDrawCount = 0;
-#endif
 	ClearWipe();
 
 	loadGameList.Clear();
@@ -538,9 +535,6 @@ void idSessionLocal::CompleteWipe() {
 		return;
 	}
 	while ( com_ticNumber < wipeStopTic ) {
-#if ID_CONSOLE_LOCK
-		emptyDrawCount = 0;
-#endif
 		UpdateScreen( true );
 	}
 }
@@ -564,7 +558,6 @@ void idSessionLocal::ShowLoadingGui() {
 
 	// introduced in D3XP code. don't think it actually fixes anything, but
 	// doesn't hurt either
-#if 1
 	// Try and prevent the while loop from being skipped over (long hitch on the
 	// main thread?)
 	int stop = Sys_Milliseconds() + 1000;
@@ -574,14 +567,6 @@ void idSessionLocal::ShowLoadingGui() {
 		session->Frame();
 		session->UpdateScreen( false );
 	}
-#else
-	int stop = com_ticNumber + 1000.0f / USERCMD_MSEC * 1.0f;
-	while ( com_ticNumber < stop ) {
-		com_frameTime = com_ticNumber * USERCMD_MSEC;
-		session->Frame();
-		session->UpdateScreen( false );
-	}
-#endif
 }
 
 /*
@@ -1206,23 +1191,6 @@ void idSessionLocal::StartNewGame( const char *mapName, bool devmap ) {
 	common->Printf( "Dedicated servers cannot start singleplayer games.\n" );
 	return;
 #else
-#if ID_ENFORCE_KEY
-	// strict check. don't let a game start without a definitive answer
-	if ( !CDKeysAreValid( true ) ) {
-		bool prompt = true;
-		if ( MaybeWaitOnCDKey() ) {
-			// check again, maybe we just needed more time
-			if ( CDKeysAreValid( true ) ) {
-				// can continue directly
-				prompt = false;
-			}
-		}
-		if ( prompt ) {
-			cmdSystem->BufferCommandText( CMD_EXEC_NOW, "promptKey force" );
-			cmdSystem->ExecuteCommandBuffer();
-		}
-	}
-#endif
 	if ( idAsyncNetwork::server.IsActive() ) {
 		common->Printf( "Server running, use si_map / serverMapRestart\n" );
 		return;
@@ -1971,12 +1939,6 @@ void idSessionLocal::TakeNotes( const char *p, bool extended ) {
 	}
 
 	if ( extended ) {
-#if 0
-		const char *people[] = {
-			"Nobody", "Adam", "Brandon", "David", "PHook", "Jay", "Jake",
-				"PatJ", "Brett", "Ted", "Darin", "Brian", "Sean",
-		};
-#else
 		const char *people[] = {
 			"Tim",
 			"Kenneth",
@@ -2002,7 +1964,6 @@ void idSessionLocal::TakeNotes( const char *p, bool extended ) {
 			"Adrian",
 			"Nobody",
 		};
-#endif
 		const int numPeople = sizeof( people ) / sizeof( people[0] );
 
 		idListGUI *guiList_people = uiManager->AllocListGUI();
@@ -2648,38 +2609,11 @@ void idSessionLocal::Draw() {
 			renderSystem->WriteDemoPics();
 		}
 	} else {
-#if ID_CONSOLE_LOCK
-		if ( com_allowConsole.GetBool() ) {
-			console->Draw( true );
-		} else {
-			emptyDrawCount++;
-			if ( emptyDrawCount > 5 ) {
-				// it's best if you can avoid triggering the watchgod by doing
-				// the right thing somewhere else
-				assert( false );
-				common->Warning( "idSession: triggering mainmenu watchdog" );
-				emptyDrawCount = 0;
-				StartMenu();
-			}
-			renderSystem->SetColor4( 0, 0, 0, 1 );
-			renderSystem->DrawStretchPic( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0,
-				0, 1, 1, declManager->FindMaterial( "_white" ) );
-		}
-#else
 		// draw the console full screen - this should only ever happen in
 		// developer builds
 		console->Draw( true );
-#endif
 		fullConsole = true;
 	}
-
-#if ID_CONSOLE_LOCK
-	if ( !fullConsole && emptyDrawCount ) {
-		common->DPrintf( "idSession: %d empty frame draws\n", emptyDrawCount );
-		emptyDrawCount = 0;
-	}
-	fullConsole = false;
-#endif
 
 	// draw the wipe material on top of this if it hasn't completed yet
 	DrawWipeModel();

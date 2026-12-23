@@ -43,8 +43,6 @@ const float LCP_ACCEL_EPSILON = 1e-5f;
 const float LCP_DELTA_ACCEL_EPSILON = 1e-9f;
 const float LCP_DELTA_FORCE_EPSILON = 1e-9f;
 
-#define IGNORE_UNSATISFIABLE_VARIABLES
-
 //===============================================================
 //                                                        M
 //  idLCP_Square                                         MrE
@@ -631,9 +629,7 @@ bool idLCP_Square::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 		}
 	}
 
-#ifdef IGNORE_UNSATISFIABLE_VARIABLES
 	int numIgnored = 0;
-#endif
 
 	// allocate for delta force and delta acceleration
 	delta_f.SetData( m.GetNumRows(), VECX_ALLOCA( m.GetNumRows() ) );
@@ -701,15 +697,11 @@ bool idLCP_Square::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 			GetMaxStep( i, dir, maxStep, limit, limitSide );
 
 			if ( maxStep <= 0.0f ) {
-#ifdef IGNORE_UNSATISFIABLE_VARIABLES
 				// ignore the current variable completely
 				lo[i] = hi[i] = 0.0f;
 				f[i] = 0.0f;
 				side[i] = -1;
 				numIgnored++;
-#else
-				failed = va( "invalid step size %.4f", maxStep );
-#endif
 				break;
 			}
 
@@ -760,7 +752,6 @@ bool idLCP_Square::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 		}
 	}
 
-#ifdef IGNORE_UNSATISFIABLE_VARIABLES
 	if ( numIgnored ) {
 		if ( lcp_showFailures.GetBool() ) {
 			idLib::common->Printf(
@@ -768,7 +759,6 @@ bool idLCP_Square::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 				numIgnored, m.GetNumRows() - numUnbounded );
 		}
 	}
-#endif
 
 	// if failed clear remaining forces
 	if ( failed ) {
@@ -781,32 +771,6 @@ bool idLCP_Square::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 			f[j] = 0.0f;
 		}
 	}
-
-#if defined( _DEBUG ) && 0
-	if ( !failed ) {
-		// test whether or not the solution satisfies the complementarity
-		// conditions
-		for ( i = 0; i < m.GetNumRows(); i++ ) {
-			a[i] = -b[i];
-			for ( j = 0; j < m.GetNumRows(); j++ ) {
-				a[i] += rowPtrs[i][j] * f[j];
-			}
-
-			if ( f[i] == lo[i] ) {
-				if ( lo[i] != hi[i] && a[i] < -LCP_ACCEL_EPSILON ) {
-					int bah1 = 1;
-				}
-			} else if ( f[i] == hi[i] ) {
-				if ( lo[i] != hi[i] && a[i] > LCP_ACCEL_EPSILON ) {
-					int bah2 = 1;
-				}
-			} else if ( f[i] < lo[i] || f[i] > hi[i]
-				|| idMath::Fabs( a[i] ) > 1.0f ) {
-				int bah3 = 1;
-			}
-		}
-	}
-#endif
 
 	// unpermute result
 	for ( i = 0; i < f.GetSize(); i++ ) {
@@ -1458,9 +1422,7 @@ bool idLCP_Symmetric::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 		}
 	}
 
-#ifdef IGNORE_UNSATISFIABLE_VARIABLES
 	int numIgnored = 0;
-#endif
 
 	// allocate for delta force and delta acceleration
 	delta_f.SetData( m.GetNumRows(), VECX_ALLOCA( m.GetNumRows() ) );
@@ -1530,15 +1492,11 @@ bool idLCP_Symmetric::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 			GetMaxStep( i, dir, maxStep, limit, limitSide );
 
 			if ( maxStep <= 0.0f ) {
-#ifdef IGNORE_UNSATISFIABLE_VARIABLES
 				// ignore the current variable completely
 				lo[i] = hi[i] = 0.0f;
 				f[i] = 0.0f;
 				side[i] = -1;
 				numIgnored++;
-#else
-				failed = va( "invalid step size %.4f", maxStep );
-#endif
 				break;
 			}
 
@@ -1589,7 +1547,6 @@ bool idLCP_Symmetric::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 		}
 	}
 
-#ifdef IGNORE_UNSATISFIABLE_VARIABLES
 	if ( numIgnored ) {
 		if ( lcp_showFailures.GetBool() ) {
 			idLib::common->Printf(
@@ -1597,7 +1554,6 @@ bool idLCP_Symmetric::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 				numIgnored, m.GetNumRows() - numUnbounded );
 		}
 	}
-#endif
 
 	// if failed clear remaining forces
 	if ( failed ) {
@@ -1610,32 +1566,6 @@ bool idLCP_Symmetric::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 			f[j] = 0.0f;
 		}
 	}
-
-#if defined( _DEBUG ) && 0
-	if ( !failed ) {
-		// test whether or not the solution satisfies the complementarity
-		// conditions
-		for ( i = 0; i < m.GetNumRows(); i++ ) {
-			a[i] = -b[i];
-			for ( j = 0; j < m.GetNumRows(); j++ ) {
-				a[i] += rowPtrs[i][j] * f[j];
-			}
-
-			if ( f[i] == lo[i] ) {
-				if ( lo[i] != hi[i] && a[i] < -LCP_ACCEL_EPSILON ) {
-					int bah1 = 1;
-				}
-			} else if ( f[i] == hi[i] ) {
-				if ( lo[i] != hi[i] && a[i] > LCP_ACCEL_EPSILON ) {
-					int bah2 = 1;
-				}
-			} else if ( f[i] < lo[i] || f[i] > hi[i]
-				|| idMath::Fabs( a[i] ) > 1.0f ) {
-				int bah3 = 1;
-			}
-		}
-	}
-#endif
 
 	// unpermute result
 	for ( i = 0; i < f.GetSize(); i++ ) {

@@ -84,26 +84,7 @@ THREAD_RETURN_TYPE Sys_AsyncThread( void * ) {
 		now = Sys_Milliseconds();
 		to_ticked = now >> 4;
 
-// show ticking statistics - every 100 ticks, print a summary
-#if 0
-#define STAT_BUF 100
-			static int stats[STAT_BUF];
-			static int counter = 0;
-			// how many ticks to play
-			stats[counter] = to_ticked - ticked;
-			counter++;
-			if (counter == STAT_BUF) {
-				Sys_DebugPrintf("\n");
-				for( int i = 0; i < STAT_BUF; i++) {
-					if ( ! (i & 0xf) ) {
-						Sys_DebugPrintf("\n");
-					}
-					Sys_DebugPrintf( "%d ", stats[i] );
-				}
-				Sys_DebugPrintf("\n");
-				counter = 0;
-			}
-#endif
+		// show ticking statistics - every 100 ticks, print a summary
 
 		while ( ticked < to_ticked ) {
 			common->Async();

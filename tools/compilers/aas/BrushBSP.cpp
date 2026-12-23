@@ -48,8 +48,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define PORTAL_PLANE_NORMAL_EPSILON 0.00001f
 #define PORTAL_PLANE_DIST_EPSILON   0.01f
 
-// #define OUPUT_BSP_STATS_PER_GRID_CELL
-
 //===============================================================
 //
 //	idBrushBSPPortal
@@ -866,11 +864,6 @@ idBrushBSPNode *idBrushBSP::ProcessGridCell(
 	idPlaneSet planeList;
 	bool      *testedPlanes;
 
-#ifdef OUPUT_BSP_STATS_PER_GRID_CELL
-	common->Printf( "[Grid Cell %d]\n", ++numGridCells );
-	common->Printf( "%6d brushes\n", node->brushList.Num() );
-#endif
-
 	numGridCellSplits = 0;
 
 	// chop away all brush overlap
@@ -882,19 +875,11 @@ idBrushBSPNode *idBrushBSP::ProcessGridCell(
 	// create a list with planes for this grid cell
 	node->brushList.CreatePlaneList( planeList );
 
-#ifdef OUPUT_BSP_STATS_PER_GRID_CELL
-	common->Printf( "[Grid Cell BSP]\n" );
-#endif
-
 	testedPlanes = new bool[planeList.Num()];
 
 	BuildBrushBSP_r( node, planeList, testedPlanes, skipContents );
 
 	delete[] testedPlanes;
-
-#ifdef OUPUT_BSP_STATS_PER_GRID_CELL
-	common->Printf( "\r%6d splits\n", numGridCellSplits );
-#endif
 
 	return node;
 }
@@ -1000,18 +985,12 @@ void idBrushBSP::Build( idBrushList brushList, int skipContents,
 
 	common->Printf( "\r%6d grid cells\n", gridCells.Num() );
 
-#ifdef OUPUT_BSP_STATS_PER_GRID_CELL
-	for ( i = 0; i < gridCells.Num(); i++ ) {
-		ProcessGridCell( gridCells[i], skipContents );
-	}
-#else
 	common->Printf( "\r%6d %%", 0 );
 	for ( i = 0; i < gridCells.Num(); i++ ) {
 		DisplayRealTimeString( "\r%6d", i * 100 / gridCells.Num() );
 		ProcessGridCell( gridCells[i], skipContents );
 	}
 	common->Printf( "\r%6d %%\n", 100 );
-#endif
 
 	common->Printf( "\r%6d splits\n", numSplits );
 

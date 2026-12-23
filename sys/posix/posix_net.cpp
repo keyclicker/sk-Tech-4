@@ -215,11 +215,6 @@ bool Sys_IsLANAddress( const netadr_t adr ) {
 	int          i;
 	unsigned int ip;
 
-#if ID_NOLANADDRESS
-	common->Printf( "Sys_IsLANAddress: ID_NOLANADDRESS\n" );
-	return false;
-#endif
-
 	if ( adr.type == NA_LOOPBACK ) {
 		return true;
 	}

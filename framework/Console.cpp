@@ -138,15 +138,9 @@ idCVar idConsoleLocal::con_speed( "con_speed", "3", CVAR_SYSTEM,
 	"speed at which the console moves up and down" );
 idCVar idConsoleLocal::con_notifyTime( "con_notifyTime", "3", CVAR_SYSTEM,
 	"time messages are displayed onscreen when console is pulled up" );
-#ifdef DEBUG
-idCVar idConsoleLocal::con_noPrint( "con_noPrint", "0",
-	CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT,
-	"print on the console but not onscreen when console is pulled up" );
-#else
 idCVar idConsoleLocal::con_noPrint( "con_noPrint", "1",
 	CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT,
 	"print on the console but not onscreen when console is pulled up" );
-#endif
 
 /*
 =============================================================================
@@ -780,16 +774,6 @@ bool idConsoleLocal::ProcessEvent( const sysEvent_t *event, bool forceAccept ) {
 	consoleKey = event->evType == SE_KEY
 		&& ( event->evValue == Sys_GetConsoleKey( false )
 			|| event->evValue == Sys_GetConsoleKey( true ) );
-
-#if ID_CONSOLE_LOCK
-	// If the console's not already down, and we have it turned off, check for
-	// ctrl+alt
-	if ( !keyCatching && !com_allowConsole.GetBool() ) {
-		if ( !idKeyInput::IsDown( K_CTRL ) || !idKeyInput::IsDown( K_ALT ) ) {
-			consoleKey = false;
-		}
-	}
-#endif
 
 	// we always catch the console key event
 	if ( !forceAccept && consoleKey ) {

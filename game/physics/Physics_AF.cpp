@@ -60,13 +60,9 @@ const float  SUSPEND_ANGULAR_ACCELERATION = 30.0f;
 const idVec6 vec6_lcp_epsilon = idVec6( LCP_EPSILON, LCP_EPSILON, LCP_EPSILON,
 	LCP_EPSILON, LCP_EPSILON, LCP_EPSILON );
 
-#define AF_TIMINGS
-
-#ifdef AF_TIMINGS
 static int     lastTimerReset = 0;
 static int     numArticulatedFigures = 0;
 static idTimer timer_total, timer_pc, timer_ac, timer_collision, timer_lcp;
-#endif
 
 //===============================================================
 //
@@ -5322,18 +5318,14 @@ void idPhysics_AF::AuxiliaryForces( float timeStep ) {
 		}
 	}
 
-#ifdef AF_TIMINGS
 	timer_lcp.Start();
-#endif
 
 	// calculate lagrange multipliers for auxiliary constraints
 	if ( !lcp->Solve( jmk, lm, rhs, lo, hi, boxIndex ) ) {
 		return; // bad monkey!
 	}
 
-#ifdef AF_TIMINGS
 	timer_lcp.Stop();
-#endif
 
 	// calculate auxiliary constraint forces
 	for ( k = 0, i = 0; i < auxiliaryConstraints.Num(); i++ ) {
@@ -5382,38 +5374,6 @@ idPhysics_AF::VerifyContactConstraints
 ================
 */
 void idPhysics_AF::VerifyContactConstraints( void ) {
-#if 0
-	int i;
-	float impulseNumerator, impulseDenominator;
-	idVec3 r, velocity, normalVelocity, normal, impulse;
-	idAFBody *body;
-
-	for ( i = 0; i < contactConstraints.Num(); i++ ) {
-		body = contactConstraints[i]->body1;
-		const contactInfo_t &contact = contactConstraints[i]->GetContact();
-
-		r = contact.point - body->GetCenterOfMass();
-
-		// calculate velocity at contact point
-		velocity = body->GetLinearVelocity() + body->GetAngularVelocity().Cross( r );
-
-		// velocity along normal vector
-		normalVelocity = ( velocity * contact.normal ) * contact.normal;
-
-		// if moving towards the surface at the contact point
-		if ( normalVelocity * contact.normal < 0.0f ) {
-			// calculate impulse
-			normal = -normalVelocity;
-			impulseNumerator = normal.Normalize();
-			impulseDenominator = body->GetInverseMass() + ( ( body->GetInverseWorldInertia() * r.Cross( normal ) ).Cross( r ) * normal );
-			impulse = (impulseNumerator / impulseDenominator) * normal * 1.0001f;
-
-			// apply impulse
-			body->SetLinearVelocity( body->GetLinearVelocity() + impulse );
-			body->SetAngularVelocity( body->GetAngularVelocity() + r.Cross( impulse ) );
-		}
-	}
-#else
 	int       i;
 	idAFBody *body;
 	idVec3    normal;
@@ -5437,7 +5397,6 @@ void idPhysics_AF::VerifyContactConstraints( void ) {
 				* normal;
 		}
 	}
-#endif
 }
 
 /*
@@ -5673,7 +5632,6 @@ idPhysics_AF::CheckForCollisions
 ================
 */
 void idPhysics_AF::CheckForCollisions( float timeStep ) {
-	//	#define TEST_COLLISION_DETECTION
 	int        i, index;
 	idAFBody  *body;
 	idMat3     axis;
@@ -5694,15 +5652,6 @@ void idPhysics_AF::CheckForCollisions( float timeStep ) {
 		if ( body->clipMask != 0 ) {
 			passEntity = SetupCollisionForBody( body );
 
-#ifdef TEST_COLLISION_DETECTION
-			bool startsolid = false;
-			if ( gameLocal.clip.Contents( body->current->worldOrigin,
-					 body->clipModel, body->current->worldAxis, body->clipMask,
-					 passEntity ) ) {
-				startsolid = true;
-			}
-#endif
-
 			TransposeMultiply(
 				body->current->worldAxis, body->next->worldAxis, axis );
 			rotation = axis.ToRotation();
@@ -5722,16 +5671,6 @@ void idPhysics_AF::CheckForCollisions( float timeStep ) {
 				collisions[index].trace = collision;
 				collisions[index].body = body;
 			}
-
-#ifdef TEST_COLLISION_DETECTION
-			if ( gameLocal.clip.Contents( body->next->worldOrigin,
-					 body->clipModel, body->next->worldAxis, body->clipMask,
-					 passEntity ) ) {
-				if ( !startsolid ) {
-					int bah = 1;
-				}
-			}
-#endif
 		}
 
 		body->clipModel->Link( gameLocal.clip, self, body->clipModel->GetId(),
@@ -5786,7 +5725,6 @@ bool idPhysics_AF::EvaluateContacts( void ) {
 			body->clipModel, body->current->worldAxis, body->clipMask,
 			passEntity );
 
-#if 1
 		// merge nearby contacts between the same bodies
 		// and assure there are at most three planar contacts between any pair
 		// of bodies
@@ -5817,14 +5755,6 @@ bool idPhysics_AF::EvaluateContacts( void ) {
 				contactBodies.Append( i );
 			}
 		}
-
-#else
-
-		for ( j = 0; j < numContacts; j++ ) {
-			contacts.Append( contactInfo[j] );
-			contactBodies.Append( i );
-		}
-#endif
 	}
 
 	AddContactEntitiesForContacts();
@@ -5864,26 +5794,7 @@ void idPhysics_AF::SetupContactConstraints( void ) {
 idPhysics_AF::ApplyContactForces
 ================
 */
-void idPhysics_AF::ApplyContactForces( void ) {
-#if 0
-	int i;
-	idEntity *ent;
-	idVec3 force;
-
-	for ( i = 0; i < contactConstraints.Num(); i++ ) {
-		if ( contactConstraints[i]->body2 != NULL ) {
-			continue;
-		}
-		const contactInfo_t &contact = contactConstraints[i]->GetContact();
-		ent = gameLocal.entities[contact.entityNum];
-		if ( !ent ) {
-			continue;
-		}
-		force.Zero();
-		ent->AddForce( self, contact.id, contact.point, force );
-	}
-#endif
-}
+void idPhysics_AF::ApplyContactForces( void ) {}
 
 /*
 ================
@@ -6424,13 +6335,9 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	// move the af velocity into the frame of a pusher
 	AddPushVelocity( -current.pushVelocity );
 
-#ifdef AF_TIMINGS
 	timer_total.Start();
-#endif
 
-#ifdef AF_TIMINGS
 	timer_collision.Start();
-#endif
 
 	// evaluate contacts
 	EvaluateContacts();
@@ -6438,9 +6345,7 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	// setup contact constraints
 	SetupContactConstraints();
 
-#ifdef AF_TIMINGS
 	timer_collision.Stop();
-#endif
 
 	// evaluate constraint equations
 	EvaluateConstraints( timeStep );
@@ -6451,7 +6356,6 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	// add frame constraints
 	AddFrameConstraints();
 
-#ifdef AF_TIMINGS
 	int i, numPrimary = 0, numAuxiliary = 0;
 	for ( i = 0; i < primaryConstraints.Num(); i++ ) {
 		numPrimary += primaryConstraints[i]->J1.GetNumRows();
@@ -6460,7 +6364,6 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 		numAuxiliary += auxiliaryConstraints[i]->J1.GetNumRows();
 	}
 	timer_pc.Start();
-#endif
 
 	// factor matrices for primary constraints
 	PrimaryFactor();
@@ -6468,17 +6371,13 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	// calculate forces on bodies after applying primary constraints
 	PrimaryForces( timeStep );
 
-#ifdef AF_TIMINGS
 	timer_pc.Stop();
 	timer_ac.Start();
-#endif
 
 	// calculate and apply auxiliary constraint forces
 	AuxiliaryForces( timeStep );
 
-#ifdef AF_TIMINGS
 	timer_ac.Stop();
-#endif
 
 	// evolve current state to next state
 	Evolve( timeStep );
@@ -6495,16 +6394,12 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	// remove all frame constraints
 	RemoveFrameConstraints();
 
-#ifdef AF_TIMINGS
 	timer_collision.Start();
-#endif
 
 	// check for collisions between current and next state
 	CheckForCollisions( timeStep );
 
-#ifdef AF_TIMINGS
 	timer_collision.Stop();
-#endif
 
 	// swap the current and next state
 	SwapStates();
@@ -6544,7 +6439,6 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 		Rest();
 	}
 
-#ifdef AF_TIMINGS
 	timer_total.Stop();
 
 	if ( af_showTimings.GetInteger() == 1 ) {
@@ -6575,7 +6469,6 @@ bool idPhysics_AF::Evaluate( int timeStepMSec, int endTimeMSec ) {
 		timer_collision.Clear();
 		timer_lcp.Clear();
 	}
-#endif
 
 	return true;
 }
@@ -6851,9 +6744,7 @@ idPhysics_AF::idPhysics_AF( void ) {
 	worldConstraintsLocked = false;
 	forcePushable = false;
 
-#ifdef AF_TIMINGS
 	lastTimerReset = 0;
-#endif
 }
 
 /*

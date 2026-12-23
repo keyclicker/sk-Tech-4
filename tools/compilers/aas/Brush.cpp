@@ -45,8 +45,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #define OUTPUT_UPDATE_TIME 500 // update every 500 msec
 
-// #define OUTPUT_CHOP_STATS
-
 /*
 ============
 DisplayRealTimeString
@@ -1284,11 +1282,6 @@ void idBrushList::Chop( bool ( *ChopAllowed )( idBrush *b1, idBrush *b2 ) ) {
 	int         i, j, c1, c2;
 	idPlaneSet  planeList;
 
-#ifdef OUTPUT_CHOP_STATS
-	common->Printf( "[Brush CSG]\n" );
-	common->Printf( "%6d original brushes\n", this->Num() );
-#endif
-
 	CreatePlaneList( planeList );
 
 	for ( b1 = this->Head(); b1; b1 = this->Head() ) {
@@ -1386,17 +1379,10 @@ void idBrushList::Chop( bool ( *ChopAllowed )( idBrush *b1, idBrush *b2 ) ) {
 			// b1 is no longer intersecting anything, so keep it
 			this->Remove( b1 );
 			keep.AddToTail( b1 );
-#ifdef OUTPUT_CHOP_STATS
-			DisplayRealTimeString( "\r%6d", keep.numBrushes );
-#endif
 		}
 	}
 
 	*this = keep;
-
-#ifdef OUTPUT_CHOP_STATS
-	common->Printf( "\r%6d output brushes\n", Num() );
-#endif
 }
 
 /*

@@ -49,12 +49,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-// adds tags to the network protocol to detect when things go bad ( internal
-// consistency ) NOTE: this changes the network protocol
-#ifndef ASYNC_WRITE_TAGS
-#define ASYNC_WRITE_TAGS 0
-#endif
-
 idCVar net_clientShowSnapshot( "net_clientShowSnapshot", "0",
 	CVAR_GAME | CVAR_INTEGER, "", 0, 3,
 	idCmdSystem::ArgCompletion_Integer<0, 3> );
@@ -648,12 +642,6 @@ void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence,
 	}
 #endif
 
-#if ASYNC_WRITE_TAGS
-	idRandom tagRandom;
-	tagRandom.SetSeed( random.RandomInt() );
-	msg.WriteLong( tagRandom.GetSeed() );
-#endif
-
 	// create the snapshot
 	for ( ent = spawnedEntities.Next(); ent != NULL;
 		ent = ent->spawnNode.Next() ) {
@@ -706,26 +694,12 @@ void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence,
 		} else {
 			newBase->next = snapshot->firstEntityState;
 			snapshot->firstEntityState = newBase;
-
-#if ASYNC_WRITE_TAGS
-			msg.WriteLong( tagRandom.RandomInt() );
-#endif
 		}
 	}
 
 	msg.WriteBits( ENTITYNUM_NONE, GENTITYNUM_BITS );
 
 	// write the PVS to the snapshot
-#if ASYNC_WRITE_PVS
-	for ( i = 0; i < idEntity::MAX_PVS_AREAS; i++ ) {
-		if ( i < numSourceAreas ) {
-			msg.WriteLong( sourceAreas[i] );
-		} else {
-			msg.WriteLong( 0 );
-		}
-	}
-	gameLocal.pvs.WritePVS( pvsHandle, msg );
-#endif
 	for ( i = 0; i < ENTITY_PVS_SIZE; i++ ) {
 		msg.WriteDeltaLong( clientPVS[clientNum][i], snapshot->pvs[i] );
 	}
@@ -907,13 +881,6 @@ void idGameLocal::ServerProcessReliableMessage(
 			mpGame.CastVote( clientNum, vote );
 			break;
 		}
-#if 0
-		// uncomment this if you want to track when players are in a menu
-		case GAME_RELIABLE_MESSAGE_MENU: {
-			bool menuUp = ( msg.ReadBits( 1 ) != 0 );
-			break;
-		}
-#endif
 		case GAME_RELIABLE_MESSAGE_EVENT: {
 			entityNetEvent_t *event;
 
@@ -1100,11 +1067,6 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence,
 	snapshot->next = clientSnapshots[clientNum];
 	clientSnapshots[clientNum] = snapshot;
 
-#if ASYNC_WRITE_TAGS
-	idRandom tagRandom;
-	tagRandom.SetSeed( msg.ReadLong() );
-#endif
-
 	// read all entities from the snapshot
 	for ( i = msg.ReadBits( GENTITYNUM_BITS ); i != ENTITYNUM_NONE;
 		i = msg.ReadBits( GENTITYNUM_BITS ) ) {
@@ -1194,27 +1156,6 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence,
 		ent->ReadFromSnapshot( deltaMsg );
 
 		ent->snapshotBits = msg.GetNumBitsRead() - numBitsRead;
-
-#if ASYNC_WRITE_TAGS
-		if ( msg.ReadLong() != tagRandom.RandomInt() ) {
-			cmdSystem->BufferCommandText( CMD_EXEC_NOW, "writeGameState" );
-			if ( entityDefNumber >= 0
-				&& entityDefNumber
-					< declManager->GetNumDecls( DECL_ENTITYDEF ) ) {
-				classname =
-					declManager
-						->DeclByIndex( DECL_ENTITYDEF, entityDefNumber, false )
-						->GetName();
-				Error( "write to and read from snapshot out of sync for "
-					   "classname '%s' of type '%s'",
-					classname, typeInfo->classname );
-			} else {
-				Error(
-					"write to and read from snapshot out of sync for type '%s'",
-					typeInfo->classname );
-			}
-		}
-#endif
 	}
 
 	player = static_cast<idPlayer *>( entities[clientNum] );
@@ -1257,30 +1198,6 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence,
 #endif
 
 	// read the PVS from the snapshot
-#if ASYNC_WRITE_PVS
-	int serverPVS[idEntity::MAX_PVS_AREAS];
-	i = numSourceAreas;
-	while ( i < idEntity::MAX_PVS_AREAS ) {
-		sourceAreas[i++] = 0;
-	}
-	for ( i = 0; i < idEntity::MAX_PVS_AREAS; i++ ) {
-		serverPVS[i] = msg.ReadLong();
-	}
-	if ( memcmp( sourceAreas, serverPVS,
-			 idEntity::MAX_PVS_AREAS * sizeof( int ) ) ) {
-		common->Warning(
-			"client PVS areas != server PVS areas, sequence 0x%x", sequence );
-		for ( i = 0; i < idEntity::MAX_PVS_AREAS; i++ ) {
-			common->DPrintf( "%3d ", sourceAreas[i] );
-		}
-		common->DPrintf( "\n" );
-		for ( i = 0; i < idEntity::MAX_PVS_AREAS; i++ ) {
-			common->DPrintf( "%3d ", serverPVS[i] );
-		}
-		common->DPrintf( "\n" );
-	}
-	gameLocal.pvs.ReadPVS( pvsHandle, msg );
-#endif
 	for ( i = 0; i < ENTITY_PVS_SIZE; i++ ) {
 		snapshot->pvs[i] = msg.ReadDeltaLong( clientPVS[clientNum][i] );
 	}

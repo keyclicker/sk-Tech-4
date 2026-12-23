@@ -254,21 +254,7 @@ int idEventLoop::Milliseconds( void ) {
 		return com_ticNumber * USERCMD_MSEC;
 	}
 
-#if 1 // FIXME!
 	return Sys_Milliseconds() - initialTimeOffset;
-#else
-	sysEvent_t ev;
-
-	// get events and push them until we get a null event with the current time
-	do {
-		ev = Com_GetRealEvent();
-		if ( ev.evType != SE_NONE ) {
-			Com_PushEvent( &ev );
-		}
-	} while ( ev.evType != SE_NONE );
-
-	return ev.evTime;
-#endif
 }
 
 /*

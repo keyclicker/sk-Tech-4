@@ -1462,7 +1462,6 @@ ID_INLINE float *idVec6::ToFloatPtr( void ) {
 		p[s++] = 0.0f;                 \
 	}
 #define VECX_ALLOCA( n ) ( (float *)_alloca16( VECX_QUAD( n ) ) )
-#define VECX_SIMD
 
 class idVecX {
 	friend class idMatX;
@@ -1584,11 +1583,7 @@ ID_INLINE idVecX idVecX::operator-() const {
 
 ID_INLINE idVecX &idVecX::operator=( const idVecX &a ) {
 	SetSize( a.size );
-#ifdef VECX_SIMD
 	SIMDProcessor->Copy16( p, a.p, a.size );
-#else
-	memcpy( p, a.p, a.size * sizeof( float ) );
-#endif
 	idVecX::tempIndex = 0;
 	return *this;
 }
@@ -1598,14 +1593,7 @@ ID_INLINE idVecX idVecX::operator+( const idVecX &a ) const {
 
 	assert( size == a.size );
 	m.SetTempSize( size );
-#ifdef VECX_SIMD
 	SIMDProcessor->Add16( m.p, p, a.p, size );
-#else
-	int i;
-	for ( i = 0; i < size; i++ ) {
-		m.p[i] = p[i] + a.p[i];
-	}
-#endif
 	return m;
 }
 
@@ -1614,41 +1602,20 @@ ID_INLINE idVecX idVecX::operator-( const idVecX &a ) const {
 
 	assert( size == a.size );
 	m.SetTempSize( size );
-#ifdef VECX_SIMD
 	SIMDProcessor->Sub16( m.p, p, a.p, size );
-#else
-	int i;
-	for ( i = 0; i < size; i++ ) {
-		m.p[i] = p[i] - a.p[i];
-	}
-#endif
 	return m;
 }
 
 ID_INLINE idVecX &idVecX::operator+=( const idVecX &a ) {
 	assert( size == a.size );
-#ifdef VECX_SIMD
 	SIMDProcessor->AddAssign16( p, a.p, size );
-#else
-	int i;
-	for ( i = 0; i < size; i++ ) {
-		p[i] += a.p[i];
-	}
-#endif
 	idVecX::tempIndex = 0;
 	return *this;
 }
 
 ID_INLINE idVecX &idVecX::operator-=( const idVecX &a ) {
 	assert( size == a.size );
-#ifdef VECX_SIMD
 	SIMDProcessor->SubAssign16( p, a.p, size );
-#else
-	int i;
-	for ( i = 0; i < size; i++ ) {
-		p[i] -= a.p[i];
-	}
-#endif
 	idVecX::tempIndex = 0;
 	return *this;
 }
@@ -1657,26 +1624,12 @@ ID_INLINE idVecX idVecX::operator*( const float a ) const {
 	idVecX m;
 
 	m.SetTempSize( size );
-#ifdef VECX_SIMD
 	SIMDProcessor->Mul16( m.p, p, a, size );
-#else
-	int i;
-	for ( i = 0; i < size; i++ ) {
-		m.p[i] = p[i] * a;
-	}
-#endif
 	return m;
 }
 
 ID_INLINE idVecX &idVecX::operator*=( const float a ) {
-#ifdef VECX_SIMD
 	SIMDProcessor->MulAssign16( p, a, size );
-#else
-	int i;
-	for ( i = 0; i < size; i++ ) {
-		p[i] *= a;
-	}
-#endif
 	return *this;
 }
 
@@ -1799,20 +1752,12 @@ ID_INLINE void idVecX::SetData( int length, float *data ) {
 }
 
 ID_INLINE void idVecX::Zero( void ) {
-#ifdef VECX_SIMD
 	SIMDProcessor->Zero16( p, size );
-#else
-	memset( p, 0, size * sizeof( float ) );
-#endif
 }
 
 ID_INLINE void idVecX::Zero( int length ) {
 	SetSize( length );
-#ifdef VECX_SIMD
 	SIMDProcessor->Zero16( p, length );
-#else
-	memset( p, 0, size * sizeof( float ) );
-#endif
 }
 
 ID_INLINE void idVecX::Random( int seed, float l, float u ) {
@@ -1839,14 +1784,7 @@ ID_INLINE void idVecX::Random( int length, int seed, float l, float u ) {
 }
 
 ID_INLINE void idVecX::Negate( void ) {
-#ifdef VECX_SIMD
 	SIMDProcessor->Negate16( p, size );
-#else
-	int i;
-	for ( i = 0; i < size; i++ ) {
-		p[i] = -p[i];
-	}
-#endif
 }
 
 ID_INLINE void idVecX::Clamp( float min, float max ) {

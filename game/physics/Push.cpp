@@ -152,531 +152,6 @@ bool idPush::RotateEntityToAxial( idEntity *ent, idVec3 rotationPoint ) {
 	return false;
 }
 
-#ifdef NEW_PUSH
-
-/*
-============
-idPush::CanPushEntity
-============
-*/
-bool idPush::CanPushEntity( idEntity *ent, idEntity *pusher,
-	idEntity *initialPusher, const int flags ) {
-	// if the physics object is not pushable
-	if ( !ent->GetPhysics()->IsPushable() ) {
-		return false;
-	}
-
-	// if the entity doesn't clip with this pusher
-	if ( !( ent->GetPhysics()->GetClipMask()
-			 & pusher->GetPhysics()->GetContents() ) ) {
-		return false;
-	}
-
-	// don't push players in noclip mode
-	if ( ent->client && ent->client->noclip ) {
-		return false;
-	}
-
-	// if we should only push idMoveable entities
-	if ( ( flags & PUSHFL_ONLYMOVEABLE ) && !ent->IsType( idMoveable::Type ) ) {
-		return false;
-	}
-
-	// if we shouldn't push entities the original pusher rests upon
-	if ( flags & PUSHFL_NOGROUNDENTITIES ) {
-		if ( initialPusher->GetPhysics()->IsGroundEntity(
-				 ent->entityNumber ) ) {
-			return false;
-		}
-	}
-
-	return true;
-}
-
-/*
-============
-idPush::AddEntityToPushedGroup
-============
-*/
-void idPush::AddEntityToPushedGroup(
-	idEntity *ent, float fraction, bool groundContact ) {
-	int i, j;
-
-	for ( i = 0; i < pushedGroupSize; i++ ) {
-		if ( ent == pushedGroup[i].ent ) {
-			if ( fraction > pushedGroup[i].fraction ) {
-				pushedGroup[i].fraction = fraction;
-				pushedGroup[i].groundContact &= groundContact;
-				pushedGroup[i].test = true;
-			}
-			return;
-		} else if ( fraction > pushedGroup[i].fraction ) {
-			for ( j = pushedGroupSize; j > i; j-- ) {
-				pushedGroup[j] = pushedGroup[j - 1];
-			}
-			break;
-		}
-	}
-
-	// put the entity in the group
-	pushedGroupSize++;
-	pushedGroup[i].ent = ent;
-	pushedGroup[i].fraction = fraction;
-	pushedGroup[i].groundContact = groundContact;
-	pushedGroup[i].test = true;
-
-	// remove any further occurances of the same entity in the group
-	for ( i++; i < pushedGroupSize; i++ ) {
-		if ( ent == pushedGroup[i].ent ) {
-			for ( j = i + 1; j < pushedGroupSize; j++ ) {
-				pushedGroup[j - 1] = pushedGroup[j];
-			}
-			pushedGroupSize--;
-			break;
-		}
-	}
-}
-
-/*
-============
-idPush::IsFullyPushed
-============
-*/
-bool idPush::IsFullyPushed( idEntity *ent ) {
-	int i;
-
-	for ( i = 0; i < pushedGroupSize; i++ ) {
-		if ( pushedGroup[i].fraction < 1.0f ) {
-			return false;
-		}
-		if ( ent == pushedGroup[i].ent ) {
-			return true;
-		}
-	}
-	return false;
-}
-
-/*
-============
-idPush::ClipTranslationAgainstPusher
-============
-*/
-bool idPush::ClipTranslationAgainstPusher( trace_t &results, idEntity *ent,
-	idEntity *pusher, const idVec3 &translation ) {
-	int     i, n;
-	trace_t t;
-
-	results.fraction = 1.0f;
-
-	n = pusher->GetPhysics()->GetNumClipModels();
-	for ( i = 0; i < n; i++ ) {
-		ent->GetPhysics()->ClipTranslation(
-			t, translation, pusher->GetPhysics()->GetClipModel( i ) );
-		if ( t.fraction < results.fraction ) {
-			results = t;
-		}
-	}
-	return ( results.fraction < 1.0f );
-}
-
-/*
-============
-idPush::GetPushableEntitiesForTranslation
-============
-*/
-int idPush::GetPushableEntitiesForTranslation( idEntity *pusher,
-	idEntity *initialPusher, const int flags, const idVec3 &translation,
-	idEntity *entityList[], int maxEntities ) {
-	int        i, n, l;
-	idBounds   bounds, pushBounds;
-	idPhysics *physics;
-
-	// get bounds for the whole movement
-	physics = pusher->GetPhysics();
-	bounds = physics->GetBounds();
-	pushBounds.FromBoundsTranslation(
-		bounds, physics->GetOrigin(), physics->GetAxis(), translation );
-	pushBounds.ExpandSelf( 2.0f );
-
-	// get all entities within the push bounds
-	n = gameLocal.clip.EntitiesTouchingBounds(
-		pushBounds, -1, entityList, MAX_GENTITIES );
-
-	for ( l = i = 0; i < n; i++ ) {
-		if ( entityList[i] == pusher || entityList[i] == initialPusher ) {
-			continue;
-		}
-		if ( CanPushEntity( entityList[i], pusher, initialPusher, flags ) ) {
-			entityList[l++] = entityList[i];
-		}
-	}
-
-	return l;
-}
-
-/*
-============
-idPush::ClipTranslationalPush
-
-  Try to push other entities by translating the given entity.
-============
-*/
-float idPush::ClipTranslationalPush( trace_t &results, idEntity *pusher,
-	const int flags, const idVec3 &newOrigin, const idVec3 &translation ) {
-	int       i, j, numListedEntities;
-	idEntity *curPusher, *ent, *entityList[MAX_GENTITIES];
-	float     fraction;
-	bool      groundContact, blocked = false;
-	float     totalMass;
-	trace_t   trace;
-	idVec3    realTranslation, partialTranslation;
-
-	totalMass = 0.0f;
-
-	results.fraction = 1.0f;
-	results.endpos = newOrigin;
-	results.endAxis = pusher->GetPhysics()->GetAxis();
-	memset( results.c, 0, sizeof( results.c ) );
-
-	if ( translation == vec3_origin ) {
-		return totalMass;
-	}
-
-	// clip against all non-pushable physics objects
-	if ( flags & PUSHFL_CLIP ) {
-		numListedEntities = GetPushableEntitiesForTranslation(
-			pusher, pusher, flags, translation, entityList, MAX_GENTITIES );
-		// disable pushable entities for collision detection
-		for ( i = 0; i < numListedEntities; i++ ) {
-			entityList[i]->GetPhysics()->DisableClip();
-		}
-		// clip translation
-		pusher->GetPhysics()->ClipTranslation( results, translation, NULL );
-		// enable pushable entities
-		for ( i = 0; i < numListedEntities; i++ ) {
-			entityList[i]->GetPhysics()->EnableClip();
-		}
-		if ( results.fraction == 0.0f ) {
-			return totalMass;
-		}
-		realTranslation = results.fraction * translation;
-	} else {
-		realTranslation = translation;
-	}
-
-	// put the pusher in the group of pushed physics objects
-	pushedGroup[0].ent = pusher;
-	pushedGroup[0].fraction = 1.0f;
-	pushedGroup[0].groundContact = true;
-	pushedGroup[0].test = true;
-	pushedGroupSize = 1;
-
-	// get all physics objects that need to be pushed
-	for ( i = 0; i < pushedGroupSize; ) {
-		if ( !pushedGroup[i].test ) {
-			i++;
-			continue;
-		}
-		pushedGroup[i].test = false;
-		curPusher = pushedGroup[i].ent;
-		fraction = pushedGroup[i].fraction;
-		groundContact = pushedGroup[i].groundContact;
-		i = 0;
-
-		numListedEntities = GetPushableEntitiesForTranslation( curPusher,
-			pusher, flags, realTranslation, entityList, MAX_GENTITIES );
-
-		for ( j = 0; j < numListedEntities; j++ ) {
-			ent = entityList[j];
-
-			if ( IsFullyPushed( ent ) ) {
-				continue;
-			}
-
-			if ( !CanPushEntity( ent, curPusher, pusher, flags ) ) {
-				continue;
-			}
-
-			if ( ent->GetPhysics()->IsGroundEntity(
-					 curPusher->entityNumber ) ) {
-				AddEntityToPushedGroup( ent, 1.0f * fraction, false );
-			} else if ( ClipTranslationAgainstPusher( trace, ent, curPusher,
-							-fraction * realTranslation ) ) {
-				AddEntityToPushedGroup(
-					ent, ( 1.0f - trace.fraction ) * fraction, groundContact );
-			}
-		}
-	}
-
-	// save physics states and disable physics objects for collision detection
-	for ( i = 0; i < pushedGroupSize; i++ ) {
-		SaveEntityPosition( pushedGroup[i].ent );
-		pushedGroup[i].ent->GetPhysics()->DisableClip();
-	}
-
-	// clip all pushed physics objects
-	for ( i = 1; i < pushedGroupSize; i++ ) {
-		partialTranslation = realTranslation * pushedGroup[i].fraction;
-
-		pushedGroup[i].ent->GetPhysics()->ClipTranslation(
-			trace, partialTranslation, NULL );
-
-		if ( trace.fraction < 1.0f ) {
-			blocked = true;
-			break;
-		}
-	}
-
-	// enable all physics objects for collision detection
-	for ( i = 1; i < pushedGroupSize; i++ ) {
-		pushedGroup[i].ent->GetPhysics()->EnableClip();
-	}
-
-	// push all or nothing
-	if ( blocked ) {
-		if ( flags & PUSHFL_CLIP ) {
-			pusher->GetPhysics()->ClipTranslation(
-				results, realTranslation, NULL );
-		} else {
-			results.fraction = 0.0f;
-			results.endpos = pusher->GetPhysics()->GetOrigin();
-			results.endAxis = pusher->GetPhysics()->GetAxis();
-		}
-	} else {
-		// translate all pushed physics objects
-		for ( i = 1; i < pushedGroupSize; i++ ) {
-			partialTranslation = realTranslation * pushedGroup[i].fraction;
-			pushedGroup[i].ent->GetPhysics()->Translate( partialTranslation );
-			totalMass += pushedGroup[i].ent->GetPhysics()->GetMass();
-		}
-		// translate the clip models of the pusher
-		for ( i = 0; i < pusher->GetPhysics()->GetNumClipModels(); i++ ) {
-			pusher->GetPhysics()->GetClipModel( i )->Translate(
-				results.fraction * realTranslation );
-			pusher->GetPhysics()->GetClipModel( i )->Link( gameLocal.clip );
-		}
-	}
-
-	return totalMass;
-}
-
-/*
-============
-idPush::ClipRotationAgainstPusher
-============
-*/
-bool idPush::ClipRotationAgainstPusher( trace_t &results, idEntity *ent,
-	idEntity *pusher, const idRotation &rotation ) {
-	int     i, n;
-	trace_t t;
-
-	results.fraction = 1.0f;
-
-	n = pusher->GetPhysics()->GetNumClipModels();
-	for ( i = 0; i < n; i++ ) {
-		ent->GetPhysics()->ClipRotation(
-			t, rotation, pusher->GetPhysics()->GetClipModel( i ) );
-		if ( t.fraction < results.fraction ) {
-			results = t;
-		}
-	}
-	return ( results.fraction < 1.0f );
-}
-
-/*
-============
-idPush::GetPushableEntitiesForRotation
-============
-*/
-int idPush::GetPushableEntitiesForRotation( idEntity *pusher,
-	idEntity *initialPusher, const int flags, const idRotation &rotation,
-	idEntity *entityList[], int maxEntities ) {
-	int        i, n, l;
-	idBounds   bounds, pushBounds;
-	idPhysics *physics;
-
-	// get bounds for the whole movement
-	physics = pusher->GetPhysics();
-	bounds = physics->GetBounds();
-	pushBounds.FromBoundsRotation(
-		bounds, physics->GetOrigin(), physics->GetAxis(), rotation );
-	pushBounds.ExpandSelf( 2.0f );
-
-	// get all entities within the push bounds
-	n = gameLocal.clip.EntitiesTouchingBounds(
-		pushBounds, -1, entityList, MAX_GENTITIES );
-
-	for ( l = i = 0; i < n; i++ ) {
-		if ( entityList[i] == pusher || entityList[i] == initialPusher ) {
-			continue;
-		}
-		if ( CanPushEntity( entityList[i], pusher, initialPusher, flags ) ) {
-			entityList[l++] = entityList[i];
-		}
-	}
-
-	return l;
-}
-
-/*
-============
-idPush::ClipRotationalPush
-
-  Try to push other entities by rotating the given entity.
-============
-*/
-float idPush::ClipRotationalPush( trace_t &results, idEntity *pusher,
-	const int flags, const idMat3 &newAxis, const idRotation &rotation ) {
-	int        i, j, numListedEntities;
-	idEntity  *curPusher, *ent, *entityList[MAX_GENTITIES];
-	float      fraction;
-	bool       groundContact, blocked = false;
-	float      totalMass;
-	trace_t    trace;
-	idRotation realRotation, partialRotation;
-	idMat3     oldAxis;
-
-	totalMass = 0.0f;
-
-	results.fraction = 1.0f;
-	results.endpos = pusher->GetPhysics()->GetOrigin();
-	results.endAxis = newAxis;
-	memset( results.c, 0, sizeof( results.c ) );
-
-	if ( !rotation.GetAngle() ) {
-		return totalMass;
-	}
-
-	// clip against all non-pushable physics objects
-	if ( flags & PUSHFL_CLIP ) {
-		numListedEntities = GetPushableEntitiesForRotation(
-			pusher, pusher, flags, rotation, entityList, MAX_GENTITIES );
-		// disable pushable entities for collision detection
-		for ( i = 0; i < numListedEntities; i++ ) {
-			entityList[i]->GetPhysics()->DisableClip();
-		}
-		// clip rotation
-		pusher->GetPhysics()->ClipRotation( results, rotation, NULL );
-		// enable pushable entities
-		for ( i = 0; i < numListedEntities; i++ ) {
-			entityList[i]->GetPhysics()->EnableClip();
-		}
-		if ( results.fraction == 0.0f ) {
-			return totalMass;
-		}
-		realRotation = results.fraction * rotation;
-	} else {
-		realRotation = rotation;
-	}
-
-	// put the pusher in the group of pushed physics objects
-	pushedGroup[0].ent = pusher;
-	pushedGroup[0].fraction = 1.0f;
-	pushedGroup[0].groundContact = true;
-	pushedGroup[0].test = true;
-	pushedGroupSize = 1;
-
-	// get all physics objects that need to be pushed
-	for ( i = 0; i < pushedGroupSize; ) {
-		if ( !pushedGroup[i].test ) {
-			i++;
-			continue;
-		}
-		pushedGroup[i].test = false;
-		curPusher = pushedGroup[i].ent;
-		fraction = pushedGroup[i].fraction;
-		groundContact = pushedGroup[i].groundContact;
-		i = 0;
-
-		numListedEntities = GetPushableEntitiesForRotation(
-			curPusher, pusher, flags, realRotation, entityList, MAX_GENTITIES );
-
-		for ( j = 0; j < numListedEntities; j++ ) {
-			ent = entityList[j];
-
-			if ( IsFullyPushed( ent ) ) {
-				continue;
-			}
-
-			if ( ent->GetPhysics()->IsGroundEntity(
-					 curPusher->entityNumber ) ) {
-				AddEntityToPushedGroup( ent, 1.0f * fraction, false );
-			} else if ( ClipRotationAgainstPusher( trace, ent, curPusher,
-							-fraction * realRotation ) ) {
-				AddEntityToPushedGroup(
-					ent, ( 1.0f - trace.fraction ) * fraction, groundContact );
-			}
-		}
-	}
-
-	// save physics states and disable physics objects for collision detection
-	for ( i = 1; i < pushedGroupSize; i++ ) {
-		SaveEntityPosition( pushedGroup[i].ent );
-		pushedGroup[i].ent->GetPhysics()->DisableClip();
-	}
-
-	// clip all pushed physics objects
-	for ( i = 1; i < pushedGroupSize; i++ ) {
-		partialRotation = realRotation * pushedGroup[i].fraction;
-
-		pushedGroup[i].ent->GetPhysics()->ClipRotation(
-			trace, partialRotation, NULL );
-
-		if ( trace.fraction < 1.0f ) {
-			blocked = true;
-			break;
-		}
-	}
-
-	// enable all physics objects for collision detection
-	for ( i = 1; i < pushedGroupSize; i++ ) {
-		pushedGroup[i].ent->GetPhysics()->EnableClip();
-	}
-
-	// push all or nothing
-	if ( blocked ) {
-		if ( flags & PUSHFL_CLIP ) {
-			pusher->GetPhysics()->ClipRotation( results, realRotation, NULL );
-		} else {
-			results.fraction = 0.0f;
-			results.endpos = pusher->GetPhysics()->GetOrigin();
-			results.endAxis = pusher->GetPhysics()->GetAxis();
-		}
-	} else {
-		// rotate all pushed physics objects
-		for ( i = 1; i < pushedGroupSize; i++ ) {
-			partialRotation = realRotation * pushedGroup[i].fraction;
-			pushedGroup[i].ent->GetPhysics()->Rotate( partialRotation );
-			totalMass += pushedGroup[i].ent->GetPhysics()->GetMass();
-		}
-		// rotate the clip models of the pusher
-		for ( i = 0; i < pusher->GetPhysics()->GetNumClipModels(); i++ ) {
-			pusher->GetPhysics()->GetClipModel( i )->Rotate( realRotation );
-			pusher->GetPhysics()->GetClipModel( i )->Link( gameLocal.clip );
-			pusher->GetPhysics()->GetClipModel( i )->Enable();
-		}
-		// rotate any actors back to axial
-		for ( i = 1; i < pushedGroupSize; i++ ) {
-			// if the entity is using actor physics
-			if ( pushedGroup[i].ent->GetPhysics()->IsType(
-					 idPhysics_Actor::Type ) ) {
-				// rotate the collision model back to axial
-				if ( !RotateEntityToAxial( pushedGroup[i].ent,
-						 pushedGroup[i].ent->GetPhysics()->GetOrigin() ) ) {
-					// don't allow rotation if the bbox is no longer axial
-					results.fraction = 0.0f;
-					results.endpos = pusher->GetPhysics()->GetOrigin();
-					results.endAxis = pusher->GetPhysics()->GetAxis();
-				}
-			}
-		}
-	}
-
-	return totalMass;
-}
-
-#else /* !NEW_PUSH */
-
 enum {
 	PUSH_NO,     // not pushed
 	PUSH_OK,     // pushed ok
@@ -727,7 +202,6 @@ idPush::TryRotatePushEntity
 ============
 */
 #ifdef _DEBUG
-//	#define ROTATIONAL_PUSH_DEBUG
 #endif
 
 int idPush::TryRotatePushEntity( trace_t &results, idEntity *check,
@@ -740,13 +214,6 @@ int idPush::TryRotatePushEntity( trace_t &results, idEntity *check,
 	idPhysics *physics;
 
 	physics = check->GetPhysics();
-
-#ifdef ROTATIONAL_PUSH_DEBUG
-	bool startsolid = false;
-	if ( physics->ClipContents( clipModel ) ) {
-		startsolid = true;
-	}
-#endif
 
 	results.fraction = 1.0f;
 	results.endpos = clipModel->GetOrigin();
@@ -795,16 +262,6 @@ int idPush::TryRotatePushEntity( trace_t &results, idEntity *check,
 		// if no collision with the pusher then the entity is not pushed by the
 		// pusher
 		if ( results.fraction >= 1.0f ) {
-#ifdef ROTATIONAL_PUSH_DEBUG
-			// set pusher into final position
-			clipModel->Link( gameLocal.clip, clipModel->GetEntity(),
-				clipModel->GetId(), clipModel->GetOrigin(), newAxis );
-			if ( physics->ClipContents( clipModel ) ) {
-				if ( !startsolid ) {
-					int bah = 1;
-				}
-			}
-#endif
 			return PUSH_NO;
 		}
 		// get point to rotate bbox around back to axial
@@ -846,14 +303,6 @@ int idPush::TryRotatePushEntity( trace_t &results, idEntity *check,
 	clipModel->Link( gameLocal.clip, clipModel->GetEntity(), clipModel->GetId(),
 		clipModel->GetOrigin(), newAxis );
 
-#ifdef ROTATIONAL_PUSH_DEBUG
-	if ( physics->ClipContents( clipModel ) ) {
-		if ( !startsolid ) {
-			int bah = 1;
-		}
-	}
-#endif
-
 	// if the entity uses actor physics
 	if ( physics->IsType( idPhysics_Actor::Type ) ) {
 		// rotate the collision model back to axial
@@ -862,14 +311,6 @@ int idPush::TryRotatePushEntity( trace_t &results, idEntity *check,
 			return PUSH_BLOCKED;
 		}
 	}
-
-#ifdef ROTATIONAL_PUSH_DEBUG
-	if ( physics->ClipContents( clipModel ) ) {
-		if ( !startsolid ) {
-			int bah = 1;
-		}
-	}
-#endif
 
 	// if the entity is an actor using actor physics
 	if ( check->IsType( idActor::Type )
@@ -894,7 +335,6 @@ idPush::TryTranslatePushEntity
 ============
 */
 #ifdef _DEBUG
-//	#define TRANSLATIONAL_PUSH_DEBUG
 #endif
 
 int idPush::TryTranslatePushEntity( trace_t &results, idEntity *check,
@@ -906,13 +346,6 @@ int idPush::TryTranslatePushEntity( trace_t &results, idEntity *check,
 	idPhysics *physics;
 
 	physics = check->GetPhysics();
-
-#ifdef TRANSLATIONAL_PUSH_DEBUG
-	bool startsolid = false;
-	if ( physics->ClipContents( clipModel ) ) {
-		startsolid = true;
-	}
-#endif
 
 	results.fraction = 1.0f;
 	results.endpos = newOrigin;
@@ -1012,17 +445,6 @@ int idPush::TryTranslatePushEntity( trace_t &results, idEntity *check,
 
 	// translate the entity
 	physics->Translate( checkMove );
-
-#ifdef TRANSLATIONAL_PUSH_DEBUG
-	// set the pusher in the translated position
-	clipModel->Link( gameLocal.clip, clipModel->GetEntity(), clipModel->GetId(),
-		newOrigin, clipModel->GetAxis() );
-	if ( physics->ClipContents( clipModel ) ) {
-		if ( !startsolid ) {
-			int bah = 1;
-		}
-	}
-#endif
 
 	return PUSH_OK;
 }
@@ -1439,8 +861,6 @@ float idPush::ClipRotationalPush( trace_t &results, idEntity *pusher,
 
 	return totalMass;
 }
-
-#endif /* !NEW_PUSH */
 
 /*
 ============

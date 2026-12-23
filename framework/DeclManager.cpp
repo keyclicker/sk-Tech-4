@@ -68,9 +68,6 @@ missing reload over a previously explicit definition
 
 */
 
-#define USE_COMPRESSED_DECLS
-// #define GET_HUFFMAN_FREQUENCIES
-
 class idDeclType {
 public:
 	idStr      typeName;
@@ -847,13 +844,7 @@ void idDeclManagerLocal::Init( void ) {
 
 	checksum = 0;
 
-#ifdef USE_COMPRESSED_DECLS
 	SetupHuffman();
-#endif
-
-#ifdef GET_HUFFMAN_FREQUENCIES
-	ClearHuffmanFrequencies();
-#endif
 
 	// decls used throughout the engine
 	RegisterDeclType( "table", DECL_TABLE, idDeclAllocator<idDeclTable> );
@@ -1000,9 +991,7 @@ void idDeclManagerLocal::Shutdown( void ) {
 	declTypes.DeleteContents( true );
 	declFolders.DeleteContents( true );
 
-#ifdef USE_COMPRESSED_DECLS
 	ShutdownHuffman();
-#endif
 }
 
 /*
@@ -2032,12 +2021,8 @@ idDeclLocal::GetText
 =================
 */
 void idDeclLocal::GetText( char *text ) const {
-#ifdef USE_COMPRESSED_DECLS
 	HuffmanDecompressText(
 		text, textLength, (byte *)textSource, compressedLength );
-#else
-	memcpy( text, textSource, textLength + 1 );
-#endif
 }
 
 /*
@@ -2068,25 +2053,12 @@ void idDeclLocal::SetTextLocal( const char *text, const int length ) {
 
 	checksum = MD5_BlockChecksum( text, length );
 
-#ifdef GET_HUFFMAN_FREQUENCIES
-	for ( int i = 0; i < length; i++ ) {
-		huffmanFrequencies[( (const unsigned char *)text )[i]]++;
-	}
-#endif
-
-#ifdef USE_COMPRESSED_DECLS
 	int   maxBytesPerCode = ( maxHuffmanBits + 7 ) >> 3;
 	byte *compressed = (byte *)_alloca( length * maxBytesPerCode );
 	compressedLength = HuffmanCompressText(
 		text, length, compressed, length * maxBytesPerCode );
 	textSource = (char *)Mem_Alloc( compressedLength );
 	memcpy( textSource, compressed, compressedLength );
-#else
-	compressedLength = length;
-	textSource = (char *)Mem_Alloc( length + 1 );
-	memcpy( textSource, text, length );
-	textSource[length] = '\0';
-#endif
 	textLength = length;
 }
 

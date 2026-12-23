@@ -1034,23 +1034,6 @@ void idAsyncClient::ProcessReliableServerMessages( void ) {
 				idDict &info = sessLocal.mapSpawnData.userInfo[clientNum];
 				bool    haveBase = ( msg.ReadBits( 1 ) != 0 );
 
-#if ID_CLIENTINFO_TAGS
-				int checksum = info.Checksum();
-				int srv_checksum = msg.ReadLong();
-				if ( checksum != srv_checksum ) {
-					common->DPrintf(
-						"SERVER_RELIABLE_MESSAGE_CLIENTINFO %d (haveBase: %s): "
-						"!= checksums srv: 0x%x local: 0x%x\n",
-						clientNum, haveBase ? "true" : "false", checksum,
-						srv_checksum );
-					info.Print();
-				} else {
-					common->DPrintf( "SERVER_RELIABLE_MESSAGE_CLIENTINFO %d "
-									 "(haveBase: %s): checksums ok 0x%x\n",
-						clientNum, haveBase ? "true" : "false", checksum );
-				}
-#endif
-
 				if ( haveBase ) {
 					msg.ReadDeltaDict( info, &info );
 				} else {

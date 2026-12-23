@@ -3693,28 +3693,6 @@ bool idCollisionModelManagerLocal::GetModelPolygon(
 	// DG: see below
 	assert( 0 && "if this is ever called, it must be fixed first!" );
 	return false;
-
-#if 0
-	int i, edgeNum;
-	cm_polygon_t *poly;
-
-	if ( model < 0 || model > MAX_SUBMODELS || model >= numModels || !models[model] ) {
-		common->Printf( "idCollisionModelManagerLocal::GetModelPolygon: invalid model handle\n" );
-		return false;
-	}
-
-	// FIXME: DG: WTF is this, casting an int to a pointer?! we're lucky this is unused..
-	//   (it's called by idClip::GetModelContactFeature() which is called by
-	//    idClip()::DrawModelContactFeatuer(), but that is never called)
-	poly = *reinterpret_cast<cm_polygon_t **>(&polygonNum);
-	winding.Clear();
-	for ( i = 0; i < poly->numEdges; i++ ) {
-		edgeNum = poly->edges[i];
-		winding += models[model]->vertices[ models[model]->edges[abs(edgeNum)].vertexNum[INTSIGNBITSET(edgeNum)] ].p;
-	}
-
-	return true;
-#endif // 0
 }
 
 /*

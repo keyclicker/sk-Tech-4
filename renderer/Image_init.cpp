@@ -204,9 +204,6 @@ static void R_SpecularTableImage( idImage *image ) {
 
 	for ( x = 0; x < 256; x++ ) {
 		float f = x / 255.f;
-#if 0
-		f = pow(f, 16);
-#else
 		// this is the behavior of the hacked up fragment programs that
 		// can't really do a power function
 		f = ( f - 0.75 ) * 4;
@@ -214,7 +211,6 @@ static void R_SpecularTableImage( idImage *image ) {
 			f = 0;
 		}
 		f = f * f;
-#endif
 		int b = (int)( f * 255 );
 
 		data[x][0] = data[x][1] = data[x][2] = data[x][3] = b;
@@ -546,11 +542,6 @@ void CreatePitFogImage( void ) {
 	for ( i = 0; i < 16; i++ ) {
 		int a;
 
-#if 0
-		if ( i > 14 ) {
-			a = 0;
-		} else
-#endif
 		{
 			a = i * 255 / 15;
 			if ( a > 255 ) {

@@ -2028,11 +2028,7 @@ bool idAnimBlend::BlendAnim( int currentTime, int channel, int numJoints,
 
 	if ( removeOriginOffset ) {
 		if ( allowMove ) {
-#ifdef VELOCITY_MOVE
-			jointFrame[0].t.x = 0.0f;
-#else
 			jointFrame[0].t.Zero();
-#endif
 		}
 
 		if ( anim->GetAnimFlags().anim_turn ) {
@@ -2585,12 +2581,7 @@ void idDeclModelDef::SetupJoints( int *numJoints, idJointMat **jointList,
 
 	// check if we offset the model by the origin joint
 	if ( removeOriginOffset ) {
-#ifdef VELOCITY_MOVE
-		list[0].SetTranslation( idVec3(
-			offset.x, offset.y + pose[0].t.y, offset.z + pose[0].t.z ) );
-#else
 		list[0].SetTranslation( offset );
-#endif
 	} else {
 		list[0].SetTranslation( pose[0].t + offset );
 	}
@@ -4225,11 +4216,7 @@ void idAnimator::FinishAFPose(
 		modelDef->NumJointsOnChannel( ANIMCHANNEL_ALL ) );
 
 	if ( removeOriginOffset ) {
-#ifdef VELOCITY_MOVE
-		jointFrame[0].t.x = 0.0f;
-#else
 		jointFrame[0].t.Zero();
-#endif
 	}
 
 	idJointMat *joints =

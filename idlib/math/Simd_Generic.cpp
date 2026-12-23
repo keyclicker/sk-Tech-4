@@ -397,8 +397,6 @@ idSIMD_Generic::Dot
 */
 void VPCALL idSIMD_Generic::Dot(
 	float &dot, const float *src1, const float *src2, const int count ) {
-#if 1
-
 	switch ( count ) {
 		case 0: {
 			dot = 0.0f;
@@ -452,15 +450,6 @@ void VPCALL idSIMD_Generic::Dot(
 			dot = sum;
 		}
 	}
-
-#else
-
-	dot = 0.0f;
-	for ( i = 0; i < count; i++ ) {
-		dot += src1[i] * src2[i];
-	}
-
-#endif
 }
 
 /*
@@ -2025,8 +2014,6 @@ idSIMD_Generic::MatX_LowerTriangularSolve
 */
 void VPCALL idSIMD_Generic::MatX_LowerTriangularSolve(
 	const idMatX &L, float *x, const float *b, const int n, int skip ) {
-#if 1
-
 	int          nc;
 	const float *lptr;
 
@@ -2157,23 +2144,6 @@ void VPCALL idSIMD_Generic::MatX_LowerTriangularSolve(
 		x[i] = -sum;
 		lptr += nc;
 	}
-
-#else
-
-	int          i, j;
-	const float *lptr;
-	double       sum;
-
-	for ( i = skip; i < n; i++ ) {
-		sum = b[i];
-		lptr = L[i];
-		for ( j = 0; j < i; j++ ) {
-			sum -= lptr[j] * x[j];
-		}
-		x[i] = sum;
-	}
-
-#endif
 }
 
 /*
@@ -2187,8 +2157,6 @@ idSIMD_Generic::MatX_LowerTriangularSolveTranspose
 */
 void VPCALL idSIMD_Generic::MatX_LowerTriangularSolveTranspose(
 	const idMatX &L, float *x, const float *b, const int n ) {
-#if 1
-
 	int          nc;
 	const float *lptr;
 
@@ -2313,24 +2281,6 @@ void VPCALL idSIMD_Generic::MatX_LowerTriangularSolveTranspose(
 		}
 		x[i] = s0;
 	}
-
-#else
-
-	int          i, j, nc;
-	const float *ptr;
-	double       sum;
-
-	nc = L.GetNumColumns();
-	for ( i = n - 1; i >= 0; i-- ) {
-		sum = b[i];
-		ptr = L[0] + i;
-		for ( j = i + 1; j < n; j++ ) {
-			sum -= ptr[j * nc] * x[j];
-		}
-		x[i] = sum;
-	}
-
-#endif
 }
 
 /*
@@ -2343,8 +2293,6 @@ idSIMD_Generic::MatX_LDLTFactor
 */
 bool VPCALL idSIMD_Generic::MatX_LDLTFactor(
 	idMatX &mat, idVecX &invDiag, const int n ) {
-#if 1
-
 	int    i, j, k, nc;
 	float *v, *diag, *mptr;
 	double s0, s1, s2, s3, sum, d;
@@ -2547,52 +2495,6 @@ bool VPCALL idSIMD_Generic::MatX_LDLTFactor(
 	}
 
 	return true;
-
-#else
-
-	int    i, j, k, nc;
-	float *v, *ptr, *diagPtr;
-	double d, sum;
-
-	v = (float *)_alloca16( n * sizeof( float ) );
-	nc = mat.GetNumColumns();
-
-	for ( i = 0; i < n; i++ ) {
-		ptr = mat[i];
-		diagPtr = mat[0];
-		sum = ptr[i];
-		for ( j = 0; j < i; j++ ) {
-			d = ptr[j];
-			v[j] = diagPtr[0] * d;
-			sum -= v[j] * d;
-			diagPtr += nc + 1;
-		}
-
-		if ( sum == 0.0f ) {
-			return false;
-		}
-
-		diagPtr[0] = sum;
-		invDiag[i] = d = 1.0f / sum;
-
-		if ( i + 1 >= n ) {
-			continue;
-		}
-
-		ptr = mat[i + 1];
-		for ( j = i + 1; j < n; j++ ) {
-			sum = ptr[i];
-			for ( k = 0; k < i; k++ ) {
-				sum -= ptr[k] * v[k];
-			}
-			ptr[i] = sum * d;
-			ptr += nc;
-		}
-	}
-
-	return true;
-
-#endif
 }
 
 /*
@@ -2984,8 +2886,6 @@ idSIMD_Generic::DeriveUnsmoothedTangents
     dominant triangle.
 ============
 */
-#define DERIVE_UNSMOOTHED_BITANGENT
-
 void VPCALL idSIMD_Generic::DeriveUnsmoothedTangents(
 	idDrawVert *verts, const dominantTri_s *dominantTris, const int numVerts ) {
 	int i;
@@ -3029,15 +2929,9 @@ void VPCALL idSIMD_Generic::DeriveUnsmoothedTangents(
 		t1 = s0 * ( d1 * d9 - d4 * d6 );
 		t2 = s0 * ( d2 * d9 - d4 * d7 );
 
-#ifndef DERIVE_UNSMOOTHED_BITANGENT
-		t3 = s1 * ( d3 * d5 - d0 * d8 );
-		t4 = s1 * ( d3 * d6 - d1 * d8 );
-		t5 = s1 * ( d3 * d7 - d2 * d8 );
-#else
 		t3 = s1 * ( n2 * t1 - n1 * t2 );
 		t4 = s1 * ( n0 * t2 - n2 * t0 );
 		t5 = s1 * ( n1 * t0 - n0 * t1 );
-#endif
 
 		a->normal[0] = n0;
 		a->normal[1] = n1;

@@ -104,11 +104,6 @@ public:
 	// visualize the PVS the handle points to
 	void DrawCurrentPVS( const pvsHandle_t handle, const idVec3 &source ) const;
 
-#if ASYNC_WRITE_PVS
-	void WritePVS( const pvsHandle_t handle, idBitMsg &msg );
-	void ReadPVS( const pvsHandle_t handle, const idBitMsg &msg );
-#endif
-
 #ifdef _D3XP
 	bool CheckAreasForPortalSky(
 		const pvsHandle_t handle, const idVec3 &origin );

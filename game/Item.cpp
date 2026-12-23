@@ -814,7 +814,6 @@ void idItemTeam::Think( void ) {
 	    gameRenderWorld->UpdateLightDef( itemGlowHandle, &itemGlow );
 	}*/
 
-#if 1
 	// should only the server do this?
 	if ( gameLocal.isServer && nuggetName && carried
 		&& ( !lastNuggetDrop
@@ -823,7 +822,6 @@ void idItemTeam::Think( void ) {
 		SpawnNugget( GetPhysics()->GetOrigin() );
 		lastNuggetDrop = gameLocal.time;
 	}
-#endif
 
 	// return dropped flag after si_flagDropTimeLimit seconds
 	if ( dropped && !carried && lastDrop != 0

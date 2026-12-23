@@ -372,43 +372,4 @@ ID_INLINE int idHashTable<Type>::Num( void ) const {
 	return numentries;
 }
 
-#if defined( ID_TYPEINFO )
-#define __GNUC__ 99
-#endif
-
-#if !defined( __GNUC__ ) || __GNUC__ < 4
-/*
-================
-idHashTable<Type>::GetSpread
-================
-*/
-template<class Type>
-int idHashTable<Type>::GetSpread( void ) const {
-	int         i, average, error, e;
-	hashnode_s *node;
-
-	// if no items in hash
-	if ( !numentries ) {
-		return 100;
-	}
-	average = numentries / tablesize;
-	error = 0;
-	for ( i = 0; i < tablesize; i++ ) {
-		numItems = 0;
-		for ( node = heads[i]; node != NULL; node = node->next ) {
-			numItems++;
-		}
-		e = abs( numItems - average );
-		if ( e > 1 ) {
-			error += e - 1;
-		}
-	}
-	return 100 - ( error * 100 / numentries );
-}
-#endif
-
-#if defined( ID_TYPEINFO )
-#undef __GNUC__
-#endif
-
 #endif /* !__HASHTABLE_H__ */

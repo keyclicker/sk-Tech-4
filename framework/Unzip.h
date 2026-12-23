@@ -37,16 +37,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include <miniz.h>
 
-#if defined( STRICTUNZIP ) || defined( STRICTZIPUNZIP )
-/* like the STRICT of WIN32, we define a pointer that cannot be converted
-    from (void*) without cast */
-typedef struct TagunzFile__ {
-	int unused;
-} unzFile__;
-typedef unzFile__ *unzFile;
-#else
 typedef void *unzFile;
-#endif
 
 /* tm_unz contain date/time info */
 typedef struct tm_unz_s {

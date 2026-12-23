@@ -42,14 +42,6 @@ END_CLASS
 
 const float STOP_SPEED = 10.0f;
 
-#undef RB_TIMINGS
-
-#ifdef RB_TIMINGS
-static int     lastTimerReset = 0;
-static int     numRigidBodies = 0;
-static idTimer timer_total, timer_collision;
-#endif
-
 /*
 ================
 RigidBodyDerivatives
@@ -190,18 +182,9 @@ idPhysics_RigidBody::CheckForCollisions
 */
 bool idPhysics_RigidBody::CheckForCollisions(
 	const float deltaTime, rigidBodyPState_t &next, trace_t &collision ) {
-	// #define TEST_COLLISION_DETECTION
 	idMat3     axis;
 	idRotation rotation;
 	bool       collided = false;
-
-#ifdef TEST_COLLISION_DETECTION
-	bool startsolid;
-	if ( gameLocal.clip.Contents( current.i.position, clipModel,
-			 current.i.orientation, clipMask, self ) ) {
-		startsolid = true;
-	}
-#endif
 
 	TransposeMultiply( current.i.orientation, next.i.orientation, axis );
 	rotation = axis.ToRotation();
@@ -218,14 +201,6 @@ bool idPhysics_RigidBody::CheckForCollisions(
 		collided = true;
 	}
 
-#ifdef TEST_COLLISION_DETECTION
-	if ( gameLocal.clip.Contents( next.i.position, clipModel,
-			 next.i.orientation, clipMask, self ) ) {
-		if ( !startsolid ) {
-			int bah = 1;
-		}
-	}
-#endif
 	return collided;
 }
 
@@ -513,10 +488,6 @@ idPhysics_RigidBody::idPhysics_RigidBody( void ) {
 
 	hasMaster = false;
 	isOrientated = false;
-
-#ifdef RB_TIMINGS
-	lastTimerReset = 0;
-#endif
 }
 
 /*
@@ -939,10 +910,6 @@ bool idPhysics_RigidBody::Evaluate( int timeStepMSec, int endTimeMSec ) {
 		return true;
 	}
 
-#ifdef RB_TIMINGS
-	timer_total.Start();
-#endif
-
 	// move the rigid body velocity into the frame of a pusher
 	//	current.i.linearMomentum -= current.pushVelocity.SubVec3( 0 ) * mass;
 	//	current.i.angularMomentum -= current.pushVelocity.SubVec3( 1 ) *
@@ -955,16 +922,8 @@ bool idPhysics_RigidBody::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	// calculate next position and orientation
 	Integrate( timeStep, next );
 
-#ifdef RB_TIMINGS
-	timer_collision.Start();
-#endif
-
 	// check for collisions from the current to the next state
 	collided = CheckForCollisions( timeStep, next, collision );
-
-#ifdef RB_TIMINGS
-	timer_collision.Stop();
-#endif
 
 	// set the new state
 	current = next;
@@ -983,15 +942,8 @@ bool idPhysics_RigidBody::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	DebugDraw();
 
 	if ( !noContact ) {
-#ifdef RB_TIMINGS
-		timer_collision.Start();
-#endif
 		// get contacts
 		EvaluateContacts();
-
-#ifdef RB_TIMINGS
-		timer_collision.Stop();
-#endif
 
 		// check if the body has come to rest
 		if ( TestIfAtRest() ) {
@@ -1036,28 +988,6 @@ bool idPhysics_RigidBody::Evaluate( int timeStepMSec, int endTimeMSec ) {
 			current.i.position.ToString( 0 ) );
 		Rest();
 	}
-
-#ifdef RB_TIMINGS
-	timer_total.Stop();
-
-	if ( rb_showTimings->integer == 1 ) {
-		gameLocal.Printf( "%12s: t %1.4f cd %1.4f\n", self->name.c_str(),
-			timer_total.Milliseconds(), timer_collision.Milliseconds() );
-		lastTimerReset = 0;
-	} else if ( rb_showTimings->integer == 2 ) {
-		numRigidBodies++;
-		if ( endTimeMSec > lastTimerReset ) {
-			gameLocal.Printf( "rb %d: t %1.4f cd %1.4f\n", numRigidBodies,
-				timer_total.Milliseconds(), timer_collision.Milliseconds() );
-		}
-	}
-	if ( endTimeMSec > lastTimerReset ) {
-		lastTimerReset = endTimeMSec;
-		numRigidBodies = 0;
-		timer_total.Clear();
-		timer_collision.Clear();
-	}
-#endif
 
 	return true;
 }

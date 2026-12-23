@@ -37,8 +37,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "precompiled.h"
 #pragma hdrstop
 
-#define PUNCTABLE
-
 // longer punctuations first
 static const punctuation_t default_punctuations[] = {
 	// binary operators
@@ -270,13 +268,11 @@ idLexer::SetPunctuations
 ================
 */
 void idLexer::SetPunctuations( const punctuation_t *p ) {
-#ifdef PUNCTABLE
 	if ( p ) {
 		idLexer::CreatePunctuationTable( p );
 	} else {
 		idLexer::CreatePunctuationTable( default_punctuations );
 	}
-#endif // PUNCTABLE
 	if ( p ) {
 		idLexer::punctuations = p;
 	} else {
@@ -772,16 +768,9 @@ int idLexer::ReadPunctuation( idToken *token ) {
 	const char          *p;
 	const punctuation_t *punc;
 
-#ifdef PUNCTABLE
 	for ( n = idLexer::punctuationtable[(unsigned int)*( idLexer::script_p )];
 		n >= 0; n = idLexer::nextpunctuation[n] ) {
 		punc = &( idLexer::punctuations[n] );
-#else
-	int i;
-
-	for ( i = 0; idLexer::punctuations[i].p; i++ ) {
-		punc = &idLexer::punctuations[i];
-#endif
 		p = punc->p;
 		// check for this punctuation in the script
 		for ( l = 0; p[l] && idLexer::script_p[l]; l++ ) {
@@ -1683,7 +1672,6 @@ idLexer::FreeSource
 ================
 */
 void idLexer::FreeSource( void ) {
-#ifdef PUNCTABLE
 	if ( idLexer::punctuationtable
 		&& idLexer::punctuationtable != default_punctuationtable ) {
 		Mem_Free( (void *)idLexer::punctuationtable );
@@ -1694,7 +1682,6 @@ void idLexer::FreeSource( void ) {
 		Mem_Free( (void *)idLexer::nextpunctuation );
 		idLexer::nextpunctuation = NULL;
 	}
-#endif // PUNCTABLE
 	if ( idLexer::allocated ) {
 		Mem_Free( (void *)idLexer::buffer );
 		idLexer::buffer = NULL;

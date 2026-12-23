@@ -253,16 +253,6 @@ imageFormat_t idImage::SelectFormat( const byte **dataPtrs, int numDataPtrs,
 		return imageFormat_t::I8; // single byte for all channels
 	}
 
-#if 0
-	// we don't support alpha textures any more, because there
-	// is a discrepancy in the definition of TEX_ENV_COMBINE that
-	// causes them to be treated as 0 0 0 A, instead of 1 1 1 A as
-	// normal texture modulation treats them
-	if ( rgbAnd == 255 ) {
-		return imageFormat_t::A8;		// single byte, only alpha
-	}
-#endif
-
 	if ( minimumDepth == TD_HIGH_QUALITY ) {
 		return imageFormat_t::RGBA8; // four bytes
 	}
@@ -1059,13 +1049,12 @@ bool idImage::CheckPrecompressedImage( bool fullLoad ) {
 		return false;
 	}
 
-// ( _D3XP had disabled ) - Allow grabbing of DDS's from original Doom pak files
-#if 1
-	// if we are doing a copyFiles, make sure the original images are referenced
+	// ( _D3XP had disabled ) - Allow grabbing of DDS's from original Doom pak
+	// files if we are doing a copyFiles, make sure the original images are
+	// referenced
 	if ( fileSystem->PerformingCopyFiles() ) {
 		return false;
 	}
-#endif
 
 	if ( depth == TD_BUMP
 		&& !globalImages->image_useNormalCompression.GetInteger() ) {
@@ -1112,17 +1101,8 @@ bool idImage::CheckPrecompressedImage( bool fullLoad ) {
 		return false;
 	}
 
-// DG: no idea what this was exactly meant to achieve, but it's definitely a bad
-// idea:
-#if 0
-	//     we might try to load the lower mipmap levels of the image, but we'd still have
-	//     to load the whole .dds file first.
-	//     What's even weirder: idImage::ShouldImageBePartiallyCached() returns false
-	//     if the file size is LESS THAN image_cacheMinK * 1024...
-	if ( !fullLoad && len > globalImages->image_cacheMinK.GetInteger() * 1024 ) {
-		len = globalImages->image_cacheMinK.GetInteger() * 1024;
-	}
-#endif
+	// DG: no idea what this was exactly meant to achieve, but it's definitely a
+	// bad idea:
 
 	byte *data = (byte *)R_StaticAlloc( len );
 

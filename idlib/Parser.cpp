@@ -37,7 +37,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "precompiled.h"
 #pragma hdrstop
 
-// #define DEBUG_EVAL
 #define MAX_DEFINEPARMS 128
 #define DEFINEHASHSIZE  2048
 
@@ -816,14 +815,6 @@ int idParser::ExpandDefine( idToken *deftoken, define_t *define,
 		if ( !idParser::ReadDefineParms( define, parms, MAX_DEFINEPARMS ) ) {
 			return false;
 		}
-#ifdef DEBUG_EVAL
-		for ( i = 0; i < define->numparms; i++ ) {
-			Log_Write( "define parms %d:", i );
-			for ( pt = parms[i]; pt; pt = pt->next ) {
-				Log_Write( "%s", pt->c_str() );
-			}
-		}
-#endif // DEBUG_EVAL
 	}
 	// empty list at first
 	first = NULL;
@@ -1688,21 +1679,6 @@ int idParser::EvaluateTokens(
 		}
 		v1 = v;
 		v2 = v->next;
-#ifdef DEBUG_EVAL
-		if ( integer ) {
-			Log_Write( "operator %s, value1 = %d",
-				idParser::scriptstack->getPunctuationFromId( o->op ),
-				v1->intvalue );
-			if ( v2 )
-				Log_Write( "value2 = %d", v2->intvalue );
-		} else {
-			Log_Write( "operator %s, value1 = %f",
-				idParser::scriptstack->getPunctuationFromId( o->op ),
-				v1->floatvalue );
-			if ( v2 )
-				Log_Write( "value2 = %f", v2->floatvalue );
-		}
-#endif // DEBUG_EVAL
 		switch ( o->op ) {
 			case P_LOGIC_NOT:
 				v1->intvalue = !v1->intvalue;
@@ -1803,12 +1779,6 @@ int idParser::EvaluateTokens(
 				break;
 			}
 		}
-#ifdef DEBUG_EVAL
-		if ( integer )
-			Log_Write( "result value = %d", v1->intvalue );
-		else
-			Log_Write( "result value = %f", v1->floatvalue );
-#endif // DEBUG_EVAL
 		if ( error )
 			break;
 		lastoperatortype = o->op;
@@ -1949,22 +1919,10 @@ int idParser::Evaluate( int *intvalue, double *floatvalue, int integer ) {
 		return false;
 	}
 	//
-#ifdef DEBUG_EVAL
-	Log_Write( "eval:" );
-#endif // DEBUG_EVAL
 	for ( t = firsttoken; t; t = nexttoken ) {
-#ifdef DEBUG_EVAL
-		Log_Write( " %s", t->c_str() );
-#endif // DEBUG_EVAL
 		nexttoken = t->next;
 		delete t;
 	} // end for
-#ifdef DEBUG_EVAL
-	if ( integer )
-		Log_Write( "eval result: %d", *intvalue );
-	else
-		Log_Write( "eval result: %f", *floatvalue );
-#endif // DEBUG_EVAL
 	//
 	return true;
 }
@@ -2060,22 +2018,10 @@ int idParser::DollarEvaluate( int *intvalue, double *floatvalue, int integer ) {
 		return false;
 	}
 	//
-#ifdef DEBUG_EVAL
-	Log_Write( "$eval:" );
-#endif // DEBUG_EVAL
 	for ( t = firsttoken; t; t = nexttoken ) {
-#ifdef DEBUG_EVAL
-		Log_Write( " %s", t->c_str() );
-#endif // DEBUG_EVAL
 		nexttoken = t->next;
 		delete t;
 	} // end for
-#ifdef DEBUG_EVAL
-	if ( integer )
-		Log_Write( "$eval result: %d", *intvalue );
-	else
-		Log_Write( "$eval result: %f", *floatvalue );
-#endif // DEBUG_EVAL
 	//
 	return true;
 }

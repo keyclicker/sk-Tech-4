@@ -94,11 +94,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define ID_GAME_API
 #endif
 
-#ifdef __GNUC__
 #define id_attribute( x ) __attribute__( x )
-#else
-#define id_attribute( x )
-#endif
 
 typedef enum {
 	CPUID_NONE = 0x00000,

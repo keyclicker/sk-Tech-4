@@ -43,8 +43,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-// #define BTREE_CHECK
-
 template<class objType, class keyType>
 class idBTreeNode {
 public:
@@ -190,10 +188,6 @@ ID_INLINE idBTreeNode<objType, keyType> *idBTree<objType, keyType,
 			newNode->parent = node;
 			node->numChildren++;
 
-#ifdef BTREE_CHECK
-			CheckTree();
-#endif
-
 			return newNode;
 		}
 
@@ -212,10 +206,6 @@ ID_INLINE idBTreeNode<objType, keyType> *idBTree<objType, keyType,
 	root->firstChild = newNode;
 	root->lastChild = newNode;
 	root->numChildren++;
-
-#ifdef BTREE_CHECK
-	CheckTree();
-#endif
 
 	return newNode;
 }
@@ -277,10 +267,6 @@ ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::Remove(
 		root = root->firstChild;
 		FreeNode( oldRoot );
 	}
-
-#ifdef BTREE_CHECK
-	CheckTree();
-#endif
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>

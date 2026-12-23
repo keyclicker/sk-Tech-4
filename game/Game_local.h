@@ -50,18 +50,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define LAGO_MATERIAL   "textures/sfx/lagometer"
 #define LAGO_IMAGE      "textures/sfx/lagometer.tga"
 
-// if set to 1 the server sends the client PVS with snapshots and the client
-// compares against what it sees
-#ifndef ASYNC_WRITE_PVS
-#define ASYNC_WRITE_PVS 0
-#endif
-
-#ifdef ID_DEBUG_UNINITIALIZED_MEMORY
-// This is real evil but allows the code to inspect arbitrary class variables.
-#define private   public
-#define protected public
-#endif
-
 extern idRenderWorld *gameRenderWorld;
 extern idSoundWorld  *gameSoundWorld;
 

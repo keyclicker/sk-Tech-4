@@ -358,15 +358,6 @@ void RB_ShowDepthBuffer( void ) {
 	qglReadPixels( 0, 0, glConfig.vidWidth, glConfig.vidHeight,
 		GL_DEPTH_COMPONENT, GL_FLOAT, depthReadback );
 
-#if 0
-	for ( i = 0 ; i < glConfig.vidWidth * glConfig.vidHeight ; i++ ) {
-		((byte *)depthReadback)[i*4] = 
-		((byte *)depthReadback)[i*4+1] = 
-		((byte *)depthReadback)[i*4+2] = 255 * ((float *)depthReadback)[i];
-		((byte *)depthReadback)[i*4+3] = 1;
-	}
-#endif
-
 	qglDrawPixels( glConfig.vidWidth, glConfig.vidHeight, GL_RGBA,
 		GL_UNSIGNED_BYTE, depthReadback );
 	R_StaticFree( depthReadback );
