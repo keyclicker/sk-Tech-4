@@ -20,6 +20,8 @@ if( EMSCRIPTEN AND NOT SKTECH4_STATIC_GAME )
 		"set SKTECH4_STATIC_GAME to base or d3xp" )
 endif()
 
+include( cmake/webgpu.cmake )
+
 set( SKTECH4_SANITIZE "" CACHE STRING
 	"Sanitizers to build with, for example address,undefined" )
 

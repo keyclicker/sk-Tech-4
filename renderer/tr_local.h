@@ -1142,6 +1142,12 @@ struct interactionFuncs_t {
 
 void RB_CreateSingleDrawInteractions( const drawSurf_t *surf, const interactionFuncs_t &funcs );
 void RB_DetermineLightScale( void );
+
+// what every ARB program finds in its environment: 0 and 1 for a view, 5 to 8
+// of the vertex programs for a space
+void RB_GetProgramEnvironment( idVec4 vertexEnv[2], idVec4 fragmentEnv[2] );
+void RB_GetProgramEnvironmentSpace( idVec4 vertexEnv[4] );
+
 void RB_GetShaderTextureMatrix( const float *shaderRegisters, const textureStage_t *texture, float matrix[16] );
 void RB_BakeTextureMatrixIntoTexgen( idPlane lightProject[3], const float textureMatrix[16] );
 

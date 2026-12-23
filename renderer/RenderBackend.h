@@ -64,6 +64,7 @@ struct imageLevel_t {
 };
 
 struct imageDesc_t {
+	const char *	name;				// for messages
 	textureType_t	type;				// TT_2D, TT_3D or TT_CUBIC
 	imageFormat_t	format;
 	bool			precompressed;		// the levels have this format, else RGBA8
@@ -163,6 +164,7 @@ extern idRenderBackend *	backend;
 
 // implemented by the backends
 idRenderBackend *	R_GetBackendGL();		// only with SKTECH4_GL
+idRenderBackend *	R_GetBackendWebGPU();	// only with SKTECH4_WEBGPU
 idRenderBackend *	R_GetBackendNull();
 
 // The window, for Init, SetScreenParms and Shutdown of every backend but

@@ -46,6 +46,9 @@ static const char *r_backendArgs[] = {
 #ifdef SKTECH4_GL
 	"gl",
 #endif
+#ifdef SKTECH4_WEBGPU
+	"webgpu",
+#endif
 	"null",
 	NULL
 };
@@ -294,6 +297,12 @@ static idRenderBackend *R_FindBackend( void ) {
 #ifdef SKTECH4_GL
 	if ( !idStr::Icmp( r_backend.GetString(), "gl" ) ) {
 		return R_GetBackendGL();
+	}
+#endif
+
+#ifdef SKTECH4_WEBGPU
+	if ( !idStr::Icmp( r_backend.GetString(), "webgpu" ) ) {
+		return R_GetBackendWebGPU();
 	}
 #endif
 
