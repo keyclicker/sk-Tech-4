@@ -130,7 +130,6 @@ int idSurface::Split( const idPlane &plane, const float epsilon,
 	numEdgeSplitVertexes = 0;
 
 	maxOnPlaneEdges = 4 * counts[SIDE_ON];
-	counts[SIDE_FRONT] = counts[SIDE_BACK] = counts[SIDE_ON] = 0;
 
 	// split edges
 	for ( i = 0; i < edges.Num(); i++ ) {
@@ -141,8 +140,6 @@ int idSurface::Split( const idPlane &plane, const float epsilon,
 		// if both vertexes are on the same side or one is on the clipping plane
 		if ( !( sides[v0] ^ sides[v1] ) || ( sidesOr & SIDE_ON ) ) {
 			edgeSplitVertex[i] = -1;
-			counts[sidesOr & SIDE_BACK]++;
-			counts[SIDE_ON] += ( sidesOr & SIDE_ON ) >> 1;
 		} else {
 			f = dists[v0] / ( dists[v0] - dists[v1] );
 			v.LerpAll( verts[v0], verts[v1], f );
@@ -152,12 +149,9 @@ int idSurface::Split( const idPlane &plane, const float epsilon,
 		}
 	}
 
-	// each edge is shared by at most two triangles, as such there can never be
-	// more indexes than twice the number of edges
-	surface[0]->indexes.Resize( ( ( counts[SIDE_FRONT] + counts[SIDE_ON] ) * 2 )
-		+ ( numEdgeSplitVertexes * 4 ) );
-	surface[1]->indexes.Resize( ( ( counts[SIDE_BACK] + counts[SIDE_ON] ) * 2 )
-		+ ( numEdgeSplitVertexes * 4 ) );
+	// a triangle leaves at most two triangles on a side
+	surface[0]->indexes.Resize( 2 * indexes.Num() );
+	surface[1]->indexes.Resize( 2 * indexes.Num() );
 
 	// allocate indexes to construct the triangle indexes for the front and back
 	// surface
@@ -479,8 +473,6 @@ bool idSurface::ClipInPlace(
 	edgeSplitVertex = (int *)_alloca( edges.Num() * sizeof( int ) );
 	numEdgeSplitVertexes = 0;
 
-	counts[SIDE_FRONT] = counts[SIDE_BACK] = 0;
-
 	// split edges
 	for ( i = 0; i < edges.Num(); i++ ) {
 		int v0 = edges[i].verts[0];
@@ -490,7 +482,6 @@ bool idSurface::ClipInPlace(
 		if ( !( sides[v0] ^ sides[v1] )
 			|| ( ( sides[v0] | sides[v1] ) & SIDE_ON ) ) {
 			edgeSplitVertex[i] = -1;
-			counts[( sides[v0] | sides[v1] ) & SIDE_BACK]++;
 		} else {
 			f = dists[v0] / ( dists[v0] - dists[v1] );
 			v.LerpAll( verts[v0], verts[v1], f );
@@ -499,10 +490,8 @@ bool idSurface::ClipInPlace(
 		}
 	}
 
-	// each edge is shared by at most two triangles, as such there can never be
-	// more indexes than twice the number of edges
-	newIndexes.Resize(
-		( counts[SIDE_FRONT] << 1 ) + ( numEdgeSplitVertexes << 2 ) );
+	// a triangle leaves at most two triangles on a side
+	newIndexes.Resize( 2 * indexes.Num() );
 
 	// allocate indexes to construct the triangle indexes for the front and back
 	// surface
@@ -760,23 +749,36 @@ idSurface::IsPolytope
 =============
 */
 bool idSurface::IsPolytope( const float epsilon ) const {
-	int     i, j;
-	idPlane plane;
+	bool front = false, back = false;
 
 	if ( !IsClosed() ) {
 		return false;
 	}
 
-	for ( i = 0; i < indexes.Num(); i += 3 ) {
-		if ( !plane.FromPoints( verts[indexes[i + 0]].xyz,
-				 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) ) {
-			return false;
+	for ( int i = 0; i < indexes.Num(); i += 3 ) {
+		const idVec3 &p0 = verts[indexes[i + 0]].xyz;
+		const idVec3 &p1 = verts[indexes[i + 1]].xyz;
+		const idVec3 &p2 = verts[indexes[i + 2]].xyz;
+
+		// a triangle thinner than epsilon looks anywhere
+		const float area = ( p1 - p0 ).Cross( p2 - p0 ).Length();
+		const float width = Max3(
+			( p1 - p0 ).Length(), ( p2 - p1 ).Length(), ( p0 - p2 ).Length() );
+		if ( area <= width * epsilon ) {
+			continue;
 		}
 
-		for ( j = 0; j < verts.Num(); j++ ) {
-			if ( plane.Side( verts[j].xyz, epsilon ) == SIDE_FRONT ) {
-				return false;
-			}
+		idPlane plane;
+		plane.FromPoints( p0, p1, p2 );
+
+		for ( const idDrawVert &vert : verts ) {
+			const int side = plane.Side( vert.xyz, epsilon );
+
+			front |= side == PLANESIDE_FRONT;
+			back |= side == PLANESIDE_BACK;
+		}
+		if ( front && back ) {
+			return false;
 		}
 	}
 	return true;
@@ -856,78 +858,89 @@ int idSurface::PlaneSide( const idPlane &plane, const float epsilon ) const {
 }
 
 /*
-=================
-idSurface::LineIntersection
-=================
+=============
+idSurface::ForEachIntersection
+=============
 */
-bool idSurface::LineIntersection(
-	const idVec3 &start, const idVec3 &end, bool backFaceCull ) const {
-	float scale;
+template<class hit_t>
+bool idSurface::ForEachIntersection( const idVec3 &start, const idVec3 &dir,
+	bool backFaceCull, hit_t hit ) const {
+	byte *sidedness = (byte *)_alloca( edges.Num() * sizeof( byte ) );
 
-	RayIntersection( start, end - start, scale, false );
-	return ( scale >= 0.0f && scale <= 1.0f );
+	idPluecker ray;
+	ray.FromRay( start, dir );
+
+	// ray sidedness for edges
+	for ( int i = 0; i < edges.Num(); i++ ) {
+		idPluecker edge;
+
+		edge.FromLine(
+			verts[edges[i].verts[1]].xyz, verts[edges[i].verts[0]].xyz );
+		sidedness[i] = FLOATSIGNBITSET( edge.PermutedInnerProduct( ray ) );
+	}
+
+	const auto sideOfEdge = [&]( int edgeIndex ) {
+		return sidedness[abs( edgeIndex )] ^ INTSIGNBITSET( edgeIndex );
+	};
+
+	// test triangles
+	for ( int i = 0; i < edgeIndexes.Num(); i += 3 ) {
+		const int s0 = sideOfEdge( edgeIndexes[i + 0] );
+		const int s1 = sideOfEdge( edgeIndexes[i + 1] );
+		const int s2 = sideOfEdge( edgeIndexes[i + 2] );
+		const int front = s0 & s1 & s2;
+		const int back = !( s0 | s1 | s2 );
+
+		if ( !front && ( backFaceCull || !back ) ) {
+			continue;
+		}
+
+		idPlane plane;
+		if ( !plane.FromPoints( verts[indexes[i + 0]].xyz,
+				 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) ) {
+			return false;
+		}
+
+		float scale;
+		if ( plane.RayIntersection( start, dir, scale ) ) {
+			hit( scale );
+		}
+	}
+	return true;
 }
 
 /*
-=================
+=============
+idSurface::LineIntersection
+=============
+*/
+bool idSurface::LineIntersection(
+	const idVec3 &start, const idVec3 &end, bool backFaceCull ) const {
+	bool intersects = false;
+
+	ForEachIntersection( start, end - start, backFaceCull,
+		[&]( float scale ) { intersects |= scale >= 0.0f && scale <= 1.0f; } );
+	return intersects;
+}
+
+/*
+=============
 idSurface::RayIntersection
-=================
+
+The closest one, also behind the start
+=============
 */
 bool idSurface::RayIntersection( const idVec3 &start, const idVec3 &dir,
 	float &scale, bool backFaceCull ) const {
-	int        i, i0, i1, i2, s0, s1, s2;
-	float      d, s = 0.0f;
-	byte      *sidedness;
-	idPluecker rayPl, pl;
-	idPlane    plane;
-
-	sidedness = (byte *)_alloca( edges.Num() * sizeof( byte ) );
 	scale = idMath::INFINITY;
 
-	rayPl.FromRay( start, dir );
-
-	// ray sidedness for edges
-	for ( i = 0; i < edges.Num(); i++ ) {
-		pl.FromLine(
-			verts[edges[i].verts[1]].xyz, verts[edges[i].verts[0]].xyz );
-		d = pl.PermutedInnerProduct( rayPl );
-		sidedness[i] = FLOATSIGNBITSET( d );
-	}
-
-	// test triangles
-	for ( i = 0; i < edgeIndexes.Num(); i += 3 ) {
-		i0 = edgeIndexes[i + 0];
-		i1 = edgeIndexes[i + 1];
-		i2 = edgeIndexes[i + 2];
-		s0 = sidedness[abs( i0 )] ^ INTSIGNBITSET( i0 );
-		s1 = sidedness[abs( i1 )] ^ INTSIGNBITSET( i1 );
-		s2 = sidedness[abs( i2 )] ^ INTSIGNBITSET( i2 );
-
-		if ( s0 & s1 & s2 ) {
-			if ( !plane.FromPoints( verts[indexes[i + 0]].xyz,
-					 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) ) {
-				return false;
+	const bool valid =
+		ForEachIntersection( start, dir, backFaceCull, [&]( float triScale ) {
+			if ( idMath::Fabs( triScale ) < idMath::Fabs( scale ) ) {
+				scale = triScale;
 			}
-			plane.RayIntersection( start, dir, s );
-			if ( idMath::Fabs( s ) < idMath::Fabs( scale ) ) {
-				scale = s;
-			}
-		} else if ( !backFaceCull && !( s0 | s1 | s2 ) ) {
-			if ( !plane.FromPoints( verts[indexes[i + 0]].xyz,
-					 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) ) {
-				return false;
-			}
-			plane.RayIntersection( start, dir, s );
-			if ( idMath::Fabs( s ) < idMath::Fabs( scale ) ) {
-				scale = s;
-			}
-		}
-	}
-
-	if ( idMath::Fabs( scale ) < idMath::INFINITY ) {
-		return true;
-	}
-	return false;
+		} );
+	return valid && idMath::Fabs( scale ) < idMath::INFINITY;
 }
 
 /*

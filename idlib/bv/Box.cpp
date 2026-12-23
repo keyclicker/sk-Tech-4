@@ -743,18 +743,85 @@ idBox::FromPointTranslation
 */
 void idBox::FromPointTranslation(
 	const idVec3 &point, const idVec3 &translation ) {
-	// FIXME: implement
+	idVec3 dir = translation;
+
+	center = point + translation * 0.5f;
+	extents.Set( dir.Normalize() * 0.5f, 0.0f, 0.0f );
+	axis = extents.x > 0.0f ? dir.ToMat3() : mat3_identity;
 }
 
 /*
 ============
 idBox::FromBoxTranslation
 
-  Most tight box for the translational movement of the given box.
+  Box for the translational movement of the given box, along the same axis.
 ============
 */
 void idBox::FromBoxTranslation( const idBox &box, const idVec3 &translation ) {
-	// FIXME: implement
+	center = box.center + translation * 0.5f;
+	extents = box.extents;
+	axis = box.axis;
+
+	for ( int i = 0; i < 3; i++ ) {
+		extents[i] += idMath::Fabs( translation * axis[i] ) * 0.5f;
+	}
+}
+
+/*
+============
+BoxForArcs
+
+  Box around the arcs the points follow. It looks to where the point at
+  'middle' gets half way, with its z along the axis of the rotation.
+============
+*/
+static void BoxForArcs( const idVec3 *points, int numPoints,
+	const idVec3 &middle, const idRotation &rotation, idVec3 &center,
+	idVec3 &extents, idMat3 &axis ) {
+	const idVec3 &origin = rotation.GetOrigin();
+	const float   angle =
+		idMath::ClampFloat( -360.0f, 360.0f, rotation.GetAngle() );
+
+	axis[2] = rotation.GetVec();
+	axis[2].Normalize();
+	axis[0] =
+		idRotation( origin, rotation.GetVec(), angle * 0.5f ) * middle - origin;
+	axis[0] -= axis[2] * ( axis[0] * axis[2] );
+	if ( axis[0].Normalize() == 0.0f ) {
+		axis[0] = axis[2].ToMat3()[1];
+	}
+	axis[1] = axis[2].Cross( axis[0] );
+
+	idBounds bounds;
+	bounds.Clear();
+	for ( int i = 0; i < numPoints; i++ ) {
+		const idVec3 dir = points[i] - origin;
+		const idVec3 start( dir * axis[0], dir * axis[1], dir * axis[2] );
+		const float  radius = start.ToVec2().Length();
+
+		// the ends
+		const idVec3 last = rotation * points[i] - origin;
+		bounds.AddPoint( start );
+		bounds.AddPoint(
+			idVec3( last * axis[0], last * axis[1], last * axis[2] ) );
+
+		// and where the arc crosses one of the axis. A rotation turns clockwise
+		const float from = RAD2DEG( idMath::ATan( start.y, start.x ) );
+		const float to = from - angle;
+		const int   end =
+			idMath::Ftoi( idMath::Floor( Max( from, to ) * ( 1.0f / 90.0f ) ) );
+		for ( int quarter = idMath::Ftoi(
+				  idMath::Ceil( Min( from, to ) * ( 1.0f / 90.0f ) ) );
+			quarter <= end; quarter++ ) {
+			static constexpr int cosines[4] = { 1, 0, -1, 0 };
+
+			bounds.AddPoint( idVec3( radius * cosines[quarter & 3],
+				radius * cosines[( quarter + 3 ) & 3], start.z ) );
+		}
+	}
+
+	center = origin + bounds.GetCenter() * axis;
+	extents = bounds[1] - bounds.GetCenter();
 }
 
 /*
@@ -766,18 +833,21 @@ idBox::FromPointRotation
 */
 void idBox::FromPointRotation(
 	const idVec3 &point, const idRotation &rotation ) {
-	// FIXME: implement
+	BoxForArcs( &point, 1, point, rotation, center, extents, axis );
 }
 
 /*
 ============
 idBox::FromBoxRotation
 
-  Most tight box for the rotational movement of the given box.
+  Box for the rotational movement of the given box.
 ============
 */
 void idBox::FromBoxRotation( const idBox &box, const idRotation &rotation ) {
-	// FIXME: implement
+	idVec3 points[8];
+
+	box.ToPoints( points );
+	BoxForArcs( points, 8, box.center, rotation, center, extents, axis );
 }
 
 /*

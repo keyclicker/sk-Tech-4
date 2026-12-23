@@ -163,6 +163,14 @@ TEST( matrix, OrthoNormalize ) {
 	const idMat3 turn( 0.0f, 1.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f );
 	CHECK( inertia.InertiaRotate( turn )
 		== idMat3( 3.0f, 0.0f, 0.0f, 0.0f, 2.0f, 0.0f, 0.0f, 0.0f, 4.0f ) );
+
+	// and grows away from the center of mass
+	const idVec3 away( 1.0f, 2.0f, 0.0f );
+	const idMat3 moved = inertia.InertiaTranslate( 10.0f, vec3_origin, away );
+	CHECK( moved
+		== idMat3(
+			42.0f, -20.0f, 0.0f, -20.0f, 13.0f, 0.0f, 0.0f, 0.0f, 54.0f ) );
+	CHECK( moved.InertiaTranslate( 10.0f, away, -away ) == inertia );
 }
 
 /*
@@ -279,6 +287,8 @@ TEST( matrix, Factorizations ) {
 		CHECK( f.QR_Factor( c, d ) );
 		f.QR_UnpackFactors( product, g, c, d );
 		CHECK( ( product * g ).Compare( m, 1e-4f ) );
+		f.QR_MultiplyFactors( product, c, d );
+		CHECK( product.Compare( m, 1e-4f ) );
 		f.QR_Solve( x, b, c, d );
 		CheckSolution( m, x, b, qr );
 		f.QR_Inverse( inverse, c, d );
@@ -287,6 +297,8 @@ TEST( matrix, Factorizations ) {
 		f = m;
 		g.Zero( size, size );
 		CHECK( f.SVD_Factor( c, g ) );
+		f.SVD_MultiplyFactors( product, c, g );
+		CHECK( product.Compare( m, 1e-4f ) );
 		f.SVD_Solve( x, b, c, g );
 		CheckSolution( m, x, b, svd );
 		f.SVD_Inverse( inverse, c, g );
@@ -316,6 +328,32 @@ TEST( matrix, Factorizations ) {
 	CHECK_EQ( svd.Get(), 0x7137a672 );
 	CHECK_EQ( cholesky.Get(), 0xebb618d3 );
 	CHECK_EQ( ldlt.Get(), 0x21ea1644 );
+}
+
+// each owns its memory, whatever the original was on
+TEST( matrix, Copies ) {
+	idMatX m( 3, 3 );
+	idVecX v( 5 );
+	m.Random( 1 );
+	v.Random( 2 );
+
+	alignas( 16 ) float data[4] = { 1.0f, 2.0f, 3.0f, 4.0f };
+	const idVecX        onData( 4, data );
+	const idVecX        copies[3] = { v, onData, v * 2.0f };
+	const idMatX        same = m, twice = m * 2.0f;
+	data[0] = 5.0f;
+
+	CHECK( copies[0] == v );
+	CHECK_EQ( copies[1][0], 1.0f );
+	CHECK_EQ( copies[2][4], v[4] * 2.0f );
+	CHECK( same == m );
+	CHECK_EQ( twice[2][2], m[2][2] * 2.0f );
+
+	const float *memory = v.ToFloatPtr();
+	const idVecX moved = std::move( v );
+	CHECK( moved.ToFloatPtr() == memory );
+	// NOLINTNEXTLINE(bugprone-use-after-move): empty is what is promised
+	CHECK_EQ( v.GetSize(), 0 );
 }
 
 TEST( matrix, Singular ) {
@@ -576,11 +614,10 @@ TEST( matrix, CholeskyUpdates ) {
 	idTestDigest    digest;
 	idMatX          changed, factors, product;
 
-	// the updates read the upper triangle too, and take it for zero
+	// what is left of the original in the upper triangle changes nothing
 	const auto factor = [&]() {
 		factors = u.original;
 		CHECK( factors.Cholesky_Factor() );
-		factors.ClearUpperTriangle();
 	};
 	const auto check = [&]() {
 		product.SetSize( changed.GetNumRows(), changed.GetNumRows() );
@@ -853,4 +890,11 @@ TEST( matrix, ODE ) {
 	CHECK_NEAR( SwingSpring<idODE_Midpoint>( digest ), exact, 1e-4f );
 	CHECK_NEAR( SwingSpring<idODE_RK4>( digest ), exact, 1e-5f );
 	CHECK_EQ( digest.Get(), 0x2441b5fb );
+
+	// tells how far to go next. It has no reason to be slow here
+	CHECK_NEAR( SwingSpring<idODE_RK4Adaptive>( digest ), exact, 1e-5f );
+	const float       state[2] = { 0.6f, 0.8f };
+	float             next[2];
+	idODE_RK4Adaptive solver( 2, Spring, nullptr );
+	CHECK_EQ( solver.Evaluate( state, next, 0.0f, 0.25f ), 1.0f );
 }

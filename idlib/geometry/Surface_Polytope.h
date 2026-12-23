@@ -62,6 +62,9 @@ public:
 		idSurface_Polytope **front, idSurface_Polytope **back ) const;
 
 protected:
+	// the points one by one, counter clockwise from the outside
+	void AddPolygon( const int *points, const int numPoints );
+	void SetupRing( const idBounds &bounds, const int numSides, float z );
 };
 
 /*

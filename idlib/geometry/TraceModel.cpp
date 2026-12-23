@@ -1116,6 +1116,8 @@ void idTraceModel::Rotate( const idMat3 &rotation ) {
 		verts[i] *= rotation;
 	}
 
+	offset *= rotation;
+
 	bounds.Clear();
 	for ( i = 0; i < numPolys; i++ ) {
 		polys[i].normal *= rotation;
