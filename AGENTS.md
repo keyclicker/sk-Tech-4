@@ -107,6 +107,9 @@ node web/serve.mjs build/web-debug/www
 - To compare the page with a native build, set `s_constantAmplitude 0.5`
   in both. How loud a sound is shakes the camera and dims lights, and the
   two hear it at different moments.
+- `tests/idlib` expects today's behaviour. A checksum that fails after a
+  refactoring means the behaviour changed: fix the code, not the number.
+  Bugs that stay for now are in `docs/known-bugs.md`.
 - New source files go into the `CMakeLists.txt` of their directory.
 - `base.so` and `d3xp.so` have their own copy of `idlib` and its state.
 - A dedicated server announces itself on the internet unless

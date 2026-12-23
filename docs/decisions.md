@@ -153,3 +153,12 @@ level, so OpenGL can judge every change to WebGPU. Where id's OpenGL code
 has quirks, WebGPU copies them: the order of the rows, or which pixel an
 edge of a GUI belongs to. OpenGL stays the default natively.
 Passed over: a renderer of its own design, which nothing could check.
+
+## 23. Tests pin what the code does, bit for bit where it can be
+
+The tests of `idlib` expect today's results, bugs included where a save,
+a demo, the network or a map may depend on them. IEEE arithmetic and
+square roots give the same bits in GCC release, Clang sanitizer and
+wasm32 builds, so those are a checksum. What goes through `sin` or `pow` belongs
+to the C library and is compared with a tolerance.
+Passed over: tolerances everywhere, which let the simulation drift.
