@@ -36,73 +36,21 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "dmap.h"
 
-int c_active_brushes;
-
-int c_nodes;
-
-// if a brush just barely pokes onto the other side,
-// let it slide by without chopping
-#define PLANESIDE_EPSILON 0.001
-// 0.1
-
-/*
-================
-CountBrushList
-================
-*/
-int CountBrushList( uBrush_t *brushes ) {
-	int c;
-
-	c = 0;
-	for ( ; brushes; brushes = brushes->next ) {
-		c++;
-	}
-	return c;
-}
-
-int BrushSizeForSides( int numsides ) {
-	int c;
-
-	// allocate a structure with a variable number of sides at the end
-	//	c = (int)&(((uBrush_t *)0)->sides[numsides]);	// bounds checker
-	// complains about this
-	c = sizeof( uBrush_t ) + sizeof( side_t ) * ( numsides - 6 );
-
-	return c;
-}
-
-/*
-================
-AllocBrush
-================
-*/
-uBrush_t *AllocBrush( int numsides ) {
-	uBrush_t *bb;
-	int       c;
-
-	c = BrushSizeForSides( numsides );
-
-	bb = (uBrush_t *)Mem_Alloc( c );
-	memset( bb, 0, c );
-	c_active_brushes++;
-	return bb;
-}
+#define PSIDE_FRONT 1
+#define PSIDE_BACK  2
 
 /*
 ================
 FreeBrush
 ================
 */
-void FreeBrush( uBrush_t *brushes ) {
-	int i;
-
-	for ( i = 0; i < brushes->numsides; i++ ) {
-		delete brushes->sides[i].winding;
-
-		delete brushes->sides[i].visibleHull;
+void FreeBrush( uBrush_t *brush ) {
+	for ( side_t &side : brush->sides ) {
+		delete side.winding;
+		delete side.visibleHull;
 	}
-	Mem_Free( brushes );
-	c_active_brushes--;
+
+	delete brush;
 }
 
 /*
@@ -127,38 +75,16 @@ CopyBrush
 Duplicates the brush, the sides, and the windings
 ==================
 */
-uBrush_t *CopyBrush( uBrush_t *brush ) {
-	uBrush_t *newbrush;
-	int       size;
-	int       i;
+uBrush_t *CopyBrush( const uBrush_t *brush ) {
+	uBrush_t *newbrush = new uBrush_t( *brush );
 
-	size = BrushSizeForSides( brush->numsides );
-
-	newbrush = AllocBrush( brush->numsides );
-	memcpy( newbrush, brush, size );
-
-	for ( i = 0; i < brush->numsides; i++ ) {
-		if ( brush->sides[i].winding ) {
-			newbrush->sides[i].winding = brush->sides[i].winding->Copy();
+	for ( side_t &side : newbrush->sides ) {
+		if ( side.winding ) {
+			side.winding = side.winding->Copy();
 		}
 	}
 
 	return newbrush;
-}
-
-/*
-=============
-PrintBrush
-=============
-*/
-void PrintBrush( uBrush_t *brush ) {
-	int i;
-
-	common->Printf( "brush: %p\n", brush );
-	for ( i = 0; i < brush->numsides; i++ ) {
-		brush->sides[i].winding->Print();
-		common->Printf( "\n" );
-	}
 }
 
 /*
@@ -174,7 +100,7 @@ bool BoundBrush( uBrush_t *brush ) {
 	idWinding *w;
 
 	brush->bounds.Clear();
-	for ( i = 0; i < brush->numsides; i++ ) {
+	for ( i = 0; i < brush->sides.Num(); i++ ) {
 		w = brush->sides[i].winding;
 		if ( !w ) {
 			continue;
@@ -209,11 +135,11 @@ bool CreateBrushWindings( uBrush_t *brush ) {
 	idPlane   *plane;
 	side_t    *side;
 
-	for ( i = 0; i < brush->numsides; i++ ) {
+	for ( i = 0; i < brush->sides.Num(); i++ ) {
 		side = &brush->sides[i];
 		plane = &dmapGlobals.mapPlanes[side->planenum];
 		w = new idWinding( *plane );
-		for ( j = 0; j < brush->numsides && w; j++ ) {
+		for ( j = 0; j < brush->sides.Num() && w; j++ ) {
 			if ( i == j ) {
 				continue;
 			}
@@ -222,7 +148,7 @@ bool CreateBrushWindings( uBrush_t *brush ) {
 				continue; // back side clipaway
 			}
 			plane = &dmapGlobals.mapPlanes[brush->sides[j].planenum ^ 1];
-			w = w->Clip( *plane, 0 ); // CLIP_EPSILON);
+			w = w->Clip( *plane, 0 );
 		}
 
 		delete side->winding;
@@ -235,41 +161,11 @@ bool CreateBrushWindings( uBrush_t *brush ) {
 
 /*
 ==================
-BrushFromBounds
-
-Creates a new axial brush
-==================
-*/
-uBrush_t *BrushFromBounds( const idBounds &bounds ) {
-	uBrush_t *b;
-	int       i;
-	idPlane   plane;
-
-	b = AllocBrush( 6 );
-	b->numsides = 6;
-	for ( i = 0; i < 3; i++ ) {
-		plane[0] = plane[1] = plane[2] = 0;
-		plane[i] = 1;
-		plane[3] = -bounds[1][i];
-		b->sides[i].planenum = FindFloatPlane( plane );
-
-		plane[i] = -1;
-		plane[3] = bounds[0][i];
-		b->sides[3 + i].planenum = FindFloatPlane( plane );
-	}
-
-	CreateBrushWindings( b );
-
-	return b;
-}
-
-/*
-==================
 BrushVolume
 
 ==================
 */
-float BrushVolume( uBrush_t *brush ) {
+static float BrushVolume( uBrush_t *brush ) {
 	int        i;
 	idWinding *w;
 	idVec3     corner;
@@ -283,7 +179,7 @@ float BrushVolume( uBrush_t *brush ) {
 	// grab the first valid point as the corner
 
 	w = nullptr;
-	for ( i = 0; i < brush->numsides; i++ ) {
+	for ( i = 0; i < brush->sides.Num(); i++ ) {
 		w = brush->sides[i].winding;
 		if ( w ) {
 			break;
@@ -297,7 +193,7 @@ float BrushVolume( uBrush_t *brush ) {
 	// make tetrahedrons to all other faces
 
 	volume = 0;
-	for ( ; i < brush->numsides; i++ ) {
+	for ( ; i < brush->sides.Num(); i++ ) {
 		w = brush->sides[i].winding;
 		if ( !w ) {
 			continue;
@@ -312,50 +208,6 @@ float BrushVolume( uBrush_t *brush ) {
 	return volume;
 }
 
-/*
-==================
-WriteBspBrushMap
-
-FIXME: use new brush format
-==================
-*/
-void WriteBspBrushMap( const char *name, uBrush_t *list ) {
-	idFile    *f;
-	side_t    *s;
-	int        i;
-	idWinding *w;
-
-	common->Printf( "writing %s\n", name );
-	f = fileSystem->OpenFileWrite( name );
-
-	if ( !f ) {
-		common->Error( "Can't write %s\b", name );
-	}
-
-	f->Printf( "{\n\"classname\" \"worldspawn\"\n" );
-
-	for ( ; list; list = list->next ) {
-		f->Printf( "{\n" );
-		for ( i = 0, s = list->sides; i < list->numsides; i++, s++ ) {
-			w = new idWinding( dmapGlobals.mapPlanes[s->planenum] );
-
-			f->Printf( "( %i %i %i ) ", (int)( *w )[0][0], (int)( *w )[0][1],
-				(int)( *w )[0][2] );
-			f->Printf( "( %i %i %i ) ", (int)( *w )[1][0], (int)( *w )[1][1],
-				(int)( *w )[1][2] );
-			f->Printf( "( %i %i %i ) ", (int)( *w )[2][0], (int)( *w )[2][1],
-				(int)( *w )[2][2] );
-
-			f->Printf( "notexture 0 0 0 1 1\n" );
-			delete w;
-		}
-		f->Printf( "}\n" );
-	}
-	f->Printf( "}\n" );
-
-	fileSystem->CloseFile( f );
-}
-
 //============================================================================
 
 /*
@@ -364,7 +216,7 @@ FilterBrushIntoTree_r
 
 ====================
 */
-int FilterBrushIntoTree_r( uBrush_t *b, node_t *node ) {
+static int FilterBrushIntoTree_r( uBrush_t *b, node_t *node ) {
 	uBrush_t *front, *back;
 	int       c;
 
@@ -436,10 +288,8 @@ AllocTree
 ================
 */
 tree_t *AllocTree() {
-	tree_t *tree;
+	tree_t *tree = new tree_t();
 
-	tree = (tree_t *)Mem_Alloc( sizeof( *tree ) );
-	memset( tree, 0, sizeof( *tree ) );
 	tree->bounds.Clear();
 
 	return tree;
@@ -451,12 +301,7 @@ AllocNode
 ================
 */
 node_t *AllocNode() {
-	node_t *node;
-
-	node = (node_t *)Mem_Alloc( sizeof( *node ) );
-	memset( node, 0, sizeof( *node ) );
-
-	return node;
+	return new node_t();
 }
 
 //============================================================
@@ -467,7 +312,7 @@ BrushMostlyOnSide
 
 ==================
 */
-int BrushMostlyOnSide( uBrush_t *brush, idPlane &plane ) {
+static int BrushMostlyOnSide( uBrush_t *brush, idPlane &plane ) {
 	int        i, j;
 	idWinding *w;
 	float      d, max;
@@ -475,7 +320,7 @@ int BrushMostlyOnSide( uBrush_t *brush, idPlane &plane ) {
 
 	max = 0;
 	side = PSIDE_FRONT;
-	for ( i = 0; i < brush->numsides; i++ ) {
+	for ( i = 0; i < brush->sides.Num(); i++ ) {
 		w = brush->sides[i].winding;
 		if ( !w ) {
 			continue;
@@ -516,7 +361,7 @@ void SplitBrush(
 
 	// check all points
 	d_front = d_back = 0;
-	for ( i = 0; i < brush->numsides; i++ ) {
+	for ( i = 0; i < brush->sides.Num(); i++ ) {
 		w = brush->sides[i].winding;
 		if ( !w ) {
 			continue;
@@ -531,13 +376,11 @@ void SplitBrush(
 			}
 		}
 	}
-	if ( d_front < 0.1 ) // PLANESIDE_EPSILON)
-	{                    // only on back
+	if ( d_front < 0.1 ) { // only on back
 		*back = CopyBrush( brush );
 		return;
 	}
-	if ( d_back > -0.1 ) // PLANESIDE_EPSILON)
-	{                    // only on front
+	if ( d_back > -0.1 ) { // only on front
 		*front = CopyBrush( brush );
 		return;
 	}
@@ -545,9 +388,9 @@ void SplitBrush(
 	// create a new winding from the split plane
 
 	w = new idWinding( plane );
-	for ( i = 0; i < brush->numsides && w; i++ ) {
+	for ( i = 0; i < brush->sides.Num() && w; i++ ) {
 		idPlane &plane2 = dmapGlobals.mapPlanes[brush->sides[i].planenum ^ 1];
-		w = w->Clip( plane2, 0 ); // PLANESIDE_EPSILON);
+		w = w->Clip( plane2, 0 );
 	}
 
 	if ( !w || w->IsTiny() ) {
@@ -561,6 +404,7 @@ void SplitBrush(
 		if ( side == PSIDE_BACK ) {
 			*back = CopyBrush( brush );
 		}
+		delete w;
 		return;
 	}
 
@@ -573,37 +417,33 @@ void SplitBrush(
 	// split it for real
 
 	for ( i = 0; i < 2; i++ ) {
-		b[i] = AllocBrush( brush->numsides + 1 );
-		memcpy( b[i], brush, sizeof( uBrush_t ) - sizeof( brush->sides ) );
-		b[i]->numsides = 0;
+		b[i] = new uBrush_t( *brush );
 		b[i]->next = nullptr;
-		b[i]->original = brush->original;
+
+		// one more than the brush had, for the split plane
+		b[i]->sides.Clear();
+		b[i]->sides.Resize( brush->sides.Num() + 1 );
 	}
 
 	// split all the current windings
 
-	for ( i = 0; i < brush->numsides; i++ ) {
+	for ( i = 0; i < brush->sides.Num(); i++ ) {
 		s = &brush->sides[i];
 		w = s->winding;
 		if ( !w ) {
 			continue;
 		}
-		w->Split( plane, 0 /*PLANESIDE_EPSILON*/, &cw[0], &cw[1] );
+		w->Split( plane, 0, &cw[0], &cw[1] );
 		for ( j = 0; j < 2; j++ ) {
 			if ( !cw[j] ) {
 				continue;
 			}
-			/*
-			            if ( cw[j]->IsTiny() )
-			            {
-			                delete cw[j];
-			                continue;
-			            }
-			*/
-			cs = &b[j]->sides[b[j]->numsides];
-			b[j]->numsides++;
+			cs = &b[j]->sides.Alloc();
 			*cs = *s;
 			cs->winding = cw[j];
+
+			// it stays with the brush that was split
+			cs->visibleHull = nullptr;
 		}
 	}
 
@@ -614,7 +454,7 @@ void SplitBrush(
 			break;
 		}
 
-		if ( b[i]->numsides < 3 ) {
+		if ( b[i]->sides.Num() < 3 ) {
 			FreeBrush( b[i] );
 			b[i] = nullptr;
 		}
@@ -634,16 +474,15 @@ void SplitBrush(
 			FreeBrush( b[1] );
 			*back = CopyBrush( brush );
 		}
+		delete midwinding;
 		return;
 	}
 
 	// add the midwinding to both sides
 	for ( i = 0; i < 2; i++ ) {
-		cs = &b[i]->sides[b[i]->numsides];
-		b[i]->numsides++;
-
+		cs = &b[i]->sides.Alloc();
+		*cs = side_t();
 		cs->planenum = planenum ^ i ^ 1;
-		cs->material = nullptr;
 		if ( i == 0 ) {
 			cs->winding = midwinding->Copy();
 		} else {
@@ -651,17 +490,11 @@ void SplitBrush(
 		}
 	}
 
-	{
-		float v1;
-		int   i;
-
-		for ( i = 0; i < 2; i++ ) {
-			v1 = BrushVolume( b[i] );
-			if ( v1 < 1.0 ) {
-				FreeBrush( b[i] );
-				b[i] = nullptr;
-				//			common->Printf ("tiny volume after clip\n");
-			}
+	// a tiny volume isn't worth keeping
+	for ( i = 0; i < 2; i++ ) {
+		if ( BrushVolume( b[i] ) < 1.0 ) {
+			FreeBrush( b[i] );
+			b[i] = nullptr;
 		}
 	}
 

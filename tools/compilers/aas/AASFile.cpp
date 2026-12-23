@@ -252,6 +252,10 @@ bool idAASSettings::ParseBBoxes( idLexer &src ) {
 		}
 		src.Parse1DMatrix( 3, bounds[1].ToFloatPtr() );
 
+		if ( numBoundingBoxes == MAX_AAS_BOUNDING_BOXES ) {
+			src.Error( "more than %d bounding boxes", MAX_AAS_BOUNDING_BOXES );
+			return false;
+		}
 		boundingBoxes[numBoundingBoxes++] = bounds;
 	}
 	return false;
@@ -624,15 +628,7 @@ idAASFileLocal::~idAASFileLocal
 ================
 */
 idAASFileLocal::~idAASFileLocal() {
-	int             i;
-	idReachability *reach, *next;
-
-	for ( i = 0; i < areas.Num(); i++ ) {
-		for ( reach = areas[i].reach; reach; reach = next ) {
-			next = reach->next;
-			delete reach;
-		}
-	}
+	DeleteReachabilities();
 }
 
 /*
@@ -641,6 +637,8 @@ idAASFileLocal::Clear
 ================
 */
 void idAASFileLocal::Clear() {
+	DeleteReachabilities();
+
 	planeList.Clear();
 	vertices.Clear();
 	edges.Clear();
@@ -1359,18 +1357,13 @@ idAASFileLocal::DeleteClusters
 ================
 */
 void idAASFileLocal::DeleteClusters() {
-	aasPortal_t  portal;
-	aasCluster_t cluster;
-
 	portals.Clear();
 	portalIndex.Clear();
 	clusters.Clear();
 
 	// first portal is a dummy
-	memset( &portal, 0, sizeof( portal ) );
-	portals.Append( portal );
+	portals.Append( aasPortal_t() );
 
 	// first cluster is a dummy
-	memset( &cluster, 0, sizeof( cluster ) );
-	clusters.Append( cluster );
+	clusters.Append( aasCluster_t() );
 }

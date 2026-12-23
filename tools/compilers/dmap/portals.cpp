@@ -36,11 +36,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "dmap.h"
 
-interAreaPortal_t interAreaPortals[MAX_INTER_AREA_PORTALS];
-int               numInterAreaPortals;
-
-int c_active_portals;
-int c_peak_portals;
+idList<interAreaPortal_t> interAreaPortals;
 
 /*
 ===========
@@ -48,23 +44,17 @@ AllocPortal
 ===========
 */
 uPortal_t *AllocPortal() {
-	uPortal_t *p;
-
-	c_active_portals++;
-	if ( c_active_portals > c_peak_portals ) {
-		c_peak_portals = c_active_portals;
-	}
-
-	p = (uPortal_t *)Mem_Alloc( sizeof( uPortal_t ) );
-	memset( p, 0, sizeof( uPortal_t ) );
-
-	return p;
+	return new uPortal_t();
 }
 
+/*
+===========
+FreePortal
+===========
+*/
 void FreePortal( uPortal_t *p ) {
 	delete p->winding;
-	c_active_portals--;
-	Mem_Free( p );
+	delete p;
 }
 
 //==============================================================
@@ -94,8 +84,6 @@ static bool Portal_Passable( uPortal_t *p ) {
 }
 
 //=============================================================================
-
-int c_tinyportals;
 
 /*
 =============
@@ -158,17 +146,6 @@ void RemovePortalFromNode( uPortal_t *portal, node_t *l ) {
 
 //============================================================================
 
-void PrintPortal( uPortal_t *p ) {
-	int        i;
-	idWinding *w;
-
-	w = p->winding;
-	for ( i = 0; i < w->GetNumPoints(); i++ ) {
-		common->Printf(
-			"(%5.0f,%5.0f,%5.0f)\n", ( *w )[i][0], ( *w )[i][1], ( *w )[i][2] );
-	}
-}
-
 /*
 ================
 MakeHeadnodePortals
@@ -213,7 +190,7 @@ static void MakeHeadnodePortals( tree_t *tree ) {
 			portals[n] = p;
 
 			pl = &bplanes[n];
-			memset( pl, 0, sizeof( *pl ) );
+			pl->Zero();
 			if ( j ) {
 				( *pl )[i] = -1;
 				( *pl )[3] = bounds[j][i];
@@ -315,7 +292,6 @@ static void MakeNodePortal( node_t *node ) {
 	}
 
 	if ( w->IsTiny() ) {
-		c_tinyportals++;
 		delete w;
 		return;
 	}
@@ -370,16 +346,15 @@ static void SplitNodePortals( node_t *node ) {
 		if ( frontwinding && frontwinding->IsTiny() ) {
 			delete frontwinding;
 			frontwinding = nullptr;
-			c_tinyportals++;
 		}
 
 		if ( backwinding && backwinding->IsTiny() ) {
 			delete backwinding;
 			backwinding = nullptr;
-			c_tinyportals++;
 		}
 
 		if ( !frontwinding && !backwinding ) { // tiny windings on both sides
+			FreePortal( p );
 			continue;
 		}
 
@@ -672,8 +647,8 @@ static side_t *FindSideForPortal( uPortal_t *p ) {
 				continue;
 			}
 			orig = b->original;
-			for ( j = 0; j < orig->numsides; j++ ) {
-				s = orig->sides + j;
+			for ( j = 0; j < orig->sides.Num(); j++ ) {
+				s = &orig->sides[j];
 				if ( !s->visibleHull ) {
 					continue;
 				}
@@ -686,11 +661,11 @@ static side_t *FindSideForPortal( uPortal_t *p ) {
 				}
 				// remove the visible hull from any other portal sides of this
 				// portal brush
-				for ( k = 0; k < orig->numsides; k++ ) {
+				for ( k = 0; k < orig->sides.Num(); k++ ) {
 					if ( k == j ) {
 						continue;
 					}
-					s2 = orig->sides + k;
+					s2 = &orig->sides[k];
 					if ( s2->visibleHull == nullptr ) {
 						continue;
 					}
@@ -853,7 +828,6 @@ static void FindInterAreaPortals_r( node_t *node ) {
 		}
 
 		side = FindSideForPortal( p );
-		//		w = p->winding;
 		if ( !side ) {
 			common->Warning( "FindSideForPortal failed at %s",
 				p->winding->GetCenter().ToString() );
@@ -865,7 +839,7 @@ static void FindInterAreaPortals_r( node_t *node ) {
 		}
 
 		// see if we have created this portal before
-		for ( i = 0; i < numInterAreaPortals; i++ ) {
+		for ( i = 0; i < interAreaPortals.Num(); i++ ) {
 			iap = &interAreaPortals[i];
 
 			if ( side == iap->side
@@ -877,12 +851,11 @@ static void FindInterAreaPortals_r( node_t *node ) {
 			}
 		}
 
-		if ( i != numInterAreaPortals ) {
+		if ( i != interAreaPortals.Num() ) {
 			continue; // already emited
 		}
 
-		iap = &interAreaPortals[numInterAreaPortals];
-		numInterAreaPortals++;
+		iap = &interAreaPortals.Alloc();
 		if ( side->planenum == p->onnode->planenum ) {
 			iap->area0 = p->nodes[0]->area;
 			iap->area1 = p->nodes[1]->area;
@@ -899,7 +872,7 @@ static void FindInterAreaPortals_r( node_t *node ) {
 FloodAreas
 
 Mark each leaf with an area, bounded by CONTENTS_AREAPORTAL
-Sets e->areas.numAreas
+Allocates e->areas
 =============
 */
 void FloodAreas( uEntity_t *e ) {
@@ -913,14 +886,14 @@ void FloodAreas( uEntity_t *e ) {
 	FindAreas_r( e->tree->headnode );
 
 	common->Printf( "%5i areas\n", c_areas );
-	e->numAreas = c_areas;
+	e->areas.SetNum( c_areas );
 
 	// make sure we got all of them
 	CheckAreas_r( e->tree->headnode );
 
 	// identify all portals between areas if this is the world
 	if ( e == &dmapGlobals.uEntities[0] ) {
-		numInterAreaPortals = 0;
+		interAreaPortals.Clear();
 		FindInterAreaPortals_r( e->tree->headnode );
 	}
 }

@@ -43,19 +43,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
   Primitives are either brushes, triangle soups, or model references.
 
-  Curves are tesselated to triangle soups at load time, but model
-  references are
-  Brushes will have
-
-    brushes, each of which has a side definition.
+  Curves are tesselated to triangle soups at load time.
 
 */
 
 //
 // private declarations
 //
-
-#define MAX_BUILD_SIDES 300
 
 static int entityPrimitive; // to track editor brush numbers
 static int c_numMapPatches;
@@ -65,7 +59,7 @@ static uEntity_t *uEntity;
 
 // brushes are parsed into a temporary array of sides,
 // which will have duplicates removed before the final brush is allocated
-static uBrush_t *buildBrush;
+static uBrush_t buildBrush;
 
 #define NORMAL_EPSILON 0.00001f
 #define DIST_EPSILON   0.01f
@@ -96,18 +90,16 @@ static void SetBrushContents( uBrush_t *b ) {
 	int     contents, c2;
 	side_t *s;
 	int     i;
-	bool    mixed;
 
 	s = &b->sides[0];
 	contents = s->material->GetContentFlags();
 
 	b->contentShader = s->material;
-	mixed = false;
 
 	// a brush is only opaque if all sides are opaque
 	b->opaque = true;
 
-	for ( i = 1; i < b->numsides; i++, s++ ) {
+	for ( i = 1; i < b->sides.Num(); i++, s++ ) {
 		s = &b->sides[i];
 
 		if ( !s->material ) {
@@ -115,10 +107,7 @@ static void SetBrushContents( uBrush_t *b ) {
 		}
 
 		c2 = s->material->GetContentFlags();
-		if ( c2 != contents ) {
-			mixed = true;
-			contents |= c2;
-		}
+		contents |= c2;
 
 		if ( s->material->Coverage() != MC_OPAQUE ) {
 			b->opaque = false;
@@ -140,19 +129,18 @@ FreeBuildBrush
 ===============
 */
 static void FreeBuildBrush() {
-	int i;
-
-	for ( i = 0; i < buildBrush->numsides; i++ ) {
-		delete buildBrush->sides[i].winding;
+	for ( side_t &side : buildBrush.sides ) {
+		delete side.winding;
 	}
-	buildBrush->numsides = 0;
+
+	buildBrush.sides.SetNum( 0, false );
 }
 
 /*
 ===============
 FinishBrush
 
-Produces a final brush based on the buildBrush->sides array
+Produces a final brush based on the buildBrush.sides array
 and links it to the current entity
 ===============
 */
@@ -161,13 +149,13 @@ static uBrush_t *FinishBrush() {
 	primitive_t *prim;
 
 	// create windings for sides and bounds for brush
-	if ( !CreateBrushWindings( buildBrush ) ) {
+	if ( !CreateBrushWindings( &buildBrush ) ) {
 		// don't keep this brush
 		FreeBuildBrush();
 		return nullptr;
 	}
 
-	if ( buildBrush->contents & CONTENTS_AREAPORTAL ) {
+	if ( buildBrush.contents & CONTENTS_AREAPORTAL ) {
 		if ( dmapGlobals.num_entities != 1 ) {
 			common->Printf(
 				"Entity %i, Brush %i: areaportals only allowed in world\n",
@@ -178,7 +166,7 @@ static uBrush_t *FinishBrush() {
 	}
 
 	// keep it
-	b = CopyBrush( buildBrush );
+	b = CopyBrush( &buildBrush );
 
 	FreeBuildBrush();
 
@@ -187,51 +175,13 @@ static uBrush_t *FinishBrush() {
 
 	b->original = b;
 
-	prim = (primitive_t *)Mem_Alloc( sizeof( *prim ) );
-	memset( prim, 0, sizeof( *prim ) );
+	prim = new primitive_t();
 	prim->next = uEntity->primitives;
 	uEntity->primitives = prim;
 
 	prim->brush = b;
 
 	return b;
-}
-
-/*
-================
-AdjustEntityForOrigin
-================
-*/
-static void AdjustEntityForOrigin( uEntity_t *ent ) {
-	primitive_t *prim;
-	uBrush_t    *b;
-	int          i;
-	side_t      *s;
-
-	for ( prim = ent->primitives; prim; prim = prim->next ) {
-		b = prim->brush;
-		if ( !b ) {
-			continue;
-		}
-		for ( i = 0; i < b->numsides; i++ ) {
-			idPlane plane;
-
-			s = &b->sides[i];
-
-			plane = dmapGlobals.mapPlanes[s->planenum];
-			plane[3] += plane.Normal() * ent->origin;
-
-			s->planenum = FindFloatPlane( plane );
-
-			s->texVec.v[0][3] += DotProduct( ent->origin, s->texVec.v[0] );
-			s->texVec.v[1][3] += DotProduct( ent->origin, s->texVec.v[1] );
-
-			// remove any integral shift
-			s->texVec.v[0][3] -= floor( s->texVec.v[0][3] );
-			s->texVec.v[1][3] -= floor( s->texVec.v[1][3] );
-		}
-		CreateBrushWindings( b );
-	}
 }
 
 /*
@@ -244,21 +194,15 @@ Also removes planes without any normal
 =================
 */
 static bool RemoveDuplicateBrushPlanes( uBrush_t *b ) {
-	int     i, j, k;
-	side_t *sides;
+	int             i, j;
+	idList<side_t> &sides = b->sides;
 
-	sides = b->sides;
-
-	for ( i = 1; i < b->numsides; i++ ) {
+	for ( i = 1; i < b->sides.Num(); i++ ) {
 		// check for a degenerate plane
 		if ( sides[i].planenum == -1 ) {
 			common->Printf( "Entity %i, Brush %i: degenerate plane\n",
 				b->entitynum, b->brushnum );
-			// remove it
-			for ( k = i + 1; k < b->numsides; k++ ) {
-				sides[k - 1] = sides[k];
-			}
-			b->numsides--;
+			sides.RemoveIndex( i );
 			i--;
 			continue;
 		}
@@ -269,10 +213,7 @@ static bool RemoveDuplicateBrushPlanes( uBrush_t *b ) {
 				common->Printf( "Entity %i, Brush %i: duplicate plane\n",
 					b->entitynum, b->brushnum );
 				// remove the second duplicate
-				for ( k = i + 1; k < b->numsides; k++ ) {
-					sides[k - 1] = sides[k];
-				}
-				b->numsides--;
+				sides.RemoveIndex( i );
 				i--;
 				break;
 			}
@@ -300,14 +241,14 @@ static void ParseBrush( const idMapBrush *mapBrush, int primitiveNum ) {
 	int                   i;
 	bool                  fixedDegeneracies = false;
 
-	buildBrush->entitynum = dmapGlobals.num_entities - 1;
-	buildBrush->brushnum = entityPrimitive;
-	buildBrush->numsides = mapBrush->GetNumSides();
+	buildBrush.entitynum = dmapGlobals.num_entities - 1;
+	buildBrush.brushnum = entityPrimitive;
+	buildBrush.sides.SetNum( mapBrush->GetNumSides(), false );
 	for ( i = 0; i < mapBrush->GetNumSides(); i++ ) {
-		s = &buildBrush->sides[i];
+		s = &buildBrush.sides[i];
 		ms = mapBrush->GetSide( i );
 
-		memset( s, 0, sizeof( *s ) );
+		*s = side_t();
 		s->planenum = FindFloatPlane( ms->GetPlane(), &fixedDegeneracies );
 		s->material = declManager->FindMaterial( ms->GetMaterial() );
 		ms->GetTextureVectors( s->texVec.v );
@@ -317,12 +258,12 @@ static void ParseBrush( const idMapBrush *mapBrush, int primitiveNum ) {
 	}
 
 	// if there are mirrored planes, the entire brush is invalid
-	if ( !RemoveDuplicateBrushPlanes( buildBrush ) ) {
+	if ( !RemoveDuplicateBrushPlanes( &buildBrush ) ) {
 		return;
 	}
 
 	// get the content for the entire brush
-	SetBrushContents( buildBrush );
+	SetBrushContents( &buildBrush );
 
 	b = FinishBrush();
 	if ( !b ) {
@@ -346,8 +287,7 @@ static void ParseSurface( const idMapPatch *patch, const idSurface *surface,
 	mapTri_t    *tri;
 	primitive_t *prim;
 
-	prim = (primitive_t *)Mem_Alloc( sizeof( *prim ) );
-	memset( prim, 0, sizeof( *prim ) );
+	prim = new primitive_t();
 	prim->next = uEntity->primitives;
 	uEntity->primitives = prim;
 
@@ -411,7 +351,7 @@ static bool ProcessMapEntity( idMapEntity *mapEnt ) {
 	idMapPrimitive *prim;
 
 	uEntity = &dmapGlobals.uEntities[dmapGlobals.num_entities];
-	memset( uEntity, 0, sizeof( *uEntity ) );
+	*uEntity = uEntity_t();
 	uEntity->mapEntity = mapEnt;
 	dmapGlobals.num_entities++;
 
@@ -456,7 +396,6 @@ static void CreateMapLight( const idMapEntity *mapEnt ) {
 	}
 
 	light = new mapLight_t;
-	light->name[0] = '\0';
 	light->shadowTris = nullptr;
 
 	// parse parms exactly as the game do
@@ -467,12 +406,8 @@ static void CreateMapLight( const idMapEntity *mapEnt ) {
 	R_DeriveLightData( &light->def );
 
 	// get the name for naming the shadow surfaces
-	const char *name;
-
-	mapEnt->epairs.GetString( "name", "", &name );
-
-	idStr::Copynz( light->name, name, sizeof( light->name ) );
-	if ( !light->name[0] ) {
+	light->name = mapEnt->epairs.GetString( "name" );
+	if ( light->name.IsEmpty() ) {
 		common->Error( "Light at (%f,%f,%f) didn't have a name",
 			light->def.parms.origin[0], light->def.parms.origin[1],
 			light->def.parms.origin[2] );
@@ -511,7 +446,6 @@ bool LoadDMapFile( const char *filename ) {
 	idBounds     mapBounds;
 	int          brushes, triSurfs;
 	int          i;
-	int          size;
 
 	common->Printf( "--- LoadDMapFile ---\n" );
 	common->Printf( "loading %s\n", filename );
@@ -533,14 +467,8 @@ bool LoadDMapFile( const char *filename ) {
 	c_numMapPatches = 0;
 	c_areaportals = 0;
 
-	size = dmapGlobals.dmapFile->GetNumEntities()
-		* sizeof( dmapGlobals.uEntities[0] );
-	dmapGlobals.uEntities = (uEntity_t *)Mem_Alloc( size );
-	memset( dmapGlobals.uEntities, 0, size );
-
-	// allocate a very large temporary brush for building
-	// the brushes as they are loaded
-	buildBrush = AllocBrush( MAX_BUILD_SIDES );
+	dmapGlobals.uEntities =
+		new uEntity_t[dmapGlobals.dmapFile->GetNumEntities()]();
 
 	for ( i = 0; i < dmapGlobals.dmapFile->GetNumEntities(); i++ ) {
 		ProcessMapEntity( dmapGlobals.dmapFile->GetEntity( i ) );
@@ -586,7 +514,7 @@ void FreeOptimizeGroupList( optimizeGroup_t *groups ) {
 	for ( ; groups; groups = next ) {
 		next = groups->nextGroup;
 		FreeTriList( groups->triList );
-		Mem_Free( groups );
+		delete groups;
 	}
 }
 
@@ -596,10 +524,9 @@ FreeDMapFile
 ================
 */
 void FreeDMapFile() {
-	int i, j;
+	int i;
 
-	FreeBrush( buildBrush );
-	buildBrush = nullptr;
+	buildBrush.sides.Clear();
 
 	// free the entities and brushes
 	for ( i = 0; i < dmapGlobals.num_entities; i++ ) {
@@ -619,28 +546,28 @@ void FreeDMapFile() {
 			if ( prim->tris ) {
 				FreeTriList( prim->tris );
 			}
-			Mem_Free( prim );
+			delete prim;
 		}
 
 		// free area surfaces
-		if ( ent->areas ) {
-			for ( j = 0; j < ent->numAreas; j++ ) {
-				uArea_t *area;
-
-				area = &ent->areas[j];
-				FreeOptimizeGroupList( area->groups );
-			}
-			Mem_Free( ent->areas );
+		for ( uArea_t &area : ent->areas ) {
+			FreeOptimizeGroupList( area.groups );
 		}
 	}
 
-	Mem_Free( dmapGlobals.uEntities );
+	delete[] dmapGlobals.uEntities;
+	dmapGlobals.uEntities = nullptr;
 
 	dmapGlobals.num_entities = 0;
 
 	// free the map lights
-	for ( i = 0; i < dmapGlobals.mapLights.Num(); i++ ) {
-		R_FreeLightDefDerivedData( &dmapGlobals.mapLights[i]->def );
+	for ( mapLight_t *light : dmapGlobals.mapLights ) {
+		R_FreeLightDefDerivedData( &light->def );
+
+		// written and freed already, unless the map leaked
+		if ( light->shadowTris ) {
+			R_FreeStaticTriSurf( light->shadowTris );
+		}
 	}
 	dmapGlobals.mapLights.DeleteContents( true );
 }

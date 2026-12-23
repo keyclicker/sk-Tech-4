@@ -36,6 +36,21 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../../../renderer/tr_local.h"
 
+/*
+==============================================================================
+
+    dmap: compiles a .map into a .proc
+
+    The structs are linked lists of plain data. All of them are made with
+    `new type()`: the parentheses clear the plain members. The constructors
+    of vectors do nothing, those have a value of their own.
+
+==============================================================================
+*/
+
+static const idBounds CLEARED_BOUNDS(
+	idVec3( 0.0f, 0.0f, 0.0f ), idVec3( 0.0f, 0.0f, 0.0f ) );
+
 struct primitive_t {
 	primitive_t *next;
 
@@ -52,12 +67,11 @@ struct uArea_t {
 struct uEntity_t {
 	idMapEntity *mapEntity; // points into mapFile_t data
 
-	idVec3         origin;
+	idVec3         origin{ 0.0f, 0.0f, 0.0f };
 	primitive_t   *primitives;
 	struct tree_t *tree;
 
-	int      numAreas;
-	uArea_t *areas;
+	idList<uArea_t> areas; // set by FloodAreas
 };
 
 // chains of mapTri_t are the general unit of processing
@@ -74,20 +88,7 @@ struct mapTri_t {
 	struct optVertex_t      *optVert[3];
 };
 
-struct mesh_t {
-	int         width, height;
-	idDrawVert *verts;
-};
-
-#define MAX_PATCH_SIZE 32
-
 #define PLANENUM_LEAF -1
-
-struct parseMesh_t {
-	parseMesh_t      *next;
-	mesh_t            mesh;
-	const idMaterial *material;
-};
 
 struct bspface_t {
 	bspface_t *next;
@@ -101,7 +102,8 @@ struct bspface_t {
 };
 
 struct textureVectors_t {
-	idVec4 v[2]; // the offset value will always be in the 0.0 to 1.0 range
+	// the offset value will always be in the 0.0 to 1.0 range
+	idVec4 v[2] = { vec4_origin, vec4_origin };
 };
 
 struct side_t {
@@ -128,23 +130,16 @@ struct uBrush_t {
 
 	int  contents;
 	bool opaque;
-	int  outputNumber; // set when the brush is written to the file list
 
-	idBounds bounds;
-	int      numsides;
-	side_t   sides[6]; // variably sized
-};
-
-struct drawSurfRef_t {
-	drawSurfRef_t *nextRef;
-	int            outputNumber;
+	idBounds       bounds;
+	idList<side_t> sides;
 };
 
 struct node_t {
 	// both leafs and nodes
 	int      planenum; // -1 = leaf node
 	node_t  *parent;
-	idBounds bounds; // valid after portalization
+	idBounds bounds = CLEARED_BOUNDS; // valid after portalization
 
 	// nodes only
 	side_t *side; // the side that created the node
@@ -166,7 +161,7 @@ struct node_t {
 };
 
 struct uPortal_t {
-	idPlane    plane;
+	idPlane    plane{ 0.0f, 0.0f, 0.0f, 0.0f };
 	node_t    *onnode;   // NULL = outside box
 	node_t    *nodes[2]; // [0] = front side of plane
 	uPortal_t *next[2];
@@ -177,16 +172,14 @@ struct uPortal_t {
 struct tree_t {
 	node_t  *headnode;
 	node_t   outside_node;
-	idBounds bounds;
+	idBounds bounds = CLEARED_BOUNDS;
 };
-
-#define MAX_QPATH 256 // max length of a game pathname
 
 struct mapLight_t {
 	idRenderLightLocal def;
 
 	// for naming the shadow volume surface and interactions
-	char            name[MAX_QPATH];
+	idStr           name;
 	srfTriangles_t *shadowTris;
 };
 
@@ -195,7 +188,7 @@ struct mapLight_t {
 struct optimizeGroup_t {
 	optimizeGroup_t *nextGroup;
 
-	idBounds bounds; // set in CarveGroupsByLight
+	idBounds bounds = CLEARED_BOUNDS; // set in CarveGroupsByLight
 
 	// all of these must match to add a triangle to the triList
 	bool              smoothed; // curves will never merge with brushes
@@ -215,7 +208,8 @@ struct optimizeGroup_t {
 
 	mapTri_t *triList;
 	mapTri_t *regeneratedTris; // after each island optimization
-	idVec3    axis[2]; // orthogonal to the plane, so optimization can be 2D
+	// orthogonal to the plane, so optimization can be 2D
+	idVec3    axis[2] = { vec3_origin, vec3_origin };
 };
 
 // all primitives from the map are added to optimzeGroups, creating new ones as
@@ -240,37 +234,39 @@ enum shadowOptLevel_t {
 
 struct dmapGlobals_t {
 	// mapFileBase will contain the qpath without any extension: "maps/test_box"
-	char mapFileBase[1024];
+	char mapFileBase[1024] = {};
 
-	idMapFile *dmapFile;
+	idMapFile *dmapFile = nullptr;
 
 	idPlaneSet mapPlanes;
 
-	int        num_entities;
-	uEntity_t *uEntities;
+	int        num_entities = 0;
+	uEntity_t *uEntities = nullptr;
 
-	int entityNum;
+	int entityNum = 0;
 
 	idList<mapLight_t *> mapLights;
 
-	bool verbose;
+	bool verbose = false;
 
-	bool glview;
-	bool noOptimize;
-	bool verboseentities;
-	bool noCurves;
-	bool fullCarve;
-	bool noModelBrushes;
-	bool noTJunc;
-	bool nomerge;
-	bool noFlood;
-	bool noClipSides;  // don't cut sides by solid leafs, use the entire thing
-	bool noLightCarve; // extra triangle subdivision by light frustums
-	shadowOptLevel_t shadowOptLevel;
-	bool             noShadow; // don't create optimized shadow volumes
+	bool noOptimize = false;
+	bool verboseentities = false;
+	bool noCurves = false;
+	bool fullCarve = true;
+	bool noTJunc = false;
+	bool noFlood = false;
 
-	int totalShadowTriangles;
-	int totalShadowVerts;
+	// don't cut sides by solid leafs, use the entire thing
+	bool noClipSides = false;
+
+	// extra triangle subdivision by light frustums
+	bool noLightCarve = true;
+
+	// merge all surfaces for the shadows, but no super optimization
+	shadowOptLevel_t shadowOptLevel = SO_MERGE_SURFACES;
+
+	int totalShadowTriangles = 0;
+	int totalShadowVerts = 0;
 };
 
 extern dmapGlobals_t dmapGlobals;
@@ -285,22 +281,11 @@ int FindFloatPlane( const idPlane &plane, bool *fixedDegeneracies = nullptr );
 #define CLIP_EPSILON 0.1f
 #endif
 
-#define PSIDE_FRONT  1
-#define PSIDE_BACK   2
-#define PSIDE_BOTH   ( PSIDE_FRONT | PSIDE_BACK )
-#define PSIDE_FACING 4
-
-int CountBrushList( uBrush_t *brushes );
-uBrush_t *AllocBrush( int numsides );
-void FreeBrush( uBrush_t *brushes );
+void FreeBrush( uBrush_t *brush );
 void FreeBrushList( uBrush_t *brushes );
-uBrush_t *CopyBrush( uBrush_t *brush );
-void PrintBrush( uBrush_t *brush );
+uBrush_t *CopyBrush( const uBrush_t *brush );
 bool BoundBrush( uBrush_t *brush );
 bool CreateBrushWindings( uBrush_t *brush );
-uBrush_t *BrushFromBounds( const idBounds &bounds );
-float BrushVolume( uBrush_t *brush );
-void WriteBspBrushMap( const char *name, uBrush_t *list );
 
 void FilterBrushesIntoTree( uEntity_t *e );
 
@@ -318,32 +303,21 @@ void FreeDMapFile();
 
 //=============================================================================
 
-//=============================================================================
-
 // portals.cpp
-
-#define MAX_INTER_AREA_PORTALS 1024
 
 struct interAreaPortal_t {
 	int     area0, area1;
 	side_t *side;
 };
 
-extern interAreaPortal_t interAreaPortals[MAX_INTER_AREA_PORTALS];
-extern int               numInterAreaPortals;
+extern idList<interAreaPortal_t> interAreaPortals;
 
 bool FloodEntities( tree_t *tree );
 void FillOutside( uEntity_t *e );
 void FloodAreas( uEntity_t *e );
 void MakeTreePortals( tree_t *tree );
+void RemovePortalFromNode( uPortal_t *portal, node_t *l );
 void FreePortal( uPortal_t *p );
-
-//=============================================================================
-
-// glfile.cpp -- write a debug file to be viewd with glview.exe
-
-void OutputWinding( idWinding *w, idFile *glview );
-void WriteGLView( tree_t *tree, char *source );
 
 //=============================================================================
 
@@ -363,16 +337,13 @@ void FreeTree_r( node_t *node );
 void FreeTreePortals_r( node_t *node );
 
 bspface_t *MakeStructuralBspFaceList( primitive_t *list );
-bspface_t *MakeVisibleBspFaceList( primitive_t *list );
 tree_t *FaceBSP( bspface_t *list );
 
 //=============================================================================
 
 // surface.cpp
 
-mapTri_t *CullTrisInOpaqueLeafs( mapTri_t *triList, tree_t *tree );
 void ClipSidesByTree( uEntity_t *e );
-void SplitTrisToSurfaces( mapTri_t *triList, tree_t *tree );
 void PutPrimitivesInAreas( uEntity_t *e );
 void Prelight( uEntity_t *e );
 
@@ -380,8 +351,6 @@ void Prelight( uEntity_t *e );
 
 // tritjunction.cpp
 
-struct hashVert_t *GetHashVert( idVec3 &v );
-void HashTriangles( optimizeGroup_t *groupList );
 void FreeTJunctionHash();
 int CountGroupListTris( const optimizeGroup_t *groupList );
 void FixEntityTjunctions( uEntity_t *e );
@@ -397,26 +366,24 @@ void FixGlobalTjunctions( uEntity_t *e );
 
 struct optVertex_t {
 	idDrawVert        v;
-	idVec3            pv; // projected against planar axis, third value is 0
+	// projected against planar axis, third value is 0
+	idVec3            pv{ 0.0f, 0.0f, 0.0f };
 	struct optEdge_t *edges;
 	optVertex_t      *islandLink;
-	bool              addedToIsland;
 	bool              emited; // when regenerating triangles
 };
 
 struct optEdge_t {
 	optVertex_t     *v1, *v2;
 	optEdge_t       *islandLink;
-	bool             addedToIsland;
-	bool             created;  // not one of the original edges
-	bool             combined; // combined from two or more colinear edges
+	bool             created; // not one of the original edges
 	struct optTri_t *frontTri, *backTri;
 	optEdge_t       *v1link, *v2link;
 };
 
 struct optTri_t {
 	optTri_t    *next;
-	idVec3       midpoint;
+	idVec3       midpoint{ 0.0f, 0.0f, 0.0f };
 	optVertex_t *v[3];
 	bool         filled;
 };
@@ -439,19 +406,15 @@ mapTri_t *AllocTri();
 void FreeTri( mapTri_t *tri );
 int CountTriList( const mapTri_t *list );
 mapTri_t *MergeTriLists( mapTri_t *a, mapTri_t *b );
+mapTri_t **AppendTriList( mapTri_t **tail, mapTri_t *tris );
 mapTri_t *CopyTriList( const mapTri_t *a );
 void FreeTriList( mapTri_t *a );
 mapTri_t *CopyMapTri( const mapTri_t *tri );
 float MapTriArea( const mapTri_t *tri );
-mapTri_t *RemoveBadTris( const mapTri_t *tri );
-void BoundTriList( const mapTri_t *list, idBounds &b );
-void FlipTriList( mapTri_t *tris );
 void TriVertsFromOriginal( mapTri_t *tri, const mapTri_t *original );
 void PlaneForTri( const mapTri_t *tri, idPlane &plane );
 idWinding *WindingForTri( const mapTri_t *tri );
 mapTri_t *WindingToTriList( const idWinding *w, const mapTri_t *originalTri );
-void ClipTriList( const mapTri_t *list, const idPlane &plane, float epsilon,
-	mapTri_t **front, mapTri_t **back );
 
 //=============================================================================
 
@@ -462,11 +425,7 @@ void WriteOutputFile();
 
 //=============================================================================
 
-// shadowopt.cpp
+// shadowopt3.cpp
 
 srfTriangles_t *CreateLightShadow(
 	optimizeGroup_t *shadowerGroups, const mapLight_t *light );
-void FreeBeamTree( struct beamTree_s *beamTree );
-
-void CarveTriByBeamTree( const struct beamTree_s *beamTree, const mapTri_t *tri,
-	mapTri_t **lit, mapTri_t **unLit );

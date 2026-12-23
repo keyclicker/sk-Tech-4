@@ -117,6 +117,9 @@ public:
 	// this area
 	unsigned short *areaTravelTimes;
 
+	// the areas own them by this class
+	virtual ~idReachability() = default;
+
 	void CopyBase( idReachability &reach );
 };
 

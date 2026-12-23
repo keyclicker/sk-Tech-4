@@ -372,23 +372,13 @@ WriteOutputSurfaces
 ====================
 */
 static void WriteOutputSurfaces( int entityNum, int areaNum ) {
-	mapTri_t        *ambient, *copy;
+	mapTri_t        *ambient;
 	int              surfaceNum;
 	int              numSurfaces;
 	idMapEntity     *entity;
 	uArea_t         *area;
 	optimizeGroup_t *group, *groupStep;
-	int              i; // , j;
-	                    //	int			col;
 	srfTriangles_t  *uTri;
-	//	mapTri_t	*tri;
-	struct interactionTris_t {
-		interactionTris_t *next;
-		mapTri_t          *triList;
-		mapLight_t        *light;
-	};
-
-	interactionTris_t *interactions, *checkInter; //, *nextInter;
 
 	area = &dmapGlobals.uEntities[entityNum].areas[areaNum];
 	entity = dmapGlobals.uEntities[entityNum].mapEntity;
@@ -425,10 +415,6 @@ static void WriteOutputSurfaces( int entityNum, int areaNum ) {
 		// lights. Different mergeGroups will stay in separate surfaces.
 		ambient = nullptr;
 
-		// each light that illuminates any of the groups in the surface will
-		// get its own list of indexes out of the original surface
-		interactions = nullptr;
-
 		for ( groupStep = group; groupStep; groupStep = groupStep->nextGroup ) {
 			if ( groupStep->surfaceEmited ) {
 				continue;
@@ -438,30 +424,9 @@ static void WriteOutputSurfaces( int entityNum, int areaNum ) {
 			}
 
 			// copy it out to the ambient list
-			copy = CopyTriList( groupStep->triList );
-			ambient = MergeTriLists( ambient, copy );
+			ambient =
+				MergeTriLists( ambient, CopyTriList( groupStep->triList ) );
 			groupStep->surfaceEmited = true;
-
-			// duplicate it into an interaction for each groupLight
-			for ( i = 0; i < groupStep->numGroupLights; i++ ) {
-				for ( checkInter = interactions; checkInter;
-					checkInter = checkInter->next ) {
-					if ( checkInter->light == groupStep->groupLights[i] ) {
-						break;
-					}
-				}
-				if ( !checkInter ) {
-					// create a new interaction
-					checkInter = (interactionTris_t *)Mem_ClearedAlloc(
-						sizeof( *checkInter ) );
-					checkInter->light = groupStep->groupLights[i];
-					checkInter->next = interactions;
-					interactions = checkInter;
-				}
-				copy = CopyTriList( groupStep->triList );
-				checkInter->triList =
-					MergeTriLists( checkInter->triList, copy );
-			}
 		}
 
 		if ( !ambient ) {
@@ -579,11 +544,11 @@ static void WriteOutputPortals( uEntity_t *e ) {
 
 	procFile->WriteFloatString(
 		"interAreaPortals { /* numAreas = */ %i /* numIAP = */ %i\n\n",
-		e->numAreas, numInterAreaPortals );
+		e->areas.Num(), interAreaPortals.Num() );
 	procFile->WriteFloatString(
 		"/* interAreaPortal format is: numPoints positiveSideArea "
 		"negativeSideArea ( point) ... */\n" );
-	for ( i = 0; i < numInterAreaPortals; i++ ) {
+	for ( i = 0; i < interAreaPortals.Num(); i++ ) {
 		iap = &interAreaPortals[i];
 		w = iap->side->winding;
 		procFile->WriteFloatString( "/* iap %i */ %i %i %i ", i,
@@ -608,20 +573,16 @@ static void WriteOutputEntity( int entityNum ) {
 
 	e = &dmapGlobals.uEntities[entityNum];
 
-	if ( entityNum != 0 ) {
-		// entities may have enclosed, empty areas that we don't need to write
-		// out
-		if ( e->numAreas > 1 ) {
-			e->numAreas = 1;
-		}
-	}
+	// entities may have enclosed, empty areas that we don't need to write out
+	const int numAreas =
+		entityNum == 0 ? e->areas.Num() : Min( e->areas.Num(), 1 );
 
-	for ( i = 0; i < e->numAreas; i++ ) {
+	for ( i = 0; i < numAreas; i++ ) {
 		WriteOutputSurfaces( entityNum, i );
 	}
 
 	// we will completely skip the portals and nodes if it is a single area
-	if ( entityNum == 0 && e->numAreas > 1 ) {
+	if ( entityNum == 0 && numAreas > 1 ) {
 		// output the area portals
 		WriteOutputPortals( e );
 
@@ -646,7 +607,6 @@ void WriteOutputFile() {
 	sprintf( qpath, "%s." PROC_FILE_EXT, dmapGlobals.mapFileBase );
 
 	common->Printf( "writing %s\n", qpath.c_str() );
-	// _D3XP used fs_cdpath
 	procFile = fileSystem->OpenFileWrite( qpath, "fs_devpath" );
 	if ( !procFile ) {
 		common->Error( "Error opening %s", qpath.c_str() );
@@ -673,7 +633,8 @@ void WriteOutputFile() {
 		}
 
 		procFile->WriteFloatString(
-			"shadowModel { /* name = */ \"_prelight_%s\"\n\n", light->name );
+			"shadowModel { /* name = */ \"_prelight_%s\"\n\n",
+			light->name.c_str() );
 		WriteShadowTriangles( light->shadowTris );
 		procFile->WriteFloatString( "}\n\n" );
 

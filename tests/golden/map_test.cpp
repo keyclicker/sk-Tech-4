@@ -12,25 +12,6 @@
 
 /*
 ================
-DropDummy
-
-The first edge and the first face of an AAS file mean nothing and are
-written with whatever is in the memory, docs/known-bugs.md
-================
-*/
-static void DropDummy( idStr &aas, const char *list ) {
-	const int start = aas.Find( list );
-	const int line = start < 0 ? -1 : aas.Find( "\n\t0 (", true, start );
-
-	CHECK( line > 0 );
-	if ( line > 0 ) {
-		const int end = aas.Find( '\n', line + 1 );
-		aas = aas.Left( line ) + aas.Right( aas.Length() - end );
-	}
-}
-
-/*
-================
 DropMemory
 
 The collision model says how many bytes it takes, pointers included
@@ -54,8 +35,5 @@ TEST( map, compile ) {
 	DropMemory( cm, "/* brushMemory = */" );
 	CHECK_GOLDEN( "rooms.cm", cm );
 
-	idStr aas = idGolden::ReadFile( "maps/rooms.aas_figure" );
-	DropDummy( aas, "edges " );
-	DropDummy( aas, "faces " );
-	CHECK_GOLDEN( "rooms.aas", aas );
+	CHECK_GOLDEN( "rooms.aas", idGolden::ReadFile( "maps/rooms.aas_figure" ) );
 }

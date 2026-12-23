@@ -144,8 +144,7 @@ struct silPlane_t {
 static float EDGE_PLANE_EPSILON = 0.1f;
 static float UNIQUE_EPSILON = 0.1f;
 
-static int         numSilPlanes;
-static silPlane_t *silPlanes;
+static idList<silPlane_t> silPlanes;
 
 // the uniqued verts are still in projection centered space, not global space
 static int     numUniqued;
@@ -397,15 +396,14 @@ static void OptimizeOutputTris() {
 		}
 		if ( !checkGroup ) {
 			// create a new optGroup
-			checkGroup =
-				(optimizeGroup_t *)Mem_ClearedAlloc( sizeof( *checkGroup ) );
+			checkGroup = new optimizeGroup_t();
 			checkGroup->planeNum = planeNum;
 			checkGroup->nextGroup = optGroups;
 			optGroups = checkGroup;
 		}
 
 		// create a mapTri for the optGroup
-		mapTri_t *mtri = (mapTri_t *)Mem_ClearedAlloc( sizeof( *mtri ) );
+		mapTri_t *mtri = AllocTri();
 		mtri->v[0].xyz = tri->v[0];
 		mtri->v[1].xyz = tri->v[1];
 		mtri->v[2].xyz = tri->v[2];
@@ -431,16 +429,6 @@ static void OptimizeOutputTris() {
 
 //============================================================================
 
-static int EdgeSort( const void *a, const void *b ) {
-	if ( *(unsigned *)a < *(unsigned *)b ) {
-		return -1;
-	}
-	if ( *(unsigned *)a > *(unsigned *)b ) {
-		return 1;
-	}
-	return 0;
-}
-
 /*
 =====================
 GenerateSilEdges
@@ -454,64 +442,52 @@ for all sil edges, but this will avoid the bulk of the checks.
 static void GenerateSilEdges() {
 	int i, j;
 
-	unsigned *edges =
-		(unsigned *)_alloca( ( numOutputTris * 3 + 1 ) * sizeof( *edges ) );
-	int numEdges = 0;
+	// the higher vertex, then the lower one, then which way the edge goes, so
+	// that sorting puts matched edges next to each other
+	idList<uint64_t> edges;
+	edges.Resize( numOutputTris * 3 );
 
 	numSilEdges = 0;
 
 	for ( i = 0; i < numOutputTris; i++ ) {
-		int a = outputTris[i].index[0];
-		int b = outputTris[i].index[1];
-		int c = outputTris[i].index[2];
-		if ( a == b || a == c || b == c ) {
+		const glIndex_t *index = outputTris[i].index;
+		if ( index[0] == index[1] || index[0] == index[2]
+			|| index[1] == index[2] ) {
 			continue; // degenerate
 		}
 
 		for ( j = 0; j < 3; j++ ) {
-			int v1, v2;
+			const uint64_t v1 = index[j];
+			const uint64_t v2 = index[( j + 1 ) % 3];
 
-			v1 = outputTris[i].index[j];
-			v2 = outputTris[i].index[( j + 1 ) % 3];
-			if ( v1 == v2 ) {
-				continue; // degenerate
-			}
 			if ( v1 > v2 ) {
-				edges[numEdges] = ( v1 << 16 ) | ( v2 << 1 );
+				edges.Append( ( v1 << 32 ) | ( v2 << 1 ) );
 			} else {
-				edges[numEdges] = ( v2 << 16 ) | ( v1 << 1 ) | 1;
+				edges.Append( ( v2 << 32 ) | ( v1 << 1 ) | 1 );
 			}
-			numEdges++;
 		}
 	}
 
-	qsort( edges, numEdges, sizeof( edges[0] ), EdgeSort );
+	std::sort( edges.begin(), edges.end() );
 
-	// force the last to make an edge if no matched to previous
-	edges[numEdges] = -1;
-
-	for ( i = 0; i < numEdges; i++ ) {
-		if ( ( edges[i] ^ edges[i + 1] ) == 1 ) {
+	for ( i = 0; i < edges.Num(); i++ ) {
+		if ( i + 1 < edges.Num() && ( edges[i] ^ edges[i + 1] ) == 1 ) {
 			// skip the next one, because we matched and
 			// removed both
 			i++;
 			continue;
 		}
+
 		// this is an unmatched edge, so we need to generate a sil plane
-		int v1, v2;
-		if ( edges[i] & 1 ) {
-			v2 = edges[i] >> 16;
-			v1 = ( edges[i] >> 1 ) & 0x7fff;
-		} else {
-			v1 = edges[i] >> 16;
-			v2 = ( edges[i] >> 1 ) & 0x7fff;
-		}
+		const int  higher = edges[i] >> 32;
+		const int  lower = ( edges[i] & 0xffffffff ) >> 1;
+		const bool reversed = ( edges[i] & 1 ) != 0;
 
 		if ( numSilEdges == MAX_SIL_EDGES ) {
 			common->Error( "numSilEdges == MAX_SIL_EDGES" );
 		}
-		silEdges[numSilEdges].index[0] = v1;
-		silEdges[numSilEdges].index[1] = v2;
+		silEdges[numSilEdges].index[0] = reversed ? lower : higher;
+		silEdges[numSilEdges].index[1] = reversed ? higher : lower;
 		numSilEdges++;
 	}
 }
@@ -526,11 +502,9 @@ Groups the silEdges into common planes
 =====================
 */
 void GenerateSilPlanes() {
-	numSilPlanes = 0;
-	silPlanes = (silPlane_t *)Mem_Alloc( sizeof( *silPlanes ) * numSilEdges );
+	silPlanes.Clear();
 
 	// identify the silPlanes
-	numSilPlanes = 0;
 	for ( int i = 0; i < numSilEdges; i++ ) {
 		if ( silEdges[i].index[0] == silEdges[i].index[1] ) {
 			continue; // degenerate
@@ -541,7 +515,7 @@ void GenerateSilPlanes() {
 
 		// search for an existing plane
 		int j;
-		for ( j = 0; j < numSilPlanes; j++ ) {
+		for ( j = 0; j < silPlanes.Num(); j++ ) {
 			float d = v1 * silPlanes[j].normal;
 			float d2 = v2 * silPlanes[j].normal;
 
@@ -553,14 +527,14 @@ void GenerateSilPlanes() {
 			}
 		}
 
-		if ( j == numSilPlanes ) {
+		if ( j == silPlanes.Num() ) {
 			// create a new silPlane
-			silPlanes[j].normal.Cross( v2, v1 );
-			silPlanes[j].normal.Normalize();
+			silPlane_t &silPlane = silPlanes.Alloc();
+			silPlane.normal.Cross( v2, v1 );
+			silPlane.normal.Normalize();
+			silPlane.edges = &silEdges[i];
+			silPlane.fragmentedQuads = nullptr;
 			silEdges[i].nextEdge = nullptr;
-			silPlanes[j].edges = &silEdges[i];
-			silPlanes[j].fragmentedQuads = nullptr;
-			numSilPlanes++;
 		}
 	}
 }
@@ -759,7 +733,7 @@ static void FragmentSilQuads() {
 	numSilQuads = 0;
 
 	// fragment overlapping edges
-	for ( int i = 0; i < numSilPlanes; i++ ) {
+	for ( int i = 0; i < silPlanes.Num(); i++ ) {
 		silPlane_t *sil = &silPlanes[i];
 
 		for ( shadowOptEdge_t *e1 = sil->edges; e1; e1 = e1->nextEdge ) {
@@ -789,13 +763,12 @@ static void EmitFragmentedSilQuads() {
 	int       i, j, k;
 	mapTri_t *mtri;
 
-	for ( i = 0; i < numSilPlanes; i++ ) {
+	for ( i = 0; i < silPlanes.Num(); i++ ) {
 		silPlane_t *sil = &silPlanes[i];
 
 		// prepare for optimizing the sil quads on each side of the sil plane
-		optimizeGroup_t groups[2];
-		memset( &groups, 0, sizeof( groups ) );
-		idPlane planes[2];
+		optimizeGroup_t groups[2] = { optimizeGroup_t(), optimizeGroup_t() };
+		idPlane         planes[2];
 		planes[0].Normal() = sil->normal;
 		planes[0][3] = 0;
 		planes[1] = -planes[0];
@@ -823,7 +796,7 @@ static void EmitFragmentedSilQuads() {
 				optimizeGroup_t *gr;
 				idVec3           v1, v2, normal;
 
-				mtri = (mapTri_t *)Mem_ClearedAlloc( sizeof( *mtri ) );
+				mtri = AllocTri();
 				mtri->v[0].xyz = uniqued[f1->nearV[0]];
 				mtri->v[1].xyz = uniqued[f1->nearV[1]];
 				mtri->v[2].xyz = uniqued[f1->farV[1]];
@@ -841,7 +814,7 @@ static void EmitFragmentedSilQuads() {
 				mtri->next = gr->triList;
 				gr->triList = mtri;
 
-				mtri = (mapTri_t *)Mem_ClearedAlloc( sizeof( *mtri ) );
+				mtri = AllocTri();
 				mtri->v[0].xyz = uniqued[f1->farV[0]];
 				mtri->v[1].xyz = uniqued[f1->nearV[0]];
 				mtri->v[2].xyz = uniqued[f1->farV[1]];
@@ -875,7 +848,7 @@ static void EmitFragmentedSilQuads() {
 	}
 
 	// we don't need the silPlane grouping anymore
-	Mem_Free( silPlanes );
+	silPlanes.Clear();
 }
 
 /*
@@ -1000,7 +973,7 @@ verts have been culled against individual frustums of point lights
 */
 optimizedShadow_t SuperOptimizeOccluders( idVec4 *verts, glIndex_t *indexes,
 	int numIndexes, idPlane projectionPlane, idVec3 projectionOrigin ) {
-	memset( &ret, 0, sizeof( ret ) );
+	ret = optimizedShadow_t();
 
 	// generate outputTris, removing fragments that are occluded by closer
 	// fragments
@@ -1148,7 +1121,7 @@ void CleanupOptimizedShadowTris( srfTriangles_t *tri ) {
 	glIndex_t *remap = (glIndex_t *)_alloca( sizeof( *remap ) * tri->numVerts );
 
 	for ( i = 0; i < tri->numIndexes; i++ ) {
-		if ( tri->indexes[i] > tri->numVerts || tri->indexes[i] < 0 ) {
+		if ( tri->indexes[i] >= tri->numVerts || tri->indexes[i] < 0 ) {
 			common->Error( "CleanupOptimizedShadowTris: index out of range" );
 		}
 	}
@@ -1223,9 +1196,7 @@ the data.
 */
 srfTriangles_t *CreateLightShadow(
 	optimizeGroup_t *shadowerGroups, const mapLight_t *light ) {
-	;
-
-	common->Printf( "----- CreateLightShadow %p -----\n", light );
+	common->Printf( "----- CreateLightShadow %s -----\n", light->name.c_str() );
 
 	// optimize all the groups
 	OptimizeGroupList( shadowerGroups );
@@ -1259,8 +1230,7 @@ srfTriangles_t *CreateLightShadow(
 	space.modelMatrix[10] = 1;
 	space.modelMatrix[15] = 1;
 
-	srfCullInfo_t cullInfo;
-	memset( &cullInfo, 0, sizeof( cullInfo ) );
+	srfCullInfo_t cullInfo = srfCullInfo_t();
 
 	// call the normal shadow creation, but with the superOptimize flag set,
 	// which will call back to SuperOptimizeOccluders after clipping the

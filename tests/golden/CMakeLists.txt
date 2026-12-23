@@ -69,6 +69,10 @@ endfunction()
 list( GET games 0 first_game )
 foreach( group cm console decl files gui map model sound )
 	sktech4_add_golden_test( ${group} ${first_game} )
+
+	# with no map loaded, nothing leaks
+	set_property( TEST golden-${group}-${first_game}
+		PROPERTY ENVIRONMENT_MODIFICATION ASAN_OPTIONS=set:detect_leaks=1 )
 endforeach()
 
 # what the game modules have a copy of each

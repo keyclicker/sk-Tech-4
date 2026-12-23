@@ -831,6 +831,8 @@ bool idAASBuild::BuildReachability(
 
 	startTime = Sys_Milliseconds();
 
+	Shutdown();
+
 	aasSettings = settings;
 
 	name = fileName;

@@ -48,56 +48,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define AAS_PLANE_NORMAL_EPSILON 0.00001f
 #define AAS_PLANE_DIST_EPSILON   0.01f
 
-idHashIndex *aas_vertexHash;
-idHashIndex *aas_edgeHash;
-idBounds     aas_vertexBounds;
-int          aas_vertexShift;
-
-/*
-================
-idAASBuild::SetupHash
-================
-*/
-void idAASBuild::SetupHash() {
-	aas_vertexHash = new idHashIndex( VERTEX_HASH_SIZE, 1024 );
-	aas_edgeHash = new idHashIndex( EDGE_HASH_SIZE, 1024 );
-}
-
-/*
-================
-idAASBuild::ShutdownHash
-================
-*/
-void idAASBuild::ShutdownHash() {
-	delete aas_vertexHash;
-	delete aas_edgeHash;
-}
-
 /*
 ================
 idAASBuild::ClearHash
 ================
 */
 void idAASBuild::ClearHash( const idBounds &bounds ) {
-	int   i;
-	float f, max;
-
-	aas_vertexHash->Clear();
-	aas_edgeHash->Clear();
-	aas_vertexBounds = bounds;
-
-	max = bounds[1].x - bounds[0].x;
-	f = bounds[1].y - bounds[0].y;
-	if ( f > max ) {
-		max = f;
-	}
-	aas_vertexShift = max / VERTEX_HASH_BOXSIZE;
-	for ( i = 0; ( 1 << i ) < aas_vertexShift; i++ ) {}
-	if ( i == 0 ) {
-		aas_vertexShift = 1;
-	} else {
-		aas_vertexShift = i;
-	}
+	vertexHash.Clear( VERTEX_HASH_SIZE, 1024 );
+	edgeHash.Clear( EDGE_HASH_SIZE, 1024 );
+	vertexBounds = bounds;
 }
 
 /*
@@ -108,8 +67,8 @@ idAASBuild::HashVec
 ID_INLINE int idAASBuild::HashVec( const idVec3 &vec ) {
 	int x, y;
 
-	x = ( ( (int)( vec[0] - aas_vertexBounds[0].x + 0.5 ) ) + 2 ) >> 2;
-	y = ( ( (int)( vec[1] - aas_vertexBounds[0].y + 0.5 ) ) + 2 ) >> 2;
+	x = ( ( (int)( vec[0] - vertexBounds[0].x + 0.5 ) ) + 2 ) >> 2;
+	y = ( ( (int)( vec[1] - vertexBounds[0].y + 0.5 ) ) + 2 ) >> 2;
 	return ( x + y * VERTEX_HASH_BOXSIZE ) & ( VERTEX_HASH_SIZE - 1 );
 }
 
@@ -132,8 +91,8 @@ bool idAASBuild::GetVertex( const idVec3 &v, int *vertexNum ) {
 
 	hashKey = idAASBuild::HashVec( vert );
 
-	for ( vn = aas_vertexHash->First( hashKey ); vn >= 0;
-		vn = aas_vertexHash->Next( vn ) ) {
+	for ( vn = vertexHash.First( hashKey ); vn >= 0;
+		vn = vertexHash.Next( vn ) ) {
 		p = &file->vertices[vn];
 		// first compare z-axis because hash is based on x-y plane
 		if ( idMath::Fabs( vert.z - p->z ) < VERTEX_EPSILON
@@ -145,7 +104,7 @@ bool idAASBuild::GetVertex( const idVec3 &v, int *vertexNum ) {
 	}
 
 	*vertexNum = file->vertices.Num();
-	aas_vertexHash->Add( hashKey, file->vertices.Num() );
+	vertexHash.Add( hashKey, file->vertices.Num() );
 	file->vertices.Append( vert );
 
 	return false;
@@ -174,11 +133,10 @@ bool idAASBuild::GetEdge(
 		*edgeNum = 0;
 		return true;
 	}
-	hashKey = aas_edgeHash->GenerateKey( v1num, v2num );
+	hashKey = edgeHash.GenerateKey( v1num, v2num );
 	// if both vertexes where already stored
 	if ( found ) {
-		for ( e = aas_edgeHash->First( hashKey ); e >= 0;
-			e = aas_edgeHash->Next( e ) ) {
+		for ( e = edgeHash.First( hashKey ); e >= 0; e = edgeHash.Next( e ) ) {
 			vertexNum = file->edges[e].vertexNum;
 			if ( vertexNum[0] == v2num ) {
 				if ( vertexNum[1] == v1num ) {
@@ -200,7 +158,7 @@ bool idAASBuild::GetEdge(
 	}
 
 	*edgeNum = file->edges.Num();
-	aas_edgeHash->Add( hashKey, file->edges.Num() );
+	edgeHash.Add( hashKey, file->edges.Num() );
 
 	edge.vertexNum[0] = v1num;
 	edge.vertexNum[1] = v2num;
@@ -463,45 +421,25 @@ idAASBuild::StoreFile
 ================
 */
 bool idAASBuild::StoreFile( const idBrushBSP &bsp ) {
-	aasEdge_t edge;
-	aasFace_t face;
-	aasArea_t area;
-	aasNode_t node;
-
 	common->Printf( "[Store AAS]\n" );
 
-	SetupHash();
 	ClearHash( bsp.GetTreeBounds() );
 
 	file = new idAASFileLocal();
 
-	file->Clear();
-
 	SetSizeEstimate( bsp, file );
 
-	// the first edge is a dummy
-	memset( &edge, 0, sizeof( edge ) );
-	file->edges.Append( edge );
-
-	// the first face is a dummy
-	memset( &face, 0, sizeof( face ) );
-	file->faces.Append( face );
-
-	// the first area is a dummy
-	memset( &area, 0, sizeof( area ) );
-	file->areas.Append( area );
-
-	// the first node is a dummy
-	memset( &node, 0, sizeof( node ) );
-	file->nodes.Append( node );
+	// the first of each is a dummy
+	file->edges.Append( aasEdge_t() );
+	file->faces.Append( aasFace_t() );
+	file->areas.Append( aasArea_t() );
+	file->nodes.Append( aasNode_t() );
 
 	// store the tree
 	StoreTree_r( bsp.GetRootNode() );
 
 	// calculate area bounds and a reachable point in the area
 	file->FinishAreas();
-
-	ShutdownHash();
 
 	common->Printf( "\r%6d areas\n", file->areas.Num() );
 

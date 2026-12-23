@@ -43,13 +43,18 @@ These have callers in the game or the engine.
 
 ## Engine and tools
 
-- `tools/compilers/aas/AASFile_optimize.cpp:68`, `:71`: the first edge and
-  the first face of an `.aas` are whatever was in memory. The golden test
-  leaves those two lines out.
 - `cm/CollisionModel_trace.cpp` `TraceThroughModel`: a rotation is meant to
   go through the BSP tree in short straight steps, but the division for
   their number is upside down: it is always one step from start to end, and
   a wide rotation misses what is off that line. **Pinned**
+- `tools/compilers/dmap/tritjunction.cpp` `HashStaticModels`: the world is
+  joined with every third vertex of a static model, not with all.
+  **Pinned**: maps would come out different.
+- `tools/compilers/dmap/usurface.cpp` `TexVecForTri` takes the offset of the
+  second texture vector along the first one. Triangles of a patch that could
+  be one group are two. **Pinned** as above.
+- `tools/compilers/aas/AASReach.cpp`: a jump out of the water has the edge of
+  the floor below. **Pinned** as above.
 - `renderer/Image_init.cpp:735`: the fog image converts up to 366 to a
   byte, undefined.
 - `renderer/gl/draw_arb2.cpp:103` `RB_ARB2_DrawInteraction`: a light material
