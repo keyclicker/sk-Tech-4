@@ -31,7 +31,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "../../idlib/precompiled.h"
 #pragma hdrstop
 
-#include "../tr_local.h"
+#include "gl_local.h"
 #include "simplex.h"	// line font definition
 
 #define MAX_DEBUG_LINES			16384

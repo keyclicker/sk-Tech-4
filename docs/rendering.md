@@ -81,11 +81,15 @@ public:
 	// Window and device. Init fills glConfig.
 	virtual bool	Init( const glimpParms_t &parms ) = 0;
 	virtual void	Shutdown() = 0;
+	virtual bool	SetScreenParms( const glimpParms_t &parms ) = 0;
 	virtual void	Resize( int width, int height ) = 0;
 
 	// RC_* commands, in order. Presents on RC_SWAP_BUFFERS.
 	virtual void	ExecuteCommands( const emptyCommand_t *commands ) = 0;
 	virtual void	Finish() = 0;
+
+	// gfxInfo, what only this API has
+	virtual void	PrintInfo() const = 0;
 
 	// Images
 	virtual idBackendImage *	AllocImage( const imageDesc_t &desc,
@@ -194,14 +198,16 @@ Extension strings and flags move to a static struct in `renderer/gl/`.
 ### 2.6 `r_backend`, init, `vid_restart`
 
 ```
-r_backend   "gl" | "webgpu"   CVAR_ARCHIVE | CVAR_INIT
+r_backend   "gl" | "webgpu"   CVAR_INIT
 ```
 
 Default: `gl` natively until 1.13 matches, `webgpu` on the web, where it
 is the only one built. CMake: `RENDERER_GL`, `RENDERER_WEBGPU`.
 
 `CVAR_INIT`: a window made for GL can't become a WebGPU one, and
-restarting the program is cheap.
+restarting the program is cheap. It is not archived: a config file can't
+set a `CVAR_INIT` either. It has the value `gl` alone until W1, which
+also adds the CMake options.
 
 | Step | Shared | Backend |
 |---|---|---|

@@ -30,6 +30,7 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "tr_local.h"
+#include "gl/gl_local.h"
 
 /*
 PROBLEM: compressed textures may break the zero clamp rule!
@@ -161,7 +162,7 @@ void idImage::UploadCompressedNormalMap( int width, int height, const byte *rgba
 		}
 	}
 
-	if ( glConfig.sharedTexturePaletteAvailable ) {
+	if ( glCaps.sharedTexturePaletteAvailable ) {
 		qglTexImage2D( GL_TEXTURE_2D,
 					mipLevel,
 					GL_COLOR_INDEX8_EXT,
@@ -270,7 +271,7 @@ GLenum idImage::SelectInternalFormat( const byte **dataPtrs, int numDataPtrs, in
 
 	// catch normal maps first
 	if ( minimumDepth == TD_BUMP ) {
-		if ( globalImages->image_useCompression.GetBool() && globalImages->image_useNormalCompression.GetInteger() == 1 && glConfig.sharedTexturePaletteAvailable ) {
+		if ( globalImages->image_useCompression.GetBool() && globalImages->image_useNormalCompression.GetInteger() == 1 && glCaps.sharedTexturePaletteAvailable ) {
 			// image_useNormalCompression should only be set to 1 on nv_10 and nv_20 paths
 			return GL_COLOR_INDEX8_EXT;
 		} else if ( globalImages->image_useCompression.GetBool() && globalImages->image_useNormalCompression.GetInteger() && glConfig.textureCompressionAvailable ) {
@@ -386,7 +387,7 @@ void idImage::SetImageFilterAndRepeat() const {
 		common->FatalError( "R_CreateImage: bad texture filter" );
 	}
 
-	if ( glConfig.anisotropicAvailable ) {
+	if ( glCaps.anisotropicAvailable ) {
 		// only do aniso filtering on mip mapped images
 		if ( filter == TF_DEFAULT ) {
 			qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, globalImages->textureAnisotropy );
@@ -394,7 +395,7 @@ void idImage::SetImageFilterAndRepeat() const {
 			qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, 1 );
 		}
 	}
-	if ( glConfig.textureLODBiasAvailable ) {
+	if ( glCaps.textureLODBiasAvailable ) {
 		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_LOD_BIAS_EXT, globalImages->textureLODBias );
 	}
 
@@ -883,10 +884,6 @@ void idImage::GenerateCubeImage( const byte *pic[6], int size,
 	// an image match from a shader before OpenGL starts would miss
 	// the generated texture
 	if ( !glConfig.isInitialized ) {
-		return;
-	}
-
-	if ( ! glConfig.cubeMapAvailable ) {
 		return;
 	}
 
@@ -1417,7 +1414,7 @@ bool idImage::CheckPrecompressedImage( bool fullLoad ) {
 
 	// if we don't support color index textures, we must load the full image
 	// should we just expand the 256 color image to 32 bit for upload?
-	if ( ddspf_dwFlags & DDSF_ID_INDEXCOLOR && !glConfig.sharedTexturePaletteAvailable ) {
+	if ( ddspf_dwFlags & DDSF_ID_INDEXCOLOR && !glCaps.sharedTexturePaletteAvailable ) {
 		R_StaticFree( data );
 		return false;
 	}
@@ -1741,7 +1738,7 @@ void idImage::Bind() {
 	tmu_t			*tmu = &backEnd.glState.tmu[backEnd.glState.currenttmu];
 
 	// enable or disable apropriate texture modes
-	if ( tmu->textureType != type && ( backEnd.glState.currenttmu <	glConfig.maxTextureUnits ) ) {
+	if ( tmu->textureType != type && ( backEnd.glState.currenttmu <	glCaps.maxTextureUnits ) ) {
 		if ( tmu->textureType == TT_CUBIC ) {
 			qglDisable( GL_TEXTURE_CUBE_MAP_EXT );
 		} else if ( tmu->textureType == TT_3D ) {

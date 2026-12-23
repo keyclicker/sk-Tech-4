@@ -29,6 +29,7 @@ If you have questions concerning this license or the applicable additional terms
 #ifndef __TR_LOCAL_H__
 #define __TR_LOCAL_H__
 
+#include "RenderBackend.h"
 #include "Image.h"
 #include "MegaTexture.h"
 
@@ -478,9 +479,9 @@ typedef enum {
 						// of forced list submission before syncs
 } renderCommand_t;
 
-typedef struct {
+struct emptyCommand_t {
 	renderCommand_t		commandId, *next;
-} emptyCommand_t;
+};
 
 typedef struct {
 	renderCommand_t		commandId, *next;
@@ -831,6 +832,7 @@ extern idCVar r_flareSize;				// scale the flare deforms from the material def
 extern idCVar r_gamma;					// changes gamma tables
 extern idCVar r_brightness;				// changes gamma tables
 
+extern idCVar r_backend;				// graphics API
 extern idCVar r_renderer;				// arb2
 
 extern idCVar r_checkBounds;			// compare all surface bounds with precalculated ones
@@ -1032,14 +1034,11 @@ const int GLS_ATEST_BITS						= 0x70000000;
 const int GLS_DEFAULT							= GLS_DEPTHFUNC_ALWAYS;
 
 void R_Init( void );
-void R_InitOpenGL( void );
 
 void R_DoneFreeType( void );
 
 void R_ScreenShot_f( const idCmdArgs &args );
 void R_StencilShot( void );
-
-bool R_CheckExtension( const char *name );
 
 
 /*
@@ -1049,15 +1048,6 @@ IMPLEMENTATION SPECIFIC FUNCTIONS
 
 ====================================================================
 */
-
-typedef struct {
-	int			width;
-	int			height;
-	bool		fullScreen;
-	bool		stereo;
-	int			displayHz;
-	int			multiSamples;
-} glimpParms_t;
 
 bool		GLimp_Init( glimpParms_t parms );
 // Opens the window and sets glConfig.vidWidth and vidHeight to its size in
@@ -1271,7 +1261,7 @@ DRAW_*
 ============================================================
 */
 
-void	R_ARB2_Init( void );
+void	R_InitGammaCorrection( void );
 void	RB_ARB2_CorrectGamma( void );
 void	RB_ARB2_DrawInteractions( void );
 void	R_ReloadARBPrograms_f( const idCmdArgs &args );
@@ -1575,8 +1565,6 @@ void RB_SetGL2D( void );
 void RB_LogComment( const char *comment, ... ) id_attribute((format(printf,1,2)));
 
 void RB_ShowImages( void );
-
-void RB_ExecuteBackEndCommands( const emptyCommand_t *cmds );
 
 
 /*

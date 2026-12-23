@@ -37,11 +37,13 @@ If you have questions concerning this license or the applicable additional terms
 
 glconfig_t	glConfig;
 
+idRenderBackend *	backend;
+
 static void GfxInfo_f( void );
 
+static const char *r_backendArgs[] = { "gl", NULL };
 const char *r_rendererArgs[] = { "best", "arb2", NULL };
 
-idCVar r_inhibitFragmentProgram( "r_inhibitFragmentProgram", "0", CVAR_RENDERER | CVAR_BOOL, "ignore the fragment program extension" );
 idCVar r_useLightPortalFlow( "r_useLightPortalFlow", "1", CVAR_RENDERER | CVAR_BOOL, "use a more precise area reference determination" );
 idCVar r_multiSamples( "r_multiSamples", "0", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_INTEGER, "number of antialiasing samples" );
 idCVar r_mode( "r_mode", "-2", CVAR_ARCHIVE | CVAR_RENDERER | CVAR_INTEGER, "video mode number, -1 = r_customWidth and r_customHeight, -2 = the desktop's" );
@@ -79,6 +81,8 @@ idCVar r_swapInterval( "r_swapInterval", "0", CVAR_RENDERER | CVAR_ARCHIVE | CVA
 idCVar r_gamma( "r_gamma", "1", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_FLOAT, "changes gamma tables", 0.5f, 3.0f );
 idCVar r_brightness( "r_brightness", "1", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_FLOAT, "changes gamma tables", 0.5f, 2.0f );
 
+// not archived: a CVAR_INIT in a config file is write protected there
+idCVar r_backend( "r_backend", r_backendArgs[0], CVAR_RENDERER | CVAR_INIT, "graphics API", r_backendArgs, idCmdSystem::ArgCompletion_String<r_backendArgs> );
 idCVar r_renderer( "r_renderer", "best", CVAR_RENDERER | CVAR_ARCHIVE, "hardware specific renderer path to use", r_rendererArgs, idCmdSystem::ArgCompletion_String<r_rendererArgs> );
 
 idCVar r_jitter( "r_jitter", "0", CVAR_RENDERER | CVAR_BOOL, "randomly subpixel jitter the projection matrix" );
@@ -214,157 +218,6 @@ idCVar r_materialOverride( "r_materialOverride", "", CVAR_RENDERER, "overrides a
 idCVar r_debugRenderToTexture( "r_debugRenderToTexture", "0", CVAR_RENDERER | CVAR_INTEGER, "" );
 
 /*
-=================
-R_CheckExtension
-=================
-*/
-bool R_CheckExtension( const char *name ) {
-	if ( !strstr( glConfig.extensions_string, name ) ) {
-		common->Printf( "X..%s not found\n", name );
-		return false;
-	}
-
-	common->Printf( "...using %s\n", name );
-	return true;
-}
-
-/*
-==================
-R_CheckPortableExtensions
-
-==================
-*/
-static void R_CheckPortableExtensions( void ) {
-	glConfig.glVersion = atof( glConfig.version_string );
-
-	// GL_ARB_multitexture
-	glConfig.multitextureAvailable = R_CheckExtension( "GL_ARB_multitexture" );
-	if ( glConfig.multitextureAvailable ) {
-		QGL_LoadExtension( qglMultiTexCoord2fARB, "glMultiTexCoord2fARB" );
-		QGL_LoadExtension( qglMultiTexCoord2fvARB, "glMultiTexCoord2fvARB" );
-		QGL_LoadExtension( qglActiveTextureARB, "glActiveTextureARB" );
-		QGL_LoadExtension( qglClientActiveTextureARB, "glClientActiveTextureARB" );
-		qglGetIntegerv( GL_MAX_TEXTURE_UNITS_ARB, (GLint *)&glConfig.maxTextureUnits );
-		if ( glConfig.maxTextureUnits > MAX_MULTITEXTURE_UNITS ) {
-			glConfig.maxTextureUnits = MAX_MULTITEXTURE_UNITS;
-		}
-		if ( glConfig.maxTextureUnits < 2 ) {
-			glConfig.multitextureAvailable = false;	// shouldn't ever happen
-		}
-		qglGetIntegerv( GL_MAX_TEXTURE_COORDS_ARB, (GLint *)&glConfig.maxTextureCoords );
-		qglGetIntegerv( GL_MAX_TEXTURE_IMAGE_UNITS_ARB, (GLint *)&glConfig.maxTextureImageUnits );
-	}
-
-	// GL_ARB_texture_env_combine
-	glConfig.textureEnvCombineAvailable = R_CheckExtension( "GL_ARB_texture_env_combine" );
-
-	// GL_ARB_texture_cube_map
-	glConfig.cubeMapAvailable = R_CheckExtension( "GL_ARB_texture_cube_map" );
-
-	// GL_ARB_texture_env_dot3
-	glConfig.envDot3Available = R_CheckExtension( "GL_ARB_texture_env_dot3" );
-
-	// GL_ARB_texture_env_add
-	glConfig.textureEnvAddAvailable = R_CheckExtension( "GL_ARB_texture_env_add" );
-
-	// GL_ARB_texture_non_power_of_two
-	glConfig.textureNonPowerOfTwoAvailable = R_CheckExtension( "GL_ARB_texture_non_power_of_two" );
-
-	// GL_ARB_texture_compression + GL_S3_s3tc
-	// DRI drivers may have GL_ARB_texture_compression but no GL_EXT_texture_compression_s3tc
-	if ( R_CheckExtension( "GL_ARB_texture_compression" ) && R_CheckExtension( "GL_EXT_texture_compression_s3tc" ) ) {
-		glConfig.textureCompressionAvailable = true;
-		QGL_LoadExtension( qglCompressedTexImage2DARB, "glCompressedTexImage2DARB" );
-		QGL_LoadExtension( qglGetCompressedTexImageARB, "glGetCompressedTexImageARB" );
-	} else {
-		glConfig.textureCompressionAvailable = false;
-	}
-
-	// GL_EXT_texture_filter_anisotropic
-	glConfig.anisotropicAvailable = R_CheckExtension( "GL_EXT_texture_filter_anisotropic" );
-	if ( glConfig.anisotropicAvailable ) {
-		qglGetFloatv( GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &glConfig.maxTextureAnisotropy );
-		common->Printf( "   maxTextureAnisotropy: %f\n", glConfig.maxTextureAnisotropy );
-	} else {
-		glConfig.maxTextureAnisotropy = 1;
-	}
-
-	// GL_EXT_texture_lod_bias
-	// The actual extension is broken as specificed, storing the state in the texture unit instead
-	// of the texture object.  The behavior in GL 1.4 is the behavior we use.
-	if ( glConfig.glVersion >= 1.4 || R_CheckExtension( "GL_EXT_texture_lod" ) ) {
-		common->Printf( "...using %s\n", "GL_1.4_texture_lod_bias" );
-		glConfig.textureLODBiasAvailable = true;
-	} else {
-		common->Printf( "X..%s not found\n", "GL_1.4_texture_lod_bias" );
-		glConfig.textureLODBiasAvailable = false;
-	}
-
-	// GL_EXT_shared_texture_palette
-	glConfig.sharedTexturePaletteAvailable = R_CheckExtension( "GL_EXT_shared_texture_palette" );
-	if ( glConfig.sharedTexturePaletteAvailable ) {
-		QGL_LoadExtension( qglColorTableEXT, "glColorTableEXT" );
-	}
-
-	// GL_EXT_texture3D (not currently used for anything)
-	glConfig.texture3DAvailable = R_CheckExtension( "GL_EXT_texture3D" );
-	if ( glConfig.texture3DAvailable ) {
-		QGL_LoadExtension( qglTexImage3D, "glTexImage3D" );
-	}
-
-	// ARB_vertex_buffer_object
-	glConfig.ARBVertexBufferObjectAvailable = R_CheckExtension( "GL_ARB_vertex_buffer_object" );
-	if(glConfig.ARBVertexBufferObjectAvailable) {
-		QGL_LoadExtension( qglBindBufferARB, "glBindBufferARB" );
-		QGL_LoadExtension( qglDeleteBuffersARB, "glDeleteBuffersARB" );
-		QGL_LoadExtension( qglGenBuffersARB, "glGenBuffersARB" );
-		QGL_LoadExtension( qglBufferDataARB, "glBufferDataARB" );
-		QGL_LoadExtension( qglBufferSubDataARB, "glBufferSubDataARB" );
-	}
-
-	// ARB_vertex_program
-	glConfig.ARBVertexProgramAvailable = R_CheckExtension( "GL_ARB_vertex_program" );
-	if (glConfig.ARBVertexProgramAvailable) {
-		QGL_LoadExtension( qglVertexAttribPointerARB, "glVertexAttribPointerARB" );
-		QGL_LoadExtension( qglEnableVertexAttribArrayARB, "glEnableVertexAttribArrayARB" );
-		QGL_LoadExtension( qglDisableVertexAttribArrayARB, "glDisableVertexAttribArrayARB" );
-		QGL_LoadExtension( qglProgramStringARB, "glProgramStringARB" );
-		QGL_LoadExtension( qglBindProgramARB, "glBindProgramARB" );
-		QGL_LoadExtension( qglGenProgramsARB, "glGenProgramsARB" );
-		QGL_LoadExtension( qglProgramEnvParameter4fvARB, "glProgramEnvParameter4fvARB" );
-		QGL_LoadExtension( qglProgramLocalParameter4fvARB, "glProgramLocalParameter4fvARB" );
-	}
-
-	// ARB_fragment_program
-	if ( r_inhibitFragmentProgram.GetBool() ) {
-		glConfig.ARBFragmentProgramAvailable = false;
-	} else {
-		glConfig.ARBFragmentProgramAvailable = R_CheckExtension( "GL_ARB_fragment_program" );
-		if (glConfig.ARBFragmentProgramAvailable) {
-			// these are the same as ARB_vertex_program
-			QGL_LoadExtension( qglProgramStringARB, "glProgramStringARB" );
-			QGL_LoadExtension( qglBindProgramARB, "glBindProgramARB" );
-			QGL_LoadExtension( qglProgramEnvParameter4fvARB, "glProgramEnvParameter4fvARB" );
-			QGL_LoadExtension( qglProgramLocalParameter4fvARB, "glProgramLocalParameter4fvARB" );
-		}
-	}
-
-	// check for minimum set
-	if ( !glConfig.multitextureAvailable || !glConfig.textureEnvCombineAvailable || !glConfig.cubeMapAvailable
-		|| !glConfig.envDot3Available ) {
-			common->Error( "%s", common->GetLanguageDict()->GetString( "#str_06780" ) );
-	}
-
- 	// GL_EXT_depth_bounds_test
- 	glConfig.depthBoundsTestAvailable = R_CheckExtension( "EXT_depth_bounds_test" );
- 	if ( glConfig.depthBoundsTestAvailable ) {
- 		QGL_LoadExtension( qglDepthBoundsEXT, "glDepthBoundsEXT" );
- 	}
-
-}
-
-
-/*
 ====================
 R_GetModeInfo
 
@@ -427,38 +280,31 @@ static bool R_GetModeInfo( int *width, int *height, int mode ) {
 
 /*
 ==================
-R_InitOpenGL
+R_InitBackend
 
-This function is responsible for initializing a valid OpenGL subsystem
-for rendering.  This is done by calling the system specific GLimp_Init,
-which gives us a working OGL subsystem, then setting all necessary openGL
-state, including images, vertex programs, and display lists.
-
-Changes to the vertex cache size or smp state require a vid_restart.
+Opens the window with the backend's device in it, then sets up everything
+that depends on the device: vertex and fragment programs, the vertex cache
+and the frame data. Images are up to the caller.
 
 If glConfig.isInitialized is false, no rendering can take place, but
 all renderSystem functions will still operate properly, notably the material
 and model information functions.
 ==================
 */
-void R_InitOpenGL( void ) {
-	GLint			temp;
+static void R_InitBackend( void ) {
 	glimpParms_t	parms;
 	int				i;
 
-	common->Printf( "----- R_InitOpenGL -----\n" );
+	common->Printf( "----- R_InitBackend -----\n" );
 
 	if ( glConfig.isInitialized ) {
-		common->FatalError( "R_InitOpenGL called while active" );
+		common->FatalError( "R_InitBackend called while active" );
 	}
 
 	// in case we had an error while doing a tiled rendering
 	tr.viewportOffset[0] = 0;
 	tr.viewportOffset[1] = 0;
 
-	//
-	// initialize OS specific portions of the renderSystem
-	//
 	for ( i = 0 ; i < 2 ; i++ ) {
 		// set the parameters we are trying
 		R_GetModeInfo( &parms.width, &parms.height, r_mode.GetInteger() );
@@ -468,13 +314,13 @@ void R_InitOpenGL( void ) {
 		parms.multiSamples = r_multiSamples.GetInteger();
 		parms.stereo = false;
 
-		if ( GLimp_Init( parms ) && QGL_Init() ) {
+		if ( backend->Init( parms ) ) {
 			// it worked
 			break;
 		}
 
 		if ( i == 1 ) {
-			common->FatalError( "Unable to initialize OpenGL" );
+			common->FatalError( "Unable to initialize the %s backend", r_backend.GetString() );
 		}
 
 		// if we failed, set everything back to "safe mode"
@@ -485,33 +331,13 @@ void R_InitOpenGL( void ) {
 		r_multiSamples.SetInteger( 0 );
 	}
 
+	glConfig.isInitialized = true;
+
 	// input and sound systems need to be tied to the new window
 	Sys_InitInput();
 	soundSystem->InitHW();
 
-	// get our config strings
-	glConfig.vendor_string = (const char *)qglGetString(GL_VENDOR);
-	glConfig.renderer_string = (const char *)qglGetString(GL_RENDERER);
-	glConfig.version_string = (const char *)qglGetString(GL_VERSION);
-	glConfig.extensions_string = (const char *)qglGetString(GL_EXTENSIONS);
-
-	// OpenGL driver constants
-	qglGetIntegerv( GL_MAX_TEXTURE_SIZE, &temp );
-	glConfig.maxTextureSize = temp;
-
-	// stubbed or broken drivers may have reported 0...
-	if ( glConfig.maxTextureSize <= 0 ) {
-		glConfig.maxTextureSize = 256;
-	}
-
-	glConfig.isInitialized = true;
-
-	// recheck all the extensions (FIXME: this might be dangerous)
-	R_CheckPortableExtensions();
-
 	// parse our vertex and fragment programs
-	R_ARB2_Init();
-
 	cmdSystem->AddCommand( "reloadARBprograms", R_ReloadARBPrograms_f, CMD_FL_RENDERER, "reloads ARB programs" );
 	R_ReloadARBPrograms_f( idCmdArgs() );
 
@@ -528,48 +354,15 @@ void R_InitOpenGL( void ) {
 
 /*
 ==================
-GL_CheckErrors
+R_ShutdownBackend
 ==================
 */
-void GL_CheckErrors( void ) {
-    int		err;
-    char	s[64];
-	int		i;
-
-	// check for up to 10 errors pending
-	for ( i = 0 ; i < 10 ; i++ ) {
-		err = qglGetError();
-		if ( err == GL_NO_ERROR ) {
-			return;
-		}
-		switch( err ) {
-			case GL_INVALID_ENUM:
-				strcpy( s, "GL_INVALID_ENUM" );
-				break;
-			case GL_INVALID_VALUE:
-				strcpy( s, "GL_INVALID_VALUE" );
-				break;
-			case GL_INVALID_OPERATION:
-				strcpy( s, "GL_INVALID_OPERATION" );
-				break;
-			case GL_STACK_OVERFLOW:
-				strcpy( s, "GL_STACK_OVERFLOW" );
-				break;
-			case GL_STACK_UNDERFLOW:
-				strcpy( s, "GL_STACK_UNDERFLOW" );
-				break;
-			case GL_OUT_OF_MEMORY:
-				strcpy( s, "GL_OUT_OF_MEMORY" );
-				break;
-			default:
-				idStr::snPrintf( s, sizeof(s), "%i", err);
-				break;
-		}
-
-		if ( !r_ignoreGLErrors.GetBool() ) {
-			common->Printf( "GL_CheckErrors: %s\n", s );
-		}
+static void R_ShutdownBackend( void ) {
+	// none yet after an early fatal error
+	if ( backend ) {
+		backend->Shutdown();
 	}
+	glConfig.isInitialized = false;
 }
 
 /*
@@ -863,7 +656,7 @@ R_RenderingFPS
 ================
 */
 static float R_RenderingFPS( const renderView_t *renderView ) {
-	qglFinish();
+	backend->Finish();
 
 	int		start = Sys_Milliseconds();
 	static const int SAMPLE_MSEC = 1000;
@@ -875,7 +668,7 @@ static float R_RenderingFPS( const renderView_t *renderView ) {
 		renderSystem->BeginFrame( glConfig.vidWidth, glConfig.vidHeight );
 		tr.primaryWorld->RenderScene( renderView );
 		renderSystem->EndFrame( NULL, NULL );
-		qglFinish();
+		backend->Finish();
 		count++;
 		end = Sys_Milliseconds();
 		if ( end - start > SAMPLE_MSEC ) {
@@ -1546,17 +1339,11 @@ void GfxInfo_f( const idCmdArgs &args ) {
 		"fullscreen"
 	};
 
-	common->Printf( "\nGL_VENDOR: %s\n", glConfig.vendor_string );
-	common->Printf( "GL_RENDERER: %s\n", glConfig.renderer_string );
-	common->Printf( "GL_VERSION: %s\n", glConfig.version_string );
-	common->Printf( "GL_EXTENSIONS: %s\n", glConfig.extensions_string );
-	if ( glConfig.wgl_extensions_string ) {
-		common->Printf( "WGL_EXTENSIONS: %s\n", glConfig.wgl_extensions_string );
-	}
-	common->Printf( "GL_MAX_TEXTURE_SIZE: %d\n", glConfig.maxTextureSize );
-	common->Printf( "GL_MAX_TEXTURE_UNITS_ARB: %d\n", glConfig.maxTextureUnits );
-	common->Printf( "GL_MAX_TEXTURE_COORDS_ARB: %d\n", glConfig.maxTextureCoords );
-	common->Printf( "GL_MAX_TEXTURE_IMAGE_UNITS_ARB: %d\n", glConfig.maxTextureImageUnits );
+	common->Printf( "\nBACKEND: %s\n", r_backend.GetString() );
+	common->Printf( "VENDOR: %s\n", glConfig.vendor_string );
+	common->Printf( "RENDERER: %s\n", glConfig.renderer_string );
+	common->Printf( "VERSION: %s\n", glConfig.version_string );
+	common->Printf( "MAX_TEXTURE_SIZE: %d\n", glConfig.maxTextureSize );
 	common->Printf( "\nPIXELFORMAT: color(%d-bits) Z(%d-bit) stencil(%d-bits)\n", glConfig.colorBits, glConfig.depthBits, glConfig.stencilBits );
 	common->Printf( "MODE: %d, %d x %d %s hz:", r_mode.GetInteger(), glConfig.vidWidth, glConfig.vidHeight, fsstrings[r_fullscreen.GetBool()] );
 
@@ -1571,11 +1358,7 @@ void GfxInfo_f( const idCmdArgs &args ) {
 
 	common->Printf( "-------\n" );
 
-	if ( r_finish.GetBool() ) {
-		common->Printf( "Forcing glFinish\n" );
-	} else {
-		common->Printf( "glFinish not forced\n" );
-	}
+	backend->PrintInfo();
 
 	if ( vertexCache.IsFast() ) {
 		common->Printf( "Vertex cache is fast\n" );
@@ -1590,9 +1373,7 @@ R_VidRestart_f
 =================
 */
 void R_VidRestart_f( const idCmdArgs &args ) {
-	int	err;
-
-	// if OpenGL isn't started, do nothing
+	// if the backend isn't started, do nothing
 	if ( !glConfig.isInitialized ) {
 		return;
 	}
@@ -1634,16 +1415,14 @@ void R_VidRestart_f( const idCmdArgs &args ) {
 		Sys_ShutdownInput();
 		globalImages->PurgeAllImages();
 		// free the context and close the window
-		QGL_Shutdown();
-		GLimp_Shutdown();
-		glConfig.isInitialized = false;
+		R_ShutdownBackend();
 
 		// create the new context and vertex cache
 		bool latch = cvarSystem->GetCVarBool( "r_fullscreen" );
 		if ( forceWindow ) {
 			cvarSystem->SetCVarBool( "r_fullscreen", false );
 		}
-		R_InitOpenGL();
+		R_InitBackend();
 		cvarSystem->SetCVarBool( "r_fullscreen", latch );
 
 		// regenerate all images
@@ -1655,7 +1434,7 @@ void R_VidRestart_f( const idCmdArgs &args ) {
 		parms.displayHz = r_displayRefresh.GetInteger();
 		parms.multiSamples = r_multiSamples.GetInteger();
 		parms.stereo = false;
-		GLimp_SetScreenParms( parms );
+		backend->SetScreenParms( parms );
 	}
 
 
@@ -1668,10 +1447,7 @@ void R_VidRestart_f( const idCmdArgs &args ) {
 	R_RegenerateWorld_f( idCmdArgs() );
 
 	// check for problems
-	err = qglGetError();
-	if ( err != GL_NO_ERROR ) {
-		common->Printf( "glGetError() = 0x%x\n", err );
-	}
+	backend->Finish();
 
 	// start sound playing again
 	soundSystem->SetMute( false );
@@ -1850,6 +1626,9 @@ void idRenderSystemLocal::Init( void ) {
 
 	memset( &backEnd, 0, sizeof( backEnd ) );
 
+	// every value of r_backend has its backend here
+	backend = R_GetBackendGL();
+
 	R_InitCvars();
 
 	R_InitCommands();
@@ -1961,16 +1740,12 @@ idRenderSystemLocal::InitOpenGL
 void idRenderSystemLocal::InitOpenGL( void ) {
 	// if OpenGL isn't started, start it now
 	if ( !glConfig.isInitialized ) {
-		int	err;
-
-		R_InitOpenGL();
+		R_InitBackend();
 
 		globalImages->ReloadAllImages();
 
-		err = qglGetError();
-		if ( err != GL_NO_ERROR ) {
-			common->Printf( "glGetError() = 0x%x\n", err );
-		}
+		// check for problems
+		backend->Finish();
 	}
 }
 
@@ -1982,9 +1757,7 @@ idRenderSystemLocal::ShutdownOpenGL
 void idRenderSystemLocal::ShutdownOpenGL( void ) {
 	// free the context and close the window
 	R_ShutdownFrameData();
-	QGL_Shutdown();
-	GLimp_Shutdown();
-	glConfig.isInitialized = false;
+	R_ShutdownBackend();
 }
 
 /*

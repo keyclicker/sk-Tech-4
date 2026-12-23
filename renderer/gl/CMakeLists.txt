@@ -2,6 +2,7 @@ target_sources( engine-sources INTERFACE
 	draw_arb2.cpp
 	draw_common.cpp
 	qgl.cpp
+	RenderBackendGL.cpp
 	tr_backend.cpp
 	tr_render.cpp
 	tr_rendertools.cpp

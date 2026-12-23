@@ -32,6 +32,7 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "tr_local.h"
+#include "gl/gl_local.h"
 
 const char *imageFilter[] = {
 	"GL_LINEAR_MIPMAP_NEAREST",
@@ -1000,10 +1001,10 @@ static const filterName_t textureFilters[] = {
 			qglTexParameterf(texEnum, GL_TEXTURE_MIN_FILTER, globalImages->textureMinFilter );
 			qglTexParameterf(texEnum, GL_TEXTURE_MAG_FILTER, globalImages->textureMaxFilter );
 		}
-		if ( glConfig.anisotropicAvailable ) {
+		if ( glCaps.anisotropicAvailable ) {
 			qglTexParameterf(texEnum, GL_TEXTURE_MAX_ANISOTROPY_EXT, globalImages->textureAnisotropy );
 		}	
-		if ( glConfig.textureLODBiasAvailable ) {
+		if ( glCaps.textureLODBiasAvailable ) {
 			qglTexParameterf(texEnum, GL_TEXTURE_LOD_BIAS_EXT, globalImages->textureLODBias );
 		}
 	}
@@ -1384,7 +1385,7 @@ void idImageManager::SetNormalPalette( void ) {
 	temptable[255*3+1] =
 	temptable[255*3+2] = 128;
 
-	if ( !glConfig.sharedTexturePaletteAvailable ) {
+	if ( !glCaps.sharedTexturePaletteAvailable ) {
 		return;
 	}
 

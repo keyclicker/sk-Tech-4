@@ -85,11 +85,9 @@ static const char *nullExtensions =
 	"GL_ARB_texture_env_combine "
 	"GL_ARB_texture_cube_map "
 	"GL_ARB_texture_env_dot3 "
-	"GL_ARB_texture_env_add "
 	"GL_ARB_texture_compression "
 	"GL_EXT_texture_compression_s3tc "
 	"GL_EXT_stencil_wrap "
-	"GL_EXT_stencil_two_side "
 	"GL_ARB_vertex_buffer_object "
 	"GL_ARB_vertex_program "
 	"GL_ARB_fragment_program ";

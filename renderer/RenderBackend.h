@@ -1,0 +1,85 @@
+/*
+===========================================================================
+
+Doom 3 GPL Source Code
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+
+Doom 3 Source Code is free software: you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation, either version 3 of the License, or
+(at your option) any later version.
+
+Doom 3 Source Code is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License
+along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
+
+In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+
+If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+
+===========================================================================
+*/
+
+#ifndef __RENDERBACKEND_H__
+#define __RENDERBACKEND_H__
+
+/*
+===============================================================================
+
+	Render backend.
+
+	The front end describes a frame as a list of commands and leaves all the
+	drawing to a backend, one for each graphics API. No type of any API
+	appears here. See docs/rendering.md.
+
+===============================================================================
+*/
+
+struct emptyCommand_t;
+
+struct glimpParms_t {
+	int			width;
+	int			height;
+	bool		fullScreen;
+	bool		stereo;
+	int			displayHz;
+	int			multiSamples;
+};
+
+class idRenderBackend {
+public:
+	virtual			~idRenderBackend() = default;
+
+	// Open the window and get the device ready. Fills glConfig, returns
+	// false if the parms don't work and others may.
+	virtual bool	Init( const glimpParms_t &parms ) = 0;
+
+	// Close the window. Harmless without a successful Init.
+	virtual void	Shutdown() = 0;
+
+	// Change the video mode and keep the device with all its objects.
+	virtual bool	SetScreenParms( const glimpParms_t &parms ) = 0;
+
+	// Run a list of RC_* commands, in order. Presents on RC_SWAP_BUFFERS.
+	virtual void	ExecuteCommands( const emptyCommand_t *commands ) = 0;
+
+	// Wait until everything is drawn, report errors.
+	virtual void	Finish() = 0;
+
+	// What gfxInfo says about this API only.
+	virtual void	PrintInfo() const = 0;
+};
+
+// the one r_backend names, NULL before idRenderSystem::Init
+extern idRenderBackend *	backend;
+
+// implemented by the backends
+idRenderBackend *	R_GetBackendGL();
+
+#endif /* !__RENDERBACKEND_H__ */
