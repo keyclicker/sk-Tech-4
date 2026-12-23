@@ -102,9 +102,12 @@ void idPhysics_Base::Restore( idRestoreGame *savefile ) {
 	savefile->ReadVec3( gravityNormal );
 
 	savefile->ReadInt( num );
-	contacts.SetNum( num );
-	for ( i = 0; i < contacts.Num(); i++ ) {
-		savefile->ReadContactInfo( contacts[i] );
+	contacts.SetNum( 0, false );
+	for ( i = 0; i < num; i++ ) {
+		// in the list only when it is complete, reading can end in an error
+		contactInfo_t contact;
+		savefile->ReadContactInfo( contact );
+		contacts.Append( contact );
 	}
 
 	savefile->ReadInt( num );
@@ -528,7 +531,9 @@ void idPhysics_Base::ClearContacts() {
 
 	for ( i = 0; i < contacts.Num(); i++ ) {
 		ent = gameLocal.entities[contacts[i].entityNum];
-		if ( ent ) {
+
+		// no physics yet if loading a save ended before it was restored
+		if ( ent && ent->GetPhysics() ) {
 			ent->RemoveContactEntity( self );
 		}
 	}

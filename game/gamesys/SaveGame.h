@@ -47,6 +47,8 @@ public:
 	idSaveGame( idFile *savefile );
 	~idSaveGame();
 
+	void WriteHeader();
+
 	void Close();
 
 	void AddObject( const idClass *obj );
@@ -91,8 +93,6 @@ public:
 	void WriteClipModel( const class idClipModel *clipModel );
 	void WriteSoundCommands();
 
-	void WriteBuildNumber( const int value );
-
 private:
 	idFile *file;
 
@@ -105,6 +105,8 @@ class idRestoreGame {
 public:
 	idRestoreGame( idFile *savefile );
 	~idRestoreGame();
+
+	bool ReadHeader();
 
 	void CreateObjects();
 	void RestoreObjects();
@@ -152,10 +154,8 @@ public:
 	void ReadClipModel( idClipModel *&clipModel );
 	void ReadSoundCommands();
 
-	void ReadBuildNumber();
-
-	//						Used to retrieve the saved game buildNumber from
-	// within class Restore methods
+	// Used to retrieve the saved game buildNumber from within class Restore
+	// methods
 	int GetBuildNumber();
 
 private:
@@ -164,6 +164,9 @@ private:
 	idFile *file;
 
 	idList<idClass *> objects;
+
+	void CheckRead( int got, int expected );
+	int ReadCount();
 
 	void CallRestore_r( const idTypeInfo *cls, idClass *obj );
 };

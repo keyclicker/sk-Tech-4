@@ -191,10 +191,11 @@ void idClipModel::RestoreTraceModels( idRestoreGame *savefile ) {
 	ClearTraceModelCache();
 
 	savefile->ReadInt( num );
-	traceModelCache.SetNum( num );
 
 	for ( i = 0; i < num; i++ ) {
+		// in the cache at once, reading can end in an error
 		trmCache_t *entry = new trmCache_t;
+		traceModelCache.Append( entry );
 
 		savefile->ReadTraceModel( entry->trm );
 
@@ -203,7 +204,6 @@ void idClipModel::RestoreTraceModels( idRestoreGame *savefile ) {
 		savefile->ReadMat3( entry->inertiaTensor );
 		entry->refCount = 0;
 
-		traceModelCache[i] = entry;
 		traceModelHash.Add( GetTraceModelHashKey( entry->trm ), i );
 	}
 }
