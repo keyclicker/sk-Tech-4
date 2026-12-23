@@ -288,6 +288,21 @@ void idRenderBackendGL::Finish() {
 
 /*
 ==================
+idRenderBackendGL::ReadPixels
+==================
+*/
+void idRenderBackendGL::ReadPixels( const pixelRect_t &rect, readPixelsCallback_t callback ) {
+	idList<byte> rgba;
+	rgba.SetNum( rect.width * rect.height * 4 );
+
+	qglReadBuffer( GL_BACK );
+	qglReadPixels( rect.x, rect.y, rect.width, rect.height, GL_RGBA, GL_UNSIGNED_BYTE, rgba.Ptr() );
+
+	callback( rgba.Ptr() );
+}
+
+/*
+==================
 idRenderBackendGL::PrintInfo
 ==================
 */

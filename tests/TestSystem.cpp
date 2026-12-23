@@ -78,7 +78,7 @@ ThrowError
 [[noreturn]] static void ThrowError( const char *fmt, va_list arg ) {
 	char text[1024];
 
-	vsnprintf( text, sizeof( text ), fmt, arg );
+	idStr::vsnPrintf( text, sizeof( text ), fmt, arg );
 	throw std::runtime_error( text );
 }
 

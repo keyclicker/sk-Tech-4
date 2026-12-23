@@ -130,8 +130,9 @@ Rules:
 
 - `Free*` may be called while a frame uses the object. The backend
   defers it.
-- `ReadPixels` reads what was drawn last, before or after a swap. That
-  is what `GL_FRONT` and `GL_BACK` were chosen for.
+- `ReadPixels` reads what was drawn last and not yet presented: the back
+  buffer. During a screenshot the swap is skipped, so the frame is still
+  there, without gamma.
 - Nothing else is virtual. Helpers both backends need are plain
   functions.
 

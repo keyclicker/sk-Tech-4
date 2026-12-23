@@ -53,6 +53,10 @@ If you have questions concerning this license or the applicable additional terms
 #include <errno.h>
 #include <math.h>
 
+// before the macros of idlib/Str.h
+#include <functional>
+#include <memory>
+
 //-----------------------------------------------------
 
 // non-portable system services

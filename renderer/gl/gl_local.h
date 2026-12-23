@@ -121,6 +121,9 @@ public:
 	bool			LoadProgram( programType_t type, int program,
 						const char *text ) override;
 
+	void			ReadPixels( const pixelRect_t &rect,
+						readPixelsCallback_t callback ) override;
+
 private:
 	// names to use again, OpenGL waits for the frames that use them
 	idList<idBackendBufferGL *>	freeBuffers;

@@ -84,6 +84,15 @@ enum class programType_t {
 	FRAGMENT
 };
 
+// The origin is the lower left corner, as in GL.
+struct pixelRect_t {
+	int				x, y;
+	int				width, height;
+};
+
+// RGBA8 without padding, the bottom row first. Gone after the call.
+using readPixelsCallback_t = std::function<void( const byte *rgba )>;
+
 class idRenderBackend {
 public:
 	virtual			~idRenderBackend() = default;
@@ -142,6 +151,11 @@ public:
 	// shared table. Prints what is wrong with it and returns false.
 	virtual bool	LoadProgram( programType_t type, int program,
 						const char *text ) = 0;
+
+	// Read what was drawn last and is not presented yet. May call back
+	// later, with the pixels as they are now.
+	virtual void	ReadPixels( const pixelRect_t &rect,
+						readPixelsCallback_t callback ) = 0;
 };
 
 // the one r_backend names, NULL before idRenderSystem::Init
