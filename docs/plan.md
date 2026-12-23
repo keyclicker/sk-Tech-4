@@ -1,0 +1,78 @@
+# Plan
+
+State of the work. Stages and goals: [roadmap.md](roadmap.md).
+Reasons: [decisions.md](decisions.md).
+
+Status: `[ ]` open, `[~]` in progress, `[x]` merged (with the PR).
+
+## Now
+
+Stage 1, repository cleanup.
+
+## Stage 1: engine foundation
+
+Done when all of these hold:
+
+- A clean checkout builds with CMake presets for Linux x86-64 and web.
+- `game/demo_mars_city1` from the Doom 3 demo is playable in Chromium
+  on WebGPU: world, shadows, GUIs, sound, input, saves.
+- The same map runs natively on OpenGL and on WebGPU, and the two
+  backends' screenshots match within a set tolerance.
+- CI builds both targets and runs the tests that need no game data.
+
+Cleanup and build
+
+- [ ] 1.1 Flatten `neo/`, remove legacy platforms, IDE projects, Maya,
+      MFC editors, bundled curl and OpenAL
+- [ ] 1.2 CMake, 64-bit clean, dedicated server boots on the demo data
+- [ ] 1.3 CI: build and test on every PR
+
+Native reference (the baseline everything is compared with)
+
+- [ ] 1.4 SDL3 platform layer: window, GL context, input, audio
+- [ ] 1.5 OpenGL renderer runs the demo. ARB2 path only
+- [ ] 1.6 Regression harness: fixed camera, fixed time, screenshot,
+      image diff
+
+Web
+
+- [ ] 1.7 Emscripten build, engine boots headless in Node or a browser
+- [ ] 1.8 Browser platform layer: main loop, data loading, input,
+      audio, persistent saves
+
+WebGPU
+
+- [ ] 1.9 Backend interface between the renderer front end and OpenGL
+- [ ] 1.10 WebGPU backend: device, images, buffers, GUI drawing
+- [ ] 1.11 WebGPU backend: depth, interactions, stencil shadows, fog,
+      post-process
+- [ ] 1.12 ARB program to WGSL translator, for mods' own shaders
+- [ ] **First milestone:** a Doom 3 map renders in a browser
+- [ ] 1.13 Native WebGPU through wgpu
+- [ ] Tag `stage-1-foundation`
+
+## Stage 2: codebase modernization
+
+Detailed when stage 1 closes. Outline:
+
+- [ ] 2.1 `clang-format` over the whole tree, enforced in CI
+- [ ] 2.2 `clang-tidy`, strict warnings, sanitizer builds in CI
+- [ ] 2.3 Unit tests for `idlib`, golden tests for the compilers
+- [ ] 2.4 Module by module to C++23: `idlib`, `framework`, `cm`,
+      `renderer`, `sound`, `ui`, `game`, `d3xp`, `tools`
+- [ ] Tag `stage-2-modernized-idtech4`
+
+## Stage 3: developer tooling and editor
+
+Detailed when stage 2 closes. Outline:
+
+- [ ] 3.1 CLI, JSON in and out: projects, build and run, assets,
+      scenes, tests
+- [ ] 3.2 UI toolkit on WebGPU, standalone
+- [ ] 3.3 Editor: viewports, outliner, inspector, asset browser
+- [ ] 3.4 Self-hosted web editor
+- [ ] Tag `stage-3-editor`
+
+## Open questions
+
+None.
