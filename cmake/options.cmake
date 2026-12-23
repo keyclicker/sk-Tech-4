@@ -18,11 +18,11 @@ target_compile_options( sktech4-options INTERFACE
 	-fvisibility=hidden
 )
 
-# The warnings turned off are habits of the original code, each a few dozen
-# places or more. Stage 2 turns them back on, module by module
-target_compile_options( sktech4-options INTERFACE
-	-Wall
+target_compile_options( sktech4-options INTERFACE -Wall )
 
+# Habits of the original code, each a few dozen places or more. A module
+# without them sets SKTECH4_ALL_WARNINGS on its target
+set( old_habits
 	# structs with vectors in them are cleared with memset
 	$<$<CXX_COMPILER_ID:GNU>:-Wno-class-memaccess>
 	$<$<CXX_COMPILER_ID:Clang>:-Wno-nontrivial-memcall>
@@ -40,6 +40,8 @@ target_compile_options( sktech4-options INTERFACE
 	-Wno-unused-function
 	$<$<CXX_COMPILER_ID:Clang>:-Wno-unused-private-field>
 )
+target_compile_options( sktech4-options INTERFACE
+	"$<$<NOT:$<BOOL:$<TARGET_PROPERTY:SKTECH4_ALL_WARNINGS>>>:${old_habits}>" )
 
 set_property( TARGET sktech4-options
 	PROPERTY INTERFACE_POSITION_INDEPENDENT_CODE ON )
