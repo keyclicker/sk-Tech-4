@@ -18,7 +18,7 @@ intact, stages 3-5 grow a successor.
   mods keep working.
 - New code is C++23, in the spirit of Scott Meyers. Match the module you
   are in: `idFoo` classes.
-- Tools decide the style, CI checks. Before a commit run
+- Tools decide the style. Before a commit run
   `scripts/tidy.py --fix` (`clang-tidy` 21, reads the flags of a configured
   `linux-asan`, 2 min at first and then seconds), then `scripts/format.py`.
 - Keep it portable: platform calls only in `sys/`, graphics API calls
@@ -37,6 +37,10 @@ intact, stages 3-5 grow a successor.
 - Titles are Conventional Commits, 72 chars at most. The footer is
   `Assisted-by: <model>` and nothing else.
 - A PR says what was run to check it, and what was not checked.
+- GitHub CI is off, the checks run here. Before a PR: `ctest` in
+  `linux-release` (GCC), `linux-asan` (with `CC=clang CXX=clang++`) and
+  `web-release`, `scripts/format.py --check`, and `scripts/tidy.py` on
+  the changed files. The lead runs them on the merged tree.
 - The lead reviews and squash merges.
 
 ## Build and test
