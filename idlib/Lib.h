@@ -121,19 +121,32 @@ void UnpackColor( const dword color, idVec3 &unpackedColor );
 dword PackColor( const idVec4 &color );
 void UnpackColor( const dword color, idVec4 &unpackedColor );
 
-// little/big endian conversion
-short BigShort( short l );
-short LittleShort( short l );
-int BigLong( int l );
-int LittleLong( int l );
-float BigFloat( float l );
-float LittleFloat( float l );
-void BigRevBytes( void *bp, int elsize, int elcount );
-void LittleRevBytes( void *bp, int elsize, int elcount );
-void LittleBitField( void *bp, int elsize );
-void Swap_Init();
+// Byte order of files and packets. Every machine the engine runs on is
+// little endian, the Little functions only say what the format is
+static_assert( std::endian::native == std::endian::little );
 
-bool Swap_IsBigEndian();
+constexpr short LittleShort( short l ) {
+	return l;
+}
+constexpr int LittleLong( int l ) {
+	return l;
+}
+constexpr float LittleFloat( float l ) {
+	return l;
+}
+constexpr void LittleRevBytes( void *bp, int elsize, int elcount ) {}
+constexpr void LittleBitField( void *bp, int elsize ) {}
+
+constexpr short BigShort( short l ) {
+	return std::byteswap( l );
+}
+constexpr int BigLong( int l ) {
+	return std::byteswap( l );
+}
+constexpr float BigFloat( float l ) {
+	return std::bit_cast<float>( BigLong( std::bit_cast<int>( l ) ) );
+}
+void BigRevBytes( void *bp, int elsize, int elcount );
 
 #ifdef _DEBUG
 void AssertFailed( const char *file, int line, const char *expression );

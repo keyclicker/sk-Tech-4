@@ -18,7 +18,6 @@ add_library( idlib STATIC
 	bv/Bounds.cpp
 	bv/Box.cpp
 	bv/Frustum.cpp
-	bv/Frustum_gcc.cpp
 	bv/Sphere.cpp
 	containers/HashIndex.cpp
 	geometry/DrawVert.cpp
@@ -49,6 +48,7 @@ add_library( idlib STATIC
 )
 
 target_link_libraries( idlib PUBLIC sktech4-options )
+set_target_properties( idlib PROPERTIES SKTECH4_ALL_WARNINGS ON )
 
 # GCC leaves loops of unknown length alone below -O3, and what it makes of
 # straight code (SLP) is slower than before. Every browser with WebGPU has the
