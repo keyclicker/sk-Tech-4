@@ -43,6 +43,34 @@ void R_LoadImage( const char *name, byte **pic, int *width, int *height, bool ma
 
 /*
 ================
+ReadShort
+
+file headers are packed, their fields may not be aligned
+================
+*/
+static short ReadShort( byte *&p ) {
+	short value;
+
+	memcpy( &value, p, sizeof( value ) );
+	p += sizeof( value );
+	return LittleShort( value );
+}
+
+/*
+================
+ReadLong
+================
+*/
+static int ReadLong( byte *&p ) {
+	int value;
+
+	memcpy( &value, p, sizeof( value ) );
+	p += sizeof( value );
+	return LittleLong( value );
+}
+
+/*
+================
 R_WriteTGA
 ================
 */
@@ -234,34 +262,20 @@ static void LoadBMP( const char *name, byte **pic, int *width, int *height, ID_T
 
 	bmpHeader.id[0] = *buf_p++;
 	bmpHeader.id[1] = *buf_p++;
-	bmpHeader.fileSize = LittleLong( * ( int * ) buf_p );
-	buf_p += 4;
-	bmpHeader.reserved0 = LittleLong( * ( int * ) buf_p );
-	buf_p += 4;
-	bmpHeader.bitmapDataOffset = LittleLong( * ( int * ) buf_p );
-	buf_p += 4;
-	bmpHeader.bitmapHeaderSize = LittleLong( * ( int * ) buf_p );
-	buf_p += 4;
-	bmpHeader.width = LittleLong( * ( int * ) buf_p );
-	buf_p += 4;
-	bmpHeader.height = LittleLong( * ( int * ) buf_p );
-	buf_p += 4;
-	bmpHeader.planes = LittleShort( * ( short * ) buf_p );
-	buf_p += 2;
-	bmpHeader.bitsPerPixel = LittleShort( * ( short * ) buf_p );
-	buf_p += 2;
-	bmpHeader.compression = LittleLong( * ( int * ) buf_p );
-	buf_p += 4;
-	bmpHeader.bitmapDataSize = LittleLong( * ( int * ) buf_p );
-	buf_p += 4;
-	bmpHeader.hRes = LittleLong( * ( int * ) buf_p );
-	buf_p += 4;
-	bmpHeader.vRes = LittleLong( * ( int * ) buf_p );
-	buf_p += 4;
-	bmpHeader.colors = LittleLong( * ( int * ) buf_p );
-	buf_p += 4;
-	bmpHeader.importantColors = LittleLong( * ( int * ) buf_p );
-	buf_p += 4;
+	bmpHeader.fileSize = ReadLong( buf_p );
+	bmpHeader.reserved0 = ReadLong( buf_p );
+	bmpHeader.bitmapDataOffset = ReadLong( buf_p );
+	bmpHeader.bitmapHeaderSize = ReadLong( buf_p );
+	bmpHeader.width = ReadLong( buf_p );
+	bmpHeader.height = ReadLong( buf_p );
+	bmpHeader.planes = ReadShort( buf_p );
+	bmpHeader.bitsPerPixel = ReadShort( buf_p );
+	bmpHeader.compression = ReadLong( buf_p );
+	bmpHeader.bitmapDataSize = ReadLong( buf_p );
+	bmpHeader.hRes = ReadLong( buf_p );
+	bmpHeader.vRes = ReadLong( buf_p );
+	bmpHeader.colors = ReadLong( buf_p );
+	bmpHeader.importantColors = ReadLong( buf_p );
 
 	memcpy( bmpHeader.palette, buf_p, sizeof( bmpHeader.palette ) );
 
@@ -547,19 +561,13 @@ static void LoadTGA( const char *name, byte **pic, int *width, int *height, ID_T
 	targa_header.colormap_type = *buf_p++;
 	targa_header.image_type = *buf_p++;
 	
-	targa_header.colormap_index = LittleShort ( *(short *)buf_p );
-	buf_p += 2;
-	targa_header.colormap_length = LittleShort ( *(short *)buf_p );
-	buf_p += 2;
+	targa_header.colormap_index = ReadShort( buf_p );
+	targa_header.colormap_length = ReadShort( buf_p );
 	targa_header.colormap_size = *buf_p++;
-	targa_header.x_origin = LittleShort ( *(short *)buf_p );
-	buf_p += 2;
-	targa_header.y_origin = LittleShort ( *(short *)buf_p );
-	buf_p += 2;
-	targa_header.width = LittleShort ( *(short *)buf_p );
-	buf_p += 2;
-	targa_header.height = LittleShort ( *(short *)buf_p );
-	buf_p += 2;
+	targa_header.x_origin = ReadShort( buf_p );
+	targa_header.y_origin = ReadShort( buf_p );
+	targa_header.width = ReadShort( buf_p );
+	targa_header.height = ReadShort( buf_p );
 	targa_header.pixel_size = *buf_p++;
 	targa_header.attributes = *buf_p++;
 

@@ -505,19 +505,14 @@ R_ARB2_Init
 ==================
 */
 void R_ARB2_Init( void ) {
-	glConfig.allowARB2Path = false;
-
 	common->Printf( "---------- R_ARB2_Init ----------\n" );
 
 	if ( !glConfig.ARBVertexProgramAvailable || !glConfig.ARBFragmentProgramAvailable ) {
-		common->Printf( "Not available.\n" );
-		return;
+		common->FatalError( "The video card has no ARB vertex and fragment programs" );
 	}
 
 	common->Printf( "Available.\n" );
 
 	common->Printf( "---------------------------------\n" );
-
-	glConfig.allowARB2Path = true;
 }
 

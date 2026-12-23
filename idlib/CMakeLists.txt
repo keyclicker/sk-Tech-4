@@ -51,3 +51,8 @@ add_library( idlib STATIC
 )
 
 target_link_libraries( idlib PUBLIC sktech4-options )
+
+# the sanitizers can't see into id's own heap
+if( SKTECH4_SANITIZE )
+	target_compile_definitions( idlib PRIVATE USE_LIBC_MALLOC )
+endif()

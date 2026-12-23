@@ -85,7 +85,6 @@ typedef struct glconfig_s {
 
 	bool				isFullscreen;
 
-	bool				allowARB2Path;
 
 	bool				isInitialized;
 } glconfig_t;

@@ -515,8 +515,7 @@ typedef struct frameMemoryBlock_s {
 	struct frameMemoryBlock_s *next;
 	int		size;
 	int		used;
-	int		poop;			// so that base is 16 byte aligned
-	byte	base[4];	// dynamically allocated as [size]
+	alignas( 16 ) byte	base[16];	// dynamically allocated as [size]
 } frameMemoryBlock_t;
 
 // all of the information needed by the back end must be

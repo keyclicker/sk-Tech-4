@@ -538,37 +538,10 @@ void idRenderSystemLocal::SetBackEndRenderer() {
 		return;
 	}
 
-	bool oldVPstate = backEndRendererHasVertexPrograms;
-
-	backEndRenderer = BE_BAD;
-
 	// ARB2 is the only path left, whatever an old config asks for
-	if ( glConfig.allowARB2Path ) {
-		backEndRenderer = BE_ARB2;
-	}
-
-	backEndRendererHasVertexPrograms = false;
-	backEndRendererMaxLight = 1.0;
-
-	switch( backEndRenderer ) {
-	case BE_ARB2:
-		common->Printf( "using ARB2 renderSystem\n" );
-		backEndRendererHasVertexPrograms = true;
-		backEndRendererMaxLight = 999;
-		break;
-	default:
-		common->FatalError( "SetbackEndRenderer: bad back end" );
-	}
-
-	// clear the vertex cache if we are changing between
-	// using vertex programs and not, because specular and
-	// shadows will be different data
-	if ( oldVPstate != backEndRendererHasVertexPrograms ) {
-		vertexCache.PurgeAll();
-		if ( primaryWorld ) {
-			primaryWorld->FreeInteractions();
-		}
-	}
+	backEndRenderer = BE_ARB2;
+	backEndRendererHasVertexPrograms = true;
+	backEndRendererMaxLight = 999;
 
 	r_renderer.ClearModified();
 }

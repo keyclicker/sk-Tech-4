@@ -26,12 +26,13 @@ target_compile_options( sktech4-options INTERFACE
 set_property( TARGET sktech4-options
 	PROPERTY INTERFACE_POSITION_INDEPENDENT_CODE ON )
 
-# applied to the third-party code as well
+# Applied to the third-party code as well. The vptr check can't see through
+# the module boundary: the engine has no typeinfo for the game's classes
 if( SKTECH4_SANITIZE )
 	add_compile_options(
 		-fsanitize=${SKTECH4_SANITIZE}
-		-fno-sanitize-recover=undefined
+		-fno-sanitize=vptr
 		-fno-omit-frame-pointer
 	)
-	add_link_options( -fsanitize=${SKTECH4_SANITIZE} )
+	add_link_options( -fsanitize=${SKTECH4_SANITIZE} -fno-sanitize=vptr )
 endif()

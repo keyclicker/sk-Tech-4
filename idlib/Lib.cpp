@@ -56,6 +56,9 @@ void idLib::Init( void ) {
 	assert( sizeof( float ) == sizeof( int ) );
 	assert( sizeof( idVec3 ) == sizeof( float ) * 3 );
 
+	// initialize little/big endian conversion
+	Swap_Init();
+
 	// initialize memory manager
 	Mem_Init();
 
@@ -345,7 +348,7 @@ INPUTS
 RESULTS
    Reverses the byte order in each of elcount elements.
 ===================================================================== */
-ID_INLINE static void RevBytesSwap( void *bp, int elsize, int elcount ) {
+void RevBytesSwap( void *bp, int elsize, int elcount ) {
 	unsigned char *p, *q;
 
 	p = ( unsigned char * ) bp;
