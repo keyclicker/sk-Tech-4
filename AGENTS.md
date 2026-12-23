@@ -41,13 +41,21 @@ intact, stages 3-5 grow a successor.
   `linux-release` (GCC), `linux-asan` (with `CC=clang CXX=clang++`) and
   `web-release`, `scripts/format.py --check`, and `scripts/tidy.py` on
   the changed files. The lead runs them on the merged tree.
+- The machine is shared. Builds and long checks go through
+  `scripts/heavy.sh <command>`: one at a time over all worktrees, on half
+  of the CPUs, with a `ccache` they share. No `-j`, no clean builds.
+- While working, build `linux-release` and test what the change touches.
+  The full set runs once, on the tip of a stack.
+- One worktree per agent. Remove it, and your files in `/tmp`, when the
+  work is pushed.
 - The lead reviews and squash merges.
 
 ## Build and test
 
 ```sh
-cmake --preset linux-asan && cmake --build --preset linux-asan -j12
-ctest --preset linux-asan
+cmake --preset linux-asan
+scripts/heavy.sh cmake --build --preset linux-asan
+scripts/heavy.sh ctest --preset linux-asan
 
 ASAN_OPTIONS=handle_segv=2 build/linux-asan/sktech4-headless \
 	+set fs_basepath ~/assets/doom3-demo \
@@ -58,7 +66,7 @@ The web build needs Emscripten, and runs in Node as well:
 
 ```sh
 scripts/setup-emsdk.sh && source <main checkout>/.emsdk/emsdk_env.sh
-cmake --preset web-debug && cmake --build --preset web-debug -j12
+cmake --preset web-debug && scripts/heavy.sh cmake --build --preset web-debug
 SKTECH4_DATA=~/assets/doom3-demo ctest --preset web-debug
 
 node web/node.mjs build/web-debug/sktech4-headless.mjs \
