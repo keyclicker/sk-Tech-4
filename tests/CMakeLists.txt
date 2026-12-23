@@ -26,4 +26,11 @@ if( NOT SKTECH4_STATIC_GAME )
 	endforeach()
 endif()
 
+find_package( Python3 COMPONENTS Interpreter )
+
+if( Python3_FOUND )
+	add_test( NAME seam
+		COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/check_seam.py )
+endif()
+
 add_subdirectory( arb )

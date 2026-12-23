@@ -11,7 +11,6 @@ target_sources( engine-sources INTERFACE
 	Image_program.cpp
 	Interaction.cpp
 	Material.cpp
-	MegaTexture.cpp
 	Model.cpp
 	Model_ase.cpp
 	Model_beam.cpp
@@ -33,6 +32,8 @@ target_sources( engine-sources INTERFACE
 	RenderWorld_demo.cpp
 	RenderWorld_load.cpp
 	RenderWorld_portals.cpp
+	tr_backend_common.cpp
+	tr_debug.cpp
 	tr_deform.cpp
 	tr_font.cpp
 	tr_guisurf.cpp
@@ -44,6 +45,7 @@ target_sources( engine-sources INTERFACE
 	tr_shadowbounds.cpp
 	tr_stencilshadow.cpp
 	tr_subview.cpp
+	tr_trace.cpp
 	tr_trisurf.cpp
 	tr_turboshadow.cpp
 	VertexCache.cpp

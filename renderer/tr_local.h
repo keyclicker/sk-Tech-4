@@ -485,7 +485,7 @@ struct emptyCommand_t {
 
 typedef struct {
 	renderCommand_t		commandId, *next;
-	GLenum	buffer;
+	bool	frontBuffer;
 	int		frameCount;
 } setBufferCommand_t;
 
@@ -878,7 +878,6 @@ extern idCVar r_skipROQ;
 
 extern idCVar r_ignoreGLErrors;
 
-extern idCVar r_forceLoadImages;		// draw all images to screen after registration
 extern idCVar r_demonstrateBug;			// used during development to show IHV's their problems
 extern idCVar r_screenFraction;			// for testing fill rate, the resolution of the entire screen can be changed
 
@@ -954,17 +953,10 @@ extern idCVar r_debugRenderToTexture;
 /*
 ====================================================================
 
-GL wrapper/helper functions
+GL_State bits, the render state of a material stage
 
 ====================================================================
 */
-
-void	GL_SelectTexture( int unit );
-void	GL_CheckErrors( void );
-void	GL_ClearStateDelta( void );
-void	GL_State( int stateVector );
-void	GL_TexEnv( int env );
-void	GL_Cull( int cullType );
 
 const int GLS_SRCBLEND_ZERO						= 0x00000001;
 const int GLS_SRCBLEND_ONE						= 0x0;
@@ -1015,54 +1007,6 @@ void R_Init( void );
 void R_DoneFreeType( void );
 
 void R_ScreenShot_f( const idCmdArgs &args );
-void R_StencilShot( void );
-
-
-/*
-====================================================================
-
-IMPLEMENTATION SPECIFIC FUNCTIONS
-
-====================================================================
-*/
-
-bool		GLimp_Init( glimpParms_t parms );
-// Opens the window and sets glConfig.vidWidth and vidHeight to its size in
-// pixels, which may differ from the parms. 0 x 0 leaves it to the platform.
-// If the desired mode can't be set satisfactorily, false will be returned.
-// The renderer will then reset the glimpParms to "safe mode" of 640x480
-// fullscreen and try again.  If that also fails, the error will be fatal.
-
-bool		GLimp_SetScreenParms( glimpParms_t parms );
-// will set up gl up with the new parms
-
-void		GLimp_Shutdown( void );
-// Destroys the rendering context, closes the window and resets the resolution.
-
-void		GLimp_SwapBuffers( void );
-// Calls the system specific swapbuffers routine, and may also perform
-// other system specific cvar checks that happen every frame.
-// This will not be called if 'r_drawBuffer GL_FRONT'
-
-bool		GLimp_SpawnRenderThread( void (*function)( void ) );
-// Returns false if the system only has a single processor
-
-void *		GLimp_BackEndSleep( void );
-void		GLimp_FrontEndSleep( void );
-void		GLimp_WakeBackEnd( void *data );
-// these functions implement the dual processor syncronization
-
-void		GLimp_ActivateContext( void );
-void		GLimp_DeactivateContext( void );
-// These are used for managing SMP handoffs of the OpenGL context
-// between threads, and as a performance tunining aid.  Setting
-// 'r_skipRenderContext 1' will call GLimp_DeactivateContext() before
-// the 3D rendering code, and GLimp_ActivateContext() afterwards.  On
-// most OpenGL implementations, this will result in all OpenGL calls
-// being immediate returns, which lets us guage how much time is
-// being spent inside OpenGL.
-
-void		GLimp_EnableLogging( bool enable );
 
 
 /*
@@ -1183,64 +1127,26 @@ srfTriangles_t *R_PolytopeSurface( int numPlanes, const idPlane *planes, idWindi
 /*
 ============================================================
 
-RENDER
+TR_BACKEND_COMMON
 
 ============================================================
 */
 
-void RB_EnterWeaponDepthHack();
-void RB_EnterModelDepthHack( float depth );
-void RB_LeaveDepthHack();
-void RB_DrawElementsImmediate( const srfTriangles_t *tri );
-void RB_RenderTriangleSurface( const srfTriangles_t *tri );
-void RB_T_RenderTriangleSurface( const drawSurf_t *surf );
-void RB_RenderDrawSurfListWithFunction( drawSurf_t **drawSurfs, int numDrawSurfs, 
-					  void (*triFunc_)( const drawSurf_t *) );
-void RB_RenderDrawSurfChainWithFunction( const drawSurf_t *drawSurfs, 
-										void (*triFunc_)( const drawSurf_t *) );
-void RB_DrawShaderPasses( drawSurf_t **drawSurfs, int numDrawSurfs );
-void RB_LoadShaderTextureMatrix( const float *shaderRegisters, const textureStage_t *texture );
-void RB_GetShaderTextureMatrix( const float *shaderRegisters, const textureStage_t *texture, float matrix[16] );
-void RB_CreateSingleDrawInteractions( const drawSurf_t *surf, void (*DrawInteraction)(const drawInteraction_t *) );
+// How a backend draws a surface lit by backEnd.vLight. DrawInteraction may
+// be called any number of times between the other two.
+struct interactionFuncs_t {
+	void			(*BeginSurface)( const drawSurf_t *surf );	// matrix, scissor, depth hacks
+	void			(*DrawInteraction)( const drawInteraction_t *din );
+	void			(*EndSurface)( const drawSurf_t *surf );
+};
 
-const shaderStage_t *RB_SetLightTexture( const idRenderLightLocal *light );
-
-void RB_DrawView( const void *data );
-
+void RB_CreateSingleDrawInteractions( const drawSurf_t *surf, const interactionFuncs_t &funcs );
 void RB_DetermineLightScale( void );
-void RB_STD_LightScale( void );
-void RB_BeginDrawingView (void);
-
-/*
-============================================================
-
-DRAW_STANDARD
-
-============================================================
-*/
-
-void RB_DrawElementsWithCounters( const srfTriangles_t *tri );
-void RB_DrawShadowElementsWithCounters( const srfTriangles_t *tri, int numIndexes );
-void RB_STD_FillDepthBuffer( drawSurf_t **drawSurfs, int numDrawSurfs );
-void RB_BindVariableStageImage( const textureStage_t *texture, const float *shaderRegisters );
-void RB_BindStageTexture( const float *shaderRegisters, const textureStage_t *texture, const drawSurf_t *surf );
-void RB_FinishStageTexture( const textureStage_t *texture, const drawSurf_t *surf );
-void RB_StencilShadowPass( const drawSurf_t *drawSurfs );
-void RB_STD_DrawView( void );
-void RB_STD_FogAllLights( void );
+void RB_GetShaderTextureMatrix( const float *shaderRegisters, const textureStage_t *texture, float matrix[16] );
 void RB_BakeTextureMatrixIntoTexgen( idPlane lightProject[3], const float textureMatrix[16] );
 
-/*
-============================================================
-
-DRAW_*
-
-============================================================
-*/
-
-void	R_InitGammaCorrection( void );
-void	RB_ARB2_CorrectGamma( void );
-void	RB_ARB2_DrawInteractions( void );
+// write a comment to the r_logFile if it is enabled
+void RB_LogComment( const char *comment, ... ) id_attribute((format(printf,1,2)));
 
 /*
 ============================================================
@@ -1320,7 +1226,6 @@ typedef enum {
 
 	PP_LIGHT_FALLOFF_TQ = 20	// only for NV programs
 } programParameter_t;
-
 
 /*
 ============================================================
@@ -1519,6 +1424,43 @@ RENDERER DEBUG TOOLS
 =============================================================
 */
 
+typedef struct debugLine_s {
+	idVec4		rgb;
+	idVec3		start;
+	idVec3		end;
+	bool		depthTest;
+	int			lifeTime;
+} debugLine_t;
+
+typedef struct debugText_s {
+	idStr		text;
+	idVec3		origin;
+	float		scale;
+	idVec4		color;
+	idMat3		viewAxis;
+	int			align;
+	int			lifeTime;
+	bool		depthTest;
+} debugText_t;
+
+typedef struct debugPolygon_s {
+	idVec4		rgb;
+	idWinding	winding;
+	bool		depthTest;
+	int			lifeTime;
+} debugPolygon_t;
+
+#define MAX_DEBUG_LINES			16384
+#define MAX_DEBUG_TEXT			512
+#define MAX_DEBUG_POLYGONS		8192
+
+extern debugLine_t		rb_debugLines[ MAX_DEBUG_LINES ];
+extern int				rb_numDebugLines;
+extern debugText_t		rb_debugText[ MAX_DEBUG_TEXT ];
+extern int				rb_numDebugText;
+extern debugPolygon_t	rb_debugPolygons[ MAX_DEBUG_POLYGONS ];
+extern int				rb_numDebugPolygons;
+
 float RB_DrawTextLength( const char *text, float scale, int len );
 void RB_AddDebugText( const char *text, const idVec3 &origin, float scale, const idVec4 &color, const idMat3 &viewAxis, const int align, const int lifetime, const bool depthTest );
 void RB_ClearDebugText( int time );
@@ -1526,32 +1468,7 @@ void RB_AddDebugLine( const idVec4 &color, const idVec3 &start, const idVec3 &en
 void RB_ClearDebugLines( int time );
 void RB_AddDebugPolygon( const idVec4 &color, const idWinding &winding, const int lifeTime, const bool depthTest );
 void RB_ClearDebugPolygons( int time );
-void RB_DrawBounds( const idBounds &bounds );
-void RB_ShowLights( drawSurf_t **drawSurfs, int numDrawSurfs );
-void RB_ShowLightCount( drawSurf_t **drawSurfs, int numDrawSurfs );
-void RB_PolygonClear( void );
-void RB_ScanStencilBuffer( void );
-void RB_ShowDestinationAlpha( void );
-void RB_ShowOverdraw( void );
-void RB_RenderDebugTools( drawSurf_t **drawSurfs, int numDrawSurfs );
 void RB_ShutdownDebugTools( void );
-
-/*
-=============================================================
-
-TR_BACKEND
-
-=============================================================
-*/
-
-void RB_SetDefaultGLState( void );
-void RB_SetGL2D( void );
-
-// write a comment to the r_logFile if it is enabled
-void RB_LogComment( const char *comment, ... ) id_attribute((format(printf,1,2)));
-
-void RB_ShowImages( void );
-
 
 /*
 =============================================================
@@ -1601,7 +1518,6 @@ typedef struct {
 } localTrace_t;
 
 localTrace_t R_LocalTrace( const idVec3 &start, const idVec3 &end, const float radius, const srfTriangles_t *tri );
-void RB_ShowTrace( drawSurf_t **drawSurfs, int numDrawSurfs );
 
 /*
 =============================================================

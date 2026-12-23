@@ -32,51 +32,7 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "gl_local.h"
-#include "simplex.h"	// line font definition
-
-#define MAX_DEBUG_LINES			16384
-
-typedef struct debugLine_s {
-	idVec4		rgb;
-	idVec3		start;
-	idVec3		end;
-	bool		depthTest;
-	int			lifeTime;
-} debugLine_t;
-
-debugLine_t		rb_debugLines[ MAX_DEBUG_LINES ];
-int				rb_numDebugLines = 0;
-int				rb_debugLineTime = 0;
-
-#define MAX_DEBUG_TEXT			512
-
-typedef struct debugText_s {
-	idStr		text;
-	idVec3		origin;
-	float		scale;
-	idVec4		color;
-	idMat3		viewAxis;
-	int			align;
-	int			lifeTime;
-	bool		depthTest;
-} debugText_t;
-
-debugText_t		rb_debugText[ MAX_DEBUG_TEXT ];
-int				rb_numDebugText = 0;
-int				rb_debugTextTime = 0;
-
-#define MAX_DEBUG_POLYGONS		8192
-
-typedef struct debugPolygon_s {
-	idVec4		rgb;
-	idWinding	winding;
-	bool		depthTest;
-	int			lifeTime;
-} debugPolygon_t;
-
-debugPolygon_t	rb_debugPolygons[ MAX_DEBUG_POLYGONS ];
-int				rb_numDebugPolygons = 0;
-int				rb_debugPolygonTime = 0;
+#include "../simplex.h"	// line font definition
 
 static void RB_DrawText( const char *text, const idVec3 &origin, float scale, const idVec4 &color, const idMat3 &viewAxis, const int align );
 
@@ -1631,6 +1587,21 @@ void RB_ShowLights( void ) {
 
 /*
 =====================
+RB_DrawPortal
+=====================
+*/
+static void RB_DrawPortal( const idWinding &w, const idVec4 &color ) {
+	qglColor3fv( color.ToFloatPtr() );
+
+	qglBegin( GL_LINE_LOOP );
+	for ( int i = 0 ; i < w.GetNumPoints() ; i++ ) {
+		qglVertex3fv( w[i].ToFloatPtr() );
+	}
+	qglEnd();
+}
+
+/*
+=====================
 RB_ShowPortals
 
 Debugging tool, won't work correctly with SMP or when mirrors are present
@@ -1649,107 +1620,9 @@ void RB_ShowPortals( void ) {
 
 	GL_State( GLS_DEFAULT );
 
-	((idRenderWorldLocal *)backEnd.viewDef->renderWorld)->ShowPortals();
+	((idRenderWorldLocal *)backEnd.viewDef->renderWorld)->ShowPortals( RB_DrawPortal );
 
 	qglEnable( GL_DEPTH_TEST );
-}
-
-/*
-================
-RB_ClearDebugText
-================
-*/
-void RB_ClearDebugText( int time ) {
-	int			i;
-	int			num;
-	debugText_t	*text;
-
-	rb_debugTextTime = time;
-
-	if ( !time ) {
-		// free up our strings
-		text = rb_debugText;
-		for ( i = 0 ; i < MAX_DEBUG_TEXT; i++, text++ ) {
-			text->text.Clear();
-		}
-		rb_numDebugText = 0;
-		return;
-	}
-
-	// copy any text that still needs to be drawn
-	num	= 0;
-	text = rb_debugText;
-	for ( i = 0 ; i < rb_numDebugText; i++, text++ ) {
-		if ( text->lifeTime > time ) {
-			if ( num != i ) {
-				rb_debugText[ num ] = *text;
-			}
-			num++;
-		}
-	}
-	rb_numDebugText = num;
-}
-
-/*
-================
-RB_AddDebugText
-================
-*/
-void RB_AddDebugText( const char *text, const idVec3 &origin, float scale, const idVec4 &color, const idMat3 &viewAxis, const int align, const int lifetime, const bool depthTest ) {
-	debugText_t *debugText;
-
-	if ( rb_numDebugText < MAX_DEBUG_TEXT ) {
-		debugText = &rb_debugText[ rb_numDebugText++ ];
-		debugText->text			= text;
-		debugText->origin		= origin;
-		debugText->scale		= scale;
-		debugText->color		= color;
-		debugText->viewAxis		= viewAxis;
-		debugText->align		= align;
-		debugText->lifeTime		= rb_debugTextTime + lifetime;
-		debugText->depthTest	= depthTest;
-	}
-}
-
-/*
-================
-RB_DrawTextLength
-
-  returns the length of the given text
-================
-*/
-float RB_DrawTextLength( const char *text, float scale, int len ) {
-	int i, num, index, charIndex;
-	float spacing, textLen = 0.0f;
-
-	if ( text && *text ) {
-		if ( !len ) {
-			len = strlen(text);
-		}
-		for ( i = 0; i < len; i++ ) {
-			charIndex = text[i] - 32;
-			if ( charIndex < 0 || charIndex > NUM_SIMPLEX_CHARS ) {
-				continue;
-			}
-			num = simplex[charIndex][0] * 2;
-			spacing = simplex[charIndex][1];
-			index = 2;
-
-			while( index - 2 < num ) {   
-				if ( simplex[charIndex][index] < 0) {  
-					index++;
-					continue; 
-				} 
-				index += 2;
-				if ( simplex[charIndex][index] < 0) {  
-					index++;
-					continue; 
-				} 
-			}   
-			textLen += spacing * scale;  
-		}
-	}
-	return textLen;
 }
 
 /*
@@ -1888,55 +1761,6 @@ void RB_ShowDebugText( void ) {
 
 /*
 ================
-RB_ClearDebugLines
-================
-*/
-void RB_ClearDebugLines( int time ) {
-	int			i;
-	int			num;
-	debugLine_t	*line;
-
-	rb_debugLineTime = time;
-
-	if ( !time ) {
-		rb_numDebugLines = 0;
-		return;
-	}
-
-	// copy any lines that still need to be drawn
-	num	= 0;
-	line = rb_debugLines;
-	for ( i = 0 ; i < rb_numDebugLines; i++, line++ ) {
-		if ( line->lifeTime > time ) {
-			if ( num != i ) {
-				rb_debugLines[ num ] = *line;
-			}
-			num++;
-		}
-	}
-	rb_numDebugLines = num;
-}
-
-/*
-================
-RB_AddDebugLine
-================
-*/
-void RB_AddDebugLine( const idVec4 &color, const idVec3 &start, const idVec3 &end, const int lifeTime, const bool depthTest ) {
-	debugLine_t *line;
-
-	if ( rb_numDebugLines < MAX_DEBUG_LINES ) {
-		line = &rb_debugLines[ rb_numDebugLines++ ];
-		line->rgb		= color;
-		line->start		= start;
-		line->end		= end;
-		line->depthTest = depthTest;
-		line->lifeTime	= rb_debugLineTime + lifeTime;
-	}
-}
-
-/*
-================
 RB_ShowDebugLines
 ================
 */
@@ -2000,55 +1824,6 @@ void RB_ShowDebugLines( void ) {
 
 	qglLineWidth( 1 );
 	GL_State( GLS_DEFAULT );
-}
-
-/*
-================
-RB_ClearDebugPolygons
-================
-*/
-void RB_ClearDebugPolygons( int time ) {
-	int				i;
-	int				num;
-	debugPolygon_t	*poly;
-
-	rb_debugPolygonTime = time;
-
-	if ( !time ) {
-		rb_numDebugPolygons = 0;
-		return;
-	}
-
-	// copy any polygons that still need to be drawn
-	num	= 0;
-
-	poly = rb_debugPolygons;
-	for ( i = 0 ; i < rb_numDebugPolygons; i++, poly++ ) {
-		if ( poly->lifeTime > time ) {
-			if ( num != i ) {
-				rb_debugPolygons[ num ] = *poly;
-			}
-			num++;
-		}
-	}
-	rb_numDebugPolygons = num;
-}
-
-/*
-================
-RB_AddDebugPolygon
-================
-*/
-void RB_AddDebugPolygon( const idVec4 &color, const idWinding &winding, const int lifeTime, const bool depthTest ) {
-	debugPolygon_t *poly;
-
-	if ( rb_numDebugPolygons < MAX_DEBUG_POLYGONS ) {
-		poly = &rb_debugPolygons[ rb_numDebugPolygons++ ];
-		poly->rgb		= color;
-		poly->winding	= winding;
-		poly->depthTest = depthTest;
-		poly->lifeTime	= rb_debugPolygonTime + lifeTime;
-	}
 }
 
 /*
@@ -2326,6 +2101,154 @@ void RB_TestImage( void ) {
 
 /*
 =================
+RB_DrawExpandedTriangles
+=================
+*/
+static void RB_DrawExpandedTriangles( const srfTriangles_t *tri, const float radius, const idVec3 &vieworg ) {
+	int i, j, k;
+	idVec3 dir[6], normal, point;
+
+	for ( i = 0; i < tri->numIndexes; i += 3 ) {
+
+		idVec3 p[3] = { tri->verts[ tri->indexes[ i + 0 ] ].xyz, tri->verts[ tri->indexes[ i + 1 ] ].xyz, tri->verts[ tri->indexes[ i + 2 ] ].xyz };
+
+		dir[0] = p[0] - p[1];
+		dir[1] = p[1] - p[2];
+		dir[2] = p[2] - p[0];
+
+		normal = dir[0].Cross( dir[1] );
+
+		if ( normal * p[0] < normal * vieworg ) {
+			continue;
+		}
+
+		dir[0] = normal.Cross( dir[0] );
+		dir[1] = normal.Cross( dir[1] );
+		dir[2] = normal.Cross( dir[2] );
+
+		dir[0].Normalize();
+		dir[1].Normalize();
+		dir[2].Normalize();
+
+		qglBegin( GL_LINE_LOOP );
+
+		for ( j = 0; j < 3; j++ ) {
+			k = ( j + 1 ) % 3;
+
+			dir[4] = ( dir[j] + dir[k] ) * 0.5f;
+			dir[4].Normalize();
+
+			dir[3] = ( dir[j] + dir[4] ) * 0.5f;
+			dir[3].Normalize();
+
+			dir[5] = ( dir[4] + dir[k] ) * 0.5f;
+			dir[5].Normalize();
+
+			point = p[k] + dir[j] * radius;
+			qglVertex3f( point[0], point[1], point[2] );
+
+			point = p[k] + dir[3] * radius;
+			qglVertex3f( point[0], point[1], point[2] );
+
+			point = p[k] + dir[4] * radius;
+			qglVertex3f( point[0], point[1], point[2] );
+
+			point = p[k] + dir[5] * radius;
+			qglVertex3f( point[0], point[1], point[2] );
+
+			point = p[k] + dir[k] * radius;
+			qglVertex3f( point[0], point[1], point[2] );
+		}
+
+		qglEnd();
+	}
+}
+
+/*
+================
+RB_ShowTrace
+
+Debug visualization
+================
+*/
+static void RB_ShowTrace( drawSurf_t **drawSurfs, int numDrawSurfs ) {
+	int						i;
+	const srfTriangles_t	*tri;
+	const drawSurf_t		*surf;
+	idVec3					start, end;
+	idVec3					localStart, localEnd;
+	localTrace_t			hit;
+	float					radius;
+
+	if ( r_showTrace.GetInteger() == 0 ) {
+		return;
+	}
+
+	if ( r_showTrace.GetInteger() == 2 ) {
+		radius = 5.0f;
+	} else {
+		radius = 0.0f;
+	}
+
+	// determine the points of the trace
+	start = backEnd.viewDef->renderView.vieworg;
+	end = start + 4000 * backEnd.viewDef->renderView.viewaxis[0];
+
+	// check and draw the surfaces
+	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
+	GL_TexEnv( GL_MODULATE );
+
+	GL_BindImage( globalImages->whiteImage );
+
+	// find how many are ambient
+	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
+		surf = drawSurfs[i];
+		tri = surf->geo;
+
+		if ( tri == NULL || tri->verts == NULL ) {
+			continue;
+		}
+
+		// transform the points into local space
+		R_GlobalPointToLocal( surf->space->modelMatrix, start, localStart );
+		R_GlobalPointToLocal( surf->space->modelMatrix, end, localEnd );
+
+		// check the bounding box
+		if ( !tri->bounds.Expand( radius ).LineIntersection( localStart, localEnd ) ) {
+			continue;
+		}
+
+		qglLoadMatrixf( surf->space->modelViewMatrix );
+
+		// highlight the surface
+		GL_State( GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA );
+
+		qglColor4f( 1, 0, 0, 0.25 );
+		RB_DrawElementsImmediate( tri );
+
+		// draw the bounding box
+		GL_State( GLS_DEPTHFUNC_ALWAYS );
+
+		qglColor4f( 1, 1, 1, 1 );
+		RB_DrawBounds( tri->bounds );
+
+		if ( radius != 0.0f ) {
+			// draw the expanded triangles
+			qglColor4f( 0.5f, 0.5f, 1.0f, 1.0f );
+			RB_DrawExpandedTriangles( tri, radius, localStart );
+		}
+
+		// check the exact surfaces
+		hit = R_LocalTrace( localStart, localEnd, radius, tri );
+		if ( hit.fraction < 1.0 ) {
+			qglColor4f( 1, 1, 1, 1 );
+			RB_DrawBounds( idBounds( hit.point ).Expand( 1 ) );
+		}
+	}
+}
+
+/*
+=================
 RB_RenderDebugTools
 =================
 */
@@ -2374,15 +2297,4 @@ void RB_RenderDebugTools( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	RB_ShowDebugText();
 	RB_ShowDebugPolygons();
 	RB_ShowTrace( drawSurfs, numDrawSurfs );
-}
-
-/*
-=================
-RB_ShutdownDebugTools
-=================
-*/
-void RB_ShutdownDebugTools( void ) {
-	for ( int i = 0; i < MAX_DEBUG_POLYGONS; i++ ) {
-		rb_debugPolygons[i].winding.Clear();
-	}
 }

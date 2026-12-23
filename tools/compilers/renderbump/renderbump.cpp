@@ -31,7 +31,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "../../../idlib/precompiled.h"
 #pragma hdrstop
 
-#include "../../../renderer/tr_local.h"
+#include "../../../renderer/gl/gl_local.h"
 
 /*
 
