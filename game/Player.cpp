@@ -1068,24 +1068,15 @@ int idInventory::HasAmmo( ammo_t type, int amount ) {
 idInventory::HasAmmo
 ===============
 */
-#ifdef _D3XP
-int idInventory::HasAmmo(
-	const char *weapon_classname, bool includeClip, idPlayer *owner ) {
-#else
-int idInventory::HasAmmo( const char *weapon_classname ) {
-#endif
+int idInventory::HasAmmo( const char *weapon_classname, idPlayer *owner ) {
 	int    ammoRequired;
 	ammo_t ammo_i = AmmoIndexForWeaponClass( weapon_classname, &ammoRequired );
 
-#ifdef _D3XP
 	int ammoCount = HasAmmo( ammo_i, ammoRequired );
-	if ( includeClip && owner ) {
+	if ( CLIP_AMMO_IS_SPENT ) {
 		ammoCount += clip[owner->SlotForWeapon( weapon_classname )];
 	}
 	return ammoCount;
-#else
-	return HasAmmo( ammo_i, ammoRequired );
-#endif
 }
 
 #ifdef _D3XP
@@ -1967,18 +1958,10 @@ void idPlayer::Spawn() {
 				health = 25;
 			}
 			if ( g_useDynamicProtection.GetBool() ) {
-#ifdef _D3XP
-				new_g_damageScale = 1.0f;
-#else
-				g_damageScale.SetFloat( 1.0f );
-#endif
+				SetDamageScale( 1.0f );
 			}
 		} else {
-#ifdef _D3XP
-			new_g_damageScale = 1.0f;
-#else
-			g_damageScale.SetFloat( 1.0f );
-#endif
+			SetDamageScale( 1.0f );
 			g_armorProtection.SetFloat(
 				( g_skill.GetInteger() < 2 ) ? 0.4f : 0.2f );
 			if ( g_skill.GetInteger() == 3 ) {
@@ -3074,24 +3057,17 @@ void idPlayer::UpdateHudAmmo( idUserInterface *_hud ) {
 	inclip = weapon.GetEntity()->AmmoInClip();
 	ammoamount = weapon.GetEntity()->AmmoAvailable();
 
-#ifdef _D3XP
 	// Hack to stop the bloodstone ammo to display when it is being activated
 	if ( ammoamount < 0 || !weapon.GetEntity()->IsReady()
-		|| currentWeapon == weapon_bloodstone ) {
-#else
-	if ( ammoamount < 0 || !weapon.GetEntity()->IsReady() ) {
-#endif
+		|| IsBloodstone( currentWeapon ) ) {
 		// show infinite ammo
 		_hud->SetStateString( "player_ammo", "" );
 		_hud->SetStateString( "player_totalammo", "" );
 	} else {
 		// show remaining ammo
-#ifdef _D3XP
-		_hud->SetStateString( "player_totalammo", va( "%i", ammoamount ) );
-#else
-		_hud->SetStateString(
-			"player_totalammo", va( "%i", ammoamount - inclip ) );
-#endif
+		const int spare = weapon.GetEntity()->SpareAmmo();
+
+		_hud->SetStateString( "player_totalammo", va( "%i", spare ) );
 		_hud->SetStateString( "player_ammo",
 			weapon.GetEntity()->ClipSize()
 				? va( "%i", inclip )
@@ -3101,13 +3077,7 @@ void idPlayer::UpdateHudAmmo( idUserInterface *_hud ) {
 				? va( "%i", ammoamount / weapon.GetEntity()->ClipSize() )
 				: "--" );
 
-#ifdef _D3XP
-		_hud->SetStateString(
-			"player_allammo", va( "%i/%i", inclip, ammoamount ) );
-#else
-		_hud->SetStateString(
-			"player_allammo", va( "%i/%i", inclip, ammoamount - inclip ) );
-#endif
+		_hud->SetStateString( "player_allammo", va( "%i/%i", inclip, spare ) );
 	}
 
 	_hud->SetStateBool( "player_ammo_empty", ( ammoamount == 0 ) );
@@ -4482,6 +4452,21 @@ void idPlayer::Reload() {
 
 /*
 ===============
+idPlayer::IsBloodstone
+
+It can be selected without ammo.
+===============
+*/
+bool idPlayer::IsBloodstone( int weaponNum ) const {
+#ifdef _D3XP
+	return weaponNum == weapon_bloodstone;
+#else
+	return false;
+#endif
+}
+
+/*
+===============
 idPlayer::NextBestWeapon
 ===============
 */
@@ -4496,13 +4481,8 @@ void idPlayer::NextBestWeapon() {
 	while ( w > 0 ) {
 		w--;
 		weap = spawnArgs.GetString( va( "def_weapon%d", w ) );
-#ifdef _D3XP
 		if ( !weap[0] || ( ( inventory.weapons & ( 1 << w ) ) == 0 )
-			|| ( !inventory.HasAmmo( weap, true, this ) ) ) {
-#else
-		if ( !weap[0] || ( ( inventory.weapons & ( 1 << w ) ) == 0 )
-			|| ( !inventory.HasAmmo( weap ) ) ) {
-#endif
+			|| ( !inventory.HasAmmo( weap, this ) ) ) {
 			continue;
 		}
 		if ( !spawnArgs.GetBool( va( "weapon%d_best", w ) ) ) {
@@ -4566,11 +4546,7 @@ void idPlayer::NextWeapon() {
 			continue;
 		}
 
-#ifdef _D3XP
-		if ( inventory.HasAmmo( weap, true, this ) || w == weapon_bloodstone ) {
-#else
-		if ( inventory.HasAmmo( weap ) ) {
-#endif
+		if ( inventory.HasAmmo( weap, this ) || IsBloodstone( w ) ) {
 			break;
 		}
 	}
@@ -4621,11 +4597,7 @@ void idPlayer::PrevWeapon() {
 		if ( ( inventory.weapons & ( 1 << w ) ) == 0 ) {
 			continue;
 		}
-#ifdef _D3XP
-		if ( inventory.HasAmmo( weap, true, this ) || w == weapon_bloodstone ) {
-#else
-		if ( inventory.HasAmmo( weap ) ) {
-#endif
+		if ( inventory.HasAmmo( weap, this ) || IsBloodstone( w ) ) {
 			break;
 		}
 	}
@@ -4718,27 +4690,16 @@ void idPlayer::SelectWeapon( int num, bool force ) {
 #endif
 
 	if ( force || ( inventory.weapons & ( 1 << num ) ) ) {
-#ifdef _D3XP
-		if ( !inventory.HasAmmo( weap, true, this )
+		if ( !inventory.HasAmmo( weap, this )
 			&& !spawnArgs.GetBool( va( "weapon%d_allowempty", num ) ) ) {
-#else
-		if ( !inventory.HasAmmo( weap )
-			&& !spawnArgs.GetBool( va( "weapon%d_allowempty", num ) ) ) {
-#endif
 			return;
 		}
 		if ( ( previousWeapon >= 0 ) && ( idealWeapon == num )
 			&& ( spawnArgs.GetBool( va( "weapon%d_toggle", num ) ) ) ) {
 			weap = spawnArgs.GetString( va( "def_weapon%d", previousWeapon ) );
-#ifdef _D3XP
-			if ( !inventory.HasAmmo( weap, true, this )
+			if ( !inventory.HasAmmo( weap, this )
 				&& !spawnArgs.GetBool(
 					va( "weapon%d_allowempty", previousWeapon ) ) ) {
-#else
-			if ( !inventory.HasAmmo( weap )
-				&& !spawnArgs.GetBool(
-					va( "weapon%d_allowempty", previousWeapon ) ) ) {
-#endif
 				return;
 			}
 			idealWeapon = previousWeapon;
@@ -4752,6 +4713,21 @@ void idPlayer::SelectWeapon( int num, bool force ) {
 		}
 		UpdateHudWeapon();
 	}
+}
+
+/*
+=================
+IsBadAmmoSetup
+
+ammoavailable is the total with the clip, -1 for infinite ammo
+=================
+*/
+static bool IsBadAmmoSetup( int ammoavailable, int inclip ) {
+	if ( ammoavailable == -1 ) {
+		return false;
+	}
+
+	return CLIP_AMMO_IS_SPENT ? ammoavailable < 0 : ammoavailable < inclip;
 }
 
 /*
@@ -4790,14 +4766,8 @@ void idPlayer::DropWeapon( bool died ) {
 	// ammoavailable is -1 for infinite ammo, and weapons like chainsaw
 	// a bad ammo config usually indicates a bad weapon state, so we should not
 	// drop used to be an assertion check, but it still happens in edge cases
-#ifdef _D3XP
-	// the ammo in the clip is not in the inventory
-	ammoavailable += inclip;
-
-	if ( ( ammoavailable != -1 ) && ( ammoavailable < 0 ) ) {
-#else
-	if ( ( ammoavailable != -1 ) && ( ammoavailable - inclip < 0 ) ) {
-#endif
+	ammoavailable = weapon.GetEntity()->TotalAmmo();
+	if ( IsBadAmmoSetup( ammoavailable, inclip ) ) {
 		common->DPrintf( "idPlayer::DropWeapon: bad ammo setup\n" );
 		return;
 	}
@@ -4864,16 +4834,9 @@ void idPlayer::StealWeapon( idPlayer *player ) {
 	const char *weapon_classname =
 		spawnArgs.GetString( va( "def_weapon%d", newweap ) );
 	assert( weapon_classname );
-	int ammoavailable = player->weapon.GetEntity()->AmmoAvailable();
+	int ammoavailable = player->weapon.GetEntity()->TotalAmmo();
 	int inclip = player->weapon.GetEntity()->AmmoInClip();
-#ifdef _D3XP
-	// the ammo in the clip is not in the inventory
-	ammoavailable += inclip;
-
-	if ( ( ammoavailable != -1 ) && ( ammoavailable < 0 ) ) {
-#else
-	if ( ( ammoavailable != -1 ) && ( ammoavailable - inclip < 0 ) ) {
-#endif
+	if ( IsBadAmmoSetup( ammoavailable, inclip ) ) {
 		// see DropWeapon
 		common->DPrintf( "idPlayer::StealWeapon: bad ammo setup\n" );
 		// we still steal the weapon, so let's use the default ammo levels
@@ -7739,11 +7702,7 @@ void idPlayer::Think() {
 		// save the sound channel for other things
 		if ( !gameLocal.isMultiplayer ) {
 			SetCurrentHeartRate();
-#ifdef _D3XP
-			float scale = new_g_damageScale;
-#else
-			float scale = g_damageScale.GetFloat();
-#endif
+			float scale = DamageScale();
 			if ( g_useDynamicProtection.GetBool() && scale < 1.0f
 				&& gameLocal.time - lastDmgTime > 500 ) {
 				if ( scale < 1.0f ) {
@@ -7752,11 +7711,7 @@ void idPlayer::Think() {
 				if ( scale > 1.0f ) {
 					scale = 1.0f;
 				}
-#ifdef _D3XP
-				new_g_damageScale = scale;
-#else
-				g_damageScale.SetFloat( scale );
-#endif
+				SetDamageScale( scale );
 			}
 		}
 
@@ -8281,6 +8236,34 @@ void idPlayer::DamageFeedback(
 
 /*
 =================
+idPlayer::DamageScale
+
+The expansion keeps it in the player and in saves, the base game in a cvar.
+=================
+*/
+float idPlayer::DamageScale() const {
+#ifdef _D3XP
+	return new_g_damageScale;
+#else
+	return g_damageScale.GetFloat();
+#endif
+}
+
+/*
+=================
+idPlayer::SetDamageScale
+=================
+*/
+void idPlayer::SetDamageScale( float scale ) {
+#ifdef _D3XP
+	new_g_damageScale = scale;
+#else
+	g_damageScale.SetFloat( scale );
+#endif
+}
+
+/*
+=================
 idPlayer::CalcDamagePoints
 
 Calculates how many health and armor points will be inflicted, but
@@ -8403,16 +8386,14 @@ inflictor, attacker, dir, and point can be NULL for environmental effects
 void idPlayer::Damage( idEntity *inflictor, idEntity *attacker,
 	const idVec3 &dir, const char *damageDefName, const float damageScale,
 	const int location ) {
-	idVec3 kick;
-	int    damage;
-	int    armorSave;
-	int    knockback;
-	idVec3 damage_from;
-	idVec3 localDamageVector;
-	float  attackerPushScale;
-#ifdef _D3XP
-	SetTimeState ts( timeGroup );
-#endif
+	idVec3       kick;
+	int          damage;
+	int          armorSave;
+	int          knockback;
+	idVec3       damage_from;
+	idVec3       localDamageVector;
+	float        attackerPushScale;
+	SetTimeState ts( GetTimeGroup() );
 
 	// damage is only processed on server
 	if ( gameLocal.isClient ) {
@@ -8516,20 +8497,12 @@ void idPlayer::Damage( idEntity *inflictor, idEntity *attacker,
 	// do the damage
 	if ( damage > 0 ) {
 		if ( !gameLocal.isMultiplayer ) {
-#ifdef _D3XP
-			float scale = new_g_damageScale;
-#else
-			float scale = g_damageScale.GetFloat();
-#endif
+			float scale = DamageScale();
 			if ( g_useDynamicProtection.GetBool()
 				&& g_skill.GetInteger() < 2 ) {
 				if ( gameLocal.time > lastDmgTime + 500 && scale > 0.25f ) {
 					scale -= 0.05f;
-#ifdef _D3XP
-					new_g_damageScale = scale;
-#else
-					g_damageScale.SetFloat( scale );
-#endif
+					SetDamageScale( scale );
 				}
 			}
 

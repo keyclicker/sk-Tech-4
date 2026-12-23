@@ -1155,11 +1155,9 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 		if ( ammoClip > ammoAvail ) {
 			ammoClip = ammoAvail;
 		}
-#ifdef _D3XP
-		// In D3XP we use ammo as soon as it is moved into the clip. This allows
-		// for weapons that share ammo
-		owner->inventory.UseAmmo( ammoType, ammoClip );
-#endif
+		if ( CLIP_AMMO_IS_SPENT ) {
+			owner->inventory.UseAmmo( ammoType, ammoClip );
+		}
 	}
 
 	renderEntity.gui[0] = nullptr;
@@ -1363,25 +1361,15 @@ void idWeapon::UpdateGUI() {
 		renderEntity.gui[0]->SetStateString( "player_ammo", "" );
 	} else {
 		// show remaining ammo
-#ifdef _D3XP
 		renderEntity.gui[0]->SetStateString(
-			"player_totalammo", va( "%i", ammoamount ) );
-#else
-		renderEntity.gui[0]->SetStateString(
-			"player_totalammo", va( "%i", ammoamount - inclip ) );
-#endif
+			"player_totalammo", va( "%i", SpareAmmo() ) );
 		renderEntity.gui[0]->SetStateString(
 			"player_ammo", ClipSize() ? va( "%i", inclip ) : "--" );
 		renderEntity.gui[0]->SetStateString( "player_clips",
 			ClipSize() ? va( "%i", ammoamount / ClipSize() ) : "--" );
 
-#ifdef _D3XP
 		renderEntity.gui[0]->SetStateString(
-			"player_allammo", va( "%i/%i", inclip, ammoamount ) );
-#else
-		renderEntity.gui[0]->SetStateString(
-			"player_allammo", va( "%i/%i", inclip, ammoamount - inclip ) );
-#endif
+			"player_allammo", va( "%i/%i", inclip, SpareAmmo() ) );
 	}
 	renderEntity.gui[0]->SetStateBool(
 		"player_ammo_empty", ( ammoamount == 0 ) );
@@ -1707,7 +1695,7 @@ void idWeapon::OwnerDied() {
 
 #ifdef _D3XP
 		// Update the grabber effects
-		if ( /*!gameLocal.isMultiplayer &&*/ grabberState != -1 ) {
+		if ( IsGrabber() ) {
 			grabber.Update( owner, hide );
 		}
 #endif
@@ -1725,6 +1713,19 @@ void idWeapon::OwnerDied() {
 
 /*
 ================
+idWeapon::IsGrabber
+================
+*/
+bool idWeapon::IsGrabber() const {
+#ifdef _D3XP
+	return grabberState != -1;
+#else
+	return false;
+#endif
+}
+
+/*
+================
 idWeapon::BeginAttack
 ================
 */
@@ -1738,12 +1739,8 @@ void idWeapon::BeginAttack() {
 	}
 
 	if ( !WEAPON_ATTACK ) {
-#ifdef _D3XP
 		// don't stop the hum of the grabber
-		if ( sndHum && grabberState == -1 ) {
-#else
-		if ( sndHum ) {
-#endif
+		if ( sndHum && !IsGrabber() ) {
 			StopSound( SND_CHANNEL_BODY, false );
 		}
 	}
@@ -1761,12 +1758,8 @@ void idWeapon::EndAttack() {
 	}
 	if ( WEAPON_ATTACK ) {
 		WEAPON_ATTACK = false;
-#ifdef _D3XP
 		// the grabber hums on its own
-		if ( sndHum && grabberState == -1 ) {
-#else
-		if ( sndHum ) {
-#endif
+		if ( sndHum && !IsGrabber() ) {
 			StartSoundShader( sndHum, SND_CHANNEL_BODY, 0, false, nullptr );
 		}
 	}
@@ -2717,6 +2710,28 @@ int idWeapon::AmmoInClip() const {
 
 /*
 ================
+idWeapon::TotalAmmo
+
+Returns the ammo of the clip and what is left for it
+================
+*/
+int idWeapon::TotalAmmo() const {
+	return CLIP_AMMO_IS_SPENT ? AmmoAvailable() + ammoClip : AmmoAvailable();
+}
+
+/*
+================
+idWeapon::SpareAmmo
+
+Returns the ammo left when the clip is empty
+================
+*/
+int idWeapon::SpareAmmo() const {
+	return CLIP_AMMO_IS_SPENT ? AmmoAvailable() : AmmoAvailable() - ammoClip;
+}
+
+/*
+================
 idWeapon::ResetAmmoClip
 ================
 */
@@ -3016,37 +3031,25 @@ idWeapon::Event_AddToClip
 ===============
 */
 void idWeapon::Event_AddToClip( int amount ) {
-	int ammoAvail;
-
 	if ( gameLocal.isClient ) {
 		return;
 	}
 
-#ifdef _D3XP
-	int oldAmmo = ammoClip;
-	ammoAvail =
-		owner->inventory.HasAmmo( ammoType, ammoRequired ) + AmmoInClip();
-#endif
+	const int oldClip = ammoClip;
+	const int ammoAvail = TotalAmmo();
 
 	ammoClip += amount;
 	if ( ammoClip > clipSize ) {
 		ammoClip = clipSize;
 	}
 
-#ifdef _D3XP
-#else
-	ammoAvail = owner->inventory.HasAmmo( ammoType, ammoRequired );
-#endif
-
 	if ( ammoClip > ammoAvail ) {
 		ammoClip = ammoAvail;
 	}
 
-#ifdef _D3XP
-	// for shared ammo we need to use the ammo when it is moved into the clip
-	int usedAmmo = ammoClip - oldAmmo;
-	owner->inventory.UseAmmo( ammoType, usedAmmo );
-#endif
+	if ( CLIP_AMMO_IS_SPENT ) {
+		owner->inventory.UseAmmo( ammoType, ammoClip - oldClip );
+	}
 }
 
 /*
@@ -3065,14 +3068,7 @@ idWeapon::Event_AmmoAvailable
 ===============
 */
 void idWeapon::Event_AmmoAvailable() {
-#ifdef _D3XP
-	int ammoAvail = owner->inventory.HasAmmo( ammoType, ammoRequired );
-	ammoAvail += AmmoInClip();
-#else
-	int ammoAvail = owner->inventory.HasAmmo( ammoType, ammoRequired );
-#endif
-
-	idThread::ReturnFloat( ammoAvail );
+	idThread::ReturnFloat( TotalAmmo() );
 }
 
 /*
@@ -3418,18 +3414,14 @@ void idWeapon::Event_LaunchProjectiles( int num_projectiles, float spread,
 
 	// avoid all ammo considerations on an MP client
 	if ( !gameLocal.isClient ) {
-#ifdef _D3XP
+		// check if we're out of ammo or the clip is empty
+		if ( !CLIP_AMMO_IS_SPENT && !AmmoAvailable() ) {
+			return;
+		}
 		if ( ( clipSize != 0 ) && ( ammoClip <= 0 ) ) {
 			return;
 		}
 
-#else
-		// check if we're out of ammo or the clip is empty
-		int ammoAvail = owner->inventory.HasAmmo( ammoType, ammoRequired );
-		if ( !ammoAvail || ( ( clipSize != 0 ) && ( ammoClip <= 0 ) ) ) {
-			return;
-		}
-#endif
 		// if this is a power ammo weapon ( currently only the bfg ) then make
 		// sure we only fire as much power as available in each clip
 		if ( powerAmmo ) {
@@ -3443,11 +3435,7 @@ void idWeapon::Event_LaunchProjectiles( int num_projectiles, float spread,
 			}
 		}
 
-#ifdef _D3XP
-		// the ammo of a clip was used when it was moved into the clip
-		if ( clipSize == 0 )
-#endif
-		{
+		if ( !CLIP_AMMO_IS_SPENT || clipSize == 0 ) {
 			owner->inventory.UseAmmo(
 				ammoType, ( powerAmmo ) ? dmgPower : ammoRequired );
 		}

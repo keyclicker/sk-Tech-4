@@ -42,6 +42,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // well
 #define LASTMAN_NOLIVES -20
 
+// lines of the scoreboard GUI that are cleared when nobody is on them
+#ifdef _D3XP
+constexpr int SCOREBOARD_LINES = MAX_CLIENTS;
+#else
+constexpr int SCOREBOARD_LINES = 5;
+#endif
+
 idCVar g_spectatorChat( "g_spectatorChat", "0",
 	CVAR_GAME | CVAR_ARCHIVE | CVAR_BOOL,
 	"let spectators talk to everyone during game" );
@@ -629,11 +636,7 @@ void idMultiplayerGame::UpdateScoreboard(
 
 	// clear remaining lines (empty slots)
 	iline++;
-#ifdef _D3XP
-	while ( iline < MAX_CLIENTS ) { // Max players is now 8
-#else
-	while ( iline < 5 ) {
-#endif
+	while ( iline < SCOREBOARD_LINES ) {
 		scoreBoard->SetStateString( va( "player%i", iline ), "" );
 		scoreBoard->SetStateString( va( "player%i_score", iline ), "" );
 		scoreBoard->SetStateString( va( "player%i_tdm_tscore", iline ), "" );
@@ -1055,11 +1058,9 @@ idPlayer *idMultiplayerGame::FragLimitHit() {
 	int       fragLimit = gameLocal.serverInfo.GetInt( "si_fragLimit" );
 	idPlayer *leader;
 
-#ifdef _D3XP
 	if ( IsGametypeFlagBased() ) {
 		return nullptr;
 	}
-#endif
 
 	leader = FragLeader();
 	if ( !leader ) {
@@ -2706,12 +2707,8 @@ void idMultiplayerGame::UpdateHud( idPlayer *player, idUserInterface *hud ) {
 			}
 		}
 	}
-#ifdef _D3XP
-	for ( i = ( gameState == GAMEON ? numRankedPlayers : 0 ); i < MAX_CLIENTS;
-		i++ ) {
-#else
-	for ( i = ( gameState == GAMEON ? numRankedPlayers : 0 ); i < 5; i++ ) {
-#endif
+	for ( i = ( gameState == GAMEON ? numRankedPlayers : 0 );
+		i < SCOREBOARD_LINES; i++ ) {
 		hud->SetStateString( va( "player%i", i + 1 ), "" );
 		hud->SetStateString( va( "player%i_score", i + 1 ), "" );
 		hud->SetStateInt( va( "rank%i", i + 1 ), 0 );
@@ -3927,6 +3924,28 @@ void idMultiplayerGame::WantKilled( int clientNum ) {
 
 /*
 ================
+IsTeamBased
+================
+*/
+static bool IsTeamBased( gameType_t gameType ) {
+	switch ( gameType ) {
+		case GAME_SP:
+		case GAME_DM:
+		case GAME_TOURNEY:
+		case GAME_LASTMAN: return false;
+#ifdef _D3XP
+		case GAME_CTF:
+#endif
+		case GAME_TDM: return true;
+
+		default: assert( !"Add support for your new gametype here." );
+	}
+
+	return false;
+}
+
+/*
+================
 idMultiplayerGame::MapRestart
 ================
 */
@@ -3947,15 +3966,8 @@ void idMultiplayerGame::MapRestart() {
 	ClearHUDStatus();
 #endif
 
-#ifdef _D3XP
-	// still balance teams in CTF
-	if ( g_balanceTDM.GetBool() && lastGameType != GAME_TDM
-		&& lastGameType != GAME_CTF
-		&& gameLocal.mpGame.IsGametypeTeamBased() ) {
-#else
-	if ( g_balanceTDM.GetBool() && lastGameType != GAME_TDM
-		&& gameLocal.gameType == GAME_TDM ) {
-#endif
+	if ( g_balanceTDM.GetBool() && !IsTeamBased( lastGameType )
+		&& IsGametypeTeamBased() ) {
 		for ( clientNum = 0; clientNum < gameLocal.numClients; clientNum++ ) {
 			if ( gameLocal.entities[clientNum]
 				&& gameLocal.entities[clientNum]->IsType( idPlayer::Type ) ) {
@@ -4006,13 +4018,9 @@ void idMultiplayerGame::SwitchToTeam(
 		// alone on this team
 		playerState[clientNum].teamFragCount = 0;
 	}
-#ifdef _D3XP
 	if ( ( gameState == GAMEON
 			 || ( IsGametypeFlagBased() && gameState == SUDDENDEATH ) )
 		&& oldteam != -1 ) {
-#else
-	if ( gameState == GAMEON && oldteam != -1 ) {
-#endif
 		// when changing teams during game, kill and respawn
 		idPlayer *p = static_cast<idPlayer *>( gameLocal.entities[clientNum] );
 		if ( p->IsInTeleport() ) {
@@ -4516,20 +4524,7 @@ idMultiplayerGame::IsGametypeTeamBased
 ================
 */
 bool idMultiplayerGame::IsGametypeTeamBased() {
-	switch ( gameLocal.gameType ) {
-		case GAME_SP:
-		case GAME_DM:
-		case GAME_TOURNEY:
-		case GAME_LASTMAN: return false;
-#ifdef _D3XP
-		case GAME_CTF:
-#endif
-		case GAME_TDM: return true;
-
-		default: assert( !"Add support for your new gametype here." );
-	}
-
-	return false;
+	return IsTeamBased( gameLocal.gameType );
 }
 
 /*

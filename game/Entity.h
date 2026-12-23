@@ -633,6 +633,7 @@ private:
 	void Event_GetJointAngle( jointHandle_t jointnum );
 };
 
+// Runs a scope on the clock of a time group.
 #ifdef _D3XP
 class SetTimeState {
 	bool activated;
@@ -700,4 +701,10 @@ ID_INLINE SetTimeState::~SetTimeState() {
 		}
 	}
 }
+#else
+// The base game has one clock.
+class SetTimeState {
+public:
+	explicit SetTimeState( int ) {}
+};
 #endif

@@ -1575,9 +1575,7 @@ bool idEntity::UpdateRenderEntity(
 
 	idAnimator *animator = GetAnimator();
 	if ( animator ) {
-#ifdef _D3XP
-		SetTimeState ts( timeGroup );
-#endif
+		SetTimeState ts( GetTimeGroup() );
 
 		return animator->CreateFrame( gameLocal.time, false );
 	}
@@ -3107,9 +3105,7 @@ void idEntity::Damage( idEntity *inflictor, idEntity *attacker,
 		return;
 	}
 
-#ifdef _D3XP
-	SetTimeState ts( timeGroup );
-#endif
+	SetTimeState ts( GetTimeGroup() );
 
 	if ( !inflictor ) {
 		inflictor = gameLocal.world;
@@ -3779,9 +3775,7 @@ bool idEntity::TouchTriggers() const {
 			continue;
 		}
 
-#ifdef _D3XP
-		SetTimeState ts( ent->timeGroup );
-#endif
+		SetTimeState ts( ent->GetTimeGroup() );
 
 		numEntities++;
 
@@ -5471,9 +5465,7 @@ void idAnimatedEntity::AddLocalDamageEffect( jointHandle_t jointNum,
 	idVec3          origin, dir;
 	idMat3          axis;
 
-#ifdef _D3XP
-	SetTimeState ts( timeGroup );
-#endif
+	SetTimeState ts( GetTimeGroup() );
 
 	axis = renderEntity.joints[jointNum].ToMat3() * renderEntity.axis;
 	origin = renderEntity.origin

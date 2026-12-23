@@ -87,6 +87,12 @@ These have callers in the game or the engine.
   that it has just made. A fix changes how figures with those move.
 - `game/Target.cpp` `idTarget_FadeSoundClass`, expansion: the volume is
   restored for class 0, not for the `fadeClass` that was faded.
+- Expansion: ammo leaves the inventory when it goes into the clip, two
+  places still count it twice. `idPlayer::DropWeapon` keeps the grenades
+  when as many are left as are in the clip, and `idWeapon::Event_UseAmmo`
+  takes from both.
+- `game/Entity.cpp` `UpdatePVSAreas`, expansion: a model in too many areas is
+  put at its origin, the base game takes the center of its bounds.
 - `game/script/Script_Interpreter.cpp` `OP_UMOD_F`: `a %= 0` gives the
   divisor, `a % 0` gives `a`. **Pinned**
 - `game/script/Script_Interpreter.h` `GetScriptObject`: an entity whose

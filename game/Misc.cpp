@@ -198,9 +198,7 @@ void idPlayerStart::TeleportPlayer( idPlayer *player ) {
 	const char *viewName = spawnArgs.GetString( "visualView", "" );
 	idEntity   *ent = viewName ? gameLocal.FindEntity( viewName ) : nullptr;
 
-#ifdef _D3XP
-	SetTimeState ts( player->timeGroup );
-#endif
+	SetTimeState ts( player->GetTimeGroup() );
 
 	if ( f && ent ) {
 		// place in private camera view for some time

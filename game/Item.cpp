@@ -1642,9 +1642,7 @@ void idMoveableItem::Spawn() {
 	idTraceModel trm;
 	float        density, friction, bouncyness, tsize;
 	idStr        clipModelName;
-#ifdef _D3XP
-	SetTimeState ts( timeGroup );
-#endif
+	SetTimeState ts( GetTimeGroup() );
 
 	// create a trigger for item pickup
 	spawnArgs.GetFloat( "triggersize", "16.0", tsize );
