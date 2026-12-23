@@ -291,13 +291,38 @@ void idCollisionModelManagerLocal::FreeBrushReference( cm_brushRef_t *bref ) {
 
 /*
 ================
+InBlock
+
+was this polygon or brush allocated from the block?
+================
+*/
+template< class block_t >
+static bool InBlock( const block_t *block, const void *element ) {
+	const byte *address = static_cast<const byte *>( element );
+
+	return block && address >= reinterpret_cast<const byte *>( block ) && address < block->end;
+}
+
+/*
+================
+AlignBlockSize
+
+keep the pointers of the next polygon or brush in a block aligned
+================
+*/
+static int AlignBlockSize( int size ) {
+	return ( size + sizeof( void * ) - 1 ) & ~( sizeof( void * ) - 1 );
+}
+
+/*
+================
 idCollisionModelManagerLocal::FreePolygon
 ================
 */
 void idCollisionModelManagerLocal::FreePolygon( cm_model_t *model, cm_polygon_t *poly ) {
 	model->numPolygons--;
 	model->polygonMemory -= sizeof( cm_polygon_t ) + ( poly->numEdges - 1 ) * sizeof( poly->edges[0] );
-	if ( model->polygonBlock == NULL ) {
+	if ( !InBlock( model->polygonBlock, poly ) ) {
 		Mem_Free( poly );
 	}
 }
@@ -310,7 +335,7 @@ idCollisionModelManagerLocal::FreeBrush
 void idCollisionModelManagerLocal::FreeBrush( cm_model_t *model, cm_brush_t *brush ) {
 	model->numBrushes--;
 	model->brushMemory -= sizeof( cm_brush_t ) + ( brush->numPlanes - 1 ) * sizeof( brush->planes[0] );
-	if ( model->brushBlock == NULL ) {
+	if ( !InBlock( model->brushBlock, brush ) ) {
 		Mem_Free( brush );
 	}
 }
@@ -663,10 +688,10 @@ cm_polygon_t *idCollisionModelManagerLocal::AllocPolygon( cm_model_t *model, int
 	size = sizeof( cm_polygon_t ) + ( numEdges - 1 ) * sizeof( poly->edges[0] );
 	model->numPolygons++;
 	model->polygonMemory += size;
-	if ( model->polygonBlock && model->polygonBlock->bytesRemaining >= size ) {
+	if ( model->polygonBlock && model->polygonBlock->bytesRemaining >= AlignBlockSize( size ) ) {
 		poly = (cm_polygon_t *) model->polygonBlock->next;
-		model->polygonBlock->next += size;
-		model->polygonBlock->bytesRemaining -= size;
+		model->polygonBlock->next += AlignBlockSize( size );
+		model->polygonBlock->bytesRemaining -= AlignBlockSize( size );
 	} else {
 		poly = (cm_polygon_t *) Mem_Alloc( size );
 	}
@@ -685,10 +710,10 @@ cm_brush_t *idCollisionModelManagerLocal::AllocBrush( cm_model_t *model, int num
 	size = sizeof( cm_brush_t ) + ( numPlanes - 1 ) * sizeof( brush->planes[0] );
 	model->numBrushes++;
 	model->brushMemory += size;
-	if ( model->brushBlock && model->brushBlock->bytesRemaining >= size ) {
+	if ( model->brushBlock && model->brushBlock->bytesRemaining >= AlignBlockSize( size ) ) {
 		brush = (cm_brush_t *) model->brushBlock->next;
-		model->brushBlock->next += size;
-		model->brushBlock->bytesRemaining -= size;
+		model->brushBlock->next += AlignBlockSize( size );
+		model->brushBlock->bytesRemaining -= AlignBlockSize( size );
 	} else {
 		brush = (cm_brush_t *) Mem_Alloc( size );
 	}

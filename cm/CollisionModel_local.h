@@ -95,9 +95,12 @@ typedef struct cm_edge_s {
 	idVec3					normal;				// edge normal
 } cm_edge_t;
 
+// The .cm file has the size of a block, but as 32-bit pointers would make
+// it. What doesn't fit is allocated on its own
 typedef struct cm_polygonBlock_s {
 	int						bytesRemaining;
 	byte *					next;
+	byte *					end;
 } cm_polygonBlock_t;
 
 typedef struct cm_polygon_s {
@@ -123,6 +126,7 @@ typedef struct cm_polygonRefBlock_s {
 typedef struct cm_brushBlock_s {
 	int						bytesRemaining;
 	byte *					next;
+	byte *					end;
 } cm_brushBlock_t;
 
 typedef struct cm_brush_s {

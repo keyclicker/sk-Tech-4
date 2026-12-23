@@ -73,8 +73,7 @@ idAnim::idAnim( const idDeclModelDef *modelDef, const idAnim *anim ) {
 		anims[ i ]->IncreaseRefs();
 	}
 
-	frameLookup.SetNum( anim->frameLookup.Num() );
-	memcpy( frameLookup.Ptr(), anim->frameLookup.Ptr(), frameLookup.MemoryUsed() );
+	frameLookup = anim->frameLookup;
 
 	frameCommands.SetNum( anim->frameCommands.Num() );
 	for( i = 0; i < frameCommands.Num(); i++ ) {

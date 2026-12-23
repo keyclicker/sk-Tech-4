@@ -176,6 +176,9 @@ GLExtension_t GLimp_ExtensionPointer( const char *name ) {
 
 bool GLimp_Init( glimpParms_t parms ) {
 	glConfig.isFullscreen = parms.fullScreen;
+	glConfig.colorBits = 32;
+	glConfig.depthBits = 24;
+	glConfig.stencilBits = 8;
 	return true;
 }
 

@@ -402,6 +402,7 @@ void idCollisionModelManagerLocal::ParsePolygons( idLexer *src, cm_model_t *mode
 		model->polygonBlock = (cm_polygonBlock_t *) Mem_Alloc( sizeof( cm_polygonBlock_t ) + token.GetIntValue() );
 		model->polygonBlock->bytesRemaining = token.GetIntValue();
 		model->polygonBlock->next = ( (byte *) model->polygonBlock ) + sizeof( cm_polygonBlock_t );
+		model->polygonBlock->end = model->polygonBlock->next + model->polygonBlock->bytesRemaining;
 	}
 
 	src->ExpectTokenString( "{" );
@@ -445,6 +446,7 @@ void idCollisionModelManagerLocal::ParseBrushes( idLexer *src, cm_model_t *model
 		model->brushBlock = (cm_brushBlock_t *) Mem_Alloc( sizeof( cm_brushBlock_t ) + token.GetIntValue() );
 		model->brushBlock->bytesRemaining = token.GetIntValue();
 		model->brushBlock->next = ( (byte *) model->brushBlock ) + sizeof( cm_brushBlock_t );
+		model->brushBlock->end = model->brushBlock->next + model->brushBlock->bytesRemaining;
 	}
 
 	src->ExpectTokenString( "{" );
