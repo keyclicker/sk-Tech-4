@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -36,14 +42,12 @@ If you have questions concerning this license or the applicable additional terms
 CLASS_DECLARATION( idForce, idForce_Grab )
 END_CLASS
 
-
 /*
 ================
 idForce_Grab::Save
 ================
 */
 void idForce_Grab::Save( idSaveGame *savefile ) const {
-	
 	savefile->WriteFloat( damping );
 	savefile->WriteVec3( goalPosition );
 	savefile->WriteFloat( distanceToGoal );
@@ -56,8 +60,7 @@ idForce_Grab::Restore
 ================
 */
 void idForce_Grab::Restore( idRestoreGame *savefile ) {
-
-	//Note: Owner needs to call set physics
+	// Note: Owner needs to call set physics
 	savefile->ReadFloat( damping );
 	savefile->ReadVec3( goalPosition );
 	savefile->ReadFloat( distanceToGoal );
@@ -70,9 +73,9 @@ idForce_Grab::idForce_Grab
 ================
 */
 idForce_Grab::idForce_Grab( void ) {
-	damping			= 0.5f;
-	physics			= NULL;
-	id				= 0;
+	damping = 0.5f;
+	physics = NULL;
+	id = 0;
 }
 
 /*
@@ -80,8 +83,7 @@ idForce_Grab::idForce_Grab( void ) {
 idForce_Grab::~idForce_Grab
 ================
 */
-idForce_Grab::~idForce_Grab( void ) {
-}
+idForce_Grab::~idForce_Grab( void ) {}
 
 /*
 ================
@@ -132,20 +134,23 @@ void idForce_Grab::Evaluate( int time ) {
 	if ( !physics ) {
 		return;
 	}
-	idVec3			forceDir, v, objectCenter;
-	float			forceAmt;
-	float			mass = physics->GetMass(id);
+	idVec3 forceDir, v, objectCenter;
+	float  forceAmt;
+	float  mass = physics->GetMass( id );
 
-	objectCenter = physics->GetAbsBounds(id).GetCenter();
+	objectCenter = physics->GetAbsBounds( id ).GetCenter();
 
 	if ( g_grabberRandomMotion.GetBool() && !gameLocal.isMultiplayer ) {
 		// Jitter the objectCenter around so it doesn't remain stationary
-		float SinOffset = idMath::Sin( (float)(gameLocal.time)/66.f );
+		float SinOffset = idMath::Sin( (float)( gameLocal.time ) / 66.f );
 		float randScale1 = gameLocal.random.RandomFloat();
 		float randScale2 = gameLocal.random.CRandomFloat();
-		objectCenter.x += ( SinOffset * 3.5f * randScale1 ) + ( randScale2 * 1.2f );
-		objectCenter.y += ( SinOffset * -3.5f * randScale1 ) + ( randScale2 * 1.4f );
-		objectCenter.z += ( SinOffset * 2.4f * randScale1 ) + ( randScale2 * 1.6f );
+		objectCenter.x +=
+			( SinOffset * 3.5f * randScale1 ) + ( randScale2 * 1.2f );
+		objectCenter.y +=
+			( SinOffset * -3.5f * randScale1 ) + ( randScale2 * 1.4f );
+		objectCenter.z +=
+			( SinOffset * 2.4f * randScale1 ) + ( randScale2 * 1.6f );
 	}
 
 	forceDir = goalPosition - objectCenter;
@@ -155,9 +160,9 @@ void idForce_Grab::Evaluate( int time ) {
 	if ( temp > 12.f && temp < 32.f ) {
 		temp = 32.f;
 	}
-	forceAmt = (1000.f * mass) + (500.f * temp * mass);
+	forceAmt = ( 1000.f * mass ) + ( 500.f * temp * mass );
 
-	if ( forceAmt/mass > 120000.f ) {
+	if ( forceAmt / mass > 120000.f ) {
 		forceAmt = 120000.f * mass;
 	}
 	physics->AddForce( id, objectCenter, forceDir * forceAmt );
@@ -167,8 +172,8 @@ void idForce_Grab::Evaluate( int time ) {
 		physics->SetLinearVelocity( v * damping, id );
 	}
 	if ( distanceToGoal < 16.f ) {
-		v = physics->GetAngularVelocity(id);
-		if ( v.LengthSqr() > Square(8) ) {
+		v = physics->GetAngularVelocity( id );
+		if ( v.LengthSqr() > Square( 8 ) ) {
 			physics->SetAngularVelocity( v * 0.99999f, id );
 		}
 	}

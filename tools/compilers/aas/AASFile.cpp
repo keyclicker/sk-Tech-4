@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -34,13 +40,12 @@ If you have questions concerning this license or the applicable additional terms
 #include "AASFile.h"
 #include "AASFile_local.h"
 
-
 /*
-===============================================================================
+==============================================================================
 
-	idReachability
+    idReachability
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -50,8 +55,9 @@ Reachability_Write
 */
 bool Reachability_Write( idFile *fp, idReachability *reach ) {
 	fp->WriteFloatString( "\t\t%d %d (%f %f %f) (%f %f %f) %d %d",
-				(int) reach->travelType, (int) reach->toAreaNum, reach->start.x, reach->start.y, reach->start.z,
-				reach->end.x, reach->end.y, reach->end.z, reach->edgeNum, (int) reach->travelTime );
+		(int)reach->travelType, (int)reach->toAreaNum, reach->start.x,
+		reach->start.y, reach->start.z, reach->end.x, reach->end.y,
+		reach->end.z, reach->edgeNum, (int)reach->travelTime );
 	return true;
 }
 
@@ -84,13 +90,12 @@ void idReachability::CopyBase( idReachability &reach ) {
 	travelTime = reach.travelTime;
 }
 
-
 /*
-===============================================================================
+==============================================================================
 
-	idReachability_Special
+    idReachability_Special
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -99,13 +104,14 @@ Reachability_Special_Write
 ================
 */
 bool Reachability_Special_Write( idFile *fp, idReachability_Special *reach ) {
-	int i;
+	int               i;
 	const idKeyValue *keyValue;
 
 	fp->WriteFloatString( "\n\t\t{\n" );
 	for ( i = 0; i < reach->dict.GetNumKeyVals(); i++ ) {
 		keyValue = reach->dict.GetKeyVal( i );
-		fp->WriteFloatString( "\t\t\t\"%s\" \"%s\"\n", keyValue->GetKey().c_str(), keyValue->GetValue().c_str() );
+		fp->WriteFloatString( "\t\t\t\"%s\" \"%s\"\n",
+			keyValue->GetKey().c_str(), keyValue->GetValue().c_str() );
 	}
 	fp->WriteFloatString( "\t\t}\n" );
 
@@ -121,7 +127,7 @@ bool Reachability_Special_Read( idLexer &src, idReachability_Special *reach ) {
 	idToken key, value;
 
 	src.ExpectTokenString( "{" );
-	while( src.ReadToken( &key ) ) {
+	while ( src.ReadToken( &key ) ) {
 		if ( key == "}" ) {
 			return true;
 		}
@@ -132,11 +138,11 @@ bool Reachability_Special_Read( idLexer &src, idReachability_Special *reach ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	idAASSettings
+    idAASSettings
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -228,7 +234,7 @@ idAASSettings::ParseBBoxes
 ============
 */
 bool idAASSettings::ParseBBoxes( idLexer &src ) {
-	idToken token;
+	idToken  token;
 	idBounds bounds;
 
 	numBoundingBoxes = 0;
@@ -236,7 +242,7 @@ bool idAASSettings::ParseBBoxes( idLexer &src ) {
 	if ( !src.ExpectTokenString( "{" ) ) {
 		return false;
 	}
-	while( src.ReadToken( &token ) ) {
+	while ( src.ReadToken( &token ) ) {
 		if ( token == "}" ) {
 			return true;
 		}
@@ -275,62 +281,75 @@ bool idAASSettings::FromParser( idLexer &src ) {
 		}
 
 		if ( token == "bboxes" ) {
-			if ( !ParseBBoxes( src ) ) { return false; }
-		}
-		else if ( token == "usePatches" ) {
-			if ( !ParseBool( src, usePatches ) ) { return false; }
-		}
-		else if ( token == "writeBrushMap" ) {
-			if ( !ParseBool( src, writeBrushMap ) ) { return false; }
-		}
-		else if ( token == "playerFlood" ) {
-			if ( !ParseBool( src, playerFlood ) ) { return false; }
-		}
-		else if ( token == "allowSwimReachabilities" ) {
-			if ( !ParseBool( src, allowSwimReachabilities ) ) { return false; }
-		}
-		else if ( token == "allowFlyReachabilities" ) {
-			if ( !ParseBool( src, allowFlyReachabilities ) ) { return false; }
-		}
-		else if ( token == "fileExtension" ) {
+			if ( !ParseBBoxes( src ) ) {
+				return false;
+			}
+		} else if ( token == "usePatches" ) {
+			if ( !ParseBool( src, usePatches ) ) {
+				return false;
+			}
+		} else if ( token == "writeBrushMap" ) {
+			if ( !ParseBool( src, writeBrushMap ) ) {
+				return false;
+			}
+		} else if ( token == "playerFlood" ) {
+			if ( !ParseBool( src, playerFlood ) ) {
+				return false;
+			}
+		} else if ( token == "allowSwimReachabilities" ) {
+			if ( !ParseBool( src, allowSwimReachabilities ) ) {
+				return false;
+			}
+		} else if ( token == "allowFlyReachabilities" ) {
+			if ( !ParseBool( src, allowFlyReachabilities ) ) {
+				return false;
+			}
+		} else if ( token == "fileExtension" ) {
 			src.ExpectTokenString( "=" );
 			src.ExpectTokenType( TT_STRING, 0, &token );
 			fileExtension = token;
-		}
-		else if ( token == "gravity" ) {
+		} else if ( token == "gravity" ) {
 			ParseVector( src, gravity );
 			gravityDir = gravity;
 			gravityValue = gravityDir.Normalize();
 			invGravityDir = -gravityDir;
-		}
-		else if ( token == "maxStepHeight" ) {
-			if ( !ParseFloat( src, maxStepHeight ) ) { return false; }
-		}
-		else if ( token == "maxBarrierHeight" ) {
-			if ( !ParseFloat( src, maxBarrierHeight ) ) { return false; }
-		}
-		else if ( token == "maxWaterJumpHeight" ) {
-			if ( !ParseFloat( src, maxWaterJumpHeight ) ) { return false; }
-		}
-		else if ( token == "maxFallHeight" ) {
-			if ( !ParseFloat( src, maxFallHeight ) ) { return false; }
-		}
-		else if ( token == "minFloorCos" ) {
-			if ( !ParseFloat( src, minFloorCos ) ) { return false; }
-		}
-		else if ( token == "tt_barrierJump" ) {
-			if ( !ParseInt( src, tt_barrierJump ) ) { return false; }
-		}
-		else if ( token == "tt_startCrouching" ) {
-			if ( !ParseInt( src, tt_startCrouching ) ) { return false; }
-		}
-		else if ( token == "tt_waterJump" ) {
-			if ( !ParseInt( src, tt_waterJump ) ) { return false; }
-		}
-		else if ( token == "tt_startWalkOffLedge" ) {
-			if ( !ParseInt( src, tt_startWalkOffLedge ) ) { return false; }
-		}
-		else {
+		} else if ( token == "maxStepHeight" ) {
+			if ( !ParseFloat( src, maxStepHeight ) ) {
+				return false;
+			}
+		} else if ( token == "maxBarrierHeight" ) {
+			if ( !ParseFloat( src, maxBarrierHeight ) ) {
+				return false;
+			}
+		} else if ( token == "maxWaterJumpHeight" ) {
+			if ( !ParseFloat( src, maxWaterJumpHeight ) ) {
+				return false;
+			}
+		} else if ( token == "maxFallHeight" ) {
+			if ( !ParseFloat( src, maxFallHeight ) ) {
+				return false;
+			}
+		} else if ( token == "minFloorCos" ) {
+			if ( !ParseFloat( src, minFloorCos ) ) {
+				return false;
+			}
+		} else if ( token == "tt_barrierJump" ) {
+			if ( !ParseInt( src, tt_barrierJump ) ) {
+				return false;
+			}
+		} else if ( token == "tt_startCrouching" ) {
+			if ( !ParseInt( src, tt_startCrouching ) ) {
+				return false;
+			}
+		} else if ( token == "tt_waterJump" ) {
+			if ( !ParseInt( src, tt_waterJump ) ) {
+				return false;
+			}
+		} else if ( token == "tt_startWalkOffLedge" ) {
+			if ( !ParseInt( src, tt_startWalkOffLedge ) ) {
+				return false;
+			}
+		} else {
 			src.Error( "invalid token '%s'", token.c_str() );
 		}
 	}
@@ -348,8 +367,9 @@ idAASSettings::FromFile
 ============
 */
 bool idAASSettings::FromFile( const idStr &fileName ) {
-	idLexer src( LEXFL_ALLOWPATHNAMES | LEXFL_NOSTRINGESCAPECHARS | LEXFL_NOSTRINGCONCAT );
-	idStr name;
+	idLexer src( LEXFL_ALLOWPATHNAMES | LEXFL_NOSTRINGESCAPECHARS
+		| LEXFL_NOSTRINGCONCAT );
+	idStr   name;
 
 	name = fileName;
 
@@ -381,10 +401,10 @@ idAASSettings::FromDict
 bool idAASSettings::FromDict( const char *name, const idDict *dict ) {
 	idBounds bounds;
 
-	if ( !dict->GetVector( "mins", "0 0 0", bounds[ 0 ] ) ) {
+	if ( !dict->GetVector( "mins", "0 0 0", bounds[0] ) ) {
 		common->Error( "Missing 'mins' in entityDef '%s'", name );
 	}
-	if ( !dict->GetVector( "maxs", "0 0 0", bounds[ 1 ] ) ) {
+	if ( !dict->GetVector( "maxs", "0 0 0", bounds[1] ) ) {
 		common->Error( "Missing 'maxs' in entityDef '%s'", name );
 	}
 
@@ -403,12 +423,16 @@ bool idAASSettings::FromDict( const char *name, const idDict *dict ) {
 		common->Error( "Missing 'playerFlood' in entityDef '%s'", name );
 	}
 
-	if ( !dict->GetBool( "allowSwimReachabilities", "0", allowSwimReachabilities ) ) {
-		common->Error( "Missing 'allowSwimReachabilities' in entityDef '%s'", name );
+	if ( !dict->GetBool(
+			 "allowSwimReachabilities", "0", allowSwimReachabilities ) ) {
+		common->Error(
+			"Missing 'allowSwimReachabilities' in entityDef '%s'", name );
 	}
 
-	if ( !dict->GetBool( "allowFlyReachabilities", "0", allowFlyReachabilities ) ) {
-		common->Error( "Missing 'allowFlyReachabilities' in entityDef '%s'", name );
+	if ( !dict->GetBool(
+			 "allowFlyReachabilities", "0", allowFlyReachabilities ) ) {
+		common->Error(
+			"Missing 'allowFlyReachabilities' in entityDef '%s'", name );
 	}
 
 	if ( !dict->GetString( "fileExtension", "", fileExtension ) ) {
@@ -455,12 +479,12 @@ bool idAASSettings::FromDict( const char *name, const idDict *dict ) {
 	}
 
 	if ( !dict->GetInt( "tt_startWalkOffLedge", "0", tt_startWalkOffLedge ) ) {
-		common->Error( "Missing 'tt_startWalkOffLedge' in entityDef '%s'", name );
+		common->Error(
+			"Missing 'tt_startWalkOffLedge' in entityDef '%s'", name );
 	}
 
 	return true;
 }
-
 
 /*
 ============
@@ -473,17 +497,22 @@ bool idAASSettings::WriteToFile( idFile *fp ) const {
 	fp->WriteFloatString( "{\n" );
 	fp->WriteFloatString( "\tbboxes\n\t{\n" );
 	for ( i = 0; i < numBoundingBoxes; i++ ) {
-		fp->WriteFloatString( "\t\t(%f %f %f)-(%f %f %f)\n", boundingBoxes[i][0].x, boundingBoxes[i][0].y,
-						boundingBoxes[i][0].z, boundingBoxes[i][1].x, boundingBoxes[i][1].y, boundingBoxes[i][1].z );
+		fp->WriteFloatString( "\t\t(%f %f %f)-(%f %f %f)\n",
+			boundingBoxes[i][0].x, boundingBoxes[i][0].y, boundingBoxes[i][0].z,
+			boundingBoxes[i][1].x, boundingBoxes[i][1].y,
+			boundingBoxes[i][1].z );
 	}
 	fp->WriteFloatString( "\t}\n" );
 	fp->WriteFloatString( "\tusePatches = %d\n", usePatches );
 	fp->WriteFloatString( "\twriteBrushMap = %d\n", writeBrushMap );
 	fp->WriteFloatString( "\tplayerFlood = %d\n", playerFlood );
-	fp->WriteFloatString( "\tallowSwimReachabilities = %d\n", allowSwimReachabilities );
-	fp->WriteFloatString( "\tallowFlyReachabilities = %d\n", allowFlyReachabilities );
+	fp->WriteFloatString(
+		"\tallowSwimReachabilities = %d\n", allowSwimReachabilities );
+	fp->WriteFloatString(
+		"\tallowFlyReachabilities = %d\n", allowFlyReachabilities );
 	fp->WriteFloatString( "\tfileExtension = \"%s\"\n", fileExtension.c_str() );
-	fp->WriteFloatString( "\tgravity = (%f %f %f)\n", gravity.x, gravity.y, gravity.z );
+	fp->WriteFloatString(
+		"\tgravity = (%f %f %f)\n", gravity.x, gravity.y, gravity.z );
 	fp->WriteFloatString( "\tmaxStepHeight = %f\n", maxStepHeight );
 	fp->WriteFloatString( "\tmaxBarrierHeight = %f\n", maxBarrierHeight );
 	fp->WriteFloatString( "\tmaxWaterJumpHeight = %f\n", maxWaterJumpHeight );
@@ -492,7 +521,8 @@ bool idAASSettings::WriteToFile( idFile *fp ) const {
 	fp->WriteFloatString( "\ttt_barrierJump = %d\n", tt_barrierJump );
 	fp->WriteFloatString( "\ttt_startCrouching = %d\n", tt_startCrouching );
 	fp->WriteFloatString( "\ttt_waterJump = %d\n", tt_waterJump );
-	fp->WriteFloatString( "\ttt_startWalkOffLedge = %d\n", tt_startWalkOffLedge );
+	fp->WriteFloatString(
+		"\ttt_startWalkOffLedge = %d\n", tt_startWalkOffLedge );
 	fp->WriteFloatString( "}\n" );
 	return true;
 }
@@ -522,27 +552,32 @@ idAASSettings::ValidEntity
 ============
 */
 bool idAASSettings::ValidEntity( const char *classname ) const {
-	idStr			use_aas;
-	idVec3			size;
-	idBounds		bounds;
+	idStr    use_aas;
+	idVec3   size;
+	idBounds bounds;
 
 	if ( playerFlood ) {
-		if ( !strcmp( classname, "info_player_start" ) || !strcmp( classname , "info_player_deathmatch" ) || !strcmp( classname, "func_teleporter" ) ) {
+		if ( !strcmp( classname, "info_player_start" )
+			|| !strcmp( classname, "info_player_deathmatch" )
+			|| !strcmp( classname, "func_teleporter" ) ) {
 			return true;
 		}
 	}
 
-	const idDeclEntityDef *decl = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_ENTITYDEF, classname, false ) );
-	if ( decl && decl->dict.GetString( "use_aas", NULL, use_aas ) && !fileExtension.Icmp( use_aas ) ) {
+	const idDeclEntityDef *decl = static_cast<const idDeclEntityDef *>(
+		declManager->FindType( DECL_ENTITYDEF, classname, false ) );
+	if ( decl && decl->dict.GetString( "use_aas", NULL, use_aas )
+		&& !fileExtension.Icmp( use_aas ) ) {
 		if ( decl->dict.GetVector( "mins", NULL, bounds[0] ) ) {
 			decl->dict.GetVector( "maxs", NULL, bounds[1] );
 		} else if ( decl->dict.GetVector( "size", NULL, size ) ) {
-			bounds[ 0 ].Set( size.x * -0.5f, size.y * -0.5f, 0.0f );
-			bounds[ 1 ].Set( size.x * 0.5f, size.y * 0.5f, size.z );
+			bounds[0].Set( size.x * -0.5f, size.y * -0.5f, 0.0f );
+			bounds[1].Set( size.x * 0.5f, size.y * 0.5f, size.z );
 		}
 
 		if ( !ValidForBounds( bounds ) ) {
-			common->Error( "%s cannot use %s\n", classname, fileExtension.c_str() );
+			common->Error(
+				"%s cannot use %s\n", classname, fileExtension.c_str() );
 		}
 
 		return true;
@@ -551,20 +586,19 @@ bool idAASSettings::ValidEntity( const char *classname ) const {
 	return false;
 }
 
-
 /*
-===============================================================================
+==============================================================================
 
-	idAASFileLocal
+    idAASFileLocal
 
-===============================================================================
+==============================================================================
 */
 
-#define AAS_LIST_GRANULARITY	1024
-#define AAS_INDEX_GRANULARITY	4096
-#define AAS_PLANE_GRANULARITY	4096
-#define AAS_VERTEX_GRANULARITY	4096
-#define AAS_EDGE_GRANULARITY	4096
+#define AAS_LIST_GRANULARITY   1024
+#define AAS_INDEX_GRANULARITY  4096
+#define AAS_PLANE_GRANULARITY  4096
+#define AAS_VERTEX_GRANULARITY 4096
+#define AAS_EDGE_GRANULARITY   4096
 
 /*
 ================
@@ -591,7 +625,7 @@ idAASFileLocal::~idAASFileLocal
 ================
 */
 idAASFileLocal::~idAASFileLocal( void ) {
-	int i;
+	int             i;
 	idReachability *reach, *next;
 
 	for ( i = 0; i < areas.Num(); i++ ) {
@@ -627,8 +661,8 @@ idAASFileLocal::Write
 ================
 */
 bool idAASFileLocal::Write( const idStr &fileName, unsigned int mapFileCRC ) {
-	int i, num;
-	idFile *aasFile;
+	int             i, num;
+	idFile         *aasFile;
 	idReachability *reach;
 
 	common->Printf( "[Write AAS]\n" );
@@ -654,21 +688,24 @@ bool idAASFileLocal::Write( const idStr &fileName, unsigned int mapFileCRC ) {
 	aasFile->WriteFloatString( "planes %d {\n", planeList.Num() );
 	for ( i = 0; i < planeList.Num(); i++ ) {
 		aasFile->WriteFloatString( "\t%d ( %f %f %f %f )\n", i,
-				planeList[i].Normal().x, planeList[i].Normal().y, planeList[i].Normal().z, planeList[i].Dist() );
+			planeList[i].Normal().x, planeList[i].Normal().y,
+			planeList[i].Normal().z, planeList[i].Dist() );
 	}
 	aasFile->WriteFloatString( "}\n" );
 
 	// write out vertices
 	aasFile->WriteFloatString( "vertices %d {\n", vertices.Num() );
 	for ( i = 0; i < vertices.Num(); i++ ) {
-		aasFile->WriteFloatString( "\t%d ( %f %f %f )\n", i, vertices[i].x, vertices[i].y, vertices[i].z );
+		aasFile->WriteFloatString( "\t%d ( %f %f %f )\n", i, vertices[i].x,
+			vertices[i].y, vertices[i].z );
 	}
 	aasFile->WriteFloatString( "}\n" );
 
 	// write out edges
 	aasFile->WriteFloatString( "edges %d {\n", edges.Num() );
 	for ( i = 0; i < edges.Num(); i++ ) {
-		aasFile->WriteFloatString( "\t%d ( %d %d )\n", i, edges[i].vertexNum[0], edges[i].vertexNum[1] );
+		aasFile->WriteFloatString( "\t%d ( %d %d )\n", i, edges[i].vertexNum[0],
+			edges[i].vertexNum[1] );
 	}
 	aasFile->WriteFloatString( "}\n" );
 
@@ -682,8 +719,9 @@ bool idAASFileLocal::Write( const idStr &fileName, unsigned int mapFileCRC ) {
 	// write out faces
 	aasFile->WriteFloatString( "faces %d {\n", faces.Num() );
 	for ( i = 0; i < faces.Num(); i++ ) {
-		aasFile->WriteFloatString( "\t%d ( %d %d %d %d %d %d )\n", i, faces[i].planeNum, faces[i].flags,
-						faces[i].areas[0], faces[i].areas[1], faces[i].firstEdge, faces[i].numEdges );
+		aasFile->WriteFloatString( "\t%d ( %d %d %d %d %d %d )\n", i,
+			faces[i].planeNum, faces[i].flags, faces[i].areas[0],
+			faces[i].areas[1], faces[i].firstEdge, faces[i].numEdges );
 	}
 	aasFile->WriteFloatString( "}\n" );
 
@@ -700,13 +738,15 @@ bool idAASFileLocal::Write( const idStr &fileName, unsigned int mapFileCRC ) {
 		for ( num = 0, reach = areas[i].reach; reach; reach = reach->next ) {
 			num++;
 		}
-		aasFile->WriteFloatString( "\t%d ( %d %d %d %d %d %d ) %d {\n", i, areas[i].flags, areas[i].contents,
-						areas[i].firstFace, areas[i].numFaces, areas[i].cluster, areas[i].clusterAreaNum, num );
+		aasFile->WriteFloatString( "\t%d ( %d %d %d %d %d %d ) %d {\n", i,
+			areas[i].flags, areas[i].contents, areas[i].firstFace,
+			areas[i].numFaces, areas[i].cluster, areas[i].clusterAreaNum, num );
 		for ( reach = areas[i].reach; reach; reach = reach->next ) {
 			Reachability_Write( aasFile, reach );
-			switch( reach->travelType ) {
+			switch ( reach->travelType ) {
 				case TFL_SPECIAL:
-					Reachability_Special_Write( aasFile, static_cast<idReachability_Special *>(reach) );
+					Reachability_Special_Write( aasFile,
+						static_cast<idReachability_Special *>( reach ) );
 					break;
 			}
 			aasFile->WriteFloatString( "\n" );
@@ -718,15 +758,17 @@ bool idAASFileLocal::Write( const idStr &fileName, unsigned int mapFileCRC ) {
 	// write out nodes
 	aasFile->WriteFloatString( "nodes %d {\n", nodes.Num() );
 	for ( i = 0; i < nodes.Num(); i++ ) {
-		aasFile->WriteFloatString( "\t%d ( %d %d %d )\n", i, nodes[i].planeNum, nodes[i].children[0], nodes[i].children[1] );
+		aasFile->WriteFloatString( "\t%d ( %d %d %d )\n", i, nodes[i].planeNum,
+			nodes[i].children[0], nodes[i].children[1] );
 	}
 	aasFile->WriteFloatString( "}\n" );
 
 	// write out portals
 	aasFile->WriteFloatString( "portals %d {\n", portals.Num() );
 	for ( i = 0; i < portals.Num(); i++ ) {
-		aasFile->WriteFloatString( "\t%d ( %d %d %d %d %d )\n", i, portals[i].areaNum, portals[i].clusters[0],
-						portals[i].clusters[1], portals[i].clusterAreaNum[0], portals[i].clusterAreaNum[1] );
+		aasFile->WriteFloatString( "\t%d ( %d %d %d %d %d )\n", i,
+			portals[i].areaNum, portals[i].clusters[0], portals[i].clusters[1],
+			portals[i].clusterAreaNum[0], portals[i].clusterAreaNum[1] );
 	}
 	aasFile->WriteFloatString( "}\n" );
 
@@ -740,8 +782,9 @@ bool idAASFileLocal::Write( const idStr &fileName, unsigned int mapFileCRC ) {
 	// write out clusters
 	aasFile->WriteFloatString( "clusters %d {\n", clusters.Num() );
 	for ( i = 0; i < clusters.Num(); i++ ) {
-		aasFile->WriteFloatString( "\t%d ( %d %d %d %d )\n", i, clusters[i].numAreas, clusters[i].numReachableAreas,
-							clusters[i].firstPortal, clusters[i].numPortals );
+		aasFile->WriteFloatString( "\t%d ( %d %d %d %d )\n", i,
+			clusters[i].numAreas, clusters[i].numReachableAreas,
+			clusters[i].firstPortal, clusters[i].numPortals );
 	}
 	aasFile->WriteFloatString( "}\n" );
 
@@ -759,7 +802,7 @@ idAASFileLocal::ParseIndex
 ================
 */
 bool idAASFileLocal::ParseIndex( idLexer &src, idList<aasIndex_t> &indexes ) {
-	int numIndexes, i;
+	int        numIndexes, i;
 	aasIndex_t index;
 
 	numIndexes = src.ParseInt();
@@ -786,9 +829,9 @@ idAASFileLocal::ParsePlanes
 ================
 */
 bool idAASFileLocal::ParsePlanes( idLexer &src ) {
-	int numPlanes, i;
+	int     numPlanes, i;
 	idPlane plane;
-	idVec4 vec;
+	idVec4  vec;
 
 	numPlanes = src.ParseInt();
 	planeList.Resize( numPlanes );
@@ -816,7 +859,7 @@ idAASFileLocal::ParseVertices
 ================
 */
 bool idAASFileLocal::ParseVertices( idLexer &src ) {
-	int numVertices, i;
+	int    numVertices, i;
 	idVec3 vec;
 
 	numVertices = src.ParseInt();
@@ -843,7 +886,7 @@ idAASFileLocal::ParseEdges
 ================
 */
 bool idAASFileLocal::ParseEdges( idLexer &src ) {
-	int numEdges, i;
+	int       numEdges, i;
 	aasEdge_t edge;
 
 	numEdges = src.ParseInt();
@@ -871,7 +914,7 @@ idAASFileLocal::ParseFaces
 ================
 */
 bool idAASFileLocal::ParseFaces( idLexer &src ) {
-	int numFaces, i;
+	int       numFaces, i;
 	aasFace_t face;
 
 	numFaces = src.ParseInt();
@@ -903,9 +946,9 @@ idAASFileLocal::ParseReachabilities
 ================
 */
 bool idAASFileLocal::ParseReachabilities( idLexer &src, int areaNum ) {
-	int num, j;
-	aasArea_t *area;
-	idReachability reach, *newReach;
+	int                     num, j;
+	aasArea_t              *area;
+	idReachability          reach, *newReach;
 	idReachability_Special *special;
 
 	area = &areas[areaNum];
@@ -917,14 +960,12 @@ bool idAASFileLocal::ParseReachabilities( idLexer &src, int areaNum ) {
 	area->travelFlags = AreaContentsTravelFlags( areaNum );
 	for ( j = 0; j < num; j++ ) {
 		Reachability_Read( src, &reach );
-		switch( reach.travelType ) {
+		switch ( reach.travelType ) {
 			case TFL_SPECIAL:
 				newReach = special = new idReachability_Special();
 				Reachability_Special_Read( src, special );
 				break;
-			default:
-				newReach = new idReachability();
-				break;
+			default: newReach = new idReachability(); break;
 		}
 		newReach->CopyBase( reach );
 		newReach->fromAreaNum = areaNum;
@@ -941,7 +982,7 @@ idAASFileLocal::LinkReversedReachability
 ================
 */
 void idAASFileLocal::LinkReversedReachability( void ) {
-	int i;
+	int             i;
 	idReachability *reach;
 
 	// link reversed reachabilities
@@ -959,7 +1000,7 @@ idAASFileLocal::ParseAreas
 ================
 */
 bool idAASFileLocal::ParseAreas( idLexer &src ) {
-	int numAreas, i;
+	int       numAreas, i;
 	aasArea_t area;
 
 	numAreas = src.ParseInt();
@@ -1000,7 +1041,7 @@ idAASFileLocal::ParseNodes
 ================
 */
 bool idAASFileLocal::ParseNodes( idLexer &src ) {
-	int numNodes, i;
+	int       numNodes, i;
 	aasNode_t node;
 
 	numNodes = src.ParseInt();
@@ -1029,7 +1070,7 @@ idAASFileLocal::ParsePortals
 ================
 */
 bool idAASFileLocal::ParsePortals( idLexer &src ) {
-	int numPortals, i;
+	int         numPortals, i;
 	aasPortal_t portal;
 
 	numPortals = src.ParseInt();
@@ -1060,7 +1101,7 @@ idAASFileLocal::ParseClusters
 ================
 */
 bool idAASFileLocal::ParseClusters( idLexer &src ) {
-	int numClusters, i;
+	int          numClusters, i;
 	aasCluster_t cluster;
 
 	numClusters = src.ParseInt();
@@ -1104,9 +1145,10 @@ idAASFileLocal::Load
 ================
 */
 bool idAASFileLocal::Load( const idStr &fileName, unsigned int mapFileCRC ) {
-	idLexer src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGESCAPECHARS | LEXFL_NOSTRINGCONCAT | LEXFL_ALLOWPATHNAMES );
-	idToken token;
-	int depth;
+	idLexer      src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGESCAPECHARS
+			 | LEXFL_NOSTRINGCONCAT | LEXFL_ALLOWPATHNAMES );
+	idToken      token;
+	int          depth;
 	unsigned int c;
 
 	name = fileName;
@@ -1125,7 +1167,8 @@ bool idAASFileLocal::Load( const idStr &fileName, unsigned int mapFileCRC ) {
 	}
 
 	if ( !src.ReadToken( &token ) || token != AAS_FILEVERSION ) {
-		common->Warning( "AAS file '%s' has version %s instead of %s", name.c_str(), token.c_str(), AAS_FILEVERSION );
+		common->Warning( "AAS file '%s' has version %s instead of %s",
+			name.c_str(), token.c_str(), AAS_FILEVERSION );
 		return false;
 	}
 
@@ -1150,43 +1193,56 @@ bool idAASFileLocal::Load( const idStr &fileName, unsigned int mapFileCRC ) {
 		}
 
 		if ( token == "settings" ) {
-			if ( !settings.FromParser( src ) ) { return false; }
-		}
-		else if ( token == "planes" ) {
-			if ( !ParsePlanes( src ) ) { return false; }
-		}
-		else if ( token == "vertices" ) {
-			if ( !ParseVertices( src ) ) { return false; }
-		}
-		else if ( token == "edges" ) {
-			if ( !ParseEdges( src ) ) { return false; }
-		}
-		else if ( token == "edgeIndex" ) {
-			if ( !ParseIndex( src, edgeIndex ) ) { return false; }
-		}
-		else if ( token == "faces" ) {
-			if ( !ParseFaces( src ) ) { return false; }
-		}
-		else if ( token == "faceIndex" ) {
-			if ( !ParseIndex( src, faceIndex ) ) { return false; }
-		}
-		else if ( token == "areas" ) {
-			if ( !ParseAreas( src ) ) { return false; }
-		}
-		else if ( token == "nodes" ) {
-			if ( !ParseNodes( src ) ) { return false; }
-		}
-		else if ( token == "portals" ) {
-			if ( !ParsePortals( src ) ) { return false; }
-		}
-		else if ( token == "portalIndex" ) {
-			if ( !ParseIndex( src, portalIndex ) ) { return false; }
-		}
-		else if ( token == "clusters" ) {
-			if ( !ParseClusters( src ) ) { return false; }
-		}
-		else {
-			src.Error( "idAASFileLocal::Load: bad token \"%s\"", token.c_str() );
+			if ( !settings.FromParser( src ) ) {
+				return false;
+			}
+		} else if ( token == "planes" ) {
+			if ( !ParsePlanes( src ) ) {
+				return false;
+			}
+		} else if ( token == "vertices" ) {
+			if ( !ParseVertices( src ) ) {
+				return false;
+			}
+		} else if ( token == "edges" ) {
+			if ( !ParseEdges( src ) ) {
+				return false;
+			}
+		} else if ( token == "edgeIndex" ) {
+			if ( !ParseIndex( src, edgeIndex ) ) {
+				return false;
+			}
+		} else if ( token == "faces" ) {
+			if ( !ParseFaces( src ) ) {
+				return false;
+			}
+		} else if ( token == "faceIndex" ) {
+			if ( !ParseIndex( src, faceIndex ) ) {
+				return false;
+			}
+		} else if ( token == "areas" ) {
+			if ( !ParseAreas( src ) ) {
+				return false;
+			}
+		} else if ( token == "nodes" ) {
+			if ( !ParseNodes( src ) ) {
+				return false;
+			}
+		} else if ( token == "portals" ) {
+			if ( !ParsePortals( src ) ) {
+				return false;
+			}
+		} else if ( token == "portalIndex" ) {
+			if ( !ParseIndex( src, portalIndex ) ) {
+				return false;
+			}
+		} else if ( token == "clusters" ) {
+			if ( !ParseClusters( src ) ) {
+				return false;
+			}
+		} else {
+			src.Error(
+				"idAASFileLocal::Load: bad token \"%s\"", token.c_str() );
 			return false;
 		}
 	}
@@ -1245,7 +1301,7 @@ idAASFileLocal::NumReachabilities
 ================
 */
 int idAASFileLocal::NumReachabilities( void ) const {
-	int i, num;
+	int             i, num;
 	idReachability *reach;
 
 	num = 0;
@@ -1285,7 +1341,7 @@ idAASFileLocal::DeleteReachabilities
 ================
 */
 void idAASFileLocal::DeleteReachabilities( void ) {
-	int i;
+	int             i;
 	idReachability *reach, *nextReach;
 
 	for ( i = 0; i < areas.Num(); i++ ) {
@@ -1304,7 +1360,7 @@ idAASFileLocal::DeleteClusters
 ================
 */
 void idAASFileLocal::DeleteClusters( void ) {
-	aasPortal_t portal;
+	aasPortal_t  portal;
 	aasCluster_t cluster;
 
 	portals.Clear();

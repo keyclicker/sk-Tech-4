@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -46,26 +52,28 @@ If you have questions concerning this license or the applicable additional terms
 #include "posix_public.h"
 
 // pid - useful when you attach to gdb..
-idCVar com_pid( "com_pid", "0", CVAR_INTEGER | CVAR_INIT | CVAR_SYSTEM, "process id" );
+idCVar com_pid(
+	"com_pid", "0", CVAR_INTEGER | CVAR_INIT | CVAR_SYSTEM, "process id" );
 
 // exit - quit - error --------------------------------------------------------
 
-static int set_exit = 0;
-static char exit_spawn[ 1024 ];
+static int  set_exit = 0;
+static char exit_spawn[1024];
 
 /*
 ================
 Posix_Exit
 ================
 */
-void Posix_Exit(int ret) {
+void Posix_Exit( int ret ) {
 	Posix_ShutdownConsoleInput();
 	// at this point, too late to catch signals
 	Posix_ClearSigs();
 	if ( asyncThread.threadHandle ) {
 		Sys_DestroyThread( asyncThread );
 	}
-	// process spawning. it's best when it happens after everything has shut down
+	// process spawning. it's best when it happens after everything has shut
+	// down
 	if ( exit_spawn[0] ) {
 		Sys_DoStartProcess( exit_spawn, false );
 	}
@@ -82,7 +90,7 @@ void Posix_Exit(int ret) {
 Posix_SetExit
 ================
 */
-void Posix_SetExit(int ret) {
+void Posix_SetExit( int ret ) {
 	set_exit = ret;
 }
 
@@ -107,7 +115,8 @@ NOTE: might even want to add a small delay?
 */
 void idSysLocal::StartProcess( const char *exeName, bool quit ) {
 	if ( quit ) {
-		common->DPrintf( "Sys_StartProcess %s (delaying until final exit)\n", exeName );
+		common->DPrintf(
+			"Sys_StartProcess %s (delaying until final exit)\n", exeName );
 		Posix_SetExitSpawn( exeName );
 		cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "quit\n" );
 		return;
@@ -122,7 +131,7 @@ void idSysLocal::StartProcess( const char *exeName, bool quit ) {
 Sys_Quit
 ================
 */
-void Sys_Quit(void) {
+void Sys_Quit( void ) {
 	Posix_Exit( EXIT_SUCCESS );
 }
 
@@ -132,27 +141,29 @@ Sys_Milliseconds
 ================
 */
 /* base time in seconds, that's our origin
-   timeval:tv_sec is an int: 
-   assuming this wraps every 0x7fffffff - ~68 years since the Epoch (1970) - we're safe till 2038
+   timeval:tv_sec is an int:
+   assuming this wraps every 0x7fffffff - ~68 years since the Epoch (1970) -
+   we're safe till 2038
    using unsigned long data type to work right with Sys_XTimeToSysTime */
 unsigned long sys_timeBase = 0;
 /* current time in ms, using sys_timeBase as origin
    NOTE: sys_timeBase*1000 + curtime -> ms since the Epoch
      0x7fffffff ms - ~24 days
-		 or is it 48 days? the specs say int, but maybe it's casted from unsigned int?
+         or is it 48 days? the specs say int, but maybe it's casted from
+         unsigned int?
 */
 int Sys_Milliseconds( void ) {
-	int curtime;
+	int            curtime;
 	struct timeval tp;
 
-	gettimeofday(&tp, NULL);
+	gettimeofday( &tp, NULL );
 
-	if (!sys_timeBase) {
+	if ( !sys_timeBase ) {
 		sys_timeBase = tp.tv_sec;
 		return tp.tv_usec / 1000;
 	}
 
-	curtime = (tp.tv_sec - sys_timeBase) * 1000 + tp.tv_usec / 1000;
+	curtime = ( tp.tv_sec - sys_timeBase ) * 1000 + tp.tv_usec / 1000;
 
 	return curtime;
 }
@@ -163,7 +174,7 @@ Sys_Mkdir
 ================
 */
 void Sys_Mkdir( const char *path ) {
-	mkdir(path, 0777);
+	mkdir( path, 0777 );
 }
 
 /*
@@ -171,61 +182,64 @@ void Sys_Mkdir( const char *path ) {
 Sys_ListFiles
 ================
 */
-int Sys_ListFiles( const char *directory, const char *extension, idStrList &list ) {
+int Sys_ListFiles(
+	const char *directory, const char *extension, idStrList &list ) {
 	struct dirent *d;
-	DIR *fdir;
-	bool dironly = false;
-	char search[MAX_OSPATH];
-	struct stat st;
-	bool debug;
-	
+	DIR           *fdir;
+	bool           dironly = false;
+	char           search[MAX_OSPATH];
+	struct stat    st;
+	bool           debug;
+
 	list.Clear();
 
 	debug = cvarSystem->GetCVarBool( "fs_debug" );
-	
-	if (!extension)
+
+	if ( !extension )
 		extension = "";
-	
+
 	// passing a slash as extension will find directories
-	if (extension[0] == '/' && extension[1] == 0) {
+	if ( extension[0] == '/' && extension[1] == 0 ) {
 		extension = "";
 		dironly = true;
 	}
-	
+
 	// search
 	// NOTE: case sensitivity of directory path can screw us up here
-	if ((fdir = opendir(directory)) == NULL) {
-		if (debug) {
-			common->Printf("Sys_ListFiles: opendir %s failed\n", directory);
+	if ( ( fdir = opendir( directory ) ) == NULL ) {
+		if ( debug ) {
+			common->Printf( "Sys_ListFiles: opendir %s failed\n", directory );
 		}
 		return -1;
 	}
-	
-	while ((d = readdir(fdir)) != NULL) {
-		idStr::snPrintf(search, sizeof(search), "%s/%s", directory, d->d_name);
-		if (stat(search, &st) == -1)
+
+	while ( ( d = readdir( fdir ) ) != NULL ) {
+		idStr::snPrintf(
+			search, sizeof( search ), "%s/%s", directory, d->d_name );
+		if ( stat( search, &st ) == -1 )
 			continue;
-		if (!dironly) {
-			idStr look(search);
+		if ( !dironly ) {
+			idStr look( search );
 			idStr ext;
-			look.ExtractFileExtension(ext);
-			if (extension[0] != '\0' && ext.Icmp(&extension[1]) != 0) {
+			look.ExtractFileExtension( ext );
+			if ( extension[0] != '\0' && ext.Icmp( &extension[1] ) != 0 ) {
 				continue;
 			}
 		}
-		if ((dironly && !(st.st_mode & S_IFDIR)) ||
-			(!dironly && (st.st_mode & S_IFDIR)))
+		if ( ( dironly && !( st.st_mode & S_IFDIR ) )
+			|| ( !dironly && ( st.st_mode & S_IFDIR ) ) )
 			continue;
 
-		list.Append(d->d_name);
+		list.Append( d->d_name );
 	}
 
-	closedir(fdir);
-	
+	closedir( fdir );
+
 	if ( debug ) {
-		common->Printf( "Sys_ListFiles: %d entries in %s\n", list.Num(), directory );
+		common->Printf(
+			"Sys_ListFiles: %d entries in %s\n", list.Num(), directory );
 	}
-	
+
 	return list.Num();
 }
 
@@ -237,8 +251,8 @@ Posix_Cwd
 const char *Posix_Cwd( void ) {
 	static char cwd[MAX_OSPATH];
 
-	if (getcwd( cwd, sizeof( cwd ) - 1 ))
-		cwd[MAX_OSPATH-1] = 0;
+	if ( getcwd( cwd, sizeof( cwd ) - 1 ) )
+		cwd[MAX_OSPATH - 1] = 0;
 	else
 		cwd[0] = 0;
 
@@ -268,7 +282,7 @@ Sys_Init
 Posix_EarlyInit/Posix_LateInit is better
 =================
 */
-void Sys_Init( void ) { }
+void Sys_Init( void ) {}
 
 /*
 =================
@@ -298,10 +312,10 @@ uintptr_t Sys_DLL_Load( const char *path ) {
 Sys_DLL_GetProcAddress
 =================
 */
-void* Sys_DLL_GetProcAddress( uintptr_t handle, const char *sym ) {
+void *Sys_DLL_GetProcAddress( uintptr_t handle, const char *sym ) {
 	const char *error;
-	void *ret = dlsym( (void *)handle, sym );
-	if ((error = dlerror()) != NULL)  {
+	void       *ret = dlsym( (void *)handle, sym );
+	if ( ( error = dlerror() ) != NULL ) {
 		Sys_Printf( "dlsym '%s' failed: %s\n", sym, error );
 	}
 	return ret;
@@ -321,7 +335,7 @@ void Sys_DLL_Unload( uintptr_t handle ) {
 Sys_ShowConsole
 ================
 */
-void Sys_ShowConsole( int visLevel, bool quitOnClose ) { }
+void Sys_ShowConsole( int visLevel, bool quitOnClose ) {}
 
 // ---------------------------------------------------------------------------
 
@@ -330,31 +344,28 @@ const char *Sys_DefaultCDPath( void ) {
 	return "";
 }
 
-ID_TIME_T Sys_FileTimeStamp(FILE * fp) {
+ID_TIME_T Sys_FileTimeStamp( FILE *fp ) {
 	struct stat st;
-	fstat(fileno(fp), &st);
+	fstat( fileno( fp ), &st );
 	return st.st_mtime;
 }
 
 // stub pretty much everywhere - heavy calling
-void Sys_FlushCacheMemory(void *base, int bytes)
-{
-//  Sys_Printf("Sys_FlushCacheMemory stub\n");
+void Sys_FlushCacheMemory( void *base, int bytes ) {
+	//  Sys_Printf("Sys_FlushCacheMemory stub\n");
 }
 
 bool Sys_FPU_StackIsEmpty( void ) {
 	return true;
 }
 
-void Sys_FPU_ClearStack( void ) {
-}
+void Sys_FPU_ClearStack( void ) {}
 
 const char *Sys_FPU_GetState( void ) {
 	return "";
 }
 
-void Sys_FPU_SetPrecision( int precision ) {
-}
+void Sys_FPU_SetPrecision( int precision ) {}
 
 /*
 ================
@@ -431,7 +442,7 @@ void Posix_LateInit( void ) {
 #ifndef ID_DEDICATED
 	common->Printf( "%d MB Video Memory\n", Sys_GetVideoRam() );
 #endif
-	Posix_StartAsyncThread( );
+	Posix_StartAsyncThread();
 }
 
 /*
@@ -445,7 +456,7 @@ void Sys_GenerateEvents( void ) {
 	char *s;
 	if ( ( s = Posix_ConsoleInput() ) ) {
 		char *b;
-		int len;
+		int   len;
 
 		len = strlen( s ) + 1;
 		b = (char *)Mem_Alloc( len );
@@ -478,7 +489,7 @@ void Sys_DebugVPrintf( const char *fmt, va_list arg ) {
 	tty_Show();
 }
 
-void Sys_Printf(const char *msg, ...) {
+void Sys_Printf( const char *msg, ... ) {
 	va_list argptr;
 
 	tty_Hide();
@@ -488,9 +499,9 @@ void Sys_Printf(const char *msg, ...) {
 	tty_Show();
 }
 
-void Sys_VPrintf(const char *msg, va_list arg) {
+void Sys_VPrintf( const char *msg, va_list arg ) {
 	tty_Hide();
-	vprintf(msg, arg);
+	vprintf( msg, arg );
 	tty_Show();
 }
 
@@ -499,7 +510,7 @@ void Sys_VPrintf(const char *msg, va_list arg) {
 Sys_Error
 ================
 */
-void Sys_Error(const char *error, ...) {
+void Sys_Error( const char *error, ... ) {
 	va_list argptr;
 
 	Sys_Printf( "Sys_Error: " );
@@ -510,4 +521,3 @@ void Sys_Error(const char *error, ...) {
 
 	Posix_Exit( EXIT_FAILURE );
 }
-

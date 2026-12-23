@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -30,37 +36,36 @@ If you have questions concerning this license or the applicable additional terms
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
-
 /*
-=================================================================================
+==============================================================================
 
-	idCompressor_None
+    idCompressor_None
 
-=================================================================================
+==============================================================================
 */
 
 class idCompressor_None : public idCompressor {
 public:
-					idCompressor_None( void );
+	idCompressor_None( void );
 
-	void			Init( idFile *f, bool compress, int wordLength );
-	void			FinishCompress( void );
-	float			GetCompressionRatio( void ) const;
+	void Init( idFile *f, bool compress, int wordLength );
+	void FinishCompress( void );
+	float GetCompressionRatio( void ) const;
 
-	const char *	GetName( void );
-	const char *	GetFullPath( void );
-	int				Read( void *outData, int outLength );
-	int				Write( const void *inData, int inLength );
-	int				Length( void );
-	ID_TIME_T			Timestamp( void );
-	int				Tell( void );
-	void			ForceFlush( void );
-	void			Flush( void );
-	int				Seek( long offset, fsOrigin_t origin );
+	const char *GetName( void );
+	const char *GetFullPath( void );
+	int Read( void *outData, int outLength );
+	int Write( const void *inData, int inLength );
+	int Length( void );
+	ID_TIME_T Timestamp( void );
+	int Tell( void );
+	void ForceFlush( void );
+	void Flush( void );
+	int Seek( long offset, fsOrigin_t origin );
 
 protected:
-	idFile *		file;
-	bool			compress;
+	idFile *file;
+	bool    compress;
 };
 
 /*
@@ -88,8 +93,7 @@ void idCompressor_None::Init( idFile *f, bool compress, int wordLength ) {
 idCompressor_None::FinishCompress
 ================
 */
-void idCompressor_None::FinishCompress( void ) {
-}
+void idCompressor_None::FinishCompress( void ) {}
 
 /*
 ================
@@ -221,51 +225,51 @@ int idCompressor_None::Seek( long offset, fsOrigin_t origin ) {
 	return -1;
 }
 
-
 /*
-=================================================================================
+==============================================================================
 
-	idCompressor_BitStream
+    idCompressor_BitStream
 
-	Base class for bit stream compression.
+    Base class for bit stream compression.
 
-=================================================================================
+==============================================================================
 */
 
 class idCompressor_BitStream : public idCompressor_None {
 public:
-					idCompressor_BitStream( void ) {}
+	idCompressor_BitStream( void ) {}
 
-	void			Init( idFile *f, bool compress, int wordLength );
-	void			FinishCompress( void );
-	float			GetCompressionRatio( void ) const;
+	void Init( idFile *f, bool compress, int wordLength );
+	void FinishCompress( void );
+	float GetCompressionRatio( void ) const;
 
-	int				Write( const void *inData, int inLength );
-	int				Read( void *outData, int outLength );
-
-protected:
-	byte			buffer[65536];
-	int				wordLength;
-
-	int				readTotalBytes;
-	int				readLength;
-	int				readByte;
-	int				readBit;
-	const byte *	readData;
-
-	int				writeTotalBytes;
-	int				writeLength;
-	int				writeByte;
-	int				writeBit;
-	byte *			writeData;
+	int Write( const void *inData, int inLength );
+	int Read( void *outData, int outLength );
 
 protected:
-	void			InitCompress( const void *inData, const int inLength );
-	void			InitDecompress( void *outData, int outLength );
-	void			WriteBits( int value, int numBits );
-	int				ReadBits( int numBits );
-	void			UnreadBits( int numBits );
-	int				Compare( const byte *src1, int bitPtr1, const byte *src2, int bitPtr2, int maxBits ) const;
+	byte buffer[65536];
+	int  wordLength;
+
+	int         readTotalBytes;
+	int         readLength;
+	int         readByte;
+	int         readBit;
+	const byte *readData;
+
+	int   writeTotalBytes;
+	int   writeLength;
+	int   writeByte;
+	int   writeBit;
+	byte *writeData;
+
+protected:
+	void InitCompress( const void *inData, const int inLength );
+	void InitDecompress( void *outData, int outLength );
+	void WriteBits( int value, int numBits );
+	int ReadBits( int numBits );
+	void UnreadBits( int numBits );
+	int Compare( const byte *src1, int bitPtr1, const byte *src2, int bitPtr2,
+		int maxBits ) const;
 };
 
 /*
@@ -274,7 +278,6 @@ idCompressor_BitStream::Init
 ================
 */
 void idCompressor_BitStream::Init( idFile *f, bool compress, int wordLength ) {
-
 	assert( wordLength >= 1 && wordLength <= 32 );
 
 	this->file = f;
@@ -299,12 +302,12 @@ void idCompressor_BitStream::Init( idFile *f, bool compress, int wordLength ) {
 idCompressor_BitStream::InitCompress
 ================
 */
-ID_INLINE void idCompressor_BitStream::InitCompress( const void *inData, const int inLength ) {
-
+ID_INLINE void idCompressor_BitStream::InitCompress(
+	const void *inData, const int inLength ) {
 	readLength = inLength;
 	readByte = 0;
 	readBit = 0;
-	readData = (const byte *) inData;
+	readData = (const byte *)inData;
 
 	if ( !writeLength ) {
 		writeLength = sizeof( buffer );
@@ -319,8 +322,8 @@ ID_INLINE void idCompressor_BitStream::InitCompress( const void *inData, const i
 idCompressor_BitStream::InitDecompress
 ================
 */
-ID_INLINE void idCompressor_BitStream::InitDecompress( void *outData, int outLength ) {
-
+ID_INLINE void idCompressor_BitStream::InitDecompress(
+	void *outData, int outLength ) {
 	if ( !readLength ) {
 		readLength = file->Read( buffer, sizeof( buffer ) );
 		readByte = 0;
@@ -331,7 +334,7 @@ ID_INLINE void idCompressor_BitStream::InitDecompress( void *outData, int outLen
 	writeLength = outLength;
 	writeByte = 0;
 	writeBit = 0;
-	writeData = (byte *) outData;
+	writeData = (byte *)outData;
 }
 
 /*
@@ -350,8 +353,7 @@ void idCompressor_BitStream::WriteBits( int value, int numBits ) {
 		return;
 	}
 
-
-	while( numBits ) {
+	while ( numBits ) {
 		if ( writeBit == 0 ) {
 			if ( writeByte >= writeLength ) {
 				if ( writeData == buffer ) {
@@ -417,8 +419,8 @@ int idCompressor_BitStream::ReadBits( int numBits ) {
 			readTotalBytes++;
 		}
 		get = 8 - readBit;
-		if ( get > (numBits - valueBits) ) {
-			get = (numBits - valueBits);
+		if ( get > ( numBits - valueBits ) ) {
+			get = ( numBits - valueBits );
 		}
 		fraction = readData[readByte - 1];
 		fraction >>= readBit;
@@ -460,11 +462,12 @@ void idCompressor_BitStream::UnreadBits( int numBits ) {
 idCompressor_BitStream::Compare
 ================
 */
-int idCompressor_BitStream::Compare( const byte *src1, int bitPtr1, const byte *src2, int bitPtr2, int maxBits ) const {
+int idCompressor_BitStream::Compare( const byte *src1, int bitPtr1,
+	const byte *src2, int bitPtr2, int maxBits ) const {
 	int i;
 
 	// If the two bit pointers are aligned then we can use a faster comparison
-	if ( ( bitPtr1 & 7 ) == (bitPtr2 & 7 ) && maxBits > 16 ) {
+	if ( ( bitPtr1 & 7 ) == ( bitPtr2 & 7 ) && maxBits > 16 ) {
 		const byte *p1 = &src1[bitPtr1 >> 3];
 		const byte *p2 = &src2[bitPtr2 >> 3];
 
@@ -474,7 +477,7 @@ int idCompressor_BitStream::Compare( const byte *src1, int bitPtr1, const byte *
 
 		// Compare the first couple bits (if any)
 		if ( bitPtr1 & 7 ) {
-			for ( i = (bitPtr1 & 7); i < 8; i++, bits++ ) {
+			for ( i = ( bitPtr1 & 7 ); i < 8; i++, bits++ ) {
 				if ( ( ( *p1 >> i ) ^ ( *p2 >> i ) ) & 1 ) {
 					return bits;
 				}
@@ -495,7 +498,7 @@ int idCompressor_BitStream::Compare( const byte *src1, int bitPtr1, const byte *
 		}
 
 		// Compare the remaining bytes
-		while ( remain > 0 && (*p1 == *p2) ) {
+		while ( remain > 0 && ( *p1 == *p2 ) ) {
 			p1++;
 			p2++;
 			remain--;
@@ -513,18 +516,20 @@ int idCompressor_BitStream::Compare( const byte *src1, int bitPtr1, const byte *
 			}
 		}
 
-		assert(bits == maxBits);
+		assert( bits == maxBits );
 		return bits;
 	} else {
-	for ( i = 0; i < maxBits; i++ ) {
-			if ( ( ( src1[bitPtr1 >> 3] >> ( bitPtr1 & 7 ) ) ^ ( src2[bitPtr2 >> 3] >> ( bitPtr2 & 7 ) ) ) & 1 ) {
-			break;
+		for ( i = 0; i < maxBits; i++ ) {
+			if ( ( ( src1[bitPtr1 >> 3] >> ( bitPtr1 & 7 ) )
+					 ^ ( src2[bitPtr2 >> 3] >> ( bitPtr2 & 7 ) ) )
+				& 1 ) {
+				break;
+			}
+			bitPtr1++;
+			bitPtr2++;
 		}
-		bitPtr1++;
-		bitPtr2++;
+		return i;
 	}
-	return i;
-}
 }
 
 /*
@@ -598,29 +603,28 @@ float idCompressor_BitStream::GetCompressionRatio( void ) const {
 	}
 }
 
-
 /*
-=================================================================================
+==============================================================================
 
-	idCompressor_RunLength
+    idCompressor_RunLength
 
-	The following algorithm implements run length compression with an arbitrary
-	word size.
+    The following algorithm implements run length compression with an arbitrary
+    word size.
 
-=================================================================================
+==============================================================================
 */
 
 class idCompressor_RunLength : public idCompressor_BitStream {
 public:
-					idCompressor_RunLength( void ) {}
+	idCompressor_RunLength( void ) {}
 
-	void			Init( idFile *f, bool compress, int wordLength );
+	void Init( idFile *f, bool compress, int wordLength );
 
-	int				Write( const void *inData, int inLength );
-	int				Read( void *outData, int outLength );
+	int Write( const void *inData, int inLength );
+	int Read( void *outData, int outLength );
 
 private:
-	int				runLengthCode;
+	int runLengthCode;
 };
 
 /*
@@ -647,13 +651,15 @@ int idCompressor_RunLength::Write( const void *inData, int inLength ) {
 
 	InitCompress( inData, inLength );
 
-	while( readByte <= readLength ) {
+	while ( readByte <= readLength ) {
 		count = 1;
 		bits = ReadBits( wordLength );
-		for ( nextBits = ReadBits( wordLength ); nextBits == bits; nextBits = ReadBits( wordLength ) ) {
+		for ( nextBits = ReadBits( wordLength ); nextBits == bits;
+			nextBits = ReadBits( wordLength ) ) {
 			count++;
 			if ( count >= ( 1 << wordLength ) ) {
-				if ( count >= ( 1 << wordLength ) + 3 || bits == runLengthCode ) {
+				if ( count >= ( 1 << wordLength ) + 3
+					|| bits == runLengthCode ) {
 					break;
 				}
 			}
@@ -669,7 +675,7 @@ int idCompressor_RunLength::Write( const void *inData, int inLength ) {
 			}
 			WriteBits( count - 1, wordLength );
 		} else {
-			while( count-- ) {
+			while ( count-- ) {
 				WriteBits( bits, wordLength );
 			}
 		}
@@ -692,7 +698,7 @@ int idCompressor_RunLength::Read( void *outData, int outLength ) {
 
 	InitDecompress( outData, outLength );
 
-	while( writeByte <= writeLength && readLength >= 0 ) {
+	while ( writeByte <= writeLength && readLength >= 0 ) {
 		bits = ReadBits( wordLength );
 		if ( bits == runLengthCode ) {
 			bits = ReadBits( wordLength );
@@ -700,7 +706,7 @@ int idCompressor_RunLength::Read( void *outData, int outLength ) {
 			if ( bits != runLengthCode ) {
 				count += 3;
 			}
-			while( count-- ) {
+			while ( count-- ) {
 				WriteBits( bits, wordLength );
 			}
 		} else {
@@ -711,24 +717,23 @@ int idCompressor_RunLength::Read( void *outData, int outLength ) {
 	return writeByte;
 }
 
-
 /*
-=================================================================================
+==============================================================================
 
-	idCompressor_RunLength_ZeroBased
+    idCompressor_RunLength_ZeroBased
 
-	The following algorithm implements run length compression with an arbitrary
-	word size for data with a lot of zero bits.
+    The following algorithm implements run length compression with an arbitrary
+    word size for data with a lot of zero bits.
 
-=================================================================================
+==============================================================================
 */
 
 class idCompressor_RunLength_ZeroBased : public idCompressor_BitStream {
 public:
-					idCompressor_RunLength_ZeroBased( void ) {}
+	idCompressor_RunLength_ZeroBased( void ) {}
 
-	int				Write( const void *inData, int inLength );
-	int				Read( void *outData, int outLength );
+	int Write( const void *inData, int inLength );
+	int Read( void *outData, int outLength );
 
 private:
 };
@@ -738,7 +743,8 @@ private:
 idCompressor_RunLength_ZeroBased::Write
 ================
 */
-int idCompressor_RunLength_ZeroBased::Write( const void *inData, int inLength ) {
+int idCompressor_RunLength_ZeroBased::Write(
+	const void *inData, int inLength ) {
 	int bits, count;
 
 	if ( compress == false || inLength <= 0 ) {
@@ -747,9 +753,11 @@ int idCompressor_RunLength_ZeroBased::Write( const void *inData, int inLength ) 
 
 	InitCompress( inData, inLength );
 
-	while( readByte <= readLength ) {
+	while ( readByte <= readLength ) {
 		count = 0;
-		for ( bits = ReadBits( wordLength ); bits == 0 && count < ( 1 << wordLength ); bits = ReadBits( wordLength ) ) {
+		for ( bits = ReadBits( wordLength );
+			bits == 0 && count < ( 1 << wordLength );
+			bits = ReadBits( wordLength ) ) {
 			count++;
 		}
 		if ( count ) {
@@ -778,11 +786,11 @@ int idCompressor_RunLength_ZeroBased::Read( void *outData, int outLength ) {
 
 	InitDecompress( outData, outLength );
 
-	while( writeByte <= writeLength && readLength >= 0 ) {
+	while ( writeByte <= writeLength && readLength >= 0 ) {
 		bits = ReadBits( wordLength );
 		if ( bits == 0 ) {
 			count = ReadBits( wordLength ) + 1;
-			while( count-- > 0 ) {
+			while ( count-- > 0 ) {
 				WriteBits( 0, wordLength );
 			}
 		} else {
@@ -793,77 +801,76 @@ int idCompressor_RunLength_ZeroBased::Read( void *outData, int outLength ) {
 	return writeByte;
 }
 
-
 /*
-=================================================================================
+==============================================================================
 
-	idCompressor_Huffman
+    idCompressor_Huffman
 
-	The following algorithm is based on the adaptive Huffman algorithm described
-	in Sayood's Data Compression book. The ranks are not actually stored, but
-	implicitly defined by the location of a node within a doubly-linked list
+    The following algorithm is based on the adaptive Huffman algorithm described
+    in Sayood's Data Compression book. The ranks are not actually stored, but
+    implicitly defined by the location of a node within a doubly-linked list
 
-=================================================================================
+==============================================================================
 */
 
-const int HMAX			= 256;				// Maximum symbol
-const int NYT			= HMAX;				// NYT = Not Yet Transmitted
-const int INTERNAL_NODE	= HMAX + 1;			// internal node
+const int HMAX = 256;               // Maximum symbol
+const int NYT = HMAX;               // NYT = Not Yet Transmitted
+const int INTERNAL_NODE = HMAX + 1; // internal node
 
 typedef struct nodetype {
-	struct nodetype *left, *right, *parent; // tree structure
-	struct nodetype *next, *prev;			// doubly-linked list
-	struct nodetype **head;					// highest ranked node in block
-	int				weight;
-	int				symbol; 
+	struct nodetype  *left, *right, *parent; // tree structure
+	struct nodetype  *next, *prev;           // doubly-linked list
+	struct nodetype **head;                  // highest ranked node in block
+	int               weight;
+	int               symbol;
 } huffmanNode_t;
 
 class idCompressor_Huffman : public idCompressor_None {
 public:
-					idCompressor_Huffman( void ) {}
+	idCompressor_Huffman( void ) {}
 
-	void			Init( idFile *f, bool compress, int wordLength );
-	void			FinishCompress( void );
-	float			GetCompressionRatio( void ) const;
+	void Init( idFile *f, bool compress, int wordLength );
+	void FinishCompress( void );
+	float GetCompressionRatio( void ) const;
 
-	int				Write( const void *inData, int inLength );
-	int				Read( void *outData, int outLength );
+	int Write( const void *inData, int inLength );
+	int Read( void *outData, int outLength );
 
 private:
-	byte			seq[65536];
-	int				bloc;
-	int				blocMax;
-	int				blocIn;
-	int				blocNode;
-	int				blocPtrs;
+	byte seq[65536];
+	int  bloc;
+	int  blocMax;
+	int  blocIn;
+	int  blocNode;
+	int  blocPtrs;
 
-	int				compressedSize;
-	int				unCompressedSize;
+	int compressedSize;
+	int unCompressedSize;
 
-	huffmanNode_t *	tree;
-	huffmanNode_t *	lhead;
-	huffmanNode_t *	ltail;
-	huffmanNode_t *	loc[HMAX+1];
+	huffmanNode_t  *tree;
+	huffmanNode_t  *lhead;
+	huffmanNode_t  *ltail;
+	huffmanNode_t  *loc[HMAX + 1];
 	huffmanNode_t **freelist;
 
-	huffmanNode_t	nodeList[768];
-	huffmanNode_t *	nodePtrs[768];
+	huffmanNode_t  nodeList[768];
+	huffmanNode_t *nodePtrs[768];
 
 private:
-	void			AddRef( byte ch );
-	int				Receive( huffmanNode_t *node, int *ch );
-	void			Transmit( int ch, byte *fout );
-	void			PutBit( int bit, byte *fout, int *offset );
-	int				GetBit( byte *fout, int *offset );
+	void AddRef( byte ch );
+	int Receive( huffmanNode_t *node, int *ch );
+	void Transmit( int ch, byte *fout );
+	void PutBit( int bit, byte *fout, int *offset );
+	int GetBit( byte *fout, int *offset );
 
-	void			Add_bit( char bit, byte *fout );
-	int				Get_bit();
+	void Add_bit( char bit, byte *fout );
+	int Get_bit();
 	huffmanNode_t **Get_ppnode();
-	void			Free_ppnode( huffmanNode_t **ppnode );
-	void			Swap( huffmanNode_t *node1, huffmanNode_t *node2 );
-	void			Swaplist( huffmanNode_t *node1, huffmanNode_t *node2 );
-	void			Increment( huffmanNode_t *node );
-	void			Send( huffmanNode_t *node, huffmanNode_t *child, byte *fout );
+	void Free_ppnode( huffmanNode_t **ppnode );
+	void Swap( huffmanNode_t *node1, huffmanNode_t *node2 );
+	void Swaplist( huffmanNode_t *node1, huffmanNode_t *node2 );
+	void Increment( huffmanNode_t *node );
+	void Send( huffmanNode_t *node, huffmanNode_t *child, byte *fout );
 };
 
 /*
@@ -887,13 +894,13 @@ void idCompressor_Huffman::Init( idFile *f, bool compress, int wordLength ) {
 	tree = NULL;
 	lhead = NULL;
 	ltail = NULL;
-	for( i = 0; i < (HMAX+1); i++ ) {
+	for ( i = 0; i < ( HMAX + 1 ); i++ ) {
 		loc[i] = NULL;
 	}
 	freelist = NULL;
 
-	for( i = 0; i < 768; i++ ) {
-		memset( &nodeList[i], 0, sizeof(huffmanNode_t) );
+	for ( i = 0; i < 768; i++ ) {
+		memset( &nodeList[i], 0, sizeof( huffmanNode_t ) );
 		nodePtrs[i] = NULL;
 	}
 
@@ -906,7 +913,7 @@ void idCompressor_Huffman::Init( idFile *f, bool compress, int wordLength ) {
 		tree->parent = tree->left = tree->right = NULL;
 		loc[NYT] = tree;
 	} else {
-		// Initialize the tree & list with the NYT node 
+		// Initialize the tree & list with the NYT node
 		tree = lhead = ltail = loc[NYT] = &nodeList[blocNode++];
 		tree->symbol = NYT;
 		tree->weight = 0;
@@ -920,12 +927,12 @@ void idCompressor_Huffman::Init( idFile *f, bool compress, int wordLength ) {
 idCompressor_Huffman::PutBit
 ================
 */
-void idCompressor_Huffman::PutBit( int bit, byte *fout, int *offset) {
+void idCompressor_Huffman::PutBit( int bit, byte *fout, int *offset ) {
 	bloc = *offset;
-	if ( (bloc&7) == 0 ) {
-		fout[(bloc>>3)] = 0;
+	if ( ( bloc & 7 ) == 0 ) {
+		fout[( bloc >> 3 )] = 0;
 	}
-	fout[(bloc>>3)] |= bit << (bloc&7);
+	fout[( bloc >> 3 )] |= bit << ( bloc & 7 );
 	bloc++;
 	*offset = bloc;
 }
@@ -935,10 +942,10 @@ void idCompressor_Huffman::PutBit( int bit, byte *fout, int *offset) {
 idCompressor_Huffman::GetBit
 ================
 */
-int idCompressor_Huffman::GetBit( byte *fin, int *offset) {
+int idCompressor_Huffman::GetBit( byte *fin, int *offset ) {
 	int t;
 	bloc = *offset;
-	t = (fin[(bloc>>3)] >> (bloc&7)) & 0x1;
+	t = ( fin[( bloc >> 3 )] >> ( bloc & 7 ) ) & 0x1;
 	bloc++;
 	*offset = bloc;
 	return t;
@@ -952,10 +959,10 @@ idCompressor_Huffman::Add_bit
 ================
 */
 void idCompressor_Huffman::Add_bit( char bit, byte *fout ) {
-	if ( (bloc&7) == 0 ) {
-		fout[(bloc>>3)] = 0;
+	if ( ( bloc & 7 ) == 0 ) {
+		fout[( bloc >> 3 )] = 0;
 	}
-	fout[(bloc>>3)] |= bit << (bloc&7);
+	fout[( bloc >> 3 )] |= bit << ( bloc & 7 );
 	bloc++;
 }
 
@@ -969,7 +976,7 @@ idCompressor_Huffman::Get_bit
 int idCompressor_Huffman::Get_bit() {
 	int t;
 	int wh = bloc >> 3;
-	int whb = wh>> 16;
+	int whb = wh >> 16;
 	if ( whb != blocIn ) {
 		blocMax += file->Read( seq, sizeof( seq ) );
 		blocIn++;
@@ -1013,7 +1020,7 @@ idCompressor_Huffman::Swap
   Swap the location of the given two nodes in the tree.
 ================
 */
-void idCompressor_Huffman::Swap( huffmanNode_t *node1, huffmanNode_t *node2 ) { 
+void idCompressor_Huffman::Swap( huffmanNode_t *node1, huffmanNode_t *node2 ) {
 	huffmanNode_t *par1, *par2;
 
 	par1 = node1->parent;
@@ -1023,7 +1030,7 @@ void idCompressor_Huffman::Swap( huffmanNode_t *node1, huffmanNode_t *node2 ) {
 		if ( par1->left == node1 ) {
 			par1->left = node2;
 		} else {
-	      par1->right = node2;
+			par1->right = node2;
 		}
 	} else {
 		tree = node2;
@@ -1038,7 +1045,7 @@ void idCompressor_Huffman::Swap( huffmanNode_t *node1, huffmanNode_t *node2 ) {
 	} else {
 		tree = node1;
 	}
-  
+
 	node1->parent = par2;
 	node2->parent = par1;
 }
@@ -1050,7 +1057,8 @@ idCompressor_Huffman::Swaplist
   Swap the given two nodes in the linked list (update ranks)
 ================
 */
-void idCompressor_Huffman::Swaplist( huffmanNode_t *node1, huffmanNode_t *node2 ) {
+void idCompressor_Huffman::Swaplist(
+	huffmanNode_t *node1, huffmanNode_t *node2 ) {
 	huffmanNode_t *par1;
 
 	par1 = node1->next;
@@ -1094,7 +1102,7 @@ void idCompressor_Huffman::Increment( huffmanNode_t *node ) {
 	}
 
 	if ( node->next != NULL && node->next->weight == node->weight ) {
-	    lnode = *node->head;
+		lnode = *node->head;
 		if ( lnode != node->parent ) {
 			Swap( lnode, node );
 		}
@@ -1103,13 +1111,13 @@ void idCompressor_Huffman::Increment( huffmanNode_t *node ) {
 	if ( node->prev && node->prev->weight == node->weight ) {
 		*node->head = node->prev;
 	} else {
-	    *node->head = NULL;
+		*node->head = NULL;
 		Free_ppnode( node->head );
 	}
 	node->weight++;
 	if ( node->next && node->next->weight == node->weight ) {
 		node->head = node->next->head;
-	} else { 
+	} else {
 		node->head = Get_ppnode();
 		*node->head = node;
 	}
@@ -1131,7 +1139,8 @@ idCompressor_Huffman::AddRef
 */
 void idCompressor_Huffman::AddRef( byte ch ) {
 	huffmanNode_t *tnode, *tnode2;
-	if ( loc[ch] == NULL ) { /* if this is the first transmission of this node */
+	if ( loc[ch]
+		== NULL ) { /* if this is the first transmission of this node */
 		tnode = &nodeList[blocNode++];
 		tnode2 = &nodeList[blocNode++];
 
@@ -1152,7 +1161,7 @@ void idCompressor_Huffman::AddRef( byte ch ) {
 		}
 		lhead->next = tnode2;
 		tnode2->prev = lhead;
- 
+
 		tnode->symbol = ch;
 		tnode->weight = 1;
 		tnode->next = lhead->next;
@@ -1164,7 +1173,7 @@ void idCompressor_Huffman::AddRef( byte ch ) {
 				/* this should never happen */
 				tnode->head = Get_ppnode();
 				*tnode->head = tnode2;
-		    }
+			}
 		} else {
 			/* this should never happen */
 			tnode->head = Get_ppnode();
@@ -1173,25 +1182,26 @@ void idCompressor_Huffman::AddRef( byte ch ) {
 		lhead->next = tnode;
 		tnode->prev = lhead;
 		tnode->left = tnode->right = NULL;
- 
+
 		if ( lhead->parent ) {
-			if ( lhead->parent->left == lhead ) { /* lhead is guaranteed to by the NYT */
+			if ( lhead->parent->left
+				== lhead ) { /* lhead is guaranteed to by the NYT */
 				lhead->parent->left = tnode2;
 			} else {
 				lhead->parent->right = tnode2;
 			}
 		} else {
-			tree = tnode2; 
+			tree = tnode2;
 		}
- 
+
 		tnode2->right = tnode;
 		tnode2->left = lhead;
- 
+
 		tnode2->parent = lhead->parent;
 		lhead->parent = tnode->parent = tnode2;
-     
+
 		loc[ch] = tnode;
- 
+
 		Increment( tnode2->parent );
 	} else {
 		Increment( loc[ch] );
@@ -1216,7 +1226,7 @@ int idCompressor_Huffman::Receive( huffmanNode_t *node, int *ch ) {
 	if ( !node ) {
 		return 0;
 	}
-	return (*ch = node->symbol);
+	return ( *ch = node->symbol );
 }
 
 /*
@@ -1226,7 +1236,8 @@ idCompressor_Huffman::Send
   Send the prefix code for this node.
 ================
 */
-void idCompressor_Huffman::Send( huffmanNode_t *node, huffmanNode_t *child, byte *fout ) {
+void idCompressor_Huffman::Send(
+	huffmanNode_t *node, huffmanNode_t *child, byte *fout ) {
 	if ( node->parent ) {
 		Send( node->parent, node, fout );
 	}
@@ -1248,11 +1259,11 @@ idCompressor_Huffman::Transmit
 */
 void idCompressor_Huffman::Transmit( int ch, byte *fout ) {
 	int i;
-	if ( loc[ch] == NULL ) { 
+	if ( loc[ch] == NULL ) {
 		/* huffmanNode_t hasn't been transmitted, send a NYT, then the symbol */
 		Transmit( NYT, fout );
 		for ( i = 7; i >= 0; i-- ) {
-			Add_bit( (char)((ch >> i) & 0x1), fout );
+			Add_bit( (char)( ( ch >> i ) & 0x1 ), fout );
 		}
 	} else {
 		Send( loc[ch], NULL, fout );
@@ -1272,10 +1283,10 @@ int idCompressor_Huffman::Write( const void *inData, int inLength ) {
 	}
 
 	for ( i = 0; i < inLength; i++ ) {
-		ch = ((const byte *)inData)[i];
-		Transmit( ch, seq );				/* Transmit symbol */
-		AddRef( (byte)ch );					/* Do update */
-		int b = (bloc>>3);
+		ch = ( (const byte *)inData )[i];
+		Transmit( ch, seq ); /* Transmit symbol */
+		AddRef( (byte)ch );  /* Do update */
+		int b = ( bloc >> 3 );
 		if ( b > 32768 ) {
 			file->Write( seq, b );
 			seq[0] = seq[b];
@@ -1294,13 +1305,12 @@ idCompressor_Huffman::FinishCompress
 ================
 */
 void idCompressor_Huffman::FinishCompress( void ) {
-
 	if ( compress == false ) {
 		return;
 	}
-	
+
 	bloc += 7;
-	int str = (bloc>>3);
+	int str = ( bloc >> 3 );
 	if ( str ) {
 		file->Write( seq, str );
 		compressedSize += str;
@@ -1330,16 +1340,16 @@ int idCompressor_Huffman::Read( void *outData, int outLength ) {
 		if ( ( bloc >> 3 ) > blocMax ) {
 			break;
 		}
-		Receive( tree, &ch );				/* Get a character */
-		if ( ch == NYT ) {					/* We got a NYT, get the symbol associated with it */
+		Receive( tree, &ch ); /* Get a character */
+		if ( ch == NYT ) { /* We got a NYT, get the symbol associated with it */
 			ch = 0;
 			for ( j = 0; j < 8; j++ ) {
 				ch = ( ch << 1 ) + Get_bit();
 			}
 		}
-    
-		((byte *)outData)[i] = ch;			/* Write symbol */
-		AddRef( (byte) ch );				/* Increment node */
+
+		( (byte *)outData )[i] = ch; /* Write symbol */
+		AddRef( (byte)ch );          /* Increment node */
 	}
 
 	compressedSize = bloc >> 3;
@@ -1356,76 +1366,75 @@ float idCompressor_Huffman::GetCompressionRatio( void ) const {
 	return ( unCompressedSize - compressedSize ) * 100.0f / unCompressedSize;
 }
 
-
 /*
-=================================================================================
+==============================================================================
 
-	idCompressor_Arithmetic
+    idCompressor_Arithmetic
 
-	The following algorithm is based on the Arithmetic Coding methods described
-	by Mark Nelson. The probability table is implicitly stored.
+    The following algorithm is based on the Arithmetic Coding methods described
+    by Mark Nelson. The probability table is implicitly stored.
 
-=================================================================================
+==============================================================================
 */
 
-const int AC_WORD_LENGTH	= 8;
-const int AC_NUM_BITS		= 16;
-const int AC_MSB_SHIFT		= 15;
-const int AC_MSB2_SHIFT		= 14;
-const int AC_MSB_MASK		= 0x8000;
-const int AC_MSB2_MASK		= 0x4000;
-const int AC_HIGH_INIT		= 0xffff;
-const int AC_LOW_INIT		= 0x0000;
+const int AC_WORD_LENGTH = 8;
+const int AC_NUM_BITS = 16;
+const int AC_MSB_SHIFT = 15;
+const int AC_MSB2_SHIFT = 14;
+const int AC_MSB_MASK = 0x8000;
+const int AC_MSB2_MASK = 0x4000;
+const int AC_HIGH_INIT = 0xffff;
+const int AC_LOW_INIT = 0x0000;
 
 class idCompressor_Arithmetic : public idCompressor_BitStream {
 public:
-					idCompressor_Arithmetic( void ) {}
+	idCompressor_Arithmetic( void ) {}
 
-	void			Init( idFile *f, bool compress, int wordLength );
-	void			FinishCompress( void );
+	void Init( idFile *f, bool compress, int wordLength );
+	void FinishCompress( void );
 
-	int				Write( const void *inData, int inLength );
-	int				Read( void *outData, int outLength );
-	
-private:
-					typedef struct acProbs_s {
-						unsigned int	low;
-						unsigned int	high;
-					} acProbs_t;
-				
-					typedef struct acSymbol_s {
-						unsigned int	low;
-						unsigned int	high;
-						int				position;
-					} acSymbol_t;
-
-	acProbs_t		probabilities[1<<AC_WORD_LENGTH];
-
-	int				symbolBuffer;
-	int				symbolBit;
-
-	unsigned short	low;
-	unsigned short	high;
-	unsigned short	code;
-	unsigned int	underflowBits;
-	unsigned int	scale;
+	int Write( const void *inData, int inLength );
+	int Read( void *outData, int outLength );
 
 private:
-	void			InitProbabilities( void );
-	void			UpdateProbabilities( acSymbol_t* symbol );
-	int				ProbabilityForCount( unsigned int count );
+	typedef struct acProbs_s {
+		unsigned int low;
+		unsigned int high;
+	} acProbs_t;
 
-	void			CharToSymbol( byte c, acSymbol_t* symbol );
-	void			EncodeSymbol( acSymbol_t* symbol );
+	typedef struct acSymbol_s {
+		unsigned int low;
+		unsigned int high;
+		int          position;
+	} acSymbol_t;
 
-	int				SymbolFromCount( unsigned int count, acSymbol_t* symbol );
-	int				GetCurrentCount( void );
-	void			RemoveSymbolFromStream( acSymbol_t* symbol );
+	acProbs_t probabilities[1 << AC_WORD_LENGTH];
 
-	void			PutBit( int bit );
-	int				GetBit( void );
+	int symbolBuffer;
+	int symbolBit;
 
-	void			WriteOverflowBits( void );
+	unsigned short low;
+	unsigned short high;
+	unsigned short code;
+	unsigned int   underflowBits;
+	unsigned int   scale;
+
+private:
+	void InitProbabilities( void );
+	void UpdateProbabilities( acSymbol_t *symbol );
+	int ProbabilityForCount( unsigned int count );
+
+	void CharToSymbol( byte c, acSymbol_t *symbol );
+	void EncodeSymbol( acSymbol_t *symbol );
+
+	int SymbolFromCount( unsigned int count, acSymbol_t *symbol );
+	int GetCurrentCount( void );
+	void RemoveSymbolFromStream( acSymbol_t *symbol );
+
+	void PutBit( int bit );
+	int GetBit( void );
+
+	void WriteOverflowBits( void );
 };
 
 /*
@@ -1436,8 +1445,8 @@ idCompressor_Arithmetic::Init
 void idCompressor_Arithmetic::Init( idFile *f, bool compress, int wordLength ) {
 	idCompressor_BitStream::Init( f, compress, wordLength );
 
-	symbolBuffer	= 0;
-	symbolBit		= 0;
+	symbolBuffer = 0;
+	symbolBit = 0;
 }
 
 /*
@@ -1446,17 +1455,17 @@ idCompressor_Arithmetic::InitProbabilities
 ================
 */
 void idCompressor_Arithmetic::InitProbabilities( void ) {
-	high			= AC_HIGH_INIT;
-	low				= AC_LOW_INIT;
-	underflowBits	= 0;
-	code			= 0;
+	high = AC_HIGH_INIT;
+	low = AC_LOW_INIT;
+	underflowBits = 0;
+	code = 0;
 
-	for( int i = 0; i < (1<<AC_WORD_LENGTH); i++ ) {
-		probabilities[ i ].low = i;
-		probabilities[ i ].high = i + 1;
+	for ( int i = 0; i < ( 1 << AC_WORD_LENGTH ); i++ ) {
+		probabilities[i].low = i;
+		probabilities[i].high = i + 1;
 	}
 
-	scale = (1<<AC_WORD_LENGTH);
+	scale = ( 1 << AC_WORD_LENGTH );
 }
 
 /*
@@ -1464,16 +1473,16 @@ void idCompressor_Arithmetic::InitProbabilities( void ) {
 idCompressor_Arithmetic::UpdateProbabilities
 ================
 */
-void idCompressor_Arithmetic::UpdateProbabilities( acSymbol_t* symbol ) {
+void idCompressor_Arithmetic::UpdateProbabilities( acSymbol_t *symbol ) {
 	int i, x;
 
 	x = symbol->position;
-	
-	probabilities[ x ].high++;
 
-	for( i = x + 1; i < (1<<AC_WORD_LENGTH); i++ ) {
-		probabilities[ i ].low++;
-		probabilities[ i ].high++;
+	probabilities[x].high++;
+
+	for ( i = x + 1; i < ( 1 << AC_WORD_LENGTH ); i++ ) {
+		probabilities[i].low++;
+		probabilities[i].high++;
 	}
 
 	scale++;
@@ -1485,7 +1494,8 @@ idCompressor_Arithmetic::GetCurrentCount
 ================
 */
 int idCompressor_Arithmetic::GetCurrentCount( void ) {
-	return (unsigned int) ( ( ( ( (int) code - low ) + 1 ) * scale - 1 ) / ( ( (int) high - low ) + 1 ) );
+	return (unsigned int)( ( ( ( (int)code - low ) + 1 ) * scale - 1 )
+		/ ( ( (int)high - low ) + 1 ) );
 }
 
 /*
@@ -1498,35 +1508,34 @@ int idCompressor_Arithmetic::ProbabilityForCount( unsigned int count ) {
 
 	int len, mid, offset, res;
 
-	len = (1<<AC_WORD_LENGTH);
+	len = ( 1 << AC_WORD_LENGTH );
 	mid = len;
 	offset = 0;
 	res = 0;
-	while( mid > 0 ) {
+	while ( mid > 0 ) {
 		mid = len >> 1;
-		if ( count >= probabilities[offset+mid].high ) {
+		if ( count >= probabilities[offset + mid].high ) {
 			offset += mid;
 			len -= mid;
 			res = 1;
-		}
-		else if ( count < probabilities[offset+mid].low ) {
+		} else if ( count < probabilities[offset + mid].low ) {
 			len -= mid;
 			res = 0;
 		} else {
-			return offset+mid;
+			return offset + mid;
 		}
 	}
-	return offset+res;
+	return offset + res;
 
 #else
 
 	int j;
 
-	for( j = 0; j < (1<<AC_WORD_LENGTH); j++ ) {
-        if ( count >= probabilities[ j ].low && count < probabilities[ j ].high ) {
+	for ( j = 0; j < ( 1 << AC_WORD_LENGTH ); j++ ) {
+		if ( count >= probabilities[j].low && count < probabilities[j].high ) {
 			return j;
-        }
-    }
+		}
+	}
 
 	assert( false );
 
@@ -1540,12 +1549,13 @@ int idCompressor_Arithmetic::ProbabilityForCount( unsigned int count ) {
 idCompressor_Arithmetic::SymbolFromCount
 ================
 */
-int idCompressor_Arithmetic::SymbolFromCount( unsigned int count, acSymbol_t* symbol ) {
+int idCompressor_Arithmetic::SymbolFromCount(
+	unsigned int count, acSymbol_t *symbol ) {
 	int p = ProbabilityForCount( count );
-    symbol->low = probabilities[ p ].low;
-    symbol->high = probabilities[ p ].high;
+	symbol->low = probabilities[p].low;
+	symbol->high = probabilities[p].high;
 	symbol->position = p;
-    return p;
+	return p;
 }
 
 /*
@@ -1553,32 +1563,31 @@ int idCompressor_Arithmetic::SymbolFromCount( unsigned int count, acSymbol_t* sy
 idCompressor_Arithmetic::RemoveSymbolFromStream
 ================
 */
-void idCompressor_Arithmetic::RemoveSymbolFromStream( acSymbol_t* symbol ) {
+void idCompressor_Arithmetic::RemoveSymbolFromStream( acSymbol_t *symbol ) {
 	int range;
 
-	range	= ( int )( high - low ) + 1;
-	high	= low + ( unsigned short )( ( range * symbol->high ) / scale - 1 );
-	low		= low + ( unsigned short )( ( range * symbol->low ) / scale );
+	range = (int)( high - low ) + 1;
+	high = low + (unsigned short)( ( range * symbol->high ) / scale - 1 );
+	low = low + (unsigned short)( ( range * symbol->low ) / scale );
 
-    while( true ) {
-
-        if ( ( high & AC_MSB_MASK ) == ( low & AC_MSB_MASK ) ) {
-
-		} else if( ( low & AC_MSB2_MASK ) == AC_MSB2_MASK && ( high & AC_MSB2_MASK ) == 0 ) {
-            code	^= AC_MSB2_MASK;
-            low		&= AC_MSB2_MASK - 1;
-            high	|= AC_MSB2_MASK;
+	while ( true ) {
+		if ( ( high & AC_MSB_MASK ) == ( low & AC_MSB_MASK ) ) {
+		} else if ( ( low & AC_MSB2_MASK ) == AC_MSB2_MASK
+			&& ( high & AC_MSB2_MASK ) == 0 ) {
+			code ^= AC_MSB2_MASK;
+			low &= AC_MSB2_MASK - 1;
+			high |= AC_MSB2_MASK;
 		} else {
 			UpdateProbabilities( symbol );
-            return;
+			return;
 		}
 
-        low <<= 1;
-        high <<= 1;
-        high |= 1;
-        code <<= 1;
-        code |= ReadBits( 1 );
-    }
+		low <<= 1;
+		high <<= 1;
+		high |= 1;
+		code <<= 1;
+		code |= ReadBits( 1 );
+	}
 }
 
 /*
@@ -1589,7 +1598,7 @@ idCompressor_Arithmetic::GetBit
 int idCompressor_Arithmetic::GetBit( void ) {
 	int getbit;
 
-	if( symbolBit <= 0 ) {
+	if ( symbolBit <= 0 ) {
 		// read a new symbol out
 		acSymbol_t symbol;
 		symbolBuffer = SymbolFromCount( GetCurrentCount(), &symbol );
@@ -1608,39 +1617,40 @@ int idCompressor_Arithmetic::GetBit( void ) {
 idCompressor_Arithmetic::EncodeSymbol
 ================
 */
-void idCompressor_Arithmetic::EncodeSymbol( acSymbol_t* symbol ) {
+void idCompressor_Arithmetic::EncodeSymbol( acSymbol_t *symbol ) {
 	unsigned int range;
-	
-	// rescale high and low for the new symbol.
-	range	= ( high - low ) + 1;
-	high	= low + ( unsigned short )(( range * symbol->high ) / scale - 1 );
-	low		= low + ( unsigned short )(( range * symbol->low ) / scale );
 
-	while( true ) {
+	// rescale high and low for the new symbol.
+	range = ( high - low ) + 1;
+	high = low + (unsigned short)( ( range * symbol->high ) / scale - 1 );
+	low = low + (unsigned short)( ( range * symbol->low ) / scale );
+
+	while ( true ) {
 		if ( ( high & AC_MSB_MASK ) == ( low & AC_MSB_MASK ) ) {
-			// the high digits of low and high have converged, and can be written to the stream
+			// the high digits of low and high have converged, and can be
+			// written to the stream
 			WriteBits( high >> AC_MSB_SHIFT, 1 );
 
-            while( underflowBits > 0 ) {
-
+			while ( underflowBits > 0 ) {
 				WriteBits( ~high >> AC_MSB_SHIFT, 1 );
 
 				underflowBits--;
-            }
-        } else if ( ( low & AC_MSB2_MASK ) && !( high & AC_MSB2_MASK ) ) {
-			// underflow is in danger of happening, 2nd digits are converging but 1st digits don't match
-			underflowBits	+= 1;
-			low				&= AC_MSB2_MASK - 1;
-			high			|= AC_MSB2_MASK;
+			}
+		} else if ( ( low & AC_MSB2_MASK ) && !( high & AC_MSB2_MASK ) ) {
+			// underflow is in danger of happening, 2nd digits are converging
+			// but 1st digits don't match
+			underflowBits += 1;
+			low &= AC_MSB2_MASK - 1;
+			high |= AC_MSB2_MASK;
 		} else {
 			UpdateProbabilities( symbol );
-            return;
+			return;
 		}
 
-        low <<= 1;
-        high <<= 1;
-        high |=	1;
-    }
+		low <<= 1;
+		high <<= 1;
+		high |= 1;
+	}
 }
 
 /*
@@ -1648,10 +1658,10 @@ void idCompressor_Arithmetic::EncodeSymbol( acSymbol_t* symbol ) {
 idCompressor_Arithmetic::CharToSymbol
 ================
 */
-void idCompressor_Arithmetic::CharToSymbol( byte c, acSymbol_t* symbol ) {
-	symbol->low			= probabilities[ c ].low;
-	symbol->high		= probabilities[ c ].high;
-	symbol->position	= c;
+void idCompressor_Arithmetic::CharToSymbol( byte c, acSymbol_t *symbol ) {
+	symbol->low = probabilities[c].low;
+	symbol->high = probabilities[c].high;
+	symbol->position = c;
 }
 
 /*
@@ -1663,7 +1673,7 @@ void idCompressor_Arithmetic::PutBit( int putbit ) {
 	symbolBuffer |= ( putbit & 1 ) << symbolBit;
 	symbolBit++;
 
-	if( symbolBit >= AC_WORD_LENGTH ) {
+	if ( symbolBit >= AC_WORD_LENGTH ) {
 		acSymbol_t symbol;
 
 		CharToSymbol( symbolBuffer, &symbol );
@@ -1680,11 +1690,10 @@ idCompressor_Arithmetic::WriteOverflowBits
 ================
 */
 void idCompressor_Arithmetic::WriteOverflowBits( void ) {
-
 	WriteBits( low >> AC_MSB2_SHIFT, 1 );
 
 	underflowBits++;
-	while( underflowBits-- > 0 ) {
+	while ( underflowBits-- > 0 ) {
 		WriteBits( ~low >> AC_MSB2_SHIFT, 1 );
 	}
 }
@@ -1703,12 +1712,12 @@ int idCompressor_Arithmetic::Write( const void *inData, int inLength ) {
 
 	InitCompress( inData, inLength );
 
-	for( i = 0; i < inLength; i++ ) {
+	for ( i = 0; i < inLength; i++ ) {
 		if ( ( readTotalBytes & ( ( 1 << 14 ) - 1 ) ) == 0 ) {
 			if ( readTotalBytes ) {
 				WriteOverflowBits();
 				WriteBits( 0, 15 );
-				while( writeBit ) {
+				while ( writeBit ) {
 					WriteBits( 0, 1 );
 				}
 				WriteBits( 255, 8 );
@@ -1752,14 +1761,13 @@ int idCompressor_Arithmetic::Read( void *outData, int outLength ) {
 
 	InitDecompress( outData, outLength );
 
-	for( i = 0; i < outLength && readLength >= 0; i++ ) {
+	for ( i = 0; i < outLength && readLength >= 0; i++ ) {
 		if ( ( writeTotalBytes & ( ( 1 << 14 ) - 1 ) ) == 0 ) {
 			if ( writeTotalBytes ) {
-				while( readBit ) {
+				while ( readBit ) {
 					ReadBits( 1 );
 				}
-				while( ReadBits( 8 ) == 0 && readLength > 0 ) {
-				}
+				while ( ReadBits( 8 ) == 0 && readLength > 0 ) {}
 			}
 			InitProbabilities();
 			for ( j = 0; j < AC_NUM_BITS; j++ ) {
@@ -1775,64 +1783,65 @@ int idCompressor_Arithmetic::Read( void *outData, int outLength ) {
 	return i;
 }
 
-
 /*
-=================================================================================
+==============================================================================
 
-	idCompressor_LZSS
+    idCompressor_LZSS
 
-	In 1977 Abraham Lempel and Jacob Ziv presented a dictionary based scheme for
-	text compression called LZ77. For any new text LZ77 outputs an offset/length
-	pair to previously seen text and the next new byte after the previously seen
-	text.
+    In 1977 Abraham Lempel and Jacob Ziv presented a dictionary based scheme for
+    text compression called LZ77. For any new text LZ77 outputs an offset/length
+    pair to previously seen text and the next new byte after the previously seen
+    text.
 
-	In 1982 James Storer and Thomas Szymanski presented a modification on the work
-	of Lempel and Ziv called LZSS. LZ77 always outputs an offset/length pair, even
-	if a match is only one byte long. An offset/length pair usually takes more than
-	a single byte to store and the compression is not optimal for small match sizes.
-	LZSS uses a bit flag which tells whether the following data is a literal (byte)
-	or an offset/length pair.
+    In 1982 James Storer and Thomas Szymanski presented a modification on the
+    work of Lempel and Ziv called LZSS. LZ77 always outputs an offset/length
+    pair, even if a match is only one byte long. An offset/length pair usually
+    takes more than a single byte to store and the compression is not optimal
+    for small match sizes. LZSS uses a bit flag which tells whether the
+    following data is a literal (byte) or an offset/length pair.
 
-	The following algorithm is an implementation of LZSS with arbitrary word size.
+    The following algorithm is an implementation of LZSS with arbitrary word
+    size.
 
-=================================================================================
+==============================================================================
 */
 
-const int LZSS_BLOCK_SIZE		= 65535;
-const int LZSS_HASH_BITS		= 10;
-const int LZSS_HASH_SIZE		= ( 1 << LZSS_HASH_BITS );
-const int LZSS_HASH_MASK		= ( 1 << LZSS_HASH_BITS ) - 1;
-const int LZSS_OFFSET_BITS		= 11;
-const int LZSS_LENGTH_BITS		= 5;
+const int LZSS_BLOCK_SIZE = 65535;
+const int LZSS_HASH_BITS = 10;
+const int LZSS_HASH_SIZE = ( 1 << LZSS_HASH_BITS );
+const int LZSS_HASH_MASK = ( 1 << LZSS_HASH_BITS ) - 1;
+const int LZSS_OFFSET_BITS = 11;
+const int LZSS_LENGTH_BITS = 5;
 
 class idCompressor_LZSS : public idCompressor_BitStream {
 public:
-					idCompressor_LZSS( void ) {}
+	idCompressor_LZSS( void ) {}
 
-	void			Init( idFile *f, bool compress, int wordLength );
-	void			FinishCompress( void );
+	void Init( idFile *f, bool compress, int wordLength );
+	void FinishCompress( void );
 
-	int				Write( const void *inData, int inLength );
-	int				Read( void *outData, int outLength );
-
-protected:
-	int				offsetBits;
-	int				lengthBits;
-	int				minMatchWords;
-
-	byte			block[LZSS_BLOCK_SIZE];
-	int				blockSize;
-	int				blockIndex;
-
-	int				hashTable[LZSS_HASH_SIZE];
-	int				hashNext[LZSS_BLOCK_SIZE * 8];
+	int Write( const void *inData, int inLength );
+	int Read( void *outData, int outLength );
 
 protected:
-	bool			FindMatch( int startWord, int startValue, int &wordOffset, int &numWords );
-	void			AddToHash( int index, int hash );
-	int				GetWordFromBlock( int wordOffset ) const;
-	virtual void	CompressBlock( void );
-	virtual void	DecompressBlock( void );
+	int offsetBits;
+	int lengthBits;
+	int minMatchWords;
+
+	byte block[LZSS_BLOCK_SIZE];
+	int  blockSize;
+	int  blockIndex;
+
+	int hashTable[LZSS_HASH_SIZE];
+	int hashNext[LZSS_BLOCK_SIZE * 8];
+
+protected:
+	bool FindMatch(
+		int startWord, int startValue, int &wordOffset, int &numWords );
+	void AddToHash( int index, int hash );
+	int GetWordFromBlock( int wordOffset ) const;
+	virtual void CompressBlock( void );
+	virtual void DecompressBlock( void );
 };
 
 /*
@@ -1856,7 +1865,8 @@ void idCompressor_LZSS::Init( idFile *f, bool compress, int wordLength ) {
 idCompressor_LZSS::FindMatch
 ================
 */
-bool idCompressor_LZSS::FindMatch( int startWord, int startValue, int &wordOffset, int &numWords ) {
+bool idCompressor_LZSS::FindMatch(
+	int startWord, int startValue, int &wordOffset, int &numWords ) {
 	int i, n, hash, bottom, maxBits;
 
 	wordOffset = startWord;
@@ -1867,7 +1877,8 @@ bool idCompressor_LZSS::FindMatch( int startWord, int startValue, int &wordOffse
 
 	hash = startValue & LZSS_HASH_MASK;
 	for ( i = hashTable[hash]; i >= bottom; i = hashNext[i] ) {
-		n = Compare( block, i * wordLength, block, startWord * wordLength, Min( maxBits, ( startWord - i ) * wordLength ) );
+		n = Compare( block, i * wordLength, block, startWord * wordLength,
+			Min( maxBits, ( startWord - i ) * wordLength ) );
 		if ( n > numWords * wordLength ) {
 			numWords = n / wordLength;
 			wordOffset = i;
@@ -1916,8 +1927,8 @@ int idCompressor_LZSS::GetWordFromBlock( int wordOffset ) const {
 			blockByte++;
 		}
 		get = 8 - blockBit;
-		if ( get > (wordLength - valueBits) ) {
-			get = (wordLength - valueBits);
+		if ( get > ( wordLength - valueBits ) ) {
+			get = ( wordLength - valueBits );
 		}
 		fraction = block[blockByte - 1];
 		fraction >>= blockBit;
@@ -1944,7 +1955,7 @@ void idCompressor_LZSS::CompressBlock( void ) {
 	memset( hashNext, -1, sizeof( hashNext ) );
 
 	startWord = 0;
-	while( readByte < readLength ) {
+	while ( readByte < readLength ) {
 		startValue = ReadBits( wordLength );
 		if ( FindMatch( startWord, startValue, wordOffset, numWords ) ) {
 			WriteBits( 1, 1 );
@@ -1978,7 +1989,7 @@ void idCompressor_LZSS::DecompressBlock( void ) {
 	InitDecompress( block, LZSS_BLOCK_SIZE );
 
 	startWord = 0;
-	while( writeByte < writeLength && readLength >= 0 ) {
+	while ( writeByte < writeLength && readLength >= 0 ) {
 		if ( ReadBits( 1 ) ) {
 			offset = startWord - ReadBits( offsetBits );
 			numWords = ReadBits( lengthBits ) + minMatchWords;
@@ -2010,12 +2021,13 @@ int idCompressor_LZSS::Write( const void *inData, int inLength ) {
 	for ( n = i = 0; i < inLength; i += n ) {
 		n = LZSS_BLOCK_SIZE - blockSize;
 		if ( inLength - i >= n ) {
-			memcpy( block + blockSize, ((const byte *)inData) + i, n );
+			memcpy( block + blockSize, ( (const byte *)inData ) + i, n );
 			blockSize = LZSS_BLOCK_SIZE;
 			CompressBlock();
 			blockSize = 0;
 		} else {
-			memcpy( block + blockSize, ((const byte *)inData) + i, inLength - i );
+			memcpy(
+				block + blockSize, ( (const byte *)inData ) + i, inLength - i );
 			n = inLength - i;
 			blockSize += n;
 		}
@@ -2061,11 +2073,12 @@ int idCompressor_LZSS::Read( void *outData, int outLength ) {
 		}
 		n = blockSize - blockIndex;
 		if ( outLength - i >= n ) {
-			memcpy( ((byte *)outData) + i, block + blockIndex, n );
+			memcpy( ( (byte *)outData ) + i, block + blockIndex, n );
 			DecompressBlock();
 			blockIndex = 0;
 		} else {
-			memcpy( ((byte *)outData) + i, block + blockIndex, outLength - i );
+			memcpy(
+				( (byte *)outData ) + i, block + blockIndex, outLength - i );
 			n = outLength - i;
 			blockIndex += n;
 		}
@@ -2075,23 +2088,24 @@ int idCompressor_LZSS::Read( void *outData, int outLength ) {
 }
 
 /*
-=================================================================================
+==============================================================================
 
-	idCompressor_LZSS_WordAligned
+    idCompressor_LZSS_WordAligned
 
-	Outputs word aligned compressed data.
+    Outputs word aligned compressed data.
 
-=================================================================================
+==============================================================================
 */
 
 class idCompressor_LZSS_WordAligned : public idCompressor_LZSS {
 public:
-					idCompressor_LZSS_WordAligned( void ) {}
+	idCompressor_LZSS_WordAligned( void ) {}
 
-	void			Init( idFile *f, bool compress, int wordLength );
+	void Init( idFile *f, bool compress, int wordLength );
+
 private:
-	virtual void	CompressBlock( void );
-	virtual void	DecompressBlock( void );
+	virtual void CompressBlock( void );
+	virtual void DecompressBlock( void );
 };
 
 /*
@@ -2099,7 +2113,8 @@ private:
 idCompressor_LZSS_WordAligned::Init
 ================
 */
-void idCompressor_LZSS_WordAligned::Init( idFile *f, bool compress, int wordLength ) {
+void idCompressor_LZSS_WordAligned::Init(
+	idFile *f, bool compress, int wordLength ) {
 	idCompressor_LZSS::Init( f, compress, wordLength );
 
 	offsetBits = 2 * wordLength;
@@ -2124,7 +2139,7 @@ void idCompressor_LZSS_WordAligned::CompressBlock( void ) {
 	memset( hashNext, -1, sizeof( hashNext ) );
 
 	startWord = 0;
-	while( readByte < readLength ) {
+	while ( readByte < readLength ) {
 		startValue = ReadBits( wordLength );
 		if ( FindMatch( startWord, startValue, wordOffset, numWords ) ) {
 			WriteBits( numWords - ( minMatchWords - 1 ), lengthBits );
@@ -2157,7 +2172,7 @@ void idCompressor_LZSS_WordAligned::DecompressBlock( void ) {
 	InitDecompress( block, LZSS_BLOCK_SIZE );
 
 	startWord = 0;
-	while( writeByte < writeLength && readLength >= 0 ) {
+	while ( writeByte < writeLength && readLength >= 0 ) {
 		numWords = ReadBits( lengthBits );
 		if ( numWords ) {
 			numWords += ( minMatchWords - 1 );
@@ -2176,75 +2191,75 @@ void idCompressor_LZSS_WordAligned::DecompressBlock( void ) {
 }
 
 /*
-=================================================================================
+==============================================================================
 
-	idCompressor_LZW
+    idCompressor_LZW
 
-	http://www.unisys.com/about__unisys/lzw
-	http://www.dogma.net/markn/articles/lzw/lzw.htm
-	http://www.cs.cf.ac.uk/Dave/Multimedia/node214.html
-	http://www.cs.duke.edu/csed/curious/compression/lzw.html
-	http://oldwww.rasip.fer.hr/research/compress/algorithms/fund/lz/lzw.html
+    http://www.unisys.com/about__unisys/lzw
+    http://www.dogma.net/markn/articles/lzw/lzw.htm
+    http://www.cs.cf.ac.uk/Dave/Multimedia/node214.html
+    http://www.cs.duke.edu/csed/curious/compression/lzw.html
+    http://oldwww.rasip.fer.hr/research/compress/algorithms/fund/lz/lzw.html
 
-	This is the same compression scheme used by GIF with the exception that
-	the EOI and clear codes are not explicitly stored.  Instead EOI happens
-	when the input stream runs dry and CC happens when the table gets to big.
+    This is the same compression scheme used by GIF with the exception that
+    the EOI and clear codes are not explicitly stored.  Instead EOI happens
+    when the input stream runs dry and CC happens when the table gets to big.
 
-	This is a derivation of LZ78, but the dictionary starts with all single
-	character values so only code words are output.  It is similar in theory
-	to LZ77, but instead of using the previous X bytes as a lookup table, a table
-	is built as the stream is read.  The	compressor and decompressor use the
-	same formula, so the tables should be exactly alike.  The only catch is the
-	decompressor is always one step behind the compressor and may get a code not
-	yet in the table.  In this case, it is easy to determine what the next code
-	is going to be (it will be the previous string plus the first byte of the
-	previous string).
+    This is a derivation of LZ78, but the dictionary starts with all single
+    character values so only code words are output.  It is similar in theory
+    to LZ77, but instead of using the previous X bytes as a lookup table, a
+    table is built as the stream is read.  The      compressor and decompressor
+    use the same formula, so the tables should be exactly alike.  The only catch
+    is the decompressor is always one step behind the compressor and may get a
+    code not yet in the table.  In this case, it is easy to determine what the
+    next code is going to be (it will be the previous string plus the first byte
+    of the previous string).
 
-	The dictionary can be any size, but 12 bits seems to produce best results for
-	most sample data.  The code size is variable.  It starts with the minimum
-	number of bits required to store the dictionary and automatically increases
-	as the dictionary gets bigger (it starts at 9 bits and grows to 10 bits when
-	item 512 is added, 11 bits when 1024 is added, etc...) once the the dictionary
-	is filled (4096 items for a 12 bit dictionary), the whole thing is cleared and
-	the process starts over again.
+    The dictionary can be any size, but 12 bits seems to produce best results
+    for most sample data.  The code size is variable.  It starts with the
+    minimum number of bits required to store the dictionary and automatically
+    increases as the dictionary gets bigger (it starts at 9 bits and grows to 10
+    bits when item 512 is added, 11 bits when 1024 is added, etc...) once the
+    the dictionary is filled (4096 items for a 12 bit dictionary), the whole
+    thing is cleared and the process starts over again.
 
-	The compressor increases the bit size after it adds the item, while the
-	decompressor does before it adds the item.  The difference is subtle, but
-	it's because decompressor being one step behind.  Otherwise, the decompressor
-	would read 512 with only 9 bits.
+    The compressor increases the bit size after it adds the item, while the
+    decompressor does before it adds the item.  The difference is subtle, but
+    it's because decompressor being one step behind.  Otherwise, the
+    decompressor would read 512 with only 9 bits.
 
-	If "Hello" is in the dictionary, then "Hell", "Hel", "He" and "H" will be too.
-	We use this to our advantage by storing the index of the previous code, and
-	the value of the last character.  This means when we traverse through the
-	dictionary, we get the characters in reverse.
+    If "Hello" is in the dictionary, then "Hell", "Hel", "He" and "H" will be
+    too. We use this to our advantage by storing the index of the previous code,
+    and the value of the last character.  This means when we traverse through
+    the dictionary, we get the characters in reverse.
 
-	Dictionary entries 0-255 are always going to have the values 0-255
+    Dictionary entries 0-255 are always going to have the values 0-255
 
-=================================================================================
+==============================================================================
 */
 
 class idCompressor_LZW : public idCompressor_BitStream {
 public:
-					idCompressor_LZW( void ) {}
+	idCompressor_LZW( void ) {}
 
-	void			Init( idFile *f, bool compress, int wordLength );
-	void			FinishCompress( void );
+	void Init( idFile *f, bool compress, int wordLength );
+	void FinishCompress( void );
 
-	int				Write( const void *inData, int inLength );
-	int				Read( void *outData, int outLength );
+	int Write( const void *inData, int inLength );
+	int Read( void *outData, int outLength );
 
 protected:
-	int				AddToDict( int w, int k );
-	int				Lookup( int w, int k );
+	int AddToDict( int w, int k );
+	int Lookup( int w, int k );
 
-	bool			BumpBits();
+	bool BumpBits();
 
-	int				WriteChain( int code );
-	void			DecompressBlock();
+	int WriteChain( int code );
+	void DecompressBlock();
 
 	static const int LZW_BLOCK_SIZE = 32767;
 	static const int LZW_START_BITS = 9;
-	static const int LZW_FIRST_CODE = (1 << (LZW_START_BITS-1));
+	static const int LZW_FIRST_CODE = ( 1 << ( LZW_START_BITS - 1 ) );
 	static const int LZW_DICT_BITS = 12;
 	static const int LZW_DICT_SIZE = 1 << LZW_DICT_BITS;
 
@@ -2252,22 +2267,22 @@ protected:
 	struct {
 		int k;
 		int w;
-	}				dictionary[LZW_DICT_SIZE];
-	idHashIndex		index;
+	} dictionary[LZW_DICT_SIZE];
+	idHashIndex index;
 
-	int				nextCode;
-	int				codeBits;
+	int nextCode;
+	int codeBits;
 
 	// Block data
-	byte			block[LZW_BLOCK_SIZE];
-	int				blockSize;
-	int				blockIndex;
+	byte block[LZW_BLOCK_SIZE];
+	int  blockSize;
+	int  blockIndex;
 
 	// Used by the compressor
-	int				w;
+	int w;
 
 	// Used by the decompressor
-	int				oldCode;
+	int oldCode;
 };
 
 /*
@@ -2278,7 +2293,7 @@ idCompressor_LZW::Init
 void idCompressor_LZW::Init( idFile *f, bool compress, int wordLength ) {
 	idCompressor_BitStream::Init( f, compress, wordLength );
 
-	for ( int i=0; i<LZW_FIRST_CODE; i++ ) {
+	for ( int i = 0; i < LZW_FIRST_CODE; i++ ) {
 		dictionary[i].k = i;
 		dictionary[i].w = -1;
 	}
@@ -2316,11 +2331,12 @@ int idCompressor_LZW::Read( void *outData, int outLength ) {
 		}
 		n = blockSize - blockIndex;
 		if ( outLength - i >= n ) {
-			memcpy( ((byte *)outData) + i, block + blockIndex, n );
+			memcpy( ( (byte *)outData ) + i, block + blockIndex, n );
 			DecompressBlock();
 			blockIndex = 0;
 		} else {
-			memcpy( ((byte *)outData) + i, block + blockIndex, outLength - i );
+			memcpy(
+				( (byte *)outData ) + i, block + blockIndex, outLength - i );
 			n = outLength - i;
 			blockIndex += n;
 		}
@@ -2340,8 +2356,8 @@ int idCompressor_LZW::Lookup( int w, int k ) {
 	if ( w == -1 ) {
 		return k;
 	} else {
-		for ( j = index.First( w ^ k ); j >= 0 ; j = index.Next( j ) ) {
-			if ( dictionary[ j ].k == k && dictionary[ j ].w == w ) { 
+		for ( j = index.First( w ^ k ); j >= 0; j = index.Next( j ) ) {
+			if ( dictionary[j].k == k && dictionary[j].w == w ) {
 				return j;
 			}
 		}
@@ -2356,8 +2372,8 @@ idCompressor_LZW::AddToDict
 ================
 */
 int idCompressor_LZW::AddToDict( int w, int k ) {
-	dictionary[ nextCode ].k = k;
-	dictionary[ nextCode ].w = w;
+	dictionary[nextCode].k = k;
+	dictionary[nextCode].w = w;
 	index.Add( w ^ k, nextCode );
 	return nextCode++;
 }
@@ -2372,7 +2388,7 @@ Returns true if the dictionary was cleared
 */
 bool idCompressor_LZW::BumpBits() {
 	if ( nextCode == ( 1 << codeBits ) ) {
-		codeBits ++;
+		codeBits++;
 		if ( codeBits > LZW_DICT_BITS ) {
 			nextCode = LZW_FIRST_CODE;
 			codeBits = LZW_START_BITS;
@@ -2406,7 +2422,7 @@ int idCompressor_LZW::Write( const void *inData, int inLength ) {
 	for ( i = 0; i < inLength; i++ ) {
 		int k = ReadBits( 8 );
 
-		int code = Lookup(w, k);
+		int code = Lookup( w, k );
 		if ( code >= 0 ) {
 			w = code;
 		} else {
@@ -2421,19 +2437,19 @@ int idCompressor_LZW::Write( const void *inData, int inLength ) {
 	return inLength;
 }
 
-
 /*
 ================
 idCompressor_LZW::WriteChain
-The chain is stored backwards, so we have to write it to a buffer then output the buffer in reverse
+The chain is stored backwards, so we have to write it to a buffer then output
+the buffer in reverse
 ================
 */
 int idCompressor_LZW::WriteChain( int code ) {
 	byte chain[LZW_DICT_SIZE];
-	int firstChar = 0;
-	int i = 0;
+	int  firstChar = 0;
+	int  i = 0;
 	do {
-		assert( i < LZW_DICT_SIZE-1 && code >= 0 );
+		assert( i < LZW_DICT_SIZE - 1 && code >= 0 );
 		chain[i++] = dictionary[code].k;
 		code = dictionary[code].w;
 	} while ( code >= 0 );
@@ -2454,7 +2470,7 @@ void idCompressor_LZW::DecompressBlock() {
 
 	InitDecompress( block, LZW_BLOCK_SIZE );
 
-	while( writeByte < writeLength - LZW_DICT_SIZE && readLength > 0 ) {
+	while ( writeByte < writeLength - LZW_DICT_SIZE && readLength > 0 ) {
 		assert( codeBits <= LZW_DICT_BITS );
 
 		code = ReadBits( codeBits );
@@ -2489,11 +2505,11 @@ void idCompressor_LZW::DecompressBlock() {
 }
 
 /*
-=================================================================================
+==============================================================================
 
-	idCompressor
+    idCompressor
 
-=================================================================================
+==============================================================================
 */
 
 /*
@@ -2501,7 +2517,7 @@ void idCompressor_LZW::DecompressBlock() {
 idCompressor::AllocNoCompression
 ================
 */
-idCompressor * idCompressor::AllocNoCompression( void ) {
+idCompressor *idCompressor::AllocNoCompression( void ) {
 	return new idCompressor_None();
 }
 
@@ -2510,7 +2526,7 @@ idCompressor * idCompressor::AllocNoCompression( void ) {
 idCompressor::AllocBitStream
 ================
 */
-idCompressor * idCompressor::AllocBitStream( void ) {
+idCompressor *idCompressor::AllocBitStream( void ) {
 	return new idCompressor_BitStream();
 }
 
@@ -2519,7 +2535,7 @@ idCompressor * idCompressor::AllocBitStream( void ) {
 idCompressor::AllocRunLength
 ================
 */
-idCompressor * idCompressor::AllocRunLength( void ) {
+idCompressor *idCompressor::AllocRunLength( void ) {
 	return new idCompressor_RunLength();
 }
 
@@ -2528,7 +2544,7 @@ idCompressor * idCompressor::AllocRunLength( void ) {
 idCompressor::AllocRunLength_ZeroBased
 ================
 */
-idCompressor * idCompressor::AllocRunLength_ZeroBased( void ) {
+idCompressor *idCompressor::AllocRunLength_ZeroBased( void ) {
 	return new idCompressor_RunLength_ZeroBased();
 }
 
@@ -2537,7 +2553,7 @@ idCompressor * idCompressor::AllocRunLength_ZeroBased( void ) {
 idCompressor::AllocHuffman
 ================
 */
-idCompressor * idCompressor::AllocHuffman( void ) {
+idCompressor *idCompressor::AllocHuffman( void ) {
 	return new idCompressor_Huffman();
 }
 
@@ -2546,7 +2562,7 @@ idCompressor * idCompressor::AllocHuffman( void ) {
 idCompressor::AllocArithmetic
 ================
 */
-idCompressor * idCompressor::AllocArithmetic( void ) {
+idCompressor *idCompressor::AllocArithmetic( void ) {
 	return new idCompressor_Arithmetic();
 }
 
@@ -2555,7 +2571,7 @@ idCompressor * idCompressor::AllocArithmetic( void ) {
 idCompressor::AllocLZSS
 ================
 */
-idCompressor * idCompressor::AllocLZSS( void ) {
+idCompressor *idCompressor::AllocLZSS( void ) {
 	return new idCompressor_LZSS();
 }
 
@@ -2564,7 +2580,7 @@ idCompressor * idCompressor::AllocLZSS( void ) {
 idCompressor::AllocLZSS_WordAligned
 ================
 */
-idCompressor * idCompressor::AllocLZSS_WordAligned( void ) {
+idCompressor *idCompressor::AllocLZSS_WordAligned( void ) {
 	return new idCompressor_LZSS_WordAligned();
 }
 
@@ -2573,6 +2589,6 @@ idCompressor * idCompressor::AllocLZSS_WordAligned( void ) {
 idCompressor::AllocLZW
 ================
 */
-idCompressor * idCompressor::AllocLZW( void ) {
+idCompressor *idCompressor::AllocLZW( void ) {
 	return new idCompressor_LZW();
 }

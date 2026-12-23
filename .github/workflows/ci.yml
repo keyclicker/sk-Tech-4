@@ -14,6 +14,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  format:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The version is the one that scripts/format.py asks for
+      - name: Check the format
+        run: |
+          pipx install clang-format==21.1.8
+          scripts/format.py --check
+
   linux:
     name: ${{ matrix.preset }}
     runs-on: ubuntu-26.04

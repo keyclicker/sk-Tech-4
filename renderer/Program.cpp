@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -34,32 +40,33 @@ If you have questions concerning this license or the applicable additional terms
 #include "tr_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Vertex and fragment programs.
+    Vertex and fragment programs.
 
-	They are ARB assembly in glprogs/, for every backend. A program is known
-	by its slot, a program_t or a number from PROG_USER up.
+    They are ARB assembly in glprogs/, for every backend. A program is known
+    by its slot, a program_t or a number from PROG_USER up.
 
-===============================================================================
+==============================================================================
 */
 
 typedef struct {
-	programType_t	type;
-	int				ident;
-	char			name[64];
+	programType_t type;
+	int           ident;
+	char          name[64];
 } progDef_t;
 
-static	const int	MAX_GLPROGS = 200;
+static const int MAX_GLPROGS = 200;
 
 // a single file can have both a vertex program and a fragment program
-static progDef_t	progs[MAX_GLPROGS] = {
+static progDef_t progs[MAX_GLPROGS] = {
 	{ programType_t::VERTEX, VPROG_TEST, "test.vfp" },
 	{ programType_t::FRAGMENT, FPROG_TEST, "test.vfp" },
 	{ programType_t::VERTEX, VPROG_INTERACTION, "interaction.vfp" },
 	{ programType_t::FRAGMENT, FPROG_INTERACTION, "interaction.vfp" },
 	{ programType_t::VERTEX, VPROG_BUMPY_ENVIRONMENT, "bumpyEnvironment.vfp" },
-	{ programType_t::FRAGMENT, FPROG_BUMPY_ENVIRONMENT, "bumpyEnvironment.vfp" },
+	{ programType_t::FRAGMENT, FPROG_BUMPY_ENVIRONMENT,
+		"bumpyEnvironment.vfp" },
 	{ programType_t::VERTEX, VPROG_AMBIENT, "ambientLight.vfp" },
 	{ programType_t::FRAGMENT, FPROG_AMBIENT, "ambientLight.vfp" },
 	{ programType_t::VERTEX, VPROG_STENCIL_SHADOW, "shadow.vp" },
@@ -77,7 +84,7 @@ R_LoadARBProgram
 =================
 */
 static void R_LoadARBProgram( int progIndex ) {
-	progDef_t &prog = progs[progIndex];
+	progDef_t  &prog = progs[progIndex];
 	const idStr fullPath = idStr( "glprogs/" ) + prog.name;
 
 	common->Printf( "%s", fullPath.c_str() );
@@ -102,8 +109,10 @@ static void R_LoadARBProgram( int progIndex ) {
 	}
 
 	// vertex and fragment programs can both be present in a single file, so
-	// scan for the proper header to be the start point, and stamp a 0 in after the end
-	char *start = strstr( buffer, prog.type == programType_t::VERTEX ? "!!ARBvp" : "!!ARBfp" );
+	// scan for the proper header to be the start point, and stamp a 0 in after
+	// the end
+	char *start = strstr(
+		buffer, prog.type == programType_t::VERTEX ? "!!ARBvp" : "!!ARBfp" );
 	char *end = start ? strstr( start, "END" ) : NULL;
 
 	if ( !start ) {
@@ -130,18 +139,18 @@ been loaded.
 ==================
 */
 int R_FindARBProgram( programType_t type, const char *program ) {
-	int		i;
-	idStr	stripped = program;
+	int   i;
+	idStr stripped = program;
 
 	stripped.StripFileExtension();
 
 	// see if it is already loaded
-	for ( i = 0 ; i < MAX_GLPROGS && progs[i].name[0] ; i++ ) {
+	for ( i = 0; i < MAX_GLPROGS && progs[i].name[0]; i++ ) {
 		if ( progs[i].type != type ) {
 			continue;
 		}
 
-		idStr	compare = progs[i].name;
+		idStr compare = progs[i].name;
 		compare.StripFileExtension();
 
 		if ( !idStr::Icmp( stripped.c_str(), compare.c_str() ) ) {
@@ -154,7 +163,7 @@ int R_FindARBProgram( programType_t type, const char *program ) {
 	}
 
 	// add it to the list and load it
-	progs[i].ident = PROG_INVALID;	// will be set by R_LoadARBProgram
+	progs[i].ident = PROG_INVALID; // will be set by R_LoadARBProgram
 	progs[i].type = type;
 	idStr::Copynz( progs[i].name, program, sizeof( progs[i].name ) );
 
@@ -170,7 +179,7 @@ R_ReloadARBPrograms_f
 */
 void R_ReloadARBPrograms_f( const idCmdArgs &args ) {
 	common->Printf( "----- R_ReloadARBPrograms -----\n" );
-	for ( int i = 0 ; i < MAX_GLPROGS && progs[i].name[0] ; i++ ) {
+	for ( int i = 0; i < MAX_GLPROGS && progs[i].name[0]; i++ ) {
 		R_LoadARBProgram( i );
 	}
 	common->Printf( "-------------------------------\n" );

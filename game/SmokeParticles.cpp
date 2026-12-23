@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -61,10 +67,10 @@ void idSmokeParticles::Init( void ) {
 	}
 
 	// set up the free list
-	for ( int i = 0; i < MAX_SMOKE_PARTICLES-1; i++ ) {
-		smokes[i].next = &smokes[i+1];
+	for ( int i = 0; i < MAX_SMOKE_PARTICLES - 1; i++ ) {
+		smokes[i].next = &smokes[i + 1];
 	}
-	smokes[MAX_SMOKE_PARTICLES-1].next = NULL;
+	smokes[MAX_SMOKE_PARTICLES - 1].next = NULL;
 	freeSmokes = &smokes[0];
 	numActiveSmokes = 0;
 
@@ -74,9 +80,9 @@ void idSmokeParticles::Init( void ) {
 
 	renderEntity.bounds.Clear();
 	renderEntity.axis = mat3_identity;
-	renderEntity.shaderParms[ SHADERPARM_RED ]		= 1;
-	renderEntity.shaderParms[ SHADERPARM_GREEN ]	= 1;
-	renderEntity.shaderParms[ SHADERPARM_BLUE ]		= 1;
+	renderEntity.shaderParms[SHADERPARM_RED] = 1;
+	renderEntity.shaderParms[SHADERPARM_GREEN] = 1;
+	renderEntity.shaderParms[SHADERPARM_BLUE] = 1;
 	renderEntity.shaderParms[3] = 1;
 
 	renderEntity.hModel = renderModelManager->AllocModel();
@@ -86,8 +92,8 @@ void idSmokeParticles::Init( void ) {
 	renderEntity.noShadow = 1;
 
 	// huge bounds, so it will be present in every world area
-	renderEntity.bounds.AddPoint( idVec3(-100000, -100000, -100000) );
-	renderEntity.bounds.AddPoint( idVec3( 100000,  100000,  100000) );
+	renderEntity.bounds.AddPoint( idVec3( -100000, -100000, -100000 ) );
+	renderEntity.bounds.AddPoint( idVec3( 100000, 100000, 100000 ) );
 
 	renderEntity.callback = idSmokeParticles::ModelCallback;
 	// add to renderer list
@@ -122,10 +128,11 @@ idSmokeParticles::FreeSmokes
 ================
 */
 void idSmokeParticles::FreeSmokes( void ) {
-	for ( int activeStageNum = 0; activeStageNum < activeStages.Num(); activeStageNum++ ) {
+	for ( int activeStageNum = 0; activeStageNum < activeStages.Num();
+		activeStageNum++ ) {
 		singleSmoke_t *smoke, *next, *last;
 
-		activeSmokeStage_t *active = &activeStages[activeStageNum];
+		activeSmokeStage_t    *active = &activeStages[activeStageNum];
 		const idParticleStage *stage = active->stage;
 
 		for ( last = NULL, smoke = active->smokes; smoke; smoke = next ) {
@@ -135,13 +142,15 @@ void idSmokeParticles::FreeSmokes( void ) {
 			float frac;
 
 			if ( smoke->timeGroup ) {
-				frac = (float)( gameLocal.fast.time - smoke->privateStartTime ) / ( stage->particleLife * 1000 );
-			}
-			else {
-				frac = (float)( gameLocal.slow.time - smoke->privateStartTime ) / ( stage->particleLife * 1000 );
+				frac = (float)( gameLocal.fast.time - smoke->privateStartTime )
+					/ ( stage->particleLife * 1000 );
+			} else {
+				frac = (float)( gameLocal.slow.time - smoke->privateStartTime )
+					/ ( stage->particleLife * 1000 );
 			}
 #else
-			float frac = (float)( gameLocal.time - smoke->privateStartTime ) / ( stage->particleLife * 1000 );
+			float frac = (float)( gameLocal.time - smoke->privateStartTime )
+				/ ( stage->particleLife * 1000 );
 #endif
 			if ( frac >= 1.0f ) {
 				// remove the particle from the stage list
@@ -175,8 +184,10 @@ idSmokeParticles::EmitSmoke
 Called by game code to drop another particle into the list
 ================
 */
-bool idSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const int systemStartTime, const float diversity, const idVec3 &origin, const idMat3 &axis, int timeGroup ) {
-	bool	continues = false;
+bool idSmokeParticles::EmitSmoke( const idDeclParticle *smoke,
+	const int systemStartTime, const float diversity, const idVec3 &origin,
+	const idMat3 &axis, int timeGroup ) {
+	bool continues = false;
 #ifdef _D3XP
 	SetTimeState ts( timeGroup );
 #endif
@@ -189,7 +200,8 @@ bool idSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const int systemS
 		return false;
 	}
 
-	// dedicated doesn't smoke. No UpdateRenderEntity, so they would not be freed
+	// dedicated doesn't smoke. No UpdateRenderEntity, so they would not be
+	// freed
 	if ( gameLocal.localClientNum < 0 ) {
 		return false;
 	}
@@ -201,7 +213,8 @@ bool idSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const int systemS
 
 	idRandom steppingRandom( 0xffff * diversity );
 
-	// for each stage in the smoke that is still emitting particles, emit a new singleSmoke_t
+	// for each stage in the smoke that is still emitting particles, emit a new
+	// singleSmoke_t
 	for ( int stageNum = 0; stageNum < smoke->stages.Num(); stageNum++ ) {
 		const idParticleStage *stage = smoke->stages[stageNum];
 
@@ -219,24 +232,27 @@ bool idSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const int systemS
 
 		// see how many particles we should emit this tic
 		// FIXME: 			smoke.privateStartTime += stage->timeOffset;
-		int		finalParticleTime = stage->cycleMsec * stage->spawnBunching;
-		int		deltaMsec = gameLocal.time - systemStartTime;
+		int finalParticleTime = stage->cycleMsec * stage->spawnBunching;
+		int deltaMsec = gameLocal.time - systemStartTime;
 
-		int		nowCount=0, prevCount=0;
+		int nowCount = 0, prevCount = 0;
 		if ( finalParticleTime == 0 ) {
 			// if spawnBunching is 0, they will all come out at once
 			if ( gameLocal.time == systemStartTime ) {
 				prevCount = -1;
-				nowCount = stage->totalParticles-1;
+				nowCount = stage->totalParticles - 1;
 			} else {
 				prevCount = stage->totalParticles;
 			}
 		} else {
-			nowCount = floor( ( (float)deltaMsec / finalParticleTime ) * stage->totalParticles );
+			nowCount = floor( ( (float)deltaMsec / finalParticleTime )
+				* stage->totalParticles );
 			if ( nowCount >= stage->totalParticles ) {
-				nowCount = stage->totalParticles-1;
+				nowCount = stage->totalParticles - 1;
 			}
-			prevCount = floor( ((float)( deltaMsec - gameLocal.msec ) / finalParticleTime) * stage->totalParticles );
+			prevCount = floor(
+				( (float)( deltaMsec - gameLocal.msec ) / finalParticleTime )
+				* stage->totalParticles );
 			if ( prevCount < -1 ) {
 				prevCount = -1;
 			}
@@ -247,15 +263,15 @@ bool idSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const int systemS
 			continue;
 		}
 
-		if ( nowCount < stage->totalParticles-1 ) {
+		if ( nowCount < stage->totalParticles - 1 ) {
 			// the system will need to emit particles next frame as well
 			continues = true;
 		}
 
 		// find an activeSmokeStage that matches this
-		activeSmokeStage_t	*active = NULL;
-		int i;
-		for ( i = 0 ; i < activeStages.Num() ; i++ ) {
+		activeSmokeStage_t *active = NULL;
+		int                 i;
+		for ( i = 0; i < activeStages.Num(); i++ ) {
 			active = &activeStages[i];
 			if ( active->stage == stage ) {
 				break;
@@ -263,7 +279,7 @@ bool idSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const int systemS
 		}
 		if ( i == activeStages.Num() ) {
 			// add a new one
-			activeSmokeStage_t	newActive;
+			activeSmokeStage_t newActive;
 
 			newActive.smokes = NULL;
 			newActive.stage = stage;
@@ -272,12 +288,14 @@ bool idSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const int systemS
 		}
 
 		// add all the required particles
-		for ( prevCount++ ; prevCount <= nowCount ; prevCount++ ) {
+		for ( prevCount++; prevCount <= nowCount; prevCount++ ) {
 			if ( !freeSmokes ) {
-				gameLocal.Printf( "idSmokeParticles::EmitSmoke: no free smokes with %d active stages\n", activeStages.Num() );
+				gameLocal.Printf( "idSmokeParticles::EmitSmoke: no free smokes "
+								  "with %d active stages\n",
+					activeStages.Num() );
 				return true;
 			}
-			singleSmoke_t	*newSmoke = freeSmokes;
+			singleSmoke_t *newSmoke = freeSmokes;
 			freeSmokes = freeSmokes->next;
 			numActiveSmokes++;
 
@@ -288,11 +306,12 @@ bool idSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const int systemS
 			newSmoke->axis = axis;
 			newSmoke->origin = origin;
 			newSmoke->random = steppingRandom;
-			newSmoke->privateStartTime = systemStartTime + prevCount * finalParticleTime / stage->totalParticles;
+			newSmoke->privateStartTime = systemStartTime
+				+ prevCount * finalParticleTime / stage->totalParticles;
 			newSmoke->next = active->smokes;
 			active->smokes = newSmoke;
 
-			steppingRandom.RandomInt();	// advance the random
+			steppingRandom.RandomInt(); // advance the random
 		}
 	}
 
@@ -304,8 +323,8 @@ bool idSmokeParticles::EmitSmoke( const idDeclParticle *smoke, const int systemS
 idSmokeParticles::UpdateRenderEntity
 ================
 */
-bool idSmokeParticles::UpdateRenderEntity( renderEntity_s *renderEntity, const renderView_t *renderView ) {
-
+bool idSmokeParticles::UpdateRenderEntity(
+	renderEntity_s *renderEntity, const renderView_t *renderView ) {
 	// FIXME: re-use model surfaces
 	renderEntity->hModel->InitEmpty( smokeParticle_SnapshotName );
 
@@ -326,10 +345,11 @@ bool idSmokeParticles::UpdateRenderEntity( renderEntity_s *renderEntity, const r
 	g.renderEnt = renderEntity;
 	g.renderView = renderView;
 
-	for ( int activeStageNum = 0; activeStageNum < activeStages.Num(); activeStageNum++ ) {
+	for ( int activeStageNum = 0; activeStageNum < activeStages.Num();
+		activeStageNum++ ) {
 		singleSmoke_t *smoke, *next, *last;
 
-		activeSmokeStage_t *active = &activeStages[activeStageNum];
+		activeSmokeStage_t    *active = &activeStages[activeStageNum];
 		const idParticleStage *stage = active->stage;
 
 		if ( !stage->material ) {
@@ -341,18 +361,15 @@ bool idSmokeParticles::UpdateRenderEntity( renderEntity_s *renderEntity, const r
 		for ( smoke = active->smokes; smoke; smoke = smoke->next ) {
 			count++;
 		}
-		int	quads = count * stage->NumQuadsPerParticle();
-		srfTriangles_t *tri = renderEntity->hModel->AllocSurfaceTriangles( quads * 4, quads * 6 );
+		int             quads = count * stage->NumQuadsPerParticle();
+		srfTriangles_t *tri =
+			renderEntity->hModel->AllocSurfaceTriangles( quads * 4, quads * 6 );
 		tri->numIndexes = quads * 6;
 		tri->numVerts = quads * 4;
 
 		// just always draw the particles
-		tri->bounds[0][0] =
-		tri->bounds[0][1] =
-		tri->bounds[0][2] = -99999;
-		tri->bounds[1][0] =
-		tri->bounds[1][1] =
-		tri->bounds[1][2] = 99999;
+		tri->bounds[0][0] = tri->bounds[0][1] = tri->bounds[0][2] = -99999;
+		tri->bounds[1][0] = tri->bounds[1][1] = tri->bounds[1][2] = 99999;
 
 		tri->numVerts = 0;
 		for ( last = NULL, smoke = active->smokes; smoke; smoke = next ) {
@@ -360,13 +377,16 @@ bool idSmokeParticles::UpdateRenderEntity( renderEntity_s *renderEntity, const r
 
 #ifdef _D3XP
 			if ( smoke->timeGroup ) {
-				g.frac = (float)( gameLocal.fast.time - smoke->privateStartTime ) / (stage->particleLife * 1000);
-			}
-			else {
-				g.frac = (float)( gameLocal.time - smoke->privateStartTime ) / (stage->particleLife * 1000);
+				g.frac =
+					(float)( gameLocal.fast.time - smoke->privateStartTime )
+					/ ( stage->particleLife * 1000 );
+			} else {
+				g.frac = (float)( gameLocal.time - smoke->privateStartTime )
+					/ ( stage->particleLife * 1000 );
 			}
 #else
-			g.frac = (float)( gameLocal.time - smoke->privateStartTime ) / ( stage->particleLife * 1000 );
+			g.frac = (float)( gameLocal.time - smoke->privateStartTime )
+				/ ( stage->particleLife * 1000 );
 #endif
 			if ( g.frac >= 1.0f ) {
 				// remove the particle from the stage list
@@ -391,16 +411,17 @@ bool idSmokeParticles::UpdateRenderEntity( renderEntity_s *renderEntity, const r
 			g.originalRandom = g.random;
 			g.age = g.frac * stage->particleLife;
 
-			tri->numVerts += stage->CreateParticle( &g, tri->verts + tri->numVerts );
+			tri->numVerts +=
+				stage->CreateParticle( &g, tri->verts + tri->numVerts );
 
 			last = smoke;
 		}
 		if ( tri->numVerts > quads * 4 ) {
-			gameLocal.Error( "idSmokeParticles::UpdateRenderEntity: miscounted verts" );
+			gameLocal.Error(
+				"idSmokeParticles::UpdateRenderEntity: miscounted verts" );
 		}
 
 		if ( tri->numVerts == 0 ) {
-
 			// they were all removed
 			renderEntity->hModel->FreeSurfaceTriangles( tri );
 
@@ -411,19 +432,19 @@ bool idSmokeParticles::UpdateRenderEntity( renderEntity_s *renderEntity, const r
 			}
 		} else {
 			// build the index list
-			int	indexes = 0;
-			for ( int i = 0 ; i < tri->numVerts ; i += 4 ) {
-				tri->indexes[indexes+0] = i;
-				tri->indexes[indexes+1] = i+2;
-				tri->indexes[indexes+2] = i+3;
-				tri->indexes[indexes+3] = i;
-				tri->indexes[indexes+4] = i+3;
-				tri->indexes[indexes+5] = i+1;
+			int indexes = 0;
+			for ( int i = 0; i < tri->numVerts; i += 4 ) {
+				tri->indexes[indexes + 0] = i;
+				tri->indexes[indexes + 1] = i + 2;
+				tri->indexes[indexes + 2] = i + 3;
+				tri->indexes[indexes + 3] = i;
+				tri->indexes[indexes + 4] = i + 3;
+				tri->indexes[indexes + 5] = i + 1;
 				indexes += 6;
 			}
 			tri->numIndexes = indexes;
 
-			modelSurface_t	surf;
+			modelSurface_t surf;
 			surf.geometry = tri;
 			surf.shader = stage->material;
 			surf.id = 0;
@@ -439,10 +460,12 @@ bool idSmokeParticles::UpdateRenderEntity( renderEntity_s *renderEntity, const r
 idSmokeParticles::ModelCallback
 ================
 */
-bool idSmokeParticles::ModelCallback( renderEntity_s *renderEntity, const renderView_t *renderView ) {
+bool idSmokeParticles::ModelCallback(
+	renderEntity_s *renderEntity, const renderView_t *renderView ) {
 	// update the particles
 	if ( gameLocal.smokeParticles ) {
-		return gameLocal.smokeParticles->UpdateRenderEntity( renderEntity, renderView );
+		return gameLocal.smokeParticles->UpdateRenderEntity(
+			renderEntity, renderView );
 	}
 
 	return true;

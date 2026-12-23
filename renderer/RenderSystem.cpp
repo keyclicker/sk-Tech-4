@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -30,9 +36,8 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "tr_local.h"
 
-idRenderSystemLocal	tr;
-idRenderSystem	*renderSystem = &tr;
-
+idRenderSystemLocal tr;
+idRenderSystem     *renderSystem = &tr;
 
 /*
 =====================
@@ -44,69 +49,68 @@ only be called when the back end thread is idle.
 */
 static void R_PerformanceCounters( void ) {
 	if ( r_showPrimitives.GetInteger() != 0 ) {
-		
-		float megaBytes = globalImages->SumOfUsedImages() / ( 1024*1024.0 );
+		float megaBytes = globalImages->SumOfUsedImages() / ( 1024 * 1024.0 );
 
 		if ( r_showPrimitives.GetInteger() > 1 ) {
-			common->Printf( "v:%i ds:%i t:%i/%i v:%i/%i st:%i sv:%i image:%5.1f MB\n",
+			common->Printf(
+				"v:%i ds:%i t:%i/%i v:%i/%i st:%i sv:%i image:%5.1f MB\n",
 				tr.pc.c_numViews,
 				backEnd.pc.c_drawElements + backEnd.pc.c_shadowElements,
 				backEnd.pc.c_drawIndexes / 3,
 				( backEnd.pc.c_drawIndexes - backEnd.pc.c_drawRefIndexes ) / 3,
 				backEnd.pc.c_drawVertexes,
 				( backEnd.pc.c_drawVertexes - backEnd.pc.c_drawRefVertexes ),
-				backEnd.pc.c_shadowIndexes / 3,
-				backEnd.pc.c_shadowVertexes,
-				megaBytes
-				);
+				backEnd.pc.c_shadowIndexes / 3, backEnd.pc.c_shadowVertexes,
+				megaBytes );
 		} else {
-			common->Printf( "views:%i draws:%i tris:%i (shdw:%i) (vbo:%i) image:%5.1f MB\n",
+			common->Printf(
+				"views:%i draws:%i tris:%i (shdw:%i) (vbo:%i) image:%5.1f MB\n",
 				tr.pc.c_numViews,
 				backEnd.pc.c_drawElements + backEnd.pc.c_shadowElements,
 				( backEnd.pc.c_drawIndexes + backEnd.pc.c_shadowIndexes ) / 3,
-				backEnd.pc.c_shadowIndexes / 3,
-				backEnd.pc.c_vboIndexes / 3,
-				megaBytes
-				);
+				backEnd.pc.c_shadowIndexes / 3, backEnd.pc.c_vboIndexes / 3,
+				megaBytes );
 		}
 	}
 
 	if ( r_showDynamic.GetBool() ) {
-		common->Printf( "callback:%i md5:%i dfrmVerts:%i dfrmTris:%i tangTris:%i guis:%i\n",
-			tr.pc.c_entityDefCallbacks,
-			tr.pc.c_generateMd5,
-			tr.pc.c_deformedVerts,
-			tr.pc.c_deformedIndexes/3,
-			tr.pc.c_tangentIndexes/3,
-			tr.pc.c_guiSurfs
-			); 
+		common->Printf(
+			"callback:%i md5:%i dfrmVerts:%i dfrmTris:%i tangTris:%i guis:%i\n",
+			tr.pc.c_entityDefCallbacks, tr.pc.c_generateMd5,
+			tr.pc.c_deformedVerts, tr.pc.c_deformedIndexes / 3,
+			tr.pc.c_tangentIndexes / 3, tr.pc.c_guiSurfs );
 	}
 
 	if ( r_showCull.GetBool() ) {
 		common->Printf( "%i sin %i sclip  %i sout %i bin %i bout\n",
-			tr.pc.c_sphere_cull_in, tr.pc.c_sphere_cull_clip, tr.pc.c_sphere_cull_out, 
-			tr.pc.c_box_cull_in, tr.pc.c_box_cull_out );
+			tr.pc.c_sphere_cull_in, tr.pc.c_sphere_cull_clip,
+			tr.pc.c_sphere_cull_out, tr.pc.c_box_cull_in,
+			tr.pc.c_box_cull_out );
 	}
-	
+
 	if ( r_showAlloc.GetBool() ) {
 		common->Printf( "alloc:%i free:%i\n", tr.pc.c_alloc, tr.pc.c_free );
 	}
 
 	if ( r_showInteractions.GetBool() ) {
-		common->Printf( "createInteractions:%i createLightTris:%i createShadowVolumes:%i\n",
-			tr.pc.c_createInteractions, tr.pc.c_createLightTris, tr.pc.c_createShadowVolumes );
- 	}
+		common->Printf(
+			"createInteractions:%i createLightTris:%i createShadowVolumes:%i\n",
+			tr.pc.c_createInteractions, tr.pc.c_createLightTris,
+			tr.pc.c_createShadowVolumes );
+	}
 	if ( r_showDefs.GetBool() ) {
-		common->Printf( "viewEntities:%i  shadowEntities:%i  viewLights:%i\n", tr.pc.c_visibleViewEntities,
-			tr.pc.c_shadowViewEntities, tr.pc.c_viewLights );
+		common->Printf( "viewEntities:%i  shadowEntities:%i  viewLights:%i\n",
+			tr.pc.c_visibleViewEntities, tr.pc.c_shadowViewEntities,
+			tr.pc.c_viewLights );
 	}
 	if ( r_showUpdates.GetBool() ) {
-		common->Printf( "entityUpdates:%i  entityRefs:%i  lightUpdates:%i  lightRefs:%i\n", 
+		common->Printf(
+			"entityUpdates:%i  entityRefs:%i  lightUpdates:%i  lightRefs:%i\n",
 			tr.pc.c_entityUpdates, tr.pc.c_entityReferences,
 			tr.pc.c_lightUpdates, tr.pc.c_lightReferences );
 	}
 	if ( r_showMemory.GetBool() ) {
-		int	m1 = frameData ? frameData->memoryHighwater : 0;
+		int m1 = frameData ? frameData->memoryHighwater : 0;
 		common->Printf( "frameData: %i (%i)\n", R_CountFrameData(), m1 );
 	}
 	if ( r_showLightScale.GetBool() ) {
@@ -116,8 +120,6 @@ static void R_PerformanceCounters( void ) {
 	memset( &tr.pc, 0, sizeof( tr.pc ) );
 	memset( &backEnd.pc, 0, sizeof( backEnd.pc ) );
 }
-
-
 
 /*
 ====================
@@ -152,13 +154,13 @@ static void R_IssueRenderCommands( void ) {
 ============
 R_GetCommandBuffer
 
-Returns memory for a command buffer (stretchPicCommand_t, 
+Returns memory for a command buffer (stretchPicCommand_t,
 drawSurfsCommand_t, etc) and links it to the end of the
 current command chain.
 ============
 */
 void *R_GetCommandBuffer( int bytes ) {
-	emptyCommand_t	*cmd;
+	emptyCommand_t *cmd;
 
 	cmd = (emptyCommand_t *)R_FrameAlloc( bytes );
 	cmd->next = NULL;
@@ -167,7 +169,6 @@ void *R_GetCommandBuffer( int bytes ) {
 
 	return (void *)cmd;
 }
-
 
 /*
 ====================
@@ -179,7 +180,8 @@ and by R_ToggleSmpFrame
 */
 void R_ClearCommandChain( void ) {
 	// clear the command chain
-	frameData->cmdHead = frameData->cmdTail = (emptyCommand_t *)R_FrameAlloc( sizeof( *frameData->cmdHead ) );
+	frameData->cmdHead = frameData->cmdTail =
+		(emptyCommand_t *)R_FrameAlloc( sizeof( *frameData->cmdHead ) );
 	frameData->cmdHead->commandId = RC_NOP;
 	frameData->cmdHead->next = NULL;
 }
@@ -205,8 +207,8 @@ This is the main 3D rendering command.  A single scene may
 have multiple views if a mirror, portal, or dynamic texture is present.
 =============
 */
-void	R_AddDrawViewCmd( viewDef_t *parms ) {
-	drawSurfsCommand_t	*cmd;
+void R_AddDrawViewCmd( viewDef_t *parms ) {
+	drawSurfsCommand_t *cmd;
 
 	cmd = (drawSurfsCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
 	cmd->commandId = RC_DRAW_VIEW;
@@ -223,9 +225,7 @@ void	R_AddDrawViewCmd( viewDef_t *parms ) {
 	R_ViewStatistics( parms );
 }
 
-
-//=================================================================================
-
+//============================================================================
 
 /*
 ======================
@@ -244,17 +244,18 @@ evaluated interactively.
 ======================
 */
 void R_LockSurfaceScene( viewDef_t *parms ) {
-	drawSurfsCommand_t	*cmd;
-	viewEntity_t			*vModel;
+	drawSurfsCommand_t *cmd;
+	viewEntity_t       *vModel;
 
 	// set the matrix for world space to eye space
 	R_SetViewMatrix( parms );
 	tr.lockSurfacesCmd.viewDef->worldSpace = parms->worldSpace;
-	
+
 	// update the view origin and axis, and all
 	// the entity matricies
-	for( vModel = tr.lockSurfacesCmd.viewDef->viewEntitys ; vModel ; vModel = vModel->next ) {
-		myGlMultMatrix( vModel->modelMatrix, 
+	for ( vModel = tr.lockSurfacesCmd.viewDef->viewEntitys; vModel;
+		vModel = vModel->next ) {
+		myGlMultMatrix( vModel->modelMatrix,
 			tr.lockSurfacesCmd.viewDef->worldSpace.modelViewMatrix,
 			vModel->modelViewMatrix );
 	}
@@ -289,8 +290,7 @@ idRenderSystemLocal::idRenderSystemLocal( void ) {
 idRenderSystemLocal::~idRenderSystemLocal
 =============
 */
-idRenderSystemLocal::~idRenderSystemLocal( void ) {
-}
+idRenderSystemLocal::~idRenderSystemLocal( void ) {}
 
 /*
 =============
@@ -303,7 +303,6 @@ just colors
 void idRenderSystemLocal::SetColor( const idVec4 &rgba ) {
 	guiModel->SetColor( rgba[0], rgba[1], rgba[2], rgba[3] );
 }
-
 
 /*
 =============
@@ -319,8 +318,10 @@ void idRenderSystemLocal::SetColor4( float r, float g, float b, float a ) {
 DrawStretchPic
 =============
 */
-void idRenderSystemLocal::DrawStretchPic( const idDrawVert *verts, const glIndex_t *indexes, int vertCount, int indexCount, const idMaterial *material, 
-									   bool clip, float min_x, float min_y, float max_x, float max_y ) {
+void idRenderSystemLocal::DrawStretchPic( const idDrawVert *verts,
+	const glIndex_t *indexes, int vertCount, int indexCount,
+	const idMaterial *material, bool clip, float min_x, float min_y,
+	float max_x, float max_y ) {
 	guiModel->DrawStretchPic( verts, indexes, vertCount, indexCount, material,
 		clip, min_x, min_y, max_x, max_y );
 }
@@ -332,7 +333,8 @@ DrawStretchPic
 x/y/w/h are in the 0,0 to 640,480 range
 =============
 */
-void idRenderSystemLocal::DrawStretchPic( float x, float y, float w, float h, float s1, float t1, float s2, float t2, const idMaterial *material ) {
+void idRenderSystemLocal::DrawStretchPic( float x, float y, float w, float h,
+	float s1, float t1, float s2, float t2, const idMaterial *material ) {
 	guiModel->DrawStretchPic( x, y, w, h, s1, t1, s2, t2, material );
 }
 
@@ -343,7 +345,8 @@ DrawStretchTri
 x/y/w/h are in the 0,0 to 640,480 range
 =============
 */
-void idRenderSystemLocal::DrawStretchTri( idVec2 p1, idVec2 p2, idVec2 p3, idVec2 t1, idVec2 t2, idVec2 t3, const idMaterial *material ) {
+void idRenderSystemLocal::DrawStretchTri( idVec2 p1, idVec2 p2, idVec2 p3,
+	idVec2 t1, idVec2 t2, idVec2 t3, const idMaterial *material ) {
 	tr.guiModel->DrawStretchTri( p1, p2, p3, t1, t2, t3, material );
 }
 
@@ -352,7 +355,8 @@ void idRenderSystemLocal::DrawStretchTri( idVec2 p1, idVec2 p2, idVec2 p3, idVec
 GlobalToNormalizedDeviceCoordinates
 =============
 */
-void idRenderSystemLocal::GlobalToNormalizedDeviceCoordinates( const idVec3 &global, idVec3 &ndc ) {
+void idRenderSystemLocal::GlobalToNormalizedDeviceCoordinates(
+	const idVec3 &global, idVec3 &ndc ) {
 	R_GlobalToNormalizedDeviceCoordinates( global, ndc );
 }
 
@@ -361,7 +365,7 @@ void idRenderSystemLocal::GlobalToNormalizedDeviceCoordinates( const idVec3 &glo
 GlobalToNormalizedDeviceCoordinates
 =============
 */
-void idRenderSystemLocal::GetGLSettings( int& width, int& height ) {
+void idRenderSystemLocal::GetGLSettings( int &width, int &height ) {
 	width = glConfig.vidWidth;
 	height = glConfig.vidHeight;
 }
@@ -373,8 +377,9 @@ idRenderSystemLocal::DrawSmallChar
 small chars are drawn at native screen resolution
 =====================
 */
-void idRenderSystemLocal::DrawSmallChar( int x, int y, int ch, const idMaterial *material ) {
-	int row, col;
+void idRenderSystemLocal::DrawSmallChar(
+	int x, int y, int ch, const idMaterial *material ) {
+	int   row, col;
 	float frow, fcol;
 	float size;
 
@@ -395,10 +400,8 @@ void idRenderSystemLocal::DrawSmallChar( int x, int y, int ch, const idMaterial 
 	fcol = col * 0.0625f;
 	size = 0.0625f;
 
-	DrawStretchPic( x, y, SMALLCHAR_WIDTH, SMALLCHAR_HEIGHT,
-					   fcol, frow, 
-					   fcol + size, frow + size, 
-					   material );
+	DrawStretchPic( x, y, SMALLCHAR_WIDTH, SMALLCHAR_HEIGHT, fcol, frow,
+		fcol + size, frow + size, material );
 }
 
 /*
@@ -411,22 +414,23 @@ to a fixed color.
 Coordinates are at 640 by 480 virtual resolution
 ==================
 */
-void idRenderSystemLocal::DrawSmallStringExt( int x, int y, const char *string, const idVec4 &setColor, bool forceColor, const idMaterial *material ) {
-	idVec4		color;
-	const unsigned char	*s;
-	int			xx;
+void idRenderSystemLocal::DrawSmallStringExt( int x, int y, const char *string,
+	const idVec4 &setColor, bool forceColor, const idMaterial *material ) {
+	idVec4               color;
+	const unsigned char *s;
+	int                  xx;
 
 	// draw the colored text
-	s = (const unsigned char*)string;
+	s = (const unsigned char *)string;
 	xx = x;
 	SetColor( setColor );
 	while ( *s ) {
-		if ( idStr::IsColor( (const char*)s ) ) {
+		if ( idStr::IsColor( (const char *)s ) ) {
 			if ( !forceColor ) {
-				if ( *(s+1) == C_COLOR_DEFAULT ) {
+				if ( *( s + 1 ) == C_COLOR_DEFAULT ) {
 					SetColor( setColor );
 				} else {
-					color = idStr::ColorForIndex( *(s+1) );
+					color = idStr::ColorForIndex( *( s + 1 ) );
 					color[3] = setColor[3];
 					SetColor( color );
 				}
@@ -446,8 +450,9 @@ void idRenderSystemLocal::DrawSmallStringExt( int x, int y, const char *string, 
 idRenderSystemLocal::DrawBigChar
 =====================
 */
-void idRenderSystemLocal::DrawBigChar( int x, int y, int ch, const idMaterial *material ) {
-	int row, col;
+void idRenderSystemLocal::DrawBigChar(
+	int x, int y, int ch, const idMaterial *material ) {
+	int   row, col;
 	float frow, fcol;
 	float size;
 
@@ -468,10 +473,8 @@ void idRenderSystemLocal::DrawBigChar( int x, int y, int ch, const idMaterial *m
 	fcol = col * 0.0625f;
 	size = 0.0625f;
 
-	DrawStretchPic( x, y, BIGCHAR_WIDTH, BIGCHAR_HEIGHT,
-					   fcol, frow, 
-					   fcol + size, frow + size, 
-					   material );
+	DrawStretchPic( x, y, BIGCHAR_WIDTH, BIGCHAR_HEIGHT, fcol, frow,
+		fcol + size, frow + size, material );
 }
 
 /*
@@ -484,10 +487,11 @@ to a fixed color.
 Coordinates are at 640 by 480 virtual resolution
 ==================
 */
-void idRenderSystemLocal::DrawBigStringExt( int x, int y, const char *string, const idVec4 &setColor, bool forceColor, const idMaterial *material ) {
-	idVec4		color;
-	const char	*s;
-	int			xx;
+void idRenderSystemLocal::DrawBigStringExt( int x, int y, const char *string,
+	const idVec4 &setColor, bool forceColor, const idMaterial *material ) {
+	idVec4      color;
+	const char *s;
+	int         xx;
 
 	// draw the colored text
 	s = string;
@@ -496,10 +500,10 @@ void idRenderSystemLocal::DrawBigStringExt( int x, int y, const char *string, co
 	while ( *s ) {
 		if ( idStr::IsColor( s ) ) {
 			if ( !forceColor ) {
-				if ( *(s+1) == C_COLOR_DEFAULT ) {
+				if ( *( s + 1 ) == C_COLOR_DEFAULT ) {
 					SetColor( setColor );
 				} else {
-					color = idStr::ColorForIndex( *(s+1) );
+					color = idStr::ColorForIndex( *( s + 1 ) );
 					color[3] = setColor[3];
 					SetColor( color );
 				}
@@ -514,13 +518,14 @@ void idRenderSystemLocal::DrawBigStringExt( int x, int y, const char *string, co
 	SetColor( colorWhite );
 }
 
-//======================================================================================
+//============================================================================
 
 /*
 ==================
 SetBackEndRenderer
 
-Check for changes in the back end renderSystem, possibly invalidating cached data
+Check for changes in the back end renderSystem, possibly invalidating cached
+data
 ==================
 */
 void idRenderSystemLocal::SetBackEndRenderer() {
@@ -542,7 +547,7 @@ BeginFrame
 ====================
 */
 void idRenderSystemLocal::BeginFrame( int windowWidth, int windowHeight ) {
-	setBufferCommand_t	*cmd;
+	setBufferCommand_t *cmd;
 
 	if ( !glConfig.isInitialized ) {
 		return;
@@ -570,11 +575,10 @@ void idRenderSystemLocal::BeginFrame( int windowWidth, int windowHeight ) {
 
 	// screenFraction is just for quickly testing fill rate limitations
 	if ( r_screenFraction.GetInteger() != 100 ) {
-		int	w = SCREEN_WIDTH * r_screenFraction.GetInteger() / 100.0f;
+		int w = SCREEN_WIDTH * r_screenFraction.GetInteger() / 100.0f;
 		int h = SCREEN_HEIGHT * r_screenFraction.GetInteger() / 100.0f;
 		CropRenderSize( w, h );
 	}
-
 
 	// this is the ONLY place this is modified
 	frameCount++;
@@ -586,7 +590,7 @@ void idRenderSystemLocal::BeginFrame( int windowWidth, int windowHeight ) {
 	// the first rendering will be used for commands like
 	// screenshot, rather than a possible subsequent remote
 	// or mirror render
-//	primaryWorld = NULL;
+	//	primaryWorld = NULL;
 
 	// set the time for shader effects in 2D rendering
 	frameShaderTime = eventLoop->Milliseconds() * 0.001;
@@ -617,8 +621,8 @@ R_OpenLogFile
 ====================
 */
 static void R_OpenLogFile( void ) {
-	idStr	name;
-	int		i = 0;
+	idStr name;
+	int   i = 0;
 
 	// never write over an earlier log
 	do {
@@ -636,7 +640,8 @@ static void R_OpenLogFile( void ) {
 		return;
 	}
 
-	common->Printf( "logging %i frames to '%s'\n", r_logFile.GetInteger(), path.c_str() );
+	common->Printf(
+		"logging %i frames to '%s'\n", r_logFile.GetInteger(), path.c_str() );
 }
 
 /*
@@ -719,40 +724,44 @@ void idRenderSystemLocal::EndFrame( int *frontEndMsec, int *backEndMsec ) {
 			common->Printf( "write DC_END_FRAME\n" );
 		}
 	}
-
 }
 
 /*
 =====================
 RenderViewToViewport
 
-Converts from SCREEN_WIDTH / SCREEN_HEIGHT coordinates to current cropped pixel coordinates
+Converts from SCREEN_WIDTH / SCREEN_HEIGHT coordinates to current cropped pixel
+coordinates
 =====================
 */
-void idRenderSystemLocal::RenderViewToViewport( const renderView_t *renderView, idScreenRect *viewport ) {
-	renderCrop_t	*rc = &renderCrops[currentRenderCrop];
+void idRenderSystemLocal::RenderViewToViewport(
+	const renderView_t *renderView, idScreenRect *viewport ) {
+	renderCrop_t *rc = &renderCrops[currentRenderCrop];
 
 	float wRatio = (float)rc->width / SCREEN_WIDTH;
 	float hRatio = (float)rc->height / SCREEN_HEIGHT;
 
 	viewport->x1 = idMath::Ftoi( rc->x + renderView->x * wRatio );
-	viewport->x2 = idMath::Ftoi( rc->x + floor( ( renderView->x + renderView->width ) * wRatio + 0.5f ) - 1 );
-	viewport->y1 = idMath::Ftoi( ( rc->y + rc->height ) - floor( ( renderView->y + renderView->height ) * hRatio + 0.5f ) );
-	viewport->y2 = idMath::Ftoi( ( rc->y + rc->height ) - floor( renderView->y * hRatio + 0.5f ) - 1 );
+	viewport->x2 = idMath::Ftoi( rc->x
+		+ floor( ( renderView->x + renderView->width ) * wRatio + 0.5f ) - 1 );
+	viewport->y1 = idMath::Ftoi( ( rc->y + rc->height )
+		- floor( ( renderView->y + renderView->height ) * hRatio + 0.5f ) );
+	viewport->y2 = idMath::Ftoi(
+		( rc->y + rc->height ) - floor( renderView->y * hRatio + 0.5f ) - 1 );
 }
 
 static int RoundDownToPowerOfTwo( int v ) {
-	int	i;
+	int i;
 
-	for ( i = 0 ; i < 20 ; i++ ) {
+	for ( i = 0; i < 20; i++ ) {
 		if ( ( 1 << i ) == v ) {
 			return v;
 		}
 		if ( ( 1 << i ) > v ) {
-			return 1 << ( i-1 );
+			return 1 << ( i - 1 );
 		}
 	}
-	return 1<<i;
+	return 1 << i;
 }
 
 /*
@@ -764,7 +773,8 @@ so if you specify a power of two size for a texture copy, it may be shrunk
 down, but still valid.
 ================
 */
-void	idRenderSystemLocal::CropRenderSize( int width, int height, bool makePowerOfTwo, bool forceDimensions ) {
+void idRenderSystemLocal::CropRenderSize(
+	int width, int height, bool makePowerOfTwo, bool forceDimensions ) {
 	if ( !glConfig.isInitialized ) {
 		return;
 	}
@@ -789,14 +799,15 @@ void	idRenderSystemLocal::CropRenderSize( int width, int height, bool makePowerO
 		}
 	}
 
-	// convert from virtual SCREEN_WIDTH/SCREEN_HEIGHT coordinates to physical OpenGL pixels
+	// convert from virtual SCREEN_WIDTH/SCREEN_HEIGHT coordinates to physical
+	// OpenGL pixels
 	renderView_t renderView;
 	renderView.x = 0;
 	renderView.y = 0;
 	renderView.width = width;
 	renderView.height = height;
 
-	idScreenRect	r;
+	idScreenRect r;
 	RenderViewToViewport( &renderView, &r );
 
 	width = r.x2 - r.x1 + 1;
@@ -808,14 +819,16 @@ void	idRenderSystemLocal::CropRenderSize( int width, int height, bool makePowerO
 		height = renderView.height;
 	}
 
-	// if makePowerOfTwo, drop to next lower power of two after scaling to physical pixels
+	// if makePowerOfTwo, drop to next lower power of two after scaling to
+	// physical pixels
 	if ( makePowerOfTwo ) {
 		width = RoundDownToPowerOfTwo( width );
 		height = RoundDownToPowerOfTwo( height );
-		// FIXME: megascreenshots with offset viewports don't work right with this yet
+		// FIXME: megascreenshots with offset viewports don't work right with
+		// this yet
 	}
 
-	renderCrop_t	*rc = &renderCrops[currentRenderCrop];
+	renderCrop_t *rc = &renderCrops[currentRenderCrop];
 
 	// we might want to clip these to the crop window instead
 	while ( width > glConfig.vidWidth ) {
@@ -826,7 +839,8 @@ void	idRenderSystemLocal::CropRenderSize( int width, int height, bool makePowerO
 	}
 
 	if ( currentRenderCrop == MAX_RENDER_CROPS ) {
-		common->Error( "idRenderSystemLocal::CropRenderSize: currentRenderCrop == MAX_RENDER_CROPS" );
+		common->Error( "idRenderSystemLocal::CropRenderSize: currentRenderCrop "
+					   "== MAX_RENDER_CROPS" );
 	}
 
 	currentRenderCrop++;
@@ -893,11 +907,13 @@ void idRenderSystemLocal::CaptureRenderToImage( const char *imageName ) {
 
 	// look up the image before we create the render command, because it
 	// may need to sync to create the image
-	idImage	*image = globalImages->ImageFromFile(imageName, TF_DEFAULT, true, TR_REPEAT, TD_DEFAULT);
+	idImage *image = globalImages->ImageFromFile(
+		imageName, TF_DEFAULT, true, TR_REPEAT, TD_DEFAULT );
 
 	renderCrop_t *rc = &renderCrops[currentRenderCrop];
 
-	copyRenderCommand_t *cmd = (copyRenderCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
+	copyRenderCommand_t *cmd =
+		(copyRenderCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
 	cmd->commandId = RC_COPY_RENDER;
 	cmd->x = rc->x;
 	cmd->y = rc->y;
@@ -914,7 +930,8 @@ CaptureRenderToFile
 
 ==============
 */
-void idRenderSystemLocal::CaptureRenderToFile( const char *fileName, bool fixAlpha ) {
+void idRenderSystemLocal::CaptureRenderToFile(
+	const char *fileName, bool fixAlpha ) {
 	if ( !glConfig.isInitialized ) {
 		return;
 	}
@@ -927,21 +944,21 @@ void idRenderSystemLocal::CaptureRenderToFile( const char *fileName, bool fixAlp
 
 	const pixelRect_t rect = { rc->x, rc->y, rc->width, rc->height };
 
-	backend->ReadPixels( rect, [ rect, name = idStr( fileName ) ]( const byte *rgba ) {
-		const int bytes = rect.width * rect.height * 4;
-		byte *data = (byte *)R_StaticAlloc( bytes );
+	backend->ReadPixels(
+		rect, [rect, name = idStr( fileName )]( const byte *rgba ) {
+			const int bytes = rect.width * rect.height * 4;
+			byte     *data = (byte *)R_StaticAlloc( bytes );
 
-		memcpy( data, rgba, bytes );
-		for ( int i = 3 ; i < bytes ; i += 4 ) {
-			data[i] = 0xff;
-		}
+			memcpy( data, rgba, bytes );
+			for ( int i = 3; i < bytes; i += 4 ) {
+				data[i] = 0xff;
+			}
 
-		R_WriteTGA( name.c_str(), data, rect.width, rect.height, true );
+			R_WriteTGA( name.c_str(), data, rect.width, rect.height, true );
 
-		R_StaticFree( data );
-	} );
+			R_StaticFree( data );
+		} );
 }
-
 
 /*
 ==============
@@ -964,7 +981,7 @@ void idRenderSystemLocal::FreeRenderWorld( idRenderWorld *rw ) {
 	if ( primaryWorld == rw ) {
 		primaryWorld = NULL;
 	}
-	worlds.Remove( static_cast<idRenderWorldLocal *>(rw) );
+	worlds.Remove( static_cast<idRenderWorldLocal *>( rw ) );
 	delete rw;
 }
 
@@ -981,7 +998,6 @@ void idRenderSystemLocal::PrintMemInfo( MemInfo_t *mi ) {
 	renderModelManager->PrintMemInfo( mi );
 
 	// compute render totals
-
 }
 
 /*
@@ -989,12 +1005,14 @@ void idRenderSystemLocal::PrintMemInfo( MemInfo_t *mi ) {
 idRenderSystemLocal::UploadImage
 ===============
 */
-bool idRenderSystemLocal::UploadImage( const char *imageName, const byte *data, int width, int height  ) {
+bool idRenderSystemLocal::UploadImage(
+	const char *imageName, const byte *data, int width, int height ) {
 	idImage *image = globalImages->GetImage( imageName );
 	if ( !image ) {
 		return false;
 	}
 	image->UploadScratch( data, width, height );
-	backend->SetImageSampling( image->backendImage, image->filter, image->repeat );
+	backend->SetImageSampling(
+		image->backendImage, image->filter, image->repeat );
 	return true;
 }

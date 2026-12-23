@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -36,18 +42,19 @@ If you have questions concerning this license or the applicable additional terms
 idAASBuild::AllGapsLeadToOtherNode
 ============
 */
-bool idAASBuild::AllGapsLeadToOtherNode( idBrushBSPNode *nodeWithGaps, idBrushBSPNode *otherNode ) {
-	int s;
+bool idAASBuild::AllGapsLeadToOtherNode(
+	idBrushBSPNode *nodeWithGaps, idBrushBSPNode *otherNode ) {
+	int               s;
 	idBrushBSPPortal *p;
 
-	for ( p = nodeWithGaps->GetPortals(); p; p = p->Next(s) ) {
-		s = (p->GetNode(1) == nodeWithGaps);
+	for ( p = nodeWithGaps->GetPortals(); p; p = p->Next( s ) ) {
+		s = ( p->GetNode( 1 ) == nodeWithGaps );
 
 		if ( !PortalIsGap( p, s ) ) {
 			continue;
 		}
 
-		if ( p->GetNode(!s) != otherNode ) {
+		if ( p->GetNode( !s ) != otherNode ) {
 			return false;
 		}
 	}
@@ -59,41 +66,44 @@ bool idAASBuild::AllGapsLeadToOtherNode( idBrushBSPNode *nodeWithGaps, idBrushBS
 idAASBuild::MergeWithAdjacentLeafNodes
 ============
 */
-bool idAASBuild::MergeWithAdjacentLeafNodes( idBrushBSP &bsp, idBrushBSPNode *node ) {
-	int s, numMerges = 0, otherNodeFlags;
+bool idAASBuild::MergeWithAdjacentLeafNodes(
+	idBrushBSP &bsp, idBrushBSPNode *node ) {
+	int               s, numMerges = 0, otherNodeFlags;
 	idBrushBSPPortal *p;
 
 	do {
-		for ( p = node->GetPortals(); p; p = p->Next(s) ) {
-			s = (p->GetNode(1) == node);
+		for ( p = node->GetPortals(); p; p = p->Next( s ) ) {
+			s = ( p->GetNode( 1 ) == node );
 
 			// both leaf nodes must have the same contents
-			if ( node->GetContents() != p->GetNode(!s)->GetContents() ) {
+			if ( node->GetContents() != p->GetNode( !s )->GetContents() ) {
 				continue;
 			}
 
-			// cannot merge leaf nodes if one is near a ledge and the other is not
-			if ( (node->GetFlags() & AREA_LEDGE) != (p->GetNode(!s)->GetFlags() & AREA_LEDGE) ) {
+			// cannot merge leaf nodes if one is near a ledge and the other is
+			// not
+			if ( ( node->GetFlags() & AREA_LEDGE )
+				!= ( p->GetNode( !s )->GetFlags() & AREA_LEDGE ) ) {
 				continue;
 			}
 
-			// cannot merge leaf nodes if one has a floor portal and the other a gap portal
+			// cannot merge leaf nodes if one has a floor portal and the other a
+			// gap portal
 			if ( node->GetFlags() & AREA_FLOOR ) {
-				if ( p->GetNode(!s)->GetFlags() & AREA_GAP ) {
-					if ( !AllGapsLeadToOtherNode( p->GetNode(!s), node ) ) {
+				if ( p->GetNode( !s )->GetFlags() & AREA_GAP ) {
+					if ( !AllGapsLeadToOtherNode( p->GetNode( !s ), node ) ) {
 						continue;
 					}
 				}
-			}
-			else if ( node->GetFlags() & AREA_GAP ) {
-				if ( p->GetNode(!s)->GetFlags() & AREA_FLOOR ) {
-					if ( !AllGapsLeadToOtherNode( node, p->GetNode(!s) ) ) {
+			} else if ( node->GetFlags() & AREA_GAP ) {
+				if ( p->GetNode( !s )->GetFlags() & AREA_FLOOR ) {
+					if ( !AllGapsLeadToOtherNode( node, p->GetNode( !s ) ) ) {
 						continue;
 					}
 				}
 			}
 
-			otherNodeFlags = p->GetNode(!s)->GetFlags();
+			otherNodeFlags = p->GetNode( !s )->GetFlags();
 
 			// try to merge the leaf nodes
 			if ( bsp.TryMergeLeafNodes( p, s ) ) {
@@ -106,7 +116,7 @@ bool idAASBuild::MergeWithAdjacentLeafNodes( idBrushBSP &bsp, idBrushBSPNode *no
 				break;
 			}
 		}
-	} while( p );
+	} while ( p );
 
 	if ( numMerges ) {
 		return true;
@@ -120,7 +130,6 @@ idAASBuild::MergeLeafNodes_r
 ============
 */
 void idAASBuild::MergeLeafNodes_r( idBrushBSP &bsp, idBrushBSPNode *node ) {
-
 	if ( !node ) {
 		return;
 	}
@@ -133,14 +142,14 @@ void idAASBuild::MergeLeafNodes_r( idBrushBSP &bsp, idBrushBSPNode *node ) {
 		return;
 	}
 
-	if ( !node->GetChild(0) && !node->GetChild(1) ) {
+	if ( !node->GetChild( 0 ) && !node->GetChild( 1 ) ) {
 		MergeWithAdjacentLeafNodes( bsp, node );
 		node->SetFlag( NODE_DONE );
 		return;
 	}
 
-	MergeLeafNodes_r( bsp, node->GetChild(0) );
-	MergeLeafNodes_r( bsp, node->GetChild(1) );
+	MergeLeafNodes_r( bsp, node->GetChild( 0 ) );
+	MergeLeafNodes_r( bsp, node->GetChild( 1 ) );
 
 	return;
 }

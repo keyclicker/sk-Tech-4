@@ -16,8 +16,9 @@ intact, stages 3-5 grow a successor.
 - Before the `stage-2-modernized-idtech4` tag, fidelity to the original
   wins: same behaviour, same architecture, existing Doom 3 content and
   mods keep working.
-- New code is C++23, in the spirit of Scott Meyers. Lines are 80 chars
-  at most. Match the module you are in: `idFoo` classes, tabs.
+- New code is C++23, in the spirit of Scott Meyers. Match the module you
+  are in: `idFoo` classes.
+- `scripts/format.py` makes the style, run it before a commit. CI checks.
 - Keep it portable: platform calls only in `sys/`, graphics API calls
   only in that API's backend.
 - No feature of a later stage, no speculative abstraction, no quick

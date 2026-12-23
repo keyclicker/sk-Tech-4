@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -36,28 +42,35 @@ If you have questions concerning this license or the applicable additional terms
 /*
 Save game related helper classes.
 
-Save games are implemented in two classes, idSaveGame and idRestoreGame, that implement write/read functions for 
-common types.  They're passed in to each entity and object for them to archive themselves.  Each class
-implements save/restore functions for it's own data.  When restoring, all the objects are instantiated,
-then the restore function is called on each, superclass first, then subclasses.
+Save games are implemented in two classes, idSaveGame and idRestoreGame, that
+implement write/read functions for common types.  They're passed in to each
+entity and object for them to archive themselves.  Each class implements
+save/restore functions for it's own data.  When restoring, all the objects are
+instantiated, then the restore function is called on each, superclass first,
+then subclasses.
 
-Pointers are restored by saving out an object index for each unique object pointer and adding them to a list of
-objects that are to be saved.  Restore instantiates all the objects in the list before calling the Restore function
-on each object so that the pointers returned are valid.  No object's restore function should rely on any other objects
-being fully instantiated until after the restore process is complete.  Post restore fixup should be done by posting
+Pointers are restored by saving out an object index for each unique object
+pointer and adding them to a list of objects that are to be saved.  Restore
+instantiates all the objects in the list before calling the Restore function on
+each object so that the pointers returned are valid.  No object's restore
+function should rely on any other objects being fully instantiated until after
+the restore process is complete.  Post restore fixup should be done by posting
 events with 0 delay.
 
-The savegame header will have the Game Name, Version, Map Name, and Player Persistent Info.
+The savegame header will have the Game Name, Version, Map Name, and Player
+Persistent Info.
 
-Changes in version make savegames incompatible, and the game will start from the beginning of the level with
-the player's persistent info.
+Changes in version make savegames incompatible, and the game will start from the
+beginning of the level with the player's persistent info.
 
-Changes to classes that don't need to break compatibilty can use the build number as the savegame version.
-Later versions are responsible for restoring from previous versions by ignoring any unused data and initializing
-variables that weren't in previous versions with safe information.
+Changes to classes that don't need to break compatibilty can use the build
+number as the savegame version. Later versions are responsible for restoring
+from previous versions by ignoring any unused data and initializing variables
+that weren't in previous versions with safe information.
 
-At the head of the save game is enough information to restore the player to the beginning of the level should the
-file be unloadable in some way (for example, due to script changes).
+At the head of the save game is enough information to restore the player to the
+beginning of the level should the file be unloadable in some way (for example,
+due to script changes).
 */
 
 /*
@@ -66,7 +79,6 @@ idSaveGame::idSaveGame()
 ================
 */
 idSaveGame::idSaveGame( idFile *savefile ) {
-
 	file = savefile;
 
 	// Put NULL at the start of the list so we can skip over it.
@@ -98,8 +110,8 @@ void idSaveGame::Close( void ) {
 	// read trace models
 	idClipModel::SaveTraceModels( this );
 
-	for( i = 1; i < objects.Num(); i++ ) {
-		CallSave_r( objects[ i ]->GetType(), objects[ i ] );
+	for ( i = 1; i < objects.Num(); i++ ) {
+		CallSave_r( objects[i]->GetType(), objects[i] );
 	}
 
 	objects.Clear();
@@ -107,7 +119,8 @@ void idSaveGame::Close( void ) {
 #ifdef ID_DEBUG_MEMORY
 	idStr gameState = file->GetName();
 	gameState.StripFileExtension();
-	WriteGameState_f( idCmdArgs( va( "test %s_save", gameState.c_str() ), false ) );
+	WriteGameState_f(
+		idCmdArgs( va( "test %s_save", gameState.c_str() ), false ) );
 #endif
 }
 
@@ -120,8 +133,8 @@ void idSaveGame::WriteObjectList( void ) {
 	int i;
 
 	WriteInt( objects.Num() - 1 );
-	for( i = 1; i < objects.Num(); i++ ) {
-		WriteString( objects[ i ]->GetClassname() );
+	for ( i = 1; i < objects.Num(); i++ ) {
+		WriteString( objects[i]->GetClassname() );
 	}
 }
 
@@ -134,11 +147,12 @@ void idSaveGame::CallSave_r( const idTypeInfo *cls, const idClass *obj ) {
 	if ( cls->super ) {
 		CallSave_r( cls->super, obj );
 		if ( cls->super->Save == cls->Save ) {
-			// don't call save on this inheritance level since the function was called in the super class
+			// don't call save on this inheritance level since the function was
+			// called in the super class
 			return;
 		}
 	}
-	
+
 	( obj->*cls->Save )( this );
 }
 
@@ -175,7 +189,7 @@ idSaveGame::WriteJoint
 ================
 */
 void idSaveGame::WriteJoint( const jointHandle_t value ) {
-	file->WriteInt( (int&)value );
+	file->WriteInt( (int &)value );
 }
 
 /*
@@ -227,13 +241,13 @@ void idSaveGame::WriteBool( const bool value ) {
 ================
 idSaveGame::WriteString
 ================
-*/  
+*/
 void idSaveGame::WriteString( const char *string ) {
 	int len;
 
 	len = strlen( string );
 	WriteInt( len );
-    file->Write( string, len );
+	file->Write( string, len );
 }
 
 /*
@@ -279,7 +293,7 @@ idSaveGame::WriteBounds
 */
 void idSaveGame::WriteBounds( const idBounds &bounds ) {
 	idBounds b = bounds;
-	LittleRevBytes( &b, sizeof(float), sizeof(b)/sizeof(float) );
+	LittleRevBytes( &b, sizeof( float ), sizeof( b ) / sizeof( float ) );
 	file->Write( &b, sizeof( b ) );
 }
 
@@ -288,18 +302,16 @@ void idSaveGame::WriteBounds( const idBounds &bounds ) {
 idSaveGame::WriteBounds
 ================
 */
-void idSaveGame::WriteWinding( const idWinding &w )
-{
+void idSaveGame::WriteWinding( const idWinding &w ) {
 	int i, num;
 	num = w.GetNumPoints();
 	file->WriteInt( num );
 	for ( i = 0; i < num; i++ ) {
 		idVec5 v = w[i];
-		LittleRevBytes(&v, sizeof(float), sizeof(v)/sizeof(float) );
-		file->Write( &v, sizeof(v) );
+		LittleRevBytes( &v, sizeof( float ), sizeof( v ) / sizeof( float ) );
+		file->Write( &v, sizeof( v ) );
 	}
 }
-
 
 /*
 ================
@@ -317,7 +329,7 @@ idSaveGame::WriteAngles
 */
 void idSaveGame::WriteAngles( const idAngles &angles ) {
 	idAngles v = angles;
-	LittleRevBytes(&v, sizeof(float), sizeof(v)/sizeof(float) );
+	LittleRevBytes( &v, sizeof( float ), sizeof( v ) / sizeof( float ) );
 	file->Write( &v, sizeof( v ) );
 }
 
@@ -331,7 +343,8 @@ void idSaveGame::WriteObject( const idClass *obj ) {
 
 	index = objects.FindIndex( obj );
 	if ( index < 0 ) {
-		gameLocal.DPrintf( "idSaveGame::WriteObject - WriteObject FindIndex failed\n" );
+		gameLocal.DPrintf(
+			"idSaveGame::WriteObject - WriteObject FindIndex failed\n" );
 
 		// Use the NULL index
 		index = 0;
@@ -355,8 +368,8 @@ idSaveGame::WriteDict
 ================
 */
 void idSaveGame::WriteDict( const idDict *dict ) {
-	int num;
-	int i;
+	int               num;
+	int               i;
 	const idKeyValue *kv;
 
 	if ( !dict ) {
@@ -364,7 +377,7 @@ void idSaveGame::WriteDict( const idDict *dict ) {
 	} else {
 		num = dict->GetNumKeyVals();
 		WriteInt( num );
-		for( i = 0; i < num; i++ ) {
+		for ( i = 0; i < num; i++ ) {
 			kv = dict->GetKeyVal( i );
 			WriteString( kv->GetKey() );
 			WriteString( kv->GetValue() );
@@ -484,7 +497,8 @@ void idSaveGame::WriteUserInterface( const idUserInterface *ui, bool unique ) {
 		WriteString( name );
 		WriteBool( unique );
 		if ( ui->WriteToSaveGame( file ) == false ) {
-			gameLocal.Error( "idSaveGame::WriteUserInterface: ui failed to write properly\n" );
+			gameLocal.Error( "idSaveGame::WriteUserInterface: ui failed to "
+							 "write properly\n" );
 		}
 	}
 }
@@ -524,12 +538,13 @@ void idSaveGame::WriteRenderEntity( const renderEntity_t &renderEntity ) {
 		WriteInt( 0 );
 	}
 
-	for( i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ ) {
-		WriteFloat( renderEntity.shaderParms[ i ] );
+	for ( i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ ) {
+		WriteFloat( renderEntity.shaderParms[i] );
 	}
 
-	for( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
-		WriteUserInterface( renderEntity.gui[ i ], renderEntity.gui[ i ] ? renderEntity.gui[ i ]->IsUniqued() : false );
+	for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
+		WriteUserInterface( renderEntity.gui[i],
+			renderEntity.gui[i] ? renderEntity.gui[i]->IsUniqued() : false );
 	}
 
 	WriteFloat( renderEntity.modelDepthHack );
@@ -574,15 +589,15 @@ void idSaveGame::WriteRenderLight( const renderLight_t &renderLight ) {
 	WriteVec3( renderLight.start );
 	WriteVec3( renderLight.end );
 
-	// only idLight has a prelightModel and it's always based on the entityname, so we'll restore it there
-	// WriteModel( renderLight.prelightModel );
+	// only idLight has a prelightModel and it's always based on the entityname,
+	// so we'll restore it there WriteModel( renderLight.prelightModel );
 
 	WriteInt( renderLight.lightId );
 
 	WriteMaterial( renderLight.shader );
 
-	for( i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ ) {
-		WriteFloat( renderLight.shaderParms[ i ] );
+	for ( i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ ) {
+		WriteFloat( renderLight.shaderParms[i] );
 	}
 
 	if ( renderLight.referenceSound != NULL ) {
@@ -640,8 +655,8 @@ void idSaveGame::WriteRenderView( const renderView_t &view ) {
 
 	WriteInt( view.time );
 
-	for( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
-		WriteFloat( view.shaderParms[ i ] );
+	for ( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
+		WriteFloat( view.shaderParms[i] );
 	}
 }
 
@@ -705,14 +720,14 @@ void idSaveGame::WriteTrace( const trace_t &trace ) {
  */
 void idSaveGame::WriteTraceModel( const idTraceModel &trace ) {
 	int j, k;
-	
-	WriteInt( (int&)trace.type );
+
+	WriteInt( (int &)trace.type );
 	WriteInt( trace.numVerts );
 	for ( j = 0; j < MAX_TRACEMODEL_VERTS; j++ ) {
 		WriteVec3( trace.verts[j] );
 	}
 	WriteInt( trace.numEdges );
-	for ( j = 0; j < (MAX_TRACEMODEL_EDGES+1); j++ ) {
+	for ( j = 0; j < ( MAX_TRACEMODEL_EDGES + 1 ); j++ ) {
 		WriteInt( trace.edges[j].v[0] );
 		WriteInt( trace.edges[j].v[1] );
 		WriteVec3( trace.edges[j].normal );
@@ -770,8 +785,8 @@ void idSaveGame::WriteBuildNumber( const int value ) {
 
 /***********************************************************************
 
-	idRestoreGame
-	
+    idRestoreGame
+
 ***********************************************************************/
 
 /*
@@ -788,8 +803,7 @@ idRestoreGame::idRestoreGame( idFile *savefile ) {
 idRestoreGame::~idRestoreGame()
 ================
 */
-idRestoreGame::~idRestoreGame() {
-}
+idRestoreGame::~idRestoreGame() {}
 
 /*
 ================
@@ -797,23 +811,24 @@ void idRestoreGame::CreateObjects
 ================
 */
 void idRestoreGame::CreateObjects( void ) {
-	int i, num;
-	idStr classname;
+	int         i, num;
+	idStr       classname;
 	idTypeInfo *type;
 
 	ReadInt( num );
 
 	// create all the objects
 	objects.SetNum( num + 1 );
-	memset( objects.Ptr(), 0, sizeof( objects[ 0 ] ) * objects.Num() );
+	memset( objects.Ptr(), 0, sizeof( objects[0] ) * objects.Num() );
 
-	for( i = 1; i < objects.Num(); i++ ) {
+	for ( i = 1; i < objects.Num(); i++ ) {
 		ReadString( classname );
 		type = idClass::GetClass( classname );
 		if ( !type ) {
-			Error( "idRestoreGame::CreateObjects: Unknown class '%s'", classname.c_str() );
+			Error( "idRestoreGame::CreateObjects: Unknown class '%s'",
+				classname.c_str() );
 		}
-		objects[ i ] = type->CreateInstance();
+		objects[i] = type->CreateInstance();
 
 #ifdef ID_DEBUG_MEMORY
 		InitTypeVariables( objects[i], type->classname, 0xce );
@@ -835,14 +850,14 @@ void idRestoreGame::RestoreObjects( void ) {
 	idClipModel::RestoreTraceModels( this );
 
 	// restore all the objects
-	for( i = 1; i < objects.Num(); i++ ) {
-		CallRestore_r( objects[ i ]->GetType(), objects[ i ] );
+	for ( i = 1; i < objects.Num(); i++ ) {
+		CallRestore_r( objects[i]->GetType(), objects[i] );
 	}
 
 	// regenerate render entities and render lights because are not saved
-	for( i = 1; i < objects.Num(); i++ ) {
-		if ( objects[ i ]->IsType( idEntity::Type ) ) {
-			idEntity *ent = static_cast<idEntity *>( objects[ i ] );
+	for ( i = 1; i < objects.Num(); i++ ) {
+		if ( objects[i]->IsType( idEntity::Type ) ) {
+			idEntity *ent = static_cast<idEntity *>( objects[i] );
 			ent->UpdateVisuals();
 			ent->Present();
 		}
@@ -851,8 +866,10 @@ void idRestoreGame::RestoreObjects( void ) {
 #ifdef ID_DEBUG_MEMORY
 	idStr gameState = file->GetName();
 	gameState.StripFileExtension();
-	WriteGameState_f( idCmdArgs( va( "test %s_restore", gameState.c_str() ), false ) );
-	//CompareGameState_f( idCmdArgs( va( "test %s_save", gameState.c_str() ) ) );
+	WriteGameState_f(
+		idCmdArgs( va( "test %s_restore", gameState.c_str() ), false ) );
+	// CompareGameState_f( idCmdArgs( va( "test %s_save", gameState.c_str() ) )
+	// );
 	gameLocal.Error( "dumped game states" );
 #endif
 }
@@ -863,7 +880,6 @@ void idRestoreGame::DeleteObjects
 ====================
 */
 void idRestoreGame::DeleteObjects( void ) {
-
 	// Remove the NULL object before deleting
 	objects.RemoveIndex( 0 );
 
@@ -876,8 +892,8 @@ idRestoreGame::Error
 ================
 */
 void idRestoreGame::Error( const char *fmt, ... ) {
-	va_list	argptr;
-	char	text[ 1024 ];
+	va_list argptr;
+	char    text[1024];
 
 	va_start( argptr, fmt );
 	vsprintf( text, fmt, argptr );
@@ -897,11 +913,12 @@ void idRestoreGame::CallRestore_r( const idTypeInfo *cls, idClass *obj ) {
 	if ( cls->super ) {
 		CallRestore_r( cls->super, obj );
 		if ( cls->super->Restore == cls->Restore ) {
-			// don't call save on this inheritance level since the function was called in the super class
+			// don't call save on this inheritance level since the function was
+			// called in the super class
 			return;
 		}
 	}
-	
+
 	( obj->*cls->Restore )( this );
 }
 
@@ -929,7 +946,7 @@ idRestoreGame::ReadJoint
 ================
 */
 void idRestoreGame::ReadJoint( jointHandle_t &value ) {
-	file->ReadInt( (int&)value );
+	file->ReadInt( (int &)value );
 }
 
 /*
@@ -991,7 +1008,7 @@ void idRestoreGame::ReadString( idStr &string ) {
 	}
 
 	string.Fill( ' ', len );
-	file->Read( &string[ 0 ], len );
+	file->Read( &string[0], len );
 }
 
 /*
@@ -1037,7 +1054,8 @@ idRestoreGame::ReadBounds
 */
 void idRestoreGame::ReadBounds( idBounds &bounds ) {
 	file->Read( &bounds, sizeof( bounds ) );
-	LittleRevBytes( &bounds, sizeof(float), sizeof(bounds)/sizeof(float) );
+	LittleRevBytes(
+		&bounds, sizeof( float ), sizeof( bounds ) / sizeof( float ) );
 }
 
 /*
@@ -1045,14 +1063,14 @@ void idRestoreGame::ReadBounds( idBounds &bounds ) {
 idRestoreGame::ReadWinding
 ================
 */
-void idRestoreGame::ReadWinding( idWinding &w )
-{
+void idRestoreGame::ReadWinding( idWinding &w ) {
 	int i, num;
 	file->ReadInt( num );
 	w.SetNumPoints( num );
 	for ( i = 0; i < num; i++ ) {
-		file->Read( &w[i], sizeof(idVec5) );
-		LittleRevBytes(&w[i], sizeof(float), sizeof(idVec5)/sizeof(float) );
+		file->Read( &w[i], sizeof( idVec5 ) );
+		LittleRevBytes(
+			&w[i], sizeof( float ), sizeof( idVec5 ) / sizeof( float ) );
 	}
 }
 
@@ -1072,7 +1090,8 @@ idRestoreGame::ReadAngles
 */
 void idRestoreGame::ReadAngles( idAngles &angles ) {
 	file->Read( &angles, sizeof( angles ) );
-	LittleRevBytes(&angles, sizeof(float), sizeof(idAngles)/sizeof(float) );
+	LittleRevBytes(
+		&angles, sizeof( float ), sizeof( idAngles ) / sizeof( float ) );
 }
 
 /*
@@ -1087,7 +1106,7 @@ void idRestoreGame::ReadObject( idClass *&obj ) {
 	if ( ( index < 0 ) || ( index >= objects.Num() ) ) {
 		Error( "idRestoreGame::ReadObject: invalid object index" );
 	}
-	obj = objects[ index ];
+	obj = objects[index];
 }
 
 /*
@@ -1105,8 +1124,8 @@ idRestoreGame::ReadDict
 ================
 */
 void idRestoreGame::ReadDict( idDict *dict ) {
-	int num;
-	int i;
+	int   num;
+	int   i;
 	idStr key;
 	idStr value;
 
@@ -1116,7 +1135,7 @@ void idRestoreGame::ReadDict( idDict *dict ) {
 		dict = NULL;
 	} else {
 		dict->Clear();
-		for( i = 0; i < num; i++ ) {
+		for ( i = 0; i < num; i++ ) {
 			ReadString( key );
 			ReadString( value );
 			dict->Set( key, value );
@@ -1168,7 +1187,8 @@ void idRestoreGame::ReadParticle( const idDeclParticle *&particle ) {
 	if ( !name.Length() ) {
 		particle = NULL;
 	} else {
-		particle = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, name ) );
+		particle = static_cast<const idDeclParticle *>(
+			declManager->FindType( DECL_PARTICLE, name ) );
 	}
 }
 
@@ -1184,7 +1204,8 @@ void idRestoreGame::ReadFX( const idDeclFX *&fx ) {
 	if ( !name.Length() ) {
 		fx = NULL;
 	} else {
-		fx = static_cast<const idDeclFX *>( declManager->FindType( DECL_FX, name ) );
+		fx = static_cast<const idDeclFX *>(
+			declManager->FindType( DECL_FX, name ) );
 	}
 }
 
@@ -1216,7 +1237,8 @@ void idRestoreGame::ReadModelDef( const idDeclModelDef *&modelDef ) {
 	if ( !name.Length() ) {
 		modelDef = NULL;
 	} else {
-		modelDef = static_cast<const idDeclModelDef *>( declManager->FindType( DECL_MODELDEF, name, false ) );
+		modelDef = static_cast<const idDeclModelDef *>(
+			declManager->FindType( DECL_MODELDEF, name, false ) );
 	}
 }
 
@@ -1253,7 +1275,8 @@ void idRestoreGame::ReadUserInterface( idUserInterface *&ui ) {
 		ui = uiManager->FindGui( name, true, unique );
 		if ( ui ) {
 			if ( ui->ReadFromSaveGame( file ) == false ) {
-				Error( "idSaveGame::ReadUserInterface: ui failed to read properly\n" );
+				Error( "idSaveGame::ReadUserInterface: ui failed to read "
+					   "properly\n" );
 			} else {
 				ui->StateChanged( gameLocal.time );
 			}
@@ -1296,15 +1319,16 @@ void idRestoreGame::ReadRenderEntity( renderEntity_t &renderEntity ) {
 	ReadInt( index );
 	renderEntity.referenceSound = gameSoundWorld->EmitterForIndex( index );
 
-	for( i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ ) {
-		ReadFloat( renderEntity.shaderParms[ i ] );
+	for ( i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ ) {
+		ReadFloat( renderEntity.shaderParms[i] );
 	}
 
-	for( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
-		ReadUserInterface( renderEntity.gui[ i ] );
+	for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
+		ReadUserInterface( renderEntity.gui[i] );
 	}
 
-	// idEntity will restore "cameraTarget", which will be used in idEntity::Present to restore the remoteRenderView
+	// idEntity will restore "cameraTarget", which will be used in
+	// idEntity::Present to restore the remoteRenderView
 	renderEntity.remoteRenderView = NULL;
 
 	renderEntity.joints = NULL;
@@ -1353,16 +1377,16 @@ void idRestoreGame::ReadRenderLight( renderLight_t &renderLight ) {
 	ReadVec3( renderLight.start );
 	ReadVec3( renderLight.end );
 
-	// only idLight has a prelightModel and it's always based on the entityname, so we'll restore it there
-	// ReadModel( renderLight.prelightModel );
+	// only idLight has a prelightModel and it's always based on the entityname,
+	// so we'll restore it there ReadModel( renderLight.prelightModel );
 	renderLight.prelightModel = NULL;
 
 	ReadInt( renderLight.lightId );
 
 	ReadMaterial( renderLight.shader );
 
-	for( i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ ) {
-		ReadFloat( renderLight.shaderParms[ i ] );
+	for ( i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ ) {
+		ReadFloat( renderLight.shaderParms[i] );
 	}
 
 	ReadInt( index );
@@ -1375,7 +1399,7 @@ idRestoreGame::ReadRefSound
 ================
 */
 void idRestoreGame::ReadRefSound( refSound_t &refSound ) {
-	int		index;
+	int index;
 	ReadInt( index );
 
 	refSound.referenceSound = gameSoundWorld->EmitterForIndex( index );
@@ -1416,8 +1440,8 @@ void idRestoreGame::ReadRenderView( renderView_t &view ) {
 
 	ReadInt( view.time );
 
-	for( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
-		ReadFloat( view.shaderParms[ i ] );
+	for ( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
+		ReadFloat( view.shaderParms[i] );
 	}
 }
 
@@ -1481,14 +1505,14 @@ void idRestoreGame::ReadTrace( trace_t &trace ) {
  */
 void idRestoreGame::ReadTraceModel( idTraceModel &trace ) {
 	int j, k;
-	
-	ReadInt( (int&)trace.type );
+
+	ReadInt( (int &)trace.type );
 	ReadInt( trace.numVerts );
 	for ( j = 0; j < MAX_TRACEMODEL_VERTS; j++ ) {
 		ReadVec3( trace.verts[j] );
 	}
 	ReadInt( trace.numEdges );
-	for ( j = 0; j < (MAX_TRACEMODEL_EDGES+1); j++ ) {
+	for ( j = 0; j < ( MAX_TRACEMODEL_EDGES + 1 ); j++ ) {
 		ReadInt( trace.edges[j].v[0] );
 		ReadInt( trace.edges[j].v[1] );
 		ReadVec3( trace.edges[j].normal );

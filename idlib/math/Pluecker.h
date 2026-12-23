@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -30,70 +36,78 @@ If you have questions concerning this license or the applicable additional terms
 #define __MATH_PLUECKER_H__
 
 /*
-===============================================================================
+==============================================================================
 
-	Pluecker coordinate
+    Pluecker coordinate
 
-===============================================================================
+==============================================================================
 */
 
 class idPluecker {
-public:	
-					idPluecker( void );
-					explicit idPluecker( const float *a );
-					explicit idPluecker( const idVec3 &start, const idVec3 &end );
-					explicit idPluecker( const float a1, const float a2, const float a3, const float a4, const float a5, const float a6 );
+public:
+	idPluecker( void );
+	explicit idPluecker( const float *a );
+	explicit idPluecker( const idVec3 &start, const idVec3 &end );
+	explicit idPluecker( const float a1, const float a2, const float a3,
+		const float a4, const float a5, const float a6 );
 
-	float			operator[]( const int index ) const;
-	float &			operator[]( const int index );
-	idPluecker		operator-() const;											// flips the direction
-	idPluecker		operator*( const float a ) const;
-	idPluecker		operator/( const float a ) const;
-	float			operator*( const idPluecker &a ) const;						// permuted inner product
-	idPluecker		operator-( const idPluecker &a ) const;
-	idPluecker		operator+( const idPluecker &a ) const;
-	idPluecker &	operator*=( const float a );
-	idPluecker &	operator/=( const float a );
-	idPluecker &	operator+=( const idPluecker &a );
-	idPluecker &	operator-=( const idPluecker &a );
+	float operator[]( const int index ) const;
+	float &operator[]( const int index );
+	idPluecker operator-() const; // flips the direction
+	idPluecker operator*( const float a ) const;
+	idPluecker operator/( const float a ) const;
+	float operator*( const idPluecker &a ) const; // permuted inner product
+	idPluecker operator-( const idPluecker &a ) const;
+	idPluecker operator+( const idPluecker &a ) const;
+	idPluecker &operator*=( const float a );
+	idPluecker &operator/=( const float a );
+	idPluecker &operator+=( const idPluecker &a );
+	idPluecker &operator-=( const idPluecker &a );
 
-	bool			Compare( const idPluecker &a ) const;						// exact compare, no epsilon
-	bool			Compare( const idPluecker &a, const float epsilon ) const;	// compare with epsilon
-	bool			operator==(	const idPluecker &a ) const;					// exact compare, no epsilon
-	bool			operator!=(	const idPluecker &a ) const;					// exact compare, no epsilon
+	bool Compare( const idPluecker &a ) const; // exact compare, no epsilon
 
-	void 			Set( const float a1, const float a2, const float a3, const float a4, const float a5, const float a6 );
-	void			Zero( void );
+	// compare with epsilon
+	bool Compare( const idPluecker &a, const float epsilon ) const;
+	bool operator==( const idPluecker &a ) const; // exact compare, no epsilon
+	bool operator!=( const idPluecker &a ) const; // exact compare, no epsilon
 
-	void			FromLine( const idVec3 &start, const idVec3 &end );			// pluecker from line
-	void			FromRay( const idVec3 &start, const idVec3 &dir );			// pluecker from ray
-	bool			FromPlanes( const idPlane &p1, const idPlane &p2 );			// pluecker from intersection of planes
-	bool			ToLine( idVec3 &start, idVec3 &end ) const;					// pluecker to line
-	bool			ToRay( idVec3 &start, idVec3 &dir ) const;					// pluecker to ray
-	void			ToDir( idVec3 &dir ) const;									// pluecker to direction
-	float			PermutedInnerProduct( const idPluecker &a ) const;			// pluecker permuted inner product
-	float			Distance3DSqr( const idPluecker &a ) const;					// pluecker line distance
+	void Set( const float a1, const float a2, const float a3, const float a4,
+		const float a5, const float a6 );
+	void Zero( void );
 
-	float			Length( void ) const;										// pluecker length
-	float			LengthSqr( void ) const;									// pluecker squared length
-	idPluecker		Normalize( void ) const;									// pluecker normalize
-	float			NormalizeSelf( void );										// pluecker normalize
+	// pluecker from line
+	void FromLine( const idVec3 &start, const idVec3 &end );
+	void FromRay( const idVec3 &start, const idVec3 &dir ); // pluecker from ray
 
-	int				GetDimension( void ) const;
+	// pluecker from intersection of planes
+	bool FromPlanes( const idPlane &p1, const idPlane &p2 );
+	bool ToLine( idVec3 &start, idVec3 &end ) const; // pluecker to line
+	bool ToRay( idVec3 &start, idVec3 &dir ) const;  // pluecker to ray
+	void ToDir( idVec3 &dir ) const;                 // pluecker to direction
 
-	const float *	ToFloatPtr( void ) const;
-	float *			ToFloatPtr( void );
-	const char *	ToString( int precision = 2 ) const;
+	// pluecker permuted inner product
+	float PermutedInnerProduct( const idPluecker &a ) const;
+	float Distance3DSqr( const idPluecker &a ) const; // pluecker line distance
+
+	float Length( void ) const;         // pluecker length
+	float LengthSqr( void ) const;      // pluecker squared length
+	idPluecker Normalize( void ) const; // pluecker normalize
+	float NormalizeSelf( void );        // pluecker normalize
+
+	int GetDimension( void ) const;
+
+	const float *ToFloatPtr( void ) const;
+	float *ToFloatPtr( void );
+	const char *ToString( int precision = 2 ) const;
 
 private:
-	float			p[6];
+	float p[6];
 };
 
 extern idPluecker pluecker_origin;
 #define pluecker_zero pluecker_origin
 
-ID_INLINE idPluecker::idPluecker( void ) {
-}
+ID_INLINE idPluecker::idPluecker( void ) {}
 
 ID_INLINE idPluecker::idPluecker( const float *a ) {
 	memcpy( p, a, 6 * sizeof( float ) );
@@ -103,7 +117,8 @@ ID_INLINE idPluecker::idPluecker( const idVec3 &start, const idVec3 &end ) {
 	FromLine( start, end );
 }
 
-ID_INLINE idPluecker::idPluecker( const float a1, const float a2, const float a3, const float a4, const float a5, const float a6 ) {
+ID_INLINE idPluecker::idPluecker( const float a1, const float a2,
+	const float a3, const float a4, const float a5, const float a6 ) {
 	p[0] = a1;
 	p[1] = a2;
 	p[2] = a3;
@@ -125,11 +140,13 @@ ID_INLINE float &idPluecker::operator[]( const int index ) {
 }
 
 ID_INLINE idPluecker idPluecker::operator*( const float a ) const {
-	return idPluecker( p[0]*a, p[1]*a, p[2]*a, p[3]*a, p[4]*a, p[5]*a );
+	return idPluecker(
+		p[0] * a, p[1] * a, p[2] * a, p[3] * a, p[4] * a, p[5] * a );
 }
 
 ID_INLINE float idPluecker::operator*( const idPluecker &a ) const {
-	return p[0] * a.p[4] + p[1] * a.p[5] + p[2] * a.p[3] + p[4] * a.p[0] + p[5] * a.p[1] + p[3] * a.p[2];
+	return p[0] * a.p[4] + p[1] * a.p[5] + p[2] * a.p[3] + p[4] * a.p[0]
+		+ p[5] * a.p[1] + p[3] * a.p[2];
 }
 
 ID_INLINE idPluecker idPluecker::operator/( const float a ) const {
@@ -137,15 +154,18 @@ ID_INLINE idPluecker idPluecker::operator/( const float a ) const {
 
 	assert( a != 0.0f );
 	inva = 1.0f / a;
-	return idPluecker( p[0]*inva, p[1]*inva, p[2]*inva, p[3]*inva, p[4]*inva, p[5]*inva );
+	return idPluecker( p[0] * inva, p[1] * inva, p[2] * inva, p[3] * inva,
+		p[4] * inva, p[5] * inva );
 }
 
 ID_INLINE idPluecker idPluecker::operator+( const idPluecker &a ) const {
-	return idPluecker( p[0] + a[0], p[1] + a[1], p[2] + a[2], p[3] + a[3], p[4] + a[4], p[5] + a[5] );
+	return idPluecker( p[0] + a[0], p[1] + a[1], p[2] + a[2], p[3] + a[3],
+		p[4] + a[4], p[5] + a[5] );
 }
 
 ID_INLINE idPluecker idPluecker::operator-( const idPluecker &a ) const {
-	return idPluecker( p[0] - a[0], p[1] - a[1], p[2] - a[2], p[3] - a[3], p[4] - a[4], p[5] - a[5] );
+	return idPluecker( p[0] - a[0], p[1] - a[1], p[2] - a[2], p[3] - a[3],
+		p[4] - a[4], p[5] - a[5] );
 }
 
 ID_INLINE idPluecker &idPluecker::operator*=( const float a ) {
@@ -193,15 +213,16 @@ ID_INLINE idPluecker &idPluecker::operator-=( const idPluecker &a ) {
 }
 
 ID_INLINE bool idPluecker::Compare( const idPluecker &a ) const {
-	return ( ( p[0] == a[0] ) && ( p[1] == a[1] ) && ( p[2] == a[2] ) &&
-			( p[3] == a[3] ) && ( p[4] == a[4] ) && ( p[5] == a[5] ) );
+	return ( ( p[0] == a[0] ) && ( p[1] == a[1] ) && ( p[2] == a[2] )
+		&& ( p[3] == a[3] ) && ( p[4] == a[4] ) && ( p[5] == a[5] ) );
 }
 
-ID_INLINE bool idPluecker::Compare( const idPluecker &a, const float epsilon ) const {
+ID_INLINE bool idPluecker::Compare(
+	const idPluecker &a, const float epsilon ) const {
 	if ( idMath::Fabs( p[0] - a[0] ) > epsilon ) {
 		return false;
 	}
-			
+
 	if ( idMath::Fabs( p[1] - a[1] ) > epsilon ) {
 		return false;
 	}
@@ -233,7 +254,8 @@ ID_INLINE bool idPluecker::operator!=( const idPluecker &a ) const {
 	return !Compare( a );
 }
 
-ID_INLINE void idPluecker::Set( const float a1, const float a2, const float a3, const float a4, const float a5, const float a6 ) {
+ID_INLINE void idPluecker::Set( const float a1, const float a2, const float a3,
+	const float a4, const float a5, const float a6 ) {
 	p[0] = a1;
 	p[1] = a2;
 	p[2] = a3;
@@ -266,7 +288,7 @@ ID_INLINE void idPluecker::FromRay( const idVec3 &start, const idVec3 &dir ) {
 
 ID_INLINE bool idPluecker::ToLine( idVec3 &start, idVec3 &end ) const {
 	idVec3 dir1, dir2;
-	float d;
+	float  d;
 
 	dir1[0] = p[3];
 	dir1[1] = -p[1];
@@ -281,14 +303,14 @@ ID_INLINE bool idPluecker::ToLine( idVec3 &start, idVec3 &end ) const {
 		return false; // pluecker coordinate does not represent a line
 	}
 
-	start = dir2.Cross(dir1) * (1.0f / d);
+	start = dir2.Cross( dir1 ) * ( 1.0f / d );
 	end = start + dir2;
 	return true;
 }
 
 ID_INLINE bool idPluecker::ToRay( idVec3 &start, idVec3 &dir ) const {
 	idVec3 dir1;
-	float d;
+	float  d;
 
 	dir1[0] = p[3];
 	dir1[1] = -p[1];
@@ -303,7 +325,7 @@ ID_INLINE bool idPluecker::ToRay( idVec3 &start, idVec3 &dir ) const {
 		return false; // pluecker coordinate does not represent a line
 	}
 
-	start = dir.Cross(dir1) * (1.0f / d);
+	start = dir.Cross( dir1 ) * ( 1.0f / d );
 	return true;
 }
 
@@ -314,11 +336,12 @@ ID_INLINE void idPluecker::ToDir( idVec3 &dir ) const {
 }
 
 ID_INLINE float idPluecker::PermutedInnerProduct( const idPluecker &a ) const {
-	return p[0] * a.p[4] + p[1] * a.p[5] + p[2] * a.p[3] + p[4] * a.p[0] + p[5] * a.p[1] + p[3] * a.p[2];
+	return p[0] * a.p[4] + p[1] * a.p[5] + p[2] * a.p[3] + p[4] * a.p[0]
+		+ p[5] * a.p[1] + p[3] * a.p[2];
 }
 
 ID_INLINE float idPluecker::Length( void ) const {
-	return ( float )idMath::Sqrt( p[5] * p[5] + p[4] * p[4] + p[2] * p[2] );
+	return (float)idMath::Sqrt( p[5] * p[5] + p[4] * p[4] + p[2] * p[2] );
 }
 
 ID_INLINE float idPluecker::LengthSqr( void ) const {
@@ -350,7 +373,8 @@ ID_INLINE idPluecker idPluecker::Normalize( void ) const {
 		return *this; // pluecker coordinate does not represent a line
 	}
 	d = idMath::InvSqrt( d );
-	return idPluecker( p[0]*d, p[1]*d, p[2]*d, p[3]*d, p[4]*d, p[5]*d );
+	return idPluecker(
+		p[0] * d, p[1] * d, p[2] * d, p[3] * d, p[4] * d, p[5] * d );
 }
 
 ID_INLINE int idPluecker::GetDimension( void ) const {

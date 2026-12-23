@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -33,7 +39,6 @@ If you have questions concerning this license or the applicable additional terms
 
 CLASS_DECLARATION( idPhysics_Base, idPhysics_Parametric )
 END_CLASS
-
 
 /*
 ================
@@ -51,12 +56,15 @@ idPhysics_Parametric::TestIfAtRest
 ================
 */
 bool idPhysics_Parametric::TestIfAtRest( void ) const {
-
-	if ( ( current.linearExtrapolation.GetExtrapolationType() & ~EXTRAPOLATION_NOSTOP ) == EXTRAPOLATION_NONE &&
-			( current.angularExtrapolation.GetExtrapolationType() & ~EXTRAPOLATION_NOSTOP ) == EXTRAPOLATION_NONE &&
-				current.linearInterpolation.GetDuration() == 0 &&
-					current.angularInterpolation.GetDuration() == 0 &&
-						current.spline == NULL ) {
+	if ( ( current.linearExtrapolation.GetExtrapolationType()
+			 & ~EXTRAPOLATION_NOSTOP )
+			== EXTRAPOLATION_NONE
+		&& ( current.angularExtrapolation.GetExtrapolationType()
+			   & ~EXTRAPOLATION_NOSTOP )
+			== EXTRAPOLATION_NONE
+		&& current.linearInterpolation.GetDuration() == 0
+		&& current.angularInterpolation.GetDuration() == 0
+		&& current.spline == NULL ) {
 		return true;
 	}
 
@@ -99,7 +107,6 @@ idPhysics_Parametric::idPhysics_Parametric
 ================
 */
 idPhysics_Parametric::idPhysics_Parametric( void ) {
-
 	current.time = gameLocal.time;
 	current.atRest = -1;
 	current.useSplineAngles = false;
@@ -108,8 +115,10 @@ idPhysics_Parametric::idPhysics_Parametric( void ) {
 	current.axis.Identity();
 	current.localOrigin.Zero();
 	current.localAngles.Zero();
-	current.linearExtrapolation.Init( 0, 0, vec3_zero, vec3_zero, vec3_zero, EXTRAPOLATION_NONE );
-	current.angularExtrapolation.Init( 0, 0, ang_zero, ang_zero, ang_zero, EXTRAPOLATION_NONE );
+	current.linearExtrapolation.Init(
+		0, 0, vec3_zero, vec3_zero, vec3_zero, EXTRAPOLATION_NONE );
+	current.angularExtrapolation.Init(
+		0, 0, ang_zero, ang_zero, ang_zero, EXTRAPOLATION_NONE );
 	current.linearInterpolation.Init( 0, 0, 0, 0, vec3_zero, vec3_zero );
 	current.angularInterpolation.Init( 0, 0, 0, 0, ang_zero, ang_zero );
 	current.spline = NULL;
@@ -148,7 +157,8 @@ idPhysics_Parametric::~idPhysics_Parametric( void ) {
 idPhysics_Parametric_SavePState
 ================
 */
-void idPhysics_Parametric_SavePState( idSaveGame *savefile, const parametricPState_t &state ) {
+void idPhysics_Parametric_SavePState(
+	idSaveGame *savefile, const parametricPState_t &state ) {
 	savefile->WriteInt( state.time );
 	savefile->WriteInt( state.atRest );
 	savefile->WriteBool( state.useSplineAngles );
@@ -165,7 +175,8 @@ void idPhysics_Parametric_SavePState( idSaveGame *savefile, const parametricPSta
 	savefile->WriteVec3( state.linearExtrapolation.GetBaseSpeed() );
 	savefile->WriteVec3( state.linearExtrapolation.GetSpeed() );
 
-	savefile->WriteInt( (int)state.angularExtrapolation.GetExtrapolationType() );
+	savefile->WriteInt(
+		(int)state.angularExtrapolation.GetExtrapolationType() );
 	savefile->WriteFloat( state.angularExtrapolation.GetStartTime() );
 	savefile->WriteFloat( state.angularExtrapolation.GetDuration() );
 	savefile->WriteAngles( state.angularExtrapolation.GetStartValue() );
@@ -201,11 +212,13 @@ void idPhysics_Parametric_SavePState( idSaveGame *savefile, const parametricPSta
 idPhysics_Parametric_RestorePState
 ================
 */
-void idPhysics_Parametric_RestorePState( idRestoreGame *savefile, parametricPState_t &state ) {
+void idPhysics_Parametric_RestorePState(
+	idRestoreGame *savefile, parametricPState_t &state ) {
 	extrapolation_t etype;
-	float startTime, duration, accelTime, decelTime, startValue, endValue;
-	idVec3 linearStartValue, linearBaseSpeed, linearSpeed, startPos, endPos;
-	idAngles angularStartValue, angularBaseSpeed, angularSpeed, startAng, endAng;
+	float    startTime, duration, accelTime, decelTime, startValue, endValue;
+	idVec3   linearStartValue, linearBaseSpeed, linearSpeed, startPos, endPos;
+	idAngles angularStartValue, angularBaseSpeed, angularSpeed, startAng,
+		endAng;
 
 	savefile->ReadInt( state.time );
 	savefile->ReadInt( state.atRest );
@@ -223,7 +236,8 @@ void idPhysics_Parametric_RestorePState( idRestoreGame *savefile, parametricPSta
 	savefile->ReadVec3( linearBaseSpeed );
 	savefile->ReadVec3( linearSpeed );
 
-	state.linearExtrapolation.Init( startTime, duration, linearStartValue, linearBaseSpeed, linearSpeed, etype );
+	state.linearExtrapolation.Init( startTime, duration, linearStartValue,
+		linearBaseSpeed, linearSpeed, etype );
 
 	savefile->ReadInt( (int &)etype );
 	savefile->ReadFloat( startTime );
@@ -232,7 +246,8 @@ void idPhysics_Parametric_RestorePState( idRestoreGame *savefile, parametricPSta
 	savefile->ReadAngles( angularBaseSpeed );
 	savefile->ReadAngles( angularSpeed );
 
-	state.angularExtrapolation.Init( startTime, duration, angularStartValue, angularBaseSpeed, angularSpeed, etype );
+	state.angularExtrapolation.Init( startTime, duration, angularStartValue,
+		angularBaseSpeed, angularSpeed, etype );
 
 	savefile->ReadFloat( startTime );
 	savefile->ReadFloat( accelTime );
@@ -241,7 +256,8 @@ void idPhysics_Parametric_RestorePState( idRestoreGame *savefile, parametricPSta
 	savefile->ReadVec3( startPos );
 	savefile->ReadVec3( endPos );
 
-	state.linearInterpolation.Init( startTime, accelTime, decelTime, duration, startPos, endPos );
+	state.linearInterpolation.Init(
+		startTime, accelTime, decelTime, duration, startPos, endPos );
 
 	savefile->ReadFloat( startTime );
 	savefile->ReadFloat( accelTime );
@@ -250,7 +266,8 @@ void idPhysics_Parametric_RestorePState( idRestoreGame *savefile, parametricPSta
 	savefile->ReadAngles( startAng );
 	savefile->ReadAngles( endAng );
 
-	state.angularInterpolation.Init( startTime, accelTime, decelTime, duration, startAng, endAng );
+	state.angularInterpolation.Init(
+		startTime, accelTime, decelTime, duration, startAng, endAng );
 
 	// spline is handled by owner
 
@@ -261,7 +278,8 @@ void idPhysics_Parametric_RestorePState( idRestoreGame *savefile, parametricPSta
 	savefile->ReadFloat( startValue );
 	savefile->ReadFloat( endValue );
 
-	state.splineInterpolate.Init( startTime, accelTime, decelTime, duration, startValue, endValue );
+	state.splineInterpolate.Init(
+		startTime, accelTime, decelTime, duration, startValue, endValue );
 }
 
 /*
@@ -270,7 +288,6 @@ idPhysics_Parametric::Save
 ================
 */
 void idPhysics_Parametric::Save( idSaveGame *savefile ) const {
-
 	idPhysics_Parametric_SavePState( savefile, current );
 	idPhysics_Parametric_SavePState( savefile, saved );
 
@@ -291,7 +308,6 @@ idPhysics_Parametric::Restore
 ================
 */
 void idPhysics_Parametric::Restore( idRestoreGame *savefile ) {
-
 	idPhysics_Parametric_RestorePState( savefile, current );
 	idPhysics_Parametric_RestorePState( savefile, saved );
 
@@ -331,9 +347,12 @@ bool idPhysics_Parametric::IsPusher( void ) const {
 idPhysics_Parametric::SetLinearExtrapolation
 ================
 */
-void idPhysics_Parametric::SetLinearExtrapolation( extrapolation_t type, int time, int duration, const idVec3 &base, const idVec3 &speed, const idVec3 &baseSpeed ) {
+void idPhysics_Parametric::SetLinearExtrapolation( extrapolation_t type,
+	int time, int duration, const idVec3 &base, const idVec3 &speed,
+	const idVec3 &baseSpeed ) {
 	current.time = gameLocal.time;
-	current.linearExtrapolation.Init( time, duration, base, baseSpeed, speed, type );
+	current.linearExtrapolation.Init(
+		time, duration, base, baseSpeed, speed, type );
 	current.localOrigin = base;
 	Activate();
 }
@@ -343,9 +362,12 @@ void idPhysics_Parametric::SetLinearExtrapolation( extrapolation_t type, int tim
 idPhysics_Parametric::SetAngularExtrapolation
 ================
 */
-void idPhysics_Parametric::SetAngularExtrapolation( extrapolation_t type, int time, int duration, const idAngles &base, const idAngles &speed, const idAngles &baseSpeed ) {
+void idPhysics_Parametric::SetAngularExtrapolation( extrapolation_t type,
+	int time, int duration, const idAngles &base, const idAngles &speed,
+	const idAngles &baseSpeed ) {
 	current.time = gameLocal.time;
-	current.angularExtrapolation.Init( time, duration, base, baseSpeed, speed, type );
+	current.angularExtrapolation.Init(
+		time, duration, base, baseSpeed, speed, type );
 	current.localAngles = base;
 	Activate();
 }
@@ -364,7 +386,8 @@ extrapolation_t idPhysics_Parametric::GetLinearExtrapolationType( void ) const {
 idPhysics_Parametric::GetAngularExtrapolationType
 ================
 */
-extrapolation_t idPhysics_Parametric::GetAngularExtrapolationType( void ) const {
+extrapolation_t idPhysics_Parametric::GetAngularExtrapolationType(
+	void ) const {
 	return current.angularExtrapolation.GetExtrapolationType();
 }
 
@@ -373,9 +396,12 @@ extrapolation_t idPhysics_Parametric::GetAngularExtrapolationType( void ) const 
 idPhysics_Parametric::SetLinearInterpolation
 ================
 */
-void idPhysics_Parametric::SetLinearInterpolation( int time, int accelTime, int decelTime, int duration, const idVec3 &startPos, const idVec3 &endPos ) {
+void idPhysics_Parametric::SetLinearInterpolation( int time, int accelTime,
+	int decelTime, int duration, const idVec3 &startPos,
+	const idVec3 &endPos ) {
 	current.time = gameLocal.time;
-	current.linearInterpolation.Init( time, accelTime, decelTime, duration, startPos, endPos );
+	current.linearInterpolation.Init(
+		time, accelTime, decelTime, duration, startPos, endPos );
 	current.localOrigin = startPos;
 	Activate();
 }
@@ -385,9 +411,12 @@ void idPhysics_Parametric::SetLinearInterpolation( int time, int accelTime, int 
 idPhysics_Parametric::SetAngularInterpolation
 ================
 */
-void idPhysics_Parametric::SetAngularInterpolation( int time, int accelTime, int decelTime, int duration, const idAngles &startAng, const idAngles &endAng ) {
+void idPhysics_Parametric::SetAngularInterpolation( int time, int accelTime,
+	int decelTime, int duration, const idAngles &startAng,
+	const idAngles &endAng ) {
 	current.time = gameLocal.time;
-	current.angularInterpolation.Init( time, accelTime, decelTime, duration, startAng, endAng );
+	current.angularInterpolation.Init(
+		time, accelTime, decelTime, duration, startAng, endAng );
 	current.localAngles = startAng;
 	Activate();
 }
@@ -397,7 +426,8 @@ void idPhysics_Parametric::SetAngularInterpolation( int time, int accelTime, int
 idPhysics_Parametric::SetSpline
 ================
 */
-void idPhysics_Parametric::SetSpline( idCurve_Spline<idVec3> *spline, int accelTime, int decelTime, bool useSplineAngles ) {
+void idPhysics_Parametric::SetSpline( idCurve_Spline<idVec3> *spline,
+	int accelTime, int decelTime, bool useSplineAngles ) {
 	if ( current.spline != NULL ) {
 		delete current.spline;
 		current.spline = NULL;
@@ -405,9 +435,11 @@ void idPhysics_Parametric::SetSpline( idCurve_Spline<idVec3> *spline, int accelT
 	current.spline = spline;
 	if ( current.spline != NULL ) {
 		float startTime = current.spline->GetTime( 0 );
-		float endTime = current.spline->GetTime( current.spline->GetNumValues() - 1 );
+		float endTime =
+			current.spline->GetTime( current.spline->GetNumValues() - 1 );
 		float length = current.spline->GetLengthForTime( endTime );
-		current.splineInterpolate.Init( startTime, accelTime, decelTime, endTime - startTime, 0.0f, length );
+		current.splineInterpolate.Init( startTime, accelTime, decelTime,
+			endTime - startTime, 0.0f, length );
 	}
 	current.useSplineAngles = useSplineAngles;
 	Activate();
@@ -472,8 +504,8 @@ void idPhysics_Parametric::GetLocalAngles( idAngles &curAngles ) const {
 idPhysics_Parametric::SetClipModel
 ================
 */
-void idPhysics_Parametric::SetClipModel( idClipModel *model, float density, int id, bool freeOld ) {
-
+void idPhysics_Parametric::SetClipModel(
+	idClipModel *model, float density, int id, bool freeOld ) {
 	assert( self );
 	assert( model );
 
@@ -507,8 +539,7 @@ int idPhysics_Parametric::GetNumClipModels( void ) const {
 idPhysics_Parametric::SetMass
 ================
 */
-void idPhysics_Parametric::SetMass( float mass, int id ) {
-}
+void idPhysics_Parametric::SetMass( float mass, int id ) {}
 
 /*
 ================
@@ -572,9 +603,9 @@ idPhysics_Parametric::Evaluate
 ================
 */
 bool idPhysics_Parametric::Evaluate( int timeStepMSec, int endTimeMSec ) {
-	idVec3 oldLocalOrigin, oldOrigin, masterOrigin;
+	idVec3   oldLocalOrigin, oldOrigin, masterOrigin;
 	idAngles oldLocalAngles, oldAngles;
-	idMat3 oldAxis, masterAxis;
+	idMat3   oldAxis, masterAxis;
 
 	isBlocked = false;
 	oldLocalOrigin = current.localOrigin;
@@ -591,18 +622,23 @@ bool idPhysics_Parametric::Evaluate( int timeStepMSec, int endTimeMSec ) {
 		float t = current.spline->GetTimeForLength( length, 0.01f );
 		current.localOrigin = current.spline->GetCurrentValue( t );
 		if ( current.useSplineAngles ) {
-			current.localAngles = current.spline->GetCurrentFirstDerivative( t ).ToAngles();
+			current.localAngles =
+				current.spline->GetCurrentFirstDerivative( t ).ToAngles();
 		}
 	} else if ( current.linearInterpolation.GetDuration() != 0 ) {
-		current.localOrigin += current.linearInterpolation.GetCurrentValue( endTimeMSec );
+		current.localOrigin +=
+			current.linearInterpolation.GetCurrentValue( endTimeMSec );
 	} else {
-		current.localOrigin += current.linearExtrapolation.GetCurrentValue( endTimeMSec );
+		current.localOrigin +=
+			current.linearExtrapolation.GetCurrentValue( endTimeMSec );
 	}
 
 	if ( current.angularInterpolation.GetDuration() != 0 ) {
-		current.localAngles += current.angularInterpolation.GetCurrentValue( endTimeMSec );
+		current.localAngles +=
+			current.angularInterpolation.GetCurrentValue( endTimeMSec );
 	} else {
-		current.localAngles += current.angularExtrapolation.GetCurrentValue( endTimeMSec );
+		current.localAngles +=
+			current.angularExtrapolation.GetCurrentValue( endTimeMSec );
 	}
 
 	current.localAngles.Normalize360();
@@ -618,15 +654,14 @@ bool idPhysics_Parametric::Evaluate( int timeStepMSec, int endTimeMSec ) {
 				current.axis *= masterAxis;
 				current.angles = current.axis.ToAngles();
 			}
-		}
-		else {
+		} else {
 			current.origin += masterOrigin;
 		}
 	}
 
 	if ( isPusher ) {
-
-		gameLocal.push.ClipPush( pushResults, self, pushFlags, oldOrigin, oldAxis, current.origin, current.axis );
+		gameLocal.push.ClipPush( pushResults, self, pushFlags, oldOrigin,
+			oldAxis, current.origin, current.axis );
 		if ( pushResults.fraction < 1.0f ) {
 			clipModel->Link( gameLocal.clip, self, 0, oldOrigin, oldAxis );
 			current.localOrigin = oldLocalOrigin;
@@ -642,7 +677,8 @@ bool idPhysics_Parametric::Evaluate( int timeStepMSec, int endTimeMSec ) {
 	}
 
 	if ( clipModel ) {
-		clipModel->Link( gameLocal.clip, self, 0, current.origin, current.axis );
+		clipModel->Link(
+			gameLocal.clip, self, 0, current.origin, current.axis );
 	}
 
 	current.time = endTimeMSec;
@@ -663,14 +699,20 @@ void idPhysics_Parametric::UpdateTime( int endTimeMSec ) {
 	int timeLeap = endTimeMSec - current.time;
 
 	current.time = endTimeMSec;
-	// move the trajectory start times to sync the trajectory with the current endTime
-	current.linearExtrapolation.SetStartTime( current.linearExtrapolation.GetStartTime() + timeLeap );
-	current.angularExtrapolation.SetStartTime( current.angularExtrapolation.GetStartTime() + timeLeap );
-	current.linearInterpolation.SetStartTime( current.linearInterpolation.GetStartTime() + timeLeap );
-	current.angularInterpolation.SetStartTime( current.angularInterpolation.GetStartTime() + timeLeap );
+	// move the trajectory start times to sync the trajectory with the current
+	// endTime
+	current.linearExtrapolation.SetStartTime(
+		current.linearExtrapolation.GetStartTime() + timeLeap );
+	current.angularExtrapolation.SetStartTime(
+		current.angularExtrapolation.GetStartTime() + timeLeap );
+	current.linearInterpolation.SetStartTime(
+		current.linearInterpolation.GetStartTime() + timeLeap );
+	current.angularInterpolation.SetStartTime(
+		current.angularInterpolation.GetStartTime() + timeLeap );
 	if ( current.spline != NULL ) {
 		current.spline->ShiftTime( timeLeap );
-		current.splineInterpolate.SetStartTime( current.splineInterpolate.GetStartTime() + timeLeap );
+		current.splineInterpolate.SetStartTime(
+			current.splineInterpolate.GetStartTime() + timeLeap );
 	}
 }
 
@@ -725,11 +767,11 @@ idPhysics_Parametric::RestoreState
 ================
 */
 void idPhysics_Parametric::RestoreState( void ) {
-
 	current = saved;
 
 	if ( clipModel ) {
-		clipModel->Link( gameLocal.clip, self, 0, current.origin, current.axis );
+		clipModel->Link(
+			gameLocal.clip, self, 0, current.origin, current.axis );
 	}
 }
 
@@ -745,16 +787,17 @@ void idPhysics_Parametric::SetOrigin( const idVec3 &newOrigin, int id ) {
 	current.linearExtrapolation.SetStartValue( newOrigin );
 	current.linearInterpolation.SetStartValue( newOrigin );
 
-	current.localOrigin = current.linearExtrapolation.GetCurrentValue( current.time );
+	current.localOrigin =
+		current.linearExtrapolation.GetCurrentValue( current.time );
 	if ( hasMaster ) {
 		self->GetMasterPosition( masterOrigin, masterAxis );
 		current.origin = masterOrigin + current.localOrigin * masterAxis;
-	}
-	else {
+	} else {
 		current.origin = current.localOrigin;
 	}
 	if ( clipModel ) {
-		clipModel->Link( gameLocal.clip, self, 0, current.origin, current.axis );
+		clipModel->Link(
+			gameLocal.clip, self, 0, current.origin, current.axis );
 	}
 	Activate();
 }
@@ -773,18 +816,19 @@ void idPhysics_Parametric::SetAxis( const idMat3 &newAxis, int id ) {
 	current.angularExtrapolation.SetStartValue( current.localAngles );
 	current.angularInterpolation.SetStartValue( current.localAngles );
 
-	current.localAngles = current.angularExtrapolation.GetCurrentValue( current.time );
+	current.localAngles =
+		current.angularExtrapolation.GetCurrentValue( current.time );
 	if ( hasMaster && isOrientated ) {
 		self->GetMasterPosition( masterOrigin, masterAxis );
 		current.axis = current.localAngles.ToMat3() * masterAxis;
 		current.angles = current.axis.ToAngles();
-	}
-	else {
+	} else {
 		current.axis = current.localAngles.ToMat3();
 		current.angles = current.localAngles;
 	}
 	if ( clipModel ) {
-		clipModel->Link( gameLocal.clip, self, 0, current.origin, current.axis );
+		clipModel->Link(
+			gameLocal.clip, self, 0, current.origin, current.axis );
 	}
 	Activate();
 }
@@ -794,16 +838,14 @@ void idPhysics_Parametric::SetAxis( const idMat3 &newAxis, int id ) {
 idPhysics_Parametric::Move
 ================
 */
-void idPhysics_Parametric::Translate( const idVec3 &translation, int id ) {
-}
+void idPhysics_Parametric::Translate( const idVec3 &translation, int id ) {}
 
 /*
 ================
 idPhysics_Parametric::Rotate
 ================
 */
-void idPhysics_Parametric::Rotate( const idRotation &rotation, int id ) {
-}
+void idPhysics_Parametric::Rotate( const idRotation &rotation, int id ) {}
 
 /*
 ================
@@ -837,8 +879,11 @@ void idPhysics_Parametric::GetAngles( idAngles &curAngles ) const {
 idPhysics_Parametric::SetLinearVelocity
 ================
 */
-void idPhysics_Parametric::SetLinearVelocity( const idVec3 &newLinearVelocity, int id ) {
-	SetLinearExtrapolation( extrapolation_t(EXTRAPOLATION_LINEAR|EXTRAPOLATION_NOSTOP), gameLocal.time, 0, current.origin, newLinearVelocity, vec3_origin );
+void idPhysics_Parametric::SetLinearVelocity(
+	const idVec3 &newLinearVelocity, int id ) {
+	SetLinearExtrapolation(
+		extrapolation_t( EXTRAPOLATION_LINEAR | EXTRAPOLATION_NOSTOP ),
+		gameLocal.time, 0, current.origin, newLinearVelocity, vec3_origin );
 	current.linearInterpolation.Init( 0, 0, 0, 0, vec3_zero, vec3_zero );
 	Activate();
 }
@@ -848,16 +893,19 @@ void idPhysics_Parametric::SetLinearVelocity( const idVec3 &newLinearVelocity, i
 idPhysics_Parametric::SetAngularVelocity
 ================
 */
-void idPhysics_Parametric::SetAngularVelocity( const idVec3 &newAngularVelocity, int id ) {
+void idPhysics_Parametric::SetAngularVelocity(
+	const idVec3 &newAngularVelocity, int id ) {
 	idRotation rotation;
-	idVec3 vec;
-	float angle;
+	idVec3     vec;
+	float      angle;
 
 	vec = newAngularVelocity;
 	angle = vec.Normalize();
-	rotation.Set( vec3_origin, vec, (float) RAD2DEG( angle ) );
+	rotation.Set( vec3_origin, vec, (float)RAD2DEG( angle ) );
 
-	SetAngularExtrapolation( extrapolation_t(EXTRAPOLATION_LINEAR|EXTRAPOLATION_NOSTOP), gameLocal.time, 0, current.angles, rotation.ToAngles(), ang_zero );
+	SetAngularExtrapolation(
+		extrapolation_t( EXTRAPOLATION_LINEAR | EXTRAPOLATION_NOSTOP ),
+		gameLocal.time, 0, current.angles, rotation.ToAngles(), ang_zero );
 	current.angularInterpolation.Init( 0, 0, 0, 0, ang_zero, ang_zero );
 	Activate();
 }
@@ -870,7 +918,8 @@ idPhysics_Parametric::GetLinearVelocity
 const idVec3 &idPhysics_Parametric::GetLinearVelocity( int id ) const {
 	static idVec3 curLinearVelocity;
 
-	curLinearVelocity = current.linearExtrapolation.GetCurrentSpeed( gameLocal.time );
+	curLinearVelocity =
+		current.linearExtrapolation.GetCurrentSpeed( gameLocal.time );
 	return curLinearVelocity;
 }
 
@@ -881,7 +930,7 @@ idPhysics_Parametric::GetAngularVelocity
 */
 const idVec3 &idPhysics_Parametric::GetAngularVelocity( int id ) const {
 	static idVec3 curAngularVelocity;
-	idAngles angles;
+	idAngles      angles;
 
 	angles = current.angularExtrapolation.GetCurrentSpeed( gameLocal.time );
 	curAngularVelocity = angles.ToAngularVelocity();
@@ -928,7 +977,8 @@ idPhysics_Parametric::LinkClip
 */
 void idPhysics_Parametric::LinkClip( void ) {
 	if ( clipModel ) {
-		clipModel->Link( gameLocal.clip, self, 0, current.origin, current.axis );
+		clipModel->Link(
+			gameLocal.clip, self, 0, current.origin, current.axis );
 	}
 }
 
@@ -948,7 +998,7 @@ idPhysics_Parametric::GetBlockingEntity
 */
 idEntity *idPhysics_Parametric::GetBlockingEntity( void ) const {
 	if ( isBlocked ) {
-		return gameLocal.entities[ pushResults.c.entityNum ];
+		return gameLocal.entities[pushResults.c.entityNum];
 	}
 	return NULL;
 }
@@ -958,20 +1008,21 @@ idEntity *idPhysics_Parametric::GetBlockingEntity( void ) const {
 idPhysics_Parametric::SetMaster
 ================
 */
-void idPhysics_Parametric::SetMaster( idEntity *master, const bool orientated ) {
+void idPhysics_Parametric::SetMaster(
+	idEntity *master, const bool orientated ) {
 	idVec3 masterOrigin;
 	idMat3 masterAxis;
 
 	if ( master ) {
 		if ( !hasMaster ) {
-
 			// transform from world space to master space
 			self->GetMasterPosition( masterOrigin, masterAxis );
-			current.localOrigin = ( current.origin - masterOrigin ) * masterAxis.Transpose();
+			current.localOrigin =
+				( current.origin - masterOrigin ) * masterAxis.Transpose();
 			if ( orientated ) {
-				current.localAngles = ( current.axis * masterAxis.Transpose() ).ToAngles();
-			}
-			else {
+				current.localAngles =
+					( current.axis * masterAxis.Transpose() ).ToAngles();
+			} else {
 				current.localAngles = current.axis.ToAngles();
 			}
 
@@ -980,14 +1031,15 @@ void idPhysics_Parametric::SetMaster( idEntity *master, const bool orientated ) 
 			hasMaster = true;
 			isOrientated = orientated;
 		}
-	}
-	else {
+	} else {
 		if ( hasMaster ) {
 			// transform from master space to world space
 			current.localOrigin = current.origin;
 			current.localAngles = current.angles;
-			SetLinearExtrapolation( EXTRAPOLATION_NONE, 0, 0, current.origin, vec3_origin, vec3_origin );
-			SetAngularExtrapolation( EXTRAPOLATION_NONE, 0, 0, current.angles, ang_zero, ang_zero );
+			SetLinearExtrapolation( EXTRAPOLATION_NONE, 0, 0, current.origin,
+				vec3_origin, vec3_origin );
+			SetAngularExtrapolation(
+				EXTRAPOLATION_NONE, 0, 0, current.angles, ang_zero, ang_zero );
 			hasMaster = false;
 		}
 	}
@@ -1000,8 +1052,10 @@ idPhysics_Parametric::GetLinearEndTime
 */
 int idPhysics_Parametric::GetLinearEndTime( void ) const {
 	if ( current.spline != NULL ) {
-		if ( current.spline->GetBoundaryType() != idCurve_Spline<idVec3>::BT_CLOSED ) {
-			return current.spline->GetTime( current.spline->GetNumValues() - 1 );
+		if ( current.spline->GetBoundaryType()
+			!= idCurve_Spline<idVec3>::BT_CLOSED ) {
+			return current.spline->GetTime(
+				current.spline->GetNumValues() - 1 );
 		} else {
 			return 0;
 		}
@@ -1062,9 +1116,12 @@ void idPhysics_Parametric::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteBits( current.angularExtrapolation.GetExtrapolationType(), 8 );
 	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetStartTime() );
 	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetDuration() );
-	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetStartValue()[0] );
-	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetStartValue()[1] );
-	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetStartValue()[2] );
+	msg.WriteDeltaFloat(
+		0.0f, current.angularExtrapolation.GetStartValue()[0] );
+	msg.WriteDeltaFloat(
+		0.0f, current.angularExtrapolation.GetStartValue()[1] );
+	msg.WriteDeltaFloat(
+		0.0f, current.angularExtrapolation.GetStartValue()[2] );
 	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetSpeed()[0] );
 	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetSpeed()[1] );
 	msg.WriteDeltaFloat( 0.0f, current.angularExtrapolation.GetSpeed()[2] );
@@ -1087,9 +1144,12 @@ void idPhysics_Parametric::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetAcceleration() );
 	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetDeceleration() );
 	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetDuration() );
-	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetStartValue()[0] );
-	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetStartValue()[1] );
-	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetStartValue()[2] );
+	msg.WriteDeltaFloat(
+		0.0f, current.angularInterpolation.GetStartValue()[0] );
+	msg.WriteDeltaFloat(
+		0.0f, current.angularInterpolation.GetStartValue()[1] );
+	msg.WriteDeltaFloat(
+		0.0f, current.angularInterpolation.GetStartValue()[2] );
 	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetEndValue()[0] );
 	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetEndValue()[1] );
 	msg.WriteDeltaFloat( 0.0f, current.angularInterpolation.GetEndValue()[2] );
@@ -1102,9 +1162,10 @@ idPhysics_Parametric::ReadFromSnapshot
 */
 void idPhysics_Parametric::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	extrapolation_t linearType, angularType;
-	float startTime, duration, accelTime, decelTime;
-	idVec3 linearStartValue, linearSpeed, linearBaseSpeed, startPos, endPos;
-	idAngles angularStartValue, angularSpeed, angularBaseSpeed, startAng, endAng;
+	float           startTime, duration, accelTime, decelTime;
+	idVec3   linearStartValue, linearSpeed, linearBaseSpeed, startPos, endPos;
+	idAngles angularStartValue, angularSpeed, angularBaseSpeed, startAng,
+		endAng;
 
 	current.time = msg.ReadLong();
 	current.atRest = msg.ReadLong();
@@ -1121,7 +1182,7 @@ void idPhysics_Parametric::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	current.localAngles[1] = msg.ReadDeltaFloat( current.angles[1] );
 	current.localAngles[2] = msg.ReadDeltaFloat( current.angles[2] );
 
-	linearType = (extrapolation_t) msg.ReadBits( 8 );
+	linearType = (extrapolation_t)msg.ReadBits( 8 );
 	startTime = msg.ReadDeltaFloat( 0.0f );
 	duration = msg.ReadDeltaFloat( 0.0f );
 	linearStartValue[0] = msg.ReadDeltaFloat( 0.0f );
@@ -1133,9 +1194,10 @@ void idPhysics_Parametric::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	linearBaseSpeed[0] = msg.ReadDeltaFloat( 0.0f );
 	linearBaseSpeed[1] = msg.ReadDeltaFloat( 0.0f );
 	linearBaseSpeed[2] = msg.ReadDeltaFloat( 0.0f );
-	current.linearExtrapolation.Init( startTime, duration, linearStartValue, linearBaseSpeed, linearSpeed, linearType );
+	current.linearExtrapolation.Init( startTime, duration, linearStartValue,
+		linearBaseSpeed, linearSpeed, linearType );
 
-	angularType = (extrapolation_t) msg.ReadBits( 8 );
+	angularType = (extrapolation_t)msg.ReadBits( 8 );
 	startTime = msg.ReadDeltaFloat( 0.0f );
 	duration = msg.ReadDeltaFloat( 0.0f );
 	angularStartValue[0] = msg.ReadDeltaFloat( 0.0f );
@@ -1147,7 +1209,8 @@ void idPhysics_Parametric::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	angularBaseSpeed[0] = msg.ReadDeltaFloat( 0.0f );
 	angularBaseSpeed[1] = msg.ReadDeltaFloat( 0.0f );
 	angularBaseSpeed[2] = msg.ReadDeltaFloat( 0.0f );
-	current.angularExtrapolation.Init( startTime, duration, angularStartValue, angularBaseSpeed, angularSpeed, angularType );
+	current.angularExtrapolation.Init( startTime, duration, angularStartValue,
+		angularBaseSpeed, angularSpeed, angularType );
 
 	startTime = msg.ReadDeltaFloat( 0.0f );
 	accelTime = msg.ReadDeltaFloat( 0.0f );
@@ -1159,7 +1222,8 @@ void idPhysics_Parametric::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	endPos[0] = msg.ReadDeltaFloat( 0.0f );
 	endPos[1] = msg.ReadDeltaFloat( 0.0f );
 	endPos[2] = msg.ReadDeltaFloat( 0.0f );
-	current.linearInterpolation.Init( startTime, accelTime, decelTime, duration, startPos, endPos );
+	current.linearInterpolation.Init(
+		startTime, accelTime, decelTime, duration, startPos, endPos );
 
 	startTime = msg.ReadDeltaFloat( 0.0f );
 	accelTime = msg.ReadDeltaFloat( 0.0f );
@@ -1171,11 +1235,13 @@ void idPhysics_Parametric::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	endAng[0] = msg.ReadDeltaFloat( 0.0f );
 	endAng[1] = msg.ReadDeltaFloat( 0.0f );
 	endAng[2] = msg.ReadDeltaFloat( 0.0f );
-	current.angularInterpolation.Init( startTime, accelTime, decelTime, duration, startAng, endAng );
+	current.angularInterpolation.Init(
+		startTime, accelTime, decelTime, duration, startAng, endAng );
 
 	current.axis = current.angles.ToMat3();
 
 	if ( clipModel ) {
-		clipModel->Link( gameLocal.clip, self, 0, current.origin, current.axis );
+		clipModel->Link(
+			gameLocal.clip, self, 0, current.origin, current.axis );
 	}
 }

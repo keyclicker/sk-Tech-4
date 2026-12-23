@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -39,7 +45,6 @@ If you have questions concerning this license or the applicable additional terms
 
 */
 
-
 /*
 =================
 RB_DrawElementsImmediate
@@ -49,12 +54,11 @@ This should never happen if the vertex cache is operating properly.
 =================
 */
 void RB_DrawElementsImmediate( const srfTriangles_t *tri ) {
-
 	backEnd.pc.c_drawElements++;
 	backEnd.pc.c_drawIndexes += tri->numIndexes;
 	backEnd.pc.c_drawVertexes += tri->numVerts;
 
-	if ( tri->ambientSurface != NULL  ) {
+	if ( tri->ambientSurface != NULL ) {
 		if ( tri->indexes == tri->ambientSurface->indexes ) {
 			backEnd.pc.c_drawRefIndexes += tri->numIndexes;
 		}
@@ -64,13 +68,12 @@ void RB_DrawElementsImmediate( const srfTriangles_t *tri ) {
 	}
 
 	qglBegin( GL_TRIANGLES );
-	for ( int i = 0 ; i < tri->numIndexes ; i++ ) {
-		qglTexCoord2fv( tri->verts[ tri->indexes[i] ].st.ToFloatPtr() );
-		qglVertex3fv( tri->verts[ tri->indexes[i] ].xyz.ToFloatPtr() );
+	for ( int i = 0; i < tri->numIndexes; i++ ) {
+		qglTexCoord2fv( tri->verts[tri->indexes[i]].st.ToFloatPtr() );
+		qglVertex3fv( tri->verts[tri->indexes[i]].xyz.ToFloatPtr() );
 	}
 	qglEnd();
 }
-
 
 /*
 ================
@@ -78,12 +81,11 @@ RB_DrawElementsWithCounters
 ================
 */
 void RB_DrawElementsWithCounters( const srfTriangles_t *tri ) {
-
 	backEnd.pc.c_drawElements++;
 	backEnd.pc.c_drawIndexes += tri->numIndexes;
 	backEnd.pc.c_drawVertexes += tri->numVerts;
 
-	if ( tri->ambientSurface != NULL  ) {
+	if ( tri->ambientSurface != NULL ) {
 		if ( tri->indexes == tri->ambientSurface->indexes ) {
 			backEnd.pc.c_drawRefIndexes += tri->numIndexes;
 		}
@@ -93,17 +95,15 @@ void RB_DrawElementsWithCounters( const srfTriangles_t *tri ) {
 	}
 
 	if ( tri->indexCache && r_useIndexBuffers.GetBool() ) {
-		qglDrawElements( GL_TRIANGLES, 
-						r_singleTriangle.GetBool() ? 3 : tri->numIndexes,
-						GL_INDEX_TYPE,
-						(int *)GL_BindVertexCache( tri->indexCache ) );
+		qglDrawElements( GL_TRIANGLES,
+			r_singleTriangle.GetBool() ? 3 : tri->numIndexes, GL_INDEX_TYPE,
+			(int *)GL_BindVertexCache( tri->indexCache ) );
 		backEnd.pc.c_vboIndexes += tri->numIndexes;
 	} else {
 		qglBindBufferARB( GL_ELEMENT_ARRAY_BUFFER_ARB, 0 );
-		qglDrawElements( GL_TRIANGLES, 
-						r_singleTriangle.GetBool() ? 3 : tri->numIndexes,
-						GL_INDEX_TYPE,
-						tri->indexes );
+		qglDrawElements( GL_TRIANGLES,
+			r_singleTriangle.GetBool() ? 3 : tri->numIndexes, GL_INDEX_TYPE,
+			tri->indexes );
 	}
 }
 
@@ -114,26 +114,24 @@ RB_DrawShadowElementsWithCounters
 May not use all the indexes in the surface if caps are skipped
 ================
 */
-void RB_DrawShadowElementsWithCounters( const srfTriangles_t *tri, int numIndexes ) {
+void RB_DrawShadowElementsWithCounters(
+	const srfTriangles_t *tri, int numIndexes ) {
 	backEnd.pc.c_shadowElements++;
 	backEnd.pc.c_shadowIndexes += numIndexes;
 	backEnd.pc.c_shadowVertexes += tri->numVerts;
 
 	if ( tri->indexCache && r_useIndexBuffers.GetBool() ) {
-		qglDrawElements( GL_TRIANGLES, 
-						r_singleTriangle.GetBool() ? 3 : numIndexes,
-						GL_INDEX_TYPE,
-						(int *)GL_BindVertexCache( tri->indexCache ) );
+		qglDrawElements( GL_TRIANGLES,
+			r_singleTriangle.GetBool() ? 3 : numIndexes, GL_INDEX_TYPE,
+			(int *)GL_BindVertexCache( tri->indexCache ) );
 		backEnd.pc.c_vboIndexes += numIndexes;
 	} else {
 		qglBindBufferARB( GL_ELEMENT_ARRAY_BUFFER_ARB, 0 );
-		qglDrawElements( GL_TRIANGLES, 
-						r_singleTriangle.GetBool() ? 3 : numIndexes,
-						GL_INDEX_TYPE,
-						tri->indexes );
+		qglDrawElements( GL_TRIANGLES,
+			r_singleTriangle.GetBool() ? 3 : numIndexes, GL_INDEX_TYPE,
+			tri->indexes );
 	}
 }
-
 
 /*
 ===============
@@ -148,10 +146,10 @@ void RB_RenderTriangleSurface( const srfTriangles_t *tri ) {
 		return;
 	}
 
-
 	idDrawVert *ac = (idDrawVert *)GL_BindVertexCache( tri->ambientCache );
 	qglVertexPointer( 3, GL_FLOAT, sizeof( idDrawVert ), ac->xyz.ToFloatPtr() );
-	qglTexCoordPointer( 2, GL_FLOAT, sizeof( idDrawVert ), ac->st.ToFloatPtr() );
+	qglTexCoordPointer(
+		2, GL_FLOAT, sizeof( idDrawVert ), ac->st.ToFloatPtr() );
 
 	RB_DrawElementsWithCounters( tri );
 }
@@ -174,15 +172,15 @@ RB_EnterWeaponDepthHack
 void RB_EnterWeaponDepthHack() {
 	qglDepthRange( 0, 0.5 );
 
-	float	matrix[16];
+	float matrix[16];
 
 	memcpy( matrix, backEnd.viewDef->projectionMatrix, sizeof( matrix ) );
 
 	matrix[14] *= 0.25;
 
-	qglMatrixMode(GL_PROJECTION);
+	qglMatrixMode( GL_PROJECTION );
 	qglLoadMatrixf( matrix );
-	qglMatrixMode(GL_MODELVIEW);
+	qglMatrixMode( GL_MODELVIEW );
 }
 
 /*
@@ -193,15 +191,15 @@ RB_EnterModelDepthHack
 void RB_EnterModelDepthHack( float depth ) {
 	qglDepthRange( 0.0f, 1.0f );
 
-	float	matrix[16];
+	float matrix[16];
 
 	memcpy( matrix, backEnd.viewDef->projectionMatrix, sizeof( matrix ) );
 
 	matrix[14] -= depth;
 
-	qglMatrixMode(GL_PROJECTION);
+	qglMatrixMode( GL_PROJECTION );
 	qglLoadMatrixf( matrix );
-	qglMatrixMode(GL_MODELVIEW);
+	qglMatrixMode( GL_MODELVIEW );
 }
 
 /*
@@ -212,9 +210,9 @@ RB_LeaveDepthHack
 void RB_LeaveDepthHack() {
 	qglDepthRange( 0, 1 );
 
-	qglMatrixMode(GL_PROJECTION);
+	qglMatrixMode( GL_PROJECTION );
 	qglLoadMatrixf( backEnd.viewDef->projectionMatrix );
-	qglMatrixMode(GL_MODELVIEW);
+	qglMatrixMode( GL_MODELVIEW );
 }
 
 /*
@@ -227,14 +225,14 @@ matrix will already have been loaded, and backEnd.currentSpace will
 be updated after the triangle function completes.
 ====================
 */
-void RB_RenderDrawSurfListWithFunction( drawSurf_t **drawSurfs, int numDrawSurfs, 
-											  void (*triFunc_)( const drawSurf_t *) ) {
-	int				i;
-	const drawSurf_t		*drawSurf;
+void RB_RenderDrawSurfListWithFunction( drawSurf_t **drawSurfs,
+	int numDrawSurfs, void ( *triFunc_ )( const drawSurf_t * ) ) {
+	int               i;
+	const drawSurf_t *drawSurf;
 
 	backEnd.currentSpace = NULL;
 
-	for (i = 0  ; i < numDrawSurfs ; i++ ) {
+	for ( i = 0; i < numDrawSurfs; i++ ) {
 		drawSurf = drawSurfs[i];
 
 		// change the matrix if needed
@@ -251,9 +249,11 @@ void RB_RenderDrawSurfListWithFunction( drawSurf_t **drawSurfs, int numDrawSurfs
 		}
 
 		// change the scissor if needed
-		if ( r_useScissor.GetBool() && !backEnd.currentScissor.Equals( drawSurf->scissorRect ) ) {
+		if ( r_useScissor.GetBool()
+			&& !backEnd.currentScissor.Equals( drawSurf->scissorRect ) ) {
 			backEnd.currentScissor = drawSurf->scissorRect;
-			qglScissor( backEnd.viewDef->viewport.x1 + backEnd.currentScissor.x1, 
+			qglScissor(
+				backEnd.viewDef->viewport.x1 + backEnd.currentScissor.x1,
 				backEnd.viewDef->viewport.y1 + backEnd.currentScissor.y1,
 				backEnd.currentScissor.x2 + 1 - backEnd.currentScissor.x1,
 				backEnd.currentScissor.y2 + 1 - backEnd.currentScissor.y1 );
@@ -262,7 +262,8 @@ void RB_RenderDrawSurfListWithFunction( drawSurf_t **drawSurfs, int numDrawSurfs
 		// render it
 		triFunc_( drawSurf );
 
-		if ( drawSurf->space->weaponDepthHack || drawSurf->space->modelDepthHack != 0.0f ) {
+		if ( drawSurf->space->weaponDepthHack
+			|| drawSurf->space->modelDepthHack != 0.0f ) {
 			RB_LeaveDepthHack();
 		}
 
@@ -275,13 +276,13 @@ void RB_RenderDrawSurfListWithFunction( drawSurf_t **drawSurfs, int numDrawSurfs
 RB_RenderDrawSurfChainWithFunction
 ======================
 */
-void RB_RenderDrawSurfChainWithFunction( const drawSurf_t *drawSurfs, 
-										void (*triFunc_)( const drawSurf_t *) ) {
-	const drawSurf_t		*drawSurf;
+void RB_RenderDrawSurfChainWithFunction(
+	const drawSurf_t *drawSurfs, void ( *triFunc_ )( const drawSurf_t * ) ) {
+	const drawSurf_t *drawSurf;
 
 	backEnd.currentSpace = NULL;
 
-	for ( drawSurf = drawSurfs ; drawSurf ; drawSurf = drawSurf->nextOnLight ) {
+	for ( drawSurf = drawSurfs; drawSurf; drawSurf = drawSurf->nextOnLight ) {
 		// change the matrix if needed
 		if ( drawSurf->space != backEnd.currentSpace ) {
 			qglLoadMatrixf( drawSurf->space->modelViewMatrix );
@@ -296,9 +297,11 @@ void RB_RenderDrawSurfChainWithFunction( const drawSurf_t *drawSurfs,
 		}
 
 		// change the scissor if needed
-		if ( r_useScissor.GetBool() && !backEnd.currentScissor.Equals( drawSurf->scissorRect ) ) {
+		if ( r_useScissor.GetBool()
+			&& !backEnd.currentScissor.Equals( drawSurf->scissorRect ) ) {
 			backEnd.currentScissor = drawSurf->scissorRect;
-			qglScissor( backEnd.viewDef->viewport.x1 + backEnd.currentScissor.x1, 
+			qglScissor(
+				backEnd.viewDef->viewport.x1 + backEnd.currentScissor.x1,
 				backEnd.viewDef->viewport.y1 + backEnd.currentScissor.y1,
 				backEnd.currentScissor.x2 + 1 - backEnd.currentScissor.x1,
 				backEnd.currentScissor.y2 + 1 - backEnd.currentScissor.y1 );
@@ -307,7 +310,8 @@ void RB_RenderDrawSurfChainWithFunction( const drawSurf_t *drawSurfs,
 		// render it
 		triFunc_( drawSurf );
 
-		if ( drawSurf->space->weaponDepthHack || drawSurf->space->modelDepthHack != 0.0f ) {
+		if ( drawSurf->space->weaponDepthHack
+			|| drawSurf->space->modelDepthHack != 0.0f ) {
 			RB_LeaveDepthHack();
 		}
 
@@ -320,8 +324,9 @@ void RB_RenderDrawSurfChainWithFunction( const drawSurf_t *drawSurfs,
 RB_LoadShaderTextureMatrix
 ======================
 */
-void RB_LoadShaderTextureMatrix( const float *shaderRegisters, const textureStage_t *texture ) {
-	float	matrix[16];
+void RB_LoadShaderTextureMatrix(
+	const float *shaderRegisters, const textureStage_t *texture ) {
+	float matrix[16];
 
 	RB_GetShaderTextureMatrix( shaderRegisters, texture, matrix );
 	qglMatrixMode( GL_TEXTURE );
@@ -336,29 +341,34 @@ RB_BindVariableStageImage
 Handles generating a cinematic frame if needed
 ======================
 */
-void RB_BindVariableStageImage( const textureStage_t *texture, const float *shaderRegisters ) {
+void RB_BindVariableStageImage(
+	const textureStage_t *texture, const float *shaderRegisters ) {
 	if ( texture->cinematic ) {
-		cinData_t	cin;
+		cinData_t cin;
 
 		if ( r_skipDynamicTextures.GetBool() ) {
 			GL_BindImage( globalImages->defaultImage );
 			return;
 		}
 
-		// offset time by shaderParm[7] (FIXME: make the time offset a parameter of the shader?)
-		// We make no attempt to optimize for multiple identical cinematics being in view, or
-		// for cinematics going at a lower framerate than the renderer.
-		cin = texture->cinematic->ImageForTime( (int)(1000 * ( backEnd.viewDef->floatTime + backEnd.viewDef->renderView.shaderParms[11] ) ) );
+		// offset time by shaderParm[7] (FIXME: make the time offset a parameter
+		// of the shader?) We make no attempt to optimize for multiple identical
+		// cinematics being in view, or for cinematics going at a lower
+		// framerate than the renderer.
+		cin = texture->cinematic->ImageForTime( (int)( 1000
+			* ( backEnd.viewDef->floatTime
+				+ backEnd.viewDef->renderView.shaderParms[11] ) ) );
 
 		if ( cin.image ) {
-			globalImages->cinematicImage->UploadScratch( cin.image, cin.imageWidth, cin.imageHeight );
+			globalImages->cinematicImage->UploadScratch(
+				cin.image, cin.imageWidth, cin.imageHeight );
 			GL_BindImage( globalImages->cinematicImage );
 		} else {
 			GL_BindImage( globalImages->blackImage );
 		}
 	} else {
-		//FIXME: see why image is invalid
-		if (texture->image) {
+		// FIXME: see why image is invalid
+		if ( texture->image ) {
 			GL_BindImage( texture->image );
 		}
 	}
@@ -369,16 +379,21 @@ void RB_BindVariableStageImage( const textureStage_t *texture, const float *shad
 RB_BindStageTexture
 ======================
 */
-void RB_BindStageTexture( const float *shaderRegisters, const textureStage_t *texture, const drawSurf_t *surf ) {
+void RB_BindStageTexture( const float *shaderRegisters,
+	const textureStage_t *texture, const drawSurf_t *surf ) {
 	// image
 	RB_BindVariableStageImage( texture, shaderRegisters );
 
 	// texgens
 	if ( texture->texgen == TG_DIFFUSE_CUBE ) {
-		qglTexCoordPointer( 3, GL_FLOAT, sizeof( idDrawVert ), ((idDrawVert *)GL_BindVertexCache( surf->geo->ambientCache ))->normal.ToFloatPtr() );
+		qglTexCoordPointer( 3, GL_FLOAT, sizeof( idDrawVert ),
+			( (idDrawVert *)GL_BindVertexCache( surf->geo->ambientCache ) )
+				->normal.ToFloatPtr() );
 	}
-	if ( texture->texgen == TG_SKYBOX_CUBE || texture->texgen == TG_WOBBLESKY_CUBE ) {
-		qglTexCoordPointer( 3, GL_FLOAT, 0, GL_BindVertexCache( surf->dynamicTexCoords ) );
+	if ( texture->texgen == TG_SKYBOX_CUBE
+		|| texture->texgen == TG_WOBBLESKY_CUBE ) {
+		qglTexCoordPointer(
+			3, GL_FLOAT, 0, GL_BindVertexCache( surf->dynamicTexCoords ) );
 	}
 	if ( texture->texgen == TG_REFLECT_CUBE ) {
 		qglEnable( GL_TEXTURE_GEN_S );
@@ -388,10 +403,12 @@ void RB_BindStageTexture( const float *shaderRegisters, const textureStage_t *te
 		qglTexGenf( GL_T, GL_TEXTURE_GEN_MODE, GL_REFLECTION_MAP_EXT );
 		qglTexGenf( GL_R, GL_TEXTURE_GEN_MODE, GL_REFLECTION_MAP_EXT );
 		qglEnableClientState( GL_NORMAL_ARRAY );
-		qglNormalPointer( GL_FLOAT, sizeof( idDrawVert ), ((idDrawVert *)GL_BindVertexCache( surf->geo->ambientCache ))->normal.ToFloatPtr() );
+		qglNormalPointer( GL_FLOAT, sizeof( idDrawVert ),
+			( (idDrawVert *)GL_BindVertexCache( surf->geo->ambientCache ) )
+				->normal.ToFloatPtr() );
 
 		qglMatrixMode( GL_TEXTURE );
-		float	mat[16];
+		float mat[16];
 
 		R_TransposeGLMatrix( backEnd.viewDef->worldSpace.modelViewMatrix, mat );
 
@@ -410,11 +427,14 @@ void RB_BindStageTexture( const float *shaderRegisters, const textureStage_t *te
 RB_FinishStageTexture
 ======================
 */
-void RB_FinishStageTexture( const textureStage_t *texture, const drawSurf_t *surf ) {
-	if ( texture->texgen == TG_DIFFUSE_CUBE || texture->texgen == TG_SKYBOX_CUBE 
+void RB_FinishStageTexture(
+	const textureStage_t *texture, const drawSurf_t *surf ) {
+	if ( texture->texgen == TG_DIFFUSE_CUBE || texture->texgen == TG_SKYBOX_CUBE
 		|| texture->texgen == TG_WOBBLESKY_CUBE ) {
-		qglTexCoordPointer( 2, GL_FLOAT, sizeof( idDrawVert ), 
-			(void *)&(((idDrawVert *)GL_BindVertexCache( surf->geo->ambientCache ))->st) );
+		qglTexCoordPointer( 2, GL_FLOAT, sizeof( idDrawVert ),
+			(void *)&(
+				( (idDrawVert *)GL_BindVertexCache( surf->geo->ambientCache ) )
+					->st ) );
 	}
 
 	if ( texture->texgen == TG_REFLECT_CUBE ) {
@@ -438,9 +458,7 @@ void RB_FinishStageTexture( const textureStage_t *texture, const drawSurf_t *sur
 	}
 }
 
-
-
-//=============================================================================================
+//============================================================================
 
 /*
 =================
@@ -450,21 +468,23 @@ Any mirrored or portaled views have already been drawn, so prepare
 to actually render the visible surfaces for this view
 =================
 */
-void RB_BeginDrawingView (void) {
+void RB_BeginDrawingView( void ) {
 	// set the modelview matrix for the viewer
-	qglMatrixMode(GL_PROJECTION);
+	qglMatrixMode( GL_PROJECTION );
 	qglLoadMatrixf( backEnd.viewDef->projectionMatrix );
-	qglMatrixMode(GL_MODELVIEW);
+	qglMatrixMode( GL_MODELVIEW );
 
 	// set the window clipping
-	qglViewport( tr.viewportOffset[0] + backEnd.viewDef->viewport.x1, 
-		tr.viewportOffset[1] + backEnd.viewDef->viewport.y1, 
+	qglViewport( tr.viewportOffset[0] + backEnd.viewDef->viewport.x1,
+		tr.viewportOffset[1] + backEnd.viewDef->viewport.y1,
 		backEnd.viewDef->viewport.x2 + 1 - backEnd.viewDef->viewport.x1,
 		backEnd.viewDef->viewport.y2 + 1 - backEnd.viewDef->viewport.y1 );
 
 	// the scissor may be smaller than the viewport for subviews
-	qglScissor( tr.viewportOffset[0] + backEnd.viewDef->viewport.x1 + backEnd.viewDef->scissor.x1, 
-		tr.viewportOffset[1] + backEnd.viewDef->viewport.y1 + backEnd.viewDef->scissor.y1, 
+	qglScissor( tr.viewportOffset[0] + backEnd.viewDef->viewport.x1
+			+ backEnd.viewDef->scissor.x1,
+		tr.viewportOffset[1] + backEnd.viewDef->viewport.y1
+			+ backEnd.viewDef->scissor.y1,
 		backEnd.viewDef->scissor.x2 + 1 - backEnd.viewDef->scissor.x1,
 		backEnd.viewDef->scissor.y2 + 1 - backEnd.viewDef->scissor.y1 );
 	backEnd.currentScissor = backEnd.viewDef->scissor;
@@ -477,7 +497,7 @@ void RB_BeginDrawingView (void) {
 		qglStencilMask( 0xff );
 		// some cards may have 7 bit stencil buffers, so don't assume this
 		// should be 128
-		qglClearStencil( 1<<(glConfig.stencilBits-1) );
+		qglClearStencil( 1 << ( glConfig.stencilBits - 1 ) );
 		qglClear( GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT );
 		qglEnable( GL_DEPTH_TEST );
 	} else {
@@ -485,9 +505,8 @@ void RB_BeginDrawingView (void) {
 		qglDisable( GL_STENCIL_TEST );
 	}
 
-	glState.faceCulling = -1;		// force face culling to set next time
+	glState.faceCulling = -1; // force face culling to set next time
 	GL_Cull( CT_FRONT_SIDED );
-
 }
 
 /*
@@ -496,12 +515,12 @@ RB_DrawView
 =============
 */
 void RB_DrawView( const void *data ) {
-	const drawSurfsCommand_t	*cmd;
+	const drawSurfsCommand_t *cmd;
 
 	cmd = (const drawSurfsCommand_t *)data;
 
 	backEnd.viewDef = cmd->viewDef;
-	
+
 	// we will need to do a new copyTexSubImage of the screen
 	// when a SS_POST_PROCESS material is used
 	backEnd.currentRenderCopied = false;

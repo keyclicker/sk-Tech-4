@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -45,7 +51,7 @@ idQuat::ToRotation
 */
 idRotation idQuat::ToRotation( void ) const {
 	idVec3 vec;
-	float angle;
+	float  angle;
 
 	vec.x = x;
 	vec.y = y;
@@ -54,7 +60,7 @@ idRotation idQuat::ToRotation( void ) const {
 	if ( angle == 0.0f ) {
 		vec.Set( 0.0f, 0.0f, 1.0f );
 	} else {
-		//vec *= (1.0f / sin( angle ));
+		// vec *= (1.0f / sin( angle ));
 		vec.Normalize();
 		vec.FixDegenerateNormal();
 		angle *= 2.0f * idMath::M_RAD2DEG;
@@ -68,11 +74,11 @@ idQuat::ToMat3
 =====================
 */
 idMat3 idQuat::ToMat3( void ) const {
-	idMat3	mat;
-	float	wx, wy, wz;
-	float	xx, yy, yz;
-	float	xy, xz, zz;
-	float	x2, y2, z2;
+	idMat3 mat;
+	float  wx, wy, wz;
+	float  xx, yy, yz;
+	float  xy, xz, zz;
+	float  x2, y2, z2;
 
 	x2 = x + x;
 	y2 = y + y;
@@ -90,17 +96,17 @@ idMat3 idQuat::ToMat3( void ) const {
 	wy = w * y2;
 	wz = w * z2;
 
-	mat[ 0 ][ 0 ] = 1.0f - ( yy + zz );
-	mat[ 0 ][ 1 ] = xy - wz;
-	mat[ 0 ][ 2 ] = xz + wy;
+	mat[0][0] = 1.0f - ( yy + zz );
+	mat[0][1] = xy - wz;
+	mat[0][2] = xz + wy;
 
-	mat[ 1 ][ 0 ] = xy + wz;
-	mat[ 1 ][ 1 ] = 1.0f - ( xx + zz );
-	mat[ 1 ][ 2 ] = yz - wx;
+	mat[1][0] = xy + wz;
+	mat[1][1] = 1.0f - ( xx + zz );
+	mat[1][2] = yz - wx;
 
-	mat[ 2 ][ 0 ] = xz - wy;
-	mat[ 2 ][ 1 ] = yz + wx;
-	mat[ 2 ][ 2 ] = 1.0f - ( xx + yy );
+	mat[2][0] = xz - wy;
+	mat[2][1] = yz + wx;
+	mat[2][2] = 1.0f - ( xx + yy );
 
 	return mat;
 }
@@ -158,8 +164,8 @@ Spherical linear interpolation between two quaternions.
 =====================
 */
 idQuat &idQuat::Slerp( const idQuat &from, const idQuat &to, float t ) {
-	idQuat	temp;
-	float	omega, cosom, sinom, scale0, scale1;
+	idQuat temp;
+	float  omega, cosom, sinom, scale0, scale1;
 
 	if ( t <= 0.0f ) {
 		*this = from;

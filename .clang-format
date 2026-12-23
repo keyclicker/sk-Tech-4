@@ -1,0 +1,85 @@
+# id's look, at 80 columns: tabs, `foo( bar )`, `if ( x ) {`, braces on the
+# same line, the star next to the name. Applied by scripts/format.py
+BasedOnStyle: LLVM
+Standard: Latest
+ColumnLimit: 80
+
+# Tabs indent, spaces align: it looks right with any width of a tab
+UseTab: AlignWithSpaces
+TabWidth: 4
+IndentWidth: 4
+ContinuationIndentWidth: 4
+ConstructorInitializerIndentWidth: 4
+AccessModifierOffset: -4
+IndentCaseLabels: true
+NamespaceIndentation: None
+
+# foo( bar ), if ( x ), but (int)x, a[i] and foo()
+SpacesInParens: Custom
+SpacesInParensOptions:
+  ExceptDoubleParentheses: false
+  InConditionalStatements: true
+  InCStyleCasts: false
+  InEmptyParentheses: false
+  Other: true
+SpaceBeforeParens: ControlStatements
+SpaceAfterTemplateKeyword: false
+SpacesInAngles: Never
+SpacesInSquareBrackets: false
+Cpp11BracedListStyle: false
+
+PointerAlignment: Right
+DerivePointerAlignment: false
+QualifierAlignment: Leave
+
+BreakBeforeBraces: Attach
+AllowShortBlocksOnASingleLine: Empty
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortEnumsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: Inline
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLambdasOnASingleLine: All
+AllowShortLoopsOnASingleLine: false
+
+# A list that does not fit has one tab more, not a column of its own
+AlignAfterOpenBracket: DontAlign
+AlignOperands: DontAlign
+BreakBeforeBinaryOperators: NonAssignment
+BreakBeforeTernaryOperators: true
+BreakConstructorInitializers: BeforeColon
+BreakInheritanceList: BeforeColon
+BreakTemplateDeclarations: Yes
+PackConstructorInitializers: NextLine
+PenaltyReturnTypeOnItsOwnLine: 1000
+
+# Columns for what reads as a table
+AlignConsecutiveDeclarations:
+  Enabled: true
+  AcrossComments: true
+  AlignFunctionDeclarations: false
+AlignConsecutiveMacros:
+  Enabled: true
+AlignConsecutiveBitFields:
+  Enabled: true
+AlignArrayOfStructures: None
+AlignEscapedNewlines: Left
+AlignTrailingComments:
+  Kind: Always
+
+# The events between these are a block
+MacroBlockBegin: '^(CLASS|ABSTRACT)_DECLARATION$'
+MacroBlockEnd: '^END_CLASS$'
+
+# The order of includes matters here
+SortIncludes: Never
+IncludeBlocks: Preserve
+SortUsingDeclarations: Never
+
+MaxEmptyLinesToKeep: 1
+KeepEmptyLines:
+  AtStartOfBlock: false
+  AtStartOfFile: false
+  AtEndOfFile: false
+InsertNewlineAtEOF: true
+LineEnding: LF
+ReflowComments: Always

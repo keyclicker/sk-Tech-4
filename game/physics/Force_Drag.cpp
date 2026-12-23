@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -40,12 +46,12 @@ idForce_Drag::idForce_Drag
 ================
 */
 idForce_Drag::idForce_Drag( void ) {
-	damping			= 0.5f;
-	dragPosition	= vec3_zero;
-	physics			= NULL;
-	id				= 0;
-	p				= vec3_zero;
-	dragPosition	= vec3_zero;
+	damping = 0.5f;
+	dragPosition = vec3_zero;
+	physics = NULL;
+	id = 0;
+	p = vec3_zero;
+	dragPosition = vec3_zero;
 }
 
 /*
@@ -53,8 +59,7 @@ idForce_Drag::idForce_Drag( void ) {
 idForce_Drag::~idForce_Drag
 ================
 */
-idForce_Drag::~idForce_Drag( void ) {
-}
+idForce_Drag::~idForce_Drag( void ) {}
 
 /*
 ================
@@ -111,10 +116,10 @@ idForce_Drag::Evaluate
 ================
 */
 void idForce_Drag::Evaluate( int time ) {
-	float l1, l2, mass;
-	idVec3 dragOrigin, dir1, dir2, velocity, centerOfMass;
-	idMat3 inertiaTensor;
-	idRotation rotation;
+	float        l1, l2, mass;
+	idVec3       dragOrigin, dir1, dir2, velocity, centerOfMass;
+	idMat3       inertiaTensor;
+	idRotation   rotation;
 	idClipModel *clipModel;
 
 	if ( !physics ) {
@@ -128,7 +133,8 @@ void idForce_Drag::Evaluate( int time ) {
 		centerOfMass.Zero();
 	}
 
-	centerOfMass = physics->GetOrigin( id ) + centerOfMass * physics->GetAxis( id );
+	centerOfMass =
+		physics->GetOrigin( id ) + centerOfMass * physics->GetAxis( id );
 	dragOrigin = physics->GetOrigin( id ) + p * physics->GetAxis( id );
 
 	dir1 = dragPosition - centerOfMass;
@@ -136,10 +142,13 @@ void idForce_Drag::Evaluate( int time ) {
 	l1 = dir1.Normalize();
 	l2 = dir2.Normalize();
 
-	rotation.Set( centerOfMass, dir2.Cross( dir1 ), RAD2DEG( idMath::ACos( dir1 * dir2 ) ) );
-	physics->SetAngularVelocity( rotation.ToAngularVelocity() / MS2SEC( USERCMD_MSEC ), id );
+	rotation.Set( centerOfMass, dir2.Cross( dir1 ),
+		RAD2DEG( idMath::ACos( dir1 * dir2 ) ) );
+	physics->SetAngularVelocity(
+		rotation.ToAngularVelocity() / MS2SEC( USERCMD_MSEC ), id );
 
-	velocity = physics->GetLinearVelocity( id ) * damping + dir1 * ( ( l1 - l2 ) * ( 1.0f - damping ) / MS2SEC( USERCMD_MSEC ) );
+	velocity = physics->GetLinearVelocity( id ) * damping
+		+ dir1 * ( ( l1 - l2 ) * ( 1.0f - damping ) / MS2SEC( USERCMD_MSEC ) );
 	physics->SetLinearVelocity( velocity, id );
 }
 

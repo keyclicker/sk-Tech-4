@@ -3,14 +3,14 @@
 #include "../Test.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Lexer and parser
+    Lexer and parser
 
-	Every text file of the game goes through these: maps, materials,
-	declarations, scripts and GUIs.
+    Every text file of the game goes through these: maps, materials,
+    declarations, scripts and GUIs.
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -21,11 +21,11 @@ All tokens with their type: s string, l literal, n number, w word,
 p punctuation
 ================
 */
-template< class source_t >
+template<class source_t>
 static idStr Tokens( source_t &source ) {
 	static const char types[] = "?slnwp";
-	idStr text;
-	idToken token;
+	idStr             text;
+	idToken           token;
 
 	while ( source.ReadToken( &token ) ) {
 		text += va( "%c:%s ", types[token.type], token.c_str() );
@@ -45,8 +45,7 @@ static idStr Preprocess( const char *text, int flags = 0 ) {
 }
 
 TEST( parser, LexerTokens ) {
-	CHECK_EQ( Lex( "a_1 'x' \"y z\" 12 { }" ),
-		"w:a_1 l:x s:y z n:12 p:{ p:}" );
+	CHECK_EQ( Lex( "a_1 'x' \"y z\" 12 { }" ), "w:a_1 l:x s:y z n:12 p:{ p:}" );
 
 	// the longest punctuation wins
 	CHECK_EQ( Lex( "a>>=b<<c->d::e...f&&!g" ),
@@ -61,7 +60,9 @@ TEST( parser, LexerTokens ) {
 	CHECK_EQ( Lex( "1E5 08" ), "n:1 w:E5 n:0 n:8" );
 
 	// other languages outside of quotes are white space
-	CHECK_EQ( Lex( "a\xc3\xa9" "b \"\xc3\xa9\"" ), "w:a w:b s:\xc3\xa9" );
+	CHECK_EQ( Lex( "a\xc3\xa9"
+				   "b \"\xc3\xa9\"" ),
+		"w:a w:b s:\xc3\xa9" );
 }
 
 TEST( parser, LexerFlags ) {
@@ -76,8 +77,9 @@ TEST( parser, LexerFlags ) {
 
 	CHECK_EQ( Lex( "\"a\" \"b\"" ), "s:ab" );
 	CHECK_EQ( Lex( "\"a\" \"b\"", LEXFL_NOSTRINGCONCAT ), "s:a s:b" );
-	CHECK_EQ( Lex( "\"a\" \\\n\"b\" \"c\"", LEXFL_NOSTRINGCONCAT
-		| LEXFL_ALLOWBACKSLASHSTRINGCONCAT ), "s:ab s:c" );
+	CHECK_EQ( Lex( "\"a\" \\\n\"b\" \"c\"",
+				  LEXFL_NOSTRINGCONCAT | LEXFL_ALLOWBACKSLASHSTRINGCONCAT ),
+		"s:ab s:c" );
 
 	CHECK_EQ( Lex( "\"a\\tb\\x41\\66\\\\\"" ), "s:a\tbAB\\" );
 	CHECK_EQ( Lex( "\"a\\tb\"", LEXFL_NOSTRINGESCAPECHARS ), "s:a\\tb" );
@@ -90,9 +92,9 @@ TEST( parser, LexerNumbers ) {
 	idToken token;
 
 	static const struct {
-		int		subtype;
-		int		intValue;
-		float	floatValue;
+		int   subtype;
+		int   intValue;
+		float floatValue;
 	} expected[] = {
 		{ TT_INTEGER | TT_DECIMAL, 10, 10.0f },
 		{ TT_INTEGER | TT_HEX, 31, 31.0f },
@@ -102,7 +104,7 @@ TEST( parser, LexerNumbers ) {
 		{ TT_FLOAT | TT_DECIMAL | TT_SINGLE_PRECISION, 2, 2.5f },
 		{ TT_FLOAT | TT_DECIMAL | TT_DOUBLE_PRECISION, 1500, 1500.0f },
 		{ TT_FLOAT | TT_DECIMAL | TT_DOUBLE_PRECISION, 0, 0.25f },
-		{ TT_INTEGER | TT_DECIMAL | TT_UNSIGNED | TT_LONG, 7, 7.0f }
+		{ TT_INTEGER | TT_DECIMAL | TT_UNSIGNED | TT_LONG, 7, 7.0f },
 	};
 	for ( const auto &number : expected ) {
 		CHECK( lexer.ReadToken( &token ) );
@@ -121,9 +123,9 @@ TEST( parser, LexerFloatBits ) {
 	static const char text[] =
 		"0.1 0.3 3.14159265 0.017453292 1234.5678 0.0001 99999.99 1e-10 "
 		"16777217 0.333333343 123456789.125 3.0e9";
-	idLexer lexer( text, strlen( text ), "floats" );
+	idLexer      lexer( text, strlen( text ), "floats" );
 	idTestDigest digest;
-	idToken token;
+	idToken      token;
 
 	while ( lexer.ReadToken( &token ) ) {
 		digest.Add( token.GetFloatValue() );
@@ -138,7 +140,7 @@ TEST( parser, LexerCalls ) {
 		"skip { a { b } \"}\" } next";
 	idLexer lexer( text, strlen( text ), "calls" );
 	idToken token;
-	idStr string;
+	idStr   string;
 
 	CHECK( lexer.CheckTokenString( "one" ) );
 	CHECK( !lexer.CheckTokenString( "one" ) );
@@ -177,8 +179,8 @@ TEST( parser, LexerCalls ) {
 
 TEST( parser, LexerBraces ) {
 	static const char text[] = "{\n\ta \"b\"\n\t{ -1 }\n}\n{\n  x{\n  y\n  }}";
-	idLexer lexer( text, strlen( text ), "braces" );
-	idStr string;
+	idLexer           lexer( text, strlen( text ), "braces" );
+	idStr             string;
 
 	// tokens with a space after each, lines the DOS way
 	lexer.ParseBracedSection( string );
@@ -191,13 +193,13 @@ TEST( parser, LexerBraces ) {
 
 TEST( parser, LexerErrors ) {
 	static const struct {
-		const char *	text;
-		const char *	tokens;
+		const char *text;
+		const char *tokens;
 	} bad[] = {
 		{ "a \"open", "w:a" },
 		{ "a \"new\nline\"", "w:a" },
 		{ "1.2.3", "" },
-		{ "a @ b", "w:a" }
+		{ "a @ b", "w:a" },
 	};
 
 	// a script that is asked not to stop returns no token
@@ -214,21 +216,21 @@ TEST( parser, Comments ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Preprocessor
+    Preprocessor
 
-===============================================================================
+==============================================================================
 */
 
 TEST( parser, Defines ) {
 	CHECK_EQ( Preprocess( "#define A 1 + 2\nA A\n#undef A\nA" ),
 		"n:1 p:+ n:2 n:1 p:+ n:2 w:A" );
-	CHECK_EQ( Preprocess( "#define TWO( a, b ) b a\nTWO( x y, z )" ),
-		"w:z w:x w:y" );
+	CHECK_EQ(
+		Preprocess( "#define TWO( a, b ) b a\nTWO( x y, z )" ), "w:z w:x w:y" );
 	CHECK_EQ( Preprocess( "#define STR( a ) #a\nSTR( x + 1 )" ), "s:x+1" );
-	CHECK_EQ( Preprocess( "#define JOIN( a, b ) a ## b\nJOIN( x, 1 )" ),
-		"w:x1" );
+	CHECK_EQ(
+		Preprocess( "#define JOIN( a, b ) a ## b\nJOIN( x, 1 )" ), "w:x1" );
 	CHECK_EQ( Preprocess( "#define LONG a \\\nb\nLONG" ), "w:a w:b" );
 
 	// a define inside another one
@@ -242,8 +244,7 @@ TEST( parser, Defines ) {
 }
 
 TEST( parser, Conditions ) {
-	CHECK_EQ( Preprocess( "#define A\n#ifdef A\na\n#else\nb\n#endif" ),
-		"w:a" );
+	CHECK_EQ( Preprocess( "#define A\n#ifdef A\na\n#else\nb\n#endif" ), "w:a" );
 	CHECK_EQ( Preprocess( "#ifndef A\na\n#ifdef B\nb\n#endif\nc\n#endif" ),
 		"w:a w:c" );
 	CHECK_EQ( Preprocess( "#ifdef A\n#ifndef B\nb\n#endif\n#else\nc\n#endif" ),
@@ -251,8 +252,8 @@ TEST( parser, Conditions ) {
 	CHECK_EQ( Preprocess( "#if 0\na\n#elif 1\nb\n#else\nc\n#endif" ), "w:b" );
 
 	static const struct {
-		const char *	expression;
-		bool			value;
+		const char *expression;
+		bool        value;
 	} expressions[] = {
 		{ "1 + 2 * 3 == 7", true },
 		{ "( 1 + 2 ) * 3 == 9", true },
@@ -262,7 +263,7 @@ TEST( parser, Conditions ) {
 		{ "( 6 ^ 3 ) == 5", true },
 		{ "-1 < 0", true },
 		{ "0 || 0", false },
-		{ "defined( A ) || defined B", false }
+		{ "defined( A ) || defined B", false },
 	};
 	for ( const auto &[expression, value] : expressions ) {
 		const idStr text = va( "#if %s\nyes\n#else\nno\n#endif", expression );
@@ -293,11 +294,10 @@ TEST( parser, Include ) {
 
 TEST( parser, ParserCalls ) {
 	// not const: GetStringFromMarker writes a zero into it for a moment
-	char text[] =
-		"-5 -1.5 1 { a b }\n{ \"c\" 1 }\nend of line\nx";
+	char     text[] = "-5 -1.5 1 { a b }\n{ \"c\" 1 }\nend of line\nx";
 	idParser parser( text, strlen( text ), "calls" );
-	idToken token;
-	idStr string;
+	idToken  token;
+	idStr    string;
 
 	CHECK_EQ( parser.ParseInt(), -5 );
 	CHECK_EQ( parser.ParseFloat(), -1.5f );

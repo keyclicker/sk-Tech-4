@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -40,14 +46,14 @@ idForce_Field::idForce_Field
 ================
 */
 idForce_Field::idForce_Field( void ) {
-	type			= FORCEFIELD_UNIFORM;
-	applyType		= FORCEFIELD_APPLY_FORCE;
-	magnitude		= 0.0f;
+	type = FORCEFIELD_UNIFORM;
+	applyType = FORCEFIELD_APPLY_FORCE;
+	magnitude = 0.0f;
 	dir.Set( 0, 0, 1 );
-	randomTorque	= 0.0f;
-	playerOnly		= false;
-	monsterOnly		= false;
-	clipModel		= NULL;
+	randomTorque = 0.0f;
+	playerOnly = false;
+	monsterOnly = false;
+	clipModel = NULL;
 }
 
 /*
@@ -68,7 +74,7 @@ idForce_Field::Save
 */
 void idForce_Field::Save( idSaveGame *savefile ) const {
 	savefile->WriteInt( type );
-	savefile->WriteInt( applyType);
+	savefile->WriteInt( applyType );
 	savefile->WriteFloat( magnitude );
 	savefile->WriteVec3( dir );
 	savefile->WriteFloat( randomTorque );
@@ -84,7 +90,7 @@ idForce_Field::Restore
 */
 void idForce_Field::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( (int &)type );
-	savefile->ReadInt( (int &)applyType);
+	savefile->ReadInt( (int &)applyType );
 	savefile->ReadFloat( magnitude );
 	savefile->ReadVec3( dir );
 	savefile->ReadFloat( randomTorque );
@@ -151,20 +157,22 @@ idForce_Field::Evaluate
 ================
 */
 void idForce_Field::Evaluate( int time ) {
-	int numClipModels, i;
-	idBounds bounds;
-	idVec3 force, torque, angularVelocity;
-	idClipModel *cm, *clipModelList[ MAX_GENTITIES ];
+	int          numClipModels, i;
+	idBounds     bounds;
+	idVec3       force, torque, angularVelocity;
+	idClipModel *cm, *clipModelList[MAX_GENTITIES];
 
 	assert( clipModel );
 
-	bounds.FromTransformedBounds( clipModel->GetBounds(), clipModel->GetOrigin(), clipModel->GetAxis() );
-	numClipModels = gameLocal.clip.ClipModelsTouchingBounds( bounds, -1, clipModelList, MAX_GENTITIES );
+	bounds.FromTransformedBounds(
+		clipModel->GetBounds(), clipModel->GetOrigin(), clipModel->GetAxis() );
+	numClipModels = gameLocal.clip.ClipModelsTouchingBounds(
+		bounds, -1, clipModelList, MAX_GENTITIES );
 
 	torque.Zero();
 
 	for ( i = 0; i < numClipModels; i++ ) {
-		cm = clipModelList[ i ];
+		cm = clipModelList[i];
 
 		if ( !cm->IsTraceModel() ) {
 			continue;
@@ -175,7 +183,7 @@ void idForce_Field::Evaluate( int time ) {
 		if ( !entity ) {
 			continue;
 		}
-		
+
 		idPhysics *physics = entity->GetPhysics();
 
 		if ( playerOnly ) {
@@ -188,12 +196,13 @@ void idForce_Field::Evaluate( int time ) {
 			}
 		}
 
-		if ( !gameLocal.clip.ContentsModel( cm->GetOrigin(), cm, cm->GetAxis(), -1,
-									clipModel->Handle(), clipModel->GetOrigin(), clipModel->GetAxis() ) ) {
+		if ( !gameLocal.clip.ContentsModel( cm->GetOrigin(), cm, cm->GetAxis(),
+				 -1, clipModel->Handle(), clipModel->GetOrigin(),
+				 clipModel->GetAxis() ) ) {
 			continue;
 		}
 
-		switch( type ) {
+		switch ( type ) {
 			case FORCEFIELD_UNIFORM: {
 				force = dir;
 				break;
@@ -223,30 +232,37 @@ void idForce_Field::Evaluate( int time ) {
 			}
 		}
 
-		switch( applyType ) {
+		switch ( applyType ) {
 			case FORCEFIELD_APPLY_FORCE: {
 				if ( randomTorque != 0.0f ) {
-					entity->AddForce( gameLocal.world, cm->GetId(), cm->GetOrigin() + torque.Cross( dir ) * randomTorque, dir * magnitude );
-				}
-				else {
-					entity->AddForce( gameLocal.world, cm->GetId(), cm->GetOrigin(), force * magnitude );
+					entity->AddForce( gameLocal.world, cm->GetId(),
+						cm->GetOrigin() + torque.Cross( dir ) * randomTorque,
+						dir * magnitude );
+				} else {
+					entity->AddForce( gameLocal.world, cm->GetId(),
+						cm->GetOrigin(), force * magnitude );
 				}
 				break;
 			}
 			case FORCEFIELD_APPLY_VELOCITY: {
 				physics->SetLinearVelocity( force * magnitude, cm->GetId() );
 				if ( randomTorque != 0.0f ) {
-					angularVelocity = physics->GetAngularVelocity( cm->GetId() );
-					physics->SetAngularVelocity( 0.5f * (angularVelocity + torque * randomTorque), cm->GetId() );
+					angularVelocity =
+						physics->GetAngularVelocity( cm->GetId() );
+					physics->SetAngularVelocity(
+						0.5f * ( angularVelocity + torque * randomTorque ),
+						cm->GetId() );
 				}
 				break;
 			}
 			case FORCEFIELD_APPLY_IMPULSE: {
 				if ( randomTorque != 0.0f ) {
-					entity->ApplyImpulse( gameLocal.world, cm->GetId(), cm->GetOrigin() + torque.Cross( dir ) * randomTorque, dir * magnitude );
-				}
-				else {
-					entity->ApplyImpulse( gameLocal.world, cm->GetId(), cm->GetOrigin(), force * magnitude );
+					entity->ApplyImpulse( gameLocal.world, cm->GetId(),
+						cm->GetOrigin() + torque.Cross( dir ) * randomTorque,
+						dir * magnitude );
+				} else {
+					entity->ApplyImpulse( gameLocal.world, cm->GetId(),
+						cm->GetOrigin(), force * magnitude );
 				}
 				break;
 			}

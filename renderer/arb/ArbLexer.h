@@ -11,19 +11,19 @@
 namespace arb {
 
 enum class TokenKind {
-	Name,			// identifiers, keywords and texture targets like 2D
+	Name, // identifiers, keywords and texture targets like 2D
 	Integer,
 	Float,
-	Symbol,			// one punctuation character
-	Range,			// ..
-	End				// the END keyword, always last
+	Symbol, // one punctuation character
+	Range,  // ..
+	End     // the END keyword, always last
 };
 
 // The text points into the source passed to Tokenize.
 struct Token {
-	TokenKind			kind = TokenKind::End;
-	std::string_view	text;
-	int					line = 0;
+	TokenKind        kind = TokenKind::End;
+	std::string_view text;
+	int              line = 0;
 
 	bool IsSymbol( char symbol ) const {
 		return kind == TokenKind::Symbol && text.front() == symbol;
@@ -39,4 +39,4 @@ struct Token {
 std::expected<std::vector<Token>, Error> Tokenize(
 	std::string_view source, Stage stage );
 
-}  // namespace arb
+} // namespace arb

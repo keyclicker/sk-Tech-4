@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -32,42 +38,42 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "tr_local.h"
 
-//#define WRITE_GUIS
+// #define WRITE_GUIS
 
 typedef struct {
-	int		version;
-	int		sizeofRenderEntity;
-	int		sizeofRenderLight;
-	char	mapname[256];
+	int  version;
+	int  sizeofRenderEntity;
+	int  sizeofRenderLight;
+	char mapname[256];
 } demoHeader_t;
-
 
 /*
 ==============
 StartWritingDemo
 ==============
 */
-void		idRenderWorldLocal::StartWritingDemo( idDemoFile *demo ) {
-	int		i;
+void idRenderWorldLocal::StartWritingDemo( idDemoFile *demo ) {
+	int i;
 
-	// FIXME: we should track the idDemoFile locally, instead of snooping into session for it
+	// FIXME: we should track the idDemoFile locally, instead of snooping into
+	// session for it
 
 	WriteLoadMap();
 
 	// write the door portal state
-	for ( i = 0 ; i < numInterAreaPortals ; i++ ) {
+	for ( i = 0; i < numInterAreaPortals; i++ ) {
 		if ( doublePortals[i].blockingBits ) {
-			WritePortalState( i+1, doublePortals[i].blockingBits );
+			WritePortalState( i + 1, doublePortals[i].blockingBits );
 		}
 	}
 
 	// clear the archive counter on all defs
-	for ( i = 0 ; i < lightDefs.Num() ; i++ ) {
+	for ( i = 0; i < lightDefs.Num(); i++ ) {
 		if ( lightDefs[i] ) {
 			lightDefs[i]->archived = false;
 		}
 	}
-	for ( i = 0 ; i < entityDefs.Num() ; i++ ) {
+	for ( i = 0; i < entityDefs.Num(); i++ ) {
 		if ( entityDefs[i] ) {
 			entityDefs[i]->archived = false;
 		}
@@ -75,7 +81,7 @@ void		idRenderWorldLocal::StartWritingDemo( idDemoFile *demo ) {
 }
 
 void idRenderWorldLocal::StopWritingDemo() {
-//	writeDemo = NULL;
+	//	writeDemo = NULL;
 }
 
 /*
@@ -83,170 +89,164 @@ void idRenderWorldLocal::StopWritingDemo() {
 ProcessDemoCommand
 ==============
 */
-bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t *renderView, int *demoTimeOffset ) {
-	bool	newMap = false;
-	
+bool idRenderWorldLocal::ProcessDemoCommand(
+	idDemoFile *readDemo, renderView_t *renderView, int *demoTimeOffset ) {
+	bool newMap = false;
+
 	if ( !readDemo ) {
 		return false;
 	}
 
-	int				dc;
-	qhandle_t		h;
+	int       dc;
+	qhandle_t h;
 
 	if ( !readDemo->ReadInt( dc ) ) {
 		// a demoShot may not have an endFrame, but it is still valid
 		return false;
 	}
 
-	switch( (demoCommand_t)dc ) {
-	case DC_LOADMAP:
-		// read the initial data
-		demoHeader_t	header;
+	switch ( (demoCommand_t)dc ) {
+		case DC_LOADMAP:
+			// read the initial data
+			demoHeader_t header;
 
-		readDemo->ReadInt( header.version );
-		readDemo->ReadInt( header.sizeofRenderEntity );
-		readDemo->ReadInt( header.sizeofRenderLight );
-		for ( int i = 0; i < 256; i++ )
-			readDemo->ReadChar( header.mapname[i] );
-		// the internal version value got replaced by DS_VERSION at toplevel
-		if ( header.version != 4 ) {
+			readDemo->ReadInt( header.version );
+			readDemo->ReadInt( header.sizeofRenderEntity );
+			readDemo->ReadInt( header.sizeofRenderLight );
+			for ( int i = 0; i < 256; i++ )
+				readDemo->ReadChar( header.mapname[i] );
+			// the internal version value got replaced by DS_VERSION at toplevel
+			if ( header.version != 4 ) {
 				common->Error( "Demo version mismatch.\n" );
-		}
+			}
 
-		if ( r_showDemo.GetBool() ) {
-			common->Printf( "DC_LOADMAP: %s\n", header.mapname );
-		}
-		InitFromMap( header.mapname );
+			if ( r_showDemo.GetBool() ) {
+				common->Printf( "DC_LOADMAP: %s\n", header.mapname );
+			}
+			InitFromMap( header.mapname );
 
-		newMap = true;		// we will need to set demoTimeOffset
+			newMap = true; // we will need to set demoTimeOffset
 
-		break;
+			break;
 
-	case DC_RENDERVIEW:
-		readDemo->ReadInt( renderView->viewID );
-		readDemo->ReadInt( renderView->x );
-		readDemo->ReadInt( renderView->y );
-		readDemo->ReadInt( renderView->width );
-		readDemo->ReadInt( renderView->height );
-		readDemo->ReadFloat( renderView->fov_x );
-		readDemo->ReadFloat( renderView->fov_y );
-		readDemo->ReadVec3( renderView->vieworg );
-		readDemo->ReadMat3( renderView->viewaxis );
-		readDemo->ReadBool( renderView->cramZNear );
-		readDemo->ReadBool( renderView->forceUpdate );
-		// binary compatibility with win32 padded structures
-		char tmp;
-		int i;
-		readDemo->ReadChar( tmp );
-		readDemo->ReadChar( tmp );
-		readDemo->ReadInt( renderView->time );
-		for ( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ )
-			readDemo->ReadFloat( renderView->shaderParms[i] );
+		case DC_RENDERVIEW:
+			readDemo->ReadInt( renderView->viewID );
+			readDemo->ReadInt( renderView->x );
+			readDemo->ReadInt( renderView->y );
+			readDemo->ReadInt( renderView->width );
+			readDemo->ReadInt( renderView->height );
+			readDemo->ReadFloat( renderView->fov_x );
+			readDemo->ReadFloat( renderView->fov_y );
+			readDemo->ReadVec3( renderView->vieworg );
+			readDemo->ReadMat3( renderView->viewaxis );
+			readDemo->ReadBool( renderView->cramZNear );
+			readDemo->ReadBool( renderView->forceUpdate );
+			// binary compatibility with win32 padded structures
+			char tmp;
+			int  i;
+			readDemo->ReadChar( tmp );
+			readDemo->ReadChar( tmp );
+			readDemo->ReadInt( renderView->time );
+			for ( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ )
+				readDemo->ReadFloat( renderView->shaderParms[i] );
 
-		renderView->globalMaterial = NULL;
-		if ( !readDemo->ReadInt( i ) ) {
-			 return false;
-		 }
-												 
-		if ( r_showDemo.GetBool() ) {
-			common->Printf( "DC_RENDERVIEW: %i\n", renderView->time );
-		}
+			renderView->globalMaterial = NULL;
+			if ( !readDemo->ReadInt( i ) ) {
+				return false;
+			}
 
-		// possibly change the time offset if this is from a new map
-		if ( newMap && demoTimeOffset ) {
-			*demoTimeOffset = renderView->time - eventLoop->Milliseconds();
-		}
-		return false;
+			if ( r_showDemo.GetBool() ) {
+				common->Printf( "DC_RENDERVIEW: %i\n", renderView->time );
+			}
 
-	case DC_UPDATE_ENTITYDEF:
-		ReadRenderEntity();
-		break;
-	case DC_DELETE_ENTITYDEF:
-		if ( !readDemo->ReadInt( h ) ) {
+			// possibly change the time offset if this is from a new map
+			if ( newMap && demoTimeOffset ) {
+				*demoTimeOffset = renderView->time - eventLoop->Milliseconds();
+			}
 			return false;
-		}
-		if ( r_showDemo.GetBool() ) {
-			common->Printf( "DC_DELETE_ENTITYDEF: %i\n", h );
-		}
-		FreeEntityDef( h );
-		break;
-	case DC_UPDATE_LIGHTDEF:
-		ReadRenderLight();
-		break;
-	case DC_DELETE_LIGHTDEF:
-		if ( !readDemo->ReadInt( h ) ) {
-			return false;
-		}
-		if ( r_showDemo.GetBool() ) {
-			common->Printf( "DC_DELETE_LIGHTDEF: %i\n", h );
-		}
-		FreeLightDef( h );
-		break;
 
-	case DC_CAPTURE_RENDER:
-		if ( r_showDemo.GetBool() ) {
-			common->Printf( "DC_CAPTURE_RENDER\n" );
-		}
-		renderSystem->CaptureRenderToImage( readDemo->ReadHashString() );
-		break;
+		case DC_UPDATE_ENTITYDEF: ReadRenderEntity(); break;
+		case DC_DELETE_ENTITYDEF:
+			if ( !readDemo->ReadInt( h ) ) {
+				return false;
+			}
+			if ( r_showDemo.GetBool() ) {
+				common->Printf( "DC_DELETE_ENTITYDEF: %i\n", h );
+			}
+			FreeEntityDef( h );
+			break;
+		case DC_UPDATE_LIGHTDEF: ReadRenderLight(); break;
+		case DC_DELETE_LIGHTDEF:
+			if ( !readDemo->ReadInt( h ) ) {
+				return false;
+			}
+			if ( r_showDemo.GetBool() ) {
+				common->Printf( "DC_DELETE_LIGHTDEF: %i\n", h );
+			}
+			FreeLightDef( h );
+			break;
 
-	case DC_CROP_RENDER:
-		if ( r_showDemo.GetBool() ) {
-			common->Printf( "DC_CROP_RENDER\n" );
-		}
-		int	size[3];
-		readDemo->ReadInt( size[0] );
-		readDemo->ReadInt( size[1] );
-		readDemo->ReadInt( size[2] );
-		renderSystem->CropRenderSize( size[0], size[1], size[2] != 0 );
-		break;
+		case DC_CAPTURE_RENDER:
+			if ( r_showDemo.GetBool() ) {
+				common->Printf( "DC_CAPTURE_RENDER\n" );
+			}
+			renderSystem->CaptureRenderToImage( readDemo->ReadHashString() );
+			break;
 
-	case DC_UNCROP_RENDER:
-		if ( r_showDemo.GetBool() ) {
-			common->Printf( "DC_UNCROP\n" );
-		}
-		renderSystem->UnCrop();
-		break;
+		case DC_CROP_RENDER:
+			if ( r_showDemo.GetBool() ) {
+				common->Printf( "DC_CROP_RENDER\n" );
+			}
+			int size[3];
+			readDemo->ReadInt( size[0] );
+			readDemo->ReadInt( size[1] );
+			readDemo->ReadInt( size[2] );
+			renderSystem->CropRenderSize( size[0], size[1], size[2] != 0 );
+			break;
 
-	case DC_GUI_MODEL:
-		if ( r_showDemo.GetBool() ) {
-			common->Printf( "DC_GUI_MODEL\n" );
-		}
-		tr.demoGuiModel->ReadFromDemo( readDemo );
-		break;
+		case DC_UNCROP_RENDER:
+			if ( r_showDemo.GetBool() ) {
+				common->Printf( "DC_UNCROP\n" );
+			}
+			renderSystem->UnCrop();
+			break;
 
-	case DC_DEFINE_MODEL:
-		{
-		idRenderModel	*model = renderModelManager->AllocModel();
-		model->ReadFromDemoFile( session->readDemo );
-		// add to model manager, so we can find it
-		renderModelManager->AddModel( model );
+		case DC_GUI_MODEL:
+			if ( r_showDemo.GetBool() ) {
+				common->Printf( "DC_GUI_MODEL\n" );
+			}
+			tr.demoGuiModel->ReadFromDemo( readDemo );
+			break;
 
-		// save it in the list to free when clearing this map
-		localModels.Append( model );
+		case DC_DEFINE_MODEL: {
+			idRenderModel *model = renderModelManager->AllocModel();
+			model->ReadFromDemoFile( session->readDemo );
+			// add to model manager, so we can find it
+			renderModelManager->AddModel( model );
 
-		if ( r_showDemo.GetBool() ) {
-			common->Printf( "DC_DEFINE_MODEL\n" );
+			// save it in the list to free when clearing this map
+			localModels.Append( model );
+
+			if ( r_showDemo.GetBool() ) {
+				common->Printf( "DC_DEFINE_MODEL\n" );
+			}
+			break;
 		}
-		break;
-		}
-	case DC_SET_PORTAL_STATE:
-		{
-			int		data[2];
+		case DC_SET_PORTAL_STATE: {
+			int data[2];
 			readDemo->ReadInt( data[0] );
 			readDemo->ReadInt( data[1] );
 			SetPortalState( data[0], data[1] );
 			if ( r_showDemo.GetBool() ) {
-				common->Printf( "DC_SET_PORTAL_STATE: %i %i\n", data[0], data[1] );
+				common->Printf(
+					"DC_SET_PORTAL_STATE: %i %i\n", data[0], data[1] );
 			}
 		}
-		
-		break;
-	case DC_END_FRAME:
-		return true;
 
-	default:
-		common->Error( "Bad token in demo stream" );
+		break;
+		case DC_END_FRAME: return true;
+
+		default: common->Error( "Bad token in demo stream" );
 	}
 
 	return false;
@@ -257,8 +257,7 @@ bool		idRenderWorldLocal::ProcessDemoCommand( idDemoFile *readDemo, renderView_t
 WriteLoadMap
 ================
 */
-void	idRenderWorldLocal::WriteLoadMap() {
-
+void idRenderWorldLocal::WriteLoadMap() {
 	// only the main renderWorld writes stuff to demos, not the wipes or
 	// menu renders
 	if ( this != session->rw ) {
@@ -268,11 +267,14 @@ void	idRenderWorldLocal::WriteLoadMap() {
 	session->writeDemo->WriteInt( DS_RENDER );
 	session->writeDemo->WriteInt( DC_LOADMAP );
 
-	demoHeader_t	header;
-	// DG: Note: here strncpy() makes sense, because all chars of mapname get written
+	demoHeader_t header;
+	// DG: Note: here strncpy() makes sense, because all chars of mapname get
+	// written
 	//     so it's good if the ones behind the actual name are *all* \0
 	strncpy( header.mapname, mapName.c_str(), sizeof( header.mapname ) - 1 );
-	header.mapname[sizeof( header.mapname ) - 1] = '\0'; // make sure the last chars is also \0
+
+	// make sure the last chars is also \0
+	header.mapname[sizeof( header.mapname ) - 1] = '\0';
 	header.version = 4;
 	header.sizeofRenderEntity = sizeof( renderEntity_t );
 	header.sizeofRenderLight = sizeof( renderLight_t );
@@ -281,7 +283,7 @@ void	idRenderWorldLocal::WriteLoadMap() {
 	session->writeDemo->WriteInt( header.sizeofRenderLight );
 	for ( int i = 0; i < 256; i++ )
 		session->writeDemo->WriteChar( header.mapname[i] );
-	
+
 	if ( r_showDemo.GetBool() ) {
 		common->Printf( "write DC_DELETE_LIGHTDEF: %s\n", mapName.c_str() );
 	}
@@ -293,7 +295,7 @@ WriteVisibleDefs
 
 ================
 */
-void	idRenderWorldLocal::WriteVisibleDefs( const viewDef_t *viewDef ) {
+void idRenderWorldLocal::WriteVisibleDefs( const viewDef_t *viewDef ) {
 	// only the main renderWorld writes stuff to demos, not the wipes or
 	// menu renders
 	if ( this != session->rw ) {
@@ -301,7 +303,8 @@ void	idRenderWorldLocal::WriteVisibleDefs( const viewDef_t *viewDef ) {
 	}
 
 	// make sure all necessary entities and lights are updated
-	for ( viewEntity_t *viewEnt = viewDef->viewEntitys ; viewEnt ; viewEnt = viewEnt->next ) {
+	for ( viewEntity_t *viewEnt = viewDef->viewEntitys; viewEnt;
+		viewEnt = viewEnt->next ) {
 		idRenderEntityLocal *ent = viewEnt->entityDef;
 
 		if ( ent->archived ) {
@@ -314,7 +317,8 @@ void	idRenderWorldLocal::WriteVisibleDefs( const viewDef_t *viewDef ) {
 		ent->archived = true;
 	}
 
-	for ( viewLight_t *viewLight = viewDef->viewLights ; viewLight ; viewLight = viewLight->next ) {
+	for ( viewLight_t *viewLight = viewDef->viewLights; viewLight;
+		viewLight = viewLight->next ) {
 		idRenderLightLocal *light = viewLight->lightDef;
 
 		if ( light->archived ) {
@@ -327,13 +331,12 @@ void	idRenderWorldLocal::WriteVisibleDefs( const viewDef_t *viewDef ) {
 	}
 }
 
-
 /*
 ================
 WriteRenderView
 ================
 */
-void	idRenderWorldLocal::WriteRenderView( const renderView_t *renderView ) {
+void idRenderWorldLocal::WriteRenderView( const renderView_t *renderView ) {
 	int i;
 
 	// only the main renderWorld writes stuff to demos, not the wipes or
@@ -341,7 +344,7 @@ void	idRenderWorldLocal::WriteRenderView( const renderView_t *renderView ) {
 	if ( this != session->rw ) {
 		return;
 	}
-	
+
 	// write the actual view command
 	session->writeDemo->WriteInt( DS_RENDER );
 	session->writeDemo->WriteInt( DC_RENDERVIEW );
@@ -356,13 +359,14 @@ void	idRenderWorldLocal::WriteRenderView( const renderView_t *renderView ) {
 	session->writeDemo->WriteMat3( renderView->viewaxis );
 	session->writeDemo->WriteBool( renderView->cramZNear );
 	session->writeDemo->WriteBool( renderView->forceUpdate );
-	// binary compatibility with old win32 version writing padded structures directly to disk
+	// binary compatibility with old win32 version writing padded structures
+	// directly to disk
 	session->writeDemo->WriteUnsignedChar( 0 );
 	session->writeDemo->WriteUnsignedChar( 0 );
 	session->writeDemo->WriteInt( renderView->time );
 	for ( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ )
 		session->writeDemo->WriteFloat( renderView->shaderParms[i] );
-	session->writeDemo->WriteInt( 0 ); //renderView->globalMaterial
+	session->writeDemo->WriteInt( 0 ); // renderView->globalMaterial
 
 	if ( r_showDemo.GetBool() ) {
 		common->Printf( "write DC_RENDERVIEW: %i\n", renderView->time );
@@ -374,8 +378,7 @@ void	idRenderWorldLocal::WriteRenderView( const renderView_t *renderView ) {
 WritePortalState
 ================
 */
-void	idRenderWorldLocal::WritePortalState( qhandle_t portal, int blockTypes ) {
-
+void idRenderWorldLocal::WritePortalState( qhandle_t portal, int blockTypes ) {
 	// only the main renderWorld writes stuff to demos, not the wipes or
 	// menu renders
 	if ( this != session->rw ) {
@@ -388,7 +391,8 @@ void	idRenderWorldLocal::WritePortalState( qhandle_t portal, int blockTypes ) {
 	session->writeDemo->WriteInt( blockTypes );
 
 	if ( r_showDemo.GetBool() ) {
-		common->Printf( "write DC_SET_PORTAL_STATE: %i %i\n", portal, blockTypes );
+		common->Printf(
+			"write DC_SET_PORTAL_STATE: %i %i\n", portal, blockTypes );
 	}
 }
 
@@ -397,8 +401,7 @@ void	idRenderWorldLocal::WritePortalState( qhandle_t portal, int blockTypes ) {
 WriteFreeEntity
 ================
 */
-void	idRenderWorldLocal::WriteFreeEntity( qhandle_t handle ) {
-
+void idRenderWorldLocal::WriteFreeEntity( qhandle_t handle ) {
 	// only the main renderWorld writes stuff to demos, not the wipes or
 	// menu renders
 	if ( this != session->rw ) {
@@ -419,8 +422,7 @@ void	idRenderWorldLocal::WriteFreeEntity( qhandle_t handle ) {
 WriteFreeLightEntity
 ================
 */
-void	idRenderWorldLocal::WriteFreeLight( qhandle_t handle ) {
-
+void idRenderWorldLocal::WriteFreeLight( qhandle_t handle ) {
 	// only the main renderWorld writes stuff to demos, not the wipes or
 	// menu renders
 	if ( this != session->rw ) {
@@ -441,8 +443,8 @@ void	idRenderWorldLocal::WriteFreeLight( qhandle_t handle ) {
 WriteRenderLight
 ================
 */
-void	idRenderWorldLocal::WriteRenderLight( qhandle_t handle, const renderLight_t *light ) {
-
+void idRenderWorldLocal::WriteRenderLight(
+	qhandle_t handle, const renderLight_t *light ) {
 	// only the main renderWorld writes stuff to demos, not the wipes or
 	// menu renders
 	if ( this != session->rw ) {
@@ -470,8 +472,8 @@ void	idRenderWorldLocal::WriteRenderLight( qhandle_t handle, const renderLight_t
 	session->writeDemo->WriteVec3( light->end );
 	session->writeDemo->WriteInt( light->prelightModel ? 1 : 0 );
 	session->writeDemo->WriteInt( light->lightId );
-	session->writeDemo->WriteInt( light->shader ? 1 : 0);
-	for ( int i = 0; i < MAX_ENTITY_SHADER_PARMS; i++)
+	session->writeDemo->WriteInt( light->shader ? 1 : 0 );
+	for ( int i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ )
 		session->writeDemo->WriteFloat( light->shaderParms[i] );
 	session->writeDemo->WriteInt( light->referenceSound ? 1 : 0 );
 
@@ -482,7 +484,7 @@ void	idRenderWorldLocal::WriteRenderLight( qhandle_t handle, const renderLight_t
 		session->writeDemo->WriteHashString( light->shader->GetName() );
 	}
 	if ( light->referenceSound ) {
-		int	index = light->referenceSound->Index();
+		int index = light->referenceSound->Index();
 		session->writeDemo->WriteInt( index );
 	}
 
@@ -496,10 +498,10 @@ void	idRenderWorldLocal::WriteRenderLight( qhandle_t handle, const renderLight_t
 ReadRenderLight
 ================
 */
-void	idRenderWorldLocal::ReadRenderLight( ) {
-	renderLight_t	light;
-	int				index, i;
-	int				prelightModel, shader, referenceSound;
+void idRenderWorldLocal::ReadRenderLight() {
+	renderLight_t light;
+	int           index, i;
+	int           prelightModel, shader, referenceSound;
 
 	session->readDemo->ReadInt( index );
 	if ( index < 0 ) {
@@ -524,15 +526,17 @@ void	idRenderWorldLocal::ReadRenderLight( ) {
 	session->readDemo->ReadInt( prelightModel );
 	session->readDemo->ReadInt( light.lightId );
 	session->readDemo->ReadInt( shader );
-	for ( i = 0; i < MAX_ENTITY_SHADER_PARMS; i++)
+	for ( i = 0; i < MAX_ENTITY_SHADER_PARMS; i++ )
 		session->readDemo->ReadFloat( light.shaderParms[i] );
 	session->readDemo->ReadInt( referenceSound );
 	if ( prelightModel )
-		light.prelightModel = renderModelManager->FindModel( session->readDemo->ReadHashString() );
+		light.prelightModel = renderModelManager->FindModel(
+			session->readDemo->ReadHashString() );
 	else
 		light.prelightModel = NULL;
 	if ( shader )
-		light.shader = declManager->FindMaterial( session->readDemo->ReadHashString() );
+		light.shader =
+			declManager->FindMaterial( session->readDemo->ReadHashString() );
 	else
 		light.shader = NULL;
 	if ( referenceSound ) {
@@ -554,8 +558,8 @@ void	idRenderWorldLocal::ReadRenderLight( ) {
 WriteRenderEntity
 ================
 */
-void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity_t *ent ) {
-
+void idRenderWorldLocal::WriteRenderEntity(
+	qhandle_t handle, const renderEntity_t *ent ) {
 	// only the main renderWorld writes stuff to demos, not the wipes or
 	// menu renders
 	if ( this != session->rw ) {
@@ -566,13 +570,13 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 	session->writeDemo->WriteInt( DC_UPDATE_ENTITYDEF );
 	session->writeDemo->WriteInt( handle );
 
-	session->writeDemo->WriteInt( ent->hModel ? 1 : 0);
+	session->writeDemo->WriteInt( ent->hModel ? 1 : 0 );
 	session->writeDemo->WriteInt( ent->entityNum );
 	session->writeDemo->WriteInt( ent->bodyId );
 	session->writeDemo->WriteVec3( ent->bounds[0] );
 	session->writeDemo->WriteVec3( ent->bounds[1] );
-	session->writeDemo->WriteInt( 0 ); //ent->callback
-	session->writeDemo->WriteInt( 0 ); //ent->callbackData
+	session->writeDemo->WriteInt( 0 ); // ent->callback
+	session->writeDemo->WriteInt( 0 ); // ent->callbackData
 	session->writeDemo->WriteInt( ent->suppressSurfaceInViewID );
 	session->writeDemo->WriteInt( ent->suppressShadowInViewID );
 	session->writeDemo->WriteInt( ent->suppressShadowInLightID );
@@ -587,9 +591,9 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 		session->writeDemo->WriteFloat( ent->shaderParms[i] );
 	for ( int i = 0; i < MAX_RENDERENTITY_GUI; i++ )
 		session->writeDemo->WriteInt( ent->gui[i] ? 1 : 0 );
-	session->writeDemo->WriteInt( 0 ); //ent->remoteRenderView
+	session->writeDemo->WriteInt( 0 ); // ent->remoteRenderView
 	session->writeDemo->WriteInt( ent->numJoints );
-	session->writeDemo->WriteInt( 0 ); //ent->joints
+	session->writeDemo->WriteInt( 0 ); // ent->joints
 	session->writeDemo->WriteFloat( ent->modelDepthHack );
 	session->writeDemo->WriteBool( ent->noSelfShadow );
 	session->writeDemo->WriteBool( ent->noShadow );
@@ -610,23 +614,23 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 		session->writeDemo->WriteHashString( ent->referenceShader->GetName() );
 	}
 	if ( ent->referenceSound ) {
-		int	index = ent->referenceSound->Index();
+		int index = ent->referenceSound->Index();
 		session->writeDemo->WriteInt( index );
 	}
 	if ( ent->numJoints ) {
-		for ( int i = 0; i < ent->numJoints; i++) {
+		for ( int i = 0; i < ent->numJoints; i++ ) {
 			float *data = ent->joints[i].ToFloatPtr();
-			for ( int j = 0; j < 12; ++j)
+			for ( int j = 0; j < 12; ++j )
 				session->writeDemo->WriteFloat( data[j] );
 		}
 	}
 
 	/*
 	if ( ent->decals ) {
-		ent->decals->WriteToDemoFile( session->readDemo );
+	    ent->decals->WriteToDemoFile( session->readDemo );
 	}
 	if ( ent->overlay ) {
-		ent->overlay->WriteToDemoFile( session->writeDemo );
+	    ent->overlay->WriteToDemoFile( session->writeDemo );
 	}
 	*/
 
@@ -647,7 +651,8 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 	session->writeDemo->WriteInt( ent->xrayIndex );
 
 	if ( r_showDemo.GetBool() ) {
-		common->Printf( "write DC_UPDATE_ENTITYDEF: %i = %s\n", handle, ent->hModel ? ent->hModel->Name() : "NULL" );
+		common->Printf( "write DC_UPDATE_ENTITYDEF: %i = %s\n", handle,
+			ent->hModel ? ent->hModel->Name() : "NULL" );
 	}
 }
 
@@ -656,10 +661,10 @@ void	idRenderWorldLocal::WriteRenderEntity( qhandle_t handle, const renderEntity
 ReadRenderEntity
 ================
 */
-void	idRenderWorldLocal::ReadRenderEntity() {
-	renderEntity_t		ent;
-	int					index, i, tmp, hModel, customShader, referenceShader;
-	int					customSkin, referenceSound, gui[MAX_RENDERENTITY_GUI];
+void idRenderWorldLocal::ReadRenderEntity() {
+	renderEntity_t ent;
+	int            index, i, tmp, hModel, customShader, referenceShader;
+	int            customSkin, referenceSound, gui[MAX_RENDERENTITY_GUI];
 
 	session->readDemo->ReadInt( index );
 	if ( index < 0 ) {
@@ -671,8 +676,8 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 	session->readDemo->ReadInt( ent.bodyId );
 	session->readDemo->ReadVec3( ent.bounds[0] );
 	session->readDemo->ReadVec3( ent.bounds[1] );
-	session->readDemo->ReadInt( tmp ); //ent.callback
-	session->readDemo->ReadInt( tmp ); //ent.callbackData
+	session->readDemo->ReadInt( tmp ); // ent.callback
+	session->readDemo->ReadInt( tmp ); // ent.callbackData
 	session->readDemo->ReadInt( ent.suppressSurfaceInViewID );
 	session->readDemo->ReadInt( ent.suppressShadowInViewID );
 	session->readDemo->ReadInt( ent.suppressShadowInLightID );
@@ -689,9 +694,9 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 	for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
 		session->readDemo->ReadInt( gui[i] );
 	}
-	session->readDemo->ReadInt( tmp ); //ent.remoteRenderView
+	session->readDemo->ReadInt( tmp ); // ent.remoteRenderView
 	session->readDemo->ReadInt( ent.numJoints );
-	session->readDemo->ReadInt( tmp ); //ent.joints
+	session->readDemo->ReadInt( tmp ); // ent.joints
 	session->readDemo->ReadFloat( ent.modelDepthHack );
 	session->readDemo->ReadBool( ent.noSelfShadow );
 	session->readDemo->ReadBool( ent.noShadow );
@@ -700,19 +705,23 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 	session->readDemo->ReadInt( ent.forceUpdate );
 	ent.callback = NULL;
 	if ( customShader )
-		ent.customShader = declManager->FindMaterial( session->readDemo->ReadHashString() );
+		ent.customShader =
+			declManager->FindMaterial( session->readDemo->ReadHashString() );
 	else
 		ent.customShader = NULL;
 	if ( customSkin )
-		ent.customSkin = declManager->FindSkin( session->readDemo->ReadHashString() );
+		ent.customSkin =
+			declManager->FindSkin( session->readDemo->ReadHashString() );
 	else
 		ent.customSkin = NULL;
 	if ( hModel )
-		ent.hModel = renderModelManager->FindModel( session->readDemo->ReadHashString() );
+		ent.hModel = renderModelManager->FindModel(
+			session->readDemo->ReadHashString() );
 	else
 		ent.hModel = NULL;
 	if ( referenceShader )
-		ent.referenceShader = declManager->FindMaterial( session->readDemo->ReadHashString() );
+		ent.referenceShader =
+			declManager->FindMaterial( session->readDemo->ReadHashString() );
 	else
 		ent.referenceShader = NULL;
 	if ( referenceSound ) {
@@ -723,10 +732,11 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 	}
 	ent.remoteRenderView = NULL;
 	if ( ent.numJoints ) {
-		ent.joints = (idJointMat *)Mem_Alloc16( ent.numJoints * sizeof( ent.joints[0] ) ); 
-		for ( int i = 0; i < ent.numJoints; i++) {
+		ent.joints = (idJointMat *)Mem_Alloc16(
+			ent.numJoints * sizeof( ent.joints[0] ) );
+		for ( int i = 0; i < ent.numJoints; i++ ) {
 			float *data = ent.joints[i].ToFloatPtr();
-			for ( int j = 0; j < 12; ++j)
+			for ( int j = 0; j < 12; ++j )
 				session->readDemo->ReadFloat( data[j] );
 		}
 	} else {
@@ -736,23 +746,23 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 
 	/*
 	if ( ent.decals ) {
-		ent.decals = idRenderModelDecal::Alloc();
-		ent.decals->ReadFromDemoFile( session->readDemo );
+	    ent.decals = idRenderModelDecal::Alloc();
+	    ent.decals->ReadFromDemoFile( session->readDemo );
 	}
 	if ( ent.overlay ) {
-		ent.overlay = idRenderModelOverlay::Alloc();
-		ent.overlay->ReadFromDemoFile( session->readDemo );
+	    ent.overlay = idRenderModelOverlay::Alloc();
+	    ent.overlay->ReadFromDemoFile( session->readDemo );
 	}
 	*/
 
 	for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
-		if ( gui[ i ] ) {
-			ent.gui[ i ] = uiManager->Alloc();
+		if ( gui[i] ) {
+			ent.gui[i] = uiManager->Alloc();
 #ifdef WRITE_GUIS
-			ent.gui[ i ]->ReadFromDemoFile( session->readDemo );
+			ent.gui[i]->ReadFromDemoFile( session->readDemo );
 #endif
 		} else {
-			ent.gui[ i ] = NULL;
+			ent.gui[i] = NULL;
 		}
 	}
 
@@ -768,6 +778,7 @@ void	idRenderWorldLocal::ReadRenderEntity() {
 	UpdateEntityDef( index, &ent );
 
 	if ( r_showDemo.GetBool() ) {
-		common->Printf( "DC_UPDATE_ENTITYDEF: %i = %s\n", index, ent.hModel ? ent.hModel->Name() : "NULL" );
+		common->Printf( "DC_UPDATE_ENTITYDEF: %i = %s\n", index,
+			ent.hModel ? ent.hModel->Name() : "NULL" );
 	}
 }

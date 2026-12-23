@@ -3,11 +3,11 @@
 #include "../Test.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Map files
+    Map files
 
-===============================================================================
+==============================================================================
 */
 
 // a wedge, a patch and a light, and all that the format allows around them
@@ -23,15 +23,15 @@ static const char mapText[] =
 	" {\n"
 	"  \"key\" \"value\"\n"
 	"  ( 0 0 -1 0 ) ( ( 0.125 0 -4 ) ( 0 0.125 0.333333 ) ) "
-		"\"textures/test/floor\" 0 0 0\n"
+	"\"textures/test/floor\" 0 0 0\n"
 	"  ( 0 -1 0 0 ) ( ( 0.0625 0 0 ) ( 0 0.0625 0 ) ) "
-		"\"textures/test/wall\" 0 0 0\n"
+	"\"textures/test/wall\" 0 0 0\n"
 	"  ( 0 1 0 -64 ) ( ( 0.0625 0 0 ) ( 0 0.0625 0 ) ) "
-		"\"textures/test/wall\"\n"
+	"\"textures/test/wall\"\n"
 	"  ( -1 0 0 0 ) ( ( 0.0625 0 0 ) ( 0 0.0625 0 ) ) "
-		"\"textures/test/wall\" 0 0 0\n"
+	"\"textures/test/wall\" 0 0 0\n"
 	"  ( 0.707107 0 0.707107 -45.254834 ) "
-		"( ( 0.0625 0 0 ) ( 0 0.0625 0 ) ) \"textures/test/wall\" 0 0 0\n"
+	"( ( 0.0625 0 0 ) ( 0 0.0625 0 ) ) \"textures/test/wall\" 0 0 0\n"
 	" }\n"
 	"}\n"
 	"}\n"
@@ -76,8 +76,7 @@ TEST( mapfile, Parse ) {
 	const idMapEntity *world = map.GetEntity( 0 );
 	CHECK_EQ( world->epairs.GetString( "message" ), "a \\ b" );
 	CHECK_EQ( world->GetNumPrimitives(), 1 );
-	CHECK_EQ( world->GetPrimitive( 0 )->GetType(),
-		idMapPrimitive::TYPE_BRUSH );
+	CHECK_EQ( world->GetPrimitive( 0 )->GetType(), idMapPrimitive::TYPE_BRUSH );
 
 	const auto *brush = static_cast<idMapBrush *>( world->GetPrimitive( 0 ) );
 	CHECK_EQ( brush->epairs.GetString( "key" ), "value" );
@@ -88,12 +87,12 @@ TEST( mapfile, Parse ) {
 	idVec4 texture[2];
 	brush->GetSide( 0 )->GetTextureVectors( texture );
 	CHECK( texture[0].Compare( idVec4( 0.0f, 0.125f, 0.0f, -4.0f ), 1e-5f ) );
-	CHECK( texture[1].Compare( idVec4( -0.125f, 0.0f, 0.0f, 0.333333f ),
-		1e-5f ) );
+	CHECK(
+		texture[1].Compare( idVec4( -0.125f, 0.0f, 0.0f, 0.333333f ), 1e-5f ) );
 
 	// points of a patch are relative to the origin of the entity
-	const auto *patch = static_cast<idMapPatch *>(
-		map.GetEntity( 1 )->GetPrimitive( 0 ) );
+	const auto *patch =
+		static_cast<idMapPatch *>( map.GetEntity( 1 )->GetPrimitive( 0 ) );
 	CHECK_EQ( patch->GetWidth(), 3 );
 	CHECK_EQ( patch->GetHorzSubdivisions(), 4 );
 	CHECK_EQ( patch->GetVertSubdivisions(), 2 );
@@ -128,7 +127,7 @@ TEST( mapfile, WriteAndReparse ) {
 	CHECK( map.Parse( "maps/test.map" ) );
 	CHECK( map.Write( "maps/written", ".map" ) );
 
-	const idStr written = Test_ReadFile( "maps/written.map" );
+	const idStr       written = Test_ReadFile( "maps/written.map" );
 	static const char start[] =
 		"Version 2\n"
 		"// entity 0\n"
@@ -141,12 +140,14 @@ TEST( mapfile, WriteAndReparse ) {
 		" {\n"
 		"  \"key\" \"value\"\n"
 		"  ( 0 0 -1 0 ) ( ( 0.125 0 -4 ) ( 0 0.125 0.3333329856 ) ) "
-			"\"textures/test/floor\" 0 0 0\n";
+		"\"textures/test/floor\" 0 0 0\n";
 	CHECK_EQ( written.Left( strlen( start ) ), start );
-	CHECK( written.Find( "  \"textures/test/pipe\"\n"
-		"  ( 3 3 4 2 0 0 0 )\n"
-		"  (\n"
-		"   (  ( 0 0 0 0 0 ) ( 0 8 0 0 0.5 ) ( 0 16 0 0 1 ) )\n" ) > 0 );
+	CHECK(
+		written.Find( "  \"textures/test/pipe\"\n"
+					  "  ( 3 3 4 2 0 0 0 )\n"
+					  "  (\n"
+					  "   (  ( 0 0 0 0 0 ) ( 0 8 0 0 0.5 ) ( 0 16 0 0 1 ) )\n" )
+		> 0 );
 
 	// what is written reads back the same, bit for bit
 	CHECK( again.Parse( "maps/written.map" ) );
@@ -164,8 +165,8 @@ TEST( mapfile, Region ) {
 	idMapFile map;
 
 	Test_WriteFile( "maps/part.map", mapText );
-	Test_WriteFile( "maps/part.reg",
-		"Version 2\n{\n\"classname\" \"worldspawn\"\n}\n" );
+	Test_WriteFile(
+		"maps/part.reg", "Version 2\n{\n\"classname\" \"worldspawn\"\n}\n" );
 	CHECK( map.Parse( "maps/part.map" ) );
 	CHECK_EQ( map.GetNumEntities(), 1 );
 	CHECK( map.Parse( "maps/part.map", true ) );
@@ -175,7 +176,7 @@ TEST( mapfile, Region ) {
 // keys of the world change the map while it loads
 TEST( mapfile, WorldKeys ) {
 	idMapFile map;
-	idStr text = mapText;
+	idStr     text = mapText;
 
 	text.Replace( "\"message\" \"a \\ b  \"",
 		"\"removeEntities\" \"light\"\n"
@@ -192,8 +193,8 @@ TEST( mapfile, WorldKeys ) {
 	CHECK_EQ( map.GetEntity( 1 )->GetNumPrimitives(), 0 );
 	CHECK_EQ( map.GetEntity( 1 )->epairs.GetString( "name" ), "func_group1" );
 
-	const auto *patch = static_cast<idMapPatch *>(
-		map.GetEntity( 0 )->GetPrimitive( 1 ) );
+	const auto *patch =
+		static_cast<idMapPatch *>( map.GetEntity( 0 )->GetPrimitive( 1 ) );
 	CHECK_EQ( patch->GetMaterial(), "textures/test/all" );
 }
 
@@ -214,13 +215,13 @@ TEST( mapfile, OldFormats ) {
 		return;
 	}
 
-	const auto *brush = static_cast<idMapBrush *>(
-		map.GetEntity( 0 )->GetPrimitive( 0 ) );
+	const auto *brush =
+		static_cast<idMapBrush *>( map.GetEntity( 0 )->GetPrimitive( 0 ) );
 	CHECK_EQ( brush->GetSide( 0 )->GetMaterial(), "textures/test/a" );
-	CHECK( brush->GetSide( 0 )->GetPlane()
-		== idPlane( 0.0f, 0.0f, 1.0f, -8.0f ) );
+	CHECK(
+		brush->GetSide( 0 )->GetPlane() == idPlane( 0.0f, 0.0f, 1.0f, -8.0f ) );
 
-	const auto *quake = static_cast<idMapBrush *>(
-		map.GetEntity( 0 )->GetPrimitive( 1 ) );
+	const auto *quake =
+		static_cast<idMapBrush *>( map.GetEntity( 0 )->GetPrimitive( 1 ) );
 	CHECK( quake->GetSide( 0 )->GetPlane() == brush->GetSide( 0 )->GetPlane() );
 }

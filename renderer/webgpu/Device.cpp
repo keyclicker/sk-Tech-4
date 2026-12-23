@@ -10,63 +10,63 @@
 #endif
 
 /*
-===============================================================================
+==============================================================================
 
-	The device and the surface.
+    The device and the surface.
 
-	The only file that knows whether WebGPU comes from a browser or from
-	wgpu-native. Differences that matter here:
+    The only file that knows whether WebGPU comes from a browser or from
+    wgpu-native. Differences that matter here:
 
-	- a browser answers after we return to it, wgpu-native when it is polled
-	- wgpuInstanceWaitAny does not exist in wgpu-native
-	- wgpu-native tells about an error during the call, a browser later
-	- wgpu-native aborts the process when it gets an invalid command buffer,
-	  a browser reports it. The same for submits to a device that is lost
+    - a browser answers after we return to it, wgpu-native when it is polled
+    - wgpuInstanceWaitAny does not exist in wgpu-native
+    - wgpu-native tells about an error during the call, a browser later
+    - wgpu-native aborts the process when it gets an invalid command buffer,
+      a browser reports it. The same for submits to a device that is lost
 
-===============================================================================
+==============================================================================
 */
 
 namespace webgpu {
 
-gpu_t	gpu;
+gpu_t gpu;
 
 static idCVar r_webgpuCompression( "r_webgpuCompression", "1",
 	CVAR_RENDERER | CVAR_BOOL | CVAR_INIT,
 	"0 = decode compressed textures on the CPU, as devices without BC do" );
 
-static WGPUInstance		instance;
-static WGPUAdapter		adapter;
+static WGPUInstance instance;
+static WGPUAdapter  adapter;
 
 // What the last request got, until OpenDevice takes it
 static struct {
-	WGPUAdapter			adapter;
-	WGPUDevice			device;
-	std::string			error;
-	bool				done;
-	void				( *ready )();
+	WGPUAdapter adapter;
+	WGPUDevice  device;
+	std::string error;
+	bool        done;
+	void ( *ready )();
 } request;
 
 // Requests have numbers, for a device to be told from the one before it
-static int				numRequests;
-static int				openRequest;			// of gpu.device
-static int				lostRequest;			// of the last device that got lost
-static bool				recovering;
+static int  numRequests;
+static int  openRequest; // of gpu.device
+static int  lostRequest; // of the last device that got lost
+static bool recovering;
 
-const int				MAX_SUBMITS_IN_FLIGHT = 3;
-static int				numSubmits;				// to gpu.device
+const int  MAX_SUBMITS_IN_FLIGHT = 3;
+static int numSubmits; // to gpu.device
 
 // not idStr, whose memory is gone before static objects are
-static std::string		vendorName;
-static std::string		deviceName;
-static std::string		apiName;
+static std::string vendorName;
+static std::string deviceName;
+static std::string apiName;
 
 // what the callbacks report. They run inside of WebGPU calls, where nobody
 // may throw
-static std::string		deviceError;
-static int				numDeviceErrors;
+static std::string deviceError;
+static int         numDeviceErrors;
 
-static std::vector<std::string>		objectErrors;
-static std::unordered_set<uint32_t>	brokenObjects;
+static std::vector<std::string>     objectErrors;
+static std::unordered_set<uint32_t> brokenObjects;
 
 /*
 ================
@@ -84,11 +84,11 @@ static std::string ToString( const WGPUStringView &view ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Device
+    Device
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -183,8 +183,8 @@ static void AdapterArrived( WGPURequestAdapterStatus status, WGPUAdapter found,
 	descriptor.deviceLostCallbackInfo.callback =
 		[]( const WGPUDevice *, WGPUDeviceLostReason, WGPUStringView,
 			void *number, void * ) {
-			lostRequest = Max( lostRequest, static_cast<int>(
-				reinterpret_cast<intptr_t>( number ) ) );
+			lostRequest = Max( lostRequest,
+				static_cast<int>( reinterpret_cast<intptr_t>( number ) ) );
 		};
 
 	WGPURequestDeviceCallbackInfo callback =
@@ -279,8 +279,8 @@ bool OpenDevice() {
 	adapter = std::exchange( request.adapter, nullptr );
 	gpu.device = std::exchange( request.device, nullptr );
 	gpu.queue = wgpuDeviceGetQueue( gpu.device );
-	gpu.blockCompression = wgpuDeviceHasFeature( gpu.device,
-		WGPUFeatureName_TextureCompressionBC );
+	gpu.blockCompression = wgpuDeviceHasFeature(
+		gpu.device, WGPUFeatureName_TextureCompressionBC );
 
 	WGPULimits limits = WGPU_LIMITS_INIT;
 	wgpuDeviceGetLimits( gpu.device, &limits );
@@ -322,8 +322,8 @@ void DescribeDevice() {
 	}
 
 	static const struct {
-		WGPUBackendType	type;
-		const char *	name;
+		WGPUBackendType type;
+		const char     *name;
 	} apis[] = {
 		{ WGPUBackendType_Vulkan, "WebGPU on Vulkan" },
 		{ WGPUBackendType_Metal, "WebGPU on Metal" },
@@ -376,15 +376,15 @@ void PollDevice( bool wait ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Errors
+    Errors
 
-	Game data can make WebGPU refuse a texture or a program. The object is
-	left out then, the rest of the picture is still drawn. Any other error is
-	a bug of ours.
+    Game data can make WebGPU refuse a texture or a program. The object is
+    left out then, the rest of the picture is still drawn. Any other error is
+    a bug of ours.
 
-===============================================================================
+==============================================================================
 */
 
 static const WGPUErrorFilter objectFilters[] = {
@@ -392,7 +392,7 @@ static const WGPUErrorFilter objectFilters[] = {
 	WGPUErrorFilter_OutOfMemory,
 
 #ifdef __EMSCRIPTEN__
-	WGPUErrorFilter_Internal,		// wgpu-native panics when it sees it
+	WGPUErrorFilter_Internal, // wgpu-native panics when it sees it
 #endif
 };
 
@@ -430,19 +430,21 @@ void EndObject( uint32_t id ) {
 	callback.userdata1 =
 		reinterpret_cast<void *>( static_cast<uintptr_t>( id ) );
 	callback.callback = []( WGPUPopErrorScopeStatus, WGPUErrorType type,
-		WGPUStringView message, void *id, void * ) {
+							WGPUStringView message, void *id, void * ) {
 		if ( type == WGPUErrorType_NoError ) {
 			return;
 		}
 
-		const bool added = brokenObjects.insert( static_cast<uint32_t>(
-			reinterpret_cast<uintptr_t>( id ) ) ).second;
+		const bool added = brokenObjects
+							   .insert( static_cast<uint32_t>(
+								   reinterpret_cast<uintptr_t>( id ) ) )
+							   .second;
 		if ( added ) {
 			objectErrors.push_back( ToString( message ) );
 		}
 	};
 
-	for ( size_t i = 0 ; i < std::size( objectFilters ) ; i++ ) {
+	for ( size_t i = 0; i < std::size( objectFilters ); i++ ) {
 		wgpuDevicePopErrorScope( gpu.device, callback );
 	}
 }
@@ -479,8 +481,8 @@ bool CheckDeviceErrors() {
 	}
 
 #ifdef _DEBUG
-	common->FatalError( "WebGPU, 1 of %d errors: %s", count,
-		deviceError.c_str() );
+	common->FatalError(
+		"WebGPU, 1 of %d errors: %s", count, deviceError.c_str() );
 #else
 	common->Warning( "WebGPU, 1 of %d errors: %s", count, deviceError.c_str() );
 #endif
@@ -495,8 +497,8 @@ FinishCommands
 WGPUCommandBuffer FinishCommands( WGPUCommandEncoder encoder ) {
 	const int count = numDeviceErrors;
 
-	const WGPUCommandBuffer commands = wgpuCommandEncoderFinish( encoder,
-		NULL );
+	const WGPUCommandBuffer commands =
+		wgpuCommandEncoderFinish( encoder, NULL );
 	wgpuCommandEncoderRelease( encoder );
 
 	// only wgpu-native has told by now, and only it needs to be spared them
@@ -532,20 +534,20 @@ void SubmitCommands( WGPUCommandBuffer commands ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Surface
+    Surface
 
-===============================================================================
+==============================================================================
 */
 
 static struct {
-	WGPUSurface			surface;
-	WGPUTextureFormat	format = WGPUTextureFormat_BGRA8Unorm;
-	WGPUPresentMode		unlocked;				// for r_swapInterval 0
+	WGPUSurface       surface;
+	WGPUTextureFormat format = WGPUTextureFormat_BGRA8Unorm;
+	WGPUPresentMode   unlocked; // for r_swapInterval 0
 
-	int					width, height;			// as configured, 0 if it isn't
-	int					swapInterval;
+	int width, height; // as configured, 0 if it isn't
+	int swapInterval;
 } output;
 
 /*
@@ -562,7 +564,7 @@ static WGPUSurface CreateSurface( const nativeWindow_t &window ) {
 	canvas.selector = MakeString( window.canvas );
 	descriptor.nextInChain = &canvas.chain;
 #else
-	WGPUSurfaceSourceXlibWindow x11 = WGPU_SURFACE_SOURCE_XLIB_WINDOW_INIT;
+	WGPUSurfaceSourceXlibWindow     x11 = WGPU_SURFACE_SOURCE_XLIB_WINDOW_INIT;
 	WGPUSurfaceSourceWaylandSurface wayland =
 		WGPU_SURFACE_SOURCE_WAYLAND_SURFACE_INIT;
 
@@ -604,7 +606,7 @@ void OpenSurface( const nativeWindow_t &window ) {
 	}
 
 	// not an sRGB one: the engine works on gamma encoded colors
-	for ( size_t i = 0 ; i < capabilities.formatCount ; i++ ) {
+	for ( size_t i = 0; i < capabilities.formatCount; i++ ) {
 		const WGPUTextureFormat format = capabilities.formats[i];
 
 		if ( format == WGPUTextureFormat_BGRA8Unorm
@@ -615,8 +617,8 @@ void OpenSurface( const nativeWindow_t &window ) {
 	}
 
 	// every surface has Fifo
-	const std::span presentModes( capabilities.presentModes,
-		capabilities.presentModeCount );
+	const std::span presentModes(
+		capabilities.presentModes, capabilities.presentModeCount );
 	const auto canPresent = [&]( WGPUPresentMode mode ) {
 		return std::ranges::find( presentModes, mode ) != presentModes.end();
 	};
@@ -683,8 +685,8 @@ WGPUTexture AcquireSurfaceTexture() {
 		configuration.format = output.format;
 		configuration.width = output.width;
 		configuration.height = output.height;
-		configuration.presentMode = swapInterval ? WGPUPresentMode_Fifo
-			: output.unlocked;
+		configuration.presentMode =
+			swapInterval ? WGPUPresentMode_Fifo : output.unlocked;
 
 		wgpuSurfaceConfigure( output.surface, &configuration );
 	}
@@ -729,7 +731,7 @@ void PresentSurface() {
 #endif
 }
 
-}  // namespace webgpu
+} // namespace webgpu
 
 /*
 ================

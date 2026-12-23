@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -30,37 +36,35 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #if !defined( ID_REDIRECT_NEWDELETE )
-	#define USE_STRING_DATA_ALLOCATOR
+#define USE_STRING_DATA_ALLOCATOR
 #endif
 
 #ifdef USE_STRING_DATA_ALLOCATOR
-static idDynamicBlockAlloc<char, 1<<18, 128>	stringDataAllocator;
+static idDynamicBlockAlloc<char, 1 << 18, 128> stringDataAllocator;
 #endif
 
-idVec4	g_color_table[16] =
-{
-	idVec4(0.0f, 0.0f, 0.0f, 1.0f),
-	idVec4(1.0f, 0.0f, 0.0f, 1.0f), // S_COLOR_RED
-	idVec4(0.0f, 1.0f, 0.0f, 1.0f), // S_COLOR_GREEN
-	idVec4(1.0f, 1.0f, 0.0f, 1.0f), // S_COLOR_YELLOW
-	idVec4(0.0f, 0.0f, 1.0f, 1.0f), // S_COLOR_BLUE
-	idVec4(0.0f, 1.0f, 1.0f, 1.0f), // S_COLOR_CYAN
-	idVec4(1.0f, 0.0f, 1.0f, 1.0f), // S_COLOR_MAGENTA
-	idVec4(1.0f, 1.0f, 1.0f, 1.0f), // S_COLOR_WHITE
-	idVec4(0.5f, 0.5f, 0.5f, 1.0f), // S_COLOR_GRAY
-	idVec4(0.0f, 0.0f, 0.0f, 1.0f), // S_COLOR_BLACK
-	idVec4(0.0f, 0.0f, 0.0f, 1.0f),
-	idVec4(0.0f, 0.0f, 0.0f, 1.0f),
-	idVec4(0.0f, 0.0f, 0.0f, 1.0f),
-	idVec4(0.0f, 0.0f, 0.0f, 1.0f),
-	idVec4(0.0f, 0.0f, 0.0f, 1.0f),
-	idVec4(0.0f, 0.0f, 0.0f, 1.0f),
+idVec4 g_color_table[16] = {
+	idVec4( 0.0f, 0.0f, 0.0f, 1.0f ),
+	idVec4( 1.0f, 0.0f, 0.0f, 1.0f ), // S_COLOR_RED
+	idVec4( 0.0f, 1.0f, 0.0f, 1.0f ), // S_COLOR_GREEN
+	idVec4( 1.0f, 1.0f, 0.0f, 1.0f ), // S_COLOR_YELLOW
+	idVec4( 0.0f, 0.0f, 1.0f, 1.0f ), // S_COLOR_BLUE
+	idVec4( 0.0f, 1.0f, 1.0f, 1.0f ), // S_COLOR_CYAN
+	idVec4( 1.0f, 0.0f, 1.0f, 1.0f ), // S_COLOR_MAGENTA
+	idVec4( 1.0f, 1.0f, 1.0f, 1.0f ), // S_COLOR_WHITE
+	idVec4( 0.5f, 0.5f, 0.5f, 1.0f ), // S_COLOR_GRAY
+	idVec4( 0.0f, 0.0f, 0.0f, 1.0f ), // S_COLOR_BLACK
+	idVec4( 0.0f, 0.0f, 0.0f, 1.0f ),
+	idVec4( 0.0f, 0.0f, 0.0f, 1.0f ),
+	idVec4( 0.0f, 0.0f, 0.0f, 1.0f ),
+	idVec4( 0.0f, 0.0f, 0.0f, 1.0f ),
+	idVec4( 0.0f, 0.0f, 0.0f, 1.0f ),
+	idVec4( 0.0f, 0.0f, 0.0f, 1.0f ),
 };
 
-const char *units[2][4] =
-{
+const char *units[2][4] = {
 	{ "B", "KB", "MB", "GB" },
-	{ "B/s", "KB/s", "MB/s", "GB/s" }
+	{ "B/s", "KB/s", "MB/s", "GB/s" },
 };
 
 /*
@@ -68,8 +72,8 @@ const char *units[2][4] =
 idStr::ColorForIndex
 ============
 */
-idVec4 & idStr::ColorForIndex( int i ) {
-	return g_color_table[ i & 15 ];
+idVec4 &idStr::ColorForIndex( int i ) {
+	return g_color_table[i & 15];
 }
 
 /*
@@ -78,18 +82,17 @@ idStr::ReAllocate
 ============
 */
 void idStr::ReAllocate( int amount, bool keepold ) {
-	char	*newbuffer;
-	int		newsize;
-	int		mod;
+	char *newbuffer;
+	int   newsize;
+	int   mod;
 
-	//assert( data );
+	// assert( data );
 	assert( amount > 0 );
 
 	mod = amount % STR_ALLOC_GRAN;
 	if ( !mod ) {
 		newsize = amount;
-	}
-	else {
+	} else {
 		newsize = amount + STR_ALLOC_GRAN - mod;
 	}
 	alloced = newsize;
@@ -97,10 +100,10 @@ void idStr::ReAllocate( int amount, bool keepold ) {
 #ifdef USE_STRING_DATA_ALLOCATOR
 	newbuffer = stringDataAllocator.Alloc( alloced );
 #else
-	newbuffer = new char[ alloced ];
+	newbuffer = new char[alloced];
 #endif
 	if ( keepold && data ) {
-		data[ len ] = '\0';
+		data[len] = '\0';
 		strcpy( newbuffer, data );
 	}
 
@@ -108,7 +111,7 @@ void idStr::ReAllocate( int amount, bool keepold ) {
 #ifdef USE_STRING_DATA_ALLOCATOR
 		stringDataAllocator.Free( data );
 #else
-		delete [] data;
+		delete[] data;
 #endif
 	}
 
@@ -144,7 +147,7 @@ void idStr::operator=( const char *text ) {
 	if ( !text ) {
 		// safe behaviour if NULL
 		EnsureAlloced( 1, false );
-		data[ 0 ] = '\0';
+		data[0] = '\0';
 		len = 0;
 		return;
 	}
@@ -159,11 +162,11 @@ void idStr::operator=( const char *text ) {
 
 		assert( strlen( text ) < (unsigned)len );
 
-		for ( i = 0; text[ i ]; i++ ) {
-			data[ i ] = text[ i ];
+		for ( i = 0; text[i]; i++ ) {
+			data[i] = text[i];
 		}
 
-		data[ i ] = '\0';
+		data[i] = '\0';
 
 		len -= diff;
 
@@ -204,7 +207,8 @@ idStr::FindText
 returns -1 if not found otherwise the index of the text
 ============
 */
-int idStr::FindText( const char *str, const char *text, bool casesensitive, int start, int end ) {
+int idStr::FindText( const char *str, const char *text, bool casesensitive,
+	int start, int end ) {
 	int l, i, j;
 
 	if ( end == -1 ) {
@@ -214,13 +218,13 @@ int idStr::FindText( const char *str, const char *text, bool casesensitive, int 
 	for ( i = start; i <= l; i++ ) {
 		if ( casesensitive ) {
 			for ( j = 0; text[j]; j++ ) {
-				if ( str[i+j] != text[j] ) {
+				if ( str[i + j] != text[j] ) {
 					break;
 				}
 			}
 		} else {
 			for ( j = 0; text[j]; j++ ) {
-				if ( ::toupper( str[i+j] ) != ::toupper( text[j] ) ) {
+				if ( ::toupper( str[i + j] ) != ::toupper( text[j] ) ) {
 					break;
 				}
 			}
@@ -248,14 +252,15 @@ Several metacharacter may be used in the filter.
 */
 bool idStr::Filter( const char *filter, const char *name, bool casesensitive ) {
 	idStr buf;
-	int i, found, index;
+	int   i, found, index;
 
-	while(*filter) {
-		if (*filter == '*') {
+	while ( *filter ) {
+		if ( *filter == '*' ) {
 			filter++;
 			buf.Empty();
-			for (i = 0; *filter; i++) {
-				if ( *filter == '*' || *filter == '?' || (*filter == '[' && *(filter+1) != '[') ) {
+			for ( i = 0; *filter; i++ ) {
+				if ( *filter == '*' || *filter == '?'
+					|| ( *filter == '[' && *( filter + 1 ) != '[' ) ) {
 					break;
 				}
 				buf += *filter;
@@ -265,64 +270,63 @@ bool idStr::Filter( const char *filter, const char *name, bool casesensitive ) {
 				filter++;
 			}
 			if ( buf.Length() ) {
-				index = idStr(name).Find( buf.c_str(), casesensitive );
+				index = idStr( name ).Find( buf.c_str(), casesensitive );
 				if ( index == -1 ) {
 					return false;
 				}
-				name += index + strlen(buf);
+				name += index + strlen( buf );
 			}
-		}
-		else if (*filter == '?') {
+		} else if ( *filter == '?' ) {
 			filter++;
 			name++;
-		}
-		else if (*filter == '[') {
-			if ( *(filter+1) == '[' ) {
+		} else if ( *filter == '[' ) {
+			if ( *( filter + 1 ) == '[' ) {
 				if ( *name != '[' ) {
 					return false;
 				}
 				filter += 2;
 				name++;
-			}
-			else {
+			} else {
 				filter++;
 				found = false;
-				while(*filter && !found) {
-					if (*filter == ']' && *(filter+1) != ']') {
+				while ( *filter && !found ) {
+					if ( *filter == ']' && *( filter + 1 ) != ']' ) {
 						break;
 					}
-					if (*(filter+1) == '-' && *(filter+2) && (*(filter+2) != ']' || *(filter+3) == ']')) {
-						if (casesensitive) {
-							if (*name >= *filter && *name <= *(filter+2)) {
+					if ( *( filter + 1 ) == '-' && *( filter + 2 )
+						&& ( *( filter + 2 ) != ']'
+							|| *( filter + 3 ) == ']' ) ) {
+						if ( casesensitive ) {
+							if ( *name >= *filter
+								&& *name <= *( filter + 2 ) ) {
 								found = true;
 							}
-						}
-						else {
-							if ( ::toupper(*name) >= ::toupper(*filter) && ::toupper(*name) <= ::toupper(*(filter+2)) ) {
+						} else {
+							if ( ::toupper( *name ) >= ::toupper( *filter )
+								&& ::toupper( *name )
+									<= ::toupper( *( filter + 2 ) ) ) {
 								found = true;
 							}
 						}
 						filter += 3;
-					}
-					else {
-						if (casesensitive) {
-							if (*filter == *name) {
+					} else {
+						if ( casesensitive ) {
+							if ( *filter == *name ) {
 								found = true;
 							}
-						}
-						else {
-							if ( ::toupper(*filter) == ::toupper(*name) ) {
+						} else {
+							if ( ::toupper( *filter ) == ::toupper( *name ) ) {
 								found = true;
 							}
 						}
 						filter++;
 					}
 				}
-				if (!found) {
+				if ( !found ) {
 					return false;
 				}
-				while(*filter) {
-					if ( *filter == ']' && *(filter+1) != ']' ) {
+				while ( *filter ) {
+					if ( *filter == ']' && *( filter + 1 ) != ']' ) {
 						break;
 					}
 					filter++;
@@ -330,15 +334,13 @@ bool idStr::Filter( const char *filter, const char *name, bool casesensitive ) {
 				filter++;
 				name++;
 			}
-		}
-		else {
-			if (casesensitive) {
-				if (*filter != *name) {
+		} else {
+			if ( casesensitive ) {
+				if ( *filter != *name ) {
 					return false;
 				}
-			}
-			else {
-				if ( ::toupper(*filter) != ::toupper(*name) ) {
+			} else {
+				if ( ::toupper( *filter ) != ::toupper( *name ) ) {
 					return false;
 				}
 			}
@@ -353,7 +355,8 @@ bool idStr::Filter( const char *filter, const char *name, bool casesensitive ) {
 =============
 idStr::StripMediaName
 
-  makes the string lower case, replaces backslashes with forward slashes, and removes extension
+  makes the string lower case, replaces backslashes with forward slashes, and
+  removes extension
 =============
 */
 void idStr::StripMediaName( const char *name, idStr &mediaName ) {
@@ -361,7 +364,7 @@ void idStr::StripMediaName( const char *name, idStr &mediaName ) {
 
 	mediaName.Empty();
 
-	for ( c = *name; c; c = *(++name) ) {
+	for ( c = *name; c; c = *( ++name ) ) {
 		// truncate at an extension
 		if ( c == '.' ) {
 			break;
@@ -383,29 +386,29 @@ idStr::CheckExtension
 bool idStr::CheckExtension( const char *name, const char *ext ) {
 	const char *s1 = name + Length( name ) - 1;
 	const char *s2 = ext + Length( ext ) - 1;
-	int c1, c2, d;
+	int         c1, c2, d;
 
 	do {
 		c1 = *s1--;
 		c2 = *s2--;
 
 		d = c1 - c2;
-		while( d ) {
+		while ( d ) {
 			if ( c1 <= 'Z' && c1 >= 'A' ) {
-				d += ('a' - 'A');
+				d += ( 'a' - 'A' );
 				if ( !d ) {
 					break;
 				}
 			}
 			if ( c2 <= 'Z' && c2 >= 'A' ) {
-				d -= ('a' - 'A');
+				d -= ( 'a' - 'A' );
 				if ( !d ) {
 					break;
 				}
 			}
 			return false;
 		}
-	} while( s1 > name && s2 > ext );
+	} while ( s1 > name && s2 > ext );
 
 	return ( s1 >= name );
 }
@@ -415,28 +418,33 @@ bool idStr::CheckExtension( const char *name, const char *ext ) {
 idStr::FloatArrayToString
 =============
 */
-const char *idStr::FloatArrayToString( const float *array, const int length, const int precision ) {
-	static int index = 0;
-	static char str[4][16384];	// in case called by nested functions
-	int i, n;
-	char format[16], *s;
+const char *idStr::FloatArrayToString(
+	const float *array, const int length, const int precision ) {
+	static int  index = 0;
+	static char str[4][16384]; // in case called by nested functions
+	int         i, n;
+	char        format[16], *s;
 
 	// use an array of string so that multiple calls won't collide
-	s = str[ index ];
-	index = (index + 1) & 3;
+	s = str[index];
+	index = ( index + 1 ) & 3;
 
 	idStr::snPrintf( format, sizeof( format ), "%%.%df", precision );
 	n = idStr::snPrintf( s, sizeof( str[0] ), format, array[0] );
 	if ( precision > 0 ) {
-		while( n > 0 && s[n-1] == '0' ) s[--n] = '\0';
-		while( n > 0 && s[n-1] == '.' ) s[--n] = '\0';
+		while ( n > 0 && s[n - 1] == '0' )
+			s[--n] = '\0';
+		while ( n > 0 && s[n - 1] == '.' )
+			s[--n] = '\0';
 	}
 	idStr::snPrintf( format, sizeof( format ), " %%.%df", precision );
 	for ( i = 1; i < length; i++ ) {
 		n += idStr::snPrintf( s + n, sizeof( str[0] ) - n, format, array[i] );
 		if ( precision > 0 ) {
-			while( n > 0 && s[n-1] == '0' ) s[--n] = '\0';
-			while( n > 0 && s[n-1] == '.' ) s[--n] = '\0';
+			while ( n > 0 && s[n - 1] == '0' )
+				s[--n] = '\0';
+			while ( n > 0 && s[n - 1] == '.' )
+				s[--n] = '\0';
 		}
 	}
 	return s;
@@ -451,9 +459,9 @@ returns -1 if not found otherwise the index of the char
 */
 int idStr::Last( const char c ) const {
 	int i;
-	
-	for( i = Length(); i > 0; i-- ) {
-		if ( data[ i - 1 ] == c ) {
+
+	for ( i = Length(); i > 0; i-- ) {
+		if ( data[i - 1] == c ) {
 			return i - 1;
 		}
 	}
@@ -467,8 +475,8 @@ idStr::StripLeading
 ============
 */
 void idStr::StripLeading( const char c ) {
-	while( data[ 0 ] == c ) {
-		memmove( &data[ 0 ], &data[ 1 ], len );
+	while ( data[0] == c ) {
+		memmove( &data[0], &data[1], len );
 		len--;
 	}
 }
@@ -514,9 +522,9 @@ idStr::StripTrailing
 */
 void idStr::StripTrailing( const char c ) {
 	int i;
-	
-	for( i = Length(); i > 0 && data[ i - 1 ] == c; i-- ) {
-		data[ i - 1 ] = '\0';
+
+	for ( i = Length(); i > 0 && data[i - 1] == c; i-- ) {
+		data[i - 1] = '\0';
 		len--;
 	}
 }
@@ -561,27 +569,27 @@ idStr::Replace
 ============
 */
 void idStr::Replace( const char *old, const char *nw ) {
-	int		oldLen, newLen, i, j, count;
-	idStr	oldString( data );
+	int   oldLen, newLen, i, j, count;
+	idStr oldString( data );
 
 	oldLen = strlen( old );
 	newLen = strlen( nw );
 
 	// Work out how big the new string will be
 	count = 0;
-	for( i = 0; i < oldString.Length(); i++ ) {
-		if( !idStr::Cmpn( &oldString[i], old, oldLen ) ) {
+	for ( i = 0; i < oldString.Length(); i++ ) {
+		if ( !idStr::Cmpn( &oldString[i], old, oldLen ) ) {
 			count++;
 			i += oldLen - 1;
 		}
 	}
 
-	if( count ) {
+	if ( count ) {
 		EnsureAlloced( len + ( ( newLen - oldLen ) * count ) + 2, false );
 
 		// Replace the old data with the new data
-		for( i = 0, j = 0; i < oldString.Length(); i++ ) {
-			if( !idStr::Cmpn( &oldString[i], old, oldLen ) ) {
+		for ( i = 0, j = 0; i < oldString.Length(); i++ ) {
+			if ( !idStr::Cmpn( &oldString[i], old, oldLen ) ) {
 				memcpy( data + j, nw, newLen );
 				i += oldLen - 1;
 				j += newLen;
@@ -614,7 +622,7 @@ const char *idStr::Mid( int start, int len, idStr &result ) const {
 		len = i - start;
 	}
 
-	result.Append( &data[ start ], len );
+	result.Append( &data[start], len );
 	return result;
 }
 
@@ -624,7 +632,7 @@ idStr::Mid
 ============
 */
 idStr idStr::Mid( int start, int len ) const {
-	int i;
+	int   i;
 	idStr result;
 
 	i = Length();
@@ -636,7 +644,7 @@ idStr idStr::Mid( int start, int len ) const {
 		len = i - start;
 	}
 
-	result.Append( &data[ start ], len );
+	result.Append( &data[start], len );
 	return result;
 }
 
@@ -647,10 +655,10 @@ idStr::StripTrailingWhitespace
 */
 void idStr::StripTrailingWhitespace( void ) {
 	int i;
-	
+
 	// cast to unsigned char to prevent stripping off high-ASCII characters
-	for( i = Length(); i > 0 && (unsigned char)(data[ i - 1 ]) <= ' '; i-- ) {
-		data[ i - 1 ] = '\0';
+	for ( i = Length(); i > 0 && (unsigned char)( data[i - 1] ) <= ' '; i-- ) {
+		data[i - 1] = '\0';
 		len--;
 	}
 }
@@ -662,25 +670,22 @@ idStr::StripQuotes
 Removes the quotes from the beginning and end of the string
 ============
 */
-idStr& idStr::StripQuotes ( void )
-{
-	if ( data[0] != '\"' )
-	{
+idStr &idStr::StripQuotes( void ) {
+	if ( data[0] != '\"' ) {
 		return *this;
 	}
-	
+
 	// Remove the trailing quote first
-	if ( data[len-1] == '\"' )
-	{
-		data[len-1] = '\0';
+	if ( data[len - 1] == '\"' ) {
+		data[len - 1] = '\0';
 		len--;
 	}
 
 	// Strip the leading quote now
-	len--;	
-	memmove( &data[ 0 ], &data[ 1 ], len );
+	len--;
+	memmove( &data[0], &data[1], len );
 	data[len] = '\0';
-	
+
 	return *this;
 }
 
@@ -698,24 +703,24 @@ idStr::FileNameHash
 ============
 */
 int idStr::FileNameHash( void ) const {
-	int		i;
-	int		hash;
-	char	letter;
+	int  i;
+	int  hash;
+	char letter;
 
 	hash = 0;
 	i = 0;
-	while( data[i] != '\0' ) {
+	while ( data[i] != '\0' ) {
 		letter = idStr::ToLower( data[i] );
 		if ( letter == '.' ) {
-			break;				// don't include extension
+			break; // don't include extension
 		}
-		if ( letter =='\\' ) {
+		if ( letter == '\\' ) {
 			letter = '/';
 		}
-		hash += (int)(letter)*(i+119);
+		hash += (int)( letter ) * ( i + 119 );
 		i++;
 	}
-	hash &= (FILE_HASH_SIZE-1);
+	hash &= ( FILE_HASH_SIZE - 1 );
 	return hash;
 }
 
@@ -728,8 +733,8 @@ idStr &idStr::BackSlashesToSlashes( void ) {
 	int i;
 
 	for ( i = 0; i < len; i++ ) {
-		if ( data[ i ] == '\\' ) {
-			data[ i ] = '/';
+		if ( data[i] == '\\' ) {
+			data[i] = '/';
 		}
 	}
 	return *this;
@@ -757,7 +762,7 @@ idStr::StripFileExtension
 idStr &idStr::StripFileExtension( void ) {
 	int i;
 
-	for ( i = len-1; i >= 0; i-- ) {
+	for ( i = len - 1; i >= 0; i-- ) {
 		if ( data[i] == '.' ) {
 			data[i] = '\0';
 			len = i;
@@ -795,7 +800,7 @@ idStr &idStr::DefaultFileExtension( const char *extension ) {
 	int i;
 
 	// do nothing if the string already has an extension
-	for ( i = len-1; i >= 0; i-- ) {
+	for ( i = len - 1; i >= 0; i-- ) {
 		if ( data[i] == '.' ) {
 			return *this;
 		}
@@ -813,7 +818,7 @@ idStr::DefaultPath
 ==================
 */
 idStr &idStr::DefaultPath( const char *basepath ) {
-	if ( ( ( *this )[ 0 ] == '/' ) || ( ( *this )[ 0 ] == '\\' ) ) {
+	if ( ( ( *this )[0] == '/' ) || ( ( *this )[0] == '\\' ) ) {
 		// absolute path location
 		return *this;
 	}
@@ -836,23 +841,23 @@ void idStr::AppendPath( const char *text ) {
 		EnsureAlloced( len + strlen( text ) + 2 );
 
 		if ( pos ) {
-			if ( data[ pos-1 ] != '/' ) {
-				data[ pos++ ] = '/';
+			if ( data[pos - 1] != '/' ) {
+				data[pos++] = '/';
 			}
 		}
 		if ( text[i] == '/' ) {
 			i++;
 		}
 
-		for ( ; text[ i ]; i++ ) {
-			if ( text[ i ] == '\\' ) {
-				data[ pos++ ] = '/';
+		for ( ; text[i]; i++ ) {
+			if ( text[i] == '\\' ) {
+				data[pos++] = '/';
 			} else {
-				data[ pos++ ] = text[ i ];
+				data[pos++] = text[i];
 			}
 		}
 		len = pos;
-		data[ pos ] = '\0';
+		data[pos] = '\0';
 	}
 }
 
@@ -865,7 +870,8 @@ idStr &idStr::StripFilename( void ) {
 	int pos;
 
 	pos = Length() - 1;
-	while( ( pos > 0 ) && ( ( *this )[ pos ] != '/' ) && ( ( *this )[ pos ] != '\\' ) ) {
+	while ( ( pos > 0 ) && ( ( *this )[pos] != '/' )
+		&& ( ( *this )[pos] != '\\' ) ) {
 		pos--;
 	}
 
@@ -886,7 +892,8 @@ idStr &idStr::StripPath( void ) {
 	int pos;
 
 	pos = Length();
-	while( ( pos > 0 ) && ( ( *this )[ pos - 1 ] != '/' ) && ( ( *this )[ pos - 1 ] != '\\' ) ) {
+	while ( ( pos > 0 ) && ( ( *this )[pos - 1] != '/' )
+		&& ( ( *this )[pos - 1] != '\\' ) ) {
 		pos--;
 	}
 
@@ -906,7 +913,8 @@ void idStr::ExtractFilePath( idStr &dest ) const {
 	// back up until a \ or the start
 	//
 	pos = Length();
-	while( ( pos > 0 ) && ( ( *this )[ pos - 1 ] != '/' ) && ( ( *this )[ pos - 1 ] != '\\' ) ) {
+	while ( ( pos > 0 ) && ( ( *this )[pos - 1] != '/' )
+		&& ( ( *this )[pos - 1] != '\\' ) ) {
 		pos--;
 	}
 
@@ -925,7 +933,8 @@ void idStr::ExtractFileName( idStr &dest ) const {
 	// back up until a \ or the start
 	//
 	pos = Length() - 1;
-	while( ( pos > 0 ) && ( ( *this )[ pos - 1 ] != '/' ) && ( ( *this )[ pos - 1 ] != '\\' ) ) {
+	while ( ( pos > 0 ) && ( ( *this )[pos - 1] != '/' )
+		&& ( ( *this )[pos - 1] != '\\' ) ) {
 		pos--;
 	}
 
@@ -945,12 +954,13 @@ void idStr::ExtractFileBase( idStr &dest ) const {
 	// back up until a \ or the start
 	//
 	pos = Length() - 1;
-	while( ( pos > 0 ) && ( ( *this )[ pos - 1 ] != '/' ) && ( ( *this )[ pos - 1 ] != '\\' ) ) {
+	while ( ( pos > 0 ) && ( ( *this )[pos - 1] != '/' )
+		&& ( ( *this )[pos - 1] != '\\' ) ) {
 		pos--;
 	}
 
 	start = pos;
-	while( ( pos < Length() ) && ( ( *this )[ pos ] != '.' ) ) {
+	while ( ( pos < Length() ) && ( ( *this )[pos] != '.' ) ) {
 		pos++;
 	}
 
@@ -969,7 +979,7 @@ void idStr::ExtractFileExtension( idStr &dest ) const {
 	// back up until a . or the start
 	//
 	pos = Length() - 1;
-	while( ( pos > 0 ) && ( ( *this )[ pos - 1 ] != '.' ) ) {
+	while ( ( pos > 0 ) && ( ( *this )[pos - 1] != '.' ) ) {
 		pos--;
 	}
 
@@ -980,7 +990,6 @@ void idStr::ExtractFileExtension( idStr &dest ) const {
 		Right( Length() - pos, dest );
 	}
 }
-
 
 /*
 =====================================================================
@@ -998,8 +1007,8 @@ Checks a string to see if it contains only numerical values.
 ============
 */
 bool idStr::IsNumeric( const char *s ) {
-	int		i;
-	bool	dot;
+	int  i;
+	bool dot;
 
 	if ( *s == '-' ) {
 		s++;
@@ -1008,7 +1017,7 @@ bool idStr::IsNumeric( const char *s ) {
 	dot = false;
 	for ( i = 0; s[i]; i++ ) {
 		if ( !isdigit( s[i] ) ) {
-			if ( ( s[ i ] == '.' ) && !dot ) {
+			if ( ( s[i] == '.' ) && !dot ) {
 				dot = true;
 				continue;
 			}
@@ -1030,21 +1039,21 @@ bool idStr::HasLower( const char *s ) {
 	if ( !s ) {
 		return false;
 	}
-	
+
 	while ( *s ) {
 		if ( CharIsLower( *s ) ) {
 			return true;
 		}
 		s++;
 	}
-	
+
 	return false;
 }
 
 /*
 ============
 idStr::HasUpper
-	
+
 Checks if a string has any uppercase chars
 ============
 */
@@ -1052,14 +1061,14 @@ bool idStr::HasUpper( const char *s ) {
 	if ( !s ) {
 		return false;
 	}
-	
+
 	while ( *s ) {
 		if ( CharIsUpper( *s ) ) {
 			return true;
 		}
 		s++;
 	}
-	
+
 	return false;
 }
 
@@ -1079,9 +1088,9 @@ int idStr::Cmp( const char *s1, const char *s2 ) {
 		if ( d ) {
 			return ( INTSIGNBITNOTSET( d ) << 1 ) - 1;
 		}
-	} while( c1 );
+	} while ( c1 );
 
-	return 0;		// strings are equal
+	return 0; // strings are equal
 }
 
 /*
@@ -1099,16 +1108,16 @@ int idStr::Cmpn( const char *s1, const char *s2, int n ) {
 		c2 = *s2++;
 
 		if ( !n-- ) {
-			return 0;		// strings are equal until end point
+			return 0; // strings are equal until end point
 		}
 
 		d = c1 - c2;
 		if ( d ) {
 			return ( INTSIGNBITNOTSET( d ) << 1 ) - 1;
 		}
-	} while( c1 );
+	} while ( c1 );
 
-	return 0;		// strings are equal
+	return 0; // strings are equal
 }
 
 /*
@@ -1124,24 +1133,24 @@ int idStr::Icmp( const char *s1, const char *s2 ) {
 		c2 = *s2++;
 
 		d = c1 - c2;
-		while( d ) {
+		while ( d ) {
 			if ( c1 <= 'Z' && c1 >= 'A' ) {
-				d += ('a' - 'A');
+				d += ( 'a' - 'A' );
 				if ( !d ) {
 					break;
 				}
 			}
 			if ( c2 <= 'Z' && c2 >= 'A' ) {
-				d -= ('a' - 'A');
+				d -= ( 'a' - 'A' );
 				if ( !d ) {
 					break;
 				}
 			}
 			return ( INTSIGNBITNOTSET( d ) << 1 ) - 1;
 		}
-	} while( c1 );
+	} while ( c1 );
 
-	return 0;		// strings are equal
+	return 0; // strings are equal
 }
 
 /*
@@ -1159,28 +1168,28 @@ int idStr::Icmpn( const char *s1, const char *s2, int n ) {
 		c2 = *s2++;
 
 		if ( !n-- ) {
-			return 0;		// strings are equal until end point
+			return 0; // strings are equal until end point
 		}
 
 		d = c1 - c2;
-		while( d ) {
+		while ( d ) {
 			if ( c1 <= 'Z' && c1 >= 'A' ) {
-				d += ('a' - 'A');
+				d += ( 'a' - 'A' );
 				if ( !d ) {
 					break;
 				}
 			}
 			if ( c2 <= 'Z' && c2 >= 'A' ) {
-				d -= ('a' - 'A');
+				d -= ( 'a' - 'A' );
 				if ( !d ) {
 					break;
 				}
 			}
 			return ( INTSIGNBITNOTSET( d ) << 1 ) - 1;
 		}
-	} while( c1 );
+	} while ( c1 );
 
-	return 0;		// strings are equal
+	return 0; // strings are equal
 }
 
 /*
@@ -1202,24 +1211,24 @@ int idStr::IcmpNoColor( const char *s1, const char *s2 ) {
 		c2 = *s2++;
 
 		d = c1 - c2;
-		while( d ) {
+		while ( d ) {
 			if ( c1 <= 'Z' && c1 >= 'A' ) {
-				d += ('a' - 'A');
+				d += ( 'a' - 'A' );
 				if ( !d ) {
 					break;
 				}
 			}
 			if ( c2 <= 'Z' && c2 >= 'A' ) {
-				d -= ('a' - 'A');
+				d -= ( 'a' - 'A' );
 				if ( !d ) {
 					break;
 				}
 			}
 			return ( INTSIGNBITNOTSET( d ) << 1 ) - 1;
 		}
-	} while( c1 );
+	} while ( c1 );
 
-	return 0;		// strings are equal
+	return 0; // strings are equal
 }
 
 /*
@@ -1240,39 +1249,39 @@ int idStr::IcmpPath( const char *s1, const char *s2 ) {
 		c2 = *s2++;
 
 		d = c1 - c2;
-		while( d ) {
+		while ( d ) {
 			if ( c1 <= 'Z' && c1 >= 'A' ) {
-				d += ('a' - 'A');
+				d += ( 'a' - 'A' );
 				if ( !d ) {
 					break;
 				}
 			}
 			if ( c1 == '\\' ) {
-				d += ('/' - '\\');
+				d += ( '/' - '\\' );
 				if ( !d ) {
 					break;
 				}
 			}
 			if ( c2 <= 'Z' && c2 >= 'A' ) {
-				d -= ('a' - 'A');
+				d -= ( 'a' - 'A' );
 				if ( !d ) {
 					break;
 				}
 			}
 			if ( c2 == '\\' ) {
-				d -= ('/' - '\\');
+				d -= ( '/' - '\\' );
 				if ( !d ) {
 					break;
 				}
 			}
 			// make sure folders come first
-			while( c1 ) {
+			while ( c1 ) {
 				if ( c1 == '/' || c1 == '\\' ) {
 					break;
 				}
 				c1 = *s1++;
 			}
-			while( c2 ) {
+			while ( c2 ) {
 				if ( c2 == '/' || c2 == '\\' ) {
 					break;
 				}
@@ -1286,7 +1295,7 @@ int idStr::IcmpPath( const char *s1, const char *s2 ) {
 			// same folder depth so use the regular compare
 			return ( INTSIGNBITNOTSET( d ) << 1 ) - 1;
 		}
-	} while( c1 );
+	} while ( c1 );
 
 	return 0;
 }
@@ -1311,43 +1320,43 @@ int idStr::IcmpnPath( const char *s1, const char *s2, int n ) {
 		c2 = *s2++;
 
 		if ( !n-- ) {
-			return 0;		// strings are equal until end point
+			return 0; // strings are equal until end point
 		}
 
 		d = c1 - c2;
-		while( d ) {
+		while ( d ) {
 			if ( c1 <= 'Z' && c1 >= 'A' ) {
-				d += ('a' - 'A');
+				d += ( 'a' - 'A' );
 				if ( !d ) {
 					break;
 				}
 			}
 			if ( c1 == '\\' ) {
-				d += ('/' - '\\');
+				d += ( '/' - '\\' );
 				if ( !d ) {
 					break;
 				}
 			}
 			if ( c2 <= 'Z' && c2 >= 'A' ) {
-				d -= ('a' - 'A');
+				d -= ( 'a' - 'A' );
 				if ( !d ) {
 					break;
 				}
 			}
 			if ( c2 == '\\' ) {
-				d -= ('/' - '\\');
+				d -= ( '/' - '\\' );
 				if ( !d ) {
 					break;
 				}
 			}
 			// make sure folders come first
-			while( c1 ) {
+			while ( c1 ) {
 				if ( c1 == '/' || c1 == '\\' ) {
 					break;
 				}
 				c1 = *s1++;
 			}
-			while( c2 ) {
+			while ( c2 ) {
 				if ( c2 == '/' || c2 == '\\' ) {
 					break;
 				}
@@ -1361,7 +1370,7 @@ int idStr::IcmpnPath( const char *s1, const char *s2, int n ) {
 			// same folder depth so use the regular compare
 			return ( INTSIGNBITNOTSET( d ) << 1 ) - 1;
 		}
-	} while( c1 );
+	} while ( c1 );
 
 	return 0;
 }
@@ -1369,7 +1378,7 @@ int idStr::IcmpnPath( const char *s1, const char *s2, int n ) {
 /*
 =============
 idStr::Copynz
- 
+
 Safe strncpy that ensures a trailing zero
 =============
 */
@@ -1379,12 +1388,12 @@ void idStr::Copynz( char *dest, const char *src, int destsize ) {
 		return;
 	}
 	if ( destsize < 1 ) {
-		idLib::common->Warning( "idStr::Copynz: destsize < 1" ); 
+		idLib::common->Warning( "idStr::Copynz: destsize < 1" );
 		return;
 	}
 
-	strncpy( dest, src, destsize-1 );
-    dest[destsize-1] = 0;
+	strncpy( dest, src, destsize - 1 );
+	dest[destsize - 1] = 0;
 }
 
 /*
@@ -1395,7 +1404,7 @@ idStr::Append
 ================
 */
 void idStr::Append( char *dest, int size, const char *src ) {
-	int		l1;
+	int l1;
 
 	l1 = strlen( dest );
 	if ( l1 >= size ) {
@@ -1410,7 +1419,7 @@ idStr::LengthWithoutColors
 ================
 */
 int idStr::LengthWithoutColors( const char *s ) {
-	int len;
+	int         len;
 	const char *p;
 
 	if ( !s ) {
@@ -1419,7 +1428,7 @@ int idStr::LengthWithoutColors( const char *s ) {
 
 	len = 0;
 	p = s;
-	while( *p ) {
+	while ( *p ) {
 		if ( idStr::IsColor( p ) ) {
 			p += 2;
 			continue;
@@ -1439,15 +1448,14 @@ idStr::RemoveColors
 char *idStr::RemoveColors( char *string ) {
 	char *d;
 	char *s;
-	int c;
+	int   c;
 
 	s = string;
 	d = string;
-	while( (c = *s) != 0 ) {
+	while ( ( c = *s ) != 0 ) {
 		if ( idStr::IsColor( s ) ) {
 			s++;
-		}		
-		else {
+		} else {
 			*d++ = c;
 		}
 		s++;
@@ -1462,10 +1470,10 @@ char *idStr::RemoveColors( char *string ) {
 idStr::snPrintf
 ================
 */
-int idStr::snPrintf( char *dest, int size, const char *fmt, ...) {
-	int len;
+int idStr::snPrintf( char *dest, int size, const char *fmt, ... ) {
+	int     len;
 	va_list argptr;
-	char buffer[32000];	// big, but small enough to fit in PPC stack
+	char    buffer[32000]; // big, but small enough to fit in PPC stack
 
 	va_start( argptr, fmt );
 	len = vsprintf( buffer, fmt, argptr );
@@ -1474,7 +1482,8 @@ int idStr::snPrintf( char *dest, int size, const char *fmt, ...) {
 		idLib::common->Error( "idStr::snPrintf: overflowed buffer" );
 	}
 	if ( len >= size ) {
-		idLib::common->Warning( "idStr::snPrintf: overflow of %i in %i\n", len, size );
+		idLib::common->Warning(
+			"idStr::snPrintf: overflow of %i in %i\n", len, size );
 		len = size;
 	}
 	idStr::Copynz( dest, buffer, size );
@@ -1488,15 +1497,18 @@ idStr::vsnPrintf
 vsnprintf portability:
 
 C99 standard: vsnprintf returns the number of characters (excluding the trailing
-'\0') which would have been written to the final string if enough space had been available
-snprintf and vsnprintf do not write more than size bytes (including the trailing '\0')
+'\0') which would have been written to the final string if enough space had been
+available snprintf and vsnprintf do not write more than size bytes (including
+the trailing '\0')
 
-win32: _vsnprintf returns the number of characters written, not including the terminating null character,
-or a negative value if an output error occurs. If the number of characters to write exceeds count, then count 
-characters are written and -1 is returned and no trailing '\0' is added.
+win32: _vsnprintf returns the number of characters written, not including the
+terminating null character, or a negative value if an output error occurs. If
+the number of characters to write exceeds count, then count characters are
+written and -1 is returned and no trailing '\0' is added.
 
-idStr::vsnPrintf: always appends a trailing '\0', returns number of characters written (not including terminal \0)
-or returns -1 on failure or if the buffer would be overflowed.
+idStr::vsnPrintf: always appends a trailing '\0', returns number of characters
+written (not including terminal \0) or returns -1 on failure or if the buffer
+would be overflowed.
 ============
 */
 int idStr::vsnPrintf( char *dest, int size, const char *fmt, va_list argptr ) {
@@ -1504,8 +1516,8 @@ int idStr::vsnPrintf( char *dest, int size, const char *fmt, va_list argptr ) {
 
 #undef vsnprintf
 	ret = vsnprintf( dest, size, fmt, argptr );
-#define vsnprintf	use_idStr_vsnPrintf
-	dest[size-1] = '\0';
+#define vsnprintf use_idStr_vsnPrintf
+	dest[size - 1] = '\0';
 	if ( ret < 0 || ret >= size ) {
 		return -1;
 	}
@@ -1520,14 +1532,14 @@ Sets the value of the string using a printf interface.
 ============
 */
 int sprintf( idStr &string, const char *fmt, ... ) {
-	int l;
+	int     l;
 	va_list argptr;
-	char buffer[32000];
-	
+	char    buffer[32000];
+
 	va_start( argptr, fmt );
-	l = idStr::vsnPrintf( buffer, sizeof(buffer)-1, fmt, argptr );
+	l = idStr::vsnPrintf( buffer, sizeof( buffer ) - 1, fmt, argptr );
 	va_end( argptr );
-	buffer[sizeof(buffer)-1] = '\0';
+	buffer[sizeof( buffer ) - 1] = '\0';
 
 	string = buffer;
 	return l;
@@ -1541,12 +1553,12 @@ Sets the value of the string using a vprintf interface.
 ============
 */
 int vsprintf( idStr &string, const char *fmt, va_list argptr ) {
-	int l;
+	int  l;
 	char buffer[32000];
-	
-	l = idStr::vsnPrintf( buffer, sizeof(buffer)-1, fmt, argptr );
-	buffer[sizeof(buffer)-1] = '\0';
-	
+
+	l = idStr::vsnPrintf( buffer, sizeof( buffer ) - 1, fmt, argptr );
+	buffer[sizeof( buffer ) - 1] = '\0';
+
 	string = buffer;
 	return l;
 }
@@ -1560,13 +1572,13 @@ NOTE: not thread safe
 ============
 */
 char *va( const char *fmt, ... ) {
-	va_list argptr;
-	static int index = 0;
-	static char string[4][16384];	// in case called by nested functions
-	char *buf;
+	va_list     argptr;
+	static int  index = 0;
+	static char string[4][16384]; // in case called by nested functions
+	char       *buf;
 
 	buf = string[index];
-	index = (index + 1) & 3;
+	index = ( index + 1 ) & 3;
 
 	va_start( argptr, fmt );
 	vsprintf( buf, fmt, argptr );
@@ -1574,8 +1586,6 @@ char *va( const char *fmt, ... ) {
 
 	return buf;
 }
-
-
 
 /*
 ============
@@ -1591,7 +1601,7 @@ int idStr::BestUnit( const char *format, float value, Measure_t measure ) {
 	value /= 1 << ( unit * 10 );
 	sprintf( *this, format, value );
 	*this += " ";
-	*this += units[ measure ][ unit ];
+	*this += units[measure][unit];
 	return unit;
 }
 
@@ -1600,11 +1610,12 @@ int idStr::BestUnit( const char *format, float value, Measure_t measure ) {
 idStr::SetUnit
 ============
 */
-void idStr::SetUnit( const char *format, float value, int unit, Measure_t measure ) {
+void idStr::SetUnit(
+	const char *format, float value, int unit, Measure_t measure ) {
 	value /= 1 << ( unit * 10 );
 	sprintf( *this, format, value );
 	*this += " ";
-	*this += units[ measure ][ unit ];	
+	*this += units[measure][unit];
 }
 
 /*
@@ -1647,9 +1658,12 @@ idStr::ShowMemoryUsage_f
 */
 void idStr::ShowMemoryUsage_f( const idCmdArgs &args ) {
 #ifdef USE_STRING_DATA_ALLOCATOR
-	idLib::common->Printf( "%6d KB string memory (%d KB free in %d blocks, %d empty base blocks)\n",
-		stringDataAllocator.GetBaseBlockMemory() >> 10, stringDataAllocator.GetFreeBlockMemory() >> 10,
-			stringDataAllocator.GetNumFreeBlocks(), stringDataAllocator.GetNumEmptyBaseBlocks() );
+	idLib::common->Printf( "%6d KB string memory (%d KB free in %d blocks, %d "
+						   "empty base blocks)\n",
+		stringDataAllocator.GetBaseBlockMemory() >> 10,
+		stringDataAllocator.GetFreeBlockMemory() >> 10,
+		stringDataAllocator.GetNumFreeBlocks(),
+		stringDataAllocator.GetNumEmptyBaseBlocks() );
 #endif
 }
 
@@ -1659,23 +1673,18 @@ idStr::FormatNumber
 ================
 */
 struct formatList_t {
-	int			gran;
-	int			count;
+	int gran;
+	int count;
 };
 
 // elements of list need to decend in size
-formatList_t formatList[] = {
-	{ 1000000000, 0 },
-	{ 1000000, 0 },
-	{ 1000, 0 }
-};
+formatList_t formatList[] = { { 1000000000, 0 }, { 1000000, 0 }, { 1000, 0 } };
 
-int numFormatList = sizeof(formatList) / sizeof( formatList[0] );
-
+int numFormatList = sizeof( formatList ) / sizeof( formatList[0] );
 
 idStr idStr::FormatNumber( int number ) {
 	idStr string;
-	bool hit;
+	bool  hit;
 
 	// reset
 	for ( int i = 0; i < numFormatList; i++ ) {
@@ -1712,16 +1721,14 @@ idStr idStr::FormatNumber( int number ) {
 				string += va( "%3.3i,", li->count );
 			}
 			found = true;
-		}
-		else if ( found ) {
+		} else if ( found ) {
 			string += va( "%3.3i,", li->count );
 		}
 	}
 
 	if ( found ) {
 		string += va( "%3.3i", number );
-	}
-	else {
+	} else {
 		string += va( "%i", number );
 	}
 
@@ -1734,4 +1741,3 @@ idStr idStr::FormatNumber( int number ) {
 
 	return string;
 }
-

@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -40,7 +46,7 @@ If you have questions concerning this license or the applicable additional terms
 
 */
 
-backEndState_t	backEnd;
+backEndState_t backEnd;
 
 /*
 ====================
@@ -48,7 +54,7 @@ RB_LogComment
 ====================
 */
 void RB_LogComment( const char *comment, ... ) {
-   va_list marker;
+	va_list marker;
 
 	if ( !tr.logFile ) {
 		return;
@@ -66,22 +72,23 @@ RB_GetShaderTextureMatrix
 ======================
 */
 void RB_GetShaderTextureMatrix( const float *shaderRegisters,
-							   const textureStage_t *texture, float matrix[16] ) {
-	matrix[0] = shaderRegisters[ texture->matrix[0][0] ];
-	matrix[4] = shaderRegisters[ texture->matrix[0][1] ];
+	const textureStage_t *texture, float matrix[16] ) {
+	matrix[0] = shaderRegisters[texture->matrix[0][0]];
+	matrix[4] = shaderRegisters[texture->matrix[0][1]];
 	matrix[8] = 0;
-	matrix[12] = shaderRegisters[ texture->matrix[0][2] ];
+	matrix[12] = shaderRegisters[texture->matrix[0][2]];
 
-	// we attempt to keep scrolls from generating incredibly large texture values, but
-	// center rotations and center scales can still generate offsets that need to be > 1
+	// we attempt to keep scrolls from generating incredibly large texture
+	// values, but center rotations and center scales can still generate offsets
+	// that need to be > 1
 	if ( matrix[12] < -40 || matrix[12] > 40 ) {
 		matrix[12] -= (int)matrix[12];
 	}
 
-	matrix[1] = shaderRegisters[ texture->matrix[1][0] ];
-	matrix[5] = shaderRegisters[ texture->matrix[1][1] ];
+	matrix[1] = shaderRegisters[texture->matrix[1][0]];
+	matrix[5] = shaderRegisters[texture->matrix[1][1]];
 	matrix[9] = 0;
-	matrix[13] = shaderRegisters[ texture->matrix[1][2] ];
+	matrix[13] = shaderRegisters[texture->matrix[1][2]];
 	if ( matrix[13] < -40 || matrix[13] > 40 ) {
 		matrix[13] -= (int)matrix[13];
 	}
@@ -102,9 +109,10 @@ void RB_GetShaderTextureMatrix( const float *shaderRegisters,
 RB_BakeTextureMatrixIntoTexgen
 =====================
 */
-void RB_BakeTextureMatrixIntoTexgen( idPlane lightProject[3], const float *textureMatrix ) {
-	float	genMatrix[16];
-	float	final[16];
+void RB_BakeTextureMatrixIntoTexgen(
+	idPlane lightProject[3], const float *textureMatrix ) {
+	float genMatrix[16];
+	float final[16];
 
 	genMatrix[0] = lightProject[0][0];
 	genMatrix[4] = lightProject[0][1];
@@ -156,21 +164,21 @@ overbright past 1.0
 =================
 */
 void RB_DetermineLightScale( void ) {
-	viewLight_t			*vLight;
-	const idMaterial	*shader;
-	float				max;
-	int					i, j, numStages;
-	const shaderStage_t	*stage;
+	viewLight_t         *vLight;
+	const idMaterial    *shader;
+	float                max;
+	int                  i, j, numStages;
+	const shaderStage_t *stage;
 
-	// the light scale will be based on the largest color component of any surface
-	// that will be drawn.
-	// should we consider separating rgb scales?
+	// the light scale will be based on the largest color component of any
+	// surface that will be drawn. should we consider separating rgb scales?
 
 	// if there are no lights, this will remain at 1.0, so GUI-only
 	// rendering will not lose any bits of precision
 	max = 1.0;
 
-	for ( vLight = backEnd.viewDef->viewLights ; vLight ; vLight = vLight->next ) {
+	for ( vLight = backEnd.viewDef->viewLights; vLight;
+		vLight = vLight->next ) {
 		// lights with no surfaces or shaderparms may still be present
 		// for debug display
 		if ( !vLight->localInteractions && !vLight->globalInteractions
@@ -180,10 +188,11 @@ void RB_DetermineLightScale( void ) {
 
 		shader = vLight->lightShader;
 		numStages = shader->GetNumStages();
-		for ( i = 0 ; i < numStages ; i++ ) {
+		for ( i = 0; i < numStages; i++ ) {
 			stage = shader->GetStage( i );
-			for ( j = 0 ; j < 3 ; j++ ) {
-				float	v = r_lightScale.GetFloat() * vLight->shaderRegisters[ stage->color.registers[j] ];
+			for ( j = 0; j < 3; j++ ) {
+				float v = r_lightScale.GetFloat()
+					* vLight->shaderRegisters[stage->color.registers[j]];
 				if ( v > max ) {
 					max = v;
 				}
@@ -196,7 +205,8 @@ void RB_DetermineLightScale( void ) {
 		backEnd.lightScale = r_lightScale.GetFloat();
 		backEnd.overBright = 1.0;
 	} else {
-		backEnd.lightScale = r_lightScale.GetFloat() * tr.backEndRendererMaxLight / max;
+		backEnd.lightScale =
+			r_lightScale.GetFloat() * tr.backEndRendererMaxLight / max;
 		backEnd.overBright = max / tr.backEndRendererMaxLight;
 	}
 }
@@ -208,13 +218,14 @@ RB_GetProgramEnvironment
 */
 void RB_GetProgramEnvironment( idVec4 vertexEnv[2], idVec4 fragmentEnv[2] ) {
 	const idScreenRect &viewport = backEnd.viewDef->viewport;
-	const float width = viewport.x2 - viewport.x1 + 1;
-	const float height = viewport.y2 - viewport.y1 + 1;
+	const float         width = viewport.x2 - viewport.x1 + 1;
+	const float         height = viewport.y2 - viewport.y1 + 1;
 
-	// screen power of two correction factor, assuming the copy to _currentRender
-	// also copied an extra row and column for the bilerp
+	// screen power of two correction factor, assuming the copy to
+	// _currentRender also copied an extra row and column for the bilerp
 	const idImage *currentRender = globalImages->currentRenderImage;
-	vertexEnv[0].Set( width / currentRender->uploadWidth, height / currentRender->uploadHeight, 0.0f, 1.0f );
+	vertexEnv[0].Set( width / currentRender->uploadWidth,
+		height / currentRender->uploadHeight, 0.0f, 1.0f );
 	fragmentEnv[0] = vertexEnv[0];
 
 	// window coord to 0.0 to 1.0 conversion
@@ -234,13 +245,15 @@ void RB_GetProgramEnvironmentSpace( idVec4 vertexEnv[4] ) {
 	const float *modelMatrix = backEnd.currentSpace->modelMatrix;
 
 	// eye position in local space
-	R_GlobalPointToLocal( modelMatrix, backEnd.viewDef->renderView.vieworg, vertexEnv[0].ToVec3() );
+	R_GlobalPointToLocal( modelMatrix, backEnd.viewDef->renderView.vieworg,
+		vertexEnv[0].ToVec3() );
 	vertexEnv[0].w = 1.0f;
 
 	// we need the model matrix without it being combined with the view matrix
 	// so we can transform local vectors to global coordinates
-	for ( int row = 0 ; row < 3 ; row++ ) {
-		vertexEnv[1 + row].Set( modelMatrix[row], modelMatrix[row + 4], modelMatrix[row + 8], modelMatrix[row + 12] );
+	for ( int row = 0; row < 3; row++ ) {
+		vertexEnv[1 + row].Set( modelMatrix[row], modelMatrix[row + 4],
+			modelMatrix[row + 8], modelMatrix[row + 12] );
 	}
 }
 
@@ -275,14 +288,16 @@ int RB_GetShadowIndexes( const drawSurf_t *surf, bool &external ) {
 		return tri->numShadowIndexesNoCaps;
 	}
 
-	if ( !backEnd.vLight->viewInsideLight && !( tri->shadowCapPlaneBits & SHADOW_CAP_INFINITE ) ) {
-		// if we are inside the shadow projection, but outside the light, and drawing
-		// a non-infinite shadow, we can skip some caps
+	if ( !backEnd.vLight->viewInsideLight
+		&& !( tri->shadowCapPlaneBits & SHADOW_CAP_INFINITE ) ) {
+		// if we are inside the shadow projection, but outside the light, and
+		// drawing a non-infinite shadow, we can skip some caps
 		external = true;
 
-		if ( backEnd.vLight->viewSeesShadowPlaneBits & tri->shadowCapPlaneBits ) {
-			// we can see through a rear cap, so we need to draw it, but we can skip the
-			// caps on the actual surface
+		if ( backEnd.vLight->viewSeesShadowPlaneBits
+			& tri->shadowCapPlaneBits ) {
+			// we can see through a rear cap, so we need to draw it, but we can
+			// skip the caps on the actual surface
 			return tri->numShadowIndexesNoFrontCaps;
 		}
 
@@ -301,15 +316,18 @@ RB_GetShadowColor
 of a shadow volume, for r_showShadows
 ==================
 */
-idVec3 RB_GetShadowColor( const srfTriangles_t *tri, int numIndexes, bool external ) {
-	idVec3	color;
+idVec3 RB_GetShadowColor(
+	const srfTriangles_t *tri, int numIndexes, bool external ) {
+	idVec3 color;
 
 	if ( r_showShadows.GetInteger() == 3 ) {
 		// the red ones are the surfaces that require the reverse
-		color = external ? idVec3( 0.1f, 1.0f, 0.1f ) : idVec3( 1.0f, 0.1f, 0.1f );
+		color =
+			external ? idVec3( 0.1f, 1.0f, 0.1f ) : idVec3( 1.0f, 0.1f, 0.1f );
 	} else if ( tri->shadowCapPlaneBits & SHADOW_CAP_INFINITE ) {
 		// draw different color for turboshadows
-		color = ( numIndexes == tri->numIndexes ) ? idVec3( 1.0f, 0.1f, 0.1f ) : idVec3( 1.0f, 0.4f, 0.1f );
+		color = ( numIndexes == tri->numIndexes ) ? idVec3( 1.0f, 0.1f, 0.1f )
+												  : idVec3( 1.0f, 0.4f, 0.1f );
 	} else if ( numIndexes == tri->numIndexes ) {
 		color.Set( 0.1f, 1.0f, 0.1f );
 	} else if ( numIndexes == tri->numShadowIndexesNoFrontCaps ) {
@@ -326,8 +344,9 @@ idVec3 RB_GetShadowColor( const srfTriangles_t *tri, int numIndexes, bool extern
 R_SetDrawInteraction
 ==================
 */
-static void R_SetDrawInteraction( const shaderStage_t *surfaceStage, const float *surfaceRegs,
-						  idImage **image, idVec4 matrix[2], float color[4] ) {
+static void R_SetDrawInteraction( const shaderStage_t *surfaceStage,
+	const float *surfaceRegs, idImage **image, idVec4 matrix[2],
+	float color[4] ) {
 	*image = surfaceStage->texture.image;
 	if ( surfaceStage->texture.hasMatrix ) {
 		matrix[0][0] = surfaceRegs[surfaceStage->texture.matrix[0][0]];
@@ -340,8 +359,9 @@ static void R_SetDrawInteraction( const shaderStage_t *surfaceStage, const float
 		matrix[1][2] = 0;
 		matrix[1][3] = surfaceRegs[surfaceStage->texture.matrix[1][2]];
 
-		// we attempt to keep scrolls from generating incredibly large texture values, but
-		// center rotations and center scales can still generate offsets that need to be > 1
+		// we attempt to keep scrolls from generating incredibly large texture
+		// values, but center rotations and center scales can still generate
+		// offsets that need to be > 1
 		if ( matrix[0][3] < -40 || matrix[0][3] > 40 ) {
 			matrix[0][3] -= (int)matrix[0][3];
 		}
@@ -361,7 +381,7 @@ static void R_SetDrawInteraction( const shaderStage_t *surfaceStage, const float
 	}
 
 	if ( color ) {
-		for ( int i = 0 ; i < 4 ; i++ ) {
+		for ( int i = 0; i < 4; i++ ) {
 			color[i] = surfaceRegs[surfaceStage->color.registers[i]];
 			// clamp here, so card with greater range don't look different.
 			// we could perform overbrighting like we do for lights, but
@@ -380,7 +400,8 @@ static void R_SetDrawInteraction( const shaderStage_t *surfaceStage, const float
 RB_SubmittInteraction
 =================
 */
-static void RB_SubmittInteraction( drawInteraction_t *din, const interactionFuncs_t &funcs ) {
+static void RB_SubmittInteraction(
+	drawInteraction_t *din, const interactionFuncs_t &funcs ) {
 	if ( !din->bumpImage ) {
 		return;
 	}
@@ -388,7 +409,8 @@ static void RB_SubmittInteraction( drawInteraction_t *din, const interactionFunc
 	if ( !din->diffuseImage || r_skipDiffuse.GetBool() ) {
 		din->diffuseImage = globalImages->blackImage;
 	}
-	if ( !din->specularImage || r_skipSpecular.GetBool() || din->ambientLight ) {
+	if ( !din->specularImage || r_skipSpecular.GetBool()
+		|| din->ambientLight ) {
 		din->specularImage = globalImages->blackImage;
 	}
 	if ( !din->bumpImage || r_skipBump.GetBool() ) {
@@ -396,13 +418,12 @@ static void RB_SubmittInteraction( drawInteraction_t *din, const interactionFunc
 	}
 
 	// if we wouldn't draw anything, don't call the Draw function
-	if ( 
-		( ( din->diffuseColor[0] > 0 || 
-		din->diffuseColor[1] > 0 || 
-		din->diffuseColor[2] > 0 ) && din->diffuseImage != globalImages->blackImage )
-		|| ( ( din->specularColor[0] > 0 || 
-		din->specularColor[1] > 0 || 
-		din->specularColor[2] > 0 ) && din->specularImage != globalImages->blackImage ) ) {
+	if ( ( ( din->diffuseColor[0] > 0 || din->diffuseColor[1] > 0
+			   || din->diffuseColor[2] > 0 )
+			 && din->diffuseImage != globalImages->blackImage )
+		|| ( ( din->specularColor[0] > 0 || din->specularColor[1] > 0
+				 || din->specularColor[2] > 0 )
+			&& din->specularImage != globalImages->blackImage ) ) {
 		funcs.DrawInteraction( din );
 	}
 }
@@ -411,28 +432,32 @@ static void RB_SubmittInteraction( drawInteraction_t *din, const interactionFunc
 =============
 RB_CreateSingleDrawInteractions
 
-This can be used by different draw_* backends to decompose a complex light / surface
-interaction into primitive interactions
+This can be used by different draw_* backends to decompose a complex light /
+surface interaction into primitive interactions
 =============
 */
-void RB_CreateSingleDrawInteractions( const drawSurf_t *surf, const interactionFuncs_t &funcs ) {
-	const idMaterial	*surfaceShader = surf->material;
-	const float			*surfaceRegs = surf->shaderRegisters;
-	const viewLight_t	*vLight = backEnd.vLight;
-	const idMaterial	*lightShader = vLight->lightShader;
-	const float			*lightRegs = vLight->shaderRegisters;
-	drawInteraction_t	inter;
+void RB_CreateSingleDrawInteractions(
+	const drawSurf_t *surf, const interactionFuncs_t &funcs ) {
+	const idMaterial  *surfaceShader = surf->material;
+	const float       *surfaceRegs = surf->shaderRegisters;
+	const viewLight_t *vLight = backEnd.vLight;
+	const idMaterial  *lightShader = vLight->lightShader;
+	const float       *lightRegs = vLight->shaderRegisters;
+	drawInteraction_t  inter;
 	inter.diffuseMatrix[0].Zero();
 	inter.diffuseMatrix[1].Zero();
 	inter.specularMatrix[0].Zero();
 	inter.specularMatrix[1].Zero();
 
-	if ( r_skipInteractions.GetBool() || !surf->geo || !surf->geo->ambientCache ) {
+	if ( r_skipInteractions.GetBool() || !surf->geo
+		|| !surf->geo->ambientCache ) {
 		return;
 	}
 
 	if ( tr.logFile ) {
-		RB_LogComment( "---------- RB_CreateSingleDrawInteractions %s on %s ----------\n", lightShader->GetName(), surfaceShader->GetName() );
+		RB_LogComment(
+			"---------- RB_CreateSingleDrawInteractions %s on %s ----------\n",
+			lightShader->GetName(), surfaceShader->GetName() );
 	}
 
 	funcs.BeginSurface( surf );
@@ -440,81 +465,100 @@ void RB_CreateSingleDrawInteractions( const drawSurf_t *surf, const interactionF
 	inter.surf = surf;
 	inter.lightFalloffImage = vLight->falloffImage;
 
-	R_GlobalPointToLocal( surf->space->modelMatrix, vLight->globalLightOrigin, inter.localLightOrigin.ToVec3() );
-	R_GlobalPointToLocal( surf->space->modelMatrix, backEnd.viewDef->renderView.vieworg, inter.localViewOrigin.ToVec3() );
+	R_GlobalPointToLocal( surf->space->modelMatrix, vLight->globalLightOrigin,
+		inter.localLightOrigin.ToVec3() );
+	R_GlobalPointToLocal( surf->space->modelMatrix,
+		backEnd.viewDef->renderView.vieworg, inter.localViewOrigin.ToVec3() );
 	inter.localLightOrigin[3] = 0;
 	inter.localViewOrigin[3] = 1;
 	inter.ambientLight = lightShader->IsAmbientLight();
 
 	// the base projections may be modified by texture matrix on light stages
 	idPlane lightProject[4];
-	for ( int i = 0 ; i < 4 ; i++ ) {
-		R_GlobalPlaneToLocal( surf->space->modelMatrix, backEnd.vLight->lightProject[i], lightProject[i] );
+	for ( int i = 0; i < 4; i++ ) {
+		R_GlobalPlaneToLocal( surf->space->modelMatrix,
+			backEnd.vLight->lightProject[i], lightProject[i] );
 	}
 
-	for ( int lightStageNum = 0 ; lightStageNum < lightShader->GetNumStages() ; lightStageNum++ ) {
-		const shaderStage_t	*lightStage = lightShader->GetStage( lightStageNum );
+	for ( int lightStageNum = 0; lightStageNum < lightShader->GetNumStages();
+		lightStageNum++ ) {
+		const shaderStage_t *lightStage =
+			lightShader->GetStage( lightStageNum );
 
 		// ignore stages that fail the condition
-		if ( !lightRegs[ lightStage->conditionRegister ] ) {
+		if ( !lightRegs[lightStage->conditionRegister] ) {
 			continue;
 		}
 
 		inter.lightImage = lightStage->texture.image;
 
-		memcpy( inter.lightProjection, lightProject, sizeof( inter.lightProjection ) );
+		memcpy( inter.lightProjection, lightProject,
+			sizeof( inter.lightProjection ) );
 		// now multiply the texgen by the light texture matrix
 		if ( lightStage->texture.hasMatrix ) {
-			RB_GetShaderTextureMatrix( lightRegs, &lightStage->texture, backEnd.lightTextureMatrix );
-			RB_BakeTextureMatrixIntoTexgen( reinterpret_cast<class idPlane *>(inter.lightProjection), backEnd.lightTextureMatrix );
+			RB_GetShaderTextureMatrix(
+				lightRegs, &lightStage->texture, backEnd.lightTextureMatrix );
+			RB_BakeTextureMatrixIntoTexgen(
+				reinterpret_cast<class idPlane *>( inter.lightProjection ),
+				backEnd.lightTextureMatrix );
 		}
 
 		inter.bumpImage = NULL;
 		inter.specularImage = NULL;
 		inter.diffuseImage = NULL;
-		inter.diffuseColor[0] = inter.diffuseColor[1] = inter.diffuseColor[2] = inter.diffuseColor[3] = 0;
-		inter.specularColor[0] = inter.specularColor[1] = inter.specularColor[2] = inter.specularColor[3] = 0;
+		inter.diffuseColor[0] = inter.diffuseColor[1] = inter.diffuseColor[2] =
+			inter.diffuseColor[3] = 0;
+		inter.specularColor[0] = inter.specularColor[1] =
+			inter.specularColor[2] = inter.specularColor[3] = 0;
 
 		float lightColor[4];
 
-		// backEnd.lightScale is calculated so that lightColor[] will never exceed
-		// tr.backEndRendererMaxLight
-		lightColor[0] = backEnd.lightScale * lightRegs[ lightStage->color.registers[0] ];
-		lightColor[1] = backEnd.lightScale * lightRegs[ lightStage->color.registers[1] ];
-		lightColor[2] = backEnd.lightScale * lightRegs[ lightStage->color.registers[2] ];
-		lightColor[3] = lightRegs[ lightStage->color.registers[3] ];
+		// backEnd.lightScale is calculated so that lightColor[] will never
+		// exceed tr.backEndRendererMaxLight
+		lightColor[0] =
+			backEnd.lightScale * lightRegs[lightStage->color.registers[0]];
+		lightColor[1] =
+			backEnd.lightScale * lightRegs[lightStage->color.registers[1]];
+		lightColor[2] =
+			backEnd.lightScale * lightRegs[lightStage->color.registers[2]];
+		lightColor[3] = lightRegs[lightStage->color.registers[3]];
 
 		// go through the individual stages
-		for ( int surfaceStageNum = 0 ; surfaceStageNum < surfaceShader->GetNumStages() ; surfaceStageNum++ ) {
-			const shaderStage_t	*surfaceStage = surfaceShader->GetStage( surfaceStageNum );
+		for ( int surfaceStageNum = 0;
+			surfaceStageNum < surfaceShader->GetNumStages();
+			surfaceStageNum++ ) {
+			const shaderStage_t *surfaceStage =
+				surfaceShader->GetStage( surfaceStageNum );
 
-			switch( surfaceStage->lighting ) {
+			switch ( surfaceStage->lighting ) {
 				case SL_AMBIENT: {
 					// ignore ambient stages while drawing interactions
 					break;
 				}
 				case SL_BUMP: {
 					// ignore stage that fails the condition
-					if ( !surfaceRegs[ surfaceStage->conditionRegister ] ) {
+					if ( !surfaceRegs[surfaceStage->conditionRegister] ) {
 						break;
 					}
 					// draw any previous interaction
 					RB_SubmittInteraction( &inter, funcs );
 					inter.diffuseImage = NULL;
 					inter.specularImage = NULL;
-					R_SetDrawInteraction( surfaceStage, surfaceRegs, &inter.bumpImage, inter.bumpMatrix, NULL );
+					R_SetDrawInteraction( surfaceStage, surfaceRegs,
+						&inter.bumpImage, inter.bumpMatrix, NULL );
 					break;
 				}
 				case SL_DIFFUSE: {
 					// ignore stage that fails the condition
-					if ( !surfaceRegs[ surfaceStage->conditionRegister ] ) {
+					if ( !surfaceRegs[surfaceStage->conditionRegister] ) {
 						break;
 					}
 					if ( inter.diffuseImage ) {
 						RB_SubmittInteraction( &inter, funcs );
 					}
-					R_SetDrawInteraction( surfaceStage, surfaceRegs, &inter.diffuseImage,
-											inter.diffuseMatrix, inter.diffuseColor.ToFloatPtr() );
+					R_SetDrawInteraction( surfaceStage, surfaceRegs,
+						&inter.diffuseImage, inter.diffuseMatrix,
+						inter.diffuseColor.ToFloatPtr() );
 					inter.diffuseColor[0] *= lightColor[0];
 					inter.diffuseColor[1] *= lightColor[1];
 					inter.diffuseColor[2] *= lightColor[2];
@@ -524,14 +568,15 @@ void RB_CreateSingleDrawInteractions( const drawSurf_t *surf, const interactionF
 				}
 				case SL_SPECULAR: {
 					// ignore stage that fails the condition
-					if ( !surfaceRegs[ surfaceStage->conditionRegister ] ) {
+					if ( !surfaceRegs[surfaceStage->conditionRegister] ) {
 						break;
 					}
 					if ( inter.specularImage ) {
 						RB_SubmittInteraction( &inter, funcs );
 					}
-					R_SetDrawInteraction( surfaceStage, surfaceRegs, &inter.specularImage,
-											inter.specularMatrix, inter.specularColor.ToFloatPtr() );
+					R_SetDrawInteraction( surfaceStage, surfaceRegs,
+						&inter.specularImage, inter.specularMatrix,
+						inter.specularColor.ToFloatPtr() );
 					inter.specularColor[0] *= lightColor[0];
 					inter.specularColor[1] *= lightColor[1];
 					inter.specularColor[2] *= lightColor[2];
@@ -557,18 +602,19 @@ Replaces the materials of the view with one that adds up
 ==================
 */
 void RB_ShowOverdraw( void ) {
-	const idMaterial *	material;
-	int					i;
-	drawSurf_t * *		drawSurfs;
-	const drawSurf_t *	surf;
-	int					numDrawSurfs;
-	viewLight_t *		vLight;
+	const idMaterial *material;
+	int               i;
+	drawSurf_t      **drawSurfs;
+	const drawSurf_t *surf;
+	int               numDrawSurfs;
+	viewLight_t      *vLight;
 
 	if ( r_showOverDraw.GetInteger() == 0 ) {
 		return;
 	}
 
-	material = declManager->FindMaterial( "textures/common/overdrawtest", false );
+	material =
+		declManager->FindMaterial( "textures/common/overdrawtest", false );
 	if ( material == NULL ) {
 		return;
 	}
@@ -577,50 +623,63 @@ void RB_ShowOverdraw( void ) {
 	numDrawSurfs = backEnd.viewDef->numDrawSurfs;
 
 	int interactions = 0;
-	for ( vLight = backEnd.viewDef->viewLights; vLight; vLight = vLight->next ) {
-		for ( surf = vLight->localInteractions; surf; surf = surf->nextOnLight ) {
+	for ( vLight = backEnd.viewDef->viewLights; vLight;
+		vLight = vLight->next ) {
+		for ( surf = vLight->localInteractions; surf;
+			surf = surf->nextOnLight ) {
 			interactions++;
 		}
-		for ( surf = vLight->globalInteractions; surf; surf = surf->nextOnLight ) {
+		for ( surf = vLight->globalInteractions; surf;
+			surf = surf->nextOnLight ) {
 			interactions++;
 		}
 	}
 
-	drawSurf_t **newDrawSurfs = (drawSurf_t **)R_FrameAlloc( ( numDrawSurfs + interactions ) * sizeof( newDrawSurfs[0] ) );
+	drawSurf_t **newDrawSurfs = (drawSurf_t **)R_FrameAlloc(
+		( numDrawSurfs + interactions ) * sizeof( newDrawSurfs[0] ) );
 
 	for ( i = 0; i < numDrawSurfs; i++ ) {
 		surf = drawSurfs[i];
 		if ( surf->material ) {
-			const_cast<drawSurf_t *>(surf)->material = material;
+			const_cast<drawSurf_t *>( surf )->material = material;
 		}
-		newDrawSurfs[i] = const_cast<drawSurf_t *>(surf);
+		newDrawSurfs[i] = const_cast<drawSurf_t *>( surf );
 	}
 
-	for ( vLight = backEnd.viewDef->viewLights; vLight; vLight = vLight->next ) {
-		for ( surf = vLight->localInteractions; surf; surf = surf->nextOnLight ) {
-			const_cast<drawSurf_t *>(surf)->material = material;
-			newDrawSurfs[i++] = const_cast<drawSurf_t *>(surf);
+	for ( vLight = backEnd.viewDef->viewLights; vLight;
+		vLight = vLight->next ) {
+		for ( surf = vLight->localInteractions; surf;
+			surf = surf->nextOnLight ) {
+			const_cast<drawSurf_t *>( surf )->material = material;
+			newDrawSurfs[i++] = const_cast<drawSurf_t *>( surf );
 		}
-		for ( surf = vLight->globalInteractions; surf; surf = surf->nextOnLight ) {
-			const_cast<drawSurf_t *>(surf)->material = material;
-			newDrawSurfs[i++] = const_cast<drawSurf_t *>(surf);
+		for ( surf = vLight->globalInteractions; surf;
+			surf = surf->nextOnLight ) {
+			const_cast<drawSurf_t *>( surf )->material = material;
+			newDrawSurfs[i++] = const_cast<drawSurf_t *>( surf );
 		}
 		vLight->localInteractions = NULL;
 		vLight->globalInteractions = NULL;
 	}
 
-	switch( r_showOverDraw.GetInteger() ) {
+	switch ( r_showOverDraw.GetInteger() ) {
 		case 1: // geometry overdraw
-			const_cast<viewDef_t *>(backEnd.viewDef)->drawSurfs = newDrawSurfs;
-			const_cast<viewDef_t *>(backEnd.viewDef)->numDrawSurfs = numDrawSurfs;
+			const_cast<viewDef_t *>( backEnd.viewDef )->drawSurfs =
+				newDrawSurfs;
+			const_cast<viewDef_t *>( backEnd.viewDef )->numDrawSurfs =
+				numDrawSurfs;
 			break;
 		case 2: // light interaction overdraw
-			const_cast<viewDef_t *>(backEnd.viewDef)->drawSurfs = &newDrawSurfs[numDrawSurfs];
-			const_cast<viewDef_t *>(backEnd.viewDef)->numDrawSurfs = interactions;
+			const_cast<viewDef_t *>( backEnd.viewDef )->drawSurfs =
+				&newDrawSurfs[numDrawSurfs];
+			const_cast<viewDef_t *>( backEnd.viewDef )->numDrawSurfs =
+				interactions;
 			break;
 		case 3: // geometry + light interaction overdraw
-			const_cast<viewDef_t *>(backEnd.viewDef)->drawSurfs = newDrawSurfs;
-			const_cast<viewDef_t *>(backEnd.viewDef)->numDrawSurfs += interactions;
+			const_cast<viewDef_t *>( backEnd.viewDef )->drawSurfs =
+				newDrawSurfs;
+			const_cast<viewDef_t *>( backEnd.viewDef )->numDrawSurfs +=
+				interactions;
 			break;
 	}
 }

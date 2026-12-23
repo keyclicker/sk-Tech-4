@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -45,8 +51,8 @@ Every map should have exactly one worldspawn.
 ================
 */
 CLASS_DECLARATION( idEntity, idWorldspawn )
-	EVENT( EV_Remove,				idWorldspawn::Event_Remove )
-	EVENT( EV_SafeRemove,			idWorldspawn::Event_Remove )
+	EVENT( EV_Remove, idWorldspawn::Event_Remove )
+	EVENT( EV_SafeRemove, idWorldspawn::Event_Remove )
 END_CLASS
 
 /*
@@ -55,15 +61,16 @@ idWorldspawn::Spawn
 ================
 */
 void idWorldspawn::Spawn( void ) {
-	idStr				scriptname;
-	idThread			*thread;
-	const function_t	*func;
-	const idKeyValue	*kv;
+	idStr             scriptname;
+	idThread         *thread;
+	const function_t *func;
+	const idKeyValue *kv;
 
 	assert( gameLocal.world == NULL );
 	gameLocal.world = this;
 
-	g_gravity.SetFloat( spawnArgs.GetFloat( "gravity", va( "%f", DEFAULT_GRAVITY ) ) );
+	g_gravity.SetFloat(
+		spawnArgs.GetFloat( "gravity", va( "%f", DEFAULT_GRAVITY ) ) );
 
 	// disable stamina on hell levels
 	if ( spawnArgs.GetBool( "no_stamina" ) ) {
@@ -86,10 +93,12 @@ void idWorldspawn::Spawn( void ) {
 
 	// call any functions specified in worldspawn
 	kv = spawnArgs.MatchPrefix( "call" );
-	while( kv != NULL ) {
+	while ( kv != NULL ) {
 		func = gameLocal.program.FindFunction( kv->GetValue() );
 		if ( func == NULL ) {
-			gameLocal.Error( "Function '%s' not found in script for '%s' key on worldspawn", kv->GetValue().c_str(), kv->GetKey().c_str() );
+			gameLocal.Error(
+				"Function '%s' not found in script for '%s' key on worldspawn",
+				kv->GetValue().c_str(), kv->GetKey().c_str() );
 		}
 
 		thread = new idThread( func );
@@ -103,8 +112,7 @@ void idWorldspawn::Spawn( void ) {
 idWorldspawn::Save
 =================
 */
-void idWorldspawn::Save( idSaveGame *savefile ) const {
-}
+void idWorldspawn::Save( idSaveGame *savefile ) const {}
 
 /*
 =================
@@ -114,7 +122,8 @@ idWorldspawn::Restore
 void idWorldspawn::Restore( idRestoreGame *savefile ) {
 	assert( gameLocal.world == this );
 
-	g_gravity.SetFloat( spawnArgs.GetFloat( "gravity", va( "%f", DEFAULT_GRAVITY ) ) );
+	g_gravity.SetFloat(
+		spawnArgs.GetFloat( "gravity", va( "%f", DEFAULT_GRAVITY ) ) );
 
 	// disable stamina on hell levels
 	if ( spawnArgs.GetBool( "no_stamina" ) ) {

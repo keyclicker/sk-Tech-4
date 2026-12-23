@@ -8,25 +8,25 @@
 #include <unordered_set>
 
 /*
-===============================================================================
+==============================================================================
 
-	Debug tools: r_show* and friends.
+    Debug tools: r_show* and friends.
 
-	What each one draws is id's, from ../gl/tr_rendertools.cpp. WebGPU has no
-	polygon mode and no wide lines, so wire frames are lists of edges, and
-	r_debugLineWidth does nothing.
+    What each one draws is id's, from ../gl/tr_rendertools.cpp. WebGPU has no
+    polygon mode and no wide lines, so wire frames are lists of edges, and
+    r_debugLineWidth does nothing.
 
-===============================================================================
+==============================================================================
 */
 
 namespace webgpu {
 
 /*
-===============================================================================
+==============================================================================
 
-	Geometry
+    Geometry
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -38,27 +38,26 @@ Collects vertexes, as between glBegin and glEnd
 */
 class idToolGeometry {
 public:
-	void			SetColor( const idVec4 &color );
-	void			SetColor( const byte *rgba );
-	void			AddVertex( const idVec3 &xyz,
-						const idVec2 &st = vec2_origin );
+	void SetColor( const idVec4 &color );
+	void SetColor( const byte *rgba );
+	void AddVertex( const idVec3 &xyz, const idVec2 &st = vec2_origin );
 
-	void			AddLine( const idVec3 &start, const idVec3 &end );
-	void			AddLoop( const idVec3 *points, int numPoints );
-	void			AddBounds( const idBounds &bounds );
-	void			AddText( const char *text, const idVec3 &origin,
-						float scale, const idMat3 &viewAxis, int align );
+	void AddLine( const idVec3 &start, const idVec3 &end );
+	void AddLoop( const idVec3 *points, int numPoints );
+	void AddBounds( const idBounds &bounds );
+	void AddText( const char *text, const idVec3 &origin, float scale,
+		const idMat3 &viewAxis, int align );
 
 	// Draw it in the current space, or with a matrix.
-	void			DrawLines();
-	void			DrawTriangles();
-	void			DrawTriangles( const idVec4 mvp[4], idImage *image );
+	void DrawLines();
+	void DrawTriangles();
+	void DrawTriangles( const idVec4 mvp[4], idImage *image );
 
 private:
-	void			Draw( bool lines, const idVec4 mvp[4], idImage *image );
+	void Draw( bool lines, const idVec4 mvp[4], idImage *image );
 
-	std::vector<toolVert_t>	vertexes;
-	toolVert_t		next = { vec3_origin, { 255, 255, 255, 255 }, vec2_origin };
+	std::vector<toolVert_t> vertexes;
+	toolVert_t next = { vec3_origin, { 255, 255, 255, 255 }, vec2_origin };
 };
 
 /*
@@ -67,7 +66,7 @@ idToolGeometry::SetColor
 ================
 */
 void idToolGeometry::SetColor( const idVec4 &color ) {
-	for ( int i = 0 ; i < 4 ; i++ ) {
+	for ( int i = 0; i < 4; i++ ) {
 		const float value = idMath::ClampFloat( 0.0f, 1.0f, color[i] );
 
 		next.color[i] = idMath::FtoiFast( value * 255.0f );
@@ -105,7 +104,7 @@ idToolGeometry::AddLoop
 ================
 */
 void idToolGeometry::AddLoop( const idVec3 *points, int numPoints ) {
-	for ( int i = 0 ; i < numPoints ; i++ ) {
+	for ( int i = 0; i < numPoints; i++ ) {
 		AddLine( points[i], points[( i + 1 ) % numPoints] );
 	}
 }
@@ -126,7 +125,7 @@ void idToolGeometry::AddBounds( const idBounds &bounds ) {
 
 	AddLoop( points, 4 );
 	AddLoop( points + 4, 4 );
-	for ( int i = 0 ; i < 4 ; i++ ) {
+	for ( int i = 0; i < 4; i++ ) {
 		AddLine( points[i], points[i + 4] );
 	}
 }
@@ -141,7 +140,7 @@ void idToolGeometry::AddText( const char *text, const idVec3 &origin,
 	idList<idVec3> points;
 	RB_GetTextLines( text, origin, scale, viewAxis, align, points );
 
-	for ( int i = 0 ; i < points.Num() ; i++ ) {
+	for ( int i = 0; i < points.Num(); i++ ) {
 		AddVertex( points[i] );
 	}
 }
@@ -157,15 +156,15 @@ void idToolGeometry::Draw( bool lines, const idVec4 mvp[4], idImage *image ) {
 	}
 
 	struct {
-		idVec4	mvp[4];
+		idVec4 mvp[4];
 	} uniforms;
 	std::copy( mvp, mvp + 4, uniforms.mvp );
 
 	frame.state.lines = lines;
 	frame.BindImage( 0, image );
 	frame.SetUniforms( uniforms );
-	frame.StreamVertexes( vertexLayout_t::TOOL, vertexes.data(),
-		vertexes.size() );
+	frame.StreamVertexes(
+		vertexLayout_t::TOOL, vertexes.data(), vertexes.size() );
 	frame.Draw( BuiltinShader( builtin_t::TOOL ), vertexes.size() );
 	frame.state.lines = false;
 
@@ -185,11 +184,11 @@ void idToolGeometry::DrawTriangles( const idVec4 mvp[4], idImage *image ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	State
+    State
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -199,8 +198,8 @@ BeginTool
 The state that all of a tool's surfaces share
 ================
 */
-static void BeginTool( int stateBits, bool depthTest = true,
-	int cull = CT_FRONT_SIDED ) {
+static void BeginTool(
+	int stateBits, bool depthTest = true, int cull = CT_FRONT_SIDED ) {
 	frame.state = {};
 	frame.state.stateBits = stateBits;
 	frame.state.depthTest = depthTest;
@@ -232,8 +231,8 @@ static void SetWorld() {
 }
 
 struct flatUniforms_t {
-	idVec4		mvp[4];
-	idVec4		color;
+	idVec4 mvp[4];
+	idVec4 color;
 };
 
 /*
@@ -263,21 +262,21 @@ GPU culls triangles only, not their edges
 static std::vector<glIndex_t> GetFrontIndexes( const srfTriangles_t *tri ) {
 	// where on the screen, not divided by the last component
 	std::vector<idVec3> points( tri->numVerts );
-	for ( int i = 0 ; i < tri->numVerts ; i++ ) {
+	for ( int i = 0; i < tri->numVerts; i++ ) {
 		const idVec4 xyz( tri->verts[i].xyz.x, tri->verts[i].xyz.y,
 			tri->verts[i].xyz.z, 1.0f );
 		points[i].Set( xyz * matrices.mvp[0], xyz * matrices.mvp[1],
 			xyz * matrices.mvp[3] );
 	}
 
-	const float side = backEnd.viewDef->isMirror ? 1.0f : -1.0f;
+	const float            side = backEnd.viewDef->isMirror ? 1.0f : -1.0f;
 	std::vector<glIndex_t> indexes;
 
-	for ( int i = 0 ; i < tri->numIndexes ; i += 3 ) {
+	for ( int i = 0; i < tri->numIndexes; i += 3 ) {
 		const glIndex_t *corners = tri->indexes + i;
-		const idVec3 &a = points[corners[0]];
-		const idVec3 &b = points[corners[1]];
-		const idVec3 &c = points[corners[2]];
+		const idVec3    &a = points[corners[0]];
+		const idVec3    &b = points[corners[1]];
+		const idVec3    &c = points[corners[2]];
 
 		// the sign of the area, wherever the corners are
 		if ( a * b.Cross( c ) * side > 0.0f ) {
@@ -296,7 +295,7 @@ static void DrawWireSurfaces( drawSurf_t **drawSurfs, int numDrawSurfs,
 	const idVec4 &color, bool frontOnly, float depthOffset ) {
 	frame.state.lines = true;
 
-	for ( int i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( int i = 0; i < numDrawSurfs; i++ ) {
 		const srfTriangles_t *tri = drawSurfs[i]->geo;
 
 		if ( !tri->ambientCache || !tri->indexes ) {
@@ -322,11 +321,11 @@ static void DrawWireSurfaces( drawSurf_t **drawSurfs, int numDrawSurfs,
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Counts, in the stencil buffer
+    Counts, in the stencil buffer
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -355,8 +354,8 @@ BeginCount
 ================
 */
 static void BeginCount( int stateBits, stencilMode_t mode ) {
-	FillView( vec4_zero, GLS_COLORMASK | GLS_ALPHAMASK, stencilMode_t::RESET,
-		0 );
+	FillView(
+		vec4_zero, GLS_COLORMASK | GLS_ALPHAMASK, stencilMode_t::RESET, 0 );
 
 	BeginTool( stateBits | GLS_COLORMASK | GLS_ALPHAMASK | GLS_DEPTHMASK, true,
 		CT_TWO_SIDED );
@@ -371,11 +370,17 @@ ShowCount
 ================
 */
 static void ShowCount() {
-	const idVec4 colors[] = { colorBlack, colorRed, colorGreen, colorBlue,
-		colorCyan, colorMagenta };
+	const idVec4 colors[] = {
+		colorBlack,
+		colorRed,
+		colorGreen,
+		colorBlue,
+		colorCyan,
+		colorMagenta,
+	};
 
 	frame.ClearColor( colorWhite );
-	for ( int i = 0 ; i < static_cast<int>( std::size( colors ) ) ; i++ ) {
+	for ( int i = 0; i < static_cast<int>( std::size( colors ) ); i++ ) {
 		FillView( colors[i], 0, stencilMode_t::EQUAL, i );
 	}
 }
@@ -399,11 +404,11 @@ static void ShowLightCount() {
 		all ? stencilMode_t::COUNT_ALL : stencilMode_t::COUNT_VISIBLE );
 	frame.state.cull = CT_FRONT_SIDED;
 
-	for ( const viewLight_t *light = backEnd.viewDef->viewLights ; light ;
+	for ( const viewLight_t *light = backEnd.viewDef->viewLights; light;
 		light = light->next ) {
 		for ( const drawSurf_t *chain :
 			{ light->globalInteractions, light->localInteractions } ) {
-			for ( const drawSurf_t *surf = chain ; surf ;
+			for ( const drawSurf_t *surf = chain; surf;
 				surf = surf->nextOnLight ) {
 				if ( !surf->geo->ambientCache ) {
 					continue;
@@ -411,10 +416,10 @@ static void ShowLightCount() {
 
 				SetSurface( surf );
 				SetFlatColor( colorWhite );
-				frame.SetVertexes( vertexLayout_t::DRAWVERT,
-					surf->geo->ambientCache );
-				DrawSurfaceElements( BuiltinShader( builtin_t::FLAT ),
-					surf->geo );
+				frame.SetVertexes(
+					vertexLayout_t::DRAWVERT, surf->geo->ambientCache );
+				DrawSurfaceElements(
+					BuiltinShader( builtin_t::FLAT ), surf->geo );
 			}
 		}
 	}
@@ -438,14 +443,14 @@ static void ShowShadowCount() {
 
 	BeginCount( GLS_DEFAULT, stencilMode_t::COUNT_ALL );
 
-	for ( const viewLight_t *light = backEnd.viewDef->viewLights ; light ;
+	for ( const viewLight_t *light = backEnd.viewDef->viewLights; light;
 		light = light->next ) {
 		for ( const drawSurf_t *chain :
 			{ light->globalShadows, light->localShadows } ) {
-			for ( const drawSurf_t *surf = chain ; surf ;
+			for ( const drawSurf_t *surf = chain; surf;
 				surf = surf->nextOnLight ) {
 				const srfTriangles_t *tri = surf->geo;
-				const bool turbo =
+				const bool            turbo =
 					( tri->numShadowIndexesNoCaps == tri->numIndexes );
 
 				if ( !tri->shadowCache || ( mode == 3 && !turbo )
@@ -465,15 +470,15 @@ static void ShowShadowCount() {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Surfaces
+    Surfaces
 
-===============================================================================
+==============================================================================
 */
 
-const int BLEND_ALPHA = GLS_SRCBLEND_SRC_ALPHA
-	| GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA;
+const int BLEND_ALPHA =
+	GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA;
 
 /*
 ================
@@ -482,8 +487,8 @@ TextureArea
 Twice the area of a triangle on the texture, negative if it is mirrored
 ================
 */
-static float TextureArea( const idDrawVert &a, const idDrawVert &b,
-	const idDrawVert &c ) {
+static float TextureArea(
+	const idDrawVert &a, const idDrawVert &b, const idDrawVert &c ) {
 	const idVec2 d0 = b.st - a.st;
 	const idVec2 d1 = c.st - a.st;
 
@@ -505,18 +510,18 @@ static void ShowTexturePolarity( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	BeginTool( BLEND_ALPHA );
 
-	for ( int i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( int i = 0; i < numDrawSurfs; i++ ) {
 		const srfTriangles_t *tri = drawSurfs[i]->geo;
 		if ( !tri->verts ) {
 			continue;
 		}
 
 		idToolGeometry geometry;
-		for ( int j = 0 ; j < tri->numIndexes ; j += 3 ) {
+		for ( int j = 0; j < tri->numIndexes; j += 3 ) {
 			const idDrawVert &a = tri->verts[tri->indexes[j]];
 			const idDrawVert &b = tri->verts[tri->indexes[j + 1]];
 			const idDrawVert &c = tri->verts[tri->indexes[j + 2]];
-			const float area = TextureArea( a, b, c );
+			const float       area = TextureArea( a, b, c );
 
 			if ( idMath::Fabs( area ) < 0.0001f ) {
 				geometry.SetColor( idVec4( 0.0f, 0.0f, 1.0f, 0.5f ) );
@@ -550,7 +555,7 @@ static void ShowUnsmoothedTangents( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	BeginTool( BLEND_ALPHA );
 
-	for ( int i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( int i = 0; i < numDrawSurfs; i++ ) {
 		const srfTriangles_t *tri = drawSurfs[i]->geo;
 		if ( !drawSurfs[i]->material->UseUnsmoothedTangents()
 			|| !tri->ambientCache ) {
@@ -583,18 +588,19 @@ static void ShowTangentSpace( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	BeginTool( BLEND_ALPHA );
 
-	for ( int i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( int i = 0; i < numDrawSurfs; i++ ) {
 		const srfTriangles_t *tri = drawSurfs[i]->geo;
 		if ( !tri->verts ) {
 			continue;
 		}
 
 		idToolGeometry geometry;
-		for ( int j = 0 ; j < tri->numIndexes ; j++ ) {
+		for ( int j = 0; j < tri->numIndexes; j++ ) {
 			const idDrawVert &vert = tri->verts[tri->indexes[j]];
-			const idVec3 &axis = ( mode == 1 || mode == 2 )
-				? vert.tangents[mode - 1] : vert.normal;
-			const idVec3 color = idVec3( 0.5f, 0.5f, 0.5f ) + 0.5f * axis;
+			const idVec3     &axis = ( mode == 1 || mode == 2 )
+					? vert.tangents[mode - 1]
+					: vert.normal;
+			const idVec3      color = idVec3( 0.5f, 0.5f, 0.5f ) + 0.5f * axis;
 
 			geometry.SetColor( idVec4( color.x, color.y, color.z, 0.5f ) );
 			geometry.AddVertex( vert.xyz );
@@ -619,14 +625,14 @@ static void ShowVertexColor( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	BeginTool( GLS_DEPTHFUNC_LESS );
 
-	for ( int i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( int i = 0; i < numDrawSurfs; i++ ) {
 		const srfTriangles_t *tri = drawSurfs[i]->geo;
 		if ( !tri->verts ) {
 			continue;
 		}
 
 		idToolGeometry geometry;
-		for ( int j = 0 ; j < tri->numIndexes ; j++ ) {
+		for ( int j = 0; j < tri->numIndexes; j++ ) {
 			const idDrawVert &vert = tri->verts[tri->indexes[j]];
 
 			geometry.SetColor( vert.color );
@@ -648,19 +654,18 @@ static void ShowTris( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	const float VISIBLE_OFFSET = 0.00001f;
 
 	switch ( r_showTris.GetInteger() ) {
-		case 0:
-			break;
+		case 0: break;
 
-		case 1:	// only draw visible ones
+		case 1: // only draw visible ones
 			BeginTool( GLS_DEFAULT );
-			DrawWireSurfaces( drawSurfs, numDrawSurfs, colorWhite, true,
-				VISIBLE_OFFSET );
+			DrawWireSurfaces(
+				drawSurfs, numDrawSurfs, colorWhite, true, VISIBLE_OFFSET );
 			break;
 
 		case 3: // draw all
 			BeginTool( GLS_DEFAULT, false );
-			DrawWireSurfaces( drawSurfs, numDrawSurfs, colorWhite, false,
-				0.0f );
+			DrawWireSurfaces(
+				drawSurfs, numDrawSurfs, colorWhite, false, 0.0f );
 			break;
 
 		default: // draw all front facing
@@ -712,31 +717,31 @@ static void ShowEdges( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	BeginTool( GLS_DEFAULT, false );
 
-	for ( int i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( int i = 0; i < numDrawSurfs; i++ ) {
 		const srfTriangles_t *tri = drawSurfs[i]->geo;
 		if ( !tri->verts ) {
 			continue;
 		}
 
-		const std::vector<glIndex_t> edges = GetEdges( tri->indexes,
-			tri->numIndexes );
+		const std::vector<glIndex_t> edges =
+			GetEdges( tri->indexes, tri->numIndexes );
 		const auto key = []( glIndex_t from, glIndex_t to ) {
 			return static_cast<uint64_t>( from ) << 32
 				| static_cast<uint32_t>( to );
 		};
 
 		std::unordered_set<uint64_t> directed;
-		for ( size_t j = 0 ; j < edges.size() ; j += 2 ) {
+		for ( size_t j = 0; j < edges.size(); j += 2 ) {
 			directed.insert( key( edges[j], edges[j + 1] ) );
 		}
 
 		idToolGeometry geometry;
 		geometry.SetColor( colorYellow );
-		for ( size_t j = 0 ; j < edges.size() ; j += 2 ) {
+		for ( size_t j = 0; j < edges.size(); j += 2 ) {
 			// if another triangle has it backwards, the edge is shared
 			if ( !directed.contains( key( edges[j + 1], edges[j] ) ) ) {
-				geometry.AddLine( tri->verts[edges[j]].xyz,
-					tri->verts[edges[j + 1]].xyz );
+				geometry.AddLine(
+					tri->verts[edges[j]].xyz, tri->verts[edges[j + 1]].xyz );
 			}
 		}
 
@@ -744,12 +749,12 @@ static void ShowEdges( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		const int danglePlane = tri->numIndexes / 3;
 
 		geometry.SetColor( colorRed );
-		for ( int j = 0 ; tri->silEdges && j < tri->numSilEdges ; j++ ) {
+		for ( int j = 0; tri->silEdges && j < tri->numSilEdges; j++ ) {
 			const silEdge_t &edge = tri->silEdges[j];
 
 			if ( edge.p1 == danglePlane || edge.p2 == danglePlane ) {
-				geometry.AddLine( tri->verts[edge.v1].xyz,
-					tri->verts[edge.v2].xyz );
+				geometry.AddLine(
+					tri->verts[edge.v1].xyz, tri->verts[edge.v2].xyz );
 			}
 		}
 
@@ -767,13 +772,13 @@ of the vertexes in white, of the triangles in cyan
 */
 static void ShowNormalNumbers( const drawSurf_t *surf ) {
 	const srfTriangles_t *tri = surf->geo;
-	const idMat3 &axis = backEnd.viewDef->renderView.viewaxis;
+	const idMat3         &axis = backEnd.viewDef->renderView.viewaxis;
 
 	idToolGeometry geometry;
-	idVec3 pos;
+	idVec3         pos;
 
 	geometry.SetColor( colorWhite );
-	for ( int i = 0 ; i < tri->numVerts ; i++ ) {
+	for ( int i = 0; i < tri->numVerts; i++ ) {
 		const idDrawVert &vert = tri->verts[i];
 
 		R_LocalPointToGlobal( surf->space->modelMatrix,
@@ -782,14 +787,14 @@ static void ShowNormalNumbers( const drawSurf_t *surf ) {
 	}
 
 	geometry.SetColor( colorCyan );
-	for ( int i = 0 ; i < tri->numIndexes ; i += 3 ) {
+	for ( int i = 0; i < tri->numIndexes; i += 3 ) {
 		const idDrawVert &a = tri->verts[tri->indexes[i]];
 		const idDrawVert &b = tri->verts[tri->indexes[i + 1]];
 		const idDrawVert &c = tri->verts[tri->indexes[i + 2]];
-		const idVec3 middle = ( a.xyz + b.xyz + c.xyz ) * ( 1.0f / 3.0f );
+		const idVec3      middle = ( a.xyz + b.xyz + c.xyz ) * ( 1.0f / 3.0f );
 
-		R_LocalPointToGlobal( surf->space->modelMatrix,
-			middle + a.normal * 0.2f, pos );
+		R_LocalPointToGlobal(
+			surf->space->modelMatrix, middle + a.normal * 0.2f, pos );
 		geometry.AddText( va( "%d", i / 3 ), pos, 0.01f, axis, 1 );
 	}
 
@@ -811,14 +816,14 @@ static void ShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	BeginTool( GLS_DEFAULT, r_debugLineDepthTest.GetBool() );
 
-	for ( int i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( int i = 0; i < numDrawSurfs; i++ ) {
 		const srfTriangles_t *tri = drawSurfs[i]->geo;
 		if ( !tri->verts ) {
 			continue;
 		}
 
 		idToolGeometry geometry;
-		for ( int j = 0 ; j < tri->numVerts ; j++ ) {
+		for ( int j = 0; j < tri->numVerts; j++ ) {
 			const idDrawVert &vert = tri->verts[j];
 
 			geometry.SetColor( colorBlue );
@@ -835,7 +840,7 @@ static void ShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	if ( r_showNormals.GetFloat() < 0.0f ) {
 		SetWorld();
-		for ( int i = 0 ; i < numDrawSurfs ; i++ ) {
+		for ( int i = 0; i < numDrawSurfs; i++ ) {
 			if ( drawSurfs[i]->geo->verts ) {
 				ShowNormalNumbers( drawSurfs[i] );
 			}
@@ -859,14 +864,14 @@ static void ShowTextureVectors( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	BeginTool( GLS_DEPTHFUNC_LESS );
 
-	for ( int i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( int i = 0; i < numDrawSurfs; i++ ) {
 		const srfTriangles_t *tri = drawSurfs[i]->geo;
 		if ( !tri->verts || !tri->facePlanes ) {
 			continue;
 		}
 
 		idToolGeometry geometry;
-		for ( int j = 0 ; j < tri->numIndexes ; j += 3 ) {
+		for ( int j = 0; j < tri->numIndexes; j += 3 ) {
 			const idDrawVert &a = tri->verts[tri->indexes[j]];
 			const idDrawVert &b = tri->verts[tri->indexes[j + 1]];
 			const idDrawVert &c = tri->verts[tri->indexes[j + 2]];
@@ -886,8 +891,10 @@ static void ShowTextureVectors( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 			const idVec2 st0 = b.st - a.st;
 			const idVec2 st1 = c.st - a.st;
 
-			idVec3 tangents[2] = { ( d0 * st1.y - d1 * st0.y ) / area,
-				( d1 * st0.x - d0 * st1.x ) / area };
+			idVec3 tangents[2] = {
+				( d0 * st1.y - d1 * st0.y ) / area,
+				( d1 * st0.x - d0 * st1.x ) / area,
+			};
 			tangents[0].Normalize();
 			tangents[1].Normalize();
 
@@ -916,7 +923,7 @@ static void ShowDominantTris( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	BeginTool( GLS_DEPTHFUNC_LESS );
 
-	for ( int i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( int i = 0; i < numDrawSurfs; i++ ) {
 		const srfTriangles_t *tri = drawSurfs[i]->geo;
 		if ( !tri->verts || !tri->dominantTris ) {
 			continue;
@@ -924,7 +931,7 @@ static void ShowDominantTris( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 		idToolGeometry geometry;
 		geometry.SetColor( colorYellow );
-		for ( int j = 0 ; j < tri->numVerts ; j++ ) {
+		for ( int j = 0; j < tri->numVerts; j++ ) {
 			const idVec3 &a = tri->verts[j].xyz;
 			const idVec3 &b = tri->verts[tri->dominantTris[j].v2].xyz;
 			const idVec3 &c = tri->verts[tri->dominantTris[j].v3].xyz;
@@ -938,11 +945,11 @@ static void ShowDominantTris( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	The world
+    The world
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -958,10 +965,10 @@ static void ShowViewEntitys() {
 	}
 	if ( r_showViewEntitys.GetInteger() == 2 ) {
 		common->Printf( "view entities: " );
-		for ( const viewEntity_t *entity = entitys ; entity ;
+		for ( const viewEntity_t *entity = entitys; entity;
 			entity = entity->next ) {
-			common->Printf( "%i ",
-				entity->entityDef ? entity->entityDef->index : -1 );
+			common->Printf(
+				"%i ", entity->entityDef ? entity->entityDef->index : -1 );
 		}
 		common->Printf( "\n" );
 		return;
@@ -970,7 +977,7 @@ static void ShowViewEntitys() {
 	BeginTool( GLS_DEFAULT, false );
 	SetViewScissor( backEnd.viewDef->scissor );
 
-	for ( const viewEntity_t *entity = entitys ; entity ;
+	for ( const viewEntity_t *entity = entitys; entity;
 		entity = entity->next ) {
 		if ( !entity->entityDef ) {
 			continue;
@@ -1007,7 +1014,7 @@ r_showLights 3	: also draw edges of each volume
 */
 static void ShowLights() {
 	const int mode = r_showLights.GetInteger();
-	int count = 0;
+	int       count = 0;
 
 	if ( !mode ) {
 		return;
@@ -1015,7 +1022,7 @@ static void ShowLights() {
 
 	common->Printf( "volumes: " );
 
-	for ( const viewLight_t *light = backEnd.viewDef->viewLights ; light ;
+	for ( const viewLight_t *light = backEnd.viewDef->viewLights; light;
 		light = light->next ) {
 		const srfTriangles_t *tri = light->lightDef->frustumTris;
 		count++;
@@ -1025,8 +1032,8 @@ static void ShowLights() {
 			BeginTool( BLEND_ALPHA | GLS_DEPTHMASK, true, CT_TWO_SIDED );
 			SetWorld();
 			SetFlatColor( idVec4( 0.0f, 0.0f, 1.0f, 0.25f ) );
-			frame.StreamVertexes( vertexLayout_t::DRAWVERT, tri->verts,
-				tri->numVerts );
+			frame.StreamVertexes(
+				vertexLayout_t::DRAWVERT, tri->verts, tri->numVerts );
 			DrawSurfaceElements( BuiltinShader( builtin_t::FLAT ), tri );
 		}
 
@@ -1036,8 +1043,8 @@ static void ShowLights() {
 			SetWorld();
 			SetFlatColor( colorWhite );
 			frame.state.lines = true;
-			frame.StreamVertexes( vertexLayout_t::DRAWVERT, tri->verts,
-				tri->numVerts );
+			frame.StreamVertexes(
+				vertexLayout_t::DRAWVERT, tri->verts, tri->numVerts );
 			frame.DrawIndexed( BuiltinShader( builtin_t::FLAT ),
 				GetEdges( tri->indexes, tri->numIndexes ) );
 		}
@@ -1066,16 +1073,16 @@ static void ShowPortals() {
 	BeginTool( GLS_DEFAULT, false );
 	SetWorld();
 
-	backEnd.viewDef->renderWorld->ShowPortals( []( const idWinding &winding,
-		const idVec4 &color ) {
-		idToolGeometry geometry;
-		geometry.SetColor( color );
-		for ( int i = 0 ; i < winding.GetNumPoints() ; i++ ) {
-			geometry.AddLine( winding[i].ToVec3(),
-				winding[( i + 1 ) % winding.GetNumPoints()].ToVec3() );
-		}
-		geometry.DrawLines();
-	} );
+	backEnd.viewDef->renderWorld->ShowPortals(
+		[]( const idWinding &winding, const idVec4 &color ) {
+			idToolGeometry geometry;
+			geometry.SetColor( color );
+			for ( int i = 0; i < winding.GetNumPoints(); i++ ) {
+				geometry.AddLine( winding[i].ToVec3(),
+					winding[( i + 1 ) % winding.GetNumPoints()].ToVec3() );
+			}
+			geometry.DrawLines();
+		} );
 }
 
 /*
@@ -1100,11 +1107,11 @@ static void ShowSilhouette() {
 	BeginTool( GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE, false );
 	frame.state.lines = true;
 
-	for ( const viewLight_t *light = backEnd.viewDef->viewLights ; light ;
+	for ( const viewLight_t *light = backEnd.viewDef->viewLights; light;
 		light = light->next ) {
 		for ( const drawSurf_t *chain :
 			{ light->globalShadows, light->localShadows } ) {
-			for ( const drawSurf_t *surf = chain ; surf ;
+			for ( const drawSurf_t *surf = chain; surf;
 				surf = surf->nextOnLight ) {
 				const srfTriangles_t *tri = surf->geo;
 				if ( !tri->shadowCache || !tri->indexes ) {
@@ -1113,7 +1120,7 @@ static void ShowSilhouette() {
 
 				// odd vertexes are the projected ones
 				std::vector<glIndex_t> edges;
-				for ( int i = 0 ; i < tri->numIndexes ; i += 3 ) {
+				for ( int i = 0; i < tri->numIndexes; i += 3 ) {
 					const glIndex_t a = tri->indexes[i];
 					const glIndex_t b = tri->indexes[i + 1];
 					const glIndex_t c = tri->indexes[i + 2];
@@ -1126,8 +1133,8 @@ static void ShowSilhouette() {
 
 				SetSurface( surf );
 				SetFlatColor( idVec4( 0.5f, 0.0f, 0.0f, 1.0f ) );
-				frame.SetVertexes( vertexLayout_t::SHADOW_XYZ,
-					tri->shadowCache );
+				frame.SetVertexes(
+					vertexLayout_t::SHADOW_XYZ, tri->shadowCache );
 				frame.DrawIndexed( BuiltinShader( builtin_t::FLAT ), edges );
 			}
 		}
@@ -1135,11 +1142,11 @@ static void ShowSilhouette() {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	What the game and the renderer ask for
+    What the game and the renderer ask for
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -1157,7 +1164,7 @@ static void ShowDebugLines() {
 	for ( const bool depthTest : { false, true } ) {
 		idToolGeometry geometry;
 
-		for ( int i = 0 ; i < rb_numDebugLines ; i++ ) {
+		for ( int i = 0; i < rb_numDebugLines; i++ ) {
 			const debugLine_t &line = rb_debugLines[i];
 
 			if ( line.depthTest == depthTest ) {
@@ -1185,7 +1192,7 @@ static void ShowDebugText() {
 	for ( const bool depthTest : { false, true } ) {
 		idToolGeometry geometry;
 
-		for ( int i = 0 ; i < rb_numDebugText ; i++ ) {
+		for ( int i = 0; i < rb_numDebugText; i++ ) {
 			const debugText_t &text = rb_debugText[i];
 
 			if ( text.depthTest == depthTest ) {
@@ -1211,23 +1218,23 @@ static void ShowDebugPolygons() {
 		return;
 	}
 
-	const bool filled = r_debugPolygonFilled.GetBool();
+	const bool     filled = r_debugPolygonFilled.GetBool();
 	idToolGeometry geometry;
 
-	for ( int i = 0 ; i < rb_numDebugPolygons ; i++ ) {
+	for ( int i = 0; i < rb_numDebugPolygons; i++ ) {
 		const idWinding &winding = rb_debugPolygons[i].winding;
-		const int numPoints = winding.GetNumPoints();
+		const int        numPoints = winding.GetNumPoints();
 
 		geometry.SetColor( rb_debugPolygons[i].rgb );
 
 		if ( filled ) {
-			for ( int j = 2 ; j < numPoints ; j++ ) {
+			for ( int j = 2; j < numPoints; j++ ) {
 				geometry.AddVertex( winding[0].ToVec3() );
 				geometry.AddVertex( winding[j - 1].ToVec3() );
 				geometry.AddVertex( winding[j].ToVec3() );
 			}
 		} else {
-			for ( int j = 0 ; j < numPoints ; j++ ) {
+			for ( int j = 0; j < numPoints; j++ ) {
 				geometry.AddLine( winding[j].ToVec3(),
 					winding[( j + 1 ) % numPoints].ToVec3() );
 			}
@@ -1247,11 +1254,11 @@ static void ShowDebugPolygons() {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Pictures
+    Pictures
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -1273,9 +1280,9 @@ static void DrawPicture( idImage *image, const idVec2 &mins, const idVec2 &maxs,
 	const float bottom = upright ? 0.0f : 1.0f;
 
 	const auto addCorner = [&]( idToolGeometry &geometry, bool right,
-		bool top ) {
-		geometry.AddVertex( idVec3( right ? maxs.x : mins.x,
-			top ? maxs.y : mins.y, 0.0f ),
+							   bool top ) {
+		geometry.AddVertex(
+			idVec3( right ? maxs.x : mins.x, top ? maxs.y : mins.y, 0.0f ),
 			idVec2( right ? 1.0f : 0.0f, top ? 1.0f - bottom : bottom ) );
 	};
 
@@ -1300,15 +1307,15 @@ Display a single image over most of the screen
 */
 static void TestImage() {
 	idImage *image = tr.testImage;
-	idVec2 size( 0.25f, 0.25f );
+	idVec2   size( 0.25f, 0.25f );
 
 	if ( !image ) {
 		return;
 	}
 
 	if ( tr.testVideo ) {
-		const cinData_t cin = tr.testVideo->ImageForTime( static_cast<int>( 1000
-			* ( backEnd.viewDef->floatTime - tr.testVideoStartTime ) ) );
+		const cinData_t cin = tr.testVideo->ImageForTime( static_cast<int>(
+			1000 * ( backEnd.viewDef->floatTime - tr.testVideoStartTime ) ) );
 
 		if ( !cin.image ) {
 			tr.testImage = NULL;
@@ -1343,22 +1350,22 @@ template<class T>
 static void DrawGammaPicture( T &&getColor ) {
 	std::vector<byte> texels( GAMMA_SIZE * GAMMA_SIZE * 4, 255 );
 
-	for ( int y = 0 ; y < GAMMA_SIZE ; y++ ) {
-		for ( int x = 0 ; x < GAMMA_SIZE ; x++ ) {
-			for ( int i = 0 ; i < 3 ; i++ ) {
-				texels[( y * GAMMA_SIZE + x ) * 4 + i] = idMath::ClampInt( 0,
-					255, getColor( x, y, i ) );
+	for ( int y = 0; y < GAMMA_SIZE; y++ ) {
+		for ( int x = 0; x < GAMMA_SIZE; x++ ) {
+			for ( int i = 0; i < 3; i++ ) {
+				texels[( y * GAMMA_SIZE + x ) * 4 + i] =
+					idMath::ClampInt( 0, 255, getColor( x, y, i ) );
 			}
 		}
 	}
-	globalImages->cinematicImage->UploadScratch( texels.data(), GAMMA_SIZE,
-		GAMMA_SIZE );
+	globalImages->cinematicImage->UploadScratch(
+		texels.data(), GAMMA_SIZE, GAMMA_SIZE );
 
 	const idScreenRect &viewport = backEnd.viewDef->viewport;
-	const idVec2 pixel( 1.0f / ( viewport.x2 + 1 - viewport.x1 ),
-		1.0f / ( viewport.y2 + 1 - viewport.y1 ) );
-	const idVec2 mins( idMath::Rint( 0.01f / pixel.x ) * pixel.x,
-		idMath::Rint( 0.01f / pixel.y ) * pixel.y );
+	const idVec2        pixel( 1.0f / ( viewport.x2 + 1 - viewport.x1 ),
+			   1.0f / ( viewport.y2 + 1 - viewport.y1 ) );
+	const idVec2        mins( idMath::Rint( 0.01f / pixel.x ) * pixel.x,
+			   idMath::Rint( 0.01f / pixel.y ) * pixel.y );
 
 	DrawPicture( globalImages->cinematicImage, mins, mins + pixel * GAMMA_SIZE,
 		true, GLS_DEFAULT );
@@ -1436,7 +1443,7 @@ void ShowImages() {
 	frame.SetDepthRange( 1.0f );
 	frame.SetScissor( 0, 0, glConfig.vidWidth, glConfig.vidHeight );
 
-	for ( int i = 0 ; i < globalImages->images.Num() ; i++ ) {
+	for ( int i = 0; i < globalImages->images.Num(); i++ ) {
 		idImage *image = globalImages->images[i];
 
 		if ( !image->backendImage && !image->partialImage ) {
@@ -1459,11 +1466,11 @@ void ShowImages() {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Traces
+    Traces
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -1475,9 +1482,9 @@ The outlines of triangles grown by a radius
 */
 static void AddExpandedTriangles( idToolGeometry &geometry,
 	const srfTriangles_t *tri, float radius, const idVec3 &view ) {
-	for ( int i = 0 ; i < tri->numIndexes ; i += 3 ) {
+	for ( int i = 0; i < tri->numIndexes; i += 3 ) {
 		idVec3 corners[3];
-		for ( int j = 0 ; j < 3 ; j++ ) {
+		for ( int j = 0; j < 3; j++ ) {
 			corners[j] = tri->verts[tri->indexes[i + j]].xyz;
 		}
 
@@ -1489,19 +1496,19 @@ static void AddExpandedTriangles( idToolGeometry &geometry,
 
 		// away from each side
 		idVec3 sides[3];
-		for ( int j = 0 ; j < 3 ; j++ ) {
+		for ( int j = 0; j < 3; j++ ) {
 			sides[j] = normal.Cross( corners[j] - corners[( j + 1 ) % 3] );
 			sides[j].Normalize();
 		}
 
 		// an arc around each corner
 		std::vector<idVec3> outline;
-		for ( int j = 0 ; j < 3 ; j++ ) {
+		for ( int j = 0; j < 3; j++ ) {
 			const int k = ( j + 1 ) % 3;
 
-			for ( int step = 0 ; step <= 4 ; step++ ) {
+			for ( int step = 0; step <= 4; step++ ) {
 				const float part = step * 0.25f;
-				idVec3 dir = sides[j] * ( 1.0f - part ) + sides[k] * part;
+				idVec3      dir = sides[j] * ( 1.0f - part ) + sides[k] * part;
 				dir.Normalize();
 				outline.push_back( corners[k] + dir * radius );
 			}
@@ -1526,11 +1533,11 @@ static void ShowTrace( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	// determine the points of the trace
 	const renderView_t &view = backEnd.viewDef->renderView;
-	const idVec3 start = view.vieworg;
-	const idVec3 end = start + 4000.0f * view.viewaxis[0];
+	const idVec3        start = view.vieworg;
+	const idVec3        end = start + 4000.0f * view.viewaxis[0];
 
-	for ( int i = 0 ; i < numDrawSurfs ; i++ ) {
-		const drawSurf_t *surf = drawSurfs[i];
+	for ( int i = 0; i < numDrawSurfs; i++ ) {
+		const drawSurf_t     *surf = drawSurfs[i];
 		const srfTriangles_t *tri = surf->geo;
 
 		if ( !tri || !tri->verts || !tri->ambientCache ) {
@@ -1543,8 +1550,8 @@ static void ShowTrace( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		R_GlobalPointToLocal( surf->space->modelMatrix, end, localEnd );
 
 		// check the bounding box
-		if ( !tri->bounds.Expand( radius ).LineIntersection( localStart,
-			localEnd ) ) {
+		if ( !tri->bounds.Expand( radius ).LineIntersection(
+				 localStart, localEnd ) ) {
 			continue;
 		}
 
@@ -1566,8 +1573,8 @@ static void ShowTrace( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		}
 
 		// check the exact surfaces
-		const localTrace_t hit = R_LocalTrace( localStart, localEnd, radius,
-			tri );
+		const localTrace_t hit =
+			R_LocalTrace( localStart, localEnd, radius, tri );
 		if ( hit.fraction < 1.0f ) {
 			geometry.SetColor( colorWhite );
 			geometry.AddBounds( idBounds( hit.point ).Expand( 1.0f ) );
@@ -1634,4 +1641,4 @@ void ShowDebugTools( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	frame.state = {};
 }
 
-}  // namespace webgpu
+} // namespace webgpu

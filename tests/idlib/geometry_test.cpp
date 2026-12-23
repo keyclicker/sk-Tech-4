@@ -5,14 +5,14 @@
 #include <memory>
 
 /*
-===============================================================================
+==============================================================================
 
-	Windings: convex polygons
+    Windings: convex polygons
 
-	The map compilers are made of these cuts. A bit that changes here
-	changes the .proc, .cm and .aas files of a map.
+    The map compilers are made of these cuts. A bit that changes here
+    changes the .proc, .cm and .aas files of a map.
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -51,16 +51,18 @@ is broken, so copies are assigned
 */
 static idWinding Square() {
 	static const idVec3 points[] = {
-		idVec3( 0.0f, 0.0f, 0.0f ), idVec3( 0.0f, 128.0f, 0.0f ),
-		idVec3( 128.0f, 128.0f, 0.0f ), idVec3( 128.0f, 0.0f, 0.0f )
+		idVec3( 0.0f, 0.0f, 0.0f ),
+		idVec3( 0.0f, 128.0f, 0.0f ),
+		idVec3( 128.0f, 128.0f, 0.0f ),
+		idVec3( 128.0f, 0.0f, 0.0f ),
 	};
 	return idWinding( points, 4 );
 }
 
 TEST( geometry, Winding ) {
 	const idWinding square = Square();
-	idPlane plane;
-	idBounds bounds;
+	idPlane         plane;
+	idBounds        bounds;
 
 	CHECK_EQ( square.GetArea(), 16384.0f );
 	CHECK( square.GetCenter() == idVec3( 64.0f, 64.0f, 0.0f ) );
@@ -88,55 +90,60 @@ TEST( geometry, Winding ) {
 
 TEST( geometry, WindingSplit ) {
 	const idWinding square = Square();
-	idWinding *front, *back;
+	idWinding      *front, *back;
 
-	CHECK_EQ( square.Split( idPlane( 1.0f, 0.0f, 0.0f, -32.0f ), 0.1f,
-		&front, &back ), SIDE_CROSS );
+	CHECK_EQ( square.Split(
+				  idPlane( 1.0f, 0.0f, 0.0f, -32.0f ), 0.1f, &front, &back ),
+		SIDE_CROSS );
 	CHECK_EQ( front->GetArea(), 96.0f * 128.0f );
 	CHECK_EQ( back->GetArea(), 32.0f * 128.0f );
 	delete front;
 	delete back;
 
-	CHECK_EQ( square.Split( idPlane( 1.0f, 0.0f, 0.0f, 0.05f ), 0.1f,
-		&front, &back ), SIDE_FRONT );
+	CHECK_EQ(
+		square.Split( idPlane( 1.0f, 0.0f, 0.0f, 0.05f ), 0.1f, &front, &back ),
+		SIDE_FRONT );
 	CHECK_EQ( front->GetArea(), 16384.0f );
 	CHECK( back == nullptr );
 	delete front;
 
 	// in the plane, with the normal of it: the front
-	CHECK_EQ( square.Split( idPlane( 0.0f, 0.0f, 1.0f, 0.0f ), 0.1f,
-		&front, &back ), SIDE_FRONT );
+	CHECK_EQ(
+		square.Split( idPlane( 0.0f, 0.0f, 1.0f, 0.0f ), 0.1f, &front, &back ),
+		SIDE_FRONT );
 	CHECK( front != nullptr );
 	CHECK( back == nullptr );
 	delete front;
 	delete back;
 
-	CHECK_EQ( square.PlaneSide( idPlane( 0.0f, 0.0f, 1.0f, -8.0f ) ),
-		SIDE_BACK );
-	CHECK_EQ( square.PlaneDistance( idPlane( 0.0f, 0.0f, 1.0f, -8.0f ) ),
-		-8.0f );
+	CHECK_EQ(
+		square.PlaneSide( idPlane( 0.0f, 0.0f, 1.0f, -8.0f ) ), SIDE_BACK );
+	CHECK_EQ(
+		square.PlaneDistance( idPlane( 0.0f, 0.0f, 1.0f, -8.0f ) ), -8.0f );
 }
 
 TEST( geometry, WindingCuts ) {
-	idRandom random( 1 );
+	idRandom     random( 1 );
 	idTestDigest digest;
-	int numClipped = 0;
+	int          numClipped = 0;
 
 	for ( int i = 0; i < 200; i++ ) {
-		const idPlane base = RandomPlane( random, 100.0f );
-		idWinding w( base );
+		const idPlane  base = RandomPlane( random, 100.0f );
+		idWinding      w( base );
 		idFixedWinding fixed( base );
 
 		// what a brush does to one of its sides
 		for ( int j = 0; j < 6; j++ ) {
-			const idPlane cut = RandomPlane( random, 200.0f );
-			const float area = w.GetArea();
-			idWinding *front, *back;
+			const idPlane  cut = RandomPlane( random, 200.0f );
+			const float    area = w.GetArea();
+			idWinding     *front, *back;
 			idFixedWinding fixedBack;
 
 			w.Split( cut, 0.01f, &front, &back );
 			CHECK_NEAR( ( ( front ? front->GetArea() : 0.0f )
-				+ ( back ? back->GetArea() : 0.0f ) ) / area, 1.0f, 1e-2f );
+							+ ( back ? back->GetArea() : 0.0f ) )
+					/ area,
+				1.0f, 1e-2f );
 			delete front;
 			delete back;
 
@@ -157,7 +164,7 @@ TEST( geometry, WindingCuts ) {
 
 TEST( geometry, WindingPoints ) {
 	const idPlane floor( 0.0f, 0.0f, 1.0f, 0.0f );
-	idWinding w = Square();
+	idWinding     w = Square();
 
 	// a point on an edge, once
 	CHECK( w.InsertPointIfOnEdge( idVec3( 0.0f, 64.0f, 0.0f ), floor ) );
@@ -179,35 +186,35 @@ TEST( geometry, WindingPoints ) {
 	CHECK_EQ( w.GetNumPoints(), 5 );
 	CHECK_EQ( w.GetArea(), 16384.0f + 4096.0f );
 
-	CHECK( w.PointInside( floor.Normal(), idVec3( -32.0f, 64.0f, 0.0f ),
-		0.1f ) );
-	CHECK( !w.PointInside( floor.Normal(), idVec3( -32.0f, 0.0f, 0.0f ),
-		0.1f ) );
+	CHECK(
+		w.PointInside( floor.Normal(), idVec3( -32.0f, 64.0f, 0.0f ), 0.1f ) );
+	CHECK(
+		!w.PointInside( floor.Normal(), idVec3( -32.0f, 0.0f, 0.0f ), 0.1f ) );
 }
 
 TEST( geometry, WindingLines ) {
-	const idPlane floor( 0.0f, 0.0f, 1.0f, 0.0f );
-	const idVec3 up( 64.0f, 64.0f, 8.0f ), down( 64.0f, 64.0f, -8.0f );
+	const idPlane   floor( 0.0f, 0.0f, 1.0f, 0.0f );
+	const idVec3    up( 64.0f, 64.0f, 8.0f ), down( 64.0f, 64.0f, -8.0f );
 	const idWinding square = Square();
-	float scale;
+	float           scale;
 
 	CHECK( square.LineIntersection( floor, up, down ) );
 	CHECK( square.LineIntersection( floor, down, up ) );
 	CHECK( square.LineIntersection( floor, up, down, true ) );
 	CHECK( !square.LineIntersection( floor, down, up, true ) );
-	CHECK( !square.LineIntersection( floor, up,
-		up + idVec3( 1.0f, 0.0f, 0.0f ) ) );
-	CHECK( square.RayIntersection( floor, up, idVec3( 0.0f, 0.0f, -2.0f ),
-		scale ) );
+	CHECK( !square.LineIntersection(
+		floor, up, up + idVec3( 1.0f, 0.0f, 0.0f ) ) );
+	CHECK( square.RayIntersection(
+		floor, up, idVec3( 0.0f, 0.0f, -2.0f ), scale ) );
 	CHECK_EQ( scale, 4.0f );
-	CHECK( !square.RayIntersection( floor, up, idVec3( 10.0f, 0.0f, -1.0f ),
-		scale ) );
+	CHECK( !square.RayIntersection(
+		floor, up, idVec3( 10.0f, 0.0f, -1.0f ), scale ) );
 }
 
 TEST( geometry, WindingMerge ) {
-	const idVec3 normal( 0.0f, 0.0f, 1.0f );
+	const idVec3    normal( 0.0f, 0.0f, 1.0f );
 	const idWinding square = Square();
-	idWinding next;
+	idWinding       next;
 
 	next = square;
 	for ( int i = 0; i < 4; i++ ) {
@@ -268,19 +275,19 @@ TEST( geometry, Winding2D ) {
 	delete back;
 
 	float scale1, scale2;
-	int edges[2];
-	CHECK( w.RayIntersection( idVec2( -5.0f, 5.0f ), idVec2( 1.0f, 0.0f ),
-		scale1, scale2, edges ) );
+	int   edges[2];
+	CHECK( w.RayIntersection(
+		idVec2( -5.0f, 5.0f ), idVec2( 1.0f, 0.0f ), scale1, scale2, edges ) );
 	CHECK_EQ( Min( scale1, scale2 ), 5.0f );
 	CHECK_EQ( Max( scale1, scale2 ), 15.0f );
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Surfaces
+    Surfaces
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -290,8 +297,8 @@ AddSurface
 The texture coordinates and normals of polytopes are never set
 ================
 */
-static void AddSurface( idTestDigest &digest, const idSurface &surface,
-		bool onlyPoints = true ) {
+static void AddSurface(
+	idTestDigest &digest, const idSurface &surface, bool onlyPoints = true ) {
 	for ( int i = 0; i < surface.GetNumVertices(); i++ ) {
 		digest.Add( surface[i].xyz );
 		if ( !onlyPoints ) {
@@ -303,10 +310,10 @@ static void AddSurface( idTestDigest &digest, const idSurface &surface,
 
 TEST( geometry, Surface ) {
 	idSurface_Polytope cube;
-	const idBounds bounds( idVec3( -8.0f, -8.0f, -8.0f ),
-		idVec3( 8.0f, 8.0f, 8.0f ) );
+	const idBounds     bounds(
+        idVec3( -8.0f, -8.0f, -8.0f ), idVec3( 8.0f, 8.0f, 8.0f ) );
 	const idPlane plane( 0.0f, 0.0f, 1.0f, -4.0f );
-	float scale;
+	float         scale;
 
 	cube.SetupHexahedron( bounds );
 	CHECK_EQ( cube.GetNumVertices(), 8 );
@@ -315,15 +322,15 @@ TEST( geometry, Surface ) {
 	CHECK( cube.IsClosed() );
 	CHECK_EQ( cube.PlaneDistance( plane ), 0.0f );
 	CHECK_EQ( cube.PlaneSide( plane ), SIDE_CROSS );
-	CHECK( cube.RayIntersection( idVec3( 1.0f, 2.0f, 20.0f ),
-		idVec3( 0.0f, 0.0f, -1.0f ), scale ) );
+	CHECK( cube.RayIntersection(
+		idVec3( 1.0f, 2.0f, 20.0f ), idVec3( 0.0f, 0.0f, -1.0f ), scale ) );
 	CHECK_NEAR( scale, 12.0f, 1e-4f );
-	CHECK( cube.LineIntersection( idVec3( 1.0f, 2.0f, 20.0f ),
-		idVec3( 1.0f, 2.0f, 5.0f ) ) );
-	CHECK( !cube.LineIntersection( idVec3( 1.0f, 2.0f, 20.0f ),
-		idVec3( 1.0f, 2.0f, 9.0f ) ) );
+	CHECK( cube.LineIntersection(
+		idVec3( 1.0f, 2.0f, 20.0f ), idVec3( 1.0f, 2.0f, 5.0f ) ) );
+	CHECK( !cube.LineIntersection(
+		idVec3( 1.0f, 2.0f, 20.0f ), idVec3( 1.0f, 2.0f, 9.0f ) ) );
 
-	idSurface *front, *back;
+	idSurface   *front, *back;
 	idTestDigest digest;
 	CHECK_EQ( cube.Split( plane, 0.1f, &front, &back ), SIDE_CROSS );
 	CHECK( !front->IsClosed() );
@@ -353,16 +360,16 @@ TEST( geometry, Surface ) {
 CheckPolytope
 ================
 */
-static void CheckPolytope( const idSurface_Polytope &surface, int numVerts,
-		int numTriangles ) {
+static void CheckPolytope(
+	const idSurface_Polytope &surface, int numVerts, int numTriangles ) {
 	CHECK_EQ( surface.GetNumVertices(), numVerts );
 	CHECK_EQ( surface.GetNumIndexes(), numTriangles * 3 );
 	CHECK( surface.IsClosed() );
 }
 
 TEST( geometry, Polytopes ) {
-	const idBounds bounds( idVec3( -8.0f, -8.0f, -8.0f ),
-		idVec3( 8.0f, 8.0f, 8.0f ) );
+	const idBounds bounds(
+		idVec3( -8.0f, -8.0f, -8.0f ), idVec3( 8.0f, 8.0f, 8.0f ) );
 	idSurface_Polytope surface;
 
 	surface.SetupTetrahedron( bounds );
@@ -401,8 +408,8 @@ TEST( geometry, Patch ) {
 
 			SetupPatch( patch, width );
 			patch.Subdivide( 4.0f, 4.0f, 40.0f, normals );
-			CHECK_EQ( patch.GetNumVertices(),
-				patch.GetWidth() * patch.GetHeight() );
+			CHECK_EQ(
+				patch.GetNumVertices(), patch.GetWidth() * patch.GetHeight() );
 			CHECK_EQ( patch.GetNumIndexes(),
 				( patch.GetWidth() - 1 ) * ( patch.GetHeight() - 1 ) * 6 );
 			AddSurface( digest, patch, false );
@@ -424,7 +431,7 @@ TEST( geometry, Patch ) {
 }
 
 TEST( geometry, SweptSpline ) {
-	auto *spline = new idCurve_CatmullRomSpline<idVec4>;
+	auto                 *spline = new idCurve_CatmullRomSpline<idVec4>;
 	idSurface_SweptSpline surface;
 
 	for ( int i = 0; i < 4; i++ ) {
@@ -443,11 +450,11 @@ TEST( geometry, SweptSpline ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Trace models: what moves through the world
+    Trace models: what moves through the world
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -486,7 +493,7 @@ static void CheckTraceModel( const idTraceModel &trm ) {
 
 		CHECK( poly.normal * trm.bounds.GetCenter() < poly.dist );
 		for ( int j = 0; j < poly.numEdges; j++ ) {
-			const int edge = poly.edges[j];
+			const int     edge = poly.edges[j];
 			const idVec3 &v = trm.verts[trm.edges[abs( edge )].v[edge < 0]];
 
 			used[abs( edge )] += edge > 0 ? 1 : 16;
@@ -499,8 +506,8 @@ static void CheckTraceModel( const idTraceModel &trm ) {
 }
 
 TEST( geometry, TraceModels ) {
-	const idBounds bounds( idVec3( -16.0f, -16.0f, 0.0f ),
-		idVec3( 16.0f, 16.0f, 74.0f ) );
+	const idBounds bounds(
+		idVec3( -16.0f, -16.0f, 0.0f ), idVec3( 16.0f, 16.0f, 74.0f ) );
 	idTestDigest digest;
 	idTraceModel trm;
 
@@ -549,13 +556,17 @@ TEST( geometry, TraceModelMoves ) {
 	CHECK( trm == same );
 
 	trm.Rotate( turn );
-	CHECK( trm.bounds == idBounds( idVec3( -16.0f, 0.0f, 0.0f ),
-		idVec3( 0.0f, 8.0f, 32.0f ) ) );
+	CHECK( trm.bounds
+		== idBounds(
+			idVec3( -16.0f, 0.0f, 0.0f ), idVec3( 0.0f, 8.0f, 32.0f ) ) );
 	CheckTraceModel( trm );
 	CHECK_EQ( trm.GetPolygonArea( 0 ), 8.0f * 16.0f );
 
-	idVec3 triangle[] = { idVec3( 0.0f, 0.0f, 0.0f ),
-		idVec3( 0.0f, 8.0f, 0.0f ), idVec3( 8.0f, 0.0f, 0.0f ) };
+	idVec3 triangle[] = {
+		idVec3( 0.0f, 0.0f, 0.0f ),
+		idVec3( 0.0f, 8.0f, 0.0f ),
+		idVec3( 8.0f, 0.0f, 0.0f ),
+	};
 	trm.SetupPolygon( triangle, 3 );
 	CHECK_EQ( trm.type, TRM_POLYGON );
 	CHECK_EQ( trm.numPolys, 2 );
@@ -565,25 +576,29 @@ TEST( geometry, TraceModelMoves ) {
 
 TEST( geometry, Silhouettes ) {
 	const idTraceModel box( idBounds( vec3_origin ).Expand( 8.0f ) );
-	int edges[MAX_TRACEMODEL_EDGES];
+	int                edges[MAX_TRACEMODEL_EDGES];
 
+	CHECK_EQ(
+		box.GetProjectionSilhouetteEdges( idVec3( 0.0f, 0.0f, 50.0f ), edges ),
+		4 );
 	CHECK_EQ( box.GetProjectionSilhouetteEdges(
-		idVec3( 0.0f, 0.0f, 50.0f ), edges ), 4 );
-	CHECK_EQ( box.GetProjectionSilhouetteEdges(
-		idVec3( 50.0f, 50.0f, 50.0f ), edges ), 6 );
+				  idVec3( 50.0f, 50.0f, 50.0f ), edges ),
+		6 );
 	CHECK_EQ( box.GetParallelProjectionSilhouetteEdges(
-		idVec3( 0.0f, 0.0f, -1.0f ), edges ), 4 );
+				  idVec3( 0.0f, 0.0f, -1.0f ), edges ),
+		4 );
 	CHECK_EQ( box.GetParallelProjectionSilhouetteEdges(
-		idVec3( 0.5f, 0.5f, -0.7f ), edges ), 6 );
+				  idVec3( 0.5f, 0.5f, -0.7f ), edges ),
+		6 );
 }
 
 // how heavy a crate is and how it turns: the start of all the physics
 TEST( geometry, MassProperties ) {
 	idTraceModel trm( idBounds( vec3_origin, idVec3( 2.0f, 4.0f, 6.0f ) ) );
 	idTestDigest digest;
-	float mass;
-	idVec3 center;
-	idMat3 inertia;
+	float        mass;
+	idVec3       center;
+	idMat3       inertia;
 
 	trm.GetMassProperties( 0.5f, mass, center, inertia );
 	CHECK_NEAR( mass, 24.0f, 1e-4f );
@@ -601,8 +616,12 @@ TEST( geometry, MassProperties ) {
 	digest.Add( mass ).Add( center ).Add( inertia );
 
 	// a polygon gets a thickness of one unit first
-	idVec3 square[] = { idVec3( 0.0f, 0.0f, 0.0f ), idVec3( 0.0f, 8.0f, 0.0f ),
-		idVec3( 8.0f, 8.0f, 0.0f ), idVec3( 8.0f, 0.0f, 0.0f ) };
+	idVec3 square[] = {
+		idVec3( 0.0f, 0.0f, 0.0f ),
+		idVec3( 0.0f, 8.0f, 0.0f ),
+		idVec3( 8.0f, 8.0f, 0.0f ),
+		idVec3( 8.0f, 0.0f, 0.0f ),
+	};
 	trm.SetupPolygon( square, 4 );
 	trm.GetMassProperties( 1.0f, mass, center, inertia );
 	CHECK_NEAR( mass, 64.0f, 1e-2f );
@@ -611,11 +630,11 @@ TEST( geometry, MassProperties ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Vertices and joints
+    Vertices and joints
 
-===============================================================================
+==============================================================================
 */
 
 TEST( geometry, DrawVert ) {
@@ -649,7 +668,7 @@ TEST( geometry, DrawVert ) {
 TEST( geometry, JointMat ) {
 	const idQuat q = idQuat( 0.1f, 0.2f, 0.3f, 0.4f ).Normalize();
 	const idVec3 t( 1.0f, 2.0f, 3.0f ), v( 4.0f, 5.0f, 6.0f );
-	idJointMat m, n;
+	idJointMat   m, n;
 
 	m.SetRotation( q.ToMat3() );
 	m.SetTranslation( t );
@@ -661,8 +680,8 @@ TEST( geometry, JointMat ) {
 
 	// a vector of 3 turns, one of 4 with a one at the end moves too
 	CHECK( ( m * v ).Compare( v * q.ToMat3(), 1e-5f ) );
-	CHECK( ( m * idVec4( 4.0f, 5.0f, 6.0f, 1.0f ) ).Compare(
-		v * q.ToMat3() + t, 1e-5f ) );
+	CHECK( ( m * idVec4( 4.0f, 5.0f, 6.0f, 1.0f ) )
+			.Compare( v * q.ToMat3() + t, 1e-5f ) );
 
 	n = m;
 	n *= m;

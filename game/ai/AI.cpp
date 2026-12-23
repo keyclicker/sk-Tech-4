@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -31,7 +37,7 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "../Game_local.h"
 
-static const char *moveCommandString[ NUM_MOVE_COMMANDS ] = {
+static const char *moveCommandString[NUM_MOVE_COMMANDS] = {
 	"MOVE_NONE",
 	"MOVE_FACE_ENEMY",
 	"MOVE_FACE_ENTITY",
@@ -44,7 +50,7 @@ static const char *moveCommandString[ NUM_MOVE_COMMANDS ] = {
 	"MOVE_TO_POSITION",
 	"MOVE_TO_POSITION_DIRECT",
 	"MOVE_SLIDE_TO_POSITION",
-	"MOVE_WANDER"
+	"MOVE_WANDER",
 };
 
 /*
@@ -53,25 +59,25 @@ idMoveState::idMoveState
 =====================
 */
 idMoveState::idMoveState() {
-	moveType			= MOVETYPE_ANIM;
-	moveCommand			= MOVE_NONE;
-	moveStatus			= MOVE_STATUS_DONE;
+	moveType = MOVETYPE_ANIM;
+	moveCommand = MOVE_NONE;
+	moveStatus = MOVE_STATUS_DONE;
 	moveDest.Zero();
 	moveDir.Set( 1.0f, 0.0f, 0.0f );
-	goalEntity			= NULL;
+	goalEntity = NULL;
 	goalEntityOrigin.Zero();
-	toAreaNum			= 0;
-	startTime			= 0;
-	duration			= 0;
-	speed				= 0.0f;
-	range				= 0.0f;
-	wanderYaw			= 0;
-	nextWanderTime		= 0;
-	blockTime			= 0;
-	obstacle			= NULL;
-	lastMoveOrigin		= vec3_origin;
-	lastMoveTime		= 0;
-	anim				= 0;
+	toAreaNum = 0;
+	startTime = 0;
+	duration = 0;
+	speed = 0.0f;
+	range = 0.0f;
+	wanderYaw = 0;
+	nextWanderTime = 0;
+	blockTime = 0;
+	obstacle = NULL;
+	lastMoveOrigin = vec3_origin;
+	lastMoveTime = 0;
+	anim = 0;
 }
 
 /*
@@ -134,12 +140,14 @@ idAASFindCover::idAASFindCover
 ============
 */
 idAASFindCover::idAASFindCover( const idVec3 &hideFromPos ) {
-	int			numPVSAreas;
-	idBounds	bounds( hideFromPos - idVec3( 16, 16, 0 ), hideFromPos + idVec3( 16, 16, 64 ) );
+	int      numPVSAreas;
+	idBounds bounds(
+		hideFromPos - idVec3( 16, 16, 0 ), hideFromPos + idVec3( 16, 16, 64 ) );
 
 	// setup PVS
-	numPVSAreas = gameLocal.pvs.GetPVSAreas( bounds, PVSAreas, idEntity::MAX_PVS_AREAS );
-	hidePVS		= gameLocal.pvs.SetupCurrentPVS( PVSAreas, numPVSAreas );
+	numPVSAreas =
+		gameLocal.pvs.GetPVSAreas( bounds, PVSAreas, idEntity::MAX_PVS_AREAS );
+	hidePVS = gameLocal.pvs.SetupCurrentPVS( PVSAreas, numPVSAreas );
 }
 
 /*
@@ -157,14 +165,16 @@ idAASFindCover::TestArea
 ============
 */
 bool idAASFindCover::TestArea( const idAAS *aas, int areaNum ) {
-	idVec3	areaCenter;
-	int		numPVSAreas;
-	int		PVSAreas[ idEntity::MAX_PVS_AREAS ];
+	idVec3 areaCenter;
+	int    numPVSAreas;
+	int    PVSAreas[idEntity::MAX_PVS_AREAS];
 
 	areaCenter = aas->AreaCenter( areaNum );
-	areaCenter[ 2 ] += 1.0f;
+	areaCenter[2] += 1.0f;
 
-	numPVSAreas = gameLocal.pvs.GetPVSAreas( idBounds( areaCenter ).Expand( 16.0f ), PVSAreas, idEntity::MAX_PVS_AREAS );
+	numPVSAreas =
+		gameLocal.pvs.GetPVSAreas( idBounds( areaCenter ).Expand( 16.0f ),
+			PVSAreas, idEntity::MAX_PVS_AREAS );
 	if ( !gameLocal.pvs.InCurrentPVS( hidePVS, PVSAreas, numPVSAreas ) ) {
 		return true;
 	}
@@ -177,9 +187,10 @@ bool idAASFindCover::TestArea( const idAAS *aas, int areaNum ) {
 idAASFindAreaOutOfRange::idAASFindAreaOutOfRange
 ============
 */
-idAASFindAreaOutOfRange::idAASFindAreaOutOfRange( const idVec3 &targetPos, float maxDist ) {
-	this->targetPos		= targetPos;
-	this->maxDistSqr	= maxDist * maxDist;
+idAASFindAreaOutOfRange::idAASFindAreaOutOfRange(
+	const idVec3 &targetPos, float maxDist ) {
+	this->targetPos = targetPos;
+	this->maxDistSqr = maxDist * maxDist;
 }
 
 /*
@@ -189,8 +200,8 @@ idAASFindAreaOutOfRange::TestArea
 */
 bool idAASFindAreaOutOfRange::TestArea( const idAAS *aas, int areaNum ) {
 	const idVec3 &areaCenter = aas->AreaCenter( areaNum );
-	trace_t	trace;
-	float dist;
+	trace_t       trace;
+	float         dist;
 
 	dist = ( targetPos.ToVec2() - areaCenter.ToVec2() ).LengthSqr();
 
@@ -198,7 +209,8 @@ bool idAASFindAreaOutOfRange::TestArea( const idAAS *aas, int areaNum ) {
 		return false;
 	}
 
-	gameLocal.clip.TracePoint( trace, targetPos, areaCenter + idVec3( 0.0f, 0.0f, 1.0f ), MASK_OPAQUE, NULL );
+	gameLocal.clip.TracePoint( trace, targetPos,
+		areaCenter + idVec3( 0.0f, 0.0f, 1.0f ), MASK_OPAQUE, NULL );
 	if ( trace.fraction < 1.0f ) {
 		return false;
 	}
@@ -211,22 +223,27 @@ bool idAASFindAreaOutOfRange::TestArea( const idAAS *aas, int areaNum ) {
 idAASFindAttackPosition::idAASFindAttackPosition
 ============
 */
-idAASFindAttackPosition::idAASFindAttackPosition( const idAI *self, const idMat3 &gravityAxis, idEntity *target, const idVec3 &targetPos, const idVec3 &fireOffset ) {
-	int	numPVSAreas;
+idAASFindAttackPosition::idAASFindAttackPosition( const idAI *self,
+	const idMat3 &gravityAxis, idEntity *target, const idVec3 &targetPos,
+	const idVec3 &fireOffset ) {
+	int numPVSAreas;
 
-	this->target		= target;
-	this->targetPos		= targetPos;
-	this->fireOffset	= fireOffset;
-	this->self			= self;
-	this->gravityAxis	= gravityAxis;
+	this->target = target;
+	this->targetPos = targetPos;
+	this->fireOffset = fireOffset;
+	this->self = self;
+	this->gravityAxis = gravityAxis;
 
-	excludeBounds		= idBounds( idVec3( -64.0, -64.0f, -8.0f ), idVec3( 64.0, 64.0f, 64.0f ) );
-	excludeBounds.TranslateSelf( self->GetPhysics()->GetOrigin() );	
+	excludeBounds = idBounds(
+		idVec3( -64.0, -64.0f, -8.0f ), idVec3( 64.0, 64.0f, 64.0f ) );
+	excludeBounds.TranslateSelf( self->GetPhysics()->GetOrigin() );
 
 	// setup PVS
-	idBounds bounds( targetPos - idVec3( 16, 16, 0 ), targetPos + idVec3( 16, 16, 64 ) );
-	numPVSAreas = gameLocal.pvs.GetPVSAreas( bounds, PVSAreas, idEntity::MAX_PVS_AREAS );
-	targetPVS	= gameLocal.pvs.SetupCurrentPVS( PVSAreas, numPVSAreas );
+	idBounds bounds(
+		targetPos - idVec3( 16, 16, 0 ), targetPos + idVec3( 16, 16, 64 ) );
+	numPVSAreas =
+		gameLocal.pvs.GetPVSAreas( bounds, PVSAreas, idEntity::MAX_PVS_AREAS );
+	targetPVS = gameLocal.pvs.SetupCurrentPVS( PVSAreas, numPVSAreas );
 }
 
 /*
@@ -244,23 +261,25 @@ idAASFindAttackPosition::TestArea
 ============
 */
 bool idAASFindAttackPosition::TestArea( const idAAS *aas, int areaNum ) {
-	idVec3	dir;
-	idVec3	local_dir;
-	idVec3	fromPos;
-	idMat3	axis;
-	idVec3	areaCenter;
-	int		numPVSAreas;
-	int		PVSAreas[ idEntity::MAX_PVS_AREAS ];
+	idVec3 dir;
+	idVec3 local_dir;
+	idVec3 fromPos;
+	idMat3 axis;
+	idVec3 areaCenter;
+	int    numPVSAreas;
+	int    PVSAreas[idEntity::MAX_PVS_AREAS];
 
 	areaCenter = aas->AreaCenter( areaNum );
-	areaCenter[ 2 ] += 1.0f;
+	areaCenter[2] += 1.0f;
 
 	if ( excludeBounds.ContainsPoint( areaCenter ) ) {
 		// too close to where we already are
 		return false;
 	}
 
-	numPVSAreas = gameLocal.pvs.GetPVSAreas( idBounds( areaCenter ).Expand( 16.0f ), PVSAreas, idEntity::MAX_PVS_AREAS );
+	numPVSAreas =
+		gameLocal.pvs.GetPVSAreas( idBounds( areaCenter ).Expand( 16.0f ),
+			PVSAreas, idEntity::MAX_PVS_AREAS );
 	if ( !gameLocal.pvs.InCurrentPVS( targetPVS, PVSAreas, numPVSAreas ) ) {
 		return false;
 	}
@@ -282,86 +301,86 @@ idAI::idAI
 =====================
 */
 idAI::idAI() {
-	aas					= NULL;
-	travelFlags			= TFL_WALK|TFL_AIR;
+	aas = NULL;
+	travelFlags = TFL_WALK | TFL_AIR;
 
-	kickForce			= 2048.0f;
-	ignore_obstacles	= false;
-	blockedRadius		= 0.0f;
-	blockedMoveTime		= 750;
-	blockedAttackTime	= 750;
-	turnRate			= 360.0f;
-	turnVel				= 0.0f;
-	anim_turn_yaw		= 0.0f;
-	anim_turn_amount	= 0.0f;
-	anim_turn_angles	= 0.0f;
-	fly_offset			= 0;
-	fly_seek_scale		= 1.0f;
-	fly_roll_scale		= 0.0f;
-	fly_roll_max		= 0.0f;
-	fly_roll			= 0.0f;
-	fly_pitch_scale		= 0.0f;
-	fly_pitch_max		= 0.0f;
-	fly_pitch			= 0.0f;
-	allowMove			= false;
-	allowHiddenMovement	= false;
-	fly_speed			= 0.0f;
-	fly_bob_strength	= 0.0f;
-	fly_bob_vert		= 0.0f;
-	fly_bob_horz		= 0.0f;
-	lastHitCheckResult	= false;
-	lastHitCheckTime	= 0;
-	lastAttackTime		= 0;
-	melee_range			= 0.0f;
+	kickForce = 2048.0f;
+	ignore_obstacles = false;
+	blockedRadius = 0.0f;
+	blockedMoveTime = 750;
+	blockedAttackTime = 750;
+	turnRate = 360.0f;
+	turnVel = 0.0f;
+	anim_turn_yaw = 0.0f;
+	anim_turn_amount = 0.0f;
+	anim_turn_angles = 0.0f;
+	fly_offset = 0;
+	fly_seek_scale = 1.0f;
+	fly_roll_scale = 0.0f;
+	fly_roll_max = 0.0f;
+	fly_roll = 0.0f;
+	fly_pitch_scale = 0.0f;
+	fly_pitch_max = 0.0f;
+	fly_pitch = 0.0f;
+	allowMove = false;
+	allowHiddenMovement = false;
+	fly_speed = 0.0f;
+	fly_bob_strength = 0.0f;
+	fly_bob_vert = 0.0f;
+	fly_bob_horz = 0.0f;
+	lastHitCheckResult = false;
+	lastHitCheckTime = 0;
+	lastAttackTime = 0;
+	melee_range = 0.0f;
 	projectile_height_to_distance_ratio = 1.0f;
-	projectileDef		= NULL;
-	projectile			= NULL;
-	projectileClipModel	= NULL;
-	projectileRadius	= 0.0f;
-	projectileVelocity	= vec3_origin;
-	projectileGravity	= vec3_origin;
-	projectileSpeed		= 0.0f;
-	chat_snd			= NULL;
-	chat_min			= 0;
-	chat_max			= 0;
-	chat_time			= 0;
-	talk_state			= TALK_NEVER;
-	talkTarget			= NULL;
+	projectileDef = NULL;
+	projectile = NULL;
+	projectileClipModel = NULL;
+	projectileRadius = 0.0f;
+	projectileVelocity = vec3_origin;
+	projectileGravity = vec3_origin;
+	projectileSpeed = 0.0f;
+	chat_snd = NULL;
+	chat_min = 0;
+	chat_max = 0;
+	chat_time = 0;
+	talk_state = TALK_NEVER;
+	talkTarget = NULL;
 
 	particles.Clear();
-	restartParticles	= true;
-	useBoneAxis			= false;
+	restartParticles = true;
+	useBoneAxis = false;
 
-	wakeOnFlashlight	= false;
-	memset( &worldMuzzleFlash, 0, sizeof ( worldMuzzleFlash ) );
+	wakeOnFlashlight = false;
+	memset( &worldMuzzleFlash, 0, sizeof( worldMuzzleFlash ) );
 	worldMuzzleFlashHandle = -1;
 
-	enemy				= NULL;
+	enemy = NULL;
 	lastVisibleEnemyPos.Zero();
 	lastVisibleEnemyEyeOffset.Zero();
 	lastVisibleReachableEnemyPos.Zero();
 	lastReachableEnemyPos.Zero();
-	shrivel_rate		= 0.0f;
-	shrivel_start		= 0;
-	fl.neverDormant		= false;		// AI's can go dormant
-	current_yaw			= 0.0f;
-	ideal_yaw			= 0.0f;
+	shrivel_rate = 0.0f;
+	shrivel_start = 0;
+	fl.neverDormant = false; // AI's can go dormant
+	current_yaw = 0.0f;
+	ideal_yaw = 0.0f;
 
 #ifdef _D3XP
-	spawnClearMoveables	= false;
-	harvestEnt			= NULL;
+	spawnClearMoveables = false;
+	harvestEnt = NULL;
 #endif
 
-	num_cinematics		= 0;
-	current_cinematic	= 0;
+	num_cinematics = 0;
+	current_cinematic = 0;
 
-	allowEyeFocus		= true;
-	allowPain			= true;
-	allowJointMod		= true;
-	focusEntity			= NULL;
-	focusTime			= 0;
-	alignHeadTime		= 0;
-	forceAlignHeadTime	= 0;
+	allowEyeFocus = true;
+	allowPain = true;
+	allowJointMod = true;
+	focusEntity = NULL;
+	focusTime = 0;
+	alignHeadTime = 0;
+	forceAlignHeadTime = 0;
 
 	currentFocusPos.Zero();
 	eyeAng.Zero();
@@ -372,19 +391,19 @@ idAI::idAI() {
 
 	eyeMin.Zero();
 	eyeMax.Zero();
-	muzzleFlashEnd		= 0;
-	flashTime			= 0;
-	flashJointWorld		= INVALID_JOINT;
+	muzzleFlashEnd = 0;
+	flashTime = 0;
+	flashJointWorld = INVALID_JOINT;
 
-	focusJoint			= INVALID_JOINT;
-	orientationJoint	= INVALID_JOINT;
-	flyTiltJoint		= INVALID_JOINT;
+	focusJoint = INVALID_JOINT;
+	orientationJoint = INVALID_JOINT;
+	flyTiltJoint = INVALID_JOINT;
 
-	eyeVerticalOffset	= 0.0f;
+	eyeVerticalOffset = 0.0f;
 	eyeHorizontalOffset = 0.0f;
-	eyeFocusRate		= 0.0f;
-	headFocusRate		= 0.0f;
-	focusAlignTime		= 0;
+	eyeFocusRate = 0.0f;
+	headFocusRate = 0.0f;
+	focusAlignTime = 0;
 }
 
 /*
@@ -460,8 +479,8 @@ void idAI::Save( idSaveGame *savefile ) const {
 	savefile->WriteFloat( projectile_height_to_distance_ratio );
 
 	savefile->WriteInt( missileLaunchOffset.Num() );
-	for( i = 0; i < missileLaunchOffset.Num(); i++ ) {
-		savefile->WriteVec3( missileLaunchOffset[ i ] );
+	for ( i = 0; i < missileLaunchOffset.Num(); i++ ) {
+		savefile->WriteVec3( missileLaunchOffset[i] );
 	}
 
 	idStr projectileName;
@@ -497,16 +516,16 @@ void idAI::Save( idSaveGame *savefile ) const {
 	savefile->WriteAngles( lookMax );
 
 	savefile->WriteInt( lookJoints.Num() );
-	for( i = 0; i < lookJoints.Num(); i++ ) {
-		savefile->WriteJoint( lookJoints[ i ] );
-		savefile->WriteAngles( lookJointAngles[ i ] );
+	for ( i = 0; i < lookJoints.Num(); i++ ) {
+		savefile->WriteJoint( lookJoints[i] );
+		savefile->WriteAngles( lookJointAngles[i] );
 	}
 
 	savefile->WriteFloat( shrivel_rate );
 	savefile->WriteInt( shrivel_start );
 
 	savefile->WriteInt( particles.Num() );
-	for  ( i = 0; i < particles.Num(); i++ ) {
+	for ( i = 0; i < particles.Num(); i++ ) {
 		savefile->WriteParticle( particles[i].particle );
 		savefile->WriteInt( particles[i].time );
 		savefile->WriteJoint( particles[i].joint );
@@ -537,18 +556,19 @@ void idAI::Save( idSaveGame *savefile ) const {
 	savefile->WriteJoint( orientationJoint );
 	savefile->WriteJoint( flyTiltJoint );
 
-	savefile->WriteBool( GetPhysics() == static_cast<const idPhysics *>(&physicsObj) );
+	savefile->WriteBool(
+		GetPhysics() == static_cast<const idPhysics *>( &physicsObj ) );
 
 #ifdef _D3XP
-	savefile->WriteInt(funcEmitters.Num());
-	for(int i = 0; i < funcEmitters.Num(); i++) {
-		funcEmitter_t* emitter = funcEmitters.GetIndex(i);
-		savefile->WriteString(emitter->name);
-		savefile->WriteJoint(emitter->joint);
-		savefile->WriteObject(emitter->particle);
+	savefile->WriteInt( funcEmitters.Num() );
+	for ( int i = 0; i < funcEmitters.Num(); i++ ) {
+		funcEmitter_t *emitter = funcEmitters.GetIndex( i );
+		savefile->WriteString( emitter->name );
+		savefile->WriteJoint( emitter->joint );
+		savefile->WriteObject( emitter->particle );
 	}
 
-	harvestEnt.Save( savefile);
+	harvestEnt.Save( savefile );
 #endif
 }
 
@@ -558,10 +578,10 @@ idAI::Restore
 =====================
 */
 void idAI::Restore( idRestoreGame *savefile ) {
-	bool		restorePhysics;
-	int			i;
-	int			num;
-	idBounds	bounds;
+	bool     restorePhysics;
+	int      i;
+	int      num;
+	idBounds bounds;
 
 	savefile->ReadInt( travelFlags );
 	move.Restore( savefile );
@@ -609,8 +629,8 @@ void idAI::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( num );
 	missileLaunchOffset.SetGranularity( 1 );
 	missileLaunchOffset.SetNum( num );
-	for( i = 0; i < num; i++ ) {
-		savefile->ReadVec3( missileLaunchOffset[ i ] );
+	for ( i = 0; i < num; i++ ) {
+		savefile->ReadVec3( missileLaunchOffset[i] );
 	}
 
 	idStr projectileName;
@@ -655,9 +675,9 @@ void idAI::Restore( idRestoreGame *savefile ) {
 	lookJoints.SetNum( num );
 	lookJointAngles.SetGranularity( 1 );
 	lookJointAngles.SetNum( num );
-	for( i = 0; i < num; i++ ) {
-		savefile->ReadJoint( lookJoints[ i ] );
-		savefile->ReadAngles( lookJointAngles[ i ] );
+	for ( i = 0; i < num; i++ ) {
+		savefile->ReadJoint( lookJoints[i] );
+		savefile->ReadAngles( lookJointAngles[i] );
 	}
 
 	savefile->ReadFloat( shrivel_rate );
@@ -665,7 +685,7 @@ void idAI::Restore( idRestoreGame *savefile ) {
 
 	savefile->ReadInt( num );
 	particles.SetNum( num );
-	for  ( i = 0; i < particles.Num(); i++ ) {
+	for ( i = 0; i < particles.Num(); i++ ) {
 		savefile->ReadParticle( particles[i].particle );
 		savefile->ReadInt( particles[i].time );
 		savefile->ReadJoint( particles[i].joint );
@@ -720,38 +740,39 @@ void idAI::Restore( idRestoreGame *savefile ) {
 
 #ifdef _D3XP
 
-	//Clean up the emitters
-	for(int i = 0; i < funcEmitters.Num(); i++) {
-		funcEmitter_t* emitter = funcEmitters.GetIndex(i);
-		if(emitter->particle) {
-			//Destroy the emitters
-			emitter->particle->PostEventMS(&EV_Remove, 0 );
+	// Clean up the emitters
+	for ( int i = 0; i < funcEmitters.Num(); i++ ) {
+		funcEmitter_t *emitter = funcEmitters.GetIndex( i );
+		if ( emitter->particle ) {
+			// Destroy the emitters
+			emitter->particle->PostEventMS( &EV_Remove, 0 );
 		}
 	}
 	funcEmitters.Clear();
 
 	int emitterCount;
 	savefile->ReadInt( emitterCount );
-	for(int i = 0; i < emitterCount; i++) {
+	for ( int i = 0; i < emitterCount; i++ ) {
 		funcEmitter_t newEmitter;
-		memset(&newEmitter, 0, sizeof(newEmitter));
+		memset( &newEmitter, 0, sizeof( newEmitter ) );
 
 		idStr name;
-		savefile->ReadString( name ); 
+		savefile->ReadString( name );
 
 		strcpy( newEmitter.name, name.c_str() );
 
 		savefile->ReadJoint( newEmitter.joint );
-		savefile->ReadObject(reinterpret_cast<idClass *&>(newEmitter.particle));
-		
-		funcEmitters.Set(newEmitter.name, newEmitter);
+		savefile->ReadObject(
+			reinterpret_cast<idClass *&>( newEmitter.particle ) );
+
+		funcEmitters.Set( newEmitter.name, newEmitter );
 	}
 
-	harvestEnt.Restore(savefile);
-	//if(harvestEnt.GetEntity()) {
+	harvestEnt.Restore( savefile );
+	// if(harvestEnt.GetEntity()) {
 	//	harvestEnt.GetEntity()->SetParent(this);
-	//}
-	
+	// }
+
 #endif
 }
 
@@ -761,38 +782,39 @@ idAI::Spawn
 =====================
 */
 void idAI::Spawn( void ) {
-	const char			*jointname;
-	const idKeyValue	*kv;
-	idStr				jointName;
-	idAngles			jointScale;
-	jointHandle_t		joint;
-	idVec3				local_dir;
-	bool				talks;
+	const char       *jointname;
+	const idKeyValue *kv;
+	idStr             jointName;
+	idAngles          jointScale;
+	jointHandle_t     joint;
+	idVec3            local_dir;
+	bool              talks;
 
 	if ( !g_monsters.GetBool() ) {
 		PostEventMS( &EV_Remove, 0 );
 		return;
 	}
 
-	spawnArgs.GetInt(	"team",					"1",		team );
-	spawnArgs.GetInt(	"rank",					"0",		rank );
-	spawnArgs.GetInt(	"fly_offset",			"0",		fly_offset );
-	spawnArgs.GetFloat( "fly_speed",			"100",		fly_speed );
-	spawnArgs.GetFloat( "fly_bob_strength",		"50",		fly_bob_strength );
-	spawnArgs.GetFloat( "fly_bob_vert",			"2",		fly_bob_horz );
-	spawnArgs.GetFloat( "fly_bob_horz",			"2.7",		fly_bob_vert );
-	spawnArgs.GetFloat( "fly_seek_scale",		"4",		fly_seek_scale );
-	spawnArgs.GetFloat( "fly_roll_scale",		"90",		fly_roll_scale );
-	spawnArgs.GetFloat( "fly_roll_max",			"60",		fly_roll_max );
-	spawnArgs.GetFloat( "fly_pitch_scale",		"45",		fly_pitch_scale );
-	spawnArgs.GetFloat( "fly_pitch_max",		"30",		fly_pitch_max );
+	spawnArgs.GetInt( "team", "1", team );
+	spawnArgs.GetInt( "rank", "0", rank );
+	spawnArgs.GetInt( "fly_offset", "0", fly_offset );
+	spawnArgs.GetFloat( "fly_speed", "100", fly_speed );
+	spawnArgs.GetFloat( "fly_bob_strength", "50", fly_bob_strength );
+	spawnArgs.GetFloat( "fly_bob_vert", "2", fly_bob_horz );
+	spawnArgs.GetFloat( "fly_bob_horz", "2.7", fly_bob_vert );
+	spawnArgs.GetFloat( "fly_seek_scale", "4", fly_seek_scale );
+	spawnArgs.GetFloat( "fly_roll_scale", "90", fly_roll_scale );
+	spawnArgs.GetFloat( "fly_roll_max", "60", fly_roll_max );
+	spawnArgs.GetFloat( "fly_pitch_scale", "45", fly_pitch_scale );
+	spawnArgs.GetFloat( "fly_pitch_max", "30", fly_pitch_max );
 
-	spawnArgs.GetFloat( "melee_range",			"64",		melee_range );
-	spawnArgs.GetFloat( "projectile_height_to_distance_ratio",	"1", projectile_height_to_distance_ratio );
-	
-	spawnArgs.GetFloat( "turn_rate",			"360",		turnRate );
+	spawnArgs.GetFloat( "melee_range", "64", melee_range );
+	spawnArgs.GetFloat( "projectile_height_to_distance_ratio", "1",
+		projectile_height_to_distance_ratio );
 
-	spawnArgs.GetBool( "talks",					"0",		talks );
+	spawnArgs.GetFloat( "turn_rate", "360", turnRate );
+
+	spawnArgs.GetBool( "talks", "0", talks );
 	if ( spawnArgs.GetString( "npc_name", NULL ) != NULL ) {
 		if ( talks ) {
 			talk_state = TALK_OK;
@@ -803,22 +825,22 @@ void idAI::Spawn( void ) {
 		talk_state = TALK_NEVER;
 	}
 
-	spawnArgs.GetBool( "animate_z",				"0",		disableGravity );
-	spawnArgs.GetBool( "af_push_moveables",		"0",		af_push_moveables );
-	spawnArgs.GetFloat( "kick_force",			"4096",		kickForce );
-	spawnArgs.GetBool( "ignore_obstacles",		"0",		ignore_obstacles );
-	spawnArgs.GetFloat( "blockedRadius",		"-1",		blockedRadius );
-	spawnArgs.GetInt( "blockedMoveTime",		"750",		blockedMoveTime );
-	spawnArgs.GetInt( "blockedAttackTime",		"750",		blockedAttackTime );
+	spawnArgs.GetBool( "animate_z", "0", disableGravity );
+	spawnArgs.GetBool( "af_push_moveables", "0", af_push_moveables );
+	spawnArgs.GetFloat( "kick_force", "4096", kickForce );
+	spawnArgs.GetBool( "ignore_obstacles", "0", ignore_obstacles );
+	spawnArgs.GetFloat( "blockedRadius", "-1", blockedRadius );
+	spawnArgs.GetInt( "blockedMoveTime", "750", blockedMoveTime );
+	spawnArgs.GetInt( "blockedAttackTime", "750", blockedAttackTime );
 
-	spawnArgs.GetInt(	"num_cinematics",		"0",		num_cinematics );
+	spawnArgs.GetInt( "num_cinematics", "0", num_cinematics );
 	current_cinematic = 0;
 
 	LinkScriptVariables();
 
-	fl.takedamage		= !spawnArgs.GetBool( "noDamage" );
-	enemy				= NULL;
-	allowMove			= true;
+	fl.takedamage = !spawnArgs.GetBool( "noDamage" );
+	enemy = NULL;
+	allowMove = true;
 	allowHiddenMovement = false;
 
 	animator.RemoveOriginOffset( true );
@@ -826,24 +848,25 @@ void idAI::Spawn( void ) {
 	// create combat collision hull for exact collision detection
 	SetCombatModel();
 
-	lookMin	= spawnArgs.GetAngles( "look_min", "-80 -75 0" );
-	lookMax	= spawnArgs.GetAngles( "look_max", "80 75 0" );
+	lookMin = spawnArgs.GetAngles( "look_min", "-80 -75 0" );
+	lookMax = spawnArgs.GetAngles( "look_max", "80 75 0" );
 
 	lookJoints.SetGranularity( 1 );
 	lookJointAngles.SetGranularity( 1 );
 	kv = spawnArgs.MatchPrefix( "look_joint", NULL );
-	while( kv ) {
+	while ( kv ) {
 		jointName = kv->GetKey();
 		jointName.StripLeadingOnce( "look_joint " );
 		joint = animator.GetJointHandle( jointName );
 		if ( joint == INVALID_JOINT ) {
-			gameLocal.Warning( "Unknown look_joint '%s' on entity %s", jointName.c_str(), name.c_str() );
+			gameLocal.Warning( "Unknown look_joint '%s' on entity %s",
+				jointName.c_str(), name.c_str() );
 		} else {
 			jointScale = spawnArgs.GetAngles( kv->GetKey(), "0 0 0" );
 			jointScale.roll = 0.0f;
 
-			// if no scale on any component, then don't bother adding it.  this may be done to
-			// zero out rotation from an inherited entitydef.
+			// if no scale on any component, then don't bother adding it.  this
+			// may be done to zero out rotation from an inherited entitydef.
 			if ( jointScale != ang_zero ) {
 				lookJoints.Append( joint );
 				lookJointAngles.Append( jointScale );
@@ -852,16 +875,17 @@ void idAI::Spawn( void ) {
 		kv = spawnArgs.MatchPrefix( "look_joint", kv );
 	}
 
-	// calculate joint positions on attack frames so we can do proper "can hit" tests
+	// calculate joint positions on attack frames so we can do proper "can hit"
+	// tests
 	CalculateAttackOffsets();
 
-	eyeMin				= spawnArgs.GetAngles( "eye_turn_min", "-10 -30 0" );
-	eyeMax				= spawnArgs.GetAngles( "eye_turn_max", "10 30 0" );
-	eyeVerticalOffset	= spawnArgs.GetFloat( "eye_verticle_offset", "5" );
+	eyeMin = spawnArgs.GetAngles( "eye_turn_min", "-10 -30 0" );
+	eyeMax = spawnArgs.GetAngles( "eye_turn_max", "10 30 0" );
+	eyeVerticalOffset = spawnArgs.GetFloat( "eye_verticle_offset", "5" );
 	eyeHorizontalOffset = spawnArgs.GetFloat( "eye_horizontal_offset", "-8" );
-	eyeFocusRate		= spawnArgs.GetFloat( "eye_focus_rate", "0.5" );
-	headFocusRate		= spawnArgs.GetFloat( "head_focus_rate", "0.1" );
-	focusAlignTime		= SEC2MS( spawnArgs.GetFloat( "focus_align_time", "1" ) );
+	eyeFocusRate = spawnArgs.GetFloat( "eye_focus_rate", "0.5" );
+	headFocusRate = spawnArgs.GetFloat( "head_focus_rate", "0.1" );
+	focusAlignTime = SEC2MS( spawnArgs.GetFloat( "focus_align_time", "1" ) );
 
 	flashJointWorld = animator.GetJointHandle( "flash" );
 
@@ -872,7 +896,8 @@ void idAI::Spawn( void ) {
 		if ( *jointname ) {
 			focusJoint = headAnimator->GetJointHandle( jointname );
 			if ( focusJoint == INVALID_JOINT ) {
-				gameLocal.Warning( "Joint '%s' not found on head on '%s'", jointname, name.c_str() );
+				gameLocal.Warning( "Joint '%s' not found on head on '%s'",
+					jointname, name.c_str() );
 			}
 		}
 	} else {
@@ -880,7 +905,8 @@ void idAI::Spawn( void ) {
 		if ( *jointname ) {
 			focusJoint = animator.GetJointHandle( jointname );
 			if ( focusJoint == INVALID_JOINT ) {
-				gameLocal.Warning( "Joint '%s' not found on '%s'", jointname, name.c_str() );
+				gameLocal.Warning(
+					"Joint '%s' not found on '%s'", jointname, name.c_str() );
 			}
 		}
 	}
@@ -889,7 +915,8 @@ void idAI::Spawn( void ) {
 	if ( *jointname ) {
 		orientationJoint = animator.GetJointHandle( jointname );
 		if ( orientationJoint == INVALID_JOINT ) {
-			gameLocal.Warning( "Joint '%s' not found on '%s'", jointname, name.c_str() );
+			gameLocal.Warning(
+				"Joint '%s' not found on '%s'", jointname, name.c_str() );
 		}
 	}
 
@@ -897,14 +924,16 @@ void idAI::Spawn( void ) {
 	if ( *jointname ) {
 		flyTiltJoint = animator.GetJointHandle( jointname );
 		if ( flyTiltJoint == INVALID_JOINT ) {
-			gameLocal.Warning( "Joint '%s' not found on '%s'", jointname, name.c_str() );
+			gameLocal.Warning(
+				"Joint '%s' not found on '%s'", jointname, name.c_str() );
 		}
 	}
 
 	InitMuzzleFlash();
 
 	physicsObj.SetSelf( this );
-	physicsObj.SetClipModel( new idClipModel( GetPhysics()->GetClipModel() ), 1.0f );
+	physicsObj.SetClipModel(
+		new idClipModel( GetPhysics()->GetClipModel() ), 1.0f );
 	physicsObj.SetMass( spawnArgs.GetFloat( "mass", "100" ) );
 
 	if ( spawnArgs.GetBool( "big_monster" ) ) {
@@ -912,7 +941,7 @@ void idAI::Spawn( void ) {
 		physicsObj.SetClipMask( MASK_MONSTERSOLID & ~CONTENTS_BODY );
 	} else {
 		if ( use_combat_bbox ) {
-			physicsObj.SetContents( CONTENTS_BODY|CONTENTS_SOLID );
+			physicsObj.SetContents( CONTENTS_BODY | CONTENTS_SOLID );
 		} else {
 			physicsObj.SetContents( CONTENTS_BODY );
 		}
@@ -920,8 +949,9 @@ void idAI::Spawn( void ) {
 	}
 
 	// move up to make sure the monster is at least an epsilon above the floor
-	physicsObj.SetOrigin( GetPhysics()->GetOrigin() + idVec3( 0, 0, CM_CLIP_EPSILON ) );
-	
+	physicsObj.SetOrigin(
+		GetPhysics()->GetOrigin() + idVec3( 0, 0, CM_CLIP_EPSILON ) );
+
 	if ( num_cinematics ) {
 		physicsObj.SetGravity( vec3_origin );
 	} else {
@@ -932,25 +962,30 @@ void idAI::Spawn( void ) {
 
 	SetPhysics( &physicsObj );
 
-	physicsObj.GetGravityAxis().ProjectVector( viewAxis[ 0 ], local_dir );
-	current_yaw		= local_dir.ToYaw();
-	ideal_yaw		= idMath::AngleNormalize180( current_yaw );
+	physicsObj.GetGravityAxis().ProjectVector( viewAxis[0], local_dir );
+	current_yaw = local_dir.ToYaw();
+	ideal_yaw = idMath::AngleNormalize180( current_yaw );
 
 	move.blockTime = 0;
 
 	SetAAS();
 
-	projectile		= NULL;
-	projectileDef	= NULL;
-	projectileClipModel	= NULL;
+	projectile = NULL;
+	projectileDef = NULL;
+	projectileClipModel = NULL;
 	idStr projectileName;
-	if ( spawnArgs.GetString( "def_projectile", "", projectileName ) && projectileName.Length() ) {
+	if ( spawnArgs.GetString( "def_projectile", "", projectileName )
+		&& projectileName.Length() ) {
 		projectileDef = gameLocal.FindEntityDefDict( projectileName );
-		CreateProjectile( vec3_origin, viewAxis[ 0 ] );
-		projectileRadius	= projectile.GetEntity()->GetPhysics()->GetClipModel()->GetBounds().GetRadius();
-		projectileVelocity	= idProjectile::GetVelocity( projectileDef );
-		projectileGravity	= idProjectile::GetGravity( projectileDef );
-		projectileSpeed		= projectileVelocity.Length();
+		CreateProjectile( vec3_origin, viewAxis[0] );
+		projectileRadius = projectile.GetEntity()
+							   ->GetPhysics()
+							   ->GetClipModel()
+							   ->GetBounds()
+							   .GetRadius();
+		projectileVelocity = idProjectile::GetVelocity( projectileDef );
+		projectileGravity = idProjectile::GetGravity( projectileDef );
+		projectileSpeed = projectileVelocity.Length();
 		delete projectile.GetEntity();
 		projectile = NULL;
 	}
@@ -960,7 +995,9 @@ void idAI::Spawn( void ) {
 	useBoneAxis = spawnArgs.GetBool( "useBoneAxis" );
 	SpawnParticles( "smokeParticleSystem" );
 
-	if ( num_cinematics || spawnArgs.GetBool( "hide" ) || spawnArgs.GetBool( "teleport" ) || spawnArgs.GetBool( "trigger_anim" ) ) {
+	if ( num_cinematics || spawnArgs.GetBool( "hide" )
+		|| spawnArgs.GetBool( "teleport" )
+		|| spawnArgs.GetBool( "trigger_anim" ) ) {
 		fl.takedamage = false;
 		physicsObj.SetContents( 0 );
 		physicsObj.GetClipModel()->Unlink();
@@ -971,7 +1008,8 @@ void idAI::Spawn( void ) {
 	}
 
 	if ( health <= 0 ) {
-		gameLocal.Warning( "entity '%s' doesn't have health set", name.c_str() );
+		gameLocal.Warning(
+			"entity '%s' doesn't have health set", name.c_str() );
 		health = 1;
 	}
 
@@ -988,20 +1026,18 @@ void idAI::Spawn( void ) {
 	// init the move variables
 	StopMove( MOVE_STATUS_DONE );
 
-
 #ifdef _D3XP
 	spawnArgs.GetBool( "spawnClearMoveables", "0", spawnClearMoveables );
 #endif
 }
 
-
 #ifdef _D3XP
 void idAI::Gib( const idVec3 &dir, const char *damageDefName ) {
-	if(harvestEnt.GetEntity()) {
-		//Let the harvest ent know that we gibbed
+	if ( harvestEnt.GetEntity() ) {
+		// Let the harvest ent know that we gibbed
 		harvestEnt.GetEntity()->Gib();
 	}
-	idActor::Gib(dir, damageDefName);
+	idActor::Gib( dir, damageDefName );
 }
 #endif
 
@@ -1011,26 +1047,26 @@ idAI::InitMuzzleFlash
 ===================
 */
 void idAI::InitMuzzleFlash( void ) {
-	const char			*shader;
-	idVec3				flashColor;
+	const char *shader;
+	idVec3      flashColor;
 
 	spawnArgs.GetString( "mtr_flashShader", "muzzleflash", &shader );
 	spawnArgs.GetVector( "flashColor", "0 0 0", flashColor );
-	float flashRadius = spawnArgs.GetFloat( "flashRadius" );	
+	float flashRadius = spawnArgs.GetFloat( "flashRadius" );
 	flashTime = SEC2MS( spawnArgs.GetFloat( "flashTime", "0.25" ) );
 
-	memset( &worldMuzzleFlash, 0, sizeof ( worldMuzzleFlash ) );
+	memset( &worldMuzzleFlash, 0, sizeof( worldMuzzleFlash ) );
 
 	worldMuzzleFlash.pointLight = true;
 	worldMuzzleFlash.shader = declManager->FindMaterial( shader, false );
-	worldMuzzleFlash.shaderParms[ SHADERPARM_RED ] = flashColor[0];
-	worldMuzzleFlash.shaderParms[ SHADERPARM_GREEN ] = flashColor[1];
-	worldMuzzleFlash.shaderParms[ SHADERPARM_BLUE ] = flashColor[2];
-	worldMuzzleFlash.shaderParms[ SHADERPARM_ALPHA ] = 1.0f;
-	worldMuzzleFlash.shaderParms[ SHADERPARM_TIMESCALE ] = 1.0f;
+	worldMuzzleFlash.shaderParms[SHADERPARM_RED] = flashColor[0];
+	worldMuzzleFlash.shaderParms[SHADERPARM_GREEN] = flashColor[1];
+	worldMuzzleFlash.shaderParms[SHADERPARM_BLUE] = flashColor[2];
+	worldMuzzleFlash.shaderParms[SHADERPARM_ALPHA] = 1.0f;
+	worldMuzzleFlash.shaderParms[SHADERPARM_TIMESCALE] = 1.0f;
 	worldMuzzleFlash.lightRadius[0] = flashRadius;
-	worldMuzzleFlash.lightRadius[1]	= flashRadius;
-	worldMuzzleFlash.lightRadius[2]	= flashRadius;
+	worldMuzzleFlash.lightRadius[1] = flashRadius;
+	worldMuzzleFlash.lightRadius[2] = flashRadius;
 
 	worldMuzzleFlashHandle = -1;
 }
@@ -1041,17 +1077,17 @@ idAI::List_f
 ===================
 */
 void idAI::List_f( const idCmdArgs &args ) {
-	int		e;
-	idAI	*check;
-	int		count;
+	int         e;
+	idAI       *check;
+	int         count;
 	const char *statename;
 
 	count = 0;
 
 	gameLocal.Printf( "%-4s  %-20s %s\n", " Num", "EntityDef", "Name" );
 	gameLocal.Printf( "------------------------------------------------\n" );
-	for( e = 0; e < MAX_GENTITIES; e++ ) {
-		check = static_cast<idAI *>(gameLocal.entities[ e ]);
+	for ( e = 0; e < MAX_GENTITIES; e++ ) {
+		check = static_cast<idAI *>( gameLocal.entities[e] );
 		if ( !check || !check->IsType( idAI::Type ) ) {
 			continue;
 		}
@@ -1062,7 +1098,9 @@ void idAI::List_f( const idCmdArgs &args ) {
 			statename = "NULL state";
 		}
 
-		gameLocal.Printf( "%4i: %-20s %-20s %s  move: %d\n", e, check->GetEntityDefName(), check->name.c_str(), statename, check->allowMove );
+		gameLocal.Printf( "%4i: %-20s %-20s %s  move: %d\n", e,
+			check->GetEntityDefName(), check->name.c_str(), statename,
+			check->allowMove );
 		count++;
 	}
 
@@ -1104,7 +1142,7 @@ void idAI::DormantEnd( void ) {
 		// let our enemy know we're back on the trail
 		enemyNode.AddToEnd( enemy.GetEntity()->enemyList );
 	}
-	
+
 	if ( particles.Num() ) {
 		for ( int i = 0; i < particles.Num(); i++ ) {
 			particles[i].time = gameLocal.time;
@@ -1135,7 +1173,8 @@ void idAI::Think( void ) {
 		}
 
 		current_yaw += deltaViewAngles.yaw;
-		ideal_yaw = idMath::AngleNormalize180( ideal_yaw + deltaViewAngles.yaw );
+		ideal_yaw =
+			idMath::AngleNormalize180( ideal_yaw + deltaViewAngles.yaw );
 		deltaViewAngles.Zero();
 		viewAxis = idAngles( 0, current_yaw, 0 ).ToMat3();
 
@@ -1148,55 +1187,57 @@ void idAI::Think( void ) {
 			// hidden monsters
 			UpdateAIScript();
 		} else {
-			// clear the ik before we do anything else so the skeleton doesn't get updated twice
+			// clear the ik before we do anything else so the skeleton doesn't
+			// get updated twice
 			walkIK.ClearJointMods();
 
-			switch( move.moveType ) {
-			case MOVETYPE_DEAD :
-				// dead monsters
-				UpdateAIScript();
-				DeadMove();
-				break;
+			switch ( move.moveType ) {
+				case MOVETYPE_DEAD:
+					// dead monsters
+					UpdateAIScript();
+					DeadMove();
+					break;
 
-			case MOVETYPE_FLY :
-				// flying monsters
-				UpdateEnemyPosition();
-				UpdateAIScript();
-				FlyMove();
-				PlayChatter();
-				CheckBlink();
-				break;
+				case MOVETYPE_FLY:
+					// flying monsters
+					UpdateEnemyPosition();
+					UpdateAIScript();
+					FlyMove();
+					PlayChatter();
+					CheckBlink();
+					break;
 
-			case MOVETYPE_STATIC :
-				// static monsters
-				UpdateEnemyPosition();
-				UpdateAIScript();
-				StaticMove();
-				PlayChatter();
-				CheckBlink();
-				break;
+				case MOVETYPE_STATIC:
+					// static monsters
+					UpdateEnemyPosition();
+					UpdateAIScript();
+					StaticMove();
+					PlayChatter();
+					CheckBlink();
+					break;
 
-			case MOVETYPE_ANIM :
-				// animation based movement
-				UpdateEnemyPosition();
-				UpdateAIScript();
-				AnimMove();
-				PlayChatter();
-				CheckBlink();
-				break;
+				case MOVETYPE_ANIM:
+					// animation based movement
+					UpdateEnemyPosition();
+					UpdateAIScript();
+					AnimMove();
+					PlayChatter();
+					CheckBlink();
+					break;
 
-			case MOVETYPE_SLIDE :
-				// velocity based movement
-				UpdateEnemyPosition();
-				UpdateAIScript();
-				SlideMove();
-				PlayChatter();
-				CheckBlink();
-				break;
+				case MOVETYPE_SLIDE:
+					// velocity based movement
+					UpdateEnemyPosition();
+					UpdateAIScript();
+					SlideMove();
+					PlayChatter();
+					CheckBlink();
+					break;
 			}
 		}
 
-		// clear pain flag so that we recieve any damage between now and the next time we run the script
+		// clear pain flag so that we recieve any damage between now and the
+		// next time we run the script
 		AI_PAIN = false;
 		AI_SPECIAL_DAMAGE = 0;
 		AI_PUSHED = false;
@@ -1209,12 +1250,17 @@ void idAI::Think( void ) {
 	}
 
 	if ( fl.hidden && allowHiddenMovement ) {
-		// UpdateAnimation won't call frame commands when hidden, so call them here when we allow hidden movement
+		// UpdateAnimation won't call frame commands when hidden, so call them
+		// here when we allow hidden movement
 		animator.ServiceAnims( gameLocal.previousTime, gameLocal.time );
 	}
-/*	this still draws in retail builds.. not sure why.. don't care at this point.
+	/*
+	this still draws in retail builds.. not sure why.. don't care at this point.
 	if ( !aas && developer.GetBool() && !fl.hidden && !num_cinematics ) {
-		gameRenderWorld->DrawText( "No AAS", physicsObj.GetAbsBounds().GetCenter(), 0.1f, colorWhite, gameLocal.GetLocalPlayer()->viewAngles.ToMat3(), 1, gameLocal.msec );
+	    gameRenderWorld->DrawText( "No AAS",
+	        physicsObj.GetAbsBounds().GetCenter(), 0.1f, colorWhite,
+	        gameLocal.GetLocalPlayer()->viewAngles.ToMat3(), 1, gameLocal.msec
+	);
 	}
 */
 
@@ -1226,16 +1272,18 @@ void idAI::Think( void ) {
 	LinkCombat();
 
 #ifdef _D3XP
-	if(ai_showHealth.GetBool()) {
-		idVec3 aboveHead(0,0,20);
-		gameRenderWorld->DrawText( va( "%d", ( int )health), this->GetEyePosition()+aboveHead, 0.5f, colorWhite, gameLocal.GetLocalPlayer()->viewAngles.ToMat3() );
+	if ( ai_showHealth.GetBool() ) {
+		idVec3 aboveHead( 0, 0, 20 );
+		gameRenderWorld->DrawText( va( "%d", (int)health ),
+			this->GetEyePosition() + aboveHead, 0.5f, colorWhite,
+			gameLocal.GetLocalPlayer()->viewAngles.ToMat3() );
 	}
 #endif
 }
 
 /***********************************************************************
 
-	AI script state management
+    AI script state management
 
 ***********************************************************************/
 
@@ -1245,24 +1293,24 @@ idAI::LinkScriptVariables
 =====================
 */
 void idAI::LinkScriptVariables( void ) {
-	AI_TALK.LinkTo(				scriptObject, "AI_TALK" );
-	AI_DAMAGE.LinkTo(			scriptObject, "AI_DAMAGE" );
-	AI_PAIN.LinkTo(				scriptObject, "AI_PAIN" );
-	AI_SPECIAL_DAMAGE.LinkTo(	scriptObject, "AI_SPECIAL_DAMAGE" );
-	AI_DEAD.LinkTo(				scriptObject, "AI_DEAD" );
-	AI_ENEMY_VISIBLE.LinkTo(	scriptObject, "AI_ENEMY_VISIBLE" );
-	AI_ENEMY_IN_FOV.LinkTo(		scriptObject, "AI_ENEMY_IN_FOV" );
-	AI_ENEMY_DEAD.LinkTo(		scriptObject, "AI_ENEMY_DEAD" );
-	AI_MOVE_DONE.LinkTo(		scriptObject, "AI_MOVE_DONE" );
-	AI_ONGROUND.LinkTo(			scriptObject, "AI_ONGROUND" );
-	AI_ACTIVATED.LinkTo(		scriptObject, "AI_ACTIVATED" );
-	AI_FORWARD.LinkTo(			scriptObject, "AI_FORWARD" );
-	AI_JUMP.LinkTo(				scriptObject, "AI_JUMP" );
-	AI_BLOCKED.LinkTo(			scriptObject, "AI_BLOCKED" );
+	AI_TALK.LinkTo( scriptObject, "AI_TALK" );
+	AI_DAMAGE.LinkTo( scriptObject, "AI_DAMAGE" );
+	AI_PAIN.LinkTo( scriptObject, "AI_PAIN" );
+	AI_SPECIAL_DAMAGE.LinkTo( scriptObject, "AI_SPECIAL_DAMAGE" );
+	AI_DEAD.LinkTo( scriptObject, "AI_DEAD" );
+	AI_ENEMY_VISIBLE.LinkTo( scriptObject, "AI_ENEMY_VISIBLE" );
+	AI_ENEMY_IN_FOV.LinkTo( scriptObject, "AI_ENEMY_IN_FOV" );
+	AI_ENEMY_DEAD.LinkTo( scriptObject, "AI_ENEMY_DEAD" );
+	AI_MOVE_DONE.LinkTo( scriptObject, "AI_MOVE_DONE" );
+	AI_ONGROUND.LinkTo( scriptObject, "AI_ONGROUND" );
+	AI_ACTIVATED.LinkTo( scriptObject, "AI_ACTIVATED" );
+	AI_FORWARD.LinkTo( scriptObject, "AI_FORWARD" );
+	AI_JUMP.LinkTo( scriptObject, "AI_JUMP" );
+	AI_BLOCKED.LinkTo( scriptObject, "AI_BLOCKED" );
 	AI_DEST_UNREACHABLE.LinkTo( scriptObject, "AI_DEST_UNREACHABLE" );
-	AI_HIT_ENEMY.LinkTo(		scriptObject, "AI_HIT_ENEMY" );
-	AI_OBSTACLE_IN_PATH.LinkTo(	scriptObject, "AI_OBSTACLE_IN_PATH" );
-	AI_PUSHED.LinkTo(			scriptObject, "AI_PUSHED" );
+	AI_HIT_ENEMY.LinkTo( scriptObject, "AI_HIT_ENEMY" );
+	AI_OBSTACLE_IN_PATH.LinkTo( scriptObject, "AI_OBSTACLE_IN_PATH" );
+	AI_PUSHED.LinkTo( scriptObject, "AI_PUSHED" );
 }
 
 /*
@@ -1284,7 +1332,7 @@ void idAI::UpdateAIScript( void ) {
 
 /***********************************************************************
 
-	navigation
+    navigation
 
 ***********************************************************************/
 
@@ -1293,17 +1341,18 @@ void idAI::UpdateAIScript( void ) {
 idAI::KickObstacles
 ============
 */
-void idAI::KickObstacles( const idVec3 &dir, float force, idEntity *alwaysKick ) {
-	int i, numListedClipModels;
-	idBounds clipBounds;
-	idEntity *obEnt;
+void idAI::KickObstacles(
+	const idVec3 &dir, float force, idEntity *alwaysKick ) {
+	int          i, numListedClipModels;
+	idBounds     clipBounds;
+	idEntity    *obEnt;
 	idClipModel *clipModel;
-	idClipModel *clipModelList[ MAX_GENTITIES ];
-	int clipmask;
-	idVec3 org;
-	idVec3 forceVec;
-	idVec3 delta;
-	idVec2 perpendicular;
+	idClipModel *clipModelList[MAX_GENTITIES];
+	int          clipmask;
+	idVec3       org;
+	idVec3       forceVec;
+	idVec3       delta;
+	idVec2       perpendicular;
 
 	org = physicsObj.GetOrigin();
 
@@ -1313,7 +1362,8 @@ void idAI::KickObstacles( const idVec3 &dir, float force, idEntity *alwaysKick )
 	clipBounds.ExpandSelf( 8.0f );
 	clipBounds.AddPoint( org );
 	clipmask = physicsObj.GetClipMask();
-	numListedClipModels = gameLocal.clip.ClipModelsTouchingBounds( clipBounds, clipmask, clipModelList, MAX_GENTITIES );
+	numListedClipModels = gameLocal.clip.ClipModelsTouchingBounds(
+		clipBounds, clipmask, clipModelList, MAX_GENTITIES );
 	for ( i = 0; i < numListedClipModels; i++ ) {
 		clipModel = clipModelList[i];
 		obEnt = clipModel->GetEntity();
@@ -1326,15 +1376,18 @@ void idAI::KickObstacles( const idVec3 &dir, float force, idEntity *alwaysKick )
 			continue;
 		}
 
-		if ( obEnt->IsType( idMoveable::Type ) && obEnt->GetPhysics()->IsPushable() ) {
+		if ( obEnt->IsType( idMoveable::Type )
+			&& obEnt->GetPhysics()->IsPushable() ) {
 			delta = obEnt->GetPhysics()->GetOrigin() - org;
 			delta.NormalizeFast();
 			perpendicular.x = -delta.y;
 			perpendicular.y = delta.x;
 			delta.z += 0.5f;
-			delta.ToVec2() += perpendicular * gameLocal.random.CRandomFloat() * 0.5f;
+			delta.ToVec2() +=
+				perpendicular * gameLocal.random.CRandomFloat() * 0.5f;
 			forceVec = delta * force * obEnt->GetPhysics()->GetMass();
-			obEnt->ApplyImpulse( this, 0, obEnt->GetPhysics()->GetOrigin(), forceVec );
+			obEnt->ApplyImpulse(
+				this, 0, obEnt->GetPhysics()->GetOrigin(), forceVec );
 		}
 	}
 
@@ -1344,9 +1397,11 @@ void idAI::KickObstacles( const idVec3 &dir, float force, idEntity *alwaysKick )
 		perpendicular.x = -delta.y;
 		perpendicular.y = delta.x;
 		delta.z += 0.5f;
-		delta.ToVec2() += perpendicular * gameLocal.random.CRandomFloat() * 0.5f;
+		delta.ToVec2() +=
+			perpendicular * gameLocal.random.CRandomFloat() * 0.5f;
 		forceVec = delta * force * alwaysKick->GetPhysics()->GetMass();
-		alwaysKick->ApplyImpulse( this, 0, alwaysKick->GetPhysics()->GetOrigin(), forceVec );
+		alwaysKick->ApplyImpulse(
+			this, 0, alwaysKick->GetPhysics()->GetOrigin(), forceVec );
 	}
 }
 
@@ -1383,7 +1438,8 @@ void idAI::SetAAS( void ) {
 		const idAASSettings *settings = aas->GetSettings();
 		if ( settings ) {
 			if ( !ValidForBounds( settings, physicsObj.GetBounds() ) ) {
-				gameLocal.Error( "%s cannot use use_aas %s\n", name.c_str(), use_aas.c_str() );
+				gameLocal.Error( "%s cannot use use_aas %s\n", name.c_str(),
+					use_aas.c_str() );
 			}
 			float height = settings->maxStepHeight;
 			physicsObj.SetMaxStepHeight( height );
@@ -1401,11 +1457,17 @@ idAI::DrawRoute
 =====================
 */
 void idAI::DrawRoute( void ) const {
-	if ( aas && move.toAreaNum && move.moveCommand != MOVE_NONE && move.moveCommand != MOVE_WANDER && move.moveCommand != MOVE_FACE_ENEMY && move.moveCommand != MOVE_FACE_ENTITY && move.moveCommand != MOVE_TO_POSITION_DIRECT ) {
+	if ( aas && move.toAreaNum && move.moveCommand != MOVE_NONE
+		&& move.moveCommand != MOVE_WANDER
+		&& move.moveCommand != MOVE_FACE_ENEMY
+		&& move.moveCommand != MOVE_FACE_ENTITY
+		&& move.moveCommand != MOVE_TO_POSITION_DIRECT ) {
 		if ( move.moveType == MOVETYPE_FLY ) {
-			aas->ShowFlyPath( physicsObj.GetOrigin(), move.toAreaNum, move.moveDest );
+			aas->ShowFlyPath(
+				physicsObj.GetOrigin(), move.toAreaNum, move.moveDest );
 		} else {
-			aas->ShowWalkPath( physicsObj.GetOrigin(), move.toAreaNum, move.moveDest );
+			aas->ShowWalkPath(
+				physicsObj.GetOrigin(), move.toAreaNum, move.moveDest );
 		}
 	}
 }
@@ -1415,21 +1477,26 @@ void idAI::DrawRoute( void ) const {
 idAI::ReachedPos
 =====================
 */
-bool idAI::ReachedPos( const idVec3 &pos, const moveCommand_t moveCommand ) const {
+bool idAI::ReachedPos(
+	const idVec3 &pos, const moveCommand_t moveCommand ) const {
 	if ( move.moveType == MOVETYPE_SLIDE ) {
-		idBounds bnds( idVec3( -4, -4.0f, -8.0f ), idVec3( 4.0f, 4.0f, 64.0f ) );
-		bnds.TranslateSelf( physicsObj.GetOrigin() );	
+		idBounds bnds(
+			idVec3( -4, -4.0f, -8.0f ), idVec3( 4.0f, 4.0f, 64.0f ) );
+		bnds.TranslateSelf( physicsObj.GetOrigin() );
 		if ( bnds.ContainsPoint( pos ) ) {
 			return true;
 		}
 	} else {
-		if ( ( moveCommand == MOVE_TO_ENEMY ) || ( moveCommand == MOVE_TO_ENTITY ) ) {
-			if ( physicsObj.GetAbsBounds().IntersectsBounds( idBounds( pos ).Expand( 8.0f ) ) ) {
+		if ( ( moveCommand == MOVE_TO_ENEMY )
+			|| ( moveCommand == MOVE_TO_ENTITY ) ) {
+			if ( physicsObj.GetAbsBounds().IntersectsBounds(
+					 idBounds( pos ).Expand( 8.0f ) ) ) {
 				return true;
 			}
 		} else {
-			idBounds bnds( idVec3( -16.0, -16.0f, -8.0f ), idVec3( 16.0, 16.0f, 64.0f ) );
-			bnds.TranslateSelf( physicsObj.GetOrigin() );	
+			idBounds bnds(
+				idVec3( -16.0, -16.0f, -8.0f ), idVec3( 16.0, 16.0f, 64.0f ) );
+			bnds.TranslateSelf( physicsObj.GetOrigin() );
 			if ( bnds.ContainsPoint( pos ) ) {
 				return true;
 			}
@@ -1443,9 +1510,10 @@ bool idAI::ReachedPos( const idVec3 &pos, const moveCommand_t moveCommand ) cons
 idAI::PointReachableAreaNum
 =====================
 */
-int idAI::PointReachableAreaNum( const idVec3 &pos, const float boundsScale ) const {
-	int areaNum;
-	idVec3 size;
+int idAI::PointReachableAreaNum(
+	const idVec3 &pos, const float boundsScale ) const {
+	int      areaNum;
+	idVec3   size;
 	idBounds bounds;
 
 	if ( !aas ) {
@@ -1458,9 +1526,11 @@ int idAI::PointReachableAreaNum( const idVec3 &pos, const float boundsScale ) co
 	bounds[1] = size;
 
 	if ( move.moveType == MOVETYPE_FLY ) {
-		areaNum = aas->PointReachableAreaNum( pos, bounds, AREA_REACHABLE_WALK | AREA_REACHABLE_FLY );
+		areaNum = aas->PointReachableAreaNum(
+			pos, bounds, AREA_REACHABLE_WALK | AREA_REACHABLE_FLY );
 	} else {
-		areaNum = aas->PointReachableAreaNum( pos, bounds, AREA_REACHABLE_WALK );
+		areaNum =
+			aas->PointReachableAreaNum( pos, bounds, AREA_REACHABLE_WALK );
 	}
 
 	return areaNum;
@@ -1471,7 +1541,8 @@ int idAI::PointReachableAreaNum( const idVec3 &pos, const float boundsScale ) co
 idAI::PathToGoal
 =====================
 */
-bool idAI::PathToGoal( aasPath_t &path, int areaNum, const idVec3 &origin, int goalAreaNum, const idVec3 &goalOrigin ) const {
+bool idAI::PathToGoal( aasPath_t &path, int areaNum, const idVec3 &origin,
+	int goalAreaNum, const idVec3 &goalOrigin ) const {
 	idVec3 org;
 	idVec3 goal;
 
@@ -1492,9 +1563,11 @@ bool idAI::PathToGoal( aasPath_t &path, int areaNum, const idVec3 &origin, int g
 	}
 
 	if ( move.moveType == MOVETYPE_FLY ) {
-		return aas->FlyPathToGoal( path, areaNum, org, goalAreaNum, goal, travelFlags );
+		return aas->FlyPathToGoal(
+			path, areaNum, org, goalAreaNum, goal, travelFlags );
 	} else {
-		return aas->WalkPathToGoal( path, areaNum, org, goalAreaNum, goal, travelFlags );
+		return aas->WalkPathToGoal(
+			path, areaNum, org, goalAreaNum, goal, travelFlags );
 	}
 }
 
@@ -1502,18 +1575,20 @@ bool idAI::PathToGoal( aasPath_t &path, int areaNum, const idVec3 &origin, int g
 =====================
 idAI::TravelDistance
 
-Returns the approximate travel distance from one position to the goal, or if no AAS, the straight line distance.
+Returns the approximate travel distance from one position to the goal, or if no
+AAS, the straight line distance.
 
-This is feakin' slow, so it's not good to do it too many times per frame.  It also is slower the further you
-are from the goal, so try to break the goals up into shorter distances.
+This is feakin' slow, so it's not good to do it too many times per frame.  It
+also is slower the further you are from the goal, so try to break the goals up
+into shorter distances.
 =====================
 */
 float idAI::TravelDistance( const idVec3 &start, const idVec3 &end ) const {
-	int			fromArea;
-	int			toArea;
-	float		dist;
-	idVec2		delta;
-	aasPath_t	path;
+	int       fromArea;
+	int       toArea;
+	float     dist;
+	idVec2    delta;
+	aasPath_t path;
 
 	if ( !aas ) {
 		// no aas, so just take the straight line distance
@@ -1521,8 +1596,11 @@ float idAI::TravelDistance( const idVec3 &start, const idVec3 &end ) const {
 		dist = delta.LengthFast();
 
 		if ( ai_debugMove.GetBool() ) {
-			gameRenderWorld->DebugLine( colorBlue, start, end, gameLocal.msec, false );
-			gameRenderWorld->DrawText( va( "%d", ( int )dist ), ( start + end ) * 0.5f, 0.1f, colorWhite, gameLocal.GetLocalPlayer()->viewAngles.ToMat3() );
+			gameRenderWorld->DebugLine(
+				colorBlue, start, end, gameLocal.msec, false );
+			gameRenderWorld->DrawText( va( "%d", (int)dist ),
+				( start + end ) * 0.5f, 0.1f, colorWhite,
+				gameLocal.GetLocalPlayer()->viewAngles.ToMat3() );
 		}
 
 		return dist;
@@ -1542,16 +1620,20 @@ float idAI::TravelDistance( const idVec3 &start, const idVec3 &end ) const {
 		dist = delta.LengthFast();
 
 		if ( ai_debugMove.GetBool() ) {
-			gameRenderWorld->DebugLine( colorBlue, start, end, gameLocal.msec, false );
-			gameRenderWorld->DrawText( va( "%d", ( int )dist ), ( start + end ) * 0.5f, 0.1f, colorWhite, gameLocal.GetLocalPlayer()->viewAngles.ToMat3() );
+			gameRenderWorld->DebugLine(
+				colorBlue, start, end, gameLocal.msec, false );
+			gameRenderWorld->DrawText( va( "%d", (int)dist ),
+				( start + end ) * 0.5f, 0.1f, colorWhite,
+				gameLocal.GetLocalPlayer()->viewAngles.ToMat3() );
 		}
 
 		return dist;
 	}
 
 	idReachability *reach;
-	int travelTime;
-	if ( !aas->RouteToGoalArea( fromArea, start, toArea, travelFlags, travelTime, &reach ) ) {
+	int             travelTime;
+	if ( !aas->RouteToGoalArea(
+			 fromArea, start, toArea, travelFlags, travelTime, &reach ) ) {
 		return -1;
 	}
 
@@ -1572,31 +1654,32 @@ idAI::StopMove
 =====================
 */
 void idAI::StopMove( moveStatus_t status ) {
-	AI_MOVE_DONE		= true;
-	AI_FORWARD			= false;
-	move.moveCommand	= MOVE_NONE;
-	move.moveStatus		= status;
-	move.toAreaNum		= 0;
-	move.goalEntity		= NULL;
-	move.moveDest		= physicsObj.GetOrigin();
-	AI_DEST_UNREACHABLE	= false;
+	AI_MOVE_DONE = true;
+	AI_FORWARD = false;
+	move.moveCommand = MOVE_NONE;
+	move.moveStatus = status;
+	move.toAreaNum = 0;
+	move.goalEntity = NULL;
+	move.moveDest = physicsObj.GetOrigin();
+	AI_DEST_UNREACHABLE = false;
 	AI_OBSTACLE_IN_PATH = false;
-	AI_BLOCKED			= false;
-	move.startTime		= gameLocal.time;
-	move.duration		= 0;
-	move.range			= 0.0f;
-	move.speed			= 0.0f;
-	move.anim			= 0;
+	AI_BLOCKED = false;
+	move.startTime = gameLocal.time;
+	move.duration = 0;
+	move.range = 0.0f;
+	move.speed = 0.0f;
+	move.anim = 0;
 	move.moveDir.Zero();
 	move.lastMoveOrigin.Zero();
-	move.lastMoveTime	= gameLocal.time;
+	move.lastMoveTime = gameLocal.time;
 }
 
 /*
 =====================
 idAI::FaceEnemy
 
-Continually face the enemy's last known position.  MoveDone is always true in this case.
+Continually face the enemy's last known position.  MoveDone is always true in
+this case.
 =====================
 */
 bool idAI::FaceEnemy( void ) {
@@ -1607,14 +1690,14 @@ bool idAI::FaceEnemy( void ) {
 	}
 
 	TurnToward( lastVisibleEnemyPos );
-	move.goalEntity		= enemyEnt;
-	move.moveDest		= physicsObj.GetOrigin();
-	move.moveCommand	= MOVE_FACE_ENEMY;
-	move.moveStatus		= MOVE_STATUS_WAITING;
-	move.startTime		= gameLocal.time;
-	move.speed			= 0.0f;
-	AI_MOVE_DONE		= true;
-	AI_FORWARD			= false;
+	move.goalEntity = enemyEnt;
+	move.moveDest = physicsObj.GetOrigin();
+	move.moveCommand = MOVE_FACE_ENEMY;
+	move.moveStatus = MOVE_STATUS_WAITING;
+	move.startTime = gameLocal.time;
+	move.speed = 0.0f;
+	AI_MOVE_DONE = true;
+	AI_FORWARD = false;
 	AI_DEST_UNREACHABLE = false;
 
 	return true;
@@ -1635,14 +1718,14 @@ bool idAI::FaceEntity( idEntity *ent ) {
 
 	idVec3 entityOrg = ent->GetPhysics()->GetOrigin();
 	TurnToward( entityOrg );
-	move.goalEntity		= ent;
-	move.moveDest		= physicsObj.GetOrigin();
-	move.moveCommand	= MOVE_FACE_ENTITY;
-	move.moveStatus		= MOVE_STATUS_WAITING;
-	move.startTime		= gameLocal.time;
-	move.speed			= 0.0f;
-	AI_MOVE_DONE		= true;
-	AI_FORWARD			= false;
+	move.goalEntity = ent;
+	move.moveDest = physicsObj.GetOrigin();
+	move.moveCommand = MOVE_FACE_ENTITY;
+	move.moveStatus = MOVE_STATUS_WAITING;
+	move.startTime = gameLocal.time;
+	move.speed = 0.0f;
+	AI_MOVE_DONE = true;
+	AI_FORWARD = false;
 	AI_DEST_UNREACHABLE = false;
 
 	return true;
@@ -1659,15 +1742,15 @@ bool idAI::DirectMoveToPosition( const idVec3 &pos ) {
 		return true;
 	}
 
-	move.moveDest		= pos;
-	move.goalEntity		= NULL;
-	move.moveCommand	= MOVE_TO_POSITION_DIRECT;
-	move.moveStatus		= MOVE_STATUS_MOVING;
-	move.startTime		= gameLocal.time;
-	move.speed			= fly_speed;
-	AI_MOVE_DONE		= false;
+	move.moveDest = pos;
+	move.goalEntity = NULL;
+	move.moveCommand = MOVE_TO_POSITION_DIRECT;
+	move.moveStatus = MOVE_STATUS_MOVING;
+	move.startTime = gameLocal.time;
+	move.speed = fly_speed;
+	AI_MOVE_DONE = false;
 	AI_DEST_UNREACHABLE = false;
-	AI_FORWARD			= true;
+	AI_FORWARD = true;
 
 	if ( move.moveType == MOVETYPE_FLY ) {
 		idVec3 dir = pos - physicsObj.GetOrigin();
@@ -1685,22 +1768,23 @@ idAI::MoveToEnemyHeight
 =====================
 */
 bool idAI::MoveToEnemyHeight( void ) {
-	idActor	*enemyEnt = enemy.GetEntity();
+	idActor *enemyEnt = enemy.GetEntity();
 
 	if ( !enemyEnt || ( move.moveType != MOVETYPE_FLY ) ) {
 		StopMove( MOVE_STATUS_DEST_NOT_FOUND );
 		return false;
 	}
 
-	move.moveDest.z		= lastVisibleEnemyPos.z + enemyEnt->EyeOffset().z + fly_offset;
-	move.goalEntity		= enemyEnt;
-	move.moveCommand	= MOVE_TO_ENEMYHEIGHT;
-	move.moveStatus		= MOVE_STATUS_MOVING;
-	move.startTime		= gameLocal.time;
-	move.speed			= 0.0f;
-	AI_MOVE_DONE		= false;
+	move.moveDest.z =
+		lastVisibleEnemyPos.z + enemyEnt->EyeOffset().z + fly_offset;
+	move.goalEntity = enemyEnt;
+	move.moveCommand = MOVE_TO_ENEMYHEIGHT;
+	move.moveStatus = MOVE_STATUS_MOVING;
+	move.startTime = gameLocal.time;
+	move.speed = 0.0f;
+	AI_MOVE_DONE = false;
 	AI_DEST_UNREACHABLE = false;
-	AI_FORWARD			= false;
+	AI_FORWARD = false;
 
 	return true;
 }
@@ -1711,9 +1795,9 @@ idAI::MoveToEnemy
 =====================
 */
 bool idAI::MoveToEnemy( void ) {
-	int			areaNum;
-	aasPath_t	path;
-	idActor		*enemyEnt = enemy.GetEntity();
+	int       areaNum;
+	aasPath_t path;
+	idActor  *enemyEnt = enemy.GetEntity();
 
 	if ( !enemyEnt ) {
 		StopMove( MOVE_STATUS_DEST_NOT_FOUND );
@@ -1721,7 +1805,8 @@ bool idAI::MoveToEnemy( void ) {
 	}
 
 	if ( ReachedPos( lastVisibleReachableEnemyPos, MOVE_TO_ENEMY ) ) {
-		if ( !ReachedPos( lastVisibleEnemyPos, MOVE_TO_ENEMY ) || !AI_ENEMY_VISIBLE ) {
+		if ( !ReachedPos( lastVisibleEnemyPos, MOVE_TO_ENEMY )
+			|| !AI_ENEMY_VISIBLE ) {
 			StopMove( MOVE_STATUS_DEST_UNREACHABLE );
 			AI_DEST_UNREACHABLE = true;
 			return false;
@@ -1737,8 +1822,9 @@ bool idAI::MoveToEnemy( void ) {
 		move.toAreaNum = PointReachableAreaNum( pos );
 		aas->PushPointIntoAreaNum( move.toAreaNum, pos );
 
-		areaNum	= PointReachableAreaNum( physicsObj.GetOrigin() );
-		if ( !PathToGoal( path, areaNum, physicsObj.GetOrigin(), move.toAreaNum, pos ) ) {
+		areaNum = PointReachableAreaNum( physicsObj.GetOrigin() );
+		if ( !PathToGoal( path, areaNum, physicsObj.GetOrigin(), move.toAreaNum,
+				 pos ) ) {
 			AI_DEST_UNREACHABLE = true;
 			return false;
 		}
@@ -1762,17 +1848,17 @@ bool idAI::MoveToEnemy( void ) {
 	}
 
 	if ( move.moveCommand != MOVE_TO_ENEMY ) {
-		move.moveCommand	= MOVE_TO_ENEMY;
-		move.startTime		= gameLocal.time;
+		move.moveCommand = MOVE_TO_ENEMY;
+		move.startTime = gameLocal.time;
 	}
 
-	move.moveDest		= pos;
-	move.goalEntity		= enemyEnt;
-	move.speed			= fly_speed;
-	move.moveStatus		= MOVE_STATUS_MOVING;
-	AI_MOVE_DONE		= false;
+	move.moveDest = pos;
+	move.goalEntity = enemyEnt;
+	move.speed = fly_speed;
+	move.moveStatus = MOVE_STATUS_MOVING;
+	AI_MOVE_DONE = false;
 	AI_DEST_UNREACHABLE = false;
-	AI_FORWARD			= true;
+	AI_FORWARD = true;
 
 	return true;
 }
@@ -1783,9 +1869,9 @@ idAI::MoveToEntity
 =====================
 */
 bool idAI::MoveToEntity( idEntity *ent ) {
-	int			areaNum;
-	aasPath_t	path;
-	idVec3		pos;
+	int       areaNum;
+	aasPath_t path;
+	idVec3    pos;
 
 	if ( !ent ) {
 		StopMove( MOVE_STATUS_DEST_NOT_FOUND );
@@ -1793,7 +1879,9 @@ bool idAI::MoveToEntity( idEntity *ent ) {
 	}
 
 	pos = ent->GetPhysics()->GetOrigin();
-	if ( ( move.moveType != MOVETYPE_FLY ) && ( ( move.moveCommand != MOVE_TO_ENTITY ) || ( move.goalEntityOrigin != pos ) ) ) {
+	if ( ( move.moveType != MOVETYPE_FLY )
+		&& ( ( move.moveCommand != MOVE_TO_ENTITY )
+			|| ( move.goalEntityOrigin != pos ) ) ) {
 		ent->GetFloorPos( 64.0f, pos );
 	}
 
@@ -1807,8 +1895,9 @@ bool idAI::MoveToEntity( idEntity *ent ) {
 		move.toAreaNum = PointReachableAreaNum( pos );
 		aas->PushPointIntoAreaNum( move.toAreaNum, pos );
 
-		areaNum	= PointReachableAreaNum( physicsObj.GetOrigin() );
-		if ( !PathToGoal( path, areaNum, physicsObj.GetOrigin(), move.toAreaNum, pos ) ) {
+		areaNum = PointReachableAreaNum( physicsObj.GetOrigin() );
+		if ( !PathToGoal( path, areaNum, physicsObj.GetOrigin(), move.toAreaNum,
+				 pos ) ) {
 			AI_DEST_UNREACHABLE = true;
 			return false;
 		}
@@ -1831,19 +1920,20 @@ bool idAI::MoveToEntity( idEntity *ent ) {
 		}
 	}
 
-	if ( ( move.moveCommand != MOVE_TO_ENTITY ) || ( move.goalEntity.GetEntity() != ent ) ) {
-		move.startTime		= gameLocal.time;
-		move.goalEntity		= ent;
-		move.moveCommand	= MOVE_TO_ENTITY;
+	if ( ( move.moveCommand != MOVE_TO_ENTITY )
+		|| ( move.goalEntity.GetEntity() != ent ) ) {
+		move.startTime = gameLocal.time;
+		move.goalEntity = ent;
+		move.moveCommand = MOVE_TO_ENTITY;
 	}
 
-	move.moveDest			= pos;
-	move.goalEntityOrigin	= ent->GetPhysics()->GetOrigin();
-	move.moveStatus			= MOVE_STATUS_MOVING;
-	move.speed				= fly_speed;
-	AI_MOVE_DONE			= false;
-	AI_DEST_UNREACHABLE		= false;
-	AI_FORWARD				= true;
+	move.moveDest = pos;
+	move.goalEntityOrigin = ent->GetPhysics()->GetOrigin();
+	move.moveStatus = MOVE_STATUS_MOVING;
+	move.speed = fly_speed;
+	AI_MOVE_DONE = false;
+	AI_DEST_UNREACHABLE = false;
+	AI_FORWARD = true;
 
 	return true;
 }
@@ -1854,11 +1944,11 @@ idAI::MoveOutOfRange
 =====================
 */
 bool idAI::MoveOutOfRange( idEntity *ent, float range ) {
-	int				areaNum;
-	aasObstacle_t	obstacle;
-	aasGoal_t		goal;
-	idBounds		bounds;
-	idVec3			pos;
+	int           areaNum;
+	aasObstacle_t obstacle;
+	aasGoal_t     goal;
+	idBounds      bounds;
+	idVec3        pos;
 
 	if ( !aas || !ent ) {
 		StopMove( MOVE_STATUS_DEST_UNREACHABLE );
@@ -1867,7 +1957,7 @@ bool idAI::MoveOutOfRange( idEntity *ent, float range ) {
 	}
 
 	const idVec3 &org = physicsObj.GetOrigin();
-	areaNum	= PointReachableAreaNum( org );
+	areaNum = PointReachableAreaNum( org );
 
 	// consider the entity the monster is getting close to as an obstacle
 	obstacle.absBounds = ent->GetPhysics()->GetAbsBounds();
@@ -1879,7 +1969,8 @@ bool idAI::MoveOutOfRange( idEntity *ent, float range ) {
 	}
 
 	idAASFindAreaOutOfRange findGoal( pos, range );
-	if ( !aas->FindNearestGoal( goal, areaNum, org, pos, travelFlags, &obstacle, 1, findGoal ) ) {
+	if ( !aas->FindNearestGoal(
+			 goal, areaNum, org, pos, travelFlags, &obstacle, 1, findGoal ) ) {
 		StopMove( MOVE_STATUS_DEST_UNREACHABLE );
 		AI_DEST_UNREACHABLE = true;
 		return false;
@@ -1890,17 +1981,17 @@ bool idAI::MoveOutOfRange( idEntity *ent, float range ) {
 		return true;
 	}
 
-	move.moveDest		= goal.origin;
-	move.toAreaNum		= goal.areaNum;
-	move.goalEntity		= ent;
-	move.moveCommand	= MOVE_OUT_OF_RANGE;
-	move.moveStatus		= MOVE_STATUS_MOVING;
-	move.range			= range;
-	move.speed			= fly_speed;
-	move.startTime		= gameLocal.time;
-	AI_MOVE_DONE		= false;
+	move.moveDest = goal.origin;
+	move.toAreaNum = goal.areaNum;
+	move.goalEntity = ent;
+	move.moveCommand = MOVE_OUT_OF_RANGE;
+	move.moveStatus = MOVE_STATUS_MOVING;
+	move.range = range;
+	move.speed = fly_speed;
+	move.startTime = gameLocal.time;
+	AI_MOVE_DONE = false;
 	AI_DEST_UNREACHABLE = false;
-	AI_FORWARD			= true;
+	AI_FORWARD = true;
 
 	return true;
 }
@@ -1911,11 +2002,11 @@ idAI::MoveToAttackPosition
 =====================
 */
 bool idAI::MoveToAttackPosition( idEntity *ent, int attack_anim ) {
-	int				areaNum;
-	aasObstacle_t	obstacle;
-	aasGoal_t		goal;
-	idBounds		bounds;
-	idVec3			pos;
+	int           areaNum;
+	aasObstacle_t obstacle;
+	aasGoal_t     goal;
+	idBounds      bounds;
+	idVec3        pos;
 
 	if ( !aas || !ent ) {
 		StopMove( MOVE_STATUS_DEST_UNREACHABLE );
@@ -1924,7 +2015,7 @@ bool idAI::MoveToAttackPosition( idEntity *ent, int attack_anim ) {
 	}
 
 	const idVec3 &org = physicsObj.GetOrigin();
-	areaNum	= PointReachableAreaNum( org );
+	areaNum = PointReachableAreaNum( org );
 
 	// consider the entity the monster is getting close to as an obstacle
 	obstacle.absBounds = ent->GetPhysics()->GetAbsBounds();
@@ -1935,24 +2026,26 @@ bool idAI::MoveToAttackPosition( idEntity *ent, int attack_anim ) {
 		pos = ent->GetPhysics()->GetOrigin();
 	}
 
-	idAASFindAttackPosition findGoal( this, physicsObj.GetGravityAxis(), ent, pos, missileLaunchOffset[ attack_anim ] );
-	if ( !aas->FindNearestGoal( goal, areaNum, org, pos, travelFlags, &obstacle, 1, findGoal ) ) {
+	idAASFindAttackPosition findGoal( this, physicsObj.GetGravityAxis(), ent,
+		pos, missileLaunchOffset[attack_anim] );
+	if ( !aas->FindNearestGoal(
+			 goal, areaNum, org, pos, travelFlags, &obstacle, 1, findGoal ) ) {
 		StopMove( MOVE_STATUS_DEST_UNREACHABLE );
 		AI_DEST_UNREACHABLE = true;
 		return false;
 	}
 
-	move.moveDest		= goal.origin;
-	move.toAreaNum		= goal.areaNum;
-	move.goalEntity		= ent;
-	move.moveCommand	= MOVE_TO_ATTACK_POSITION;
-	move.moveStatus		= MOVE_STATUS_MOVING;
-	move.speed			= fly_speed;
-	move.startTime		= gameLocal.time;
-	move.anim			= attack_anim;
-	AI_MOVE_DONE		= false;
+	move.moveDest = goal.origin;
+	move.toAreaNum = goal.areaNum;
+	move.goalEntity = ent;
+	move.moveCommand = MOVE_TO_ATTACK_POSITION;
+	move.moveStatus = MOVE_STATUS_MOVING;
+	move.speed = fly_speed;
+	move.startTime = gameLocal.time;
+	move.anim = attack_anim;
+	AI_MOVE_DONE = false;
 	AI_DEST_UNREACHABLE = false;
-	AI_FORWARD			= true;
+	AI_FORWARD = true;
 
 	return true;
 }
@@ -1963,9 +2056,9 @@ idAI::MoveToPosition
 =====================
 */
 bool idAI::MoveToPosition( const idVec3 &pos ) {
-	idVec3		org;
-	int			areaNum;
-	aasPath_t	path;
+	idVec3    org;
+	int       areaNum;
+	aasPath_t path;
 
 	if ( ReachedPos( pos, move.moveCommand ) ) {
 		StopMove( MOVE_STATUS_DONE );
@@ -1978,8 +2071,9 @@ bool idAI::MoveToPosition( const idVec3 &pos ) {
 		move.toAreaNum = PointReachableAreaNum( org );
 		aas->PushPointIntoAreaNum( move.toAreaNum, org );
 
-		areaNum	= PointReachableAreaNum( physicsObj.GetOrigin() );
-		if ( !PathToGoal( path, areaNum, physicsObj.GetOrigin(), move.toAreaNum, org ) ) {
+		areaNum = PointReachableAreaNum( physicsObj.GetOrigin() );
+		if ( !PathToGoal( path, areaNum, physicsObj.GetOrigin(), move.toAreaNum,
+				 org ) ) {
 			StopMove( MOVE_STATUS_DEST_UNREACHABLE );
 			AI_DEST_UNREACHABLE = true;
 			return false;
@@ -1992,15 +2086,15 @@ bool idAI::MoveToPosition( const idVec3 &pos ) {
 		return false;
 	}
 
-	move.moveDest		= org;
-	move.goalEntity		= NULL;
-	move.moveCommand	= MOVE_TO_POSITION;
-	move.moveStatus		= MOVE_STATUS_MOVING;
-	move.startTime		= gameLocal.time;
-	move.speed			= fly_speed;
-	AI_MOVE_DONE		= false;
+	move.moveDest = org;
+	move.goalEntity = NULL;
+	move.moveCommand = MOVE_TO_POSITION;
+	move.moveStatus = MOVE_STATUS_MOVING;
+	move.startTime = gameLocal.time;
+	move.speed = fly_speed;
+	AI_MOVE_DONE = false;
 	AI_DEST_UNREACHABLE = false;
-	AI_FORWARD			= true;
+	AI_FORWARD = true;
 
 	return true;
 }
@@ -2011,10 +2105,10 @@ idAI::MoveToCover
 =====================
 */
 bool idAI::MoveToCover( idEntity *entity, const idVec3 &hideFromPos ) {
-	int				areaNum;
-	aasObstacle_t	obstacle;
-	aasGoal_t		hideGoal;
-	idBounds		bounds;
+	int           areaNum;
+	aasObstacle_t obstacle;
+	aasGoal_t     hideGoal;
+	idBounds      bounds;
 
 	if ( !aas || !entity ) {
 		StopMove( MOVE_STATUS_DEST_UNREACHABLE );
@@ -2023,13 +2117,14 @@ bool idAI::MoveToCover( idEntity *entity, const idVec3 &hideFromPos ) {
 	}
 
 	const idVec3 &org = physicsObj.GetOrigin();
-	areaNum	= PointReachableAreaNum( org );
+	areaNum = PointReachableAreaNum( org );
 
 	// consider the entity the monster tries to hide from as an obstacle
 	obstacle.absBounds = entity->GetPhysics()->GetAbsBounds();
 
 	idAASFindCover findCover( hideFromPos );
-	if ( !aas->FindNearestGoal( hideGoal, areaNum, org, hideFromPos, travelFlags, &obstacle, 1, findCover ) ) {
+	if ( !aas->FindNearestGoal( hideGoal, areaNum, org, hideFromPos,
+			 travelFlags, &obstacle, 1, findCover ) ) {
 		StopMove( MOVE_STATUS_DEST_UNREACHABLE );
 		AI_DEST_UNREACHABLE = true;
 		return false;
@@ -2040,16 +2135,16 @@ bool idAI::MoveToCover( idEntity *entity, const idVec3 &hideFromPos ) {
 		return true;
 	}
 
-	move.moveDest		= hideGoal.origin;
-	move.toAreaNum		= hideGoal.areaNum;
-	move.goalEntity		= entity;
-	move.moveCommand	= MOVE_TO_COVER;
-	move.moveStatus		= MOVE_STATUS_MOVING;
-	move.startTime		= gameLocal.time;
-	move.speed			= fly_speed;
-	AI_MOVE_DONE		= false;
+	move.moveDest = hideGoal.origin;
+	move.toAreaNum = hideGoal.areaNum;
+	move.goalEntity = entity;
+	move.moveCommand = MOVE_TO_COVER;
+	move.moveStatus = MOVE_STATUS_MOVING;
+	move.startTime = gameLocal.time;
+	move.speed = fly_speed;
+	AI_MOVE_DONE = false;
 	AI_DEST_UNREACHABLE = false;
-	AI_FORWARD			= true;
+	AI_FORWARD = true;
 
 	return true;
 }
@@ -2062,18 +2157,19 @@ idAI::SlideToPosition
 bool idAI::SlideToPosition( const idVec3 &pos, float time ) {
 	StopMove( MOVE_STATUS_DONE );
 
-	move.moveDest		= pos;
-	move.goalEntity		= NULL;
-	move.moveCommand	= MOVE_SLIDE_TO_POSITION;
-	move.moveStatus		= MOVE_STATUS_MOVING;
-	move.startTime		= gameLocal.time;
-	move.duration		= idPhysics::SnapTimeToPhysicsFrame( SEC2MS( time ) );
-	AI_MOVE_DONE		= false;
+	move.moveDest = pos;
+	move.goalEntity = NULL;
+	move.moveCommand = MOVE_SLIDE_TO_POSITION;
+	move.moveStatus = MOVE_STATUS_MOVING;
+	move.startTime = gameLocal.time;
+	move.duration = idPhysics::SnapTimeToPhysicsFrame( SEC2MS( time ) );
+	AI_MOVE_DONE = false;
 	AI_DEST_UNREACHABLE = false;
-	AI_FORWARD			= false;
+	AI_FORWARD = false;
 
 	if ( move.duration > 0 ) {
-		move.moveDir = ( pos - physicsObj.GetOrigin() ) / MS2SEC( move.duration );
+		move.moveDir =
+			( pos - physicsObj.GetOrigin() ) / MS2SEC( move.duration );
 		if ( move.moveType != MOVETYPE_FLY ) {
 			move.moveDir.z = 0.0f;
 		}
@@ -2090,20 +2186,21 @@ idAI::WanderAround
 */
 bool idAI::WanderAround( void ) {
 	StopMove( MOVE_STATUS_DONE );
-	
-	move.moveDest = physicsObj.GetOrigin() + viewAxis[ 0 ] * physicsObj.GetGravityAxis() * 256.0f;
+
+	move.moveDest = physicsObj.GetOrigin()
+		+ viewAxis[0] * physicsObj.GetGravityAxis() * 256.0f;
 	if ( !NewWanderDir( move.moveDest ) ) {
 		StopMove( MOVE_STATUS_DEST_UNREACHABLE );
 		AI_DEST_UNREACHABLE = true;
 		return false;
 	}
 
-	move.moveCommand	= MOVE_WANDER;
-	move.moveStatus		= MOVE_STATUS_MOVING;
-	move.startTime		= gameLocal.time;
-	move.speed			= fly_speed;
-	AI_MOVE_DONE		= false;
-	AI_FORWARD			= true;
+	move.moveCommand = MOVE_WANDER;
+	move.moveStatus = MOVE_STATUS_MOVING;
+	move.startTime = gameLocal.time;
+	move.speed = fly_speed;
+	AI_MOVE_DONE = false;
+	AI_FORWARD = true;
 
 	return true;
 }
@@ -2124,50 +2221,62 @@ idAI::StepDirection
 */
 bool idAI::StepDirection( float dir ) {
 	predictedPath_t path;
-	idVec3 org;
+	idVec3          org;
 
 	move.wanderYaw = dir;
 	move.moveDir = idAngles( 0, move.wanderYaw, 0 ).ToForward();
 
 	org = physicsObj.GetOrigin();
 
-	idAI::PredictPath( this, aas, org, move.moveDir * 48.0f, 1000, 1000, ( move.moveType == MOVETYPE_FLY ) ? SE_BLOCKED : ( SE_ENTER_OBSTACLE | SE_BLOCKED | SE_ENTER_LEDGE_AREA ), path );
+	idAI::PredictPath( this, aas, org, move.moveDir * 48.0f, 1000, 1000,
+		( move.moveType == MOVETYPE_FLY )
+			? SE_BLOCKED
+			: ( SE_ENTER_OBSTACLE | SE_BLOCKED | SE_ENTER_LEDGE_AREA ),
+		path );
 
-	if ( path.blockingEntity && ( ( move.moveCommand == MOVE_TO_ENEMY ) || ( move.moveCommand == MOVE_TO_ENTITY ) ) && ( path.blockingEntity == move.goalEntity.GetEntity() ) ) {
+	if ( path.blockingEntity
+		&& ( ( move.moveCommand == MOVE_TO_ENEMY )
+			|| ( move.moveCommand == MOVE_TO_ENTITY ) )
+		&& ( path.blockingEntity == move.goalEntity.GetEntity() ) ) {
 		// don't report being blocked if we ran into our goal entity
 		return true;
 	}
 
-	if ( ( move.moveType == MOVETYPE_FLY ) && ( path.endEvent == SE_BLOCKED ) ) {
+	if ( ( move.moveType == MOVETYPE_FLY )
+		&& ( path.endEvent == SE_BLOCKED ) ) {
 		float z;
 
 		move.moveDir = path.endVelocity * 1.0f / 48.0f;
 
 		// trace down to the floor and see if we can go forward
-		idAI::PredictPath( this, aas, org, idVec3( 0.0f, 0.0f, -1024.0f ), 1000, 1000, SE_BLOCKED, path );
+		idAI::PredictPath( this, aas, org, idVec3( 0.0f, 0.0f, -1024.0f ), 1000,
+			1000, SE_BLOCKED, path );
 
 		idVec3 floorPos = path.endPos;
-		idAI::PredictPath( this, aas, floorPos, move.moveDir * 48.0f, 1000, 1000, SE_BLOCKED, path );
+		idAI::PredictPath( this, aas, floorPos, move.moveDir * 48.0f, 1000,
+			1000, SE_BLOCKED, path );
 		if ( !path.endEvent ) {
 			move.moveDir.z = -1.0f;
 			return true;
 		}
 
 		// trace up to see if we can go over something and go forward
-		idAI::PredictPath( this, aas, org, idVec3( 0.0f, 0.0f, 256.0f ), 1000, 1000, SE_BLOCKED, path );
+		idAI::PredictPath( this, aas, org, idVec3( 0.0f, 0.0f, 256.0f ), 1000,
+			1000, SE_BLOCKED, path );
 
 		idVec3 ceilingPos = path.endPos;
 
-		for( z = org.z; z <= ceilingPos.z + 64.0f; z += 64.0f ) {
+		for ( z = org.z; z <= ceilingPos.z + 64.0f; z += 64.0f ) {
 			idVec3 start;
 			if ( z <= ceilingPos.z ) {
 				start.x = org.x;
 				start.y = org.y;
-                start.z = z;
+				start.z = z;
 			} else {
 				start = ceilingPos;
 			}
-			idAI::PredictPath( this, aas, start, move.moveDir * 48.0f, 1000, 1000, SE_BLOCKED, path );
+			idAI::PredictPath( this, aas, start, move.moveDir * 48.0f, 1000,
+				1000, SE_BLOCKED, path );
 			if ( !path.endEvent ) {
 				move.moveDir.z = 1.0f;
 				return true;
@@ -2185,40 +2294,41 @@ idAI::NewWanderDir
 ================
 */
 bool idAI::NewWanderDir( const idVec3 &dest ) {
-	float	deltax, deltay;
-	float	d[ 3 ];
-	float	tdir, olddir, turnaround;
+	float deltax, deltay;
+	float d[3];
+	float tdir, olddir, turnaround;
 
-	move.nextWanderTime = gameLocal.time + ( gameLocal.random.RandomFloat() * 500 + 500 );
+	move.nextWanderTime =
+		gameLocal.time + ( gameLocal.random.RandomFloat() * 500 + 500 );
 
-	olddir = idMath::AngleNormalize360( ( int )( current_yaw / 45 ) * 45 );
+	olddir = idMath::AngleNormalize360( (int)( current_yaw / 45 ) * 45 );
 	turnaround = idMath::AngleNormalize360( olddir - 180 );
 
 	idVec3 org = physicsObj.GetOrigin();
 	deltax = dest.x - org.x;
 	deltay = dest.y - org.y;
 	if ( deltax > 10 ) {
-		d[ 1 ]= 0;
+		d[1] = 0;
 	} else if ( deltax < -10 ) {
-		d[ 1 ] = 180;
+		d[1] = 180;
 	} else {
-		d[ 1 ] = DI_NODIR;
+		d[1] = DI_NODIR;
 	}
 
 	if ( deltay < -10 ) {
-		d[ 2 ] = 270;
+		d[2] = 270;
 	} else if ( deltay > 10 ) {
-		d[ 2 ] = 90;
+		d[2] = 90;
 	} else {
-		d[ 2 ] = DI_NODIR;
+		d[2] = DI_NODIR;
 	}
 
 	// try direct route
-	if ( d[ 1 ] != DI_NODIR && d[ 2 ] != DI_NODIR ) {
-		if ( d[ 1 ] == 0 ) {
-			tdir = d[ 2 ] == 90 ? 45 : 315;
+	if ( d[1] != DI_NODIR && d[2] != DI_NODIR ) {
+		if ( d[1] == 0 ) {
+			tdir = d[2] == 90 ? 45 : 315;
 		} else {
-			tdir = d[ 2 ] == 90 ? 135 : 215;
+			tdir = d[2] == 90 ? 135 : 215;
 		}
 
 		if ( tdir != turnaround && StepDirection( tdir ) ) {
@@ -2227,17 +2337,18 @@ bool idAI::NewWanderDir( const idVec3 &dest ) {
 	}
 
 	// try other directions
-	if ( ( gameLocal.random.RandomInt() & 1 ) || abs( deltay ) > abs( deltax ) ) {
-		tdir = d[ 1 ];
-		d[ 1 ] = d[ 2 ];
-		d[ 2 ] = tdir;
+	if ( ( gameLocal.random.RandomInt() & 1 )
+		|| abs( deltay ) > abs( deltax ) ) {
+		tdir = d[1];
+		d[1] = d[2];
+		d[2] = tdir;
 	}
 
-	if ( d[ 1 ] != DI_NODIR && d[ 1 ] != turnaround && StepDirection( d[1] ) ) {
+	if ( d[1] != DI_NODIR && d[1] != turnaround && StepDirection( d[1] ) ) {
 		return true;
 	}
 
-	if ( d[ 2 ] != DI_NODIR && d[ 2 ] != turnaround	&& StepDirection( d[ 2 ] ) ) {
+	if ( d[2] != DI_NODIR && d[2] != turnaround && StepDirection( d[2] ) ) {
 		return true;
 	}
 
@@ -2246,11 +2357,11 @@ bool idAI::NewWanderDir( const idVec3 &dest ) {
 		return true;
 	}
 
-	 // randomly determine direction of search
+	// randomly determine direction of search
 	if ( gameLocal.random.RandomInt() & 1 ) {
-		for( tdir = 0; tdir <= 315; tdir += 45 ) {
+		for ( tdir = 0; tdir <= 315; tdir += 45 ) {
 			if ( tdir != turnaround && StepDirection( tdir ) ) {
-                return true;
+				return true;
 			}
 		}
 	} else {
@@ -2276,38 +2387,38 @@ idAI::GetMovePos
 =====================
 */
 bool idAI::GetMovePos( idVec3 &seekPos ) {
-	int			areaNum;
-	aasPath_t	path;
-	bool		result;
-	idVec3		org;
+	int       areaNum;
+	aasPath_t path;
+	bool      result;
+	idVec3    org;
 
 	org = physicsObj.GetOrigin();
 	seekPos = org;
 
-	switch( move.moveCommand ) {
-	case MOVE_NONE :
-		seekPos = move.moveDest;
-		return false;
-		break;
+	switch ( move.moveCommand ) {
+		case MOVE_NONE:
+			seekPos = move.moveDest;
+			return false;
+			break;
 
-	case MOVE_FACE_ENEMY :
-	case MOVE_FACE_ENTITY :
-		seekPos = move.moveDest;
-		return false;
-		break;
+		case MOVE_FACE_ENEMY:
+		case MOVE_FACE_ENTITY:
+			seekPos = move.moveDest;
+			return false;
+			break;
 
-	case MOVE_TO_POSITION_DIRECT :
-		seekPos = move.moveDest;
-		if ( ReachedPos( move.moveDest, move.moveCommand ) ) {
-			StopMove( MOVE_STATUS_DONE );
-		}
-		return false;
-		break;
-	
-	case MOVE_SLIDE_TO_POSITION :
-		seekPos = org;
-		return false;
-		break;
+		case MOVE_TO_POSITION_DIRECT:
+			seekPos = move.moveDest;
+			if ( ReachedPos( move.moveDest, move.moveCommand ) ) {
+				StopMove( MOVE_STATUS_DONE );
+			}
+			return false;
+			break;
+
+		case MOVE_SLIDE_TO_POSITION:
+			seekPos = org;
+			return false;
+			break;
 	}
 
 	if ( move.moveCommand == MOVE_TO_ENTITY ) {
@@ -2318,18 +2429,20 @@ bool idAI::GetMovePos( idVec3 &seekPos ) {
 	result = false;
 	if ( gameLocal.time > move.blockTime ) {
 		if ( move.moveCommand == MOVE_WANDER ) {
-			move.moveDest = org + viewAxis[ 0 ] * physicsObj.GetGravityAxis() * 256.0f;
+			move.moveDest =
+				org + viewAxis[0] * physicsObj.GetGravityAxis() * 256.0f;
 		} else {
 			if ( ReachedPos( move.moveDest, move.moveCommand ) ) {
 				StopMove( MOVE_STATUS_DONE );
-				seekPos	= org;
+				seekPos = org;
 				return false;
 			}
 		}
 
 		if ( aas && move.toAreaNum ) {
-			areaNum	= PointReachableAreaNum( org );
-			if ( PathToGoal( path, areaNum, org, move.toAreaNum, move.moveDest ) ) {
+			areaNum = PointReachableAreaNum( org );
+			if ( PathToGoal(
+					 path, areaNum, org, move.toAreaNum, move.moveDest ) ) {
 				seekPos = path.moveGoal;
 				result = true;
 				move.nextWanderTime = 0;
@@ -2341,12 +2454,13 @@ bool idAI::GetMovePos( idVec3 &seekPos ) {
 
 	if ( !result ) {
 		// wander around
-		if ( ( gameLocal.time > move.nextWanderTime ) || !StepDirection( move.wanderYaw ) ) {
+		if ( ( gameLocal.time > move.nextWanderTime )
+			|| !StepDirection( move.wanderYaw ) ) {
 			result = NewWanderDir( move.moveDest );
 			if ( !result ) {
 				StopMove( MOVE_STATUS_DEST_UNREACHABLE );
 				AI_DEST_UNREACHABLE = true;
-				seekPos	= org;
+				seekPos = org;
 				return false;
 			}
 		} else {
@@ -2355,14 +2469,16 @@ bool idAI::GetMovePos( idVec3 &seekPos ) {
 
 		seekPos = org + move.moveDir * 2048.0f;
 		if ( ai_debugMove.GetBool() ) {
-			gameRenderWorld->DebugLine( colorYellow, org, seekPos, gameLocal.msec, true );
+			gameRenderWorld->DebugLine(
+				colorYellow, org, seekPos, gameLocal.msec, true );
 		}
 	} else {
 		AI_DEST_UNREACHABLE = false;
 	}
 
 	if ( result && ( ai_debugMove.GetBool() ) ) {
-		gameRenderWorld->DebugLine( colorCyan, physicsObj.GetOrigin(), seekPos );
+		gameRenderWorld->DebugLine(
+			colorCyan, physicsObj.GetOrigin(), seekPos );
 	}
 
 	return result;
@@ -2373,14 +2489,17 @@ bool idAI::GetMovePos( idVec3 &seekPos ) {
 idAI::EntityCanSeePos
 =====================
 */
-bool idAI::EntityCanSeePos( idActor *actor, const idVec3 &actorOrigin, const idVec3 &pos ) {
-	idVec3 eye, point;
-	trace_t results;
+bool idAI::EntityCanSeePos(
+	idActor *actor, const idVec3 &actorOrigin, const idVec3 &pos ) {
+	idVec3      eye, point;
+	trace_t     results;
 	pvsHandle_t handle;
 
-	handle = gameLocal.pvs.SetupCurrentPVS( actor->GetPVSAreas(), actor->GetNumPVSAreas() );
+	handle = gameLocal.pvs.SetupCurrentPVS(
+		actor->GetPVSAreas(), actor->GetNumPVSAreas() );
 
-	if ( !gameLocal.pvs.InCurrentPVS( handle, GetPVSAreas(), GetNumPVSAreas() ) ) {
+	if ( !gameLocal.pvs.InCurrentPVS(
+			 handle, GetPVSAreas(), GetNumPVSAreas() ) ) {
 		gameLocal.pvs.FreeCurrentPVS( handle );
 		return false;
 	}
@@ -2395,7 +2514,8 @@ bool idAI::EntityCanSeePos( idActor *actor, const idVec3 &actorOrigin, const idV
 	physicsObj.DisableClip();
 
 	gameLocal.clip.TracePoint( results, eye, point, MASK_SOLID, actor );
-	if ( results.fraction >= 1.0f || ( gameLocal.GetTraceEntity( results ) == this ) ) {
+	if ( results.fraction >= 1.0f
+		|| ( gameLocal.GetTraceEntity( results ) == this ) ) {
 		physicsObj.EnableClip();
 		return true;
 	}
@@ -2405,7 +2525,8 @@ bool idAI::EntityCanSeePos( idActor *actor, const idVec3 &actorOrigin, const idV
 
 	gameLocal.clip.TracePoint( results, eye, point, MASK_SOLID, actor );
 	physicsObj.EnableClip();
-	if ( results.fraction >= 1.0f || ( gameLocal.GetTraceEntity( results ) == this ) ) {
+	if ( results.fraction >= 1.0f
+		|| ( gameLocal.GetTraceEntity( results ) == this ) ) {
 		return true;
 	}
 	return false;
@@ -2420,8 +2541,9 @@ void idAI::BlockedFailSafe( void ) {
 	if ( !ai_blockedFailSafe.GetBool() || blockedRadius < 0.0f ) {
 		return;
 	}
-	if ( !physicsObj.OnGround() || enemy.GetEntity() == NULL ||
-			( physicsObj.GetOrigin() - move.lastMoveOrigin ).LengthSqr() > Square( blockedRadius ) ) {
+	if ( !physicsObj.OnGround() || enemy.GetEntity() == NULL
+		|| ( physicsObj.GetOrigin() - move.lastMoveOrigin ).LengthSqr()
+			> Square( blockedRadius ) ) {
 		move.lastMoveOrigin = physicsObj.GetOrigin();
 		move.lastMoveTime = gameLocal.time;
 	}
@@ -2435,7 +2557,7 @@ void idAI::BlockedFailSafe( void ) {
 
 /***********************************************************************
 
-	turning
+    turning
 
 ***********************************************************************/
 
@@ -2445,9 +2567,9 @@ idAI::Turn
 =====================
 */
 void idAI::Turn( void ) {
-	float diff;
-	float diff2;
-	float turnAmount;
+	float       diff;
+	float       diff2;
+	float       turnAmount;
 	animFlags_t animflags;
 
 	if ( !turnRate ) {
@@ -2469,14 +2591,19 @@ void idAI::Turn( void ) {
 
 		// set the blend between no turn and full turn
 		float frac = anim_turn_amount / anim_turn_angles;
-		animator.CurrentAnim( ANIMCHANNEL_LEGS )->SetSyncedAnimWeight( 0, 1.0f - frac );
-		animator.CurrentAnim( ANIMCHANNEL_LEGS )->SetSyncedAnimWeight( 1, frac );
-		animator.CurrentAnim( ANIMCHANNEL_TORSO )->SetSyncedAnimWeight( 0, 1.0f - frac );
-		animator.CurrentAnim( ANIMCHANNEL_TORSO )->SetSyncedAnimWeight( 1, frac );
+		animator.CurrentAnim( ANIMCHANNEL_LEGS )
+			->SetSyncedAnimWeight( 0, 1.0f - frac );
+		animator.CurrentAnim( ANIMCHANNEL_LEGS )
+			->SetSyncedAnimWeight( 1, frac );
+		animator.CurrentAnim( ANIMCHANNEL_TORSO )
+			->SetSyncedAnimWeight( 0, 1.0f - frac );
+		animator.CurrentAnim( ANIMCHANNEL_TORSO )
+			->SetSyncedAnimWeight( 1, frac );
 
 		// get the total rotation from the start of the anim
 		animator.GetDeltaRotation( 0, gameLocal.time, rotateAxis );
-		current_yaw = idMath::AngleNormalize180( anim_turn_yaw + rotateAxis[ 0 ].ToYaw() );
+		current_yaw =
+			idMath::AngleNormalize180( anim_turn_yaw + rotateAxis[0].ToYaw() );
 	} else {
 		diff = idMath::AngleNormalize180( ideal_yaw - current_yaw );
 		turnVel += AI_TURN_SCALE * diff * MS2SEC( gameLocal.msec );
@@ -2505,9 +2632,15 @@ void idAI::Turn( void ) {
 
 	if ( ai_debugMove.GetBool() ) {
 		const idVec3 &org = physicsObj.GetOrigin();
-		gameRenderWorld->DebugLine( colorRed, org, org + idAngles( 0, ideal_yaw, 0 ).ToForward() * 64, gameLocal.msec );
-		gameRenderWorld->DebugLine( colorGreen, org, org + idAngles( 0, current_yaw, 0 ).ToForward() * 48, gameLocal.msec );
-		gameRenderWorld->DebugLine( colorYellow, org, org + idAngles( 0, current_yaw + turnVel, 0 ).ToForward() * 32, gameLocal.msec );
+		gameRenderWorld->DebugLine( colorRed, org,
+			org + idAngles( 0, ideal_yaw, 0 ).ToForward() * 64,
+			gameLocal.msec );
+		gameRenderWorld->DebugLine( colorGreen, org,
+			org + idAngles( 0, current_yaw, 0 ).ToForward() * 48,
+			gameLocal.msec );
+		gameRenderWorld->DebugLine( colorYellow, org,
+			org + idAngles( 0, current_yaw + turnVel, 0 ).ToForward() * 32,
+			gameLocal.msec );
 	}
 }
 
@@ -2552,13 +2685,14 @@ idAI::TurnToward
 bool idAI::TurnToward( const idVec3 &pos ) {
 	idVec3 dir;
 	idVec3 local_dir;
-	float lengthSqr;
+	float  lengthSqr;
 
 	dir = pos - physicsObj.GetOrigin();
 	physicsObj.GetGravityAxis().ProjectVector( dir, local_dir );
 	local_dir.z = 0.0f;
 	lengthSqr = local_dir.LengthSqr();
-	if ( lengthSqr > Square( 2.0f ) || ( lengthSqr > Square( 0.1f ) && enemy.GetEntity() == NULL ) ) {
+	if ( lengthSqr > Square( 2.0f )
+		|| ( lengthSqr > Square( 0.1f ) && enemy.GetEntity() == NULL ) ) {
 		ideal_yaw = idMath::AngleNormalize180( local_dir.ToYaw() );
 	}
 
@@ -2568,7 +2702,7 @@ bool idAI::TurnToward( const idVec3 &pos ) {
 
 /***********************************************************************
 
-	Movement
+    Movement
 
 ***********************************************************************/
 
@@ -2577,10 +2711,12 @@ bool idAI::TurnToward( const idVec3 &pos ) {
 idAI::ApplyImpulse
 ================
 */
-void idAI::ApplyImpulse( idEntity *ent, int id, const idVec3 &point, const idVec3 &impulse ) {
-	// FIXME: Jim take a look at this and see if this is a reasonable thing to do
-	// instead of a spawnArg flag.. Sabaoth is the only slide monster ( and should be the only one for D3 )
-	// and we don't want him taking physics impulses as it can knock him off the path
+void idAI::ApplyImpulse(
+	idEntity *ent, int id, const idVec3 &point, const idVec3 &impulse ) {
+	// FIXME: Jim take a look at this and see if this is a reasonable thing to
+	// do instead of a spawnArg flag.. Sabaoth is the only slide monster ( and
+	// should be the only one for D3 ) and we don't want him taking physics
+	// impulses as it can knock him off the path
 	if ( move.moveType != MOVETYPE_STATIC && move.moveType != MOVETYPE_SLIDE ) {
 		idActor::ApplyImpulse( ent, id, point, impulse );
 	}
@@ -2591,7 +2727,8 @@ void idAI::ApplyImpulse( idEntity *ent, int id, const idVec3 &point, const idVec
 idAI::GetMoveDelta
 =====================
 */
-void idAI::GetMoveDelta( const idMat3 &oldaxis, const idMat3 &axis, idVec3 &delta ) {
+void idAI::GetMoveDelta(
+	const idMat3 &oldaxis, const idMat3 &axis, idVec3 &delta ) {
 	idVec3 oldModelOrigin;
 	idVec3 modelOrigin;
 
@@ -2599,9 +2736,10 @@ void idAI::GetMoveDelta( const idMat3 &oldaxis, const idMat3 &axis, idVec3 &delt
 	delta = axis * delta;
 
 	if ( modelOffset != vec3_zero ) {
-		// the pivot of the monster's model is around its origin, and not around the bounding
-		// box's origin, so we have to compensate for this when the model is offset so that
-		// the monster still appears to rotate around it's origin.
+		// the pivot of the monster's model is around its origin, and not around
+		// the bounding box's origin, so we have to compensate for this when the
+		// model is offset so that the monster still appears to rotate around
+		// it's origin.
 		oldModelOrigin = modelOffset * oldaxis;
 		modelOrigin = modelOffset * axis;
 		delta += oldModelOrigin - modelOrigin;
@@ -2616,11 +2754,11 @@ idAI::CheckObstacleAvoidance
 =====================
 */
 void idAI::CheckObstacleAvoidance( const idVec3 &goalPos, idVec3 &newPos ) {
-	idEntity		*obstacle;
-	obstaclePath_t	path;
-	idVec3			dir;
-	float			dist;
-	bool			foundPath;
+	idEntity      *obstacle;
+	obstaclePath_t path;
+	idVec3         dir;
+	float          dist;
+	bool           foundPath;
 
 	if ( ignore_obstacles ) {
 		newPos = goalPos;
@@ -2632,22 +2770,29 @@ void idAI::CheckObstacleAvoidance( const idVec3 &goalPos, idVec3 &newPos ) {
 
 	obstacle = NULL;
 	AI_OBSTACLE_IN_PATH = false;
-	foundPath = FindPathAroundObstacles( &physicsObj, aas, enemy.GetEntity(), origin, goalPos, path );
+	foundPath = FindPathAroundObstacles(
+		&physicsObj, aas, enemy.GetEntity(), origin, goalPos, path );
 	if ( ai_showObstacleAvoidance.GetBool() ) {
-		gameRenderWorld->DebugLine( colorBlue, goalPos + idVec3( 1.0f, 1.0f, 0.0f ), goalPos + idVec3( 1.0f, 1.0f, 64.0f ), gameLocal.msec );
-		gameRenderWorld->DebugLine( foundPath ? colorYellow : colorRed, path.seekPos, path.seekPos + idVec3( 0.0f, 0.0f, 64.0f ), gameLocal.msec );
+		gameRenderWorld->DebugLine( colorBlue,
+			goalPos + idVec3( 1.0f, 1.0f, 0.0f ),
+			goalPos + idVec3( 1.0f, 1.0f, 64.0f ), gameLocal.msec );
+		gameRenderWorld->DebugLine( foundPath ? colorYellow : colorRed,
+			path.seekPos, path.seekPos + idVec3( 0.0f, 0.0f, 64.0f ),
+			gameLocal.msec );
 	}
 
 	if ( !foundPath ) {
 		// couldn't get around obstacles
 		if ( path.firstObstacle ) {
 			AI_OBSTACLE_IN_PATH = true;
-			if ( physicsObj.GetAbsBounds().Expand( 2.0f ).IntersectsBounds( path.firstObstacle->GetPhysics()->GetAbsBounds() ) ) {
+			if ( physicsObj.GetAbsBounds().Expand( 2.0f ).IntersectsBounds(
+					 path.firstObstacle->GetPhysics()->GetAbsBounds() ) ) {
 				obstacle = path.firstObstacle;
 			}
 		} else if ( path.startPosObstacle ) {
 			AI_OBSTACLE_IN_PATH = true;
-			if ( physicsObj.GetAbsBounds().Expand( 2.0f ).IntersectsBounds( path.startPosObstacle->GetPhysics()->GetAbsBounds() ) ) {
+			if ( physicsObj.GetAbsBounds().Expand( 2.0f ).IntersectsBounds(
+					 path.startPosObstacle->GetPhysics()->GetAbsBounds() ) ) {
 				obstacle = path.startPosObstacle;
 			}
 		} else {
@@ -2666,8 +2811,9 @@ void idAI::CheckObstacleAvoidance( const idVec3 &goalPos, idVec3 &newPos ) {
 		}
 #endif
 	} else if ( path.seekPosObstacle ) {
-		// if the AI is very close to the path.seekPos already and path.seekPosObstacle != NULL
-		// then we want to push the path.seekPosObstacle entity out of the way
+		// if the AI is very close to the path.seekPos already and
+		// path.seekPosObstacle != NULL then we want to push the
+		// path.seekPosObstacle entity out of the way
 		AI_OBSTACLE_IN_PATH = true;
 
 		// check if we're past where the goalPos was pushed out of the obstacle
@@ -2679,7 +2825,8 @@ void idAI::CheckObstacleAvoidance( const idVec3 &goalPos, idVec3 &newPos ) {
 		}
 	}
 
-	// if we had an obstacle, set our move status based on the type, and kick it out of the way if it's a moveable
+	// if we had an obstacle, set our move status based on the type, and kick it
+	// out of the way if it's a moveable
 	if ( obstacle ) {
 		if ( obstacle->IsType( idActor::Type ) ) {
 			// monsters aren't kickable
@@ -2693,7 +2840,7 @@ void idAI::CheckObstacleAvoidance( const idVec3 &goalPos, idVec3 &newPos ) {
 			move.moveStatus = MOVE_STATUS_BLOCKED_BY_OBJECT;
 		}
 		newPos = obstacle->GetPhysics()->GetOrigin();
-		//newPos = path.seekPos;
+		// newPos = path.seekPos;
 		move.obstacle = obstacle;
 	} else {
 		newPos = path.seekPos;
@@ -2707,8 +2854,8 @@ idAI::DeadMove
 =====================
 */
 void idAI::DeadMove( void ) {
-	idVec3				delta;
-	monsterMoveResult_t	moveResult;
+	idVec3              delta;
+	monsterMoveResult_t moveResult;
 
 	idVec3 org = physicsObj.GetOrigin();
 
@@ -2727,19 +2874,19 @@ idAI::AnimMove
 =====================
 */
 void idAI::AnimMove( void ) {
-	idVec3				goalPos;
-	idVec3				delta;
-	idVec3				goalDelta;
-	float				goalDist;
-	monsterMoveResult_t	moveResult;
-	idVec3				newDest;
+	idVec3              goalPos;
+	idVec3              delta;
+	idVec3              goalDelta;
+	float               goalDist;
+	monsterMoveResult_t moveResult;
+	idVec3              newDest;
 
 	idVec3 oldorigin = physicsObj.GetOrigin();
 	idMat3 oldaxis = viewAxis;
 
 	AI_BLOCKED = false;
 
-	if ( move.moveCommand < NUM_NONMOVING_COMMANDS ){ 
+	if ( move.moveCommand < NUM_NONMOVING_COMMANDS ) {
 		move.lastMoveOrigin.Zero();
 		move.lastMoveTime = gameLocal.time;
 	}
@@ -2748,7 +2895,8 @@ void idAI::AnimMove( void ) {
 	if ( ( move.moveCommand == MOVE_FACE_ENEMY ) && enemy.GetEntity() ) {
 		TurnToward( lastVisibleEnemyPos );
 		goalPos = oldorigin;
-	} else if ( ( move.moveCommand == MOVE_FACE_ENTITY ) && move.goalEntity.GetEntity() ) {
+	} else if ( ( move.moveCommand == MOVE_FACE_ENTITY )
+		&& move.goalEntity.GetEntity() ) {
 		TurnToward( move.goalEntity.GetEntity()->GetPhysics()->GetOrigin() );
 		goalPos = oldorigin;
 	} else if ( GetMovePos( goalPos ) ) {
@@ -2764,7 +2912,9 @@ void idAI::AnimMove( void ) {
 
 	if ( move.moveCommand == MOVE_SLIDE_TO_POSITION ) {
 		if ( gameLocal.time < move.startTime + move.duration ) {
-			goalPos = move.moveDest - move.moveDir * MS2SEC( move.startTime + move.duration - gameLocal.time );
+			goalPos = move.moveDest
+				- move.moveDir
+					* MS2SEC( move.startTime + move.duration - gameLocal.time );
 			delta = goalPos - oldorigin;
 			delta.z = 0.0f;
 		} else {
@@ -2795,7 +2945,8 @@ void idAI::AnimMove( void ) {
 	RunPhysics();
 
 	if ( ai_debugMove.GetBool() ) {
-		gameRenderWorld->DebugLine( colorCyan, oldorigin, physicsObj.GetOrigin(), 5000 );
+		gameRenderWorld->DebugLine(
+			colorCyan, oldorigin, physicsObj.GetOrigin(), 5000 );
 	}
 
 	moveResult = physicsObj.GetMoveResult();
@@ -2803,8 +2954,9 @@ void idAI::AnimMove( void ) {
 		DirectDamage( attack, enemy.GetEntity() );
 	} else {
 		idEntity *blockEnt = physicsObj.GetSlideMoveEntity();
-		if ( blockEnt && blockEnt->IsType( idMoveable::Type ) && blockEnt->GetPhysics()->IsPushable() ) {
-			KickObstacles( viewAxis[ 0 ], kickForce, blockEnt );
+		if ( blockEnt && blockEnt->IsType( idMoveable::Type )
+			&& blockEnt->GetPhysics()->IsPushable() ) {
+			KickObstacles( viewAxis[0], kickForce, blockEnt );
 		}
 	}
 
@@ -2818,9 +2970,14 @@ void idAI::AnimMove( void ) {
 	}
 
 	if ( ai_debugMove.GetBool() ) {
-		gameRenderWorld->DebugBounds( colorMagenta, physicsObj.GetBounds(), org, gameLocal.msec );
-		gameRenderWorld->DebugBounds( colorMagenta, physicsObj.GetBounds(), move.moveDest, gameLocal.msec );
-		gameRenderWorld->DebugLine( colorYellow, org + EyeOffset(), org + EyeOffset() + viewAxis[ 0 ] * physicsObj.GetGravityAxis() * 16.0f, gameLocal.msec, true );
+		gameRenderWorld->DebugBounds(
+			colorMagenta, physicsObj.GetBounds(), org, gameLocal.msec );
+		gameRenderWorld->DebugBounds( colorMagenta, physicsObj.GetBounds(),
+			move.moveDest, gameLocal.msec );
+		gameRenderWorld->DebugLine( colorYellow, org + EyeOffset(),
+			org + EyeOffset()
+				+ viewAxis[0] * physicsObj.GetGravityAxis() * 16.0f,
+			gameLocal.msec, true );
 		DrawRoute();
 	}
 }
@@ -2830,7 +2987,8 @@ void idAI::AnimMove( void ) {
 Seek
 =====================
 */
-idVec3 Seek( idVec3 &vel, const idVec3 &org, const idVec3 &goal, float prediction ) {
+idVec3 Seek(
+	idVec3 &vel, const idVec3 &org, const idVec3 &goal, float prediction ) {
 	idVec3 predictedPos;
 	idVec3 goalDelta;
 	idVec3 seekVel;
@@ -2849,19 +3007,19 @@ idAI::SlideMove
 =====================
 */
 void idAI::SlideMove( void ) {
-	idVec3				goalPos;
-	idVec3				delta;
-	idVec3				goalDelta;
-	float				goalDist;
-	monsterMoveResult_t	moveResult;
-	idVec3				newDest;
+	idVec3              goalPos;
+	idVec3              delta;
+	idVec3              goalDelta;
+	float               goalDist;
+	monsterMoveResult_t moveResult;
+	idVec3              newDest;
 
 	idVec3 oldorigin = physicsObj.GetOrigin();
 	idMat3 oldaxis = viewAxis;
 
 	AI_BLOCKED = false;
 
-	if ( move.moveCommand < NUM_NONMOVING_COMMANDS ){ 
+	if ( move.moveCommand < NUM_NONMOVING_COMMANDS ) {
 		move.lastMoveOrigin.Zero();
 		move.lastMoveTime = gameLocal.time;
 	}
@@ -2870,7 +3028,8 @@ void idAI::SlideMove( void ) {
 	if ( ( move.moveCommand == MOVE_FACE_ENEMY ) && enemy.GetEntity() ) {
 		TurnToward( lastVisibleEnemyPos );
 		goalPos = move.moveDest;
-	} else if ( ( move.moveCommand == MOVE_FACE_ENTITY ) && move.goalEntity.GetEntity() ) {
+	} else if ( ( move.moveCommand == MOVE_FACE_ENTITY )
+		&& move.goalEntity.GetEntity() ) {
 		TurnToward( move.goalEntity.GetEntity()->GetPhysics()->GetOrigin() );
 		goalPos = move.moveDest;
 	} else if ( GetMovePos( goalPos ) ) {
@@ -2881,7 +3040,9 @@ void idAI::SlideMove( void ) {
 
 	if ( move.moveCommand == MOVE_SLIDE_TO_POSITION ) {
 		if ( gameLocal.time < move.startTime + move.duration ) {
-			goalPos = move.moveDest - move.moveDir * MS2SEC( move.startTime + move.duration - gameLocal.time );
+			goalPos = move.moveDest
+				- move.moveDir
+					* MS2SEC( move.startTime + move.duration - gameLocal.time );
 		} else {
 			goalPos = move.moveDest;
 			StopMove( MOVE_STATUS_DONE );
@@ -2897,8 +3058,8 @@ void idAI::SlideMove( void ) {
 	}
 
 	idVec3 vel = physicsObj.GetLinearVelocity();
-	float z = vel.z;
-	idVec3  predictedPos = oldorigin + vel * AI_SEEK_PREDICTION;
+	float  z = vel.z;
+	idVec3 predictedPos = oldorigin + vel * AI_SEEK_PREDICTION;
 
 	// seek the goal position
 	goalDelta = goalPos - predictedPos;
@@ -2914,7 +3075,8 @@ void idAI::SlideMove( void ) {
 
 	if ( ( move.moveCommand == MOVE_FACE_ENEMY ) && enemy.GetEntity() ) {
 		TurnToward( lastVisibleEnemyPos );
-	} else if ( ( move.moveCommand == MOVE_FACE_ENTITY ) && move.goalEntity.GetEntity() ) {
+	} else if ( ( move.moveCommand == MOVE_FACE_ENTITY )
+		&& move.goalEntity.GetEntity() ) {
 		TurnToward( move.goalEntity.GetEntity()->GetPhysics()->GetOrigin() );
 	} else if ( move.moveCommand != MOVE_NONE ) {
 		if ( vel.ToVec2().LengthSqr() > 0.1f ) {
@@ -2924,7 +3086,8 @@ void idAI::SlideMove( void ) {
 	Turn();
 
 	if ( ai_debugMove.GetBool() ) {
-		gameRenderWorld->DebugLine( colorCyan, oldorigin, physicsObj.GetOrigin(), 5000 );
+		gameRenderWorld->DebugLine(
+			colorCyan, oldorigin, physicsObj.GetOrigin(), 5000 );
 	}
 
 	moveResult = physicsObj.GetMoveResult();
@@ -2932,8 +3095,9 @@ void idAI::SlideMove( void ) {
 		DirectDamage( attack, enemy.GetEntity() );
 	} else {
 		idEntity *blockEnt = physicsObj.GetSlideMoveEntity();
-		if ( blockEnt && blockEnt->IsType( idMoveable::Type ) && blockEnt->GetPhysics()->IsPushable() ) {
-			KickObstacles( viewAxis[ 0 ], kickForce, blockEnt );
+		if ( blockEnt && blockEnt->IsType( idMoveable::Type )
+			&& blockEnt->GetPhysics()->IsPushable() ) {
+			KickObstacles( viewAxis[0], kickForce, blockEnt );
 		}
 	}
 
@@ -2947,9 +3111,14 @@ void idAI::SlideMove( void ) {
 	}
 
 	if ( ai_debugMove.GetBool() ) {
-		gameRenderWorld->DebugBounds( colorMagenta, physicsObj.GetBounds(), org, gameLocal.msec );
-		gameRenderWorld->DebugBounds( colorMagenta, physicsObj.GetBounds(), move.moveDest, gameLocal.msec );
-		gameRenderWorld->DebugLine( colorYellow, org + EyeOffset(), org + EyeOffset() + viewAxis[ 0 ] * physicsObj.GetGravityAxis() * 16.0f, gameLocal.msec, true );
+		gameRenderWorld->DebugBounds(
+			colorMagenta, physicsObj.GetBounds(), org, gameLocal.msec );
+		gameRenderWorld->DebugBounds( colorMagenta, physicsObj.GetBounds(),
+			move.moveDest, gameLocal.msec );
+		gameRenderWorld->DebugLine( colorYellow, org + EyeOffset(),
+			org + EyeOffset()
+				+ viewAxis[0] * physicsObj.GetGravityAxis() * 16.0f,
+			gameLocal.msec, true );
 		DrawRoute();
 	}
 }
@@ -2960,10 +3129,10 @@ idAI::AdjustFlyingAngles
 =====================
 */
 void idAI::AdjustFlyingAngles( void ) {
-	idVec3	vel;
-	float 	speed;
-	float 	roll;
-	float 	pitch;
+	idVec3 vel;
+	float  speed;
+	float  roll;
+	float  pitch;
 
 	vel = physicsObj.GetLinearVelocity();
 
@@ -2972,14 +3141,14 @@ void idAI::AdjustFlyingAngles( void ) {
 		roll = 0.0f;
 		pitch = 0.0f;
 	} else {
-		roll = vel * viewAxis[ 1 ] * -fly_roll_scale / fly_speed;
+		roll = vel * viewAxis[1] * -fly_roll_scale / fly_speed;
 		if ( roll > fly_roll_max ) {
 			roll = fly_roll_max;
 		} else if ( roll < -fly_roll_max ) {
 			roll = -fly_roll_max;
 		}
 
-		pitch = vel * viewAxis[ 2 ] * -fly_pitch_scale / fly_speed;
+		pitch = vel * viewAxis[2] * -fly_pitch_scale / fly_speed;
 		if ( pitch > fly_pitch_max ) {
 			pitch = fly_pitch_max;
 		} else if ( pitch < -fly_pitch_max ) {
@@ -2991,7 +3160,8 @@ void idAI::AdjustFlyingAngles( void ) {
 	fly_pitch = fly_pitch * 0.95f + pitch * 0.05f;
 
 	if ( flyTiltJoint != INVALID_JOINT ) {
-		animator.SetJointAxis( flyTiltJoint, JOINTMOD_WORLD, idAngles( fly_pitch, 0.0f, fly_roll ).ToMat3() );
+		animator.SetJointAxis( flyTiltJoint, JOINTMOD_WORLD,
+			idAngles( fly_pitch, 0.0f, fly_roll ).ToMat3() );
 	} else {
 		viewAxis = idAngles( fly_pitch, current_yaw, fly_roll ).ToMat3();
 	}
@@ -3003,16 +3173,19 @@ idAI::AddFlyBob
 =====================
 */
 void idAI::AddFlyBob( idVec3 &vel ) {
-	idVec3	fly_bob_add;
-	float	t;
+	idVec3 fly_bob_add;
+	float  t;
 
 	if ( fly_bob_strength ) {
 		t = MS2SEC( gameLocal.time + entityNumber * 497 );
-		fly_bob_add = ( viewAxis[ 1 ] * idMath::Sin16( t * fly_bob_horz ) + viewAxis[ 2 ] * idMath::Sin16( t * fly_bob_vert ) ) * fly_bob_strength;
+		fly_bob_add = ( viewAxis[1] * idMath::Sin16( t * fly_bob_horz )
+						  + viewAxis[2] * idMath::Sin16( t * fly_bob_vert ) )
+			* fly_bob_strength;
 		vel += fly_bob_add * MS2SEC( gameLocal.msec );
 		if ( ai_debugMove.GetBool() ) {
 			const idVec3 &origin = physicsObj.GetOrigin();
-			gameRenderWorld->DebugArrow( colorOrange, origin, origin + fly_bob_add, 0 );
+			gameRenderWorld->DebugArrow(
+				colorOrange, origin, origin + fly_bob_add, 0 );
 		}
 	}
 }
@@ -3023,28 +3196,31 @@ idAI::AdjustFlyHeight
 =====================
 */
 void idAI::AdjustFlyHeight( idVec3 &vel, const idVec3 &goalPos ) {
-	const idVec3	&origin = physicsObj.GetOrigin();
+	const idVec3   &origin = physicsObj.GetOrigin();
 	predictedPath_t path;
-	idVec3			end;
-	idVec3			dest;
-	trace_t			trace;
-	idActor			*enemyEnt;
-	bool			goLower;
+	idVec3          end;
+	idVec3          dest;
+	trace_t         trace;
+	idActor        *enemyEnt;
+	bool            goLower;
 
 	// make sure we're not flying too high to get through doors
 	goLower = false;
 	if ( origin.z > goalPos.z ) {
 		dest = goalPos;
 		dest.z = origin.z + 128.0f;
-		idAI::PredictPath( this, aas, goalPos, dest - origin, 1000, 1000, SE_BLOCKED, path );
+		idAI::PredictPath(
+			this, aas, goalPos, dest - origin, 1000, 1000, SE_BLOCKED, path );
 		if ( path.endPos.z < origin.z ) {
-			idVec3 addVel = Seek( vel, origin, path.endPos, AI_SEEK_PREDICTION );
+			idVec3 addVel =
+				Seek( vel, origin, path.endPos, AI_SEEK_PREDICTION );
 			vel.z += addVel.z;
 			goLower = true;
 		}
-        
+
 		if ( ai_debugMove.GetBool() ) {
-			gameRenderWorld->DebugBounds( goLower ? colorRed : colorGreen, physicsObj.GetBounds(), path.endPos, gameLocal.msec );
+			gameRenderWorld->DebugBounds( goLower ? colorRed : colorGreen,
+				physicsObj.GetBounds(), path.endPos, gameLocal.msec );
 		}
 	}
 
@@ -3054,13 +3230,15 @@ void idAI::AdjustFlyHeight( idVec3 &vel, const idVec3 &goalPos ) {
 
 		enemyEnt = enemy.GetEntity();
 		if ( enemyEnt ) {
-			end.z = lastVisibleEnemyPos.z + lastVisibleEnemyEyeOffset.z + fly_offset;
+			end.z = lastVisibleEnemyPos.z + lastVisibleEnemyEyeOffset.z
+				+ fly_offset;
 		} else {
 			// just use the default eye height for the player
 			end.z = goalPos.z + DEFAULT_FLY_OFFSET + fly_offset;
 		}
 
-		gameLocal.clip.Translation( trace, origin, end, physicsObj.GetClipModel(), mat3_identity, MASK_MONSTERSOLID, this );
+		gameLocal.clip.Translation( trace, origin, end,
+			physicsObj.GetClipModel(), mat3_identity, MASK_MONSTERSOLID, this );
 		vel += Seek( vel, origin, trace.endpos, AI_SEEK_PREDICTION );
 	}
 }
@@ -3072,7 +3250,7 @@ idAI::FlySeekGoal
 */
 void idAI::FlySeekGoal( idVec3 &vel, idVec3 &goalPos ) {
 	idVec3 seekVel;
-	
+
 	// seek the goal position
 	seekVel = Seek( vel, physicsObj.GetOrigin(), goalPos, AI_SEEK_PREDICTION );
 	seekVel *= fly_seek_scale;
@@ -3110,7 +3288,8 @@ idAI::FlyTurn
 void idAI::FlyTurn( void ) {
 	if ( move.moveCommand == MOVE_FACE_ENEMY ) {
 		TurnToward( lastVisibleEnemyPos );
-	} else if ( ( move.moveCommand == MOVE_FACE_ENTITY ) && move.goalEntity.GetEntity() ) {
+	} else if ( ( move.moveCommand == MOVE_FACE_ENTITY )
+		&& move.goalEntity.GetEntity() ) {
 		TurnToward( move.goalEntity.GetEntity()->GetPhysics()->GetOrigin() );
 	} else if ( move.speed > 0.0f ) {
 		const idVec3 &vel = physicsObj.GetLinearVelocity();
@@ -3127,17 +3306,20 @@ idAI::FlyMove
 =====================
 */
 void idAI::FlyMove( void ) {
-	idVec3	goalPos;
-	idVec3	oldorigin;
-	idVec3	newDest;
+	idVec3 goalPos;
+	idVec3 oldorigin;
+	idVec3 newDest;
 
 	AI_BLOCKED = false;
-	if ( ( move.moveCommand != MOVE_NONE ) && ReachedPos( move.moveDest, move.moveCommand ) ) {
+	if ( ( move.moveCommand != MOVE_NONE )
+		&& ReachedPos( move.moveDest, move.moveCommand ) ) {
 		StopMove( MOVE_STATUS_DONE );
 	}
 
 	if ( ai_debugMove.GetBool() ) {
-		gameLocal.Printf( "%d: %s: %s, vel = %.2f, sp = %.2f, maxsp = %.2f\n", gameLocal.time, name.c_str(), moveCommandString[ move.moveCommand ], physicsObj.GetLinearVelocity().Length(), move.speed, fly_speed );
+		gameLocal.Printf( "%d: %s: %s, vel = %.2f, sp = %.2f, maxsp = %.2f\n",
+			gameLocal.time, name.c_str(), moveCommandString[move.moveCommand],
+			physicsObj.GetLinearVelocity().Length(), move.speed, fly_speed );
 	}
 
 	if ( move.moveCommand != MOVE_TO_POSITION_DIRECT ) {
@@ -3148,7 +3330,7 @@ void idAI::FlyMove( void ) {
 			goalPos = newDest;
 		}
 
-		if ( move.speed	) {
+		if ( move.speed ) {
 			FlySeekGoal( vel, goalPos );
 		}
 
@@ -3175,13 +3357,14 @@ void idAI::FlyMove( void ) {
 	physicsObj.ForceDeltaMove( disableGravity );
 	RunPhysics();
 
-	monsterMoveResult_t	moveResult = physicsObj.GetMoveResult();
+	monsterMoveResult_t moveResult = physicsObj.GetMoveResult();
 	if ( !af_push_moveables && attack.Length() && TestMelee() ) {
 		DirectDamage( attack, enemy.GetEntity() );
 	} else {
 		idEntity *blockEnt = physicsObj.GetSlideMoveEntity();
-		if ( blockEnt && blockEnt->IsType( idMoveable::Type ) && blockEnt->GetPhysics()->IsPushable() ) {
-			KickObstacles( viewAxis[ 0 ], kickForce, blockEnt );
+		if ( blockEnt && blockEnt->IsType( idMoveable::Type )
+			&& blockEnt->GetPhysics()->IsPushable() ) {
+			KickObstacles( viewAxis[0], kickForce, blockEnt );
 		} else if ( moveResult == MM_BLOCKED ) {
 			move.blockTime = gameLocal.time + 500;
 			AI_BLOCKED = true;
@@ -3194,12 +3377,20 @@ void idAI::FlyMove( void ) {
 	}
 
 	if ( ai_debugMove.GetBool() ) {
-		gameRenderWorld->DebugLine( colorCyan, oldorigin, physicsObj.GetOrigin(), 4000 );
-		gameRenderWorld->DebugBounds( colorOrange, physicsObj.GetBounds(), org, gameLocal.msec );
-		gameRenderWorld->DebugBounds( colorMagenta, physicsObj.GetBounds(), move.moveDest, gameLocal.msec );
-		gameRenderWorld->DebugLine( colorRed, org, org + physicsObj.GetLinearVelocity(), gameLocal.msec, true );
-		gameRenderWorld->DebugLine( colorBlue, org, goalPos, gameLocal.msec, true );
-		gameRenderWorld->DebugLine( colorYellow, org + EyeOffset(), org + EyeOffset() + viewAxis[ 0 ] * physicsObj.GetGravityAxis() * 16.0f, gameLocal.msec, true );
+		gameRenderWorld->DebugLine(
+			colorCyan, oldorigin, physicsObj.GetOrigin(), 4000 );
+		gameRenderWorld->DebugBounds(
+			colorOrange, physicsObj.GetBounds(), org, gameLocal.msec );
+		gameRenderWorld->DebugBounds( colorMagenta, physicsObj.GetBounds(),
+			move.moveDest, gameLocal.msec );
+		gameRenderWorld->DebugLine( colorRed, org,
+			org + physicsObj.GetLinearVelocity(), gameLocal.msec, true );
+		gameRenderWorld->DebugLine(
+			colorBlue, org, goalPos, gameLocal.msec, true );
+		gameRenderWorld->DebugLine( colorYellow, org + EyeOffset(),
+			org + EyeOffset()
+				+ viewAxis[0] * physicsObj.GetGravityAxis() * 16.0f,
+			gameLocal.msec, true );
 		DrawRoute();
 	}
 }
@@ -3210,7 +3401,7 @@ idAI::StaticMove
 =====================
 */
 void idAI::StaticMove( void ) {
-	idActor	*enemyEnt = enemy.GetEntity();
+	idActor *enemyEnt = enemy.GetEntity();
 
 	if ( AI_DEAD ) {
 		return;
@@ -3218,7 +3409,8 @@ void idAI::StaticMove( void ) {
 
 	if ( ( move.moveCommand == MOVE_FACE_ENEMY ) && enemyEnt ) {
 		TurnToward( lastVisibleEnemyPos );
-	} else if ( ( move.moveCommand == MOVE_FACE_ENTITY ) && move.goalEntity.GetEntity() ) {
+	} else if ( ( move.moveCommand == MOVE_FACE_ENTITY )
+		&& move.goalEntity.GetEntity() ) {
 		TurnToward( move.goalEntity.GetEntity()->GetPhysics()->GetOrigin() );
 	} else if ( move.moveCommand != MOVE_NONE ) {
 		TurnToward( move.moveDest );
@@ -3236,15 +3428,20 @@ void idAI::StaticMove( void ) {
 
 	if ( ai_debugMove.GetBool() ) {
 		const idVec3 &org = physicsObj.GetOrigin();
-		gameRenderWorld->DebugBounds( colorMagenta, physicsObj.GetBounds(), org, gameLocal.msec );
-		gameRenderWorld->DebugLine( colorBlue, org, move.moveDest, gameLocal.msec, true );
-		gameRenderWorld->DebugLine( colorYellow, org + EyeOffset(), org + EyeOffset() + viewAxis[ 0 ] * physicsObj.GetGravityAxis() * 16.0f, gameLocal.msec, true );
+		gameRenderWorld->DebugBounds(
+			colorMagenta, physicsObj.GetBounds(), org, gameLocal.msec );
+		gameRenderWorld->DebugLine(
+			colorBlue, org, move.moveDest, gameLocal.msec, true );
+		gameRenderWorld->DebugLine( colorYellow, org + EyeOffset(),
+			org + EyeOffset()
+				+ viewAxis[0] * physicsObj.GetGravityAxis() * 16.0f,
+			gameLocal.msec, true );
 	}
 }
 
 /***********************************************************************
 
-	Damage
+    Damage
 
 ***********************************************************************/
 
@@ -3254,7 +3451,6 @@ idAI::ReactionTo
 =====================
 */
 int idAI::ReactionTo( const idEntity *ent ) {
-
 	if ( ent->fl.hidden ) {
 		// ignore hidden entities
 		return ATTACK_IGNORE;
@@ -3265,7 +3461,8 @@ int idAI::ReactionTo( const idEntity *ent ) {
 	}
 
 	const idActor *actor = static_cast<const idActor *>( ent );
-	if ( actor->IsType( idPlayer::Type ) && static_cast<const idPlayer *>(actor)->noclip ) {
+	if ( actor->IsType( idPlayer::Type )
+		&& static_cast<const idPlayer *>( actor )->noclip ) {
 		// ignore players in noclip mode
 		return ATTACK_IGNORE;
 	}
@@ -3279,7 +3476,8 @@ int idAI::ReactionTo( const idEntity *ent ) {
 		return ATTACK_ON_SIGHT | ATTACK_ON_DAMAGE | ATTACK_ON_ACTIVATE;
 	}
 
-	// monsters will fight when attacked by lower ranked monsters.  rank 0 never fights back.
+	// monsters will fight when attacked by lower ranked monsters.  rank 0 never
+	// fights back.
 	if ( rank && ( actor->rank < rank ) ) {
 		return ATTACK_ON_DAMAGE;
 	}
@@ -3288,14 +3486,14 @@ int idAI::ReactionTo( const idEntity *ent ) {
 	return ATTACK_IGNORE;
 }
 
-
 /*
 =====================
 idAI::Pain
 =====================
 */
-bool idAI::Pain( idEntity *inflictor, idEntity *attacker, int damage, const idVec3 &dir, int location ) {
-	idActor	*actor;
+bool idAI::Pain( idEntity *inflictor, idEntity *attacker, int damage,
+	const idVec3 &dir, int location ) {
+	idActor *actor;
 
 	AI_PAIN = idActor::Pain( inflictor, attacker, damage, dir, location );
 	AI_DAMAGE = true;
@@ -3311,8 +3509,9 @@ bool idAI::Pain( idEntity *inflictor, idEntity *attacker, int damage, const idVe
 			AI_SPECIAL_DAMAGE = 0;
 		}
 
-		if ( enemy.GetEntity() != attacker && attacker->IsType( idActor::Type ) ) {
-			actor = ( idActor * )attacker;
+		if ( enemy.GetEntity() != attacker
+			&& attacker->IsType( idActor::Type ) ) {
+			actor = (idActor *)attacker;
 			if ( ReactionTo( actor ) & ATTACK_ON_DAMAGE ) {
 				gameLocal.AlertAI( actor );
 				SetEnemy( actor );
@@ -3322,7 +3521,6 @@ bool idAI::Pain( idEntity *inflictor, idEntity *attacker, int damage, const idVe
 
 	return ( AI_PAIN != 0 );
 }
-
 
 /*
 =====================
@@ -3337,9 +3535,8 @@ void idAI::SpawnParticles( const char *keyName ) {
 		idStr particleName = kv->GetValue();
 
 		if ( particleName.Length() ) {
-
 			idStr jointName = kv->GetValue();
-			int dash = jointName.Find('-');
+			int   dash = jointName.Find( '-' );
 			if ( dash > 0 ) {
 				particleName = particleName.Left( dash );
 				jointName = jointName.Right( jointName.Length() - dash - 1 );
@@ -3358,7 +3555,8 @@ void idAI::SpawnParticles( const char *keyName ) {
 idAI::SpawnParticlesOnJoint
 =====================
 */
-const idDeclParticle *idAI::SpawnParticlesOnJoint( particleEmitter_t &pe, const char *particleName, const char *jointName ) {
+const idDeclParticle *idAI::SpawnParticlesOnJoint(
+	particleEmitter_t &pe, const char *particleName, const char *jointName ) {
 	idVec3 origin;
 	idMat3 axis;
 
@@ -3369,7 +3567,8 @@ const idDeclParticle *idAI::SpawnParticlesOnJoint( particleEmitter_t &pe, const 
 
 	pe.joint = animator.GetJointHandle( jointName );
 	if ( pe.joint == INVALID_JOINT ) {
-		gameLocal.Warning( "Unknown particleJoint '%s' on '%s'", jointName, name.c_str() );
+		gameLocal.Warning(
+			"Unknown particleJoint '%s' on '%s'", jointName, name.c_str() );
 		pe.time = 0;
 		pe.particle = NULL;
 	} else {
@@ -3378,13 +3577,16 @@ const idDeclParticle *idAI::SpawnParticlesOnJoint( particleEmitter_t &pe, const 
 
 		BecomeActive( TH_UPDATEPARTICLES );
 		if ( !gameLocal.time ) {
-			// particles with time of 0 don't show, so set the time differently on the first frame
+			// particles with time of 0 don't show, so set the time differently
+			// on the first frame
 			pe.time = 1;
 		} else {
 			pe.time = gameLocal.time;
 		}
-		pe.particle = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, particleName ) );
-		gameLocal.smokeParticles->EmitSmoke( pe.particle, pe.time, gameLocal.random.CRandomFloat(), origin, axis, GetTimeGroup() );
+		pe.particle = static_cast<const idDeclParticle *>(
+			declManager->FindType( DECL_PARTICLE, particleName ) );
+		gameLocal.smokeParticles->EmitSmoke( pe.particle, pe.time,
+			gameLocal.random.CRandomFloat(), origin, axis, GetTimeGroup() );
 	}
 
 	return pe.particle;
@@ -3395,15 +3597,17 @@ const idDeclParticle *idAI::SpawnParticlesOnJoint( particleEmitter_t &pe, const 
 idAI::Killed
 =====================
 */
-void idAI::Killed( idEntity *inflictor, idEntity *attacker, int damage, const idVec3 &dir, int location ) {
-	idAngles ang;
+void idAI::Killed( idEntity *inflictor, idEntity *attacker, int damage,
+	const idVec3 &dir, int location ) {
+	idAngles    ang;
 	const char *modelDeath;
 
 	// make sure the monster is activated
 	EndAttack();
 
 	if ( g_debugDamage.GetBool() ) {
-		gameLocal.Printf( "Damage: joint: '%s', zone '%s'\n", animator.GetJointName( ( jointHandle_t )location ), 
+		gameLocal.Printf( "Damage: joint: '%s', zone '%s'\n",
+			animator.GetJointName( (jointHandle_t)location ),
 			GetDamageGroup( location ) );
 	}
 
@@ -3437,7 +3641,7 @@ void idAI::Killed( idEntity *inflictor, idEntity *attacker, int damage, const id
 	StopSound( SND_CHANNEL_AMBIENT, false );
 
 	if ( attacker && attacker->IsType( idActor::Type ) ) {
-		gameLocal.AlertAI( ( idActor * )attacker );
+		gameLocal.AlertAI( (idActor *)attacker );
 	}
 
 	// activate targets
@@ -3448,7 +3652,7 @@ void idAI::Killed( idEntity *inflictor, idEntity *attacker, int damage, const id
 	StopMove( MOVE_STATUS_DONE );
 
 	ClearEnemy();
-	AI_DEAD	= true;
+	AI_DEAD = true;
 
 	// make monster nonsolid
 	physicsObj.SetContents( 0 );
@@ -3461,9 +3665,11 @@ void idAI::Killed( idEntity *inflictor, idEntity *attacker, int damage, const id
 	}
 
 	if ( spawnArgs.GetString( "model_death", "", &modelDeath ) ) {
-		// lost soul is only case that does not use a ragdoll and has a model_death so get the death sound in here
+		// lost soul is only case that does not use a ragdoll and has a
+		// model_death so get the death sound in here
 		StartSound( "snd_death", SND_CHANNEL_VOICE, 0, false, NULL );
-		renderEntity.shaderParms[ SHADERPARM_TIMEOFFSET ] = -MS2SEC( gameLocal.time );
+		renderEntity.shaderParms[SHADERPARM_TIMEOFFSET] =
+			-MS2SEC( gameLocal.time );
 		SetModel( modelDeath );
 		physicsObj.SetLinearVelocity( vec3_zero );
 		physicsObj.PutToRest();
@@ -3481,7 +3687,7 @@ void idAI::Killed( idEntity *inflictor, idEntity *attacker, int damage, const id
 	SetWaitState( "" );
 
 	const idKeyValue *kv = spawnArgs.MatchPrefix( "def_drops", NULL );
-	while( kv ) {
+	while ( kv ) {
 		idDict args;
 
 		args.Set( "classname", kv->GetValue() );
@@ -3491,24 +3697,25 @@ void idAI::Killed( idEntity *inflictor, idEntity *attacker, int damage, const id
 	}
 
 #ifndef _D3XP
-	if ( ( attacker && attacker->IsType( idPlayer::Type ) ) && ( inflictor && !inflictor->IsType( idSoulCubeMissile::Type ) ) ) {
-		static_cast< idPlayer* >( attacker )->AddAIKill();
+	if ( ( attacker && attacker->IsType( idPlayer::Type ) )
+		&& ( inflictor && !inflictor->IsType( idSoulCubeMissile::Type ) ) ) {
+		static_cast<idPlayer *>( attacker )->AddAIKill();
 	}
 #endif
 
 #ifdef _D3XP
-	if(spawnArgs.GetBool("harvest_on_death")) {
-		const idDict *harvestDef = gameLocal.FindEntityDefDict( spawnArgs.GetString("def_harvest_type"), false );
+	if ( spawnArgs.GetBool( "harvest_on_death" ) ) {
+		const idDict *harvestDef = gameLocal.FindEntityDefDict(
+			spawnArgs.GetString( "def_harvest_type" ), false );
 		if ( harvestDef ) {
 			idEntity *temp;
 			gameLocal.SpawnEntityDef( *harvestDef, &temp, false );
-			harvestEnt = static_cast<idHarvestable *>(temp);
-			
+			harvestEnt = static_cast<idHarvestable *>( temp );
 		}
 
-		if(harvestEnt.GetEntity()) {
-			//Let the harvest entity set itself up
-			harvestEnt.GetEntity()->Init(this);
+		if ( harvestEnt.GetEntity() ) {
+			// Let the harvest entity set itself up
+			harvestEnt.GetEntity()->Init( this );
 			harvestEnt.GetEntity()->BecomeActive( TH_THINK );
 		}
 	}
@@ -3517,7 +3724,7 @@ void idAI::Killed( idEntity *inflictor, idEntity *attacker, int damage, const id
 
 /***********************************************************************
 
-	Targeting/Combat
+    Targeting/Combat
 
 ***********************************************************************/
 
@@ -3531,7 +3738,8 @@ void idAI::PlayCinematic( void ) {
 
 	if ( current_cinematic >= num_cinematics ) {
 		if ( g_debugCinematic.GetBool() ) {
-			gameLocal.Printf( "%d: '%s' stop\n", gameLocal.framenum, GetName() );
+			gameLocal.Printf(
+				"%d: '%s' stop\n", gameLocal.framenum, GetName() );
 		}
 		if ( !spawnArgs.GetBool( "cinematic_no_hide" ) ) {
 			Hide();
@@ -3550,12 +3758,14 @@ void idAI::PlayCinematic( void ) {
 
 	spawnArgs.GetString( va( "anim%d", current_cinematic ), NULL, &animname );
 	if ( !animname ) {
-		gameLocal.Warning( "missing 'anim%d' key on %s", current_cinematic, name.c_str() );
+		gameLocal.Warning(
+			"missing 'anim%d' key on %s", current_cinematic, name.c_str() );
 		return;
 	}
 
 	if ( g_debugCinematic.GetBool() ) {
-		gameLocal.Printf( "%d: '%s' start '%s'\n", gameLocal.framenum, GetName(), animname );
+		gameLocal.Printf(
+			"%d: '%s' start '%s'\n", gameLocal.framenum, GetName(), animname );
 	}
 
 	headAnim.animBlendFrames = 0;
@@ -3579,7 +3789,8 @@ void idAI::PlayCinematic( void ) {
 	Present();
 
 	if ( head.GetEntity() ) {
-		// since the body anim was updated, we need to run physics to update the position of the head
+		// since the body anim was updated, we need to run physics to update the
+		// position of the head
 		RunPhysics();
 
 		// make sure our model gets updated
@@ -3626,9 +3837,10 @@ void idAI::Activate( idEntity *activator ) {
 			SetEnemy( player );
 		}
 
-		// update the script in cinematics so that entities don't start anims or show themselves a frame late.
+		// update the script in cinematics so that entities don't start anims or
+		// show themselves a frame late.
 		if ( cinematic ) {
-            UpdateAIScript();
+			UpdateAIScript();
 
 			// make sure our model gets updated
 			animator.ForceUpdate();
@@ -3639,7 +3851,8 @@ void idAI::Activate( idEntity *activator ) {
 			Present();
 
 			if ( head.GetEntity() ) {
-				// since the body anim was updated, we need to run physics to update the position of the head
+				// since the body anim was updated, we need to run physics to
+				// update the position of the head
 				RunPhysics();
 
 				// make sure our model gets updated
@@ -3694,7 +3907,7 @@ void idAI::TalkTo( idActor *actor ) {
 idAI::GetEnemy
 =====================
 */
-idActor	*idAI::GetEnemy( void ) const {
+idActor *idAI::GetEnemy( void ) const {
 	return enemy.GetEntity();
 }
 
@@ -3735,10 +3948,10 @@ void idAI::ClearEnemy( void ) {
 	}
 
 	enemyNode.Remove();
-	enemy				= NULL;
-	AI_ENEMY_IN_FOV		= false;
-	AI_ENEMY_VISIBLE	= false;
-	AI_ENEMY_DEAD		= true;
+	enemy = NULL;
+	AI_ENEMY_IN_FOV = false;
+	AI_ENEMY_VISIBLE = false;
+	AI_ENEMY_DEAD = true;
 
 	SetChatSound();
 }
@@ -3749,9 +3962,9 @@ idAI::EnemyPositionValid
 =====================
 */
 bool idAI::EnemyPositionValid( void ) const {
-	trace_t	tr;
-	idVec3	muzzle;
-	idMat3	axis;
+	trace_t tr;
+	idVec3  muzzle;
+	idMat3  axis;
 
 	if ( !enemy.GetEntity() ) {
 		return false;
@@ -3761,7 +3974,8 @@ bool idAI::EnemyPositionValid( void ) const {
 		return true;
 	}
 
-	gameLocal.clip.TracePoint( tr, GetEyePosition(), lastVisibleEnemyPos + lastVisibleEnemyEyeOffset, MASK_OPAQUE, this );
+	gameLocal.clip.TracePoint( tr, GetEyePosition(),
+		lastVisibleEnemyPos + lastVisibleEnemyEyeOffset, MASK_OPAQUE, this );
 	if ( tr.fraction < 1.0f ) {
 		// can't see the area yet, so don't know if he's there or not
 		return true;
@@ -3776,13 +3990,13 @@ idAI::SetEnemyPosition
 =====================
 */
 void idAI::SetEnemyPosition( void ) {
-	idActor		*enemyEnt = enemy.GetEntity();
-	int			enemyAreaNum;
-	int			areaNum;
-	int			lastVisibleReachableEnemyAreaNum;
-	aasPath_t	path;
-	idVec3		pos;
-	bool		onGround;
+	idActor  *enemyEnt = enemy.GetEntity();
+	int       enemyAreaNum;
+	int       areaNum;
+	int       lastVisibleReachableEnemyAreaNum;
+	aasPath_t path;
+	idVec3    pos;
+	bool      onGround;
 
 	if ( !enemyEnt ) {
 		return;
@@ -3855,9 +4069,10 @@ void idAI::SetEnemyPosition( void ) {
 
 		if ( move.moveType == MOVETYPE_FLY ) {
 			predictedPath_t path;
-			idVec3 end = move.moveDest;
+			idVec3          end = move.moveDest;
 			end.z += enemyEnt->EyeOffset().z + fly_offset;
-			idAI::PredictPath( this, aas, move.moveDest, end - move.moveDest, 1000, 1000, SE_BLOCKED, path );
+			idAI::PredictPath( this, aas, move.moveDest, end - move.moveDest,
+				1000, 1000, SE_BLOCKED, path );
 			move.moveDest = path.endPos;
 			move.toAreaNum = PointReachableAreaNum( move.moveDest, 1.0f );
 		}
@@ -3870,13 +4085,13 @@ idAI::UpdateEnemyPosition
 =====================
 */
 void idAI::UpdateEnemyPosition( void ) {
-	idActor *enemyEnt = enemy.GetEntity();
-	int				enemyAreaNum;
-	int				areaNum;
-	aasPath_t		path;
+	idActor        *enemyEnt = enemy.GetEntity();
+	int             enemyAreaNum;
+	int             areaNum;
+	aasPath_t       path;
 	predictedPath_t predictedPath;
-	idVec3			enemyPos;
-	bool			onGround;
+	idVec3          enemyPos;
+	bool            onGround;
 
 	if ( !enemyEnt ) {
 		return;
@@ -3895,8 +4110,8 @@ void idAI::UpdateEnemyPosition( void ) {
 	}
 
 	if ( onGround ) {
-		// when we don't have an AAS, we can't tell if an enemy is reachable or not,
-		// so just assume that he is.
+		// when we don't have an AAS, we can't tell if an enemy is reachable or
+		// not, so just assume that he is.
 		if ( !aas ) {
 			enemyAreaNum = 0;
 			lastReachableEnemyPos = enemyPos;
@@ -3904,15 +4119,16 @@ void idAI::UpdateEnemyPosition( void ) {
 			enemyAreaNum = PointReachableAreaNum( enemyPos, 1.0f );
 			if ( enemyAreaNum ) {
 				areaNum = PointReachableAreaNum( org );
-				if ( PathToGoal( path, areaNum, org, enemyAreaNum, enemyPos ) ) {
+				if ( PathToGoal(
+						 path, areaNum, org, enemyAreaNum, enemyPos ) ) {
 					lastReachableEnemyPos = enemyPos;
 				}
 			}
 		}
 	}
 
-	AI_ENEMY_IN_FOV		= false;
-	AI_ENEMY_VISIBLE	= false;
+	AI_ENEMY_IN_FOV = false;
+	AI_ENEMY_VISIBLE = false;
 
 	if ( CanSee( enemyEnt, false ) ) {
 		AI_ENEMY_VISIBLE = true;
@@ -3924,7 +4140,8 @@ void idAI::UpdateEnemyPosition( void ) {
 	} else {
 		// check if we heard any sounds in the last frame
 		if ( enemyEnt == gameLocal.GetAlertEntity() ) {
-			float dist = ( enemyEnt->GetPhysics()->GetOrigin() - org ).LengthSqr();
+			float dist =
+				( enemyEnt->GetPhysics()->GetOrigin() - org ).LengthSqr();
 			if ( dist < Square( AI_HEARING_RANGE ) ) {
 				SetEnemyPosition();
 			}
@@ -3932,8 +4149,12 @@ void idAI::UpdateEnemyPosition( void ) {
 	}
 
 	if ( ai_debugMove.GetBool() ) {
-		gameRenderWorld->DebugBounds( colorLtGrey, enemyEnt->GetPhysics()->GetBounds(), lastReachableEnemyPos, gameLocal.msec );
-		gameRenderWorld->DebugBounds( colorWhite, enemyEnt->GetPhysics()->GetBounds(), lastVisibleReachableEnemyPos, gameLocal.msec );
+		gameRenderWorld->DebugBounds( colorLtGrey,
+			enemyEnt->GetPhysics()->GetBounds(), lastReachableEnemyPos,
+			gameLocal.msec );
+		gameRenderWorld->DebugBounds( colorWhite,
+			enemyEnt->GetPhysics()->GetBounds(), lastVisibleReachableEnemyPos,
+			gameLocal.msec );
 	}
 }
 
@@ -3980,9 +4201,10 @@ void idAI::SetEnemy( idActor *newEnemy ) {
 idAI::FirstVisiblePointOnPath
 ============
 */
-idVec3 idAI::FirstVisiblePointOnPath( const idVec3 origin, const idVec3 &target, int travelFlags ) const {
-	int i, areaNum, targetAreaNum, curAreaNum, travelTime;
-	idVec3 curOrigin;
+idVec3 idAI::FirstVisiblePointOnPath(
+	const idVec3 origin, const idVec3 &target, int travelFlags ) const {
+	int             i, areaNum, targetAreaNum, curAreaNum, travelTime;
+	idVec3          curOrigin;
 	idReachability *reach;
 
 	if ( !aas ) {
@@ -4003,9 +4225,9 @@ idVec3 idAI::FirstVisiblePointOnPath( const idVec3 origin, const idVec3 &target,
 	curAreaNum = areaNum;
 	curOrigin = origin;
 
-	for( i = 0; i < 10; i++ ) {
-
-		if ( !aas->RouteToGoalArea( curAreaNum, curOrigin, targetAreaNum, travelFlags, travelTime, &reach ) ) {
+	for ( i = 0; i < 10; i++ ) {
+		if ( !aas->RouteToGoalArea( curAreaNum, curOrigin, targetAreaNum,
+				 travelFlags, travelTime, &reach ) ) {
 			break;
 		}
 
@@ -4032,41 +4254,47 @@ calculate joint positions on attack frames so we can do proper "can hit" tests
 ===================
 */
 void idAI::CalculateAttackOffsets( void ) {
-	const idDeclModelDef	*modelDef;
-	int						num;
-	int						i;
-	int						frame;
-	const frameCommand_t	*command;
-	idMat3					axis;
-	const idAnim			*anim;
-	jointHandle_t			joint;
+	const idDeclModelDef *modelDef;
+	int                   num;
+	int                   i;
+	int                   frame;
+	const frameCommand_t *command;
+	idMat3                axis;
+	const idAnim         *anim;
+	jointHandle_t         joint;
 
 	modelDef = animator.ModelDef();
 	if ( !modelDef ) {
 		return;
 	}
 	num = modelDef->NumAnims();
-	
-	// needs to be off while getting the offsets so that we account for the distance the monster moves in the attack anim
+
+	// needs to be off while getting the offsets so that we account for the
+	// distance the monster moves in the attack anim
 	animator.RemoveOriginOffset( false );
 
-	// anim number 0 is reserved for non-existant anims.  to avoid off by one issues, just allocate an extra spot for
-	// launch offsets so that anim number can be used without subtracting 1.
+	// anim number 0 is reserved for non-existant anims.  to avoid off by one
+	// issues, just allocate an extra spot for launch offsets so that anim
+	// number can be used without subtracting 1.
 	missileLaunchOffset.SetGranularity( 1 );
 	missileLaunchOffset.SetNum( num + 1 );
-	missileLaunchOffset[ 0 ].Zero();
+	missileLaunchOffset[0].Zero();
 
-	for( i = 1; i <= num; i++ ) {
-		missileLaunchOffset[ i ].Zero();
+	for ( i = 1; i <= num; i++ ) {
+		missileLaunchOffset[i].Zero();
 		anim = modelDef->GetAnim( i );
 		if ( anim ) {
-			frame = anim->FindFrameForFrameCommand( FC_LAUNCHMISSILE, &command );
+			frame =
+				anim->FindFrameForFrameCommand( FC_LAUNCHMISSILE, &command );
 			if ( frame >= 0 ) {
 				joint = animator.GetJointHandle( command->string->c_str() );
 				if ( joint == INVALID_JOINT ) {
-					gameLocal.Error( "Invalid joint '%s' on 'launch_missile' frame command on frame %d of model '%s'", command->string->c_str(), frame, modelDef->GetName() );
+					gameLocal.Error( "Invalid joint '%s' on 'launch_missile' "
+									 "frame command on frame %d of model '%s'",
+						command->string->c_str(), frame, modelDef->GetName() );
 				}
-				GetJointTransformForAnim( joint, i, FRAME2MS( frame ), missileLaunchOffset[ i ], axis );
+				GetJointTransformForAnim(
+					joint, i, FRAME2MS( frame ), missileLaunchOffset[i], axis );
 			}
 		}
 	}
@@ -4083,7 +4311,8 @@ void idAI::CreateProjectileClipModel( void ) const {
 	if ( projectileClipModel == NULL ) {
 		idBounds projectileBounds( vec3_origin );
 		projectileBounds.ExpandSelf( projectileRadius );
-		projectileClipModel	= new idClipModel( idTraceModel( projectileBounds ) );
+		projectileClipModel =
+			new idClipModel( idTraceModel( projectileBounds ) );
 	}
 }
 
@@ -4092,16 +4321,17 @@ void idAI::CreateProjectileClipModel( void ) const {
 idAI::GetAimDir
 =====================
 */
-bool idAI::GetAimDir( const idVec3 &firePos, idEntity *aimAtEnt, const idEntity *ignore, idVec3 &aimDir ) const {
-	idVec3	targetPos1;
-	idVec3	targetPos2;
-	idVec3	delta;
-	float	max_height;
-	bool	result;
+bool idAI::GetAimDir( const idVec3 &firePos, idEntity *aimAtEnt,
+	const idEntity *ignore, idVec3 &aimDir ) const {
+	idVec3 targetPos1;
+	idVec3 targetPos2;
+	idVec3 delta;
+	float  max_height;
+	bool   result;
 
 	// if no aimAtEnt or projectile set
 	if ( !aimAtEnt || !projectileDef ) {
-		aimDir = viewAxis[ 0 ] * physicsObj.GetGravityAxis();
+		aimDir = viewAxis[0] * physicsObj.GetGravityAxis();
 		return false;
 	}
 
@@ -4110,16 +4340,21 @@ bool idAI::GetAimDir( const idVec3 &firePos, idEntity *aimAtEnt, const idEntity 
 	}
 
 	if ( aimAtEnt == enemy.GetEntity() ) {
-		static_cast<idActor *>( aimAtEnt )->GetAIAimTargets( lastVisibleEnemyPos, targetPos1, targetPos2 );
+		static_cast<idActor *>( aimAtEnt )
+			->GetAIAimTargets( lastVisibleEnemyPos, targetPos1, targetPos2 );
 	} else if ( aimAtEnt->IsType( idActor::Type ) ) {
-		static_cast<idActor *>( aimAtEnt )->GetAIAimTargets( aimAtEnt->GetPhysics()->GetOrigin(), targetPos1, targetPos2 );
+		static_cast<idActor *>( aimAtEnt )
+			->GetAIAimTargets(
+				aimAtEnt->GetPhysics()->GetOrigin(), targetPos1, targetPos2 );
 	} else {
 		targetPos1 = aimAtEnt->GetPhysics()->GetAbsBounds().GetCenter();
 		targetPos2 = targetPos1;
 	}
 
 #ifdef _D3XP
-	if ( this->team == 0 && !idStr::Cmp( aimAtEnt->GetEntityDefName(), "monster_demon_vulgar" ) ) {
+	if ( this->team == 0
+		&& !idStr::Cmp(
+			aimAtEnt->GetEntityDefName(), "monster_demon_vulgar" ) ) {
 		targetPos1.z -= 28.f;
 		targetPos2.z -= 12.f;
 	}
@@ -4128,7 +4363,10 @@ bool idAI::GetAimDir( const idVec3 &firePos, idEntity *aimAtEnt, const idEntity 
 	// try aiming for chest
 	delta = firePos - targetPos1;
 	max_height = delta.LengthFast() * projectile_height_to_distance_ratio;
-	result = PredictTrajectory( firePos, targetPos1, projectileSpeed, projectileGravity, projectileClipModel, MASK_SHOT_RENDERMODEL, max_height, ignore, aimAtEnt, ai_debugTrajectory.GetBool() ? 1000 : 0, aimDir );
+	result = PredictTrajectory( firePos, targetPos1, projectileSpeed,
+		projectileGravity, projectileClipModel, MASK_SHOT_RENDERMODEL,
+		max_height, ignore, aimAtEnt, ai_debugTrajectory.GetBool() ? 1000 : 0,
+		aimDir );
 	if ( result || !aimAtEnt->IsType( idActor::Type ) ) {
 		return result;
 	}
@@ -4136,7 +4374,10 @@ bool idAI::GetAimDir( const idVec3 &firePos, idEntity *aimAtEnt, const idEntity 
 	// try aiming for head
 	delta = firePos - targetPos2;
 	max_height = delta.LengthFast() * projectile_height_to_distance_ratio;
-	result = PredictTrajectory( firePos, targetPos2, projectileSpeed, projectileGravity, projectileClipModel, MASK_SHOT_RENDERMODEL, max_height, ignore, aimAtEnt, ai_debugTrajectory.GetBool() ? 1000 : 0, aimDir );
+	result = PredictTrajectory( firePos, targetPos2, projectileSpeed,
+		projectileGravity, projectileClipModel, MASK_SHOT_RENDERMODEL,
+		max_height, ignore, aimAtEnt, ai_debugTrajectory.GetBool() ? 1000 : 0,
+		aimDir );
 
 	return result;
 }
@@ -4166,7 +4407,7 @@ idAI::CreateProjectile
 =====================
 */
 idProjectile *idAI::CreateProjectile( const idVec3 &pos, const idVec3 &dir ) {
-	idEntity *ent;
+	idEntity   *ent;
 	const char *clsname;
 
 	if ( !projectile.GetEntity() ) {
@@ -4175,12 +4416,12 @@ idProjectile *idAI::CreateProjectile( const idVec3 &pos, const idVec3 &dir ) {
 			clsname = projectileDef->GetString( "classname" );
 			gameLocal.Error( "Could not spawn entityDef '%s'", clsname );
 		}
-		
+
 		if ( !ent->IsType( idProjectile::Type ) ) {
 			clsname = ent->GetClassname();
 			gameLocal.Error( "'%s' is not an idProjectile", clsname );
 		}
-		projectile = ( idProjectile * )ent;
+		projectile = (idProjectile *)ent;
 	}
 
 	projectile.GetEntity()->Create( this, pos, dir );
@@ -4205,33 +4446,35 @@ void idAI::RemoveProjectile( void ) {
 idAI::LaunchProjectile
 =====================
 */
-idProjectile *idAI::LaunchProjectile( const char *jointname, idEntity *target, bool clampToAttackCone ) {
-	idVec3				muzzle;
-	idVec3				dir;
-	idVec3				start;
-	trace_t				tr;
-	idBounds			projBounds;
-	float				distance;
-	const idClipModel	*projClip;
-	float				attack_accuracy;
-	float				attack_cone;
-	float				projectile_spread;
-	float				diff;
-	float				angle;
-	float				spin;
-	idAngles			ang;
-	int					num_projectiles;
-	int					i;
-	idMat3				axis;
+idProjectile *idAI::LaunchProjectile(
+	const char *jointname, idEntity *target, bool clampToAttackCone ) {
+	idVec3             muzzle;
+	idVec3             dir;
+	idVec3             start;
+	trace_t            tr;
+	idBounds           projBounds;
+	float              distance;
+	const idClipModel *projClip;
+	float              attack_accuracy;
+	float              attack_cone;
+	float              projectile_spread;
+	float              diff;
+	float              angle;
+	float              spin;
+	idAngles           ang;
+	int                num_projectiles;
+	int                i;
+	idMat3             axis;
 #ifdef _D3XP
-	idMat3				proj_axis;
-	bool				forceMuzzle;
+	idMat3 proj_axis;
+	bool   forceMuzzle;
 #endif
-	idVec3				tmp;
-	idProjectile		*lastProjectile;
+	idVec3        tmp;
+	idProjectile *lastProjectile;
 
 	if ( !projectileDef ) {
-		gameLocal.Warning( "%s (%s) doesn't have a projectile specified", name.c_str(), GetEntityDefName() );
+		gameLocal.Warning( "%s (%s) doesn't have a projectile specified",
+			name.c_str(), GetEntityDefName() );
 		return NULL;
 	}
 
@@ -4246,7 +4489,7 @@ idProjectile *idAI::LaunchProjectile( const char *jointname, idEntity *target, b
 	GetMuzzle( jointname, muzzle, axis );
 
 	if ( !projectile.GetEntity() ) {
-		CreateProjectile( muzzle, axis[ 0 ] );
+		CreateProjectile( muzzle, axis[0] );
 	}
 
 	lastProjectile = projectile.GetEntity();
@@ -4276,20 +4519,26 @@ idProjectile *idAI::LaunchProjectile( const char *jointname, idEntity *target, b
 		projBounds = projClip->GetBounds().Rotate( axis );
 
 		// check if the owner bounds is bigger than the projectile bounds
-		if ( ( ( ownerBounds[1][0] - ownerBounds[0][0] ) > ( projBounds[1][0] - projBounds[0][0] ) ) &&
-			( ( ownerBounds[1][1] - ownerBounds[0][1] ) > ( projBounds[1][1] - projBounds[0][1] ) ) &&
-			( ( ownerBounds[1][2] - ownerBounds[0][2] ) > ( projBounds[1][2] - projBounds[0][2] ) ) ) {
-			if ( (ownerBounds - projBounds).RayIntersection( muzzle, viewAxis[ 0 ], distance ) ) {
-				start = muzzle + distance * viewAxis[ 0 ];
+		if ( ( ( ownerBounds[1][0] - ownerBounds[0][0] )
+				 > ( projBounds[1][0] - projBounds[0][0] ) )
+			&& ( ( ownerBounds[1][1] - ownerBounds[0][1] )
+				> ( projBounds[1][1] - projBounds[0][1] ) )
+			&& ( ( ownerBounds[1][2] - ownerBounds[0][2] )
+				> ( projBounds[1][2] - projBounds[0][2] ) ) ) {
+			if ( ( ownerBounds - projBounds )
+					 .RayIntersection( muzzle, viewAxis[0], distance ) ) {
+				start = muzzle + distance * viewAxis[0];
 			} else {
 				start = ownerBounds.GetCenter();
 			}
 		} else {
-			// projectile bounds bigger than the owner bounds, so just start it from the center
+			// projectile bounds bigger than the owner bounds, so just start it
+			// from the center
 			start = ownerBounds.GetCenter();
 		}
 
-		gameLocal.clip.Translation( tr, start, muzzle, projClip, axis, MASK_SHOT_RENDERMODEL, this );
+		gameLocal.clip.Translation(
+			tr, start, muzzle, projClip, axis, MASK_SHOT_RENDERMODEL, this );
 		muzzle = tr.endpos;
 	}
 
@@ -4297,14 +4546,16 @@ idProjectile *idAI::LaunchProjectile( const char *jointname, idEntity *target, b
 	GetAimDir( muzzle, target, this, dir );
 	ang = dir.ToAngles();
 
-	// adjust his aim so it's not perfect.  uses sine based movement so the tracers appear less random in their spread.
+	// adjust his aim so it's not perfect.  uses sine based movement so the
+	// tracers appear less random in their spread.
 	float t = MS2SEC( gameLocal.time + entityNumber * 497 );
 	ang.pitch += idMath::Sin16( t * 5.1 ) * attack_accuracy;
-	ang.yaw	+= idMath::Sin16( t * 6.7 ) * attack_accuracy;
+	ang.yaw += idMath::Sin16( t * 6.7 ) * attack_accuracy;
 
 	if ( clampToAttackCone ) {
-		// clamp the attack direction to be within monster's attack cone so he doesn't do
-		// things like throw the missile backwards if you're behind him
+		// clamp the attack direction to be within monster's attack cone so he
+		// doesn't do things like throw the missile backwards if you're behind
+		// him
 		diff = idMath::AngleDelta( ang.yaw, current_yaw );
 		if ( diff > attack_cone ) {
 			ang.yaw = current_yaw + attack_cone;
@@ -4316,11 +4567,12 @@ idProjectile *idAI::LaunchProjectile( const char *jointname, idEntity *target, b
 	axis = ang.ToMat3();
 
 	float spreadRad = DEG2RAD( projectile_spread );
-	for( i = 0; i < num_projectiles; i++ ) {
+	for ( i = 0; i < num_projectiles; i++ ) {
 		// spread the projectiles out
 		angle = idMath::Sin( spreadRad * gameLocal.random.RandomFloat() );
 		spin = (float)DEG2RAD( 360.0f ) * gameLocal.random.RandomFloat();
-		dir = axis[ 0 ] + axis[ 2 ] * ( angle * idMath::Sin( spin ) ) - axis[ 1 ] * ( angle * idMath::Cos( spin ) );
+		dir = axis[0] + axis[2] * ( angle * idMath::Sin( spin ) )
+			- axis[1] * ( angle * idMath::Cos( spin ) );
 		dir.Normalize();
 
 		// launch the projectile
@@ -4343,16 +4595,19 @@ idProjectile *idAI::LaunchProjectile( const char *jointname, idEntity *target, b
 ================
 idAI::DamageFeedback
 
-callback function for when another entity received damage from this entity.  damage can be adjusted and returned to the caller.
+callback function for when another entity received damage from this entity.
+damage can be adjusted and returned to the caller.
 
-FIXME: This gets called when we call idPlayer::CalcDamagePoints from idAI::AttackMelee, which then checks for a saving throw,
-possibly forcing a miss.  This is harmless behavior ATM, but is not intuitive.
+FIXME: This gets called when we call idPlayer::CalcDamagePoints from
+idAI::AttackMelee, which then checks for a saving throw, possibly forcing a
+miss.  This is harmless behavior ATM, but is not intuitive.
 ================
 */
-void idAI::DamageFeedback( idEntity *victim, idEntity *inflictor, int &damage ) {
+void idAI::DamageFeedback(
+	idEntity *victim, idEntity *inflictor, int &damage ) {
 	if ( ( victim == this ) && inflictor->IsType( idProjectile::Type ) ) {
 		// monsters only get half damage from their own projectiles
-		damage = ( damage + 1 ) / 2;  // round up so we don't do 0 damage
+		damage = ( damage + 1 ) / 2; // round up so we don't do 0 damage
 
 	} else if ( victim == enemy.GetEntity() ) {
 		AI_HIT_ENEMY = true;
@@ -4370,17 +4625,19 @@ that the view kick and knockback should go
 =====================
 */
 void idAI::DirectDamage( const char *meleeDefName, idEntity *ent ) {
-	const idDict *meleeDef;
-	const char *p;
+	const idDict        *meleeDef;
+	const char          *p;
 	const idSoundShader *shader;
 
 	meleeDef = gameLocal.FindEntityDefDict( meleeDefName, false );
 	if ( !meleeDef ) {
-		gameLocal.Error( "Unknown damage def '%s' on '%s'", meleeDefName, name.c_str() );
+		gameLocal.Error(
+			"Unknown damage def '%s' on '%s'", meleeDefName, name.c_str() );
 	}
 
 	if ( !ent->fl.takedamage ) {
-		const idSoundShader *shader = declManager->FindSound(meleeDef->GetString( "snd_miss" ));
+		const idSoundShader *shader =
+			declManager->FindSound( meleeDef->GetString( "snd_miss" ) );
 		StartSoundShader( shader, SND_CHANNEL_DAMAGE, 0, false, NULL );
 		return;
 	}
@@ -4394,10 +4651,10 @@ void idAI::DirectDamage( const char *meleeDefName, idEntity *ent ) {
 		StartSoundShader( shader, SND_CHANNEL_DAMAGE, 0, false, NULL );
 	}
 
-	idVec3	kickDir;
+	idVec3 kickDir;
 	meleeDef->GetVector( "kickDir", "0 0 0", kickDir );
 
-	idVec3	globalKickDir;
+	idVec3 globalKickDir;
 	globalKickDir = ( viewAxis * physicsObj.GetGravityAxis() ) * kickDir;
 
 	ent->Damage( this, this, globalKickDir, meleeDefName, 1.0f, INVALID_JOINT );
@@ -4412,17 +4669,17 @@ idAI::TestMelee
 =====================
 */
 bool idAI::TestMelee( void ) const {
-	trace_t trace;
+	trace_t  trace;
 	idActor *enemyEnt = enemy.GetEntity();
 
 	if ( !enemyEnt || !melee_range ) {
 		return false;
 	}
 
-	//FIXME: make work with gravity vector
-	idVec3 org = physicsObj.GetOrigin();
+	// FIXME: make work with gravity vector
+	idVec3          org = physicsObj.GetOrigin();
 	const idBounds &myBounds = physicsObj.GetBounds();
-	idBounds bounds;
+	idBounds        bounds;
 
 	// expand the bounds out by our melee range
 	bounds[0][0] = -melee_range;
@@ -4433,12 +4690,13 @@ bool idAI::TestMelee( void ) const {
 	bounds[1][2] = myBounds[1][2] + 4.0f;
 	bounds.TranslateSelf( org );
 
-	idVec3 enemyOrg = enemyEnt->GetPhysics()->GetOrigin();
+	idVec3   enemyOrg = enemyEnt->GetPhysics()->GetOrigin();
 	idBounds enemyBounds = enemyEnt->GetPhysics()->GetBounds();
 	enemyBounds.TranslateSelf( enemyOrg );
 
 	if ( ai_debugMove.GetBool() ) {
-		gameRenderWorld->DebugBounds( colorYellow, bounds, vec3_zero, gameLocal.msec );
+		gameRenderWorld->DebugBounds(
+			colorYellow, bounds, vec3_zero, gameLocal.msec );
 	}
 
 	if ( !bounds.IntersectsBounds( enemyBounds ) ) {
@@ -4449,7 +4707,8 @@ bool idAI::TestMelee( void ) const {
 	idVec3 end = enemyEnt->GetEyePosition();
 
 	gameLocal.clip.TracePoint( trace, start, end, MASK_SHOT_BOUNDINGBOX, this );
-	if ( ( trace.fraction == 1.0f ) || ( gameLocal.GetTraceEntity( trace ) == enemyEnt ) ) {
+	if ( ( trace.fraction == 1.0f )
+		|| ( gameLocal.GetTraceEntity( trace ) == enemyEnt ) ) {
 		return true;
 	}
 
@@ -4469,9 +4728,9 @@ that the view kick and knockback should go
 =====================
 */
 bool idAI::AttackMelee( const char *meleeDefName ) {
-	const idDict *meleeDef;
-	idActor *enemyEnt = enemy.GetEntity();
-	const char *p;
+	const idDict        *meleeDef;
+	idActor             *enemyEnt = enemy.GetEntity();
+	const char          *p;
 	const idSoundShader *shader;
 
 	meleeDef = gameLocal.FindEntityDefDict( meleeDefName, false );
@@ -4492,12 +4751,13 @@ bool idAI::AttackMelee( const char *meleeDefName ) {
 	// stupid place for this.
 	bool forceMiss = false;
 	if ( enemyEnt->IsType( idPlayer::Type ) && g_skill.GetInteger() < 2 ) {
-		int	damage, armor;
-		idPlayer *player = static_cast<idPlayer*>( enemyEnt );
-		player->CalcDamagePoints( this, this, meleeDef, 1.0f, INVALID_JOINT, &damage, &armor );
+		int       damage, armor;
+		idPlayer *player = static_cast<idPlayer *>( enemyEnt );
+		player->CalcDamagePoints(
+			this, this, meleeDef, 1.0f, INVALID_JOINT, &damage, &armor );
 
 		if ( enemyEnt->health <= damage ) {
-			int	t = gameLocal.time - player->lastSavingThrowTime;
+			int t = gameLocal.time - player->lastSavingThrowTime;
 			if ( t > SAVING_THROW_TIME ) {
 				player->lastSavingThrowTime = gameLocal.time;
 				t = 0;
@@ -4529,13 +4789,14 @@ bool idAI::AttackMelee( const char *meleeDefName ) {
 		StartSoundShader( shader, SND_CHANNEL_DAMAGE, 0, false, NULL );
 	}
 
-	idVec3	kickDir;
+	idVec3 kickDir;
 	meleeDef->GetVector( "kickDir", "0 0 0", kickDir );
 
-	idVec3	globalKickDir;
+	idVec3 globalKickDir;
 	globalKickDir = ( viewAxis * physicsObj.GetGravityAxis() ) * kickDir;
 
-	enemyEnt->Damage( this, this, globalKickDir, meleeDefName, 1.0f, INVALID_JOINT );
+	enemyEnt->Damage(
+		this, this, globalKickDir, meleeDefName, 1.0f, INVALID_JOINT );
 
 	lastAttackTime = gameLocal.time;
 
@@ -4548,37 +4809,40 @@ idAI::PushWithAF
 ================
 */
 void idAI::PushWithAF( void ) {
-	int i, j;
-	afTouch_t touchList[ MAX_GENTITIES ];
-	idEntity *pushed_ents[ MAX_GENTITIES ];
+	int       i, j;
+	afTouch_t touchList[MAX_GENTITIES];
+	idEntity *pushed_ents[MAX_GENTITIES];
 	idEntity *ent;
-	idVec3 vel;
-	int num_pushed;
+	idVec3    vel;
+	int       num_pushed;
 
 	num_pushed = 0;
 	af.ChangePose( this, gameLocal.time );
 	int num = af.EntitiesTouchingAF( touchList );
-	for( i = 0; i < num; i++ ) {
-		if ( touchList[ i ].touchedEnt->IsType( idProjectile::Type ) ) {
+	for ( i = 0; i < num; i++ ) {
+		if ( touchList[i].touchedEnt->IsType( idProjectile::Type ) ) {
 			// skip projectiles
 			continue;
 		}
 
-		// make sure we havent pushed this entity already.  this avoids causing double damage
-		for( j = 0; j < num_pushed; j++ ) {
-			if ( pushed_ents[ j ] == touchList[ i ].touchedEnt ) {
+		// make sure we havent pushed this entity already.  this avoids causing
+		// double damage
+		for ( j = 0; j < num_pushed; j++ ) {
+			if ( pushed_ents[j] == touchList[i].touchedEnt ) {
 				break;
 			}
 		}
 		if ( j >= num_pushed ) {
-			ent = touchList[ i ].touchedEnt;
+			ent = touchList[i].touchedEnt;
 			pushed_ents[num_pushed++] = ent;
-			vel = ent->GetPhysics()->GetAbsBounds().GetCenter() - touchList[ i ].touchedByBody->GetWorldOrigin();
+			vel = ent->GetPhysics()->GetAbsBounds().GetCenter()
+				- touchList[i].touchedByBody->GetWorldOrigin();
 			vel.Normalize();
 			if ( attack.Length() && ent->IsType( idActor::Type ) ) {
 				ent->Damage( this, this, vel, attack, 1.0f, INVALID_JOINT );
 			} else {
-				ent->GetPhysics()->SetLinearVelocity( 100.0f * vel, touchList[ i ].touchedClipModel->GetId() );
+				ent->GetPhysics()->SetLinearVelocity(
+					100.0f * vel, touchList[i].touchedClipModel->GetId() );
 			}
 		}
 	}
@@ -4586,7 +4850,7 @@ void idAI::PushWithAF( void ) {
 
 /***********************************************************************
 
-	Misc
+    Misc
 
 ***********************************************************************/
 
@@ -4598,13 +4862,16 @@ idAI::GetMuzzle
 void idAI::GetMuzzle( const char *jointname, idVec3 &muzzle, idMat3 &axis ) {
 	jointHandle_t joint;
 
-	if ( !jointname || !jointname[ 0 ] ) {
-		muzzle = physicsObj.GetOrigin() + viewAxis[ 0 ] * physicsObj.GetGravityAxis() * 14;
-		muzzle -= physicsObj.GetGravityNormal() * physicsObj.GetBounds()[ 1 ].z * 0.5f;
+	if ( !jointname || !jointname[0] ) {
+		muzzle = physicsObj.GetOrigin()
+			+ viewAxis[0] * physicsObj.GetGravityAxis() * 14;
+		muzzle -=
+			physicsObj.GetGravityNormal() * physicsObj.GetBounds()[1].z * 0.5f;
 	} else {
 		joint = animator.GetJointHandle( jointname );
 		if ( joint == INVALID_JOINT ) {
-			gameLocal.Error( "Unknown joint '%s' on %s", jointname, GetEntityDefName() );
+			gameLocal.Error(
+				"Unknown joint '%s' on %s", jointname, GetEntityDefName() );
 		}
 		GetJointWorldTransform( joint, gameLocal.time, muzzle, axis );
 	}
@@ -4626,18 +4893,22 @@ void idAI::TriggerWeaponEffects( const idVec3 &muzzle ) {
 	// muzzle flash
 	// offset the shader parms so muzzle flashes show up
 	renderEntity.shaderParms[SHADERPARM_TIMEOFFSET] = -MS2SEC( gameLocal.time );
-	renderEntity.shaderParms[ SHADERPARM_DIVERSITY ] = gameLocal.random.CRandomFloat();
+	renderEntity.shaderParms[SHADERPARM_DIVERSITY] =
+		gameLocal.random.CRandomFloat();
 
 	if ( flashJointWorld != INVALID_JOINT ) {
 		GetJointWorldTransform( flashJointWorld, gameLocal.time, org, axis );
 
 		if ( worldMuzzleFlash.lightRadius.x > 0.0f ) {
 			worldMuzzleFlash.axis = axis;
-			worldMuzzleFlash.shaderParms[SHADERPARM_TIMEOFFSET] = -MS2SEC( gameLocal.time );
-			if ( worldMuzzleFlashHandle != - 1 ) {
-				gameRenderWorld->UpdateLightDef( worldMuzzleFlashHandle, &worldMuzzleFlash );
+			worldMuzzleFlash.shaderParms[SHADERPARM_TIMEOFFSET] =
+				-MS2SEC( gameLocal.time );
+			if ( worldMuzzleFlashHandle != -1 ) {
+				gameRenderWorld->UpdateLightDef(
+					worldMuzzleFlashHandle, &worldMuzzleFlash );
 			} else {
-				worldMuzzleFlashHandle = gameRenderWorld->AddLightDef( &worldMuzzleFlash );
+				worldMuzzleFlashHandle =
+					gameRenderWorld->AddLightDef( &worldMuzzleFlash );
 			}
 			muzzleFlashEnd = gameLocal.time + flashTime;
 			UpdateVisuals();
@@ -4651,17 +4922,22 @@ idAI::UpdateMuzzleFlash
 ================
 */
 void idAI::UpdateMuzzleFlash( void ) {
-	if ( worldMuzzleFlashHandle != -1 ) { 
+	if ( worldMuzzleFlashHandle != -1 ) {
 		if ( gameLocal.time >= muzzleFlashEnd ) {
 			gameRenderWorld->FreeLightDef( worldMuzzleFlashHandle );
 			worldMuzzleFlashHandle = -1;
 		} else {
 			idVec3 muzzle;
-			animator.GetJointTransform( flashJointWorld, gameLocal.time, muzzle, worldMuzzleFlash.axis );
-			animator.GetJointTransform( flashJointWorld, gameLocal.time, muzzle, worldMuzzleFlash.axis );
-			muzzle = physicsObj.GetOrigin() + ( muzzle + modelOffset ) * viewAxis * physicsObj.GetGravityAxis();
+			animator.GetJointTransform( flashJointWorld, gameLocal.time, muzzle,
+				worldMuzzleFlash.axis );
+			animator.GetJointTransform( flashJointWorld, gameLocal.time, muzzle,
+				worldMuzzleFlash.axis );
+			muzzle = physicsObj.GetOrigin()
+				+ ( muzzle + modelOffset ) * viewAxis
+					* physicsObj.GetGravityAxis();
 			worldMuzzleFlash.origin = muzzle;
-			gameRenderWorld->UpdateLightDef( worldMuzzleFlashHandle, &worldMuzzleFlash );
+			gameRenderWorld->UpdateLightDef(
+				worldMuzzleFlashHandle, &worldMuzzleFlash );
 		}
 	}
 }
@@ -4679,8 +4955,8 @@ void idAI::Hide( void ) {
 	StopSound( SND_CHANNEL_AMBIENT, false );
 	SetChatSound();
 
-	AI_ENEMY_IN_FOV		= false;
-	AI_ENEMY_VISIBLE	= false;
+	AI_ENEMY_IN_FOV = false;
+	AI_ENEMY_VISIBLE = false;
 	StopMove( MOVE_STATUS_DONE );
 }
 
@@ -4694,7 +4970,7 @@ void idAI::Show( void ) {
 	if ( spawnArgs.GetBool( "big_monster" ) ) {
 		physicsObj.SetContents( 0 );
 	} else if ( use_combat_bbox ) {
-		physicsObj.SetContents( CONTENTS_BODY|CONTENTS_SOLID );
+		physicsObj.SetContents( CONTENTS_BODY | CONTENTS_SOLID );
 	} else {
 		physicsObj.SetContents( CONTENTS_BODY );
 	}
@@ -4730,7 +5006,8 @@ void idAI::SetChatSound( void ) {
 		chat_snd = declManager->FindSound( snd );
 
 		// set the next chat time
-		chat_time = gameLocal.time + chat_min + gameLocal.random.RandomFloat() * ( chat_max - chat_min );
+		chat_time = gameLocal.time + chat_min
+			+ gameLocal.random.RandomFloat() * ( chat_max - chat_min );
 	} else {
 		chat_snd = NULL;
 	}
@@ -4777,7 +5054,8 @@ void idAI::PlayChatter( void ) {
 	StartSoundShader( chat_snd, SND_CHANNEL_VOICE, 0, false, NULL );
 
 	// set the next chat time
-	chat_time = gameLocal.time + chat_min + gameLocal.random.RandomFloat() * ( chat_max - chat_min );
+	chat_time = gameLocal.time + chat_min
+		+ gameLocal.random.RandomFloat() * ( chat_max - chat_min );
 }
 
 /*
@@ -4786,28 +5064,35 @@ idAI::UpdateParticles
 =====================
 */
 void idAI::UpdateParticles( void ) {
-	if ( ( thinkFlags & TH_UPDATEPARTICLES) && !IsHidden() ) {
+	if ( ( thinkFlags & TH_UPDATEPARTICLES ) && !IsHidden() ) {
 		idVec3 realVector;
 		idMat3 realAxis;
 
 		int particlesAlive = 0;
 		for ( int i = 0; i < particles.Num(); i++ ) {
 #ifdef _D3XP
-			// Smoke particles on AI characters will always be "slow", even when held by grabber
-			SetTimeState ts(TIME_GROUP1);
+			// Smoke particles on AI characters will always be "slow", even when
+			// held by grabber
+			SetTimeState ts( TIME_GROUP1 );
 #endif
 			if ( particles[i].particle && particles[i].time ) {
 				particlesAlive++;
-				if (af.IsActive()) {
+				if ( af.IsActive() ) {
 					realAxis = mat3_identity;
 					realVector = GetPhysics()->GetOrigin();
 				} else {
-					animator.GetJointTransform( particles[i].joint, gameLocal.time, realVector, realAxis );
+					animator.GetJointTransform( particles[i].joint,
+						gameLocal.time, realVector, realAxis );
 					realAxis *= renderEntity.axis;
-					realVector = physicsObj.GetOrigin() + ( realVector + modelOffset ) * ( viewAxis * physicsObj.GetGravityAxis() );
+					realVector = physicsObj.GetOrigin()
+						+ ( realVector + modelOffset )
+							* ( viewAxis * physicsObj.GetGravityAxis() );
 				}
 
-				if ( !gameLocal.smokeParticles->EmitSmoke( particles[i].particle, particles[i].time, gameLocal.random.CRandomFloat(), realVector, realAxis, GetTimeGroup() )) {
+				if ( !gameLocal.smokeParticles->EmitSmoke(
+						 particles[i].particle, particles[i].time,
+						 gameLocal.random.CRandomFloat(), realVector, realAxis,
+						 GetTimeGroup() ) ) {
 					if ( restartParticles ) {
 						particles[i].time = gameLocal.time;
 					} else {
@@ -4841,30 +5126,31 @@ void idAI::TriggerParticles( const char *jointName ) {
 }
 
 #ifdef _D3XP
-void idAI::TriggerFX( const char* joint, const char* fx ) {
-	
-	if( !strcmp(joint, "origin") ) {
+void idAI::TriggerFX( const char *joint, const char *fx ) {
+	if ( !strcmp( joint, "origin" ) ) {
 		idEntityFx::StartFx( fx, NULL, NULL, this, true );
 	} else {
-		idVec3	joint_origin;
-		idMat3	joint_axis;
+		idVec3        joint_origin;
+		idMat3        joint_axis;
 		jointHandle_t jointNum;
 		jointNum = animator.GetJointHandle( joint );
 
 		if ( jointNum == INVALID_JOINT ) {
-			gameLocal.Warning( "Unknown fx joint '%s' on entity %s", joint, name.c_str() );
+			gameLocal.Warning(
+				"Unknown fx joint '%s' on entity %s", joint, name.c_str() );
 			return;
 		}
 
-		GetJointWorldTransform( jointNum, gameLocal.time, joint_origin, joint_axis );
+		GetJointWorldTransform(
+			jointNum, gameLocal.time, joint_origin, joint_axis );
 		idEntityFx::StartFx( fx, &joint_origin, &joint_axis, this, true );
 	}
 }
 
-idEntity* idAI::StartEmitter( const char* name, const char* joint, const char* particle ) {
-
-	idEntity* existing = GetEmitter(name);
-	if(existing) {
+idEntity *idAI::StartEmitter(
+	const char *name, const char *joint, const char *particle ) {
+	idEntity *existing = GetEmitter( name );
+	if ( existing ) {
 		return existing;
 	}
 
@@ -4880,21 +5166,20 @@ idEntity* idAI::StartEmitter( const char* name, const char* joint, const char* p
 	offset = GetPhysics()->GetOrigin() + offset * GetPhysics()->GetAxis();
 	axis = axis * GetPhysics()->GetAxis();*/
 
-
-
 	idDict args;
 
-	const idDeclEntityDef *emitterDef = gameLocal.FindEntityDef( "func_emitter", false );
+	const idDeclEntityDef *emitterDef =
+		gameLocal.FindEntityDef( "func_emitter", false );
 	args = emitterDef->dict;
-	args.Set("model", particle);
+	args.Set( "model", particle );
 	args.Set( "origin", offset.ToString() );
-	args.SetBool("start_off", true);
+	args.SetBool( "start_off", true );
 
-	idEntity* ent;
-	gameLocal.SpawnEntityDef(args, &ent, false);
+	idEntity *ent;
+	gameLocal.SpawnEntityDef( args, &ent, false );
 
-	ent->GetPhysics()->SetOrigin(offset);
-	//ent->GetPhysics()->SetAxis(axis);
+	ent->GetPhysics()->SetOrigin( offset );
+	// ent->GetPhysics()->SetAxis(axis);
 
 	// align z-axis of model with the direction
 	/*idVec3		tmp;
@@ -4904,54 +5189,51 @@ idEntity* idAI::StartEmitter( const char* name, const char* joint, const char* p
 	axis[0] = -tmp;
 
 	ent->GetPhysics()->SetAxis(axis);*/
-	
-	axis = physicsObj.GetGravityAxis();
-	ent->GetPhysics()->SetAxis(axis);
 
-	
+	axis = physicsObj.GetGravityAxis();
+	ent->GetPhysics()->SetAxis( axis );
+
 	ent->GetPhysics()->GetClipModel()->SetOwner( this );
 
-	
-	//Keep a reference to the emitter so we can track it
+	// Keep a reference to the emitter so we can track it
 	funcEmitter_t newEmitter;
-	strcpy(newEmitter.name, name);
-	newEmitter.particle = (idFuncEmitter*)ent;
+	strcpy( newEmitter.name, name );
+	newEmitter.particle = (idFuncEmitter *)ent;
 	newEmitter.joint = jointNum;
-	funcEmitters.Set(newEmitter.name, newEmitter);
+	funcEmitters.Set( newEmitter.name, newEmitter );
 
-	//Bind it to the joint and make it active
-	newEmitter.particle->BindToJoint(this, jointNum, true);
-	newEmitter.particle->BecomeActive(TH_THINK);
+	// Bind it to the joint and make it active
+	newEmitter.particle->BindToJoint( this, jointNum, true );
+	newEmitter.particle->BecomeActive( TH_THINK );
 	newEmitter.particle->Show();
-	newEmitter.particle->PostEventMS(&EV_Activate, 0, this);
+	newEmitter.particle->PostEventMS( &EV_Activate, 0, this );
 	return newEmitter.particle;
 }
 
-idEntity* idAI::GetEmitter( const char* name ) {
-	funcEmitter_t* emitter;
-	funcEmitters.Get(name, &emitter);
-	if(emitter) {
+idEntity *idAI::GetEmitter( const char *name ) {
+	funcEmitter_t *emitter;
+	funcEmitters.Get( name, &emitter );
+	if ( emitter ) {
 		return emitter->particle;
 	}
 	return NULL;
 }
 
-void idAI::StopEmitter( const char* name ) {
-	funcEmitter_t* emitter;
-	funcEmitters.Get(name, &emitter);
-	if(emitter) {
+void idAI::StopEmitter( const char *name ) {
+	funcEmitter_t *emitter;
+	funcEmitters.Get( name, &emitter );
+	if ( emitter ) {
 		emitter->particle->Unbind();
 		emitter->particle->PostEventMS( &EV_Remove, 0 );
-		funcEmitters.Remove(name);
+		funcEmitters.Remove( name );
 	}
 }
 
 #endif
 
-
 /***********************************************************************
 
-	Head & torso aiming
+    Head & torso aiming
 
 ***********************************************************************/
 
@@ -4961,24 +5243,24 @@ idAI::UpdateAnimationControllers
 ================
 */
 bool idAI::UpdateAnimationControllers( void ) {
-	idVec3		local;
-	idVec3		focusPos;
-	idQuat		jawQuat;
-	idVec3		left;
-	idVec3 		dir;
-	idVec3 		orientationJointPos;
-	idVec3 		localDir;
-	idAngles 	newLookAng;
-	idAngles	diff;
-	idMat3		mat;
-	idMat3		axis;
-	idMat3		orientationJointAxis;
-	idAFAttachment	*headEnt = head.GetEntity();
-	idVec3		eyepos;
-	idVec3		pos;
-	int			i;
-	idAngles	jointAng;
-	float		orientationJointYaw;
+	idVec3          local;
+	idVec3          focusPos;
+	idQuat          jawQuat;
+	idVec3          left;
+	idVec3          dir;
+	idVec3          orientationJointPos;
+	idVec3          localDir;
+	idAngles        newLookAng;
+	idAngles        diff;
+	idMat3          mat;
+	idMat3          axis;
+	idMat3          orientationJointAxis;
+	idAFAttachment *headEnt = head.GetEntity();
+	idVec3          eyepos;
+	idVec3          pos;
+	int             i;
+	idAngles        jointAng;
+	float           orientationJointYaw;
 
 	if ( AI_DEAD ) {
 		return idActor::UpdateAnimationControllers();
@@ -4989,20 +5271,24 @@ bool idAI::UpdateAnimationControllers( void ) {
 		orientationJointPos = physicsObj.GetOrigin();
 		orientationJointYaw = current_yaw;
 	} else {
-		GetJointWorldTransform( orientationJoint, gameLocal.time, orientationJointPos, orientationJointAxis );
-		orientationJointYaw = orientationJointAxis[ 2 ].ToYaw();
-		orientationJointAxis = idAngles( 0.0f, orientationJointYaw, 0.0f ).ToMat3();
+		GetJointWorldTransform( orientationJoint, gameLocal.time,
+			orientationJointPos, orientationJointAxis );
+		orientationJointYaw = orientationJointAxis[2].ToYaw();
+		orientationJointAxis =
+			idAngles( 0.0f, orientationJointYaw, 0.0f ).ToMat3();
 	}
 
 	if ( focusJoint != INVALID_JOINT ) {
 		if ( headEnt ) {
-			headEnt->GetJointWorldTransform( focusJoint, gameLocal.time, eyepos, axis );
+			headEnt->GetJointWorldTransform(
+				focusJoint, gameLocal.time, eyepos, axis );
 		} else {
 			GetJointWorldTransform( focusJoint, gameLocal.time, eyepos, axis );
 		}
 		eyeOffset.z = eyepos.z - physicsObj.GetOrigin().z;
 		if ( ai_debugMove.GetBool() ) {
-			gameRenderWorld->DebugLine( colorRed, eyepos, eyepos + orientationJointAxis[ 0 ] * 32.0f, gameLocal.msec );
+			gameRenderWorld->DebugLine( colorRed, eyepos,
+				eyepos + orientationJointAxis[0] * 32.0f, gameLocal.msec );
 		}
 	} else {
 		eyepos = GetEyePosition();
@@ -5012,34 +5298,43 @@ bool idAI::UpdateAnimationControllers( void ) {
 		CopyJointsFromBodyToHead();
 	}
 
-	// Update the IK after we've gotten all the joint positions we need, but before we set any joint positions.
-	// Getting the joint positions causes the joints to be updated.  The IK gets joint positions itself (which
-	// are already up to date because of getting the joints in this function) and then sets their positions, which
-	// forces the heirarchy to be updated again next time we get a joint or present the model.  If IK is enabled,
-	// or if we have a seperate head, we end up transforming the joints twice per frame.  Characters with no
-	// head entity and no ik will only transform their joints once.  Set g_debuganim to the current entity number
-	// in order to see how many times an entity transforms the joints per frame.
+	// Update the IK after we've gotten all the joint positions we need, but
+	// before we set any joint positions. Getting the joint positions causes the
+	// joints to be updated.  The IK gets joint positions itself (which are
+	// already up to date because of getting the joints in this function) and
+	// then sets their positions, which forces the heirarchy to be updated again
+	// next time we get a joint or present the model.  If IK is enabled, or if
+	// we have a seperate head, we end up transforming the joints twice per
+	// frame.  Characters with no head entity and no ik will only transform
+	// their joints once.  Set g_debuganim to the current entity number in order
+	// to see how many times an entity transforms the joints per frame.
 	idActor::UpdateAnimationControllers();
 
 	idEntity *focusEnt = focusEntity.GetEntity();
 	if ( !allowJointMod || !allowEyeFocus || ( gameLocal.time >= focusTime ) ) {
-	    focusPos = GetEyePosition() + orientationJointAxis[ 0 ] * 512.0f;
+		focusPos = GetEyePosition() + orientationJointAxis[0] * 512.0f;
 	} else if ( focusEnt == NULL ) {
 		// keep looking at last position until focusTime is up
 		focusPos = currentFocusPos;
 	} else if ( focusEnt == enemy.GetEntity() ) {
-		focusPos = lastVisibleEnemyPos + lastVisibleEnemyEyeOffset - eyeVerticalOffset * enemy.GetEntity()->GetPhysics()->GetGravityNormal();
+		focusPos = lastVisibleEnemyPos + lastVisibleEnemyEyeOffset
+			- eyeVerticalOffset
+				* enemy.GetEntity()->GetPhysics()->GetGravityNormal();
 	} else if ( focusEnt->IsType( idActor::Type ) ) {
-		focusPos = static_cast<idActor *>( focusEnt )->GetEyePosition() - eyeVerticalOffset * focusEnt->GetPhysics()->GetGravityNormal();
+		focusPos = static_cast<idActor *>( focusEnt )->GetEyePosition()
+			- eyeVerticalOffset * focusEnt->GetPhysics()->GetGravityNormal();
 	} else {
 		focusPos = focusEnt->GetPhysics()->GetOrigin();
 	}
 
-	currentFocusPos = currentFocusPos + ( focusPos - currentFocusPos ) * eyeFocusRate;
+	currentFocusPos =
+		currentFocusPos + ( focusPos - currentFocusPos ) * eyeFocusRate;
 
-	// determine yaw from origin instead of from focus joint since joint may be offset, which can cause us to bounce between two angles
+	// determine yaw from origin instead of from focus joint since joint may be
+	// offset, which can cause us to bounce between two angles
 	dir = focusPos - orientationJointPos;
-	newLookAng.yaw = idMath::AngleNormalize180( dir.ToYaw() - orientationJointYaw );
+	newLookAng.yaw =
+		idMath::AngleNormalize180( dir.ToYaw() - orientationJointYaw );
 	newLookAng.roll = 0.0f;
 	newLookAng.pitch = 0.0f;
 
@@ -5054,10 +5349,10 @@ bool idAI::UpdateAnimationControllers( void ) {
 	dir.NormalizeFast();
 	orientationJointAxis.ProjectVector( dir, localDir );
 	newLookAng.pitch = -idMath::AngleNormalize180( localDir.ToPitch() );
-	newLookAng.roll	= 0.0f;
+	newLookAng.roll = 0.0f;
 
 	diff = newLookAng - lookAng;
-	
+
 	if ( eyeAng != diff ) {
 		eyeAng = diff;
 		eyeAng.Clamp( eyeMin, eyeMax );
@@ -5065,7 +5360,9 @@ bool idAI::UpdateAnimationControllers( void ) {
 		if ( !angDelta.Compare( ang_zero, 0.1f ) ) {
 			alignHeadTime = gameLocal.time;
 		} else {
-			alignHeadTime = gameLocal.time + ( 0.5f + 0.5f * gameLocal.random.RandomFloat() ) * focusAlignTime;
+			alignHeadTime = gameLocal.time
+				+ ( 0.5f + 0.5f * gameLocal.random.RandomFloat() )
+					* focusAlignTime;
 		}
 	}
 
@@ -5073,8 +5370,10 @@ bool idAI::UpdateAnimationControllers( void ) {
 		alignHeadTime = gameLocal.time;
 	}
 
-	if ( ( gameLocal.time >= alignHeadTime ) || ( gameLocal.time < forceAlignHeadTime ) ) {
-		alignHeadTime = gameLocal.time + ( 0.5f + 0.5f * gameLocal.random.RandomFloat() ) * focusAlignTime;
+	if ( ( gameLocal.time >= alignHeadTime )
+		|| ( gameLocal.time < forceAlignHeadTime ) ) {
+		alignHeadTime = gameLocal.time
+			+ ( 0.5f + 0.5f * gameLocal.random.RandomFloat() ) * focusAlignTime;
 		destLookAng = newLookAng;
 		destLookAng.Clamp( lookMin, lookMax );
 	}
@@ -5096,27 +5395,31 @@ bool idAI::UpdateAnimationControllers( void ) {
 	lookAng.Normalize180();
 
 	jointAng.roll = 0.0f;
-	for( i = 0; i < lookJoints.Num(); i++ ) {
-		jointAng.pitch	= lookAng.pitch * lookJointAngles[ i ].pitch;
-		jointAng.yaw	= lookAng.yaw * lookJointAngles[ i ].yaw;
-		animator.SetJointAxis( lookJoints[ i ], JOINTMOD_WORLD, jointAng.ToMat3() );
+	for ( i = 0; i < lookJoints.Num(); i++ ) {
+		jointAng.pitch = lookAng.pitch * lookJointAngles[i].pitch;
+		jointAng.yaw = lookAng.yaw * lookJointAngles[i].yaw;
+		animator.SetJointAxis(
+			lookJoints[i], JOINTMOD_WORLD, jointAng.ToMat3() );
 	}
 
 	if ( move.moveType == MOVETYPE_FLY ) {
 		// lean into turns
 		AdjustFlyingAngles();
 	}
-	
+
 	if ( headEnt ) {
 		idAnimator *headAnimator = headEnt->GetAnimator();
 
 		if ( allowEyeFocus ) {
-			idMat3 eyeAxis = ( lookAng + eyeAng ).ToMat3(); idMat3 headTranspose = headEnt->GetPhysics()->GetAxis().Transpose();
-			axis =  eyeAxis * orientationJointAxis;
-			left = axis[ 1 ] * eyeHorizontalOffset;
+			idMat3 eyeAxis = ( lookAng + eyeAng ).ToMat3();
+			idMat3 headTranspose = headEnt->GetPhysics()->GetAxis().Transpose();
+			axis = eyeAxis * orientationJointAxis;
+			left = axis[1] * eyeHorizontalOffset;
 			eyepos -= headEnt->GetPhysics()->GetOrigin();
-			headAnimator->SetJointPos( leftEyeJoint, JOINTMOD_WORLD_OVERRIDE, eyepos + ( axis[ 0 ] * 64.0f + left ) * headTranspose );
-			headAnimator->SetJointPos( rightEyeJoint, JOINTMOD_WORLD_OVERRIDE, eyepos + ( axis[ 0 ] * 64.0f - left ) * headTranspose );
+			headAnimator->SetJointPos( leftEyeJoint, JOINTMOD_WORLD_OVERRIDE,
+				eyepos + ( axis[0] * 64.0f + left ) * headTranspose );
+			headAnimator->SetJointPos( rightEyeJoint, JOINTMOD_WORLD_OVERRIDE,
+				eyepos + ( axis[0] * 64.0f - left ) * headTranspose );
 		} else {
 			headAnimator->ClearJoint( leftEyeJoint );
 			headAnimator->ClearJoint( rightEyeJoint );
@@ -5124,11 +5427,13 @@ bool idAI::UpdateAnimationControllers( void ) {
 	} else {
 		if ( allowEyeFocus ) {
 			idMat3 eyeAxis = ( lookAng + eyeAng ).ToMat3();
-			axis =  eyeAxis * orientationJointAxis;
-			left = axis[ 1 ] * eyeHorizontalOffset;
-			eyepos += axis[ 0 ] * 64.0f - physicsObj.GetOrigin();
-			animator.SetJointPos( leftEyeJoint, JOINTMOD_WORLD_OVERRIDE, eyepos + left );
-			animator.SetJointPos( rightEyeJoint, JOINTMOD_WORLD_OVERRIDE, eyepos - left );
+			axis = eyeAxis * orientationJointAxis;
+			left = axis[1] * eyeHorizontalOffset;
+			eyepos += axis[0] * 64.0f - physicsObj.GetOrigin();
+			animator.SetJointPos(
+				leftEyeJoint, JOINTMOD_WORLD_OVERRIDE, eyepos + left );
+			animator.SetJointPos(
+				rightEyeJoint, JOINTMOD_WORLD_OVERRIDE, eyepos - left );
 		} else {
 			animator.ClearJoint( leftEyeJoint );
 			animator.ClearJoint( rightEyeJoint );
@@ -5147,8 +5452,8 @@ idCombatNode
 const idEventDef EV_CombatNode_MarkUsed( "markUsed" );
 
 CLASS_DECLARATION( idEntity, idCombatNode )
-	EVENT( EV_CombatNode_MarkUsed,				idCombatNode::Event_MarkUsed )
-	EVENT( EV_Activate,							idCombatNode::Event_Activate )
+	EVENT( EV_CombatNode_MarkUsed, idCombatNode::Event_MarkUsed )
+	EVENT( EV_Activate, idCombatNode::Event_Activate )
 END_CLASS
 
 /*
@@ -5223,7 +5528,7 @@ void idCombatNode::Spawn( void ) {
 	max_height = min_height + height;
 
 	const idMat3 &axis = GetPhysics()->GetAxis();
-	yaw = axis[ 0 ].ToYaw();
+	yaw = axis[0].ToYaw();
 
 	idAngles leftang( 0.0f, yaw + fov * 0.5f - 90.0f, 0.0f );
 	cone_left = leftang.ToForward();
@@ -5249,13 +5554,14 @@ idCombatNode::DrawDebugInfo
 =====================
 */
 void idCombatNode::DrawDebugInfo( void ) {
-	idEntity		*ent;
-	idCombatNode	*node;
-	idPlayer		*player = gameLocal.GetLocalPlayer();
-	idVec4			color;
-	idBounds		bounds( idVec3( -16, -16, 0 ), idVec3( 16, 16, 0 ) );
-	
-	for( ent = gameLocal.spawnedEntities.Next(); ent != NULL; ent = ent->spawnNode.Next() ) {
+	idEntity     *ent;
+	idCombatNode *node;
+	idPlayer     *player = gameLocal.GetLocalPlayer();
+	idVec4        color;
+	idBounds      bounds( idVec3( -16, -16, 0 ), idVec3( 16, 16, 0 ) );
+
+	for ( ent = gameLocal.spawnedEntities.Next(); ent != NULL;
+		ent = ent->spawnNode.Next() ) {
 		if ( !ent->IsType( idCombatNode::Type ) ) {
 			continue;
 		}
@@ -5263,7 +5569,9 @@ void idCombatNode::DrawDebugInfo( void ) {
 		node = static_cast<idCombatNode *>( ent );
 		if ( node->disabled ) {
 			color = colorMdGrey;
-		} else if ( player && node->EntityInView( player, player->GetPhysics()->GetOrigin() ) ) {
+		} else if ( player
+			&& node->EntityInView(
+				player, player->GetPhysics()->GetOrigin() ) ) {
 			color = colorYellow;
 		} else {
 			color = colorRed;
@@ -5273,21 +5581,22 @@ void idCombatNode::DrawDebugInfo( void ) {
 		idVec3 rightDir( node->cone_right.y, -node->cone_right.x, 0.0f );
 		idVec3 org = node->GetPhysics()->GetOrigin() + node->offset;
 
-		bounds[ 1 ].z = node->max_height;
+		bounds[1].z = node->max_height;
 
 		leftDir.NormalizeFast();
 		rightDir.NormalizeFast();
 
 		const idMat3 &axis = node->GetPhysics()->GetAxis();
-		float cone_dot = node->cone_right * axis[ 1 ];
+		float         cone_dot = node->cone_right * axis[1];
 		if ( idMath::Fabs( cone_dot ) > 0.1 ) {
-			float cone_dist = node->max_dist / cone_dot;
+			float  cone_dist = node->max_dist / cone_dot;
 			idVec3 pos1 = org + leftDir * node->min_dist;
 			idVec3 pos2 = org + leftDir * cone_dist;
 			idVec3 pos3 = org + rightDir * node->min_dist;
 			idVec3 pos4 = org + rightDir * cone_dist;
 
-			gameRenderWorld->DebugLine( color, node->GetPhysics()->GetOrigin(), ( pos1 + pos3 ) * 0.5f, gameLocal.msec );
+			gameRenderWorld->DebugLine( color, node->GetPhysics()->GetOrigin(),
+				( pos1 + pos3 ) * 0.5f, gameLocal.msec );
 			gameRenderWorld->DebugLine( color, pos1, pos2, gameLocal.msec );
 			gameRenderWorld->DebugLine( color, pos1, pos3, gameLocal.msec );
 			gameRenderWorld->DebugLine( color, pos3, pos4, gameLocal.msec );
@@ -5308,15 +5617,16 @@ bool idCombatNode::EntityInView( idActor *actor, const idVec3 &pos ) {
 	}
 
 	const idBounds &bounds = actor->GetPhysics()->GetBounds();
-	if ( ( pos.z + bounds[ 1 ].z < min_height ) || ( pos.z + bounds[ 0 ].z >= max_height ) ) {
+	if ( ( pos.z + bounds[1].z < min_height )
+		|| ( pos.z + bounds[0].z >= max_height ) ) {
 		return false;
 	}
 
 	const idVec3 &org = GetPhysics()->GetOrigin() + offset;
 	const idMat3 &axis = GetPhysics()->GetAxis();
-	idVec3 dir = pos - org;
-	float  dist = dir * axis[ 0 ];
-	
+	idVec3        dir = pos - org;
+	float         dist = dir * axis[0];
+
 	if ( ( dist < min_dist ) || ( dist > max_dist ) ) {
 		return false;
 	}

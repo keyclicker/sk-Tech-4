@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -32,8 +38,7 @@ If you have questions concerning this license or the applicable additional terms
 Sys_ShutdownSymbols
 ==================
 */
-void Sys_ShutdownSymbols( void ) {
-}
+void Sys_ShutdownSymbols( void ) {}
 
 #ifdef ID_BT_STUB
 
@@ -53,7 +58,8 @@ void Sys_GetCallStack( address_t *callStack, const int callStackSize ) {
 Sys_GetCallStackStr
 ==================
 */
-const char * Sys_GetCallStackStr( const address_t *callStack, const int callStackSize ) {
+const char *Sys_GetCallStackStr(
+	const address_t *callStack, const int callStackSize ) {
 	return "";
 }
 
@@ -62,7 +68,7 @@ const char * Sys_GetCallStackStr( const address_t *callStack, const int callStac
 Sys_GetCallStackStr
 ==================
 */
-const char * Sys_GetCallStackCurStr( int depth ) {
+const char *Sys_GetCallStackCurStr( int depth ) {
 	return "";
 }
 
@@ -71,7 +77,7 @@ const char * Sys_GetCallStackCurStr( int depth ) {
 Sys_GetCallStackCurAddressStr
 ==================
 */
-const char *	Sys_GetCallStackCurAddressStr( int depth ) {
+const char *Sys_GetCallStackCurAddressStr( int depth ) {
 	return "";
 }
 
@@ -86,8 +92,8 @@ Sys_GetCallStack
 */
 void Sys_GetCallStack( address_t *callStack, const int callStackSize ) {
 	int i;
-	i = backtrace( (void **)callStack, callStackSize );	
-	while( i < callStackSize ) {
+	i = backtrace( (void **)callStack, callStackSize );
+	while ( i < callStackSize ) {
 		callStack[i++] = 0;
 	}
 }
@@ -97,30 +103,31 @@ void Sys_GetCallStack( address_t *callStack, const int callStackSize ) {
 Sys_GetCallStackStr
 ==================
 */
-const char *	Sys_GetCallStackStr( const address_t *callStack, int callStackSize ) {
-	static char string[MAX_STRING_CHARS*2];
-	char **strings;
-	int i;
-	
+const char *Sys_GetCallStackStr(
+	const address_t *callStack, int callStackSize ) {
+	static char string[MAX_STRING_CHARS * 2];
+	char      **strings;
+	int         i;
+
 	strings = backtrace_symbols( (void **)callStack, callStackSize );
-	string[ 0 ] = '\0';
+	string[0] = '\0';
 	for ( i = 0; i < callStackSize; i++ ) {
-		idStr::snPrintf( string + strlen( string ), MAX_STRING_CHARS*2 - strlen( string ) - 1, "%s\n", strings[ i ] );
+		idStr::snPrintf( string + strlen( string ),
+			MAX_STRING_CHARS * 2 - strlen( string ) - 1, "%s\n", strings[i] );
 	}
 	free( strings );
-	return string;	
+	return string;
 }
-
 
 /*
 ==================
 Sys_GetCallStackStr
 ==================
 */
-const char * Sys_GetCallStackCurStr( int depth ) {
-	address_t array[ 32 ];
-	size_t size;
-	
+const char *Sys_GetCallStackCurStr( int depth ) {
+	address_t array[32];
+	size_t    size;
+
 	size = backtrace( (void **)array, Min( 32, depth ) );
 	return Sys_GetCallStackStr( array, (int)size );
 }
@@ -130,7 +137,7 @@ const char * Sys_GetCallStackCurStr( int depth ) {
 Sys_GetCallStackCurAddressStr
 ==================
 */
-const char * Sys_GetCallStackCurAddressStr( int depth ) {
+const char *Sys_GetCallStackCurAddressStr( int depth ) {
 	return Sys_GetCallStackCurStr( depth );
 }
 

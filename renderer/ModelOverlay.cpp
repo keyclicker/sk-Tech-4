@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -34,14 +40,12 @@ If you have questions concerning this license or the applicable additional terms
 #include "Model_local.h"
 #include "tr_local.h"
 
-
 /*
 ====================
 idRenderModelOverlay::idRenderModelOverlay
 ====================
 */
-idRenderModelOverlay::idRenderModelOverlay() {
-}
+idRenderModelOverlay::idRenderModelOverlay() {}
 
 /*
 ====================
@@ -99,12 +103,13 @@ void idRenderModelOverlay::FreeSurface( overlaySurface_t *surface ) {
 idRenderModelOverlay::CreateOverlay
 
 This projects on both front and back sides to avoid seams
-The material should be clamped, because entire triangles are added, some of which
-may extend well past the 0.0 to 1.0 texture range
+The material should be clamped, because entire triangles are added, some of
+which may extend well past the 0.0 to 1.0 texture range
 =====================
 */
-void idRenderModelOverlay::CreateOverlay( const idRenderModel *model, const idPlane localTextureAxis[2], const idMaterial *mtr ) {
-	int i, maxVerts, maxIndexes, surfNum;
+void idRenderModelOverlay::CreateOverlay( const idRenderModel *model,
+	const idPlane localTextureAxis[2], const idMaterial *mtr ) {
+	int                   i, maxVerts, maxIndexes, surfNum;
 	idRenderModelOverlay *overlay = NULL;
 
 	// count up the maximum possible vertices and indexes per surface
@@ -121,21 +126,24 @@ void idRenderModelOverlay::CreateOverlay( const idRenderModel *model, const idPl
 	}
 
 	// make temporary buffers for the building process
-	// DG: using Mem_MallocA() instead of alloca() to avoid stack overflows with large models
-	size_t vertSize = maxVerts * sizeof( overlayVertex_t );
-	bool vertsOnStack;
-	overlayVertex_t	*overlayVerts = (overlayVertex_t *)Mem_MallocA( vertSize, vertsOnStack );
+	// DG: using Mem_MallocA() instead of alloca() to avoid stack overflows with
+	// large models
+	size_t           vertSize = maxVerts * sizeof( overlayVertex_t );
+	bool             vertsOnStack;
+	overlayVertex_t *overlayVerts =
+		(overlayVertex_t *)Mem_MallocA( vertSize, vertsOnStack );
 
-	// Note: here we have two Mem_MallocA() calls, this relies on the stack being
+	// Note: here we have two Mem_MallocA() calls, this relies on the stack
+	// being
 	//       big enough for two alloca(ID_MAX_ALLOCA_SIZE) calls!
-	size_t idxSize = maxIndexes * sizeof( glIndex_t );
-	bool idxOnStack;
+	size_t     idxSize = maxIndexes * sizeof( glIndex_t );
+	bool       idxOnStack;
 	glIndex_t *overlayIndexes = (glIndex_t *)Mem_MallocA( idxSize, idxOnStack );
 
 	// pull out the triangles we need from the base surfaces
 	for ( surfNum = 0; surfNum < model->NumBaseSurfaces(); surfNum++ ) {
 		const modelSurface_t *surf = model->Surface( surfNum );
-		float d;
+		float                 d;
 
 		if ( !surf->geometry || !surf->shader ) {
 			continue;
@@ -160,33 +168,39 @@ void idRenderModelOverlay::CreateOverlay( const idRenderModel *model, const idPl
 			continue;
 		}
 
-		byte *cullBits = (byte *)_alloca16( stri->numVerts * sizeof( cullBits[0] ) );
-		idVec2 *texCoords = (idVec2 *)_alloca16( stri->numVerts * sizeof( texCoords[0] ) );
+		byte *cullBits =
+			(byte *)_alloca16( stri->numVerts * sizeof( cullBits[0] ) );
+		idVec2 *texCoords =
+			(idVec2 *)_alloca16( stri->numVerts * sizeof( texCoords[0] ) );
 
-		SIMDProcessor->OverlayPointCull( cullBits, texCoords, localTextureAxis, stri->verts, stri->numVerts );
+		SIMDProcessor->OverlayPointCull( cullBits, texCoords, localTextureAxis,
+			stri->verts, stri->numVerts );
 
-		glIndex_t *vertexRemap = (glIndex_t *)_alloca16( sizeof( vertexRemap[0] ) * stri->numVerts );
-		SIMDProcessor->Memset( vertexRemap, -1,  sizeof( vertexRemap[0] ) * stri->numVerts );
+		glIndex_t *vertexRemap =
+			(glIndex_t *)_alloca16( sizeof( vertexRemap[0] ) * stri->numVerts );
+		SIMDProcessor->Memset(
+			vertexRemap, -1, sizeof( vertexRemap[0] ) * stri->numVerts );
 
 		// find triangles that need the overlay
 		int numVerts = 0;
 		int numIndexes = 0;
 		int triNum = 0;
 		for ( int index = 0; index < stri->numIndexes; index += 3, triNum++ ) {
-			int v1 = stri->indexes[index+0];
-			int	v2 = stri->indexes[index+1];
-			int v3 = stri->indexes[index+2];
+			int v1 = stri->indexes[index + 0];
+			int v2 = stri->indexes[index + 1];
+			int v3 = stri->indexes[index + 2];
 
 			// skip triangles completely off one side
 			if ( cullBits[v1] & cullBits[v2] & cullBits[v3] ) {
 				continue;
 			}
 
-			// we could do more precise triangle culling, like the light interaction does, if desired
+			// we could do more precise triangle culling, like the light
+			// interaction does, if desired
 
 			// keep this triangle
 			for ( int vnum = 0; vnum < 3; vnum++ ) {
-				int ind = stri->indexes[index+vnum];
+				int ind = stri->indexes[index + vnum];
 				if ( vertexRemap[ind] == (glIndex_t)-1 ) {
 					vertexRemap[ind] = numVerts;
 
@@ -204,14 +218,18 @@ void idRenderModelOverlay::CreateOverlay( const idRenderModel *model, const idPl
 			continue;
 		}
 
-		overlaySurface_t *s = (overlaySurface_t *) Mem_Alloc( sizeof( overlaySurface_t ) );
+		overlaySurface_t *s =
+			(overlaySurface_t *)Mem_Alloc( sizeof( overlaySurface_t ) );
 		s->surfaceNum = surfNum;
 		s->surfaceId = surf->id;
-		s->verts = (overlayVertex_t *)Mem_Alloc( numVerts * sizeof( s->verts[0] ) );
+		s->verts =
+			(overlayVertex_t *)Mem_Alloc( numVerts * sizeof( s->verts[0] ) );
 		memcpy( s->verts, overlayVerts, numVerts * sizeof( s->verts[0] ) );
 		s->numVerts = numVerts;
-		s->indexes = (glIndex_t *)Mem_Alloc( numIndexes * sizeof( s->indexes[0] ) );
-		memcpy( s->indexes, overlayIndexes, numIndexes * sizeof( s->indexes[0] ) );
+		s->indexes =
+			(glIndex_t *)Mem_Alloc( numIndexes * sizeof( s->indexes[0] ) );
+		memcpy(
+			s->indexes, overlayIndexes, numIndexes * sizeof( s->indexes[0] ) );
 		s->numIndexes = numIndexes;
 
 		for ( i = 0; i < materials.Num(); i++ ) {
@@ -220,7 +238,7 @@ void idRenderModelOverlay::CreateOverlay( const idRenderModel *model, const idPl
 			}
 		}
 		if ( i < materials.Num() ) {
-            materials[i]->surfaces.Append( s );
+			materials[i]->surfaces.Append( s );
 		} else {
 			overlayMaterial_t *mat = new overlayMaterial_t;
 			mat->material = mtr;
@@ -231,14 +249,14 @@ void idRenderModelOverlay::CreateOverlay( const idRenderModel *model, const idPl
 
 	// remove the oldest overlay surfaces if there are too many per material
 	for ( i = 0; i < materials.Num(); i++ ) {
-		while( materials[i]->surfaces.Num() > MAX_OVERLAY_SURFACES ) {
+		while ( materials[i]->surfaces.Num() > MAX_OVERLAY_SURFACES ) {
 			FreeSurface( materials[i]->surfaces[0] );
 			materials[i]->surfaces.RemoveIndex( 0 );
 		}
 	}
 
-	Mem_FreeA(overlayVerts, vertsOnStack);
-	Mem_FreeA(overlayIndexes, idxOnStack);
+	Mem_FreeA( overlayVerts, vertsOnStack );
+	Mem_FreeA( overlayIndexes, idxOnStack );
 }
 
 /*
@@ -246,13 +264,14 @@ void idRenderModelOverlay::CreateOverlay( const idRenderModel *model, const idPl
 idRenderModelOverlay::AddOverlaySurfacesToModel
 ====================
 */
-void idRenderModelOverlay::AddOverlaySurfacesToModel( idRenderModel *baseModel ) {
-	int i, j, k, numVerts, numIndexes, surfaceNum;
+void idRenderModelOverlay::AddOverlaySurfacesToModel(
+	idRenderModel *baseModel ) {
+	int                   i, j, k, numVerts, numIndexes, surfaceNum;
 	const modelSurface_t *baseSurf;
-	idRenderModelStatic *staticModel;
-	overlaySurface_t *surf;
-	srfTriangles_t *newTri;
-	modelSurface_t *newSurf;
+	idRenderModelStatic  *staticModel;
+	overlaySurface_t     *surf;
+	srfTriangles_t       *newTri;
+	modelSurface_t       *newSurf;
 
 	if ( baseModel == NULL || baseModel->IsDefaultModel() ) {
 		return;
@@ -264,11 +283,12 @@ void idRenderModelOverlay::AddOverlaySurfacesToModel( idRenderModel *baseModel )
 	}
 
 	if ( baseModel->IsDynamicModel() != DM_STATIC ) {
-		common->Error( "idRenderModelOverlay::AddOverlaySurfacesToModel: baseModel is not a static model" );
+		common->Error( "idRenderModelOverlay::AddOverlaySurfacesToModel: "
+					   "baseModel is not a static model" );
 	}
 
-	assert( dynamic_cast<idRenderModelStatic *>(baseModel) != NULL );
-	staticModel = static_cast<idRenderModelStatic *>(baseModel);
+	assert( dynamic_cast<idRenderModelStatic *>( baseModel ) != NULL );
+	staticModel = static_cast<idRenderModelStatic *>( baseModel );
 
 	staticModel->overlaysAdded = 0;
 
@@ -278,7 +298,6 @@ void idRenderModelOverlay::AddOverlaySurfacesToModel( idRenderModel *baseModel )
 	}
 
 	for ( k = 0; k < materials.Num(); k++ ) {
-
 		numVerts = numIndexes = 0;
 		for ( i = 0; i < materials[k]->surfaces.Num(); i++ ) {
 			numVerts += materials[k]->surfaces[i]->numVerts;
@@ -294,12 +313,14 @@ void idRenderModelOverlay::AddOverlaySurfacesToModel( idRenderModel *baseModel )
 			newSurf->id = -1 - k;
 		}
 
-		if ( newSurf->geometry == NULL || newSurf->geometry->numVerts < numVerts || newSurf->geometry->numIndexes < numIndexes ) {
+		if ( newSurf->geometry == NULL || newSurf->geometry->numVerts < numVerts
+			|| newSurf->geometry->numIndexes < numIndexes ) {
 			R_FreeStaticTriSurf( newSurf->geometry );
 			newSurf->geometry = R_AllocStaticTriSurf();
 			R_AllocStaticTriSurfVerts( newSurf->geometry, numVerts );
 			R_AllocStaticTriSurfIndexes( newSurf->geometry, numIndexes );
-			SIMDProcessor->Memset( newSurf->geometry->verts, 0, numVerts * sizeof( newTri->verts[0] ) );
+			SIMDProcessor->Memset( newSurf->geometry->verts, 0,
+				numVerts * sizeof( newTri->verts[0] ) );
 		} else {
 			R_FreeStaticTriSurfVertexCaches( newSurf->geometry );
 		}
@@ -320,7 +341,8 @@ void idRenderModelOverlay::AddOverlaySurfacesToModel( idRenderModel *baseModel )
 			// if the surface ids no longer match
 			if ( !baseSurf || baseSurf->id != surf->surfaceId ) {
 				// find the surface with the correct id
-				if ( staticModel->FindSurfaceWithId( surf->surfaceId, surf->surfaceNum ) ) {
+				if ( staticModel->FindSurfaceWithId(
+						 surf->surfaceId, surf->surfaceNum ) ) {
 					baseSurf = staticModel->Surface( surf->surfaceNum );
 				} else {
 					// the surface with this id no longer exists
@@ -345,14 +367,20 @@ void idRenderModelOverlay::AddOverlaySurfacesToModel( idRenderModel *baseModel )
 				newTri->verts[numVerts].st[1] = overlayVert->st[1];
 
 				if ( overlayVert->vertexNum >= baseSurf->geometry->numVerts ) {
-					// This can happen when playing a demofile and a model has been changed since it was recorded, so just issue a warning and go on.
-					common->Warning( "idRenderModelOverlay::AddOverlaySurfacesToModel: overlay vertex out of range.  Model has probably changed since generating the overlay." );
+					// This can happen when playing a demofile and a model has
+					// been changed since it was recorded, so just issue a
+					// warning and go on.
+					common->Warning(
+						"idRenderModelOverlay::AddOverlaySurfacesToModel: "
+						"overlay vertex out of range.  Model has probably "
+						"changed since generating the overlay." );
 					FreeSurface( surf );
 					materials[k]->surfaces.RemoveIndex( i );
 					staticModel->DeleteSurfaceWithId( newSurf->id );
 					return;
 				}
-				newTri->verts[numVerts].xyz = baseSurf->geometry->verts[overlayVert->vertexNum].xyz;
+				newTri->verts[numVerts].xyz =
+					baseSurf->geometry->verts[overlayVert->vertexNum].xyz;
 				numVerts++;
 			}
 		}
@@ -361,7 +389,8 @@ void idRenderModelOverlay::AddOverlaySurfacesToModel( idRenderModel *baseModel )
 		newTri->numIndexes = numIndexes;
 		R_BoundTriSurf( newTri );
 
-		staticModel->overlaysAdded++;	// so we don't create an overlay on an overlay surface
+		// so we don't create an overlay on an overlay surface
+		staticModel->overlaysAdded++;
 	}
 }
 
@@ -370,11 +399,12 @@ void idRenderModelOverlay::AddOverlaySurfacesToModel( idRenderModel *baseModel )
 idRenderModelOverlay::RemoveOverlaySurfacesFromModel
 ====================
 */
-void idRenderModelOverlay::RemoveOverlaySurfacesFromModel( idRenderModel *baseModel ) {
+void idRenderModelOverlay::RemoveOverlaySurfacesFromModel(
+	idRenderModel *baseModel ) {
 	idRenderModelStatic *staticModel;
 
-	assert( dynamic_cast<idRenderModelStatic *>(baseModel) != NULL );
-	staticModel = static_cast<idRenderModelStatic *>(baseModel);
+	assert( dynamic_cast<idRenderModelStatic *>( baseModel ) != NULL );
+	staticModel = static_cast<idRenderModelStatic *>( baseModel );
 
 	staticModel->DeleteSurfacesWithNegativeId();
 	staticModel->overlaysAdded = 0;

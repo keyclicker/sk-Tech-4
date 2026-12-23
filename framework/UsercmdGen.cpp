@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -48,22 +54,15 @@ void usercmd_t::ByteSwap( void ) {
 usercmd_t::operator==
 ================
 */
-bool usercmd_t::operator==( const usercmd_t &rhs ) const { 
-	return ( buttons == rhs.buttons &&
-			forwardmove == rhs.forwardmove &&
-			rightmove == rhs.rightmove &&
-			upmove == rhs.upmove &&
-			angles[0] == rhs.angles[0] &&
-			angles[1] == rhs.angles[1] &&
-			angles[2] == rhs.angles[2] &&
-			impulse == rhs.impulse &&
-			flags == rhs.flags &&
-			mx == rhs.mx &&
-			my == rhs.my );
+bool usercmd_t::operator==( const usercmd_t &rhs ) const {
+	return ( buttons == rhs.buttons && forwardmove == rhs.forwardmove
+		&& rightmove == rhs.rightmove && upmove == rhs.upmove
+		&& angles[0] == rhs.angles[0] && angles[1] == rhs.angles[1]
+		&& angles[2] == rhs.angles[2] && impulse == rhs.impulse
+		&& flags == rhs.flags && mx == rhs.mx && my == rhs.my );
 }
 
-
-const int KEY_MOVESPEED	= 127;
+const int KEY_MOVESPEED = 127;
 
 typedef enum {
 	UB_NONE,
@@ -164,114 +163,114 @@ typedef enum {
 } usercmdButton_t;
 
 typedef struct {
-	const char *string;
-	usercmdButton_t	button;
+	const char     *string;
+	usercmdButton_t button;
 } userCmdString_t;
 
-userCmdString_t	userCmdStrings[] = {
-	{ "_moveUp",		UB_UP },
-	{ "_moveDown",		UB_DOWN },
-	{ "_left",			UB_LEFT },
-	{ "_right",			UB_RIGHT },
-	{ "_forward",		UB_FORWARD },
-	{ "_back",			UB_BACK },
-	{ "_lookUp",		UB_LOOKUP },
-	{ "_lookDown",		UB_LOOKDOWN },
-	{ "_strafe",		UB_STRAFE },
-	{ "_moveLeft",		UB_MOVELEFT },
-	{ "_moveRight",		UB_MOVERIGHT },
+userCmdString_t userCmdStrings[] = {
+	{ "_moveUp", UB_UP },
+	{ "_moveDown", UB_DOWN },
+	{ "_left", UB_LEFT },
+	{ "_right", UB_RIGHT },
+	{ "_forward", UB_FORWARD },
+	{ "_back", UB_BACK },
+	{ "_lookUp", UB_LOOKUP },
+	{ "_lookDown", UB_LOOKDOWN },
+	{ "_strafe", UB_STRAFE },
+	{ "_moveLeft", UB_MOVELEFT },
+	{ "_moveRight", UB_MOVERIGHT },
 
-	{ "_attack",		UB_ATTACK },
-	{ "_speed",			UB_SPEED },
-	{ "_zoom",			UB_ZOOM },
-	{ "_showScores",	UB_SHOWSCORES },
-	{ "_mlook",			UB_MLOOK },
+	{ "_attack", UB_ATTACK },
+	{ "_speed", UB_SPEED },
+	{ "_zoom", UB_ZOOM },
+	{ "_showScores", UB_SHOWSCORES },
+	{ "_mlook", UB_MLOOK },
 
-	{ "_button0",		UB_BUTTON0 },
-	{ "_button1",		UB_BUTTON1 },
-	{ "_button2",		UB_BUTTON2 },
-	{ "_button3",		UB_BUTTON3 },
-	{ "_button4",		UB_BUTTON4 },
-	{ "_button5",		UB_BUTTON5 },
-	{ "_button6",		UB_BUTTON6 },
-	{ "_button7",		UB_BUTTON7 },
+	{ "_button0", UB_BUTTON0 },
+	{ "_button1", UB_BUTTON1 },
+	{ "_button2", UB_BUTTON2 },
+	{ "_button3", UB_BUTTON3 },
+	{ "_button4", UB_BUTTON4 },
+	{ "_button5", UB_BUTTON5 },
+	{ "_button6", UB_BUTTON6 },
+	{ "_button7", UB_BUTTON7 },
 
-	{ "_impulse0",		UB_IMPULSE0 },
-	{ "_impulse1",		UB_IMPULSE1 },
-	{ "_impulse2",		UB_IMPULSE2 },
-	{ "_impulse3",		UB_IMPULSE3 },
-	{ "_impulse4",		UB_IMPULSE4 },
-	{ "_impulse5",		UB_IMPULSE5 },
-	{ "_impulse6",		UB_IMPULSE6 },
-	{ "_impulse7",		UB_IMPULSE7 },
-	{ "_impulse8",		UB_IMPULSE8 },
-	{ "_impulse9",		UB_IMPULSE9 },
-	{ "_impulse10",		UB_IMPULSE10 },
-	{ "_impulse11",		UB_IMPULSE11 },
-	{ "_impulse12",		UB_IMPULSE12 },
-	{ "_impulse13",		UB_IMPULSE13 },
-	{ "_impulse14",		UB_IMPULSE14 },
-	{ "_impulse15",		UB_IMPULSE15 },
-	{ "_impulse16",		UB_IMPULSE16 },
-	{ "_impulse17",		UB_IMPULSE17 },
-	{ "_impulse18",		UB_IMPULSE18 },
-	{ "_impulse19",		UB_IMPULSE19 },
-	{ "_impulse20",		UB_IMPULSE20 },
-	{ "_impulse21",		UB_IMPULSE21 },
-	{ "_impulse22",		UB_IMPULSE22 },
-	{ "_impulse23",		UB_IMPULSE23 },
-	{ "_impulse24",		UB_IMPULSE24 },
-	{ "_impulse25",		UB_IMPULSE25 },
-	{ "_impulse26",		UB_IMPULSE26 },
-	{ "_impulse27",		UB_IMPULSE27 },
-	{ "_impulse28",		UB_IMPULSE28 },
-	{ "_impulse29",		UB_IMPULSE29 },
-	{ "_impulse30",		UB_IMPULSE30 },
-	{ "_impulse31",		UB_IMPULSE31 },
-	{ "_impulse32",		UB_IMPULSE32 },
-	{ "_impulse33",		UB_IMPULSE33 },
-	{ "_impulse34",		UB_IMPULSE34 },
-	{ "_impulse35",		UB_IMPULSE35 },
-	{ "_impulse36",		UB_IMPULSE36 },
-	{ "_impulse37",		UB_IMPULSE37 },
-	{ "_impulse38",		UB_IMPULSE38 },
-	{ "_impulse39",		UB_IMPULSE39 },
-	{ "_impulse40",		UB_IMPULSE40 },
-	{ "_impulse41",		UB_IMPULSE41 },
-	{ "_impulse42",		UB_IMPULSE42 },
-	{ "_impulse43",		UB_IMPULSE43 },
-	{ "_impulse44",		UB_IMPULSE44 },
-	{ "_impulse45",		UB_IMPULSE45 },
-	{ "_impulse46",		UB_IMPULSE46 },
-	{ "_impulse47",		UB_IMPULSE47 },
-	{ "_impulse48",		UB_IMPULSE48 },
-	{ "_impulse49",		UB_IMPULSE49 },
-	{ "_impulse50",		UB_IMPULSE50 },
-	{ "_impulse51",		UB_IMPULSE51 },
-	{ "_impulse52",		UB_IMPULSE52 },
-	{ "_impulse53",		UB_IMPULSE53 },
-	{ "_impulse54",		UB_IMPULSE54 },
-	{ "_impulse55",		UB_IMPULSE55 },
-	{ "_impulse56",		UB_IMPULSE56 },
-	{ "_impulse57",		UB_IMPULSE57 },
-	{ "_impulse58",		UB_IMPULSE58 },
-	{ "_impulse59",		UB_IMPULSE59 },
-	{ "_impulse60",		UB_IMPULSE60 },
-	{ "_impulse61",		UB_IMPULSE61 },
-	{ "_impulse62",		UB_IMPULSE62 },
-	{ "_impulse63",		UB_IMPULSE63 },
+	{ "_impulse0", UB_IMPULSE0 },
+	{ "_impulse1", UB_IMPULSE1 },
+	{ "_impulse2", UB_IMPULSE2 },
+	{ "_impulse3", UB_IMPULSE3 },
+	{ "_impulse4", UB_IMPULSE4 },
+	{ "_impulse5", UB_IMPULSE5 },
+	{ "_impulse6", UB_IMPULSE6 },
+	{ "_impulse7", UB_IMPULSE7 },
+	{ "_impulse8", UB_IMPULSE8 },
+	{ "_impulse9", UB_IMPULSE9 },
+	{ "_impulse10", UB_IMPULSE10 },
+	{ "_impulse11", UB_IMPULSE11 },
+	{ "_impulse12", UB_IMPULSE12 },
+	{ "_impulse13", UB_IMPULSE13 },
+	{ "_impulse14", UB_IMPULSE14 },
+	{ "_impulse15", UB_IMPULSE15 },
+	{ "_impulse16", UB_IMPULSE16 },
+	{ "_impulse17", UB_IMPULSE17 },
+	{ "_impulse18", UB_IMPULSE18 },
+	{ "_impulse19", UB_IMPULSE19 },
+	{ "_impulse20", UB_IMPULSE20 },
+	{ "_impulse21", UB_IMPULSE21 },
+	{ "_impulse22", UB_IMPULSE22 },
+	{ "_impulse23", UB_IMPULSE23 },
+	{ "_impulse24", UB_IMPULSE24 },
+	{ "_impulse25", UB_IMPULSE25 },
+	{ "_impulse26", UB_IMPULSE26 },
+	{ "_impulse27", UB_IMPULSE27 },
+	{ "_impulse28", UB_IMPULSE28 },
+	{ "_impulse29", UB_IMPULSE29 },
+	{ "_impulse30", UB_IMPULSE30 },
+	{ "_impulse31", UB_IMPULSE31 },
+	{ "_impulse32", UB_IMPULSE32 },
+	{ "_impulse33", UB_IMPULSE33 },
+	{ "_impulse34", UB_IMPULSE34 },
+	{ "_impulse35", UB_IMPULSE35 },
+	{ "_impulse36", UB_IMPULSE36 },
+	{ "_impulse37", UB_IMPULSE37 },
+	{ "_impulse38", UB_IMPULSE38 },
+	{ "_impulse39", UB_IMPULSE39 },
+	{ "_impulse40", UB_IMPULSE40 },
+	{ "_impulse41", UB_IMPULSE41 },
+	{ "_impulse42", UB_IMPULSE42 },
+	{ "_impulse43", UB_IMPULSE43 },
+	{ "_impulse44", UB_IMPULSE44 },
+	{ "_impulse45", UB_IMPULSE45 },
+	{ "_impulse46", UB_IMPULSE46 },
+	{ "_impulse47", UB_IMPULSE47 },
+	{ "_impulse48", UB_IMPULSE48 },
+	{ "_impulse49", UB_IMPULSE49 },
+	{ "_impulse50", UB_IMPULSE50 },
+	{ "_impulse51", UB_IMPULSE51 },
+	{ "_impulse52", UB_IMPULSE52 },
+	{ "_impulse53", UB_IMPULSE53 },
+	{ "_impulse54", UB_IMPULSE54 },
+	{ "_impulse55", UB_IMPULSE55 },
+	{ "_impulse56", UB_IMPULSE56 },
+	{ "_impulse57", UB_IMPULSE57 },
+	{ "_impulse58", UB_IMPULSE58 },
+	{ "_impulse59", UB_IMPULSE59 },
+	{ "_impulse60", UB_IMPULSE60 },
+	{ "_impulse61", UB_IMPULSE61 },
+	{ "_impulse62", UB_IMPULSE62 },
+	{ "_impulse63", UB_IMPULSE63 },
 
-	{ NULL,				UB_NONE },
+	{ NULL, UB_NONE },
 };
 
- class buttonState_t {
- public:
-	int		on;
-	bool	held;
+class buttonState_t {
+public:
+	int  on;
+	bool held;
 
-			buttonState_t() { Clear(); };
-	void	Clear( void );
-	void	SetKeyState( int keystate, bool toggle );
+	buttonState_t() { Clear(); };
+	void Clear( void );
+	void SetKeyState( int keystate, bool toggle );
 };
 
 /*
@@ -301,122 +300,150 @@ void buttonState_t::SetKeyState( int keystate, bool toggle ) {
 	}
 }
 
-
-const int NUM_USER_COMMANDS = sizeof(userCmdStrings) / sizeof(userCmdString_t);
+const int NUM_USER_COMMANDS =
+	sizeof( userCmdStrings ) / sizeof( userCmdString_t );
 
 const int MAX_CHAT_BUFFER = 127;
 
 class idUsercmdGenLocal : public idUsercmdGen {
 public:
-					idUsercmdGenLocal( void );
-	
-	void			Init( void );
+	idUsercmdGenLocal( void );
 
-	void			InitForNewMap( void );
+	void Init( void );
 
-	void			Shutdown( void );
+	void InitForNewMap( void );
 
-	void			Clear( void );
+	void Shutdown( void );
 
-	void			ClearAngles( void );
+	void Clear( void );
 
-	usercmd_t		TicCmd( int ticNumber );
+	void ClearAngles( void );
 
-	void			InhibitUsercmd( inhibit_t subsystem, bool inhibit );
+	usercmd_t TicCmd( int ticNumber );
 
-	void			UsercmdInterrupt( void );
+	void InhibitUsercmd( inhibit_t subsystem, bool inhibit );
 
-	int				CommandStringUsercmdData( const char *cmdString );
+	void UsercmdInterrupt( void );
 
-	int				GetNumUserCommands( void );
+	int CommandStringUsercmdData( const char *cmdString );
 
-	const char *	GetUserCommandName( int index );
+	int GetNumUserCommands( void );
 
-	void			MouseState( int *x, int *y, int *button, bool *down );
+	const char *GetUserCommandName( int index );
 
-	int				ButtonState( int key );
-	int				KeyState( int key );
+	void MouseState( int *x, int *y, int *button, bool *down );
 
-	usercmd_t		GetDirectUsercmd( void );
+	int ButtonState( int key );
+	int KeyState( int key );
+
+	usercmd_t GetDirectUsercmd( void );
 
 private:
-	void			MakeCurrent( void );
-	void			InitCurrent( void );
+	void MakeCurrent( void );
+	void InitCurrent( void );
 
-	bool			Inhibited( void );
-	void			AdjustAngles( void );
-	void			KeyMove( void );
-	void			JoystickMove( void );
-	void			MouseMove( void );
-	void			CmdButtons( void );
+	bool Inhibited( void );
+	void AdjustAngles( void );
+	void KeyMove( void );
+	void JoystickMove( void );
+	void MouseMove( void );
+	void CmdButtons( void );
 
-	void			Mouse( void );
-	void			Keyboard( void );
-	void			Joystick( void );
+	void Mouse( void );
+	void Keyboard( void );
+	void Joystick( void );
 
-	void			Key( int keyNum, bool down );
+	void Key( int keyNum, bool down );
 
-	idVec3			viewangles;
-	int				flags;
-	int				impulse;
+	idVec3 viewangles;
+	int    flags;
+	int    impulse;
 
-	buttonState_t	toggled_crouch;
-	buttonState_t	toggled_run;
-	buttonState_t	toggled_zoom;
+	buttonState_t toggled_crouch;
+	buttonState_t toggled_run;
+	buttonState_t toggled_zoom;
 
-	int				buttonState[UB_MAX_BUTTONS];
-	bool			keyState[K_LAST_KEY];
+	int  buttonState[UB_MAX_BUTTONS];
+	bool keyState[K_LAST_KEY];
 
-	int				inhibitCommands;	// true when in console or menu locally
-	int				lastCommandTime;
+	int inhibitCommands; // true when in console or menu locally
+	int lastCommandTime;
 
-	bool			initialized;
+	bool initialized;
 
-	usercmd_t		cmd;		// the current cmd being built
-	usercmd_t		buffered[MAX_BUFFERED_USERCMD];
+	usercmd_t cmd; // the current cmd being built
+	usercmd_t buffered[MAX_BUFFERED_USERCMD];
 
-	int				continuousMouseX, continuousMouseY;	// for gui event generatioin, never zerod
-	int				mouseButton;						// for gui event generatioin
-	bool			mouseDown;
+	int continuousMouseX,
+		continuousMouseY; // for gui event generatioin, never zerod
+	int  mouseButton;     // for gui event generatioin
+	bool mouseDown;
 
-	int				mouseDx, mouseDy;	// added to by mouse events
-	int				joystickAxis[MAX_JOYSTICK_AXIS];	// set by joystick events
+	int mouseDx, mouseDy;                // added to by mouse events
+	int joystickAxis[MAX_JOYSTICK_AXIS]; // set by joystick events
 
-	static idCVar	in_yawSpeed;
-	static idCVar	in_pitchSpeed;
-	static idCVar	in_angleSpeedKey;
-	static idCVar	in_freeLook;
-	static idCVar	in_alwaysRun;
-	static idCVar	in_toggleRun;
-	static idCVar	in_toggleCrouch;
-	static idCVar	in_toggleZoom;
-	static idCVar	sensitivity;
-	static idCVar	m_pitch;
-	static idCVar	m_yaw;
-	static idCVar	m_strafeScale;
-	static idCVar	m_smooth;
-	static idCVar	m_strafeSmooth;
-	static idCVar	m_showMouseRate;
+	static idCVar in_yawSpeed;
+	static idCVar in_pitchSpeed;
+	static idCVar in_angleSpeedKey;
+	static idCVar in_freeLook;
+	static idCVar in_alwaysRun;
+	static idCVar in_toggleRun;
+	static idCVar in_toggleCrouch;
+	static idCVar in_toggleZoom;
+	static idCVar sensitivity;
+	static idCVar m_pitch;
+	static idCVar m_yaw;
+	static idCVar m_strafeScale;
+	static idCVar m_smooth;
+	static idCVar m_strafeSmooth;
+	static idCVar m_showMouseRate;
 };
 
-idCVar idUsercmdGenLocal::in_yawSpeed( "in_yawspeed", "140", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "yaw change speed when holding down _left or _right button" );
-idCVar idUsercmdGenLocal::in_pitchSpeed( "in_pitchspeed", "140", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "pitch change speed when holding down look _lookUp or _lookDown button" );
-idCVar idUsercmdGenLocal::in_angleSpeedKey( "in_anglespeedkey", "1.5", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "angle change scale when holding down _speed button" );
-idCVar idUsercmdGenLocal::in_freeLook( "in_freeLook", "1", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL, "look around with mouse (reverse _mlook button)" );
-idCVar idUsercmdGenLocal::in_alwaysRun( "in_alwaysRun", "0", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL, "always run (reverse _speed button) - only in MP" );
-idCVar idUsercmdGenLocal::in_toggleRun( "in_toggleRun", "0", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL, "pressing _speed button toggles run on/off - only in MP" );
-idCVar idUsercmdGenLocal::in_toggleCrouch( "in_toggleCrouch", "0", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL, "pressing _movedown button toggles player crouching/standing" );
-idCVar idUsercmdGenLocal::in_toggleZoom( "in_toggleZoom", "0", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL, "pressing _zoom button toggles zoom on/off" );
-idCVar idUsercmdGenLocal::sensitivity( "sensitivity", "5", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "mouse view sensitivity" );
-idCVar idUsercmdGenLocal::m_pitch( "m_pitch", "0.022", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "mouse pitch scale" );
-idCVar idUsercmdGenLocal::m_yaw( "m_yaw", "0.022", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "mouse yaw scale" );
-idCVar idUsercmdGenLocal::m_strafeScale( "m_strafeScale", "6.25", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "mouse strafe movement scale" );
-idCVar idUsercmdGenLocal::m_smooth( "m_smooth", "1", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_INTEGER, "number of samples blended for mouse viewing", 1, 8, idCmdSystem::ArgCompletion_Integer<1,8> );
-idCVar idUsercmdGenLocal::m_strafeSmooth( "m_strafeSmooth", "4", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_INTEGER, "number of samples blended for mouse moving", 1, 8, idCmdSystem::ArgCompletion_Integer<1,8> );
-idCVar idUsercmdGenLocal::m_showMouseRate( "m_showMouseRate", "0", CVAR_SYSTEM | CVAR_BOOL, "shows mouse movement" );
+idCVar idUsercmdGenLocal::in_yawSpeed( "in_yawspeed", "140",
+	CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT,
+	"yaw change speed when holding down _left or _right button" );
+idCVar idUsercmdGenLocal::in_pitchSpeed( "in_pitchspeed", "140",
+	CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT,
+	"pitch change speed when holding down look _lookUp or _lookDown button" );
+idCVar idUsercmdGenLocal::in_angleSpeedKey( "in_anglespeedkey", "1.5",
+	CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT,
+	"angle change scale when holding down _speed button" );
+idCVar idUsercmdGenLocal::in_freeLook( "in_freeLook", "1",
+	CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL,
+	"look around with mouse (reverse _mlook button)" );
+idCVar idUsercmdGenLocal::in_alwaysRun( "in_alwaysRun", "0",
+	CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL,
+	"always run (reverse _speed button) - only in MP" );
+idCVar idUsercmdGenLocal::in_toggleRun( "in_toggleRun", "0",
+	CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL,
+	"pressing _speed button toggles run on/off - only in MP" );
+idCVar idUsercmdGenLocal::in_toggleCrouch( "in_toggleCrouch", "0",
+	CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL,
+	"pressing _movedown button toggles player crouching/standing" );
+idCVar idUsercmdGenLocal::in_toggleZoom( "in_toggleZoom", "0",
+	CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_BOOL,
+	"pressing _zoom button toggles zoom on/off" );
+idCVar idUsercmdGenLocal::sensitivity( "sensitivity", "5",
+	CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "mouse view sensitivity" );
+idCVar idUsercmdGenLocal::m_pitch( "m_pitch", "0.022",
+	CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "mouse pitch scale" );
+idCVar idUsercmdGenLocal::m_yaw( "m_yaw", "0.022",
+	CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "mouse yaw scale" );
+idCVar idUsercmdGenLocal::m_strafeScale( "m_strafeScale", "6.25",
+	CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_FLOAT, "mouse strafe movement scale" );
+idCVar idUsercmdGenLocal::m_smooth( "m_smooth", "1",
+	CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_INTEGER,
+	"number of samples blended for mouse viewing", 1, 8,
+	idCmdSystem::ArgCompletion_Integer<1, 8> );
+idCVar idUsercmdGenLocal::m_strafeSmooth( "m_strafeSmooth", "4",
+	CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_INTEGER,
+	"number of samples blended for mouse moving", 1, 8,
+	idCmdSystem::ArgCompletion_Integer<1, 8> );
+idCVar idUsercmdGenLocal::m_showMouseRate(
+	"m_showMouseRate", "0", CVAR_SYSTEM | CVAR_BOOL, "shows mouse movement" );
 
 static idUsercmdGenLocal localUsercmdGen;
-idUsercmdGen	*usercmdGen = &localUsercmdGen;
+idUsercmdGen            *usercmdGen = &localUsercmdGen;
 
 /*
 ================
@@ -459,8 +486,8 @@ idUsercmdGenLocal::ButtonState
 Returns (the fraction of the frame) that the key was down
 ===============
 */
-int	idUsercmdGenLocal::ButtonState( int key ) {
-	if ( key<0 || key>=UB_MAX_BUTTONS ) {
+int idUsercmdGenLocal::ButtonState( int key ) {
+	if ( key < 0 || key >= UB_MAX_BUTTONS ) {
 		return -1;
 	}
 	return ( buttonState[key] > 0 ) ? 1 : 0;
@@ -474,16 +501,14 @@ Returns (the fraction of the frame) that the key was down
 bk20060111
 ===============
 */
-int	idUsercmdGenLocal::KeyState( int key ) {
-	if ( key<0 || key>=K_LAST_KEY ) {
+int idUsercmdGenLocal::KeyState( int key ) {
+	if ( key < 0 || key >= K_LAST_KEY ) {
 		return -1;
 	}
 	return ( keyState[key] ) ? 1 : 0;
 }
 
-
 //=====================================================================
-
 
 /*
 ================
@@ -500,7 +525,7 @@ idUsercmdGenLocal::GetNumUserCommands
 ================
 */
 const char *idUsercmdGenLocal::GetUserCommandName( int index ) {
-	if (index >= 0 && index < NUM_USER_COMMANDS) {
+	if ( index >= 0 && index < NUM_USER_COMMANDS ) {
 		return userCmdStrings[index].string;
 	}
 	return "";
@@ -514,7 +539,7 @@ is user cmd generation inhibited
 ================
 */
 bool idUsercmdGenLocal::Inhibited( void ) {
-	return ( inhibitCommands != 0);
+	return ( inhibitCommands != 0 );
 }
 
 /*
@@ -525,21 +550,26 @@ Moves the local angle positions
 ================
 */
 void idUsercmdGenLocal::AdjustAngles( void ) {
-	float	speed;
-	
-	if ( toggled_run.on ^ ( in_alwaysRun.GetBool() && idAsyncNetwork::IsActive() ) ) {
+	float speed;
+
+	if ( toggled_run.on
+		^ ( in_alwaysRun.GetBool() && idAsyncNetwork::IsActive() ) ) {
 		speed = idMath::M_MS2SEC * USERCMD_MSEC * in_angleSpeedKey.GetFloat();
 	} else {
 		speed = idMath::M_MS2SEC * USERCMD_MSEC;
 	}
 
 	if ( !ButtonState( UB_STRAFE ) ) {
-		viewangles[YAW] -= speed * in_yawSpeed.GetFloat() * ButtonState( UB_RIGHT );
-		viewangles[YAW] += speed * in_yawSpeed.GetFloat() * ButtonState( UB_LEFT );
+		viewangles[YAW] -=
+			speed * in_yawSpeed.GetFloat() * ButtonState( UB_RIGHT );
+		viewangles[YAW] +=
+			speed * in_yawSpeed.GetFloat() * ButtonState( UB_LEFT );
 	}
 
-	viewangles[PITCH] -= speed * in_pitchSpeed.GetFloat() * ButtonState( UB_LOOKUP );
-	viewangles[PITCH] += speed * in_pitchSpeed.GetFloat() * ButtonState( UB_LOOKDOWN );
+	viewangles[PITCH] -=
+		speed * in_pitchSpeed.GetFloat() * ButtonState( UB_LOOKUP );
+	viewangles[PITCH] +=
+		speed * in_pitchSpeed.GetFloat() * ButtonState( UB_LOOKDOWN );
 }
 
 /*
@@ -550,7 +580,7 @@ Sets the usercmd_t based on key states
 ================
 */
 void idUsercmdGenLocal::KeyMove( void ) {
-	int		forward, side, up;
+	int forward, side, up;
 
 	forward = 0;
 	side = 0;
@@ -580,14 +610,14 @@ idUsercmdGenLocal::MouseMove
 =================
 */
 void idUsercmdGenLocal::MouseMove( void ) {
-	float		mx, my, strafeMx, strafeMy;
-	static int	history[8][2];
-	static int	historyCounter;
-	int			i;
+	float      mx, my, strafeMx, strafeMy;
+	static int history[8][2];
+	static int historyCounter;
+	int        i;
 
-	history[historyCounter&7][0] = mouseDx;
-	history[historyCounter&7][1] = mouseDy;
-	
+	history[historyCounter & 7][0] = mouseDx;
+	history[historyCounter & 7][1] = mouseDy;
+
 	// allow mouse movement to be smoothed together
 	int smooth = m_smooth.GetInteger();
 	if ( smooth < 1 ) {
@@ -598,9 +628,9 @@ void idUsercmdGenLocal::MouseMove( void ) {
 	}
 	mx = 0;
 	my = 0;
-	for ( i = 0 ; i < smooth ; i++ ) {
-		mx += history[ ( historyCounter - i + 8 ) & 7 ][0];
-		my += history[ ( historyCounter - i + 8 ) & 7 ][1];
+	for ( i = 0; i < smooth; i++ ) {
+		mx += history[( historyCounter - i + 8 ) & 7][0];
+		my += history[( historyCounter - i + 8 ) & 7][1];
 	}
 	mx /= smooth;
 	my /= smooth;
@@ -615,9 +645,9 @@ void idUsercmdGenLocal::MouseMove( void ) {
 	}
 	strafeMx = 0;
 	strafeMy = 0;
-	for ( i = 0 ; i < smooth ; i++ ) {
-		strafeMx += history[ ( historyCounter - i + 8 ) & 7 ][0];
-		strafeMy += history[ ( historyCounter - i + 8 ) & 7 ][1];
+	for ( i = 0; i < smooth; i++ ) {
+		strafeMx += history[( historyCounter - i + 8 ) & 7][0];
+		strafeMy += history[( historyCounter - i + 8 ) & 7][1];
 	}
 	strafeMx /= smooth;
 	strafeMy /= smooth;
@@ -625,7 +655,8 @@ void idUsercmdGenLocal::MouseMove( void ) {
 	historyCounter++;
 
 	if ( idMath::Fabs( mx ) > 1000 || idMath::Fabs( my ) > 1000 ) {
-		Sys_DebugPrintf( "idUsercmdGenLocal::MouseMove: Ignoring ridiculous mouse delta.\n" );
+		Sys_DebugPrintf( "idUsercmdGenLocal::MouseMove: Ignoring ridiculous "
+						 "mouse delta.\n" );
 		mx = my = 0;
 	}
 
@@ -633,7 +664,8 @@ void idUsercmdGenLocal::MouseMove( void ) {
 	my *= sensitivity.GetFloat();
 
 	if ( m_showMouseRate.GetBool() ) {
-		Sys_DebugPrintf( "[%3i %3i  = %5.1f %5.1f = %5.1f %5.1f] ", mouseDx, mouseDy, mx, my, strafeMx, strafeMy );
+		Sys_DebugPrintf( "[%3i %3i  = %5.1f %5.1f = %5.1f %5.1f] ", mouseDx,
+			mouseDy, mx, my, strafeMx, strafeMy );
 	}
 
 	mouseDx = 0;
@@ -658,13 +690,14 @@ void idUsercmdGenLocal::MouseMove( void ) {
 	if ( !ButtonState( UB_STRAFE ) ) {
 		viewangles[YAW] -= m_yaw.GetFloat() * mx;
 	} else {
-		cmd.rightmove = idMath::ClampChar( (int)(cmd.rightmove + strafeMx) );
+		cmd.rightmove = idMath::ClampChar( (int)( cmd.rightmove + strafeMx ) );
 	}
 
 	if ( !ButtonState( UB_STRAFE ) && ( cmd.buttons & BUTTON_MLOOK ) ) {
 		viewangles[PITCH] += m_pitch.GetFloat() * my;
 	} else {
-		cmd.forwardmove = idMath::ClampChar( (int)(cmd.forwardmove - strafeMy) );
+		cmd.forwardmove =
+			idMath::ClampChar( (int)( cmd.forwardmove - strafeMy ) );
 	}
 }
 
@@ -674,20 +707,26 @@ idUsercmdGenLocal::JoystickMove
 =================
 */
 void idUsercmdGenLocal::JoystickMove( void ) {
-	float	anglespeed;
+	float anglespeed;
 
-	if ( toggled_run.on ^ ( in_alwaysRun.GetBool() && idAsyncNetwork::IsActive() ) ) {
-		anglespeed = idMath::M_MS2SEC * USERCMD_MSEC * in_angleSpeedKey.GetFloat();
+	if ( toggled_run.on
+		^ ( in_alwaysRun.GetBool() && idAsyncNetwork::IsActive() ) ) {
+		anglespeed =
+			idMath::M_MS2SEC * USERCMD_MSEC * in_angleSpeedKey.GetFloat();
 	} else {
 		anglespeed = idMath::M_MS2SEC * USERCMD_MSEC;
 	}
 
 	if ( !ButtonState( UB_STRAFE ) ) {
-		viewangles[YAW] += anglespeed * in_yawSpeed.GetFloat() * joystickAxis[AXIS_SIDE];
-		viewangles[PITCH] += anglespeed * in_pitchSpeed.GetFloat() * joystickAxis[AXIS_FORWARD];
+		viewangles[YAW] +=
+			anglespeed * in_yawSpeed.GetFloat() * joystickAxis[AXIS_SIDE];
+		viewangles[PITCH] +=
+			anglespeed * in_pitchSpeed.GetFloat() * joystickAxis[AXIS_FORWARD];
 	} else {
-		cmd.rightmove = idMath::ClampChar( cmd.rightmove + joystickAxis[AXIS_SIDE] );
-		cmd.forwardmove = idMath::ClampChar( cmd.forwardmove + joystickAxis[AXIS_FORWARD] );
+		cmd.rightmove =
+			idMath::ClampChar( cmd.rightmove + joystickAxis[AXIS_SIDE] );
+		cmd.forwardmove =
+			idMath::ClampChar( cmd.forwardmove + joystickAxis[AXIS_FORWARD] );
 	}
 
 	cmd.upmove = idMath::ClampChar( cmd.upmove + joystickAxis[AXIS_UP] );
@@ -699,12 +738,12 @@ idUsercmdGenLocal::CmdButtons
 ==============
 */
 void idUsercmdGenLocal::CmdButtons( void ) {
-	int		i;
+	int i;
 
 	cmd.buttons = 0;
 
 	// figure button bits
-	for (i = 0 ; i <= 7 ; i++) {
+	for ( i = 0; i <= 7; i++ ) {
 		if ( ButtonState( (usercmdButton_t)( UB_BUTTON0 + i ) ) ) {
 			cmd.buttons |= 1 << i;
 		}
@@ -716,7 +755,8 @@ void idUsercmdGenLocal::CmdButtons( void ) {
 	}
 
 	// check the run button
-	if ( toggled_run.on ^ ( in_alwaysRun.GetBool() && idAsyncNetwork::IsActive() ) ) {
+	if ( toggled_run.on
+		^ ( in_alwaysRun.GetBool() && idAsyncNetwork::IsActive() ) ) {
 		cmd.buttons |= BUTTON_RUN;
 	}
 
@@ -748,7 +788,9 @@ void idUsercmdGenLocal::InitCurrent( void ) {
 	memset( &cmd, 0, sizeof( cmd ) );
 	cmd.flags = flags;
 	cmd.impulse = impulse;
-	cmd.buttons |= ( in_alwaysRun.GetBool() && idAsyncNetwork::IsActive() ) ? BUTTON_RUN : 0;
+	cmd.buttons |= ( in_alwaysRun.GetBool() && idAsyncNetwork::IsActive() )
+		? BUTTON_RUN
+		: 0;
 	cmd.buttons |= in_freeLook.GetBool() ? BUTTON_MLOOK : 0;
 }
 
@@ -760,16 +802,19 @@ creates the current command for this frame
 ================
 */
 void idUsercmdGenLocal::MakeCurrent( void ) {
-	idVec3		oldAngles;
-	int		i;
+	idVec3 oldAngles;
+	int    i;
 
 	oldAngles = viewangles;
-	
+
 	if ( !Inhibited() ) {
 		// update toggled key states
-		toggled_crouch.SetKeyState( ButtonState( UB_DOWN ), in_toggleCrouch.GetBool() );
-		toggled_run.SetKeyState( ButtonState( UB_SPEED ), in_toggleRun.GetBool() && idAsyncNetwork::IsActive() );
-		toggled_zoom.SetKeyState( ButtonState( UB_ZOOM ), in_toggleZoom.GetBool() );
+		toggled_crouch.SetKeyState(
+			ButtonState( UB_DOWN ), in_toggleCrouch.GetBool() );
+		toggled_run.SetKeyState( ButtonState( UB_SPEED ),
+			in_toggleRun.GetBool() && idAsyncNetwork::IsActive() );
+		toggled_zoom.SetKeyState(
+			ButtonState( UB_ZOOM ), in_toggleZoom.GetBool() );
 
 		// keyboard angle adjustment
 		AdjustAngles();
@@ -791,7 +836,7 @@ void idUsercmdGenLocal::MakeCurrent( void ) {
 			viewangles[PITCH] = oldAngles[PITCH] + 90;
 		} else if ( oldAngles[PITCH] - viewangles[PITCH] > 90 ) {
 			viewangles[PITCH] = oldAngles[PITCH] - 90;
-		} 
+		}
 	} else {
 		mouseDx = 0;
 		mouseDy = 0;
@@ -806,11 +851,9 @@ void idUsercmdGenLocal::MakeCurrent( void ) {
 
 	flags = cmd.flags;
 	impulse = cmd.impulse;
-
 }
 
 //=====================================================================
-
 
 /*
 ================
@@ -819,8 +862,8 @@ idUsercmdGenLocal::CommandStringUsercmdData
 Returns the button if the command string is used by the async usercmd generator.
 ================
 */
-int	idUsercmdGenLocal::CommandStringUsercmdData( const char *cmdString ) {
-	for ( userCmdString_t *ucs = userCmdStrings ; ucs->string ; ucs++ ) {
+int idUsercmdGenLocal::CommandStringUsercmdData( const char *cmdString ) {
+	for ( userCmdString_t *ucs = userCmdStrings; ucs->string; ucs++ ) {
 		if ( idStr::Icmp( cmdString, ucs->string ) == 0 ) {
 			return ucs->button;
 		}
@@ -870,7 +913,7 @@ idUsercmdGenLocal::Clear
 ================
 */
 void idUsercmdGenLocal::Clear( void ) {
-	// clears all key states 
+	// clears all key states
 	memset( buttonState, 0, sizeof( buttonState ) );
 	memset( keyState, false, sizeof( keyState ) );
 
@@ -898,25 +941,24 @@ Returns a buffered usercmd
 ================
 */
 usercmd_t idUsercmdGenLocal::TicCmd( int ticNumber ) {
-
 	// the packetClient code can legally ask for com_ticNumber+1, because
 	// it is in the async code and com_ticNumber hasn't been updated yet,
 	// but all other code should never ask for anything > com_ticNumber
-	if ( ticNumber > com_ticNumber+1 ) {
+	if ( ticNumber > com_ticNumber + 1 ) {
 		common->Error( "idUsercmdGenLocal::TicCmd ticNumber > com_ticNumber" );
 	}
 
 	if ( ticNumber <= com_ticNumber - MAX_BUFFERED_USERCMD ) {
-		// this can happen when something in the game code hitches badly, allowing the
-		// async code to overflow the buffers
-		//common->Printf( "warning: idUsercmdGenLocal::TicCmd ticNumber <= com_ticNumber - MAX_BUFFERED_USERCMD\n" );
+		// this can happen when something in the game code hitches badly,
+		// allowing the async code to overflow the buffers
+		// common->Printf( "warning: idUsercmdGenLocal::TicCmd ticNumber <=
+		// com_ticNumber - MAX_BUFFERED_USERCMD\n" );
 	}
 
-	return buffered[ ticNumber & (MAX_BUFFERED_USERCMD-1) ];
+	return buffered[ticNumber & ( MAX_BUFFERED_USERCMD - 1 )];
 }
 
 //======================================================================
-
 
 /*
 ===================
@@ -926,30 +968,28 @@ Handles async mouse/keyboard button actions
 ===================
 */
 void idUsercmdGenLocal::Key( int keyNum, bool down ) {
-
 	// Sanity check, sometimes we get double message :(
-	if ( keyState[ keyNum ] == down ) {
+	if ( keyState[keyNum] == down ) {
 		return;
 	}
-	keyState[ keyNum ] = down;
+	keyState[keyNum] = down;
 
 	int action = idKeyInput::GetUsercmdAction( keyNum );
 
 	if ( down ) {
+		buttonState[action]++;
 
-		buttonState[ action ]++;
-
-		if ( !Inhibited()  ) {
+		if ( !Inhibited() ) {
 			if ( action >= UB_IMPULSE0 && action <= UB_IMPULSE61 ) {
 				cmd.impulse = action - UB_IMPULSE0;
 				cmd.flags ^= UCF_IMPULSE_SEQUENCE;
 			}
 		}
 	} else {
-		buttonState[ action ]--;
+		buttonState[action]--;
 		// we might have one held down across an app active transition
-		if ( buttonState[ action ] < 0 ) {
-			buttonState[ action ] = 0;
+		if ( buttonState[action] < 0 ) {
+			buttonState[action] = 0;
 		}
 	}
 }
@@ -966,9 +1006,9 @@ void idUsercmdGenLocal::Mouse( void ) {
 
 	if ( numEvents ) {
 		//
-	    // Study each of the buffer elements and process them.
+		// Study each of the buffer elements and process them.
 		//
-		for( i = 0; i < numEvents; i++ ) {
+		for ( i = 0; i < numEvents; i++ ) {
 			int action, value;
 			if ( Sys_ReturnMouseInputEvent( i, action, value ) ) {
 				if ( action >= M_ACTION1 && action <= M_ACTION8 ) {
@@ -988,7 +1028,7 @@ void idUsercmdGenLocal::Mouse( void ) {
 						case M_DELTAZ:
 							int key = value < 0 ? K_MWHEELDOWN : K_MWHEELUP;
 							value = abs( value );
-							while( value-- > 0 ) {
+							while ( value-- > 0 ) {
 								Key( key, true );
 								Key( key, false );
 								mouseButton = key;
@@ -1010,18 +1050,17 @@ idUsercmdGenLocal::Keyboard
 ===============
 */
 void idUsercmdGenLocal::Keyboard( void ) {
-
 	int numEvents = Sys_PollKeyboardInputEvents();
 
 	if ( numEvents ) {
 		//
-	    // Study each of the buffer elements and process them.
+		// Study each of the buffer elements and process them.
 		//
-		int key;
+		int  key;
 		bool state;
-		for( int i = 0; i < numEvents; i++ ) {
-			if (Sys_ReturnKeyboardInputEvent( i, key, state )) {
-				Key ( key, state );
+		for ( int i = 0; i < numEvents; i++ ) {
+			if ( Sys_ReturnKeyboardInputEvent( i, key, state ) ) {
+				Key( key, state );
 			}
 		}
 	}
@@ -1067,9 +1106,9 @@ void idUsercmdGenLocal::UsercmdInterrupt( void ) {
 	MakeCurrent();
 
 	// save a number for debugging cmdDemos and networking
-	cmd.sequence = com_ticNumber+1;
+	cmd.sequence = com_ticNumber + 1;
 
-	buffered[(com_ticNumber+1) & (MAX_BUFFERED_USERCMD-1)] = cmd;
+	buffered[( com_ticNumber + 1 ) & ( MAX_BUFFERED_USERCMD - 1 )] = cmd;
 }
 
 /*
@@ -1090,7 +1129,6 @@ idUsercmdGenLocal::GetDirectUsercmd
 ================
 */
 usercmd_t idUsercmdGenLocal::GetDirectUsercmd( void ) {
-
 	// initialize current usercmd
 	InitCurrent();
 

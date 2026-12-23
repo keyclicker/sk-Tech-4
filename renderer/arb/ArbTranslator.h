@@ -116,20 +116,20 @@ enum class Varying {
 using SlotMask = std::uint32_t;
 
 constexpr SlotMask SlotBit( int slot ) {
-	return SlotMask { 1 } << slot;
+	return SlotMask{ 1 } << slot;
 }
 
 enum class ParameterKind {
-	Env,				// program.env[index]
-	Local,				// program.local[index]
-	MatrixRow,			// a row of a transformed matrix
+	Env,       // program.env[index]
+	Local,     // program.local[index]
+	MatrixRow, // a row of a transformed matrix
 	FogColor,
-	FogParams,			// density, start, end, 1 / ( end - start )
-	DepthRange,			// near, far, far - near, 0
-	ClipPlane,			// eye space plane number index
-	TexEnvColor,		// constant color of texture unit index
-	RenderTargetSize,	// width, height, 0, 0 in pixels
-	Literal				// always Parameter::value
+	FogParams,        // density, start, end, 1 / ( end - start )
+	DepthRange,       // near, far, far - near, 0
+	ClipPlane,        // eye space plane number index
+	TexEnvColor,      // constant color of texture unit index
+	RenderTargetSize, // width, height, 0, 0 in pixels
+	Literal           // always Parameter::value
 };
 
 enum class Matrix {
@@ -149,78 +149,78 @@ enum class MatrixForm {
 
 // What one vec4f slot of a parameter block holds.
 struct Parameter {
-	ParameterKind			kind = ParameterKind::Literal;
-	int						index = 0;
+	ParameterKind kind = ParameterKind::Literal;
+	int           index = 0;
 
 	// MatrixRow only. index selects among several matrices of one name.
 	// Rows are those of M in M * v: row r of a column-major array m is
 	// ( m[r], m[4 + r], m[8 + r], m[12 + r] ).
-	Matrix					matrix = Matrix::ModelView;
-	MatrixForm				form = MatrixForm::Plain;
-	int						row = 0;
+	Matrix     matrix = Matrix::ModelView;
+	MatrixForm form = MatrixForm::Plain;
+	int        row = 0;
 
 	// Literal only
-	std::array<float, 4>	value {};
+	std::array<float, 4> value{};
 
 	bool operator==( const Parameter & ) const = default;
 };
 
 enum class TextureTarget {
-	Tex1D,		// bind a texture_2d with one row
+	Tex1D, // bind a texture_2d with one row
 	Tex2D,
 	Tex3D,
 	Cube,
-	Rect		// a texture_2d, texel coordinates are converted
+	Rect // a texture_2d, texel coordinates are converted
 };
 
 struct TextureUse {
-	int				unit = 0;
-	TextureTarget	target = TextureTarget::Tex2D;
+	int           unit = 0;
+	TextureTarget target = TextureTarget::Tex2D;
 
 	bool operator==( const TextureUse & ) const = default;
 };
 
 struct Shader {
-	Stage					stage = Stage::Vertex;
-	std::string				wgsl;
+	Stage       stage = Stage::Vertex;
+	std::string wgsl;
 
-	SlotMask				attributes = 0;		// vertex only
-	SlotMask				varyings = 0;		// written or read
-	std::vector<Parameter>	parameters;			// block layout, by slot
-	std::vector<TextureUse>	textures;			// by unit, fragment only
+	SlotMask                attributes = 0; // vertex only
+	SlotMask                varyings = 0;   // written or read
+	std::vector<Parameter>  parameters;     // block layout, by slot
+	std::vector<TextureUse> textures;       // by unit, fragment only
 
-	bool					writesDepth = false;
-	bool					discards = false;
+	bool writesDepth = false;
+	bool discards = false;
 };
 
 struct ShaderPair {
-	Shader	vertex;
-	Shader	fragment;
+	Shader vertex;
+	Shader fragment;
 };
 
 struct BindingLayout {
-	int		parameterGroup = 0;
-	int		vertexParameterBinding = 0;
-	int		fragmentParameterBinding = 1;
+	int parameterGroup = 0;
+	int vertexParameterBinding = 0;
+	int fragmentParameterBinding = 1;
 
-	int		textureGroup = 1;
-	int		firstTextureBinding = 0;
-	int		firstSamplerBinding = 1;
-	int		unitStride = 2;
+	int textureGroup = 1;
+	int firstTextureBinding = 0;
+	int firstSamplerBinding = 1;
+	int unitStride = 2;
 };
 
 struct Options {
-	BindingLayout	bindings;
+	BindingLayout bindings;
 
-	bool			remapDepth = true;
-	bool			flipClipY = false;
-	bool			flipFragmentPosition = false;
+	bool remapDepth = true;
+	bool flipClipY = false;
+	bool flipFragmentPosition = false;
 };
 
 struct Error {
-	Stage		stage = Stage::Vertex;
-	int			line = 0;		// 1-based, in the text passed in
-	std::string	message;
+	Stage       stage = Stage::Vertex;
+	int         line = 0; // 1-based, in the text passed in
+	std::string message;
 };
 
 // The text may be a whole file: like the engine's loader, these start at the
@@ -229,8 +229,8 @@ struct Error {
 // The vertex shader outputs the varyings in consumed, which must cover what
 // the fragment shader of the pipeline reads. By default these are all the
 // program writes.
-std::expected<Shader, Error> TranslateVertex(
-	std::string_view text, const Options &options = {},
+std::expected<Shader, Error> TranslateVertex( std::string_view text,
+	const Options                                             &options = {},
 	std::optional<SlotMask> consumed = std::nullopt );
 
 std::expected<Shader, Error> TranslateFragment(
@@ -238,11 +238,10 @@ std::expected<Shader, Error> TranslateFragment(
 
 // Translate both, with a vertex shader that outputs what the fragment shader
 // reads, no more and no less.
-std::expected<ShaderPair, Error> TranslatePair(
-	std::string_view vertexText, std::string_view fragmentText,
-	const Options &options = {} );
+std::expected<ShaderPair, Error> TranslatePair( std::string_view vertexText,
+	std::string_view fragmentText, const Options &options = {} );
 
 // ARB spelling of a parameter, like "state.matrix.mvp.row[0]".
 std::string Describe( const Parameter &parameter );
 
-}  // namespace arb
+} // namespace arb

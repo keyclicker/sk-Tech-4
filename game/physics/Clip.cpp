@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -31,48 +37,47 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "../Game_local.h"
 
-#define	MAX_SECTOR_DEPTH				12
-#define MAX_SECTORS						((1<<(MAX_SECTOR_DEPTH+1))-1)
+#define MAX_SECTOR_DEPTH 12
+#define MAX_SECTORS      ( ( 1 << ( MAX_SECTOR_DEPTH + 1 ) ) - 1 )
 
 typedef struct clipSector_s {
-	int						axis;		// -1 = leaf node
-	float					dist;
-	struct clipSector_s *	children[2];
-	struct clipLink_s *		clipLinks;
+	int                  axis; // -1 = leaf node
+	float                dist;
+	struct clipSector_s *children[2];
+	struct clipLink_s   *clipLinks;
 } clipSector_t;
 
 typedef struct clipLink_s {
-	idClipModel *			clipModel;
-	struct clipSector_s *	sector;
-	struct clipLink_s *		prevInSector;
-	struct clipLink_s *		nextInSector;
-	struct clipLink_s *		nextLink;
+	idClipModel         *clipModel;
+	struct clipSector_s *sector;
+	struct clipLink_s   *prevInSector;
+	struct clipLink_s   *nextInSector;
+	struct clipLink_s   *nextLink;
 } clipLink_t;
 
 typedef struct trmCache_s {
-	idTraceModel			trm;
-	int						refCount;
-	float					volume;
-	idVec3					centerOfMass;
-	idMat3					inertiaTensor;
+	idTraceModel trm;
+	int          refCount;
+	float        volume;
+	idVec3       centerOfMass;
+	idMat3       inertiaTensor;
 } trmCache_t;
 
 idVec3 vec3_boxEpsilon( CM_BOX_EPSILON, CM_BOX_EPSILON, CM_BOX_EPSILON );
 
-idBlockAlloc<clipLink_t, 1024>	clipLinkAllocator;
-
+idBlockAlloc<clipLink_t, 1024> clipLinkAllocator;
 
 /*
 ===============================================================
 
-	idClipModel trace model cache
+    idClipModel trace model cache
 
 ===============================================================
 */
 
-static idList<trmCache_s*>		traceModelCache;
-static idHashIndex				traceModelHash;
-	
+static idList<trmCache_s *> traceModelCache;
+static idHashIndex          traceModelHash;
+
 /*
 ===============
 idClipModel::ClearTraceModelCache
@@ -98,11 +103,12 @@ idClipModel::AllocTraceModel
 ===============
 */
 int idClipModel::AllocTraceModel( const idTraceModel &trm ) {
-	int i, hashKey, traceModelIndex;
+	int         i, hashKey, traceModelIndex;
 	trmCache_t *entry;
 
 	hashKey = GetTraceModelHashKey( trm );
-	for ( i = traceModelHash.First( hashKey ); i >= 0; i = traceModelHash.Next( i ) ) {
+	for ( i = traceModelHash.First( hashKey ); i >= 0;
+		i = traceModelHash.Next( i ) ) {
 		if ( traceModelCache[i]->trm == trm ) {
 			traceModelCache[i]->refCount++;
 			return i;
@@ -111,7 +117,8 @@ int idClipModel::AllocTraceModel( const idTraceModel &trm ) {
 
 	entry = new trmCache_t;
 	entry->trm = trm;
-	entry->trm.GetMassProperties( 1.0f, entry->volume, entry->centerOfMass, entry->inertiaTensor );
+	entry->trm.GetMassProperties(
+		1.0f, entry->volume, entry->centerOfMass, entry->inertiaTensor );
 	entry->refCount = 1;
 
 	traceModelIndex = traceModelCache.Append( entry );
@@ -125,8 +132,10 @@ idClipModel::FreeTraceModel
 ===============
 */
 void idClipModel::FreeTraceModel( int traceModelIndex ) {
-	if ( traceModelIndex < 0 || traceModelIndex >= traceModelCache.Num() || traceModelCache[traceModelIndex]->refCount <= 0 ) {
-		gameLocal.Warning( "idClipModel::FreeTraceModel: tried to free uncached trace model" );
+	if ( traceModelIndex < 0 || traceModelIndex >= traceModelCache.Num()
+		|| traceModelCache[traceModelIndex]->refCount <= 0 ) {
+		gameLocal.Warning(
+			"idClipModel::FreeTraceModel: tried to free uncached trace model" );
 		return;
 	}
 	traceModelCache[traceModelIndex]->refCount--;
@@ -148,7 +157,9 @@ idClipModel::GetTraceModelHashKey
 */
 int idClipModel::GetTraceModelHashKey( const idTraceModel &trm ) {
 	const idVec3 &v = trm.bounds[0];
-	return ( trm.type << 8 ) ^ ( trm.numVerts << 4 ) ^ ( trm.numEdges << 2 ) ^ ( trm.numPolys << 0 ) ^ idMath::FloatHash( v.ToFloatPtr(), v.GetDimension() );
+	return ( trm.type << 8 ) ^ ( trm.numVerts << 4 ) ^ ( trm.numEdges << 2 )
+		^ ( trm.numPolys << 0 )
+		^ idMath::FloatHash( v.ToFloatPtr(), v.GetDimension() );
 }
 
 /*
@@ -162,7 +173,7 @@ void idClipModel::SaveTraceModels( idSaveGame *savefile ) {
 	savefile->WriteInt( traceModelCache.Num() );
 	for ( i = 0; i < traceModelCache.Num(); i++ ) {
 		trmCache_t *entry = traceModelCache[i];
-		
+
 		savefile->WriteTraceModel( entry->trm );
 		savefile->WriteFloat( entry->volume );
 		savefile->WriteVec3( entry->centerOfMass );
@@ -185,7 +196,7 @@ void idClipModel::RestoreTraceModels( idRestoreGame *savefile ) {
 
 	for ( i = 0; i < num; i++ ) {
 		trmCache_t *entry = new trmCache_t;
-		
+
 		savefile->ReadTraceModel( entry->trm );
 
 		savefile->ReadFloat( entry->volume );
@@ -198,11 +209,10 @@ void idClipModel::RestoreTraceModels( idRestoreGame *savefile ) {
 	}
 }
 
-
 /*
 ===============================================================
 
-	idClipModel
+    idClipModel
 
 ===============================================================
 */
@@ -221,7 +231,8 @@ bool idClipModel::LoadModel( const char *name ) {
 	collisionModelHandle = collisionModelManager->LoadModel( name, false );
 	if ( collisionModelHandle ) {
 		collisionModelManager->GetModelBounds( collisionModelHandle, bounds );
-		collisionModelManager->GetModelContents( collisionModelHandle, contents );
+		collisionModelManager->GetModelContents(
+			collisionModelHandle, contents );
 		return true;
 	} else {
 		bounds.Zero();
@@ -253,7 +264,8 @@ void idClipModel::LoadModel( const int renderModelHandle ) {
 	collisionModelHandle = 0;
 	this->renderModelHandle = renderModelHandle;
 	if ( renderModelHandle != -1 ) {
-		const renderEntity_t *renderEntity = gameRenderWorld->GetRenderEntity( renderModelHandle );
+		const renderEntity_t *renderEntity =
+			gameRenderWorld->GetRenderEntity( renderModelHandle );
 		if ( renderEntity ) {
 			bounds = renderEntity->bounds;
 		}
@@ -383,7 +395,8 @@ void idClipModel::Save( idSaveGame *savefile ) const {
 	savefile->WriteMaterial( material );
 	savefile->WriteInt( contents );
 	if ( collisionModelHandle >= 0 ) {
-		savefile->WriteString( collisionModelManager->GetModelName( collisionModelHandle ) );
+		savefile->WriteString(
+			collisionModelManager->GetModelName( collisionModelHandle ) );
 	} else {
 		savefile->WriteString( "" );
 	}
@@ -400,7 +413,7 @@ idClipModel::Restore
 */
 void idClipModel::Restore( idRestoreGame *savefile ) {
 	idStr collisionModelName;
-	bool linked;
+	bool  linked;
 
 	savefile->ReadBool( enabled );
 	savefile->ReadObject( reinterpret_cast<idClass *&>( entity ) );
@@ -414,7 +427,8 @@ void idClipModel::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( contents );
 	savefile->ReadString( collisionModelName );
 	if ( collisionModelName.Length() ) {
-		collisionModelHandle = collisionModelManager->LoadModel( collisionModelName, false );
+		collisionModelHandle =
+			collisionModelManager->LoadModel( collisionModelName, false );
 	} else {
 		collisionModelHandle = -1;
 	}
@@ -441,9 +455,10 @@ void idClipModel::Restore( idRestoreGame *savefile ) {
 idClipModel::SetPosition
 ================
 */
-void idClipModel::SetPosition( const idVec3 &newOrigin, const idMat3 &newAxis ) {
+void idClipModel::SetPosition(
+	const idVec3 &newOrigin, const idMat3 &newAxis ) {
 	if ( clipLinks ) {
-		Unlink();	// unlink from old position
+		Unlink(); // unlink from old position
 	}
 	origin = newOrigin;
 	axis = newAxis;
@@ -459,10 +474,13 @@ cmHandle_t idClipModel::Handle( void ) const {
 	if ( collisionModelHandle ) {
 		return collisionModelHandle;
 	} else if ( traceModelIndex != -1 ) {
-		return collisionModelManager->SetupTrmModel( *GetCachedTraceModel( traceModelIndex ), material );
+		return collisionModelManager->SetupTrmModel(
+			*GetCachedTraceModel( traceModelIndex ), material );
 	} else {
 		// this happens in multiplayer on the combat models
-		gameLocal.Warning( "idClipModel::Handle: clip model %d on '%s' (%x) is not a collision or trace model", id, entity->name.c_str(), entity->entityNumber );
+		gameLocal.Warning( "idClipModel::Handle: clip model %d on '%s' (%x) is "
+						   "not a collision or trace model",
+			id, entity->name.c_str(), entity->entityNumber );
 		return 0;
 	}
 }
@@ -472,9 +490,12 @@ cmHandle_t idClipModel::Handle( void ) const {
 idClipModel::GetMassProperties
 ================
 */
-void idClipModel::GetMassProperties( const float density, float &mass, idVec3 &centerOfMass, idMat3 &inertiaTensor ) const {
+void idClipModel::GetMassProperties( const float density, float &mass,
+	idVec3 &centerOfMass, idMat3 &inertiaTensor ) const {
 	if ( traceModelIndex == -1 ) {
-		gameLocal.Error( "idClipModel::GetMassProperties: clip model %d on '%s' is not a trace model\n", id, entity->name.c_str() );
+		gameLocal.Error( "idClipModel::GetMassProperties: clip model %d on "
+						 "'%s' is not a trace model\n",
+			id, entity->name.c_str() );
 	}
 
 	trmCache_t *entry = traceModelCache[traceModelIndex];
@@ -513,7 +534,7 @@ idClipModel::Link_r
 void idClipModel::Link_r( struct clipSector_s *node ) {
 	clipLink_t *link;
 
-	while( node->axis != -1 ) {
+	while ( node->axis != -1 ) {
 		if ( absBounds[0][node->axis] > node->dist ) {
 			node = node->children[0];
 		} else if ( absBounds[1][node->axis] < node->dist ) {
@@ -543,14 +564,13 @@ idClipModel::Link
 ===============
 */
 void idClipModel::Link( idClip &clp ) {
-
 	assert( idClipModel::entity );
 	if ( !idClipModel::entity ) {
 		return;
 	}
 
 	if ( clipLinks ) {
-		Unlink();	// unlink from old position
+		Unlink(); // unlink from old position
 	}
 
 	if ( bounds.IsCleared() ) {
@@ -580,15 +600,16 @@ void idClipModel::Link( idClip &clp ) {
 idClipModel::Link
 ===============
 */
-void idClipModel::Link( idClip &clp, idEntity *ent, int newId, const idVec3 &newOrigin, const idMat3 &newAxis, int renderModelHandle ) {
-
+void idClipModel::Link( idClip &clp, idEntity *ent, int newId,
+	const idVec3 &newOrigin, const idMat3 &newAxis, int renderModelHandle ) {
 	this->entity = ent;
 	this->id = newId;
 	this->origin = newOrigin;
 	this->axis = newAxis;
 	if ( renderModelHandle != -1 ) {
 		this->renderModelHandle = renderModelHandle;
-		const renderEntity_t *renderEntity = gameRenderWorld->GetRenderEntity( renderModelHandle );
+		const renderEntity_t *renderEntity =
+			gameRenderWorld->GetRenderEntity( renderModelHandle );
 		if ( renderEntity ) {
 			this->bounds = renderEntity->bounds;
 		}
@@ -605,11 +626,10 @@ cmHandle_t idClipModel::CheckModel( const char *name ) {
 	return collisionModelManager->LoadModel( name, false );
 }
 
-
 /*
 ===============================================================
 
-	idClip
+    idClip
 
 ===============================================================
 */
@@ -623,7 +643,8 @@ idClip::idClip( void ) {
 	numClipSectors = 0;
 	clipSectors = NULL;
 	worldBounds.Zero();
-	numRotations = numTranslations = numMotions = numRenderModelTraces = numContents = numContacts = 0;
+	numRotations = numTranslations = numMotions = numRenderModelTraces =
+		numContents = numContacts = 0;
 }
 
 /*
@@ -633,11 +654,12 @@ idClip::CreateClipSectors_r
 Builds a uniformly subdivided tree for the given world size
 ===============
 */
-clipSector_t *idClip::CreateClipSectors_r( const int depth, const idBounds &bounds, idVec3 &maxSector ) {
-	int				i;
-	clipSector_t	*anode;
-	idVec3			size;
-	idBounds		front, back;
+clipSector_t *idClip::CreateClipSectors_r(
+	const int depth, const idBounds &bounds, idVec3 &maxSector ) {
+	int           i;
+	clipSector_t *anode;
+	idVec3        size;
+	idBounds      front, back;
 
 	anode = &clipSectors[idClip::numClipSectors];
 	idClip::numClipSectors++;
@@ -667,11 +689,11 @@ clipSector_t *idClip::CreateClipSectors_r( const int depth, const idBounds &boun
 
 	front = bounds;
 	back = bounds;
-	
+
 	front[0][anode->axis] = back[1][anode->axis] = anode->dist;
-	
-	anode->children[0] = CreateClipSectors_r( depth+1, front, maxSector );
-	anode->children[1] = CreateClipSectors_r( depth+1, back, maxSector );
+
+	anode->children[0] = CreateClipSectors_r( depth + 1, front, maxSector );
+	anode->children[1] = CreateClipSectors_r( depth + 1, back, maxSector );
 
 	return anode;
 }
@@ -683,7 +705,7 @@ idClip::Init
 */
 void idClip::Init( void ) {
 	cmHandle_t h;
-	idVec3 size, maxSector = vec3_origin;
+	idVec3     size, maxSector = vec3_origin;
 
 	// clear clip sectors
 	clipSectors = new clipSector_t[MAX_SECTORS];
@@ -697,14 +719,18 @@ void idClip::Init( void ) {
 	CreateClipSectors_r( 0, worldBounds, maxSector );
 
 	size = worldBounds[1] - worldBounds[0];
-	gameLocal.Printf( "map bounds are (%1.1f, %1.1f, %1.1f)\n", size[0], size[1], size[2] );
-	gameLocal.Printf( "max clip sector is (%1.1f, %1.1f, %1.1f)\n", maxSector[0], maxSector[1], maxSector[2] );
+	gameLocal.Printf(
+		"map bounds are (%1.1f, %1.1f, %1.1f)\n", size[0], size[1], size[2] );
+	gameLocal.Printf( "max clip sector is (%1.1f, %1.1f, %1.1f)\n",
+		maxSector[0], maxSector[1], maxSector[2] );
 
 	// initialize a default clip model
-	defaultClipModel.LoadModel( idTraceModel( idBounds( idVec3( 0, 0, 0 ) ).Expand( 8 ) ) );
+	defaultClipModel.LoadModel(
+		idTraceModel( idBounds( idVec3( 0, 0, 0 ) ).Expand( 8 ) ) );
 
 	// set counters to zero
-	numRotations = numTranslations = numMotions = numRenderModelTraces = numContents = numContacts = 0;
+	numRotations = numTranslations = numMotions = numRenderModelTraces =
+		numContents = numContacts = 0;
 }
 
 /*
@@ -737,16 +763,16 @@ idClip::ClipModelsTouchingBounds_r
 ====================
 */
 typedef struct listParms_s {
-	idBounds		bounds;
-	int				contentMask;
-	idClipModel	**	list;
-	int				count;
-	int				maxCount;
+	idBounds      bounds;
+	int           contentMask;
+	idClipModel **list;
+	int           count;
+	int           maxCount;
 } listParms_t;
 
-void idClip::ClipModelsTouchingBounds_r( const struct clipSector_s *node, listParms_t &parms ) const {
-
-	while( node->axis != -1 ) {
+void idClip::ClipModelsTouchingBounds_r(
+	const struct clipSector_s *node, listParms_t &parms ) const {
+	while ( node->axis != -1 ) {
 		if ( parms.bounds[0][node->axis] > node->dist ) {
 			node = node->children[0];
 		} else if ( parms.bounds[1][node->axis] < node->dist ) {
@@ -757,8 +783,9 @@ void idClip::ClipModelsTouchingBounds_r( const struct clipSector_s *node, listPa
 		}
 	}
 
-	for ( clipLink_t *link = node->clipLinks; link; link = link->nextInSector ) {
-		idClipModel	*check = link->clipModel;
+	for ( clipLink_t *link = node->clipLinks; link;
+		link = link->nextInSector ) {
+		idClipModel *check = link->clipModel;
 
 		// if the clip model is enabled
 		if ( !check->enabled ) {
@@ -776,17 +803,18 @@ void idClip::ClipModelsTouchingBounds_r( const struct clipSector_s *node, listPa
 		}
 
 		// if the bounds really do overlap
-		if (	check->absBounds[0][0] > parms.bounds[1][0] ||
-				check->absBounds[1][0] < parms.bounds[0][0] ||
-				check->absBounds[0][1] > parms.bounds[1][1] ||
-				check->absBounds[1][1] < parms.bounds[0][1] ||
-				check->absBounds[0][2] > parms.bounds[1][2] ||
-				check->absBounds[1][2] < parms.bounds[0][2] ) {
+		if ( check->absBounds[0][0] > parms.bounds[1][0]
+			|| check->absBounds[1][0] < parms.bounds[0][0]
+			|| check->absBounds[0][1] > parms.bounds[1][1]
+			|| check->absBounds[1][1] < parms.bounds[0][1]
+			|| check->absBounds[0][2] > parms.bounds[1][2]
+			|| check->absBounds[1][2] < parms.bounds[0][2] ) {
 			continue;
 		}
 
 		if ( parms.count >= parms.maxCount ) {
-			gameLocal.Warning( "idClip::ClipModelsTouchingBounds_r: max count" );
+			gameLocal.Warning(
+				"idClip::ClipModelsTouchingBounds_r: max count" );
 			return;
 		}
 
@@ -801,12 +829,12 @@ void idClip::ClipModelsTouchingBounds_r( const struct clipSector_s *node, listPa
 idClip::ClipModelsTouchingBounds
 ================
 */
-int idClip::ClipModelsTouchingBounds( const idBounds &bounds, int contentMask, idClipModel **clipModelList, int maxCount ) const {
+int idClip::ClipModelsTouchingBounds( const idBounds &bounds, int contentMask,
+	idClipModel **clipModelList, int maxCount ) const {
 	listParms_t parms;
 
-	if (	bounds[0][0] > bounds[1][0] ||
-			bounds[0][1] > bounds[1][1] ||
-			bounds[0][2] > bounds[1][2] ) {
+	if ( bounds[0][0] > bounds[1][0] || bounds[0][1] > bounds[1][1]
+		|| bounds[0][2] > bounds[1][2] ) {
 		// we should not go through the tree for degenerate or backwards bounds
 		assert( false );
 		return 0;
@@ -830,14 +858,17 @@ int idClip::ClipModelsTouchingBounds( const idBounds &bounds, int contentMask, i
 idClip::EntitiesTouchingBounds
 ================
 */
-int idClip::EntitiesTouchingBounds( const idBounds &bounds, int contentMask, idEntity **entityList, int maxCount ) const {
+int idClip::EntitiesTouchingBounds( const idBounds &bounds, int contentMask,
+	idEntity **entityList, int maxCount ) const {
 	idClipModel *clipModelList[MAX_GENTITIES];
-	int i, j, count, entCount;
+	int          i, j, count, entCount;
 
-	count = idClip::ClipModelsTouchingBounds( bounds, contentMask, clipModelList, MAX_GENTITIES );
+	count = idClip::ClipModelsTouchingBounds(
+		bounds, contentMask, clipModelList, MAX_GENTITIES );
 	entCount = 0;
 	for ( i = 0; i < count; i++ ) {
-		// entity could already be in the list because an entity can use multiple clip models
+		// entity could already be in the list because an entity can use
+		// multiple clip models
 		for ( j = 0; j < entCount; j++ ) {
 			if ( entityList[j] == clipModelList[i]->entity ) {
 				break;
@@ -845,7 +876,8 @@ int idClip::EntitiesTouchingBounds( const idBounds &bounds, int contentMask, idE
 		}
 		if ( j >= entCount ) {
 			if ( entCount >= maxCount ) {
-				gameLocal.Warning( "idClip::EntitiesTouchingBounds: max count" );
+				gameLocal.Warning(
+					"idClip::EntitiesTouchingBounds: max count" );
 				return entCount;
 			}
 			entityList[entCount] = clipModelList[i]->entity;
@@ -867,12 +899,14 @@ idClip::GetTraceClipModels
   cm->owner == passOwner ( don't interact with other missiles from same owner )
 ====================
 */
-int idClip::GetTraceClipModels( const idBounds &bounds, int contentMask, const idEntity *passEntity, idClipModel **clipModelList ) const {
-	int i, num;
-	idClipModel	*cm;
-	idEntity *passOwner;
+int idClip::GetTraceClipModels( const idBounds &bounds, int contentMask,
+	const idEntity *passEntity, idClipModel **clipModelList ) const {
+	int          i, num;
+	idClipModel *cm;
+	idEntity    *passOwner;
 
-	num = ClipModelsTouchingBounds( bounds, contentMask, clipModelList, MAX_GENTITIES );
+	num = ClipModelsTouchingBounds(
+		bounds, contentMask, clipModelList, MAX_GENTITIES );
 
 	if ( !passEntity ) {
 		return num;
@@ -885,19 +919,19 @@ int idClip::GetTraceClipModels( const idBounds &bounds, int contentMask, const i
 	}
 
 	for ( i = 0; i < num; i++ ) {
-
 		cm = clipModelList[i];
 
 		// check if we should ignore this entity
 		if ( cm->entity == passEntity ) {
-			clipModelList[i] = NULL;			// don't clip against the pass entity
+			clipModelList[i] = NULL; // don't clip against the pass entity
 		} else if ( cm->entity == passOwner ) {
-			clipModelList[i] = NULL;			// missiles don't clip with their owner
+			clipModelList[i] = NULL; // missiles don't clip with their owner
 		} else if ( cm->owner ) {
 			if ( cm->owner == passEntity ) {
-				clipModelList[i] = NULL;		// don't clip against own missiles
+				clipModelList[i] = NULL; // don't clip against own missiles
 			} else if ( cm->owner == passOwner ) {
-				clipModelList[i] = NULL;		// don't clip against other missiles from same owner
+				// don't clip against other missiles from same owner
+				clipModelList[i] = NULL;
 			}
 		}
 	}
@@ -910,7 +944,9 @@ int idClip::GetTraceClipModels( const idBounds &bounds, int contentMask, const i
 idClip::TraceRenderModel
 ============
 */
-void idClip::TraceRenderModel( trace_t &trace, const idVec3 &start, const idVec3 &end, const float radius, const idMat3 &axis, idClipModel *touch ) const {
+void idClip::TraceRenderModel( trace_t &trace, const idVec3 &start,
+	const idVec3 &end, const float radius, const idMat3 &axis,
+	idClipModel *touch ) const {
 	trace.fraction = 1.0f;
 
 	// if the trace is passing through the bounds
@@ -918,7 +954,8 @@ void idClip::TraceRenderModel( trace_t &trace, const idVec3 &start, const idVec3
 		modelTrace_t modelTrace;
 
 		// test with exact render model and modify trace_t structure accordingly
-		if ( gameRenderWorld->ModelTrace( modelTrace, touch->renderModelHandle, start, end, radius ) ) {
+		if ( gameRenderWorld->ModelTrace(
+				 modelTrace, touch->renderModelHandle, start, end, radius ) ) {
 			trace.fraction = modelTrace.fraction;
 			trace.endAxis = axis;
 			trace.endpos = modelTrace.point;
@@ -941,15 +978,20 @@ void idClip::TraceRenderModel( trace_t &trace, const idVec3 &start, const idVec3
 idClip::TraceModelForClipModel
 ============
 */
-const idTraceModel *idClip::TraceModelForClipModel( const idClipModel *mdl ) const {
+const idTraceModel *idClip::TraceModelForClipModel(
+	const idClipModel *mdl ) const {
 	if ( !mdl ) {
 		return NULL;
 	} else {
 		if ( !mdl->IsTraceModel() ) {
 			if ( mdl->GetEntity() ) {
-				gameLocal.Error( "TraceModelForClipModel: clip model %d on '%s' is not a trace model\n", mdl->GetId(), mdl->GetEntity()->name.c_str() );
+				gameLocal.Error( "TraceModelForClipModel: clip model %d on "
+								 "'%s' is not a trace model\n",
+					mdl->GetId(), mdl->GetEntity()->name.c_str() );
 			} else {
-				gameLocal.Error( "TraceModelForClipModel: clip model %d is not a trace model\n", mdl->GetId() );
+				gameLocal.Error( "TraceModelForClipModel: clip model %d is not "
+								 "a trace model\n",
+					mdl->GetId() );
 			}
 		}
 		return idClipModel::GetCachedTraceModel( mdl->traceModelIndex );
@@ -961,8 +1003,10 @@ const idTraceModel *idClip::TraceModelForClipModel( const idClipModel *mdl ) con
 idClip::TestHugeTranslation
 ============
 */
-ID_INLINE bool TestHugeTranslation( trace_t &results, const idClipModel *mdl, const idVec3 &start, const idVec3 &end, const idMat3 &trmAxis ) {
-	if ( mdl != NULL && ( end - start ).LengthSqr() > Square( CM_MAX_TRACE_DIST ) ) {
+ID_INLINE bool TestHugeTranslation( trace_t &results, const idClipModel *mdl,
+	const idVec3 &start, const idVec3 &end, const idMat3 &trmAxis ) {
+	if ( mdl != NULL
+		&& ( end - start ).LengthSqr() > Square( CM_MAX_TRACE_DIST ) ) {
 #ifndef _D3XP
 		// happens in CTF when a player spawns in the PVS of one with a flag
 		assert( 0 );
@@ -978,9 +1022,13 @@ ID_INLINE bool TestHugeTranslation( trace_t &results, const idClipModel *mdl, co
 #endif
 
 		if ( mdl->GetEntity() ) {
-			gameLocal.Printf( "huge translation for clip model %d on entity %d '%s'\n", mdl->GetId(), mdl->GetEntity()->entityNumber, mdl->GetEntity()->GetName() );
+			gameLocal.Printf(
+				"huge translation for clip model %d on entity %d '%s'\n",
+				mdl->GetId(), mdl->GetEntity()->entityNumber,
+				mdl->GetEntity()->GetName() );
 		} else {
-			gameLocal.Printf( "huge translation for clip model %d\n", mdl->GetId() );
+			gameLocal.Printf(
+				"huge translation for clip model %d\n", mdl->GetId() );
 		}
 		return true;
 	}
@@ -992,13 +1040,14 @@ ID_INLINE bool TestHugeTranslation( trace_t &results, const idClipModel *mdl, co
 idClip::TranslationEntities
 ============
 */
-void idClip::TranslationEntities( trace_t &results, const idVec3 &start, const idVec3 &end,
-						const idClipModel *mdl, const idMat3 &trmAxis, int contentMask, const idEntity *passEntity ) {
-	int i, num;
-	idClipModel *touch, *clipModelList[MAX_GENTITIES];
-	idBounds traceBounds;
-	float radius;
-	trace_t trace;
+void idClip::TranslationEntities( trace_t &results, const idVec3 &start,
+	const idVec3 &end, const idClipModel *mdl, const idMat3 &trmAxis,
+	int contentMask, const idEntity *passEntity ) {
+	int                 i, num;
+	idClipModel        *touch, *clipModelList[MAX_GENTITIES];
+	idBounds            traceBounds;
+	float               radius;
+	trace_t             trace;
 	const idTraceModel *trm;
 
 	if ( TestHugeTranslation( results, mdl, start, end, trmAxis ) ) {
@@ -1015,11 +1064,13 @@ void idClip::TranslationEntities( trace_t &results, const idVec3 &start, const i
 		traceBounds.FromPointTranslation( start, end - start );
 		radius = 0.0f;
 	} else {
-		traceBounds.FromBoundsTranslation( trm->bounds, start, trmAxis, end - start );
+		traceBounds.FromBoundsTranslation(
+			trm->bounds, start, trmAxis, end - start );
 		radius = trm->bounds.GetRadius();
 	}
 
-	num = GetTraceClipModels( traceBounds, contentMask, passEntity, clipModelList );
+	num = GetTraceClipModels(
+		traceBounds, contentMask, passEntity, clipModelList );
 
 	for ( i = 0; i < num; i++ ) {
 		touch = clipModelList[i];
@@ -1033,8 +1084,9 @@ void idClip::TranslationEntities( trace_t &results, const idVec3 &start, const i
 			TraceRenderModel( trace, start, end, radius, trmAxis, touch );
 		} else {
 			idClip::numTranslations++;
-			collisionModelManager->Translation( &trace, start, end, trm, trmAxis, contentMask,
-									touch->Handle(), touch->origin, touch->axis );
+			collisionModelManager->Translation( &trace, start, end, trm,
+				trmAxis, contentMask, touch->Handle(), touch->origin,
+				touch->axis );
 		}
 
 		if ( trace.fraction < results.fraction ) {
@@ -1053,13 +1105,14 @@ void idClip::TranslationEntities( trace_t &results, const idVec3 &start, const i
 idClip::Translation
 ============
 */
-bool idClip::Translation( trace_t &results, const idVec3 &start, const idVec3 &end,
-						const idClipModel *mdl, const idMat3 &trmAxis, int contentMask, const idEntity *passEntity ) {
-	int i, num;
-	idClipModel *touch, *clipModelList[MAX_GENTITIES];
-	idBounds traceBounds;
-	float radius;
-	trace_t trace;
+bool idClip::Translation( trace_t &results, const idVec3 &start,
+	const idVec3 &end, const idClipModel *mdl, const idMat3 &trmAxis,
+	int contentMask, const idEntity *passEntity ) {
+	int                 i, num;
+	idClipModel        *touch, *clipModelList[MAX_GENTITIES];
+	idBounds            traceBounds;
+	float               radius;
+	trace_t             trace;
 	const idTraceModel *trm;
 
 	if ( TestHugeTranslation( results, mdl, start, end, trmAxis ) ) {
@@ -1071,10 +1124,12 @@ bool idClip::Translation( trace_t &results, const idVec3 &start, const idVec3 &e
 	if ( !passEntity || passEntity->entityNumber != ENTITYNUM_WORLD ) {
 		// test world
 		idClip::numTranslations++;
-		collisionModelManager->Translation( &results, start, end, trm, trmAxis, contentMask, 0, vec3_origin, mat3_default );
-		results.c.entityNum = results.fraction != 1.0f ? ENTITYNUM_WORLD : ENTITYNUM_NONE;
+		collisionModelManager->Translation( &results, start, end, trm, trmAxis,
+			contentMask, 0, vec3_origin, mat3_default );
+		results.c.entityNum =
+			results.fraction != 1.0f ? ENTITYNUM_WORLD : ENTITYNUM_NONE;
 		if ( results.fraction == 0.0f ) {
-			return true;		// blocked immediately by the world
+			return true; // blocked immediately by the world
 		}
 	} else {
 		memset( &results, 0, sizeof( results ) );
@@ -1087,11 +1142,13 @@ bool idClip::Translation( trace_t &results, const idVec3 &start, const idVec3 &e
 		traceBounds.FromPointTranslation( start, results.endpos - start );
 		radius = 0.0f;
 	} else {
-		traceBounds.FromBoundsTranslation( trm->bounds, start, trmAxis, results.endpos - start );
+		traceBounds.FromBoundsTranslation(
+			trm->bounds, start, trmAxis, results.endpos - start );
 		radius = trm->bounds.GetRadius();
 	}
 
-	num = GetTraceClipModels( traceBounds, contentMask, passEntity, clipModelList );
+	num = GetTraceClipModels(
+		traceBounds, contentMask, passEntity, clipModelList );
 
 	for ( i = 0; i < num; i++ ) {
 		touch = clipModelList[i];
@@ -1105,8 +1162,9 @@ bool idClip::Translation( trace_t &results, const idVec3 &start, const idVec3 &e
 			TraceRenderModel( trace, start, end, radius, trmAxis, touch );
 		} else {
 			idClip::numTranslations++;
-			collisionModelManager->Translation( &trace, start, end, trm, trmAxis, contentMask,
-									touch->Handle(), touch->origin, touch->axis );
+			collisionModelManager->Translation( &trace, start, end, trm,
+				trmAxis, contentMask, touch->Handle(), touch->origin,
+				touch->axis );
 		}
 
 		if ( trace.fraction < results.fraction ) {
@@ -1127,12 +1185,13 @@ bool idClip::Translation( trace_t &results, const idVec3 &start, const idVec3 &e
 idClip::Rotation
 ============
 */
-bool idClip::Rotation( trace_t &results, const idVec3 &start, const idRotation &rotation,
-					const idClipModel *mdl, const idMat3 &trmAxis, int contentMask, const idEntity *passEntity ) {
-	int i, num;
-	idClipModel *touch, *clipModelList[MAX_GENTITIES];
-	idBounds traceBounds;
-	trace_t trace;
+bool idClip::Rotation( trace_t &results, const idVec3 &start,
+	const idRotation &rotation, const idClipModel *mdl, const idMat3 &trmAxis,
+	int contentMask, const idEntity *passEntity ) {
+	int                 i, num;
+	idClipModel        *touch, *clipModelList[MAX_GENTITIES];
+	idBounds            traceBounds;
+	trace_t             trace;
 	const idTraceModel *trm;
 
 	trm = TraceModelForClipModel( mdl );
@@ -1140,10 +1199,12 @@ bool idClip::Rotation( trace_t &results, const idVec3 &start, const idRotation &
 	if ( !passEntity || passEntity->entityNumber != ENTITYNUM_WORLD ) {
 		// test world
 		idClip::numRotations++;
-		collisionModelManager->Rotation( &results, start, rotation, trm, trmAxis, contentMask, 0, vec3_origin, mat3_default );
-		results.c.entityNum = results.fraction != 1.0f ? ENTITYNUM_WORLD : ENTITYNUM_NONE;
+		collisionModelManager->Rotation( &results, start, rotation, trm,
+			trmAxis, contentMask, 0, vec3_origin, mat3_default );
+		results.c.entityNum =
+			results.fraction != 1.0f ? ENTITYNUM_WORLD : ENTITYNUM_NONE;
 		if ( results.fraction == 0.0f ) {
-			return true;		// blocked immediately by the world
+			return true; // blocked immediately by the world
 		}
 	} else {
 		memset( &results, 0, sizeof( results ) );
@@ -1158,7 +1219,8 @@ bool idClip::Rotation( trace_t &results, const idVec3 &start, const idRotation &
 		traceBounds.FromBoundsRotation( trm->bounds, start, trmAxis, rotation );
 	}
 
-	num = GetTraceClipModels( traceBounds, contentMask, passEntity, clipModelList );
+	num = GetTraceClipModels(
+		traceBounds, contentMask, passEntity, clipModelList );
 
 	for ( i = 0; i < num; i++ ) {
 		touch = clipModelList[i];
@@ -1173,8 +1235,8 @@ bool idClip::Rotation( trace_t &results, const idVec3 &start, const idRotation &
 		}
 
 		idClip::numRotations++;
-		collisionModelManager->Rotation( &trace, start, rotation, trm, trmAxis, contentMask,
-							touch->Handle(), touch->origin, touch->axis );
+		collisionModelManager->Rotation( &trace, start, rotation, trm, trmAxis,
+			contentMask, touch->Handle(), touch->origin, touch->axis );
 
 		if ( trace.fraction < results.fraction ) {
 			results = trace;
@@ -1194,15 +1256,16 @@ bool idClip::Rotation( trace_t &results, const idVec3 &start, const idRotation &
 idClip::Motion
 ============
 */
-bool idClip::Motion( trace_t &results, const idVec3 &start, const idVec3 &end, const idRotation &rotation,
-					const idClipModel *mdl, const idMat3 &trmAxis, int contentMask, const idEntity *passEntity ) {
-	int i, num;
-	idClipModel *touch, *clipModelList[MAX_GENTITIES];
-	idVec3 dir, endPosition;
-	idBounds traceBounds;
-	float radius;
-	trace_t translationalTrace, rotationalTrace, trace;
-	idRotation endRotation;
+bool idClip::Motion( trace_t &results, const idVec3 &start, const idVec3 &end,
+	const idRotation &rotation, const idClipModel *mdl, const idMat3 &trmAxis,
+	int contentMask, const idEntity *passEntity ) {
+	int                 i, num;
+	idClipModel        *touch, *clipModelList[MAX_GENTITIES];
+	idVec3              dir, endPosition;
+	idBounds            traceBounds;
+	float               radius;
+	trace_t             translationalTrace, rotationalTrace, trace;
+	idRotation          endRotation;
 	const idTraceModel *trm;
 
 	assert( rotation.GetOrigin() == start );
@@ -1211,15 +1274,18 @@ bool idClip::Motion( trace_t &results, const idVec3 &start, const idVec3 &end, c
 		return true;
 	}
 
-	if ( mdl != NULL && rotation.GetAngle() != 0.0f && rotation.GetVec() != vec3_origin ) {
+	if ( mdl != NULL && rotation.GetAngle() != 0.0f
+		&& rotation.GetVec() != vec3_origin ) {
 		// if no translation
 		if ( start == end ) {
 			// pure rotation
-			return Rotation( results, start, rotation, mdl, trmAxis, contentMask, passEntity );
+			return Rotation( results, start, rotation, mdl, trmAxis,
+				contentMask, passEntity );
 		}
 	} else if ( start != end ) {
 		// pure translation
-		return Translation( results, start, end, mdl, trmAxis, contentMask, passEntity );
+		return Translation(
+			results, start, end, mdl, trmAxis, contentMask, passEntity );
 	} else {
 		// no motion
 		results.fraction = 1.0f;
@@ -1235,8 +1301,11 @@ bool idClip::Motion( trace_t &results, const idVec3 &start, const idVec3 &end, c
 	if ( !passEntity || passEntity->entityNumber != ENTITYNUM_WORLD ) {
 		// translational collision with world
 		idClip::numTranslations++;
-		collisionModelManager->Translation( &translationalTrace, start, end, trm, trmAxis, contentMask, 0, vec3_origin, mat3_default );
-		translationalTrace.c.entityNum = translationalTrace.fraction != 1.0f ? ENTITYNUM_WORLD : ENTITYNUM_NONE;
+		collisionModelManager->Translation( &translationalTrace, start, end,
+			trm, trmAxis, contentMask, 0, vec3_origin, mat3_default );
+		translationalTrace.c.entityNum = translationalTrace.fraction != 1.0f
+			? ENTITYNUM_WORLD
+			: ENTITYNUM_NONE;
 	} else {
 		memset( &translationalTrace, 0, sizeof( translationalTrace ) );
 		translationalTrace.fraction = 1.0f;
@@ -1245,19 +1314,18 @@ bool idClip::Motion( trace_t &results, const idVec3 &start, const idVec3 &end, c
 	}
 
 	if ( translationalTrace.fraction != 0.0f ) {
-
 		traceBounds.FromBoundsRotation( trm->bounds, start, trmAxis, rotation );
 		dir = translationalTrace.endpos - start;
 		for ( i = 0; i < 3; i++ ) {
 			if ( dir[i] < 0.0f ) {
 				traceBounds[0][i] += dir[i];
-			}
-			else {
+			} else {
 				traceBounds[1][i] += dir[i];
 			}
 		}
 
-		num = GetTraceClipModels( traceBounds, contentMask, passEntity, clipModelList );
+		num = GetTraceClipModels(
+			traceBounds, contentMask, passEntity, clipModelList );
 
 		for ( i = 0; i < num; i++ ) {
 			touch = clipModelList[i];
@@ -1271,8 +1339,9 @@ bool idClip::Motion( trace_t &results, const idVec3 &start, const idVec3 &end, c
 				TraceRenderModel( trace, start, end, radius, trmAxis, touch );
 			} else {
 				idClip::numTranslations++;
-				collisionModelManager->Translation( &trace, start, end, trm, trmAxis, contentMask,
-										touch->Handle(), touch->origin, touch->axis );
+				collisionModelManager->Translation( &trace, start, end, trm,
+					trmAxis, contentMask, touch->Handle(), touch->origin,
+					touch->axis );
 			}
 
 			if ( trace.fraction < translationalTrace.fraction ) {
@@ -1295,8 +1364,11 @@ bool idClip::Motion( trace_t &results, const idVec3 &start, const idVec3 &end, c
 	if ( !passEntity || passEntity->entityNumber != ENTITYNUM_WORLD ) {
 		// rotational collision with world
 		idClip::numRotations++;
-		collisionModelManager->Rotation( &rotationalTrace, endPosition, endRotation, trm, trmAxis, contentMask, 0, vec3_origin, mat3_default );
-		rotationalTrace.c.entityNum = rotationalTrace.fraction != 1.0f ? ENTITYNUM_WORLD : ENTITYNUM_NONE;
+		collisionModelManager->Rotation( &rotationalTrace, endPosition,
+			endRotation, trm, trmAxis, contentMask, 0, vec3_origin,
+			mat3_default );
+		rotationalTrace.c.entityNum =
+			rotationalTrace.fraction != 1.0f ? ENTITYNUM_WORLD : ENTITYNUM_NONE;
 	} else {
 		memset( &rotationalTrace, 0, sizeof( rotationalTrace ) );
 		rotationalTrace.fraction = 1.0f;
@@ -1305,10 +1377,11 @@ bool idClip::Motion( trace_t &results, const idVec3 &start, const idVec3 &end, c
 	}
 
 	if ( rotationalTrace.fraction != 0.0f ) {
-
 		if ( num == -1 ) {
-			traceBounds.FromBoundsRotation( trm->bounds, endPosition, trmAxis, endRotation );
-			num = GetTraceClipModels( traceBounds, contentMask, passEntity, clipModelList );
+			traceBounds.FromBoundsRotation(
+				trm->bounds, endPosition, trmAxis, endRotation );
+			num = GetTraceClipModels(
+				traceBounds, contentMask, passEntity, clipModelList );
 		}
 
 		for ( i = 0; i < num; i++ ) {
@@ -1324,8 +1397,9 @@ bool idClip::Motion( trace_t &results, const idVec3 &start, const idVec3 &end, c
 			}
 
 			idClip::numRotations++;
-			collisionModelManager->Rotation( &trace, endPosition, endRotation, trm, trmAxis, contentMask,
-								touch->Handle(), touch->origin, touch->axis );
+			collisionModelManager->Rotation( &trace, endPosition, endRotation,
+				trm, trmAxis, contentMask, touch->Handle(), touch->origin,
+				touch->axis );
 
 			if ( trace.fraction < rotationalTrace.fraction ) {
 				rotationalTrace = trace;
@@ -1345,9 +1419,11 @@ bool idClip::Motion( trace_t &results, const idVec3 &start, const idVec3 &end, c
 		results.endAxis = rotationalTrace.endAxis;
 	}
 
-	results.fraction = Max( translationalTrace.fraction, rotationalTrace.fraction );
+	results.fraction =
+		Max( translationalTrace.fraction, rotationalTrace.fraction );
 
-	return ( translationalTrace.fraction < 1.0f || rotationalTrace.fraction < 1.0f );
+	return (
+		translationalTrace.fraction < 1.0f || rotationalTrace.fraction < 1.0f );
 }
 
 /*
@@ -1355,11 +1431,13 @@ bool idClip::Motion( trace_t &results, const idVec3 &start, const idVec3 &end, c
 idClip::Contacts
 ============
 */
-int idClip::Contacts( contactInfo_t *contacts, const int maxContacts, const idVec3 &start, const idVec6 &dir, const float depth,
-					 const idClipModel *mdl, const idMat3 &trmAxis, int contentMask, const idEntity *passEntity ) {
-	int i, j, num, n, numContacts;
-	idClipModel *touch, *clipModelList[MAX_GENTITIES];
-	idBounds traceBounds;
+int idClip::Contacts( contactInfo_t *contacts, const int maxContacts,
+	const idVec3 &start, const idVec6 &dir, const float depth,
+	const idClipModel *mdl, const idMat3 &trmAxis, int contentMask,
+	const idEntity *passEntity ) {
+	int                 i, j, num, n, numContacts;
+	idClipModel        *touch, *clipModelList[MAX_GENTITIES];
+	idBounds            traceBounds;
 	const idTraceModel *trm;
 
 	trm = TraceModelForClipModel( mdl );
@@ -1367,7 +1445,9 @@ int idClip::Contacts( contactInfo_t *contacts, const int maxContacts, const idVe
 	if ( !passEntity || passEntity->entityNumber != ENTITYNUM_WORLD ) {
 		// test world
 		idClip::numContacts++;
-		numContacts = collisionModelManager->Contacts( contacts, maxContacts, start, dir, depth, trm, trmAxis, contentMask, 0, vec3_origin, mat3_default );
+		numContacts = collisionModelManager->Contacts( contacts, maxContacts,
+			start, dir, depth, trm, trmAxis, contentMask, 0, vec3_origin,
+			mat3_default );
 	} else {
 		numContacts = 0;
 	}
@@ -1388,7 +1468,8 @@ int idClip::Contacts( contactInfo_t *contacts, const int maxContacts, const idVe
 		traceBounds.ExpandSelf( depth );
 	}
 
-	num = GetTraceClipModels( traceBounds, contentMask, passEntity, clipModelList );
+	num = GetTraceClipModels(
+		traceBounds, contentMask, passEntity, clipModelList );
 
 	for ( i = 0; i < num; i++ ) {
 		touch = clipModelList[i];
@@ -1403,9 +1484,9 @@ int idClip::Contacts( contactInfo_t *contacts, const int maxContacts, const idVe
 		}
 
 		idClip::numContacts++;
-		n = collisionModelManager->Contacts( contacts + numContacts, maxContacts - numContacts,
-								start, dir, depth, trm, trmAxis, contentMask,
-									touch->Handle(), touch->origin, touch->axis );
+		n = collisionModelManager->Contacts( contacts + numContacts,
+			maxContacts - numContacts, start, dir, depth, trm, trmAxis,
+			contentMask, touch->Handle(), touch->origin, touch->axis );
 
 		for ( j = 0; j < n; j++ ) {
 			contacts[numContacts].entityNum = touch->entity->entityNumber;
@@ -1426,10 +1507,11 @@ int idClip::Contacts( contactInfo_t *contacts, const int maxContacts, const idVe
 idClip::Contents
 ============
 */
-int idClip::Contents( const idVec3 &start, const idClipModel *mdl, const idMat3 &trmAxis, int contentMask, const idEntity *passEntity ) {
-	int i, num, contents;
-	idClipModel *touch, *clipModelList[MAX_GENTITIES];
-	idBounds traceBounds;
+int idClip::Contents( const idVec3 &start, const idClipModel *mdl,
+	const idMat3 &trmAxis, int contentMask, const idEntity *passEntity ) {
+	int                 i, num, contents;
+	idClipModel        *touch, *clipModelList[MAX_GENTITIES];
+	idBounds            traceBounds;
 	const idTraceModel *trm;
 
 	trm = TraceModelForClipModel( mdl );
@@ -1437,7 +1519,8 @@ int idClip::Contents( const idVec3 &start, const idClipModel *mdl, const idMat3 
 	if ( !passEntity || passEntity->entityNumber != ENTITYNUM_WORLD ) {
 		// test world
 		idClip::numContents++;
-		contents = collisionModelManager->Contents( start, trm, trmAxis, contentMask, 0, vec3_origin, mat3_default );
+		contents = collisionModelManager->Contents(
+			start, trm, trmAxis, contentMask, 0, vec3_origin, mat3_default );
 	} else {
 		contents = 0;
 	}
@@ -1477,7 +1560,8 @@ int idClip::Contents( const idVec3 &start, const idClipModel *mdl, const idMat3 
 		}
 
 		idClip::numContents++;
-		if ( collisionModelManager->Contents( start, trm, trmAxis, contentMask, touch->Handle(), touch->origin, touch->axis ) ) {
+		if ( collisionModelManager->Contents( start, trm, trmAxis, contentMask,
+				 touch->Handle(), touch->origin, touch->axis ) ) {
 			contents |= ( touch->contents & contentMask );
 		}
 	}
@@ -1490,12 +1574,14 @@ int idClip::Contents( const idVec3 &start, const idClipModel *mdl, const idMat3 
 idClip::TranslationModel
 ============
 */
-void idClip::TranslationModel( trace_t &results, const idVec3 &start, const idVec3 &end,
-					const idClipModel *mdl, const idMat3 &trmAxis, int contentMask,
-					cmHandle_t model, const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
+void idClip::TranslationModel( trace_t &results, const idVec3 &start,
+	const idVec3 &end, const idClipModel *mdl, const idMat3 &trmAxis,
+	int contentMask, cmHandle_t model, const idVec3 &modelOrigin,
+	const idMat3 &modelAxis ) {
 	const idTraceModel *trm = TraceModelForClipModel( mdl );
 	idClip::numTranslations++;
-	collisionModelManager->Translation( &results, start, end, trm, trmAxis, contentMask, model, modelOrigin, modelAxis );
+	collisionModelManager->Translation( &results, start, end, trm, trmAxis,
+		contentMask, model, modelOrigin, modelAxis );
 }
 
 /*
@@ -1503,12 +1589,14 @@ void idClip::TranslationModel( trace_t &results, const idVec3 &start, const idVe
 idClip::RotationModel
 ============
 */
-void idClip::RotationModel( trace_t &results, const idVec3 &start, const idRotation &rotation,
-					const idClipModel *mdl, const idMat3 &trmAxis, int contentMask,
-					cmHandle_t model, const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
+void idClip::RotationModel( trace_t &results, const idVec3 &start,
+	const idRotation &rotation, const idClipModel *mdl, const idMat3 &trmAxis,
+	int contentMask, cmHandle_t model, const idVec3 &modelOrigin,
+	const idMat3 &modelAxis ) {
 	const idTraceModel *trm = TraceModelForClipModel( mdl );
 	idClip::numRotations++;
-	collisionModelManager->Rotation( &results, start, rotation, trm, trmAxis, contentMask, model, modelOrigin, modelAxis );
+	collisionModelManager->Rotation( &results, start, rotation, trm, trmAxis,
+		contentMask, model, modelOrigin, modelAxis );
 }
 
 /*
@@ -1516,12 +1604,14 @@ void idClip::RotationModel( trace_t &results, const idVec3 &start, const idRotat
 idClip::ContactsModel
 ============
 */
-int idClip::ContactsModel( contactInfo_t *contacts, const int maxContacts, const idVec3 &start, const idVec6 &dir, const float depth,
-					const idClipModel *mdl, const idMat3 &trmAxis, int contentMask,
-					cmHandle_t model, const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
+int idClip::ContactsModel( contactInfo_t *contacts, const int maxContacts,
+	const idVec3 &start, const idVec6 &dir, const float depth,
+	const idClipModel *mdl, const idMat3 &trmAxis, int contentMask,
+	cmHandle_t model, const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
 	const idTraceModel *trm = TraceModelForClipModel( mdl );
 	idClip::numContacts++;
-	return collisionModelManager->Contacts( contacts, maxContacts, start, dir, depth, trm, trmAxis, contentMask, model, modelOrigin, modelAxis );
+	return collisionModelManager->Contacts( contacts, maxContacts, start, dir,
+		depth, trm, trmAxis, contentMask, model, modelOrigin, modelAxis );
 }
 
 /*
@@ -1529,12 +1619,13 @@ int idClip::ContactsModel( contactInfo_t *contacts, const int maxContacts, const
 idClip::ContentsModel
 ============
 */
-int idClip::ContentsModel( const idVec3 &start,
-					const idClipModel *mdl, const idMat3 &trmAxis, int contentMask,
-					cmHandle_t model, const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
+int idClip::ContentsModel( const idVec3 &start, const idClipModel *mdl,
+	const idMat3 &trmAxis, int contentMask, cmHandle_t model,
+	const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
 	const idTraceModel *trm = TraceModelForClipModel( mdl );
 	idClip::numContents++;
-	return collisionModelManager->Contents( start, trm, trmAxis, contentMask, model, modelOrigin, modelAxis );
+	return collisionModelManager->Contents(
+		start, trm, trmAxis, contentMask, model, modelOrigin, modelAxis );
 }
 
 /*
@@ -1542,10 +1633,11 @@ int idClip::ContentsModel( const idVec3 &start,
 idClip::GetModelContactFeature
 ============
 */
-bool idClip::GetModelContactFeature( const contactInfo_t &contact, const idClipModel *clipModel, idFixedWinding &winding ) const {
-	int i;
+bool idClip::GetModelContactFeature( const contactInfo_t &contact,
+	const idClipModel *clipModel, idFixedWinding &winding ) const {
+	int        i;
 	cmHandle_t handle;
-	idVec3 start, end;
+	idVec3     start, end;
 
 	handle = -1;
 	winding.Clear();
@@ -1557,7 +1649,9 @@ bool idClip::GetModelContactFeature( const contactInfo_t &contact, const idClipM
 			winding += contact.point;
 			return true;
 		} else if ( clipModel->traceModelIndex != -1 ) {
-			handle = collisionModelManager->SetupTrmModel( *idClipModel::GetCachedTraceModel( clipModel->traceModelIndex ), clipModel->material );
+			handle = collisionModelManager->SetupTrmModel(
+				*idClipModel::GetCachedTraceModel( clipModel->traceModelIndex ),
+				clipModel->material );
 		} else {
 			handle = clipModel->collisionModelHandle;
 		}
@@ -1565,23 +1659,26 @@ bool idClip::GetModelContactFeature( const contactInfo_t &contact, const idClipM
 
 	// if contact with a collision model
 	if ( handle != -1 ) {
-		switch( contact.type ) {
+		switch ( contact.type ) {
 			case CONTACT_EDGE: {
 				// the model contact feature is a collision model edge
-				collisionModelManager->GetModelEdge( handle, contact.modelFeature, start, end );
+				collisionModelManager->GetModelEdge(
+					handle, contact.modelFeature, start, end );
 				winding += start;
 				winding += end;
 				break;
 			}
 			case CONTACT_MODELVERTEX: {
 				// the model contact feature is a collision model vertex
-				collisionModelManager->GetModelVertex( handle, contact.modelFeature, start );
+				collisionModelManager->GetModelVertex(
+					handle, contact.modelFeature, start );
 				winding += start;
 				break;
 			}
 			case CONTACT_TRMVERTEX: {
 				// the model contact feature is a collision model polygon
-				collisionModelManager->GetModelPolygon( handle, contact.modelFeature, winding );
+				collisionModelManager->GetModelPolygon(
+					handle, contact.modelFeature, winding );
 				break;
 			}
 		}
@@ -1604,9 +1701,12 @@ idClip::PrintStatistics
 ============
 */
 void idClip::PrintStatistics( void ) {
-	gameLocal.Printf( "t = %-3d, r = %-3d, m = %-3d, render = %-3d, contents = %-3d, contacts = %-3d\n",
-					numTranslations, numRotations, numMotions, numRenderModelTraces, numContents, numContacts );
-	numRotations = numTranslations = numMotions = numRenderModelTraces = numContents = numContacts = 0;
+	gameLocal.Printf( "t = %-3d, r = %-3d, m = %-3d, render = %-3d, contents = "
+					  "%-3d, contacts = %-3d\n",
+		numTranslations, numRotations, numMotions, numRenderModelTraces,
+		numContents, numContacts );
+	numRotations = numTranslations = numMotions = numRenderModelTraces =
+		numContents = numContacts = 0;
 }
 
 /*
@@ -1614,15 +1714,17 @@ void idClip::PrintStatistics( void ) {
 idClip::DrawClipModels
 ============
 */
-void idClip::DrawClipModels( const idVec3 &eye, const float radius, const idEntity *passEntity ) {
-	int				i, num;
-	idBounds		bounds;
-	idClipModel		*clipModelList[MAX_GENTITIES];
-	idClipModel		*clipModel;
+void idClip::DrawClipModels(
+	const idVec3 &eye, const float radius, const idEntity *passEntity ) {
+	int          i, num;
+	idBounds     bounds;
+	idClipModel *clipModelList[MAX_GENTITIES];
+	idClipModel *clipModel;
 
 	bounds = idBounds( eye ).Expand( radius );
 
-	num = idClip::ClipModelsTouchingBounds( bounds, -1, clipModelList, MAX_GENTITIES );
+	num = idClip::ClipModelsTouchingBounds(
+		bounds, -1, clipModelList, MAX_GENTITIES );
 
 	for ( i = 0; i < num; i++ ) {
 		clipModel = clipModelList[i];
@@ -1630,9 +1732,11 @@ void idClip::DrawClipModels( const idVec3 &eye, const float radius, const idEnti
 			continue;
 		}
 		if ( clipModel->renderModelHandle != -1 ) {
-			gameRenderWorld->DebugBounds( colorCyan, clipModel->GetAbsBounds() );
+			gameRenderWorld->DebugBounds(
+				colorCyan, clipModel->GetAbsBounds() );
 		} else {
-			collisionModelManager->DrawModel( clipModel->Handle(), clipModel->GetOrigin(), clipModel->GetAxis(), eye, radius );
+			collisionModelManager->DrawModel( clipModel->Handle(),
+				clipModel->GetOrigin(), clipModel->GetAxis(), eye, radius );
 		}
 	}
 }
@@ -1642,9 +1746,10 @@ void idClip::DrawClipModels( const idVec3 &eye, const float radius, const idEnti
 idClip::DrawModelContactFeature
 ============
 */
-bool idClip::DrawModelContactFeature( const contactInfo_t &contact, const idClipModel *clipModel, int lifetime ) const {
-	int i;
-	idMat3 axis;
+bool idClip::DrawModelContactFeature( const contactInfo_t &contact,
+	const idClipModel *clipModel, int lifetime ) const {
+	int            i;
+	idMat3         axis;
 	idFixedWinding winding;
 
 	if ( !GetModelContactFeature( contact, clipModel, winding ) ) {
@@ -1654,18 +1759,26 @@ bool idClip::DrawModelContactFeature( const contactInfo_t &contact, const idClip
 	axis = contact.normal.ToMat3();
 
 	if ( winding.GetNumPoints() == 1 ) {
-		gameRenderWorld->DebugLine( colorCyan, winding[0].ToVec3(), winding[0].ToVec3() + 2.0f * axis[0], lifetime );
-		gameRenderWorld->DebugLine( colorWhite, winding[0].ToVec3() - 1.0f * axis[1], winding[0].ToVec3() + 1.0f * axis[1], lifetime );
-		gameRenderWorld->DebugLine( colorWhite, winding[0].ToVec3() - 1.0f * axis[2], winding[0].ToVec3() + 1.0f * axis[2], lifetime );
+		gameRenderWorld->DebugLine( colorCyan, winding[0].ToVec3(),
+			winding[0].ToVec3() + 2.0f * axis[0], lifetime );
+		gameRenderWorld->DebugLine( colorWhite,
+			winding[0].ToVec3() - 1.0f * axis[1],
+			winding[0].ToVec3() + 1.0f * axis[1], lifetime );
+		gameRenderWorld->DebugLine( colorWhite,
+			winding[0].ToVec3() - 1.0f * axis[2],
+			winding[0].ToVec3() + 1.0f * axis[2], lifetime );
 	} else {
 		for ( i = 0; i < winding.GetNumPoints(); i++ ) {
-			gameRenderWorld->DebugLine( colorCyan, winding[i].ToVec3(), winding[(i+1)%winding.GetNumPoints()].ToVec3(), lifetime );
+			gameRenderWorld->DebugLine( colorCyan, winding[i].ToVec3(),
+				winding[( i + 1 ) % winding.GetNumPoints()].ToVec3(),
+				lifetime );
 		}
 	}
 
 	axis[0] = -axis[0];
 	axis[2] = -axis[2];
-	gameRenderWorld->DrawText( contact.material->GetName(), winding.GetCenter() - 4.0f * axis[2], 0.1f, colorWhite, axis, 1, 5000 );
+	gameRenderWorld->DrawText( contact.material->GetName(),
+		winding.GetCenter() - 4.0f * axis[2], 0.1f, colorWhite, axis, 1, 5000 );
 
 	return true;
 }

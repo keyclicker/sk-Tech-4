@@ -5,12 +5,12 @@
 #include "Golden.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	A running game: physics of boxes and a ragdoll, a mover, a monster on
-	its way through the AAS, a player that walks and shoots
+    A running game: physics of boxes and a ragdoll, a mover, a monster on
+    its way through the AAS, a player that walks and shoots
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -50,8 +50,8 @@ TEST( game, simulation ) {
 
 TEST( game, player ) {
 	for ( const char *command : { "bind w _forward", "bind d _moveright",
-			"bind c _movedown", "bind SPACE _moveup", "bind LEFTARROW _left",
-			"bind CTRL _attack" } ) {
+			  "bind c _movedown", "bind SPACE _moveup", "bind LEFTARROW _left",
+			  "bind CTRL _attack" } ) {
 		idGolden::Command( command );
 	}
 	idGolden::PlayMap( "rooms" );

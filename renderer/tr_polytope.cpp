@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -31,30 +37,32 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "tr_local.h"
 
-#define MAX_POLYTOPE_PLANES		6
+#define MAX_POLYTOPE_PLANES 6
 
 /*
 =====================
 R_PolytopeSurface
 
-Generate vertexes and indexes for a polytope, and optionally returns the polygon windings.
-The positive sides of the planes will be visible.
+Generate vertexes and indexes for a polytope, and optionally returns the polygon
+windings. The positive sides of the planes will be visible.
 =====================
 */
-srfTriangles_t *R_PolytopeSurface( int numPlanes, const idPlane *planes, idWinding **windings ) {
-	int i, j;
+srfTriangles_t *R_PolytopeSurface(
+	int numPlanes, const idPlane *planes, idWinding **windings ) {
+	int             i, j;
 	srfTriangles_t *tri;
-	idFixedWinding planeWindings[MAX_POLYTOPE_PLANES];
-	int numVerts, numIndexes;
+	idFixedWinding  planeWindings[MAX_POLYTOPE_PLANES];
+	int             numVerts, numIndexes;
 
 	if ( numPlanes > MAX_POLYTOPE_PLANES ) {
-		common->Error( "R_PolytopeSurface: more than %d planes", MAX_POLYTOPE_PLANES );
+		common->Error(
+			"R_PolytopeSurface: more than %d planes", MAX_POLYTOPE_PLANES );
 	}
 
 	numVerts = 0;
 	numIndexes = 0;
 	for ( i = 0; i < numPlanes; i++ ) {
-		const idPlane &plane = planes[i];
+		const idPlane  &plane = planes[i];
 		idFixedWinding &w = planeWindings[i];
 
 		w.BaseForPlane( plane );
@@ -85,15 +93,15 @@ srfTriangles_t *R_PolytopeSurface( int numPlanes, const idPlane *planes, idWindi
 		if ( !w.GetNumPoints() ) {
 			continue;
 		}
-		for ( j = 0 ; j < w.GetNumPoints() ; j++ ) {
-			tri->verts[tri->numVerts + j ].Clear();
-			tri->verts[tri->numVerts + j ].xyz = w[j].ToVec3();
+		for ( j = 0; j < w.GetNumPoints(); j++ ) {
+			tri->verts[tri->numVerts + j].Clear();
+			tri->verts[tri->numVerts + j].xyz = w[j].ToVec3();
 		}
 
-		for ( j = 1 ; j < w.GetNumPoints() - 1 ; j++ ) {
-			tri->indexes[ tri->numIndexes + 0 ] = tri->numVerts;
-			tri->indexes[ tri->numIndexes + 1 ] = tri->numVerts + j;
-			tri->indexes[ tri->numIndexes + 2 ] = tri->numVerts + j + 1;
+		for ( j = 1; j < w.GetNumPoints() - 1; j++ ) {
+			tri->indexes[tri->numIndexes + 0] = tri->numVerts;
+			tri->indexes[tri->numIndexes + 1] = tri->numVerts + j;
+			tri->indexes[tri->numIndexes + 2] = tri->numVerts + j + 1;
 			tri->numIndexes += 3;
 		}
 		tri->numVerts += w.GetNumPoints();

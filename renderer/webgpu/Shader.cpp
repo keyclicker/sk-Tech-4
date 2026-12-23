@@ -7,15 +7,15 @@
 #include "webgpu_shaders.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Shaders.
+    Shaders.
 
-	What OpenGL draws with its fixed functions has a shader here, in shaders/.
-	What it draws with an ARB program goes through renderer/arb/, translated
-	when a pair of programs is used for the first time.
+    What OpenGL draws with its fixed functions has a shader here, in shaders/.
+    What it draws with an ARB program goes through renderer/arb/, translated
+    when a pair of programs is used for the first time.
 
-===============================================================================
+==============================================================================
 */
 
 namespace webgpu {
@@ -27,8 +27,8 @@ CompileModule
 for the shader with that id
 ================
 */
-static WGPUShaderModule CompileModule( uint32_t id, const char *name,
-	const std::string &text ) {
+static WGPUShaderModule CompileModule(
+	uint32_t id, const char *name, const std::string &text ) {
 	WGPUShaderSourceWGSL source = WGPU_SHADER_SOURCE_WGSL_INIT;
 	source.code = { text.data(), text.size() };
 
@@ -37,30 +37,30 @@ static WGPUShaderModule CompileModule( uint32_t id, const char *name,
 	descriptor.label = MakeString( name );
 
 	BeginObject();
-	const WGPUShaderModule module = wgpuDeviceCreateShaderModule( gpu.device,
-		&descriptor );
+	const WGPUShaderModule module =
+		wgpuDeviceCreateShaderModule( gpu.device, &descriptor );
 	EndObject( id );
 
 	return module;
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Built-in shaders
+    Built-in shaders
 
-===============================================================================
+==============================================================================
 */
 
 struct builtinDef_t {
-	const char *				name;
-	std::vector<const char *>	files;
-	std::vector<int>			attributes;
-	std::vector<textureKind_t>	textures;
-	const char *				fragmentEntry = "fragmentMain";
+	const char                *name;
+	std::vector<const char *>  files;
+	std::vector<int>           attributes;
+	std::vector<textureKind_t> textures;
+	const char                *fragmentEntry = "fragmentMain";
 };
 
-static shader_t	builtins[static_cast<int>( builtin_t::COUNT )];
+static shader_t builtins[static_cast<int>( builtin_t::COUNT )];
 
 /*
 ================
@@ -71,32 +71,24 @@ static const builtinDef_t &BuiltinDef( builtin_t shader ) {
 	using enum textureKind_t;
 
 	static const builtinDef_t defs[] = {
-		{ "depth", { commonWgsl, depthWgsl },
-			{ 0, 8 }, {}, "solidMain" },
-		{ "depth, alpha tested", { commonWgsl, depthWgsl },
-			{ 0, 8 }, { COLOR_2D }, "testedMain" },
-		{ "stage", { commonWgsl, stage2dWgsl, stageWgsl },
-			{ 0, 3, 8 }, { COLOR_2D } },
+		{ "depth", { commonWgsl, depthWgsl }, { 0, 8 }, {}, "solidMain" },
+		{ "depth, alpha tested", { commonWgsl, depthWgsl }, { 0, 8 },
+			{ COLOR_2D }, "testedMain" },
+		{ "stage", { commonWgsl, stage2dWgsl, stageWgsl }, { 0, 3, 8 },
+			{ COLOR_2D } },
 		{ "stage, cube map", { commonWgsl, stagecubeWgsl, stageWgsl },
 			{ 0, 3, 8 }, { COLOR_CUBE } },
-		{ "fog", { commonWgsl, fogWgsl },
-			{ 0 }, { COLOR_2D, COLOR_2D } },
-		{ "blend light", { commonWgsl, blendlightWgsl },
-			{ 0 }, { COLOR_2D, COLOR_2D } },
-		{ "flat", { commonWgsl, flatWgsl },
-			{ 0 }, {} },
-		{ "tool", { commonWgsl, toolWgsl },
-			{ 0, 3, 8 }, { COLOR_2D } },
-		{ "fill", { screenWgsl, fillWgsl },
-			{}, {} },
-		{ "copy", { screenWgsl, copyWgsl },
-			{}, { COLOR_2D } },
-		{ "show depth", { screenWgsl, showdepthWgsl },
-			{}, { DEPTH } },
-		{ "show intensity", { screenWgsl, showintensityWgsl },
-			{}, { COLOR_2D } },
-		{ "present", { screenWgsl, presentWgsl },
-			{}, { COLOR_2D } },
+		{ "fog", { commonWgsl, fogWgsl }, { 0 }, { COLOR_2D, COLOR_2D } },
+		{ "blend light", { commonWgsl, blendlightWgsl }, { 0 },
+			{ COLOR_2D, COLOR_2D } },
+		{ "flat", { commonWgsl, flatWgsl }, { 0 }, {} },
+		{ "tool", { commonWgsl, toolWgsl }, { 0, 3, 8 }, { COLOR_2D } },
+		{ "fill", { screenWgsl, fillWgsl }, {}, {} },
+		{ "copy", { screenWgsl, copyWgsl }, {}, { COLOR_2D } },
+		{ "show depth", { screenWgsl, showdepthWgsl }, {}, { DEPTH } },
+		{ "show intensity", { screenWgsl, showintensityWgsl }, {},
+			{ COLOR_2D } },
+		{ "present", { screenWgsl, presentWgsl }, {}, { COLOR_2D } },
 	};
 	static_assert( std::size( defs ) == size_t( builtin_t::COUNT ) );
 
@@ -124,55 +116,54 @@ const shader_t &BuiltinShader( builtin_t which ) {
 	}
 
 	shader.id = NewObjectId();
-	shader.vertex = shader.fragment = CompileModule( shader.id, def.name,
-		text );
+	shader.vertex = shader.fragment =
+		CompileModule( shader.id, def.name, text );
 	shader.vertexEntry = "vertexMain";
 	shader.fragmentEntry = def.fragmentEntry;
 
 	for ( int attribute : def.attributes ) {
 		shader.attributes |= arb::SlotBit( attribute );
 	}
-	std::copy( def.textures.begin(), def.textures.end(),
-		shader.textures.begin() );
+	std::copy(
+		def.textures.begin(), def.textures.end(), shader.textures.begin() );
 
 	return shader;
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	ARB programs
+    ARB programs
 
-===============================================================================
+==============================================================================
 */
 
 struct program_t {
-	std::string		text;
-	bool			valid = false;
+	std::string text;
+	bool        valid = false;
 };
 
 struct programPair_t {
-	bool			valid = false;
-	shader_t		shader = {};
+	bool     valid = false;
+	shader_t shader = {};
 };
 
 // by slot, which are vertex or fragment programs by themselves
-static std::unordered_map<int, program_t>		programs;
+static std::unordered_map<int, program_t> programs;
 
 // by the slots of both, or of the vertex program and FLAT_FRAGMENT
-static std::unordered_map<uint64_t, programPair_t>	programPairs;
+static std::unordered_map<uint64_t, programPair_t> programPairs;
 
 // in the place of a fragment program
 const int FLAT_FRAGMENT = -1;
 
-static const char *flatFragmentWgsl =
-	"@group(0) @binding(1)\n"
-	"var<uniform> color: vec4f;\n"
-	"\n"
-	"@fragment\n"
-	"fn main() -> @location(0) vec4f {\n"
-	"	return color;\n"
-	"}\n";
+static const char *flatFragmentWgsl = "@group(0) @binding(1)\n"
+									  "var<uniform> color: vec4f;\n"
+									  "\n"
+									  "@fragment\n"
+									  "fn main() -> @location(0) vec4f {\n"
+									  "	return color;\n"
+									  "}\n";
 
 /*
 ================
@@ -206,9 +197,9 @@ TextureKind
 */
 static textureKind_t TextureKind( arb::TextureTarget target ) {
 	switch ( target ) {
-		case arb::TextureTarget::Cube:	return textureKind_t::COLOR_CUBE;
-		case arb::TextureTarget::Tex3D:	return textureKind_t::COLOR_3D;
-		default:						return textureKind_t::COLOR_2D;
+		case arb::TextureTarget::Cube: return textureKind_t::COLOR_CUBE;
+		case arb::TextureTarget::Tex3D: return textureKind_t::COLOR_3D;
+		default: return textureKind_t::COLOR_2D;
 	}
 }
 
@@ -217,14 +208,14 @@ static textureKind_t TextureKind( arb::TextureTarget target ) {
 FillPair
 ================
 */
-static void FillPair( programPair_t &pair, arb::Shader &vertex,
-	arb::Shader &fragment ) {
+static void FillPair(
+	programPair_t &pair, arb::Shader &vertex, arb::Shader &fragment ) {
 	shader_t &shader = pair.shader;
 
 	shader.id = NewObjectId();
 	shader.vertex = CompileModule( shader.id, "vertex program", vertex.wgsl );
-	shader.fragment = CompileModule( shader.id, "fragment program",
-		fragment.wgsl );
+	shader.fragment =
+		CompileModule( shader.id, "fragment program", fragment.wgsl );
 	shader.vertexEntry = shader.fragmentEntry = arb::ENTRY_POINT.data();
 	shader.attributes = vertex.attributes;
 	shader.vertexParms = std::move( vertex.parameters );
@@ -253,8 +244,8 @@ static programPair_t BuildPair( int vertexProgram, int fragmentProgram ) {
 		return pair;
 	}
 
-	auto result = arb::TranslatePair( vertex->second.text,
-		fragment->second.text, ProgramOptions() );
+	auto result = arb::TranslatePair(
+		vertex->second.text, fragment->second.text, ProgramOptions() );
 	if ( !result ) {
 		common->Warning( "programs %i and %i don't fit: %s", vertexProgram,
 			fragmentProgram, result.error().message.c_str() );
@@ -280,8 +271,8 @@ static programPair_t BuildFlatPair( int vertexProgram ) {
 	}
 
 	// it has no varyings to pass on
-	auto result = arb::TranslateVertex( vertex->second.text, ProgramOptions(),
-		0 );
+	auto result =
+		arb::TranslateVertex( vertex->second.text, ProgramOptions(), 0 );
 	if ( !result ) {
 		return pair;
 	}
@@ -304,10 +295,12 @@ static const shader_t *FindPair( int vertexProgram, int fragmentProgram ) {
 
 	auto found = programPairs.find( key );
 	if ( found == programPairs.end() ) {
-		found = programPairs.emplace( key,
-			fragmentProgram == FLAT_FRAGMENT
-				? BuildFlatPair( vertexProgram )
-				: BuildPair( vertexProgram, fragmentProgram ) ).first;
+		found = programPairs
+					.emplace( key,
+						fragmentProgram == FLAT_FRAGMENT
+							? BuildFlatPair( vertexProgram )
+							: BuildPair( vertexProgram, fragmentProgram ) )
+					.first;
 	}
 
 	const programPair_t &pair = found->second;
@@ -353,7 +346,7 @@ void ShutdownShaders() {
 	}
 }
 
-}  // namespace webgpu
+} // namespace webgpu
 
 using namespace webgpu;
 
@@ -362,8 +355,8 @@ using namespace webgpu;
 idRenderBackendWebGPU::LoadProgram
 ================
 */
-bool idRenderBackendWebGPU::LoadProgram( programType_t type, int program,
-	const char *text ) {
+bool idRenderBackendWebGPU::LoadProgram(
+	programType_t type, int program, const char *text ) {
 	const auto error = [&]() -> std::optional<arb::Error> {
 		if ( type == programType_t::VERTEX ) {
 			const auto shader = arb::TranslateVertex( text, ProgramOptions() );
@@ -375,8 +368,8 @@ bool idRenderBackendWebGPU::LoadProgram( programType_t type, int program,
 	}();
 
 	if ( error ) {
-		common->Printf( "\nline %i: %s\n", error->line,
-			error->message.c_str() );
+		common->Printf(
+			"\nline %i: %s\n", error->line, error->message.c_str() );
 	}
 
 	programs[program] = { text, !error };

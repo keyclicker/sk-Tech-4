@@ -20,7 +20,7 @@ using arb::Varying;
 int failures = 0;
 
 void Check( bool condition, std::string_view what,
-		std::source_location where = std::source_location::current() ) {
+	std::source_location where = std::source_location::current() ) {
 	if ( !condition ) {
 		std::println( "{}: {}", where.line(), what );
 		failures++;
@@ -40,25 +40,23 @@ std::string Fragment( std::string_view body ) {
 }
 
 void ExpectVertex( std::string_view body,
-		std::source_location where = std::source_location::current() ) {
+	std::source_location            where = std::source_location::current() ) {
 	const auto shader = arb::TranslateVertex( Vertex( body ) );
-	Check( shader.has_value(),
-		shader ? "" : shader.error().message, where );
+	Check( shader.has_value(), shader ? "" : shader.error().message, where );
 }
 
 void ExpectFragment( std::string_view body,
-		std::source_location where = std::source_location::current() ) {
+	std::source_location where = std::source_location::current() ) {
 	const auto shader = arb::TranslateFragment( Fragment( body ) );
-	Check( shader.has_value(),
-		shader ? "" : shader.error().message, where );
+	Check( shader.has_value(), shader ? "" : shader.error().message, where );
 }
 
 template<typename Result>
 void ExpectError( const Result &result, int line, std::string_view message,
-		std::source_location where ) {
+	std::source_location where ) {
 	if ( result ) {
-		Check( false, std::format( "no error, expected '{}'", message ),
-			where );
+		Check(
+			false, std::format( "no error, expected '{}'", message ), where );
 		return;
 	}
 
@@ -71,29 +69,28 @@ void ExpectError( const Result &result, int line, std::string_view message,
 
 // The header is line 1, so the body starts at line 2.
 void ExpectVertexError( std::string_view body, int line,
-		std::string_view message,
-		std::source_location where = std::source_location::current() ) {
-	ExpectError( arb::TranslateVertex( Vertex( body ) ), line, message,
-		where );
+	std::string_view     message,
+	std::source_location where = std::source_location::current() ) {
+	ExpectError( arb::TranslateVertex( Vertex( body ) ), line, message, where );
 }
 
 void ExpectFragmentError( std::string_view body, int line,
-		std::string_view message,
-		std::source_location where = std::source_location::current() ) {
-	ExpectError( arb::TranslateFragment( Fragment( body ) ), line, message,
-		where );
+	std::string_view     message,
+	std::source_location where = std::source_location::current() ) {
+	ExpectError(
+		arb::TranslateFragment( Fragment( body ) ), line, message, where );
 }
 
 void TestGrammar() {
 	// declarations
 	ExpectVertex( "ATTRIB p = vertex.position; OUTPUT o = result.position;"
-		"ALIAS q = p; TEMP a, b; ADDRESS A0; MOV o, q;" );
+				  "ALIAS q = p; TEMP a, b; ADDRESS A0; MOV o, q;" );
 	ExpectVertex( "PARAM a[3] = { program.env[0..1], { 1, 2 } };"
-		"MOV result.position, a[2];" );
+				  "MOV result.position, a[2];" );
 	ExpectVertex( "PARAM a[] = { state.matrix.mvp, program.local[3], 1.5 };"
-		"MOV result.position, a[5];" );
+				  "MOV result.position, a[5];" );
 	ExpectVertex( "PARAM a[2] = { state.matrix.program[1].invtrans.row[1..2] };"
-		"MOV result.position, a[0];" );
+				  "MOV result.position, a[0];" );
 	ExpectVertex( "TEMP $odd_Name9; MOV $odd_Name9, -vertex.normal.x;" );
 
 	// number spellings
@@ -104,19 +101,19 @@ void TestGrammar() {
 
 	// optional names and indices
 	ExpectVertex( "MOV result.color.front.secondary, vertex.color.secondary;"
-		"MOV result.color.back, vertex.color.primary.x;"
-		"MOV result.pointsize.x, vertex.weight.x;"
-		"MOV result.texcoord, vertex.texcoord;" );
+				  "MOV result.color.back, vertex.color.primary.x;"
+				  "MOV result.pointsize.x, vertex.weight.x;"
+				  "MOV result.texcoord, vertex.texcoord;" );
 	ExpectFragment( "MOV result.color, fragment.color.primary.bgra;"
-		"TEX result.color, fragment.texcoord, texture, 2D;" );
+					"TEX result.color, fragment.texcoord, texture, 2D;" );
 
 	// whitespace and comments
 	ExpectFragment( "MOV#comment ; END\r\nresult . color\t,\n{1} ;" );
 }
 
 void TestErrors() {
-	ExpectFragmentError( "\nMOV result.color, nothing;", 3,
-		"'nothing' is not declared" );
+	ExpectFragmentError(
+		"\nMOV result.color, nothing;", 3, "'nothing' is not declared" );
 	ExpectFragmentError( "TEMP a;\nTEMP a;", 3, "declared twice" );
 	ExpectFragmentError( "TEMP vertex;", 2, "reserved" );
 	ExpectFragmentError( "FOO result.color, 1;", 2, "unknown instruction" );
@@ -125,12 +122,11 @@ void TestErrors() {
 
 	// each stage has its own instructions, bindings and options
 	ExpectFragmentError( "ADDRESS A0;", 2, "unknown instruction" );
-	ExpectFragmentError( "LOG result.color, 1.0.x;", 2,
-		"unknown instruction" );
-	ExpectFragmentError( "MOV result.color, vertex.color;", 2,
-		"a fragment attribute" );
-	ExpectVertexError( "LRP result.position, 1, 1, 1;", 2,
-		"unknown instruction" );
+	ExpectFragmentError( "LOG result.color, 1.0.x;", 2, "unknown instruction" );
+	ExpectFragmentError(
+		"MOV result.color, vertex.color;", 2, "a fragment attribute" );
+	ExpectVertexError(
+		"LRP result.position, 1, 1, 1;", 2, "unknown instruction" );
 	ExpectVertexError( "TEMP a; MOV_SAT a, 1;", 2, "unknown instruction" );
 	ExpectVertexError( "OPTION ARB_fog_exp;", 2, "not supported" );
 	ExpectVertexError( "OPTION NV_vertex_program2;", 2, "not supported" );
@@ -142,43 +138,44 @@ void TestErrors() {
 	ExpectFragmentError( "TEMP a; MOV a, a.xgzw;", 2, "a swizzle" );
 	ExpectFragmentError( "TEMP a; MOV a.yx, a;", 2, "a write mask" );
 	ExpectFragmentError( "TEMP a; MOV a.xx, a;", 2, "a write mask" );
-	ExpectFragmentError( "MOV fragment.color, 1;", 2,
-		"not declared" );
+	ExpectFragmentError( "MOV fragment.color, 1;", 2, "not declared" );
 	ExpectFragmentError( "PARAM p = 1; MOV p, 1;", 2, "can't be written" );
-	ExpectFragmentError( "ATTRIB p = fragment.color; MOV p, 1;", 2,
-		"can't be written" );
-	ExpectFragmentError( "TEMP a; MOV a, result.color;", 2,
-		"can't be read" );
-	ExpectFragmentError( "OUTPUT o = result.color; MOV o, o;", 2,
-		"can't be read" );
+	ExpectFragmentError(
+		"ATTRIB p = fragment.color; MOV p, 1;", 2, "can't be written" );
+	ExpectFragmentError( "TEMP a; MOV a, result.color;", 2, "can't be read" );
+	ExpectFragmentError(
+		"OUTPUT o = result.color; MOV o, o;", 2, "can't be read" );
 
 	// arrays
-	ExpectVertexError( "PARAM a[2] = { program.env[0] };", 2,
-		"has 1 elements, not 2" );
+	ExpectVertexError(
+		"PARAM a[2] = { program.env[0] };", 2, "has 1 elements, not 2" );
 	ExpectVertexError( "PARAM a[1] = { program.env[0] };\nTEMP t;"
-		"MOV t, a[1];", 3, "out of range" );
+					   "MOV t, a[1];",
+		3, "out of range" );
 	ExpectVertexError( "PARAM a[] = { program.env[3..1] };", 2, "reversed" );
 	ExpectVertexError( "PARAM a = state.matrix.mvp;", 2, "select one row" );
 	ExpectVertexError( "PARAM a = { 1, 2, 3, 4, 5 };", 2, "at most 4" );
 
 	// textures
 	ExpectFragmentError( "TEX result.color, 0, texture[0], 2D;\n"
-		"TEX result.color, 0, texture[0], CUBE;", 3, "two targets" );
-	ExpectFragmentError( "TEX result.color, 0, texture[16], 2D;", 2,
-		"out of range" );
-	ExpectFragmentError( "TEX result.color, 0, texture[0], SHADOW2D;", 2,
-		"not supported" );
+						 "TEX result.color, 0, texture[0], CUBE;",
+		3, "two targets" );
+	ExpectFragmentError(
+		"TEX result.color, 0, texture[16], 2D;", 2, "out of range" );
+	ExpectFragmentError(
+		"TEX result.color, 0, texture[0], SHADOW2D;", 2, "not supported" );
 
 	// options
-	ExpectFragmentError( "OPTION ARB_fog_exp;\nOPTION ARB_fog_linear;", 3,
-		"contradicts" );
+	ExpectFragmentError(
+		"OPTION ARB_fog_exp;\nOPTION ARB_fog_linear;", 3, "contradicts" );
 	ExpectVertexError( "OPTION ARB_position_invariant;\n"
-		"MOV result.position, 1;", 3, "position invariant" );
+					   "MOV result.position, 1;",
+		3, "position invariant" );
 
 	// file structure
 	const auto here = std::source_location::current();
-	ExpectError( arb::TranslateFragment( "!!ARBvp1.0 END" ), 1,
-		"no !!ARBfp1.0", here );
+	ExpectError(
+		arb::TranslateFragment( "!!ARBvp1.0 END" ), 1, "no !!ARBfp1.0", here );
 	ExpectError( arb::TranslateVertex( "\n\n!!ARBvp1.0\nTEMP a;\n" ), 5,
 		"missing END", here );
 	ExpectError( arb::TranslateVertex( "" ), 1, "no !!ARBvp1.0", here );
@@ -209,12 +206,11 @@ void TestReflection() {
 	const auto &[vertex, fragment] = *pair;
 
 	// normal attributes alias generic ones
-	Check( vertex.attributes == ( SlotBit( 0 ) | SlotBit( 8 ) ),
-		"attributes" );
+	Check( vertex.attributes == ( SlotBit( 0 ) | SlotBit( 8 ) ), "attributes" );
 
 	// the interface is what the fragment program reads
-	const arb::SlotMask interface = Bit( Varying::PrimaryColor )
-		| Bit( Varying::TexCoord0, 1 );
+	const arb::SlotMask interface =
+		Bit( Varying::PrimaryColor ) | Bit( Varying::TexCoord0, 1 );
 	Check( fragment.varyings == interface, "fragment varyings" );
 	Check( vertex.varyings == interface, "vertex varyings" );
 
@@ -235,8 +231,9 @@ void TestReflection() {
 	// a vertex program alone outputs all it writes
 	const auto alone = arb::TranslateVertex(
 		Vertex( "MOV result.texcoord[5], 1; MOV result.fogcoord, 1;" ) );
-	Check( alone && alone->varyings
-		== ( Bit( Varying::TexCoord0, 5 ) | Bit( Varying::FogCoord ) ),
+	Check( alone
+			&& alone->varyings
+				== ( Bit( Varying::TexCoord0, 5 ) | Bit( Varying::FogCoord ) ),
 		"varyings of a lone vertex program" );
 }
 
@@ -257,10 +254,11 @@ void TestRelativeArray() {
 
 	const auto &parameters = shader->parameters;
 	Check( parameters.size() == 4, "one copy of the array" );
-	Check( parameters[1].index == 7 && parameters[3].index == 2,
-		"array order" );
+	Check(
+		parameters[1].index == 7 && parameters[3].index == 2, "array order" );
 	Check( parameters[2].kind == arb::ParameterKind::Literal
-		&& parameters[2].value[3] == 4.0f, "literal in an array" );
+			&& parameters[2].value[3] == 4.0f,
+		"literal in an array" );
 }
 
 void TestOptions() {
@@ -276,8 +274,9 @@ void TestOptions() {
 	};
 	options.flipFragmentPosition = true;
 
-	const auto shader = arb::TranslateFragment( Fragment(
-		"TEX result.color, fragment.position, texture[2], 2D;" ), options );
+	const auto shader = arb::TranslateFragment(
+		Fragment( "TEX result.color, fragment.position, texture[2], 2D;" ),
+		options );
 
 	Check( shader.has_value(), "options translate" );
 
@@ -288,11 +287,12 @@ void TestOptions() {
 	Check( shader->wgsl.contains( "@group(2) @binding(4)" ), "parameters" );
 	Check( shader->wgsl.contains( "@group(1) @binding(7)" ), "texture" );
 	Check( shader->wgsl.contains( "@group(1) @binding(23)" ), "sampler" );
-	Check( shader->parameters.back().kind
-		== arb::ParameterKind::RenderTargetSize, "target size" );
+	Check(
+		shader->parameters.back().kind == arb::ParameterKind::RenderTargetSize,
+		"target size" );
 }
 
-}  // namespace
+} // namespace
 
 int main() {
 	TestGrammar();

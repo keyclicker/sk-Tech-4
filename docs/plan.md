@@ -79,7 +79,7 @@ Done when all of these hold:
 Whole tree, one at a time, nothing else open meanwhile
 
 - [x] 2.1 One game tree: merge `d3xp/` into `game/` (#30)
-- [ ] 2.2 `clang-format` over the whole tree, enforced in CI
+- [x] 2.2 `clang-format` over the whole tree, enforced in CI (#31)
 - [ ] 2.3 Mechanical `clang-tidy` pass (`nullptr`, `override`, `using`,
       ...), the check enforced in CI
 

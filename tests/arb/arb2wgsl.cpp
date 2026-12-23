@@ -39,23 +39,22 @@ std::string Quote( std::string_view text ) {
 }
 
 std::string ParameterJson( const arb::Parameter &parameter ) {
-	const bool isLiteral = parameter.kind == arb::ParameterKind::Literal;
+	const bool  isLiteral = parameter.kind == arb::ParameterKind::Literal;
 	const auto &v = parameter.value;
 
 	return std::format( R"({{"name":{},"value":{}}})",
 		Quote( arb::Describe( parameter ) ),
-		isLiteral
-			? std::format( "[{},{},{},{}]", v[0], v[1], v[2], v[3] )
-			: "null" );
+		isLiteral ? std::format( "[{},{},{},{}]", v[0], v[1], v[2], v[3] )
+				  : "null" );
 }
 
 std::string_view TargetName( arb::TextureTarget target ) {
 	switch ( target ) {
-		case arb::TextureTarget::Tex1D:	return "1D";
-		case arb::TextureTarget::Tex2D:	return "2D";
-		case arb::TextureTarget::Tex3D:	return "3D";
-		case arb::TextureTarget::Cube:	return "CUBE";
-		case arb::TextureTarget::Rect:	return "RECT";
+		case arb::TextureTarget::Tex1D: return "1D";
+		case arb::TextureTarget::Tex2D: return "2D";
+		case arb::TextureTarget::Tex3D: return "3D";
+		case arb::TextureTarget::Cube: return "CUBE";
+		case arb::TextureTarget::Rect: return "RECT";
 	}
 
 	return "";
@@ -72,15 +71,15 @@ std::string ShaderJson( const arb::Shader &shader ) {
 
 	for ( const auto &[unit, target] : shader.textures ) {
 		textures += textures.empty() ? "" : ",";
-		textures += std::format( R"({{"unit":{},"target":"{}"}})",
-			unit, TargetName( target ) );
+		textures += std::format(
+			R"({{"unit":{},"target":"{}"}})", unit, TargetName( target ) );
 	}
 
 	return std::format( R"({{"wgsl":{},"attributes":{},"varyings":{},)"
-		R"("parameters":[{}],"textures":[{}],)"
-		R"("writesDepth":{},"discards":{}}})",
-		Quote( shader.wgsl ), shader.attributes, shader.varyings,
-		parameters, textures, shader.writesDepth, shader.discards );
+						R"("parameters":[{}],"textures":[{}],)"
+						R"("writesDepth":{},"discards":{}}})",
+		Quote( shader.wgsl ), shader.attributes, shader.varyings, parameters,
+		textures, shader.writesDepth, shader.discards );
 }
 
 std::optional<std::string> ReadFile( const std::string &path ) {
@@ -95,8 +94,8 @@ std::optional<std::string> ReadFile( const std::string &path ) {
 
 int Fail( const arb::Error &error ) {
 	std::println( stderr, "{} program, line {}: {}",
-		error.stage == arb::Stage::Vertex ? "vertex" : "fragment",
-		error.line, error.message );
+		error.stage == arb::Stage::Vertex ? "vertex" : "fragment", error.line,
+		error.message );
 	return 1;
 }
 
@@ -107,10 +106,10 @@ int Usage() {
 	return 2;
 }
 
-}  // namespace
+} // namespace
 
 int main( int argc, char **argv ) {
-	arb::Options options;
+	arb::Options             options;
 	std::vector<std::string> arguments;
 
 	for ( const std::string argument : std::vector( argv + 1, argv + argc ) ) {
@@ -129,8 +128,8 @@ int main( int argc, char **argv ) {
 
 	// the same file may serve both stages
 	const std::string &mode = arguments.front();
-	const auto first = ReadFile( arguments[1] );
-	const auto second = ReadFile( arguments.back() );
+	const auto         first = ReadFile( arguments[1] );
+	const auto         second = ReadFile( arguments.back() );
 
 	if ( !first || !second ) {
 		std::println( stderr, "can't read the program" );

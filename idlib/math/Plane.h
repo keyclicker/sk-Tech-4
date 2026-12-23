@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -30,112 +36,123 @@ If you have questions concerning this license or the applicable additional terms
 #define __MATH_PLANE_H__
 
 /*
-===============================================================================
+==============================================================================
 
-	3D plane with equation: a * x + b * y + c * z + d = 0
+    3D plane with equation: a * x + b * y + c * z + d = 0
 
-===============================================================================
+==============================================================================
 */
-
 
 class idVec3;
 class idMat3;
 
-#define	ON_EPSILON					0.1f
-#define DEGENERATE_DIST_EPSILON		1e-4f
+#define ON_EPSILON              0.1f
+#define DEGENERATE_DIST_EPSILON 1e-4f
 
-#define	SIDE_FRONT					0
-#define	SIDE_BACK					1
-#define	SIDE_ON						2
-#define	SIDE_CROSS					3
+#define SIDE_FRONT 0
+#define SIDE_BACK  1
+#define SIDE_ON    2
+#define SIDE_CROSS 3
 
 // plane sides
-#define PLANESIDE_FRONT				0
-#define PLANESIDE_BACK				1
-#define PLANESIDE_ON				2
-#define PLANESIDE_CROSS				3
+#define PLANESIDE_FRONT 0
+#define PLANESIDE_BACK  1
+#define PLANESIDE_ON    2
+#define PLANESIDE_CROSS 3
 
 // plane types
-#define PLANETYPE_X					0
-#define PLANETYPE_Y					1
-#define PLANETYPE_Z					2
-#define PLANETYPE_NEGX				3
-#define PLANETYPE_NEGY				4
-#define PLANETYPE_NEGZ				5
-#define PLANETYPE_TRUEAXIAL			6	// all types < 6 are true axial planes
-#define PLANETYPE_ZEROX				6
-#define PLANETYPE_ZEROY				7
-#define PLANETYPE_ZEROZ				8
-#define PLANETYPE_NONAXIAL			9
+#define PLANETYPE_X         0
+#define PLANETYPE_Y         1
+#define PLANETYPE_Z         2
+#define PLANETYPE_NEGX      3
+#define PLANETYPE_NEGY      4
+#define PLANETYPE_NEGZ      5
+#define PLANETYPE_TRUEAXIAL 6 // all types < 6 are true axial planes
+#define PLANETYPE_ZEROX     6
+#define PLANETYPE_ZEROY     7
+#define PLANETYPE_ZEROZ     8
+#define PLANETYPE_NONAXIAL  9
 
 class idPlane {
 public:
-					idPlane( void );
-					idPlane( float a, float b, float c, float d );
-					idPlane( const idVec3 &normal, const float dist );
+	idPlane( void );
+	idPlane( float a, float b, float c, float d );
+	idPlane( const idVec3 &normal, const float dist );
 
-	float			operator[]( int index ) const;
-	float &			operator[]( int index );
-	idPlane			operator-() const;						// flips plane
-	idPlane &		operator=( const idVec3 &v );			// sets normal and sets idPlane::d to zero
-	idPlane			operator+( const idPlane &p ) const;	// add plane equations
-	idPlane			operator-( const idPlane &p ) const;	// subtract plane equations
-	idPlane &		operator*=( const idMat3 &m );			// Normal() *= m
+	float operator[]( int index ) const;
+	float &operator[]( int index );
+	idPlane operator-() const; // flips plane
 
-	bool			Compare( const idPlane &p ) const;						// exact compare, no epsilon
-	bool			Compare( const idPlane &p, const float epsilon ) const;	// compare with epsilon
-	bool			Compare( const idPlane &p, const float normalEps, const float distEps ) const;	// compare with epsilon
-	bool			operator==(	const idPlane &p ) const;					// exact compare, no epsilon
-	bool			operator!=(	const idPlane &p ) const;					// exact compare, no epsilon
+	// sets normal and sets idPlane::d to zero
+	idPlane &operator=( const idVec3 &v );
+	idPlane operator+( const idPlane &p ) const; // add plane equations
+	idPlane operator-( const idPlane &p ) const; // subtract plane equations
+	idPlane &operator*=( const idMat3 &m );      // Normal() *= m
 
-	void			Zero( void );							// zero plane
-	void			SetNormal( const idVec3 &normal );		// sets the normal
-	const idVec3 &	Normal( void ) const;					// reference to const normal
-	idVec3 &		Normal( void );							// reference to normal
-	float			Normalize( bool fixDegenerate = true );	// only normalizes the plane normal, does not adjust d
-	bool			FixDegenerateNormal( void );			// fix degenerate normal
-	bool			FixDegeneracies( float distEpsilon );	// fix degenerate normal and dist
-	float			Dist( void ) const;						// returns: -d
-	void			SetDist( const float dist );			// sets: d = -dist
-	int				Type( void ) const;						// returns plane type
+	bool Compare( const idPlane &p ) const; // exact compare, no epsilon
 
-	bool			FromPoints( const idVec3 &p1, const idVec3 &p2, const idVec3 &p3, bool fixDegenerate = true );
-	bool			FromVecs( const idVec3 &dir1, const idVec3 &dir2, const idVec3 &p, bool fixDegenerate = true );
-	void			FitThroughPoint( const idVec3 &p );	// assumes normal is valid
-	bool			HeightFit( const idVec3 *points, const int numPoints );
-	idPlane			Translate( const idVec3 &translation ) const;
-	idPlane &		TranslateSelf( const idVec3 &translation );
-	idPlane			Rotate( const idVec3 &origin, const idMat3 &axis ) const;
-	idPlane &		RotateSelf( const idVec3 &origin, const idMat3 &axis );
+	// compare with epsilon
+	bool Compare( const idPlane &p, const float epsilon ) const;
 
-	float			Distance( const idVec3 &v ) const;
-	int				Side( const idVec3 &v, const float epsilon = 0.0f ) const;
+	// compare with epsilon
+	bool Compare(
+		const idPlane &p, const float normalEps, const float distEps ) const;
+	bool operator==( const idPlane &p ) const; // exact compare, no epsilon
+	bool operator!=( const idPlane &p ) const; // exact compare, no epsilon
 
-	bool			LineIntersection( const idVec3 &start, const idVec3 &end ) const;
-					// intersection point is start + dir * scale
-	bool			RayIntersection( const idVec3 &start, const idVec3 &dir, float &scale ) const;
-	bool			PlaneIntersection( const idPlane &plane, idVec3 &start, idVec3 &dir ) const;
+	void Zero( void );                      // zero plane
+	void SetNormal( const idVec3 &normal ); // sets the normal
+	const idVec3 &Normal( void ) const;     // reference to const normal
+	idVec3 &Normal( void );                 // reference to normal
 
-	int				GetDimension( void ) const;
+	// only normalizes the plane normal, does not adjust d
+	float Normalize( bool fixDegenerate = true );
+	bool FixDegenerateNormal( void );          // fix degenerate normal
+	bool FixDegeneracies( float distEpsilon ); // fix degenerate normal and dist
+	float Dist( void ) const;                  // returns: -d
+	void SetDist( const float dist );          // sets: d = -dist
+	int Type( void ) const;                    // returns plane type
 
-	const idVec4 &	ToVec4( void ) const;
-	idVec4 &		ToVec4( void );
-	const float *	ToFloatPtr( void ) const;
-	float *			ToFloatPtr( void );
-	const char *	ToString( int precision = 2 ) const;
+	bool FromPoints( const idVec3 &p1, const idVec3 &p2, const idVec3 &p3,
+		bool fixDegenerate = true );
+	bool FromVecs( const idVec3 &dir1, const idVec3 &dir2, const idVec3 &p,
+		bool fixDegenerate = true );
+	void FitThroughPoint( const idVec3 &p ); // assumes normal is valid
+	bool HeightFit( const idVec3 *points, const int numPoints );
+	idPlane Translate( const idVec3 &translation ) const;
+	idPlane &TranslateSelf( const idVec3 &translation );
+	idPlane Rotate( const idVec3 &origin, const idMat3 &axis ) const;
+	idPlane &RotateSelf( const idVec3 &origin, const idMat3 &axis );
+
+	float Distance( const idVec3 &v ) const;
+	int Side( const idVec3 &v, const float epsilon = 0.0f ) const;
+
+	bool LineIntersection( const idVec3 &start, const idVec3 &end ) const;
+	// intersection point is start + dir * scale
+	bool RayIntersection(
+		const idVec3 &start, const idVec3 &dir, float &scale ) const;
+	bool PlaneIntersection(
+		const idPlane &plane, idVec3 &start, idVec3 &dir ) const;
+
+	int GetDimension( void ) const;
+
+	const idVec4 &ToVec4( void ) const;
+	idVec4 &ToVec4( void );
+	const float *ToFloatPtr( void ) const;
+	float *ToFloatPtr( void );
+	const char *ToString( int precision = 2 ) const;
 
 private:
-	float			a;
-	float			b;
-	float			c;
-	float			d;
+	float a;
+	float b;
+	float c;
+	float d;
 };
 
 extern idPlane plane_origin;
 #define plane_zero plane_origin
 
-ID_INLINE idPlane::idPlane( void ) {
-}
+ID_INLINE idPlane::idPlane( void ) {}
 
 ID_INLINE idPlane::idPlane( float a, float b, float c, float d ) {
 	this->a = a;
@@ -152,18 +169,18 @@ ID_INLINE idPlane::idPlane( const idVec3 &normal, const float dist ) {
 }
 
 ID_INLINE float idPlane::operator[]( int index ) const {
-	return ( &a )[ index ];
+	return ( &a )[index];
 }
 
-ID_INLINE float& idPlane::operator[]( int index ) {
-	return ( &a )[ index ];
+ID_INLINE float &idPlane::operator[]( int index ) {
+	return ( &a )[index];
 }
 
 ID_INLINE idPlane idPlane::operator-() const {
 	return idPlane( -a, -b, -c, -d );
 }
 
-ID_INLINE idPlane &idPlane::operator=( const idVec3 &v ) { 
+ID_INLINE idPlane &idPlane::operator=( const idVec3 &v ) {
 	a = v.x;
 	b = v.y;
 	c = v.z;
@@ -192,7 +209,7 @@ ID_INLINE bool idPlane::Compare( const idPlane &p, const float epsilon ) const {
 	if ( idMath::Fabs( a - p.a ) > epsilon ) {
 		return false;
 	}
-			
+
 	if ( idMath::Fabs( b - p.b ) > epsilon ) {
 		return false;
 	}
@@ -208,7 +225,8 @@ ID_INLINE bool idPlane::Compare( const idPlane &p, const float epsilon ) const {
 	return true;
 }
 
-ID_INLINE bool idPlane::Compare( const idPlane &p, const float normalEps, const float distEps ) const {
+ID_INLINE bool idPlane::Compare(
+	const idPlane &p, const float normalEps, const float distEps ) const {
 	if ( idMath::Fabs( d - p.d ) > distEps ) {
 		return false;
 	}
@@ -237,15 +255,15 @@ ID_INLINE void idPlane::SetNormal( const idVec3 &normal ) {
 }
 
 ID_INLINE const idVec3 &idPlane::Normal( void ) const {
-	return *reinterpret_cast<const idVec3 *>(&a);
+	return *reinterpret_cast<const idVec3 *>( &a );
 }
 
 ID_INLINE idVec3 &idPlane::Normal( void ) {
-	return *reinterpret_cast<idVec3 *>(&a);
+	return *reinterpret_cast<idVec3 *>( &a );
 }
 
 ID_INLINE float idPlane::Normalize( bool fixDegenerate ) {
-	float length = reinterpret_cast<idVec3 *>(&a)->Normalize();
+	float length = reinterpret_cast<idVec3 *>( &a )->Normalize();
 
 	if ( fixDegenerate ) {
 		FixDegenerateNormal();
@@ -276,8 +294,9 @@ ID_INLINE void idPlane::SetDist( const float dist ) {
 	d = -dist;
 }
 
-ID_INLINE bool idPlane::FromPoints( const idVec3 &p1, const idVec3 &p2, const idVec3 &p3, bool fixDegenerate ) {
-	Normal() = (p1 - p2).Cross( p3 - p2 );
+ID_INLINE bool idPlane::FromPoints(
+	const idVec3 &p1, const idVec3 &p2, const idVec3 &p3, bool fixDegenerate ) {
+	Normal() = ( p1 - p2 ).Cross( p3 - p2 );
 	if ( Normalize( fixDegenerate ) == 0.0f ) {
 		return false;
 	}
@@ -285,7 +304,8 @@ ID_INLINE bool idPlane::FromPoints( const idVec3 &p1, const idVec3 &p2, const id
 	return true;
 }
 
-ID_INLINE bool idPlane::FromVecs( const idVec3 &dir1, const idVec3 &dir2, const idVec3 &p, bool fixDegenerate ) {
+ID_INLINE bool idPlane::FromVecs( const idVec3 &dir1, const idVec3 &dir2,
+	const idVec3 &p, bool fixDegenerate ) {
 	Normal() = dir1.Cross( dir2 );
 	if ( Normalize( fixDegenerate ) == 0.0f ) {
 		return false;
@@ -307,14 +327,16 @@ ID_INLINE idPlane &idPlane::TranslateSelf( const idVec3 &translation ) {
 	return *this;
 }
 
-ID_INLINE idPlane idPlane::Rotate( const idVec3 &origin, const idMat3 &axis ) const {
+ID_INLINE idPlane idPlane::Rotate(
+	const idVec3 &origin, const idMat3 &axis ) const {
 	idPlane p;
 	p.Normal() = Normal() * axis;
 	p.d = d + origin * Normal() - origin * p.Normal();
 	return p;
 }
 
-ID_INLINE idPlane &idPlane::RotateSelf( const idVec3 &origin, const idMat3 &axis ) {
+ID_INLINE idPlane &idPlane::RotateSelf(
+	const idVec3 &origin, const idMat3 &axis ) {
 	d += origin * Normal();
 	Normal() *= axis;
 	d -= origin * Normal();
@@ -329,16 +351,15 @@ ID_INLINE int idPlane::Side( const idVec3 &v, const float epsilon ) const {
 	float dist = Distance( v );
 	if ( dist > epsilon ) {
 		return PLANESIDE_FRONT;
-	}
-	else if ( dist < -epsilon ) {
+	} else if ( dist < -epsilon ) {
 		return PLANESIDE_BACK;
-	}
-	else {
+	} else {
 		return PLANESIDE_ON;
 	}
 }
 
-ID_INLINE bool idPlane::LineIntersection( const idVec3 &start, const idVec3 &end ) const {
+ID_INLINE bool idPlane::LineIntersection(
+	const idVec3 &start, const idVec3 &end ) const {
 	float d1, d2, fraction;
 
 	d1 = Normal() * start + d;
@@ -356,7 +377,8 @@ ID_INLINE bool idPlane::LineIntersection( const idVec3 &start, const idVec3 &end
 	return ( fraction >= 0.0f && fraction <= 1.0f );
 }
 
-ID_INLINE bool idPlane::RayIntersection( const idVec3 &start, const idVec3 &dir, float &scale ) const {
+ID_INLINE bool idPlane::RayIntersection(
+	const idVec3 &start, const idVec3 &dir, float &scale ) const {
 	float d1, d2;
 
 	d1 = Normal() * start + d;
@@ -373,19 +395,19 @@ ID_INLINE int idPlane::GetDimension( void ) const {
 }
 
 ID_INLINE const idVec4 &idPlane::ToVec4( void ) const {
-	return *reinterpret_cast<const idVec4 *>(&a);
+	return *reinterpret_cast<const idVec4 *>( &a );
 }
 
 ID_INLINE idVec4 &idPlane::ToVec4( void ) {
-	return *reinterpret_cast<idVec4 *>(&a);
+	return *reinterpret_cast<idVec4 *>( &a );
 }
 
 ID_INLINE const float *idPlane::ToFloatPtr( void ) const {
-	return reinterpret_cast<const float *>(&a);
+	return reinterpret_cast<const float *>( &a );
 }
 
 ID_INLINE float *idPlane::ToFloatPtr( void ) {
-	return reinterpret_cast<float *>(&a);
+	return reinterpret_cast<float *>( &a );
 }
 
 #endif /* !__MATH_PLANE_H__ */

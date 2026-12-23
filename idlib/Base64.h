@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -30,38 +36,45 @@ If you have questions concerning this license or the applicable additional terms
 #define __BASE64_H__
 
 /*
-===============================================================================
+==============================================================================
 
-	base64
+    base64
 
-===============================================================================
+==============================================================================
 */
 
 class idBase64 {
 public:
-				idBase64( void );
-				idBase64( const idStr &s );
-				~idBase64( void );
+	idBase64( void );
+	idBase64( const idStr &s );
+	~idBase64( void );
 
-	void		Encode( const byte *from, int size );
-	void		Encode( const idStr &src );
-	int			DecodeLength( void ) const; // minimum size in bytes of destination buffer for decoding
-	int			Decode( byte *to ) const; // does not append a \0 - needs a DecodeLength() bytes buffer
-	void		Decode( idStr &dest ) const; // decodes the binary content to an idStr (a bit dodgy, \0 and other non-ascii are possible in the decoded content)
-	void		Decode( idFile *dest ) const;
+	void Encode( const byte *from, int size );
+	void Encode( const idStr &src );
 
-	const char	*c_str() const;
+	// minimum size in bytes of destination buffer for decoding
+	int DecodeLength( void ) const;
 
-	void 		operator=( const idStr &s );
+	// does not append a \0 - needs a DecodeLength() bytes buffer
+	int Decode( byte *to ) const;
+
+	// decodes the binary content to an idStr (a bit dodgy, \0 and other
+	// non-ascii are possible in the decoded content)
+	void Decode( idStr &dest ) const;
+	void Decode( idFile *dest ) const;
+
+	const char *c_str() const;
+
+	void operator=( const idStr &s );
 
 private:
-	byte *		data;
-	int			len;
-	int			alloced;
+	byte *data;
+	int   len;
+	int   alloced;
 
-	void		Init( void );
-	void		Release( void );
-	void		EnsureAlloced( int size );
+	void Init( void );
+	void Release( void );
+	void EnsureAlloced( int size );
 };
 
 ID_INLINE idBase64::idBase64( void ) {
@@ -103,7 +116,8 @@ ID_INLINE void idBase64::EnsureAlloced( int size ) {
 }
 
 ID_INLINE void idBase64::operator=( const idStr &s ) {
-	EnsureAlloced( s.Length()+1 ); // trailing \0 - beware, this does a Release
+	// trailing \0 - beware, this does a Release
+	EnsureAlloced( s.Length() + 1 );
 	strcpy( (char *)data, s.c_str() );
 	len = s.Length();
 }

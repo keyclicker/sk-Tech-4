@@ -6,22 +6,22 @@
 #include "webgpu_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Images.
+    Images.
 
-	Textures are RGBA8 or block compressed. The formats of OpenGL that leave
-	a channel out are expanded: WebGPU reads what is there.
+    Textures are RGBA8 or block compressed. The formats of OpenGL that leave
+    a channel out are expanded: WebGPU reads what is there.
 
-===============================================================================
+==============================================================================
 */
 
 namespace webgpu {
 
 // freed while commands were open
-static std::vector<texture_t>	retiredTextures;
+static std::vector<texture_t> retiredTextures;
 
-static std::vector<uint32_t>	freedIds;
+static std::vector<uint32_t> freedIds;
 
 /*
 ================
@@ -77,7 +77,7 @@ CreateTexture
 ================
 */
 static texture_t CreateTexture( const WGPUTextureDescriptor &descriptor,
-	WGPUTextureViewDimension dimension ) {
+	WGPUTextureViewDimension                                 dimension ) {
 	texture_t texture;
 	texture.texture = wgpuDeviceCreateTexture( gpu.device, &descriptor );
 	texture.width = descriptor.size.width;
@@ -91,17 +91,20 @@ static texture_t CreateTexture( const WGPUTextureDescriptor &descriptor,
 	return texture;
 }
 
-texture_t CreateTexture( int width, int height, WGPUTextureFormat format,
-	WGPUTextureUsage usage ) {
+texture_t CreateTexture(
+	int width, int height, WGPUTextureFormat format, WGPUTextureUsage usage ) {
 	WGPUTextureDescriptor descriptor = WGPU_TEXTURE_DESCRIPTOR_INIT;
-	descriptor.size = { static_cast<uint32_t>( width ),
-		static_cast<uint32_t>( height ), 1 };
+	descriptor.size = {
+		static_cast<uint32_t>( width ),
+		static_cast<uint32_t>( height ),
+		1,
+	};
 	descriptor.format = format;
 	descriptor.usage = usage;
 
 	BeginObject();
-	const texture_t texture = CreateTexture( descriptor,
-		WGPUTextureViewDimension_2D );
+	const texture_t texture =
+		CreateTexture( descriptor, WGPUTextureViewDimension_2D );
 	EndObject( texture.id );
 
 	return texture;
@@ -124,30 +127,30 @@ static void WriteTexture( const texture_t &texture, int level,
 	layout.bytesPerRow = rowBytes;
 	layout.rowsPerImage = numRows;
 
-	wgpuQueueWriteTexture( gpu.queue, &destination, data, bytes, &layout,
-		&size );
+	wgpuQueueWriteTexture(
+		gpu.queue, &destination, data, bytes, &layout, &size );
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Samplers
+    Samplers
 
-	There are few kinds, all images share them.
+    There are few kinds, all images share them.
 
-===============================================================================
+==============================================================================
 */
 
 struct samplerKey_t {
-	bool				linear;
-	mipFilter_t			mipFilter;
-	WGPUAddressMode		wrap;
-	uint16_t			anisotropy;
+	bool            linear;
+	mipFilter_t     mipFilter;
+	WGPUAddressMode wrap;
+	uint16_t        anisotropy;
 
 	bool operator==( const samplerKey_t & ) const = default;
 };
 
-static std::vector<std::pair<samplerKey_t, WGPUSampler>>	samplers;
+static std::vector<std::pair<samplerKey_t, WGPUSampler>> samplers;
 
 /*
 ================
@@ -157,15 +160,15 @@ SetSampler
 static void SetSampler( idBackendImageWebGPU *image, const samplerKey_t &key ) {
 	size_t i;
 
-	for ( i = 0 ; i < samplers.size() ; i++ ) {
+	for ( i = 0; i < samplers.size(); i++ ) {
 		if ( samplers[i].first == key ) {
 			break;
 		}
 	}
 
 	if ( i == samplers.size() ) {
-		const WGPUFilterMode filter = key.linear
-			? WGPUFilterMode_Linear : WGPUFilterMode_Nearest;
+		const WGPUFilterMode filter =
+			key.linear ? WGPUFilterMode_Linear : WGPUFilterMode_Nearest;
 
 		WGPUSamplerDescriptor descriptor = WGPU_SAMPLER_DESCRIPTOR_INIT;
 		descriptor.addressModeU = key.wrap;
@@ -181,8 +184,8 @@ static void SetSampler( idBackendImageWebGPU *image, const samplerKey_t &key ) {
 			descriptor.lodMaxClamp = 0.0f;
 		}
 
-		samplers.push_back( { key,
-			wgpuDeviceCreateSampler( gpu.device, &descriptor ) } );
+		samplers.push_back(
+			{ key, wgpuDeviceCreateSampler( gpu.device, &descriptor ) } );
 	}
 
 	image->sampler = samplers[i].second;
@@ -196,8 +199,8 @@ SampleWithoutMips
 For images that are only made of the first level
 ================
 */
-static void SampleWithoutMips( idBackendImageWebGPU *image,
-	WGPUAddressMode wrap ) {
+static void SampleWithoutMips(
+	idBackendImageWebGPU *image, WGPUAddressMode wrap ) {
 	SetSampler( image, { true, mipFilter_t::NONE, wrap, 1 } );
 }
 
@@ -216,14 +219,14 @@ void ShutdownImages() {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Block compression
+    Block compression
 
-	For devices without it, sizes WebGPU refuses, and the one case where
-	OpenGL reads the same bits in another way.
+    For devices without it, sizes WebGPU refuses, and the one case where
+    OpenGL reads the same bits in another way.
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -249,8 +252,8 @@ The half that all formats share. Only BC1 has the mode with a transparent
 color
 ================
 */
-static void DecodeColors( const byte *block, bool isBC1, byte *texels,
-	int stride ) {
+static void DecodeColors(
+	const byte *block, bool isBC1, byte *texels, int stride ) {
 	const int color0 = block[0] | ( block[1] << 8 );
 	const int color1 = block[2] | ( block[3] << 8 );
 
@@ -260,7 +263,7 @@ static void DecodeColors( const byte *block, bool isBC1, byte *texels,
 
 	const bool fourColors = !isBC1 || color0 > color1;
 
-	for ( int i = 0 ; i < 3 ; i++ ) {
+	for ( int i = 0; i < 3; i++ ) {
 		const int a = palette[0][i];
 		const int b = palette[1][i];
 
@@ -275,8 +278,8 @@ static void DecodeColors( const byte *block, bool isBC1, byte *texels,
 	palette[0][3] = palette[1][3] = palette[2][3] = 255;
 	palette[3][3] = fourColors ? 255 : 0;
 
-	for ( int y = 0 ; y < 4 ; y++ ) {
-		for ( int x = 0 ; x < 4 ; x++ ) {
+	for ( int y = 0; y < 4; y++ ) {
+		for ( int x = 0; x < 4; x++ ) {
 			memcpy( texels + y * stride + x * 4,
 				palette[( block[4 + y] >> ( x * 2 ) ) & 3], 4 );
 		}
@@ -288,19 +291,19 @@ static void DecodeColors( const byte *block, bool isBC1, byte *texels,
 DecodeInterpolatedAlpha
 ================
 */
-static void DecodeInterpolatedAlpha( const byte *block, byte *texels,
-	int stride ) {
+static void DecodeInterpolatedAlpha(
+	const byte *block, byte *texels, int stride ) {
 	const int a = block[0];
 	const int b = block[1];
 
 	byte palette[8] = { block[0], block[1] };
 
 	if ( a > b ) {
-		for ( int i = 1 ; i < 7 ; i++ ) {
+		for ( int i = 1; i < 7; i++ ) {
 			palette[i + 1] = ( ( 7 - i ) * a + i * b + 3 ) / 7;
 		}
 	} else {
-		for ( int i = 1 ; i < 5 ; i++ ) {
+		for ( int i = 1; i < 5; i++ ) {
 			palette[i + 1] = ( ( 5 - i ) * a + i * b + 2 ) / 5;
 		}
 		palette[6] = 0;
@@ -308,12 +311,12 @@ static void DecodeInterpolatedAlpha( const byte *block, byte *texels,
 	}
 
 	uint64_t codes = 0;
-	for ( int i = 0 ; i < 6 ; i++ ) {
+	for ( int i = 0; i < 6; i++ ) {
 		codes |= static_cast<uint64_t>( block[2 + i] ) << ( i * 8 );
 	}
 
-	for ( int i = 0 ; i < 16 ; i++, codes >>= 3 ) {
-		texels[ ( i >> 2 ) * stride + ( i & 3 ) * 4 + 3 ] = palette[codes & 7];
+	for ( int i = 0; i < 16; i++, codes >>= 3 ) {
+		texels[( i >> 2 ) * stride + ( i & 3 ) * 4 + 3] = palette[codes & 7];
 	}
 }
 
@@ -322,14 +325,14 @@ static void DecodeInterpolatedAlpha( const byte *block, byte *texels,
 DecodeBlock
 ================
 */
-void DecodeBlock( imageFormat_t format, const byte *block, byte *texels,
-	int stride ) {
+void DecodeBlock(
+	imageFormat_t format, const byte *block, byte *texels, int stride ) {
 	if ( format == imageFormat_t::BC1 || format == imageFormat_t::BC1A ) {
 		DecodeColors( block, true, texels, stride );
 
 		if ( format == imageFormat_t::BC1 ) {
-			for ( int i = 0 ; i < 16 ; i++ ) {
-				texels[ ( i >> 2 ) * stride + ( i & 3 ) * 4 + 3 ] = 255;
+			for ( int i = 0; i < 16; i++ ) {
+				texels[( i >> 2 ) * stride + ( i & 3 ) * 4 + 3] = 255;
 			}
 		}
 		return;
@@ -340,9 +343,9 @@ void DecodeBlock( imageFormat_t format, const byte *block, byte *texels,
 	if ( format == imageFormat_t::BC3 ) {
 		DecodeInterpolatedAlpha( block, texels, stride );
 	} else {
-		for ( int i = 0 ; i < 16 ; i++ ) {
+		for ( int i = 0; i < 16; i++ ) {
 			const int alpha = ( block[i >> 1] >> ( ( i & 1 ) * 4 ) ) & 15;
-			texels[ ( i >> 2 ) * stride + ( i & 3 ) * 4 + 3 ] = alpha * 17;
+			texels[( i >> 2 ) * stride + ( i & 3 ) * 4 + 3] = alpha * 17;
 		}
 	}
 }
@@ -353,8 +356,9 @@ BlockBytes
 ================
 */
 static int BlockBytes( imageFormat_t format ) {
-	return ( format == imageFormat_t::BC1
-		|| format == imageFormat_t::BC1A ) ? 8 : 16;
+	return ( format == imageFormat_t::BC1 || format == imageFormat_t::BC1A )
+		? 8
+		: 16;
 }
 
 /*
@@ -362,20 +366,20 @@ static int BlockBytes( imageFormat_t format ) {
 DecodeLevel
 ================
 */
-static std::vector<byte> DecodeLevel( imageFormat_t format, const byte *blocks,
-	int width, int height ) {
-	const int blockBytes = BlockBytes( format );
+static std::vector<byte> DecodeLevel(
+	imageFormat_t format, const byte *blocks, int width, int height ) {
+	const int         blockBytes = BlockBytes( format );
 	std::vector<byte> rgba( width * height * 4 );
 
-	for ( int y = 0 ; y < height ; y += 4 ) {
-		for ( int x = 0 ; x < width ; x += 4, blocks += blockBytes ) {
+	for ( int y = 0; y < height; y += 4 ) {
+		for ( int x = 0; x < width; x += 4, blocks += blockBytes ) {
 			byte texels[4 * 4 * 4];
 			DecodeBlock( format, blocks, texels, 16 );
 
 			// small levels don't fill their blocks
 			const int columns = Min( width - x, 4 );
 			const int rows = Min( height - y, 4 );
-			for ( int row = 0 ; row < rows ; row++ ) {
+			for ( int row = 0; row < rows; row++ ) {
 				memcpy( &rgba[( ( y + row ) * width + x ) * 4],
 					texels + row * 16, columns * 4 );
 			}
@@ -394,16 +398,16 @@ format says opaque
 ================
 */
 static bool HasTransparentTexels( const imageLevel_t &level ) {
-	for ( int i = 0 ; i + 8 <= level.bytes ; i += 8 ) {
+	for ( int i = 0; i + 8 <= level.bytes; i += 8 ) {
 		const byte *block = level.data + i;
-		const int color0 = block[0] | ( block[1] << 8 );
-		const int color1 = block[2] | ( block[3] << 8 );
+		const int   color0 = block[0] | ( block[1] << 8 );
+		const int   color1 = block[2] | ( block[3] << 8 );
 
 		if ( color0 > color1 ) {
 			continue;
 		}
 
-		for ( int texel = 0 ; texel < 16 ; texel++ ) {
+		for ( int texel = 0; texel < 16; texel++ ) {
 			const int bits = block[4 + ( texel >> 2 )] >> ( ( texel & 3 ) * 2 );
 
 			if ( ( bits & 3 ) == 3 ) {
@@ -419,8 +423,8 @@ static bool HasTransparentTexels( const imageLevel_t &level ) {
 CanUploadBlocks
 ================
 */
-static bool CanUploadBlocks( const imageDesc_t &desc,
-	const imageLevel_t *levels ) {
+static bool CanUploadBlocks(
+	const imageDesc_t &desc, const imageLevel_t *levels ) {
 	if ( !desc.precompressed || !gpu.blockCompression ) {
 		return false;
 	}
@@ -431,7 +435,7 @@ static bool CanUploadBlocks( const imageDesc_t &desc,
 	if ( desc.format == imageFormat_t::BC1 ) {
 		const int numSides = ( desc.type == TT_CUBIC ) ? 6 : 1;
 
-		for ( int i = 0 ; i < desc.numLevels * numSides ; i++ ) {
+		for ( int i = 0; i < desc.numLevels * numSides; i++ ) {
 			if ( HasTransparentTexels( levels[i] ) ) {
 				return false;
 			}
@@ -452,40 +456,39 @@ static void ExpandFormat( imageFormat_t format, byte *rgba, size_t bytes ) {
 		case imageFormat_t::RGB8:
 		case imageFormat_t::RGB5:
 		case imageFormat_t::BC1:
-			for ( size_t i = 0 ; i < bytes ; i += 4 ) {
+			for ( size_t i = 0; i < bytes; i += 4 ) {
 				rgba[i + 3] = 255;
 			}
 			break;
 
 		case imageFormat_t::LA8:
-			for ( size_t i = 0 ; i < bytes ; i += 4 ) {
+			for ( size_t i = 0; i < bytes; i += 4 ) {
 				rgba[i + 1] = rgba[i + 2] = rgba[i];
 			}
 			break;
 
 		case imageFormat_t::I8:
-			for ( size_t i = 0 ; i < bytes ; i += 4 ) {
+			for ( size_t i = 0; i < bytes; i += 4 ) {
 				rgba[i + 1] = rgba[i + 2] = rgba[i + 3] = rgba[i];
 			}
 			break;
 
 		case imageFormat_t::A8:
-			for ( size_t i = 0 ; i < bytes ; i += 4 ) {
+			for ( size_t i = 0; i < bytes; i += 4 ) {
 				rgba[i] = rgba[i + 1] = rgba[i + 2] = 0;
 			}
 			break;
 
-		default:
-			break;
+		default: break;
 	}
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Images
+    Images
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -507,8 +510,8 @@ The image gets a texture to write to. The one it had goes to the spares, if
 the open commands draw with it
 ================
 */
-static void ReplaceTexture( idBackendImageWebGPU *image, int width, int height,
-	textureType_t type ) {
+static void ReplaceTexture(
+	idBackendImageWebGPU *image, int width, int height, textureType_t type ) {
 	const auto fits = [&]( const texture_t &texture ) {
 		return !image->renderable && image->type == type
 			&& texture.width == width && texture.height == height;
@@ -542,18 +545,21 @@ static void ReplaceTexture( idBackendImageWebGPU *image, int width, int height,
 	}
 
 	WGPUTextureDescriptor descriptor = WGPU_TEXTURE_DESCRIPTOR_INIT;
-	descriptor.size = { static_cast<uint32_t>( width ),
-		static_cast<uint32_t>( height ), type == TT_CUBIC ? 6u : 1u };
+	descriptor.size = {
+		static_cast<uint32_t>( width ),
+		static_cast<uint32_t>( height ),
+		type == TT_CUBIC ? 6u : 1u,
+	};
 	descriptor.format = WGPUTextureFormat_RGBA8Unorm;
-	descriptor.usage = WGPUTextureUsage_TextureBinding
-		| WGPUTextureUsage_CopyDst;
+	descriptor.usage =
+		WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst;
 
 	image->type = type;
 	image->renderable = false;
 	image->usedInFrame = -1;
 	image->current = CreateTexture( descriptor,
 		type == TT_CUBIC ? WGPUTextureViewDimension_Cube
-			: WGPUTextureViewDimension_2D );
+						 : WGPUTextureViewDimension_2D );
 }
 
 /*
@@ -563,7 +569,7 @@ MakeRenderable
 */
 bool MakeRenderable( idImage *image, int width, int height ) {
 	auto *imageGPU = static_cast<idBackendImageWebGPU *>( image->backendImage );
-	bool created = false;
+	bool  created = false;
 
 	if ( !imageGPU->renderable || imageGPU->current.width != width
 		|| imageGPU->current.height != height ) {
@@ -586,7 +592,7 @@ bool MakeRenderable( idImage *image, int width, int height ) {
 	return created;
 }
 
-}  // namespace webgpu
+} // namespace webgpu
 
 using namespace webgpu;
 
@@ -595,19 +601,21 @@ using namespace webgpu;
 idRenderBackendWebGPU::AllocImage
 ================
 */
-idBackendImage *idRenderBackendWebGPU::AllocImage( const imageDesc_t &desc,
-	const imageLevel_t *levels ) {
+idBackendImage *idRenderBackendWebGPU::AllocImage(
+	const imageDesc_t &desc, const imageLevel_t *levels ) {
 	const bool blocks = CanUploadBlocks( desc, levels );
-	const int numSides = ( desc.type == TT_CUBIC ) ? 6 : 1;
+	const int  numSides = ( desc.type == TT_CUBIC ) ? 6 : 1;
 
 	WGPUTextureDescriptor descriptor = WGPU_TEXTURE_DESCRIPTOR_INIT;
 	descriptor.label = MakeString( desc.name );
-	descriptor.size = { static_cast<uint32_t>( desc.width ),
+	descriptor.size = {
+		static_cast<uint32_t>( desc.width ),
 		static_cast<uint32_t>( desc.height ),
-		static_cast<uint32_t>( desc.type == TT_3D ? desc.depth : numSides ) };
+		static_cast<uint32_t>( desc.type == TT_3D ? desc.depth : numSides ),
+	};
 	descriptor.mipLevelCount = desc.numLevels;
-	descriptor.usage = WGPUTextureUsage_TextureBinding
-		| WGPUTextureUsage_CopyDst;
+	descriptor.usage =
+		WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopyDst;
 	descriptor.format = WGPUTextureFormat_RGBA8Unorm;
 
 	if ( blocks ) {
@@ -618,9 +626,7 @@ idBackendImage *idRenderBackendWebGPU::AllocImage( const imageDesc_t &desc,
 			case imageFormat_t::BC3:
 				descriptor.format = WGPUTextureFormat_BC3RGBAUnorm;
 				break;
-			default:
-				descriptor.format = WGPUTextureFormat_BC1RGBAUnorm;
-				break;
+			default: descriptor.format = WGPUTextureFormat_BC1RGBAUnorm; break;
 		}
 	}
 
@@ -638,17 +644,17 @@ idBackendImage *idRenderBackendWebGPU::AllocImage( const imageDesc_t &desc,
 	BeginObject();
 	image->current = CreateTexture( descriptor, dimension );
 
-	for ( int side = 0 ; side < numSides ; side++ ) {
-		for ( int mip = 0 ; mip < desc.numLevels ; mip++, levels++ ) {
-			const uint32_t width = Max( desc.width >> mip, 1 );
-			const uint32_t height = Max( desc.height >> mip, 1 );
-			const uint32_t depth = Max( desc.depth >> mip, 1 );
+	for ( int side = 0; side < numSides; side++ ) {
+		for ( int mip = 0; mip < desc.numLevels; mip++, levels++ ) {
+			const uint32_t     width = Max( desc.width >> mip, 1 );
+			const uint32_t     height = Max( desc.height >> mip, 1 );
+			const uint32_t     depth = Max( desc.depth >> mip, 1 );
 			const WGPUOrigin3D origin = { 0, 0, static_cast<uint32_t>( side ) };
 
 			if ( blocks ) {
 				const uint32_t columns = ( width + 3 ) / 4;
 				const uint32_t rows = ( height + 3 ) / 4;
-				const int rowBytes = columns * BlockBytes( desc.format );
+				const int      rowBytes = columns * BlockBytes( desc.format );
 
 				// levels smaller than a block are written as a whole one
 				WriteTexture( image->current, mip, origin,
@@ -659,11 +665,11 @@ idBackendImage *idRenderBackendWebGPU::AllocImage( const imageDesc_t &desc,
 
 			std::vector<byte> texels;
 			if ( desc.precompressed ) {
-				texels = DecodeLevel( desc.format, levels->data, width,
-					height );
+				texels =
+					DecodeLevel( desc.format, levels->data, width, height );
 			} else {
-				texels.assign( levels->data,
-					levels->data + width * height * depth * 4 );
+				texels.assign(
+					levels->data, levels->data + width * height * depth * 4 );
 				ExpandFormat( desc.format, texels.data(), texels.size() );
 			}
 
@@ -700,12 +706,16 @@ void idRenderBackendWebGPU::FreeImage( idBackendImage *image ) {
 idRenderBackendWebGPU::SetImageSampling
 ================
 */
-void idRenderBackendWebGPU::SetImageSampling( idBackendImage *image,
-	textureFilter_t filter, textureRepeat_t repeat ) {
+void idRenderBackendWebGPU::SetImageSampling(
+	idBackendImage *image, textureFilter_t filter, textureRepeat_t repeat ) {
 	auto *imageGPU = static_cast<idBackendImageWebGPU *>( image );
 
-	samplerKey_t key = { filter == TF_LINEAR, mipFilter_t::NONE,
-		WGPUAddressMode_ClampToEdge, 1 };
+	samplerKey_t key = {
+		filter == TF_LINEAR,
+		mipFilter_t::NONE,
+		WGPUAddressMode_ClampToEdge,
+		1,
+	};
 
 	if ( filter == TF_DEFAULT ) {
 		key.linear = globalImages->textureLinear;
@@ -731,11 +741,11 @@ void idRenderBackendWebGPU::SetImageSampling( idBackendImage *image,
 idRenderBackendWebGPU::UploadScratch
 ================
 */
-void idRenderBackendWebGPU::UploadScratch( idImage *image, const byte *rgba,
-	int width, int height ) {
-	const bool cubic = ( height == width * 6 );
+void idRenderBackendWebGPU::UploadScratch(
+	idImage *image, const byte *rgba, int width, int height ) {
+	const bool          cubic = ( height == width * 6 );
 	const textureType_t type = cubic ? TT_CUBIC : TT_2D;
-	const int numSides = cubic ? 6 : 1;
+	const int           numSides = cubic ? 6 : 1;
 
 	height /= numSides;
 
@@ -775,7 +785,7 @@ idRenderBackendWebGPU::ReadImage
 Only a tool asks, that saves what the driver compressed. This doesn't
 ================
 */
-bool idRenderBackendWebGPU::ReadImage( idBackendImage *image, int level,
-	byte *data ) {
+bool idRenderBackendWebGPU::ReadImage(
+	idBackendImage *image, int level, byte *data ) {
 	return false;
 }

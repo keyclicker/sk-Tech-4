@@ -2,8 +2,8 @@
 
 #include "Test.h"
 
-idTest *	idTest::first = nullptr;
-int			idTest::numFailed = 0;
+idTest *idTest::first = nullptr;
+int     idTest::numFailed = 0;
 
 /*
 ================
@@ -51,12 +51,12 @@ void idTest::Fail( const char *file, int line, const char *what ) {
 idTest::Near
 ================
 */
-void idTest::Near( const char *file, int line, const char *what,
-		double actual, double expected, double epsilon ) {
+void idTest::Near( const char *file, int line, const char *what, double actual,
+	double expected, double epsilon ) {
 	// written so that a NaN fails
 	if ( !( fabs( actual - expected ) <= epsilon ) ) {
-		Fail( file, line, va( "%s is %.9g, not %.9g", what,
-			actual, expected ) );
+		Fail(
+			file, line, va( "%s is %.9g, not %.9g", what, actual, expected ) );
 	}
 }
 

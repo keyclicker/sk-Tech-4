@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -29,42 +35,43 @@ If you have questions concerning this license or the applicable additional terms
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
-idCVar * idCVar::staticVars = NULL;
+idCVar *idCVar::staticVars = NULL;
 
 /*
-===============================================================================
+==============================================================================
 
-	idInternalCVar
+    idInternalCVar
 
-===============================================================================
+==============================================================================
 */
 
 class idInternalCVar : public idCVar {
 	friend class idCVarSystemLocal;
-public:
-							idInternalCVar( void );
-							idInternalCVar( const char *newName, const char *newValue, int newFlags );
-							idInternalCVar( const idCVar *cvar );
-	virtual					~idInternalCVar( void );
 
-	const char **			CopyValueStrings( const char **strings );
-	void					Update( const idCVar *cvar );
-	void					UpdateValue( void );
-	void					UpdateCheat( void );
-	void					Set( const char *newValue, bool force, bool fromServer );
-	void					Reset( void );
+public:
+	idInternalCVar( void );
+	idInternalCVar( const char *newName, const char *newValue, int newFlags );
+	idInternalCVar( const idCVar *cvar );
+	virtual ~idInternalCVar( void );
+
+	const char **CopyValueStrings( const char **strings );
+	void Update( const idCVar *cvar );
+	void UpdateValue( void );
+	void UpdateCheat( void );
+	void Set( const char *newValue, bool force, bool fromServer );
+	void Reset( void );
 
 private:
-	idStr					nameString;				// name
-	idStr					resetString;			// resetting will change to this value
-	idStr					valueString;			// value
-	idStr					descriptionString;		// description
+	idStr nameString;        // name
+	idStr resetString;       // resetting will change to this value
+	idStr valueString;       // value
+	idStr descriptionString; // description
 
-	virtual void			InternalSetString( const char *newValue );
-	virtual void			InternalServerSetString( const char *newValue );
-	virtual void			InternalSetBool( const bool newValue );
-	virtual void			InternalSetInteger( const int newValue );
-	virtual void			InternalSetFloat( const float newValue );
+	virtual void InternalSetString( const char *newValue );
+	virtual void InternalServerSetString( const char *newValue );
+	virtual void InternalSetBool( const bool newValue );
+	virtual void InternalSetInteger( const int newValue );
+	virtual void InternalSetFloat( const float newValue );
 };
 
 /*
@@ -72,15 +79,15 @@ private:
 idInternalCVar::idInternalCVar
 ============
 */
-idInternalCVar::idInternalCVar( void ) {
-}
+idInternalCVar::idInternalCVar( void ) {}
 
 /*
 ============
 idInternalCVar::idInternalCVar
 ============
 */
-idInternalCVar::idInternalCVar( const char *newName, const char *newValue, int newFlags ) {
+idInternalCVar::idInternalCVar(
+	const char *newName, const char *newValue, int newFlags ) {
 	nameString = newName;
 	name = nameString.c_str();
 	valueString = newValue;
@@ -131,16 +138,15 @@ idInternalCVar::~idInternalCVar( void ) {
 	valueStrings = NULL;
 }
 
-
 /*
 ============
 idInternalCVar::CopyValueStrings
 ============
 */
 const char **idInternalCVar::CopyValueStrings( const char **strings ) {
-	int i, totalLength;
+	int          i, totalLength;
 	const char **ptr;
-	char *str;
+	char        *str;
 
 	if ( !strings ) {
 		return NULL;
@@ -151,8 +157,9 @@ const char **idInternalCVar::CopyValueStrings( const char **strings ) {
 		totalLength += idStr::Length( strings[i] ) + 1;
 	}
 
-	ptr = (const char **) Mem_Alloc( ( i + 1 ) * sizeof( char * ) + totalLength );
-	str = (char *) (((byte *)ptr) + ( i + 1 ) * sizeof( char * ) );
+	ptr =
+		(const char **)Mem_Alloc( ( i + 1 ) * sizeof( char * ) + totalLength );
+	str = (char *)( ( (byte *)ptr ) + ( i + 1 ) * sizeof( char * ) );
 
 	for ( i = 0; strings[i] != NULL; i++ ) {
 		ptr[i] = str;
@@ -170,26 +177,33 @@ idInternalCVar::Update
 ============
 */
 void idInternalCVar::Update( const idCVar *cvar ) {
-
 	// if this is a statically declared variable
 	if ( cvar->GetFlags() & CVAR_STATIC ) {
-
 		if ( flags & CVAR_STATIC ) {
-
-			// the code has more than one static declaration of the same variable, make sure they have the same properties
+			// the code has more than one static declaration of the same
+			// variable, make sure they have the same properties
 			if ( resetString.Icmp( cvar->GetString() ) != 0 ) {
-				common->Warning( "CVar '%s' declared multiple times with different initial value", nameString.c_str() );
+				common->Warning( "CVar '%s' declared multiple times with "
+								 "different initial value",
+					nameString.c_str() );
 			}
-			if ( ( flags & (CVAR_BOOL|CVAR_INTEGER|CVAR_FLOAT) ) != ( cvar->GetFlags() & (CVAR_BOOL|CVAR_INTEGER|CVAR_FLOAT) ) ) {
-				common->Warning( "CVar '%s' declared multiple times with different type", nameString.c_str() );
+			if ( ( flags & ( CVAR_BOOL | CVAR_INTEGER | CVAR_FLOAT ) )
+				!= ( cvar->GetFlags()
+					& ( CVAR_BOOL | CVAR_INTEGER | CVAR_FLOAT ) ) ) {
+				common->Warning(
+					"CVar '%s' declared multiple times with different type",
+					nameString.c_str() );
 			}
-			if ( valueMin != cvar->GetMinValue() || valueMax != cvar->GetMaxValue() ) {
-				common->Warning( "CVar '%s' declared multiple times with different minimum/maximum", nameString.c_str() );
+			if ( valueMin != cvar->GetMinValue()
+				|| valueMax != cvar->GetMaxValue() ) {
+				common->Warning( "CVar '%s' declared multiple times with "
+								 "different minimum/maximum",
+					nameString.c_str() );
 			}
-
 		}
 
-		// the code is now specifying a variable that the user already set a value for, take the new value as the reset value
+		// the code is now specifying a variable that the user already set a
+		// value for, take the new value as the reset value
 		resetString = cvar->GetString();
 		descriptionString = cvar->GetDescription();
 		description = descriptionString.c_str();
@@ -209,8 +223,11 @@ void idInternalCVar::Update( const idCVar *cvar ) {
 	// only allow one non-empty reset string without a warning
 	if ( resetString.Length() == 0 ) {
 		resetString = cvar->GetString();
-	} else if ( cvar->GetString()[0] && resetString.Cmp( cvar->GetString() ) != 0 ) {
-		common->Warning( "cvar \"%s\" given initial values: \"%s\" and \"%s\"\n", nameString.c_str(), resetString.c_str(), cvar->GetString() );
+	} else if ( cvar->GetString()[0]
+		&& resetString.Cmp( cvar->GetString() ) != 0 ) {
+		common->Warning(
+			"cvar \"%s\" given initial values: \"%s\" and \"%s\"\n",
+			nameString.c_str(), resetString.c_str(), cvar->GetString() );
 	}
 }
 
@@ -225,7 +242,8 @@ void idInternalCVar::UpdateValue( void ) {
 	if ( flags & CVAR_BOOL ) {
 		integerValue = ( atoi( value ) != 0 );
 		floatValue = integerValue;
-		if ( idStr::Icmp( value, "0" ) != 0 && idStr::Icmp( value, "1" ) != 0 ) {
+		if ( idStr::Icmp( value, "0" ) != 0
+			&& idStr::Icmp( value, "1" ) != 0 ) {
 			valueString = idStr( (bool)( integerValue != 0 ) );
 			value = valueString.c_str();
 		}
@@ -240,7 +258,8 @@ void idInternalCVar::UpdateValue( void ) {
 				clamped = true;
 			}
 		}
-		if ( clamped || !idStr::IsNumeric( value ) || idStr::FindChar( value, '.' ) ) {
+		if ( clamped || !idStr::IsNumeric( value )
+			|| idStr::FindChar( value, '.' ) ) {
 			valueString = idStr( integerValue );
 			value = valueString.c_str();
 		}
@@ -290,7 +309,9 @@ idInternalCVar::UpdateCheat
 */
 void idInternalCVar::UpdateCheat( void ) {
 	// all variables are considered cheats except for a few types
-	if ( flags & ( CVAR_NOCHEAT | CVAR_INIT | CVAR_ROM | CVAR_ARCHIVE | CVAR_USERINFO | CVAR_SERVERINFO | CVAR_NETWORKSYNC ) ) {
+	if ( flags
+		& ( CVAR_NOCHEAT | CVAR_INIT | CVAR_ROM | CVAR_ARCHIVE | CVAR_USERINFO
+			| CVAR_SERVERINFO | CVAR_NETWORKSYNC ) ) {
 		flags &= ~CVAR_CHEAT;
 	} else {
 		flags |= CVAR_CHEAT;
@@ -305,23 +326,28 @@ idInternalCVar::Set
 void idInternalCVar::Set( const char *newValue, bool force, bool fromServer ) {
 	if ( session && session->IsMultiplayer() && !fromServer ) {
 #ifndef ID_TYPEINFO
-		if ( ( flags & CVAR_NETWORKSYNC ) && idAsyncNetwork::client.IsActive() ) {
-			common->Printf( "%s is a synced over the network and cannot be changed on a multiplayer client.\n", nameString.c_str() );
+		if ( ( flags & CVAR_NETWORKSYNC )
+			&& idAsyncNetwork::client.IsActive() ) {
+			common->Printf( "%s is a synced over the network and cannot be "
+							"changed on a multiplayer client.\n",
+				nameString.c_str() );
 #if ID_ALLOW_CHEATS
 			common->Printf( "ID_ALLOW_CHEATS override!\n" );
-#else				
+#else
 			return;
 #endif
 		}
 #endif
-		if ( ( flags & CVAR_CHEAT ) && !cvarSystem->GetCVarBool( "net_allowCheats" ) ) {
-			common->Printf( "%s cannot be changed in multiplayer.\n", nameString.c_str() );
+		if ( ( flags & CVAR_CHEAT )
+			&& !cvarSystem->GetCVarBool( "net_allowCheats" ) ) {
+			common->Printf(
+				"%s cannot be changed in multiplayer.\n", nameString.c_str() );
 #if ID_ALLOW_CHEATS
 			common->Printf( "ID_ALLOW_CHEATS override!\n" );
-#else				
+#else
 			return;
 #endif
-		}	
+		}
 	}
 
 	if ( !newValue ) {
@@ -408,108 +434,114 @@ void idInternalCVar::InternalSetFloat( const float newValue ) {
 	Set( idStr( newValue ), true, false );
 }
 
-
 /*
-===============================================================================
+==============================================================================
 
-	idCVarSystemLocal
+    idCVarSystemLocal
 
-===============================================================================
+==============================================================================
 */
 
 class idCVarSystemLocal : public idCVarSystem {
 public:
-							idCVarSystemLocal( void );
+	idCVarSystemLocal( void );
 
-	virtual					~idCVarSystemLocal( void ) {}
+	virtual ~idCVarSystemLocal( void ) {}
 
-	virtual void			Init( void );
-	virtual void			Shutdown( void );
-	virtual bool			IsInitialized( void ) const;
+	virtual void Init( void );
+	virtual void Shutdown( void );
+	virtual bool IsInitialized( void ) const;
 
-	virtual void			Register( idCVar *cvar );
+	virtual void Register( idCVar *cvar );
 
-	virtual idCVar *		Find( const char *name );
+	virtual idCVar *Find( const char *name );
 
-	virtual void			SetCVarString( const char *name, const char *value, int flags = 0 );
-	virtual void			SetCVarBool( const char *name, const bool value, int flags = 0 );
-	virtual void			SetCVarInteger( const char *name, const int value, int flags = 0 );
-	virtual void			SetCVarFloat( const char *name, const float value, int flags = 0 );
+	virtual void SetCVarString(
+		const char *name, const char *value, int flags = 0 );
+	virtual void SetCVarBool(
+		const char *name, const bool value, int flags = 0 );
+	virtual void SetCVarInteger(
+		const char *name, const int value, int flags = 0 );
+	virtual void SetCVarFloat(
+		const char *name, const float value, int flags = 0 );
 
-	virtual const char *	GetCVarString( const char *name ) const;
-	virtual bool			GetCVarBool( const char *name ) const;
-	virtual int				GetCVarInteger( const char *name ) const;
-	virtual float			GetCVarFloat( const char *name ) const;
+	virtual const char *GetCVarString( const char *name ) const;
+	virtual bool GetCVarBool( const char *name ) const;
+	virtual int GetCVarInteger( const char *name ) const;
+	virtual float GetCVarFloat( const char *name ) const;
 
-	virtual bool			Command( const idCmdArgs &args );
+	virtual bool Command( const idCmdArgs &args );
 
-	virtual void			CommandCompletion( void(*callback)( const char *s ) );
-	virtual void			ArgCompletion( const char *cmdString, void(*callback)( const char *s ) );
+	virtual void CommandCompletion( void ( *callback )( const char *s ) );
+	virtual void ArgCompletion(
+		const char *cmdString, void ( *callback )( const char *s ) );
 
-	virtual void			SetModifiedFlags( int flags );
-	virtual int				GetModifiedFlags( void ) const;
-	virtual void			ClearModifiedFlags( int flags );
+	virtual void SetModifiedFlags( int flags );
+	virtual int GetModifiedFlags( void ) const;
+	virtual void ClearModifiedFlags( int flags );
 
-	virtual void			ResetFlaggedVariables( int flags );
-	virtual void			RemoveFlaggedAutoCompletion( int flags );
-	virtual void			WriteFlaggedVariables( int flags, const char *setCmd, idFile *f ) const;
+	virtual void ResetFlaggedVariables( int flags );
+	virtual void RemoveFlaggedAutoCompletion( int flags );
+	virtual void WriteFlaggedVariables(
+		int flags, const char *setCmd, idFile *f ) const;
 
-	virtual const idDict *	MoveCVarsToDict( int flags ) const;
-	virtual void			SetCVarsFromDict( const idDict &dict );
+	virtual const idDict *MoveCVarsToDict( int flags ) const;
+	virtual void SetCVarsFromDict( const idDict &dict );
 
-	void					RegisterInternal( idCVar *cvar );
-	idInternalCVar *		FindInternal( const char *name ) const;
-	void					SetInternal( const char *name, const char *value, int flags );
-
-private:
-	bool					initialized;
-	idList<idInternalCVar*>	cvars;
-	idHashIndex				cvarHash;
-	int						modifiedFlags;
-							// use a static dictionary to MoveCVarsToDict can be used from game
-	static idDict			moveCVarsToDict;
-
+	void RegisterInternal( idCVar *cvar );
+	idInternalCVar *FindInternal( const char *name ) const;
+	void SetInternal( const char *name, const char *value, int flags );
 
 private:
-	static void				Toggle_f( const idCmdArgs &args );
-	static void				Set_f( const idCmdArgs &args );
-	static void				SetS_f( const idCmdArgs &args );
-	static void				SetU_f( const idCmdArgs &args );
-	static void				SetT_f( const idCmdArgs &args );
-	static void				SetA_f( const idCmdArgs &args );
-	static void				Reset_f( const idCmdArgs &args );
-	static void				ListByFlags( const idCmdArgs &args, cvarFlags_t flags );
-	static void				List_f( const idCmdArgs &args );
-	static void				Restart_f( const idCmdArgs &args );
+	bool                     initialized;
+	idList<idInternalCVar *> cvars;
+	idHashIndex              cvarHash;
+	int                      modifiedFlags;
+	// use a static dictionary to MoveCVarsToDict can be used from game
+	static idDict            moveCVarsToDict;
+
+private:
+	static void Toggle_f( const idCmdArgs &args );
+	static void Set_f( const idCmdArgs &args );
+	static void SetS_f( const idCmdArgs &args );
+	static void SetU_f( const idCmdArgs &args );
+	static void SetT_f( const idCmdArgs &args );
+	static void SetA_f( const idCmdArgs &args );
+	static void Reset_f( const idCmdArgs &args );
+	static void ListByFlags( const idCmdArgs &args, cvarFlags_t flags );
+	static void List_f( const idCmdArgs &args );
+	static void Restart_f( const idCmdArgs &args );
 };
 
-idCVarSystemLocal			localCVarSystem;
-idCVarSystem *				cvarSystem = &localCVarSystem;
+idCVarSystemLocal localCVarSystem;
+idCVarSystem     *cvarSystem = &localCVarSystem;
 
-idDict						idCVarSystemLocal::moveCVarsToDict;
+idDict idCVarSystemLocal::moveCVarsToDict;
 
-#define NUM_COLUMNS				77		// 78 - 1
-#define NUM_NAME_CHARS			33
-#define NUM_DESCRIPTION_CHARS	( NUM_COLUMNS - NUM_NAME_CHARS )
-#define FORMAT_STRING			"%-32s "
+#define NUM_COLUMNS           77 // 78 - 1
+#define NUM_NAME_CHARS        33
+#define NUM_DESCRIPTION_CHARS ( NUM_COLUMNS - NUM_NAME_CHARS )
+#define FORMAT_STRING         "%-32s "
 
-const char *CreateColumn( const char *text, int columnWidth, const char *indent, idStr &string ) {
+const char *CreateColumn(
+	const char *text, int columnWidth, const char *indent, idStr &string ) {
 	int i, lastLine;
 
 	string.Clear();
 	for ( lastLine = i = 0; text[i] != '\0'; i++ ) {
 		if ( i - lastLine >= columnWidth || text[i] == '\n' ) {
-			while( i > 0 && text[i] > ' ' && text[i] != '/' && text[i] != ',' && text[i] != '\\' ) {
+			while ( i > 0 && text[i] > ' ' && text[i] != '/' && text[i] != ','
+				&& text[i] != '\\' ) {
 				i--;
 			}
-			while( lastLine < i ) {
+			while ( lastLine < i ) {
 				string.Append( text[lastLine++] );
 			}
 			string.Append( indent );
 			lastLine++;
 		}
 	}
-	while( lastLine < i ) {
+	while ( lastLine < i ) {
 		string.Append( text[lastLine++] );
 	}
 	return string.c_str();
@@ -535,8 +567,9 @@ idInternalCVar *idCVarSystemLocal::FindInternal( const char *name ) const {
 idCVarSystemLocal::SetInternal
 ============
 */
-void idCVarSystemLocal::SetInternal( const char *name, const char *value, int flags ) {
-	int hash;
+void idCVarSystemLocal::SetInternal(
+	const char *name, const char *value, int flags ) {
+	int             hash;
 	idInternalCVar *internal;
 
 	internal = FindInternal( name );
@@ -568,18 +601,23 @@ idCVarSystemLocal::Init
 ============
 */
 void idCVarSystemLocal::Init( void ) {
-
 	modifiedFlags = 0;
 
-	cmdSystem->AddCommand( "toggle", Toggle_f, CMD_FL_SYSTEM, "toggles a cvar" );
+	cmdSystem->AddCommand(
+		"toggle", Toggle_f, CMD_FL_SYSTEM, "toggles a cvar" );
 	cmdSystem->AddCommand( "set", Set_f, CMD_FL_SYSTEM, "sets a cvar" );
-	cmdSystem->AddCommand( "sets", SetS_f, CMD_FL_SYSTEM, "sets a cvar and flags it as server info" );
-	cmdSystem->AddCommand( "setu", SetU_f, CMD_FL_SYSTEM, "sets a cvar and flags it as user info" );
-	cmdSystem->AddCommand( "sett", SetT_f, CMD_FL_SYSTEM, "sets a cvar and flags it as tool" );
-	cmdSystem->AddCommand( "seta", SetA_f, CMD_FL_SYSTEM, "sets a cvar and flags it as archive" );
+	cmdSystem->AddCommand( "sets", SetS_f, CMD_FL_SYSTEM,
+		"sets a cvar and flags it as server info" );
+	cmdSystem->AddCommand( "setu", SetU_f, CMD_FL_SYSTEM,
+		"sets a cvar and flags it as user info" );
+	cmdSystem->AddCommand(
+		"sett", SetT_f, CMD_FL_SYSTEM, "sets a cvar and flags it as tool" );
+	cmdSystem->AddCommand(
+		"seta", SetA_f, CMD_FL_SYSTEM, "sets a cvar and flags it as archive" );
 	cmdSystem->AddCommand( "reset", Reset_f, CMD_FL_SYSTEM, "resets a cvar" );
 	cmdSystem->AddCommand( "listCvars", List_f, CMD_FL_SYSTEM, "lists cvars" );
-	cmdSystem->AddCommand( "cvar_restart", Restart_f, CMD_FL_SYSTEM, "restart the cvar system" );
+	cmdSystem->AddCommand(
+		"cvar_restart", Restart_f, CMD_FL_SYSTEM, "restart the cvar system" );
 
 	initialized = true;
 }
@@ -611,7 +649,7 @@ idCVarSystemLocal::Register
 ============
 */
 void idCVarSystemLocal::Register( idCVar *cvar ) {
-	int hash;
+	int             hash;
 	idInternalCVar *internal;
 
 	cvar->SetInternalVar( cvar );
@@ -643,7 +681,8 @@ idCVar *idCVarSystemLocal::Find( const char *name ) {
 idCVarSystemLocal::SetCVarString
 ============
 */
-void idCVarSystemLocal::SetCVarString( const char *name, const char *value, int flags ) {
+void idCVarSystemLocal::SetCVarString(
+	const char *name, const char *value, int flags ) {
 	SetInternal( name, value, flags );
 }
 
@@ -652,7 +691,8 @@ void idCVarSystemLocal::SetCVarString( const char *name, const char *value, int 
 idCVarSystemLocal::SetCVarBool
 ============
 */
-void idCVarSystemLocal::SetCVarBool( const char *name, const bool value, int flags ) {
+void idCVarSystemLocal::SetCVarBool(
+	const char *name, const bool value, int flags ) {
 	SetInternal( name, idStr( value ), flags );
 }
 
@@ -661,7 +701,8 @@ void idCVarSystemLocal::SetCVarBool( const char *name, const bool value, int fla
 idCVarSystemLocal::SetCVarInteger
 ============
 */
-void idCVarSystemLocal::SetCVarInteger( const char *name, const int value, int flags ) {
+void idCVarSystemLocal::SetCVarInteger(
+	const char *name, const int value, int flags ) {
 	SetInternal( name, idStr( value ), flags );
 }
 
@@ -670,7 +711,8 @@ void idCVarSystemLocal::SetCVarInteger( const char *name, const int value, int f
 idCVarSystemLocal::SetCVarFloat
 ============
 */
-void idCVarSystemLocal::SetCVarFloat( const char *name, const float value, int flags ) {
+void idCVarSystemLocal::SetCVarFloat(
+	const char *name, const float value, int flags ) {
 	SetInternal( name, idStr( value ), flags );
 }
 
@@ -743,7 +785,8 @@ bool idCVarSystemLocal::Command( const idCmdArgs &args ) {
 	if ( args.Argc() == 1 ) {
 		// print the variable
 		common->Printf( "\"%s\" is:\"%s\"" S_COLOR_WHITE " default:\"%s\"\n",
-					internal->nameString.c_str(), internal->valueString.c_str(), internal->resetString.c_str() );
+			internal->nameString.c_str(), internal->valueString.c_str(),
+			internal->resetString.c_str() );
 		if ( idStr::Length( internal->GetDescription() ) > 0 ) {
 			common->Printf( S_COLOR_WHITE "%s\n", internal->GetDescription() );
 		}
@@ -759,8 +802,9 @@ bool idCVarSystemLocal::Command( const idCmdArgs &args ) {
 idCVarSystemLocal::CommandCompletion
 ============
 */
-void idCVarSystemLocal::CommandCompletion( void(*callback)( const char *s ) ) {
-	for( int i = 0; i < cvars.Num(); i++ ) {
+void idCVarSystemLocal::CommandCompletion(
+	void ( *callback )( const char *s ) ) {
+	for ( int i = 0; i < cvars.Num(); i++ ) {
 		callback( cvars[i]->GetName() );
 	}
 }
@@ -770,16 +814,18 @@ void idCVarSystemLocal::CommandCompletion( void(*callback)( const char *s ) ) {
 idCVarSystemLocal::ArgCompletion
 ============
 */
-void idCVarSystemLocal::ArgCompletion( const char *cmdString, void(*callback)( const char *s ) ) {
+void idCVarSystemLocal::ArgCompletion(
+	const char *cmdString, void ( *callback )( const char *s ) ) {
 	idCmdArgs args;
 
 	args.TokenizeString( cmdString, false );
 
-	for( int i = 0; i < cvars.Num(); i++ ) {
+	for ( int i = 0; i < cvars.Num(); i++ ) {
 		if ( !cvars[i]->valueCompletion ) {
 			continue;
 		}
-		if ( idStr::Icmp( args.Argv( 0 ), cvars[i]->nameString.c_str() ) == 0 ) {
+		if ( idStr::Icmp( args.Argv( 0 ), cvars[i]->nameString.c_str() )
+			== 0 ) {
 			cvars[i]->valueCompletion( args, callback );
 			break;
 		}
@@ -819,7 +865,7 @@ idCVarSystemLocal::ResetFlaggedVariables
 ============
 */
 void idCVarSystemLocal::ResetFlaggedVariables( int flags ) {
-	for( int i = 0; i < cvars.Num(); i++ ) {
+	for ( int i = 0; i < cvars.Num(); i++ ) {
 		idInternalCVar *cvar = cvars[i];
 		if ( cvar->GetFlags() & flags ) {
 			cvar->Set( NULL, true, true );
@@ -833,7 +879,7 @@ idCVarSystemLocal::RemoveFlaggedAutoCompletion
 ============
 */
 void idCVarSystemLocal::RemoveFlaggedAutoCompletion( int flags ) {
-	for( int i = 0; i < cvars.Num(); i++ ) {
+	for ( int i = 0; i < cvars.Num(); i++ ) {
 		idInternalCVar *cvar = cvars[i];
 		if ( cvar->GetFlags() & flags ) {
 			cvar->valueCompletion = NULL;
@@ -849,11 +895,13 @@ Appends lines containing "set variable value" for all variables
 with the "flags" flag set to true.
 ============
 */
-void idCVarSystemLocal::WriteFlaggedVariables( int flags, const char *setCmd, idFile *f ) const {
-	for( int i = 0; i < cvars.Num(); i++ ) {
+void idCVarSystemLocal::WriteFlaggedVariables(
+	int flags, const char *setCmd, idFile *f ) const {
+	for ( int i = 0; i < cvars.Num(); i++ ) {
 		idInternalCVar *cvar = cvars[i];
 		if ( cvar->GetFlags() & flags ) {
-			f->Printf( "%s %s \"%s\"\n", setCmd, cvar->GetName(), cvar->GetString() );
+			f->Printf(
+				"%s %s \"%s\"\n", setCmd, cvar->GetName(), cvar->GetString() );
 		}
 	}
 }
@@ -863,9 +911,9 @@ void idCVarSystemLocal::WriteFlaggedVariables( int flags, const char *setCmd, id
 idCVarSystemLocal::MoveCVarsToDict
 ============
 */
-const idDict* idCVarSystemLocal::MoveCVarsToDict( int flags ) const {
+const idDict *idCVarSystemLocal::MoveCVarsToDict( int flags ) const {
 	moveCVarsToDict.Clear();
-	for( int i = 0; i < cvars.Num(); i++ ) {
+	for ( int i = 0; i < cvars.Num(); i++ ) {
 		idCVar *cvar = cvars[i];
 		if ( cvar->GetFlags() & flags ) {
 			moveCVarsToDict.Set( cvar->GetName(), cvar->GetString() );
@@ -882,7 +930,7 @@ idCVarSystemLocal::SetCVarsFromDict
 void idCVarSystemLocal::SetCVarsFromDict( const idDict &dict ) {
 	idInternalCVar *internal;
 
-	for( int i = 0; i < dict.GetNumKeyVals(); i++ ) {
+	for ( int i = 0; i < dict.GetNumKeyVals(); i++ ) {
 		const idKeyValue *kv = dict.GetKeyVal( i );
 		internal = FindInternal( kv->GetKey() );
 		if ( internal ) {
@@ -897,16 +945,18 @@ idCVarSystemLocal::Toggle_f
 ============
 */
 void idCVarSystemLocal::Toggle_f( const idCmdArgs &args ) {
-	int argc, i;
-	float current, set;
+	int         argc, i;
+	float       current, set;
 	const char *text;
 
 	argc = args.Argc();
 	if ( argc < 2 ) {
-		common->Printf ("usage:\n"
+		common->Printf(
+			"usage:\n"
 			"   toggle <variable>  - toggles between 0 and 1\n"
 			"   toggle <variable> <value> - toggles between 0 and <value>\n"
-			"   toggle <variable> [string 1] [string 2]...[string n] - cycles through all strings\n");
+			"   toggle <variable> [string 1] [string 2]...[string n] - cycles "
+			"through all strings\n" );
 		return;
 	}
 
@@ -920,7 +970,7 @@ void idCVarSystemLocal::Toggle_f( const idCmdArgs &args ) {
 	if ( argc > 3 ) {
 		// cycle through multiple values
 		text = cvar->GetString();
-		for( i = 2; i < argc; i++ ) {
+		for ( i = 2; i < argc; i++ ) {
 			if ( !idStr::Icmp( text, args.Argv( i ) ) ) {
 				// point to next value
 				i++;
@@ -931,8 +981,8 @@ void idCVarSystemLocal::Toggle_f( const idCmdArgs &args ) {
 			i = 2;
 		}
 
-		common->Printf( "set %s = %s\n", args.Argv(1), args.Argv( i ) );
-		cvar->Set( va("%s", args.Argv( i ) ), false, false );
+		common->Printf( "set %s = %s\n", args.Argv( 1 ), args.Argv( i ) );
+		cvar->Set( va( "%s", args.Argv( i ) ), false, false );
 	} else {
 		// toggle between 0 and 1
 		current = cvar->GetFloat();
@@ -946,7 +996,7 @@ void idCVarSystemLocal::Toggle_f( const idCmdArgs &args ) {
 		} else {
 			current = 0.0f;
 		}
-		common->Printf( "set %s = %f\n", args.Argv(1), current );
+		common->Printf( "set %s = %f\n", args.Argv( 1 ), current );
 		cvar->Set( idStr( current ), false, false );
 	}
 }
@@ -960,7 +1010,7 @@ void idCVarSystemLocal::Set_f( const idCmdArgs &args ) {
 	const char *str;
 
 	str = args.Args( 2, args.Argc() - 1 );
-	localCVarSystem.SetCVarString( args.Argv(1), str );
+	localCVarSystem.SetCVarString( args.Argv( 1 ), str );
 }
 
 /*
@@ -1028,7 +1078,7 @@ void idCVarSystemLocal::SetA_f( const idCmdArgs &args ) {
 	// FIXME: enable this for ship, so mods can store extra data
 	// but during development we don't want obsolete cvars to continue
 	// to be saved
-//	cvar->flags |= CVAR_ARCHIVE;
+	//	cvar->flags |= CVAR_ARCHIVE;
 }
 
 /*
@@ -1040,7 +1090,7 @@ void idCVarSystemLocal::Reset_f( const idCmdArgs &args ) {
 	idInternalCVar *cvar;
 
 	if ( args.Argc() != 2 ) {
-		common->Printf ("usage: reset <variable>\n");
+		common->Printf( "usage: reset <variable>\n" );
 		return;
 	}
 	cvar = localCVarSystem.FindInternal( args.Argv( 1 ) );
@@ -1058,15 +1108,17 @@ idCVarSystemLocal::ListByFlags
 */
 // NOTE: the const wonkyness is required to make msvc happy
 template<>
-ID_INLINE int idListSortCompare( const idInternalCVar * const *a, const idInternalCVar * const *b ) {
-	return idStr::Icmp( (*a)->GetName(), (*b)->GetName() );
+ID_INLINE int idListSortCompare(
+	const idInternalCVar *const *a, const idInternalCVar *const *b ) {
+	return idStr::Icmp( ( *a )->GetName(), ( *b )->GetName() );
 }
 
-void idCVarSystemLocal::ListByFlags( const idCmdArgs &args, cvarFlags_t flags ) {
-	int i, argNum;
-	idStr match, indent, string;
-	const idInternalCVar *cvar;
-	idList<const idInternalCVar *>cvarList;
+void idCVarSystemLocal::ListByFlags(
+	const idCmdArgs &args, cvarFlags_t flags ) {
+	int                            i, argNum;
+	idStr                          match, indent, string;
+	const idInternalCVar          *cvar;
+	idList<const idInternalCVar *> cvarList;
 
 	enum {
 		SHOW_VALUE,
@@ -1078,11 +1130,14 @@ void idCVarSystemLocal::ListByFlags( const idCmdArgs &args, cvarFlags_t flags ) 
 	argNum = 1;
 	show = SHOW_VALUE;
 
-	if ( idStr::Icmp( args.Argv( argNum ), "-" ) == 0 || idStr::Icmp( args.Argv( argNum ), "/" ) == 0 ) {
-		if ( idStr::Icmp( args.Argv( argNum + 1 ), "help" ) == 0 || idStr::Icmp( args.Argv( argNum + 1 ), "?" ) == 0 ) {
+	if ( idStr::Icmp( args.Argv( argNum ), "-" ) == 0
+		|| idStr::Icmp( args.Argv( argNum ), "/" ) == 0 ) {
+		if ( idStr::Icmp( args.Argv( argNum + 1 ), "help" ) == 0
+			|| idStr::Icmp( args.Argv( argNum + 1 ), "?" ) == 0 ) {
 			argNum = 3;
 			show = SHOW_DESCRIPTION;
-		} else if ( idStr::Icmp( args.Argv( argNum + 1 ), "type" ) == 0 || idStr::Icmp( args.Argv( argNum + 1 ), "range" ) == 0 ) {
+		} else if ( idStr::Icmp( args.Argv( argNum + 1 ), "type" ) == 0
+			|| idStr::Icmp( args.Argv( argNum + 1 ), "range" ) == 0 ) {
 			argNum = 3;
 			show = SHOW_TYPE;
 		} else if ( idStr::Icmp( args.Argv( argNum + 1 ), "flags" ) == 0 ) {
@@ -1114,11 +1169,12 @@ void idCVarSystemLocal::ListByFlags( const idCmdArgs &args, cvarFlags_t flags ) 
 
 	cvarList.Sort();
 
-	switch( show ) {
+	switch ( show ) {
 		case SHOW_VALUE: {
 			for ( i = 0; i < cvarList.Num(); i++ ) {
 				cvar = cvarList[i];
-				common->Printf( FORMAT_STRING S_COLOR_WHITE "\"%s\"\n", cvar->nameString.c_str(), cvar->valueString.c_str() );
+				common->Printf( FORMAT_STRING S_COLOR_WHITE "\"%s\"\n",
+					cvar->nameString.c_str(), cvar->valueString.c_str() );
 			}
 			break;
 		}
@@ -1128,7 +1184,10 @@ void idCVarSystemLocal::ListByFlags( const idCmdArgs &args, cvarFlags_t flags ) 
 
 			for ( i = 0; i < cvarList.Num(); i++ ) {
 				cvar = cvarList[i];
-				common->Printf( FORMAT_STRING S_COLOR_WHITE "%s\n", cvar->nameString.c_str(), CreateColumn( cvar->GetDescription(), NUM_DESCRIPTION_CHARS, indent, string ) );
+				common->Printf( FORMAT_STRING S_COLOR_WHITE "%s\n",
+					cvar->nameString.c_str(),
+					CreateColumn( cvar->GetDescription(), NUM_DESCRIPTION_CHARS,
+						indent, string ) );
 			}
 			break;
 		}
@@ -1136,31 +1195,46 @@ void idCVarSystemLocal::ListByFlags( const idCmdArgs &args, cvarFlags_t flags ) 
 			for ( i = 0; i < cvarList.Num(); i++ ) {
 				cvar = cvarList[i];
 				if ( cvar->GetFlags() & CVAR_BOOL ) {
-					common->Printf( FORMAT_STRING S_COLOR_CYAN "bool\n", cvar->GetName() );
+					common->Printf(
+						FORMAT_STRING S_COLOR_CYAN "bool\n", cvar->GetName() );
 				} else if ( cvar->GetFlags() & CVAR_INTEGER ) {
 					if ( cvar->GetMinValue() < cvar->GetMaxValue() ) {
-						common->Printf( FORMAT_STRING S_COLOR_GREEN "int " S_COLOR_WHITE "[%d, %d]\n", cvar->GetName(), (int) cvar->GetMinValue(), (int) cvar->GetMaxValue() );
+						common->Printf( FORMAT_STRING S_COLOR_GREEN
+							"int " S_COLOR_WHITE "[%d, %d]\n",
+							cvar->GetName(), (int)cvar->GetMinValue(),
+							(int)cvar->GetMaxValue() );
 					} else {
-						common->Printf( FORMAT_STRING S_COLOR_GREEN "int\n", cvar->GetName() );
+						common->Printf( FORMAT_STRING S_COLOR_GREEN "int\n",
+							cvar->GetName() );
 					}
 				} else if ( cvar->GetFlags() & CVAR_FLOAT ) {
 					if ( cvar->GetMinValue() < cvar->GetMaxValue() ) {
-						common->Printf( FORMAT_STRING S_COLOR_RED "float " S_COLOR_WHITE "[%s, %s]\n", cvar->GetName(), idStr( cvar->GetMinValue() ).c_str(), idStr( cvar->GetMaxValue() ).c_str() );
+						common->Printf( FORMAT_STRING S_COLOR_RED
+							"float " S_COLOR_WHITE "[%s, %s]\n",
+							cvar->GetName(),
+							idStr( cvar->GetMinValue() ).c_str(),
+							idStr( cvar->GetMaxValue() ).c_str() );
 					} else {
-						common->Printf( FORMAT_STRING S_COLOR_RED "float\n", cvar->GetName() );
+						common->Printf( FORMAT_STRING S_COLOR_RED "float\n",
+							cvar->GetName() );
 					}
 				} else if ( cvar->GetValueStrings() ) {
-					common->Printf( FORMAT_STRING S_COLOR_WHITE "string " S_COLOR_WHITE "[", cvar->GetName() );
+					common->Printf( FORMAT_STRING S_COLOR_WHITE
+						"string " S_COLOR_WHITE "[",
+						cvar->GetName() );
 					for ( int j = 0; cvar->GetValueStrings()[j] != NULL; j++ ) {
 						if ( j ) {
-							common->Printf( S_COLOR_WHITE ", %s", cvar->GetValueStrings()[j] );
+							common->Printf( S_COLOR_WHITE ", %s",
+								cvar->GetValueStrings()[j] );
 						} else {
-							common->Printf( S_COLOR_WHITE "%s", cvar->GetValueStrings()[j] );
+							common->Printf( S_COLOR_WHITE "%s",
+								cvar->GetValueStrings()[j] );
 						}
 					}
 					common->Printf( S_COLOR_WHITE "]\n" );
 				} else {
-					common->Printf( FORMAT_STRING S_COLOR_WHITE "string\n", cvar->GetName() );
+					common->Printf( FORMAT_STRING S_COLOR_WHITE "string\n",
+						cvar->GetName() );
 				}
 			}
 			break;
@@ -1194,14 +1268,15 @@ void idCVarSystemLocal::ListByFlags( const idCmdArgs &args, cvarFlags_t flags ) 
 				} else {
 					string += S_COLOR_WHITE "     ";
 				}
-				string += ( cvar->GetFlags() & CVAR_USERINFO ) ?	"UI "	: "   ";
-				string += ( cvar->GetFlags() & CVAR_SERVERINFO ) ?	"SI "	: "   ";
-				string += ( cvar->GetFlags() & CVAR_STATIC ) ?		"ST "	: "   ";
-				string += ( cvar->GetFlags() & CVAR_CHEAT ) ?		"CH "	: "   ";
-				string += ( cvar->GetFlags() & CVAR_INIT ) ?		"IN "	: "   ";
-				string += ( cvar->GetFlags() & CVAR_ROM ) ?			"RO "	: "   ";
-				string += ( cvar->GetFlags() & CVAR_ARCHIVE ) ?		"AR "	: "   ";
-				string += ( cvar->GetFlags() & CVAR_MODIFIED ) ?	"MO "	: "   ";
+				string += ( cvar->GetFlags() & CVAR_USERINFO ) ? "UI " : "   ";
+				string +=
+					( cvar->GetFlags() & CVAR_SERVERINFO ) ? "SI " : "   ";
+				string += ( cvar->GetFlags() & CVAR_STATIC ) ? "ST " : "   ";
+				string += ( cvar->GetFlags() & CVAR_CHEAT ) ? "CH " : "   ";
+				string += ( cvar->GetFlags() & CVAR_INIT ) ? "IN " : "   ";
+				string += ( cvar->GetFlags() & CVAR_ROM ) ? "RO " : "   ";
+				string += ( cvar->GetFlags() & CVAR_ARCHIVE ) ? "AR " : "   ";
+				string += ( cvar->GetFlags() & CVAR_MODIFIED ) ? "MO " : "   ";
 				string += "\n";
 				common->Printf( "%s", string.c_str() );
 			}
@@ -1210,10 +1285,11 @@ void idCVarSystemLocal::ListByFlags( const idCmdArgs &args, cvarFlags_t flags ) 
 	}
 
 	common->Printf( "\n%i cvars listed\n\n", cvarList.Num() );
-	common->Printf(	"listCvar [search string]          = list cvar values\n"
-				"listCvar -help [search string]    = list cvar descriptions\n"
-				"listCvar -type [search string]    = list cvar types\n"
-				"listCvar -flags [search string]   = list cvar flags\n" );
+	common->Printf(
+		"listCvar [search string]          = list cvar values\n"
+		"listCvar -help [search string]    = list cvar descriptions\n"
+		"listCvar -type [search string]    = list cvar types\n"
+		"listCvar -flags [search string]   = list cvar flags\n" );
 }
 
 /*
@@ -1231,7 +1307,7 @@ idCVarSystemLocal::Restart_f
 ============
 */
 void idCVarSystemLocal::Restart_f( const idCmdArgs &args ) {
-	int i, hash;
+	int             i, hash;
 	idInternalCVar *cvar;
 
 	for ( i = 0; i < localCVarSystem.cvars.Num(); i++ ) {
@@ -1244,7 +1320,8 @@ void idCVarSystemLocal::Restart_f( const idCmdArgs &args ) {
 
 		// throw out any variables the user created
 		if ( !( cvar->flags & CVAR_STATIC ) ) {
-			hash = localCVarSystem.cvarHash.GenerateKey( cvar->nameString, false );
+			hash =
+				localCVarSystem.cvarHash.GenerateKey( cvar->nameString, false );
 			delete cvar;
 			localCVarSystem.cvars.RemoveIndex( i );
 			localCVarSystem.cvarHash.RemoveIndex( hash, i );

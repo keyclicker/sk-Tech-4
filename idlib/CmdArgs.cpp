@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -40,7 +46,7 @@ void idCmdArgs::operator=( const idCmdArgs &args ) {
 	argc = args.argc;
 	memcpy( tokenized, args.tokenized, MAX_COMMAND_STRING );
 	for ( i = 0; i < argc; i++ ) {
-		argv[ i ] = tokenized + ( args.argv[ i ] - args.tokenized );
+		argv[i] = tokenized + ( args.argv[i] - args.tokenized );
 	}
 }
 
@@ -49,9 +55,9 @@ void idCmdArgs::operator=( const idCmdArgs &args ) {
 idCmdArgs::Args
 ============
 */
-const char *idCmdArgs::Args(  int start, int end, bool escapeArgs ) const {
+const char *idCmdArgs::Args( int start, int end, bool escapeArgs ) const {
 	static char cmd_args[MAX_COMMAND_STRING];
-	int		i;
+	int         i;
 
 	if ( end < 0 ) {
 		end = argc - 1;
@@ -77,8 +83,8 @@ const char *idCmdArgs::Args(  int start, int end, bool escapeArgs ) const {
 					strcat( cmd_args, "\\\\" );
 				} else {
 					int l = strlen( cmd_args );
-					cmd_args[ l ] = *p;
-					cmd_args[ l+1 ] = '\0';
+					cmd_args[l] = *p;
+					cmd_args[l + 1] = '\0';
 				}
 				p++;
 			}
@@ -104,9 +110,9 @@ will point into this temporary buffer.
 ============
 */
 void idCmdArgs::TokenizeString( const char *text, bool keepAsStrings ) {
-	idLexer		lex;
-	idToken		token, number;
-	int			len, totalLen;
+	idLexer lex;
+	idToken token, number;
+	int     len, totalLen;
 
 	// clear previous args
 	argc = 0;
@@ -116,18 +122,15 @@ void idCmdArgs::TokenizeString( const char *text, bool keepAsStrings ) {
 	}
 
 	lex.LoadMemory( text, strlen( text ), "idCmdSystemLocal::TokenizeString" );
-	lex.SetFlags( LEXFL_NOERRORS
-				| LEXFL_NOWARNINGS
-				| LEXFL_NOSTRINGCONCAT
-				| LEXFL_ALLOWPATHNAMES
-				| LEXFL_NOSTRINGESCAPECHARS
-				| LEXFL_ALLOWIPADDRESSES | ( keepAsStrings ? LEXFL_ONLYSTRINGS : 0 ) );
+	lex.SetFlags( LEXFL_NOERRORS | LEXFL_NOWARNINGS | LEXFL_NOSTRINGCONCAT
+		| LEXFL_ALLOWPATHNAMES | LEXFL_NOSTRINGESCAPECHARS
+		| LEXFL_ALLOWIPADDRESSES | ( keepAsStrings ? LEXFL_ONLYSTRINGS : 0 ) );
 
 	totalLen = 0;
 
 	while ( 1 ) {
 		if ( argc == MAX_COMMAND_ARGS ) {
-			return;			// this is usually something malicious
+			return; // this is usually something malicious
 		}
 
 		if ( !lex.ReadToken( &token ) ) {
@@ -156,14 +159,15 @@ void idCmdArgs::TokenizeString( const char *text, bool keepAsStrings ) {
 		len = token.Length();
 
 		if ( totalLen + len + 1 > sizeof( tokenized ) ) {
-			return;			// this is usually something malicious
+			return; // this is usually something malicious
 		}
 
 		// regular token
 		argv[argc] = tokenized + totalLen;
 		argc++;
 
-		idStr::Copynz( tokenized + totalLen, token.c_str(), sizeof( tokenized ) - totalLen );
+		idStr::Copynz( tokenized + totalLen, token.c_str(),
+			sizeof( tokenized ) - totalLen );
 
 		totalLen += len + 1;
 	}
@@ -177,11 +181,12 @@ idCmdArgs::AppendArg
 void idCmdArgs::AppendArg( const char *text ) {
 	if ( !argc ) {
 		argc = 1;
-		argv[ 0 ] = tokenized;
+		argv[0] = tokenized;
 		idStr::Copynz( tokenized, text, sizeof( tokenized ) );
 	} else {
-		argv[ argc ] = argv[ argc-1 ] + strlen( argv[ argc-1 ] ) + 1;
-		idStr::Copynz( argv[ argc ], text, sizeof( tokenized ) - ( argv[ argc ] - tokenized ) );
+		argv[argc] = argv[argc - 1] + strlen( argv[argc - 1] ) + 1;
+		idStr::Copynz( argv[argc], text,
+			sizeof( tokenized ) - ( argv[argc] - tokenized ) );
 		argc++;
 	}
 }
@@ -195,4 +200,3 @@ const char **idCmdArgs::GetArgs( int *_argc ) {
 	*_argc = argc;
 	return (const char **)&argv[0];
 }
-

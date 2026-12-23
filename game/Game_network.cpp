@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -34,27 +40,38 @@ If you have questions concerning this license or the applicable additional terms
 #include "Game_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Client running game code:
-	- entity events don't work and should not be issued
-	- entities should never be spawned outside idGameLocal::ClientReadSnapshot
+    Client running game code:
+    - entity events don't work and should not be issued
+    - entities should never be spawned outside idGameLocal::ClientReadSnapshot
 
-===============================================================================
+==============================================================================
 */
 
-// adds tags to the network protocol to detect when things go bad ( internal consistency )
-// NOTE: this changes the network protocol
+// adds tags to the network protocol to detect when things go bad ( internal
+// consistency ) NOTE: this changes the network protocol
 #ifndef ASYNC_WRITE_TAGS
-	#define ASYNC_WRITE_TAGS 0
+#define ASYNC_WRITE_TAGS 0
 #endif
 
-idCVar net_clientShowSnapshot( "net_clientShowSnapshot", "0", CVAR_GAME | CVAR_INTEGER, "", 0, 3, idCmdSystem::ArgCompletion_Integer<0,3> );
-idCVar net_clientShowSnapshotRadius( "net_clientShowSnapshotRadius", "128", CVAR_GAME | CVAR_FLOAT, "" );
-idCVar net_clientSmoothing( "net_clientSmoothing", "0.8", CVAR_GAME | CVAR_FLOAT, "smooth other clients angles and position.", 0.0f, 0.95f );
-idCVar net_clientSelfSmoothing( "net_clientSelfSmoothing", "0.6", CVAR_GAME | CVAR_FLOAT, "smooth self position if network causes prediction error.", 0.0f, 0.95f );
-idCVar net_clientMaxPrediction( "net_clientMaxPrediction", "1000", CVAR_SYSTEM | CVAR_INTEGER | CVAR_NOCHEAT, "maximum number of milliseconds a client can predict ahead of server." );
-idCVar net_clientLagOMeter( "net_clientLagOMeter", "1", CVAR_GAME | CVAR_BOOL | CVAR_NOCHEAT | CVAR_ARCHIVE, "draw prediction graph" );
+idCVar net_clientShowSnapshot( "net_clientShowSnapshot", "0",
+	CVAR_GAME | CVAR_INTEGER, "", 0, 3,
+	idCmdSystem::ArgCompletion_Integer<0, 3> );
+idCVar net_clientShowSnapshotRadius(
+	"net_clientShowSnapshotRadius", "128", CVAR_GAME | CVAR_FLOAT, "" );
+idCVar net_clientSmoothing( "net_clientSmoothing", "0.8",
+	CVAR_GAME | CVAR_FLOAT, "smooth other clients angles and position.", 0.0f,
+	0.95f );
+idCVar net_clientSelfSmoothing( "net_clientSelfSmoothing", "0.6",
+	CVAR_GAME | CVAR_FLOAT,
+	"smooth self position if network causes prediction error.", 0.0f, 0.95f );
+idCVar net_clientMaxPrediction( "net_clientMaxPrediction", "1000",
+	CVAR_SYSTEM | CVAR_INTEGER | CVAR_NOCHEAT,
+	"maximum number of milliseconds a client can predict ahead of server." );
+idCVar net_clientLagOMeter( "net_clientLagOMeter", "1",
+	CVAR_GAME | CVAR_BOOL | CVAR_NOCHEAT | CVAR_ARCHIVE,
+	"draw prediction graph" );
 
 /*
 ================
@@ -77,7 +94,9 @@ void idGameLocal::InitAsyncNetwork( void ) {
 	eventQueue.Init();
 	savedEventQueue.Init();
 
-	entityDefBits = -( idMath::BitsForInteger( declManager->GetNumDecls( DECL_ENTITYDEF ) ) + 1 );
+	entityDefBits =
+		-( idMath::BitsForInteger( declManager->GetNumDecls( DECL_ENTITYDEF ) )
+			+ 1 );
 	localClientNum = 0; // on a listen server SetLocalUser will set this right
 	realClientTime = 0;
 	isNewFrame = true;
@@ -120,22 +139,24 @@ void idGameLocal::InitClientDeclRemap( int clientNum ) {
 	int type, i, num;
 
 	for ( type = 0; type < declManager->GetNumDeclTypes(); type++ ) {
-
 		// only implicit materials and sound shaders decls are used
 		if ( type != DECL_MATERIAL && type != DECL_SOUND ) {
 			continue;
 		}
 
-		num = declManager->GetNumDecls( (declType_t) type );
+		num = declManager->GetNumDecls( (declType_t)type );
 		clientDeclRemap[clientNum][type].Clear();
 		clientDeclRemap[clientNum][type].AssureSize( num, -1 );
 
-		// pre-initialize the remap with non-implicit decls, all non-implicit decls are always going
-		// to be in order and in sync between server and client because of the decl manager checksum
+		// pre-initialize the remap with non-implicit decls, all non-implicit
+		// decls are always going to be in order and in sync between server and
+		// client because of the decl manager checksum
 		for ( i = 0; i < num; i++ ) {
-			const idDecl *decl = declManager->DeclByIndex( (declType_t) type, i, false );
+			const idDecl *decl =
+				declManager->DeclByIndex( (declType_t)type, i, false );
 			if ( decl->IsImplicit() ) {
-				// once the first implicit decl is found all remaining decls are considered implicit as well
+				// once the first implicit decl is found all remaining decls are
+				// considered implicit as well
 				break;
 			}
 			clientDeclRemap[clientNum][type][i] = i;
@@ -148,9 +169,10 @@ void idGameLocal::InitClientDeclRemap( int clientNum ) {
 idGameLocal::ServerSendDeclRemapToClient
 ================
 */
-void idGameLocal::ServerSendDeclRemapToClient( int clientNum, declType_t type, int index ) {
-	idBitMsg	outMsg;
-	byte		msgBuf[MAX_GAME_MESSAGE_SIZE];
+void idGameLocal::ServerSendDeclRemapToClient(
+	int clientNum, declType_t type, int index ) {
+	idBitMsg outMsg;
+	byte     msgBuf[MAX_GAME_MESSAGE_SIZE];
 
 	// if no client connected for this spot
 	if ( entities[clientNum] == NULL ) {
@@ -167,7 +189,8 @@ void idGameLocal::ServerSendDeclRemapToClient( int clientNum, declType_t type, i
 
 	const idDecl *decl = declManager->DeclByIndex( type, index, false );
 	if ( decl == NULL ) {
-		gameLocal.Error( "server tried to remap bad %s decl index %d", declManager->GetDeclNameFromType( type ), index );
+		gameLocal.Error( "server tried to remap bad %s decl index %d",
+			declManager->GetDeclNameFromType( type ), index );
 		return;
 	}
 
@@ -190,7 +213,6 @@ idGameLocal::ServerRemapDecl
 ================
 */
 int idGameLocal::ServerRemapDecl( int clientNum, declType_t type, int index ) {
-
 	// only implicit materials and sound shaders decls are used
 	if ( type != DECL_MATERIAL && type != DECL_SOUND ) {
 		return index;
@@ -212,7 +234,6 @@ idGameLocal::ClientRemapDecl
 ================
 */
 int idGameLocal::ClientRemapDecl( declType_t type, int index ) {
-
 	// only implicit materials and sound shaders decls are used
 	if ( type != DECL_MATERIAL && type != DECL_SOUND ) {
 		return index;
@@ -225,15 +246,21 @@ int idGameLocal::ClientRemapDecl( declType_t type, int index ) {
 
 	// make sure the index is valid
 	if ( clientDeclRemap[localClientNum][(int)type].Num() == 0 ) {
-		gameLocal.Error( "client received decl index %d before %s decl remap was initialized", index, declManager->GetDeclNameFromType( type ) );
+		gameLocal.Error( "client received decl index %d before %s decl remap "
+						 "was initialized",
+			index, declManager->GetDeclNameFromType( type ) );
 		return -1;
 	}
 	if ( index >= clientDeclRemap[localClientNum][(int)type].Num() ) {
-		gameLocal.Error( "client received unmapped %s decl index %d from server", declManager->GetDeclNameFromType( type ), index );
+		gameLocal.Error(
+			"client received unmapped %s decl index %d from server",
+			declManager->GetDeclNameFromType( type ), index );
 		return -1;
 	}
 	if ( clientDeclRemap[localClientNum][(int)type][index] == -1 ) {
-		gameLocal.Error( "client received unmapped %s decl index %d from server", declManager->GetDeclNameFromType( type ), index );
+		gameLocal.Error(
+			"client received unmapped %s decl index %d from server",
+			declManager->GetDeclNameFromType( type ), index );
 		return -1;
 	}
 	return clientDeclRemap[localClientNum][type][index];
@@ -244,7 +271,8 @@ int idGameLocal::ClientRemapDecl( declType_t type, int index ) {
 idGameLocal::ServerAllowClient
 ================
 */
-allowReply_t idGameLocal::ServerAllowClient( int numClients, const char *IP, const char *guid, const char *password, char reason[ MAX_STRING_CHARS ] ) {
+allowReply_t idGameLocal::ServerAllowClient( int numClients, const char *IP,
+	const char *guid, const char *password, char reason[MAX_STRING_CHARS] ) {
 	reason[0] = '\0';
 
 	if ( serverInfo.GetInt( "si_pure" ) && !mpGame.IsPureReady() ) {
@@ -267,9 +295,10 @@ allowReply_t idGameLocal::ServerAllowClient( int numClients, const char *IP, con
 	}
 
 	const char *pass = cvarSystem->GetCVarString( "g_password" );
-	if ( pass[ 0 ] == '\0' ) {
+	if ( pass[0] == '\0' ) {
 		common->Warning( "si_usepass is set but g_password is empty" );
-		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "say si_usepass is set but g_password is empty" );
+		cmdSystem->BufferCommandText(
+			CMD_EXEC_NOW, "say si_usepass is set but g_password is empty" );
 		// avoids silent misconfigured state
 		idStr::snPrintf( reason, MAX_STRING_CHARS, "#str_07142" );
 		return ALLOW_NOTYET;
@@ -291,11 +320,11 @@ idGameLocal::ServerClientConnect
 */
 void idGameLocal::ServerClientConnect( int clientNum, const char *guid ) {
 	// make sure no parasite entity is left
-	if ( entities[ clientNum ] ) {
+	if ( entities[clientNum] ) {
 		common->DPrintf( "ServerClientConnect: remove old player entity\n" );
-		delete entities[ clientNum ];
+		delete entities[clientNum];
 	}
-	userInfo[ clientNum ].Clear();
+	userInfo[clientNum].Clear();
 	mpGame.ServerClientConnect( clientNum );
 	Printf( "client %d connected.\n", clientNum );
 }
@@ -306,13 +335,14 @@ idGameLocal::ServerClientBegin
 ================
 */
 void idGameLocal::ServerClientBegin( int clientNum ) {
-	idBitMsg	outMsg;
-	byte		msgBuf[MAX_GAME_MESSAGE_SIZE];
+	idBitMsg outMsg;
+	byte     msgBuf[MAX_GAME_MESSAGE_SIZE];
 
 	// initialize the decl remap
 	InitClientDeclRemap( clientNum );
 
-	// send message to initialize decl remap at the client (this is always the very first reliable game message)
+	// send message to initialize decl remap at the client (this is always the
+	// very first reliable game message)
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
 	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_INIT_DECL_REMAP );
@@ -329,7 +359,7 @@ void idGameLocal::ServerClientBegin( int clientNum ) {
 	outMsg.BeginWriting();
 	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_SPAWN_PLAYER );
 	outMsg.WriteByte( clientNum );
-	outMsg.WriteLong( spawnIds[ clientNum ] );
+	outMsg.WriteLong( spawnIds[clientNum] );
 	networkSystem->ServerSendReliableMessage( -1, outMsg );
 }
 
@@ -339,14 +369,15 @@ idGameLocal::ServerClientDisconnect
 ================
 */
 void idGameLocal::ServerClientDisconnect( int clientNum ) {
-	int			i;
-	idBitMsg	outMsg;
-	byte		msgBuf[MAX_GAME_MESSAGE_SIZE];
+	int      i;
+	idBitMsg outMsg;
+	byte     msgBuf[MAX_GAME_MESSAGE_SIZE];
 
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
 	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_DELETE_ENT );
-	outMsg.WriteBits( ( spawnIds[ clientNum ] << GENTITYNUM_BITS ) | clientNum, 32 ); // see GetSpawnId
+	outMsg.WriteBits( ( spawnIds[clientNum] << GENTITYNUM_BITS ) | clientNum,
+		32 ); // see GetSpawnId
 	networkSystem->ServerSendReliableMessage( -1, outMsg );
 
 	// free snapshots stored for this client
@@ -354,33 +385,33 @@ void idGameLocal::ServerClientDisconnect( int clientNum ) {
 
 	// free entity states stored for this client
 	for ( i = 0; i < MAX_GENTITIES; i++ ) {
-		if ( clientEntityStates[ clientNum ][ i ] ) {
-			entityStateAllocator.Free( clientEntityStates[ clientNum ][ i ] );
-			clientEntityStates[ clientNum ][ i ] = NULL;
+		if ( clientEntityStates[clientNum][i] ) {
+			entityStateAllocator.Free( clientEntityStates[clientNum][i] );
+			clientEntityStates[clientNum][i] = NULL;
 		}
 	}
 
 	// clear the client PVS
-	memset( clientPVS[ clientNum ], 0, sizeof( clientPVS[ clientNum ] ) );
+	memset( clientPVS[clientNum], 0, sizeof( clientPVS[clientNum] ) );
 
 	// delete the player entity
-	delete entities[ clientNum ];
+	delete entities[clientNum];
 
 	mpGame.DisconnectClient( clientNum );
-
 }
 
 /*
 ================
 idGameLocal::ServerWriteInitialReliableMessages
 
-  Send reliable messages to initialize the client game up to a certain initial state.
+  Send reliable messages to initialize the client game up to a certain initial
+  state.
 ================
 */
 void idGameLocal::ServerWriteInitialReliableMessages( int clientNum ) {
-	int			i;
-	idBitMsg	outMsg;
-	byte		msgBuf[MAX_GAME_MESSAGE_SIZE];
+	int               i;
+	idBitMsg          outMsg;
+	byte              msgBuf[MAX_GAME_MESSAGE_SIZE];
 	entityNetEvent_t *event;
 
 	// spawn players
@@ -389,10 +420,10 @@ void idGameLocal::ServerWriteInitialReliableMessages( int clientNum ) {
 			continue;
 		}
 		outMsg.Init( msgBuf, sizeof( msgBuf ) );
-		outMsg.BeginWriting( );
+		outMsg.BeginWriting();
 		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_SPAWN_PLAYER );
 		outMsg.WriteByte( i );
-		outMsg.WriteLong( spawnIds[ i ] );
+		outMsg.WriteLong( spawnIds[i] );
 		networkSystem->ServerSendReliableMessage( clientNum, outMsg );
 	}
 
@@ -404,7 +435,8 @@ void idGameLocal::ServerWriteInitialReliableMessages( int clientNum ) {
 		outMsg.WriteBits( event->spawnId, 32 );
 		outMsg.WriteByte( event->event );
 		outMsg.WriteLong( event->time );
-		outMsg.WriteBits( event->paramsSize, idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
+		outMsg.WriteBits(
+			event->paramsSize, idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
 		if ( event->paramsSize ) {
 			outMsg.WriteData( event->paramsBuf, event->paramsSize );
 		}
@@ -419,7 +451,9 @@ void idGameLocal::ServerWriteInitialReliableMessages( int clientNum ) {
 	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_PORTALSTATES );
 	outMsg.WriteLong( numPortals );
 	for ( i = 0; i < numPortals; i++ ) {
-		outMsg.WriteBits( gameRenderWorld->GetPortalState( (qhandle_t) (i+1) ) , NUM_RENDER_PORTAL_BITS );
+		outMsg.WriteBits(
+			gameRenderWorld->GetPortalState( (qhandle_t)( i + 1 ) ),
+			NUM_RENDER_PORTAL_BITS );
 	}
 	networkSystem->ServerSendReliableMessage( clientNum, outMsg );
 
@@ -431,7 +465,8 @@ void idGameLocal::ServerWriteInitialReliableMessages( int clientNum ) {
 idGameLocal::SaveEntityNetworkEvent
 ================
 */
-void idGameLocal::SaveEntityNetworkEvent( const idEntity *ent, int eventId, const idBitMsg *msg ) {
+void idGameLocal::SaveEntityNetworkEvent(
+	const idEntity *ent, int eventId, const idBitMsg *msg ) {
 	entityNetEvent_t *event;
 
 	event = savedEventQueue.Alloc();
@@ -453,14 +488,17 @@ void idGameLocal::SaveEntityNetworkEvent( const idEntity *ent, int eventId, cons
 idGameLocal::FreeSnapshotsOlderThanSequence
 ================
 */
-void idGameLocal::FreeSnapshotsOlderThanSequence( int clientNum, int sequence ) {
-	snapshot_t *snapshot, *lastSnapshot, *nextSnapshot;
+void idGameLocal::FreeSnapshotsOlderThanSequence(
+	int clientNum, int sequence ) {
+	snapshot_t    *snapshot, *lastSnapshot, *nextSnapshot;
 	entityState_t *state;
 
-	for ( lastSnapshot = NULL, snapshot = clientSnapshots[clientNum]; snapshot; snapshot = nextSnapshot ) {
+	for ( lastSnapshot = NULL, snapshot = clientSnapshots[clientNum]; snapshot;
+		snapshot = nextSnapshot ) {
 		nextSnapshot = snapshot->next;
 		if ( snapshot->sequence < sequence ) {
-			for ( state = snapshot->firstEntityState; state; state = snapshot->firstEntityState ) {
+			for ( state = snapshot->firstEntityState; state;
+				state = snapshot->firstEntityState ) {
 				snapshot->firstEntityState = snapshot->firstEntityState->next;
 				entityStateAllocator.Free( state );
 			}
@@ -482,21 +520,25 @@ idGameLocal::ApplySnapshot
 ================
 */
 bool idGameLocal::ApplySnapshot( int clientNum, int sequence ) {
-	snapshot_t *snapshot, *lastSnapshot, *nextSnapshot;
+	snapshot_t    *snapshot, *lastSnapshot, *nextSnapshot;
 	entityState_t *state;
 
 	FreeSnapshotsOlderThanSequence( clientNum, sequence );
 
-	for ( lastSnapshot = NULL, snapshot = clientSnapshots[clientNum]; snapshot; snapshot = nextSnapshot ) {
+	for ( lastSnapshot = NULL, snapshot = clientSnapshots[clientNum]; snapshot;
+		snapshot = nextSnapshot ) {
 		nextSnapshot = snapshot->next;
 		if ( snapshot->sequence == sequence ) {
-			for ( state = snapshot->firstEntityState; state; state = state->next ) {
+			for ( state = snapshot->firstEntityState; state;
+				state = state->next ) {
 				if ( clientEntityStates[clientNum][state->entityNumber] ) {
-					entityStateAllocator.Free( clientEntityStates[clientNum][state->entityNumber] );
+					entityStateAllocator.Free(
+						clientEntityStates[clientNum][state->entityNumber] );
 				}
 				clientEntityStates[clientNum][state->entityNumber] = state;
 			}
-			memcpy( clientPVS[clientNum], snapshot->pvs, sizeof( snapshot->pvs ) );
+			memcpy(
+				clientPVS[clientNum], snapshot->pvs, sizeof( snapshot->pvs ) );
 			if ( lastSnapshot ) {
 				lastSnapshot->next = nextSnapshot;
 			} else {
@@ -520,7 +562,7 @@ idGameLocal::WriteGameStateToSnapshot
 void idGameLocal::WriteGameStateToSnapshot( idBitMsgDelta &msg ) const {
 	int i;
 
-	for( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
+	for ( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
 		msg.WriteFloat( globalShaderParms[i] );
 	}
 
@@ -535,7 +577,7 @@ idGameLocal::ReadGameStateFromSnapshot
 void idGameLocal::ReadGameStateFromSnapshot( const idBitMsgDelta &msg ) {
 	int i;
 
-	for( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
+	for ( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
 		globalShaderParms[i] = msg.ReadFloat();
 	}
 
@@ -549,26 +591,28 @@ idGameLocal::ServerWriteSnapshot
   Write a snapshot of the current game state for the given client.
 ================
 */
-void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence, idBitMsg &msg, byte *clientInPVS, int numPVSClients ) {
-	int i, msgSize, msgWriteBit;
-	idPlayer *player, *spectated = NULL;
-	idEntity *ent;
-	pvsHandle_t pvsHandle;
-	idBitMsgDelta deltaMsg;
-	snapshot_t *snapshot;
+void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence,
+	idBitMsg &msg, byte *clientInPVS, int numPVSClients ) {
+	int            i, msgSize, msgWriteBit;
+	idPlayer      *player, *spectated = NULL;
+	idEntity      *ent;
+	pvsHandle_t    pvsHandle;
+	idBitMsgDelta  deltaMsg;
+	snapshot_t    *snapshot;
 	entityState_t *base, *newBase;
-	int numSourceAreas, sourceAreas[ idEntity::MAX_PVS_AREAS ];
+	int            numSourceAreas, sourceAreas[idEntity::MAX_PVS_AREAS];
 
-	player = static_cast<idPlayer *>( entities[ clientNum ] );
+	player = static_cast<idPlayer *>( entities[clientNum] );
 	if ( !player ) {
 		return;
 	}
-	if ( player->spectating && player->spectator != clientNum && entities[ player->spectator ] ) {
-		spectated = static_cast< idPlayer * >( entities[ player->spectator ] );
+	if ( player->spectating && player->spectator != clientNum
+		&& entities[player->spectator] ) {
+		spectated = static_cast<idPlayer *>( entities[player->spectator] );
 	} else {
 		spectated = player;
 	}
-	
+
 	// free too old snapshots
 	FreeSnapshotsOlderThanSequence( clientNum, sequence - 64 );
 
@@ -581,17 +625,22 @@ void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence, idBitMsg &ms
 	memset( snapshot->pvs, 0, sizeof( snapshot->pvs ) );
 
 	// get PVS for this player
-	// don't use PVSAreas for networking - PVSAreas depends on animations (and md5 bounds), which are not synchronized
-	numSourceAreas = gameRenderWorld->BoundsInAreas( spectated->GetPlayerPhysics()->GetAbsBounds(), sourceAreas, idEntity::MAX_PVS_AREAS );
-	pvsHandle = gameLocal.pvs.SetupCurrentPVS( sourceAreas, numSourceAreas, PVS_NORMAL );
+	// don't use PVSAreas for networking - PVSAreas depends on animations (and
+	// md5 bounds), which are not synchronized
+	numSourceAreas = gameRenderWorld->BoundsInAreas(
+		spectated->GetPlayerPhysics()->GetAbsBounds(), sourceAreas,
+		idEntity::MAX_PVS_AREAS );
+	pvsHandle = gameLocal.pvs.SetupCurrentPVS(
+		sourceAreas, numSourceAreas, PVS_NORMAL );
 
 #ifdef _D3XP
 	// Add portalSky areas to PVS
 	if ( portalSkyEnt.GetEntity() ) {
-		pvsHandle_t	otherPVS, newPVS;
-		idEntity *skyEnt = portalSkyEnt.GetEntity();
+		pvsHandle_t otherPVS, newPVS;
+		idEntity   *skyEnt = portalSkyEnt.GetEntity();
 
-		otherPVS = gameLocal.pvs.SetupCurrentPVS( skyEnt->GetPVSAreas(), skyEnt->GetNumPVSAreas() );
+		otherPVS = gameLocal.pvs.SetupCurrentPVS(
+			skyEnt->GetPVSAreas(), skyEnt->GetNumPVSAreas() );
 		newPVS = gameLocal.pvs.MergeCurrentPVS( pvsHandle, otherPVS );
 		pvs.FreeCurrentPVS( pvsHandle );
 		pvs.FreeCurrentPVS( otherPVS );
@@ -606,22 +655,25 @@ void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence, idBitMsg &ms
 #endif
 
 	// create the snapshot
-	for( ent = spawnedEntities.Next(); ent != NULL; ent = ent->spawnNode.Next() ) {
-
+	for ( ent = spawnedEntities.Next(); ent != NULL;
+		ent = ent->spawnNode.Next() ) {
 		// if the entity is not in the player PVS
-		if ( !ent->PhysicsTeamInPVS( pvsHandle ) && ent->entityNumber != clientNum ) {
+		if ( !ent->PhysicsTeamInPVS( pvsHandle )
+			&& ent->entityNumber != clientNum ) {
 			continue;
 		}
 
 		// add the entity to the snapshot pvs
-		snapshot->pvs[ ent->entityNumber >> 5 ] |= 1 << ( ent->entityNumber & 31 );
+		snapshot->pvs[ent->entityNumber >> 5] |= 1
+			<< ( ent->entityNumber & 31 );
 
 		// if that entity is not marked for network synchronization
 		if ( !ent->fl.networkSync ) {
 			continue;
 		}
 
-		// save the write state to which we can revert when the entity didn't change at all
+		// save the write state to which we can revert when the entity didn't
+		// change at all
 		msg.SaveWriteState( msgSize, msgWriteBit );
 
 		// write the entity to the snapshot
@@ -638,9 +690,12 @@ void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence, idBitMsg &ms
 
 		deltaMsg.Init( base ? &base->state : NULL, &newBase->state, &msg );
 
-		deltaMsg.WriteBits( spawnIds[ ent->entityNumber ], 32 - GENTITYNUM_BITS );
-		deltaMsg.WriteBits( ent->GetType()->typeNum, idClass::GetTypeNumBits() );
-		deltaMsg.WriteBits( ServerRemapDecl( -1, DECL_ENTITYDEF, ent->entityDefNumber ), entityDefBits );
+		deltaMsg.WriteBits( spawnIds[ent->entityNumber], 32 - GENTITYNUM_BITS );
+		deltaMsg.WriteBits(
+			ent->GetType()->typeNum, idClass::GetTypeNumBits() );
+		deltaMsg.WriteBits(
+			ServerRemapDecl( -1, DECL_ENTITYDEF, ent->entityDefNumber ),
+			entityDefBits );
 
 		// write the class specific data to the snapshot
 		ent->WriteToSnapshot( deltaMsg );
@@ -664,7 +719,7 @@ void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence, idBitMsg &ms
 #if ASYNC_WRITE_PVS
 	for ( i = 0; i < idEntity::MAX_PVS_AREAS; i++ ) {
 		if ( i < numSourceAreas ) {
-			msg.WriteLong( sourceAreas[ i ] );
+			msg.WriteLong( sourceAreas[i] );
 		} else {
 			msg.WriteLong( 0 );
 		}
@@ -679,7 +734,8 @@ void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence, idBitMsg &ms
 	pvs.FreeCurrentPVS( pvsHandle );
 
 	// write the game and player state to the snapshot
-	base = clientEntityStates[clientNum][ENTITYNUM_NONE];	// ENTITYNUM_NONE is used for the game and player state
+	// ENTITYNUM_NONE is used for the game and player state
+	base = clientEntityStates[clientNum][ENTITYNUM_NONE];
 	if ( base ) {
 		base->state.BeginReading();
 	}
@@ -690,8 +746,11 @@ void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence, idBitMsg &ms
 	newBase->state.Init( newBase->stateBuf, sizeof( newBase->stateBuf ) );
 	newBase->state.BeginWriting();
 	deltaMsg.Init( base ? &base->state : NULL, &newBase->state, &msg );
-	if ( player->spectating && player->spectator != player->entityNumber && gameLocal.entities[ player->spectator ] && gameLocal.entities[ player->spectator ]->IsType( idPlayer::Type ) ) {
-		static_cast< idPlayer * >( gameLocal.entities[ player->spectator ] )->WritePlayerStateToSnapshot( deltaMsg );
+	if ( player->spectating && player->spectator != player->entityNumber
+		&& gameLocal.entities[player->spectator]
+		&& gameLocal.entities[player->spectator]->IsType( idPlayer::Type ) ) {
+		static_cast<idPlayer *>( gameLocal.entities[player->spectator] )
+			->WritePlayerStateToSnapshot( deltaMsg );
 	} else {
 		player->WritePlayerStateToSnapshot( deltaMsg );
 	}
@@ -699,7 +758,8 @@ void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence, idBitMsg &ms
 
 	// copy the client PVS string
 	memcpy( clientInPVS, snapshot->pvs, ( numPVSClients + 7 ) >> 3 );
-	LittleRevBytes( clientInPVS, sizeof( int ), sizeof( clientInPVS ) / sizeof ( int ) );
+	LittleRevBytes(
+		clientInPVS, sizeof( int ), sizeof( clientInPVS ) / sizeof( int ) );
 }
 
 /*
@@ -716,19 +776,22 @@ bool idGameLocal::ServerApplySnapshot( int clientNum, int sequence ) {
 idGameLocal::NetworkEventWarning
 ================
 */
-void idGameLocal::NetworkEventWarning( const entityNetEvent_t *event, const char *fmt, ... ) {
-	char buf[1024];
-	int length = 0;
+void idGameLocal::NetworkEventWarning(
+	const entityNetEvent_t *event, const char *fmt, ... ) {
+	char    buf[1024];
+	int     length = 0;
 	va_list argptr;
 
-	int entityNum	= event->spawnId & ( ( 1 << GENTITYNUM_BITS ) - 1 );
-	int id			= event->spawnId >> GENTITYNUM_BITS;
+	int entityNum = event->spawnId & ( ( 1 << GENTITYNUM_BITS ) - 1 );
+	int id = event->spawnId >> GENTITYNUM_BITS;
 
-	length += idStr::snPrintf( buf+length, sizeof(buf)-1-length, "event %d for entity %d %d: ", event->event, entityNum, id );
+	length += idStr::snPrintf( buf + length, sizeof( buf ) - 1 - length,
+		"event %d for entity %d %d: ", event->event, entityNum, id );
 	va_start( argptr, fmt );
-	length = idStr::vsnPrintf( buf+length, sizeof(buf)-1-length, fmt, argptr );
+	length = idStr::vsnPrintf(
+		buf + length, sizeof( buf ) - 1 - length, fmt, argptr );
 	va_end( argptr );
-	idStr::Append( buf, sizeof(buf), "\n" );
+	idStr::Append( buf, sizeof( buf ), "\n" );
 
 	common->DWarning( "%s", buf );
 }
@@ -739,9 +802,9 @@ idGameLocal::ServerProcessEntityNetworkEventQueue
 ================
 */
 void idGameLocal::ServerProcessEntityNetworkEventQueue( void ) {
-	idEntity			*ent;
-	entityNetEvent_t	*event;
-	idBitMsg			eventMsg;
+	idEntity         *ent;
+	entityNetEvent_t *event;
+	idBitMsg          eventMsg;
 
 	while ( eventQueue.Start() ) {
 		event = eventQueue.Start();
@@ -750,10 +813,12 @@ void idGameLocal::ServerProcessEntityNetworkEventQueue( void ) {
 			break;
 		}
 
-		idEntityPtr< idEntity > entPtr;
-			
-		if( !entPtr.SetSpawnId( event->spawnId ) ) {
-			NetworkEventWarning( event, "Entity does not exist any longer, or has not been spawned yet." );
+		idEntityPtr<idEntity> entPtr;
+
+		if ( !entPtr.SetSpawnId( event->spawnId ) ) {
+			NetworkEventWarning( event,
+				"Entity does not exist any longer, or has not been spawned "
+				"yet." );
 		} else {
 			ent = entPtr.GetEntity();
 			assert( ent );
@@ -761,12 +826,13 @@ void idGameLocal::ServerProcessEntityNetworkEventQueue( void ) {
 			eventMsg.Init( event->paramsBuf, sizeof( event->paramsBuf ) );
 			eventMsg.SetSize( event->paramsSize );
 			eventMsg.BeginReading();
-			if ( !ent->ServerReceiveEvent( event->event, event->time, eventMsg ) ) {
+			if ( !ent->ServerReceiveEvent(
+					 event->event, event->time, eventMsg ) ) {
 				NetworkEventWarning( event, "unknown event" );
 			}
 		}
 
-		entityNetEvent_t* freedEvent = eventQueue.Dequeue();
+		entityNetEvent_t *freedEvent = eventQueue.Dequeue();
 		assert( freedEvent == event );
 		eventQueue.Free( event );
 	}
@@ -777,9 +843,10 @@ void idGameLocal::ServerProcessEntityNetworkEventQueue( void ) {
 idGameLocal::ServerSendChatMessage
 ================
 */
-void idGameLocal::ServerSendChatMessage( int to, const char *name, const char *text ) {
+void idGameLocal::ServerSendChatMessage(
+	int to, const char *name, const char *text ) {
 	idBitMsg outMsg;
-	byte msgBuf[ MAX_GAME_MESSAGE_SIZE ];
+	byte     msgBuf[MAX_GAME_MESSAGE_SIZE];
 
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
@@ -798,11 +865,12 @@ void idGameLocal::ServerSendChatMessage( int to, const char *name, const char *t
 idGameLocal::ServerProcessReliableMessage
 ================
 */
-void idGameLocal::ServerProcessReliableMessage( int clientNum, const idBitMsg &msg ) {
+void idGameLocal::ServerProcessReliableMessage(
+	int clientNum, const idBitMsg &msg ) {
 	int id;
 
 	id = msg.ReadByte();
-	switch( id ) {
+	switch ( id ) {
 		case GAME_RELIABLE_MESSAGE_CHAT:
 		case GAME_RELIABLE_MESSAGE_TCHAT: {
 			char name[128];
@@ -811,12 +879,13 @@ void idGameLocal::ServerProcessReliableMessage( int clientNum, const idBitMsg &m
 			msg.ReadString( name, sizeof( name ) );
 			msg.ReadString( text, sizeof( text ) );
 
-			mpGame.ProcessChatMessage( clientNum, id == GAME_RELIABLE_MESSAGE_TCHAT, name, text, NULL );
+			mpGame.ProcessChatMessage( clientNum,
+				id == GAME_RELIABLE_MESSAGE_TCHAT, name, text, NULL );
 
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_VCHAT: {
-			int index = msg.ReadLong();
+			int  index = msg.ReadLong();
 			bool team = msg.ReadBits( 1 ) != 0;
 			mpGame.ProcessVoiceChat( clientNum, team, index );
 			break;
@@ -856,7 +925,8 @@ void idGameLocal::ServerProcessReliableMessage( int clientNum, const idBitMsg &m
 			event->event = msg.ReadByte();
 			event->time = msg.ReadLong();
 
-			event->paramsSize = msg.ReadBits( idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
+			event->paramsSize =
+				msg.ReadBits( idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
 			if ( event->paramsSize ) {
 				if ( event->paramsSize > MAX_EVENT_PARAM_SIZE ) {
 					NetworkEventWarning( event, "invalid param size" );
@@ -880,11 +950,11 @@ idGameLocal::ClientShowSnapshot
 ================
 */
 void idGameLocal::ClientShowSnapshot( int clientNum ) const {
-	int baseBits;
-	idEntity *ent;
-	idPlayer *player;
-	idMat3 viewAxis;
-	idBounds viewBounds;
+	int            baseBits;
+	idEntity      *ent;
+	idPlayer      *player;
+	idMat3         viewAxis;
+	idBounds       viewBounds;
 	entityState_t *base;
 
 	if ( !net_clientShowSnapshot.GetInteger() ) {
@@ -897,11 +967,13 @@ void idGameLocal::ClientShowSnapshot( int clientNum ) const {
 	}
 
 	viewAxis = player->viewAngles.ToMat3();
-	viewBounds = player->GetPhysics()->GetAbsBounds().Expand( net_clientShowSnapshotRadius.GetFloat() );
+	viewBounds = player->GetPhysics()->GetAbsBounds().Expand(
+		net_clientShowSnapshotRadius.GetFloat() );
 
-	for( ent = snapshotEntities.Next(); ent != NULL; ent = ent->snapshotNode.Next() ) {
-
-		if ( net_clientShowSnapshot.GetInteger() == 1 && ent->snapshotBits == 0 ) {
+	for ( ent = snapshotEntities.Next(); ent != NULL;
+		ent = ent->snapshotNode.Next() ) {
+		if ( net_clientShowSnapshot.GetInteger() == 1
+			&& ent->snapshotBits == 0 ) {
 			continue;
 		}
 
@@ -923,9 +995,11 @@ void idGameLocal::ClientShowSnapshot( int clientNum ) const {
 		}
 
 		gameRenderWorld->DebugBounds( colorGreen, entBounds );
-		gameRenderWorld->DrawText( va( "%d: %s (%d,%d bytes of %d,%d)\n", ent->entityNumber,
-						ent->name.c_str(), ent->snapshotBits >> 3, ent->snapshotBits & 7, baseBits >> 3, baseBits & 7 ),
-							entBounds.GetCenter(), 0.1f, colorWhite, viewAxis, 1 );
+		gameRenderWorld->DrawText(
+			va( "%d: %s (%d,%d bytes of %d,%d)\n", ent->entityNumber,
+				ent->name.c_str(), ent->snapshotBits >> 3,
+				ent->snapshotBits & 7, baseBits >> 3, baseBits & 7 ),
+			entBounds.GetCenter(), 0.1f, colorWhite, viewAxis, 1 );
 	}
 }
 
@@ -935,34 +1009,37 @@ idGameLocal::UpdateLagometer
 ================
 */
 void idGameLocal::UpdateLagometer( int aheadOfServer, int dupeUsercmds ) {
-		int i, j, ahead;
-		for ( i = 0; i < LAGO_HEIGHT; i++ ) {
-			memmove( (byte *)lagometer + LAGO_WIDTH * 4 * i, (byte *)lagometer + LAGO_WIDTH * 4 * i + 4, ( LAGO_WIDTH - 1 ) * 4 );
-		}
-		j = LAGO_WIDTH - 1;
-		for ( i = 0; i < LAGO_HEIGHT; i++ ) {
-			lagometer[i][j][0] = lagometer[i][j][1] = lagometer[i][j][2] = lagometer[i][j][3] = 0;
-		}
-		ahead = idMath::Rint( (float)aheadOfServer / 16.0f );
-		if ( ahead >= 0 ) {
-			for ( i = 2 * Max( 0, 5 - ahead ); i < 2 * 5; i++ ) {
-				lagometer[i][j][1] = 255;
-				lagometer[i][j][3] = 255;
-			}
-		} else {
-			for ( i = 2 * 5; i < 2 * ( 5 + Min( 10, -ahead ) ); i++ ) {
-				lagometer[i][j][0] = 255;
-				lagometer[i][j][1] = 255;
-				lagometer[i][j][3] = 255;
-			}
-		}
-		for ( i = LAGO_HEIGHT - 2 * Min( 6, dupeUsercmds ); i < LAGO_HEIGHT; i++ ) {
-			lagometer[i][j][0] = 255;
-			if ( dupeUsercmds <= 2 ) {
-				lagometer[i][j][1] = 255;
-			}
+	int i, j, ahead;
+	for ( i = 0; i < LAGO_HEIGHT; i++ ) {
+		memmove( (byte *)lagometer + LAGO_WIDTH * 4 * i,
+			(byte *)lagometer + LAGO_WIDTH * 4 * i + 4,
+			( LAGO_WIDTH - 1 ) * 4 );
+	}
+	j = LAGO_WIDTH - 1;
+	for ( i = 0; i < LAGO_HEIGHT; i++ ) {
+		lagometer[i][j][0] = lagometer[i][j][1] = lagometer[i][j][2] =
+			lagometer[i][j][3] = 0;
+	}
+	ahead = idMath::Rint( (float)aheadOfServer / 16.0f );
+	if ( ahead >= 0 ) {
+		for ( i = 2 * Max( 0, 5 - ahead ); i < 2 * 5; i++ ) {
+			lagometer[i][j][1] = 255;
 			lagometer[i][j][3] = 255;
 		}
+	} else {
+		for ( i = 2 * 5; i < 2 * ( 5 + Min( 10, -ahead ) ); i++ ) {
+			lagometer[i][j][0] = 255;
+			lagometer[i][j][1] = 255;
+			lagometer[i][j][3] = 255;
+		}
+	}
+	for ( i = LAGO_HEIGHT - 2 * Min( 6, dupeUsercmds ); i < LAGO_HEIGHT; i++ ) {
+		lagometer[i][j][0] = 255;
+		if ( dupeUsercmds <= 2 ) {
+			lagometer[i][j][1] = 255;
+		}
+		lagometer[i][j][3] = 255;
+	}
 }
 
 /*
@@ -970,25 +1047,29 @@ void idGameLocal::UpdateLagometer( int aheadOfServer, int dupeUsercmds ) {
 idGameLocal::ClientReadSnapshot
 ================
 */
-void idGameLocal::ClientReadSnapshot( int clientNum, int sequence, const int gameFrame, const int gameTime, const int dupeUsercmds, const int aheadOfServer, const idBitMsg &msg ) {
-	int				i, typeNum, entityDefNumber, numBitsRead;
-	idTypeInfo		*typeInfo;
-	idEntity		*ent;
-	idPlayer		*player, *spectated;
-	pvsHandle_t		pvsHandle;
-	idDict			args;
-	const char		*classname;
-	idBitMsgDelta	deltaMsg;
-	snapshot_t		*snapshot;
-	entityState_t	*base, *newBase;
-	int				spawnId;
-	int				numSourceAreas, sourceAreas[ idEntity::MAX_PVS_AREAS ];
-	idWeapon		*weap;
+void idGameLocal::ClientReadSnapshot( int clientNum, int sequence,
+	const int gameFrame, const int gameTime, const int dupeUsercmds,
+	const int aheadOfServer, const idBitMsg &msg ) {
+	int            i, typeNum, entityDefNumber, numBitsRead;
+	idTypeInfo    *typeInfo;
+	idEntity      *ent;
+	idPlayer      *player, *spectated;
+	pvsHandle_t    pvsHandle;
+	idDict         args;
+	const char    *classname;
+	idBitMsgDelta  deltaMsg;
+	snapshot_t    *snapshot;
+	entityState_t *base, *newBase;
+	int            spawnId;
+	int            numSourceAreas, sourceAreas[idEntity::MAX_PVS_AREAS];
+	idWeapon      *weap;
 
 	if ( net_clientLagOMeter.GetBool() && renderSystem ) {
 		UpdateLagometer( aheadOfServer, dupeUsercmds );
-		if ( !renderSystem->UploadImage( LAGO_IMAGE, (byte *)lagometer, LAGO_IMG_WIDTH, LAGO_IMG_HEIGHT ) ) {
-			common->Printf( "lagometer: UploadImage failed. turning off net_clientLagOMeter\n" );
+		if ( !renderSystem->UploadImage( LAGO_IMAGE, (byte *)lagometer,
+				 LAGO_IMG_WIDTH, LAGO_IMG_HEIGHT ) ) {
+			common->Printf( "lagometer: UploadImage failed. turning off "
+							"net_clientLagOMeter\n" );
 			net_clientLagOMeter.SetBool( false );
 		}
 	}
@@ -1025,8 +1106,8 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence, const int gam
 #endif
 
 	// read all entities from the snapshot
-	for ( i = msg.ReadBits( GENTITYNUM_BITS ); i != ENTITYNUM_NONE; i = msg.ReadBits( GENTITYNUM_BITS ) ) {
-
+	for ( i = msg.ReadBits( GENTITYNUM_BITS ); i != ENTITYNUM_NONE;
+		i = msg.ReadBits( GENTITYNUM_BITS ) ) {
 		base = clientEntityStates[clientNum][i];
 		if ( base ) {
 			base->state.BeginReading();
@@ -1044,21 +1125,26 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence, const int gam
 
 		spawnId = deltaMsg.ReadBits( 32 - GENTITYNUM_BITS );
 		typeNum = deltaMsg.ReadBits( idClass::GetTypeNumBits() );
-		entityDefNumber = ClientRemapDecl( DECL_ENTITYDEF, deltaMsg.ReadBits( entityDefBits ) );
+		entityDefNumber = ClientRemapDecl(
+			DECL_ENTITYDEF, deltaMsg.ReadBits( entityDefBits ) );
 
 		typeInfo = idClass::GetType( typeNum );
 		if ( !typeInfo ) {
-			Error( "Unknown type number %d for entity %d with class number %d", typeNum, i, entityDefNumber );
+			Error( "Unknown type number %d for entity %d with class number %d",
+				typeNum, i, entityDefNumber );
 		}
 
 		ent = entities[i];
 
 		// if there is no entity or an entity of the wrong type
-		if ( !ent || ent->GetType()->typeNum != typeNum || ent->entityDefNumber != entityDefNumber || spawnId != spawnIds[ i ] ) {
-
+		if ( !ent || ent->GetType()->typeNum != typeNum
+			|| ent->entityDefNumber != entityDefNumber
+			|| spawnId != spawnIds[i] ) {
 			if ( i < MAX_CLIENTS && ent ) {
-				// SPAWN_PLAYER should be taking care of spawning the entity with the right spawnId
-				common->Warning( "ClientReadSnapshot: recycling client entity %d\n", i );
+				// SPAWN_PLAYER should be taking care of spawning the entity
+				// with the right spawnId
+				common->Warning(
+					"ClientReadSnapshot: recycling client entity %d\n", i );
 			}
 
 			delete ent;
@@ -1070,18 +1156,29 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence, const int gam
 			args.Set( "name", va( "entity%d", i ) );
 
 			if ( entityDefNumber >= 0 ) {
-				if ( entityDefNumber >= declManager->GetNumDecls( DECL_ENTITYDEF ) ) {
-					Error( "server has %d entityDefs instead of %d", entityDefNumber, declManager->GetNumDecls( DECL_ENTITYDEF ) );
+				if ( entityDefNumber
+					>= declManager->GetNumDecls( DECL_ENTITYDEF ) ) {
+					Error( "server has %d entityDefs instead of %d",
+						entityDefNumber,
+						declManager->GetNumDecls( DECL_ENTITYDEF ) );
 				}
-				classname = declManager->DeclByIndex( DECL_ENTITYDEF, entityDefNumber, false )->GetName();
+				classname =
+					declManager
+						->DeclByIndex( DECL_ENTITYDEF, entityDefNumber, false )
+						->GetName();
 				args.Set( "classname", classname );
-				if ( !SpawnEntityDef( args, &ent ) || !entities[i] || entities[i]->GetType()->typeNum != typeNum ) {
-					Error( "Failed to spawn entity with classname '%s' of type '%s'", classname, typeInfo->classname );
+				if ( !SpawnEntityDef( args, &ent ) || !entities[i]
+					|| entities[i]->GetType()->typeNum != typeNum ) {
+					Error( "Failed to spawn entity with classname '%s' of type "
+						   "'%s'",
+						classname, typeInfo->classname );
 				}
 			} else {
 				ent = SpawnEntityType( *typeInfo, &args, true );
-				if ( !entities[i] || entities[i]->GetType()->typeNum != typeNum ) {
-					Error( "Failed to spawn entity of type '%s'", typeInfo->classname );
+				if ( !entities[i]
+					|| entities[i]->GetType()->typeNum != typeNum ) {
+					Error( "Failed to spawn entity of type '%s'",
+						typeInfo->classname );
 				}
 			}
 			if ( i < MAX_CLIENTS && i >= numClients ) {
@@ -1101,11 +1198,20 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence, const int gam
 #if ASYNC_WRITE_TAGS
 		if ( msg.ReadLong() != tagRandom.RandomInt() ) {
 			cmdSystem->BufferCommandText( CMD_EXEC_NOW, "writeGameState" );
-			if ( entityDefNumber >= 0 && entityDefNumber < declManager->GetNumDecls( DECL_ENTITYDEF ) ) {
-				classname = declManager->DeclByIndex( DECL_ENTITYDEF, entityDefNumber, false )->GetName();
-				Error( "write to and read from snapshot out of sync for classname '%s' of type '%s'", classname, typeInfo->classname );
+			if ( entityDefNumber >= 0
+				&& entityDefNumber
+					< declManager->GetNumDecls( DECL_ENTITYDEF ) ) {
+				classname =
+					declManager
+						->DeclByIndex( DECL_ENTITYDEF, entityDefNumber, false )
+						->GetName();
+				Error( "write to and read from snapshot out of sync for "
+					   "classname '%s' of type '%s'",
+					classname, typeInfo->classname );
 			} else {
-				Error( "write to and read from snapshot out of sync for type '%s'", typeInfo->classname );
+				Error(
+					"write to and read from snapshot out of sync for type '%s'",
+					typeInfo->classname );
 			}
 		}
 #endif
@@ -1119,24 +1225,30 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence, const int gam
 	// if prediction is off, enable local client smoothing
 	player->SetSelfSmooth( dupeUsercmds > 2 );
 
-	if ( player->spectating && player->spectator != clientNum && entities[ player->spectator ] ) {
-		spectated = static_cast< idPlayer * >( entities[ player->spectator ] );
+	if ( player->spectating && player->spectator != clientNum
+		&& entities[player->spectator] ) {
+		spectated = static_cast<idPlayer *>( entities[player->spectator] );
 	} else {
 		spectated = player;
 	}
 
 	// get PVS for this player
-	// don't use PVSAreas for networking - PVSAreas depends on animations (and md5 bounds), which are not synchronized
-	numSourceAreas = gameRenderWorld->BoundsInAreas( spectated->GetPlayerPhysics()->GetAbsBounds(), sourceAreas, idEntity::MAX_PVS_AREAS );
-	pvsHandle = gameLocal.pvs.SetupCurrentPVS( sourceAreas, numSourceAreas, PVS_NORMAL );
+	// don't use PVSAreas for networking - PVSAreas depends on animations (and
+	// md5 bounds), which are not synchronized
+	numSourceAreas = gameRenderWorld->BoundsInAreas(
+		spectated->GetPlayerPhysics()->GetAbsBounds(), sourceAreas,
+		idEntity::MAX_PVS_AREAS );
+	pvsHandle = gameLocal.pvs.SetupCurrentPVS(
+		sourceAreas, numSourceAreas, PVS_NORMAL );
 
 #ifdef _D3XP
 	// Add portalSky areas to PVS
 	if ( portalSkyEnt.GetEntity() ) {
-		pvsHandle_t	otherPVS, newPVS;
-		idEntity *skyEnt = portalSkyEnt.GetEntity();
+		pvsHandle_t otherPVS, newPVS;
+		idEntity   *skyEnt = portalSkyEnt.GetEntity();
 
-		otherPVS = gameLocal.pvs.SetupCurrentPVS( skyEnt->GetPVSAreas(), skyEnt->GetNumPVSAreas() );
+		otherPVS = gameLocal.pvs.SetupCurrentPVS(
+			skyEnt->GetPVSAreas(), skyEnt->GetNumPVSAreas() );
 		newPVS = gameLocal.pvs.MergeCurrentPVS( pvsHandle, otherPVS );
 		pvs.FreeCurrentPVS( pvsHandle );
 		pvs.FreeCurrentPVS( otherPVS );
@@ -1149,19 +1261,21 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence, const int gam
 	int serverPVS[idEntity::MAX_PVS_AREAS];
 	i = numSourceAreas;
 	while ( i < idEntity::MAX_PVS_AREAS ) {
-		sourceAreas[ i++ ] = 0;
+		sourceAreas[i++] = 0;
 	}
 	for ( i = 0; i < idEntity::MAX_PVS_AREAS; i++ ) {
-		serverPVS[ i ] = msg.ReadLong();
+		serverPVS[i] = msg.ReadLong();
 	}
-	if ( memcmp( sourceAreas, serverPVS, idEntity::MAX_PVS_AREAS * sizeof( int ) ) ) {
-		common->Warning( "client PVS areas != server PVS areas, sequence 0x%x", sequence );
+	if ( memcmp( sourceAreas, serverPVS,
+			 idEntity::MAX_PVS_AREAS * sizeof( int ) ) ) {
+		common->Warning(
+			"client PVS areas != server PVS areas, sequence 0x%x", sequence );
 		for ( i = 0; i < idEntity::MAX_PVS_AREAS; i++ ) {
-			common->DPrintf( "%3d ", sourceAreas[ i ] );
+			common->DPrintf( "%3d ", sourceAreas[i] );
 		}
 		common->DPrintf( "\n" );
 		for ( i = 0; i < idEntity::MAX_PVS_AREAS; i++ ) {
-			common->DPrintf( "%3d ", serverPVS[ i ] );
+			common->DPrintf( "%3d ", serverPVS[i] );
 		}
 		common->DPrintf( "\n" );
 	}
@@ -1171,27 +1285,35 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence, const int gam
 		snapshot->pvs[i] = msg.ReadDeltaLong( clientPVS[clientNum][i] );
 	}
 
-	// add entities in the PVS that haven't changed since the last applied snapshot
-	for( ent = spawnedEntities.Next(); ent != NULL; ent = ent->spawnNode.Next() ) {
-
+	// add entities in the PVS that haven't changed since the last applied
+	// snapshot
+	for ( ent = spawnedEntities.Next(); ent != NULL;
+		ent = ent->spawnNode.Next() ) {
 		// if the entity is already in the snapshot
 		if ( ent->snapshotSequence == sequence ) {
 			continue;
 		}
 
 		// if the entity is not in the snapshot PVS
-		if ( !( snapshot->pvs[ent->entityNumber >> 5] & ( 1 << ( ent->entityNumber & 31 ) ) ) ) {
+		if ( !( snapshot->pvs[ent->entityNumber >> 5]
+				 & ( 1 << ( ent->entityNumber & 31 ) ) ) ) {
 			if ( ent->PhysicsTeamInPVS( pvsHandle ) ) {
 #ifdef _D3XP
-				if ( ent->entityNumber >= MAX_CLIENTS && ent->entityNumber < mapSpawnCount && !ent->spawnArgs.GetBool("net_dynamic", "0")) {
+				if ( ent->entityNumber >= MAX_CLIENTS
+					&& ent->entityNumber < mapSpawnCount
+					&& !ent->spawnArgs.GetBool( "net_dynamic", "0" ) ) {
 #else
-				if ( ent->entityNumber >= MAX_CLIENTS && ent->entityNumber < mapSpawnCount ) {
+				if ( ent->entityNumber >= MAX_CLIENTS
+					&& ent->entityNumber < mapSpawnCount ) {
 #endif
 					// server says it's not in PVS, client says it's in PVS
-					// if that happens on map entities, most likely something is wrong
-					// I can see that moving pieces along several PVS could be a legit situation though
-					// this is a band aid, which means something is not done right elsewhere
-					common->DWarning( "client thinks map entity 0x%x (%s) is stale, sequence 0x%x", ent->entityNumber, ent->name.c_str(), sequence );
+					// if that happens on map entities, most likely something is
+					// wrong I can see that moving pieces along several PVS
+					// could be a legit situation though this is a band aid,
+					// which means something is not done right elsewhere
+					common->DWarning( "client thinks map entity 0x%x (%s) is "
+									  "stale, sequence 0x%x",
+						ent->entityNumber, ent->name.c_str(), sequence );
 				} else {
 					ent->FreeModelDef();
 #ifdef _D3XP
@@ -1227,9 +1349,14 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence, const int gam
 		typeInfo = idClass::GetType( typeNum );
 
 		// if the entity is not the right type
-		if ( !typeInfo || ent->GetType()->typeNum != typeNum || ent->entityDefNumber != entityDefNumber ) {
-			// should never happen - it does though. with != entityDefNumber only?
-			common->DWarning( "entity '%s' is not the right type %p 0x%d 0x%x 0x%x 0x%x", ent->GetName(), typeInfo, ent->GetType()->typeNum, typeNum, ent->entityDefNumber, entityDefNumber );
+		if ( !typeInfo || ent->GetType()->typeNum != typeNum
+			|| ent->entityDefNumber != entityDefNumber ) {
+			// should never happen - it does though. with != entityDefNumber
+			// only?
+			common->DWarning(
+				"entity '%s' is not the right type %p 0x%d 0x%x 0x%x 0x%x",
+				ent->GetName(), typeInfo, ent->GetType()->typeNum, typeNum,
+				ent->entityDefNumber, entityDefNumber );
 			continue;
 		}
 
@@ -1241,7 +1368,8 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence, const int gam
 	pvs.FreeCurrentPVS( pvsHandle );
 
 	// read the game and player state from the snapshot
-	base = clientEntityStates[clientNum][ENTITYNUM_NONE];	// ENTITYNUM_NONE is used for the game and player state
+	// ENTITYNUM_NONE is used for the game and player state
+	base = clientEntityStates[clientNum][ENTITYNUM_NONE];
 	if ( base ) {
 		base->state.BeginReading();
 	}
@@ -1252,12 +1380,20 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence, const int gam
 	newBase->state.Init( newBase->stateBuf, sizeof( newBase->stateBuf ) );
 	newBase->state.BeginWriting();
 	deltaMsg.Init( base ? &base->state : NULL, &newBase->state, &msg );
-	if ( player->spectating && player->spectator != player->entityNumber && gameLocal.entities[ player->spectator ] && gameLocal.entities[ player->spectator ]->IsType( idPlayer::Type ) ) {
-		static_cast< idPlayer * >( gameLocal.entities[ player->spectator ] )->ReadPlayerStateFromSnapshot( deltaMsg );
-		weap = static_cast< idPlayer * >( gameLocal.entities[ player->spectator ] )->weapon.GetEntity();
-		if ( weap && ( weap->GetRenderEntity()->bounds[0] == weap->GetRenderEntity()->bounds[1] ) ) {
-			// update the weapon's viewmodel bounds so that the model doesn't flicker in the spectator's view
-			weap->GetAnimator()->GetBounds( gameLocal.time, weap->GetRenderEntity()->bounds );
+	if ( player->spectating && player->spectator != player->entityNumber
+		&& gameLocal.entities[player->spectator]
+		&& gameLocal.entities[player->spectator]->IsType( idPlayer::Type ) ) {
+		static_cast<idPlayer *>( gameLocal.entities[player->spectator] )
+			->ReadPlayerStateFromSnapshot( deltaMsg );
+		weap = static_cast<idPlayer *>( gameLocal.entities[player->spectator] )
+				   ->weapon.GetEntity();
+		if ( weap
+			&& ( weap->GetRenderEntity()->bounds[0]
+				== weap->GetRenderEntity()->bounds[1] ) ) {
+			// update the weapon's viewmodel bounds so that the model doesn't
+			// flicker in the spectator's view
+			weap->GetAnimator()->GetBounds(
+				gameLocal.time, weap->GetRenderEntity()->bounds );
 			weap->UpdateVisuals();
 		}
 	} else {
@@ -1287,11 +1423,11 @@ idGameLocal::ClientProcessEntityNetworkEventQueue
 ================
 */
 void idGameLocal::ClientProcessEntityNetworkEventQueue( void ) {
-	idEntity			*ent;
-	entityNetEvent_t	*event;
-	idBitMsg			eventMsg;
+	idEntity         *ent;
+	entityNetEvent_t *event;
+	idBitMsg          eventMsg;
 
-	while( eventQueue.Start() ) {
+	while ( eventQueue.Start() ) {
 		event = eventQueue.Start();
 
 		// only process forward, in order
@@ -1299,12 +1435,15 @@ void idGameLocal::ClientProcessEntityNetworkEventQueue( void ) {
 			break;
 		}
 
-		idEntityPtr< idEntity > entPtr;
-			
-		if( !entPtr.SetSpawnId( event->spawnId ) ) {
-			if( !gameLocal.entities[ event->spawnId & ( ( 1 << GENTITYNUM_BITS ) - 1 ) ] ) {
+		idEntityPtr<idEntity> entPtr;
+
+		if ( !entPtr.SetSpawnId( event->spawnId ) ) {
+			if ( !gameLocal.entities[event->spawnId
+					 & ( ( 1 << GENTITYNUM_BITS ) - 1 )] ) {
 				// if new entity exists in this position, silently ignore
-				NetworkEventWarning( event, "Entity does not exist any longer, or has not been spawned yet." );
+				NetworkEventWarning( event,
+					"Entity does not exist any longer, or has not been spawned "
+					"yet." );
 			}
 		} else {
 			ent = entPtr.GetEntity();
@@ -1313,12 +1452,13 @@ void idGameLocal::ClientProcessEntityNetworkEventQueue( void ) {
 			eventMsg.Init( event->paramsBuf, sizeof( event->paramsBuf ) );
 			eventMsg.SetSize( event->paramsSize );
 			eventMsg.BeginReading();
-			if ( !ent->ClientReceiveEvent( event->event, event->time, eventMsg ) ) {
+			if ( !ent->ClientReceiveEvent(
+					 event->event, event->time, eventMsg ) ) {
 				NetworkEventWarning( event, "unknown event" );
 			}
 		}
 
-		entityNetEvent_t* freedEvent = eventQueue.Dequeue();
+		entityNetEvent_t *freedEvent = eventQueue.Dequeue();
 		assert( freedEvent == event );
 		eventQueue.Free( event );
 	}
@@ -1329,31 +1469,34 @@ void idGameLocal::ClientProcessEntityNetworkEventQueue( void ) {
 idGameLocal::ClientProcessReliableMessage
 ================
 */
-void idGameLocal::ClientProcessReliableMessage( int clientNum, const idBitMsg &msg ) {
-	int			id, line;
-	idPlayer	*p;
-	idDict		backupSI;
+void idGameLocal::ClientProcessReliableMessage(
+	int clientNum, const idBitMsg &msg ) {
+	int       id, line;
+	idPlayer *p;
+	idDict    backupSI;
 
 	InitLocalClient( clientNum );
 
 	id = msg.ReadByte();
-	switch( id ) {
+	switch ( id ) {
 		case GAME_RELIABLE_MESSAGE_INIT_DECL_REMAP: {
 			InitClientDeclRemap( clientNum );
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_REMAP_DECL: {
-			int type, index;
+			int  type, index;
 			char name[MAX_STRING_CHARS];
 
 			type = msg.ReadByte();
 			index = msg.ReadLong();
 			msg.ReadString( name, sizeof( name ) );
 
-			const idDecl *decl = declManager->FindType( (declType_t)type, name, false );
+			const idDecl *decl =
+				declManager->FindType( (declType_t)type, name, false );
 			if ( decl != NULL ) {
 				if ( index >= clientDeclRemap[clientNum][type].Num() ) {
-					clientDeclRemap[clientNum][type].AssureSize( index + 1, -1 );
+					clientDeclRemap[clientNum][type].AssureSize(
+						index + 1, -1 );
 				}
 				clientDeclRemap[clientNum][type][index] = decl->Index();
 			}
@@ -1362,26 +1505,28 @@ void idGameLocal::ClientProcessReliableMessage( int clientNum, const idBitMsg &m
 		case GAME_RELIABLE_MESSAGE_SPAWN_PLAYER: {
 			int client = msg.ReadByte();
 			int spawnId = msg.ReadLong();
-			if ( !entities[ client ] ) {
+			if ( !entities[client] ) {
 				SpawnPlayer( client );
-				entities[ client ]->FreeModelDef();
+				entities[client]->FreeModelDef();
 			}
 			// fix up the spawnId to match what the server says
-			// otherwise there is going to be a bogus delete/new of the client entity in the first ClientReadFromSnapshot
-			spawnIds[ client ] = spawnId;
+			// otherwise there is going to be a bogus delete/new of the client
+			// entity in the first ClientReadFromSnapshot
+			spawnIds[client] = spawnId;
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_DELETE_ENT: {
-			int spawnId = msg.ReadBits( 32 );
-			idEntityPtr< idEntity > entPtr;
-			if( !entPtr.SetSpawnId( spawnId ) ) {
+			int                   spawnId = msg.ReadBits( 32 );
+			idEntityPtr<idEntity> entPtr;
+			if ( !entPtr.SetSpawnId( spawnId ) ) {
 				break;
 			}
 			delete entPtr.GetEntity();
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_CHAT:
-		case GAME_RELIABLE_MESSAGE_TCHAT: { // (client should never get a TCHAT though)
+		case GAME_RELIABLE_MESSAGE_TCHAT: {
+			// (client should never get a TCHAT though)
 			char name[128];
 			char text[128];
 			msg.ReadString( name, sizeof( name ) );
@@ -1396,17 +1541,20 @@ void idGameLocal::ClientProcessReliableMessage( int clientNum, const idBitMsg &m
 		}
 		case GAME_RELIABLE_MESSAGE_SOUND_INDEX: {
 			int index = gameLocal.ClientRemapDecl( DECL_SOUND, msg.ReadLong() );
-			if ( index >= 0 && index < declManager->GetNumDecls( DECL_SOUND ) ) {
-				const idSoundShader *shader = declManager->SoundByIndex( index );
+			if ( index >= 0
+				&& index < declManager->GetNumDecls( DECL_SOUND ) ) {
+				const idSoundShader *shader =
+					declManager->SoundByIndex( index );
 				mpGame.PlayGlobalSound( -1, SND_COUNT, shader->GetName() );
 			}
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_DB: {
-			idMultiplayerGame::msg_evt_t msg_evt = (idMultiplayerGame::msg_evt_t)msg.ReadByte();
+			idMultiplayerGame::msg_evt_t msg_evt =
+				(idMultiplayerGame::msg_evt_t)msg.ReadByte();
 			int parm1, parm2;
-			parm1 = msg.ReadByte( );
-			parm2 = msg.ReadByte( );
+			parm1 = msg.ReadByte();
+			parm2 = msg.ReadByte();
 			mpGame.PrintMessageEvent( -1, msg_evt, parm1, parm2 );
 			break;
 		}
@@ -1421,7 +1569,8 @@ void idGameLocal::ClientProcessReliableMessage( int clientNum, const idBitMsg &m
 			event->event = msg.ReadByte();
 			event->time = msg.ReadLong();
 
-			event->paramsSize = msg.ReadBits( idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
+			event->paramsSize =
+				msg.ReadBits( idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
 			if ( event->paramsSize ) {
 				if ( event->paramsSize > MAX_EVENT_PARAM_SIZE ) {
 					NetworkEventWarning( event, "invalid param size" );
@@ -1440,8 +1589,8 @@ void idGameLocal::ClientProcessReliableMessage( int clientNum, const idBitMsg &m
 		}
 		case GAME_RELIABLE_MESSAGE_RESTART: {
 #ifdef _D3XP
-			int newServerInfo = msg.ReadBits(1);
-			if(newServerInfo) {
+			int newServerInfo = msg.ReadBits( 1 );
+			if ( newServerInfo ) {
 				idDict info;
 				msg.ReadDeltaDict( info, NULL );
 				gameLocal.SetServerInfo( info );
@@ -1451,8 +1600,8 @@ void idGameLocal::ClientProcessReliableMessage( int clientNum, const idBitMsg &m
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_TOURNEYLINE: {
-			line = msg.ReadByte( );
-			p = static_cast< idPlayer * >( entities[ clientNum ] );
+			line = msg.ReadByte();
+			p = static_cast<idPlayer *>( entities[clientNum] );
 			if ( !p ) {
 				break;
 			}
@@ -1460,30 +1609,32 @@ void idGameLocal::ClientProcessReliableMessage( int clientNum, const idBitMsg &m
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_STARTVOTE: {
-			char voteString[ MAX_STRING_CHARS ];
-			int clientNum = msg.ReadByte( );
+			char voteString[MAX_STRING_CHARS];
+			int  clientNum = msg.ReadByte();
 			msg.ReadString( voteString, sizeof( voteString ) );
 			mpGame.ClientStartVote( clientNum, voteString );
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_UPDATEVOTE: {
-			int result = msg.ReadByte( );
-			int yesCount = msg.ReadByte( );
-			int noCount = msg.ReadByte( );
-			mpGame.ClientUpdateVote( (idMultiplayerGame::vote_result_t)result, yesCount, noCount );
+			int result = msg.ReadByte();
+			int yesCount = msg.ReadByte();
+			int noCount = msg.ReadByte();
+			mpGame.ClientUpdateVote(
+				(idMultiplayerGame::vote_result_t)result, yesCount, noCount );
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_PORTALSTATES: {
 			int numPortals = msg.ReadLong();
 			assert( numPortals == gameRenderWorld->NumPortals() );
 			for ( int i = 0; i < numPortals; i++ ) {
-				gameRenderWorld->SetPortalState( (qhandle_t) (i+1), msg.ReadBits( NUM_RENDER_PORTAL_BITS ) );
+				gameRenderWorld->SetPortalState( (qhandle_t)( i + 1 ),
+					msg.ReadBits( NUM_RENDER_PORTAL_BITS ) );
 			}
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_PORTAL: {
 			qhandle_t portal = msg.ReadLong();
-			int blockingBits = msg.ReadBits( NUM_RENDER_PORTAL_BITS );
+			int       blockingBits = msg.ReadBits( NUM_RENDER_PORTAL_BITS );
 			assert( portal > 0 && portal <= gameRenderWorld->NumPortals() );
 			gameRenderWorld->SetPortalState( portal, blockingBits );
 			break;
@@ -1508,12 +1659,13 @@ void idGameLocal::ClientProcessReliableMessage( int clientNum, const idBitMsg &m
 idGameLocal::ClientPrediction
 ================
 */
-gameReturn_t idGameLocal::ClientPrediction( int clientNum, const usercmd_t *clientCmds, bool lastPredictFrame ) {
-	idEntity *ent;
-	idPlayer *player;
+gameReturn_t idGameLocal::ClientPrediction(
+	int clientNum, const usercmd_t *clientCmds, bool lastPredictFrame ) {
+	idEntity    *ent;
+	idPlayer    *player;
 	gameReturn_t ret;
 
-	ret.sessionCommand[ 0 ] = '\0';
+	ret.sessionCommand[0] = '\0';
 
 	player = static_cast<idPlayer *>( entities[clientNum] );
 	if ( !player ) {
@@ -1521,7 +1673,8 @@ gameReturn_t idGameLocal::ClientPrediction( int clientNum, const usercmd_t *clie
 	}
 
 	// check for local client lag
-	if ( networkSystem->ClientGetTimeSinceLastPacket() >= net_clientMaxPrediction.GetInteger() ) {
+	if ( networkSystem->ClientGetTimeSinceLastPacket()
+		>= net_clientMaxPrediction.GetInteger() ) {
 		player->isLagged = true;
 	} else {
 		player->isLagged = false;
@@ -1548,10 +1701,11 @@ gameReturn_t idGameLocal::ClientPrediction( int clientNum, const usercmd_t *clie
 #endif
 
 	// set the user commands for this frame
-	memcpy( usercmds, clientCmds, numClients * sizeof( usercmds[ 0 ] ) );
+	memcpy( usercmds, clientCmds, numClients * sizeof( usercmds[0] ) );
 
 	// run prediction on all entities from the last snapshot
-	for( ent = snapshotEntities.Next(); ent != NULL; ent = ent->snapshotNode.Next() ) {
+	for ( ent = snapshotEntities.Next(); ent != NULL;
+		ent = ent->snapshotNode.Next() ) {
 		ent->thinkFlags |= TH_PHYSICS;
 		ent->ClientPredictionThink();
 	}
@@ -1566,7 +1720,8 @@ gameReturn_t idGameLocal::ClientPrediction( int clientNum, const usercmd_t *clie
 	}
 
 	if ( sessionCommand.Length() ) {
-		idStr::Copynz( ret.sessionCommand, sessionCommand, sizeof( ret.sessionCommand ) );
+		idStr::Copynz(
+			ret.sessionCommand, sessionCommand, sizeof( ret.sessionCommand ) );
 	}
 	return ret;
 }
@@ -1577,9 +1732,9 @@ idGameLocal::Tokenize
 ===============
 */
 void idGameLocal::Tokenize( idStrList &out, const char *in ) {
-	char buf[ MAX_STRING_CHARS ];
+	char  buf[MAX_STRING_CHARS];
 	char *token, *next;
-	
+
 	idStr::Copynz( buf, in, MAX_STRING_CHARS );
 	token = buf;
 	next = strchr( token, ';' );
@@ -1594,7 +1749,7 @@ void idGameLocal::Tokenize( idStrList &out, const char *in ) {
 			next = strchr( token, ';' );
 		} else {
 			token = NULL;
-		}		
+		}
 	}
 }
 
@@ -1603,7 +1758,8 @@ void idGameLocal::Tokenize( idStrList &out, const char *in ) {
 idGameLocal::DownloadRequest
 ===============
 */
-bool idGameLocal::DownloadRequest( const char *IP, const char *guid, const char *paks, char urls[ MAX_STRING_CHARS ] ) {
+bool idGameLocal::DownloadRequest( const char *IP, const char *guid,
+	const char *paks, char urls[MAX_STRING_CHARS] ) {
 	if ( !cvarSystem->GetCVarInteger( "net_serverDownload" ) ) {
 		return false;
 	}
@@ -1613,14 +1769,16 @@ bool idGameLocal::DownloadRequest( const char *IP, const char *guid, const char 
 			common->Warning( "si_serverURL not set" );
 			return false;
 		}
-		idStr::snPrintf( urls, MAX_STRING_CHARS, "1;%s", cvarSystem->GetCVarString( "si_serverURL" ) );
+		idStr::snPrintf( urls, MAX_STRING_CHARS, "1;%s",
+			cvarSystem->GetCVarString( "si_serverURL" ) );
 		return true;
 	} else {
 		// 2: table of pak URLs
-		// there may be empty tokens for paks the server couldn't pinpoint - the order matters
-		idStr reply = "2;";
+		// there may be empty tokens for paks the server couldn't pinpoint - the
+		// order matters
+		idStr     reply = "2;";
 		idStrList dlTable, pakList;
-		int i, j;
+		int       i, j;
 
 		Tokenize( dlTable, cvarSystem->GetCVarString( "net_serverDlTable" ) );
 		Tokenize( pakList, paks );
@@ -1629,25 +1787,26 @@ bool idGameLocal::DownloadRequest( const char *IP, const char *guid, const char 
 			if ( i > 0 ) {
 				reply += ";";
 			}
-			if ( pakList[ i ][ 0 ] == '\0' ) {
+			if ( pakList[i][0] == '\0' ) {
 				common->DPrintf( "no pak %d\n", i );
 				continue;
 			}
 			for ( j = 0; j < dlTable.Num(); j++ ) {
-				if ( !fileSystem->FilenameCompare( pakList[ i ], dlTable[ j ] ) ) {
+				if ( !fileSystem->FilenameCompare( pakList[i], dlTable[j] ) ) {
 					break;
 				}
 			}
 			if ( j == dlTable.Num() ) {
-				common->Printf( "download for %s: pak not matched: %s\n", IP, pakList[ i ].c_str() );
+				common->Printf( "download for %s: pak not matched: %s\n", IP,
+					pakList[i].c_str() );
 			} else {
 				idStr url = cvarSystem->GetCVarString( "net_serverDlBaseURL" );
-				url.AppendPath( dlTable[ j ] );
+				url.AppendPath( dlTable[j] );
 				reply += url;
 				common->DPrintf( "download for %s: %s\n", IP, url.c_str() );
 			}
 		}
-		
+
 		idStr::Copynz( urls, reply, MAX_STRING_CHARS );
 		return true;
 	}
@@ -1659,8 +1818,8 @@ bool idGameLocal::DownloadRequest( const char *IP, const char *guid, const char 
 idEventQueue::Alloc
 ===============
 */
-entityNetEvent_t* idEventQueue::Alloc() {
-	entityNetEvent_t* event = eventAllocator.Alloc();
+entityNetEvent_t *idEventQueue::Alloc() {
+	entityNetEvent_t *event = eventAllocator.Alloc();
 	event->prev = NULL;
 	event->next = NULL;
 	return event;
@@ -1702,8 +1861,8 @@ void idEventQueue::Init( void ) {
 idEventQueue::Dequeue
 ===============
 */
-entityNetEvent_t* idEventQueue::Dequeue( void ) {
-	entityNetEvent_t* event = start;
+entityNetEvent_t *idEventQueue::Dequeue( void ) {
+	entityNetEvent_t *event = start;
 	if ( !event ) {
 		return NULL;
 	}
@@ -1727,7 +1886,7 @@ entityNetEvent_t* idEventQueue::Dequeue( void ) {
 idEventQueue::RemoveLast
 ===============
 */
-entityNetEvent_t* idEventQueue::RemoveLast( void ) {
+entityNetEvent_t *idEventQueue::RemoveLast( void ) {
 	entityNetEvent_t *event = end;
 	if ( !event ) {
 		return NULL;
@@ -1738,7 +1897,7 @@ entityNetEvent_t* idEventQueue::RemoveLast( void ) {
 	if ( !end ) {
 		start = NULL;
 	} else {
-		end->next = NULL;		
+		end->next = NULL;
 	}
 
 	event->next = NULL;
@@ -1752,13 +1911,18 @@ entityNetEvent_t* idEventQueue::RemoveLast( void ) {
 idEventQueue::Enqueue
 ===============
 */
-void idEventQueue::Enqueue( entityNetEvent_t *event, outOfOrderBehaviour_t behaviour ) {
+void idEventQueue::Enqueue(
+	entityNetEvent_t *event, outOfOrderBehaviour_t behaviour ) {
 	if ( behaviour == OUTOFORDER_DROP ) {
 		// go backwards through the queue and determine if there are
 		// any out-of-order events
 		while ( end && end->time > event->time ) {
 			entityNetEvent_t *outOfOrder = RemoveLast();
-			common->DPrintf( "WARNING: new event with id %d ( time %d ) caused removal of event with id %d ( time %d ), game time = %d.\n", event->event, event->time, outOfOrder->event, outOfOrder->time, gameLocal.time );
+			common->DPrintf(
+				"WARNING: new event with id %d ( time %d ) caused removal of "
+				"event with id %d ( time %d ), game time = %d.\n",
+				event->event, event->time, outOfOrder->event, outOfOrder->time,
+				gameLocal.time );
 			Free( outOfOrder );
 		}
 	} else if ( behaviour == OUTOFORDER_SORT && end ) {
@@ -1782,7 +1946,7 @@ void idEventQueue::Enqueue( entityNetEvent_t *event, outOfOrderBehaviour_t behav
 			cur->next = event;
 		}
 		return;
-	} 
+	}
 
 	// add the new event
 	event->next = NULL;

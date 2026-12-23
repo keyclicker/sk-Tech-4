@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -33,7 +39,7 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "Unzip.h"
 
-#define	MAX_PRINT_MSG		4096
+#define MAX_PRINT_MSG 4096
 
 /*
 =================
@@ -41,26 +47,26 @@ FS_WriteFloatString
 =================
 */
 int FS_WriteFloatString( char *buf, const char *fmt, va_list argPtr ) {
-	int i;
+	int          i;
 	unsigned int u;
-	double f;
-	char *str;
-	int index;
-	idStr tmp, format;
+	double       f;
+	char        *str;
+	int          index;
+	idStr        tmp, format;
 
 	index = 0;
 
-	while( *fmt ) {
-		switch( *fmt ) {
+	while ( *fmt ) {
+		switch ( *fmt ) {
 			case '%':
 				format = "";
 				format += *fmt++;
-				while ( (*fmt >= '0' && *fmt <= '9') ||
-						*fmt == '.' || *fmt == '-' || *fmt == '+' || *fmt == '#') {
+				while ( ( *fmt >= '0' && *fmt <= '9' ) || *fmt == '.'
+					|| *fmt == '-' || *fmt == '+' || *fmt == '#' ) {
 					format += *fmt++;
 				}
 				format += *fmt;
-				switch( *fmt ) {
+				switch ( *fmt ) {
 					case 'f':
 					case 'e':
 					case 'E':
@@ -68,77 +74,73 @@ int FS_WriteFloatString( char *buf, const char *fmt, va_list argPtr ) {
 					case 'G':
 						f = va_arg( argPtr, double );
 						if ( format.Length() <= 2 ) {
-							// high precision floating point number without trailing zeros
+							// high precision floating point number without
+							// trailing zeros
 							sprintf( tmp, "%1.10f", f );
 							tmp.StripTrailing( '0' );
 							tmp.StripTrailing( '.' );
-							index += sprintf( buf+index, "%s", tmp.c_str() );
-						}
-						else {
-							index += sprintf( buf+index, format.c_str(), f );
+							index += sprintf( buf + index, "%s", tmp.c_str() );
+						} else {
+							index += sprintf( buf + index, format.c_str(), f );
 						}
 						break;
 					case 'd':
 					case 'i':
 						i = va_arg( argPtr, int );
-						index += sprintf( buf+index, format.c_str(), i );
+						index += sprintf( buf + index, format.c_str(), i );
 						break;
 					case 'u':
 						u = va_arg( argPtr, unsigned int );
-						index += sprintf( buf+index, format.c_str(), u );
+						index += sprintf( buf + index, format.c_str(), u );
 						break;
 					case 'o':
 						u = va_arg( argPtr, unsigned int );
-						index += sprintf( buf+index, format.c_str(), u );
+						index += sprintf( buf + index, format.c_str(), u );
 						break;
 					case 'x':
 						u = va_arg( argPtr, unsigned int );
-						index += sprintf( buf+index, format.c_str(), u );
+						index += sprintf( buf + index, format.c_str(), u );
 						break;
 					case 'X':
 						u = va_arg( argPtr, unsigned int );
-						index += sprintf( buf+index, format.c_str(), u );
+						index += sprintf( buf + index, format.c_str(), u );
 						break;
 					case 'c':
 						i = va_arg( argPtr, int );
-						index += sprintf( buf+index, format.c_str(), (char) i );
+						index +=
+							sprintf( buf + index, format.c_str(), (char)i );
 						break;
 					case 's':
 						str = va_arg( argPtr, char * );
-						index += sprintf( buf+index, format.c_str(), str );
+						index += sprintf( buf + index, format.c_str(), str );
 						break;
 					case '%':
-						index += sprintf( buf+index, "%s", format.c_str() );
+						index += sprintf( buf + index, "%s", format.c_str() );
 						break;
 					default:
-						common->Error( "FS_WriteFloatString: invalid format %s", format.c_str() );
+						common->Error( "FS_WriteFloatString: invalid format %s",
+							format.c_str() );
 						break;
 				}
 				fmt++;
 				break;
 			case '\\':
 				fmt++;
-				switch( *fmt ) {
-					case 't':
-						index += sprintf( buf+index, "\t" );
-						break;
-					case 'v':
-						index += sprintf( buf+index, "\v" );
-						break;
-					case 'n':
-						index += sprintf( buf+index, "\n" );
-						break;
-					case '\\':
-						index += sprintf( buf+index, "\\" );
-						break;
+				switch ( *fmt ) {
+					case 't': index += sprintf( buf + index, "\t" ); break;
+					case 'v': index += sprintf( buf + index, "\v" ); break;
+					case 'n': index += sprintf( buf + index, "\n" ); break;
+					case '\\': index += sprintf( buf + index, "\\" ); break;
 					default:
-						common->Error( "FS_WriteFloatString: unknown escape character \'%c\'", *fmt );
+						common->Error( "FS_WriteFloatString: unknown escape "
+									   "character \'%c\'",
+							*fmt );
 						break;
 				}
 				fmt++;
 				break;
 			default:
-				index += sprintf( buf+index, "%c", *fmt );
+				index += sprintf( buf + index, "%c", *fmt );
 				fmt++;
 				break;
 		}
@@ -148,11 +150,11 @@ int FS_WriteFloatString( char *buf, const char *fmt, va_list argPtr ) {
 }
 
 /*
-=================================================================================
+==============================================================================
 
 idFile
 
-=================================================================================
+==============================================================================
 */
 
 /*
@@ -225,16 +227,14 @@ int idFile::Tell( void ) {
 idFile::ForceFlush
 =================
 */
-void idFile::ForceFlush( void ) {
-}
+void idFile::ForceFlush( void ) {}
 
 /*
 =================
 idFile::Flush
 =================
 */
-void idFile::Flush( void ) {
-}
+void idFile::Flush( void ) {}
 
 /*
 =================
@@ -260,19 +260,19 @@ idFile::Printf
 =================
 */
 int idFile::Printf( const char *fmt, ... ) {
-	char buf[MAX_PRINT_MSG];
-	int length;
+	char    buf[MAX_PRINT_MSG];
+	int     length;
 	va_list argptr;
 
 	va_start( argptr, fmt );
-	length = idStr::vsnPrintf( buf, MAX_PRINT_MSG-1, fmt, argptr );
+	length = idStr::vsnPrintf( buf, MAX_PRINT_MSG - 1, fmt, argptr );
 	va_end( argptr );
 
 	// so notepad formats the lines correctly
-  	idStr	work( buf );
- 	work.Replace( "\n", "\r\n" );
-  
-  	return Write( work.c_str(), work.Length() );
+	idStr work( buf );
+	work.Replace( "\n", "\r\n" );
+
+	return Write( work.c_str(), work.Length() );
 }
 
 /*
@@ -282,9 +282,9 @@ idFile::VPrintf
 */
 int idFile::VPrintf( const char *fmt, va_list args ) {
 	char buf[MAX_PRINT_MSG];
-	int length;
+	int  length;
 
-	length = idStr::vsnPrintf( buf, MAX_PRINT_MSG-1, fmt, args );
+	length = idStr::vsnPrintf( buf, MAX_PRINT_MSG - 1, fmt, args );
 	return Write( buf, length );
 }
 
@@ -294,8 +294,8 @@ idFile::WriteFloatString
 =================
 */
 int idFile::WriteFloatString( const char *fmt, ... ) {
-	char buf[MAX_PRINT_MSG];
-	int len;
+	char    buf[MAX_PRINT_MSG];
+	int     len;
 	va_list argPtr;
 
 	va_start( argPtr, fmt );
@@ -312,7 +312,7 @@ int idFile::WriteFloatString( const char *fmt, ... ) {
  */
 int idFile::ReadInt( int &value ) {
 	int result = Read( &value, sizeof( value ) );
-	value = LittleLong(value);
+	value = LittleLong( value );
 	return result;
 }
 
@@ -323,7 +323,7 @@ int idFile::ReadInt( int &value ) {
  */
 int idFile::ReadUnsignedInt( unsigned int &value ) {
 	int result = Read( &value, sizeof( value ) );
-	value = LittleLong(value);
+	value = LittleLong( value );
 	return result;
 }
 
@@ -334,7 +334,7 @@ int idFile::ReadUnsignedInt( unsigned int &value ) {
  */
 int idFile::ReadShort( short &value ) {
 	int result = Read( &value, sizeof( value ) );
-	value = LittleShort(value);
+	value = LittleShort( value );
 	return result;
 }
 
@@ -345,7 +345,7 @@ int idFile::ReadShort( short &value ) {
  */
 int idFile::ReadUnsignedShort( unsigned short &value ) {
 	int result = Read( &value, sizeof( value ) );
-	value = LittleShort(value);
+	value = LittleShort( value );
 	return result;
 }
 
@@ -374,7 +374,7 @@ int idFile::ReadUnsignedChar( unsigned char &value ) {
  */
 int idFile::ReadFloat( float &value ) {
 	int result = Read( &value, sizeof( value ) );
-	value = LittleFloat(value);
+	value = LittleFloat( value );
 	return result;
 }
 
@@ -385,7 +385,7 @@ int idFile::ReadFloat( float &value ) {
  */
 int idFile::ReadBool( bool &value ) {
 	unsigned char c;
-	int result = ReadUnsignedChar( c );
+	int           result = ReadUnsignedChar( c );
 	value = c ? true : false;
 	return result;
 }
@@ -398,11 +398,11 @@ int idFile::ReadBool( bool &value ) {
 int idFile::ReadString( idStr &string ) {
 	int len;
 	int result = 0;
-	
+
 	ReadInt( len );
 	if ( len >= 0 ) {
 		string.Fill( ' ', len );
-		result = Read( &string[ 0 ], len );
+		result = Read( &string[0], len );
 	}
 	return result;
 }
@@ -414,7 +414,7 @@ int idFile::ReadString( idStr &string ) {
  */
 int idFile::ReadVec2( idVec2 &vec ) {
 	int result = Read( &vec, sizeof( vec ) );
-	LittleRevBytes( &vec, sizeof(float), sizeof(vec)/sizeof(float) );
+	LittleRevBytes( &vec, sizeof( float ), sizeof( vec ) / sizeof( float ) );
 	return result;
 }
 
@@ -425,7 +425,7 @@ int idFile::ReadVec2( idVec2 &vec ) {
  */
 int idFile::ReadVec3( idVec3 &vec ) {
 	int result = Read( &vec, sizeof( vec ) );
-	LittleRevBytes( &vec, sizeof(float), sizeof(vec)/sizeof(float) );
+	LittleRevBytes( &vec, sizeof( float ), sizeof( vec ) / sizeof( float ) );
 	return result;
 }
 
@@ -436,7 +436,7 @@ int idFile::ReadVec3( idVec3 &vec ) {
  */
 int idFile::ReadVec4( idVec4 &vec ) {
 	int result = Read( &vec, sizeof( vec ) );
-	LittleRevBytes( &vec, sizeof(float), sizeof(vec)/sizeof(float) );
+	LittleRevBytes( &vec, sizeof( float ), sizeof( vec ) / sizeof( float ) );
 	return result;
 }
 
@@ -447,7 +447,7 @@ int idFile::ReadVec4( idVec4 &vec ) {
  */
 int idFile::ReadVec6( idVec6 &vec ) {
 	int result = Read( &vec, sizeof( vec ) );
-	LittleRevBytes( &vec, sizeof(float), sizeof(vec)/sizeof(float) );
+	LittleRevBytes( &vec, sizeof( float ), sizeof( vec ) / sizeof( float ) );
 	return result;
 }
 
@@ -458,7 +458,7 @@ int idFile::ReadVec6( idVec6 &vec ) {
  */
 int idFile::ReadMat3( idMat3 &mat ) {
 	int result = Read( &mat, sizeof( mat ) );
-	LittleRevBytes( &mat, sizeof(float), sizeof(mat)/sizeof(float) );
+	LittleRevBytes( &mat, sizeof( float ), sizeof( mat ) / sizeof( float ) );
 	return result;
 }
 
@@ -468,7 +468,7 @@ int idFile::ReadMat3( idMat3 &mat ) {
  =================
  */
 int idFile::WriteInt( const int value ) {
-	int v = LittleLong(value);
+	int v = LittleLong( value );
 	return Write( &v, sizeof( v ) );
 }
 
@@ -478,7 +478,7 @@ int idFile::WriteInt( const int value ) {
  =================
  */
 int idFile::WriteUnsignedInt( const unsigned int value ) {
-	unsigned int v = LittleLong(value);
+	unsigned int v = LittleLong( value );
 	return Write( &v, sizeof( v ) );
 }
 
@@ -488,7 +488,7 @@ int idFile::WriteUnsignedInt( const unsigned int value ) {
  =================
  */
 int idFile::WriteShort( const short value ) {
-	short v = LittleShort(value);
+	short v = LittleShort( value );
 	return Write( &v, sizeof( v ) );
 }
 
@@ -498,7 +498,7 @@ int idFile::WriteShort( const short value ) {
  =================
  */
 int idFile::WriteUnsignedShort( const unsigned short value ) {
-	unsigned short v = LittleShort(value);
+	unsigned short v = LittleShort( value );
 	return Write( &v, sizeof( v ) );
 }
 
@@ -526,7 +526,7 @@ int idFile::WriteUnsignedChar( const unsigned char value ) {
  =================
  */
 int idFile::WriteFloat( const float value ) {
-	float v = LittleFloat(value);
+	float v = LittleFloat( value );
 	return Write( &v, sizeof( v ) );
 }
 
@@ -547,10 +547,10 @@ int idFile::WriteBool( const bool value ) {
  */
 int idFile::WriteString( const char *value ) {
 	int len;
-	
+
 	len = strlen( value );
 	WriteInt( len );
-    return Write( value, len );
+	return Write( value, len );
 }
 
 /*
@@ -560,7 +560,7 @@ int idFile::WriteString( const char *value ) {
  */
 int idFile::WriteVec2( const idVec2 &vec ) {
 	idVec2 v = vec;
-	LittleRevBytes( &v, sizeof(float), sizeof(v)/sizeof(float) );
+	LittleRevBytes( &v, sizeof( float ), sizeof( v ) / sizeof( float ) );
 	return Write( &v, sizeof( v ) );
 }
 
@@ -571,7 +571,7 @@ int idFile::WriteVec2( const idVec2 &vec ) {
  */
 int idFile::WriteVec3( const idVec3 &vec ) {
 	idVec3 v = vec;
-	LittleRevBytes( &v, sizeof(float), sizeof(v)/sizeof(float) );
+	LittleRevBytes( &v, sizeof( float ), sizeof( v ) / sizeof( float ) );
 	return Write( &v, sizeof( v ) );
 }
 
@@ -582,7 +582,7 @@ int idFile::WriteVec3( const idVec3 &vec ) {
  */
 int idFile::WriteVec4( const idVec4 &vec ) {
 	idVec4 v = vec;
-	LittleRevBytes( &v, sizeof(float), sizeof(v)/sizeof(float) );
+	LittleRevBytes( &v, sizeof( float ), sizeof( v ) / sizeof( float ) );
 	return Write( &v, sizeof( v ) );
 }
 
@@ -593,7 +593,7 @@ int idFile::WriteVec4( const idVec4 &vec ) {
  */
 int idFile::WriteVec6( const idVec6 &vec ) {
 	idVec6 v = vec;
-	LittleRevBytes( &v, sizeof(float), sizeof(v)/sizeof(float) );
+	LittleRevBytes( &v, sizeof( float ), sizeof( v ) / sizeof( float ) );
 	return Write( &v, sizeof( v ) );
 }
 
@@ -604,18 +604,17 @@ int idFile::WriteVec6( const idVec6 &vec ) {
  */
 int idFile::WriteMat3( const idMat3 &mat ) {
 	idMat3 v = mat;
-	LittleRevBytes(&v, sizeof(float), sizeof(v)/sizeof(float) );
+	LittleRevBytes( &v, sizeof( float ), sizeof( v ) / sizeof( float ) );
 	return Write( &v, sizeof( v ) );
 }
 
 /*
-=================================================================================
+==============================================================================
 
 idFile_Memory
 
-=================================================================================
+==============================================================================
 */
-
 
 /*
 =================
@@ -681,8 +680,8 @@ idFile_Memory::idFile_Memory( const char *name, const char *data, int length ) {
 	granularity = 16384;
 
 	mode = ( 1 << FS_READ );
-	filePtr = const_cast<char *>(data);
-	curPtr = const_cast<char *>(data);
+	filePtr = const_cast<char *>( data );
+	curPtr = const_cast<char *>( data );
 }
 
 /*
@@ -702,9 +701,9 @@ idFile_Memory::Read
 =================
 */
 int idFile_Memory::Read( void *buffer, int len ) {
-
 	if ( !( mode & ( 1 << FS_READ ) ) ) {
-		common->FatalError( "idFile_Memory::Read: %s not opened in read mode", name.c_str() );
+		common->FatalError(
+			"idFile_Memory::Read: %s not opened in read mode", name.c_str() );
 		return 0;
 	}
 
@@ -722,25 +721,27 @@ idFile_Memory::Write
 =================
 */
 int idFile_Memory::Write( const void *buffer, int len ) {
-
 	if ( !( mode & ( 1 << FS_WRITE ) ) ) {
-		common->FatalError( "idFile_Memory::Write: %s not opened in write mode", name.c_str() );
+		common->FatalError(
+			"idFile_Memory::Write: %s not opened in write mode", name.c_str() );
 		return 0;
 	}
 
-	int alloc = ( curPtr - filePtr ) + len + 1 - allocated; // need room for len+1
+	// need room for len+1
+	int alloc = ( curPtr - filePtr ) + len + 1 - allocated;
 	if ( alloc > 0 ) {
 		if ( maxSize != 0 ) {
-			common->Error( "idFile_Memory::Write: exceeded maximum size %d", maxSize );
+			common->Error(
+				"idFile_Memory::Write: exceeded maximum size %d", maxSize );
 			return 0;
 		}
-		int extra = granularity * ( 1 + alloc / granularity );
-		char *newPtr = (char *) Mem_Alloc( allocated + extra );
+		int   extra = granularity * ( 1 + alloc / granularity );
+		char *newPtr = (char *)Mem_Alloc( allocated + extra );
 		if ( allocated ) {
 			memcpy( newPtr, filePtr, allocated );
 		}
 		allocated += extra;
-		curPtr = newPtr + ( curPtr - filePtr );		
+		curPtr = newPtr + ( curPtr - filePtr );
 		if ( filePtr ) {
 			Mem_Free( filePtr );
 		}
@@ -749,7 +750,7 @@ int idFile_Memory::Write( const void *buffer, int len ) {
 	memcpy( curPtr, buffer, len );
 	curPtr += len;
 	fileSize += len;
-	filePtr[ fileSize ] = 0; // len + 1
+	filePtr[fileSize] = 0; // len + 1
 	return len;
 }
 
@@ -785,16 +786,14 @@ int idFile_Memory::Tell( void ) {
 idFile_Memory::ForceFlush
 =================
 */
-void idFile_Memory::ForceFlush( void ) {
-}
+void idFile_Memory::ForceFlush( void ) {}
 
 /*
 =================
 idFile_Memory::Flush
 =================
 */
-void idFile_Memory::Flush( void ) {
-}
+void idFile_Memory::Flush( void ) {}
 
 /*
 =================
@@ -804,8 +803,7 @@ idFile_Memory::Seek
 =================
 */
 int idFile_Memory::Seek( long offset, fsOrigin_t origin ) {
-
-	switch( origin ) {
+	switch ( origin ) {
 		case FS_SEEK_CUR: {
 			curPtr += offset;
 			break;
@@ -819,7 +817,8 @@ int idFile_Memory::Seek( long offset, fsOrigin_t origin ) {
 			break;
 		}
 		default: {
-			common->FatalError( "idFile_Memory::Seek: bad origin for %s\n", name.c_str() );
+			common->FatalError(
+				"idFile_Memory::Seek: bad origin for %s\n", name.c_str() );
 			return -1;
 		}
 	}
@@ -874,17 +873,16 @@ void idFile_Memory::SetData( const char *data, int length ) {
 	granularity = 16384;
 
 	mode = ( 1 << FS_READ );
-	filePtr = const_cast<char *>(data);
-	curPtr = const_cast<char *>(data);
+	filePtr = const_cast<char *>( data );
+	curPtr = const_cast<char *>( data );
 }
 
-
 /*
-=================================================================================
+==============================================================================
 
 idFile_BitMsg
 
-=================================================================================
+==============================================================================
 */
 
 /*
@@ -906,7 +904,7 @@ idFile_BitMsg::idFile_BitMsg
 idFile_BitMsg::idFile_BitMsg( const idBitMsg &msg ) {
 	name = "*unknown*";
 	mode = ( 1 << FS_READ );
-	this->msg = const_cast<idBitMsg *>(&msg);
+	this->msg = const_cast<idBitMsg *>( &msg );
 }
 
 /*
@@ -914,8 +912,7 @@ idFile_BitMsg::idFile_BitMsg( const idBitMsg &msg ) {
 idFile_BitMsg::~idFile_BitMsg
 =================
 */
-idFile_BitMsg::~idFile_BitMsg( void ) {
-}
+idFile_BitMsg::~idFile_BitMsg( void ) {}
 
 /*
 =================
@@ -923,9 +920,9 @@ idFile_BitMsg::Read
 =================
 */
 int idFile_BitMsg::Read( void *buffer, int len ) {
-
 	if ( !( mode & ( 1 << FS_READ ) ) ) {
-		common->FatalError( "idFile_BitMsg::Read: %s not opened in read mode", name.c_str() );
+		common->FatalError(
+			"idFile_BitMsg::Read: %s not opened in read mode", name.c_str() );
 		return 0;
 	}
 
@@ -938,9 +935,9 @@ idFile_BitMsg::Write
 =================
 */
 int idFile_BitMsg::Write( const void *buffer, int len ) {
-
 	if ( !( mode & ( 1 << FS_WRITE ) ) ) {
-		common->FatalError( "idFile_Memory::Write: %s not opened in write mode", name.c_str() );
+		common->FatalError(
+			"idFile_Memory::Write: %s not opened in write mode", name.c_str() );
 		return 0;
 	}
 
@@ -984,16 +981,14 @@ int idFile_BitMsg::Tell( void ) {
 idFile_BitMsg::ForceFlush
 =================
 */
-void idFile_BitMsg::ForceFlush( void ) {
-}
+void idFile_BitMsg::ForceFlush( void ) {}
 
 /*
 =================
 idFile_BitMsg::Flush
 =================
 */
-void idFile_BitMsg::Flush( void ) {
-}
+void idFile_BitMsg::Flush( void ) {}
 
 /*
 =================
@@ -1006,13 +1001,12 @@ int idFile_BitMsg::Seek( long offset, fsOrigin_t origin ) {
 	return -1;
 }
 
-
 /*
-=================================================================================
+==============================================================================
 
 idFile_Permanent
 
-=================================================================================
+==============================================================================
 */
 
 /*
@@ -1047,13 +1041,15 @@ Properly handles partial reads
 =================
 */
 int idFile_Permanent::Read( void *buffer, int len ) {
-	int		block, remaining;
-	int		read;
-	byte *	buf;
-	int		tries;
+	int   block, remaining;
+	int   read;
+	byte *buf;
+	int   tries;
 
-	if ( !(mode & ( 1 << FS_READ ) ) ) {
-		common->FatalError( "idFile_Permanent::Read: %s not opened in read mode", name.c_str() );
+	if ( !( mode & ( 1 << FS_READ ) ) ) {
+		common->FatalError(
+			"idFile_Permanent::Read: %s not opened in read mode",
+			name.c_str() );
 		return 0;
 	}
 
@@ -1065,7 +1061,7 @@ int idFile_Permanent::Read( void *buffer, int len ) {
 
 	remaining = len;
 	tries = 0;
-	while( remaining ) {
+	while ( remaining ) {
 		block = remaining;
 		read = fread( buf, 1, block, o );
 		if ( read == 0 ) {
@@ -1073,15 +1069,15 @@ int idFile_Permanent::Read( void *buffer, int len ) {
 			// sometimes returns a 0 read on windows
 			if ( !tries ) {
 				tries = 1;
-			}
-			else {
+			} else {
 				fileSystem->AddToReadCount( len - remaining );
-				return len-remaining;
+				return len - remaining;
 			}
 		}
 
 		if ( read == -1 ) {
-			common->FatalError( "idFile_Permanent::Read: -1 bytes read from %s", name.c_str() );
+			common->FatalError(
+				"idFile_Permanent::Read: -1 bytes read from %s", name.c_str() );
 		}
 
 		remaining -= read;
@@ -1099,13 +1095,15 @@ Properly handles partial writes
 =================
 */
 int idFile_Permanent::Write( const void *buffer, int len ) {
-	int		block, remaining;
-	int		written;
-	byte *	buf;
-	int		tries;
+	int   block, remaining;
+	int   written;
+	byte *buf;
+	int   tries;
 
 	if ( !( mode & ( 1 << FS_WRITE ) ) ) {
-		common->FatalError( "idFile_Permanent::Write: %s not opened in write mode", name.c_str() );
+		common->FatalError(
+			"idFile_Permanent::Write: %s not opened in write mode",
+			name.c_str() );
 		return 0;
 	}
 
@@ -1117,21 +1115,23 @@ int idFile_Permanent::Write( const void *buffer, int len ) {
 
 	remaining = len;
 	tries = 0;
-	while( remaining ) {
+	while ( remaining ) {
 		block = remaining;
 		written = fwrite( buf, 1, block, o );
 		if ( written == 0 ) {
 			if ( !tries ) {
 				tries = 1;
-			}
-			else {
-				common->Printf( "idFile_Permanent::Write: 0 bytes written to %s\n", name.c_str() );
+			} else {
+				common->Printf(
+					"idFile_Permanent::Write: 0 bytes written to %s\n",
+					name.c_str() );
 				return 0;
 			}
 		}
 
 		if ( written == -1 ) {
-			common->Printf( "idFile_Permanent::Write: -1 bytes written to %s\n", name.c_str() );
+			common->Printf( "idFile_Permanent::Write: -1 bytes written to %s\n",
+				name.c_str() );
 			return 0;
 		}
 
@@ -1200,7 +1200,7 @@ idFile_Permanent::Seek
 int idFile_Permanent::Seek( long offset, fsOrigin_t origin ) {
 	int _origin;
 
-	switch( origin ) {
+	switch ( origin ) {
 		case FS_SEEK_CUR: {
 			_origin = SEEK_CUR;
 			break;
@@ -1215,7 +1215,8 @@ int idFile_Permanent::Seek( long offset, fsOrigin_t origin ) {
 		}
 		default: {
 			_origin = SEEK_CUR;
-			common->FatalError( "idFile_Permanent::Seek: bad origin for %s\n", name.c_str() );
+			common->FatalError(
+				"idFile_Permanent::Seek: bad origin for %s\n", name.c_str() );
 			break;
 		}
 	}
@@ -1223,13 +1224,12 @@ int idFile_Permanent::Seek( long offset, fsOrigin_t origin ) {
 	return fseek( o, offset, _origin );
 }
 
-
 /*
-=================================================================================
+==============================================================================
 
 idFile_InZip
 
-=================================================================================
+==============================================================================
 */
 
 /*
@@ -1273,7 +1273,9 @@ idFile_InZip::Write
 =================
 */
 int idFile_InZip::Write( const void *buffer, int len ) {
-	common->FatalError( "idFile_InZip::Write: cannot write to the zipped file %s", name.c_str() );
+	common->FatalError(
+		"idFile_InZip::Write: cannot write to the zipped file %s",
+		name.c_str() );
 	return 0;
 }
 
@@ -1283,7 +1285,9 @@ idFile_InZip::ForceFlush
 =================
 */
 void idFile_InZip::ForceFlush( void ) {
-	common->FatalError( "idFile_InZip::ForceFlush: cannot flush the zipped file %s", name.c_str() );
+	common->FatalError(
+		"idFile_InZip::ForceFlush: cannot flush the zipped file %s",
+		name.c_str() );
 }
 
 /*
@@ -1292,7 +1296,8 @@ idFile_InZip::Flush
 =================
 */
 void idFile_InZip::Flush( void ) {
-	common->FatalError( "idFile_InZip::Flush: cannot flush the zipped file %s", name.c_str() );
+	common->FatalError(
+		"idFile_InZip::Flush: cannot flush the zipped file %s", name.c_str() );
 }
 
 /*
@@ -1329,18 +1334,19 @@ idFile_InZip::Seek
   returns zero on success and -1 on failure
 =================
 */
-#define ZIP_SEEK_BUF_SIZE	(1<<15)
+#define ZIP_SEEK_BUF_SIZE ( 1 << 15 )
 
 int idFile_InZip::Seek( long offset, fsOrigin_t origin ) {
-	int res, i;
+	int   res, i;
 	char *buf;
 
-	switch( origin ) {
+	switch ( origin ) {
 		case FS_SEEK_END: {
 			offset = fileSize - offset;
 		}
 		case FS_SEEK_SET: {
-			// set the file position in the zip file (also sets the current file info)
+			// set the file position in the zip file (also sets the current file
+			// info)
 			unzSetCurrentFileInfoPosition( z, zipFilePos );
 			unzOpenCurrentFile( z );
 			if ( offset <= 0 ) {
@@ -1348,8 +1354,9 @@ int idFile_InZip::Seek( long offset, fsOrigin_t origin ) {
 			}
 		}
 		case FS_SEEK_CUR: {
-			buf = (char *) _alloca16( ZIP_SEEK_BUF_SIZE );
-			for ( i = 0; i < ( offset - ZIP_SEEK_BUF_SIZE ); i += ZIP_SEEK_BUF_SIZE ) {
+			buf = (char *)_alloca16( ZIP_SEEK_BUF_SIZE );
+			for ( i = 0; i < ( offset - ZIP_SEEK_BUF_SIZE );
+				i += ZIP_SEEK_BUF_SIZE ) {
 				res = unzReadCurrentFile( z, buf, ZIP_SEEK_BUF_SIZE );
 				if ( res < ZIP_SEEK_BUF_SIZE ) {
 					return -1;
@@ -1359,7 +1366,8 @@ int idFile_InZip::Seek( long offset, fsOrigin_t origin ) {
 			return ( res == offset ) ? 0 : -1;
 		}
 		default: {
-			common->FatalError( "idFile_InZip::Seek: bad origin for %s\n", name.c_str() );
+			common->FatalError(
+				"idFile_InZip::Seek: bad origin for %s\n", name.c_str() );
 			break;
 		}
 	}

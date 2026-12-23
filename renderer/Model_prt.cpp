@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -32,7 +38,8 @@ If you have questions concerning this license or the applicable additional terms
 #include "tr_local.h"
 #include "Model_local.h"
 
-static const char *parametricParticle_SnapshotName = "_ParametricParticle_Snapshot_";
+static const char *parametricParticle_SnapshotName =
+	"_ParametricParticle_Snapshot_";
 
 /*
 ====================
@@ -50,7 +57,8 @@ idRenderModelPrt::InitFromFile
 */
 void idRenderModelPrt::InitFromFile( const char *fileName ) {
 	name = fileName;
-	particleSystem = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, fileName ) );
+	particleSystem = static_cast<const idDeclParticle *>(
+		declManager->FindType( DECL_PARTICLE, fileName ) );
 }
 
 /*
@@ -60,7 +68,8 @@ idRenderModelPrt::TouchData
 */
 void idRenderModelPrt::TouchData( void ) {
 	// Ensure our particle system is added to the list of referenced decls
-	particleSystem = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, name ) );
+	particleSystem = static_cast<const idDeclParticle *>(
+		declManager->FindType( DECL_PARTICLE, name ) );
 }
 
 /*
@@ -68,15 +77,18 @@ void idRenderModelPrt::TouchData( void ) {
 idRenderModelPrt::InstantiateDynamicModel
 ====================
 */
-idRenderModel *idRenderModelPrt::InstantiateDynamicModel( const struct renderEntity_s *renderEntity, const struct viewDef_s *viewDef, idRenderModel *cachedModel ) {
-	idRenderModelStatic	*staticModel;
+idRenderModel *idRenderModelPrt::InstantiateDynamicModel(
+	const struct renderEntity_s *renderEntity, const struct viewDef_s *viewDef,
+	idRenderModel *cachedModel ) {
+	idRenderModelStatic *staticModel;
 
 	if ( cachedModel && !r_useCachedDynamicModels.GetBool() ) {
 		delete cachedModel;
 		cachedModel = NULL;
 	}
 
-	// this may be triggered by a model trace or other non-view related source, to which we should look like an empty model
+	// this may be triggered by a model trace or other non-view related source,
+	// to which we should look like an empty model
 	if ( renderEntity == NULL || viewDef == NULL ) {
 		delete cachedModel;
 		return NULL;
@@ -89,21 +101,23 @@ idRenderModel *idRenderModelPrt::InstantiateDynamicModel( const struct renderEnt
 
 	/*
 	// if the entire system has faded out
-	if ( renderEntity->shaderParms[SHADERPARM_PARTICLE_STOPTIME] && viewDef->renderView.time * 0.001f >= renderEntity->shaderParms[SHADERPARM_PARTICLE_STOPTIME] ) {
-		delete cachedModel;
-		return NULL;
+	if ( renderEntity->shaderParms[SHADERPARM_PARTICLE_STOPTIME] &&
+	    viewDef->renderView.time * 0.001f >=
+	    renderEntity->shaderParms[SHADERPARM_PARTICLE_STOPTIME] ) {
+	    delete cachedModel;
+	    return NULL;
 	}
 	*/
 
 	if ( cachedModel != NULL ) {
+		assert( dynamic_cast<idRenderModelStatic *>( cachedModel ) != NULL );
+		assert(
+			idStr::Icmp( cachedModel->Name(), parametricParticle_SnapshotName )
+			== 0 );
 
-		assert( dynamic_cast<idRenderModelStatic *>(cachedModel) != NULL );
-		assert( idStr::Icmp( cachedModel->Name(), parametricParticle_SnapshotName ) == 0 );
-
-		staticModel = static_cast<idRenderModelStatic *>(cachedModel);
+		staticModel = static_cast<idRenderModelStatic *>( cachedModel );
 
 	} else {
-
 		staticModel = new idRenderModelStatic;
 		staticModel->InitEmpty( parametricParticle_SnapshotName );
 	}
@@ -115,7 +129,8 @@ idRenderModel *idRenderModelPrt::InstantiateDynamicModel( const struct renderEnt
 	g.origin.Zero();
 	g.axis.Identity();
 
-	for ( int stageNum = 0; stageNum < particleSystem->stages.Num(); stageNum++ ) {
+	for ( int stageNum = 0; stageNum < particleSystem->stages.Num();
+		stageNum++ ) {
 		idParticleStage *stage = particleSystem->stages[stageNum];
 
 		if ( !stage->material ) {
@@ -124,24 +139,32 @@ idRenderModel *idRenderModelPrt::InstantiateDynamicModel( const struct renderEnt
 		if ( !stage->cycleMsec ) {
 			continue;
 		}
-		if ( stage->hidden ) {		// just for gui particle editor use
+		if ( stage->hidden ) { // just for gui particle editor use
 			staticModel->DeleteSurfaceWithId( stageNum );
 			continue;
 		}
 
 		idRandom steppingRandom, steppingRandom2;
 
-		int stageAge = g.renderView->time + renderEntity->shaderParms[SHADERPARM_TIMEOFFSET] * 1000 - stage->timeOffset * 1000;
-		int	stageCycle = stageAge / stage->cycleMsec;
-		int	inCycleTime = stageAge - stageCycle * stage->cycleMsec;
+		int stageAge = g.renderView->time
+			+ renderEntity->shaderParms[SHADERPARM_TIMEOFFSET] * 1000
+			- stage->timeOffset * 1000;
+		int stageCycle = stageAge / stage->cycleMsec;
+		int inCycleTime = stageAge - stageCycle * stage->cycleMsec;
 
-		// some particles will be in this cycle, some will be in the previous cycle
-		steppingRandom.SetSeed( (( stageCycle << 10 ) & idRandom::MAX_RAND) ^ (int)( renderEntity->shaderParms[SHADERPARM_DIVERSITY] * idRandom::MAX_RAND )  );
-		steppingRandom2.SetSeed( (( (stageCycle-1) << 10 ) & idRandom::MAX_RAND) ^ (int)( renderEntity->shaderParms[SHADERPARM_DIVERSITY] * idRandom::MAX_RAND )  );
+		// some particles will be in this cycle, some will be in the previous
+		// cycle
+		steppingRandom.SetSeed( ( ( stageCycle << 10 ) & idRandom::MAX_RAND )
+			^ (int)( renderEntity->shaderParms[SHADERPARM_DIVERSITY]
+				* idRandom::MAX_RAND ) );
+		steppingRandom2.SetSeed(
+			( ( ( stageCycle - 1 ) << 10 ) & idRandom::MAX_RAND )
+			^ (int)( renderEntity->shaderParms[SHADERPARM_DIVERSITY]
+				* idRandom::MAX_RAND ) );
 
-		int	count = stage->totalParticles * stage->NumQuadsPerParticle();
+		int count = stage->totalParticles * stage->NumQuadsPerParticle();
 
-		int surfaceNum;
+		int             surfaceNum;
 		modelSurface_t *surf;
 
 		if ( staticModel->FindSurfaceWithId( stageNum, surfaceNum ) ) {
@@ -157,7 +180,7 @@ idRenderModel *idRenderModelPrt::InstantiateDynamicModel( const struct renderEnt
 			R_AllocStaticTriSurfPlanes( surf->geometry, 6 * count );
 		}
 
-		int numVerts = 0;
+		int         numVerts = 0;
 		idDrawVert *verts = surf->geometry->verts;
 
 		for ( int index = 0; index < stage->totalParticles; index++ ) {
@@ -167,11 +190,12 @@ idRenderModel *idRenderModelPrt::InstantiateDynamicModel( const struct renderEnt
 			steppingRandom.RandomInt();
 			steppingRandom2.RandomInt();
 
-			// calculate local age for this index 
-			int	bunchOffset = stage->particleLife * 1000 * stage->spawnBunching * index / stage->totalParticles;
+			// calculate local age for this index
+			int bunchOffset = stage->particleLife * 1000 * stage->spawnBunching
+				* index / stage->totalParticles;
 
 			int particleAge = stageAge - bunchOffset;
-			int	particleCycle = particleAge / stage->cycleMsec;
+			int particleCycle = particleAge / stage->cycleMsec;
 			if ( particleCycle < 0 ) {
 				// before the particleSystem spawned
 				continue;
@@ -187,10 +211,12 @@ idRenderModel *idRenderModelPrt::InstantiateDynamicModel( const struct renderEnt
 				g.random = steppingRandom2;
 			}
 
-			int	inCycleTime = particleAge - particleCycle * stage->cycleMsec;
+			int inCycleTime = particleAge - particleCycle * stage->cycleMsec;
 
-			if ( renderEntity->shaderParms[SHADERPARM_PARTICLE_STOPTIME] && 
-				g.renderView->time - inCycleTime >= renderEntity->shaderParms[SHADERPARM_PARTICLE_STOPTIME]*1000 ) {
+			if ( renderEntity->shaderParms[SHADERPARM_PARTICLE_STOPTIME]
+				&& g.renderView->time - inCycleTime
+					>= renderEntity->shaderParms[SHADERPARM_PARTICLE_STOPTIME]
+						* 1000 ) {
 				// don't fire any more particles
 				continue;
 			}
@@ -206,12 +232,14 @@ idRenderModel *idRenderModelPrt::InstantiateDynamicModel( const struct renderEnt
 				continue;
 			}
 
-			// this is needed so aimed particles can calculate origins at different times
+			// this is needed so aimed particles can calculate origins at
+			// different times
 			g.originalRandom = g.random;
 
 			g.age = g.frac * stage->particleLife;
 
-			// if the particle doesn't get drawn because it is faded out or beyond a kill region, don't increment the verts
+			// if the particle doesn't get drawn because it is faded out or
+			// beyond a kill region, don't increment the verts
 			numVerts += stage->CreateParticle( &g, verts + numVerts );
 		}
 
@@ -219,15 +247,15 @@ idRenderModel *idRenderModelPrt::InstantiateDynamicModel( const struct renderEnt
 		assert( ( numVerts & 3 ) == 0 && numVerts <= 4 * count );
 
 		// build the indexes
-		int	numIndexes = 0;
+		int        numIndexes = 0;
 		glIndex_t *indexes = surf->geometry->indexes;
 		for ( int i = 0; i < numVerts; i += 4 ) {
-			indexes[numIndexes+0] = i;
-			indexes[numIndexes+1] = i+2;
-			indexes[numIndexes+2] = i+3;
-			indexes[numIndexes+3] = i;
-			indexes[numIndexes+4] = i+3;
-			indexes[numIndexes+5] = i+1;
+			indexes[numIndexes + 0] = i;
+			indexes[numIndexes + 1] = i + 2;
+			indexes[numIndexes + 2] = i + 3;
+			indexes[numIndexes + 3] = i;
+			indexes[numIndexes + 4] = i + 3;
+			indexes[numIndexes + 5] = i + 1;
 			numIndexes += 6;
 		}
 
@@ -235,7 +263,9 @@ idRenderModel *idRenderModelPrt::InstantiateDynamicModel( const struct renderEnt
 		surf->geometry->facePlanesCalculated = false;
 		surf->geometry->numVerts = numVerts;
 		surf->geometry->numIndexes = numIndexes;
-		surf->geometry->bounds = stage->bounds;		// just always draw the particles
+
+		// just always draw the particles
+		surf->geometry->bounds = stage->bounds;
 	}
 
 	return staticModel;

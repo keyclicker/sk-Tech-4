@@ -3,15 +3,15 @@
 #include "../Test.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Matrices and the solvers on top of them
+    Matrices and the solvers on top of them
 
-	A result is checked against its definition, with a tolerance, and pinned
-	bit for bit as well: the ragdolls and vehicles are simulated with this,
-	and there is nothing in it but IEEE arithmetic and square roots.
+    A result is checked against its definition, with a tolerance, and pinned
+    bit for bit as well: the ragdolls and vehicles are simulated with this,
+    and there is nothing in it but IEEE arithmetic and square roots.
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -69,11 +69,11 @@ static void AddMatrix( idTestDigest &digest, const idMatX &m ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Small matrices
+    Small matrices
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -83,9 +83,9 @@ CheckSmallMatrix
 */
 template<typename type>
 static uint32_t CheckSmallMatrix( int seed ) {
-	idTestDigest digest;
-	idRandom random( seed );
-	type m;
+	idTestDigest  digest;
+	idRandom      random( seed );
+	type          m;
 	constexpr int size = sizeof( type ) / sizeof( m[0] );
 
 	for ( int n = 0; n < 20; n++ ) {
@@ -140,8 +140,9 @@ TEST( matrix, Layout ) {
 	CHECK( m * idVec3( 1.0f, 0.0f, 0.0f ) == m[0] );
 	CHECK( m.ToMat4() * idVec3( 1.0f, 0.0f, 0.0f ) == m[0] );
 	CHECK_EQ( m.ToMat4()[1][0], 2.0f );
-	CHECK( m * m == idMat3( 30.0f, 36.0f, 42.0f, 66.0f, 81.0f, 96.0f,
-		102.0f, 126.0f, 150.0f ) );
+	CHECK( m * m
+		== idMat3( 30.0f, 36.0f, 42.0f, 66.0f, 81.0f, 96.0f, 102.0f, 126.0f,
+			150.0f ) );
 	CHECK( m.TransposeMultiply( m ) == m.Transpose() * m );
 
 	const idMat4 moved( mat3_identity, idVec3( 1.0f, 2.0f, 3.0f ) );
@@ -157,19 +158,19 @@ TEST( matrix, OrthoNormalize ) {
 	CHECK( !m.IsRotated() == m.IsIdentity() );
 
 	// a tensor of inertia turns with the body: x becomes y
-	const idMat3 inertia( 2.0f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f,
-		0.0f, 0.0f, 4.0f );
+	const idMat3 inertia(
+		2.0f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, 0.0f, 0.0f, 4.0f );
 	const idMat3 turn( 0.0f, 1.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f );
-	CHECK( inertia.InertiaRotate( turn ) == idMat3( 3.0f, 0.0f, 0.0f,
-		0.0f, 2.0f, 0.0f, 0.0f, 0.0f, 4.0f ) );
+	CHECK( inertia.InertiaRotate( turn )
+		== idMat3( 3.0f, 0.0f, 0.0f, 0.0f, 2.0f, 0.0f, 0.0f, 0.0f, 4.0f ) );
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Matrices of any size
+    Matrices of any size
 
-===============================================================================
+==============================================================================
 */
 
 TEST( matrix, Shapes ) {
@@ -232,8 +233,8 @@ TEST( matrix, Properties ) {
 CheckSolution
 ================
 */
-static void CheckSolution( const idMatX &m, const idVecX &x, const idVecX &b,
-		idTestDigest &digest ) {
+static void CheckSolution(
+	const idMatX &m, const idVecX &x, const idVecX &b, idTestDigest &digest ) {
 	CHECK( ( m * x ).Compare( b, 1e-3f ) );
 	digest.Add( x.ToFloatPtr(), x.GetSize() );
 }
@@ -243,8 +244,8 @@ static void CheckSolution( const idMatX &m, const idVecX &x, const idVecX &b,
 CheckInverse
 ================
 */
-static void CheckInverse( const idMatX &m, const idMatX &inverse,
-		idTestDigest &digest ) {
+static void CheckInverse(
+	const idMatX &m, const idMatX &inverse, idTestDigest &digest ) {
 	CHECK( ( m * inverse ).IsIdentity( 1e-2f ) );
 	AddMatrix( digest, inverse );
 }
@@ -256,10 +257,10 @@ TEST( matrix, Factorizations ) {
 	for ( int size = 1; size <= 12; size++ ) {
 		const idMatX m = PositiveDefinite( size, size );
 		const idVecX b = RandomVector( size, size + 1 );
-		idMatX f, g, inverse, product;
-		idVecX x( size ), c( size ), d( size );
-		int index[12];
-		float determinant;
+		idMatX       f, g, inverse, product;
+		idVecX       x( size ), c( size ), d( size );
+		int          index[12];
+		float        determinant;
 
 		inverse.SetSize( size, size );
 		product.SetSize( size, size );
@@ -320,7 +321,7 @@ TEST( matrix, Factorizations ) {
 TEST( matrix, Singular ) {
 	idMatX m, zero;
 	idVecX c( 3 ), d( 3 );
-	int index[3];
+	int    index[3];
 
 	zero.Zero( 3, 3 );
 	m = zero;
@@ -339,8 +340,8 @@ TEST( matrix, Inverses ) {
 	const idMatX m = PositiveDefinite( 7 );
 	const idVecX b = RandomVector( 7, 1 );
 	idTestDigest digest;
-	idMatX inverse, triangle;
-	idVecX x( 7 );
+	idMatX       inverse, triangle;
+	idVecX       x( 7 );
 
 	inverse = m;
 	CHECK( inverse.Inverse_GaussJordan() );
@@ -372,14 +373,14 @@ TEST( matrix, Inverses ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Updates of a factored matrix, without factoring it once more
+    Updates of a factored matrix, without factoring it once more
 
-	The physics adds and removes the constraints of a body one by one.
-	idMatX::Test is where these come from.
+    The physics adds and removes the constraints of a body one by one.
+    idMatX::Test is where these come from.
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -391,12 +392,12 @@ a bigger matrix: the result has to stay positive definite
 ================
 */
 struct idUpdates {
-	static const int	size = 6;
+	static const int size = 6;
 
-	idMatX				original;
-	idVecX				v, w;				// for all of the matrix
-	idVecX				grow;				// row and column to add
-	idVecX				noDiagonal;			// zero, the diagonal is in grow
+	idMatX original;
+	idVecX v, w;       // for all of the matrix
+	idVecX grow;       // row and column to add
+	idVecX noDiagonal; // zero, the diagonal is in grow
 
 	idUpdates() {
 		const idMatX bigger = PositiveDefinite( size + 1 );
@@ -412,14 +413,14 @@ struct idUpdates {
 	}
 
 	// small: a change of a row must not make the matrix indefinite
-	idVecX				Row( int r ) const {
+	idVecX Row( int r ) const {
 		idVecX row;
 		row = RandomVector( size, r + 3 );
 		row *= 0.1f;
 		return row;
 	}
 
-	idVecX				RowWithoutDiagonal( int r ) const {
+	idVecX RowWithoutDiagonal( int r ) const {
 		idVecX row = Row( r );
 		row[r] = 0.0f;
 		return row;
@@ -428,9 +429,9 @@ struct idUpdates {
 
 TEST( matrix, InverseUpdates ) {
 	const idUpdates u;
-	const int size = idUpdates::size;
-	idTestDigest digest;
-	idMatX changed, inverse, first;
+	const int       size = idUpdates::size;
+	idTestDigest    digest;
+	idMatX          changed, inverse, first;
 
 	first = u.original;
 	CHECK( first.Inverse_GaussJordan() );
@@ -451,15 +452,15 @@ TEST( matrix, InverseUpdates ) {
 		changed = u.original;
 		changed.Update_RowColumn( u.Row( r ), u.RowWithoutDiagonal( r ), r );
 		inverse = first;
-		CHECK( inverse.Inverse_UpdateRowColumn( u.Row( r ),
-			u.RowWithoutDiagonal( r ), r ) );
+		CHECK( inverse.Inverse_UpdateRowColumn(
+			u.Row( r ), u.RowWithoutDiagonal( r ), r ) );
 		CheckInverse( changed, inverse, digest );
 
 		changed = u.original;
 		changed.Update_Decrement( r );
 		inverse = first;
-		CHECK( inverse.Inverse_UpdateDecrement( Column( u.original, r ),
-			Column( u.original, r ), r ) );
+		CHECK( inverse.Inverse_UpdateDecrement(
+			Column( u.original, r ), Column( u.original, r ), r ) );
 		CheckInverse( changed, inverse, digest );
 	}
 	CHECK_EQ( digest.Get(), 0x8b25efb1 );
@@ -471,7 +472,7 @@ CheckLU
 ================
 */
 static void CheckLU( const idMatX &m, const idMatX &factors, const int *index,
-		idTestDigest &digest ) {
+	idTestDigest &digest ) {
 	idMatX product( m.GetNumRows(), m.GetNumRows() );
 
 	factors.LU_MultiplyFactors( product, index );
@@ -481,10 +482,10 @@ static void CheckLU( const idMatX &m, const idMatX &factors, const int *index,
 
 TEST( matrix, LUUpdates ) {
 	const idUpdates u;
-	const int size = idUpdates::size;
-	idTestDigest digest;
-	idMatX changed, factors;
-	int index[size + 1];
+	const int       size = idUpdates::size;
+	idTestDigest    digest;
+	idMatX          changed, factors;
+	int             index[size + 1];
 
 	changed = u.original;
 	changed.Update_RankOne( u.v, u.w, 0.5f );
@@ -505,8 +506,8 @@ TEST( matrix, LUUpdates ) {
 		changed.Update_RowColumn( u.Row( r ), u.RowWithoutDiagonal( r ), r );
 		factors = u.original;
 		CHECK( factors.LU_Factor( index ) );
-		CHECK( factors.LU_UpdateRowColumn( u.Row( r ),
-			u.RowWithoutDiagonal( r ), r, index ) );
+		CHECK( factors.LU_UpdateRowColumn(
+			u.Row( r ), u.RowWithoutDiagonal( r ), r, index ) );
 		CheckLU( changed, factors, index, digest );
 
 		changed = u.original;
@@ -523,10 +524,10 @@ TEST( matrix, LUUpdates ) {
 
 TEST( matrix, QRUpdates ) {
 	const idUpdates u;
-	const int size = idUpdates::size;
-	idTestDigest digest;
-	idMatX changed, factors, q, r;
-	idVecX c( size ), d( size );
+	const int       size = idUpdates::size;
+	idTestDigest    digest;
+	idMatX          changed, factors, q, r;
+	idVecX          c( size ), d( size );
 
 	const auto factor = [&]() {
 		factors = u.original;
@@ -555,15 +556,15 @@ TEST( matrix, QRUpdates ) {
 		changed = u.original;
 		changed.Update_RowColumn( u.Row( i ), u.RowWithoutDiagonal( i ), i );
 		factor();
-		CHECK( q.QR_UpdateRowColumn( r, u.Row( i ),
-			u.RowWithoutDiagonal( i ), i ) );
+		CHECK( q.QR_UpdateRowColumn(
+			r, u.Row( i ), u.RowWithoutDiagonal( i ), i ) );
 		check();
 
 		changed = u.original;
 		changed.Update_Decrement( i );
 		factor();
-		CHECK( q.QR_UpdateDecrement( r, Column( u.original, i ),
-			Column( u.original, i ), i ) );
+		CHECK( q.QR_UpdateDecrement(
+			r, Column( u.original, i ), Column( u.original, i ), i ) );
 		check();
 	}
 	CHECK_EQ( digest.Get(), 0x3e0612c7 );
@@ -571,9 +572,9 @@ TEST( matrix, QRUpdates ) {
 
 TEST( matrix, CholeskyUpdates ) {
 	const idUpdates u;
-	const int size = idUpdates::size;
-	idTestDigest digest;
-	idMatX changed, factors, product;
+	const int       size = idUpdates::size;
+	idTestDigest    digest;
+	idMatX          changed, factors, product;
 
 	// the updates read the upper triangle too, and take it for zero
 	const auto factor = [&]() {
@@ -619,9 +620,9 @@ TEST( matrix, CholeskyUpdates ) {
 
 TEST( matrix, LDLTUpdates ) {
 	const idUpdates u;
-	const int size = idUpdates::size;
-	idTestDigest digest;
-	idMatX changed, factors, product;
+	const int       size = idUpdates::size;
+	idTestDigest    digest;
+	idMatX          changed, factors, product;
 
 	const auto factor = [&]() {
 		factors = u.original;
@@ -664,11 +665,11 @@ TEST( matrix, LDLTUpdates ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Eigenvalues
+    Eigenvalues
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -679,7 +680,7 @@ The columns of vectors are the eigenvectors
 ================
 */
 static void CheckEigen( const idMatX &m, const idMatX &vectors,
-		const idVecX &values, idTestDigest &digest ) {
+	const idVecX &values, idTestDigest &digest ) {
 	idMatX scaled;
 
 	scaled = vectors;
@@ -694,11 +695,11 @@ static void CheckEigen( const idMatX &m, const idMatX &vectors,
 }
 
 TEST( matrix, Eigen ) {
-	const int size = 6;
+	const int    size = 6;
 	const idMatX m = PositiveDefinite( size );
 	idTestDigest digest;
-	idMatX vectors, triDiagonal;
-	idVecX values( size ), imaginary( size );
+	idMatX       vectors, triDiagonal;
+	idVecX       values( size ), imaginary( size );
 
 	triDiagonal = m;
 	triDiagonal.TriDiagonal_ClearTriangles();
@@ -726,11 +727,11 @@ TEST( matrix, Eigen ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Linear complementarity: the forces of contacts
+    Linear complementarity: the forces of contacts
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -741,7 +742,7 @@ See Lcp.h for the three cases
 ================
 */
 static void CheckLCP( const idMatX &m, const idVecX &x, const idVecX &b,
-		const idVecX &lo, const idVecX &hi ) {
+	const idVecX &lo, const idVecX &hi ) {
 	const idVecX t = m * x - b;
 
 	for ( int i = 0; i < x.GetSize(); i++ ) {
@@ -762,12 +763,12 @@ SolveLCPs
 */
 static uint32_t SolveLCPs( idLCP *solver ) {
 	idTestDigest digest;
-	int numBounded = 0;
+	int          numBounded = 0;
 
 	for ( int size = 1; size <= 16; size++ ) {
 		const idMatX m = PositiveDefinite( size, size );
-		idVecX b = RandomVector( size, size + 1 );
-		idVecX x( size ), lo( size ), hi( size );
+		idVecX       b = RandomVector( size, size + 1 );
+		idVecX       x( size ), lo( size ), hi( size );
 
 		b *= 3.0f;
 
@@ -805,11 +806,11 @@ TEST( matrix, LCP ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Ordinary differential equations
+    Ordinary differential equations
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -818,7 +819,7 @@ Spring
 ================
 */
 static void Spring( const float t, const void *userData, const float *state,
-		float *derivatives ) {
+	float *derivatives ) {
 	derivatives[0] = state[1];
 	derivatives[1] = -state[0];
 }
@@ -832,7 +833,7 @@ One second from the far end. The place is the cosine of the time
 */
 template<typename type>
 static float SwingSpring( idTestDigest &digest ) {
-	type solver( 2, Spring, nullptr );
+	type  solver( 2, Spring, nullptr );
 	float state[2] = { 1.0f, 0.0f }, next[2];
 
 	for ( int i = 0; i < 64; i++ ) {
@@ -845,7 +846,7 @@ static float SwingSpring( idTestDigest &digest ) {
 }
 
 TEST( matrix, ODE ) {
-	const float exact = 0.5403023f;
+	const float  exact = 0.5403023f;
 	idTestDigest digest;
 
 	CHECK_NEAR( SwingSpring<idODE_Euler>( digest ), exact, 1e-2f );

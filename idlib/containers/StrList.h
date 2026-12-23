@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -30,26 +36,28 @@ If you have questions concerning this license or the applicable additional terms
 #define __STRLIST_H__
 
 /*
-===============================================================================
+==============================================================================
 
-	idStrList
+    idStrList
 
-===============================================================================
+==============================================================================
 */
 
-typedef idList<idStr> idStrList;
-typedef idList<idStr*> idStrPtrList;
-typedef idStr *idStrPtr;
+typedef idList<idStr>   idStrList;
+typedef idList<idStr *> idStrPtrList;
+typedef idStr          *idStrPtr;
 
 /*
 ================
 idListSortCompare<idStrPtr>
 
-Compares two pointers to strings. Used to sort a list of string pointers alphabetically in idList<idStr>::Sort.
+Compares two pointers to strings. Used to sort a list of string pointers
+alphabetically in idList<idStr>::Sort.
 ================
 */
 template<>
-ID_INLINE int idListSortCompare<idStrPtr>( const idStrPtr *a, const idStrPtr *b ) {
+ID_INLINE int idListSortCompare<idStrPtr>(
+	const idStrPtr *a, const idStrPtr *b ) {
 	return ( *a )->Icmp( **b );
 }
 
@@ -57,8 +65,9 @@ ID_INLINE int idListSortCompare<idStrPtr>( const idStrPtr *a, const idStrPtr *b 
 ================
 idStrList::Sort
 
-Sorts the list of strings alphabetically. Creates a list of pointers to the actual strings and sorts the
-pointer list. Then copies the strings into another list using the ordered list of pointers.
+Sorts the list of strings alphabetically. Creates a list of pointers to the
+actual strings and sorts the pointer list. Then copies the strings into another
+list using the ordered list of pointers.
 ================
 */
 template<>
@@ -69,20 +78,20 @@ ID_INLINE void idStrList::Sort( cmp_t *compare ) {
 		return;
 	}
 
-	idList<idStr>		other;
-	idList<idStrPtr>	pointerList;
+	idList<idStr>    other;
+	idList<idStrPtr> pointerList;
 
 	pointerList.SetNum( num );
-	for( i = 0; i < num; i++ ) {
-		pointerList[ i ] = &( *this )[ i ];
+	for ( i = 0; i < num; i++ ) {
+		pointerList[i] = &( *this )[i];
 	}
 
 	pointerList.Sort();
 
 	other.SetNum( num );
 	other.SetGranularity( granularity );
-	for( i = 0; i < other.Num(); i++ ) {
-		other[ i ] = *pointerList[ i ];
+	for ( i = 0; i < other.Num(); i++ ) {
+		other[i] = *pointerList[i];
 	}
 
 	this->Swap( other );
@@ -96,7 +105,8 @@ Sorts a subsection of the list of strings alphabetically.
 ================
 */
 template<>
-ID_INLINE void idStrList::SortSubSection( int startIndex, int endIndex, cmp_t *compare ) {
+ID_INLINE void idStrList::SortSubSection(
+	int startIndex, int endIndex, cmp_t *compare ) {
 	int i, s;
 
 	if ( !num ) {
@@ -112,21 +122,21 @@ ID_INLINE void idStrList::SortSubSection( int startIndex, int endIndex, cmp_t *c
 		return;
 	}
 
-	idList<idStr>		other;
-	idList<idStrPtr>	pointerList;
+	idList<idStr>    other;
+	idList<idStrPtr> pointerList;
 
 	s = endIndex - startIndex + 1;
 	other.SetNum( s );
 	pointerList.SetNum( s );
-	for( i = 0; i < s; i++ ) {
-		other[ i ] = ( *this )[ startIndex + i ];
-		pointerList[ i ] = &other[ i ];
+	for ( i = 0; i < s; i++ ) {
+		other[i] = ( *this )[startIndex + i];
+		pointerList[i] = &other[i];
 	}
 
 	pointerList.Sort();
 
-	for( i = 0; i < s; i++ ) {
-		(*this)[ startIndex + i ] = *pointerList[ i ];
+	for ( i = 0; i < s; i++ ) {
+		( *this )[startIndex + i] = *pointerList[i];
 	}
 }
 
@@ -138,29 +148,30 @@ idStrList::Size
 template<>
 ID_INLINE size_t idStrList::Size( void ) const {
 	size_t s;
-	int i;
+	int    i;
 
 	s = sizeof( *this );
-	for( i = 0; i < Num(); i++ ) {
-		s += ( *this )[ i ].Size();
+	for ( i = 0; i < Num(); i++ ) {
+		s += ( *this )[i].Size();
 	}
 
 	return s;
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	idStrList path sorting
+    idStrList path sorting
 
-===============================================================================
+==============================================================================
 */
 
 /*
 ================
 idListSortComparePaths
 
-Compares two pointers to strings. Used to sort a list of string pointers alphabetically in idList<idStr>::Sort.
+Compares two pointers to strings. Used to sort a list of string pointers
+alphabetically in idList<idStr>::Sort.
 ================
 */
 template<class idStrPtr>
@@ -182,20 +193,20 @@ ID_INLINE void idStrListSortPaths( idStrList &list ) {
 		return;
 	}
 
-	idList<idStr>		other;
-	idList<idStrPtr>	pointerList;
+	idList<idStr>    other;
+	idList<idStrPtr> pointerList;
 
 	pointerList.SetNum( list.Num() );
-	for( i = 0; i < list.Num(); i++ ) {
-		pointerList[ i ] = &list[ i ];
+	for ( i = 0; i < list.Num(); i++ ) {
+		pointerList[i] = &list[i];
 	}
 
 	pointerList.Sort( idListSortComparePaths<idStrPtr> );
 
 	other.SetNum( list.Num() );
 	other.SetGranularity( list.GetGranularity() );
-	for( i = 0; i < other.Num(); i++ ) {
-		other[ i ] = *pointerList[ i ];
+	for ( i = 0; i < other.Num(); i++ ) {
+		other[i] = *pointerList[i];
 	}
 
 	list.Swap( other );

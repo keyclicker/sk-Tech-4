@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -31,7 +37,7 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "AASBuild_local.h"
 
-#define BFL_PATCH		0x1000
+#define BFL_PATCH 0x1000
 
 //===============================================================
 //
@@ -99,12 +105,13 @@ void idAASBuild::ParseProcNodes( idLexer *src ) {
 	if ( idAASBuild::numProcNodes < 0 ) {
 		src->Error( "idAASBuild::ParseProcNodes: bad numProcNodes" );
 	}
-	idAASBuild::procNodes = (aasProcNode_t *)Mem_ClearedAlloc( idAASBuild::numProcNodes * sizeof( aasProcNode_t ) );
+	idAASBuild::procNodes = (aasProcNode_t *)Mem_ClearedAlloc(
+		idAASBuild::numProcNodes * sizeof( aasProcNode_t ) );
 
 	for ( i = 0; i < idAASBuild::numProcNodes; i++ ) {
 		aasProcNode_t *node;
 
-		node = &(idAASBuild::procNodes[i]);
+		node = &( idAASBuild::procNodes[i] );
 
 		src->Parse1DMatrix( 4, node->plane.ToFloatPtr() );
 		node->children[0] = src->ParseInt();
@@ -120,16 +127,18 @@ idAASBuild::LoadProcBSP
 ================
 */
 bool idAASBuild::LoadProcBSP( const char *name, ID_TIME_T minFileTime ) {
-	idStr fileName;
-	idToken token;
+	idStr    fileName;
+	idToken  token;
 	idLexer *src;
 
 	// load it
 	fileName = name;
 	fileName.SetFileExtension( PROC_FILE_EXT );
-	src = new idLexer( fileName, LEXFL_NOSTRINGCONCAT | LEXFL_NODOLLARPRECOMPILE );
+	src = new idLexer(
+		fileName, LEXFL_NOSTRINGCONCAT | LEXFL_NODOLLARPRECOMPILE );
 	if ( !src->IsLoaded() ) {
-		common->Warning("idAASBuild::LoadProcBSP: couldn't load %s", fileName.c_str() );
+		common->Warning(
+			"idAASBuild::LoadProcBSP: couldn't load %s", fileName.c_str() );
 		delete src;
 		return false;
 	}
@@ -141,7 +150,8 @@ bool idAASBuild::LoadProcBSP( const char *name, ID_TIME_T minFileTime ) {
 	}
 
 	if ( !src->ReadToken( &token ) || token.Icmp( PROC_FILE_ID ) ) {
-		common->Warning( "idAASBuild::LoadProcBSP: bad id '%s' instead of '%s'", token.c_str(), PROC_FILE_ID );
+		common->Warning( "idAASBuild::LoadProcBSP: bad id '%s' instead of '%s'",
+			token.c_str(), PROC_FILE_ID );
 		delete src;
 		return false;
 	}
@@ -172,7 +182,8 @@ bool idAASBuild::LoadProcBSP( const char *name, ID_TIME_T minFileTime ) {
 			break;
 		}
 
-		src->Error( "idAASBuild::LoadProcBSP: bad token \"%s\"", token.c_str() );
+		src->Error(
+			"idAASBuild::LoadProcBSP: bad token \"%s\"", token.c_str() );
 	}
 
 	delete src;
@@ -198,47 +209,43 @@ void idAASBuild::DeleteProcBSP( void ) {
 idAASBuild::ChoppedAwayByProcBSP
 ============
 */
-bool idAASBuild::ChoppedAwayByProcBSP( int nodeNum, idFixedWinding *w, const idVec3 &normal, const idVec3 &origin, const float radius ) {
-	int res;
+bool idAASBuild::ChoppedAwayByProcBSP( int nodeNum, idFixedWinding *w,
+	const idVec3 &normal, const idVec3 &origin, const float radius ) {
+	int            res;
 	idFixedWinding back;
 	aasProcNode_t *node;
-	float dist;
+	float          dist;
 
 	do {
 		node = idAASBuild::procNodes + nodeNum;
 		dist = node->plane.Normal() * origin + node->plane[3];
 		if ( dist > radius ) {
 			res = SIDE_FRONT;
-		}
-		else if ( dist < -radius ) {
+		} else if ( dist < -radius ) {
 			res = SIDE_BACK;
-		}
-		else {
+		} else {
 			res = w->Split( &back, node->plane, ON_EPSILON );
 		}
 		if ( res == SIDE_FRONT ) {
 			nodeNum = node->children[0];
-		}
-		else if ( res == SIDE_BACK ) {
+		} else if ( res == SIDE_BACK ) {
 			nodeNum = node->children[1];
-		}
-		else if ( res == SIDE_ON ) {
+		} else if ( res == SIDE_ON ) {
 			// continue with the side the winding faces
 			if ( node->plane.Normal() * normal > 0.0f ) {
 				nodeNum = node->children[0];
-			}
-			else {
+			} else {
 				nodeNum = node->children[1];
 			}
-		}
-		else {
+		} else {
 			// if either node is not solid
 			if ( node->children[0] < 0 || node->children[1] < 0 ) {
 				return false;
 			}
 			// only recurse if the node is not solid
 			if ( node->children[1] > 0 ) {
-				if ( !idAASBuild::ChoppedAwayByProcBSP( node->children[1], &back, normal, origin, radius ) ) {
+				if ( !idAASBuild::ChoppedAwayByProcBSP(
+						 node->children[1], &back, normal, origin, radius ) ) {
 					return false;
 				}
 			}
@@ -257,12 +264,12 @@ idAASBuild::ClipBrushSidesWithProcBSP
 ============
 */
 void idAASBuild::ClipBrushSidesWithProcBSP( idBrushList &brushList ) {
-	int i, clippedSides;
-	idBrush *brush;
+	int            i, clippedSides;
+	idBrush       *brush;
 	idFixedWinding neww;
-	idBounds bounds;
-	float radius;
-	idVec3 origin;
+	idBounds       bounds;
+	float          radius;
+	idVec3         origin;
 
 	// if the .proc file has no BSP tree
 	if ( idAASBuild::procNodes == NULL ) {
@@ -272,20 +279,21 @@ void idAASBuild::ClipBrushSidesWithProcBSP( idBrushList &brushList ) {
 	clippedSides = 0;
 	for ( brush = brushList.Head(); brush; brush = brush->Next() ) {
 		for ( i = 0; i < brush->GetNumSides(); i++ ) {
-
-			if ( !brush->GetSide(i)->GetWinding() ) {
+			if ( !brush->GetSide( i )->GetWinding() ) {
 				continue;
 			}
 
 			// make a local copy of the winding
-			neww = *brush->GetSide(i)->GetWinding();
+			neww = *brush->GetSide( i )->GetWinding();
 			neww.GetBounds( bounds );
-			origin = (bounds[1] - bounds[0]) * 0.5f;
+			origin = ( bounds[1] - bounds[0] ) * 0.5f;
 			radius = origin.Length() + ON_EPSILON;
 			origin = bounds[0] + origin;
 
-			if ( ChoppedAwayByProcBSP( 0, &neww, brush->GetSide(i)->GetPlane().Normal(), origin, radius ) ) {
-				brush->GetSide(i)->SetFlag( SFL_USED_SPLITTER );
+			if ( ChoppedAwayByProcBSP( 0, &neww,
+					 brush->GetSide( i )->GetPlane().Normal(), origin,
+					 radius ) ) {
+				brush->GetSide( i )->SetFlag( SFL_USED_SPLITTER );
 				clippedSides++;
 			}
 		}
@@ -302,7 +310,8 @@ idAASBuild::ContentsForAAS
 int idAASBuild::ContentsForAAS( int contents ) {
 	int c;
 
-	if ( contents & ( CONTENTS_SOLID|CONTENTS_AAS_SOLID|CONTENTS_MONSTERCLIP ) ) {
+	if ( contents
+		& ( CONTENTS_SOLID | CONTENTS_AAS_SOLID | CONTENTS_MONSTERCLIP ) ) {
 		return AREACONTENTS_SOLID;
 	}
 	c = 0;
@@ -323,17 +332,19 @@ int idAASBuild::ContentsForAAS( int contents ) {
 idAASBuild::AddBrushForMapBrush
 ============
 */
-idBrushList idAASBuild::AddBrushesForMapBrush( const idMapBrush *mapBrush, const idVec3 &origin, const idMat3 &axis, int entityNum, int primitiveNum, idBrushList brushList ) {
-	int contents, i;
-	idMapBrushSide *mapSide;
-	const idMaterial *mat;
+idBrushList idAASBuild::AddBrushesForMapBrush( const idMapBrush *mapBrush,
+	const idVec3 &origin, const idMat3 &axis, int entityNum, int primitiveNum,
+	idBrushList brushList ) {
+	int                   contents, i;
+	idMapBrushSide       *mapSide;
+	const idMaterial     *mat;
 	idList<idBrushSide *> sideList;
-	idBrush *brush;
-	idPlane plane;
+	idBrush              *brush;
+	idPlane               plane;
 
 	contents = 0;
 	for ( i = 0; i < mapBrush->GetNumSides(); i++ ) {
-		mapSide = mapBrush->GetSide(i);
+		mapSide = mapBrush->GetSide( i );
 		mat = declManager->FindMaterial( mapSide->GetMaterial() );
 		contents |= mat->GetContentFlags();
 		plane = mapSide->GetPlane();
@@ -353,7 +364,8 @@ idBrushList idAASBuild::AddBrushesForMapBrush( const idMapBrush *mapBrush, const
 	brush->SetContents( contents );
 
 	if ( !brush->FromSides( sideList ) ) {
-		common->Warning( "brush primitive %d on entity %d is degenerate", primitiveNum, entityNum );
+		common->Warning( "brush primitive %d on entity %d is degenerate",
+			primitiveNum, entityNum );
 		delete brush;
 		return brushList;
 	}
@@ -371,15 +383,17 @@ idBrushList idAASBuild::AddBrushesForMapBrush( const idMapBrush *mapBrush, const
 idAASBuild::AddBrushesForPatch
 ============
 */
-idBrushList idAASBuild::AddBrushesForMapPatch( const idMapPatch *mapPatch, const idVec3 &origin, const idMat3 &axis, int entityNum, int primitiveNum, idBrushList brushList ) {
-	int i, j, contents, validBrushes;
-	float dot;
-	int v1, v2, v3, v4;
-	idFixedWinding w;
-	idPlane plane;
-	idVec3 d1, d2;
-	idBrush *brush;
-	idSurface_Patch mesh;
+idBrushList idAASBuild::AddBrushesForMapPatch( const idMapPatch *mapPatch,
+	const idVec3 &origin, const idMat3 &axis, int entityNum, int primitiveNum,
+	idBrushList brushList ) {
+	int               i, j, contents, validBrushes;
+	float             dot;
+	int               v1, v2, v3, v4;
+	idFixedWinding    w;
+	idPlane           plane;
+	idVec3            d1, d2;
+	idBrush          *brush;
+	idSurface_Patch   mesh;
 	const idMaterial *mat;
 
 	mat = declManager->FindMaterial( mapPatch->GetMaterial() );
@@ -391,18 +405,20 @@ idBrushList idAASBuild::AddBrushesForMapPatch( const idMapPatch *mapPatch, const
 
 	mesh = idSurface_Patch( *mapPatch );
 
-	// if the patch has an explicit number of subdivisions use it to avoid cracks
+	// if the patch has an explicit number of subdivisions use it to avoid
+	// cracks
 	if ( mapPatch->GetExplicitlySubdivided() ) {
-		mesh.SubdivideExplicit( mapPatch->GetHorzSubdivisions(), mapPatch->GetVertSubdivisions(), false, true );
+		mesh.SubdivideExplicit( mapPatch->GetHorzSubdivisions(),
+			mapPatch->GetVertSubdivisions(), false, true );
 	} else {
-		mesh.Subdivide( DEFAULT_CURVE_MAX_ERROR_CD, DEFAULT_CURVE_MAX_ERROR_CD, DEFAULT_CURVE_MAX_LENGTH_CD, false );
+		mesh.Subdivide( DEFAULT_CURVE_MAX_ERROR_CD, DEFAULT_CURVE_MAX_ERROR_CD,
+			DEFAULT_CURVE_MAX_LENGTH_CD, false );
 	}
 
 	validBrushes = 0;
 
 	for ( i = 0; i < mesh.GetWidth() - 1; i++ ) {
 		for ( j = 0; j < mesh.GetHeight() - 1; j++ ) {
-
 			v1 = j * mesh.GetWidth() + i;
 			v2 = v1 + 1;
 			v3 = v1 + mesh.GetWidth() + 1;
@@ -410,12 +426,12 @@ idBrushList idAASBuild::AddBrushesForMapPatch( const idMapPatch *mapPatch, const
 
 			d1 = mesh[v2].xyz - mesh[v1].xyz;
 			d2 = mesh[v3].xyz - mesh[v1].xyz;
-			plane.SetNormal( d1.Cross(d2) );
+			plane.SetNormal( d1.Cross( d2 ) );
 			if ( plane.Normalize() != 0.0f ) {
 				plane.FitThroughPoint( mesh[v1].xyz );
 				dot = plane.Distance( mesh[v4].xyz );
 				// if we can turn it into a quad
-				if ( idMath::Fabs(dot) < 0.1f ) {
+				if ( idMath::Fabs( dot ) < 0.1f ) {
 					w.Clear();
 					w += mesh[v1].xyz;
 					w += mesh[v2].xyz;
@@ -431,13 +447,11 @@ idBrushList idAASBuild::AddBrushesForMapPatch( const idMapPatch *mapPatch, const
 						brush->Transform( origin, axis );
 						brushList.AddToTail( brush );
 						validBrushes++;
-					}
-					else {
+					} else {
 						delete brush;
 					}
 					continue;
-				}
-				else {
+				} else {
 					// create one of the triangles
 					w.Clear();
 					w += mesh[v1].xyz;
@@ -453,8 +467,7 @@ idBrushList idAASBuild::AddBrushesForMapPatch( const idMapPatch *mapPatch, const
 						brush->Transform( origin, axis );
 						brushList.AddToTail( brush );
 						validBrushes++;
-					}
-					else {
+					} else {
 						delete brush;
 					}
 				}
@@ -462,7 +475,7 @@ idBrushList idAASBuild::AddBrushesForMapPatch( const idMapPatch *mapPatch, const
 			// create the other triangle
 			d1 = mesh[v3].xyz - mesh[v1].xyz;
 			d2 = mesh[v4].xyz - mesh[v1].xyz;
-			plane.SetNormal( d1.Cross(d2) );
+			plane.SetNormal( d1.Cross( d2 ) );
 			if ( plane.Normalize() != 0.0f ) {
 				plane.FitThroughPoint( mesh[v1].xyz );
 
@@ -480,8 +493,7 @@ idBrushList idAASBuild::AddBrushesForMapPatch( const idMapPatch *mapPatch, const
 					brush->Transform( origin, axis );
 					brushList.AddToTail( brush );
 					validBrushes++;
-				}
-				else {
+				} else {
 					delete brush;
 				}
 			}
@@ -489,7 +501,9 @@ idBrushList idAASBuild::AddBrushesForMapPatch( const idMapPatch *mapPatch, const
 	}
 
 	if ( !validBrushes ) {
-		common->Warning( "patch primitive %d on entity %d is completely degenerate", primitiveNum, entityNum );
+		common->Warning(
+			"patch primitive %d on entity %d is completely degenerate",
+			primitiveNum, entityNum );
 	}
 
 	return brushList;
@@ -500,8 +514,9 @@ idBrushList idAASBuild::AddBrushesForMapPatch( const idMapPatch *mapPatch, const
 idAASBuild::AddBrushesForMapEntity
 ============
 */
-idBrushList idAASBuild::AddBrushesForMapEntity( const idMapEntity *mapEnt, int entityNum, idBrushList brushList ) {
-	int i;
+idBrushList idAASBuild::AddBrushesForMapEntity(
+	const idMapEntity *mapEnt, int entityNum, idBrushList brushList ) {
+	int    i;
 	idVec3 origin;
 	idMat3 axis;
 
@@ -520,16 +535,20 @@ idBrushList idAASBuild::AddBrushesForMapEntity( const idMapEntity *mapEnt, int e
 	}
 
 	for ( i = 0; i < mapEnt->GetNumPrimitives(); i++ ) {
-		idMapPrimitive	*mapPrim;
+		idMapPrimitive *mapPrim;
 
-		mapPrim = mapEnt->GetPrimitive(i);
+		mapPrim = mapEnt->GetPrimitive( i );
 		if ( mapPrim->GetType() == idMapPrimitive::TYPE_BRUSH ) {
-			brushList = AddBrushesForMapBrush( static_cast<idMapBrush*>(mapPrim), origin, axis, entityNum, i, brushList );
+			brushList =
+				AddBrushesForMapBrush( static_cast<idMapBrush *>( mapPrim ),
+					origin, axis, entityNum, i, brushList );
 			continue;
 		}
 		if ( mapPrim->GetType() == idMapPrimitive::TYPE_PATCH ) {
 			if ( aasSettings->usePatches ) {
-				brushList = AddBrushesForMapPatch( static_cast<idMapPatch*>(mapPrim), origin, axis, entityNum, i, brushList );
+				brushList =
+					AddBrushesForMapPatch( static_cast<idMapPatch *>( mapPrim ),
+						origin, axis, entityNum, i, brushList );
 			}
 			continue;
 		}
@@ -543,7 +562,8 @@ idBrushList idAASBuild::AddBrushesForMapEntity( const idMapEntity *mapEnt, int e
 idAASBuild::AddBrushesForMapFile
 ============
 */
-idBrushList idAASBuild::AddBrushesForMapFile( const idMapFile * mapFile, idBrushList brushList ) {
+idBrushList idAASBuild::AddBrushesForMapFile(
+	const idMapFile *mapFile, idBrushList brushList ) {
 	int i;
 
 	common->Printf( "[Brush Load]\n" );
@@ -551,10 +571,12 @@ idBrushList idAASBuild::AddBrushesForMapFile( const idMapFile * mapFile, idBrush
 	brushList = AddBrushesForMapEntity( mapFile->GetEntity( 0 ), 0, brushList );
 
 	for ( i = 1; i < mapFile->GetNumEntities(); i++ ) {
-		const char *classname = mapFile->GetEntity( i )->epairs.GetString( "classname" );
+		const char *classname =
+			mapFile->GetEntity( i )->epairs.GetString( "classname" );
 
 		if ( idStr::Icmp( classname, "func_aas_obstacle" ) == 0 ) {
-			brushList = AddBrushesForMapEntity( mapFile->GetEntity( i ), i, brushList );
+			brushList =
+				AddBrushesForMapEntity( mapFile->GetEntity( i ), i, brushList );
 		}
 	}
 
@@ -568,14 +590,16 @@ idBrushList idAASBuild::AddBrushesForMapFile( const idMapFile * mapFile, idBrush
 idAASBuild::CheckForEntities
 ============
 */
-bool idAASBuild::CheckForEntities( const idMapFile *mapFile, idStrList &entityClassNames ) const {
-	int		i;
-	idStr	classname;
+bool idAASBuild::CheckForEntities(
+	const idMapFile *mapFile, idStrList &entityClassNames ) const {
+	int   i;
+	idStr classname;
 
 	com_editors |= EDITOR_AAS;
 
 	for ( i = 0; i < mapFile->GetNumEntities(); i++ ) {
-		if ( !mapFile->GetEntity(i)->epairs.GetString( "classname", "", classname ) ) {
+		if ( !mapFile->GetEntity( i )->epairs.GetString(
+				 "classname", "", classname ) ) {
 			continue;
 		}
 
@@ -595,7 +619,8 @@ MergeAllowed
 ============
 */
 bool MergeAllowed( idBrush *b1, idBrush *b2 ) {
-	return ( b1->GetContents() == b2->GetContents() && !( ( b1->GetFlags() | b2->GetFlags() ) & BFL_PATCH ) );
+	return ( b1->GetContents() == b2->GetContents()
+		&& !( ( b1->GetFlags() | b2->GetFlags() ) & BFL_PATCH ) );
 }
 
 /*
@@ -621,8 +646,9 @@ bool ExpandedMergeAllowed( idBrush *b1, idBrush *b2 ) {
 idAASBuild::ChangeMultipleBoundingBoxContents
 ============
 */
-void idAASBuild::ChangeMultipleBoundingBoxContents_r( idBrushBSPNode *node, int mask ) {
-	while( node ) {
+void idAASBuild::ChangeMultipleBoundingBoxContents_r(
+	idBrushBSPNode *node, int mask ) {
+	while ( node ) {
 		if ( !( node->GetContents() & mask ) ) {
 			node->SetContents( node->GetContents() & ~AREACONTENTS_SOLID );
 		}
@@ -637,16 +663,16 @@ idAASBuild::Build
 ============
 */
 bool idAASBuild::Build( const idStr &fileName, const idAASSettings *settings ) {
-	int i, bit, mask, startTime;
-	idMapFile * mapFile;
-	idBrushList brushList;
-	idList<idBrushList*> expandedBrushes;
-	idBrush *b;
-	idBrushBSP bsp;
-	idStr name;
-	idAASReach reach;
-	idAASCluster cluster;
-	idStrList entityClassNames;
+	int                   i, bit, mask, startTime;
+	idMapFile            *mapFile;
+	idBrushList           brushList;
+	idList<idBrushList *> expandedBrushes;
+	idBrush              *b;
+	idBrushBSP            bsp;
+	idStr                 name;
+	idAASReach            reach;
+	idAASCluster          cluster;
+	idStrList             entityClassNames;
 
 	startTime = Sys_Milliseconds();
 
@@ -667,7 +693,8 @@ bool idAASBuild::Build( const idStr &fileName, const idAASSettings *settings ) {
 	// check if this map has any entities that use this AAS file
 	if ( !CheckForEntities( mapFile, entityClassNames ) ) {
 		delete mapFile;
-		common->Printf( "no entities in map that use %s\n", settings->fileExtension.c_str() );
+		common->Printf( "no entities in map that use %s\n",
+			settings->fileExtension.c_str() );
 		return true;
 	}
 
@@ -714,13 +741,16 @@ bool idAASBuild::Build( const idStr &fileName, const idAASSettings *settings ) {
 	}
 
 	if ( aasSettings->writeBrushMap ) {
-		bsp.WriteBrushMap( fileName, "_" + aasSettings->fileExtension, AREACONTENTS_SOLID );
+		bsp.WriteBrushMap(
+			fileName, "_" + aasSettings->fileExtension, AREACONTENTS_SOLID );
 	}
 
 	// build BSP tree from brushes
-	bsp.Build( brushList, AREACONTENTS_SOLID, ExpandedChopAllowed, ExpandedMergeAllowed );
+	bsp.Build( brushList, AREACONTENTS_SOLID, ExpandedChopAllowed,
+		ExpandedMergeAllowed );
 
-	// only solid nodes with all bits set for all bounding boxes need to stay solid
+	// only solid nodes with all bits set for all bounding boxes need to stay
+	// solid
 	ChangeMultipleBoundingBoxContents_r( bsp.GetRootNode(), mask );
 
 	// portalize the bsp tree
@@ -781,7 +811,8 @@ bool idAASBuild::Build( const idStr &fileName, const idAASSettings *settings ) {
 	// delete the map file
 	delete mapFile;
 
-	common->Printf( "%6d seconds to create AAS\n", (Sys_Milliseconds() - startTime) / 1000 );
+	common->Printf( "%6d seconds to create AAS\n",
+		( Sys_Milliseconds() - startTime ) / 1000 );
 
 	return true;
 }
@@ -791,11 +822,12 @@ bool idAASBuild::Build( const idStr &fileName, const idAASSettings *settings ) {
 idAASBuild::BuildReachability
 ============
 */
-bool idAASBuild::BuildReachability( const idStr &fileName, const idAASSettings *settings ) {
-	int startTime;
-	idMapFile * mapFile;
-	idStr name;
-	idAASReach reach;
+bool idAASBuild::BuildReachability(
+	const idStr &fileName, const idAASSettings *settings ) {
+	int          startTime;
+	idMapFile   *mapFile;
+	idStr        name;
+	idAASReach   reach;
 	idAASCluster cluster;
 
 	startTime = Sys_Milliseconds();
@@ -835,7 +867,8 @@ bool idAASBuild::BuildReachability( const idStr &fileName, const idAASSettings *
 	// delete the map file
 	delete mapFile;
 
-	common->Printf( "%6d seconds to calculate reachability\n", (Sys_Milliseconds() - startTime) / 1000 );
+	common->Printf( "%6d seconds to calculate reachability\n",
+		( Sys_Milliseconds() - startTime ) / 1000 );
 
 	return true;
 }
@@ -846,11 +879,10 @@ ParseOptions
 ============
 */
 int ParseOptions( const idCmdArgs &args, idAASSettings &settings ) {
-	int i;
+	int   i;
 	idStr str;
 
 	for ( i = 1; i < args.Argc(); i++ ) {
-
 		str = args.Argv( i );
 		str.StripLeading( '-' );
 
@@ -877,17 +909,20 @@ RunAAS_f
 ============
 */
 void RunAAS_f( const idCmdArgs &args ) {
-	int i;
-	idAASBuild aas;
+	int           i;
+	idAASBuild    aas;
 	idAASSettings settings;
-	idStr mapName;
+	idStr         mapName;
 
 	if ( args.Argc() <= 1 ) {
-		common->Printf( "runAAS [options] <mapfile>\n"
-					"options:\n"
-					"  -usePatches        = use bezier patches for collision detection.\n"
-					"  -writeBrushMap     = write a brush map with the AAS geometry.\n"
-					"  -playerFlood       = use player spawn points as valid AAS positions.\n" );
+		common->Printf(
+			"runAAS [options] <mapfile>\n"
+			"options:\n"
+			"  -usePatches        = use bezier patches for collision "
+			"detection.\n"
+			"  -writeBrushMap     = write a brush map with the AAS geometry.\n"
+			"  -playerFlood       = use player spawn points as valid AAS "
+			"positions.\n" );
 		return;
 	}
 
@@ -902,14 +937,16 @@ void RunAAS_f( const idCmdArgs &args ) {
 	}
 
 	const idKeyValue *kv = dict->MatchPrefix( "type" );
-	while( kv != NULL ) {
-		const idDict *settingsDict = gameEdit->FindEntityDefDict( kv->GetValue(), false );
+	while ( kv != NULL ) {
+		const idDict *settingsDict =
+			gameEdit->FindEntityDefDict( kv->GetValue(), false );
 		if ( !settingsDict ) {
-			common->Warning( "Unable to find '%s' in def/aas.def", kv->GetValue().c_str() );
+			common->Warning(
+				"Unable to find '%s' in def/aas.def", kv->GetValue().c_str() );
 		} else {
 			settings.FromDict( kv->GetValue(), settingsDict );
 			i = ParseOptions( args, settings );
-			mapName = args.Argv(i);
+			mapName = args.Argv( i );
 			mapName.BackSlashesToSlashes();
 			if ( mapName.Icmpn( "maps/", 4 ) != 0 ) {
 				mapName = "maps/" + mapName;
@@ -919,7 +956,8 @@ void RunAAS_f( const idCmdArgs &args ) {
 
 		kv = dict->MatchPrefix( "type", kv );
 		if ( kv ) {
-			common->Printf( "=======================================================\n" );
+			common->Printf(
+				"=======================================================\n" );
 		}
 	}
 	common->SetRefreshOnPrint( false );
@@ -932,10 +970,10 @@ RunAASDir_f
 ============
 */
 void RunAASDir_f( const idCmdArgs &args ) {
-	int i;
-	idAASBuild aas;
+	int           i;
+	idAASBuild    aas;
 	idAASSettings settings;
-	idFileList *mapFiles;
+	idFileList   *mapFiles;
 
 	if ( args.Argc() <= 1 ) {
 		common->Printf( "runAASDir <folder>\n" );
@@ -953,27 +991,34 @@ void RunAASDir_f( const idCmdArgs &args ) {
 	}
 
 	// scan for .map files
-	mapFiles = fileSystem->ListFiles( idStr("maps/") + args.Argv(1), ".map" );
+	mapFiles =
+		fileSystem->ListFiles( idStr( "maps/" ) + args.Argv( 1 ), ".map" );
 
 	// create AAS files for all the .map files
 	for ( i = 0; i < mapFiles->GetNumFiles(); i++ ) {
 		if ( i ) {
-			common->Printf( "=======================================================\n" );
+			common->Printf(
+				"=======================================================\n" );
 		}
 
 		const idKeyValue *kv = dict->MatchPrefix( "type" );
-		while( kv != NULL ) {
-			const idDict *settingsDict = gameEdit->FindEntityDefDict( kv->GetValue(), false );
+		while ( kv != NULL ) {
+			const idDict *settingsDict =
+				gameEdit->FindEntityDefDict( kv->GetValue(), false );
 			if ( !settingsDict ) {
-				common->Warning( "Unable to find '%s' in def/aas.def", kv->GetValue().c_str() );
+				common->Warning( "Unable to find '%s' in def/aas.def",
+					kv->GetValue().c_str() );
 			} else {
 				settings.FromDict( kv->GetValue(), settingsDict );
-				aas.Build( idStr( "maps/" ) + args.Argv( 1 ) + "/" + mapFiles->GetFile( i ), &settings );
+				aas.Build( idStr( "maps/" ) + args.Argv( 1 ) + "/"
+						+ mapFiles->GetFile( i ),
+					&settings );
 			}
 
 			kv = dict->MatchPrefix( "type", kv );
 			if ( kv ) {
-				common->Printf( "=======================================================\n" );
+				common->Printf( "=============================================="
+								"=========\n" );
 			}
 		}
 	}
@@ -990,8 +1035,8 @@ RunReach_f
 ============
 */
 void RunReach_f( const idCmdArgs &args ) {
-	int i;
-	idAASBuild aas;
+	int           i;
+	idAASBuild    aas;
 	idAASSettings settings;
 
 	if ( args.Argc() <= 1 ) {
@@ -1010,19 +1055,23 @@ void RunReach_f( const idCmdArgs &args ) {
 	}
 
 	const idKeyValue *kv = dict->MatchPrefix( "type" );
-	while( kv != NULL ) {
-		const idDict *settingsDict = gameEdit->FindEntityDefDict( kv->GetValue(), false );
+	while ( kv != NULL ) {
+		const idDict *settingsDict =
+			gameEdit->FindEntityDefDict( kv->GetValue(), false );
 		if ( !settingsDict ) {
-			common->Warning( "Unable to find '%s' in def/aas.def", kv->GetValue().c_str() );
+			common->Warning(
+				"Unable to find '%s' in def/aas.def", kv->GetValue().c_str() );
 		} else {
 			settings.FromDict( kv->GetValue(), settingsDict );
 			i = ParseOptions( args, settings );
-			aas.BuildReachability( idStr("maps/") + args.Argv(i), &settings );
+			aas.BuildReachability(
+				idStr( "maps/" ) + args.Argv( i ), &settings );
 		}
 
 		kv = dict->MatchPrefix( "type", kv );
 		if ( kv ) {
-			common->Printf( "=======================================================\n" );
+			common->Printf(
+				"=======================================================\n" );
 		}
 	}
 

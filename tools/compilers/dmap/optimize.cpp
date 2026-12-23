@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -31,7 +37,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "../../../idlib/precompiled.h"
 #pragma hdrstop
 
-//#pragma optimize( "", off )
+// #pragma optimize( "", off )
 
 #include "dmap.h"
 
@@ -45,19 +51,20 @@ If you have questions concerning this license or the applicable additional terms
 
 */
 
-idBounds	optBounds;
+idBounds optBounds;
 
-#define	MAX_OPT_VERTEXES	0x10000
-int			numOptVerts;
+#define MAX_OPT_VERTEXES 0x10000
+int         numOptVerts;
 optVertex_t optVerts[MAX_OPT_VERTEXES];
 
-#define	MAX_OPT_EDGES		0x40000
-static	int		numOptEdges;
-static	optEdge_t	optEdges[MAX_OPT_EDGES];
+#define MAX_OPT_EDGES 0x40000
+static int       numOptEdges;
+static optEdge_t optEdges[MAX_OPT_EDGES];
 
-static bool IsTriangleValid( const optVertex_t *v1, const optVertex_t *v2, const optVertex_t *v3 );
-static bool IsTriangleDegenerate( const optVertex_t *v1, const optVertex_t *v2, const optVertex_t *v3 );
-
+static bool IsTriangleValid(
+	const optVertex_t *v1, const optVertex_t *v2, const optVertex_t *v3 );
+static bool IsTriangleDegenerate(
+	const optVertex_t *v1, const optVertex_t *v2, const optVertex_t *v3 );
 
 /*
 ==============
@@ -65,13 +72,13 @@ ValidateEdgeCounts
 ==============
 */
 static void ValidateEdgeCounts( optIsland_t *island ) {
-	optVertex_t	*vert;
-	optEdge_t	*e;
-	int			c;
+	optVertex_t *vert;
+	optEdge_t   *e;
+	int          c;
 
-	for ( vert = island->verts ; vert ; vert = vert->islandLink ) {
+	for ( vert = island->verts; vert; vert = vert->islandLink ) {
 		c = 0;
-		for ( e = vert->edges ; e ; ) {
+		for ( e = vert->edges; e; ) {
 			c++;
 			if ( e->v1 == vert ) {
 				e = e->v1link;
@@ -83,24 +90,23 @@ static void ValidateEdgeCounts( optIsland_t *island ) {
 		}
 		if ( c != 2 && c != 0 ) {
 			// this can still happen at diamond intersections
-//			common->Printf( "ValidateEdgeCounts: %i edges\n", c );
+			//			common->Printf( "ValidateEdgeCounts: %i edges\n", c );
 		}
 	}
 }
-
 
 /*
 ====================
 AllocEdge
 ====================
 */
-static optEdge_t	*AllocEdge( void ) {
-	optEdge_t	*e;
+static optEdge_t *AllocEdge( void ) {
+	optEdge_t *e;
 
 	if ( numOptEdges == MAX_OPT_EDGES ) {
 		common->Error( "MAX_OPT_EDGES" );
 	}
-	e = &optEdges[ numOptEdges ];
+	e = &optEdges[numOptEdges];
 	numOptEdges++;
 	memset( e, 0, sizeof( *e ) );
 
@@ -112,9 +118,9 @@ static optEdge_t	*AllocEdge( void ) {
 RemoveEdgeFromVert
 ====================
 */
-static	void RemoveEdgeFromVert( optEdge_t *e1, optVertex_t *vert ) {
-	optEdge_t	**prev;
-	optEdge_t	*e;
+static void RemoveEdgeFromVert( optEdge_t *e1, optVertex_t *vert ) {
+	optEdge_t **prev;
+	optEdge_t  *e;
 
 	if ( !vert ) {
 		return;
@@ -148,13 +154,13 @@ static	void RemoveEdgeFromVert( optEdge_t *e1, optVertex_t *vert ) {
 UnlinkEdge
 ====================
 */
-static	void UnlinkEdge( optEdge_t *e, optIsland_t *island ) {
-	optEdge_t	**prev;
+static void UnlinkEdge( optEdge_t *e, optIsland_t *island ) {
+	optEdge_t **prev;
 
 	RemoveEdgeFromVert( e, e->v1 );
 	RemoveEdgeFromVert( e, e->v2 );
 
-	for ( prev = &island->edges ; *prev ; prev = &(*prev)->islandLink ) {
+	for ( prev = &island->edges; *prev; prev = &( *prev )->islandLink ) {
 		if ( *prev == e ) {
 			*prev = e->islandLink;
 			return;
@@ -164,13 +170,12 @@ static	void UnlinkEdge( optEdge_t *e, optIsland_t *island ) {
 	common->Error( "RemoveEdgeFromIsland: couldn't free edge" );
 }
 
-
 /*
 ====================
 LinkEdge
 ====================
 */
-static	void LinkEdge( optEdge_t *e ) {
+static void LinkEdge( optEdge_t *e ) {
 	e->v1link = e->v1->edges;
 	e->v1->edges = e;
 
@@ -184,16 +189,16 @@ FindOptVertex
 ================
 */
 static optVertex_t *FindOptVertex( idDrawVert *v, optimizeGroup_t *opt ) {
-	int		i;
-	float	x, y;
-	optVertex_t	*vert;
+	int          i;
+	float        x, y;
+	optVertex_t *vert;
 
 	// deal with everything strictly as 2D
 	x = v->xyz * opt->axis[0];
 	y = v->xyz * opt->axis[1];
 
 	// should we match based on the t-junction fixing hash verts?
-	for ( i = 0 ; i < numOptVerts ; i++ ) {
+	for ( i = 0; i < numOptVerts; i++ ) {
 		if ( optVerts[i].pv[0] == x && optVerts[i].pv[1] == y ) {
 			return &optVerts[i];
 		}
@@ -203,7 +208,7 @@ static optVertex_t *FindOptVertex( idDrawVert *v, optimizeGroup_t *opt ) {
 		common->Error( "MAX_OPT_VERTEXES" );
 		return NULL;
 	}
-	
+
 	numOptVerts++;
 
 	vert = &optVerts[i];
@@ -225,9 +230,10 @@ static optVertex_t *FindOptVertex( idDrawVert *v, optimizeGroup_t *opt ) {
 VertexBetween
 =================
 */
-static bool VertexBetween( const optVertex_t *p1, const optVertex_t *v1, const optVertex_t *v2 ) {
-	idVec3	d1, d2;
-	float	d;
+static bool VertexBetween(
+	const optVertex_t *p1, const optVertex_t *v1, const optVertex_t *v2 ) {
+	idVec3 d1, d2;
+	float  d;
 
 	d1 = p1->pv - v1->pv;
 	d2 = p1->pv - v2->pv;
@@ -237,7 +243,6 @@ static bool VertexBetween( const optVertex_t *p1, const optVertex_t *v1, const o
 	}
 	return false;
 }
-
 
 /*
 ====================
@@ -249,11 +254,12 @@ This should only be called if PointsStraddleLine returned true
 Will return NULL if the lines are colinear
 ====================
 */
-static	optVertex_t *EdgeIntersection( const optVertex_t *p1, const optVertex_t *p2, 
-									  const optVertex_t *l1, const optVertex_t *l2, optimizeGroup_t *opt ) {
-	float	f;
-	idDrawVert	*v;
-	idVec3	dir1, dir2, cross1, cross2;
+static optVertex_t *EdgeIntersection( const optVertex_t *p1,
+	const optVertex_t *p2, const optVertex_t *l1, const optVertex_t *l2,
+	optimizeGroup_t *opt ) {
+	float       f;
+	idDrawVert *v;
+	idVec3      dir1, dir2, cross1, cross2;
 
 	dir1 = p1->pv - l1->pv;
 	dir2 = p1->pv - l2->pv;
@@ -282,7 +288,6 @@ static	optVertex_t *EdgeIntersection( const optVertex_t *p1, const optVertex_t *
 	return FindOptVertex( v, opt );
 }
 
-
 /*
 ====================
 PointsStraddleLine
@@ -290,15 +295,16 @@ PointsStraddleLine
 Colinear is considdered crossing.
 ====================
 */
-static	bool PointsStraddleLine( optVertex_t *p1, optVertex_t *p2, optVertex_t *l1, optVertex_t *l2 ) {
-	bool	t1, t2;
+static bool PointsStraddleLine(
+	optVertex_t *p1, optVertex_t *p2, optVertex_t *l1, optVertex_t *l2 ) {
+	bool t1, t2;
 
 	t1 = IsTriangleDegenerate( l1, l2, p1 );
 	t2 = IsTriangleDegenerate( l1, l2, p2 );
 	if ( t1 && t2 ) {
 		// colinear case
-		float	s1, s2, s3, s4;
-		bool	positive, negative;
+		float s1, s2, s3, s4;
+		bool  positive, negative;
 
 		s1 = ( p1->pv - l1->pv ) * ( l2->pv - l1->pv );
 		s2 = ( p2->pv - l1->pv ) * ( l2->pv - l1->pv );
@@ -341,13 +347,13 @@ static	bool PointsStraddleLine( optVertex_t *p1, optVertex_t *p2, optVertex_t *l
 	}
 }
 
-
 /*
 ====================
 EdgesCross
 ====================
 */
-static	bool EdgesCross( optVertex_t *a1, optVertex_t *a2, optVertex_t *b1, optVertex_t *b2 ) {
+static bool EdgesCross(
+	optVertex_t *a1, optVertex_t *a2, optVertex_t *b1, optVertex_t *b2 ) {
 	// if both verts match, consider it to be crossed
 	if ( a1 == b1 && a2 == b2 ) {
 		return true;
@@ -376,11 +382,12 @@ TryAddNewEdge
 
 ====================
 */
-static	bool TryAddNewEdge( optVertex_t *v1, optVertex_t *v2, optIsland_t *island ) {
-	optEdge_t	*e;
+static bool TryAddNewEdge(
+	optVertex_t *v1, optVertex_t *v2, optIsland_t *island ) {
+	optEdge_t *e;
 
 	// if the new edge crosses any other edges, don't add it
-	for ( e = island->edges ; e ; e = e->islandLink ) {
+	for ( e = island->edges; e; e = e->islandLink ) {
 		if ( EdgesCross( e->v1, e->v2, v1, v2 ) ) {
 			return false;
 		}
@@ -403,16 +410,15 @@ static	bool TryAddNewEdge( optVertex_t *v1, optVertex_t *v2, optIsland_t *island
 }
 
 typedef struct {
-	optVertex_t	*v1, *v2;
-	float		length;
+	optVertex_t *v1, *v2;
+	float        length;
 } edgeLength_t;
 
+static int LengthSort( const void *a, const void *b ) {
+	const edgeLength_t *ea, *eb;
 
-static	int LengthSort( const void *a, const void *b ) {
-	const edgeLength_t	*ea, *eb;
-
-	ea = (const edgeLength_t	*)a;
-	eb = (const edgeLength_t	*)b;
+	ea = (const edgeLength_t *)a;
+	eb = (const edgeLength_t *)b;
 	if ( ea->length < eb->length ) {
 		return -1;
 	}
@@ -429,18 +435,17 @@ AddInteriorEdges
 Add all possible edges between the verts
 ==================
 */
-static	void AddInteriorEdges( optIsland_t *island ) {
-	int		c_addedEdges;
-	optVertex_t	*vert, *vert2;
-	int		c_verts;
-	edgeLength_t	*lengths;
-	int				numLengths;
-	int				i;
-
+static void AddInteriorEdges( optIsland_t *island ) {
+	int           c_addedEdges;
+	optVertex_t  *vert, *vert2;
+	int           c_verts;
+	edgeLength_t *lengths;
+	int           numLengths;
+	int           i;
 
 	// count the verts
 	c_verts = 0;
-	for ( vert = island->verts ; vert ; vert = vert->islandLink ) {
+	for ( vert = island->verts; vert; vert = vert->islandLink ) {
 		if ( !vert->edges ) {
 			continue;
 		}
@@ -448,26 +453,26 @@ static	void AddInteriorEdges( optIsland_t *island ) {
 	}
 
 	// allocate space for all the lengths
-	lengths = (edgeLength_t *)Mem_Alloc( sizeof( *lengths ) * c_verts * c_verts / 2 );
+	lengths =
+		(edgeLength_t *)Mem_Alloc( sizeof( *lengths ) * c_verts * c_verts / 2 );
 	numLengths = 0;
-	for ( vert = island->verts ; vert ; vert = vert->islandLink ) {
+	for ( vert = island->verts; vert; vert = vert->islandLink ) {
 		if ( !vert->edges ) {
 			continue;
 		}
-		for ( vert2 = vert->islandLink ; vert2 ; vert2 = vert2->islandLink ) {
-			idVec3		dir;
+		for ( vert2 = vert->islandLink; vert2; vert2 = vert2->islandLink ) {
+			idVec3 dir;
 
 			if ( !vert2->edges ) {
 				continue;
 			}
 			lengths[numLengths].v1 = vert;
 			lengths[numLengths].v2 = vert2;
-			dir = ( vert->pv - vert2->pv ) ;
+			dir = ( vert->pv - vert2->pv );
 			lengths[numLengths].length = dir.Length();
 			numLengths++;
 		}
 	}
-
 
 	// sort by length, shortest first
 	if ( numLengths ) {
@@ -476,7 +481,7 @@ static	void AddInteriorEdges( optIsland_t *island ) {
 
 	// try to create them in that order
 	c_addedEdges = 0;
-	for ( i = 0 ; i < numLengths ; i++ ) {
+	for ( i = 0; i < numLengths; i++ ) {
 		if ( TryAddNewEdge( lengths[i].v1, lengths[i].v2, island ) ) {
 			c_addedEdges++;
 		}
@@ -490,8 +495,6 @@ static	void AddInteriorEdges( optIsland_t *island ) {
 	Mem_Free( lengths );
 }
 
-
-
 //==================================================================
 
 /*
@@ -500,28 +503,28 @@ RemoveIfColinear
 
 ====================
 */
-#define	COLINEAR_EPSILON	0.1
-static	void RemoveIfColinear( optVertex_t *ov, optIsland_t *island ) {
-	optEdge_t	*e, *e1, *e2;
+#define COLINEAR_EPSILON 0.1
+static void RemoveIfColinear( optVertex_t *ov, optIsland_t *island ) {
+	optEdge_t   *e, *e1, *e2;
 	optVertex_t *v1, *v2, *v3;
-	idVec3		dir1, dir2;
-	float		len, dist;
-	idVec3		point;
-	idVec3		offset;
-	float		off;
+	idVec3       dir1, dir2;
+	float        len, dist;
+	idVec3       point;
+	idVec3       offset;
+	float        off;
 
 	v2 = ov;
 
 	// we must find exactly two edges before testing for colinear
 	e1 = NULL;
 	e2 = NULL;
-	for ( e = ov->edges ; e ; ) {
+	for ( e = ov->edges; e; ) {
 		if ( !e1 ) {
 			e1 = e;
 		} else if ( !e2 ) {
 			e2 = e;
 		} else {
-			return;		// can't remove a vertex with three edges
+			return; // can't remove a vertex with three edges
 		}
 		if ( e->v1 == v2 ) {
 			e = e->v1link;
@@ -586,7 +589,6 @@ static	void RemoveIfColinear( optVertex_t *ov, optIsland_t *island ) {
 		return;
 	}
 
-
 	// replace the two edges with a single edge
 	UnlinkEdge( e1, island );
 	UnlinkEdge( e2, island );
@@ -597,14 +599,13 @@ static	void RemoveIfColinear( optVertex_t *ov, optIsland_t *island ) {
 		return;
 	}
 
-
 	// if there is an existing edge that already
 	// has these exact verts, we have just collapsed a
 	// sliver triangle out of existance, and all the edges
 	// can be removed
-	for ( e = island->edges ; e ; e = e->islandLink ) {
-		if ( ( e->v1 == v1 && e->v2 == v3 ) 
-		|| ( e->v1 == v3 && e->v2 == v1 ) ) {
+	for ( e = island->edges; e; e = e->islandLink ) {
+		if ( ( e->v1 == v1 && e->v2 == v3 )
+			|| ( e->v1 == v3 && e->v2 == v1 ) ) {
 			UnlinkEdge( e, island );
 			RemoveIfColinear( v1, island );
 			RemoveIfColinear( v3, island );
@@ -636,32 +637,31 @@ static	void RemoveIfColinear( optVertex_t *ov, optIsland_t *island ) {
 CombineColinearEdges
 ====================
 */
-static	void CombineColinearEdges( optIsland_t *island ) {
-	int			c_edges;
-	optVertex_t	*ov;
-	optEdge_t	*e;
+static void CombineColinearEdges( optIsland_t *island ) {
+	int          c_edges;
+	optVertex_t *ov;
+	optEdge_t   *e;
 
 	c_edges = 0;
-	for ( e = island->edges ; e ; e = e->islandLink ) {
+	for ( e = island->edges; e; e = e->islandLink ) {
 		c_edges++;
 	}
 	if ( dmapGlobals.verbose ) {
 		common->Printf( "%6i original exterior edges\n", c_edges );
 	}
 
-	for ( ov = island->verts ; ov ; ov = ov->islandLink ) {
+	for ( ov = island->verts; ov; ov = ov->islandLink ) {
 		RemoveIfColinear( ov, island );
 	}
 
 	c_edges = 0;
-	for ( e = island->edges ; e ; e = e->islandLink ) {
+	for ( e = island->edges; e; e = e->islandLink ) {
 		c_edges++;
 	}
 	if ( dmapGlobals.verbose ) {
 		common->Printf( "%6i optimized exterior edges\n", c_edges );
 	}
 }
-
 
 //==================================================================
 
@@ -672,16 +672,15 @@ FreeOptTriangles
 ===================
 */
 static void FreeOptTriangles( optIsland_t *island ) {
-	optTri_t	*opt, *next;
+	optTri_t *opt, *next;
 
-	for ( opt = island->tris ; opt ; opt = next ) {
+	for ( opt = island->tris; opt; opt = next ) {
 		next = opt->next;
 		Mem_Free( opt );
 	}
 
 	island->tris = NULL;
 }
-
 
 /*
 =================
@@ -693,8 +692,9 @@ valid and invalid depending on which order you look at the verts, so
 consider it invalid if any one of the possibilities is invalid.
 =================
 */
-static bool IsTriangleValid( const optVertex_t *v1, const optVertex_t *v2, const optVertex_t *v3 ) {
-	idVec3	d1, d2, normal;
+static bool IsTriangleValid(
+	const optVertex_t *v1, const optVertex_t *v2, const optVertex_t *v3 ) {
+	idVec3 d1, d2, normal;
 
 	d1 = v2->pv - v1->pv;
 	d2 = v3->pv - v1->pv;
@@ -720,7 +720,6 @@ static bool IsTriangleValid( const optVertex_t *v1, const optVertex_t *v2, const
 	return true;
 }
 
-
 /*
 =================
 IsTriangleDegenerate
@@ -728,9 +727,10 @@ IsTriangleDegenerate
 Returns false if it is either front or back facing
 =================
 */
-static bool IsTriangleDegenerate( const optVertex_t *v1, const optVertex_t *v2, const optVertex_t *v3 ) {
+static bool IsTriangleDegenerate(
+	const optVertex_t *v1, const optVertex_t *v2, const optVertex_t *v3 ) {
 #if 1
-	idVec3	d1, d2, normal;
+	idVec3 d1, d2, normal;
 
 	d1 = v2->pv - v1->pv;
 	d2 = v3->pv - v1->pv;
@@ -744,7 +744,6 @@ static bool IsTriangleDegenerate( const optVertex_t *v1, const optVertex_t *v2, 
 #endif
 }
 
-
 /*
 ==================
 PointInTri
@@ -752,8 +751,9 @@ PointInTri
 Tests if a 2D point is inside an original triangle
 ==================
 */
-static bool PointInTri( const idVec3 &p, const mapTri_t *tri, optIsland_t *island ) {
-	idVec3	d1, d2, normal;
+static bool PointInTri(
+	const idVec3 &p, const mapTri_t *tri, optIsland_t *island ) {
+	idVec3 d1, d2, normal;
 
 	// the normal[2] == 0 case is not uncommon when a square is triangulated in
 	// the opposite manner to the original
@@ -781,7 +781,6 @@ static bool PointInTri( const idVec3 &p, const mapTri_t *tri, optIsland_t *islan
 
 	return true;
 }
-
 
 /*
 ====================
@@ -818,11 +817,12 @@ static void LinkTriToEdge( optTri_t *optTri, optEdge_t *edge ) {
 CreateOptTri
 ===============
 */
-static void CreateOptTri( optVertex_t *first, optEdge_t *e1, optEdge_t *e2, optIsland_t *island ) {
-	optEdge_t		*opposite;
-	optVertex_t		*second, *third;
-	optTri_t		*optTri;
-	mapTri_t		*tri;
+static void CreateOptTri(
+	optVertex_t *first, optEdge_t *e1, optEdge_t *e2, optIsland_t *island ) {
+	optEdge_t   *opposite;
+	optVertex_t *second, *third;
+	optTri_t    *optTri;
+	mapTri_t    *tri;
 
 	if ( e1->v1 == first ) {
 		second = e1->v2;
@@ -847,11 +847,11 @@ static void CreateOptTri( optVertex_t *first, optEdge_t *e1, optEdge_t *e2, optI
 		return;
 	}
 
+	// identify the third edge
 
-		// identify the third edge
-
-	for ( opposite = second->edges ; opposite ; ) {
-		if ( opposite != e1 && ( opposite->v1 == third || opposite->v2 == third ) ) {
+	for ( opposite = second->edges; opposite; ) {
+		if ( opposite != e1
+			&& ( opposite->v1 == third || opposite->v2 == third ) ) {
 			break;
 		}
 		if ( opposite->v1 == second ) {
@@ -865,24 +865,25 @@ static void CreateOptTri( optVertex_t *first, optEdge_t *e1, optEdge_t *e2, optI
 	}
 
 	if ( !opposite ) {
-		common->Printf( "Warning: BuildOptTriangles: couldn't locate opposite\n" );
+		common->Printf(
+			"Warning: BuildOptTriangles: couldn't locate opposite\n" );
 		return;
 	}
-
 
 	// create new triangle
 	optTri = (optTri_t *)Mem_Alloc( sizeof( *optTri ) );
 	optTri->v[0] = first;
 	optTri->v[1] = second;
 	optTri->v[2] = third;
-	optTri->midpoint = ( optTri->v[0]->pv + optTri->v[1]->pv + optTri->v[2]->pv ) * ( 1.0f / 3.0f );
+	optTri->midpoint =
+		( optTri->v[0]->pv + optTri->v[1]->pv + optTri->v[2]->pv )
+		* ( 1.0f / 3.0f );
 	optTri->next = island->tris;
 	island->tris = optTri;
 
-
 	// find the midpoint, and scan through all the original triangles to
 	// see if it is inside any of them
-	for ( tri = island->group->triList ; tri ; tri = tri->next ) {
+	for ( tri = island->group->triList; tri; tri = tri->next ) {
 		if ( PointInTri( optTri->midpoint, tri, island ) ) {
 			break;
 		}
@@ -900,13 +901,14 @@ static void CreateOptTri( optVertex_t *first, optEdge_t *e1, optEdge_t *e2, optI
 }
 
 // debugging tool
-static void ReportNearbyVertexes( const optVertex_t *v, const optIsland_t *island ) {
-	const optVertex_t	*ov;
-	float		d;
-	idVec3		vec;
+static void ReportNearbyVertexes(
+	const optVertex_t *v, const optIsland_t *island ) {
+	const optVertex_t *ov;
+	float              d;
+	idVec3             vec;
 
-	common->Printf( "verts near 0x%p (%f, %f)\n", v,  v->pv[0], v->pv[1] );
-	for ( ov = island->verts ; ov ; ov = ov->islandLink ) {
+	common->Printf( "verts near 0x%p (%f, %f)\n", v, v->pv[0], v->pv[1] );
+	for ( ov = island->verts; ov; ov = ov->islandLink ) {
 		if ( ov == v ) {
 			continue;
 		}
@@ -928,30 +930,31 @@ Generate a new list of triangles from the optEdeges
 ====================
 */
 static void BuildOptTriangles( optIsland_t *island ) {
-	optVertex_t		*ov, *second = NULL, *third = NULL, *middle = NULL;
-	optEdge_t		*e1, *e1Next = NULL, *e2, *e2Next = NULL, *check, *checkNext = NULL;
+	optVertex_t *ov, *second = NULL, *third = NULL, *middle = NULL;
+	optEdge_t   *e1, *e1Next = NULL, *e2, *e2Next = NULL, *check,
+				   *checkNext = NULL;
 
 	// free them
 	FreeOptTriangles( island );
 
 	// clear the vertex emitted flags
-	for ( ov = island->verts ; ov ; ov = ov->islandLink ) {
+	for ( ov = island->verts; ov; ov = ov->islandLink ) {
 		ov->emited = false;
 	}
 
 	// clear the edge triangle links
-	for ( check = island->edges ; check ; check = check->islandLink ) {
+	for ( check = island->edges; check; check = check->islandLink ) {
 		check->frontTri = check->backTri = NULL;
 	}
 
 	// check all possible triangle made up out of the
 	// edges coming off the vertex
-	for ( ov = island->verts ; ov ; ov = ov->islandLink ) {
+	for ( ov = island->verts; ov; ov = ov->islandLink ) {
 		if ( !ov->edges ) {
 			continue;
 		}
 
-		for ( e1 = ov->edges ; e1 ; e1 = e1Next ) {
+		for ( e1 = ov->edges; e1; e1 = e1Next ) {
 			if ( e1->v1 == ov ) {
 				second = e1->v2;
 				e1Next = e1->v1link;
@@ -967,7 +970,7 @@ static void BuildOptTriangles( optIsland_t *island ) {
 				continue;
 			}
 
-			for ( e2 = ov->edges ; e2 ; e2 = e2Next ) {
+			for ( e2 = ov->edges; e2; e2 = e2Next ) {
 				if ( e2->v1 == ov ) {
 					third = e2->v2;
 					e2Next = e2->v1link;
@@ -993,7 +996,7 @@ static void BuildOptTriangles( optIsland_t *island ) {
 
 				// see if any other edge bisects these two, which means
 				// this triangle shouldn't be used
-				for ( check = ov->edges ; check ; check = checkNext ) {
+				for ( check = ov->edges; check; check = checkNext ) {
 					if ( check->v1 == ov ) {
 						middle = check->v2;
 						checkNext = check->v1link;
@@ -1008,14 +1011,14 @@ static void BuildOptTriangles( optIsland_t *island ) {
 						continue;
 					}
 
-					if ( IsTriangleValid( ov, second, middle ) 
+					if ( IsTriangleValid( ov, second, middle )
 						&& IsTriangleValid( ov, middle, third ) ) {
-						break;	// should use the subdivided ones
+						break; // should use the subdivided ones
 					}
 				}
 
 				if ( check ) {
-					continue;	// don't use it
+					continue; // don't use it
 				}
 
 				// the triangle is valid
@@ -1029,8 +1032,6 @@ static void BuildOptTriangles( optIsland_t *island ) {
 	}
 }
 
-
-
 /*
 ====================
 RegenerateTriangles
@@ -1038,14 +1039,14 @@ RegenerateTriangles
 Add new triangles to the group's regeneratedTris
 ====================
 */
-static	void	RegenerateTriangles( optIsland_t *island ) {
-	optTri_t		*optTri;
-	mapTri_t		*tri;
-	int				c_out;
+static void RegenerateTriangles( optIsland_t *island ) {
+	optTri_t *optTri;
+	mapTri_t *tri;
+	int       c_out;
 
 	c_out = 0;
 
-	for ( optTri = island->tris ; optTri ; optTri = optTri->next ) {
+	for ( optTri = island->tris; optTri; optTri = optTri->next ) {
 		if ( !optTri->filled ) {
 			continue;
 		}
@@ -1062,9 +1063,12 @@ static	void	RegenerateTriangles( optIsland_t *island ) {
 
 		idPlane plane;
 		PlaneForTri( tri, plane );
-		if ( plane.Normal() * dmapGlobals.mapPlanes[ island->group->planeNum ].Normal() <= 0 ) {
-			// this can happen reasonably when a triangle is nearly degenerate in
-			// optimization planar space, and winds up being degenerate in 3D space
+		if ( plane.Normal()
+				* dmapGlobals.mapPlanes[island->group->planeNum].Normal()
+			<= 0 ) {
+			// this can happen reasonably when a triangle is nearly degenerate
+			// in optimization planar space, and winds up being degenerate in 3D
+			// space
 			common->Printf( "WARNING: backwards triangle generated!\n" );
 			// discard it
 			FreeTri( tri );
@@ -1093,15 +1097,15 @@ Edges that have triangles of the same type (filled / empty)
 on both sides will be removed
 ====================
 */
-static	void RemoveInteriorEdges( optIsland_t *island ) {
-	int		c_interiorEdges;
-	int		c_exteriorEdges;
-	optEdge_t	*e, *next;
-	bool	front, back;
+static void RemoveInteriorEdges( optIsland_t *island ) {
+	int        c_interiorEdges;
+	int        c_exteriorEdges;
+	optEdge_t *e, *next;
+	bool       front, back;
 
 	c_exteriorEdges = 0;
 	c_interiorEdges = 0;
-	for ( e = island->edges ; e ; e = next ) {
+	for ( e = island->edges; e; e = next ) {
 		// we might remove the edge, so get the next link now
 		next = e->islandLink;
 
@@ -1132,10 +1136,10 @@ static	void RemoveInteriorEdges( optIsland_t *island ) {
 	}
 }
 
-//==================================================================================
+//============================================================================
 
 typedef struct {
-	optVertex_t	*v1, *v2;
+	optVertex_t *v1, *v2;
 } originalEdges_t;
 
 /*
@@ -1144,12 +1148,13 @@ AddEdgeIfNotAlready
 =================
 */
 void AddEdgeIfNotAlready( optVertex_t *v1, optVertex_t *v2 ) {
-	optEdge_t	*e;
+	optEdge_t *e;
 
 	// make sure that there isn't an identical edge already added
-	for ( e = v1->edges ; e ; ) {
-		if ( ( e->v1 == v1 && e->v2 == v2 ) || ( e->v1 == v2 && e->v2 == v1 ) ) {
-			return;		// already added
+	for ( e = v1->edges; e; ) {
+		if ( ( e->v1 == v1 && e->v2 == v2 )
+			|| ( e->v1 == v2 && e->v2 == v1 ) ) {
+			return; // already added
 		}
 		if ( e->v1 == v1 ) {
 			e = e->v1link;
@@ -1171,15 +1176,13 @@ void AddEdgeIfNotAlready( optVertex_t *v1, optVertex_t *v2 ) {
 	LinkEdge( e );
 }
 
-
-
 typedef struct edgeCrossing_s {
-	struct edgeCrossing_s	*next;
-	optVertex_t		*ov;
+	struct edgeCrossing_s *next;
+	optVertex_t           *ov;
 } edgeCrossing_t;
 
-static	originalEdges_t	*originalEdges;
-static	int				numOriginalEdges;
+static originalEdges_t *originalEdges;
+static int              numOriginalEdges;
 
 /*
 =================
@@ -1187,7 +1190,7 @@ AddOriginalTriangle
 =================
 */
 static void AddOriginalTriangle( optVertex_t *v[3] ) {
-	optVertex_t		*v1, *v2;
+	optVertex_t *v1, *v2;
 
 	// if this triangle is backwards (possible with epsilon issues)
 	// ignore it completely
@@ -1196,9 +1199,9 @@ static void AddOriginalTriangle( optVertex_t *v[3] ) {
 		return;
 	}
 
-	for ( int i = 0 ; i < 3 ; i++ ) {
+	for ( int i = 0; i < 3; i++ ) {
 		v1 = v[i];
-		v2 = v[(i+1)%3];
+		v2 = v[( i + 1 ) % 3];
 
 		if ( v1 == v2 ) {
 			// this probably shouldn't happen, because the
@@ -1207,7 +1210,7 @@ static void AddOriginalTriangle( optVertex_t *v[3] ) {
 		}
 		int j;
 		// see if there is an existing one
-		for ( j = 0 ; j < numOriginalEdges ; j++ ) {
+		for ( j = 0; j < numOriginalEdges; j++ ) {
 			if ( originalEdges[j].v1 == v1 && originalEdges[j].v2 == v2 ) {
 				break;
 			}
@@ -1230,10 +1233,10 @@ static void AddOriginalTriangle( optVertex_t *v[3] ) {
 AddOriginalEdges
 =================
 */
-static	void AddOriginalEdges( optimizeGroup_t *opt ) {
-	mapTri_t		*tri;
-	optVertex_t		*v[3];
-	int				numTris;
+static void AddOriginalEdges( optimizeGroup_t *opt ) {
+	mapTri_t    *tri;
+	optVertex_t *v[3];
+	int          numTris;
 
 	if ( dmapGlobals.verbose ) {
 		common->Printf( "----\n" );
@@ -1244,13 +1247,14 @@ static	void AddOriginalEdges( optimizeGroup_t *opt ) {
 
 	// allocate space for max possible edges
 	numTris = CountTriList( opt->triList );
-	originalEdges = (originalEdges_t *)Mem_Alloc( numTris * 3 * sizeof( *originalEdges ) );
+	originalEdges =
+		(originalEdges_t *)Mem_Alloc( numTris * 3 * sizeof( *originalEdges ) );
 	numOriginalEdges = 0;
 
 	// add all unique triangle edges
 	numOptVerts = 0;
 	numOptEdges = 0;
-	for ( tri = opt->triList ; tri ; tri = tri->next ) {
+	for ( tri = opt->triList; tri; tri = tri->next ) {
 		v[0] = tri->optVert[0] = FindOptVertex( &tri->v[0], opt );
 		v[1] = tri->optVert[1] = FindOptVertex( &tri->v[1], opt );
 		v[2] = tri->optVert[2] = FindOptVertex( &tri->v[2], opt );
@@ -1265,22 +1269,23 @@ SplitOriginalEdgesAtCrossings
 =====================
 */
 void SplitOriginalEdgesAtCrossings( optimizeGroup_t *opt ) {
-	int				i, j, k, l;
-	int				numOriginalVerts;
-	edgeCrossing_t	**crossings;
+	int              i, j, k, l;
+	int              numOriginalVerts;
+	edgeCrossing_t **crossings;
 
 	numOriginalVerts = numOptVerts;
 	// now split any crossing edges and create optEdges
 	// linked to the vertexes
 
 	// generate crossing points between all the original edges
-	crossings = (edgeCrossing_t **)Mem_ClearedAlloc( numOriginalEdges * sizeof( *crossings ) );
+	crossings = (edgeCrossing_t **)Mem_ClearedAlloc(
+		numOriginalEdges * sizeof( *crossings ) );
 
-	for ( i = 0 ; i < numOriginalEdges ; i++ ) {
-		for ( j = i+1 ; j < numOriginalEdges ; j++ ) {
-			optVertex_t	*v1, *v2, *v3, *v4;
-			optVertex_t	*newVert;
-			edgeCrossing_t	*cross;
+	for ( i = 0; i < numOriginalEdges; i++ ) {
+		for ( j = i + 1; j < numOriginalEdges; j++ ) {
+			optVertex_t    *v1, *v2, *v3, *v4;
+			optVertex_t    *newVert;
+			edgeCrossing_t *cross;
 
 			v1 = originalEdges[i].v1;
 			v2 = originalEdges[i].v2;
@@ -1298,32 +1303,38 @@ void SplitOriginalEdgesAtCrossings( optimizeGroup_t *opt ) {
 			newVert = EdgeIntersection( v1, v2, v3, v4, opt );
 
 			if ( !newVert ) {
-//common->Printf( "lines %i (%i to %i) and %i (%i to %i) are colinear\n", i, v1 - optVerts, v2 - optVerts, 
-//		   j, v3 - optVerts, v4 - optVerts );	// !@#
-				// colinear, so add both verts of each edge to opposite
+				// common->Printf( "lines %i (%i to %i) and %i (%i to %i) are
+				// colinear\n", i, v1 - optVerts, v2 - optVerts, 		   j, v3
+				// -
+				// optVerts, v4 - optVerts );	// !@#
+				//  colinear, so add both verts of each edge to opposite
 				if ( VertexBetween( v3, v1, v2 ) ) {
-					cross = (edgeCrossing_t *)Mem_ClearedAlloc( sizeof( *cross ) );
+					cross =
+						(edgeCrossing_t *)Mem_ClearedAlloc( sizeof( *cross ) );
 					cross->ov = v3;
 					cross->next = crossings[i];
 					crossings[i] = cross;
 				}
 
 				if ( VertexBetween( v4, v1, v2 ) ) {
-					cross = (edgeCrossing_t *)Mem_ClearedAlloc( sizeof( *cross ) );
+					cross =
+						(edgeCrossing_t *)Mem_ClearedAlloc( sizeof( *cross ) );
 					cross->ov = v4;
 					cross->next = crossings[i];
 					crossings[i] = cross;
 				}
 
 				if ( VertexBetween( v1, v3, v4 ) ) {
-					cross = (edgeCrossing_t *)Mem_ClearedAlloc( sizeof( *cross ) );
+					cross =
+						(edgeCrossing_t *)Mem_ClearedAlloc( sizeof( *cross ) );
 					cross->ov = v1;
 					cross->next = crossings[j];
 					crossings[j] = cross;
 				}
 
 				if ( VertexBetween( v2, v3, v4 ) ) {
-					cross = (edgeCrossing_t *)Mem_ClearedAlloc( sizeof( *cross ) );
+					cross =
+						(edgeCrossing_t *)Mem_ClearedAlloc( sizeof( *cross ) );
 					cross->ov = v2;
 					cross->next = crossings[j];
 					crossings[j] = cross;
@@ -1353,28 +1364,27 @@ common->Printf( "lines %i (%i to %i) and %i (%i to %i) intersect at old point %i
 				cross->next = crossings[j];
 				crossings[j] = cross;
 			}
-
 		}
 	}
 
-
 	// now split each edge by its crossing points
-	// colinear edges will have duplicated edges added, but it won't hurt anything
-	for ( i = 0 ; i < numOriginalEdges ; i++ ) {
-		edgeCrossing_t	*cross, *nextCross;
-		int				numCross;
-		optVertex_t		**sorted;
+	// colinear edges will have duplicated edges added, but it won't hurt
+	// anything
+	for ( i = 0; i < numOriginalEdges; i++ ) {
+		edgeCrossing_t *cross, *nextCross;
+		int             numCross;
+		optVertex_t   **sorted;
 
 		numCross = 0;
-		for ( cross = crossings[i] ; cross ; cross = cross->next ) {
+		for ( cross = crossings[i]; cross; cross = cross->next ) {
 			numCross++;
 		}
-		numCross += 2;	// account for originals
+		numCross += 2; // account for originals
 		sorted = (optVertex_t **)Mem_Alloc( numCross * sizeof( *sorted ) );
 		sorted[0] = originalEdges[i].v1;
 		sorted[1] = originalEdges[i].v2;
 		j = 2;
-		for ( cross = crossings[i] ; cross ; cross = nextCross ) {
+		for ( cross = crossings[i]; cross; cross = nextCross ) {
 			nextCross = cross->next;
 			sorted[j] = cross->ov;
 			Mem_Free( cross );
@@ -1383,9 +1393,9 @@ common->Printf( "lines %i (%i to %i) and %i (%i to %i) intersect at old point %i
 
 		// add all possible fragment combinations that aren't divided
 		// by another point
-		for ( j = 0 ; j < numCross ; j++ ) {
-			for ( k = j+1 ; k < numCross ; k++ ) {
-				for ( l = 0 ; l < numCross ; l++ ) {
+		for ( j = 0; j < numCross; j++ ) {
+			for ( k = j + 1; k < numCross; k++ ) {
+				for ( l = 0; l < numCross; l++ ) {
 					if ( sorted[l] == sorted[j] || sorted[l] == sorted[k] ) {
 						continue;
 					}
@@ -1397,7 +1407,8 @@ common->Printf( "lines %i (%i to %i) and %i (%i to %i) intersect at old point %i
 					}
 				}
 				if ( l == numCross ) {
-//common->Printf( "line %i fragment from point %i to %i\n", i, sorted[j] - optVerts, sorted[k] - optVerts );
+					// common->Printf( "line %i fragment from point %i to %i\n",
+					// i, sorted[j] - optVerts, sorted[k] - optVerts );
 					AddEdgeIfNotAlready( sorted[j], sorted[k] );
 				}
 			}
@@ -1406,15 +1417,16 @@ common->Printf( "lines %i (%i to %i) and %i (%i to %i) intersect at old point %i
 		Mem_Free( sorted );
 	}
 
-
 	Mem_Free( crossings );
 	Mem_Free( originalEdges );
 
 	// check for duplicated edges
-	for ( i = 0 ; i < numOptEdges ; i++ ) {
-		for ( j = i+1 ; j < numOptEdges ; j++ ) {
-			if ( ( optEdges[i].v1 == optEdges[j].v1 && optEdges[i].v2 == optEdges[j].v2 ) 
-				|| ( optEdges[i].v1 == optEdges[j].v2 && optEdges[i].v2 == optEdges[j].v1 ) ) {
+	for ( i = 0; i < numOptEdges; i++ ) {
+		for ( j = i + 1; j < numOptEdges; j++ ) {
+			if ( ( optEdges[i].v1 == optEdges[j].v1
+					 && optEdges[i].v2 == optEdges[j].v2 )
+				|| ( optEdges[i].v1 == optEdges[j].v2
+					&& optEdges[i].v2 == optEdges[j].v1 ) ) {
 				common->Printf( "duplicated optEdge\n" );
 			}
 		}
@@ -1430,7 +1442,6 @@ common->Printf( "lines %i (%i to %i) and %i (%i to %i) intersect at old point %i
 
 //=================================================================
 
-
 /*
 ===================
 CullUnusedVerts
@@ -1440,14 +1451,14 @@ won't be used in the retriangulation
 ===================
 */
 static void CullUnusedVerts( optIsland_t *island ) {
-	optVertex_t	**prev, *vert;
-	int			c_keep, c_free;
-	optEdge_t	*edge;
+	optVertex_t **prev, *vert;
+	int           c_keep, c_free;
+	optEdge_t    *edge;
 
 	c_keep = 0;
 	c_free = 0;
 
-	for ( prev = &island->verts ; *prev ; ) {
+	for ( prev = &island->verts; *prev; ) {
 		vert = *prev;
 
 		if ( !vert->edges ) {
@@ -1477,8 +1488,6 @@ static void CullUnusedVerts( optIsland_t *island ) {
 		common->Printf( "%6i verts freed\n", c_free );
 	}
 }
-
-
 
 /*
 ====================
@@ -1528,7 +1537,7 @@ AddVertexToIsland_r
 ================
 */
 static void AddVertexToIsland_r( optVertex_t *vert, optIsland_t *island ) {
-	optEdge_t	*e;
+	optEdge_t *e;
 
 	// we can't just check islandLink, because the
 	// last vert will have a NULL
@@ -1539,7 +1548,7 @@ static void AddVertexToIsland_r( optVertex_t *vert, optIsland_t *island ) {
 	vert->islandLink = island->verts;
 	island->verts = vert;
 
-	for ( e = vert->edges ; e ; ) {
+	for ( e = vert->edges; e; ) {
 		if ( !e->addedToIsland ) {
 			e->addedToIsland = true;
 
@@ -1559,7 +1568,6 @@ static void AddVertexToIsland_r( optVertex_t *vert, optIsland_t *island ) {
 		}
 		common->Error( "AddVertexToIsland_r: mislinked vert" );
 	}
-
 }
 
 /*
@@ -1577,13 +1585,12 @@ the source list has triangles not used in the optimization
 ====================
 */
 static void SeparateIslands( optimizeGroup_t *opt ) {
-	int		i;
-	optIsland_t	island;
-	int		numIslands;
-
+	int         i;
+	optIsland_t island;
+	int         numIslands;
 
 	numIslands = 0;
-	for ( i = 0 ; i < numOptVerts ; i++ ) {
+	for ( i = 0; i < numOptVerts; i++ ) {
 		if ( optVerts[i].addedToIsland ) {
 			continue;
 		}
@@ -1599,27 +1606,25 @@ static void SeparateIslands( optimizeGroup_t *opt ) {
 }
 
 static void DontSeparateIslands( optimizeGroup_t *opt ) {
-	int		i;
-	optIsland_t	island;
-
+	int         i;
+	optIsland_t island;
 
 	memset( &island, 0, sizeof( island ) );
 	island.group = opt;
 
 	// link everything together
-	for ( i = 0 ; i < numOptVerts ; i++ ) {
+	for ( i = 0; i < numOptVerts; i++ ) {
 		optVerts[i].islandLink = island.verts;
 		island.verts = &optVerts[i];
 	}
 
-	for ( i = 0 ; i < numOptEdges ; i++ ) {
+	for ( i = 0; i < numOptEdges; i++ ) {
 		optEdges[i].islandLink = island.edges;
 		island.edges = &optEdges[i];
 	}
 
 	OptimizeIsland( &island );
 }
-
 
 /*
 ====================
@@ -1628,10 +1633,11 @@ PointInSourceTris
 This is a sloppy bounding box check
 ====================
 */
-static bool PointInSourceTris( float x, float y, float z, optimizeGroup_t *opt ) {
-	mapTri_t	*tri;
-	idBounds	b;
-	idVec3		p;
+static bool PointInSourceTris(
+	float x, float y, float z, optimizeGroup_t *opt ) {
+	mapTri_t *tri;
+	idBounds  b;
+	idVec3    p;
 
 	if ( !opt->material->IsDrawn() ) {
 		return false;
@@ -1640,7 +1646,7 @@ static bool PointInSourceTris( float x, float y, float z, optimizeGroup_t *opt )
 	p[0] = x;
 	p[1] = y;
 	p[2] = z;
-	for ( tri = opt->triList ; tri ; tri = tri->next ) {
+	for ( tri = opt->triList; tri; tri = tri->next ) {
 		b.Clear();
 		b.AddPoint( tri->v[0].xyz );
 		b.AddPoint( tri->v[1].xyz );
@@ -1658,8 +1664,8 @@ static bool PointInSourceTris( float x, float y, float z, optimizeGroup_t *opt )
 OptimizeOptList
 ====================
 */
-static	void OptimizeOptList( optimizeGroup_t *opt ) {
-	optimizeGroup_t	*oldNext;
+static void OptimizeOptList( optimizeGroup_t *opt ) {
+	optimizeGroup_t *oldNext;
 
 	// fix the t junctions among this single list
 	// so we can match edges
@@ -1670,7 +1676,8 @@ static	void OptimizeOptList( optimizeGroup_t *opt ) {
 	opt->nextGroup = oldNext;
 
 	// create the 2D vectors
-	dmapGlobals.mapPlanes[opt->planeNum].Normal().NormalVectors( opt->axis[0], opt->axis[1] );
+	dmapGlobals.mapPlanes[opt->planeNum].Normal().NormalVectors(
+		opt->axis[0], opt->axis[1] );
 
 	AddOriginalEdges( opt );
 	SplitOriginalEdgesAtCrossings( opt );
@@ -1692,7 +1699,6 @@ static	void OptimizeOptList( optimizeGroup_t *opt ) {
 	opt->regeneratedTris = NULL;
 }
 
-
 /*
 ==================
 SetGroupTriPlaneNums
@@ -1701,16 +1707,15 @@ Copies the group planeNum to every triangle in each group
 ==================
 */
 void SetGroupTriPlaneNums( optimizeGroup_t *groups ) {
-	mapTri_t	*tri;
-	optimizeGroup_t	*group;
+	mapTri_t        *tri;
+	optimizeGroup_t *group;
 
-	for ( group = groups ; group ; group = group->nextGroup ) {
-		for ( tri = group->triList ; tri ; tri = tri->next ) {
+	for ( group = groups; group; group = group->nextGroup ) {
+		for ( tri = group->triList; tri; tri = tri->next ) {
 			tri->planeNum = group->planeNum;
 		}
 	}
 }
-
 
 /*
 ===================
@@ -1720,9 +1725,9 @@ This will also fix tjunctions
 
 ===================
 */
-void	OptimizeGroupList( optimizeGroup_t *groupList ) {
-	int			c_in, c_edge, c_tjunc2;
-	optimizeGroup_t	*group;
+void OptimizeGroupList( optimizeGroup_t *groupList ) {
+	int              c_in, c_edge, c_tjunc2;
+	optimizeGroup_t *group;
 
 	if ( !groupList ) {
 		return;
@@ -1732,7 +1737,7 @@ void	OptimizeGroupList( optimizeGroup_t *groupList ) {
 
 	// optimize and remove colinear edges, which will
 	// re-introduce some t junctions
-	for ( group = groupList ; group ; group = group->nextGroup ) {
+	for ( group = groupList; group; group = group->nextGroup ) {
 		OptimizeOptList( group );
 	}
 	c_edge = CountGroupListTris( groupList );
@@ -1750,17 +1755,16 @@ void	OptimizeGroupList( optimizeGroup_t *groupList ) {
 	common->Printf( "%6i tris after final t junction fixing\n", c_tjunc2 );
 }
 
-
 /*
 ==================
 OptimizeEntity
 ==================
 */
-void	OptimizeEntity( uEntity_t *e ) {
-	int		i;
+void OptimizeEntity( uEntity_t *e ) {
+	int i;
 
 	common->Printf( "----- OptimizeEntity -----\n" );
-	for ( i = 0 ; i < e->numAreas ; i++ ) {
+	for ( i = 0; i < e->numAreas; i++ ) {
 		OptimizeGroupList( e->areas[i].groups );
 	}
 }

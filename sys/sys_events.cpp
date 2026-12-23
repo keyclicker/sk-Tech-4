@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -32,37 +38,37 @@ If you have questions concerning this license or the applicable additional terms
 #include "sys_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Events from the platform to the engine.
+    Events from the platform to the engine.
 
-	The platform layer adds them in Sys_PumpInput. There are two streams:
-	the queue feeds the console, menus and binds, the polled lists feed the
-	player's usercmd.
+    The platform layer adds them in Sys_PumpInput. There are two streams:
+    the queue feeds the console, menus and binds, the polled lists feed the
+    player's usercmd.
 
-===============================================================================
+==============================================================================
 */
 
-static const int	MAX_QUED_EVENTS = 256;
-static const int	MASK_QUED_EVENTS = MAX_QUED_EVENTS - 1;
+static const int MAX_QUED_EVENTS = 256;
+static const int MASK_QUED_EVENTS = MAX_QUED_EVENTS - 1;
 
-static sysEvent_t	eventQue[MAX_QUED_EVENTS];
-static int			eventHead, eventTail;
+static sysEvent_t eventQue[MAX_QUED_EVENTS];
+static int        eventHead, eventTail;
 
 struct keyboardPoll_t {
-	int				key;
-	bool			state;
+	int  key;
+	bool state;
 };
 
 struct mousePoll_t {
-	int				action;
-	int				value;
+	int action;
+	int value;
 };
 
 // Only a map load leaves them unread for long. What doesn't fit is dropped,
 // and the rest is cleared before the player gets control.
-static idStaticList<keyboardPoll_t, 256>	keyboardPolls;
-static idStaticList<mousePoll_t, 256>		mousePolls;
+static idStaticList<keyboardPoll_t, 256> keyboardPolls;
+static idStaticList<mousePoll_t, 256>    mousePolls;
 
 /*
 ================
@@ -71,7 +77,8 @@ Sys_QueEvent
 ptr should either be null, or point to a block of data that can be freed later
 ================
 */
-void Sys_QueEvent( sysEventType_t type, int value, int value2, int ptrLength, void *ptr ) {
+void Sys_QueEvent(
+	sysEventType_t type, int value, int value2, int ptrLength, void *ptr ) {
 	sysEvent_t *ev = &eventQue[eventHead & MASK_QUED_EVENTS];
 
 	if ( eventHead - eventTail >= MAX_QUED_EVENTS ) {
@@ -104,7 +111,7 @@ sysEvent_t Sys_GetEvent( void ) {
 
 		// the caller owns evPtr from here on
 		sysEvent_t &queued = eventQue[( eventTail - 1 ) & MASK_QUED_EVENTS];
-		sysEvent_t ev = queued;
+		sysEvent_t  ev = queued;
 		queued.evPtr = NULL;
 		return ev;
 	}

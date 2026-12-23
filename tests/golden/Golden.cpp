@@ -11,12 +11,12 @@
 
 #include "Golden.h"
 
-static const char *	gameName;
+static const char *gameName;
 
-static char			redirectBuffer[4096];
+static char redirectBuffer[4096];
 
 // not an idStr, their memory is gone when the program ends
-static std::string	captured;
+static std::string captured;
 
 /*
 ================
@@ -101,8 +101,8 @@ idGolden::BeginLog
 */
 void idGolden::BeginLog() {
 	captured.clear();
-	common->BeginRedirect( redirectBuffer, sizeof( redirectBuffer ),
-		AppendRedirected );
+	common->BeginRedirect(
+		redirectBuffer, sizeof( redirectBuffer ), AppendRedirected );
 }
 
 /*
@@ -162,13 +162,13 @@ The first line that is not the same, with the entity or window it is about:
 the last line before it that is not indented
 ================
 */
-static idStr FirstDifference( const std::string &actual,
-		const std::string &expected ) {
+static idStr FirstDifference(
+	const std::string &actual, const std::string &expected ) {
 	std::istringstream actualLines( actual );
 	std::istringstream expectedLines( expected );
-	std::string a, e, heading;
+	std::string        a, e, heading;
 
-	for ( int line = 1; ; line++ ) {
+	for ( int line = 1;; line++ ) {
 		const bool haveActual = !!std::getline( actualLines, a );
 		const bool haveExpected = !!std::getline( expectedLines, e );
 
@@ -178,8 +178,8 @@ static idStr FirstDifference( const std::string &actual,
 
 		if ( a != e || haveActual != haveExpected ) {
 			return va( "line %d, after \"%s\":\n  actual   %s\n"
-				"  expected %s", line, heading.c_str(),
-				haveActual ? a.c_str() : "<end>",
+					   "  expected %s",
+				line, heading.c_str(), haveActual ? a.c_str() : "<end>",
 				haveExpected ? e.c_str() : "<end>" );
 		}
 
@@ -206,8 +206,8 @@ static std::string WithoutGlobals( const std::string &text ) {
 idGolden::Compare
 ================
 */
-void idGolden::Compare( const char *file, int line, const char *name,
-		const idStr &actual ) {
+void idGolden::Compare(
+	const char *file, int line, const char *name, const idStr &actual ) {
 	const std::string path = std::string( GOLDEN_EXPECTED "/" ) + name;
 
 	if ( IS_64_BIT && getenv( "GOLDEN_UPDATE" ) ) {
@@ -219,11 +219,9 @@ void idGolden::Compare( const char *file, int line, const char *name,
 	expected << std::ifstream( path, std::ios::binary ).rdbuf();
 
 	if ( IS_64_BIT ) {
-		CompareText( file, line, name, actual.c_str(),
-			expected.str().c_str() );
+		CompareText( file, line, name, actual.c_str(), expected.str().c_str() );
 	} else {
-		CompareText( file, line, name,
-			WithoutGlobals( actual.c_str() ).c_str(),
+		CompareText( file, line, name, WithoutGlobals( actual.c_str() ).c_str(),
 			WithoutGlobals( expected.str() ).c_str() );
 	}
 }
@@ -234,10 +232,10 @@ idGolden::CompareText
 ================
 */
 void idGolden::CompareText( const char *file, int line, const char *name,
-		const char *actual, const char *expected ) {
+	const char *actual, const char *expected ) {
 	if ( idStr::Cmp( actual, expected ) ) {
-		idTest::Fail( file, line, va( "%s, %s", name,
-			FirstDifference( actual, expected ).c_str() ) );
+		idTest::Fail( file, line,
+			va( "%s, %s", name, FirstDifference( actual, expected ).c_str() ) );
 	}
 }
 
@@ -262,11 +260,21 @@ int main( int argc, char **argv ) {
 	std::filesystem::remove_all( savePath );
 
 	const char *arguments[] = {
-		"+set", "fs_basepath", GOLDEN_DATA,
-		"+set", "fs_savepath", savePath.c_str(),
-		"+set", "fs_game", idStr::Cmp( gameName, "base" ) ? gameName : "",
-		"+set", "com_fixedStep", "1",
-		"+set", "in_tty", "0",
+		"+set",
+		"fs_basepath",
+		GOLDEN_DATA,
+		"+set",
+		"fs_savepath",
+		savePath.c_str(),
+		"+set",
+		"fs_game",
+		idStr::Cmp( gameName, "base" ) ? gameName : "",
+		"+set",
+		"com_fixedStep",
+		"1",
+		"+set",
+		"in_tty",
+		"0",
 	};
 
 	Posix_EarlyInit();

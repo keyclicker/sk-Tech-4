@@ -4,15 +4,15 @@
 #include "../Game_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Text dump of the simulation
+    Text dump of the simulation
 
-	Everything a change of the game code may move by accident, a line per
-	fact, so that a diff of two dumps says what went differently. Floats
-	have all their bits: two runs are the same only when the dumps are.
+    Everything a change of the game code may move by accident, a line per
+    fact, so that a diff of two dumps says what went differently. Floats
+    have all their bits: two runs are the same only when the dumps are.
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -60,8 +60,8 @@ static void WriteAnimations( idFile *file, idAnimator *animator ) {
 		const idAnimBlend *blend = animator->CurrentAnim( i );
 
 		if ( blend->AnimFullName()[0] ) {
-			file->Printf( "\tanim %d %s since %d\n", i,
-				blend->AnimFullName(), blend->GetStartTime() );
+			file->Printf( "\tanim %d %s since %d\n", i, blend->AnimFullName(),
+				blend->GetStartTime() );
 		}
 	}
 }
@@ -83,8 +83,9 @@ static void WriteScriptObject( idFile *file, const idScriptObject &object ) {
 	const idTypeDef *type = object.GetTypeDef();
 	for ( ; type && type != &type_object; type = type->SuperClass() ) {
 		for ( int i = 0; i < type->NumParameters(); i++ ) {
-			const char *name = type->GetParmName( i );
-			const etype_t fieldType = type->GetParmType( i )->FieldType()->Type();
+			const char   *name = type->GetParmName( i );
+			const etype_t fieldType =
+				type->GetParmType( i )->FieldType()->Type();
 			const byte *data = object.GetVariable( name, fieldType );
 
 			if ( !data ) {
@@ -102,8 +103,8 @@ static void WriteScriptObject( idFile *file, const idScriptObject &object ) {
 					break;
 				case ev_vector:
 					file->Printf( "\t\t%s", name );
-					WriteVector( file, "",
-						*reinterpret_cast<const idVec3 *>( data ) );
+					WriteVector(
+						file, "", *reinterpret_cast<const idVec3 *>( data ) );
 					file->Printf( "\n" );
 					break;
 				default:
@@ -141,8 +142,8 @@ static void WriteEntity( idFile *file, idEntity *entity ) {
 		const idPlayer *player = static_cast<const idPlayer *>( entity );
 		const idAngles &angles = player->viewAngles;
 
-		file->Printf( "\tview %.9g %.9g %.9g\n",
-			angles.pitch, angles.yaw, angles.roll );
+		file->Printf(
+			"\tview %.9g %.9g %.9g\n", angles.pitch, angles.yaw, angles.roll );
 		file->Printf( "\tarmor %d weapons 0x%x ammo", player->inventory.armor,
 			player->inventory.weapons );
 
@@ -189,8 +190,7 @@ void Cmd_DumpGameState_f( const idCmdArgs &args ) {
 
 	// last, an entity that is different says more about what went wrong
 	file->Printf( "random 0x%08x\n", gameLocal.random.GetSeed() );
-	file->Printf( "globals 0x%08x\n",
-		gameLocal.program.VariablesChecksum() );
+	file->Printf( "globals 0x%08x\n", gameLocal.program.VariablesChecksum() );
 
 	fileSystem->CloseFile( file );
 }

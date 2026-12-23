@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -29,9 +35,18 @@ If you have questions concerning this license or the applicable additional terms
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
-idCVar idDemoFile::com_logDemos( "com_logDemos", "0", CVAR_SYSTEM | CVAR_BOOL, "Write demo.log with debug information in it" );
-idCVar idDemoFile::com_compressDemos( "com_compressDemos", "1", CVAR_SYSTEM | CVAR_INTEGER | CVAR_ARCHIVE, "Compression scheme for demo files\n0: None    (Fast, large files)\n1: LZW     (Fast to compress, Fast to decompress, medium/small files)\n2: LZSS    (Slow to compress, Fast to decompress, small files)\n3: Huffman (Fast to compress, Slow to decompress, medium files)\nSee also: The 'CompressDemo' command" );
-idCVar idDemoFile::com_preloadDemos( "com_preloadDemos", "0", CVAR_SYSTEM | CVAR_BOOL | CVAR_ARCHIVE, "Load the whole demo in to RAM before running it" );
+idCVar idDemoFile::com_logDemos( "com_logDemos", "0", CVAR_SYSTEM | CVAR_BOOL,
+	"Write demo.log with debug information in it" );
+idCVar idDemoFile::com_compressDemos( "com_compressDemos", "1",
+	CVAR_SYSTEM | CVAR_INTEGER | CVAR_ARCHIVE,
+	"Compression scheme for demo files\n0: None    (Fast, large files)\n1: LZW "
+	"    (Fast to compress, Fast to decompress, medium/small files)\n2: LZSS   "
+	" (Slow to compress, Fast to decompress, small files)\n3: Huffman (Fast to "
+	"compress, Slow to decompress, medium files)\nSee also: The 'CompressDemo' "
+	"command" );
+idCVar idDemoFile::com_preloadDemos( "com_preloadDemos", "0",
+	CVAR_SYSTEM | CVAR_BOOL | CVAR_ARCHIVE,
+	"Load the whole demo in to RAM before running it" );
 
 #define DEMO_MAGIC GAME_NAME " RDEMO"
 
@@ -65,11 +80,11 @@ idDemoFile::AllocCompressor
 */
 idCompressor *idDemoFile::AllocCompressor( int type ) {
 	switch ( type ) {
-	case 0: return idCompressor::AllocNoCompression();
-	default:
-	case 1: return idCompressor::AllocLZW();
-	case 2: return idCompressor::AllocLZSS();
-	case 3: return idCompressor::AllocHuffman();
+		case 0: return idCompressor::AllocNoCompression();
+		default:
+		case 1: return idCompressor::AllocLZW();
+		case 2: return idCompressor::AllocLZSS();
+		case 3: return idCompressor::AllocHuffman();
 	}
 }
 
@@ -79,10 +94,10 @@ idDemoFile::OpenForReading
 ================
 */
 bool idDemoFile::OpenForReading( const char *fileName ) {
-	static const int magicLen = sizeof(DEMO_MAGIC) / sizeof(DEMO_MAGIC[0]);
-	char magicBuffer[magicLen];
-	int compression;
-	int fileLength;
+	static const int magicLen = sizeof( DEMO_MAGIC ) / sizeof( DEMO_MAGIC[0] );
+	char             magicBuffer[magicLen];
+	int              compression;
+	int              fileLength;
 
 	Close();
 
@@ -97,7 +112,8 @@ bool idDemoFile::OpenForReading( const char *fileName ) {
 		fileImage = (byte *)Mem_Alloc( fileLength );
 		f->Read( fileImage, fileLength );
 		fileSystem->CloseFile( f );
-		f = new idFile_Memory( va( "preloaded(%s)", fileName ), (const char *)fileImage, fileLength );
+		f = new idFile_Memory( va( "preloaded(%s)", fileName ),
+			(const char *)fileImage, fileLength );
 	}
 
 	if ( com_logDemos.GetBool() ) {
@@ -106,12 +122,13 @@ bool idDemoFile::OpenForReading( const char *fileName ) {
 
 	writing = false;
 
-	f->Read(magicBuffer, magicLen);
-	if ( memcmp(magicBuffer, DEMO_MAGIC, magicLen) == 0 ) {
+	f->Read( magicBuffer, magicLen );
+	if ( memcmp( magicBuffer, DEMO_MAGIC, magicLen ) == 0 ) {
 		f->ReadInt( compression );
 	} else {
 		// Ideally we would error out if the magic string isn't there,
-		// but for backwards compatibility we are going to assume it's just an uncompressed demo file
+		// but for backwards compatibility we are going to assume it's just an
+		// uncompressed demo file
 		compression = 0;
 		f->Rewind();
 	}
@@ -127,9 +144,9 @@ bool idDemoFile::OpenForReading( const char *fileName ) {
 idDemoFile::SetLog
 ================
 */
-void idDemoFile::SetLog(bool b, const char *p) {
+void idDemoFile::SetLog( bool b, const char *p ) {
 	log = b;
-	if (p) {
+	if ( p ) {
 		logStr = p;
 	}
 }
@@ -139,9 +156,9 @@ void idDemoFile::SetLog(bool b, const char *p) {
 idDemoFile::Log
 ================
 */
-void idDemoFile::Log(const char *p) {
+void idDemoFile::Log( const char *p ) {
 	if ( fLog && p && *p ) {
-		fLog->Write( p, strlen(p) );
+		fLog->Write( p, strlen( p ) );
 	}
 }
 
@@ -164,7 +181,7 @@ bool idDemoFile::OpenForWriting( const char *fileName ) {
 
 	writing = true;
 
-	f->Write(DEMO_MAGIC, sizeof(DEMO_MAGIC));
+	f->Write( DEMO_MAGIC, sizeof( DEMO_MAGIC ) );
 	f->WriteInt( com_compressDemos.GetInteger() );
 	f->Flush();
 
@@ -210,23 +227,23 @@ idDemoFile::ReadHashString
 ================
 */
 const char *idDemoFile::ReadHashString() {
-	int		index;
+	int index;
 
 	if ( log && fLog ) {
 		const char *text = va( "%s > Reading hash string\n", logStr.c_str() );
 		fLog->Write( text, strlen( text ) );
-	} 
+	}
 
 	ReadInt( index );
 
 	if ( index == -1 ) {
 		// read a new string for the table
-		idStr	*str = new idStr;
-		
+		idStr *str = new idStr;
+
 		idStr data;
 		ReadString( data );
 		*str = data;
-		
+
 		demoStrings.Append( str );
 
 		return *str;
@@ -251,7 +268,7 @@ void idDemoFile::WriteHashString( const char *str ) {
 		fLog->Write( text, strlen( text ) );
 	}
 	// see if it is already in the has table
-	for ( int i = 0 ; i < demoStrings.Num() ; i++ ) {
+	for ( int i = 0; i < demoStrings.Num(); i++ ) {
 		if ( !strcmp( demoStrings[i]->c_str(), str ) ) {
 			WriteInt( i );
 			return;
@@ -259,10 +276,10 @@ void idDemoFile::WriteHashString( const char *str ) {
 	}
 
 	// add it to our table and the demo table
-	idStr	*copy = new idStr( str );
-//common->Printf( "hash:%i = %s\n", demoStrings.Num(), str );
+	idStr *copy = new idStr( str );
+	// common->Printf( "hash:%i = %s\n", demoStrings.Num(), str );
 	demoStrings.Append( copy );
-	int cmd = -1;	
+	int cmd = -1;
 	WriteInt( cmd );
 	WriteString( str );
 }
@@ -273,7 +290,7 @@ idDemoFile::ReadDict
 ================
 */
 void idDemoFile::ReadDict( idDict &dict ) {
-	int i, c;
+	int   i, c;
 	idStr key, val;
 
 	dict.Clear();
@@ -322,7 +339,3 @@ int idDemoFile::Read( void *buffer, int len ) {
 int idDemoFile::Write( const void *buffer, int len ) {
 	return compressor->Write( buffer, len );
 }
-
-
-
-

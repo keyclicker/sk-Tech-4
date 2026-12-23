@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -32,11 +38,11 @@ If you have questions concerning this license or the applicable additional terms
 #include "Game_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	idEntity
+    idEntity
 
-===============================================================================
+==============================================================================
 */
 
 // overridable events
@@ -106,85 +112,85 @@ const idEventDef EV_HasFunction( "hasFunction", "s", 'd' );
 const idEventDef EV_CallFunction( "callFunction", "s" );
 const idEventDef EV_SetNeverDormant( "setNeverDormant", "d" );
 #ifdef _D3XP
-const idEventDef EV_SetGui ( "setGui", "ds" );
-const idEventDef EV_PrecacheGui ( "precacheGui", "s" );
-const idEventDef EV_GetGuiParm ( "getGuiParm", "ds", 's' );
-const idEventDef EV_GetGuiParmFloat ( "getGuiParmFloat", "ds", 'f' );
+const idEventDef EV_SetGui( "setGui", "ds" );
+const idEventDef EV_PrecacheGui( "precacheGui", "s" );
+const idEventDef EV_GetGuiParm( "getGuiParm", "ds", 's' );
+const idEventDef EV_GetGuiParmFloat( "getGuiParmFloat", "ds", 'f' );
 const idEventDef EV_MotionBlurOn( "motionBlurOn" );
 const idEventDef EV_MotionBlurOff( "motionBlurOff" );
-const idEventDef EV_GuiNamedEvent ( "guiNamedEvent", "ds" );
+const idEventDef EV_GuiNamedEvent( "guiNamedEvent", "ds" );
 #endif
 
 ABSTRACT_DECLARATION( idClass, idEntity )
-	EVENT( EV_GetName,				idEntity::Event_GetName )
-	EVENT( EV_SetName,				idEntity::Event_SetName )
-	EVENT( EV_FindTargets,			idEntity::Event_FindTargets )
-	EVENT( EV_ActivateTargets,		idEntity::Event_ActivateTargets )
-	EVENT( EV_NumTargets,			idEntity::Event_NumTargets )
-	EVENT( EV_GetTarget,			idEntity::Event_GetTarget )
-	EVENT( EV_RandomTarget,			idEntity::Event_RandomTarget )
-	EVENT( EV_BindToJoint,			idEntity::Event_BindToJoint )
-	EVENT( EV_RemoveBinds,			idEntity::Event_RemoveBinds )
-	EVENT( EV_Bind,					idEntity::Event_Bind )
-	EVENT( EV_BindPosition,			idEntity::Event_BindPosition )
-	EVENT( EV_Unbind,				idEntity::Event_Unbind )
-	EVENT( EV_SpawnBind,			idEntity::Event_SpawnBind )
-	EVENT( EV_SetOwner,				idEntity::Event_SetOwner )
-	EVENT( EV_SetModel,				idEntity::Event_SetModel )
-	EVENT( EV_SetSkin,				idEntity::Event_SetSkin )
-	EVENT( EV_GetShaderParm,		idEntity::Event_GetShaderParm )
-	EVENT( EV_SetShaderParm,		idEntity::Event_SetShaderParm )
-	EVENT( EV_SetShaderParms,		idEntity::Event_SetShaderParms )
-	EVENT( EV_SetColor,				idEntity::Event_SetColor )
-	EVENT( EV_GetColor,				idEntity::Event_GetColor )
-	EVENT( EV_IsHidden,				idEntity::Event_IsHidden )
-	EVENT( EV_Hide,					idEntity::Event_Hide )
-	EVENT( EV_Show,					idEntity::Event_Show )
-	EVENT( EV_CacheSoundShader,		idEntity::Event_CacheSoundShader )
-	EVENT( EV_StartSoundShader,		idEntity::Event_StartSoundShader )
-	EVENT( EV_StartSound,			idEntity::Event_StartSound )
-	EVENT( EV_StopSound,			idEntity::Event_StopSound )
-	EVENT( EV_FadeSound,			idEntity::Event_FadeSound )
-	EVENT( EV_GetWorldOrigin,		idEntity::Event_GetWorldOrigin )
-	EVENT( EV_SetWorldOrigin,		idEntity::Event_SetWorldOrigin )
-	EVENT( EV_GetOrigin,			idEntity::Event_GetOrigin )
-	EVENT( EV_SetOrigin,			idEntity::Event_SetOrigin )
-	EVENT( EV_GetAngles,			idEntity::Event_GetAngles )
-	EVENT( EV_SetAngles,			idEntity::Event_SetAngles )
-	EVENT( EV_GetLinearVelocity,	idEntity::Event_GetLinearVelocity )
-	EVENT( EV_SetLinearVelocity,	idEntity::Event_SetLinearVelocity )
-	EVENT( EV_GetAngularVelocity,	idEntity::Event_GetAngularVelocity )
-	EVENT( EV_SetAngularVelocity,	idEntity::Event_SetAngularVelocity )
-	EVENT( EV_GetSize,				idEntity::Event_GetSize )
-	EVENT( EV_SetSize,				idEntity::Event_SetSize )
-	EVENT( EV_GetMins,				idEntity::Event_GetMins)
-	EVENT( EV_GetMaxs,				idEntity::Event_GetMaxs )
-	EVENT( EV_Touches,				idEntity::Event_Touches )
-	EVENT( EV_SetGuiParm, 			idEntity::Event_SetGuiParm )
-	EVENT( EV_SetGuiFloat, 			idEntity::Event_SetGuiFloat )
-	EVENT( EV_GetNextKey,			idEntity::Event_GetNextKey )
-	EVENT( EV_SetKey,				idEntity::Event_SetKey )
-	EVENT( EV_GetKey,				idEntity::Event_GetKey )
-	EVENT( EV_GetIntKey,			idEntity::Event_GetIntKey )
-	EVENT( EV_GetFloatKey,			idEntity::Event_GetFloatKey )
-	EVENT( EV_GetVectorKey,			idEntity::Event_GetVectorKey )
-	EVENT( EV_GetEntityKey,			idEntity::Event_GetEntityKey )
-	EVENT( EV_RestorePosition,		idEntity::Event_RestorePosition )
-	EVENT( EV_UpdateCameraTarget,	idEntity::Event_UpdateCameraTarget )
-	EVENT( EV_DistanceTo,			idEntity::Event_DistanceTo )
-	EVENT( EV_DistanceToPoint,		idEntity::Event_DistanceToPoint )
-	EVENT( EV_StartFx,				idEntity::Event_StartFx )
-	EVENT( EV_Thread_WaitFrame,		idEntity::Event_WaitFrame )
-	EVENT( EV_Thread_Wait,			idEntity::Event_Wait )
-	EVENT( EV_HasFunction,			idEntity::Event_HasFunction )
-	EVENT( EV_CallFunction,			idEntity::Event_CallFunction )
-	EVENT( EV_SetNeverDormant,		idEntity::Event_SetNeverDormant )
+	EVENT( EV_GetName, idEntity::Event_GetName )
+	EVENT( EV_SetName, idEntity::Event_SetName )
+	EVENT( EV_FindTargets, idEntity::Event_FindTargets )
+	EVENT( EV_ActivateTargets, idEntity::Event_ActivateTargets )
+	EVENT( EV_NumTargets, idEntity::Event_NumTargets )
+	EVENT( EV_GetTarget, idEntity::Event_GetTarget )
+	EVENT( EV_RandomTarget, idEntity::Event_RandomTarget )
+	EVENT( EV_BindToJoint, idEntity::Event_BindToJoint )
+	EVENT( EV_RemoveBinds, idEntity::Event_RemoveBinds )
+	EVENT( EV_Bind, idEntity::Event_Bind )
+	EVENT( EV_BindPosition, idEntity::Event_BindPosition )
+	EVENT( EV_Unbind, idEntity::Event_Unbind )
+	EVENT( EV_SpawnBind, idEntity::Event_SpawnBind )
+	EVENT( EV_SetOwner, idEntity::Event_SetOwner )
+	EVENT( EV_SetModel, idEntity::Event_SetModel )
+	EVENT( EV_SetSkin, idEntity::Event_SetSkin )
+	EVENT( EV_GetShaderParm, idEntity::Event_GetShaderParm )
+	EVENT( EV_SetShaderParm, idEntity::Event_SetShaderParm )
+	EVENT( EV_SetShaderParms, idEntity::Event_SetShaderParms )
+	EVENT( EV_SetColor, idEntity::Event_SetColor )
+	EVENT( EV_GetColor, idEntity::Event_GetColor )
+	EVENT( EV_IsHidden, idEntity::Event_IsHidden )
+	EVENT( EV_Hide, idEntity::Event_Hide )
+	EVENT( EV_Show, idEntity::Event_Show )
+	EVENT( EV_CacheSoundShader, idEntity::Event_CacheSoundShader )
+	EVENT( EV_StartSoundShader, idEntity::Event_StartSoundShader )
+	EVENT( EV_StartSound, idEntity::Event_StartSound )
+	EVENT( EV_StopSound, idEntity::Event_StopSound )
+	EVENT( EV_FadeSound, idEntity::Event_FadeSound )
+	EVENT( EV_GetWorldOrigin, idEntity::Event_GetWorldOrigin )
+	EVENT( EV_SetWorldOrigin, idEntity::Event_SetWorldOrigin )
+	EVENT( EV_GetOrigin, idEntity::Event_GetOrigin )
+	EVENT( EV_SetOrigin, idEntity::Event_SetOrigin )
+	EVENT( EV_GetAngles, idEntity::Event_GetAngles )
+	EVENT( EV_SetAngles, idEntity::Event_SetAngles )
+	EVENT( EV_GetLinearVelocity, idEntity::Event_GetLinearVelocity )
+	EVENT( EV_SetLinearVelocity, idEntity::Event_SetLinearVelocity )
+	EVENT( EV_GetAngularVelocity, idEntity::Event_GetAngularVelocity )
+	EVENT( EV_SetAngularVelocity, idEntity::Event_SetAngularVelocity )
+	EVENT( EV_GetSize, idEntity::Event_GetSize )
+	EVENT( EV_SetSize, idEntity::Event_SetSize )
+	EVENT( EV_GetMins, idEntity::Event_GetMins )
+	EVENT( EV_GetMaxs, idEntity::Event_GetMaxs )
+	EVENT( EV_Touches, idEntity::Event_Touches )
+	EVENT( EV_SetGuiParm, idEntity::Event_SetGuiParm )
+	EVENT( EV_SetGuiFloat, idEntity::Event_SetGuiFloat )
+	EVENT( EV_GetNextKey, idEntity::Event_GetNextKey )
+	EVENT( EV_SetKey, idEntity::Event_SetKey )
+	EVENT( EV_GetKey, idEntity::Event_GetKey )
+	EVENT( EV_GetIntKey, idEntity::Event_GetIntKey )
+	EVENT( EV_GetFloatKey, idEntity::Event_GetFloatKey )
+	EVENT( EV_GetVectorKey, idEntity::Event_GetVectorKey )
+	EVENT( EV_GetEntityKey, idEntity::Event_GetEntityKey )
+	EVENT( EV_RestorePosition, idEntity::Event_RestorePosition )
+	EVENT( EV_UpdateCameraTarget, idEntity::Event_UpdateCameraTarget )
+	EVENT( EV_DistanceTo, idEntity::Event_DistanceTo )
+	EVENT( EV_DistanceToPoint, idEntity::Event_DistanceToPoint )
+	EVENT( EV_StartFx, idEntity::Event_StartFx )
+	EVENT( EV_Thread_WaitFrame, idEntity::Event_WaitFrame )
+	EVENT( EV_Thread_Wait, idEntity::Event_Wait )
+	EVENT( EV_HasFunction, idEntity::Event_HasFunction )
+	EVENT( EV_CallFunction, idEntity::Event_CallFunction )
+	EVENT( EV_SetNeverDormant, idEntity::Event_SetNeverDormant )
 #ifdef _D3XP
-	EVENT( EV_SetGui,				idEntity::Event_SetGui )
-	EVENT( EV_PrecacheGui,			idEntity::Event_PrecacheGui )
-	EVENT( EV_GetGuiParm,			idEntity::Event_GetGuiParm )
-	EVENT( EV_GetGuiParmFloat,		idEntity::Event_GetGuiParmFloat )
-	EVENT( EV_GuiNamedEvent,		idEntity::Event_GuiNamedEvent )
+	EVENT( EV_SetGui, idEntity::Event_SetGui )
+	EVENT( EV_PrecacheGui, idEntity::Event_PrecacheGui )
+	EVENT( EV_GetGuiParm, idEntity::Event_GetGuiParm )
+	EVENT( EV_GetGuiParmFloat, idEntity::Event_GetGuiParmFloat )
+	EVENT( EV_GuiNamedEvent, idEntity::Event_GuiNamedEvent )
 #endif
 END_CLASS
 
@@ -198,11 +204,12 @@ void UpdateGuiParms( idUserInterface *gui, const idDict *args ) {
 		return;
 	}
 	const idKeyValue *kv = args->MatchPrefix( "gui_parm", NULL );
-	while( kv ) {
+	while ( kv ) {
 		gui->SetStateString( kv->GetKey(), kv->GetValue() );
 		kv = args->MatchPrefix( "gui_parm", kv );
 	}
-	gui->SetStateBool( "noninteractive",  args->GetBool( "gui_noninteractive" ) ) ;
+	gui->SetStateBool(
+		"noninteractive", args->GetBool( "gui_noninteractive" ) );
 	gui->StateChanged( gameLocal.time );
 }
 
@@ -211,7 +218,8 @@ void UpdateGuiParms( idUserInterface *gui, const idDict *args ) {
 AddRenderGui
 ================
 */
-void AddRenderGui( const char *name, idUserInterface **gui, const idDict *args ) {
+void AddRenderGui(
+	const char *name, idUserInterface **gui, const idDict *args ) {
 	const idKeyValue *kv = args->MatchPrefix( "gui_parm", NULL );
 	*gui = uiManager->FindGui( name, true, ( kv != NULL ) );
 	UpdateGuiParms( *gui, args );
@@ -226,11 +234,12 @@ this is the canonical renderEntity parm parsing,
 which should be used by dmap and the editor
 ================
 */
-void idGameEdit::ParseSpawnArgsToRenderEntity( const idDict *args, renderEntity_t *renderEntity ) {
-	int			i;
-	const char	*temp;
-	idVec3		color;
-	float		angle;
+void idGameEdit::ParseSpawnArgsToRenderEntity(
+	const idDict *args, renderEntity_t *renderEntity ) {
+	int                   i;
+	const char           *temp;
+	idVec3                color;
+	float                 angle;
 	const idDeclModelDef *modelDef;
 
 	memset( renderEntity, 0, sizeof( *renderEntity ) );
@@ -239,7 +248,8 @@ void idGameEdit::ParseSpawnArgsToRenderEntity( const idDict *args, renderEntity_
 
 	modelDef = NULL;
 	if ( temp[0] != '\0' ) {
-		modelDef = static_cast<const idDeclModelDef *>( declManager->FindType( DECL_MODELDEF, temp, false ) );
+		modelDef = static_cast<const idDeclModelDef *>(
+			declManager->FindType( DECL_MODELDEF, temp, false ) );
 		if ( modelDef ) {
 			renderEntity->hModel = modelDef->ModelHandle();
 		}
@@ -268,7 +278,8 @@ void idGameEdit::ParseSpawnArgsToRenderEntity( const idDict *args, renderEntity_
 	args->GetVector( "origin", "0 0 0", renderEntity->origin );
 
 	// get the rotation matrix in either full form, or single angle form
-	if ( !args->GetMatrix( "rotation", "1 0 0 0 1 0 0 0 1", renderEntity->axis ) ) {
+	if ( !args->GetMatrix(
+			 "rotation", "1 0 0 0 1 0 0 0 1", renderEntity->axis ) ) {
 		angle = args->GetFloat( "angle" );
 		if ( angle != 0.0f ) {
 			renderEntity->axis = idAngles( 0.0f, angle, 0.0f ).ToMat3();
@@ -281,21 +292,22 @@ void idGameEdit::ParseSpawnArgsToRenderEntity( const idDict *args, renderEntity_
 
 	// get shader parms
 	args->GetVector( "_color", "1 1 1", color );
-	renderEntity->shaderParms[ SHADERPARM_RED ]		= color[0];
-	renderEntity->shaderParms[ SHADERPARM_GREEN ]	= color[1];
-	renderEntity->shaderParms[ SHADERPARM_BLUE ]	= color[2];
-	renderEntity->shaderParms[ 3 ]					= args->GetFloat( "shaderParm3", "1" );
-	renderEntity->shaderParms[ 4 ]					= args->GetFloat( "shaderParm4", "0" );
-	renderEntity->shaderParms[ 5 ]					= args->GetFloat( "shaderParm5", "0" );
-	renderEntity->shaderParms[ 6 ]					= args->GetFloat( "shaderParm6", "0" );
-	renderEntity->shaderParms[ 7 ]					= args->GetFloat( "shaderParm7", "0" );
-	renderEntity->shaderParms[ 8 ]					= args->GetFloat( "shaderParm8", "0" );
-	renderEntity->shaderParms[ 9 ]					= args->GetFloat( "shaderParm9", "0" );
-	renderEntity->shaderParms[ 10 ]					= args->GetFloat( "shaderParm10", "0" );
-	renderEntity->shaderParms[ 11 ]					= args->GetFloat( "shaderParm11", "0" );
+	renderEntity->shaderParms[SHADERPARM_RED] = color[0];
+	renderEntity->shaderParms[SHADERPARM_GREEN] = color[1];
+	renderEntity->shaderParms[SHADERPARM_BLUE] = color[2];
+	renderEntity->shaderParms[3] = args->GetFloat( "shaderParm3", "1" );
+	renderEntity->shaderParms[4] = args->GetFloat( "shaderParm4", "0" );
+	renderEntity->shaderParms[5] = args->GetFloat( "shaderParm5", "0" );
+	renderEntity->shaderParms[6] = args->GetFloat( "shaderParm6", "0" );
+	renderEntity->shaderParms[7] = args->GetFloat( "shaderParm7", "0" );
+	renderEntity->shaderParms[8] = args->GetFloat( "shaderParm8", "0" );
+	renderEntity->shaderParms[9] = args->GetFloat( "shaderParm9", "0" );
+	renderEntity->shaderParms[10] = args->GetFloat( "shaderParm10", "0" );
+	renderEntity->shaderParms[11] = args->GetFloat( "shaderParm11", "0" );
 
 	// check noDynamicInteractions flag
-	renderEntity->noDynamicInteractions = args->GetBool( "noDynamicInteractions" );
+	renderEntity->noDynamicInteractions =
+		args->GetBool( "noDynamicInteractions" );
 
 	// check noshadows flag
 	renderEntity->noShadow = args->GetBool( "noshadows" );
@@ -304,10 +316,10 @@ void idGameEdit::ParseSpawnArgsToRenderEntity( const idDict *args, renderEntity_
 	renderEntity->noSelfShadow = args->GetBool( "noselfshadows" );
 
 	// init any guis, including entity-specific states
-	for( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
+	for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
 		temp = args->GetString( i == 0 ? "gui" : va( "gui%d", i + 1 ) );
-		if ( temp[ 0 ] != '\0' ) {
-			AddRenderGui( temp, &renderEntity->gui[ i ], args );
+		if ( temp[0] != '\0' ) {
+			AddRenderGui( temp, &renderEntity->gui[i], args );
 		}
 	}
 }
@@ -321,8 +333,9 @@ this is the canonical refSound parm parsing,
 which should be used by dmap and the editor
 ================
 */
-void idGameEdit::ParseSpawnArgsToRefSound( const idDict *args, refSound_t *refSound ) {
-	const char	*temp;
+void idGameEdit::ParseSpawnArgsToRefSound(
+	const idDict *args, refSound_t *refSound ) {
+	const char *temp;
 
 	memset( refSound, 0, sizeof( *refSound ) );
 
@@ -333,7 +346,7 @@ void idGameEdit::ParseSpawnArgsToRefSound( const idDict *args, refSound_t *refSo
 
 	args->GetVector( "origin", "0 0 0", refSound->origin );
 
-	refSound->referenceSound  = NULL;
+	refSound->referenceSound = NULL;
 
 	// if a diversity is not specified, every sound start will make
 	// a random one.  Specifying diversity is usefull to make multiple
@@ -368,14 +381,15 @@ void idGameEdit::ParseSpawnArgsToRefSound( const idDict *args, refSound_t *refSo
 ===============
 idEntity::UpdateChangeableSpawnArgs
 
-Any key val pair that might change during the course of the game ( via a gui or whatever )
-should be initialize here so a gui or other trigger can change something and have it updated
-properly. An optional source may be provided if the values reside in an outside dictionary and
-first need copied over to spawnArgs
+Any key val pair that might change during the course of the game ( via a gui or
+whatever ) should be initialize here so a gui or other trigger can change
+something and have it updated properly. An optional source may be provided if
+the values reside in an outside dictionary and first need copied over to
+spawnArgs
 ===============
 */
 void idEntity::UpdateChangeableSpawnArgs( const idDict *source ) {
-	int i;
+	int         i;
 	const char *target;
 
 	if ( !source ) {
@@ -389,7 +403,7 @@ void idEntity::UpdateChangeableSpawnArgs( const idDict *source ) {
 	}
 
 	for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
-		UpdateGuiParms( renderEntity.gui[ i ], source );
+		UpdateGuiParms( renderEntity.gui[i], source );
 	}
 }
 
@@ -399,8 +413,7 @@ idEntity::idEntity
 ================
 */
 idEntity::idEntity() {
-
-	entityNumber	= ENTITYNUM_NONE;
+	entityNumber = ENTITYNUM_NONE;
 	entityDefNumber = -1;
 
 	spawnNode.SetOwner( this );
@@ -410,29 +423,29 @@ idEntity::idEntity() {
 	snapshotSequence = -1;
 	snapshotBits = 0;
 
-	thinkFlags		= 0;
-	dormantStart	= 0;
-	cinematic		= false;
-	renderView		= NULL;
-	cameraTarget	= NULL;
-	health			= 0;
+	thinkFlags = 0;
+	dormantStart = 0;
+	cinematic = false;
+	renderView = NULL;
+	cameraTarget = NULL;
+	health = 0;
 
-	physics			= NULL;
-	bindMaster		= NULL;
-	bindJoint		= INVALID_JOINT;
-	bindBody		= -1;
-	teamMaster		= NULL;
-	teamChain		= NULL;
-	signals			= NULL;
+	physics = NULL;
+	bindMaster = NULL;
+	bindJoint = INVALID_JOINT;
+	bindBody = -1;
+	teamMaster = NULL;
+	teamChain = NULL;
+	signals = NULL;
 
 	memset( PVSAreas, 0, sizeof( PVSAreas ) );
-	numPVSAreas		= -1;
+	numPVSAreas = -1;
 
 	memset( &fl, 0, sizeof( fl ) );
-	fl.neverDormant	= true;			// most entities never go dormant
+	fl.neverDormant = true; // most entities never go dormant
 
 	memset( &renderEntity, 0, sizeof( renderEntity ) );
-	modelDefHandle	= -1;
+	modelDefHandle = -1;
 	memset( &refSound, 0, sizeof( refSound ) );
 
 	mpGUIState = -1;
@@ -456,8 +469,10 @@ idEntity::FixupLocalizedStrings
 void idEntity::FixupLocalizedStrings() {
 	for ( int i = 0; i < spawnArgs.GetNumKeyVals(); i++ ) {
 		const idKeyValue *kv = spawnArgs.GetKeyVal( i );
-		if ( idStr::Cmpn( kv->GetValue(), STRTABLE_ID, STRTABLE_ID_LENGTH ) == 0 ){
-			spawnArgs.Set( kv->GetKey(), common->GetLanguageDict()->GetString( kv->GetValue() ) );
+		if ( idStr::Cmpn( kv->GetValue(), STRTABLE_ID, STRTABLE_ID_LENGTH )
+			== 0 ) {
+			spawnArgs.Set( kv->GetKey(),
+				common->GetLanguageDict()->GetString( kv->GetValue() ) );
 		}
 	}
 }
@@ -468,13 +483,13 @@ idEntity::Spawn
 ================
 */
 void idEntity::Spawn( void ) {
-	int					i;
-	const char			*temp;
-	idVec3				origin;
-	idMat3				axis;
-	const idKeyValue	*networkSync;
-	const char			*classname;
-	const char			*scriptObjectName;
+	int               i;
+	const char       *temp;
+	idVec3            origin;
+	idMat3            axis;
+	const idKeyValue *networkSync;
+	const char       *classname;
+	const char       *scriptObjectName;
 
 	gameLocal.RegisterEntity( this );
 
@@ -490,7 +505,7 @@ void idEntity::Spawn( void ) {
 	gameEdit->ParseSpawnArgsToRenderEntity( &spawnArgs, &renderEntity );
 
 	renderEntity.entityNum = entityNumber;
-	
+
 #ifdef _D3XP
 	noGrab = spawnArgs.GetBool( "noGrab", "0" );
 
@@ -503,7 +518,8 @@ void idEntity::Spawn( void ) {
 	}
 #endif
 
-	// go dormant within 5 frames so that when the map starts most monsters are dormant
+	// go dormant within 5 frames so that when the map starts most monsters are
+	// dormant
 	dormantStart = gameLocal.time - DELAY_DORMANT_TIME + gameLocal.msec * 5;
 
 	origin = renderEntity.origin;
@@ -512,8 +528,8 @@ void idEntity::Spawn( void ) {
 	// do the audio parsing the same way dmap and the editor do
 	gameEdit->ParseSpawnArgsToRefSound( &spawnArgs, &refSound );
 
-	// only play SCHANNEL_PRIVATE when sndworld->PlaceListener() is called with this listenerId
-	// don't spatialize sounds from the same entity
+	// only play SCHANNEL_PRIVATE when sndworld->PlaceListener() is called with
+	// this listenerId don't spatialize sounds from the same entity
 	refSound.listenerId = entityNumber + 1;
 
 	cameraTarget = NULL;
@@ -524,14 +540,15 @@ void idEntity::Spawn( void ) {
 	}
 
 	for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
-		UpdateGuiParms( renderEntity.gui[ i ], &spawnArgs );
+		UpdateGuiParms( renderEntity.gui[i], &spawnArgs );
 	}
 
 	fl.solidForTeam = spawnArgs.GetBool( "solidForTeam", "0" );
 	fl.neverDormant = spawnArgs.GetBool( "neverDormant", "0" );
 	fl.hidden = spawnArgs.GetBool( "hide", "0" );
 	if ( fl.hidden ) {
-		// make sure we're hidden, since a spawn function might not set it up right
+		// make sure we're hidden, since a spawn function might not set it up
+		// right
 		PostEventMS( &EV_Hide, 0 );
 	}
 	cinematic = spawnArgs.GetBool( "cinematic", "0" );
@@ -551,11 +568,14 @@ void idEntity::Spawn( void ) {
 #endif
 
 	// every object will have a unique name
-	temp = spawnArgs.GetString( "name", va( "%s_%s_%d", GetClassname(), spawnArgs.GetString( "classname" ), entityNumber ) );
+	temp = spawnArgs.GetString( "name",
+		va( "%s_%s_%d", GetClassname(), spawnArgs.GetString( "classname" ),
+			entityNumber ) );
 	SetName( temp );
 
 	// if we have targets, wait until all entities are spawned to get them
-	if ( spawnArgs.MatchPrefix( "target" ) || spawnArgs.MatchPrefix( "guiTarget" ) ) {
+	if ( spawnArgs.MatchPrefix( "target" )
+		|| spawnArgs.MatchPrefix( "guiTarget" ) ) {
 		if ( gameLocal.GameState() == GAMESTATE_STARTUP ) {
 			PostEventMS( &EV_FindTargets, 0 );
 		} else {
@@ -586,9 +606,11 @@ void idEntity::Spawn( void ) {
 	}
 
 	// setup script object
-	if ( ShouldConstructScriptObjectAtSpawn() && spawnArgs.GetString( "scriptobject", NULL, &scriptObjectName ) ) {
+	if ( ShouldConstructScriptObjectAtSpawn()
+		&& spawnArgs.GetString( "scriptobject", NULL, &scriptObjectName ) ) {
 		if ( !scriptObject.SetType( scriptObjectName ) ) {
-			gameLocal.Error( "Script object '%s' not found on entity '%s'.", scriptObjectName, name.c_str() );
+			gameLocal.Error( "Script object '%s' not found on entity '%s'.",
+				scriptObjectName, name.c_str() );
 		}
 
 		ConstructScriptObject();
@@ -606,10 +628,10 @@ idEntity::~idEntity
 ================
 */
 idEntity::~idEntity( void ) {
-
-	if ( gameLocal.GameState() != GAMESTATE_SHUTDOWN && !gameLocal.isClient && fl.networkSync && entityNumber >= MAX_CLIENTS ) {
-		idBitMsg	msg;
-		byte		msgBuf[ MAX_GAME_MESSAGE_SIZE ];
+	if ( gameLocal.GameState() != GAMESTATE_SHUTDOWN && !gameLocal.isClient
+		&& fl.networkSync && entityNumber >= MAX_CLIENTS ) {
+		idBitMsg msg;
+		byte     msgBuf[MAX_GAME_MESSAGE_SIZE];
 
 		msg.Init( msgBuf, sizeof( msgBuf ) );
 		msg.WriteByte( GAME_RELIABLE_MESSAGE_DELETE_ENT );
@@ -627,8 +649,9 @@ idEntity::~idEntity( void ) {
 
 	Signal( SIG_REMOVED );
 
-	// we have to set back the default physics object before unbinding because the entity
-	// specific physics object might be an entity variable and as such could already be destroyed.
+	// we have to set back the default physics object before unbinding because
+	// the entity specific physics object might be an entity variable and as
+	// such could already be destroyed.
 	SetPhysics( NULL );
 
 	// remove any entities that are bound to me
@@ -650,7 +673,7 @@ idEntity::~idEntity( void ) {
 	FreeSoundEmitter( false );
 
 #ifdef _D3XP
-	if ( xrayEntityHandle != -1) {
+	if ( xrayEntityHandle != -1 ) {
 		gameRenderWorld->FreeEntityDef( xrayEntityHandle );
 		xrayEntityHandle = -1;
 	}
@@ -688,8 +711,8 @@ void idEntity::Save( idSaveGame *savefile ) const {
 	savefile->WriteInt( health );
 
 	savefile->WriteInt( targets.Num() );
-	for( i = 0; i < targets.Num(); i++ ) {
-		targets[ i ].Save( savefile );
+	for ( i = 0; i < targets.Num(); i++ ) {
+		targets[i].Save( savefile );
 	}
 
 	entityFlags_s flags = fl;
@@ -717,19 +740,19 @@ void idEntity::Save( idSaveGame *savefile ) const {
 	savefile->WriteStaticObject( defaultPhysicsObj );
 
 	savefile->WriteInt( numPVSAreas );
-	for( i = 0; i < MAX_PVS_AREAS; i++ ) {
-		savefile->WriteInt( PVSAreas[ i ] );
+	for ( i = 0; i < MAX_PVS_AREAS; i++ ) {
+		savefile->WriteInt( PVSAreas[i] );
 	}
 
 	if ( !signals ) {
 		savefile->WriteBool( false );
 	} else {
 		savefile->WriteBool( true );
-		for( i = 0; i < NUM_SIGNALS; i++ ) {
-			savefile->WriteInt( signals->signal[ i ].Num() );
-			for( j = 0; j < signals->signal[ i ].Num(); j++ ) {
-				savefile->WriteInt( signals->signal[ i ][ j ].threadnum );
-				savefile->WriteString( signals->signal[ i ][ j ].function->Name() );
+		for ( i = 0; i < NUM_SIGNALS; i++ ) {
+			savefile->WriteInt( signals->signal[i].Num() );
+			for ( j = 0; j < signals->signal[i].Num(); j++ ) {
+				savefile->WriteInt( signals->signal[i][j].threadnum );
+				savefile->WriteString( signals->signal[i][j].function->Name() );
 			}
 		}
 	}
@@ -743,9 +766,9 @@ idEntity::Restore
 ================
 */
 void idEntity::Restore( idRestoreGame *savefile ) {
-	int			i, j;
-	int			num;
-	idStr		funcname;
+	int   i, j;
+	int   num;
+	idStr funcname;
 
 	savefile->ReadInt( entityNumber );
 	savefile->ReadInt( entityDefNumber );
@@ -772,20 +795,20 @@ void idEntity::Restore( idRestoreGame *savefile ) {
 	targets.Clear();
 	savefile->ReadInt( num );
 	targets.SetNum( num );
-	for( i = 0; i < num; i++ ) {
-		targets[ i ].Restore( savefile );
+	for ( i = 0; i < num; i++ ) {
+		targets[i].Restore( savefile );
 	}
 
 	savefile->Read( &fl, sizeof( fl ) );
 	LittleBitField( &fl, sizeof( fl ) );
-	
+
 #ifdef _D3XP
 	savefile->ReadInt( timeGroup );
 	savefile->ReadBool( noGrab );
 	savefile->ReadRenderEntity( xrayEntity );
 	savefile->ReadInt( xrayEntityHandle );
 	if ( xrayEntityHandle != -1 ) {
-		xrayEntityHandle =  gameRenderWorld->AddEntityDef( &xrayEntity );
+		xrayEntityHandle = gameRenderWorld->AddEntityDef( &xrayEntity );
 	}
 	savefile->ReadSkin( xraySkin );
 #endif
@@ -804,23 +827,25 @@ void idEntity::Restore( idRestoreGame *savefile ) {
 	RestorePhysics( &defaultPhysicsObj );
 
 	savefile->ReadInt( numPVSAreas );
-	for( i = 0; i < MAX_PVS_AREAS; i++ ) {
-		savefile->ReadInt( PVSAreas[ i ] );
+	for ( i = 0; i < MAX_PVS_AREAS; i++ ) {
+		savefile->ReadInt( PVSAreas[i] );
 	}
 
 	bool readsignals;
 	savefile->ReadBool( readsignals );
 	if ( readsignals ) {
 		signals = new signalList_t;
-		for( i = 0; i < NUM_SIGNALS; i++ ) {
+		for ( i = 0; i < NUM_SIGNALS; i++ ) {
 			savefile->ReadInt( num );
-			signals->signal[ i ].SetNum( num );
-			for( j = 0; j < num; j++ ) {
-				savefile->ReadInt( signals->signal[ i ][ j ].threadnum );
+			signals->signal[i].SetNum( num );
+			for ( j = 0; j < num; j++ ) {
+				savefile->ReadInt( signals->signal[i][j].threadnum );
 				savefile->ReadString( funcname );
-				signals->signal[ i ][ j ].function = gameLocal.program.FindFunction( funcname );
-				if ( !signals->signal[ i ][ j ].function ) {
-					savefile->Error( "Function '%s' not found", funcname.c_str() );
+				signals->signal[i][j].function =
+					gameLocal.program.FindFunction( funcname );
+				if ( !signals->signal[i][j].function ) {
+					savefile->Error(
+						"Function '%s' not found", funcname.c_str() );
 				}
 			}
 		}
@@ -839,11 +864,12 @@ void idEntity::Restore( idRestoreGame *savefile ) {
 idEntity::GetEntityDefName
 ================
 */
-const char * idEntity::GetEntityDefName( void ) const {
+const char *idEntity::GetEntityDefName( void ) const {
 	if ( entityDefNumber < 0 ) {
 		return "*unknown*";
 	}
-	return declManager->DeclByIndex( DECL_ENTITYDEF, entityDefNumber, false )->GetName();
+	return declManager->DeclByIndex( DECL_ENTITYDEF, entityDefNumber, false )
+		->GetName();
 }
 
 /*
@@ -860,7 +886,9 @@ void idEntity::SetName( const char *newname ) {
 	name = newname;
 	if ( name.Length() ) {
 		if ( ( name == "NULL" ) || ( name == "null_entity" ) ) {
-			gameLocal.Error( "Cannot name entity '%s'.  '%s' is reserved for script.", name.c_str(), name.c_str() );
+			gameLocal.Error(
+				"Cannot name entity '%s'.  '%s' is reserved for script.",
+				name.c_str(), name.c_str() );
 		}
 		gameLocal.AddEntityToHash( name.c_str(), this );
 		gameLocal.program.SetEntity( name, this );
@@ -872,15 +900,14 @@ void idEntity::SetName( const char *newname ) {
 idEntity::GetName
 ================
 */
-const char * idEntity::GetName( void ) const {
+const char *idEntity::GetName( void ) const {
 	return name.c_str();
 }
 
-
 /***********************************************************************
 
-	Thinking
-	
+    Thinking
+
 ***********************************************************************/
 
 /*
@@ -902,7 +929,6 @@ off from the player can skip all of their work
 ================
 */
 bool idEntity::DoDormantTests( void ) {
-
 	if ( fl.neverDormant ) {
 		return false;
 	}
@@ -919,16 +945,19 @@ bool idEntity::DoDormantTests( void ) {
 		return true;
 	} else {
 		// the monster area is topologically connected to a player, but if
-		// the monster hasn't been woken up before, do the more precise PVS check
+		// the monster hasn't been woken up before, do the more precise PVS
+		// check
 		if ( !fl.hasAwakened ) {
 			if ( !gameLocal.InPlayerPVS( this ) ) {
-				return true;		// stay dormant
+				return true; // stay dormant
 			}
 		}
 
 		// wake up
 		dormantStart = 0;
-		fl.hasAwakened = true;		// only go dormant when area closed off now, not just out of PVS
+
+		// only go dormant when area closed off now, not just out of PVS
+		fl.hasAwakened = true;
 		return false;
 	}
 
@@ -945,7 +974,7 @@ off from the player can skip all of their work
 */
 bool idEntity::CheckDormant( void ) {
 	bool dormant;
-	
+
 	dormant = DoDormantTests();
 	if ( dormant && !fl.isDormant ) {
 		fl.isDormant = true;
@@ -965,8 +994,7 @@ idEntity::DormantBegin
 called when entity becomes dormant
 ================
 */
-void idEntity::DormantBegin( void ) {
-}
+void idEntity::DormantBegin( void ) {}
 
 /*
 ================
@@ -975,8 +1003,7 @@ idEntity::DormantEnd
 called when entity wakes from being dormant
 ================
 */
-void idEntity::DormantEnd( void ) {
-}
+void idEntity::DormantEnd( void ) {}
 
 /*
 ================
@@ -999,7 +1026,8 @@ void idEntity::BecomeActive( int flags ) {
 			teamMaster->BecomeActive( TH_PHYSICS );
 		} else if ( !( thinkFlags & TH_PHYSICS ) ) {
 			// if this is a pusher
-			if ( physics->IsType( idPhysics_Parametric::Type ) || physics->IsType( idPhysics_Actor::Type ) ) {
+			if ( physics->IsType( idPhysics_Parametric::Type )
+				|| physics->IsType( idPhysics_Actor::Type ) ) {
 				gameLocal.sortPushers = true;
 			}
 		}
@@ -1011,7 +1039,8 @@ void idEntity::BecomeActive( int flags ) {
 		if ( !IsActive() ) {
 			activeNode.AddToEnd( gameLocal.activeEntities );
 		} else if ( !oldFlags ) {
-			// we became inactive this frame, so we have to decrease the count of entities to deactivate
+			// we became inactive this frame, so we have to decrease the count
+			// of entities to deactivate
 			gameLocal.numEntitiesToDeactivate--;
 		}
 	}
@@ -1024,10 +1053,14 @@ idEntity::BecomeInactive
 */
 void idEntity::BecomeInactive( int flags ) {
 	if ( ( flags & TH_PHYSICS ) ) {
-		// may only disable physics on a team master if no team members are running physics or bound to a joints
+		// may only disable physics on a team master if no team members are
+		// running physics or bound to a joints
 		if ( teamMaster == this ) {
-			for ( idEntity *ent = teamMaster->teamChain; ent; ent = ent->teamChain ) {
-				if ( ( ent->thinkFlags & TH_PHYSICS ) || ( ( ent->bindMaster == this ) && ( ent->bindJoint != INVALID_JOINT ) ) ) {
+			for ( idEntity *ent = teamMaster->teamChain; ent;
+				ent = ent->teamChain ) {
+				if ( ( ent->thinkFlags & TH_PHYSICS )
+					|| ( ( ent->bindMaster == this )
+						&& ( ent->bindJoint != INVALID_JOINT ) ) ) {
 					flags &= ~TH_PHYSICS;
 					break;
 				}
@@ -1055,8 +1088,8 @@ void idEntity::BecomeInactive( int flags ) {
 
 /***********************************************************************
 
-	Visuals
-	
+    Visuals
+
 ***********************************************************************/
 
 /*
@@ -1070,7 +1103,7 @@ void idEntity::SetShaderParm( int parmnum, float value ) {
 		return;
 	}
 
-	renderEntity.shaderParms[ parmnum ] = value;
+	renderEntity.shaderParms[parmnum] = value;
 	UpdateVisuals();
 }
 
@@ -1080,9 +1113,9 @@ idEntity::SetColor
 ================
 */
 void idEntity::SetColor( float red, float green, float blue ) {
-	renderEntity.shaderParms[ SHADERPARM_RED ]		= red;
-	renderEntity.shaderParms[ SHADERPARM_GREEN ]	= green;
-	renderEntity.shaderParms[ SHADERPARM_BLUE ]		= blue;
+	renderEntity.shaderParms[SHADERPARM_RED] = red;
+	renderEntity.shaderParms[SHADERPARM_GREEN] = green;
+	renderEntity.shaderParms[SHADERPARM_BLUE] = blue;
 	UpdateVisuals();
 }
 
@@ -1092,7 +1125,7 @@ idEntity::SetColor
 ================
 */
 void idEntity::SetColor( const idVec3 &color ) {
-	SetColor( color[ 0 ], color[ 1 ], color[ 2 ] );
+	SetColor( color[0], color[1], color[2] );
 	UpdateVisuals();
 }
 
@@ -1102,9 +1135,9 @@ idEntity::GetColor
 ================
 */
 void idEntity::GetColor( idVec3 &out ) const {
-	out[ 0 ] = renderEntity.shaderParms[ SHADERPARM_RED ];
-	out[ 1 ] = renderEntity.shaderParms[ SHADERPARM_GREEN ];
-	out[ 2 ] = renderEntity.shaderParms[ SHADERPARM_BLUE ];
+	out[0] = renderEntity.shaderParms[SHADERPARM_RED];
+	out[1] = renderEntity.shaderParms[SHADERPARM_GREEN];
+	out[2] = renderEntity.shaderParms[SHADERPARM_BLUE];
 }
 
 /*
@@ -1113,10 +1146,10 @@ idEntity::SetColor
 ================
 */
 void idEntity::SetColor( const idVec4 &color ) {
-	renderEntity.shaderParms[ SHADERPARM_RED ]		= color[ 0 ];
-	renderEntity.shaderParms[ SHADERPARM_GREEN ]	= color[ 1 ];
-	renderEntity.shaderParms[ SHADERPARM_BLUE ]		= color[ 2 ];
-	renderEntity.shaderParms[ SHADERPARM_ALPHA ]	= color[ 3 ];
+	renderEntity.shaderParms[SHADERPARM_RED] = color[0];
+	renderEntity.shaderParms[SHADERPARM_GREEN] = color[1];
+	renderEntity.shaderParms[SHADERPARM_BLUE] = color[2];
+	renderEntity.shaderParms[SHADERPARM_ALPHA] = color[3];
 	UpdateVisuals();
 }
 
@@ -1126,10 +1159,10 @@ idEntity::GetColor
 ================
 */
 void idEntity::GetColor( idVec4 &out ) const {
-	out[ 0 ] = renderEntity.shaderParms[ SHADERPARM_RED ];
-	out[ 1 ] = renderEntity.shaderParms[ SHADERPARM_GREEN ];
-	out[ 2 ] = renderEntity.shaderParms[ SHADERPARM_BLUE ];
-	out[ 3 ] = renderEntity.shaderParms[ SHADERPARM_ALPHA ];
+	out[0] = renderEntity.shaderParms[SHADERPARM_RED];
+	out[1] = renderEntity.shaderParms[SHADERPARM_GREEN];
+	out[2] = renderEntity.shaderParms[SHADERPARM_BLUE];
+	out[3] = renderEntity.shaderParms[SHADERPARM_ALPHA];
 }
 
 /*
@@ -1206,8 +1239,7 @@ void idEntity::FreeModelDef( void ) {
 idEntity::FreeLightDef
 ================
 */
-void idEntity::FreeLightDef( void ) {
-}
+void idEntity::FreeLightDef( void ) {}
 
 /*
 ================
@@ -1254,7 +1286,8 @@ void idEntity::UpdateModelTransform( void ) {
 
 	if ( GetPhysicsToVisualTransform( origin, axis ) ) {
 		renderEntity.axis = axis * GetPhysics()->GetAxis();
-		renderEntity.origin = GetPhysics()->GetOrigin() + origin * renderEntity.axis;
+		renderEntity.origin =
+			GetPhysics()->GetOrigin() + origin * renderEntity.axis;
 	} else {
 		renderEntity.axis = GetPhysics()->GetAxis();
 		renderEntity.origin = GetPhysics()->GetOrigin();
@@ -1280,7 +1313,8 @@ void idEntity::UpdateModel( void ) {
 		renderEntity.callback = idEntity::ModelCallback;
 	}
 
-	// set to invalid number to force an update the next time the PVS areas are retrieved
+	// set to invalid number to force an update the next time the PVS areas are
+	// retrieved
 	ClearPVSAreas();
 
 	// ensure that we call Present this frame
@@ -1318,29 +1352,39 @@ idEntity::UpdatePVSAreas
 ================
 */
 void idEntity::UpdatePVSAreas( void ) {
-	int localNumPVSAreas, localPVSAreas[32];
+	int      localNumPVSAreas, localPVSAreas[32];
 	idBounds modelAbsBounds;
-	int i;
+	int      i;
 
-	modelAbsBounds.FromTransformedBounds( renderEntity.bounds, renderEntity.origin, renderEntity.axis );
-	localNumPVSAreas = gameLocal.pvs.GetPVSAreas( modelAbsBounds, localPVSAreas, sizeof( localPVSAreas ) / sizeof( localPVSAreas[0] ) );
+	modelAbsBounds.FromTransformedBounds(
+		renderEntity.bounds, renderEntity.origin, renderEntity.axis );
+	localNumPVSAreas = gameLocal.pvs.GetPVSAreas( modelAbsBounds, localPVSAreas,
+		sizeof( localPVSAreas ) / sizeof( localPVSAreas[0] ) );
 
-	// FIXME: some particle systems may have huge bounds and end up in many PVS areas
-	// the first MAX_PVS_AREAS may not be visible to a network client and as a result the particle system may not show up when it should
+	// FIXME: some particle systems may have huge bounds and end up in many PVS
+	// areas the first MAX_PVS_AREAS may not be visible to a network client and
+	// as a result the particle system may not show up when it should
 	if ( localNumPVSAreas > MAX_PVS_AREAS ) {
 #ifdef _D3XP
-		localNumPVSAreas = gameLocal.pvs.GetPVSAreas( idBounds( renderEntity.origin ).Expand( 64.0f ), localPVSAreas, sizeof( localPVSAreas ) / sizeof( localPVSAreas[0] ) );
+		localNumPVSAreas = gameLocal.pvs.GetPVSAreas(
+			idBounds( renderEntity.origin ).Expand( 64.0f ), localPVSAreas,
+			sizeof( localPVSAreas ) / sizeof( localPVSAreas[0] ) );
 #else
-		localNumPVSAreas = gameLocal.pvs.GetPVSAreas( idBounds( modelAbsBounds.GetCenter() ).Expand( 64.0f ), localPVSAreas, sizeof( localPVSAreas ) / sizeof( localPVSAreas[0] ) );
+		localNumPVSAreas = gameLocal.pvs.GetPVSAreas(
+			idBounds( modelAbsBounds.GetCenter() ).Expand( 64.0f ),
+			localPVSAreas,
+			sizeof( localPVSAreas ) / sizeof( localPVSAreas[0] ) );
 #endif
 	}
 
-	for ( numPVSAreas = 0; numPVSAreas < MAX_PVS_AREAS && numPVSAreas < localNumPVSAreas; numPVSAreas++ ) {
+	for ( numPVSAreas = 0;
+		numPVSAreas < MAX_PVS_AREAS && numPVSAreas < localNumPVSAreas;
+		numPVSAreas++ ) {
 		PVSAreas[numPVSAreas] = localPVSAreas[numPVSAreas];
 	}
 
-	for( i = numPVSAreas; i < MAX_PVS_AREAS; i++ ) {
-		PVSAreas[ i ] = 0;
+	for ( i = numPVSAreas; i < MAX_PVS_AREAS; i++ ) {
+		PVSAreas[i] = 0;
 	}
 }
 
@@ -1352,10 +1396,11 @@ idEntity::UpdatePVSAreas
 void idEntity::UpdatePVSAreas( const idVec3 &pos ) {
 	int i;
 
-	numPVSAreas = gameLocal.pvs.GetPVSAreas( idBounds( pos ), PVSAreas, MAX_PVS_AREAS );
+	numPVSAreas =
+		gameLocal.pvs.GetPVSAreas( idBounds( pos ), PVSAreas, MAX_PVS_AREAS );
 	i = numPVSAreas;
 	while ( i < MAX_PVS_AREAS ) {
-		PVSAreas[ i++ ] = 0;
+		PVSAreas[i++] = 0;
 	}
 }
 
@@ -1396,7 +1441,8 @@ void idEntity::ClearPVSAreas( void ) {
 ================
 idEntity::PhysicsTeamInPVS
 
-  FIXME: for networking also return true if any of the entity shadows is in the PVS
+  FIXME: for networking also return true if any of the entity shadows is in the
+  PVS
 ================
 */
 bool idEntity::PhysicsTeamInPVS( pvsHandle_t pvsHandle ) {
@@ -1404,12 +1450,14 @@ bool idEntity::PhysicsTeamInPVS( pvsHandle_t pvsHandle ) {
 
 	if ( teamMaster ) {
 		for ( part = teamMaster; part; part = part->teamChain ) {
-			if ( gameLocal.pvs.InCurrentPVS( pvsHandle, part->GetPVSAreas(), part->GetNumPVSAreas() ) ) {
+			if ( gameLocal.pvs.InCurrentPVS( pvsHandle, part->GetPVSAreas(),
+					 part->GetNumPVSAreas() ) ) {
 				return true;
 			}
 		}
 	} else {
-		return gameLocal.pvs.InCurrentPVS( pvsHandle, GetPVSAreas(), GetNumPVSAreas() );
+		return gameLocal.pvs.InCurrentPVS(
+			pvsHandle, GetPVSAreas(), GetNumPVSAreas() );
 	}
 	return false;
 }
@@ -1419,10 +1467,11 @@ bool idEntity::PhysicsTeamInPVS( pvsHandle_t pvsHandle ) {
 idEntity::ProjectOverlay
 ==============
 */
-void idEntity::ProjectOverlay( const idVec3 &origin, const idVec3 &dir, float size, const char *material ) {
-	float s, c;
-	idMat3 axis, axistemp;
-	idVec3 localOrigin, localAxis[2];
+void idEntity::ProjectOverlay( const idVec3 &origin, const idVec3 &dir,
+	float size, const char *material ) {
+	float   s, c;
+	idMat3  axis, axistemp;
+	idVec3  localOrigin, localAxis[2];
 	idPlane localPlane[2];
 
 	// make sure the entity has a valid model handle
@@ -1439,10 +1488,11 @@ void idEntity::ProjectOverlay( const idVec3 &origin, const idVec3 &dir, float si
 
 	axis[2] = -dir;
 	axis[2].NormalVectors( axistemp[0], axistemp[1] );
-	axis[0] = axistemp[ 0 ] * c + axistemp[ 1 ] * -s;
-	axis[1] = axistemp[ 0 ] * -s + axistemp[ 1 ] * -c;
+	axis[0] = axistemp[0] * c + axistemp[1] * -s;
+	axis[1] = axistemp[0] * -s + axistemp[1] * -c;
 
-	renderEntity.axis.ProjectVector( origin - renderEntity.origin, localOrigin );
+	renderEntity.axis.ProjectVector(
+		origin - renderEntity.origin, localOrigin );
 	renderEntity.axis.ProjectVector( axis[0], localAxis[0] );
 	renderEntity.axis.ProjectVector( axis[1], localAxis[1] );
 
@@ -1469,11 +1519,11 @@ void idEntity::ProjectOverlay( const idVec3 &origin, const idVec3 &dir, float si
 ================
 idEntity::Present
 
-Present is called to allow entities to generate refEntities, lights, etc for the renderer.
+Present is called to allow entities to generate refEntities, lights, etc for the
+renderer.
 ================
 */
 void idEntity::Present( void ) {
-
 	if ( !gameLocal.isNewFrame ) {
 		return;
 	}
@@ -1525,7 +1575,8 @@ int idEntity::GetModelDefHandle( void ) {
 idEntity::UpdateRenderEntity
 ================
 */
-bool idEntity::UpdateRenderEntity( renderEntity_s *renderEntity, const renderView_t *renderView ) {
+bool idEntity::UpdateRenderEntity(
+	renderEntity_s *renderEntity, const renderView_t *renderView ) {
 	if ( gameLocal.inCinematic && gameLocal.skipCinematic ) {
 		return false;
 	}
@@ -1546,15 +1597,17 @@ bool idEntity::UpdateRenderEntity( renderEntity_s *renderEntity, const renderVie
 ================
 idEntity::ModelCallback
 
-	NOTE: may not change the game state whatsoever!
+    NOTE: may not change the game state whatsoever!
 ================
 */
-bool idEntity::ModelCallback( renderEntity_s *renderEntity, const renderView_t *renderView ) {
+bool idEntity::ModelCallback(
+	renderEntity_s *renderEntity, const renderView_t *renderView ) {
 	idEntity *ent;
 
-	ent = gameLocal.entities[ renderEntity->entityNum ];
+	ent = gameLocal.entities[renderEntity->entityNum];
 	if ( !ent ) {
-		gameLocal.Error( "idEntity::ModelCallback: callback with NULL game entity" );
+		gameLocal.Error(
+			"idEntity::ModelCallback: callback with NULL game entity" );
 	}
 
 	return ent->UpdateRenderEntity( renderEntity, renderView );
@@ -1590,8 +1643,8 @@ renderView_t *idEntity::GetRenderView( void ) {
 	renderView->viewaxis = GetPhysics()->GetAxis();
 
 	// copy global shader parms
-	for( int i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
-		renderView->shaderParms[ i ] = gameLocal.globalShaderParms[ i ];
+	for ( int i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ ) {
+		renderView->shaderParms[i] = gameLocal.globalShaderParms[i];
 	}
 
 	renderView->globalMaterial = gameLocal.GetGlobalMaterial();
@@ -1604,7 +1657,7 @@ renderView_t *idEntity::GetRenderView( void ) {
 /***********************************************************************
 
   Sound
-	
+
 ***********************************************************************/
 
 /*
@@ -1623,16 +1676,18 @@ bool idEntity::CanPlayChatterSounds( void ) const {
 idEntity::StartSound
 ================
 */
-bool idEntity::StartSound( const char *soundName, const s_channelType channel, int soundShaderFlags, bool broadcast, int *length ) {
+bool idEntity::StartSound( const char *soundName, const s_channelType channel,
+	int soundShaderFlags, bool broadcast, int *length ) {
 	const idSoundShader *shader;
-	const char *sound;
+	const char          *sound;
 
 	if ( length ) {
 		*length = 0;
 	}
 
 	// we should ALWAYS be playing sounds from the def.
-	// hardcoded sounds MUST be avoided at all times because they won't get precached.
+	// hardcoded sounds MUST be avoided at all times because they won't get
+	// precached.
 	assert( idStr::Icmpn( soundName, "snd_", 4 ) == 0 );
 
 	if ( !spawnArgs.GetString( soundName, "", &sound ) ) {
@@ -1649,7 +1704,8 @@ bool idEntity::StartSound( const char *soundName, const s_channelType channel, i
 	}
 
 	shader = declManager->FindSound( sound );
-	return StartSoundShader( shader, channel, soundShaderFlags, broadcast, length );
+	return StartSoundShader(
+		shader, channel, soundShaderFlags, broadcast, length );
 }
 
 /*
@@ -1657,9 +1713,11 @@ bool idEntity::StartSound( const char *soundName, const s_channelType channel, i
 idEntity::StartSoundShader
 ================
 */
-bool idEntity::StartSoundShader( const idSoundShader *shader, const s_channelType channel, int soundShaderFlags, bool broadcast, int *length ) {
+bool idEntity::StartSoundShader( const idSoundShader *shader,
+	const s_channelType channel, int soundShaderFlags, bool broadcast,
+	int *length ) {
 	float diversity;
-	int len;
+	int   len;
 
 	if ( length ) {
 		*length = 0;
@@ -1674,12 +1732,13 @@ bool idEntity::StartSoundShader( const idSoundShader *shader, const s_channelTyp
 	}
 
 	if ( gameLocal.isServer && broadcast ) {
-		idBitMsg	msg;
-		byte		msgBuf[MAX_EVENT_PARAM_SIZE];
+		idBitMsg msg;
+		byte     msgBuf[MAX_EVENT_PARAM_SIZE];
 
 		msg.Init( msgBuf, sizeof( msgBuf ) );
 		msg.BeginWriting();
-		msg.WriteLong( gameLocal.ServerRemapDecl( -1, DECL_SOUND, shader->Index() ) );
+		msg.WriteLong(
+			gameLocal.ServerRemapDecl( -1, DECL_SOUND, shader->Index() ) );
 		msg.WriteByte( channel );
 		ServerSendEvent( EVENT_STARTSOUNDSHADER, &msg, false, -1 );
 	}
@@ -1698,7 +1757,8 @@ bool idEntity::StartSoundShader( const idSoundShader *shader, const s_channelTyp
 
 	UpdateSound();
 
-	len = refSound.referenceSound->StartSound( shader, channel, diversity, soundShaderFlags, !GetTimeGroup() );
+	len = refSound.referenceSound->StartSound(
+		shader, channel, diversity, soundShaderFlags, !GetTimeGroup() );
 	if ( length ) {
 		*length = len;
 	}
@@ -1720,8 +1780,8 @@ void idEntity::StopSound( const s_channelType channel, bool broadcast ) {
 	}
 
 	if ( gameLocal.isServer && broadcast ) {
-		idBitMsg	msg;
-		byte		msgBuf[MAX_EVENT_PARAM_SIZE];
+		idBitMsg msg;
+		byte     msgBuf[MAX_EVENT_PARAM_SIZE];
 
 		msg.Init( msgBuf, sizeof( msgBuf ) );
 		msg.BeginWriting();
@@ -1761,7 +1821,8 @@ void idEntity::UpdateSound( void ) {
 			refSound.origin = GetPhysics()->GetOrigin();
 		}
 
-		refSound.referenceSound->UpdateEmitter( refSound.origin, refSound.listenerId, &refSound.parms );
+		refSound.referenceSound->UpdateEmitter(
+			refSound.origin, refSound.listenerId, &refSound.parms );
 	}
 }
 
@@ -1798,7 +1859,7 @@ void idEntity::FreeSoundEmitter( bool immediate ) {
 /***********************************************************************
 
   entity binding
-	
+
 ***********************************************************************/
 
 /*
@@ -1806,32 +1867,28 @@ void idEntity::FreeSoundEmitter( bool immediate ) {
 idEntity::PreBind
 ================
 */
-void idEntity::PreBind( void ) {
-}
+void idEntity::PreBind( void ) {}
 
 /*
 ================
 idEntity::PostBind
 ================
 */
-void idEntity::PostBind( void ) {
-}
+void idEntity::PostBind( void ) {}
 
 /*
 ================
 idEntity::PreUnbind
 ================
 */
-void idEntity::PreUnbind( void ) {
-}
+void idEntity::PreUnbind( void ) {}
 
 /*
 ================
 idEntity::PostUnbind
 ================
 */
-void idEntity::PostUnbind( void ) {
-}
+void idEntity::PostUnbind( void ) {}
 
 /*
 ================
@@ -1839,7 +1896,6 @@ idEntity::InitBind
 ================
 */
 bool idEntity::InitBind( idEntity *master ) {
-
 	if ( master == this ) {
 		gameLocal.Error( "Tried to bind an object to itself." );
 		return false;
@@ -1855,7 +1911,7 @@ bool idEntity::InitBind( idEntity *master ) {
 
 	// add any bind constraints to an articulated figure
 	if ( master && IsType( idAFEntity_Base::Type ) ) {
-		static_cast<idAFEntity_Base *>(this)->AddBindConstraints();
+		static_cast<idAFEntity_Base *>( this )->AddBindConstraints();
 	}
 
 	if ( !master || master == gameLocal.world ) {
@@ -1872,7 +1928,6 @@ idEntity::FinishBind
 ================
 */
 void idEntity::FinishBind( void ) {
-
 	// set the master on the physics object
 	physics->SetMaster( bindMaster, fl.bindOrientated );
 
@@ -1898,7 +1953,6 @@ idEntity::Bind
 ================
 */
 void idEntity::Bind( idEntity *master, bool orientated ) {
-
 	if ( !InitBind( master ) ) {
 		return;
 	}
@@ -1912,7 +1966,7 @@ void idEntity::Bind( idEntity *master, bool orientated ) {
 
 	FinishBind();
 
-	PostBind( );
+	PostBind();
 }
 
 /*
@@ -1922,9 +1976,10 @@ idEntity::BindToJoint
   bind relative to a joint of the md5 model used by the master
 ================
 */
-void idEntity::BindToJoint( idEntity *master, const char *jointname, bool orientated ) {
-	jointHandle_t	jointnum;
-	idAnimator		*masterAnimator;
+void idEntity::BindToJoint(
+	idEntity *master, const char *jointname, bool orientated ) {
+	jointHandle_t jointnum;
+	idAnimator   *masterAnimator;
 
 	if ( !InitBind( master ) ) {
 		return;
@@ -1932,13 +1987,17 @@ void idEntity::BindToJoint( idEntity *master, const char *jointname, bool orient
 
 	masterAnimator = master->GetAnimator();
 	if ( !masterAnimator ) {
-		gameLocal.Warning( "idEntity::BindToJoint: entity '%s' cannot support skeletal models.", master->GetName() );
+		gameLocal.Warning( "idEntity::BindToJoint: entity '%s' cannot support "
+						   "skeletal models.",
+			master->GetName() );
 		return;
 	}
 
 	jointnum = masterAnimator->GetJointHandle( jointname );
 	if ( jointnum == INVALID_JOINT ) {
-		gameLocal.Warning( "idEntity::BindToJoint: joint '%s' not found on entity '%s'.", jointname, master->GetName() );
+		gameLocal.Warning(
+			"idEntity::BindToJoint: joint '%s' not found on entity '%s'.",
+			jointname, master->GetName() );
 	}
 
 	PreBind();
@@ -1960,8 +2019,8 @@ idEntity::BindToJoint
   bind relative to a joint of the md5 model used by the master
 ================
 */
-void idEntity::BindToJoint( idEntity *master, jointHandle_t jointnum, bool orientated ) {
-
+void idEntity::BindToJoint(
+	idEntity *master, jointHandle_t jointnum, bool orientated ) {
 	if ( !InitBind( master ) ) {
 		return;
 	}
@@ -1986,13 +2045,13 @@ idEntity::BindToBody
 ================
 */
 void idEntity::BindToBody( idEntity *master, int bodyId, bool orientated ) {
-
 	if ( !InitBind( master ) ) {
 		return;
 	}
 
 	if ( bodyId < 0 ) {
-		gameLocal.Warning( "idEntity::BindToBody: body '%d' not found.", bodyId );
+		gameLocal.Warning(
+			"idEntity::BindToBody: body '%d' not found.", bodyId );
 	}
 
 	PreBind();
@@ -2013,14 +2072,14 @@ idEntity::Unbind
 ================
 */
 void idEntity::Unbind( void ) {
-	idEntity *	prev;
-	idEntity *	next;
-	idEntity *	last;
-	idEntity *	ent;
+	idEntity *prev;
+	idEntity *next;
+	idEntity *last;
+	idEntity *ent;
 
 	// remove any bind constraints from an articulated figure
 	if ( IsType( idAFEntity_Base::Type ) ) {
-		static_cast<idAFEntity_Base *>(this)->RemoveBindConstraints();
+		static_cast<idAFEntity_Base *>( this )->RemoveBindConstraints();
 	}
 
 	if ( !bindMaster ) {
@@ -2043,16 +2102,18 @@ void idEntity::Unbind( void ) {
 	// and any entities that are bound to me from the old team.
 	// Find the node previous to me in the team
 	prev = teamMaster;
-	for( ent = teamMaster->teamChain; ent && ( ent != this ); ent = ent->teamChain ) {
+	for ( ent = teamMaster->teamChain; ent && ( ent != this );
+		ent = ent->teamChain ) {
 		prev = ent;
 	}
 
-	assert( ent == this ); // If ent is not pointing to this, then something is very wrong.
+	// If ent is not pointing to this, then something is very wrong.
+	assert( ent == this );
 
 	// Find the last node in my team that is bound to me.
 	// Also find the first node not bound to me, if one exists.
 	last = this;
-	for( next = teamChain; next != NULL; next = next->teamChain ) {
+	for ( next = teamChain; next != NULL; next = next->teamChain ) {
 		if ( !next->IsBoundTo( this ) ) {
 			break;
 		}
@@ -2073,9 +2134,9 @@ void idEntity::Unbind( void ) {
 			prev->teamMaster = NULL;
 		}
 	} else if ( next ) {
-		// If we were the teamMaster, then the nodes that were not bound to me are now
-		// a disconnected chain.  Make them into their own team.
-		for( ent = next; ent->teamChain != NULL; ent = ent->teamChain ) {
+		// If we were the teamMaster, then the nodes that were not bound to me
+		// are now a disconnected chain.  Make them into their own team.
+		for ( ent = next; ent->teamChain != NULL; ent = ent->teamChain ) {
 			ent->teamMaster = next;
 		}
 		next->teamMaster = next;
@@ -2106,7 +2167,7 @@ void idEntity::RemoveBinds( void ) {
 	idEntity *ent;
 	idEntity *next;
 
-	for( ent = teamChain; ent != NULL; ent = next ) {
+	for ( ent = teamChain; ent != NULL; ent = next ) {
 		next = ent->teamChain;
 		if ( ent->bindMaster == this ) {
 			ent->Unbind();
@@ -2218,14 +2279,14 @@ convert coordinates.
 ================
 */
 idVec3 idEntity::GetLocalVector( const idVec3 &vec ) const {
-	idVec3	pos;
+	idVec3 pos;
 
 	if ( !bindMaster ) {
 		return vec;
 	}
 
-	idVec3	masterOrigin;
-	idMat3	masterAxis;
+	idVec3 masterOrigin;
+	idMat3 masterAxis;
 
 	GetMasterPosition( masterOrigin, masterAxis );
 	masterAxis.ProjectVector( vec, pos );
@@ -2242,14 +2303,14 @@ object's local coordinates.
 ================
 */
 idVec3 idEntity::GetLocalCoordinates( const idVec3 &vec ) const {
-	idVec3	pos;
+	idVec3 pos;
 
 	if ( !bindMaster ) {
 		return vec;
 	}
 
-	idVec3	masterOrigin;
-	idMat3	masterAxis;
+	idVec3 masterOrigin;
+	idMat3 masterAxis;
 
 	GetMasterPosition( masterOrigin, masterAxis );
 	masterAxis.ProjectVector( vec - masterOrigin, pos );
@@ -2269,14 +2330,14 @@ convert coordinates.
 ================
 */
 idVec3 idEntity::GetWorldVector( const idVec3 &vec ) const {
-	idVec3	pos;
+	idVec3 pos;
 
 	if ( !bindMaster ) {
 		return vec;
 	}
 
-	idVec3	masterOrigin;
-	idMat3	masterAxis;
+	idVec3 masterOrigin;
+	idMat3 masterAxis;
 
 	GetMasterPosition( masterOrigin, masterAxis );
 	masterAxis.UnprojectVector( vec, pos );
@@ -2293,14 +2354,14 @@ it into world coordinates.
 ================
 */
 idVec3 idEntity::GetWorldCoordinates( const idVec3 &vec ) const {
-	idVec3	pos;
+	idVec3 pos;
 
 	if ( !bindMaster ) {
 		return vec;
 	}
 
-	idVec3	masterOrigin;
-	idMat3	masterAxis;
+	idVec3 masterOrigin;
+	idMat3 masterAxis;
 
 	GetMasterPosition( masterOrigin, masterAxis );
 	masterAxis.UnprojectVector( vec, pos );
@@ -2314,10 +2375,11 @@ idVec3 idEntity::GetWorldCoordinates( const idVec3 &vec ) const {
 idEntity::GetMasterPosition
 ================
 */
-bool idEntity::GetMasterPosition( idVec3 &masterOrigin, idMat3 &masterAxis ) const {
-	idVec3		localOrigin;
-	idMat3		localAxis;
-	idAnimator	*masterAnimator;
+bool idEntity::GetMasterPosition(
+	idVec3 &masterOrigin, idMat3 &masterAxis ) const {
+	idVec3      localOrigin;
+	idMat3      localAxis;
+	idAnimator *masterAnimator;
 
 	if ( bindMaster ) {
 		// if bound to a joint of an animated model
@@ -2328,9 +2390,11 @@ bool idEntity::GetMasterPosition( idVec3 &masterOrigin, idMat3 &masterAxis ) con
 				masterAxis = mat3_identity;
 				return false;
 			} else {
-				masterAnimator->GetJointTransform( bindJoint, gameLocal.time, masterOrigin, masterAxis );
+				masterAnimator->GetJointTransform(
+					bindJoint, gameLocal.time, masterOrigin, masterAxis );
 				masterAxis *= bindMaster->renderEntity.axis;
-				masterOrigin = bindMaster->renderEntity.origin + masterOrigin * bindMaster->renderEntity.axis;
+				masterOrigin = bindMaster->renderEntity.origin
+					+ masterOrigin * bindMaster->renderEntity.axis;
 			}
 		} else if ( bindBody >= 0 && bindMaster->GetPhysics() ) {
 			masterOrigin = bindMaster->GetPhysics()->GetOrigin( bindBody );
@@ -2352,8 +2416,8 @@ bool idEntity::GetMasterPosition( idVec3 &masterOrigin, idMat3 &masterAxis ) con
 idEntity::GetWorldVelocities
 ================
 */
-void idEntity::GetWorldVelocities( idVec3 &linearVelocity, idVec3 &angularVelocity ) const {
-
+void idEntity::GetWorldVelocities(
+	idVec3 &linearVelocity, idVec3 &angularVelocity ) const {
 	linearVelocity = physics->GetLinearVelocity();
 	angularVelocity = physics->GetAngularVelocity();
 
@@ -2365,11 +2429,14 @@ void idEntity::GetWorldVelocities( idVec3 &linearVelocity, idVec3 &angularVeloci
 		GetMasterPosition( masterOrigin, masterAxis );
 
 		// get master velocities
-		bindMaster->GetWorldVelocities( masterLinearVelocity, masterAngularVelocity );
+		bindMaster->GetWorldVelocities(
+			masterLinearVelocity, masterAngularVelocity );
 
-		// linear velocity relative to master plus master linear and angular velocity
-		linearVelocity = linearVelocity * masterAxis + masterLinearVelocity +
-								masterAngularVelocity.Cross( GetPhysics()->GetOrigin() - masterOrigin );
+		// linear velocity relative to master plus master linear and angular
+		// velocity
+		linearVelocity = linearVelocity * masterAxis + masterLinearVelocity
+			+ masterAngularVelocity.Cross(
+				GetPhysics()->GetOrigin() - masterOrigin );
 	}
 }
 
@@ -2405,7 +2472,7 @@ void idEntity::JoinTeam( idEntity *teammember ) {
 		teammember->teamChain = this;
 
 		// make anyone who's bound to me part of the new team
-		for( ent = teamChain; ent != NULL; ent = ent->teamChain ) {
+		for ( ent = teamChain; ent != NULL; ent = ent->teamChain ) {
 			ent->teamMaster = master;
 		}
 	} else {
@@ -2413,15 +2480,15 @@ void idEntity::JoinTeam( idEntity *teammember ) {
 		prev = teammember;
 		next = teammember->teamChain;
 		if ( bindMaster ) {
-			// if we have a bindMaster, join after any entities bound to the entity
-			// we're joining
-			while( next && next->IsBoundTo( teammember ) ) {
+			// if we have a bindMaster, join after any entities bound to the
+			// entity we're joining
+			while ( next && next->IsBoundTo( teammember ) ) {
 				prev = next;
 				next = next->teamChain;
 			}
 		} else {
 			// if we're not bound to someone, then put us at the end of the team
-			while( next ) {
+			while ( next ) {
 				prev = next;
 				next = next->teamChain;
 			}
@@ -2429,17 +2496,17 @@ void idEntity::JoinTeam( idEntity *teammember ) {
 
 		// make anyone who's bound to me part of the new team and
 		// also find the last member of my team
-		for( ent = this; ent->teamChain != NULL; ent = ent->teamChain ) {
+		for ( ent = this; ent->teamChain != NULL; ent = ent->teamChain ) {
 			ent->teamChain->teamMaster = master;
 		}
 
-    	prev->teamChain = this;
+		prev->teamChain = this;
 		ent->teamChain = next;
 	}
 
 	teamMaster = master;
 
-	// reorder the active entity list 
+	// reorder the active entity list
 	gameLocal.sortTeamMasters = true;
 }
 
@@ -2463,7 +2530,7 @@ void idEntity::QuitTeam( void ) {
 			teamChain->teamMaster = NULL;
 		} else {
 			// yes, so make the first teammate the teamMaster
-			for( ent = teamChain; ent; ent = ent->teamChain ) {
+			for ( ent = teamChain; ent; ent = ent->teamChain ) {
 				ent->teamMaster = teamChain;
 			}
 		}
@@ -2473,7 +2540,7 @@ void idEntity::QuitTeam( void ) {
 
 		// find the previous member of the teamChain
 		ent = teamMaster;
-		while( ent->teamChain != this ) {
+		while ( ent->teamChain != this ) {
 			assert( ent->teamChain ); // this should never happen
 			ent = ent->teamChain;
 		}
@@ -2494,7 +2561,7 @@ void idEntity::QuitTeam( void ) {
 /***********************************************************************
 
   Physics.
-	
+
 ***********************************************************************/
 
 /*
@@ -2503,7 +2570,7 @@ idEntity::InitDefaultPhysics
 ================
 */
 void idEntity::InitDefaultPhysics( const idVec3 &origin, const idMat3 &axis ) {
-	const char *temp;
+	const char  *temp;
 	idClipModel *clipModel = NULL;
 
 	// check if a clipmodel key/value pair is set
@@ -2514,22 +2581,26 @@ void idEntity::InitDefaultPhysics( const idVec3 &origin, const idMat3 &axis ) {
 	}
 
 	if ( !spawnArgs.GetBool( "noclipmodel", "0" ) ) {
-
 		// check if mins/maxs or size key/value pairs are set
 		if ( !clipModel ) {
-			idVec3 size;
+			idVec3   size;
 			idBounds bounds;
-			bool setClipModel = false;
+			bool     setClipModel = false;
 
-			if ( spawnArgs.GetVector( "mins", NULL, bounds[0] ) &&
-				spawnArgs.GetVector( "maxs", NULL, bounds[1] ) ) {
+			if ( spawnArgs.GetVector( "mins", NULL, bounds[0] )
+				&& spawnArgs.GetVector( "maxs", NULL, bounds[1] ) ) {
 				setClipModel = true;
-				if ( bounds[0][0] > bounds[1][0] || bounds[0][1] > bounds[1][1] || bounds[0][2] > bounds[1][2] ) {
-					gameLocal.Error( "Invalid bounds '%s'-'%s' on entity '%s'", bounds[0].ToString(), bounds[1].ToString(), name.c_str() );
+				if ( bounds[0][0] > bounds[1][0] || bounds[0][1] > bounds[1][1]
+					|| bounds[0][2] > bounds[1][2] ) {
+					gameLocal.Error( "Invalid bounds '%s'-'%s' on entity '%s'",
+						bounds[0].ToString(), bounds[1].ToString(),
+						name.c_str() );
 				}
 			} else if ( spawnArgs.GetVector( "size", NULL, size ) ) {
-				if ( ( size.x < 0.0f ) || ( size.y < 0.0f ) || ( size.z < 0.0f ) ) {
-					gameLocal.Error( "Invalid size '%s' on entity '%s'", size.ToString(), name.c_str() );
+				if ( ( size.x < 0.0f ) || ( size.y < 0.0f )
+					|| ( size.z < 0.0f ) ) {
+					gameLocal.Error( "Invalid size '%s' on entity '%s'",
+						size.ToString(), name.c_str() );
 				}
 				bounds[0].Set( size.x * -0.5f, size.y * -0.5f, 0.0f );
 				bounds[1].Set( size.x * 0.5f, size.y * 0.5f, size.z );
@@ -2537,12 +2608,14 @@ void idEntity::InitDefaultPhysics( const idVec3 &origin, const idMat3 &axis ) {
 			}
 
 			if ( setClipModel ) {
-				int numSides;
+				int          numSides;
 				idTraceModel trm;
 
-				if ( spawnArgs.GetInt( "cylinder", "0", numSides ) && numSides > 0 ) {
+				if ( spawnArgs.GetInt( "cylinder", "0", numSides )
+					&& numSides > 0 ) {
 					trm.SetupCylinder( bounds, numSides < 3 ? 3 : numSides );
-				} else if ( spawnArgs.GetInt( "cone", "0", numSides ) && numSides > 0 ) {
+				} else if ( spawnArgs.GetInt( "cone", "0", numSides )
+					&& numSides > 0 ) {
 					trm.SetupCone( bounds, numSides < 3 ? 3 : numSides );
 				} else {
 					trm.SetupBox( bounds );
@@ -2618,10 +2691,10 @@ idEntity::RunPhysics
 ================
 */
 bool idEntity::RunPhysics( void ) {
-	int			i, reachedTime, startTime, endTime;
-	idEntity *	part, *blockedPart, *blockingEntity;
-	trace_t		results;
-	bool		moved;
+	int       i, reachedTime, startTime, endTime;
+	idEntity *part, *blockedPart, *blockingEntity;
+	trace_t   results;
+	bool      moved;
 
 	// don't run physics if not enabled
 	if ( !( thinkFlags & TH_PHYSICS ) ) {
@@ -2632,7 +2705,8 @@ bool idEntity::RunPhysics( void ) {
 		return false;
 	}
 
-	// if this entity is a team slave don't do anything because the team master will handle everything
+	// if this entity is a team slave don't do anything because the team master
+	// will handle everything
 	if ( teamMaster && teamMaster != this ) {
 		return false;
 	}
@@ -2643,7 +2717,8 @@ bool idEntity::RunPhysics( void ) {
 	gameLocal.push.InitSavingPushedEntityPositions();
 	blockedPart = NULL;
 
-	// save the physics state of the whole team and disable the team for collision detection
+	// save the physics state of the whole team and disable the team for
+	// collision detection
 	for ( part = this; part != NULL; part = part->teamChain ) {
 		if ( part->physics ) {
 			if ( !part->fl.solidForTeam ) {
@@ -2655,9 +2730,7 @@ bool idEntity::RunPhysics( void ) {
 
 	// move the whole team
 	for ( part = this; part != NULL; part = part->teamChain ) {
-
 		if ( part->physics ) {
-
 			// run physics
 			moved = part->physics->Evaluate( endTime - startTime, endTime );
 
@@ -2668,7 +2741,8 @@ bool idEntity::RunPhysics( void ) {
 				break;
 			}
 
-			// if moved or forced to update the visual position and orientation from the physics
+			// if moved or forced to update the visual position and orientation
+			// from the physics
 			if ( moved || part->fl.forcePhysicsUpdate ) {
 				part->UpdateFromPhysics( false );
 			}
@@ -2694,9 +2768,7 @@ bool idEntity::RunPhysics( void ) {
 	if ( blockedPart ) {
 		// move the parts back to the previous position
 		for ( part = this; part != blockedPart; part = part->teamChain ) {
-
 			if ( part->physics ) {
-
 				// restore the physics state
 				part->physics->RestoreState();
 
@@ -2736,11 +2808,10 @@ bool idEntity::RunPhysics( void ) {
 		return true;
 	}
 
-	// post reached event if the current time is at or past the end point of the motion
+	// post reached event if the current time is at or past the end point of the
+	// motion
 	for ( part = this; part != NULL; part = part->teamChain ) {
-
 		if ( part->physics ) {
-
 			reachedTime = part->physics->GetLinearEndTime();
 			if ( startTime < reachedTime && endTime >= reachedTime ) {
 				part->ProcessEvent( &EV_ReachedPos );
@@ -2761,7 +2832,6 @@ idEntity::UpdateFromPhysics
 ================
 */
 void idEntity::UpdateFromPhysics( bool moveBack ) {
-
 	if ( IsType( idActor::Type ) ) {
 		idActor *actor = static_cast<idActor *>( this );
 
@@ -2769,9 +2839,11 @@ void idEntity::UpdateFromPhysics( bool moveBack ) {
 		if ( GetBindMaster() ) {
 			idAngles delta = actor->GetDeltaViewAngles();
 			if ( moveBack ) {
-				delta.yaw -= static_cast<idPhysics_Actor *>(physics)->GetMasterDeltaYaw();
+				delta.yaw -= static_cast<idPhysics_Actor *>( physics )
+								 ->GetMasterDeltaYaw();
 			} else {
-				delta.yaw += static_cast<idPhysics_Actor *>(physics)->GetMasterDeltaYaw();
+				delta.yaw += static_cast<idPhysics_Actor *>( physics )
+								 ->GetMasterDeltaYaw();
 			}
 			actor->SetDeltaViewAngles( delta );
 		}
@@ -2786,7 +2858,6 @@ idEntity::SetOrigin
 ================
 */
 void idEntity::SetOrigin( const idVec3 &org ) {
-
 	GetPhysics()->SetOrigin( org );
 
 	UpdateVisuals();
@@ -2798,9 +2869,8 @@ idEntity::SetAxis
 ================
 */
 void idEntity::SetAxis( const idMat3 &axis ) {
-
 	if ( GetPhysics()->IsType( idPhysics_Actor::Type ) ) {
-		static_cast<idActor *>(this)->viewAxis = axis;
+		static_cast<idActor *>( this )->viewAxis = axis;
 	} else {
 		GetPhysics()->SetAxis( axis );
 	}
@@ -2826,7 +2896,8 @@ bool idEntity::GetFloorPos( float max_dist, idVec3 &floorpos ) const {
 	trace_t result;
 
 	if ( !GetPhysics()->HasGroundContacts() ) {
-		GetPhysics()->ClipTranslation( result, GetPhysics()->GetGravityNormal() * max_dist, NULL );
+		GetPhysics()->ClipTranslation(
+			result, GetPhysics()->GetGravityNormal() * max_dist, NULL );
 		if ( result.fraction < 1.0f ) {
 			floorpos = result.endpos;
 			return true;
@@ -2855,7 +2926,8 @@ idEntity::GetPhysicsToSoundTransform
 ================
 */
 bool idEntity::GetPhysicsToSoundTransform( idVec3 &origin, idMat3 &axis ) {
-	// by default play the sound at the center of the bounding box of the first clip model
+	// by default play the sound at the center of the bounding box of the first
+	// clip model
 	if ( GetPhysics()->GetNumClipModels() > 0 ) {
 		origin = GetPhysics()->GetBounds().GetCenter();
 		axis.Identity();
@@ -2879,7 +2951,8 @@ bool idEntity::Collide( const trace_t &collision, const idVec3 &velocity ) {
 idEntity::GetImpactInfo
 ================
 */
-void idEntity::GetImpactInfo( idEntity *ent, int id, const idVec3 &point, impactInfo_t *info ) {
+void idEntity::GetImpactInfo(
+	idEntity *ent, int id, const idVec3 &point, impactInfo_t *info ) {
 	GetPhysics()->GetImpactInfo( id, point, info );
 }
 
@@ -2888,7 +2961,8 @@ void idEntity::GetImpactInfo( idEntity *ent, int id, const idVec3 &point, impact
 idEntity::ApplyImpulse
 ================
 */
-void idEntity::ApplyImpulse( idEntity *ent, int id, const idVec3 &point, const idVec3 &impulse ) {
+void idEntity::ApplyImpulse(
+	idEntity *ent, int id, const idVec3 &point, const idVec3 &impulse ) {
 	GetPhysics()->ApplyImpulse( id, point, impulse );
 }
 
@@ -2897,7 +2971,8 @@ void idEntity::ApplyImpulse( idEntity *ent, int id, const idVec3 &point, const i
 idEntity::AddForce
 ================
 */
-void idEntity::AddForce( idEntity *ent, int id, const idVec3 &point, const idVec3 &force ) {
+void idEntity::AddForce(
+	idEntity *ent, int id, const idVec3 &point, const idVec3 &force ) {
 	GetPhysics()->AddForce( id, point, force );
 }
 
@@ -2946,12 +3021,10 @@ void idEntity::RemoveContactEntity( idEntity *ent ) {
 	GetPhysics()->RemoveContactEntity( ent );
 }
 
-
-
 /***********************************************************************
 
-	Damage
-	
+    Damage
+
 ***********************************************************************/
 
 /*
@@ -2963,13 +3036,15 @@ explosions and melee attacks.
 ============
 */
 bool idEntity::CanDamage( const idVec3 &origin, idVec3 &damagePoint ) const {
-	idVec3 	dest;
-	trace_t	tr;
-	idVec3 	midpoint;
+	idVec3  dest;
+	trace_t tr;
+	idVec3  midpoint;
 
 	// use the midpoint of the bounds instead of the origin, because
 	// bmodels may have their origin at 0,0,0
-	midpoint = ( GetPhysics()->GetAbsBounds()[0] + GetPhysics()->GetAbsBounds()[1] ) * 0.5;
+	midpoint =
+		( GetPhysics()->GetAbsBounds()[0] + GetPhysics()->GetAbsBounds()[1] )
+		* 0.5;
 
 	dest = midpoint;
 	gameLocal.clip.TracePoint( tr, origin, dest, MASK_SOLID, NULL );
@@ -2978,7 +3053,8 @@ bool idEntity::CanDamage( const idVec3 &origin, idVec3 &damagePoint ) const {
 		return true;
 	}
 
-	// this should probably check in the plane of projection, rather than in world coordinate
+	// this should probably check in the plane of projection, rather than in
+	// world coordinate
 	dest = midpoint;
 	dest[0] += 15.0;
 	dest[1] += 15.0;
@@ -3038,10 +3114,12 @@ bool idEntity::CanDamage( const idVec3 &origin, idVec3 &damagePoint ) const {
 ================
 idEntity::DamageFeedback
 
-callback function for when another entity received damage from this entity.  damage can be adjusted and returned to the caller.
+callback function for when another entity received damage from this entity.
+damage can be adjusted and returned to the caller.
 ================
 */
-void idEntity::DamageFeedback( idEntity *victim, idEntity *inflictor, int &damage ) {
+void idEntity::DamageFeedback(
+	idEntity *victim, idEntity *inflictor, int &damage ) {
 	// implemented in subclasses
 }
 
@@ -3052,7 +3130,7 @@ Damage
 this		entity that is being damaged
 inflictor	entity that is causing the damage
 attacker	entity that caused the inflictor to damage targ
-	example: this=monster, inflictor=rocket, attacker=player
+    example: this=monster, inflictor=rocket, attacker=player
 
 dir			direction of the attack for knockback in global space
 point		point at which the damage is being inflicted, used for headshots
@@ -3062,8 +3140,9 @@ inflictor, attacker, dir, and point can be NULL for environmental effects
 
 ============
 */
-void idEntity::Damage( idEntity *inflictor, idEntity *attacker, const idVec3 &dir, 
-					  const char *damageDefName, const float damageScale, const int location ) {
+void idEntity::Damage( idEntity *inflictor, idEntity *attacker,
+	const idVec3 &dir, const char *damageDefName, const float damageScale,
+	const int location ) {
 	if ( !fl.takedamage ) {
 		return;
 	}
@@ -3085,7 +3164,7 @@ void idEntity::Damage( idEntity *inflictor, idEntity *attacker, const idVec3 &di
 		gameLocal.Error( "Unknown damageDef '%s'\n", damageDefName );
 	}
 
-	int	damage = damageDef->GetInt( "damage" );
+	int damage = damageDef->GetInt( "damage" );
 
 	// inform the attacker that they hit someone
 	attacker->DamageFeedback( this, inflictor, damage );
@@ -3109,15 +3188,18 @@ void idEntity::Damage( idEntity *inflictor, idEntity *attacker, const idVec3 &di
 idEntity::AddDamageEffect
 ================
 */
-void idEntity::AddDamageEffect( const trace_t &collision, const idVec3 &velocity, const char *damageDefName ) {
+void idEntity::AddDamageEffect( const trace_t &collision,
+	const idVec3 &velocity, const char *damageDefName ) {
 	const char *sound, *decal, *key;
 
-	const idDeclEntityDef *def = gameLocal.FindEntityDef( damageDefName, false );
+	const idDeclEntityDef *def =
+		gameLocal.FindEntityDef( damageDefName, false );
 	if ( def == NULL ) {
 		return;
 	}
 
-	const char *materialType = gameLocal.sufaceTypeNames[ collision.c.material->GetSurfaceType() ];
+	const char *materialType =
+		gameLocal.sufaceTypeNames[collision.c.material->GetSurfaceType()];
 
 	// start impact sound based on material type
 	key = va( "snd_%s", materialType );
@@ -3126,7 +3208,8 @@ void idEntity::AddDamageEffect( const trace_t &collision, const idVec3 &velocity
 		sound = def->dict.GetString( key );
 	}
 	if ( *sound != '\0' ) {
-		StartSoundShader( declManager->FindSound( sound ), SND_CHANNEL_BODY, 0, false, NULL );
+		StartSoundShader(
+			declManager->FindSound( sound ), SND_CHANNEL_BODY, 0, false, NULL );
 	}
 
 	if ( g_decals.GetBool() ) {
@@ -3148,11 +3231,13 @@ void idEntity::AddDamageEffect( const trace_t &collision, const idVec3 &velocity
 ============
 idEntity::Pain
 
-Called whenever an entity recieves damage.  Returns whether the entity responds to the pain.
-This is a virtual function that subclasses are expected to implement.
+Called whenever an entity recieves damage.  Returns whether the entity responds
+to the pain. This is a virtual function that subclasses are expected to
+implement.
 ============
 */
-bool idEntity::Pain( idEntity *inflictor, idEntity *attacker, int damage, const idVec3 &dir, int location ) {
+bool idEntity::Pain( idEntity *inflictor, idEntity *attacker, int damage,
+	const idVec3 &dir, int location ) {
 	return false;
 }
 
@@ -3164,22 +3249,21 @@ Called whenever an entity's health is reduced to 0 or less.
 This is a virtual function that subclasses are expected to implement.
 ============
 */
-void idEntity::Killed( idEntity *inflictor, idEntity *attacker, int damage, const idVec3 &dir, int location ) {
-}
-
+void idEntity::Killed( idEntity *inflictor, idEntity *attacker, int damage,
+	const idVec3 &dir, int location ) {}
 
 /***********************************************************************
 
   Script functions
-	
+
 ***********************************************************************/
 
 /*
 ================
 idEntity::ShouldConstructScriptObjectAtSpawn
 
-Called during idEntity::Spawn to see if it should construct the script object or not.
-Overridden by subclasses that need to spawn the script object themselves.
+Called during idEntity::Spawn to see if it should construct the script object or
+not. Overridden by subclasses that need to spawn the script object themselves.
 ================
 */
 bool idEntity::ShouldConstructScriptObjectAtSpawn( void ) const {
@@ -3195,7 +3279,7 @@ Can be overridden by subclasses when a thread doesn't need to be allocated.
 ================
 */
 idThread *idEntity::ConstructScriptObject( void ) {
-	idThread *thread;
+	idThread         *thread;
 	const function_t *constructor;
 
 	// init the script object's data
@@ -3229,7 +3313,7 @@ Not called during idGameLocal::MapShutdown.
 ================
 */
 void idEntity::DeconstructScriptObject( void ) {
-	idThread		*thread;
+	idThread         *thread;
 	const function_t *destructor;
 
 	// don't bother calling the script object's destructor on map shutdown
@@ -3259,7 +3343,7 @@ bool idEntity::HasSignal( signalNum_t signalnum ) const {
 		return false;
 	}
 	assert( ( signalnum >= 0 ) && ( signalnum < NUM_SIGNALS ) );
-	return ( signals->signal[ signalnum ].Num() > 0 );
+	return ( signals->signal[signalnum].Num() > 0 );
 }
 
 /*
@@ -3267,11 +3351,12 @@ bool idEntity::HasSignal( signalNum_t signalnum ) const {
 idEntity::SetSignal
 ================
 */
-void idEntity::SetSignal( signalNum_t signalnum, idThread *thread, const function_t *function ) {
-	int			i;
-	int			num;
-	signal_t	sig;
-	int			threadnum;
+void idEntity::SetSignal(
+	signalNum_t signalnum, idThread *thread, const function_t *function ) {
+	int      i;
+	int      num;
+	signal_t sig;
+	int      threadnum;
 
 	assert( ( signalnum >= 0 ) && ( signalnum < NUM_SIGNALS ) );
 
@@ -3282,10 +3367,10 @@ void idEntity::SetSignal( signalNum_t signalnum, idThread *thread, const functio
 	assert( thread );
 	threadnum = thread->GetThreadNum();
 
-	num = signals->signal[ signalnum ].Num();
-	for( i = 0; i < num; i++ ) {
-		if ( signals->signal[ signalnum ][ i ].threadnum == threadnum ) {
-			signals->signal[ signalnum ][ i ].function = function;
+	num = signals->signal[signalnum].Num();
+	for ( i = 0; i < num; i++ ) {
+		if ( signals->signal[signalnum][i].threadnum == threadnum ) {
+			signals->signal[signalnum][i].function = function;
 			return;
 		}
 	}
@@ -3296,7 +3381,7 @@ void idEntity::SetSignal( signalNum_t signalnum, idThread *thread, const functio
 
 	sig.threadnum = threadnum;
 	sig.function = function;
-	signals->signal[ signalnum ].Append( sig );
+	signals->signal[signalnum].Append( sig );
 }
 
 /*
@@ -3314,7 +3399,7 @@ void idEntity::ClearSignal( idThread *thread, signalNum_t signalnum ) {
 		return;
 	}
 
-	signals->signal[ signalnum ].Clear();
+	signals->signal[signalnum].Clear();
 }
 
 /*
@@ -3323,9 +3408,9 @@ idEntity::ClearSignalThread
 ================
 */
 void idEntity::ClearSignalThread( signalNum_t signalnum, idThread *thread ) {
-	int	i;
-	int	num;
-	int	threadnum;
+	int i;
+	int num;
+	int threadnum;
 
 	assert( thread );
 
@@ -3339,10 +3424,10 @@ void idEntity::ClearSignalThread( signalNum_t signalnum, idThread *thread ) {
 
 	threadnum = thread->GetThreadNum();
 
-	num = signals->signal[ signalnum ].Num();
-	for( i = 0; i < num; i++ ) {
-		if ( signals->signal[ signalnum ][ i ].threadnum == threadnum ) {
-			signals->signal[ signalnum ].RemoveIndex( i );
+	num = signals->signal[signalnum].Num();
+	for ( i = 0; i < num; i++ ) {
+		if ( signals->signal[signalnum][i].threadnum == threadnum ) {
+			signals->signal[signalnum].RemoveIndex( i );
 			return;
 		}
 	}
@@ -3354,10 +3439,10 @@ idEntity::Signal
 ================
 */
 void idEntity::Signal( signalNum_t signalnum ) {
-	int			i;
-	int			num;
-	signal_t	sigs[ MAX_SIGNAL_THREADS ];
-	idThread	*thread;
+	int       i;
+	int       num;
+	signal_t  sigs[MAX_SIGNAL_THREADS];
+	idThread *thread;
 
 	assert( ( signalnum >= 0 ) && ( signalnum < NUM_SIGNALS ) );
 
@@ -3369,18 +3454,18 @@ void idEntity::Signal( signalNum_t signalnum ) {
 	// to end any of the threads in the list.  By copying the list
 	// we don't have to worry about the list changing as we're
 	// processing it.
-	num = signals->signal[ signalnum ].Num();
-	for( i = 0; i < num; i++ ) {
-		sigs[ i ] = signals->signal[ signalnum ][ i ];
+	num = signals->signal[signalnum].Num();
+	for ( i = 0; i < num; i++ ) {
+		sigs[i] = signals->signal[signalnum][i];
 	}
 
 	// clear out the signal list so that we don't get into an infinite loop
-	signals->signal[ signalnum ].Clear();
+	signals->signal[signalnum].Clear();
 
-	for( i = 0; i < num; i++ ) {
-		thread = idThread::GetThread( sigs[ i ].threadnum );
+	for ( i = 0; i < num; i++ ) {
+		thread = idThread::GetThread( sigs[i].threadnum );
 		if ( thread ) {
-			thread->CallFunction( this, sigs[ i ].function, true );
+			thread->CallFunction( this, sigs[i].function, true );
 			thread->Execute();
 		}
 	}
@@ -3406,9 +3491,8 @@ void idEntity::SignalEvent( idThread *thread, signalNum_t signalnum ) {
 /***********************************************************************
 
   Guis.
-	
-***********************************************************************/
 
+***********************************************************************/
 
 /*
 ================
@@ -3418,8 +3502,8 @@ idEntity::TriggerGuis
 void idEntity::TriggerGuis( void ) {
 	int i;
 	for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
-		if ( renderEntity.gui[ i ] ) {
-			renderEntity.gui[ i ]->Trigger( gameLocal.time );
+		if ( renderEntity.gui[i] ) {
+			renderEntity.gui[i]->Trigger( gameLocal.time );
 		}
 	}
 }
@@ -3431,13 +3515,12 @@ idEntity::HandleGuiCommands
 */
 bool idEntity::HandleGuiCommands( idEntity *entityGui, const char *cmds ) {
 	idEntity *targetEnt;
-	bool ret = false;
+	bool      ret = false;
 	if ( entityGui && cmds && *cmds ) {
 		idLexer src;
 		idToken token, token2, token3, token4;
 		src.LoadMemory( cmds, strlen( cmds ), "guiCommands" );
-		while( 1 ) {
-
+		while ( 1 ) {
 			if ( !src.ReadToken( &token ) ) {
 				return ret;
 			}
@@ -3466,23 +3549,28 @@ bool idEntity::HandleGuiCommands( idEntity *entityGui, const char *cmds ) {
 					}
 				}
 
-				entityGui->renderEntity.shaderParms[ SHADERPARM_MODE ] = 1.0f;
+				entityGui->renderEntity.shaderParms[SHADERPARM_MODE] = 1.0f;
 				continue;
 			}
 
-
 			if ( token.Icmp( "runScript" ) == 0 ) {
 				if ( src.ReadToken( &token2 ) ) {
-					while( src.CheckTokenString( "::" ) ) {
+					while ( src.CheckTokenString( "::" ) ) {
 						idToken token3;
 						if ( !src.ReadToken( &token3 ) ) {
-							gameLocal.Error( "Expecting function name following '::' in gui for entity '%s'", entityGui->name.c_str() );
+							gameLocal.Error(
+								"Expecting function name following '::' in gui "
+								"for entity '%s'",
+								entityGui->name.c_str() );
 						}
 						token2 += "::" + token3;
 					}
-					const function_t *func = gameLocal.program.FindFunction( token2 );
+					const function_t *func =
+						gameLocal.program.FindFunction( token2 );
 					if ( !func ) {
-						gameLocal.Error( "Can't find function '%s' for gui in entity '%s'", token2.c_str(), entityGui->name.c_str() );
+						gameLocal.Error(
+							"Can't find function '%s' for gui in entity '%s'",
+							token2.c_str(), entityGui->name.c_str() );
 					} else {
 						idThread *thread = new idThread( func );
 						thread->DelayedStart( 0 );
@@ -3491,16 +3579,19 @@ bool idEntity::HandleGuiCommands( idEntity *entityGui, const char *cmds ) {
 				continue;
 			}
 
-			if ( token.Icmp("play") == 0 ) {
+			if ( token.Icmp( "play" ) == 0 ) {
 				if ( src.ReadToken( &token2 ) ) {
-					const idSoundShader *shader = declManager->FindSound(token2);
-					entityGui->StartSoundShader( shader, SND_CHANNEL_ANY, 0, false, NULL );
+					const idSoundShader *shader =
+						declManager->FindSound( token2 );
+					entityGui->StartSoundShader(
+						shader, SND_CHANNEL_ANY, 0, false, NULL );
 				}
 				continue;
 			}
 
 			if ( token.Icmp( "setkeyval" ) == 0 ) {
-				if ( src.ReadToken( &token2 ) && src.ReadToken(&token3) && src.ReadToken( &token4 ) ) {
+				if ( src.ReadToken( &token2 ) && src.ReadToken( &token3 )
+					&& src.ReadToken( &token4 ) ) {
 					idEntity *ent = gameLocal.FindEntity( token2 );
 					if ( ent ) {
 						ent->spawnArgs.Set( token3, token4 );
@@ -3512,26 +3603,32 @@ bool idEntity::HandleGuiCommands( idEntity *entityGui, const char *cmds ) {
 			}
 
 			if ( token.Icmp( "setshaderparm" ) == 0 ) {
-				if ( src.ReadToken( &token2 ) && src.ReadToken(&token3) ) {
+				if ( src.ReadToken( &token2 ) && src.ReadToken( &token3 ) ) {
 					entityGui->SetShaderParm( atoi( token2 ), atof( token3 ) );
 					entityGui->UpdateVisuals();
 				}
 				continue;
 			}
 
-			if ( token.Icmp("close") == 0 ) {
+			if ( token.Icmp( "close" ) == 0 ) {
 				ret = true;
 				continue;
 			}
 
 			if ( !token.Icmp( "turkeyscore" ) ) {
-				if ( src.ReadToken( &token2 ) && entityGui->renderEntity.gui[0] ) {
-					int score = entityGui->renderEntity.gui[0]->State().GetInt( "score" );
+				if ( src.ReadToken( &token2 )
+					&& entityGui->renderEntity.gui[0] ) {
+					int score = entityGui->renderEntity.gui[0]->State().GetInt(
+						"score" );
 					score += atoi( token2 );
-					entityGui->renderEntity.gui[0]->SetStateInt( "score", score );
-					if ( gameLocal.GetLocalPlayer() && score >= 25000 && !gameLocal.GetLocalPlayer()->inventory.turkeyScore ) {
+					entityGui->renderEntity.gui[0]->SetStateInt(
+						"score", score );
+					if ( gameLocal.GetLocalPlayer() && score >= 25000
+						&& !gameLocal.GetLocalPlayer()
+							->inventory.turkeyScore ) {
 						gameLocal.GetLocalPlayer()->GiveEmail( "highScore" );
-						gameLocal.GetLocalPlayer()->inventory.turkeyScore = true;
+						gameLocal.GetLocalPlayer()->inventory.turkeyScore =
+							true;
 					}
 				}
 				continue;
@@ -3540,12 +3637,12 @@ bool idEntity::HandleGuiCommands( idEntity *entityGui, const char *cmds ) {
 #ifdef _D3XP
 
 			if ( !token.Icmp( "martianbuddycomplete" ) ) {
-				gameLocal.GetLocalPlayer()->GiveEmail( "MartianBuddyGameComplete" );
+				gameLocal.GetLocalPlayer()->GiveEmail(
+					"MartianBuddyGameComplete" );
 				continue;
 			}
 
 #endif
-
 
 			// handy for debugging GUI stuff
 			if ( !token.Icmp( "print" ) ) {
@@ -3557,35 +3654,39 @@ bool idEntity::HandleGuiCommands( idEntity *entityGui, const char *cmds ) {
 					}
 					msg += token2.c_str();
 				}
-				common->Printf( "ent gui 0x%x '%s': %s\n", entityNumber, name.c_str(), msg.c_str() );
+				common->Printf( "ent gui 0x%x '%s': %s\n", entityNumber,
+					name.c_str(), msg.c_str() );
 				continue;
 			}
 
 			// if we get to this point we don't know how to handle it
-			src.UnreadToken(&token);
+			src.UnreadToken( &token );
 			if ( !HandleSingleGuiCommand( entityGui, &src ) ) {
-				// not handled there see if entity or any of its targets can handle it
-				// this will only work for one target atm
+				// not handled there see if entity or any of its targets can
+				// handle it this will only work for one target atm
 				if ( entityGui->HandleSingleGuiCommand( entityGui, &src ) ) {
 					continue;
 				}
 
 				int c = entityGui->targets.Num();
 				int i;
-				for ( i = 0; i < c; i++) {
-					targetEnt = entityGui->targets[ i ].GetEntity();
-					if ( targetEnt && targetEnt->HandleSingleGuiCommand( entityGui, &src ) ) {
+				for ( i = 0; i < c; i++ ) {
+					targetEnt = entityGui->targets[i].GetEntity();
+					if ( targetEnt
+						&& targetEnt->HandleSingleGuiCommand(
+							entityGui, &src ) ) {
 						break;
 					}
 				}
 
 				if ( i == c ) {
 					// not handled
-					common->DPrintf( "idEntity::HandleGuiCommands: '%s' not handled\n", token.c_str() );
+					common->DPrintf(
+						"idEntity::HandleGuiCommands: '%s' not handled\n",
+						token.c_str() );
 					src.ReadToken( &token );
 				}
 			}
-
 		}
 	}
 	return ret;
@@ -3603,7 +3704,7 @@ bool idEntity::HandleSingleGuiCommand( idEntity *entityGui, idLexer *src ) {
 /***********************************************************************
 
   Targets
-	
+
 ***********************************************************************/
 
 /*
@@ -3611,19 +3712,21 @@ bool idEntity::HandleSingleGuiCommand( idEntity *entityGui, idLexer *src ) {
 idEntity::FindTargets
 
 We have to wait until all entities are spawned
-Used to build lists of targets after the entity is spawned.  Since not all entities
-have been spawned when the entity is created at map load time, we have to wait
+Used to build lists of targets after the entity is spawned.  Since not all
+entities have been spawned when the entity is created at map load time, we have
+to wait
 ===============
 */
 void idEntity::FindTargets( void ) {
-	int			i;
+	int i;
 
 	// targets can be a list of multiple names
 	gameLocal.GetTargets( spawnArgs, targets, "target" );
 
-	// ensure that we don't target ourselves since that could cause an infinite loop when activating entities
-	for( i = 0; i < targets.Num(); i++ ) {
-		if ( targets[ i ].GetEntity() == this ) {
+	// ensure that we don't target ourselves since that could cause an infinite
+	// loop when activating entities
+	for ( i = 0; i < targets.Num(); i++ ) {
+		if ( targets[i].GetEntity() == this ) {
 			gameLocal.Error( "Entity '%s' is targeting itself", name.c_str() );
 		}
 	}
@@ -3637,8 +3740,8 @@ idEntity::RemoveNullTargets
 void idEntity::RemoveNullTargets( void ) {
 	int i;
 
-	for( i = targets.Num() - 1; i >= 0; i-- ) {
-		if ( !targets[ i ].GetEntity() ) {
+	for ( i = targets.Num() - 1; i >= 0; i-- ) {
+		if ( !targets[i].GetEntity() ) {
 			targets.RemoveIndex( i );
 		}
 	}
@@ -3652,21 +3755,21 @@ idEntity::ActivateTargets
 ==============================
 */
 void idEntity::ActivateTargets( idEntity *activator ) const {
-	idEntity	*ent;
-	int			i, j;
-	
-	for( i = 0; i < targets.Num(); i++ ) {
-		ent = targets[ i ].GetEntity();
+	idEntity *ent;
+	int       i, j;
+
+	for ( i = 0; i < targets.Num(); i++ ) {
+		ent = targets[i].GetEntity();
 		if ( !ent ) {
 			continue;
 		}
 		if ( ent->RespondsTo( EV_Activate ) || ent->HasSignal( SIG_TRIGGER ) ) {
 			ent->Signal( SIG_TRIGGER );
 			ent->ProcessEvent( &EV_Activate, activator );
-		} 		
+		}
 		for ( j = 0; j < MAX_RENDERENTITY_GUI; j++ ) {
-			if ( ent->renderEntity.gui[ j ] ) {
-				ent->renderEntity.gui[ j ]->Trigger( gameLocal.time );
+			if ( ent->renderEntity.gui[j] ) {
+				ent->renderEntity.gui[j]->Trigger( gameLocal.time );
 			}
 		}
 	}
@@ -3675,7 +3778,7 @@ void idEntity::ActivateTargets( idEntity *activator ) const {
 /***********************************************************************
 
   Misc.
-	
+
 ***********************************************************************/
 
 /*
@@ -3683,7 +3786,8 @@ void idEntity::ActivateTargets( idEntity *activator ) const {
 idEntity::Teleport
 ================
 */
-void idEntity::Teleport( const idVec3 &origin, const idAngles &angles, idEntity *destination ) {
+void idEntity::Teleport(
+	const idVec3 &origin, const idAngles &angles, idEntity *destination ) {
 	GetPhysics()->SetOrigin( origin );
 	GetPhysics()->SetAxis( angles.ToMat3() );
 
@@ -3698,21 +3802,23 @@ idEntity::TouchTriggers
 ============
 */
 bool idEntity::TouchTriggers( void ) const {
-	int				i, numClipModels, numEntities;
-	idClipModel *	cm;
-	idClipModel *	clipModels[ MAX_GENTITIES ];
-	idEntity *		ent;
-	trace_t			trace;
+	int          i, numClipModels, numEntities;
+	idClipModel *cm;
+	idClipModel *clipModels[MAX_GENTITIES];
+	idEntity    *ent;
+	trace_t      trace;
 
 	memset( &trace, 0, sizeof( trace ) );
 	trace.endpos = GetPhysics()->GetOrigin();
 	trace.endAxis = GetPhysics()->GetAxis();
 
-	numClipModels = gameLocal.clip.ClipModelsTouchingBounds( GetPhysics()->GetAbsBounds(), CONTENTS_TRIGGER, clipModels, MAX_GENTITIES );
+	numClipModels =
+		gameLocal.clip.ClipModelsTouchingBounds( GetPhysics()->GetAbsBounds(),
+			CONTENTS_TRIGGER, clipModels, MAX_GENTITIES );
 	numEntities = 0;
 
 	for ( i = 0; i < numClipModels; i++ ) {
-		cm = clipModels[ i ];
+		cm = clipModels[i];
 
 		// don't touch it if we're the owner
 		if ( cm->GetOwner() == this ) {
@@ -3742,7 +3848,7 @@ bool idEntity::TouchTriggers( void ) const {
 		ent->Signal( SIG_TOUCH );
 		ent->ProcessEvent( &EV_Touch, this, &trace );
 
-		if ( !gameLocal.entities[ entityNumber ] ) {
+		if ( !gameLocal.entities[entityNumber] ) {
 			gameLocal.Printf( "entity was removed while touching triggers\n" );
 			return true;
 		}
@@ -3757,19 +3863,20 @@ idEntity::GetSpline
 ================
 */
 idCurve_Spline<idVec3> *idEntity::GetSpline( void ) const {
-	int i, numPoints, t;
-	const idKeyValue *kv;
-	idLexer lex;
-	idVec3 v;
+	int                     i, numPoints, t;
+	const idKeyValue       *kv;
+	idLexer                 lex;
+	idVec3                  v;
 	idCurve_Spline<idVec3> *spline;
-	const char *curveTag = "curve_";
+	const char             *curveTag = "curve_";
 
 	kv = spawnArgs.MatchPrefix( curveTag );
 	if ( !kv ) {
 		return NULL;
 	}
 
-	idStr str = kv->GetKey().Right( kv->GetKey().Length() - strlen( curveTag ) );
+	idStr str =
+		kv->GetKey().Right( kv->GetKey().Length() - strlen( curveTag ) );
 	if ( str.Icmp( "CatmullRomSpline" ) == 0 ) {
 		spline = new idCurve_CatmullRomSpline<idVec3>();
 	} else if ( str.Icmp( "nubs" ) == 0 ) {
@@ -3801,13 +3908,12 @@ idCurve_Spline<idVec3> *idEntity::GetSpline( void ) const {
 idEntity::ShowEditingDialog
 ===============
 */
-void idEntity::ShowEditingDialog( void ) {
-}
+void idEntity::ShowEditingDialog( void ) {}
 
 /***********************************************************************
 
    Events
-	
+
 ***********************************************************************/
 
 /*
@@ -3866,11 +3972,11 @@ idEntity::Event_GetTarget
 void idEntity::Event_GetTarget( float index ) {
 	int i;
 
-	i = ( int )index;
+	i = (int)index;
 	if ( ( i < 0 ) || i >= targets.Num() ) {
 		idThread::ReturnEntity( NULL );
 	} else {
-		idThread::ReturnEntity( targets[ i ].GetEntity() );
+		idThread::ReturnEntity( targets[i].GetEntity() );
 	}
 }
 
@@ -3880,10 +3986,10 @@ idEntity::Event_RandomTarget
 ================
 */
 void idEntity::Event_RandomTarget( const char *ignore ) {
-	int			num;
-	idEntity	*ent;
-	int			i;
-	int			ignoreNum;
+	int       num;
+	idEntity *ent;
+	int       i;
+	int       ignoreNum;
 
 	RemoveNullTargets();
 	if ( !targets.Num() ) {
@@ -3892,9 +3998,9 @@ void idEntity::Event_RandomTarget( const char *ignore ) {
 	}
 
 	ignoreNum = -1;
-	if ( ignore && ( ignore[ 0 ] != 0 ) && ( targets.Num() > 1 ) ) {
-		for( i = 0; i < targets.Num(); i++ ) {
-			ent = targets[ i ].GetEntity();
+	if ( ignore && ( ignore[0] != 0 ) && ( targets.Num() > 1 ) ) {
+		for ( i = 0; i < targets.Num(); i++ ) {
+			ent = targets[i].GetEntity();
 			if ( ent && ( ent->name == ignore ) ) {
 				ignoreNum = i;
 				break;
@@ -3911,7 +4017,7 @@ void idEntity::Event_RandomTarget( const char *ignore ) {
 		num = gameLocal.random.RandomInt( targets.Num() );
 	}
 
-	ent = targets[ num ].GetEntity();
+	ent = targets[num].GetEntity();
 	idThread::ReturnEntity( ent );
 }
 
@@ -3920,7 +4026,8 @@ void idEntity::Event_RandomTarget( const char *ignore ) {
 idEntity::Event_BindToJoint
 ================
 */
-void idEntity::Event_BindToJoint( idEntity *master, const char *jointname, float orientated ) {
+void idEntity::Event_BindToJoint(
+	idEntity *master, const char *jointname, float orientated ) {
 	BindToJoint( master, jointname, ( orientated != 0.0f ) );
 }
 
@@ -3966,18 +4073,19 @@ idEntity::Event_SpawnBind
 ================
 */
 void idEntity::Event_SpawnBind( void ) {
-	idEntity		*parent;
-	const char		*bind, *joint, *bindanim;
-	jointHandle_t	bindJoint;
-	bool			bindOrientated;
-	int				id;
-	const idAnim	*anim;
-	int				animNum;
-	idAnimator		*parentAnimator;
-	
+	idEntity     *parent;
+	const char   *bind, *joint, *bindanim;
+	jointHandle_t bindJoint;
+	bool          bindOrientated;
+	int           id;
+	const idAnim *anim;
+	int           animNum;
+	idAnimator   *parentAnimator;
+
 	if ( spawnArgs.GetString( "bind", "", &bind ) ) {
 		if ( idStr::Icmp( bind, "worldspawn" ) == 0 ) {
-			//FIXME: Completely unneccessary since the worldspawn is called "world"
+			// FIXME: Completely unneccessary since the worldspawn is called
+			// "world"
 			parent = gameLocal.world;
 		} else {
 			parent = gameLocal.FindEntity( bind );
@@ -3988,31 +4096,43 @@ void idEntity::Event_SpawnBind( void ) {
 			if ( spawnArgs.GetString( "bindToJoint", "", &joint ) && *joint ) {
 				parentAnimator = parent->GetAnimator();
 				if ( !parentAnimator ) {
-					gameLocal.Error( "Cannot bind to joint '%s' on '%s'.  Entity does not support skeletal models.", joint, name.c_str() );
+					gameLocal.Error( "Cannot bind to joint '%s' on '%s'.  "
+									 "Entity does not support skeletal models.",
+						joint, name.c_str() );
 				}
 				bindJoint = parentAnimator->GetJointHandle( joint );
 				if ( bindJoint == INVALID_JOINT ) {
-					gameLocal.Error( "Joint '%s' not found for bind on '%s'", joint, name.c_str() );
+					gameLocal.Error( "Joint '%s' not found for bind on '%s'",
+						joint, name.c_str() );
 				}
 
 				// bind it relative to a specific anim
-				if ( ( parent->spawnArgs.GetString( "bindanim", "", &bindanim ) || parent->spawnArgs.GetString( "anim", "", &bindanim ) ) && *bindanim ) {
+				if ( ( parent->spawnArgs.GetString( "bindanim", "", &bindanim )
+						 || parent->spawnArgs.GetString(
+							 "anim", "", &bindanim ) )
+					&& *bindanim ) {
 					animNum = parentAnimator->GetAnim( bindanim );
 					if ( !animNum ) {
-						gameLocal.Error( "Anim '%s' not found for bind on '%s'", bindanim, name.c_str() );
+						gameLocal.Error( "Anim '%s' not found for bind on '%s'",
+							bindanim, name.c_str() );
 					}
 					anim = parentAnimator->GetAnim( animNum );
 					if ( !anim ) {
-						gameLocal.Error( "Anim '%s' not found for bind on '%s'", bindanim, name.c_str() );
+						gameLocal.Error( "Anim '%s' not found for bind on '%s'",
+							bindanim, name.c_str() );
 					}
 
 					// make sure parent's render origin has been set
 					parent->UpdateModelTransform();
 
-					//FIXME: need a BindToJoint that accepts a joint position
+					// FIXME: need a BindToJoint that accepts a joint position
 					parentAnimator->CreateFrame( gameLocal.time, true );
 					idJointMat *frame = parent->renderEntity.joints;
-					gameEdit->ANIM_CreateAnimFrame( parentAnimator->ModelHandle(), anim->MD5Anim( 0 ), parent->renderEntity.numJoints, frame, 0, parentAnimator->ModelDef()->GetVisualOffset(), parentAnimator->RemoveOrigin() );
+					gameEdit->ANIM_CreateAnimFrame(
+						parentAnimator->ModelHandle(), anim->MD5Anim( 0 ),
+						parent->renderEntity.numJoints, frame, 0,
+						parentAnimator->ModelDef()->GetVisualOffset(),
+						parentAnimator->RemoveOrigin() );
 					BindToJoint( parent, joint, bindOrientated );
 					parentAnimator->ForceUpdate();
 				} else {
@@ -4073,7 +4193,7 @@ void idEntity::Event_GetShaderParm( int parmnum ) {
 		gameLocal.Error( "shader parm index (%d) out of range", parmnum );
 	}
 
-	idThread::ReturnFloat( renderEntity.shaderParms[ parmnum ] );
+	idThread::ReturnFloat( renderEntity.shaderParms[parmnum] );
 }
 
 /*
@@ -4090,14 +4210,14 @@ void idEntity::Event_SetShaderParm( int parmnum, float value ) {
 idEntity::Event_SetShaderParms
 ================
 */
-void idEntity::Event_SetShaderParms( float parm0, float parm1, float parm2, float parm3 ) {
-	renderEntity.shaderParms[ SHADERPARM_RED ]		= parm0;
-	renderEntity.shaderParms[ SHADERPARM_GREEN ]	= parm1;
-	renderEntity.shaderParms[ SHADERPARM_BLUE ]		= parm2;
-	renderEntity.shaderParms[ SHADERPARM_ALPHA ]	= parm3;
+void idEntity::Event_SetShaderParms(
+	float parm0, float parm1, float parm2, float parm3 ) {
+	renderEntity.shaderParms[SHADERPARM_RED] = parm0;
+	renderEntity.shaderParms[SHADERPARM_GREEN] = parm1;
+	renderEntity.shaderParms[SHADERPARM_BLUE] = parm2;
+	renderEntity.shaderParms[SHADERPARM_ALPHA] = parm3;
 	UpdateVisuals();
 }
-
 
 /*
 ================
@@ -4164,7 +4284,8 @@ idEntity::Event_StartSoundShader
 void idEntity::Event_StartSoundShader( const char *soundName, int channel ) {
 	int length;
 
-	StartSoundShader( declManager->FindSound( soundName ), (s_channelType)channel, 0, false, &length );
+	StartSoundShader( declManager->FindSound( soundName ),
+		(s_channelType)channel, 0, false, &length );
 	idThread::ReturnFloat( MS2SEC( length ) );
 }
 
@@ -4179,13 +4300,14 @@ void idEntity::Event_StopSound( int channel, int netSync ) {
 
 /*
 ================
-idEntity::Event_StartSound 
+idEntity::Event_StartSound
 ================
 */
-void idEntity::Event_StartSound( const char *soundName, int channel, int netSync ) {
+void idEntity::Event_StartSound(
+	const char *soundName, int channel, int netSync ) {
 	int time;
-	
-	StartSound( soundName, ( s_channelType )channel, 0, ( netSync != 0 ), &time );
+
+	StartSound( soundName, (s_channelType)channel, 0, ( netSync != 0 ), &time );
 	idThread::ReturnFloat( MS2SEC( time ) );
 }
 
@@ -4355,12 +4477,12 @@ idEntity::Event_SetGuiParm
 */
 void idEntity::Event_SetGuiParm( const char *key, const char *val ) {
 	for ( int i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
-		if ( renderEntity.gui[ i ] ) {
+		if ( renderEntity.gui[i] ) {
 			if ( idStr::Icmpn( key, "gui_", 4 ) == 0 ) {
 				spawnArgs.Set( key, val );
 			}
-			renderEntity.gui[ i ]->SetStateString( key, val );
-			renderEntity.gui[ i ]->StateChanged( gameLocal.time );
+			renderEntity.gui[i]->SetStateString( key, val );
+			renderEntity.gui[i]->StateChanged( gameLocal.time );
 		}
 	}
 }
@@ -4372,9 +4494,9 @@ idEntity::Event_SetGuiParm
 */
 void idEntity::Event_SetGuiFloat( const char *key, float f ) {
 	for ( int i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
-		if ( renderEntity.gui[ i ] ) {
-			renderEntity.gui[ i ]->SetStateString( key, va( "%f", f ) );
-			renderEntity.gui[ i ]->StateChanged( gameLocal.time );
+		if ( renderEntity.gui[i] ) {
+			renderEntity.gui[i]->SetStateString( key, va( "%f", f ) );
+			renderEntity.gui[i]->StateChanged( gameLocal.time );
 		}
 	}
 }
@@ -4470,7 +4592,7 @@ idEntity::Event_GetEntityKey
 ================
 */
 void idEntity::Event_GetEntityKey( const char *key ) {
-	idEntity *ent;
+	idEntity   *ent;
 	const char *entname;
 
 	if ( !spawnArgs.GetString( key, NULL, &entname ) ) {
@@ -4480,7 +4602,9 @@ void idEntity::Event_GetEntityKey( const char *key ) {
 
 	ent = gameLocal.FindEntity( entname );
 	if ( !ent ) {
-		gameLocal.Warning( "Couldn't find entity '%s' specified in '%s' key in entity '%s'", entname, key, name.c_str() );
+		gameLocal.Warning(
+			"Couldn't find entity '%s' specified in '%s' key in entity '%s'",
+			entname, key, name.c_str() );
 	}
 
 	idThread::ReturnEntity( ent );
@@ -4492,10 +4616,10 @@ idEntity::Event_RestorePosition
 ================
 */
 void idEntity::Event_RestorePosition( void ) {
-	idVec3		org;
-	idAngles	angles;
-	idMat3		axis;
-	idEntity *	part;
+	idVec3    org;
+	idAngles  angles;
+	idMat3    axis;
+	idEntity *part;
 
 	spawnArgs.GetVector( "origin", "0 0 0", org );
 
@@ -4503,9 +4627,9 @@ void idEntity::Event_RestorePosition( void ) {
 	if ( spawnArgs.GetMatrix( "rotation", "1 0 0 0 1 0 0 0 1", axis ) ) {
 		angles = axis.ToAngles();
 	} else {
-   		angles[ 0 ] = 0;
-   		angles[ 1 ] = spawnArgs.GetFloat( "angle" );
-   		angles[ 2 ] = 0;
+		angles[0] = 0;
+		angles[1] = spawnArgs.GetFloat( "angle" );
+		angles[2] = 0;
 	}
 
 	Teleport( org, angles, NULL );
@@ -4515,11 +4639,16 @@ void idEntity::Event_RestorePosition( void ) {
 			continue;
 		}
 		if ( part->GetPhysics()->IsType( idPhysics_Parametric::Type ) ) {
-			if ( static_cast<idPhysics_Parametric *>(part->GetPhysics())->IsPusher() ) {
-				gameLocal.Warning( "teleported '%s' which has the pushing mover '%s' bound to it\n", GetName(), part->GetName() );
+			if ( static_cast<idPhysics_Parametric *>( part->GetPhysics() )
+					 ->IsPusher() ) {
+				gameLocal.Warning( "teleported '%s' which has the pushing "
+								   "mover '%s' bound to it\n",
+					GetName(), part->GetName() );
 			}
 		} else if ( part->GetPhysics()->IsType( idPhysics_AF::Type ) ) {
-			gameLocal.Warning( "teleported '%s' which has the articulated figure '%s' bound to it\n", GetName(), part->GetName() );
+			gameLocal.Warning( "teleported '%s' which has the articulated "
+							   "figure '%s' bound to it\n",
+				GetName(), part->GetName() );
 		}
 	}
 }
@@ -4530,9 +4659,9 @@ idEntity::Event_UpdateCameraTarget
 ================
 */
 void idEntity::Event_UpdateCameraTarget( void ) {
-	const char *target;
+	const char       *target;
 	const idKeyValue *kv;
-	idVec3 dir;
+	idVec3            dir;
 
 	target = spawnArgs.GetString( "cameraTarget" );
 
@@ -4540,14 +4669,17 @@ void idEntity::Event_UpdateCameraTarget( void ) {
 
 	if ( cameraTarget ) {
 		kv = cameraTarget->spawnArgs.MatchPrefix( "target", NULL );
-		while( kv ) {
+		while ( kv ) {
 			idEntity *ent = gameLocal.FindEntity( kv->GetValue() );
-			if ( ent && idStr::Icmp( ent->GetEntityDefName(), "target_null" ) == 0) {
-				dir = ent->GetPhysics()->GetOrigin() - cameraTarget->GetPhysics()->GetOrigin();
+			if ( ent
+				&& idStr::Icmp( ent->GetEntityDefName(), "target_null" )
+					== 0 ) {
+				dir = ent->GetPhysics()->GetOrigin()
+					- cameraTarget->GetPhysics()->GetOrigin();
 				dir.Normalize();
 				cameraTarget->SetAxis( dir.ToMat3() );
-				SetAxis(dir.ToMat3());
-				break;						
+				SetAxis( dir.ToMat3() );
+				break;
 			}
 			kv = cameraTarget->spawnArgs.MatchPrefix( "target", kv );
 		}
@@ -4565,7 +4697,9 @@ void idEntity::Event_DistanceTo( idEntity *ent ) {
 		// just say it's really far away
 		idThread::ReturnFloat( MAX_WORLD_SIZE );
 	} else {
-		float dist = ( GetPhysics()->GetOrigin() - ent->GetPhysics()->GetOrigin() ).LengthFast();
+		float dist =
+			( GetPhysics()->GetOrigin() - ent->GetPhysics()->GetOrigin() )
+				.LengthFast();
 		idThread::ReturnFloat( dist );
 	}
 }
@@ -4596,7 +4730,7 @@ idEntity::Event_WaitFrame
 */
 void idEntity::Event_WaitFrame( void ) {
 	idThread *thread;
-	
+
 	thread = idThread::CurrentThread();
 	if ( thread ) {
 		thread->WaitFrame();
@@ -4641,7 +4775,7 @@ idEntity::Event_CallFunction
 */
 void idEntity::Event_CallFunction( const char *funcname ) {
 	const function_t *func;
-	idThread *thread;
+	idThread         *thread;
 
 	thread = idThread::CurrentThread();
 	if ( !thread ) {
@@ -4650,14 +4784,19 @@ void idEntity::Event_CallFunction( const char *funcname ) {
 
 	func = scriptObject.GetFunction( funcname );
 	if ( !func ) {
-		gameLocal.Error( "Unknown function '%s' in '%s'", funcname, scriptObject.GetTypeName() );
+		gameLocal.Error( "Unknown function '%s' in '%s'", funcname,
+			scriptObject.GetTypeName() );
 	}
 
 	if ( func->type->NumParameters() != 1 ) {
-		gameLocal.Error( "Function '%s' has the wrong number of parameters for 'callFunction'", funcname );
+		gameLocal.Error( "Function '%s' has the wrong number of parameters for "
+						 "'callFunction'",
+			funcname );
 	}
-	if ( !scriptObject.GetTypeDef()->Inherits( func->type->GetParmType( 0 ) ) ) {
-		gameLocal.Error( "Function '%s' is the wrong type for 'callFunction'", funcname );
+	if ( !scriptObject.GetTypeDef()->Inherits(
+			 func->type->GetParmType( 0 ) ) ) {
+		gameLocal.Error(
+			"Function '%s' is the wrong type for 'callFunction'", funcname );
 	}
 
 	// function args will be invalid after this call
@@ -4670,7 +4809,7 @@ idEntity::Event_SetNeverDormant
 ================
 */
 void idEntity::Event_SetNeverDormant( int enable ) {
-	fl.neverDormant	= ( enable != 0 );
+	fl.neverDormant = ( enable != 0 );
 	dormantStart = 0;
 }
 
@@ -4682,55 +4821,59 @@ idEntity::Event_SetGui
 * BSM Nerve: Allows guis to be changed at runtime. Guis that are
 * loaded after the level loads should be precahced using PrecacheGui.
 */
-void idEntity::Event_SetGui( int guiNum, const char *guiName) {
-	idUserInterface** gui = NULL;
+void idEntity::Event_SetGui( int guiNum, const char *guiName ) {
+	idUserInterface **gui = NULL;
 
 	if ( guiNum >= 1 && guiNum <= MAX_RENDERENTITY_GUI ) {
-		gui = &renderEntity.gui[ guiNum-1 ];
+		gui = &renderEntity.gui[guiNum - 1];
 	}
 
-	if( gui ) {
+	if ( gui ) {
 		*gui = uiManager->FindGui( guiName, true, false );
 		UpdateGuiParms( *gui, &spawnArgs );
 		UpdateChangeableSpawnArgs( NULL );
-		gameRenderWorld->UpdateEntityDef(modelDefHandle, &renderEntity);
+		gameRenderWorld->UpdateEntityDef( modelDefHandle, &renderEntity );
 
 	} else {
-		gameLocal.Error( "Entity '%s' doesn't have a GUI %d", name.c_str(), guiNum );
+		gameLocal.Error(
+			"Entity '%s' doesn't have a GUI %d", name.c_str(), guiNum );
 	}
-
 }
 
 /*
 ================
 idEntity::Event_PrecacheGui
 ================
-* BSM Nerve: Forces the engine to initialize a gui even if it is not specified as used in a level.
-* This is useful for preventing load hitches when switching guis during the game using "setGui"
+* BSM Nerve: Forces the engine to initialize a gui even if it is not specified
+as used in a level.
+* This is useful for preventing load hitches when switching guis during the game
+using "setGui"
 */
 void idEntity::Event_PrecacheGui( const char *guiName ) {
 	uiManager->FindGui( guiName, true, true );
 }
 
-void idEntity::Event_GetGuiParm(int guiNum, const char *key) {
-	if(renderEntity.gui[guiNum-1]) {
-		idThread::ReturnString(renderEntity.gui[guiNum-1]->GetStateString(key));
+void idEntity::Event_GetGuiParm( int guiNum, const char *key ) {
+	if ( renderEntity.gui[guiNum - 1] ) {
+		idThread::ReturnString(
+			renderEntity.gui[guiNum - 1]->GetStateString( key ) );
 		return;
 	}
-	idThread::ReturnString("");
+	idThread::ReturnString( "" );
 }
 
-void idEntity::Event_GetGuiParmFloat(int guiNum, const char *key) {
-	if(renderEntity.gui[guiNum-1]) {
-		idThread::ReturnFloat(renderEntity.gui[guiNum-1]->GetStateFloat(key));
+void idEntity::Event_GetGuiParmFloat( int guiNum, const char *key ) {
+	if ( renderEntity.gui[guiNum - 1] ) {
+		idThread::ReturnFloat(
+			renderEntity.gui[guiNum - 1]->GetStateFloat( key ) );
 		return;
 	}
-	idThread::ReturnFloat(0.0f);
+	idThread::ReturnFloat( 0.0f );
 }
 
-void idEntity::Event_GuiNamedEvent(int guiNum, const char *event) {
-	if(renderEntity.gui[guiNum-1]) {
-		renderEntity.gui[guiNum-1]->HandleNamedEvent(event);
+void idEntity::Event_GuiNamedEvent( int guiNum, const char *event ) {
+	if ( renderEntity.gui[guiNum - 1] ) {
+		renderEntity.gui[guiNum - 1]->HandleNamedEvent( event );
 	}
 }
 
@@ -4739,7 +4882,7 @@ void idEntity::Event_GuiNamedEvent(int guiNum, const char *event) {
 /***********************************************************************
 
    Network
-	
+
 ***********************************************************************/
 
 /*
@@ -4782,21 +4925,21 @@ idEntity::ReadBindFromSnapshot
 ================
 */
 void idEntity::ReadBindFromSnapshot( const idBitMsgDelta &msg ) {
-	int bindInfo, bindEntityNum, bindPos;
-	bool bindOrientated;
+	int       bindInfo, bindEntityNum, bindPos;
+	bool      bindOrientated;
 	idEntity *master;
 
 	bindInfo = msg.ReadBits( GENTITYNUM_BITS + 3 + 9 );
 	bindEntityNum = bindInfo & ( ( 1 << GENTITYNUM_BITS ) - 1 );
 
 	if ( bindEntityNum != ENTITYNUM_NONE ) {
-		master = gameLocal.entities[ bindEntityNum ];
+		master = gameLocal.entities[bindEntityNum];
 
 		bindOrientated = ( bindInfo >> GENTITYNUM_BITS ) & 1;
 		bindPos = ( bindInfo >> ( GENTITYNUM_BITS + 3 ) );
-		switch( ( bindInfo >> ( GENTITYNUM_BITS + 1 ) ) & 3 ) {
+		switch ( ( bindInfo >> ( GENTITYNUM_BITS + 1 ) ) & 3 ) {
 			case 1: {
-				BindToJoint( master, (jointHandle_t) bindPos, bindOrientated );
+				BindToJoint( master, (jointHandle_t)bindPos, bindOrientated );
 				break;
 			}
 			case 2: {
@@ -4821,10 +4964,10 @@ idEntity::WriteColorToSnapshot
 void idEntity::WriteColorToSnapshot( idBitMsgDelta &msg ) const {
 	idVec4 color;
 
-	color[0] = renderEntity.shaderParms[ SHADERPARM_RED ];
-	color[1] = renderEntity.shaderParms[ SHADERPARM_GREEN ];
-	color[2] = renderEntity.shaderParms[ SHADERPARM_BLUE ];
-	color[3] = renderEntity.shaderParms[ SHADERPARM_ALPHA ];
+	color[0] = renderEntity.shaderParms[SHADERPARM_RED];
+	color[1] = renderEntity.shaderParms[SHADERPARM_GREEN];
+	color[2] = renderEntity.shaderParms[SHADERPARM_BLUE];
+	color[3] = renderEntity.shaderParms[SHADERPARM_ALPHA];
 	msg.WriteLong( PackColor( color ) );
 }
 
@@ -4837,10 +4980,10 @@ void idEntity::ReadColorFromSnapshot( const idBitMsgDelta &msg ) {
 	idVec4 color;
 
 	UnpackColor( msg.ReadLong(), color );
-	renderEntity.shaderParms[ SHADERPARM_RED ] = color[0];
-	renderEntity.shaderParms[ SHADERPARM_GREEN ] = color[1];
-	renderEntity.shaderParms[ SHADERPARM_BLUE ] = color[2];
-	renderEntity.shaderParms[ SHADERPARM_ALPHA ] = color[3];
+	renderEntity.shaderParms[SHADERPARM_RED] = color[0];
+	renderEntity.shaderParms[SHADERPARM_GREEN] = color[1];
+	renderEntity.shaderParms[SHADERPARM_BLUE] = color[2];
+	renderEntity.shaderParms[SHADERPARM_ALPHA] = color[3];
 }
 
 /*
@@ -4850,8 +4993,8 @@ idEntity::WriteGUIToSnapshot
 */
 void idEntity::WriteGUIToSnapshot( idBitMsgDelta &msg ) const {
 	// no need to loop over MAX_RENDERENTITY_GUI at this time
-	if ( renderEntity.gui[ 0 ] ) {
-		msg.WriteByte( renderEntity.gui[ 0 ]->State().GetInt( "networkState" ) );
+	if ( renderEntity.gui[0] ) {
+		msg.WriteByte( renderEntity.gui[0]->State().GetInt( "networkState" ) );
 	} else {
 		msg.WriteByte( 0 );
 	}
@@ -4863,10 +5006,10 @@ idEntity::ReadGUIFromSnapshot
 ================
 */
 void idEntity::ReadGUIFromSnapshot( const idBitMsgDelta &msg ) {
-	int state;
+	int              state;
 	idUserInterface *gui;
-	state = msg.ReadByte( );
-	gui = renderEntity.gui[ 0 ];
+	state = msg.ReadByte();
+	gui = renderEntity.gui[0];
 	if ( gui && state != mpGUIState ) {
 		mpGUIState = state;
 		gui->SetStateInt( "networkState", state );
@@ -4879,16 +5022,14 @@ void idEntity::ReadGUIFromSnapshot( const idBitMsgDelta &msg ) {
 idEntity::WriteToSnapshot
 ================
 */
-void idEntity::WriteToSnapshot( idBitMsgDelta &msg ) const {
-}
+void idEntity::WriteToSnapshot( idBitMsgDelta &msg ) const {}
 
 /*
 ================
 idEntity::ReadFromSnapshot
 ================
 */
-void idEntity::ReadFromSnapshot( const idBitMsgDelta &msg ) {
-}
+void idEntity::ReadFromSnapshot( const idBitMsgDelta &msg ) {}
 
 /*
 ================
@@ -4898,9 +5039,10 @@ idEntity::ServerSendEvent
    always receive the events nomatter what time they join the game.
 ================
 */
-void idEntity::ServerSendEvent( int eventId, const idBitMsg *msg, bool saveEvent, int excludeClient ) const {
-	idBitMsg	outMsg;
-	byte		msgBuf[MAX_GAME_MESSAGE_SIZE];
+void idEntity::ServerSendEvent( int eventId, const idBitMsg *msg,
+	bool saveEvent, int excludeClient ) const {
+	idBitMsg outMsg;
+	byte     msgBuf[MAX_GAME_MESSAGE_SIZE];
 
 	if ( !gameLocal.isServer ) {
 		return;
@@ -4913,19 +5055,21 @@ void idEntity::ServerSendEvent( int eventId, const idBitMsg *msg, bool saveEvent
 
 	outMsg.Init( msgBuf, sizeof( msgBuf ) );
 	outMsg.BeginWriting();
-	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_EVENT );	
+	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_EVENT );
 	outMsg.WriteBits( gameLocal.GetSpawnId( this ), 32 );
 	outMsg.WriteByte( eventId );
 	outMsg.WriteLong( gameLocal.time );
 	if ( msg ) {
-		outMsg.WriteBits( msg->GetSize(), idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
+		outMsg.WriteBits(
+			msg->GetSize(), idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
 		outMsg.WriteData( msg->GetData(), msg->GetSize() );
 	} else {
 		outMsg.WriteBits( 0, idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
 	}
 
 	if ( excludeClient != -1 ) {
-		networkSystem->ServerSendReliableMessageExcluding( excludeClient, outMsg );
+		networkSystem->ServerSendReliableMessageExcluding(
+			excludeClient, outMsg );
 	} else {
 		networkSystem->ServerSendReliableMessage( -1, outMsg );
 	}
@@ -4941,8 +5085,8 @@ idEntity::ClientSendEvent
 ================
 */
 void idEntity::ClientSendEvent( int eventId, const idBitMsg *msg ) const {
-	idBitMsg	outMsg;
-	byte		msgBuf[MAX_GAME_MESSAGE_SIZE];
+	idBitMsg outMsg;
+	byte     msgBuf[MAX_GAME_MESSAGE_SIZE];
 
 	if ( !gameLocal.isClient ) {
 		return;
@@ -4960,7 +5104,8 @@ void idEntity::ClientSendEvent( int eventId, const idBitMsg *msg ) const {
 	outMsg.WriteByte( eventId );
 	outMsg.WriteLong( gameLocal.time );
 	if ( msg ) {
-		outMsg.WriteBits( msg->GetSize(), idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
+		outMsg.WriteBits(
+			msg->GetSize(), idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
 		outMsg.WriteData( msg->GetData(), msg->GetSize() );
 	} else {
 		outMsg.WriteBits( 0, idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
@@ -4975,7 +5120,7 @@ idEntity::ServerReceiveEvent
 ================
 */
 bool idEntity::ServerReceiveEvent( int event, int time, const idBitMsg &msg ) {
-	switch( event ) {
+	switch ( event ) {
 		case 0: {
 		}
 		default: {
@@ -4990,21 +5135,25 @@ idEntity::ClientReceiveEvent
 ================
 */
 bool idEntity::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) {
-	int					index;
-	const idSoundShader	*shader;
-	s_channelType		channel;
+	int                  index;
+	const idSoundShader *shader;
+	s_channelType        channel;
 
-	switch( event ) {
+	switch ( event ) {
 		case EVENT_STARTSOUNDSHADER: {
 			// the sound stuff would early out
 			assert( gameLocal.isNewFrame );
 			if ( time < gameLocal.realClientTime - 1000 ) {
-				// too old, skip it ( reliable messages don't need to be parsed in full )
-				common->DPrintf( "ent 0x%x: start sound shader too old (%d ms)\n", entityNumber, gameLocal.realClientTime - time );
+				// too old, skip it ( reliable messages don't need to be parsed
+				// in full )
+				common->DPrintf(
+					"ent 0x%x: start sound shader too old (%d ms)\n",
+					entityNumber, gameLocal.realClientTime - time );
 				return true;
 			}
 			index = gameLocal.ClientRemapDecl( DECL_SOUND, msg.ReadLong() );
-			if ( index >= 0 && index < declManager->GetNumDecls( DECL_SOUND ) ) {
+			if ( index >= 0
+				&& index < declManager->GetNumDecls( DECL_SOUND ) ) {
 				shader = declManager->SoundByIndex( index, false );
 				channel = (s_channelType)msg.ReadByte();
 				StartSoundShader( shader, channel, 0, false, NULL );
@@ -5034,8 +5183,7 @@ idEntity::DetermineTimeGroup
 void idEntity::DetermineTimeGroup( bool slowmo ) {
 	if ( slowmo || gameLocal.isMultiplayer ) {
 		timeGroup = TIME_GROUP1;
-	}
-	else {
+	} else {
 		timeGroup = TIME_GROUP2;
 	}
 }
@@ -5060,11 +5208,11 @@ bool idEntity::IsGrabbed() {
 #endif
 
 /*
-===============================================================================
+==============================================================================
 
   idAnimatedEntity
 
-===============================================================================
+==============================================================================
 */
 
 const idEventDef EV_GetJointHandle( "getJointHandle", "s", 'd' );
@@ -5076,13 +5224,13 @@ const idEventDef EV_GetJointPos( "getJointPos", "d", 'v' );
 const idEventDef EV_GetJointAngle( "getJointAngle", "d", 'v' );
 
 CLASS_DECLARATION( idEntity, idAnimatedEntity )
-	EVENT( EV_GetJointHandle,		idAnimatedEntity::Event_GetJointHandle )
-	EVENT( EV_ClearAllJoints,		idAnimatedEntity::Event_ClearAllJoints )
-	EVENT( EV_ClearJoint,			idAnimatedEntity::Event_ClearJoint )
-	EVENT( EV_SetJointPos,			idAnimatedEntity::Event_SetJointPos )
-	EVENT( EV_SetJointAngle,		idAnimatedEntity::Event_SetJointAngle )
-	EVENT( EV_GetJointPos,			idAnimatedEntity::Event_GetJointPos )
-	EVENT( EV_GetJointAngle,		idAnimatedEntity::Event_GetJointAngle )
+	EVENT( EV_GetJointHandle, idAnimatedEntity::Event_GetJointHandle )
+	EVENT( EV_ClearAllJoints, idAnimatedEntity::Event_ClearAllJoints )
+	EVENT( EV_ClearJoint, idAnimatedEntity::Event_ClearJoint )
+	EVENT( EV_SetJointPos, idAnimatedEntity::Event_SetJointPos )
+	EVENT( EV_SetJointAngle, idAnimatedEntity::Event_SetJointAngle )
+	EVENT( EV_GetJointPos, idAnimatedEntity::Event_GetJointPos )
+	EVENT( EV_GetJointAngle, idAnimatedEntity::Event_GetJointAngle )
 END_CLASS
 
 /*
@@ -5101,7 +5249,7 @@ idAnimatedEntity::~idAnimatedEntity
 ================
 */
 idAnimatedEntity::~idAnimatedEntity() {
-	damageEffect_t	*de;
+	damageEffect_t *de;
 
 	for ( de = damageEffects; de; de = damageEffects ) {
 		damageEffects = de->next;
@@ -5120,7 +5268,7 @@ void idAnimatedEntity::Save( idSaveGame *savefile ) const {
 	animator.Save( savefile );
 
 	// Wounds are very temporary, ignored at this time
-	//damageEffect_t			*damageEffects;
+	// damageEffect_t			*damageEffects;
 }
 
 /*
@@ -5249,8 +5397,10 @@ void idAnimatedEntity::SetModel( const char *modelname ) {
 idAnimatedEntity::GetJointWorldTransform
 =====================
 */
-bool idAnimatedEntity::GetJointWorldTransform( jointHandle_t jointHandle, int currentTime, idVec3 &offset, idMat3 &axis ) {
-	if ( !animator.GetJointTransform( jointHandle, currentTime, offset, axis ) ) {
+bool idAnimatedEntity::GetJointWorldTransform(
+	jointHandle_t jointHandle, int currentTime, idVec3 &offset, idMat3 &axis ) {
+	if ( !animator.GetJointTransform(
+			 jointHandle, currentTime, offset, axis ) ) {
 		return false;
 	}
 
@@ -5263,10 +5413,11 @@ bool idAnimatedEntity::GetJointWorldTransform( jointHandle_t jointHandle, int cu
 idAnimatedEntity::GetJointTransformForAnim
 ==============
 */
-bool idAnimatedEntity::GetJointTransformForAnim( jointHandle_t jointHandle, int animNum, int frameTime, idVec3 &offset, idMat3 &axis ) const {
-	const idAnim	*anim;
-	int				numJoints;
-	idJointMat		*frame;
+bool idAnimatedEntity::GetJointTransformForAnim( jointHandle_t jointHandle,
+	int animNum, int frameTime, idVec3 &offset, idMat3 &axis ) const {
+	const idAnim *anim;
+	int           numJoints;
+	idJointMat   *frame;
 
 	anim = animator.GetAnim( animNum );
 	if ( !anim ) {
@@ -5280,12 +5431,14 @@ bool idAnimatedEntity::GetJointTransformForAnim( jointHandle_t jointHandle, int 
 		return false;
 	}
 
-	frame = ( idJointMat * )_alloca16( numJoints * sizeof( idJointMat ) );
-	gameEdit->ANIM_CreateAnimFrame( animator.ModelHandle(), anim->MD5Anim( 0 ), renderEntity.numJoints, frame, frameTime, animator.ModelDef()->GetVisualOffset(), animator.RemoveOrigin() );
+	frame = (idJointMat *)_alloca16( numJoints * sizeof( idJointMat ) );
+	gameEdit->ANIM_CreateAnimFrame( animator.ModelHandle(), anim->MD5Anim( 0 ),
+		renderEntity.numJoints, frame, frameTime,
+		animator.ModelDef()->GetVisualOffset(), animator.RemoveOrigin() );
 
-	offset = frame[ jointHandle ].ToVec3();
-	axis = frame[ jointHandle ].ToMat3();
-	
+	offset = frame[jointHandle].ToVec3();
+	axis = frame[jointHandle].ToMat3();
+
 	return true;
 }
 
@@ -5296,16 +5449,18 @@ idAnimatedEntity::AddDamageEffect
   Dammage effects track the animating impact position, spitting out particles.
 ==============
 */
-void idAnimatedEntity::AddDamageEffect( const trace_t &collision, const idVec3 &velocity, const char *damageDefName ) {
+void idAnimatedEntity::AddDamageEffect( const trace_t &collision,
+	const idVec3 &velocity, const char *damageDefName ) {
 	jointHandle_t jointNum;
-	idVec3 origin, dir, localDir, localOrigin, localNormal;
-	idMat3 axis;
+	idVec3        origin, dir, localDir, localOrigin, localNormal;
+	idMat3        axis;
 
 	if ( !g_bloodEffects.GetBool() || renderEntity.joints == NULL ) {
 		return;
 	}
 
-	const idDeclEntityDef *def = gameLocal.FindEntityDef( damageDefName, false );
+	const idDeclEntityDef *def =
+		gameLocal.FindEntityDef( damageDefName, false );
 	if ( def == NULL ) {
 		return;
 	}
@@ -5319,17 +5474,19 @@ void idAnimatedEntity::AddDamageEffect( const trace_t &collision, const idVec3 &
 	dir.Normalize();
 
 	axis = renderEntity.joints[jointNum].ToMat3() * renderEntity.axis;
-	origin = renderEntity.origin + renderEntity.joints[jointNum].ToVec3() * renderEntity.axis;
+	origin = renderEntity.origin
+		+ renderEntity.joints[jointNum].ToVec3() * renderEntity.axis;
 
 	localOrigin = ( collision.c.point - origin ) * axis.Transpose();
 	localNormal = collision.c.normal * axis.Transpose();
 	localDir = dir * axis.Transpose();
 
-	AddLocalDamageEffect( jointNum, localOrigin, localNormal, localDir, def, collision.c.material );
+	AddLocalDamageEffect( jointNum, localOrigin, localNormal, localDir, def,
+		collision.c.material );
 
 	if ( gameLocal.isServer ) {
-		idBitMsg	msg;
-		byte		msgBuf[MAX_EVENT_PARAM_SIZE];
+		idBitMsg msg;
+		byte     msgBuf[MAX_EVENT_PARAM_SIZE];
 
 		msg.Init( msgBuf, sizeof( msgBuf ) );
 		msg.BeginWriting();
@@ -5339,8 +5496,10 @@ void idAnimatedEntity::AddDamageEffect( const trace_t &collision, const idVec3 &
 		msg.WriteFloat( localOrigin[2] );
 		msg.WriteDir( localNormal, 24 );
 		msg.WriteDir( localDir, 24 );
-		msg.WriteLong( gameLocal.ServerRemapDecl( -1, DECL_ENTITYDEF, def->Index() ) );
-		msg.WriteLong( gameLocal.ServerRemapDecl( -1, DECL_MATERIAL, collision.c.material->Index() ) );
+		msg.WriteLong(
+			gameLocal.ServerRemapDecl( -1, DECL_ENTITYDEF, def->Index() ) );
+		msg.WriteLong( gameLocal.ServerRemapDecl(
+			-1, DECL_MATERIAL, collision.c.material->Index() ) );
 		ServerSendEvent( EVENT_ADD_DAMAGE_EFFECT, &msg, false, -1 );
 	}
 }
@@ -5350,7 +5509,7 @@ void idAnimatedEntity::AddDamageEffect( const trace_t &collision, const idVec3 &
 idAnimatedEntity::GetDefaultSurfaceType
 ==============
 */
-int	idAnimatedEntity::GetDefaultSurfaceType( void ) const {
+int idAnimatedEntity::GetDefaultSurfaceType( void ) const {
 	return SURFTYPE_METAL;
 }
 
@@ -5359,18 +5518,22 @@ int	idAnimatedEntity::GetDefaultSurfaceType( void ) const {
 idAnimatedEntity::AddLocalDamageEffect
 ==============
 */
-void idAnimatedEntity::AddLocalDamageEffect( jointHandle_t jointNum, const idVec3 &localOrigin, const idVec3 &localNormal, const idVec3 &localDir, const idDeclEntityDef *def, const idMaterial *collisionMaterial ) {
-	const char *sound, *splat, *decal, *bleed, *key;
-	damageEffect_t	*de;
-	idVec3 origin, dir;
-	idMat3 axis;
+void idAnimatedEntity::AddLocalDamageEffect( jointHandle_t jointNum,
+	const idVec3 &localOrigin, const idVec3 &localNormal,
+	const idVec3 &localDir, const idDeclEntityDef *def,
+	const idMaterial *collisionMaterial ) {
+	const char     *sound, *splat, *decal, *bleed, *key;
+	damageEffect_t *de;
+	idVec3          origin, dir;
+	idMat3          axis;
 
 #ifdef _D3XP
 	SetTimeState ts( timeGroup );
 #endif
 
 	axis = renderEntity.joints[jointNum].ToMat3() * renderEntity.axis;
-	origin = renderEntity.origin + renderEntity.joints[jointNum].ToVec3() * renderEntity.axis;
+	origin = renderEntity.origin
+		+ renderEntity.joints[jointNum].ToVec3() * renderEntity.axis;
 
 	origin = origin + localOrigin * axis;
 	dir = localDir * axis;
@@ -5380,7 +5543,7 @@ void idAnimatedEntity::AddLocalDamageEffect( jointHandle_t jointNum, const idVec
 		type = GetDefaultSurfaceType();
 	}
 
-	const char *materialType = gameLocal.sufaceTypeNames[ type ];
+	const char *materialType = gameLocal.sufaceTypeNames[type];
 
 	// start impact sound based on material type
 	key = va( "snd_%s", materialType );
@@ -5389,7 +5552,8 @@ void idAnimatedEntity::AddLocalDamageEffect( jointHandle_t jointNum, const idVec
 		sound = def->dict.GetString( key );
 	}
 	if ( *sound != '\0' ) {
-		StartSoundShader( declManager->FindSound( sound ), SND_CHANNEL_BODY, 0, false, NULL );
+		StartSoundShader(
+			declManager->FindSound( sound ), SND_CHANNEL_BODY, 0, false, NULL );
 	}
 
 	// blood splats are thrown onto nearby surfaces
@@ -5429,7 +5593,8 @@ void idAnimatedEntity::AddLocalDamageEffect( jointHandle_t jointNum, const idVec
 		de->jointNum = jointNum;
 		de->localOrigin = localOrigin;
 		de->localNormal = localNormal;
-		de->type = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, bleed ) );
+		de->type = static_cast<const idDeclParticle *>(
+			declManager->FindType( DECL_PARTICLE, bleed ) );
 		de->time = gameLocal.time;
 	}
 }
@@ -5440,13 +5605,13 @@ idAnimatedEntity::UpdateDamageEffects
 ==============
 */
 void idAnimatedEntity::UpdateDamageEffects( void ) {
-	damageEffect_t	*de, **prev;
+	damageEffect_t *de, **prev;
 
 	// free any that have timed out
 	prev = &this->damageEffects;
 	while ( *prev ) {
 		de = *prev;
-		if ( de->time == 0 ) {	// FIXME:SMOKE
+		if ( de->time == 0 ) { // FIXME:SMOKE
 			*prev = de->next;
 			delete de;
 		} else {
@@ -5463,11 +5628,14 @@ void idAnimatedEntity::UpdateDamageEffects( void ) {
 		idVec3 origin, start;
 		idMat3 axis;
 
-		animator.GetJointTransform( de->jointNum, gameLocal.time, origin, axis );
+		animator.GetJointTransform(
+			de->jointNum, gameLocal.time, origin, axis );
 		axis *= renderEntity.axis;
 		origin = renderEntity.origin + origin * renderEntity.axis;
 		start = origin + de->localOrigin * axis;
-		if ( !gameLocal.smokeParticles->EmitSmoke( de->type, de->time, gameLocal.random.CRandomFloat(), start, axis, GetTimeGroup() ) ) {
+		if ( !gameLocal.smokeParticles->EmitSmoke( de->type, de->time,
+				 gameLocal.random.CRandomFloat(), start, axis,
+				 GetTimeGroup() ) ) {
 			de->time = 0;
 		}
 	}
@@ -5478,25 +5646,33 @@ void idAnimatedEntity::UpdateDamageEffects( void ) {
 idAnimatedEntity::ClientReceiveEvent
 ================
 */
-bool idAnimatedEntity::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) {
-	int damageDefIndex;
-	int materialIndex;
+bool idAnimatedEntity::ClientReceiveEvent(
+	int event, int time, const idBitMsg &msg ) {
+	int           damageDefIndex;
+	int           materialIndex;
 	jointHandle_t jointNum;
-	idVec3 localOrigin, localNormal, localDir;
+	idVec3        localOrigin, localNormal, localDir;
 
-	switch( event ) {
+	switch ( event ) {
 		case EVENT_ADD_DAMAGE_EFFECT: {
-			jointNum = (jointHandle_t) msg.ReadShort();
+			jointNum = (jointHandle_t)msg.ReadShort();
 			localOrigin[0] = msg.ReadFloat();
 			localOrigin[1] = msg.ReadFloat();
 			localOrigin[2] = msg.ReadFloat();
 			localNormal = msg.ReadDir( 24 );
 			localDir = msg.ReadDir( 24 );
-			damageDefIndex = gameLocal.ClientRemapDecl( DECL_ENTITYDEF, msg.ReadLong() );
-			materialIndex = gameLocal.ClientRemapDecl( DECL_MATERIAL, msg.ReadLong() );
-			const idDeclEntityDef *damageDef = static_cast<const idDeclEntityDef *>( declManager->DeclByIndex( DECL_ENTITYDEF, damageDefIndex ) );
-			const idMaterial *collisionMaterial = static_cast<const idMaterial *>( declManager->DeclByIndex( DECL_MATERIAL, materialIndex ) );
-			AddLocalDamageEffect( jointNum, localOrigin, localNormal, localDir, damageDef, collisionMaterial );
+			damageDefIndex =
+				gameLocal.ClientRemapDecl( DECL_ENTITYDEF, msg.ReadLong() );
+			materialIndex =
+				gameLocal.ClientRemapDecl( DECL_MATERIAL, msg.ReadLong() );
+			const idDeclEntityDef *damageDef =
+				static_cast<const idDeclEntityDef *>( declManager->DeclByIndex(
+					DECL_ENTITYDEF, damageDefIndex ) );
+			const idMaterial *collisionMaterial =
+				static_cast<const idMaterial *>(
+					declManager->DeclByIndex( DECL_MATERIAL, materialIndex ) );
+			AddLocalDamageEffect( jointNum, localOrigin, localNormal, localDir,
+				damageDef, collisionMaterial );
 			return true;
 		}
 		default: {
@@ -5510,7 +5686,8 @@ bool idAnimatedEntity::ClientReceiveEvent( int event, int time, const idBitMsg &
 ================
 idAnimatedEntity::Event_GetJointHandle
 
-looks up the number of the specified joint.  returns INVALID_JOINT if the joint is not found.
+looks up the number of the specified joint.  returns INVALID_JOINT if the joint
+is not found.
 ================
 */
 void idAnimatedEntity::Event_GetJointHandle( const char *jointname ) {
@@ -5549,7 +5726,8 @@ idAnimatedEntity::Event_SetJointPos
 modifies the position of the joint based on the transform type
 ================
 */
-void idAnimatedEntity::Event_SetJointPos( jointHandle_t jointnum, jointModTransform_t transform_type, const idVec3 &pos ) {
+void idAnimatedEntity::Event_SetJointPos( jointHandle_t jointnum,
+	jointModTransform_t transform_type, const idVec3 &pos ) {
 	animator.SetJointPos( jointnum, transform_type, pos );
 }
 
@@ -5560,7 +5738,8 @@ idAnimatedEntity::Event_SetJointAngle
 modifies the orientation of the joint based on the transform type
 ================
 */
-void idAnimatedEntity::Event_SetJointAngle( jointHandle_t jointnum, jointModTransform_t transform_type, const idAngles &angles ) {
+void idAnimatedEntity::Event_SetJointAngle( jointHandle_t jointnum,
+	jointModTransform_t transform_type, const idAngles &angles ) {
 	idMat3 mat;
 
 	mat = angles.ToMat3();
@@ -5579,7 +5758,8 @@ void idAnimatedEntity::Event_GetJointPos( jointHandle_t jointnum ) {
 	idMat3 axis;
 
 	if ( !GetJointWorldTransform( jointnum, gameLocal.time, offset, axis ) ) {
-		gameLocal.Warning( "Joint # %d out of range on entity '%s'",  jointnum, name.c_str() );
+		gameLocal.Warning(
+			"Joint # %d out of range on entity '%s'", jointnum, name.c_str() );
 	}
 
 	idThread::ReturnVector( offset );
@@ -5597,10 +5777,11 @@ void idAnimatedEntity::Event_GetJointAngle( jointHandle_t jointnum ) {
 	idMat3 axis;
 
 	if ( !GetJointWorldTransform( jointnum, gameLocal.time, offset, axis ) ) {
-		gameLocal.Warning( "Joint # %d out of range on entity '%s'",  jointnum, name.c_str() );
+		gameLocal.Warning(
+			"Joint # %d out of range on entity '%s'", jointnum, name.c_str() );
 	}
 
 	idAngles ang = axis.ToAngles();
-	idVec3 vec( ang[ 0 ], ang[ 1 ], ang[ 2 ] );
+	idVec3   vec( ang[0], ang[1], ang[2] );
 	idThread::ReturnVector( vec );
 }

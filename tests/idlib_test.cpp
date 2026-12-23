@@ -7,11 +7,11 @@
 #include "Test.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Memory
+    Memory
 
-===============================================================================
+==============================================================================
 */
 
 TEST( heap, Alignment ) {
@@ -53,11 +53,11 @@ TEST( heap, KeepsContentsWhenReused ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Strings and containers
+    Strings and containers
 
-===============================================================================
+==============================================================================
 */
 
 TEST( containers, Str ) {
@@ -106,7 +106,7 @@ TEST( containers, Dict ) {
 
 TEST( containers, HashIndex ) {
 	idHashIndex hash;
-	idStrList names;
+	idStrList   names;
 
 	for ( int i = 0; i < 3000; i++ ) {
 		const int index = names.Append( va( "name%d", i ) );
@@ -123,11 +123,11 @@ TEST( containers, HashIndex ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Parsers
+    Parsers
 
-===============================================================================
+==============================================================================
 */
 
 TEST( parser, Lexer ) {
@@ -151,32 +151,31 @@ TEST( parser, Lexer ) {
 }
 
 TEST( parser, Preprocessor ) {
-	static const char text[] =
-		"#define SIZE 4\n"
-		"#define DOUBLE( x ) ( x + x )\n"
-		"#if SIZE > 3 && !defined( OTHER )\n"
-		"$evalint( DOUBLE( SIZE ) * 2 )\n"
-		"#else\n"
-		"wrong\n"
-		"#endif\n";
+	static const char text[] = "#define SIZE 4\n"
+							   "#define DOUBLE( x ) ( x + x )\n"
+							   "#if SIZE > 3 && !defined( OTHER )\n"
+							   "$evalint( DOUBLE( SIZE ) * 2 )\n"
+							   "#else\n"
+							   "wrong\n"
+							   "#endif\n";
 
 	idParser parser( text, strlen( text ), "parser" );
-	idToken token;
+	idToken  token;
 
 	CHECK( parser.ParseInt() == 16 );
 	CHECK( !parser.ReadToken( &token ) );
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Messages and checksums
+    Messages and checksums
 
-===============================================================================
+==============================================================================
 */
 
 TEST( message, BitMsg ) {
-	byte buffer[256];
+	byte     buffer[256];
 	idBitMsg msg;
 
 	msg.Init( buffer, sizeof( buffer ) );
@@ -200,9 +199,9 @@ TEST( message, BitMsg ) {
 }
 
 TEST( message, OverflowIsAnError ) {
-	byte buffer[4];
+	byte     buffer[4];
 	idBitMsg msg;
-	bool thrown = false;
+	bool     thrown = false;
 
 	msg.Init( buffer, sizeof( buffer ) );
 	try {
@@ -230,6 +229,7 @@ static unsigned int FoldDigest( const byte ( &digest )[16] ) {
 
 // the pure server checksums are made of these, they have to stay the same
 TEST( message, Checksums ) {
+	// clang-format off
 	static const byte md4[16] = {
 		0xa4, 0x48, 0x01, 0x7a, 0xaf, 0x21, 0xd8, 0x52,
 		0x5f, 0xc1, 0x0a, 0xe8, 0x7a, 0xa6, 0x72, 0x9d
@@ -238,6 +238,7 @@ TEST( message, Checksums ) {
 		0x90, 0x01, 0x50, 0x98, 0x3c, 0xd2, 0x4f, 0xb0,
 		0xd6, 0x96, 0x3f, 0x7d, 0x28, 0xe1, 0x7f, 0x72
 	};
+	// clang-format on
 
 	CHECK( CRC32_BlockChecksum( "123456789", 9 ) == 0xcbf43926 );
 	CHECK( MD4_BlockChecksum( "abc", 3 ) == FoldDigest( md4 ) );
@@ -245,11 +246,11 @@ TEST( message, Checksums ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Math
+    Math
 
-===============================================================================
+==============================================================================
 */
 
 TEST( math, InvSqrt ) {
@@ -263,7 +264,7 @@ TEST( math, InvSqrt ) {
 
 TEST( math, Rotations ) {
 	const idAngles angles( 20.0f, -130.0f, 45.0f );
-	const idMat3 axis = angles.ToMat3();
+	const idMat3   axis = angles.ToMat3();
 
 	CHECK( ( axis * axis.Transpose() ).Compare( mat3_identity, 1e-5f ) );
 	CHECK( axis.ToQuat().ToMat3().Compare( axis, 1e-5f ) );
@@ -291,8 +292,10 @@ TEST( math, WindingClip ) {
 	CHECK( winding.GetNumPoints() == 4 );
 
 	const idPlane edges[] = {
-		{ 1.0f, 0.0f, 0.0f, 8.0f }, { -1.0f, 0.0f, 0.0f, 8.0f },
-		{ 0.0f, 1.0f, 0.0f, 8.0f }, { 0.0f, -1.0f, 0.0f, 8.0f }
+		{ 1.0f, 0.0f, 0.0f, 8.0f },
+		{ -1.0f, 0.0f, 0.0f, 8.0f },
+		{ 0.0f, 1.0f, 0.0f, 8.0f },
+		{ 0.0f, -1.0f, 0.0f, 8.0f },
 	};
 	for ( const idPlane &edge : edges ) {
 		CHECK( winding.ClipInPlace( edge ) );

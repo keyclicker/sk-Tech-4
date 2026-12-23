@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -35,7 +41,6 @@ CLASS_DECLARATION( idPhysics, idPhysics_StaticMulti )
 END_CLASS
 
 staticPState_t defaultState;
-
 
 /*
 ================
@@ -83,8 +88,8 @@ void idPhysics_StaticMulti::Save( idSaveGame *savefile ) const {
 
 	savefile->WriteObject( self );
 
-	savefile->WriteInt(current.Num());
-	for  ( i = 0; i < current.Num(); i++ ) {
+	savefile->WriteInt( current.Num() );
+	for ( i = 0; i < current.Num(); i++ ) {
 		savefile->WriteVec3( current[i].origin );
 		savefile->WriteMat3( current[i].axis );
 		savefile->WriteVec3( current[i].localOrigin );
@@ -96,8 +101,8 @@ void idPhysics_StaticMulti::Save( idSaveGame *savefile ) const {
 		savefile->WriteClipModel( clipModels[i] );
 	}
 
-	savefile->WriteBool(hasMaster);
-	savefile->WriteBool(isOrientated);
+	savefile->WriteBool( hasMaster );
+	savefile->WriteBool( isOrientated );
 }
 
 /*
@@ -110,7 +115,7 @@ void idPhysics_StaticMulti::Restore( idRestoreGame *savefile ) {
 
 	savefile->ReadObject( reinterpret_cast<idClass *&>( self ) );
 
-	savefile->ReadInt(num);
+	savefile->ReadInt( num );
 	current.AssureSize( num );
 	for ( i = 0; i < num; i++ ) {
 		savefile->ReadVec3( current[i].origin );
@@ -119,14 +124,14 @@ void idPhysics_StaticMulti::Restore( idRestoreGame *savefile ) {
 		savefile->ReadMat3( current[i].localAxis );
 	}
 
-	savefile->ReadInt(num);
+	savefile->ReadInt( num );
 	clipModels.SetNum( num );
 	for ( i = 0; i < num; i++ ) {
 		savefile->ReadClipModel( clipModels[i] );
 	}
 
-	savefile->ReadBool(hasMaster);
-	savefile->ReadBool(isOrientated);
+	savefile->ReadBool( hasMaster );
+	savefile->ReadBool( isOrientated );
 }
 
 /*
@@ -161,14 +166,15 @@ void idPhysics_StaticMulti::RemoveIndex( int id, bool freeClipModel ) {
 idPhysics_StaticMulti::SetClipModel
 ================
 */
-void idPhysics_StaticMulti::SetClipModel( idClipModel *model, float density, int id, bool freeOld ) {
+void idPhysics_StaticMulti::SetClipModel(
+	idClipModel *model, float density, int id, bool freeOld ) {
 	int i;
 
 	assert( self );
 
 	if ( id >= clipModels.Num() ) {
-		current.AssureSize( id+1, defaultState );
-		clipModels.AssureSize( id+1, NULL );
+		current.AssureSize( id + 1, defaultState );
+		clipModels.AssureSize( id + 1, NULL );
 	}
 
 	if ( clipModels[id] && clipModels[id] != model && freeOld ) {
@@ -176,7 +182,8 @@ void idPhysics_StaticMulti::SetClipModel( idClipModel *model, float density, int
 	}
 	clipModels[id] = model;
 	if ( clipModels[id] ) {
-		clipModels[id]->Link( gameLocal.clip, self, id, current[id].origin, current[id].axis );
+		clipModels[id]->Link(
+			gameLocal.clip, self, id, current[id].origin, current[id].axis );
 	}
 
 	for ( i = clipModels.Num() - 1; i >= 1; i-- ) {
@@ -184,8 +191,8 @@ void idPhysics_StaticMulti::SetClipModel( idClipModel *model, float density, int
 			break;
 		}
 	}
-	current.SetNum( i+1, false );
-	clipModels.SetNum( i+1, false );
+	current.SetNum( i + 1, false );
+	clipModels.SetNum( i + 1, false );
 }
 
 /*
@@ -214,8 +221,7 @@ int idPhysics_StaticMulti::GetNumClipModels( void ) const {
 idPhysics_StaticMulti::SetMass
 ================
 */
-void idPhysics_StaticMulti::SetMass( float mass, int id ) {
-}
+void idPhysics_StaticMulti::SetMass( float mass, int id ) {}
 
 /*
 ================
@@ -274,8 +280,7 @@ int idPhysics_StaticMulti::GetContents( int id ) const {
 idPhysics_StaticMulti::SetClipMask
 ================
 */
-void idPhysics_StaticMulti::SetClipMask( int mask, int id ) {
-}
+void idPhysics_StaticMulti::SetClipMask( int mask, int id ) {}
 
 /*
 ================
@@ -292,7 +297,7 @@ idPhysics_StaticMulti::GetBounds
 ================
 */
 const idBounds &idPhysics_StaticMulti::GetBounds( int id ) const {
-	int i;
+	int             i;
 	static idBounds bounds;
 
 	if ( id >= 0 && id < clipModels.Num() ) {
@@ -325,7 +330,7 @@ idPhysics_StaticMulti::GetAbsBounds
 ================
 */
 const idBounds &idPhysics_StaticMulti::GetAbsBounds( int id ) const {
-	int i;
+	int             i;
 	static idBounds absBounds;
 
 	if ( id >= 0 && id < clipModels.Num() ) {
@@ -351,21 +356,23 @@ idPhysics_StaticMulti::Evaluate
 ================
 */
 bool idPhysics_StaticMulti::Evaluate( int timeStepMSec, int endTimeMSec ) {
-	int i;
+	int    i;
 	idVec3 masterOrigin;
 	idMat3 masterAxis;
 
 	if ( hasMaster ) {
 		self->GetMasterPosition( masterOrigin, masterAxis );
 		for ( i = 0; i < clipModels.Num(); i++ ) {
-			current[i].origin = masterOrigin + current[i].localOrigin * masterAxis;
+			current[i].origin =
+				masterOrigin + current[i].localOrigin * masterAxis;
 			if ( isOrientated ) {
 				current[i].axis = current[i].localAxis * masterAxis;
 			} else {
 				current[i].axis = current[i].localAxis;
 			}
 			if ( clipModels[i] ) {
-				clipModels[i]->Link( gameLocal.clip, self, i, current[i].origin, current[i].axis );
+				clipModels[i]->Link( gameLocal.clip, self, i, current[i].origin,
+					current[i].axis );
 			}
 		}
 
@@ -380,8 +387,7 @@ bool idPhysics_StaticMulti::Evaluate( int timeStepMSec, int endTimeMSec ) {
 idPhysics_StaticMulti::UpdateTime
 ================
 */
-void idPhysics_StaticMulti::UpdateTime( int endTimeMSec ) {
-}
+void idPhysics_StaticMulti::UpdateTime( int endTimeMSec ) {}
 
 /*
 ================
@@ -397,7 +403,8 @@ int idPhysics_StaticMulti::GetTime( void ) const {
 idPhysics_StaticMulti::GetImpactInfo
 ================
 */
-void idPhysics_StaticMulti::GetImpactInfo( const int id, const idVec3 &point, impactInfo_t *info ) const {
+void idPhysics_StaticMulti::GetImpactInfo(
+	const int id, const idVec3 &point, impactInfo_t *info ) const {
 	memset( info, 0, sizeof( *info ) );
 }
 
@@ -406,32 +413,30 @@ void idPhysics_StaticMulti::GetImpactInfo( const int id, const idVec3 &point, im
 idPhysics_StaticMulti::ApplyImpulse
 ================
 */
-void idPhysics_StaticMulti::ApplyImpulse( const int id, const idVec3 &point, const idVec3 &impulse ) {
-}
+void idPhysics_StaticMulti::ApplyImpulse(
+	const int id, const idVec3 &point, const idVec3 &impulse ) {}
 
 /*
 ================
 idPhysics_StaticMulti::AddForce
 ================
 */
-void idPhysics_StaticMulti::AddForce( const int id, const idVec3 &point, const idVec3 &force ) {
-}
+void idPhysics_StaticMulti::AddForce(
+	const int id, const idVec3 &point, const idVec3 &force ) {}
 
 /*
 ================
 idPhysics_StaticMulti::Activate
 ================
 */
-void idPhysics_StaticMulti::Activate( void ) {
-}
+void idPhysics_StaticMulti::Activate( void ) {}
 
 /*
 ================
 idPhysics_StaticMulti::PutToRest
 ================
 */
-void idPhysics_StaticMulti::PutToRest( void ) {
-}
+void idPhysics_StaticMulti::PutToRest( void ) {}
 
 /*
 ================
@@ -465,16 +470,14 @@ bool idPhysics_StaticMulti::IsPushable( void ) const {
 idPhysics_StaticMulti::SaveState
 ================
 */
-void idPhysics_StaticMulti::SaveState( void ) {
-}
+void idPhysics_StaticMulti::SaveState( void ) {}
 
 /*
 ================
 idPhysics_StaticMulti::RestoreState
 ================
 */
-void idPhysics_StaticMulti::RestoreState( void ) {
-}
+void idPhysics_StaticMulti::RestoreState( void ) {}
 
 /*
 ================
@@ -494,12 +497,14 @@ void idPhysics_StaticMulti::SetOrigin( const idVec3 &newOrigin, int id ) {
 			current[id].origin = newOrigin;
 		}
 		if ( clipModels[id] ) {
-			clipModels[id]->Link( gameLocal.clip, self, id, current[id].origin, current[id].axis );
+			clipModels[id]->Link( gameLocal.clip, self, id, current[id].origin,
+				current[id].axis );
 		}
 	} else if ( id == -1 ) {
 		if ( hasMaster ) {
 			self->GetMasterPosition( masterOrigin, masterAxis );
-			Translate( masterOrigin + masterAxis * newOrigin - current[0].origin );
+			Translate(
+				masterOrigin + masterAxis * newOrigin - current[0].origin );
 		} else {
 			Translate( newOrigin - current[0].origin );
 		}
@@ -524,10 +529,11 @@ void idPhysics_StaticMulti::SetAxis( const idMat3 &newAxis, int id ) {
 			current[id].axis = newAxis;
 		}
 		if ( clipModels[id] ) {
-			clipModels[id]->Link( gameLocal.clip, self, id, current[id].origin, current[id].axis );
+			clipModels[id]->Link( gameLocal.clip, self, id, current[id].origin,
+				current[id].axis );
 		}
 	} else if ( id == -1 ) {
-		idMat3 axis;
+		idMat3     axis;
 		idRotation rotation;
 
 		if ( hasMaster ) {
@@ -556,7 +562,8 @@ void idPhysics_StaticMulti::Translate( const idVec3 &translation, int id ) {
 		current[id].origin += translation;
 
 		if ( clipModels[id] ) {
-			clipModels[id]->Link( gameLocal.clip, self, id, current[id].origin, current[id].axis );
+			clipModels[id]->Link( gameLocal.clip, self, id, current[id].origin,
+				current[id].axis );
 		}
 	} else if ( id == -1 ) {
 		for ( i = 0; i < clipModels.Num(); i++ ) {
@@ -564,7 +571,8 @@ void idPhysics_StaticMulti::Translate( const idVec3 &translation, int id ) {
 			current[i].origin += translation;
 
 			if ( clipModels[i] ) {
-				clipModels[i]->Link( gameLocal.clip, self, i, current[i].origin, current[i].axis );
+				clipModels[i]->Link( gameLocal.clip, self, i, current[i].origin,
+					current[i].axis );
 			}
 		}
 	}
@@ -576,7 +584,7 @@ idPhysics_StaticMulti::Rotate
 ================
 */
 void idPhysics_StaticMulti::Rotate( const idRotation &rotation, int id ) {
-	int i;
+	int    i;
 	idVec3 masterOrigin;
 	idMat3 masterAxis;
 
@@ -587,14 +595,16 @@ void idPhysics_StaticMulti::Rotate( const idRotation &rotation, int id ) {
 		if ( hasMaster ) {
 			self->GetMasterPosition( masterOrigin, masterAxis );
 			current[id].localAxis *= rotation.ToMat3();
-			current[id].localOrigin = ( current[id].origin - masterOrigin ) * masterAxis.Transpose();
+			current[id].localOrigin =
+				( current[id].origin - masterOrigin ) * masterAxis.Transpose();
 		} else {
 			current[id].localAxis = current[id].axis;
 			current[id].localOrigin = current[id].origin;
 		}
 
 		if ( clipModels[id] ) {
-			clipModels[id]->Link( gameLocal.clip, self, id, current[id].origin, current[id].axis );
+			clipModels[id]->Link( gameLocal.clip, self, id, current[id].origin,
+				current[id].axis );
 		}
 	} else if ( id == -1 ) {
 		for ( i = 0; i < clipModels.Num(); i++ ) {
@@ -604,14 +614,16 @@ void idPhysics_StaticMulti::Rotate( const idRotation &rotation, int id ) {
 			if ( hasMaster ) {
 				self->GetMasterPosition( masterOrigin, masterAxis );
 				current[i].localAxis *= rotation.ToMat3();
-				current[i].localOrigin = ( current[i].origin - masterOrigin ) * masterAxis.Transpose();
+				current[i].localOrigin = ( current[i].origin - masterOrigin )
+					* masterAxis.Transpose();
 			} else {
 				current[i].localAxis = current[i].axis;
 				current[i].localOrigin = current[i].origin;
 			}
 
 			if ( clipModels[i] ) {
-				clipModels[i]->Link( gameLocal.clip, self, i, current[i].origin, current[i].axis );
+				clipModels[i]->Link( gameLocal.clip, self, i, current[i].origin,
+					current[i].axis );
 			}
 		}
 	}
@@ -654,16 +666,16 @@ const idMat3 &idPhysics_StaticMulti::GetAxis( int id ) const {
 idPhysics_StaticMulti::SetLinearVelocity
 ================
 */
-void idPhysics_StaticMulti::SetLinearVelocity( const idVec3 &newLinearVelocity, int id ) {
-}
+void idPhysics_StaticMulti::SetLinearVelocity(
+	const idVec3 &newLinearVelocity, int id ) {}
 
 /*
 ================
 idPhysics_StaticMulti::SetAngularVelocity
 ================
 */
-void idPhysics_StaticMulti::SetAngularVelocity( const idVec3 &newAngularVelocity, int id ) {
-}
+void idPhysics_StaticMulti::SetAngularVelocity(
+	const idVec3 &newAngularVelocity, int id ) {}
 
 /*
 ================
@@ -688,8 +700,7 @@ const idVec3 &idPhysics_StaticMulti::GetAngularVelocity( int id ) const {
 idPhysics_StaticMulti::SetGravity
 ================
 */
-void idPhysics_StaticMulti::SetGravity( const idVec3 &newGravity ) {
-}
+void idPhysics_StaticMulti::SetGravity( const idVec3 &newGravity ) {}
 
 /*
 ================
@@ -716,7 +727,8 @@ const idVec3 &idPhysics_StaticMulti::GetGravityNormal( void ) const {
 idPhysics_StaticMulti::ClipTranslation
 ================
 */
-void idPhysics_StaticMulti::ClipTranslation( trace_t &results, const idVec3 &translation, const idClipModel *model ) const {
+void idPhysics_StaticMulti::ClipTranslation( trace_t &results,
+	const idVec3 &translation, const idClipModel *model ) const {
 	memset( &results, 0, sizeof( trace_t ) );
 	gameLocal.Warning( "idPhysics_StaticMulti::ClipTranslation called" );
 }
@@ -726,7 +738,8 @@ void idPhysics_StaticMulti::ClipTranslation( trace_t &results, const idVec3 &tra
 idPhysics_StaticMulti::ClipRotation
 ================
 */
-void idPhysics_StaticMulti::ClipRotation( trace_t &results, const idRotation &rotation, const idClipModel *model ) const {
+void idPhysics_StaticMulti::ClipRotation( trace_t &results,
+	const idRotation &rotation, const idClipModel *model ) const {
 	memset( &results, 0, sizeof( trace_t ) );
 	gameLocal.Warning( "idPhysics_StaticMulti::ClipRotation called" );
 }
@@ -743,10 +756,13 @@ int idPhysics_StaticMulti::ClipContents( const idClipModel *model ) const {
 	for ( i = 0; i < clipModels.Num(); i++ ) {
 		if ( clipModels[i] ) {
 			if ( model ) {
-				contents |= gameLocal.clip.ContentsModel( clipModels[i]->GetOrigin(), clipModels[i], clipModels[i]->GetAxis(), -1,
-											model->Handle(), model->GetOrigin(), model->GetAxis() );
+				contents |=
+					gameLocal.clip.ContentsModel( clipModels[i]->GetOrigin(),
+						clipModels[i], clipModels[i]->GetAxis(), -1,
+						model->Handle(), model->GetOrigin(), model->GetAxis() );
 			} else {
-				contents |= gameLocal.clip.Contents( clipModels[i]->GetOrigin(), clipModels[i], clipModels[i]->GetAxis(), -1, NULL );
+				contents |= gameLocal.clip.Contents( clipModels[i]->GetOrigin(),
+					clipModels[i], clipModels[i]->GetAxis(), -1, NULL );
 			}
 		}
 	}
@@ -762,7 +778,7 @@ void idPhysics_StaticMulti::DisableClip( void ) {
 	int i;
 
 	for ( i = 0; i < clipModels.Num(); i++ ) {
-        if ( clipModels[i] ) {
+		if ( clipModels[i] ) {
 			clipModels[i]->Disable();
 		}
 	}
@@ -792,7 +808,7 @@ void idPhysics_StaticMulti::UnlinkClip( void ) {
 	int i;
 
 	for ( i = 0; i < clipModels.Num(); i++ ) {
-        if ( clipModels[i] ) {
+		if ( clipModels[i] ) {
 			clipModels[i]->Unlink();
 		}
 	}
@@ -808,7 +824,8 @@ void idPhysics_StaticMulti::LinkClip( void ) {
 
 	for ( i = 0; i < clipModels.Num(); i++ ) {
 		if ( clipModels[i] ) {
-			clipModels[i]->Link( gameLocal.clip, self, i, current[i].origin, current[i].axis );
+			clipModels[i]->Link(
+				gameLocal.clip, self, i, current[i].origin, current[i].axis );
 		}
 	}
 }
@@ -847,24 +864,21 @@ const contactInfo_t &idPhysics_StaticMulti::GetContact( int num ) const {
 idPhysics_StaticMulti::ClearContacts
 ================
 */
-void idPhysics_StaticMulti::ClearContacts( void ) {
-}
+void idPhysics_StaticMulti::ClearContacts( void ) {}
 
 /*
 ================
 idPhysics_StaticMulti::AddContactEntity
 ================
 */
-void idPhysics_StaticMulti::AddContactEntity( idEntity *e ) {
-}
+void idPhysics_StaticMulti::AddContactEntity( idEntity *e ) {}
 
 /*
 ================
 idPhysics_StaticMulti::RemoveContactEntity
 ================
 */
-void idPhysics_StaticMulti::RemoveContactEntity( idEntity *e ) {
-}
+void idPhysics_StaticMulti::RemoveContactEntity( idEntity *e ) {}
 
 /*
 ================
@@ -898,15 +912,15 @@ bool idPhysics_StaticMulti::IsGroundClipModel( int entityNum, int id ) const {
 idPhysics_StaticMulti::SetPushed
 ================
 */
-void idPhysics_StaticMulti::SetPushed( int deltaTime ) {
-}
+void idPhysics_StaticMulti::SetPushed( int deltaTime ) {}
 
 /*
 ================
 idPhysics_StaticMulti::GetPushedLinearVelocity
 ================
 */
-const idVec3 &idPhysics_StaticMulti::GetPushedLinearVelocity( const int id ) const {
+const idVec3 &idPhysics_StaticMulti::GetPushedLinearVelocity(
+	const int id ) const {
 	return vec3_origin;
 }
 
@@ -915,7 +929,8 @@ const idVec3 &idPhysics_StaticMulti::GetPushedLinearVelocity( const int id ) con
 idPhysics_StaticMulti::GetPushedAngularVelocity
 ================
 */
-const idVec3 &idPhysics_StaticMulti::GetPushedAngularVelocity( const int id ) const {
+const idVec3 &idPhysics_StaticMulti::GetPushedAngularVelocity(
+	const int id ) const {
 	return vec3_origin;
 }
 
@@ -924,8 +939,9 @@ const idVec3 &idPhysics_StaticMulti::GetPushedAngularVelocity( const int id ) co
 idPhysics_StaticMulti::SetMaster
 ================
 */
-void idPhysics_StaticMulti::SetMaster( idEntity *master, const bool orientated ) {
-	int i;
+void idPhysics_StaticMulti::SetMaster(
+	idEntity *master, const bool orientated ) {
+	int    i;
 	idVec3 masterOrigin;
 	idMat3 masterAxis;
 
@@ -934,9 +950,11 @@ void idPhysics_StaticMulti::SetMaster( idEntity *master, const bool orientated )
 			// transform from world space to master space
 			self->GetMasterPosition( masterOrigin, masterAxis );
 			for ( i = 0; i < clipModels.Num(); i++ ) {
-                current[i].localOrigin = ( current[i].origin - masterOrigin ) * masterAxis.Transpose();
+				current[i].localOrigin = ( current[i].origin - masterOrigin )
+					* masterAxis.Transpose();
 				if ( orientated ) {
-					current[i].localAxis = current[i].axis * masterAxis.Transpose();
+					current[i].localAxis =
+						current[i].axis * masterAxis.Transpose();
 				} else {
 					current[i].localAxis = current[i].axis;
 				}
@@ -993,7 +1011,7 @@ idPhysics_StaticMulti::WriteToSnapshot
 ================
 */
 void idPhysics_StaticMulti::WriteToSnapshot( idBitMsgDelta &msg ) const {
-	int i;
+	int     i;
 	idCQuat quat, localQuat;
 
 	msg.WriteByte( current.Num() );
@@ -1023,7 +1041,7 @@ idPhysics_StaticMulti::ReadFromSnapshot
 ================
 */
 void idPhysics_StaticMulti::ReadFromSnapshot( const idBitMsgDelta &msg ) {
-	int i, num;
+	int     i, num;
 	idCQuat quat, localQuat;
 
 	num = msg.ReadByte();

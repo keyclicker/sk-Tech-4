@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,16 +19,21 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
 
 #include "precompiled.h"
 #pragma hdrstop
-
 
 /*
 ============
@@ -67,17 +72,18 @@ idLangDict::Load
 ============
 */
 bool idLangDict::Load( const char *fileName, bool clear /* _D3XP */ ) {
-	
 	if ( clear ) {
 		Clear();
 	}
-	
-	const char *buffer = NULL;
-	idLexer src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
-	int len = idLib::fileSystem->ReadFile( fileName, (void**)&buffer );
+	const char *buffer = NULL;
+	idLexer     src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
+			| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
+
+	int len = idLib::fileSystem->ReadFile( fileName, (void **)&buffer );
 	if ( len <= 0 ) {
-		// let whoever called us deal with the failure (so sys_lang can be reset)
+		// let whoever called us deal with the failure (so sys_lang can be
+		// reset)
 		return false;
 	}
 	src.LoadMemory( buffer, strlen( buffer ), fileName );
@@ -103,8 +109,8 @@ bool idLangDict::Load( const char *fileName, bool clear /* _D3XP */ ) {
 		}
 	}
 	idLib::common->Printf( "%i strings read from %s\n", args.Num(), fileName );
-	idLib::fileSystem->FreeFile( (void*)buffer );
-	
+	idLib::fileSystem->FreeFile( (void *)buffer );
+
 	return true;
 }
 
@@ -118,7 +124,7 @@ void idLangDict::Save( const char *fileName ) {
 	outFile->WriteFloatString( "// string table\n// english\n//\n\n{\n" );
 	for ( int j = 0; j < args.Num(); j++ ) {
 		outFile->WriteFloatString( "\t\"%s\"\t\"", args[j].key.c_str() );
-		int l = args[j].value.Length();
+		int  l = args[j].value.Length();
 		char slash = '\\';
 		char tab = 't';
 		char nl = 'n';
@@ -146,7 +152,6 @@ idLangDict::GetString
 ============
 */
 const char *idLangDict::GetString( const char *str ) const {
-
 	if ( str == NULL || str[0] == '\0' ) {
 		return "";
 	}
@@ -172,19 +177,18 @@ idLangDict::AddString
 ============
 */
 const char *idLangDict::AddString( const char *str ) {
-	
 	if ( ExcludeString( str ) ) {
 		return str;
 	}
 
 	int c = args.Num();
 	for ( int j = 0; j < c; j++ ) {
-		if ( idStr::Cmp( args[j].value, str ) == 0 ){
+		if ( idStr::Cmp( args[j].value, str ) == 0 ) {
 			return args[j].key;
 		}
 	}
 
-	int id = GetNextId();
+	int            id = GetNextId();
 	idLangKeyValue kv;
 	// _D3XP
 	kv.key = va( "#str_%08i", id );
@@ -210,7 +214,7 @@ int idLangDict::GetNumKeyVals( void ) const {
 idLangDict::GetKeyVal
 ============
 */
-const idLangKeyValue * idLangDict::GetKeyVal( int i ) const {
+const idLangKeyValue *idLangDict::GetKeyVal( int i ) const {
 	return &args[i];
 }
 
@@ -263,7 +267,7 @@ bool idLangDict::ExcludeString( const char *str ) const {
 	if ( i == c ) {
 		return true;
 	}
-	
+
 	return false;
 }
 
@@ -275,7 +279,7 @@ idLangDict::GetNextId
 int idLangDict::GetNextId( void ) const {
 	int c = args.Num();
 
-	//Let and external user supply the base id for this dictionary
+	// Let and external user supply the base id for this dictionary
 	int id = baseID;
 
 	if ( c == 0 ) {

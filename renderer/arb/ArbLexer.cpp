@@ -15,8 +15,8 @@ constexpr bool IsDigit( char c ) {
 }
 
 constexpr bool IsNameStart( char c ) {
-	return ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' )
-		|| c == '_' || c == '$';
+	return ( c >= 'a' && c <= 'z' ) || ( c >= 'A' && c <= 'Z' ) || c == '_'
+		|| c == '$';
 }
 
 constexpr bool IsNameCharacter( char c ) {
@@ -29,32 +29,32 @@ constexpr bool IsSpace( char c ) {
 
 class idArbLexer {
 public:
-							idArbLexer( std::string_view source, Stage stage )
-								: source( source ), stage( stage ) {}
+	idArbLexer( std::string_view source, Stage stage )
+		: source( source ), stage( stage ) {}
 
 	std::expected<std::vector<Token>, Error> Run();
 
 private:
-	std::string_view		source;
-	Stage					stage;
-	std::size_t				offset = 0;
-	int						line = 1;
+	std::string_view source;
+	Stage            stage;
+	std::size_t      offset = 0;
+	int              line = 1;
 
-	bool					SkipToHeader();
-	void					SkipSpace();
-	Token					Next();
+	bool SkipToHeader();
+	void SkipSpace();
+	Token Next();
 
-	TokenKind				ScanNumber();
-	void					ScanDigits();
+	TokenKind ScanNumber();
+	void ScanDigits();
 
 	// the character that far ahead, 0 behind the end
-	char					Peek( std::size_t distance = 0 ) const {
+	char Peek( std::size_t distance = 0 ) const {
 		const std::size_t i = offset + distance;
 		return i < source.size() ? source[i] : '\0';
 	}
 
-	std::unexpected<Error>	Fail( std::string message ) const {
-		return std::unexpected( Error { stage, line, std::move( message ) } );
+	std::unexpected<Error> Fail( std::string message ) const {
+		return std::unexpected( Error{ stage, line, std::move( message ) } );
 	}
 };
 
@@ -79,9 +79,9 @@ std::expected<std::vector<Token>, Error> idArbLexer::Run() {
 
 		if ( !IsNameCharacter( c ) && !SYMBOLS.contains( c ) ) {
 			return Fail( c >= ' ' && c <= '~'
-				? std::format( "unexpected character '{}'", c )
-				: std::format( "unexpected byte {:#04x}",
-					static_cast<unsigned char>( c ) ) );
+					? std::format( "unexpected character '{}'", c )
+					: std::format( "unexpected byte {:#04x}",
+						  static_cast<unsigned char>( c ) ) );
 		}
 
 		tokens.push_back( Next() );
@@ -132,7 +132,7 @@ void idArbLexer::SkipSpace() {
 
 Token idArbLexer::Next() {
 	const std::size_t start = offset;
-	TokenKind kind = TokenKind::Symbol;
+	TokenKind         kind = TokenKind::Symbol;
 
 	if ( IsNameStart( Peek() ) ) {
 		while ( IsNameCharacter( Peek() ) ) {
@@ -141,7 +141,7 @@ Token idArbLexer::Next() {
 
 		kind = TokenKind::Name;
 	} else if ( IsDigit( Peek() )
-			|| ( Peek() == '.' && IsDigit( Peek( 1 ) ) ) ) {
+		|| ( Peek() == '.' && IsDigit( Peek( 1 ) ) ) ) {
 		kind = ScanNumber();
 	} else if ( Peek() == '.' && Peek( 1 ) == '.' ) {
 		offset += 2;
@@ -199,11 +199,11 @@ void idArbLexer::ScanDigits() {
 	}
 }
 
-}  // namespace
+} // namespace
 
 std::expected<std::vector<Token>, Error> Tokenize(
-		std::string_view source, Stage stage ) {
+	std::string_view source, Stage stage ) {
 	return idArbLexer( source, stage ).Run();
 }
 
-}  // namespace arb
+} // namespace arb

@@ -6,24 +6,24 @@
 #include "webgpu_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Lights and their stencil shadows, drawn with id's own programs.
+    Lights and their stencil shadows, drawn with id's own programs.
 
-	The order of everything, and what is skipped, is that of the OpenGL
-	backend in ../gl/draw_arb2.cpp.
+    The order of everything, and what is skipped, is that of the OpenGL
+    backend in ../gl/draw_arb2.cpp.
 
-===============================================================================
+==============================================================================
 */
 
 namespace webgpu {
 
 /*
-===============================================================================
+==============================================================================
 
-	Stencil shadows
+    Stencil shadows
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -51,7 +51,7 @@ static void DrawShadow( const drawSurf_t *surf ) {
 		return;
 	}
 
-	bool external;
+	bool      external;
 	const int numIndexes = RB_GetShadowIndexes( surf, external );
 
 	const shader_t *shader = r_useShadowVertexProgram.GetBool()
@@ -71,8 +71,8 @@ static void DrawShadow( const drawSurf_t *surf ) {
 		frame.SetUniforms( programType_t::FRAGMENT, &color, sizeof( color ) );
 	} else {
 		struct {
-			idVec4	mvp[4];
-			idVec4	color;
+			idVec4 mvp[4];
+			idVec4 color;
 		} uniforms;
 		memcpy( uniforms.mvp, matrices.mvp, sizeof( uniforms.mvp ) );
 		uniforms.color = color;
@@ -83,7 +83,7 @@ static void DrawShadow( const drawSurf_t *surf ) {
 		frame.state.stencil = stencilMode_t::OFF;
 	} else {
 		frame.state.stencil = external ? stencilMode_t::VOLUME_EXTERNAL
-			: stencilMode_t::VOLUME_INTERNAL;
+									   : stencilMode_t::VOLUME_INTERNAL;
 	}
 
 	frame.SetVertexes( vertexLayout_t::SHADOW, tri->shadowCache );
@@ -123,20 +123,20 @@ static void DrawShadows( const drawSurf_t *surf ) {
 			| GLS_DSTBLEND_ONE | GLS_DEPTHFUNC_LESS;
 	} else if ( r_showShadows.GetInteger() ) {
 		// draw as lines, filling the depth buffer
-		frame.state.stateBits = GLS_SRCBLEND_ONE | GLS_DSTBLEND_ZERO
-			| GLS_DEPTHFUNC_ALWAYS;
+		frame.state.stateBits =
+			GLS_SRCBLEND_ONE | GLS_DSTBLEND_ZERO | GLS_DEPTHFUNC_ALWAYS;
 		frame.state.lines = true;
 	} else {
 		// don't write to the color buffer, just the stencil buffer
-		frame.state.stateBits = GLS_DEPTHMASK | GLS_COLORMASK | GLS_ALPHAMASK
-			| GLS_DEPTHFUNC_LESS;
+		frame.state.stateBits =
+			GLS_DEPTHMASK | GLS_COLORMASK | GLS_ALPHAMASK | GLS_DEPTHFUNC_LESS;
 	}
 
 	frame.state.offsetFactor = r_shadowPolygonFactor.GetFloat();
 	frame.state.offsetUnits = -r_shadowPolygonOffset.GetFloat();
 
 	backEnd.currentSpace = NULL;
-	for ( ; surf ; surf = surf->nextOnLight ) {
+	for ( ; surf; surf = surf->nextOnLight ) {
 		DrawShadow( surf );
 	}
 
@@ -168,14 +168,14 @@ static void ResetStencil( const idScreenRect &scissor ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Interactions
+    Interactions
 
-===============================================================================
+==============================================================================
 */
 
-static const shader_t *	interactionShader;
+static const shader_t *interactionShader;
 
 /*
 ================
@@ -238,11 +238,11 @@ static void DrawInteraction( const drawInteraction_t *din ) {
 
 	SetProgramUniforms( *interactionShader );
 
-	frame.BindImage( 1, din->bumpImage );			// per-surface
+	frame.BindImage( 1, din->bumpImage ); // per-surface
 	frame.BindImage( 2, din->lightFalloffImage );
 	frame.BindImage( 3, din->lightImage );
-	frame.BindImage( 4, din->diffuseImage );		// per-surface
-	frame.BindImage( 5, din->specularImage );		// per-surface
+	frame.BindImage( 4, din->diffuseImage );  // per-surface
+	frame.BindImage( 5, din->specularImage ); // per-surface
 
 	DrawSurfaceElements( *interactionShader, din->surf->geo );
 }
@@ -263,12 +263,12 @@ static void DrawSurfaceInteractions( const drawSurf_t *surf ) {
 		? ProgramShader( VPROG_TEST, FPROG_TEST )
 		: ProgramShader( VPROG_INTERACTION, FPROG_INTERACTION );
 	if ( !interactionShader ) {
-		common->FatalError( "%s.vfp is missing or broken",
-			test ? "test" : "interaction" );
+		common->FatalError(
+			"%s.vfp is missing or broken", test ? "test" : "interaction" );
 	}
 
-	frame.state.stateBits = GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE | GLS_DEPTHMASK
-		| backEnd.depthFunc;
+	frame.state.stateBits =
+		GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE | GLS_DEPTHMASK | backEnd.depthFunc;
 
 	// texture 0 is the normalization cube map for the vector towards the light
 	const bool ambient = backEnd.vLight->lightShader->IsAmbientLight();
@@ -280,15 +280,15 @@ static void DrawSurfaceInteractions( const drawSurf_t *surf ) {
 	// specularity in the alpha channel
 	frame.BindImage( 6,
 		test ? globalImages->specular2DTableImage
-			: globalImages->specularTableImage );
+			 : globalImages->specularTableImage );
 
 	backEnd.currentSpace = NULL;
-	for ( ; surf ; surf = surf->nextOnLight ) {
+	for ( ; surf; surf = surf->nextOnLight ) {
 		// this may cause DrawInteraction to be exacuted multiple times with
 		// different colors and images if the surface or light have multiple
 		// layers
 		RB_CreateSingleDrawInteractions( surf,
-			{ BeginSurface, DrawInteraction, []( const drawSurf_t * ) { } } );
+			{ BeginSurface, DrawInteraction, []( const drawSurf_t * ) {} } );
 	}
 }
 
@@ -301,7 +301,7 @@ void DrawInteractions() {
 	//
 	// for each light, perform adding and shadowing
 	//
-	for ( viewLight_t *light = backEnd.viewDef->viewLights ; light ;
+	for ( viewLight_t *light = backEnd.viewDef->viewLights; light;
 		light = light->next ) {
 		backEnd.vLight = light;
 
@@ -338,4 +338,4 @@ void DrawInteractions() {
 	}
 }
 
-}  // namespace webgpu
+} // namespace webgpu

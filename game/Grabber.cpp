@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -33,21 +39,21 @@ If you have questions concerning this license or the applicable additional terms
 #include "Game_local.h"
 #include "Misc.h"
 
-#define MAX_DRAG_TRACE_DISTANCE			384.0f
-#define TRACE_BOUNDS_SIZE				3.f
-#define HOLD_DISTANCE					72.f
-#define FIRING_DELAY					1000.0f
-#define DRAG_FAIL_LEN					64.f
-#define	THROW_SCALE						1000
-#define MAX_PICKUP_VELOCITY				1500 * 1500
-#define MAX_PICKUP_SIZE					96
+#define MAX_DRAG_TRACE_DISTANCE 384.0f
+#define TRACE_BOUNDS_SIZE       3.f
+#define HOLD_DISTANCE           72.f
+#define FIRING_DELAY            1000.0f
+#define DRAG_FAIL_LEN           64.f
+#define THROW_SCALE             1000
+#define MAX_PICKUP_VELOCITY     1500 * 1500
+#define MAX_PICKUP_SIZE         96
 
 /*
-===============================================================================
+==============================================================================
 
-	Allows entities to be dragged through the world with physics.
+    Allows entities to be dragged through the world with physics.
 
-===============================================================================
+==============================================================================
 */
 
 CLASS_DECLARATION( idEntity, idGrabber )
@@ -95,7 +101,6 @@ idGrabber::Save
 ==============
 */
 void idGrabber::Save( idSaveGame *savefile ) const {
-
 	dragEnt.Save( savefile );
 	savefile->WriteStaticObject( drag );
 
@@ -129,7 +134,7 @@ idGrabber::Restore
 ==============
 */
 void idGrabber::Restore( idRestoreGame *savefile ) {
-	//Spawn the beams
+	// Spawn the beams
 	Initialize();
 
 	dragEnt.Restore( savefile );
@@ -140,7 +145,8 @@ void idGrabber::Restore( idRestoreGame *savefile ) {
 
 	// Restore the drag force's physics object
 	if ( dragEnt.IsValid() ) {
-		drag.SetPhysics( dragEnt.GetEntity()->GetPhysics(), id, dragEnt.GetEntity()->GetPhysics()->GetOrigin() );
+		drag.SetPhysics( dragEnt.GetEntity()->GetPhysics(), id,
+			dragEnt.GetEntity()->GetPhysics()->GetOrigin() );
 	}
 
 	savefile->ReadVec3( localPlayerPoint );
@@ -158,8 +164,8 @@ void idGrabber::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( savedContents );
 	savefile->ReadInt( savedClipmask );
 
-	savefile->ReadObject( reinterpret_cast<idClass *&>(beam) );
-	savefile->ReadObject( reinterpret_cast<idClass *&>(beamTarget) );
+	savefile->ReadObject( reinterpret_cast<idClass *&>( beam ) );
+	savefile->ReadObject( reinterpret_cast<idClass *&>( beamTarget ) );
 
 	savefile->ReadInt( warpId );
 }
@@ -176,7 +182,8 @@ void idGrabber::Initialize( void ) {
 		if ( !beamTarget ) {
 			args.SetVector( "origin", vec3_origin );
 			args.SetBool( "start_off", true );
-			beamTarget = ( idBeam * )gameLocal.SpawnEntityType( idBeam::Type, &args );
+			beamTarget =
+				(idBeam *)gameLocal.SpawnEntityType( idBeam::Type, &args );
 		}
 
 		if ( !beam ) {
@@ -187,14 +194,13 @@ void idGrabber::Initialize( void ) {
 			args.Set( "width", "6" );
 			args.Set( "skin", "textures/smf/flareSizeable" );
 			args.Set( "_color", "0.0235 0.843 0.969 0.2" );
-			beam = ( idBeam * )gameLocal.SpawnEntityType( idBeam::Type, &args );
+			beam = (idBeam *)gameLocal.SpawnEntityType( idBeam::Type, &args );
 			beam->SetShaderParm( 6, 1.0f );
 		}
 
 		endTime = 0;
 		dragTraceDist = MAX_DRAG_TRACE_DISTANCE;
-	}
-	else {
+	} else {
 		beam = NULL;
 		beamTarget = NULL;
 		endTime = 0;
@@ -217,7 +223,7 @@ idGrabber::StartDrag
 ==============
 */
 void idGrabber::StartDrag( idEntity *grabEnt, int id ) {
-	int clipModelId = id;
+	int       clipModelId = id;
 	idPlayer *thePlayer = owner.GetEntity();
 
 	holdingAF = false;
@@ -246,23 +252,26 @@ void idGrabber::StartDrag( idEntity *grabEnt, int id ) {
 
 	// Handle specific class types
 	if ( grabEnt->IsType( idProjectile::Type ) ) {
-		idProjectile* p = (idProjectile*)grabEnt;
+		idProjectile *p = (idProjectile *)grabEnt;
 
 		p->CatchProjectile( thePlayer, "_catch" );
 
-		// Make the projectile non-solid to other projectiles/enemies (special hack for helltime hunter)
-		if ( !idStr::Cmp( grabEnt->GetEntityDefName(), "projectile_helltime_killer" ) ) {
+		// Make the projectile non-solid to other projectiles/enemies (special
+		// hack for helltime hunter)
+		if ( !idStr::Cmp(
+				 grabEnt->GetEntityDefName(), "projectile_helltime_killer" ) ) {
 			savedContents = CONTENTS_PROJECTILE;
-			savedClipmask = MASK_SHOT_RENDERMODEL|CONTENTS_PROJECTILE;
+			savedClipmask = MASK_SHOT_RENDERMODEL | CONTENTS_PROJECTILE;
 		} else {
 			savedContents = grabEnt->GetPhysics()->GetContents();
 			savedClipmask = grabEnt->GetPhysics()->GetClipMask();
 		}
 		grabEnt->GetPhysics()->SetContents( 0 );
-		grabEnt->GetPhysics()->SetClipMask( CONTENTS_SOLID|CONTENTS_BODY );
+		grabEnt->GetPhysics()->SetClipMask( CONTENTS_SOLID | CONTENTS_BODY );
 
 	} else if ( grabEnt->IsType( idExplodingBarrel::Type ) ) {
-		idExplodingBarrel *ebarrel = static_cast<idExplodingBarrel*>(grabEnt);
+		idExplodingBarrel *ebarrel =
+			static_cast<idExplodingBarrel *>( grabEnt );
 
 		ebarrel->StartBurning();
 
@@ -271,7 +280,7 @@ void idGrabber::StartDrag( idEntity *grabEnt, int id ) {
 		clipModelId = 0;
 
 		if ( grabbableAI( grabEnt->spawnArgs.GetString( "classname" ) ) ) {
-			idAI *aiEnt = static_cast<idAI*>(grabEnt);
+			idAI *aiEnt = static_cast<idAI *>( grabEnt );
 
 			aiEnt->StartRagdoll();
 		}
@@ -287,17 +296,21 @@ void idGrabber::StartDrag( idEntity *grabEnt, int id ) {
 	phys->SetGravity( vec3_origin );
 
 	// hold it directly in front of player
-	localPlayerPoint = ( thePlayer->firstPersonViewAxis[0] * HOLD_DISTANCE ) * thePlayer->firstPersonViewAxis.Transpose();
+	localPlayerPoint = ( thePlayer->firstPersonViewAxis[0] * HOLD_DISTANCE )
+		* thePlayer->firstPersonViewAxis.Transpose();
 
 	// Set the ending time for the hold
 	endTime = gameLocal.time + g_grabberHoldSeconds.GetFloat() * 1000;
 
 	// Start up the Force_Drag to bring it in
 	drag.Init( g_grabberDamping.GetFloat() );
-	drag.SetPhysics( phys, clipModelId, thePlayer->firstPersonViewOrigin + localPlayerPoint * thePlayer->firstPersonViewAxis);
+	drag.SetPhysics( phys, clipModelId,
+		thePlayer->firstPersonViewOrigin
+			+ localPlayerPoint * thePlayer->firstPersonViewAxis );
 
 	// start the screen warp
-	warpId = thePlayer->playerView.AddWarp( phys->GetOrigin(), SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 160, 2000 );
+	warpId = thePlayer->playerView.AddWarp(
+		phys->GetOrigin(), SCREEN_WIDTH / 2, SCREEN_HEIGHT / 2, 160, 2000 );
 }
 
 /*
@@ -321,7 +334,8 @@ void idGrabber::StopDrag( bool dropOnly ) {
 		// set grabbed state for networking
 		ent->SetGrabbedState( false );
 
-		// If a cinematic has started, allow dropped object to think in cinematics
+		// If a cinematic has started, allow dropped object to think in
+		// cinematics
 		if ( gameLocal.inCinematic ) {
 			ent->cinematic = true;
 		}
@@ -333,44 +347,55 @@ void idGrabber::StopDrag( bool dropOnly ) {
 		ent->timeGroup = TIME_GROUP1;
 
 		if ( holdingAF ) {
-			idAFEntity_Gibbable *af = static_cast<idAFEntity_Gibbable *>(ent);
-			idPhysics_AF	*af_Phys = static_cast<idPhysics_AF*>(af->GetPhysics());
+			idAFEntity_Gibbable *af = static_cast<idAFEntity_Gibbable *>( ent );
+			idPhysics_AF        *af_Phys =
+				static_cast<idPhysics_AF *>( af->GetPhysics() );
 
 			if ( grabbableAI( ent->spawnArgs.GetString( "classname" ) ) ) {
-				idAI *aiEnt = static_cast<idAI*>(ent);
+				idAI *aiEnt = static_cast<idAI *>( ent );
 
-				aiEnt->Damage( thePlayer, thePlayer, vec3_origin, "damage_suicide", 1.0f, INVALID_JOINT );
+				aiEnt->Damage( thePlayer, thePlayer, vec3_origin,
+					"damage_suicide", 1.0f, INVALID_JOINT );
 			}
-			
+
 			af->SetThrown( !dropOnly );
 
 			// Reset timers so that it isn't forcibly put to rest in mid-air
 			af_Phys->PutToRest();
 			af_Phys->Activate();
 
-			af_Phys->SetTimeScaleRamp( MS2SEC(gameLocal.slow.time) - 1.5f, MS2SEC(gameLocal.slow.time) + 1.0f );
+			af_Phys->SetTimeScaleRamp( MS2SEC( gameLocal.slow.time ) - 1.5f,
+				MS2SEC( gameLocal.slow.time ) + 1.0f );
 		}
 
 		// If the object isn't near its goal, just drop it in place.
-		if ( !ent->IsType( idProjectile::Type ) && ( dropOnly || drag.GetDistanceToGoal() > DRAG_FAIL_LEN ) ) {
+		if ( !ent->IsType( idProjectile::Type )
+			&& ( dropOnly || drag.GetDistanceToGoal() > DRAG_FAIL_LEN ) ) {
 			ent->GetPhysics()->SetLinearVelocity( vec3_origin );
-			thePlayer->StartSoundShader( declManager->FindSound( "grabber_maindrop" ), SND_CHANNEL_WEAPON, 0, false, NULL );
+			thePlayer->StartSoundShader(
+				declManager->FindSound( "grabber_maindrop" ),
+				SND_CHANNEL_WEAPON, 0, false, NULL );
 
 			if ( ent->IsType( idExplodingBarrel::Type ) ) {
-				idExplodingBarrel *ebarrel = static_cast<idExplodingBarrel*>(ent);
+				idExplodingBarrel *ebarrel =
+					static_cast<idExplodingBarrel *>( ent );
 
 				ebarrel->SetStability( true );
 				ebarrel->StopBurning();
 			}
 		} else {
 			// Shoot the object forward
-			ent->ApplyImpulse( thePlayer, 0, ent->GetPhysics()->GetOrigin(), thePlayer->firstPersonViewAxis[0] * THROW_SCALE * ent->GetPhysics()->GetMass() );
-			thePlayer->StartSoundShader( declManager->FindSound( "grabber_release" ), SND_CHANNEL_WEAPON, 0, false, NULL );
+			ent->ApplyImpulse( thePlayer, 0, ent->GetPhysics()->GetOrigin(),
+				thePlayer->firstPersonViewAxis[0] * THROW_SCALE
+					* ent->GetPhysics()->GetMass() );
+			thePlayer->StartSoundShader(
+				declManager->FindSound( "grabber_release" ), SND_CHANNEL_WEAPON,
+				0, false, NULL );
 
 			// Orient projectiles away from the player
 			if ( ent->IsType( idProjectile::Type ) ) {
 				idPlayer *player = owner.GetEntity();
-				idAngles ang = player->firstPersonViewAxis[0].ToAngles();
+				idAngles  ang = player->firstPersonViewAxis[0].ToAngles();
 
 				ang.pitch += 90.f;
 				ent->GetPhysics()->SetAxis( ang.ToMat3() );
@@ -382,12 +407,13 @@ void idGrabber::StopDrag( bool dropOnly ) {
 
 			} else if ( ent->IsType( idMoveable::Type ) ) {
 				// Turn on damage for this object
-				idMoveable *obj = static_cast<idMoveable*>(ent);
+				idMoveable *obj = static_cast<idMoveable *>( ent );
 				obj->EnableDamage( true, 2.5f );
 				obj->SetAttacker( thePlayer );
 
 				if ( ent->IsType( idExplodingBarrel::Type ) ) {
-					idExplodingBarrel *ebarrel = static_cast<idExplodingBarrel*>(ent);
+					idExplodingBarrel *ebarrel =
+						static_cast<idExplodingBarrel *>( ent );
 					ebarrel->SetStability( false );
 				}
 
@@ -416,7 +442,7 @@ idGrabber::Update
 ==============
 */
 int idGrabber::Update( idPlayer *player, bool hide ) {
-	trace_t trace;
+	trace_t   trace;
 	idEntity *newEnt;
 
 	// pause before allowing refire
@@ -433,7 +459,8 @@ int idGrabber::Update( idPlayer *player, bool hide ) {
 		return 3;
 	}
 
-	// Check if object being held has been removed (dead demon, projectile, etc.)
+	// Check if object being held has been removed (dead demon, projectile,
+	// etc.)
 	if ( endTime > gameLocal.time ) {
 		bool abort = !dragEnt.IsValid();
 
@@ -447,11 +474,15 @@ int idGrabber::Update( idPlayer *player, bool hide ) {
 		if ( !abort && dragEnt.GetEntity()->IsHidden() ) {
 			abort = true;
 		}
-		// Not in multiplayer :: Pressing "reload" lets you carefully drop an item
-		if ( !gameLocal.isMultiplayer && !abort && (( player->usercmd.flags & UCF_IMPULSE_SEQUENCE ) != ( oldUcmdFlags & UCF_IMPULSE_SEQUENCE )) && (player->usercmd.impulse == IMPULSE_13) ) {
+		// Not in multiplayer :: Pressing "reload" lets you carefully drop an
+		// item
+		if ( !gameLocal.isMultiplayer && !abort
+			&& ( ( player->usercmd.flags & UCF_IMPULSE_SEQUENCE )
+				!= ( oldUcmdFlags & UCF_IMPULSE_SEQUENCE ) )
+			&& ( player->usercmd.impulse == IMPULSE_13 ) ) {
 			abort = true;
 		}
-        
+
 		if ( abort ) {
 			StopDrag( true );
 			return 3;
@@ -461,17 +492,21 @@ int idGrabber::Update( idPlayer *player, bool hide ) {
 	owner = player;
 
 	// if no entity selected for dragging
-    if ( !dragEnt.GetEntity() ) {
+	if ( !dragEnt.GetEntity() ) {
 		idBounds bounds;
-		idVec3 end = player->firstPersonViewOrigin + player->firstPersonViewAxis[0] * dragTraceDist;
+		idVec3   end = player->firstPersonViewOrigin
+			+ player->firstPersonViewAxis[0] * dragTraceDist;
 
 		bounds.Zero();
 		bounds.ExpandSelf( TRACE_BOUNDS_SIZE );
 
-		gameLocal.clip.TraceBounds( trace, player->firstPersonViewOrigin, end, bounds, MASK_SHOT_RENDERMODEL|CONTENTS_PROJECTILE|CONTENTS_MOVEABLECLIP, player );
+		gameLocal.clip.TraceBounds( trace, player->firstPersonViewOrigin, end,
+			bounds,
+			MASK_SHOT_RENDERMODEL | CONTENTS_PROJECTILE | CONTENTS_MOVEABLECLIP,
+			player );
 		// If the trace hit something
 		if ( trace.fraction < 1.0f ) {
-			newEnt = gameLocal.entities[ trace.c.entityNum ];
+			newEnt = gameLocal.entities[trace.c.entityNum];
 
 			// if entity is already being grabbed then bypass
 			if ( gameLocal.isMultiplayer && newEnt->IsGrabbed() ) {
@@ -479,20 +514,24 @@ int idGrabber::Update( idPlayer *player, bool hide ) {
 			}
 
 			// Check if this is a valid entity to hold
-			if ( newEnt && ( newEnt->IsType( idMoveable::Type ) ||
-					newEnt->IsType( idMoveableItem::Type ) ||
-					newEnt->IsType( idProjectile::Type ) ||
-					newEnt->IsType( idAFEntity_Gibbable::Type ) ) &&
-					newEnt->noGrab == false &&
-					newEnt->GetPhysics()->GetBounds().GetRadius() < MAX_PICKUP_SIZE &&
-					newEnt->GetPhysics()->GetLinearVelocity().LengthSqr() < MAX_PICKUP_VELOCITY ) {
-
+			if ( newEnt
+				&& ( newEnt->IsType( idMoveable::Type )
+					|| newEnt->IsType( idMoveableItem::Type )
+					|| newEnt->IsType( idProjectile::Type )
+					|| newEnt->IsType( idAFEntity_Gibbable::Type ) )
+				&& newEnt->noGrab == false
+				&& newEnt->GetPhysics()->GetBounds().GetRadius()
+					< MAX_PICKUP_SIZE
+				&& newEnt->GetPhysics()->GetLinearVelocity().LengthSqr()
+					< MAX_PICKUP_VELOCITY ) {
 				bool validAF = true;
 
 				if ( newEnt->IsType( idAFEntity_Gibbable::Type ) ) {
-					idAFEntity_Gibbable *afEnt = static_cast<idAFEntity_Gibbable*>(newEnt);
+					idAFEntity_Gibbable *afEnt =
+						static_cast<idAFEntity_Gibbable *>( newEnt );
 
-					if ( grabbableAI( newEnt->spawnArgs.GetString( "classname" ) ) ) {
+					if ( grabbableAI(
+							 newEnt->spawnArgs.GetString( "classname" ) ) ) {
 						// Make sure it's also active
 						if ( !afEnt->IsActive() ) {
 							validAF = false;
@@ -517,18 +556,16 @@ int idGrabber::Update( idPlayer *player, bool hide ) {
 	bool allow = true;
 
 	if ( gameLocal.isMultiplayer ) {
-
 		// if we've marched backwards
 		if ( gameLocal.slow.time < startDragTime ) {
 			allow = false;
 		}
 	}
 
-
 	// if there is an entity selected for dragging
 	if ( dragEnt.GetEntity() && allow ) {
 		idPhysics *entPhys = dragEnt.GetEntity()->GetPhysics();
-		idVec3 goalPos;
+		idVec3     goalPos;
 
 		// If the player lets go of attack, or time is up
 		if ( !( player->usercmd.buttons & BUTTON_ATTACK ) ) {
@@ -542,9 +579,9 @@ int idGrabber::Update( idPlayer *player, bool hide ) {
 
 		// Check if the player is standing on the object
 		if ( !holdingAF ) {
-			idBounds	playerBounds;
-			idBounds	objectBounds = entPhys->GetAbsBounds();
-			idVec3		newPoint = player->GetPhysics()->GetOrigin();
+			idBounds playerBounds;
+			idBounds objectBounds = entPhys->GetAbsBounds();
+			idVec3   newPoint = player->GetPhysics()->GetOrigin();
 
 			// create a bounds at the players feet
 			playerBounds.Clear();
@@ -566,7 +603,8 @@ int idGrabber::Update( idPlayer *player, bool hide ) {
 		}
 
 		// Set and evaluate drag force
-		goalPos = player->firstPersonViewOrigin + localPlayerPoint * player->firstPersonViewAxis;
+		goalPos = player->firstPersonViewOrigin
+			+ localPlayerPoint * player->firstPersonViewAxis;
 
 		drag.SetGoalPosition( goalPos );
 		drag.Evaluate( gameLocal.time );
@@ -574,8 +612,8 @@ int idGrabber::Update( idPlayer *player, bool hide ) {
 		// If an object is flying too fast toward the player, stop it hard
 		if ( g_grabberHardStop.GetBool() ) {
 			idPlane theWall;
-			idVec3 toPlayerVelocity, objectCenter;
-			float toPlayerSpeed;
+			idVec3  toPlayerVelocity, objectCenter;
+			float   toPlayerSpeed;
 
 			toPlayerVelocity = -player->firstPersonViewAxis[0];
 			toPlayerSpeed = entPhys->GetLinearVelocity() * toPlayerVelocity;
@@ -590,7 +628,7 @@ int idGrabber::Update( idPlayer *player, bool hide ) {
 					int i, num;
 
 					num = entPhys->GetNumClipModels();
-					for ( i=0; i<num; i++ ) {
+					for ( i = 0; i < num; i++ ) {
 						entPhys->SetLinearVelocity( vec3_origin, i );
 					}
 				}
@@ -599,8 +637,8 @@ int idGrabber::Update( idPlayer *player, bool hide ) {
 			// Make sure the object isn't spinning too fast
 			const float MAX_ROTATION_SPEED = 12.f;
 
-			idVec3	angVel = entPhys->GetAngularVelocity();
-			float	rotationSpeed = angVel.LengthFast();
+			idVec3 angVel = entPhys->GetAngularVelocity();
+			float  rotationSpeed = angVel.LengthFast();
 
 			if ( rotationSpeed > MAX_ROTATION_SPEED ) {
 				angVel.NormalizeFast();
@@ -619,9 +657,10 @@ int idGrabber::Update( idPlayer *player, bool hide ) {
 		// Some kind of effect from gun to object?
 		UpdateBeams();
 
-		// If the object is stuck away from its intended position for more than 500ms, let it go.
+		// If the object is stuck away from its intended position for more than
+		// 500ms, let it go.
 		if ( drag.GetDistanceToGoal() > DRAG_FAIL_LEN ) {
-			if ( dragFailTime < (gameLocal.slow.time - 500) ) {
+			if ( dragFailTime < ( gameLocal.slow.time - 500 ) ) {
 				StopDrag( true );
 				return 3;
 			}
@@ -643,9 +682,9 @@ idGrabber::UpdateBeams
 ======================
 */
 void idGrabber::UpdateBeams( void ) {
-	jointHandle_t	muzzle_joint;
-	idVec3	muzzle_origin;
-	idMat3	muzzle_axis;
+	jointHandle_t   muzzle_joint;
+	idVec3          muzzle_origin;
+	idMat3          muzzle_axis;
 	renderEntity_t *re;
 
 	if ( !beam ) {
@@ -656,12 +695,16 @@ void idGrabber::UpdateBeams( void ) {
 		idPlayer *thePlayer = owner.GetEntity();
 
 		if ( beamTarget ) {
-			beamTarget->SetOrigin( dragEnt.GetEntity()->GetPhysics()->GetAbsBounds().GetCenter() );
+			beamTarget->SetOrigin(
+				dragEnt.GetEntity()->GetPhysics()->GetAbsBounds().GetCenter() );
 		}
 
-		muzzle_joint = thePlayer->weapon.GetEntity()->GetAnimator()->GetJointHandle( "particle_upper" );
+		muzzle_joint =
+			thePlayer->weapon.GetEntity()->GetAnimator()->GetJointHandle(
+				"particle_upper" );
 		if ( muzzle_joint != INVALID_JOINT ) {
-			thePlayer->weapon.GetEntity()->GetJointWorldTransform( muzzle_joint, gameLocal.time, muzzle_origin, muzzle_axis );
+			thePlayer->weapon.GetEntity()->GetJointWorldTransform(
+				muzzle_joint, gameLocal.time, muzzle_origin, muzzle_axis );
 		} else {
 			muzzle_origin = thePlayer->GetPhysics()->GetOrigin();
 		}
@@ -681,12 +724,14 @@ idGrabber::ApplyShake
 ==============
 */
 void idGrabber::ApplyShake( void ) {
-	float u = 1 - (float)( endTime - gameLocal.time ) / ( g_grabberHoldSeconds.GetFloat() * 1000 );
+	float u = 1
+		- (float)( endTime - gameLocal.time )
+			/ ( g_grabberHoldSeconds.GetFloat() * 1000 );
 
 	if ( u >= 0.8f ) {
 		idVec3 point, impulse;
-		float shakeForceMagnitude = 450.f;
-		float mass = dragEnt.GetEntity()->GetPhysics()->GetMass();
+		float  shakeForceMagnitude = 450.f;
+		float  mass = dragEnt.GetEntity()->GetPhysics()->GetMass();
 
 		shakeForceFlip = !shakeForceFlip;
 
@@ -702,8 +747,7 @@ void idGrabber::ApplyShake( void ) {
 		// calc impulse
 		if ( shakeForceFlip ) {
 			impulse.Set( 0, 0, shakeForceMagnitude * u * mass );
-		}
-		else {
+		} else {
 			impulse.Set( 0, 0, -shakeForceMagnitude * u * mass );
 		}
 
@@ -720,12 +764,11 @@ bool idGrabber::grabbableAI( const char *aiName ) {
 	// skip "monster_"
 	aiName += 8;
 
-	if (!idStr::Cmpn( aiName, "flying_lostsoul", 15 ) ||
-		!idStr::Cmpn( aiName, "demon_trite", 11 ) ||
-		!idStr::Cmp( aiName, "flying_forgotten" ) ||
-		!idStr::Cmp( aiName, "demon_cherub" ) ||
-		!idStr::Cmp( aiName, "demon_tick" )) {
-
+	if ( !idStr::Cmpn( aiName, "flying_lostsoul", 15 )
+		|| !idStr::Cmpn( aiName, "demon_trite", 11 )
+		|| !idStr::Cmp( aiName, "flying_forgotten" )
+		|| !idStr::Cmp( aiName, "demon_cherub" )
+		|| !idStr::Cmp( aiName, "demon_tick" ) ) {
 		return true;
 	}
 
