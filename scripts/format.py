@@ -59,7 +59,7 @@ def main():
     def run(batch):
         return subprocess.run([CLANG_FORMAT, *mode, *batch]).returncode
 
-    with ThreadPoolExecutor(os.cpu_count()) as pool:
+    with ThreadPoolExecutor(len(os.sched_getaffinity(0))) as pool:
         failed = any(list(pool.map(run, batches)))
 
     if failed and args.check:

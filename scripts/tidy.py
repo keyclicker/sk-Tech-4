@@ -116,7 +116,7 @@ def main():
     CACHE.mkdir(parents=True, exist_ok=True)
 
     # Two fixes of one header at a time would break it
-    jobs = 1 if args.fix else os.cpu_count()
+    jobs = 1 if args.fix else len(os.sched_getaffinity(0))
     entries = commands(args.build.resolve(), args.patterns)
 
     seen = set()
