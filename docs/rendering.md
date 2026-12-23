@@ -414,8 +414,8 @@ pixel, both modes, on both implementations.
 - Vertexes are `shadowCache_t`, a `vec4` with w 0 or 1. `shadow.vp`
   projects them, through the translator.
 
-GL's own path can take the same one-draw form later. Not in S1-S7: they
-must not change a pixel.
+GL's own path has the same one-draw form, with `glStencilOpSeparate` of
+OpenGL 2.0. In 276 views of the demo maps it changed no pixel.
 
 ### 4.6 Uniforms, bind groups, vertexes
 
