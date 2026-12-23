@@ -2,3 +2,9 @@
 #   git config blame.ignoreRevsFile .git-blame-ignore-revs
 # GitHub does it by itself.
 
+
+# style: format the whole tree with clang-format (#31)
+1bccf0eb70cf422000cfff154fa920172750cc55
+
+# refactor: modernize the tree with clang-tidy (#32)
+2ef913818257c5c16700716fdb8e392d04001609
