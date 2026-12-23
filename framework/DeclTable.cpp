@@ -171,6 +171,12 @@ bool idDeclTable::Parse( const char *text, const int textLength ) {
 		}
 	}
 
+	if ( values.Num() == 0 ) {
+		src.Warning( "table without values" );
+		MakeDefault();
+		return false;
+	}
+
 	// copy the 0 element to the end, so lerping doesn't
 	// need to worry about the wrap case
 	// template bug requires this to not be in the Append()?

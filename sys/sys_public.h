@@ -201,8 +201,10 @@ class idList;
 
 void Sys_Init();
 void Sys_Shutdown();
-void Sys_Error( const char *error, ... );
-void Sys_Quit();
+
+// Leave the process, Sys_Error with a message. Nothing is shut down here.
+[[noreturn]] void Sys_Error( const char *error, ... );
+[[noreturn]] void Sys_Quit();
 
 bool Sys_AlreadyRunning();
 

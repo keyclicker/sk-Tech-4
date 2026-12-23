@@ -54,12 +54,6 @@ idEventLoop::idEventLoop() {
 
 /*
 =================
-idEventLoop::~idEventLoop
-=================
-*/
-
-/*
-=================
 idEventLoop::GetRealEvent
 =================
 */
@@ -72,6 +66,10 @@ sysEvent_t idEventLoop::GetRealEvent() {
 		r = com_journalFile->Read( &ev, sizeof( ev ) );
 		if ( r != sizeof( ev ) ) {
 			common->FatalError( "Error reading from journal file" );
+		}
+		ev.evPtr = nullptr; // was a pointer when it was written
+		if ( ev.evPtrLength < 0 ) {
+			common->FatalError( "Bad event in the journal file" );
 		}
 		if ( ev.evPtrLength ) {
 			ev.evPtr = Mem_ClearedAlloc( ev.evPtrLength );
@@ -99,50 +97,6 @@ sysEvent_t idEventLoop::GetRealEvent() {
 	}
 
 	return ev;
-}
-
-/*
-=================
-idEventLoop::PushEvent
-=================
-*/
-void idEventLoop::PushEvent( sysEvent_t *event ) {
-	sysEvent_t *ev;
-	static bool printedWarning;
-
-	ev = &com_pushedEvents[com_pushedEventsHead & ( MAX_PUSHED_EVENTS - 1 )];
-
-	if ( com_pushedEventsHead - com_pushedEventsTail >= MAX_PUSHED_EVENTS ) {
-		// don't print the warning constantly, or it can give time for more...
-		if ( !printedWarning ) {
-			printedWarning = true;
-			common->Printf( "WARNING: Com_PushEvent overflow\n" );
-		}
-
-		if ( ev->evPtr ) {
-			Mem_Free( ev->evPtr );
-		}
-		com_pushedEventsTail++;
-	} else {
-		printedWarning = false;
-	}
-
-	*ev = *event;
-	com_pushedEventsHead++;
-}
-
-/*
-=================
-idEventLoop::GetEvent
-=================
-*/
-sysEvent_t idEventLoop::GetEvent() {
-	if ( com_pushedEventsHead > com_pushedEventsTail ) {
-		com_pushedEventsTail++;
-		return com_pushedEvents[( com_pushedEventsTail - 1 )
-			& ( MAX_PUSHED_EVENTS - 1 )];
-	}
-	return GetRealEvent();
 }
 
 /*
@@ -184,7 +138,7 @@ int idEventLoop::RunEventLoop( bool commandExecution ) {
 			cmdSystem->ExecuteCommandBuffer();
 		}
 
-		ev = GetEvent();
+		ev = GetRealEvent();
 
 		// if no more events are available
 		if ( ev.evType == SE_NONE ) {
@@ -216,11 +170,10 @@ void idEventLoop::Init() {
 		com_journalDataFile = fileSystem->OpenFileRead( "journaldata.dat" );
 	}
 
-	if ( !com_journalFile || !com_journalDataFile ) {
-		com_journal.SetInteger( 0 );
-		com_journalFile = nullptr;
-		com_journalDataFile = nullptr;
+	if ( JournalLevel() != 0 && ( !com_journalFile || !com_journalDataFile ) ) {
 		common->Printf( "Couldn't open journal files\n" );
+		com_journal.SetInteger( 0 );
+		Shutdown();
 	}
 }
 

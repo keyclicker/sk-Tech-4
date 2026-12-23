@@ -34,6 +34,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../idlib/precompiled.h"
 
+#include <algorithm>
+#include <iterator>
+#include <memory>
+#include <string>
+#include <string_view>
+#include <vector>
+
 /*
 
 GUIs and script remain separately parsed
@@ -67,15 +74,13 @@ missing reload over a previously explicit definition
 
 */
 
-class idDeclType {
-public:
+struct idDeclType {
 	idStr      typeName;
 	declType_t type;
 	idDecl *( *allocator )();
 };
 
-class idDeclFolder {
-public:
+struct idDeclFolder {
 	idStr      folder;
 	idStr      extension;
 	declType_t defaultType;
@@ -88,8 +93,6 @@ class idDeclLocal : public idDeclBase {
 	friend class idDeclManagerLocal;
 
 public:
-	idDeclLocal();
-	~idDeclLocal() override = default;
 	const char *GetName() const override;
 	declType_t GetType() const override;
 	declState_t GetState() const override;
@@ -128,54 +131,70 @@ protected:
 	// will Parse() the next time the decl is found.
 	void Purge();
 
-	// Set textSource possible with compression.
+	// Compresses the text. A decl without text has no source.
 	void SetTextLocal( const char *text, const int length );
+	bool HasText() const { return !compressedText.empty(); }
+	std::string Text() const;
 
 private:
-	idDecl *self;
+	// the part that knows the type, made when somebody asks for it
+	std::unique_ptr<idDecl> self;
 
-	idStr       name;             // name of the decl
-	char       *textSource;       // decl text definition
-	int         textLength;       // length of textSource
-	int         compressedLength; // compressed length
-	idDeclFile *sourceFile;       // source file in which the decl was defined
-	int         sourceTextOffset; // offset in source file to decl text
-	int         sourceTextLength; // length of decl text in source file
-	int         sourceLine; // this is where the actual declaration token starts
-	int         checksum;   // checksum of the decl text
-	declType_t  type;       // decl type
-	declState_t declState;  // decl state
-	int         index;      // index in the per-type list
+	idStr             name = "unnamed";
+	std::vector<byte> compressedText; // decl text definition
+	int               textLength = 0; // length of the text, not compressed
 
-	bool parsedOutsideLevelLoad; // these decls will never be purged
-	bool everReferenced;         // set to true if the decl was ever used
+	// where the decl was defined
+	idDeclFile *sourceFile = nullptr;
+	int         sourceTextOffset = 0; // offset in source file to decl text
+	int         sourceTextLength = 0; // length of decl text in source file
+
+	// this is where the actual declaration token starts
+	int sourceLine = 0;
+
+	int         checksum = 0; // checksum of the decl text
+	declType_t  type = DECL_ENTITYDEF;
+	declState_t declState = DS_UNPARSED;
+	int         index = 0; // index in the per-type list
+
+	// these decls will never be purged
+	bool parsedOutsideLevelLoad = false;
+
+	// set to true if the decl was ever used
+	bool everReferenced = false;
 
 	// set to true when the decl is used for the current level
-	bool referencedThisLevel;
+	bool referencedThisLevel = false;
 
 	// used during file reloading to make sure a decl that has
 	// its source removed will be defaulted
-	bool         redefinedInReload;
-	idDeclLocal *nextInFile; // next decl in the decl file
+	bool         redefinedInReload = false;
+	idDeclLocal *nextInFile = nullptr; // next decl in the decl file
 };
 
 class idDeclFile {
 public:
-	idDeclFile();
+	idDeclFile() = default;
 	idDeclFile( const char *fileName, declType_t defaultType );
 
 	void Reload( bool force );
-	int LoadAndParse();
+	void LoadAndParse();
 
-	idStr      fileName;
-	declType_t defaultType;
+	idStr      fileName = "<implicit file>";
+	declType_t defaultType = DECL_MAX_TYPES;
 
-	ID_TIME_T timestamp;
-	int       checksum;
-	int       fileSize;
-	int       numLines;
+	ID_TIME_T timestamp = 0; // 0 before the first load
+	int       checksum = 0;
+	int       fileSize = 0;
+	int       numLines = 0;
 
-	idDeclLocal *decls;
+	idDeclLocal *decls = nullptr; // belong to the manager
+
+private:
+	bool ReadDeclType( idLexer &src, declType_t &type ) const;
+	void DefineDecl( idLexer &src, declType_t type, const char *name,
+		std::string_view text, int offset, int line );
+	void DefaultRemovedDecls();
 };
 
 class idDeclManagerLocal : public idDeclManager {
@@ -232,29 +251,38 @@ public:
 	const idSoundShader *SoundByIndex(
 		int index, bool forceParse = true ) override;
 
-	static void MakeNameCanonical(
-		const char *name, char *result, int maxLength );
+	static idStr MakeNameCanonical( const char *name );
 	idDeclLocal *FindTypeWithoutParsing(
 		declType_t type, const char *name, bool makeDefault = true );
 
-	idDeclType *GetDeclType( int type ) const { return declTypes[type]; }
+	bool IsValidType( int type ) const {
+		return type >= 0 && type < std::ssize( declTypes ) && declTypes[type];
+	}
+	idDeclType *GetDeclType( int type ) const { return declTypes[type].get(); }
 	const idDeclFile *GetImplicitDeclFile() const { return &implicitDecls; }
 
 private:
-	idList<idDeclType *>   declTypes;
-	idList<idDeclFolder *> declFolders;
+	// all the decls of a type, in the order they were found
+	struct declList_t {
+		std::vector<std::unique_ptr<idDeclLocal>> decls;
+		idHashIndex                               hash; // by name
+	};
 
-	idList<idDeclFile *>  loadedFiles;
-	idHashIndex           hashTables[DECL_MAX_TYPES];
-	idList<idDeclLocal *> linearLists[DECL_MAX_TYPES];
+	idDeclLocal *FindInList( int type, const char *canonicalName ) const;
+	idDeclLocal *AddToList( std::unique_ptr<idDeclLocal> decl );
+	idDeclFile *FindOrAddFile( const char *fileName, declType_t defaultType );
+
+	std::vector<std::unique_ptr<idDeclType>>   declTypes; // null if unknown
+	std::vector<std::unique_ptr<idDeclFolder>> declFolders;
+	std::vector<std::unique_ptr<idDeclFile>>   loadedFiles;
+	declList_t                                 lists[DECL_MAX_TYPES];
 
 	// this holds all the decls that were created because explicit
 	// text definitions were not found. Decls that became default
 	// because of a parse error are not in this list.
 	idDeclFile implicitDecls;
-	int        checksum; // checksum of all loaded decl text
-	int        indent;   // for MediaPrint
-	bool       insideLevelLoad;
+	int        indent = 0; // for MediaPrint
+	bool       insideLevelLoad = false;
 
 	static idCVar decl_show;
 
@@ -488,6 +516,7 @@ ShutdownHuffman
 void ShutdownHuffman() {
 	if ( huffmanTree ) {
 		FreeHuffmanTree_r( huffmanTree );
+		huffmanTree = nullptr;
 	}
 }
 
@@ -586,26 +615,6 @@ idDeclFile::idDeclFile
 idDeclFile::idDeclFile( const char *fileName, declType_t defaultType ) {
 	this->fileName = fileName;
 	this->defaultType = defaultType;
-	this->timestamp = 0;
-	this->checksum = 0;
-	this->fileSize = 0;
-	this->numLines = 0;
-	this->decls = nullptr;
-}
-
-/*
-================
-idDeclFile::idDeclFile
-================
-*/
-idDeclFile::idDeclFile() {
-	this->fileName = "<implicit file>";
-	this->defaultType = DECL_MAX_TYPES;
-	this->timestamp = 0;
-	this->checksum = 0;
-	this->fileSize = 0;
-	this->numLines = 0;
-	this->decls = nullptr;
 }
 
 /*
@@ -632,92 +641,152 @@ void idDeclFile::Reload( bool force ) {
 
 /*
 ================
+idDeclFile::ReadDeclType
+
+Reads the type before the name, which may be left out in a file that has a
+default type. The type is DECL_MAX_TYPES if there was something else to skip.
+Returns false at the end of the file.
+================
+*/
+bool idDeclFile::ReadDeclType( idLexer &src, declType_t &type ) const {
+	idToken token;
+	if ( !src.ReadToken( &token ) ) {
+		return false;
+	}
+
+	type = declManagerLocal.GetDeclTypeFromName( token );
+	if ( type != DECL_MAX_TYPES ) {
+		return true;
+	}
+
+	if ( token.Icmp( "{" ) == 0 ) {
+		// if we ever see an open brace, we somehow missed the [type] <name>
+		// prefix
+		src.Warning( "Missing decl name" );
+		src.SkipBracedSection( false );
+	} else if ( defaultType == DECL_MAX_TYPES ) {
+		src.Warning( "No type" );
+	} else {
+		src.UnreadToken( &token );
+		type = defaultType;
+	}
+	return true;
+}
+
+/*
+================
+idDeclFile::DefineDecl
+================
+*/
+void idDeclFile::DefineDecl( idLexer &src, declType_t type, const char *name,
+	std::string_view text, int offset, int line ) {
+	bool reparse = false;
+
+	// look it up, possibly getting a newly created default decl
+	idDeclLocal *decl =
+		declManagerLocal.FindTypeWithoutParsing( type, name, false );
+	if ( decl ) {
+		// update the existing copy
+		if ( decl->sourceFile != this || decl->redefinedInReload ) {
+			src.Warning( "%s '%s' previously defined at %s:%i",
+				declManagerLocal.GetDeclNameFromType( type ), name,
+				decl->GetFileName(), decl->sourceLine );
+			return;
+		}
+		reparse = decl->declState != DS_UNPARSED;
+	} else {
+		// allow it to be created as a default, then add it to the per-file
+		// list
+		decl = declManagerLocal.FindTypeWithoutParsing( type, name, true );
+		decl->nextInFile = decls;
+		decls = decl;
+	}
+
+	decl->redefinedInReload = true;
+	decl->SetTextLocal( text.data(), text.size() );
+	decl->sourceFile = this;
+	decl->sourceTextOffset = offset;
+	decl->sourceTextLength = text.size();
+	decl->sourceLine = line;
+	decl->declState = DS_UNPARSED;
+
+	// if it is currently in use, reparse it immedaitely
+	if ( reparse ) {
+		decl->ParseLocal();
+	}
+}
+
+/*
+================
+idDeclFile::DefaultRemovedDecls
+
+Any defs that weren't redefined by a reload should now be defaulted
+================
+*/
+void idDeclFile::DefaultRemovedDecls() {
+	for ( idDeclLocal *decl = decls; decl; decl = decl->nextInFile ) {
+		if ( !decl->redefinedInReload ) {
+			decl->MakeDefault();
+			decl->sourceTextOffset = fileSize;
+			decl->sourceTextLength = 0;
+			decl->sourceLine = numLines;
+		}
+	}
+}
+
+/*
+================
 idDeclFile::LoadAndParse
 
 This is used during both the initial load, and any reloads
 ================
 */
-int c_savedMemory = 0;
-
-int idDeclFile::LoadAndParse() {
-	int          i, numTypes;
-	idLexer      src;
-	idToken      token;
-	int          startMarker;
-	char        *buffer;
-	int          length, size;
-	int          sourceLine;
-	idStr        name;
-	idDeclLocal *newDecl;
-	bool         reparse;
-
+void idDeclFile::LoadAndParse() {
 	// load the text
 	common->DPrintf( "...loading '%s'\n", fileName.c_str() );
-	length = fileSystem->ReadFile( fileName, (void **)&buffer, &timestamp );
+
+	char     *buffer;
+	ID_TIME_T newTimestamp;
+	const int length =
+		fileSystem->ReadFile( fileName, (void **)&buffer, &newTimestamp );
+
 	if ( length == -1 ) {
-		common->FatalError( "couldn't load %s", fileName.c_str() );
-		return 0;
+		if ( timestamp == 0 ) {
+			common->FatalError( "couldn't load %s", fileName.c_str() );
+		}
+
+		// a file that is gone in a reload leaves its decls as they are
+		common->Warning( "couldn't reload %s", fileName.c_str() );
+		return;
 	}
 
-	if ( !src.LoadMemory( buffer, length, fileName ) ) {
-		common->Error( "Couldn't parse %s", fileName.c_str() );
-		Mem_Free( buffer );
-		return 0;
-	}
+	timestamp = newTimestamp;
+	fileSize = length;
+	checksum = MD5_BlockChecksum( buffer, length );
+
+	idLexer src( DECL_LEXER_FLAGS );
+	src.LoadMemory( buffer, length, fileName );
 
 	// mark all the defs that were from the last reload of this file
 	for ( idDeclLocal *decl = decls; decl; decl = decl->nextInFile ) {
 		decl->redefinedInReload = false;
 	}
 
-	src.SetFlags( DECL_LEXER_FLAGS );
-
-	checksum = MD5_BlockChecksum( buffer, length );
-
-	fileSize = length;
-
 	// scan through, identifying each individual declaration
 	while ( true ) {
-		startMarker = src.GetFileOffset();
-		sourceLine = src.GetLineNum();
+		const int startMarker = src.GetFileOffset();
+		const int sourceLine = src.GetLineNum();
 
-		// parse the decl type name
-		if ( !src.ReadToken( &token ) ) {
+		declType_t type;
+		if ( !ReadDeclType( src, type ) ) {
 			break;
 		}
-
-		declType_t identifiedType = DECL_MAX_TYPES;
-
-		// get the decl type from the type name
-		numTypes = declManagerLocal.GetNumDeclTypes();
-		for ( i = 0; i < numTypes; i++ ) {
-			idDeclType *typeInfo = declManagerLocal.GetDeclType( i );
-			if ( typeInfo && typeInfo->typeName.Icmp( token ) == 0 ) {
-				identifiedType = typeInfo->type;
-				break;
-			}
-		}
-
-		if ( i >= numTypes ) {
-			if ( token.Icmp( "{" ) == 0 ) {
-				// if we ever see an open brace, we somehow missed the [type]
-				// <name> prefix
-				src.Warning( "Missing decl name" );
-				src.SkipBracedSection( false );
-				continue;
-
-			} else {
-				if ( defaultType == DECL_MAX_TYPES ) {
-					src.Warning( "No type" );
-					continue;
-				}
-				src.UnreadToken( &token );
-				// use the default type
-				identifiedType = defaultType;
-			}
+		if ( type == DECL_MAX_TYPES ) {
+			continue;
 		}
 
 		// now parse the name
+		idToken token;
 		if ( !src.ReadToken( &token ) ) {
 			src.Warning( "Type without definition at end of file" );
 			break;
@@ -731,14 +800,13 @@ int idDeclFile::LoadAndParse() {
 			continue;
 		}
 
-		// FIXME: export decls are only used by the model exporter, they are
-		// skipped here for now
-		if ( identifiedType == DECL_MODELEXPORT ) {
+		// export decls are only for the model exporter
+		if ( type == DECL_MODELEXPORT ) {
 			src.SkipBracedSection();
 			continue;
 		}
 
-		name = token;
+		const idStr name = token;
 
 		// make sure there's a '{'
 		if ( !src.ReadToken( &token ) ) {
@@ -753,68 +821,17 @@ int idDeclFile::LoadAndParse() {
 
 		// now take everything until a matched closing brace
 		src.SkipBracedSection();
-		size = src.GetFileOffset() - startMarker;
+		const int size = src.GetFileOffset() - startMarker;
 
-		// look it up, possibly getting a newly created default decl
-		reparse = false;
-		newDecl = declManagerLocal.FindTypeWithoutParsing(
-			identifiedType, name, false );
-		if ( newDecl ) {
-			// update the existing copy
-			if ( newDecl->sourceFile != this || newDecl->redefinedInReload ) {
-				src.Warning( "%s '%s' previously defined at %s:%i",
-					declManagerLocal.GetDeclNameFromType( identifiedType ),
-					name.c_str(), newDecl->sourceFile->fileName.c_str(),
-					newDecl->sourceLine );
-				continue;
-			}
-			if ( newDecl->declState != DS_UNPARSED ) {
-				reparse = true;
-			}
-		} else {
-			// allow it to be created as a default, then add it to the per-file
-			// list
-			newDecl = declManagerLocal.FindTypeWithoutParsing(
-				identifiedType, name, true );
-			newDecl->nextInFile = this->decls;
-			this->decls = newDecl;
-		}
-
-		newDecl->redefinedInReload = true;
-
-		if ( newDecl->textSource ) {
-			Mem_Free( newDecl->textSource );
-			newDecl->textSource = nullptr;
-		}
-
-		newDecl->SetTextLocal( buffer + startMarker, size );
-		newDecl->sourceFile = this;
-		newDecl->sourceTextOffset = startMarker;
-		newDecl->sourceTextLength = size;
-		newDecl->sourceLine = sourceLine;
-		newDecl->declState = DS_UNPARSED;
-
-		// if it is currently in use, reparse it immedaitely
-		if ( reparse ) {
-			newDecl->ParseLocal();
-		}
+		DefineDecl( src, type, name, { buffer + startMarker, (size_t)size },
+			startMarker, sourceLine );
 	}
 
 	numLines = src.GetLineNum();
 
-	Mem_Free( buffer );
+	fileSystem->FreeFile( buffer );
 
-	// any defs that weren't redefinedInReload should now be defaulted
-	for ( idDeclLocal *decl = decls; decl; decl = decl->nextInFile ) {
-		if ( decl->redefinedInReload == false ) {
-			decl->MakeDefault();
-			decl->sourceTextOffset = decl->sourceFile->fileSize;
-			decl->sourceTextLength = 0;
-			decl->sourceLine = decl->sourceFile->numLines;
-		}
-	}
-
-	return checksum;
+	DefaultRemovedDecls();
 }
 
 /*
@@ -834,8 +851,6 @@ idDeclManagerLocal::Init
 */
 void idDeclManagerLocal::Init() {
 	common->Printf( "----- Initializing Decls -----\n" );
-
-	checksum = 0;
 
 	SetupHuffman();
 
@@ -956,33 +971,21 @@ idDeclManagerLocal::Shutdown
 ===================
 */
 void idDeclManagerLocal::Shutdown() {
-	int          i, j;
-	idDeclLocal *decl;
-
 	// free decls
-	for ( i = 0; i < DECL_MAX_TYPES; i++ ) {
-		for ( j = 0; j < linearLists[i].Num(); j++ ) {
-			decl = linearLists[i][j];
-			if ( decl->self != nullptr ) {
+	for ( declList_t &list : lists ) {
+		for ( const auto &decl : list.decls ) {
+			if ( decl->self ) {
 				decl->self->FreeData();
-				delete decl->self;
 			}
-			if ( decl->textSource ) {
-				Mem_Free( decl->textSource );
-				decl->textSource = nullptr;
-			}
-			delete decl;
 		}
-		linearLists[i].Clear();
-		hashTables[i].Free();
+		list.decls.clear();
+		list.hash.Free();
 	}
 
-	// free decl files
-	loadedFiles.DeleteContents( true );
-
-	// free the decl types and folders
-	declTypes.DeleteContents( true );
-	declFolders.DeleteContents( true );
+	// free decl files, types and folders
+	loadedFiles.clear();
+	declTypes.clear();
+	declFolders.clear();
 
 	ShutdownHuffman();
 }
@@ -993,8 +996,8 @@ idDeclManagerLocal::Reload
 ===================
 */
 void idDeclManagerLocal::Reload( bool force ) {
-	for ( int i = 0; i < loadedFiles.Num(); i++ ) {
-		loadedFiles[i]->Reload( force );
+	for ( const auto &file : loadedFiles ) {
+		file->Reload( force );
 	}
 }
 
@@ -1008,11 +1011,11 @@ void idDeclManagerLocal::BeginLevelLoad() {
 
 	// clear all the referencedThisLevel flags and purge all the data
 	// so the next reference will cause a reparse
-	for ( int i = 0; i < DECL_MAX_TYPES; i++ ) {
-		int num = linearLists[i].Num();
-		for ( int j = 0; j < num; j++ ) {
-			idDeclLocal *decl = linearLists[i][j];
-			decl->Purge();
+	for ( const declList_t &list : lists ) {
+		// making a decl a default one may add decls to the list
+		const size_t num = list.decls.size();
+		for ( size_t i = 0; i < num; i++ ) {
+			list.decls[i]->Purge();
 		}
 	}
 }
@@ -1036,24 +1039,36 @@ idDeclManagerLocal::RegisterDeclType
 */
 void idDeclManagerLocal::RegisterDeclType(
 	const char *typeName, declType_t type, idDecl *( *allocator )() ) {
-	idDeclType *declType;
-
-	if ( type < declTypes.Num() && declTypes[(int)type] ) {
+	if ( IsValidType( type ) ) {
 		common->Warning(
 			"idDeclManager::RegisterDeclType: type '%s' already exists",
 			typeName );
 		return;
 	}
 
-	declType = new idDeclType;
-	declType->typeName = typeName;
-	declType->type = type;
-	declType->allocator = allocator;
-
-	if ( (int)type + 1 > declTypes.Num() ) {
-		declTypes.AssureSize( (int)type + 1, nullptr );
+	if ( type >= std::ssize( declTypes ) ) {
+		declTypes.resize( type + 1 );
 	}
-	declTypes[type] = declType;
+
+	declTypes[type] = std::make_unique<idDeclType>( typeName, type, allocator );
+}
+
+/*
+===================
+idDeclManagerLocal::FindOrAddFile
+===================
+*/
+idDeclFile *idDeclManagerLocal::FindOrAddFile(
+	const char *fileName, declType_t defaultType ) {
+	for ( const auto &file : loadedFiles ) {
+		if ( file->fileName.Icmp( fileName ) == 0 ) {
+			return file.get();
+		}
+	}
+
+	loadedFiles.push_back(
+		std::make_unique<idDeclFile>( fileName, defaultType ) );
+	return loadedFiles.back().get();
 }
 
 /*
@@ -1063,50 +1078,24 @@ idDeclManagerLocal::RegisterDeclFolder
 */
 void idDeclManagerLocal::RegisterDeclFolder(
 	const char *folder, const char *extension, declType_t defaultType ) {
-	int           i, j;
-	idStr         fileName;
-	idDeclFolder *declFolder;
-	idFileList   *fileList;
-	idDeclFile   *df;
-
 	// check whether this folder / extension combination already exists
-	for ( i = 0; i < declFolders.Num(); i++ ) {
-		if ( declFolders[i]->folder.Icmp( folder ) == 0
-			&& declFolders[i]->extension.Icmp( extension ) == 0 ) {
-			break;
-		}
-	}
-	if ( i < declFolders.Num() ) {
-		declFolder = declFolders[i];
-	} else {
-		declFolder = new idDeclFolder;
-		declFolder->folder = folder;
-		declFolder->extension = extension;
-		declFolder->defaultType = defaultType;
-		declFolders.Append( declFolder );
+	const bool isKnown =
+		std::ranges::any_of( declFolders, [folder, extension]( const auto &f ) {
+			return f->folder.Icmp( folder ) == 0
+				&& f->extension.Icmp( extension ) == 0;
+		} );
+	if ( !isKnown ) {
+		declFolders.push_back(
+			std::make_unique<idDeclFolder>( folder, extension, defaultType ) );
 	}
 
 	// scan for decl files
-	fileList = fileSystem->ListFiles(
-		declFolder->folder, declFolder->extension, true );
+	idFileList *fileList = fileSystem->ListFiles( folder, extension, true );
 
 	// load and parse decl files
-	for ( i = 0; i < fileList->GetNumFiles(); i++ ) {
-		fileName = declFolder->folder + "/" + fileList->GetFile( i );
-
-		// check whether this file has already been loaded
-		for ( j = 0; j < loadedFiles.Num(); j++ ) {
-			if ( fileName.Icmp( loadedFiles[j]->fileName ) == 0 ) {
-				break;
-			}
-		}
-		if ( j < loadedFiles.Num() ) {
-			df = loadedFiles[j];
-		} else {
-			df = new idDeclFile( fileName, defaultType );
-			loadedFiles.Append( df );
-		}
-		df->LoadAndParse();
+	for ( int i = 0; i < fileList->GetNumFiles(); i++ ) {
+		const idStr fileName = idStr( folder ) + "/" + fileList->GetFile( i );
+		FindOrAddFile( fileName, defaultType )->LoadAndParse();
 	}
 
 	fileSystem->FreeFileList( fileList );
@@ -1118,44 +1107,29 @@ idDeclManagerLocal::GetChecksum
 ===================
 */
 int idDeclManagerLocal::GetChecksum() const {
-	int  i, j, total, num;
-	int *checksumData;
+	std::vector<int> checksumData;
 
-	// get the total number of decls
-	total = 0;
-	for ( i = 0; i < DECL_MAX_TYPES; i++ ) {
-		total += linearLists[i].Num();
-	}
-
-	checksumData = (int *)_alloca16( total * 2 * sizeof( int ) );
-
-	total = 0;
-	for ( i = 0; i < DECL_MAX_TYPES; i++ ) {
-		declType_t type = (declType_t)i;
-
-		// FIXME: not particularly pretty but PDAs and associated decls are
-		// localized and should not be checksummed
-		if ( type == DECL_PDA || type == DECL_VIDEO || type == DECL_AUDIO
-			|| type == DECL_EMAIL ) {
+	for ( int i = 0; i < DECL_MAX_TYPES; i++ ) {
+		// PDAs and associated decls are localized and should not be checksummed
+		if ( i == DECL_PDA || i == DECL_VIDEO || i == DECL_AUDIO
+			|| i == DECL_EMAIL ) {
 			continue;
 		}
 
-		num = linearLists[i].Num();
-		for ( j = 0; j < num; j++ ) {
-			idDeclLocal *decl = linearLists[i][j];
-
+		for ( const auto &decl : lists[i].decls ) {
 			if ( decl->sourceFile == &implicitDecls ) {
 				continue;
 			}
 
-			checksumData[total * 2 + 0] = total;
-			checksumData[total * 2 + 1] = decl->checksum;
-			total++;
+			// the place in the list counts too
+			checksumData.push_back( checksumData.size() / 2 );
+			checksumData.push_back( decl->checksum );
 		}
 	}
 
-	LittleRevBytes( checksumData, sizeof( int ), total * 2 );
-	return MD5_BlockChecksum( checksumData, total * 2 * sizeof( int ) );
+	LittleRevBytes( checksumData.data(), sizeof( int ), checksumData.size() );
+	return MD5_BlockChecksum(
+		checksumData.data(), checksumData.size() * sizeof( int ) );
 }
 
 /*
@@ -1164,7 +1138,7 @@ idDeclManagerLocal::GetNumDeclTypes
 ===================
 */
 int idDeclManagerLocal::GetNumDeclTypes() const {
-	return declTypes.Num();
+	return declTypes.size();
 }
 
 /*
@@ -1173,14 +1147,11 @@ idDeclManagerLocal::GetDeclNameFromType
 ===================
 */
 const char *idDeclManagerLocal::GetDeclNameFromType( declType_t type ) const {
-	int typeIndex = (int)type;
-
-	if ( typeIndex < 0 || typeIndex >= declTypes.Num()
-		|| declTypes[typeIndex] == nullptr ) {
+	if ( !IsValidType( type ) ) {
 		common->FatalError(
-			"idDeclManager::GetDeclNameFromType: bad type: %i", typeIndex );
+			"idDeclManager::GetDeclNameFromType: bad type: %i", type );
 	}
-	return declTypes[typeIndex]->typeName;
+	return declTypes[type]->typeName;
 }
 
 /*
@@ -1190,11 +1161,9 @@ idDeclManagerLocal::GetDeclTypeFromName
 */
 declType_t idDeclManagerLocal::GetDeclTypeFromName(
 	const char *typeName ) const {
-	int i;
-
-	for ( i = 0; i < declTypes.Num(); i++ ) {
-		if ( declTypes[i] && declTypes[i]->typeName.Icmp( typeName ) == 0 ) {
-			return declTypes[i]->type;
+	for ( const auto &declType : declTypes ) {
+		if ( declType && declType->typeName.Icmp( typeName ) == 0 ) {
+			return declType->type;
 		}
 	}
 	return DECL_MAX_TYPES;
@@ -1209,15 +1178,11 @@ External users will always cause the decl to be parsed before returning
 */
 const idDecl *idDeclManagerLocal::FindType(
 	declType_t type, const char *name, bool makeDefault ) {
-	idDeclLocal *decl;
-
 	if ( !name || !name[0] ) {
 		name = "_emptyName";
-		// common->Warning( "idDeclManager::FindType: empty %s name",
-		// GetDeclType( (int)type )->typeName.c_str() );
 	}
 
-	decl = FindTypeWithoutParsing( type, name, makeDefault );
+	idDeclLocal *decl = FindTypeWithoutParsing( type, name, makeDefault );
 	if ( !decl ) {
 		return nullptr;
 	}
@@ -1236,7 +1201,7 @@ const idDecl *idDeclManagerLocal::FindType(
 		decl->parsedOutsideLevelLoad = false;
 	}
 
-	return decl->self;
+	return decl->self.get();
 }
 
 /*
@@ -1249,7 +1214,7 @@ const idDecl *idDeclManagerLocal::FindDeclWithoutParsing(
 	idDeclLocal *decl;
 	decl = FindTypeWithoutParsing( type, name, makeDefault );
 	if ( decl ) {
-		return decl->self;
+		return decl->self.get();
 	}
 	return nullptr;
 }
@@ -1260,11 +1225,9 @@ idDeclManagerLocal::ReloadFile
 ===============
 */
 void idDeclManagerLocal::ReloadFile( const char *filename, bool force ) {
-	for ( int i = 0; i < loadedFiles.Num(); i++ ) {
-		if ( !loadedFiles[i]->fileName.Icmp( filename ) ) {
-			checksum ^= loadedFiles[i]->checksum;
-			loadedFiles[i]->Reload( force );
-			checksum ^= loadedFiles[i]->checksum;
+	for ( const auto &file : loadedFiles ) {
+		if ( file->fileName.Icmp( filename ) == 0 ) {
+			file->Reload( force );
 		}
 	}
 }
@@ -1275,14 +1238,10 @@ idDeclManagerLocal::GetNumDecls
 ===================
 */
 int idDeclManagerLocal::GetNumDecls( declType_t type ) {
-	int typeIndex = (int)type;
-
-	if ( typeIndex < 0 || typeIndex >= declTypes.Num()
-		|| declTypes[typeIndex] == nullptr ) {
-		common->FatalError(
-			"idDeclManager::GetNumDecls: bad type: %i", typeIndex );
+	if ( !IsValidType( type ) ) {
+		common->FatalError( "idDeclManager::GetNumDecls: bad type: %i", type );
 	}
-	return linearLists[typeIndex].Num();
+	return lists[type].decls.size();
 }
 
 /*
@@ -1292,17 +1251,13 @@ idDeclManagerLocal::DeclByIndex
 */
 const idDecl *idDeclManagerLocal::DeclByIndex(
 	declType_t type, int index, bool forceParse ) {
-	int typeIndex = (int)type;
-
-	if ( typeIndex < 0 || typeIndex >= declTypes.Num()
-		|| declTypes[typeIndex] == nullptr ) {
-		common->FatalError(
-			"idDeclManager::DeclByIndex: bad type: %i", typeIndex );
+	if ( !IsValidType( type ) ) {
+		common->FatalError( "idDeclManager::DeclByIndex: bad type: %i", type );
 	}
-	if ( index < 0 || index >= linearLists[typeIndex].Num() ) {
+	if ( index < 0 || index >= std::ssize( lists[type].decls ) ) {
 		common->Error( "idDeclManager::DeclByIndex: out of range" );
 	}
-	idDeclLocal *decl = linearLists[typeIndex][index];
+	idDeclLocal *decl = lists[type].decls[index].get();
 
 	decl->AllocateSelf();
 
@@ -1310,7 +1265,7 @@ const idDecl *idDeclManagerLocal::DeclByIndex(
 		decl->ParseLocal();
 	}
 
-	return decl->self;
+	return decl->self.get();
 }
 
 /*
@@ -1330,25 +1285,12 @@ FIXME: alphabetized, wildcards?
 ===================
 */
 void idDeclManagerLocal::ListType( const idCmdArgs &args, declType_t type ) {
-	bool all, ever;
-
-	if ( !idStr::Icmp( args.Argv( 1 ), "all" ) ) {
-		all = true;
-	} else {
-		all = false;
-	}
-	if ( !idStr::Icmp( args.Argv( 1 ), "ever" ) ) {
-		ever = true;
-	} else {
-		ever = false;
-	}
+	const bool all = !idStr::Icmp( args.Argv( 1 ), "all" );
+	const bool ever = !idStr::Icmp( args.Argv( 1 ), "ever" );
 
 	common->Printf( "--------------------\n" );
 	int printed = 0;
-	int count = linearLists[(int)type].Num();
-	for ( int i = 0; i < count; i++ ) {
-		idDeclLocal *decl = linearLists[(int)type][i];
-
+	for ( const auto &decl : lists[type].decls ) {
 		if ( !all && decl->declState == DS_UNPARSED ) {
 			continue;
 		}
@@ -1380,8 +1322,8 @@ void idDeclManagerLocal::ListType( const idCmdArgs &args, declType_t type ) {
 	}
 
 	common->Printf( "--------------------\n" );
-	common->Printf(
-		"%i of %i %s\n", printed, count, declTypes[type]->typeName.c_str() );
+	common->Printf( "%i of %i %s\n", printed, GetNumDecls( type ),
+		declTypes[type]->typeName.c_str() );
 }
 
 /*
@@ -1411,10 +1353,8 @@ void idDeclManagerLocal::PrintType( const idCmdArgs &args, declType_t type ) {
 	common->Printf( "source: %s:%i\n", decl->sourceFile->fileName.c_str(),
 		decl->sourceLine );
 	common->Printf( "----------\n" );
-	if ( decl->textSource != nullptr ) {
-		char *declText = (char *)_alloca( decl->textLength + 1 );
-		decl->GetText( declText );
-		common->Printf( "%s\n", declText );
+	if ( decl->HasText() ) {
+		common->Printf( "%s\n", decl->Text().c_str() );
 	} else {
 		common->Printf( "NO SOURCE\n" );
 	}
@@ -1446,71 +1386,35 @@ idDeclManagerLocal::CreateNewDecl
 */
 idDecl *idDeclManagerLocal::CreateNewDecl(
 	declType_t type, const char *name, const char *_fileName ) {
-	int typeIndex = (int)type;
-	int i, hash;
-
-	if ( typeIndex < 0 || typeIndex >= declTypes.Num()
-		|| declTypes[typeIndex] == nullptr ) {
+	if ( !IsValidType( type ) ) {
 		common->FatalError(
-			"idDeclManager::CreateNewDecl: bad type: %i", typeIndex );
+			"idDeclManager::CreateNewDecl: bad type: %i", type );
 	}
-
-	char canonicalName[MAX_STRING_CHARS];
-
-	MakeNameCanonical( name, canonicalName, sizeof( canonicalName ) );
-
-	idStr fileName = _fileName;
-	fileName.BackSlashesToSlashes();
 
 	// see if it already exists
-	hash = hashTables[typeIndex].GenerateKey( canonicalName, false );
-	for ( i = hashTables[typeIndex].First( hash ); i >= 0;
-		i = hashTables[typeIndex].Next( i ) ) {
-		if ( linearLists[typeIndex][i]->name.Icmp( canonicalName ) == 0 ) {
-			linearLists[typeIndex][i]->AllocateSelf();
-			return linearLists[typeIndex][i]->self;
-		}
+	const idStr canonicalName = MakeNameCanonical( name );
+	if ( idDeclLocal *decl = FindInList( type, canonicalName ) ) {
+		decl->AllocateSelf();
+		return decl->self.get();
 	}
-
-	idDeclFile *sourceFile;
 
 	// find existing source file or create a new one
-	for ( i = 0; i < loadedFiles.Num(); i++ ) {
-		if ( loadedFiles[i]->fileName.Icmp( fileName ) == 0 ) {
-			break;
-		}
-	}
-	if ( i < loadedFiles.Num() ) {
-		sourceFile = loadedFiles[i];
-	} else {
-		sourceFile = new idDeclFile( fileName, type );
-		loadedFiles.Append( sourceFile );
-	}
+	idStr fileName = _fileName;
+	fileName.BackSlashesToSlashes();
+	idDeclFile *sourceFile = FindOrAddFile( fileName, type );
 
-	idDeclLocal *decl = new idDeclLocal;
-	decl->name = canonicalName;
-	decl->type = type;
-	decl->declState = DS_UNPARSED;
-	decl->AllocateSelf();
-	idStr header = declTypes[typeIndex]->typeName;
-	idStr defaultText = decl->self->DefaultDefinition();
+	auto newDecl = std::make_unique<idDeclLocal>();
+	newDecl->name = canonicalName;
+	newDecl->type = type;
+	newDecl->AllocateSelf();
 
-	int size = header.Length() + 1 + idStr::Length( canonicalName ) + 1
-		+ defaultText.Length();
-	char *declText = (char *)_alloca( size + 1 );
+	const idStr text = declTypes[type]->typeName + " " + canonicalName + " "
+		+ newDecl->self->DefaultDefinition();
 
-	memcpy( declText, header, header.Length() );
-	declText[header.Length()] = ' ';
-	memcpy( declText + header.Length() + 1, canonicalName,
-		idStr::Length( canonicalName ) );
-	declText[header.Length() + 1 + idStr::Length( canonicalName )] = ' ';
-	memcpy( declText + header.Length() + 1 + idStr::Length( canonicalName ) + 1,
-		defaultText, defaultText.Length() + 1 );
-
-	decl->SetTextLocal( declText, size );
+	idDeclLocal *decl = AddToList( std::move( newDecl ) );
+	decl->SetTextLocal( text, text.Length() );
 	decl->sourceFile = sourceFile;
 	decl->sourceTextOffset = sourceFile->fileSize;
-	decl->sourceTextLength = 0;
 	decl->sourceLine = sourceFile->numLines;
 
 	decl->ParseLocal();
@@ -1519,11 +1423,7 @@ idDecl *idDeclManagerLocal::CreateNewDecl(
 	decl->nextInFile = sourceFile->decls;
 	sourceFile->decls = decl;
 
-	// add it to the hash table and linear list
-	decl->index = linearLists[typeIndex].Num();
-	hashTables[typeIndex].Add( hash, linearLists[typeIndex].Append( decl ) );
-
-	return decl->self;
+	return decl->self.get();
 }
 
 /*
@@ -1533,44 +1433,17 @@ idDeclManagerLocal::RenameDecl
 */
 bool idDeclManagerLocal::RenameDecl(
 	declType_t type, const char *oldName, const char *newName ) {
-	char canonicalOldName[MAX_STRING_CHARS];
-	MakeNameCanonical( oldName, canonicalOldName, sizeof( canonicalOldName ) );
-
-	char canonicalNewName[MAX_STRING_CHARS];
-	MakeNameCanonical( newName, canonicalNewName, sizeof( canonicalNewName ) );
-
-	idDeclLocal *decl = nullptr;
-
 	// make sure it already exists
-	int typeIndex = (int)type;
-	int i, hash;
-	hash = hashTables[typeIndex].GenerateKey( canonicalOldName, false );
-	for ( i = hashTables[typeIndex].First( hash ); i >= 0;
-		i = hashTables[typeIndex].Next( i ) ) {
-		if ( linearLists[typeIndex][i]->name.Icmp( canonicalOldName ) == 0 ) {
-			decl = linearLists[typeIndex][i];
-			break;
-		}
-	}
+	idDeclLocal *decl = FindInList( type, MakeNameCanonical( oldName ) );
 	if ( !decl ) {
 		return false;
 	}
 
-	// if ( !hashTables[(int)type].Get( canonicalOldName, &declPtr ) )
-	//	return false;
+	idHashIndex &hash = lists[type].hash;
+	hash.Remove( hash.GenerateKey( decl->name, false ), decl->index );
 
-	// decl = *declPtr;
-
-	// Change the name
-	decl->name = canonicalNewName;
-
-	// add it to the hash table
-	// hashTables[(int)decl->type].Set( decl->name, decl );
-	int newhash = hashTables[typeIndex].GenerateKey( canonicalNewName, false );
-	hashTables[typeIndex].Add( newhash, decl->index );
-
-	// Remove the old hash item
-	hashTables[typeIndex].Remove( hash, decl->index );
+	decl->name = MakeNameCanonical( newName );
+	hash.Add( hash.GenerateKey( decl->name, false ), decl->index );
 
 	return true;
 }
@@ -1605,27 +1478,20 @@ idDeclManagerLocal::WritePrecacheCommands
 ===================
 */
 void idDeclManagerLocal::WritePrecacheCommands( idFile *f ) {
-	for ( int i = 0; i < declTypes.Num(); i++ ) {
-		int num;
-
-		if ( declTypes[i] == nullptr ) {
+	for ( const auto &declType : declTypes ) {
+		if ( !declType ) {
 			continue;
 		}
 
-		num = linearLists[i].Num();
-
-		for ( int j = 0; j < num; j++ ) {
-			idDeclLocal *decl = linearLists[i][j];
-
+		for ( const auto &decl : lists[declType->type].decls ) {
 			if ( !decl->referencedThisLevel ) {
 				continue;
 			}
 
-			char str[1024];
-			sprintf( str, "touch %s %s\n", declTypes[i]->typeName.c_str(),
-				decl->GetName() );
-			common->Printf( "%s", str );
-			f->Printf( "%s", str );
+			const idStr command =
+				"touch " + declType->typeName + " " + decl->name + "\n";
+			common->Printf( "%s", command.c_str() );
+			f->Write( command.c_str(), command.Length() );
 		}
 	}
 }
@@ -1675,29 +1541,19 @@ const idSoundShader *idDeclManagerLocal::SoundByIndex(
 /*
 ===================
 idDeclManagerLocal::MakeNameCanonical
+
+Lower case with slashes, and without an extension.
 ===================
 */
-void idDeclManagerLocal::MakeNameCanonical(
-	const char *name, char *result, int maxLength ) {
-	int i, lastDot;
+idStr idDeclManagerLocal::MakeNameCanonical( const char *name ) {
+	std::string_view stem = name;
+	stem = stem.substr( 0, stem.rfind( '.' ) );
 
-	lastDot = -1;
-	for ( i = 0; i < maxLength && name[i] != '\0'; i++ ) {
-		int c = name[i];
-		if ( c == '\\' ) {
-			result[i] = '/';
-		} else if ( c == '.' ) {
-			lastDot = i;
-			result[i] = c;
-		} else {
-			result[i] = idStr::ToLower( c );
-		}
+	idStr result;
+	for ( const char c : stem ) {
+		result += c == '\\' ? '/' : idStr::ToLower( c );
 	}
-	if ( lastDot != -1 ) {
-		result[lastDot] = '\0';
-	} else {
-		result[i] = '\0';
-	}
+	return result;
 }
 
 /*
@@ -1706,41 +1562,38 @@ idDeclManagerLocal::ListDecls_f
 ================
 */
 void idDeclManagerLocal::ListDecls_f( const idCmdArgs &args ) {
-	int i, j;
 	int totalDecls = 0;
 	int totalText = 0;
 	int totalStructs = 0;
 
-	for ( i = 0; i < declManagerLocal.declTypes.Num(); i++ ) {
-		int size, num;
-
-		if ( declManagerLocal.declTypes[i] == nullptr ) {
+	for ( const auto &declType : declManagerLocal.declTypes ) {
+		if ( !declType ) {
 			continue;
 		}
 
-		num = declManagerLocal.linearLists[i].Num();
+		const auto &decls = declManagerLocal.lists[declType->type].decls;
+		const int   num = decls.size();
 		totalDecls += num;
 
-		size = 0;
-		for ( j = 0; j < num; j++ ) {
-			size += declManagerLocal.linearLists[i][j]->Size();
-			if ( declManagerLocal.linearLists[i][j]->self != nullptr ) {
-				size += declManagerLocal.linearLists[i][j]->self->Size();
+		int size = 0;
+		for ( const auto &decl : decls ) {
+			size += decl->Size();
+			if ( decl->self ) {
+				size += decl->self->Size();
 			}
 		}
 		totalStructs += size;
 
-		common->Printf( "%4ik %4i %s\n", size >> 10, num,
-			declManagerLocal.declTypes[i]->typeName.c_str() );
+		common->Printf(
+			"%4ik %4i %s\n", size >> 10, num, declType->typeName.c_str() );
 	}
 
-	for ( i = 0; i < declManagerLocal.loadedFiles.Num(); i++ ) {
-		idDeclFile *df = declManagerLocal.loadedFiles[i];
-		totalText += df->fileSize;
+	for ( const auto &file : declManagerLocal.loadedFiles ) {
+		totalText += file->fileSize;
 	}
 
-	common->Printf( "%i total decls is %i decl files\n", totalDecls,
-		declManagerLocal.loadedFiles.Num() );
+	common->Printf( "%i total decls in %zu decl files\n", totalDecls,
+		declManagerLocal.loadedFiles.size() );
 	common->Printf( "%iKB in text, %iKB in structures\n", totalText >> 10,
 		totalStructs >> 10 );
 }
@@ -1756,15 +1609,9 @@ A reload will never cause anything to be purged.
 ===================
 */
 void idDeclManagerLocal::ReloadDecls_f( const idCmdArgs &args ) {
-	bool force;
+	const bool force = !idStr::Icmp( args.Argv( 1 ), "all" );
 
-	if ( !idStr::Icmp( args.Argv( 1 ), "all" ) ) {
-		force = true;
-		common->Printf( "reloading all decl files:\n" );
-	} else {
-		force = false;
-		common->Printf( "reloading changed decl files:\n" );
-	}
+	common->Printf( "reloading %s decl files:\n", force ? "all" : "changed" );
 
 	soundSystem->SetMute( true );
 
@@ -1779,39 +1626,63 @@ idDeclManagerLocal::TouchDecl_f
 ===================
 */
 void idDeclManagerLocal::TouchDecl_f( const idCmdArgs &args ) {
-	int i;
-
 	if ( args.Argc() != 3 ) {
 		common->Printf( "usage: touch <type> <name>\n" );
 		common->Printf( "valid types: " );
-		for ( int i = 0; i < declManagerLocal.declTypes.Num(); i++ ) {
-			if ( declManagerLocal.declTypes[i] ) {
-				common->Printf(
-					"%s ", declManagerLocal.declTypes[i]->typeName.c_str() );
+		for ( const auto &declType : declManagerLocal.declTypes ) {
+			if ( declType ) {
+				common->Printf( "%s ", declType->typeName.c_str() );
 			}
 		}
 		common->Printf( "\n" );
 		return;
 	}
 
-	for ( i = 0; i < declManagerLocal.declTypes.Num(); i++ ) {
-		if ( declManagerLocal.declTypes[i]
-			&& declManagerLocal.declTypes[i]->typeName.Icmp( args.Argv( 1 ) )
-				== 0 ) {
-			break;
-		}
-	}
-	if ( i >= declManagerLocal.declTypes.Num() ) {
+	const declType_t type =
+		declManagerLocal.GetDeclTypeFromName( args.Argv( 1 ) );
+	if ( type == DECL_MAX_TYPES ) {
 		common->Printf( "unknown decl type '%s'\n", args.Argv( 1 ) );
 		return;
 	}
 
-	const idDecl *decl =
-		declManagerLocal.FindType( (declType_t)i, args.Argv( 2 ), false );
-	if ( !decl ) {
+	if ( !declManagerLocal.FindType( type, args.Argv( 2 ), false ) ) {
 		common->Printf( "%s '%s' not found\n",
-			declManagerLocal.declTypes[i]->typeName.c_str(), args.Argv( 2 ) );
+			declManagerLocal.GetDeclNameFromType( type ), args.Argv( 2 ) );
 	}
+}
+
+/*
+===================
+idDeclManagerLocal::FindInList
+===================
+*/
+idDeclLocal *idDeclManagerLocal::FindInList(
+	int type, const char *canonicalName ) const {
+	const auto &[decls, hash] = lists[type];
+
+	const int key = hash.GenerateKey( canonicalName, false );
+	for ( int i = hash.First( key ); i >= 0; i = hash.Next( i ) ) {
+		if ( decls[i]->name.Icmp( canonicalName ) == 0 ) {
+			return decls[i].get();
+		}
+	}
+	return nullptr;
+}
+
+/*
+===================
+idDeclManagerLocal::AddToList
+===================
+*/
+idDeclLocal *idDeclManagerLocal::AddToList(
+	std::unique_ptr<idDeclLocal> decl ) {
+	auto &[decls, hash] = lists[decl->type];
+
+	decl->index = decls.size();
+	hash.Add( hash.GenerateKey( decl->name, false ), decl->index );
+
+	decls.push_back( std::move( decl ) );
+	return decls.back().get();
 }
 
 /*
@@ -1824,55 +1695,34 @@ internally.
 */
 idDeclLocal *idDeclManagerLocal::FindTypeWithoutParsing(
 	declType_t type, const char *name, bool makeDefault ) {
-	int typeIndex = (int)type;
-	int i, hash;
-
-	if ( typeIndex < 0 || typeIndex >= declTypes.Num()
-		|| declTypes[typeIndex] == nullptr ) {
+	if ( !IsValidType( type ) ) {
 		common->FatalError(
-			"idDeclManager::FindTypeWithoutParsing: bad type: %i", typeIndex );
+			"idDeclManager::FindTypeWithoutParsing: bad type: %i", type );
 	}
 
-	char canonicalName[MAX_STRING_CHARS];
-
-	MakeNameCanonical( name, canonicalName, sizeof( canonicalName ) );
-
 	// see if it already exists
-	hash = hashTables[typeIndex].GenerateKey( canonicalName, false );
-	for ( i = hashTables[typeIndex].First( hash ); i >= 0;
-		i = hashTables[typeIndex].Next( i ) ) {
-		if ( linearLists[typeIndex][i]->name.Icmp( canonicalName ) == 0 ) {
-			// only print these when decl_show is set to 2, because it can be a
-			// lot of clutter
-			if ( decl_show.GetInteger() > 1 ) {
-				MediaPrint( "referencing %s %s\n",
-					declTypes[type]->typeName.c_str(), name );
-			}
-			return linearLists[typeIndex][i];
+	const idStr canonicalName = MakeNameCanonical( name );
+	if ( idDeclLocal *decl = FindInList( type, canonicalName ) ) {
+		// only print these when decl_show is set to 2, because it can be a
+		// lot of clutter
+		if ( decl_show.GetInteger() > 1 ) {
+			MediaPrint( "referencing %s %s\n",
+				declTypes[type]->typeName.c_str(), name );
 		}
+		return decl;
 	}
 
 	if ( !makeDefault ) {
 		return nullptr;
 	}
 
-	idDeclLocal *decl = new idDeclLocal;
-	decl->self = nullptr;
+	auto decl = std::make_unique<idDeclLocal>();
 	decl->name = canonicalName;
 	decl->type = type;
-	decl->declState = DS_UNPARSED;
-	decl->textSource = nullptr;
-	decl->textLength = 0;
 	decl->sourceFile = &implicitDecls;
-	decl->referencedThisLevel = false;
-	decl->everReferenced = false;
 	decl->parsedOutsideLevelLoad = !insideLevelLoad;
 
-	// add it to the linear list and hash table
-	decl->index = linearLists[typeIndex].Num();
-	hashTables[typeIndex].Add( hash, linearLists[typeIndex].Append( decl ) );
-
-	return decl;
+	return AddToList( std::move( decl ) );
 }
 
 /*
@@ -1882,31 +1732,6 @@ idDeclLocal *idDeclManagerLocal::FindTypeWithoutParsing(
 
 ==============================================================================
 */
-
-/*
-=================
-idDeclLocal::idDeclLocal
-=================
-*/
-idDeclLocal::idDeclLocal() {
-	name = "unnamed";
-	textSource = nullptr;
-	textLength = 0;
-	compressedLength = 0;
-	sourceFile = nullptr;
-	sourceTextOffset = 0;
-	sourceTextLength = 0;
-	sourceLine = 0;
-	checksum = 0;
-	type = DECL_ENTITYDEF;
-	index = 0;
-	declState = DS_UNPARSED;
-	parsedOutsideLevelLoad = false;
-	referencedThisLevel = false;
-	everReferenced = false;
-	redefinedInReload = false;
-	nextInFile = nullptr;
-}
 
 /*
 =================
@@ -2006,7 +1831,7 @@ idDeclLocal::Size
 =================
 */
 size_t idDeclLocal::Size() const {
-	return sizeof( idDecl ) + name.Allocated();
+	return sizeof( *this ) + name.Allocated() + compressedText.capacity();
 }
 
 /*
@@ -2016,7 +1841,18 @@ idDeclLocal::GetText
 */
 void idDeclLocal::GetText( char *text ) const {
 	HuffmanDecompressText(
-		text, textLength, (byte *)textSource, compressedLength );
+		text, textLength, compressedText.data(), compressedText.size() );
+}
+
+/*
+=================
+idDeclLocal::Text
+=================
+*/
+std::string idDeclLocal::Text() const {
+	std::string text( textLength, '\0' );
+	GetText( text.data() );
+	return text;
 }
 
 /*
@@ -2043,17 +1879,16 @@ idDeclLocal::SetTextLocal
 =================
 */
 void idDeclLocal::SetTextLocal( const char *text, const int length ) {
-	Mem_Free( textSource );
-
 	checksum = MD5_BlockChecksum( text, length );
-
-	int   maxBytesPerCode = ( maxHuffmanBits + 7 ) >> 3;
-	byte *compressed = (byte *)_alloca( length * maxBytesPerCode );
-	compressedLength = HuffmanCompressText(
-		text, length, compressed, length * maxBytesPerCode );
-	textSource = (char *)Mem_Alloc( compressedLength );
-	memcpy( textSource, compressed, compressedLength );
 	textLength = length;
+
+	const int maxBytesPerCode = ( maxHuffmanBits + 7 ) >> 3;
+	compressedText.resize( length * maxBytesPerCode );
+
+	const int size = HuffmanCompressText(
+		text, length, compressedText.data(), compressedText.size() );
+	compressedText.resize( size );
+	compressedText.shrink_to_fit();
 }
 
 /*
@@ -2062,46 +1897,32 @@ idDeclLocal::ReplaceSourceFileText
 =================
 */
 bool idDeclLocal::ReplaceSourceFileText() {
-	int     oldFileLength, newFileLength;
-	char   *buffer;
-	idFile *file;
-
 	common->Printf( "Writing \'%s\' to \'%s\'...\n", GetName(), GetFileName() );
 
-	if ( sourceFile == &declManagerLocal.implicitDecls ) {
+	if ( IsImplicit() ) {
 		common->Warning( "Can't save implicit declaration %s.", GetName() );
 		return false;
 	}
 
-	// get length and allocate buffer to hold the file
-	oldFileLength = sourceFile->fileSize;
-	newFileLength = oldFileLength - sourceTextLength + textLength;
-	buffer = (char *)Mem_Alloc( Max( newFileLength, oldFileLength ) );
-
 	// read original file
+	std::string text;
 	if ( sourceFile->fileSize ) {
-		file = fileSystem->OpenFileRead( GetFileName() );
-		if ( !file ) {
-			Mem_Free( buffer );
+		char     *buffer;
+		ID_TIME_T timestamp;
+		const int length =
+			fileSystem->ReadFile( GetFileName(), (void **)&buffer, &timestamp );
+		if ( length < 0 ) {
 			common->Warning( "Couldn't open %s for reading.", GetFileName() );
 			return false;
 		}
 
-		if ( file->Length() != sourceFile->fileSize
-			|| file->Timestamp() != sourceFile->timestamp ) {
-			Mem_Free( buffer );
-			common->Warning(
-				"The file %s has been modified outside of the engine.",
-				GetFileName() );
-			return false;
-		}
+		text.assign( buffer, length );
+		fileSystem->FreeFile( buffer );
 
-		file->Read( buffer, oldFileLength );
-		fileSystem->CloseFile( file );
-
-		if ( MD5_BlockChecksum( buffer, oldFileLength )
-			!= sourceFile->checksum ) {
-			Mem_Free( buffer );
+		if ( length != sourceFile->fileSize
+			|| timestamp != sourceFile->timestamp
+			|| MD5_BlockChecksum( text.data(), length )
+				!= sourceFile->checksum ) {
 			common->Warning(
 				"The file %s has been modified outside of the engine.",
 				GetFileName() );
@@ -2110,30 +1931,21 @@ bool idDeclLocal::ReplaceSourceFileText() {
 	}
 
 	// insert new text
-	char *declText = (char *)_alloca( textLength + 1 );
-	GetText( declText );
-	memmove( buffer + sourceTextOffset + textLength,
-		buffer + sourceTextOffset + sourceTextLength,
-		oldFileLength - sourceTextOffset - sourceTextLength );
-	memcpy( buffer + sourceTextOffset, declText, textLength );
+	text.replace( sourceTextOffset, sourceTextLength, Text() );
 
 	// write out new file
-	file = fileSystem->OpenFileWrite( GetFileName(), "fs_devpath" );
+	idFile *file = fileSystem->OpenFileWrite( GetFileName(), "fs_devpath" );
 	if ( !file ) {
-		Mem_Free( buffer );
 		common->Warning( "Couldn't open %s for writing.", GetFileName() );
 		return false;
 	}
-	file->Write( buffer, newFileLength );
+	file->Write( text.data(), text.size() );
 	fileSystem->CloseFile( file );
 
 	// set new file size, checksum and timestamp
-	sourceFile->fileSize = newFileLength;
-	sourceFile->checksum = MD5_BlockChecksum( buffer, newFileLength );
+	sourceFile->fileSize = text.size();
+	sourceFile->checksum = MD5_BlockChecksum( text.data(), text.size() );
 	fileSystem->ReadFile( GetFileName(), nullptr, &sourceFile->timestamp );
-
-	// free buffer
-	Mem_Free( buffer );
 
 	// move all decls in the same file
 	for ( idDeclLocal *decl = sourceFile->decls; decl;
@@ -2279,8 +2091,8 @@ idDeclLocal::AllocateSelf
 =================
 */
 void idDeclLocal::AllocateSelf() {
-	if ( self == nullptr ) {
-		self = declManagerLocal.GetDeclType( (int)type )->allocator();
+	if ( !self ) {
+		self.reset( declManagerLocal.GetDeclType( type )->allocator() );
 		self->base = this;
 	}
 }
@@ -2302,7 +2114,7 @@ void idDeclLocal::ParseLocal() {
 		declManagerLocal.declTypes[type]->typeName.c_str(), name.c_str() );
 
 	// if no text source try to generate default text
-	if ( textSource == nullptr ) {
+	if ( !HasText() ) {
 		generatedDefaultText = self->SetDefaultText();
 	}
 
@@ -2310,7 +2122,7 @@ void idDeclLocal::ParseLocal() {
 	declManagerLocal.indent++;
 
 	// no text immediately causes a MakeDefault()
-	if ( textSource == nullptr ) {
+	if ( !HasText() ) {
 		MakeDefault();
 		declManagerLocal.indent--;
 		return;
@@ -2319,15 +2131,12 @@ void idDeclLocal::ParseLocal() {
 	declState = DS_PARSED;
 
 	// parse
-	char *declText =
-		(char *)_alloca( ( GetTextLength() + 1 ) * sizeof( char ) );
-	GetText( declText );
-	self->Parse( declText, GetTextLength() );
+	const std::string text = Text();
+	self->Parse( text.c_str(), text.size() );
 
 	// free generated text
 	if ( generatedDefaultText ) {
-		Mem_Free( textSource );
-		textSource = nullptr;
+		compressedText.clear();
 		textLength = 0;
 	}
 

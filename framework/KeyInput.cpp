@@ -143,21 +143,15 @@ static const keyname_t keynames[] = { { "TAB", K_TAB, "#str_07018" },
 
 static const int MAX_KEYS = 256;
 
-class idKey {
-public:
-	idKey() {
-		down = false;
-		repeats = 0;
-		usercmdAction = 0;
-	}
-	bool  down;
-	int   repeats; // if > 1, it is autorepeating
+struct idKey {
+	bool  down = false;
 	idStr binding;
-	int   usercmdAction; // for testing by the asyncronous usercmd generation
+	int usercmdAction = 0; // for testing by the asyncronous usercmd generation
 };
 
-bool   key_overstrikeMode = false;
-idKey *keys = nullptr;
+static bool key_overstrikeMode = false;
+
+static idKey keys[MAX_KEYS];
 
 static const char *cheatCodes[] = {
 	"iddqd",      // Invincibility
@@ -166,24 +160,15 @@ static const char *cheatCodes[] = {
 	"idspispopd", // Walk through walls
 	"idclip",     // Walk through walls
 	"idchoppers", // Chainsaw
-				  /*
-	                  "idbeholds",	// Berserker strength
-	                  "idbeholdv",	// Temporary invincibility
-	                  "idbeholdi",	// Temporary invisibility
-	                  "idbeholda",	// Full automap
-	                  "idbeholdr",	// Anti-radiation suit
-	                  "idbeholdl",	// Light amplification visor
-	                  "idclev",		// Level select
-	                  "iddt",			// Toggle full map; full map and objects; normal map
-	                  "idmypos",		// Display coordinates and heading
-	                  "idmus",		// Change music to indicated level
-	                  "fhhall",		// Kill all enemies in level
-	                  "fhshh",		// Invisible to enemies until attack
-	              */
 	nullptr,
 };
-char lastKeys[32];
-int  lastKeyIndex;
+static char lastKeys[32];
+static int  lastKeyIndex;
+
+// keys come from files, scripts and the system
+static bool IsKey( int keynum ) {
+	return keynum >= 0 && keynum < MAX_KEYS;
+}
 
 /*
 ===================
@@ -228,7 +213,7 @@ idKeyInput::IsDown
 ===================
 */
 bool idKeyInput::IsDown( int keynum ) {
-	if ( keynum == -1 ) {
+	if ( !IsKey( keynum ) ) {
 		return false;
 	}
 
@@ -309,7 +294,7 @@ const char *idKeyInput::KeyNumToString( int keynum, bool localized ) {
 		return "<KEY NOT FOUND>";
 	}
 
-	if ( keynum < 0 || keynum > 255 ) {
+	if ( !IsKey( keynum ) ) {
 		return "<OUT OF RANGE>";
 	}
 
@@ -358,7 +343,7 @@ idKeyInput::SetBinding
 ===================
 */
 void idKeyInput::SetBinding( int keynum, const char *binding ) {
-	if ( keynum == -1 ) {
+	if ( !IsKey( keynum ) ) {
 		return;
 	}
 
@@ -384,7 +369,7 @@ idKeyInput::GetBinding
 ===================
 */
 const char *idKeyInput::GetBinding( int keynum ) {
-	if ( keynum == -1 ) {
+	if ( !IsKey( keynum ) ) {
 		return "";
 	}
 
@@ -397,7 +382,7 @@ idKeyInput::GetUsercmdAction
 ===================
 */
 int idKeyInput::GetUsercmdAction( int keynum ) {
-	return keys[keynum].usercmdAction;
+	return IsKey( keynum ) ? keys[keynum].usercmdAction : 0;
 }
 
 /*
@@ -443,16 +428,14 @@ Key_Bind_f
 ===================
 */
 void Key_Bind_f( const idCmdArgs &args ) {
-	int  i, c, b;
-	char cmd[MAX_STRING_CHARS];
-
-	c = args.Argc();
+	const int c = args.Argc();
 
 	if ( c < 2 ) {
 		common->Printf( "bind <key> [command] : attach a command to a key\n" );
 		return;
 	}
-	b = idKeyInput::StringToKeyNum( args.Argv( 1 ) );
+
+	const int b = idKeyInput::StringToKeyNum( args.Argv( 1 ) );
 	if ( b == -1 ) {
 		common->Printf( "\"%s\" isn't a valid key\n", args.Argv( 1 ) );
 		return;
@@ -469,15 +452,7 @@ void Key_Bind_f( const idCmdArgs &args ) {
 	}
 
 	// copy the rest of the command line
-	cmd[0] = 0; // start out with a null string
-	for ( i = 2; i < c; i++ ) {
-		strcat( cmd, args.Argv( i ) );
-		if ( i != ( c - 1 ) ) {
-			strcat( cmd, " " );
-		}
-	}
-
-	idKeyInput::SetBinding( b, cmd );
+	idKeyInput::SetBinding( b, args.Args( 2, -1 ) );
 }
 
 /*
@@ -587,10 +562,7 @@ returns the binding for the localized name of the key
 */
 const char *idKeyInput::BindingFromKey( const char *key ) {
 	const int keyNum = idKeyInput::StringToKeyNum( key );
-	if ( keyNum < 0 || keyNum >= MAX_KEYS ) {
-		return nullptr;
-	}
-	return keys[keyNum].binding.c_str();
+	return IsKey( keyNum ) ? keys[keyNum].binding.c_str() : nullptr;
 }
 
 /*
@@ -637,10 +609,7 @@ idKeyInput::KeyIsBountTo
 ============
 */
 bool idKeyInput::KeyIsBoundTo( int keynum, const char *binding ) {
-	if ( keynum >= 0 && keynum < MAX_KEYS ) {
-		return ( keys[keynum].binding.Icmp( binding ) == 0 );
-	}
-	return false;
+	return IsKey( keynum ) && keys[keynum].binding.Icmp( binding ) == 0;
 }
 
 /*
@@ -652,6 +621,10 @@ Called by the system for both key up and key down events
 ===================
 */
 void idKeyInput::PreliminaryKeyEvent( int keynum, bool down ) {
+	if ( !IsKey( keynum ) ) {
+		return;
+	}
+
 	keys[keynum].down = down;
 
 	if ( down ) {
@@ -677,6 +650,10 @@ idKeyInput::ExecKeyBinding
 =================
 */
 bool idKeyInput::ExecKeyBinding( int keynum ) {
+	if ( !IsKey( keynum ) ) {
+		return false;
+	}
+
 	// commands that are used by the async thread
 	// don't add text
 	if ( keys[keynum].usercmdAction ) {
@@ -717,8 +694,6 @@ idKeyInput::Init
 ===================
 */
 void idKeyInput::Init() {
-	keys = new idKey[MAX_KEYS];
-
 	// register our functions
 	cmdSystem->AddCommand( "bind", Key_Bind_f, CMD_FL_SYSTEM,
 		"binds a command to a key", idKeyInput::ArgCompletion_KeyName );
@@ -738,6 +713,7 @@ idKeyInput::Shutdown
 ===================
 */
 void idKeyInput::Shutdown() {
-	delete[] keys;
-	keys = nullptr;
+	for ( idKey &key : keys ) {
+		key = idKey();
+	}
 }

@@ -39,6 +39,12 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Edit field
 
+    One line of text with a cursor: the input line of the console.
+
+    Text is Latin-1, one byte for a character, like the engine's fonts. Typed
+    characters (SE_CHAR events) and the clipboard come in that form too: the
+    platform code translates what the system gives it.
+
 ==============================================================================
 */
 
@@ -75,9 +81,11 @@ public:
 	void SetBuffer( const char *buffer );
 
 private:
-	int            cursor;
-	int            scroll;
-	int            widthInChars;
+	void ScrollToCursor();
+
+	int            cursor;       // position in the buffer
+	int            scroll;       // position of the first character in view
+	int            widthInChars; // characters in view
 	char           buffer[MAX_EDIT_LINE];
 	autoComplete_t autoComplete;
 };

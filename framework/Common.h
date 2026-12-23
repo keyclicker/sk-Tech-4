@@ -34,6 +34,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #pragma once
 
+#include <atomic>
+
 /*
 ==============================================================
 
@@ -83,10 +85,11 @@ extern int time_gameDraw;  // game present time
 extern int time_frontend;  // renderer frontend time
 extern int time_backend;   // renderer backend time
 
-extern int          com_frameTime; // time for the current frame in milliseconds
-extern volatile int com_ticNumber; // 60 hz tics, incremented by async function
-extern int          com_editors;   // current active editor(s)
-extern bool         com_editorActive; // true if an editor has focus
+extern int com_frameTime; // time for the current frame in milliseconds
+// 60 hz tics, incremented by the async thread
+extern std::atomic<int> com_ticNumber;
+extern int              com_editors;      // current active editor(s)
+extern bool             com_editorActive; // true if an editor has focus
 
 struct MemInfo_t {
 	idStr filebase;
@@ -121,7 +124,7 @@ public:
 	virtual void Shutdown() = 0;
 
 	// Shuts down everything.
-	virtual void Quit() = 0;
+	[[noreturn]] virtual void Quit() = 0;
 
 	// Returns true if common initialization is complete.
 	virtual bool IsInitialized() const = 0;
@@ -196,13 +199,13 @@ public:
 
 	// Issues a C++ throw. Normal errors just abort to the game loop,
 	// which is appropriate for media or dynamic logic errors.
-	virtual void Error( const char *fmt, ... )
+	[[noreturn]] virtual void Error( const char *fmt, ... )
 		id_attribute( ( format( printf, 2, 3 ) ) ) = 0;
 
 	// Fatal errors quit all the way to a system dialog box, which is
 	// appropriate for static internal errors or cases where the system may be
 	// corrupted.
-	virtual void FatalError( const char *fmt, ... )
+	[[noreturn]] virtual void FatalError( const char *fmt, ... )
 		id_attribute( ( format( printf, 2, 3 ) ) ) = 0;
 
 	// Returns a pointer to the dictionary with language specific strings.

@@ -38,6 +38,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../renderer/Image.h"
 
+#include <deque>
+
 #define MAX_PRINT_MSG_SIZE 4096
 #define MAX_WARNING_LIST   256
 
@@ -131,11 +133,12 @@ int time_gameDraw;
 int time_frontend; // renderSystem frontend time
 int time_backend;  // renderSystem backend time
 
-int          com_frameTime;    // time for the current frame in milliseconds
-int          com_frameNumber;  // variable frame number
-volatile int com_ticNumber;    // 60 hz tics
-int          com_editors;      // currently opened editor(s)
-bool         com_editorActive; //  true if an editor has focus
+int  com_frameTime;    // time for the current frame in milliseconds
+int  com_frameNumber;  // variable frame number
+int  com_editors;      // currently opened editor(s)
+bool com_editorActive; // true if an editor has focus
+
+std::atomic<int> com_ticNumber; // 60 hz tics
 
 #ifdef __DOOM_DLL__
 idGame     *game = nullptr;
@@ -148,7 +151,7 @@ public:
 
 	void Init( int argc, const char **argv, const char *cmdline ) override;
 	void Shutdown() override;
-	void Quit() override;
+	[[noreturn]] void Quit() override;
 	bool IsInitialized() const override;
 	void Frame() override;
 	void GUIFrame( bool execCmd, bool network ) override;
@@ -174,9 +177,9 @@ public:
 		id_attribute( ( format( printf, 2, 3 ) ) );
 	void PrintWarnings() override;
 	void ClearWarnings( const char *reason ) override;
-	void Error( const char *fmt, ... ) override
+	[[noreturn]] void Error( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
-	void FatalError( const char *fmt, ... ) override
+	[[noreturn]] void FatalError( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
 	const idLangDict *GetLanguageDict() override;
 
@@ -204,7 +207,6 @@ private:
 	void InitRenderSystem();
 	bool AddStartupCommands();
 	void ParseCommandLine( int argc, const char **argv );
-	void ClearCommandLine();
 	bool SafeMode();
 	void CheckToolMode();
 	void CloseLogFile();
@@ -339,7 +341,7 @@ void idCommonLocal::VPrintf( const char *fmt, va_list args ) {
 	// so we can see how long different init sections are taking
 	if ( com_timestampPrints.GetInteger() ) {
 		int t = Sys_Milliseconds();
-		if ( com_timestampPrints.GetInteger() == 1 ) {
+		if ( com_timestampPrints.GetInteger() == 2 ) {
 			t /= 1000;
 		}
 		sprintf( msg, "[%i]", t );
@@ -364,7 +366,7 @@ void idCommonLocal::VPrintf( const char *fmt, va_list args ) {
 			rd_flush( rd_buffer );
 			*rd_buffer = 0;
 		}
-		strcat( rd_buffer, msg );
+		idStr::Append( rd_buffer, rd_buffersize, msg );
 		return;
 	}
 
@@ -376,9 +378,6 @@ void idCommonLocal::VPrintf( const char *fmt, va_list args ) {
 
 	// echo to dedicated console and early console
 	Sys_Printf( "%s", msg );
-
-	// print to script debugger server
-	// DebuggerServerPrint( msg );
 
 	// logFile
 	if ( com_logFile.GetInteger() && !logFileFailed
@@ -784,9 +783,8 @@ doom set test blah + map test
 ============================================================================
 */
 
-#define MAX_CONSOLE_LINES 32
-int       com_numConsoleLines;
-idCmdArgs com_consoleLines[MAX_CONSOLE_LINES];
+// a deque never moves a line, which points into itself
+static std::deque<idCmdArgs> com_consoleLines;
 
 /*
 ==================
@@ -794,31 +792,17 @@ idCommonLocal::ParseCommandLine
 ==================
 */
 void idCommonLocal::ParseCommandLine( int argc, const char **argv ) {
-	int i, current_count;
+	com_consoleLines.clear();
 
-	com_numConsoleLines = 0;
-	current_count = 0;
 	// API says no program path
-	for ( i = 0; i < argc; i++ ) {
-		if ( argv[i][0] == '+' ) {
-			com_numConsoleLines++;
-			com_consoleLines[com_numConsoleLines - 1].AppendArg( argv[i] + 1 );
-		} else {
-			if ( !com_numConsoleLines ) {
-				com_numConsoleLines++;
-			}
-			com_consoleLines[com_numConsoleLines - 1].AppendArg( argv[i] );
-		}
-	}
-}
+	for ( int i = 0; i < argc; i++ ) {
+		const bool startsLine = argv[i][0] == '+';
 
-/*
-==================
-idCommonLocal::ClearCommandLine
-==================
-*/
-void idCommonLocal::ClearCommandLine() {
-	com_numConsoleLines = 0;
+		if ( startsLine || com_consoleLines.empty() ) {
+			com_consoleLines.emplace_back();
+		}
+		com_consoleLines.back().AppendArg( argv[i] + startsLine );
+	}
 }
 
 /*
@@ -830,12 +814,10 @@ skip loading of config file (DoomConfig.cfg)
 ==================
 */
 bool idCommonLocal::SafeMode() {
-	int i;
-
-	for ( i = 0; i < com_numConsoleLines; i++ ) {
-		if ( !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "safe" )
-			|| !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "cvar_restart" ) ) {
-			com_consoleLines[i].Clear();
+	for ( idCmdArgs &line : com_consoleLines ) {
+		if ( !idStr::Icmp( line.Argv( 0 ), "safe" )
+			|| !idStr::Icmp( line.Argv( 0 ), "cvar_restart" ) ) {
+			line.Clear();
 			return true;
 		}
 	}
@@ -851,32 +833,27 @@ and force fullscreen off in those cases
 ==================
 */
 void idCommonLocal::CheckToolMode() {
-	int i;
+	struct toolCommand_t {
+		const char *name;
+		int         editor;
+	};
 
-	for ( i = 0; i < com_numConsoleLines; i++ ) {
-		if ( !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "guieditor" ) ) {
-			com_editors |= EDITOR_GUI;
-		} else if ( !idStr::Icmp(
-						com_consoleLines[i].Argv( 0 ), "debugger" ) ) {
-			com_editors |= EDITOR_DEBUGGER;
-		} else if ( !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "editor" ) ) {
-			com_editors |= EDITOR_RADIANT;
-		}
-		// Nerve: Add support for the material editor
-		else if ( !idStr::Icmp(
-					  com_consoleLines[i].Argv( 0 ), "materialEditor" ) ) {
-			com_editors |= EDITOR_MATERIAL;
-		}
+	static constexpr toolCommand_t toolCommands[] = {
+		{ "guieditor", EDITOR_GUI },
+		{ "debugger", EDITOR_DEBUGGER },
+		{ "editor", EDITOR_RADIANT },
+		{ "materialEditor", EDITOR_MATERIAL },
+		{ "renderbump", 0 },
+		{ "dmap", 0 },
+	};
 
-		if ( !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "renderbump" )
-			|| !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "editor" )
-			|| !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "guieditor" )
-			|| !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "debugger" )
-			|| !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "dmap" )
-			|| !idStr::Icmp(
-				com_consoleLines[i].Argv( 0 ), "materialEditor" ) ) {
-			cvarSystem->SetCVarBool( "r_fullscreen", false );
-			return;
+	for ( const idCmdArgs &line : com_consoleLines ) {
+		for ( const toolCommand_t &command : toolCommands ) {
+			if ( idStr::Icmp( line.Argv( 0 ), command.name ) == 0 ) {
+				com_editors |= command.editor;
+				cvarSystem->SetCVarBool( "r_fullscreen", false );
+				return;
+			}
 		}
 	}
 }
@@ -893,33 +870,19 @@ be after execing the config and default.
 ==================
 */
 void idCommonLocal::StartupVariable( const char *match, bool once ) {
-	int         i;
-	const char *s;
-
-	i = 0;
-	while ( i < com_numConsoleLines ) {
-		if ( strcmp( com_consoleLines[i].Argv( 0 ), "set" ) ) {
-			i++;
-			continue;
+	std::erase_if( com_consoleLines, [match, once]( const idCmdArgs &line ) {
+		if ( strcmp( line.Argv( 0 ), "set" ) != 0 ) {
+			return false;
 		}
 
-		s = com_consoleLines[i].Argv( 1 );
-
-		if ( !match || !idStr::Icmp( s, match ) ) {
-			cvarSystem->SetCVarString( s, com_consoleLines[i].Argv( 2 ) );
-			if ( once ) {
-				// kill the line
-				int j = i + 1;
-				while ( j < com_numConsoleLines ) {
-					com_consoleLines[j - 1] = com_consoleLines[j];
-					j++;
-				}
-				com_numConsoleLines--;
-				continue;
-			}
+		const char *name = line.Argv( 1 );
+		if ( match && idStr::Icmp( name, match ) != 0 ) {
+			return false;
 		}
-		i++;
-	}
+
+		cvarSystem->SetCVarString( name, line.Argv( 2 ) );
+		return once;
+	} );
 }
 
 /*
@@ -934,22 +897,20 @@ will keep the demoloop from immediately starting
 ==================
 */
 bool idCommonLocal::AddStartupCommands() {
-	int  i;
-	bool added;
+	bool added = false;
 
-	added = false;
 	// quote every token, so args with semicolons can work
-	for ( i = 0; i < com_numConsoleLines; i++ ) {
-		if ( !com_consoleLines[i].Argc() ) {
+	for ( const idCmdArgs &line : com_consoleLines ) {
+		if ( !line.Argc() ) {
 			continue;
 		}
 
 		// set commands won't override menu startup
-		if ( idStr::Icmpn( com_consoleLines[i].Argv( 0 ), "set", 3 ) ) {
+		if ( idStr::Icmpn( line.Argv( 0 ), "set", 3 ) ) {
 			added = true;
 		}
 		// directly as tokenized so nothing gets screwed
-		cmdSystem->BufferCommandArgs( CMD_EXEC_APPEND, com_consoleLines[i] );
+		cmdSystem->BufferCommandArgs( CMD_EXEC_APPEND, line );
 	}
 
 	return added;
@@ -1246,105 +1207,45 @@ Com_ExecMachineSpecs_f
 =================
 */
 void Com_ExecMachineSpec_f( const idCmdArgs &args ) {
-	if ( com_machineSpec.GetInteger() == 3 ) {
-		cvarSystem->SetCVarInteger( "image_anisotropy", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_lodbias", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_forceDownSize", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_roundDown", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_preload", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_useAllFormats", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeSpecular", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeBump", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_downSizeBumpLimit", 256, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_usePrecompressedTextures", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downsize", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarString(
-			"image_filter", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_anisotropy", 8, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_useCompression", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_ignoreHighQuality", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "s_maxSoundsPerShader", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_useNormalCompression", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "r_multiSamples", 0, CVAR_ARCHIVE );
-	} else if ( com_machineSpec.GetInteger() == 2 ) {
-		cvarSystem->SetCVarString(
-			"image_filter", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_anisotropy", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_lodbias", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_forceDownSize", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_roundDown", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_preload", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_useAllFormats", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeSpecular", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeBump", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_downSizeBumpLimit", 256, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_usePrecompressedTextures", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downsize", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_anisotropy", 8, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_useCompression", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_ignoreHighQuality", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "s_maxSoundsPerShader", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_useNormalCompression", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "r_multiSamples", 0, CVAR_ARCHIVE );
-	} else if ( com_machineSpec.GetInteger() == 1 ) {
-		cvarSystem->SetCVarString(
-			"image_filter", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_anisotropy", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_lodbias", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSize", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_forceDownSize", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_roundDown", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_preload", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_useCompression", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_useAllFormats", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_usePrecompressedTextures", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeSpecular", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeBump", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_downSizeBumpLimit", 256, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_useNormalCompression", 2, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "r_multiSamples", 0, CVAR_ARCHIVE );
-	} else {
-		cvarSystem->SetCVarString(
-			"image_filter", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_anisotropy", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_lodbias", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_roundDown", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_preload", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_useAllFormats", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_usePrecompressedTextures", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSize", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_anisotropy", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_useCompression", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_ignoreHighQuality", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "s_maxSoundsPerShader", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeSpecular", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeBump", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_downSizeBumpLimit", 256, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger(
-			"image_useNormalCompression", 2, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "r_multiSamples", 0, CVAR_ARCHIVE );
+	constexpr int KEEP = -1;
+
+	struct setting_t {
+		const char *cvar;
+		int         values[4]; // from low quality to ultra
+	};
+
+	static constexpr setting_t settings[] = {
+		{ "image_anisotropy", { 0, 1, 8, 8 } },
+		{ "image_lodbias", { 0, 0, 0, 0 } },
+		{ "image_forceDownSize", { KEEP, 0, 0, 0 } },
+		{ "image_roundDown", { 1, 1, 1, 1 } },
+		{ "image_preload", { 1, 1, 1, 1 } },
+		{ "image_useAllFormats", { 1, 1, 1, 1 } },
+		{ "image_downSizeSpecular", { 1, 0, 0, 0 } },
+		{ "image_downSizeBump", { 1, 0, 0, 0 } },
+		{ "image_downSizeSpecularLimit", { 64, 64, 64, 64 } },
+		{ "image_downSizeBumpLimit", { 256, 256, 256, 256 } },
+		{ "image_usePrecompressedTextures", { 1, 1, 1, 0 } },
+		{ "image_downSize", { 1, 0, 0, 0 } },
+		{ "image_useCompression", { 1, 1, 1, 0 } },
+		{ "image_ignoreHighQuality", { 1, KEEP, 0, 0 } },
+		{ "s_maxSoundsPerShader", { 1, KEEP, 0, 0 } },
+		{ "image_useNormalCompression", { 2, 2, 0, 0 } },
+		{ "r_multiSamples", { 0, 0, 0, 0 } },
+	};
+
+	int spec = com_machineSpec.GetInteger();
+	if ( spec < 0 || spec > 3 ) {
+		spec = 0;
+	}
+
+	cvarSystem->SetCVarString(
+		"image_filter", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE );
+	for ( const setting_t &setting : settings ) {
+		if ( setting.values[spec] != KEEP ) {
+			cvarSystem->SetCVarInteger(
+				setting.cvar, setting.values[spec], CVAR_ARCHIVE );
+		}
 	}
 
 	if ( Sys_GetVideoRam() < 128 ) {
@@ -1477,7 +1378,6 @@ void idCommonLocal::InitLanguageDict() {
 	}
 
 	for ( int i = 0; i < currentLangList.Num(); i++ ) {
-		// common->Printf("%s\n", currentLangList[i].c_str());
 		languageDict.Load( currentLangList[i], false );
 	}
 
@@ -1757,26 +1657,6 @@ bool TestGuiParm(
 	return true;
 }
 
-void GetFileList( const char *dir, const char *ext, idStrList &list ) {
-	// Recurse Subdirectories
-	idStrList dirList;
-	Sys_ListFiles( dir, "/", dirList );
-	for ( int i = 0; i < dirList.Num(); i++ ) {
-		if ( dirList[i] == "." || dirList[i] == ".." ) {
-			continue;
-		}
-		idStr fullName = va( "%s/%s", dir, dirList[i].c_str() );
-		GetFileList( fullName, ext, list );
-	}
-
-	idStrList fileList;
-	Sys_ListFiles( dir, ext, fileList );
-	for ( int i = 0; i < fileList.Num(); i++ ) {
-		idStr fullName = va( "%s/%s", dir, fileList[i].c_str() );
-		list.Append( fullName );
-	}
-}
-
 int LocalizeMap( const char *mapName, idLangDict &langDict, ListHash &listHash,
 	idStrList &excludeList, bool writeFile ) {
 	common->Printf( "Localizing Map '%s'\n", mapName );
@@ -1911,13 +1791,12 @@ void Com_LocalizeMaps_f( const idCmdArgs &args ) {
 		strCount += LocalizeMap(
 			args.Argv( 2 ), strTable, listHash, excludeList, write );
 	} else {
-		idStrList files;
-		GetFileList( "z:/d3xp/d3xp/maps/game", "*.map", files );
-		for ( int i = 0; i < files.Num(); i++ ) {
-			idStr file = fileSystem->OSPathToRelativePath( files[i] );
-			strCount +=
-				LocalizeMap( file, strTable, listHash, excludeList, write );
+		idFileList *files = fileSystem->ListFilesTree( "maps", ".map", true );
+		for ( int i = 0; i < files->GetNumFiles(); i++ ) {
+			strCount += LocalizeMap(
+				files->GetFile( i ), strTable, listHash, excludeList, write );
 		}
+		fileSystem->FreeFileList( files );
 	}
 
 	if ( count ) {
@@ -1979,145 +1858,6 @@ void Com_LocalizeGuis_f( const idCmdArgs &args ) {
 		commonLocal.LocalizeGui( args.Argv( 1 ), strTable );
 	}
 	strTable.Save( filename );
-}
-
-void Com_LocalizeGuiParmsTest_f( const idCmdArgs &args ) {
-	common->SetRefreshOnPrint( true );
-
-	idFile *localizeFile = fileSystem->OpenFileWrite( "gui_parm_localize.csv" );
-	idFile *noLocalizeFile =
-		fileSystem->OpenFileWrite( "gui_parm_nolocalize.csv" );
-
-	idStrList excludeList;
-	LoadGuiParmExcludeList( excludeList );
-
-	idStrList files;
-	GetFileList( "z:/d3xp/d3xp/maps/game", "*.map", files );
-
-	for ( int i = 0; i < files.Num(); i++ ) {
-		common->Printf( "Testing Map '%s'\n", files[i].c_str() );
-		idMapFile map;
-
-		idStr file = fileSystem->OSPathToRelativePath( files[i] );
-		if ( map.Parse( file, false, false ) ) {
-			int count = map.GetNumEntities();
-			for ( int j = 0; j < count; j++ ) {
-				idMapEntity *ent = map.GetEntity( j );
-				if ( ent ) {
-					const idKeyValue *kv =
-						ent->epairs.MatchPrefix( "gui_parm" );
-					while ( kv ) {
-						if ( TestGuiParm(
-								 kv->GetKey(), kv->GetValue(), excludeList ) ) {
-							idStr out =
-								va( "%s,%s,%s\r\n", kv->GetValue().c_str(),
-									kv->GetKey().c_str(), file.c_str() );
-							localizeFile->Write( out.c_str(), out.Length() );
-						} else {
-							idStr out =
-								va( "%s,%s,%s\r\n", kv->GetValue().c_str(),
-									kv->GetKey().c_str(), file.c_str() );
-							noLocalizeFile->Write( out.c_str(), out.Length() );
-						}
-						kv = ent->epairs.MatchPrefix( "gui_parm", kv );
-					}
-				}
-			}
-		}
-	}
-
-	fileSystem->CloseFile( localizeFile );
-	fileSystem->CloseFile( noLocalizeFile );
-
-	common->SetRefreshOnPrint( false );
-}
-
-void Com_LocalizeMapsTest_f( const idCmdArgs &args ) {
-	ListHash listHash;
-	LoadMapLocalizeData( listHash );
-
-	common->SetRefreshOnPrint( true );
-
-	idFile *localizeFile = fileSystem->OpenFileWrite( "map_localize.csv" );
-
-	idStrList files;
-	GetFileList( "z:/d3xp/d3xp/maps/game", "*.map", files );
-
-	for ( int i = 0; i < files.Num(); i++ ) {
-		common->Printf( "Testing Map '%s'\n", files[i].c_str() );
-		idMapFile map;
-
-		idStr file = fileSystem->OSPathToRelativePath( files[i] );
-		if ( map.Parse( file, false, false ) ) {
-			int count = map.GetNumEntities();
-			for ( int j = 0; j < count; j++ ) {
-				idMapEntity *ent = map.GetEntity( j );
-				if ( ent ) {
-					// Temp code to get a list of all entity key value pairs
-					/*idStr classname = ent->epairs.GetString("classname");
-					if(classname == "worldspawn" || classname ==
-					    "func_static" || classname == "light" || classname ==
-					    "speaker" || classname.Left(8) == "trigger_") {
-					    continue;
-					}
-					for( int i = 0; i < ent->epairs.GetNumKeyVals(); i++) {
-					    const idKeyValue* kv = ent->epairs.GetKeyVal(i);
-					    idStr out = va("%s,%s,%s,%s\r\n", classname.c_str(),
-					        kv->GetKey().c_str(), kv->GetValue().c_str(),
-					        file.c_str());
-					    localizeFile->Write( out.c_str(), out.Length() );
-					}*/
-
-					idStr classname = ent->epairs.GetString( "classname" );
-
-					// Hack: for info_location
-					bool hasLocation = false;
-
-					idStrList *list;
-					listHash.Get( classname, &list );
-					if ( list ) {
-						for ( int k = 0; k < list->Num(); k++ ) {
-							idStr val =
-								ent->epairs.GetString( ( *list )[k], "" );
-
-							if ( classname == "info_location"
-								&& ( *list )[k] == "location" ) {
-								hasLocation = true;
-							}
-
-							if ( val.Length() && TestMapVal( val ) ) {
-								if ( !hasLocation
-									|| ( *list )[k] == "location" ) {
-									idStr out = va( "%s,%s,%s\r\n", val.c_str(),
-										( *list )[k].c_str(), file.c_str() );
-									localizeFile->Write(
-										out.c_str(), out.Length() );
-								}
-							}
-						}
-					}
-
-					listHash.Get( "all", &list );
-					if ( list ) {
-						for ( int k = 0; k < list->Num(); k++ ) {
-							idStr val =
-								ent->epairs.GetString( ( *list )[k], "" );
-							if ( val.Length() && TestMapVal( val ) ) {
-								idStr out = va( "%s,%s,%s\r\n", val.c_str(),
-									( *list )[k].c_str(), file.c_str() );
-								localizeFile->Write(
-									out.c_str(), out.Length() );
-							}
-						}
-					}
-				}
-			}
-		}
-	}
-
-	fileSystem->CloseFile( localizeFile );
-
-	common->SetRefreshOnPrint( false );
 }
 
 /*
@@ -2242,14 +1982,6 @@ void idCommonLocal::InitCommands() {
 		CMD_FL_SYSTEM | CMD_FL_CHEAT, "localize maps" );
 	cmdSystem->AddCommand( "reloadLanguage", Com_ReloadLanguage_f,
 		CMD_FL_SYSTEM, "reload language dict" );
-
-	// D3XP Localization
-	cmdSystem->AddCommand( "localizeGuiParmsTest", Com_LocalizeGuiParmsTest_f,
-		CMD_FL_SYSTEM,
-		"Create test files that show gui parms localized and ignored." );
-	cmdSystem->AddCommand( "localizeMapsTest", Com_LocalizeMapsTest_f,
-		CMD_FL_SYSTEM,
-		"Create test files that shows which strings will be localized." );
 
 	// build helpers
 	cmdSystem->AddCommand( "startBuild", Com_StartBuild_f,
@@ -2436,7 +2168,7 @@ void idCommonLocal::SingleAsyncTic() {
 
 	// we update com_ticNumber after all the background tasks
 	// have completed their work for this tic
-	com_ticNumber = com_ticNumber + 1;
+	com_ticNumber++;
 
 	stat->timeConsumed = Sys_Milliseconds() - stat->milliseconds;
 
@@ -2533,13 +2265,11 @@ void idCommonLocal::LoadGameDLL() {
 
 	if ( !dllPath[0] ) {
 		common->FatalError( "couldn't find game dynamic library" );
-		return;
 	}
 	common->DPrintf( "Loading game DLL: '%s'\n", dllPath );
 	gameDLL = sys->DLL_Load( dllPath );
 	if ( !gameDLL ) {
 		common->FatalError( "couldn't load game dynamic library" );
-		return;
 	}
 
 	GetGameAPI = (GetGameAPI_t)Sys_DLL_GetProcAddress( gameDLL, "GetGameAPI" );
@@ -2547,7 +2277,6 @@ void idCommonLocal::LoadGameDLL() {
 		Sys_DLL_Unload( gameDLL );
 		gameDLL = 0;
 		common->FatalError( "couldn't find game DLL API" );
-		return;
 	}
 
 	gameImport.version = GAME_API_VERSION;
@@ -2571,7 +2300,6 @@ void idCommonLocal::LoadGameDLL() {
 		Sys_DLL_Unload( gameDLL );
 		gameDLL = 0;
 		common->FatalError( "wrong game DLL API version" );
-		return;
 	}
 
 	game = gameExport.game;
@@ -2730,7 +2458,7 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 		// remove any prints from the notify lines
 		console->ClearNotifyLines();
 
-		ClearCommandLine();
+		com_consoleLines.clear();
 
 		com_fullyInitialized = true;
 	}
@@ -2803,7 +2531,9 @@ void idCommonLocal::InitGame() {
 		fileSystem->CloseFile( file );
 	} else {
 		file = fileSystem->OpenFileWrite( CONFIG_SPEC );
-		fileSystem->CloseFile( file );
+		if ( file ) {
+			fileSystem->CloseFile( file );
+		}
 	}
 
 	idCmdArgs args;
@@ -2891,9 +2621,6 @@ void idCommonLocal::InitGame() {
 	// initialize the user interfaces
 	uiManager->Init();
 
-	// startup the script debugger
-	// DebuggerServerInit();
-
 	PrintLoadingMessage( common->GetLanguageDict()->GetString( "#str_04350" ) );
 
 	// load the game dll
@@ -2928,9 +2655,6 @@ void idCommonLocal::ShutdownGame( bool reloading ) {
 	if ( sw ) {
 		sw->StopAllSounds();
 	}
-
-	// shutdown the script debugger
-	// DebuggerServerShutdown();
 
 	idAsyncNetwork::client.Shutdown();
 

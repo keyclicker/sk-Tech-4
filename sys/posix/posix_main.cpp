@@ -77,12 +77,14 @@ void Posix_Exit( int ret ) {
 	if ( exit_spawn[0] ) {
 		Sys_DoStartProcess( exit_spawn, false );
 	}
+
+	// The engine is shut down, or too broken for it. The destructors of its
+	// globals run in no good order and use memory that is gone, so skip them.
+	fflush( nullptr );
+
 	// in case of signal, handler tries a common->Quit
 	// we use set_exit to maintain a correct exit code
-	if ( set_exit ) {
-		exit( set_exit );
-	}
-	exit( ret );
+	_Exit( set_exit ? set_exit : ret );
 }
 
 /*

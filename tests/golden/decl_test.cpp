@@ -1,5 +1,7 @@
 #include "../../idlib/precompiled.h"
 
+#include <string>
+
 #include "../../renderer/tr_local.h"
 
 #include "Golden.h"
@@ -212,4 +214,48 @@ TEST( decl, roundTrip ) {
 	smoke->Save();
 	CHECK_EQ( Text( figure ), figureText );
 	CHECK_EQ( Text( smoke ), smokeText );
+}
+
+TEST( decl, Names ) {
+	// the case, the slashes and an extension don't matter
+	const idDecl *decl = declManager->FindType( DECL_SKIN, "Test\\A.B.Skin" );
+	CHECK( idStr( decl->GetName() ) == "test/a.b" );
+	CHECK( decl == declManager->FindType( DECL_SKIN, "test/a.b.other" ) );
+
+	// longer than any buffer for it
+	const std::string name( 5000, 'x' );
+	CHECK( declManager->FindType( DECL_SKIN, name.c_str() ) != nullptr );
+}
+
+TEST( decl, CreateSaveAndReload ) {
+	const char *fileName = "skins/created.skin";
+
+	idDecl *decl =
+		declManager->CreateNewDecl( DECL_SKIN, "test/created", fileName );
+	CHECK( decl != nullptr );
+	CHECK( decl
+		== declManager->CreateNewDecl( DECL_SKIN, "test/created", fileName ) );
+
+	decl->SetText( "skin test/created { a b }" );
+	CHECK( decl->ReplaceSourceFileText() );
+	CHECK( idGolden::ReadFile( fileName ) == "skin test/created { a b }" );
+
+	// the file grows and shrinks with the text
+	decl->SetText( "skin test/created { }" );
+	CHECK( decl->ReplaceSourceFileText() );
+	CHECK( idGolden::ReadFile( fileName ) == "skin test/created { }" );
+
+	// somebody else deletes it: what is loaded stays
+	fileSystem->RemoveFile( fileName );
+	declManager->ReloadFile( fileName, true );
+	CHECK( Text( decl ) == "skin test/created { }" );
+}
+
+TEST( decl, EmptyTable ) {
+	idDecl *table = declManager->CreateNewDecl(
+		DECL_TABLE, "test_empty_table", "materials/empty.mtr" );
+	table->SetText( "table test_empty_table { }" );
+	table->Invalidate();
+	declManager->FindType( DECL_TABLE, "test_empty_table" );
+	CHECK_EQ( table->GetState(), DS_DEFAULTED );
 }

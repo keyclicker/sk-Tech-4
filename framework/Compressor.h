@@ -48,13 +48,9 @@ class idCompressor : public idFile {
 public:
 	// compressor allocation
 	static idCompressor *AllocNoCompression();
-	static idCompressor *AllocBitStream();
-	static idCompressor *AllocRunLength();
 	static idCompressor *AllocRunLength_ZeroBased();
 	static idCompressor *AllocHuffman();
-	static idCompressor *AllocArithmetic();
 	static idCompressor *AllocLZSS();
-	static idCompressor *AllocLZSS_WordAligned();
 	static idCompressor *AllocLZW();
 
 	// initialization

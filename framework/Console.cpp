@@ -36,22 +36,41 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../idlib/precompiled.h"
 
+#include <algorithm>
+#include <cstdint>
+#include <iterator>
+#include <string>
+
 void SCR_DrawTextLeftAlign( float &y, const char *text, ... )
 	id_attribute( ( format( printf, 2, 3 ) ) );
 void SCR_DrawTextRightAlign( float &y, const char *text, ... )
 	id_attribute( ( format( printf, 2, 3 ) ) );
 
-#define LINE_WIDTH          78
-#define NUM_CON_TIMES       4
-#define CON_TEXTSIZE        0x30000
-#define TOTAL_LINES         ( CON_TEXTSIZE / LINE_WIDTH )
-#define CONSOLE_FIRSTREPEAT 200
-#define CONSOLE_REPEAT      100
+constexpr int LINE_WIDTH = 78;
+constexpr int TOTAL_LINES = 0x30000 / LINE_WIDTH;
+constexpr int CON_TEXTSIZE = TOTAL_LINES * LINE_WIDTH;
+constexpr int NUM_CON_TIMES = 4;
 
-#define COMMAND_HISTORY 64
+// time in msec to hold a key before the console scrolls on by itself
+constexpr int CONSOLE_FIRSTREPEAT = 200;
+
+constexpr int COMMAND_HISTORY = 64;
 
 // the console will query the cvar and command systems for
 // command completion information
+
+/*
+==============================================================================
+
+    idConsoleLocal
+
+    Keeps the last printed lines in a ring of TOTAL_LINES. A cell holds the
+    index of its color in the high byte and a Latin-1 character in the low one.
+
+==============================================================================
+*/
+
+using conCell_t = uint16_t;
 
 class idConsoleLocal : public idConsole {
 public:
@@ -70,12 +89,21 @@ public:
 
 	//============================
 
-	const idMaterial *charSetShader;
+	const idMaterial *charSetShader = nullptr;
 
 private:
 	void KeyDownEvent( int key );
 
+	static conCell_t Cell( int color, int c ) { return color << 8 | c; }
+	static int CellChar( conCell_t cell ) { return cell & 0xff; }
+	static int CellColor( conCell_t cell ) { return cell >> 8; }
+
+	conCell_t *Line( int number ) {
+		return text + ( number % TOTAL_LINES ) * LINE_WIDTH;
+	}
 	void Linefeed();
+	void PrintChar( int color, int c );
+	bool WordNeedsNewLine( const char *word );
 
 	void PageUp();
 	void PageDown();
@@ -83,6 +111,7 @@ private:
 	void Bottom();
 
 	void DrawInput();
+	void DrawLine( int number, int y, int &currentColor );
 	void DrawNotify();
 	void DrawSolidConsole( float frac );
 
@@ -92,33 +121,31 @@ private:
 
 	//============================
 
-	bool keyCatching;
+	bool keyCatching = false;
 
-	short text[CON_TEXTSIZE];
-	int   current;      // line where next message will be printed
-	int   x;            // offset in current line for next print
-	int   display;      // bottom of console displays this line
-	int   lastKeyEvent; // time of last key event for scroll delay
-	int   nextKeyEvent; // keyboard repeat rate
+	conCell_t text[CON_TEXTSIZE] = {};
+	int       current = 0;       // line where next message will be printed
+	int       x = 0;             // offset in current line for next print
+	int       display = 0;       // bottom of console displays this line
+	int       lastKeyEvent = -1; // time of last key event for scroll delay
 
-	float displayFrac; // approaches finalFrac at scr_conspeed
-	float finalFrac;   // 0.0 to 1.0 lines of console to display
-	int   fracTime;    // time of last displayFrac update
+	float displayFrac = 0; // approaches finalFrac at con_speed
+	float finalFrac = 0;   // 0.0 to 1.0 lines of console to display
+	int   fracTime = 0;    // time of last displayFrac update
 
-	int vislines; // in scanlines
+	int vislines = 0; // in scanlines
 
-	// cls.realtime time the line was generated
-	int    times[NUM_CON_TIMES];
-	// for transparent notify lines
-	idVec4 color;
+	// time the line was generated, for transparent notify lines
+	int times[NUM_CON_TIMES] = {};
 
 	idEditField historyEditLines[COMMAND_HISTORY];
 
-	int nextHistoryLine; // the last line in the history buffer, not masked
+	// the last line in the history buffer, not masked
+	int nextHistoryLine = 0;
 
 	// the line being displayed from history buffer
 	// will be <= nextHistoryLine
-	int historyLine;
+	int historyLine = 0;
 
 	idEditField consoleField;
 
@@ -126,8 +153,8 @@ private:
 	static idCVar con_notifyTime;
 	static idCVar con_noPrint;
 
-	const idMaterial *whiteShader;
-	const idMaterial *consoleShader;
+	const idMaterial *whiteShader = nullptr;
+	const idMaterial *consoleShader = nullptr;
 };
 
 static idConsoleLocal localConsole;
@@ -174,10 +201,12 @@ void SCR_DrawTextRightAlign( float &y, const char *text, ... ) {
 	char    string[MAX_STRING_CHARS];
 	va_list argptr;
 	va_start( argptr, text );
-	int i = idStr::vsnPrintf( string, sizeof( string ), text, argptr );
+	idStr::vsnPrintf( string, sizeof( string ), text, argptr );
 	va_end( argptr );
-	renderSystem->DrawSmallStringExt( 635 - i * SMALLCHAR_WIDTH, y + 2, string,
-		colorWhite, true, localConsole.charSetShader );
+
+	const int length = strlen( string );
+	renderSystem->DrawSmallStringExt( 635 - length * SMALLCHAR_WIDTH, y + 2,
+		string, colorWhite, true, localConsole.charSetShader );
 	y += SMALLCHAR_HEIGHT + 4;
 }
 
@@ -186,7 +215,8 @@ void SCR_DrawTextRightAlign( float &y, const char *text, ... ) {
 SCR_DrawFPS
 ==================
 */
-#define FPS_FRAMES 4
+constexpr int FPS_FRAMES = 4;
+
 float SCR_DrawFPS( float y ) {
 	char      *s;
 	int        w;
@@ -328,8 +358,8 @@ float SCR_DrawSoundDecoders( float y ) {
 			decoderInfo.current44kHzTime - decoderInfo.start44kHzTime;
 		int sampleTime = decoderInfo.num44kHzSamples / decoderInfo.numChannels;
 		int percent;
-		if ( localTime > sampleTime ) {
-			if ( decoderInfo.looping ) {
+		if ( localTime >= sampleTime ) {
+			if ( decoderInfo.looping && sampleTime > 0 ) {
 				percent = ( localTime % sampleTime ) * 100 / sampleTime;
 			} else {
 				percent = 100;
@@ -382,20 +412,15 @@ idConsoleLocal::Init
 ==============
 */
 void idConsoleLocal::Init() {
-	int i;
-
 	keyCatching = false;
-
 	lastKeyEvent = -1;
-	nextKeyEvent = CONSOLE_FIRSTREPEAT;
 
 	consoleField.Clear();
-
 	consoleField.SetWidthInChars( LINE_WIDTH );
 
-	for ( i = 0; i < COMMAND_HISTORY; i++ ) {
-		historyEditLines[i].Clear();
-		historyEditLines[i].SetWidthInChars( LINE_WIDTH );
+	for ( idEditField &line : historyEditLines ) {
+		line.Clear();
+		line.SetWidthInChars( LINE_WIDTH );
 	}
 
 	cmdSystem->AddCommand(
@@ -443,11 +468,7 @@ idConsoleLocal::ClearNotifyLines
 ================
 */
 void idConsoleLocal::ClearNotifyLines() {
-	int i;
-
-	for ( i = 0; i < NUM_CON_TIMES; i++ ) {
-		times[i] = 0;
-	}
+	std::ranges::fill( times, 0 );
 }
 
 /*
@@ -468,11 +489,7 @@ idConsoleLocal::Clear
 ================
 */
 void idConsoleLocal::Clear() {
-	int i;
-
-	for ( i = 0; i < CON_TEXTSIZE; i++ ) {
-		text[i] = ( idStr::ColorIndex( C_COLOR_CYAN ) << 8 ) | ' ';
-	}
+	std::ranges::fill( text, Cell( idStr::ColorIndex( C_COLOR_CYAN ), ' ' ) );
 
 	Bottom(); // go to end
 }
@@ -485,51 +502,32 @@ Save the console contents out to a file
 ================
 */
 void idConsoleLocal::Dump( const char *fileName ) {
-	int     l, x, i;
-	short  *line;
-	idFile *f;
-	char    buffer[LINE_WIDTH + 3];
-
-	f = fileSystem->OpenFileWrite( fileName );
+	idFile *f = fileSystem->OpenFileWrite( fileName );
 	if ( !f ) {
 		common->Warning( "couldn't open %s", fileName );
 		return;
 	}
 
-	// skip empty lines
-	l = current - TOTAL_LINES + 1;
-	if ( l < 0 ) {
-		l = 0;
-	}
-	for ( ; l <= current; l++ ) {
-		line = text + ( l % TOTAL_LINES ) * LINE_WIDTH;
-		for ( x = 0; x < LINE_WIDTH; x++ ) {
-			if ( ( line[x] & 0xff ) > ' ' ) {
-				break;
-			}
-		}
-		if ( x != LINE_WIDTH ) {
-			break;
-		}
-	}
+	bool skipEmpty = true;
+	for ( int l = std::max( current - TOTAL_LINES + 1, 0 ); l <= current;
+		l++ ) {
+		std::string line;
+		std::transform( Line( l ), Line( l ) + LINE_WIDTH,
+			std::back_inserter( line ), CellChar );
 
-	// write the remaining lines
-	for ( ; l <= current; l++ ) {
-		line = text + ( l % TOTAL_LINES ) * LINE_WIDTH;
-		for ( i = 0; i < LINE_WIDTH; i++ ) {
-			buffer[i] = line[i] & 0xff;
+		// cells nobody has printed on yet are zero
+		while ( !line.empty() && (unsigned char)line.back() <= ' ' ) {
+			line.pop_back();
 		}
-		for ( x = LINE_WIDTH - 1; x >= 0; x-- ) {
-			if ( buffer[x] <= ' ' ) {
-				buffer[x] = 0;
-			} else {
-				break;
-			}
+
+		// skip empty lines before the text
+		if ( line.empty() && skipEmpty ) {
+			continue;
 		}
-		buffer[x + 1] = '\r';
-		buffer[x + 2] = '\n';
-		buffer[x + 3] = 0;
-		f->Write( buffer, strlen( buffer ) );
+		skipEmpty = false;
+
+		line += "\r\n";
+		f->Write( line.data(), line.size() );
 	}
 
 	fileSystem->CloseFile( f );
@@ -660,14 +658,12 @@ void idConsoleLocal::KeyDownEvent( int key ) {
 	if ( key == K_PGUP ) {
 		PageUp();
 		lastKeyEvent = eventLoop->Milliseconds();
-		nextKeyEvent = CONSOLE_FIRSTREPEAT;
 		return;
 	}
 
 	if ( key == K_PGDN ) {
 		PageDown();
 		lastKeyEvent = eventLoop->Milliseconds();
-		nextKeyEvent = CONSOLE_FIRSTREPEAT;
 		return;
 	}
 
@@ -705,19 +701,17 @@ deals with scrolling text because we don't have key repeat
 */
 void idConsoleLocal::Scroll() {
 	if ( lastKeyEvent == -1
-		|| ( lastKeyEvent + 200 ) > eventLoop->Milliseconds() ) {
+		|| lastKeyEvent + CONSOLE_FIRSTREPEAT > eventLoop->Milliseconds() ) {
 		return;
 	}
 	// console scrolling
 	if ( idKeyInput::IsDown( K_PGUP ) ) {
 		PageUp();
-		nextKeyEvent = CONSOLE_REPEAT;
 		return;
 	}
 
 	if ( idKeyInput::IsDown( K_PGDN ) ) {
 		PageDown();
-		nextKeyEvent = CONSOLE_REPEAT;
 		return;
 	}
 }
@@ -848,22 +842,52 @@ Linefeed
 ===============
 */
 void idConsoleLocal::Linefeed() {
-	int i;
-
 	// mark time for transparent overlay
-	if ( current >= 0 ) {
-		times[current % NUM_CON_TIMES] = com_frameTime;
-	}
+	times[current % NUM_CON_TIMES] = com_frameTime;
 
 	x = 0;
 	if ( display == current ) {
 		display++;
 	}
 	current++;
-	for ( i = 0; i < LINE_WIDTH; i++ ) {
-		text[( current % TOTAL_LINES ) * LINE_WIDTH + i] =
-			( idStr::ColorIndex( C_COLOR_CYAN ) << 8 ) | ' ';
+
+	std::fill_n( Line( current ), LINE_WIDTH,
+		Cell( idStr::ColorIndex( C_COLOR_CYAN ), ' ' ) );
+}
+
+/*
+===============
+PrintChar
+===============
+*/
+void idConsoleLocal::PrintChar( int color, int c ) {
+	Line( current )[x] = Cell( color, c );
+
+	x++;
+	if ( x >= LINE_WIDTH ) {
+		Linefeed();
 	}
+}
+
+/*
+===============
+WordNeedsNewLine
+
+A word that doesn't fit the rest of the line moves to the next one, unless no
+line can hold it.
+===============
+*/
+bool idConsoleLocal::WordNeedsNewLine( const char *word ) {
+	if ( x == 0 || CellChar( Line( current )[x - 1] ) > ' ' ) {
+		return false; // in the middle of a word
+	}
+
+	int length = 0;
+	while ( length < LINE_WIDTH && (unsigned char)word[length] > ' ' ) {
+		length++;
+	}
+
+	return length != LINE_WIDTH && x + length >= LINE_WIDTH;
 }
 
 /*
@@ -874,71 +898,37 @@ Handles cursor positioning, line wrapping, etc
 ================
 */
 void idConsoleLocal::Print( const char *txt ) {
-	int y;
-	int c, l;
-	int color;
+	int color = idStr::ColorIndex( C_COLOR_CYAN );
 
-	color = idStr::ColorIndex( C_COLOR_CYAN );
-
-	while ( ( c = *(const unsigned char *)txt ) != 0 ) {
+	while ( const int c = (unsigned char)*txt ) {
 		if ( idStr::IsColor( txt ) ) {
-			if ( *( txt + 1 ) == C_COLOR_DEFAULT ) {
-				color = idStr::ColorIndex( C_COLOR_CYAN );
-			} else {
-				color = idStr::ColorIndex( *( txt + 1 ) );
-			}
+			const int code = txt[1];
+			color = idStr::ColorIndex(
+				code == C_COLOR_DEFAULT ? C_COLOR_CYAN : code );
 			txt += 2;
 			continue;
 		}
 
-		y = current % TOTAL_LINES;
-
 		// if we are about to print a new word, check to see
 		// if we should wrap to the new line
-		if ( c > ' ' && ( x == 0 || text[y * LINE_WIDTH + x - 1] <= ' ' ) ) {
-			// count word length
-			for ( l = 0; l < LINE_WIDTH; l++ ) {
-				if ( txt[l] <= ' ' ) {
-					break;
-				}
-			}
-
-			// word wrap
-			if ( l != LINE_WIDTH && ( x + l >= LINE_WIDTH ) ) {
-				Linefeed();
-			}
+		if ( c > ' ' && WordNeedsNewLine( txt ) ) {
+			Linefeed();
 		}
 
 		txt++;
 
 		switch ( c ) {
 			case '\n': Linefeed(); break;
-			case '\t':
-				do {
-					text[y * LINE_WIDTH + x] = ( color << 8 ) | ' ';
-					x++;
-					if ( x >= LINE_WIDTH ) {
-						Linefeed();
-						x = 0;
-					}
+			case '\t': do { PrintChar( color, ' ' );
 				} while ( x & 3 );
 				break;
 			case '\r': x = 0; break;
-			default: // display character and advance
-				text[y * LINE_WIDTH + x] = ( color << 8 ) | c;
-				x++;
-				if ( x >= LINE_WIDTH ) {
-					Linefeed();
-					x = 0;
-				}
-				break;
+			default: PrintChar( color, c ); break;
 		}
 	}
 
 	// mark time for transparent overlay
-	if ( current >= 0 ) {
-		times[current % NUM_CON_TIMES] = com_frameTime;
-	}
+	times[current % NUM_CON_TIMES] = com_frameTime;
 }
 
 /*
@@ -986,31 +976,50 @@ void idConsoleLocal::DrawInput() {
 
 /*
 ================
+DrawLine
+
+Changes the color only when needed, currentColor is the one that is set.
+================
+*/
+void idConsoleLocal::DrawLine( int number, int y, int &currentColor ) {
+	const conCell_t *line = Line( number );
+
+	for ( int column = 0; column < LINE_WIDTH; column++ ) {
+		const conCell_t cell = line[column];
+		if ( CellChar( cell ) <= ' ' ) {
+			continue;
+		}
+
+		if ( CellColor( cell ) != currentColor ) {
+			currentColor = CellColor( cell );
+			renderSystem->SetColor( idStr::ColorForIndex( currentColor ) );
+		}
+		renderSystem->DrawSmallChar( ( column + 1 ) * SMALLCHAR_WIDTH, y,
+			CellChar( cell ), charSetShader );
+	}
+}
+
+/*
+================
 DrawNotify
 
 Draws the last few lines of output transparently over the game top
 ================
 */
 void idConsoleLocal::DrawNotify() {
-	int    x, v;
-	short *text_p;
-	int    i;
-	int    time;
-	int    currentColor;
-
 	if ( con_noPrint.GetBool() ) {
 		return;
 	}
 
-	currentColor = idStr::ColorIndex( C_COLOR_WHITE );
+	int currentColor = idStr::ColorIndex( C_COLOR_WHITE );
 	renderSystem->SetColor( idStr::ColorForIndex( currentColor ) );
 
-	v = 0;
-	for ( i = current - NUM_CON_TIMES + 1; i <= current; i++ ) {
+	int v = 0;
+	for ( int i = current - NUM_CON_TIMES + 1; i <= current; i++ ) {
 		if ( i < 0 ) {
 			continue;
 		}
-		time = times[i % NUM_CON_TIMES];
+		int time = times[i % NUM_CON_TIMES];
 		if ( time == 0 ) {
 			continue;
 		}
@@ -1018,20 +1027,8 @@ void idConsoleLocal::DrawNotify() {
 		if ( time > con_notifyTime.GetFloat() * 1000 ) {
 			continue;
 		}
-		text_p = text + ( i % TOTAL_LINES ) * LINE_WIDTH;
 
-		for ( x = 0; x < LINE_WIDTH; x++ ) {
-			if ( ( text_p[x] & 0xff ) == ' ' ) {
-				continue;
-			}
-			if ( idStr::ColorIndex( text_p[x] >> 8 ) != currentColor ) {
-				currentColor = idStr::ColorIndex( text_p[x] >> 8 );
-				renderSystem->SetColor( idStr::ColorForIndex( currentColor ) );
-			}
-			renderSystem->DrawSmallChar( ( x + 1 ) * SMALLCHAR_WIDTH, v,
-				text_p[x] & 0xff, localConsole.charSetShader );
-		}
-
+		DrawLine( i, v, currentColor );
 		v += SMALLCHAR_HEIGHT;
 	}
 
@@ -1046,15 +1043,7 @@ Draws the console with the solid background
 ================
 */
 void idConsoleLocal::DrawSolidConsole( float frac ) {
-	int    i, x;
-	float  y;
-	int    rows;
-	short *text_p;
-	int    row;
-	int    lines;
-	int    currentColor;
-
-	lines = idMath::FtoiFast( SCREEN_HEIGHT * frac );
+	int lines = idMath::FtoiFast( SCREEN_HEIGHT * frac );
 	if ( lines <= 0 ) {
 		return;
 	}
@@ -1064,7 +1053,7 @@ void idConsoleLocal::DrawSolidConsole( float frac ) {
 	}
 
 	// draw the background
-	y = frac * SCREEN_HEIGHT - 2;
+	float y = frac * SCREEN_HEIGHT - 2;
 	if ( y < 1.0f ) {
 		y = 0.0f;
 	} else {
@@ -1081,12 +1070,13 @@ void idConsoleLocal::DrawSolidConsole( float frac ) {
 
 	renderSystem->SetColor( idStr::ColorForIndex( C_COLOR_CYAN ) );
 
-	idStr version = va( "%s.%i", ENGINE_VERSION, BUILD_NUMBER );
-	i = version.Length();
+	idStr     version = va( "%s.%i", ENGINE_VERSION, BUILD_NUMBER );
+	const int length = version.Length();
 
-	for ( x = 0; x < i; x++ ) {
-		renderSystem->DrawSmallChar( SCREEN_WIDTH - ( i - x ) * SMALLCHAR_WIDTH,
-			( lines - ( SMALLCHAR_HEIGHT + SMALLCHAR_HEIGHT / 2 ) ), version[x],
+	for ( int i = 0; i < length; i++ ) {
+		renderSystem->DrawSmallChar(
+			SCREEN_WIDTH - ( length - i ) * SMALLCHAR_WIDTH,
+			( lines - ( SMALLCHAR_HEIGHT + SMALLCHAR_HEIGHT / 2 ) ), version[i],
 			localConsole.charSetShader );
 	}
 
@@ -1094,7 +1084,7 @@ void idConsoleLocal::DrawSolidConsole( float frac ) {
 	vislines = lines;
 
 	// rows of text to draw
-	rows = ( lines - SMALLCHAR_WIDTH ) / SMALLCHAR_WIDTH;
+	int rows = ( lines - SMALLCHAR_WIDTH ) / SMALLCHAR_WIDTH;
 
 	y = lines - ( SMALLCHAR_HEIGHT * 3 );
 
@@ -1102,24 +1092,25 @@ void idConsoleLocal::DrawSolidConsole( float frac ) {
 	if ( display != current ) {
 		// draw arrows to show the buffer is backscrolled
 		renderSystem->SetColor( idStr::ColorForIndex( C_COLOR_CYAN ) );
-		for ( x = 0; x < LINE_WIDTH; x += 4 ) {
-			renderSystem->DrawSmallChar( ( x + 1 ) * SMALLCHAR_WIDTH,
+		for ( int column = 0; column < LINE_WIDTH; column += 4 ) {
+			renderSystem->DrawSmallChar( ( column + 1 ) * SMALLCHAR_WIDTH,
 				idMath::FtoiFast( y ), '^', localConsole.charSetShader );
 		}
 		y -= SMALLCHAR_HEIGHT;
 		rows--;
 	}
 
-	row = display;
+	int row = display;
 
-	if ( x == 0 ) {
+	// the line for the next message is still empty
+	if ( x == 0 && display == current ) {
 		row--;
 	}
 
-	currentColor = idStr::ColorIndex( C_COLOR_WHITE );
+	int currentColor = idStr::ColorIndex( C_COLOR_WHITE );
 	renderSystem->SetColor( idStr::ColorForIndex( currentColor ) );
 
-	for ( i = 0; i < rows; i++, y -= SMALLCHAR_HEIGHT, row-- ) {
+	for ( int i = 0; i < rows; i++, y -= SMALLCHAR_HEIGHT, row-- ) {
 		if ( row < 0 ) {
 			break;
 		}
@@ -1128,21 +1119,7 @@ void idConsoleLocal::DrawSolidConsole( float frac ) {
 			continue;
 		}
 
-		text_p = text + ( row % TOTAL_LINES ) * LINE_WIDTH;
-
-		for ( x = 0; x < LINE_WIDTH; x++ ) {
-			if ( ( text_p[x] & 0xff ) == ' ' ) {
-				continue;
-			}
-
-			if ( idStr::ColorIndex( text_p[x] >> 8 ) != currentColor ) {
-				currentColor = idStr::ColorIndex( text_p[x] >> 8 );
-				renderSystem->SetColor( idStr::ColorForIndex( currentColor ) );
-			}
-			renderSystem->DrawSmallChar( ( x + 1 ) * SMALLCHAR_WIDTH,
-				idMath::FtoiFast( y ), text_p[x] & 0xff,
-				localConsole.charSetShader );
-		}
+		DrawLine( row, idMath::FtoiFast( y ), currentColor );
 	}
 
 	// draw the input prompt, user text, and cursor if desired
