@@ -64,101 +64,61 @@ idEventDef::idEventDef
 ================
 */
 idEventDef::idEventDef(
-	const char *command, const char *formatspec, char returnType ) {
-	idEventDef *ev;
-	int         i;
-
+	const char *command, idEventFormat format, idEventReturn returnType )
+	: name( command ),
+	  formatspec( format.c_str() ),
+	  returnType( returnType ),
+	  numargs( strlen( formatspec ) ),
+	  argsize( 0 ),
+	  argOffset{} {
 	assert( command );
 	assert( !idEvent::initialized );
 
-	// Allow NULL to indicate no args, but always store it as ""
-	// so we don't have to check for it.
-	if ( !formatspec ) {
-		formatspec = "";
-	}
-
-	this->name = command;
-	this->formatspec = formatspec;
-	this->returnType = returnType;
-
-	numargs = strlen( formatspec );
-	assert( numargs <= D_EVENT_MAXARGS );
-	if ( numargs > D_EVENT_MAXARGS ) {
-		eventError = true;
-		sprintf( eventErrorMsg,
-			"idEventDef::idEventDef : Too many args for '%s' event.", name );
-		return;
-	}
-
-	// make sure the format for the args is valid, calculate the offsets for
-	// each arg
-	argsize = 0;
-	memset( argOffset, 0, sizeof( argOffset ) );
-	for ( i = 0; i < numargs; i++ ) {
+	for ( int i = 0; i < numargs; i++ ) {
 		argOffset[i] = argsize;
-		switch ( formatspec[i] ) {
-			case D_EVENT_FLOAT: argsize += sizeof( intptr_t ); break;
-
-			case D_EVENT_INTEGER:
-			case D_EVENT_ENTITY:
-			case D_EVENT_ENTITY_NULL: argsize += sizeof( intptr_t ); break;
-
-			case D_EVENT_VECTOR: argsize += E_EVENT_SIZEOF_VEC; break;
-
-			case D_EVENT_STRING: argsize += MAX_STRING_LEN; break;
-
-			case D_EVENT_TRACE:
-				argsize += sizeof( trace_t ) + MAX_STRING_LEN + sizeof( bool );
-				break;
-
-			default:
-				eventError = true;
-				sprintf( eventErrorMsg,
-					"idEventDef::idEventDef : Invalid arg format '%s' string "
-					"for '%s' event.",
-					formatspec, name );
-				return;
-				break;
-		}
+		argsize += idEventArgSize( formatspec[i] );
 	}
 
 	// go through the list of defined events and check for duplicates
 	// and mismatched format strings
 	eventnum = numEventDefs;
-	for ( i = 0; i < eventnum; i++ ) {
-		ev = eventDefList[i];
-		if ( strcmp( command, ev->name ) == 0 ) {
-			if ( strcmp( formatspec, ev->formatspec ) != 0 ) {
-				eventError = true;
-				sprintf( eventErrorMsg,
-					"idEvent '%s' defined twice with same name but differing "
-					"format strings ('%s'!='%s').",
-					command, formatspec, ev->formatspec );
-				return;
-			}
+	for ( int i = 0; i < numEventDefs; i++ ) {
+		const idEventDef *ev = eventDefList[i];
+		if ( strcmp( name, ev->name ) != 0 ) {
+			continue;
+		}
 
-			if ( ev->returnType != returnType ) {
-				eventError = true;
-				sprintf( eventErrorMsg,
-					"idEvent '%s' defined twice with same name but differing "
-					"return types ('%c'!='%c').",
-					command, returnType, ev->returnType );
-				return;
-			}
-			// Don't bother putting the duplicate event in list.
-			eventnum = ev->eventnum;
+		if ( strcmp( formatspec, ev->formatspec ) != 0 ) {
+			eventError = true;
+			idStr::snPrintf( eventErrorMsg, sizeof( eventErrorMsg ),
+				"idEvent '%s' defined twice with same name but differing "
+				"format strings ('%s'!='%s').",
+				name, formatspec, ev->formatspec );
 			return;
 		}
-	}
 
-	ev = this;
+		if ( ev->returnType != this->returnType ) {
+			eventError = true;
+			idStr::snPrintf( eventErrorMsg, sizeof( eventErrorMsg ),
+				"idEvent '%s' defined twice with same name but differing "
+				"return types ('%c'!='%c').",
+				name, this->returnType, ev->returnType );
+			return;
+		}
+
+		// Don't bother putting the duplicate event in list.
+		eventnum = ev->eventnum;
+		return;
+	}
 
 	if ( numEventDefs >= MAX_EVENTS ) {
 		eventError = true;
-		sprintf( eventErrorMsg, "numEventDefs >= MAX_EVENTS" );
+		idStr::snPrintf( eventErrorMsg, sizeof( eventErrorMsg ),
+			"numEventDefs >= MAX_EVENTS" );
 		return;
 	}
-	eventDefList[numEventDefs] = ev;
+
+	eventDefList[numEventDefs] = this;
 	numEventDefs++;
 }
 
@@ -254,115 +214,159 @@ idEvent::~idEvent() {
 
 /*
 ================
+ReadValue
+
+a value from the data of an event, where nothing is aligned
+================
+*/
+template<class type>
+static type ReadValue( const byte *data ) {
+	type value;
+
+	memcpy( &value, data, sizeof( value ) );
+	return value;
+}
+
+/*
+================
+WriteValue
+================
+*/
+template<class type>
+static void WriteValue( byte *data, const type &value ) {
+	memcpy( data, &value, sizeof( value ) );
+}
+
+// where the parts of a trace are in the data of an event: is there one, the
+// trace, the name of its material
+static constexpr int TRACE_OFFSET = sizeof( bool );
+static constexpr int TRACE_MATERIAL_OFFSET = TRACE_OFFSET + sizeof( trace_t );
+
+/*
+================
+idEvent::CheckArgs
+
+An error if the event does not take these arguments
+================
+*/
+void idEvent::CheckArgs(
+	const idEventDef *evdef, std::span<const idEventArg> args ) {
+	const char *format = evdef->GetArgFormat();
+
+	if ( args.size() != (size_t)evdef->GetNumArgs() ) {
+		gameLocal.Error( "idEvent::CheckArgs : Wrong number of args for '%s' "
+						 "event.",
+			evdef->GetName() );
+	}
+
+	for ( size_t i = 0; i < args.size(); i++ ) {
+		if ( format[i] == args[i].type ) {
+			continue;
+		}
+
+		// when NULL is passed in for an entity, it gets cast as an integer 0,
+		// so don't give an error when it happens
+		if ( ( format[i] == D_EVENT_TRACE || format[i] == D_EVENT_ENTITY )
+			&& args[i].type == D_EVENT_INTEGER && args[i].value == 0 ) {
+			continue;
+		}
+
+		gameLocal.Error( "idEvent::CheckArgs : Wrong type passed in for arg "
+						 "# %d on '%s' event.",
+			(int)i, evdef->GetName() );
+	}
+}
+
+/*
+================
+idEvent::AllocData
+================
+*/
+void idEvent::AllocData() {
+	const int size = eventdef->GetArgSize();
+
+	if ( !size ) {
+		data = nullptr;
+		return;
+	}
+
+	data = eventDataAllocator.Alloc( size );
+	memset( data, 0, size );
+}
+
+/*
+================
 idEvent::Alloc
 ================
 */
-idEvent *idEvent::Alloc( const idEventDef *evdef, int numargs, va_list args ) {
-	idEvent    *ev;
-	size_t      size;
-	const char *format;
-	idEventArg *arg;
-	byte       *dataPtr;
-	int         i;
-	const char *materialName;
+idEvent *idEvent::Alloc(
+	const idEventDef *evdef, std::span<const idEventArg> args ) {
+	CheckArgs( evdef, args );
 
 	if ( FreeEvents.IsListEmpty() ) {
 		gameLocal.Error( "idEvent::Alloc : No more free events" );
 	}
 
-	ev = FreeEvents.Next();
+	idEvent *ev = FreeEvents.Next();
 	ev->eventNode.Remove();
 
 	ev->eventdef = evdef;
+	ev->AllocData();
 
-	if ( numargs != evdef->GetNumArgs() ) {
-		gameLocal.Error(
-			"idEvent::Alloc : Wrong number of args for '%s' event.",
-			evdef->GetName() );
-	}
-
-	size = evdef->GetArgSize();
-	if ( size ) {
-		ev->data = eventDataAllocator.Alloc( size );
-		memset( ev->data, 0, size );
-	} else {
-		ev->data = nullptr;
-	}
-
-	format = evdef->GetArgFormat();
-	for ( i = 0; i < numargs; i++ ) {
-		arg = va_arg( args, idEventArg * );
-		if ( format[i] != arg->type ) {
-			// when NULL is passed in for an entity, it gets cast as an integer
-			// 0, so don't give an error when it happens
-			if ( !( ( ( format[i] == D_EVENT_TRACE )
-						|| ( format[i] == D_EVENT_ENTITY ) )
-					 && ( arg->type == 'd' ) && ( arg->value == 0 ) ) ) {
-				gameLocal.Error( "idEvent::Alloc : Wrong type passed in for "
-								 "arg # %d on '%s' event.",
-					i, evdef->GetName() );
-			}
-		}
-
-		dataPtr = &ev->data[evdef->GetArgOffset( i )];
+	const char *format = evdef->GetArgFormat();
+	for ( size_t i = 0; i < args.size(); i++ ) {
+		const intptr_t value = args[i].value;
+		byte          *dataPtr = &ev->data[evdef->GetArgOffset( i )];
 
 		switch ( format[i] ) {
 			case D_EVENT_FLOAT:
 			case D_EVENT_INTEGER:
-				*reinterpret_cast<int *>( dataPtr ) = arg->value;
+				WriteValue( dataPtr, static_cast<int>( value ) );
 				break;
 
 			case D_EVENT_VECTOR:
-				if ( arg->value ) {
-					*reinterpret_cast<idVec3 *>( dataPtr ) =
-						*reinterpret_cast<const idVec3 *>( arg->value );
+				if ( value ) {
+					WriteValue(
+						dataPtr, *reinterpret_cast<const idVec3 *>( value ) );
 				}
 				break;
 
 			case D_EVENT_STRING:
-				if ( arg->value ) {
+				if ( value ) {
 					idStr::Copynz( reinterpret_cast<char *>( dataPtr ),
-						reinterpret_cast<const char *>( arg->value ),
+						reinterpret_cast<const char *>( value ),
 						MAX_STRING_LEN );
 				}
 				break;
 
 			case D_EVENT_ENTITY:
-			case D_EVENT_ENTITY_NULL:
-				*reinterpret_cast<idEntityPtr<idEntity> *>( dataPtr ) =
-					reinterpret_cast<idEntity *>( arg->value );
+			case D_EVENT_ENTITY_NULL: {
+				idEntityPtr<idEntity> entity;
+
+				entity = reinterpret_cast<idEntity *>( value );
+				WriteValue( dataPtr, entity );
 				break;
+			}
 
 			case D_EVENT_TRACE:
-				if ( arg->value ) {
-					*reinterpret_cast<bool *>( dataPtr ) = true;
-					*reinterpret_cast<trace_t *>( dataPtr + sizeof( bool ) ) =
-						*reinterpret_cast<const trace_t *>( arg->value );
+				if ( value ) {
+					const auto &trace =
+						*reinterpret_cast<const trace_t *>( value );
+
+					WriteValue( dataPtr, true );
+					WriteValue( dataPtr + TRACE_OFFSET, trace );
 
 					// save off the material as a string since the pointer won't
 					// be valid in save games. since we save off the entire
 					// trace_t structure, if the material is NULL here, it will
 					// be NULL when we process it, so we don't need to save off
 					// anything in that case.
-					if ( reinterpret_cast<const trace_t *>( arg->value )
-							 ->c.material ) {
-						materialName =
-							reinterpret_cast<const trace_t *>( arg->value )
-								->c.material->GetName();
-						idStr::Copynz(
-							reinterpret_cast<char *>(
-								dataPtr + sizeof( bool ) + sizeof( trace_t ) ),
-							materialName, MAX_STRING_LEN );
+					if ( trace.c.material ) {
+						idStr::Copynz( reinterpret_cast<char *>(
+										   dataPtr + TRACE_MATERIAL_OFFSET ),
+							trace.c.material->GetName(), MAX_STRING_LEN );
 					}
-				} else {
-					*reinterpret_cast<bool *>( dataPtr ) = false;
 				}
-				break;
-
-			default:
-				gameLocal.Error( "idEvent::Alloc : Invalid arg format '%s' "
-								 "string for '%s' event.",
-					format, evdef->GetName() );
 				break;
 		}
 	}
@@ -375,34 +379,12 @@ idEvent *idEvent::Alloc( const idEventDef *evdef, int numargs, va_list args ) {
 idEvent::CopyArgs
 ================
 */
-void idEvent::CopyArgs( const idEventDef *evdef, int numargs, va_list args,
-	intptr_t data[D_EVENT_MAXARGS] ) {
-	int         i;
-	const char *format;
-	idEventArg *arg;
+void idEvent::CopyArgs( const idEventDef *evdef,
+	std::span<const idEventArg> args, intptr_t data[D_EVENT_MAXARGS] ) {
+	CheckArgs( evdef, args );
 
-	format = evdef->GetArgFormat();
-	if ( numargs != evdef->GetNumArgs() ) {
-		gameLocal.Error(
-			"idEvent::CopyArgs : Wrong number of args for '%s' event.",
-			evdef->GetName() );
-	}
-
-	for ( i = 0; i < numargs; i++ ) {
-		arg = va_arg( args, idEventArg * );
-		if ( format[i] != arg->type ) {
-			// when NULL is passed in for an entity, it gets cast as an integer
-			// 0, so don't give an error when it happens
-			if ( !( ( ( format[i] == D_EVENT_TRACE )
-						|| ( format[i] == D_EVENT_ENTITY ) )
-					 && ( arg->type == 'd' ) && ( arg->value == 0 ) ) ) {
-				gameLocal.Error( "idEvent::CopyArgs : Wrong type passed in for "
-								 "arg # %d on '%s' event.",
-					i, evdef->GetName() );
-			}
-		}
-
-		data[i] = arg->value;
+	for ( size_t i = 0; i < args.size(); i++ ) {
+		data[i] = args[i].value;
 	}
 }
 
@@ -537,94 +519,80 @@ void idEvent::ClearEventList() {
 
 /*
 ================
-idEvent::ServiceEvents
+idEvent::ServiceArgs
+
+The arguments as a handler takes them. Those that are passed as pointers stay
+in the data of the event, only a trace is not aligned there.
 ================
 */
-void idEvent::ServiceEvents() {
-	idEvent          *event;
-	int               num;
-	intptr_t          args[D_EVENT_MAXARGS];
-	int               offset;
-	int               i;
-	int               numargs;
-	const char       *formatspec;
-	trace_t         **tracePtr;
-	const idEventDef *ev;
-	byte             *data;
-	const char       *materialName;
+void idEvent::ServiceArgs(
+	intptr_t args[D_EVENT_MAXARGS], trace_t traces[D_EVENT_MAXARGS] ) const {
+	const char *format = eventdef->GetArgFormat();
 
-	num = 0;
-	while ( !EventQueue.IsListEmpty() ) {
-		event = EventQueue.Next();
+	for ( int i = 0; i < eventdef->GetNumArgs(); i++ ) {
+		const byte *dataPtr = &data[eventdef->GetArgOffset( i )];
+
+		switch ( format[i] ) {
+			case D_EVENT_FLOAT:
+			case D_EVENT_INTEGER: args[i] = ReadValue<int>( dataPtr ); break;
+
+			case D_EVENT_VECTOR:
+			case D_EVENT_STRING:
+				args[i] = reinterpret_cast<intptr_t>( dataPtr );
+				break;
+
+			case D_EVENT_ENTITY:
+			case D_EVENT_ENTITY_NULL:
+				args[i] = reinterpret_cast<intptr_t>(
+					ReadValue<idEntityPtr<idEntity>>( dataPtr ).GetEntity() );
+				break;
+
+			case D_EVENT_TRACE:
+				if ( !ReadValue<bool>( dataPtr ) ) {
+					args[i] = 0;
+					break;
+				}
+
+				traces[i] = ReadValue<trace_t>( dataPtr + TRACE_OFFSET );
+				if ( traces[i].c.material ) {
+					// look up the material name to get the material pointer
+					traces[i].c.material = declManager->FindMaterial(
+						reinterpret_cast<const char *>(
+							dataPtr + TRACE_MATERIAL_OFFSET ) );
+				}
+				args[i] = reinterpret_cast<intptr_t>( &traces[i] );
+				break;
+		}
+	}
+}
+
+/*
+================
+idEvent::ServiceQueue
+
+Handle the events up to a time, which a handler may change
+================
+*/
+void idEvent::ServiceQueue( idLinkList<idEvent> &queue, const int &time ) {
+	int num = 0;
+
+	while ( !queue.IsListEmpty() ) {
+		idEvent *event = queue.Next();
 		assert( event );
 
-		if ( event->time > gameLocal.time ) {
+		if ( event->time > time ) {
 			break;
 		}
 
-		// copy the data into the local args array and set up pointers
-		ev = event->eventdef;
-		formatspec = ev->GetArgFormat();
-		numargs = ev->GetNumArgs();
-		for ( i = 0; i < numargs; i++ ) {
-			offset = ev->GetArgOffset( i );
-			data = event->data;
-			switch ( formatspec[i] ) {
-				case D_EVENT_FLOAT:
-				case D_EVENT_INTEGER:
-					args[i] = *reinterpret_cast<int *>( &data[offset] );
-					break;
-
-				case D_EVENT_VECTOR:
-					*reinterpret_cast<idVec3 **>( &args[i] ) =
-						reinterpret_cast<idVec3 *>( &data[offset] );
-					break;
-
-				case D_EVENT_STRING:
-					*reinterpret_cast<const char **>( &args[i] ) =
-						reinterpret_cast<const char *>( &data[offset] );
-					break;
-
-				case D_EVENT_ENTITY:
-				case D_EVENT_ENTITY_NULL:
-					*reinterpret_cast<idEntity **>( &args[i] ) =
-						reinterpret_cast<idEntityPtr<idEntity> *>(
-							&data[offset] )
-							->GetEntity();
-					break;
-
-				case D_EVENT_TRACE:
-					tracePtr = reinterpret_cast<trace_t **>( &args[i] );
-					if ( *reinterpret_cast<bool *>( &data[offset] ) ) {
-						*tracePtr = reinterpret_cast<trace_t *>(
-							&data[offset + sizeof( bool )] );
-
-						if ( ( *tracePtr )->c.material != nullptr ) {
-							// look up the material name to get the material
-							// pointer
-							materialName =
-								reinterpret_cast<const char *>( &data[offset
-									+ sizeof( bool ) + sizeof( trace_t )] );
-							( *tracePtr )->c.material =
-								declManager->FindMaterial( materialName, true );
-						}
-					} else {
-						*tracePtr = nullptr;
-					}
-					break;
-
-				default:
-					gameLocal.Error( "idEvent::ServiceEvents : Invalid arg "
-									 "format '%s' string for '%s' event.",
-						formatspec, ev->GetName() );
-			}
-		}
+		intptr_t args[D_EVENT_MAXARGS];
+		trace_t  traces[D_EVENT_MAXARGS];
+		event->ServiceArgs( args, traces );
 
 		// the event is removed from its list so that if then object
 		// is deleted, the event won't be freed twice
 		event->eventNode.Remove();
 		assert( event->object );
-		event->object->ProcessEventArgPtr( ev, args );
+		event->object->ProcessEventArgPtr( event->eventdef, args );
 
 		// return the event to the free list
 		event->Free();
@@ -640,6 +608,15 @@ void idEvent::ServiceEvents() {
 	}
 }
 
+/*
+================
+idEvent::ServiceEvents
+================
+*/
+void idEvent::ServiceEvents() {
+	ServiceQueue( EventQueue, gameLocal.time );
+}
+
 #ifdef _D3XP
 /*
 ================
@@ -647,103 +624,7 @@ idEvent::ServiceFastEvents
 ================
 */
 void idEvent::ServiceFastEvents() {
-	idEvent          *event;
-	int               num;
-	intptr_t          args[D_EVENT_MAXARGS];
-	int               offset;
-	int               i;
-	int               numargs;
-	const char       *formatspec;
-	trace_t         **tracePtr;
-	const idEventDef *ev;
-	byte             *data;
-	const char       *materialName;
-
-	num = 0;
-	while ( !FastEventQueue.IsListEmpty() ) {
-		event = FastEventQueue.Next();
-		assert( event );
-
-		if ( event->time > gameLocal.fast.time ) {
-			break;
-		}
-
-		// copy the data into the local args array and set up pointers
-		ev = event->eventdef;
-		formatspec = ev->GetArgFormat();
-		numargs = ev->GetNumArgs();
-		for ( i = 0; i < numargs; i++ ) {
-			offset = ev->GetArgOffset( i );
-			data = event->data;
-			switch ( formatspec[i] ) {
-				case D_EVENT_FLOAT:
-				case D_EVENT_INTEGER:
-					args[i] = *reinterpret_cast<int *>( &data[offset] );
-					break;
-
-				case D_EVENT_VECTOR:
-					*reinterpret_cast<idVec3 **>( &args[i] ) =
-						reinterpret_cast<idVec3 *>( &data[offset] );
-					break;
-
-				case D_EVENT_STRING:
-					*reinterpret_cast<const char **>( &args[i] ) =
-						reinterpret_cast<const char *>( &data[offset] );
-					break;
-
-				case D_EVENT_ENTITY:
-				case D_EVENT_ENTITY_NULL:
-					*reinterpret_cast<idEntity **>( &args[i] ) =
-						reinterpret_cast<idEntityPtr<idEntity> *>(
-							&data[offset] )
-							->GetEntity();
-					break;
-
-				case D_EVENT_TRACE:
-					tracePtr = reinterpret_cast<trace_t **>( &args[i] );
-					if ( *reinterpret_cast<bool *>( &data[offset] ) ) {
-						*tracePtr = reinterpret_cast<trace_t *>(
-							&data[offset + sizeof( bool )] );
-
-						if ( ( *tracePtr )->c.material != nullptr ) {
-							// look up the material name to get the material
-							// pointer
-							materialName =
-								reinterpret_cast<const char *>( &data[offset
-									+ sizeof( bool ) + sizeof( trace_t )] );
-							( *tracePtr )->c.material =
-								declManager->FindMaterial( materialName, true );
-						}
-					} else {
-						*tracePtr = nullptr;
-					}
-					break;
-
-				default:
-					gameLocal.Error( "idEvent::ServiceFastEvents : Invalid arg "
-									 "format '%s' string for '%s' event.",
-						formatspec, ev->GetName() );
-			}
-		}
-
-		// the event is removed from its list so that if then object
-		// is deleted, the event won't be freed twice
-		event->eventNode.Remove();
-		assert( event->object );
-		event->object->ProcessEventArgPtr( ev, args );
-
-		// return the event to the free list
-		event->Free();
-
-		// Don't allow ourselves to stay in here too long.  An abnormally high
-		// number of events being processed is evidence of an infinite loop of
-		// events.
-		num++;
-		if ( num > MAX_EVENTSPERFRAME ) {
-			gameLocal.Error(
-				"Event overflow.  Possible infinite loop in script." );
-		}
-	}
+	ServiceQueue( FastEventQueue, gameLocal.fast.time );
 }
 #endif
 
@@ -799,97 +680,193 @@ void idEvent::Shutdown() {
 
 /*
 ================
+idEvent::SaveHeader
+
+What there is to every event, before its arguments
+================
+*/
+void idEvent::SaveHeader( idSaveGame *savefile ) const {
+	savefile->WriteInt( time );
+	savefile->WriteString( eventdef->GetName() );
+	savefile->WriteString( typeinfo->classname );
+	savefile->WriteObject( object );
+	savefile->WriteInt( eventdef->GetArgSize() );
+}
+
+/*
+================
+idEvent::SaveArgs
+================
+*/
+void idEvent::SaveArgs( idSaveGame *savefile ) const {
+	const char *format = eventdef->GetArgFormat();
+
+	for ( int i = 0; i < eventdef->GetNumArgs(); i++ ) {
+		const byte *dataPtr = &data[eventdef->GetArgOffset( i )];
+
+		switch ( format[i] ) {
+			case D_EVENT_FLOAT:
+				savefile->WriteFloat( ReadValue<float>( dataPtr ) );
+				break;
+
+			case D_EVENT_INTEGER:
+				savefile->WriteInt( ReadValue<int>( dataPtr ) );
+				break;
+
+			case D_EVENT_ENTITY:
+			case D_EVENT_ENTITY_NULL:
+				ReadValue<idEntityPtr<idEntity>>( dataPtr ).Save( savefile );
+				break;
+
+			case D_EVENT_VECTOR:
+				savefile->WriteVec3( ReadValue<idVec3>( dataPtr ) );
+				break;
+
+			case D_EVENT_STRING:
+				savefile->WriteString(
+					reinterpret_cast<const char *>( dataPtr ) );
+				break;
+
+			case D_EVENT_TRACE: SaveTrace( savefile, dataPtr ); break;
+		}
+	}
+}
+
+/*
+================
 idEvent::Save
 ================
 */
 void idEvent::Save( idSaveGame *savefile ) {
-	char       *str;
-	int         i, size;
-	idEvent    *event;
-	byte       *dataPtr;
-	bool        validTrace;
-	const char *format;
-	idStr       s;
-
 	savefile->WriteInt( EventQueue.Num() );
 
-	event = EventQueue.Next();
-	while ( event != nullptr ) {
-		savefile->WriteInt( event->time );
-		savefile->WriteString( event->eventdef->GetName() );
-		savefile->WriteString( event->typeinfo->classname );
-		savefile->WriteObject( event->object );
-		savefile->WriteInt( event->eventdef->GetArgSize() );
-		format = event->eventdef->GetArgFormat();
-		for ( i = 0, size = 0; i < event->eventdef->GetNumArgs(); ++i ) {
-			dataPtr = &event->data[event->eventdef->GetArgOffset( i )];
-			switch ( format[i] ) {
-				case D_EVENT_FLOAT:
-					savefile->WriteFloat(
-						*reinterpret_cast<float *>( dataPtr ) );
-					size += sizeof( intptr_t );
-					break;
-				case D_EVENT_INTEGER:
-					savefile->WriteInt( *reinterpret_cast<int *>( dataPtr ) );
-					size += sizeof( intptr_t );
-					break;
-				case D_EVENT_ENTITY:
-				case D_EVENT_ENTITY_NULL:
-					reinterpret_cast<idEntityPtr<idEntity> *>( dataPtr )->Save(
-						savefile );
-					size += sizeof( intptr_t );
-					break;
-				case D_EVENT_VECTOR:
-					savefile->WriteVec3(
-						*reinterpret_cast<idVec3 *>( dataPtr ) );
-					size += E_EVENT_SIZEOF_VEC;
-					break;
-				case D_EVENT_STRING:
-					s.Clear();
-					s.Append( reinterpret_cast<char *>( dataPtr ) );
-					savefile->WriteString( s );
-					size += MAX_STRING_LEN;
-					break;
-				case D_EVENT_TRACE:
-					validTrace = *reinterpret_cast<bool *>( dataPtr );
-					savefile->WriteBool( validTrace );
-					size += sizeof( bool );
-					if ( validTrace ) {
-						size += sizeof( trace_t );
-						const trace_t &t = *reinterpret_cast<trace_t *>(
-							dataPtr + sizeof( bool ) );
-						SaveTrace( savefile, t );
-						if ( t.c.material ) {
-							size += MAX_STRING_LEN;
-							str = reinterpret_cast<char *>(
-								dataPtr + sizeof( bool ) + sizeof( trace_t ) );
-							savefile->Write( str, MAX_STRING_LEN );
-						}
-					}
-					break;
-				default: break;
-			}
-		}
-		assert( size == event->eventdef->GetArgSize() );
-		event = event->eventNode.Next();
+	for ( const idEvent *event = EventQueue.Next(); event != nullptr;
+		event = event->eventNode.Next() ) {
+		event->SaveHeader( savefile );
+		event->SaveArgs( savefile );
 	}
 
 #ifdef _D3XP
-	// Save the Fast EventQueue
+	// Save the Fast EventQueue, the arguments as they are in memory
 	savefile->WriteInt( FastEventQueue.Num() );
 
-	event = FastEventQueue.Next();
-	while ( event != nullptr ) {
-		savefile->WriteInt( event->time );
-		savefile->WriteString( event->eventdef->GetName() );
-		savefile->WriteString( event->typeinfo->classname );
-		savefile->WriteObject( event->object );
-		savefile->WriteInt( event->eventdef->GetArgSize() );
+	for ( const idEvent *event = FastEventQueue.Next(); event != nullptr;
+		event = event->eventNode.Next() ) {
+		event->SaveHeader( savefile );
 		savefile->Write( event->data, event->eventdef->GetArgSize() );
-
-		event = event->eventNode.Next();
 	}
 #endif
+}
+
+/*
+================
+idEvent::RestoreHeader
+
+Returns the event in its queue, with room for its arguments
+================
+*/
+idEvent *idEvent::RestoreHeader(
+	idRestoreGame *savefile, idLinkList<idEvent> &queue ) {
+	idStr name;
+	int   argsize;
+
+	if ( FreeEvents.IsListEmpty() ) {
+		gameLocal.Error( "idEvent::Restore : No more free events" );
+	}
+
+	idEvent *event = FreeEvents.Next();
+	event->eventNode.Remove();
+	event->eventNode.AddToEnd( queue );
+
+	savefile->ReadInt( event->time );
+
+	// read the event name
+	savefile->ReadString( name );
+	event->eventdef = idEventDef::FindEvent( name );
+	if ( !event->eventdef ) {
+		savefile->Error( "idEvent::Restore: unknown event '%s'", name.c_str() );
+	}
+
+	// read the classtype
+	savefile->ReadString( name );
+	event->typeinfo = idClass::GetClass( name );
+	if ( !event->typeinfo ) {
+		savefile->Error( "idEvent::Restore: unknown class '%s' on event '%s'",
+			name.c_str(), event->eventdef->GetName() );
+	}
+
+	savefile->ReadObject( event->object );
+
+	// read the args
+	savefile->ReadInt( argsize );
+	if ( argsize != (int)event->eventdef->GetArgSize() ) {
+		savefile->Error( "idEvent::Restore: arg size (%zd) doesn't match "
+						 "saved arg size(%d) on event '%s'",
+			event->eventdef->GetArgSize(), argsize,
+			event->eventdef->GetName() );
+	}
+
+	event->AllocData();
+	return event;
+}
+
+/*
+================
+idEvent::RestoreArgs
+================
+*/
+void idEvent::RestoreArgs( idRestoreGame *savefile ) {
+	const char *format = eventdef->GetArgFormat();
+
+	for ( int i = 0; i < eventdef->GetNumArgs(); i++ ) {
+		byte *dataPtr = &data[eventdef->GetArgOffset( i )];
+
+		switch ( format[i] ) {
+			case D_EVENT_FLOAT: {
+				float value;
+
+				savefile->ReadFloat( value );
+				WriteValue( dataPtr, value );
+				break;
+			}
+
+			case D_EVENT_INTEGER: {
+				int value;
+
+				savefile->ReadInt( value );
+				WriteValue( dataPtr, value );
+				break;
+			}
+
+			case D_EVENT_ENTITY:
+			case D_EVENT_ENTITY_NULL: {
+				idEntityPtr<idEntity> value;
+
+				value.Restore( savefile );
+				WriteValue( dataPtr, value );
+				break;
+			}
+
+			case D_EVENT_VECTOR: {
+				idVec3 value;
+
+				savefile->ReadVec3( value );
+				WriteValue( dataPtr, value );
+				break;
+			}
+
+			case D_EVENT_STRING: {
+				idStr value;
+
+				savefile->ReadString( value );
+				idStr::Copynz( reinterpret_cast<char *>( dataPtr ), value,
+					MAX_STRING_LEN );
+				break;
+			}
+
+			case D_EVENT_TRACE: RestoreTrace( savefile, dataPtr ); break;
+		}
+	}
 }
 
 /*
@@ -898,199 +875,42 @@ idEvent::Restore
 ================
 */
 void idEvent::Restore( idRestoreGame *savefile ) {
-	char       *str;
-	int         num, argsize, i, j, size;
-	idStr       name;
-	byte       *dataPtr;
-	idEvent    *event;
-	const char *format;
-	idStr       s;
+	int num;
 
 	savefile->ReadInt( num );
-
-	for ( i = 0; i < num; i++ ) {
-		if ( FreeEvents.IsListEmpty() ) {
-			gameLocal.Error( "idEvent::Restore : No more free events" );
-		}
-
-		event = FreeEvents.Next();
-		event->eventNode.Remove();
-		event->eventNode.AddToEnd( EventQueue );
-
-		savefile->ReadInt( event->time );
-
-		// read the event name
-		savefile->ReadString( name );
-		event->eventdef = idEventDef::FindEvent( name );
-		if ( !event->eventdef ) {
-			savefile->Error(
-				"idEvent::Restore: unknown event '%s'", name.c_str() );
-		}
-
-		// read the classtype
-		savefile->ReadString( name );
-		event->typeinfo = idClass::GetClass( name );
-		if ( !event->typeinfo ) {
-			savefile->Error(
-				"idEvent::Restore: unknown class '%s' on event '%s'",
-				name.c_str(), event->eventdef->GetName() );
-		}
-
-		savefile->ReadObject( event->object );
-
-		// read the args
-		savefile->ReadInt( argsize );
-		if ( argsize != event->eventdef->GetArgSize() ) {
-			savefile->Error( "idEvent::Restore: arg size (%zd) doesn't match "
-							 "saved arg size(%d) on event '%s'",
-				event->eventdef->GetArgSize(), argsize,
-				event->eventdef->GetName() );
-		}
-		if ( argsize ) {
-			event->data = eventDataAllocator.Alloc( argsize );
-			format = event->eventdef->GetArgFormat();
-			assert( format );
-			for ( j = 0, size = 0; j < event->eventdef->GetNumArgs(); ++j ) {
-				dataPtr = &event->data[event->eventdef->GetArgOffset( j )];
-				switch ( format[j] ) {
-					case D_EVENT_FLOAT:
-						savefile->ReadFloat(
-							*reinterpret_cast<float *>( dataPtr ) );
-						size += sizeof( intptr_t );
-						break;
-					case D_EVENT_INTEGER:
-						savefile->ReadInt(
-							*reinterpret_cast<int *>( dataPtr ) );
-						size += sizeof( intptr_t );
-						break;
-					case D_EVENT_ENTITY:
-					case D_EVENT_ENTITY_NULL:
-						reinterpret_cast<idEntityPtr<idEntity> *>( dataPtr )
-							->Restore( savefile );
-						size += sizeof( intptr_t );
-						break;
-					case D_EVENT_VECTOR:
-						savefile->ReadVec3(
-							*reinterpret_cast<idVec3 *>( dataPtr ) );
-						size += E_EVENT_SIZEOF_VEC;
-						break;
-					case D_EVENT_STRING:
-						savefile->ReadString( s );
-						idStr::Copynz( reinterpret_cast<char *>( dataPtr ), s,
-							MAX_STRING_LEN );
-						size += MAX_STRING_LEN;
-						break;
-					case D_EVENT_TRACE:
-						savefile->ReadBool(
-							*reinterpret_cast<bool *>( dataPtr ) );
-						size += sizeof( bool );
-						if ( *reinterpret_cast<bool *>( dataPtr ) ) {
-							size += sizeof( trace_t );
-							trace_t &t = *reinterpret_cast<trace_t *>(
-								dataPtr + sizeof( bool ) );
-							RestoreTrace( savefile, t );
-							if ( t.c.material ) {
-								size += MAX_STRING_LEN;
-								str = reinterpret_cast<char *>( dataPtr
-									+ sizeof( bool ) + sizeof( trace_t ) );
-								savefile->Read( str, MAX_STRING_LEN );
-							}
-						}
-						break;
-					default: break;
-				}
-			}
-			assert( size == event->eventdef->GetArgSize() );
-		} else {
-			event->data = nullptr;
-		}
+	for ( int i = 0; i < num; i++ ) {
+		RestoreHeader( savefile, EventQueue )->RestoreArgs( savefile );
 	}
 
 #ifdef _D3XP
 	// Restore the Fast EventQueue
 	savefile->ReadInt( num );
+	for ( int i = 0; i < num; i++ ) {
+		const idEvent *event = RestoreHeader( savefile, FastEventQueue );
 
-	for ( i = 0; i < num; i++ ) {
-		if ( FreeEvents.IsListEmpty() ) {
-			gameLocal.Error( "idEvent::Restore : No more free events" );
-		}
-
-		event = FreeEvents.Next();
-		event->eventNode.Remove();
-		event->eventNode.AddToEnd( FastEventQueue );
-
-		savefile->ReadInt( event->time );
-
-		// read the event name
-		savefile->ReadString( name );
-		event->eventdef = idEventDef::FindEvent( name );
-		if ( !event->eventdef ) {
-			savefile->Error(
-				"idEvent::Restore: unknown event '%s'", name.c_str() );
-		}
-
-		// read the classtype
-		savefile->ReadString( name );
-		event->typeinfo = idClass::GetClass( name );
-		if ( !event->typeinfo ) {
-			savefile->Error(
-				"idEvent::Restore: unknown class '%s' on event '%s'",
-				name.c_str(), event->eventdef->GetName() );
-		}
-
-		savefile->ReadObject( event->object );
-
-		// read the args
-		savefile->ReadInt( argsize );
-		if ( argsize != event->eventdef->GetArgSize() ) {
-			savefile->Error( "idEvent::Restore: arg size (%zd) doesn't match "
-							 "saved arg size(%d) on event '%s'",
-				event->eventdef->GetArgSize(), argsize,
-				event->eventdef->GetName() );
-		}
-		if ( argsize ) {
-			event->data = eventDataAllocator.Alloc( argsize );
-			savefile->Read( event->data, argsize );
-		} else {
-			event->data = nullptr;
-		}
+		savefile->Read( event->data, event->eventdef->GetArgSize() );
 	}
 #endif
 }
 
 /*
- ================
- idEvent::ReadTrace
-
- idRestoreGame has a ReadTrace procedure, but unfortunately idEvent wants the
- material string name at the of the data structure rather than in the middle
- ================
- */
-void idEvent::RestoreTrace( idRestoreGame *savefile, trace_t &trace ) {
-	savefile->ReadFloat( trace.fraction );
-	savefile->ReadVec3( trace.endpos );
-	savefile->ReadMat3( trace.endAxis );
-	savefile->ReadInt( (int &)trace.c.type );
-	savefile->ReadVec3( trace.c.point );
-	savefile->ReadVec3( trace.c.normal );
-	savefile->ReadFloat( trace.c.dist );
-	savefile->ReadInt( trace.c.contents );
-	savefile->ReadInt( (int &)trace.c.material );
-	savefile->ReadInt( trace.c.contents );
-	savefile->ReadInt( trace.c.modelFeature );
-	savefile->ReadInt( trace.c.trmFeature );
-	savefile->ReadInt( trace.c.id );
-}
-
-/*
- ================
- idEvent::WriteTrace
-
- idSaveGame has a WriteTrace procedure, but unfortunately idEvent wants the
- material string name at the of the data structure rather than in the middle
 ================
- */
-void idEvent::SaveTrace( idSaveGame *savefile, const trace_t &trace ) {
+idEvent::SaveTrace
+
+idSaveGame has a WriteTrace procedure, but unfortunately idEvent wants the
+material string name at the end of the data structure rather than in the middle
+================
+*/
+void idEvent::SaveTrace( idSaveGame *savefile, const byte *data ) {
+	const bool valid = ReadValue<bool>( data );
+
+	savefile->WriteBool( valid );
+	if ( !valid ) {
+		return;
+	}
+
+	const auto trace = ReadValue<trace_t>( data + TRACE_OFFSET );
+
 	savefile->WriteFloat( trace.fraction );
 	savefile->WriteVec3( trace.endpos );
 	savefile->WriteMat3( trace.endAxis );
@@ -1099,9 +919,55 @@ void idEvent::SaveTrace( idSaveGame *savefile, const trace_t &trace ) {
 	savefile->WriteVec3( trace.c.normal );
 	savefile->WriteFloat( trace.c.dist );
 	savefile->WriteInt( trace.c.contents );
-	savefile->WriteInt( (int &)trace.c.material );
+	savefile->WriteInt( trace.c.material != nullptr );
 	savefile->WriteInt( trace.c.contents );
 	savefile->WriteInt( trace.c.modelFeature );
 	savefile->WriteInt( trace.c.trmFeature );
 	savefile->WriteInt( trace.c.id );
+
+	if ( trace.c.material ) {
+		savefile->Write( data + TRACE_MATERIAL_OFFSET, MAX_STRING_LEN );
+	}
+}
+
+/*
+================
+idEvent::RestoreTrace
+================
+*/
+void idEvent::RestoreTrace( idRestoreGame *savefile, byte *data ) {
+	bool    valid;
+	int     type, hasMaterial;
+	trace_t trace = {};
+
+	savefile->ReadBool( valid );
+	WriteValue( data, valid );
+	if ( !valid ) {
+		return;
+	}
+
+	savefile->ReadFloat( trace.fraction );
+	savefile->ReadVec3( trace.endpos );
+	savefile->ReadMat3( trace.endAxis );
+	savefile->ReadInt( type );
+	savefile->ReadVec3( trace.c.point );
+	savefile->ReadVec3( trace.c.normal );
+	savefile->ReadFloat( trace.c.dist );
+	savefile->ReadInt( trace.c.contents );
+	savefile->ReadInt( hasMaterial );
+	savefile->ReadInt( trace.c.contents );
+	savefile->ReadInt( trace.c.modelFeature );
+	savefile->ReadInt( trace.c.trmFeature );
+	savefile->ReadInt( trace.c.id );
+	trace.c.type = static_cast<contactType_t>( type );
+
+	if ( hasMaterial ) {
+		char *name = reinterpret_cast<char *>( data + TRACE_MATERIAL_OFFSET );
+
+		savefile->Read( name, MAX_STRING_LEN );
+		name[MAX_STRING_LEN - 1] = '\0';
+		trace.c.material = declManager->FindMaterial( name );
+	}
+
+	WriteValue( data + TRACE_OFFSET, trace );
 }

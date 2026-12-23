@@ -40,12 +40,9 @@ Event are used for scheduling tasks and for linking script commands.
 */
 #pragma once
 
-#define D_EVENT_MAXARGS 8
+#include <span>
 
-// stack size of idVec3, aligned to native pointer size
-#define E_EVENT_SIZEOF_VEC                              \
-	( ( sizeof( idVec3 ) + ( sizeof( intptr_t ) - 1 ) ) \
-		& ~( sizeof( intptr_t ) - 1 ) )
+#define D_EVENT_MAXARGS 8
 
 #define D_EVENT_VOID        ( (char)0 )
 #define D_EVENT_INTEGER     'd'
@@ -58,26 +55,116 @@ Event are used for scheduling tasks and for linking script commands.
 
 #define MAX_EVENTS 4096
 
+// a string on the script stack or in an event, with the zero at its end
+constexpr int MAX_STRING_LEN = 128;
+
+// a vector on the script stack or in an event, aligned to a pointer
+constexpr int E_EVENT_SIZEOF_VEC =
+	( sizeof( idVec3 ) + sizeof( intptr_t ) - 1 ) & ~( sizeof( intptr_t ) - 1 );
+
 class idClass;
 class idTypeInfo;
+class idEventArg;
+
+/*
+================
+idEventArgSize
+
+What an argument takes in a scheduled event, 0 for an unknown type. Saved
+games hold the sum, so it can't change.
+================
+*/
+constexpr size_t idEventArgSize( char type ) {
+	switch ( type ) {
+		case D_EVENT_INTEGER:
+		case D_EVENT_FLOAT:
+		case D_EVENT_ENTITY:
+		case D_EVENT_ENTITY_NULL: return sizeof( intptr_t );
+
+		case D_EVENT_VECTOR: return E_EVENT_SIZEOF_VEC;
+
+		case D_EVENT_STRING: return MAX_STRING_LEN;
+
+		// if there is one, the trace, the name of its material
+		case D_EVENT_TRACE:
+			return sizeof( bool ) + sizeof( trace_t ) + MAX_STRING_LEN;
+
+		default: return 0;
+	}
+}
+
+/***********************************************************************
+
+  idEventFormat, idEventReturn
+
+  The types in the declaration of an event. A wrong one does not compile.
+
+***********************************************************************/
+
+class idEventFormat {
+public:
+	consteval idEventFormat( const char *format )
+		: format( format ? format : "" ) {
+		int numArgs = 0;
+
+		for ( const char *type = this->format; *type; type++ ) {
+			if ( !idEventArgSize( *type ) ) {
+				throw "events can't carry this type";
+			}
+			if ( ++numArgs > D_EVENT_MAXARGS ) {
+				throw "too many arguments for an event";
+			}
+		}
+	}
+
+	constexpr const char *c_str() const { return format; }
+
+private:
+	const char *format;
+};
+
+class idEventReturn {
+public:
+	consteval idEventReturn( char type ) : type( type ) {
+		if ( type != D_EVENT_VOID && !idEventArgSize( type ) ) {
+			throw "events can't return this type";
+		}
+		if ( type == D_EVENT_TRACE ) {
+			throw "scripts have no type for a trace";
+		}
+	}
+
+	constexpr operator char() const { return type; }
+
+private:
+	char type;
+};
+
+/***********************************************************************
+
+  idEventDef
+
+  The declaration of an event: its name in scripts and what it takes and
+  returns. All of them are global objects, which register themselves.
+
+***********************************************************************/
 
 class idEventDef {
 private:
-	const char       *name;
-	const char       *formatspec;
-	int               returnType;
-	int               numargs;
-	size_t            argsize;
-	int               argOffset[D_EVENT_MAXARGS];
-	int               eventnum;
-	const idEventDef *next;
+	const char *name;
+	const char *formatspec;
+	char        returnType;
+	int         numargs;
+	size_t      argsize;
+	int         argOffset[D_EVENT_MAXARGS];
+	int         eventnum;
 
 	static idEventDef *eventDefList[MAX_EVENTS];
 	static int         numEventDefs;
 
 public:
-	idEventDef( const char *command, const char *formatspec = nullptr,
-		char returnType = 0 );
+	idEventDef( const char *command, idEventFormat formatspec = nullptr,
+		idEventReturn returnType = D_EVENT_VOID );
 
 	const char *GetName() const;
 	const char *GetArgFormat() const;
@@ -96,6 +183,14 @@ public:
 class idSaveGame;
 class idRestoreGame;
 
+/***********************************************************************
+
+  idEvent
+
+  An event that waits for its time, with a copy of its arguments.
+
+***********************************************************************/
+
 class idEvent {
 private:
 	const idEventDef *eventdef;
@@ -108,18 +203,36 @@ private:
 
 	static idDynamicBlockAlloc<byte, 16 * 1024, 256> eventDataAllocator;
 
+	static void CheckArgs(
+		const idEventDef *evdef, std::span<const idEventArg> args );
+
+	void AllocData();
+	void ServiceArgs(
+		intptr_t args[D_EVENT_MAXARGS], trace_t traces[D_EVENT_MAXARGS] ) const;
+
+	static void ServiceQueue( idLinkList<idEvent> &queue, const int &time );
+
+	void SaveHeader( idSaveGame *savefile ) const;
+	void SaveArgs( idSaveGame *savefile ) const;
+	static idEvent *RestoreHeader(
+		idRestoreGame *savefile, idLinkList<idEvent> &queue );
+	void RestoreArgs( idRestoreGame *savefile );
+
+	static void SaveTrace( idSaveGame *savefile, const byte *data );
+	static void RestoreTrace( idRestoreGame *savefile, byte *data );
+
 public:
 	static bool initialized;
 
 	~idEvent();
 
-	static idEvent *Alloc( const idEventDef *evdef, int numargs, va_list args );
-	static void CopyArgs( const idEventDef *evdef, int numargs, va_list args,
-		intptr_t data[D_EVENT_MAXARGS] );
+	static idEvent *Alloc(
+		const idEventDef *evdef, std::span<const idEventArg> args );
+	static void CopyArgs( const idEventDef *evdef,
+		std::span<const idEventArg> args, intptr_t data[D_EVENT_MAXARGS] );
 
 	void Free();
 	void Schedule( idClass *object, const idTypeInfo *cls, int time );
-	byte *GetData();
 
 	static void CancelEvents(
 		const idClass *obj, const idEventDef *evdef = nullptr );
@@ -137,18 +250,7 @@ public:
 
 	// unarchives object from save game file
 	static void Restore( idRestoreGame *savefile );
-	static void SaveTrace( idSaveGame *savefile, const trace_t &trace );
-	static void RestoreTrace( idRestoreGame *savefile, trace_t &trace );
 };
-
-/*
-================
-idEvent::GetData
-================
-*/
-ID_INLINE byte *idEvent::GetData() {
-	return data;
-}
 
 /*
 ================

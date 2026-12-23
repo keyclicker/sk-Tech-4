@@ -1294,7 +1294,7 @@ void idMover::Event_RotateUpTo( int axis, float angle ) {
 idMover::Event_RotateTo
 ================
 */
-void idMover::Event_RotateTo( idAngles &angles ) {
+void idMover::Event_RotateTo( const idAngles &angles ) {
 	dest_angles = angles;
 	BeginRotation( idThread::CurrentThread(), true );
 }
@@ -1304,7 +1304,7 @@ void idMover::Event_RotateTo( idAngles &angles ) {
 idMover::Event_Rotate
 ================
 */
-void idMover::Event_Rotate( idAngles &angles ) {
+void idMover::Event_Rotate( const idAngles &angles ) {
 	idAngles ang;
 
 	if ( rotate_thread ) {
@@ -1323,7 +1323,7 @@ void idMover::Event_Rotate( idAngles &angles ) {
 idMover::Event_RotateOnce
 ================
 */
-void idMover::Event_RotateOnce( idAngles &angles ) {
+void idMover::Event_RotateOnce( const idAngles &angles ) {
 	idAngles ang;
 
 	if ( rotate_thread ) {
@@ -1355,7 +1355,7 @@ void idMover::Event_Bob( float speed, float phase, idVec3 &depth ) {
 idMover::Event_Sway
 ================
 */
-void idMover::Event_Sway( float speed, float phase, idAngles &depth ) {
+void idMover::Event_Sway( float speed, float phase, const idAngles &depth ) {
 	idAngles ang, angSpeed;
 	float    duration;
 

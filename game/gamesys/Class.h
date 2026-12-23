@@ -42,6 +42,10 @@ run-time instancing of objects.
 
 #pragma once
 
+#include <array>
+#include <bit>
+#include <concepts>
+#include <memory>
 #include <type_traits>
 #include <utility>
 
@@ -54,7 +58,6 @@ extern const idEventDef EV_SafeRemove;
 // calls the handler of an event on an object
 using eventCallback_t = void ( * )( idClass *object, const intptr_t *args );
 
-template<class Type>
 struct idEventFunc {
 	const idEventDef *event;
 	eventCallback_t   function;
@@ -110,11 +113,16 @@ vectors are passed as pointers, floats as their bits
 ================
 */
 template<typename type>
-type idEventArgCast( const intptr_t &arg ) {
-	if constexpr ( std::is_same_v<std::remove_cv_t<type>, float> ) {
-		return *reinterpret_cast<const float *>( &arg );
+decltype( auto ) idEventArgCast( intptr_t arg ) {
+	if constexpr ( std::is_same_v<std::remove_cvref_t<type>, idAngles> ) {
+		// an event has no type for angles, what comes is a vector
+		const idVec3 &vec = *reinterpret_cast<const idVec3 *>( arg );
+		return idAngles( vec.x, vec.y, vec.z );
+	} else if constexpr ( std::is_same_v<std::remove_cv_t<type>, float> ) {
+		return std::bit_cast<float>( static_cast<int>( arg ) );
 	} else if constexpr ( std::is_reference_v<type> ) {
-		return *reinterpret_cast<std::remove_reference_t<type> *>( arg );
+		return static_cast<type>(
+			*reinterpret_cast<std::remove_reference_t<type> *>( arg ) );
 	} else if constexpr ( std::is_pointer_v<type> ) {
 		return reinterpret_cast<type>( arg );
 	} else {
@@ -152,48 +160,33 @@ struct idEventHandler<handler> : idEventHandlerOf<handler, Type, args_t...> {};
 	}                             \
 	;
 
+/***********************************************************************
+
+  idEventArg
+
+  An argument on its way to an event: numbers as their bits, the rest as
+  pointers. Made from what is passed to PostEventMS and the like.
+
+***********************************************************************/
+
 class idEventArg {
 public:
-	int      type;
+	char     type;
 	intptr_t value;
 
-	idEventArg() {
-		type = D_EVENT_INTEGER;
-		value = 0;
-	};
-	idEventArg( int data ) {
-		type = D_EVENT_INTEGER;
-		value = data;
-	};
-	idEventArg( float data ) {
-		type = D_EVENT_FLOAT;
-		value = *reinterpret_cast<int *>( &data );
-	};
-	idEventArg( idVec3 &data ) {
-		type = D_EVENT_VECTOR;
-		value = reinterpret_cast<intptr_t>( &data );
-	};
-	idEventArg( const idStr &data ) {
-		type = D_EVENT_STRING;
-		value = reinterpret_cast<intptr_t>( data.c_str() );
-	};
-	idEventArg( const char *data ) {
-		type = D_EVENT_STRING;
-		value = reinterpret_cast<intptr_t>( data );
-	};
-	idEventArg( const class idEntity *data ) {
-		type = D_EVENT_ENTITY;
-		value = reinterpret_cast<intptr_t>( data );
-	};
-	idEventArg( const struct trace_t *data ) {
-		type = D_EVENT_TRACE;
-		value = reinterpret_cast<intptr_t>( data );
-	};
-};
+	idEventArg( int data ) : type( D_EVENT_INTEGER ), value( data ) {}
+	idEventArg( float data )
+		: type( D_EVENT_FLOAT ), value( std::bit_cast<int>( data ) ) {}
+	idEventArg( const idVec3 &data ) : idEventArg( D_EVENT_VECTOR, &data ) {}
+	idEventArg( const idStr &data )
+		: idEventArg( D_EVENT_STRING, data.c_str() ) {}
+	idEventArg( const char *data ) : idEventArg( D_EVENT_STRING, data ) {}
+	idEventArg( const idEntity *data ) : idEventArg( D_EVENT_ENTITY, data ) {}
+	idEventArg( const trace_t *data ) : idEventArg( D_EVENT_TRACE, data ) {}
 
-class idAllocError : public idException {
-public:
-	idAllocError( const char *text = "" ) : idException( text ) {}
+private:
+	idEventArg( char type, const void *data )
+		: type( type ), value( reinterpret_cast<intptr_t>( data ) ) {}
 };
 
 /***********************************************************************
@@ -216,7 +209,7 @@ public:                                   \
 	static idTypeInfo Type;               \
 	static idClass *CreateInstance();     \
 	idTypeInfo *GetType() const override; \
-	static idEventFunc<nameofclass> eventCallbacks[]
+	static const idEventFunc eventCallbacks[]
 
 /*
 ================
@@ -231,26 +224,19 @@ incorrect.  Use this on concrete classes only.
 */
 #define CLASS_DECLARATION( nameofsuperclass, nameofclass )         \
 	idTypeInfo nameofclass::Type( #nameofclass, #nameofsuperclass, \
-		(idEventFunc<idClass> *)nameofclass::eventCallbacks,       \
-		nameofclass::CreateInstance,                               \
+		nameofclass::eventCallbacks, nameofclass::CreateInstance,  \
 		static_cast<void ( idClass::* )()>( &nameofclass::Spawn ), \
 		static_cast<void ( idClass::* )( idSaveGame * ) const>(    \
 			&nameofclass::Save ),                                  \
 		static_cast<void ( idClass::* )( idRestoreGame * )>(       \
 			&nameofclass::Restore ) );                             \
 	idClass *nameofclass::CreateInstance() {                       \
-		try {                                                      \
-			nameofclass *ptr = new nameofclass;                    \
-			ptr->FindUninitializedMemory();                        \
-			return ptr;                                            \
-		} catch ( idAllocError & ) {                               \
-			return nullptr;                                        \
-		}                                                          \
+		return new nameofclass;                                    \
 	}                                                              \
 	idTypeInfo *nameofclass::GetType() const {                     \
 		return &( nameofclass::Type );                             \
 	}                                                              \
-	idEventFunc<nameofclass> nameofclass::eventCallbacks[] = {
+	const idEventFunc nameofclass::eventCallbacks[] = {
 /*
 ================
 ABSTRACT_PROTOTYPE
@@ -265,7 +251,7 @@ public:                                   \
 	static idTypeInfo Type;               \
 	static idClass *CreateInstance();     \
 	idTypeInfo *GetType() const override; \
-	static idEventFunc<nameofclass> eventCallbacks[]
+	static const idEventFunc eventCallbacks[]
 
 /*
 ================
@@ -280,8 +266,7 @@ on abstract classes only.
 */
 #define ABSTRACT_DECLARATION( nameofsuperclass, nameofclass )        \
 	idTypeInfo nameofclass::Type( #nameofclass, #nameofsuperclass,   \
-		(idEventFunc<idClass> *)nameofclass::eventCallbacks,         \
-		nameofclass::CreateInstance,                                 \
+		nameofclass::eventCallbacks, nameofclass::CreateInstance,    \
 		static_cast<void ( idClass::* )()>( &nameofclass::Spawn ),   \
 		static_cast<void ( idClass::* )( idSaveGame * ) const>(      \
 			&nameofclass::Save ),                                    \
@@ -295,7 +280,7 @@ on abstract classes only.
 	idTypeInfo *nameofclass::GetType() const {                       \
 		return &( nameofclass::Type );                               \
 	}                                                                \
-	idEventFunc<nameofclass> nameofclass::eventCallbacks[] = {
+	const idEventFunc nameofclass::eventCallbacks[] = {
 using classSpawnFunc_t = void ( idClass::* )();
 
 class idSaveGame;
@@ -307,12 +292,10 @@ public:
 	static idTypeInfo Type;
 	static idClass *CreateInstance();
 	virtual idTypeInfo *GetType() const;
-	static idEventFunc<idClass> eventCallbacks[];
+	static const idEventFunc eventCallbacks[];
 
 	void *operator new( size_t );
-	void *operator new( size_t s, int, int, char *, int );
 	void operator delete( void * );
-	void operator delete( void *, int, int, char *, int );
 
 	virtual ~idClass();
 
@@ -321,72 +304,30 @@ public:
 	bool IsType( const idTypeInfo &c ) const;
 	const char *GetClassname() const;
 	const char *GetSuperclass() const;
-	void FindUninitializedMemory();
 
 	void Save( idSaveGame *savefile ) const {};
 	void Restore( idRestoreGame *savefile ) {};
 
 	bool RespondsTo( const idEventDef &ev ) const;
 
-	bool PostEventMS( const idEventDef *ev, int time );
-	bool PostEventMS( const idEventDef *ev, int time, idEventArg arg1 );
-	bool PostEventMS(
-		const idEventDef *ev, int time, idEventArg arg1, idEventArg arg2 );
-	bool PostEventMS( const idEventDef *ev, int time, idEventArg arg1,
-		idEventArg arg2, idEventArg arg3 );
-	bool PostEventMS( const idEventDef *ev, int time, idEventArg arg1,
-		idEventArg arg2, idEventArg arg3, idEventArg arg4 );
-	bool PostEventMS( const idEventDef *ev, int time, idEventArg arg1,
-		idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5 );
-	bool PostEventMS( const idEventDef *ev, int time, idEventArg arg1,
-		idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5,
-		idEventArg arg6 );
-	bool PostEventMS( const idEventDef *ev, int time, idEventArg arg1,
-		idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5,
-		idEventArg arg6, idEventArg arg7 );
-	bool PostEventMS( const idEventDef *ev, int time, idEventArg arg1,
-		idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5,
-		idEventArg arg6, idEventArg arg7, idEventArg arg8 );
-
-	bool PostEventSec( const idEventDef *ev, float time );
-	bool PostEventSec( const idEventDef *ev, float time, idEventArg arg1 );
+	// send an event to the object, now or later. False if its class has no
+	// handler for it
+	template<std::convertible_to<idEventArg>... args_t>
+	bool PostEventMS( const idEventDef *ev, int time, const args_t &...args ) {
+		return PostEventArgs( ev, time, idEventArgs<args_t...>{ args... } );
+	}
+	template<std::convertible_to<idEventArg>... args_t>
 	bool PostEventSec(
-		const idEventDef *ev, float time, idEventArg arg1, idEventArg arg2 );
-	bool PostEventSec( const idEventDef *ev, float time, idEventArg arg1,
-		idEventArg arg2, idEventArg arg3 );
-	bool PostEventSec( const idEventDef *ev, float time, idEventArg arg1,
-		idEventArg arg2, idEventArg arg3, idEventArg arg4 );
-	bool PostEventSec( const idEventDef *ev, float time, idEventArg arg1,
-		idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5 );
-	bool PostEventSec( const idEventDef *ev, float time, idEventArg arg1,
-		idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5,
-		idEventArg arg6 );
-	bool PostEventSec( const idEventDef *ev, float time, idEventArg arg1,
-		idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5,
-		idEventArg arg6, idEventArg arg7 );
-	bool PostEventSec( const idEventDef *ev, float time, idEventArg arg1,
-		idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5,
-		idEventArg arg6, idEventArg arg7, idEventArg arg8 );
+		const idEventDef *ev, float time, const args_t &...args ) {
+		return PostEventArgs(
+			ev, SEC2MS( time ), idEventArgs<args_t...>{ args... } );
+	}
+	template<std::convertible_to<idEventArg>... args_t>
+	bool ProcessEvent( const idEventDef *ev, const args_t &...args ) {
+		return ProcessEventArgs( ev, idEventArgs<args_t...>{ args... } );
+	}
 
-	bool ProcessEvent( const idEventDef *ev );
-	bool ProcessEvent( const idEventDef *ev, idEventArg arg1 );
-	bool ProcessEvent( const idEventDef *ev, idEventArg arg1, idEventArg arg2 );
-	bool ProcessEvent( const idEventDef *ev, idEventArg arg1, idEventArg arg2,
-		idEventArg arg3 );
-	bool ProcessEvent( const idEventDef *ev, idEventArg arg1, idEventArg arg2,
-		idEventArg arg3, idEventArg arg4 );
-	bool ProcessEvent( const idEventDef *ev, idEventArg arg1, idEventArg arg2,
-		idEventArg arg3, idEventArg arg4, idEventArg arg5 );
-	bool ProcessEvent( const idEventDef *ev, idEventArg arg1, idEventArg arg2,
-		idEventArg arg3, idEventArg arg4, idEventArg arg5, idEventArg arg6 );
-	bool ProcessEvent( const idEventDef *ev, idEventArg arg1, idEventArg arg2,
-		idEventArg arg3, idEventArg arg4, idEventArg arg5, idEventArg arg6,
-		idEventArg arg7 );
-	bool ProcessEvent( const idEventDef *ev, idEventArg arg1, idEventArg arg2,
-		idEventArg arg3, idEventArg arg4, idEventArg arg5, idEventArg arg6,
-		idEventArg arg7, idEventArg arg8 );
-
-	bool ProcessEventArgPtr( const idEventDef *ev, intptr_t *data );
+	bool ProcessEventArgPtr( const idEventDef *ev, const intptr_t *data );
 	void CancelEvents( const idEventDef *ev );
 
 	void Event_Remove();
@@ -405,8 +346,13 @@ public:
 private:
 	classSpawnFunc_t CallSpawnFunc( idTypeInfo *cls );
 
-	bool PostEventArgs( const idEventDef *ev, int time, int numargs, ... );
-	bool ProcessEventArgs( const idEventDef *ev, int numargs, ... );
+	template<typename... args_t>
+	using idEventArgs = std::array<idEventArg, sizeof...( args_t )>;
+
+	bool PostEventArgs(
+		const idEventDef *ev, int time, std::span<const idEventArg> args );
+	bool ProcessEventArgs(
+		const idEventDef *ev, std::span<const idEventArg> args );
 
 	void Event_SafeRemove();
 
@@ -433,28 +379,30 @@ public:
 	void ( idClass::*Save )( idSaveGame *savefile ) const;
 	void ( idClass::*Restore )( idRestoreGame *savefile );
 
-	idEventFunc<idClass> *eventCallbacks;
-	eventCallback_t      *eventMap;
-	idTypeInfo           *super;
-	idTypeInfo           *next;
-	bool                  freeEventMap;
-	int                   typeNum;
-	int                   lastChild;
+	const idEventFunc     *eventCallbacks;
+	const eventCallback_t *eventMap; // by event number
+	idTypeInfo            *super;
+	idTypeInfo            *next;
+	int                    typeNum;
+	int                    lastChild;
 
 	idHierarchy<idTypeInfo> node;
 
 	idTypeInfo( const char *classname, const char *superclass,
-		idEventFunc<idClass> *eventCallbacks, idClass *( *CreateInstance )(),
+		const idEventFunc *eventCallbacks, idClass *( *CreateInstance )(),
 		void ( idClass::*Spawn )(),
 		void ( idClass::*Save )( idSaveGame *savefile ) const,
 		void ( idClass::*Restore )( idRestoreGame *savefile ) );
-	~idTypeInfo();
 
 	void Init();
 	void Shutdown();
 
 	bool IsType( const idTypeInfo &superclass ) const;
 	bool RespondsTo( const idEventDef &ev ) const;
+
+private:
+	// empty if the class handles no more events than its superclass
+	std::unique_ptr<eventCallback_t[]> ownEventMap;
 };
 
 /*
@@ -476,12 +424,7 @@ idTypeInfo::RespondsTo
 */
 ID_INLINE bool idTypeInfo::RespondsTo( const idEventDef &ev ) const {
 	assert( idEvent::initialized );
-	if ( !eventMap[ev.GetEventNum()] ) {
-		// we don't respond to this event
-		return false;
-	}
-
-	return true;
+	return eventMap[ev.GetEventNum()] != nullptr;
 }
 
 /*
@@ -493,10 +436,7 @@ passed in idTypeInfo.
 ================
 */
 ID_INLINE bool idClass::IsType( const idTypeInfo &superclass ) const {
-	idTypeInfo *subclass;
-
-	subclass = GetType();
-	return subclass->IsType( superclass );
+	return GetType()->IsType( superclass );
 }
 
 /*
@@ -505,9 +445,5 @@ idClass::RespondsTo
 ================
 */
 ID_INLINE bool idClass::RespondsTo( const idEventDef &ev ) const {
-	const idTypeInfo *c;
-
-	assert( idEvent::initialized );
-	c = GetType();
-	return c->RespondsTo( ev );
+	return GetType()->RespondsTo( ev );
 }

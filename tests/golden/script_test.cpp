@@ -60,3 +60,37 @@ TEST( script, run ) {
 	CHECK( log.Find( "language_test done" ) >= 0 );
 	CHECK_GOLDEN( "language.txt", log );
 }
+
+TEST( script, events ) {
+	idGolden::PlayMap( "rooms" );
+
+	idGolden::BeginLog();
+	idGolden::Command( "script events_test()\n" );
+	idGolden::Frames( 60 );
+	const idStr log = idGolden::EndLog();
+
+	CHECK( log.Find( "events_test done" ) >= 0 );
+	CHECK_GOLDEN( "events.txt", log );
+}
+
+TEST( script, waitingEventsAreSaved ) {
+	idGolden::PlayMap( "rooms" );
+
+	// a game with a function from the console in it can't be loaded
+	idGolden::Command(
+		"spawn test_trigger name events_start call events_wait\n" );
+	idGolden::Command( "trigger events_start\n" );
+	idGolden::Frames( 30 );
+	idGolden::Command( "saveGame events\n" );
+
+	idGolden::BeginLog();
+	idGolden::Frames( 90 );
+	const idStr played = idGolden::EndLog();
+	CHECK_GOLDEN( "events-later.txt", played );
+
+	idGolden::ChangeMap( "loadGame events\n" );
+
+	idGolden::BeginLog();
+	idGolden::Frames( 90 );
+	CHECK_SAME_TEXT( idGolden::EndLog(), played );
+}

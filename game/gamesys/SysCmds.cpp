@@ -38,8 +38,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../Game_local.h"
 
-#include "TypeInfo.h"
-
 /*
 ==================
 Cmd_GetFloatArg
@@ -2413,12 +2411,6 @@ so it can perform tab completion
 =================
 */
 void idGameLocal::InitConsoleCommands() {
-	cmdSystem->AddCommand(
-		"listTypeInfo", ListTypeInfo_f, CMD_FL_GAME, "list type info" );
-	cmdSystem->AddCommand(
-		"writeGameState", WriteGameState_f, CMD_FL_GAME, "write game state" );
-	cmdSystem->AddCommand( "testSaveGame", TestSaveGame_f,
-		CMD_FL_GAME | CMD_FL_CHEAT, "test a save game for a level" );
 	cmdSystem->AddCommand( "game_memory", idClass::DisplayInfo_f, CMD_FL_GAME,
 		"displays game class info" );
 	cmdSystem->AddCommand( "listClasses", idClass::ListClasses_f, CMD_FL_GAME,
