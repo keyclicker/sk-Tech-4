@@ -388,7 +388,9 @@ protected:
 
 	void Init(); // initialize string using base buffer
 
-	// ensure string data buffer is large anough
+	int ExtensionDot() const;
+
+	// ensure string data buffer is large enough
 	void EnsureAlloced( int amount, bool keepold = true );
 };
 
@@ -844,33 +846,25 @@ ID_INLINE void idStr::Append( const idStr &text ) {
 }
 
 ID_INLINE void idStr::Append( const char *text ) {
-	int newLen;
-	int i;
-
 	if ( text ) {
-		newLen = len + strlen( text );
-		EnsureAlloced( newLen + 1 );
-		for ( i = 0; text[i]; i++ ) {
-			data[len + i] = text[i];
-		}
-		len = newLen;
-		data[len] = '\0';
+		Append( text, strlen( text ) );
 	}
 }
 
 ID_INLINE void idStr::Append( const char *text, int l ) {
-	int newLen;
-	int i;
-
-	if ( text && l ) {
-		newLen = len + l;
-		EnsureAlloced( newLen + 1 );
-		for ( i = 0; text[i] && i < l; i++ ) {
-			data[len + i] = text[i];
-		}
-		len = newLen;
-		data[len] = '\0';
+	if ( !text || l <= 0 ) {
+		return;
 	}
+
+	// text may be a part of this string, which moves when it grows
+	const bool      own = text >= data && text <= data + len;
+	const ptrdiff_t offset = own ? text - data : 0;
+
+	l = static_cast<int>( strnlen( text, l ) );
+	EnsureAlloced( len + l + 1 );
+	memcpy( data + len, own ? data + offset : text, l );
+	len += l;
+	data[len] = '\0';
 }
 
 ID_INLINE void idStr::Insert( const char a, int index ) {
@@ -898,6 +892,12 @@ ID_INLINE void idStr::Insert( const char *text, int index ) {
 		index = 0;
 	} else if ( index > len ) {
 		index = len;
+	}
+
+	if ( text >= data && text <= data + len ) {
+		// a part of this string, which is about to move
+		Insert( idStr( text ).c_str(), index );
+		return;
 	}
 
 	l = strlen( text );
@@ -1049,7 +1049,8 @@ ID_INLINE char *idStr::ToUpper( char *s ) {
 }
 
 ID_INLINE int idStr::Hash( const char *string ) {
-	int i, hash = 0;
+	int          i;
+	unsigned int hash = 0;
 	for ( i = 0; *string != '\0'; i++ ) {
 		hash += ( *string++ ) * ( i + 119 );
 	}
@@ -1057,7 +1058,8 @@ ID_INLINE int idStr::Hash( const char *string ) {
 }
 
 ID_INLINE int idStr::Hash( const char *string, int length ) {
-	int i, hash = 0;
+	int          i;
+	unsigned int hash = 0;
 	for ( i = 0; i < length; i++ ) {
 		hash += ( *string++ ) * ( i + 119 );
 	}
@@ -1065,7 +1067,8 @@ ID_INLINE int idStr::Hash( const char *string, int length ) {
 }
 
 ID_INLINE int idStr::IHash( const char *string ) {
-	int i, hash = 0;
+	int          i;
+	unsigned int hash = 0;
 	for ( i = 0; *string != '\0'; i++ ) {
 		hash += ToLower( *string++ ) * ( i + 119 );
 	}
@@ -1073,7 +1076,8 @@ ID_INLINE int idStr::IHash( const char *string ) {
 }
 
 ID_INLINE int idStr::IHash( const char *string, int length ) {
-	int i, hash = 0;
+	int          i;
+	unsigned int hash = 0;
 	for ( i = 0; i < length; i++ ) {
 		hash += ToLower( *string++ ) * ( i + 119 );
 	}

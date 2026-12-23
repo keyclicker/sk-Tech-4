@@ -272,8 +272,6 @@ static float ( *_LittleFloat )( float l );
 static void ( *_BigRevBytes )( void *bp, int elsize, int elcount );
 static void ( *_LittleRevBytes )( void *bp, int elsize, int elcount );
 static void ( *_LittleBitField )( void *bp, int elsize );
-static void ( *_SixtetsForInt )( byte *out, int src );
-static int ( *_IntForSixtets )( byte *in );
 
 short BigShort( short l ) {
 	return _BigShort( l );
@@ -301,13 +299,6 @@ void LittleRevBytes( void *bp, int elsize, int elcount ) {
 }
 void LittleBitField( void *bp, int elsize ) {
 	_LittleBitField( bp, elsize );
-}
-
-void SixtetsForInt( byte *out, int src ) {
-	_SixtetsForInt( out, src );
-}
-int IntForSixtets( byte *in ) {
-	return _IntForSixtets( in );
 }
 
 /*
@@ -478,64 +469,6 @@ void RevBitFieldNoSwap( void *bp, int elsize ) {}
 
 /*
 ================
-SixtetsForIntLittle
-================
-*/
-void SixtetsForIntLittle( byte *out, int src ) {
-	byte *b = (byte *)&src;
-	out[0] = ( b[0] & 0xfc ) >> 2;
-	out[1] = ( ( b[0] & 0x3 ) << 4 ) + ( ( b[1] & 0xf0 ) >> 4 );
-	out[2] = ( ( b[1] & 0xf ) << 2 ) + ( ( b[2] & 0xc0 ) >> 6 );
-	out[3] = b[2] & 0x3f;
-}
-
-/*
-================
-SixtetsForIntBig
-TTimo: untested - that's the version from initial base64 encode
-================
-*/
-void SixtetsForIntBig( byte *out, int src ) {
-	for ( int i = 0; i < 4; i++ ) {
-		out[i] = src & 0x3f;
-		src >>= 6;
-	}
-}
-
-/*
-================
-IntForSixtetsLittle
-================
-*/
-int IntForSixtetsLittle( byte *in ) {
-	int   ret = 0;
-	byte *b = (byte *)&ret;
-	b[0] |= in[0] << 2;
-	b[0] |= ( in[1] & 0x30 ) >> 4;
-	b[1] |= ( in[1] & 0xf ) << 4;
-	b[1] |= ( in[2] & 0x3c ) >> 2;
-	b[2] |= ( in[2] & 0x3 ) << 6;
-	b[2] |= in[3];
-	return ret;
-}
-
-/*
-================
-IntForSixtetsBig
-TTimo: untested - that's the version from initial base64 decode
-================
-*/
-int IntForSixtetsBig( byte *in ) {
-	int ret = 0;
-	ret |= in[0];
-	ret |= in[1] << 6;
-	ret |= in[2] << 2 * 6;
-	ret |= in[3] << 3 * 6;
-	return ret;
-}
-
-/*
-================
 Swap_Init
 ================
 */
@@ -554,8 +487,6 @@ void Swap_Init() {
 		_BigRevBytes = RevBytesSwap;
 		_LittleRevBytes = RevBytesNoSwap;
 		_LittleBitField = RevBitFieldNoSwap;
-		_SixtetsForInt = SixtetsForIntLittle;
-		_IntForSixtets = IntForSixtetsLittle;
 	} else {
 		// big endian ex: ppc
 		_BigShort = ShortNoSwap;
@@ -567,8 +498,6 @@ void Swap_Init() {
 		_BigRevBytes = RevBytesNoSwap;
 		_LittleRevBytes = RevBytesSwap;
 		_LittleBitField = RevBitFieldSwap;
-		_SixtetsForInt = SixtetsForIntBig;
-		_IntForSixtets = IntForSixtetsBig;
 	}
 }
 

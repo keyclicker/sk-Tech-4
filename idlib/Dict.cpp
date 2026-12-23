@@ -69,6 +69,23 @@ idDict &idDict::operator=( const idDict &other ) {
 
 /*
 ================
+idDict::operator=
+
+  take all key/value pairs from other
+================
+*/
+idDict &idDict::operator=( idDict &&other ) noexcept {
+	if ( other.args.Num() && other.args[0].key->GetPool() != &globalKeys ) {
+		// the strings belong to another module
+		return *this = other;
+	}
+
+	TransferKeyValues( other );
+	return *this;
+}
+
+/*
+================
 idDict::Copy
 
   copy all key value pairs without removing existing key/value pairs not present
@@ -120,8 +137,6 @@ idDict::TransferKeyValues
 ================
 */
 void idDict::TransferKeyValues( idDict &other ) {
-	int i, n;
-
 	if ( this == &other ) {
 		return;
 	}
@@ -134,16 +149,8 @@ void idDict::TransferKeyValues( idDict &other ) {
 
 	Clear();
 
-	n = other.args.Num();
-	args.SetNum( n );
-	for ( i = 0; i < n; i++ ) {
-		args[i].key = other.args[i].key;
-		args[i].value = other.args[i].value;
-	}
-	argHash = other.argHash;
-
-	other.args.Clear();
-	other.argHash.Free();
+	args = std::move( other.args );
+	argHash = std::move( other.argHash );
 }
 
 /*
@@ -240,7 +247,7 @@ void idDict::Print() const {
 	}
 }
 
-int KeyCompare( const idKeyValue *a, const idKeyValue *b ) {
+static int KeyCompare( const idKeyValue *a, const idKeyValue *b ) {
 	return idStr::Cmp( a->GetKey(), b->GetKey() );
 }
 
@@ -295,6 +302,9 @@ void idDict::Set( const char *key, const char *value ) {
 
 	if ( key == nullptr || key[0] == '\0' ) {
 		return;
+	}
+	if ( value == nullptr ) {
+		value = "";
 	}
 
 	i = FindKeyIndex( key );
@@ -502,7 +512,7 @@ idDict::FindKeyIndex
 int idDict::FindKeyIndex( const char *key ) const {
 	if ( key == nullptr || key[0] == '\0' ) {
 		idLib::common->DWarning( "idDict::FindKeyIndex: empty key" );
-		return 0;
+		return -1;
 	}
 
 	int hash = argHash.GenerateKey( key, false );
@@ -553,9 +563,6 @@ const idKeyValue *idDict::MatchPrefix(
 	if ( lastMatch ) {
 		start = args.FindIndex( *lastMatch );
 		assert( start >= 0 );
-		if ( start < 1 ) {
-			start = 0;
-		}
 	}
 
 	for ( i = start + 1; i < args.Num(); i++ ) {

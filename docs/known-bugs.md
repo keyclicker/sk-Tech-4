@@ -38,28 +38,11 @@ These have callers in the game or the engine.
 
 ## Text
 
-- `idlib/Str.cpp:249` `Filter`: what follows the last match is not looked
-  at (**pinned**), and `?` can go past the end of the name.
-- `idlib/Str.cpp:383` `CheckExtension` never compares the first character
-  of the extension: `foo_tga` has the extension `.tga`.
-- `idlib/Str.cpp:563` `Replace` of an empty string never ends.
-- `idlib/Str.cpp:665` `StripQuotes` of a lone `"` moves memory with a length
-  of -1.
-- `idlib/Str.cpp:757`, `:965`: the extension of `a.b/c` is `b/c`.
-- `idlib/Str.cpp:1000` `IsNumeric` says yes to an empty string
-  (**pinned**) and to `-`.
-- `idlib/Str.cpp:1465` `snPrintf` formats into 32000 bytes with no limit
-  and returns `size` on overflow, `:1562` `va` the same into 16384.
-- `idlib/Str.cpp:1676` `FormatNumber` does not group negative numbers.
-- `idlib/Dict.cpp:476` `FindKeyIndex( "" )` is 0, not -1. `Set` with a null
-  value crashes.
-- `idlib/Base64.cpp:45` `Encode` counts the zero at the end in `len`,
-  `:96` `Decode` gives a byte too many for a tail of 1 or 2 bytes.
-  `Base64.h:97` leaks when the buffer is big enough.
-- `idlib/CmdArgs.cpp:52` `Args` has no limit once it escapes, `:177`
-  `AppendArg` does not check `MAX_COMMAND_ARGS`.
-- `idlib/LangDict.cpp:116` `Save` does not escape quotes, `Load` leaks the
-  file when it fails.
+- `idlib/Str.cpp` `Filter`: what follows the last match is not looked at,
+  `r_mode` finds `r_modeSwitch`. It stays: that is how `listCvars` and
+  `listCmds` complete a name. **Pinned**
+- `idlib/Str.cpp` `IsNumeric` says yes to an empty string. It stays, some
+  callers ask before they know if there is a value. **Pinned**
 
 ## Lexer, parser, maps
 
