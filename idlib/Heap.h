@@ -41,37 +41,29 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Memory Management
 
-    This is a replacement for the compiler heap code (i.e. "C" malloc() and
-    free() calls). On average 2.5-3.0 times faster than MSVC malloc()/free().
-    Worst case performance is 1.65 times faster and best case > 70 times.
+    The system's allocator, with counters for com_showMemoryUsage. An
+    allocation that fails is a fatal error, nothing returns a null pointer
+    except for a size of zero.
 
 ==============================================================================
 */
 
 struct memoryStats_t {
-	int num;
-	int minSize;
-	int maxSize;
-
-	// DG: prevent overflows by using a 64bit int for totalSize
+	int       num;
 	long long totalSize;
 };
 
-void Mem_Init();
-void Mem_Shutdown();
-void Mem_EnableLeakTest( const char *name );
 void Mem_ClearFrameStats();
 void Mem_GetFrameStats( memoryStats_t &allocs, memoryStats_t &frees );
 void Mem_GetStats( memoryStats_t &stats );
-void Mem_Dump_f( const class idCmdArgs &args );
-void Mem_DumpCompressed_f( const class idCmdArgs &args );
-void Mem_AllocDefragBlock();
 
-void *Mem_Alloc( const int size );
-void *Mem_ClearedAlloc( const int size );
+void *Mem_Alloc( const size_t size );
+void *Mem_ClearedAlloc( const size_t size );
 void Mem_Free( void *ptr );
 char *Mem_CopyString( const char *in );
-void *Mem_Alloc16( const int size );
+
+// aligned to 16 bytes
+void *Mem_Alloc16( const size_t size );
 void Mem_Free16( void *ptr );
 
 // allocate SIZE bytes, aligned to 16 bytes - possibly on the stack (like
@@ -188,639 +180,75 @@ void idBlockAlloc<type, blockSize>::Shutdown() {
 /*
 ==============================================================================
 
-    Dynamic allocator, simple wrapper for normal allocations which can
-    be interchanged with idDynamicBlockAlloc.
+    Allocator for arrays of plain data that counts what is in use.
 
     No constructor is called for the 'type'.
     Allocated blocks are always 16 byte aligned.
 
 ==============================================================================
 */
-
-template<class type, int baseBlockSize, int minBlockSize>
-class idDynamicAlloc {
-public:
-	idDynamicAlloc();
-	~idDynamicAlloc();
-
-	void Init();
-	void Shutdown();
-	void SetFixedBlocks( int numBlocks ) {}
-	void SetLockMemory( bool lock ) {}
-	void FreeEmptyBaseBlocks() {}
-
-	type *Alloc( const int num );
-	type *Resize( type *ptr, const int num );
-	void Free( type *ptr );
-	const char *CheckMemory( const type *ptr ) const;
-
-	int GetNumBaseBlocks() const { return 0; }
-	int GetBaseBlockMemory() const { return 0; }
-	int GetNumUsedBlocks() const { return numUsedBlocks; }
-	int GetUsedBlockMemory() const { return usedBlockMemory; }
-	int GetNumFreeBlocks() const { return 0; }
-	int GetFreeBlockMemory() const { return 0; }
-	int GetNumEmptyBaseBlocks() const { return 0; }
-
-private:
-	int numUsedBlocks;   // number of used blocks
-	int usedBlockMemory; // total memory in used blocks
-
-	int numAllocs;
-	int numResizes;
-	int numFrees;
-
-	void Clear();
-};
-
-template<class type, int baseBlockSize, int minBlockSize>
-idDynamicAlloc<type, baseBlockSize, minBlockSize>::idDynamicAlloc() {
-	Clear();
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-idDynamicAlloc<type, baseBlockSize, minBlockSize>::~idDynamicAlloc() {
-	Shutdown();
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-void idDynamicAlloc<type, baseBlockSize, minBlockSize>::Init() {}
-
-template<class type, int baseBlockSize, int minBlockSize>
-void idDynamicAlloc<type, baseBlockSize, minBlockSize>::Shutdown() {
-	Clear();
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-type *idDynamicAlloc<type, baseBlockSize, minBlockSize>::Alloc(
-	const int num ) {
-	numAllocs++;
-	if ( num <= 0 ) {
-		return nullptr;
-	}
-	numUsedBlocks++;
-	usedBlockMemory += num * sizeof( type );
-	return Mem_Alloc16( num * sizeof( type ) );
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-type *idDynamicAlloc<type, baseBlockSize, minBlockSize>::Resize(
-	type *ptr, const int num ) {
-	numResizes++;
-
-	if ( ptr == nullptr ) {
-		return Alloc( num );
-	}
-
-	if ( num <= 0 ) {
-		Free( ptr );
-		return nullptr;
-	}
-
-	assert( 0 );
-	return ptr;
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-void idDynamicAlloc<type, baseBlockSize, minBlockSize>::Free( type *ptr ) {
-	numFrees++;
-	if ( ptr == nullptr ) {
-		return;
-	}
-	Mem_Free16( ptr );
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-const char *idDynamicAlloc<type, baseBlockSize, minBlockSize>::CheckMemory(
-	const type *ptr ) const {
-	return nullptr;
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-void idDynamicAlloc<type, baseBlockSize, minBlockSize>::Clear() {
-	numUsedBlocks = 0;
-	usedBlockMemory = 0;
-	numAllocs = 0;
-	numResizes = 0;
-	numFrees = 0;
-}
-
-/*
-==============================================================================
-
-    Fast dynamic block allocator.
-
-    No constructor is called for the 'type'.
-    Allocated blocks are always 16 byte aligned.
-
-==============================================================================
-*/
-
-#include "containers/BTree.h"
 
 template<class type>
-class idDynamicBlock {
+class idDynamicAlloc {
 public:
-	type *GetMemory() const {
-		return (type *)( ( (byte *)this ) + sizeof( idDynamicBlock<type> ) );
-	}
-	int GetSize() const { return abs( size ); }
-	void SetSize( int s, bool isBaseBlock ) { size = isBaseBlock ? -s : s; }
-	bool IsBaseBlock() const { return ( size < 0 ); }
-
-	int                   size; // size in bytes of the block
-	idDynamicBlock<type> *prev; // previous memory block
-	idDynamicBlock<type> *next; // next memory block
-
-	// node in the B-Tree with free blocks
-	idBTreeNode<idDynamicBlock<type>, int> *node;
-};
-
-template<class type, int baseBlockSize, int minBlockSize>
-class idDynamicBlockAlloc {
-public:
-	idDynamicBlockAlloc();
-	~idDynamicBlockAlloc();
-
-	void Init();
-	void Shutdown();
-	void SetFixedBlocks( int numBlocks );
-	void SetLockMemory( bool lock );
-	void FreeEmptyBaseBlocks();
-
 	type *Alloc( const int num );
+
+	// keeps what fits of the contents
 	type *Resize( type *ptr, const int num );
 	void Free( type *ptr );
-	const char *CheckMemory( const type *ptr ) const;
 
-	int GetNumBaseBlocks() const { return numBaseBlocks; }
-	int GetBaseBlockMemory() const { return baseBlockMemory; }
 	int GetNumUsedBlocks() const { return numUsedBlocks; }
-	int GetUsedBlockMemory() const { return usedBlockMemory; }
-	int GetNumFreeBlocks() const { return numFreeBlocks; }
-	int GetFreeBlockMemory() const { return freeBlockMemory; }
-	int GetNumEmptyBaseBlocks() const;
+	size_t GetUsedBlockMemory() const { return usedBlockMemory; }
 
 private:
-	// first block in list in order of increasing address
-	idDynamicBlock<type> *firstBlock;
+	// in front of each block
+	struct alignas( 16 ) header_t {
+		size_t size; // bytes the caller asked for
+	};
 
-	// last block in list in order of increasing address
-	idDynamicBlock<type> *lastBlock;
+	static header_t *GetHeader( type *ptr ) { return (header_t *)ptr - 1; }
 
-	// B-Tree with free memory blocks
-	idBTree<idDynamicBlock<type>, int, 4> freeTree;
-
-	bool allowAllocs; // allow base block allocations
-	bool lockMemory;  // lock memory so it cannot get swapped out
-
-	int numBaseBlocks;   // number of base blocks
-	int baseBlockMemory; // total memory in base blocks
-	int numUsedBlocks;   // number of used blocks
-	int usedBlockMemory; // total memory in used blocks
-	int numFreeBlocks;   // number of free blocks
-	int freeBlockMemory; // total memory in free blocks
-
-	int numAllocs;
-	int numResizes;
-	int numFrees;
-
-	void Clear();
-	idDynamicBlock<type> *AllocInternal( const int num );
-	idDynamicBlock<type> *ResizeInternal(
-		idDynamicBlock<type> *block, const int num );
-	void FreeInternal( idDynamicBlock<type> *block );
-	void LinkFreeInternal( idDynamicBlock<type> *block );
-	void UnlinkFreeInternal( idDynamicBlock<type> *block );
-	void CheckMemory() const;
+	int    numUsedBlocks = 0;
+	size_t usedBlockMemory = 0;
 };
 
-template<class type, int baseBlockSize, int minBlockSize>
-idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::idDynamicBlockAlloc() {
-	Clear();
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::~idDynamicBlockAlloc() {
-	Shutdown();
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-void idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::Init() {
-	freeTree.Init();
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-void idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::Shutdown() {
-	idDynamicBlock<type> *block;
-
-	for ( block = firstBlock; block != nullptr; block = block->next ) {
-		if ( block->node == nullptr ) {
-			FreeInternal( block );
-		}
-	}
-
-	for ( block = firstBlock; block != nullptr; block = firstBlock ) {
-		firstBlock = block->next;
-		assert( block->IsBaseBlock() );
-		if ( lockMemory ) {
-			idLib::sys->UnlockMemory(
-				block, block->GetSize() + (int)sizeof( idDynamicBlock<type> ) );
-		}
-		Mem_Free16( block );
-	}
-
-	freeTree.Shutdown();
-
-	Clear();
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-void idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::SetFixedBlocks(
-	int numBlocks ) {
-	idDynamicBlock<type> *block;
-
-	for ( int i = numBaseBlocks; i < numBlocks; i++ ) {
-		block = (idDynamicBlock<type> *)Mem_Alloc16( baseBlockSize );
-		if ( lockMemory ) {
-			idLib::sys->LockMemory( block, baseBlockSize );
-		}
-		block->SetSize(
-			baseBlockSize - (int)sizeof( idDynamicBlock<type> ), true );
-		block->next = nullptr;
-		block->prev = lastBlock;
-		if ( lastBlock ) {
-			lastBlock->next = block;
-		} else {
-			firstBlock = block;
-		}
-		lastBlock = block;
-		block->node = nullptr;
-
-		FreeInternal( block );
-
-		numBaseBlocks++;
-		baseBlockMemory += baseBlockSize;
-	}
-
-	allowAllocs = false;
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-void idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::SetLockMemory(
-	bool lock ) {
-	lockMemory = lock;
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-void idDynamicBlockAlloc<type, baseBlockSize,
-	minBlockSize>::FreeEmptyBaseBlocks() {
-	idDynamicBlock<type> *block, *next;
-
-	for ( block = firstBlock; block != nullptr; block = next ) {
-		next = block->next;
-
-		if ( block->IsBaseBlock() && block->node != nullptr
-			&& ( next == nullptr || next->IsBaseBlock() ) ) {
-			UnlinkFreeInternal( block );
-			if ( block->prev ) {
-				block->prev->next = block->next;
-			} else {
-				firstBlock = block->next;
-			}
-			if ( block->next ) {
-				block->next->prev = block->prev;
-			} else {
-				lastBlock = block->prev;
-			}
-			if ( lockMemory ) {
-				idLib::sys->UnlockMemory( block,
-					block->GetSize() + (int)sizeof( idDynamicBlock<type> ) );
-			}
-			numBaseBlocks--;
-			baseBlockMemory -=
-				block->GetSize() + (int)sizeof( idDynamicBlock<type> );
-			Mem_Free16( block );
-		}
-	}
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-int idDynamicBlockAlloc<type, baseBlockSize,
-	minBlockSize>::GetNumEmptyBaseBlocks() const {
-	int                   numEmptyBaseBlocks;
-	idDynamicBlock<type> *block;
-
-	numEmptyBaseBlocks = 0;
-	for ( block = firstBlock; block != nullptr; block = block->next ) {
-		if ( block->IsBaseBlock() && block->node != nullptr
-			&& ( block->next == nullptr || block->next->IsBaseBlock() ) ) {
-			numEmptyBaseBlocks++;
-		}
-	}
-	return numEmptyBaseBlocks;
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-type *idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::Alloc(
-	const int num ) {
-	idDynamicBlock<type> *block;
-
-	numAllocs++;
-
+template<class type>
+type *idDynamicAlloc<type>::Alloc( const int num ) {
 	if ( num <= 0 ) {
 		return nullptr;
 	}
 
-	block = AllocInternal( num );
-	if ( block == nullptr ) {
-		return nullptr;
-	}
-	block = ResizeInternal( block, num );
-	if ( block == nullptr ) {
-		return nullptr;
-	}
+	const size_t size = num * sizeof( type );
+	header_t    *header = (header_t *)Mem_Alloc16( sizeof( header_t ) + size );
+	header->size = size;
 
 	numUsedBlocks++;
-	usedBlockMemory += block->GetSize();
+	usedBlockMemory += size;
 
-	return block->GetMemory();
+	return (type *)( header + 1 );
 }
 
-template<class type, int baseBlockSize, int minBlockSize>
-type *idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::Resize(
-	type *ptr, const int num ) {
-	numResizes++;
+template<class type>
+type *idDynamicAlloc<type>::Resize( type *ptr, const int num ) {
+	type *newPtr = Alloc( num );
 
-	if ( ptr == nullptr ) {
-		return Alloc( num );
+	if ( ptr && newPtr ) {
+		memcpy( (void *)newPtr, (const void *)ptr,
+			Min( GetHeader( ptr )->size, GetHeader( newPtr )->size ) );
 	}
 
-	if ( num <= 0 ) {
-		Free( ptr );
-		return nullptr;
-	}
-
-	idDynamicBlock<type> *block = (idDynamicBlock<type> *)( ( (byte *)ptr )
-		- (int)sizeof( idDynamicBlock<type> ) );
-
-	usedBlockMemory -= block->GetSize();
-
-	block = ResizeInternal( block, num );
-	if ( block == nullptr ) {
-		return nullptr;
-	}
-
-	usedBlockMemory += block->GetSize();
-
-	return block->GetMemory();
+	Free( ptr );
+	return newPtr;
 }
 
-template<class type, int baseBlockSize, int minBlockSize>
-void idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::Free( type *ptr ) {
-	numFrees++;
-
-	if ( ptr == nullptr ) {
+template<class type>
+void idDynamicAlloc<type>::Free( type *ptr ) {
+	if ( !ptr ) {
 		return;
 	}
 
-	idDynamicBlock<type> *block = (idDynamicBlock<type> *)( ( (byte *)ptr )
-		- (int)sizeof( idDynamicBlock<type> ) );
-
 	numUsedBlocks--;
-	usedBlockMemory -= block->GetSize();
+	usedBlockMemory -= GetHeader( ptr )->size;
 
-	FreeInternal( block );
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-const char *idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::CheckMemory(
-	const type *ptr ) const {
-	idDynamicBlock<type> *block;
-
-	if ( ptr == nullptr ) {
-		return nullptr;
-	}
-
-	block = (idDynamicBlock<type> *)( ( (byte *)ptr )
-		- (int)sizeof( idDynamicBlock<type> ) );
-
-	if ( block->node != nullptr ) {
-		return "memory has been freed";
-	}
-
-	/* base blocks can be larger than baseBlockSize which can cause this code to
-fail
-	idDynamicBlock<type> *base;
-	for ( base = firstBlock; base != NULL; base = base->next ) {
-	    if ( base->IsBaseBlock() ) {
-	        if ( ((int)block) >= ((int)base) && ((int)block) < ((int)base) +
-	            baseBlockSize ) {
-	            break;
-	        }
-	    }
-	}
-	if ( base == NULL ) {
-	    return "no base block found for memory";
-	}
-	*/
-
-	return nullptr;
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-void idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::Clear() {
-	firstBlock = lastBlock = nullptr;
-	allowAllocs = true;
-	lockMemory = false;
-	numBaseBlocks = 0;
-	baseBlockMemory = 0;
-	numUsedBlocks = 0;
-	usedBlockMemory = 0;
-	numFreeBlocks = 0;
-	freeBlockMemory = 0;
-	numAllocs = 0;
-	numResizes = 0;
-	numFrees = 0;
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-idDynamicBlock<type> *idDynamicBlockAlloc<type, baseBlockSize,
-	minBlockSize>::AllocInternal( const int num ) {
-	idDynamicBlock<type> *block;
-	int                   alignedBytes = ( num * sizeof( type ) + 15 ) & ~15;
-
-	block = freeTree.FindSmallestLargerEqual( alignedBytes );
-	if ( block != nullptr ) {
-		UnlinkFreeInternal( block );
-	} else if ( allowAllocs ) {
-		int allocSize = Max(
-			baseBlockSize, alignedBytes + (int)sizeof( idDynamicBlock<type> ) );
-		block = (idDynamicBlock<type> *)Mem_Alloc16( allocSize );
-		if ( lockMemory ) {
-			idLib::sys->LockMemory( block, baseBlockSize );
-		}
-		block->SetSize( allocSize - (int)sizeof( idDynamicBlock<type> ), true );
-		block->next = nullptr;
-		block->prev = lastBlock;
-		if ( lastBlock ) {
-			lastBlock->next = block;
-		} else {
-			firstBlock = block;
-		}
-		lastBlock = block;
-		block->node = nullptr;
-
-		numBaseBlocks++;
-		baseBlockMemory += allocSize;
-	}
-
-	return block;
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-idDynamicBlock<type> *idDynamicBlockAlloc<type, baseBlockSize,
-	minBlockSize>::ResizeInternal( idDynamicBlock<type> *block,
-	const int                                            num ) {
-	int alignedBytes = ( num * sizeof( type ) + 15 ) & ~15;
-
-	// if the new size is larger
-	if ( alignedBytes > block->GetSize() ) {
-		idDynamicBlock<type> *nextBlock = block->next;
-
-		// try to annexate the next block if it's free
-		if ( nextBlock && !nextBlock->IsBaseBlock()
-			&& nextBlock->node != nullptr
-			&& block->GetSize() + (int)sizeof( idDynamicBlock<type> )
-					+ nextBlock->GetSize()
-				>= alignedBytes ) {
-			UnlinkFreeInternal( nextBlock );
-			block->SetSize( block->GetSize()
-					+ (int)sizeof( idDynamicBlock<type> )
-					+ nextBlock->GetSize(),
-				block->IsBaseBlock() );
-			block->next = nextBlock->next;
-			if ( nextBlock->next ) {
-				nextBlock->next->prev = block;
-			} else {
-				lastBlock = block;
-			}
-		} else {
-			// allocate a new block and copy
-			idDynamicBlock<type> *oldBlock = block;
-			block = AllocInternal( num );
-			if ( block == nullptr ) {
-				return nullptr;
-			}
-			memcpy( block->GetMemory(), oldBlock->GetMemory(),
-				oldBlock->GetSize() );
-			FreeInternal( oldBlock );
-		}
-	}
-
-	// if the unused space at the end of this block is large enough to hold a
-	// block with at least one element
-	if ( block->GetSize() - alignedBytes - (int)sizeof( idDynamicBlock<type> )
-		< Max( minBlockSize, (int)sizeof( type ) ) ) {
-		return block;
-	}
-
-	idDynamicBlock<type> *newBlock;
-
-	newBlock = (idDynamicBlock<type> *)( ( (byte *)block )
-		+ (int)sizeof( idDynamicBlock<type> ) + alignedBytes );
-	newBlock->SetSize(
-		block->GetSize() - alignedBytes - (int)sizeof( idDynamicBlock<type> ),
-		false );
-	newBlock->next = block->next;
-	newBlock->prev = block;
-	if ( newBlock->next ) {
-		newBlock->next->prev = newBlock;
-	} else {
-		lastBlock = newBlock;
-	}
-	newBlock->node = nullptr;
-	block->next = newBlock;
-	block->SetSize( alignedBytes, block->IsBaseBlock() );
-
-	FreeInternal( newBlock );
-
-	return block;
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-void idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::FreeInternal(
-	idDynamicBlock<type> *block ) {
-	assert( block->node == nullptr );
-
-	// try to merge with a next free block
-	idDynamicBlock<type> *nextBlock = block->next;
-	if ( nextBlock && !nextBlock->IsBaseBlock()
-		&& nextBlock->node != nullptr ) {
-		UnlinkFreeInternal( nextBlock );
-		block->SetSize( block->GetSize() + (int)sizeof( idDynamicBlock<type> )
-				+ nextBlock->GetSize(),
-			block->IsBaseBlock() );
-		block->next = nextBlock->next;
-		if ( nextBlock->next ) {
-			nextBlock->next->prev = block;
-		} else {
-			lastBlock = block;
-		}
-	}
-
-	// try to merge with a previous free block
-	idDynamicBlock<type> *prevBlock = block->prev;
-	if ( prevBlock && !block->IsBaseBlock() && prevBlock->node != nullptr ) {
-		UnlinkFreeInternal( prevBlock );
-		prevBlock->SetSize( prevBlock->GetSize()
-				+ (int)sizeof( idDynamicBlock<type> ) + block->GetSize(),
-			prevBlock->IsBaseBlock() );
-		prevBlock->next = block->next;
-		if ( block->next ) {
-			block->next->prev = prevBlock;
-		} else {
-			lastBlock = prevBlock;
-		}
-		LinkFreeInternal( prevBlock );
-	} else {
-		LinkFreeInternal( block );
-	}
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-ID_INLINE void idDynamicBlockAlloc<type, baseBlockSize,
-	minBlockSize>::LinkFreeInternal( idDynamicBlock<type> *block ) {
-	block->node = freeTree.Add( block, block->GetSize() );
-	numFreeBlocks++;
-	freeBlockMemory += block->GetSize();
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-ID_INLINE void idDynamicBlockAlloc<type, baseBlockSize,
-	minBlockSize>::UnlinkFreeInternal( idDynamicBlock<type> *block ) {
-	freeTree.Remove( block->node );
-	block->node = nullptr;
-	numFreeBlocks--;
-	freeBlockMemory -= block->GetSize();
-}
-
-template<class type, int baseBlockSize, int minBlockSize>
-void idDynamicBlockAlloc<type, baseBlockSize, minBlockSize>::CheckMemory()
-	const {
-	idDynamicBlock<type> *block;
-
-	for ( block = firstBlock; block != nullptr; block = block->next ) {
-		// make sure the block is properly linked
-		if ( block->prev == nullptr ) {
-			assert( firstBlock == block );
-		} else {
-			assert( block->prev->next == block );
-		}
-		if ( block->next == nullptr ) {
-			assert( lastBlock == block );
-		} else {
-			assert( block->next->prev == block );
-		}
-	}
+	Mem_Free16( GetHeader( ptr ) );
 }

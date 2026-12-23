@@ -34,8 +34,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "precompiled.h"
 
-static idDynamicBlockAlloc<char, 1 << 18, 128> stringDataAllocator;
-
 idVec4 g_color_table[16] = {
 	idVec4( 0.0f, 0.0f, 0.0f, 1.0f ),
 	idVec4( 1.0f, 0.0f, 0.0f, 1.0f ), // S_COLOR_RED
@@ -90,14 +88,14 @@ void idStr::ReAllocate( int amount, bool keepold ) {
 	}
 	alloced = newsize;
 
-	newbuffer = stringDataAllocator.Alloc( alloced );
+	newbuffer = (char *)Mem_Alloc( alloced );
 	if ( keepold && data ) {
 		data[len] = '\0';
 		strcpy( newbuffer, data );
 	}
 
 	if ( data && data != baseBuffer ) {
-		stringDataAllocator.Free( data );
+		Mem_Free( data );
 	}
 
 	data = newbuffer;
@@ -110,7 +108,7 @@ idStr::FreeData
 */
 void idStr::FreeData() {
 	if ( data && data != baseBuffer ) {
-		stringDataAllocator.Free( data );
+		Mem_Free( data );
 		Init();
 	}
 }
@@ -1588,47 +1586,6 @@ void idStr::SetUnit(
 	sprintf( *this, format, value );
 	*this += " ";
 	*this += units[measure][unit];
-}
-
-/*
-================
-idStr::InitMemory
-================
-*/
-void idStr::InitMemory() {
-	stringDataAllocator.Init();
-}
-
-/*
-================
-idStr::ShutdownMemory
-================
-*/
-void idStr::ShutdownMemory() {
-	stringDataAllocator.Shutdown();
-}
-
-/*
-================
-idStr::PurgeMemory
-================
-*/
-void idStr::PurgeMemory() {
-	stringDataAllocator.FreeEmptyBaseBlocks();
-}
-
-/*
-================
-idStr::ShowMemoryUsage_f
-================
-*/
-void idStr::ShowMemoryUsage_f( const idCmdArgs &args ) {
-	idLib::common->Printf( "%6d KB string memory (%d KB free in %d blocks, %d "
-						   "empty base blocks)\n",
-		stringDataAllocator.GetBaseBlockMemory() >> 10,
-		stringDataAllocator.GetFreeBlockMemory() >> 10,
-		stringDataAllocator.GetNumFreeBlocks(),
-		stringDataAllocator.GetNumEmptyBaseBlocks() );
 }
 
 /*

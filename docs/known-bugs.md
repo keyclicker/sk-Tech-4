@@ -69,8 +69,6 @@ These have callers in the game or the engine.
   with `memcmp`, padding included, so a server may be listed twice.
 - `renderer/Model.cpp` `ConvertASEToModelSurfaces`: `web-debug` traps with
   an alignment fault in the demo map (`web-map`).
-- After `Sys_Error` the destructors of static strings use the string pool
-  that is already gone.
 
 ## Game
 

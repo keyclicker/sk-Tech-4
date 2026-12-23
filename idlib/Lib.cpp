@@ -91,12 +91,6 @@ void idLib::Init() {
 	// initialize little/big endian conversion
 	Swap_Init();
 
-	// initialize memory manager
-	Mem_Init();
-
-	// init string memory allocator
-	idStr::InitMemory();
-
 	// initialize math
 	idMath::Init();
 
@@ -112,12 +106,6 @@ idLib::ShutDown
 void idLib::ShutDown() {
 	// shut down the dictionary string pools
 	idDict::Shutdown();
-
-	// shut down the string memory allocator
-	idStr::ShutdownMemory();
-
-	// shut down the memory manager
-	Mem_Shutdown();
 }
 
 /*

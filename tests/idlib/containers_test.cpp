@@ -3,6 +3,7 @@
 #include "../Test.h"
 
 #include <iterator>
+#include <numeric>
 
 /*
 ==============================================================================
@@ -646,48 +647,46 @@ TEST( containers, Queue ) {
 	CHECK( queue.Get() == nullptr );
 }
 
-TEST( containers, BTree ) {
-	idBTree<int, int, 4>   tree;
-	idBTreeNode<int, int> *nodes[50];
-	int                    values[50];
+TEST( containers, DynamicAlloc ) {
+	idDynamicAlloc<int> allocator;
 
-	tree.Init();
-	for ( int i = 0; i < 50; i++ ) {
-		values[i] = ( i * 17 ) % 50 * 2;
-		nodes[i] = tree.Add( &values[i], values[i] );
-	}
+	CHECK( allocator.Alloc( 0 ) == nullptr );
 
-	for ( int i = 0; i < 50; i += 3 ) {
-		tree.Remove( nodes[i] );
-	}
+	int *numbers = allocator.Alloc( 5 );
+	CHECK_EQ( reinterpret_cast<intptr_t>( numbers ) & 15, 0 );
+	std::iota( numbers, numbers + 5, 1 );
 
-	for ( int i = 0; i < 50; i++ ) {
-		const int *found = tree.Find( values[i] );
-		CHECK( found == ( i % 3 ? &values[i] : nullptr ) );
-	}
+	numbers = allocator.Resize( numbers, 1000 );
+	CHECK_EQ( reinterpret_cast<intptr_t>( numbers ) & 15, 0 );
+	CHECK_EQ( numbers[0], 1 );
+	CHECK_EQ( numbers[4], 5 );
+	CHECK_EQ( allocator.GetNumUsedBlocks(), 1 );
+	CHECK_EQ( allocator.GetUsedBlockMemory(), 1000 * sizeof( int ) );
 
-	// the memory allocator asks for the smallest block that fits
-	for ( int key = 0; key < 98; key++ ) {
-		const int *best = nullptr;
+	numbers = allocator.Resize( numbers, 2 );
+	CHECK_EQ( numbers[1], 2 );
 
-		for ( int i = 0; i < 50; i++ ) {
-			if ( i % 3 && values[i] >= key && ( !best || values[i] < *best ) ) {
-				best = &values[i];
-			}
-		}
-		CHECK( tree.FindSmallestLargerEqual( key ) == best );
-	}
+	CHECK( allocator.Resize( numbers, 0 ) == nullptr );
+	CHECK_EQ( allocator.GetNumUsedBlocks(), 0 );
+	CHECK_EQ( allocator.GetUsedBlockMemory(), 0u );
+}
 
-	int numLeaves = 0;
-	int last = -1;
-	for ( auto *node = tree.GetNextLeaf( tree.GetRoot() ); node;
-		node = tree.GetNextLeaf( node ) ) {
-		CHECK( node->key > last );
-		last = node->key;
-		numLeaves++;
-	}
-	CHECK_EQ( numLeaves, 33 );
-	tree.Shutdown();
+TEST( containers, MemoryStats ) {
+	memoryStats_t before, during, after;
+
+	Mem_GetStats( before );
+	void *block = Mem_Alloc( 100 );
+	void *aligned = Mem_Alloc16( 1000 );
+	Mem_GetStats( during );
+	Mem_Free( block );
+	Mem_Free16( aligned );
+	Mem_GetStats( after );
+
+	CHECK_EQ( during.num, before.num + 2 );
+	CHECK( during.totalSize >= before.totalSize + 1100 );
+	CHECK_EQ( after.num, before.num );
+	CHECK_EQ( after.totalSize, before.totalSize );
+	CHECK( Mem_Alloc( 0 ) == nullptr );
 }
 
 TEST( containers, BinSearch ) {
