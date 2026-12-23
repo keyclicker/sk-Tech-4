@@ -186,6 +186,9 @@ These have callers in the game or the engine.
 
 - `game/Grabber.cpp:133` `idGrabber::Restore` (expansion) spawns its beams, then reads
   the saved ones: two more entities after every load. **Pinned**
+- `game/Weapon.cpp` `~idWeapon` (expansion) uses the beams of the grabber,
+  which are gone or half restored if loading ends in an error: a crash
+  instead of the menu. Only a damaged save gets there.
 - After a load the random numbers do not go on where the save was, but
   three later. Not traced. **Pinned**
 - The simulation is not the same with another C library. `idlib/math/Math.h`

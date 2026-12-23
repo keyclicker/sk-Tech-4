@@ -54,11 +54,13 @@ function should rely on any other objects being fully instantiated until after
 the restore process is complete.  Post restore fixup should be done by posting
 events with 0 delay.
 
-The savegame header will have the Game Name, Version, Map Name, and Player
-Persistent Info.
+The session writes a header with the Game Name, Version, Map Name, and Player
+Persistent Info. The game's part follows, with a header of its own that tells
+which build and module wrote it, and with a mark at its end.
 
-Changes in version make savegames incompatible, and the game will start from the
-beginning of the level with the player's persistent info.
+A savegame of another session version, or one the game can't read by its own
+header, makes the game start from the beginning of the level with the player's
+persistent info.
 
 Changes to classes that don't need to break compatibilty can use the build
 number as the savegame version. Later versions are responsible for restoring
@@ -69,6 +71,23 @@ At the head of the save game is enough information to restore the player to the
 beginning of the level should the file be unloadable in some way (for example,
 due to script changes).
 */
+
+// First number of the game's part, "S4SV". Older saves have the build number
+// there.
+constexpr int SAVE_HEADER_ID = 0x56533453;
+
+// Last number of the game's part, "SEND": a save without it was cut off.
+constexpr int SAVE_END_ID = 0x444e4553;
+
+// To be raised by changes that make older saves unreadable.
+constexpr int SAVE_FORMAT_VERSION = 1;
+
+// Entities have other fields in the two modules.
+#ifdef _D3XP
+constexpr const char *SAVE_MODULE = "d3xp";
+#else
+constexpr const char *SAVE_MODULE = "base";
+#endif
 
 /*
 ================
@@ -104,12 +123,14 @@ void idSaveGame::Close() {
 
 	WriteSoundCommands();
 
-	// read trace models
+	// write trace models
 	idClipModel::SaveTraceModels( this );
 
 	for ( i = 1; i < objects.Num(); i++ ) {
 		CallSave_r( objects[i]->GetType(), objects[i] );
 	}
+
+	WriteInt( SAVE_END_ID );
 
 	objects.Clear();
 }
@@ -179,7 +200,7 @@ idSaveGame::WriteJoint
 ================
 */
 void idSaveGame::WriteJoint( const jointHandle_t value ) {
-	file->WriteInt( (int &)value );
+	file->WriteInt( value );
 }
 
 /*
@@ -766,11 +787,17 @@ void idSaveGame::WriteSoundCommands() {
 
 /*
 ======================
-idSaveGame::WriteBuildNumber
+idSaveGame::WriteHeader
 ======================
 */
-void idSaveGame::WriteBuildNumber( const int value ) {
-	file->WriteInt( BUILD_NUMBER );
+void idSaveGame::WriteHeader() {
+	WriteInt( SAVE_HEADER_ID );
+	WriteInt( SAVE_FORMAT_VERSION );
+	WriteInt( BUILD_NUMBER );
+	WriteString( SAVE_MODULE );
+
+	// script variables are saved as they are in memory
+	WriteInt( sizeof( void * ) );
 }
 
 /***********************************************************************
@@ -797,15 +824,74 @@ idRestoreGame::~idRestoreGame() = default;
 
 /*
 ================
+idRestoreGame::ReadHeader
+
+Returns false with a warning if this build can't read the save.
+================
+*/
+bool idRestoreGame::ReadHeader() {
+	int   id, version, pointerSize, end;
+	idStr module;
+
+	ReadInt( id );
+	if ( id != SAVE_HEADER_ID ) {
+		// a save of before the header
+		buildNumber = id;
+		return true;
+	}
+
+	ReadInt( version );
+	if ( version != SAVE_FORMAT_VERSION ) {
+		gameLocal.Warning( "Save game has format version %d, this game reads "
+						   "version %d",
+			version, SAVE_FORMAT_VERSION );
+		return false;
+	}
+
+	ReadInt( buildNumber );
+
+	ReadString( module );
+	if ( module != SAVE_MODULE ) {
+		gameLocal.Warning( "Save game was made by the game module '%s', this "
+						   "is '%s'",
+			module.c_str(), SAVE_MODULE );
+		return false;
+	}
+
+	ReadInt( pointerSize );
+	if ( pointerSize != sizeof( void * ) ) {
+		gameLocal.Warning( "Save game was made by a %d-bit build, this is a "
+						   "%d-bit one",
+			pointerSize * 8, static_cast<int>( sizeof( void * ) * 8 ) );
+		return false;
+	}
+
+	// look for the end mark before anything is restored
+	const int start = file->Tell();
+
+	file->Seek( file->Length() - sizeof( end ), FS_SEEK_SET );
+	ReadInt( end );
+	file->Seek( start, FS_SEEK_SET );
+
+	if ( end != SAVE_END_ID ) {
+		gameLocal.Warning( "Save game is not complete" );
+		return false;
+	}
+
+	return true;
+}
+
+/*
+================
 void idRestoreGame::CreateObjects
 ================
 */
 void idRestoreGame::CreateObjects() {
-	int         i, num;
+	int         i;
 	idStr       classname;
 	idTypeInfo *type;
 
-	ReadInt( num );
+	const int num = ReadCount();
 
 	// create all the objects
 	objects.SetNum( num + 1 );
@@ -853,13 +939,25 @@ void idRestoreGame::RestoreObjects() {
 /*
 ====================
 void idRestoreGame::DeleteObjects
+
+Deletes what the shutdown of the map doesn't: it takes the entities of the game
+with everything they own, and the scripts all threads.
 ====================
 */
 void idRestoreGame::DeleteObjects() {
-	// Remove the NULL object before deleting
-	objects.RemoveIndex( 0 );
+	for ( int i = 0; i < objects.Num(); i++ ) {
+		idClass *obj = objects[i];
+		if ( !obj || !obj->IsType( idEntity::Type ) ) {
+			continue;
+		}
 
-	objects.DeleteContents( true );
+		auto *ent = static_cast<idEntity *>( obj );
+		if ( gameLocal.entities[ent->entityNumber] != ent ) {
+			delete ent;
+		}
+	}
+
+	objects.Clear();
 }
 
 /*
@@ -872,10 +970,10 @@ void idRestoreGame::Error( const char *fmt, ... ) {
 	char    text[1024];
 
 	va_start( argptr, fmt );
-	vsprintf( text, fmt, argptr );
+	idStr::vsnPrintf( text, sizeof( text ), fmt, argptr );
 	va_end( argptr );
 
-	objects.DeleteContents( true );
+	DeleteObjects();
 
 	gameLocal.Error( "%s", text );
 }
@@ -900,11 +998,42 @@ void idRestoreGame::CallRestore_r( const idTypeInfo *cls, idClass *obj ) {
 
 /*
 ================
+idRestoreGame::CheckRead
+
+Every read passes the number of bytes it got.
+================
+*/
+void idRestoreGame::CheckRead( int got, int expected ) {
+	if ( got != expected ) {
+		Error( "Save game ends too early" );
+	}
+}
+
+/*
+================
+idRestoreGame::ReadCount
+
+Reads the number of things that follow. Each takes at least a byte.
+================
+*/
+int idRestoreGame::ReadCount() {
+	int count;
+
+	ReadInt( count );
+	if ( count < 0 || count > file->Length() - file->Tell() ) {
+		Error( "Save game is damaged: invalid count %d", count );
+	}
+
+	return count;
+}
+
+/*
+================
 idRestoreGame::Read
 ================
 */
 void idRestoreGame::Read( void *buffer, int len ) {
-	file->Read( buffer, len );
+	CheckRead( file->Read( buffer, len ), len );
 }
 
 /*
@@ -913,7 +1042,7 @@ idRestoreGame::ReadInt
 ================
 */
 void idRestoreGame::ReadInt( int &value ) {
-	file->ReadInt( value );
+	CheckRead( file->ReadInt( value ), sizeof( value ) );
 }
 
 /*
@@ -922,7 +1051,10 @@ idRestoreGame::ReadJoint
 ================
 */
 void idRestoreGame::ReadJoint( jointHandle_t &value ) {
-	file->ReadInt( (int &)value );
+	int joint;
+
+	ReadInt( joint );
+	value = static_cast<jointHandle_t>( joint );
 }
 
 /*
@@ -931,7 +1063,7 @@ idRestoreGame::ReadShort
 ================
 */
 void idRestoreGame::ReadShort( short &value ) {
-	file->ReadShort( value );
+	CheckRead( file->ReadShort( value ), sizeof( value ) );
 }
 
 /*
@@ -940,7 +1072,7 @@ idRestoreGame::ReadByte
 ================
 */
 void idRestoreGame::ReadByte( byte &value ) {
-	file->Read( &value, sizeof( value ) );
+	Read( &value, sizeof( value ) );
 }
 
 /*
@@ -949,7 +1081,7 @@ idRestoreGame::ReadSignedChar
 ================
 */
 void idRestoreGame::ReadSignedChar( signed char &value ) {
-	file->Read( &value, sizeof( value ) );
+	Read( &value, sizeof( value ) );
 }
 
 /*
@@ -958,7 +1090,7 @@ idRestoreGame::ReadFloat
 ================
 */
 void idRestoreGame::ReadFloat( float &value ) {
-	file->ReadFloat( value );
+	CheckRead( file->ReadFloat( value ), sizeof( value ) );
 }
 
 /*
@@ -967,7 +1099,8 @@ idRestoreGame::ReadBool
 ================
 */
 void idRestoreGame::ReadBool( bool &value ) {
-	file->ReadBool( value );
+	// a bool takes a byte in the file
+	CheckRead( file->ReadBool( value ), 1 );
 }
 
 /*
@@ -976,15 +1109,10 @@ idRestoreGame::ReadString
 ================
 */
 void idRestoreGame::ReadString( idStr &string ) {
-	int len;
-
-	ReadInt( len );
-	if ( len < 0 ) {
-		Error( "idRestoreGame::ReadString: invalid length" );
-	}
+	const int len = ReadCount();
 
 	string.Fill( ' ', len );
-	file->Read( &string[0], len );
+	Read( &string[0], len );
 }
 
 /*
@@ -993,7 +1121,7 @@ idRestoreGame::ReadVec2
 ================
 */
 void idRestoreGame::ReadVec2( idVec2 &vec ) {
-	file->ReadVec2( vec );
+	CheckRead( file->ReadVec2( vec ), sizeof( vec ) );
 }
 
 /*
@@ -1002,7 +1130,7 @@ idRestoreGame::ReadVec3
 ================
 */
 void idRestoreGame::ReadVec3( idVec3 &vec ) {
-	file->ReadVec3( vec );
+	CheckRead( file->ReadVec3( vec ), sizeof( vec ) );
 }
 
 /*
@@ -1011,7 +1139,7 @@ idRestoreGame::ReadVec4
 ================
 */
 void idRestoreGame::ReadVec4( idVec4 &vec ) {
-	file->ReadVec4( vec );
+	CheckRead( file->ReadVec4( vec ), sizeof( vec ) );
 }
 
 /*
@@ -1020,7 +1148,7 @@ idRestoreGame::ReadVec6
 ================
 */
 void idRestoreGame::ReadVec6( idVec6 &vec ) {
-	file->ReadVec6( vec );
+	CheckRead( file->ReadVec6( vec ), sizeof( vec ) );
 }
 
 /*
@@ -1029,7 +1157,7 @@ idRestoreGame::ReadBounds
 ================
 */
 void idRestoreGame::ReadBounds( idBounds &bounds ) {
-	file->Read( &bounds, sizeof( bounds ) );
+	Read( &bounds, sizeof( bounds ) );
 	LittleRevBytes(
 		&bounds, sizeof( float ), sizeof( bounds ) / sizeof( float ) );
 }
@@ -1040,11 +1168,12 @@ idRestoreGame::ReadWinding
 ================
 */
 void idRestoreGame::ReadWinding( idWinding &w ) {
-	int i, num;
-	file->ReadInt( num );
+	int i;
+
+	const int num = ReadCount();
 	w.SetNumPoints( num );
 	for ( i = 0; i < num; i++ ) {
-		file->Read( &w[i], sizeof( idVec5 ) );
+		Read( &w[i], sizeof( idVec5 ) );
 		LittleRevBytes(
 			&w[i], sizeof( float ), sizeof( idVec5 ) / sizeof( float ) );
 	}
@@ -1056,7 +1185,7 @@ idRestoreGame::ReadMat3
 ================
 */
 void idRestoreGame::ReadMat3( idMat3 &mat ) {
-	file->ReadMat3( mat );
+	CheckRead( file->ReadMat3( mat ), sizeof( mat ) );
 }
 
 /*
@@ -1065,7 +1194,7 @@ idRestoreGame::ReadAngles
 ================
 */
 void idRestoreGame::ReadAngles( idAngles &angles ) {
-	file->Read( &angles, sizeof( angles ) );
+	Read( &angles, sizeof( angles ) );
 	LittleRevBytes(
 		&angles, sizeof( float ), sizeof( idAngles ) / sizeof( float ) );
 }
@@ -1108,14 +1237,15 @@ void idRestoreGame::ReadDict( idDict *dict ) {
 	ReadInt( num );
 
 	if ( num < 0 ) {
-		dict = nullptr;
-	} else {
-		dict->Clear();
-		for ( i = 0; i < num; i++ ) {
-			ReadString( key );
-			ReadString( value );
-			dict->Set( key, value );
-		}
+		// there was no dictionary to save
+		return;
+	}
+
+	dict->Clear();
+	for ( i = 0; i < num; i++ ) {
+		ReadString( key );
+		ReadString( value );
+		dict->Set( key, value );
 	}
 }
 
@@ -1450,7 +1580,11 @@ idRestoreGame::ReadContactInfo
 ===================
 */
 void idRestoreGame::ReadContactInfo( contactInfo_t &contactInfo ) {
-	ReadInt( (int &)contactInfo.type );
+	int type;
+
+	ReadInt( type );
+	contactInfo.type = static_cast<contactType_t>( type );
+
 	ReadVec3( contactInfo.point );
 	ReadVec3( contactInfo.normal );
 	ReadFloat( contactInfo.dist );
@@ -1480,9 +1614,10 @@ void idRestoreGame::ReadTrace( trace_t &trace ) {
  ===================
  */
 void idRestoreGame::ReadTraceModel( idTraceModel &trace ) {
-	int j, k;
+	int j, k, type;
 
-	ReadInt( (int &)trace.type );
+	ReadInt( type );
+	trace.type = static_cast<traceModel_t>( type );
 	ReadInt( trace.numVerts );
 	for ( j = 0; j < MAX_TRACEMODEL_VERTS; j++ ) {
 		ReadVec3( trace.verts[j] );
@@ -1508,7 +1643,7 @@ void idRestoreGame::ReadTraceModel( idTraceModel &trace ) {
 	ReadBool( trace.isConvex );
 	// padding win32 native structs
 	char tmp[3];
-	file->Read( tmp, 3 );
+	Read( tmp, sizeof( tmp ) );
 }
 
 /*
@@ -1536,15 +1671,6 @@ idRestoreGame::ReadSoundCommands
 void idRestoreGame::ReadSoundCommands() {
 	gameSoundWorld->StopAllSounds();
 	gameSoundWorld->ReadFromSaveGame( file );
-}
-
-/*
-=====================
-idRestoreGame::ReadBuildNumber
-=====================
-*/
-void idRestoreGame::ReadBuildNumber() {
-	file->ReadInt( buildNumber );
 }
 
 /*

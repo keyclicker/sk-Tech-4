@@ -221,3 +221,14 @@ than the index did; simplified conditions, as `!( a < b )` is not `a >= b`
 for a NaN; checks against magic numbers, pointer arithmetic and unions, as
 an engine is made of those; only the changed files in CI, as a header
 breaks files that did not change.
+
+## 30. The game's part of a save has a header and an end
+
+The save says which format, build, game module and pointer size it is of,
+and ends with a mark. If one is wrong the game says so and starts the level
+over, as the original does for other scripts, before it has touched
+anything. Saves from before the header still load. Newer changes that break
+old saves raise `SAVE_FORMAT_VERSION` in `game/gamesys/SaveGame.cpp`.
+Passed over: raising the session's `SAVEGAME_VERSION`, which would refuse
+every older save; a format without pointer sizes, as script variables are
+saved as raw memory.

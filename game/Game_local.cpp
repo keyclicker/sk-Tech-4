@@ -508,7 +508,7 @@ void idGameLocal::SaveGame( idFile *f ) {
 		f->ForceFlush();
 	}
 
-	savegame.WriteBuildNumber( BUILD_NUMBER );
+	savegame.WriteHeader();
 
 	// go through all entities and threads and add them to the object list
 	for ( i = 0; i < MAX_GENTITIES; i++ ) {
@@ -1396,7 +1396,9 @@ bool idGameLocal::InitFromSaveGame( const char *mapName,
 
 	idRestoreGame savegame( saveGameFile );
 
-	savegame.ReadBuildNumber();
+	if ( !savegame.ReadHeader() ) {
+		return false;
+	}
 
 	// Create the list of all objects in the game
 	savegame.CreateObjects();
@@ -1446,12 +1448,13 @@ bool idGameLocal::InitFromSaveGame( const char *mapName,
 
 	for ( i = 0; i < MAX_GENTITIES; i++ ) {
 		savegame.ReadObject( reinterpret_cast<idClass *&>( entities[i] ) );
-		savegame.ReadInt( spawnIds[i] );
 
 		// restore the entityNumber
 		if ( entities[i] != nullptr ) {
 			entities[i]->entityNumber = i;
 		}
+
+		savegame.ReadInt( spawnIds[i] );
 	}
 
 	savegame.ReadInt( firstFreeIndex );
