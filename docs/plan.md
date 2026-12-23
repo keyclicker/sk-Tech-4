@@ -22,8 +22,8 @@ Done when all of these hold:
 
 Cleanup and build
 
-- [ ] 1.1 Flatten `neo/`, remove legacy platforms, IDE projects, Maya,
-      MFC editors, bundled curl and OpenAL
+- [x] 1.1 Flatten `neo/`, remove legacy platforms, IDE projects, Maya,
+      MFC editors, bundled curl and OpenAL (#2)
 - [ ] 1.2 CMake, 64-bit clean, dedicated server boots on the demo data
 - [ ] 1.3 CI: build and test on every PR
 
