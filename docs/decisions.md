@@ -248,3 +248,16 @@ dispatch by processor. Its file alone is built with `-O3`, and for wasm with
 `-msimd128`, which every browser with WebGPU has. Results stay the same to
 the bit: no `-ffast-math`, sums keep their order.
 Passed over: intrinsics, a second version to keep equal to this one.
+
+## 33. The system's allocator, not id's
+
+`Mem_Alloc()` is `malloc()` with counters. id's heap, the string pool and
+the block allocators for triangles, sounds and events are gone: loading two
+of the demo maps takes 10 and 13% less time without them, a timed demo
+and the web build show no difference beyond the noise, and the heap of the
+web build is a sixth smaller. The system's allocator is safe to use from
+any thread, and AddressSanitizer sees every block, vertices included.
+Strings can outlive `idLib::ShutDown()`.
+`idBlockAlloc` stays for small objects of one type.
+Passed over: another allocator from outside, as nothing measured asks for
+one.

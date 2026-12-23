@@ -201,7 +201,7 @@ static idEvent EventPool[MAX_EVENTS];
 
 bool idEvent::initialized = false;
 
-idDynamicBlockAlloc<byte, 16 * 1024, 256> idEvent::eventDataAllocator;
+idDynamicAlloc<byte> idEvent::eventDataAllocator;
 
 /*
 ================
@@ -623,8 +623,6 @@ void idEvent::Init() {
 
 	ClearEventList();
 
-	eventDataAllocator.Init();
-
 	gameLocal.Printf(
 		"...%i event definitions\n", idEventDef::NumEventCommands() );
 
@@ -646,8 +644,6 @@ void idEvent::Shutdown() {
 	}
 
 	ClearEventList();
-
-	eventDataAllocator.Shutdown();
 
 	// say it is now shutdown
 	initialized = false;

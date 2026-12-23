@@ -227,7 +227,7 @@ private:
 
 	idLinkList<idEvent> eventNode;
 
-	static idDynamicBlockAlloc<byte, 16 * 1024, 256> eventDataAllocator;
+	static idDynamicAlloc<byte> eventDataAllocator;
 
 	static void CheckArgs(
 		const idEventDef *evdef, std::span<const idEventArg> args );

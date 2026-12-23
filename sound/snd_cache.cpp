@@ -35,7 +35,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "snd_local.h"
 
-static idDynamicBlockAlloc<byte, 1 << 20, 1 << 10> soundCacheAllocator;
+static idDynamicAlloc<byte> soundCacheAllocator;
 
 /*
 ===================
@@ -43,8 +43,6 @@ idSoundCache::idSoundCache()
 ===================
 */
 idSoundCache::idSoundCache() {
-	soundCacheAllocator.Init();
-	soundCacheAllocator.SetLockMemory( true );
 	listCache.AssureSize( 1024, nullptr );
 	listCache.SetGranularity( 256 );
 	insideLevelLoad = false;
@@ -57,7 +55,6 @@ idSoundCache::~idSoundCache()
 */
 idSoundCache::~idSoundCache() {
 	listCache.DeleteContents( true );
-	soundCacheAllocator.Shutdown();
 }
 
 /*
@@ -169,8 +166,6 @@ void idSoundCache::BeginLevelLoad() {
 
 		sample->levelLoadReferenced = false;
 	}
-
-	soundCacheAllocator.FreeEmptyBaseBlocks();
 }
 
 /*
@@ -205,8 +200,6 @@ void idSoundCache::EndLevelLoad() {
 			useCount += sample->objectMemSize;
 		}
 	}
-
-	soundCacheAllocator.FreeEmptyBaseBlocks();
 
 	common->Printf( "%5ik referenced\n", useCount / 1024 );
 	common->Printf( "%5ik purged\n", purgeCount / 1024 );

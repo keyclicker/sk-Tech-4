@@ -62,8 +62,3 @@ if( EMSCRIPTEN )
 endif()
 set_source_files_properties( math/Simd.cpp PROPERTIES
 	COMPILE_OPTIONS "${simdOptions}" )
-
-# the sanitizers can't see into id's own heap
-if( SKTECH4_SANITIZE )
-	target_compile_definitions( idlib PRIVATE USE_LIBC_MALLOC )
-endif()
