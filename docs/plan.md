@@ -31,7 +31,7 @@ Cleanup and build
 
 Native reference (the baseline everything is compared with)
 
-- [ ] 1.4 SDL3 platform layer: window, GL context, input, audio
+- [x] 1.4 SDL3 platform layer: window, GL context, input, audio (#8)
 - [ ] 1.5 OpenGL renderer runs the demo. ARB2 path only
 - [ ] 1.6 Regression harness: fixed camera, fixed time, screenshot,
       image diff

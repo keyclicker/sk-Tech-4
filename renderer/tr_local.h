@@ -796,7 +796,6 @@ public:
 	class idGuiModel *		guiModel;
 	class idGuiModel *		demoGuiModel;
 
-	unsigned short			gammaTable[256];	// brightness / gamma modify this
 };
 
 extern backEndState_t		backEnd;
@@ -1040,8 +1039,6 @@ void R_InitOpenGL( void );
 
 void R_DoneFreeType( void );
 
-void R_SetColorMappings( void );
-
 void R_ScreenShot_f( const idCmdArgs &args );
 void R_StencilShot( void );
 
@@ -1066,6 +1063,8 @@ typedef struct {
 } glimpParms_t;
 
 bool		GLimp_Init( glimpParms_t parms );
+// Opens the window and sets glConfig.vidWidth and vidHeight to its size in
+// pixels, which may differ from the parms. 0 x 0 leaves it to the platform.
 // If the desired mode can't be set satisfactorily, false will be returned.
 // The renderer will then reset the glimpParms to "safe mode" of 640x480
 // fullscreen and try again.  If that also fails, the error will be fatal.
@@ -1074,21 +1073,12 @@ bool		GLimp_SetScreenParms( glimpParms_t parms );
 // will set up gl up with the new parms
 
 void		GLimp_Shutdown( void );
-// Destroys the rendering context, closes the window, resets the resolution,
-// and resets the gamma ramps.
+// Destroys the rendering context, closes the window and resets the resolution.
 
 void		GLimp_SwapBuffers( void );
 // Calls the system specific swapbuffers routine, and may also perform
 // other system specific cvar checks that happen every frame.
 // This will not be called if 'r_drawBuffer GL_FRONT'
-
-void		GLimp_SetGamma( unsigned short red[256], 
-						    unsigned short green[256],
-							unsigned short blue[256] );
-// Sets the hardware gamma ramps for gamma and brightness adjustment.
-// These are now taken as 16 bit values, so we can take full advantage
-// of dacs with >8 bits of precision
-
 
 bool		GLimp_SpawnRenderThread( void (*function)( void ) );
 // Returns false if the system only has a single processor
@@ -1285,6 +1275,7 @@ DRAW_*
 */
 
 void	R_ARB2_Init( void );
+void	RB_ARB2_CorrectGamma( void );
 void	RB_ARB2_DrawInteractions( void );
 void	R_ReloadARBPrograms_f( const idCmdArgs &args );
 int		R_FindARBProgram( GLenum target, const char *program );
@@ -1304,6 +1295,7 @@ typedef enum {
 	FPROG_AMBIENT,
 	VPROG_GLASSWARP,
 	FPROG_GLASSWARP,
+	FPROG_GAMMA,
 	PROG_USER
 } program_t;
 

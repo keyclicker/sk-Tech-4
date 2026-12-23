@@ -2672,6 +2672,16 @@ void idGameLocal::CalcFov( float base_fov, float &fov_x, float &fov_y ) const {
 		ratio_x = 16.0f;
 		ratio_y = 10.0f;
 		break;
+
+	case -1 :
+		// the window's
+		ratio_x = renderSystem->GetScreenWidth();
+		ratio_y = renderSystem->GetScreenHeight();
+		if ( ratio_x * 3.0f == ratio_y * 4.0f ) {
+			fov_x = base_fov;
+			return;
+		}
+		break;
 	}
 
 	y = ratio_y / tan( fov_y / 360.0f * idMath::PI );

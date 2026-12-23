@@ -13,6 +13,8 @@ set( SKTECH4_STATIC_GAME "" CACHE STRING
 	"Game to link into the executables instead of loading it: base or d3xp" )
 set_property( CACHE SKTECH4_STATIC_GAME PROPERTY STRINGS "" base d3xp )
 
+option( SKTECH4_CLIENT "Build sktech4, the client with a window" ON )
+
 set( SKTECH4_SANITIZE "" CACHE STRING
 	"Sanitizers to build with, for example address,undefined" )
 

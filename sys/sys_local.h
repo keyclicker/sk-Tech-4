@@ -75,4 +75,22 @@ public:
 	virtual void			StartProcess( const char *exeName, bool quit );
 };
 
+/*
+==============================================================
+
+	Input events, sys_events.cpp
+
+==============================================================
+*/
+
+// implemented by the platform layer: adds what happened since the last call
+void			Sys_PumpInput( void );
+
+// for the console, menus and binds
+void			Sys_QueEvent( sysEventType_t type, int value, int value2, int ptrLength, void *ptr );
+
+// for the player's usercmd
+void			Sys_AddKeyboardPoll( int key, bool state );
+void			Sys_AddMousePoll( int action, int value );
+
 #endif /* !__SYS_LOCAL__ */

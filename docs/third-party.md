@@ -78,6 +78,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
+## SDL3
+
+Window, input and audio. Not in the tree: CMake downloads it from
+[libsdl-org/SDL](https://github.com/libsdl-org/SDL) and links it
+statically. Zlib licence.
+
 ## Base64 implementation
 
 ```

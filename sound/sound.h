@@ -290,20 +290,12 @@ public:
 	// shutdown routine
 	virtual	void			Shutdown( void ) = 0;
 
-	// call ClearBuffer if there is a chance that the AsyncUpdate won't get called
-	// for 20+ msec, which would cause a stuttering repeat of the current
-	// buffer contents
-	virtual void			ClearBuffer( void ) = 0;
-
 	// sound is attached to the window, and must be recreated when the window is changed
 	virtual bool			InitHW( void ) = 0;
 	virtual bool			ShutdownHW( void ) = 0;
 
-	// asyn loop, called at 60Hz
+	// async loop, called at 60Hz: mixes the next block when it is due
 	virtual int				AsyncUpdate( int time ) = 0;
-
-	// async loop, when the sound driver uses a write strategy
-	virtual int				AsyncUpdateWrite( int time ) = 0;
 
 	// it is a good idea to mute everything when starting a new level,
 	// because sounds may be started before a valid listener origin
@@ -334,9 +326,6 @@ public:
 	// We might want to defer the loading of new sounds to this point,
 	// as we do with images, to avoid having a union in memory at one time.
 	virtual	void			EndLevelLoad( const char *mapString ) = 0;
-
-	// direct mixing for OSes that support it
-	virtual int				AsyncMix( int soundTime, float *mixBuffer ) = 0;
 
 	// prints memory info
 	virtual void			PrintMemInfo( MemInfo_t *mi ) = 0;
