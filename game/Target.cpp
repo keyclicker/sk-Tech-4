@@ -650,7 +650,11 @@ idTarget_GiveEmail::Event_Activate
 ================
 */
 void idTarget_GiveEmail::Event_Activate( idEntity *activator ) {
-	idPlayer        *player = gameLocal.GetLocalPlayer();
+	idPlayer *player = gameLocal.GetLocalPlayer();
+	if ( player == nullptr ) {
+		return;
+	}
+
 	const idDeclPDA *pda = player->GetPDA();
 	if ( pda ) {
 		player->GiveEmail( spawnArgs.GetString( "email" ) );
@@ -890,6 +894,10 @@ idTarget_SetInfluence::Event_Flash
 */
 void idTarget_SetInfluence::Event_Flash( float flash, int out ) {
 	idPlayer *player = gameLocal.GetLocalPlayer();
+	if ( player == nullptr ) {
+		return;
+	}
+
 	player->playerView.Fade( idVec4( 1, 1, 1, 1 ), flash );
 	const idSoundShader *shader = nullptr;
 	if ( !out && flashInSound.Length() ) {
@@ -912,8 +920,11 @@ idTarget_SetInfluence::Event_ClearFlash
 */
 void idTarget_SetInfluence::Event_ClearFlash( float flash ) {
 	idPlayer *player = gameLocal.GetLocalPlayer();
-	player->playerView.Fade( vec4_zero, flash );
+	if ( player ) {
+		player->playerView.Fade( vec4_zero, flash );
+	}
 }
+
 /*
 ================
 idTarget_SetInfluence::Event_GatherEntities
@@ -1007,6 +1018,9 @@ void idTarget_SetInfluence::Event_Activate( idEntity *activator ) {
 	idPlayer       *player;
 
 	player = gameLocal.GetLocalPlayer();
+	if ( player == nullptr ) {
+		return;
+	}
 
 	if ( spawnArgs.GetBool( "triggerActivate" ) ) {
 		if ( restoreOnTrigger ) {
@@ -1167,6 +1181,10 @@ idTarget_SetInfluence::Think
 void idTarget_SetInfluence::Think() {
 	if ( thinkFlags & TH_THINK ) {
 		idPlayer *player = gameLocal.GetLocalPlayer();
+		if ( player == nullptr ) {
+			return;
+		}
+
 		player->SetInfluenceFov( fovSetting.GetCurrentValue( gameLocal.time ) );
 		if ( fovSetting.IsDone( gameLocal.time ) ) {
 			if ( !spawnArgs.GetBool( "leaveFOV" ) ) {
@@ -1263,9 +1281,12 @@ void idTarget_SetInfluence::Event_RestoreInfluence() {
 	}
 
 	idPlayer *player = gameLocal.GetLocalPlayer();
-	player->SetInfluenceLevel( 0 );
-	player->SetInfluenceView( nullptr, nullptr, 0.0f, nullptr );
-	player->SetInfluenceFov( 0 );
+	if ( player ) {
+		player->SetInfluenceLevel( 0 );
+		player->SetInfluenceView( nullptr, nullptr, 0.0f, nullptr );
+		player->SetInfluenceFov( 0 );
+	}
+
 	gameLocal.SetGlobalMaterial( nullptr );
 	float fadeTime = spawnArgs.GetFloat( "fadeWorldSounds" );
 	if ( fadeTime ) {
@@ -1396,6 +1417,10 @@ idTarget_SetFov::Think
 void idTarget_SetFov::Think() {
 	if ( thinkFlags & TH_THINK ) {
 		idPlayer *player = gameLocal.GetLocalPlayer();
+		if ( player == nullptr ) {
+			return;
+		}
+
 		player->SetInfluenceFov( fovSetting.GetCurrentValue( gameLocal.time ) );
 		if ( fovSetting.IsDone( gameLocal.time ) ) {
 			player->SetInfluenceFov( 0.0f );

@@ -3627,8 +3627,10 @@ bool idEntity::HandleGuiCommands( idEntity *entityGui, const char *cmds ) {
 #ifdef _D3XP
 
 			if ( !token.Icmp( "martianbuddycomplete" ) ) {
-				gameLocal.GetLocalPlayer()->GiveEmail(
-					"MartianBuddyGameComplete" );
+				idPlayer *player = gameLocal.GetLocalPlayer();
+				if ( player ) {
+					player->GiveEmail( "MartianBuddyGameComplete" );
+				}
 				continue;
 			}
 

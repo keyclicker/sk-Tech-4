@@ -237,7 +237,7 @@ idPlayerStart::Event_TeleportPlayer
 void idPlayerStart::Event_TeleportPlayer( idEntity *activator ) {
 	idPlayer *player;
 
-	if ( activator->IsType( idPlayer::Type ) ) {
+	if ( activator && activator->IsType( idPlayer::Type ) ) {
 		player = static_cast<idPlayer *>( activator );
 	} else {
 		player = gameLocal.GetLocalPlayer();
@@ -2023,10 +2023,11 @@ idTextEntity::Think
 */
 void idTextEntity::Think() {
 	if ( thinkFlags & TH_THINK ) {
+		const idPlayer *player = gameLocal.GetLocalPlayer();
 		gameRenderWorld->DrawText( text, GetPhysics()->GetOrigin(), 0.25,
 			colorWhite,
-			playerOriented ? gameLocal.GetLocalPlayer()->viewAngles.ToMat3()
-						   : GetPhysics()->GetAxis().Transpose(),
+			playerOriented && player ? player->viewAngles.ToMat3()
+									 : GetPhysics()->GetAxis().Transpose(),
 			1 );
 		for ( int i = 0; i < targets.Num(); i++ ) {
 			if ( targets[i].GetEntity() ) {
@@ -2736,10 +2737,15 @@ void idEarthQuake::Think() {
 			}
 			return;
 		}
-		float shakeVolume = gameSoundWorld->CurrentShakeAmplitudeForPosition(
-			gameLocal.time, gameLocal.GetLocalPlayer()->firstPersonViewOrigin );
-		gameLocal.RadiusPush( GetPhysics()->GetOrigin(), 256,
-			1500 * shakeVolume, this, this, 1.0f, true );
+
+		const idPlayer *player = gameLocal.GetLocalPlayer();
+		if ( player ) {
+			float shakeVolume =
+				gameSoundWorld->CurrentShakeAmplitudeForPosition(
+					gameLocal.time, player->firstPersonViewOrigin );
+			gameLocal.RadiusPush( GetPhysics()->GetOrigin(), 256,
+				1500 * shakeVolume, this, this, 1.0f, true );
+		}
 	}
 	BecomeInactive( TH_UPDATEVISUALS );
 }
@@ -3003,13 +3009,17 @@ void idFuncRadioChatter::Event_Activate( idEntity *activator ) {
 	const idSoundShader *shader;
 	int                  length;
 
-	if ( activator->IsType( idPlayer::Type ) ) {
+	if ( activator && activator->IsType( idPlayer::Type ) ) {
 		player = static_cast<idPlayer *>( activator );
 	} else {
 		player = gameLocal.GetLocalPlayer();
 	}
 
-	player->hud->HandleNamedEvent( "radioChatterUp" );
+	if ( player == nullptr ) {
+		return;
+	}
+
+	player->HudEvent( "radioChatterUp" );
 
 	sound = spawnArgs.GetString( "snd_radiochatter", "" );
 	if ( sound && *sound ) {
@@ -3029,10 +3039,13 @@ idFuncRadioChatter::Event_ResetRadioHud
 ================
 */
 void idFuncRadioChatter::Event_ResetRadioHud( idEntity *activator ) {
-	idPlayer *player = ( activator->IsType( idPlayer::Type ) )
+	idPlayer *player = activator && activator->IsType( idPlayer::Type )
 		? static_cast<idPlayer *>( activator )
 		: gameLocal.GetLocalPlayer();
-	player->hud->HandleNamedEvent( "radioChatterDown" );
+
+	if ( player ) {
+		player->HudEvent( "radioChatterDown" );
+	}
 	ActivateTargets( activator );
 }
 
@@ -3655,7 +3668,7 @@ idFuncMountedObject::Event_Activate
 ================
 */
 void idFuncMountedObject::Event_Activate( idEntity *activator ) {
-	if ( !isMounted && activator->IsType( idPlayer::Type ) ) {
+	if ( !isMounted && activator && activator->IsType( idPlayer::Type ) ) {
 		idPlayer *client = (idPlayer *)activator;
 
 		mountedPlayer = client;
