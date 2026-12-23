@@ -40,22 +40,22 @@ class idChoiceWindow : public idWindow {
 public:
 	idChoiceWindow( idUserInterfaceLocal *gui );
 	idChoiceWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
-	virtual ~idChoiceWindow();
+	~idChoiceWindow() override;
 
-	virtual const char *HandleEvent(
-		const sysEvent_t *event, bool *updateVisuals );
-	virtual void PostParse();
-	virtual void Draw( int time, float x, float y );
-	virtual void Activate( bool activate, idStr &act );
-	virtual size_t Allocated() { return idWindow::Allocated(); };
+	const char *HandleEvent(
+		const sysEvent_t *event, bool *updateVisuals ) override;
+	void PostParse() override;
+	void Draw( int time, float x, float y ) override;
+	void Activate( bool activate, idStr &act ) override;
+	size_t Allocated() override { return idWindow::Allocated(); };
 
-	virtual idWinVar *GetWinVarByName(
-		const char *_name, bool winLookup = false, drawWin_t **owner = NULL );
+	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
+		drawWin_t **owner = nullptr ) override;
 
-	void RunNamedEvent( const char *eventName );
+	void RunNamedEvent( const char *eventName ) override;
 
 private:
-	virtual bool ParseInternalVar( const char *name, idParser *src );
+	bool ParseInternalVar( const char *name, idParser *src ) override;
 	void CommonInit();
 	void UpdateChoice();
 	void ValidateChoice();

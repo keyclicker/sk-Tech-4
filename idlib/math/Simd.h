@@ -95,7 +95,7 @@ enum speakerLabel {
 class idSIMDProcessor {
 public:
 	idSIMDProcessor() { cpuid = CPUID_NONE; }
-	virtual ~idSIMDProcessor() {};
+	virtual ~idSIMDProcessor() = default;
 
 	cpuid_t cpuid;
 

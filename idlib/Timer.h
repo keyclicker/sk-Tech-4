@@ -96,7 +96,7 @@ ID_INLINE idTimer::idTimer( double _clockTicks ) {
 idTimer::~idTimer
 =================
 */
-ID_INLINE idTimer::~idTimer() {}
+ID_INLINE idTimer::~idTimer() = default;
 
 /*
 =================

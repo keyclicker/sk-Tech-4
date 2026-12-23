@@ -68,7 +68,7 @@ int idWaveFile::OpenOGG( const char *strFileName, waveformatex_t *pwfx ) {
 	oggData = (byte *)Mem_Alloc( fileSize );
 	mhmmio->Read( oggData, fileSize );
 
-	ogg = stb_vorbis_open_memory( oggData, fileSize, &error, NULL );
+	ogg = stb_vorbis_open_memory( oggData, fileSize, &error, nullptr );
 	if ( !ogg ) {
 		common->Warning( "'%s': stb_vorbis error %d", strFileName, error );
 		CloseOGG();
@@ -130,7 +130,7 @@ int idWaveFile::ReadOGG( byte *pBuffer, int dwSizeToRead, int *pdwSizeRead ) {
 
 	dwSizeToRead = (byte *)bufferPtr - pBuffer;
 
-	if ( pdwSizeRead != NULL ) {
+	if ( pdwSizeRead != nullptr ) {
 		*pdwSizeRead = dwSizeToRead;
 	}
 
@@ -143,18 +143,18 @@ idWaveFile::CloseOGG
 ====================
 */
 int idWaveFile::CloseOGG() {
-	if ( oggData == NULL ) {
+	if ( oggData == nullptr ) {
 		return -1;
 	}
 
 	stb_vorbis_close( ogg );
-	ogg = NULL;
+	ogg = nullptr;
 
 	Mem_Free( oggData );
-	oggData = NULL;
+	oggData = nullptr;
 
 	fileSystem->CloseFile( mhmmio );
-	mhmmio = NULL;
+	mhmmio = nullptr;
 
 	return 0;
 }
@@ -169,11 +169,11 @@ int idWaveFile::CloseOGG() {
 
 class idSampleDecoderLocal : public idSampleDecoder {
 public:
-	virtual void Decode( idSoundSample *sample, int sampleOffset44k,
-		int sampleCount44k, float *dest );
-	virtual void ClearDecoder();
-	virtual idSoundSample *GetSample() const;
-	virtual int GetLastDecodeTime() const;
+	void Decode( idSoundSample *sample, int sampleOffset44k, int sampleCount44k,
+		float *dest ) override;
+	void ClearDecoder() override;
+	idSoundSample *GetSample() const override;
+	int GetLastDecodeTime() const override;
 
 	void Clear();
 	int DecodePCM( idSoundSample *sample, int sampleOffset44k,
@@ -233,10 +233,10 @@ idSampleDecoderLocal::Clear
 void idSampleDecoderLocal::Clear() {
 	failed = false;
 	lastFormat = WAVE_FORMAT_TAG_PCM;
-	lastSample = NULL;
+	lastSample = nullptr;
 	lastSampleOffset = 0;
 	lastDecodeTime = 0;
-	ogg = NULL;
+	ogg = nullptr;
 }
 
 /*
@@ -346,7 +346,7 @@ int idSampleDecoderLocal::DecodePCM( idSoundSample *sample, int sampleOffset44k,
 	int sampleOffset = sampleOffset44k >> shift;
 	int sampleCount = sampleCount44k >> shift;
 
-	if ( sample->nonCacheData == NULL ) {
+	if ( sample->nonCacheData == nullptr ) {
 		// this should never happen ( note: I've seen that happen with the main
 		// thread down in idGameLocal::MapClear clearing entities - TTimo )
 		assert( false );
@@ -388,8 +388,8 @@ int idSampleDecoderLocal::DecodeOGG( idSoundSample *sample, int sampleOffset44k,
 	int sampleCount = sampleCount44k >> shift;
 
 	// open OGG file if not yet opened
-	if ( lastSample == NULL ) {
-		if ( sample->nonCacheData == NULL ) {
+	if ( lastSample == nullptr ) {
+		if ( sample->nonCacheData == nullptr ) {
 			// this should never happen
 			assert( false );
 			failed = true;
@@ -397,8 +397,8 @@ int idSampleDecoderLocal::DecodeOGG( idSoundSample *sample, int sampleOffset44k,
 		}
 		int error;
 		ogg = stb_vorbis_open_memory(
-			sample->nonCacheData, sample->objectMemSize, &error, NULL );
-		if ( ogg == NULL ) {
+			sample->nonCacheData, sample->objectMemSize, &error, nullptr );
+		if ( ogg == nullptr ) {
 			failed = true;
 			return 0;
 		}

@@ -95,7 +95,7 @@ srfTriangles_t *R_CreateVertexProgramTurboShadowVolume(
 
 	if ( !numShadowingFaces ) {
 		// no faces are inside the light frustum and still facing the right way
-		return NULL;
+		return nullptr;
 	}
 
 	// shadowVerts will be NULL on these surfaces, so the shadowVerts will be
@@ -228,7 +228,7 @@ srfTriangles_t *R_CreateTurboShadowVolume( const idRenderEntityLocal *ent,
 
 	if ( !numShadowingFaces ) {
 		// no faces are inside the light frustum and still facing the right way
-		return NULL;
+		return nullptr;
 	}
 
 	newTri = R_AllocStaticTriSurf();

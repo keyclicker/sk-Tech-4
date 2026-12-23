@@ -52,7 +52,7 @@ public:
 	CLASS_PROTOTYPE( idForce );
 
 	idForce();
-	virtual ~idForce();
+	~idForce() override;
 	static void DeletePhysics( const idPhysics *phys );
 	static void ClearForceList();
 

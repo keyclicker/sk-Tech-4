@@ -204,7 +204,7 @@ static void BeginTool(
 	frame.state.depthTest = depthTest;
 	frame.state.cull = cull;
 
-	backEnd.currentSpace = NULL;
+	backEnd.currentSpace = nullptr;
 }
 
 /*
@@ -342,7 +342,7 @@ static void FillView( const idVec4 &color, int stateBits, stencilMode_t stencil,
 
 	frame.SetScissor( viewport.x1, viewport.y1, viewport.x2 + 1 - viewport.x1,
 		viewport.y2 + 1 - viewport.y1 );
-	frame.SetVertexes( vertexLayout_t::NONE, NULL );
+	frame.SetVertexes( vertexLayout_t::NONE, nullptr );
 	frame.SetUniforms( color );
 	frame.Draw( BuiltinShader( builtin_t::FILL ), 3 );
 }
@@ -1317,7 +1317,7 @@ static void TestImage() {
 			1000 * ( backEnd.viewDef->floatTime - tr.testVideoStartTime ) ) );
 
 		if ( !cin.image ) {
-			tr.testImage = NULL;
+			tr.testImage = nullptr;
 			return;
 		}
 		image->UploadScratch( cin.image, cin.imageWidth, cin.imageHeight );

@@ -86,21 +86,21 @@ const char *idMultiplayerGame::MPGuis[] = {
 	"guis/mpmain.gui",
 	"guis/mpmsgmode.gui",
 	"guis/netmenu.gui",
-	NULL,
+	nullptr,
 };
 
 const char *idMultiplayerGame::ThrottleVars[] = {
 	"ui_spectate",
 	"ui_ready",
 	"ui_team",
-	NULL,
+	nullptr,
 };
 
 const char *idMultiplayerGame::ThrottleVarsInEnglish[] = {
 	"#str_06738",
 	"#str_06737",
 	"#str_01991",
-	NULL,
+	nullptr,
 };
 
 const int idMultiplayerGame::ThrottleDelay[] = { 8, 5, 5 };
@@ -111,17 +111,17 @@ idMultiplayerGame::idMultiplayerGame
 ================
 */
 idMultiplayerGame::idMultiplayerGame() {
-	scoreBoard = NULL;
-	spectateGui = NULL;
-	guiChat = NULL;
-	mainGui = NULL;
-	mapList = NULL;
-	msgmodeGui = NULL;
+	scoreBoard = nullptr;
+	spectateGui = nullptr;
+	guiChat = nullptr;
+	mainGui = nullptr;
+	mapList = nullptr;
+	msgmodeGui = nullptr;
 	lastGameType = GAME_SP;
 
 #ifdef _D3XP
-	teamFlags[0] = NULL;
-	teamFlags[1] = NULL;
+	teamFlags[0] = nullptr;
+	teamFlags[1] = nullptr;
 
 	teamPoints[0] = 0;
 	teamPoints[1] = 0;
@@ -271,14 +271,14 @@ void idMultiplayerGame::Clear() {
 	bCurrentMenuMsg = false;
 	nextMenu = 0;
 	pureReady = false;
-	scoreBoard = NULL;
-	spectateGui = NULL;
-	guiChat = NULL;
-	mainGui = NULL;
-	msgmodeGui = NULL;
+	scoreBoard = nullptr;
+	spectateGui = nullptr;
+	guiChat = nullptr;
+	mainGui = nullptr;
+	msgmodeGui = nullptr;
 	if ( mapList ) {
 		uiManager->FreeListGUI( mapList );
-		mapList = NULL;
+		mapList = nullptr;
 	}
 	fragLimitTimeout = 0;
 	memset( &switchThrottle, 0, sizeof( switchThrottle ) );
@@ -689,7 +689,7 @@ void idMultiplayerGame::UpdateCTFScoreboard(
 	// The team strings
 	char  redTeam[] = "red";
 	char  blueTeam[] = "blue";
-	char *curTeam = NULL;
+	char *curTeam = nullptr;
 
 	/* Word "frags" */
 	scoreBoard->SetStateString( "scoretext",
@@ -1038,12 +1038,12 @@ idPlayer *idMultiplayerGame::FragLimitHit() {
 
 #ifdef _D3XP
 	if ( IsGametypeFlagBased() )
-		return NULL;
+		return nullptr;
 #endif
 
 	leader = FragLeader();
 	if ( !leader ) {
-		return NULL;
+		return nullptr;
 	}
 
 	if ( fragLimit <= 0 ) {
@@ -1065,7 +1065,7 @@ idPlayer *idMultiplayerGame::FragLimitHit() {
 				continue;
 			}
 			if ( playerState[ent->entityNumber].fragCount > 0 ) {
-				return NULL;
+				return nullptr;
 			}
 		}
 		// there is a leader, his score may even be negative, but no one else
@@ -1081,7 +1081,7 @@ idPlayer *idMultiplayerGame::FragLimitHit() {
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -1150,7 +1150,7 @@ NULL if even
 idPlayer *idMultiplayerGame::FragLeader() {
 	int       i;
 	int       frags[MAX_CLIENTS];
-	idPlayer *leader = NULL;
+	idPlayer *leader = nullptr;
 	idEntity *ent;
 	idPlayer *p;
 	int       high = -9999;
@@ -1219,14 +1219,14 @@ idPlayer *idMultiplayerGame::FragLeader() {
 	if ( !IsGametypeTeamBased() ) {
 		// more than one player at the highest frags
 		if ( count > 1 ) {
-			return NULL;
+			return nullptr;
 		} else {
 			return leader;
 		}
 	} else {
 		if ( teamLead[0] && teamLead[1] ) {
 			// even game in team play
-			return NULL;
+			return nullptr;
 		}
 		return leader;
 	}
@@ -1460,8 +1460,6 @@ void idMultiplayerGame::PlayerStats(
 	idStr::snPrintf( data, len, "team=%d score=%d tks=%d", team,
 		playerState[clientNum].fragCount,
 		playerState[clientNum].teamFragCount );
-
-	return;
 }
 
 /*
@@ -1992,14 +1990,14 @@ void idMultiplayerGame::Run() {
 					int team = WinningTeam();
 					assert( team != -1 );
 
-					NewState( GAMEREVIEW, NULL );
+					NewState( GAMEREVIEW, nullptr );
 					PrintMessageEvent( -1, MSG_POINTLIMIT, team );
 				} else if ( TimeLimitHit() ) {
 					int team = WinningTeam();
 					if ( EnoughClientsToPlay() && team == -1 ) {
 						NewState( SUDDENDEATH );
 					} else {
-						NewState( GAMEREVIEW, NULL );
+						NewState( GAMEREVIEW, nullptr );
 						PrintMessageEvent( -1, MSG_TIMELIMIT );
 					}
 				}
@@ -2049,7 +2047,7 @@ void idMultiplayerGame::Run() {
 				int team = WinningTeam();
 				if ( team != -1 ) {
 					// TODO : implement pointLimitTimeout
-					NewState( GAMEREVIEW, NULL );
+					NewState( GAMEREVIEW, nullptr );
 					PrintMessageEvent( -1, MSG_POINTLIMIT, team );
 				}
 				break;
@@ -2131,8 +2129,8 @@ idMultiplayerGame::StartMenu
 ================
 */
 idUserInterface *idMultiplayerGame::StartMenu() {
-	if ( mainGui == NULL ) {
-		return NULL;
+	if ( mainGui == nullptr ) {
+		return nullptr;
 	}
 
 	int i, j;
@@ -2239,7 +2237,7 @@ idUserInterface *idMultiplayerGame::StartMenu() {
 		cvarSystem->SetCVarBool( "ui_chat", true );
 		return msgmodeGui;
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -2267,8 +2265,8 @@ idMultiplayerGame::SetMapShot
 */
 void idMultiplayerGame::SetMapShot() {
 	char          screenshot[MAX_STRING_CHARS];
-	int           mapNum = mapList->GetSelection( NULL, 0 );
-	const idDict *dict = NULL;
+	int           mapNum = mapList->GetSelection( nullptr, 0 );
+	const idDict *dict = nullptr;
 	if ( mapNum >= 0 ) {
 		dict = fileSystem->GetMapDecl( mapNum );
 	}
@@ -2364,17 +2362,17 @@ const char *idMultiplayerGame::HandleGuiCommands( const char *_menuCommand ) {
 			continue;
 		} else if ( !idStr::Icmp( cmd, "quit" ) ) {
 			cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "quit\n" );
-			return NULL;
+			return nullptr;
 		} else if ( !idStr::Icmp( cmd, "disconnect" ) ) {
 			cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "disconnect\n" );
-			return NULL;
+			return nullptr;
 		} else if ( !idStr::Icmp( cmd, "close" ) ) {
 			DisableMenu();
-			return NULL;
+			return nullptr;
 		} else if ( !idStr::Icmp( cmd, "spectate" ) ) {
 			ToggleSpectate();
 			DisableMenu();
-			return NULL;
+			return nullptr;
 		} else if ( !idStr::Icmp( cmd, "chatmessage" ) ) {
 			int mode = currentGui->State().GetInt( "messagemode" );
 			if ( mode ) {
@@ -2391,21 +2389,21 @@ const char *idMultiplayerGame::HandleGuiCommands( const char *_menuCommand ) {
 				return "continue";
 			} else {
 				DisableMenu();
-				return NULL;
+				return nullptr;
 			}
 		} else if ( !idStr::Icmp( cmd, "readytoggle" ) ) {
 			ToggleReady();
 			DisableMenu();
-			return NULL;
+			return nullptr;
 		} else if ( !idStr::Icmp( cmd, "teamtoggle" ) ) {
 			ToggleTeam();
 			DisableMenu();
-			return NULL;
+			return nullptr;
 		} else if ( !idStr::Icmp( cmd, "callVote" ) ) {
 			vote_flags_t voteIndex =
 				(vote_flags_t)mainGui->State().GetInt( "voteIndex" );
 			if ( voteIndex == VOTE_MAP ) {
-				int mapNum = mapList->GetSelection( NULL, 0 );
+				int mapNum = mapList->GetSelection( nullptr, 0 );
 				if ( mapNum >= 0 ) {
 					const idDict *dict = fileSystem->GetMapDecl( mapNum );
 					if ( dict ) {
@@ -2435,15 +2433,15 @@ const char *idMultiplayerGame::HandleGuiCommands( const char *_menuCommand ) {
 				}
 			}
 			DisableMenu();
-			return NULL;
+			return nullptr;
 		} else if ( !idStr::Icmp( cmd, "voteyes" ) ) {
 			CastVote( gameLocal.localClientNum, true );
 			DisableMenu();
-			return NULL;
+			return nullptr;
 		} else if ( !idStr::Icmp( cmd, "voteno" ) ) {
 			CastVote( gameLocal.localClientNum, false );
 			DisableMenu();
-			return NULL;
+			return nullptr;
 		} else if ( !idStr::Icmp( cmd, "bind" ) ) {
 			if ( args.Argc() - icmd >= 2 ) {
 				idStr key = args.Argv( icmd++ );
@@ -2465,7 +2463,7 @@ const char *idMultiplayerGame::HandleGuiCommands( const char *_menuCommand ) {
 		} else if ( !idStr::Icmp( cmd, "MAPScan" ) ) {
 			const char *gametype =
 				gameLocal.serverInfo.GetString( "si_gameType" );
-			if ( gametype == NULL || *gametype == 0
+			if ( gametype == nullptr || *gametype == 0
 				|| idStr::Icmp( gametype, "singleplayer" ) == 0 ) {
 				gametype = "Deathmatch";
 			}
@@ -2541,14 +2539,14 @@ bool idMultiplayerGame::Draw( int clientNum ) {
 	player = viewPlayer =
 		static_cast<idPlayer *>( gameLocal.entities[clientNum] );
 
-	if ( player == NULL ) {
+	if ( player == nullptr ) {
 		return false;
 	}
 
 	if ( player->spectating ) {
 		viewPlayer =
 			static_cast<idPlayer *>( gameLocal.entities[player->spectator] );
-		if ( viewPlayer == NULL ) {
+		if ( viewPlayer == nullptr ) {
 			return false;
 		}
 	}
@@ -3072,7 +3070,7 @@ void idMultiplayerGame::PrintMessageEvent(
 			break;
 
 		case MSG_FLAGTAKEN:
-			if ( gameLocal.GetLocalPlayer() == NULL )
+			if ( gameLocal.GetLocalPlayer() == nullptr )
 				break;
 
 			if ( parm2 < 0 || parm2 >= MAX_CLIENTS )
@@ -3091,7 +3089,7 @@ void idMultiplayerGame::PrintMessageEvent(
 			break;
 
 		case MSG_FLAGDROP:
-			if ( gameLocal.GetLocalPlayer() == NULL )
+			if ( gameLocal.GetLocalPlayer() == nullptr )
 				break;
 
 			if ( gameLocal.GetLocalPlayer()->team != parm1 ) {
@@ -3106,7 +3104,7 @@ void idMultiplayerGame::PrintMessageEvent(
 			break;
 
 		case MSG_FLAGRETURN:
-			if ( gameLocal.GetLocalPlayer() == NULL )
+			if ( gameLocal.GetLocalPlayer() == nullptr )
 				break;
 
 			if ( parm2 >= 0 && parm2 < MAX_CLIENTS ) {
@@ -3131,7 +3129,7 @@ void idMultiplayerGame::PrintMessageEvent(
 			break;
 
 		case MSG_FLAGCAPTURE:
-			if ( gameLocal.GetLocalPlayer() == NULL )
+			if ( gameLocal.GetLocalPlayer() == nullptr )
 				break;
 
 			if ( parm2 < 0 || parm2 >= MAX_CLIENTS )
@@ -3689,7 +3687,7 @@ void idMultiplayerGame::ServerCallVote( int clientNum, const idBitMsg &msg ) {
 				common->GetLanguageDict()->GetString( "#str_04272" ) );
 			break;
 		case VOTE_TIMELIMIT:
-			vote_timeLimit = strtol( value, NULL, 10 );
+			vote_timeLimit = strtol( value, nullptr, 10 );
 			if ( vote_timeLimit
 				== gameLocal.serverInfo.GetInt( "si_timeLimit" ) ) {
 				gameLocal.ServerSendChatMessage( clientNum, "server",
@@ -3713,7 +3711,7 @@ void idMultiplayerGame::ServerCallVote( int clientNum, const idBitMsg &msg ) {
 					vote_timeLimit ) );
 			break;
 		case VOTE_FRAGLIMIT:
-			vote_fragLimit = strtol( value, NULL, 10 );
+			vote_fragLimit = strtol( value, nullptr, 10 );
 			if ( vote_fragLimit
 				== gameLocal.serverInfo.GetInt( "si_fragLimit" ) ) {
 				gameLocal.ServerSendChatMessage( clientNum, "server",
@@ -3739,7 +3737,7 @@ void idMultiplayerGame::ServerCallVote( int clientNum, const idBitMsg &msg ) {
 						: common->GetLanguageDict()->GetString( "#str_04265" ),
 					vote_fragLimit ) );
 			break;
-		case VOTE_GAMETYPE: vote_gameTypeIndex = strtol( value, NULL, 10 );
+		case VOTE_GAMETYPE: vote_gameTypeIndex = strtol( value, nullptr, 10 );
 #ifdef _D3XP
 			assert( vote_gameTypeIndex > 0 && vote_gameTypeIndex < GAME_COUNT );
 			strcpy( value, si_gameTypeArgs[vote_gameTypeIndex] );
@@ -3766,7 +3764,7 @@ void idMultiplayerGame::ServerCallVote( int clientNum, const idBitMsg &msg ) {
 					value ) );
 			break;
 		case VOTE_KICK:
-			vote_clientNum = strtol( value, NULL, 10 );
+			vote_clientNum = strtol( value, nullptr, 10 );
 			if ( vote_clientNum == gameLocal.localClientNum ) {
 				gameLocal.ServerSendChatMessage( clientNum, "server",
 					common->GetLanguageDict()->GetString( "#str_04257" ) );
@@ -4000,8 +3998,8 @@ void idMultiplayerGame::SwitchToTeam(
 		idPlayer *p = static_cast<idPlayer *>( gameLocal.entities[clientNum] );
 		if ( p->IsInTeleport() ) {
 			p->ServerSendEvent(
-				idPlayer::EVENT_ABORT_TELEPORTER, NULL, false, -1 );
-			p->SetPrivateCameraView( NULL );
+				idPlayer::EVENT_ABORT_TELEPORTER, nullptr, false, -1 );
+			p->SetPrivateCameraView( nullptr );
 		}
 		p->Kill( true, true );
 #ifdef _D3XP
@@ -4027,7 +4025,7 @@ void idMultiplayerGame::ProcessChatMessage( int clientNum, bool team,
 	const char *name, const char *text, const char *sound ) {
 	idBitMsg    outMsg;
 	byte        msgBuf[256];
-	const char *prefix = NULL;
+	const char *prefix = nullptr;
 	int         send_to; // 0 - all, 1 - specs, 2 - team
 	int         i;
 	idEntity   *ent;
@@ -4062,7 +4060,7 @@ void idMultiplayerGame::ProcessChatMessage( int clientNum, bool team,
 			send_to = 0;
 		}
 	} else {
-		p = NULL;
+		p = nullptr;
 		send_to = 0;
 	}
 	// put the message together
@@ -4338,7 +4336,7 @@ void idMultiplayerGame::VoiceChat( const idCmdArgs &args, bool team ) {
 
 	voc = args.Argv( 1 );
 	spawnArgs = gameLocal.FindEntityDefDict( "player_doommarine", false );
-	keyval = spawnArgs->MatchPrefix( "snd_voc_", NULL );
+	keyval = spawnArgs->MatchPrefix( "snd_voc_", nullptr );
 	index = 0;
 	while ( keyval ) {
 		if ( !keyval->GetValue().Icmp( voc ) ) {
@@ -4385,7 +4383,7 @@ void idMultiplayerGame::ProcessVoiceChat(
 
 	// lookup the sound def
 	spawnArgs = gameLocal.FindEntityDefDict( "player_doommarine", false );
-	keyval = spawnArgs->MatchPrefix( "snd_voc_", NULL );
+	keyval = spawnArgs->MatchPrefix( "snd_voc_", nullptr );
 	while ( index > 0 && keyval ) {
 		keyval = spawnArgs->MatchPrefix( "snd_voc_", keyval );
 		index--;
@@ -4402,9 +4400,9 @@ void idMultiplayerGame::ProcessVoiceChat(
 		ProcessChatMessage( clientNum, team, name,
 			spawnArgs->GetString( text_key ), spawnArgs->GetString( snd_key ) );
 	} else {
-		p->StartSound( snd_key, SND_CHANNEL_ANY, 0, true, NULL );
+		p->StartSound( snd_key, SND_CHANNEL_ANY, 0, true, nullptr );
 		ProcessChatMessage(
-			clientNum, team, name, spawnArgs->GetString( text_key ), NULL );
+			clientNum, team, name, spawnArgs->GetString( text_key ), nullptr );
 	}
 }
 
@@ -4443,7 +4441,7 @@ void idMultiplayerGame::ServerWriteInitialReliableMessages( int clientNum ) {
 	// already
 	outMsg.BeginWriting();
 	outMsg.WriteByte( GAME_RELIABLE_MESSAGE_SERVERINFO );
-	outMsg.WriteDeltaDict( gameLocal.serverInfo, NULL );
+	outMsg.WriteDeltaDict( gameLocal.serverInfo, nullptr );
 	networkSystem->ServerSendReliableMessage( clientNum, outMsg );
 
 	// warmup time
@@ -4547,7 +4545,7 @@ idItemTeam *idMultiplayerGame::GetTeamFlag( int team ) {
 	assert( team == 0 || team == 1 );
 
 	if ( !IsGametypeFlagBased() || ( team != 0 && team != 1 ) )
-		return NULL;
+		return nullptr;
 
 	// TODO : just call on map start
 	FindTeamFlags();
@@ -4564,9 +4562,9 @@ void idMultiplayerGame::FindTeamFlags() {
 	const char *flagDefs[2] = { "team_CTF_redflag", "team_CTF_blueflag" };
 
 	for ( int i = 0; i < 2; i++ ) {
-		idEntity *entity = gameLocal.FindEntityUsingDef( NULL, flagDefs[i] );
+		idEntity *entity = gameLocal.FindEntityUsingDef( nullptr, flagDefs[i] );
 		do {
-			if ( entity == NULL )
+			if ( entity == nullptr )
 				return;
 
 			idItemTeam *flag = static_cast<idItemTeam *>( entity );
@@ -4592,7 +4590,7 @@ flagStatus_t idMultiplayerGame::GetFlagStatus( int team ) {
 	idItemTeam *teamFlag = GetTeamFlag( team );
 	// assert( teamFlag != NULL );
 
-	if ( teamFlag != NULL ) {
+	if ( teamFlag != nullptr ) {
 		if ( teamFlag->carried == false && teamFlag->dropped == false )
 			return FLAGSTATUS_INBASE;
 

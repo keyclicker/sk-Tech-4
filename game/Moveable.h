@@ -50,25 +50,25 @@ public:
 	CLASS_PROTOTYPE( idMoveable );
 
 	idMoveable();
-	~idMoveable();
+	~idMoveable() override;
 
 	void Spawn();
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Think();
+	void Think() override;
 
-	virtual void Hide();
-	virtual void Show();
+	void Hide() override;
+	void Show() override;
 
 	bool AllowStep() const;
 	void EnableDamage( bool enable, float duration );
-	virtual bool Collide( const trace_t &collision, const idVec3 &velocity );
-	virtual void Killed( idEntity *inflictor, idEntity *attacker, int damage,
-		const idVec3 &dir, int location );
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
+	bool Collide( const trace_t &collision, const idVec3 &velocity ) override;
+	void Killed( idEntity *inflictor, idEntity *attacker, int damage,
+		const idVec3 &dir, int location ) override;
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 #ifdef _D3XP
 	void SetAttacker( idEntity *ent );
@@ -132,9 +132,9 @@ public:
 	void Restore( idRestoreGame *savefile );
 
 	void BarrelThink();
-	virtual void Think();
-	virtual bool GetPhysicsToVisualTransform( idVec3 &origin, idMat3 &axis );
-	virtual void ClientPredictionThink();
+	void Think() override;
+	bool GetPhysicsToVisualTransform( idVec3 &origin, idMat3 &axis ) override;
+	void ClientPredictionThink() override;
 
 private:
 	float radius; // radius of barrel
@@ -164,7 +164,7 @@ public:
 	CLASS_PROTOTYPE( idExplodingBarrel );
 
 	idExplodingBarrel();
-	~idExplodingBarrel();
+	~idExplodingBarrel() override;
 
 	void Spawn();
 
@@ -178,16 +178,17 @@ public:
 	void StopBurning();
 #endif
 
-	virtual void Think();
-	virtual void Damage( idEntity *inflictor, idEntity *attacker,
-		const idVec3 &dir, const char *damageDefName, const float damageScale,
-		const int location );
-	virtual void Killed( idEntity *inflictor, idEntity *attacker, int damage,
-		const idVec3 &dir, int location );
+	void Think() override;
+	void Damage( idEntity *inflictor, idEntity *attacker, const idVec3 &dir,
+		const char *damageDefName, const float damageScale,
+		const int location ) override;
+	void Killed( idEntity *inflictor, idEntity *attacker, int damage,
+		const idVec3 &dir, int location ) override;
 
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
-	virtual bool ClientReceiveEvent( int event, int time, const idBitMsg &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
+	bool ClientReceiveEvent(
+		int event, int time, const idBitMsg &msg ) override;
 
 	enum {
 		EVENT_EXPLODE = idEntity::EVENT_MAXEVENTS,

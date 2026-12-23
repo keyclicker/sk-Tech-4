@@ -32,13 +32,13 @@ documentation and/or software.
 */
 
 /* POINTER defines a generic pointer type */
-typedef unsigned char *POINTER;
+using POINTER = unsigned char *;
 
 /* UINT2 defines a two byte word */
-typedef unsigned short int UINT2;
+using UINT2 = unsigned short int;
 
 /* UINT4 defines a four byte word */
-typedef unsigned int UINT4;
+using UINT4 = unsigned int;
 
 /* MD4 context. */
 struct MD4_CTX {

@@ -60,23 +60,23 @@ public:
 	CLASS_PROTOTYPE( idBrittleFracture );
 
 	idBrittleFracture();
-	virtual ~idBrittleFracture();
+	~idBrittleFracture() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
 	void Spawn();
 
-	virtual void Present();
-	virtual void Think();
-	virtual void ApplyImpulse(
-		idEntity *ent, int id, const idVec3 &point, const idVec3 &impulse );
-	virtual void AddForce(
-		idEntity *ent, int id, const idVec3 &point, const idVec3 &force );
-	virtual void AddDamageEffect( const trace_t &collision,
-		const idVec3 &velocity, const char *damageDefName );
-	virtual void Killed( idEntity *inflictor, idEntity *attacker, int damage,
-		const idVec3 &dir, int location );
+	void Present() override;
+	void Think() override;
+	void ApplyImpulse( idEntity *ent, int id, const idVec3 &point,
+		const idVec3 &impulse ) override;
+	void AddForce( idEntity *ent, int id, const idVec3 &point,
+		const idVec3 &force ) override;
+	void AddDamageEffect( const trace_t &collision, const idVec3 &velocity,
+		const char *damageDefName ) override;
+	void Killed( idEntity *inflictor, idEntity *attacker, int damage,
+		const idVec3 &dir, int location ) override;
 
 	void ProjectDecal( const idVec3 &point, const idVec3 &dir, const int time,
 		const char *damageDefName );
@@ -88,8 +88,9 @@ public:
 		EVENT_MAXEVENTS
 	};
 
-	virtual void ClientPredictionThink();
-	virtual bool ClientReceiveEvent( int event, int time, const idBitMsg &msg );
+	void ClientPredictionThink() override;
+	bool ClientReceiveEvent(
+		int event, int time, const idBitMsg &msg ) override;
 
 private:
 	// setttings

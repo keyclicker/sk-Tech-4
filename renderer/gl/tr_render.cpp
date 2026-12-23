@@ -57,7 +57,7 @@ void RB_DrawElementsImmediate( const srfTriangles_t *tri ) {
 	backEnd.pc.c_drawIndexes += tri->numIndexes;
 	backEnd.pc.c_drawVertexes += tri->numVerts;
 
-	if ( tri->ambientSurface != NULL ) {
+	if ( tri->ambientSurface != nullptr ) {
 		if ( tri->indexes == tri->ambientSurface->indexes ) {
 			backEnd.pc.c_drawRefIndexes += tri->numIndexes;
 		}
@@ -84,7 +84,7 @@ void RB_DrawElementsWithCounters( const srfTriangles_t *tri ) {
 	backEnd.pc.c_drawIndexes += tri->numIndexes;
 	backEnd.pc.c_drawVertexes += tri->numVerts;
 
-	if ( tri->ambientSurface != NULL ) {
+	if ( tri->ambientSurface != nullptr ) {
 		if ( tri->indexes == tri->ambientSurface->indexes ) {
 			backEnd.pc.c_drawRefIndexes += tri->numIndexes;
 		}
@@ -229,7 +229,7 @@ void RB_RenderDrawSurfListWithFunction( drawSurf_t **drawSurfs,
 	int               i;
 	const drawSurf_t *drawSurf;
 
-	backEnd.currentSpace = NULL;
+	backEnd.currentSpace = nullptr;
 
 	for ( i = 0; i < numDrawSurfs; i++ ) {
 		drawSurf = drawSurfs[i];
@@ -279,7 +279,7 @@ void RB_RenderDrawSurfChainWithFunction(
 	const drawSurf_t *drawSurfs, void ( *triFunc_ )( const drawSurf_t * ) ) {
 	const drawSurf_t *drawSurf;
 
-	backEnd.currentSpace = NULL;
+	backEnd.currentSpace = nullptr;
 
 	for ( drawSurf = drawSurfs; drawSurf; drawSurf = drawSurf->nextOnLight ) {
 		// change the matrix if needed

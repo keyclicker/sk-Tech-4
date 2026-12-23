@@ -213,7 +213,7 @@ public:
 	// read a floating point number.  If errorFlag is NULL, a non-numeric token
 	// will issue an Error().  If it isn't NULL, it will issue a Warning() and
 	// set *errorFlag = true
-	float ParseFloat( bool *errorFlag = NULL );
+	float ParseFloat( bool *errorFlag = nullptr );
 	// parse matrices with floats
 	int Parse1DMatrix( int x, float *m );
 	int Parse2DMatrix( int y, int x, float *m );
@@ -291,7 +291,6 @@ private:
 
 	static char baseFolder[256]; // base folder to load files from
 
-private:
 	void CreatePunctuationTable( const punctuation_t *punctuations );
 	int ReadWhiteSpace();
 	int ReadEscapeCharacter( char *ch );

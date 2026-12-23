@@ -81,7 +81,7 @@ class idPhysics : public idClass {
 public:
 	ABSTRACT_PROTOTYPE( idPhysics );
 
-	virtual ~idPhysics();
+	~idPhysics() override;
 	static int SnapTimeToPhysicsFrame( int t );
 
 	// Must not be virtual

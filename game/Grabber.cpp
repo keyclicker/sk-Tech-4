@@ -64,10 +64,10 @@ idGrabber::idGrabber
 ==============
 */
 idGrabber::idGrabber() {
-	dragEnt = NULL;
-	owner = NULL;
-	beam = NULL;
-	beamTarget = NULL;
+	dragEnt = nullptr;
+	owner = nullptr;
+	beam = nullptr;
+	beamTarget = nullptr;
 	oldUcmdFlags = 0;
 	shakeForceFlip = false;
 	holdingAF = false;
@@ -86,12 +86,10 @@ idGrabber::~idGrabber
 */
 idGrabber::~idGrabber() {
 	StopDrag( true );
-	if ( beam ) {
-		delete beam;
-	}
-	if ( beamTarget ) {
-		delete beamTarget;
-	}
+
+	delete beam;
+
+	delete beamTarget;
 }
 
 /*
@@ -200,8 +198,8 @@ void idGrabber::Initialize() {
 		endTime = 0;
 		dragTraceDist = MAX_DRAG_TRACE_DISTANCE;
 	} else {
-		beam = NULL;
-		beamTarget = NULL;
+		beam = nullptr;
+		beamTarget = nullptr;
 		endTime = 0;
 		dragTraceDist = MAX_DRAG_TRACE_DISTANCE;
 	};
@@ -373,7 +371,7 @@ void idGrabber::StopDrag( bool dropOnly ) {
 			ent->GetPhysics()->SetLinearVelocity( vec3_origin );
 			thePlayer->StartSoundShader(
 				declManager->FindSound( "grabber_maindrop" ),
-				SND_CHANNEL_WEAPON, 0, false, NULL );
+				SND_CHANNEL_WEAPON, 0, false, nullptr );
 
 			if ( ent->IsType( idExplodingBarrel::Type ) ) {
 				idExplodingBarrel *ebarrel =
@@ -389,7 +387,7 @@ void idGrabber::StopDrag( bool dropOnly ) {
 					* ent->GetPhysics()->GetMass() );
 			thePlayer->StartSoundShader(
 				declManager->FindSound( "grabber_release" ), SND_CHANNEL_WEAPON,
-				0, false, NULL );
+				0, false, nullptr );
 
 			// Orient projectiles away from the player
 			if ( ent->IsType( idProjectile::Type ) ) {
@@ -431,7 +429,7 @@ void idGrabber::StopDrag( bool dropOnly ) {
 	}
 
 	lastFiredTime = gameLocal.time;
-	dragEnt = NULL;
+	dragEnt = nullptr;
 	endTime = 0;
 }
 
@@ -750,7 +748,7 @@ void idGrabber::ApplyShake() {
 			impulse.Set( 0, 0, -shakeForceMagnitude * u * mass );
 		}
 
-		dragEnt.GetEntity()->ApplyImpulse( NULL, 0, point, impulse );
+		dragEnt.GetEntity()->ApplyImpulse( nullptr, 0, point, impulse );
 	}
 }
 

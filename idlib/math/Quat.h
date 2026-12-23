@@ -105,7 +105,7 @@ public:
 	idQuat &Slerp( const idQuat &from, const idQuat &to, float t );
 };
 
-ID_INLINE idQuat::idQuat() {}
+ID_INLINE idQuat::idQuat() = default;
 
 ID_INLINE idQuat::idQuat( float x, float y, float z, float w ) {
 	this->x = x;
@@ -128,14 +128,7 @@ ID_INLINE idQuat idQuat::operator-() const {
 	return idQuat( -x, -y, -z, -w );
 }
 
-ID_INLINE idQuat &idQuat::operator=( const idQuat &a ) {
-	x = a.x;
-	y = a.y;
-	z = a.z;
-	w = a.w;
-
-	return *this;
-}
+ID_INLINE idQuat &idQuat::operator=( const idQuat &a ) = default;
 
 ID_INLINE idQuat idQuat::operator+( const idQuat &a ) const {
 	return idQuat( x + a.x, y + a.y, z + a.z, w + a.w );
@@ -336,7 +329,7 @@ public:
 	const char *ToString( int precision = 2 ) const;
 };
 
-ID_INLINE idCQuat::idCQuat() {}
+ID_INLINE idCQuat::idCQuat() = default;
 
 ID_INLINE idCQuat::idCQuat( float x, float y, float z ) {
 	this->x = x;

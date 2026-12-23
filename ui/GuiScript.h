@@ -38,7 +38,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 struct idGSWinVar {
 	idGSWinVar() {
-		var = NULL;
+		var = nullptr;
 		own = false;
 	}
 	idWinVar *var;

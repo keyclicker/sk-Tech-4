@@ -34,7 +34,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../precompiled.h"
 
-#include <float.h>
+#include <cfloat>
 
 idAngles ang_zero( 0.0f, 0.0f, 0.0f );
 

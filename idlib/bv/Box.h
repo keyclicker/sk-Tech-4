@@ -134,7 +134,7 @@ private:
 
 extern idBox box_zero;
 
-ID_INLINE idBox::idBox() {}
+ID_INLINE idBox::idBox() = default;
 
 ID_INLINE idBox::idBox(
 	const idVec3 &center, const idVec3 &extents, const idMat3 &axis ) {

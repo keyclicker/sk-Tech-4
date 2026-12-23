@@ -73,7 +73,7 @@ key for itself. So the menu opens here. One that is open already stays.
 */
 extern "C" EMSCRIPTEN_KEEPALIVE void Web_LoseMouse() {
 	if ( Web_IsMouseWanted() && session->IsPlaying() ) {
-		Sys_QueEvent( SE_KEY, K_ESCAPE, true, 0, NULL );
-		Sys_QueEvent( SE_KEY, K_ESCAPE, false, 0, NULL );
+		Sys_QueEvent( SE_KEY, K_ESCAPE, true, 0, nullptr );
+		Sys_QueEvent( SE_KEY, K_ESCAPE, false, 0, nullptr );
 	}
 }

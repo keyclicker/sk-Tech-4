@@ -63,14 +63,14 @@ public:
 	virtual float GetCompressionRatio() const = 0;
 
 	// common idFile interface
-	virtual const char *GetName() = 0;
-	virtual const char *GetFullPath() = 0;
-	virtual int Read( void *outData, int outLength ) = 0;
-	virtual int Write( const void *inData, int inLength ) = 0;
-	virtual int Length() = 0;
-	virtual ID_TIME_T Timestamp() = 0;
-	virtual int Tell() = 0;
-	virtual void ForceFlush() = 0;
-	virtual void Flush() = 0;
-	virtual int Seek( long offset, fsOrigin_t origin ) = 0;
+	const char *GetName() override = 0;
+	const char *GetFullPath() override = 0;
+	int Read( void *outData, int outLength ) override = 0;
+	int Write( const void *inData, int inLength ) override = 0;
+	int Length() override = 0;
+	ID_TIME_T Timestamp() override = 0;
+	int Tell() override = 0;
+	void ForceFlush() override = 0;
+	void Flush() override = 0;
+	int Seek( long offset, fsOrigin_t origin ) override = 0;
 };

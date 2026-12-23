@@ -479,7 +479,7 @@ void idListWindow::InitScroller( bool horizontal ) {
 
 	scroller->InitWithDefaults( scrollerName, scrollRect, foreColor, matColor,
 		mat->GetName(), thumbImage, !horizontal, true );
-	InsertChild( scroller, NULL );
+	InsertChild( scroller, nullptr );
 	scroller->SetBuddy( this );
 }
 

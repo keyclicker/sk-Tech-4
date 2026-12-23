@@ -82,7 +82,7 @@ idSaveGame::idSaveGame( idFile *savefile ) {
 
 	// Put NULL at the start of the list so we can skip over it.
 	objects.Clear();
-	objects.Append( NULL );
+	objects.Append( nullptr );
 }
 
 /*
@@ -524,7 +524,7 @@ void idSaveGame::WriteRenderEntity( const renderEntity_t &renderEntity ) {
 	WriteMaterial( renderEntity.referenceShader );
 	WriteSkin( renderEntity.customSkin );
 
-	if ( renderEntity.referenceSound != NULL ) {
+	if ( renderEntity.referenceSound != nullptr ) {
 		WriteInt( renderEntity.referenceSound->Index() );
 	} else {
 		WriteInt( 0 );
@@ -592,7 +592,7 @@ void idSaveGame::WriteRenderLight( const renderLight_t &renderLight ) {
 		WriteFloat( renderLight.shaderParms[i] );
 	}
 
-	if ( renderLight.referenceSound != NULL ) {
+	if ( renderLight.referenceSound != nullptr ) {
 		WriteInt( renderLight.referenceSound->Index() );
 	} else {
 		WriteInt( 0 );
@@ -749,7 +749,7 @@ idSaveGame::WriteClipModel
 ===================
 */
 void idSaveGame::WriteClipModel( const idClipModel *clipModel ) {
-	if ( clipModel != NULL ) {
+	if ( clipModel != nullptr ) {
 		WriteBool( true );
 		clipModel->Save( this );
 	} else {
@@ -795,7 +795,7 @@ idRestoreGame::idRestoreGame( idFile *savefile ) {
 idRestoreGame::~idRestoreGame()
 ================
 */
-idRestoreGame::~idRestoreGame() {}
+idRestoreGame::~idRestoreGame() = default;
 
 /*
 ================
@@ -1110,7 +1110,7 @@ void idRestoreGame::ReadDict( idDict *dict ) {
 	ReadInt( num );
 
 	if ( num < 0 ) {
-		dict = NULL;
+		dict = nullptr;
 	} else {
 		dict->Clear();
 		for ( i = 0; i < num; i++ ) {
@@ -1131,7 +1131,7 @@ void idRestoreGame::ReadMaterial( const idMaterial *&material ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		material = NULL;
+		material = nullptr;
 	} else {
 		material = declManager->FindMaterial( name );
 	}
@@ -1147,7 +1147,7 @@ void idRestoreGame::ReadSkin( const idDeclSkin *&skin ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		skin = NULL;
+		skin = nullptr;
 	} else {
 		skin = declManager->FindSkin( name );
 	}
@@ -1163,7 +1163,7 @@ void idRestoreGame::ReadParticle( const idDeclParticle *&particle ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		particle = NULL;
+		particle = nullptr;
 	} else {
 		particle = static_cast<const idDeclParticle *>(
 			declManager->FindType( DECL_PARTICLE, name ) );
@@ -1180,7 +1180,7 @@ void idRestoreGame::ReadFX( const idDeclFX *&fx ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		fx = NULL;
+		fx = nullptr;
 	} else {
 		fx = static_cast<const idDeclFX *>(
 			declManager->FindType( DECL_FX, name ) );
@@ -1197,7 +1197,7 @@ void idRestoreGame::ReadSoundShader( const idSoundShader *&shader ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		shader = NULL;
+		shader = nullptr;
 	} else {
 		shader = declManager->FindSound( name );
 	}
@@ -1213,7 +1213,7 @@ void idRestoreGame::ReadModelDef( const idDeclModelDef *&modelDef ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		modelDef = NULL;
+		modelDef = nullptr;
 	} else {
 		modelDef = static_cast<const idDeclModelDef *>(
 			declManager->FindType( DECL_MODELDEF, name, false ) );
@@ -1230,7 +1230,7 @@ void idRestoreGame::ReadModel( idRenderModel *&model ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		model = NULL;
+		model = nullptr;
 	} else {
 		model = renderModelManager->FindModel( name );
 	}
@@ -1246,7 +1246,7 @@ void idRestoreGame::ReadUserInterface( idUserInterface *&ui ) {
 
 	ReadString( name );
 	if ( !name.Length() ) {
-		ui = NULL;
+		ui = nullptr;
 	} else {
 		bool unique;
 		ReadBool( unique );
@@ -1279,8 +1279,8 @@ void idRestoreGame::ReadRenderEntity( renderEntity_t &renderEntity ) {
 	ReadBounds( renderEntity.bounds );
 
 	// callback is set by class's Restore function
-	renderEntity.callback = NULL;
-	renderEntity.callbackData = NULL;
+	renderEntity.callback = nullptr;
+	renderEntity.callbackData = nullptr;
 
 	ReadInt( renderEntity.suppressSurfaceInViewID );
 	ReadInt( renderEntity.suppressShadowInViewID );
@@ -1307,9 +1307,9 @@ void idRestoreGame::ReadRenderEntity( renderEntity_t &renderEntity ) {
 
 	// idEntity will restore "cameraTarget", which will be used in
 	// idEntity::Present to restore the remoteRenderView
-	renderEntity.remoteRenderView = NULL;
+	renderEntity.remoteRenderView = nullptr;
 
-	renderEntity.joints = NULL;
+	renderEntity.joints = nullptr;
 	renderEntity.numJoints = 0;
 
 	ReadFloat( renderEntity.modelDepthHack );
@@ -1357,7 +1357,7 @@ void idRestoreGame::ReadRenderLight( renderLight_t &renderLight ) {
 
 	// only idLight has a prelightModel and it's always based on the entityname,
 	// so we'll restore it there ReadModel( renderLight.prelightModel );
-	renderLight.prelightModel = NULL;
+	renderLight.prelightModel = nullptr;
 
 	ReadInt( renderLight.lightId );
 
@@ -1526,7 +1526,7 @@ void idRestoreGame::ReadClipModel( idClipModel *&clipModel ) {
 		clipModel = new idClipModel();
 		clipModel->Restore( this );
 	} else {
-		clipModel = NULL;
+		clipModel = nullptr;
 	}
 }
 

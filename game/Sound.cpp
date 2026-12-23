@@ -44,9 +44,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-const idEventDef EV_Speaker_On( "On", NULL );
-const idEventDef EV_Speaker_Off( "Off", NULL );
-const idEventDef EV_Speaker_Timer( "<timer>", NULL );
+const idEventDef EV_Speaker_On( "On", nullptr );
+const idEventDef EV_Speaker_Off( "Off", nullptr );
+const idEventDef EV_Speaker_Timer( "<timer>", nullptr );
 
 CLASS_DECLARATION( idEntity, idSound )
 	EVENT( EV_Activate, idSound::Event_Trigger )

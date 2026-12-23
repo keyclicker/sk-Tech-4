@@ -38,8 +38,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
  * TYPE DEFINITIONS *
  *==================*/
 
-typedef unsigned char  byte;
-typedef unsigned short word;
+using byte = unsigned char;
+using word = unsigned short;
 #pragma once
 
 #define dabs( a )        ( ( ( a ) < 0 ) ? -( a ) : ( a ) )

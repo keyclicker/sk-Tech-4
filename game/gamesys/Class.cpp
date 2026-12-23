@@ -53,7 +53,7 @@ run-time instancing of objects.
 ***********************************************************************/
 
 // this is the head of a singly linked list of all the idTypes
-static idTypeInfo             *typelist = NULL;
+static idTypeInfo             *typelist = nullptr;
 static idHierarchy<idTypeInfo> classHierarchy;
 static int                     eventCallbackMemory = 0;
 
@@ -79,7 +79,7 @@ idTypeInfo::idTypeInfo( const char *classname, const char *superclass,
 	this->classname = classname;
 	this->superclass = superclass;
 	this->eventCallbacks = eventCallbacks;
-	this->eventMap = NULL;
+	this->eventMap = nullptr;
 	this->Spawn = Spawn;
 	this->Save = Save;
 	this->Restore = Restore;
@@ -90,8 +90,8 @@ idTypeInfo::idTypeInfo( const char *classname, const char *superclass,
 	lastChild = 0;
 
 	// Check if any subclasses were initialized before their superclass
-	for ( type = typelist; type != NULL; type = type->next ) {
-		if ( ( type->super == NULL )
+	for ( type = typelist; type != nullptr; type = type->next ) {
+		if ( ( type->super == nullptr )
 			&& !idStr::Cmp( type->superclass, this->classname )
 			&& idStr::Cmp( type->classname, "idClass" ) ) {
 			type->super = this;
@@ -109,7 +109,7 @@ idTypeInfo::idTypeInfo( const char *classname, const char *superclass,
 	}
 	if ( !*insert ) {
 		*insert = this;
-		next = NULL;
+		next = nullptr;
 	}
 }
 
@@ -157,7 +157,7 @@ void idTypeInfo::Init() {
 	node.SetOwner( this );
 
 	// keep track of the number of children below each class
-	for ( c = super; c != NULL; c = c->super ) {
+	for ( c = super; c != nullptr; c = c->super ) {
 		c->lastChild++;
 	}
 
@@ -187,14 +187,14 @@ void idTypeInfo::Init() {
 	// go through the inheritence order and copies the event callback function
 	// into a list indexed by the event number.  This allows fast lookups of
 	// event functions.
-	for ( c = this; c != NULL; c = c->super ) {
+	for ( c = this; c != nullptr; c = c->super ) {
 		def = c->eventCallbacks;
 		if ( !def ) {
 			continue;
 		}
 
 		// go through each entry until we hit the NULL terminator
-		for ( i = 0; def[i].event != NULL; i++ ) {
+		for ( i = 0; def[i].event != nullptr; i++ ) {
 			ev = def[i].event->GetEventNum();
 
 			if ( set[ev] ) {
@@ -230,7 +230,7 @@ void idTypeInfo::Shutdown() {
 		if ( freeEventMap ) {
 			delete[] eventMap;
 		}
-		eventMap = NULL;
+		eventMap = nullptr;
 	}
 	typeNum = 0;
 	lastChild = 0;
@@ -242,10 +242,10 @@ void idTypeInfo::Shutdown() {
 
 ***********************************************************************/
 
-const idEventDef EV_Remove( "<immediateremove>", NULL );
-const idEventDef EV_SafeRemove( "remove", NULL );
+const idEventDef EV_Remove( "<immediateremove>", nullptr );
+const idEventDef EV_SafeRemove( "remove", nullptr );
 
-ABSTRACT_DECLARATION( NULL, idClass )
+ABSTRACT_DECLARATION( nullptr, idClass )
 	EVENT( EV_Remove, idClass::Event_Remove )
 	EVENT( EV_SafeRemove, idClass::Event_SafeRemove )
 END_CLASS
@@ -364,7 +364,7 @@ idClass *idClass::CreateInstance( const char *name ) {
 
 	type = idClass::GetClass( name );
 	if ( !type ) {
-		return NULL;
+		return nullptr;
 	}
 
 	obj = type->CreateInstance();
@@ -393,14 +393,14 @@ void idClass::Init() {
 	}
 
 	// init the event callback tables for all the classes
-	for ( c = typelist; c != NULL; c = c->next ) {
+	for ( c = typelist; c != nullptr; c = c->next ) {
 		c->Init();
 	}
 
 	// number the types according to the class hierarchy so we can quickly
 	// determine if a class is a subclass of another
 	num = 0;
-	for ( c = classHierarchy.GetNext(); c != NULL;
+	for ( c = classHierarchy.GetNext(); c != nullptr;
 		c = c->node.GetNext(), num++ ) {
 		c->typeNum = num;
 		c->lastChild += num;
@@ -416,7 +416,7 @@ void idClass::Init() {
 	typenums.SetGranularity( 1 );
 	typenums.SetNum( num );
 	num = 0;
-	for ( c = typelist; c != NULL; c = c->next, num++ ) {
+	for ( c = typelist; c != nullptr; c = c->next, num++ ) {
 		types[num] = c;
 		typenums[c->typeNum] = c;
 	}
@@ -435,7 +435,7 @@ idClass::Shutdown
 void idClass::Shutdown() {
 	idTypeInfo *c;
 
-	for ( c = typelist; c != NULL; c = c->next ) {
+	for ( c = typelist; c != nullptr; c = c->next ) {
 		c->Shutdown();
 	}
 	types.Clear();
@@ -517,7 +517,7 @@ idTypeInfo *idClass::GetClass( const char *name ) {
 
 	if ( !initialized ) {
 		// idClass::Init hasn't been called yet, so do a slow lookup
-		for ( c = typelist; c != NULL; c = c->next ) {
+		for ( c = typelist; c != nullptr; c = c->next ) {
 			if ( !idStr::Cmp( c->classname, name ) ) {
 				return c;
 			}
@@ -540,7 +540,7 @@ idTypeInfo *idClass::GetClass( const char *name ) {
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -552,7 +552,7 @@ idTypeInfo *idClass::GetType( const int typeNum ) {
 	idTypeInfo *c;
 
 	if ( !initialized ) {
-		for ( c = typelist; c != NULL; c = c->next ) {
+		for ( c = typelist; c != nullptr; c = c->next ) {
 			if ( c->typeNum == typeNum ) {
 				return c;
 			}
@@ -561,7 +561,7 @@ idTypeInfo *idClass::GetType( const int typeNum ) {
 		return typenums[typeNum];
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*

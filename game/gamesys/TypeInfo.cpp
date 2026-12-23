@@ -42,9 +42,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "NoGameTypeInfo.h"
 
-typedef void ( *WriteVariableType_t )( const char *varName, const char *varType,
-	const char *scope, const char *prefix, const char *postfix,
-	const char *value, const void *varPtr, int varSize );
+using WriteVariableType_t = void ( * )( const char *varName,
+	const char *varType, const char *scope, const char *prefix,
+	const char *postfix, const char *value, const void *varPtr, int varSize );
 
 class idTypeInfoTools {
 public:
@@ -92,10 +92,10 @@ private:
 		const int pointerDepth );
 };
 
-idFile             *idTypeInfoTools::fp = NULL;
+idFile             *idTypeInfoTools::fp = nullptr;
 int                 idTypeInfoTools::initValue = 0;
-WriteVariableType_t idTypeInfoTools::Write = NULL;
-idLexer            *idTypeInfoTools::src = NULL;
+WriteVariableType_t idTypeInfoTools::Write = nullptr;
+idLexer            *idTypeInfoTools::src = nullptr;
 bool                idTypeInfoTools::typeError = false;
 
 /*
@@ -107,9 +107,9 @@ const char *GetTypeVariableName( const char *typeName, int offset ) {
 	static char varName[1024];
 	int         i;
 
-	for ( i = 0; classTypeInfo[i].typeName != NULL; i++ ) {
+	for ( i = 0; classTypeInfo[i].typeName != nullptr; i++ ) {
 		if ( idStr::Cmp( typeName, classTypeInfo[i].typeName ) == 0 ) {
-			if ( classTypeInfo[i].variables[0].name != NULL
+			if ( classTypeInfo[i].variables[0].name != nullptr
 				&& offset >= classTypeInfo[i].variables[0].offset ) {
 				break;
 			}
@@ -123,7 +123,7 @@ const char *GetTypeVariableName( const char *typeName, int offset ) {
 
 	const classTypeInfo_t &classInfo = classTypeInfo[i];
 
-	for ( i = 0; classInfo.variables[i].name != NULL; i++ ) {
+	for ( i = 0; classInfo.variables[i].name != nullptr; i++ ) {
 		if ( offset <= classInfo.variables[i].offset ) {
 			break;
 		}
@@ -146,12 +146,12 @@ idTypeInfoTools::FindClassInfo
 const classTypeInfo_t *idTypeInfoTools::FindClassInfo( const char *typeName ) {
 	int i;
 
-	for ( i = 0; classTypeInfo[i].typeName != NULL; i++ ) {
+	for ( i = 0; classTypeInfo[i].typeName != nullptr; i++ ) {
 		if ( idStr::Cmp( typeName, classTypeInfo[i].typeName ) == 0 ) {
 			return &classTypeInfo[i];
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -162,12 +162,12 @@ idTypeInfoTools::FindEnumInfo
 const enumTypeInfo_t *idTypeInfoTools::FindEnumInfo( const char *typeName ) {
 	int i;
 
-	for ( i = 0; enumTypeInfo[i].typeName != NULL; i++ ) {
+	for ( i = 0; enumTypeInfo[i].typeName != nullptr; i++ ) {
 		if ( idStr::Cmp( typeName, enumTypeInfo[i].typeName ) == 0 ) {
 			return &enumTypeInfo[i];
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -183,13 +183,13 @@ bool idTypeInfoTools::IsSubclassOf(
 		if ( idStr::Cmp( typeName, superType ) == 0 ) {
 			return true;
 		}
-		for ( i = 0; classTypeInfo[i].typeName != NULL; i++ ) {
+		for ( i = 0; classTypeInfo[i].typeName != nullptr; i++ ) {
 			if ( idStr::Cmp( typeName, classTypeInfo[i].typeName ) == 0 ) {
 				typeName = classTypeInfo[i].superType;
 				break;
 			}
 		}
-		if ( classTypeInfo[i].typeName == NULL ) {
+		if ( classTypeInfo[i].typeName == nullptr ) {
 			common->Warning( "super class %s not found", typeName );
 			break;
 		}
@@ -211,8 +211,8 @@ const char *idTypeInfoTools::OutputString( const char *string ) {
 	out = buffers[index];
 	index = ( index + 1 ) & 3;
 
-	if ( string == NULL ) {
-		return NULL;
+	if ( string == nullptr ) {
+		return nullptr;
 	}
 
 	for ( i = 0; i < sizeof( buffers[0] ) - 2; i++ ) {
@@ -286,7 +286,7 @@ idTypeInfoTools::PrintType
 ================
 */
 void idTypeInfoTools::PrintType( const void *typePtr, const char *typeName ) {
-	idTypeInfoTools::fp = NULL;
+	idTypeInfoTools::fp = nullptr;
 	idTypeInfoTools::initValue = 0;
 	idTypeInfoTools::Write = PrintVariable;
 	WriteClass_r( typePtr, "", typeName, "", "", 0 );
@@ -312,7 +312,7 @@ idTypeInfoTools::InitTypeVariables
 */
 void idTypeInfoTools::InitTypeVariables(
 	const void *typePtr, const char *typeName, int value ) {
-	idTypeInfoTools::fp = NULL;
+	idTypeInfoTools::fp = nullptr;
 	idTypeInfoTools::initValue = value;
 	idTypeInfoTools::Write = InitVariable;
 	WriteClass_r( typePtr, "", typeName, "", "", 0 );
@@ -532,7 +532,7 @@ idTypeInfoTools::InitVariable
 void idTypeInfoTools::InitVariable( const char *varName, const char *varType,
 	const char *scope, const char *prefix, const char *postfix,
 	const char *value, const void *varPtr, int varSize ) {
-	if ( varPtr != NULL && varSize > 0 ) {
+	if ( varPtr != nullptr && varSize > 0 ) {
 		// NOTE: skip renderer handles
 		if ( IsRenderHandleVariable(
 				 varName, varType, scope, prefix, postfix, value ) ) {
@@ -630,19 +630,19 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 	isPointer = 0;
 	for ( i = typeString.Length(); i > 0 && typeString[i - 1] == '*'; i -= 2 ) {
 		if ( varPtr == (void *)0xcdcdcdcd
-			|| ( varPtr != NULL
+			|| ( varPtr != nullptr
 				&& *( (unsigned int *)varPtr ) == 0xcdcdcdcd ) ) {
 			common->Warning( "%s%s::%s%s references uninitialized memory",
 				prefix, scope, varName, "" );
 			return typeSize;
 		}
-		if ( varPtr != NULL ) {
+		if ( varPtr != nullptr ) {
 			varPtr = *( (void **)varPtr );
 		}
 		isPointer++;
 	}
 
-	if ( varPtr == NULL ) {
+	if ( varPtr == nullptr ) {
 		Write( varName, varType, scope, prefix, "", "<NULL>", varPtr, 0 );
 		return sizeof( void * );
 	}
@@ -803,7 +803,7 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 
 	} else if ( token == "idVecX" ) {
 		const idVecX *vec = ( (idVecX *)varPtr );
-		if ( vec->ToFloatPtr() != NULL ) {
+		if ( vec->ToFloatPtr() != nullptr ) {
 			Write( varName, varType, scope, prefix, "", vec->ToString( 8 ),
 				vec->ToFloatPtr(), vec->GetSize() * sizeof( float ) );
 		} else {
@@ -839,12 +839,12 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 	} else if ( token == "idMatX" ) {
 		typeSize = sizeof( idMatX );
 		const idMatX *mat = ( (idMatX *)varPtr );
-		if ( mat->ToFloatPtr() != NULL ) {
+		if ( mat->ToFloatPtr() != nullptr ) {
 			Write( varName, varType, scope, prefix, "", mat->ToString( 8 ),
 				mat->ToFloatPtr(),
 				mat->GetNumColumns() * mat->GetNumRows() * sizeof( float ) );
 		} else {
-			Write( varName, varType, scope, prefix, "", "<NULL>", NULL, 0 );
+			Write( varName, varType, scope, prefix, "", "<NULL>", nullptr, 0 );
 		}
 
 	} else if ( token == "idAngles" ) {
@@ -873,12 +873,12 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 	} else if ( token == "idList" ) {
 		idList<int> *list = ( (idList<int> *)varPtr );
 		Write( varName, varType, scope, prefix, ".num", va( "%d", list->Num() ),
-			NULL, 0 );
+			nullptr, 0 );
 		// NOTE: we don't care about the amount of memory allocated
 		// Write( varName, varType, scope, prefix, ".size", va( "%d",
 		// list->Size() ), NULL, 0 );
 		Write( varName, varType, scope, prefix, ".granularity",
-			va( "%d", list->GetGranularity() ), NULL, 0 );
+			va( "%d", list->GetGranularity() ), nullptr, 0 );
 
 		if ( list->Num() && ParseTemplateArguments( typeSrc, templateArgs ) ) {
 			void *listVarPtr = list->Ptr();
@@ -898,7 +898,7 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 	} else if ( token == "idStaticList" ) {
 		idStaticList<int, 1> *list = ( (idStaticList<int, 1> *)varPtr );
 		Write( varName, varType, scope, prefix, ".num", va( "%d", list->Num() ),
-			NULL, 0 );
+			nullptr, 0 );
 
 		int totalSize = 0;
 		if ( list->Num() && ParseTemplateArguments( typeSrc, templateArgs ) ) {
@@ -921,7 +921,7 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 		// FIXME: implement
 		typeSize = sizeof( idLinkList<idEntity> );
 		Write( varName, varType, scope, prefix, "",
-			va( "<unknown type '%s'>", varType ), NULL, 0 );
+			va( "<unknown type '%s'>", varType ), nullptr, 0 );
 
 	} else if ( token == "idStr" ) {
 		typeSize = sizeof( idStr );
@@ -941,7 +941,7 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 					( *list )[i].Length() );
 			}
 		} else {
-			Write( varName, varType, scope, prefix, "", "<empty>", NULL, 0 );
+			Write( varName, varType, scope, prefix, "", "<empty>", nullptr, 0 );
 		}
 
 	} else if ( token == "idDict" ) {
@@ -954,10 +954,10 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 				Write( varName, varType, scope, prefix, va( "[%d]", i ),
 					va( "\'%s\'  \'%s\'", OutputString( kv->GetKey().c_str() ),
 						OutputString( kv->GetValue().c_str() ) ),
-					NULL, 0 );
+					nullptr, 0 );
 			}
 		} else {
-			Write( varName, varType, scope, prefix, "", "<empty>", NULL, 0 );
+			Write( varName, varType, scope, prefix, "", "<empty>", nullptr, 0 );
 		}
 
 	} else if ( token == "idExtrapolate" ) {
@@ -1036,7 +1036,7 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 					va( "<unknown template argument type '%s' for "
 						"idExtrapolate>",
 						templateArgs.c_str() ),
-					NULL, 0 );
+					nullptr, 0 );
 			}
 		}
 
@@ -1078,7 +1078,7 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 					va( "<unknown template argument type '%s' for "
 						"idInterpolate>",
 						templateArgs.c_str() ),
-					NULL, 0 );
+					nullptr, 0 );
 			}
 		}
 
@@ -1126,7 +1126,7 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 					va( "<unknown template argument type '%s' for "
 						"idInterpolateAccelDecelLinear>",
 						templateArgs.c_str() ),
-					NULL, 0 );
+					nullptr, 0 );
 			}
 		}
 
@@ -1174,7 +1174,7 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 					va( "<unknown template argument type '%s' for "
 						"idInterpolateAccelDecelSine>",
 						templateArgs.c_str() ),
-					NULL, 0 );
+					nullptr, 0 );
 			}
 		}
 
@@ -1220,29 +1220,29 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 		const idEntity::entityFlags_s *flags =
 			( (idEntity::entityFlags_s *)varPtr );
 		Write( varName, varType, scope, prefix, ".notarget",
-			flags->notarget ? "true" : "false", NULL, 0 );
+			flags->notarget ? "true" : "false", nullptr, 0 );
 		Write( varName, varType, scope, prefix, ".noknockback",
-			flags->noknockback ? "true" : "false", NULL, 0 );
+			flags->noknockback ? "true" : "false", nullptr, 0 );
 		Write( varName, varType, scope, prefix, ".takedamage",
-			flags->takedamage ? "true" : "false", NULL, 0 );
+			flags->takedamage ? "true" : "false", nullptr, 0 );
 		Write( varName, varType, scope, prefix, ".hidden",
-			flags->hidden ? "true" : "false", NULL, 0 );
+			flags->hidden ? "true" : "false", nullptr, 0 );
 		Write( varName, varType, scope, prefix, ".bindOrientated",
-			flags->bindOrientated ? "true" : "false", NULL, 0 );
+			flags->bindOrientated ? "true" : "false", nullptr, 0 );
 		Write( varName, varType, scope, prefix, ".solidForTeam",
-			flags->solidForTeam ? "true" : "false", NULL, 0 );
+			flags->solidForTeam ? "true" : "false", nullptr, 0 );
 		Write( varName, varType, scope, prefix, ".forcePhysicsUpdate",
-			flags->forcePhysicsUpdate ? "true" : "false", NULL, 0 );
+			flags->forcePhysicsUpdate ? "true" : "false", nullptr, 0 );
 		Write( varName, varType, scope, prefix, ".selected",
-			flags->selected ? "true" : "false", NULL, 0 );
+			flags->selected ? "true" : "false", nullptr, 0 );
 		Write( varName, varType, scope, prefix, ".neverDormant",
-			flags->neverDormant ? "true" : "false", NULL, 0 );
+			flags->neverDormant ? "true" : "false", nullptr, 0 );
 		Write( varName, varType, scope, prefix, ".isDormant",
-			flags->isDormant ? "true" : "false", NULL, 0 );
+			flags->isDormant ? "true" : "false", nullptr, 0 );
 		Write( varName, varType, scope, prefix, ".hasAwakened",
-			flags->hasAwakened ? "true" : "false", NULL, 0 );
+			flags->hasAwakened ? "true" : "false", nullptr, 0 );
 		Write( varName, varType, scope, prefix, ".networkSync",
-			flags->networkSync ? "true" : "false", NULL, 0 );
+			flags->networkSync ? "true" : "false", nullptr, 0 );
 		typeSize = sizeof( idEntity::entityFlags_s );
 
 	} else if ( token == "idScriptBool" ) {
@@ -1260,10 +1260,10 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 	} else {
 		const classTypeInfo_t *classTypeInfo =
 			FindClassInfo( scope + ( "::" + token ) );
-		if ( classTypeInfo == NULL ) {
+		if ( classTypeInfo == nullptr ) {
 			classTypeInfo = FindClassInfo( token );
 		}
-		if ( classTypeInfo != NULL ) {
+		if ( classTypeInfo != nullptr ) {
 			typeSize = classTypeInfo->size;
 
 			if ( !isPointer ) {
@@ -1275,25 +1275,25 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 
 			} else if ( token == "idAnim" ) {
 				const idAnim *anim = ( (idAnim *)varPtr );
-				Write( varName, varType, scope, prefix, "", anim->Name(), NULL,
-					0 );
+				Write( varName, varType, scope, prefix, "", anim->Name(),
+					nullptr, 0 );
 
 			} else if ( token == "idPhysics" ) {
 				const idPhysics *physics = ( (idPhysics *)varPtr );
 				Write( varName, varType, scope, prefix, "",
-					physics->GetType()->classname, NULL, 0 );
+					physics->GetType()->classname, nullptr, 0 );
 
 			} else if ( IsSubclassOf( token, "idEntity" ) ) {
 				const idEntity *entity = ( (idEntity *)varPtr );
 				Write( varName, varType, scope, prefix, "",
 					va( "entity %d: \'%s\'", entity->entityNumber,
 						entity->name.c_str() ),
-					NULL, 0 );
+					nullptr, 0 );
 
 			} else if ( IsSubclassOf( token, "idDecl" ) ) {
 				const idDecl *decl = ( (idDecl *)varPtr );
 				Write( varName, varType, scope, prefix, "", decl->GetName(),
-					NULL, 0 );
+					nullptr, 0 );
 
 			} else if ( pointerDepth == 0
 				&& ( token == "idAFBody" || token == "idAFTree"
@@ -1307,35 +1307,36 @@ int idTypeInfoTools::WriteVariable_r( const void *varPtr, const char *varName,
 
 			} else {
 				Write( varName, varType, scope, prefix, "",
-					va( "<pointer type '%s' not listed>", varType ), NULL, 0 );
+					va( "<pointer type '%s' not listed>", varType ), nullptr,
+					0 );
 				return -1;
 			}
 		} else {
 			const enumTypeInfo_t *enumTypeInfo =
 				FindEnumInfo( scope + ( "::" + token ) );
-			if ( enumTypeInfo == NULL ) {
+			if ( enumTypeInfo == nullptr ) {
 				enumTypeInfo = FindEnumInfo( token );
 			}
-			if ( enumTypeInfo != NULL ) {
+			if ( enumTypeInfo != nullptr ) {
 				// NOTE: assuming sizeof( enum ) is sizeof( int )
 				typeSize = sizeof( int );
 
-				for ( i = 0; enumTypeInfo->values[i].name != NULL; i++ ) {
+				for ( i = 0; enumTypeInfo->values[i].name != nullptr; i++ ) {
 					if ( *( (int *)varPtr ) == enumTypeInfo->values[i].value ) {
 						break;
 					}
 				}
-				if ( enumTypeInfo->values[i].name != NULL ) {
+				if ( enumTypeInfo->values[i].name != nullptr ) {
 					Write( varName, varType, scope, prefix, "",
-						enumTypeInfo->values[i].name, NULL, 0 );
+						enumTypeInfo->values[i].name, nullptr, 0 );
 				} else {
 					Write( varName, varType, scope, prefix, "",
-						va( "%d", *( (int *)varPtr ) ), NULL, 0 );
+						va( "%d", *( (int *)varPtr ) ), nullptr, 0 );
 				}
 
 			} else {
 				Write( varName, varType, scope, prefix, "",
-					va( "<unknown type '%s'>", varType ), NULL, 0 );
+					va( "<unknown type '%s'>", varType ), nullptr, 0 );
 				return -1;
 			}
 		}
@@ -1375,7 +1376,7 @@ void idTypeInfoTools::WriteClass_r( const void *classPtr, const char *className,
 			pointerDepth );
 	}
 
-	for ( i = 0; classInfo->variables[i].name != NULL; i++ ) {
+	for ( i = 0; classInfo->variables[i].name != nullptr; i++ ) {
 		const classVariableInfo_t &classVar = classInfo->variables[i];
 
 		void *varPtr = (void *)( ( (byte *)classPtr ) + classVar.offset );
@@ -1405,7 +1406,7 @@ void idTypeInfoTools::WriteGameState( const char *fileName ) {
 
 	for ( num = i = 0; i < gameLocal.num_entities; i++ ) {
 		idEntity *ent = gameLocal.entities[i];
-		if ( ent == NULL ) {
+		if ( ent == nullptr ) {
 			continue;
 		}
 		file->WriteFloatString(
@@ -1436,11 +1437,11 @@ void idTypeInfoTools::CompareGameState( const char *fileName ) {
 	if ( !src->LoadFile( fileName ) ) {
 		common->Warning( "couldn't load %s", fileName );
 		delete src;
-		src = NULL;
+		src = nullptr;
 		return;
 	}
 
-	fp = NULL;
+	fp = nullptr;
 	Write = VerifyVariable;
 
 	while ( src->ReadToken( &token ) ) {
@@ -1492,7 +1493,7 @@ void idTypeInfoTools::CompareGameState( const char *fileName ) {
 	}
 
 	delete src;
-	src = NULL;
+	src = nullptr;
 }
 
 /*
@@ -1614,7 +1615,7 @@ void ListTypeInfo_f( const idCmdArgs &args ) {
 
 	common->Printf(
 		"%-32s : %-32s size (B)\n", "type name", "super type name" );
-	for ( i = 0; classTypeInfo[i].typeName != NULL; i++ ) {
+	for ( i = 0; classTypeInfo[i].typeName != nullptr; i++ ) {
 		index.Append( i );
 	}
 
@@ -1624,7 +1625,7 @@ void ListTypeInfo_f( const idCmdArgs &args ) {
 		index.Sort( SortTypeInfoByName );
 	}
 
-	for ( i = 0; classTypeInfo[i].typeName != NULL; i++ ) {
+	for ( i = 0; classTypeInfo[i].typeName != nullptr; i++ ) {
 		j = index[i];
 		common->Printf( "%-32s : %-32s %d\n", classTypeInfo[j].typeName,
 			classTypeInfo[j].superType, classTypeInfo[j].size );

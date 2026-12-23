@@ -41,20 +41,18 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 roq *theRoQ; // current roq file
 
 roq::roq() {
-	image = 0;
+	image = nullptr;
 	quietMode = false;
-	encoder = 0;
+	encoder = nullptr;
 	previousSize = 0;
 	lastFrame = false;
 	dataStuff = false;
 }
 
 roq::~roq() {
-	if ( image )
-		delete image;
-	if ( encoder )
-		delete encoder;
-	return;
+	delete image;
+
+	delete encoder;
 }
 
 void roq::EncodeQuietly( bool which ) {
@@ -550,8 +548,7 @@ void roq::WriteFrame( quadcel *pquad ) {
 // load a frame, create a window (if neccesary) and display the frame
 //
 void roq::LoadAndDisplayImage( const char *filename ) {
-	if ( image )
-		delete image;
+	delete image;
 
 	common->Printf( "loadAndDisplayImage: %s\n", filename );
 

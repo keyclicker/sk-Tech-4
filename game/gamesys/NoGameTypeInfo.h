@@ -73,8 +73,8 @@ struct classTypeInfo_t {
 	const classVariableInfo_t *variables;
 };
 
-static constantInfo_t constantInfo[] = { { NULL, NULL, NULL } };
+static constantInfo_t constantInfo[] = { { nullptr, nullptr, nullptr } };
 
-static enumTypeInfo_t enumTypeInfo[] = { { NULL, NULL } };
+static enumTypeInfo_t enumTypeInfo[] = { { nullptr, nullptr } };
 
-static classTypeInfo_t classTypeInfo[] = { { NULL, NULL, 0, NULL } };
+static classTypeInfo_t classTypeInfo[] = { { nullptr, nullptr, 0, nullptr } };

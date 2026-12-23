@@ -174,7 +174,7 @@ class idPathCorner;
 
 struct particleEmitter_t {
 	particleEmitter_t() {
-		particle = NULL;
+		particle = nullptr;
 		time = 0;
 		joint = INVALID_JOINT;
 	};
@@ -224,9 +224,9 @@ public:
 class idAASFindCover : public idAASCallback {
 public:
 	idAASFindCover( const idVec3 &hideFromPos );
-	~idAASFindCover();
+	~idAASFindCover() override;
 
-	virtual bool TestArea( const idAAS *aas, int areaNum );
+	bool TestArea( const idAAS *aas, int areaNum ) override;
 
 private:
 	pvsHandle_t hidePVS;
@@ -237,7 +237,7 @@ class idAASFindAreaOutOfRange : public idAASCallback {
 public:
 	idAASFindAreaOutOfRange( const idVec3 &targetPos, float maxDist );
 
-	virtual bool TestArea( const idAAS *aas, int areaNum );
+	bool TestArea( const idAAS *aas, int areaNum ) override;
 
 private:
 	idVec3 targetPos;
@@ -248,9 +248,9 @@ class idAASFindAttackPosition : public idAASCallback {
 public:
 	idAASFindAttackPosition( const idAI *self, const idMat3 &gravityAxis,
 		idEntity *target, const idVec3 &targetPos, const idVec3 &fireOffset );
-	~idAASFindAttackPosition();
+	~idAASFindAttackPosition() override;
 
-	virtual bool TestArea( const idAAS *aas, int areaNum );
+	bool TestArea( const idAAS *aas, int areaNum ) override;
 
 private:
 	const idAI *self;
@@ -268,7 +268,7 @@ public:
 	CLASS_PROTOTYPE( idAI );
 
 	idAI();
-	~idAI();
+	~idAI() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
@@ -310,7 +310,7 @@ public:
 		idVec3 &aimDir );
 
 #ifdef _D3XP
-	virtual void Gib( const idVec3 &dir, const char *damageDefName );
+	void Gib( const idVec3 &dir, const char *damageDefName ) override;
 #endif
 
 protected:
@@ -476,28 +476,28 @@ protected:
 	// ai/ai.cpp
 	//
 	void SetAAS();
-	virtual void DormantBegin(); // called when entity becomes dormant
+	void DormantBegin() override; // called when entity becomes dormant
 
 	// called when entity wakes from being dormant
-	virtual void DormantEnd();
-	void Think();
+	void DormantEnd() override;
+	void Think() override;
 	void Activate( idEntity *activator );
 	int ReactionTo( const idEntity *ent );
 	bool CheckForEnemy();
 	void EnemyDead();
-	virtual bool CanPlayChatterSounds() const;
+	bool CanPlayChatterSounds() const override;
 	void SetChatSound();
 	void PlayChatter();
-	virtual void Hide();
-	virtual void Show();
+	void Hide() override;
+	void Show() override;
 	idVec3 FirstVisiblePointOnPath(
 		const idVec3 origin, const idVec3 &target, int travelFlags ) const;
 	void CalculateAttackOffsets();
 	void PlayCinematic();
 
 	// movement
-	virtual void ApplyImpulse(
-		idEntity *ent, int id, const idVec3 &point, const idVec3 &impulse );
+	void ApplyImpulse( idEntity *ent, int id, const idVec3 &point,
+		const idVec3 &impulse ) override;
 	void GetMoveDelta(
 		const idMat3 &oldaxis, const idMat3 &axis, idVec3 &delta );
 	void CheckObstacleAvoidance( const idVec3 &goalPos, idVec3 &newPos );
@@ -514,10 +514,10 @@ protected:
 	void StaticMove();
 
 	// damage
-	virtual bool Pain( idEntity *inflictor, idEntity *attacker, int damage,
-		const idVec3 &dir, int location );
-	virtual void Killed( idEntity *inflictor, idEntity *attacker, int damage,
-		const idVec3 &dir, int location );
+	bool Pain( idEntity *inflictor, idEntity *attacker, int damage,
+		const idVec3 &dir, int location ) override;
+	void Killed( idEntity *inflictor, idEntity *attacker, int damage,
+		const idVec3 &dir, int location ) override;
 
 	// navigation
 	void KickObstacles( const idVec3 &dir, float force, idEntity *alwaysKick );
@@ -576,8 +576,8 @@ protected:
 	void RemoveProjectile();
 	idProjectile *LaunchProjectile(
 		const char *jointname, idEntity *target, bool clampToAttackCone );
-	virtual void DamageFeedback(
-		idEntity *victim, idEntity *inflictor, int &damage );
+	void DamageFeedback(
+		idEntity *victim, idEntity *inflictor, int &damage ) override;
 	void DirectDamage( const char *meleeDefName, idEntity *ent );
 	bool TestMelee() const;
 	bool AttackMelee( const char *meleeDefName );
@@ -590,7 +590,7 @@ protected:
 	void InitMuzzleFlash();
 	void TriggerWeaponEffects( const idVec3 &muzzle );
 	void UpdateMuzzleFlash();
-	virtual bool UpdateAnimationControllers();
+	bool UpdateAnimationControllers() override;
 	void UpdateParticles();
 	void TriggerParticles( const char *jointName );
 

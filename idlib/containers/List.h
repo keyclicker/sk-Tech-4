@@ -78,8 +78,8 @@ ID_INLINE void idSwap( type &a, type &b ) {
 template<class type>
 class idList {
 public:
-	typedef int cmp_t( const type *, const type * );
-	typedef type new_t();
+	using cmp_t = int( const type *, const type * );
+	using new_t = type();
 
 	idList( int newgranularity = 16 );
 	idList( const idList<type> &other );
@@ -170,7 +170,7 @@ template<class type>
 ID_INLINE idList<type>::idList( int newgranularity ) {
 	assert( newgranularity > 0 );
 
-	list = NULL;
+	list = nullptr;
 	granularity = newgranularity;
 	Clear();
 }
@@ -182,7 +182,7 @@ idList<type>::idList( const idList<type> &other )
 */
 template<class type>
 ID_INLINE idList<type>::idList( const idList<type> &other ) {
-	list = NULL;
+	list = nullptr;
 	*this = other;
 }
 
@@ -206,11 +206,9 @@ handles freeing up memory.
 */
 template<class type>
 ID_INLINE void idList<type>::Clear() {
-	if ( list ) {
-		delete[] list;
-	}
+	delete[] list;
 
-	list = NULL;
+	list = nullptr;
 	num = 0;
 	size = 0;
 }
@@ -234,7 +232,7 @@ ID_INLINE void idList<type>::DeleteContents( bool clear ) {
 
 	for ( i = 0; i < num; i++ ) {
 		delete list[i];
-		list[i] = NULL;
+		list[i] = nullptr;
 	}
 
 	if ( clear ) {
@@ -416,9 +414,8 @@ ID_INLINE void idList<type>::Resize( int newsize ) {
 	}
 
 	// delete the old list if it exists
-	if ( temp ) {
-		delete[] temp;
-	}
+
+	delete[] temp;
 }
 
 /*
@@ -459,9 +456,8 @@ ID_INLINE void idList<type>::Resize( int newsize, int newgranularity ) {
 	}
 
 	// delete the old list if it exists
-	if ( temp ) {
-		delete[] temp;
-	}
+
+	delete[] temp;
 }
 
 /*
@@ -820,7 +816,7 @@ ID_INLINE type *idList<type>::Find( type const &obj ) const {
 		return &list[i];
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -838,7 +834,7 @@ ID_INLINE int idList<type>::FindNull() const {
 	int i;
 
 	for ( i = 0; i < num; i++ ) {
-		if ( list[i] == NULL ) {
+		if ( list[i] == nullptr ) {
 			return i;
 		}
 	}
@@ -884,7 +880,7 @@ template<class type>
 ID_INLINE bool idList<type>::RemoveIndex( int index ) {
 	int i;
 
-	assert( list != NULL );
+	assert( list != nullptr );
 	assert( index >= 0 );
 	assert( index < num );
 
@@ -937,7 +933,7 @@ ID_INLINE void idList<type>::Sort( cmp_t *compare ) {
 	if ( !list ) {
 		return;
 	}
-	typedef int cmp_c( const void *, const void * );
+	using cmp_c = int( const void *, const void * );
 
 	cmp_c *vCompare = (cmp_c *)compare;
 	qsort( (void *)list, (size_t)num, sizeof( type ), vCompare );
@@ -965,7 +961,7 @@ ID_INLINE void idList<type>::SortSubSection(
 	if ( startIndex >= endIndex ) {
 		return;
 	}
-	typedef int cmp_c( const void *, const void * );
+	using cmp_c = int( const void *, const void * );
 
 	cmp_c *vCompare = (cmp_c *)compare;
 	qsort( (void *)( &list[startIndex] ), (size_t)( endIndex - startIndex + 1 ),

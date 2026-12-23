@@ -50,50 +50,49 @@ public:
 	static idRenderModel *Alloc();
 
 	idRenderModelStatic();
-	virtual ~idRenderModelStatic();
+	~idRenderModelStatic() override;
 
-	virtual void InitFromFile( const char *fileName );
-	virtual void PartialInitFromFile( const char *fileName );
-	virtual void PurgeModel();
-	virtual void Reset() {};
-	virtual void LoadModel();
-	virtual bool IsLoaded() const;
-	virtual void SetLevelLoadReferenced( bool referenced );
-	virtual bool IsLevelLoadReferenced();
-	virtual void TouchData();
-	virtual void InitEmpty( const char *name );
-	virtual void AddSurface( modelSurface_t surface );
-	virtual void FinishSurfaces();
-	virtual void FreeVertexCache();
-	virtual const char *Name() const;
-	virtual void Print() const;
-	virtual void List() const;
-	virtual int Memory() const;
-	virtual ID_TIME_T Timestamp() const;
-	virtual int NumSurfaces() const;
-	virtual int NumBaseSurfaces() const;
-	virtual const modelSurface_t *Surface( int surfaceNum ) const;
-	virtual srfTriangles_t *AllocSurfaceTriangles(
-		int numVerts, int numIndexes ) const;
-	virtual void FreeSurfaceTriangles( srfTriangles_t *tris ) const;
-	virtual srfTriangles_t *ShadowHull() const;
-	virtual bool IsStaticWorldModel() const;
-	virtual dynamicModel_t IsDynamicModel() const;
-	virtual bool IsDefaultModel() const;
-	virtual bool IsReloadable() const;
-	virtual idRenderModel *InstantiateDynamicModel(
-		const struct renderEntity_t *ent, const struct viewDef_t *view,
-		idRenderModel *cachedModel );
-	virtual int NumJoints() const;
-	virtual const idMD5Joint *GetJoints() const;
-	virtual jointHandle_t GetJointHandle( const char *name ) const;
-	virtual const char *GetJointName( jointHandle_t handle ) const;
-	virtual const idJointQuat *GetDefaultPose() const;
-	virtual int NearestJoint( int surfaceNum, int a, int b, int c ) const;
-	virtual idBounds Bounds( const struct renderEntity_t *ent ) const;
-	virtual void ReadFromDemoFile( class idDemoFile *f );
-	virtual void WriteToDemoFile( class idDemoFile *f );
-	virtual float DepthHack() const;
+	void InitFromFile( const char *fileName ) override;
+	void PartialInitFromFile( const char *fileName ) override;
+	void PurgeModel() override;
+	void Reset() override {};
+	void LoadModel() override;
+	bool IsLoaded() const override;
+	void SetLevelLoadReferenced( bool referenced ) override;
+	bool IsLevelLoadReferenced() override;
+	void TouchData() override;
+	void InitEmpty( const char *name ) override;
+	void AddSurface( modelSurface_t surface ) override;
+	void FinishSurfaces() override;
+	void FreeVertexCache() override;
+	const char *Name() const override;
+	void Print() const override;
+	void List() const override;
+	int Memory() const override;
+	ID_TIME_T Timestamp() const override;
+	int NumSurfaces() const override;
+	int NumBaseSurfaces() const override;
+	const modelSurface_t *Surface( int surfaceNum ) const override;
+	srfTriangles_t *AllocSurfaceTriangles(
+		int numVerts, int numIndexes ) const override;
+	void FreeSurfaceTriangles( srfTriangles_t *tris ) const override;
+	srfTriangles_t *ShadowHull() const override;
+	bool IsStaticWorldModel() const override;
+	dynamicModel_t IsDynamicModel() const override;
+	bool IsDefaultModel() const override;
+	bool IsReloadable() const override;
+	idRenderModel *InstantiateDynamicModel( const struct renderEntity_t *ent,
+		const struct viewDef_t *view, idRenderModel *cachedModel ) override;
+	int NumJoints() const override;
+	const idMD5Joint *GetJoints() const override;
+	jointHandle_t GetJointHandle( const char *name ) const override;
+	const char *GetJointName( jointHandle_t handle ) const override;
+	const idJointQuat *GetDefaultPose() const override;
+	int NearestJoint( int surfaceNum, int a, int b, int c ) const override;
+	idBounds Bounds( const struct renderEntity_t *ent ) const override;
+	void ReadFromDemoFile( class idDemoFile *f ) override;
+	void WriteToDemoFile( class idDemoFile *f ) override;
+	float DepthHack() const override;
 
 	void MakeDefaultModel();
 
@@ -113,7 +112,6 @@ public:
 	void DeleteSurfacesWithNegativeId();
 	bool FindSurfaceWithId( int id, int &surfaceNum );
 
-public:
 	idList<modelSurface_t> surfaces;
 	idBounds               bounds;
 	int                    overlaysAdded;
@@ -184,24 +182,23 @@ private:
 
 class idRenderModelMD5 : public idRenderModelStatic {
 public:
-	virtual void InitFromFile( const char *fileName );
-	virtual dynamicModel_t IsDynamicModel() const;
-	virtual idBounds Bounds( const struct renderEntity_t *ent ) const;
-	virtual void Print() const;
-	virtual void List() const;
-	virtual void TouchData();
-	virtual void PurgeModel();
-	virtual void LoadModel();
-	virtual int Memory() const;
-	virtual idRenderModel *InstantiateDynamicModel(
-		const struct renderEntity_t *ent, const struct viewDef_t *view,
-		idRenderModel *cachedModel );
-	virtual int NumJoints() const;
-	virtual const idMD5Joint *GetJoints() const;
-	virtual jointHandle_t GetJointHandle( const char *name ) const;
-	virtual const char *GetJointName( jointHandle_t handle ) const;
-	virtual const idJointQuat *GetDefaultPose() const;
-	virtual int NearestJoint( int surfaceNum, int a, int b, int c ) const;
+	void InitFromFile( const char *fileName ) override;
+	dynamicModel_t IsDynamicModel() const override;
+	idBounds Bounds( const struct renderEntity_t *ent ) const override;
+	void Print() const override;
+	void List() const override;
+	void TouchData() override;
+	void PurgeModel() override;
+	void LoadModel() override;
+	int Memory() const override;
+	idRenderModel *InstantiateDynamicModel( const struct renderEntity_t *ent,
+		const struct viewDef_t *view, idRenderModel *cachedModel ) override;
+	int NumJoints() const override;
+	const idMD5Joint *GetJoints() const override;
+	jointHandle_t GetJointHandle( const char *name ) const override;
+	const char *GetJointName( jointHandle_t handle ) const override;
+	const idJointQuat *GetDefaultPose() const override;
+	int NearestJoint( int surfaceNum, int a, int b, int c ) const override;
 
 private:
 	idList<idMD5Joint>  joints;
@@ -231,12 +228,11 @@ class idRenderModelMD3 : public idRenderModelStatic {
 public:
 	idRenderModelMD3();
 
-	virtual void InitFromFile( const char *fileName );
-	virtual dynamicModel_t IsDynamicModel() const;
-	virtual idRenderModel *InstantiateDynamicModel(
-		const struct renderEntity_t *ent, const struct viewDef_t *view,
-		idRenderModel *cachedModel );
-	virtual idBounds Bounds( const struct renderEntity_t *ent ) const;
+	void InitFromFile( const char *fileName ) override;
+	dynamicModel_t IsDynamicModel() const override;
+	idRenderModel *InstantiateDynamicModel( const struct renderEntity_t *ent,
+		const struct viewDef_t *view, idRenderModel *cachedModel ) override;
+	idBounds Bounds( const struct renderEntity_t *ent ) const override;
 
 private:
 	int                 index;    // model = tr.models[model->index]
@@ -263,14 +259,13 @@ class idRenderModelLiquid : public idRenderModelStatic {
 public:
 	idRenderModelLiquid();
 
-	virtual void InitFromFile( const char *fileName );
-	virtual dynamicModel_t IsDynamicModel() const;
-	virtual idRenderModel *InstantiateDynamicModel(
-		const struct renderEntity_t *ent, const struct viewDef_t *view,
-		idRenderModel *cachedModel );
-	virtual idBounds Bounds( const struct renderEntity_t *ent ) const;
+	void InitFromFile( const char *fileName ) override;
+	dynamicModel_t IsDynamicModel() const override;
+	idRenderModel *InstantiateDynamicModel( const struct renderEntity_t *ent,
+		const struct viewDef_t *view, idRenderModel *cachedModel ) override;
+	idBounds Bounds( const struct renderEntity_t *ent ) const override;
 
-	virtual void Reset();
+	void Reset() override;
 	void IntersectBounds( const idBounds &bounds, float displacement );
 
 private:
@@ -321,15 +316,14 @@ class idRenderModelPrt : public idRenderModelStatic {
 public:
 	idRenderModelPrt();
 
-	virtual void InitFromFile( const char *fileName );
-	virtual void TouchData();
-	virtual dynamicModel_t IsDynamicModel() const;
-	virtual idRenderModel *InstantiateDynamicModel(
-		const struct renderEntity_t *ent, const struct viewDef_t *view,
-		idRenderModel *cachedModel );
-	virtual idBounds Bounds( const struct renderEntity_t *ent ) const;
-	virtual float DepthHack() const;
-	virtual int Memory() const;
+	void InitFromFile( const char *fileName ) override;
+	void TouchData() override;
+	dynamicModel_t IsDynamicModel() const override;
+	idRenderModel *InstantiateDynamicModel( const struct renderEntity_t *ent,
+		const struct viewDef_t *view, idRenderModel *cachedModel ) override;
+	idBounds Bounds( const struct renderEntity_t *ent ) const override;
+	float DepthHack() const override;
+	int Memory() const override;
 
 private:
 	const idDeclParticle *particleSystem;
@@ -345,12 +339,11 @@ private:
 
 class idRenderModelBeam : public idRenderModelStatic {
 public:
-	virtual dynamicModel_t IsDynamicModel() const;
-	virtual bool IsLoaded() const;
-	virtual idRenderModel *InstantiateDynamicModel(
-		const struct renderEntity_t *ent, const struct viewDef_t *view,
-		idRenderModel *cachedModel );
-	virtual idBounds Bounds( const struct renderEntity_t *ent ) const;
+	dynamicModel_t IsDynamicModel() const override;
+	bool IsLoaded() const override;
+	idRenderModel *InstantiateDynamicModel( const struct renderEntity_t *ent,
+		const struct viewDef_t *view, idRenderModel *cachedModel ) override;
+	idBounds Bounds( const struct renderEntity_t *ent ) const override;
 };
 
 /*
@@ -378,12 +371,11 @@ class idRenderModelTrail : public idRenderModelStatic {
 public:
 	idRenderModelTrail();
 
-	virtual dynamicModel_t IsDynamicModel() const;
-	virtual bool IsLoaded() const;
-	virtual idRenderModel *InstantiateDynamicModel(
-		const struct renderEntity_t *ent, const struct viewDef_t *view,
-		idRenderModel *cachedModel );
-	virtual idBounds Bounds( const struct renderEntity_t *ent ) const;
+	dynamicModel_t IsDynamicModel() const override;
+	bool IsLoaded() const override;
+	idRenderModel *InstantiateDynamicModel( const struct renderEntity_t *ent,
+		const struct viewDef_t *view, idRenderModel *cachedModel ) override;
+	idBounds Bounds( const struct renderEntity_t *ent ) const override;
 
 	int NewTrail( idVec3 pt, int duration );
 	void UpdateTrail( int index, idVec3 pt );
@@ -401,12 +393,11 @@ public:
 
 class idRenderModelLightning : public idRenderModelStatic {
 public:
-	virtual dynamicModel_t IsDynamicModel() const;
-	virtual bool IsLoaded() const;
-	virtual idRenderModel *InstantiateDynamicModel(
-		const struct renderEntity_t *ent, const struct viewDef_t *view,
-		idRenderModel *cachedModel );
-	virtual idBounds Bounds( const struct renderEntity_t *ent ) const;
+	dynamicModel_t IsDynamicModel() const override;
+	bool IsLoaded() const override;
+	idRenderModel *InstantiateDynamicModel( const struct renderEntity_t *ent,
+		const struct viewDef_t *view, idRenderModel *cachedModel ) override;
+	idBounds Bounds( const struct renderEntity_t *ent ) const override;
 };
 
 /*
@@ -418,10 +409,9 @@ public:
 */
 class idRenderModelSprite : public idRenderModelStatic {
 public:
-	virtual dynamicModel_t IsDynamicModel() const;
-	virtual bool IsLoaded() const;
-	virtual idRenderModel *InstantiateDynamicModel(
-		const struct renderEntity_t *ent, const struct viewDef_t *view,
-		idRenderModel *cachedModel );
-	virtual idBounds Bounds( const struct renderEntity_t *ent ) const;
+	dynamicModel_t IsDynamicModel() const override;
+	bool IsLoaded() const override;
+	idRenderModel *InstantiateDynamicModel( const struct renderEntity_t *ent,
+		const struct viewDef_t *view, idRenderModel *cachedModel ) override;
+	idBounds Bounds( const struct renderEntity_t *ent ) const override;
 };

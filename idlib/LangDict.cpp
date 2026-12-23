@@ -75,7 +75,7 @@ bool idLangDict::Load( const char *fileName, bool clear /* _D3XP */ ) {
 		Clear();
 	}
 
-	const char *buffer = NULL;
+	const char *buffer = nullptr;
 	idLexer     src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
 			| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
@@ -151,7 +151,7 @@ idLangDict::GetString
 ============
 */
 const char *idLangDict::GetString( const char *str ) const {
-	if ( str == NULL || str[0] == '\0' ) {
+	if ( str == nullptr || str[0] == '\0' ) {
 		return "";
 	}
 
@@ -236,7 +236,7 @@ idLangDict::ExcludeString
 ============
 */
 bool idLangDict::ExcludeString( const char *str ) const {
-	if ( str == NULL ) {
+	if ( str == nullptr ) {
 		return true;
 	}
 

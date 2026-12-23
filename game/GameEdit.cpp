@@ -61,7 +61,7 @@ idCursor3D::idCursor3D() {
 idCursor3D::~idCursor3D
 ===============
 */
-idCursor3D::~idCursor3D() {}
+idCursor3D::~idCursor3D() = default;
 
 /*
 ===============
@@ -117,7 +117,7 @@ idDragEntity::idDragEntity
 ==============
 */
 idDragEntity::idDragEntity() {
-	cursor = NULL;
+	cursor = nullptr;
 	Clear();
 }
 
@@ -128,9 +128,9 @@ idDragEntity::~idDragEntity
 */
 idDragEntity::~idDragEntity() {
 	StopDrag();
-	selected = NULL;
+	selected = nullptr;
 	delete cursor;
-	cursor = NULL;
+	cursor = nullptr;
 }
 
 /*
@@ -139,13 +139,13 @@ idDragEntity::Clear
 ==============
 */
 void idDragEntity::Clear() {
-	dragEnt = NULL;
+	dragEnt = nullptr;
 	joint = INVALID_JOINT;
 	id = 0;
 	localEntityPoint.Zero();
 	localPlayerPoint.Zero();
 	bodyName.Clear();
-	selected = NULL;
+	selected = nullptr;
 }
 
 /*
@@ -154,7 +154,7 @@ idDragEntity::StopDrag
 ==============
 */
 void idDragEntity::StopDrag() {
-	dragEnt = NULL;
+	dragEnt = nullptr;
 	if ( cursor ) {
 		cursor->BecomeInactive( TH_THINK );
 	}
@@ -223,7 +223,7 @@ void idDragEntity::Update( idPlayer *player ) {
 
 					} else {
 						newJoint = INVALID_JOINT;
-						newEnt = NULL;
+						newEnt = nullptr;
 					}
 				}
 				if ( newEnt ) {
@@ -326,7 +326,7 @@ idDragEntity::DeleteSelected
 */
 void idDragEntity::DeleteSelected() {
 	delete selected.GetEntity();
-	selected = NULL;
+	selected = nullptr;
 	StopDrag();
 }
 
@@ -353,7 +353,7 @@ void idDragEntity::BindSelected() {
 	largestNum = 1;
 
 	// parse all the bind constraints
-	kv = af->spawnArgs.MatchPrefix( "bindConstraint ", NULL );
+	kv = af->spawnArgs.MatchPrefix( "bindConstraint ", nullptr );
 	while ( kv ) {
 		key = kv->GetKey();
 		key.Strip( "bindConstraint " );
@@ -373,7 +373,7 @@ void idDragEntity::BindSelected() {
 		if ( bodyName.Icmp( bindBodyName ) == 0 ) {
 			// delete the bind constraint
 			af->spawnArgs.Delete( kv->GetKey() );
-			kv = NULL;
+			kv = nullptr;
 		}
 
 		kv = af->spawnArgs.MatchPrefix( "bindConstraint ", kv );
@@ -407,11 +407,12 @@ void idDragEntity::UnbindSelected() {
 	af->Unbind();
 
 	// delete all the bind constraints
-	kv = selected.GetEntity()->spawnArgs.MatchPrefix( "bindConstraint ", NULL );
+	kv = selected.GetEntity()->spawnArgs.MatchPrefix(
+		"bindConstraint ", nullptr );
 	while ( kv ) {
 		selected.GetEntity()->spawnArgs.Delete( kv->GetKey() );
 		kv = selected.GetEntity()->spawnArgs.MatchPrefix(
-			"bindConstraint ", NULL );
+			"bindConstraint ", nullptr );
 	}
 
 	// delete any bind information
@@ -460,7 +461,7 @@ bool idEditEntities::SelectEntity(
 
 	end = origin + dir * 4096.0f;
 
-	ent = NULL;
+	ent = nullptr;
 	for ( int i = 0; i < selectableEntityClasses.Num(); i++ ) {
 		ent = gameLocal.FindTraceEntity(
 			origin, end, *selectableEntityClasses[i].typeInfo, skip );
@@ -614,7 +615,7 @@ void idEditEntities::DisplayEntities() {
 
 	idStr textKey;
 
-	for ( ent = gameLocal.spawnedEntities.Next(); ent != NULL;
+	for ( ent = gameLocal.spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		idVec4 color;
 
@@ -710,7 +711,7 @@ int idGameEdit::GetSelectedEntities( idEntity *list[], int max ) {
 	int       num = 0;
 	idEntity *ent;
 
-	for ( ent = gameLocal.spawnedEntities.Next(); ent != NULL;
+	for ( ent = gameLocal.spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		if ( ent->fl.selected ) {
 			list[num++] = ent;
@@ -729,7 +730,7 @@ idGameEdit::TriggerSelected
 */
 void idGameEdit::TriggerSelected() {
 	idEntity *ent;
-	for ( ent = gameLocal.spawnedEntities.Next(); ent != NULL;
+	for ( ent = gameLocal.spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		if ( ent->fl.selected ) {
 			ent->ProcessEvent( &EV_Activate, gameLocal.GetLocalPlayer() );
@@ -745,7 +746,7 @@ idGameEdit::ClearEntitySelection
 void idGameEdit::ClearEntitySelection() {
 	idEntity *ent;
 
-	for ( ent = gameLocal.spawnedEntities.Next(); ent != NULL;
+	for ( ent = gameLocal.spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		ent->fl.selected = false;
 	}
@@ -891,7 +892,7 @@ const idDict *idGameEdit::EntityGetSpawnArgs( idEntity *ent ) const {
 	if ( ent ) {
 		return &ent->spawnArgs;
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -974,7 +975,7 @@ idGameEdit::PlayerIsValid
 ================
 */
 bool idGameEdit::PlayerIsValid() const {
-	return ( gameLocal.GetLocalPlayer() != NULL );
+	return ( gameLocal.GetLocalPlayer() != nullptr );
 }
 
 /*
@@ -1026,7 +1027,7 @@ const idDict *idGameEdit::MapGetEntityDict( const char *name ) const {
 			return &mapent->epairs;
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*

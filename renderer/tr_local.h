@@ -158,7 +158,7 @@ struct areaReference_t {
 // to light defs in the idRenderWorld interface
 class idRenderLight {
 public:
-	virtual ~idRenderLight() {}
+	virtual ~idRenderLight() = default;
 
 	virtual void FreeRenderLight() = 0;
 	virtual void UpdateRenderLight(
@@ -172,7 +172,7 @@ public:
 // to entity defs in the idRenderWorld interface
 class idRenderEntity {
 public:
-	virtual ~idRenderEntity() {}
+	virtual ~idRenderEntity() = default;
 
 	virtual void FreeRenderEntity() = 0;
 	virtual void UpdateRenderEntity(
@@ -192,12 +192,12 @@ class idRenderLightLocal : public idRenderLight {
 public:
 	idRenderLightLocal();
 
-	virtual void FreeRenderLight();
-	virtual void UpdateRenderLight(
-		const renderLight_t *re, bool forceUpdate = false );
-	virtual void GetRenderLight( renderLight_t *re );
-	virtual void ForceUpdate();
-	virtual int GetIndex();
+	void FreeRenderLight() override;
+	void UpdateRenderLight(
+		const renderLight_t *re, bool forceUpdate = false ) override;
+	void GetRenderLight( renderLight_t *re ) override;
+	void ForceUpdate() override;
+	int GetIndex() override;
 
 	renderLight_t parms; // specification
 
@@ -255,18 +255,18 @@ class idRenderEntityLocal : public idRenderEntity {
 public:
 	idRenderEntityLocal();
 
-	virtual void FreeRenderEntity();
-	virtual void UpdateRenderEntity(
-		const renderEntity_t *re, bool forceUpdate = false );
-	virtual void GetRenderEntity( renderEntity_t *re );
-	virtual void ForceUpdate();
-	virtual int GetIndex();
+	void FreeRenderEntity() override;
+	void UpdateRenderEntity(
+		const renderEntity_t *re, bool forceUpdate = false ) override;
+	void GetRenderEntity( renderEntity_t *re ) override;
+	void ForceUpdate() override;
+	int GetIndex() override;
 
 	// overlays are extra polygons that deform with animating models for blood
 	// and damage marks
-	virtual void ProjectOverlay(
-		const idPlane localTextureAxis[2], const idMaterial *material );
-	virtual void RemoveDecals();
+	void ProjectOverlay( const idPlane localTextureAxis[2],
+		const idMaterial              *material ) override;
+	void RemoveDecals() override;
 
 	renderEntity_t parms;
 
@@ -724,68 +724,68 @@ static const int MAX_RENDER_CROPS = 8;
 class idRenderSystemLocal : public idRenderSystem {
 public:
 	// external functions
-	virtual void Init();
-	virtual void Shutdown();
-	virtual void InitOpenGL();
-	virtual void ShutdownOpenGL();
-	virtual bool IsOpenGLRunning() const;
-	virtual bool IsFullScreen() const;
-	virtual int GetScreenWidth() const;
-	virtual int GetScreenHeight() const;
-	virtual idRenderWorld *AllocRenderWorld();
-	virtual void FreeRenderWorld( idRenderWorld *rw );
-	virtual void BeginLevelLoad();
-	virtual void EndLevelLoad();
-	virtual bool RegisterFont( const char *fontName, fontInfoEx_t &font );
-	virtual void SetColor( const idVec4 &rgba );
-	virtual void SetColor4( float r, float g, float b, float a );
-	virtual void DrawStretchPic( const idDrawVert *verts,
-		const glIndex_t *indexes, int vertCount, int indexCount,
-		const idMaterial *material, bool clip = true, float x = 0.0f,
-		float y = 0.0f, float w = 640.0f, float h = 0.0f );
-	virtual void DrawStretchPic( float x, float y, float w, float h, float s1,
-		float t1, float s2, float t2, const idMaterial *material );
+	void Init() override;
+	void Shutdown() override;
+	void InitOpenGL() override;
+	void ShutdownOpenGL() override;
+	bool IsOpenGLRunning() const override;
+	bool IsFullScreen() const override;
+	int GetScreenWidth() const override;
+	int GetScreenHeight() const override;
+	idRenderWorld *AllocRenderWorld() override;
+	void FreeRenderWorld( idRenderWorld *rw ) override;
+	void BeginLevelLoad() override;
+	void EndLevelLoad() override;
+	bool RegisterFont( const char *fontName, fontInfoEx_t &font ) override;
+	void SetColor( const idVec4 &rgba ) override;
+	void SetColor4( float r, float g, float b, float a ) override;
+	void DrawStretchPic( const idDrawVert *verts, const glIndex_t *indexes,
+		int vertCount, int indexCount, const idMaterial *material,
+		bool clip = true, float x = 0.0f, float y = 0.0f, float w = 640.0f,
+		float h = 0.0f ) override;
+	void DrawStretchPic( float x, float y, float w, float h, float s1, float t1,
+		float s2, float t2, const idMaterial *material ) override;
 
-	virtual void DrawStretchTri( idVec2 p1, idVec2 p2, idVec2 p3, idVec2 t1,
-		idVec2 t2, idVec2 t3, const idMaterial *material );
-	virtual void GlobalToNormalizedDeviceCoordinates(
-		const idVec3 &global, idVec3 &ndc );
-	virtual void GetGLSettings( int &width, int &height );
-	virtual void PrintMemInfo( MemInfo_t *mi );
+	void DrawStretchTri( idVec2 p1, idVec2 p2, idVec2 p3, idVec2 t1, idVec2 t2,
+		idVec2 t3, const idMaterial *material ) override;
+	void GlobalToNormalizedDeviceCoordinates(
+		const idVec3 &global, idVec3 &ndc ) override;
+	void GetGLSettings( int &width, int &height ) override;
+	void PrintMemInfo( MemInfo_t *mi ) override;
 
-	virtual void DrawSmallChar(
-		int x, int y, int ch, const idMaterial *material );
-	virtual void DrawSmallStringExt( int x, int y, const char *string,
-		const idVec4 &setColor, bool forceColor, const idMaterial *material );
-	virtual void DrawBigChar(
-		int x, int y, int ch, const idMaterial *material );
-	virtual void DrawBigStringExt( int x, int y, const char *string,
-		const idVec4 &setColor, bool forceColor, const idMaterial *material );
-	virtual void WriteDemoPics();
-	virtual void DrawDemoPics();
-	virtual void BeginFrame( int windowWidth, int windowHeight );
-	virtual void EndFrame( int *frontEndMsec, int *backEndMsec );
-	virtual void TakeScreenshot( int width, int height, const char *fileName,
-		int downSample, renderView_t *ref );
-	virtual void CropRenderSize( int width, int height,
-		bool makePowerOfTwo = false, bool forceDimensions = false );
-	virtual void CaptureRenderToImage( const char *imageName );
-	virtual void CaptureRenderToFile( const char *fileName, bool fixAlpha );
-	virtual void UnCrop();
-	virtual bool UploadImage(
-		const char *imageName, const byte *data, int width, int height );
+	void DrawSmallChar(
+		int x, int y, int ch, const idMaterial *material ) override;
+	void DrawSmallStringExt( int x, int y, const char *string,
+		const idVec4 &setColor, bool forceColor,
+		const idMaterial *material ) override;
+	void DrawBigChar(
+		int x, int y, int ch, const idMaterial *material ) override;
+	void DrawBigStringExt( int x, int y, const char *string,
+		const idVec4 &setColor, bool forceColor,
+		const idMaterial *material ) override;
+	void WriteDemoPics() override;
+	void DrawDemoPics() override;
+	void BeginFrame( int windowWidth, int windowHeight ) override;
+	void EndFrame( int *frontEndMsec, int *backEndMsec ) override;
+	void TakeScreenshot( int width, int height, const char *fileName,
+		int downSample, renderView_t *ref ) override;
+	void CropRenderSize( int width, int height, bool makePowerOfTwo = false,
+		bool forceDimensions = false ) override;
+	void CaptureRenderToImage( const char *imageName ) override;
+	void CaptureRenderToFile( const char *fileName, bool fixAlpha ) override;
+	void UnCrop() override;
+	bool UploadImage( const char *imageName, const byte *data, int width,
+		int height ) override;
 
-public:
 	// internal functions
 	idRenderSystemLocal();
-	~idRenderSystemLocal();
+	~idRenderSystemLocal() override;
 
 	void Clear();
 	void SetBackEndRenderer(); // sets tr.backEndRenderer based on cvars
 	void RenderViewToViewport(
 		const renderView_t *renderView, idScreenRect *viewport );
 
-public:
 	// renderer globals
 	bool registered; // cleared at shutdown, set at InitOpenGL
 

@@ -66,14 +66,14 @@ void idSessionLocal::StartMenu( bool playIntro ) {
 	}
 
 	// pause the game sound world
-	if ( sw != NULL && !sw->IsPaused() ) {
+	if ( sw != nullptr && !sw->IsPaused() ) {
 		sw->Pause();
 	}
 
 	// start playing the menu sounds
 	soundSystem->SetPlayingSoundWorld( menuSoundWorld );
 
-	SetGUI( guiMainMenu, NULL );
+	SetGUI( guiMainMenu, nullptr );
 	guiMainMenu->HandleNamedEvent( playIntro ? "playIntro" : "noIntro" );
 
 	if ( fileSystem->HasD3XP() ) {
@@ -100,7 +100,7 @@ void idSessionLocal::SetGUI( idUserInterface *gui, HandleGuiCommand_t handle ) {
 	if ( guiMsgRestore ) {
 		common->DPrintf(
 			"idSessionLocal::SetGUI: cleared an active message box\n" );
-		guiMsgRestore = NULL;
+		guiMsgRestore = nullptr;
 	}
 	if ( !guiActive ) {
 		return;
@@ -127,13 +127,13 @@ idSessionLocal::ExitMenu
 ===============
 */
 void idSessionLocal::ExitMenu() {
-	guiActive = NULL;
+	guiActive = nullptr;
 
 	// go back to the game sounds
 	soundSystem->SetPlayingSoundWorld( sw );
 
 	// unpause the game sound world
-	if ( sw != NULL && sw->IsPaused() ) {
+	if ( sw != nullptr && sw->IsPaused() ) {
 		sw->UnPause();
 	}
 }
@@ -173,7 +173,7 @@ void idSessionLocal::GetSaveGameList(
 	for ( i = 0; i < fileList.Num(); i++ ) {
 		ID_TIME_T timeStamp;
 
-		fileSystem->ReadFile( "savegames/" + fileList[i], NULL, &timeStamp );
+		fileSystem->ReadFile( "savegames/" + fileList[i], nullptr, &timeStamp );
 		fileList[i].StripLeading( '/' );
 		fileList[i].StripFileExtension();
 
@@ -376,7 +376,7 @@ bool idSessionLocal::HandleSaveGameMenuCommand( idCmdArgs &args, int &icmd ) {
 					file = fileSystem->OpenFileRead( saveFileName );
 				}
 
-				if ( file != NULL ) {
+				if ( file != nullptr ) {
 					fileSystem->CloseFile( file );
 
 					// The file exists, see if it's an autosave
@@ -462,8 +462,8 @@ bool idSessionLocal::HandleSaveGameMenuCommand( idCmdArgs &args, int &icmd ) {
 
 			ID_TIME_T timeStamp;
 			fileSystem->ReadFile(
-				va( "savegames/%s.save", loadGameList[choice].c_str() ), NULL,
-				&timeStamp );
+				va( "savegames/%s.save", loadGameList[choice].c_str() ),
+				nullptr, &timeStamp );
 			idStr date = Sys_TimeStampToStr( timeStamp );
 			int   tab = date.Find( '\t' );
 			idStr time = date.Right( date.Length() - tab - 1 );
@@ -611,7 +611,7 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			// gui activates with a time that is "however long map load took"
 			// time in the past
 			common->GUIFrame( false, false );
-			SetGUI( guiIntro, NULL );
+			SetGUI( guiIntro, nullptr );
 			guiIntro->StateChanged( com_frameTime, true );
 			// stop playing the game sounds
 			soundSystem->SetPlayingSoundWorld( menuSoundWorld );
@@ -701,7 +701,7 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 
 		if ( !idStr::Icmp( cmd, "MAPScan" ) ) {
 			const char *gametype = cvarSystem->GetCVarString( "si_gameType" );
-			if ( gametype == NULL || *gametype == 0
+			if ( gametype == nullptr || *gametype == 0
 				|| idStr::Icmp( gametype, "singleplayer" ) == 0 ) {
 				gametype = "Deathmatch";
 			}
@@ -728,11 +728,11 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 					}
 				}
 			}
-			i = guiMainMenu_MapList->GetSelection( NULL, 0 );
+			i = guiMainMenu_MapList->GetSelection( nullptr, 0 );
 			if ( i >= 0 ) {
 				dict = fileSystem->GetMapDecl( i );
 			} else {
-				dict = NULL;
+				dict = nullptr;
 			}
 			cvarSystem->SetCVarString(
 				"si_map", ( dict ? dict->GetString( "path" ) : "" ) );
@@ -743,7 +743,7 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 		}
 
 		if ( !idStr::Icmp( cmd, "click_mapList" ) ) {
-			int           mapNum = guiMainMenu_MapList->GetSelection( NULL, 0 );
+			int mapNum = guiMainMenu_MapList->GetSelection( nullptr, 0 );
 			const idDict *dict = fileSystem->GetMapDecl( mapNum );
 			if ( dict ) {
 				cvarSystem->SetCVarString(
@@ -1121,7 +1121,7 @@ void idSessionLocal::HandleInGameCommands( const char *menuCommand ) {
 			const char *cmd;
 			cmd = guiActive->HandleEvent( &ev, com_frameTime );
 			guiActive->Activate( false, com_frameTime );
-			guiActive = NULL;
+			guiActive = nullptr;
 		}
 	}
 }
@@ -1152,7 +1152,7 @@ void idSessionLocal::DispatchCommand(
 		&& guiActive->State().GetBool( "gameDraw" ) ) {
 		const char *cmd = game->HandleGuiCommands( menuCommand );
 		if ( !cmd ) {
-			guiActive = NULL;
+			guiActive = nullptr;
 		} else if ( idStr::Icmp( cmd, "main" ) == 0 ) {
 			StartMenu();
 		} else if ( strstr( cmd, "sound " ) == cmd ) {
@@ -1185,7 +1185,7 @@ Executes any commands returned by the gui
 void idSessionLocal::MenuEvent( const sysEvent_t *event ) {
 	const char *menuCommand;
 
-	if ( guiActive == NULL ) {
+	if ( guiActive == nullptr ) {
 		return;
 	}
 
@@ -1280,11 +1280,11 @@ const char *idSessionLocal::MessageBox( msgBoxType_t type, const char *message,
 	if ( wait && !SYS_CAN_WAIT ) {
 		common->Printf(
 			"%s: %s\n", title ? title : "", message ? message : "" );
-		return NULL;
+		return nullptr;
 	}
 
 	if ( !BoxDialogSanityCheck() ) {
-		return NULL;
+		return nullptr;
 	}
 
 	guiMsg->SetStateString( "title", title ? title : "" );
@@ -1404,14 +1404,14 @@ const char *idSessionLocal::MessageBox( msgBoxType_t type, const char *message,
 		}
 		if ( msgRetIndex < 0 ) {
 			// MSG_WAIT and other StopBox calls
-			return NULL;
+			return nullptr;
 		}
 		if ( type == MSG_PROMPT ) {
 			if ( msgRetIndex == 0 ) {
 				guiMsg->State().GetString( "str_entry", "", msgFireBack[0] );
 				return msgFireBack[0].c_str();
 			} else {
-				return NULL;
+				return nullptr;
 			}
 		} else if ( type == MSG_CDKEY ) {
 			if ( msgRetIndex == 0 ) {
@@ -1426,13 +1426,13 @@ const char *idSessionLocal::MessageBox( msgBoxType_t type, const char *message,
 					guiMsg->State().GetString( "str_xpchk" ) );
 				return msgFireBack[0].c_str();
 			} else {
-				return NULL;
+				return nullptr;
 			}
 		} else {
 			return msgFireBack[msgRetIndex].c_str();
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -1469,12 +1469,12 @@ void idSessionLocal::DownloadProgressBox( backgroundDownload_t *bgl,
 	guiActive = guiMsg;
 	msgRunning = true;
 
-	while ( 1 ) {
+	while ( true ) {
 		while ( msgRunning ) {
 			common->GUIFrame( true, false );
 			if ( bgl->completed ) {
 				guiActive = guiMsgRestore;
-				guiMsgRestore = NULL;
+				guiMsgRestore = nullptr;
 				return;
 			} else if ( bgl->url.dltotal != dltotal
 				|| bgl->url.dlnow != dlnow ) {
@@ -1552,7 +1552,7 @@ void idSessionLocal::HandleMsgCommands( const char *menuCommand ) {
 	if ( idStr::Icmp( menuCommand, "stop" ) == 0 ) {
 		// force hiding the current dialog
 		guiActive = guiMsgRestore;
-		guiMsgRestore = NULL;
+		guiMsgRestore = nullptr;
 		msgRunning = false;
 		msgRetIndex = -1;
 	}
@@ -1563,13 +1563,13 @@ void idSessionLocal::HandleMsgCommands( const char *menuCommand ) {
 	if ( idStr::Icmp( menuCommand, "mid" ) == 0
 		|| idStr::Icmp( menuCommand, "left" ) == 0 ) {
 		guiActive = guiMsgRestore;
-		guiMsgRestore = NULL;
+		guiMsgRestore = nullptr;
 		msgRunning = false;
 		msgRetIndex = 0;
 		DispatchCommand( guiActive, msgFireBack[0].c_str() );
 	} else if ( idStr::Icmp( menuCommand, "right" ) == 0 ) {
 		guiActive = guiMsgRestore;
-		guiMsgRestore = NULL;
+		guiMsgRestore = nullptr;
 		msgRunning = false;
 		msgRetIndex = 1;
 		DispatchCommand( guiActive, msgFireBack[1].c_str() );
@@ -1584,13 +1584,13 @@ idSessionLocal::HandleNoteCommands
 #define NOTEDATFILE "C:/notenumber.dat"
 
 void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
-	guiActive = NULL;
+	guiActive = nullptr;
 
 	if ( idStr::Icmp( menuCommand, "note" ) == 0 && mapSpawned ) {
-		idFile *file = NULL;
+		idFile *file = nullptr;
 		for ( int tries = 0; tries < 10; tries++ ) {
 			file = fileSystem->OpenExplicitFileRead( NOTEDATFILE );
-			if ( file != NULL ) {
+			if ( file != nullptr ) {
 				break;
 			}
 			Sys_Sleep( 500 );
@@ -1605,9 +1605,9 @@ void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
 		idStr     str, noteNum, shotName, workName, fileName = "viewnotes/";
 		idStrList fileList;
 
-		const char *severity = NULL;
+		const char *severity = nullptr;
 		const char *p = guiTakeNotes->State().GetString( "notefile" );
-		if ( p == NULL || *p == '\0' ) {
+		if ( p == nullptr || *p == '\0' ) {
 			p = cvarSystem->GetCVarString( "ui_name" );
 		}
 
@@ -1679,14 +1679,14 @@ void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
 
 			UpdateScreen();
 			renderSystem->TakeScreenshot( renderSystem->GetScreenWidth(),
-				renderSystem->GetScreenHeight(), shotName, 1, NULL );
+				renderSystem->GetScreenHeight(), shotName, 1, nullptr );
 		}
 		noteNumber++;
 
 		for ( int tries = 0; tries < 10; tries++ ) {
 			file = fileSystem->OpenExplicitFileWrite(
 				"p:/viewnotes/notenumber.dat" );
-			if ( file != NULL ) {
+			if ( file != nullptr ) {
 				break;
 			}
 			Sys_Sleep( 500 );

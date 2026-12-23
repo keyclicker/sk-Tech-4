@@ -60,12 +60,12 @@ codec::codec() {
 	for ( i = 0; i < 256; i++ ) {
 		codebook4[i] = (VQDATA *)Mem_ClearedAlloc( 64 * sizeof( VQDATA ) );
 	}
-	previousImage[0] = 0;
-	previousImage[1] = 0;
-	image = 0;
+	previousImage[0] = nullptr;
+	previousImage[1] = nullptr;
+	image = nullptr;
 	whichFrame = 0;
-	qStatus = 0;
-	luti = 0;
+	qStatus = nullptr;
+	luti = nullptr;
 	overAmount = 0;
 	codebookmade = 0;
 	slop = 0;
@@ -81,12 +81,11 @@ codec::~codec() {
 		delete previousImage[0];
 	if ( previousImage[1] )
 		delete previousImage[1];
-	qStatus = 0;
+	qStatus = nullptr;
 	initRGBtab = 0;
-	previousImage[0] = 0;
+	previousImage[0] = nullptr;
 	whichFrame = 0;
-	luti = 0;
-	return;
+	luti = nullptr;
 }
 
 /* Because Shellsort is a variation on Insertion Sort, it has the same
@@ -1260,7 +1259,7 @@ void codec::SparseEncode() {
 	osize = 8;
 
 	image = theRoQ->CurrentImage();
-	newImage = 0;
+	newImage = nullptr;
 
 	pixelsHigh = image->pixelsHigh();
 	pixelsWide = image->pixelsWide();
@@ -1573,8 +1572,8 @@ void codec::SparseEncode() {
 	Mem_Free( idataB );
 	Mem_Free( flist );
 	Mem_Free( ilist );
-	if ( newImage )
-		delete newImage;
+
+	delete newImage;
 
 	whichFrame++;
 }
@@ -1587,7 +1586,7 @@ void codec::EncodeNothing() {
 	osize = 8;
 
 	image = theRoQ->CurrentImage();
-	newImage = 0;
+	newImage = nullptr;
 
 	pixelsHigh = image->pixelsHigh();
 	pixelsWide = image->pixelsWide();
@@ -1703,8 +1702,8 @@ void codec::EncodeNothing() {
 	Mem_Free( idataB );
 	Mem_Free( flist );
 	Mem_Free( ilist );
-	if ( newImage )
-		delete newImage;
+
+	delete newImage;
 
 	whichFrame++;
 }

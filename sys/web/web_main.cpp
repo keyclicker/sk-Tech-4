@@ -128,7 +128,7 @@ void Posix_ShutdownConsoleInput() {}
 void Posix_ClearConsoleHistory() {}
 
 char *Posix_ConsoleInput() {
-	return NULL;
+	return nullptr;
 }
 
 void tty_Hide() {}

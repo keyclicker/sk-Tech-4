@@ -124,7 +124,7 @@ class idRenderWorld;
 
 class idRenderSystem {
 public:
-	virtual ~idRenderSystem() {}
+	virtual ~idRenderSystem() = default;
 
 	// set up cvars and basic data structures, but don't
 	// init OpenGL, so it can also be used for dedicated servers

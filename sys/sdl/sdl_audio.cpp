@@ -19,19 +19,19 @@
 
 class idAudioHardwareSDL : public idAudioHardware {
 public:
-	~idAudioHardwareSDL();
+	~idAudioHardwareSDL() override;
 
-	virtual bool Initialize();
-	virtual void Write();
+	bool Initialize() override;
+	void Write() override;
 
-	virtual int GetNumberOfSpeakers() { return numSpeakers; }
-	virtual short *GetMixBuffer() { return mixBuffer; }
+	int GetNumberOfSpeakers() override { return numSpeakers; }
+	short *GetMixBuffer() override { return mixBuffer; }
 
 private:
 	static const int MAX_SPEAKERS = 6;
 	static const int CUSHION_SAMPLES = MIXBUFFER_SAMPLES / 2;
 
-	SDL_AudioStream *stream = NULL;
+	SDL_AudioStream *stream = nullptr;
 	int              numSpeakers = 2;
 	short            mixBuffer[MIXBUFFER_SAMPLES * MAX_SPEAKERS];
 
@@ -78,7 +78,7 @@ bool idAudioHardwareSDL::Initialize() {
 	// mix 5.1 only for a device that has it
 	SDL_AudioSpec device = {};
 	SDL_GetAudioDeviceFormat(
-		SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &device, NULL );
+		SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &device, nullptr );
 	if ( idSoundSystemLocal::s_numberOfSpeakers.GetInteger() >= 6
 		&& device.channels >= 6 ) {
 		numSpeakers = 6;
@@ -87,7 +87,7 @@ bool idAudioHardwareSDL::Initialize() {
 	const SDL_AudioSpec mix = { SDL_AUDIO_S16, numSpeakers, PRIMARYFREQ };
 
 	stream = SDL_OpenAudioDeviceStream(
-		SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &mix, NULL, NULL );
+		SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &mix, nullptr, nullptr );
 	if ( !stream ) {
 		common->Printf( "no sound: %s\n", SDL_GetError() );
 		SDL_QuitSubSystem( SDL_INIT_AUDIO );

@@ -320,36 +320,36 @@ int R_TriSurfMemory( const srfTriangles_t *tri ) {
 		return total;
 	}
 
-	if ( tri->shadowVertexes != NULL ) {
+	if ( tri->shadowVertexes != nullptr ) {
 		total += tri->numVerts * sizeof( tri->shadowVertexes[0] );
-	} else if ( tri->verts != NULL ) {
-		if ( tri->ambientSurface == NULL
+	} else if ( tri->verts != nullptr ) {
+		if ( tri->ambientSurface == nullptr
 			|| tri->verts != tri->ambientSurface->verts ) {
 			total += tri->numVerts * sizeof( tri->verts[0] );
 		}
 	}
-	if ( tri->facePlanes != NULL ) {
+	if ( tri->facePlanes != nullptr ) {
 		total += tri->numIndexes / 3 * sizeof( tri->facePlanes[0] );
 	}
-	if ( tri->indexes != NULL ) {
-		if ( tri->ambientSurface == NULL
+	if ( tri->indexes != nullptr ) {
+		if ( tri->ambientSurface == nullptr
 			|| tri->indexes != tri->ambientSurface->indexes ) {
 			total += tri->numIndexes * sizeof( tri->indexes[0] );
 		}
 	}
-	if ( tri->silIndexes != NULL ) {
+	if ( tri->silIndexes != nullptr ) {
 		total += tri->numIndexes * sizeof( tri->silIndexes[0] );
 	}
-	if ( tri->silEdges != NULL ) {
+	if ( tri->silEdges != nullptr ) {
 		total += tri->numSilEdges * sizeof( tri->silEdges[0] );
 	}
-	if ( tri->dominantTris != NULL ) {
+	if ( tri->dominantTris != nullptr ) {
 		total += tri->numVerts * sizeof( tri->dominantTris[0] );
 	}
-	if ( tri->mirroredVerts != NULL ) {
+	if ( tri->mirroredVerts != nullptr ) {
 		total += tri->numMirroredVerts * sizeof( tri->mirroredVerts[0] );
 	}
-	if ( tri->dupVerts != NULL ) {
+	if ( tri->dupVerts != nullptr ) {
 		total += tri->numDupVerts * sizeof( tri->dupVerts[0] );
 	}
 
@@ -364,27 +364,27 @@ R_FreeStaticTriSurfVertexCaches
 ==============
 */
 void R_FreeStaticTriSurfVertexCaches( srfTriangles_t *tri ) {
-	if ( tri->ambientSurface == NULL ) {
+	if ( tri->ambientSurface == nullptr ) {
 		// this is a real model surface
 		vertexCache.Free( tri->ambientCache );
-		tri->ambientCache = NULL;
+		tri->ambientCache = nullptr;
 	} else {
 		// this is a light interaction surface that references
 		// a different ambient model surface
 		vertexCache.Free( tri->lightingCache );
-		tri->lightingCache = NULL;
+		tri->lightingCache = nullptr;
 	}
 	if ( tri->indexCache ) {
 		vertexCache.Free( tri->indexCache );
-		tri->indexCache = NULL;
+		tri->indexCache = nullptr;
 	}
 	if ( tri->shadowCache
-		&& ( tri->shadowVertexes != NULL || tri->verts != NULL ) ) {
+		&& ( tri->shadowVertexes != nullptr || tri->verts != nullptr ) ) {
 		// if we don't have tri->shadowVertexes, these are a reference to a
 		// shadowCache on the original surface, which a vertex program
 		// will take care of making unique for each light
 		vertexCache.Free( tri->shadowCache );
-		tri->shadowCache = NULL;
+		tri->shadowCache = nullptr;
 	}
 }
 
@@ -402,47 +402,47 @@ void R_ReallyFreeStaticTriSurf( srfTriangles_t *tri ) {
 
 	R_FreeStaticTriSurfVertexCaches( tri );
 
-	if ( tri->verts != NULL ) {
+	if ( tri->verts != nullptr ) {
 		// R_CreateLightTris points tri->verts at the verts of the ambient
 		// surface
-		if ( tri->ambientSurface == NULL
+		if ( tri->ambientSurface == nullptr
 			|| tri->verts != tri->ambientSurface->verts ) {
 			triVertexAllocator.Free( tri->verts );
 		}
 	}
 
 	if ( !tri->deformedSurface ) {
-		if ( tri->indexes != NULL ) {
+		if ( tri->indexes != nullptr ) {
 			// if a surface is completely inside a light volume
 			// R_CreateLightTris points tri->indexes at the indexes of the
 			// ambient surface
-			if ( tri->ambientSurface == NULL
+			if ( tri->ambientSurface == nullptr
 				|| tri->indexes != tri->ambientSurface->indexes ) {
 				triIndexAllocator.Free( tri->indexes );
 			}
 		}
-		if ( tri->silIndexes != NULL ) {
+		if ( tri->silIndexes != nullptr ) {
 			triSilIndexAllocator.Free( tri->silIndexes );
 		}
-		if ( tri->silEdges != NULL ) {
+		if ( tri->silEdges != nullptr ) {
 			triSilEdgeAllocator.Free( tri->silEdges );
 		}
-		if ( tri->dominantTris != NULL ) {
+		if ( tri->dominantTris != nullptr ) {
 			triDominantTrisAllocator.Free( tri->dominantTris );
 		}
-		if ( tri->mirroredVerts != NULL ) {
+		if ( tri->mirroredVerts != nullptr ) {
 			triMirroredVertAllocator.Free( tri->mirroredVerts );
 		}
-		if ( tri->dupVerts != NULL ) {
+		if ( tri->dupVerts != nullptr ) {
 			triDupVertAllocator.Free( tri->dupVerts );
 		}
 	}
 
-	if ( tri->facePlanes != NULL ) {
+	if ( tri->facePlanes != nullptr ) {
 		triPlaneAllocator.Free( tri->facePlanes );
 	}
 
-	if ( tri->shadowVertexes != NULL ) {
+	if ( tri->shadowVertexes != nullptr ) {
 		triShadowVertexAllocator.Free( tri->shadowVertexes );
 	}
 
@@ -463,34 +463,34 @@ void R_CheckStaticTriSurfMemory( const srfTriangles_t *tri ) {
 		return;
 	}
 
-	if ( tri->verts != NULL ) {
+	if ( tri->verts != nullptr ) {
 		// R_CreateLightTris points tri->verts at the verts of the ambient
 		// surface
-		if ( tri->ambientSurface == NULL
+		if ( tri->ambientSurface == nullptr
 			|| tri->verts != tri->ambientSurface->verts ) {
 			const char *error = triVertexAllocator.CheckMemory( tri->verts );
-			assert( error == NULL );
+			assert( error == nullptr );
 		}
 	}
 
 	if ( !tri->deformedSurface ) {
-		if ( tri->indexes != NULL ) {
+		if ( tri->indexes != nullptr ) {
 			// if a surface is completely inside a light volume
 			// R_CreateLightTris points tri->indexes at the indexes of the
 			// ambient surface
-			if ( tri->ambientSurface == NULL
+			if ( tri->ambientSurface == nullptr
 				|| tri->indexes != tri->ambientSurface->indexes ) {
 				const char *error =
 					triIndexAllocator.CheckMemory( tri->indexes );
-				assert( error == NULL );
+				assert( error == nullptr );
 			}
 		}
 	}
 
-	if ( tri->shadowVertexes != NULL ) {
+	if ( tri->shadowVertexes != nullptr ) {
 		const char *error =
 			triShadowVertexAllocator.CheckMemory( tri->shadowVertexes );
-		assert( error == NULL );
+		assert( error == nullptr );
 	}
 }
 
@@ -511,8 +511,8 @@ void R_FreeDeferredTriSurfs( frameData_t *frame ) {
 		R_ReallyFreeStaticTriSurf( tri );
 	}
 
-	frame->firstDeferredFreeTriSurf = NULL;
-	frame->lastDeferredFreeTriSurf = NULL;
+	frame->firstDeferredFreeTriSurf = nullptr;
+	frame->lastDeferredFreeTriSurf = nullptr;
 }
 
 /*
@@ -538,7 +538,7 @@ void R_FreeStaticTriSurf( srfTriangles_t *tri ) {
 		// command line utility, or rendering in editor preview mode ( force )
 		R_ReallyFreeStaticTriSurf( tri );
 	} else {
-		tri->nextDeferredFree = NULL;
+		tri->nextDeferredFree = nullptr;
 		if ( frame->lastDeferredFreeTriSurf ) {
 			frame->lastDeferredFreeTriSurf->nextDeferredFree = tri;
 		} else {
@@ -588,7 +588,7 @@ R_AllocStaticTriSurfVerts
 =================
 */
 void R_AllocStaticTriSurfVerts( srfTriangles_t *tri, int numVerts ) {
-	assert( tri->verts == NULL );
+	assert( tri->verts == nullptr );
 	tri->verts = triVertexAllocator.Alloc( numVerts );
 }
 
@@ -598,7 +598,7 @@ R_AllocStaticTriSurfIndexes
 =================
 */
 void R_AllocStaticTriSurfIndexes( srfTriangles_t *tri, int numIndexes ) {
-	assert( tri->indexes == NULL );
+	assert( tri->indexes == nullptr );
 	tri->indexes = triIndexAllocator.Alloc( numIndexes );
 }
 
@@ -608,7 +608,7 @@ R_AllocStaticTriSurfShadowVerts
 =================
 */
 void R_AllocStaticTriSurfShadowVerts( srfTriangles_t *tri, int numVerts ) {
-	assert( tri->shadowVertexes == NULL );
+	assert( tri->shadowVertexes == nullptr );
 	tri->shadowVertexes = triShadowVertexAllocator.Alloc( numVerts );
 }
 
@@ -679,7 +679,7 @@ R_FreeStaticTriSurfSilIndexes
 */
 void R_FreeStaticTriSurfSilIndexes( srfTriangles_t *tri ) {
 	triSilIndexAllocator.Free( tri->silIndexes );
-	tri->silIndexes = NULL;
+	tri->silIndexes = nullptr;
 }
 
 /*
@@ -795,7 +795,7 @@ void R_CreateSilIndexes( srfTriangles_t *tri ) {
 
 	if ( tri->silIndexes ) {
 		triSilIndexAllocator.Free( tri->silIndexes );
-		tri->silIndexes = NULL;
+		tri->silIndexes = nullptr;
 	}
 
 	remap = R_CreateSilRemap( tri );
@@ -855,7 +855,7 @@ void R_CreateDupVerts( srfTriangles_t *tri ) {
 		memcpy( tri->dupVerts, tempDupVerts,
 			tri->numDupVerts * 2 * sizeof( tri->dupVerts[0] ) );
 	} else {
-		tri->dupVerts = NULL;
+		tri->dupVerts = nullptr;
 	}
 
 	Mem_FreeA( remap, remapOnStack );
@@ -1125,7 +1125,7 @@ void R_IdentifySilEdges( srfTriangles_t *tri, bool omitCoplanarEdges ) {
 		memcpy(
 			tri->silEdges, silEdges, numSilEdges * sizeof( tri->silEdges[0] ) );
 	} else {
-		tri->silEdges = NULL;
+		tri->silEdges = nullptr;
 	}
 }
 
@@ -1306,7 +1306,7 @@ static void R_DuplicateMirroredVertexes( srfTriangles_t *tri ) {
 
 	// now create the new list
 	if ( totalVerts == tri->numVerts ) {
-		tri->mirroredVerts = NULL;
+		tri->mirroredVerts = nullptr;
 		Mem_FreeA( tverts, tvertsOnStack );
 		return;
 	}
@@ -1593,7 +1593,7 @@ void R_DeriveTangents( srfTriangles_t *tri, bool allocFacePlanes ) {
 	int      i;
 	idPlane *planes;
 
-	if ( tri->dominantTris != NULL ) {
+	if ( tri->dominantTris != nullptr ) {
 		R_DeriveUnsmoothedTangents( tri );
 		return;
 	}
@@ -2062,22 +2062,22 @@ R_FreeDeformInfo
 ===================
 */
 void R_FreeDeformInfo( deformInfo_t *deformInfo ) {
-	if ( deformInfo->indexes != NULL ) {
+	if ( deformInfo->indexes != nullptr ) {
 		triIndexAllocator.Free( deformInfo->indexes );
 	}
-	if ( deformInfo->silIndexes != NULL ) {
+	if ( deformInfo->silIndexes != nullptr ) {
 		triSilIndexAllocator.Free( deformInfo->silIndexes );
 	}
-	if ( deformInfo->silEdges != NULL ) {
+	if ( deformInfo->silEdges != nullptr ) {
 		triSilEdgeAllocator.Free( deformInfo->silEdges );
 	}
-	if ( deformInfo->dominantTris != NULL ) {
+	if ( deformInfo->dominantTris != nullptr ) {
 		triDominantTrisAllocator.Free( deformInfo->dominantTris );
 	}
-	if ( deformInfo->mirroredVerts != NULL ) {
+	if ( deformInfo->mirroredVerts != nullptr ) {
 		triMirroredVertAllocator.Free( deformInfo->mirroredVerts );
 	}
-	if ( deformInfo->dupVerts != NULL ) {
+	if ( deformInfo->dupVerts != nullptr ) {
 		triDupVertAllocator.Free( deformInfo->dupVerts );
 	}
 	R_StaticFree( deformInfo );
@@ -2091,24 +2091,24 @@ R_DeformInfoMemoryUsed
 int R_DeformInfoMemoryUsed( deformInfo_t *deformInfo ) {
 	int total = 0;
 
-	if ( deformInfo->indexes != NULL ) {
+	if ( deformInfo->indexes != nullptr ) {
 		total += deformInfo->numIndexes * sizeof( deformInfo->indexes[0] );
 	}
-	if ( deformInfo->silIndexes != NULL ) {
+	if ( deformInfo->silIndexes != nullptr ) {
 		total += deformInfo->numIndexes * sizeof( deformInfo->silIndexes[0] );
 	}
-	if ( deformInfo->silEdges != NULL ) {
+	if ( deformInfo->silEdges != nullptr ) {
 		total += deformInfo->numSilEdges * sizeof( deformInfo->silEdges[0] );
 	}
-	if ( deformInfo->dominantTris != NULL ) {
+	if ( deformInfo->dominantTris != nullptr ) {
 		total +=
 			deformInfo->numSourceVerts * sizeof( deformInfo->dominantTris[0] );
 	}
-	if ( deformInfo->mirroredVerts != NULL ) {
+	if ( deformInfo->mirroredVerts != nullptr ) {
 		total += deformInfo->numMirroredVerts
 			* sizeof( deformInfo->mirroredVerts[0] );
 	}
-	if ( deformInfo->dupVerts != NULL ) {
+	if ( deformInfo->dupVerts != nullptr ) {
 		total += deformInfo->numDupVerts * sizeof( deformInfo->dupVerts[0] );
 	}
 

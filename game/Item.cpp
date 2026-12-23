@@ -73,7 +73,7 @@ idItem::idItem() {
 	lastCycle = 0;
 	lastRenderViewTime = -1;
 	itemShellHandle = -1;
-	shellMaterial = NULL;
+	shellMaterial = nullptr;
 	orgOrigin.Zero();
 	canPickUp = true;
 	fl.networkSync = true;
@@ -354,7 +354,7 @@ idItem::GiveToPlayer
 ================
 */
 bool idItem::GiveToPlayer( idPlayer *player ) {
-	if ( player == NULL ) {
+	if ( player == nullptr ) {
 		return false;
 	}
 
@@ -376,11 +376,11 @@ bool idItem::Pickup( idPlayer *player ) {
 	}
 
 	if ( gameLocal.isServer ) {
-		ServerSendEvent( EVENT_PICKUP, NULL, false, -1 );
+		ServerSendEvent( EVENT_PICKUP, nullptr, false, -1 );
 	}
 
 	// play pickup sound
-	StartSound( "snd_acquire", SND_CHANNEL_ITEM, 0, false, NULL );
+	StartSound( "snd_acquire", SND_CHANNEL_ITEM, 0, false, nullptr );
 
 	// trigger our targets
 	ActivateTargets( player );
@@ -467,7 +467,7 @@ bool idItem::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) {
 	switch ( event ) {
 		case EVENT_PICKUP: {
 			// play pickup sound
-			StartSound( "snd_acquire", SND_CHANNEL_ITEM, 0, false, NULL );
+			StartSound( "snd_acquire", SND_CHANNEL_ITEM, 0, false, nullptr );
 
 			// hide the model
 			Hide();
@@ -503,7 +503,7 @@ void idItem::Event_DropToFloor() {
 	trace_t trace;
 
 	// don't drop the floor if bound to another entity
-	if ( GetBindMaster() != NULL && GetBindMaster() != this ) {
+	if ( GetBindMaster() != nullptr && GetBindMaster() != this ) {
 		return;
 	}
 
@@ -553,7 +553,7 @@ idItem::Event_Respawn
 */
 void idItem::Event_Respawn() {
 	if ( gameLocal.isServer ) {
-		ServerSendEvent( EVENT_RESPAWN, NULL, false, -1 );
+		ServerSendEvent( EVENT_RESPAWN, nullptr, false, -1 );
 	}
 	BecomeActive( TH_THINK );
 	Show();
@@ -561,7 +561,7 @@ void idItem::Event_Respawn() {
 	lastCycle = -1;
 	GetPhysics()->SetContents( CONTENTS_TRIGGER );
 	SetOrigin( orgOrigin );
-	StartSound( "snd_respawn", SND_CHANNEL_ITEM, 0, false, NULL );
+	StartSound( "snd_respawn", SND_CHANNEL_ITEM, 0, false, nullptr );
 	CancelEvents( &EV_RespawnItem ); // don't double respawn
 }
 
@@ -572,11 +572,11 @@ idItem::Event_RespawnFx
 */
 void idItem::Event_RespawnFx() {
 	if ( gameLocal.isServer ) {
-		ServerSendEvent( EVENT_RESPAWNFX, NULL, false, -1 );
+		ServerSendEvent( EVENT_RESPAWNFX, nullptr, false, -1 );
 	}
 	const char *sfx = spawnArgs.GetString( "fxRespawn" );
 	if ( sfx && *sfx ) {
-		idEntityFx::StartFx( sfx, NULL, NULL, this, true );
+		idEntityFx::StartFx( sfx, nullptr, nullptr, this, true );
 	}
 }
 
@@ -689,16 +689,16 @@ idItemTeam::idItemTeam() {
 
 	itemGlowHandle = -1;
 
-	skinDefault = NULL;
-	skinCarried = NULL;
+	skinDefault = nullptr;
+	skinCarried = nullptr;
 
-	scriptTaken = NULL;
-	scriptDropped = NULL;
-	scriptReturned = NULL;
-	scriptCaptured = NULL;
+	scriptTaken = nullptr;
+	scriptDropped = nullptr;
+	scriptReturned = nullptr;
+	scriptCaptured = nullptr;
 
 	lastNuggetDrop = 0;
-	nuggetName = 0;
+	nuggetName = nullptr;
 }
 
 /*
@@ -732,7 +732,7 @@ void idItemTeam::Spawn() {
 
 	nuggetName = spawnArgs.GetString( "nugget_name", "" );
 	if ( !nuggetName[0] ) {
-		nuggetName = NULL;
+		nuggetName = nullptr;
 	}
 
 	scriptTaken = LoadScript( "script_taken" );
@@ -778,11 +778,11 @@ idItemTeam::LoadScript
 ===============
 */
 function_t *idItemTeam::LoadScript( const char *script ) {
-	function_t *function = NULL;
+	function_t *function = nullptr;
 	idStr       funcname = spawnArgs.GetString( script, "" );
 	if ( funcname.Length() ) {
 		function = gameLocal.program.FindFunction( funcname );
-		if ( function == NULL ) {
+		if ( function == nullptr ) {
 #ifdef _DEBUG
 			gameLocal.Warning(
 				"idItemTeam '%s' at (%s) calls unknown function '%s'",
@@ -880,7 +880,7 @@ bool idItemTeam::ClientReceiveEvent(
 		case EVENT_TAKEFLAG: {
 			idPlayer *player = static_cast<idPlayer *>(
 				gameLocal.entities[msg.ReadBits( GENTITYNUM_BITS )] );
-			if ( player == NULL ) {
+			if ( player == nullptr ) {
 				gameLocal.Warning( "NULL player takes flag?\n" );
 				return false;
 			}
@@ -1153,7 +1153,7 @@ void idItemTeam::Event_FlagReturn( idPlayer *player ) {
 	gameLocal.DPrintf( "Event_FlagReturn()!\n" );
 
 	if ( gameLocal.isServer ) {
-		ServerSendEvent( EVENT_FLAGRETURN, NULL, false, -1 );
+		ServerSendEvent( EVENT_FLAGRETURN, nullptr, false, -1 );
 
 		if ( gameLocal.mpGame.IsFlagMsgOn() ) {
 			gameLocal.mpGame.PlayTeamSound( 1 - team, SND_FLAG_RETURN );
@@ -1201,7 +1201,7 @@ void idItemTeam::Event_FlagCapture() {
 	gameLocal.DPrintf( "Event_FlagCapture()!\n" );
 
 	if ( gameLocal.isServer ) {
-		ServerSendEvent( EVENT_FLAGCAPTURE, NULL, false, -1 );
+		ServerSendEvent( EVENT_FLAGCAPTURE, nullptr, false, -1 );
 
 		gameLocal.mpGame.PlayTeamSound( 1 - team, SND_FLAG_CAPTURED_THEIRS );
 		gameLocal.mpGame.PlayTeamSound( team, SND_FLAG_CAPTURED_YOURS );
@@ -1329,7 +1329,7 @@ void idItemTeam::UpdateGuis() {
 	for ( int i = 0; i < gameLocal.numClients; i++ ) {
 		player = static_cast<idPlayer *>( gameLocal.entities[i] );
 
-		if ( player == NULL || player->hud == NULL )
+		if ( player == nullptr || player->hud == nullptr )
 			continue;
 
 		player->hud->SetStateInt(
@@ -1459,7 +1459,7 @@ void idObjective::Event_CamShot() {
 										 ->GetOrigin();
 
 				// setup global fixup projection vars
-				if ( 1 ) {
+				if ( true ) {
 					int    vidWidth, vidHeight;
 					idVec2 shiftScale;
 
@@ -1506,7 +1506,7 @@ void idObjective::Event_Trigger( idEntity *activator ) {
 	if ( player ) {
 		// Pickup( player );
 
-		if ( spawnArgs.GetString( "inv_objective", NULL ) ) {
+		if ( spawnArgs.GetString( "inv_objective", nullptr ) ) {
 			if ( player && player->hud ) {
 				idStr shotName = gameLocal.GetMapName();
 				shotName.StripFileExtension();
@@ -1651,8 +1651,8 @@ idMoveableItem::idMoveableItem
 ================
 */
 idMoveableItem::idMoveableItem() {
-	trigger = NULL;
-	smoke = NULL;
+	trigger = nullptr;
+	smoke = nullptr;
 	smokeTime = 0;
 #ifdef _D3XP
 	nextSoundTime = 0;
@@ -1666,9 +1666,7 @@ idMoveableItem::~idMoveableItem
 ================
 */
 idMoveableItem::~idMoveableItem() {
-	if ( trigger ) {
-		delete trigger;
-	}
+	delete trigger;
 }
 
 /*
@@ -1766,7 +1764,7 @@ void idMoveableItem::Spawn() {
 	physicsObj.SetClipMask( MASK_SOLID | CONTENTS_MOVEABLECLIP );
 	SetPhysics( &physicsObj );
 
-	smoke = NULL;
+	smoke = nullptr;
 	smokeTime = 0;
 #ifdef _D3XP
 	nextSoundTime = 0;
@@ -1832,7 +1830,7 @@ bool idMoveableItem::Collide(
 	v = -( velocity * collision.c.normal );
 	if ( v > 80 && gameLocal.time > nextSoundTime ) {
 		f = v > 200 ? 1.0f : idMath::Sqrt( v - 80 ) * 0.091f;
-		if ( StartSound( "snd_bounce", SND_CHANNEL_ANY, 0, false, NULL ) ) {
+		if ( StartSound( "snd_bounce", SND_CHANNEL_ANY, 0, false, nullptr ) ) {
 			// don't set the volume unless there is a bounce sound as it
 			// overrides the entire channel which causes footsteps on ai's to
 			// not honor their shader parms
@@ -1931,7 +1929,7 @@ void idMoveableItem::DropItems(
 	idEntity         *item;
 
 	// drop all items
-	kv = ent->spawnArgs.MatchPrefix( va( "def_drop%sItem", type ), NULL );
+	kv = ent->spawnArgs.MatchPrefix( va( "def_drop%sItem", type ), nullptr );
 	while ( kv ) {
 		c = kv->GetKey().c_str() + kv->GetKey().Length();
 		if ( idStr::Icmp( c - 5, "Joint" ) != 0
@@ -2168,7 +2166,7 @@ void idObjectiveComplete::Event_Trigger( idEntity *activator ) {
 	if ( player ) {
 		RemoveItem( player );
 
-		if ( spawnArgs.GetString( "inv_objective", NULL ) ) {
+		if ( spawnArgs.GetString( "inv_objective", nullptr ) ) {
 			if ( player->hud ) {
 				player->hud->SetStateString( "objective", "2" );
 				player->hud->SetStateString(

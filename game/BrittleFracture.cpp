@@ -52,8 +52,8 @@ idBrittleFracture::idBrittleFracture
 ================
 */
 idBrittleFracture::idBrittleFracture() {
-	material = NULL;
-	decalMaterial = NULL;
+	material = nullptr;
+	decalMaterial = nullptr;
 	decalSize = 0.0f;
 	maxShardArea = 0.0f;
 	maxShatterRadius = 0.0f;
@@ -290,11 +290,11 @@ void idBrittleFracture::Spawn() {
 	fl.takedamage = true;
 
 	// FIXME: set "bleed" so idProjectile calls AddDamageEffect
-	spawnArgs.SetBool( "bleed", 1 );
+	spawnArgs.SetBool( "bleed", true );
 
 #ifdef _D3XP
 	// check for xray surface
-	if ( 1 ) {
+	if ( true ) {
 		const idRenderModel *model = renderEntity.hModel;
 
 		isXraySurface = false;
@@ -739,8 +739,8 @@ void idBrittleFracture::ProjectDecal( const idVec3 &point, const idVec3 &dir,
 
 	if ( time >= gameLocal.time ) {
 		// try to get the sound from the damage def
-		const idDeclEntityDef *damageDef = NULL;
-		const idSoundShader   *sndShader = NULL;
+		const idDeclEntityDef *damageDef = nullptr;
+		const idSoundShader   *sndShader = nullptr;
 		if ( damageDefName ) {
 			damageDef = gameLocal.FindEntityDef( damageDefName, false );
 			if ( damageDef ) {
@@ -750,9 +750,9 @@ void idBrittleFracture::ProjectDecal( const idVec3 &point, const idVec3 &dir,
 		}
 
 		if ( sndShader ) {
-			StartSoundShader( sndShader, SND_CHANNEL_ANY, 0, false, NULL );
+			StartSoundShader( sndShader, SND_CHANNEL_ANY, 0, false, nullptr );
 		} else {
-			StartSound( "snd_bullethole", SND_CHANNEL_ANY, 0, false, NULL );
+			StartSound( "snd_bullethole", SND_CHANNEL_ANY, 0, false, nullptr );
 		}
 	}
 
@@ -845,7 +845,7 @@ void idBrittleFracture::DropShard( shard_t *shard, const idVec3 &point,
 
 	// remove the clip model from the static physics object
 	clipModelId = shard->clipModel->GetId();
-	physicsObj.SetClipModel( NULL, 1.0f, clipModelId, false );
+	physicsObj.SetClipModel( nullptr, 1.0f, clipModelId, false );
 
 	origin = shard->clipModel->GetOrigin();
 	axis = shard->clipModel->GetAxis();
@@ -908,7 +908,7 @@ void idBrittleFracture::Shatter(
 	}
 
 	if ( time > ( gameLocal.time - SHARD_ALIVE_TIME ) ) {
-		StartSound( "snd_shatter", SND_CHANNEL_ANY, 0, false, NULL );
+		StartSound( "snd_shatter", SND_CHANNEL_ANY, 0, false, nullptr );
 	}
 
 	if ( !IsBroken() ) {
@@ -1074,7 +1074,7 @@ void idBrittleFracture::Fracture_r( idFixedWinding &w ) {
 	idTraceModel   trm;
 	idClipModel   *clipModel;
 
-	while ( 1 ) {
+	while ( true ) {
 		origin = w.GetCenter();
 		w.GetPlane( windingPlane );
 
@@ -1394,7 +1394,7 @@ bool idBrittleFracture::ClientReceiveEvent(
 			dir[0] = msg.ReadFloat();
 			dir[1] = msg.ReadFloat();
 			dir[2] = msg.ReadFloat();
-			ProjectDecal( point, dir, time, NULL );
+			ProjectDecal( point, dir, time, nullptr );
 			return true;
 		}
 		case EVENT_SHATTER: {

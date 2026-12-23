@@ -61,26 +61,26 @@ public:
 	CLASS_PROTOTYPE( idEntityFx );
 
 	idEntityFx();
-	virtual ~idEntityFx();
+	~idEntityFx() override;
 
 	void Spawn();
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Think();
+	void Think() override;
 	void Setup( const char *fx );
 	void Run( int time );
 	void Start( int time );
 	void Stop();
-	const int Duration();
+	int Duration();
 	const char *EffectName();
 	const char *Joint();
-	const bool Done();
+	bool Done();
 
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
-	virtual void ClientPredictionThink();
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
+	void ClientPredictionThink() override;
 
 	static idEntityFx *StartFx( const char *fx, const idVec3 *useOrigin,
 		const idMat3 *useAxis, idEntity *ent, bool bind );

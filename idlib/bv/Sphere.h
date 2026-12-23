@@ -116,7 +116,7 @@ private:
 
 extern idSphere sphere_zero;
 
-ID_INLINE idSphere::idSphere() {}
+ID_INLINE idSphere::idSphere() = default;
 
 ID_INLINE idSphere::idSphere( const idVec3 &point ) {
 	origin = point;

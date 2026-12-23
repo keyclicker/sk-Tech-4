@@ -199,7 +199,7 @@ struct sysMemoryStats_t {
 	int availExtendedVirtual;
 };
 
-typedef uintptr_t address_t;
+using address_t = uintptr_t;
 
 // for Sys_ListFiles
 template<class type>
@@ -461,7 +461,7 @@ void Sys_ShutdownNetworking();
 ==============================================================
 */
 
-typedef THREAD_RETURN_TYPE ( *xthread_t )( void * );
+using xthread_t = THREAD_RETURN_TYPE ( * )( void * );
 
 enum xthreadPriority {
 	THREAD_NORMAL,
@@ -486,7 +486,7 @@ void Sys_DestroyThread( xthreadInfo &info ); // sets threadHandle back to 0
 
 // find the name of the calling thread
 // if index != NULL, set the index in g_threads array (use -1 for "main" thread)
-const char *Sys_GetThreadName( int *index = 0 );
+const char *Sys_GetThreadName( int *index = nullptr );
 
 const int MAX_CRITICAL_SECTIONS = 4;
 

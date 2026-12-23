@@ -106,7 +106,7 @@ private:
 extern idPluecker pluecker_origin;
 #define pluecker_zero pluecker_origin
 
-ID_INLINE idPluecker::idPluecker() {}
+ID_INLINE idPluecker::idPluecker() = default;
 
 ID_INLINE idPluecker::idPluecker( const float *a ) {
 	memcpy( p, a, 6 * sizeof( float ) );

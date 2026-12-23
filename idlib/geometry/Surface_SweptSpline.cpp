@@ -40,9 +40,8 @@ idSurface_SweptSpline::SetSpline
 ====================
 */
 void idSurface_SweptSpline::SetSpline( idCurve_Spline<idVec4> *spline ) {
-	if ( this->spline ) {
-		delete this->spline;
-	}
+	delete this->spline;
+
 	this->spline = spline;
 }
 
@@ -53,9 +52,8 @@ idSurface_SweptSpline::SetSweptSpline
 */
 void idSurface_SweptSpline::SetSweptSpline(
 	idCurve_Spline<idVec4> *sweptSpline ) {
-	if ( this->sweptSpline ) {
-		delete this->sweptSpline;
-	}
+	delete this->sweptSpline;
+
 	this->sweptSpline = sweptSpline;
 }
 
@@ -75,9 +73,9 @@ void idSurface_SweptSpline::SetSweptCircle( const float radius ) {
 	nurbs->AddValue( 300.0f, idVec4( radius, -radius, 0.0f, 0.75f ) );
 	nurbs->SetBoundaryType( idCurve_NURBS<idVec4>::BT_CLOSED );
 	nurbs->SetCloseTime( 100.0f );
-	if ( sweptSpline ) {
-		delete sweptSpline;
-	}
+
+	delete sweptSpline;
+
 	sweptSpline = nurbs;
 }
 

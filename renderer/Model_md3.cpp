@@ -47,7 +47,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // DG: added constructor to make sure all members are initialized
 idRenderModelMD3::idRenderModelMD3()
-	: index( -1 ), dataSize( 0 ), md3( NULL ), numLods( 0 ) {}
+	: index( -1 ), dataSize( 0 ), md3( nullptr ), numLods( 0 ) {}
 
 #define LL( x ) x = LittleLong( x )
 
@@ -72,7 +72,7 @@ void idRenderModelMD3::InitFromFile( const char *fileName ) {
 
 	name = fileName;
 
-	size = fileSystem->ReadFile( fileName, &buffer, NULL );
+	size = fileSystem->ReadFile( fileName, &buffer, nullptr );
 	if ( size <= sizeof( md3Header_t ) ) {
 		return;
 	}
@@ -301,7 +301,7 @@ idRenderModel *idRenderModelMD3::InstantiateDynamicModel(
 
 	if ( cachedModel ) {
 		delete cachedModel;
-		cachedModel = NULL;
+		cachedModel = nullptr;
 	}
 
 	staticModel = new idRenderModelStatic;
@@ -330,7 +330,7 @@ idRenderModel *idRenderModelMD3::InstantiateDynamicModel(
 		// FIXME: theoretically there can be multiple shaders?
 		// DG: turned md3Shader_t::shader (pointer) into an int (index)
 		int shaderIdx = shaders->shaderIndex;
-		surf.shader = ( shaderIdx >= 0 ) ? this->shaders[shaderIdx] : NULL;
+		surf.shader = ( shaderIdx >= 0 ) ? this->shaders[shaderIdx] : nullptr;
 
 		LerpMeshVertexes( tri, surface, backlerp, frame, oldframe );
 

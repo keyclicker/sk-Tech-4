@@ -104,5 +104,5 @@ GLExtension_t QGL_NullProc( const char *name ) {
 	}
 #include "qgl_proc.h"
 
-	return NULL;
+	return nullptr;
 }

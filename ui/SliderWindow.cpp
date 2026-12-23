@@ -50,9 +50,9 @@ void idSliderWindow::CommonInit() {
 	high = 100.0;
 	stepSize = 1.0;
 	thumbMat = declManager->FindMaterial( "_default" );
-	buddyWin = NULL;
+	buddyWin = nullptr;
 
-	cvar = NULL;
+	cvar = nullptr;
 	cvar_init = false;
 	liveUpdate = true;
 
@@ -74,7 +74,7 @@ idSliderWindow::idSliderWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	CommonInit();
 }
 
-idSliderWindow::~idSliderWindow() {}
+idSliderWindow::~idSliderWindow() = default;
 
 bool idSliderWindow::ParseInternalVar( const char *_name, idParser *src ) {
 	if ( idStr::Icmp( _name, "stepsize" ) == 0
@@ -368,7 +368,7 @@ void idSliderWindow::InitCvar() {
 				gui->GetSourceFile(), name.c_str() );
 		}
 		cvar_init = true;
-		cvar = NULL;
+		cvar = nullptr;
 		return;
 	}
 

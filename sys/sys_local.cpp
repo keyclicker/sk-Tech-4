@@ -48,7 +48,7 @@ const char *sysLanguageNames[] = {
 	"korean",
 	"japanese",
 	"chinese",
-	NULL,
+	nullptr,
 };
 
 idCVar sys_lang( "sys_lang", "english", CVAR_SYSTEM | CVAR_ARCHIVE, "",
@@ -150,7 +150,7 @@ sysEvent_t idSysLocal::GenerateMouseButtonEvent( int button, bool down ) {
 	ev.evValue = K_MOUSE1 + button - 1;
 	ev.evValue2 = down;
 	ev.evPtrLength = 0;
-	ev.evPtr = NULL;
+	ev.evPtr = nullptr;
 	return ev;
 }
 
@@ -160,7 +160,7 @@ sysEvent_t idSysLocal::GenerateMouseMoveEvent( int deltax, int deltay ) {
 	ev.evValue = deltax;
 	ev.evValue2 = deltay;
 	ev.evPtrLength = 0;
-	ev.evPtr = NULL;
+	ev.evPtr = nullptr;
 	return ev;
 }
 

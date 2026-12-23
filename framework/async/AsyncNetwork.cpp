@@ -131,7 +131,7 @@ master_t idAsyncNetwork::masters[MAX_MASTER_SERVERS];
 idAsyncNetwork::idAsyncNetwork
 ==================
 */
-idAsyncNetwork::idAsyncNetwork() {}
+idAsyncNetwork::idAsyncNetwork() = default;
 
 /*
 ==================
@@ -543,7 +543,7 @@ idAsyncNetwork::ExecuteSessionCommand
 void idAsyncNetwork::ExecuteSessionCommand( const char *sessCmd ) {
 	if ( sessCmd[0] ) {
 		if ( !idStr::Icmp( sessCmd, "game_startmenu" ) ) {
-			session->SetGUI( game->StartMenu(), NULL );
+			session->SetGUI( game->StartMenu(), nullptr );
 		}
 	}
 }

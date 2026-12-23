@@ -55,15 +55,15 @@ void SCR_DrawTextRightAlign( float &y, const char *text, ... )
 
 class idConsoleLocal : public idConsole {
 public:
-	virtual void Init();
-	virtual void Shutdown();
-	virtual void LoadGraphics();
-	virtual bool ProcessEvent( const sysEvent_t *event, bool forceAccept );
-	virtual bool Active();
-	virtual void ClearNotifyLines();
-	virtual void Close();
-	virtual void Print( const char *text );
-	virtual void Draw( bool forceFullScreen );
+	void Init() override;
+	void Shutdown() override;
+	void LoadGraphics() override;
+	bool ProcessEvent( const sysEvent_t *event, bool forceAccept ) override;
+	bool Active() override;
+	void ClearNotifyLines() override;
+	void Close() override;
+	void Print( const char *text ) override;
+	void Draw( bool forceFullScreen ) override;
 
 	void Dump( const char *toFile );
 	void Clear();

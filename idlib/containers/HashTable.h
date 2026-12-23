@@ -56,7 +56,7 @@ public:
 	size_t Size() const;
 
 	void Set( const char *key, Type &value );
-	bool Get( const char *key, Type **value = NULL ) const;
+	bool Get( const char *key, Type **value = nullptr ) const;
 	bool Remove( const char *key );
 
 	void Clear();
@@ -130,13 +130,13 @@ ID_INLINE idHashTable<Type>::idHashTable( const idHashTable<Type> &map ) {
 
 	for ( i = 0; i < tablesize; i++ ) {
 		if ( !map.heads[i] ) {
-			heads[i] = NULL;
+			heads[i] = nullptr;
 			continue;
 		}
 
 		prev = &heads[i];
-		for ( node = map.heads[i]; node != NULL; node = node->next ) {
-			*prev = new hashnode_s( node->key, node->value, NULL );
+		for ( node = map.heads[i]; node != nullptr; node = node->next ) {
+			*prev = new hashnode_s( node->key, node->value, nullptr );
 			prev = &( *prev )->next;
 		}
 	}
@@ -195,7 +195,7 @@ ID_INLINE void idHashTable<Type>::Set( const char *key, Type &value ) {
 	int         hash, s;
 
 	hash = GetHash( key );
-	for ( nextPtr = &( heads[hash] ), node = *nextPtr; node != NULL;
+	for ( nextPtr = &( heads[hash] ), node = *nextPtr; node != nullptr;
 		nextPtr = &( node->next ), node = *nextPtr ) {
 		s = node->key.Cmp( key );
 		if ( s == 0 ) {
@@ -224,7 +224,7 @@ ID_INLINE bool idHashTable<Type>::Get( const char *key, Type **value ) const {
 	int         hash, s;
 
 	hash = GetHash( key );
-	for ( node = heads[hash]; node != NULL; node = node->next ) {
+	for ( node = heads[hash]; node != nullptr; node = node->next ) {
 		s = node->key.Cmp( key );
 		if ( s == 0 ) {
 			if ( value ) {
@@ -238,7 +238,7 @@ ID_INLINE bool idHashTable<Type>::Get( const char *key, Type **value ) const {
 	}
 
 	if ( value ) {
-		*value = NULL;
+		*value = nullptr;
 	}
 
 	return false;
@@ -260,12 +260,12 @@ ID_INLINE Type *idHashTable<Type>::GetIndex( int index ) const {
 
 	if ( ( index < 0 ) || ( index > numentries ) ) {
 		assert( 0 );
-		return NULL;
+		return nullptr;
 	}
 
 	count = 0;
 	for ( i = 0; i < tablesize; i++ ) {
-		for ( node = heads[i]; node != NULL; node = node->next ) {
+		for ( node = heads[i]; node != nullptr; node = node->next ) {
 			if ( count == index ) {
 				return &node->value;
 			}
@@ -273,7 +273,7 @@ ID_INLINE Type *idHashTable<Type>::GetIndex( int index ) const {
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -291,7 +291,7 @@ ID_INLINE bool idHashTable<Type>::Remove( const char *key ) {
 	hash = GetHash( key );
 	head = &heads[hash];
 	if ( *head ) {
-		for ( prev = NULL, node = *head; node != NULL;
+		for ( prev = nullptr, node = *head; node != nullptr;
 			prev = node, node = node->next ) {
 			if ( node->key == key ) {
 				if ( prev ) {
@@ -323,13 +323,13 @@ ID_INLINE void idHashTable<Type>::Clear() {
 
 	for ( i = 0; i < tablesize; i++ ) {
 		next = heads[i];
-		while ( next != NULL ) {
+		while ( next != nullptr ) {
 			node = next;
 			next = next->next;
 			delete node;
 		}
 
-		heads[i] = NULL;
+		heads[i] = nullptr;
 	}
 
 	numentries = 0;
@@ -348,14 +348,14 @@ ID_INLINE void idHashTable<Type>::DeleteContents() {
 
 	for ( i = 0; i < tablesize; i++ ) {
 		next = heads[i];
-		while ( next != NULL ) {
+		while ( next != nullptr ) {
 			node = next;
 			next = next->next;
 			delete node->value;
 			delete node;
 		}
 
-		heads[i] = NULL;
+		heads[i] = nullptr;
 	}
 
 	numentries = 0;

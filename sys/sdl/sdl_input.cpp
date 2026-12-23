@@ -145,7 +145,7 @@ static void KeyEvent( const SDL_KeyboardEvent &event ) {
 		return;
 	}
 
-	Sys_QueEvent( SE_KEY, key, event.down, 0, NULL );
+	Sys_QueEvent( SE_KEY, key, event.down, 0, nullptr );
 	Sys_AddKeyboardPoll( key, event.down );
 
 	if ( !event.down ) {
@@ -156,11 +156,11 @@ static void KeyEvent( const SDL_KeyboardEvent &event ) {
 	// SDL has no text for control characters, the edit fields know ctrl-a,
 	// ctrl-v and so on by them
 	if ( key == K_BACKSPACE ) {
-		Sys_QueEvent( SE_CHAR, '\b', 0, 0, NULL );
+		Sys_QueEvent( SE_CHAR, '\b', 0, 0, nullptr );
 	} else if ( key < ' ' ) {
-		Sys_QueEvent( SE_CHAR, key, 0, 0, NULL );
+		Sys_QueEvent( SE_CHAR, key, 0, 0, nullptr );
 	} else if ( ( event.mod & SDL_KMOD_CTRL ) && key >= 'a' && key <= 'z' ) {
-		Sys_QueEvent( SE_CHAR, key - 'a' + 1, 0, 0, NULL );
+		Sys_QueEvent( SE_CHAR, key - 'a' + 1, 0, 0, nullptr );
 	}
 }
 
@@ -173,9 +173,9 @@ static void TextEvent( const char *text ) {
 	if ( skipText ) {
 		return;
 	}
-	while ( const Uint32 ch = SDL_StepUTF8( &text, NULL ) ) {
+	while ( const Uint32 ch = SDL_StepUTF8( &text, nullptr ) ) {
 		if ( ch >= ' ' && ch <= 0xff ) {
-			Sys_QueEvent( SE_CHAR, ch, 0, 0, NULL );
+			Sys_QueEvent( SE_CHAR, ch, 0, 0, nullptr );
 		}
 	}
 }
@@ -201,7 +201,7 @@ static void MouseMotionEvent( const SDL_MouseMotionEvent &event ) {
 	mouseRemainder[1] -= dy;
 
 	if ( dx || dy ) {
-		Sys_QueEvent( SE_MOUSE, dx, dy, 0, NULL );
+		Sys_QueEvent( SE_MOUSE, dx, dy, 0, nullptr );
 		Sys_AddMousePoll( M_DELTAX, dx );
 		Sys_AddMousePoll( M_DELTAY, dy );
 	}
@@ -225,7 +225,7 @@ static void MouseButtonEvent( const SDL_MouseButtonEvent &event ) {
 		return;
 	}
 
-	Sys_QueEvent( SE_KEY, K_MOUSE1 + button, event.down, 0, NULL );
+	Sys_QueEvent( SE_KEY, K_MOUSE1 + button, event.down, 0, nullptr );
 	Sys_AddMousePoll( M_ACTION1 + button, event.down );
 }
 
@@ -238,8 +238,8 @@ static void MouseWheelEvent( const SDL_MouseWheelEvent &event ) {
 	const int key = event.integer_y < 0 ? K_MWHEELDOWN : K_MWHEELUP;
 
 	for ( int i = 0; i < abs( event.integer_y ); i++ ) {
-		Sys_QueEvent( SE_KEY, key, true, 0, NULL );
-		Sys_QueEvent( SE_KEY, key, false, 0, NULL );
+		Sys_QueEvent( SE_KEY, key, true, 0, nullptr );
+		Sys_QueEvent( SE_KEY, key, false, 0, nullptr );
 	}
 	if ( event.integer_y ) {
 		Sys_AddMousePoll( M_DELTAZ, event.integer_y );
@@ -359,7 +359,7 @@ free it with Mem_Free
 */
 char *Sys_GetClipboardData() {
 	if ( !SDL_HasClipboardText() ) {
-		return NULL;
+		return nullptr;
 	}
 
 	char *utf8 = SDL_GetClipboardText();
@@ -367,7 +367,7 @@ char *Sys_GetClipboardData() {
 	int   length = 0;
 
 	const char *text = utf8;
-	while ( const Uint32 ch = SDL_StepUTF8( &text, NULL ) ) {
+	while ( const Uint32 ch = SDL_StepUTF8( &text, nullptr ) ) {
 		latin[length++] = ch <= 0xff ? ch : '?';
 	}
 	latin[length] = '\0';

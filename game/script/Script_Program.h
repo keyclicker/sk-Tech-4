@@ -243,17 +243,17 @@ public:
 
 template<class type, etype_t etype, class returnType>
 ID_INLINE idScriptVariable<type, etype, returnType>::idScriptVariable() {
-	data = NULL;
+	data = nullptr;
 }
 
 template<class type, etype_t etype, class returnType>
 ID_INLINE bool idScriptVariable<type, etype, returnType>::IsLinked() const {
-	return ( data != NULL );
+	return ( data != nullptr );
 }
 
 template<class type, etype_t etype, class returnType>
 ID_INLINE void idScriptVariable<type, etype, returnType>::Unlink() {
-	data = NULL;
+	data = nullptr;
 }
 
 template<class type, etype_t etype, class returnType>
@@ -305,11 +305,11 @@ sample the data for non-dynamic values.
 
 ***********************************************************************/
 
-typedef idScriptVariable<int, ev_boolean, int>           idScriptBool;
-typedef idScriptVariable<float, ev_float, float>         idScriptFloat;
-typedef idScriptVariable<float, ev_float, int>           idScriptInt;
-typedef idScriptVariable<idVec3, ev_vector, idVec3>      idScriptVector;
-typedef idScriptVariable<idStr, ev_string, const char *> idScriptString;
+using idScriptBool = idScriptVariable<int, ev_boolean, int>;
+using idScriptFloat = idScriptVariable<float, ev_float, float>;
+using idScriptInt = idScriptVariable<float, ev_float, int>;
+using idScriptVector = idScriptVariable<idVec3, ev_vector, idVec3>;
+using idScriptString = idScriptVariable<idStr, ev_string, const char *>;
 
 /***********************************************************************
 
@@ -371,8 +371,7 @@ public:
 
 	initialized_t initialized;
 
-public:
-	idVarDef( idTypeDef *typeptr = NULL );
+	idVarDef( idTypeDef *typeptr = nullptr );
 	~idVarDef();
 
 	const char *Name() const;
@@ -381,7 +380,7 @@ public:
 	void SetTypeDef( idTypeDef *_type ) { typeDef = _type; }
 	idTypeDef *TypeDef() const { return typeDef; }
 	etype_t Type() const {
-		return ( typeDef != NULL ) ? typeDef->Type() : ev_void;
+		return ( typeDef != nullptr ) ? typeDef->Type() : ev_void;
 	}
 
 	int DepthOfScope( const idVarDef *otherScope ) const;
@@ -409,10 +408,10 @@ private:
 
 class idVarDefName {
 public:
-	idVarDefName() { defs = NULL; }
+	idVarDefName() { defs = nullptr; }
 	idVarDefName( const char *n ) {
 		name = n;
-		defs = NULL;
+		defs = nullptr;
 	}
 
 	const char *Name() const { return name; }

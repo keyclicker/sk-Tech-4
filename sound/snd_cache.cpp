@@ -45,7 +45,7 @@ idSoundCache::idSoundCache()
 idSoundCache::idSoundCache() {
 	soundCacheAllocator.Init();
 	soundCacheAllocator.SetLockMemory( true );
-	listCache.AssureSize( 1024, NULL );
+	listCache.AssureSize( 1024, nullptr );
 	listCache.SetGranularity( 256 );
 	insideLevelLoad = false;
 }
@@ -69,7 +69,7 @@ returns a single cached object pointer
 */
 const idSoundSample *idSoundCache::GetObject( const int index ) const {
 	if ( index < 0 || index > listCache.Num() ) {
-		return NULL;
+		return nullptr;
 	}
 	return listCache[index];
 }
@@ -292,7 +292,7 @@ idSoundSample::idSoundSample() {
 	memset( &objectInfo, 0, sizeof( waveformatex_t ) );
 	objectSize = 0;
 	objectMemSize = 0;
-	nonCacheData = NULL;
+	nonCacheData = nullptr;
 	defaultSound = false;
 	onDemand = false;
 	purged = false;
@@ -400,11 +400,11 @@ idSoundSample::GetNewTimeStamp
 ID_TIME_T idSoundSample::GetNewTimeStamp() const {
 	ID_TIME_T timestamp;
 
-	fileSystem->ReadFile( name, NULL, &timestamp );
+	fileSystem->ReadFile( name, nullptr, &timestamp );
 	if ( timestamp == FILE_NOT_FOUND_TIMESTAMP ) {
 		idStr oggName = name;
 		oggName.SetFileExtension( ".ogg" );
-		fileSystem->ReadFile( oggName, NULL, &timestamp );
+		fileSystem->ReadFile( oggName, nullptr, &timestamp );
 	}
 	return timestamp;
 }
@@ -472,7 +472,7 @@ void idSoundSample::Load() {
 	objectMemSize = fh.GetMemorySize();
 
 	nonCacheData = (byte *)soundCacheAllocator.Alloc( objectMemSize );
-	fh.Read( nonCacheData, objectMemSize, NULL );
+	fh.Read( nonCacheData, objectMemSize, nullptr );
 
 	// optionally convert it to 22kHz to save memory
 	CheckForDownSample();
@@ -490,7 +490,7 @@ void idSoundSample::PurgeSoundSample() {
 
 	if ( nonCacheData ) {
 		soundCacheAllocator.Free( nonCacheData );
-		nonCacheData = NULL;
+		nonCacheData = nullptr;
 	}
 }
 

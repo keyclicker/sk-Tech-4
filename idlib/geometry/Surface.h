@@ -80,8 +80,8 @@ public:
 	// stays unchanged frontOnPlaneEdges and backOnPlaneEdges optionally store
 	// the indexes to the edges that lay on the split plane returns a SIDE_?
 	int Split( const idPlane &plane, const float epsilon, idSurface **front,
-		idSurface **back, int *frontOnPlaneEdges = NULL,
-		int *backOnPlaneEdges = NULL ) const;
+		idSurface **back, int *frontOnPlaneEdges = nullptr,
+		int *backOnPlaneEdges = nullptr ) const;
 	// cuts off the part at the back side of the plane, returns true if some
 	// part was at the front if there is nothing at the front the number of
 	// points is set to zero
@@ -116,7 +116,6 @@ protected:
 	// edge
 	idList<int> edgeIndexes;
 
-protected:
 	void GenerateEdgeIndexes();
 	int FindEdge( int v1, int v2 ) const;
 };
@@ -126,7 +125,7 @@ protected:
 idSurface::idSurface
 ====================
 */
-ID_INLINE idSurface::idSurface() {}
+ID_INLINE idSurface::idSurface() = default;
 
 /*
 =================
@@ -135,8 +134,8 @@ idSurface::idSurface
 */
 ID_INLINE idSurface::idSurface( const idDrawVert *verts, const int numVerts,
 	const int *indexes, const int numIndexes ) {
-	assert(
-		verts != NULL && indexes != NULL && numVerts > 0 && numIndexes > 0 );
+	assert( verts != nullptr && indexes != nullptr && numVerts > 0
+		&& numIndexes > 0 );
 	this->verts.SetNum( numVerts );
 	for ( int i = 0; i < numVerts; i++ ) {
 		this->verts[i] = verts[i];
@@ -163,7 +162,7 @@ ID_INLINE idSurface::idSurface( const idSurface &surf ) {
 idSurface::~idSurface
 ====================
 */
-ID_INLINE idSurface::~idSurface() {}
+ID_INLINE idSurface::~idSurface() = default;
 
 /*
 =================

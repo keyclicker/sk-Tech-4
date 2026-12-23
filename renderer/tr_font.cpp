@@ -138,7 +138,7 @@ bool idRenderSystemLocal::RegisterFont(
 
 		idStr::Copynz( outFont->name, name, sizeof( outFont->name ) );
 
-		len = fileSystem->ReadFile( name, NULL, &ftime );
+		len = fileSystem->ReadFile( name, nullptr, &ftime );
 		if ( len != FILESIZE_fontInfo_t ) {
 			common->Warning( "RegisterFont: couldn't find font: '%s'", name );
 			return false;

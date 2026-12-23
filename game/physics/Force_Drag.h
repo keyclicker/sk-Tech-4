@@ -47,7 +47,7 @@ public:
 	CLASS_PROTOTYPE( idForce_Drag );
 
 	idForce_Drag();
-	virtual ~idForce_Drag();
+	~idForce_Drag() override;
 	// initialize the drag force
 	void Init( float damping );
 	// set physics object being dragged
@@ -57,11 +57,11 @@ public:
 	// get the position dragged towards
 	const idVec3 &GetDragPosition() const;
 	// get the position on the dragged physics object
-	const idVec3 GetDraggedPosition() const;
+	idVec3 GetDraggedPosition() const;
 
 public: // common force interface
-	virtual void Evaluate( int time );
-	virtual void RemovePhysics( const idPhysics *phys );
+	void Evaluate( int time ) override;
+	void RemovePhysics( const idPhysics *phys ) override;
 
 private:
 	// properties

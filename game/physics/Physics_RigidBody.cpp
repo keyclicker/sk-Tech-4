@@ -455,7 +455,7 @@ idPhysics_RigidBody::idPhysics_RigidBody() {
 	SetClipMask( MASK_SOLID );
 	SetBouncyness( 0.6f );
 	SetFriction( 0.6f, 0.6f, 0.0f );
-	clipModel = NULL;
+	clipModel = nullptr;
 
 	memset( &current, 0, sizeof( current ) );
 
@@ -497,7 +497,7 @@ idPhysics_RigidBody::~idPhysics_RigidBody
 idPhysics_RigidBody::~idPhysics_RigidBody() {
 	if ( clipModel ) {
 		delete clipModel;
-		clipModel = NULL;
+		clipModel = nullptr;
 	}
 	delete integrator;
 }
@@ -1315,8 +1315,8 @@ int idPhysics_RigidBody::ClipContents( const idClipModel *model ) const {
 			clipModel->GetAxis(), -1, model->Handle(), model->GetOrigin(),
 			model->GetAxis() );
 	} else {
-		return gameLocal.clip.Contents(
-			clipModel->GetOrigin(), clipModel, clipModel->GetAxis(), -1, NULL );
+		return gameLocal.clip.Contents( clipModel->GetOrigin(), clipModel,
+			clipModel->GetAxis(), -1, nullptr );
 	}
 }
 

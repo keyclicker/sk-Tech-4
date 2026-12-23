@@ -88,7 +88,7 @@ Node is initialized to be the head of an empty list
 */
 template<class type>
 idLinkList<type>::idLinkList() {
-	owner = NULL;
+	owner = nullptr;
 	head = this;
 	next = this;
 	prev = this;
@@ -273,7 +273,7 @@ Returns the next object in the list, or NULL if at the end.
 template<class type>
 type *idLinkList<type>::Next() const {
 	if ( !next || ( next == head ) ) {
-		return NULL;
+		return nullptr;
 	}
 	return next->owner;
 }
@@ -288,7 +288,7 @@ Returns the previous object in the list, or NULL if at the beginning.
 template<class type>
 type *idLinkList<type>::Prev() const {
 	if ( !prev || ( prev == head ) ) {
-		return NULL;
+		return nullptr;
 	}
 	return prev->owner;
 }
@@ -303,7 +303,7 @@ Returns the next node in the list, or NULL if at the end.
 template<class type>
 idLinkList<type> *idLinkList<type>::NextNode() const {
 	if ( next == head ) {
-		return NULL;
+		return nullptr;
 	}
 	return next;
 }
@@ -318,7 +318,7 @@ Returns the previous node in the list, or NULL if at the beginning.
 template<class type>
 idLinkList<type> *idLinkList<type>::PrevNode() const {
 	if ( prev == head ) {
-		return NULL;
+		return nullptr;
 	}
 	return prev;
 }

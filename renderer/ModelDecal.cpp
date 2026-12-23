@@ -57,8 +57,8 @@ idRenderModelDecal::idRenderModelDecal() {
 	memset( &tri, 0, sizeof( tri ) );
 	tri.verts = verts;
 	tri.indexes = indexes;
-	material = NULL;
-	nextDecal = NULL;
+	material = nullptr;
+	nextDecal = nullptr;
 }
 
 /*
@@ -66,7 +66,7 @@ idRenderModelDecal::idRenderModelDecal() {
 idRenderModelDecal::~idRenderModelDecal
 ==================
 */
-idRenderModelDecal::~idRenderModelDecal() {}
+idRenderModelDecal::~idRenderModelDecal() = default;
 
 /*
 ==================
@@ -102,7 +102,7 @@ bool idRenderModelDecal::CreateProjectionInfo( decalProjectionInfo_t &info,
 		return false;
 	}
 
-	assert( material != NULL );
+	assert( material != nullptr );
 
 	info.projectionOrigin = projectionOrigin;
 	info.material = material;
@@ -238,7 +238,7 @@ void idRenderModelDecal::AddWinding( const idWinding &w,
 	float       invFadeDepth, fade;
 	decalInfo_t decalInfo;
 
-	if ( ( material == NULL || material == decalMaterial )
+	if ( ( material == nullptr || material == decalMaterial )
 		&& tri.numVerts + w.GetNumPoints() < MAX_DECAL_VERTS
 		&& tri.numIndexes + ( w.GetNumPoints() - 2 ) * 3 < MAX_DECAL_INDEXES ) {
 		material = decalMaterial;
@@ -435,15 +435,15 @@ idRenderModelDecal *idRenderModelDecal::RemoveFadedDecals(
 	decalInfo_t         decalInfo;
 	idRenderModelDecal *nextDecal;
 
-	if ( decals == NULL ) {
-		return NULL;
+	if ( decals == nullptr ) {
+		return nullptr;
 	}
 
 	// recursively free any next decals
 	decals->nextDecal = RemoveFadedDecals( decals->nextDecal, time );
 
 	// free the decals if no material set
-	if ( decals->material == NULL ) {
+	if ( decals->material == nullptr ) {
 		nextDecal = decals->nextDecal;
 		Free( decals );
 		return nextDecal;

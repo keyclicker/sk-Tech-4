@@ -252,7 +252,7 @@ void R_ShutdownFrameData() {
 		Mem_Free16( block );
 	}
 	Mem_Free( frame );
-	frameData = NULL;
+	frameData = nullptr;
 }
 
 /*
@@ -276,7 +276,7 @@ void R_InitFrameData() {
 	}
 	block->size = size;
 	block->used = 0;
-	block->next = NULL;
+	block->next = nullptr;
 	frame->memory = block;
 	frame->memoryHighwater = 0;
 
@@ -410,7 +410,7 @@ void *R_FrameAlloc( int bytes ) {
 		}
 		block->size = size;
 		block->used = 0;
-		block->next = NULL;
+		block->next = nullptr;
 		frame->alloc->next = block;
 	}
 

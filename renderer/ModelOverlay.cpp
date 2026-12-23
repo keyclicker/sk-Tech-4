@@ -44,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idRenderModelOverlay::idRenderModelOverlay
 ====================
 */
-idRenderModelOverlay::idRenderModelOverlay() {}
+idRenderModelOverlay::idRenderModelOverlay() = default;
 
 /*
 ====================
@@ -109,7 +109,7 @@ which may extend well past the 0.0 to 1.0 texture range
 void idRenderModelOverlay::CreateOverlay( const idRenderModel *model,
 	const idPlane localTextureAxis[2], const idMaterial *mtr ) {
 	int                   i, maxVerts, maxIndexes, surfNum;
-	idRenderModelOverlay *overlay = NULL;
+	idRenderModelOverlay *overlay = nullptr;
 
 	// count up the maximum possible vertices and indexes per surface
 	maxVerts = 0;
@@ -272,7 +272,7 @@ void idRenderModelOverlay::AddOverlaySurfacesToModel(
 	srfTriangles_t       *newTri;
 	modelSurface_t       *newSurf;
 
-	if ( baseModel == NULL || baseModel->IsDefaultModel() ) {
+	if ( baseModel == nullptr || baseModel->IsDefaultModel() ) {
 		return;
 	}
 
@@ -286,7 +286,7 @@ void idRenderModelOverlay::AddOverlaySurfacesToModel(
 					   "baseModel is not a static model" );
 	}
 
-	assert( dynamic_cast<idRenderModelStatic *>( baseModel ) != NULL );
+	assert( dynamic_cast<idRenderModelStatic *>( baseModel ) != nullptr );
 	staticModel = static_cast<idRenderModelStatic *>( baseModel );
 
 	staticModel->overlaysAdded = 0;
@@ -307,12 +307,13 @@ void idRenderModelOverlay::AddOverlaySurfacesToModel(
 			newSurf = &staticModel->surfaces[surfaceNum];
 		} else {
 			newSurf = &staticModel->surfaces.Alloc();
-			newSurf->geometry = NULL;
+			newSurf->geometry = nullptr;
 			newSurf->shader = materials[k]->material;
 			newSurf->id = -1 - k;
 		}
 
-		if ( newSurf->geometry == NULL || newSurf->geometry->numVerts < numVerts
+		if ( newSurf->geometry == nullptr
+			|| newSurf->geometry->numVerts < numVerts
 			|| newSurf->geometry->numIndexes < numIndexes ) {
 			R_FreeStaticTriSurf( newSurf->geometry );
 			newSurf->geometry = R_AllocStaticTriSurf();
@@ -334,7 +335,7 @@ void idRenderModelOverlay::AddOverlaySurfacesToModel(
 			if ( surf->surfaceNum < staticModel->NumSurfaces() ) {
 				baseSurf = staticModel->Surface( surf->surfaceNum );
 			} else {
-				baseSurf = NULL;
+				baseSurf = nullptr;
 			}
 
 			// if the surface ids no longer match
@@ -402,7 +403,7 @@ void idRenderModelOverlay::RemoveOverlaySurfacesFromModel(
 	idRenderModel *baseModel ) {
 	idRenderModelStatic *staticModel;
 
-	assert( dynamic_cast<idRenderModelStatic *>( baseModel ) != NULL );
+	assert( dynamic_cast<idRenderModelStatic *>( baseModel ) != nullptr );
 	staticModel = static_cast<idRenderModelStatic *>( baseModel );
 
 	staticModel->DeleteSurfacesWithNegativeId();

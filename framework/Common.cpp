@@ -141,54 +141,54 @@ int          com_editors;      // currently opened editor(s)
 bool         com_editorActive; //  true if an editor has focus
 
 #ifdef __DOOM_DLL__
-idGame     *game = NULL;
-idGameEdit *gameEdit = NULL;
+idGame     *game = nullptr;
+idGameEdit *gameEdit = nullptr;
 #endif
 
 class idCommonLocal : public idCommon {
 public:
 	idCommonLocal();
 
-	virtual void Init( int argc, const char **argv, const char *cmdline );
-	virtual void Shutdown();
-	virtual void Quit();
-	virtual bool IsInitialized() const;
-	virtual void Frame();
-	virtual void GUIFrame( bool execCmd, bool network );
-	virtual void Async();
-	virtual void StartupVariable( const char *match, bool once );
-	virtual void InitTool( const toolFlag_t tool, const idDict *dict );
-	virtual void ActivateTool( bool active );
-	virtual void WriteConfigToFile( const char *filename );
-	virtual void WriteFlaggedCVarsToFile(
-		const char *filename, int flags, const char *setCmd );
-	virtual void BeginRedirect(
-		char *buffer, int buffersize, void ( *flush )( const char * ) );
-	virtual void EndRedirect();
-	virtual void SetRefreshOnPrint( bool set );
-	virtual void Printf( const char *fmt, ... )
+	void Init( int argc, const char **argv, const char *cmdline ) override;
+	void Shutdown() override;
+	void Quit() override;
+	bool IsInitialized() const override;
+	void Frame() override;
+	void GUIFrame( bool execCmd, bool network ) override;
+	void Async() override;
+	void StartupVariable( const char *match, bool once ) override;
+	void InitTool( const toolFlag_t tool, const idDict *dict ) override;
+	void ActivateTool( bool active ) override;
+	void WriteConfigToFile( const char *filename ) override;
+	void WriteFlaggedCVarsToFile(
+		const char *filename, int flags, const char *setCmd ) override;
+	void BeginRedirect( char *buffer, int buffersize,
+		void ( *flush )( const char * ) ) override;
+	void EndRedirect() override;
+	void SetRefreshOnPrint( bool set ) override;
+	void Printf( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
-	virtual void VPrintf( const char *fmt, va_list arg );
-	virtual void DPrintf( const char *fmt, ... )
+	void VPrintf( const char *fmt, va_list arg ) override;
+	void DPrintf( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
-	virtual void Warning( const char *fmt, ... )
+	void Warning( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
-	virtual void DWarning( const char *fmt, ... )
+	void DWarning( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
-	virtual void PrintWarnings();
-	virtual void ClearWarnings( const char *reason );
-	virtual void Error( const char *fmt, ... )
+	void PrintWarnings() override;
+	void ClearWarnings( const char *reason ) override;
+	void Error( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
-	virtual void FatalError( const char *fmt, ... )
+	void FatalError( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
-	virtual const idLangDict *GetLanguageDict();
+	const idLangDict *GetLanguageDict() override;
 
-	virtual const char *KeysFromBinding( const char *bind );
-	virtual const char *BindingFromKey( const char *key );
+	const char *KeysFromBinding( const char *bind ) override;
+	const char *BindingFromKey( const char *key ) override;
 
-	virtual int ButtonState( int key );
-	virtual int KeyState( int key );
-	virtual void WaitForTic();
+	int ButtonState( int key ) override;
+	int KeyState( int key ) override;
+	void WaitForTic() override;
 
 	void InitGame();
 	void ShutdownGame( bool reloading );
@@ -256,13 +256,13 @@ idCommonLocal::idCommonLocal() {
 	com_errorEntered = 0;
 	com_shuttingDown = false;
 
-	logFile = NULL;
+	logFile = nullptr;
 
 	strcpy( errorMessage, "" );
 
-	rd_buffer = NULL;
+	rd_buffer = nullptr;
 	rd_buffersize = 0;
-	rd_flush = NULL;
+	rd_flush = nullptr;
 
 	gameDLL = 0;
 }
@@ -294,9 +294,9 @@ void idCommonLocal::EndRedirect() {
 		rd_flush( rd_buffer );
 	}
 
-	rd_buffer = NULL;
+	rd_buffer = nullptr;
 	rd_buffersize = 0;
-	rd_flush = NULL;
+	rd_flush = nullptr;
 }
 
 /*
@@ -309,7 +309,7 @@ void idCommonLocal::CloseLogFile() {
 		// make sure no further VPrintf attempts to open the log file again
 		com_logFile.SetBool( false );
 		fileSystem->CloseFile( logFile );
-		logFile = NULL;
+		logFile = nullptr;
 	}
 }
 
@@ -1181,7 +1181,7 @@ static void Com_Freeze_f( const idCmdArgs &args ) {
 
 	start = eventLoop->Milliseconds();
 
-	while ( 1 ) {
+	while ( true ) {
 		now = eventLoop->Milliseconds();
 		if ( ( now - start ) * 0.001f > s ) {
 			break;
@@ -1529,7 +1529,7 @@ idCommonLocal::LocalizeMapData
 */
 void idCommonLocal::LocalizeMapData(
 	const char *fileName, idLangDict &langDict ) {
-	const char *buffer = NULL;
+	const char *buffer = nullptr;
 	idLexer     src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
 			| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
@@ -1575,7 +1575,7 @@ idCommonLocal::LocalizeGui
 */
 void idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict ) {
 	idStr       out, ws, work;
-	const char *buffer = NULL;
+	const char *buffer = nullptr;
 	out.Empty();
 	int     k;
 	char    ch;
@@ -1669,10 +1669,10 @@ void Com_ReloadLanguage_f( const idCmdArgs &args ) {
 	commonLocal.InitLanguageDict();
 }
 
-typedef idHashTable<idStrList> ListHash;
+using ListHash = idHashTable<idStrList>;
 void LoadMapLocalizeData( ListHash &listHash ) {
 	idStr       fileName = "map_localize.cfg";
-	const char *buffer = NULL;
+	const char *buffer = nullptr;
 	idLexer     src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
 			| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
@@ -1703,7 +1703,7 @@ void LoadMapLocalizeData( ListHash &listHash ) {
 
 void LoadGuiParmExcludeList( idStrList &list ) {
 	idStr       fileName = "guiparm_exclude.cfg";
-	const char *buffer = NULL;
+	const char *buffer = nullptr;
 	idLexer     src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
 			| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
@@ -2140,7 +2140,7 @@ Com_FinishBuild_f
 */
 void Com_FinishBuild_f( const idCmdArgs &args ) {
 	if ( game ) {
-		game->CacheDictionaryMedia( NULL );
+		game->CacheDictionaryMedia( nullptr );
 	}
 	globalImages->FinishBuild( ( args.Argc() > 1 ) );
 }
@@ -2305,7 +2305,7 @@ void idCommonLocal::PrintLoadingMessage( const char *msg ) {
 	renderSystem->DrawSmallStringExt( ( 640 - len * SMALLCHAR_WIDTH ) / 2, 410,
 		msg, idVec4( 0.0f, 0.81f, 0.94f, 1.0f ), true,
 		declManager->FindMaterial( "textures/bigchars" ) );
-	renderSystem->EndFrame( NULL, NULL );
+	renderSystem->EndFrame( nullptr, nullptr );
 }
 
 /*
@@ -2607,7 +2607,7 @@ void idCommonLocal::LoadGameDLL() {
 #endif
 
 	// initialize the game object
-	if ( game != NULL ) {
+	if ( game != nullptr ) {
 		game->Init();
 	}
 }
@@ -2619,7 +2619,7 @@ idCommonLocal::UnloadGameDLL
 */
 void idCommonLocal::UnloadGameDLL() {
 	// shut down the game object
-	if ( game != NULL ) {
+	if ( game != nullptr ) {
 		game->Shutdown();
 	}
 
@@ -2629,8 +2629,8 @@ void idCommonLocal::UnloadGameDLL() {
 		Sys_DLL_Unload( gameDLL );
 		gameDLL = 0;
 	}
-	game = NULL;
-	gameEdit = NULL;
+	game = nullptr;
+	gameEdit = nullptr;
 
 #endif
 }
@@ -2726,7 +2726,7 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 		Sys_InitNetworking();
 
 		// override cvars from command line
-		StartupVariable( NULL, false );
+		StartupVariable( nullptr, false );
 
 		if ( !idAsyncNetwork::serverDedicated.GetInteger()
 			&& Sys_AlreadyRunning() ) {
@@ -2831,7 +2831,7 @@ void idCommonLocal::InitGame() {
 
 	idFile *file = fileSystem->OpenExplicitFileRead(
 		fileSystem->RelativePathToOSPath( CONFIG_SPEC, "fs_savepath" ) );
-	bool sysDetect = ( file == NULL );
+	bool sysDetect = ( file == nullptr );
 	if ( file ) {
 		fileSystem->CloseFile( file );
 	} else {
@@ -2880,7 +2880,7 @@ void idCommonLocal::InitGame() {
 	cmdSystem->ExecuteCommandBuffer();
 
 	// re-override anything from the config files with command line args
-	StartupVariable( NULL, false );
+	StartupVariable( nullptr, false );
 
 	// if any archived cvars are modified after this, we will trigger a writing
 	// of the config file

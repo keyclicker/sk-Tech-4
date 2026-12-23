@@ -47,7 +47,7 @@ public:
 	CLASS_PROTOTYPE( idForce_Constant );
 
 	idForce_Constant();
-	virtual ~idForce_Constant();
+	~idForce_Constant() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
@@ -60,8 +60,8 @@ public:
 	void SetPhysics( idPhysics *physics );
 
 public: // common force interface
-	virtual void Evaluate( int time );
-	virtual void RemovePhysics( const idPhysics *phys );
+	void Evaluate( int time ) override;
+	void RemovePhysics( const idPhysics *phys ) override;
 
 private:
 	// force properties

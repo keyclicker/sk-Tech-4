@@ -143,9 +143,7 @@ static void FreeBuildBrush() {
 	int i;
 
 	for ( i = 0; i < buildBrush->numsides; i++ ) {
-		if ( buildBrush->sides[i].winding ) {
-			delete buildBrush->sides[i].winding;
-		}
+		delete buildBrush->sides[i].winding;
 	}
 	buildBrush->numsides = 0;
 }
@@ -166,7 +164,7 @@ static uBrush_t *FinishBrush() {
 	if ( !CreateBrushWindings( buildBrush ) ) {
 		// don't keep this brush
 		FreeBuildBrush();
-		return NULL;
+		return nullptr;
 	}
 
 	if ( buildBrush->contents & CONTENTS_AREAPORTAL ) {
@@ -175,7 +173,7 @@ static uBrush_t *FinishBrush() {
 				"Entity %i, Brush %i: areaportals only allowed in world\n",
 				dmapGlobals.num_entities - 1, entityPrimitive );
 			FreeBuildBrush();
-			return NULL;
+			return nullptr;
 		}
 	}
 
@@ -459,7 +457,7 @@ static void CreateMapLight( const idMapEntity *mapEnt ) {
 
 	light = new mapLight_t;
 	light->name[0] = '\0';
-	light->shadowTris = NULL;
+	light->shadowTris = nullptr;
 
 	// parse parms exactly as the game do
 	// use the game's epair parsing code so
@@ -522,7 +520,7 @@ bool LoadDMapFile( const char *filename ) {
 	dmapGlobals.dmapFile = new idMapFile();
 	if ( !dmapGlobals.dmapFile->Parse( filename ) ) {
 		delete dmapGlobals.dmapFile;
-		dmapGlobals.dmapFile = NULL;
+		dmapGlobals.dmapFile = nullptr;
 		common->Warning( "Couldn't load map file: '%s'", filename );
 		return false;
 	}
@@ -601,7 +599,7 @@ void FreeDMapFile() {
 	int i, j;
 
 	FreeBrush( buildBrush );
-	buildBrush = NULL;
+	buildBrush = nullptr;
 
 	// free the entities and brushes
 	for ( i = 0; i < dmapGlobals.num_entities; i++ ) {

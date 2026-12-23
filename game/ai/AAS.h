@@ -69,11 +69,11 @@ struct aasObstacle_t {
 
 class idAASCallback {
 public:
-	virtual ~idAASCallback() {};
+	virtual ~idAASCallback() = default;
 	virtual bool TestArea( const class idAAS *aas, int areaNum ) = 0;
 };
 
-typedef int aasHandle_t;
+using aasHandle_t = int;
 
 class idAAS {
 public:

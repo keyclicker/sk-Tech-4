@@ -47,7 +47,7 @@ idForce_Drag::idForce_Drag
 idForce_Drag::idForce_Drag() {
 	damping = 0.5f;
 	dragPosition = vec3_zero;
-	physics = NULL;
+	physics = nullptr;
 	id = 0;
 	p = vec3_zero;
 	dragPosition = vec3_zero;
@@ -58,7 +58,7 @@ idForce_Drag::idForce_Drag() {
 idForce_Drag::~idForce_Drag
 ================
 */
-idForce_Drag::~idForce_Drag() {}
+idForce_Drag::~idForce_Drag() = default;
 
 /*
 ================
@@ -105,7 +105,7 @@ const idVec3 &idForce_Drag::GetDragPosition() const {
 idForce_Drag::GetDraggedPosition
 ================
 */
-const idVec3 idForce_Drag::GetDraggedPosition() const {
+idVec3 idForce_Drag::GetDraggedPosition() const {
 	return ( physics->GetOrigin( id ) + p * physics->GetAxis( id ) );
 }
 
@@ -126,7 +126,7 @@ void idForce_Drag::Evaluate( int time ) {
 	}
 
 	clipModel = physics->GetClipModel( id );
-	if ( clipModel != NULL && clipModel->IsTraceModel() ) {
+	if ( clipModel != nullptr && clipModel->IsTraceModel() ) {
 		clipModel->GetMassProperties( 1.0f, mass, centerOfMass, inertiaTensor );
 	} else {
 		centerOfMass.Zero();
@@ -158,6 +158,6 @@ idForce_Drag::RemovePhysics
 */
 void idForce_Drag::RemovePhysics( const idPhysics *phys ) {
 	if ( physics == phys ) {
-		physics = NULL;
+		physics = nullptr;
 	}
 }

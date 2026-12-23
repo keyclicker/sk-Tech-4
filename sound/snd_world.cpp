@@ -45,7 +45,7 @@ idSoundWorldLocal::Init
 */
 void idSoundWorldLocal::Init( idRenderWorld *renderWorld ) {
 	rw = renderWorld;
-	writeDemo = NULL;
+	writeDemo = nullptr;
 
 	listenerAxis.Identity();
 	listenerPos.Zero();
@@ -68,12 +68,12 @@ void idSoundWorldLocal::Init( idRenderWorld *renderWorld ) {
 	idSoundEmitterLocal *placeHolder = new idSoundEmitterLocal;
 	emitters.Append( placeHolder );
 
-	fpa[0] = fpa[1] = fpa[2] = fpa[3] = fpa[4] = fpa[5] = NULL;
+	fpa[0] = fpa[1] = fpa[2] = fpa[3] = fpa[4] = fpa[5] = nullptr;
 
 	aviDemoPath = "";
 	aviDemoName = "";
 
-	localSound = NULL;
+	localSound = nullptr;
 
 	slowmoActive = false;
 	slowmoSpeed = 0;
@@ -85,7 +85,7 @@ void idSoundWorldLocal::Init( idRenderWorld *renderWorld ) {
 idSoundWorldLocal::idSoundWorldLocal
 ===============
 */
-idSoundWorldLocal::idSoundWorldLocal() {}
+idSoundWorldLocal::idSoundWorldLocal() = default;
 
 /*
 ===============
@@ -107,7 +107,7 @@ void idSoundWorldLocal::Shutdown() {
 	int i;
 
 	if ( soundSystemLocal.currentSoundWorld == this ) {
-		soundSystemLocal.currentSoundWorld = NULL;
+		soundSystemLocal.currentSoundWorld = nullptr;
 	}
 
 	AVIClose();
@@ -115,10 +115,10 @@ void idSoundWorldLocal::Shutdown() {
 	for ( i = 0; i < emitters.Num(); i++ ) {
 		if ( emitters[i] ) {
 			delete emitters[i];
-			emitters[i] = NULL;
+			emitters[i] = nullptr;
 		}
 	}
-	localSound = NULL;
+	localSound = nullptr;
 }
 
 /*
@@ -137,7 +137,7 @@ void idSoundWorldLocal::ClearAllSoundEmitters() {
 		idSoundEmitterLocal *sound = emitters[i];
 		sound->Clear();
 	}
-	localSound = NULL;
+	localSound = nullptr;
 
 	Sys_LeaveCriticalSection();
 }
@@ -149,7 +149,7 @@ idSoundWorldLocal::AllocLocalSoundEmitter
 */
 idSoundEmitterLocal *idSoundWorldLocal::AllocLocalSoundEmitter() {
 	int                  i, index;
-	idSoundEmitterLocal *def = NULL;
+	idSoundEmitterLocal *def = nullptr;
 
 	index = -1;
 
@@ -237,7 +237,7 @@ idSoundWorldLocal::StopWritingDemo
 ===================
 */
 void idSoundWorldLocal::StopWritingDemo() {
-	writeDemo = NULL;
+	writeDemo = nullptr;
 }
 
 /*
@@ -564,8 +564,6 @@ void idSoundWorldLocal::AVIUpdate() {
 	}
 
 	lastAVI44kHz += MIXBUFFER_SAMPLES;
-
-	return;
 }
 
 /*
@@ -586,9 +584,9 @@ void idSoundWorldLocal::AVIClose() {
 	game44kHz -= MIXBUFFER_SAMPLES;
 
 	for ( i = 0; i < 6; i++ ) {
-		if ( fpa[i] != NULL ) {
+		if ( fpa[i] != nullptr ) {
 			fileSystem->CloseFile( fpa[i] );
-			fpa[i] = NULL;
+			fpa[i] = nullptr;
 		}
 	}
 	if ( soundSystemLocal.snd_audio_hw->GetNumberOfSpeakers() == 2 ) {
@@ -982,7 +980,7 @@ void idSoundWorldLocal::OffsetSoundTime( int offset44kHz ) {
 	int i, j;
 
 	for ( i = 0; i < emitters.Num(); i++ ) {
-		if ( emitters[i] == NULL ) {
+		if ( emitters[i] == nullptr ) {
 			continue;
 		}
 		for ( j = 0; j < SOUND_MAX_CHANNELS; j++ ) {
@@ -1225,7 +1223,7 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 				chan->leadinSample = soundSystemLocal.soundCache->FindSound(
 					soundShader, false );
 			} else {
-				chan->leadinSample = NULL;
+				chan->leadinSample = nullptr;
 			}
 
 			// adjust the hardware start time
@@ -1287,12 +1285,12 @@ void idSoundWorldLocal::ReadFromSaveGameSoundChannel(
 	saveGame->ReadInt( ch->triggerGame44kHzTime );
 	ReadFromSaveGameSoundShaderParams( saveGame, &ch->parms );
 	saveGame->ReadInt( i );
-	ch->leadinSample = NULL;
+	ch->leadinSample = nullptr;
 	saveGame->ReadInt( ch->triggerChannel );
 	saveGame->ReadInt( i );
-	ch->soundShader = NULL;
+	ch->soundShader = nullptr;
 	saveGame->ReadInt( i );
-	ch->decoder = NULL;
+	ch->decoder = nullptr;
 	saveGame->ReadFloat( ch->diversity );
 	saveGame->ReadFloat( ch->lastVolume );
 	for ( int m = 0; m < 6; m++ )
@@ -1310,7 +1308,7 @@ idSoundWorldLocal::EmitterForIndex
 */
 idSoundEmitter *idSoundWorldLocal::EmitterForIndex( int index ) {
 	if ( index == 0 ) {
-		return NULL;
+		return nullptr;
 	}
 	if ( index >= emitters.Num() ) {
 		common->Error( "idSoundWorldLocal::EmitterForIndex: %i > %i", index,
@@ -1512,7 +1510,7 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound,
 
 	// fetch the actual wave file and see if it's valid
 	idSoundSample *sample = chan->leadinSample;
-	if ( sample == NULL ) {
+	if ( sample == nullptr ) {
 		return;
 	}
 

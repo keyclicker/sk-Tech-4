@@ -110,7 +110,7 @@ public:
 extern idVec2 vec2_origin;
 #define vec2_zero vec2_origin
 
-ID_INLINE idVec2::idVec2() {}
+ID_INLINE idVec2::idVec2() = default;
 
 ID_INLINE idVec2::idVec2( const float x, const float y ) {
 	this->x = x;
@@ -402,7 +402,7 @@ public:
 extern idVec3 vec3_origin;
 #define vec3_zero vec3_origin
 
-ID_INLINE idVec3::idVec3() {}
+ID_INLINE idVec3::idVec3() = default;
 
 ID_INLINE idVec3::idVec3( const float x, const float y, const float z ) {
 	this->x = x;
@@ -432,12 +432,7 @@ ID_INLINE idVec3 idVec3::operator-() const {
 	return idVec3( -x, -y, -z );
 }
 
-ID_INLINE idVec3 &idVec3::operator=( const idVec3 &a ) {
-	x = a.x;
-	y = a.y;
-	z = a.z;
-	return *this;
-}
+ID_INLINE idVec3 &idVec3::operator=( const idVec3 &a ) = default;
 
 ID_INLINE idVec3 idVec3::operator-( const idVec3 &a ) const {
 	return idVec3( x - a.x, y - a.y, z - a.z );
@@ -874,7 +869,7 @@ public:
 extern idVec4 vec4_origin;
 #define vec4_zero vec4_origin
 
-ID_INLINE idVec4::idVec4() {}
+ID_INLINE idVec4::idVec4() = default;
 
 ID_INLINE idVec4::idVec4(
 	const float x, const float y, const float z, const float w ) {
@@ -1108,7 +1103,7 @@ public:
 extern idVec5 vec5_origin;
 #define vec5_zero vec5_origin
 
-ID_INLINE idVec5::idVec5() {}
+ID_INLINE idVec5::idVec5() = default;
 
 ID_INLINE idVec5::idVec5( const idVec3 &xyz, const idVec2 &st ) {
 	x = xyz.x;
@@ -1223,7 +1218,7 @@ extern idVec6 vec6_origin;
 #define vec6_zero vec6_origin
 extern idVec6 vec6_infinity;
 
-ID_INLINE idVec6::idVec6() {}
+ID_INLINE idVec6::idVec6() = default;
 
 ID_INLINE idVec6::idVec6( const float *a ) {
 	memcpy( p, a, 6 * sizeof( float ) );
@@ -1530,24 +1525,23 @@ private:
 	static float *tempPtr;   // pointer to 16 byte aligned temporary memory
 	static int    tempIndex; // index into memory pool, wraps around
 
-private:
 	void SetTempSize( int size );
 };
 
 ID_INLINE idVecX::idVecX() {
 	size = alloced = 0;
-	p = NULL;
+	p = nullptr;
 }
 
 ID_INLINE idVecX::idVecX( int length ) {
 	size = alloced = 0;
-	p = NULL;
+	p = nullptr;
 	SetSize( length );
 }
 
 ID_INLINE idVecX::idVecX( int length, float *data ) {
 	size = alloced = 0;
-	p = NULL;
+	p = nullptr;
 	SetData( length, data );
 }
 
@@ -1909,7 +1903,7 @@ public:
 	idVec3 ToVec3() const;
 };
 
-ID_INLINE idPolar3::idPolar3() {}
+ID_INLINE idPolar3::idPolar3() = default;
 
 ID_INLINE idPolar3::idPolar3(
 	const float radius, const float theta, const float phi ) {
@@ -1939,12 +1933,7 @@ ID_INLINE idPolar3 idPolar3::operator-() const {
 	return idPolar3( radius, -theta, -phi );
 }
 
-ID_INLINE idPolar3 &idPolar3::operator=( const idPolar3 &a ) {
-	radius = a.radius;
-	theta = a.theta;
-	phi = a.phi;
-	return *this;
-}
+ID_INLINE idPolar3 &idPolar3::operator=( const idPolar3 &a ) = default;
 
 ID_INLINE idVec3 idPolar3::ToVec3() const {
 	float sp, cp, st, ct;

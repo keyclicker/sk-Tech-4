@@ -105,7 +105,7 @@ public:
 extern idComplex complex_origin;
 #define complex_zero complex_origin
 
-ID_INLINE idComplex::idComplex() {}
+ID_INLINE idComplex::idComplex() = default;
 
 ID_INLINE idComplex::idComplex( const float r, const float i ) {
 	this->r = r;
@@ -135,11 +135,7 @@ ID_INLINE idComplex idComplex::operator-() const {
 	return idComplex( -r, -i );
 }
 
-ID_INLINE idComplex &idComplex::operator=( const idComplex &a ) {
-	r = a.r;
-	i = a.i;
-	return *this;
-}
+ID_INLINE idComplex &idComplex::operator=( const idComplex &a ) = default;
 
 ID_INLINE idComplex idComplex::operator*( const idComplex &a ) const {
 	return idComplex( r * a.r - i * a.i, i * a.r + r * a.i );

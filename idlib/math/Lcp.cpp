@@ -50,8 +50,9 @@ const float LCP_DELTA_FORCE_EPSILON = 1e-9f;
 
 class idLCP_Square : public idLCP {
 public:
-	virtual bool Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
-		const idVecX &o_lo, const idVecX &o_hi, const int *o_boxIndex );
+	bool Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
+		const idVecX &o_lo, const idVecX &o_hi,
+		const int *o_boxIndex ) override;
 
 private:
 	idMatX m;                // original matrix
@@ -77,7 +78,6 @@ private:
 	// set to true if the rows of the initial matrix are 16 byte padded
 	bool padded;
 
-private:
 	bool FactorClamped();
 	void SolveClamped( idVecX &x, const float *b );
 	void Swap( int i, int j );
@@ -342,7 +342,6 @@ void idLCP_Square::RemoveClamped( int r ) {
 			clamped[j][i] = d;
 		}
 	}
-	return;
 }
 
 /*
@@ -550,7 +549,7 @@ bool idLCP_Square::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 		boxIndex = (int *)_alloca16( o_x.GetSize() * sizeof( int ) );
 		memcpy( boxIndex, o_boxIndex, o_x.GetSize() * sizeof( int ) );
 	} else {
-		boxIndex = NULL;
+		boxIndex = nullptr;
 	}
 
 	// we override the const on o_m here but on exit the matrix is unchanged
@@ -635,7 +634,7 @@ bool idLCP_Square::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 	delta_a.SetData( m.GetNumRows(), VECX_ALLOCA( m.GetNumRows() ) );
 
 	// solve for bounded variables
-	failed = NULL;
+	failed = nullptr;
 	for ( i = numUnbounded; i < m.GetNumRows(); i++ ) {
 		// once we hit the box start index we can initialize the low and high
 		// boundaries of the variables using the box index
@@ -800,8 +799,9 @@ bool idLCP_Square::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 
 class idLCP_Symmetric : public idLCP {
 public:
-	virtual bool Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
-		const idVecX &o_lo, const idVecX &o_hi, const int *o_boxIndex );
+	bool Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
+		const idVecX &o_lo, const idVecX &o_hi,
+		const int *o_boxIndex ) override;
 
 private:
 	idMatX m;                // original matrix
@@ -831,7 +831,6 @@ private:
 	// set to true if the rows of the initial matrix are 16 byte padded
 	bool padded;
 
-private:
 	bool FactorClamped();
 	void SolveClamped( idVecX &x, const float *b );
 	void Swap( int i, int j );
@@ -1341,7 +1340,7 @@ bool idLCP_Symmetric::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 		boxIndex = (int *)_alloca16( o_x.GetSize() * sizeof( int ) );
 		memcpy( boxIndex, o_boxIndex, o_x.GetSize() * sizeof( int ) );
 	} else {
-		boxIndex = NULL;
+		boxIndex = nullptr;
 	}
 
 	// we override the const on o_m here but on exit the matrix is unchanged
@@ -1428,7 +1427,7 @@ bool idLCP_Symmetric::Solve( const idMatX &o_m, idVecX &o_x, const idVecX &o_b,
 	delta_a.SetData( m.GetNumRows(), VECX_ALLOCA( m.GetNumRows() ) );
 
 	// solve for bounded variables
-	failed = NULL;
+	failed = nullptr;
 	for ( i = numUnbounded; i < m.GetNumRows(); i++ ) {
 		clampedChangeStart = 0;
 
@@ -1620,7 +1619,7 @@ idLCP *idLCP::AllocSymmetric() {
 idLCP::~idLCP
 ============
 */
-idLCP::~idLCP() {}
+idLCP::~idLCP() = default;
 
 /*
 ============

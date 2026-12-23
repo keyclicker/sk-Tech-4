@@ -145,7 +145,6 @@ private:
 	float  dUp;    // half the height at the far plane
 	float  invFar; // 1.0f / dFar
 
-private:
 	bool CullLocalBox( const idVec3 &localOrigin, const idVec3 &extents,
 		const idMat3 &localAxis ) const;
 	bool CullLocalFrustum( const idFrustum &localFrustum,

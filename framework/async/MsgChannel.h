@@ -195,7 +195,6 @@ private:
 	idMsgQueue reliableSend;
 	idMsgQueue reliableReceive;
 
-private:
 	void WriteMessageData( idBitMsg &out, const idBitMsg &msg );
 	bool ReadMessageData( idBitMsg &out, const idBitMsg &msg );
 

@@ -49,29 +49,27 @@ class idAASFileLocal : public idAASFile {
 
 public:
 	idAASFileLocal();
-	virtual ~idAASFileLocal();
+	~idAASFileLocal() override;
 
-public:
-	virtual idVec3 EdgeCenter( int edgeNum ) const;
-	virtual idVec3 FaceCenter( int faceNum ) const;
-	virtual idVec3 AreaCenter( int areaNum ) const;
+	idVec3 EdgeCenter( int edgeNum ) const override;
+	idVec3 FaceCenter( int faceNum ) const override;
+	idVec3 AreaCenter( int areaNum ) const override;
 
-	virtual idBounds EdgeBounds( int edgeNum ) const;
-	virtual idBounds FaceBounds( int faceNum ) const;
-	virtual idBounds AreaBounds( int areaNum ) const;
+	idBounds EdgeBounds( int edgeNum ) const override;
+	idBounds FaceBounds( int faceNum ) const override;
+	idBounds AreaBounds( int areaNum ) const override;
 
-	virtual int PointAreaNum( const idVec3 &origin ) const;
-	virtual int PointReachableAreaNum( const idVec3 &origin,
+	int PointAreaNum( const idVec3 &origin ) const override;
+	int PointReachableAreaNum( const idVec3 &origin,
 		const idBounds &searchBounds, const int areaFlags,
-		const int excludeTravelFlags ) const;
-	virtual int BoundsReachableAreaNum( const idBounds &bounds,
-		const int areaFlags, const int excludeTravelFlags ) const;
-	virtual void PushPointIntoAreaNum( int areaNum, idVec3 &point ) const;
-	virtual bool Trace(
-		aasTrace_t &trace, const idVec3 &start, const idVec3 &end ) const;
-	virtual void PrintInfo() const;
+		const int excludeTravelFlags ) const override;
+	int BoundsReachableAreaNum( const idBounds &bounds, const int areaFlags,
+		const int excludeTravelFlags ) const override;
+	void PushPointIntoAreaNum( int areaNum, idVec3 &point ) const override;
+	bool Trace( aasTrace_t &trace, const idVec3 &start,
+		const idVec3 &end ) const override;
+	void PrintInfo() const override;
 
-public:
 	bool Load( const idStr &fileName, unsigned int mapFileCRC );
 	bool Write( const idStr &fileName, unsigned int mapFileCRC );
 
@@ -97,7 +95,6 @@ private:
 	bool ParsePortals( idLexer &src );
 	bool ParseClusters( idLexer &src );
 
-private:
 	int BoundsReachableAreaNum_r( int nodeNum, const idBounds &bounds,
 		const int areaFlags, const int excludeTravelFlags ) const;
 	void MaxTreeDepth_r( int nodeNum, int &depth, int &maxDepth ) const;

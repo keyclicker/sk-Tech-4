@@ -109,7 +109,7 @@ struct MemInfo_t {
 
 class idCommon {
 public:
-	virtual ~idCommon() {}
+	virtual ~idCommon() = default;
 
 	// Initialize everything.
 	// if the OS allows, pass argc/argv directly (without executable name)

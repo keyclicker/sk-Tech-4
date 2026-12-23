@@ -1212,11 +1212,11 @@ srfTriangles_t *R_CreateShadowVolume( const idRenderEntityLocal *ent,
 	int             capPlaneBits;
 
 	if ( !r_shadows.GetBool() ) {
-		return NULL;
+		return nullptr;
 	}
 
 	if ( tri->numSilEdges == 0 || tri->numIndexes == 0 || tri->numVerts == 0 ) {
-		return NULL;
+		return nullptr;
 	}
 
 	if ( tri->numIndexes < 0 ) {
@@ -1253,7 +1253,7 @@ srfTriangles_t *R_CreateShadowVolume( const idRenderEntityLocal *ent,
 	}
 	if ( allFront ) {
 		// if no faces are the right direction, don't make a shadow at all
-		return NULL;
+		return nullptr;
 	}
 
 	// clear the shadow volume
@@ -1313,7 +1313,7 @@ srfTriangles_t *R_CreateShadowVolume( const idRenderEntityLocal *ent,
 		// if we couldn't make a complete shadow volume, it is better to
 		// not draw one at all, avoiding streamer problems
 		if ( overflowed ) {
-			return NULL;
+			return nullptr;
 		}
 
 		if ( indexFrustumNumber != oldFrustumNumber ) {
@@ -1328,7 +1328,7 @@ srfTriangles_t *R_CreateShadowVolume( const idRenderEntityLocal *ent,
 	// if no faces have been defined for the shadow volume,
 	// there won't be anything at all
 	if ( numShadowIndexes == 0 ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// this should have been prevented by the overflowed flag, so if it ever
@@ -1357,7 +1357,7 @@ srfTriangles_t *R_CreateShadowVolume( const idRenderEntityLocal *ent,
 
 	R_AllocStaticTriSurfIndexes( newTri, newTri->numIndexes );
 
-	if ( 1 /* sortCapIndexes */ ) {
+	if ( true /* sortCapIndexes */ ) {
 		newTri->shadowCapPlaneBits = capPlaneBits;
 
 		// copy the sil indexes first

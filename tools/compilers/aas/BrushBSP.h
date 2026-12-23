@@ -199,7 +199,6 @@ private:
 	bool ( *BrushChopAllowed )( idBrush *b1, idBrush *b2 );
 	bool ( *BrushMergeAllowed )( idBrush *b1, idBrush *b2 );
 
-private:
 	void RemoveMultipleLeafNodeReferences_r( idBrushBSPNode *node );
 	void Free_r( idBrushBSPNode *node );
 	void IncreaseNumSplits();

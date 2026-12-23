@@ -70,7 +70,7 @@ enum traceModel_t {
 #define MAX_TRACEMODEL_POLYS     16
 #define MAX_TRACEMODEL_POLYEDGES 16
 
-typedef idVec3 traceModelVert_t;
+using traceModelVert_t = idVec3;
 
 struct traceModelEdge_t {
 	int    v[2];
@@ -98,7 +98,6 @@ public:
 	idBounds         bounds;   // bounds of model
 	bool             isConvex; // true when model is convex
 
-public:
 	idTraceModel();
 	// axial bounding box
 	idTraceModel( const idBounds &boxBounds );

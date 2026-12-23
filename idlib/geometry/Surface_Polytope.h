@@ -69,4 +69,4 @@ protected:
 idSurface_Polytope::idSurface_Polytope
 ====================
 */
-ID_INLINE idSurface_Polytope::idSurface_Polytope() {}
+ID_INLINE idSurface_Polytope::idSurface_Polytope() = default;

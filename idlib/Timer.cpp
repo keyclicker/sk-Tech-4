@@ -65,7 +65,7 @@ void idTimer::InitBaseClockTicks() const {
 idTimerReport::idTimerReport
 =================
 */
-idTimerReport::idTimerReport() {}
+idTimerReport::idTimerReport() = default;
 
 /*
 =================

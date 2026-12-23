@@ -85,92 +85,92 @@ struct areaNode_t {
 class idRenderWorldLocal : public idRenderWorld {
 public:
 	idRenderWorldLocal();
-	virtual ~idRenderWorldLocal();
+	~idRenderWorldLocal() override;
 
-	virtual qhandle_t AddEntityDef( const renderEntity_t *re );
-	virtual void UpdateEntityDef(
-		qhandle_t entityHandle, const renderEntity_t *re );
-	virtual void FreeEntityDef( qhandle_t entityHandle );
-	virtual const renderEntity_t *GetRenderEntity(
-		qhandle_t entityHandle ) const;
+	qhandle_t AddEntityDef( const renderEntity_t *re ) override;
+	void UpdateEntityDef(
+		qhandle_t entityHandle, const renderEntity_t *re ) override;
+	void FreeEntityDef( qhandle_t entityHandle ) override;
+	const renderEntity_t *GetRenderEntity(
+		qhandle_t entityHandle ) const override;
 
-	virtual qhandle_t AddLightDef( const renderLight_t *rlight );
-	virtual void UpdateLightDef(
-		qhandle_t lightHandle, const renderLight_t *rlight );
-	virtual void FreeLightDef( qhandle_t lightHandle );
-	virtual const renderLight_t *GetRenderLight( qhandle_t lightHandle ) const;
+	qhandle_t AddLightDef( const renderLight_t *rlight ) override;
+	void UpdateLightDef(
+		qhandle_t lightHandle, const renderLight_t *rlight ) override;
+	void FreeLightDef( qhandle_t lightHandle ) override;
+	const renderLight_t *GetRenderLight( qhandle_t lightHandle ) const override;
 
-	virtual bool CheckAreaForPortalSky( int areaNum );
+	bool CheckAreaForPortalSky( int areaNum ) override;
 
-	virtual void GenerateAllInteractions();
-	virtual void RegenerateWorld();
+	void GenerateAllInteractions() override;
+	void RegenerateWorld() override;
 
-	virtual void ProjectDecalOntoWorld( const idFixedWinding &winding,
+	void ProjectDecalOntoWorld( const idFixedWinding &winding,
 		const idVec3 &projectionOrigin, const bool parallel,
 		const float fadeDepth, const idMaterial *material,
-		const int startTime );
-	virtual void ProjectDecal( qhandle_t entityHandle,
-		const idFixedWinding &winding, const idVec3 &projectionOrigin,
-		const bool parallel, const float fadeDepth, const idMaterial *material,
-		const int startTime );
-	virtual void ProjectOverlay( qhandle_t entityHandle,
-		const idPlane localTextureAxis[2], const idMaterial *material );
-	virtual void RemoveDecals( qhandle_t entityHandle );
+		const int startTime ) override;
+	void ProjectDecal( qhandle_t entityHandle, const idFixedWinding &winding,
+		const idVec3 &projectionOrigin, const bool parallel,
+		const float fadeDepth, const idMaterial *material,
+		const int startTime ) override;
+	void ProjectOverlay( qhandle_t entityHandle,
+		const idPlane              localTextureAxis[2],
+		const idMaterial          *material ) override;
+	void RemoveDecals( qhandle_t entityHandle ) override;
 
-	virtual void SetRenderView( const renderView_t *renderView );
-	virtual void RenderScene( const renderView_t *renderView );
+	void SetRenderView( const renderView_t *renderView ) override;
+	void RenderScene( const renderView_t *renderView ) override;
 
-	virtual int NumAreas() const;
-	virtual int PointInArea( const idVec3 &point ) const;
-	virtual int BoundsInAreas(
-		const idBounds &bounds, int *areas, int maxAreas ) const;
-	virtual int NumPortalsInArea( int areaNum );
-	virtual exitPortal_t GetPortal( int areaNum, int portalNum );
+	int NumAreas() const override;
+	int PointInArea( const idVec3 &point ) const override;
+	int BoundsInAreas(
+		const idBounds &bounds, int *areas, int maxAreas ) const override;
+	int NumPortalsInArea( int areaNum ) override;
+	exitPortal_t GetPortal( int areaNum, int portalNum ) override;
 
-	virtual guiPoint_t GuiTrace(
-		qhandle_t entityHandle, const idVec3 start, const idVec3 end ) const;
-	virtual bool ModelTrace( modelTrace_t &trace, qhandle_t entityHandle,
-		const idVec3 &start, const idVec3 &end, const float radius ) const;
-	virtual bool Trace( modelTrace_t &trace, const idVec3 &start,
-		const idVec3 &end, const float radius, bool skipDynamic = true,
-		bool skipPlayer = false ) const;
-	virtual bool FastWorldTrace(
-		modelTrace_t &trace, const idVec3 &start, const idVec3 &end ) const;
+	guiPoint_t GuiTrace( qhandle_t entityHandle, const idVec3 start,
+		const idVec3 end ) const override;
+	bool ModelTrace( modelTrace_t &trace, qhandle_t entityHandle,
+		const idVec3 &start, const idVec3 &end,
+		const float radius ) const override;
+	bool Trace( modelTrace_t &trace, const idVec3 &start, const idVec3 &end,
+		const float radius, bool skipDynamic = true,
+		bool skipPlayer = false ) const override;
+	bool FastWorldTrace( modelTrace_t &trace, const idVec3 &start,
+		const idVec3 &end ) const override;
 
-	virtual void DebugClearLines( int time );
-	virtual void DebugLine( const idVec4 &color, const idVec3 &start,
-		const idVec3 &end, const int lifetime = 0,
-		const bool depthTest = false );
-	virtual void DebugArrow( const idVec4 &color, const idVec3 &start,
-		const idVec3 &end, int size, const int lifetime = 0 );
-	virtual void DebugWinding( const idVec4 &color, const idWinding &w,
+	void DebugClearLines( int time ) override;
+	void DebugLine( const idVec4 &color, const idVec3 &start, const idVec3 &end,
+		const int lifetime = 0, const bool depthTest = false ) override;
+	void DebugArrow( const idVec4 &color, const idVec3 &start,
+		const idVec3 &end, int size, const int lifetime = 0 ) override;
+	void DebugWinding( const idVec4 &color, const idWinding &w,
 		const idVec3 &origin, const idMat3 &axis, const int lifetime = 0,
-		const bool depthTest = false );
-	virtual void DebugCircle( const idVec4 &color, const idVec3 &origin,
+		const bool depthTest = false ) override;
+	void DebugCircle( const idVec4 &color, const idVec3 &origin,
 		const idVec3 &dir, const float radius, const int numSteps,
-		const int lifetime = 0, const bool depthTest = false );
-	virtual void DebugSphere( const idVec4 &color, const idSphere &sphere,
-		const int lifetime = 0, bool depthTest = false );
-	virtual void DebugBounds( const idVec4 &color, const idBounds &bounds,
-		const idVec3 &org = vec3_origin, const int lifetime = 0 );
-	virtual void DebugBox(
-		const idVec4 &color, const idBox &box, const int lifetime = 0 );
-	virtual void DebugFrustum( const idVec4 &color, const idFrustum &frustum,
-		const bool showFromOrigin = false, const int lifetime = 0 );
-	virtual void DebugCone( const idVec4 &color, const idVec3 &apex,
-		const idVec3 &dir, float radius1, float radius2,
-		const int lifetime = 0 );
+		const int lifetime = 0, const bool depthTest = false ) override;
+	void DebugSphere( const idVec4 &color, const idSphere &sphere,
+		const int lifetime = 0, bool depthTest = false ) override;
+	void DebugBounds( const idVec4 &color, const idBounds &bounds,
+		const idVec3 &org = vec3_origin, const int lifetime = 0 ) override;
+	void DebugBox( const idVec4 &color, const idBox &box,
+		const int lifetime = 0 ) override;
+	void DebugFrustum( const idVec4 &color, const idFrustum &frustum,
+		const bool showFromOrigin = false, const int lifetime = 0 ) override;
+	void DebugCone( const idVec4 &color, const idVec3 &apex, const idVec3 &dir,
+		float radius1, float radius2, const int lifetime = 0 ) override;
 	virtual void DebugScreenRect( const idVec4 &color, const idScreenRect &rect,
 		const viewDef_t *viewDef, const int lifetime = 0 );
-	virtual void DebugAxis( const idVec3 &origin, const idMat3 &axis );
+	void DebugAxis( const idVec3 &origin, const idMat3 &axis ) override;
 
-	virtual void DebugClearPolygons( int time );
-	virtual void DebugPolygon( const idVec4 &color, const idWinding &winding,
-		const int lifeTime = 0, const bool depthTest = false );
+	void DebugClearPolygons( int time ) override;
+	void DebugPolygon( const idVec4 &color, const idWinding &winding,
+		const int lifeTime = 0, const bool depthTest = false ) override;
 
-	virtual void DrawText( const char *text, const idVec3 &origin, float scale,
+	void DrawText( const char *text, const idVec3 &origin, float scale,
 		const idVec4 &color, const idMat3 &viewAxis, const int align = 1,
-		const int lifetime = 0, bool depthTest = false );
+		const int lifetime = 0, bool depthTest = false ) override;
 
 	//-----------------------
 
@@ -225,7 +225,7 @@ public:
 	void TouchWorldModels();
 	void AddWorldModelEntities();
 	void ClearPortalStates();
-	virtual bool InitFromMap( const char *mapName );
+	bool InitFromMap( const char *mapName ) override;
 
 	//--------------------------
 	// RenderWorld_portals.cpp
@@ -255,12 +255,12 @@ public:
 	void BuildConnectedAreas();
 	void FindViewLightsAndEntities();
 
-	int NumPortals() const;
-	qhandle_t FindPortal( const idBounds &b ) const;
-	void SetPortalState( qhandle_t portal, int blockingBits );
-	int GetPortalState( qhandle_t portal );
+	int NumPortals() const override;
+	qhandle_t FindPortal( const idBounds &b ) const override;
+	void SetPortalState( qhandle_t portal, int blockingBits ) override;
+	int GetPortalState( qhandle_t portal ) override;
 	bool AreasAreConnected(
-		int areaNum1, int areaNum2, portalConnection_t connection );
+		int areaNum1, int areaNum2, portalConnection_t connection ) override;
 	void FloodConnectedAreas( portalArea_t *area, int portalAttributeIndex );
 	idScreenRect &GetAreaScreenRect( int areaNum ) const {
 		return areaScreenRect[areaNum];
@@ -271,10 +271,10 @@ public:
 	//--------------------------
 	// RenderWorld_demo.cpp
 
-	void StartWritingDemo( idDemoFile *demo );
-	void StopWritingDemo();
+	void StartWritingDemo( idDemoFile *demo ) override;
+	void StopWritingDemo() override;
 	bool ProcessDemoCommand( idDemoFile *readDemo, renderView_t *demoRenderView,
-		int *demoTimeOffset );
+		int *demoTimeOffset ) override;
 
 	void WriteLoadMap();
 	void WriteRenderView( const renderView_t *renderView );

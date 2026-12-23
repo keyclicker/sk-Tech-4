@@ -67,7 +67,7 @@ void Sys_GrabMouseCursor( bool grabIt ) {}
 void Sys_PumpInput() {}
 
 char *Sys_GetClipboardData() {
-	return NULL;
+	return nullptr;
 }
 
 void Sys_SetClipboardData( const char *string ) {}
@@ -119,12 +119,12 @@ int Sys_GetVideoRam() {
 
 class idAudioHardwareNull : public idAudioHardware {
 public:
-	virtual bool Initialize() { return true; }
+	bool Initialize() override { return true; }
 
-	virtual void Write() {}
+	void Write() override {}
 
-	virtual int GetNumberOfSpeakers() { return NUM_SPEAKERS; }
-	virtual short *GetMixBuffer() { return mixBuffer; }
+	int GetNumberOfSpeakers() override { return NUM_SPEAKERS; }
+	short *GetMixBuffer() override { return mixBuffer; }
 
 private:
 	static const int NUM_SPEAKERS = 2;

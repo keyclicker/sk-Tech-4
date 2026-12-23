@@ -45,25 +45,25 @@ class idEditWindow : public idWindow {
 public:
 	idEditWindow( idUserInterfaceLocal *gui );
 	idEditWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
-	virtual ~idEditWindow();
+	~idEditWindow() override;
 
-	virtual void Draw( int time, float x, float y );
-	virtual const char *HandleEvent(
-		const sysEvent_t *event, bool *updateVisuals );
-	virtual void PostParse();
-	virtual void GainFocus();
-	virtual size_t Allocated() { return idWindow::Allocated(); };
+	void Draw( int time, float x, float y ) override;
+	const char *HandleEvent(
+		const sysEvent_t *event, bool *updateVisuals ) override;
+	void PostParse() override;
+	void GainFocus() override;
+	size_t Allocated() override { return idWindow::Allocated(); };
 
-	virtual idWinVar *GetWinVarByName(
-		const char *_name, bool winLookup = false, drawWin_t **owner = NULL );
+	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
+		drawWin_t **owner = nullptr ) override;
 
-	virtual void HandleBuddyUpdate( idWindow *buddy );
-	virtual void Activate( bool activate, idStr &act );
+	void HandleBuddyUpdate( idWindow *buddy ) override;
+	void Activate( bool activate, idStr &act ) override;
 
-	void RunNamedEvent( const char *eventName );
+	void RunNamedEvent( const char *eventName ) override;
 
 private:
-	virtual bool ParseInternalVar( const char *name, idParser *src );
+	bool ParseInternalVar( const char *name, idParser *src ) override;
 
 	void InitCvar();
 	// true: read the updated cvar from cvar system

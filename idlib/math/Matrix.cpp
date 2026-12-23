@@ -3268,7 +3268,7 @@ bool idMatX::LU_UpdateRankOne(
 	y = (float *)_alloca16( v.GetSize() * sizeof( float ) );
 	z = (float *)_alloca16( w.GetSize() * sizeof( float ) );
 
-	if ( index != NULL ) {
+	if ( index != nullptr ) {
 		for ( i = 0; i < numRows; i++ ) {
 			y[i] = alpha * v[index[i]];
 		}
@@ -3347,7 +3347,7 @@ bool idMatX::LU_UpdateRowColumn(
 	y1 = (float *)_alloca16( v.GetSize() * sizeof( float ) );
 	z1 = (float *)_alloca16( w.GetSize() * sizeof( float ) );
 
-	if ( index != NULL ) {
+	if ( index != nullptr ) {
 		for ( i = 0; i < numRows; i++ ) {
 			y0[i] = v[index[i]];
 		}
@@ -3475,13 +3475,13 @@ bool idMatX::LU_UpdateIncrement(
 	}
 
 	// add row to the permutation index
-	if ( index != NULL ) {
+	if ( index != nullptr ) {
 		index[numRows - 1] = numRows - 1;
 	}
 
 	// add column to U
 	for ( i = 0; i < numRows; i++ ) {
-		if ( index != NULL ) {
+		if ( index != nullptr ) {
 			sum = v[index[i]];
 		} else {
 			sum = v[i];
@@ -3519,7 +3519,7 @@ bool idMatX::LU_UpdateDecrement(
 	v1.SetData( numRows, VECX_ALLOCA( numRows ) );
 	w1.SetData( numRows, VECX_ALLOCA( numRows ) );
 
-	if ( index != NULL ) {
+	if ( index != nullptr ) {
 		// find the pivot row
 		for ( p = i = 0; i < numRows; i++ ) {
 			if ( index[i] == r ) {
@@ -3603,7 +3603,7 @@ void idMatX::LU_Solve( idVecX &x, const idVecX &b, const int *index ) const {
 
 	// solve L
 	for ( i = 0; i < numRows; i++ ) {
-		if ( index != NULL ) {
+		if ( index != nullptr ) {
 			sum = b[index[i]];
 		} else {
 			sum = b[i];
@@ -3690,7 +3690,7 @@ void idMatX::LU_MultiplyFactors( idMatX &m, const int *index ) const {
 	m.SetSize( numRows, numColumns );
 
 	for ( r = 0; r < numRows; r++ ) {
-		if ( index != NULL ) {
+		if ( index != nullptr ) {
 			rp = index[r];
 		} else {
 			rp = r;
@@ -6625,7 +6625,7 @@ void idMatX::Test() {
 
 	m1 = original;
 
-	m1.LU_Factor( NULL ); // no pivoting
+	m1.LU_Factor( nullptr ); // no pivoting
 	m1.LU_UnpackFactors( m2, m3 );
 	m1 = m2 * m3;
 
@@ -6774,8 +6774,8 @@ void idMatX::Test() {
 
 	m2 = original;
 
-	m2.LU_Factor( NULL );
-	m2.LU_Inverse( m1, NULL );
+	m2.LU_Factor( nullptr );
+	m2.LU_Inverse( m1, nullptr );
 	m1 *= original;
 
 	if ( !m1.IsIdentity( 1e-4f ) ) {

@@ -44,7 +44,7 @@ END_CLASS
 idPhysics::~idPhysics
 ================
 */
-idPhysics::~idPhysics() {}
+idPhysics::~idPhysics() = default;
 
 /*
 ================

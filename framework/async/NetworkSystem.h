@@ -44,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idNetworkSystem {
 public:
-	virtual ~idNetworkSystem() {}
+	virtual ~idNetworkSystem() = default;
 
 	virtual void ServerSendReliableMessage(
 		int clientNum, const idBitMsg &msg );

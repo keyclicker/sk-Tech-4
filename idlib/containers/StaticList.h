@@ -129,7 +129,7 @@ idStaticList<type,size>::~idStaticList<type,size>
 ================
 */
 template<class type, int size>
-ID_INLINE idStaticList<type, size>::~idStaticList() {}
+ID_INLINE idStaticList<type, size>::~idStaticList() = default;
 
 /*
 ================
@@ -163,7 +163,7 @@ ID_INLINE void idStaticList<type, size>::DeleteContents( bool clear ) {
 
 	for ( i = 0; i < size; i++ ) {
 		delete list[i];
-		list[i] = NULL;
+		list[i] = nullptr;
 	}
 
 	if ( clear ) {
@@ -317,7 +317,7 @@ Returns a pointer to a new data element at the end of the list.
 template<class type, int size>
 ID_INLINE type *idStaticList<type, size>::Alloc() {
 	if ( num >= size ) {
-		return NULL;
+		return nullptr;
 	}
 
 	return &list[num++];
@@ -464,7 +464,7 @@ ID_INLINE type *idStaticList<type, size>::Find( type const &obj ) const {
 		return &list[i];
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -482,7 +482,7 @@ ID_INLINE int idStaticList<type, size>::FindNull() const {
 	int i;
 
 	for ( i = 0; i < num; i++ ) {
-		if ( list[i] == NULL ) {
+		if ( list[i] == nullptr ) {
 			return i;
 		}
 	}

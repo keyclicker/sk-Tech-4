@@ -1137,7 +1137,7 @@ void RenderBump_f( const idCmdArgs &args ) {
 	int            i, j;
 	const char    *cmdLine;
 	int            numRenderBumps;
-	renderBump_t  *renderBumps, *rb = NULL;
+	renderBump_t  *renderBumps, *rb = nullptr;
 	renderBump_t   opt;
 	int            startTime, endTime;
 

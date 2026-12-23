@@ -122,15 +122,15 @@ public:
 
 	// Always use one of the following constructors.
 	idCVar( const char *name, const char *value, int flags,
-		const char *description, argCompletion_t valueCompletion = NULL );
+		const char *description, argCompletion_t valueCompletion = nullptr );
 	idCVar( const char *name, const char *value, int flags,
 		const char *description, float valueMin, float valueMax,
-		argCompletion_t valueCompletion = NULL );
+		argCompletion_t valueCompletion = nullptr );
 	idCVar( const char *name, const char *value, int flags,
 		const char *description, const char **valueStrings,
-		argCompletion_t valueCompletion = NULL );
+		argCompletion_t valueCompletion = nullptr );
 
-	virtual ~idCVar() {}
+	virtual ~idCVar() = default;
 
 	const char *GetName() const { return internalVar->name; }
 	int GetFlags() const { return internalVar->flags; }
@@ -198,13 +198,13 @@ ID_INLINE idCVar::idCVar( const char *name, const char *value, int flags,
 	if ( !valueCompletion && ( flags & CVAR_BOOL ) ) {
 		valueCompletion = idCmdSystem::ArgCompletion_Boolean;
 	}
-	Init( name, value, flags, description, 1, -1, NULL, valueCompletion );
+	Init( name, value, flags, description, 1, -1, nullptr, valueCompletion );
 }
 
 ID_INLINE idCVar::idCVar( const char *name, const char *value, int flags,
 	const char *description, float valueMin, float valueMax,
 	argCompletion_t valueCompletion ) {
-	Init( name, value, flags, description, valueMin, valueMax, NULL,
+	Init( name, value, flags, description, valueMin, valueMax, nullptr,
 		valueCompletion );
 }
 
@@ -225,7 +225,7 @@ ID_INLINE idCVar::idCVar( const char *name, const char *value, int flags,
 
 class idCVarSystem {
 public:
-	virtual ~idCVarSystem() {}
+	virtual ~idCVarSystem() = default;
 
 	virtual void Init() = 0;
 	virtual void Shutdown() = 0;

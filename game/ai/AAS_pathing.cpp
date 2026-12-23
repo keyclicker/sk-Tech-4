@@ -150,7 +150,7 @@ bool idAASLocal::WalkPathValid( int areaNum, const idVec3 &origin,
 	const aasArea_t *area;
 	idVec3           p, dir;
 
-	if ( file == NULL ) {
+	if ( file == nullptr ) {
 		endPos = goalOrigin;
 		endAreaNum = 0;
 		return true;
@@ -174,7 +174,7 @@ bool idAASLocal::WalkPathValid( int areaNum, const idVec3 &origin,
 	curAreaNum = areaNum;
 	lastAreaNum = curAreaNum;
 
-	while ( 1 ) {
+	while ( true ) {
 		// find the furthest floor face split point on the path
 		if ( !FloorEdgeSplitPoint(
 				 endPos, curAreaNum, pathPlane, frontPlane, false ) ) {
@@ -308,9 +308,9 @@ bool idAASLocal::WalkPathToGoal( aasPath_t &path, int areaNum,
 	path.moveGoal = origin;
 	path.moveAreaNum = areaNum;
 	path.secondaryGoal = origin;
-	path.reachability = NULL;
+	path.reachability = nullptr;
 
-	if ( file == NULL || areaNum == goalAreaNum ) {
+	if ( file == nullptr || areaNum == goalAreaNum ) {
 		path.moveGoal = goalOrigin;
 		return true;
 	}
@@ -429,7 +429,7 @@ bool idAASLocal::FlyPathValid( int areaNum, const idVec3 &origin,
 	int &endAreaNum ) const {
 	aasTrace_t trace;
 
-	if ( file == NULL ) {
+	if ( file == nullptr ) {
 		endPos = goalOrigin;
 		endAreaNum = 0;
 		return true;
@@ -465,9 +465,9 @@ bool idAASLocal::FlyPathToGoal( aasPath_t &path, int areaNum,
 	path.moveGoal = origin;
 	path.moveAreaNum = areaNum;
 	path.secondaryGoal = origin;
-	path.reachability = NULL;
+	path.reachability = nullptr;
 
-	if ( file == NULL || areaNum == goalAreaNum ) {
+	if ( file == nullptr || areaNum == goalAreaNum ) {
 		path.moveGoal = goalOrigin;
 		return true;
 	}
@@ -566,7 +566,7 @@ void idAASLocal::SortWallEdges( int *edges, int numEdges ) const {
 	for ( i = 0; i < numEdges; i++ ) {
 		wallEdges[i].edgeNum = edges[i];
 		GetEdgeVertexNumbers( edges[i], wallEdges[i].verts );
-		wallEdges[i].next = NULL;
+		wallEdges[i].next = nullptr;
 		sequenceFirst[i] = &wallEdges[i];
 		sequenceLast[i] = &wallEdges[i];
 	}

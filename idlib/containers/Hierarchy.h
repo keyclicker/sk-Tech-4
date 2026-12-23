@@ -84,10 +84,10 @@ idHierarchy<type>::idHierarchy
 */
 template<class type>
 idHierarchy<type>::idHierarchy() {
-	owner = NULL;
-	parent = NULL;
-	sibling = NULL;
-	child = NULL;
+	owner = nullptr;
+	parent = nullptr;
+	sibling = nullptr;
+	child = nullptr;
 }
 
 /*
@@ -188,8 +188,8 @@ void idHierarchy<type>::RemoveFromParent() {
 		}
 	}
 
-	parent = NULL;
-	sibling = NULL;
+	parent = nullptr;
+	sibling = nullptr;
 }
 
 /*
@@ -230,7 +230,7 @@ type *idHierarchy<type>::GetParent() const {
 	if ( parent ) {
 		return parent->owner;
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -243,7 +243,7 @@ type *idHierarchy<type>::GetChild() const {
 	if ( child ) {
 		return child->owner;
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -256,7 +256,7 @@ type *idHierarchy<type>::GetSibling() const {
 	if ( sibling ) {
 		return sibling->owner;
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -269,15 +269,15 @@ Returns NULL if no parent, or if it is the first child.
 template<class type>
 idHierarchy<type> *idHierarchy<type>::GetPriorSiblingNode() const {
 	if ( !parent || ( parent->child == this ) ) {
-		return NULL;
+		return nullptr;
 	}
 
 	idHierarchy<type> *prev;
 	idHierarchy<type> *node;
 
 	node = parent->child;
-	prev = NULL;
-	while ( ( node != this ) && ( node != NULL ) ) {
+	prev = nullptr;
+	while ( ( node != this ) && ( node != nullptr ) ) {
 		prev = node;
 		node = node->sibling;
 	}
@@ -306,7 +306,7 @@ type *idHierarchy<type>::GetPriorSibling() const {
 		return prior->owner;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -324,13 +324,13 @@ type *idHierarchy<type>::GetNext() const {
 		return child->owner;
 	} else {
 		node = this;
-		while ( node && node->sibling == NULL ) {
+		while ( node && node->sibling == nullptr ) {
 			node = node->parent;
 		}
 		if ( node ) {
 			return node->sibling->owner;
 		} else {
-			return NULL;
+			return nullptr;
 		}
 	}
 }
@@ -354,7 +354,7 @@ type *idHierarchy<type>::GetNextLeaf() const {
 		return node->owner;
 	} else {
 		node = this;
-		while ( node && node->sibling == NULL ) {
+		while ( node && node->sibling == nullptr ) {
 			node = node->parent;
 		}
 		if ( node ) {
@@ -364,7 +364,7 @@ type *idHierarchy<type>::GetNextLeaf() const {
 			}
 			return node->owner;
 		} else {
-			return NULL;
+			return nullptr;
 		}
 	}
 }

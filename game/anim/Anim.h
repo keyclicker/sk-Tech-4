@@ -317,12 +317,12 @@ public:
 class idDeclModelDef : public idDecl {
 public:
 	idDeclModelDef();
-	~idDeclModelDef();
+	~idDeclModelDef() override;
 
-	virtual size_t Size() const;
-	virtual const char *DefaultDefinition() const;
-	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData();
+	size_t Size() const override;
+	const char *DefaultDefinition() const override;
+	bool Parse( const char *text, const int textLength ) override;
+	void FreeData() override;
 
 	void Touch() const;
 
@@ -356,7 +356,6 @@ private:
 	void CopyDecl( const idDeclModelDef *decl );
 	bool ParseAnim( idLexer &src, int numDefaultAnims );
 
-private:
 	idVec3              offset;
 	idList<jointInfo_t> joints;
 	idList<int>         jointParents;
@@ -573,7 +572,7 @@ public:
 	bool GetJointLocalTransform( jointHandle_t jointHandle, int currentTime,
 		idVec3 &offset, idMat3 &axis );
 
-	const animFlags_t GetAnimFlags( int animnum ) const;
+	animFlags_t GetAnimFlags( int animnum ) const;
 	int NumFrames( int animnum ) const;
 	int NumSyncedAnims( int animnum ) const;
 	const char *AnimName( int animnum ) const;
@@ -585,7 +584,6 @@ private:
 	void FreeData();
 	void PushAnims( int channel, int currentTime, int blendTime );
 
-private:
 	const idDeclModelDef *modelDef;
 	idEntity             *entity;
 

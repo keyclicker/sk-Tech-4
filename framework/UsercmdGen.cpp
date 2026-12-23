@@ -259,7 +259,7 @@ userCmdString_t userCmdStrings[] = {
 	{ "_impulse62", UB_IMPULSE62 },
 	{ "_impulse63", UB_IMPULSE63 },
 
-	{ NULL, UB_NONE },
+	{ nullptr, UB_NONE },
 };
 
 class buttonState_t {
@@ -308,34 +308,34 @@ class idUsercmdGenLocal : public idUsercmdGen {
 public:
 	idUsercmdGenLocal();
 
-	void Init();
+	void Init() override;
 
-	void InitForNewMap();
+	void InitForNewMap() override;
 
-	void Shutdown();
+	void Shutdown() override;
 
-	void Clear();
+	void Clear() override;
 
-	void ClearAngles();
+	void ClearAngles() override;
 
-	usercmd_t TicCmd( int ticNumber );
+	usercmd_t TicCmd( int ticNumber ) override;
 
-	void InhibitUsercmd( inhibit_t subsystem, bool inhibit );
+	void InhibitUsercmd( inhibit_t subsystem, bool inhibit ) override;
 
-	void UsercmdInterrupt();
+	void UsercmdInterrupt() override;
 
-	int CommandStringUsercmdData( const char *cmdString );
+	int CommandStringUsercmdData( const char *cmdString ) override;
 
-	int GetNumUserCommands();
+	int GetNumUserCommands() override;
 
-	const char *GetUserCommandName( int index );
+	const char *GetUserCommandName( int index ) override;
 
-	void MouseState( int *x, int *y, int *button, bool *down );
+	void MouseState( int *x, int *y, int *button, bool *down ) override;
 
-	int ButtonState( int key );
-	int KeyState( int key );
+	int ButtonState( int key ) override;
+	int KeyState( int key ) override;
 
-	usercmd_t GetDirectUsercmd();
+	usercmd_t GetDirectUsercmd() override;
 
 private:
 	void MakeCurrent();

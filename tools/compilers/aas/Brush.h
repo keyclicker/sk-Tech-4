@@ -147,9 +147,8 @@ private:
 	idBounds              bounds;         // brush bounds
 	idList<idBrushSide *> sides;          // list with sides
 
-private:
 	bool CreateWindings();
-	void BoundBrush( const idBrush *original = NULL );
+	void BoundBrush( const idBrush *original = nullptr );
 	void AddBevelsForAxialBox();
 	bool RemoveSidesWithoutWinding();
 };
@@ -170,7 +169,7 @@ public:
 	idBrush *Head() const { return head; }
 	idBrush *Tail() const { return tail; }
 	void Clear() {
-		head = tail = NULL;
+		head = tail = nullptr;
 		numBrushes = 0;
 	}
 	bool IsEmpty() const { return ( numBrushes == 0 ); }

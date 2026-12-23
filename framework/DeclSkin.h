@@ -49,16 +49,16 @@ struct skinMapping_t {
 
 class idDeclSkin : public idDecl {
 public:
-	virtual size_t Size() const;
-	virtual bool SetDefaultText();
-	virtual const char *DefaultDefinition() const;
-	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData();
+	size_t Size() const override;
+	bool SetDefaultText() override;
+	const char *DefaultDefinition() const override;
+	bool Parse( const char *text, const int textLength ) override;
+	void FreeData() override;
 
 	const idMaterial *RemapShaderBySkin( const idMaterial *shader ) const;
 
 	// model associations are just for the preview dialog in the editor
-	const int GetNumModelAssociations() const;
+	int GetNumModelAssociations() const;
 	const char *GetAssociatedModel( int index ) const;
 
 private:

@@ -46,14 +46,15 @@ int main( int argc, char **argv ) {
 	Posix_EarlyInit();
 
 	if ( argc > 1 ) {
-		common->Init( argc - 1, const_cast<const char **>( &argv[1] ), NULL );
+		common->Init(
+			argc - 1, const_cast<const char **>( &argv[1] ), nullptr );
 	} else {
-		common->Init( 0, NULL, NULL );
+		common->Init( 0, nullptr, nullptr );
 	}
 
 	Posix_LateInit();
 
-	while ( 1 ) {
+	while ( true ) {
 		common->Frame();
 	}
 }

@@ -67,7 +67,7 @@ public:
 	idDict epairs;
 
 	idMapPrimitive() { type = TYPE_INVALID; }
-	virtual ~idMapPrimitive() {}
+	virtual ~idMapPrimitive() = default;
 	int GetType() const { return type; }
 
 protected:
@@ -79,7 +79,7 @@ class idMapBrushSide {
 
 public:
 	idMapBrushSide();
-	~idMapBrushSide() {}
+	~idMapBrushSide() = default;
 	const char *GetMaterial() const { return material; }
 	void SetMaterial( const char *p ) { material = p; }
 	const idPlane &GetPlane() const { return plane; }
@@ -114,7 +114,7 @@ public:
 		type = TYPE_BRUSH;
 		sides.Resize( 8, 4 );
 	}
-	~idMapBrush() { sides.DeleteContents( true ); }
+	~idMapBrush() override { sides.DeleteContents( true ); }
 	static idMapBrush *Parse( idLexer &src, const idVec3 &origin,
 		bool newFormat = true, float version = CURRENT_MAP_VERSION );
 	static idMapBrush *ParseQ3( idLexer &src, const idVec3 &origin );
@@ -133,7 +133,7 @@ class idMapPatch : public idMapPrimitive, public idSurface_Patch {
 public:
 	idMapPatch();
 	idMapPatch( int maxPatchWidth, int maxPatchHeight );
-	~idMapPatch() {}
+	~idMapPatch() override = default;
 	static idMapPatch *Parse( idLexer &src, const idVec3 &origin,
 		bool patchDef3 = true, float version = CURRENT_MAP_VERSION );
 	bool Write( idFile *fp, int primitiveNum, const idVec3 &origin ) const;
@@ -180,7 +180,6 @@ class idMapEntity {
 public:
 	idDict epairs;
 
-public:
 	idMapEntity() { epairs.SetHashSize( 64 ); }
 	~idMapEntity() { primitives.DeleteContents( true ); }
 	static idMapEntity *Parse( idLexer &src, bool worldSpawn = false,

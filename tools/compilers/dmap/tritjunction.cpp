@@ -248,7 +248,7 @@ void HashTriangles( optimizeGroup_t *groupList ) {
 	// add all the points to the hash buckets
 	for ( group = groupList; group; group = group->nextGroup ) {
 		// don't create tjunctions against discrete surfaces (blood decals, etc)
-		if ( group->material != NULL && group->material->IsDiscrete() ) {
+		if ( group->material != nullptr && group->material->IsDiscrete() ) {
 			continue;
 		}
 		for ( a = group->triList; a; a = a->next ) {
@@ -312,7 +312,7 @@ static mapTri_t *FixTriangleAgainstHashVert(
 	// it can't be split by it
 	if ( a->hashVert[0] == hv || a->hashVert[1] == hv
 		|| a->hashVert[2] == hv ) {
-		return NULL;
+		return nullptr;
 	}
 
 	split.Clear();
@@ -360,7 +360,7 @@ static mapTri_t *FixTriangleAgainstHashVert(
 		new1 = CopyMapTri( a );
 		new1->v[( i + 1 ) % 3] = split;
 		new1->hashVert[( i + 1 ) % 3] = hv;
-		new1->next = NULL;
+		new1->next = nullptr;
 
 		new2 = CopyMapTri( a );
 		new2->v[i] = split;
@@ -384,7 +384,7 @@ static mapTri_t *FixTriangleAgainstHashVert(
 		return new2;
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -408,11 +408,11 @@ static mapTri_t *FixTriangleAgainstHash( const mapTri_t *tri ) {
 	if ( tri->hashVert[0] == tri->hashVert[1]
 		|| tri->hashVert[0] == tri->hashVert[2]
 		|| tri->hashVert[1] == tri->hashVert[2] ) {
-		return NULL;
+		return nullptr;
 	}
 
 	fixed = CopyMapTri( tri );
-	fixed->next = NULL;
+	fixed->next = nullptr;
 
 	HashBlocksForTri( tri, blocks );
 	for ( i = blocks[0][0]; i <= blocks[1][0]; i++ ) {
@@ -421,7 +421,7 @@ static mapTri_t *FixTriangleAgainstHash( const mapTri_t *tri ) {
 				for ( hv = hashVerts[i][j][k]; hv; hv = hv->next ) {
 					// fix all triangles in the list against this point
 					test = fixed;
-					fixed = NULL;
+					fixed = nullptr;
 					for ( ; test; test = next ) {
 						next = test->next;
 						a = FixTriangleAgainstHashVert( test, hv );
@@ -490,11 +490,11 @@ void FixAreaGroupsTjunctions( optimizeGroup_t *groupList ) {
 
 	for ( group = groupList; group; group = group->nextGroup ) {
 		// don't touch discrete surfaces
-		if ( group->material != NULL && group->material->IsDiscrete() ) {
+		if ( group->material != nullptr && group->material->IsDiscrete() ) {
 			continue;
 		}
 
-		newList = NULL;
+		newList = nullptr;
 		for ( tri = group->triList; tri; tri = tri->next ) {
 			fixed = FixTriangleAgainstHash( tri );
 			newList = MergeTriLists( newList, fixed );
@@ -574,7 +574,7 @@ void FixGlobalTjunctions( uEntity_t *e ) {
 		for ( group = e->areas[areaNum].groups; group;
 			group = group->nextGroup ) {
 			// don't touch discrete surfaces
-			if ( group->material != NULL && group->material->IsDiscrete() ) {
+			if ( group->material != nullptr && group->material->IsDiscrete() ) {
 				continue;
 			}
 
@@ -649,11 +649,11 @@ void FixGlobalTjunctions( uEntity_t *e ) {
 		for ( group = e->areas[areaNum].groups; group;
 			group = group->nextGroup ) {
 			// don't touch discrete surfaces
-			if ( group->material != NULL && group->material->IsDiscrete() ) {
+			if ( group->material != nullptr && group->material->IsDiscrete() ) {
 				continue;
 			}
 
-			mapTri_t *newList = NULL;
+			mapTri_t *newList = nullptr;
 			for ( mapTri_t *tri = group->triList; tri; tri = tri->next ) {
 				mapTri_t *fixed = FixTriangleAgainstHash( tri );
 				newList = MergeTriLists( newList, fixed );

@@ -306,8 +306,8 @@ bool idAASBuild::GetAreaForLeafNode( idBrushBSPNode *node, int *areaNum ) {
 	area.contents = node->GetContents();
 	area.firstFace = file->faceIndex.Num();
 	area.numFaces = 0;
-	area.reach = NULL;
-	area.rev_reach = NULL;
+	area.reach = nullptr;
+	area.rev_reach = nullptr;
 	area.bounds.Zero();
 	area.center.Zero();
 	area.travelFlags = 0;
@@ -445,7 +445,7 @@ void idAASBuild::SetSizeEstimate(
 	size.numAreas = 1;
 	size.numNodes = 1;
 
-	GetSizeEstimate_r( NULL, bsp.GetRootNode(), size );
+	GetSizeEstimate_r( nullptr, bsp.GetRootNode(), size );
 
 	file->planeList.Resize( size.numNodes / 2, 1024 );
 	file->vertices.Resize( size.numEdgeIndexes / 3, 1024 );

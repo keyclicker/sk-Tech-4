@@ -126,7 +126,7 @@ bool idDeclTable::Parse( const char *text, const int textLength ) {
 	clamp = false;
 	values.Clear();
 
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -140,7 +140,7 @@ bool idDeclTable::Parse( const char *text, const int textLength ) {
 		} else if ( token.Icmp( "clamp" ) == 0 ) {
 			clamp = true;
 		} else if ( token.Icmp( "{" ) == 0 ) {
-			while ( 1 ) {
+			while ( true ) {
 				bool errorFlag;
 
 				v = src.ParseFloat( &errorFlag );

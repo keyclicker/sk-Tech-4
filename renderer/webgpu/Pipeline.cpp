@@ -618,7 +618,7 @@ WGPURenderPipeline FindPipeline(
 	}
 
 	const pipeline_t &pipeline = found->second;
-	return IsBroken( pipeline.id ) ? NULL : pipeline.pipeline;
+	return IsBroken( pipeline.id ) ? nullptr : pipeline.pipeline;
 }
 
 /*
@@ -762,7 +762,7 @@ void ShutdownPipelines() {
 
 	if ( uniformLayout ) {
 		wgpuBindGroupLayoutRelease( uniformLayout );
-		uniformLayout = NULL;
+		uniformLayout = nullptr;
 	}
 }
 

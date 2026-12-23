@@ -85,7 +85,7 @@ void Sys_QueEvent(
 		// we are discarding an event, but don't leak memory
 		if ( ev->evPtr ) {
 			Mem_Free( ev->evPtr );
-			ev->evPtr = NULL;
+			ev->evPtr = nullptr;
 		}
 		eventTail++;
 	}
@@ -111,7 +111,7 @@ sysEvent_t Sys_GetEvent() {
 		// the caller owns evPtr from here on
 		sysEvent_t &queued = eventQue[( eventTail - 1 ) & MASK_QUED_EVENTS];
 		sysEvent_t  ev = queued;
-		queued.evPtr = NULL;
+		queued.evPtr = nullptr;
 		return ev;
 	}
 

@@ -82,7 +82,7 @@ public:
 	CLASS_PROTOTYPE( idPhysics_Parametric );
 
 	idPhysics_Parametric();
-	~idPhysics_Parametric();
+	~idPhysics_Parametric() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
@@ -116,63 +116,65 @@ public:
 	void GetAngles( idAngles &curAngles ) const;
 
 public: // common physics interface
-	void SetClipModel(
-		idClipModel *model, float density, int id = 0, bool freeOld = true );
-	idClipModel *GetClipModel( int id = 0 ) const;
-	int GetNumClipModels() const;
+	void SetClipModel( idClipModel *model, float density, int id = 0,
+		bool freeOld = true ) override;
+	idClipModel *GetClipModel( int id = 0 ) const override;
+	int GetNumClipModels() const override;
 
-	void SetMass( float mass, int id = -1 );
-	float GetMass( int id = -1 ) const;
+	void SetMass( float mass, int id = -1 ) override;
+	float GetMass( int id = -1 ) const override;
 
-	void SetContents( int contents, int id = -1 );
-	int GetContents( int id = -1 ) const;
+	void SetContents( int contents, int id = -1 ) override;
+	int GetContents( int id = -1 ) const override;
 
-	const idBounds &GetBounds( int id = -1 ) const;
-	const idBounds &GetAbsBounds( int id = -1 ) const;
+	const idBounds &GetBounds( int id = -1 ) const override;
+	const idBounds &GetAbsBounds( int id = -1 ) const override;
 
-	bool Evaluate( int timeStepMSec, int endTimeMSec );
-	void UpdateTime( int endTimeMSec );
-	int GetTime() const;
+	bool Evaluate( int timeStepMSec, int endTimeMSec ) override;
+	void UpdateTime( int endTimeMSec ) override;
+	int GetTime() const override;
 
-	void Activate();
-	bool IsAtRest() const;
-	int GetRestStartTime() const;
-	bool IsPushable() const;
+	void Activate() override;
+	bool IsAtRest() const override;
+	int GetRestStartTime() const override;
+	bool IsPushable() const override;
 
-	void SaveState();
-	void RestoreState();
+	void SaveState() override;
+	void RestoreState() override;
 
-	void SetOrigin( const idVec3 &newOrigin, int id = -1 );
-	void SetAxis( const idMat3 &newAxis, int id = -1 );
+	void SetOrigin( const idVec3 &newOrigin, int id = -1 ) override;
+	void SetAxis( const idMat3 &newAxis, int id = -1 ) override;
 
-	void Translate( const idVec3 &translation, int id = -1 );
-	void Rotate( const idRotation &rotation, int id = -1 );
+	void Translate( const idVec3 &translation, int id = -1 ) override;
+	void Rotate( const idRotation &rotation, int id = -1 ) override;
 
-	const idVec3 &GetOrigin( int id = 0 ) const;
-	const idMat3 &GetAxis( int id = 0 ) const;
+	const idVec3 &GetOrigin( int id = 0 ) const override;
+	const idMat3 &GetAxis( int id = 0 ) const override;
 
-	void SetLinearVelocity( const idVec3 &newLinearVelocity, int id = 0 );
-	void SetAngularVelocity( const idVec3 &newAngularVelocity, int id = 0 );
+	void SetLinearVelocity(
+		const idVec3 &newLinearVelocity, int id = 0 ) override;
+	void SetAngularVelocity(
+		const idVec3 &newAngularVelocity, int id = 0 ) override;
 
-	const idVec3 &GetLinearVelocity( int id = 0 ) const;
-	const idVec3 &GetAngularVelocity( int id = 0 ) const;
+	const idVec3 &GetLinearVelocity( int id = 0 ) const override;
+	const idVec3 &GetAngularVelocity( int id = 0 ) const override;
 
-	void DisableClip();
-	void EnableClip();
+	void DisableClip() override;
+	void EnableClip() override;
 
-	void UnlinkClip();
-	void LinkClip();
+	void UnlinkClip() override;
+	void LinkClip() override;
 
-	void SetMaster( idEntity *master, const bool orientated = true );
+	void SetMaster( idEntity *master, const bool orientated = true ) override;
 
-	const trace_t *GetBlockingInfo() const;
-	idEntity *GetBlockingEntity() const;
+	const trace_t *GetBlockingInfo() const override;
+	idEntity *GetBlockingEntity() const override;
 
-	int GetLinearEndTime() const;
-	int GetAngularEndTime() const;
+	int GetLinearEndTime() const override;
+	int GetAngularEndTime() const override;
 
-	void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 private:
 	// parametric physics state
@@ -192,7 +194,6 @@ private:
 	bool hasMaster;
 	bool isOrientated;
 
-private:
 	bool TestIfAtRest() const;
 	void Rest();
 };

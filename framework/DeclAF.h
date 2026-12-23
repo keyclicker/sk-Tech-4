@@ -60,7 +60,7 @@ enum declAFJointMod_t {
 	DECLAF_JOINTMOD_BOTH
 };
 
-typedef bool ( *getJointTransform_t )( void *model, const idJointMat *frame,
+using getJointTransform_t = bool ( * )( void *model, const idJointMat *frame,
 	const char *jointName, idVec3 &origin, idMat3 &axis );
 
 class idAFVector {
@@ -74,7 +74,6 @@ public:
 	idStr joint1;
 	idStr joint2;
 
-public:
 	idAFVector();
 
 	bool Parse( idLexer &src );
@@ -114,7 +113,6 @@ public:
 	idAFVector       frictionDirection;
 	idAFVector       contactMotorDirection;
 
-public:
 	void SetDefault( const idDeclAF *file );
 };
 
@@ -143,7 +141,6 @@ public:
 	idAFVector limitAxis;
 	float      limitAngles[3];
 
-public:
 	void SetDefault( const idDeclAF *file );
 };
 
@@ -152,12 +149,12 @@ class idDeclAF : public idDecl {
 
 public:
 	idDeclAF();
-	virtual ~idDeclAF();
+	~idDeclAF() override;
 
-	virtual size_t Size() const;
-	virtual const char *DefaultDefinition() const;
-	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData();
+	size_t Size() const override;
+	const char *DefaultDefinition() const override;
+	bool Parse( const char *text, const int textLength ) override;
+	void FreeData() override;
 
 	virtual void Finish( const getJointTransform_t GetJointTransform,
 		const idJointMat *frame, void *model ) const;
@@ -178,7 +175,6 @@ public:
 	static declAFJointMod_t JointModFromString( const char *str );
 	static const char *JointModToString( declAFJointMod_t jointMod );
 
-public:
 	bool                          modified;
 	idStr                         model;
 	idStr                         skin;

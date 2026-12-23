@@ -187,7 +187,7 @@ ID_INLINE float &idRectangle::operator[]( int index ) {
 
 class idRegion {
 public:
-	idRegion() {};
+	idRegion() = default;
 
 	void Empty() { rects.Clear(); }
 
@@ -211,7 +211,7 @@ public:
 		if ( index >= 0 && index < rects.Num() ) {
 			return &rects[index];
 		}
-		return NULL;
+		return nullptr;
 	}
 
 protected:

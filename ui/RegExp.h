@@ -79,7 +79,7 @@ ID_INLINE idRegister::idRegister() {
 	type = -1;
 	regCount = 0;
 	memset( regs, 0, sizeof( regs ) );
-	var = NULL;
+	var = nullptr;
 }
 
 ID_INLINE idRegister::idRegister( const char *p, int t ) {
@@ -89,7 +89,7 @@ ID_INLINE idRegister::idRegister( const char *p, int t ) {
 	regCount = REGCOUNT[t];
 	memset( regs, 0, sizeof( regs ) );
 	enabled = ( type == STRING ) ? false : true;
-	var = NULL;
+	var = nullptr;
 };
 
 ID_INLINE void idRegister::CopyRegs( idRegister *src ) {
@@ -129,4 +129,4 @@ ID_INLINE idRegisterList::idRegisterList() {
 	regHash.Clear( 32, 4 );
 }
 
-ID_INLINE idRegisterList::~idRegisterList() {}
+ID_INLINE idRegisterList::~idRegisterList() = default;

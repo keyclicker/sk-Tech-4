@@ -482,7 +482,7 @@ bool idAASCluster::Build( idAASFileLocal *file ) {
 
 	RemoveInvalidPortals();
 
-	while ( 1 ) {
+	while ( true ) {
 		// delete all existing clusters
 		file->DeleteClusters();
 

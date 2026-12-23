@@ -46,7 +46,7 @@ idInterpreter::idInterpreter()
 idInterpreter::idInterpreter() {
 	localstackUsed = 0;
 	terminateOnExit = true;
-	debug = 0;
+	debug = false;
 	memset( localstack, 0, sizeof( localstack ) );
 	memset( callStack, 0, sizeof( callStack ) );
 	Reset();
@@ -122,7 +122,7 @@ void idInterpreter::Restore( idRestoreGame *savefile ) {
 		if ( func_index >= 0 ) {
 			callStack[i].f = gameLocal.program.GetFunction( func_index );
 		} else {
-			callStack[i].f = NULL;
+			callStack[i].f = nullptr;
 		}
 
 		savefile->ReadInt( callStack[i].stackbase );
@@ -139,7 +139,7 @@ void idInterpreter::Restore( idRestoreGame *savefile ) {
 	if ( func_index >= 0 ) {
 		currentFunction = gameLocal.program.GetFunction( func_index );
 	} else {
-		currentFunction = NULL;
+		currentFunction = nullptr;
 	}
 	savefile->ReadInt( instructionPointer );
 
@@ -173,10 +173,10 @@ void idInterpreter::Reset() {
 	maxStackDepth = 0;
 
 	popParms = 0;
-	multiFrameEvent = NULL;
-	eventEntity = NULL;
+	multiFrameEvent = nullptr;
+	eventEntity = nullptr;
 
-	currentFunction = 0;
+	currentFunction = nullptr;
 	NextInstruction( 0 );
 
 	threadDying = false;
@@ -223,7 +223,7 @@ bool idInterpreter::GetRegisterValue(
 	funcName = strstr( funcObject, "::" );
 	if ( funcName ) {
 		*funcName = '\0';
-		scope = gameLocal.program.GetDef( NULL, funcObject, &def_namespace );
+		scope = gameLocal.program.GetDef( nullptr, funcObject, &def_namespace );
 		funcName += 2;
 	} else {
 		funcName = funcObject;
@@ -231,21 +231,21 @@ bool idInterpreter::GetRegisterValue(
 	}
 
 	// Get the function from the object
-	d = gameLocal.program.GetDef( NULL, funcName, scope );
+	d = gameLocal.program.GetDef( nullptr, funcName, scope );
 	if ( !d ) {
 		return false;
 	}
 
 	// Get the variable itself and check various namespaces
-	d = gameLocal.program.GetDef( NULL, name, d );
+	d = gameLocal.program.GetDef( nullptr, name, d );
 	if ( !d ) {
 		if ( scope == &def_namespace ) {
 			return false;
 		}
 
-		d = gameLocal.program.GetDef( NULL, name, scope );
+		d = gameLocal.program.GetDef( nullptr, name, scope );
 		if ( !d ) {
-			d = gameLocal.program.GetDef( NULL, name, &def_namespace );
+			d = gameLocal.program.GetDef( nullptr, name, &def_namespace );
 			if ( !d ) {
 				return false;
 			}
@@ -716,7 +716,7 @@ void idInterpreter::LeaveFunction( idVarDef *returnDef ) {
 		// all done
 		doneProcessing = true;
 		threadDying = true;
-		currentFunction = 0;
+		currentFunction = nullptr;
 	}
 }
 
@@ -766,7 +766,7 @@ void idInterpreter::CallEvent( const function_t *func, int argsize ) {
 
 			case D_EVENT_ENTITY:
 			case D_EVENT_ENTITY_NULL:
-				gameLocal.program.ReturnEntity( (idEntity *)NULL );
+				gameLocal.program.ReturnEntity( (idEntity *)nullptr );
 				break;
 
 			case D_EVENT_TRACE:
@@ -776,7 +776,7 @@ void idInterpreter::CallEvent( const function_t *func, int argsize ) {
 		}
 
 		PopParms( argsize );
-		eventEntity = NULL;
+		eventEntity = nullptr;
 		return;
 	}
 
@@ -857,7 +857,7 @@ void idInterpreter::CallEvent( const function_t *func, int argsize ) {
 		if ( popParms ) {
 			PopParms( popParms );
 		}
-		eventEntity = NULL;
+		eventEntity = nullptr;
 	} else {
 		doneProcessing = true;
 	}
@@ -897,7 +897,7 @@ void idInterpreter::EndMultiFrameEvent(
 		Error( "idInterpreter::EndMultiFrameEvent called with wrong event" );
 	}
 
-	multiFrameEvent = NULL;
+	multiFrameEvent = nullptr;
 }
 
 /*
@@ -906,7 +906,7 @@ idInterpreter::MultiFrameEventInProgress
 ================
 */
 bool idInterpreter::MultiFrameEventInProgress() const {
-	return multiFrameEvent != NULL;
+	return multiFrameEvent != nullptr;
 }
 
 /*
@@ -1369,7 +1369,7 @@ bool idInterpreter::Execute() {
 				var_a = GetVariable( st->a );
 				var_c = GetVariable( st->c );
 				*var_c.floatPtr =
-					( GetEntity( *var_a.entityNumberPtr ) == NULL );
+					( GetEntity( *var_a.entityNumberPtr ) == nullptr );
 				break;
 
 			case OP_NEG_F:
@@ -1799,7 +1799,7 @@ bool idInterpreter::Execute() {
 				if ( obj ) {
 					var_c.evalPtr->bytePtr = &obj->data[st->b->value.ptrOffset];
 				} else {
-					var_c.evalPtr->bytePtr = NULL;
+					var_c.evalPtr->bytePtr = nullptr;
 				}
 				break;
 

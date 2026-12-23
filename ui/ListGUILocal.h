@@ -46,30 +46,30 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 class idListGUILocal : protected idList<idStr>, public idListGUI {
 public:
 	idListGUILocal() {
-		m_pGUI = NULL;
+		m_pGUI = nullptr;
 		m_water = 0;
 		m_stateUpdates = true;
 	}
 
 	// idListGUI interface
-	void Config( idUserInterface *pGUI, const char *name ) {
+	void Config( idUserInterface *pGUI, const char *name ) override {
 		m_pGUI = pGUI;
 		m_name = name;
 	}
-	void Add( int id, const idStr &s );
+	void Add( int id, const idStr &s ) override;
 	// use the element count as index for the ids
-	void Push( const idStr &s );
-	bool Del( int id );
-	void Clear();
-	int Num() { return idList<idStr>::Num(); }
+	void Push( const idStr &s ) override;
+	bool Del( int id ) override;
+	void Clear() override;
+	int Num() override { return idList<idStr>::Num(); }
 
 	// returns the id, not the list index (or -1)
-	int GetSelection( char *s, int size, int sel = 0 ) const;
-	void SetSelection( int sel );
-	int GetNumSelections();
-	bool IsConfigured() const;
-	void SetStateChanges( bool enable );
-	void Shutdown();
+	int GetSelection( char *s, int size, int sel = 0 ) const override;
+	void SetSelection( int sel ) override;
+	int GetNumSelections() override;
+	bool IsConfigured() const override;
+	void SetStateChanges( bool enable ) override;
+	void Shutdown() override;
 
 private:
 	idUserInterface *m_pGUI;

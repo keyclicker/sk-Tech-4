@@ -67,7 +67,7 @@ bool idDeclSkin::Parse( const char *text, const int textLength ) {
 
 	associatedModels.Clear();
 
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -90,7 +90,7 @@ bool idDeclSkin::Parse( const char *text, const int textLength ) {
 
 		if ( !token.Icmp( "*" ) ) {
 			// wildcard
-			map.from = NULL;
+			map.from = nullptr;
 		} else {
 			map.from = declManager->FindMaterial( token );
 		}
@@ -143,7 +143,7 @@ const char *idDeclSkin::DefaultDefinition() const {
 idDeclSkin::GetNumModelAssociations
 ================
 */
-const int idDeclSkin::GetNumModelAssociations() const {
+int idDeclSkin::GetNumModelAssociations() const {
 	return associatedModels.Num();
 }
 
@@ -169,7 +169,7 @@ const idMaterial *idDeclSkin::RemapShaderBySkin(
 	int i;
 
 	if ( !shader ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// never remap surfaces that were originally nodraw, like collision hulls

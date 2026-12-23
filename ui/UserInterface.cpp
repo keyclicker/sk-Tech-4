@@ -130,7 +130,7 @@ void idUserInterfaceManagerLocal::Reload( bool all ) {
 	int c = guis.Num();
 	for ( int i = 0; i < c; i++ ) {
 		if ( !all ) {
-			fileSystem->ReadFile( guis[i]->GetSourceFile(), NULL, &ts );
+			fileSystem->ReadFile( guis[i]->GetSourceFile(), nullptr, &ts );
 			if ( ts <= guis[i]->GetTimeStamp() ) {
 				continue;
 			}
@@ -217,7 +217,7 @@ idUserInterface *idUserInterfaceManagerLocal::FindGui(
 			delete gui;
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 idUserInterface *idUserInterfaceManagerLocal::FindDemoGui( const char *qpath ) {
@@ -227,7 +227,7 @@ idUserInterface *idUserInterfaceManagerLocal::FindDemoGui( const char *qpath ) {
 			return demoGuis[i];
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 idListGUI *idUserInterfaceManagerLocal::AllocListGUI() const {
@@ -248,12 +248,12 @@ void idUserInterfaceManagerLocal::FreeListGUI( idListGUI *listgui ) {
 
 idUserInterfaceLocal::idUserInterfaceLocal() {
 	cursorX = cursorY = 0.0;
-	desktop = NULL;
+	desktop = nullptr;
 	loading = false;
 	active = false;
 	interactive = false;
 	uniqued = false;
-	bindHandler = NULL;
+	bindHandler = nullptr;
 	// so the reg eval in gui parsing doesn't get bogus values
 	time = 0;
 	refs = 1;
@@ -261,7 +261,7 @@ idUserInterfaceLocal::idUserInterfaceLocal() {
 
 idUserInterfaceLocal::~idUserInterfaceLocal() {
 	delete desktop;
-	desktop = NULL;
+	desktop = nullptr;
 }
 
 const char *idUserInterfaceLocal::Name() const {
@@ -293,7 +293,7 @@ bool idUserInterfaceLocal::InitFromFile(
 	if ( rebuild ) {
 		delete desktop;
 		desktop = new idWindow( this );
-	} else if ( desktop == NULL ) {
+	} else if ( desktop == nullptr ) {
 		desktop = new idWindow( this );
 	}
 
@@ -304,7 +304,7 @@ bool idUserInterfaceLocal::InitFromFile(
 		| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
 	// Load the timestamp so reload guis will work correctly
-	fileSystem->ReadFile( qpath, NULL, &timeStamp );
+	fileSystem->ReadFile( qpath, nullptr, &timeStamp );
 
 	src.LoadFile( qpath );
 
@@ -339,7 +339,7 @@ bool idUserInterfaceLocal::InitFromFile(
 
 	interactive = desktop->Interactive();
 
-	if ( uiManagerLocal.guis.Find( this ) == NULL ) {
+	if ( uiManagerLocal.guis.Find( this ) == nullptr ) {
 		uiManagerLocal.guis.Append( this );
 	}
 
@@ -354,7 +354,7 @@ const char *idUserInterfaceLocal::HandleEvent(
 
 	if ( bindHandler && event->evType == SE_KEY && event->evValue2 == 1 ) {
 		const char *ret = bindHandler->HandleEvent( event, updateVisuals );
-		bindHandler = NULL;
+		bindHandler = nullptr;
 		return ret;
 	}
 
@@ -487,7 +487,7 @@ void idUserInterfaceLocal::ReadFromDemoFile( class idDemoFile *f ) {
 	f->ReadDict( state );
 	source = state.GetString( "name" );
 
-	if ( desktop == NULL ) {
+	if ( desktop == nullptr ) {
 		f->Log( "creating new gui\n" );
 		desktop = new idWindow( this );
 		desktop->SetFlag( WIN_DESKTOP );

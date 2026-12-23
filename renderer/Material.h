@@ -379,17 +379,17 @@ class idSoundEmitter;
 class idMaterial : public idDecl {
 public:
 	idMaterial();
-	virtual ~idMaterial();
+	~idMaterial() override;
 
-	virtual size_t Size() const;
-	virtual bool SetDefaultText();
-	virtual const char *DefaultDefinition() const;
-	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData();
-	virtual void Print() const;
+	size_t Size() const override;
+	bool SetDefaultText() override;
+	const char *DefaultDefinition() const override;
+	bool Parse( const char *text, const int textLength ) override;
+	void FreeData() override;
+	void Print() const override;
 
 	// BSM Nerve: Added for material editor
-	bool Save( const char *fileName = NULL );
+	bool Save( const char *fileName = nullptr );
 
 	// returns the internal image name for stage 0, which can be used
 	// for the renderer CaptureRenderToImage() call
@@ -399,7 +399,7 @@ public:
 	void ReloadImages( bool force ) const;
 
 	// returns number of stages this material contains
-	const int GetNumStages() const { return numStages; }
+	int GetNumStages() const { return numStages; }
 
 	// get a specific stage
 	const shaderStage_t *GetStage( const int index ) const {
@@ -416,14 +416,14 @@ public:
 	// still castShadow, which can be used to make a simplified shadow hull for
 	// a complex object set as noShadow
 	bool IsDrawn() const {
-		return ( numStages > 0 || entityGui != 0 || gui != NULL );
+		return ( numStages > 0 || entityGui != 0 || gui != nullptr );
 	}
 
 	// returns true if the material will draw any non light interaction stages
 	bool HasAmbient() const { return ( numAmbientStages > 0 ); }
 
 	// returns true if material has a gui
-	bool HasGui() const { return ( entityGui != 0 || gui != NULL ); }
+	bool HasGui() const { return ( entityGui != 0 || gui != nullptr ); }
 
 	// returns true if the material will generate another view, either as
 	// a mirror or dynamic rendered image
@@ -562,13 +562,13 @@ public:
 	}
 
 	// get content flags
-	const int GetContentFlags() const { return contentFlags; }
+	int GetContentFlags() const { return contentFlags; }
 
 	// get surface flags
-	const int GetSurfaceFlags() const { return surfaceFlags; }
+	int GetSurfaceFlags() const { return surfaceFlags; }
 
 	// gets name for surface type (stone, metal, flesh, etc.)
-	const surfTypes_t GetSurfaceType() const {
+	surfTypes_t GetSurfaceType() const {
 		return static_cast<surfTypes_t>( surfaceFlags & SURF_TYPE_MASK );
 	}
 
@@ -576,7 +576,7 @@ public:
 	const char *GetDescription() const { return desc; }
 
 	// get sort order
-	const float GetSort() const { return sort; }
+	float GetSort() const { return sort; }
 	// this is only used by the gui system to force sorting order
 	// on images referenced from tga's instead of materials.
 	// this is done this way as there are 2000 tgas the guis use
@@ -586,9 +586,7 @@ public:
 	deform_t Deform() const { return deform; }
 
 	// flare size, expansion size, etc
-	const int GetDeformRegister( int index ) const {
-		return deformRegisters[index];
-	}
+	int GetDeformRegister( int index ) const { return deformRegisters[index]; }
 
 	// particle system to emit from surface and table for turbulent
 	const idDecl *GetDeformDecl() const { return deformDecl; }
@@ -600,7 +598,7 @@ public:
 	const int *GetTexGenRegisters() const { return texGenRegisters; }
 
 	// get cull type
-	const cullType_t GetCullType() const { return cullType; }
+	cullType_t GetCullType() const { return cullType; }
 
 	float GetEditorAlpha() const { return editorAlpha; }
 
@@ -644,14 +642,14 @@ public:
 	//------------------------------------------------------------------
 
 	// returns number of registers this material contains
-	const int GetNumRegisters() const { return numRegisters; }
+	int GetNumRegisters() const { return numRegisters; }
 
 	// regs should point to a float array large enough to hold GetNumRegisters()
 	// floats
 	void EvaluateRegisters( float *regs,
 		const float                entityParms[MAX_ENTITY_SHADER_PARMS],
 		const struct viewDef_t    *view,
-		idSoundEmitter            *soundEmitter = NULL ) const;
+		idSoundEmitter            *soundEmitter = nullptr ) const;
 
 	// if a material only uses constants (no entityParm or globalparm
 	// references), this will return a pointer to an internal table, and
@@ -695,7 +693,6 @@ private:
 	void AddImplicitStages( const textureRepeat_t trpDefault = TR_REPEAT );
 	void CheckForConstantRegisters();
 
-private:
 	idStr desc; // description
 
 	// renderbump command options, without the "renderbump" at the start
@@ -771,4 +768,4 @@ private:
 	int  refCount;
 };
 
-typedef idList<const idMaterial *> idMatList;
+using idMatList = idList<const idMaterial *>;

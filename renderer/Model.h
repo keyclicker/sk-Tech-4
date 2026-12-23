@@ -52,7 +52,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // using shorts for triangle indexes can save a significant amount of traffic,
 // but to support the large models that renderBump loads, they need to be 32
 // bits
-typedef int glIndex_t;
+using glIndex_t = int;
 
 struct silEdge_t {
 	// NOTE: making this a glIndex is dubious, as there can be 2x the faces as
@@ -157,7 +157,7 @@ struct srfTriangles_t {
 	struct vertCache_t *shadowCache;   // shadowCache_t
 };
 
-typedef idList<srfTriangles_t *> idTriList;
+using idTriList = idList<srfTriangles_t *>;
 
 struct modelSurface_t {
 	int               id;
@@ -183,7 +183,7 @@ enum jointHandle_t : int {
 
 class idMD5Joint {
 public:
-	idMD5Joint() { parent = NULL; }
+	idMD5Joint() { parent = nullptr; }
 	idStr             name;
 	const idMD5Joint *parent;
 };
@@ -193,7 +193,7 @@ public:
 
 class idRenderModel {
 public:
-	virtual ~idRenderModel() {};
+	virtual ~idRenderModel() = default;
 
 	// Loads static models only, dynamic models must be loaded by the
 	// modelManager
@@ -305,7 +305,7 @@ public:
 	// dynamic models should return a fast, conservative approximation
 	// static models should usually return the exact value
 	virtual idBounds Bounds(
-		const struct renderEntity_t *ent = NULL ) const = 0;
+		const struct renderEntity_t *ent = nullptr ) const = 0;
 
 	// returns value != 0.0f if the model requires the depth hack
 	virtual float DepthHack() const = 0;

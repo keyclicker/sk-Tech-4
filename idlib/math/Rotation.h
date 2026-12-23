@@ -118,7 +118,7 @@ private:
 	mutable bool   axisValid; // true if rotation axis is valid
 };
 
-ID_INLINE idRotation::idRotation() {}
+ID_INLINE idRotation::idRotation() = default;
 
 ID_INLINE idRotation::idRotation( const idVec3 &rotationOrigin,
 	const idVec3 &rotationVec, const float rotationAngle ) {

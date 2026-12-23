@@ -123,7 +123,7 @@ idSimpleWindow::idSimpleWindow( idWindow *win ) {
 	}
 }
 
-idSimpleWindow::~idSimpleWindow() {}
+idSimpleWindow::~idSimpleWindow() = default;
 
 void idSimpleWindow::StateChanged( bool redraw ) {
 	if ( redraw && background && background->CinematicLength() ) {
@@ -295,7 +295,7 @@ intptr_t idSimpleWindow::GetWinVarOffset( idWinVar *wv, drawWin_t *owner ) {
 }
 
 idWinVar *idSimpleWindow::GetWinVarByName( const char *_name ) {
-	idWinVar *retVar = NULL;
+	idWinVar *retVar = nullptr;
 	if ( idStr::Icmp( _name, "background" ) == 0 ) {
 		retVar = &backGroundName;
 	}
@@ -420,7 +420,7 @@ void idSimpleWindow::ReadFromSaveGame( idFile *savefile ) {
 		background = declManager->FindMaterial( backName );
 		background->SetSort( SS_GUI );
 	} else {
-		background = NULL;
+		background = nullptr;
 	}
 }
 

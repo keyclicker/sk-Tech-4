@@ -191,10 +191,11 @@ public:
 	idMultiplayerGame::gameState_t GetGameState() const;
 
 	static const char *GlobalSoundStrings[SND_COUNT];
-	void PlayGlobalSound( int to, snd_evt_t evt, const char *shader = NULL );
+	void PlayGlobalSound( int to, snd_evt_t evt, const char *shader = nullptr );
 #ifdef _D3XP
 	// sound that's sent only to member of toTeam team
-	void PlayTeamSound( int toTeam, snd_evt_t evt, const char *shader = NULL );
+	void PlayTeamSound(
+		int toTeam, snd_evt_t evt, const char *shader = nullptr );
 #endif
 
 	// more compact than a chat line
@@ -269,7 +270,7 @@ public:
 	void ExecuteVote();
 
 	void WantKilled( int clientNum );
-	int NumActualClients( bool countSpectators, int *teamcount = NULL );
+	int NumActualClients( bool countSpectators, int *teamcount = nullptr );
 	void DropWeapon( int clientNum );
 	void MapRestart();
 	// called by idPlayer whenever it detects a team change (init or switch)
@@ -395,7 +396,6 @@ private:
 	const char *gameTypeVoteMap[GAME_COUNT];
 #endif
 
-private:
 	void UpdatePlayerRanks();
 
 	// updates the passed gui with current score information
@@ -418,7 +418,7 @@ private:
 	// return team with most points
 	int WinningTeam();
 #endif
-	void NewState( gameState_t news, idPlayer *player = NULL );
+	void NewState( gameState_t news, idPlayer *player = nullptr );
 	void UpdateWinsLosses( idPlayer *winner );
 	// fill any empty tourney slots based on the current tourney ranks
 	void FillTourneySlots();
@@ -433,7 +433,7 @@ private:
 	// go through the clients, and see if they want to be respawned, and if the
 	// game allows it called during normal gameplay for death -> respawn cycles
 	// and for a spectator who want back in the game (see param)
-	void CheckRespawns( idPlayer *spectator = NULL );
+	void CheckRespawns( idPlayer *spectator = nullptr );
 	void ForceReady();
 	// when clients disconnect or join spectate during game, check if we need to
 	// end the game

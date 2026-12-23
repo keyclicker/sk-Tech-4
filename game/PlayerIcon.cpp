@@ -186,14 +186,14 @@ bool idPlayerIcon::CreateIcon( idPlayer *player, playerIconType_t type,
 	renderEnt.shaderParms[SHADERPARM_SPRITE_WIDTH] = 16.0f;
 	renderEnt.shaderParms[SHADERPARM_SPRITE_HEIGHT] = 16.0f;
 	renderEnt.hModel = renderModelManager->FindModel( "_sprite" );
-	renderEnt.callback = NULL;
+	renderEnt.callback = nullptr;
 	renderEnt.numJoints = 0;
-	renderEnt.joints = NULL;
-	renderEnt.customSkin = 0;
+	renderEnt.joints = nullptr;
+	renderEnt.customSkin = nullptr;
 	renderEnt.noShadow = true;
 	renderEnt.noSelfShadow = true;
 	renderEnt.customShader = declManager->FindMaterial( mtr );
-	renderEnt.referenceShader = 0;
+	renderEnt.referenceShader = nullptr;
 	renderEnt.bounds = renderEnt.hModel->Bounds( &renderEnt );
 
 	iconHandle = gameRenderWorld->AddEntityDef( &renderEnt );

@@ -36,7 +36,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "../../idlib/precompiled.h"
 #include "../sys_local.h"
 
-#include <errno.h>
+#include <cerrno>
 #include <fcntl.h>
 #include <sys/select.h>
 #include <termios.h>
@@ -299,7 +299,7 @@ char *Posix_ConsoleInput() {
 						tty_FlushIn();
 						assert( hidden );
 						tty_Show();
-						return NULL;
+						return nullptr;
 					}
 					switch ( key ) {
 						case 79:
@@ -308,7 +308,7 @@ char *Posix_ConsoleInput() {
 								tty_FlushIn();
 								assert( hidden );
 								tty_Show();
-								return NULL;
+								return nullptr;
 							}
 							switch ( key ) {
 								case 72:
@@ -327,7 +327,7 @@ char *Posix_ConsoleInput() {
 									tty_FlushIn();
 									assert( hidden );
 									tty_Show();
-									return NULL;
+									return nullptr;
 							}
 							break;
 						case 91: {
@@ -336,7 +336,7 @@ char *Posix_ConsoleInput() {
 								tty_FlushIn();
 								assert( hidden );
 								tty_Show();
-								return NULL;
+								return nullptr;
 							}
 							switch ( key ) {
 								case 49: {
@@ -348,7 +348,7 @@ char *Posix_ConsoleInput() {
 										tty_FlushIn();
 										assert( hidden );
 										tty_Show();
-										return NULL;
+										return nullptr;
 									}
 									// only screen and linux terms
 									input_field.SetCursor( 0 );
@@ -363,7 +363,7 @@ char *Posix_ConsoleInput() {
 										tty_FlushIn();
 										assert( hidden );
 										tty_Show();
-										return NULL;
+										return nullptr;
 									}
 									// all terms
 									input_field.KeyDownEvent( K_INS );
@@ -378,7 +378,7 @@ char *Posix_ConsoleInput() {
 										tty_FlushIn();
 										assert( hidden );
 										tty_Show();
-										return NULL;
+										return nullptr;
 									}
 									// only screen and linux terms
 									input_field.SetCursor(
@@ -392,7 +392,7 @@ char *Posix_ConsoleInput() {
 										tty_FlushIn();
 										assert( hidden );
 										tty_Show();
-										return NULL;
+										return nullptr;
 									}
 									if ( key == 126 ) {
 										input_field.KeyDownEvent( K_DEL );
@@ -404,7 +404,7 @@ char *Posix_ConsoleInput() {
 									tty_FlushIn();
 									assert( hidden );
 									tty_Show();
-									return NULL;
+									return nullptr;
 								}
 								case 65:
 								case 66: {
@@ -446,7 +446,7 @@ char *Posix_ConsoleInput() {
 									}
 									assert( hidden );
 									tty_Show();
-									return NULL;
+									return nullptr;
 								}
 								case 67:
 									input_field.KeyDownEvent( K_RIGHTARROW );
@@ -461,7 +461,7 @@ char *Posix_ConsoleInput() {
 									tty_FlushIn();
 									assert( hidden );
 									tty_Show();
-									return NULL;
+									return nullptr;
 							}
 							break;
 						}
@@ -470,7 +470,7 @@ char *Posix_ConsoleInput() {
 							tty_FlushIn();
 							assert( hidden );
 							tty_Show();
-							return NULL;
+							return nullptr;
 					}
 					break;
 				}
@@ -483,13 +483,13 @@ char *Posix_ConsoleInput() {
 					tty_FlushIn();
 					assert( hidden );
 					tty_Show();
-					return NULL;
+					return nullptr;
 			}
 		}
 		if ( hidden ) {
 			tty_Show();
 		}
-		return NULL;
+		return nullptr;
 	} else {
 		// disabled on OSX. works fine from a terminal, but launching from
 		// Finder is causing trouble I'm pretty sure it could be re-enabled if
@@ -503,21 +503,21 @@ char *Posix_ConsoleInput() {
 		FD_SET( STDIN_FILENO, &fdset );
 		timeout.tv_sec = 0;
 		timeout.tv_usec = 0;
-		if ( select( 1, &fdset, NULL, NULL, &timeout ) == -1
+		if ( select( 1, &fdset, nullptr, nullptr, &timeout ) == -1
 			|| !FD_ISSET( 0, &fdset ) ) {
-			return NULL;
+			return nullptr;
 		}
 
 		len = read( 0, input_ret, sizeof( input_ret ) );
 		if ( len == 0 ) {
 			// EOF
-			return NULL;
+			return nullptr;
 		}
 
 		if ( len < 1 ) {
 			// something bad happened, cancel this line and print an error
 			Sys_Printf( "read failed: %s\n", strerror( errno ) );
-			return NULL;
+			return nullptr;
 		}
 
 		if ( len == sizeof( input_ret ) ) {
@@ -528,5 +528,5 @@ char *Posix_ConsoleInput() {
 		input_ret[len - 1] = '\0'; // rip off the \n and terminate
 		return input_ret;
 	}
-	return NULL;
+	return nullptr;
 }

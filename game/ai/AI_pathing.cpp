@@ -93,7 +93,7 @@ void pathNode_t::Init() {
 	obstacle = -1;
 	edgeNum = -1;
 	numNodes = 0;
-	parent = children[0] = children[1] = next = NULL;
+	parent = children[0] = children[1] = next = nullptr;
 }
 
 idBlockAlloc<pathNode_t, 128> pathNodeAllocator;
@@ -196,7 +196,7 @@ void GetPointOutsideObstacles( const obstacle_t *obstacles,
 			bestEdgeNum = i;
 		}
 		// if this is a wall always try to pop out at the first edge
-		if ( obstacles[bestObstacle].entity == NULL ) {
+		if ( obstacles[bestObstacle].entity == nullptr ) {
 			break;
 		}
 	}
@@ -513,7 +513,7 @@ int GetObstacles( const idPhysics *physics, const idAAS *aas,
 				obstacle.winding[0] += edgeDir;
 			}
 			obstacle.winding.GetBounds( obstacle.bounds );
-			obstacle.entity = NULL;
+			obstacle.entity = nullptr;
 
 			memcpy( lastVerts, verts, sizeof( lastVerts ) );
 			lastEdgeNormal = edgeNormal;
@@ -595,7 +595,7 @@ bool GetPathNodeDelta( pathNode_t *node, const obstacle_t *obstacles,
 	numPoints = obstacles[node->obstacle].winding.GetNumPoints();
 
 	// get delta along the current edge
-	while ( 1 ) {
+	while ( true ) {
 		edgeNum = ( node->edgeNum + node->dir ) % numPoints;
 		node->delta = obstacles[node->obstacle].winding[edgeNum] - node->pos;
 		if ( node->delta.LengthSqr() > 0.01f ) {
@@ -698,7 +698,7 @@ pathNode_t *BuildPathTree( const obstacle_t *obstacles, int numObstacles,
 		if ( GetFirstBlockingObstacle( obstacles, numObstacles, node->obstacle,
 				 node->pos, node->delta, blockingScale, blockingObstacle,
 				 blockingEdgeNum ) ) {
-			if ( path.firstObstacle == NULL ) {
+			if ( path.firstObstacle == nullptr ) {
 				path.firstObstacle = obstacles[blockingObstacle].entity;
 			}
 
@@ -808,7 +808,7 @@ void PrunePathTree( pathNode_t *root, const idVec2 &seekPos ) {
 			for ( i = 0; i < 2; i++ ) {
 				if ( bestNode->children[i] ) {
 					FreePathTree_r( bestNode->children[i] );
-					bestNode->children[i] = NULL;
+					bestNode->children[i] = nullptr;
 				}
 			}
 
@@ -989,7 +989,7 @@ bool FindOptimalPath( const pathNode_t *root, const obstacle_t *obstacles,
 	}
 
 	if ( !pathToGoalExists ) {
-		if ( root->children[0] != NULL ) {
+		if ( root->children[0] != nullptr ) {
 			seekPos.ToVec2() = root->children[0]->pos;
 		} else {
 			seekPos.ToVec2() = root->pos;
@@ -1033,11 +1033,11 @@ bool idAI::FindPathAroundObstacles( const idPhysics *physics, const idAAS *aas,
 	bool        pathToGoalExists;
 
 	path.seekPos = seekPos;
-	path.firstObstacle = NULL;
+	path.firstObstacle = nullptr;
 	path.startPosOutsideObstacles = startPos;
-	path.startPosObstacle = NULL;
+	path.startPosObstacle = nullptr;
 	path.seekPosOutsideObstacles = seekPos;
-	path.seekPosObstacle = NULL;
+	path.seekPosObstacle = nullptr;
 
 	if ( !aas ) {
 		return true;
@@ -1059,14 +1059,14 @@ bool idAI::FindPathAroundObstacles( const idPhysics *physics, const idAAS *aas,
 
 	// get a source position outside the obstacles
 	GetPointOutsideObstacles( obstacles, numObstacles,
-		path.startPosOutsideObstacles.ToVec2(), &insideObstacle, NULL );
+		path.startPosOutsideObstacles.ToVec2(), &insideObstacle, nullptr );
 	if ( insideObstacle != -1 ) {
 		path.startPosObstacle = obstacles[insideObstacle].entity;
 	}
 
 	// get a goal position outside the obstacles
 	GetPointOutsideObstacles( obstacles, numObstacles,
-		path.seekPosOutsideObstacles.ToVec2(), &insideObstacle, NULL );
+		path.seekPosOutsideObstacles.ToVec2(), &insideObstacle, nullptr );
 	if ( insideObstacle != -1 ) {
 		path.seekPosObstacle = obstacles[insideObstacle].entity;
 	}
@@ -1227,7 +1227,7 @@ bool PathTrace( const idEntity *ent, const idAAS *aas, const idVec3 &start,
 	}
 
 	if ( trace.fraction >= 1.0f ) {
-		trace.blockingEntity = NULL;
+		trace.blockingEntity = nullptr;
 	}
 
 	return false;
@@ -1270,7 +1270,7 @@ bool idAI::PredictPath( const idEntity *ent, const idAAS *aas,
 	path.endNormal.Zero();
 	path.endEvent = 0;
 	path.endTime = 0;
-	path.blockingEntity = NULL;
+	path.blockingEntity = nullptr;
 
 	curStart = start;
 	curVelocity = velocity;

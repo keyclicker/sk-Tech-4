@@ -44,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idAASFileManager {
 public:
-	virtual ~idAASFileManager() {}
+	virtual ~idAASFileManager() = default;
 
 	virtual idAASFile *LoadAAS(
 		const char *fileName, unsigned int mapFileCRC ) = 0;

@@ -45,10 +45,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idDeclTable : public idDecl {
 public:
-	virtual size_t Size() const;
-	virtual const char *DefaultDefinition() const;
-	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData();
+	size_t Size() const override;
+	const char *DefaultDefinition() const override;
+	bool Parse( const char *text, const int textLength ) override;
+	void FreeData() override;
 
 	float TableLookup( float index ) const;
 

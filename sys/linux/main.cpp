@@ -39,7 +39,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include <initializer_list>
 #include <pthread.h>
-#include <errno.h>
+#include <cerrno>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <sys/types.h>
@@ -71,7 +71,7 @@ THREAD_RETURN_TYPE Sys_AsyncThread( void * ) {
 	int ticked, to_ticked;
 	now = Sys_Milliseconds();
 	ticked = now >> 4;
-	while ( 1 ) {
+	while ( true ) {
 		// sleep
 		now = Sys_Milliseconds();
 		next = ( now & 0xFFFFFFF0 ) + 0x10;
@@ -95,7 +95,7 @@ THREAD_RETURN_TYPE Sys_AsyncThread( void * ) {
 		pthread_testcancel();
 	}
 
-	return (THREAD_RETURN_TYPE)0;
+	return ( THREAD_RETURN_TYPE ) nullptr;
 }
 
 /*
@@ -322,7 +322,7 @@ void Sys_DoStartProcess( const char *exeName, bool dofork ) {
 					_exit( 0 );
 				} else {
 					printf( "execl %s\n", exeName );
-					execl( exeName, exeName, NULL );
+					execl( exeName, exeName, nullptr );
 					printf( "execl failed: %s\n", strerror( errno ) );
 					_exit( -1 );
 				}
@@ -340,7 +340,7 @@ void Sys_DoStartProcess( const char *exeName, bool dofork ) {
 				sleep( 1 );
 		} else {
 			printf( "execl %s\n", exeName );
-			execl( exeName, exeName, NULL );
+			execl( exeName, exeName, nullptr );
 			printf( "execl failed: %s\n", strerror( errno ) );
 		}
 		// terminate

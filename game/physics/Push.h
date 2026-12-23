@@ -91,7 +91,6 @@ private:
 	} pushedGroup[MAX_GENTITIES];
 	int pushedGroupSize;
 
-private:
 	void SaveEntityPosition( idEntity *ent );
 	bool RotateEntityToAxial( idEntity *ent, idVec3 rotationPoint );
 	void ClipEntityRotation( trace_t &trace, const idEntity *ent,

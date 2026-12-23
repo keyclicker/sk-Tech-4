@@ -208,7 +208,6 @@ private:
 	// list with global defines added to every source loaded
 	static define_t *globaldefines;
 
-private:
 	void PushIndent( int type, int skip );
 	void PopIndent( int *type, int *skip );
 	void PushScript( idLexer *script );

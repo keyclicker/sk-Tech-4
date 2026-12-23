@@ -38,7 +38,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include <sys/types.h>
 #include <sys/stat.h>
-#include <errno.h>
+#include <cerrno>
 #include <dirent.h>
 #include <unistd.h>
 #include <sys/mman.h>
@@ -46,7 +46,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include <pwd.h>
 #include <pthread.h>
 #include <dlfcn.h>
-#include <signal.h>
+#include <csignal>
 #include <fcntl.h>
 
 #include "posix_public.h"
@@ -156,7 +156,7 @@ int Sys_Milliseconds() {
 	int            curtime;
 	struct timeval tp;
 
-	gettimeofday( &tp, NULL );
+	gettimeofday( &tp, nullptr );
 
 	if ( !sys_timeBase ) {
 		sys_timeBase = tp.tv_sec;
@@ -206,14 +206,14 @@ int Sys_ListFiles(
 
 	// search
 	// NOTE: case sensitivity of directory path can screw us up here
-	if ( ( fdir = opendir( directory ) ) == NULL ) {
+	if ( ( fdir = opendir( directory ) ) == nullptr ) {
 		if ( debug ) {
 			common->Printf( "Sys_ListFiles: opendir %s failed\n", directory );
 		}
 		return -1;
 	}
 
-	while ( ( d = readdir( fdir ) ) != NULL ) {
+	while ( ( d = readdir( fdir ) ) != nullptr ) {
 		idStr::snPrintf(
 			search, sizeof( search ), "%s/%s", directory, d->d_name );
 		if ( stat( search, &st ) == -1 )
@@ -315,7 +315,7 @@ Sys_DLL_GetProcAddress
 void *Sys_DLL_GetProcAddress( uintptr_t handle, const char *sym ) {
 	const char *error;
 	void       *ret = dlsym( (void *)handle, sym );
-	if ( ( error = dlerror() ) != NULL ) {
+	if ( ( error = dlerror() ) != nullptr ) {
 		Sys_Printf( "dlsym '%s' failed: %s\n", sym, error );
 	}
 	return ret;

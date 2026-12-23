@@ -131,7 +131,7 @@ bool idPush::RotateEntityToAxial( idEntity *ent, idVec3 rotationPoint ) {
 			return true;
 		}
 		//
-		ent->GetPhysics()->ClipRotation( trace, rotation, NULL );
+		ent->GetPhysics()->ClipRotation( trace, rotation, nullptr );
 		// if the full rotation is possible
 		if ( trace.fraction >= 1.0f ) {
 			// set bbox in final axial position
@@ -224,7 +224,7 @@ int idPush::TryRotatePushEntity( trace_t &results, idEntity *check,
 			 clipModel->GetEntity()->entityNumber, clipModel->GetId() ) ) {
 		// rotate the entity colliding with all other entities except the pusher
 		// itself
-		ClipEntityRotation( trace, check, NULL, clipModel, rotation );
+		ClipEntityRotation( trace, check, nullptr, clipModel, rotation );
 		// if there is a collision
 		if ( trace.fraction < 1.0f ) {
 			// angle along which the entity is pushed
@@ -233,7 +233,8 @@ int idPush::TryRotatePushEntity( trace_t &results, idEntity *check,
 			// rotating the entity in reverse only colliding with pusher
 			newRotation.Set( rotation.GetOrigin(), rotation.GetVec(),
 				-( rotation.GetAngle() - checkAngle ) );
-			ClipEntityRotation( results, check, clipModel, NULL, newRotation );
+			ClipEntityRotation(
+				results, check, clipModel, nullptr, newRotation );
 			// if there is a collision
 			if ( results.fraction < 1.0f ) {
 				// FIXME: try to push the blocking entity as well or try to
@@ -257,7 +258,7 @@ int idPush::TryRotatePushEntity( trace_t &results, idEntity *check,
 		newRotation = rotation;
 		newRotation.Scale( -1 );
 		//
-		ClipEntityRotation( results, check, clipModel, NULL, newRotation );
+		ClipEntityRotation( results, check, clipModel, nullptr, newRotation );
 		// if no collision with the pusher then the entity is not pushed by the
 		// pusher
 		if ( results.fraction >= 1.0f ) {
@@ -270,7 +271,7 @@ int idPush::TryRotatePushEntity( trace_t &results, idEntity *check,
 		// rotate the entity colliding with all other entities except the pusher
 		// itself
 		newRotation.Set( rotation.GetOrigin(), rotation.GetVec(), checkAngle );
-		ClipEntityRotation( trace, check, NULL, clipModel, newRotation );
+		ClipEntityRotation( trace, check, nullptr, clipModel, newRotation );
 		// if there is a collision
 		if ( trace.fraction < 1.0f ) {
 			// FIXME: try to push the blocking entity as well or try to slide
@@ -356,7 +357,7 @@ int idPush::TryTranslatePushEntity( trace_t &results, idEntity *check,
 			 clipModel->GetEntity()->entityNumber, clipModel->GetId() ) ) {
 		// move the entity colliding with all other entities except the pusher
 		// itself
-		ClipEntityTranslation( trace, check, NULL, clipModel, move );
+		ClipEntityTranslation( trace, check, nullptr, clipModel, move );
 		// if there is a collision
 		if ( trace.fraction < 1.0f ) {
 			// vector along which the entity is pushed
@@ -364,7 +365,7 @@ int idPush::TryTranslatePushEntity( trace_t &results, idEntity *check,
 			// test if the entity can stay at it's partly pushed position by
 			// moving the entity in reverse only colliding with pusher
 			ClipEntityTranslation(
-				results, check, clipModel, NULL, -( move - checkMove ) );
+				results, check, clipModel, nullptr, -( move - checkMove ) );
 			// if there is a collision
 			if ( results.fraction < 1.0f ) {
 				// FIXME: try to push the blocking entity as well or try to
@@ -383,7 +384,7 @@ int idPush::TryTranslatePushEntity( trace_t &results, idEntity *check,
 		}
 	} else {
 		// move entity in reverse only colliding with pusher
-		ClipEntityTranslation( results, check, clipModel, NULL, -move );
+		ClipEntityTranslation( results, check, clipModel, nullptr, -move );
 		// if no collision with the pusher then the entity is not pushed by the
 		// pusher
 		if ( results.fraction >= 1.0f ) {
@@ -393,7 +394,7 @@ int idPush::TryTranslatePushEntity( trace_t &results, idEntity *check,
 		checkMove = move * ( 1.0f - results.fraction );
 		// move the entity colliding with all other entities except the pusher
 		// itself
-		ClipEntityTranslation( trace, check, NULL, clipModel, checkMove );
+		ClipEntityTranslation( trace, check, nullptr, clipModel, checkMove );
 		// if there is a collisions
 		if ( trace.fraction < 1.0f ) {
 			results.c.normal = -results.c.normal;
@@ -566,7 +567,8 @@ float idPush::ClipTranslationalPush( trace_t &results, idEntity *pusher,
 
 		gameLocal.clip.Translation( results, clipModel->GetOrigin(),
 			clipModel->GetOrigin() + translation, clipModel,
-			clipModel->GetAxis(), pusher->GetPhysics()->GetClipMask(), NULL );
+			clipModel->GetAxis(), pusher->GetPhysics()->GetClipMask(),
+			nullptr );
 
 		// enable to be pushed entities for collision detection
 		for ( i = 0; i < listedEntities; i++ ) {
@@ -751,7 +753,7 @@ float idPush::ClipRotationalPush( trace_t &results, idEntity *pusher,
 
 		gameLocal.clip.Rotation( results, clipModel->GetOrigin(), rotation,
 			clipModel, clipModel->GetAxis(),
-			pusher->GetPhysics()->GetClipMask(), NULL );
+			pusher->GetPhysics()->GetClipMask(), nullptr );
 
 		// enable to be pushed entities for collision detection
 		for ( i = 0; i < listedEntities; i++ ) {

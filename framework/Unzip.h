@@ -36,7 +36,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include <miniz.h>
 
-typedef void *unzFile;
+using unzFile = void *;
 
 /* tm_unz contain date/time info */
 struct tm_unz {

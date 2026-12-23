@@ -223,11 +223,11 @@ static void LoadBMP( const char *name, byte **pic, int *width, int *height,
 	byte       *bmpRGBA;
 
 	if ( !pic ) {
-		fileSystem->ReadFile( name, NULL, timestamp );
+		fileSystem->ReadFile( name, nullptr, timestamp );
 		return; // just getting timestamp
 	}
 
-	*pic = NULL;
+	*pic = nullptr;
 
 	//
 	// load the file
@@ -374,12 +374,12 @@ static void LoadPCX( const char *filename, byte **pic, byte **palette,
 	int    xmax, ymax;
 
 	if ( !pic ) {
-		fileSystem->ReadFile( filename, NULL, timestamp );
+		fileSystem->ReadFile( filename, nullptr, timestamp );
 		return; // just getting timestamp
 	}
 
-	*pic = NULL;
-	*palette = NULL;
+	*pic = nullptr;
+	*palette = nullptr;
 
 	//
 	// load the file
@@ -440,7 +440,7 @@ static void LoadPCX( const char *filename, byte **pic, byte **palette,
 	if ( raw - (byte *)pcx > len ) {
 		common->Printf( "PCX file %s was malformed", filename );
 		R_StaticFree( *pic );
-		*pic = NULL;
+		*pic = nullptr;
 	}
 
 	fileSystem->FreeFile( pcx );
@@ -459,12 +459,12 @@ static void LoadPCX32( const char *filename, byte **pic, int *width,
 	byte *pic32;
 
 	if ( !pic ) {
-		fileSystem->ReadFile( filename, NULL, timestamp );
+		fileSystem->ReadFile( filename, nullptr, timestamp );
 		return; // just getting timestamp
 	}
 	LoadPCX( filename, &pic8, &palette, width, height, timestamp );
 	if ( !pic8 ) {
-		*pic = NULL;
+		*pic = nullptr;
 		return;
 	}
 
@@ -507,11 +507,11 @@ static void LoadTGA( const char *name, byte **pic, int *width, int *height,
 	byte       *targa_rgba;
 
 	if ( !pic ) {
-		fileSystem->ReadFile( name, NULL, timestamp );
+		fileSystem->ReadFile( name, nullptr, timestamp );
 		return; // just getting timestamp
 	}
 
-	*pic = NULL;
+	*pic = nullptr;
 
 	//
 	// load the file
@@ -749,7 +749,7 @@ static void LoadJPG( const char *filename, unsigned char **pic, int *width,
 	int   len;
 
 	if ( pic ) {
-		*pic = NULL; // until proven otherwise
+		*pic = nullptr; // until proven otherwise
 	}
 
 	idFile *f = fileSystem->OpenFileRead( filename );
@@ -820,7 +820,7 @@ void R_LoadImage( const char *cname, byte **pic, int *width, int *height,
 	idStr name = cname;
 
 	if ( pic ) {
-		*pic = NULL;
+		*pic = nullptr;
 	}
 	if ( timestamp ) {
 		*timestamp = FILE_NOT_FOUND_TIMESTAMP;
@@ -844,7 +844,7 @@ void R_LoadImage( const char *cname, byte **pic, int *width, int *height,
 
 	if ( ext == "tga" ) {
 		LoadTGA( name.c_str(), pic, width, height, timestamp ); // try tga first
-		if ( ( pic && *pic == 0 )
+		if ( ( pic && *pic == nullptr )
 			|| ( timestamp && *timestamp == FILE_NOT_FOUND_TIMESTAMP ) ) {
 			name.StripFileExtension();
 			name.DefaultFileExtension( ".jpg" );
@@ -861,7 +861,7 @@ void R_LoadImage( const char *cname, byte **pic, int *width, int *height,
 	if ( ( width && *width < 1 ) || ( height && *height < 1 ) ) {
 		if ( pic && *pic ) {
 			R_StaticFree( *pic );
-			*pic = 0;
+			*pic = nullptr;
 		}
 	}
 
@@ -882,10 +882,11 @@ void R_LoadImage( const char *cname, byte **pic, int *width, int *height,
 			;
 
 		if ( scaled_width != w || scaled_height != h ) {
-			if ( globalImages->image_roundDown.GetBool() && scaled_width > w ) {
+			if ( idImageManager::image_roundDown.GetBool()
+				&& scaled_width > w ) {
 				scaled_width >>= 1;
 			}
-			if ( globalImages->image_roundDown.GetBool()
+			if ( idImageManager::image_roundDown.GetBool()
 				&& scaled_height > h ) {
 				scaled_height >>= 1;
 			}
@@ -951,7 +952,7 @@ bool R_LoadCubeImages( const char *imgName, cubeFiles_t extensions,
 		ID_TIME_T thisTime;
 		if ( !pics ) {
 			// just checking timestamps
-			R_LoadImageProgram( fullName, NULL, &width, &height, &thisTime );
+			R_LoadImageProgram( fullName, nullptr, &width, &height, &thisTime );
 		} else {
 			R_LoadImageProgram(
 				fullName, &pics[i], &width, &height, &thisTime );

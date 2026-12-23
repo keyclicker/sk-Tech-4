@@ -49,7 +49,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 class idBitMsg {
 public:
 	idBitMsg();
-	~idBitMsg() {}
+	~idBitMsg() = default;
 
 	void Init( byte *data, int length );
 	void Init( const byte *data, int length );
@@ -161,7 +161,6 @@ private:
 	// set to true if the buffer size failed (with allowOverflow set)
 	bool overflowed;
 
-private:
 	bool CheckOverflow( int numBits );
 	byte *GetByteSpace( int length );
 	void WriteDelta( int oldValue, int newValue, int numBits );
@@ -175,7 +174,7 @@ ID_INLINE void idBitMsg::Init( byte *data, int length ) {
 }
 
 ID_INLINE void idBitMsg::Init( const byte *data, int length ) {
-	writeData = NULL;
+	writeData = nullptr;
 	readData = data;
 	maxSize = length;
 }
@@ -460,7 +459,7 @@ ID_INLINE float idBitMsg::ReadDeltaFloat(
 class idBitMsgDelta {
 public:
 	idBitMsgDelta();
-	~idBitMsgDelta() {}
+	~idBitMsgDelta() = default;
 
 	void Init( const idBitMsg *base, idBitMsg *newBase, idBitMsg *delta );
 	void Init( const idBitMsg *base, idBitMsg *newBase, const idBitMsg *delta );
@@ -525,16 +524,15 @@ private:
 	const idBitMsg *readDelta;  // delta from base to new base for reading
 	mutable bool    changed; // true if the new base is different from the base
 
-private:
 	void WriteDelta( int oldValue, int newValue, int numBits );
 	int ReadDelta( int oldValue, int numBits ) const;
 };
 
 ID_INLINE idBitMsgDelta::idBitMsgDelta() {
-	base = NULL;
-	newBase = NULL;
-	writeDelta = NULL;
-	readDelta = NULL;
+	base = nullptr;
+	newBase = nullptr;
+	writeDelta = nullptr;
+	readDelta = nullptr;
 	changed = false;
 }
 
@@ -551,7 +549,7 @@ ID_INLINE void idBitMsgDelta::Init(
 	const idBitMsg *base, idBitMsg *newBase, const idBitMsg *delta ) {
 	this->base = base;
 	this->newBase = newBase;
-	this->writeDelta = NULL;
+	this->writeDelta = nullptr;
 	this->readDelta = delta;
 	this->changed = false;
 }

@@ -75,7 +75,7 @@ bool idDeclPDA::Parse( const char *text, const int textLength ) {
 	src.SkipUntilString( "{" );
 
 	// scan through, identifying each individual parameter
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -189,10 +189,10 @@ idDeclPDA::AddVideo
 =================
 */
 void idDeclPDA::AddVideo( const char *name, bool unique ) const {
-	if ( unique && ( videos.Find( name ) != NULL ) ) {
+	if ( unique && ( videos.Find( name ) != nullptr ) ) {
 		return;
 	}
-	if ( declManager->FindType( DECL_VIDEO, name, false ) == NULL ) {
+	if ( declManager->FindType( DECL_VIDEO, name, false ) == nullptr ) {
 		common->Printf( "Video %s not found\n", name );
 		return;
 	}
@@ -205,10 +205,10 @@ idDeclPDA::AddAudio
 =================
 */
 void idDeclPDA::AddAudio( const char *name, bool unique ) const {
-	if ( unique && ( audios.Find( name ) != NULL ) ) {
+	if ( unique && ( audios.Find( name ) != nullptr ) ) {
 		return;
 	}
-	if ( declManager->FindType( DECL_AUDIO, name, false ) == NULL ) {
+	if ( declManager->FindType( DECL_AUDIO, name, false ) == nullptr ) {
 		common->Printf( "Audio log %s not found\n", name );
 		return;
 	}
@@ -221,10 +221,10 @@ idDeclPDA::AddEmail
 =================
 */
 void idDeclPDA::AddEmail( const char *name, bool unique ) const {
-	if ( unique && ( emails.Find( name ) != NULL ) ) {
+	if ( unique && ( emails.Find( name ) != nullptr ) ) {
 		return;
 	}
-	if ( declManager->FindType( DECL_EMAIL, name, false ) == NULL ) {
+	if ( declManager->FindType( DECL_EMAIL, name, false ) == nullptr ) {
 		common->Printf( "Email %s not found\n", name );
 		return;
 	}
@@ -297,7 +297,7 @@ const idDeclVideo *idDeclPDA::GetVideoByIndex( int index ) const {
 		return static_cast<const idDeclVideo *>(
 			declManager->FindType( DECL_VIDEO, videos[index], false ) );
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -310,7 +310,7 @@ const idDeclAudio *idDeclPDA::GetAudioByIndex( int index ) const {
 		return static_cast<const idDeclAudio *>(
 			declManager->FindType( DECL_AUDIO, audios[index], false ) );
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -323,7 +323,7 @@ const idDeclEmail *idDeclPDA::GetEmailByIndex( int index ) const {
 		return static_cast<const idDeclEmail *>(
 			declManager->FindType( DECL_EMAIL, emails[index], false ) );
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -370,7 +370,7 @@ bool idDeclEmail::Parse( const char *_text, const int textLength ) {
 
 	text = "";
 	// scan through, identifying each individual parameter
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -499,7 +499,7 @@ bool idDeclVideo::Parse( const char *text, const int textLength ) {
 	src.SkipUntilString( "{" );
 
 	// scan through, identifying each individual parameter
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -614,7 +614,7 @@ bool idDeclAudio::Parse( const char *text, const int textLength ) {
 	src.SkipUntilString( "{" );
 
 	// scan through, identifying each individual parameter
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}

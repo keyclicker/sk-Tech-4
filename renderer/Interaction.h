@@ -112,7 +112,6 @@ public:
 	idInteraction *entityNext; // for entityDef chains
 	idInteraction *entityPrev;
 
-public:
 	idInteraction();
 
 	// because these are generated and freed each game tic for active elements
@@ -162,7 +161,6 @@ private:
 
 	int dynamicModelFrameCount; // so we can tell if a callback model animated
 
-private:
 	// actually create the interaction
 	void CreateInteraction( const idRenderModel *model );
 

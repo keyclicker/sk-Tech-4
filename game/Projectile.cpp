@@ -48,10 +48,10 @@ static const int   BFG_DAMAGE_FREQUENCY = 333;
 static const float BOUNCE_SOUND_MIN_VELOCITY = 200.0f;
 static const float BOUNCE_SOUND_MAX_VELOCITY = 400.0f;
 
-const idEventDef EV_Explode( "<explode>", NULL );
-const idEventDef EV_Fizzle( "<fizzle>", NULL );
+const idEventDef EV_Explode( "<explode>", nullptr );
+const idEventDef EV_Fizzle( "<fizzle>", nullptr );
 const idEventDef EV_RadiusDamage( "<radiusdmg>", "e" );
-const idEventDef EV_GetProjectileState( "getProjectileState", NULL, 'd' );
+const idEventDef EV_GetProjectileState( "getProjectileState", nullptr, 'd' );
 
 #ifdef _D3XP
 const idEventDef EV_CreateProjectile( "projectileCreateProjectile", "evv" );
@@ -78,11 +78,11 @@ idProjectile::idProjectile
 ================
 */
 idProjectile::idProjectile() {
-	owner = NULL;
+	owner = nullptr;
 	lightDefHandle = -1;
 	thrust = 0.0f;
 	thrust_end = 0;
-	smokeFly = NULL;
+	smokeFly = nullptr;
 	smokeFlyTime = 0;
 	state = SPAWNED;
 	lightOffset = vec3_zero;
@@ -191,7 +191,7 @@ void idProjectile::Restore( idRestoreGame *savefile ) {
 	savefile->ReadStaticObject( thruster );
 	thruster.SetPhysics( &physicsObj );
 
-	if ( smokeFly != NULL ) {
+	if ( smokeFly != nullptr ) {
 		idVec3 dir;
 		dir = physicsObj.GetLinearVelocity();
 		dir.NormalizeFast();
@@ -459,9 +459,9 @@ void idProjectile::Launch( const idVec3 &start, const idVec3 &dir,
 	}
 
 	if ( projectileFlags.isTracer ) {
-		StartSound( "snd_tracer", SND_CHANNEL_BODY, 0, false, NULL );
+		StartSound( "snd_tracer", SND_CHANNEL_BODY, 0, false, nullptr );
 	} else {
-		StartSound( "snd_fly", SND_CHANNEL_BODY, 0, false, NULL );
+		StartSound( "snd_fly", SND_CHANNEL_BODY, 0, false, nullptr );
 	}
 
 	smokeFlyTime = 0;
@@ -508,7 +508,7 @@ void idProjectile::Think() {
 	Present();
 
 	// add the particles
-	if ( smokeFly != NULL && smokeFlyTime && !IsHidden() ) {
+	if ( smokeFly != nullptr && smokeFlyTime && !IsHidden() ) {
 		idVec3 dir = -GetPhysics()->GetLinearVelocity();
 		dir.Normalize();
 #ifdef _D3XP
@@ -567,14 +567,14 @@ bool idProjectile::Collide( const trace_t &collision, const idVec3 &velocity ) {
 	if ( gameLocal.isClient ) {
 		if ( ClientPredictionCollide( this, spawnArgs, collision, velocity,
 				 !spawnArgs.GetBool( "net_instanthit" ) ) ) {
-			Explode( collision, NULL );
+			Explode( collision, nullptr );
 			return true;
 		}
 		return false;
 	}
 
 	// remove projectile when a 'noimpact' surface is hit
-	if ( ( collision.c.material != NULL )
+	if ( ( collision.c.material != nullptr )
 		&& ( collision.c.material->GetSurfaceFlags() & SURF_NOIMPACT ) ) {
 		PostEventMS( &EV_Remove, 0 );
 		common->DPrintf( "Projectile collision no impact\n" );
@@ -623,7 +623,7 @@ bool idProjectile::Collide( const trace_t &collision, const idVec3 &velocity ) {
 	} else {
 		if ( !projectileFlags.detonate_on_world ) {
 			if ( !StartSound(
-					 "snd_ricochet", SND_CHANNEL_ITEM, 0, true, NULL ) ) {
+					 "snd_ricochet", SND_CHANNEL_ITEM, 0, true, nullptr ) ) {
 				float len = velocity.Length();
 				if ( len > BOUNCE_SOUND_MIN_VELOCITY ) {
 					SetSoundVolume( len > BOUNCE_SOUND_MAX_VELOCITY
@@ -632,7 +632,8 @@ bool idProjectile::Collide( const trace_t &collision, const idVec3 &velocity ) {
 								* ( 1.0f
 									/ idMath::Sqrt( BOUNCE_SOUND_MAX_VELOCITY
 										- BOUNCE_SOUND_MIN_VELOCITY ) ) );
-					StartSound( "snd_bounce", SND_CHANNEL_ANY, 0, true, NULL );
+					StartSound(
+						"snd_bounce", SND_CHANNEL_ANY, 0, true, nullptr );
 				}
 			}
 			return false;
@@ -647,7 +648,7 @@ bool idProjectile::Collide( const trace_t &collision, const idVec3 &velocity ) {
 
 	damageDefName = spawnArgs.GetString( "def_damage" );
 
-	ignore = NULL;
+	ignore = nullptr;
 
 	// if the hit entity takes damage
 	if ( ent->fl.takedamage ) {
@@ -701,14 +702,14 @@ void idProjectile::DefaultDamageEffect( idEntity *soundEnt,
 	const char *decal, *sound, *typeName;
 	surfTypes_t materialType;
 
-	if ( collision.c.material != NULL ) {
+	if ( collision.c.material != nullptr ) {
 		materialType = collision.c.material->GetSurfaceType();
 	} else {
 		materialType = SURFTYPE_METAL;
 	}
 
 	// get material type name
-	typeName = gameLocal.sufaceTypeNames[materialType];
+	typeName = idGameLocal::sufaceTypeNames[materialType];
 
 	// play impact sound
 	sound = projectileDef.GetString( va( "snd_%s", typeName ) );
@@ -719,8 +720,8 @@ void idProjectile::DefaultDamageEffect( idEntity *soundEnt,
 		sound = projectileDef.GetString( "snd_impact" );
 	}
 	if ( *sound != '\0' ) {
-		soundEnt->StartSoundShader(
-			declManager->FindSound( sound ), SND_CHANNEL_BODY, 0, false, NULL );
+		soundEnt->StartSoundShader( declManager->FindSound( sound ),
+			SND_CHANNEL_BODY, 0, false, nullptr );
 	}
 
 	// project decal
@@ -760,7 +761,7 @@ void idProjectile::AddDefaultDamageEffect(
 		msg.WriteFloat( collision.c.point[1] );
 		msg.WriteFloat( collision.c.point[2] );
 		msg.WriteDir( collision.c.normal, 24 );
-		msg.WriteLong( ( collision.c.material != NULL )
+		msg.WriteLong( ( collision.c.material != nullptr )
 				? gameLocal.ServerRemapDecl(
 					  -1, DECL_MATERIAL, collision.c.material->Index() )
 				: -1 );
@@ -786,7 +787,7 @@ void idProjectile::Killed( idEntity *inflictor, idEntity *attacker, int damage,
 		collision.endpos = GetPhysics()->GetOrigin();
 		collision.c.point = GetPhysics()->GetOrigin();
 		collision.c.normal.Set( 0, 0, 1 );
-		Explode( collision, NULL );
+		Explode( collision, nullptr );
 		physicsObj.ClearContacts();
 		physicsObj.PutToRest();
 	} else {
@@ -805,7 +806,7 @@ void idProjectile::Fizzle() {
 	}
 
 	StopSound( SND_CHANNEL_BODY, false );
-	StartSound( "snd_fizzle", SND_CHANNEL_BODY, 0, false, NULL );
+	StartSound( "snd_fizzle", SND_CHANNEL_BODY, 0, false, nullptr );
 
 	// fizzle FX
 	const char *psystem = spawnArgs.GetString( "smoke_fuse" );
@@ -885,7 +886,7 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 		case 4: sndExplode = "snd_explode4"; break;
 		default: sndExplode = "snd_explode"; break;
 	}
-	StartSound( sndExplode, SND_CHANNEL_BODY, 0, true, NULL );
+	StartSound( sndExplode, SND_CHANNEL_BODY, 0, true, nullptr );
 
 	// we need to work out how long the effects last and then remove them at
 	// that time for example, bullets have no real effects
@@ -905,14 +906,14 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 	removeTime = spawnArgs.GetInt( "remove_time", "1500" );
 
 	// change the model, usually to a PRT
-	fxname = NULL;
+	fxname = nullptr;
 	if ( g_testParticle.GetInteger() == TEST_PARTICLE_IMPACT ) {
 		fxname = g_testParticleName.GetString();
 	} else {
 		fxname = spawnArgs.GetString( "model_detonate" );
 	}
 
-	int surfaceType = collision.c.material != NULL
+	int surfaceType = collision.c.material != nullptr
 		? collision.c.material->GetSurfaceType()
 		: SURFTYPE_METAL;
 	if ( !( fxname && *fxname ) ) {
@@ -931,7 +932,7 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 	// If the explosion is in liquid, spawn a particle splash
 	idVec3 testOrg = GetPhysics()->GetOrigin();
 	int    testC = gameLocal.clip.Contents(
-        testOrg, NULL, mat3_identity, CONTENTS_WATER, this );
+        testOrg, nullptr, mat3_identity, CONTENTS_WATER, this );
 	if ( testC & CONTENTS_WATER ) {
 		idFuncEmitter *splashEnt;
 		idDict         splashArgs;
@@ -948,7 +949,7 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 		// HACK - if this is a chaingun bullet, don't do the normal effect
 		if ( !idStr::Cmp( spawnArgs.GetString( "def_damage" ),
 				 "damage_bullet_chaingun" ) ) {
-			fxname = NULL;
+			fxname = nullptr;
 		}
 	}
 #endif
@@ -1142,7 +1143,7 @@ void idProjectile::Event_Explode() {
 	collision.c.point = GetPhysics()->GetOrigin();
 	collision.c.normal.Set( 0, 0, 1 );
 	AddDefaultDamageEffect( collision, collision.c.normal );
-	Explode( collision, NULL );
+	Explode( collision, nullptr );
 }
 
 /*
@@ -1179,7 +1180,7 @@ void idProjectile::Event_Touch( idEntity *other, trace_t *trace ) {
 		collision.c.point = GetPhysics()->GetOrigin();
 		collision.c.normal.Set( 0, 0, 1 );
 		AddDefaultDamageEffect( collision, collision.c.normal );
-		Explode( collision, NULL );
+		Explode( collision, nullptr );
 	}
 }
 
@@ -1271,7 +1272,7 @@ bool idProjectile::ClientPredictionCollide( idEntity *soundEnt,
 
 	// get the entity the projectile collided with
 	ent = gameLocal.entities[collision.c.entityNum];
-	if ( ent == NULL ) {
+	if ( ent == nullptr ) {
 		return false;
 	}
 
@@ -1385,7 +1386,7 @@ void idProjectile::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 					collision.endpos = GetPhysics()->GetOrigin();
 					collision.c.point = GetPhysics()->GetOrigin();
 					collision.c.normal.Set( 0, 0, 1 );
-					Explode( collision, NULL );
+					Explode( collision, nullptr );
 				}
 				break;
 			}
@@ -1458,7 +1459,7 @@ bool idProjectile::ClientReceiveEvent(
 			collision.c.material = ( index != -1 )
 				? static_cast<const idMaterial *>(
 					  declManager->DeclByIndex( DECL_MATERIAL, index ) )
-				: NULL;
+				: nullptr;
 			velocity[0] = msg.ReadFloat( 5, 10 );
 			velocity[1] = msg.ReadFloat( 5, 10 );
 			velocity[2] = msg.ReadFloat( 5, 10 );
@@ -1496,7 +1497,7 @@ idGuidedProjectile::idGuidedProjectile
 ================
 */
 idGuidedProjectile::idGuidedProjectile() {
-	enemy = NULL;
+	enemy = nullptr;
 	speed = 0.0f;
 	turn_max = 0.0f;
 	clamp_dist = 0.0f;
@@ -1515,7 +1516,7 @@ idGuidedProjectile::idGuidedProjectile() {
 idGuidedProjectile::~idGuidedProjectile
 =================
 */
-idGuidedProjectile::~idGuidedProjectile() {}
+idGuidedProjectile::~idGuidedProjectile() = default;
 
 /*
 ================
@@ -1683,7 +1684,7 @@ void idGuidedProjectile::Launch( const idVec3 &start, const idVec3 &dir,
 				enemy = gameLocal.GetTraceEntity( tr );
 			}
 			// ignore actors on the player's team
-			if ( enemy.GetEntity() == NULL
+			if ( enemy.GetEntity() == nullptr
 				|| !enemy.GetEntity()->IsType( idActor::Type )
 				|| ( static_cast<idActor *>( enemy.GetEntity() )->team
 					== player->team ) ) {
@@ -1737,7 +1738,7 @@ void idSoulCubeMissile::Spawn() {
 	killPhase = false;
 	returnPhase = false;
 	smokeKillTime = 0;
-	smokeKill = NULL;
+	smokeKill = nullptr;
 }
 
 /*
@@ -1745,7 +1746,7 @@ void idSoulCubeMissile::Spawn() {
 idSoulCubeMissile::~idSoulCubeMissile
 =================
 */
-idSoulCubeMissile::~idSoulCubeMissile() {}
+idSoulCubeMissile::~idSoulCubeMissile() = default;
 
 /*
 ================
@@ -1817,7 +1818,7 @@ void idSoulCubeMissile::KillTarget( const idVec3 &dir ) {
 		act->Damage( this, owner.GetEntity(), dir,
 			spawnArgs.GetString( "def_damage" ), 1.0f, INVALID_JOINT );
 		act->GetAFPhysics()->SetTimeScale( 0.25 );
-		StartSound( "snd_explode", SND_CHANNEL_BODY, 0, false, NULL );
+		StartSound( "snd_explode", SND_CHANNEL_BODY, 0, false, nullptr );
 	}
 }
 
@@ -1854,14 +1855,15 @@ void idSoulCubeMissile::Think() {
 		if ( ( seekPos - physicsObj.GetOrigin() ).Length() < 32.0f ) {
 			if ( returnPhase ) {
 				StopSound( SND_CHANNEL_ANY, false );
-				StartSound( "snd_return", SND_CHANNEL_BODY2, 0, false, NULL );
+				StartSound(
+					"snd_return", SND_CHANNEL_BODY2, 0, false, nullptr );
 				Hide();
 				PostEventSec( &EV_Remove, 2.0f );
 
 				ownerEnt = owner.GetEntity();
 				if ( ownerEnt && ownerEnt->IsType( idPlayer::Type ) ) {
 					static_cast<idPlayer *>( ownerEnt )
-						->SetSoulCubeProjectile( NULL );
+						->SetSoulCubeProjectile( nullptr );
 				}
 
 				state = FIZZLED;
@@ -1921,7 +1923,7 @@ void idSoulCubeMissile::Launch( const idVec3 &start, const idVec3 &dir,
 	newStart += offs;
 	idGuidedProjectile::Launch(
 		newStart, dir, pushVelocity, timeSinceFire, launchPower, dmgPower );
-	if ( enemy.GetEntity() == NULL
+	if ( enemy.GetEntity() == nullptr
 		|| !enemy.GetEntity()->IsType( idActor::Type ) ) {
 		destOrg = start + dir * 256.0f;
 	} else {
@@ -1952,7 +1954,7 @@ idBFGProjectile
 
 ==============================================================================
 */
-const idEventDef EV_RemoveBeams( "<removeBeams>", NULL );
+const idEventDef EV_RemoveBeams( "<removeBeams>", nullptr );
 
 CLASS_DECLARATION( idProjectile, idBFGProjectile )
 	EVENT( EV_RemoveBeams, idBFGProjectile::Event_RemoveBeams )
@@ -2004,7 +2006,7 @@ void idBFGProjectile::Spawn() {
 		secondModel.noShadow = true;
 	}
 	nextDamageTime = 0;
-	damageFreq = NULL;
+	damageFreq = nullptr;
 }
 
 /*
@@ -2087,13 +2089,13 @@ void idBFGProjectile::Think() {
 	if ( state == LAUNCHED ) {
 		// update beam targets
 		for ( int i = 0; i < beamTargets.Num(); i++ ) {
-			if ( beamTargets[i].target.GetEntity() == NULL ) {
+			if ( beamTargets[i].target.GetEntity() == nullptr ) {
 				continue;
 			}
 			idPlayer *player =
 				( beamTargets[i].target.GetEntity()->IsType( idPlayer::Type ) )
 				? static_cast<idPlayer *>( beamTargets[i].target.GetEntity() )
-				: NULL;
+				: nullptr;
 #ifdef _D3XP
 			// Major hack for end boss.  :(
 			idAnimatedEntity *beamEnt;
@@ -2287,9 +2289,9 @@ void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir,
 		bt.renderEntity.shaderParms[SHADERPARM_DIVERSITY] =
 			gameLocal.random.CRandomFloat() * 0.75;
 		bt.renderEntity.hModel = renderModelManager->FindModel( "_beam" );
-		bt.renderEntity.callback = NULL;
+		bt.renderEntity.callback = nullptr;
 		bt.renderEntity.numJoints = 0;
-		bt.renderEntity.joints = NULL;
+		bt.renderEntity.joints = nullptr;
 		bt.renderEntity.bounds.Clear();
 		bt.renderEntity.customSkin = declManager->FindSkin( skin );
 		bt.target = ent;
@@ -2329,9 +2331,9 @@ void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir,
 			bt.renderEntity.shaderParms[SHADERPARM_DIVERSITY] =
 				gameLocal.random.CRandomFloat() * 0.75;
 			bt.renderEntity.hModel = renderModelManager->FindModel( "_beam" );
-			bt.renderEntity.callback = NULL;
+			bt.renderEntity.callback = nullptr;
 			bt.renderEntity.numJoints = 0;
-			bt.renderEntity.joints = NULL;
+			bt.renderEntity.joints = nullptr;
 			bt.renderEntity.bounds.Clear();
 			bt.renderEntity.customSkin = declManager->FindSkin( skin );
 			bt.target = maledict;
@@ -2345,7 +2347,7 @@ void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir,
 #endif
 
 	if ( numListedEntities ) {
-		StartSound( "snd_beam", SND_CHANNEL_BODY2, 0, false, NULL );
+		StartSound( "snd_beam", SND_CHANNEL_BODY2, 0, false, nullptr );
 	}
 	damageFreq = spawnArgs.GetString( "def_damageFreq" );
 	nextDamageTime = gameLocal.time + BFG_DAMAGE_FREQUENCY;
@@ -2381,15 +2383,15 @@ void idBFGProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 	if ( ownerEnt && ownerEnt->IsType( idPlayer::Type ) ) {
 		player = static_cast<idPlayer *>( ownerEnt );
 	} else {
-		player = NULL;
+		player = nullptr;
 	}
 
 	beamWidth = spawnArgs.GetFloat( "beam_WidthExplode" );
 	damage = spawnArgs.GetString( "def_damage" );
 
 	for ( i = 0; i < beamTargets.Num(); i++ ) {
-		if ( ( beamTargets[i].target.GetEntity() == NULL )
-			|| ( ownerEnt == NULL ) ) {
+		if ( ( beamTargets[i].target.GetEntity() == nullptr )
+			|| ( ownerEnt == nullptr ) ) {
 			continue;
 		}
 
@@ -2437,12 +2439,12 @@ void idBFGProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 		secondModelDefHandle = -1;
 	}
 
-	if ( ignore == NULL ) {
+	if ( ignore == nullptr ) {
 		projectileFlags.noSplashDamage = true;
 	}
 
 	if ( !gameLocal.isClient ) {
-		if ( ignore != NULL ) {
+		if ( ignore != nullptr ) {
 			PostEventMS( &EV_RemoveBeams, 750 );
 		} else {
 			PostEventMS( &EV_RemoveBeams, 0 );
@@ -2471,8 +2473,8 @@ idDebris::Spawn
 ================
 */
 void idDebris::Spawn() {
-	owner = NULL;
-	smokeFly = NULL;
+	owner = nullptr;
+	smokeFly = nullptr;
 	smokeFlyTime = 0;
 }
 
@@ -2488,9 +2490,9 @@ void idDebris::Create(
 	GetPhysics()->SetAxis( axis );
 	GetPhysics()->SetContents( 0 );
 	this->owner = owner;
-	smokeFly = NULL;
+	smokeFly = nullptr;
 	smokeFlyTime = 0;
-	sndBounce = NULL;
+	sndBounce = nullptr;
 #ifdef _D3XP
 	noGrab = true;
 #endif
@@ -2503,10 +2505,10 @@ idDebris::idDebris
 =================
 */
 idDebris::idDebris() {
-	owner = NULL;
-	smokeFly = NULL;
+	owner = nullptr;
+	smokeFly = nullptr;
 	smokeFlyTime = 0;
-	sndBounce = NULL;
+	sndBounce = nullptr;
 }
 
 /*
@@ -2514,7 +2516,7 @@ idDebris::idDebris() {
 idDebris::~idDebris
 =================
 */
-idDebris::~idDebris() {}
+idDebris::~idDebris() = default;
 
 /*
 =================
@@ -2656,9 +2658,9 @@ void idDebris::Launch() {
 		}
 	}
 
-	StartSound( "snd_fly", SND_CHANNEL_BODY, 0, false, NULL );
+	StartSound( "snd_fly", SND_CHANNEL_BODY, 0, false, nullptr );
 
-	smokeFly = NULL;
+	smokeFly = nullptr;
 	smokeFlyTime = 0;
 	const char *smokeName = spawnArgs.GetString( "smoke_fly" );
 	if ( *smokeName != '\0' ) {
@@ -2717,10 +2719,10 @@ idDebris::Collide
 =================
 */
 bool idDebris::Collide( const trace_t &collision, const idVec3 &velocity ) {
-	if ( sndBounce != NULL ) {
-		StartSoundShader( sndBounce, SND_CHANNEL_BODY, 0, false, NULL );
+	if ( sndBounce != nullptr ) {
+		StartSoundShader( sndBounce, SND_CHANNEL_BODY, 0, false, nullptr );
 	}
-	sndBounce = NULL;
+	sndBounce = nullptr;
 	return false;
 }
 
@@ -2736,7 +2738,7 @@ void idDebris::Fizzle() {
 	}
 
 	StopSound( SND_CHANNEL_ANY, false );
-	StartSound( "snd_fizzle", SND_CHANNEL_BODY, 0, false, NULL );
+	StartSound( "snd_fizzle", SND_CHANNEL_BODY, 0, false, nullptr );
 
 	// fizzle FX
 	const char *smokeName = spawnArgs.GetString( "smoke_fuse" );
@@ -2775,12 +2777,12 @@ void idDebris::Explode() {
 	}
 
 	StopSound( SND_CHANNEL_ANY, false );
-	StartSound( "snd_explode", SND_CHANNEL_BODY, 0, false, NULL );
+	StartSound( "snd_explode", SND_CHANNEL_BODY, 0, false, nullptr );
 
 	Hide();
 
 	// these must not be "live forever" particle systems
-	smokeFly = NULL;
+	smokeFly = nullptr;
 	smokeFlyTime = 0;
 	const char *smokeName = spawnArgs.GetString( "smoke_detonate" );
 	if ( *smokeName != '\0' ) {

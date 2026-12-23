@@ -373,7 +373,7 @@ cm_node_t *idCollisionModelManagerLocal::PointNode(
 			node = node->children[1];
 		}
 
-		assert( node != NULL );
+		assert( node != nullptr );
 	}
 	return node;
 }

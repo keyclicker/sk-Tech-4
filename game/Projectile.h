@@ -49,7 +49,7 @@ public:
 	CLASS_PROTOTYPE( idProjectile );
 
 	idProjectile();
-	virtual ~idProjectile();
+	~idProjectile() override;
 
 	void Spawn();
 
@@ -60,7 +60,7 @@ public:
 	virtual void Launch( const idVec3 &start, const idVec3 &dir,
 		const idVec3 &pushVelocity, const float timeSinceFire = 0.0f,
 		const float launchPower = 1.0f, const float dmgPower = 1.0f );
-	virtual void FreeLightDef();
+	void FreeLightDef() override;
 
 	idEntity *GetOwner() const;
 #ifdef _D3XP
@@ -73,10 +73,10 @@ public:
 	void Event_SetGravity( float gravity );
 #endif
 
-	virtual void Think();
-	virtual void Killed( idEntity *inflictor, idEntity *attacker, int damage,
-		const idVec3 &dir, int location );
-	virtual bool Collide( const trace_t &collision, const idVec3 &velocity );
+	void Think() override;
+	void Killed( idEntity *inflictor, idEntity *attacker, int damage,
+		const idVec3 &dir, int location ) override;
+	bool Collide( const trace_t &collision, const idVec3 &velocity ) override;
 	virtual void Explode( const trace_t &collision, idEntity *ignore );
 	void Fizzle();
 
@@ -94,10 +94,11 @@ public:
 	static bool ClientPredictionCollide( idEntity *soundEnt,
 		const idDict &projectileDef, const trace_t &collision,
 		const idVec3 &velocity, bool addDamageEffect );
-	virtual void ClientPredictionThink();
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
-	virtual bool ClientReceiveEvent( int event, int time, const idBitMsg &msg );
+	void ClientPredictionThink() override;
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
+	bool ClientReceiveEvent(
+		int event, int time, const idBitMsg &msg ) override;
 
 protected:
 	idEntityPtr<idEntity> owner;
@@ -160,16 +161,16 @@ public:
 	CLASS_PROTOTYPE( idGuidedProjectile );
 
 	idGuidedProjectile();
-	~idGuidedProjectile();
+	~idGuidedProjectile() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
 	void Spawn();
-	virtual void Think();
-	virtual void Launch( const idVec3 &start, const idVec3 &dir,
+	void Think() override;
+	void Launch( const idVec3 &start, const idVec3 &dir,
 		const idVec3 &pushVelocity, const float timeSinceFire = 0.0f,
-		const float launchPower = 1.0f, const float dmgPower = 1.0f );
+		const float launchPower = 1.0f, const float dmgPower = 1.0f ) override;
 #ifdef _D3XP
 	void SetEnemy( idEntity *ent );
 	void Event_SetEnemy( idEntity *ent );
@@ -196,18 +197,18 @@ private:
 class idSoulCubeMissile : public idGuidedProjectile {
 public:
 	CLASS_PROTOTYPE( idSoulCubeMissile );
-	~idSoulCubeMissile();
+	~idSoulCubeMissile() override;
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
 	void Spawn();
-	virtual void Think();
-	virtual void Launch( const idVec3 &start, const idVec3 &dir,
+	void Think() override;
+	void Launch( const idVec3 &start, const idVec3 &dir,
 		const idVec3 &pushVelocity, const float timeSinceFire = 0.0f,
-		const float power = 1.0f, const float dmgPower = 1.0f );
+		const float power = 1.0f, const float dmgPower = 1.0f ) override;
 
 protected:
-	virtual void GetSeekPos( idVec3 &out );
+	void GetSeekPos( idVec3 &out ) override;
 	void ReturnToOwner();
 	void KillTarget( const idVec3 &dir );
 
@@ -236,17 +237,17 @@ public:
 	CLASS_PROTOTYPE( idBFGProjectile );
 
 	idBFGProjectile();
-	~idBFGProjectile();
+	~idBFGProjectile() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
 	void Spawn();
-	virtual void Think();
-	virtual void Launch( const idVec3 &start, const idVec3 &dir,
+	void Think() override;
+	void Launch( const idVec3 &start, const idVec3 &dir,
 		const idVec3 &pushVelocity, const float timeSinceFire = 0.0f,
-		const float launchPower = 1.0f, const float dmgPower = 1.0f );
-	virtual void Explode( const trace_t &collision, idEntity *ignore );
+		const float launchPower = 1.0f, const float dmgPower = 1.0f ) override;
+	void Explode( const trace_t &collision, idEntity *ignore ) override;
 
 private:
 	idList<beamTarget_t> beamTargets;
@@ -273,7 +274,7 @@ public:
 	CLASS_PROTOTYPE( idDebris );
 
 	idDebris();
-	~idDebris();
+	~idDebris() override;
 
 	// save games
 	// archives object for save game file
@@ -286,12 +287,12 @@ public:
 
 	void Create( idEntity *owner, const idVec3 &start, const idMat3 &axis );
 	void Launch();
-	void Think();
+	void Think() override;
 	void Killed( idEntity *inflictor, idEntity *attacker, int damage,
-		const idVec3 &dir, int location );
+		const idVec3 &dir, int location ) override;
 	void Explode();
 	void Fizzle();
-	virtual bool Collide( const trace_t &collision, const idVec3 &velocity );
+	bool Collide( const trace_t &collision, const idVec3 &velocity ) override;
 
 private:
 	idEntityPtr<idEntity> owner;

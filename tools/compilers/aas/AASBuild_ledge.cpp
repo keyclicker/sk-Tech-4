@@ -49,7 +49,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idLedge::idLedge
 ============
 */
-idLedge::idLedge() {}
+idLedge::idLedge() = default;
 
 /*
 ============

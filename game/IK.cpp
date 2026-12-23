@@ -52,8 +52,8 @@ idIK::idIK
 idIK::idIK() {
 	ik_activate = false;
 	initialized = false;
-	self = NULL;
-	animator = NULL;
+	self = nullptr;
+	animator = nullptr;
 	modifiedAnim = 0;
 	modelOffset.Zero();
 }
@@ -63,7 +63,7 @@ idIK::idIK() {
 idIK::~idIK
 ================
 */
-idIK::~idIK() {}
+idIK::~idIK() = default;
 
 /*
 ================
@@ -74,7 +74,8 @@ void idIK::Save( idSaveGame *savefile ) const {
 	savefile->WriteBool( initialized );
 	savefile->WriteBool( ik_activate );
 	savefile->WriteObject( self );
-	savefile->WriteString( animator != NULL && animator->GetAnim( modifiedAnim )
+	savefile->WriteString(
+		animator != nullptr && animator->GetAnim( modifiedAnim )
 			? animator->GetAnim( modifiedAnim )->Name()
 			: "" );
 	savefile->WriteVec3( modelOffset );
@@ -96,7 +97,7 @@ void idIK::Restore( idRestoreGame *savefile ) {
 
 	if ( self ) {
 		animator = self->GetAnimator();
-		if ( animator == NULL || animator->ModelDef() == NULL ) {
+		if ( animator == nullptr || animator->ModelDef() == nullptr ) {
 			gameLocal.Warning(
 				"idIK::Restore: IK for entity '%s' at (%s) has no model set.",
 				self->name.c_str(),
@@ -110,7 +111,7 @@ void idIK::Restore( idRestoreGame *savefile ) {
 				self->GetPhysics()->GetOrigin().ToString( 0 ) );
 		}
 	} else {
-		animator = NULL;
+		animator = nullptr;
 		modifiedAnim = 0;
 	}
 }
@@ -132,27 +133,27 @@ idIK::Init
 bool idIK::Init( idEntity *self, const char *anim, const idVec3 &modelOffset ) {
 	idRenderModel *model;
 
-	if ( self == NULL ) {
+	if ( self == nullptr ) {
 		return false;
 	}
 
 	this->self = self;
 
 	animator = self->GetAnimator();
-	if ( animator == NULL || animator->ModelDef() == NULL ) {
+	if ( animator == nullptr || animator->ModelDef() == nullptr ) {
 		gameLocal.Warning(
 			"idIK::Init: IK for entity '%s' at (%s) has no model set.",
 			self->name.c_str(), self->GetPhysics()->GetOrigin().ToString( 0 ) );
 		return false;
 	}
-	if ( animator->ModelDef()->ModelHandle() == NULL ) {
+	if ( animator->ModelDef()->ModelHandle() == nullptr ) {
 		gameLocal.Warning(
 			"idIK::Init: IK for entity '%s' at (%s) uses default model.",
 			self->name.c_str(), self->GetPhysics()->GetOrigin().ToString( 0 ) );
 		return false;
 	}
 	model = animator->ModelHandle();
-	if ( model == NULL ) {
+	if ( model == nullptr ) {
 		gameLocal.Warning(
 			"idIK::Init: IK for entity '%s' at (%s) has no model set.",
 			self->name.c_str(), self->GetPhysics()->GetOrigin().ToString( 0 ) );
@@ -253,7 +254,7 @@ idIK_Walk::idIK_Walk() {
 	int i;
 
 	initialized = false;
-	footModel = NULL;
+	footModel = nullptr;
 	numLegs = 0;
 	enabledLegs = 0;
 	for ( i = 0; i < MAX_LEGS; i++ ) {
@@ -298,9 +299,7 @@ idIK_Walk::~idIK_Walk
 ================
 */
 idIK_Walk::~idIK_Walk() {
-	if ( footModel ) {
-		delete footModel;
-	}
+	delete footModel;
 }
 
 /*
@@ -677,7 +676,7 @@ void idIK_Walk::Evaluate() {
 	bool onPlat = false;
 	for ( i = 0; i < phys->GetNumContacts(); i++ ) {
 		idEntity *ent = gameLocal.entities[phys->GetContact( i ).entityNum];
-		if ( ent != NULL && ent->IsType( idPlat::Type ) ) {
+		if ( ent != nullptr && ent->IsType( idPlat::Type ) ) {
 			onPlat = true;
 			break;
 		}
@@ -912,7 +911,7 @@ idIK_Reach::idIK_Reach() {
 idIK_Reach::~idIK_Reach
 ================
 */
-idIK_Reach::~idIK_Reach() {}
+idIK_Reach::~idIK_Reach() = default;
 
 /*
 ================

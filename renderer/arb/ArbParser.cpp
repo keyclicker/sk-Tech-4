@@ -110,11 +110,11 @@ std::optional<Component> FindComponent( char letter ) {
 	constexpr std::string_view POSITION = "xyzw";
 	constexpr std::string_view COLOR = "rgba";
 
-	if ( const auto i = POSITION.find( letter ); i != POSITION.npos ) {
+	if ( const auto i = POSITION.find( letter ); i != std::string_view::npos ) {
 		return Component{ static_cast<int>( i ), false };
 	}
 
-	if ( const auto i = COLOR.find( letter ); i != COLOR.npos ) {
+	if ( const auto i = COLOR.find( letter ); i != std::string_view::npos ) {
 		return Component{ static_cast<int>( i ), true };
 	}
 

@@ -34,15 +34,15 @@ nativeWindow_t WebGPUWindow_GetNative() {
 	if ( !idStr::Icmp( driver, "x11" ) ) {
 		native.system = windowSystem_t::X11;
 		native.display = SDL_GetPointerProperty(
-			properties, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, NULL );
+			properties, SDL_PROP_WINDOW_X11_DISPLAY_POINTER, nullptr );
 		native.window = SDL_GetNumberProperty(
 			properties, SDL_PROP_WINDOW_X11_WINDOW_NUMBER, 0 );
 	} else if ( !idStr::Icmp( driver, "wayland" ) ) {
 		native.system = windowSystem_t::WAYLAND;
 		native.display = SDL_GetPointerProperty(
-			properties, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, NULL );
+			properties, SDL_PROP_WINDOW_WAYLAND_DISPLAY_POINTER, nullptr );
 		native.surface = SDL_GetPointerProperty(
-			properties, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, NULL );
+			properties, SDL_PROP_WINDOW_WAYLAND_SURFACE_POINTER, nullptr );
 	}
 #endif
 

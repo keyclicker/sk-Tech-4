@@ -125,7 +125,6 @@ private:
 	struct pvsPortal_t  *pvsPortals;
 	struct pvsArea_t    *pvsAreas;
 
-private:
 	int GetPortalCount() const;
 	void CreatePVSData();
 	void DestroyPVSData();

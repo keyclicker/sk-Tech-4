@@ -50,7 +50,7 @@ idAsyncClient::idAsyncClient
 ==================
 */
 idAsyncClient::idAsyncClient() {
-	guiNetMenu = NULL;
+	guiNetMenu = nullptr;
 	updateState = UPDATE_NONE;
 	Clear();
 }
@@ -103,7 +103,7 @@ idAsyncClient::Shutdown
 ==================
 */
 void idAsyncClient::Shutdown() {
-	guiNetMenu = NULL;
+	guiNetMenu = nullptr;
 	updateMSG.Clear();
 	updateURL.Clear();
 	updateFile.Clear();
@@ -167,7 +167,7 @@ const char *idAsyncClient::HandleGuiCommandInternal( const char *cmd ) {
 		common->DWarning(
 			"idAsyncClient::HandleGuiCommand: unknown cmd %s", cmd );
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -728,7 +728,8 @@ void idAsyncClient::SendUsercmdsToServer() {
 	// write the user commands
 	msg.WriteLong( gameFrame );
 	msg.WriteByte( numUsercmds );
-	for ( last = NULL, i = gameFrame - numUsercmds + 1; i <= gameFrame; i++ ) {
+	for ( last = nullptr, i = gameFrame - numUsercmds + 1; i <= gameFrame;
+		i++ ) {
 		index = i & ( MAX_USERCMD_BACKUP - 1 );
 		idAsyncNetwork::WriteUserCmdDelta(
 			msg, userCmds[index][clientNum], last );
@@ -794,7 +795,7 @@ void idAsyncClient::ProcessUnreliableServerMessage( const idBitMsg &msg ) {
 		case SERVER_UNRELIABLE_MESSAGE_GAMEINIT: {
 			serverGameFrame = msg.ReadLong();
 			serverGameTime = msg.ReadLong();
-			msg.ReadDeltaDict( serverSI, NULL );
+			msg.ReadDeltaDict( serverSI, nullptr );
 			pureWait = serverSI.GetBool( "si_pure" );
 
 			InitGame(
@@ -824,7 +825,7 @@ void idAsyncClient::ProcessUnreliableServerMessage( const idBitMsg &msg ) {
 					"pure_abort" );
 			} else {
 				// load map
-				session->SetGUI( NULL, NULL );
+				session->SetGUI( nullptr, nullptr );
 				sessLocal.ExecuteMapChange();
 			}
 
@@ -851,7 +852,7 @@ void idAsyncClient::ProcessUnreliableServerMessage( const idBitMsg &msg ) {
 				aheadOfServer, msg );
 
 			// read user commands of other clients from the snapshot
-			for ( last = NULL, i = msg.ReadByte(); i < MAX_ASYNC_CLIENTS;
+			for ( last = nullptr, i = msg.ReadByte(); i < MAX_ASYNC_CLIENTS;
 				i = msg.ReadByte() ) {
 				numUsercmds = msg.ReadByte();
 				if ( numUsercmds > MAX_USERCMD_RELAY ) {
@@ -955,7 +956,7 @@ void idAsyncClient::ProcessReliableMessagePure( const idBitMsg &msg ) {
 	int      i;
 	int      serverGameInitId;
 
-	session->SetGUI( NULL, NULL );
+	session->SetGUI( nullptr, nullptr );
 
 	serverGameInitId = msg.ReadLong();
 
@@ -1036,7 +1037,7 @@ void idAsyncClient::ProcessReliableServerMessages() {
 				if ( haveBase ) {
 					msg.ReadDeltaDict( info, &info );
 				} else {
-					msg.ReadDeltaDict( info, NULL );
+					msg.ReadDeltaDict( info, nullptr );
 				}
 
 				// server forces us to a different userinfo
@@ -1222,12 +1223,12 @@ void idAsyncClient::ProcessConnectResponseMessage(
 	serverGameInitId = msg.ReadLong();
 	serverGameFrame = msg.ReadLong();
 	serverGameTime = msg.ReadLong();
-	msg.ReadDeltaDict( serverSI, NULL );
+	msg.ReadDeltaDict( serverSI, nullptr );
 
 	InitGame( serverGameInitId, serverGameFrame, serverGameTime, serverSI );
 
 	// load map
-	session->SetGUI( NULL, NULL );
+	session->SetGUI( nullptr, nullptr );
 	sessLocal.ExecuteMapChange();
 
 	clientPredictTime = clientPrediction =
@@ -1252,7 +1253,7 @@ void idAsyncClient::ProcessDisconnectMessage(
 	}
 	session->Stop();
 	session->MessageBox( MSG_OK,
-		common->GetLanguageDict()->GetString( "#str_04320" ), NULL, true );
+		common->GetLanguageDict()->GetString( "#str_04320" ), nullptr, true );
 	session->StartMenu();
 }
 
@@ -1281,7 +1282,7 @@ void idAsyncClient::ProcessInfoResponseMessage(
 			protocol & 0xffff, ASYNC_PROTOCOL_MAJOR, ASYNC_PROTOCOL_MINOR );
 		return;
 	}
-	msg.ReadDeltaDict( serverInfo.serverInfo, NULL );
+	msg.ReadDeltaDict( serverInfo.serverInfo, nullptr );
 
 	if ( verbose ) {
 		common->Printf(
@@ -1457,7 +1458,7 @@ void idAsyncClient::ProcessAuthKeyMessage(
 		// get rid of the bad key - at least that's gonna annoy people who stole
 		// a fake key
 		if ( clientState == CS_CONNECTING ) {
-			while ( 1 ) {
+			while ( true ) {
 				// here we use the auth status message
 				retkey = session->MessageBox( MSG_CDKEY, auth_msg,
 					common->GetLanguageDict()->GetString( "#str_04325" ),
@@ -1489,7 +1490,7 @@ void idAsyncClient::ProcessAuthKeyMessage(
 		msg.ReadString( read_string, MAX_STRING_CHARS );
 		cvarSystem->SetCVarString( "com_guid", read_string );
 		common->Printf( "guid set to %s\n", read_string );
-		session->CDKeysAuthReply( true, NULL );
+		session->CDKeysAuthReply( true, nullptr );
 	}
 }
 

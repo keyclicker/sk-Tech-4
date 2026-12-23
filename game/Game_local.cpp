@@ -40,28 +40,28 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #ifdef GAME_DLL
 
-idSys                   *sys = NULL;
-idCommon                *common = NULL;
-idCmdSystem             *cmdSystem = NULL;
-idCVarSystem            *cvarSystem = NULL;
-idFileSystem            *fileSystem = NULL;
-idNetworkSystem         *networkSystem = NULL;
-idRenderSystem          *renderSystem = NULL;
-idSoundSystem           *soundSystem = NULL;
-idRenderModelManager    *renderModelManager = NULL;
-idUserInterfaceManager  *uiManager = NULL;
-idDeclManager           *declManager = NULL;
-idAASFileManager        *AASFileManager = NULL;
-idCollisionModelManager *collisionModelManager = NULL;
-idCVar                  *idCVar::staticVars = NULL;
+idSys                   *sys = nullptr;
+idCommon                *common = nullptr;
+idCmdSystem             *cmdSystem = nullptr;
+idCVarSystem            *cvarSystem = nullptr;
+idFileSystem            *fileSystem = nullptr;
+idNetworkSystem         *networkSystem = nullptr;
+idRenderSystem          *renderSystem = nullptr;
+idSoundSystem           *soundSystem = nullptr;
+idRenderModelManager    *renderModelManager = nullptr;
+idUserInterfaceManager  *uiManager = nullptr;
+idDeclManager           *declManager = nullptr;
+idAASFileManager        *AASFileManager = nullptr;
+idCollisionModelManager *collisionModelManager = nullptr;
+idCVar                  *idCVar::staticVars = nullptr;
 
 idCVar com_forceGenericSIMD( "com_forceGenericSIMD", "0",
 	CVAR_BOOL | CVAR_SYSTEM, "force generic platform independent SIMD" );
 
 #endif
 
-idRenderWorld *gameRenderWorld = NULL; // all drawing is done to this world
-idSoundWorld  *gameSoundWorld = NULL;  // all audio goes to this world
+idRenderWorld *gameRenderWorld = nullptr; // all drawing is done to this world
+idSoundWorld  *gameSoundWorld = nullptr;  // all audio goes to this world
 
 static gameExport_t gameExport;
 
@@ -125,7 +125,7 @@ static const char *fastEntityList[] = {
 	"weapon_bloodstone_active2",
 	"weapon_bloodstone_active3",
 	"weapon_bloodstone_passive",
-	NULL,
+	nullptr,
 };
 #endif
 /*
@@ -229,16 +229,16 @@ void idGameLocal::Clear() {
 	persistentLevelInfo.Clear();
 	memset( globalShaderParms, 0, sizeof( globalShaderParms ) );
 	random.SetSeed( 0 );
-	world = NULL;
-	frameCommandThread = NULL;
-	testmodel = NULL;
-	testFx = NULL;
+	world = nullptr;
+	frameCommandThread = nullptr;
+	testmodel = nullptr;
+	testFx = nullptr;
 	clip.Shutdown();
 	pvs.Shutdown();
 	sessionCommand.Clear();
-	locationEntities = NULL;
-	smokeParticles = NULL;
-	editEntities = NULL;
+	locationEntities = nullptr;
+	smokeParticles = nullptr;
+	editEntities = nullptr;
 	entityHash.Clear( 1024, MAX_GENTITIES );
 	inCinematic = false;
 	cinematicSkipTime = 0;
@@ -249,13 +249,13 @@ void idGameLocal::Clear() {
 	time = 0;
 	vacuumAreaNum = 0;
 	mapFileName.Clear();
-	mapFile = NULL;
+	mapFile = nullptr;
 	spawnCount = INITIAL_SPAWN_COUNT;
 	mapSpawnCount = 0;
-	camera = NULL;
+	camera = nullptr;
 	aasList.Clear();
 	aasNames.Clear();
-	lastAIAlertEntity = NULL;
+	lastAIAlertEntity = nullptr;
 	lastAIAlertTime = 0;
 	spawnArgs.Clear();
 	gravity.Set( 0, 0, -1 );
@@ -275,9 +275,9 @@ void idGameLocal::Clear() {
 	entityDefBits = 0;
 
 	nextGibTime = 0;
-	globalMaterial = NULL;
+	globalMaterial = nullptr;
 	newInfo.Clear();
-	lastGUIEnt = NULL;
+	lastGUIEnt = nullptr;
 	lastGUI = 0;
 
 	memset( clientEntityStates, 0, sizeof( clientEntityStates ) );
@@ -290,7 +290,7 @@ void idGameLocal::Clear() {
 	memset( lagometer, 0, sizeof( lagometer ) );
 
 #ifdef _D3XP
-	portalSkyEnt = NULL;
+	portalSkyEnt = nullptr;
 	portalSkyActive = false;
 
 	ResetSlowTimeVars();
@@ -382,7 +382,7 @@ void idGameLocal::Init() {
 		}
 		if ( gamedir.Length() > 0 ) {
 			idStr scriptFile = va( "script/%s_main.script", gamedir.c_str() );
-			if ( fileSystem->ReadFile( scriptFile.c_str(), NULL ) > 0 ) {
+			if ( fileSystem->ReadFile( scriptFile.c_str(), nullptr ) > 0 ) {
 				program.CompileFile( scriptFile.c_str() );
 				program.FinishCompilation();
 			}
@@ -400,7 +400,7 @@ void idGameLocal::Init() {
 
 	// allocate space for the aas
 	const idKeyValue *kv = dict->MatchPrefix( "type" );
-	while ( kv != NULL ) {
+	while ( kv != nullptr ) {
 		aas = idAAS::Alloc();
 		aasList.Append( aas );
 		aasNames.Append( kv->GetValue() );
@@ -443,10 +443,10 @@ void idGameLocal::Shutdown() {
 	idEvent::Shutdown();
 
 	delete[] locationEntities;
-	locationEntities = NULL;
+	locationEntities = nullptr;
 
 	delete smokeParticles;
-	smokeParticles = NULL;
+	smokeParticles = nullptr;
 
 	idClass::Shutdown();
 
@@ -458,7 +458,7 @@ void idGameLocal::Shutdown() {
 
 	// delete the .map file
 	delete mapFile;
-	mapFile = NULL;
+	mapFile = nullptr;
 
 	// free the collision map
 	collisionModelManager->FreeMap();
@@ -518,7 +518,8 @@ void idGameLocal::SaveGame( idFile *f ) {
 			if ( ent->GetTeamMaster() && ent->GetTeamMaster() != ent ) {
 				continue;
 			}
-			for ( link = ent; link != NULL; link = link->GetNextTeamEntity() ) {
+			for ( link = ent; link != nullptr;
+				link = link->GetNextTeamEntity() ) {
 				savegame.AddObject( link );
 			}
 		}
@@ -560,13 +561,13 @@ void idGameLocal::SaveGame( idFile *f ) {
 	savegame.WriteObject( world );
 
 	savegame.WriteInt( spawnedEntities.Num() );
-	for ( ent = spawnedEntities.Next(); ent != NULL;
+	for ( ent = spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		savegame.WriteObject( ent );
 	}
 
 	savegame.WriteInt( activeEntities.Num() );
-	for ( ent = activeEntities.Next(); ent != NULL;
+	for ( ent = activeEntities.Next(); ent != nullptr;
 		ent = ent->activeNode.Next() ) {
 		savegame.WriteObject( ent );
 	}
@@ -587,8 +588,8 @@ void idGameLocal::SaveGame( idFile *f ) {
 	// push
 	// pvs
 
-	testmodel = NULL;
-	testFx = NULL;
+	testmodel = nullptr;
+	testFx = nullptr;
 
 	savegame.WriteString( sessionCommand );
 
@@ -909,7 +910,7 @@ const idDict *idGameLocal::SetUserInfo(
 		newInfo = idGameLocal::userInfo[clientNum];
 		return &newInfo;
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -922,7 +923,7 @@ const idDict *idGameLocal::GetUserInfo( int clientNum ) {
 		&& entities[clientNum]->IsType( idPlayer::Type ) ) {
 		return &userInfo[clientNum];
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -941,7 +942,7 @@ void idGameLocal::SetServerInfo( const idDict &_serverInfo ) {
 		// Let our clients know the server info changed
 		outMsg.Init( msgBuf, sizeof( msgBuf ) );
 		outMsg.WriteByte( GAME_RELIABLE_MESSAGE_SERVERINFO );
-		outMsg.WriteDeltaDict( gameLocal.serverInfo, NULL );
+		outMsg.WriteDeltaDict( gameLocal.serverInfo, nullptr );
 		networkSystem->ServerSendReliableMessage( -1, outMsg );
 	}
 }
@@ -970,13 +971,13 @@ void idGameLocal::LoadMap( const char *mapName, int randseed ) {
 
 	if ( !sameMap || ( mapFile && mapFile->NeedsReload() ) ) {
 		// load the .map file
-		if ( mapFile ) {
-			delete mapFile;
-		}
+
+		delete mapFile;
+
 		mapFile = new idMapFile;
 		if ( !mapFile->Parse( idStr( mapName ) + ".map" ) ) {
 			delete mapFile;
-			mapFile = NULL;
+			mapFile = nullptr;
 			Error( "Couldn't load %s", mapName );
 		}
 	}
@@ -998,10 +999,10 @@ void idGameLocal::LoadMap( const char *mapName, int randseed ) {
 	numEntitiesToDeactivate = 0;
 	sortTeamMasters = false;
 	sortPushers = false;
-	lastGUIEnt = NULL;
+	lastGUIEnt = nullptr;
 	lastGUI = 0;
 
-	globalMaterial = NULL;
+	globalMaterial = nullptr;
 
 	memset( globalShaderParms, 0, sizeof( globalShaderParms ) );
 
@@ -1014,12 +1015,12 @@ void idGameLocal::LoadMap( const char *mapName, int randseed ) {
 	// reset the random number generator.
 	random.SetSeed( isMultiplayer ? randseed : 0 );
 
-	camera = NULL;
-	world = NULL;
-	testmodel = NULL;
-	testFx = NULL;
+	camera = nullptr;
+	world = nullptr;
+	testmodel = nullptr;
+	testFx = nullptr;
 
-	lastAIAlertEntity = NULL;
+	lastAIAlertEntity = nullptr;
 	lastAIAlertTime = 0;
 
 	previousTime = 0;
@@ -1029,7 +1030,7 @@ void idGameLocal::LoadMap( const char *mapName, int randseed ) {
 	nextGibTime = 0;
 
 #ifdef _D3XP
-	portalSkyEnt = NULL;
+	portalSkyEnt = nullptr;
 	portalSkyActive = false;
 
 	ResetSlowTimeVars();
@@ -1190,7 +1191,7 @@ void idGameLocal::MapRestart() {
 			outMsg.Init( msgBuf, sizeof( msgBuf ) );
 			outMsg.WriteByte( GAME_RELIABLE_MESSAGE_RESTART );
 			outMsg.WriteBits( 1, 1 );
-			outMsg.WriteDeltaDict( serverInfo, NULL );
+			outMsg.WriteDeltaDict( serverInfo, nullptr );
 			networkSystem->ServerSendReliableMessage( -1, outMsg );
 
 			LocalMapRestart();
@@ -1242,9 +1243,10 @@ bool idGameLocal::NextMap() {
 		Printf( "%s", common->GetLanguageDict()->GetString( "#str_04294" ) );
 		return false;
 	}
-	if ( fileSystem->ReadFile( g_mapCycle.GetString(), NULL, NULL ) < 0 ) {
-		if ( fileSystem->ReadFile(
-				 va( "%s.scriptcfg", g_mapCycle.GetString() ), NULL, NULL )
+	if ( fileSystem->ReadFile( g_mapCycle.GetString(), nullptr, nullptr )
+		< 0 ) {
+		if ( fileSystem->ReadFile( va( "%s.scriptcfg", g_mapCycle.GetString() ),
+				 nullptr, nullptr )
 			< 0 ) {
 			Printf(
 				"map cycle script '%s': not found\n", g_mapCycle.GetString() );
@@ -1447,7 +1449,7 @@ bool idGameLocal::InitFromSaveGame( const char *mapName,
 		savegame.ReadInt( spawnIds[i] );
 
 		// restore the entityNumber
-		if ( entities[i] != NULL ) {
+		if ( entities[i] != nullptr ) {
 			entities[i]->entityNumber = i;
 		}
 	}
@@ -1655,15 +1657,15 @@ void idGameLocal::MapClear( bool clearClients ) {
 	}
 
 	delete frameCommandThread;
-	frameCommandThread = NULL;
+	frameCommandThread = nullptr;
 
 	if ( editEntities ) {
 		delete editEntities;
-		editEntities = NULL;
+		editEntities = nullptr;
 	}
 
 	delete[] locationEntities;
-	locationEntities = NULL;
+	locationEntities = nullptr;
 }
 
 /*
@@ -1684,7 +1686,7 @@ void idGameLocal::MapShutdown() {
 
 	// clear out camera if we're in a cinematic
 	if ( inCinematic ) {
-		camera = NULL;
+		camera = nullptr;
 		inCinematic = false;
 	}
 
@@ -1706,8 +1708,8 @@ void idGameLocal::MapShutdown() {
 
 	mapFileName.Clear();
 
-	gameRenderWorld = NULL;
-	gameSoundWorld = NULL;
+	gameRenderWorld = nullptr;
+	gameSoundWorld = nullptr;
 
 	gamestate = GAMESTATE_NOMAP;
 
@@ -1794,7 +1796,7 @@ void idGameLocal::DumpOggSounds() {
 	}
 
 	file = fileSystem->OpenFileWrite( "makeogg.bat", "fs_savepath" );
-	if ( file == NULL ) {
+	if ( file == nullptr ) {
 		common->Warning( "Couldn't open makeogg.bat" );
 		return;
 	}
@@ -1802,7 +1804,7 @@ void idGameLocal::DumpOggSounds() {
 	// list all the shake sounds
 	totalSize = 0;
 	for ( i = 0; i < shakeSounds.Num(); i++ ) {
-		size = fileSystem->ReadFile( shakeSounds[i], NULL, NULL );
+		size = fileSystem->ReadFile( shakeSounds[i], nullptr, nullptr );
 		totalSize += size;
 		shakeSounds[i].Replace( "/", "\\" );
 		file->Printf(
@@ -1813,7 +1815,7 @@ void idGameLocal::DumpOggSounds() {
 	// list all the weapon sounds
 	totalSize = 0;
 	for ( i = 0; i < weaponSounds.Num(); i++ ) {
-		size = fileSystem->ReadFile( weaponSounds[i], NULL, NULL );
+		size = fileSystem->ReadFile( weaponSounds[i], nullptr, nullptr );
 		totalSize += size;
 		weaponSounds[i].Replace( "/", "\\" );
 		file->Printf(
@@ -1824,7 +1826,7 @@ void idGameLocal::DumpOggSounds() {
 	// list commands to convert all other sounds to ogg
 	totalSize = 0;
 	for ( i = 0; i < oggSounds.Num(); i++ ) {
-		size = fileSystem->ReadFile( oggSounds[i], NULL, NULL );
+		size = fileSystem->ReadFile( oggSounds[i], nullptr, nullptr );
 		totalSize += size;
 		oggSounds[i].Replace( "/", "\\" );
 #ifdef _D3XP
@@ -1880,7 +1882,7 @@ avoid the fast pre-cache check associated with each entityDef
 void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 	const idKeyValue *kv;
 
-	if ( dict == NULL ) {
+	if ( dict == nullptr ) {
 		if ( cvarSystem->GetCVarBool( "com_makingBuild" ) ) {
 			DumpOggSounds();
 		}
@@ -1898,7 +1900,7 @@ void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 				"Precaching model %s\n", kv->GetValue().c_str() );
 			// precache model/animations
 			if ( declManager->FindType( DECL_MODELDEF, kv->GetValue(), false )
-				== NULL ) {
+				== nullptr ) {
 				// precache the render model
 				renderModelManager->FindModel( kv->GetValue() );
 				// precache .cm files only
@@ -1913,7 +1915,7 @@ void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 		declManager->FindType( DECL_SOUND, kv->GetValue() );
 	}
 
-	kv = dict->MatchPrefix( "snd", NULL );
+	kv = dict->MatchPrefix( "snd", nullptr );
 	while ( kv ) {
 		if ( kv->GetValue().Length() ) {
 			declManager->FindType( DECL_SOUND, kv->GetValue() );
@@ -1921,7 +1923,7 @@ void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 		kv = dict->MatchPrefix( "snd", kv );
 	}
 
-	kv = dict->MatchPrefix( "gui", NULL );
+	kv = dict->MatchPrefix( "gui", nullptr );
 	while ( kv ) {
 		if ( kv->GetValue().Length() ) {
 			if ( !idStr::Icmp( kv->GetKey(), "gui_noninteractive" )
@@ -1946,7 +1948,7 @@ void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 		declManager->FindType( DECL_MATERIAL, kv->GetValue() );
 	}
 
-	kv = dict->MatchPrefix( "mtr", NULL );
+	kv = dict->MatchPrefix( "mtr", nullptr );
 	while ( kv ) {
 		if ( kv->GetValue().Length() ) {
 			declManager->FindType( DECL_MATERIAL, kv->GetValue() );
@@ -1955,7 +1957,7 @@ void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 	}
 
 	// handles hud icons
-	kv = dict->MatchPrefix( "inv_icon", NULL );
+	kv = dict->MatchPrefix( "inv_icon", nullptr );
 	while ( kv ) {
 		if ( kv->GetValue().Length() ) {
 			declManager->FindType( DECL_MATERIAL, kv->GetValue() );
@@ -1965,7 +1967,7 @@ void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 
 	// handles teleport fx.. this is not ideal but the actual decision on which
 	// fx to use is handled by script code based on the teleport number
-	kv = dict->MatchPrefix( "teleport", NULL );
+	kv = dict->MatchPrefix( "teleport", nullptr );
 	if ( kv && kv->GetValue().Length() ) {
 		int         teleportType = atoi( kv->GetValue() );
 		const char *p = ( teleportType )
@@ -1974,7 +1976,7 @@ void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 		declManager->FindType( DECL_FX, p );
 	}
 
-	kv = dict->MatchPrefix( "fx", NULL );
+	kv = dict->MatchPrefix( "fx", nullptr );
 	while ( kv ) {
 		if ( kv->GetValue().Length() ) {
 			declManager->MediaPrint(
@@ -1984,7 +1986,7 @@ void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 		kv = dict->MatchPrefix( "fx", kv );
 	}
 
-	kv = dict->MatchPrefix( "smoke", NULL );
+	kv = dict->MatchPrefix( "smoke", nullptr );
 	while ( kv ) {
 		if ( kv->GetValue().Length() ) {
 			idStr prtName = kv->GetValue();
@@ -1997,7 +1999,7 @@ void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 		kv = dict->MatchPrefix( "smoke", kv );
 	}
 
-	kv = dict->MatchPrefix( "skin", NULL );
+	kv = dict->MatchPrefix( "skin", nullptr );
 	while ( kv ) {
 		if ( kv->GetValue().Length() ) {
 			declManager->MediaPrint(
@@ -2007,7 +2009,7 @@ void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 		kv = dict->MatchPrefix( "skin", kv );
 	}
 
-	kv = dict->MatchPrefix( "def", NULL );
+	kv = dict->MatchPrefix( "def", nullptr );
 	while ( kv ) {
 		if ( kv->GetValue().Length() ) {
 			FindEntityDef( kv->GetValue().c_str(), false );
@@ -2015,7 +2017,7 @@ void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 		kv = dict->MatchPrefix( "def", kv );
 	}
 
-	kv = dict->MatchPrefix( "pda_name", NULL );
+	kv = dict->MatchPrefix( "pda_name", nullptr );
 	while ( kv ) {
 		if ( kv->GetValue().Length() ) {
 			declManager->FindType( DECL_PDA, kv->GetValue().c_str(), false );
@@ -2023,7 +2025,7 @@ void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 		kv = dict->MatchPrefix( "pda_name", kv );
 	}
 
-	kv = dict->MatchPrefix( "video", NULL );
+	kv = dict->MatchPrefix( "video", nullptr );
 	while ( kv ) {
 		if ( kv->GetValue().Length() ) {
 			declManager->FindType( DECL_VIDEO, kv->GetValue().c_str(), false );
@@ -2031,7 +2033,7 @@ void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 		kv = dict->MatchPrefix( "video", kv );
 	}
 
-	kv = dict->MatchPrefix( "audio", NULL );
+	kv = dict->MatchPrefix( "audio", nullptr );
 	while ( kv ) {
 		if ( kv->GetValue().Length() ) {
 			declManager->FindType( DECL_AUDIO, kv->GetValue().c_str(), false );
@@ -2053,7 +2055,7 @@ void idGameLocal::InitScriptForMap() {
 
 	// run the main game script function (not the level specific main)
 	const function_t *func = program.FindFunction( SCRIPT_DEFAULTFUNC );
-	if ( func != NULL ) {
+	if ( func != nullptr ) {
 		idThread *thread = new idThread( func );
 		if ( thread->Start() ) {
 			// thread has finished executing, so delete it
@@ -2118,7 +2120,7 @@ idPlayer *idGameLocal::GetClientByNum( int current ) const {
 	if ( entities[current] ) {
 		return static_cast<idPlayer *>( entities[current] );
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -2138,7 +2140,7 @@ idPlayer *idGameLocal::GetClientByName( const char *name ) const {
 			}
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -2150,7 +2152,7 @@ idPlayer *idGameLocal::GetClientByCmdArgs( const idCmdArgs &args ) const {
 	idPlayer *player;
 	idStr     client = args.Argv( 1 );
 	if ( !client.Length() ) {
-		return NULL;
+		return nullptr;
 	}
 	// we don't allow numeric ui_name so this can't go wrong
 	if ( client.IsNumeric() ) {
@@ -2196,13 +2198,13 @@ be correct for single player.
 */
 idPlayer *idGameLocal::GetLocalPlayer() const {
 	if ( localClientNum < 0 ) {
-		return NULL;
+		return nullptr;
 	}
 
 	if ( !entities[localClientNum]
 		|| !entities[localClientNum]->IsType( idPlayer::Type ) ) {
 		// not fully in game yet
-		return NULL;
+		return nullptr;
 	}
 	return static_cast<idPlayer *>( entities[localClientNum] );
 }
@@ -2351,7 +2353,7 @@ void idGameLocal::UpdateGravity() {
 		gravity.Set( 0, 0, -g_gravity.GetFloat() );
 
 		// update all physics objects
-		for ( ent = spawnedEntities.Next(); ent != NULL;
+		for ( ent = spawnedEntities.Next(); ent != nullptr;
 			ent = ent->spawnNode.Next() ) {
 			if ( ent->IsType( idAFEntity_Generic::Type ) ) {
 				idPhysics *phys = ent->GetPhysics();
@@ -2387,7 +2389,7 @@ void idGameLocal::SortActiveEntityList() {
 	// if the active entity list needs to be reordered to place physics team
 	// masters at the front
 	if ( sortTeamMasters ) {
-		for ( ent = activeEntities.Next(); ent != NULL; ent = next_ent ) {
+		for ( ent = activeEntities.Next(); ent != nullptr; ent = next_ent ) {
 			next_ent = ent->activeNode.Next();
 			master = ent->GetTeamMaster();
 			if ( master && master == ent ) {
@@ -2400,12 +2402,12 @@ void idGameLocal::SortActiveEntityList() {
 	// if the active entity list needs to be reordered to place pushers at the
 	// front
 	if ( sortPushers ) {
-		for ( ent = activeEntities.Next(); ent != NULL; ent = next_ent ) {
+		for ( ent = activeEntities.Next(); ent != nullptr; ent = next_ent ) {
 			next_ent = ent->activeNode.Next();
 			master = ent->GetTeamMaster();
 			if ( !master || master == ent ) {
 				// check if there is an actor on the team
-				for ( part = ent; part != NULL;
+				for ( part = ent; part != nullptr;
 					part = part->GetNextTeamEntity() ) {
 					if ( part->GetPhysics()->IsType( idPhysics_Actor::Type ) ) {
 						break;
@@ -2419,13 +2421,13 @@ void idGameLocal::SortActiveEntityList() {
 			}
 		}
 
-		for ( ent = activeEntities.Next(); ent != NULL; ent = next_ent ) {
+		for ( ent = activeEntities.Next(); ent != nullptr; ent = next_ent ) {
 			next_ent = ent->activeNode.Next();
 			master = ent->GetTeamMaster();
 			if ( !master || master == ent ) {
 				// check if there is an entity on the team using parametric
 				// physics
-				for ( part = ent; part != NULL;
+				for ( part = ent; part != nullptr;
 					part = part->GetNextTeamEntity() ) {
 					if ( part->GetPhysics()->IsType(
 							 idPhysics_Parametric::Type ) ) {
@@ -2458,7 +2460,7 @@ void idGameLocal::RunTimeGroup2() {
 	fast.Increment();
 	fast.Get( time, previousTime, msec, framenum, realClientTime );
 
-	for ( ent = activeEntities.Next(); ent != NULL;
+	for ( ent = activeEntities.Next(); ent != nullptr;
 		ent = ent->activeNode.Next() ) {
 		if ( ent->timeGroup != TIME_GROUP2 ) {
 			continue;
@@ -2573,7 +2575,7 @@ gameReturn_t idGameLocal::RunFrame( const usercmd_t *clientCmds ) {
 			// let entities think
 			if ( g_timeentities.GetFloat() ) {
 				num = 0;
-				for ( ent = activeEntities.Next(); ent != NULL;
+				for ( ent = activeEntities.Next(); ent != nullptr;
 					ent = ent->activeNode.Next() ) {
 					if ( g_cinematic.GetBool() && inCinematic
 						&& !ent->cinematic ) {
@@ -2594,7 +2596,7 @@ gameReturn_t idGameLocal::RunFrame( const usercmd_t *clientCmds ) {
 			} else {
 				if ( inCinematic ) {
 					num = 0;
-					for ( ent = activeEntities.Next(); ent != NULL;
+					for ( ent = activeEntities.Next(); ent != nullptr;
 						ent = ent->activeNode.Next() ) {
 						if ( g_cinematic.GetBool() && !ent->cinematic ) {
 							ent->GetPhysics()->UpdateTime( time );
@@ -2605,7 +2607,7 @@ gameReturn_t idGameLocal::RunFrame( const usercmd_t *clientCmds ) {
 					}
 				} else {
 					num = 0;
-					for ( ent = activeEntities.Next(); ent != NULL;
+					for ( ent = activeEntities.Next(); ent != nullptr;
 						ent = ent->activeNode.Next() ) {
 #ifdef _D3XP
 						if ( ent->timeGroup != TIME_GROUP1 ) {
@@ -2626,7 +2628,7 @@ gameReturn_t idGameLocal::RunFrame( const usercmd_t *clientCmds ) {
 			if ( numEntitiesToDeactivate ) {
 				idEntity *next_ent;
 				int       c = 0;
-				for ( ent = activeEntities.Next(); ent != NULL;
+				for ( ent = activeEntities.Next(); ent != nullptr;
 					ent = next_ent ) {
 					next_ent = ent->activeNode.Next();
 					if ( !ent->thinkFlags ) {
@@ -2863,7 +2865,7 @@ idGameLocal::StartMenu
 */
 idUserInterface *idGameLocal::StartMenu() {
 	if ( !isMultiplayer ) {
-		return NULL;
+		return nullptr;
 	}
 	return mpGame.StartMenu();
 }
@@ -2875,7 +2877,7 @@ idGameLocal::HandleGuiCommands
 */
 const char *idGameLocal::HandleGuiCommands( const char *menuCommand ) {
 	if ( !isMultiplayer ) {
-		return NULL;
+		return nullptr;
 	}
 	return mpGame.HandleGuiCommands( menuCommand );
 }
@@ -2900,17 +2902,15 @@ idMapFile *idGameLocal::GetLevelMap() {
 		return mapFile;
 	}
 	if ( !mapFileName.Length() ) {
-		return NULL;
+		return nullptr;
 	}
 
-	if ( mapFile ) {
-		delete mapFile;
-	}
+	delete mapFile;
 
 	mapFile = new idMapFile;
 	if ( !mapFile->Parse( mapFileName ) ) {
 		delete mapFile;
-		mapFile = NULL;
+		mapFile = nullptr;
 	}
 
 	return mapFile;
@@ -2977,7 +2977,7 @@ void idGameLocal::ShowTargets() {
 
 	viewTextBounds.ExpandSelf( 128.0f );
 	viewBounds.ExpandSelf( 512.0f );
-	for ( ent = spawnedEntities.Next(); ent != NULL;
+	for ( ent = spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		totalBounds = ent->GetPhysics()->GetAbsBounds();
 		for ( i = 0; i < ent->targets.Num(); i++ ) {
@@ -3051,7 +3051,7 @@ void idGameLocal::RunDebugInfo() {
 
 		viewTextBounds.ExpandSelf( 128.0f );
 		viewBounds.ExpandSelf( 512.0f );
-		for ( ent = spawnedEntities.Next(); ent != NULL;
+		for ( ent = spawnedEntities.Next(); ent != nullptr;
 			ent = ent->spawnNode.Next() ) {
 			// don't draw the worldspawn
 			if ( ent == world ) {
@@ -3091,7 +3091,7 @@ void idGameLocal::RunDebugInfo() {
 
 	// debug tool to draw bounding boxes around active entities
 	if ( g_showActiveEntities.GetBool() ) {
-		for ( ent = activeEntities.Next(); ent != NULL;
+		for ( ent = activeEntities.Next(); ent != nullptr;
 			ent = ent->activeNode.Next() ) {
 			idBounds b = ent->GetPhysics()->GetBounds();
 			if ( b.GetVolume() <= 0 ) {
@@ -3136,7 +3136,7 @@ void idGameLocal::RunDebugInfo() {
 	if ( g_showCollisionModels.GetBool() ) {
 		clip.DrawClipModels( player->GetEyePosition(),
 			g_maxShowDistance.GetFloat(),
-			pm_thirdPerson.GetBool() ? NULL : player );
+			pm_thirdPerson.GetBool() ? nullptr : player );
 	}
 
 	if ( g_showCollisionTraces.GetBool() ) {
@@ -3175,7 +3175,7 @@ void idGameLocal::RunDebugInfo() {
 
 			seekPos = player->GetPhysics()->GetOrigin()
 				+ player->viewAxis[0] * 200.0f;
-			idAI::FindPathAroundObstacles( player->GetPhysics(), aas, NULL,
+			idAI::FindPathAroundObstacles( player->GetPhysics(), aas, nullptr,
 				player->GetPhysics()->GetOrigin(), seekPos, path );
 		}
 	}
@@ -3204,7 +3204,7 @@ idAAS *idGameLocal::GetAAS( int num ) const {
 			return aasList[num];
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -3218,13 +3218,13 @@ idAAS *idGameLocal::GetAAS( const char *name ) const {
 	for ( i = 0; i < aasNames.Num(); i++ ) {
 		if ( aasNames[i] == name ) {
 			if ( !aasList[i]->GetSettings() ) {
-				return NULL;
+				return nullptr;
 			} else {
 				return aasList[i];
 			}
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -3366,7 +3366,7 @@ void idGameLocal::UnregisterEntity( idEntity *ent ) {
 	if ( ( ent->entityNumber != ENTITYNUM_NONE )
 		&& ( entities[ent->entityNumber] == ent ) ) {
 		ent->spawnNode.Remove();
-		entities[ent->entityNumber] = NULL;
+		entities[ent->entityNumber] = nullptr;
 		spawnIds[ent->entityNumber] = -1;
 		if ( ent->entityNumber >= MAX_CLIENTS
 			&& ent->entityNumber < firstFreeIndex ) {
@@ -3406,7 +3406,7 @@ idEntity *idGameLocal::SpawnEntityType( const idTypeInfo &classdef,
 	}
 
 	catch ( idAllocError & ) {
-		obj = NULL;
+		obj = nullptr;
 	}
 	spawnArgs.Clear();
 
@@ -3431,7 +3431,7 @@ bool idGameLocal::SpawnEntityDef(
 	const char *name;
 
 	if ( ent ) {
-		*ent = NULL;
+		*ent = nullptr;
 	}
 
 	spawnArgs = args;
@@ -3440,7 +3440,7 @@ bool idGameLocal::SpawnEntityDef(
 		sprintf( error, " on '%s'", name );
 	}
 
-	spawnArgs.GetString( "classname", NULL, &classname );
+	spawnArgs.GetString( "classname", nullptr, &classname );
 
 	const idDeclEntityDef *def = FindEntityDef( classname, false );
 
@@ -3469,7 +3469,7 @@ bool idGameLocal::SpawnEntityDef(
 #endif
 
 	// check if we should spawn a class object
-	spawnArgs.GetString( "spawnclass", NULL, &spawn );
+	spawnArgs.GetString( "spawnclass", nullptr, &spawn );
 	if ( spawn ) {
 		cls = idClass::GetClass( spawn );
 		if ( !cls ) {
@@ -3495,7 +3495,7 @@ bool idGameLocal::SpawnEntityDef(
 	}
 
 	// check if we should call a script function to spawn
-	spawnArgs.GetString( "spawnfunc", NULL, &spawn );
+	spawnArgs.GetString( "spawnfunc", nullptr, &spawn );
 	if ( spawn ) {
 		const function_t *func = program.FindFunction( spawn );
 		if ( !func ) {
@@ -3520,7 +3520,7 @@ idGameLocal::FindEntityDef
 */
 const idDeclEntityDef *idGameLocal::FindEntityDef(
 	const char *name, bool makeDefault ) const {
-	const idDecl *decl = NULL;
+	const idDecl *decl = nullptr;
 	if ( isMultiplayer ) {
 		decl =
 			declManager->FindType( DECL_ENTITYDEF, va( "%s_mp", name ), false );
@@ -3539,7 +3539,7 @@ idGameLocal::FindEntityDefDict
 const idDict *idGameLocal::FindEntityDefDict(
 	const char *name, bool makeDefault ) const {
 	const idDeclEntityDef *decl = FindEntityDef( name, makeDefault );
-	return decl ? &decl->dict : NULL;
+	return decl ? &decl->dict : nullptr;
 }
 
 /*
@@ -3641,7 +3641,7 @@ void idGameLocal::SpawnMapEntities() {
 
 	Printf( "Spawning entities\n" );
 
-	if ( mapFile == NULL ) {
+	if ( mapFile == nullptr ) {
 		Printf( "No mapfile present\n" );
 		return;
 	}
@@ -3756,7 +3756,7 @@ idEntity *idGameLocal::GetTraceEntity( const trace_t &trace ) const {
 	idEntity *master;
 
 	if ( !entities[trace.c.entityNum] ) {
-		return NULL;
+		return nullptr;
 	}
 	master = entities[trace.c.entityNum]->GetBindMaster();
 	if ( master ) {
@@ -3801,7 +3801,7 @@ idEntity *idGameLocal::FindEntity( const char *name ) const {
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -3824,14 +3824,14 @@ idEntity *idGameLocal::FindEntityUsingDef(
 		ent = from->spawnNode.Next();
 	}
 
-	for ( ; ent != NULL; ent = ent->spawnNode.Next() ) {
+	for ( ; ent != nullptr; ent = ent->spawnNode.Next() ) {
 		assert( ent );
 		if ( idStr::Icmp( ent->GetEntityDefName(), match ) == 0 ) {
 			return ent;
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -3850,9 +3850,9 @@ idEntity *idGameLocal::FindTraceEntity( idVec3 start, idVec3 end,
 	float     bestScale;
 	idBounds  b;
 
-	bestEnt = NULL;
+	bestEnt = nullptr;
 	bestScale = 1.0f;
-	for ( ent = spawnedEntities.Next(); ent != NULL;
+	for ( ent = spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		if ( ent->IsType( c ) && ent != skip ) {
 			b = ent->GetPhysics()->GetAbsBounds().Expand( 16 );
@@ -3880,7 +3880,7 @@ int idGameLocal::EntitiesWithinRadius( const idVec3 org, float radius,
 	int       entCount = 0;
 
 	bo.ExpandSelf( radius );
-	for ( ent = spawnedEntities.Next(); ent != NULL;
+	for ( ent = spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		if ( ent->GetPhysics()->GetAbsBounds().IntersectsBounds( bo ) ) {
 			entityList[entCount++] = ent;
@@ -4005,7 +4005,7 @@ idActor *idGameLocal::GetAlertEntity() {
 		return lastAIAlertEntity.GetEntity();
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -4230,7 +4230,7 @@ void idGameLocal::RadiusPushClipModel(
 	idVec3                  v, localOrigin, center, impulse;
 
 	trm = clipModel->GetTraceModel();
-	if ( !trm || 1 ) {
+	if ( !trm || true ) {
 		impulse = clipModel->GetAbsBounds().GetCenter() - origin;
 		impulse.Normalize();
 		impulse.z += 1.0f;
@@ -4362,7 +4362,7 @@ void idGameLocal::BloodSplat( const idVec3 &origin, const idVec3 &dir,
 	trm.SetupPolygon( verts, 4 );
 	mdl.LoadModel( trm );
 	clip.Translation( results, origin, origin + dir * 64.0f, &mdl,
-		mat3_identity, CONTENTS_SOLID, NULL );
+		mat3_identity, CONTENTS_SOLID, nullptr );
 	ProjectDecal( results.endpos, dir, 2.0f * size, true, size, material );
 }
 
@@ -4412,7 +4412,7 @@ void idGameLocal::SetCamera( idCamera *cam ) {
 
 		if ( !cam->spawnArgs.GetBool( "ignore_enemies" ) ) {
 			// kill any active monsters that are enemies of the player
-			for ( ent = spawnedEntities.Next(); ent != NULL;
+			for ( ent = spawnedEntities.Next(); ent != nullptr;
 				ent = ent->spawnNode.Next() ) {
 				if ( ent->cinematic || ent->fl.isDormant ) {
 					// only kill entities that aren't needed for cinematics and
@@ -4514,7 +4514,7 @@ void idGameLocal::SpreadLocations() {
 	memset( locationEntities, 0, numAreas * sizeof( *locationEntities ) );
 
 	// for each location entity, make pointers from every area it touches
-	for ( ent = spawnedEntities.Next(); ent != NULL;
+	for ( ent = spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		if ( !ent->IsType( idLocationEntity::Type ) ) {
 			continue;
@@ -4562,12 +4562,12 @@ May return NULL
 idLocationEntity *idGameLocal::LocationForPoint( const idVec3 &point ) {
 	if ( !locationEntities ) {
 		// before SpreadLocations() has been called
-		return NULL;
+		return nullptr;
 	}
 
 	int areaNum = gameRenderWorld->PointInArea( point );
 	if ( areaNum < 0 ) {
-		return NULL;
+		return nullptr;
 	}
 	if ( areaNum >= gameRenderWorld->NumAreas() ) {
 		Error( "idGameLocal::LocationForPoint: areaNum >= "
@@ -4645,7 +4645,7 @@ void idGameLocal::RandomizeInitialSpawns() {
 #endif
 
 	spot.dist = 0;
-	spot.ent = FindEntityUsingDef( NULL, "info_player_deathmatch" );
+	spot.ent = FindEntityUsingDef( nullptr, "info_player_deathmatch" );
 	while ( spot.ent ) {
 #ifdef _D3XP
 		spot.ent->spawnArgs.GetInt( "team", "-1", spot.team );
@@ -4778,7 +4778,7 @@ idEntity *idGameLocal::SelectInitialSpawnPoint( idPlayer *player ) {
 #else
 	if ( !isMultiplayer || !spawnSpots.Num() ) {
 #endif
-		spot.ent = FindEntityUsingDef( NULL, "info_player_start" );
+		spot.ent = FindEntityUsingDef( nullptr, "info_player_start" );
 		if ( !spot.ent ) {
 			Error( "No info_player_start on map.\n" );
 		}
@@ -5249,7 +5249,7 @@ void idGameLocal::SwitchTeam( int clientNum, int team ) {
 	idPlayer *player;
 	player = clientNum >= 0
 		? static_cast<idPlayer *>( gameLocal.entities[clientNum] )
-		: NULL;
+		: nullptr;
 
 	if ( !player )
 		return;

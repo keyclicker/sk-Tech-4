@@ -107,7 +107,7 @@ mapTri_t *CopyTriList( const mapTri_t *a ) {
 	mapTri_t       *testList;
 	const mapTri_t *tri;
 
-	testList = NULL;
+	testList = nullptr;
 	for ( tri = a; tri; tri = tri->next ) {
 		mapTri_t *copy;
 
@@ -172,7 +172,7 @@ mapTri_t *RemoveBadTris( const mapTri_t *list ) {
 	mapTri_t       *copy;
 	const mapTri_t *tri;
 
-	newList = NULL;
+	newList = nullptr;
 
 	for ( tri = list; tri; tri = tri->next ) {
 		if ( MapTriArea( tri ) > 0 ) {
@@ -307,10 +307,10 @@ mapTri_t *WindingToTriList( const idWinding *w, const mapTri_t *originalTri ) {
 	const idVec3 *vec;
 
 	if ( !w ) {
-		return NULL;
+		return nullptr;
 	}
 
-	triList = NULL;
+	triList = nullptr;
 	for ( i = 2; i < w->GetNumPoints(); i++ ) {
 		tri = AllocTri();
 		if ( !originalTri ) {
@@ -351,8 +351,8 @@ void ClipTriList( const mapTri_t *list, const idPlane &plane, float epsilon,
 	mapTri_t       *newList;
 	idWinding      *w, *frontW, *backW;
 
-	*front = NULL;
-	*back = NULL;
+	*front = nullptr;
+	*back = nullptr;
 
 	for ( tri = list; tri; tri = tri->next ) {
 		w = WindingForTri( tri );

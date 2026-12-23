@@ -138,7 +138,7 @@ takes care of projecting the verts to infinity.
 ==================
 */
 void R_CreateVertexProgramShadowCache( srfTriangles_t *tri ) {
-	if ( tri->verts == NULL ) {
+	if ( tri->verts == nullptr ) {
 		return;
 	}
 
@@ -442,7 +442,7 @@ viewLight_t *R_SetLightDefViewLight( idRenderLightLocal *light ) {
 	vLight->lightShader = light->lightShader;
 
 	// allocated and evaluated in R_AddLightSurfaces
-	vLight->shaderRegisters = NULL;
+	vLight->shaderRegisters = nullptr;
 
 	// link the view light
 	vLight->next = tr.viewDef->viewLights;
@@ -562,7 +562,7 @@ void idRenderWorldLocal::CreateLightDefInteractions(
 				// but it is assumed that there will be less lights in an area
 				// than models so the entity chains should be somewhat shorter
 				// (they tend to be fairly close).
-				for ( inter = edef->firstInteraction; inter != NULL;
+				for ( inter = edef->firstInteraction; inter != nullptr;
 					inter = inter->entityNext ) {
 					if ( inter->lightDef == ldef ) {
 						break;
@@ -571,7 +571,7 @@ void idRenderWorldLocal::CreateLightDefInteractions(
 
 				// if we already have an interaction, we don't need to do
 				// anything
-				if ( inter != NULL ) {
+				if ( inter != nullptr ) {
 					// if this entity wasn't in view already, the scissor rect
 					// will be empty, so it will only be used for shadow casting
 					if ( !inter->IsEmpty() ) {
@@ -647,7 +647,7 @@ void R_LinkLightSurf( const drawSurf_t **link, const srfTriangles_t *tri,
 
 	if ( !shader ) {
 		// shadows won't have a shader
-		drawSurf->shaderRegisters = NULL;
+		drawSurf->shaderRegisters = nullptr;
 	} else {
 		// process the shader expressions for conditionals / color / texcoords
 		const float *constRegs = shader->ConstantRegisters();
@@ -1045,8 +1045,8 @@ void R_AddLightSurfaces() {
 				vertexCache.Touch( tri->indexCache );
 			}
 
-			R_LinkLightSurf( &vLight->globalShadows, tri, NULL, light, NULL,
-				vLight->scissorRect, true /* FIXME? */ );
+			R_LinkLightSurf( &vLight->globalShadows, tri, nullptr, light,
+				nullptr, vLight->scissorRect, true /* FIXME? */ );
 		}
 	}
 }
@@ -1072,7 +1072,7 @@ bool R_IssueEntityDefCallback( idRenderEntityLocal *def ) {
 	if ( tr.viewDef ) {
 		update = def->parms.callback( &def->parms, &tr.viewDef->renderView );
 	} else {
-		update = def->parms.callback( &def->parms, NULL );
+		update = def->parms.callback( &def->parms, nullptr );
 	}
 
 	if ( !def->parms.hModel ) {
@@ -1128,7 +1128,7 @@ idRenderModel *R_EntityDefDynamicModel( idRenderEntityLocal *def ) {
 	}
 
 	if ( model->IsDynamicModel() == DM_STATIC ) {
-		def->dynamicModel = NULL;
+		def->dynamicModel = nullptr;
 		def->dynamicModelFrameCount = 0;
 		return model;
 	}
@@ -1323,7 +1323,7 @@ void R_AddDrawSurf( const srfTriangles_t *tri, const viewEntity_t *space,
 	}
 
 	// check for gui surfaces
-	idUserInterface *gui = NULL;
+	idUserInterface *gui = nullptr;
 
 	if ( !space->entityDef ) {
 		gui = shader->GlobalGui();
@@ -1332,7 +1332,7 @@ void R_AddDrawSurf( const srfTriangles_t *tri, const viewEntity_t *space,
 		if ( guiNum >= 0 && guiNum < MAX_RENDERENTITY_GUI ) {
 			gui = renderEntity->gui[guiNum];
 		}
-		if ( gui == NULL ) {
+		if ( gui == nullptr ) {
 			gui = shader->GlobalGui();
 		}
 	}
@@ -1579,7 +1579,7 @@ void R_AddModelSurfaces() {
 		// add the ambient surface if it has a visible rectangle
 		if ( !vEntity->scissorRect.IsEmpty() ) {
 			model = R_EntityDefDynamicModel( vEntity->entityDef );
-			if ( model == NULL || model->NumSurfaces() <= 0 ) {
+			if ( model == nullptr || model->NumSurfaces() <= 0 ) {
 				if ( vEntity->entityDef->parms.timeGroup ) {
 					tr.viewDef->floatTime = oldFloatTime;
 					tr.viewDef->renderView.time = oldTime;
@@ -1600,7 +1600,7 @@ void R_AddModelSurfaces() {
 		if ( tr.viewDef->isXraySubview ) {
 			if ( vEntity->entityDef->parms.xrayIndex == 2 ) {
 				for ( inter = vEntity->entityDef->firstInteraction;
-					inter != NULL && !inter->IsEmpty(); inter = next ) {
+					inter != nullptr && !inter->IsEmpty(); inter = next ) {
 					next = inter->entityNext;
 					if ( inter->lightDef->viewCount != tr.viewCount ) {
 						continue;
@@ -1612,7 +1612,7 @@ void R_AddModelSurfaces() {
 			// all empty interactions are at the end of the list so once the
 			// first is encountered all the remaining interactions are empty
 			for ( inter = vEntity->entityDef->firstInteraction;
-				inter != NULL && !inter->IsEmpty(); inter = next ) {
+				inter != nullptr && !inter->IsEmpty(); inter = next ) {
 				next = inter->entityNext;
 
 				// skip any lights that aren't currently visible
@@ -1648,8 +1648,8 @@ void R_RemoveUnecessaryViewLights() {
 		// draws
 		if ( !vLight->localInteractions && !vLight->globalInteractions
 			&& !vLight->translucentInteractions ) {
-			vLight->localShadows = NULL;
-			vLight->globalShadows = NULL;
+			vLight->localShadows = nullptr;
+			vLight->globalShadows = nullptr;
 		}
 	}
 

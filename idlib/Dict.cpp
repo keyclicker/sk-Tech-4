@@ -92,7 +92,7 @@ void idDict::Copy( const idDict &other ) {
 			found[i] = FindKeyIndex( other.args[i].GetKey() );
 		}
 	} else {
-		found = NULL;
+		found = nullptr;
 	}
 
 	for ( i = 0; i < n; i++ ) {
@@ -293,7 +293,7 @@ void idDict::Set( const char *key, const char *value ) {
 	int        i;
 	idKeyValue kv;
 
-	if ( key == NULL || key[0] == '\0' ) {
+	if ( key == nullptr || key[0] == '\0' ) {
 		return;
 	}
 
@@ -479,9 +479,9 @@ idDict::FindKey
 const idKeyValue *idDict::FindKey( const char *key ) const {
 	int i, hash;
 
-	if ( key == NULL || key[0] == '\0' ) {
+	if ( key == nullptr || key[0] == '\0' ) {
 		idLib::common->DWarning( "idDict::FindKey: empty key" );
-		return NULL;
+		return nullptr;
 	}
 
 	hash = argHash.GenerateKey( key, false );
@@ -491,7 +491,7 @@ const idKeyValue *idDict::FindKey( const char *key ) const {
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -500,7 +500,7 @@ idDict::FindKeyIndex
 ================
 */
 int idDict::FindKeyIndex( const char *key ) const {
-	if ( key == NULL || key[0] == '\0' ) {
+	if ( key == nullptr || key[0] == '\0' ) {
 		idLib::common->DWarning( "idDict::FindKeyIndex: empty key" );
 		return 0;
 	}
@@ -563,7 +563,7 @@ const idKeyValue *idDict::MatchPrefix(
 			return &args[i];
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*

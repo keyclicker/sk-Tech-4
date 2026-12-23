@@ -114,7 +114,7 @@ const int DECL_LEXER_FLAGS = LEXFL_NOSTRINGCONCAT |
 
 class idDeclBase {
 public:
-	virtual ~idDeclBase() {};
+	virtual ~idDeclBase() = default;
 	virtual const char *GetName() const = 0;
 	virtual declType_t GetType() const = 0;
 	virtual declState_t GetState() const = 0;
@@ -146,8 +146,8 @@ class idDecl {
 public:
 	// The constructor should initialize variables such that
 	// an immediate call to FreeData() does no harm.
-	idDecl() { base = NULL; }
-	virtual ~idDecl() {};
+	idDecl() { base = nullptr; }
+	virtual ~idDecl() = default;
 
 	// Returns the name of the decl.
 	const char *GetName() const { return base->GetName(); }
@@ -207,7 +207,6 @@ public:
 	// Returns true if the decl was ever referenced.
 	bool EverReferenced() const { return base->EverReferenced(); }
 
-public:
 	// Sets textSource to a default text if necessary.
 	// This may be overridden to provide a default definition based on the
 	// decl name. For instance materials may default to an implicit definition
@@ -250,7 +249,6 @@ public:
 	// explicit data.
 	virtual void Print() const { base->Print(); }
 
-public:
 	idDeclBase *base;
 };
 
@@ -265,7 +263,7 @@ class idSoundShader;
 
 class idDeclManager {
 public:
-	virtual ~idDeclManager() {}
+	virtual ~idDeclManager() = default;
 
 	virtual void Init() = 0;
 	virtual void Shutdown() = 0;

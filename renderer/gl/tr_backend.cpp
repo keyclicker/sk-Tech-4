@@ -501,7 +501,7 @@ RB_SwapBuffers
 
 =============
 */
-const void RB_SwapBuffers( const void *data ) {
+void RB_SwapBuffers( const void *data ) {
 	// texture swapping test
 	if ( r_showImages.GetInteger() != 0 ) {
 		RB_ShowImages();
@@ -534,7 +534,7 @@ RB_CopyRender
 Copy part of the current framebuffer to an image
 =============
 */
-const void RB_CopyRender( const void *data ) {
+void RB_CopyRender( const void *data ) {
 	const copyRenderCommand_t *cmd;
 
 	cmd = (const copyRenderCommand_t *)data;

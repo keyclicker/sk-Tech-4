@@ -70,7 +70,7 @@ idChoiceWindow::CommonInit
 void idChoiceWindow::CommonInit() {
 	currentChoice = 0;
 	choiceType = 0;
-	cvar = NULL;
+	cvar = nullptr;
 	liveUpdate = true;
 	choices.Clear();
 }
@@ -87,7 +87,7 @@ idChoiceWindow::idChoiceWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	CommonInit();
 }
 
-idChoiceWindow::~idChoiceWindow() {}
+idChoiceWindow::~idChoiceWindow() = default;
 
 void idChoiceWindow::RunNamedEvent( const char *eventName ) {
 	idStr event, group;

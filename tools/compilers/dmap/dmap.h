@@ -275,7 +275,7 @@ struct dmapGlobals_t {
 
 extern dmapGlobals_t dmapGlobals;
 
-int FindFloatPlane( const idPlane &plane, bool *fixedDegeneracies = NULL );
+int FindFloatPlane( const idPlane &plane, bool *fixedDegeneracies = nullptr );
 
 //=============================================================================
 

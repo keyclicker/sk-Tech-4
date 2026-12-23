@@ -59,7 +59,7 @@ idFieldWindow::idFieldWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	CommonInit();
 }
 
-idFieldWindow::~idFieldWindow() {}
+idFieldWindow::~idFieldWindow() = default;
 
 bool idFieldWindow::ParseInternalVar( const char *_name, idParser *src ) {
 	if ( idStr::Icmp( _name, "cursorvar" ) == 0 ) {

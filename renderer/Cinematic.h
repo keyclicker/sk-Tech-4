@@ -107,11 +107,11 @@ public:
 class idSndWindow : public idCinematic {
 public:
 	idSndWindow() { showWaveform = false; }
-	~idSndWindow() {}
+	~idSndWindow() override = default;
 
-	bool InitFromFile( const char *qpath, bool looping );
-	cinData_t ImageForTime( int milliseconds );
-	int AnimationLength();
+	bool InitFromFile( const char *qpath, bool looping ) override;
+	cinData_t ImageForTime( int milliseconds ) override;
+	int AnimationLength() override;
 
 private:
 	bool showWaveform;

@@ -79,7 +79,7 @@ enum escReply_t {
 
 class idGame {
 public:
-	virtual ~idGame() {}
+	virtual ~idGame() = default;
 
 	// Initialize the game for the first time.
 	virtual void Init() = 0;
@@ -268,7 +268,7 @@ class idMD5Anim;
 // the time being
 class idGameEdit {
 public:
-	virtual ~idGameEdit() {}
+	virtual ~idGameEdit() = default;
 
 	// These are the canonical idDict to parameter parsing routines used by both
 	// the game and tools.
@@ -347,7 +347,7 @@ public:
 
 	// In game map editing support.
 	virtual const idDict *MapGetEntityDict( const char *name ) const;
-	virtual void MapSave( const char *path = NULL ) const;
+	virtual void MapSave( const char *path = nullptr ) const;
 	virtual void MapSetEntityKeyVal(
 		const char *name, const char *key, const char *val ) const;
 	virtual void MapCopyDictToEntity(
@@ -397,5 +397,5 @@ struct gameExport_t {
 };
 
 extern "C" {
-typedef gameExport_t *( *GetGameAPI_t )( gameImport_t *import );
+using GetGameAPI_t = gameExport_t *(*)( gameImport_t * import );
 }

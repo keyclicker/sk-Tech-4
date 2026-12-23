@@ -294,8 +294,8 @@ void idRenderWorldLocal::FlowViewThroughPortals(
 	portalStack_t ps;
 	int           i;
 
-	ps.next = NULL;
-	ps.p = NULL;
+	ps.next = nullptr;
+	ps.p = nullptr;
 
 	for ( i = 0; i < numPlanes; i++ ) {
 		ps.portalPlanes[i] = planes[i];
@@ -335,7 +335,7 @@ void idRenderWorldLocal::FloodLightThroughArea_r(
 	portal_t            *p;
 	float                d;
 	portalArea_t        *area;
-	const portalStack_t *check, *firstPortalStack = NULL;
+	const portalStack_t *check, *firstPortalStack = nullptr;
 	portalStack_t        newStack;
 	int                  i, j;
 	idVec3               v1, v2;
@@ -861,8 +861,8 @@ they were considered, but not actually visible.
 */
 void idRenderWorldLocal::FindViewLightsAndEntities() {
 	// clear the visible lightDef and entityDef lists
-	tr.viewDef->viewLights = NULL;
-	tr.viewDef->viewEntitys = NULL;
+	tr.viewDef->viewLights = nullptr;
+	tr.viewDef->viewEntitys = nullptr;
 
 	// find the area to start the portal flooding in
 	if ( !r_usePortals.GetBool() ) {

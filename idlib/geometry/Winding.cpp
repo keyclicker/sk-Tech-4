@@ -134,7 +134,7 @@ int idWinding::Split( const idPlane &plane, const float epsilon,
 	sides[i] = sides[0];
 	dists[i] = dists[0];
 
-	*front = *back = NULL;
+	*front = *back = nullptr;
 
 	// if coplanar, put on the front side if the normals match
 	if ( !counts[SIDE_FRONT] && !counts[SIDE_BACK] ) {
@@ -264,7 +264,7 @@ idWinding *idWinding::Clip(
 	// uninitialized memory below
 	if ( numPoints == 0 ) {
 		delete this;
-		return NULL;
+		return nullptr;
 	}
 
 	dists = (float *)_alloca( ( numPoints + 4 ) * sizeof( float ) );
@@ -294,7 +294,7 @@ idWinding *idWinding::Clip(
 	// if nothing at the front of the clipping plane
 	if ( !counts[SIDE_FRONT] ) {
 		delete this;
-		return NULL;
+		return nullptr;
 	}
 	// if nothing at the back of the clipping plane
 	if ( !counts[SIDE_BACK] ) {
@@ -1055,7 +1055,7 @@ idWinding *idWinding::TryMerge(
 	//
 	// find a idLib::common edge
 	//
-	p1 = p2 = NULL; // stop compiler warning
+	p1 = p2 = nullptr; // stop compiler warning
 	j = 0;
 
 	for ( i = 0; i < f1->numPoints; i++ ) {
@@ -1082,7 +1082,7 @@ idWinding *idWinding::TryMerge(
 	}
 
 	if ( i == f1->numPoints ) {
-		return NULL; // no matching edges
+		return nullptr; // no matching edges
 	}
 
 	//
@@ -1098,7 +1098,7 @@ idWinding *idWinding::TryMerge(
 	delta = ( *back ) - ( *p1 );
 	dot = delta * normal;
 	if ( dot > CONTINUOUS_EPSILON ) {
-		return NULL; // not a convex polygon
+		return nullptr; // not a convex polygon
 	}
 
 	keep1 = (bool)( dot < -CONTINUOUS_EPSILON );
@@ -1112,7 +1112,7 @@ idWinding *idWinding::TryMerge(
 	delta = ( *back ) - ( *p2 );
 	dot = delta * normal;
 	if ( dot > CONTINUOUS_EPSILON ) {
-		return NULL; // not a convex polygon
+		return nullptr; // not a convex polygon
 	}
 
 	keep2 = (bool)( dot < -CONTINUOUS_EPSILON );

@@ -45,7 +45,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 class idParticleParm {
 public:
 	idParticleParm() {
-		table = NULL;
+		table = nullptr;
 		from = to = 0.0f;
 	}
 
@@ -118,7 +118,7 @@ struct particleGen_t {
 class idParticleStage {
 public:
 	idParticleStage();
-	virtual ~idParticleStage() {}
+	virtual ~idParticleStage() = default;
 
 	void Default();
 
@@ -233,12 +233,12 @@ public:
 //
 class idDeclParticle : public idDecl {
 public:
-	virtual size_t Size() const;
-	virtual const char *DefaultDefinition() const;
-	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData();
+	size_t Size() const override;
+	const char *DefaultDefinition() const override;
+	bool Parse( const char *text, const int textLength ) override;
+	void FreeData() override;
 
-	bool Save( const char *fileName = NULL );
+	bool Save( const char *fileName = nullptr );
 
 	idList<idParticleStage *> stages;
 	idBounds                  bounds;

@@ -39,7 +39,7 @@ void R_LoadImage( const char *name, byte **pic, int *width, int *height,
 	ID_TIME_T *timestamp, bool makePowerOf2 );
 
 NSBitmapImageRep::NSBitmapImageRep() {
-	bmap = NULL;
+	bmap = nullptr;
 	width = 0;
 	height = 0;
 	timestamp = 0;
@@ -62,7 +62,7 @@ void R_StaticFree( void *data );
 
 NSBitmapImageRep::~NSBitmapImageRep() {
 	R_StaticFree( bmap );
-	bmap = NULL;
+	bmap = nullptr;
 }
 
 int NSBitmapImageRep::samplesPerPixel() {

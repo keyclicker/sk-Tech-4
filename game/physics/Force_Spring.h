@@ -47,7 +47,7 @@ public:
 	CLASS_PROTOTYPE( idForce_Spring );
 
 	idForce_Spring();
-	virtual ~idForce_Spring();
+	~idForce_Spring() override;
 	// initialize the spring
 	void InitSpring(
 		float Kstretch, float Kcompress, float damping, float restLength );
@@ -57,8 +57,8 @@ public:
 		idPhysics *physics2, int id2, const idVec3 &p2 );
 
 public: // common force interface
-	virtual void Evaluate( int time );
-	virtual void RemovePhysics( const idPhysics *phys );
+	void Evaluate( int time ) override;
+	void RemovePhysics( const idPhysics *phys ) override;
 
 private:
 	// spring properties

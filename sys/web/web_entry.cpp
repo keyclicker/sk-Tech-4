@@ -59,7 +59,7 @@ static void Web_Start() {
 		args.push_back( arg.c_str() );
 	}
 
-	common->Init( args.size(), args.data(), NULL );
+	common->Init( args.size(), args.data(), nullptr );
 
 	Posix_LateInit();
 }

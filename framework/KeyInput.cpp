@@ -139,7 +139,7 @@ static const keyname_t keynames[] = { { "TAB", K_TAB, "#str_07018" },
 	// because a raw apostrophe messes with parsing
 	{ "APOSTROPHE", '\'', "#str_07130" },
 
-	{ NULL, 0, NULL } };
+	{ nullptr, 0, nullptr } };
 
 static const int MAX_KEYS = 256;
 
@@ -157,7 +157,7 @@ public:
 };
 
 bool   key_overstrikeMode = false;
-idKey *keys = NULL;
+idKey *keys = nullptr;
 
 static const char *cheatCodes[] = {
 	"iddqd",      // Invincibility
@@ -180,7 +180,7 @@ static const char *cheatCodes[] = {
 	                  "fhhall",		// Kill all enemies in level
 	                  "fhshh",		// Invisible to enemies until attack
 	              */
-	NULL,
+	nullptr,
 };
 char lastKeys[32];
 int  lastKeyIndex;
@@ -588,7 +588,7 @@ returns the binding for the localized name of the key
 const char *idKeyInput::BindingFromKey( const char *key ) {
 	const int keyNum = idKeyInput::StringToKeyNum( key );
 	if ( keyNum < 0 || keyNum >= MAX_KEYS ) {
-		return NULL;
+		return nullptr;
 	}
 	return keys[keyNum].binding.c_str();
 }
@@ -658,7 +658,7 @@ void idKeyInput::PreliminaryKeyEvent( int keynum, bool down ) {
 		lastKeys[0 + ( lastKeyIndex & 15 )] = keynum;
 		lastKeys[16 + ( lastKeyIndex & 15 )] = keynum;
 		lastKeyIndex = ( lastKeyIndex + 1 ) & 15;
-		for ( int i = 0; cheatCodes[i] != NULL; i++ ) {
+		for ( int i = 0; cheatCodes[i] != nullptr; i++ ) {
 			int l = strlen( cheatCodes[i] );
 			assert( l <= 16 );
 			if ( idStr::Icmpn( lastKeys + 16 + ( lastKeyIndex & 15 ) - l,
@@ -739,5 +739,5 @@ idKeyInput::Shutdown
 */
 void idKeyInput::Shutdown() {
 	delete[] keys;
-	keys = NULL;
+	keys = nullptr;
 }

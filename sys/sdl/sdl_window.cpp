@@ -14,7 +14,7 @@
 ==============================================================================
 */
 
-SDL_Window *sdlWindow = NULL;
+SDL_Window *sdlWindow = nullptr;
 
 // what was asked for last, to tell a new r_mode from a window the user resized
 static glimpParms_t lastParms;
@@ -71,7 +71,7 @@ static void SetFullscreen( const glimpParms_t &parms ) {
 		}
 	}
 
-	SDL_SetWindowFullscreenMode( sdlWindow, found ? &mode : NULL );
+	SDL_SetWindowFullscreenMode( sdlWindow, found ? &mode : nullptr );
 
 	if ( !SDL_SetWindowFullscreen( sdlWindow, true ) ) {
 		common->Printf( "...can't go fullscreen: %s\n", SDL_GetError() );
@@ -146,7 +146,7 @@ SDLWindow_Destroy
 void SDLWindow_Destroy() {
 	if ( sdlWindow ) {
 		SDL_DestroyWindow( sdlWindow );
-		sdlWindow = NULL;
+		sdlWindow = nullptr;
 		SDL_QuitSubSystem( SDL_INIT_VIDEO );
 	}
 }

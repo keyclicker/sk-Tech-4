@@ -47,20 +47,20 @@ class idCompressor_None : public idCompressor {
 public:
 	idCompressor_None();
 
-	void Init( idFile *f, bool compress, int wordLength );
-	void FinishCompress();
-	float GetCompressionRatio() const;
+	void Init( idFile *f, bool compress, int wordLength ) override;
+	void FinishCompress() override;
+	float GetCompressionRatio() const override;
 
-	const char *GetName();
-	const char *GetFullPath();
-	int Read( void *outData, int outLength );
-	int Write( const void *inData, int inLength );
-	int Length();
-	ID_TIME_T Timestamp();
-	int Tell();
-	void ForceFlush();
-	void Flush();
-	int Seek( long offset, fsOrigin_t origin );
+	const char *GetName() override;
+	const char *GetFullPath() override;
+	int Read( void *outData, int outLength ) override;
+	int Write( const void *inData, int inLength ) override;
+	int Length() override;
+	ID_TIME_T Timestamp() override;
+	int Tell() override;
+	void ForceFlush() override;
+	void Flush() override;
+	int Seek( long offset, fsOrigin_t origin ) override;
 
 protected:
 	idFile *file;
@@ -73,7 +73,7 @@ idCompressor_None::idCompressor_None
 ================
 */
 idCompressor_None::idCompressor_None() {
-	file = NULL;
+	file = nullptr;
 	compress = true;
 }
 
@@ -236,14 +236,14 @@ int idCompressor_None::Seek( long offset, fsOrigin_t origin ) {
 
 class idCompressor_BitStream : public idCompressor_None {
 public:
-	idCompressor_BitStream() {}
+	idCompressor_BitStream() = default;
 
-	void Init( idFile *f, bool compress, int wordLength );
-	void FinishCompress();
-	float GetCompressionRatio() const;
+	void Init( idFile *f, bool compress, int wordLength ) override;
+	void FinishCompress() override;
+	float GetCompressionRatio() const override;
 
-	int Write( const void *inData, int inLength );
-	int Read( void *outData, int outLength );
+	int Write( const void *inData, int inLength ) override;
+	int Read( void *outData, int outLength ) override;
 
 protected:
 	byte buffer[65536];
@@ -261,7 +261,6 @@ protected:
 	int   writeBit;
 	byte *writeData;
 
-protected:
 	void InitCompress( const void *inData, const int inLength );
 	void InitDecompress( void *outData, int outLength );
 	void WriteBits( int value, int numBits );
@@ -287,13 +286,13 @@ void idCompressor_BitStream::Init( idFile *f, bool compress, int wordLength ) {
 	readLength = 0;
 	readByte = 0;
 	readBit = 0;
-	readData = NULL;
+	readData = nullptr;
 
 	writeTotalBytes = 0;
 	writeLength = 0;
 	writeByte = 0;
 	writeBit = 0;
-	writeData = NULL;
+	writeData = nullptr;
 }
 
 /*
@@ -615,12 +614,12 @@ float idCompressor_BitStream::GetCompressionRatio() const {
 
 class idCompressor_RunLength : public idCompressor_BitStream {
 public:
-	idCompressor_RunLength() {}
+	idCompressor_RunLength() = default;
 
-	void Init( idFile *f, bool compress, int wordLength );
+	void Init( idFile *f, bool compress, int wordLength ) override;
 
-	int Write( const void *inData, int inLength );
-	int Read( void *outData, int outLength );
+	int Write( const void *inData, int inLength ) override;
+	int Read( void *outData, int outLength ) override;
 
 private:
 	int runLengthCode;
@@ -729,10 +728,10 @@ int idCompressor_RunLength::Read( void *outData, int outLength ) {
 
 class idCompressor_RunLength_ZeroBased : public idCompressor_BitStream {
 public:
-	idCompressor_RunLength_ZeroBased() {}
+	idCompressor_RunLength_ZeroBased() = default;
 
-	int Write( const void *inData, int inLength );
-	int Read( void *outData, int outLength );
+	int Write( const void *inData, int inLength ) override;
+	int Read( void *outData, int outLength ) override;
 
 private:
 };
@@ -826,14 +825,14 @@ struct huffmanNode_t {
 
 class idCompressor_Huffman : public idCompressor_None {
 public:
-	idCompressor_Huffman() {}
+	idCompressor_Huffman() = default;
 
-	void Init( idFile *f, bool compress, int wordLength );
-	void FinishCompress();
-	float GetCompressionRatio() const;
+	void Init( idFile *f, bool compress, int wordLength ) override;
+	void FinishCompress() override;
+	float GetCompressionRatio() const override;
 
-	int Write( const void *inData, int inLength );
-	int Read( void *outData, int outLength );
+	int Write( const void *inData, int inLength ) override;
+	int Read( void *outData, int outLength ) override;
 
 private:
 	byte seq[65536];
@@ -855,7 +854,6 @@ private:
 	huffmanNode_t  nodeList[768];
 	huffmanNode_t *nodePtrs[768];
 
-private:
 	void AddRef( byte ch );
 	int Receive( huffmanNode_t *node, int *ch );
 	void Transmit( int ch, byte *fout );
@@ -890,17 +888,17 @@ void idCompressor_Huffman::Init( idFile *f, bool compress, int wordLength ) {
 	compressedSize = 0;
 	unCompressedSize = 0;
 
-	tree = NULL;
-	lhead = NULL;
-	ltail = NULL;
+	tree = nullptr;
+	lhead = nullptr;
+	ltail = nullptr;
 	for ( i = 0; i < ( HMAX + 1 ); i++ ) {
-		loc[i] = NULL;
+		loc[i] = nullptr;
 	}
-	freelist = NULL;
+	freelist = nullptr;
 
 	for ( i = 0; i < 768; i++ ) {
 		memset( &nodeList[i], 0, sizeof( huffmanNode_t ) );
-		nodePtrs[i] = NULL;
+		nodePtrs[i] = nullptr;
 	}
 
 	if ( compress ) {
@@ -908,16 +906,16 @@ void idCompressor_Huffman::Init( idFile *f, bool compress, int wordLength ) {
 		tree = lhead = loc[NYT] = &nodeList[blocNode++];
 		tree->symbol = NYT;
 		tree->weight = 0;
-		lhead->next = lhead->prev = NULL;
-		tree->parent = tree->left = tree->right = NULL;
+		lhead->next = lhead->prev = nullptr;
+		tree->parent = tree->left = tree->right = nullptr;
 		loc[NYT] = tree;
 	} else {
 		// Initialize the tree & list with the NYT node
 		tree = lhead = ltail = loc[NYT] = &nodeList[blocNode++];
 		tree->symbol = NYT;
 		tree->weight = 0;
-		lhead->next = lhead->prev = NULL;
-		tree->parent = tree->left = tree->right = NULL;
+		lhead->next = lhead->prev = nullptr;
+		tree->parent = tree->left = tree->right = nullptr;
 	}
 }
 
@@ -1100,7 +1098,7 @@ void idCompressor_Huffman::Increment( huffmanNode_t *node ) {
 		return;
 	}
 
-	if ( node->next != NULL && node->next->weight == node->weight ) {
+	if ( node->next != nullptr && node->next->weight == node->weight ) {
 		lnode = *node->head;
 		if ( lnode != node->parent ) {
 			Swap( lnode, node );
@@ -1110,7 +1108,7 @@ void idCompressor_Huffman::Increment( huffmanNode_t *node ) {
 	if ( node->prev && node->prev->weight == node->weight ) {
 		*node->head = node->prev;
 	} else {
-		*node->head = NULL;
+		*node->head = nullptr;
 		Free_ppnode( node->head );
 	}
 	node->weight++;
@@ -1139,7 +1137,7 @@ idCompressor_Huffman::AddRef
 void idCompressor_Huffman::AddRef( byte ch ) {
 	huffmanNode_t *tnode, *tnode2;
 	if ( loc[ch]
-		== NULL ) { /* if this is the first transmission of this node */
+		== nullptr ) { /* if this is the first transmission of this node */
 		tnode = &nodeList[blocNode++];
 		tnode2 = &nodeList[blocNode++];
 
@@ -1180,7 +1178,7 @@ void idCompressor_Huffman::AddRef( byte ch ) {
 		}
 		lhead->next = tnode;
 		tnode->prev = lhead;
-		tnode->left = tnode->right = NULL;
+		tnode->left = tnode->right = nullptr;
 
 		if ( lhead->parent ) {
 			if ( lhead->parent->left
@@ -1258,14 +1256,14 @@ idCompressor_Huffman::Transmit
 */
 void idCompressor_Huffman::Transmit( int ch, byte *fout ) {
 	int i;
-	if ( loc[ch] == NULL ) {
+	if ( loc[ch] == nullptr ) {
 		/* huffmanNode_t hasn't been transmitted, send a NYT, then the symbol */
 		Transmit( NYT, fout );
 		for ( i = 7; i >= 0; i-- ) {
 			Add_bit( (char)( ( ch >> i ) & 0x1 ), fout );
 		}
 	} else {
-		Send( loc[ch], NULL, fout );
+		Send( loc[ch], nullptr, fout );
 	}
 }
 
@@ -1387,13 +1385,13 @@ const int AC_LOW_INIT = 0x0000;
 
 class idCompressor_Arithmetic : public idCompressor_BitStream {
 public:
-	idCompressor_Arithmetic() {}
+	idCompressor_Arithmetic() = default;
 
-	void Init( idFile *f, bool compress, int wordLength );
-	void FinishCompress();
+	void Init( idFile *f, bool compress, int wordLength ) override;
+	void FinishCompress() override;
 
-	int Write( const void *inData, int inLength );
-	int Read( void *outData, int outLength );
+	int Write( const void *inData, int inLength ) override;
+	int Read( void *outData, int outLength ) override;
 
 private:
 	struct acProbs_t {
@@ -1418,7 +1416,6 @@ private:
 	unsigned int   underflowBits;
 	unsigned int   scale;
 
-private:
 	void InitProbabilities();
 	void UpdateProbabilities( acSymbol_t *symbol );
 	int ProbabilityForCount( unsigned int count );
@@ -1796,13 +1793,13 @@ const int LZSS_LENGTH_BITS = 5;
 
 class idCompressor_LZSS : public idCompressor_BitStream {
 public:
-	idCompressor_LZSS() {}
+	idCompressor_LZSS() = default;
 
-	void Init( idFile *f, bool compress, int wordLength );
-	void FinishCompress();
+	void Init( idFile *f, bool compress, int wordLength ) override;
+	void FinishCompress() override;
 
-	int Write( const void *inData, int inLength );
-	int Read( void *outData, int outLength );
+	int Write( const void *inData, int inLength ) override;
+	int Read( void *outData, int outLength ) override;
 
 protected:
 	int offsetBits;
@@ -1816,7 +1813,6 @@ protected:
 	int hashTable[LZSS_HASH_SIZE];
 	int hashNext[LZSS_BLOCK_SIZE * 8];
 
-protected:
 	bool FindMatch(
 		int startWord, int startValue, int &wordOffset, int &numWords );
 	void AddToHash( int index, int hash );
@@ -2080,13 +2076,13 @@ int idCompressor_LZSS::Read( void *outData, int outLength ) {
 
 class idCompressor_LZSS_WordAligned : public idCompressor_LZSS {
 public:
-	idCompressor_LZSS_WordAligned() {}
+	idCompressor_LZSS_WordAligned() = default;
 
-	void Init( idFile *f, bool compress, int wordLength );
+	void Init( idFile *f, bool compress, int wordLength ) override;
 
 private:
-	virtual void CompressBlock();
-	virtual void DecompressBlock();
+	void CompressBlock() override;
+	void DecompressBlock() override;
 };
 
 /*
@@ -2221,13 +2217,13 @@ void idCompressor_LZSS_WordAligned::DecompressBlock() {
 
 class idCompressor_LZW : public idCompressor_BitStream {
 public:
-	idCompressor_LZW() {}
+	idCompressor_LZW() = default;
 
-	void Init( idFile *f, bool compress, int wordLength );
-	void FinishCompress();
+	void Init( idFile *f, bool compress, int wordLength ) override;
+	void FinishCompress() override;
 
-	int Write( const void *inData, int inLength );
-	int Read( void *outData, int outLength );
+	int Write( const void *inData, int inLength ) override;
+	int Read( void *outData, int outLength ) override;
 
 protected:
 	int AddToDict( int w, int k );

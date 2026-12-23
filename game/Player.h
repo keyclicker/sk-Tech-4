@@ -223,7 +223,7 @@ public:
 #ifdef _D3XP
 	// looks up the ammo information for the weapon class first
 	int HasAmmo( const char *weapon_classname, bool includeClip = false,
-		idPlayer *owner = NULL );
+		idPlayer *owner = nullptr );
 	bool HasEmptyClipCannotRefill(
 		const char *weapon_classname, idPlayer *owner );
 #else
@@ -430,14 +430,13 @@ public:
 	float bloomIntensity;
 #endif
 
-public:
 	CLASS_PROTOTYPE( idPlayer );
 
 	idPlayer();
-	virtual ~idPlayer();
+	~idPlayer() override;
 
 	void Spawn();
-	void Think();
+	void Think() override;
 
 	// save games
 	// archives object for save game file
@@ -446,12 +445,12 @@ public:
 	// unarchives object from save game file
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Hide();
-	virtual void Show();
+	void Hide() override;
+	void Show() override;
 
 	void Init();
 	void PrepareForRestart();
-	virtual void Restart();
+	void Restart() override;
 	void LinkScriptVariables();
 	void SetupWeaponEntity();
 	void SelectInitialSpawnPoint( idVec3 &origin, idAngles &angles );
@@ -481,31 +480,31 @@ public:
 	// delta view angles to allow movers to rotate the view of the player
 	void UpdateDeltaViewAngles( const idAngles &angles );
 
-	virtual bool Collide( const trace_t &collision, const idVec3 &velocity );
+	bool Collide( const trace_t &collision, const idVec3 &velocity ) override;
 
-	virtual void GetAASLocation( idAAS *aas, idVec3 &pos, int &areaNum ) const;
-	virtual void GetAIAimTargets(
-		const idVec3 &lastSightPos, idVec3 &headPos, idVec3 &chestPos );
-	virtual void DamageFeedback(
-		idEntity *victim, idEntity *inflictor, int &damage );
+	void GetAASLocation( idAAS *aas, idVec3 &pos, int &areaNum ) const override;
+	void GetAIAimTargets( const idVec3 &lastSightPos, idVec3 &headPos,
+		idVec3 &chestPos ) override;
+	void DamageFeedback(
+		idEntity *victim, idEntity *inflictor, int &damage ) override;
 	void CalcDamagePoints( idEntity *inflictor, idEntity *attacker,
 		const idDict *damageDef, const float damageScale, const int location,
 		int *health, int *armor );
-	virtual void Damage( idEntity *inflictor, idEntity *attacker,
-		const idVec3 &dir, const char *damageDefName, const float damageScale,
-		const int location );
+	void Damage( idEntity *inflictor, idEntity *attacker, const idVec3 &dir,
+		const char *damageDefName, const float damageScale,
+		const int location ) override;
 
 	// use exitEntityNum to specify a teleport with private camera view and
 	// delayed exit
-	virtual void Teleport(
-		const idVec3 &origin, const idAngles &angles, idEntity *destination );
+	void Teleport( const idVec3 &origin, const idAngles &angles,
+		idEntity *destination ) override;
 
 	void Kill( bool delayRespawn, bool nodamage );
-	virtual void Killed( idEntity *inflictor, idEntity *attacker, int damage,
-		const idVec3 &dir, int location );
+	void Killed( idEntity *inflictor, idEntity *attacker, int damage,
+		const idVec3 &dir, int location ) override;
 	void StartFxOnBone( const char *fx, const char *bone );
 
-	renderView_t *GetRenderView();
+	renderView_t *GetRenderView() override;
 	void CalculateRenderView(); // called every tic by player code
 	void CalculateFirstPersonView();
 
@@ -517,7 +516,7 @@ public:
 	float CalcFov( bool honorZoom );
 	void CalculateViewWeaponPos( idVec3 &origin, idMat3 &axis );
 	idVec3 GetEyePosition() const;
-	void GetViewPos( idVec3 &origin, idMat3 &axis ) const;
+	void GetViewPos( idVec3 &origin, idMat3 &axis ) const override;
 	void OffsetThirdPersonView(
 		float angle, float range, float height, bool clip );
 
@@ -576,8 +575,8 @@ public:
 	void UpdatePowerupHud();
 #endif
 
-	virtual bool HandleSingleGuiCommand( idEntity *entityGui, idLexer *src );
-	bool GuiActive() { return focusGUIent != NULL; }
+	bool HandleSingleGuiCommand( idEntity *entityGui, idLexer *src ) override;
+	bool GuiActive() { return focusGUIent != nullptr; }
 
 	void PerformImpulse( int impulse );
 	void Spectate( bool spectate );
@@ -607,18 +606,20 @@ public:
 	void ShowObjective( const char *obj );
 	void HideObjective();
 
-	virtual void ClientPredictionThink();
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void ClientPredictionThink() override;
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 	void WritePlayerStateToSnapshot( idBitMsgDelta &msg ) const;
 	void ReadPlayerStateFromSnapshot( const idBitMsgDelta &msg );
 
-	virtual bool ServerReceiveEvent( int event, int time, const idBitMsg &msg );
+	bool ServerReceiveEvent(
+		int event, int time, const idBitMsg &msg ) override;
 
-	virtual bool GetPhysicsToVisualTransform( idVec3 &origin, idMat3 &axis );
-	virtual bool GetPhysicsToSoundTransform( idVec3 &origin, idMat3 &axis );
+	bool GetPhysicsToVisualTransform( idVec3 &origin, idMat3 &axis ) override;
+	bool GetPhysicsToSoundTransform( idVec3 &origin, idMat3 &axis ) override;
 
-	virtual bool ClientReceiveEvent( int event, int time, const idBitMsg &msg );
+	bool ClientReceiveEvent(
+		int event, int time, const idBitMsg &msg ) override;
 	bool IsReady();
 	bool IsRespawning();
 	bool IsInTeleport();
@@ -638,7 +639,7 @@ public:
 
 	void UpdateSkinSetup( bool restart );
 
-	bool OnLadder() const;
+	bool OnLadder() const override;
 
 	virtual void UpdatePlayerIcons();
 	virtual void DrawPlayerIcons();
@@ -658,7 +659,7 @@ public:
 
 	void DropFlag(); // drop CTF item
 	void ReturnFlag();
-	virtual void FreeModelDef();
+	void FreeModelDef() override;
 #endif
 
 	bool SelfSmooth();
@@ -892,7 +893,7 @@ ID_INLINE idPhysics *idPlayer::GetPlayerPhysics() {
 }
 
 ID_INLINE bool idPlayer::IsInTeleport() {
-	return ( teleportEntity.GetEntity() != NULL );
+	return ( teleportEntity.GetEntity() != nullptr );
 }
 
 ID_INLINE void idPlayer::SetLeader( bool lead ) {

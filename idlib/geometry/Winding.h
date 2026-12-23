@@ -160,12 +160,12 @@ protected:
 
 ID_INLINE idWinding::idWinding() {
 	numPoints = allocedSize = 0;
-	p = NULL;
+	p = nullptr;
 }
 
 ID_INLINE idWinding::idWinding( int n ) {
 	numPoints = allocedSize = 0;
-	p = NULL;
+	p = nullptr;
 	EnsureAlloced( n );
 }
 
@@ -173,7 +173,7 @@ ID_INLINE idWinding::idWinding( const idVec3 *verts, const int n ) {
 	int i;
 
 	numPoints = allocedSize = 0;
-	p = NULL;
+	p = nullptr;
 	if ( !EnsureAlloced( n ) ) {
 		numPoints = 0;
 		return;
@@ -187,13 +187,13 @@ ID_INLINE idWinding::idWinding( const idVec3 *verts, const int n ) {
 
 ID_INLINE idWinding::idWinding( const idVec3 &normal, const float dist ) {
 	numPoints = allocedSize = 0;
-	p = NULL;
+	p = nullptr;
 	BaseForPlane( normal, dist );
 }
 
 ID_INLINE idWinding::idWinding( const idPlane &plane ) {
 	numPoints = allocedSize = 0;
-	p = NULL;
+	p = nullptr;
 	BaseForPlane( plane );
 }
 
@@ -211,7 +211,7 @@ ID_INLINE idWinding::idWinding( const idWinding &winding ) {
 
 ID_INLINE idWinding::~idWinding() {
 	delete[] p;
-	p = NULL;
+	p = nullptr;
 }
 
 ID_INLINE idWinding &idWinding::operator=( const idWinding &winding ) {
@@ -278,7 +278,7 @@ ID_INLINE void idWinding::SetNumPoints( int n ) {
 ID_INLINE void idWinding::Clear() {
 	numPoints = 0;
 	delete[] p;
-	p = NULL;
+	p = nullptr;
 }
 
 ID_INLINE void idWinding::BaseForPlane( const idPlane &plane ) {
@@ -315,11 +315,11 @@ public:
 	explicit idFixedWinding( const idPlane &plane );
 	explicit idFixedWinding( const idWinding &winding );
 	explicit idFixedWinding( const idFixedWinding &winding );
-	virtual ~idFixedWinding();
+	~idFixedWinding() override;
 
 	idFixedWinding &operator=( const idWinding &winding );
 
-	virtual void Clear();
+	void Clear() override;
 
 	// splits the winding in a back and front part, 'this' becomes the front
 	// part returns a SIDE_?
@@ -329,7 +329,7 @@ public:
 protected:
 	idVec5 data[MAX_POINTS_ON_WINDING]; // point data
 
-	virtual bool ReAllocate( int n, bool keep = false );
+	bool ReAllocate( int n, bool keep = false ) override;
 };
 
 ID_INLINE idFixedWinding::idFixedWinding() {
@@ -407,7 +407,7 @@ ID_INLINE idFixedWinding::idFixedWinding( const idFixedWinding &winding ) {
 }
 
 ID_INLINE idFixedWinding::~idFixedWinding() {
-	p = NULL; // otherwise it tries to free the fixed buffer
+	p = nullptr; // otherwise it tries to free the fixed buffer
 }
 
 ID_INLINE idFixedWinding &idFixedWinding::operator=(

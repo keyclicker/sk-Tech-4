@@ -167,21 +167,21 @@ void idHeap::Init() {
 	pageSize = 65536 - sizeof( idHeap::page_s );
 	pagesAllocated = 0; // reset page allocation counter
 
-	largeFirstUsedPage = NULL; // init large heap manager
-	swapPage = NULL;
+	largeFirstUsedPage = nullptr; // init large heap manager
+	swapPage = nullptr;
 
 	// init small heap manager
 	memset( smallFirstFree, 0, sizeof( smallFirstFree ) );
-	smallFirstUsedPage = NULL;
+	smallFirstUsedPage = nullptr;
 	smallCurPage = AllocatePage( pageSize );
 	assert( smallCurPage );
 	smallCurPageOffset = SMALL_ALIGN( 0 );
 
-	defragBlock = NULL;
+	defragBlock = nullptr;
 
-	mediumFirstFreePage = NULL; // init medium heap manager
-	mediumLastFreePage = NULL;
-	mediumFirstUsedPage = NULL;
+	mediumFirstFreePage = nullptr; // init medium heap manager
+	mediumLastFreePage = nullptr;
+	mediumFirstUsedPage = nullptr;
 
 	c_heapAllocRunningCount = 0;
 }
@@ -256,7 +256,7 @@ void idHeap::AllocDefragBlock() {
 	if ( defragBlock ) {
 		return;
 	}
-	while ( 1 ) {
+	while ( true ) {
 		defragBlock = malloc( size );
 		if ( defragBlock ) {
 			break;
@@ -274,7 +274,7 @@ idHeap::Allocate
 */
 void *idHeap::Allocate( const dword bytes ) {
 	if ( !bytes ) {
-		return NULL;
+		return nullptr;
 	}
 	c_heapAllocRunningCount++;
 
@@ -342,7 +342,7 @@ void *idHeap::Allocate16( const dword bytes ) {
 			idLib::common->Printf(
 				"Freeing defragBlock on alloc of %i.\n", bytes );
 			free( defragBlock );
-			defragBlock = NULL;
+			defragBlock = nullptr;
 			ptr = (byte *)malloc( bytes + 16 + sizeof( intptr_t ) );
 			AllocDefragBlock();
 		}
@@ -476,7 +476,7 @@ void idHeap::ReleaseSwappedPages() {
 	if ( swapPage ) {
 		FreePageReal( swapPage );
 	}
-	swapPage = NULL;
+	swapPage = nullptr;
 }
 
 /*
@@ -496,7 +496,7 @@ idHeap::page_s *idHeap::AllocatePage( dword bytes ) {
 	if ( swapPage && swapPage->dataSize == bytes ) {
 		// if we've got a swap page somewhere
 		p = swapPage;
-		swapPage = NULL;
+		swapPage = nullptr;
 	} else {
 		dword size;
 
@@ -508,7 +508,7 @@ idHeap::page_s *idHeap::AllocatePage( dword bytes ) {
 				idLib::common->Printf(
 					"Freeing defragBlock on alloc of %i.\n", size + ALIGN - 1 );
 				free( defragBlock );
-				defragBlock = NULL;
+				defragBlock = nullptr;
 				p = (idHeap::page_s *)::malloc( size + ALIGN - 1 );
 				AllocDefragBlock();
 			}
@@ -520,13 +520,13 @@ idHeap::page_s *idHeap::AllocatePage( dword bytes ) {
 		p->data = (void *)ALIGN_SIZE(
 			(intptr_t)( (byte *)( p ) ) + sizeof( idHeap::page_s ) );
 		p->dataSize = size - sizeof( idHeap::page_s );
-		p->firstFree = NULL;
+		p->firstFree = nullptr;
 		p->largestFree = 0;
 		OSAllocs++;
 	}
 
-	p->prev = NULL;
-	p->next = NULL;
+	p->prev = nullptr;
+	p->next = nullptr;
 
 	pagesAllocated++;
 
@@ -593,7 +593,7 @@ void *idHeap::SmallAllocate( dword bytes ) {
 		smallFirstUsedPage = smallCurPage;
 		smallCurPage = AllocatePage( pageSize );
 		if ( !smallCurPage ) {
-			return NULL;
+			return nullptr;
 		}
 		// make sure the first allocation is aligned
 		smallCurPageOffset = SMALL_ALIGN( 0 );
@@ -653,7 +653,7 @@ idHeap::MediumAllocateFromPage
 ================
 */
 void *idHeap::MediumAllocateFromPage( idHeap::page_s *p, dword sizeNeeded ) {
-	mediumHeapEntry_s *best, *nw = NULL;
+	mediumHeapEntry_s *best, *nw = nullptr;
 	byte              *ret;
 
 	best = (mediumHeapEntry_s *)( p->firstFree ); // first block is largest
@@ -669,8 +669,8 @@ void *idHeap::MediumAllocateFromPage( idHeap::page_s *p, dword sizeNeeded ) {
 		nw->page = p;
 		nw->prev = best;
 		nw->next = best->next;
-		nw->prevFree = NULL;
-		nw->nextFree = NULL;
+		nw->prevFree = nullptr;
+		nw->nextFree = nullptr;
 		nw->size = sizeNeeded;
 		nw->freeBlock = 0; // used block
 		if ( best->next ) {
@@ -690,8 +690,8 @@ void *idHeap::MediumAllocateFromPage( idHeap::page_s *p, dword sizeNeeded ) {
 			best->nextFree->prevFree = best->prevFree;
 		}
 
-		best->prevFree = NULL;
-		best->nextFree = NULL;
+		best->prevFree = nullptr;
+		best->nextFree = nullptr;
 		best->freeBlock = 0; // used block
 		nw = best;
 
@@ -729,9 +729,9 @@ void *idHeap::MediumAllocate( dword bytes ) {
 	if ( !p ) { // need to allocate new page?
 		p = AllocatePage( pageSize );
 		if ( !p ) {
-			return NULL; // malloc failure!
+			return nullptr; // malloc failure!
 		}
-		p->prev = NULL;
+		p->prev = nullptr;
 		p->next = mediumFirstFreePage;
 		if ( p->next ) {
 			p->next->prev = p;
@@ -749,10 +749,10 @@ void *idHeap::MediumAllocate( dword bytes ) {
 		e->page = p;
 		// make sure ((byte *)e + e->size) is aligned
 		e->size = pageSize & ~( ALIGN - 1 );
-		e->prev = NULL;
-		e->next = NULL;
-		e->prevFree = NULL;
-		e->nextFree = NULL;
+		e->prev = nullptr;
+		e->next = nullptr;
+		e->prevFree = nullptr;
+		e->nextFree = nullptr;
 		e->freeBlock = 1;
 	}
 
@@ -780,7 +780,7 @@ void *idHeap::MediumAllocate( dword bytes ) {
 		}
 
 		// link to "completely used" list
-		p->prev = NULL;
+		p->prev = nullptr;
 		p->next = mediumFirstUsedPage;
 		if ( p->next ) {
 			p->next->prev = p;
@@ -800,8 +800,8 @@ void *idHeap::MediumAllocate( dword bytes ) {
 		mediumLastFreePage->next = mediumFirstFreePage;
 		mediumFirstFreePage->prev = mediumLastFreePage;
 		mediumLastFreePage = p->prev;
-		p->prev->next = NULL;
-		p->prev = NULL;
+		p->prev->next = nullptr;
+		p->prev = nullptr;
 		mediumFirstFreePage = p;
 	}
 
@@ -840,7 +840,7 @@ void idHeap::MediumFree( void *ptr ) {
 		}
 		e = prev;
 	} else {
-		e->prevFree = NULL; // link to beginning of free list
+		e->prevFree = nullptr; // link to beginning of free list
 		e->nextFree = (mediumHeapEntry_s *)p->firstFree;
 		if ( e->nextFree ) {
 			assert( !( e->nextFree->prevFree ) );
@@ -895,7 +895,7 @@ void idHeap::MediumFree( void *ptr ) {
 		}
 
 		e->nextFree = (mediumHeapEntry_s *)p->firstFree;
-		e->prevFree = NULL;
+		e->prevFree = nullptr;
 		if ( e->nextFree ) {
 			e->nextFree->prevFree = e;
 		}
@@ -916,7 +916,7 @@ void idHeap::MediumFree( void *ptr ) {
 			mediumFirstUsedPage = p->next;
 		}
 
-		p->next = NULL;
+		p->next = nullptr;
 		p->prev = mediumLastFreePage;
 
 		if ( mediumLastFreePage ) {
@@ -950,7 +950,7 @@ void *idHeap::LargeAllocate( dword bytes ) {
 	assert( p );
 
 	if ( !p ) {
-		return NULL;
+		return nullptr;
 	}
 
 	byte     *d = (byte *)( p->data ) + ALIGN_SIZE( LARGE_HEADER_SIZE );
@@ -959,7 +959,7 @@ void *idHeap::LargeAllocate( dword bytes ) {
 	d[-1] = LARGE_ALLOC; // allocation identifier
 
 	// link to 'large used page list'
-	p->prev = NULL;
+	p->prev = nullptr;
 	p->next = largeFirstUsedPage;
 	if ( p->next ) {
 		p->next->prev = p;
@@ -996,7 +996,7 @@ void idHeap::LargeFree( void *ptr ) {
 	if ( pg == largeFirstUsedPage ) {
 		largeFirstUsedPage = pg->next;
 	}
-	pg->next = pg->prev = NULL;
+	pg->next = pg->prev = nullptr;
 
 	FreePage( pg );
 }
@@ -1009,7 +1009,7 @@ void idHeap::LargeFree( void *ptr ) {
 
 #undef new
 
-static idHeap       *mem_heap = NULL;
+static idHeap       *mem_heap = nullptr;
 static memoryStats_t mem_total_allocs = { 0, 0x0fffffff, -1, 0 };
 static memoryStats_t mem_frame_allocs;
 static memoryStats_t mem_frame_frees;
@@ -1089,7 +1089,7 @@ Mem_Alloc
 */
 void *Mem_Alloc( const int size ) {
 	if ( !size ) {
-		return NULL;
+		return nullptr;
 	}
 	if ( !mem_heap ) {
 		return malloc( size );
@@ -1123,7 +1123,7 @@ Mem_Alloc16
 */
 void *Mem_Alloc16( const int size ) {
 	if ( !size ) {
-		return NULL;
+		return nullptr;
 	}
 	if ( !mem_heap ) {
 		return malloc( size );
@@ -1218,7 +1218,7 @@ Mem_Shutdown
 */
 void Mem_Shutdown() {
 	idHeap *m = mem_heap;
-	mem_heap = NULL;
+	mem_heap = nullptr;
 	delete m;
 }
 

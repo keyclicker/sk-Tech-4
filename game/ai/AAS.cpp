@@ -50,7 +50,7 @@ idAAS *idAAS::Alloc() {
 idAAS::idAAS
 ============
 */
-idAAS::~idAAS() {}
+idAAS::~idAAS() = default;
 
 /*
 ============
@@ -58,7 +58,7 @@ idAASLocal::idAASLocal
 ============
 */
 idAASLocal::idAASLocal() {
-	file = NULL;
+	file = nullptr;
 }
 
 /*
@@ -103,7 +103,7 @@ void idAASLocal::Shutdown() {
 		ShutdownRouting();
 		RemoveAllObstacles();
 		AASFileManager->FreeAAS( file );
-		file = NULL;
+		file = nullptr;
 	}
 }
 
@@ -128,7 +128,7 @@ idAASLocal::GetSettings
 */
 const idAASSettings *idAASLocal::GetSettings() const {
 	if ( !file ) {
-		return NULL;
+		return nullptr;
 	}
 	return &file->GetSettings();
 }

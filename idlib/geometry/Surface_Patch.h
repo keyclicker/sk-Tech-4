@@ -135,7 +135,7 @@ ID_INLINE idSurface_Patch::idSurface_Patch( const idSurface_Patch &patch ) {
 idSurface_Patch::~idSurface_Patch
 =================
 */
-ID_INLINE idSurface_Patch::~idSurface_Patch() {}
+ID_INLINE idSurface_Patch::~idSurface_Patch() = default;
 
 /*
 =================

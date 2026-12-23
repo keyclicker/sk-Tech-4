@@ -53,7 +53,7 @@ private:
 	bool             allowSwimReachabilities;
 	bool             allowFlyReachabilities;
 
-private: // reachability
+	// reachability
 	void FlagReachableAreas( idAASFileLocal *file );
 	bool ReachabilityExists( int fromAreaNum, int toAreaNum );
 	bool CanSwimInArea( int areaNum );

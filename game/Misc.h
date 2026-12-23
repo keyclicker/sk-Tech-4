@@ -83,7 +83,8 @@ public:
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual bool ClientReceiveEvent( int event, int time, const idBitMsg &msg );
+	bool ClientReceiveEvent(
+		int event, int time, const idBitMsg &msg ) override;
 
 private:
 	int teleportStage;
@@ -113,7 +114,7 @@ public:
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Think();
+	void Think() override;
 
 private:
 	bool stay_on;
@@ -162,11 +163,11 @@ public:
 
 	void Spawn();
 	void Killed( idEntity *inflictor, idEntity *attacker, int damage,
-		const idVec3 &dir, int location );
+		const idVec3 &dir, int location ) override;
 
 #ifdef _D3XP
-	virtual void Hide();
-	virtual void Show();
+	void Hide() override;
+	void Show() override;
 #endif
 
 private:
@@ -210,7 +211,7 @@ public:
 
 	void Spawn();
 
-	virtual void Think();
+	void Think() override;
 
 private:
 	idEntity      *ent1;
@@ -241,7 +242,7 @@ public:
 
 	void Spawn();
 
-	virtual void Think();
+	void Think() override;
 
 private:
 	idForce_Field forceField;
@@ -266,15 +267,15 @@ public:
 	CLASS_PROTOTYPE( idAnimated );
 
 	idAnimated();
-	~idAnimated();
+	~idAnimated() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
 	void Spawn();
-	virtual bool LoadAF();
+	bool LoadAF() override;
 	bool StartRagdoll();
-	virtual bool GetPhysicsToSoundTransform( idVec3 &origin, idMat3 &axis );
+	bool GetPhysicsToSoundTransform( idVec3 &origin, idMat3 &axis ) override;
 
 private:
 	int                   num_anims;
@@ -321,14 +322,14 @@ public:
 	void Restore( idRestoreGame *savefile );
 
 	void Spawn();
-	void ShowEditingDialog();
-	virtual void Hide();
-	virtual void Show();
+	void ShowEditingDialog() override;
+	void Hide() override;
+	void Show() override;
 	void Fade( const idVec4 &to, float fadeTime );
-	virtual void Think();
+	void Think() override;
 
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 private:
 	void Event_Activate( idEntity *activator );
@@ -362,8 +363,8 @@ public:
 	void Spawn();
 	void Event_Activate( idEntity *activator );
 
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 private:
 	bool hidden;
@@ -388,7 +389,7 @@ public:
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Think();
+	void Think() override;
 	void Event_Activate( idEntity *activator );
 
 private:
@@ -435,7 +436,7 @@ public:
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Think();
+	void Think() override;
 
 private:
 	idStr text;
@@ -515,15 +516,15 @@ public:
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Think();
+	void Think() override;
 
 	void SetMaster( idBeam *masterbeam );
 	void SetBeamTarget( const idVec3 &origin );
 
-	virtual void Show();
+	void Show() override;
 
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 private:
 	void Event_MatchTarget();
@@ -604,7 +605,7 @@ public:
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Think();
+	void Think() override;
 
 private:
 	int   nextTriggerTime;
@@ -739,7 +740,7 @@ public:
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Think();
+	void Think() override;
 
 private:
 	void Event_Activate( idEntity *activator );
@@ -771,10 +772,10 @@ public:
 	CLASS_PROTOTYPE( idShockwave );
 
 	idShockwave();
-	~idShockwave();
+	~idShockwave() override;
 
 	void Spawn();
-	void Think();
+	void Think() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
@@ -809,10 +810,10 @@ public:
 	CLASS_PROTOTYPE( idFuncMountedObject );
 
 	idFuncMountedObject();
-	~idFuncMountedObject();
+	~idFuncMountedObject() override;
 
 	void Spawn();
-	void Think();
+	void Think() override;
 
 	void GetAngleRestrictions( int &yaw_min, int &yaw_max, int &pitch );
 
@@ -834,10 +835,10 @@ public:
 	CLASS_PROTOTYPE( idFuncMountedWeapon );
 
 	idFuncMountedWeapon();
-	~idFuncMountedWeapon();
+	~idFuncMountedWeapon() override;
 
 	void Spawn();
-	void Think();
+	void Think() override;
 
 private:
 	// The actual turret that moves with the player's view
@@ -870,7 +871,7 @@ public:
 	CLASS_PROTOTYPE( idPortalSky );
 
 	idPortalSky();
-	~idPortalSky();
+	~idPortalSky() override;
 
 	void Spawn();
 	void Event_PostSpawn();

@@ -37,5 +37,5 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 class idGameWindowProxy : public idWindow {
 public:
 	idGameWindowProxy( idDeviceContext *d, idUserInterfaceLocal *gui );
-	void Draw( int time, float x, float y );
+	void Draw( int time, float x, float y ) override;
 };

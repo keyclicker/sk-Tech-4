@@ -43,7 +43,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #define idQueue( type, next ) \
-	idQueueTemplate<type, (int)&( ( (type *)NULL )->next )>
+	idQueueTemplate<type, (int)&( ( (type *)nullptr )->next )>
 
 template<class type, int nextOffset>
 class idQueueTemplate {
@@ -63,12 +63,12 @@ private:
 
 template<class type, int nextOffset>
 idQueueTemplate<type, nextOffset>::idQueueTemplate() {
-	first = last = NULL;
+	first = last = nullptr;
 }
 
 template<class type, int nextOffset>
 void idQueueTemplate<type, nextOffset>::Add( type *element ) {
-	QUEUE_NEXT_PTR( element ) = NULL;
+	QUEUE_NEXT_PTR( element ) = nullptr;
 	if ( last ) {
 		QUEUE_NEXT_PTR( last ) = element;
 	} else {
@@ -85,9 +85,9 @@ type *idQueueTemplate<type, nextOffset>::Get() {
 	if ( element ) {
 		first = QUEUE_NEXT_PTR( first );
 		if ( last == element ) {
-			last = NULL;
+			last = nullptr;
 		}
-		QUEUE_NEXT_PTR( element ) = NULL;
+		QUEUE_NEXT_PTR( element ) = nullptr;
 	}
 	return element;
 }

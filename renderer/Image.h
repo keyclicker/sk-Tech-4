@@ -288,18 +288,18 @@ public:
 };
 
 ID_INLINE idImage::idImage() {
-	backendImage = NULL;
-	partialImage = NULL;
+	backendImage = nullptr;
+	partialImage = nullptr;
 	type = TT_DISABLED;
 	isPartialImage = false;
 	frameUsed = 0;
 	classification = 0;
 	backgroundLoadInProgress = false;
 	bgl.opcode = DLTYPE_FILE;
-	bgl.f = NULL;
-	bglNext = NULL;
+	bgl.f = nullptr;
+	bglNext = nullptr;
 	imgName[0] = '\0';
-	generatorFunction = NULL;
+	generatorFunction = nullptr;
 	allowDownSize = false;
 	filter = TF_DEFAULT;
 	repeat = TR_REPEAT;
@@ -313,8 +313,8 @@ ID_INLINE idImage::idImage() {
 	bindCount = 0;
 	uploadWidth = uploadHeight = uploadDepth = 0;
 	format = imageFormat_t::NONE;
-	cacheUsagePrev = cacheUsageNext = NULL;
-	hashNext = NULL;
+	cacheUsagePrev = cacheUsageNext = nullptr;
+	hashNext = nullptr;
 	isMonochrome = false;
 	refCount = 0;
 }
@@ -553,5 +553,5 @@ IMAGEPROGRAM
 */
 
 void R_LoadImageProgram( const char *name, byte **pic, int *width, int *height,
-	ID_TIME_T *timestamp, textureDepth_t *depth = NULL );
+	ID_TIME_T *timestamp, textureDepth_t *depth = nullptr );
 const char *R_ParsePastImageProgram( idLexer &src );

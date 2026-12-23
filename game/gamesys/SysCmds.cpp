@@ -115,7 +115,7 @@ void Cmd_ActiveEntityList_f( const idCmdArgs &args ) {
 		"%-4s  %-20s %-20s %s\n", " Num", "EntityDef", "Class", "Name" );
 	gameLocal.Printf( "--------------------------------------------------------"
 					  "------------\n" );
-	for ( check = gameLocal.activeEntities.Next(); check != NULL;
+	for ( check = gameLocal.activeEntities.Next(); check != nullptr;
 		check = check->activeNode.Next() ) {
 		char dormant = check->fl.isDormant ? '-' : ' ';
 		gameLocal.Printf( "%4i:%c%-20s %-20s %s\n", check->entityNumber,
@@ -173,7 +173,7 @@ void Cmd_ReloadScript_f( const idCmdArgs &args ) {
 		}
 		if ( gamedir.Length() > 0 ) {
 			idStr scriptFile = va( "script/%s_main.script", gamedir.c_str() );
-			if ( fileSystem->ReadFile( scriptFile.c_str(), NULL ) > 0 ) {
+			if ( fileSystem->ReadFile( scriptFile.c_str(), nullptr ) > 0 ) {
 				gameLocal.program.CompileFile( scriptFile.c_str() );
 				gameLocal.program.FinishCompilation();
 			}
@@ -212,7 +212,7 @@ void Cmd_Script_f( const idCmdArgs &args ) {
 		if ( func ) {
 			// set all the entity names in case the user named one in the script
 			// that wasn't referenced in the default script
-			for ( ent = gameLocal.spawnedEntities.Next(); ent != NULL;
+			for ( ent = gameLocal.spawnedEntities.Next(); ent != nullptr;
 				ent = ent->spawnNode.Next() ) {
 				gameLocal.program.SetEntity( ent->name, ent );
 			}
@@ -245,7 +245,7 @@ void KillEntities( const idCmdArgs &args, const idTypeInfo &superClass ) {
 		ignore.Append( name );
 	}
 
-	for ( ent = gameLocal.spawnedEntities.Next(); ent != NULL;
+	for ( ent = gameLocal.spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		if ( ent->IsType( superClass ) ) {
 			for ( i = 0; i < ignore.Num(); i++ ) {
@@ -424,12 +424,12 @@ void Cmd_Give_f( const idCmdArgs &args ) {
 	}
 #endif
 	if ( idStr::Icmp( name, "pda" ) == 0 ) {
-		player->GivePDA( args.Argv( 2 ), NULL );
+		player->GivePDA( args.Argv( 2 ), nullptr );
 		return;
 	}
 
 	if ( idStr::Icmp( name, "video" ) == 0 ) {
-		player->GiveVideo( args.Argv( 2 ), NULL );
+		player->GiveVideo( args.Argv( 2 ), nullptr );
 		return;
 	}
 
@@ -648,7 +648,7 @@ static void Cmd_Say( bool team, const idCmdArgs &args ) {
 		player = gameLocal.localClientNum >= 0
 			? static_cast<idPlayer *>(
 				  gameLocal.entities[gameLocal.localClientNum] )
-			: NULL;
+			: nullptr;
 		if ( player ) {
 			name = player->GetUserInfo()->GetString( "ui_name", "player" );
 		}
@@ -684,7 +684,7 @@ static void Cmd_Say( bool team, const idCmdArgs &args ) {
 		networkSystem->ClientSendReliableMessage( outMsg );
 	} else {
 		gameLocal.mpGame.ProcessChatMessage(
-			gameLocal.localClientNum, team, name, text, NULL );
+			gameLocal.localClientNum, team, name, text, nullptr );
 	}
 }
 
@@ -803,7 +803,7 @@ void Cmd_SetViewpos_f( const idCmdArgs &args ) {
 	}
 	origin.z -= pm_normalviewheight.GetFloat() - 0.25f;
 
-	player->Teleport( origin, angles, NULL );
+	player->Teleport( origin, angles, nullptr );
 }
 
 /*
@@ -1089,9 +1089,9 @@ void Cmd_PopLight_f( const idCmdArgs &args ) {
 
 	bool removeFromMap = ( args.Argc() > 1 );
 
-	lastLight = NULL;
+	lastLight = nullptr;
 	last = -1;
-	for ( ent = gameLocal.spawnedEntities.Next(); ent != NULL;
+	for ( ent = gameLocal.spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		if ( !ent->IsType( idLight::Type ) ) {
 			continue;
@@ -1133,7 +1133,7 @@ void Cmd_ClearLights_f( const idCmdArgs &args ) {
 	bool removeFromMap = ( args.Argc() > 1 );
 
 	gameLocal.Printf( "Clearing all lights.\n" );
-	for ( ent = gameLocal.spawnedEntities.Next(); ent != NULL; ent = next ) {
+	for ( ent = gameLocal.spawnedEntities.Next(); ent != nullptr; ent = next ) {
 		next = ent->spawnNode.Next();
 		if ( !ent->IsType( idLight::Type ) ) {
 			continue;
@@ -1169,7 +1169,7 @@ void Cmd_TestFx_f( const idCmdArgs &args ) {
 	// delete the testModel if active
 	if ( gameLocal.testFx ) {
 		delete gameLocal.testFx;
-		gameLocal.testFx = NULL;
+		gameLocal.testFx = nullptr;
 	}
 
 	if ( args.Argc() < 2 ) {
@@ -1493,7 +1493,7 @@ static void Cmd_ListAnims_f( const idCmdArgs &args ) {
 
 		size = 0;
 		num = 0;
-		for ( ent = gameLocal.spawnedEntities.Next(); ent != NULL;
+		for ( ent = gameLocal.spawnedEntities.Next(); ent != nullptr;
 			ent = ent->spawnNode.Next() ) {
 			animator = ent->GetAnimator();
 			if ( animator ) {
@@ -1563,7 +1563,7 @@ static void Cmd_TestDamage_f( const idCmdArgs &args ) {
 	// give the player full health before and after
 	// running the damage
 	player->health = player->inventory.maxHealth;
-	player->Damage( NULL, NULL, dir, damageDefName, 1.0f, INVALID_JOINT );
+	player->Damage( nullptr, nullptr, dir, damageDefName, 1.0f, INVALID_JOINT );
 	player->health = player->inventory.maxHealth;
 }
 
@@ -1609,9 +1609,9 @@ static void Cmd_TestDeath_f( const idCmdArgs &args ) {
 	idMath::SinCos( DEG2RAD( 45.0f ), dir[1], dir[0] );
 	dir[2] = 0;
 
-	g_testDeath.SetBool( 1 );
+	g_testDeath.SetBool( true );
 	player->Damage(
-		NULL, NULL, dir, "damage_triggerhurt_1000", 1.0f, INVALID_JOINT );
+		nullptr, nullptr, dir, "damage_triggerhurt_1000", 1.0f, INVALID_JOINT );
 	if ( args.Argc() >= 2 ) {
 		player->SpawnGibs( dir, "damage_triggerhurt_1000" );
 	}
@@ -2171,7 +2171,7 @@ static void Cmd_ShowViewNotes_f( const idCmdArgs &args ) {
 		&& parser.ReadToken( &token ) ) {
 		player->hud->SetStateString( "viewcomments", token );
 		player->hud->HandleNamedEvent( "showViewComments" );
-		player->Teleport( origin, axis.ToAngles(), NULL );
+		player->Teleport( origin, axis.ToAngles(), nullptr );
 	} else {
 		parser.FreeSource();
 		player->hud->HandleNamedEvent( "hideViewComments" );
@@ -2195,25 +2195,25 @@ bool FindEntityGUIs( idEntity *ent, const modelSurface_t **surfaces,
 	const idMaterial     *shader;
 	int                   i;
 
-	assert( surfaces != NULL );
-	assert( ent != NULL );
+	assert( surfaces != nullptr );
+	assert( ent != nullptr );
 
 	memset( surfaces, 0x00, sizeof( modelSurface_t * ) * maxSurfs );
 	guiSurfaces = 0;
 
 	renderEnt = ent->GetRenderEntity();
 	renderModel = renderEnt->hModel;
-	if ( renderModel == NULL ) {
+	if ( renderModel == nullptr ) {
 		return false;
 	}
 
 	for ( i = 0; i < renderModel->NumSurfaces(); i++ ) {
 		surf = renderModel->Surface( i );
-		if ( surf == NULL ) {
+		if ( surf == nullptr ) {
 			continue;
 		}
 		shader = surf->shader;
-		if ( shader == NULL ) {
+		if ( shader == nullptr ) {
 			continue;
 		}
 		if ( shader->GetEntityGui() > 0 ) {
@@ -2260,7 +2260,7 @@ void Cmd_NextGUI_f( const idCmdArgs &args ) {
 	// see if we have any gui surfaces left to go to on the current entity.
 	guiSurfaces = 0;
 	newEnt = false;
-	if ( ent == NULL ) {
+	if ( ent == nullptr ) {
 		newEnt = true;
 	} else if ( FindEntityGUIs(
 					ent, surfaces, MAX_RENDERENTITY_GUI, guiSurfaces )
@@ -2275,22 +2275,22 @@ void Cmd_NextGUI_f( const idCmdArgs &args ) {
 
 	if ( newEnt == true ) {
 		// go ahead and skip to the next entity with a gui...
-		if ( ent == NULL ) {
+		if ( ent == nullptr ) {
 			ent = gameLocal.spawnedEntities.Next();
 		} else {
 			ent = ent->spawnNode.Next();
 		}
 
-		for ( ; ent != NULL; ent = ent->spawnNode.Next() ) {
-			if ( ent->spawnArgs.GetString( "gui", NULL ) != NULL ) {
+		for ( ; ent != nullptr; ent = ent->spawnNode.Next() ) {
+			if ( ent->spawnArgs.GetString( "gui", nullptr ) != nullptr ) {
 				break;
 			}
 
-			if ( ent->spawnArgs.GetString( "gui2", NULL ) != NULL ) {
+			if ( ent->spawnArgs.GetString( "gui2", nullptr ) != nullptr ) {
 				break;
 			}
 
-			if ( ent->spawnArgs.GetString( "gui3", NULL ) != NULL ) {
+			if ( ent->spawnArgs.GetString( "gui3", nullptr ) != nullptr ) {
 				break;
 			}
 
@@ -2327,14 +2327,14 @@ void Cmd_NextGUI_f( const idCmdArgs &args ) {
 	renderEnt = ent->GetRenderEntity();
 	surfIndex = gameLocal.lastGUI++;
 	geom = surfaces[surfIndex]->geometry;
-	if ( geom == NULL ) {
+	if ( geom == nullptr ) {
 		gameLocal.Printf(
 			"Entity \"%s\" has gui surface %d without geometry!\n",
 			ent->name.c_str(), surfIndex );
 		return;
 	}
 
-	assert( geom->facePlanes != NULL );
+	assert( geom->facePlanes != nullptr );
 
 	modelMatrix = idMat4( renderEnt->axis, renderEnt->origin );
 	normal = geom->facePlanes[0].Normal() * renderEnt->axis;
@@ -2347,7 +2347,7 @@ void Cmd_NextGUI_f( const idCmdArgs &args ) {
 
 	//	make sure the player is in noclip
 	player->noclip = true;
-	player->Teleport( origin, angles, NULL );
+	player->Teleport( origin, angles, nullptr );
 }
 
 #ifdef _D3XP
@@ -2377,7 +2377,7 @@ void Cmd_SetActorState_f( const idCmdArgs &args ) {
 static void ArgCompletion_DefFile(
 	const idCmdArgs &args, void ( *callback )( const char *s ) ) {
 	cmdSystem->ArgCompletion_FolderExtension(
-		args, callback, "def/", true, ".def", NULL );
+		args, callback, "def/", true, ".def", nullptr );
 }
 
 /*

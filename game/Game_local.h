@@ -189,7 +189,7 @@ public:
 		OUTOFORDER_SORT
 	};
 
-	idEventQueue() : start( NULL ), end( NULL ) {}
+	idEventQueue() : start( nullptr ), end( nullptr ) {}
 
 	entityNetEvent_t *Alloc();
 	void Free( entityNetEvent_t *event );
@@ -434,67 +434,67 @@ public:
 
 	idGameLocal();
 
-	virtual void Init();
-	virtual void Shutdown();
-	virtual void SetLocalClient( int clientNum );
-	virtual void ThrottleUserInfo();
-	virtual const idDict *SetUserInfo(
-		int clientNum, const idDict &userInfo, bool isClient, bool canModify );
-	virtual const idDict *GetUserInfo( int clientNum );
-	virtual void SetServerInfo( const idDict &serverInfo );
+	void Init() override;
+	void Shutdown() override;
+	void SetLocalClient( int clientNum ) override;
+	void ThrottleUserInfo() override;
+	const idDict *SetUserInfo( int clientNum, const idDict &userInfo,
+		bool isClient, bool canModify ) override;
+	const idDict *GetUserInfo( int clientNum ) override;
+	void SetServerInfo( const idDict &serverInfo ) override;
 
-	virtual const idDict &GetPersistentPlayerInfo( int clientNum );
-	virtual void SetPersistentPlayerInfo(
-		int clientNum, const idDict &playerInfo );
-	virtual void InitFromNewMap( const char *mapName,
-		idRenderWorld *renderWorld, idSoundWorld *soundWorld, bool isServer,
-		bool isClient, int randSeed );
-	virtual bool InitFromSaveGame( const char *mapName,
-		idRenderWorld *renderWorld, idSoundWorld *soundWorld,
-		idFile *saveGameFile );
-	virtual void SaveGame( idFile *saveGameFile );
-	virtual void MapShutdown();
-	virtual void CacheDictionaryMedia( const idDict *dict );
-	virtual void SpawnPlayer( int clientNum );
-	virtual gameReturn_t RunFrame( const usercmd_t *clientCmds );
-	virtual bool Draw( int clientNum );
-	virtual escReply_t HandleESC( idUserInterface **gui );
-	virtual idUserInterface *StartMenu();
-	virtual const char *HandleGuiCommands( const char *menuCommand );
-	virtual void HandleMainMenuCommands(
-		const char *menuCommand, idUserInterface *gui );
-	virtual allowReply_t ServerAllowClient( int numClients, const char *IP,
-		const char *guid, const char *password, char reason[MAX_STRING_CHARS] );
-	virtual void ServerClientConnect( int clientNum, const char *guid );
-	virtual void ServerClientBegin( int clientNum );
-	virtual void ServerClientDisconnect( int clientNum );
-	virtual void ServerWriteInitialReliableMessages( int clientNum );
-	virtual void ServerWriteSnapshot( int clientNum, int sequence,
-		idBitMsg &msg, byte *clientInPVS, int numPVSClients );
-	virtual bool ServerApplySnapshot( int clientNum, int sequence );
-	virtual void ServerProcessReliableMessage(
-		int clientNum, const idBitMsg &msg );
-	virtual void ClientReadSnapshot( int clientNum, int sequence,
-		const int gameFrame, const int gameTime, const int dupeUsercmds,
-		const int aheadOfServer, const idBitMsg &msg );
-	virtual bool ClientApplySnapshot( int clientNum, int sequence );
-	virtual void ClientProcessReliableMessage(
-		int clientNum, const idBitMsg &msg );
-	virtual gameReturn_t ClientPrediction(
-		int clientNum, const usercmd_t *clientCmds, bool lastPredictFrame );
+	const idDict &GetPersistentPlayerInfo( int clientNum ) override;
+	void SetPersistentPlayerInfo(
+		int clientNum, const idDict &playerInfo ) override;
+	void InitFromNewMap( const char *mapName, idRenderWorld *renderWorld,
+		idSoundWorld *soundWorld, bool isServer, bool isClient,
+		int randSeed ) override;
+	bool InitFromSaveGame( const char *mapName, idRenderWorld *renderWorld,
+		idSoundWorld *soundWorld, idFile *saveGameFile ) override;
+	void SaveGame( idFile *saveGameFile ) override;
+	void MapShutdown() override;
+	void CacheDictionaryMedia( const idDict *dict ) override;
+	void SpawnPlayer( int clientNum ) override;
+	gameReturn_t RunFrame( const usercmd_t *clientCmds ) override;
+	bool Draw( int clientNum ) override;
+	escReply_t HandleESC( idUserInterface **gui ) override;
+	idUserInterface *StartMenu() override;
+	const char *HandleGuiCommands( const char *menuCommand ) override;
+	void HandleMainMenuCommands(
+		const char *menuCommand, idUserInterface *gui ) override;
+	allowReply_t ServerAllowClient( int numClients, const char *IP,
+		const char *guid, const char *password,
+		char reason[MAX_STRING_CHARS] ) override;
+	void ServerClientConnect( int clientNum, const char *guid ) override;
+	void ServerClientBegin( int clientNum ) override;
+	void ServerClientDisconnect( int clientNum ) override;
+	void ServerWriteInitialReliableMessages( int clientNum ) override;
+	void ServerWriteSnapshot( int clientNum, int sequence, idBitMsg &msg,
+		byte *clientInPVS, int numPVSClients ) override;
+	bool ServerApplySnapshot( int clientNum, int sequence ) override;
+	void ServerProcessReliableMessage(
+		int clientNum, const idBitMsg &msg ) override;
+	void ClientReadSnapshot( int clientNum, int sequence, const int gameFrame,
+		const int gameTime, const int dupeUsercmds, const int aheadOfServer,
+		const idBitMsg &msg ) override;
+	bool ClientApplySnapshot( int clientNum, int sequence ) override;
+	void ClientProcessReliableMessage(
+		int clientNum, const idBitMsg &msg ) override;
+	gameReturn_t ClientPrediction( int clientNum, const usercmd_t *clientCmds,
+		bool lastPredictFrame ) override;
 
-	virtual void GetClientStats( int clientNum, char *data, const int len );
-	virtual void SwitchTeam( int clientNum, int team );
+	void GetClientStats( int clientNum, char *data, const int len ) override;
+	void SwitchTeam( int clientNum, int team ) override;
 
-	virtual bool DownloadRequest( const char *IP, const char *guid,
-		const char *paks, char urls[MAX_STRING_CHARS] );
+	bool DownloadRequest( const char *IP, const char *guid, const char *paks,
+		char urls[MAX_STRING_CHARS] ) override;
 
-	virtual void SelectTimeGroup( int timeGroup );
-	virtual int GetTimeGroupTime( int timeGroup );
-	virtual void GetBestGameType(
-		const char *map, const char *gametype, char buf[MAX_STRING_CHARS] );
+	void SelectTimeGroup( int timeGroup ) override;
+	int GetTimeGroupTime( int timeGroup ) override;
+	void GetBestGameType( const char *map, const char *gametype,
+		char buf[MAX_STRING_CHARS] ) override;
 
-	virtual void GetMapLoadingGUI( char gui[MAX_STRING_CHARS] );
+	void GetMapLoadingGUI( char gui[MAX_STRING_CHARS] ) override;
 
 	// ---------------------- Public idGameLocal Interface -------------------
 
@@ -536,9 +536,9 @@ public:
 	void SetSkill( int value );
 	gameState_t GameState() const;
 	idEntity *SpawnEntityType( const idTypeInfo &classdef,
-		const idDict *args = NULL, bool bIsClientReadSnapshot = false );
+		const idDict *args = nullptr, bool bIsClientReadSnapshot = false );
 	bool SpawnEntityDef(
-		const idDict &args, idEntity **ent = NULL, bool setDefaults = true );
+		const idDict &args, idEntity **ent = nullptr, bool setDefaults = true );
 	int GetSpawnId( const idEntity *ent ) const;
 
 	const idDeclEntityDef *FindEntityDef(
@@ -779,7 +779,7 @@ ID_INLINE void idEntityPtr<type>::Restore( idRestoreGame *savefile ) {
 
 template<class type>
 ID_INLINE idEntityPtr<type> &idEntityPtr<type>::operator=( type *ent ) {
-	if ( ent == NULL ) {
+	if ( ent == nullptr ) {
 		spawnId = 0;
 	} else {
 		spawnId = ( gameLocal.spawnIds[ent->entityNumber] << GENTITYNUM_BITS )
@@ -816,7 +816,7 @@ ID_INLINE type *idEntityPtr<type>::GetEntity() const {
 	if ( gameLocal.spawnIds[entityNum] == ( spawnId >> GENTITYNUM_BITS ) ) {
 		return static_cast<type *>( gameLocal.entities[entityNum] );
 	}
-	return NULL;
+	return nullptr;
 }
 
 template<class type>

@@ -55,9 +55,9 @@ static const char *r_backendArgs[] = {
 	"webgpu",
 #endif
 	"null",
-	NULL,
+	nullptr,
 };
-const char *r_rendererArgs[] = { "best", "arb2", NULL };
+const char *r_rendererArgs[] = { "best", "arb2", nullptr };
 
 idCVar r_useLightPortalFlow( "r_useLightPortalFlow", "1",
 	CVAR_RENDERER | CVAR_BOOL,
@@ -686,9 +686,9 @@ void R_TestImage_f( const idCmdArgs &args ) {
 
 	if ( tr.testVideo ) {
 		delete tr.testVideo;
-		tr.testVideo = NULL;
+		tr.testVideo = nullptr;
 	}
-	tr.testImage = NULL;
+	tr.testImage = nullptr;
 
 	if ( args.Argc() != 2 ) {
 		return;
@@ -715,9 +715,9 @@ Plays the cinematic file in a testImage
 void R_TestVideo_f( const idCmdArgs &args ) {
 	if ( tr.testVideo ) {
 		delete tr.testVideo;
-		tr.testVideo = NULL;
+		tr.testVideo = nullptr;
 	}
-	tr.testImage = NULL;
+	tr.testImage = nullptr;
 
 	if ( args.Argc() < 2 ) {
 		return;
@@ -732,8 +732,8 @@ void R_TestVideo_f( const idCmdArgs &args ) {
 	cin = tr.testVideo->ImageForTime( 0 );
 	if ( !cin.image ) {
 		delete tr.testVideo;
-		tr.testVideo = NULL;
-		tr.testImage = NULL;
+		tr.testVideo = nullptr;
+		tr.testImage = nullptr;
 		return;
 	}
 
@@ -848,7 +848,7 @@ void R_ReportImageDuplication_f( const idCmdArgs &args ) {
 		byte *data1;
 		int   w1, h1;
 
-		R_LoadImageProgram( image1->imgName, &data1, &w1, &h1, NULL );
+		R_LoadImageProgram( image1->imgName, &data1, &w1, &h1, nullptr );
 
 		for ( j = 0; j < i; j++ ) {
 			idImage *image2 = globalImages->images[j];
@@ -880,7 +880,7 @@ void R_ReportImageDuplication_f( const idCmdArgs &args ) {
 			byte *data2;
 			int   w2, h2;
 
-			R_LoadImageProgram( image2->imgName, &data2, &w2, &h2, NULL );
+			R_LoadImageProgram( image2->imgName, &data2, &w2, &h2, nullptr );
 
 			if ( w2 != w1 || h2 != h1 ) {
 				R_StaticFree( data2 );
@@ -927,11 +927,11 @@ static float R_RenderingFPS( const renderView_t *renderView ) {
 	int              end;
 	int              count = 0;
 
-	while ( 1 ) {
+	while ( true ) {
 		// render
 		renderSystem->BeginFrame( glConfig.vidWidth, glConfig.vidHeight );
 		tr.primaryWorld->RenderScene( renderView );
-		renderSystem->EndFrame( NULL, NULL );
+		renderSystem->EndFrame( nullptr, nullptr );
 		backend->Finish();
 		count++;
 		end = Sys_Milliseconds();
@@ -970,11 +970,11 @@ void R_Benchmark_f( const idCmdArgs &args ) {
 	}
 
 	// enable r_singleTriangle 1 while r_screenFraction is still at 10
-	r_singleTriangle.SetBool( 1 );
+	r_singleTriangle.SetBool( true );
 	fps = R_RenderingFPS( &view );
 	msec = 1000.0 / fps;
 	common->Printf( "single tri  msec:%5.1f fps:%5.1f\n", msec, fps );
-	r_singleTriangle.SetBool( 0 );
+	r_singleTriangle.SetBool( false );
 	r_screenFraction.SetInteger( 100 );
 
 	// enable r_skipRenderContext 1
@@ -1087,7 +1087,7 @@ static void R_ReadTiledPixels(
 			if ( ref ) {
 				tr.BeginFrame( oldWidth, oldHeight );
 				tr.primaryWorld->RenderScene( ref );
-				tr.EndFrame( NULL, NULL );
+				tr.EndFrame( nullptr, nullptr );
 			} else {
 				session->UpdateScreen();
 			}
@@ -1216,7 +1216,7 @@ void R_ScreenshotFilename(
 		if ( lastNumber == 99999 ) {
 			break;
 		}
-		int len = fileSystem->ReadFile( fileName, NULL, NULL );
+		int len = fileSystem->ReadFile( fileName, nullptr, nullptr );
 		if ( len <= 0 ) {
 			break;
 		}
@@ -1280,7 +1280,7 @@ void R_ScreenShot_f( const idCmdArgs &args ) {
 	// put the console away
 	console->Close();
 
-	tr.TakeScreenshot( width, height, checkname, blends, NULL );
+	tr.TakeScreenshot( width, height, checkname, blends, nullptr );
 
 	common->Printf( "Wrote %s\n", checkname.c_str() );
 }
@@ -1503,7 +1503,7 @@ void R_MakeAmbientMap_f( const idCmdArgs &args ) {
 		sprintf( fullname, "env/%s%s", baseName, extensions[i] );
 		common->Printf( "loading %s\n", fullname.c_str() );
 		session->UpdateScreen();
-		R_LoadImage( fullname, &buffers[i], &width, &height, NULL, true );
+		R_LoadImage( fullname, &buffers[i], &width, &height, nullptr, true );
 		if ( !buffers[i] ) {
 			common->Printf( "failed.\n" );
 			for ( i--; i >= 0; i-- ) {
@@ -1539,7 +1539,7 @@ void R_MakeAmbientMap_f( const idCmdArgs &args ) {
 						// unit sphere but not behind dir, which is a robust way
 						// to evenly sample a hemisphere
 						idVec3 test;
-						while ( 1 ) {
+						while ( true ) {
 							for ( int j = 0; j < 3; j++ ) {
 								test[j] = -1
 									+ 2 * ( rand() & 0x7fff ) / (float)0x7fff;
@@ -1693,7 +1693,7 @@ void R_VidRestart_f( const idCmdArgs &args ) {
 
 	// make sure the regeneration doesn't use anything no longer valid
 	tr.viewCount++;
-	tr.viewDef = NULL;
+	tr.viewDef = nullptr;
 
 	// regenerate all necessary interactions
 	R_RegenerateWorld_f( idCmdArgs() );
@@ -1863,22 +1863,22 @@ void idRenderSystemLocal::Clear() {
 	ambientLightVector.Zero();
 	sortOffset = 0;
 	worlds.Clear();
-	primaryWorld = NULL;
+	primaryWorld = nullptr;
 	memset( &primaryRenderView, 0, sizeof( primaryRenderView ) );
-	primaryView = NULL;
-	defaultMaterial = NULL;
-	testImage = NULL;
-	ambientCubeImage = NULL;
-	viewDef = NULL;
+	primaryView = nullptr;
+	defaultMaterial = nullptr;
+	testImage = nullptr;
+	ambientCubeImage = nullptr;
+	viewDef = nullptr;
 	memset( &pc, 0, sizeof( pc ) );
 	memset( &lockSurfacesCmd, 0, sizeof( lockSurfacesCmd ) );
 	memset( &identitySpace, 0, sizeof( identitySpace ) );
-	logFile = NULL;
+	logFile = nullptr;
 	memset( renderCrops, 0, sizeof( renderCrops ) );
 	currentRenderCrop = 0;
 	guiRecursionLevel = 0;
-	guiModel = NULL;
-	demoGuiModel = NULL;
+	guiModel = nullptr;
+	demoGuiModel = nullptr;
 	takingScreenshot = false;
 }
 
@@ -1965,7 +1965,7 @@ void idRenderSystemLocal::Shutdown() {
 	if ( logFile ) {
 		fprintf( logFile, "*** CLOSING LOG ***\n" );
 		fclose( logFile );
-		logFile = 0;
+		logFile = nullptr;
 	}
 
 	// free frame memory

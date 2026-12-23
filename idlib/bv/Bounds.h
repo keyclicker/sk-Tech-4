@@ -143,7 +143,7 @@ private:
 
 extern idBounds bounds_zero;
 
-ID_INLINE idBounds::idBounds() {}
+ID_INLINE idBounds::idBounds() = default;
 
 ID_INLINE idBounds::idBounds( const idVec3 &mins, const idVec3 &maxs ) {
 	b[0] = mins;

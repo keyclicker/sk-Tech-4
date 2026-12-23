@@ -157,7 +157,7 @@ idSoundChannel::idSoundChannel
 ===================
 */
 idSoundChannel::idSoundChannel() {
-	decoder = NULL;
+	decoder = nullptr;
 	Clear();
 }
 
@@ -179,12 +179,12 @@ void idSoundChannel::Clear() {
 	int j;
 
 	Stop();
-	soundShader = NULL;
+	soundShader = nullptr;
 	lastVolume = 0.0f;
 	triggerChannel = SCHANNEL_ANY;
 	channelFade.Clear();
 	diversity = 0.0f;
-	leadinSample = NULL;
+	leadinSample = nullptr;
 	trigger44kHzTime = 0;
 	for ( j = 0; j < 6; j++ ) {
 		lastV[j] = 0.0f;
@@ -199,7 +199,7 @@ idSoundChannel::Start
 */
 void idSoundChannel::Start() {
 	triggerState = true;
-	if ( decoder == NULL ) {
+	if ( decoder == nullptr ) {
 		decoder = idSampleDecoder::Alloc();
 	}
 }
@@ -211,9 +211,9 @@ idSoundChannel::Stop
 */
 void idSoundChannel::Stop() {
 	triggerState = false;
-	if ( decoder != NULL ) {
+	if ( decoder != nullptr ) {
 		idSampleDecoder::Free( decoder );
-		decoder = NULL;
+		decoder = nullptr;
 	}
 }
 
@@ -312,7 +312,7 @@ idSoundEmitterLocal::idSoundEmitterLocal
 ===============
 */
 idSoundEmitterLocal::idSoundEmitterLocal() {
-	soundWorld = NULL;
+	soundWorld = nullptr;
 	Clear();
 }
 
@@ -446,7 +446,7 @@ void idSoundEmitterLocal::CheckForCompletion( int current44kHzTime ) {
 			}
 
 			// free decoder memory if no sound was decoded for a while
-			if ( chan->decoder != NULL
+			if ( chan->decoder != nullptr
 				&& chan->decoder->GetLastDecodeTime()
 					< current44kHzTime - SOUND_DECODER_FREE_DELAY ) {
 				chan->decoder->ClearDecoder();
@@ -539,7 +539,8 @@ void idSoundEmitterLocal::Spatialize(
 			return;
 		}
 
-		soundWorld->ResolveOrigin( 0, NULL, soundInArea, 0.0f, origin, this );
+		soundWorld->ResolveOrigin(
+			0, nullptr, soundInArea, 0.0f, origin, this );
 		distance /= METERS_TO_DOOM;
 	} else {
 		// no portals available
@@ -888,7 +889,7 @@ void idSoundEmitterLocal::ModifySound(
 
 		OverrideParms( &chan->parms, parms, &chan->parms );
 
-		if ( chan->parms.shakes > 0.0f && chan->soundShader != NULL ) {
+		if ( chan->parms.shakes > 0.0f && chan->soundShader != nullptr ) {
 			chan->soundShader->CheckShakesAndOgg();
 		}
 	}
@@ -935,8 +936,8 @@ void idSoundEmitterLocal::StopSound( const s_channelType channel ) {
 			chan->leadinSample->PurgeSoundSample();
 		}
 
-		chan->leadinSample = NULL;
-		chan->soundShader = NULL;
+		chan->leadinSample = nullptr;
+		chan->soundShader = nullptr;
 	}
 
 	Sys_LeaveCriticalSection();
@@ -1047,8 +1048,8 @@ float idSoundEmitterLocal::CurrentAmplitude() {
 
 	// calculate a new value
 	ampTime = localTime;
-	amplitude =
-		soundWorld->FindAmplitude( this, localTime, NULL, SCHANNEL_ANY, false );
+	amplitude = soundWorld->FindAmplitude(
+		this, localTime, nullptr, SCHANNEL_ANY, false );
 
 	return amplitude;
 }
@@ -1093,7 +1094,7 @@ void idSlowChannel::Reset() {
 	// (SoundFX_LowpassFast) has a vtable
 	// memset( this, 0, sizeof( *this ) );
 	active = false;
-	chan = NULL;
+	chan = nullptr;
 	playbackState = triggerOffset = 0;
 	lowpass.Clear();
 

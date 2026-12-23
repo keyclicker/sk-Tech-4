@@ -64,11 +64,11 @@ idMD5Mesh::idMD5Mesh
 ====================
 */
 idMD5Mesh::idMD5Mesh() {
-	scaledWeights = NULL;
-	weightIndex = NULL;
-	shader = NULL;
+	scaledWeights = nullptr;
+	weightIndex = nullptr;
+	shader = nullptr;
 	numTris = 0;
-	deformInfo = NULL;
+	deformInfo = nullptr;
 	surfaceNum = 0;
 }
 
@@ -82,7 +82,7 @@ idMD5Mesh::~idMD5Mesh() {
 	Mem_Free16( weightIndex );
 	if ( deformInfo ) {
 		R_FreeDeformInfo( deformInfo );
-		deformInfo = NULL;
+		deformInfo = nullptr;
 	}
 }
 
@@ -343,7 +343,7 @@ void idMD5Mesh::UpdateSurface( const struct renderEntity_t *ent,
 	tri->dominantTris = deformInfo->dominantTris;
 	tri->numVerts = deformInfo->numOutputVerts;
 
-	if ( tri->verts == NULL ) {
+	if ( tri->verts == nullptr ) {
 		R_AllocStaticTriSurfVerts( tri, tri->numVerts );
 		for ( i = 0; i < deformInfo->numSourceVerts; i++ ) {
 			tri->verts[i].Clear();
@@ -490,7 +490,7 @@ void idRenderModelMD5::ParseJoint(
 	//
 	num = parser.ParseInt();
 	if ( num < 0 ) {
-		joint->parent = NULL;
+		joint->parent = nullptr;
 	} else {
 		if ( num >= joints.Num() - 1 ) {
 			parser.Error(
@@ -611,7 +611,7 @@ void idRenderModelMD5::LoadModel() {
 	CalculateBounds( poseMat3 );
 
 	// set the timestamp for reloadmodels
-	fileSystem->ReadFile( name, NULL, &timeStamp );
+	fileSystem->ReadFile( name, nullptr, &timeStamp );
 }
 
 /*
@@ -771,7 +771,7 @@ idRenderModel *idRenderModelMD5::InstantiateDynamicModel(
 
 	if ( cachedModel && !r_useCachedDynamicModels.GetBool() ) {
 		delete cachedModel;
-		cachedModel = NULL;
+		cachedModel = nullptr;
 	}
 
 	if ( purged ) {
@@ -784,20 +784,20 @@ idRenderModel *idRenderModelMD5::InstantiateDynamicModel(
 						"joints on renderEntity for '%s'\n",
 			Name() );
 		delete cachedModel;
-		return NULL;
+		return nullptr;
 	} else if ( ent->numJoints != joints.Num() ) {
 		common->Printf(
 			"idRenderModelMD5::InstantiateDynamicModel: renderEntity has "
 			"different number of joints than model for '%s'\n",
 			Name() );
 		delete cachedModel;
-		return NULL;
+		return nullptr;
 	}
 
 	tr.pc.c_generateMd5++;
 
 	if ( cachedModel ) {
-		assert( dynamic_cast<idRenderModelStatic *>( cachedModel ) != NULL );
+		assert( dynamic_cast<idRenderModelStatic *>( cachedModel ) != nullptr );
 		assert( idStr::Icmp( cachedModel->Name(), MD5_SnapshotName ) == 0 );
 		staticModel = static_cast<idRenderModelStatic *>( cachedModel );
 	} else {
@@ -808,7 +808,7 @@ idRenderModel *idRenderModelMD5::InstantiateDynamicModel(
 	staticModel->bounds.Clear();
 
 	if ( r_showSkel.GetInteger() ) {
-		if ( ( view != NULL )
+		if ( ( view != nullptr )
 			&& ( !r_skipSuppress.GetBool() || !ent->suppressSurfaceInViewID
 				|| ( ent->suppressSurfaceInViewID
 					!= view->renderView.viewID ) ) ) {
@@ -851,8 +851,8 @@ idRenderModel *idRenderModelMD5::InstantiateDynamicModel(
 
 			mesh->surfaceNum = staticModel->NumSurfaces();
 			surf = &staticModel->surfaces.Alloc();
-			surf->geometry = NULL;
-			surf->shader = NULL;
+			surf->geometry = nullptr;
+			surf->shader = nullptr;
 			surf->id = i;
 		}
 

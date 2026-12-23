@@ -952,7 +952,7 @@ void idAsyncServer::SendUserInfoBroadcast(
 	}
 
 	if ( gameModifiedInfo || sendToAll ) {
-		msg.WriteDeltaDict( *gameInfo, NULL );
+		msg.WriteDeltaDict( *gameInfo, nullptr );
 	} else {
 		msg.WriteDeltaDict(
 			*gameInfo, &sessLocal.mapSpawnData.userInfo[userInfoNum] );
@@ -1006,7 +1006,7 @@ void idAsyncServer::SendUserInfoToClient(
 	msg.WriteByte( userInfoNum );
 	msg.WriteBits( 0, 1 );
 
-	msg.WriteDeltaDict( info, NULL );
+	msg.WriteDeltaDict( info, nullptr );
 
 	SendReliableMessage( clientNum, msg );
 }
@@ -1050,7 +1050,7 @@ void idAsyncServer::SendSyncedCvarsToClient(
 
 	msg.Init( msgBuf, sizeof( msgBuf ) );
 	msg.WriteByte( SERVER_RELIABLE_MESSAGE_SYNCEDCVARS );
-	msg.WriteDeltaDict( cvars, NULL );
+	msg.WriteDeltaDict( cvars, nullptr );
 
 	SendReliableMessage( clientNum, msg );
 }
@@ -1171,7 +1171,7 @@ void idAsyncServer::SendGameInitToClient( int clientNum ) {
 	msg.WriteByte( SERVER_UNRELIABLE_MESSAGE_GAMEINIT );
 	msg.WriteLong( gameFrame );
 	msg.WriteLong( gameTime );
-	msg.WriteDeltaDict( sessLocal.mapSpawnData.serverInfo, NULL );
+	msg.WriteDeltaDict( sessLocal.mapSpawnData.serverInfo, nullptr );
 	client.gameInitSequence =
 		client.channel.SendMessage( serverPort, serverTime, msg );
 }
@@ -1220,7 +1220,7 @@ bool idAsyncServer::SendSnapshotToClient( int clientNum ) {
 
 	// write the latest user commands from the other clients in the PVS to the
 	// snapshot
-	for ( last = NULL, i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
+	for ( last = nullptr, i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
 		serverClient_t &client = clients[i];
 
 		if ( client.clientState == SCS_FREE || i == clientNum ) {
@@ -1366,7 +1366,7 @@ void idAsyncServer::ProcessUnreliableClientMessage(
 			// read user commands
 			clientGameFrame = msg.ReadLong();
 			numUsercmds = msg.ReadByte();
-			for ( last = NULL, i = clientGameFrame - numUsercmds + 1;
+			for ( last = nullptr, i = clientGameFrame - numUsercmds + 1;
 				i <= clientGameFrame; i++ ) {
 				index = i & ( MAX_USERCMD_BACKUP - 1 );
 				idAsyncNetwork::ReadUserCmdDelta(
@@ -1976,7 +1976,7 @@ void idAsyncServer::ProcessConnectMessage(
 	outMsg.WriteLong( gameInitId );
 	outMsg.WriteLong( gameFrame );
 	outMsg.WriteLong( gameTime );
-	outMsg.WriteDeltaDict( sessLocal.mapSpawnData.serverInfo, NULL );
+	outMsg.WriteDeltaDict( sessLocal.mapSpawnData.serverInfo, nullptr );
 
 	serverPort.SendPacket( from, outMsg.GetData(), outMsg.GetSize() );
 
@@ -2109,7 +2109,7 @@ void idAsyncServer::ProcessReliablePure( int clientNum, const idBitMsg &msg ) {
 		return;
 	}
 
-	if ( !VerifyChecksumMessage( clientNum, NULL, msg, reply ) ) {
+	if ( !VerifyChecksumMessage( clientNum, nullptr, msg, reply ) ) {
 		DropClient( clientNum, reply );
 		return;
 	}
@@ -2204,7 +2204,7 @@ void idAsyncServer::ProcessGetInfoMessage(
 	outMsg.WriteString( "infoResponse" );
 	outMsg.WriteLong( challenge );
 	outMsg.WriteLong( ASYNC_PROTOCOL_VERSION );
-	outMsg.WriteDeltaDict( sessLocal.mapSpawnData.serverInfo, NULL );
+	outMsg.WriteDeltaDict( sessLocal.mapSpawnData.serverInfo, nullptr );
 
 	for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
 		serverClient_t &client = clients[i];
@@ -2915,14 +2915,14 @@ void idAsyncServer::ProcessDownloadRequestMessage(
 			pakURLs.Append( token );
 		} else {
 			common->DPrintf( "wrong op type %d\n", type );
-			next = token = NULL;
+			next = token = nullptr;
 		}
 
 		if ( next ) {
 			token = next + 1;
 			next = strchr( token, ';' );
 		} else {
-			token = NULL;
+			token = nullptr;
 		}
 	}
 

@@ -964,7 +964,7 @@ void idMD5Anim::CheckModelHierarchy( const idRenderModel *model ) const {
 idAnimManager::idAnimManager
 ====================
 */
-idAnimManager::idAnimManager() {}
+idAnimManager::idAnimManager() = default;
 
 /*
 ====================
@@ -996,7 +996,7 @@ idMD5Anim *idAnimManager::GetAnim( const char *name ) {
 	idMD5Anim  *anim;
 
 	// see if it has been asked for before
-	animptrptr = NULL;
+	animptrptr = nullptr;
 	if ( animations.Get( name, &animptrptr ) ) {
 		anim = *animptrptr;
 	} else {
@@ -1005,14 +1005,14 @@ idMD5Anim *idAnimManager::GetAnim( const char *name ) {
 
 		filename.ExtractFileExtension( extension );
 		if ( extension != MD5_ANIM_EXT ) {
-			return NULL;
+			return nullptr;
 		}
 
 		anim = new idMD5Anim();
 		if ( !anim->LoadAnim( filename ) ) {
 			gameLocal.Warning( "Couldn't load anim: '%s'", filename.c_str() );
 			delete anim;
-			anim = NULL;
+			anim = nullptr;
 		}
 		animations.Set( filename, anim );
 	}

@@ -1939,7 +1939,7 @@ void RB_TestImage() {
 		if ( cin.image ) {
 			image->UploadScratch( cin.image, cin.imageWidth, cin.imageHeight );
 		} else {
-			tr.testImage = NULL;
+			tr.testImage = nullptr;
 			return;
 		}
 		w = 0.25;
@@ -2095,7 +2095,7 @@ static void RB_ShowTrace( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		surf = drawSurfs[i];
 		tri = surf->geo;
 
-		if ( tri == NULL || tri->verts == NULL ) {
+		if ( tri == nullptr || tri->verts == nullptr ) {
 			continue;
 		}
 

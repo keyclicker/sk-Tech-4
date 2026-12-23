@@ -162,7 +162,7 @@ void *R_GetCommandBuffer( int bytes ) {
 	emptyCommand_t *cmd;
 
 	cmd = (emptyCommand_t *)R_FrameAlloc( bytes );
-	cmd->next = NULL;
+	cmd->next = nullptr;
 	frameData->cmdTail->next = &cmd->commandId;
 	frameData->cmdTail = cmd;
 
@@ -182,7 +182,7 @@ void R_ClearCommandChain() {
 	frameData->cmdHead = frameData->cmdTail =
 		(emptyCommand_t *)R_FrameAlloc( sizeof( *frameData->cmdHead ) );
 	frameData->cmdHead->commandId = RC_NOP;
-	frameData->cmdHead->next = NULL;
+	frameData->cmdHead->next = nullptr;
 }
 
 /*
@@ -289,7 +289,7 @@ idRenderSystemLocal::idRenderSystemLocal() {
 idRenderSystemLocal::~idRenderSystemLocal
 =============
 */
-idRenderSystemLocal::~idRenderSystemLocal() {}
+idRenderSystemLocal::~idRenderSystemLocal() = default;
 
 /*
 =============
@@ -626,7 +626,7 @@ static void R_OpenLogFile() {
 	// never write over an earlier log
 	do {
 		name = va( "renderlog_%i.txt", i++ );
-	} while ( fileSystem->ReadFile( name, NULL, NULL ) != -1 );
+	} while ( fileSystem->ReadFile( name, nullptr, nullptr ) != -1 );
 
 	idStr path = fileSystem->RelativePathToOSPath( name, "fs_savepath" );
 	fileSystem->CreateOSPath( path );
@@ -663,7 +663,7 @@ static void R_UpdateLogFile() {
 
 	if ( r_logFile.GetInteger() == 0 ) {
 		fclose( tr.logFile );
-		tr.logFile = NULL;
+		tr.logFile = nullptr;
 		common->Printf( "closed the render log\n" );
 	}
 }
@@ -978,7 +978,7 @@ FreeRenderWorld
 */
 void idRenderSystemLocal::FreeRenderWorld( idRenderWorld *rw ) {
 	if ( primaryWorld == rw ) {
-		primaryWorld = NULL;
+		primaryWorld = nullptr;
 	}
 	worlds.Remove( static_cast<idRenderWorldLocal *>( rw ) );
 	delete rw;

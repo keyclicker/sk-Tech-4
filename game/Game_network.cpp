@@ -168,7 +168,7 @@ void idGameLocal::ServerSendDeclRemapToClient(
 	byte     msgBuf[MAX_GAME_MESSAGE_SIZE];
 
 	// if no client connected for this spot
-	if ( entities[clientNum] == NULL ) {
+	if ( entities[clientNum] == nullptr ) {
 		return;
 	}
 	// increase size of list if required
@@ -181,7 +181,7 @@ void idGameLocal::ServerSendDeclRemapToClient(
 	}
 
 	const idDecl *decl = declManager->DeclByIndex( type, index, false );
-	if ( decl == NULL ) {
+	if ( decl == nullptr ) {
 		gameLocal.Error( "server tried to remap bad %s decl index %d",
 			declManager->GetDeclNameFromType( type ), index );
 		return;
@@ -380,7 +380,7 @@ void idGameLocal::ServerClientDisconnect( int clientNum ) {
 	for ( i = 0; i < MAX_GENTITIES; i++ ) {
 		if ( clientEntityStates[clientNum][i] ) {
 			entityStateAllocator.Free( clientEntityStates[clientNum][i] );
-			clientEntityStates[clientNum][i] = NULL;
+			clientEntityStates[clientNum][i] = nullptr;
 		}
 	}
 
@@ -409,7 +409,7 @@ void idGameLocal::ServerWriteInitialReliableMessages( int clientNum ) {
 
 	// spawn players
 	for ( i = 0; i < MAX_CLIENTS; i++ ) {
-		if ( entities[i] == NULL || i == clientNum ) {
+		if ( entities[i] == nullptr || i == clientNum ) {
 			continue;
 		}
 		outMsg.Init( msgBuf, sizeof( msgBuf ) );
@@ -486,8 +486,8 @@ void idGameLocal::FreeSnapshotsOlderThanSequence(
 	snapshot_t    *snapshot, *lastSnapshot, *nextSnapshot;
 	entityState_t *state;
 
-	for ( lastSnapshot = NULL, snapshot = clientSnapshots[clientNum]; snapshot;
-		snapshot = nextSnapshot ) {
+	for ( lastSnapshot = nullptr, snapshot = clientSnapshots[clientNum];
+		snapshot; snapshot = nextSnapshot ) {
 		nextSnapshot = snapshot->next;
 		if ( snapshot->sequence < sequence ) {
 			for ( state = snapshot->firstEntityState; state;
@@ -518,8 +518,8 @@ bool idGameLocal::ApplySnapshot( int clientNum, int sequence ) {
 
 	FreeSnapshotsOlderThanSequence( clientNum, sequence );
 
-	for ( lastSnapshot = NULL, snapshot = clientSnapshots[clientNum]; snapshot;
-		snapshot = nextSnapshot ) {
+	for ( lastSnapshot = nullptr, snapshot = clientSnapshots[clientNum];
+		snapshot; snapshot = nextSnapshot ) {
 		nextSnapshot = snapshot->next;
 		if ( snapshot->sequence == sequence ) {
 			for ( state = snapshot->firstEntityState; state;
@@ -587,7 +587,7 @@ idGameLocal::ServerWriteSnapshot
 void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence,
 	idBitMsg &msg, byte *clientInPVS, int numPVSClients ) {
 	int            i, msgSize, msgWriteBit;
-	idPlayer      *player, *spectated = NULL;
+	idPlayer      *player, *spectated = nullptr;
 	idEntity      *ent;
 	pvsHandle_t    pvsHandle;
 	idBitMsgDelta  deltaMsg;
@@ -612,7 +612,7 @@ void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence,
 	// allocate new snapshot
 	snapshot = snapshotAllocator.Alloc();
 	snapshot->sequence = sequence;
-	snapshot->firstEntityState = NULL;
+	snapshot->firstEntityState = nullptr;
 	snapshot->next = clientSnapshots[clientNum];
 	clientSnapshots[clientNum] = snapshot;
 	memset( snapshot->pvs, 0, sizeof( snapshot->pvs ) );
@@ -642,7 +642,7 @@ void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence,
 #endif
 
 	// create the snapshot
-	for ( ent = spawnedEntities.Next(); ent != NULL;
+	for ( ent = spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		// if the entity is not in the player PVS
 		if ( !ent->PhysicsTeamInPVS( pvsHandle )
@@ -675,7 +675,7 @@ void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence,
 		newBase->state.Init( newBase->stateBuf, sizeof( newBase->stateBuf ) );
 		newBase->state.BeginWriting();
 
-		deltaMsg.Init( base ? &base->state : NULL, &newBase->state, &msg );
+		deltaMsg.Init( base ? &base->state : nullptr, &newBase->state, &msg );
 
 		deltaMsg.WriteBits( spawnIds[ent->entityNumber], 32 - GENTITYNUM_BITS );
 		deltaMsg.WriteBits(
@@ -718,7 +718,7 @@ void idGameLocal::ServerWriteSnapshot( int clientNum, int sequence,
 	snapshot->firstEntityState = newBase;
 	newBase->state.Init( newBase->stateBuf, sizeof( newBase->stateBuf ) );
 	newBase->state.BeginWriting();
-	deltaMsg.Init( base ? &base->state : NULL, &newBase->state, &msg );
+	deltaMsg.Init( base ? &base->state : nullptr, &newBase->state, &msg );
 	if ( player->spectating && player->spectator != player->entityNumber
 		&& gameLocal.entities[player->spectator]
 		&& gameLocal.entities[player->spectator]->IsType( idPlayer::Type ) ) {
@@ -853,7 +853,7 @@ void idGameLocal::ServerProcessReliableMessage(
 			msg.ReadString( text, sizeof( text ) );
 
 			mpGame.ProcessChatMessage( clientNum,
-				id == GAME_RELIABLE_MESSAGE_TCHAT, name, text, NULL );
+				id == GAME_RELIABLE_MESSAGE_TCHAT, name, text, nullptr );
 
 			break;
 		}
@@ -936,7 +936,7 @@ void idGameLocal::ClientShowSnapshot( int clientNum ) const {
 	viewBounds = player->GetPhysics()->GetAbsBounds().Expand(
 		net_clientShowSnapshotRadius.GetFloat() );
 
-	for ( ent = snapshotEntities.Next(); ent != NULL;
+	for ( ent = snapshotEntities.Next(); ent != nullptr;
 		ent = ent->snapshotNode.Next() ) {
 		if ( net_clientShowSnapshot.GetInteger() == 1
 			&& ent->snapshotBits == 0 ) {
@@ -1062,7 +1062,7 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence,
 	// allocate new snapshot
 	snapshot = snapshotAllocator.Alloc();
 	snapshot->sequence = sequence;
-	snapshot->firstEntityState = NULL;
+	snapshot->firstEntityState = nullptr;
 	snapshot->next = clientSnapshots[clientNum];
 	clientSnapshots[clientNum] = snapshot;
 
@@ -1082,7 +1082,7 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence,
 
 		numBitsRead = msg.GetNumBitsRead();
 
-		deltaMsg.Init( base ? &base->state : NULL, &newBase->state, &msg );
+		deltaMsg.Init( base ? &base->state : nullptr, &newBase->state, &msg );
 
 		spawnId = deltaMsg.ReadBits( 32 - GENTITYNUM_BITS );
 		typeNum = deltaMsg.ReadBits( idClass::GetTypeNumBits() );
@@ -1203,7 +1203,7 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence,
 
 	// add entities in the PVS that haven't changed since the last applied
 	// snapshot
-	for ( ent = spawnedEntities.Next(); ent != NULL;
+	for ( ent = spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		// if the entity is already in the snapshot
 		if ( ent->snapshotSequence == sequence ) {
@@ -1256,7 +1256,7 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence,
 
 		base->state.BeginReading();
 
-		deltaMsg.Init( &base->state, NULL, (const idBitMsg *)NULL );
+		deltaMsg.Init( &base->state, nullptr, (const idBitMsg *)nullptr );
 
 		spawnId = deltaMsg.ReadBits( 32 - GENTITYNUM_BITS );
 		typeNum = deltaMsg.ReadBits( idClass::GetTypeNumBits() );
@@ -1295,7 +1295,7 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence,
 	snapshot->firstEntityState = newBase;
 	newBase->state.Init( newBase->stateBuf, sizeof( newBase->stateBuf ) );
 	newBase->state.BeginWriting();
-	deltaMsg.Init( base ? &base->state : NULL, &newBase->state, &msg );
+	deltaMsg.Init( base ? &base->state : nullptr, &newBase->state, &msg );
 	if ( player->spectating && player->spectator != player->entityNumber
 		&& gameLocal.entities[player->spectator]
 		&& gameLocal.entities[player->spectator]->IsType( idPlayer::Type ) ) {
@@ -1409,7 +1409,7 @@ void idGameLocal::ClientProcessReliableMessage(
 
 			const idDecl *decl =
 				declManager->FindType( (declType_t)type, name, false );
-			if ( decl != NULL ) {
+			if ( decl != nullptr ) {
 				if ( index >= clientDeclRemap[clientNum][type].Num() ) {
 					clientDeclRemap[clientNum][type].AssureSize(
 						index + 1, -1 );
@@ -1499,7 +1499,7 @@ void idGameLocal::ClientProcessReliableMessage(
 		}
 		case GAME_RELIABLE_MESSAGE_SERVERINFO: {
 			idDict info;
-			msg.ReadDeltaDict( info, NULL );
+			msg.ReadDeltaDict( info, nullptr );
 			gameLocal.SetServerInfo( info );
 			break;
 		}
@@ -1508,7 +1508,7 @@ void idGameLocal::ClientProcessReliableMessage(
 			int newServerInfo = msg.ReadBits( 1 );
 			if ( newServerInfo ) {
 				idDict info;
-				msg.ReadDeltaDict( info, NULL );
+				msg.ReadDeltaDict( info, nullptr );
 				gameLocal.SetServerInfo( info );
 			}
 #endif
@@ -1620,7 +1620,7 @@ gameReturn_t idGameLocal::ClientPrediction(
 	memcpy( usercmds, clientCmds, numClients * sizeof( usercmds[0] ) );
 
 	// run prediction on all entities from the last snapshot
-	for ( ent = snapshotEntities.Next(); ent != NULL;
+	for ( ent = snapshotEntities.Next(); ent != nullptr;
 		ent = ent->snapshotNode.Next() ) {
 		ent->thinkFlags |= TH_PHYSICS;
 		ent->ClientPredictionThink();
@@ -1664,7 +1664,7 @@ void idGameLocal::Tokenize( idStrList &out, const char *in ) {
 			token = next + 1;
 			next = strchr( token, ';' );
 		} else {
-			token = NULL;
+			token = nullptr;
 		}
 	}
 }
@@ -1736,8 +1736,8 @@ idEventQueue::Alloc
 */
 entityNetEvent_t *idEventQueue::Alloc() {
 	entityNetEvent_t *event = eventAllocator.Alloc();
-	event->prev = NULL;
-	event->next = NULL;
+	event->prev = nullptr;
+	event->next = nullptr;
 	return event;
 }
 
@@ -1768,8 +1768,8 @@ idEventQueue::Init
 ===============
 */
 void idEventQueue::Init() {
-	start = NULL;
-	end = NULL;
+	start = nullptr;
+	end = nullptr;
 }
 
 /*
@@ -1780,19 +1780,19 @@ idEventQueue::Dequeue
 entityNetEvent_t *idEventQueue::Dequeue() {
 	entityNetEvent_t *event = start;
 	if ( !event ) {
-		return NULL;
+		return nullptr;
 	}
 
 	start = start->next;
 
 	if ( !start ) {
-		end = NULL;
+		end = nullptr;
 	} else {
-		start->prev = NULL;
+		start->prev = nullptr;
 	}
 
-	event->next = NULL;
-	event->prev = NULL;
+	event->next = nullptr;
+	event->prev = nullptr;
 
 	return event;
 }
@@ -1805,19 +1805,19 @@ idEventQueue::RemoveLast
 entityNetEvent_t *idEventQueue::RemoveLast() {
 	entityNetEvent_t *event = end;
 	if ( !event ) {
-		return NULL;
+		return nullptr;
 	}
 
 	end = event->prev;
 
 	if ( !end ) {
-		start = NULL;
+		start = nullptr;
 	} else {
-		end->next = NULL;
+		end->next = nullptr;
 	}
 
-	event->next = NULL;
-	event->prev = NULL;
+	event->next = nullptr;
+	event->prev = nullptr;
 
 	return event;
 }
@@ -1853,7 +1853,7 @@ void idEventQueue::Enqueue(
 		if ( !cur ) {
 			// add to start
 			event->next = start;
-			event->prev = NULL;
+			event->prev = nullptr;
 			start = event;
 		} else {
 			// insert
@@ -1865,8 +1865,8 @@ void idEventQueue::Enqueue(
 	}
 
 	// add the new event
-	event->next = NULL;
-	event->prev = NULL;
+	event->next = nullptr;
+	event->prev = nullptr;
 
 	if ( end ) {
 		end->next = event;

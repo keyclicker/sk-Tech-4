@@ -628,8 +628,8 @@ idFile_Memory::idFile_Memory() {
 	granularity = 16384;
 
 	mode = ( 1 << FS_WRITE );
-	filePtr = NULL;
-	curPtr = NULL;
+	filePtr = nullptr;
+	curPtr = nullptr;
 }
 
 /*
@@ -645,8 +645,8 @@ idFile_Memory::idFile_Memory( const char *name ) {
 	granularity = 16384;
 
 	mode = ( 1 << FS_WRITE );
-	filePtr = NULL;
-	curPtr = NULL;
+	filePtr = nullptr;
+	curPtr = nullptr;
 }
 
 /*
@@ -853,8 +853,8 @@ void idFile_Memory::Clear( bool freeMemory ) {
 	if ( freeMemory ) {
 		allocated = 0;
 		Mem_Free( filePtr );
-		filePtr = NULL;
-		curPtr = NULL;
+		filePtr = nullptr;
+		curPtr = nullptr;
 	} else {
 		curPtr = filePtr;
 	}
@@ -911,7 +911,7 @@ idFile_BitMsg::idFile_BitMsg( const idBitMsg &msg ) {
 idFile_BitMsg::~idFile_BitMsg
 =================
 */
-idFile_BitMsg::~idFile_BitMsg() {}
+idFile_BitMsg::~idFile_BitMsg() = default;
 
 /*
 =================
@@ -1015,7 +1015,7 @@ idFile_Permanent::idFile_Permanent
 */
 idFile_Permanent::idFile_Permanent() {
 	name = "invalid";
-	o = NULL;
+	o = nullptr;
 	mode = 0;
 	fileSize = 0;
 	handleSync = false;
@@ -1150,7 +1150,7 @@ idFile_Permanent::ForceFlush
 =================
 */
 void idFile_Permanent::ForceFlush() {
-	setvbuf( o, NULL, _IONBF, 0 );
+	setvbuf( o, nullptr, _IONBF, 0 );
 }
 
 /*

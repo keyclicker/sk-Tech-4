@@ -53,7 +53,7 @@ class idFileSystemLocal;
 
 class idFile {
 public:
-	virtual ~idFile() {};
+	virtual ~idFile() = default;
 	// Get the name of the file.
 	virtual const char *GetName();
 	// Get the full file path.
@@ -133,18 +133,18 @@ public:
 
 	// file for reading
 	idFile_Memory( const char *name, const char *data, int length );
-	virtual ~idFile_Memory();
+	~idFile_Memory() override;
 
-	virtual const char *GetName() { return name.c_str(); }
-	virtual const char *GetFullPath() { return name.c_str(); }
-	virtual int Read( void *buffer, int len );
-	virtual int Write( const void *buffer, int len );
-	virtual int Length();
-	virtual ID_TIME_T Timestamp();
-	virtual int Tell();
-	virtual void ForceFlush();
-	virtual void Flush();
-	virtual int Seek( long offset, fsOrigin_t origin );
+	const char *GetName() override { return name.c_str(); }
+	const char *GetFullPath() override { return name.c_str(); }
+	int Read( void *buffer, int len ) override;
+	int Write( const void *buffer, int len ) override;
+	int Length() override;
+	ID_TIME_T Timestamp() override;
+	int Tell() override;
+	void ForceFlush() override;
+	void Flush() override;
+	int Seek( long offset, fsOrigin_t origin ) override;
 
 	// changes memory file to read only
 	virtual void MakeReadOnly();
@@ -177,18 +177,18 @@ class idFile_BitMsg : public idFile {
 public:
 	idFile_BitMsg( idBitMsg &msg );
 	idFile_BitMsg( const idBitMsg &msg );
-	virtual ~idFile_BitMsg();
+	~idFile_BitMsg() override;
 
-	virtual const char *GetName() { return name.c_str(); }
-	virtual const char *GetFullPath() { return name.c_str(); }
-	virtual int Read( void *buffer, int len );
-	virtual int Write( const void *buffer, int len );
-	virtual int Length();
-	virtual ID_TIME_T Timestamp();
-	virtual int Tell();
-	virtual void ForceFlush();
-	virtual void Flush();
-	virtual int Seek( long offset, fsOrigin_t origin );
+	const char *GetName() override { return name.c_str(); }
+	const char *GetFullPath() override { return name.c_str(); }
+	int Read( void *buffer, int len ) override;
+	int Write( const void *buffer, int len ) override;
+	int Length() override;
+	ID_TIME_T Timestamp() override;
+	int Tell() override;
+	void ForceFlush() override;
+	void Flush() override;
+	int Seek( long offset, fsOrigin_t origin ) override;
 
 private:
 	idStr     name; // name of the file
@@ -201,18 +201,18 @@ class idFile_Permanent : public idFile {
 
 public:
 	idFile_Permanent();
-	virtual ~idFile_Permanent();
+	~idFile_Permanent() override;
 
-	virtual const char *GetName() { return name.c_str(); }
-	virtual const char *GetFullPath() { return fullPath.c_str(); }
-	virtual int Read( void *buffer, int len );
-	virtual int Write( const void *buffer, int len );
-	virtual int Length();
-	virtual ID_TIME_T Timestamp();
-	virtual int Tell();
-	virtual void ForceFlush();
-	virtual void Flush();
-	virtual int Seek( long offset, fsOrigin_t origin );
+	const char *GetName() override { return name.c_str(); }
+	const char *GetFullPath() override { return fullPath.c_str(); }
+	int Read( void *buffer, int len ) override;
+	int Write( const void *buffer, int len ) override;
+	int Length() override;
+	ID_TIME_T Timestamp() override;
+	int Tell() override;
+	void ForceFlush() override;
+	void Flush() override;
+	int Seek( long offset, fsOrigin_t origin ) override;
 
 	// returns file pointer
 	FILE *GetFilePtr() { return o; }
@@ -231,18 +231,18 @@ class idFile_InZip : public idFile {
 
 public:
 	idFile_InZip();
-	virtual ~idFile_InZip();
+	~idFile_InZip() override;
 
-	virtual const char *GetName() { return name.c_str(); }
-	virtual const char *GetFullPath() { return fullPath.c_str(); }
-	virtual int Read( void *buffer, int len );
-	virtual int Write( const void *buffer, int len );
-	virtual int Length();
-	virtual ID_TIME_T Timestamp();
-	virtual int Tell();
-	virtual void ForceFlush();
-	virtual void Flush();
-	virtual int Seek( long offset, fsOrigin_t origin );
+	const char *GetName() override { return name.c_str(); }
+	const char *GetFullPath() override { return fullPath.c_str(); }
+	int Read( void *buffer, int len ) override;
+	int Write( const void *buffer, int len ) override;
+	int Length() override;
+	ID_TIME_T Timestamp() override;
+	int Tell() override;
+	void ForceFlush() override;
+	void Flush() override;
+	int Seek( long offset, fsOrigin_t origin ) override;
 
 private:
 	idStr name;       // name of the file in the pak

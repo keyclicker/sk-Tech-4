@@ -52,7 +52,7 @@ idForce_Field::idForce_Field() {
 	randomTorque = 0.0f;
 	playerOnly = false;
 	monsterOnly = false;
-	clipModel = NULL;
+	clipModel = nullptr;
 }
 
 /*
@@ -61,9 +61,7 @@ idForce_Field::~idForce_Field
 ================
 */
 idForce_Field::~idForce_Field() {
-	if ( this->clipModel ) {
-		delete this->clipModel;
-	}
+	delete this->clipModel;
 }
 
 /*

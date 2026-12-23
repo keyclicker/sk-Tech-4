@@ -296,7 +296,7 @@ int idSurface_Polytope::SplitPolytope( const idPlane &plane,
 			polytopeSurfaces[s] = new idSurface_Polytope;
 			polytopeSurfaces[s]->SwapTriangles( *surface[s] );
 			delete surface[s];
-			surface[s] = NULL;
+			surface[s] = nullptr;
 		}
 	}
 

@@ -48,7 +48,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "glext.h"
 
-typedef void ( *GLExtension_t )();
+using GLExtension_t = void ( * )();
 
 // implemented by the platform: finds any OpenGL function by its name
 GLExtension_t GLimp_ExtensionPointer( const char *name );

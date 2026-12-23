@@ -55,7 +55,7 @@ enum weaponStatus_t {
 	WP_LOWERING
 };
 
-typedef int      ammo_t;
+using ammo_t = int;
 static const int AMMO_NUMTYPES = 16;
 
 class idPlayer;
@@ -92,13 +92,13 @@ public:
 	CLASS_PROTOTYPE( idWeapon );
 
 	idWeapon();
-	virtual ~idWeapon();
+	~idWeapon() override;
 
 	// Init
 	void Spawn();
 	void SetOwner( idPlayer *owner );
 	idPlayer *GetOwner();
-	virtual bool ShouldConstructScriptObjectAtSpawn() const;
+	bool ShouldConstructScriptObjectAtSpawn() const override;
 
 	static void CacheWeapon( const char *weaponName );
 
@@ -119,14 +119,14 @@ public:
 	const char *Icon() const;
 	void UpdateGUI();
 
-	virtual void SetModel( const char *modelname );
+	void SetModel( const char *modelname ) override;
 	bool GetGlobalJointTransform( bool viewModel,
 		const jointHandle_t jointHandle, idVec3 &offset, idMat3 &axis );
 	void SetPushVelocity( const idVec3 &pushVelocity );
 	bool UpdateSkin();
 
 	// State control/player interface
-	void Think();
+	void Think() override;
 	void Raise();
 	void PutAway();
 	void Reload();
@@ -154,8 +154,8 @@ public:
 #endif
 
 	// Script state management
-	virtual idThread *ConstructScriptObject();
-	virtual void DeconstructScriptObject();
+	idThread *ConstructScriptObject() override;
+	void DeconstructScriptObject() override;
 	void SetState( const char *statename, int blendFrames );
 	void UpdateScript();
 	void EnterCinematic();
@@ -185,8 +185,8 @@ public:
 	int GetGrabberState() const;
 #endif
 
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 	enum {
 		EVENT_RELOAD = idEntity::EVENT_MAXEVENTS,
@@ -194,9 +194,10 @@ public:
 		EVENT_CHANGESKIN,
 		EVENT_MAXEVENTS
 	};
-	virtual bool ClientReceiveEvent( int event, int time, const idBitMsg &msg );
+	bool ClientReceiveEvent(
+		int event, int time, const idBitMsg &msg ) override;
 
-	virtual void ClientPredictionThink();
+	void ClientPredictionThink() override;
 
 private:
 	// script control
@@ -440,7 +441,7 @@ ID_INLINE bool idWeapon::IsLinked() {
 }
 
 ID_INLINE bool idWeapon::IsWorldModelReady() {
-	return ( worldModel.GetEntity() != NULL );
+	return ( worldModel.GetEntity() != nullptr );
 }
 
 ID_INLINE idPlayer *idWeapon::GetOwner() {

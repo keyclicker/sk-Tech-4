@@ -46,7 +46,7 @@ const int BLINK_DIVISOR = 200;
 class idDeviceContext {
 public:
 	idDeviceContext();
-	~idDeviceContext() {}
+	~idDeviceContext() = default;
 
 	void Init();
 	void Shutdown();
@@ -65,7 +65,7 @@ public:
 		float x, float y, float width, float height, const idVec4 &color );
 	int DrawText( const char *text, float textScale, int textAlign,
 		idVec4 color, idRectangle rectDraw, bool wrap, int cursor = -1,
-		bool calcOnly = false, idList<int> *breaks = NULL, int limit = 0 );
+		bool calcOnly = false, idList<int> *breaks = nullptr, int limit = 0 );
 	void DrawMaterialRect( float x, float y, float w, float h, float size,
 		const idMaterial *mat, const idVec4 &color );
 	void DrawStretchPic( float x, float y, float w, float h, float s0, float t0,

@@ -151,7 +151,6 @@ protected:
 		bool isZero      : 1; // true if 's' is zero during calculations
 	} fl;
 
-protected:
 	virtual void Evaluate( float invTimeStep );
 	virtual void ApplyFriction( float invTimeStep );
 	void InitSize( int size );
@@ -164,22 +163,21 @@ public:
 	idAFConstraint_Fixed( const idStr &name, idAFBody *body1, idAFBody *body2 );
 	void SetRelativeOrigin( const idVec3 &origin ) { this->offset = origin; }
 	void SetRelativeAxis( const idMat3 &axis ) { this->relAxis = axis; }
-	virtual void SetBody1( idAFBody *body );
-	virtual void SetBody2( idAFBody *body );
-	virtual void DebugDraw();
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
-	virtual void GetCenter( idVec3 &center );
-	virtual void Save( idSaveGame *saveFile ) const;
-	virtual void Restore( idRestoreGame *saveFile );
+	void SetBody1( idAFBody *body ) override;
+	void SetBody2( idAFBody *body ) override;
+	void DebugDraw() override;
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
+	void GetCenter( idVec3 &center ) override;
+	void Save( idSaveGame *saveFile ) const override;
+	void Restore( idRestoreGame *saveFile ) override;
 
 protected:
 	idVec3 offset;  // offset of body1 relative to body2 in body2 space
 	idMat3 relAxis; // rotation of body1 relative to body2
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 	void InitOffset();
 };
 
@@ -189,7 +187,7 @@ class idAFConstraint_BallAndSocketJoint : public idAFConstraint {
 public:
 	idAFConstraint_BallAndSocketJoint(
 		const idStr &name, idAFBody *body1, idAFBody *body2 );
-	~idAFConstraint_BallAndSocketJoint();
+	~idAFConstraint_BallAndSocketJoint() override;
 	void SetAnchor( const idVec3 &worldPosition );
 	idVec3 GetAnchor() const;
 	void SetNoLimit();
@@ -200,13 +198,13 @@ public:
 	void SetLimitEpsilon( const float e );
 	void SetFriction( const float f ) { friction = f; }
 	float GetFriction() const;
-	virtual void DebugDraw();
-	virtual void GetForce( idAFBody *body, idVec6 &force );
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
-	virtual void GetCenter( idVec3 &center );
-	virtual void Save( idSaveGame *saveFile ) const;
-	virtual void Restore( idRestoreGame *saveFile );
+	void DebugDraw() override;
+	void GetForce( idAFBody *body, idVec6 &force ) override;
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
+	void GetCenter( idVec3 &center ) override;
+	void Save( idSaveGame *saveFile ) const override;
+	void Restore( idRestoreGame *saveFile ) override;
 
 protected:
 	idVec3 anchor1; // anchor in body1 space
@@ -218,9 +216,8 @@ protected:
 	idAFConstraint_PyramidLimit *pyramidLimit;     // pyramid shaped limit
 	idAFConstraint_BallAndSocketJointFriction *fc; // friction constraint
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // ball and socket joint friction
@@ -229,15 +226,14 @@ public:
 	idAFConstraint_BallAndSocketJointFriction();
 	void Setup( idAFConstraint_BallAndSocketJoint *cc );
 	bool Add( idPhysics_AF *phys, float invTimeStep );
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
 
 protected:
 	idAFConstraint_BallAndSocketJoint *joint;
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // universal, Cardan or Hooke joint which allows 2 degrees of freedom
@@ -247,7 +243,7 @@ class idAFConstraint_UniversalJoint : public idAFConstraint {
 public:
 	idAFConstraint_UniversalJoint(
 		const idStr &name, idAFBody *body1, idAFBody *body2 );
-	~idAFConstraint_UniversalJoint();
+	~idAFConstraint_UniversalJoint() override;
 	void SetAnchor( const idVec3 &worldPosition );
 	idVec3 GetAnchor() const;
 	void SetShafts( const idVec3 &cardanShaft1, const idVec3 &cardanShaft2 );
@@ -262,13 +258,13 @@ public:
 	void SetLimitEpsilon( const float e );
 	void SetFriction( const float f ) { friction = f; }
 	float GetFriction() const;
-	virtual void DebugDraw();
-	virtual void GetForce( idAFBody *body, idVec6 &force );
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
-	virtual void GetCenter( idVec3 &center );
-	virtual void Save( idSaveGame *saveFile ) const;
-	virtual void Restore( idRestoreGame *saveFile );
+	void DebugDraw() override;
+	void GetForce( idAFBody *body, idVec6 &force ) override;
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
+	void GetCenter( idVec3 &center ) override;
+	void Save( idSaveGame *saveFile ) const override;
+	void Restore( idRestoreGame *saveFile ) override;
 
 protected:
 	idVec3 anchor1; // anchor in body1 space
@@ -284,9 +280,8 @@ protected:
 	idAFConstraint_PyramidLimit           *pyramidLimit; // pyramid shaped limit
 	idAFConstraint_UniversalJointFriction *fc;           // friction constraint
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // universal joint friction
@@ -295,15 +290,14 @@ public:
 	idAFConstraint_UniversalJointFriction();
 	void Setup( idAFConstraint_UniversalJoint *cc );
 	bool Add( idPhysics_AF *phys, float invTimeStep );
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
 
 protected:
 	idAFConstraint_UniversalJoint *joint; // universal joint
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // cylindrical joint which allows 2 degrees of freedom
@@ -313,14 +307,13 @@ class idAFConstraint_CylindricalJoint : public idAFConstraint {
 public:
 	idAFConstraint_CylindricalJoint(
 		const idStr &name, idAFBody *body1, idAFBody *body2 );
-	virtual void DebugDraw();
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
+	void DebugDraw() override;
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
 
 protected:
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // hinge, revolute or pin joint which allows 1 degree of freedom
@@ -329,7 +322,7 @@ protected:
 class idAFConstraint_Hinge : public idAFConstraint {
 public:
 	idAFConstraint_Hinge( const idStr &name, idAFBody *body1, idAFBody *body2 );
-	~idAFConstraint_Hinge();
+	~idAFConstraint_Hinge() override;
 	void SetAnchor( const idVec3 &worldPosition );
 	idVec3 GetAnchor() const;
 	void SetAxis( const idVec3 &axis );
@@ -347,13 +340,13 @@ public:
 	void SetSteerSpeed( const float speed );
 	void SetFriction( const float f ) { friction = f; }
 	float GetFriction() const;
-	virtual void DebugDraw();
-	virtual void GetForce( idAFBody *body, idVec6 &force );
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
-	virtual void GetCenter( idVec3 &center );
-	virtual void Save( idSaveGame *saveFile ) const;
-	virtual void Restore( idRestoreGame *saveFile );
+	void DebugDraw() override;
+	void GetForce( idAFBody *body, idVec6 &force ) override;
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
+	void GetCenter( idVec3 &center ) override;
+	void Save( idSaveGame *saveFile ) const override;
+	void Restore( idRestoreGame *saveFile ) override;
 
 protected:
 	idVec3 anchor1;     // anchor in body1 space
@@ -366,9 +359,8 @@ protected:
 	idAFConstraint_HingeSteering *steering;  // steering
 	idAFConstraint_HingeFriction *fc;        // friction constraint
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // hinge joint friction
@@ -377,15 +369,14 @@ public:
 	idAFConstraint_HingeFriction();
 	void Setup( idAFConstraint_Hinge *cc );
 	bool Add( idPhysics_AF *phys, float invTimeStep );
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
 
 protected:
 	idAFConstraint_Hinge *hinge; // hinge
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // constrains two bodies attached to each other with a hinge to get a specified
@@ -398,11 +389,11 @@ public:
 	void SetSteerSpeed( const float speed ) { steerSpeed = speed; }
 	void SetEpsilon( const float e ) { epsilon = e; }
 	bool Add( idPhysics_AF *phys, float invTimeStep );
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
 
-	virtual void Save( idSaveGame *saveFile ) const;
-	virtual void Restore( idRestoreGame *saveFile );
+	void Save( idSaveGame *saveFile ) const override;
+	void Restore( idRestoreGame *saveFile ) override;
 
 protected:
 	idAFConstraint_Hinge *hinge;      // hinge
@@ -410,9 +401,8 @@ protected:
 	float                 steerSpeed; // steer speed
 	float                 epsilon;    // lcp epsilon
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // slider, prismatic or translational constraint which allows 1 degree of
@@ -423,21 +413,20 @@ public:
 	idAFConstraint_Slider(
 		const idStr &name, idAFBody *body1, idAFBody *body2 );
 	void SetAxis( const idVec3 &ax );
-	virtual void DebugDraw();
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
-	virtual void GetCenter( idVec3 &center );
-	virtual void Save( idSaveGame *saveFile ) const;
-	virtual void Restore( idRestoreGame *saveFile );
+	void DebugDraw() override;
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
+	void GetCenter( idVec3 &center ) override;
+	void Save( idSaveGame *saveFile ) const override;
+	void Restore( idRestoreGame *saveFile ) override;
 
 protected:
 	idVec3 axis;    // axis along which body1 slides in body2 space
 	idVec3 offset;  // offset of body1 relative to body2
 	idMat3 relAxis; // rotation of body1 relative to body2
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // line constraint which allows 4 degrees of freedom
@@ -446,14 +435,13 @@ protected:
 class idAFConstraint_Line : public idAFConstraint {
 public:
 	idAFConstraint_Line( const idStr &name, idAFBody *body1, idAFBody *body2 );
-	virtual void DebugDraw();
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
+	void DebugDraw() override;
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
 
 protected:
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // plane constraint which allows 5 degrees of freedom
@@ -463,20 +451,19 @@ class idAFConstraint_Plane : public idAFConstraint {
 public:
 	idAFConstraint_Plane( const idStr &name, idAFBody *body1, idAFBody *body2 );
 	void SetPlane( const idVec3 &normal, const idVec3 &anchor );
-	virtual void DebugDraw();
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
-	virtual void Save( idSaveGame *saveFile ) const;
-	virtual void Restore( idRestoreGame *saveFile );
+	void DebugDraw() override;
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
+	void Save( idSaveGame *saveFile ) const override;
+	void Restore( idRestoreGame *saveFile ) override;
 
 protected:
 	idVec3 anchor1;     // anchor in body1 space
 	idVec3 anchor2;     // anchor in body2 space
 	idVec3 planeNormal; // plane normal in body2 space
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // spring constraint which allows 6 or 5 degrees of freedom based on the spring
@@ -489,12 +476,12 @@ public:
 	void SetSpring( const float stretch, const float compress,
 		const float damping, const float restLength );
 	void SetLimit( const float minLength, const float maxLength );
-	virtual void DebugDraw();
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
-	virtual void GetCenter( idVec3 &center );
-	virtual void Save( idSaveGame *saveFile ) const;
-	virtual void Restore( idRestoreGame *saveFile );
+	void DebugDraw() override;
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
+	void GetCenter( idVec3 &center ) override;
+	void Save( idSaveGame *saveFile ) const override;
+	void Restore( idRestoreGame *saveFile ) override;
 
 protected:
 	idVec3 anchor1;    // anchor in body1 space
@@ -506,22 +493,21 @@ protected:
 	float  minLength;  // minimum spring length
 	float  maxLength;  // maximum spring length
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // constrains body1 to either be in contact with or move away from body2
 class idAFConstraint_Contact : public idAFConstraint {
 public:
 	idAFConstraint_Contact();
-	~idAFConstraint_Contact();
+	~idAFConstraint_Contact() override;
 	void Setup( idAFBody *b1, idAFBody *b2, contactInfo_t &c );
 	const contactInfo_t &GetContact() const { return contact; }
-	virtual void DebugDraw();
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
-	virtual void GetCenter( idVec3 &center );
+	void DebugDraw() override;
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
+	void GetCenter( idVec3 &center ) override;
 
 protected:
 	contactInfo_t contact; // contact information
@@ -529,9 +515,8 @@ protected:
 	// contact friction
 	idAFConstraint_ContactFriction *fc;
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // contact friction
@@ -540,16 +525,15 @@ public:
 	idAFConstraint_ContactFriction();
 	void Setup( idAFConstraint_Contact *cc );
 	bool Add( idPhysics_AF *phys, float invTimeStep );
-	virtual void DebugDraw();
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
+	void DebugDraw() override;
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
 
 protected:
 	idAFConstraint_Contact *cc; // contact constraint
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // constrains an axis attached to body1 to be inside a cone relative to body2
@@ -563,11 +547,11 @@ public:
 	void SetBody1Axis( const idVec3 &body1Axis );
 	void SetEpsilon( const float e ) { epsilon = e; }
 	bool Add( idPhysics_AF *phys, float invTimeStep );
-	virtual void DebugDraw();
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
-	virtual void Save( idSaveGame *saveFile ) const;
-	virtual void Restore( idRestoreGame *saveFile );
+	void DebugDraw() override;
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
+	void Save( idSaveGame *saveFile ) const override;
+	void Restore( idRestoreGame *saveFile ) override;
 
 protected:
 	idVec3 coneAnchor;   // top of the cone in body2 space
@@ -578,9 +562,8 @@ protected:
 	float  cosHalfAngle; // cos( coneAngle / 4 )
 	float  epsilon;      // lcp epsilon
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // constrains an axis attached to body1 to be inside a pyramid relative to body2
@@ -595,11 +578,11 @@ public:
 	void SetBody1Axis( const idVec3 &body1Axis );
 	void SetEpsilon( const float e ) { epsilon = e; }
 	bool Add( idPhysics_AF *phys, float invTimeStep );
-	virtual void DebugDraw();
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
-	virtual void Save( idSaveGame *saveFile ) const;
-	virtual void Restore( idRestoreGame *saveFile );
+	void DebugDraw() override;
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
+	void Save( idSaveGame *saveFile ) const override;
+	void Restore( idRestoreGame *saveFile ) override;
 
 protected:
 	idVec3 pyramidAnchor; // top of the pyramid in body2 space
@@ -612,9 +595,8 @@ protected:
 	float  cosHalfAngle[2]; // cos( pyramidAngle / 4 )
 	float  epsilon;         // lcp epsilon
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 // vehicle suspension
@@ -632,11 +614,11 @@ public:
 	void SetMotorForce( const float force ) { motorForce = force; }
 	void SetMotorVelocity( const float vel ) { motorVelocity = vel; }
 	void SetEpsilon( const float e ) { epsilon = e; }
-	const idVec3 GetWheelOrigin() const;
+	idVec3 GetWheelOrigin() const;
 
-	virtual void DebugDraw();
-	virtual void Translate( const idVec3 &translation );
-	virtual void Rotate( const idRotation &rotation );
+	void DebugDraw() override;
+	void Translate( const idVec3 &translation ) override;
+	void Rotate( const idRotation &rotation ) override;
 
 protected:
 	idVec3       localOrigin;    // position of suspension relative to body1
@@ -655,9 +637,8 @@ protected:
 	trace_t      trace;               // contact point with the ground
 	float        epsilon;             // lcp epsilon
 
-protected:
-	virtual void Evaluate( float invTimeStep );
-	virtual void ApplyFriction( float invTimeStep );
+	void Evaluate( float invTimeStep ) override;
+	void ApplyFriction( float invTimeStep ) override;
 };
 
 //===============================================================
@@ -872,7 +853,7 @@ public:
 	CLASS_PROTOTYPE( idPhysics_AF );
 
 	idPhysics_AF();
-	~idPhysics_AF();
+	~idPhysics_AF() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
@@ -958,75 +939,78 @@ public:
 	void UpdateClipModels();
 
 public: // common physics interface
-	void SetClipModel(
-		idClipModel *model, float density, int id = 0, bool freeOld = true );
-	idClipModel *GetClipModel( int id = 0 ) const;
-	int GetNumClipModels() const;
+	void SetClipModel( idClipModel *model, float density, int id = 0,
+		bool freeOld = true ) override;
+	idClipModel *GetClipModel( int id = 0 ) const override;
+	int GetNumClipModels() const override;
 
-	void SetMass( float mass, int id = -1 );
-	float GetMass( int id = -1 ) const;
+	void SetMass( float mass, int id = -1 ) override;
+	float GetMass( int id = -1 ) const override;
 
-	void SetContents( int contents, int id = -1 );
-	int GetContents( int id = -1 ) const;
+	void SetContents( int contents, int id = -1 ) override;
+	int GetContents( int id = -1 ) const override;
 
-	const idBounds &GetBounds( int id = -1 ) const;
-	const idBounds &GetAbsBounds( int id = -1 ) const;
+	const idBounds &GetBounds( int id = -1 ) const override;
+	const idBounds &GetAbsBounds( int id = -1 ) const override;
 
-	bool Evaluate( int timeStepMSec, int endTimeMSec );
-	void UpdateTime( int endTimeMSec );
-	int GetTime() const;
+	bool Evaluate( int timeStepMSec, int endTimeMSec ) override;
+	void UpdateTime( int endTimeMSec ) override;
+	int GetTime() const override;
 
 	void GetImpactInfo(
-		const int id, const idVec3 &point, impactInfo_t *info ) const;
+		const int id, const idVec3 &point, impactInfo_t *info ) const override;
 	void ApplyImpulse(
-		const int id, const idVec3 &point, const idVec3 &impulse );
-	void AddForce( const int id, const idVec3 &point, const idVec3 &force );
-	bool IsAtRest() const;
-	int GetRestStartTime() const;
-	void Activate();
-	void PutToRest();
-	bool IsPushable() const;
+		const int id, const idVec3 &point, const idVec3 &impulse ) override;
+	void AddForce(
+		const int id, const idVec3 &point, const idVec3 &force ) override;
+	bool IsAtRest() const override;
+	int GetRestStartTime() const override;
+	void Activate() override;
+	void PutToRest() override;
+	bool IsPushable() const override;
 
-	void SaveState();
-	void RestoreState();
+	void SaveState() override;
+	void RestoreState() override;
 
-	void SetOrigin( const idVec3 &newOrigin, int id = -1 );
-	void SetAxis( const idMat3 &newAxis, int id = -1 );
+	void SetOrigin( const idVec3 &newOrigin, int id = -1 ) override;
+	void SetAxis( const idMat3 &newAxis, int id = -1 ) override;
 
-	void Translate( const idVec3 &translation, int id = -1 );
-	void Rotate( const idRotation &rotation, int id = -1 );
+	void Translate( const idVec3 &translation, int id = -1 ) override;
+	void Rotate( const idRotation &rotation, int id = -1 ) override;
 
-	const idVec3 &GetOrigin( int id = 0 ) const;
-	const idMat3 &GetAxis( int id = 0 ) const;
+	const idVec3 &GetOrigin( int id = 0 ) const override;
+	const idMat3 &GetAxis( int id = 0 ) const override;
 
-	void SetLinearVelocity( const idVec3 &newLinearVelocity, int id = 0 );
-	void SetAngularVelocity( const idVec3 &newAngularVelocity, int id = 0 );
+	void SetLinearVelocity(
+		const idVec3 &newLinearVelocity, int id = 0 ) override;
+	void SetAngularVelocity(
+		const idVec3 &newAngularVelocity, int id = 0 ) override;
 
-	const idVec3 &GetLinearVelocity( int id = 0 ) const;
-	const idVec3 &GetAngularVelocity( int id = 0 ) const;
+	const idVec3 &GetLinearVelocity( int id = 0 ) const override;
+	const idVec3 &GetAngularVelocity( int id = 0 ) const override;
 
 	void ClipTranslation( trace_t &results, const idVec3 &translation,
-		const idClipModel *model ) const;
+		const idClipModel *model ) const override;
 	void ClipRotation( trace_t &results, const idRotation &rotation,
-		const idClipModel *model ) const;
-	int ClipContents( const idClipModel *model ) const;
+		const idClipModel *model ) const override;
+	int ClipContents( const idClipModel *model ) const override;
 
-	void DisableClip();
-	void EnableClip();
+	void DisableClip() override;
+	void EnableClip() override;
 
-	void UnlinkClip();
-	void LinkClip();
+	void UnlinkClip() override;
+	void LinkClip() override;
 
-	bool EvaluateContacts();
+	bool EvaluateContacts() override;
 
-	void SetPushed( int deltaTime );
-	const idVec3 &GetPushedLinearVelocity( const int id = 0 ) const;
-	const idVec3 &GetPushedAngularVelocity( const int id = 0 ) const;
+	void SetPushed( int deltaTime ) override;
+	const idVec3 &GetPushedLinearVelocity( const int id = 0 ) const override;
+	const idVec3 &GetPushedAngularVelocity( const int id = 0 ) const override;
 
-	void SetMaster( idEntity *master, const bool orientated = true );
+	void SetMaster( idEntity *master, const bool orientated = true ) override;
 
-	void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 private:
 	// articulated figure
@@ -1112,7 +1096,6 @@ private:
 	idAFBody *masterBody; // master body
 	idLCP    *lcp;        // linear complementarity problem solver
 
-private:
 	void BuildTrees();
 	bool IsClosedLoop( const idAFBody *body1, const idAFBody *body2 ) const;
 	void PrimaryFactor();

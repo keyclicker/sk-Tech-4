@@ -51,10 +51,10 @@ const char *l_gameTypes[] = {
 	"Team DM",
 	"Last Man",
 	"CTF",
-	NULL,
+	nullptr,
 };
 
-static idServerScan *l_serverScan = NULL;
+static idServerScan *l_serverScan = nullptr;
 
 /*
 ================
@@ -62,7 +62,7 @@ idServerScan::idServerScan
 ================
 */
 idServerScan::idServerScan() {
-	m_pGUI = NULL;
+	m_pGUI = nullptr;
 	m_sort = SORT_PING;
 	m_sortAscending = true;
 	challenge = 0;
@@ -104,11 +104,11 @@ idServerScan::Shutdown
 ================
 */
 void idServerScan::Shutdown() {
-	m_pGUI = NULL;
+	m_pGUI = nullptr;
 	if ( listGUI ) {
-		listGUI->Config( NULL, NULL );
+		listGUI->Config( nullptr, nullptr );
 		uiManager->FreeListGUI( listGUI );
-		listGUI = NULL;
+		listGUI = nullptr;
 	}
 	screenshot.Clear();
 }
@@ -193,7 +193,7 @@ int idServerScan::InfoResponse( networkServer_t &server ) {
 	if ( listGUI->IsConfigured() && !IsFiltered( server ) ) {
 		GUIAdd( Num() - 1, server );
 	}
-	if ( listGUI->GetSelection( NULL, 0 ) == ( Num() - 1 ) ) {
+	if ( listGUI->GetSelection( nullptr, 0 ) == ( Num() - 1 ) ) {
 		GUIUpdateSelected();
 	}
 
@@ -399,7 +399,7 @@ idServerScan::GUIConfig
 */
 void idServerScan::GUIConfig( idUserInterface *pGUI, const char *name ) {
 	m_pGUI = pGUI;
-	if ( listGUI == NULL ) {
+	if ( listGUI == nullptr ) {
 		listGUI = uiManager->AllocListGUI();
 	}
 	listGUI->Config( pGUI, name );
@@ -416,7 +416,7 @@ void idServerScan::GUIUpdateSelected() {
 	if ( !m_pGUI ) {
 		return;
 	}
-	int i = listGUI->GetSelection( NULL, 0 );
+	int i = listGUI->GetSelection( nullptr, 0 );
 	if ( i == -1 || i >= Num() ) {
 		m_pGUI->SetStateString( "server_name", "" );
 		m_pGUI->SetStateString( "player1", "" );

@@ -113,7 +113,7 @@ bool idMegaTexture::InitFromMegaFile( const char *fileBase ) {
 		return false;
 	}
 
-	currentTriMapping = NULL;
+	currentTriMapping = nullptr;
 
 	numLevels = 0;
 	width = header.tilesWide;
@@ -122,7 +122,7 @@ bool idMegaTexture::InitFromMegaFile( const char *fileBase ) {
 	int tileOffset = 1; // just past the header
 
 	memset( levels, 0, sizeof( levels ) );
-	while ( 1 ) {
+	while ( true ) {
 		idTextureLevel *level = &levels[numLevels];
 
 		level->mega = this;
@@ -391,7 +391,7 @@ void idTextureLevel::UpdateTile(
 	// upload all the mip-map levels
 	int level = 0;
 	int size = TILE_SIZE;
-	while ( 1 ) {
+	while ( true ) {
 		qglTexSubImage2D( GL_TEXTURE_2D, level, localX * size, localY * size,
 			size, size, GL_RGBA, GL_UNSIGNED_BYTE, data );
 		size >>= 1;
@@ -721,7 +721,7 @@ void idMegaTexture::MakeMegaTexture_f( const idCmdArgs &args ) {
 	// open the file
 	//
 	common->Printf( "Opening %s.\n", name );
-	fileSize = fileSystem->ReadFile( name, NULL, NULL );
+	fileSize = fileSystem->ReadFile( name, nullptr, nullptr );
 	idFile *file = fileSystem->OpenFileRead( name );
 
 	if ( !file ) {

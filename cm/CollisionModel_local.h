@@ -334,65 +334,67 @@ struct cm_procNode_t {
 class idCollisionModelManagerLocal : public idCollisionModelManager {
 public:
 	// load collision models from a map file
-	void LoadMap( const idMapFile *mapFile );
+	void LoadMap( const idMapFile *mapFile ) override;
 	// frees all the collision models
-	void FreeMap();
+	void FreeMap() override;
 
 	// get clip handle for model
-	cmHandle_t LoadModel( const char *modelName, const bool precache );
+	cmHandle_t LoadModel( const char *modelName, const bool precache ) override;
 	// sets up a trace model for collision with other trace models
 	cmHandle_t SetupTrmModel(
-		const idTraceModel &trm, const idMaterial *material );
+		const idTraceModel &trm, const idMaterial *material ) override;
 	// create trace model from a collision model, returns true if succesfull
-	bool TrmFromModel( const char *modelName, idTraceModel &trm );
+	bool TrmFromModel( const char *modelName, idTraceModel &trm ) override;
 
 	// name of the model
-	const char *GetModelName( cmHandle_t model ) const;
+	const char *GetModelName( cmHandle_t model ) const override;
 	// bounds of the model
-	bool GetModelBounds( cmHandle_t model, idBounds &bounds ) const;
+	bool GetModelBounds( cmHandle_t model, idBounds &bounds ) const override;
 	// all contents flags of brushes and polygons ored together
-	bool GetModelContents( cmHandle_t model, int &contents ) const;
+	bool GetModelContents( cmHandle_t model, int &contents ) const override;
 	// get the vertex of a model
 	bool GetModelVertex(
-		cmHandle_t model, int vertexNum, idVec3 &vertex ) const;
+		cmHandle_t model, int vertexNum, idVec3 &vertex ) const override;
 	// get the edge of a model
-	bool GetModelEdge(
-		cmHandle_t model, int edgeNum, idVec3 &start, idVec3 &end ) const;
+	bool GetModelEdge( cmHandle_t model, int edgeNum, idVec3 &start,
+		idVec3 &end ) const override;
 	// get the polygon of a model
-	bool GetModelPolygon(
-		cmHandle_t model, int polygonNum, idFixedWinding &winding ) const;
+	bool GetModelPolygon( cmHandle_t model, int polygonNum,
+		idFixedWinding &winding ) const override;
 
 	// translates a trm and reports the first collision if any
 	void Translation( trace_t *results, const idVec3 &start, const idVec3 &end,
 		const idTraceModel *trm, const idMat3 &trmAxis, int contentMask,
-		cmHandle_t model, const idVec3 &modelOrigin, const idMat3 &modelAxis );
+		cmHandle_t model, const idVec3 &modelOrigin,
+		const idMat3 &modelAxis ) override;
 	// rotates a trm and reports the first collision if any
 	void Rotation( trace_t *results, const idVec3 &start,
 		const idRotation &rotation, const idTraceModel *trm,
 		const idMat3 &trmAxis, int contentMask, cmHandle_t model,
-		const idVec3 &modelOrigin, const idMat3 &modelAxis );
+		const idVec3 &modelOrigin, const idMat3 &modelAxis ) override;
 	// returns the contents the trm is stuck in or 0 if the trm is in free space
 	int Contents( const idVec3 &start, const idTraceModel *trm,
 		const idMat3 &trmAxis, int contentMask, cmHandle_t model,
-		const idVec3 &modelOrigin, const idMat3 &modelAxis );
+		const idVec3 &modelOrigin, const idMat3 &modelAxis ) override;
 	// stores all contact points of the trm with the model, returns the number
 	// of contacts
 	int Contacts( contactInfo_t *contacts, const int maxContacts,
 		const idVec3 &start, const idVec6 &dir, const float depth,
 		const idTraceModel *trm, const idMat3 &trmAxis, int contentMask,
-		cmHandle_t model, const idVec3 &modelOrigin, const idMat3 &modelAxis );
+		cmHandle_t model, const idVec3 &modelOrigin,
+		const idMat3 &modelAxis ) override;
 	// test collision detection
-	void DebugOutput( const idVec3 &origin );
+	void DebugOutput( const idVec3 &origin ) override;
 	// draw a model
 	void DrawModel( cmHandle_t model, const idVec3 &origin, const idMat3 &axis,
-		const idVec3 &viewOrigin, const float radius );
+		const idVec3 &viewOrigin, const float radius ) override;
 	// print model information, use -1 handle for accumulated model info
-	void ModelInfo( cmHandle_t model );
+	void ModelInfo( cmHandle_t model ) override;
 	// list all loaded models
-	void ListModels();
+	void ListModels() override;
 	// write a collision model file for the map entity
 	bool WriteCollisionModelForMapEntity( const idMapEntity *mapEnt,
-		const char *filename, const bool testTraceModel = true );
+		const char *filename, const bool testTraceModel = true ) override;
 
 private: // CollisionMap_translate.cpp
 	int TranslateEdgeThroughEdge(
@@ -410,7 +412,7 @@ private: // CollisionMap_translate.cpp
 	void SetupTranslationHeartPlanes( cm_traceWork_t *tw );
 	void SetupTrm( cm_traceWork_t *tw, const idTraceModel *trm );
 
-private: // CollisionMap_rotate.cpp
+	// CollisionMap_rotate.cpp
 	int CollisionBetweenEdgeBounds( cm_traceWork_t *tw, const idVec3 &va,
 		const idVec3 &vb, const idVec3 &vc, const idVec3 &vd,
 		float tanHalfAngle, idVec3 &collisionPoint, idVec3 &collisionNormal );
@@ -444,7 +446,7 @@ private: // CollisionMap_rotate.cpp
 		const idTraceModel *trm, const idMat3 &trmAxis, int contentMask,
 		cmHandle_t model, const idVec3 &origin, const idMat3 &modelAxis );
 
-private: // CollisionMap_contents.cpp
+	// CollisionMap_contents.cpp
 	bool TestTrmVertsInBrush( cm_traceWork_t *tw, cm_brush_t *b );
 	bool TestTrmInPolygon( cm_traceWork_t *tw, cm_polygon_t *p );
 	cm_node_t *PointNode( const idVec3 &p, cm_model_t *model );
@@ -455,7 +457,7 @@ private: // CollisionMap_contents.cpp
 		const idTraceModel *trm, const idMat3 &trmAxis, int contentMask,
 		cmHandle_t model, const idVec3 &modelOrigin, const idMat3 &modelAxis );
 
-private: // CollisionMap_trace.cpp
+	// CollisionMap_trace.cpp
 	void TraceTrmThroughNode( cm_traceWork_t *tw, cm_node_t *node );
 	void TraceThroughAxialBSPTree_r( cm_traceWork_t *tw, cm_node_t *node,
 		float p1f, float p2f, idVec3 &p1, idVec3 &p2 );
@@ -463,7 +465,7 @@ private: // CollisionMap_trace.cpp
 	void RecurseProcBSP_r( trace_t *results, int parentNodeNum, int nodeNum,
 		float p1f, float p2f, const idVec3 &p1, const idVec3 &p2 );
 
-private: // CollisionMap_load.cpp
+	// CollisionMap_load.cpp
 	void Clear();
 	void FreeTrmModelStructure();
 	// model deallocation
@@ -559,7 +561,6 @@ private: // CollisionMap_load.cpp
 	bool TrmFromModel_r( idTraceModel &trm, cm_node_t *node );
 	bool TrmFromModel( const cm_model_t *model, idTraceModel &trm );
 
-private:
 	// CollisionMap_files.cpp
 	// writing
 	void WriteNodes( idFile *fp, cm_node_t *node );
@@ -579,7 +580,7 @@ private:
 	bool ParseCollisionModel( idLexer *src );
 	bool LoadCollisionModelFile( const char *name, unsigned int mapFileCRC );
 
-private: // CollisionMap_debug
+	// CollisionMap_debug
 	int ContentsFromString( const char *string ) const;
 	const char *StringFromContents( const int contents ) const;
 	void DrawEdge( cm_model_t *model, int edgeNum, const idVec3 &origin,
@@ -590,7 +591,7 @@ private: // CollisionMap_debug
 		const idVec3 &origin, const idMat3 &axis, const idVec3 &viewOrigin,
 		const float radius );
 
-private: // collision map data
+	// collision map data
 	idStr             mapName;
 	ID_TIME_T         mapFileTime;
 	int               loaded;

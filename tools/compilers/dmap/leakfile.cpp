@@ -83,8 +83,8 @@ void LeakFile( tree_t *tree ) {
 	node = &tree->outside_node;
 	while ( node->occupied > 1 ) {
 		int        next;
-		uPortal_t *p, *nextportal = NULL;
-		node_t    *nextnode = NULL;
+		uPortal_t *p, *nextportal = nullptr;
+		node_t    *nextnode = nullptr;
 		int        s;
 
 		// find the best portal exit

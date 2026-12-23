@@ -52,7 +52,7 @@ extern const idEventDef EV_Remove;
 extern const idEventDef EV_SafeRemove;
 
 // calls the handler of an event on an object
-typedef void ( *eventCallback_t )( idClass *object, const intptr_t *args );
+using eventCallback_t = void ( * )( idClass *object, const intptr_t *args );
 
 template<class Type>
 struct idEventFunc {
@@ -147,9 +147,9 @@ struct idEventHandler<handler> : idEventHandlerOf<handler, Type, args_t...> {};
 #define EVENT( event, function )                   \
 	{ &( event ), idEventHandler<&function>::Call, \
 		idEventHandler<&function>::argTypes },
-#define END_CLASS        \
-	{ NULL, NULL, NULL } \
-	}                    \
+#define END_CLASS                 \
+	{ nullptr, nullptr, nullptr } \
+	}                             \
 	;
 
 class idEventArg {
@@ -244,7 +244,7 @@ incorrect.  Use this on concrete classes only.
 			ptr->FindUninitializedMemory();                        \
 			return ptr;                                            \
 		} catch ( idAllocError & ) {                               \
-			return NULL;                                           \
+			return nullptr;                                        \
 		}                                                          \
 	}                                                              \
 	idTypeInfo *nameofclass::GetType() const {                     \
@@ -290,13 +290,13 @@ on abstract classes only.
 	idClass *nameofclass::CreateInstance() {                         \
 		gameLocal.Error(                                             \
 			"Cannot instanciate abstract class %s.", #nameofclass ); \
-		return NULL;                                                 \
+		return nullptr;                                              \
 	}                                                                \
 	idTypeInfo *nameofclass::GetType() const {                       \
 		return &( nameofclass::Type );                               \
 	}                                                                \
 	idEventFunc<nameofclass> nameofclass::eventCallbacks[] = {
-typedef void ( idClass::*classSpawnFunc_t )();
+using classSpawnFunc_t = void ( idClass::* )();
 
 class idSaveGame;
 class idRestoreGame;

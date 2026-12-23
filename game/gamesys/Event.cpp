@@ -200,7 +200,7 @@ const idEventDef *idEventDef::FindEvent( const char *name ) {
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -286,7 +286,7 @@ idEvent *idEvent::Alloc( const idEventDef *evdef, int numargs, va_list args ) {
 		ev->data = eventDataAllocator.Alloc( size );
 		memset( ev->data, 0, size );
 	} else {
-		ev->data = NULL;
+		ev->data = nullptr;
 	}
 
 	format = evdef->GetArgFormat();
@@ -414,13 +414,13 @@ idEvent::Free
 void idEvent::Free() {
 	if ( data ) {
 		eventDataAllocator.Free( data );
-		data = NULL;
+		data = nullptr;
 	}
 
-	eventdef = NULL;
+	eventdef = nullptr;
 	time = 0;
-	object = NULL;
-	typeinfo = NULL;
+	object = nullptr;
+	typeinfo = nullptr;
 
 	eventNode.SetOwner( this );
 	eventNode.AddToEnd( FreeEvents );
@@ -451,7 +451,7 @@ void idEvent::Schedule( idClass *obj, const idTypeInfo *type, int time ) {
 	if ( obj->IsType( idEntity::Type )
 		&& ( ( (idEntity *)( obj ) )->timeGroup == TIME_GROUP2 ) ) {
 		event = FastEventQueue.Next();
-		while ( ( event != NULL ) && ( this->time >= event->time ) ) {
+		while ( ( event != nullptr ) && ( this->time >= event->time ) ) {
 			event = event->eventNode.Next();
 		}
 
@@ -468,7 +468,7 @@ void idEvent::Schedule( idClass *obj, const idTypeInfo *type, int time ) {
 #endif
 
 	event = EventQueue.Next();
-	while ( ( event != NULL ) && ( this->time >= event->time ) ) {
+	while ( ( event != nullptr ) && ( this->time >= event->time ) ) {
 		event = event->eventNode.Next();
 	}
 
@@ -492,7 +492,7 @@ void idEvent::CancelEvents( const idClass *obj, const idEventDef *evdef ) {
 		return;
 	}
 
-	for ( event = EventQueue.Next(); event != NULL; event = next ) {
+	for ( event = EventQueue.Next(); event != nullptr; event = next ) {
 		next = event->eventNode.Next();
 		if ( event->object == obj ) {
 			if ( !evdef || ( evdef == event->eventdef ) ) {
@@ -502,7 +502,7 @@ void idEvent::CancelEvents( const idClass *obj, const idEventDef *evdef ) {
 	}
 
 #ifdef _D3XP
-	for ( event = FastEventQueue.Next(); event != NULL; event = next ) {
+	for ( event = FastEventQueue.Next(); event != nullptr; event = next ) {
 		next = event->eventNode.Next();
 		if ( event->object == obj ) {
 			if ( !evdef || ( evdef == event->eventdef ) ) {
@@ -599,7 +599,7 @@ void idEvent::ServiceEvents() {
 						*tracePtr = reinterpret_cast<trace_t *>(
 							&data[offset + sizeof( bool )] );
 
-						if ( ( *tracePtr )->c.material != NULL ) {
+						if ( ( *tracePtr )->c.material != nullptr ) {
 							// look up the material name to get the material
 							// pointer
 							materialName =
@@ -609,7 +609,7 @@ void idEvent::ServiceEvents() {
 								declManager->FindMaterial( materialName, true );
 						}
 					} else {
-						*tracePtr = NULL;
+						*tracePtr = nullptr;
 					}
 					break;
 
@@ -705,7 +705,7 @@ void idEvent::ServiceFastEvents() {
 						*tracePtr = reinterpret_cast<trace_t *>(
 							&data[offset + sizeof( bool )] );
 
-						if ( ( *tracePtr )->c.material != NULL ) {
+						if ( ( *tracePtr )->c.material != nullptr ) {
 							// look up the material name to get the material
 							// pointer
 							materialName =
@@ -715,7 +715,7 @@ void idEvent::ServiceFastEvents() {
 								declManager->FindMaterial( materialName, true );
 						}
 					} else {
-						*tracePtr = NULL;
+						*tracePtr = nullptr;
 					}
 					break;
 
@@ -814,7 +814,7 @@ void idEvent::Save( idSaveGame *savefile ) {
 	savefile->WriteInt( EventQueue.Num() );
 
 	event = EventQueue.Next();
-	while ( event != NULL ) {
+	while ( event != nullptr ) {
 		savefile->WriteInt( event->time );
 		savefile->WriteString( event->eventdef->GetName() );
 		savefile->WriteString( event->typeinfo->classname );
@@ -879,7 +879,7 @@ void idEvent::Save( idSaveGame *savefile ) {
 	savefile->WriteInt( FastEventQueue.Num() );
 
 	event = FastEventQueue.Next();
-	while ( event != NULL ) {
+	while ( event != nullptr ) {
 		savefile->WriteInt( event->time );
 		savefile->WriteString( event->eventdef->GetName() );
 		savefile->WriteString( event->typeinfo->classname );
@@ -1002,7 +1002,7 @@ void idEvent::Restore( idRestoreGame *savefile ) {
 			}
 			assert( size == event->eventdef->GetArgSize() );
 		} else {
-			event->data = NULL;
+			event->data = nullptr;
 		}
 	}
 
@@ -1052,7 +1052,7 @@ void idEvent::Restore( idRestoreGame *savefile ) {
 			event->data = eventDataAllocator.Alloc( argsize );
 			savefile->Read( event->data, argsize );
 		} else {
-			event->data = NULL;
+			event->data = nullptr;
 		}
 	}
 #endif

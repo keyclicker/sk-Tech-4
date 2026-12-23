@@ -68,15 +68,15 @@ enum cmdExecution_t {
 };
 
 // command function
-typedef void ( *cmdFunction_t )( const idCmdArgs &args );
+using cmdFunction_t = void ( * )( const idCmdArgs &args );
 
 // argument completion function
-typedef void ( *argCompletion_t )(
+using argCompletion_t = void ( * )(
 	const idCmdArgs &args, void ( *callback )( const char *s ) );
 
 class idCmdSystem {
 public:
-	virtual ~idCmdSystem() {}
+	virtual ~idCmdSystem() = default;
 
 	virtual void Init() = 0;
 	virtual void Shutdown() = 0;
@@ -84,7 +84,7 @@ public:
 	// Registers a command and the function to call for it.
 	virtual void AddCommand( const char *cmdName, cmdFunction_t function,
 		int flags, const char *description,
-		argCompletion_t argCompletion = NULL ) = 0;
+		argCompletion_t argCompletion = nullptr ) = 0;
 	// Removes a command.
 	virtual void RemoveCommand( const char *cmdName ) = 0;
 	// Remove all commands with one of the flags set.
@@ -185,53 +185,53 @@ ID_STATIC_TEMPLATE ID_INLINE void idCmdSystem::ArgCompletion_Decl(
 ID_INLINE void idCmdSystem::ArgCompletion_FileName(
 	const idCmdArgs &args, void ( *callback )( const char *s ) ) {
 	cmdSystem->ArgCompletion_FolderExtension(
-		args, callback, "/", true, "", NULL );
+		args, callback, "/", true, "", nullptr );
 }
 
 ID_INLINE void idCmdSystem::ArgCompletion_MapName(
 	const idCmdArgs &args, void ( *callback )( const char *s ) ) {
 	cmdSystem->ArgCompletion_FolderExtension(
-		args, callback, "maps/", true, ".map", NULL );
+		args, callback, "maps/", true, ".map", nullptr );
 }
 
 ID_INLINE void idCmdSystem::ArgCompletion_ModelName(
 	const idCmdArgs &args, void ( *callback )( const char *s ) ) {
 	cmdSystem->ArgCompletion_FolderExtension( args, callback, "models/", false,
-		".lwo", ".ase", ".md5mesh", ".ma", NULL );
+		".lwo", ".ase", ".md5mesh", ".ma", nullptr );
 }
 
 ID_INLINE void idCmdSystem::ArgCompletion_SoundName(
 	const idCmdArgs &args, void ( *callback )( const char *s ) ) {
 	cmdSystem->ArgCompletion_FolderExtension(
-		args, callback, "sound/", false, ".wav", ".ogg", NULL );
+		args, callback, "sound/", false, ".wav", ".ogg", nullptr );
 }
 
 ID_INLINE void idCmdSystem::ArgCompletion_ImageName(
 	const idCmdArgs &args, void ( *callback )( const char *s ) ) {
 	cmdSystem->ArgCompletion_FolderExtension(
-		args, callback, "/", false, ".tga", ".dds", ".jpg", ".pcx", NULL );
+		args, callback, "/", false, ".tga", ".dds", ".jpg", ".pcx", nullptr );
 }
 
 ID_INLINE void idCmdSystem::ArgCompletion_VideoName(
 	const idCmdArgs &args, void ( *callback )( const char *s ) ) {
 	cmdSystem->ArgCompletion_FolderExtension(
-		args, callback, "video/", false, ".roq", NULL );
+		args, callback, "video/", false, ".roq", nullptr );
 }
 
 ID_INLINE void idCmdSystem::ArgCompletion_ConfigName(
 	const idCmdArgs &args, void ( *callback )( const char *s ) ) {
 	cmdSystem->ArgCompletion_FolderExtension(
-		args, callback, "/", true, ".cfg", NULL );
+		args, callback, "/", true, ".cfg", nullptr );
 }
 
 ID_INLINE void idCmdSystem::ArgCompletion_SaveGame(
 	const idCmdArgs &args, void ( *callback )( const char *s ) ) {
 	cmdSystem->ArgCompletion_FolderExtension(
-		args, callback, "SaveGames/", true, ".save", NULL );
+		args, callback, "SaveGames/", true, ".save", nullptr );
 }
 
 ID_INLINE void idCmdSystem::ArgCompletion_DemoName(
 	const idCmdArgs &args, void ( *callback )( const char *s ) ) {
 	cmdSystem->ArgCompletion_FolderExtension(
-		args, callback, "demos/", true, ".demo", NULL );
+		args, callback, "demos/", true, ".demo", nullptr );
 }

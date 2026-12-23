@@ -92,57 +92,57 @@ const int MAX_LOGGED_USERCMDS = 60 * 60 * 60;
 class idSessionLocal : public idSession {
 public:
 	idSessionLocal();
-	virtual ~idSessionLocal();
+	~idSessionLocal() override;
 
-	virtual void Init();
+	void Init() override;
 
-	virtual void Shutdown();
+	void Shutdown() override;
 
-	virtual void Stop();
+	void Stop() override;
 
-	virtual void UpdateScreen( bool outOfSequence = true );
+	void UpdateScreen( bool outOfSequence = true ) override;
 
-	virtual void PacifierUpdate();
+	void PacifierUpdate() override;
 
-	virtual void Frame();
-	virtual bool IsFrameReady();
+	void Frame() override;
+	bool IsFrameReady() override;
 
-	virtual bool IsPlaying();
+	bool IsPlaying() override;
 
-	virtual bool IsMultiplayer();
+	bool IsMultiplayer() override;
 
-	virtual bool ProcessEvent( const sysEvent_t *event );
+	bool ProcessEvent( const sysEvent_t *event ) override;
 
-	virtual void StartMenu( bool playIntro = false );
+	void StartMenu( bool playIntro = false ) override;
 	virtual void ExitMenu();
-	virtual void GuiFrameEvents();
-	virtual void SetGUI( idUserInterface *gui, HandleGuiCommand_t handle );
+	void GuiFrameEvents() override;
+	void SetGUI( idUserInterface *gui, HandleGuiCommand_t handle ) override;
 
-	virtual const char *MessageBox( msgBoxType_t type, const char *message,
-		const char *title = NULL, bool wait = false,
-		const char *fire_yes = NULL, const char *fire_no = NULL,
-		bool network = false );
-	virtual void StopBox();
-	virtual void DownloadProgressBox( backgroundDownload_t *bgl,
-		const char *title, int progress_start = 0, int progress_end = 100 );
-	virtual void SetPlayingSoundWorld();
+	const char *MessageBox( msgBoxType_t type, const char *message,
+		const char *title = nullptr, bool wait = false,
+		const char *fire_yes = nullptr, const char *fire_no = nullptr,
+		bool network = false ) override;
+	void StopBox() override;
+	void DownloadProgressBox( backgroundDownload_t *bgl, const char *title,
+		int progress_start = 0, int progress_end = 100 ) override;
+	void SetPlayingSoundWorld() override;
 
-	virtual void TimeHitch( int msec );
+	void TimeHitch( int msec ) override;
 
-	virtual void ReadCDKey();
-	virtual void WriteCDKey();
-	virtual const char *GetCDKey( bool xp );
-	virtual bool CheckKey(
-		const char *key, bool netConnect, bool offline_valid[2] );
-	virtual bool CDKeysAreValid( bool strict );
-	virtual void ClearCDKey( bool valid[2] );
-	virtual void SetCDKeyGuiVars();
-	virtual bool WaitingForGameAuth();
-	virtual void CDKeysAuthReply( bool valid, const char *auth_msg );
+	void ReadCDKey() override;
+	void WriteCDKey() override;
+	const char *GetCDKey( bool xp ) override;
+	bool CheckKey(
+		const char *key, bool netConnect, bool offline_valid[2] ) override;
+	bool CDKeysAreValid( bool strict ) override;
+	void ClearCDKey( bool valid[2] ) override;
+	void SetCDKeyGuiVars() override;
+	bool WaitingForGameAuth() override;
+	void CDKeysAuthReply( bool valid, const char *auth_msg ) override;
 
-	virtual int GetSaveGameVersion();
+	int GetSaveGameVersion() override;
 
-	virtual const char *GetCurrentMapName();
+	const char *GetCurrentMapName() override;
 
 	//=====================================
 

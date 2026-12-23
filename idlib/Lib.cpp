@@ -44,10 +44,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-idSys        *idLib::sys = NULL;
-idCommon     *idLib::common = NULL;
-idCVarSystem *idLib::cvarSystem = NULL;
-idFileSystem *idLib::fileSystem = NULL;
+idSys        *idLib::sys = nullptr;
+idCommon     *idLib::common = nullptr;
+idCVarSystem *idLib::cvarSystem = nullptr;
+idFileSystem *idLib::fileSystem = nullptr;
 int           idLib::frameNumber = 0;
 
 /*
@@ -441,18 +441,14 @@ void RevBitFieldSwap( void *bp, int elsize ) {
 RevBytesNoSwap
 ================
 */
-void RevBytesNoSwap( void *bp, int elsize, int elcount ) {
-	return;
-}
+void RevBytesNoSwap( void *bp, int elsize, int elcount ) {}
 
 /*
  ================
  RevBytesNoSwap
  ================
  */
-void RevBitFieldNoSwap( void *bp, int elsize ) {
-	return;
-}
+void RevBitFieldNoSwap( void *bp, int elsize ) {}
 
 /*
 ================

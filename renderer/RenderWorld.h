@@ -84,7 +84,7 @@ const int SHADERPARM_PARTICLE_STOPTIME = 8;
 // guis
 const int MAX_RENDERENTITY_GUI = 3;
 
-typedef bool ( *deferredEntityCallback_t )(
+using deferredEntityCallback_t = bool ( * )(
 	renderEntity_t *, const renderView_t * );
 
 struct renderEntity_t {
@@ -306,7 +306,7 @@ enum portalConnection_t {
 
 class idRenderWorld {
 public:
-	virtual ~idRenderWorld() {};
+	virtual ~idRenderWorld() = default;
 
 	// The same render world can be reinitialized as often as desired
 	// a NULL or empty mapName will create an empty, single area world

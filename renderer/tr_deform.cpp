@@ -62,7 +62,7 @@ static void R_FinishDeform(
 	if ( drawSurf->material->ReceivesLighting() ) {
 		newTri->verts = ac;
 		R_DeriveTangents( newTri, false );
-		newTri->verts = NULL;
+		newTri->verts = nullptr;
 	}
 
 	newTri->ambientCache = vertexCache.AllocFrameTemp(
@@ -1066,7 +1066,7 @@ static void R_ParticleDeform( drawSurf_t *surf, bool useArea ) {
 	//
 	int                   numSourceTris = surf->geo->numIndexes / 3;
 	float                 totalArea = 0;
-	float                *sourceTriAreas = NULL;
+	float                *sourceTriAreas = nullptr;
 	const srfTriangles_t *srcTri = surf->geo;
 
 	if ( useArea ) {

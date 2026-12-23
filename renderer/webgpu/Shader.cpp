@@ -303,7 +303,7 @@ static const shader_t *FindPair( int vertexProgram, int fragmentProgram ) {
 	}
 
 	const programPair_t &pair = found->second;
-	return pair.valid && !IsBroken( pair.shader.id ) ? &pair.shader : NULL;
+	return pair.valid && !IsBroken( pair.shader.id ) ? &pair.shader : nullptr;
 }
 
 /*

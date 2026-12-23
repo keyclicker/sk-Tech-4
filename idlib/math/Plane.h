@@ -151,7 +151,7 @@ private:
 extern idPlane plane_origin;
 #define plane_zero plane_origin
 
-ID_INLINE idPlane::idPlane() {}
+ID_INLINE idPlane::idPlane() = default;
 
 ID_INLINE idPlane::idPlane( float a, float b, float c, float d ) {
 	this->a = a;

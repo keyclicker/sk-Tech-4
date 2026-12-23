@@ -38,9 +38,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "Simd_Generic.h"
 
-idSIMDProcessor *processor = NULL; // pointer to SIMD processor
-idSIMDProcessor *generic = NULL;   // pointer to generic SIMD implementation
-idSIMDProcessor *SIMDProcessor = NULL;
+idSIMDProcessor *processor = nullptr; // pointer to SIMD processor
+idSIMDProcessor *generic = nullptr;   // pointer to generic SIMD implementation
+idSIMDProcessor *SIMDProcessor = nullptr;
 
 /*
 ================
@@ -50,7 +50,7 @@ idSIMD::Init
 void idSIMD::Init() {
 	generic = new idSIMD_Generic;
 	generic->cpuid = CPUID_GENERIC;
-	processor = NULL;
+	processor = nullptr;
 	SIMDProcessor = generic;
 }
 
@@ -105,9 +105,9 @@ void idSIMD::Shutdown() {
 		delete processor;
 	}
 	delete generic;
-	generic = NULL;
-	processor = NULL;
-	SIMDProcessor = NULL;
+	generic = nullptr;
+	processor = nullptr;
+	SIMDProcessor = nullptr;
 }
 
 //===============================================================
@@ -4216,6 +4216,6 @@ void idSIMD::Test_f( const idCmdArgs &args ) {
 
 	idLib::common->SetRefreshOnPrint( false );
 
-	p_simd = NULL;
-	p_generic = NULL;
+	p_simd = nullptr;
+	p_generic = nullptr;
 }

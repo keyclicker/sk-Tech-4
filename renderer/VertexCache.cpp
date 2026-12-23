@@ -67,8 +67,8 @@ void idVertexCache::ActuallyFree( vertCache_t *block ) {
 
 	if ( block->user ) {
 		// let the owner know we have purged it
-		*block->user = NULL;
-		block->user = NULL;
+		*block->user = nullptr;
+		block->user = nullptr;
 	}
 
 	// temp blocks are in a shared space that won't be freed
@@ -77,7 +77,7 @@ void idVertexCache::ActuallyFree( vertCache_t *block ) {
 		staticCountTotal--;
 
 		backend->FreeBuffer( block->buffer );
-		block->buffer = NULL;
+		block->buffer = nullptr;
 	}
 	block->tag = TAG_FREE; // mark as free
 
@@ -139,7 +139,7 @@ void idVertexCache::Init() {
 	staticAllocTotal = 0;
 
 	for ( int i = 0; i < NUM_VERTEX_FRAMES; i++ ) {
-		tempBuffers[i] = backend->AllocBuffer( NULL, frameBytes, false );
+		tempBuffers[i] = backend->AllocBuffer( nullptr, frameBytes, false );
 	}
 
 	EndFrame();
@@ -179,11 +179,11 @@ void idVertexCache::Shutdown() {
 
 	for ( int i = 0; i < NUM_VERTEX_FRAMES; i++ ) {
 		backend->FreeBuffer( tempBuffers[i] );
-		tempBuffers[i] = NULL;
+		tempBuffers[i] = nullptr;
 	}
 
 	headerAllocator.Shutdown();
-	staticHeaders.next = staticHeaders.prev = NULL;
+	staticHeaders.next = staticHeaders.prev = nullptr;
 }
 
 /*
@@ -200,7 +200,7 @@ void idVertexCache::Alloc(
 	}
 
 	// if we can't find anything, it will be NULL
-	*buffer = NULL;
+	*buffer = nullptr;
 
 	// if we don't have any remaining unused headers, allocate some more
 	if ( freeStaticHeaders.next == &freeStaticHeaders ) {
@@ -292,7 +292,7 @@ void idVertexCache::Free( vertCache_t *block ) {
 
 	// this block still can't be purged until the frame count has expired,
 	// but it won't need to clear a user pointer when it is
-	block->user = NULL;
+	block->user = nullptr;
 
 	block->next->prev = block->prev;
 	block->prev->next = block->next;
@@ -355,7 +355,7 @@ vertCache_t *idVertexCache::AllocFrameTemp( void *data, int size ) {
 	block->offset = dynamicAllocThisFrame;
 	dynamicAllocThisFrame += block->size;
 	dynamicCountThisFrame++;
-	block->user = NULL;
+	block->user = nullptr;
 	block->frameUsed = 0;
 
 	block->buffer = tempBuffers[listNum];

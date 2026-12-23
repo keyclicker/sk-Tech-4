@@ -98,7 +98,7 @@ public:
 	int GetDimension() const;
 
 	void ToVectors(
-		idVec3 *forward, idVec3 *right = NULL, idVec3 *up = NULL ) const;
+		idVec3 *forward, idVec3 *right = nullptr, idVec3 *up = nullptr ) const;
 	idVec3 ToForward() const;
 	idQuat ToQuat() const;
 	idRotation ToRotation() const;
@@ -112,7 +112,7 @@ public:
 
 extern idAngles ang_zero;
 
-ID_INLINE idAngles::idAngles() {}
+ID_INLINE idAngles::idAngles() = default;
 
 ID_INLINE idAngles::idAngles( float pitch, float yaw, float roll ) {
 	this->pitch = pitch;
@@ -151,12 +151,7 @@ ID_INLINE idAngles idAngles::operator-() const {
 	return idAngles( -pitch, -yaw, -roll );
 }
 
-ID_INLINE idAngles &idAngles::operator=( const idAngles &a ) {
-	pitch = a.pitch;
-	yaw = a.yaw;
-	roll = a.roll;
-	return *this;
-}
+ID_INLINE idAngles &idAngles::operator=( const idAngles &a ) = default;
 
 ID_INLINE idAngles idAngles::operator+( const idAngles &a ) const {
 	return idAngles( pitch + a.pitch, yaw + a.yaw, roll + a.roll );

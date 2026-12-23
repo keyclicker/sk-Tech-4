@@ -169,7 +169,7 @@ for instance to base a mod of D3 + D3XP assets, fs_game mymod, fs_game_base d3xp
 =============================================================================
 */
 
-typedef bool ( *pureExclusionFunc_t )(
+using pureExclusionFunc_t = bool ( * )(
 	const struct pureExclusion_t &excl, int l, const idStr &name );
 
 struct pureExclusion_t {
@@ -206,42 +206,44 @@ bool excludeFullName( const pureExclusion_t &excl, int l, const idStr &name ) {
 }
 
 static pureExclusion_t pureExclusions[] = {
-	{ 0, 0, NULL, "/", excludeExtension },
-	{ 0, 0, NULL, "\\", excludeExtension },
-	{ 0, 0, NULL, ".pda", excludeExtension },
-	{ 0, 0, NULL, ".gui", excludeExtension },
-	{ 0, 0, NULL, ".pd", excludeExtension },
-	{ 0, 0, NULL, ".lang", excludeExtension },
+	{ 0, 0, nullptr, "/", excludeExtension },
+	{ 0, 0, nullptr, "\\", excludeExtension },
+	{ 0, 0, nullptr, ".pda", excludeExtension },
+	{ 0, 0, nullptr, ".gui", excludeExtension },
+	{ 0, 0, nullptr, ".pd", excludeExtension },
+	{ 0, 0, nullptr, ".lang", excludeExtension },
 	{ 0, 0, "sound/VO", ".ogg", excludePathPrefixAndExtension },
 	{ 0, 0, "sound/VO", ".wav", excludePathPrefixAndExtension },
 	// add any special-case files or paths for pure servers here
-	{ 0, 0, "sound/ed/marscity/vo_intro_cutscene.ogg", NULL, excludeFullName },
-	{ 0, 0, "sound/weapons/soulcube/energize_01.ogg", NULL, excludeFullName },
+	{ 0, 0, "sound/ed/marscity/vo_intro_cutscene.ogg", nullptr,
+		excludeFullName },
+	{ 0, 0, "sound/weapons/soulcube/energize_01.ogg", nullptr,
+		excludeFullName },
 	{ 0, 0, "sound/xian/creepy/vocal_fx", ".ogg",
 		excludePathPrefixAndExtension },
 	{ 0, 0, "sound/xian/creepy/vocal_fx", ".wav",
 		excludePathPrefixAndExtension },
 	{ 0, 0, "sound/feedback", ".ogg", excludePathPrefixAndExtension },
 	{ 0, 0, "sound/feedback", ".wav", excludePathPrefixAndExtension },
-	{ 0, 0, "guis/assets/mainmenu/chnote.tga", NULL, excludeFullName },
-	{ 0, 0, "sound/levels/alphalabs2/uac_better_place.ogg", NULL,
+	{ 0, 0, "guis/assets/mainmenu/chnote.tga", nullptr, excludeFullName },
+	{ 0, 0, "sound/levels/alphalabs2/uac_better_place.ogg", nullptr,
 		excludeFullName },
-	{ 0, 0, "textures/bigchars.tga", NULL, excludeFullName },
-	{ 0, 0, "dds/textures/bigchars.dds", NULL, excludeFullName },
+	{ 0, 0, "textures/bigchars.tga", nullptr, excludeFullName },
+	{ 0, 0, "dds/textures/bigchars.dds", nullptr, excludeFullName },
 	{ 0, 0, "fonts", ".tga", excludePathPrefixAndExtension },
 	{ 0, 0, "dds/fonts", ".dds", excludePathPrefixAndExtension },
-	{ 0, 0, "default.cfg", NULL, excludeFullName },
+	{ 0, 0, "default.cfg", nullptr, excludeFullName },
 	// russian zpak001.pk4
 	{ 0, 0, "fonts", ".dat", excludePathPrefixAndExtension },
-	{ 0, 0, "guis/temp.guied", NULL, excludeFullName },
-	{ 0, 0, NULL, NULL, NULL },
+	{ 0, 0, "guis/temp.guied", nullptr, excludeFullName },
+	{ 0, 0, nullptr, nullptr, nullptr },
 };
 
 // ensures that lengths for pure exclusions are correct
 class idInitExclusions {
 public:
 	idInitExclusions() {
-		for ( int i = 0; pureExclusions[i].func != NULL; i++ ) {
+		for ( int i = 0; pureExclusions[i].func != nullptr; i++ ) {
 			if ( pureExclusions[i].name ) {
 				pureExclusions[i].nameLen =
 					idStr::Length( pureExclusions[i].name );
@@ -320,8 +322,8 @@ struct searchpath_t {
 
 class idDEntry : public idStrList {
 public:
-	idDEntry() {}
-	virtual ~idDEntry() {}
+	idDEntry() = default;
+	virtual ~idDEntry() = default;
 
 	bool Matches( const char *directory, const char *extension ) const;
 	void Init(
@@ -337,71 +339,71 @@ class idFileSystemLocal : public idFileSystem {
 public:
 	idFileSystemLocal();
 
-	virtual void Init();
+	void Init() override;
 	virtual void StartBackgroundDownloadThread();
-	virtual void Restart();
-	virtual void Shutdown( bool reloading );
-	virtual bool IsInitialized() const;
-	virtual bool PerformingCopyFiles() const;
-	virtual idModList *ListMods();
-	virtual void FreeModList( idModList *modList );
-	virtual idFileList *ListFiles( const char *relativePath,
-		const char *extension, bool sort = false, bool fullRelativePath = false,
-		const char *gamedir = NULL );
-	virtual idFileList *ListFilesTree( const char *relativePath,
-		const char *extension, bool sort = false, const char *gamedir = NULL );
-	virtual void FreeFileList( idFileList *fileList );
-	virtual const char *OSPathToRelativePath( const char *OSPath );
-	virtual const char *RelativePathToOSPath(
-		const char *relativePath, const char *basePath );
-	virtual const char *BuildOSPath(
-		const char *base, const char *game, const char *relativePath );
-	virtual void CreateOSPath( const char *OSPath );
-	virtual bool FileIsInPAK( const char *relativePath );
-	virtual void UpdatePureServerChecksums();
-	virtual fsPureReply_t SetPureServerChecksums(
+	void Restart() override;
+	void Shutdown( bool reloading ) override;
+	bool IsInitialized() const override;
+	bool PerformingCopyFiles() const override;
+	idModList *ListMods() override;
+	void FreeModList( idModList *modList ) override;
+	idFileList *ListFiles( const char *relativePath, const char *extension,
+		bool sort = false, bool fullRelativePath = false,
+		const char *gamedir = nullptr ) override;
+	idFileList *ListFilesTree( const char *relativePath, const char *extension,
+		bool sort = false, const char *gamedir = nullptr ) override;
+	void FreeFileList( idFileList *fileList ) override;
+	const char *OSPathToRelativePath( const char *OSPath ) override;
+	const char *RelativePathToOSPath(
+		const char *relativePath, const char *basePath ) override;
+	const char *BuildOSPath(
+		const char *base, const char *game, const char *relativePath ) override;
+	void CreateOSPath( const char *OSPath ) override;
+	bool FileIsInPAK( const char *relativePath ) override;
+	void UpdatePureServerChecksums() override;
+	fsPureReply_t SetPureServerChecksums(
 		const int pureChecksums[MAX_PURE_PAKS],
-		int       missingChecksums[MAX_PURE_PAKS] );
-	virtual void GetPureServerChecksums( int checksums[MAX_PURE_PAKS] );
-	virtual void SetRestartChecksums( const int pureChecksums[MAX_PURE_PAKS] );
-	virtual void ClearPureChecksums();
-	virtual int ReadFile(
-		const char *relativePath, void **buffer, ID_TIME_T *timestamp );
-	virtual void FreeFile( void *buffer );
-	virtual int WriteFile( const char *relativePath, const void *buffer,
-		int size, const char *basePath = "fs_savepath" );
-	virtual void RemoveFile( const char *relativePath );
+		int       missingChecksums[MAX_PURE_PAKS] ) override;
+	void GetPureServerChecksums( int checksums[MAX_PURE_PAKS] ) override;
+	void SetRestartChecksums( const int pureChecksums[MAX_PURE_PAKS] ) override;
+	void ClearPureChecksums() override;
+	int ReadFile( const char *relativePath, void **buffer,
+		ID_TIME_T *timestamp ) override;
+	void FreeFile( void *buffer ) override;
+	int WriteFile( const char *relativePath, const void *buffer, int size,
+		const char *basePath = "fs_savepath" ) override;
+	void RemoveFile( const char *relativePath ) override;
 	virtual idFile *OpenFileReadFlags( const char *relativePath,
-		int searchFlags, pack_t **foundInPak = NULL, bool allowCopyFiles = true,
-		const char *gamedir = NULL );
-	virtual idFile *OpenFileRead( const char *relativePath,
-		bool allowCopyFiles = true, const char *gamedir = NULL );
-	virtual idFile *OpenFileWrite(
-		const char *relativePath, const char *basePath = "fs_savepath" );
-	virtual idFile *OpenFileAppend( const char *relativePath, bool sync = false,
-		const char *basePath = "fs_basepath" );
-	virtual idFile *OpenFileByMode( const char *relativePath, fsMode_t mode );
-	virtual idFile *OpenExplicitFileRead( const char *OSPath );
-	virtual idFile *OpenExplicitFileWrite( const char *OSPath );
-	virtual void CloseFile( idFile *f );
-	virtual void BackgroundDownload( backgroundDownload_t *bgl );
-	virtual void ResetReadCount() { readCount = 0; }
-	virtual void AddToReadCount( int c ) { readCount += c; }
-	virtual int GetReadCount() { return readCount; }
-	virtual void FindDLL( const char *basename, char dllPath[MAX_OSPATH] );
-	virtual void ClearDirCache();
-	virtual bool HasD3XP();
-	virtual bool RunningD3XP();
-	virtual void CopyFile( const char *fromOSPath, const char *toOSPath );
-	virtual int ValidateDownloadPakForChecksum(
-		int checksum, char path[MAX_STRING_CHARS] );
-	virtual idFile *MakeTemporaryFile();
-	virtual int AddZipFile( const char *path );
-	virtual findFile_t FindFile( const char *path, bool scheduleAddons );
-	virtual int GetNumMaps();
-	virtual const idDict *GetMapDecl( int i );
-	virtual void FindMapScreenshot( const char *path, char *buf, int len );
-	virtual bool FilenameCompare( const char *s1, const char *s2 ) const;
+		int searchFlags, pack_t **foundInPak = nullptr,
+		bool allowCopyFiles = true, const char *gamedir = nullptr );
+	idFile *OpenFileRead( const char *relativePath, bool allowCopyFiles = true,
+		const char *gamedir = nullptr ) override;
+	idFile *OpenFileWrite( const char *relativePath,
+		const char                    *basePath = "fs_savepath" ) override;
+	idFile *OpenFileAppend( const char *relativePath, bool sync = false,
+		const char *basePath = "fs_basepath" ) override;
+	idFile *OpenFileByMode( const char *relativePath, fsMode_t mode ) override;
+	idFile *OpenExplicitFileRead( const char *OSPath ) override;
+	idFile *OpenExplicitFileWrite( const char *OSPath ) override;
+	void CloseFile( idFile *f ) override;
+	void BackgroundDownload( backgroundDownload_t *bgl ) override;
+	void ResetReadCount() override { readCount = 0; }
+	void AddToReadCount( int c ) override { readCount += c; }
+	int GetReadCount() override { return readCount; }
+	void FindDLL( const char *basename, char dllPath[MAX_OSPATH] ) override;
+	void ClearDirCache() override;
+	bool HasD3XP() override;
+	bool RunningD3XP() override;
+	void CopyFile( const char *fromOSPath, const char *toOSPath ) override;
+	int ValidateDownloadPakForChecksum(
+		int checksum, char path[MAX_STRING_CHARS] ) override;
+	idFile *MakeTemporaryFile() override;
+	int AddZipFile( const char *path ) override;
+	findFile_t FindFile( const char *path, bool scheduleAddons ) override;
+	int GetNumMaps() override;
+	const idDict *GetMapDecl( int i ) override;
+	void FindMapScreenshot( const char *path, char *buf, int len ) override;
+	bool FilenameCompare( const char *s1, const char *s2 ) const override;
 
 	static void Dir_f( const idCmdArgs &args );
 	static void DirTree_f( const idCmdArgs &args );
@@ -457,13 +459,12 @@ private:
 
 	int d3xp; // 0: didn't check, -1: not installed, 1: installed
 
-private:
 	void ReplaceSeparators( idStr &path, char sep = PATHSEPERATOR_CHAR );
 	int HashFileName( const char *fname ) const;
 	int ListOSFiles(
 		const char *directory, const char *extension, idStrList &list );
-	FILE *OpenOSFile(
-		const char *name, const char *mode, idStr *caseSensitiveName = NULL );
+	FILE *OpenOSFile( const char *name, const char *mode,
+		idStr *caseSensitiveName = nullptr );
 	FILE *OpenOSFileCorrectName( idStr &path, const char *mode );
 	int DirectFileLength( FILE *o );
 	void CopyFile( idFile *src, const char *toOSPath );
@@ -473,10 +474,11 @@ private:
 		const char *extension, idStrList &extensionList ) const;
 	int GetFileList( const char *relativePath, const idStrList &extensions,
 		idStrList &list, idHashIndex &hashIndex, bool fullRelativePath,
-		const char *gamedir = NULL );
+		const char *gamedir = nullptr );
 
 	int GetFileListTree( const char *relativePath, const idStrList &extensions,
-		idStrList &list, idHashIndex &hashIndex, const char *gamedir = NULL );
+		idStrList &list, idHashIndex &hashIndex,
+		const char *gamedir = nullptr );
 	pack_t *LoadZipFile( const char *zipfile );
 	void AddGameDirectory( const char *path, const char *dir );
 	void SetupGameDirectories( const char *gameName );
@@ -532,7 +534,7 @@ idFileSystemLocal::idFileSystemLocal
 ================
 */
 idFileSystemLocal::idFileSystemLocal() {
-	searchPaths = NULL;
+	searchPaths = nullptr;
 	readCount = 0;
 	loadCount = 0;
 	loadStack = 0;
@@ -541,7 +543,7 @@ idFileSystemLocal::idFileSystemLocal() {
 	d3xp = 0;
 	loadedFileFromDir = false;
 	memset( &backgroundThread, 0, sizeof( backgroundThread ) );
-	addonPaks = NULL;
+	addonPaks = nullptr;
 }
 
 /*
@@ -627,15 +629,15 @@ FILE *idFileSystemLocal::OpenOSFile(
 	// some systems will let you fopen a directory
 	struct stat buf;
 	if ( stat( fileName, &buf ) != -1 && !S_ISREG( buf.st_mode ) ) {
-		return NULL;
+		return nullptr;
 	}
 	fp = fopen( fileName, mode );
 	if ( !fp && fs_caseSensitiveOS.GetBool() ) {
 		fpath = fileName;
 		fpath.StripFilename();
 		fpath.StripTrailing( PATHSEPERATOR_CHAR );
-		if ( ListOSFiles( fpath, NULL, list ) == -1 ) {
-			return NULL;
+		if ( ListOSFiles( fpath, nullptr, list ) == -1 ) {
+			return nullptr;
 		}
 
 		for ( i = 0; i < list.Num(); i++ ) {
@@ -908,7 +910,7 @@ const char *idFileSystemLocal::OSPathToRelativePath( const char *OSPath ) {
 	}
 	// fs_game and fs_game_base support - look for first complete name with a
 	// mod path ( fs_game searched before fs_game_base )
-	const char *fsgame = NULL;
+	const char *fsgame = nullptr;
 	int         igame = 0;
 	for ( igame = 0; igame < 2; igame++ ) {
 		if ( igame == 0 ) {
@@ -916,7 +918,7 @@ const char *idFileSystemLocal::OSPathToRelativePath( const char *OSPath ) {
 		} else if ( igame == 1 ) {
 			fsgame = fs_game_base.GetString();
 		}
-		if ( base == NULL && fsgame && strlen( fsgame ) ) {
+		if ( base == nullptr && fsgame && strlen( fsgame ) ) {
 			base = (char *)strstr( OSPath, fsgame );
 			while ( base ) {
 				char c1 = '\0', c2;
@@ -1051,7 +1053,7 @@ bool idFileSystemLocal::FileIsInPAK( const char *relativePath ) {
 					return true;
 				}
 				pakFile = pakFile->next;
-			} while ( pakFile != NULL );
+			} while ( pakFile != nullptr );
 		}
 	}
 	return false;
@@ -1086,10 +1088,10 @@ int idFileSystemLocal::ReadFile(
 	}
 
 	if ( buffer ) {
-		*buffer = NULL;
+		*buffer = nullptr;
 	}
 
-	buf = NULL; // quiet compiler warning
+	buf = nullptr; // quiet compiler warning
 
 	// if this is a .cfg file and we are playing back a journal, read
 	// it from the journal file
@@ -1106,7 +1108,7 @@ int idFileSystemLocal::ReadFile(
 			len = 0;
 			r = eventLoop->com_journalDataFile->Read( &len, sizeof( len ) );
 			if ( r != sizeof( len ) ) {
-				*buffer = NULL;
+				*buffer = nullptr;
 				return -1;
 			}
 			buf = (byte *)Mem_ClearedAlloc( len + 1 );
@@ -1126,10 +1128,10 @@ int idFileSystemLocal::ReadFile(
 	}
 
 	// look for it in the filesystem or pack files
-	f = OpenFileRead( relativePath, ( buffer != NULL ) );
-	if ( f == NULL ) {
+	f = OpenFileRead( relativePath, ( buffer != nullptr ) );
+	if ( f == nullptr ) {
 		if ( buffer ) {
-			*buffer = NULL;
+			*buffer = nullptr;
 		}
 		return -1;
 	}
@@ -1232,18 +1234,18 @@ addonInfo_t *idFileSystemLocal::ParseAddonDef(
 	src.SetFlags( DECL_LEXER_FLAGS );
 	if ( !src.SkipUntilString( "addonDef" ) ) {
 		src.Warning( "ParseAddonDef: no addonDef" );
-		return NULL;
+		return nullptr;
 	}
 	if ( !src.ReadToken( &token ) ) {
 		src.Warning( "Expected {" );
-		return NULL;
+		return nullptr;
 	}
 	info = new addonInfo_t;
 	// read addonDef
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			delete info;
-			return NULL;
+			return nullptr;
 		}
 		if ( !token.Icmp( "}" ) ) {
 			break;
@@ -1252,19 +1254,19 @@ addonInfo_t *idFileSystemLocal::ParseAddonDef(
 			src.Warning(
 				"Expected quoted string, but found '%s'", token.c_str() );
 			delete info;
-			return NULL;
+			return nullptr;
 		}
 		int checksum;
 		if ( sscanf( token.c_str(), "0x%x", &checksum ) != 1
 			&& sscanf( token.c_str(), "%x", &checksum ) != 1 ) {
 			src.Warning( "Could not parse checksum '%s'", token.c_str() );
 			delete info;
-			return NULL;
+			return nullptr;
 		}
 		info->depends.Append( checksum );
 	}
 	// read any number of mapDef entries
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.SkipUntilString( "mapDef" ) ) {
 			return info;
 		}
@@ -1272,7 +1274,7 @@ addonInfo_t *idFileSystemLocal::ParseAddonDef(
 			src.Warning( "Expected map path" );
 			info->mapDecls.DeleteContents( true );
 			delete info;
-			return NULL;
+			return nullptr;
 		}
 		idDict *dict = new idDict;
 		dict->Set( "path", token.c_str() );
@@ -1281,9 +1283,9 @@ addonInfo_t *idFileSystemLocal::ParseAddonDef(
 			info->mapDecls.DeleteContents( true );
 			delete dict;
 			delete info;
-			return NULL;
+			return nullptr;
 		}
-		while ( 1 ) {
+		while ( true ) {
 			if ( !src.ReadToken( &token ) ) {
 				break;
 			}
@@ -1296,7 +1298,7 @@ addonInfo_t *idFileSystemLocal::ParseAddonDef(
 				info->mapDecls.DeleteContents( true );
 				delete dict;
 				delete info;
-				return NULL;
+				return nullptr;
 			}
 
 			if ( !src.ReadToken( &token2 ) ) {
@@ -1304,7 +1306,7 @@ addonInfo_t *idFileSystemLocal::ParseAddonDef(
 				info->mapDecls.DeleteContents( true );
 				delete dict;
 				delete info;
-				return NULL;
+				return nullptr;
 			}
 
 			if ( dict->FindKey( token ) ) {
@@ -1315,7 +1317,7 @@ addonInfo_t *idFileSystemLocal::ParseAddonDef(
 		info->mapDecls.Append( dict );
 	}
 	assert( false );
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -1342,7 +1344,7 @@ pack_t *idFileSystemLocal::LoadZipFile( const char *zipfile ) {
 
 	f = OpenOSFile( zipfile, "rb" );
 	if ( !f ) {
-		return NULL;
+		return nullptr;
 	}
 	fseek( f, 0, SEEK_END );
 	len = ftell( f );
@@ -1354,13 +1356,13 @@ pack_t *idFileSystemLocal::LoadZipFile( const char *zipfile ) {
 	err = unzGetGlobalInfo( uf, &gi );
 
 	if ( err != UNZ_OK ) {
-		return NULL;
+		return nullptr;
 	}
 
 	buildBuffer = new fileInPack_t[gi.number_entry];
 	pack = new pack_t;
 	for ( i = 0; i < FILE_HASH_SIZE; i++ ) {
-		pack->hashTable[i] = NULL;
+		pack->hashTable[i] = nullptr;
 	}
 
 	pack->pakFilename = zipfile;
@@ -1370,7 +1372,7 @@ pack_t *idFileSystemLocal::LoadZipFile( const char *zipfile ) {
 	pack->referenced = false;
 	pack->addon = false;
 	pack->addon_search = false;
-	pack->addon_info = NULL;
+	pack->addon_info = nullptr;
 	pack->pureStatus = PURE_UNKNOWN;
 	pack->isNew = false;
 
@@ -1380,7 +1382,7 @@ pack_t *idFileSystemLocal::LoadZipFile( const char *zipfile ) {
 	fs_headerLongs = (int *)Mem_ClearedAlloc( gi.number_entry * sizeof( int ) );
 	for ( i = 0; i < (int)gi.number_entry; i++ ) {
 		err = unzGetCurrentFileInfo( uf, &file_info, filename_inzip,
-			sizeof( filename_inzip ), NULL, 0, NULL, 0 );
+			sizeof( filename_inzip ), nullptr, 0, nullptr, 0 );
 		if ( err != UNZ_OK ) {
 			break;
 		}
@@ -1454,9 +1456,9 @@ int idFileSystemLocal::AddZipFile( const char *path ) {
 	// insert the pak at the end of the search list - temporary until we restart
 	pak->isNew = true;
 	search = new searchpath_t;
-	search->dir = NULL;
+	search->dir = nullptr;
 	search->pack = pak;
-	search->next = NULL;
+	search->next = nullptr;
 	last = searchPaths;
 	while ( last->next ) {
 		last = last->next;
@@ -1498,7 +1500,7 @@ void idFileSystemLocal::GetExtensionList(
 
 	l = idStr::Length( extension );
 	s = 0;
-	while ( 1 ) {
+	while ( true ) {
 		e = idStr::FindChar( extension, '|', s, l );
 		if ( e != -1 ) {
 			extensionList.Append( idStr( extension, s, e ) );
@@ -1547,7 +1549,7 @@ int idFileSystemLocal::GetFileList( const char *relativePath,
 	}
 
 	// search through the path, one element at a time, adding to list
-	for ( search = searchPaths; search != NULL; search = search->next ) {
+	for ( search = searchPaths; search != nullptr; search = search->next ) {
 		if ( search->dir ) {
 			if ( gamedir && strlen( gamedir ) ) {
 				if ( search->dir->gamedir != gamedir ) {
@@ -2115,10 +2117,10 @@ void idFileSystemLocal::TouchFileList_f( const idCmdArgs &args ) {
 		return;
 	}
 
-	const char *buffer = NULL;
+	const char *buffer = nullptr;
 	idParser    src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
 		   | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
-	if ( fileSystem->ReadFile( args.Argv( 1 ), (void **)&buffer, NULL )
+	if ( fileSystem->ReadFile( args.Argv( 1 ), (void **)&buffer, nullptr )
 		&& buffer ) {
 		src.LoadMemory( buffer, strlen( buffer ), args.Argv( 1 ) );
 		if ( src.IsLoaded() ) {
@@ -2169,7 +2171,7 @@ void idFileSystemLocal::AddGameDirectory( const char *path, const char *dir ) {
 	//
 	search = new searchpath_t;
 	search->dir = new directory_t;
-	search->pack = NULL;
+	search->pack = nullptr;
 
 	search->dir->path = path;
 	search->dir->gamedir = dir;
@@ -2194,7 +2196,7 @@ void idFileSystemLocal::AddGameDirectory( const char *path, const char *dir ) {
 		}
 		// insert the pak after the directory it comes from
 		search = new searchpath_t;
-		search->dir = NULL;
+		search->dir = nullptr;
 		search->pack = pak;
 		search->next = searchPaths->next;
 		searchPaths->next = search;
@@ -2424,7 +2426,7 @@ void idFileSystemLocal::Startup() {
 					}
 					search_end->next = *search;
 					*search = ( *search )->next;
-					search_end->next->next = NULL;
+					search_end->next->next = nullptr;
 					continue;
 				}
 			}
@@ -2545,7 +2547,7 @@ pack_t *idFileSystemLocal::GetPackForChecksum(
 			}
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -2872,7 +2874,7 @@ void idFileSystemLocal::Init() {
 	// busted and error out now, rather than getting an unreadable
 	// graphics screen when the font fails to load
 	// Dedicated servers can run with no outside files at all
-	if ( ReadFile( "default.cfg", NULL, NULL ) <= 0 ) {
+	if ( ReadFile( "default.cfg", nullptr, nullptr ) <= 0 ) {
 		common->FatalError( "Couldn't load default.cfg" );
 	}
 }
@@ -2894,7 +2896,7 @@ void idFileSystemLocal::Restart() {
 	// if we can't find default.cfg, assume that the paths are
 	// busted and error out now, rather than getting an unreadable
 	// graphics screen when the font fails to load
-	if ( ReadFile( "default.cfg", NULL, NULL ) <= 0 ) {
+	if ( ReadFile( "default.cfg", nullptr, nullptr ) <= 0 ) {
 		common->FatalError( "Couldn't load default.cfg" );
 	}
 }
@@ -2922,7 +2924,7 @@ void idFileSystemLocal::Shutdown( bool reloading ) {
 
 	// free everything - loop through searchPaths and addonPaks
 	for ( loop = searchPaths; loop;
-		loop == searchPaths ? loop = addonPaks : loop = NULL ) {
+		loop == searchPaths ? loop = addonPaks : loop = nullptr ) {
 		for ( sp = loop; sp; sp = next ) {
 			next = sp->next;
 
@@ -2935,16 +2937,16 @@ void idFileSystemLocal::Shutdown( bool reloading ) {
 				}
 				delete sp->pack;
 			}
-			if ( sp->dir ) {
-				delete sp->dir;
-			}
+
+			delete sp->dir;
+
 			delete sp;
 		}
 	}
 
 	// any FS_ calls will now be an error until reinitialized
-	searchPaths = NULL;
-	addonPaks = NULL;
+	searchPaths = nullptr;
+	addonPaks = nullptr;
 
 	cmdSystem->RemoveCommand( "path" );
 	cmdSystem->RemoveCommand( "dir" );
@@ -2960,7 +2962,7 @@ idFileSystemLocal::IsInitialized
 ================
 */
 bool idFileSystemLocal::IsInitialized() const {
-	return ( searchPaths != NULL );
+	return ( searchPaths != nullptr );
 }
 
 /*
@@ -3043,7 +3045,7 @@ pureStatus_t idFileSystemLocal::GetPackStatus( pack_t *pak ) {
 		while ( file ) {
 			abrt = true;
 			l = file->name.Length();
-			for ( int j = 0; pureExclusions[j].func != NULL; j++ ) {
+			for ( int j = 0; pureExclusions[j].func != nullptr; j++ ) {
 				if ( pureExclusions[j].func(
 						 pureExclusions[j], l, file->name ) ) {
 					abrt = false;
@@ -3091,7 +3093,7 @@ idFile_InZip *idFileSystemLocal::ReadFileFromZip(
 
 	// open a new file on the pakfile
 	file->z = unzReOpen( pak->pakFilename, pak->handle );
-	if ( file->z == NULL ) {
+	if ( file->z == nullptr ) {
 		common->FatalError( "Couldn't reopen %s", pak->pakFilename.c_str() );
 	}
 	file->name = relativePath;
@@ -3143,7 +3145,7 @@ idFile *idFileSystemLocal::OpenFileReadFlags( const char *relativePath,
 	}
 
 	if ( foundInPak ) {
-		*foundInPak = NULL;
+		*foundInPak = nullptr;
 	}
 
 	// qpaths are not supposed to have a leading slash
@@ -3155,12 +3157,12 @@ idFile *idFileSystemLocal::OpenFileReadFlags( const char *relativePath,
 	// The searchpaths do guarantee that something will always
 	// be prepended, so we don't need to worry about "c:" or "//limbo"
 	if ( strstr( relativePath, ".." ) || strstr( relativePath, "::" ) ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// edge case
 	if ( relativePath[0] == '\0' ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// make sure the doomkey file is only readable by game at initialization
@@ -3169,7 +3171,7 @@ idFile *idFileSystemLocal::OpenFileReadFlags( const char *relativePath,
 	if ( common->IsInitialized()
 		&& ( idStr::Icmp( relativePath, CDKEY_FILE ) == 0
 			|| idStr::Icmp( relativePath, XPKEY_FILE ) == 0 ) ) {
-		return NULL;
+		return nullptr;
 	}
 
 	//
@@ -3368,7 +3370,7 @@ idFile *idFileSystemLocal::OpenFileReadFlags( const char *relativePath,
 		common->Printf( "Can't find %s\n", relativePath );
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -3379,7 +3381,7 @@ idFileSystemLocal::OpenFileRead
 idFile *idFileSystemLocal::OpenFileRead(
 	const char *relativePath, bool allowCopyFiles, const char *gamedir ) {
 	return OpenFileReadFlags( relativePath,
-		FSFLAG_SEARCH_DIRS | FSFLAG_SEARCH_PAKS, NULL, allowCopyFiles,
+		FSFLAG_SEARCH_DIRS | FSFLAG_SEARCH_PAKS, nullptr, allowCopyFiles,
 		gamedir );
 }
 
@@ -3420,7 +3422,7 @@ idFile *idFileSystemLocal::OpenFileWrite(
 	f->o = OpenOSFile( OSpath, "wb" );
 	if ( !f->o ) {
 		delete f;
-		return NULL;
+		return nullptr;
 	}
 	f->name = relativePath;
 	f->fullPath = OSpath;
@@ -3454,7 +3456,7 @@ idFile *idFileSystemLocal::OpenExplicitFileRead( const char *OSPath ) {
 	f->o = OpenOSFile( OSPath, "rb" );
 	if ( !f->o ) {
 		delete f;
-		return NULL;
+		return nullptr;
 	}
 	f->name = OSPath;
 	f->fullPath = OSPath;
@@ -3488,7 +3490,7 @@ idFile *idFileSystemLocal::OpenExplicitFileWrite( const char *OSPath ) {
 	f->o = OpenOSFile( OSPath, "wb" );
 	if ( !f->o ) {
 		delete f;
-		return NULL;
+		return nullptr;
 	}
 	f->name = OSPath;
 	f->fullPath = OSPath;
@@ -3530,7 +3532,7 @@ idFile *idFileSystemLocal::OpenFileAppend(
 	f->o = OpenOSFile( OSpath, "ab" );
 	if ( !f->o ) {
 		delete f;
-		return NULL;
+		return nullptr;
 	}
 	f->name = relativePath;
 	f->fullPath = OSpath;
@@ -3558,7 +3560,7 @@ idFile *idFileSystemLocal::OpenFileByMode(
 		return OpenFileAppend( relativePath, true );
 	}
 	common->FatalError( "idFileSystemLocal::OpenFileByMode: bad mode" );
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -3589,7 +3591,7 @@ Reads part of a file from a background thread.
 ===================
 */
 THREAD_RETURN_TYPE BackgroundDownloadThread( void *parms ) {
-	while ( 1 ) {
+	while ( true ) {
 		Sys_EnterCriticalSection();
 		backgroundDownload_t *bgl = fileSystemLocal.backgroundDownloads;
 		if ( !bgl ) {
@@ -3601,7 +3603,7 @@ THREAD_RETURN_TYPE BackgroundDownloadThread( void *parms ) {
 		fileSystemLocal.backgroundDownloads = bgl->next;
 		Sys_LeaveCriticalSection();
 
-		bgl->next = NULL;
+		bgl->next = nullptr;
 
 		if ( bgl->opcode == DLTYPE_FILE ) {
 			// use the low level read function, because fread may allocate
@@ -3615,7 +3617,7 @@ THREAD_RETURN_TYPE BackgroundDownloadThread( void *parms ) {
 			bgl->completed = true;
 		}
 	}
-	return (THREAD_RETURN_TYPE)0;
+	return ( THREAD_RETURN_TYPE ) nullptr;
 }
 
 /*
@@ -3629,7 +3631,7 @@ void idFileSystemLocal::StartBackgroundDownloadThread() {
 	}
 
 	if ( !backgroundThread.threadHandle ) {
-		Sys_CreateThread( BackgroundDownloadThread, NULL, THREAD_NORMAL,
+		Sys_CreateThread( BackgroundDownloadThread, nullptr, THREAD_NORMAL,
 			backgroundThread, "backgroundDownload", g_threads,
 			&g_thread_count );
 		if ( !backgroundThread.threadHandle ) {
@@ -3830,7 +3832,7 @@ idFile *idFileSystemLocal::MakeTemporaryFile() {
 	if ( !f ) {
 		common->Warning(
 			"idFileSystem::MakeTemporaryFile failed: %s", strerror( errno ) );
-		return NULL;
+		return nullptr;
 	}
 	idFile_Permanent *file = new idFile_Permanent();
 	file->o = f;
@@ -3881,7 +3883,7 @@ account for actual decls and for addon maps
 */
 int idFileSystemLocal::GetNumMaps() {
 	int           i;
-	searchpath_t *search = NULL;
+	searchpath_t *search = nullptr;
 	int           ret = declManager->GetNumDecls( DECL_MAPDEF );
 
 	// add to this all addon decls - coming from all addon packs ( searched or
@@ -3914,7 +3916,7 @@ const idDict *idFileSystemLocal::GetMapDecl( int idecl ) {
 	const idDecl          *mapDecl;
 	const idDeclEntityDef *mapDef;
 	int                    numdecls = declManager->GetNumDecls( DECL_MAPDEF );
-	searchpath_t          *search = NULL;
+	searchpath_t          *search = nullptr;
 
 	if ( idecl < numdecls ) {
 		mapDecl = declManager->DeclByIndex( DECL_MAPDEF, idecl );
@@ -3948,7 +3950,7 @@ const idDict *idFileSystemLocal::GetMapDecl( int idecl ) {
 			assert( idecl >= 0 );
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -3965,7 +3967,7 @@ void idFileSystemLocal::FindMapScreenshot(
 	mapname.StripFileExtension();
 
 	idStr::snPrintf( buf, len, "guis/assets/splash/%s.tga", mapname.c_str() );
-	if ( ReadFile( buf, NULL, NULL ) == -1 ) {
+	if ( ReadFile( buf, nullptr, nullptr ) == -1 ) {
 		// try to extract from an addon
 		file = OpenFileReadFlags( buf, FSFLAG_SEARCH_ADDONS );
 		if ( file ) {

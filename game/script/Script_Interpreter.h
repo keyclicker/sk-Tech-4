@@ -268,7 +268,7 @@ ID_INLINE idEntity *idInterpreter::GetEntity( int entnum ) const {
 	if ( ( entnum > 0 ) && ( entnum <= MAX_GENTITIES ) ) {
 		return gameLocal.entities[entnum - 1];
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -286,7 +286,7 @@ ID_INLINE idScriptObject *idInterpreter::GetScriptObject( int entnum ) const {
 			return &ent->scriptObject;
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*

@@ -65,7 +65,7 @@ bool idDeclEntityDef::Parse( const char *text, const int textLength ) {
 	src.SetFlags( DECL_LEXER_FLAGS );
 	src.SkipUntilString( "{" );
 
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -103,9 +103,9 @@ bool idDeclEntityDef::Parse( const char *text, const int textLength ) {
 	// the dict
 	idList<const idDeclEntityDef *> defList;
 
-	while ( 1 ) {
+	while ( true ) {
 		const idKeyValue *kv;
-		kv = dict.MatchPrefix( "inherit", NULL );
+		kv = dict.MatchPrefix( "inherit", nullptr );
 		if ( !kv ) {
 			break;
 		}

@@ -103,12 +103,12 @@ void idEditWindow::CommonInit() {
 	cvarMax = 0;
 	wrap = false;
 	sourceFile = "";
-	scroller = NULL;
+	scroller = nullptr;
 	sizeBias = 0;
 	lastTextLength = 0;
 	forceScroll = false;
 	password = false;
-	cvar = NULL;
+	cvar = nullptr;
 	liveUpdate = true;
 	readonly = false;
 
@@ -127,7 +127,7 @@ idEditWindow::idEditWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	CommonInit();
 }
 
-idEditWindow::~idEditWindow() {}
+idEditWindow::~idEditWindow() = default;
 
 void idEditWindow::GainFocus() {
 	cursorPos = text.Length();
@@ -503,7 +503,7 @@ void idEditWindow::InitScroller( bool horizontal ) {
 
 	scroller->InitWithDefaults( scrollerName, scrollRect, foreColor, matColor,
 		mat->GetName(), thumbImage, !horizontal, true );
-	InsertChild( scroller, NULL );
+	InsertChild( scroller, nullptr );
 	scroller->SetBuddy( this );
 }
 
@@ -607,12 +607,12 @@ idEditWindow::InitCvar
 */
 void idEditWindow::InitCvar() {
 	if ( cvarStr[0] == '\0' ) {
-		if ( text.GetName() == NULL ) {
+		if ( text.GetName() == nullptr ) {
 			common->Warning( "idEditWindow::InitCvar: gui '%s' window '%s' has "
 							 "an empty cvar string",
 				gui->GetSourceFile(), name.c_str() );
 		}
-		cvar = NULL;
+		cvar = nullptr;
 		return;
 	}
 

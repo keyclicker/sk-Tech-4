@@ -129,7 +129,7 @@ idEditField::idEditField() {
 idEditField::~idEditField
 ===============
 */
-idEditField::~idEditField() {}
+idEditField::~idEditField() = default;
 
 /*
 ===============

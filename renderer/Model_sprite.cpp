@@ -77,16 +77,16 @@ idRenderModel *idRenderModelSprite::InstantiateDynamicModel(
 
 	if ( cachedModel && !r_useCachedDynamicModels.GetBool() ) {
 		delete cachedModel;
-		cachedModel = NULL;
+		cachedModel = nullptr;
 	}
 
-	if ( renderEntity == NULL || viewDef == NULL ) {
+	if ( renderEntity == nullptr || viewDef == nullptr ) {
 		delete cachedModel;
-		return NULL;
+		return nullptr;
 	}
 
-	if ( cachedModel != NULL ) {
-		assert( dynamic_cast<idRenderModelStatic *>( cachedModel ) != NULL );
+	if ( cachedModel != nullptr ) {
+		assert( dynamic_cast<idRenderModelStatic *>( cachedModel ) != nullptr );
 		assert( idStr::Icmp( cachedModel->Name(), sprite_SnapshotName ) == 0 );
 
 		staticModel = static_cast<idRenderModelStatic *>( cachedModel );
@@ -200,7 +200,7 @@ idBounds idRenderModelSprite::Bounds(
 	idBounds b;
 
 	b.Zero();
-	if ( renderEntity == NULL ) {
+	if ( renderEntity == nullptr ) {
 		b.ExpandSelf( 8.0f );
 	} else {
 		b.ExpandSelf( Max( renderEntity->shaderParms[SHADERPARM_SPRITE_WIDTH],

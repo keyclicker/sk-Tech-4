@@ -87,7 +87,6 @@ public:
 	int linesCrossed; // number of lines crossed in white space before token
 	int flags;        // token flags, used for recursive defines
 
-public:
 	idToken();
 	idToken( const idToken *token );
 	~idToken();
@@ -122,13 +121,13 @@ private:
 	void AppendDirty( const char a );
 };
 
-ID_INLINE idToken::idToken() {}
+ID_INLINE idToken::idToken() = default;
 
 ID_INLINE idToken::idToken( const idToken *token ) {
 	*this = *token;
 }
 
-ID_INLINE idToken::~idToken() {}
+ID_INLINE idToken::~idToken() = default;
 
 ID_INLINE void idToken::operator=( const char *text ) {
 	*static_cast<idStr *>( this ) = text;

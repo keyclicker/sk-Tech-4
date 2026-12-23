@@ -47,7 +47,7 @@ public:
 	CLASS_PROTOTYPE( idItem );
 
 	idItem();
-	virtual ~idItem();
+	~idItem() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
@@ -56,8 +56,8 @@ public:
 	void GetAttributes( idDict &attributes );
 	virtual bool GiveToPlayer( idPlayer *player );
 	virtual bool Pickup( idPlayer *player );
-	virtual void Think();
-	virtual void Present();
+	void Think() override;
+	void Present() override;
 
 	enum {
 		EVENT_PICKUP = idEntity::EVENT_MAXEVENTS,
@@ -72,12 +72,13 @@ public:
 		EVENT_MAXEVENTS
 	};
 
-	virtual void ClientPredictionThink();
-	virtual bool ClientReceiveEvent( int event, int time, const idBitMsg &msg );
+	void ClientPredictionThink() override;
+	bool ClientReceiveEvent(
+		int event, int time, const idBitMsg &msg ) override;
 
 	// networking
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 private:
 	idVec3 orgOrigin;
@@ -117,7 +118,7 @@ public:
 	void Restore( idRestoreGame *savefile );
 
 	void Spawn();
-	virtual bool GiveToPlayer( idPlayer *player );
+	bool GiveToPlayer( idPlayer *player ) override;
 
 private:
 	int time;
@@ -149,14 +150,14 @@ public:
 	CLASS_PROTOTYPE( idVideoCDItem );
 
 	void Spawn();
-	virtual bool GiveToPlayer( idPlayer *player );
+	bool GiveToPlayer( idPlayer *player ) override;
 };
 
 class idPDAItem : public idItem {
 public:
 	CLASS_PROTOTYPE( idPDAItem );
 
-	virtual bool GiveToPlayer( idPlayer *player );
+	bool GiveToPlayer( idPlayer *player ) override;
 };
 
 class idMoveableItem : public idItem {
@@ -164,17 +165,17 @@ public:
 	CLASS_PROTOTYPE( idMoveableItem );
 
 	idMoveableItem();
-	virtual ~idMoveableItem();
+	~idMoveableItem() override;
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
 	void Spawn();
-	virtual void Think();
+	void Think() override;
 #ifdef _D3XP
-	virtual bool Collide( const trace_t &collision, const idVec3 &velocity );
+	bool Collide( const trace_t &collision, const idVec3 &velocity ) override;
 #endif
-	virtual bool Pickup( idPlayer *player );
+	bool Pickup( idPlayer *player ) override;
 
 	static void DropItems(
 		idAnimatedEntity *ent, const char *type, idList<idEntity *> *list );
@@ -182,8 +183,8 @@ public:
 		const idMat3 &axis, const idVec3 &velocity, int activateDelay,
 		int removeDelay );
 
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 #ifdef _D3XP
 protected:
@@ -213,23 +214,24 @@ public:
 	CLASS_PROTOTYPE( idItemTeam );
 
 	idItemTeam();
-	virtual ~idItemTeam();
+	~idItemTeam() override;
 
 	void Spawn();
-	virtual bool Pickup( idPlayer *player );
-	virtual bool ClientReceiveEvent( int event, int time, const idBitMsg &msg );
-	virtual void Think();
+	bool Pickup( idPlayer *player ) override;
+	bool ClientReceiveEvent(
+		int event, int time, const idBitMsg &msg ) override;
+	void Think() override;
 
 	void Drop( bool death = false ); // was the drop caused by death of carrier?
-	void Return( idPlayer *player = NULL );
+	void Return( idPlayer *player = nullptr );
 	void Capture();
 
-	virtual void FreeLightDef();
-	virtual void Present();
+	void FreeLightDef() override;
+	void Present() override;
 
 	// networking
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 public:
 	int  team;
@@ -256,10 +258,9 @@ private:
 	int         lastNuggetDrop;
 	const char *nuggetName;
 
-private:
 	void Event_TakeFlag( idPlayer *player );
 	void Event_DropFlag( bool death );
-	void Event_FlagReturn( idPlayer *player = NULL );
+	void Event_FlagReturn( idPlayer *player = nullptr );
 	void Event_FlagCapture();
 
 	void PrivateReturn();
@@ -275,7 +276,7 @@ class idMoveablePDAItem : public idMoveableItem {
 public:
 	CLASS_PROTOTYPE( idMoveablePDAItem );
 
-	virtual bool GiveToPlayer( idPlayer *player );
+	bool GiveToPlayer( idPlayer *player ) override;
 };
 
 /*

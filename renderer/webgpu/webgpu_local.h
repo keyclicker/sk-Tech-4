@@ -125,7 +125,7 @@ inline WGPUStringView MakeString( const char *text ) {
 
 class idBackendBufferWebGPU : public idBackendBuffer {
 public:
-	WGPUBuffer buffer = NULL;
+	WGPUBuffer buffer = nullptr;
 	int        size = 0; // as allocated
 
 	// Buffers that are written a piece at a time collect the pieces here.
@@ -192,8 +192,8 @@ void CollectBuffers(); // after a submit
 */
 
 struct texture_t {
-	WGPUTexture     texture = NULL;
-	WGPUTextureView view = NULL;
+	WGPUTexture     texture = nullptr;
+	WGPUTextureView view = nullptr;
 	uint32_t        id = 0;
 
 	int width = 0;
@@ -205,7 +205,7 @@ public:
 	texture_t     current;
 	textureType_t type = TT_2D;
 
-	WGPUSampler sampler = NULL; // shared
+	WGPUSampler sampler = nullptr; // shared
 	int         samplerId = 0;
 
 	bool renderable = false; // the target of a copy
@@ -377,8 +377,8 @@ struct textureBinding_t {
 	textureKind_t   kind = textureKind_t::NONE;
 	uint32_t        texture = 0;
 	uint32_t        sampler = 0;
-	WGPUTextureView view = NULL;
-	WGPUSampler     samplerObject = NULL;
+	WGPUTextureView view = nullptr;
+	WGPUSampler     samplerObject = nullptr;
 };
 
 using textureBindings_t = std::array<textureBinding_t, MAX_UNITS>;
@@ -431,7 +431,7 @@ public:
 	int         number = 0; // counts the submits
 	drawState_t state;
 
-	bool IsOpen() const { return encoder != NULL; }
+	bool IsOpen() const { return encoder != nullptr; }
 
 	void Begin();
 	void Submit();
@@ -464,7 +464,7 @@ public:
 
 	// Vertexes. The constant color is for layouts without colors.
 	void SetVertexes( vertexLayout_t layout, const vertCache_t *block,
-		const vertCache_t *second = NULL );
+		const vertCache_t *second = nullptr );
 	template<class T>
 	void StreamVertexes( vertexLayout_t layout, const T *vertexes, int count ) {
 		const idStreamBuffer::slice_t slice =
@@ -517,19 +517,19 @@ private:
 	bool PrepareTextures( const shader_t &shader );
 	void PrepareVertexes();
 
-	WGPUCommandEncoder    encoder = NULL;
-	WGPURenderPassEncoder pass = NULL;
+	WGPUCommandEncoder    encoder = nullptr;
+	WGPURenderPassEncoder pass = nullptr;
 
 	texture_t       sceneColor;
 	texture_t       sceneDepth;
-	bool            filterable = false;    // allows FilterScene
-	WGPUTextureView sceneDepthOnly = NULL; // without the stencil
-	texture_t       filtered;              // made when it is needed
+	bool            filterable = false;       // allows FilterScene
+	WGPUTextureView sceneDepthOnly = nullptr; // without the stencil
+	texture_t       filtered;                 // made when it is needed
 
 	bool        clearColor = false;
 	bool        clearDepth = false;
 	idVec4      clearValue;
-	WGPUTexture presented = NULL; // of the surface, until shown
+	WGPUTexture presented = nullptr; // of the surface, until shown
 
 	rect_t viewport;
 	bool   flat = false;
@@ -538,7 +538,7 @@ private:
 
 	vertexLayout_t layout = vertexLayout_t::NONE;
 	struct vertexSource_t {
-		WGPUBuffer buffer = NULL;
+		WGPUBuffer buffer = nullptr;
 		uint32_t   offset = 0;
 
 		bool operator==( const vertexSource_t & ) const = default;
@@ -558,13 +558,13 @@ private:
 	// what the pass has set, to leave out what would change nothing
 	struct passState_t {
 		pipelineKey_t      key;
-		WGPURenderPipeline pipeline = NULL;
-		WGPUBindGroup      uniformGroup = NULL;
+		WGPURenderPipeline pipeline = nullptr;
+		WGPUBindGroup      uniformGroup = nullptr;
 		uint32_t           uniformOffsets[2] = {};
-		WGPUBindGroup      textureGroup = NULL;
+		WGPUBindGroup      textureGroup = nullptr;
 		bool               needsConstants = false;
 		vertexSource_t     vertexes[3];
-		WGPUBuffer         indexes = NULL;
+		WGPUBuffer         indexes = nullptr;
 		rect_t             viewport;
 		bool               flat = false;
 		float              depthRange = -1.0f;

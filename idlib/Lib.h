@@ -75,21 +75,17 @@ public:
 ==============================================================================
 */
 
-typedef unsigned char  byte;  // 8 bits
-typedef unsigned short word;  // 16 bits
-typedef unsigned int   dword; // 32 bits
-typedef unsigned int   uint;
-typedef unsigned long  ulong;
+using byte = unsigned char;  // 8 bits
+using word = unsigned short; // 16 bits
+using dword = unsigned int;  // 32 bits
+using uint = unsigned int;
+using ulong = unsigned long;
 
-typedef int qhandle_t;
+using qhandle_t = int;
 
 class idFile;
 class idVec3;
 class idVec4;
-
-#ifndef NULL
-#define NULL ( (void *)0 )
-#endif
 
 #ifndef BIT
 #define BIT( num ) ( 1 << ( num ) )

@@ -119,7 +119,7 @@ idCurve::~idCurve
 ====================
 */
 template<class type>
-ID_INLINE idCurve<type>::~idCurve() {}
+ID_INLINE idCurve<type>::~idCurve() = default;
 
 /*
 ====================
@@ -505,9 +505,9 @@ class idCurve_Bezier : public idCurve<type> {
 public:
 	idCurve_Bezier();
 
-	virtual type GetCurrentValue( const float time ) const;
-	virtual type GetCurrentFirstDerivative( const float time ) const;
-	virtual type GetCurrentSecondDerivative( const float time ) const;
+	type GetCurrentValue( const float time ) const override;
+	type GetCurrentFirstDerivative( const float time ) const override;
+	type GetCurrentSecondDerivative( const float time ) const override;
 
 protected:
 	void Basis( const int order, const float t, float *bvals ) const;
@@ -523,7 +523,7 @@ idCurve_Bezier::idCurve_Bezier
 ====================
 */
 template<class type>
-ID_INLINE idCurve_Bezier<type>::idCurve_Bezier() {}
+ID_INLINE idCurve_Bezier<type>::idCurve_Bezier() = default;
 
 /*
 ====================
@@ -700,9 +700,9 @@ class idCurve_QuadraticBezier : public idCurve<type> {
 public:
 	idCurve_QuadraticBezier();
 
-	virtual type GetCurrentValue( const float time ) const;
-	virtual type GetCurrentFirstDerivative( const float time ) const;
-	virtual type GetCurrentSecondDerivative( const float time ) const;
+	type GetCurrentValue( const float time ) const override;
+	type GetCurrentFirstDerivative( const float time ) const override;
+	type GetCurrentSecondDerivative( const float time ) const override;
 
 protected:
 	void Basis( const float t, float *bvals ) const;
@@ -716,7 +716,7 @@ idCurve_QuadraticBezier::idCurve_QuadraticBezier
 ====================
 */
 template<class type>
-ID_INLINE idCurve_QuadraticBezier<type>::idCurve_QuadraticBezier() {}
+ID_INLINE idCurve_QuadraticBezier<type>::idCurve_QuadraticBezier() = default;
 
 /*
 ====================
@@ -839,9 +839,9 @@ class idCurve_CubicBezier : public idCurve<type> {
 public:
 	idCurve_CubicBezier();
 
-	virtual type GetCurrentValue( const float time ) const;
-	virtual type GetCurrentFirstDerivative( const float time ) const;
-	virtual type GetCurrentSecondDerivative( const float time ) const;
+	type GetCurrentValue( const float time ) const override;
+	type GetCurrentFirstDerivative( const float time ) const override;
+	type GetCurrentSecondDerivative( const float time ) const override;
 
 protected:
 	void Basis( const float t, float *bvals ) const;
@@ -855,7 +855,7 @@ idCurve_CubicBezier::idCurve_CubicBezier
 ====================
 */
 template<class type>
-ID_INLINE idCurve_CubicBezier<type>::idCurve_CubicBezier() {}
+ID_INLINE idCurve_CubicBezier<type>::idCurve_CubicBezier() = default;
 
 /*
 ====================
@@ -988,7 +988,7 @@ public:
 
 	idCurve_Spline();
 
-	virtual bool IsDone( const float time ) const;
+	bool IsDone( const float time ) const override;
 
 	virtual void SetBoundaryType( const boundary_t bt ) {
 		boundaryType = bt;
@@ -1161,7 +1161,8 @@ idCurve_NaturalCubicSpline::idCurve_NaturalCubicSpline
 ====================
 */
 template<class type>
-ID_INLINE idCurve_NaturalCubicSpline<type>::idCurve_NaturalCubicSpline() {}
+ID_INLINE idCurve_NaturalCubicSpline<type>::idCurve_NaturalCubicSpline() =
+	default;
 
 /*
 ====================
@@ -1426,12 +1427,12 @@ ID_INLINE void idCurve_NaturalCubicSpline<type>::SetupClosed() const {
 			- c1 * ( this->values[0] - this->values[this->values.Num() - 2] ) );
 
 	// solve system for each dimension
-	mat.LU_Factor( NULL );
+	mat.LU_Factor( nullptr );
 	for ( i = 0; i < this->values[0].GetDimension(); i++ ) {
 		for ( j = 0; j < this->values.Num(); j++ ) {
 			x[j] = c[j][i];
 		}
-		mat.LU_Solve( x, x, NULL );
+		mat.LU_Solve( x, x, nullptr );
 		for ( j = 0; j < this->values.Num(); j++ ) {
 			c[j][i] = x[j];
 		}
@@ -1459,9 +1460,9 @@ class idCurve_CatmullRomSpline : public idCurve_Spline<type> {
 public:
 	idCurve_CatmullRomSpline();
 
-	virtual type GetCurrentValue( const float time ) const;
-	virtual type GetCurrentFirstDerivative( const float time ) const;
-	virtual type GetCurrentSecondDerivative( const float time ) const;
+	type GetCurrentValue( const float time ) const override;
+	type GetCurrentFirstDerivative( const float time ) const override;
+	type GetCurrentSecondDerivative( const float time ) const override;
 
 protected:
 	void Basis( const int index, const float t, float *bvals ) const;
@@ -1477,7 +1478,7 @@ idCurve_CatmullRomSpline::idCurve_CatmullRomSpline
 ====================
 */
 template<class type>
-ID_INLINE idCurve_CatmullRomSpline<type>::idCurve_CatmullRomSpline() {}
+ID_INLINE idCurve_CatmullRomSpline<type>::idCurve_CatmullRomSpline() = default;
 
 /*
 ====================
@@ -1650,17 +1651,17 @@ class idCurve_KochanekBartelsSpline : public idCurve_Spline<type> {
 public:
 	idCurve_KochanekBartelsSpline();
 
-	virtual int AddValue( const float time, const type &value );
+	int AddValue( const float time, const type &value ) override;
 	virtual int AddValue( const float time, const type &value,
 		const float tension, const float continuity, const float bias );
-	virtual void RemoveIndex( const int index ) {
+	void RemoveIndex( const int index ) override {
 		this->values.RemoveIndex( index );
 		this->times.RemoveIndex( index );
 		tension.RemoveIndex( index );
 		continuity.RemoveIndex( index );
 		bias.RemoveIndex( index );
 	}
-	virtual void Clear() {
+	void Clear() override {
 		this->values.Clear();
 		this->times.Clear();
 		tension.Clear();
@@ -1669,9 +1670,9 @@ public:
 		this->currentIndex = -1;
 	}
 
-	virtual type GetCurrentValue( const float time ) const;
-	virtual type GetCurrentFirstDerivative( const float time ) const;
-	virtual type GetCurrentSecondDerivative( const float time ) const;
+	type GetCurrentValue( const float time ) const override;
+	type GetCurrentFirstDerivative( const float time ) const override;
+	type GetCurrentSecondDerivative( const float time ) const override;
 
 protected:
 	idList<float> tension;
@@ -1693,8 +1694,8 @@ idCurve_KochanekBartelsSpline::idCurve_KochanekBartelsSpline
 ====================
 */
 template<class type>
-ID_INLINE idCurve_KochanekBartelsSpline<type>::idCurve_KochanekBartelsSpline() {
-}
+ID_INLINE idCurve_KochanekBartelsSpline<type>::idCurve_KochanekBartelsSpline() =
+	default;
 
 /*
 ====================
@@ -1955,9 +1956,9 @@ public:
 		order = i;
 	}
 
-	virtual type GetCurrentValue( const float time ) const;
-	virtual type GetCurrentFirstDerivative( const float time ) const;
-	virtual type GetCurrentSecondDerivative( const float time ) const;
+	type GetCurrentValue( const float time ) const override;
+	type GetCurrentFirstDerivative( const float time ) const override;
+	type GetCurrentSecondDerivative( const float time ) const override;
 
 protected:
 	int order;
@@ -2147,9 +2148,9 @@ class idCurve_UniformCubicBSpline : public idCurve_BSpline<type> {
 public:
 	idCurve_UniformCubicBSpline();
 
-	virtual type GetCurrentValue( const float time ) const;
-	virtual type GetCurrentFirstDerivative( const float time ) const;
-	virtual type GetCurrentSecondDerivative( const float time ) const;
+	type GetCurrentValue( const float time ) const override;
+	type GetCurrentFirstDerivative( const float time ) const override;
+	type GetCurrentSecondDerivative( const float time ) const override;
 
 protected:
 	void Basis( const int index, const float t, float *bvals ) const;
@@ -2326,9 +2327,9 @@ class idCurve_NonUniformBSpline : public idCurve_BSpline<type> {
 public:
 	idCurve_NonUniformBSpline();
 
-	virtual type GetCurrentValue( const float time ) const;
-	virtual type GetCurrentFirstDerivative( const float time ) const;
-	virtual type GetCurrentSecondDerivative( const float time ) const;
+	type GetCurrentValue( const float time ) const override;
+	type GetCurrentFirstDerivative( const float time ) const override;
+	type GetCurrentSecondDerivative( const float time ) const override;
 
 protected:
 	void Basis(
@@ -2345,7 +2346,8 @@ idCurve_NonUniformBSpline::idCurve_NonUniformBSpline
 ====================
 */
 template<class type>
-ID_INLINE idCurve_NonUniformBSpline<type>::idCurve_NonUniformBSpline() {}
+ID_INLINE idCurve_NonUniformBSpline<type>::idCurve_NonUniformBSpline() =
+	default;
 
 /*
 ====================
@@ -2527,24 +2529,24 @@ class idCurve_NURBS : public idCurve_NonUniformBSpline<type> {
 public:
 	idCurve_NURBS();
 
-	virtual int AddValue( const float time, const type &value );
+	int AddValue( const float time, const type &value ) override;
 	virtual int AddValue(
 		const float time, const type &value, const float weight );
-	virtual void RemoveIndex( const int index ) {
+	void RemoveIndex( const int index ) override {
 		this->values.RemoveIndex( index );
 		this->times.RemoveIndex( index );
 		weights.RemoveIndex( index );
 	}
-	virtual void Clear() {
+	void Clear() override {
 		this->values.Clear();
 		this->times.Clear();
 		weights.Clear();
 		this->currentIndex = -1;
 	}
 
-	virtual type GetCurrentValue( const float time ) const;
-	virtual type GetCurrentFirstDerivative( const float time ) const;
-	virtual type GetCurrentSecondDerivative( const float time ) const;
+	type GetCurrentValue( const float time ) const override;
+	type GetCurrentFirstDerivative( const float time ) const override;
+	type GetCurrentSecondDerivative( const float time ) const override;
 
 protected:
 	idList<float> weights;
@@ -2558,7 +2560,7 @@ idCurve_NURBS::idCurve_NURBS
 ====================
 */
 template<class type>
-ID_INLINE idCurve_NURBS<type>::idCurve_NURBS() {}
+ID_INLINE idCurve_NURBS<type>::idCurve_NURBS() = default;
 
 /*
 ====================

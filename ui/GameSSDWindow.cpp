@@ -58,9 +58,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define CROSSHAIR_STANDARD_MATERIAL "game/SSD/crosshair_standard"
 #define CROSSHAIR_SUPER_MATERIAL    "game/SSD/crosshair_super"
 
-SSDCrossHair::SSDCrossHair() {}
+SSDCrossHair::SSDCrossHair() = default;
 
-SSDCrossHair::~SSDCrossHair() {}
+SSDCrossHair::~SSDCrossHair() = default;
 
 void SSDCrossHair::WriteToSaveGame( idFile *savefile ) {
 	savefile->Write( &currentCrosshair, sizeof( currentCrosshair ) );
@@ -106,7 +106,7 @@ SSDEntity::SSDEntity() {
 	EntityInit();
 }
 
-SSDEntity::~SSDEntity() {}
+SSDEntity::~SSDEntity() = default;
 
 void SSDEntity::WriteToSaveGame( idFile *savefile ) {
 	savefile->Write( &type, sizeof( type ) );
@@ -168,7 +168,7 @@ void SSDEntity::EntityInit() {
 	type = SSD_ENTITY_BASE;
 
 	materialName = "";
-	material = NULL;
+	material = nullptr;
 	position.Zero();
 	size.Zero();
 	radius = 0.0f;
@@ -327,9 +327,9 @@ idVec3 SSDEntity::ScreenToWorld( const idVec3 &screenPos ) {
 ****************************************************************************
 */
 
-SSDMover::SSDMover() {}
+SSDMover::SSDMover() = default;
 
-SSDMover::~SSDMover() {}
+SSDMover::~SSDMover() = default;
 
 void SSDMover::WriteToSaveGame( idFile *savefile ) {
 	SSDEntity::WriteToSaveGame( savefile );
@@ -377,9 +377,9 @@ SSDAsteroid SSDAsteroid::asteroidPool[MAX_ASTEROIDS];
 
 #define ASTEROID_MATERIAL "game/SSD/asteroid"
 
-SSDAsteroid::SSDAsteroid() {}
+SSDAsteroid::SSDAsteroid() = default;
 
-SSDAsteroid::~SSDAsteroid() {}
+SSDAsteroid::~SSDAsteroid() = default;
 
 void SSDAsteroid::WriteToSaveGame( idFile *savefile ) {
 	SSDMover::WriteToSaveGame( savefile );
@@ -405,7 +405,7 @@ void SSDAsteroid::Init( idGameSSDWindow *_game, const idVec3 &startPosition,
 	SetMaterial( ASTEROID_MATERIAL );
 	SetSize( _size );
 	SetRadius( Max( size.x, size.y ), 0.3f );
-	SetRotation( game->random.RandomInt( 360 ) );
+	SetRotation( idGameSSDWindow::random.RandomInt( 360 ) );
 
 	position = startPosition;
 
@@ -429,7 +429,7 @@ SSDAsteroid *SSDAsteroid::GetNewAsteroid( idGameSSDWindow *_game,
 			return &asteroidPool[i];
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 SSDAsteroid *SSDAsteroid::GetSpecificAsteroid( int id ) {
@@ -474,9 +474,9 @@ SSDAstronaut SSDAstronaut::astronautPool[MAX_ASTRONAUT];
 
 #define ASTRONAUT_MATERIAL "game/SSD/astronaut"
 
-SSDAstronaut::SSDAstronaut() {}
+SSDAstronaut::SSDAstronaut() = default;
 
-SSDAstronaut::~SSDAstronaut() {}
+SSDAstronaut::~SSDAstronaut() = default;
 
 void SSDAstronaut::WriteToSaveGame( idFile *savefile ) {
 	SSDMover::WriteToSaveGame( savefile );
@@ -503,7 +503,7 @@ void SSDAstronaut::Init( idGameSSDWindow *_game, const idVec3 &startPosition,
 	SetMaterial( ASTRONAUT_MATERIAL );
 	SetSize( idVec2( 256, 256 ) );
 	SetRadius( Max( size.x, size.y ), 0.3f );
-	SetRotation( game->random.RandomInt( 360 ) );
+	SetRotation( idGameSSDWindow::random.RandomInt( 360 ) );
 
 	position = startPosition;
 	health = _health;
@@ -520,7 +520,7 @@ SSDAstronaut *SSDAstronaut::GetNewAstronaut( idGameSSDWindow *_game,
 			return &astronautPool[i];
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 SSDAstronaut *SSDAstronaut::GetSpecificAstronaut( int id ) {
@@ -574,7 +574,7 @@ SSDExplosion::SSDExplosion() {
 	type = SSD_ENTITY_EXPLOSION;
 }
 
-SSDExplosion::~SSDExplosion() {}
+SSDExplosion::~SSDExplosion() = default;
 
 void SSDExplosion::WriteToSaveGame( idFile *savefile ) {
 	SSDEntity::WriteToSaveGame( savefile );
@@ -682,7 +682,7 @@ SSDExplosion *SSDExplosion::GetNewExplosion( idGameSSDWindow *_game,
 			return &explosionPool[i];
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 SSDExplosion *SSDExplosion::GetSpecificExplosion( int id ) {
@@ -729,7 +729,7 @@ SSDPoints::SSDPoints() {
 	type = SSD_ENTITY_POINTS;
 }
 
-SSDPoints::~SSDPoints() {}
+SSDPoints::~SSDPoints() = default;
 
 void SSDPoints::WriteToSaveGame( idFile *savefile ) {
 	SSDEntity::WriteToSaveGame( savefile );
@@ -828,7 +828,7 @@ SSDPoints *SSDPoints::GetNewPoints( idGameSSDWindow *_game, SSDEntity *_ent,
 			return &pointsPool[i];
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 SSDPoints *SSDPoints::GetSpecificPoints( int id ) {
@@ -877,7 +877,7 @@ SSDProjectile::SSDProjectile() {
 	type = SSD_ENTITY_PROJECTILE;
 }
 
-SSDProjectile::~SSDProjectile() {}
+SSDProjectile::~SSDProjectile() = default;
 
 void SSDProjectile::WriteToSaveGame( idFile *savefile ) {
 	SSDEntity::WriteToSaveGame( savefile );
@@ -947,7 +947,7 @@ SSDProjectile *SSDProjectile::GetNewProjectile( idGameSSDWindow *_game,
 			return &projectilePool[i];
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 SSDProjectile *SSDProjectile::GetSpecificProjectile( int id ) {
@@ -1003,9 +1003,9 @@ const char *powerupMaterials[][2] = {
 
 SSDPowerup SSDPowerup::powerupPool[MAX_POWERUPS];
 
-SSDPowerup::SSDPowerup() {}
+SSDPowerup::SSDPowerup() = default;
 
-SSDPowerup::~SSDPowerup() {}
+SSDPowerup::~SSDPowerup() = default;
 
 void SSDPowerup::WriteToSaveGame( idFile *savefile ) {
 	SSDMover::WriteToSaveGame( savefile );
@@ -1074,7 +1074,7 @@ void SSDPowerup::OnActivatePowerup() {
 			break;
 		}
 		case POWERUP_TYPE_BONUS_POINTS: {
-			int points = ( game->random.RandomInt( 5 ) + 1 ) * 100;
+			int points = ( idGameSSDWindow::random.RandomInt( 5 ) + 1 ) * 100;
 			game->AddScore( this, points );
 			break;
 		}
@@ -1097,15 +1097,17 @@ void SSDPowerup::Init( idGameSSDWindow *_game, float _speed, float _rotation ) {
 	type = SSD_ENTITY_POWERUP;
 
 	idVec3 startPosition;
-	startPosition.x = game->random.RandomInt( V_WIDTH ) - ( V_WIDTH / 2.0f );
-	startPosition.y = game->random.RandomInt( V_HEIGHT ) - ( V_HEIGHT / 2.0f );
+	startPosition.x =
+		idGameSSDWindow::random.RandomInt( V_WIDTH ) - ( V_WIDTH / 2.0f );
+	startPosition.y =
+		idGameSSDWindow::random.RandomInt( V_HEIGHT ) - ( V_HEIGHT / 2.0f );
 	startPosition.z = ENTITY_START_DIST;
 
 	position = startPosition;
 	// SetPosition(startPosition);
 
 	powerupState = POWERUP_STATE_CLOSED;
-	powerupType = game->random.RandomInt( POWERUP_TYPE_MAX + 1 );
+	powerupType = idGameSSDWindow::random.RandomInt( POWERUP_TYPE_MAX + 1 );
 	if ( powerupType >= POWERUP_TYPE_MAX ) {
 		powerupType = 0;
 	}
@@ -1127,7 +1129,7 @@ SSDPowerup *SSDPowerup::GetNewPowerup(
 			return &powerupPool[i];
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 SSDPowerup *SSDPowerup::GetSpecificPowerup( int id ) {
@@ -1274,7 +1276,7 @@ void idGameSSDWindow::ReadFromSaveGame( idFile *savefile ) {
 
 	savefile->Read( &gameStats, sizeof( SSDGameStats_t ) );
 	// Reset this because it is no longer valid
-	gameStats.levelStats.targetEnt = NULL;
+	gameStats.levelStats.targetEnt = nullptr;
 
 	SSDAsteroid::ReadAsteroids( savefile, this );
 	SSDAstronaut::ReadAstronauts( savefile, this );
@@ -1326,7 +1328,7 @@ const char *idGameSSDWindow::HandleEvent(
 
 idWinVar *idGameSSDWindow::GetWinVarByName(
 	const char *_name, bool winLookup, drawWin_t **owner ) {
-	idWinVar *retVar = NULL;
+	idWinVar *retVar = nullptr;
 
 	if ( idStr::Icmp( _name, "beginLevel" ) == 0 ) {
 		retVar = &beginLevel;
@@ -1964,7 +1966,7 @@ SSDEntity *idGameSSDWindow::EntityHitTest( const idVec2 &pt ) {
 			return entities[i];
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 void idGameSSDWindow::HitAsteroid( SSDAsteroid *asteroid, int key ) {
@@ -2274,7 +2276,7 @@ void idGameSSDWindow::StopSuperBlaster() {
 }
 
 SSDEntity *idGameSSDWindow::GetSpecificEntity( int type, int id ) {
-	SSDEntity *ent = NULL;
+	SSDEntity *ent = nullptr;
 	switch ( type ) {
 		case SSD_ENTITY_ASTEROID:
 			ent = SSDAsteroid::GetSpecificAsteroid( id );

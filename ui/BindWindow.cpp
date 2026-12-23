@@ -56,7 +56,7 @@ idBindWindow::idBindWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	CommonInit();
 }
 
-idBindWindow::~idBindWindow() {}
+idBindWindow::~idBindWindow() = default;
 
 const char *idBindWindow::HandleEvent(
 	const sysEvent_t *event, bool *updateVisuals ) {

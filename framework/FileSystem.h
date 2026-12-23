@@ -159,7 +159,7 @@ private:
 
 class idFileSystem {
 public:
-	virtual ~idFileSystem() {}
+	virtual ~idFileSystem() = default;
 	// Initializes the file system.
 	virtual void Init() = 0;
 	// Restarts the file system.
@@ -184,14 +184,14 @@ public:
 	// returned.
 	virtual idFileList *ListFiles( const char *relativePath,
 		const char *extension, bool sort = false, bool fullRelativePath = false,
-		const char *gamedir = NULL ) = 0;
+		const char *gamedir = nullptr ) = 0;
 	// Lists files in the given directory and all subdirectories with the given
 	// extension. Directory should not have either a leading or trailing '/' The
 	// returned files include a full relative path. The extension must include a
 	// leading dot and may not contain wildcards.
 	virtual idFileList *ListFilesTree( const char *relativePath,
 		const char *extension, bool sort = false,
-		const char *gamedir = NULL ) = 0;
+		const char *gamedir = nullptr ) = 0;
 	// Frees the given file list.
 	virtual void FreeFileList( idFileList *fileList ) = 0;
 	// Converts a relative path to a full OS path.
@@ -238,7 +238,7 @@ public:
 	// The buffer should be considered read-only, because it may be cached for
 	// other uses.
 	virtual int ReadFile( const char *relativePath, void **buffer,
-		ID_TIME_T *timestamp = NULL ) = 0;
+		ID_TIME_T *timestamp = nullptr ) = 0;
 	// Frees the memory allocated by ReadFile.
 	virtual void FreeFile( void *buffer ) = 0;
 	// Writes a complete file, will create any needed subdirectories.
@@ -249,7 +249,7 @@ public:
 	virtual void RemoveFile( const char *relativePath ) = 0;
 	// Opens a file for reading.
 	virtual idFile *OpenFileRead( const char *relativePath,
-		bool allowCopyFiles = true, const char *gamedir = NULL ) = 0;
+		bool allowCopyFiles = true, const char *gamedir = nullptr ) = 0;
 	// Opens a file for writing, will create any needed subdirectories.
 	virtual idFile *OpenFileWrite(
 		const char *relativePath, const char *basePath = "fs_savepath" ) = 0;

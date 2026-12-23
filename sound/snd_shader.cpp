@@ -48,7 +48,7 @@ void idSoundShader::Init() {
 	numEntries = 0;
 	numLeadins = 0;
 	leadinVolume = 0;
-	altSound = NULL;
+	altSound = nullptr;
 }
 
 /*
@@ -65,7 +65,7 @@ idSoundShader::idSoundShader() {
 idSoundShader::~idSoundShader
 ===============
 */
-idSoundShader::~idSoundShader() {}
+idSoundShader::~idSoundShader() = default;
 
 /*
 =================
@@ -100,7 +100,7 @@ bool idSoundShader::SetDefaultText() {
 	wavname.DefaultFileExtension( ".wav" );
 
 	// if there exists a wav file with the same name
-	if ( 1 ) { // fileSystem->ReadFile( wavname, NULL ) != -1 ) {
+	if ( true ) { // fileSystem->ReadFile( wavname, NULL ) != -1 ) {
 		char generated[2048];
 		idStr::snPrintf( generated, sizeof( generated ),
 			"sound %s // IMPLICITLY GENERATED\n"
@@ -169,11 +169,11 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 	parms.soundClass = 0;
 
 	speakerMask = 0;
-	altSound = NULL;
+	altSound = nullptr;
 
 	for ( i = 0; i < SOUND_MAX_LIST_WAVS; i++ ) {
-		leadins[i] = NULL;
-		entries[i] = NULL;
+		leadins[i] = nullptr;
+		entries[i] = nullptr;
 	}
 	numEntries = 0;
 	numLeadins = 0;
@@ -184,7 +184,7 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 		maxSamples = SOUND_MAX_LIST_WAVS;
 	}
 
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ExpectAnyToken( &token ) ) {
 			return false;
 		}
@@ -358,12 +358,13 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 					work.ToLower();
 					work.StripLeading( "sound/vo/" );
 					work = va( "sound/vo/%s/%s", lang.c_str(), work.c_str() );
-					if ( fileSystem->ReadFile( work, NULL, NULL ) > 0 ) {
+					if ( fileSystem->ReadFile( work, nullptr, nullptr ) > 0 ) {
 						token = work;
 					} else {
 						// also try to find it with the .ogg extension
 						work.SetFileExtension( ".ogg" );
-						if ( fileSystem->ReadFile( work, NULL, NULL ) > 0 ) {
+						if ( fileSystem->ReadFile( work, nullptr, nullptr )
+							> 0 ) {
 							token = work;
 						}
 					}

@@ -53,7 +53,6 @@ public:
 
 	idGameBearShootWindow *game;
 
-public:
 	BSEntity( idGameBearShootWindow *_game );
 	virtual ~BSEntity();
 
@@ -75,17 +74,17 @@ class idGameBearShootWindow : public idWindow {
 public:
 	idGameBearShootWindow( idUserInterfaceLocal *gui );
 	idGameBearShootWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
-	~idGameBearShootWindow();
+	~idGameBearShootWindow() override;
 
-	virtual void WriteToSaveGame( idFile *savefile );
-	virtual void ReadFromSaveGame( idFile *savefile );
+	void WriteToSaveGame( idFile *savefile ) override;
+	void ReadFromSaveGame( idFile *savefile ) override;
 
-	virtual const char *HandleEvent(
-		const sysEvent_t *event, bool *updateVisuals );
-	virtual void PostParse();
-	virtual void Draw( int time, float x, float y );
-	virtual idWinVar *GetWinVarByName(
-		const char *_name, bool winLookup = false, drawWin_t **owner = NULL );
+	const char *HandleEvent(
+		const sysEvent_t *event, bool *updateVisuals ) override;
+	void PostParse() override;
+	void Draw( int time, float x, float y ) override;
+	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
+		drawWin_t **owner = nullptr ) override;
 
 private:
 	void CommonInit();
@@ -98,9 +97,8 @@ private:
 	void UpdateGame();
 	void UpdateScore();
 
-	virtual bool ParseInternalVar( const char *name, idParser *src );
+	bool ParseInternalVar( const char *name, idParser *src ) override;
 
-private:
 	idWinBool gamerunning;
 	idWinBool onFire;
 	idWinBool onContinue;

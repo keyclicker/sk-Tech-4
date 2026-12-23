@@ -79,7 +79,7 @@ idBrushSide::idBrushSide
 idBrushSide::idBrushSide() {
 	flags = 0;
 	planeNum = -1;
-	winding = NULL;
+	winding = nullptr;
 }
 
 /*
@@ -91,7 +91,7 @@ idBrushSide::idBrushSide( const idPlane &plane, int planeNum ) {
 	this->flags = 0;
 	this->plane = plane;
 	this->planeNum = planeNum;
-	this->winding = NULL;
+	this->winding = nullptr;
 }
 
 /*
@@ -100,9 +100,7 @@ idBrushSide::~idBrushSide
 ============
 */
 idBrushSide::~idBrushSide() {
-	if ( winding ) {
-		delete winding;
-	}
+	delete winding;
 }
 
 /*
@@ -118,7 +116,7 @@ idBrushSide *idBrushSide::Copy() const {
 	if ( winding ) {
 		side->winding = winding->Copy();
 	} else {
-		side->winding = NULL;
+		side->winding = nullptr;
 	}
 	return side;
 }
@@ -134,7 +132,7 @@ int idBrushSide::Split(
 
 	assert( winding );
 
-	*front = *back = NULL;
+	*front = *back = nullptr;
 
 	winding->Split( splitPlane, 0.0f, &frontWinding, &backWinding );
 
@@ -221,9 +219,7 @@ bool idBrush::CreateWindings() {
 	for ( i = 0; i < sides.Num(); i++ ) {
 		side = sides[i];
 
-		if ( side->winding ) {
-			delete side->winding;
-		}
+		delete side->winding;
 
 		side->winding =
 			new idWinding( side->plane.Normal(), side->plane.Dist() );
@@ -443,7 +439,7 @@ float idBrush::GetVolume() const {
 	float      d, area, volume;
 
 	// grab the first valid point as a corner
-	w = NULL;
+	w = nullptr;
 	for ( i = 0; i < sides.Num(); i++ ) {
 		w = sides[i]->winding;
 		if ( w ) {
@@ -638,10 +634,10 @@ int idBrush::Split( const idPlane &plane, int planeNum, idBrush **front,
 	assert( windingsValid );
 
 	if ( front ) {
-		*front = NULL;
+		*front = nullptr;
 	}
 	if ( back ) {
-		*back = NULL;
+		*back = nullptr;
 	}
 
 	res = bounds.PlaneSide( plane, -BRUSH_EPSILON );
@@ -715,7 +711,7 @@ int idBrush::Split( const idPlane &plane, int planeNum, idBrush **front,
 	if ( mid ) {
 		if ( mid->IsTiny() ) {
 			delete mid;
-			mid = NULL;
+			mid = nullptr;
 		} else if ( mid->IsHuge() ) {
 			// if the winding is huge then the brush is unbounded
 			common->Warning( "brush %d on entity %d is unbounded"
@@ -726,7 +722,7 @@ int idBrush::Split( const idPlane &plane, int planeNum, idBrush **front,
 				bounds[1][0] - bounds[0][0], bounds[1][1] - bounds[0][1],
 				bounds[1][2] - bounds[0][2] );
 			delete mid;
-			mid = NULL;
+			mid = nullptr;
 		}
 	}
 
@@ -1033,7 +1029,7 @@ idBrushList::idBrushList
 */
 idBrushList::idBrushList() {
 	numBrushes = numBrushSides = 0;
-	head = tail = NULL;
+	head = tail = nullptr;
 }
 
 /*
@@ -1041,7 +1037,7 @@ idBrushList::idBrushList() {
 idBrushList::~idBrushList
 ============
 */
-idBrushList::~idBrushList() {}
+idBrushList::~idBrushList() = default;
 
 /*
 ============
@@ -1065,7 +1061,7 @@ idBrushList::AddToTail
 ============
 */
 void idBrushList::AddToTail( idBrush *brush ) {
-	brush->next = NULL;
+	brush->next = nullptr;
 	if ( tail ) {
 		tail->next = brush;
 	}
@@ -1087,7 +1083,7 @@ void idBrushList::AddToTail( idBrushList &list ) {
 
 	for ( brush = list.head; brush; brush = next ) {
 		next = brush->next;
-		brush->next = NULL;
+		brush->next = nullptr;
 		if ( tail ) {
 			tail->next = brush;
 		}
@@ -1098,7 +1094,7 @@ void idBrushList::AddToTail( idBrushList &list ) {
 		numBrushes++;
 		numBrushSides += brush->sides.Num();
 	}
-	list.head = list.tail = NULL;
+	list.head = list.tail = nullptr;
 	list.numBrushes = 0;
 }
 
@@ -1135,7 +1131,7 @@ void idBrushList::AddToFront( idBrushList &list ) {
 		numBrushes++;
 		numBrushSides += brush->sides.Num();
 	}
-	list.head = list.tail = NULL;
+	list.head = list.tail = nullptr;
 	list.numBrushes = 0;
 }
 
@@ -1147,7 +1143,7 @@ idBrushList::Remove
 void idBrushList::Remove( idBrush *brush ) {
 	idBrush *b, *last;
 
-	last = NULL;
+	last = nullptr;
 	for ( b = head; b; b = b->next ) {
 		if ( b == brush ) {
 			if ( last ) {
@@ -1174,7 +1170,7 @@ idBrushList::Delete
 void idBrushList::Delete( idBrush *brush ) {
 	idBrush *b, *last;
 
-	last = NULL;
+	last = nullptr;
 	for ( b = head; b; b = b->next ) {
 		if ( b == brush ) {
 			if ( last ) {
@@ -1223,7 +1219,7 @@ void idBrushList::Free() {
 		next = brush->next;
 		delete brush;
 	}
-	head = tail = NULL;
+	head = tail = nullptr;
 	numBrushes = numBrushSides = 0;
 }
 

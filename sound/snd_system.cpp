@@ -216,13 +216,13 @@ void ListSoundDecoders_f( const idCmdArgs &args ) {
 		for ( j = 0; j < SOUND_MAX_CHANNELS; j++ ) {
 			idSoundChannel *chan = &sound->channels[j];
 
-			if ( chan->decoder == NULL ) {
+			if ( chan->decoder == nullptr ) {
 				continue;
 			}
 
 			idSoundSample *sample = chan->decoder->GetSample();
 
-			if ( sample != NULL ) {
+			if ( sample != nullptr ) {
 				continue;
 			}
 
@@ -248,13 +248,13 @@ void ListSoundDecoders_f( const idCmdArgs &args ) {
 		for ( j = 0; j < SOUND_MAX_CHANNELS; j++ ) {
 			idSoundChannel *chan = &sound->channels[j];
 
-			if ( chan->decoder == NULL ) {
+			if ( chan->decoder == nullptr ) {
 				continue;
 			}
 
 			idSoundSample *sample = chan->decoder->GetSample();
 
-			if ( sample == NULL ) {
+			if ( sample == nullptr ) {
 				continue;
 			}
 
@@ -338,8 +338,8 @@ void idSoundSystemLocal::Init() {
 	muted = false;
 	shutdown = false;
 
-	currentSoundWorld = NULL;
-	soundCache = NULL;
+	currentSoundWorld = nullptr;
+	soundCache = nullptr;
 
 	CurrentSoundTime = 0;
 
@@ -356,7 +356,7 @@ void idSoundSystemLocal::Init() {
 	// make a 16 byte aligned finalMixBuffer
 	finalMixBuffer = (float *)( ( ( (intptr_t)realAccum ) + 15 ) & ~15 );
 
-	graph = NULL;
+	graph = nullptr;
 
 	if ( !s_noSound.GetBool() ) {
 		soundCache = new idSoundCache();
@@ -388,7 +388,7 @@ void idSoundSystemLocal::Shutdown() {
 
 	// destroy all the sounds
 	delete soundCache;
-	soundCache = NULL;
+	soundCache = nullptr;
 
 	idSampleDecoder::Shutdown();
 }
@@ -406,13 +406,13 @@ bool idSoundSystemLocal::InitHW() {
 	delete snd_audio_hw;
 	snd_audio_hw = idAudioHardware::Alloc();
 
-	if ( snd_audio_hw == NULL ) {
+	if ( snd_audio_hw == nullptr ) {
 		return false;
 	}
 
 	if ( !snd_audio_hw->Initialize() ) {
 		delete snd_audio_hw;
-		snd_audio_hw = NULL;
+		snd_audio_hw = nullptr;
 		return false;
 	}
 
@@ -448,13 +448,13 @@ bool idSoundSystemLocal::ShutdownHW() {
 	common->Printf( "Shutting down sound hardware\n" );
 
 	delete snd_audio_hw;
-	snd_audio_hw = NULL;
+	snd_audio_hw = nullptr;
 
 	isInitialized = false;
 
 	if ( graph ) {
 		Mem_Free( graph );
-		graph = NULL;
+		graph = nullptr;
 	}
 
 	return true;
@@ -746,13 +746,13 @@ int idSoundSystemLocal::GetSoundDecoderInfo(
 		for ( j = firstChannel; j < SOUND_MAX_CHANNELS; j++ ) {
 			idSoundChannel *chan = &sound->channels[j];
 
-			if ( chan->decoder == NULL ) {
+			if ( chan->decoder == nullptr ) {
 				continue;
 			}
 
 			idSoundSample *sample = chan->decoder->GetSample();
 
-			if ( sample == NULL ) {
+			if ( sample == nullptr ) {
 				continue;
 			}
 

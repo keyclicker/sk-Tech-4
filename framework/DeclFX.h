@@ -101,12 +101,12 @@ struct idFXSingleAction {
 //
 class idDeclFX : public idDecl {
 public:
-	virtual size_t Size() const;
-	virtual const char *DefaultDefinition() const;
-	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData();
-	virtual void Print() const;
-	virtual void List() const;
+	size_t Size() const override;
+	const char *DefaultDefinition() const override;
+	bool Parse( const char *text, const int textLength ) override;
+	void FreeData() override;
+	void Print() const override;
+	void List() const override;
 
 	idList<idFXSingleAction> events;
 	idStr                    joint;

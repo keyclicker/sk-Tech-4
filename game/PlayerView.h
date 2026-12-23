@@ -128,8 +128,8 @@ protected:
 	FullscreenFXManager *fxman;
 
 public:
-	FullscreenFX() { fxman = NULL; };
-	virtual ~FullscreenFX() {};
+	FullscreenFX() { fxman = nullptr; };
+	virtual ~FullscreenFX() = default;
 
 	virtual void Initialize() = 0;
 	virtual bool Active() = 0;
@@ -169,13 +169,13 @@ class FullscreenFX_Helltime : public FullscreenFX {
 	int DetermineLevel();
 
 public:
-	virtual void Initialize();
-	virtual bool Active();
-	virtual void HighQuality();
-	virtual void AccumPass( const renderView_t *view );
-	virtual bool HasAccum() { return true; };
+	void Initialize() override;
+	bool Active() override;
+	void HighQuality() override;
+	void AccumPass( const renderView_t *view ) override;
+	bool HasAccum() override { return true; };
 
-	virtual void Restore( idRestoreGame *savefile );
+	void Restore( idRestoreGame *savefile ) override;
 };
 
 /*
@@ -194,13 +194,13 @@ class FullscreenFX_Multiplayer : public FullscreenFX {
 	int DetermineLevel();
 
 public:
-	virtual void Initialize();
-	virtual bool Active();
-	virtual void HighQuality();
-	virtual void AccumPass( const renderView_t *view );
-	virtual bool HasAccum() { return true; };
+	void Initialize() override;
+	bool Active() override;
+	void HighQuality() override;
+	void AccumPass( const renderView_t *view ) override;
+	bool HasAccum() override { return true; };
 
-	virtual void Restore( idRestoreGame *savefile );
+	void Restore( idRestoreGame *savefile ) override;
 };
 
 /*
@@ -216,17 +216,17 @@ class FullscreenFX_Warp : public FullscreenFX {
 	void DrawWarp( WarpPolygon_t wp, float interp );
 
 public:
-	virtual void Initialize();
-	virtual bool Active();
-	virtual void HighQuality();
+	void Initialize() override;
+	bool Active() override;
+	void HighQuality() override;
 
 	void EnableGrabber( bool active ) {
 		grabberEnabled = active;
 		startWarpTime = gameLocal.slow.time;
 	};
 
-	virtual void Save( idSaveGame *savefile );
-	virtual void Restore( idRestoreGame *savefile );
+	void Save( idSaveGame *savefile ) override;
+	void Restore( idRestoreGame *savefile ) override;
 };
 
 /*
@@ -238,9 +238,9 @@ class FullscreenFX_EnviroSuit : public FullscreenFX {
 	const idMaterial *material;
 
 public:
-	virtual void Initialize();
-	virtual bool Active();
-	virtual void HighQuality();
+	void Initialize() override;
+	bool Active() override;
+	void HighQuality() override;
 };
 
 /*
@@ -252,9 +252,9 @@ class FullscreenFX_DoubleVision : public FullscreenFX {
 	const idMaterial *material;
 
 public:
-	virtual void Initialize();
-	virtual bool Active();
-	virtual void HighQuality();
+	void Initialize() override;
+	bool Active() override;
+	void HighQuality() override;
 };
 
 /*
@@ -264,9 +264,9 @@ FullscreenFX_InfluenceVision
 */
 class FullscreenFX_InfluenceVision : public FullscreenFX {
 public:
-	virtual void Initialize();
-	virtual bool Active();
-	virtual void HighQuality();
+	void Initialize() override;
+	bool Active() override;
+	void HighQuality() override;
 };
 
 /*
@@ -283,12 +283,12 @@ class FullscreenFX_Bloom : public FullscreenFX {
 	float targetIntensity;
 
 public:
-	virtual void Initialize();
-	virtual bool Active();
-	virtual void HighQuality();
+	void Initialize() override;
+	bool Active() override;
+	void HighQuality() override;
 
-	virtual void Save( idSaveGame *savefile );
-	virtual void Restore( idRestoreGame *savefile );
+	void Save( idSaveGame *savefile ) override;
+	void Restore( idRestoreGame *savefile ) override;
 };
 
 /*
@@ -412,7 +412,6 @@ public:
 #ifdef _D3XP
 	FullscreenFXManager *fxManager;
 
-public:
 	int AddWarp( idVec3 worldOrigin, float centerx, float centery,
 		float initialRadius, float durationMsec );
 	void FreeWarp( int id );

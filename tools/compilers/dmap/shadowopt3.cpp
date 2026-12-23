@@ -272,9 +272,8 @@ static void ClipTriangle_r( const shadowTri_t *tri, int startTri, int skipTri,
 			delete w;
 			w = front;
 		}
-		if ( w ) {
-			delete w;
-		}
+
+		delete w;
 
 		c_removedFragments++;
 		// any fragments will have been added recursively
@@ -381,7 +380,7 @@ static void OptimizeOutputTris() {
 	int i;
 
 	// optimize the clipped surfaces
-	optimizeGroup_t *optGroups = NULL;
+	optimizeGroup_t *optGroups = nullptr;
 	optimizeGroup_t *checkGroup;
 
 	for ( i = 0; i < numOutputTris; i++ ) {
@@ -558,9 +557,9 @@ void GenerateSilPlanes() {
 			// create a new silPlane
 			silPlanes[j].normal.Cross( v2, v1 );
 			silPlanes[j].normal.Normalize();
-			silEdges[i].nextEdge = NULL;
+			silEdges[i].nextEdge = nullptr;
 			silPlanes[j].edges = &silEdges[i];
-			silPlanes[j].fragmentedQuads = NULL;
+			silPlanes[j].fragmentedQuads = nullptr;
 			numSilPlanes++;
 		}
 	}
@@ -1234,14 +1233,14 @@ srfTriangles_t *CreateLightShadow(
 	// combine all the triangles into one list
 	mapTri_t *combined;
 
-	combined = NULL;
+	combined = nullptr;
 	for ( optimizeGroup_t *group = shadowerGroups; group;
 		group = group->nextGroup ) {
 		combined = MergeTriLists( combined, CopyTriList( group->triList ) );
 	}
 
 	if ( !combined ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// find uniqued vertexes

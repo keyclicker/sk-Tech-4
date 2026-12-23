@@ -143,7 +143,7 @@ void idCollisionModelManagerLocal::LoadProcBSP( const char *name ) {
 	}
 
 	// parse the file
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src->ReadToken( &token ) ) {
 			break;
 		}
@@ -196,14 +196,14 @@ void idCollisionModelManagerLocal::Clear() {
 	checkCount = 0;
 	maxModels = 0;
 	numModels = 0;
-	models = NULL;
+	models = nullptr;
 	memset( trmPolygons, 0, sizeof( trmPolygons ) );
-	trmBrushes[0] = NULL;
-	trmMaterial = NULL;
+	trmBrushes[0] = nullptr;
+	trmMaterial = nullptr;
 	numProcNodes = 0;
-	procNodes = NULL;
+	procNodes = nullptr;
 	getContacts = false;
-	contacts = NULL;
+	contacts = nullptr;
 	maxContacts = 0;
 	numContacts = 0;
 }
@@ -220,7 +220,7 @@ void idCollisionModelManagerLocal::RemovePolygonReferences_r(
 	while ( node ) {
 		for ( pref = node->polygons; pref; pref = pref->next ) {
 			if ( pref->p == p ) {
-				pref->p = NULL;
+				pref->p = nullptr;
 				// cannot return here because we can have links down the tree
 				// due to polygon merging
 				// return;
@@ -253,7 +253,7 @@ void idCollisionModelManagerLocal::RemoveBrushReferences_r(
 	while ( node ) {
 		for ( bref = node->brushes; bref; bref = bref->next ) {
 			if ( bref->b == b ) {
-				bref->b = NULL;
+				bref->b = nullptr;
 				return;
 			}
 		}
@@ -398,9 +398,9 @@ void idCollisionModelManagerLocal::FreeTree_r(
 	// recurse down the tree
 	if ( node->planeType != -1 ) {
 		FreeTree_r( model, headNode, node->children[0] );
-		node->children[0] = NULL;
+		node->children[0] = nullptr;
 		FreeTree_r( model, headNode, node->children[1] );
-		node->children[1] = NULL;
+		node->children[1] = nullptr;
 	}
 	FreeNode( node );
 }
@@ -496,8 +496,8 @@ void idCollisionModelManagerLocal::FreeTrmModelStructure() {
 	}
 	FreeBrush( models[MAX_SUBMODELS], trmBrushes[0]->b );
 
-	models[MAX_SUBMODELS]->node->polygons = NULL;
-	models[MAX_SUBMODELS]->node->brushes = NULL;
+	models[MAX_SUBMODELS]->node->polygons = nullptr;
+	models[MAX_SUBMODELS]->node->brushes = nullptr;
 	FreeModel( models[MAX_SUBMODELS] );
 }
 
@@ -525,7 +525,7 @@ void idCollisionModelManagerLocal::CalculateEdgeNormals(
 	int              i, edgeNum;
 	idVec3           dir;
 
-	while ( 1 ) {
+	while ( true ) {
 		for ( pref = node->polygons; pref; pref = pref->next ) {
 			p = pref->p;
 			// if we checked this polygon already
@@ -599,16 +599,16 @@ cm_model_t *idCollisionModelManagerLocal::AllocModel() {
 	model->isConvex = false;
 	model->maxVertices = 0;
 	model->numVertices = 0;
-	model->vertices = NULL;
+	model->vertices = nullptr;
 	model->maxEdges = 0;
 	model->numEdges = 0;
-	model->edges = NULL;
-	model->node = NULL;
-	model->nodeBlocks = NULL;
-	model->polygonRefBlocks = NULL;
-	model->brushRefBlocks = NULL;
-	model->polygonBlock = NULL;
-	model->brushBlock = NULL;
+	model->edges = nullptr;
+	model->node = nullptr;
+	model->nodeBlocks = nullptr;
+	model->polygonRefBlocks = nullptr;
+	model->brushRefBlocks = nullptr;
+	model->polygonBlock = nullptr;
+	model->brushBlock = nullptr;
 	model->numPolygons = model->polygonMemory = model->numBrushes =
 		model->brushMemory = model->numNodes = model->numBrushRefs =
 			model->numPolygonRefs = model->numInternalEdges =
@@ -641,12 +641,12 @@ cm_node_t *idCollisionModelManagerLocal::AllocNode(
 			node->parent = node + 1;
 			node = node->parent;
 		}
-		node->parent = NULL;
+		node->parent = nullptr;
 	}
 
 	node = model->nodeBlocks->nextNode;
 	model->nodeBlocks->nextNode = node->parent;
-	node->parent = NULL;
+	node->parent = nullptr;
 
 	return node;
 }
@@ -675,7 +675,7 @@ cm_polygonRef_t *idCollisionModelManagerLocal::AllocPolygonReference(
 			pref->next = pref + 1;
 			pref = pref->next;
 		}
-		pref->next = NULL;
+		pref->next = nullptr;
 	}
 
 	pref = model->polygonRefBlocks->nextRef;
@@ -708,7 +708,7 @@ cm_brushRef_t *idCollisionModelManagerLocal::AllocBrushReference(
 			bref->next = bref + 1;
 			bref = bref->next;
 		}
-		bref->next = NULL;
+		bref->next = nullptr;
 	}
 
 	bref = model->brushRefBlocks->nextRef;
@@ -880,13 +880,13 @@ cmHandle_t idCollisionModelManagerLocal::SetupTrmModel(
 
 	assert( models );
 
-	if ( material == NULL ) {
+	if ( material == nullptr ) {
 		material = trmMaterial;
 	}
 
 	model = models[MAX_SUBMODELS];
-	model->node->brushes = NULL;
-	model->node->polygons = NULL;
+	model->node->brushes = nullptr;
+	model->node->polygons = nullptr;
 	// if not a valid trace model
 	if ( trm.type == TRM_INVALID || !trm.numPolys ) {
 		return TRACE_MODEL_HANDLE;
@@ -1023,7 +1023,7 @@ int idCollisionModelManagerLocal::ChoppedAwayByProcBSP(
 	idVec3         origin;
 
 	// if the .proc file has no BSP tree
-	if ( procNodes == NULL ) {
+	if ( procNodes == nullptr ) {
 		return false;
 	}
 	// don't chop if the polygon is not solid
@@ -1201,7 +1201,7 @@ void idCollisionModelManagerLocal::R_ChopWindingListWithTreeBrushes(
 	cm_brushRef_t *bref;
 	cm_brush_t    *b;
 
-	while ( 1 ) {
+	while ( true ) {
 		for ( bref = node->brushes; bref; bref = bref->next ) {
 			b = bref->b;
 			// if we checked this brush already
@@ -1294,7 +1294,7 @@ idFixedWinding *idCollisionModelManagerLocal::WindingOutsideBrushes(
 	R_ChopWindingListWithTreeBrushes( cm_windingList, headNode );
 	//
 	if ( !cm_windingList->numWindings ) {
-		return NULL;
+		return nullptr;
 	}
 	if ( cm_windingList->numWindings == 1 ) {
 		return &cm_windingList->w[0];
@@ -1316,7 +1316,7 @@ idFixedWinding *idCollisionModelManagerLocal::WindingOutsideBrushes(
 	if ( windingLeft >= 0 ) {
 		return &cm_windingList->w[windingLeft];
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -1340,9 +1340,9 @@ void idCollisionModelManagerLocal::ReplacePolygons( cm_model_t *model,
 	cm_polygon_t    *p;
 	bool             linked;
 
-	while ( 1 ) {
+	while ( true ) {
 		linked = false;
-		lastpref = NULL;
+		lastpref = nullptr;
 		for ( pref = node->polygons; pref; pref = nextpref ) {
 			nextpref = pref->next;
 			//
@@ -1405,22 +1405,22 @@ cm_polygon_t *idCollisionModelManagerLocal::TryMergePolygons(
 	bool          keep1, keep2;
 
 	if ( p1->material != p2->material ) {
-		return NULL;
+		return nullptr;
 	}
 	if ( idMath::Fabs( p1->plane.Dist() - p2->plane.Dist() )
 		> NORMAL_EPSILON ) {
-		return NULL;
+		return nullptr;
 	}
 	for ( i = 0; i < 3; i++ ) {
 		if ( idMath::Fabs( p1->plane.Normal()[i] - p2->plane.Normal()[i] )
 			> NORMAL_EPSILON ) {
-			return NULL;
+			return nullptr;
 		}
 		if ( p1->bounds[0][i] > p2->bounds[1][i] ) {
-			return NULL;
+			return nullptr;
 		}
 		if ( p1->bounds[1][i] < p2->bounds[0][i] ) {
-			return NULL;
+			return nullptr;
 		}
 	}
 	// this allows for merging polygons with multiple shared edges
@@ -1457,7 +1457,7 @@ cm_polygon_t *idCollisionModelManagerLocal::TryMergePolygons(
 	}
 	if ( p1BeforeShare < 0 || p1AfterShare < 0 || p2BeforeShare < 0
 		|| p2AfterShare < 0 ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// check if the new polygon would still be convex
@@ -1476,7 +1476,7 @@ cm_polygon_t *idCollisionModelManagerLocal::TryMergePolygons(
 	dot = delta * normal;
 	if ( dot < -CONTINUOUS_EPSILON )
 		// not a convex polygon
-		return NULL;
+		return nullptr;
 	keep1 = (bool)( dot > CONTINUOUS_EPSILON );
 
 	edgeNum = p2->edges[p2BeforeShare];
@@ -1494,7 +1494,7 @@ cm_polygon_t *idCollisionModelManagerLocal::TryMergePolygons(
 	dot = delta * normal;
 	if ( dot < -CONTINUOUS_EPSILON )
 		// not a convex polygon
-		return NULL;
+		return nullptr;
 	keep2 = (bool)( dot > CONTINUOUS_EPSILON );
 
 	newEdgeNum1 = newEdgeNum2 = 0;
@@ -1600,7 +1600,7 @@ bool idCollisionModelManagerLocal::MergePolygonWithTreePolygons(
 	cm_polygonRef_t *pref;
 	cm_polygon_t    *p, *newp;
 
-	while ( 1 ) {
+	while ( true ) {
 		for ( pref = node->polygons; pref; pref = pref->next ) {
 			p = pref->p;
 			//
@@ -1662,7 +1662,7 @@ void idCollisionModelManagerLocal::MergeTreePolygons(
 	cm_polygon_t    *p;
 	bool             merge;
 
-	while ( 1 ) {
+	while ( true ) {
 		do {
 			merge = false;
 			for ( pref = node->polygons; pref; pref = pref->next ) {
@@ -1860,7 +1860,7 @@ void idCollisionModelManagerLocal::FindInternalPolygonEdges(
 		return;
 	}
 
-	while ( 1 ) {
+	while ( true ) {
 		for ( pref = node->polygons; pref; pref = pref->next ) {
 			p = pref->p;
 			//
@@ -1927,7 +1927,7 @@ void idCollisionModelManagerLocal::FindInternalEdges(
 	cm_polygonRef_t *pref;
 	cm_polygon_t    *p;
 
-	while ( 1 ) {
+	while ( true ) {
 		for ( pref = node->polygons; pref; pref = pref->next ) {
 			p = pref->p;
 			// if we checked this polygon already
@@ -2070,7 +2070,7 @@ CM_R_InsideAllChildren
 ================
 */
 static int CM_R_InsideAllChildren( cm_node_t *node, const idBounds &bounds ) {
-	assert( node != NULL );
+	assert( node != nullptr );
 	if ( node->planeType != -1 ) {
 		if ( bounds[0][node->planeType] >= node->planeDist ) {
 			return false;
@@ -2095,7 +2095,7 @@ idCollisionModelManagerLocal::R_FilterPolygonIntoTree
 */
 void idCollisionModelManagerLocal::R_FilterPolygonIntoTree( cm_model_t *model,
 	cm_node_t *node, cm_polygonRef_t *pref, cm_polygon_t *p ) {
-	assert( node != NULL );
+	assert( node != nullptr );
 	while ( node->planeType != -1 ) {
 		if ( CM_R_InsideAllChildren( node, p->bounds ) ) {
 			break;
@@ -2105,7 +2105,7 @@ void idCollisionModelManagerLocal::R_FilterPolygonIntoTree( cm_model_t *model,
 		} else if ( p->bounds[1][node->planeType] <= node->planeDist ) {
 			node = node->children[1];
 		} else {
-			R_FilterPolygonIntoTree( model, node->children[1], NULL, p );
+			R_FilterPolygonIntoTree( model, node->children[1], nullptr, p );
 			node = node->children[0];
 		}
 	}
@@ -2124,7 +2124,7 @@ idCollisionModelManagerLocal::R_FilterBrushIntoTree
 */
 void idCollisionModelManagerLocal::R_FilterBrushIntoTree(
 	cm_model_t *model, cm_node_t *node, cm_brushRef_t *pref, cm_brush_t *b ) {
-	assert( node != NULL );
+	assert( node != nullptr );
 	while ( node->planeType != -1 ) {
 		if ( CM_R_InsideAllChildren( node, b->bounds ) ) {
 			break;
@@ -2134,7 +2134,7 @@ void idCollisionModelManagerLocal::R_FilterBrushIntoTree(
 		} else if ( b->bounds[1][node->planeType] <= node->planeDist ) {
 			node = node->children[1];
 		} else {
-			R_FilterBrushIntoTree( model, node->children[1], NULL, b );
+			R_FilterBrushIntoTree( model, node->children[1], nullptr, b );
 			node = node->children[0];
 		}
 	}
@@ -2192,7 +2192,7 @@ cm_node_t *idCollisionModelManagerLocal::R_CreateAxialBSPTree(
 	node->children[1] = backNode;
 	// filter polygons and brushes down the tree if necesary
 	for ( n = node; n; n = n->parent ) {
-		prevpref = NULL;
+		prevpref = nullptr;
 		for ( pref = n->polygons; pref; pref = nextpref ) {
 			nextpref = pref->next;
 			// if polygon is not inside all children
@@ -2208,7 +2208,7 @@ cm_node_t *idCollisionModelManagerLocal::R_CreateAxialBSPTree(
 				prevpref = pref;
 			}
 		}
-		prevbref = NULL;
+		prevbref = nullptr;
 		for ( bref = n->brushes; bref; bref = nextbref ) {
 			nextbref = bref->next;
 			// if brush is not inside all children
@@ -2333,15 +2333,15 @@ idCollisionModelManagerLocal::ShutdownHash
 */
 void idCollisionModelManagerLocal::ShutdownHash() {
 	delete cm_vertexHash;
-	cm_vertexHash = NULL;
+	cm_vertexHash = nullptr;
 	delete cm_edgeHash;
-	cm_edgeHash = NULL;
+	cm_edgeHash = nullptr;
 	delete cm_tmpList;
-	cm_tmpList = NULL;
+	cm_tmpList = nullptr;
 	delete cm_outList;
-	cm_outList = NULL;
+	cm_outList = nullptr;
 	delete cm_windingList;
-	cm_windingList = NULL;
+	cm_windingList = nullptr;
 }
 
 /*
@@ -2606,7 +2606,7 @@ void idCollisionModelManagerLocal::CreatePolygon( cm_model_t *model,
 		edgeNum = polyEdges[i];
 		p->edges[i] = edgeNum;
 	}
-	R_FilterPolygonIntoTree( model, model->node, NULL, p );
+	R_FilterPolygonIntoTree( model, model->node, nullptr, p );
 }
 
 /*
@@ -2851,7 +2851,7 @@ void idCollisionModelManagerLocal::ConvertBrush(
 	cm_brush_t       *brush;
 	idPlane          *planes;
 	idFixedWinding    w;
-	const idMaterial *material = NULL;
+	const idMaterial *material = nullptr;
 
 	contents = 0;
 	bounds.Clear();
@@ -2924,7 +2924,7 @@ static void CM_R_GetNodeBounds( idBounds *bounds, cm_node_t *node ) {
 	cm_polygonRef_t *pref;
 	cm_brushRef_t   *bref;
 
-	while ( 1 ) {
+	while ( true ) {
 		for ( pref = node->polygons; pref; pref = pref->next ) {
 			bounds->AddPoint( pref->p->bounds[0] );
 			bounds->AddPoint( pref->p->bounds[1] );
@@ -2965,7 +2965,7 @@ int CM_GetNodeContents( cm_node_t *node ) {
 	cm_brushRef_t   *bref;
 
 	contents = 0;
-	while ( 1 ) {
+	while ( true ) {
 		for ( pref = node->polygons; pref; pref = pref->next ) {
 			contents |= pref->p->contents;
 		}
@@ -2992,7 +2992,7 @@ void idCollisionModelManagerLocal::RemapEdges(
 	cm_polygon_t    *p;
 	int              i;
 
-	while ( 1 ) {
+	while ( true ) {
 		for ( pref = node->polygons; pref; pref = pref->next ) {
 			p = pref->p;
 			// if we checked this polygon already
@@ -3148,11 +3148,11 @@ cm_model_t *idCollisionModelManagerLocal::LoadRenderModel(
 	idStr( fileName ).ExtractFileExtension( extension );
 	if ( ( extension.Icmp( "ase" ) != 0 ) && ( extension.Icmp( "lwo" ) != 0 )
 		&& ( extension.Icmp( "ma" ) != 0 ) ) {
-		return NULL;
+		return nullptr;
 	}
 
 	if ( !renderModelManager->CheckModel( fileName ) ) {
-		return NULL;
+		return nullptr;
 	}
 
 	renderModel = renderModelManager->FindModel( fileName );
@@ -3168,7 +3168,7 @@ cm_model_t *idCollisionModelManagerLocal::LoadRenderModel(
 	model->maxEdges = 0;
 	model->numEdges = 0;
 
-	bounds = renderModel->Bounds( NULL );
+	bounds = renderModel->Bounds( nullptr );
 
 	collisionSurface = false;
 	for ( i = 0; i < renderModel->NumSurfaces(); i++ ) {
@@ -3261,7 +3261,7 @@ cm_model_t *idCollisionModelManagerLocal::CollisionModelForMapEntity(
 
 	// if the entity has no primitives
 	if ( mapEnt->GetNumPrimitives() < 1 ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// get a name for the collision model
@@ -3507,7 +3507,7 @@ void idCollisionModelManagerLocal::BuildModels( const idMapFile *mapFile ) {
 
 		// free the proc bsp which is only used for data optimization
 		Mem_Free( procNodes );
-		procNodes = NULL;
+		procNodes = nullptr;
 
 		// write the collision models to a file
 		WriteCollisionModelsToFile(
@@ -3532,7 +3532,7 @@ idCollisionModelManagerLocal::LoadMap
 ================
 */
 void idCollisionModelManagerLocal::LoadMap( const idMapFile *mapFile ) {
-	if ( mapFile == NULL ) {
+	if ( mapFile == nullptr ) {
 		common->Error( "idCollisionModelManagerLocal::LoadMap: NULL mapFile" );
 	}
 
@@ -3733,7 +3733,7 @@ cmHandle_t idCollisionModelManagerLocal::LoadModel(
 
 	// try to load a .ASE or .LWO model and convert it to a collision model
 	models[numModels] = LoadRenderModel( modelName );
-	if ( models[numModels] != NULL ) {
+	if ( models[numModels] != nullptr ) {
 		numModels++;
 		return ( numModels - 1 );
 	}
@@ -3752,7 +3752,7 @@ bool idCollisionModelManagerLocal::TrmFromModel_r(
 	cm_polygon_t    *p;
 	int              i;
 
-	while ( 1 ) {
+	while ( true ) {
 		for ( pref = node->polygons; pref; pref = pref->next ) {
 			p = pref->p;
 

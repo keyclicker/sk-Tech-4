@@ -60,9 +60,9 @@ idBrushBSPPortal::idBrushBSPPortal
 */
 idBrushBSPPortal::idBrushBSPPortal() {
 	planeNum = -1;
-	winding = NULL;
-	nodes[0] = nodes[1] = NULL;
-	next[0] = next[1] = NULL;
+	winding = nullptr;
+	nodes[0] = nodes[1] = nullptr;
+	next[0] = next[1] = nullptr;
 	faceNum = 0;
 	flags = 0;
 }
@@ -73,9 +73,7 @@ idBrushBSPPortal::~idBrushBSPPortal
 ============
 */
 idBrushBSPPortal::~idBrushBSPPortal() {
-	if ( winding ) {
-		delete winding;
-	}
+	delete winding;
 }
 
 /*
@@ -110,7 +108,7 @@ void idBrushBSPPortal::RemoveFromNode( idBrushBSPNode *l ) {
 
 	// remove reference to the current portal
 	pp = &l->portals;
-	while ( 1 ) {
+	while ( true ) {
 		t = *pp;
 		if ( !t ) {
 			common->Error(
@@ -133,10 +131,10 @@ void idBrushBSPPortal::RemoveFromNode( idBrushBSPNode *l ) {
 
 	if ( nodes[0] == l ) {
 		*pp = next[0];
-		nodes[0] = NULL;
+		nodes[0] = nullptr;
 	} else if ( nodes[1] == l ) {
 		*pp = next[1];
-		nodes[1] = NULL;
+		nodes[1] = nullptr;
 	} else {
 		common->Error( "idBrushBSPPortal::RemoveFromNode: mislinked portal" );
 	}
@@ -175,7 +173,7 @@ int idBrushBSPPortal::Split( const idPlane &splitPlane,
 	idBrushBSPPortal **front, idBrushBSPPortal **back ) {
 	idWinding *frontWinding, *backWinding;
 
-	( *front ) = ( *back ) = NULL;
+	( *front ) = ( *back ) = nullptr;
 	winding->Split( splitPlane, 0.1f, &frontWinding, &backWinding );
 	if ( frontWinding ) {
 		( *front ) = new idBrushBSPPortal();
@@ -216,9 +214,9 @@ idBrushBSPNode::idBrushBSPNode() {
 	brushList.Clear();
 	contents = 0;
 	flags = 0;
-	volume = NULL;
-	portals = NULL;
-	children[0] = children[1] = NULL;
+	volume = nullptr;
+	portals = nullptr;
+	children[0] = children[1] = nullptr;
 	areaNum = 0;
 	occupied = 0;
 }
@@ -235,9 +233,8 @@ idBrushBSPNode::~idBrushBSPNode() {
 	brushList.Free();
 
 	// delete volume brush
-	if ( volume ) {
-		delete volume;
-	}
+
+	delete volume;
 
 	// delete portals
 	for ( p = portals; p; p = portals ) {
@@ -493,10 +490,10 @@ idBrushBSP::idBrushBSP
 ============
 */
 idBrushBSP::idBrushBSP() {
-	root = outside = NULL;
+	root = outside = nullptr;
 	numSplits = numPrunedSplits = 0;
 	brushMapContents = 0;
-	brushMap = NULL;
+	brushMap = nullptr;
 }
 
 /*
@@ -508,9 +505,7 @@ idBrushBSP::~idBrushBSP() {
 	RemoveMultipleLeafNodeReferences_r( root );
 	Free_r( root );
 
-	if ( outside ) {
-		delete outside;
-	}
+	delete outside;
 }
 
 /*
@@ -525,14 +520,14 @@ void idBrushBSP::RemoveMultipleLeafNodeReferences_r( idBrushBSPNode *node ) {
 
 	if ( node->children[0] ) {
 		if ( node->children[0]->parent != node ) {
-			node->children[0] = NULL;
+			node->children[0] = nullptr;
 		} else {
 			RemoveMultipleLeafNodeReferences_r( node->children[0] );
 		}
 	}
 	if ( node->children[1] ) {
 		if ( node->children[1]->parent != node ) {
-			node->children[1] = NULL;
+			node->children[1] = nullptr;
 		} else {
 			RemoveMultipleLeafNodeReferences_r( node->children[1] );
 		}
@@ -695,7 +690,7 @@ int idBrushBSP::FindSplitter( idBrushBSPNode *node, const idPlaneSet &planeList,
 			testedPlanes[planeNum] = testedPlanes[planeNum ^ 1] = true;
 
 			if ( node->volume->Split(
-					 planeList[planeNum], planeNum, NULL, NULL )
+					 planeList[planeNum], planeNum, nullptr, nullptr )
 				!= PLANESIDE_CROSS ) {
 				continue;
 			}
@@ -801,9 +796,9 @@ idBrushBSPNode *idBrushBSP::BuildBrushBSP_r( idBrushBSPNode *node,
 		// free node memory
 		node->brushList.Free();
 		delete node->volume;
-		node->volume = NULL;
+		node->volume = nullptr;
 
-		node->children[0] = node->children[1] = NULL;
+		node->children[0] = node->children[1] = nullptr;
 		return node;
 	}
 
@@ -830,7 +825,7 @@ idBrushBSPNode *idBrushBSP::BuildBrushBSP_r( idBrushBSPNode *node,
 	// free node memory
 	node->brushList.Free();
 	delete node->volume;
-	node->volume = NULL;
+	node->volume = nullptr;
 
 	// process children
 	node->children[0] = BuildBrushBSP_r(
@@ -845,7 +840,7 @@ idBrushBSPNode *idBrushBSP::BuildBrushBSP_r( idBrushBSPNode *node,
 			node->children[0]->contents | node->children[1]->contents;
 		delete node->children[0];
 		delete node->children[1];
-		node->children[0] = node->children[1] = NULL;
+		node->children[0] = node->children[1] = nullptr;
 		numSplits--;
 		numGridCellSplits--;
 	}
@@ -897,8 +892,8 @@ void idBrushBSP::BuildGrid_r(
 
 	if ( !node->brushList.Num() ) {
 		delete node->volume;
-		node->volume = NULL;
-		node->children[0] = node->children[1] = NULL;
+		node->volume = nullptr;
+		node->children[0] = node->children[1] = nullptr;
 		return;
 	}
 
@@ -948,7 +943,7 @@ void idBrushBSP::BuildGrid_r(
 	// free node memory
 	node->brushList.Free();
 	delete node->volume;
-	node->volume = NULL;
+	node->volume = nullptr;
 
 	// process children
 	BuildGrid_r( gridCells, node->children[0] );
@@ -978,7 +973,7 @@ void idBrushBSP::Build( idBrushList brushList, int skipContents,
 	root->brushList = brushList;
 	root->volume = new idBrush();
 	root->volume->FromBounds( treeBounds );
-	root->parent = NULL;
+	root->parent = nullptr;
 
 	BuildGrid_r( gridCells, root );
 
@@ -993,9 +988,7 @@ void idBrushBSP::Build( idBrushList brushList, int skipContents,
 
 	common->Printf( "\r%6d splits\n", numSplits );
 
-	if ( brushMap ) {
-		delete brushMap;
-	}
+	delete brushMap;
 }
 
 /*
@@ -1049,8 +1042,8 @@ void idBrushBSP::PruneTree_r( idBrushBSPNode *node, int contents ) {
 
 		delete node->children[0];
 		delete node->children[1];
-		node->children[0] = NULL;
-		node->children[1] = NULL;
+		node->children[0] = nullptr;
+		node->children[1] = nullptr;
 
 		numPrunedSplits++;
 	}
@@ -1181,13 +1174,13 @@ void idBrushBSP::SplitNodePortals( idBrushBSPNode *node ) {
 
 		if ( frontWinding && frontWinding->IsTiny() ) {
 			delete frontWinding;
-			frontWinding = NULL;
+			frontWinding = nullptr;
 			// tinyportals++;
 		}
 
 		if ( backWinding && backWinding->IsTiny() ) {
 			delete backWinding;
-			backWinding = NULL;
+			backWinding = nullptr;
 			// tinyportals++;
 		}
 
@@ -1231,7 +1224,7 @@ void idBrushBSP::SplitNodePortals( idBrushBSPNode *node ) {
 		}
 	}
 
-	node->portals = NULL;
+	node->portals = nullptr;
 }
 
 /*
@@ -1293,10 +1286,10 @@ void idBrushBSP::MakeOutsidePortals() {
 	}
 
 	outside = new idBrushBSPNode();
-	outside->parent = NULL;
-	outside->children[0] = outside->children[1] = NULL;
+	outside->parent = nullptr;
+	outside->children[0] = outside->children[1] = nullptr;
 	outside->brushList.Clear();
-	outside->portals = NULL;
+	outside->portals = nullptr;
 	outside->contents = 0;
 
 	for ( i = 0; i < 3; i++ ) {
@@ -1352,8 +1345,8 @@ void idBrushBSP::LeakFile( const idStr &fileName ) {
 	int               count, next, s;
 	idVec3            mid;
 	idFile           *lineFile;
-	idBrushBSPNode   *node, *nextNode = NULL;
-	idBrushBSPPortal *p, *nextPortal = NULL;
+	idBrushBSPNode   *node, *nextNode = nullptr;
+	idBrushBSPPortal *p, *nextPortal = nullptr;
 	idStr             qpath, name;
 
 	if ( !outside->occupied ) {

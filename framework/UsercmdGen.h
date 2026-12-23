@@ -108,7 +108,6 @@ public:
 	byte        flags;          // additional flags
 	int         sequence;       // just for debugging
 
-public:
 	void ByteSwap(); // on big endian systems, byte swap the shorts and ints
 	bool operator==( const usercmd_t &rhs ) const;
 };
@@ -122,7 +121,7 @@ const int MAX_BUFFERED_USERCMD = 64;
 
 class idUsercmdGen {
 public:
-	virtual ~idUsercmdGen() {}
+	virtual ~idUsercmdGen() = default;
 
 	// Sets up all the cvars and console commands.
 	virtual void Init() = 0;

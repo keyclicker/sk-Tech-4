@@ -58,14 +58,14 @@ public:
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Killed( idEntity *inflictor, idEntity *attacker, int damage,
-		const idVec3 &dir, int location );
+	void Killed( idEntity *inflictor, idEntity *attacker, int damage,
+		const idVec3 &dir, int location ) override;
 
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
-	virtual void Hide();
-	virtual void Show();
+	void Hide() override;
+	void Show() override;
 
 	void SetPortalState( bool open );
 
@@ -134,7 +134,7 @@ protected:
 
 	virtual void DoneMoving();
 	virtual void DoneRotating();
-	virtual void BeginMove( idThread *thread = NULL );
+	virtual void BeginMove( idThread *thread = nullptr );
 	virtual void BeginRotation( idThread *thread, bool stopwhendone );
 	moveState_t move;
 
@@ -229,13 +229,13 @@ public:
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual bool HandleSingleGuiCommand( idEntity *entityGui, idLexer *src );
+	bool HandleSingleGuiCommand( idEntity *entityGui, idLexer *src ) override;
 	void Event_GotoFloor( int floor );
 	floorInfo_s *GetFloorInfo( int floor );
 
 protected:
-	virtual void DoneMoving();
-	virtual void BeginMove( idThread *thread = NULL );
+	void DoneMoving() override;
+	void BeginMove( idThread *thread = nullptr ) override;
 	void SpawnTrigger( const idVec3 &pos );
 	void GetLocalTriggerPosition();
 	void Event_Touch( idEntity *other, trace_t *trace );
@@ -258,7 +258,7 @@ private:
 	int                 lastTouchTime;
 
 	class idDoor *GetDoor( const char *name );
-	void Think();
+	void Think() override;
 	void OpenInnerDoor();
 	void OpenFloorDoor( int floor );
 	void CloseAllDoors();
@@ -294,15 +294,15 @@ public:
 	CLASS_PROTOTYPE( idMover_Binary );
 
 	idMover_Binary();
-	~idMover_Binary();
+	~idMover_Binary() override;
 
 	void Spawn();
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void PreBind();
-	virtual void PostBind();
+	void PreBind() override;
+	void PostBind() override;
 
 	void Enable( bool b );
 	void InitSpeed( idVec3 &mpos1, idVec3 &mpos2, float mspeed,
@@ -321,8 +321,8 @@ public:
 	bool IsBlocked();
 	idEntity *GetActivator() const;
 
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 	void SetPortalState( bool open );
 
@@ -386,18 +386,18 @@ public:
 	CLASS_PROTOTYPE( idDoor );
 
 	idDoor();
-	~idDoor();
+	~idDoor() override;
 
 	void Spawn();
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Think();
-	virtual void PreBind();
-	virtual void PostBind();
-	virtual void Hide();
-	virtual void Show();
+	void Think() override;
+	void PreBind() override;
+	void PostBind() override;
+	void Hide() override;
+	void Show() override;
 
 	bool IsOpen();
 	bool IsNoTouch();
@@ -456,16 +456,16 @@ public:
 	CLASS_PROTOTYPE( idPlat );
 
 	idPlat();
-	~idPlat();
+	~idPlat() override;
 
 	void Spawn();
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Think();
-	virtual void PreBind();
-	virtual void PostBind();
+	void Think() override;
+	void PreBind() override;
+	void PostBind() override;
 
 private:
 	idClipModel *trigger;
@@ -499,10 +499,10 @@ public:
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Think();
+	void Think() override;
 
-	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 protected:
 	idPhysics_Parametric physicsObj;

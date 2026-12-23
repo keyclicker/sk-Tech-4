@@ -63,11 +63,11 @@ enum msgBoxType_t {
 	MSG_WAIT
 };
 
-typedef const char *( *HandleGuiCommand_t )( const char * );
+using HandleGuiCommand_t = const char *(*)( const char * );
 
 class idSession {
 public:
-	virtual ~idSession() {}
+	virtual ~idSession() = default;
 
 	// Called in an orderly fashion at system startup,
 	// so commands, cvars, files, etc are all available.
@@ -122,8 +122,8 @@ public:
 	// network tells wether one should still run the network loop in a wait
 	// dialog
 	virtual const char *MessageBox( msgBoxType_t type, const char *message,
-		const char *title = NULL, bool wait = false,
-		const char *fire_yes = NULL, const char *fire_no = NULL,
+		const char *title = nullptr, bool wait = false,
+		const char *fire_yes = nullptr, const char *fire_no = nullptr,
 		bool network = false ) = 0;
 	virtual void StopBox() = 0;
 	// monitor this download in a progress box to either abort or completion

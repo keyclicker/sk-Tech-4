@@ -63,7 +63,6 @@ public:
 	int             numPlanes;
 	idPlane         planes[8];
 
-public:
 	idLedge();
 	idLedge( const idVec3 &v1, const idVec3 &v2, const idVec3 &gravityDir,
 		idBrushBSPNode *n );
@@ -94,7 +93,7 @@ private:
 	idList<idLedge>      ledgeList;
 	idBrushMap          *ledgeMap;
 
-private: // map loading
+	// map loading
 	void ParseProcNodes( idLexer *src );
 	bool LoadProcBSP( const char *name, ID_TIME_T minFileTime );
 	void DeleteProcBSP();
@@ -116,14 +115,14 @@ private: // map loading
 		const idMapFile *mapFile, idStrList &entityClassNames ) const;
 	void ChangeMultipleBoundingBoxContents_r( idBrushBSPNode *node, int mask );
 
-private: // gravitational subdivision
+	// gravitational subdivision
 	void SetPortalFlags_r( idBrushBSPNode *node );
 	bool PortalIsGap( idBrushBSPPortal *portal, int side );
 	void GravSubdivLeafNode( idBrushBSPNode *node );
 	void GravSubdiv_r( idBrushBSPNode *node );
 	void GravitationalSubdivision( idBrushBSP &bsp );
 
-private: // ledge subdivision
+	// ledge subdivision
 	void LedgeSubdivFlood_r( idBrushBSPNode *node, const idLedge *ledge );
 	void LedgeSubdivLeafNodes_r( idBrushBSPNode *node, const idLedge *ledge );
 	void LedgeSubdiv( idBrushBSPNode *root );
@@ -136,14 +135,14 @@ private: // ledge subdivision
 	void LedgeSubdivision( idBrushBSP &bsp );
 	void WriteLedgeMap( const idStr &fileName, const idStr &ext );
 
-private: // merging
+	// merging
 	bool AllGapsLeadToOtherNode(
 		idBrushBSPNode *nodeWithGaps, idBrushBSPNode *otherNode );
 	bool MergeWithAdjacentLeafNodes( idBrushBSP &bsp, idBrushBSPNode *node );
 	void MergeLeafNodes_r( idBrushBSP &bsp, idBrushBSPNode *node );
 	void MergeLeafNodes( idBrushBSP &bsp );
 
-private: // storing file
+	// storing file
 	void SetupHash();
 	void ShutdownHash();
 	void ClearHash( const idBounds &bounds );

@@ -47,11 +47,11 @@ public:
 	CLASS_PROTOTYPE( idCursor3D );
 
 	idCursor3D();
-	~idCursor3D();
+	~idCursor3D() override;
 
 	void Spawn();
-	void Present();
-	void Think();
+	void Present() override;
+	void Think() override;
 
 	idForce_Drag drag;
 	idVec3       draggedPosition;
@@ -113,7 +113,7 @@ public:
 	void ClearSelectedEntities();
 	void DisplayEntities();
 	bool EntityIsSelectable(
-		idEntity *ent, idVec4 *color = NULL, idStr *text = NULL );
+		idEntity *ent, idVec4 *color = nullptr, idStr *text = nullptr );
 
 private:
 	int                        nextSelectTime;

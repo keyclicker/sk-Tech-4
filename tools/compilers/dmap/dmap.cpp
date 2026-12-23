@@ -173,10 +173,10 @@ ResetDmapGlobals
 */
 void ResetDmapGlobals() {
 	dmapGlobals.mapFileBase[0] = '\0';
-	dmapGlobals.dmapFile = NULL;
+	dmapGlobals.dmapFile = nullptr;
 	dmapGlobals.mapPlanes.Clear();
 	dmapGlobals.num_entities = 0;
-	dmapGlobals.uEntities = NULL;
+	dmapGlobals.uEntities = nullptr;
 	dmapGlobals.entityNum = 0;
 	dmapGlobals.mapLights.Clear();
 	dmapGlobals.verbose = false;

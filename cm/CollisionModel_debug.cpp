@@ -68,7 +68,7 @@ const char *cm_contentsNameByIndex[] = {
 	"aas_solid",          // 12
 	"aas_obstacle",       // 13
 	"flashlight_trigger", // 14
-	NULL,
+	nullptr,
 };
 
 int cm_contentsFlagByIndex[] = {
@@ -123,7 +123,7 @@ int idCollisionModelManagerLocal::ContentsFromString(
 		if ( token == "," ) {
 			continue;
 		}
-		for ( i = 1; cm_contentsNameByIndex[i] != NULL; i++ ) {
+		for ( i = 1; cm_contentsNameByIndex[i] != nullptr; i++ ) {
 			if ( token.Icmp( cm_contentsNameByIndex[i] ) == 0 ) {
 				contents |= cm_contentsFlagByIndex[i];
 				break;
@@ -284,7 +284,7 @@ void idCollisionModelManagerLocal::DrawNodePolygons( cm_model_t *model,
 	cm_polygon_t    *p;
 	cm_polygonRef_t *pref;
 
-	while ( 1 ) {
+	while ( true ) {
 		for ( pref = node->polygons; pref; pref = pref->next ) {
 			p = pref->p;
 			if ( radius ) {
@@ -544,5 +544,5 @@ void idCollisionModelManagerLocal::DebugOutput( const idVec3 &origin ) {
 	}
 
 	Mem_Free( testend );
-	testend = NULL;
+	testend = nullptr;
 }

@@ -14,7 +14,7 @@
 ==============================================================================
 */
 
-static SDL_GLContext glContext = NULL;
+static SDL_GLContext glContext = nullptr;
 
 /*
 ================
@@ -105,7 +105,7 @@ GLimp_Shutdown
 void GLimp_Shutdown() {
 	if ( glContext ) {
 		SDL_GL_DestroyContext( glContext );
-		glContext = NULL;
+		glContext = nullptr;
 	}
 	SDLWindow_Destroy();
 }
@@ -138,5 +138,5 @@ GLimp_DeactivateContext
 ================
 */
 void GLimp_DeactivateContext() {
-	SDL_GL_MakeCurrent( sdlWindow, NULL );
+	SDL_GL_MakeCurrent( sdlWindow, nullptr );
 }

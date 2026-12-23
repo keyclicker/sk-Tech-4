@@ -41,24 +41,24 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 class idRenderModelManagerLocal : public idRenderModelManager {
 public:
 	idRenderModelManagerLocal();
-	virtual ~idRenderModelManagerLocal() {}
+	~idRenderModelManagerLocal() override = default;
 
-	virtual void Init();
-	virtual void Shutdown();
-	virtual idRenderModel *AllocModel();
-	virtual void FreeModel( idRenderModel *model );
-	virtual idRenderModel *FindModel( const char *modelName );
-	virtual idRenderModel *CheckModel( const char *modelName );
-	virtual idRenderModel *DefaultModel();
-	virtual void AddModel( idRenderModel *model );
-	virtual void RemoveModel( idRenderModel *model );
-	virtual void ReloadModels( bool forceAll = false );
-	virtual void FreeModelVertexCaches();
-	virtual void WritePrecacheCommands( idFile *file );
-	virtual void BeginLevelLoad();
-	virtual void EndLevelLoad();
+	void Init() override;
+	void Shutdown() override;
+	idRenderModel *AllocModel() override;
+	void FreeModel( idRenderModel *model ) override;
+	idRenderModel *FindModel( const char *modelName ) override;
+	idRenderModel *CheckModel( const char *modelName ) override;
+	idRenderModel *DefaultModel() override;
+	void AddModel( idRenderModel *model ) override;
+	void RemoveModel( idRenderModel *model ) override;
+	void ReloadModels( bool forceAll = false ) override;
+	void FreeModelVertexCaches() override;
+	void WritePrecacheCommands( idFile *file ) override;
+	void BeginLevelLoad() override;
+	void EndLevelLoad() override;
 
-	virtual void PrintMemInfo( MemInfo_t *mi );
+	void PrintMemInfo( MemInfo_t *mi ) override;
 
 private:
 	idList<idRenderModel *> models;
@@ -86,11 +86,11 @@ idRenderModelManagerLocal::idRenderModelManagerLocal
 ==============
 */
 idRenderModelManagerLocal::idRenderModelManagerLocal() {
-	defaultModel = NULL;
-	beamModel = NULL;
-	spriteModel = NULL;
+	defaultModel = nullptr;
+	beamModel = nullptr;
+	spriteModel = nullptr;
 	insideLevelLoad = false;
-	trailModel = NULL;
+	trailModel = nullptr;
 }
 
 /*
@@ -265,7 +265,7 @@ idRenderModel *idRenderModelManagerLocal::GetModel(
 	idStr extension;
 
 	if ( !modelName || !modelName[0] ) {
-		return NULL;
+		return nullptr;
 	}
 
 	canonical = modelName;
@@ -324,7 +324,7 @@ idRenderModel *idRenderModelManagerLocal::GetModel(
 		}
 
 		if ( !createIfNotFound ) {
-			return NULL;
+			return nullptr;
 		}
 
 		idRenderModelStatic *smodel = new idRenderModelStatic;
@@ -338,9 +338,9 @@ idRenderModel *idRenderModelManagerLocal::GetModel(
 
 	if ( !createIfNotFound && model->IsDefaultModel() ) {
 		delete model;
-		model = NULL;
+		model = nullptr;
 
-		return NULL;
+		return nullptr;
 	}
 
 	AddModel( model );
@@ -469,7 +469,7 @@ void idRenderModelManagerLocal::ReloadModels( bool forceAll ) {
 			// check timestamp
 			ID_TIME_T current;
 
-			fileSystem->ReadFile( model->Name(), NULL, &current );
+			fileSystem->ReadFile( model->Name(), nullptr, &current );
 			if ( current <= model->Timestamp() ) {
 				continue;
 			}

@@ -50,8 +50,8 @@ const idEventDef EV_Light_SetLightParm( "setLightParm", "df" );
 const idEventDef EV_Light_SetLightParms( "setLightParms", "ffff" );
 const idEventDef EV_Light_SetRadiusXYZ( "setRadiusXYZ", "fff" );
 const idEventDef EV_Light_SetRadius( "setRadius", "f" );
-const idEventDef EV_Light_On( "On", NULL );
-const idEventDef EV_Light_Off( "Off", NULL );
+const idEventDef EV_Light_On( "On", nullptr );
+const idEventDef EV_Light_Off( "Off", nullptr );
 const idEventDef EV_Light_FadeOut( "fadeOutLight", "f" );
 const idEventDef EV_Light_FadeIn( "fadeInLight", "f" );
 
@@ -189,7 +189,7 @@ void idLight::UpdateChangeableSpawnArgs( const idDict *source ) {
 	gameEdit->ParseSpawnArgsToRefSound(
 		source ? source : &spawnArgs, &refSound );
 	if ( refSound.shader && !refSound.waitfortrigger ) {
-		StartSoundShader( refSound.shader, SND_CHANNEL_ANY, 0, false, NULL );
+		StartSoundShader( refSound.shader, SND_CHANNEL_ANY, 0, false, nullptr );
 	}
 
 	gameEdit->ParseSpawnArgsToRenderLight(
@@ -214,7 +214,7 @@ idLight::idLight() {
 	breakOnTrigger = false;
 	count = 0;
 	triggercount = 0;
-	lightParent = NULL;
+	lightParent = nullptr;
 	fadeFrom.Set( 1, 1, 1, 1 );
 	fadeTo.Set( 1, 1, 1, 1 );
 	fadeStart = 0;
@@ -243,7 +243,7 @@ archives object for save game file
 void idLight::Save( idSaveGame *savefile ) const {
 	savefile->WriteRenderLight( renderLight );
 
-	savefile->WriteBool( renderLight.prelightModel != NULL );
+	savefile->WriteBool( renderLight.prelightModel != nullptr );
 
 	savefile->WriteVec3( localLightOrigin );
 	savefile->WriteMat3( localLightAxis );
@@ -280,7 +280,7 @@ void idLight::Restore( idRestoreGame *savefile ) {
 	savefile->ReadBool( hadPrelightModel );
 	renderLight.prelightModel =
 		renderModelManager->CheckModel( va( "_prelight_%s", name.c_str() ) );
-	if ( ( renderLight.prelightModel == NULL ) && hadPrelightModel ) {
+	if ( ( renderLight.prelightModel == nullptr ) && hadPrelightModel ) {
 		assert( 0 );
 		if ( developer.GetBool() ) {
 			// we really want to know if this happens
@@ -351,7 +351,7 @@ void idLight::Spawn() {
 	}
 
 	// make sure the demonic shader is cached
-	if ( spawnArgs.GetString( "mat_demonic", NULL, &demonic_shader ) ) {
+	if ( spawnArgs.GetString( "mat_demonic", nullptr, &demonic_shader ) ) {
 		declManager->FindType( DECL_MATERIAL, demonic_shader );
 	}
 
@@ -368,7 +368,7 @@ void idLight::Spawn() {
 	// the renderer will ignore this value after a light has been moved,
 	// but there may still be a chance to get it wrong if the game moves
 	// a light before the first present, and doesn't clear the prelight
-	renderLight.prelightModel = 0;
+	renderLight.prelightModel = nullptr;
 	if ( name[0] ) {
 		// this will return 0 if not found
 		renderLight.prelightModel = renderModelManager->CheckModel(
@@ -597,7 +597,7 @@ void idLight::On() {
 	// offset the start time of the shader to sync it to the game time
 	renderLight.shaderParms[SHADERPARM_TIMEOFFSET] = -MS2SEC( gameLocal.time );
 	if ( ( soundWasPlaying || refSound.waitfortrigger ) && refSound.shader ) {
-		StartSoundShader( refSound.shader, SND_CHANNEL_ANY, 0, false, NULL );
+		StartSoundShader( refSound.shader, SND_CHANNEL_ANY, 0, false, nullptr );
 		soundWasPlaying = false;
 	}
 	SetLightLevel();
@@ -692,7 +692,7 @@ void idLight::BecomeBroken( idEntity *activator ) {
 	}
 
 	if ( gameLocal.isServer ) {
-		ServerSendEvent( EVENT_BECOMEBROKEN, NULL, true, -1 );
+		ServerSendEvent( EVENT_BECOMEBROKEN, nullptr, true, -1 );
 
 		if ( spawnArgs.GetString( "def_damage", "", &damageDefName ) ) {
 			idVec3 origin = renderEntity.origin
@@ -1181,7 +1181,7 @@ idLight::ClientReceiveEvent
 bool idLight::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) {
 	switch ( event ) {
 		case EVENT_BECOMEBROKEN: {
-			BecomeBroken( NULL );
+			BecomeBroken( nullptr );
 			return true;
 		}
 		default: {

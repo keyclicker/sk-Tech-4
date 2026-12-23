@@ -103,38 +103,39 @@ public:
 	const idVec3 &PlayerGetOrigin() const; // != GetOrigin
 
 public: // common physics interface
-	bool Evaluate( int timeStepMSec, int endTimeMSec );
-	void UpdateTime( int endTimeMSec );
-	int GetTime() const;
+	bool Evaluate( int timeStepMSec, int endTimeMSec ) override;
+	void UpdateTime( int endTimeMSec ) override;
+	int GetTime() const override;
 
 	void GetImpactInfo(
-		const int id, const idVec3 &point, impactInfo_t *info ) const;
+		const int id, const idVec3 &point, impactInfo_t *info ) const override;
 	void ApplyImpulse(
-		const int id, const idVec3 &point, const idVec3 &impulse );
-	bool IsAtRest() const;
-	int GetRestStartTime() const;
+		const int id, const idVec3 &point, const idVec3 &impulse ) override;
+	bool IsAtRest() const override;
+	int GetRestStartTime() const override;
 
-	void SaveState();
-	void RestoreState();
+	void SaveState() override;
+	void RestoreState() override;
 
-	void SetOrigin( const idVec3 &newOrigin, int id = -1 );
-	void SetAxis( const idMat3 &newAxis, int id = -1 );
+	void SetOrigin( const idVec3 &newOrigin, int id = -1 ) override;
+	void SetAxis( const idMat3 &newAxis, int id = -1 ) override;
 
-	void Translate( const idVec3 &translation, int id = -1 );
-	void Rotate( const idRotation &rotation, int id = -1 );
+	void Translate( const idVec3 &translation, int id = -1 ) override;
+	void Rotate( const idRotation &rotation, int id = -1 ) override;
 
-	void SetLinearVelocity( const idVec3 &newLinearVelocity, int id = 0 );
+	void SetLinearVelocity(
+		const idVec3 &newLinearVelocity, int id = 0 ) override;
 
-	const idVec3 &GetLinearVelocity( int id = 0 ) const;
+	const idVec3 &GetLinearVelocity( int id = 0 ) const override;
 
-	void SetPushed( int deltaTime );
-	const idVec3 &GetPushedLinearVelocity( const int id = 0 ) const;
+	void SetPushed( int deltaTime ) override;
+	const idVec3 &GetPushedLinearVelocity( const int id = 0 ) const override;
 	void ClearPushedVelocity();
 
-	void SetMaster( idEntity *master, const bool orientated = true );
+	void SetMaster( idEntity *master, const bool orientated = true ) override;
 
-	void WriteToSnapshot( idBitMsgDelta &msg ) const;
-	void ReadFromSnapshot( const idBitMsgDelta &msg );
+	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
+	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
 
 private:
 	// player physics state
@@ -173,7 +174,6 @@ private:
 	waterLevel_t waterLevel;
 	int          waterType;
 
-private:
 	float CmdScale( const usercmd_t &cmd ) const;
 	void Accelerate(
 		const idVec3 &wishdir, const float wishspeed, const float accel );

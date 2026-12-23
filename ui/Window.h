@@ -218,8 +218,8 @@ public:
 	virtual size_t Allocated();
 	idStr *GetStrPtrByName( const char *_name );
 
-	virtual idWinVar *GetWinVarByName(
-		const char *_name, bool winLookup = false, drawWin_t **owner = NULL );
+	virtual idWinVar *GetWinVarByName( const char *_name,
+		bool winLookup = false, drawWin_t **owner = nullptr );
 
 	intptr_t GetWinVarOffset( idWinVar *wv, drawWin_t *dw );
 	float GetMaxCharHeight();
@@ -290,12 +290,12 @@ public:
 	int NumTransitions();
 
 	bool ParseScript( idParser *src, idGuiScriptList &list,
-		int *timeParm = NULL, bool allowIf = false );
+		int *timeParm = nullptr, bool allowIf = false );
 	bool RunScript( int n );
 	bool RunScriptList( idGuiScriptList *src );
 	void SetRegs( const char *key, const char *val );
 	intptr_t ParseExpression(
-		idParser *src, idWinVar *var = NULL, intptr_t component = 0 );
+		idParser *src, idWinVar *var = nullptr, intptr_t component = 0 );
 	int ExpressionConstant( float f );
 	idRegisterList *RegList() { return &regList; }
 	void AddCommand( const char *cmd );
@@ -315,7 +315,7 @@ public:
 
 	void AddDefinedVar( idWinVar *var );
 
-	idWindow *FindChildByPoint( float x, float y, idWindow *below = NULL );
+	idWindow *FindChildByPoint( float x, float y, idWindow *below = nullptr );
 	int GetChildIndex( idWindow *window );
 	int GetChildCount();
 	idWindow *GetChild( int index );
@@ -344,13 +344,13 @@ protected:
 	int ExpressionTemporary();
 	wexpOp_t *ExpressionOp();
 	intptr_t EmitOp(
-		intptr_t a, intptr_t b, wexpOpType_t opType, wexpOp_t **opp = NULL );
+		intptr_t a, intptr_t b, wexpOpType_t opType, wexpOp_t **opp = nullptr );
 	intptr_t ParseEmitOp( idParser *src, intptr_t a, wexpOpType_t opType,
-		int priority, wexpOp_t **opp = NULL );
+		int priority, wexpOp_t **opp = nullptr );
 	intptr_t ParseTerm(
-		idParser *src, idWinVar *var = NULL, intptr_t component = 0 );
+		idParser *src, idWinVar *var = nullptr, intptr_t component = 0 );
 	intptr_t ParseExpressionPriority( idParser *src, int priority,
-		idWinVar *var = NULL, intptr_t component = 0 );
+		idWinVar *var = nullptr, intptr_t component = 0 );
 	void EvaluateRegisters( float *registers );
 	void SaveExpressionParseState();
 	void RestoreExpressionParseState();

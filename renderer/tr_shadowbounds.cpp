@@ -69,9 +69,9 @@ struct MyArray {
 	//	static int max_size;
 };
 
-typedef MyArray<int, 4>     MyArrayInt;
+using MyArrayInt = MyArray<int, 4>;
 // int MyArrayInt::max_size = 0;
-typedef MyArray<idVec4, 16> MyArrayVec4;
+using MyArrayVec4 = MyArray<idVec4, 16>;
 // int MyArrayVec4::max_size = 0;
 
 struct poly {
@@ -80,7 +80,7 @@ struct poly {
 	idVec4     plane;
 };
 
-typedef MyArray<poly, 9> MyArrayPoly;
+using MyArrayPoly = MyArray<poly, 9>;
 // int MyArrayPoly::max_size = 0;
 
 struct edge {
@@ -88,7 +88,7 @@ struct edge {
 	int pi[2];
 };
 
-typedef MyArray<edge, 15> MyArrayEdge;
+using MyArrayEdge = MyArray<edge, 15>;
 // int MyArrayEdge::max_size = 0;
 
 MyArrayInt four_ints( int a, int b, int c, int d ) {
@@ -363,7 +363,7 @@ polyhedron make_sv( const polyhedron &oc, idVec4 light ) {
 	return ph2;
 }
 
-typedef MyArray<idVec4, 36> MySegments;
+using MySegments = MyArray<idVec4, 36>;
 // int MySegments::max_size = 0;
 
 void polyhedron_edges( polyhedron &a, MySegments &e ) {

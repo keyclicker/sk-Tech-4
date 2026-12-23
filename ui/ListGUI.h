@@ -45,7 +45,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idListGUI {
 public:
-	virtual ~idListGUI() {}
+	virtual ~idListGUI() = default;
 
 	virtual void Config( idUserInterface *pGUI, const char *name ) = 0;
 	virtual void Add( int id, const idStr &s ) = 0;

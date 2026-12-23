@@ -45,7 +45,7 @@ const char *imageFilter[] = {
 	"GL_LINEAR",
 	"GL_NEAREST_MIPMAP_NEAREST",
 	"GL_NEAREST_MIPMAP_LINEAR",
-	NULL,
+	nullptr,
 };
 
 idCVar idImageManager::image_filter( "image_filter", imageFilter[1],
@@ -146,7 +146,7 @@ struct imageClassificate_t {
 	int         maxHeight;
 };
 
-typedef idList<int> intList;
+using intList = idList<int>;
 
 const imageClassificate_t IC_Info[] = {
 	{ "models/characters", "Characters", IC_NPC, 512, 512 },
@@ -990,10 +990,10 @@ void idImage::Reload( bool checkPrecompressed, bool force ) {
 		ID_TIME_T current;
 
 		if ( cubeFiles != CF_2D ) {
-			R_LoadCubeImages( imgName, cubeFiles, NULL, NULL, &current );
+			R_LoadCubeImages( imgName, cubeFiles, nullptr, nullptr, &current );
 		} else {
 			// get the current values
-			R_LoadImageProgram( imgName, NULL, NULL, NULL, &current );
+			R_LoadImageProgram( imgName, nullptr, nullptr, nullptr, &current );
 		}
 		if ( current <= timestamp ) {
 			return;
@@ -1410,7 +1410,7 @@ idImage *idImageManager::ImageFromFile( const char *_name,
 				&& image->depth == depth ) {
 				// note that it is used this level load
 				image->levelLoadReferenced = true;
-				if ( image->partialImage != NULL ) {
+				if ( image->partialImage != nullptr ) {
 					image->partialImage->levelLoadReferenced = true;
 				}
 				return image;
@@ -1429,7 +1429,7 @@ idImage *idImageManager::ImageFromFile( const char *_name,
 				&& image->depth == depth ) {
 				// the already created one is already the highest quality
 				image->levelLoadReferenced = true;
-				if ( image->partialImage != NULL ) {
+				if ( image->partialImage != nullptr ) {
 					image->partialImage->levelLoadReferenced = true;
 				}
 				return image;
@@ -1438,7 +1438,7 @@ idImage *idImageManager::ImageFromFile( const char *_name,
 			image->allowDownSize = allowDownSize;
 			image->depth = depth;
 			image->levelLoadReferenced = true;
-			if ( image->partialImage != NULL ) {
+			if ( image->partialImage != nullptr ) {
 				image->partialImage->levelLoadReferenced = true;
 			}
 			if ( image_preload.GetBool() && !insideLevelLoad ) {
@@ -1560,7 +1560,7 @@ idImage *idImageManager::GetImage( const char *_name ) const {
 		}
 	}
 
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -1623,7 +1623,8 @@ void R_CombineCubeImages_f( const idCmdArgs &args ) {
 				orderRemap[side], frameNum );
 
 			common->Printf( "reading %s\n", filename );
-			R_LoadImage( filename, &pics[side], &width, &height, NULL, true );
+			R_LoadImage(
+				filename, &pics[side], &width, &height, nullptr, true );
 
 			if ( !pics[side] ) {
 				common->Printf( "not found.\n" );
@@ -1688,7 +1689,7 @@ void idImage::StartBackgroundImageLoad() {
 		>= idImageManager::MAX_BACKGROUND_IMAGE_LOADS ) {
 		return;
 	}
-	if ( globalImages->image_showBackgroundLoads.GetBool() ) {
+	if ( idImageManager::image_showBackgroundLoads.GetBool() ) {
 		common->Printf(
 			"idImage::StartBackgroundImageLoad: %s\n", imgName.c_str() );
 	}
@@ -1739,12 +1740,12 @@ void idImage::StartBackgroundImageLoad() {
 	int needed = this->StorageSize();
 
 	while ( ( totalSize + needed )
-		> globalImages->image_cacheMegs.GetFloat() * 1024 * 1024 ) {
+		> idImageManager::image_cacheMegs.GetFloat() * 1024 * 1024 ) {
 		// purge the least recently used
 		idImage *check = globalImages->cacheLRU.cacheUsagePrev;
 		if ( check->backendImage ) {
 			totalSize -= check->StorageSize();
-			if ( globalImages->image_showBackgroundLoads.GetBool() ) {
+			if ( idImageManager::image_showBackgroundLoads.GetBool() ) {
 				common->Printf( "purging %s\n", check->imgName.c_str() );
 			}
 			check->PurgeImage();
@@ -1752,8 +1753,8 @@ void idImage::StartBackgroundImageLoad() {
 		// remove it from the cached list
 		check->cacheUsageNext->cacheUsagePrev = check->cacheUsagePrev;
 		check->cacheUsagePrev->cacheUsageNext = check->cacheUsageNext;
-		check->cacheUsageNext = NULL;
-		check->cacheUsagePrev = NULL;
+		check->cacheUsageNext = nullptr;
+		check->cacheUsagePrev = nullptr;
 	}
 }
 
@@ -1765,7 +1766,7 @@ Do we need to worry about vid_restarts here?
 ==================
 */
 void idImageManager::CompleteBackgroundImageLoads() {
-	idImage *remainingList = NULL;
+	idImage *remainingList = nullptr;
 	idImage *next;
 
 	for ( idImage *image = backgroundImageLoads; image; image = next ) {
@@ -2030,7 +2031,7 @@ void idImageManager::FinishBuild( bool removeDups ) {
 	idFile *batchFile;
 	if ( removeDups ) {
 		ddsList.Clear();
-		char *buffer = NULL;
+		char *buffer = nullptr;
 		fileSystem->ReadFile( "makedds.bat", (void **)&buffer );
 		if ( buffer ) {
 			idStr str = buffer;

@@ -96,12 +96,9 @@ void FreeBrush( uBrush_t *brushes ) {
 	int i;
 
 	for ( i = 0; i < brushes->numsides; i++ ) {
-		if ( brushes->sides[i].winding ) {
-			delete brushes->sides[i].winding;
-		}
-		if ( brushes->sides[i].visibleHull ) {
-			delete brushes->sides[i].visibleHull;
-		}
+		delete brushes->sides[i].winding;
+
+		delete brushes->sides[i].visibleHull;
 	}
 	Mem_Free( brushes );
 	c_active_brushes--;
@@ -223,9 +220,9 @@ bool CreateBrushWindings( uBrush_t *brush ) {
 			plane = &dmapGlobals.mapPlanes[brush->sides[j].planenum ^ 1];
 			w = w->Clip( *plane, 0 ); // CLIP_EPSILON);
 		}
-		if ( side->winding ) {
-			delete side->winding;
-		}
+
+		delete side->winding;
+
 		side->winding = w;
 	}
 
@@ -280,7 +277,7 @@ float BrushVolume( uBrush_t *brush ) {
 
 	// grab the first valid point as the corner
 
-	w = NULL;
+	w = nullptr;
 	for ( i = 0; i < brush->numsides; i++ ) {
 		w = brush->sides[i].winding;
 		if ( w )
@@ -506,7 +503,7 @@ void SplitBrush(
 	side_t    *s, *cs;
 	float      d, d_front, d_back;
 
-	*front = *back = NULL;
+	*front = *back = nullptr;
 	idPlane &plane = dmapGlobals.mapPlanes[planenum];
 
 	// check all points
@@ -567,7 +564,7 @@ void SplitBrush(
 		b[i] = AllocBrush( brush->numsides + 1 );
 		memcpy( b[i], brush, sizeof( uBrush_t ) - sizeof( brush->sides ) );
 		b[i]->numsides = 0;
-		b[i]->next = NULL;
+		b[i]->next = nullptr;
 		b[i]->original = brush->original;
 	}
 
@@ -606,7 +603,7 @@ void SplitBrush(
 
 		if ( b[i]->numsides < 3 ) {
 			FreeBrush( b[i] );
-			b[i] = NULL;
+			b[i] = nullptr;
 		}
 	}
 
@@ -632,7 +629,7 @@ void SplitBrush(
 		b[i]->numsides++;
 
 		cs->planenum = planenum ^ i ^ 1;
-		cs->material = NULL;
+		cs->material = nullptr;
 		if ( i == 0 )
 			cs->winding = midwinding->Copy();
 		else
@@ -647,7 +644,7 @@ void SplitBrush(
 			v1 = BrushVolume( b[i] );
 			if ( v1 < 1.0 ) {
 				FreeBrush( b[i] );
-				b[i] = NULL;
+				b[i] = nullptr;
 				//			common->Printf ("tiny volume after clip\n");
 			}
 		}

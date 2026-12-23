@@ -297,7 +297,7 @@ idMsgChannel::Shutdown
 */
 void idMsgChannel::Shutdown() {
 	delete compressor;
-	compressor = NULL;
+	compressor = nullptr;
 }
 
 /*
@@ -388,7 +388,7 @@ bool idMsgChannel::ReadMessageData( idBitMsg &out, const idBitMsg &msg ) {
 
 	// remove acknowledged reliable messages
 	while ( reliableSend.GetFirst() <= reliableAcknowledge ) {
-		if ( !reliableSend.Get( NULL, reliableMessageSize ) ) {
+		if ( !reliableSend.Get( nullptr, reliableMessageSize ) ) {
 			break;
 		}
 	}
@@ -407,7 +407,7 @@ bool idMsgChannel::ReadMessageData( idBitMsg &out, const idBitMsg &msg ) {
 			reliableReceive.Add(
 				out.GetData() + out.GetReadCount(), reliableMessageSize );
 		}
-		out.ReadData( NULL, reliableMessageSize );
+		out.ReadData( nullptr, reliableMessageSize );
 		reliableMessageSize = out.ReadShort();
 	}
 

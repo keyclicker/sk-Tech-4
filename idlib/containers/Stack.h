@@ -43,7 +43,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #define idStack( type, next ) \
-	idStackTemplate<type, (int)&( ( (type *)NULL )->next )>
+	idStackTemplate<type, (int)&( ( (type *)nullptr )->next )>
 
 template<class type, int nextOffset>
 class idStackTemplate {
@@ -63,7 +63,7 @@ private:
 
 template<class type, int nextOffset>
 idStackTemplate<type, nextOffset>::idStackTemplate() {
-	top = bottom = NULL;
+	top = bottom = nullptr;
 }
 
 template<class type, int nextOffset>
@@ -83,9 +83,9 @@ type *idStackTemplate<type, nextOffset>::Get() {
 	if ( element ) {
 		top = STACK_NEXT_PTR( top );
 		if ( bottom == element ) {
-			bottom = NULL;
+			bottom = nullptr;
 		}
-		STACK_NEXT_PTR( element ) = NULL;
+		STACK_NEXT_PTR( element ) = nullptr;
 	}
 	return element;
 }

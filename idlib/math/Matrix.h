@@ -124,7 +124,7 @@ extern idMat2 mat2_zero;
 extern idMat2 mat2_identity;
 #define mat2_default mat2_identity
 
-ID_INLINE idMat2::idMat2() {}
+ID_INLINE idMat2::idMat2() = default;
 
 ID_INLINE idMat2::idMat2( const idVec2 &x, const idVec2 &y ) {
 	mat[0].x = x.x;
@@ -441,7 +441,7 @@ extern idMat3 mat3_zero;
 extern idMat3 mat3_identity;
 #define mat3_default mat3_identity
 
-ID_INLINE idMat3::idMat3() {}
+ID_INLINE idMat3::idMat3() = default;
 
 ID_INLINE idMat3::idMat3( const idVec3 &x, const idVec3 &y, const idVec3 &z ) {
 	mat[0].x = x.x;
@@ -915,7 +915,7 @@ extern idMat4 mat4_zero;
 extern idMat4 mat4_identity;
 #define mat4_default mat4_identity
 
-ID_INLINE idMat4::idMat4() {}
+ID_INLINE idMat4::idMat4() = default;
 
 ID_INLINE idMat4::idMat4(
 	const idVec4 &x, const idVec4 &y, const idVec4 &z, const idVec4 &w ) {
@@ -1379,7 +1379,7 @@ extern idMat5 mat5_zero;
 extern idMat5 mat5_identity;
 #define mat5_default mat5_identity
 
-ID_INLINE idMat5::idMat5() {}
+ID_INLINE idMat5::idMat5() = default;
 
 ID_INLINE idMat5::idMat5( const float src[5][5] ) {
 	mat[0].x = src[0][0];
@@ -1809,7 +1809,7 @@ extern idMat6 mat6_zero;
 extern idMat6 mat6_identity;
 #define mat6_default mat6_identity
 
-ID_INLINE idMat6::idMat6() {}
+ID_INLINE idMat6::idMat6() = default;
 
 ID_INLINE idMat6::idMat6(
 	const idMat3 &m0, const idMat3 &m1, const idMat3 &m2, const idMat3 &m3 ) {
@@ -2392,7 +2392,8 @@ public:
 	bool Inverse_UpdateDecrement( const idVecX &v, const idVecX &w, int r );
 	void Inverse_Solve( idVecX &x, const idVecX &b ) const;
 
-	bool LU_Factor( int *index, float *det = NULL ); // factor in-place: L * U
+	bool LU_Factor(
+		int *index, float *det = nullptr ); // factor in-place: L * U
 	bool LU_UpdateRankOne(
 		const idVecX &v, const idVecX &w, float alpha, int *index );
 	bool LU_UpdateRowColumn(
@@ -2473,7 +2474,6 @@ private:
 	static float *tempPtr;   // pointer to 16 byte aligned temporary memory
 	static int    tempIndex; // index into memory pool, wraps around
 
-private:
 	void SetTempSize( int rows, int columns );
 	float DeterminantGeneric() const;
 	bool InverseSelfGeneric();
@@ -2492,12 +2492,12 @@ private:
 
 ID_INLINE idMatX::idMatX() {
 	numRows = numColumns = alloced = 0;
-	mat = NULL;
+	mat = nullptr;
 }
 
 ID_INLINE idMatX::~idMatX() {
 	// if not temp memory
-	if ( mat != NULL
+	if ( mat != nullptr
 		&& ( mat < idMatX::tempPtr || mat > idMatX::tempPtr + MATX_MAX_TEMP )
 		&& alloced != -1 ) {
 		Mem_Free16( mat );
@@ -2506,13 +2506,13 @@ ID_INLINE idMatX::~idMatX() {
 
 ID_INLINE idMatX::idMatX( int rows, int columns ) {
 	numRows = numColumns = alloced = 0;
-	mat = NULL;
+	mat = nullptr;
 	SetSize( rows, columns );
 }
 
 ID_INLINE idMatX::idMatX( int rows, int columns, float *src ) {
 	numRows = numColumns = alloced = 0;
-	mat = NULL;
+	mat = nullptr;
 	SetData( rows, columns, src );
 }
 
@@ -2690,7 +2690,7 @@ ID_INLINE void idMatX::SetSize( int rows, int columns ) {
 	assert( mat < idMatX::tempPtr || mat > idMatX::tempPtr + MATX_MAX_TEMP );
 	int alloc = ( rows * columns + 3 ) & ~3;
 	if ( alloc > alloced && alloced != -1 ) {
-		if ( mat != NULL ) {
+		if ( mat != nullptr ) {
 			Mem_Free16( mat );
 		}
 		mat = (float *)Mem_Alloc16( alloc * sizeof( float ) );
@@ -2719,7 +2719,7 @@ ID_INLINE void idMatX::SetTempSize( int rows, int columns ) {
 
 ID_INLINE void idMatX::SetData( int rows, int columns, float *data ) {
 	assert( mat < idMatX::tempPtr || mat > idMatX::tempPtr + MATX_MAX_TEMP );
-	if ( mat != NULL && alloced != -1 ) {
+	if ( mat != nullptr && alloced != -1 ) {
 		Mem_Free16( mat );
 	}
 	assert( ( ( (uintptr_t)data ) & 15 ) == 0 ); // data must be 16 byte aligned

@@ -408,7 +408,7 @@ bool idAASFileLocal::Trace(
 	tstack_p->nodeNum = 1; // start with the root of the tree
 	tstack_p++;
 
-	while ( 1 ) {
+	while ( true ) {
 		tstack_p--;
 		// if the trace stack is empty
 		if ( tstack_p < tracestack ) {

@@ -192,7 +192,7 @@ void R_OrderIndexes( int numIndexes, glIndex_t *indexes ) {
 			if ( i == 3 ) {
 				break;
 			}
-		} while ( 1 );
+		} while ( true );
 	}
 
 	c_cost = R_MeshCost( numIndexes, indexes );

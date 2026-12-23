@@ -196,7 +196,7 @@ lwClip *lwGetClip( idFile *fp, int cksize ) {
 	if ( 0 > get_flen() )
 		goto Fail;
 
-	while ( 1 ) {
+	while ( true ) {
 		sz += sz & 1;
 		set_flen( 0 );
 
@@ -289,7 +289,7 @@ lwClip *lwGetClip( idFile *fp, int cksize ) {
 
 Fail:
 	lwFreeClip( clip );
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -345,7 +345,7 @@ Read an ENVL chunk from an LWO2 file.
 
 lwEnvelope *lwGetEnvelope( idFile *fp, int cksize ) {
 	lwEnvelope    *env;
-	lwKey         *key = NULL;
+	lwKey         *key = nullptr;
 	lwPlugin      *plug;
 	unsigned int   id;
 	unsigned short sz;
@@ -376,7 +376,7 @@ lwEnvelope *lwGetEnvelope( idFile *fp, int cksize ) {
 
 	/* process subchunks as they're encountered */
 
-	while ( 1 ) {
+	while ( true ) {
 		sz += sz & 1;
 		set_flen( 0 );
 
@@ -475,7 +475,7 @@ lwEnvelope *lwGetEnvelope( idFile *fp, int cksize ) {
 
 Fail:
 	lwFreeEnvelope( env );
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -778,7 +778,7 @@ float evalEnvelope( lwEnvelope *env, float time ) {
 			case BEH_CONSTANT: return skey->value;
 
 			case BEH_REPEAT:
-				time = range( time, skey->time, ekey->time, NULL );
+				time = range( time, skey->time, ekey->time, nullptr );
 				break;
 
 			case BEH_OSCILLATE:
@@ -808,7 +808,7 @@ float evalEnvelope( lwEnvelope *env, float time ) {
 			case BEH_CONSTANT: return ekey->value;
 
 			case BEH_REPEAT:
-				time = range( time, skey->time, ekey->time, NULL );
+				time = range( time, skey->time, ekey->time, nullptr );
 				break;
 
 			case BEH_OSCILLATE:
@@ -930,7 +930,7 @@ void lwListInsert(
 	list = (lwNode **)vlist;
 	item = (lwNode *)vitem;
 	node = *list;
-	prev = NULL;
+	prev = nullptr;
 
 	while ( node ) {
 		if ( 0 < compare( node, item ) )
@@ -981,20 +981,20 @@ void *getbytes( idFile *fp, int size ) {
 	void *data;
 
 	if ( flen == FLEN_ERROR )
-		return NULL;
+		return nullptr;
 	if ( size < 0 ) {
 		flen = FLEN_ERROR;
-		return NULL;
+		return nullptr;
 	}
 	data = Mem_ClearedAlloc( size );
 	if ( !data ) {
 		flen = FLEN_ERROR;
-		return NULL;
+		return nullptr;
 	}
 	if ( size != fp->Read( data, size ) ) {
 		flen = FLEN_ERROR;
 		Mem_Free( data );
-		return NULL;
+		return nullptr;
 	}
 
 	flen += size;
@@ -1163,14 +1163,14 @@ char *getS0( idFile *fp ) {
 	int   i, c, len, pos;
 
 	if ( flen == FLEN_ERROR )
-		return NULL;
+		return nullptr;
 
 	pos = fp->Tell();
 	for ( i = 1;; i++ ) {
 		c = 0;
 		if ( fp->Read( &c, 1 ) == -1 ) {
 			flen = FLEN_ERROR;
-			return NULL;
+			return nullptr;
 		}
 		if ( c == 0 )
 			break;
@@ -1181,23 +1181,23 @@ char *getS0( idFile *fp ) {
 			flen = FLEN_ERROR;
 		else
 			flen += 2;
-		return NULL;
+		return nullptr;
 	}
 
 	len = i + ( i & 1 );
 	s = (char *)Mem_ClearedAlloc( len );
 	if ( !s ) {
 		flen = FLEN_ERROR;
-		return NULL;
+		return nullptr;
 	}
 
 	if ( fp->Seek( pos, FS_SEEK_SET ) ) {
 		flen = FLEN_ERROR;
-		return NULL;
+		return nullptr;
 	}
 	if ( len != fp->Read( s, len ) ) {
 		flen = FLEN_ERROR;
-		return NULL;
+		return nullptr;
 	}
 
 	flen += len;
@@ -1317,19 +1317,19 @@ char *sgetS0( unsigned char **bp ) {
 	int            len;
 
 	if ( flen == FLEN_ERROR )
-		return NULL;
+		return nullptr;
 
 	len = strlen( (const char *)buf ) + 1;
 	if ( len == 1 ) {
 		flen += 2;
 		*bp += 2;
-		return NULL;
+		return nullptr;
 	}
 	len += len & 1;
 	s = (char *)Mem_ClearedAlloc( len );
 	if ( !s ) {
 		flen = FLEN_ERROR;
-		return NULL;
+		return nullptr;
 	}
 
 	memcpy( s, buf, len );
@@ -1397,7 +1397,7 @@ If you don't need this information, failID and failpos can be NULL.
 
 lwObject *lwGetObject(
 	const char *filename, unsigned int *failID, int *failpos ) {
-	idFile   *fp = NULL;
+	idFile   *fp = nullptr;
 	lwObject *object;
 	lwLayer  *layer;
 	lwNode   *node;
@@ -1406,7 +1406,7 @@ lwObject *lwGetObject(
 
 	fp = fileSystem->OpenFileRead( filename );
 	if ( !fp ) {
-		return NULL;
+		return nullptr;
 	}
 
 	/* read the first 12 bytes */
@@ -1417,7 +1417,7 @@ lwObject *lwGetObject(
 	type = getU4( fp );
 	if ( 12 != get_flen() ) {
 		fileSystem->CloseFile( fp );
-		return NULL;
+		return nullptr;
 	}
 
 	/* is this a LW object? */
@@ -1426,7 +1426,7 @@ lwObject *lwGetObject(
 		fileSystem->CloseFile( fp );
 		if ( failpos )
 			*failpos = 12;
-		return NULL;
+		return nullptr;
 	}
 
 	if ( type != ID_LWO2 ) {
@@ -1436,7 +1436,7 @@ lwObject *lwGetObject(
 		else {
 			if ( failpos )
 				*failpos = 12;
-			return NULL;
+			return nullptr;
 		}
 	}
 
@@ -1462,7 +1462,7 @@ lwObject *lwGetObject(
 
 	/* process chunks as they're encountered */
 
-	while ( 1 ) {
+	while ( true ) {
 		cksize += cksize & 1;
 
 		switch ( id ) {
@@ -1581,7 +1581,7 @@ lwObject *lwGetObject(
 	}
 
 	fileSystem->CloseFile( fp );
-	fp = NULL;
+	fp = nullptr;
 
 	if ( object->nlayers == 0 )
 		object->nlayers = 1;
@@ -1614,7 +1614,7 @@ Fail:
 		fileSystem->CloseFile( fp );
 	}
 	lwFreeObject( object );
-	return NULL;
+	return nullptr;
 }
 
 /* IDs specific to LWOB */
@@ -1747,7 +1747,7 @@ static lwTexture *get_texture( char *s ) {
 
 	tex = (lwTexture *)Mem_ClearedAlloc( sizeof( lwTexture ) );
 	if ( !tex )
-		return NULL;
+		return nullptr;
 
 	tex->tmap.size.val[0] = tex->tmap.size.val[1] = tex->tmap.size.val[2] =
 		1.0f;
@@ -1786,8 +1786,8 @@ Read an lwSurface from an LWOB file.
 
 lwSurface *lwGetSurface5( idFile *fp, int cksize, lwObject *obj ) {
 	lwSurface     *surf;
-	lwTexture     *tex = NULL;
-	lwPlugin      *shdr = NULL;
+	lwTexture     *tex = nullptr;
+	lwPlugin      *shdr = nullptr;
 	char          *s;
 	float          v[3];
 	unsigned int   id, flags;
@@ -1829,7 +1829,7 @@ lwSurface *lwGetSurface5( idFile *fp, int cksize, lwObject *obj ) {
 
 	/* process subchunks as they're encountered */
 
-	while ( 1 ) {
+	while ( true ) {
 		sz += sz & 1;
 		set_flen( 0 );
 
@@ -2076,7 +2076,7 @@ lwSurface *lwGetSurface5( idFile *fp, int cksize, lwObject *obj ) {
 Fail:
 	if ( surf )
 		lwFreeSurface( surf );
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -2184,7 +2184,7 @@ If you don't need this information, failID and failpos can be NULL.
 
 lwObject *lwGetObject5(
 	const char *filename, unsigned int *failID, int *failpos ) {
-	idFile   *fp = NULL;
+	idFile   *fp = nullptr;
 	lwObject *object;
 	lwLayer  *layer;
 	lwNode   *node;
@@ -2198,7 +2198,7 @@ lwObject *lwGetObject5(
 	/* read the first 12 bytes */
 	fp = fileSystem->OpenFileRead( filename );
 	if ( !fp ) {
-		return NULL;
+		return nullptr;
 	}
 
 	set_flen( 0 );
@@ -2207,7 +2207,7 @@ lwObject *lwGetObject5(
 	type = getU4( fp );
 	if ( 12 != get_flen() ) {
 		fileSystem->CloseFile( fp );
-		return NULL;
+		return nullptr;
 	}
 
 	/* LWOB? */
@@ -2216,7 +2216,7 @@ lwObject *lwGetObject5(
 		fileSystem->CloseFile( fp );
 		if ( failpos )
 			*failpos = 12;
-		return NULL;
+		return nullptr;
 	}
 
 	/* allocate an object and a default layer */
@@ -2240,7 +2240,7 @@ lwObject *lwGetObject5(
 
 	/* process chunks as they're encountered */
 
-	while ( 1 ) {
+	while ( true ) {
 		cksize += cksize & 1;
 
 		switch ( id ) {
@@ -2286,7 +2286,7 @@ lwObject *lwGetObject5(
 	}
 
 	fileSystem->CloseFile( fp );
-	fp = NULL;
+	fp = nullptr;
 
 	lwGetBoundingBox( &layer->point, layer->bbox );
 	lwGetPolyNormals( &layer->point, &layer->polygon );
@@ -2308,7 +2308,7 @@ Fail2:
 		fileSystem->CloseFile( fp );
 	}
 	lwFreeObject( object );
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -2997,7 +2997,7 @@ int lwGetTHeader( idFile *fp, int hsz, lwTexture *tex ) {
 
 	/* process subchunks as they're encountered */
 
-	while ( 1 ) {
+	while ( true ) {
 		sz += sz & 1;
 		set_flen( 0 );
 
@@ -3067,7 +3067,7 @@ int lwGetTMap( idFile *fp, int tmapsz, lwTMap *tmap ) {
 	if ( 0 > get_flen() )
 		return 0;
 
-	while ( 1 ) {
+	while ( true ) {
 		sz += sz & 1;
 		set_flen( 0 );
 
@@ -3151,7 +3151,7 @@ int lwGetImageMap( idFile *fp, int rsz, lwTexture *tex ) {
 	if ( 0 > get_flen() )
 		return 0;
 
-	while ( 1 ) {
+	while ( true ) {
 		sz += sz & 1;
 		set_flen( 0 );
 
@@ -3251,7 +3251,7 @@ int lwGetProcedural( idFile *fp, int rsz, lwTexture *tex ) {
 	if ( 0 > get_flen() )
 		return 0;
 
-	while ( 1 ) {
+	while ( true ) {
 		sz += sz & 1;
 		set_flen( 0 );
 
@@ -3327,7 +3327,7 @@ int lwGetGradient( idFile *fp, int rsz, lwTexture *tex ) {
 	if ( 0 > get_flen() )
 		return 0;
 
-	while ( 1 ) {
+	while ( true ) {
 		sz += sz & 1;
 		set_flen( 0 );
 
@@ -3416,7 +3416,7 @@ lwTexture *lwGetTexture( idFile *fp, int bloksz, unsigned int type ) {
 
 	tex = (lwTexture *)Mem_ClearedAlloc( sizeof( lwTexture ) );
 	if ( !tex )
-		return NULL;
+		return nullptr;
 
 	tex->type = type;
 	tex->tmap.size.val[0] = tex->tmap.size.val[1] = tex->tmap.size.val[2] =
@@ -3427,7 +3427,7 @@ lwTexture *lwGetTexture( idFile *fp, int bloksz, unsigned int type ) {
 	sz = getU2( fp );
 	if ( !lwGetTHeader( fp, sz, tex ) ) {
 		Mem_Free( tex );
-		return NULL;
+		return nullptr;
 	}
 
 	sz = bloksz - sz - 6;
@@ -3440,7 +3440,7 @@ lwTexture *lwGetTexture( idFile *fp, int bloksz, unsigned int type ) {
 
 	if ( !ok ) {
 		lwFreeTexture( tex );
-		return NULL;
+		return nullptr;
 	}
 
 	set_flen( bloksz );
@@ -3462,7 +3462,7 @@ lwPlugin *lwGetShader( idFile *fp, int bloksz ) {
 
 	shdr = (lwPlugin *)Mem_ClearedAlloc( sizeof( lwPlugin ) );
 	if ( !shdr )
-		return NULL;
+		return nullptr;
 
 	pos = fp->Tell();
 	set_flen( 0 );
@@ -3491,7 +3491,7 @@ lwPlugin *lwGetShader( idFile *fp, int bloksz ) {
 	if ( 0 > get_flen() )
 		goto Fail;
 
-	while ( 1 ) {
+	while ( true ) {
 		sz += sz & 1;
 		set_flen( 0 );
 
@@ -3535,7 +3535,7 @@ lwPlugin *lwGetShader( idFile *fp, int bloksz ) {
 
 Fail:
 	lwFreePlugin( shdr );
-	return NULL;
+	return nullptr;
 }
 
 /*
@@ -3597,7 +3597,7 @@ lwSurface *lwDefaultSurface() {
 
 	surf = (lwSurface *)Mem_ClearedAlloc( sizeof( lwSurface ) );
 	if ( !surf )
-		return NULL;
+		return nullptr;
 
 	surf->color.rgb[0] = 0.78431f;
 	surf->color.rgb[1] = 0.78431f;
@@ -3662,7 +3662,7 @@ lwSurface *lwGetSurface( idFile *fp, int cksize ) {
 
 	/* process subchunks as they're encountered */
 
-	while ( 1 ) {
+	while ( true ) {
 		sz += sz & 1;
 		set_flen( 0 );
 
@@ -3835,7 +3835,7 @@ lwSurface *lwGetSurface( idFile *fp, int cksize ) {
 Fail:
 	if ( surf )
 		lwFreeSurface( surf );
-	return NULL;
+	return nullptr;
 }
 
 float dot( float a[], float b[] ) {
@@ -3902,12 +3902,12 @@ lwVMap *lwGetVMap(
 	set_flen( 0 );
 	buf = (unsigned char *)getbytes( fp, cksize );
 	if ( !buf )
-		return NULL;
+		return nullptr;
 
 	vmap = (lwVMap *)Mem_ClearedAlloc( sizeof( lwVMap ) );
 	if ( !vmap ) {
 		Mem_Free( buf );
-		return NULL;
+		return nullptr;
 	}
 
 	/* initialize the vmap */
@@ -3973,7 +3973,7 @@ Fail:
 	if ( buf )
 		Mem_Free( buf );
 	lwFreeVMap( vmap );
-	return NULL;
+	return nullptr;
 }
 
 /*

@@ -48,7 +48,7 @@ class idDemoFile;
 
 class idUserInterface {
 public:
-	virtual ~idUserInterface() {};
+	virtual ~idUserInterface() = default;
 
 	// Returns the name of the gui.
 	virtual const char *Name() const = 0;
@@ -69,7 +69,7 @@ public:
 	// handles an event, can return an action string, the caller interprets
 	// any return and acts accordingly
 	virtual const char *HandleEvent(
-		const sysEvent_t *event, int time, bool *updateVisuals = NULL ) = 0;
+		const sysEvent_t *event, int time, bool *updateVisuals = nullptr ) = 0;
 
 	// handles a named event
 	virtual void HandleNamedEvent( const char *eventName ) = 0;
@@ -125,7 +125,7 @@ public:
 
 class idUserInterfaceManager {
 public:
-	virtual ~idUserInterfaceManager() {};
+	virtual ~idUserInterfaceManager() = default;
 
 	virtual void Init() = 0;
 	virtual void Shutdown() = 0;

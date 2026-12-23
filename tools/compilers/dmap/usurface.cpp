@@ -166,19 +166,19 @@ mapTri_t *TriListForSide( const side_t *s, const idWinding *w ) {
 
 	// skip any generated faces
 	if ( !si ) {
-		return NULL;
+		return nullptr;
 	}
 
 	// don't create faces for non-visible sides
 	if ( !si->SurfaceCastsShadow() && !si->IsDrawn() ) {
-		return NULL;
+		return nullptr;
 	}
 
-	if ( 1 ) {
+	if ( true ) {
 		// triangle fan using only the outer verts
 		// this gives the minimum triangle count,
 		// but may have some very distended triangles
-		triList = NULL;
+		triList = nullptr;
 		for ( i = 2; i < w->GetNumPoints(); i++ ) {
 			tri = AllocTri();
 			tri->material = si;
@@ -213,7 +213,7 @@ mapTri_t *TriListForSide( const side_t *s, const idWinding *w ) {
 	} else {
 		// triangle fan from central point, more verts and tris, but less
 		// distended I use this when debugging some tjunction problems
-		triList = NULL;
+		triList = nullptr;
 		for ( i = 0; i < w->GetNumPoints(); i++ ) {
 			idVec3 midPoint;
 
@@ -311,7 +311,6 @@ static void ClipSideByTree_r( idWinding *w, side_t *side, node_t *node ) {
 	}
 
 	delete w;
-	return;
 }
 
 /*
@@ -346,7 +345,7 @@ void ClipSidesByTree( uEntity_t *e ) {
 				continue;
 			}
 			w = side->winding->Copy();
-			side->visibleHull = NULL;
+			side->visibleHull = nullptr;
 			ClipSideByTree_r( w, side, e->tree->headnode );
 			// for debugging, we can choose to use the entire original side
 			// but we skip this if the side was completely clipped away
@@ -405,7 +404,6 @@ void ClipTriIntoTree_r(
 	}
 
 	delete w;
-	return;
 }
 
 //=============================================================
@@ -502,14 +500,12 @@ static void PutWindingIntoAreas_r(
 			dmapGlobals.mapPlanes[node->planenum], ON_EPSILON, &front, &back );
 
 		PutWindingIntoAreas_r( e, front, side, node->children[0] );
-		if ( front ) {
-			delete front;
-		}
+
+		delete front;
 
 		PutWindingIntoAreas_r( e, back, side, node->children[1] );
-		if ( back ) {
-			delete back;
-		}
+
+		delete back;
 
 		return;
 	}
@@ -560,7 +556,7 @@ void AddMapTriToAreas( mapTri_t *tri, uEntity_t *e ) {
 
 		// put in single area
 		newTri = CopyMapTri( tri );
-		newTri->next = NULL;
+		newTri->next = nullptr;
 
 		PlaneForTri( tri, plane );
 		planeNum = FindFloatPlane( plane );
@@ -710,8 +706,8 @@ static void ClipTriByLight( const mapLight_t *light, const mapTri_t *tri,
 	bool       hasOutside;
 	int        i;
 
-	*in = NULL;
-	*out = NULL;
+	*in = nullptr;
+	*out = nullptr;
 
 	// clip this winding to the light
 	inside = WindingForTri( tri );
@@ -722,7 +718,7 @@ static void ClipTriByLight( const mapLight_t *light, const mapTri_t *tri,
 			oldInside->Split( light->def.frustum[i], 0, &outside[i], &inside );
 			delete oldInside;
 		} else {
-			outside[i] = NULL;
+			outside[i] = nullptr;
 		}
 		if ( outside[i] ) {
 			hasOutside = true;
@@ -740,7 +736,7 @@ static void ClipTriByLight( const mapLight_t *light, const mapTri_t *tri,
 		}
 
 		*out = CopyMapTri( tri );
-		( *out )->next = NULL;
+		( *out )->next = nullptr;
 
 		return;
 	}
@@ -752,7 +748,7 @@ static void ClipTriByLight( const mapLight_t *light, const mapTri_t *tri,
 		delete inside;
 
 		*in = CopyMapTri( tri );
-		( *in )->next = NULL;
+		( *in )->next = nullptr;
 
 		return;
 	}
@@ -810,7 +806,7 @@ static void BuildLightShadows( uEntity_t *e, mapLight_t *light ) {
 
 	// shadowers will contain all the triangles that will contribute to the
 	// shadow volume
-	shadowerGroups = NULL;
+	shadowerGroups = nullptr;
 	lightOrigin = light->def.globalLightOrigin;
 
 	// if the light is no-shadows, don't add any surfaces
@@ -842,7 +838,7 @@ static void BuildLightShadows( uEntity_t *e, mapLight_t *light ) {
 
 				// build up a list of the triangle fragments inside the
 				// light frustum
-				shadowers = NULL;
+				shadowers = nullptr;
 				for ( tri = group->triList; tri; tri = tri->next ) {
 					mapTri_t *in, *out;
 
@@ -872,7 +868,7 @@ static void BuildLightShadows( uEntity_t *e, mapLight_t *light ) {
 				if ( !check ) {
 					check = (optimizeGroup_t *)Mem_Alloc( sizeof( *check ) );
 					*check = *group;
-					check->triList = NULL;
+					check->triList = nullptr;
 					check->nextGroup = shadowerGroups;
 					shadowerGroups = check;
 				}
@@ -920,7 +916,7 @@ static void CarveGroupsByLight( uEntity_t *e, mapLight_t *light ) {
 
 	for ( i = 0; i < e->numAreas; i++ ) {
 		area = &e->areas[i];
-		carvedGroups = NULL;
+		carvedGroups = nullptr;
 
 		// we will be either freeing or reassigning the groups as we go
 		for ( group = area->groups; group; group = nextGroup ) {
@@ -956,8 +952,8 @@ static void CarveGroupsByLight( uEntity_t *e, mapLight_t *light ) {
 			}
 
 			// split into lists for hit-by-light, and not-hit-by-light
-			inside = NULL;
-			outside = NULL;
+			inside = nullptr;
+			outside = nullptr;
 
 			for ( tri = group->triList; tri; tri = tri->next ) {
 				mapTri_t *in, *out;
@@ -986,7 +982,7 @@ static void CarveGroupsByLight( uEntity_t *e, mapLight_t *light ) {
 			}
 
 			// free the original
-			group->nextGroup = NULL;
+			group->nextGroup = nullptr;
 			FreeOptimizeGroupList( group );
 		}
 

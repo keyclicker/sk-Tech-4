@@ -70,21 +70,21 @@ void idRenderWorldLocal::FreeWorld() {
 
 	if ( portalAreas ) {
 		R_StaticFree( portalAreas );
-		portalAreas = NULL;
+		portalAreas = nullptr;
 		numPortalAreas = 0;
 		R_StaticFree( areaScreenRect );
-		areaScreenRect = NULL;
+		areaScreenRect = nullptr;
 	}
 
 	if ( doublePortals ) {
 		R_StaticFree( doublePortals );
-		doublePortals = NULL;
+		doublePortals = nullptr;
 		numInterAreaPortals = 0;
 	}
 
 	if ( areaNodes ) {
 		R_StaticFree( areaNodes );
-		areaNodes = NULL;
+		areaNodes = nullptr;
 	}
 
 	// free all the inline idRenderModels
@@ -450,7 +450,7 @@ void idRenderWorldLocal::FreeDefs() {
 
 	if ( interactionTable ) {
 		R_StaticFree( interactionTable );
-		interactionTable = NULL;
+		interactionTable = nullptr;
 	}
 
 	// free all lightDefs
@@ -460,7 +460,7 @@ void idRenderWorldLocal::FreeDefs() {
 		light = lightDefs[i];
 		if ( light && light->world == this ) {
 			FreeLightDef( i );
-			lightDefs[i] = NULL;
+			lightDefs[i] = nullptr;
 		}
 	}
 
@@ -471,7 +471,7 @@ void idRenderWorldLocal::FreeDefs() {
 		mod = entityDefs[i];
 		if ( mod && mod->world == this ) {
 			FreeEntityDef( i );
-			entityDefs[i] = NULL;
+			entityDefs[i] = nullptr;
 		}
 	}
 }
@@ -505,7 +505,7 @@ bool idRenderWorldLocal::InitFromMap( const char *name ) {
 	// if we are reloading the same map, check the timestamp
 	// and try to skip all the work
 	ID_TIME_T currentTimeStamp;
-	fileSystem->ReadFile( filename, NULL, &currentTimeStamp );
+	fileSystem->ReadFile( filename, nullptr, &currentTimeStamp );
 
 	if ( name == mapName ) {
 		if ( currentTimeStamp != FILE_NOT_FOUND_TIMESTAMP
@@ -550,7 +550,7 @@ bool idRenderWorldLocal::InitFromMap( const char *name ) {
 	}
 
 	// parse the file
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src->ReadToken( &token ) ) {
 			break;
 		}

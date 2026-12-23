@@ -130,7 +130,7 @@ bool idPlayerStart::ClientReceiveEvent(
 			entityNumber = msg.ReadBits( GENTITYNUM_BITS );
 			idPlayer *player =
 				static_cast<idPlayer *>( gameLocal.entities[entityNumber] );
-			if ( player != NULL && player->IsType( idPlayer::Type ) ) {
+			if ( player != nullptr && player->IsType( idPlayer::Type ) ) {
 				Event_TeleportPlayer( player );
 			}
 			return true;
@@ -163,11 +163,11 @@ void idPlayerStart::Event_TeleportStage( idEntity *_player ) {
 		case 0:
 			player->playerView.Flash( colorWhite, 125 );
 			player->SetInfluenceLevel( INFLUENCE_LEVEL3 );
-			player->SetInfluenceView(
-				spawnArgs.GetString( "mtr_teleportFx" ), NULL, 0.0f, NULL );
+			player->SetInfluenceView( spawnArgs.GetString( "mtr_teleportFx" ),
+				nullptr, 0.0f, nullptr );
 			gameSoundWorld->FadeSoundClasses( 0, -20.0f, teleportDelay );
 			player->StartSound(
-				"snd_teleport_start", SND_CHANNEL_BODY2, 0, false, NULL );
+				"snd_teleport_start", SND_CHANNEL_BODY2, 0, false, nullptr );
 			teleportStage++;
 			PostEventSec( &EV_TeleportStage, teleportDelay, player );
 			break;
@@ -177,7 +177,7 @@ void idPlayerStart::Event_TeleportStage( idEntity *_player ) {
 			PostEventSec( &EV_TeleportStage, 0.25f, player );
 			break;
 		case 2:
-			player->SetInfluenceView( NULL, NULL, 0.0f, NULL );
+			player->SetInfluenceView( nullptr, nullptr, 0.0f, nullptr );
 			TeleportPlayer( player );
 			player->StopSound( SND_CHANNEL_BODY2, false );
 			player->SetInfluenceLevel( INFLUENCE_NONE );
@@ -196,7 +196,7 @@ void idPlayerStart::TeleportPlayer( idPlayer *player ) {
 	float       pushVel = spawnArgs.GetFloat( "push", "300" );
 	float       f = spawnArgs.GetFloat( "visualEffect", "0" );
 	const char *viewName = spawnArgs.GetString( "visualView", "" );
-	idEntity   *ent = viewName ? gameLocal.FindEntity( viewName ) : NULL;
+	idEntity   *ent = viewName ? gameLocal.FindEntity( viewName ) : nullptr;
 
 #ifdef _D3XP
 	SetTimeState ts( player->timeGroup );
@@ -208,7 +208,7 @@ void idPlayerStart::TeleportPlayer( idPlayer *player ) {
 		// PVS right
 		player->Teleport( ent->GetPhysics()->GetOrigin(), ang_zero, this );
 		player->StartSound(
-			"snd_teleport_enter", SND_CHANNEL_ANY, 0, false, NULL );
+			"snd_teleport_enter", SND_CHANNEL_ANY, 0, false, nullptr );
 		player->SetPrivateCameraView( static_cast<idCamera *>( ent ) );
 		// the player entity knows where to spawn from the previous Teleport
 		// call
@@ -218,7 +218,7 @@ void idPlayerStart::TeleportPlayer( idPlayer *player ) {
 	} else {
 		// direct to exit, Teleport will take care of the killbox
 		player->Teleport( GetPhysics()->GetOrigin(),
-			GetPhysics()->GetAxis().ToAngles(), NULL );
+			GetPhysics()->GetAxis().ToAngles(), nullptr );
 
 		// multiplayer hijacked this entity, so only push the player in
 		// multiplayer
@@ -374,7 +374,7 @@ void idPathCorner::DrawDebugInfo() {
 	idEntity *ent;
 	idBounds  bnds( idVec3( -4.0, -4.0f, -8.0f ), idVec3( 4.0, 4.0f, 64.0f ) );
 
-	for ( ent = gameLocal.spawnedEntities.Next(); ent != NULL;
+	for ( ent = gameLocal.spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
 		if ( !ent->IsType( idPathCorner::Type ) ) {
 			continue;
@@ -410,7 +410,7 @@ idPathCorner *idPathCorner::RandomPath(
 	}
 
 	if ( !num ) {
-		return NULL;
+		return nullptr;
 	}
 
 	which = gameLocal.random.RandomInt( num );
@@ -425,7 +425,7 @@ idPathCorner::Event_RandomPath
 void idPathCorner::Event_RandomPath() {
 	idPathCorner *path;
 
-	path = RandomPath( this, NULL );
+	path = RandomPath( this, nullptr );
 	idThread::ReturnEntity( path );
 }
 
@@ -653,7 +653,7 @@ void idExplodable::Event_Explode( idEntity *activator ) {
 			GetPhysics()->GetOrigin(), activator, activator, this, this, temp );
 	}
 
-	StartSound( "snd_explode", SND_CHANNEL_ANY, 0, false, NULL );
+	StartSound( "snd_explode", SND_CHANNEL_ANY, 0, false, nullptr );
 
 	// Show() calls UpdateVisuals, so we don't need to call it ourselves after
 	// setting the shaderParms
@@ -775,7 +775,7 @@ void idSpring::Spawn() {
 
 	spring.InitSpring( Kstretch, 0.0f, damping, restLength );
 
-	ent1 = ent2 = NULL;
+	ent1 = ent2 = nullptr;
 
 	PostEventMS( &EV_PostSpawn, 0 );
 }
@@ -788,7 +788,7 @@ void idSpring::Spawn() {
 ==============================================================================
 */
 
-const idEventDef EV_Toggle( "Toggle", NULL );
+const idEventDef EV_Toggle( "Toggle", nullptr );
 
 CLASS_DECLARATION( idEntity, idForceField )
 	EVENT( EV_Activate, idForceField::Event_Activate )
@@ -876,7 +876,7 @@ void idForceField::Spawn() {
 	forceField.SetClipModel( new idClipModel( GetPhysics()->GetClipModel() ) );
 
 	// remove the collision model from the physics object
-	GetPhysics()->SetClipModel( NULL, 1.0f );
+	GetPhysics()->SetClipModel( nullptr, 1.0f );
 
 	if ( spawnArgs.GetBool( "start_on" ) ) {
 		BecomeActive( TH_THINK );
@@ -935,7 +935,7 @@ const idEventDef EV_AnimDone( "<AnimDone>", "d" );
 const idEventDef EV_StartRagdoll( "startRagdoll" );
 #ifdef _D3XP
 const idEventDef EV_SetAnimation( "setAnimation", "s" );
-const idEventDef EV_GetAnimationLength( "getAnimationLength", NULL, 'f' );
+const idEventDef EV_GetAnimationLength( "getAnimationLength", nullptr, 'f' );
 #endif
 
 CLASS_DECLARATION( idAFEntity_Gibbable, idAnimated )
@@ -964,8 +964,8 @@ idAnimated::idAnimated() {
 	blendFrames = 0;
 	soundJoint = INVALID_JOINT;
 	activated = false;
-	combatModel = NULL;
-	activator = NULL;
+	combatModel = nullptr;
+	activator = nullptr;
 	current_anim_index = 0;
 	num_anims = 0;
 }
@@ -977,7 +977,7 @@ idAnimated::idAnimated
 */
 idAnimated::~idAnimated() {
 	delete combatModel;
-	combatModel = NULL;
+	combatModel = nullptr;
 }
 
 /*
@@ -1164,7 +1164,8 @@ void idAnimated::PlayNextAnim() {
 	Show();
 	current_anim_index++;
 
-	spawnArgs.GetString( va( "anim%d", current_anim_index ), NULL, &animname );
+	spawnArgs.GetString(
+		va( "anim%d", current_anim_index ), nullptr, &animname );
 	if ( !animname ) {
 		anim = 0;
 		animator.Clear(
@@ -1310,7 +1311,7 @@ idAnimated::Event_Footstep
 ===============
 */
 void idAnimated::Event_Footstep() {
-	StartSound( "snd_footstep", SND_CHANNEL_BODY, 0, false, NULL );
+	StartSound( "snd_footstep", SND_CHANNEL_BODY, 0, false, nullptr );
 }
 
 /*
@@ -1339,7 +1340,7 @@ void idAnimated::Event_LaunchMissilesUpdate(
 		return;
 	}
 
-	StartSound( "snd_missile", SND_CHANNEL_WEAPON, 0, false, NULL );
+	StartSound( "snd_missile", SND_CHANNEL_WEAPON, 0, false, nullptr );
 
 	animator.GetJointTransform(
 		(jointHandle_t)launchjoint, gameLocal.time, launchPos, axis );
@@ -1818,7 +1819,7 @@ END_CLASS
 idFuncSplat::idFuncSplat
 ===============
 */
-idFuncSplat::idFuncSplat() {}
+idFuncSplat::idFuncSplat() = default;
 
 /*
 ===============
@@ -1833,7 +1834,7 @@ idFuncSplat::Event_Splat
 ================
 */
 void idFuncSplat::Event_Splat() {
-	const char *splat = NULL;
+	const char *splat = nullptr;
 	int         count = spawnArgs.GetInt( "splatCount", "1" );
 	for ( int i = 0; i < count; i++ ) {
 		splat = spawnArgs.RandomPrefix( "mtr_splat", gameLocal.random );
@@ -1845,7 +1846,7 @@ void idFuncSplat::Event_Splat() {
 				GetPhysics()->GetAxis()[2], dist, true, size, splat, angle );
 		}
 	}
-	StartSound( "snd_splat", SND_CHANNEL_ANY, 0, false, NULL );
+	StartSound( "snd_splat", SND_CHANNEL_ANY, 0, false, nullptr );
 }
 
 /*
@@ -1856,7 +1857,7 @@ idFuncSplat::Event_Activate
 void idFuncSplat::Event_Activate( idEntity *activator ) {
 	idFuncEmitter::Event_Activate( activator );
 	PostEventSec( &EV_Splat, spawnArgs.GetFloat( "splatDelay", "0.25" ) );
-	StartSound( "snd_spurt", SND_CHANNEL_ANY, 0, false, NULL );
+	StartSound( "snd_spurt", SND_CHANNEL_ANY, 0, false, nullptr );
 }
 
 /*
@@ -1878,7 +1879,7 @@ idFuncSmoke::idFuncSmoke
 */
 idFuncSmoke::idFuncSmoke() {
 	smokeTime = 0;
-	smoke = NULL;
+	smoke = nullptr;
 	restart = false;
 }
 
@@ -1915,7 +1916,7 @@ void idFuncSmoke::Spawn() {
 		smoke = static_cast<const idDeclParticle *>(
 			declManager->FindType( DECL_PARTICLE, smokeName ) );
 	} else {
-		smoke = NULL;
+		smoke = nullptr;
 	}
 	if ( spawnArgs.GetBool( "start_off" ) ) {
 		smokeTime = 0;
@@ -1951,7 +1952,7 @@ idFuncSmoke::Think
 */
 void idFuncSmoke::Think() {
 	// if we are completely closed off from the player, don't do anything at all
-	if ( CheckDormant() || smoke == NULL || smokeTime == -1 ) {
+	if ( CheckDormant() || smoke == nullptr || smokeTime == -1 ) {
 		return;
 	}
 
@@ -2229,8 +2230,8 @@ idBeam::idBeam
 ===============
 */
 idBeam::idBeam() {
-	target = NULL;
-	master = NULL;
+	target = nullptr;
+	master = nullptr;
 }
 
 /*
@@ -2349,7 +2350,7 @@ void idBeam::Event_MatchTarget() {
 		return;
 	}
 
-	targetBeam = NULL;
+	targetBeam = nullptr;
 	for ( i = 0; i < targets.Num(); i++ ) {
 		targetEnt = targets[i].GetEntity();
 		if ( targetEnt && targetEnt->IsType( idBeam::Type ) ) {
@@ -2675,7 +2676,7 @@ void idEarthQuake::Event_Activate( idEntity *activator ) {
 	}
 
 	idPlayer *player = gameLocal.GetLocalPlayer();
-	if ( player == NULL ) {
+	if ( player == nullptr ) {
 		return;
 	}
 
@@ -2698,9 +2699,9 @@ void idEarthQuake::Event_Activate( idEntity *activator ) {
 		declManager->FindSound( spawnArgs.GetString( "snd_quake" ) );
 	if ( playerOriented ) {
 		player->StartSoundShader(
-			shader, SND_CHANNEL_ANY, SSF_GLOBAL, false, NULL );
+			shader, SND_CHANNEL_ANY, SSF_GLOBAL, false, nullptr );
 	} else {
-		StartSoundShader( shader, SND_CHANNEL_ANY, SSF_GLOBAL, false, NULL );
+		StartSoundShader( shader, SND_CHANNEL_ANY, SSF_GLOBAL, false, nullptr );
 	}
 
 	if ( shakeTime > 0.0f ) {
@@ -3053,7 +3054,7 @@ idPhantomObjects::idPhantomObjects
 ===============
 */
 idPhantomObjects::idPhantomObjects() {
-	target = NULL;
+	target = nullptr;
 	end_time = 0;
 	throw_time = 0.0f;
 	shake_time = 0.0f;
@@ -3343,7 +3344,7 @@ idShockwave::idShockwave() {
 idShockwave::~idShockwave
 ===============
 */
-idShockwave::~idShockwave() {}
+idShockwave::~idShockwave() = default;
 
 /*
 ===============
@@ -3493,8 +3494,8 @@ void idShockwave::Think() {
 							idPlayer *player = static_cast<idPlayer *>( ent );
 							idVec3 dir = ent->GetPhysics()->GetOrigin() - pos;
 							dir.NormalizeFast();
-							player->Damage( NULL, NULL, dir, damageDef, 1.0f,
-								INVALID_JOINT );
+							player->Damage( nullptr, nullptr, dir, damageDef,
+								1.0f, INVALID_JOINT );
 						}
 					}
 				}
@@ -3570,8 +3571,8 @@ idFuncMountedObject::idFuncMountedObject
 */
 idFuncMountedObject::idFuncMountedObject() {
 	isMounted = false;
-	scriptFunction = NULL;
-	mountedPlayer = NULL;
+	scriptFunction = nullptr;
+	mountedPlayer = nullptr;
 	harc = 0;
 	varc = 0;
 }
@@ -3581,7 +3582,7 @@ idFuncMountedObject::idFuncMountedObject() {
 idFuncMountedObject::idFuncMountedObject
 ===============
 */
-idFuncMountedObject::~idFuncMountedObject() {}
+idFuncMountedObject::~idFuncMountedObject() = default;
 
 /*
 ===============
@@ -3597,7 +3598,7 @@ void idFuncMountedObject::Spawn() {
 	idStr funcName = spawnArgs.GetString( "call", "" );
 	if ( funcName.Length() ) {
 		scriptFunction = gameLocal.program.FindFunction( funcName );
-		if ( scriptFunction == NULL ) {
+		if ( scriptFunction == nullptr ) {
 			gameLocal.Warning( "idFuncMountedObject '%s' at (%s) calls unknown "
 							   "function '%s'\n",
 				name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ),
@@ -3702,13 +3703,13 @@ CLASS_DECLARATION( idFuncMountedObject, idFuncMountedWeapon )
 END_CLASS
 
 idFuncMountedWeapon::idFuncMountedWeapon() {
-	turret = NULL;
+	turret = nullptr;
 	weaponLastFireTime = 0;
 	weaponFireDelay = 0;
-	projectile = NULL;
+	projectile = nullptr;
 }
 
-idFuncMountedWeapon::~idFuncMountedWeapon() {}
+idFuncMountedWeapon::~idFuncMountedWeapon() = default;
 
 void idFuncMountedWeapon::Spawn() {
 	// Get projectile info
@@ -3769,8 +3770,8 @@ void idFuncMountedWeapon::Think() {
 				proj->GetPhysics()->GetAxis() );
 
 			proj->Launch( muzzleOrigin, dir, vec3_origin );
-			StartSoundShader(
-				soundFireWeapon, SND_CHANNEL_WEAPON, SSF_GLOBAL, false, NULL );
+			StartSoundShader( soundFireWeapon, SND_CHANNEL_WEAPON, SSF_GLOBAL,
+				false, nullptr );
 
 			weaponLastFireTime = gameLocal.time;
 		}
@@ -3811,14 +3812,14 @@ END_CLASS
 idPortalSky::idPortalSky
 ===============
 */
-idPortalSky::idPortalSky() {}
+idPortalSky::idPortalSky() = default;
 
 /*
 ===============
 idPortalSky::~idPortalSky
 ===============
 */
-idPortalSky::~idPortalSky() {}
+idPortalSky::~idPortalSky() = default;
 
 /*
 ===============

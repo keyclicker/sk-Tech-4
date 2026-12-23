@@ -76,7 +76,7 @@ private:
 	static int         numEventDefs;
 
 public:
-	idEventDef( const char *command, const char *formatspec = NULL,
+	idEventDef( const char *command, const char *formatspec = nullptr,
 		char returnType = 0 );
 
 	const char *GetName() const;
@@ -122,7 +122,7 @@ public:
 	byte *GetData();
 
 	static void CancelEvents(
-		const idClass *obj, const idEventDef *evdef = NULL );
+		const idClass *obj, const idEventDef *evdef = nullptr );
 	static void ClearEventList();
 	static void ServiceEvents();
 #ifdef _D3XP

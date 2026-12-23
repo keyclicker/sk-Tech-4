@@ -83,7 +83,7 @@ struct trace_t {
 	contactInfo_t c;       // contact information, only valid if fraction < 1.0
 };
 
-typedef int cmHandle_t;
+using cmHandle_t = int;
 
 #define CM_CLIP_EPSILON 0.25f // always stay this distance away from any model
 #define CM_BOX_EPSILON  1.0f  // should always be larger than clip epsilon
@@ -92,7 +92,7 @@ typedef int cmHandle_t;
 
 class idCollisionModelManager {
 public:
-	virtual ~idCollisionModelManager() {}
+	virtual ~idCollisionModelManager() = default;
 
 	// Loads collision models from a map file.
 	virtual void LoadMap( const idMapFile *mapFile ) = 0;

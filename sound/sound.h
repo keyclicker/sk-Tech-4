@@ -101,14 +101,14 @@ const int SOUND_MAX_CLASSES = 4;
 class idSoundShader : public idDecl {
 public:
 	idSoundShader();
-	virtual ~idSoundShader();
+	~idSoundShader() override;
 
-	virtual size_t Size() const;
-	virtual bool SetDefaultText();
-	virtual const char *DefaultDefinition() const;
-	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData();
-	virtual void List() const;
+	size_t Size() const override;
+	bool SetDefaultText() override;
+	const char *DefaultDefinition() const override;
+	bool Parse( const char *text, const int textLength ) override;
+	void FreeData() override;
+	void List() const override;
 
 	virtual const char *GetDescription() const;
 
@@ -155,7 +155,6 @@ private:
 	idSoundSample *entries[SOUND_MAX_LIST_WAVS];
 	int            numEntries;
 
-private:
 	void Init();
 	bool ParseShader( idLexer &src );
 };
@@ -177,11 +176,11 @@ static const int SCHANNEL_ANY = 0;
 static const int SCHANNEL_ONE = 1;
 
 // the game uses its own series of enums, and we don't want to require casts
-typedef int s_channelType;
+using s_channelType = int;
 
 class idSoundEmitter {
 public:
-	virtual ~idSoundEmitter() {}
+	virtual ~idSoundEmitter() = default;
 
 	// a non-immediate free will let all currently playing sounds complete
 	// soundEmitters are not actually deleted, they are just marked as
@@ -235,7 +234,7 @@ option existing simultaniously with a live game.
 
 class idSoundWorld {
 public:
-	virtual ~idSoundWorld() {}
+	virtual ~idSoundWorld() = default;
 
 	// call at each map start
 	virtual void ClearAllSoundEmitters() = 0;
@@ -323,7 +322,7 @@ struct soundDecoderInfo_t {
 
 class idSoundSystem {
 public:
-	virtual ~idSoundSystem() {}
+	virtual ~idSoundSystem() = default;
 
 	// all non-hardware initialization
 	virtual void Init() = 0;

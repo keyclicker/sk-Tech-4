@@ -88,7 +88,7 @@ void roqParam::InitFromFile( const char *fileName ) {
 	jpegDefault = 85;
 
 	realnum = 0;
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src->ReadToken( &token ) ) {
 			break;
 		}

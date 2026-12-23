@@ -53,33 +53,33 @@ struct commandDef_t {
 
 class idCmdSystemLocal : public idCmdSystem {
 public:
-	virtual void Init();
-	virtual void Shutdown();
+	void Init() override;
+	void Shutdown() override;
 
-	virtual void AddCommand( const char *cmdName, cmdFunction_t function,
-		int flags, const char *description,
-		argCompletion_t argCompletion = NULL );
-	virtual void RemoveCommand( const char *cmdName );
-	virtual void RemoveFlaggedCommands( int flags );
+	void AddCommand( const char *cmdName, cmdFunction_t function, int flags,
+		const char     *description,
+		argCompletion_t argCompletion = nullptr ) override;
+	void RemoveCommand( const char *cmdName ) override;
+	void RemoveFlaggedCommands( int flags ) override;
 
-	virtual void CommandCompletion( void ( *callback )( const char *s ) );
-	virtual void ArgCompletion(
-		const char *cmdString, void ( *callback )( const char *s ) );
+	void CommandCompletion( void ( *callback )( const char *s ) ) override;
+	void ArgCompletion(
+		const char *cmdString, void ( *callback )( const char *s ) ) override;
 
-	virtual void BufferCommandText( cmdExecution_t exec, const char *text );
-	virtual void ExecuteCommandBuffer();
+	void BufferCommandText( cmdExecution_t exec, const char *text ) override;
+	void ExecuteCommandBuffer() override;
 
-	virtual void ArgCompletion_FolderExtension( const idCmdArgs &args,
+	void ArgCompletion_FolderExtension( const idCmdArgs &args,
 		void ( *callback )( const char *s ), const char *folder,
-		int stripFolder, ... );
-	virtual void ArgCompletion_DeclName(
-		const idCmdArgs &args, void ( *callback )( const char *s ), int type );
+		int stripFolder, ... ) override;
+	void ArgCompletion_DeclName( const idCmdArgs &args,
+		void ( *callback )( const char *s ), int type ) override;
 
-	virtual void BufferCommandArgs(
-		cmdExecution_t exec, const idCmdArgs &args );
+	void BufferCommandArgs(
+		cmdExecution_t exec, const idCmdArgs &args ) override;
 
-	virtual void SetupReloadEngine( const idCmdArgs &args );
-	virtual bool PostReloadEngine();
+	void SetupReloadEngine( const idCmdArgs &args ) override;
+	bool PostReloadEngine() override;
 
 	void SetWait( int numFrames ) { wait = numFrames; }
 	commandDef_t *GetCommands() const { return commands; }
@@ -103,7 +103,6 @@ private:
 	// commands have been processed
 	idCmdArgs postReload;
 
-private:
 	void ExecuteTokenizedString( const idCmdArgs &args );
 	void ExecuteCommandText( const char *text );
 	void InsertCommandText( const char *text );
@@ -246,8 +245,8 @@ void idCmdSystemLocal::Exec_f( const idCmdArgs &args ) {
 
 	filename = args.Argv( 1 );
 	filename.DefaultFileExtension( ".cfg" );
-	len =
-		fileSystem->ReadFile( filename, reinterpret_cast<void **>( &f ), NULL );
+	len = fileSystem->ReadFile(
+		filename, reinterpret_cast<void **>( &f ), nullptr );
 	if ( !f ) {
 		common->Printf( "couldn't exec %s\n", args.Argv( 1 ) );
 		return;
@@ -787,7 +786,7 @@ void idCmdSystemLocal::ArgCompletion_DeclName(
 	const idCmdArgs &args, void ( *callback )( const char *s ), int type ) {
 	int i, num;
 
-	if ( declManager == NULL ) {
+	if ( declManager == nullptr ) {
 		return;
 	}
 	num = declManager->GetNumDecls( (declType_t)type );

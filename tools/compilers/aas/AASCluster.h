@@ -51,7 +51,6 @@ private:
 	idAASFileLocal *file;
 	bool            noFaceFlood;
 
-private:
 	bool UpdatePortal( int areaNum, int clusterNum );
 	bool FloodClusterAreas_r( int areaNum, int clusterNum );
 	void RemoveAreaClusterNumbers();

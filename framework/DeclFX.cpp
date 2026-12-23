@@ -146,7 +146,7 @@ void idDeclFX::ParseSingleFXAction( idLexer &src, idFXSingleAction &FXAction ) {
 	FXAction.soundStarted = false;
 	FXAction.shakeStarted = false;
 
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -409,7 +409,6 @@ void idDeclFX::ParseSingleFXAction( idLexer &src, idFXSingleAction &FXAction ) {
 		}
 
 		src.Warning( "FX File: bad token" );
-		continue;
 	}
 }
 
@@ -427,7 +426,7 @@ bool idDeclFX::Parse( const char *text, const int textLength ) {
 	src.SkipUntilString( "{" );
 
 	// scan through, identifying each individual parameter
-	while ( 1 ) {
+	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}

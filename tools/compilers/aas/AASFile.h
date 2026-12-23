@@ -117,7 +117,6 @@ public:
 	// this area
 	unsigned short *areaTravelTimes;
 
-public:
 	void CopyBase( idReachability &reach );
 };
 
@@ -139,10 +138,10 @@ public:
 };
 
 // index
-typedef int aasIndex_t;
+using aasIndex_t = int;
 
 // vertex
-typedef idVec3 aasVertex_t;
+using aasVertex_t = idVec3;
 
 // edge
 struct aasEdge_t {
@@ -221,8 +220,8 @@ struct aasTrace_t {
 	int    *areas;           // array to store areas the trace went through
 	idVec3 *points;          // points where the trace entered each new area
 	aasTrace_t() {
-		areas = NULL;
-		points = NULL;
+		areas = nullptr;
+		points = nullptr;
 		getOutOfSolid = false;
 		flags = travelFlags = maxAreas = 0;
 	}
@@ -257,7 +256,6 @@ public:
 	int      tt_waterJump;
 	int      tt_startWalkOffLedge;
 
-public:
 	idAASSettings();
 
 	bool FromFile( const idStr &fileName );
@@ -300,7 +298,7 @@ private:
 
 class idAASFile {
 public:
-	virtual ~idAASFile() {}
+	virtual ~idAASFile() = default;
 
 	const char *GetName() const { return name.c_str(); }
 	unsigned int GetCRC() const { return crc; }

@@ -115,12 +115,16 @@ public:
 	float GetFloat( const char *key, const char *defaultString = "0" ) const;
 	int GetInt( const char *key, const char *defaultString = "0" ) const;
 	bool GetBool( const char *key, const char *defaultString = "0" ) const;
-	idVec3 GetVector( const char *key, const char *defaultString = NULL ) const;
-	idVec2 GetVec2( const char *key, const char *defaultString = NULL ) const;
-	idVec4 GetVec4( const char *key, const char *defaultString = NULL ) const;
+	idVec3 GetVector(
+		const char *key, const char *defaultString = nullptr ) const;
+	idVec2 GetVec2(
+		const char *key, const char *defaultString = nullptr ) const;
+	idVec4 GetVec4(
+		const char *key, const char *defaultString = nullptr ) const;
 	idAngles GetAngles(
-		const char *key, const char *defaultString = NULL ) const;
-	idMat3 GetMatrix( const char *key, const char *defaultString = NULL ) const;
+		const char *key, const char *defaultString = nullptr ) const;
+	idMat3 GetMatrix(
+		const char *key, const char *defaultString = nullptr ) const;
 
 	bool GetString(
 		const char *key, const char *defaultString, const char **out ) const;
@@ -154,7 +158,7 @@ public:
 	// finds the next key/value pair with the given key prefix.
 	// lastMatch can be used to do additional searches past the first match.
 	const idKeyValue *MatchPrefix(
-		const char *prefix, const idKeyValue *lastMatch = NULL ) const;
+		const char *prefix, const idKeyValue *lastMatch = nullptr ) const;
 	// randomly chooses one of the key/value pairs with the given key prefix and
 	// returns it's value
 	const char *RandomPrefix( const char *prefix, idRandom &random ) const;
@@ -326,5 +330,5 @@ ID_INLINE const idKeyValue *idDict::GetKeyVal( int index ) const {
 	if ( index >= 0 && index < args.Num() ) {
 		return &args[index];
 	}
-	return NULL;
+	return nullptr;
 }

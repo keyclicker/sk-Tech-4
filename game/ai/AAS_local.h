@@ -77,7 +77,7 @@ private:
 
 class idRoutingObstacle {
 	friend class idAASLocal;
-	idRoutingObstacle() {}
+	idRoutingObstacle() = default;
 
 private:
 	idBounds    bounds; // obstacle bounds
@@ -87,65 +87,64 @@ private:
 class idAASLocal : public idAAS {
 public:
 	idAASLocal();
-	virtual ~idAASLocal();
-	virtual bool Init( const idStr &mapName, unsigned int mapFileCRC );
+	~idAASLocal() override;
+	bool Init( const idStr &mapName, unsigned int mapFileCRC ) override;
 	virtual void Shutdown();
-	virtual void Stats() const;
-	virtual void Test( const idVec3 &origin );
-	virtual const idAASSettings *GetSettings() const;
-	virtual int PointAreaNum( const idVec3 &origin ) const;
-	virtual int PointReachableAreaNum( const idVec3 &origin,
-		const idBounds &searchBounds, const int areaFlags ) const;
-	virtual int BoundsReachableAreaNum(
-		const idBounds &bounds, const int areaFlags ) const;
-	virtual void PushPointIntoAreaNum( int areaNum, idVec3 &origin ) const;
-	virtual idVec3 AreaCenter( int areaNum ) const;
-	virtual int AreaFlags( int areaNum ) const;
-	virtual int AreaTravelFlags( int areaNum ) const;
-	virtual bool Trace(
-		aasTrace_t &trace, const idVec3 &start, const idVec3 &end ) const;
-	virtual const idPlane &GetPlane( int planeNum ) const;
-	virtual int GetWallEdges( int areaNum, const idBounds &bounds,
-		int travelFlags, int *edges, int maxEdges ) const;
-	virtual void SortWallEdges( int *edges, int numEdges ) const;
-	virtual void GetEdgeVertexNumbers( int edgeNum, int verts[2] ) const;
-	virtual void GetEdge( int edgeNum, idVec3 &start, idVec3 &end ) const;
-	virtual bool SetAreaState(
-		const idBounds &bounds, const int areaContents, bool disabled );
-	virtual aasHandle_t AddObstacle( const idBounds &bounds );
-	virtual void RemoveObstacle( const aasHandle_t handle );
-	virtual void RemoveAllObstacles();
-	virtual int TravelTimeToGoalArea( int areaNum, const idVec3 &origin,
-		int goalAreaNum, int travelFlags ) const;
-	virtual bool RouteToGoalArea( int areaNum, const idVec3 origin,
-		int goalAreaNum, int travelFlags, int &travelTime,
-		idReachability **reach ) const;
-	virtual bool WalkPathToGoal( aasPath_t &path, int areaNum,
-		const idVec3 &origin, int goalAreaNum, const idVec3 &goalOrigin,
-		int travelFlags ) const;
-	virtual bool WalkPathValid( int areaNum, const idVec3 &origin,
-		int goalAreaNum, const idVec3 &goalOrigin, int travelFlags,
-		idVec3 &endPos, int &endAreaNum ) const;
-	virtual bool FlyPathToGoal( aasPath_t &path, int areaNum,
-		const idVec3 &origin, int goalAreaNum, const idVec3 &goalOrigin,
-		int travelFlags ) const;
-	virtual bool FlyPathValid( int areaNum, const idVec3 &origin,
-		int goalAreaNum, const idVec3 &goalOrigin, int travelFlags,
-		idVec3 &endPos, int &endAreaNum ) const;
-	virtual void ShowWalkPath(
-		const idVec3 &origin, int goalAreaNum, const idVec3 &goalOrigin ) const;
-	virtual void ShowFlyPath(
-		const idVec3 &origin, int goalAreaNum, const idVec3 &goalOrigin ) const;
-	virtual bool FindNearestGoal( aasGoal_t &goal, int areaNum,
-		const idVec3 origin, const idVec3 &target, int travelFlags,
-		aasObstacle_t *obstacles, int numObstacles,
-		idAASCallback &callback ) const;
+	void Stats() const override;
+	void Test( const idVec3 &origin ) override;
+	const idAASSettings *GetSettings() const override;
+	int PointAreaNum( const idVec3 &origin ) const override;
+	int PointReachableAreaNum( const idVec3 &origin,
+		const idBounds &searchBounds, const int areaFlags ) const override;
+	int BoundsReachableAreaNum(
+		const idBounds &bounds, const int areaFlags ) const override;
+	void PushPointIntoAreaNum( int areaNum, idVec3 &origin ) const override;
+	idVec3 AreaCenter( int areaNum ) const override;
+	int AreaFlags( int areaNum ) const override;
+	int AreaTravelFlags( int areaNum ) const override;
+	bool Trace( aasTrace_t &trace, const idVec3 &start,
+		const idVec3 &end ) const override;
+	const idPlane &GetPlane( int planeNum ) const override;
+	int GetWallEdges( int areaNum, const idBounds &bounds, int travelFlags,
+		int *edges, int maxEdges ) const override;
+	void SortWallEdges( int *edges, int numEdges ) const override;
+	void GetEdgeVertexNumbers( int edgeNum, int verts[2] ) const override;
+	void GetEdge( int edgeNum, idVec3 &start, idVec3 &end ) const override;
+	bool SetAreaState( const idBounds &bounds, const int areaContents,
+		bool disabled ) override;
+	aasHandle_t AddObstacle( const idBounds &bounds ) override;
+	void RemoveObstacle( const aasHandle_t handle ) override;
+	void RemoveAllObstacles() override;
+	int TravelTimeToGoalArea( int areaNum, const idVec3 &origin,
+		int goalAreaNum, int travelFlags ) const override;
+	bool RouteToGoalArea( int areaNum, const idVec3 origin, int goalAreaNum,
+		int travelFlags, int &travelTime,
+		idReachability **reach ) const override;
+	bool WalkPathToGoal( aasPath_t &path, int areaNum, const idVec3 &origin,
+		int goalAreaNum, const idVec3 &goalOrigin,
+		int travelFlags ) const override;
+	bool WalkPathValid( int areaNum, const idVec3 &origin, int goalAreaNum,
+		const idVec3 &goalOrigin, int travelFlags, idVec3 &endPos,
+		int &endAreaNum ) const override;
+	bool FlyPathToGoal( aasPath_t &path, int areaNum, const idVec3 &origin,
+		int goalAreaNum, const idVec3 &goalOrigin,
+		int travelFlags ) const override;
+	bool FlyPathValid( int areaNum, const idVec3 &origin, int goalAreaNum,
+		const idVec3 &goalOrigin, int travelFlags, idVec3 &endPos,
+		int &endAreaNum ) const override;
+	void ShowWalkPath( const idVec3 &origin, int goalAreaNum,
+		const idVec3 &goalOrigin ) const override;
+	void ShowFlyPath( const idVec3 &origin, int goalAreaNum,
+		const idVec3 &goalOrigin ) const override;
+	bool FindNearestGoal( aasGoal_t &goal, int areaNum, const idVec3 origin,
+		const idVec3 &target, int travelFlags, aasObstacle_t *obstacles,
+		int numObstacles, idAASCallback &callback ) const override;
 
 private:
 	idAASFile *file;
 	idStr      name;
 
-private: // routing data
+	// routing data
 	// for each area in each cluster the travel times to all other areas in the
 	// cluster
 	idRoutingCache ***areaCacheIndex;
@@ -171,7 +170,7 @@ private: // routing data
 	mutable int                 totalCacheMemory; // total cache memory used
 	idList<idRoutingObstacle *> obstacleList;     // list with obstacles
 
-private: // routing
+	// routing
 	bool SetupRouting();
 	void ShutdownRouting();
 	unsigned short AreaTravelTime(
@@ -204,7 +203,7 @@ private: // routing
 		int nodeNum, const idBounds &bounds, idList<int> &areas ) const;
 	void SetObstacleState( const idRoutingObstacle *obstacle, bool enable );
 
-private: // pathing
+	// pathing
 	bool EdgeSplitPoint(
 		idVec3 &split, int edgeNum, const idPlane &plane ) const;
 	bool FloorEdgeSplitPoint( idVec3 &split, int areaNum,
@@ -214,7 +213,7 @@ private: // pathing
 		const idVec3 &start, const idVec3 &end, int travelFlags,
 		int &endAreaNum ) const;
 
-private: // debug
+	// debug
 	const idBounds &DefaultSearchBounds() const;
 	void DrawCone( const idVec3 &origin, const idVec3 &dir, float radius,
 		const idVec4 &color ) const;

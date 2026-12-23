@@ -596,7 +596,7 @@ const char *idStr::Mid( int start, int len, idStr &result ) const {
 
 	i = Length();
 	if ( i == 0 || len <= 0 || start >= i ) {
-		return NULL;
+		return nullptr;
 	}
 
 	if ( start + len >= i ) {

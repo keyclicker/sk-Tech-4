@@ -92,15 +92,15 @@ void idMaterial::CommonInit() {
 	cullType = CT_FRONT_SIDED;
 	deform = DFRM_NONE;
 	numOps = 0;
-	ops = NULL;
+	ops = nullptr;
 	numRegisters = 0;
-	expressionRegisters = NULL;
-	constantRegisters = NULL;
+	expressionRegisters = nullptr;
+	constantRegisters = nullptr;
 	numStages = 0;
 	numAmbientStages = 0;
-	stages = NULL;
-	editorImage = NULL;
-	lightFalloffImage = NULL;
+	stages = nullptr;
+	editorImage = nullptr;
+	lightFalloffImage = nullptr;
 	shouldCreateBackSides = false;
 	entityGui = 0;
 	fogLight = false;
@@ -110,7 +110,7 @@ void idMaterial::CommonInit() {
 	hasSubview = false;
 	allowOverlays = true;
 	unsmoothedTangents = false;
-	gui = NULL;
+	gui = nullptr;
 	memset( deformRegisters, 0, sizeof( deformRegisters ) );
 	editorAlpha = 1.0;
 	spectrum = 0;
@@ -149,7 +149,7 @@ idMaterial::idMaterial() {
 idMaterial::~idMaterial
 =============
 */
-idMaterial::~idMaterial() {}
+idMaterial::~idMaterial() = default;
 
 /*
 ===============
@@ -162,29 +162,29 @@ void idMaterial::FreeData() {
 	if ( stages ) {
 		// delete any idCinematic textures
 		for ( i = 0; i < numStages; i++ ) {
-			if ( stages[i].texture.cinematic != NULL ) {
+			if ( stages[i].texture.cinematic != nullptr ) {
 				delete stages[i].texture.cinematic;
-				stages[i].texture.cinematic = NULL;
+				stages[i].texture.cinematic = nullptr;
 			}
-			if ( stages[i].newStage != NULL ) {
+			if ( stages[i].newStage != nullptr ) {
 				Mem_Free( stages[i].newStage );
-				stages[i].newStage = NULL;
+				stages[i].newStage = nullptr;
 			}
 		}
 		R_StaticFree( stages );
-		stages = NULL;
+		stages = nullptr;
 	}
-	if ( expressionRegisters != NULL ) {
+	if ( expressionRegisters != nullptr ) {
 		R_StaticFree( expressionRegisters );
-		expressionRegisters = NULL;
+		expressionRegisters = nullptr;
 	}
-	if ( constantRegisters != NULL ) {
+	if ( constantRegisters != nullptr ) {
 		R_StaticFree( constantRegisters );
-		constantRegisters = NULL;
+		constantRegisters = nullptr;
 	}
-	if ( ops != NULL ) {
+	if ( ops != nullptr ) {
 		R_StaticFree( ops );
-		ops = NULL;
+		ops = nullptr;
 	}
 }
 
@@ -984,7 +984,7 @@ void idMaterial::ParseFragmentMap( idLexer &src, newShaderStage_t *newStage ) {
 		newStage->numFragmentProgramImages = unit + 1;
 	}
 
-	while ( 1 ) {
+	while ( true ) {
 		src.ReadTokenOnLine( &token );
 
 		if ( !token.Icmp( "cubeMap" ) ) {
@@ -1025,7 +1025,7 @@ void idMaterial::ParseFragmentMap( idLexer &src, newShaderStage_t *newStage ) {
 		}
 
 		if ( !token.Icmp( "uncompressed" ) || !token.Icmp( "highquality" ) ) {
-			if ( !globalImages->image_ignoreHighQuality.GetInteger() ) {
+			if ( !idImageManager::image_ignoreHighQuality.GetInteger() ) {
 				td = TD_HIGH_QUALITY;
 			}
 			continue;
@@ -1143,7 +1143,7 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 
 	ClearStage( ss );
 
-	while ( 1 ) {
+	while ( true ) {
 		if ( TestMaterialFlag( MF_DEFAULTED ) ) { // we have a parse error
 			return;
 		}
@@ -1289,7 +1289,7 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 			continue;
 		}
 		if ( !token.Icmp( "uncompressed" ) || !token.Icmp( "highquality" ) ) {
-			if ( !globalImages->image_ignoreHighQuality.GetInteger() ) {
+			if ( !idImageManager::image_ignoreHighQuality.GetInteger() ) {
 				td = TD_HIGH_QUALITY;
 			}
 			continue;
@@ -1868,7 +1868,7 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 
 	textureRepeat_t trpDefault = TR_REPEAT; // allow a global setting for repeat
 
-	while ( 1 ) {
+	while ( true ) {
 		if ( TestMaterialFlag( MF_DEFAULTED ) ) { // we have a parse error
 			return;
 		}
@@ -2394,7 +2394,7 @@ bool idMaterial::Parse( const char *text, const int textLength ) {
 	// evaluated per-surface
 	CheckForConstantRegisters();
 
-	pd = NULL; // the pointer will be invalid after exiting this function
+	pd = nullptr; // the pointer will be invalid after exiting this function
 
 	// finish things up
 	if ( TestMaterialFlag( MF_DEFAULTED ) ) {
@@ -2647,7 +2647,7 @@ void idMaterial::CloseCinematic() const {
 		if ( stages[i].texture.cinematic ) {
 			stages[i].texture.cinematic->Close();
 			delete stages[i].texture.cinematic;
-			stages[i].texture.cinematic = NULL;
+			stages[i].texture.cinematic = nullptr;
 		}
 	}
 }
@@ -2672,7 +2672,7 @@ idMaterial::ConstantRegisters
 */
 const float *idMaterial::ConstantRegisters() const {
 	if ( !r_useConstantMaterials.GetBool() ) {
-		return NULL;
+		return nullptr;
 	}
 	return constantRegisters;
 }
@@ -2701,7 +2701,7 @@ void idMaterial::CheckForConstantRegisters() {
 	viewDef_t viewDef;
 	memset( &viewDef, 0, sizeof( viewDef ) );
 
-	EvaluateRegisters( constantRegisters, shaderParms, &viewDef, 0 );
+	EvaluateRegisters( constantRegisters, shaderParms, &viewDef, nullptr );
 }
 
 /*
@@ -2752,7 +2752,7 @@ idMaterial::SetDefaultText
 */
 bool idMaterial::SetDefaultText() {
 	// if there exists an image with the same name
-	if ( 1 ) { // fileSystem->ReadFile( GetName(), NULL ) != -1 ) {
+	if ( true ) { // fileSystem->ReadFile( GetName(), NULL ) != -1 ) {
 		char generated[2048];
 		idStr::snPrintf( generated, sizeof( generated ),
 			"material %s // IMPLICITLY GENERATED\n"
@@ -2801,7 +2801,7 @@ const shaderStage_t *idMaterial::GetBumpStage() const {
 			return &stages[i];
 		}
 	}
-	return NULL;
+	return nullptr;
 }
 
 /*

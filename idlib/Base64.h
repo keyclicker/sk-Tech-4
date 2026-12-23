@@ -96,13 +96,12 @@ ID_INLINE const char *idBase64::c_str() const {
 ID_INLINE void idBase64::Init() {
 	len = 0;
 	alloced = 0;
-	data = NULL;
+	data = nullptr;
 }
 
 ID_INLINE void idBase64::Release() {
-	if ( data ) {
-		delete[] data;
-	}
+	delete[] data;
+
 	Init();
 }
 

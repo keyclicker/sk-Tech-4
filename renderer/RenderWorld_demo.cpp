@@ -147,7 +147,7 @@ bool idRenderWorldLocal::ProcessDemoCommand(
 			for ( i = 0; i < MAX_GLOBAL_SHADER_PARMS; i++ )
 				readDemo->ReadFloat( renderView->shaderParms[i] );
 
-			renderView->globalMaterial = NULL;
+			renderView->globalMaterial = nullptr;
 			if ( !readDemo->ReadInt( i ) ) {
 				return false;
 			}
@@ -530,17 +530,17 @@ void idRenderWorldLocal::ReadRenderLight() {
 		light.prelightModel = renderModelManager->FindModel(
 			session->readDemo->ReadHashString() );
 	else
-		light.prelightModel = NULL;
+		light.prelightModel = nullptr;
 	if ( shader )
 		light.shader =
 			declManager->FindMaterial( session->readDemo->ReadHashString() );
 	else
-		light.shader = NULL;
+		light.shader = nullptr;
 	if ( referenceSound ) {
 		session->readDemo->ReadInt( i );
 		light.referenceSound = session->sw->EmitterForIndex( i );
 	} else {
-		light.referenceSound = NULL;
+		light.referenceSound = nullptr;
 	}
 
 	UpdateLightDef( index, &light );
@@ -688,34 +688,34 @@ void idRenderWorldLocal::ReadRenderEntity() {
 	session->readDemo->ReadBool( ent.noDynamicInteractions );
 	session->readDemo->ReadBool( ent.weaponDepthHack );
 	session->readDemo->ReadInt( ent.forceUpdate );
-	ent.callback = NULL;
+	ent.callback = nullptr;
 	if ( customShader )
 		ent.customShader =
 			declManager->FindMaterial( session->readDemo->ReadHashString() );
 	else
-		ent.customShader = NULL;
+		ent.customShader = nullptr;
 	if ( customSkin )
 		ent.customSkin =
 			declManager->FindSkin( session->readDemo->ReadHashString() );
 	else
-		ent.customSkin = NULL;
+		ent.customSkin = nullptr;
 	if ( hModel )
 		ent.hModel = renderModelManager->FindModel(
 			session->readDemo->ReadHashString() );
 	else
-		ent.hModel = NULL;
+		ent.hModel = nullptr;
 	if ( referenceShader )
 		ent.referenceShader =
 			declManager->FindMaterial( session->readDemo->ReadHashString() );
 	else
-		ent.referenceShader = NULL;
+		ent.referenceShader = nullptr;
 	if ( referenceSound ) {
 		session->readDemo->ReadInt( tmp );
 		ent.referenceSound = session->sw->EmitterForIndex( tmp );
 	} else {
-		ent.referenceSound = NULL;
+		ent.referenceSound = nullptr;
 	}
-	ent.remoteRenderView = NULL;
+	ent.remoteRenderView = nullptr;
 	if ( ent.numJoints ) {
 		ent.joints = (idJointMat *)Mem_Alloc16(
 			ent.numJoints * sizeof( ent.joints[0] ) );
@@ -725,9 +725,9 @@ void idRenderWorldLocal::ReadRenderEntity() {
 				session->readDemo->ReadFloat( data[j] );
 		}
 	} else {
-		ent.joints = NULL;
+		ent.joints = nullptr;
 	}
-	ent.callbackData = NULL;
+	ent.callbackData = nullptr;
 
 	/*
 	if ( ent.decals ) {
@@ -744,7 +744,7 @@ void idRenderWorldLocal::ReadRenderEntity() {
 		if ( gui[i] ) {
 			ent.gui[i] = uiManager->Alloc();
 		} else {
-			ent.gui[i] = NULL;
+			ent.gui[i] = nullptr;
 		}
 	}
 

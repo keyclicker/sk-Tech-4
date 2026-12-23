@@ -46,42 +46,42 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idSysLocal : public idSys {
 public:
-	virtual void DebugPrintf( const char *fmt, ... )
+	void DebugPrintf( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
-	virtual void DebugVPrintf( const char *fmt, va_list arg );
+	void DebugVPrintf( const char *fmt, va_list arg ) override;
 
-	virtual double GetClockTicks();
-	virtual double ClockTicksPerSecond();
-	virtual cpuid_t GetProcessorId();
-	virtual const char *GetProcessorString();
-	virtual const char *FPU_GetState();
-	virtual bool FPU_StackIsEmpty();
-	virtual void FPU_SetFTZ( bool enable );
-	virtual void FPU_SetDAZ( bool enable );
+	double GetClockTicks() override;
+	double ClockTicksPerSecond() override;
+	cpuid_t GetProcessorId() override;
+	const char *GetProcessorString() override;
+	const char *FPU_GetState() override;
+	bool FPU_StackIsEmpty() override;
+	void FPU_SetFTZ( bool enable ) override;
+	void FPU_SetDAZ( bool enable ) override;
 
-	virtual void FPU_EnableExceptions( int exceptions );
+	void FPU_EnableExceptions( int exceptions ) override;
 
-	virtual void GetCallStack( address_t *callStack, const int callStackSize );
-	virtual const char *GetCallStackStr(
-		const address_t *callStack, const int callStackSize );
-	virtual const char *GetCallStackCurStr( int depth );
-	virtual void ShutdownSymbols();
+	void GetCallStack( address_t *callStack, const int callStackSize ) override;
+	const char *GetCallStackStr(
+		const address_t *callStack, const int callStackSize ) override;
+	const char *GetCallStackCurStr( int depth ) override;
+	void ShutdownSymbols() override;
 
-	virtual bool LockMemory( void *ptr, int bytes );
-	virtual bool UnlockMemory( void *ptr, int bytes );
+	bool LockMemory( void *ptr, int bytes ) override;
+	bool UnlockMemory( void *ptr, int bytes ) override;
 
-	virtual uintptr_t DLL_Load( const char *dllName );
-	virtual void *DLL_GetProcAddress(
-		uintptr_t dllHandle, const char *procName );
-	virtual void DLL_Unload( uintptr_t dllHandle );
-	virtual void DLL_GetFileName(
-		const char *baseName, char *dllName, int maxLength );
+	uintptr_t DLL_Load( const char *dllName ) override;
+	void *DLL_GetProcAddress(
+		uintptr_t dllHandle, const char *procName ) override;
+	void DLL_Unload( uintptr_t dllHandle ) override;
+	void DLL_GetFileName(
+		const char *baseName, char *dllName, int maxLength ) override;
 
-	virtual sysEvent_t GenerateMouseButtonEvent( int button, bool down );
-	virtual sysEvent_t GenerateMouseMoveEvent( int deltax, int deltay );
+	sysEvent_t GenerateMouseButtonEvent( int button, bool down ) override;
+	sysEvent_t GenerateMouseMoveEvent( int deltax, int deltay ) override;
 
-	virtual void OpenURL( const char *url, bool quit );
-	virtual void StartProcess( const char *exeName, bool quit );
+	void OpenURL( const char *url, bool quit ) override;
+	void StartProcess( const char *exeName, bool quit ) override;
 };
 
 /*
