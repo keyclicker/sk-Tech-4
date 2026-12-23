@@ -42,7 +42,8 @@ jobs:
       - name: Install packages
         run: |
           sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends ccache
+          sudo apt-get install --yes --no-install-recommends \
+            ccache libgl-dev
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
