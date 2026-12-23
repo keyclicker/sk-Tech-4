@@ -26,6 +26,8 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 #include "../../idlib/precompiled.h"
 #pragma hdrstop
 
@@ -38,14 +40,14 @@ If you have questions concerning this license or the applicable additional terms
 #define TOP_PRIORITY		7
 
 bool idCompiler::punctuationValid[ 256 ];
-char *idCompiler::punctuation[] = {
+const char *idCompiler::punctuation[] = {
 	"+=", "-=", "*=", "/=", "%=", "&=", "|=", "++", "--",
 	"&&", "||", "<=", ">=", "==", "!=", "::", ";",  ",",
 	"~",  "!",  "*",  "/",  "%",  "(",   ")",  "-", "+",
 	"=",  "[",  "]",  ".",  "<",  ">" ,  "&",  "|", ":",  NULL
 };
 
-opcode_t idCompiler::opcodes[] = {
+const opcode_t idCompiler::opcodes[] = {
 	{ "<RETURN>", "RETURN", -1, false, &def_void, &def_void, &def_void },
 		
 	{ "++", "UINC_F", 1, true, &def_float, &def_void, &def_void },
@@ -207,7 +209,7 @@ idCompiler::idCompiler()
 ================
 */
 idCompiler::idCompiler() {
-	char	**ptr;
+	const char	**ptr;
 	int		id;
 
 	// make sure we have the right # of opcodes in the table
@@ -630,8 +632,8 @@ Emits an opcode to push the variable onto the stack.
 ============
 */
 bool idCompiler::EmitPush( idVarDef *expression, const idTypeDef *funcArg ) {
-	opcode_t *op;
-	opcode_t *out;
+	const opcode_t *op;
+	const opcode_t *out;
 
 	out = NULL;
 	for( op = &opcodes[ OP_PUSH_F ]; op->name && !strcmp( op->name, "<PUSH>" ); op++ ) {
@@ -1166,7 +1168,7 @@ idVarDef *idCompiler::LookupDef( const char *name, const idVarDef *baseobj ) {
 	idVarDef	*field;
 	etype_t		type_b;
 	etype_t		type_c;
-	opcode_t	*op;
+	const opcode_t	*op;
 
 	// check if we're accessing a field
 	if ( baseobj && ( baseobj->Type() == ev_object ) ) {
@@ -1463,8 +1465,8 @@ idCompiler::GetExpression
 ==============
 */
 idVarDef *idCompiler::GetExpression( int priority ) {
-	opcode_t		*op;
-	opcode_t		*oldop;
+	const opcode_t	*op;
+	const opcode_t	*oldop;
 	idVarDef		*e;
 	idVarDef		*e2;
 	const idVarDef	*oldtype;
@@ -1675,9 +1677,9 @@ idCompiler::ParseReturnStatement
 */
 void idCompiler::ParseReturnStatement( void ) {
 	idVarDef	*e;
-	etype_t 	type_a;
-	etype_t 	type_b;
-	opcode_t	*op;
+	etype_t		type_a;
+	etype_t		type_b;
+	const opcode_t	*op;
 
 	if ( CheckToken( ";" ) ) {
 		if ( scope->TypeDef()->ReturnType()->Type() != ev_void ) {
@@ -2144,33 +2146,46 @@ void idCompiler::ParseFunctionDef( idTypeDef *returnType, const char *name ) {
 		}
 	}
 
+	// DG: make sure parmSize gets calculated when parsing prototype (not just when parsing
+	//     implementation) so calling this function/method before implementation has been parsed
+	//     works without getting Assertions in IdInterpreter::Execute() and ::LeaveFunction()
+	//     ("st->c->value.argSize == func->parmTotal", "localstackUsed == localstackBase", see #303)
+
+	// calculate stack space used by parms
+	numParms = type->NumParameters();
+	if( numParms != func->parmSize.Num() ) { // DG: make sure not to do this twice
+
+		// if it hasn't been parsed yet, parmSize.Num() should be 0..
+		assert( func->parmSize.Num() == 0 && "function had different number of arguments before?!" );
+
+		func->parmSize.SetNum( numParms );
+		for( i = 0; i < numParms; i++ ) {
+			parmType = type->GetParmType( i );
+			if ( parmType->Inherits( &type_object ) ) {
+				func->parmSize[ i ] = type_object.Size();
+			} else {
+				func->parmSize[ i ] = parmType->Size();
+			}
+			func->parmTotal += func->parmSize[ i ];
+		}
+
+		// define the parms
+		for( i = 0; i < numParms; i++ ) {
+			if ( gameLocal.program.GetDef( type->GetParmType( i ), type->GetParmName( i ), def ) ) {
+				Error( "'%s' defined more than once in function parameters", type->GetParmName( i ) );
+			}
+			gameLocal.program.AllocDef( type->GetParmType( i ), type->GetParmName( i ), def, false );
+		}
+	}
+
+	// DG: moved this down here so parmSize also gets calculated when parsing prototype
 	// check if this is a prototype or declaration
 	if ( !CheckToken( "{" ) ) {
 		// it's just a prototype, so get the ; and move on
 		ExpectToken( ";" );
 		return;
 	}
-
-	// calculate stack space used by parms
-	numParms = type->NumParameters();
-	func->parmSize.SetNum( numParms );
-	for( i = 0; i < numParms; i++ ) {
-		parmType = type->GetParmType( i );
-		if ( parmType->Inherits( &type_object ) ) {
-			func->parmSize[ i ] = type_object.Size();
-		} else {
-			func->parmSize[ i ] = parmType->Size();
-		}
-		func->parmTotal += func->parmSize[ i ];
-	}
-
-	// define the parms
-	for( i = 0; i < numParms; i++ ) {
-		if ( gameLocal.program.GetDef( type->GetParmType( i ), type->GetParmName( i ), def ) ) {
-			Error( "'%s' defined more than once in function parameters", type->GetParmName( i ) );
-		}
-		parm = gameLocal.program.AllocDef( type->GetParmType( i ), type->GetParmName( i ), def, false );
-	}
+	// DG end
 
 	oldscope = scope;
 	scope = def;
@@ -2577,6 +2592,8 @@ void idCompiler::CompileFile( const char *text, const char *filename, bool toCon
 
 	compile_time.Start();
 
+	idStr origFileName = filename; // DG: filename pointer might become invalid when calling NextToken() below
+
 	scope				= &def_namespace;
 	basetype			= NULL;
 	callthread			= false;
@@ -2644,6 +2661,11 @@ void idCompiler::CompileFile( const char *text, const char *filename, bool toCon
 
 	compile_time.Stop();
 	if ( !toConsole ) {
-		gameLocal.Printf( "Compiled '%s': %.1f ms\n", filename, compile_time.Milliseconds() );
+		// DG: filename can be overwritten by NextToken() (via gameLocal.program.GetFilenum()), so
+		//     use a copy, origFileName, that's still valid here. Furthermore, the path is nonsense,
+		//     as idProgram::CompileText() called fileSystem->RelativePathToOSPath() on it
+		//     which does not return the *actual* full path of that file but invents one,
+		//     so revert that to the relative filename which at least isn't misleading
+		gameLocal.Printf( "Compiled '%s': %.1f ms\n", fileSystem->OSPathToRelativePath(origFileName), compile_time.Milliseconds() );
 	}
 }

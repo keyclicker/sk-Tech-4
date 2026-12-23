@@ -361,7 +361,7 @@ void idTextureLevel::UpdateTile( int localX, int localY, int globalX, int global
 
 	if ( idMegaTexture::r_showMegaTextureLabels.GetBool() ) {
 		// put a color marker in it
-		byte	color[4] = { 255 * localX / TILE_PER_LEVEL, 255 * localY / TILE_PER_LEVEL, 0, 0 };
+		byte	color[4] = { (byte)( 255 * localX / TILE_PER_LEVEL ), (byte)( 255 * localY / TILE_PER_LEVEL ), 0, 0 };
 		for ( int x = 0 ; x < 8 ; x++ ) {
 			for ( int y = 0 ; y < 8 ; y++ ) {
 				*(int *)&data[ ( ( y + TILE_SIZE/2 - 4 ) * TILE_SIZE + x + TILE_SIZE/2 - 4 ) * 4 ] = *(int *)color;
@@ -539,7 +539,7 @@ void	idMegaTexture::GenerateMegaMipMaps( megaTextureHeader_t *header, idFile *ou
 
 						if ( tx > width || ty > height ) {
 							// off edge, zero fill
-							memset( newBlock, 0, sizeof( newBlock ) );
+							memset( newBlock, 0, tileSize );
 						} else {
 							tileNum = tileOffset + ty * width + tx;
 							inFile->Seek( tileNum * tileSize, FS_SEEK_SET );

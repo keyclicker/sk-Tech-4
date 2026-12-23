@@ -1,0 +1,31 @@
+target_sources( engine-sources INTERFACE
+	CmdSystem.cpp
+	Common.cpp
+	Compressor.cpp
+	Console.cpp
+	CVarSystem.cpp
+	DeclAF.cpp
+	DeclEntityDef.cpp
+	DeclFX.cpp
+	DeclManager.cpp
+	DeclParticle.cpp
+	DeclPDA.cpp
+	DeclSkin.cpp
+	DeclTable.cpp
+	DemoFile.cpp
+	EditField.cpp
+	EventLoop.cpp
+	File.cpp
+	FileSystem.cpp
+	KeyInput.cpp
+	Session.cpp
+	Session_menu.cpp
+	Unzip.cpp
+	UsercmdGen.cpp
+	async/AsyncClient.cpp
+	async/AsyncNetwork.cpp
+	async/AsyncServer.cpp
+	async/MsgChannel.cpp
+	async/NetworkSystem.cpp
+	async/ServerScan.cpp
+)

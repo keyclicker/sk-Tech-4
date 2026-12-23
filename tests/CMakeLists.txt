@@ -1,0 +1,27 @@
+# Tests that need no game data
+
+add_executable( sktech4-tests
+	Test.cpp
+	TestSystem.cpp
+	files_test.cpp
+	idlib_test.cpp
+	../framework/Compressor.cpp
+	../framework/File.cpp
+	../framework/Unzip.cpp
+)
+target_link_libraries( sktech4-tests PRIVATE idlib miniz stb )
+
+foreach( group heap containers parser message math files )
+	add_test( NAME ${group} COMMAND sktech4-tests ${group}. )
+endforeach()
+
+if( NOT SKTECH4_STATIC_GAME )
+	add_executable( sktech4-module-test module_test.cpp )
+	target_link_libraries( sktech4-module-test PRIVATE
+		sktech4-options ${CMAKE_DL_LIBS} )
+
+	foreach( game base d3xp )
+		add_test( NAME module-${game}
+			COMMAND sktech4-module-test $<TARGET_FILE:${game}> )
+	endforeach()
+endif()

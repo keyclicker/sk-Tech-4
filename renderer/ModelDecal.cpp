@@ -26,6 +26,8 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
@@ -354,7 +356,8 @@ void idRenderModelDecal::CreateDecal( const idRenderModel *model, const decalPro
 
 					fw[j] = stri->verts[stri->indexes[index+j]].xyz;
 					dir = fw[j].ToVec3() - localInfo.projectionOrigin;
-					localInfo.boundingPlanes[NUM_DECAL_BOUNDING_PLANES - 1].RayIntersection( fw[j].ToVec3(), dir, scale );
+					if (!localInfo.boundingPlanes[NUM_DECAL_BOUNDING_PLANES - 1].RayIntersection( fw[j].ToVec3(), dir, scale ))
+						scale = 0.0f;
 					dir = fw[j].ToVec3() + scale * dir;
 					fw[j].s = localInfo.textureAxis[0].Distance( dir );
 					fw[j].t = localInfo.textureAxis[1].Distance( dir );

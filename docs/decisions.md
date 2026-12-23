@@ -65,3 +65,41 @@ pinned by hash.
 
 It is free to download, so any contributor can reproduce a run. It is
 not redistributable, so CI only runs tests that need no game data.
+
+## 12. 64-bit only, on top of dhewm3's fixes
+
+`dhewm3` fixed the same source for 64-bit over ten years, and it is
+GPLv3 too. Its fixes are ported, not its features or its behaviour
+changes. Each file that has some says so under id's header. Script
+objects, event arguments and saved games hold pointers at their full
+size, so saved games of the 2004 binaries don't load.
+Passed over: starting from `dhewm3` itself, whose history and choices
+are its own.
+
+## 13. Strict aliasing stays off until stage 2
+
+`-fno-strict-aliasing`: floats are read as ints and structs cast into
+each other in every module. Math is strict instead: no `-ffast-math`,
+no contraction into fused multiply-adds, so every CPU computes the same.
+
+## 14. A null platform, not a null renderer
+
+`sys/null` implements the platform layer without devices: OpenGL
+functions that do nothing, an audio device nobody hears, no input. The
+renderer and the mixer above it are the real ones and run headless.
+Passed over: `if` checks for a missing renderer in every caller.
+
+## 15. Game code comes from the engine's directory
+
+`base.so` and `d3xp.so` are looked for next to the executable, never
+in a pk4: id's own ones are 32-bit, and native code from a server is a
+security hole. A pure server still checks the pk4 files, with the same
+checksums as the original. The protocol minor version is 42, so the
+original 1.3.1 clients are refused instead of desynchronized.
+The CD key check is off, as id's authorization server is gone.
+
+## 16. The demo is recognized at run time
+
+`base/` without a pk4 next to `demo/` with one selects `fs_game demo`.
+One binary runs the demo and the full game.
+Passed over: id's `ID_DEMO_BUILD`, a separate build with features cut.

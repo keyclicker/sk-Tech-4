@@ -39,10 +39,6 @@ If you have questions concerning this license or the applicable additional terms
 #include "../../idlib/precompiled.h"
 #include "posix_public.h"
 
-#if defined(_DEBUG)
-// #define ID_VERBOSE_PTHREADS 
-#endif
-
 /*
 ======================================================
 locks
@@ -60,16 +56,7 @@ Sys_EnterCriticalSection
 */
 void Sys_EnterCriticalSection( int index ) {
 	assert( index >= 0 && index < MAX_LOCAL_CRITICAL_SECTIONS );
-#ifdef ID_VERBOSE_PTHREADS	
-	if ( pthread_mutex_trylock( &global_lock[index] ) == EBUSY ) {
-		Sys_Printf( "busy lock %d in thread '%s'\n", index, Sys_GetThreadName() );
-		if ( pthread_mutex_lock( &global_lock[index] ) == EDEADLK ) {
-			Sys_Printf( "FATAL: DEADLOCK %d, in thread '%s'\n", index, Sys_GetThreadName() );
-		}
-	}	
-#else
 	pthread_mutex_lock( &global_lock[index] );
-#endif
 }
 
 /*
@@ -79,13 +66,7 @@ Sys_LeaveCriticalSection
 */
 void Sys_LeaveCriticalSection( int index ) {
 	assert( index >= 0 && index < MAX_LOCAL_CRITICAL_SECTIONS );
-#ifdef ID_VERBOSE_PTHREADS
-	if ( pthread_mutex_unlock( &global_lock[index] ) == EPERM ) {
-		Sys_Printf( "FATAL: NOT LOCKED %d, in thread '%s'\n", index, Sys_GetThreadName() );
-	}
-#else
 	pthread_mutex_unlock( &global_lock[index] );
-#endif
 }
 
 /*
@@ -149,7 +130,6 @@ thread create and destroy
 */
 
 // not a hard limit, just what we keep track of for debugging
-#define MAX_THREADS 10
 xthreadInfo *g_threads[MAX_THREADS];
 
 int g_thread_count = 0;
@@ -168,7 +148,7 @@ void Sys_CreateThread( xthread_t function, void *parms, xthreadPriority priority
 	if ( pthread_attr_setdetachstate( &attr, PTHREAD_CREATE_JOINABLE ) != 0 ) {
 		common->Error( "ERROR: pthread_attr_setdetachstate %s failed\n", name );
 	}
-	if ( pthread_create( ( pthread_t* )&info.threadHandle, &attr, ( pthread_function_t )function, parms ) != 0 ) {
+	if ( pthread_create( ( pthread_t* )&info.threadHandle, &attr, function, parms ) != 0 ) {
 		common->Error( "ERROR: pthread_create %s failed\n", name );
 	}
 	pthread_attr_destroy( &attr );
@@ -206,8 +186,7 @@ void Sys_DestroyThread( xthreadInfo& info ) {
 			}
 			g_threads[ j-1 ] = NULL;
 			g_thread_count--;
-			Sys_LeaveCriticalSection( );
-			return;
+			break;
 		}
 	}
 	Sys_LeaveCriticalSection( );
@@ -253,7 +232,7 @@ Posix_StartAsyncThread
 */
 void Posix_StartAsyncThread() {
 	if ( asyncThread.threadHandle == 0 ) {
-		Sys_CreateThread( (xthread_t)Sys_AsyncThread, NULL, THREAD_NORMAL, asyncThread, "Async", g_threads, &g_thread_count );
+		Sys_CreateThread( Sys_AsyncThread, NULL, THREAD_NORMAL, asyncThread, "Async", g_threads, &g_thread_count );
 	} else {
 		common->Printf( "Async thread already running\n" );
 	}

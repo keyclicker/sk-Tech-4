@@ -57,11 +57,7 @@ public:
 ===============================================================================
 */
 
-#ifdef _WIN32
-#define VPCALL __fastcall
-#else
 #define VPCALL
-#endif
 
 class idVec2;
 class idVec3;
@@ -96,6 +92,7 @@ typedef enum {
 class idSIMDProcessor {
 public:
 									idSIMDProcessor( void ) { cpuid = CPUID_NONE; }
+	virtual							~idSIMDProcessor() { };
 
 	cpuid_t							cpuid;
 

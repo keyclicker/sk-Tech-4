@@ -7,7 +7,8 @@ Status: `[ ]` open, `[~]` in progress, `[x]` merged (with the PR).
 
 ## Now
 
-Stage 1, repository cleanup.
+Stage 1: the engine builds and runs headless. Next, a window and a
+picture on Linux.
 
 ## Stage 1: engine foundation
 
@@ -24,7 +25,8 @@ Cleanup and build
 
 - [x] 1.1 Flatten `neo/`, remove legacy platforms, IDE projects, Maya,
       MFC editors, bundled curl and OpenAL (#2)
-- [ ] 1.2 CMake, 64-bit clean, dedicated server boots on the demo data
+- [x] 1.2 CMake, 64-bit clean, dedicated server boots on the demo data
+      (#5)
 - [ ] 1.3 CI: build and test on every PR
 
 Native reference (the baseline everything is compared with)
@@ -56,7 +58,9 @@ WebGPU
 Detailed when stage 1 closes. Outline:
 
 - [ ] 2.1 `clang-format` over the whole tree, enforced in CI
-- [ ] 2.2 `clang-tidy`, strict warnings, sanitizer builds in CI
+- [ ] 2.2 `clang-tidy`, strict warnings, sanitizer builds in CI. Turn on
+      the warnings `cmake/options.cmake` turns off, drop
+      `-fno-strict-aliasing` and the `vptr` and `null` exceptions
 - [ ] 2.3 Unit tests for `idlib`, golden tests for the compilers
 - [ ] 2.4 Module by module to C++23: `idlib`, `framework`, `cm`,
       `renderer`, `sound`, `ui`, `game`, `d3xp`, `tools`

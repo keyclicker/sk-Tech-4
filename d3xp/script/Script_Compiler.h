@@ -25,14 +25,16 @@ If you have questions concerning this license or the applicable additional terms
 
 ===========================================================================
 */
+
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 #ifndef __SCRIPT_COMPILER_H__
 #define __SCRIPT_COMPILER_H__
 
 const char * const RESULT_STRING = "<RESULT>";
 
 typedef struct opcode_s {
-	char		*name;
-	char		*opname;
+	const char	*name;
+	const char	*opname;
 	int			priority;
 	bool		rightAssociative;
 	idVarDef	*type_a;
@@ -197,7 +199,7 @@ enum {
 class idCompiler {
 private:
 	static bool		punctuationValid[ 256 ];
-	static char		*punctuation[];
+	static const char		*punctuation[];
 
 	idParser		parser;
 	idParser		*parserPtr;
@@ -269,7 +271,7 @@ private:
 	void			ParseNamespace( idVarDef *newScope );
 
 public :
-	static opcode_t	opcodes[];
+	static const opcode_t	opcodes[];
 
 					idCompiler();
 	void			CompileFile( const char *text, const char *filename, bool console );

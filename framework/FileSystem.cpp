@@ -26,27 +26,16 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
 #include "Unzip.h"
 
-#ifdef WIN32
-	#include <io.h>	// for _read
-#else
-	#if !__MACH__ && __MWERKS__
-		#include <types.h>
-		#include <stat.h>
-	#else
-		#include <sys/types.h>
-		#include <sys/stat.h>
-	#endif
-	#include <unistd.h>
-#endif
-
-#if ID_ENABLE_CURL
-	#include "../curl/include/curl/curl.h"
-#endif
+#include <sys/types.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 /*
 =============================================================================
@@ -262,12 +251,6 @@ typedef struct fileInPack_s {
 } fileInPack_t;
 
 typedef enum {
-	BINARY_UNKNOWN = 0,
-	BINARY_YES,
-	BINARY_NO
-} binaryStatus_t;
-
-typedef enum {
 	PURE_UNKNOWN = 0,	// need to run the pak through GetPackStatus
 	PURE_NEUTRAL,	// neutral regarding pureness. gets in the pure list if referenced
 	PURE_ALWAYS,	// always referenced - for pak* named files, unless NEVER
@@ -286,7 +269,6 @@ typedef struct {
 	int					numfiles;
 	int					length;
 	bool				referenced;
-	binaryStatus_t		binary;
 	bool				addon;						// this is an addon pack - addon_search tells if it's 'active'
 	bool				addon_search;				// is in the search list
 	addonInfo_t			*addon_info;
@@ -310,17 +292,12 @@ typedef struct searchpath_s {
 // search flags when opening a file
 #define FSFLAG_SEARCH_DIRS		( 1 << 0 )
 #define FSFLAG_SEARCH_PAKS		( 1 << 1 )
-#define FSFLAG_PURE_NOREF		( 1 << 2 )
-#define FSFLAG_BINARY_ONLY		( 1 << 3 )
-#define FSFLAG_SEARCH_ADDONS	( 1 << 4 )
+#define FSFLAG_SEARCH_ADDONS	( 1 << 2 )
 
 // 3 search path (fs_savepath fs_basepath fs_cdpath)
 // + .jpg and .tga
 #define MAX_CACHED_DIRS 6
 
-// how many OSes to handle game paks for ( we don't have to know them precisely )
-#define MAX_GAME_OS	6
-#define BINARY_CONFIG "binary.conf"
 #define ADDON_CONFIG "addon.conf"
 
 class idDEntry : public idStrList {
@@ -358,12 +335,10 @@ public:
 	virtual void			CreateOSPath( const char *OSPath );
 	virtual bool			FileIsInPAK( const char *relativePath );
 	virtual void			UpdatePureServerChecksums( void );
-	virtual bool			UpdateGamePakChecksums( void );
-	virtual fsPureReply_t	SetPureServerChecksums( const int pureChecksums[ MAX_PURE_PAKS ], int gamePakChecksum, int missingChecksums[ MAX_PURE_PAKS ], int *missingGamePakChecksum );
-	virtual void			GetPureServerChecksums( int checksums[ MAX_PURE_PAKS ], int OS, int *gamePakChecksum );
-	virtual void			SetRestartChecksums( const int pureChecksums[ MAX_PURE_PAKS ], int gamePakChecksum );
+	virtual fsPureReply_t	SetPureServerChecksums( const int pureChecksums[ MAX_PURE_PAKS ], int missingChecksums[ MAX_PURE_PAKS ] );
+	virtual void			GetPureServerChecksums( int checksums[ MAX_PURE_PAKS ] );
+	virtual void			SetRestartChecksums( const int pureChecksums[ MAX_PURE_PAKS ] );
 	virtual	void			ClearPureChecksums( void );
-	virtual int				GetOSMask( void );
 	virtual int				ReadFile( const char *relativePath, void **buffer, ID_TIME_T *timestamp );
 	virtual void			FreeFile( void *buffer );
 	virtual int				WriteFile( const char *relativePath, const void *buffer, int size, const char *basePath = "fs_savepath" );
@@ -380,12 +355,12 @@ public:
 	virtual void			ResetReadCount( void ) { readCount = 0; }
 	virtual void			AddToReadCount( int c ) { readCount += c; }
 	virtual int				GetReadCount( void ) { return readCount; }
-	virtual void			FindDLL( const char *basename, char dllPath[ MAX_OSPATH ], bool updateChecksum );
+	virtual void			FindDLL( const char *basename, char dllPath[ MAX_OSPATH ] );
 	virtual void			ClearDirCache( void );
 	virtual bool			HasD3XP( void );
 	virtual bool			RunningD3XP( void );
 	virtual void			CopyFile( const char *fromOSPath, const char *toOSPath );
-	virtual int				ValidateDownloadPakForChecksum( int checksum, char path[ MAX_STRING_CHARS ], bool isBinary );
+	virtual int				ValidateDownloadPakForChecksum( int checksum, char path[ MAX_STRING_CHARS ] );
 	virtual idFile *		MakeTemporaryFile( void );
 	virtual int				AddZipFile( const char *path );
 	virtual findFile_t		FindFile( const char *path, bool scheduleAddons );
@@ -401,7 +376,7 @@ public:
 	static void				TouchFileList_f( const idCmdArgs &args );
 
 private:
-	friend dword 			BackgroundDownloadThread( void *parms );
+	friend THREAD_RETURN_TYPE	BackgroundDownloadThread( void *parms );
 
 	searchpath_t *			searchPaths;
 	int						readCount;			// total bytes read
@@ -433,11 +408,6 @@ private:
 	bool					loadedFileFromDir;		// set to true once a file was loaded from a directory - can't switch to pure anymore
 	idList<int>				restartChecksums;		// used during a restart to set things in right order
 	idList<int>				addonChecksums;			// list of checksums that should go to the search list directly ( for restarts )
-	int						restartGamePakChecksum;
-	int						gameDLLChecksum;		// the checksum of the last loaded game DLL
-	int						gamePakChecksum;		// the checksum of the pak holding the loaded game DLL
-
-	int						gamePakForOS[ MAX_GAME_OS ];
 
 	idDEntry				dir_cache[ MAX_CACHED_DIRS ]; // fifo
 	int						dir_cache_index;
@@ -447,7 +417,7 @@ private:
 
 private:
 	void					ReplaceSeparators( idStr &path, char sep = PATHSEPERATOR_CHAR );
-	long					HashFileName( const char *fname ) const;
+	int						HashFileName( const char *fname ) const;
 	int						ListOSFiles( const char *directory, const char *extension, idStrList &list );
 	FILE *					OpenOSFile( const char *name, const char *mode, idStr *caseSensitiveName = NULL );
 	FILE *					OpenOSFileCorrectName( idStr &path, const char *mode );
@@ -461,6 +431,7 @@ private:
 	pack_t *				LoadZipFile( const char *zipfile );
 	void					AddGameDirectory( const char *path, const char *dir );
 	void					SetupGameDirectories( const char *gameName );
+	void					SelectDemo( void );
 	void					Startup( void );
 	void					SetRestrictions( void );
 							// some files can be obtained from directories without compromising si_pure
@@ -468,16 +439,11 @@ private:
 							// searches all the paks, no pure check
 	pack_t *				GetPackForChecksum( int checksum, bool searchAddons = false );
 							// searches all the paks, no pure check
-	pack_t *				FindPakForFileChecksum( const char *relativePath, int fileChecksum, bool bReference );
 	idFile_InZip *			ReadFileFromZip( pack_t *pak, fileInPack_t *pakFile, const char *relativePath );
 	int						GetFileChecksum( idFile *file );
 	pureStatus_t			GetPackStatus( pack_t *pak );
 	addonInfo_t *			ParseAddonDef( const char *buf, const int len );
 	void					FollowAddonDependencies( pack_t *pak );
-
-	static size_t			CurlWriteFunction( void *ptr, size_t size, size_t nmemb, void *stream );
-							// curl_progress_callback in curl.h
-	static int				CurlProgressFunction( void *clientp, double dltotal, double dlnow, double ultotal, double ulnow );
 };
 
 idCVar	idFileSystemLocal::fs_restrict( "fs_restrict", "", CVAR_SYSTEM | CVAR_INIT | CVAR_BOOL, "" );
@@ -489,11 +455,7 @@ idCVar	idFileSystemLocal::fs_cdpath( "fs_cdpath", "", CVAR_SYSTEM | CVAR_INIT, "
 idCVar	idFileSystemLocal::fs_devpath( "fs_devpath", "", CVAR_SYSTEM | CVAR_INIT, "" );
 idCVar	idFileSystemLocal::fs_game( "fs_game", "", CVAR_SYSTEM | CVAR_INIT | CVAR_SERVERINFO, "mod path" );
 idCVar  idFileSystemLocal::fs_game_base( "fs_game_base", "", CVAR_SYSTEM | CVAR_INIT | CVAR_SERVERINFO, "alternate mod path, searched after the main fs_game path, before the basedir" );
-#ifdef WIN32
-idCVar	idFileSystemLocal::fs_caseSensitiveOS( "fs_caseSensitiveOS", "0", CVAR_SYSTEM | CVAR_BOOL, "" );
-#else
 idCVar	idFileSystemLocal::fs_caseSensitiveOS( "fs_caseSensitiveOS", "1", CVAR_SYSTEM | CVAR_BOOL, "" );
-#endif
 idCVar	idFileSystemLocal::fs_searchAddons( "fs_searchAddons", "0", CVAR_SYSTEM | CVAR_BOOL, "search all addon pk4s ( disables addon functionality )" );
 
 idFileSystemLocal	fileSystemLocal;
@@ -513,7 +475,6 @@ idFileSystemLocal::idFileSystemLocal( void ) {
 	dir_cache_count = 0;
 	d3xp = 0;
 	loadedFileFromDir = false;
-	restartGamePakChecksum = 0;
 	memset( &backgroundThread, 0, sizeof( backgroundThread ) );
 	addonPaks = NULL;
 }
@@ -525,9 +486,9 @@ idFileSystemLocal::HashFileName
 return a hash value for the filename
 ================
 */
-long idFileSystemLocal::HashFileName( const char *fname ) const {
+int idFileSystemLocal::HashFileName( const char *fname ) const {
 	int		i;
-	long	hash;
+	int		hash;
 	char	letter;
 
 	hash = 0;
@@ -540,7 +501,7 @@ long idFileSystemLocal::HashFileName( const char *fname ) const {
 		if ( letter == '\\' ) {
 			letter = '/';		// damn path names
 		}
-		hash += (long)(letter) * (i+119);
+		hash += (int)(letter) * (i+119);
 		i++;
 	}
 	hash &= (FILE_HASH_SIZE-1);
@@ -595,15 +556,11 @@ FILE *idFileSystemLocal::OpenOSFile( const char *fileName, const char *mode, idS
 	idStr fpath, entry;
 	idStrList list;
 
-#ifndef __MWERKS__
-#ifndef WIN32 
 	// some systems will let you fopen a directory
 	struct stat buf;
 	if ( stat( fileName, &buf ) != -1 && !S_ISREG(buf.st_mode) ) {
 		return NULL;
 	}
-#endif
-#endif
 	fp = fopen( fileName, mode );
 	if ( !fp && fs_caseSensitiveOS.GetBool() ) {
 		fpath = fileName;
@@ -858,18 +815,6 @@ const char *idFileSystemLocal::OSPathToRelativePath( const char *OSPath ) {
 	// Ase files from max may have the form of:
 	// "//Purgatory/purgatory/doom/base/models/mapobjects/bitch/hologirl.tga"
 	// which won't match any of our drive letter based search paths
-	bool ignoreWarning = false;
-#ifdef ID_DEMO_BUILD
-	base = strstr( OSPath, BASE_GAMEDIR );	
-	idStr tempStr = OSPath;
-	tempStr.ToLower();
-	if ( ( strstr( tempStr, "//" ) || strstr( tempStr, "w:" ) ) && strstr( tempStr, "/doom/base/") ) {
-		// will cause a warning but will load the file. ase models have
-		// hard coded doom/base/ in the material names
-		base = strstr( OSPath, "base" );
-		ignoreWarning = true;
-	}
-#else
 	// look for the first complete directory name
 	base = (char *)strstr( OSPath, BASE_GAMEDIR );
 	while ( base ) {
@@ -883,7 +828,6 @@ const char *idFileSystemLocal::OSPathToRelativePath( const char *OSPath ) {
 		}
 		base = strstr( base + 1, BASE_GAMEDIR );
 	}
-#endif
 	// fs_game and fs_game_base support - look for first complete name with a mod path
 	// ( fs_game searched before fs_game_base )
 	const char *fsgame = NULL;
@@ -924,9 +868,7 @@ const char *idFileSystemLocal::OSPathToRelativePath( const char *OSPath ) {
 		}
 	}
 
-	if ( !ignoreWarning ) {
-		common->Warning( "idFileSystem::OSPathToRelativePath failed on %s", OSPath );
-	}
+	common->Warning( "idFileSystem::OSPathToRelativePath failed on %s", OSPath );
 	strcpy( relativePath, "" );
 	return relativePath;
 }
@@ -974,7 +916,7 @@ bool idFileSystemLocal::FileIsInPAK( const char *relativePath ) {
 	searchpath_t	*search;
 	pack_t			*pak;
 	fileInPack_t	*pakFile;
-	long			hash;
+	int				hash;
 
 	if ( !searchPaths ) {
 		common->FatalError( "Filesystem call made without initialization\n" );
@@ -1296,7 +1238,7 @@ pack_t *idFileSystemLocal::LoadZipFile( const char *zipfile ) {
 	char			filename_inzip[MAX_ZIPPED_FILE_NAME];
 	unz_file_info	file_info;
 	int				i;
-	long			hash;
+	int				hash;
 	int				fs_numHeaderLongs;
 	int *			fs_headerLongs;
 	FILE			*f;
@@ -1332,7 +1274,6 @@ pack_t *idFileSystemLocal::LoadZipFile( const char *zipfile ) {
 	pack->numfiles = gi.number_entry;
 	pack->buildBuffer = buildBuffer;
 	pack->referenced = false;
-	pack->binary = BINARY_UNKNOWN;
 	pack->addon = false;
 	pack->addon_search = false;
 	pack->addon_info = NULL;
@@ -1874,7 +1815,7 @@ int	idFileSystemLocal::ListOSFiles( const char *directory, const char *extension
 
 	// push a new entry
 	dir_cache[dir_cache_index].Init( directory, extension, list );
-	dir_cache_index = (++dir_cache_index) % MAX_CACHED_DIRS;
+	dir_cache_index = (dir_cache_index + 1) % MAX_CACHED_DIRS;
 	if ( dir_cache_count < MAX_CACHED_DIRS ) {
 		dir_cache_count++;
 	}
@@ -1988,7 +1929,7 @@ void idFileSystemLocal::Path_f( const idCmdArgs &args ) {
 				} else {
 					status += ")\n";
 				}
-				common->Printf( status.c_str() );
+				common->Printf( "%s", status.c_str() );
 			} else {
 				common->Printf( "%s (%i files)\n", sp->pack->pakFilename.c_str(), sp->pack->numfiles );
 			}
@@ -2003,15 +1944,7 @@ void idFileSystemLocal::Path_f( const idCmdArgs &args ) {
 			common->Printf( "%s/%s\n", sp->dir->path.c_str(), sp->dir->gamedir.c_str() );
 		}
 	}
-	common->Printf( "game DLL: 0x%x in pak: 0x%x\n", fileSystemLocal.gameDLLChecksum, fileSystemLocal.gamePakChecksum );
-#if ID_FAKE_PURE
-	common->Printf( "Note: ID_FAKE_PURE is enabled\n" );
-#endif
-	for( i = 0; i < MAX_GAME_OS; i++ ) {
-		if ( fileSystemLocal.gamePakForOS[ i ] ) {
-			common->Printf( "OS %d - pak 0x%x\n", i, fileSystemLocal.gamePakForOS[ i ] );
-		}
-	}
+
 	// show addon packs that are *not* in the search lists
 	common->Printf( "Addon pk4s:\n" );
 	for ( sp = fileSystemLocal.addonPaks; sp; sp = sp->next ) {
@@ -2021,24 +1954,6 @@ void idFileSystemLocal::Path_f( const idCmdArgs &args ) {
 			common->Printf( "%s (%i files)\n", sp->pack->pakFilename.c_str(), sp->pack->numfiles );
 		}		
 	}
-}
-
-/*
-============
-idFileSystemLocal::GetOSMask
-============
-*/
-int idFileSystemLocal::GetOSMask( void ) {
-	int i, ret = 0;
-	for( i = 0; i < MAX_GAME_OS; i++ ) {
-		if ( fileSystemLocal.gamePakForOS[ i ] ) {
-			ret |= ( 1 << i );
-		}
-	}
-	if ( !ret ) {
-		return -1;
-	}
-	return ret;
 }
 
 /*
@@ -2385,9 +2300,6 @@ void idFileSystemLocal::Startup( void ) {
 			}
 			common->FatalError( "Failed to restart with pure mode restrictions for server connect" );
 		}
-		// also the game pak checksum
-		// we could check if the game pak is actually present, but we would not be restarting if there wasn't one @ first pure check
-		gamePakChecksum = restartGamePakChecksum;
 	}
 
 	// add our commands
@@ -2413,20 +2325,6 @@ if the full version is not found
 ===================
 */
 void idFileSystemLocal::SetRestrictions( void ) {
-#ifdef ID_DEMO_BUILD
-	common->Printf( "\nRunning in restricted demo mode.\n\n" );
-	// make sure that the pak file has the header checksum we expect
-	searchpath_t	*search;
-	for ( search = searchPaths; search; search = search->next ) {
-		if ( search->pack ) {
-			// a tiny attempt to keep the checksum from being scannable from the exe
-			if ( ( search->pack->checksum ^ 0x84268436u ) != ( DEMO_PAK_CHECKSUM ^ 0x84268436u ) ) {
-				common->FatalError( "Corrupted %s: 0x%x", search->pack->pakFilename.c_str(), search->pack->checksum );
-			}
-		}
-	}
-	cvarSystem->SetCVarBool( "fs_restrict", true );
-#endif
 }
 
 /*
@@ -2468,71 +2366,6 @@ void idFileSystemLocal::UpdatePureServerChecksums( void ) {
 
 /*
 =====================
-idFileSystemLocal::UpdateGamePakChecksums
-=====================
-*/
-bool idFileSystemLocal::UpdateGamePakChecksums( void ) {
-	searchpath_t	*search;
-	fileInPack_t	*pakFile;
-	int				confHash;
-	idFile			*confFile;
-	char			*buf;
-	idLexer			*lexConf;
-	idToken			token;
-	int				id;
-
-	confHash = HashFileName( BINARY_CONFIG );
-
-	memset( gamePakForOS, 0, sizeof( gamePakForOS ) );
-	for ( search = searchPaths; search; search = search->next ) {
-		if ( !search->pack ) {
-			continue;
-		}
-		search->pack->binary = BINARY_NO;
-		for ( pakFile = search->pack->hashTable[confHash]; pakFile; pakFile = pakFile->next ) {
-			if ( !FilenameCompare( pakFile->name, BINARY_CONFIG ) ) {
-				search->pack->binary = BINARY_YES;
-				confFile = ReadFileFromZip( search->pack, pakFile, BINARY_CONFIG );
-				buf = new char[ confFile->Length() + 1 ];
-				confFile->Read( (void *)buf, confFile->Length() );
-				buf[ confFile->Length() ] = '\0';
-				lexConf = new idLexer( buf, confFile->Length(), confFile->GetFullPath() );
-				while ( lexConf->ReadToken( &token ) ) {
-					if ( token.IsNumeric() ) {
-						id = atoi( token );
-						if ( id < MAX_GAME_OS && !gamePakForOS[ id ] ) {
-							if ( fs_debug.GetBool() ) {
-								common->Printf( "Adding game pak checksum for OS %d: %s 0x%x\n", id, confFile->GetFullPath(), search->pack->checksum );
-							}
- 							gamePakForOS[ id ] = search->pack->checksum;
-						}
-					}
-				}
-				CloseFile( confFile );
-				delete lexConf;
-				delete[] buf;
-			}
-		}
-	}
-
-	// some sanity checks on the game code references
-	// make sure that at least the local OS got a pure reference
-	if ( !gamePakForOS[ BUILD_OS_ID ] ) {
-		common->Warning( "No game code pak reference found for the local OS" );
-		return false;
-	}
-
-	if ( !cvarSystem->GetCVarBool( "net_serverAllowServerMod" ) &&
-		gamePakChecksum != gamePakForOS[ BUILD_OS_ID ] ) {
-		common->Warning( "The current game code doesn't match pak files (net_serverAllowServerMod is off)" );
-		return false;
-	}
-
-	return true;
-}
-
-/*
-=====================
 idFileSystemLocal::GetPackForChecksum
 =====================
 */
@@ -2562,12 +2395,11 @@ pack_t* idFileSystemLocal::GetPackForChecksum( int checksum, bool searchAddons )
 idFileSystemLocal::ValidateDownloadPakForChecksum
 ===============
 */
-int idFileSystemLocal::ValidateDownloadPakForChecksum( int checksum, char path[ MAX_STRING_CHARS ], bool isBinary ) {
+int idFileSystemLocal::ValidateDownloadPakForChecksum( int checksum, char path[ MAX_STRING_CHARS ] ) {
 	int			i;
 	idStrList	testList;
 	idStr		name;
 	idStr		relativePath;
-	bool		pakBinary;
 	pack_t		*pak = GetPackForChecksum( checksum );
 
 	if ( !pak ) {
@@ -2580,14 +2412,6 @@ int idFileSystemLocal::ValidateDownloadPakForChecksum( int checksum, char path[ 
 	name.StripPath();
 	if ( strstr( name.c_str(), "pak" ) == name.c_str() ) {
 		common->DPrintf( "%s is not a donwloadable pak\n", pak->pakFilename.c_str() );
-		return 0;
-	}
-	// check the binary
-	// a pure server sets the binary flag when starting the game
-	assert( pak->binary != BINARY_UNKNOWN );
-	pakBinary = ( pak->binary == BINARY_YES ) ? true : false;
-	if ( isBinary != pakBinary ) {
-		common->DPrintf( "%s binary flag mismatch\n", pak->pakFilename.c_str() );
 		return 0;
 	}
 
@@ -2631,26 +2455,16 @@ can be:
   some pak files currently referenced are not referenced by the server
   wrong order - if the pak order doesn't match, means some stuff could have been loaded from somewhere else
 server referenced files are prepended to the list if possible ( that doesn't break pureness )
-DLL:
-  the checksum of the pak containing the DLL is maintained seperately, the server can send different replies by OS
 =====================
 */
-fsPureReply_t idFileSystemLocal::SetPureServerChecksums( const int pureChecksums[ MAX_PURE_PAKS ], int _gamePakChecksum, int missingChecksums[ MAX_PURE_PAKS ], int *missingGamePakChecksum ) {
+fsPureReply_t idFileSystemLocal::SetPureServerChecksums( const int pureChecksums[ MAX_PURE_PAKS ], int missingChecksums[ MAX_PURE_PAKS ] ) {
 	pack_t			*pack;
 	int				i, j, imissing;
 	bool			success = true;
 	bool			canPrepend = true;
-	char			dllName[MAX_OSPATH];
-	int				dllHash;
-	fileInPack_t *	pakFile;
-
-	sys->DLL_GetFileName( "game", dllName, MAX_OSPATH );
-	dllHash = HashFileName( dllName );
 
 	imissing = 0;
 	missingChecksums[ 0 ] = 0;
-	assert( missingGamePakChecksum );
-	*missingGamePakChecksum = 0;
 
 	if ( pureChecksums[ 0 ] == 0 ) {
 		ClearPureChecksums();
@@ -2724,49 +2538,6 @@ fsPureReply_t idFileSystemLocal::SetPureServerChecksums( const int pureChecksums
 		j++;
 	}
 
-	// DLL checksuming
-	if ( !_gamePakChecksum ) {
-		// server doesn't have knowledge of code we can use ( OS issue )
-		return PURE_NODLL;
-	}
-	assert( gameDLLChecksum );
-#if ID_FAKE_PURE
-	gamePakChecksum = _gamePakChecksum;
-#endif
-	if ( _gamePakChecksum != gamePakChecksum ) {
-		// current DLL is wrong, search for a pak with the approriate checksum
-		// ( search all paks, the pure list is not relevant here )
-		pack = GetPackForChecksum( _gamePakChecksum );
-		if ( !pack ) {
-			if ( fs_debug.GetBool() ) {
-				common->Printf( "missing the game code pak ( 0x%x )\n", _gamePakChecksum );
-			}
-			// if there are other paks missing they have also been marked above
-			*missingGamePakChecksum = _gamePakChecksum;
-			return PURE_MISSING;
-		}
-		// if assets paks are missing, don't try any of the DLL restart / NODLL
-		if ( imissing ) {
-			return PURE_MISSING;
-		}
-		// we have a matching pak
-		if ( fs_debug.GetBool() ) {
-			common->Printf( "server's game code pak candidate is '%s' ( 0x%x )\n", pack->pakFilename.c_str(), pack->checksum );
-		}
-		// make sure there is a valid DLL for us
-		if ( pack->hashTable[ dllHash ] ) {
-			for ( pakFile = pack->hashTable[ dllHash ]; pakFile; pakFile = pakFile->next ) {
-				if ( !FilenameCompare( pakFile->name, dllName ) ) {
-					gamePakChecksum = _gamePakChecksum;		// this will be used to extract the DLL in pure mode FindDLL
-					return PURE_RESTART;
-				}
-			}
-		}
-		common->Warning( "media is misconfigured. server claims pak '%s' ( 0x%x ) has media for us, but '%s' is not found\n", pack->pakFilename.c_str(), pack->checksum, dllName );
-		return PURE_NODLL;
-	}
-
-	// we reply to missing after DLL check so it can be part of the list
 	if ( imissing ) {
 		return PURE_MISSING;
 	}
@@ -2786,20 +2557,13 @@ fsPureReply_t idFileSystemLocal::SetPureServerChecksums( const int pureChecksums
 idFileSystemLocal::GetPureServerChecksums
 =====================
 */
-void idFileSystemLocal::GetPureServerChecksums( int checksums[ MAX_PURE_PAKS ], int OS, int *_gamePakChecksum ) {
+void idFileSystemLocal::GetPureServerChecksums( int checksums[ MAX_PURE_PAKS ] ) {
 	int i;
 
 	for ( i = 0; i < serverPaks.Num(); i++ ) {
 		checksums[ i ] = serverPaks[ i ]->checksum;
 	}
 	checksums[ i ] = 0;
-	if ( _gamePakChecksum ) {
-		if ( OS >= 0 ) {
-			*_gamePakChecksum = gamePakForOS[ OS ];
-		} else {
-			*_gamePakChecksum = gamePakChecksum;
-		}
-	}
 }
 
 /*
@@ -2807,7 +2571,7 @@ void idFileSystemLocal::GetPureServerChecksums( int checksums[ MAX_PURE_PAKS ], 
 idFileSystemLocal::SetRestartChecksums
 =====================
 */
-void idFileSystemLocal::SetRestartChecksums( const int pureChecksums[ MAX_PURE_PAKS ], int gamePakChecksum ) {
+void idFileSystemLocal::SetRestartChecksums( const int pureChecksums[ MAX_PURE_PAKS ] ) {
 	int		i;
 	pack_t	*pack;
 
@@ -2825,7 +2589,30 @@ void idFileSystemLocal::SetRestartChecksums( const int pureChecksums[ MAX_PURE_P
 		restartChecksums.Append( pureChecksums[ i ] );
 		i++;
 	}
-	restartGamePakChecksum = gamePakChecksum;
+}
+
+/*
+================
+idFileSystemLocal::SelectDemo
+
+run the demo when it's the only game data there is
+================
+*/
+void idFileSystemLocal::SelectDemo( void ) {
+	idStrList paks;
+
+	if ( fs_game.GetString()[0] || fs_game_base.GetString()[0] ) {
+		return;
+	}
+
+	if ( ListOSFiles( BuildOSPath( fs_basepath.GetString(), BASE_GAMEDIR, "" ), ".pk4", paks ) > 0 ) {
+		return;
+	}
+
+	if ( ListOSFiles( BuildOSPath( fs_basepath.GetString(), DEMO_GAMEDIR, "" ), ".pk4", paks ) > 0 ) {
+		common->Printf( "no full game found, running the demo\n" );
+		fs_game.SetString( DEMO_GAMEDIR );
+	}
 }
 
 /*
@@ -2851,15 +2638,6 @@ void idFileSystemLocal::Init( void ) {
 	common->StartupVariable( "fs_restrict", false );
 	common->StartupVariable( "fs_searchAddons", false );
 
-#if !ID_ALLOW_D3XP
-	if ( fs_game.GetString()[0] && !idStr::Icmp( fs_game.GetString(), "d3xp" ) ) {
-		 fs_game.SetString( NULL );
-	}
-	if ( fs_game_base.GetString()[0] && !idStr::Icmp( fs_game_base.GetString(), "d3xp" ) ) {
-		  fs_game_base.SetString( NULL );
-	}
-#endif	
-	
 	if ( fs_basepath.GetString()[0] == '\0' ) {
 		fs_basepath.SetString( Sys_DefaultBasePath() );
 	}
@@ -2871,12 +2649,10 @@ void idFileSystemLocal::Init( void ) {
 	}
 
 	if ( fs_devpath.GetString()[0] == '\0' ) {
-#ifdef WIN32
-		fs_devpath.SetString( fs_cdpath.GetString()[0] ? fs_cdpath.GetString() : fs_basepath.GetString() );
-#else
 		fs_devpath.SetString( fs_savepath.GetString() );
-#endif
 	}
+
+	SelectDemo();
 
 	// try to start up normally
 	Startup( );
@@ -2936,8 +2712,6 @@ void idFileSystemLocal::Shutdown( bool reloading ) {
 		addonChecksums.Clear();
 	}
 	loadedFileFromDir = false;
-	gameDLLChecksum = 0;
-	gamePakChecksum = 0;
 
 	ClearDirCache();
 
@@ -3144,7 +2918,7 @@ idFile *idFileSystemLocal::OpenFileReadFlags( const char *relativePath, int sear
 	pack_t *		pak;
 	fileInPack_t *	pakFile;
 	directory_t *	dir;
-	long			hash;
+	int				hash;
 	FILE *			fp;
 	
 	if ( !searchPaths ) {
@@ -3307,25 +3081,6 @@ idFile *idFileSystemLocal::OpenFileReadFlags( const char *relativePath, int sear
 			// look through all the pak file elements
 			pak = search->pack;
 
-			if ( searchFlags & FSFLAG_BINARY_ONLY ) {
-				// make sure this pak is tagged as a binary file
-				if ( pak->binary == BINARY_UNKNOWN ) {
-					int				confHash;
-					fileInPack_t	*pakFile;
-					confHash = HashFileName( BINARY_CONFIG );
-					pak->binary = BINARY_NO;
-					for ( pakFile = search->pack->hashTable[confHash]; pakFile; pakFile = pakFile->next ) {
-						if ( !FilenameCompare( pakFile->name, BINARY_CONFIG ) ) {
-							pak->binary = BINARY_YES;
-							break;
-						}
-					}
-				}
-				if ( pak->binary == BINARY_NO ) {
-					continue; // not a binary pak, skip
-				}
-			}
-
 			for ( pakFile = pak->hashTable[hash]; pakFile; pakFile = pakFile->next ) {
 				// case and separator insensitive comparisons
 				if ( !FilenameCompare( pakFile->name, relativePath ) ) {
@@ -3335,7 +3090,7 @@ idFile *idFileSystemLocal::OpenFileReadFlags( const char *relativePath, int sear
 						*foundInPak = pak;
 					}
 
-					if ( !pak->referenced && !( searchFlags & FSFLAG_PURE_NOREF ) ) {
+					if ( !pak->referenced ) {
 						// mark this pak referenced
 						if ( fs_debug.GetInteger( ) ) {
 							common->Printf( "idFileSystem::OpenFileRead: %s -> adding %s to referenced paks\n", relativePath, pak->pakFilename.c_str() );
@@ -3585,45 +3340,13 @@ back ground loading
 */
 
 /*
-=================
-idFileSystemLocal::CurlWriteFunction
-=================
-*/
-size_t idFileSystemLocal::CurlWriteFunction( void *ptr, size_t size, size_t nmemb, void *stream ) {
-	backgroundDownload_t *bgl = (backgroundDownload_t *)stream;
-	if ( !bgl->f ) {
-		return size * nmemb;
-	}
-	#ifdef _WIN32
-		return _write( static_cast<idFile_Permanent*>(bgl->f)->GetFilePtr()->_file, ptr, size * nmemb );
-	#else
-		return fwrite( ptr, size, nmemb, static_cast<idFile_Permanent*>(bgl->f)->GetFilePtr() );
-	#endif
-}
-
-/*
-=================
-idFileSystemLocal::CurlProgressFunction
-=================
-*/
-int idFileSystemLocal::CurlProgressFunction( void *clientp, double dltotal, double dlnow, double ultotal, double ulnow ) {
-	backgroundDownload_t *bgl = (backgroundDownload_t *)clientp;
-	if ( bgl->url.status == DL_ABORTING ) {
-		return 1;
-	}
-	bgl->url.dltotal = dltotal;
-	bgl->url.dlnow = dlnow;
-	return 0;
-}
-
-/*
 ===================
 BackgroundDownload
 
 Reads part of a file from a background thread.
 ===================
 */
-dword BackgroundDownloadThread( void *parms ) {
+THREAD_RETURN_TYPE BackgroundDownloadThread( void *parms ) {
 	while( 1 ) {
 		Sys_EnterCriticalSection();
 		backgroundDownload_t	*bgl = fileSystemLocal.backgroundDownloads;
@@ -3640,103 +3363,15 @@ dword BackgroundDownloadThread( void *parms ) {
 
 		if ( bgl->opcode == DLTYPE_FILE ) {
 			// use the low level read function, because fread may allocate memory
-			#if defined(WIN32)
-				_read( static_cast<idFile_Permanent*>(bgl->f)->GetFilePtr()->_file, bgl->file.buffer, bgl->file.length );
-			#else
 				fread(  bgl->file.buffer, bgl->file.length, 1, static_cast<idFile_Permanent*>(bgl->f)->GetFilePtr() );
-			#endif
 			bgl->completed = true;
 		} else {
-#if ID_ENABLE_CURL
-			// DLTYPE_URL
-			// use a local buffer for curl error since the size define is local
-			char error_buf[ CURL_ERROR_SIZE ];
-			bgl->url.dlerror[ 0 ] = '\0';
-			CURL *session = curl_easy_init();
-			CURLcode ret;
-			if ( !session ) {
-				bgl->url.dlstatus = CURLE_FAILED_INIT;
-				bgl->url.status = DL_FAILED;
-				bgl->completed = true;
-				continue;
-			}
-			ret = curl_easy_setopt( session, CURLOPT_ERRORBUFFER, error_buf );
-			if ( ret ) {
-				bgl->url.dlstatus = ret;
-				bgl->url.status = DL_FAILED;
-				bgl->completed = true;
-				continue;
-			}
-			ret = curl_easy_setopt( session, CURLOPT_URL, bgl->url.url.c_str() );
-			if ( ret ) {
-				bgl->url.dlstatus = ret;
-				bgl->url.status = DL_FAILED;
-				bgl->completed = true;
-				continue;
-			}
-			ret = curl_easy_setopt( session, CURLOPT_FAILONERROR, 1 );
-			if ( ret ) {
-				bgl->url.dlstatus = ret;
-				bgl->url.status = DL_FAILED;
-				bgl->completed = true;
-				continue;
-			}
-			ret = curl_easy_setopt( session, CURLOPT_WRITEFUNCTION, idFileSystemLocal::CurlWriteFunction );
-			if ( ret ) {
-				bgl->url.dlstatus = ret;
-				bgl->url.status = DL_FAILED;
-				bgl->completed = true;
-				continue;
-			}
-			ret = curl_easy_setopt( session, CURLOPT_WRITEDATA, bgl );
-			if ( ret ) {
-				bgl->url.dlstatus = ret;
-				bgl->url.status = DL_FAILED;
-				bgl->completed = true;
-				continue;
-			}
-			ret = curl_easy_setopt( session, CURLOPT_NOPROGRESS, 0 );
-			if ( ret ) {
-				bgl->url.dlstatus = ret;
-				bgl->url.status = DL_FAILED;
-				bgl->completed = true;
-				continue;
-			}
-			ret = curl_easy_setopt( session, CURLOPT_PROGRESSFUNCTION, idFileSystemLocal::CurlProgressFunction );
-			if ( ret ) {
-				bgl->url.dlstatus = ret;
-				bgl->url.status = DL_FAILED;
-				bgl->completed = true;
-				continue;
-			}
-			ret = curl_easy_setopt( session, CURLOPT_PROGRESSDATA, bgl );
-			if ( ret ) {
-				bgl->url.dlstatus = ret;
-				bgl->url.status = DL_FAILED;
-				bgl->completed = true;
-				continue;
-			}
-			bgl->url.dlnow = 0;
-			bgl->url.dltotal = 0;
-			bgl->url.status = DL_INPROGRESS;
-			ret = curl_easy_perform( session );
-			if ( ret ) {
-				Sys_Printf( "curl_easy_perform failed: %s\n", error_buf );
-				idStr::Copynz( bgl->url.dlerror, error_buf, MAX_STRING_CHARS );
-				bgl->url.dlstatus = ret;
-				bgl->url.status = DL_FAILED;
-				bgl->completed = true;
-				continue;
-			}
-			bgl->url.status = DL_DONE;
-			bgl->completed = true;
-#else
+			// DLTYPE_URL, there is no HTTP client
 			bgl->url.status = DL_FAILED;
 			bgl->completed = true;
-#endif
 		}
 	}
-	return 0;
+	return (THREAD_RETURN_TYPE) 0;
 }
 
 /*
@@ -3746,7 +3381,7 @@ idFileSystemLocal::StartBackgroundReadThread
 */
 void idFileSystemLocal::StartBackgroundDownloadThread() {
 	if ( !backgroundThread.threadHandle ) {
-		Sys_CreateThread( (xthread_t)BackgroundDownloadThread, NULL, THREAD_NORMAL, backgroundThread, "backgroundDownload", g_threads, &g_thread_count );
+		Sys_CreateThread( BackgroundDownloadThread, NULL, THREAD_NORMAL, backgroundThread, "backgroundDownload", g_threads, &g_thread_count );
 		if ( !backgroundThread.threadHandle ) {
 			common->Warning( "idFileSystemLocal::StartBackgroundDownloadThread: failed" );
 		}
@@ -3795,48 +3430,6 @@ bool idFileSystemLocal::PerformingCopyFiles( void ) const {
 
 /*
 =================
-idFileSystemLocal::FindPakForFileChecksum
-=================
-*/
-pack_t *idFileSystemLocal::FindPakForFileChecksum( const char *relativePath, int findChecksum, bool bReference ) {
-	searchpath_t	*search;
-	pack_t			*pak;
-	fileInPack_t	*pakFile;
-	int				hash;
-	assert( !serverPaks.Num() );
-	hash = HashFileName( relativePath );
-	for ( search = searchPaths; search; search = search->next ) {
-		if ( search->pack && search->pack->hashTable[ hash ] ) {
-			pak = search->pack;
-			for ( pakFile = pak->hashTable[ hash ]; pakFile; pakFile = pakFile->next ) {
-				if ( !FilenameCompare( pakFile->name, relativePath ) ) {
-					idFile_InZip *file = ReadFileFromZip( pak, pakFile, relativePath );
-					if ( findChecksum == GetFileChecksum( file ) ) {
-						if ( fs_debug.GetBool() ) {
-							common->Printf( "found '%s' with checksum 0x%x in pak '%s'\n", relativePath, findChecksum, pak->pakFilename.c_str() );
-						}
-						if ( bReference ) {
-							pak->referenced = true;
-							// FIXME: use dependencies for pak references
-						}
-						CloseFile( file );
-						return pak;
-					} else if ( fs_debug.GetBool() ) {
-						common->Printf( "'%s' in pak '%s' has != checksum %x\n", relativePath, pak->pakFilename.c_str(), GetFileChecksum( file ) );
-					}
-					CloseFile( file );
-				}
-			}
-		}
-	}
-	if ( fs_debug.GetBool() ) {
-		common->Printf( "no pak file found for '%s' checksumed %x\n", relativePath, findChecksum );
-	}
-	return NULL;
-}
-
-/*
-=================
 idFileSystemLocal::GetFileChecksum
 =================
 */
@@ -3861,105 +3454,28 @@ int idFileSystemLocal::GetFileChecksum( idFile *file ) {
 idFileSystemLocal::FindDLL
 =================
 */
-void idFileSystemLocal::FindDLL( const char *name, char _dllPath[ MAX_OSPATH ], bool updateChecksum ) {
-	idFile			*dllFile = NULL;
-	char			dllName[MAX_OSPATH];
-	idStr			dllPath;
-	int				dllHash;
-	pack_t			*inPak;
-	pack_t			*pak;
-	fileInPack_t	*pakFile;	
+void idFileSystemLocal::FindDLL( const char *name, char dllPath[ MAX_OSPATH ] ) {
+	char	dllName[MAX_OSPATH];
+	idStr	path;
 
 	sys->DLL_GetFileName( name, dllName, MAX_OSPATH );
-	dllHash = HashFileName( dllName );
 
-#if ID_FAKE_PURE
-	if ( 1 ) {
-#else
-	if ( !serverPaks.Num() ) {
-#endif
-		// from executable directory first - this is handy for developement
-		dllPath = Sys_EXEPath( );
-		dllPath.StripFilename( );
-		dllPath.AppendPath( dllName );
-		dllFile = OpenExplicitFileRead( dllPath );
-	}
+	// from executable directory first - this is handy for developement
+	path = Sys_EXEPath();
+	path.StripFilename();
+	path.AppendPath( dllName );
+	idFile *dllFile = OpenExplicitFileRead( path );
+
+	// code is never loaded from a pak file
 	if ( !dllFile ) {
-		if ( !serverPaks.Num() ) {
-			// not running in pure mode, try to extract from a pak file first
-			dllFile = OpenFileReadFlags( dllName, FSFLAG_SEARCH_PAKS | FSFLAG_PURE_NOREF | FSFLAG_BINARY_ONLY, &inPak );
-			if ( dllFile ) {
-				common->Printf( "found DLL in pak file: %s\n", dllFile->GetFullPath() );
-				dllPath = RelativePathToOSPath( dllName, "fs_savepath" );
-				CopyFile( dllFile, dllPath );
-				CloseFile( dllFile );
-				dllFile = OpenFileReadFlags( dllName, FSFLAG_SEARCH_DIRS );
-				if ( !dllFile ) {
-					common->Error( "DLL extraction to fs_savepath failed\n" );
-				} else if ( updateChecksum ) {
-					gameDLLChecksum = GetFileChecksum( dllFile );
-					gamePakChecksum = inPak->checksum;
-					updateChecksum = false;	// don't try again below
-				}
-			} else {
-				// didn't find a source in a pak file, try in the directory
-				dllFile = OpenFileReadFlags( dllName, FSFLAG_SEARCH_DIRS );
-				if ( dllFile ) {
-					if ( updateChecksum ) {
-						gameDLLChecksum = GetFileChecksum( dllFile );
-						// see if we can mark a pak file
-						pak = FindPakForFileChecksum( dllName, gameDLLChecksum, false );
-						pak ? gamePakChecksum = pak->checksum : gamePakChecksum = 0;
-						updateChecksum = false;
-					}
-				}
-			}
-		} else {
-			// we are in pure mode. this path to be reached only for game DLL situations
-			// with a code pak checksum given by server
-			assert( gamePakChecksum );
-			assert( updateChecksum );
-			pak = GetPackForChecksum( gamePakChecksum );
-			if ( !pak ) {
-				// not supposed to happen, bug in pure code?
-				common->Warning( "FindDLL in pure mode: game pak not found ( 0x%x )\n", gamePakChecksum );
-			} else {
-				// extract and copy
-				for ( pakFile = pak->hashTable[dllHash]; pakFile; pakFile = pakFile->next ) {
-					if ( !FilenameCompare( pakFile->name, dllName ) ) {
-						dllFile = ReadFileFromZip( pak, pakFile, dllName );
-						common->Printf( "found DLL in game pak file: %s\n", pak->pakFilename.c_str() );
-						dllPath = RelativePathToOSPath( dllName, "fs_savepath" );
-						CopyFile( dllFile, dllPath );
-						CloseFile( dllFile );
-						dllFile = OpenFileReadFlags( dllName, FSFLAG_SEARCH_DIRS );
-						if ( !dllFile ) {
-							common->Error( "DLL extraction to fs_savepath failed\n" );
-						} else {
-							gameDLLChecksum = GetFileChecksum( dllFile );
-							updateChecksum = false;	// don't try again below
-						}						
-					}
-				}
-			}
-		}
+		dllFile = OpenFileReadFlags( dllName, FSFLAG_SEARCH_DIRS );
 	}
-	if ( updateChecksum ) {
-		if ( dllFile ) {
-			gameDLLChecksum = GetFileChecksum( dllFile );
-		} else {
-			gameDLLChecksum = 0;
-		}
-		gamePakChecksum = 0;
-	}
+
+	dllPath[ 0 ] = '\0';
 	if ( dllFile ) {
-		dllPath = dllFile->GetFullPath( );
+		idStr::Copynz( dllPath, dllFile->GetFullPath(), MAX_OSPATH );
 		CloseFile( dllFile );
-		dllFile = NULL;
-	} else {
-		dllPath = "";
 	}
-	idStr::snPrintf( _dllPath, MAX_OSPATH, dllPath.c_str() );
 }
 
 /*
@@ -4007,7 +3523,7 @@ bool idFileSystemLocal::HasD3XP( void ) {
 			}
 		}
 	}
-#elif ID_ALLOW_D3XP
+#else
 	// check for d3xp's d3xp/pak000.pk4 in any search path
 	// checking wether the pak is loaded by checksum wouldn't be enough:
 	// we may have a different fs_game right now but still need to reply that it's installed
@@ -4027,7 +3543,6 @@ bool idFileSystemLocal::HasD3XP( void ) {
 	}
 #endif
 
-#if ID_ALLOW_D3XP
 	// if we didn't find a pk4 file then the user might have unpacked so look for default.cfg file
 	// that's the old way mostly used during developement. don't think it hurts to leave it there
 	ListOSFiles( fs_basepath.GetString(), "/", dirs );
@@ -4043,7 +3558,6 @@ bool idFileSystemLocal::HasD3XP( void ) {
 			}
 		}
 	}
-#endif
 	d3xp = -1;
 	return false;
 }

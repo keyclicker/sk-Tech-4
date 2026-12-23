@@ -37,7 +37,7 @@ DOOM III gold:	33
 1.3 patch:		40
 1.3.1:			41
 */
-const int ASYNC_PROTOCOL_MINOR		= 41;
+const int ASYNC_PROTOCOL_MINOR		= 42;
 const int ASYNC_PROTOCOL_VERSION	= ( ASYNC_PROTOCOL_MAJOR << 16 ) + ASYNC_PROTOCOL_MINOR;
 #define MAJOR_VERSION(v) ( v >> 16 )
 
@@ -191,7 +191,6 @@ public:
 	static idCVar			master4;						// 4th master server
 	static idCVar			LANServer;						// LAN mode
 	static idCVar			serverReloadEngine;				// reload engine on map change instead of growing the referenced paks
-	static idCVar			serverAllowServerMod;			// let a pure server start with a different game code than what is referenced in game code
 	static idCVar			idleServer;						// serverinfo reply, indicates all clients are idle
 	static idCVar			clientDownload;					// preferred download policy
 

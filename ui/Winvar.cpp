@@ -39,8 +39,8 @@ idWinVar::idWinVar() {
 	eval = true;
 }
 
-idWinVar::~idWinVar() { 
-	delete name;
+idWinVar::~idWinVar() {
+	delete[] name;
 	name = NULL;
 }
 

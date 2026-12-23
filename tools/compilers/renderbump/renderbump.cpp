@@ -26,15 +26,10 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 #include "../../../idlib/precompiled.h"
 #pragma hdrstop
-
-#ifdef WIN32
-#include <windows.h>
-#include <GL/gl.h>
-#include <GL/glu.h>
-#include "../../../sys/win32/win_local.h"
-#endif
 
 #include "../../../renderer/tr_local.h"
 
@@ -123,29 +118,6 @@ ResizeWindow
 ===============
 */
 static void ResizeWindow( int width, int height ) {
-#ifdef WIN32
-	int	winWidth, winHeight;
-	if ( glConfig.isFullscreen ) {
-		winWidth = width;
-		winHeight = height;
-	} else {
-		RECT	r;
-
-		// adjust width and height for window border
-		r.bottom = height;
-		r.left = 0;
-		r.top = 0;
-		r.right = width;
-
-		AdjustWindowRect (&r, WINDOW_STYLE|WS_SYSMENU, FALSE);
-		winHeight = r.bottom - r.top;
-		winWidth = r.right - r.left;
-
-	}
-	SetWindowPos( win32.hWnd, HWND_TOP, 0, 0, winWidth, winHeight, SWP_SHOWWINDOW );
-
-	qwglMakeCurrent( win32.hDC, win32.hGLRC );
-#endif
 }
 
 /*
@@ -154,26 +126,6 @@ RestoreWindow
 ===============
 */
 static void RestoreWindow( void ) {
-#ifdef WIN32
-	int	winWidth, winHeight;
-	if ( glConfig.isFullscreen ) {
-		winWidth = oldWidth;
-		winHeight = oldHeight;
-	} else {
-		RECT	r;
-
-		// adjust width and height for window border
-		r.bottom = oldHeight;
-		r.left = 0;
-		r.top = 0;
-		r.right = oldWidth;
-
-		AdjustWindowRect (&r, WINDOW_STYLE|WS_SYSMENU, FALSE);
-		winHeight = r.bottom - r.top;
-		winWidth = r.right - r.left;
-	}
-	SetWindowPos( win32.hWnd, HWND_TOP, 0, 0, winWidth, winHeight, SWP_SHOWWINDOW );
-#endif
 }
 
 /*
@@ -637,7 +589,7 @@ static void RasterizeTriangle( const srfTriangles_t *lowMesh, const idVec3 *lowM
 	byte	*localDest, *globalDest, *colorDest;
 	float	edge[3][3];
 	idVec3	sampledNormal;
-	byte	sampledColor[4];
+	byte	sampledColor[4] = { };
 	idVec3	point, normal, traceNormal, tangents[2];
 	float	baseArea, totalArea;
 	int		r, g, b;
@@ -1169,7 +1121,7 @@ void RenderBump_f( const idCmdArgs &args ) {
 	int		i, j;
 	const char	*cmdLine;
 	int		numRenderBumps;
-	renderBump_t	*renderBumps, *rb;
+	renderBump_t	*renderBumps, *rb = NULL;
 	renderBump_t	opt;
 	int		startTime, endTime;
 
@@ -1384,6 +1336,7 @@ void RenderBumpFlat_f( const idCmdArgs &args ) {
 
 	if ( i != ( args.Argc() - 1 ) ) {
 		common->Error( "usage: renderBumpFlat [-size width height] asefile" );
+		return;
 	}
 
 	common->Printf( "Final image size: %i, %i\n", width, height );
@@ -1550,6 +1503,8 @@ void RenderBumpFlat_f( const idCmdArgs &args ) {
 			GLimp_SwapBuffers();
 			qglReadPixels( 0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, buffer ); 
 
+			c = width * height;
+
 			if ( colorPass ) {
 				// add to the sum buffer
 				for ( i = 0 ; i < c ; i++ ) {
@@ -1560,7 +1515,6 @@ void RenderBumpFlat_f( const idCmdArgs &args ) {
 				}
 			} else {
 				// normalize
-				c = width * height;
 				for ( i = 0 ; i < c ; i++ ) {
 					idVec3	v;
 

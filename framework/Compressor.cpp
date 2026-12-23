@@ -25,6 +25,8 @@ If you have questions concerning this license or the applicable additional terms
 
 ===========================================================================
 */
+
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
@@ -485,7 +487,7 @@ int idCompressor_BitStream::Compare( const byte *src1, int bitPtr1, const byte *
 		int remain = bitsRemain >> 3;
 
 		// Compare the middle bytes as ints
-		while ( remain >= 4 && (*(const int *)p1 == *(const int *)p2) ) {
+		while ( remain >= 4 && memcmp( p1, p2, 4 ) == 0 ) {
 			p1 += 4;
 			p2 += 4;
 			remain -= 4;
@@ -1483,7 +1485,7 @@ idCompressor_Arithmetic::GetCurrentCount
 ================
 */
 int idCompressor_Arithmetic::GetCurrentCount( void ) {
-    return (unsigned int) ( ( ( ( (long) code - low ) + 1 ) * scale - 1 ) / ( ( (long) high - low ) + 1 ) );
+	return (unsigned int) ( ( ( ( (int) code - low ) + 1 ) * scale - 1 ) / ( ( (int) high - low ) + 1 ) );
 }
 
 /*
@@ -1552,9 +1554,9 @@ idCompressor_Arithmetic::RemoveSymbolFromStream
 ================
 */
 void idCompressor_Arithmetic::RemoveSymbolFromStream( acSymbol_t* symbol ) {
-    long range;
+	int range;
 
-	range	= ( long )( high - low ) + 1;
+	range	= ( int )( high - low ) + 1;
 	high	= low + ( unsigned short )( ( range * symbol->high ) / scale - 1 );
 	low		= low + ( unsigned short )( ( range * symbol->low ) / scale );
 

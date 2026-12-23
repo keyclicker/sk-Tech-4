@@ -26,16 +26,14 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 #include "../../../idlib/precompiled.h"
 #pragma hdrstop
 
 //#pragma optimize( "", off )
 
 #include "dmap.h"
-#ifdef WIN32
-#include <windows.h>
-#include <GL/gl.h>
-#endif
 
 /*
 
@@ -181,12 +179,6 @@ static	void LinkEdge( optEdge_t *e ) {
 	e->v2->edges = e;
 }
 
-#ifdef __linux__
-
-optVertex_t *FindOptVertex( idDrawVert *v, optimizeGroup_t *opt );
-
-#else
-
 /*
 ================
 FindOptVertex
@@ -226,8 +218,6 @@ static optVertex_t *FindOptVertex( idDrawVert *v, optimizeGroup_t *opt ) {
 
 	return vert;
 }
-
-#endif
 
 /*
 ================
@@ -575,7 +565,9 @@ static	void AddInteriorEdges( optIsland_t *island ) {
 
 
 	// sort by length, shortest first
-	qsort( lengths, numLengths, sizeof( lengths[0] ), LengthSort );
+	if ( numLengths ) {
+		qsort( lengths, numLengths, sizeof( lengths[0] ), LengthSort );
+	}
 
 	// try to create them in that order
 	c_addedEdges = 0;
@@ -632,6 +624,7 @@ static	void RemoveIfColinear( optVertex_t *ov, optIsland_t *island ) {
 			e = e->v2link;
 		} else {
 			common->Error( "RemoveIfColinear: mislinked edge" );
+			return;
 		}
 	}
 
@@ -653,6 +646,7 @@ static	void RemoveIfColinear( optVertex_t *ov, optIsland_t *island ) {
 		v1 = e1->v1;
 	} else {
 		common->Error( "RemoveIfColinear: mislinked edge" );
+		return;
 	}
 	if ( e2->v1 == v2 ) {
 		v3 = e2->v2;
@@ -660,10 +654,12 @@ static	void RemoveIfColinear( optVertex_t *ov, optIsland_t *island ) {
 		v3 = e2->v1;
 	} else {
 		common->Error( "RemoveIfColinear: mislinked edge" );
+		return;
 	}
 
 	if ( v1 == v3 ) {
 		common->Error( "RemoveIfColinear: mislinked edge" );
+		return;
 	}
 
 	// they must point in opposite directions
@@ -707,6 +703,7 @@ static	void RemoveIfColinear( optVertex_t *ov, optIsland_t *island ) {
 	// v2 should have no edges now
 	if ( v2->edges ) {
 		common->Error( "RemoveIfColinear: didn't remove properly" );
+		return;
 	}
 
 
@@ -942,6 +939,7 @@ static void CreateOptTri( optVertex_t *first, optEdge_t *e1, optEdge_t *e2, optI
 		second = e1->v1;
 	} else {
 		common->Error( "CreateOptTri: mislinked edge" );
+		return;
 	}
 
 	if ( e2->v1 == first ) {
@@ -950,10 +948,12 @@ static void CreateOptTri( optVertex_t *first, optEdge_t *e1, optEdge_t *e2, optI
 		third = e2->v1;
 	} else {
 		common->Error( "CreateOptTri: mislinked edge" );
+		return;
 	}
 
 	if ( !IsTriangleValid( first, second, third ) ) {
 		common->Error( "CreateOptTri: invalid" );
+		return;
 	}
 
 //DrawEdges( island );
@@ -984,6 +984,7 @@ static void CreateOptTri( optVertex_t *first, optEdge_t *e1, optEdge_t *e2, optI
 			opposite = opposite->v2link;
 		} else {
 			common->Error( "BuildOptTriangles: mislinked edge" );
+			return;
 		}
 	}
 
@@ -1086,8 +1087,8 @@ Generate a new list of triangles from the optEdeges
 ====================
 */
 static void BuildOptTriangles( optIsland_t *island ) {
-	optVertex_t		*ov, *second, *third, *middle;
-	optEdge_t		*e1, *e1Next, *e2, *e2Next, *check, *checkNext;
+	optVertex_t		*ov, *second = NULL, *third = NULL, *middle = NULL;
+	optEdge_t		*e1, *e1Next = NULL, *e2, *e2Next = NULL, *check, *checkNext = NULL;
 
 	// free them
 	FreeOptTriangles( island );

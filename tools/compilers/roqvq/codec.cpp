@@ -25,6 +25,8 @@ If you have questions concerning this license or the applicable additional terms
 
 ===========================================================================
 */
+
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 #include "../../../idlib/precompiled.h"
 #pragma hdrstop
 
@@ -224,7 +226,8 @@ void codec::Segment( int *alist, float *flist, int numElements, float rmse)
 				fy = RMULT*(float)(codebook2[onf][numc+0]) +
 						GMULT*(float)(codebook2[onf][numc+1]) +
 							BMULT*(float)(codebook2[onf][numc+2]) + 0.5f;
-				 if (fy<0) fy = 0; if (fy>255) fy = 255;
+				if (fy<0) fy = 0;
+				if (fy>255) fy = 255;
 
 				fcr += RIEMULT*(float)(codebook2[onf][numc+0]);
 				fcr += GIEMULT*(float)(codebook2[onf][numc+1]);
@@ -321,7 +324,7 @@ void codec::Segment( int *alist, float *flist, int numElements, float rmse)
 int	codec::BestCodeword( unsigned char *tempvector, int dimension, VQDATA **codebook )
 {
 	VQDATA dist;
-	VQDATA bestDist = HUGE;
+	VQDATA bestDist = HUGE_VAL;
 	VQDATA tempvq[64];
 	int bestIndex = -1;
 
@@ -750,7 +753,7 @@ void codec::IRGBtab(void)
 float codec::Snr( byte *old, byte *bnew, int size ) {
 int i, j;
 float fsnr;
-register int ind;
+int ind;
 
 	ind = 0;
 	
@@ -1324,7 +1327,9 @@ byte *idataA, *idataB;
 		j = 0;
 		for( i=0; i<numQuadCels; i++ ) {
 			if (qStatus[i].size == 8 && qStatus[i].status) {
-				if (qStatus[i].status < DEAD) num[qStatus[i].status]++; j++;
+				if (qStatus[i].status < DEAD)
+					num[qStatus[i].status]++;
+				j++;
 			}
 		}
 		common->Printf("sparseEncode: for 08x08 CCC = %d, FCC = %d, MOT = %d, SLD = %d, PAT = %d\n", num[CCC], num[FCC], num[MOT], num[SLD], num[PAT]);
@@ -1332,7 +1337,9 @@ byte *idataA, *idataB;
 		for(i=0;i<DEAD;i++) num[i] = 0;
 		for( i=0; i<numQuadCels; i++ ) {
 			if (qStatus[i].size == 4 && qStatus[i].status) {
-				if (qStatus[i].status < DEAD) num[qStatus[i].status]++; j++;
+				if (qStatus[i].status < DEAD)
+					num[qStatus[i].status]++;
+				j++;
 			}
 		}
 		common->Printf("sparseEncode: for 04x04 CCC = %d, FCC = %d, MOT = %d, SLD = %d, PAT = %d\n", num[CCC], num[FCC], num[MOT], num[SLD], num[PAT]);
@@ -1425,7 +1432,9 @@ byte *idataA, *idataB;
 		j = 0;
 		for( i=0; i<numQuadCels; i++ ) {
 			if (qStatus[i].size == 8 && qStatus[i].status) {
-				if (qStatus[i].status < DEAD) num[qStatus[i].status]++; j++;
+				if (qStatus[i].status < DEAD)
+					num[qStatus[i].status]++;
+				j++;
 			}
 		}
 		common->Printf("sparseEncode: for 08x08 CCC = %d, FCC = %d, MOT = %d, SLD = %d, PAT = %d\n", num[CCC], num[FCC], num[MOT], num[SLD], num[PAT]);
@@ -1433,7 +1442,9 @@ byte *idataA, *idataB;
 		for(i=0;i<DEAD;i++) num[i] = 0;
 		for( i=0; i<numQuadCels; i++ ) {
 			if (qStatus[i].size == 4 && qStatus[i].status) {
-				if (qStatus[i].status < DEAD) num[qStatus[i].status]++; j++;
+				if (qStatus[i].status < DEAD)
+					num[qStatus[i].status]++;
+				j++;
 			}
 		}
 		common->Printf("sparseEncode: for 04x04 CCC = %d, FCC = %d, MOT = %d, SLD = %d, PAT = %d\n", num[CCC], num[FCC], num[MOT], num[SLD], num[PAT]);
@@ -1510,7 +1521,7 @@ void codec::VQ( const int numEntries, const int dimension, const unsigned char *
 		//
 		// find the closest two and eliminate one
 		//
-		double bestDist = HUGE;
+		double bestDist = HUGE_VAL;
 		double dist, simport;
 		int bestIndex = -1;
 		int bestOtherIndex = 0;
@@ -1576,7 +1587,7 @@ void codec::VQ( const int numEntries, const int dimension, const unsigned char *
 		// until we have reduced it to 256 entries, find one to toss
 		//
 		do {
-			bestDist = HUGE;
+			bestDist = HUGE_VAL;
 			bestIndex = -1;
 			bestOtherIndex = -1;
 			if (optimize) {
@@ -1591,7 +1602,7 @@ void codec::VQ( const int numEntries, const int dimension, const unsigned char *
 				}
 			}
 			if (bestIndex == -1 || !optimize) {
-				bestDist = HUGE;
+				bestDist = HUGE_VAL;
 				bestIndex = -1;
 				bestOtherIndex = 0;
 				aentries = 0;

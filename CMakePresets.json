@@ -1,0 +1,86 @@
+{
+	"version": 8,
+	"configurePresets": [
+		{
+			"name": "base",
+			"hidden": true,
+			"generator": "Ninja",
+			"binaryDir": "${sourceDir}/build/${presetName}"
+		},
+		{
+			"name": "ccache",
+			"hidden": true,
+			"cacheVariables": {
+				"CMAKE_C_COMPILER_LAUNCHER": "ccache",
+				"CMAKE_CXX_COMPILER_LAUNCHER": "ccache"
+			}
+		},
+		{
+			"name": "linux-debug",
+			"displayName": "Linux, debug, with asserts",
+			"inherits": [ "base", "ccache" ],
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "Debug"
+			}
+		},
+		{
+			"name": "linux-release",
+			"displayName": "Linux, optimized, with debug info",
+			"inherits": [ "base", "ccache" ],
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "RelWithDebInfo"
+			}
+		},
+		{
+			"name": "linux-asan",
+			"displayName": "Linux, debug, address and undefined sanitizers",
+			"inherits": "linux-debug",
+			"cacheVariables": {
+				"CMAKE_CXX_FLAGS_DEBUG": "-g -O1",
+				"CMAKE_C_FLAGS_DEBUG": "-g -O1",
+				"SKTECH4_SANITIZE": "address,undefined"
+			}
+		},
+		{
+			"name": "linux-static-game",
+			"displayName": "Linux, optimized, the base game linked in",
+			"inherits": "linux-release",
+			"cacheVariables": {
+				"SKTECH4_STATIC_GAME": "base"
+			}
+		}
+	],
+	"buildPresets": [
+		{ "name": "linux-debug", "configurePreset": "linux-debug" },
+		{ "name": "linux-release", "configurePreset": "linux-release" },
+		{ "name": "linux-asan", "configurePreset": "linux-asan" },
+		{ "name": "linux-static-game", "configurePreset": "linux-static-game" }
+	],
+	"testPresets": [
+		{
+			"name": "base",
+			"hidden": true,
+			"output": { "outputOnFailure": true }
+		},
+		{
+			"name": "linux-debug",
+			"inherits": "base",
+			"configurePreset": "linux-debug"
+		},
+		{
+			"name": "linux-release",
+			"inherits": "base",
+			"configurePreset": "linux-release"
+		},
+		{
+			"name": "linux-asan",
+			"inherits": "base",
+			"configurePreset": "linux-asan"
+		},
+		{
+			"name": "linux-static-game",
+			"inherits": "base",
+			"configurePreset": "linux-static-game"
+		}
+	]
+}

@@ -26,11 +26,15 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
 #include "tr_local.h"
+
+#define FILESIZE_fontInfo_t (20548)
 
 #ifdef BUILD_FREETYPE
 #include "../ft2/fterrors.h"
@@ -258,17 +262,10 @@ readFloat
 */
 float readFloat( void ) {
 	poor	me;
-#ifdef __ppc__
-	me.fred[0] = fdFile[fdOffset+3];
-	me.fred[1] = fdFile[fdOffset+2];
-	me.fred[2] = fdFile[fdOffset+1];
-	me.fred[3] = fdFile[fdOffset+0];
-#else
 	me.fred[0] = fdFile[fdOffset+0];
 	me.fred[1] = fdFile[fdOffset+1];
 	me.fred[2] = fdFile[fdOffset+2];
 	me.fred[3] = fdFile[fdOffset+3];
-#endif
 	fdOffset += 4;
 	return me.ffred;
 }
@@ -344,7 +341,7 @@ bool idRenderSystemLocal::RegisterFont( const char *fontName, fontInfoEx_t &font
 		idStr::Copynz( outFont->name, name, sizeof( outFont->name ) );
 
 		len = fileSystem->ReadFile( name, NULL, &ftime );
-		if ( len != sizeof( fontInfo_t ) ) {
+		if ( len != FILESIZE_fontInfo_t ) {
 			common->Warning( "RegisterFont: couldn't find font: '%s'", name );
 			return false;
 		}
@@ -512,7 +509,8 @@ bool idRenderSystemLocal::RegisterFont( const char *fontName, fontInfoEx_t &font
 	font.glyphScale = glyphScale;
 	memcpy( &registeredFont[registeredFontCount++], &font, sizeof( fontInfo_t ) );
 
-	if ( r_saveFontData->integer ) { 
+	if ( r_saveFontData->integer ) {
+		common->Warning( "FIXME: font saving doesnt respect alignment!" );
 		fileSystem->WriteFile( va( "fonts/fontImage_%i.dat", pointSize), &font, sizeof( fontInfo_t ) );
 	}
 

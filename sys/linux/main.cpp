@@ -25,21 +25,19 @@ If you have questions concerning this license or the applicable additional terms
 
 ===========================================================================
 */
+
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 #include "../../idlib/precompiled.h"
 #include "../posix/posix_public.h"
 #include "../sys_local.h"
-#include "local.h"
 
+#include <initializer_list>
 #include <pthread.h>
 #include <errno.h>
 #include <unistd.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <fcntl.h>
-
-#ifdef ID_MCHECK
-#include <mcheck.h>
-#endif
 
 static idStr	basepath;
 static idStr	savepath;
@@ -58,7 +56,7 @@ void Sys_InitScanTable( void ) {
 Sys_AsyncThread
 =================
 */
-void Sys_AsyncThread( void ) {
+THREAD_RETURN_TYPE Sys_AsyncThread( void * ) {
 	int now;
 	int next;
 	int	want_sleep;
@@ -109,6 +107,8 @@ void Sys_AsyncThread( void ) {
 		// thread exit
 		pthread_testcancel();
 	}
+
+	return (THREAD_RETURN_TYPE) 0;
 }
 
 /*
@@ -117,11 +117,9 @@ void Sys_AsyncThread( void ) {
  ==============
  */
 const char *Sys_DefaultSavePath(void) {
-#if defined( ID_DEMO_BUILD )
-	sprintf( savepath, "%s/.doom3-demo", getenv( "HOME" ) );
-#else
-	sprintf( savepath, "%s/.doom3", getenv( "HOME" ) );
-#endif
+	const char *home = getenv( "HOME" );
+
+	savepath = va( "%s/.doom3", home ? home : "." );
 	return savepath.c_str();
 }
 /*
@@ -134,14 +132,36 @@ const char *Sys_EXEPath( void ) {
 	idStr		linkpath;
 	int			len;
 
-	buf[ 0 ] = '\0';
 	sprintf( linkpath, "/proc/%d/exe", getpid() );
-	len = readlink( linkpath.c_str(), buf, sizeof( buf ) );
+	len = readlink( linkpath.c_str(), buf, sizeof( buf ) - 1 );
 	if ( len == -1 ) {
 		Sys_Printf("couldn't stat exe path link %s\n", linkpath.c_str());
-		buf[ len ] = '\0';
+		len = 0;
 	}
+	// readlink doesn't terminate
+	buf[ len ] = '\0';
 	return buf;
+}
+
+/*
+================
+HasGameData
+
+the demo is as good as the full game
+================
+*/
+static bool HasGameData( const idStr &path ) {
+	struct stat st;
+
+	for ( const char *dir : { BASE_GAMEDIR, DEMO_GAMEDIR } ) {
+		idStr testbase = path;
+		testbase.AppendPath( dir );
+
+		if ( stat( testbase.c_str(), &st ) != -1 && S_ISDIR( st.st_mode ) ) {
+			return true;
+		}
+	}
+	return false;
 }
 
 /*
@@ -152,31 +172,23 @@ Get the default base path
 - binary image path
 - current directory
 - hardcoded
-Try to be intelligent: if there is no BASE_GAMEDIR, try the next path
+Try to be intelligent: if there is no game data, try the next path
 ================
 */
 const char *Sys_DefaultBasePath(void) {
-	struct stat st;
-	idStr testbase;
 	basepath = Sys_EXEPath();
-	if ( basepath.Length() ) {
-		basepath.StripFilename();
-		testbase = basepath; testbase += "/"; testbase += BASE_GAMEDIR;
-		if ( stat( testbase.c_str(), &st ) != -1 && S_ISDIR( st.st_mode ) ) {
-			return basepath.c_str();
-		} else {
-			common->Printf( "no '%s' directory in exe path %s, skipping\n", BASE_GAMEDIR, basepath.c_str() );
-		}
+	basepath.StripFilename();
+	if ( HasGameData( basepath ) ) {
+		return basepath.c_str();
 	}
-	if ( basepath != Posix_Cwd() ) {
-		basepath = Posix_Cwd();
-		testbase = basepath; testbase += "/"; testbase += BASE_GAMEDIR;
-		if ( stat( testbase.c_str(), &st ) != -1 && S_ISDIR( st.st_mode ) ) {
-			return basepath.c_str();
-		} else {
-			common->Printf("no '%s' directory in cwd path %s, skipping\n", BASE_GAMEDIR, basepath.c_str());
-		}
+	common->Printf( "no game data in exe path %s, skipping\n", basepath.c_str() );
+
+	basepath = Posix_Cwd();
+	if ( HasGameData( basepath ) ) {
+		return basepath.c_str();
 	}
+	common->Printf( "no game data in cwd path %s, skipping\n", basepath.c_str() );
+
 	common->Printf( "WARNING: using hardcoded default base path\n" );
 	return LINUX_DEFAULT_PATH;
 }
@@ -239,40 +251,16 @@ void Sys_FPE_handler( int signum, siginfo_t *info, void *context ) {
 
 /*
 ===============
-Sys_GetClockticks
+Sys_GetClockTicks
+
+nanoseconds, the same on every CPU
 ===============
 */
 double Sys_GetClockTicks( void ) {
-#if defined( __i386__ )
-	unsigned long lo, hi;
+	struct timespec now;
 
-	__asm__ __volatile__ (
-						  "push %%ebx\n"			\
-						  "xor %%eax,%%eax\n"		\
-						  "cpuid\n"					\
-						  "rdtsc\n"					\
-						  "mov %%eax,%0\n"			\
-						  "mov %%edx,%1\n"			\
-						  "pop %%ebx\n"
-						  : "=r" (lo), "=r" (hi) );
-	return (double) lo + (double) 0xFFFFFFFF * hi;
-#else
-#error unsupported CPU
-#endif
-}
-
-/*
-===============
-MeasureClockTicks
-===============
-*/
-double MeasureClockTicks( void ) {
-	double t0, t1;
-
-	t0 = Sys_GetClockTicks( );
-	Sys_Sleep( 1000 );
-	t1 = Sys_GetClockTicks( );	
-	return t1 - t0;
+	clock_gettime( CLOCK_MONOTONIC, &now );
+	return now.tv_sec * 1000000000.0 + now.tv_nsec;
 }
 
 /*
@@ -281,53 +269,7 @@ Sys_ClockTicksPerSecond
 ===============
 */
 double Sys_ClockTicksPerSecond(void) {
-	static bool		init = false;
-	static double	ret;
-
-	int		fd, len, pos, end;
-	char	buf[ 4096 ];
-
-	if ( init ) {
-		return ret;
-	}
-
-	fd = open( "/proc/cpuinfo", O_RDONLY );
-	if ( fd == -1 ) {
-		common->Printf( "couldn't read /proc/cpuinfo\n" );
-		ret = MeasureClockTicks();
-		init = true;
-		common->Printf( "measured CPU frequency: %g MHz\n", ret / 1000000.0 );
-		return ret;		
-	}
-	len = read( fd, buf, 4096 );
-	close( fd );
-	pos = 0;
-	while ( pos < len ) {
-		if ( !idStr::Cmpn( buf + pos, "cpu MHz", 7 ) ) {
-			pos = strchr( buf + pos, ':' ) - buf + 2;
-			end = strchr( buf + pos, '\n' ) - buf;
-			if ( pos < len && end < len ) {
-				buf[end] = '\0';
-				ret = atof( buf + pos );
-			} else {
-				common->Printf( "failed parsing /proc/cpuinfo\n" );
-				ret = MeasureClockTicks();
-				init = true;
-				common->Printf( "measured CPU frequency: %g MHz\n", ret / 1000000.0 );
-				return ret;		
-			}
-			common->Printf( "/proc/cpuinfo CPU frequency: %g MHz\n", ret );
-			ret *= 1000000;
-			init = true;
-			return ret;
-		}
-		pos = strchr( buf + pos, '\n' ) - buf + 1;
-	}
-	common->Printf( "failed parsing /proc/cpuinfo\n" );
-	ret = MeasureClockTicks();
-	init = true;
-	common->Printf( "measured CPU frequency: %g MHz\n", ret / 1000000.0 );
-	return ret;		
+	return 1000000000.0;
 }
 
 /*
@@ -383,12 +325,13 @@ void Sys_DoStartProcess( const char *exeName, bool dofork ) {
 	if ( dofork ) {
 		switch ( fork() ) {
 		case -1:
-			// main thread
+			printf( "fork failed: %s\n", strerror( errno ) );
 			break;
 		case 0:
 			if ( use_system ) {
 				printf( "system %s\n", exeName );
-				system( exeName );
+				if (system( exeName ) == -1)
+					printf( "system failed: %s\n", strerror( errno ) );
 				_exit( 0 );
 			} else {
 				printf( "execl %s\n", exeName );
@@ -397,12 +340,16 @@ void Sys_DoStartProcess( const char *exeName, bool dofork ) {
 				_exit( -1 );
 			}
 			break;
+		default:
+			break;
 		}
 	} else {
 		if ( use_system ) {
 			printf( "system %s\n", exeName );
-			system( exeName );
-			sleep( 1 );	// on some systems I've seen that starting the new process and exiting this one should not be too close
+			if (system( exeName ) == -1)
+				printf( "system failed: %s\n", strerror( errno ) );
+			else
+				sleep( 1 );	// on some systems I've seen that starting the new process and exiting this one should not be too close
 		} else {
 			printf( "execl %s\n", exeName );
 			execl( exeName, exeName, NULL );
@@ -473,21 +420,6 @@ Sys_FPU_SetDAZ
 ================
 */
 void Sys_FPU_SetDAZ( bool enable ) {
-	/*
-	DWORD dwData;
-
-	_asm {
-		movzx	ecx, byte ptr enable
-		and		ecx, 1
-		shl		ecx, 6
-		STMXCSR	dword ptr dwData
-		mov		eax, dwData
-		and		eax, ~(1<<6)	// clear DAX bit
-		or		eax, ecx		// set the DAZ bit
-		mov		dwData, eax
-		LDMXCSR	dword ptr dwData
-	}
-	*/
 }
 
 /*
@@ -496,63 +428,18 @@ Sys_FPU_SetFTZ
 ================
 */
 void Sys_FPU_SetFTZ( bool enable ) {
-	/*
-	DWORD dwData;
-
-	_asm {
-		movzx	ecx, byte ptr enable
-		and		ecx, 1
-		shl		ecx, 15
-		STMXCSR	dword ptr dwData
-		mov		eax, dwData
-		and		eax, ~(1<<15)	// clear FTZ bit
-		or		eax, ecx		// set the FTZ bit
-		mov		dwData, eax
-		LDMXCSR	dword ptr dwData
-	}
-	*/
 }
-
-/*
-===============
-mem consistency stuff
-===============
-*/
-
-#ifdef ID_MCHECK
-
-const char *mcheckstrings[] = {
-	"MCHECK_DISABLED",
-	"MCHECK_OK",
-	"MCHECK_FREE",	// block freed twice
-	"MCHECK_HEAD",	// memory before the block was clobbered
-	"MCHECK_TAIL"	// memory after the block was clobbered
-};
-
-void abrt_func( mcheck_status status ) {
-	Sys_Printf( "memory consistency failure: %s\n", mcheckstrings[ status + 1 ] );
-	Posix_SetExit( EXIT_FAILURE );
-	common->Quit();
-}
-
-#endif
 
 /*
 ===============
 main
 ===============
 */
-int main(int argc, const char **argv) {
-#ifdef ID_MCHECK
-	// must have -lmcheck linkage
-	mcheck( abrt_func );
-	Sys_Printf( "memory consistency checking enabled\n" );
-#endif
-	
+int main( int argc, char **argv ) {
 	Posix_EarlyInit( );
 
 	if ( argc > 1 ) {
-		common->Init( argc-1, &argv[1], NULL );
+		common->Init( argc-1, const_cast<const char **>( &argv[1] ), NULL );
 	} else {
 		common->Init( 0, NULL, NULL );
 	}

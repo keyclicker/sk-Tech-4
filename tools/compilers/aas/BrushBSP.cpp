@@ -26,6 +26,8 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 #include "../../../idlib/precompiled.h"
 #pragma hdrstop
 
@@ -883,7 +885,7 @@ idBrushBSPNode *idBrushBSP::ProcessGridCell( idBrushBSPNode *node, int skipConte
 
 	BuildBrushBSP_r( node, planeList, testedPlanes, skipContents );
 
-	delete testedPlanes;
+	delete[] testedPlanes;
 
 #ifdef OUPUT_BSP_STATS_PER_GRID_CELL
 	common->Printf( "\r%6d splits\n", numGridCellSplits );
@@ -1116,7 +1118,7 @@ idBrushBSP::MakeNodePortal
 void idBrushBSP::MakeNodePortal( idBrushBSPNode *node ) {
 	idBrushBSPPortal *newPortal, *p;
 	idWinding *w;
-	int side;
+	int side = 0;
 
 	w = BaseWindingForNode( node );
 
@@ -1179,6 +1181,7 @@ void idBrushBSP::SplitNodePortals( idBrushBSPNode *node ) {
 		}
 		else {
 			common->Error( "idBrushBSP::SplitNodePortals: mislinked portal" );
+			return;
 		}
 		nextPortal = p->next[side];
 
@@ -1364,8 +1367,8 @@ void idBrushBSP::LeakFile( const idStr &fileName ) {
 	int count, next, s;
 	idVec3 mid;
 	idFile *lineFile;
-	idBrushBSPNode *node, *nextNode;
-	idBrushBSPPortal *p, *nextPortal;
+	idBrushBSPNode *node, *nextNode = NULL;
+	idBrushBSPPortal *p, *nextPortal = NULL;
 	idStr qpath, name;
 
 	if ( !outside->occupied ) {
@@ -1418,13 +1421,13 @@ void idBrushBSP::FloodThroughPortals_r( idBrushBSPNode *node, int contents, int 
 	idBrushBSPPortal *p;
 	int s;
 
-	if ( node->occupied ) {
-		common->Error( "FloodThroughPortals_r: node already occupied\n" );
-	}
 	if ( !node ) {
 		common->Error( "FloodThroughPortals_r: NULL node\n" );
 	}
 
+	if ( node->occupied ) {
+		common->Error( "FloodThroughPortals_r: node already occupied\n" );
+	}
 	node->occupied = depth;
 
 	for ( p = node->portals; p; p = p->next[s] ) {

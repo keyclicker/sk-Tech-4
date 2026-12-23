@@ -26,6 +26,8 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
@@ -728,7 +730,7 @@ void idGameLocal::NetworkEventWarning( const entityNetEvent_t *event, const char
 	va_end( argptr );
 	idStr::Append( buf, sizeof(buf), "\n" );
 
-	common->DWarning( buf );
+	common->DWarning( "%s", buf );
 }
 
 /*
@@ -1560,7 +1562,7 @@ gameReturn_t idGameLocal::ClientPrediction( int clientNum, const usercmd_t *clie
 	}
 
 	if ( sessionCommand.Length() ) {
-		strncpy( ret.sessionCommand, sessionCommand, sizeof( ret.sessionCommand ) );
+		idStr::Copynz( ret.sessionCommand, sessionCommand, sizeof( ret.sessionCommand ) );
 	}
 	return ret;
 }
@@ -1611,7 +1613,6 @@ bool idGameLocal::DownloadRequest( const char *IP, const char *guid, const char 
 		return true;
 	} else {
 		// 2: table of pak URLs
-		// first token is the game pak if request, empty if not requested by the client
 		// there may be empty tokens for paks the server couldn't pinpoint - the order matters
 		idStr reply = "2;";
 		idStrList dlTable, pakList;
@@ -1625,12 +1626,7 @@ bool idGameLocal::DownloadRequest( const char *IP, const char *guid, const char 
 				reply += ";";
 			}
 			if ( pakList[ i ][ 0 ] == '\0' ) {
-				if ( i == 0 ) {
-					// pak 0 will always miss when client doesn't ask for game bin
-					common->DPrintf( "no game pak request\n" );
-				} else {
-					common->DPrintf( "no pak %d\n", i );
-				}
+				common->DPrintf( "no pak %d\n", i );
 				continue;
 			}
 			for ( j = 0; j < dlTable.Num(); j++ ) {

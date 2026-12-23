@@ -153,7 +153,7 @@ typedef enum {
 	DM_CONTINUOUS	// must be recreated for every single view (time dependent things like particles)
 } dynamicModel_t;
 
-typedef enum {
+typedef enum : int {
 	INVALID_JOINT				= -1
 } jointHandle_t;
 
@@ -208,7 +208,7 @@ public:
 	virtual void				LoadModel() = 0;
 
 	// internal use
-	virtual bool				IsLoaded() = 0;
+	virtual bool				IsLoaded() const = 0;
 	virtual void				SetLevelLoadReferenced( bool referenced ) = 0;
 	virtual bool				IsLevelLoadReferenced() = 0;
 

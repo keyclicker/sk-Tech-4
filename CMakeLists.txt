@@ -1,0 +1,40 @@
+cmake_minimum_required( VERSION 3.28 )
+
+project( sktech4 LANGUAGES C CXX )
+
+# the engine looks for the game modules next to its own executable
+set( CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR} )
+set( CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR} )
+
+set( SKTECH4_STATIC_GAME "" CACHE STRING
+	"Game to link into the executables instead of loading it: base or d3xp" )
+set_property( CACHE SKTECH4_STATIC_GAME PROPERTY STRINGS "" base d3xp )
+
+set( SKTECH4_SANITIZE "" CACHE STRING
+	"Sanitizers to build with, for example address,undefined" )
+
+include( cmake/options.cmake )
+include( cmake/game.cmake )
+
+add_subdirectory( external )
+add_subdirectory( idlib )
+
+# Every executable compiles the engine for itself: the dedicated server is
+# a different build of it, not the same one with other libraries.
+add_library( engine-sources INTERFACE )
+target_link_libraries( engine-sources INTERFACE idlib stb miniz )
+
+add_subdirectory( framework )
+add_subdirectory( cm )
+add_subdirectory( renderer )
+add_subdirectory( sound )
+add_subdirectory( ui )
+add_subdirectory( tools )
+add_subdirectory( game )
+add_subdirectory( d3xp )
+add_subdirectory( sys )
+
+include( CTest )
+if( BUILD_TESTING )
+	add_subdirectory( tests )
+endif()

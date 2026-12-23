@@ -25,6 +25,8 @@ If you have questions concerning this license or the applicable additional terms
 
 ===========================================================================
 */
+
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
@@ -1008,12 +1010,12 @@ void SSDProjectile::ReadProjectiles(idFile* savefile, idGameSSDWindow* _game) {
 */
 
 const char* powerupMaterials[][2] = {
-	"game/SSD/powerupHealthClosed",			"game/SSD/powerupHealthOpen",
-	"game/SSD/powerupSuperBlasterClosed",	"game/SSD/powerupSuperBlasterOpen",
-	"game/SSD/powerupNukeClosed",			"game/SSD/powerupNukeOpen",
-	"game/SSD/powerupRescueClosed",			"game/SSD/powerupRescueOpen",
-	"game/SSD/powerupBonusPointsClosed",	"game/SSD/powerupBonusPointsOpen",
-	"game/SSD/powerupDamageClosed",			"game/SSD/powerupDamageOpen",
+	{ "game/SSD/powerupHealthClosed",			"game/SSD/powerupHealthOpen" },
+	{ "game/SSD/powerupSuperBlasterClosed",	"game/SSD/powerupSuperBlasterOpen" },
+	{ "game/SSD/powerupNukeClosed",			"game/SSD/powerupNukeOpen" },
+	{ "game/SSD/powerupRescueClosed",			"game/SSD/powerupRescueOpen" },
+	{ "game/SSD/powerupBonusPointsClosed",	"game/SSD/powerupBonusPointsOpen" },
+	{ "game/SSD/powerupDamageClosed",			"game/SSD/powerupDamageOpen" },
 };
 
 #define POWERUP_MATERIAL_COUNT 6

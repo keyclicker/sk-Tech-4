@@ -26,6 +26,8 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
@@ -249,13 +251,13 @@ void idSoundWorldLocal::ProcessDemoCommand( idDemoFile *readDemo ) {
 		return;
 	}
 
-	soundDemoCommand_t	dc;
+	int dc;
 
-	if ( !readDemo->ReadInt( (int&)dc ) ) {
+	if ( !readDemo->ReadInt( dc ) ) {
 		return;
 	}
 
-	switch( dc ) {
+	switch( (soundDemoCommand_t)dc ) {
 	case SCMD_STATE:
 		// we need to protect this from the async thread
 		// other instances of calling idSoundWorldLocal::ReadFromSaveGame do this while the sound code is muted
@@ -423,67 +425,8 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 
 	// if noclip flying outside the world, leave silence
 	if ( listenerArea == -1 ) {
-		if ( idSoundSystemLocal::useOpenAL )
-			alListenerf( AL_GAIN, 0.0f );
 		return;
 	} 
-
-	// update the listener position and orientation
-	if ( idSoundSystemLocal::useOpenAL ) {
-		ALfloat listenerPosition[3];
-
-		listenerPosition[0] = -listenerPos.y;
-		listenerPosition[1] =  listenerPos.z;
-		listenerPosition[2] = -listenerPos.x;
-
-		ALfloat listenerOrientation[6];
-
-		listenerOrientation[0] = -listenerAxis[0].y;
-		listenerOrientation[1] =  listenerAxis[0].z;
-		listenerOrientation[2] = -listenerAxis[0].x;
-
-		listenerOrientation[3] = -listenerAxis[2].y;
-		listenerOrientation[4] =  listenerAxis[2].z;
-		listenerOrientation[5] = -listenerAxis[2].x;
-
-		alListenerf( AL_GAIN, 1.0f );
-		alListenerfv( AL_POSITION, listenerPosition );
-		alListenerfv( AL_ORIENTATION, listenerOrientation );
-
-#if ID_OPENAL
-		if ( soundSystemLocal.s_useEAXReverb.GetBool() ) {
-			if ( soundSystemLocal.efxloaded ) {
-				idSoundEffect *effect = NULL;
-				int EnvironmentID = -1;
-				idStr defaultStr( "default" );
-				idStr listenerAreaStr( listenerArea );
-				
-				soundSystemLocal.EFXDatabase.FindEffect( listenerAreaStr, &effect, &EnvironmentID );
-				if (!effect)
-					soundSystemLocal.EFXDatabase.FindEffect( listenerAreaName, &effect, &EnvironmentID );
-				if (!effect)
-					soundSystemLocal.EFXDatabase.FindEffect( defaultStr, &effect, &EnvironmentID );
-				
-				// only update if change in settings 
-				if ( soundSystemLocal.s_muteEAXReverb.GetBool() || ( listenerEnvironmentID != EnvironmentID ) ) {
-					EAXREVERBPROPERTIES EnvironmentParameters;
-					
-					// get area reverb setting from EAX Manager
-					if ( ( effect ) && ( effect->data) && ( memcpy( &EnvironmentParameters, effect->data, effect->datasize ) ) ) {
-						if ( soundSystemLocal.s_muteEAXReverb.GetBool() ) {
-							EnvironmentParameters.lRoom = -10000;
-							EnvironmentID = -2;
-						}
-						if ( soundSystemLocal.alEAXSet ) {
-							soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX_FXSlot0, EAXREVERB_ALLPARAMETERS, 0, &EnvironmentParameters, sizeof( EnvironmentParameters ) );
-						}
-					}
-					listenerEnvironmentID = EnvironmentID;
-				}
-			}
-		}
-#endif
-	}
 
 	// debugging option to mute all but a single soundEmitter
 	if ( idSoundSystemLocal::s_singleEmitter.GetInteger() > 0 && idSoundSystemLocal::s_singleEmitter.GetInteger() < emitters.Num() ) {
@@ -496,7 +439,6 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 
 				// see if we have a sound triggered on this channel
 				if ( !chan->triggerState ) {
-					chan->ALStop();
 					continue;
 				}
 
@@ -522,7 +464,6 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 
 			// see if we have a sound triggered on this channel
 			if ( !chan->triggerState ) {
-				chan->ALStop();
 				continue;
 			}
 
@@ -530,7 +471,7 @@ void idSoundWorldLocal::MixLoop( int current44kHz, int numSpeakers, float *final
 		}
 	}
 
-	if ( !idSoundSystemLocal::useOpenAL && enviroSuitActive ) {
+	if ( enviroSuitActive ) {
 		soundSystemLocal.DoEnviroSuit( finalMixBuffer, MIXBUFFER_SAMPLES, numSpeakers );
 	}
 }
@@ -588,7 +529,7 @@ void idSoundWorldLocal::AVIUpdate() {
 	}
 
 	float	mix[MIXBUFFER_SAMPLES*6+16];
-	float	*mix_p = (float *)((( int)mix + 15 ) & ~15);	// SIMD align
+	float	*mix_p = (float *)((( intptr_t)mix + 15 ) & ~15);	// SIMD align
 
 	SIMDProcessor->Memset( mix_p, 0, MIXBUFFER_SAMPLES*sizeof(float)*numSpeakers );
 
@@ -1197,10 +1138,10 @@ void idSoundWorldLocal::WriteToSaveGameSoundChannel( idFile *saveGame, idSoundCh
 	saveGame->WriteInt( ch->trigger44kHzTime );
 	saveGame->WriteInt( ch->triggerGame44kHzTime );
 	WriteToSaveGameSoundShaderParams( saveGame, &ch->parms );
-	saveGame->WriteInt( (int)ch->leadinSample );
+	saveGame->WriteInt( 0 /* ch->leadinSample */ );
 	saveGame->WriteInt( ch->triggerChannel );
-	saveGame->WriteInt( (int)ch->soundShader );
-	saveGame->WriteInt( (int)ch->decoder );
+	saveGame->WriteInt( 0 /* ch->soundShader */ );
+	saveGame->WriteInt( 0 /* ch->decoder */ );
 	saveGame->WriteFloat(ch->diversity );
 	saveGame->WriteFloat(ch->lastVolume );
 	for (int m = 0; m < 6; m++)
@@ -1295,7 +1236,7 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 
 			idSoundChannel *chan = &def->channels[channel];
 
-			if ( chan->decoder != NULL ) {
+			if ( !chan->decoder ) {
 				// The pointer in the save file is not valid, so we grab a new one
 				chan->decoder = idSampleDecoder::Alloc();
 			}
@@ -1315,8 +1256,6 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 			chan->trigger44kHzTime += soundTimeOffset;
 
 			// make sure we start up the hardware voice if needed
-			chan->triggered = chan->triggerState;
-			chan->openalStreamingOffset = currentSoundTime - chan->trigger44kHzTime;
 
 			// adjust the hardware fade time
 			if ( chan->channelFade.fadeStart44kHz != 0 ) {
@@ -1362,16 +1301,20 @@ void idSoundWorldLocal::ReadFromSaveGameSoundShaderParams( idFile *saveGame, sou
 void idSoundWorldLocal::ReadFromSaveGameSoundChannel( idFile *saveGame, idSoundChannel *ch ) {
 	saveGame->ReadBool( ch->triggerState );
 	char tmp;
+	int i;
 	saveGame->ReadChar( tmp );
 	saveGame->ReadChar( tmp );
 	saveGame->ReadChar( tmp );
 	saveGame->ReadInt( ch->trigger44kHzTime );
 	saveGame->ReadInt( ch->triggerGame44kHzTime );
 	ReadFromSaveGameSoundShaderParams( saveGame, &ch->parms );
-	saveGame->ReadInt( (int&)ch->leadinSample );
+	saveGame->ReadInt( i );
+	ch->leadinSample = NULL;
 	saveGame->ReadInt( ch->triggerChannel );
-	saveGame->ReadInt( (int&)ch->soundShader );
-	saveGame->ReadInt( (int&)ch->decoder );
+	saveGame->ReadInt( i );
+	ch->soundShader = NULL;
+	saveGame->ReadInt( i );
+	ch->decoder = NULL;
 	saveGame->ReadFloat(ch->diversity );
 	saveGame->ReadFloat(ch->lastVolume );
 	for (int m = 0; m < 6; m++)
@@ -1642,7 +1585,6 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 	// global volume scale
 	volume *= soundSystemLocal.dB2Scale( idSoundSystemLocal::s_volume.GetFloat() );
 
-
 	// volume fading
 	float	fadeDb = chan->channelFade.FadeDbAt44kHz( current44kHz );
 	volume *= soundSystemLocal.dB2Scale( fadeDb );
@@ -1713,196 +1655,98 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound, idSo
 	//
 	int offset = current44kHz - chan->trigger44kHzTime;
 	float inputSamples[MIXBUFFER_SAMPLES*2+16];
-	float *alignedInputSamples = (float *) ( ( ( (int)inputSamples ) + 15 ) & ~15 );
+	float *alignedInputSamples = (float *) ( ( ( (intptr_t)inputSamples ) + 15 ) & ~15 );
+
+	if ( slowmoActive && !chan->disallowSlow ) {
+		idSlowChannel slow = sound->GetSlowChannel( chan );
+
+		slow.AttachSoundChannel( chan );
+
+			if ( sample->objectInfo.nChannels == 2 ) {
+				// need to add a stereo path, but very few samples go through this
+				memset( alignedInputSamples, 0, sizeof( alignedInputSamples[0] ) * MIXBUFFER_SAMPLES * 2 );
+			} else {
+				slow.GatherChannelSamples( offset, MIXBUFFER_SAMPLES, alignedInputSamples );
+			}
+
+		sound->SetSlowChannel( chan, slow );
+	} else {
+		sound->ResetSlowChannel( chan );
+
+		// if we are getting a stereo sample adjust accordingly
+		if ( sample->objectInfo.nChannels == 2 ) {
+			// we should probably check to make sure any looping is also to a stereo sample...
+			chan->GatherChannelSamples( offset*2, MIXBUFFER_SAMPLES*2, alignedInputSamples );
+		} else {
+			chan->GatherChannelSamples( offset, MIXBUFFER_SAMPLES, alignedInputSamples );
+		}
+	}
 
 	//
-	// allocate and initialize hardware source
-	// 
-	if ( idSoundSystemLocal::useOpenAL && sound->removeStatus < REMOVE_STATUS_SAMPLEFINISHED ) {
-		if ( !alIsSource( chan->openalSource ) ) {
-			chan->openalSource = soundSystemLocal.AllocOpenALSource( chan, !chan->leadinSample->hardwareBuffer || !chan->soundShader->entries[0]->hardwareBuffer || looping, chan->leadinSample->objectInfo.nChannels == 2 );
-		}
-
-		if ( alIsSource( chan->openalSource ) ) {
-			
-			// stop source if needed..
-			if ( chan->triggered ) {
-				alSourceStop( chan->openalSource );
-			}
-
-			// update source parameters
-			if ( global || omni ) {
-				alSourcei( chan->openalSource, AL_SOURCE_RELATIVE, AL_TRUE);
-				alSource3f( chan->openalSource, AL_POSITION, 0.0f, 0.0f, 0.0f );
-				alSourcef( chan->openalSource, AL_GAIN, ( volume ) < ( 1.0f ) ? ( volume ) : ( 1.0f ) );
-			} else {
-				alSourcei( chan->openalSource, AL_SOURCE_RELATIVE, AL_FALSE);
-				alSource3f( chan->openalSource, AL_POSITION, -spatializedOriginInMeters.y, spatializedOriginInMeters.z, -spatializedOriginInMeters.x );
-				alSourcef( chan->openalSource, AL_GAIN, ( volume ) < ( 1.0f ) ? ( volume ) : ( 1.0f ) );
-			}
-			alSourcei( chan->openalSource, AL_LOOPING, ( looping && chan->soundShader->entries[0]->hardwareBuffer ) ? AL_TRUE : AL_FALSE );
-#if !defined(MACOS_X)		
-			alSourcef( chan->openalSource, AL_REFERENCE_DISTANCE, mind );
-			alSourcef( chan->openalSource, AL_MAX_DISTANCE, maxd );
-#endif
-			alSourcef( chan->openalSource, AL_PITCH, ( slowmoActive && !chan->disallowSlow ) ? ( slowmoSpeed ) : ( 1.0f ) );
-#if ID_OPENAL
-			long lOcclusion = ( enviroSuitActive ? -1150 : 0);
-			if ( soundSystemLocal.alEAXSet ) {
-				soundSystemLocal.alEAXSet( &EAXPROPERTYID_EAX_Source, EAXSOURCE_OCCLUSION, chan->openalSource, &lOcclusion, sizeof(lOcclusion) );
-			}
-#endif
-			if ( ( !looping && chan->leadinSample->hardwareBuffer ) || ( looping && chan->soundShader->entries[0]->hardwareBuffer ) ) {
-				// handle uncompressed (non streaming) single shot and looping sounds
-				if ( chan->triggered ) {
-					alSourcei( chan->openalSource, AL_BUFFER, looping ? chan->soundShader->entries[0]->openalBuffer : chan->leadinSample->openalBuffer );
-				}
-			} else {
-				ALint finishedbuffers;
-				ALuint buffers[3];
-
-				// handle streaming sounds (decode on the fly) both single shot AND looping
-				if ( chan->triggered ) {
-					alSourcei( chan->openalSource, AL_BUFFER, NULL );
-					alDeleteBuffers( 3, &chan->lastopenalStreamingBuffer[0] );
-					chan->lastopenalStreamingBuffer[0] = chan->openalStreamingBuffer[0];
-					chan->lastopenalStreamingBuffer[1] = chan->openalStreamingBuffer[1];
-					chan->lastopenalStreamingBuffer[2] = chan->openalStreamingBuffer[2];
-					alGenBuffers( 3, &chan->openalStreamingBuffer[0] );
-					if ( soundSystemLocal.alEAXSetBufferMode ) {
-						soundSystemLocal.alEAXSetBufferMode( 3, &chan->openalStreamingBuffer[0], alGetEnumValue( ID_ALCHAR "AL_STORAGE_ACCESSIBLE" ) );
-					}
-					buffers[0] = chan->openalStreamingBuffer[0];
-					buffers[1] = chan->openalStreamingBuffer[1];
-					buffers[2] = chan->openalStreamingBuffer[2];
-					finishedbuffers = 3;
-				} else {
-					alGetSourcei( chan->openalSource, AL_BUFFERS_PROCESSED, &finishedbuffers );
-					alSourceUnqueueBuffers( chan->openalSource, finishedbuffers, &buffers[0] );
-					if ( finishedbuffers == 3 ) {
-						chan->triggered = true;
-					}
-				}
-
-				for ( j = 0; j < finishedbuffers; j++ ) {
-					chan->GatherChannelSamples( chan->openalStreamingOffset * sample->objectInfo.nChannels, MIXBUFFER_SAMPLES * sample->objectInfo.nChannels, alignedInputSamples );
-					for ( int i = 0; i < ( MIXBUFFER_SAMPLES * sample->objectInfo.nChannels ); i++ ) {
-						if ( alignedInputSamples[i] < -32768.0f )
-							((short *)alignedInputSamples)[i] = -32768;
-						else if ( alignedInputSamples[i] > 32767.0f )
-							((short *)alignedInputSamples)[i] = 32767;
-						else
-							((short *)alignedInputSamples)[i] = idMath::FtoiFast( alignedInputSamples[i] );
-					}
-					alBufferData( buffers[j], chan->leadinSample->objectInfo.nChannels == 1 ? AL_FORMAT_MONO16 : AL_FORMAT_STEREO16, alignedInputSamples, MIXBUFFER_SAMPLES * sample->objectInfo.nChannels * sizeof( short ), 44100 );
-					chan->openalStreamingOffset += MIXBUFFER_SAMPLES;
-				}
-
-				if ( finishedbuffers ) {
-					alSourceQueueBuffers( chan->openalSource, finishedbuffers, &buffers[0] );
-				}
-			}
-			
-			// (re)start if needed..
-			if ( chan->triggered ) {
-				alSourcePlay( chan->openalSource );
-				chan->triggered = false;
-			}
-		}
-	} else {
-
-		if ( slowmoActive && !chan->disallowSlow ) {
-			idSlowChannel slow = sound->GetSlowChannel( chan );
-
-			slow.AttachSoundChannel( chan );
-
-				if ( sample->objectInfo.nChannels == 2 ) {
-					// need to add a stereo path, but very few samples go through this
-					memset( alignedInputSamples, 0, sizeof( alignedInputSamples[0] ) * MIXBUFFER_SAMPLES * 2 );
-				} else {
-					slow.GatherChannelSamples( offset, MIXBUFFER_SAMPLES, alignedInputSamples );
-				}
-
-			sound->SetSlowChannel( chan, slow );
-		} else {
-			sound->ResetSlowChannel( chan );
-
-			// if we are getting a stereo sample adjust accordingly
-			if ( sample->objectInfo.nChannels == 2 ) {
-				// we should probably check to make sure any looping is also to a stereo sample...
-				chan->GatherChannelSamples( offset*2, MIXBUFFER_SAMPLES*2, alignedInputSamples );
-			} else {
-				chan->GatherChannelSamples( offset, MIXBUFFER_SAMPLES, alignedInputSamples );
-			}
-		}
-
-		//
-		// work out the left / right ear values
-		//
-		float	ears[6];
-		if ( global || omni ) {
-			// same for all speakers
-			for ( int i = 0 ; i < 6 ; i++ ) {
-				ears[i] = idSoundSystemLocal::s_globalFraction.GetFloat() * volume;
-			}
-			ears[3] = idSoundSystemLocal::s_subFraction.GetFloat() * volume;		// subwoofer
-
-		} else {
-			CalcEars( numSpeakers, spatializedOriginInMeters, listenerPos, listenerAxis, ears, spatialize );
-
-			for ( int i = 0 ; i < 6 ; i++ ) {
-				ears[i] *= volume;
-			}
-		}
-
-		// if the mask is 0, it really means do every channel
-		if ( !mask ) {
-			mask = 255;
-		}
-		// cleared mask bits set the mix volume to zero
+	// work out the left / right ear values
+	//
+	float	ears[6];
+	if ( global || omni ) {
+		// same for all speakers
 		for ( int i = 0 ; i < 6 ; i++ ) {
-			if ( !(mask & ( 1 << i ) ) ) {
-				ears[i] = 0;
+			ears[i] = idSoundSystemLocal::s_globalFraction.GetFloat() * volume;
+		}
+		ears[3] = idSoundSystemLocal::s_subFraction.GetFloat() * volume;		// subwoofer
+
+	} else {
+		CalcEars( numSpeakers, spatializedOriginInMeters, listenerPos, listenerAxis, ears, spatialize );
+
+		for ( int i = 0 ; i < 6 ; i++ ) {
+			ears[i] *= volume;
+		}
+	}
+
+	// if the mask is 0, it really means do every channel
+	if ( !mask ) {
+		mask = 255;
+	}
+	// cleared mask bits set the mix volume to zero
+	for ( int i = 0 ; i < 6 ; i++ ) {
+		if ( !(mask & ( 1 << i ) ) ) {
+			ears[i] = 0;
+		}
+	}
+
+	// if sounds are generally normalized, using a mixing volume over 1.0 will
+	// almost always cause clipping noise.  If samples aren't normalized, there
+	// is a good call to allow overvolumes
+	if ( idSoundSystemLocal::s_clipVolumes.GetBool() && !( parms->soundShaderFlags & SSF_UNCLAMPED )  ) {
+		for ( int i = 0 ; i < 6 ; i++ ) {
+			if ( ears[i] > 1.0f ) {
+				ears[i] = 1.0f;
 			}
 		}
+	}
 
-		// if sounds are generally normalized, using a mixing volume over 1.0 will
-		// almost always cause clipping noise.  If samples aren't normalized, there
-		// is a good call to allow overvolumes
-		if ( idSoundSystemLocal::s_clipVolumes.GetBool() && !( parms->soundShaderFlags & SSF_UNCLAMPED )  ) {
-			for ( int i = 0 ; i < 6 ; i++ ) {
-				if ( ears[i] > 1.0f ) {
-					ears[i] = 1.0f;
-				}
-			}
-		}
-
-		// if this is the very first mixing block, set the lastV
-		// to the current volume
-		if ( current44kHz == chan->trigger44kHzTime ) {
-			for ( j = 0 ; j < 6 ; j++ ) {
-				chan->lastV[j] = ears[j];
-			}
-		}
-
-		if ( numSpeakers == 6 ) {
-			if ( sample->objectInfo.nChannels == 1 ) {
-				SIMDProcessor->MixSoundSixSpeakerMono( finalMixBuffer, alignedInputSamples, MIXBUFFER_SAMPLES, chan->lastV, ears );
-			} else {
-				SIMDProcessor->MixSoundSixSpeakerStereo( finalMixBuffer, alignedInputSamples, MIXBUFFER_SAMPLES, chan->lastV, ears );
-			}
-		} else {
-			if ( sample->objectInfo.nChannels == 1 ) {
-				SIMDProcessor->MixSoundTwoSpeakerMono( finalMixBuffer, alignedInputSamples, MIXBUFFER_SAMPLES, chan->lastV, ears );
-			} else {
-				SIMDProcessor->MixSoundTwoSpeakerStereo( finalMixBuffer, alignedInputSamples, MIXBUFFER_SAMPLES, chan->lastV, ears );
-			}
-		}
-
+	// if this is the very first mixing block, set the lastV
+	// to the current volume
+	if ( current44kHz == chan->trigger44kHzTime ) {
 		for ( j = 0 ; j < 6 ; j++ ) {
 			chan->lastV[j] = ears[j];
 		}
+	}
 
+	if ( numSpeakers == 6 ) {
+		if ( sample->objectInfo.nChannels == 1 ) {
+			SIMDProcessor->MixSoundSixSpeakerMono( finalMixBuffer, alignedInputSamples, MIXBUFFER_SAMPLES, chan->lastV, ears );
+		} else {
+			SIMDProcessor->MixSoundSixSpeakerStereo( finalMixBuffer, alignedInputSamples, MIXBUFFER_SAMPLES, chan->lastV, ears );
+		}
+	} else {
+		if ( sample->objectInfo.nChannels == 1 ) {
+			SIMDProcessor->MixSoundTwoSpeakerMono( finalMixBuffer, alignedInputSamples, MIXBUFFER_SAMPLES, chan->lastV, ears );
+		} else {
+			SIMDProcessor->MixSoundTwoSpeakerStereo( finalMixBuffer, alignedInputSamples, MIXBUFFER_SAMPLES, chan->lastV, ears );
+		}
+	}
+
+	for ( j = 0 ; j < 6 ; j++ ) {
+		chan->lastV[j] = ears[j];
 	}
 
 	soundSystemLocal.soundStats.activeSounds++;
@@ -2019,22 +1863,9 @@ float idSoundWorldLocal::FindAmplitude( idSoundEmitterLocal *sound, const int lo
 			}
 		} else {
 			int offset = (localTime - localTriggerTimes);	// offset in samples
-			int size = ( looping ? chan->soundShader->entries[0]->LengthIn44kHzSamples() : chan->leadinSample->LengthIn44kHzSamples() );
-			short *amplitudeData = (short *)( looping ? chan->soundShader->entries[0]->amplitudeData : chan->leadinSample->amplitudeData );
-	
-			if ( amplitudeData ) {
-				// when the amplitudeData is present use that fill a dummy sourceBuffer
-				// this is to allow for amplitude based effect on hardware audio solutions
-				if ( looping ) offset %= size;
-				if ( offset < size ) {
-					for ( j = 0 ; j < (AMPLITUDE_SAMPLES); j++ ) {
-						sourceBuffer[j] = j & 1 ? amplitudeData[ ( offset / 512 ) * 2 ] : amplitudeData[ ( offset / 512 ) * 2 + 1 ];
-					}
-				}
-			} else {
-				// get actual sample data
-				chan->GatherChannelSamples( offset, AMPLITUDE_SAMPLES, sourceBuffer );
-			}
+
+			// get actual sample data
+			chan->GatherChannelSamples( offset, AMPLITUDE_SAMPLES, sourceBuffer );
 		}
 		activeChannelCount++;
 		if ( activeChannelCount == 1 ) {

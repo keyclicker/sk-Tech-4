@@ -26,6 +26,8 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 #include "../../../idlib/precompiled.h"
 #pragma hdrstop
 
@@ -328,6 +330,15 @@ bool idAASReach::Reachability_Step_Barrier_WaterJump_WalkOffLedge( int area1num,
 			return false;
 		}
 	}
+
+	floor_bestArea1FloorEdgeNum = 0;
+
+	floor_bestStart.Zero();
+	floor_bestEnd.Zero();
+	floor_bestNormal.Zero();
+	water_bestStart.Zero();
+	water_bestEnd.Zero();
+	water_bestNormal.Zero();
 
 	floor_foundReach = false;
 	floor_bestDist = 99999;

@@ -69,25 +69,6 @@ idCVar idSoundSystemLocal::s_reverbFeedback( "s_reverbFeedback", "0.333", CVAR_S
 idCVar idSoundSystemLocal::s_enviroSuitVolumeScale( "s_enviroSuitVolumeScale", "0.9", CVAR_SOUND | CVAR_FLOAT, "" );
 idCVar idSoundSystemLocal::s_skipHelltimeFX( "s_skipHelltimeFX", "0", CVAR_SOUND | CVAR_BOOL, "" );
 
-#if ID_OPENAL
-// off by default. OpenAL DLL gets loaded on-demand
-idCVar idSoundSystemLocal::s_libOpenAL( "s_libOpenAL", "openal32.dll", CVAR_SOUND | CVAR_ARCHIVE, "OpenAL DLL name/path" );
-idCVar idSoundSystemLocal::s_useOpenAL( "s_useOpenAL", "0", CVAR_SOUND | CVAR_BOOL | CVAR_ARCHIVE, "use OpenAL" );
-idCVar idSoundSystemLocal::s_useEAXReverb( "s_useEAXReverb", "0", CVAR_SOUND | CVAR_BOOL | CVAR_ARCHIVE, "use EAX reverb" );
-idCVar idSoundSystemLocal::s_muteEAXReverb( "s_muteEAXReverb", "0", CVAR_SOUND | CVAR_BOOL, "mute eax reverb" );
-idCVar idSoundSystemLocal::s_decompressionLimit( "s_decompressionLimit", "6", CVAR_SOUND | CVAR_INTEGER | CVAR_ARCHIVE, "specifies maximum uncompressed sample length in seconds" );
-#else
-idCVar idSoundSystemLocal::s_libOpenAL( "s_libOpenAL", "openal32.dll", CVAR_SOUND | CVAR_ARCHIVE, "OpenAL is not supported in this build" );
-idCVar idSoundSystemLocal::s_useOpenAL( "s_useOpenAL", "0", CVAR_SOUND | CVAR_BOOL | CVAR_ROM, "OpenAL is not supported in this build" );
-idCVar idSoundSystemLocal::s_useEAXReverb( "s_useEAXReverb", "0", CVAR_SOUND | CVAR_BOOL | CVAR_ROM, "EAX not available in this build" );
-idCVar idSoundSystemLocal::s_muteEAXReverb( "s_muteEAXReverb", "0", CVAR_SOUND | CVAR_BOOL | CVAR_ROM, "mute eax reverb" );
-idCVar idSoundSystemLocal::s_decompressionLimit( "s_decompressionLimit", "6", CVAR_SOUND | CVAR_INTEGER | CVAR_ROM, "specifies maximum uncompressed sample length in seconds" );
-#endif
-
-bool idSoundSystemLocal::useOpenAL = false;
-bool idSoundSystemLocal::useEAXReverb = false;
-int idSoundSystemLocal::EAXAvailable = -1;
-
 idSoundSystemLocal	soundSystemLocal;
 idSoundSystem	*soundSystem  = &soundSystemLocal;
 
@@ -155,17 +136,13 @@ void ListSounds_f( const idCmdArgs &args ) {
 			totalSamples += sample->objectSize;
 			if ( info.wFormatTag != WAVE_FORMAT_TAG_OGG )
 				totalPCMMemory += sample->objectMemSize;
-			if ( !sample->hardwareBuffer )
-				totalMemory += sample->objectMemSize;
+			totalMemory += sample->objectMemSize;
 		}
 		totalSounds++;
 	}
 	common->Printf( "%8d total sounds\n", totalSounds );
 	common->Printf( "%8d total samples loaded\n", totalSamples );
 	common->Printf( "%8d kB total system memory used\n", totalMemory >> 10 );
-#if ID_OPENAL
-	common->Printf( "%8d kB total OpenAL audio memory used\n", ( alGetInteger( alGetEnumValue( (ALubyte*)"AL_EAX_RAM_SIZE" ) ) - alGetInteger( alGetEnumValue( (ALubyte*)"AL_EAX_RAM_FREE" ) ) ) >> 10 );
-#endif
 }
 
 /*
@@ -252,7 +229,6 @@ void ListSoundDecoders_f( const idCmdArgs &args ) {
 	common->Printf( "%d decoders\n", numWaitingDecoders + numActiveDecoders );
 	common->Printf( "%d waiting decoders\n", numWaitingDecoders );
 	common->Printf( "%d active decoders\n", numActiveDecoders );
-	common->Printf( "%d kB decoder memory in %d blocks\n", idSampleDecoder::GetUsedBlockMemory() >> 10, idSampleDecoder::GetNumUsedBlocks() );
 }
 
 /*
@@ -321,102 +297,13 @@ void idSoundSystemLocal::Init() {
 	}
 
 	// make a 16 byte aligned finalMixBuffer
-	finalMixBuffer = (float *) ( ( ( (int)realAccum ) + 15 ) & ~15 );
+	finalMixBuffer = (float *) ( ( ( (intptr_t)realAccum ) + 15 ) & ~15 );
 
 	graph = NULL;
 
 	if ( !s_noSound.GetBool() ) {
-		idSampleDecoder::Init();
 		soundCache = new idSoundCache();
 	}
-
-	// set up openal device and context
-	common->StartupVariable( "s_useOpenAL", true );
-	common->StartupVariable( "s_useEAXReverb", true );
-
-	if ( idSoundSystemLocal::s_useOpenAL.GetBool() || idSoundSystemLocal::s_useEAXReverb.GetBool() ) {
-		if ( !Sys_LoadOpenAL() ) {
-			idSoundSystemLocal::s_useOpenAL.SetBool( false );
-		} else {
-			common->Printf( "Setup OpenAL device and context... " );
-			openalDevice = alcOpenDevice( NULL );
-			openalContext = alcCreateContext( openalDevice, NULL );
-			alcMakeContextCurrent( openalContext );
-			common->Printf( "Done.\n" );
-
-			// try to obtain EAX extensions
-			if ( idSoundSystemLocal::s_useEAXReverb.GetBool() && alIsExtensionPresent( ID_ALCHAR "EAX4.0" ) ) {
-				idSoundSystemLocal::s_useOpenAL.SetBool( true );	// EAX presence causes AL enable
-				alEAXSet = (EAXSet)alGetProcAddress( ID_ALCHAR "EAXSet" );
-				alEAXGet = (EAXGet)alGetProcAddress( ID_ALCHAR "EAXGet" );
-				common->Printf( "OpenAL: found EAX 4.0 extension\n" );
-			} else {
-				common->Printf( "OpenAL: EAX 4.0 extension not found\n" );
-				idSoundSystemLocal::s_useEAXReverb.SetBool( false );
-				alEAXSet = (EAXSet)NULL;
-				alEAXGet = (EAXGet)NULL;
-			}
-
-			// try to obtain EAX-RAM extension - not required for operation
-			if ( alIsExtensionPresent( ID_ALCHAR "EAX-RAM" ) == AL_TRUE ) {
-				alEAXSetBufferMode = (EAXSetBufferMode)alGetProcAddress( ID_ALCHAR "EAXSetBufferMode" );
-				alEAXGetBufferMode = (EAXGetBufferMode)alGetProcAddress( ID_ALCHAR "EAXGetBufferMode" );
-				common->Printf( "OpenAL: found EAX-RAM extension, %dkB\\%dkB\n", alGetInteger( alGetEnumValue( ID_ALCHAR "AL_EAX_RAM_FREE" ) ) / 1024, alGetInteger( alGetEnumValue( ID_ALCHAR "AL_EAX_RAM_SIZE" ) ) / 1024 );
-			} else {
-				alEAXSetBufferMode = (EAXSetBufferMode)NULL;
-				alEAXGetBufferMode = (EAXGetBufferMode)NULL;
-				common->Printf( "OpenAL: no EAX-RAM extension\n" );
-			}
-
-			if ( !idSoundSystemLocal::s_useOpenAL.GetBool() ) {
-				common->Printf( "OpenAL: disabling ( no EAX ). Using legacy mixer.\n" );
-
-				alcMakeContextCurrent( NULL );
-		
-				alcDestroyContext( openalContext );
-				openalContext = NULL;
-		
-				alcCloseDevice( openalDevice );
-				openalDevice = NULL;
-			} else {
-
-				ALuint handle;		
-				openalSourceCount = 0;
-				
-				while ( openalSourceCount < 256 ) {
-					alGetError();
-					alGenSources( 1, &handle );
-					if ( alGetError() != AL_NO_ERROR ) {
-						break;
-					} else {
-						// store in source array
-						openalSources[openalSourceCount].handle = handle;
-						openalSources[openalSourceCount].startTime = 0;
-						openalSources[openalSourceCount].chan = NULL;
-						openalSources[openalSourceCount].inUse = false;
-						openalSources[openalSourceCount].looping = false;
-
-						// initialise sources
-						alSourcef( handle, AL_ROLLOFF_FACTOR, 0.0f );
-
-						// found one source
-						openalSourceCount++;
-					}
-				}
-
-				common->Printf( "OpenAL: found %s\n", alcGetString( openalDevice, ALC_DEVICE_SPECIFIER ) );
-				common->Printf( "OpenAL: found %d hardware voices\n", openalSourceCount );
-
-				// adjust source count to allow for at least eight stereo sounds to play
-				openalSourceCount -= 8;
-
-				EAXAvailable = 1;
-			}
-		}
-	}
-
-	useOpenAL = idSoundSystemLocal::s_useOpenAL.GetBool();
-	useEAXReverb = idSoundSystemLocal::s_useEAXReverb.GetBool();
 
 	cmdSystem->AddCommand( "listSounds", ListSounds_f, CMD_FL_SOUND, "lists all sounds" );
 	cmdSystem->AddCommand( "listSoundDecoders", ListSoundDecoders_f, CMD_FL_SOUND, "list active sound decoders" );
@@ -436,51 +323,9 @@ idSoundSystemLocal::Shutdown
 void idSoundSystemLocal::Shutdown() {
 	ShutdownHW();
 
-	// EAX or not, the list needs to be cleared
-	EFXDatabase.Clear();
-
-	// destroy openal sources
-	if ( useOpenAL ) {
-		
-		efxloaded = false;
-
-		// adjust source count back up to allow for freeing of all resources
-		openalSourceCount += 8;
-
-		for ( ALsizei i = 0; i < openalSourceCount; i++ ) {
-			// stop source
-			alSourceStop( openalSources[i].handle );
-			alSourcei( openalSources[i].handle, AL_BUFFER, 0 );
-			
-			// delete source
-			alDeleteSources( 1, &openalSources[i].handle );
-
-			// clear entry in source array
-			openalSources[i].handle = NULL;
-			openalSources[i].startTime = 0;
-			openalSources[i].chan = NULL;
-			openalSources[i].inUse = false;
-			openalSources[i].looping = false;
-
-		}
-	}
-
-	// destroy all the sounds (hardware buffers as well)
+	// destroy all the sounds
 	delete soundCache;
 	soundCache = NULL;
-
-	// destroy openal device and context
-	if ( useOpenAL ) {
-		alcMakeContextCurrent( NULL );
-		
-		alcDestroyContext( openalContext );
-		openalContext = NULL;
-		
-		alcCloseDevice( openalDevice );
-		openalDevice = NULL;
-	}
-
-	Sys_FreeOpenAL();
 
 	idSampleDecoder::Shutdown();
 }
@@ -503,19 +348,17 @@ bool idSoundSystemLocal::InitHW() {
 		return false;
 	}
 
-	if ( !useOpenAL ) {
-		if ( !snd_audio_hw->Initialize() ) {
-			delete snd_audio_hw;
-			snd_audio_hw = NULL;
-			return false;
-		}
-
-		if ( snd_audio_hw->GetNumberOfSpeakers() == 0 ) {
-			return false;
-		}
-		// put the real number in there
-		s_numberOfSpeakers.SetInteger( snd_audio_hw->GetNumberOfSpeakers() );
+	if ( !snd_audio_hw->Initialize() ) {
+		delete snd_audio_hw;
+		snd_audio_hw = NULL;
+		return false;
 	}
+
+	if ( snd_audio_hw->GetNumberOfSpeakers() == 0 ) {
+		return false;
+	}
+	// put the real number in there
+	s_numberOfSpeakers.SetInteger( snd_audio_hw->GetNumberOfSpeakers() );
 
 	isInitialized = true;
 	shutdown = false;
@@ -632,20 +475,14 @@ int idSoundSystemLocal::AsyncUpdate( int inTime ) {
 	ulong dwCurrentWritePos;
 	dword dwCurrentBlock;
 
-	// If not using openal, get actual playback position from sound hardware
-	if ( useOpenAL ) {
-		// here we do it in samples ( overflows in 27 hours or so )
-		dwCurrentWritePos = idMath::Ftol( (float)Sys_Milliseconds() * 44.1f ) % ( MIXBUFFER_SAMPLES * ROOM_SLICES_IN_BUFFER );
-		dwCurrentBlock = dwCurrentWritePos / MIXBUFFER_SAMPLES;
-	} else {
-		// and here in bytes
-		// get the current byte position in the buffer where the sound hardware is currently reading
-		if ( !snd_audio_hw->GetCurrentPosition( &dwCurrentWritePos ) ) {
-			return 0;
-		}
-		// mixBufferSize is in bytes
-		dwCurrentBlock = dwCurrentWritePos / snd_audio_hw->GetMixBufferSize();
+	// get actual playback position from sound hardware
+	// and here in bytes
+	// get the current byte position in the buffer where the sound hardware is currently reading
+	if ( !snd_audio_hw->GetCurrentPosition( &dwCurrentWritePos ) ) {
+		return 0;
 	}
+	// mixBufferSize is in bytes
+	dwCurrentBlock = dwCurrentWritePos / snd_audio_hw->GetMixBufferSize();
 
 	if ( nextWriteBlock == 0xffffffff ) {
 		nextWriteBlock = dwCurrentBlock;
@@ -658,11 +495,9 @@ int idSoundSystemLocal::AsyncUpdate( int inTime ) {
 	// lock the buffer so we can actually write to it
 	short *fBlock = NULL;
 	ulong fBlockLen = 0;
-	if ( !useOpenAL ) {
-		snd_audio_hw->Lock( (void **)&fBlock, &fBlockLen );
-		if ( !fBlock ) {
-			return 0;
-		}
+	snd_audio_hw->Lock( (void **)&fBlock, &fBlockLen );
+	if ( !fBlock ) {
+		return 0;
 	}
 
 	int j;
@@ -698,37 +533,27 @@ int idSoundSystemLocal::AsyncUpdate( int inTime ) {
 		soundStats.missedWindow++;
 	}
 
-	if ( useOpenAL ) {
-		// enable audio hardware caching
-		alcSuspendContext( openalContext );
-	} else {
-		// clear the buffer for all the mixing output
-		SIMDProcessor->Memset( finalMixBuffer, 0, MIXBUFFER_SAMPLES * sizeof(float) * numSpeakers );
-	}
+	// clear the buffer for all the mixing output
+	SIMDProcessor->Memset( finalMixBuffer, 0, MIXBUFFER_SAMPLES * sizeof(float) * numSpeakers );
 
 	// let the active sound world mix all the channels in unless muted or avi demo recording
 	if ( !muted && currentSoundWorld && !currentSoundWorld->fpa[0] ) {
 		currentSoundWorld->MixLoop( newSoundTime, numSpeakers, finalMixBuffer );
 	}
 
-	if ( useOpenAL ) {
-		// disable audio hardware caching (this updates ALL settings since last alcSuspendContext)
-		alcProcessContext( openalContext );
-	} else {
-		short *dest = fBlock + nextWriteSamples * numSpeakers;
+	short *dest = fBlock + nextWriteSamples * numSpeakers;
 
-		SIMDProcessor->MixedSoundToSamples( dest, finalMixBuffer, MIXBUFFER_SAMPLES * numSpeakers );
+	SIMDProcessor->MixedSoundToSamples( dest, finalMixBuffer, MIXBUFFER_SAMPLES * numSpeakers );
 
-		// allow swapping the left / right speaker channels for people with miswired systems
-		if ( numSpeakers == 2 && s_reverse.GetBool() ) {
-			for( j = 0; j < MIXBUFFER_SAMPLES; j++ ) {
-				short temp = dest[j*2];
-				dest[j*2] = dest[j*2+1];
-				dest[j*2+1] = temp;
-			}
+	// allow swapping the left / right speaker channels for people with miswired systems
+	if ( numSpeakers == 2 && s_reverse.GetBool() ) {
+		for( j = 0; j < MIXBUFFER_SAMPLES; j++ ) {
+			short temp = dest[j*2];
+			dest[j*2] = dest[j*2+1];
+			dest[j*2+1] = temp;
 		}
-		snd_audio_hw->Unlock( fBlock, fBlockLen );
 	}
+	snd_audio_hw->Unlock( fBlock, fBlockLen );
 
 	CurrentSoundTime = newSoundTime;
 
@@ -751,9 +576,7 @@ int idSoundSystemLocal::AsyncUpdateWrite( int inTime ) {
 		return 0;
 	}
 
-	if ( !useOpenAL ) {
-		snd_audio_hw->Flush();
-	}
+	snd_audio_hw->Flush();
 
 	unsigned int dwCurrentBlock = (unsigned int)( inTime * 44.1f / MIXBUFFER_SAMPLES );
 
@@ -772,38 +595,28 @@ int idSoundSystemLocal::AsyncUpdateWrite( int inTime ) {
 	int sampleTime = dwCurrentBlock * MIXBUFFER_SAMPLES;	
 	int numSpeakers = snd_audio_hw->GetNumberOfSpeakers();
 
-	if ( useOpenAL ) {
-		// enable audio hardware caching
-		alcSuspendContext( openalContext );
-	} else {
-		// clear the buffer for all the mixing output
-		SIMDProcessor->Memset( finalMixBuffer, 0, MIXBUFFER_SAMPLES * sizeof(float) * numSpeakers );
-	}
+	// clear the buffer for all the mixing output
+	SIMDProcessor->Memset( finalMixBuffer, 0, MIXBUFFER_SAMPLES * sizeof(float) * numSpeakers );
 
 	// let the active sound world mix all the channels in unless muted or avi demo recording
 	if ( !muted && currentSoundWorld && !currentSoundWorld->fpa[0] ) {
 		currentSoundWorld->MixLoop( sampleTime, numSpeakers, finalMixBuffer );
 	}
 
-	if ( useOpenAL ) {
-		// disable audio hardware caching (this updates ALL settings since last alcSuspendContext)
-		alcProcessContext( openalContext );
-	} else {
-		short *dest = snd_audio_hw->GetMixBuffer();
+	short *dest = snd_audio_hw->GetMixBuffer();
 
-		SIMDProcessor->MixedSoundToSamples( dest, finalMixBuffer, MIXBUFFER_SAMPLES * numSpeakers );
+	SIMDProcessor->MixedSoundToSamples( dest, finalMixBuffer, MIXBUFFER_SAMPLES * numSpeakers );
 
-		// allow swapping the left / right speaker channels for people with miswired systems
-		if ( numSpeakers == 2 && s_reverse.GetBool() ) {
-			int j;
-			for( j = 0; j < MIXBUFFER_SAMPLES; j++ ) {
-				short temp = dest[j*2];
-				dest[j*2] = dest[j*2+1];
-				dest[j*2+1] = temp;
-			}
+	// allow swapping the left / right speaker channels for people with miswired systems
+	if ( numSpeakers == 2 && s_reverse.GetBool() ) {
+		int j;
+		for( j = 0; j < MIXBUFFER_SAMPLES; j++ ) {
+			short temp = dest[j*2];
+			dest[j*2] = dest[j*2+1];
+			dest[j*2+1] = temp;
 		}
-		snd_audio_hw->Write( false );
 	}
+	snd_audio_hw->Write( false );
 
 	// only move to the next block if the write was successful
 	nextWriteBlock = dwCurrentBlock + 1;
@@ -1116,10 +929,6 @@ void idSoundSystemLocal::BeginLevelLoad() {
 	}
 	soundCache->BeginLevelLoad();
 	
-	if ( efxloaded ) {
-		EFXDatabase.UnloadFile();
-		efxloaded = false;
-	}
 }
 
 /*
@@ -1132,133 +941,6 @@ void idSoundSystemLocal::EndLevelLoad( const char *mapstring ) {
 		return;
 	}
 	soundCache->EndLevelLoad();
-
-	idStr efxname( "efxs/" );
-	idStr mapname( mapstring );
-
-	mapname.SetFileExtension( ".efx" );
-	mapname.StripPath();
-	efxname += mapname;
-
-	efxloaded = EFXDatabase.LoadFile( efxname );
-
-	if ( efxloaded ) {
-		common->Printf("sound: found %s\n", efxname.c_str() );
-	} else {
-		common->Printf("sound: missing %s\n", efxname.c_str() );
-	}
-}
-
-/*
-===================
-idSoundSystemLocal::AllocOpenALSource
-===================
-*/
-ALuint idSoundSystemLocal::AllocOpenALSource( idSoundChannel *chan, bool looping, bool stereo ) {
-	int timeOldestZeroVolSingleShot = Sys_Milliseconds();
-	int timeOldestZeroVolLooping = Sys_Milliseconds();
-	int timeOldestSingle = Sys_Milliseconds();
-	int iOldestZeroVolSingleShot = -1;
-	int iOldestZeroVolLooping = -1;
-	int iOldestSingle = -1;
-	int iUnused = -1;
-	int index = -1;
-	ALsizei i;
-
-	// Grab current msec time
-	int time = Sys_Milliseconds();
-
-	// Cycle through all sources
-	for ( i = 0; i < openalSourceCount; i++ ) {
-		// Use any unused source first,
-		// Then find oldest single shot quiet source,
-		// Then find oldest looping quiet source and
-		// Lastly find oldest single shot non quiet source..
-		if ( !openalSources[i].inUse ) {
-			iUnused = i;
-			break;
-		}  else if ( !openalSources[i].looping && openalSources[i].chan->lastVolume < SND_EPSILON ) {
-			if ( openalSources[i].startTime < timeOldestZeroVolSingleShot ) {
-				timeOldestZeroVolSingleShot = openalSources[i].startTime;
-				iOldestZeroVolSingleShot = i;
-			}
-		} else if ( openalSources[i].looping && openalSources[i].chan->lastVolume < SND_EPSILON ) {
-			if ( openalSources[i].startTime < timeOldestZeroVolLooping ) {
-				timeOldestZeroVolLooping = openalSources[i].startTime;
-				iOldestZeroVolLooping = i;
-			}
-		} else if ( !openalSources[i].looping ) {
-			if ( openalSources[i].startTime < timeOldestSingle ) {
-				timeOldestSingle = openalSources[i].startTime;
-				iOldestSingle = i;
-			}
-		}
-	}
-
-	if ( iUnused != -1 ) {
-		index = iUnused;
-	} else if ( iOldestZeroVolSingleShot != - 1 ) {
-		index = iOldestZeroVolSingleShot;
-	} else if ( iOldestZeroVolLooping != -1 ) {
-		index = iOldestZeroVolLooping;
-	} else if ( iOldestSingle != -1 ) {
-		index = iOldestSingle;
-	}
-
-	if ( index != -1 ) {
-		// stop the channel that is being ripped off
-		if ( openalSources[index].chan ) {
-			// stop the channel only when not looping
-			if ( !openalSources[index].looping ) {
-				openalSources[index].chan->Stop();
-			} else {
-				openalSources[index].chan->triggered = true;
-			}
-
-			// Free hardware resources
-			openalSources[index].chan->ALStop();
-		}
-
-		// Initialize structure
-		openalSources[index].startTime = time;
-		openalSources[index].chan = chan;
-		openalSources[index].inUse = true;
-		openalSources[index].looping = looping;
-		openalSources[index].stereo = stereo;
-
-		return openalSources[index].handle;
-	} else {
-		return NULL;
-	}
-}
-
-/*
-===================
-idSoundSystemLocal::FreeOpenALSource
-===================
-*/
-void idSoundSystemLocal::FreeOpenALSource( ALuint handle ) {
-	ALsizei i;
-	for ( i = 0; i < openalSourceCount; i++ ) {
-		if ( openalSources[i].handle == handle ) {
-			if ( openalSources[i].chan ) {
-				openalSources[i].chan->openalSource = NULL;
-			}
-#if ID_OPENAL
-			// Reset source EAX ROOM level when freeing stereo source
-			if ( openalSources[i].stereo && alEAXSet ) {
-				long Room = EAXSOURCE_DEFAULTROOM;
-				alEAXSet( &EAXPROPERTYID_EAX_Source, EAXSOURCE_ROOM, openalSources[i].handle, &Room, sizeof(Room));
-			}
-#endif
-			// Initialize structure
-			openalSources[i].startTime = 0;
-			openalSources[i].chan = NULL;
-			openalSources[i].inUse = false;
-			openalSources[i].looping = false;
-			openalSources[i].stereo = false;
-		}
-	}
 }
 
 /*
@@ -1351,8 +1033,6 @@ void idSoundSystemLocal::DoEnviroSuit( float* samples, int numSamples, int numSp
 	float out[10000], *out_p = out + 2;
 	float in[10000], *in_p = in + 2;
 
-	assert( !idSoundSystemLocal::useOpenAL );
-
 	if ( !fxList.Num() ) {
 		for ( int i = 0; i < 6; i++ ) {
 			SoundFX* fx;
@@ -1421,41 +1101,3 @@ void idSoundSystemLocal::PrintMemInfo( MemInfo_t *mi ) {
 	soundCache->PrintMemInfo( mi );
 }
 
-/*
-===============
-idSoundSystemLocal::EAXAvailable
-===============
-*/
-int idSoundSystemLocal::IsEAXAvailable( void ) {
-#if !ID_OPENAL
-	return -1;
-#else
-	ALCdevice	*device;
-	ALCcontext	*context;
-
-	if ( EAXAvailable != -1 ) {
-		return EAXAvailable;
-	}
-
-	if ( !Sys_LoadOpenAL() ) {
-		EAXAvailable = 2;
-		return 2;
-	}
-	// when dynamically loading the OpenAL subsystem, we need to get a context before alIsExtensionPresent would work
-	device = alcOpenDevice( NULL );
-	context = alcCreateContext( device, NULL );
-	alcMakeContextCurrent( context );
-	if ( alIsExtensionPresent( ID_ALCHAR "EAX4.0" ) ) {
-		alcMakeContextCurrent( NULL );
-		alcDestroyContext( context );
-		alcCloseDevice( device );
-		EAXAvailable = 1;
-		return 1;
-	}
-	alcMakeContextCurrent( NULL );
-	alcDestroyContext( context );
-	alcCloseDevice( device );
-	EAXAvailable = 0;
-	return 0;
-#endif
-}

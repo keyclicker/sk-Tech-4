@@ -26,6 +26,8 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 #include "../../idlib/precompiled.h"
 #pragma hdrstop
 
@@ -334,16 +336,6 @@ void idAsyncServer::ExecuteMapChange( void ) {
 			if ( sessLocal.mapSpawnData.serverInfo.GetBool( "si_pure" ) ) {
 				clients[ i ].clientState = SCS_PUREWAIT;
 			}
-		}
-	}
-
-	// setup the game pak checksums
-	// since this is not dependant on si_pure we catch anything bad before loading map
-	if ( sessLocal.mapSpawnData.serverInfo.GetInt( "si_pure" ) ) {
-		if ( !fileSystem->UpdateGamePakChecksums( ) ) {
-			session->MessageBox( MSG_OK, common->GetLanguageDict()->GetString ( "#str_04337" ), common->GetLanguageDict()->GetString ( "#str_04338" ), true );
-			cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "disconnect\n" );
-			return;
 		}
 	}
 
@@ -1455,8 +1447,8 @@ void idAsyncServer::ProcessAuthMessage( const idBitMsg &msg ) {
 		common->DWarning( "auth: challenge 0x%x %s authState %d != CDK_WAIT", challenges[ i ].challenge, Sys_NetAdrToString( challenges[ i ].address ), challenges[ i ].authState );
 		return;
 	}
-	
-	idStr::snPrintf( challenges[ i ].guid, 12, client_guid );
+
+	idStr::snPrintf( challenges[ i ].guid, 12, "%s", client_guid );
 	if ( reply == AUTH_OK ) {
 		challenges[ i ].authState = CDK_OK;
 		common->Printf( "client %s %s is authed\n", Sys_NetAdrToString( client_from ), client_guid );
@@ -1557,14 +1549,13 @@ void idAsyncServer::ProcessChallengeMessage( const netadr_t from, const idBitMsg
 idAsyncServer::SendPureServerMessage
 ==================
 */
-bool idAsyncServer::SendPureServerMessage( const netadr_t to, int OS ) {
+bool idAsyncServer::SendPureServerMessage( const netadr_t to ) {
 	idBitMsg	outMsg;
 	byte		msgBuf[ MAX_MESSAGE_SIZE ];
 	int			serverChecksums[ MAX_PURE_PAKS ];
-	int			gamePakChecksum;
 	int			i;
 
-	fileSystem->GetPureServerChecksums( serverChecksums, OS, &gamePakChecksum );
+	fileSystem->GetPureServerChecksums( serverChecksums );
 	if ( !serverChecksums[ 0 ] ) {
 		// happens if you run fully expanded assets with si_pure 1
 		common->Warning( "pure server has no pak files referenced" );
@@ -1583,9 +1574,6 @@ bool idAsyncServer::SendPureServerMessage( const netadr_t to, int OS ) {
 	}
 	outMsg.WriteLong( 0 );
 
-	// write the pak checksum for game code
-	outMsg.WriteLong( gamePakChecksum );
-
 	serverPort.SendPacket( to, outMsg.GetData(), outMsg.GetSize() );
 	return true;
 }
@@ -1600,9 +1588,8 @@ bool idAsyncServer::SendReliablePureToClient( int clientNum ) {
 	byte		msgBuf[ MAX_MESSAGE_SIZE ];
 	int			serverChecksums[ MAX_PURE_PAKS ];
 	int			i;
-	int			gamePakChecksum;
 
-	fileSystem->GetPureServerChecksums( serverChecksums, clients[ clientNum ].OS, &gamePakChecksum );
+	fileSystem->GetPureServerChecksums( serverChecksums );
 	if ( !serverChecksums[ 0 ] ) {
 		// happens if you run fully expanded assets with si_pure 1
 		common->Warning( "pure server has no pak files referenced" );
@@ -1621,7 +1608,6 @@ bool idAsyncServer::SendReliablePureToClient( int clientNum ) {
 		msg.WriteLong( serverChecksums[ i++ ] );
 	}
 	msg.WriteLong( 0 );
-	msg.WriteLong( gamePakChecksum );
 
 	SendReliableMessage( clientNum, msg );
 
@@ -1676,10 +1662,9 @@ void idAsyncServer::ProcessConnectMessage( const netadr_t from, const idBitMsg &
 	byte		msgBuf[ MAX_MESSAGE_SIZE ];
 	char		guid[ 12 ];
 	char		password[ 17 ];
-	int			i, ichallenge, islot, OS, numClients;
+	int			i, ichallenge, islot, numClients;
 
 	protocol = msg.ReadLong();
-	OS = msg.ReadShort();
 
 	// check the protocol version
 	if ( protocol != ASYNC_PROTOCOL_VERSION ) {
@@ -1702,13 +1687,12 @@ void idAsyncServer::ProcessConnectMessage( const netadr_t from, const idBitMsg &
 	if ( ( ichallenge = ValidateChallenge( from, challenge, clientId ) ) == -1 ) {
 		return;
 	}
-	challenges[ ichallenge ].OS = OS;
 
 	msg.ReadString( guid, sizeof( guid ) );
 
 	switch ( challenges[ ichallenge ].authState ) {
 		case CDK_PUREWAIT:
-			SendPureServerMessage( from, OS );
+			SendPureServerMessage( from );
 			return;
 		case CDK_ONLYLAN:
 			common->DPrintf( "%s: not a lan client\n", Sys_NetAdrToString( from ) );
@@ -1743,7 +1727,7 @@ void idAsyncServer::ProcessConnectMessage( const netadr_t from, const idBitMsg &
 			PrintOOB( from, SERVER_PRINT_MISC, msg );
 		
 			// update the guid in the challenges
-			idStr::snPrintf( challenges[ ichallenge ].guid, sizeof( challenges[ ichallenge ].guid ), guid );
+			idStr::snPrintf( challenges[ ichallenge ].guid, sizeof( challenges[ ichallenge ].guid ), "%s", guid );
 
 			// once auth replied denied, stop sending further requests
 			if ( challenges[ ichallenge ].authReply != AUTH_DENY ) {
@@ -1795,7 +1779,7 @@ void idAsyncServer::ProcessConnectMessage( const netadr_t from, const idBitMsg &
 
 	// enter pure checks if necessary
 	if ( sessLocal.mapSpawnData.serverInfo.GetInt( "si_pure" ) && challenges[ ichallenge ].authState != CDK_PUREOK ) {
-		if ( SendPureServerMessage( from, OS ) ) {
+		if ( SendPureServerMessage( from ) ) {
 			challenges[ ichallenge ].authState = CDK_PUREWAIT;
 			return;
 		}
@@ -1841,7 +1825,6 @@ void idAsyncServer::ProcessConnectMessage( const netadr_t from, const idBitMsg &
 		if ( clientNum < MAX_ASYNC_CLIENTS ) {
 			// initialize
 			clients[ clientNum ].channel.Init( from, serverId );
-			clients[ clientNum ].OS = OS;
 			strncpy( clients[ clientNum ].guid, guid, 12 );
 			clients[ clientNum ].guid[11] = 0;
 			break;
@@ -1882,12 +1865,10 @@ void idAsyncServer::ProcessConnectMessage( const netadr_t from, const idBitMsg &
 idAsyncServer::VerifyChecksumMessage
 ==================
 */
-bool idAsyncServer::VerifyChecksumMessage( int clientNum, const netadr_t *from, const idBitMsg &msg, idStr &reply, int OS ) {
+bool idAsyncServer::VerifyChecksumMessage( int clientNum, const netadr_t *from, const idBitMsg &msg, idStr &reply ) {
 	int		i, numChecksums;
 	int		checksums[ MAX_PURE_PAKS ];
-	int		gamePakChecksum;
 	int		serverChecksums[ MAX_PURE_PAKS ];
-	int		serverGamePakChecksum;
 
 	// pak checksums, in a 0-terminated list
 	numChecksums = 0;
@@ -1903,18 +1884,10 @@ bool idAsyncServer::VerifyChecksumMessage( int clientNum, const netadr_t *from, 
 	} while ( i );
 	numChecksums--;
 
-	// code pak checksum
-	gamePakChecksum = msg.ReadLong( );
-
-	fileSystem->GetPureServerChecksums( serverChecksums, OS, &serverGamePakChecksum );
+	fileSystem->GetPureServerChecksums( serverChecksums );
 	assert( serverChecksums[ 0 ] );
 
 	// compare the lists
-	if ( serverGamePakChecksum != gamePakChecksum ) {
-		common->Printf( "client %s: invalid game code pak ( 0x%x )\n", from ? Sys_NetAdrToString( *from ) : va( "%d", clientNum ), gamePakChecksum );
-		sprintf( reply, "#str_07145" );
-		return false;
-	}
 	for ( i = 0; serverChecksums[ i ] != 0; i++ ) {
 		if ( checksums[ i ] != serverChecksums[ i ] ) {
 			common->DPrintf( "client %s: pak missing ( 0x%x )\n", from ? Sys_NetAdrToString( *from ) : va( "%d", clientNum ), serverChecksums[ i ] );
@@ -1951,7 +1924,7 @@ void idAsyncServer::ProcessPureMessage( const netadr_t from, const idBitMsg &msg
 		return;
 	}
 
-	if ( !VerifyChecksumMessage( iclient, &from, msg, reply, challenges[ iclient ].OS ) ) {
+	if ( !VerifyChecksumMessage( iclient, &from, msg, reply ) ) {
 		PrintOOB( from, SERVER_PRINT_MISC, reply );
 		return;
 	}
@@ -1988,7 +1961,7 @@ void idAsyncServer::ProcessReliablePure( int clientNum, const idBitMsg &msg ) {
 		return;
 	}
 
-	if ( !VerifyChecksumMessage( clientNum, NULL, msg, reply, clients[ clientNum ].OS ) ) {
+	if ( !VerifyChecksumMessage( clientNum, NULL, msg, reply ) ) {
 		DropClient( clientNum, reply );
 		return;
 	}
@@ -2092,7 +2065,6 @@ void idAsyncServer::ProcessGetInfoMessage( const netadr_t from, const idBitMsg &
 		outMsg.WriteString( sessLocal.mapSpawnData.userInfo[i].GetString( "ui_name", "Player" ) );
 	}
 	outMsg.WriteByte( MAX_ASYNC_CLIENTS );
-	outMsg.WriteLong( fileSystem->GetOSMask() );
 
 	serverPort.SendPacket( from, outMsg.GetData(), outMsg.GetSize() );
 }
@@ -2106,12 +2078,11 @@ see (client) "getInfo" -> (server) "infoResponse" -> (client)ProcessGetInfoMessa
 void idAsyncServer::PrintLocalServerInfo( void ) {
 	int i;
 
-	common->Printf( "server '%s' IP = %s\nprotocol %d.%d OS mask 0x%x\n", 
+	common->Printf( "server '%s' IP = %s\nprotocol %d.%d\n",
 					sessLocal.mapSpawnData.serverInfo.GetString( "si_name" ),
 					Sys_NetAdrToString( serverPort.GetAdr() ),
 					ASYNC_PROTOCOL_MAJOR,
-					ASYNC_PROTOCOL_MINOR,
-					fileSystem->GetOSMask() );
+					ASYNC_PROTOCOL_MINOR );
 	sessLocal.mapSpawnData.serverInfo.Print();
 	for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
 		serverClient_t &client = clients[i];
@@ -2533,7 +2504,7 @@ void idAsyncServer::RunFrame( void ) {
 
 			idStr msg;
 			GetAsyncStatsAvgMsg( msg );
-			common->Printf( va( "%s\n", msg.c_str() ) );
+			common->Printf( "%s\n", msg.c_str() );
 
 			nextAsyncStatsTime = serverTime + 1000;
 		}
@@ -2673,7 +2644,6 @@ idAsyncServer::ProcessDownloadRequestMessage
 */
 void idAsyncServer::ProcessDownloadRequestMessage( const netadr_t from, const idBitMsg &msg ) {
 	int			challenge, clientId, iclient, numPaks, i;
-	int			dlGamePak;
 	int			dlPakChecksum;
 	int			dlSize[ MAX_PURE_PAKS ];	// sizes
 	idStrList	pakNames;					// relative path
@@ -2699,25 +2669,12 @@ void idAsyncServer::ProcessDownloadRequestMessage( const netadr_t from, const id
 		return;
 	}
 	
-	// the first token of the pak names list passed to the game will be empty if no game pak is requested
-	dlGamePak = msg.ReadLong();
-	if ( dlGamePak ) {
-		if ( !( dlSize[ 0 ] = fileSystem->ValidateDownloadPakForChecksum( dlGamePak, pakbuf, true ) ) ) {
-			common->Warning( "client requested unknown game pak 0x%x", dlGamePak );
-			pakbuf[ 0 ] = '\0';
-			voidSlots++;
-		}
-	} else {
-		pakbuf[ 0 ] = '\0';
-		voidSlots++;
-	}
-	pakNames.Append( pakbuf );
-	numPaks = 1;
+	numPaks = 0;
 
 	// read the checksums, build path names and pass that to the game code
 	dlPakChecksum = msg.ReadLong();
-	while ( dlPakChecksum ) {
-		if ( !( dlSize[ numPaks ] = fileSystem->ValidateDownloadPakForChecksum( dlPakChecksum, pakbuf, false ) ) ) {
+	while ( dlPakChecksum && numPaks < MAX_PURE_PAKS ) {
+		if ( !( dlSize[ numPaks ] = fileSystem->ValidateDownloadPakForChecksum( dlPakChecksum, pakbuf ) ) ) {
 			// we pass an empty token to the game so our list doesn't get offset
 			common->Warning( "client requested an unknown pak 0x%x", dlPakChecksum );
 			pakbuf[ 0 ] = '\0';

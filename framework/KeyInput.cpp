@@ -26,24 +26,22 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
 typedef struct {
-	char	*name;
+	const char	*name;
 	int		keynum;
-	char	*strId;	// localized string id
+	const char	*strId;	// localized string id
 } keyname_t;
 
 // keys that can be set without a special name
 static const char unnamedkeys[] = "*,-=./[\\]1234567890abcdefghijklmnopqrstuvwxyz";
 
-#if MACOS_X
-const char* OSX_GetLocalizedString( const char* );
-#endif
-
 // names not in this list can either be lowercase ascii, or '0xnn' hex sequences
-keyname_t keynames[] =
+static const keyname_t keynames[] =
 {
 	{"TAB",				K_TAB,				"#str_07018"},
 	{"ENTER",			K_ENTER,			"#str_07019"},
@@ -199,7 +197,7 @@ idKey *		keys = NULL;
 
 #ifdef ID_DOOM_LEGACY
 
-char *		cheatCodes[] = {
+static const char *		cheatCodes[] = {
 	"iddqd",		// Invincibility
 	"idkfa",		// All weapons, keys, ammo, and 200% armor
 	"idfa",			// Reset ammunition
@@ -233,7 +231,7 @@ idKeyInput::ArgCompletion_KeyName
 ===================
 */
 void idKeyInput::ArgCompletion_KeyName( const idCmdArgs &args, void(*callback)( const char *s ) ) {
-	keyname_t *kn;
+	const keyname_t *kn;
 	int i;
 
 	for( i = 0; i < sizeof( unnamedkeys ) - 1; i++ ) {
@@ -289,8 +287,8 @@ to be configured even if they don't have defined names.
 ===================
 */
 int idKeyInput::StringToKeyNum( const char *str ) {
-	keyname_t	*kn;
-	
+	const keyname_t	*kn;
+
 	if ( !str || !str[0] ) {
 		return -1;
 	}
@@ -342,7 +340,7 @@ given keynum.
 ===================
 */
 const char *idKeyInput::KeyNumToString( int keynum, bool localized ) {
-	keyname_t	*kn;	
+	const keyname_t	*kn;
 	static	char	tinystr[5];
 	int			i, j;
 
@@ -367,22 +365,7 @@ const char *idKeyInput::KeyNumToString( int keynum, bool localized ) {
 			if ( !localized || kn->strId[0] != '#' ) {
 				return kn->name;
 			} else {
-#if MACOS_X
-				
-				switch ( kn->keynum ) {
-					case K_ENTER:		
-					case K_BACKSPACE:	
-					case K_ALT:			
-					case K_INS:
-					case K_PRINT_SCR:
-						return OSX_GetLocalizedString( kn->name );
-						break;
-					default :
-						return common->GetLanguageDict()->GetString( kn->strId ); break;
-				}
-#else
 				return common->GetLanguageDict()->GetString( kn->strId );
-#endif
 			}
 		}
 	}

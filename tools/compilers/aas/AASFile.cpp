@@ -26,6 +26,8 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 #include "../../../idlib/precompiled.h"
 #pragma hdrstop
 
@@ -974,6 +976,11 @@ bool idAASFileLocal::ParseAreas( idLexer &src ) {
 		area.numFaces = src.ParseInt();
 		area.cluster = src.ParseInt();
 		area.clusterAreaNum = src.ParseInt();
+		area.reach = NULL;
+		area.rev_reach = NULL;
+		area.bounds.Zero();
+		area.center.Zero();
+		area.travelFlags = 0;
 		src.ExpectTokenString( ")" );
 		areas.Append( area );
 		ParseReachabilities( src, i );
@@ -1127,7 +1134,7 @@ bool idAASFileLocal::Load( const idStr &fileName, unsigned int mapFileCRC ) {
 		return false;
 	}
 
-	c = token.GetUnsignedLongValue();
+	c = token.GetUnsignedIntValue();
 	if ( mapFileCRC && c != mapFileCRC ) {
 		common->Warning( "AAS file '%s' is out of date", name.c_str() );
 		return false;
@@ -1309,6 +1316,6 @@ void idAASFileLocal::DeleteClusters( void ) {
 	portals.Append( portal );
 
 	// first cluster is a dummy
-	memset( &cluster, 0, sizeof( portal ) );
+	memset( &cluster, 0, sizeof( cluster ) );
 	clusters.Append( cluster );
 }

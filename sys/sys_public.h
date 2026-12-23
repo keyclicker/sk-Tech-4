@@ -26,6 +26,8 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 #ifndef __SYS_PUBLIC__
 #define __SYS_PUBLIC__
 
@@ -38,86 +40,27 @@ If you have questions concerning this license or the applicable additional terms
 */
 
 
-// Win32
-#if defined(WIN32) || defined(_WIN32)
-
-#define	BUILD_STRING					"win-x86"
-#define BUILD_OS_ID						0
-#define	CPUSTRING						"x86"
-#define CPU_EASYARGS					1
-
-#define ALIGN16( x )					__declspec(align(16)) x
-#define PACKED
-
-#define _alloca16( x )					((void *)((((int)_alloca( (x)+15 )) + 15) & ~15))
-
-#define PATHSEPERATOR_STR				"\\"
-#define PATHSEPERATOR_CHAR				'\\'
-
-#define ID_INLINE						__forceinline
-#define ID_STATIC_TEMPLATE				static
-
-#define assertmem( x, y )				assert( _CrtIsValidPointer( x, y, true ) )
-
-#endif
-
-// Mac OSX
-#if defined(MACOS_X) || defined(__APPLE__)
-
-#define BUILD_STRING				"MacOSX-universal"
-#define BUILD_OS_ID					1
-#ifdef __ppc__
-	#define	CPUSTRING					"ppc"
-	#define CPU_EASYARGS				0
-#elif defined(__i386__)
-	#define	CPUSTRING					"x86"
-	#define CPU_EASYARGS				1
-#endif
-
-#define ALIGN16( x )					x __attribute__ ((aligned (16)))
-
-#ifdef __MWERKS__
-#define PACKED
-#include <alloca.h>
-#else
-#define PACKED							__attribute__((packed))
-#endif
-
-#define _alloca							alloca
-#define _alloca16( x )					((void *)((((int)alloca( (x)+15 )) + 15) & ~15))
-
-#define PATHSEPERATOR_STR				"/"
-#define PATHSEPERATOR_CHAR				'/'
-
-#define __cdecl
-#define ASSERT							assert
-
-#define ID_INLINE						inline
-#define ID_STATIC_TEMPLATE
-
-#define assertmem( x, y )
-
-#endif
-
-
 // Linux
 #ifdef __linux__
 
-#ifdef __i386__
-	#define	BUILD_STRING				"linux-x86"
-	#define BUILD_OS_ID					2
-	#define CPUSTRING					"x86"
-	#define CPU_EASYARGS				1
-#elif defined(__ppc__)
-	#define	BUILD_STRING				"linux-ppc"
-	#define CPUSTRING					"ppc"
-	#define CPU_EASYARGS				0
+#include <alloca.h>
+#include <stdint.h>
+
+#if defined( __x86_64__ )
+	#define	BUILD_STRING				"linux-x86_64"
+#elif defined( __aarch64__ )
+	#define	BUILD_STRING				"linux-aarch64"
+#else
+	#error unsupported CPU
 #endif
 
-#define _alloca							alloca
-#define _alloca16( x )					((void *)((((int)alloca( (x)+15 )) + 15) & ~15))
+// larger blocks go on the heap, see Mem_MallocA
+#define ID_MAX_ALLOCA_SIZE				( 1 << 20 )
 
-#define ALIGN16( x )					x
+#define _alloca							alloca
+#define _alloca16( x )					((void *)((((uintptr_t)alloca( (x)+15 )) + 15) & ~15))
+
+#define ALIGN16( x )					alignas( 16 ) x
 #define PACKED							__attribute__((packed))
 
 #define PATHSEPERATOR_STR				"/"
@@ -131,6 +74,15 @@ If you have questions concerning this license or the applicable additional terms
 
 #define assertmem( x, y )
 
+#define THREAD_RETURN_TYPE				void *
+
+#endif
+
+// the game modules are built with hidden visibility, this marks what the engine looks up
+#ifdef GAME_DLL
+#define ID_GAME_API						__attribute__((visibility("default")))
+#else
+#define ID_GAME_API
 #endif
 
 #ifdef __GNUC__
@@ -231,7 +183,7 @@ typedef struct sysMemoryStats_s {
 	int availExtendedVirtual;
 } sysMemoryStats_t;
 
-typedef unsigned long address_t;
+typedef uintptr_t address_t;
 
 template<class type> class idList;		// for Sys_ListFiles
 
@@ -326,9 +278,9 @@ const char *	Sys_GetCallStackCurAddressStr( int depth );
 void			Sys_ShutdownSymbols( void );
 
 // DLL loading, the path should be a fully qualified OS path to the DLL file to be loaded
-int				Sys_DLL_Load( const char *dllName );
-void *			Sys_DLL_GetProcAddress( int dllHandle, const char *procName );
-void			Sys_DLL_Unload( int dllHandle );
+uintptr_t		Sys_DLL_Load( const char *dllName );
+void *			Sys_DLL_GetProcAddress( uintptr_t dllHandle, const char *procName );
+void			Sys_DLL_Unload( uintptr_t dllHandle );
 
 // event generation
 void			Sys_GenerateEvents( void );
@@ -477,7 +429,7 @@ void			Sys_ShutdownNetworking( void );
 ==============================================================
 */
 
-typedef unsigned int (*xthread_t)( void * );
+typedef THREAD_RETURN_TYPE (*xthread_t)( void * );
 
 typedef enum {
 	THREAD_NORMAL,
@@ -487,8 +439,8 @@ typedef enum {
 
 typedef struct {
 	const char *	name;
-	int				threadHandle;
-	unsigned long	threadId;
+	intptr_t		threadHandle;
+	size_t			threadId;
 } xthreadInfo;
 
 const int MAX_THREADS				= 10;
@@ -558,9 +510,9 @@ public:
 	virtual const char *	GetCallStackCurStr( int depth ) = 0;
 	virtual void			ShutdownSymbols( void ) = 0;
 
-	virtual int				DLL_Load( const char *dllName ) = 0;
-	virtual void *			DLL_GetProcAddress( int dllHandle, const char *procName ) = 0;
-	virtual void			DLL_Unload( int dllHandle ) = 0;
+	virtual uintptr_t		DLL_Load( const char *dllName ) = 0;
+	virtual void *			DLL_GetProcAddress( uintptr_t dllHandle, const char *procName ) = 0;
+	virtual void			DLL_Unload( uintptr_t dllHandle ) = 0;
 	virtual void			DLL_GetFileName( const char *baseName, char *dllName, int maxLength ) = 0;
 
 	virtual sysEvent_t		GenerateMouseButtonEvent( int button, bool down ) = 0;
@@ -572,7 +524,5 @@ public:
 
 extern idSys *				sys;
 
-bool Sys_LoadOpenAL( void );
-void Sys_FreeOpenAL( void );
 
 #endif /* !__SYS_PUBLIC__ */

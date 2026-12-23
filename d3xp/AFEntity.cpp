@@ -26,6 +26,8 @@ If you have questions concerning this license or the applicable additional terms
 ===========================================================================
 */
 
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
@@ -3214,8 +3216,8 @@ void idHarvestable::Init(idEntity* parent) {
 	if(skin.Length()) {
 		parent->SetSkin(declManager->FindSkin(skin.c_str()));
 	}
-	
-	idEntity* head;
+
+	idEntity* head = NULL;
 	if(parent->IsType(idActor::Type)) {
 		idActor* withHead = (idActor*)parent;
 		head = withHead->GetHeadEntity();
@@ -3358,7 +3360,7 @@ void idHarvestable::BeginBurn() {
 	parent->GetRenderEntity()->noShadow = true;
 	parent->SetShaderParm( SHADERPARM_TIME_OF_DEATH, gameLocal.slow.time * 0.001f );
 
-	idEntity* head;
+	idEntity* head = NULL;
 	if(parent->IsType(idActor::Type)) {
 		idActor* withHead = (idActor*)parent;
 		head = withHead->GetHeadEntity();
