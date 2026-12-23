@@ -159,9 +159,6 @@ These have callers in the game or the engine.
 - `tools/compilers/aas/AASFile_optimize.cpp:68`, `:71`: the first edge and
   the first face of an `.aas` are whatever was in memory. The golden test
   leaves those two lines out.
-- `tools/compilers/dmap/tritjunction.cpp:564`, `:567`: a brush entity
-  without drawn surfaces, like a trigger, has empty bounds, and the
-  conversion to int overflows.
 - `tools/compilers/dmap/optimize.cpp:474`: edges of the same length are
   tried in the order `qsort` leaves them in, which is up to the C library.
   The web compiles a map to another `.proc`. `shadowopt3.cpp:495` is alike.
