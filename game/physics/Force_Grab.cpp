@@ -185,4 +185,4 @@ void idForce_Grab::RemovePhysics( const idPhysics *phys ) {
 	}
 }
 
-#endif	// _D3XP
+#endif

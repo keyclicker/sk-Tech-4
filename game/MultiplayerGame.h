@@ -39,13 +39,35 @@ If you have questions concerning this license or the applicable additional terms
 
 class idPlayer;
 
+#ifdef _D3XP
+class idItemTeam;
+#endif
+
+
 typedef enum {
 	GAME_SP,
 	GAME_DM,
 	GAME_TOURNEY,
 	GAME_TDM,
-	GAME_LASTMAN
+	GAME_LASTMAN,
+#ifdef _D3XP
+    GAME_CTF,
+	GAME_COUNT,
+#endif
 } gameType_t;
+
+#ifdef _D3XP
+
+// Used by the UI
+typedef enum {
+    FLAGSTATUS_INBASE = 0,
+    FLAGSTATUS_TAKEN  = 1,
+    FLAGSTATUS_STRAY  = 2,
+    FLAGSTATUS_NONE   = 3
+} flagStatus_t;
+
+#endif
+
 
 typedef enum {
 		PLAYER_VOTE_NONE,
@@ -69,9 +91,17 @@ const int CHAT_FADE_TIME	= 400;
 const int FRAGLIMIT_DELAY	= 2000;
 
 const int MP_PLAYER_MINFRAGS = -100;
+#ifdef _D3XP
+const int MP_PLAYER_MAXFRAGS = 400;	// in CTF frags are player points
+#else
 const int MP_PLAYER_MAXFRAGS = 100;
+#endif
 const int MP_PLAYER_MAXWINS	= 100;
 const int MP_PLAYER_MAXPING	= 999;
+
+#ifdef _D3XP
+const int MP_CTF_MAXPOINTS = 25;
+#endif
 
 typedef struct mpChatLine_s {
 	idStr			line;
@@ -89,6 +119,15 @@ typedef enum {
 	SND_TWO,
 	SND_ONE,
 	SND_SUDDENDEATH,
+#ifdef _D3XP	
+	SND_FLAG_CAPTURED_YOURS,
+	SND_FLAG_CAPTURED_THEIRS,
+	SND_FLAG_RETURN,
+	SND_FLAG_TAKEN_YOURS,
+	SND_FLAG_TAKEN_THEIRS,
+	SND_FLAG_DROPPED_YOURS,
+	SND_FLAG_DROPPED_THEIRS,
+#endif
 	SND_COUNT
 } snd_evt_t;
 
@@ -143,6 +182,9 @@ public:
 
 	static const char *GlobalSoundStrings[ SND_COUNT ];
 	void			PlayGlobalSound( int to, snd_evt_t evt, const char *shader = NULL );
+#ifdef _D3XP
+	void			PlayTeamSound( int toTeam, snd_evt_t evt, const char *shader = NULL );	// sound that's sent only to member of toTeam team
+#endif
 
 	// more compact than a chat line
 	typedef enum {
@@ -161,6 +203,16 @@ public:
 		MSG_TELEFRAGGED,
 		MSG_JOINTEAM,
 		MSG_HOLYSHIT,
+#ifdef _D3XP
+		MSG_POINTLIMIT,
+
+		MSG_FLAGTAKEN,
+		MSG_FLAGDROP,
+		MSG_FLAGRETURN,
+		MSG_FLAGCAPTURE,
+		MSG_SCOREUPDATE,
+
+#endif
 		MSG_COUNT
 	} msg_evt_t;
 	void			PrintMessageEvent( int to, msg_evt_t evt, int parm1 = -1, int parm2 = -1 );
@@ -233,7 +285,16 @@ public:
 	void			ClientReadWarmupTime( const idBitMsg &msg );
 
 	void			ServerClientConnect( int clientNum );
+#ifdef _D3XP    
+    void            ClearHUDStatus( void );
+    int             GetFlagPoints( int team );	// Team points in CTF
+	void			SetFlagMsg( bool b );		// allow flag event messages to be sent
+	bool			IsFlagMsgOn( void );		// should flag event messages go through?
 
+    int             player_red_flag;            // Ent num of red flag carrier for HUD    
+    int             player_blue_flag;           // Ent num of blue flag carrier for HUD
+
+#endif     
 	void			PlayerStats( int clientNum, char *data, const int len );
 
 private:
@@ -306,14 +367,24 @@ private:
 	gameType_t		lastGameType;			// for restarts
 	int				startFragLimit;			// synchronize to clients in initial state, set on -> GAMEON
 
+#ifdef _D3XP
+	idItemTeam *	teamFlags[ 2 ];
+	int				teamPoints[ 2 ];
+
+	bool			flagMsgOn;
+
+	const char *	gameTypeVoteMap[ GAME_COUNT ];
+#endif
+
 private:
 	void			UpdatePlayerRanks();
 
 	// updates the passed gui with current score information
 	void			UpdateRankColor( idUserInterface *gui, const char *mask, int i, const idVec3 &vec );
 	void			UpdateScoreboard( idUserInterface *scoreBoard, idPlayer *player );
-	
-	void			ClearGuis( void );
+#ifdef _D3XP
+	void			UpdateCTFScoreboard( idUserInterface *scoreBoard, idPlayer *player );
+#endif
 	void			DrawScoreBoard( idPlayer *player );
 	void			UpdateHud( idPlayer *player, idUserInterface *hud );
 	bool			Warmup( void );
@@ -322,6 +393,11 @@ private:
 	idPlayer *		FragLimitHit( void );
 	idPlayer *		FragLeader( void );
 	bool			TimeLimitHit( void );
+#ifdef _D3XP
+	bool			PointLimitHit( void );
+	// return team with most points
+	int				WinningTeam( void );
+#endif
 	void			NewState( gameState_t news, idPlayer *player = NULL );
 	void			UpdateWinsLosses( idPlayer *winner );
 	// fill any empty tourney slots based on the current tourney ranks
@@ -349,6 +425,32 @@ private:
 	void			VoiceChat( const idCmdArgs &args, bool team );
 	void			DumpTourneyLine( void );
 	void			SuddenRespawn( void );
+
+#ifdef _D3XP
+	void			FindTeamFlags( void );
+#endif
+
+public:
+
+	void			ClearGuis( void );
+
+	bool			IsGametypeFlagBased( void );
+	bool			IsGametypeTeamBased( void );
+
+#ifdef _D3XP
+	idItemTeam *	GetTeamFlag( int team );
+    flagStatus_t    GetFlagStatus( int team );
+	void			TeamScoreCTF( int team, int delta );
+	void			PlayerScoreCTF( int playerIdx, int delta );
+	// returns entityNum to team flag carrier, -1 if no flag carrier
+	int				GetFlagCarrier( int team );
+    void            UpdateScoreboardFlagStatus( void );
+	
+	void			SetBestGametype( const char * map );
+	void			ReloadScoreboard();
+
+	idStr			GetBestGametype( const char* map, const char* gametype );
+#endif
 };
 
 ID_INLINE idMultiplayerGame::gameState_t idMultiplayerGame::GetGameState( void ) const {

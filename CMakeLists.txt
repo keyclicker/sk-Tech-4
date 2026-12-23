@@ -47,7 +47,6 @@ add_subdirectory( sound )
 add_subdirectory( ui )
 add_subdirectory( tools )
 add_subdirectory( game )
-add_subdirectory( d3xp )
 add_subdirectory( sys )
 
 include( CTest )

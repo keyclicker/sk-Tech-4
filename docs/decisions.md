@@ -181,7 +181,13 @@ moves a box by half a room.
 Leave those out and 1400 lines of 130000 differ. So there is one `game/`,
 compiled into `base` and, with `_D3XP`, into `d3xp`. It comes before the
 modernization, which would otherwise be done twice and drift apart.
-Passed over: dropping `d3xp`, which existing content needs.
+`_D3XP` is the only switch, id's `CTF` was always on with it. Where the two
+differ in what a player, a save or a mod can see, both ways stay, even if
+one is a fix. Only checks for null pointers went over to the other side.
+`SlowTime()`, `FastTime()` and `GetTimeGroup()` are there in both, so that
+code does not ask which game it is in: the base game has one clock.
+Passed over: dropping `d3xp`, which existing content needs; giving the base
+game the fixes of the expansion, as that changes the simulation.
 
 ## 26. Stage 2 changes the code, not the results
 

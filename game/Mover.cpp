@@ -540,7 +540,7 @@ void idMover::SetGuiState( const char *key, const char *val ) const {
 			for ( int j = 0; j < MAX_RENDERENTITY_GUI; j++ ) {
 				if ( ent->GetRenderEntity() && ent->GetRenderEntity()->gui[ j ] ) {
 					ent->GetRenderEntity()->gui[ j ]->SetStateString( key, val );
-					ent->GetRenderEntity()->gui[ j ]->StateChanged( gameLocal.time, true );
+					ent->GetRenderEntity()->gui[ j ]->StateChanged( gameLocal.SlowTime(), true );
 				}
 			}
 			ent->UpdateVisuals();
@@ -570,7 +570,7 @@ void idMover::SetGuiStates( const char *state ) {
 	for ( i = 0; i < MAX_RENDERENTITY_GUI; i++ ) {
 		if ( renderEntity.gui[ i ] ) {
 			renderEntity.gui[ i ]->SetStateString( "movestate", state );
-			renderEntity.gui[ i ]->StateChanged( gameLocal.time, true );
+			renderEntity.gui[ i ]->StateChanged( gameLocal.SlowTime(), true );
 		}
 	}
 }
@@ -661,7 +661,7 @@ void idMover::Event_UpdateMove( void ) {
 
 	switch( move.stage ) {
 		case ACCELERATION_STAGE: {
-			physicsObj.SetLinearExtrapolation( EXTRAPOLATION_ACCELLINEAR, gameLocal.time, move.acceleration, org, move.dir, vec3_origin );
+			physicsObj.SetLinearExtrapolation( EXTRAPOLATION_ACCELLINEAR, gameLocal.SlowTime(), move.acceleration, org, move.dir, vec3_origin );
 			if ( move.movetime > 0 ) {
 				move.stage = LINEAR_STAGE;
 			} else if ( move.deceleration > 0 ) {
@@ -672,7 +672,7 @@ void idMover::Event_UpdateMove( void ) {
 			break;
 		}
 		case LINEAR_STAGE: {
-			physicsObj.SetLinearExtrapolation( EXTRAPOLATION_LINEAR, gameLocal.time, move.movetime, org, move.dir, vec3_origin );
+			physicsObj.SetLinearExtrapolation( EXTRAPOLATION_LINEAR, gameLocal.SlowTime(), move.movetime, org, move.dir, vec3_origin );
 			if ( move.deceleration ) {
 				move.stage = DECELERATION_STAGE;
 			} else {
@@ -681,13 +681,13 @@ void idMover::Event_UpdateMove( void ) {
 			break;
 		}
 		case DECELERATION_STAGE: {
-			physicsObj.SetLinearExtrapolation( EXTRAPOLATION_DECELLINEAR, gameLocal.time, move.deceleration, org, move.dir, vec3_origin );
+			physicsObj.SetLinearExtrapolation( EXTRAPOLATION_DECELLINEAR, gameLocal.SlowTime(), move.deceleration, org, move.dir, vec3_origin );
 			move.stage = FINISHED_STAGE;
 			break;
 		}
 		case FINISHED_STAGE: {
 			if ( g_debugMover.GetBool() ) {
-				gameLocal.Printf( "%d: '%s' move done\n", gameLocal.time, name.c_str() );
+				gameLocal.Printf( "%d: '%s' move done\n", gameLocal.SlowTime(), name.c_str() );
 			}
 			DoneMoving();
 			break;
@@ -849,7 +849,7 @@ void idMover::Event_UpdateRotation( void ) {
 
 	switch( rot.stage ) {
 		case ACCELERATION_STAGE: {
-			physicsObj.SetAngularExtrapolation( EXTRAPOLATION_ACCELLINEAR, gameLocal.time, rot.acceleration, ang, rot.rot, ang_zero );
+			physicsObj.SetAngularExtrapolation( EXTRAPOLATION_ACCELLINEAR, gameLocal.SlowTime(), rot.acceleration, ang, rot.rot, ang_zero );
 			if ( rot.movetime > 0 ) {
 				rot.stage = LINEAR_STAGE;
 			} else if ( rot.deceleration > 0 ) {
@@ -861,9 +861,9 @@ void idMover::Event_UpdateRotation( void ) {
 		}
 		case LINEAR_STAGE: {
 			if ( !stopRotation && !rot.deceleration ) {
-				physicsObj.SetAngularExtrapolation( extrapolation_t(EXTRAPOLATION_LINEAR|EXTRAPOLATION_NOSTOP), gameLocal.time, rot.movetime, ang, rot.rot, ang_zero );
+				physicsObj.SetAngularExtrapolation( extrapolation_t(EXTRAPOLATION_LINEAR|EXTRAPOLATION_NOSTOP), gameLocal.SlowTime(), rot.movetime, ang, rot.rot, ang_zero );
 			} else {
-				physicsObj.SetAngularExtrapolation( EXTRAPOLATION_LINEAR, gameLocal.time, rot.movetime, ang, rot.rot, ang_zero );
+				physicsObj.SetAngularExtrapolation( EXTRAPOLATION_LINEAR, gameLocal.SlowTime(), rot.movetime, ang, rot.rot, ang_zero );
 			}
 
 			if ( rot.deceleration ) {
@@ -874,7 +874,7 @@ void idMover::Event_UpdateRotation( void ) {
 			break;
 		}
 		case DECELERATION_STAGE: {
-			physicsObj.SetAngularExtrapolation( EXTRAPOLATION_DECELLINEAR, gameLocal.time, rot.deceleration, ang, rot.rot, ang_zero );
+			physicsObj.SetAngularExtrapolation( EXTRAPOLATION_DECELLINEAR, gameLocal.SlowTime(), rot.deceleration, ang, rot.rot, ang_zero );
 			rot.stage = FINISHED_STAGE;
 			break;
 		}
@@ -887,11 +887,11 @@ void idMover::Event_UpdateRotation( void ) {
 				stopRotation = false;
 			} else if ( physicsObj.GetAngularExtrapolationType() == EXTRAPOLATION_ACCELLINEAR ) {
 				// keep our angular velocity constant
-				physicsObj.SetAngularExtrapolation( extrapolation_t(EXTRAPOLATION_LINEAR|EXTRAPOLATION_NOSTOP), gameLocal.time, 0, ang, rot.rot, ang_zero );
+				physicsObj.SetAngularExtrapolation( extrapolation_t(EXTRAPOLATION_LINEAR|EXTRAPOLATION_NOSTOP), gameLocal.SlowTime(), 0, ang, rot.rot, ang_zero );
 			}
 
 			if ( g_debugMover.GetBool() ) {
-				gameLocal.Printf( "%d: '%s' rotation done\n", gameLocal.time, name.c_str() );
+				gameLocal.Printf( "%d: '%s' rotation done\n", gameLocal.SlowTime(), name.c_str() );
 			}
 
 			DoneRotating();
@@ -986,7 +986,7 @@ idMover::Event_TeamBlocked
 */
 void idMover::Event_TeamBlocked( idEntity *blockedEntity, idEntity *blockingEntity ) {
 	if ( g_debugMover.GetBool() ) {
-		gameLocal.Printf( "%d: '%s' stopped due to team member '%s' blocked by '%s'\n", gameLocal.time, name.c_str(), blockedEntity->name.c_str(), blockingEntity->name.c_str() );
+		gameLocal.Printf( "%d: '%s' stopped due to team member '%s' blocked by '%s'\n", gameLocal.SlowTime(), name.c_str(), blockedEntity->name.c_str(), blockingEntity->name.c_str() );
 	}
 }
 
@@ -1000,7 +1000,7 @@ void idMover::Event_PartBlocked( idEntity *blockingEntity ) {
 		blockingEntity->Damage( this, this, vec3_origin, "damage_moverCrush", damage, INVALID_JOINT );
 	}
 	if ( g_debugMover.GetBool() ) {
-		gameLocal.Printf( "%d: '%s' blocked by '%s'\n", gameLocal.time, name.c_str(), blockingEntity->name.c_str() );
+		gameLocal.Printf( "%d: '%s' blocked by '%s'\n", gameLocal.SlowTime(), name.c_str(), blockingEntity->name.c_str() );
 	}
 }
 
@@ -1147,7 +1147,7 @@ void idMover::Event_MoveAccelerateTo( float speed, float time ) {
 
 	StartSound( "snd_accel", SND_CHANNEL_BODY2, 0, false, NULL );
 	StartSound( "snd_move", SND_CHANNEL_BODY, 0, false, NULL );
-	physicsObj.SetLinearExtrapolation( EXTRAPOLATION_ACCELLINEAR, gameLocal.time, move.acceleration, org, dir * ( speed - v ), dir * v );
+	physicsObj.SetLinearExtrapolation( EXTRAPOLATION_ACCELLINEAR, gameLocal.SlowTime(), move.acceleration, org, dir * ( speed - v ), dir * v );
 }
 
 /*
@@ -1190,7 +1190,7 @@ void idMover::Event_MoveDecelerateTo( float speed, float time ) {
 
 	StartSound( "snd_decel", SND_CHANNEL_BODY2, 0, false, NULL );
 	StartSound( "snd_move", SND_CHANNEL_BODY, 0, false, NULL );
-	physicsObj.SetLinearExtrapolation( EXTRAPOLATION_DECELLINEAR, gameLocal.time, move.deceleration, org, dir * ( v - speed ), dir * speed );
+	physicsObj.SetLinearExtrapolation( EXTRAPOLATION_DECELLINEAR, gameLocal.SlowTime(), move.deceleration, org, dir * ( v - speed ), dir * speed );
 }
 
 /*
@@ -1432,7 +1432,7 @@ void idMover::Event_StartSpline( idEntity *splineEntity ) {
 	move.deceleration	= deceltime;
 
 	spline->MakeUniform( move_time );
-	spline->ShiftTime( gameLocal.time - spline->GetTime( 0 ) );
+	spline->ShiftTime( gameLocal.SlowTime() - spline->GetTime( 0 ) );
 
 	physicsObj.SetSpline( spline, move.acceleration, move.deceleration, useSplineAngles );
 	physicsObj.SetLinearExtrapolation( EXTRAPOLATION_NONE, 0, 0, dest_position, vec3_origin, vec3_origin );
@@ -1570,6 +1570,9 @@ idElevator
 */
 const idEventDef EV_PostArrival( "postArrival", NULL );
 const idEventDef EV_GotoFloor( "gotoFloor", "d" );
+#ifdef _D3XP
+const idEventDef EV_SetGuiStates( "setGuiStates" );
+#endif
 
 CLASS_DECLARATION( idMover, idElevator )
 	EVENT( EV_Activate,				idElevator::Event_Activate )
@@ -1578,6 +1581,9 @@ CLASS_DECLARATION( idMover, idElevator )
 	EVENT( EV_PostArrival,			idElevator::Event_PostFloorArrival )
 	EVENT( EV_GotoFloor,			idElevator::Event_GotoFloor )
 	EVENT( EV_Touch,				idElevator::Event_Touch )
+#ifdef _D3XP
+	EVENT( EV_SetGuiStates,			idElevator::Event_SetGuiStates )
+#endif
 END_CLASS
 
 /*
@@ -1695,7 +1701,7 @@ idElevator::Event_Touch
 */
 void idElevator::Event_Touch( idEntity *other, trace_t *trace ) {
 	
-	if ( gameLocal.time < lastTouchTime + 2000 ) {
+	if ( gameLocal.SlowTime() < lastTouchTime + 2000 ) {
 		return;
 	}
 
@@ -1703,7 +1709,7 @@ void idElevator::Event_Touch( idEntity *other, trace_t *trace ) {
 		return;
 	}
 
-	lastTouchTime = gameLocal.time;
+	lastTouchTime = gameLocal.SlowTime();
 
 	if ( thinkFlags & TH_PHYSICS ) {
 		return;
@@ -1916,7 +1922,7 @@ void idElevator::BeginMove( idThread *thread ) {
 			for ( int j = 0; j < MAX_RENDERENTITY_GUI; j++ ) {
 				if ( ent->GetRenderEntity() && ent->GetRenderEntity()->gui[ j ] ) {
 					ent->GetRenderEntity()->gui[ j ]->SetStateString( "floor", "" );
-					ent->GetRenderEntity()->gui[ j ]->StateChanged( gameLocal.time, true );
+					ent->GetRenderEntity()->gui[ j ]->StateChanged( gameLocal.SlowTime(), true );
 				}
 			}
 			ent->UpdateVisuals();
@@ -1971,6 +1977,12 @@ void idElevator::Event_PostFloorArrival() {
 	}
 }
 
+#ifdef _D3XP
+void idElevator::Event_SetGuiStates() {
+	SetGuiStates( ( currentFloor == 1 ) ? guiBinaryMoverStates[0] : guiBinaryMoverStates[1] );
+}
+#endif
+
 /*
 ================
 idElevator::DoneMoving
@@ -1986,7 +1998,7 @@ void idElevator::DoneMoving( void ) {
 			for ( int j = 0; j < MAX_RENDERENTITY_GUI; j++ ) {
 				if ( ent->GetRenderEntity() && ent->GetRenderEntity()->gui[ j ] ) {
 					ent->GetRenderEntity()->gui[ j ]->SetStateString( "floor", va( "%i", currentFloor ) );
-					ent->GetRenderEntity()->gui[ j ]->StateChanged( gameLocal.time, true );
+					ent->GetRenderEntity()->gui[ j ]->StateChanged( gameLocal.SlowTime(), true );
 				}
 			}
 			ent->UpdateVisuals();
@@ -2117,6 +2129,9 @@ idMover_Binary::idMover_Binary() {
 	updateStatus = 0;
 	areaPortal = 0;
 	blocked = false;
+#ifdef _D3XP
+	playerOnly = false;
+#endif
 	fl.networkSync = true;
 }
 
@@ -2195,6 +2210,9 @@ void idMover_Binary::Save( idSaveGame *savefile ) const {
 		savefile->WriteInt( gameRenderWorld->GetPortalState( areaPortal ) );
 	}
 	savefile->WriteBool( blocked );
+#ifdef _D3XP
+	savefile->WriteBool( playerOnly );
+#endif
 
 	savefile->WriteInt( guiTargets.Num() );
 	for( i = 0; i < guiTargets.Num(); i++ ) {
@@ -2256,6 +2274,9 @@ void idMover_Binary::Restore( idRestoreGame *savefile ) {
 		gameLocal.SetPortalState( areaPortal, portalState );
 	}
 	savefile->ReadBool( blocked );
+#ifdef _D3XP
+	savefile->ReadBool( playerOnly );
+#endif
 
 	guiTargets.Clear();
 	savefile->ReadInt( num );
@@ -2565,6 +2586,11 @@ void idMover_Binary::Event_OpenPortal( void ) {
 		if ( slave->areaPortal ) {
 			slave->SetPortalState( true );
 		}
+#ifdef _D3XP
+		if ( slave->playerOnly ) {
+			gameLocal.SetAASAreaState( slave->GetPhysics()->GetAbsBounds(), AREACONTENTS_CLUSTERPORTAL, false );
+		}
+#endif
 	}
 }
 
@@ -2583,6 +2609,11 @@ void idMover_Binary::Event_ClosePortal( void ) {
 			if ( slave->areaPortal ) {
 				slave->SetPortalState( false );
 			}
+#ifdef _D3XP
+			if ( slave->playerOnly ) {
+				gameLocal.SetAASAreaState( slave->GetPhysics()->GetAbsBounds(), AREACONTENTS_CLUSTERPORTAL, true );
+			}
+#endif
 		}
 	}
 }
@@ -2593,7 +2624,7 @@ idMover_Binary::Event_ReturnToPos1
 ================
 */
 void idMover_Binary::Event_ReturnToPos1( void ) {
-	MatchActivateTeam( MOVER_2TO1, gameLocal.time );
+	MatchActivateTeam( MOVER_2TO1, gameLocal.SlowTime() );
 }
 
 /*
@@ -2612,7 +2643,7 @@ void idMover_Binary::Event_Reached_BinaryMover( void ) {
 			StartSound( "snd_opened", SND_CHANNEL_ANY, 0, false, NULL );
 		}
 
-		SetMoverState( MOVER_POS2, gameLocal.time );
+		SetMoverState( MOVER_POS2, gameLocal.SlowTime() );
 
 		SetGuiStates( guiBinaryMoverStates[MOVER_POS2] );
 
@@ -2632,7 +2663,7 @@ void idMover_Binary::Event_Reached_BinaryMover( void ) {
 		idThread::ObjectMoveDone( move_thread, this );
 		move_thread = 0;
 
-		SetMoverState( MOVER_POS1, gameLocal.time );
+		SetMoverState( MOVER_POS1, gameLocal.SlowTime() );
 
 		SetGuiStates( guiBinaryMoverStates[MOVER_POS1] );
 
@@ -2723,7 +2754,7 @@ void idMover_Binary::GotoPosition2( void ) {
 	}
 
 	if ( moverState == MOVER_POS1 ) {
-		MatchActivateTeam( MOVER_1TO2, gameLocal.time );
+		MatchActivateTeam( MOVER_1TO2, gameLocal.SlowTime() );
 
 		// open areaportal
 		ProcessEvent( &EV_Mover_OpenPortal );
@@ -2807,7 +2838,7 @@ void idMover_Binary::Use_BinaryMover( idEntity *activator ) {
 	if ( moverState == MOVER_POS1 ) {
 		// FIXME: start moving USERCMD_MSEC later, because if this was player
 		// triggered, gameLocal.time hasn't been advanced yet
-		MatchActivateTeam( MOVER_1TO2, gameLocal.time + USERCMD_MSEC );
+		MatchActivateTeam( MOVER_1TO2, gameLocal.SlowTime() + USERCMD_MSEC );
 
 		SetGuiStates( guiBinaryMoverStates[MOVER_1TO2] );
 		// open areaportal
@@ -2899,7 +2930,7 @@ void idMover_Binary::SetGuiState( const char *key, const char *val ) const {
 			for ( int j = 0; j < MAX_RENDERENTITY_GUI; j++ ) {
 				if ( ent->GetRenderEntity() && ent->GetRenderEntity()->gui[ j ] ) {
 					ent->GetRenderEntity()->gui[ j ]->SetStateString( key, val );
-					ent->GetRenderEntity()->gui[ j ]->StateChanged( gameLocal.time, true );
+					ent->GetRenderEntity()->gui[ j ]->StateChanged( gameLocal.SlowTime(), true );
 				}
 			}
 			ent->UpdateVisuals();
@@ -3249,6 +3280,9 @@ void idDoor::Spawn( void ) {
 	spawnArgs.GetBool( "crusher", "0", crusher );
 	spawnArgs.GetBool( "start_open", "0", start_open );
 	spawnArgs.GetBool( "no_touch", "0", noTouch );
+#ifdef _D3XP
+	spawnArgs.GetBool( "player_only", "0", playerOnly );
+#endif
 
 	// expects syncLock to be a door that must be closed before this door will open
 	spawnArgs.GetString( "syncLock", "", syncLock );
@@ -3290,7 +3324,7 @@ void idDoor::Spawn( void ) {
 		}
 		if ( noTouch || health ) {
 			// non touch/shoot doors
-			PostEventMS( &EV_Mover_MatchTeam, 0, moverState, gameLocal.time );
+			PostEventMS( &EV_Mover_MatchTeam, 0, moverState, gameLocal.SlowTime() );
 
 			const char *sndtemp = spawnArgs.GetString( "snd_locked" );
 			if ( spawnArgs.GetInt( "locked" ) && sndtemp && *sndtemp ) {
@@ -3307,6 +3341,12 @@ void idDoor::Spawn( void ) {
 	if ( !start_open ) {
 		// start closed
 		ProcessEvent( &EV_Mover_ClosePortal );
+
+#ifdef _D3XP
+		if ( playerOnly ) {
+			gameLocal.SetAASAreaState( GetPhysics()->GetAbsBounds(), AREACONTENTS_CLUSTERPORTAL, true );
+		}
+#endif
 	}
 
 	int locked = spawnArgs.GetInt( "locked" );
@@ -3578,6 +3618,21 @@ bool idDoor::IsNoTouch( void ) {
 	return noTouch;
 }
 
+#ifdef _D3XP
+/*
+================
+idDoor::AllowPlayerOnly
+================
+*/
+bool idDoor::AllowPlayerOnly( idEntity *ent ) {
+	if ( playerOnly && !ent->IsType(idPlayer::Type) ) {
+		return false;
+	}
+
+	return true;
+}
+#endif
+
 /*
 ======================
 idDoor::CalcTriggerBounds
@@ -3694,7 +3749,7 @@ void idDoor::Event_SpawnDoorTrigger( void ) {
 
 	GetLocalTriggerPosition( trigger );
 
-	MatchActivateTeam( moverState, gameLocal.time );
+	MatchActivateTeam( moverState, gameLocal.SlowTime() );
 }
 
 /*
@@ -3806,12 +3861,18 @@ void idDoor::Event_Touch( idEntity *other, trace_t *trace ) {
 
 	if ( trigger && trace->c.id == trigger->GetId() ) {
 		if ( !IsNoTouch() && !IsLocked() && GetMoverState() != MOVER_1TO2 ) {
+#ifdef _D3XP
+			if ( AllowPlayerOnly( other ) ) {
+#endif
 			Use( this, other );
+#ifdef _D3XP
+			}
+#endif
 		}
 	} else if ( sndTrigger && trace->c.id == sndTrigger->GetId() ) {
-		if ( other && other->IsType( idPlayer::Type ) && IsLocked() && gameLocal.time > nextSndTriggerTime ) {
+		if ( other && other->IsType( idPlayer::Type ) && IsLocked() && gameLocal.SlowTime() > nextSndTriggerTime ) {
 			StartSound( "snd_locked", SND_CHANNEL_ANY, 0, false, NULL );
-			nextSndTriggerTime = gameLocal.time + 10000;
+			nextSndTriggerTime = gameLocal.SlowTime() + 10000;
 		}
 	}
 }
@@ -3830,7 +3891,7 @@ void idDoor::Event_SpectatorTouch( idEntity *other, trace_t *trace ) {
 
 	p = static_cast< idPlayer * >( other );
 	// avoid flicker when stopping right at clip box boundaries
-	if ( p->lastSpectateTeleport > gameLocal.time - 1000 ) {
+	if ( p->lastSpectateTeleport > gameLocal.SlowTime() - 1000 ) {
 		return;
 	}
 	if ( trigger && !IsOpen() ) {
@@ -3846,7 +3907,7 @@ void idDoor::Event_SpectatorTouch( idEntity *other, trace_t *trace ) {
 			translate[ normalAxisIndex ] += ( bounds[ 1 ][ normalAxisIndex ] - translate[ normalAxisIndex ] ) * 0.5f;
 		}
 		p->SetOrigin( translate );
-		p->lastSpectateTeleport = gameLocal.time;
+		p->lastSpectateTeleport = gameLocal.SlowTime();
 	}
 }
 
@@ -4086,7 +4147,7 @@ void idPlat::Spawn( void ) {
 		InitSpeed( pos1, pos2, speed, accel, decel );
 	}
 
-	SetMoverState( MOVER_POS1, gameLocal.time );
+	SetMoverState( MOVER_POS1, gameLocal.SlowTime() );
 	UpdateVisuals();
 
 	// spawn the trigger if one hasn't been custom made
@@ -4378,8 +4439,8 @@ void idRotater::Spawn( void ) {
 	if ( !spawnArgs.GetBool( "nopush" ) ) {
 		physicsObj.SetPusher( 0 );
 	}
-	physicsObj.SetLinearExtrapolation( EXTRAPOLATION_NONE, gameLocal.time, 0, GetPhysics()->GetOrigin(), vec3_origin, vec3_origin );
-	physicsObj.SetAngularExtrapolation( extrapolation_t(EXTRAPOLATION_LINEAR|EXTRAPOLATION_NOSTOP), gameLocal.time, 0, GetPhysics()->GetAxis().ToAngles(), ang_zero, ang_zero );
+	physicsObj.SetLinearExtrapolation( EXTRAPOLATION_NONE, gameLocal.SlowTime(), 0, GetPhysics()->GetOrigin(), vec3_origin, vec3_origin );
+	physicsObj.SetAngularExtrapolation( extrapolation_t(EXTRAPOLATION_LINEAR|EXTRAPOLATION_NOSTOP), gameLocal.SlowTime(), 0, GetPhysics()->GetAxis().ToAngles(), ang_zero, ang_zero );
 	SetPhysics( &physicsObj );
 
 	if ( spawnArgs.GetBool( "start_on" ) ) {
@@ -4438,7 +4499,7 @@ void idRotater::Event_Activate( idEntity *activator ) {
 		spawnArgs.Set( "rotate", "0" );
 	}
 
-	physicsObj.SetAngularExtrapolation( extrapolation_t(EXTRAPOLATION_LINEAR|EXTRAPOLATION_NOSTOP), gameLocal.time, 0, physicsObj.GetAxis().ToAngles(), delta, ang_zero );
+	physicsObj.SetAngularExtrapolation( extrapolation_t(EXTRAPOLATION_LINEAR|EXTRAPOLATION_NOSTOP), gameLocal.SlowTime(), 0, physicsObj.GetAxis().ToAngles(), delta, ang_zero );
 }
 
 
@@ -4627,6 +4688,6 @@ void idRiser::Event_Activate( idEntity *activator ) {
 		delta = vec3_origin;
 		delta[ 2 ] = height;
 
-		physicsObj.SetLinearExtrapolation( EXTRAPOLATION_LINEAR, gameLocal.time, time * 1000, physicsObj.GetOrigin(), delta, vec3_origin );
+		physicsObj.SetLinearExtrapolation( EXTRAPOLATION_LINEAR, gameLocal.SlowTime(), time * 1000, physicsObj.GetOrigin(), delta, vec3_origin );
 	}
 }

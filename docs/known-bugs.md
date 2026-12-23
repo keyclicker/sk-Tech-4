@@ -177,12 +177,12 @@ These have callers in the game or the engine.
 
 ## Game
 
-The same code is in `d3xp/`, unless it says `d3xp`.
+"Expansion" is what only `d3xp` compiles, under `_D3XP`.
 
 - `game/script/Script_Interpreter.h:180` `FloatToString` prints into 32
   bytes. A script that adds a number of 1e30 or a division by zero to a
   string writes past them.
-- `d3xp/Grabber.cpp:133` `idGrabber::Restore` spawns its beams, then reads
+- `game/Grabber.cpp:133` `idGrabber::Restore` (expansion) spawns its beams, then reads
   the saved ones: two more entities after every load. **Pinned**
 - After a load the random numbers do not go on where the save was, but
   three later. Not traced. **Pinned**
@@ -191,6 +191,12 @@ The same code is in `d3xp/`, unless it says `d3xp`.
   than glibc. `game/ai/AI.cpp:4812` compares such angles exactly and draws
   a random number if they differ, from there on everything drifts. A page
   and a native server predict differently, so may two versions of glibc.
+- `game/Moveable.cpp` `idMoveable::EnableDamage`, base game: a duration ends
+  with the same state it began with. The expansion has it fixed. **Pinned**
+- `game/physics/Clip.cpp` `TestHugeTranslation`, expansion: a move that is too
+  long hits entity 0, a player, instead of the world. **Pinned**
+- `game/PlayerIcon.cpp`, base game: a spectator has a chat or lag icon in the
+  air. The expansion has it fixed.
 - `game/Player.cpp:4025`: a player without any weapon hits the assert.
 - `game/script/Script_Compiler.cpp`: `int( a / b )` needs a second pair of
   parentheses (`INT_PRIORITY`, `:37`). A statement that starts with

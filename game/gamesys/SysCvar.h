@@ -92,6 +92,9 @@ extern idCVar	ai_showCombatNodes;
 extern idCVar	ai_showPaths;
 extern idCVar	ai_showObstacleAvoidance;
 extern idCVar	ai_blockedFailSafe;
+#ifdef _D3XP
+extern idCVar	ai_showHealth;
+#endif
 
 extern idCVar	g_dvTime;
 extern idCVar	g_dvAmplitude;
@@ -116,6 +119,11 @@ extern idCVar	g_vehicleSuspensionDown;
 extern idCVar	g_vehicleSuspensionKCompress;
 extern idCVar	g_vehicleSuspensionDamping;
 extern idCVar	g_vehicleTireFriction;
+#ifdef _D3XP
+extern idCVar	g_vehicleDebug;
+extern idCVar	g_debugShockwave;
+extern idCVar	g_enablePortalSky;
+#endif
 
 extern idCVar	ik_enable;
 extern idCVar	ik_debug;
@@ -221,6 +229,27 @@ extern idCVar	g_testModelAnimate;
 extern idCVar	g_testModelBlend;
 extern idCVar	g_flushSave;
 
+#ifdef _D3XP
+extern idCVar	g_enableSlowmo;
+extern idCVar	g_slowmoStepRate;
+extern idCVar	g_testFullscreenFX;
+extern idCVar	g_testHelltimeFX;
+extern idCVar	g_testMultiplayerFX;
+extern idCVar	g_lowresFullscreenFX;
+extern idCVar	g_moveableDamageScale;
+extern idCVar	g_testBloomSpeed;
+extern idCVar	g_testBloomIntensity;
+extern idCVar	g_testBloomNumPasses;
+
+extern idCVar	g_grabberHoldSeconds;
+extern idCVar	g_grabberEnableShake;
+extern idCVar	g_grabberRandomMotion;
+extern idCVar	g_grabberHardStop;
+extern idCVar	g_grabberDamping;
+
+extern idCVar	g_xp_bind_run_once;
+#endif
+
 extern idCVar	aas_test;
 extern idCVar	aas_showAreas;
 extern idCVar	aas_showPath;
@@ -243,6 +272,22 @@ extern idCVar	si_fragLimit;
 extern idCVar	si_gameType;
 extern idCVar	si_map;
 extern idCVar	si_spectators;
+
+#ifdef _D3XP
+extern idCVar si_flagDropTimeLimit;
+extern idCVar si_midnight;
+
+extern idCVar g_flagAttachJoint;
+extern idCVar g_flagAttachOffsetX;
+extern idCVar g_flagAttachOffsetY;
+extern idCVar g_flagAttachOffsetZ;
+extern idCVar g_flagAttachAngleX;
+extern idCVar g_flagAttachAngleY;
+extern idCVar g_flagAttachAngleZ;
+
+extern idCVar g_CTFArrows;
+
+#endif
 
 extern idCVar	net_clientSelfSmoothing;
 extern idCVar	net_clientLagOMeter;

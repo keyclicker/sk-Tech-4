@@ -77,8 +77,7 @@ has no multiplayer assets, so nobody can join its server.
 | `renderer`  | Front end and OpenGL back end                        |
 | `sound`     | Sound system and software mixer                      |
 | `ui`        | In-game GUIs                                         |
-| `game`      | Doom 3 game code                                     |
-| `d3xp`      | Resurrection of Evil game code                       |
+| `game`      | Doom 3 and, with `_D3XP`, Resurrection of Evil       |
 | `sys`       | Platform layer                                       |
 | `tools`     | Map compilers                                        |
 | `external`  | Vendored codecs                                      |
