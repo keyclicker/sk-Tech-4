@@ -82,7 +82,7 @@ THE SOFTWARE.
 
 Window, input and audio. Not in the tree: CMake downloads it from
 [libsdl-org/SDL](https://github.com/libsdl-org/SDL) and links it
-statically. Zlib licence.
+statically. Zlib licence. The web build applies `sdl-web-audio.patch`.
 
 ## Base64 implementation
 

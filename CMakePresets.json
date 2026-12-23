@@ -55,7 +55,6 @@
 			"inherits": [ "base", "ccache" ],
 			"toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
 			"cacheVariables": {
-				"SKTECH4_CLIENT": "OFF",
 				"SKTECH4_STATIC_GAME": "base"
 			}
 		},

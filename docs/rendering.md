@@ -764,7 +764,7 @@ not speed it up.
 | `GLimp_SwapBuffers` pacing | the browser's |
 | `CompleteWipe`, until the wipe ends | skip the wipe before a load; draw others as part of normal frames |
 | `ShowLoadingGui`, 1 s | drop the delay |
-| `ExecuteMapChange`, seconds | split: draw the loading GUI, return for two frames, then load in one go |
+| `ExecuteMapChange`, seconds | split: `BeginMapChange` draws the loading GUI, two frames later `FinishMapChange` loads in one go. A console command calls it, so the commands after `map` wait for it |
 | `PacifierUpdate`, final percent loop | no-op: the page can't repaint |
 | `MessageBox( wait )` | multiplayer, CD keys and time demos only. Return at once, print the text |
 | `DownloadProgressBox`, `BackgroundDownloadThread` | not built; reads are synchronous |
@@ -788,16 +788,12 @@ suspend. Asyncify is not needed for anything.
 
 The engine reads packs with `fopen`, `fseek`, `fread`, from anywhere, at
 any time. On a page's main thread neither `Blob` nor OPFS can be read
-synchronously. So the bytes must be in memory, but not in the wasm heap:
+synchronously. So the bytes must be in memory, but not in the wasm heap
+(`web/page/engine.js`):
 
-```cpp
-EM_JS( void, Sys_InitPackMount, (), {
-	Module["mountPack"] = ( name, buffer ) => {
-		FS.mkdirTree( "/base" );
-		FS.writeFile( "/base/" + name, new Uint8Array( buffer ),
-			{ canOwn: true } );
-	};
-} );
+```js
+FS.mkdirTree( "/data/demo" );
+FS.writeFile( "/data/demo/demo00.pk4", bytes, { canOwn: true } );
 ```
 
 `canOwn` makes MEMFS keep that very `ArrayBuffer`. `fread` copies only
@@ -822,8 +818,8 @@ page never links to or hosts game data.
 | `--preload-file` | bakes game data into the build |
 | Engine in a Worker, OPFS sync handles | reads without the memory cost, but input, audio and SDL3 then need proxying. The way out if memory is a problem |
 
-Saves and `config.spec` live in an IDBFS mount. Sync after a save, after
-the config is written, and when the page is hidden.
+Saves and the config live in an IDBFS mount. Its `autoPersist` stores
+every file as soon as the engine closes it, so nothing else has to ask.
 
 ### 7.4 Memory, `demo_mars_city1`
 
@@ -845,7 +841,13 @@ the menu, 201 MB with the map loaded, played, saved and loaded.
 
 Start at 256 MB and allow growth to 2 GB. Growing moves the heap, so no
 JS code may keep a view of it. Without BC, multiply the BC rows by 4 to
-8. B2 measures the real numbers and corrects this table.
+8.
+
+Measured by B2 in headless Chromium on a desktop CPU, still without a
+renderer: the heap stays at 256 MB. The map loads in 4.4 to 8.7 s, by how
+busy the machine is, against 3.8 s natively. A frame of play takes 3.5 ms
+at the median and 5.7 ms at the 95th percentile: input, one tic of the
+game, sound and the renderer's front end.
 
 ## 8. Native WebGPU
 

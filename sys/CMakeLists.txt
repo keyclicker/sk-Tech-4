@@ -41,20 +41,27 @@ endif()
 if( SKTECH4_CLIENT )
 	add_executable( sktech4
 		sdl/sdl_audio.cpp
-		sdl/sdl_gl.cpp
 		sdl/sdl_input.cpp
 		sdl/sdl_window.cpp
 	)
 	target_link_libraries( sktech4 PRIVATE engine-sources SDL3::SDL3 )
+
+	if( EMSCRIPTEN )
+		target_sources( sktech4 PRIVATE web/web_input.cpp )
+
+		sktech4_web_page( sktech4 )
+	else()
+		target_sources( sktech4 PRIVATE sdl/sdl_gl.cpp )
+	endif()
 endif()
 
 # the client without a window, input or sound: single player maps, map
 # compilers and tests on machines with no display
-add_executable( sktech4-headless null/null_platform.cpp )
+add_executable( sktech4-headless null/null_gl.cpp null/null_platform.cpp )
 target_link_libraries( sktech4-headless PRIVATE engine-sources )
 
 if( EMSCRIPTEN )
-	sktech4_web_executable( sktech4-headless )
+	sktech4_web_executable( sktech4-headless NODEFS )
 else()
 	target_sources( sktech4-headless PRIVATE null/null_gl.cpp )
 endif()

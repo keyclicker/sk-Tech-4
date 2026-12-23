@@ -5,11 +5,13 @@
 add_compile_options( -fwasm-exceptions )
 add_link_options( -fwasm-exceptions )
 
-# sktech4_web_executable( <target> )
+# sktech4_web_executable( <target> <filesystem> )
 #
-# Turn an executable into an ES module that exports a function to start it,
-# for a page or for Node.
-function( sktech4_web_executable target )
+# Turn an executable into an ES module that exports a function to start it.
+# The filesystem keeps files between runs: IDBFS for a page, NODEFS for Node.
+function( sktech4_web_executable target filesystem )
+	string( TOLOWER ${filesystem} filesystem_library )
+
 	set_target_properties( ${target} PROPERTIES SUFFIX .mjs )
 
 	# main returns to the browser and the engine runs on from callbacks,
@@ -19,9 +21,9 @@ function( sktech4_web_executable target )
 		-sMODULARIZE
 		-sEXPORT_ES6
 		-sEXPORT_NAME=createEngine
-		-sEXPORTED_RUNTIME_METHODS=FS,HEAPU8,NODEFS
+		-sEXPORTED_RUNTIME_METHODS=FS,HEAPU8,callMain,${filesystem}
 		-sFORCE_FILESYSTEM
-		-lnodefs.js
+		-l${filesystem_library}.js
 		-sEXIT_RUNTIME
 
 		-sALLOW_MEMORY_GROWTH
@@ -36,4 +38,26 @@ function( sktech4_web_executable target )
 		$<$<CONFIG:Debug>:-sSTACK_OVERFLOW_CHECK=2>
 		$<$<CONFIG:Debug>:-sSAFE_HEAP=1>
 	)
+endfunction()
+
+# sktech4_web_page( <target> )
+#
+# Put an executable and the page that runs it into www/ of the build folder,
+# ready to be served.
+function( sktech4_web_page target )
+	set( page ${PROJECT_SOURCE_DIR}/web/page )
+	set( www ${CMAKE_BINARY_DIR}/www )
+
+	sktech4_web_executable( ${target} IDBFS )
+	target_link_options( ${target} PRIVATE -sENVIRONMENT=web )
+	set_target_properties( ${target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${www} )
+
+	file( GLOB files CONFIGURE_DEPENDS ${page}/* )
+	add_custom_command( OUTPUT ${CMAKE_BINARY_DIR}/page.stamp
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different ${files} ${www}
+		COMMAND ${CMAKE_COMMAND} -E touch ${CMAKE_BINARY_DIR}/page.stamp
+		DEPENDS ${files}
+	)
+	add_custom_target( ${target}-page ALL DEPENDS ${CMAKE_BINARY_DIR}/page.stamp )
+	add_dependencies( ${target} ${target}-page )
 endfunction()

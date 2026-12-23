@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="color-scheme" content="dark">
+	<title>sk-Tech 4</title>
+	<link rel="icon" href="data:,">
+	<link rel="stylesheet" href="style.css">
+	<script type="module" src="main.js"></script>
+</head>
+
+<!-- data-state is the screen to show, main.js sets it -->
+<body data-state="checking">
+	<canvas id="lamp" aria-hidden="true"></canvas>
+
+	<main id="start">
+		<h1>sk-Tech 4</h1>
+
+		<div id="panel" aria-live="polite">
+			<section data-screen="empty">
+				<h2>Bring your own game</h2>
+				<p>
+					This is the Doom 3 engine, running in your browser. It comes
+					without the game, so add the data of the demo or of a copy
+					you own. The files stay on this computer.
+				</p>
+				<p class="problem" id="pick-problem" hidden></p>
+				<div class="actions">
+					<button class="primary" data-pick="folder">Choose game folder</button>
+					<button data-pick="files">Choose pk4 files</button>
+				</div>
+				<p class="hint">
+					You can also drop them on this page. The demo is
+					<b>demo00.pk4</b>, the full game is <b>pak000.pk4</b> and the
+					other packs of the folder <b>base</b>.
+				</p>
+			</section>
+
+			<section data-screen="busy">
+				<h2 id="busy-title"></h2>
+				<progress id="busy-progress" max="1" aria-labelledby="busy-title"></progress>
+				<p class="hint" id="busy-detail"></p>
+			</section>
+
+			<section data-screen="ready">
+				<h2 id="ready-title"></h2>
+				<p id="ready-detail"></p>
+				<div class="actions">
+					<button class="primary" id="play">Play</button>
+					<button id="remove">Remove game data</button>
+				</div>
+				<p class="hint">
+					There is sound and input, but no picture yet: the WebGPU
+					renderer is still to come. You see the engine's log instead.
+				</p>
+			</section>
+
+			<section data-screen="ended">
+				<h2>You left the game</h2>
+				<p>Saved games and settings are kept in this browser.</p>
+				<div class="actions">
+					<button class="primary" data-reload>Back to the start</button>
+				</div>
+			</section>
+
+			<section data-screen="failed">
+				<h2 id="failed-title"></h2>
+				<p id="failed-detail"></p>
+				<div class="actions">
+					<button class="primary" data-reload>Try again</button>
+				</div>
+				<details>
+					<summary>Last lines of the engine's log</summary>
+					<pre id="failed-log"></pre>
+				</details>
+			</section>
+		</div>
+	</main>
+
+	<div id="stage">
+		<canvas id="canvas"></canvas>
+		<pre id="log"></pre>
+
+		<!-- over the canvas while the browser has the mouse -->
+		<button id="capture">
+			<b>Click to take control</b>
+			<span>Esc gives you the mouse back</span>
+		</button>
+		<div id="tools">
+			<button id="toggle-log">Log</button>
+			<button id="toggle-fullscreen">Fullscreen</button>
+		</div>
+	</div>
+
+	<input type="file" id="folder-input" webkitdirectory hidden>
+	<input type="file" id="files-input" accept=".pk4" multiple hidden>
+</body>
+</html>

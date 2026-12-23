@@ -300,6 +300,9 @@ void idSessionLocal::Clear() {
 	
 	insideUpdateScreen = false;
 	insideExecuteMapChange = false;
+	reloadingSameMap = false;
+	autoSaveNewMap = false;
+	finishMapChangeFrame = 0;
 
 	loadingSaveGame = false;
 	savegameFile = NULL;
@@ -1215,14 +1218,8 @@ Leaves the existing userinfo and serverinfo
 void idSessionLocal::MoveToNewMap( const char *mapName ) {
 	mapSpawnData.serverInfo.Set( "si_map", mapName );
 
-	ExecuteMapChange();
-
-	if ( !mapSpawnData.serverInfo.GetBool("devmap") ) {
-		// Autosave at the beginning of the level
-		SaveGame( GetAutoSaveName( mapName ), true );
-	}
-
-	SetGUI( NULL, NULL );
+	// Autosave at the beginning of the level
+	StartMapChange( !mapSpawnData.serverInfo.GetBool( "devmap" ) );
 }
 
 /*
@@ -1494,6 +1491,51 @@ void idSessionLocal::SetBytesNeededForMapLoad( const char *mapName, int bytesNee
 
 /*
 ===============
+idSessionLocal::StartMapChange
+===============
+*/
+void idSessionLocal::StartMapChange( bool autoSave ) {
+	autoSaveNewMap = autoSave;
+	finishMapChangeFrame = SYS_CAN_WAIT ? 0 : idLib::frameNumber + 2;
+
+	BeginMapChange( false );
+	FinishMapChange();
+}
+
+/*
+===============
+idSessionLocal::FinishMapChange
+===============
+*/
+void idSessionLocal::FinishMapChange() {
+	// an error or a disconnect ended it
+	if ( !insideExecuteMapChange ) {
+		return;
+	}
+
+	// ahead of the commands that came with the one that changed the map
+	if ( idLib::frameNumber < finishMapChangeFrame ) {
+		cmdSystem->BufferCommandText( CMD_EXEC_INSERT, "wait\nfinishMapChange" );
+		return;
+	}
+
+	LoadMap();
+
+	if ( loadingSaveGame ) {
+		fileSystem->CloseFile( savegameFile );
+		loadingSaveGame = false;
+		savegameFile = NULL;
+	}
+
+	if ( autoSaveNewMap ) {
+		SaveGame( GetAutoSaveName( mapSpawnData.serverInfo.GetString( "si_map" ) ), true );
+	}
+
+	SetGUI( NULL, NULL );
+}
+
+/*
+===============
 idSessionLocal::ExecuteMapChange
 
 Performs the initialization of a game based on mapSpawnData, used for both single
@@ -1503,9 +1545,18 @@ Exits with mapSpawned = true
 ===============
 */
 void idSessionLocal::ExecuteMapChange( bool noFadeWipe ) {
-	int		i;
-	bool	reloadingSameMap;
+	BeginMapChange( noFadeWipe );
+	LoadMap();
+}
 
+/*
+===============
+idSessionLocal::BeginMapChange
+
+Exits with insideExecuteMapChange = true and the loading screen up
+===============
+*/
+void idSessionLocal::BeginMapChange( bool noFadeWipe ) {
 	// close console and remove any prints from the notify lines
 	console->Close();
 
@@ -1591,6 +1642,19 @@ void idSessionLocal::ExecuteMapChange( bool noFadeWipe ) {
 	// release the mouse cursor
 	// before we do this potentially long operation
 	Sys_GrabMouseCursor( false );
+}
+
+/*
+===============
+idSessionLocal::LoadMap
+
+the slow part of a map change
+===============
+*/
+void idSessionLocal::LoadMap() {
+	int			i;
+	const idStr	mapString = mapSpawnData.serverInfo.GetString( "si_map" );
+	const idStr	fullMapName = currentMapName;
 
 	// if net play, we get the number of clients during mapSpawnInfo processing
 	if ( !idAsyncNetwork::IsActive() ) {
@@ -1817,6 +1881,15 @@ void idSessionLocal::TakeNotes( const char *p, bool extended ) {
 	guiActive->SetStateString( "notefile", p );
 	guiActive->SetStateBool( "extended", extended );
 	guiActive->Activate( true, com_frameTime );
+}
+
+/*
+===============
+Session_FinishMapChange_f
+===============
+*/
+static void Session_FinishMapChange_f( const idCmdArgs &args ) {
+	sessLocal.FinishMapChange();
 }
 
 /*
@@ -2119,12 +2192,10 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 		// make sure no buttons are pressed
 		mapSpawnData.mapSpawnUsercmd[0].buttons = 0;
 
-		ExecuteMapChange();
+		// closes the file when it has read it
+		StartMapChange( false );
 
-		SetGUI( NULL, NULL );
-	}
-
-	if ( loadingSaveGame ) {
+	} else if ( loadingSaveGame ) {
 		fileSystem->CloseFile( savegameFile );
 		loadingSaveGame = false;
 		savegameFile = NULL;
@@ -2535,6 +2606,15 @@ bool idSessionLocal::IsFrameReady() {
 
 /*
 ===============
+idSessionLocal::IsPlaying
+===============
+*/
+bool idSessionLocal::IsPlaying() {
+	return mapSpawned && !guiActive;
+}
+
+/*
+===============
 idSessionLocal::Frame
 ===============
 */
@@ -2879,6 +2959,8 @@ void idSessionLocal::Init() {
 	cmdSystem->AddCommand( "rescanSI", Session_RescanSI_f, CMD_FL_SYSTEM, "internal - rescan serverinfo cvars and tell game" );
 
 	cmdSystem->AddCommand( "promptKey", Session_PromptKey_f, CMD_FL_SYSTEM, "prompt and sets the CD Key" );
+
+	cmdSystem->AddCommand( "finishMapChange", Session_FinishMapChange_f, CMD_FL_SYSTEM, "internal - load the map when the loading screen is up" );
 
 	cmdSystem->AddCommand( "hitch", Session_Hitch_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "hitches the game" );
 

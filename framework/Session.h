@@ -93,6 +93,9 @@ public:
 	// call Frame only when this is true.
 	virtual bool	IsFrameReady() = 0;
 
+	// True while the player controls the game: no menu, no loading screen.
+	virtual bool	IsPlaying() = 0;
+
 	// Returns true if a multiplayer game is running.
 	// CVars and commands are checked differently in multiplayer mode.
 	virtual bool	IsMultiplayer() = 0;
