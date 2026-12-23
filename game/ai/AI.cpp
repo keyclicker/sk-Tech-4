@@ -758,7 +758,7 @@ void idAI::Restore( idRestoreGame *savefile ) {
 		idStr name;
 		savefile->ReadString( name );
 
-		strcpy( newEmitter.name, name.c_str() );
+		idStr::Copynz( newEmitter.name, name, sizeof( newEmitter.name ) );
 
 		savefile->ReadJoint( newEmitter.joint );
 		savefile->ReadObject(
@@ -1232,6 +1232,8 @@ void idAI::Think() {
 					PlayChatter();
 					CheckBlink();
 					break;
+
+				default: break;
 			}
 		}
 
@@ -2418,6 +2420,8 @@ bool idAI::GetMovePos( idVec3 &seekPos ) {
 			seekPos = org;
 			return false;
 			break;
+
+		default: break;
 	}
 
 	if ( move.moveCommand == MOVE_TO_ENTITY ) {
@@ -2842,17 +2846,13 @@ idAI::DeadMove
 =====================
 */
 void idAI::DeadMove() {
-	idVec3              delta;
-	monsterMoveResult_t moveResult;
-
-	idVec3 org = physicsObj.GetOrigin();
+	idVec3 delta;
 
 	GetMoveDelta( viewAxis, viewAxis, delta );
 	physicsObj.SetDelta( delta );
 
 	RunPhysics();
 
-	moveResult = physicsObj.GetMoveResult();
 	AI_ONGROUND = physicsObj.OnGround();
 }
 
@@ -2862,12 +2862,11 @@ idAI::AnimMove
 =====================
 */
 void idAI::AnimMove() {
-	idVec3              goalPos;
-	idVec3              delta;
-	idVec3              goalDelta;
-	float               goalDist;
-	monsterMoveResult_t moveResult;
-	idVec3              newDest;
+	idVec3 goalPos;
+	idVec3 delta;
+	idVec3 goalDelta;
+	float  goalDist;
+	idVec3 newDest;
 
 	idVec3 oldorigin = physicsObj.GetOrigin();
 	idMat3 oldaxis = viewAxis;
@@ -2937,7 +2936,6 @@ void idAI::AnimMove() {
 			colorCyan, oldorigin, physicsObj.GetOrigin(), 5000 );
 	}
 
-	moveResult = physicsObj.GetMoveResult();
 	if ( !af_push_moveables && attack.Length() && TestMelee() ) {
 		DirectDamage( attack, enemy.GetEntity() );
 	} else {
@@ -2995,15 +2993,11 @@ idAI::SlideMove
 =====================
 */
 void idAI::SlideMove() {
-	idVec3              goalPos;
-	idVec3              delta;
-	idVec3              goalDelta;
-	float               goalDist;
-	monsterMoveResult_t moveResult;
-	idVec3              newDest;
+	idVec3 goalPos;
+	idVec3 goalDelta;
+	idVec3 newDest;
 
 	idVec3 oldorigin = physicsObj.GetOrigin();
-	idMat3 oldaxis = viewAxis;
 
 	AI_BLOCKED = false;
 
@@ -3034,14 +3028,6 @@ void idAI::SlideMove() {
 		} else {
 			goalPos = move.moveDest;
 			StopMove( MOVE_STATUS_DONE );
-		}
-	}
-
-	if ( move.moveCommand == MOVE_TO_POSITION ) {
-		goalDelta = move.moveDest - oldorigin;
-		goalDist = goalDelta.LengthFast();
-		if ( goalDist < delta.LengthFast() ) {
-			delta = goalDelta;
 		}
 	}
 
@@ -3078,7 +3064,6 @@ void idAI::SlideMove() {
 			colorCyan, oldorigin, physicsObj.GetOrigin(), 5000 );
 	}
 
-	moveResult = physicsObj.GetMoveResult();
 	if ( !af_push_moveables && attack.Length() && TestMelee() ) {
 		DirectDamage( attack, enemy.GetEntity() );
 	} else {
@@ -3549,7 +3534,11 @@ const idDeclParticle *idAI::SpawnParticlesOnJoint(
 	idMat3 axis;
 
 	if ( *particleName == '\0' ) {
-		memset( &pe, 0, sizeof( pe ) );
+		pe.particle = nullptr;
+		pe.time = 0;
+
+		// not INVALID_JOINT, saves have the 0
+		pe.joint = static_cast<jointHandle_t>( 0 );
 		return pe.particle;
 	}
 
@@ -5186,7 +5175,7 @@ idEntity *idAI::StartEmitter(
 
 	// Keep a reference to the emitter so we can track it
 	funcEmitter_t newEmitter;
-	strcpy( newEmitter.name, name );
+	idStr::Copynz( newEmitter.name, name, sizeof( newEmitter.name ) );
 	newEmitter.particle = (idFuncEmitter *)ent;
 	newEmitter.joint = jointNum;
 	funcEmitters.Set( newEmitter.name, newEmitter );

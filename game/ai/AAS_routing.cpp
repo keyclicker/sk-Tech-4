@@ -180,8 +180,8 @@ void idAASLocal::CalculateAreaTravelTimes() {
 		}
 	}
 
-	assert( ( (ptrdiff_t)bytePtr - (ptrdiff_t)areaTravelTimes )
-		<= numAreaTravelTimes * sizeof( unsigned short ) );
+	assert( bytePtr
+		<= reinterpret_cast<byte *>( areaTravelTimes + numAreaTravelTimes ) );
 }
 
 /*

@@ -97,7 +97,11 @@ comments. `idlib` goes first, the rest in parallel
 - [ ] 2.8 `renderer`
 - [ ] 2.9 `sound`, `ui`
 - [ ] 2.10 `game`: entities, player, weapons, multiplayer
-- [ ] 2.11 `game`: `ai`, `anim`, `script`, `physics`, `gamesys`
+- [x] 2.11 `game`: `ai`, `anim`, `script`, `physics`, `gamesys` (#35, #36,
+      #38, #46). Left: `memset` on structs with vectors, until `idlib`'s
+      are trivially copyable; raw `new` and `delete` in `Anim_Blend.cpp`,
+      `Script_Program.cpp` and `AAS_routing.cpp`; the long functions of
+      `AI.cpp` and `Physics_AF.cpp`
 
 Closing
 

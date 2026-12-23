@@ -198,6 +198,10 @@ These have callers in the game or the engine.
   and a native server predict differently, so may two versions of glibc.
 - `game/Moveable.cpp` `idMoveable::EnableDamage`, base game: a duration ends
   with the same state it began with. The expansion has it fixed. **Pinned**
+- `game/ai/AAS_routing.cpp` `RemoveObstacle`: a handle is an index, and
+  removing an obstacle moves the later ones down. With several
+  `func_aas_obstacle` in a map the next one switched off can be the wrong
+  one. A fix changes where monsters walk.
 - `game/physics/Clip.cpp` `TestHugeTranslation`, expansion: a move that is too
   long hits entity 0, a player, instead of the world. **Pinned**
 - `game/PlayerIcon.cpp`, base game: a spectator has a chat or lag icon in the

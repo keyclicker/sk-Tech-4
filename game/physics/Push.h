@@ -83,14 +83,6 @@ private:
 	} pushed[MAX_GENTITIES];       // pushed entities
 	int numPushed;                 // number of pushed entities
 
-	struct pushedGroup_s {
-		idEntity *ent;
-		float     fraction;
-		bool      groundContact;
-		bool      test;
-	} pushedGroup[MAX_GENTITIES];
-	int pushedGroupSize;
-
 	void SaveEntityPosition( idEntity *ent );
 	bool RotateEntityToAxial( idEntity *ent, idVec3 rotationPoint );
 	void ClipEntityRotation( trace_t &trace, const idEntity *ent,

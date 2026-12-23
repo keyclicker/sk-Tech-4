@@ -34,6 +34,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
+#include <bit>
+
 #include "../../idlib/precompiled.h"
 
 #include "../Game_local.h"
@@ -205,7 +207,7 @@ bool idMD5Anim::LoadAnim( const char *filename ) {
 	// parse frame rate
 	parser.ExpectTokenString( "frameRate" );
 	frameRate = parser.ParseInt();
-	if ( frameRate < 0 ) {
+	if ( frameRate <= 0 ) {
 		parser.Error( "Invalid frame rate: %d", frameRate );
 	}
 
@@ -251,6 +253,16 @@ bool idMD5Anim::LoadAnim( const char *filename ) {
 					>= numAnimatedComponents ) ) ) {
 			parser.Error(
 				"Invalid first component: %d", jointInfo[i].firstComponent );
+		}
+
+		// every anim bit stands for one component
+		if ( jointInfo[i].animBits != 0
+			&& ( jointInfo[i].firstComponent < 0
+				|| jointInfo[i].firstComponent
+						+ std::popcount( (unsigned)jointInfo[i].animBits )
+					> numAnimatedComponents ) ) {
+			parser.Error(
+				"Joint %d animates more components than there are", i );
 		}
 	}
 

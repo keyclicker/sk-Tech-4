@@ -3390,9 +3390,9 @@ void idAnimator::Restore( idRestoreGame *savefile ) {
 	savefile->ReadObject( reinterpret_cast<idClass *&>( entity ) );
 
 	savefile->ReadInt( num );
-	jointMods.SetNum( num );
 	for ( i = 0; i < num; i++ ) {
-		jointMods[i] = new jointMod_t;
+		// appended one by one, a damaged save leaves no wild pointers
+		jointMods.Append( new jointMod_t );
 		savefile->ReadInt( (int &)jointMods[i]->jointnum );
 		savefile->ReadMat3( jointMods[i]->mat );
 		savefile->ReadVec3( jointMods[i]->pos );
@@ -3400,7 +3400,13 @@ void idAnimator::Restore( idRestoreGame *savefile ) {
 		savefile->ReadInt( (int &)jointMods[i]->transform_axis );
 	}
 
-	savefile->ReadInt( numJoints );
+	savefile->ReadInt( num );
+	if ( num != ( modelDef ? modelDef->Joints().Num() : 0 ) ) {
+		savefile->Error( "Save game has %d joints for model '%s'", num,
+			modelDef ? modelDef->GetName() : "" );
+	}
+
+	numJoints = num;
 	joints = (idJointMat *)Mem_Alloc16( numJoints * sizeof( joints[0] ) );
 	for ( i = 0; i < numJoints; i++ ) {
 		float *data = joints[i].ToFloatPtr();

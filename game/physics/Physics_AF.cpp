@@ -996,14 +996,13 @@ idAFConstraint_UniversalJoint::SetShafts
 void idAFConstraint_UniversalJoint::SetShafts(
 	const idVec3 &cardanShaft1, const idVec3 &cardanShaft2 ) {
 	idVec3 cardanAxis;
-	float  l;
 
 	shaft1 = cardanShaft1;
-	l = shaft1.Normalize();
-	assert( l != 0.0f );
+	[[maybe_unused]] const float length1 = shaft1.Normalize();
+	assert( length1 != 0.0f );
 	shaft2 = cardanShaft2;
-	l = shaft2.Normalize();
-	assert( l != 0.0f );
+	[[maybe_unused]] const float length2 = shaft2.Normalize();
+	assert( length2 != 0.0f );
 
 	// the cardan axis is a vector orthogonal to both cardan shafts
 	cardanAxis = shaft1.Cross( shaft2 );
@@ -3955,7 +3954,7 @@ idAFConstraint_Suspension::Evaluate
 ================
 */
 void idAFConstraint_Suspension::Evaluate( float invTimeStep ) {
-	float velocity, suspensionLength, springLength, compression, dampingForce,
+	float suspensionLength, springLength, compression, dampingForce,
 		springForce;
 	idVec3 origin, start, end, vel1, vel2, springDir, r, frictionDir, motorDir;
 	idMat3 axis;
@@ -4009,8 +4008,6 @@ void idAFConstraint_Suspension::Evaluate( float invTimeStep ) {
 	J1.SubVec6( 0 ).SubVec3( 1 ) = r.Cross( trace.c.normal );
 	c1.SetSize( 2 );
 	c1[0] = 0.0f;
-	velocity = J1.SubVec6( 0 ).SubVec3( 0 ) * body1->GetLinearVelocity()
-		+ J1.SubVec6( 0 ).SubVec3( 1 ) * body1->GetAngularVelocity();
 
 	if ( body2 ) {
 		r = trace.c.point - body2->GetWorldOrigin();
@@ -4019,11 +4016,9 @@ void idAFConstraint_Suspension::Evaluate( float invTimeStep ) {
 		J2.SubVec6( 0 ).SubVec3( 1 ) = r.Cross( -trace.c.normal );
 		c2.SetSize( 2 );
 		c2[0] = 0.0f;
-		velocity += J2.SubVec6( 0 ).SubVec3( 0 ) * body2->GetLinearVelocity()
-			+ J2.SubVec6( 0 ).SubVec3( 1 ) * body2->GetAngularVelocity();
 	}
 
-	c1[0] = -compression; // + 0.5f * -velocity;
+	c1[0] = -compression;
 
 	e[0] = 1e-4f;
 	lo[0] = 0.0f;
@@ -5196,9 +5191,11 @@ void idPhysics_AF::AuxiliaryForces( float timeStep ) {
 			index = constraint->body1->responseIndex;
 			dstPtr = jmk[k];
 			s = af_useSymmetry.GetBool() ? k + 1 : numAuxConstraints;
-			for ( l = n = 0, m = index[n];
-				n < constraint->body1->numResponses && m < s;
-				n++, m = index[n] ) {
+			for ( l = n = 0; n < constraint->body1->numResponses; n++ ) {
+				m = index[n];
+				if ( m >= s ) {
+					break;
+				}
 				while ( l < m ) {
 					dstPtr[l++] = 0.0f;
 				}
@@ -5217,9 +5214,11 @@ void idPhysics_AF::AuxiliaryForces( float timeStep ) {
 				j2 = tmp.ToFloatPtr();
 				ptr = constraint->body2->response;
 				index = constraint->body2->responseIndex;
-				for ( n = 0, m = index[n];
-					n < constraint->body2->numResponses && m < s;
-					n++, m = index[n] ) {
+				for ( n = 0; n < constraint->body2->numResponses; n++ ) {
+					m = index[n];
+					if ( m >= s ) {
+						break;
+					}
 					dstPtr[m] += j2[0] * ptr[0] + j2[1] * ptr[1]
 						+ j2[2] * ptr[2] + j2[3] * ptr[3] + j2[4] * ptr[4]
 						+ j2[5] * ptr[5];
@@ -5306,11 +5305,20 @@ void idPhysics_AF::AuxiliaryForces( float timeStep ) {
 	timer_lcp.Start();
 
 	// calculate lagrange multipliers for auxiliary constraints
-	if ( !lcp->Solve( jmk, lm, rhs, lo, hi, boxIndex ) ) {
-		return; // bad monkey!
-	}
+	const bool solved = lcp->Solve( jmk, lm, rhs, lo, hi, boxIndex );
 
 	timer_lcp.Stop();
+
+	// the responses are on the stack and of no use any more
+	for ( i = 0; i < bodies.Num(); i++ ) {
+		body = bodies[i];
+		body->response = nullptr;
+		body->responseIndex = nullptr;
+	}
+
+	if ( !solved ) {
+		return; // bad monkey!
+	}
 
 	// calculate auxiliary constraint forces
 	for ( k = 0, i = 0; i < auxiliaryConstraints.Num(); i++ ) {
@@ -5344,13 +5352,6 @@ void idPhysics_AF::AuxiliaryForces( float timeStep ) {
 	// recalculate primary constraint forces in response to auxiliary constraint
 	// forces
 	PrimaryForces( timeStep );
-
-	// clear pointers pointing to stack space so tools don't get confused
-	for ( i = 0; i < bodies.Num(); i++ ) {
-		body = bodies[i];
-		body->response = nullptr;
-		body->responseIndex = nullptr;
-	}
 }
 
 /*
@@ -6697,7 +6698,7 @@ idPhysics_AF::idPhysics_AF() {
 
 	suspendVelocity.Set( SUSPEND_LINEAR_VELOCITY, SUSPEND_ANGULAR_VELOCITY );
 	suspendAcceleration.Set(
-		SUSPEND_LINEAR_ACCELERATION, SUSPEND_LINEAR_ACCELERATION );
+		SUSPEND_LINEAR_ACCELERATION, SUSPEND_ANGULAR_ACCELERATION );
 	noMoveTime = NO_MOVE_TIME;
 	noMoveTranslation = NO_MOVE_TRANSLATION_TOLERANCE;
 	noMoveRotation = NO_MOVE_ROTATION_TOLERANCE;
@@ -6873,7 +6874,11 @@ void idPhysics_AF::Restore( idRestoreGame *saveFile ) {
 	idPhysics_AF_RestorePState( saveFile, saved );
 
 	saveFile->ReadInt( num );
-	assert( num == bodies.Num() );
+	if ( num != bodies.Num() ) {
+		saveFile->Error( "Articulated figure of '%s' has %d bodies, %d in the "
+						 "save game",
+			self->name.c_str(), bodies.Num(), num );
+	}
 	for ( i = 0; i < bodies.Num(); i++ ) {
 		bodies[i]->Restore( saveFile );
 	}
@@ -6884,7 +6889,11 @@ void idPhysics_AF::Restore( idRestoreGame *saveFile ) {
 	}
 
 	saveFile->ReadInt( num );
-	assert( num == constraints.Num() );
+	if ( num != constraints.Num() ) {
+		saveFile->Error( "Articulated figure of '%s' has %d constraints, %d in "
+						 "the save game",
+			self->name.c_str(), constraints.Num(), num );
+	}
 	for ( i = 0; i < constraints.Num(); i++ ) {
 		constraints[i]->Restore( saveFile );
 	}
@@ -7379,7 +7388,7 @@ idPhysics_AF::DeleteBody
 void idPhysics_AF::DeleteBody( const int id ) {
 	int j;
 
-	if ( id < 0 || id > bodies.Num() ) {
+	if ( id < 0 || id >= bodies.Num() ) {
 		gameLocal.Error( "DeleteBody: no body with id %d.", id );
 		return;
 	}
@@ -7594,8 +7603,7 @@ void idPhysics_AF::SaveState() {
 	saved = current;
 
 	for ( i = 0; i < bodies.Num(); i++ ) {
-		memcpy(
-			&bodies[i]->saved, bodies[i]->current, sizeof( AFBodyPState_t ) );
+		bodies[i]->saved = *bodies[i]->current;
 	}
 }
 
@@ -8043,12 +8051,6 @@ const int   AF_VELOCITY_EXPONENT_BITS =
 	idMath::BitsForInteger( idMath::BitsForFloat( AF_VELOCITY_MAX ) ) + 1;
 const int AF_VELOCITY_MANTISSA_BITS =
 	AF_VELOCITY_TOTAL_BITS - 1 - AF_VELOCITY_EXPONENT_BITS;
-const float AF_FORCE_MAX = 1e20f;
-const int   AF_FORCE_TOTAL_BITS = 16;
-const int   AF_FORCE_EXPONENT_BITS =
-	idMath::BitsForInteger( idMath::BitsForFloat( AF_FORCE_MAX ) ) + 1;
-const int AF_FORCE_MANTISSA_BITS =
-	AF_FORCE_TOTAL_BITS - 1 - AF_FORCE_EXPONENT_BITS;
 
 /*
 ================
@@ -8099,20 +8101,6 @@ void idPhysics_AF::WriteToSnapshot( idBitMsgDelta &msg ) const {
 			AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
 		msg.WriteDeltaFloat( 0.0f, state->spatialVelocity[5],
 			AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-		/*
-		msg.WriteDeltaFloat( 0.0f, state->externalForce[0],
-		    AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, state->externalForce[1],
-		    AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, state->externalForce[2],
-		    AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, state->externalForce[3],
-		    AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, state->externalForce[4],
-		    AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, state->externalForce[5],
-		    AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-*/
 	}
 }
 
@@ -8122,7 +8110,7 @@ idPhysics_AF::ReadFromSnapshot
 ================
 */
 void idPhysics_AF::ReadFromSnapshot( const idBitMsgDelta &msg ) {
-	int     i, num;
+	int     i;
 	idCQuat quat;
 
 	current.atRest = msg.ReadLong();
@@ -8141,7 +8129,7 @@ void idPhysics_AF::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	current.pushVelocity[5] = msg.ReadDeltaFloat(
 		0.0f, AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
 
-	num = msg.ReadByte();
+	[[maybe_unused]] const int num = msg.ReadByte();
 	assert( num == bodies.Num() );
 
 	for ( i = 0; i < bodies.Num(); i++ ) {
@@ -8165,20 +8153,6 @@ void idPhysics_AF::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 			0.0f, AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
 		state->spatialVelocity[5] = msg.ReadDeltaFloat(
 			0.0f, AF_VELOCITY_EXPONENT_BITS, AF_VELOCITY_MANTISSA_BITS );
-		/*
-		state->externalForce[0] = msg.ReadDeltaFloat( 0.0f,
-		    AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		state->externalForce[1] = msg.ReadDeltaFloat( 0.0f,
-		    AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		state->externalForce[2] = msg.ReadDeltaFloat( 0.0f,
-		    AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		state->externalForce[3] = msg.ReadDeltaFloat( 0.0f,
-		    AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		state->externalForce[4] = msg.ReadDeltaFloat( 0.0f,
-		    AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-		state->externalForce[5] = msg.ReadDeltaFloat( 0.0f,
-		    AF_FORCE_EXPONENT_BITS, AF_FORCE_MANTISSA_BITS );
-*/
 		state->worldAxis = quat.ToMat3();
 	}
 
