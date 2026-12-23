@@ -2,6 +2,9 @@ cmake_minimum_required( VERSION 3.28 )
 
 project( sktech4 LANGUAGES C CXX )
 
+# no C++ modules here, looking for them doubles the steps of a build
+set( CMAKE_CXX_SCAN_FOR_MODULES OFF )
+
 # the engine looks for the game modules next to its own executable
 set( CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR} )
 set( CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR} )

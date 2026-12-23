@@ -15,8 +15,8 @@ The demo is a self-extracting archive. The engine needs the
 
 ## Build
 
-Linux on x86-64, CMake 3.28, Ninja, ccache, and GCC or clang with C++23.
-There are no other dependencies.
+Linux on x86-64, CMake 3.28, Ninja, ccache, GCC or clang with C++23, and
+the OpenGL headers (`libgl-dev` on Debian and Ubuntu).
 
 ```sh
 cmake --preset linux-release

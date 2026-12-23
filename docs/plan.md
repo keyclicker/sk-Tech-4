@@ -27,7 +27,7 @@ Cleanup and build
       MFC editors, bundled curl and OpenAL (#2)
 - [x] 1.2 CMake, 64-bit clean, dedicated server boots on the demo data
       (#5)
-- [ ] 1.3 CI: build and test on every PR
+- [x] 1.3 CI: build and test on every PR (#6)
 
 Native reference (the baseline everything is compared with)
 

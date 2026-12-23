@@ -21,13 +21,16 @@ const TOLERANCE = 1e-3;
 
 const [ , , ARB2WGSL ] = process.argv;
 const CHROMIUM = process.env.ARB_TEST_CHROMIUM;
+const SOFTWARE = process.env.ARB_TEST_SOFTWARE;
 const GLPROGS = process.env.ARB_TEST_GLPROGS;
 
 const CHROMIUM_FLAGS = [
 	'--enable-unsafe-webgpu',
-	'--enable-features=Vulkan',
-	'--use-angle=vulkan',
-	'--ignore-gpu-blocklist',
+	...( SOFTWARE ? [ '--use-webgpu-adapter=swiftshader' ] : [
+		'--enable-features=Vulkan',
+		'--use-angle=vulkan',
+		'--ignore-gpu-blocklist',
+	] ),
 ];
 
 const VERTEX_ONLY = '!!ARBvp1.0 MOV result.position, vertex.position; END';

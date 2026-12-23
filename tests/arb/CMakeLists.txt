@@ -6,6 +6,8 @@
 #	ARB_TEST_CHROMIUM	a Chromium with WebGPU, to compile and run the WGSL.
 #						Needs Node and the playwright-core package, found
 #						through NODE_PATH if it is not installed here.
+#	ARB_TEST_SOFTWARE	set to 1 to use SwiftShader, which comes with
+#						Chromium, on machines without a GPU.
 #	ARB_TEST_GLPROGS	a directory with ARB programs of a game. Never
 #						commit those, or what they translate to.
 
