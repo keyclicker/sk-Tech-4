@@ -69,12 +69,12 @@ foreach( group console decl files gui map sound )
 	sktech4_add_golden_test( ${group} ${first_game} )
 endforeach()
 
-if( NOT EMSCRIPTEN )
-	sktech4_add_golden_test( network ${first_game} )
-endif()
-
 # what the game modules have a copy of each
-foreach( group script save game )
+set( game_groups script save game )
+if( NOT EMSCRIPTEN )
+	list( APPEND game_groups network )
+endif()
+foreach( group ${game_groups} )
 	foreach( game ${games} )
 		sktech4_add_golden_test( ${group} ${game} )
 	endforeach()

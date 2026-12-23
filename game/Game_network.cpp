@@ -48,6 +48,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
+// more decls of one type than any game has, the list of a client grows to it
+constexpr int MAX_REMAPPED_DECLS = 1 << 16;
+
 idCVar net_clientShowSnapshot( "net_clientShowSnapshot", "0",
 	CVAR_GAME | CVAR_INTEGER, "", 0, 3,
 	idCmdSystem::ArgCompletion_Integer<0, 3> );
@@ -771,6 +774,40 @@ void idGameLocal::NetworkEventWarning(
 
 /*
 ================
+idGameLocal::ReadEntityNetworkEvent
+
+  Returns nullptr if the message is not a complete event.
+================
+*/
+entityNetEvent_t *idGameLocal::ReadEntityNetworkEvent( const idBitMsg &msg ) {
+	entityNetEvent_t *event = eventQueue.Alloc();
+
+	event->spawnId = msg.ReadBits( 32 );
+	event->event = msg.ReadByte();
+	event->time = msg.ReadLong();
+	event->paramsSize =
+		msg.ReadBits( idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
+
+	if ( event->paramsSize < 0 || event->paramsSize > MAX_EVENT_PARAM_SIZE ) {
+		NetworkEventWarning( event, "invalid param size" );
+		eventQueue.Free( event );
+		return nullptr;
+	}
+
+	if ( event->paramsSize ) {
+		msg.ReadByteAlign();
+		if ( msg.ReadData( event->paramsBuf, event->paramsSize )
+			!= event->paramsSize ) {
+			NetworkEventWarning( event, "params are cut off" );
+			eventQueue.Free( event );
+			return nullptr;
+		}
+	}
+	return event;
+}
+
+/*
+================
 idGameLocal::ServerProcessEntityNetworkEventQueue
 ================
 */
@@ -881,25 +918,9 @@ void idGameLocal::ServerProcessReliableMessage(
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_EVENT: {
-			entityNetEvent_t *event;
-
-			// allocate new event
-			event = eventQueue.Alloc();
-			eventQueue.Enqueue( event, idEventQueue::OUTOFORDER_DROP );
-
-			event->spawnId = msg.ReadBits( 32 );
-			event->event = msg.ReadByte();
-			event->time = msg.ReadLong();
-
-			event->paramsSize =
-				msg.ReadBits( idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
-			if ( event->paramsSize ) {
-				if ( event->paramsSize > MAX_EVENT_PARAM_SIZE ) {
-					NetworkEventWarning( event, "invalid param size" );
-					return;
-				}
-				msg.ReadByteAlign();
-				msg.ReadData( event->paramsBuf, event->paramsSize );
+			entityNetEvent_t *event = ReadEntityNetworkEvent( msg );
+			if ( event ) {
+				eventQueue.Enqueue( event, idEventQueue::OUTOFORDER_DROP );
 			}
 			break;
 		}
@@ -1069,6 +1090,11 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence,
 	// read all entities from the snapshot
 	for ( i = msg.ReadBits( GENTITYNUM_BITS ); i != ENTITYNUM_NONE;
 		i = msg.ReadBits( GENTITYNUM_BITS ) ) {
+		// the message ended, or the server overwrites the map
+		if ( i < 0 || i == ENTITYNUM_WORLD ) {
+			Error( "Bad entity number %d in a snapshot", i );
+		}
+
 		base = clientEntityStates[clientNum][i];
 		if ( base ) {
 			base->state.BeginReading();
@@ -1093,6 +1119,10 @@ void idGameLocal::ClientReadSnapshot( int clientNum, int sequence,
 		if ( !typeInfo ) {
 			Error( "Unknown type number %d for entity %d with class number %d",
 				typeNum, i, entityDefNumber );
+		}
+		if ( i < MAX_CLIENTS && !typeInfo->IsType( idPlayer::Type ) ) {
+			Error(
+				"Client %d is a '%s' in a snapshot", i, typeInfo->classname );
 		}
 
 		ent = entities[i];
@@ -1407,6 +1437,13 @@ void idGameLocal::ClientProcessReliableMessage(
 			index = msg.ReadLong();
 			msg.ReadString( name, sizeof( name ) );
 
+			// only implicit materials and sound shaders decls are used
+			if ( ( type != DECL_MATERIAL && type != DECL_SOUND ) || index < 0
+				|| index >= MAX_REMAPPED_DECLS ) {
+				Error( "Bad decl index %d of type %d from the server", index,
+					type );
+			}
+
 			const idDecl *decl =
 				declManager->FindType( (declType_t)type, name, false );
 			if ( decl != nullptr ) {
@@ -1421,6 +1458,9 @@ void idGameLocal::ClientProcessReliableMessage(
 		case GAME_RELIABLE_MESSAGE_SPAWN_PLAYER: {
 			int client = msg.ReadByte();
 			int spawnId = msg.ReadLong();
+			if ( client < 0 || client >= MAX_CLIENTS ) {
+				Error( "Bad client number %d from the server", client );
+			}
 			if ( !entities[client] ) {
 				SpawnPlayer( client );
 				entities[client]->FreeModelDef();
@@ -1451,8 +1491,10 @@ void idGameLocal::ClientProcessReliableMessage(
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_SOUND_EVENT: {
-			snd_evt_t snd_evt = (snd_evt_t)msg.ReadByte();
-			mpGame.PlayGlobalSound( -1, snd_evt );
+			int snd_evt = msg.ReadByte();
+			if ( snd_evt >= 0 && snd_evt < SND_COUNT ) {
+				mpGame.PlayGlobalSound( -1, (snd_evt_t)snd_evt );
+			}
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_SOUND_INDEX: {
@@ -1475,25 +1517,9 @@ void idGameLocal::ClientProcessReliableMessage(
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_EVENT: {
-			entityNetEvent_t *event;
-
-			// allocate new event
-			event = eventQueue.Alloc();
-			eventQueue.Enqueue( event, idEventQueue::OUTOFORDER_IGNORE );
-
-			event->spawnId = msg.ReadBits( 32 );
-			event->event = msg.ReadByte();
-			event->time = msg.ReadLong();
-
-			event->paramsSize =
-				msg.ReadBits( idMath::BitsForInteger( MAX_EVENT_PARAM_SIZE ) );
-			if ( event->paramsSize ) {
-				if ( event->paramsSize > MAX_EVENT_PARAM_SIZE ) {
-					NetworkEventWarning( event, "invalid param size" );
-					return;
-				}
-				msg.ReadByteAlign();
-				msg.ReadData( event->paramsBuf, event->paramsSize );
+			entityNetEvent_t *event = ReadEntityNetworkEvent( msg );
+			if ( event ) {
+				eventQueue.Enqueue( event, idEventQueue::OUTOFORDER_IGNORE );
 			}
 			break;
 		}
@@ -1526,9 +1552,11 @@ void idGameLocal::ClientProcessReliableMessage(
 		}
 		case GAME_RELIABLE_MESSAGE_STARTVOTE: {
 			char voteString[MAX_STRING_CHARS];
-			int  clientNum = msg.ReadByte();
+			int  caller = msg.ReadByte();
 			msg.ReadString( voteString, sizeof( voteString ) );
-			mpGame.ClientStartVote( clientNum, voteString );
+			if ( caller >= 0 && caller < MAX_CLIENTS ) {
+				mpGame.ClientStartVote( caller, voteString );
+			}
 			break;
 		}
 		case GAME_RELIABLE_MESSAGE_UPDATEVOTE: {
@@ -1541,7 +1569,10 @@ void idGameLocal::ClientProcessReliableMessage(
 		}
 		case GAME_RELIABLE_MESSAGE_PORTALSTATES: {
 			int numPortals = msg.ReadLong();
-			assert( numPortals == gameRenderWorld->NumPortals() );
+			if ( numPortals != gameRenderWorld->NumPortals() ) {
+				Error( "server has %d portals instead of %d", numPortals,
+					gameRenderWorld->NumPortals() );
+			}
 			for ( int i = 0; i < numPortals; i++ ) {
 				gameRenderWorld->SetPortalState( (qhandle_t)( i + 1 ),
 					msg.ReadBits( NUM_RENDER_PORTAL_BITS ) );
@@ -1551,7 +1582,6 @@ void idGameLocal::ClientProcessReliableMessage(
 		case GAME_RELIABLE_MESSAGE_PORTAL: {
 			qhandle_t portal = msg.ReadLong();
 			int       blockingBits = msg.ReadBits( NUM_RENDER_PORTAL_BITS );
-			assert( portal > 0 && portal <= gameRenderWorld->NumPortals() );
 			gameRenderWorld->SetPortalState( portal, blockingBits );
 			break;
 		}
@@ -1579,9 +1609,7 @@ gameReturn_t idGameLocal::ClientPrediction(
 	int clientNum, const usercmd_t *clientCmds, bool lastPredictFrame ) {
 	idEntity    *ent;
 	idPlayer    *player;
-	gameReturn_t ret;
-
-	ret.sessionCommand[0] = '\0';
+	gameReturn_t ret = {};
 
 	player = static_cast<idPlayer *>( entities[clientNum] );
 	if ( !player ) {

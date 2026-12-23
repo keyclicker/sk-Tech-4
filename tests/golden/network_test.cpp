@@ -228,6 +228,43 @@ static bool AnswersGetInfo( idRemoteHost &client ) {
 	return false;
 }
 
+/*
+================
+gameMessage_t
+
+Ids of game/Game_local.h, which is not for the engine
+================
+*/
+enum gameMessage_t {
+	GAME_MESSAGE_REMAP_DECL = 1,
+	GAME_MESSAGE_SPAWN_PLAYER = 2,
+	GAME_MESSAGE_CHAT = 4,
+	GAME_MESSAGE_TCHAT = 5,
+	GAME_MESSAGE_SOUND_EVENT = 6,
+	GAME_MESSAGE_DB = 8,
+	GAME_MESSAGE_CALLVOTE = 14,
+	GAME_MESSAGE_STARTVOTE = 16,
+	GAME_MESSAGE_PORTALSTATES = 18,
+	GAME_MESSAGE_STARTSTATE = 21,
+	GAME_MESSAGE_EVENT = 24,
+	GAME_MESSAGE_COUNT
+};
+
+/*
+================
+WriteEvent
+
+An event of an entity, with params that are not there
+================
+*/
+static void WriteEvent( idBitMsg &msg, int spawnId, int event, int size ) {
+	msg.WriteByte( GAME_MESSAGE_EVENT );
+	msg.WriteLong( spawnId );
+	msg.WriteByte( event );
+	msg.WriteLong( 0 );
+	msg.WriteBits( size, 8 );
+}
+
 TEST( network, serverConnectionless ) {
 	SpawnServer();
 	idRemoteHost client( idAsyncNetwork::server.GetPort() );
@@ -297,6 +334,83 @@ TEST( network, serverClient ) {
 		client.Send();
 	}
 	idGolden::Frames( 2 );
+	CHECK( AnswersGetInfo( client ) );
+
+	idGolden::Command( "disconnect\n" );
+}
+
+TEST( network, serverGameMessages ) {
+	SpawnServer();
+	idRemoteHost client( idAsyncNetwork::server.GetPort() );
+
+	CHECK( Connect( client ) );
+	const int clientNum = client.in.ReadLong();
+	const int gameInitId = client.in.ReadLong();
+
+	const auto send = [&]( auto write ) {
+		byte     buffer[MAX_MESSAGE_SIZE];
+		idBitMsg msg;
+
+		msg.Init( buffer, sizeof( buffer ) );
+		msg.WriteByte( CLIENT_RELIABLE_MESSAGE_GAME );
+		write( msg );
+		client.channel.SendReliableMessage( msg );
+
+		client.Begin( "" );
+		client.out.BeginWriting();
+		client.out.WriteLong( 0 );
+		client.out.WriteLong( gameInitId );
+		client.out.WriteLong( 0 );
+		client.out.WriteByte( CLIENT_UNRELIABLE_MESSAGE_EMPTY );
+		SendInChannel( client );
+		idGolden::Frames( 1 );
+		client.ReceiveInChannel();
+	};
+
+	// into the game, only then the game gets messages
+	send( []( idBitMsg &msg ) { msg.WriteByte( GAME_MESSAGE_COUNT ); } );
+	idGolden::Frames( 2 );
+	CHECK( idAsyncNetwork::server.IsClientInGame( clientNum ) );
+
+	// events of an entity that does not exist, and with too many params
+	for ( const int spawnId : { -1, 0, -4096, 1 << 12 | 3000 } ) {
+		for ( const int size : { 0, 100, 255 } ) {
+			send(
+				[&]( idBitMsg &msg ) { WriteEvent( msg, spawnId, 0, size ); } );
+		}
+	}
+
+	// the longest line of chat there is
+	idStr text;
+	text.Fill( 'x', 500 );
+	for ( const int message : { GAME_MESSAGE_CHAT, GAME_MESSAGE_TCHAT } ) {
+		send( [&]( idBitMsg &msg ) {
+			msg.WriteByte( message );
+			msg.WriteString( text );
+			msg.WriteString( text );
+		} );
+	}
+
+	// votes for what does not exist
+	for ( int vote = 0; vote < 10; vote++ ) {
+		for ( const char *value : { "-1", "100000", "" } ) {
+			send( [&]( idBitMsg &msg ) {
+				msg.WriteByte( GAME_MESSAGE_CALLVOTE );
+				msg.WriteByte( vote );
+				msg.WriteString( value );
+			} );
+		}
+	}
+
+	// noise in every message
+	for ( int i = 0; i < 20 * GAME_MESSAGE_COUNT; i++ ) {
+		send( [&]( idBitMsg &msg ) {
+			msg.WriteByte( i % ( GAME_MESSAGE_COUNT + 1 ) );
+			for ( int j = client.random.RandomInt( 60 ); j > 0; j-- ) {
+				msg.WriteByte( client.random.RandomInt( 256 ) );
+			}
+		} );
+	}
 	CHECK( AnswersGetInfo( client ) );
 
 	idGolden::Command( "disconnect\n" );
@@ -544,5 +658,93 @@ TEST( network, clientInGame ) {
 		idStr::Cmp( cvarSystem->GetCVarString( "fs_savepath" ), "/elsewhere" )
 		!= 0 );
 	CHECK( cvarSystem->GetCVarBool( "net_allowCheats" ) );
+	idGolden::Command( "disconnect\n" );
+}
+
+TEST( network, clientGameMessages ) {
+	idGolden::CompileMap( "rooms" );
+	idRemoteHost server( 0 );
+
+	// each message gets a new connection, as it may end the old one
+	const auto send = [&]( auto write ) {
+		byte     buffer[MAX_MESSAGE_SIZE];
+		idBitMsg msg;
+
+		// one error after the other is a fatal one
+		Sys_Sleep( 100 );
+
+		CHECK( AcceptClient( server, 1 ) );
+		msg.Init( buffer, sizeof( buffer ) );
+		msg.WriteByte( SERVER_RELIABLE_MESSAGE_GAME );
+		write( msg );
+		CHECK( server.channel.SendReliableMessage( msg ) );
+
+		server.Begin( "" );
+		server.out.BeginWriting();
+		server.out.WriteLong( 1 ); // game init id
+		server.out.WriteByte( SERVER_UNRELIABLE_MESSAGE_EMPTY );
+		SendInChannel( server );
+		server.channel.ClearReliableMessages();
+		idGolden::Frames( 2 );
+		idGolden::Command( "disconnect\n" );
+	};
+
+	for ( const int type : { 1, 200 } ) {
+		for ( const int index : { -5, 1 << 30 } ) {
+			send( [&]( idBitMsg &msg ) {
+				msg.WriteByte( GAME_MESSAGE_REMAP_DECL );
+				msg.WriteByte( type );
+				msg.WriteLong( index );
+				msg.WriteString( "_default" );
+			} );
+		}
+	}
+
+	// clients, sounds, states and portals that do not exist
+	for ( const int message : { GAME_MESSAGE_SPAWN_PLAYER,
+			  GAME_MESSAGE_SOUND_EVENT, GAME_MESSAGE_STARTVOTE,
+			  GAME_MESSAGE_STARTSTATE, GAME_MESSAGE_PORTALSTATES } ) {
+		send( [&]( idBitMsg &msg ) {
+			msg.WriteByte( message );
+			msg.WriteLong( 0x7fffffff );
+		} );
+	}
+
+	// the names of players that do not exist
+	for ( int event = 0; event < 20; event++ ) {
+		send( [&]( idBitMsg &msg ) {
+			msg.WriteByte( GAME_MESSAGE_DB );
+			msg.WriteByte( event );
+			msg.WriteByte( 200 );
+			msg.WriteByte( 200 );
+		} );
+	}
+
+	send( []( idBitMsg &msg ) { WriteEvent( msg, -1, 0, 255 ); } );
+
+	// noise in a snapshot
+	for ( int i = 0; i < 12; i++ ) {
+		Sys_Sleep( 100 );
+		CHECK( AcceptClient( server, 1 ) );
+
+		server.Begin( "" );
+		server.out.BeginWriting();
+		server.out.WriteLong( 1 ); // game init id
+		server.out.WriteByte( SERVER_UNRELIABLE_MESSAGE_SNAPSHOT );
+		server.out.WriteLong( 1 );     // sequence
+		server.out.WriteLong( 1 );     // game frame
+		server.out.WriteLong( 16 );    // game time
+		server.out.WriteByte( 0 );     // duplicated user commands
+		server.out.WriteShort( 0 );    // ahead of the server
+		server.out.WriteBits( i, 12 ); // entity number
+		server.WriteNoise( 1000 );
+		SendInChannel( server );
+		idGolden::Frames( 2 );
+		idGolden::Command( "disconnect\n" );
+	}
+
+	// it still connects
+	CHECK( AcceptClient( server, 1 ) );
+	CHECK( idAsyncNetwork::client.IsActive() );
 	idGolden::Command( "disconnect\n" );
 }

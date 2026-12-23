@@ -10078,9 +10078,16 @@ void idPlayer::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	lastDamageDir = msg.ReadDir( 9 );
 	lastDamageLocation = msg.ReadShort();
 	newIdealWeapon = msg.ReadBits( idMath::BitsForInteger( MAX_WEAPONS ) );
+	if ( newIdealWeapon >= MAX_WEAPONS ) {
+		// no weapon, a -1 without its high bits
+		newIdealWeapon = -1;
+	}
 	inventory.weapons = msg.ReadBits( MAX_WEAPONS );
 	weaponSpawnId = msg.ReadBits( 32 );
 	spectator = msg.ReadBits( idMath::BitsForInteger( MAX_CLIENTS ) );
+	if ( spectator < 0 || spectator >= MAX_CLIENTS ) {
+		spectator = entityNumber;
+	}
 	newHitToggle = msg.ReadBits( 1 ) != 0;
 	weaponGone = msg.ReadBits( 1 ) != 0;
 	isLagged = msg.ReadBits( 1 ) != 0;
@@ -10143,9 +10150,11 @@ void idPlayer::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 			lastDmgTime = gameLocal.time;
 		} else {
 			// damage feedback
-			const idDeclEntityDef *def =
-				static_cast<const idDeclEntityDef *>( declManager->DeclByIndex(
-					DECL_ENTITYDEF, lastDamageDef, false ) );
+			const idDeclEntityDef *def = lastDamageDef >= 0
+				? static_cast<const idDeclEntityDef *>(
+					  declManager->DeclByIndex(
+						  DECL_ENTITYDEF, lastDamageDef, false ) )
+				: nullptr;
 			if ( def ) {
 				playerView.DamageImpulse(
 					lastDamageDir * viewAxis.Transpose(), &def->dict );
@@ -10285,7 +10294,7 @@ bool idPlayer::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) {
 			start = msg.ReadBits( 1 ) != 0;
 			if ( start ) {
 				GivePowerUp( powerup, 0 );
-			} else {
+			} else if ( powerup >= 0 && powerup < MAX_POWERUPS ) {
 				ClearPowerup( powerup );
 			}
 			return true;

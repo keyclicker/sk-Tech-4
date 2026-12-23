@@ -708,3 +708,25 @@ public:
 	explicit SetTimeState( int ) {}
 };
 #endif
+
+// the rest of idEntityPtr is in Game_local.h, this needs the classes
+template<class type>
+ID_INLINE bool idEntityPtr<type>::SetSpawnId( int id ) {
+	// the reason for this first check is unclear:
+	// the function returning false may mean the spawnId is already set right,
+	// or the entity is missing
+	if ( id == spawnId ) {
+		return false;
+	}
+
+	// the id comes from the network, it may be of anything
+	int       entityNum = id & ( ( 1 << GENTITYNUM_BITS ) - 1 );
+	idEntity *ent = gameLocal.entities[entityNum];
+	if ( !ent || !ent->IsType( type::Type )
+		|| ( id >> GENTITYNUM_BITS ) != gameLocal.spawnIds[entityNum] ) {
+		return false;
+	}
+
+	spawnId = id;
+	return true;
+}

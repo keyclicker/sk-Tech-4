@@ -839,14 +839,15 @@ bool idItemTeam::ClientReceiveEvent(
 
 	switch ( event ) {
 		case EVENT_TAKEFLAG: {
-			idPlayer *player = static_cast<idPlayer *>(
-				gameLocal.entities[msg.ReadBits( GENTITYNUM_BITS )] );
-			if ( player == nullptr ) {
+			int       entityNum = msg.ReadBits( GENTITYNUM_BITS );
+			idEntity *ent =
+				entityNum >= 0 ? gameLocal.entities[entityNum] : nullptr;
+			if ( !ent || !ent->IsType( idPlayer::Type ) ) {
 				gameLocal.Warning( "NULL player takes flag?\n" );
 				return false;
 			}
 
-			Event_TakeFlag( player );
+			Event_TakeFlag( static_cast<idPlayer *>( ent ) );
 		}
 			return true;
 
