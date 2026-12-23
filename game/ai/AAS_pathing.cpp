@@ -42,7 +42,6 @@ const float walkPathSampleDistance = 8.0f;
 
 const int   maxFlyPathIterations = 10;
 const float maxFlyPathDistance = 500.0f;
-const float flyPathSampleDistance = 8.0f;
 
 /*
 ============
@@ -144,7 +143,7 @@ idAASLocal::WalkPathValid
 bool idAASLocal::WalkPathValid( int areaNum, const idVec3 &origin,
 	int goalAreaNum, const idVec3 &goalOrigin, int travelFlags, idVec3 &endPos,
 	int &endAreaNum ) const {
-	int              curAreaNum, lastAreaNum, lastAreas[4], lastAreaIndex;
+	int              curAreaNum, lastAreas[4], lastAreaIndex;
 	idPlane          pathPlane, frontPlane, farPlane;
 	idReachability  *reach;
 	const aasArea_t *area;
@@ -172,7 +171,6 @@ bool idAASLocal::WalkPathValid( int areaNum, const idVec3 &origin,
 	farPlane.FitThroughPoint( goalOrigin );
 
 	curAreaNum = areaNum;
-	lastAreaNum = curAreaNum;
 
 	while ( true ) {
 		// find the furthest floor face split point on the path

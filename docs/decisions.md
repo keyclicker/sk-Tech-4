@@ -232,3 +232,11 @@ old saves raise `SAVE_FORMAT_VERSION` in `game/gamesys/SaveGame.cpp`.
 Passed over: raising the session's `SAVEGAME_VERSION`, which would refuse
 every older save; a format without pointer sizes, as script variables are
 saved as raw memory.
+
+## 31. An event's declaration is checked by the compiler, its handler isn't
+
+The types in an `idEventDef` are what `PostEventMS` and `ProcessEvent` take,
+a mismatch does not compile. A class's `EVENT( ... )` line sees only an
+`extern` of the declaration, so that the handler fits is checked at
+startup, for all of them at once. Moving the 500 declarations to the headers
+would buy little for a change in every class.

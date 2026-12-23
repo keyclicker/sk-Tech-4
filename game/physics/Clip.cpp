@@ -432,6 +432,10 @@ void idClipModel::Restore( idRestoreGame *savefile ) {
 		collisionModelHandle = -1;
 	}
 	savefile->ReadInt( traceModelIndex );
+	if ( traceModelIndex >= traceModelCache.Num() ) {
+		traceModelIndex = -1;
+		savefile->Error( "Save game is damaged: invalid trace model" );
+	}
 	if ( traceModelIndex >= 0 ) {
 		traceModelCache[traceModelIndex]->refCount++;
 	}
@@ -1680,6 +1684,7 @@ bool idClip::GetModelContactFeature( const contactInfo_t &contact,
 					handle, contact.modelFeature, winding );
 				break;
 			}
+			default: break;
 		}
 	}
 

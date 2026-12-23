@@ -1245,12 +1245,13 @@ reserves memory for global variables and returns the starting pointer
 ==============
 */
 byte *idProgram::ReserveMem( int size ) {
-	byte *res = &variables[numVariables];
-	numVariables += size;
-	if ( numVariables > sizeof( variables ) ) {
+	if ( size > MAX_GLOBALS - numVariables ) {
 		throw idCompileError( va(
 			"Exceeded global memory size (%zd bytes)", sizeof( variables ) ) );
 	}
+
+	byte *res = &variables[numVariables];
+	numVariables += size;
 
 	memset( res, 0, size );
 
@@ -1811,7 +1812,6 @@ called after all files are compiled to report memory usage.
 void idProgram::CompileStats() {
 	int memused;
 	int memallocated;
-	int numdefs;
 	int stringspace;
 	int funcMem;
 	int i;
@@ -1826,7 +1826,6 @@ void idProgram::CompileStats() {
 	}
 	stringspace += fileList.Size();
 
-	numdefs = varDefs.Num();
 	memused = varDefs.Num() * sizeof( idVarDef );
 	memused += types.Num() * sizeof( idTypeDef );
 	memused += stringspace;

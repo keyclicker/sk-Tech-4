@@ -1040,10 +1040,10 @@ idPhysics_StaticMulti::ReadFromSnapshot
 ================
 */
 void idPhysics_StaticMulti::ReadFromSnapshot( const idBitMsgDelta &msg ) {
-	int     i, num;
+	int     i;
 	idCQuat quat, localQuat;
 
-	num = msg.ReadByte();
+	[[maybe_unused]] const int num = msg.ReadByte();
 	assert( num == current.Num() );
 
 	for ( i = 0; i < current.Num(); i++ ) {

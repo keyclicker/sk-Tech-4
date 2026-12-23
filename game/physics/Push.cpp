@@ -200,9 +200,6 @@ void idPush::ClipEntityTranslation( trace_t &trace, const idEntity *ent,
 idPush::TryRotatePushEntity
 ============
 */
-#ifdef _DEBUG
-#endif
-
 int idPush::TryRotatePushEntity( trace_t &results, idEntity *check,
 	idClipModel *clipModel, const int flags, const idMat3 &newAxis,
 	const idRotation &rotation ) {
@@ -289,11 +286,6 @@ int idPush::TryRotatePushEntity( trace_t &results, idEntity *check,
 	SaveEntityPosition( check );
 
 	newRotation.Set( rotation.GetOrigin(), rotation.GetVec(), checkAngle );
-	// NOTE:	this code prevents msvc 6.0 & 7.0 from screwing up the above
-	// code in
-	//			release builds moving less floats than it should
-	static float shit = checkAngle;
-
 	newRotation.RotatePoint( rotationPoint );
 
 	// rotate the entity
@@ -334,9 +326,6 @@ int idPush::TryRotatePushEntity( trace_t &results, idEntity *check,
 idPush::TryTranslatePushEntity
 ============
 */
-#ifdef _DEBUG
-#endif
-
 int idPush::TryTranslatePushEntity( trace_t &results, idEntity *check,
 	idClipModel *clipModel, const int flags, const idVec3 &newOrigin,
 	const idVec3 &move ) {

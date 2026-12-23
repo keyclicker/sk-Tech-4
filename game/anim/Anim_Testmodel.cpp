@@ -620,16 +620,13 @@ idTestModel::TestAnim
 ================
 */
 void idTestModel::TestAnim( const idCmdArgs &args ) {
-	idStr         name;
-	int           animNum;
-	const idAnim *newanim;
+	idStr name;
+	int   animNum;
 
 	if ( args.Argc() < 2 ) {
 		gameLocal.Printf( "usage: testanim <animname>\n" );
 		return;
 	}
-
-	newanim = nullptr;
 
 	name = args.Argv( 1 );
 	animNum = animator.GetAnim( name );

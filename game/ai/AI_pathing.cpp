@@ -840,7 +840,12 @@ int OptimizePath( const pathNode_t *root, const pathNode_t *leafNode,
 	optimizedPath[0] = root->pos;
 	numPathPoints = 1;
 
-	for ( nextNode = curNode = root; curNode != leafNode; curNode = nextNode ) {
+	// callers go to the second point, also if the path ends where it starts
+	optimizedPath[1] = root->pos;
+
+	for ( nextNode = curNode = root;
+		curNode != leafNode && numPathPoints < MAX_OBSTACLE_PATH;
+		curNode = nextNode ) {
 		for ( nextNode = leafNode; nextNode->parent != curNode;
 			nextNode = nextNode->parent ) {
 			// can only take shortcuts when going from one object to another
@@ -1455,24 +1460,6 @@ static int Ballistics( const idVec3 &start, const idVec3 &end, float speed,
 	}
 
 	return n;
-}
-
-/*
-=====================
-HeightForTrajectory
-
-Returns the maximum hieght of a given trajectory
-=====================
-*/
-static float HeightForTrajectory(
-	const idVec3 &start, float zVel, float gravity ) {
-	float maxHeight, t;
-
-	t = zVel / gravity;
-	// maximum height of projectile
-	maxHeight = start.z - 0.5f * gravity * ( t * t );
-
-	return maxHeight;
 }
 
 /*
