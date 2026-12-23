@@ -2359,8 +2359,11 @@ void idPlayer::Restore( idRestoreGame *savefile ) {
 	inventory.Restore( savefile );
 	weapon.Restore( savefile );
 
-	for ( i = 0; i < inventory.emails.Num(); i++ ) {
-		GetPDA()->AddEmail( inventory.emails[i] );
+	const idDeclPDA *pda = GetPDA();
+	if ( pda ) {
+		for ( i = 0; i < inventory.emails.Num(); i++ ) {
+			pda->AddEmail( inventory.emails[i] );
+		}
 	}
 
 	savefile->ReadUserInterface( hud );
@@ -4321,7 +4324,11 @@ idPlayer::GiveSecurity
 ===============
 */
 void idPlayer::GiveSecurity( const char *security ) {
-	GetPDA()->SetSecurity( security );
+	const idDeclPDA *pda = GetPDA();
+	if ( pda ) {
+		pda->SetSecurity( security );
+	}
+
 	if ( hud ) {
 		hud->SetStateString( "pda_security", "1" );
 		hud->HandleNamedEvent( "securityPickup" );
@@ -4339,7 +4346,10 @@ void idPlayer::GiveEmail( const char *emailName ) {
 	}
 
 	inventory.emails.AddUnique( emailName );
-	GetPDA()->AddEmail( emailName );
+	const idDeclPDA *pda = GetPDA();
+	if ( pda ) {
+		pda->AddEmail( emailName );
+	}
 
 	if ( hud ) {
 		hud->HandleNamedEvent( "emailPickup" );
@@ -6296,11 +6306,15 @@ void idPlayer::SetCurrentHeartRate() {
 		if ( pct != zeroVol ) {
 			StartSound( "snd_heartbeat", SND_CHANNEL_HEART, SSF_PRIVATE_SOUND,
 				false, nullptr );
-			// modify just this channel to a custom volume
-			soundShaderParms_t parms;
-			memset( &parms, 0, sizeof( parms ) );
-			parms.volume = pct;
-			refSound.referenceSound->ModifySound( SND_CHANNEL_HEART, &parms );
+			// modify just this channel to a custom volume, there is none
+			// if the player never made a sound
+			if ( refSound.referenceSound ) {
+				soundShaderParms_t parms;
+				memset( &parms, 0, sizeof( parms ) );
+				parms.volume = pct;
+				refSound.referenceSound->ModifySound(
+					SND_CHANNEL_HEART, &parms );
+			}
 		}
 
 		lastHeartBeat = gameLocal.time;
