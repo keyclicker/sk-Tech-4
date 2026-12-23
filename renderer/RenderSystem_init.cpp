@@ -1918,8 +1918,6 @@ void idRenderSystemLocal::Init() {
 
 	globalImages->Init();
 
-	idCinematic::InitCinematic();
-
 	R_InitMaterials();
 
 	renderModelManager->Init();
@@ -1956,8 +1954,6 @@ void idRenderSystemLocal::Shutdown() {
 	}
 
 	renderModelManager->Shutdown();
-
-	idCinematic::ShutdownCinematic();
 
 	globalImages->Shutdown();
 
