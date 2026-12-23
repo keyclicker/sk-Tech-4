@@ -211,6 +211,9 @@ void idAsyncClient::ConnectToServer( const netadr_t adr ) {
 	active = true;
 
 	guiNetMenu = uiManager->FindGui( "guis/netmenu.gui", true, false, true );
+	if ( !guiNetMenu ) {
+		common->Error( "Can't connect: the game data has no multiplayer menus" );
+	}
 	guiNetMenu->SetStateString( "status", va( common->GetLanguageDict()->GetString( "#str_06749" ), Sys_NetAdrToString( adr ) ) );
 	session->SetGUI( guiNetMenu, HandleGuiCommand );
 }

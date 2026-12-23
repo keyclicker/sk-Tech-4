@@ -563,7 +563,9 @@ static	void AddInteriorEdges( optIsland_t *island ) {
 
 
 	// sort by length, shortest first
-	qsort( lengths, numLengths, sizeof( lengths[0] ), LengthSort );
+	if ( numLengths ) {
+		qsort( lengths, numLengths, sizeof( lengths[0] ), LengthSort );
+	}
 
 	// try to create them in that order
 	c_addedEdges = 0;

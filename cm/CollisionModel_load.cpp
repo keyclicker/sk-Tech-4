@@ -2934,7 +2934,7 @@ void idCollisionModelManagerLocal::OptimizeArrays( cm_model_t *model ) {
 
 	// realloc vertices
 	oldVertices = model->vertices;
-	if ( oldVertices ) {
+	if ( oldVertices && model->numVertices ) {
 		model->vertices = (cm_vertex_t *) Mem_ClearedAlloc( model->numVertices * sizeof(cm_vertex_t) );
 		memcpy( model->vertices, oldVertices, model->numVertices * sizeof(cm_vertex_t) );
 		Mem_Free( oldVertices );
@@ -2942,7 +2942,7 @@ void idCollisionModelManagerLocal::OptimizeArrays( cm_model_t *model ) {
 
 	// realloc edges
 	oldEdges = model->edges;
-	if ( oldEdges ) {
+	if ( oldEdges && model->numEdges ) {
 		model->edges = (cm_edge_t *) Mem_ClearedAlloc( model->numEdges * sizeof(cm_edge_t) );
 		memcpy( model->edges, oldEdges, model->numEdges * sizeof(cm_edge_t) );
 		Mem_Free( oldEdges );
