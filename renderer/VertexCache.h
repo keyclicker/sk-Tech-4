@@ -33,16 +33,12 @@ const int NUM_VERTEX_FRAMES = 2;
 typedef enum {
 	TAG_FREE,
 	TAG_USED,
-	TAG_FIXED,		// for the temp buffers
 	TAG_TEMP		// in frame temp area, not static area
 } vertBlockTag_t;
 
 typedef struct vertCache_s {
-	GLuint			vbo;
-	void			*virtMem;			// only one of vbo / virtMem will be set
-	bool			indexBuffer;		// holds indexes instead of vertexes
-
-	intptr_t		offset;
+	idBackendBuffer *	buffer;			// of its own, or shared by the frame temps
+	int				offset;				// in the buffer
 	int				size;				// may be larger than the amount asked for, due
 										// to round up and minimum fragment sizes
 	int				tag;				// a tag of 0 is a free block
@@ -57,11 +53,7 @@ public:
 	void			Init();
 	void			Shutdown();
 
-	// just for gfxinfo printing
-	bool			IsFast();
-
-	// called when vertex programs are enabled or disabled, because
-	// the cached data is no longer valid
+	// Free everything that can be allocated again
 	void			PurgeAll();
 
 	// Tries to allocate space for the given data in fast vertex
@@ -71,19 +63,14 @@ public:
 	// These allocations can be purged, which will zero the pointer.
 	void			Alloc( void *data, int bytes, vertCache_t **buffer, bool indexBuffer = false );
 
-	// This will be a real pointer with virtual memory,
-	// but it will be an int offset cast to a pointer of ARB_vertex_buffer_object
-	void *			Position( vertCache_t *buffer );
-
-	// if r_useIndexBuffers is enabled, but you need to draw something without
-	// an indexCache, this must be called to reset GL_ELEMENT_ARRAY_BUFFER_ARB
-	void			UnbindIndex();
+	// Where the block starts in its buffer. Binds nothing, that is up to
+	// the backend.
+	int				Position( const vertCache_t *block );
 
 	// automatically freed at the end of the next frame
 	// used for specular texture coordinates and gui drawing, which
 	// will change every frame.
 	// will return NULL if the vertex cache is completely full
-	// As with Position(), this may not actually be a pointer you can access.
 	vertCache_t	*	AllocFrameTemp( void *data, int bytes );
 
 	// notes that a buffer is used this frame, so it can't be purged
@@ -104,7 +91,6 @@ public:
 	void			List();
 
 private:
-	void			InitMemoryBlocks( int size );
 	void			ActuallyFree( vertCache_t *block );
 
 	static idCVar	r_showVertexCache;
@@ -121,11 +107,7 @@ private:
 	int				currentFrame;			// for purgable block tracking
 	int				listNum;				// currentFrame % NUM_VERTEX_FRAMES, determines which tempBuffers to use
 
-	bool			virtualMemory;			// not fast stuff
-
-	bool			allocatingTempBuffer;	// force GL_STREAM_DRAW_ARB
-
-	vertCache_t		*tempBuffers[NUM_VERTEX_FRAMES];		// allocated at startup
+	idBackendBuffer *	tempBuffers[NUM_VERTEX_FRAMES];	// allocated at startup
 	bool			tempOverflow;			// had to alloc a temp in static memory
 
 	idBlockAlloc<vertCache_t,1024>	headerAllocator;

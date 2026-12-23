@@ -56,6 +56,12 @@ struct glCaps_t {
 
 extern glCaps_t		glCaps;
 
+class idBackendBufferGL : public idBackendBuffer {
+public:
+	GLuint			vbo;
+	GLenum			target;
+};
+
 class idRenderBackendGL : public idRenderBackend {
 public:
 	bool			Init( const glimpParms_t &parms ) override;
@@ -66,6 +72,20 @@ public:
 	void			Finish() override;
 
 	void			PrintInfo() const override;
+
+	idBackendBuffer *	AllocBuffer( const void *data, int bytes,
+						bool indexBuffer ) override;
+	void			UpdateBuffer( idBackendBuffer *buffer, int offset,
+						const void *data, int bytes ) override;
+	void			FreeBuffer( idBackendBuffer *buffer ) override;
+
+private:
+	// names to use again, OpenGL waits for the frames that use them
+	idList<idBackendBufferGL *>	freeBuffers;
 };
+
+// Binds the buffer of the block. Returns the offset of the block in it, as
+// the pointer that gl*Pointer and glDrawElements want.
+void *				GL_BindVertexCache( const vertCache_t *block );
 
 #endif /* !__GL_LOCAL_H__ */
