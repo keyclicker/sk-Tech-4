@@ -117,21 +117,13 @@ const int MAX_EXPRESSION_REGISTERS = 4096;
 #include "../tools/compilers/aas/AASFileManager.h"
 
 // game
-#if defined(_D3XP)
-#include "../d3xp/Game.h"
-#else
 #include "../game/Game.h"
-#endif
 
 //-----------------------------------------------------
 
 #ifdef GAME_DLL
 
-#if defined(_D3XP)
-#include "../d3xp/Game_local.h"
-#else
 #include "../game/Game_local.h"
-#endif
 
 #else
 

@@ -356,6 +356,13 @@ void idLight::Spawn( void ) {
 		Off();
 	}
 
+#ifdef _D3XP
+    // Midnight CTF
+    if ( gameLocal.mpGame.IsGametypeFlagBased() && gameLocal.serverInfo.GetBool("si_midnight") && !spawnArgs.GetBool("midnight_override") ) {
+        Off();
+    }
+#endif
+    
 	health = spawnArgs.GetInt( "health", "0" );
 	spawnArgs.GetString( "broken", "", brokenModel );
 	spawnArgs.GetBool( "break", "0", breakOnTrigger );

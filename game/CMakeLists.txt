@@ -1,6 +1,7 @@
-# Doom 3 game code
+# Doom 3 game code, compiled twice: into base, and with _D3XP into d3xp, the
+# Resurrection of Evil expansion
 
-sktech4_add_game( base
+set( game_sources
 	Actor.cpp
 	AF.cpp
 	AFEntity.cpp
@@ -71,3 +72,13 @@ sktech4_add_game( base
 	script/Script_Program.cpp
 	script/Script_Thread.cpp
 )
+
+sktech4_add_game( base ${game_sources} )
+
+sktech4_add_game( d3xp ${game_sources}
+	Grabber.cpp
+	physics/Force_Grab.cpp
+)
+if( TARGET d3xp )
+	target_compile_definitions( d3xp PRIVATE _D3XP )
+endif()
