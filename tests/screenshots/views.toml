@@ -2,11 +2,14 @@
 #
 # A session is one process: it loads the map, runs `setup`, then takes a
 # picture of each view in order. Views of a session share its clock, so
-# add new ones at the end. A view has any of
+# add new ones at the end. `files` is a folder here that the game sees as
+# its own. A view has any of
 #
 #	at	where the player stands: x y z yaw pitch
 #	do	console commands, before the picture
 #	wait	tics between the two, 60 a second
+#	percent	of its pixels that two backends may draw differently, more
+#			than --max-percent. Comparing with 0 ignores this
 
 [settings]
 com_machineSpec = 3
@@ -104,6 +107,9 @@ views = [
 	{ name = "airlock", at = "-176 -3040 -112 20" },
 	{ name = "comms", at = "-608 -3344 640 20" },
 	{ name = "comms-hall", at = "-608 -3344 640 200" },
+
+	# only WebGPU has the command, and has to draw the same after it
+	{ name = "lost-device", do = [ "loseDevice" ] },
 ]
 
 # time runs: weapon, HUD, screen effects, video, a projected light
@@ -125,25 +131,39 @@ views = [
 	], wait = 200 },
 ]
 
-# the debug drawing of the renderer
+# The debug drawing of the renderer. Between backends some views show what
+# no API promises: which of two surfaces in one plane is in front, or the
+# last bits of the depth. Without depth bounds test both draw all shadows
 
 [session.debug]
 map = "game/demo_mc_underground"
 setup = [
 	"wait 120", "god", "notarget", "noclip", "g_stopTime 1",
-	"setviewpos -608 -3344 640 20", "wait 30",
+	"setviewpos -608 -3344 640 20", "r_useDepthBoundsTest 0", "wait 30",
 ]
 views = [
 	{ name = "tris", do = [ "r_showTris 2" ] },
 	{ name = "shadows", do = [ "r_showTris 0", "r_showShadows 1" ] },
-	{ name = "shadow-fill", do = [ "r_showShadows 2" ] },
+	{ name = "shadow-fill", do = [ "r_showShadows 2" ], percent = 2 },
 	{ name = "light-count", do = [ "r_showShadows 0", "r_showLightCount 1" ] },
 	{ name = "lights", do = [ "r_showLightCount 0", "r_showLights 3" ] },
-	{ name = "depth", do = [ "r_showLights 0", "r_showDepth 1" ] },
-	{ name = "intensity", do = [ "r_showDepth 0", "r_showIntensity 1" ] },
+	{ name = "depth", do = [ "r_showLights 0", "r_showDepth 1" ], percent = 10 },
+	{ name = "intensity", do = [
+		"r_showDepth 0", "r_showIntensity 1",
+	], percent = 2 },
 	{ name = "tangents", do = [
 		"r_showIntensity 0", "r_showTangentSpace 1",
-	] },
+	], percent = 8 },
 	{ name = "normals", do = [ "r_showTangentSpace 0", "r_showNormals 4" ] },
 	{ name = "no-shadows", do = [ "r_showNormals 0", "r_shadows 0" ] },
+]
+
+# Textures and programs with mistakes in them. The picture needs none of
+# them, a backend leaves out what it can't draw
+
+[session.bad-data]
+files = "bad-data"
+setup = [ "image_usePrecompressedTextures 1", "disconnect" ]
+views = [
+	{ name = "gui", do = [ "testGUI guis/baddata.gui" ], wait = 60 },
 ]

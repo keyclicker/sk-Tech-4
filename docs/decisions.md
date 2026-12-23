@@ -145,3 +145,11 @@ mouse, and turns a lost mouse into Escape, as the browser swallows that
 key. It hands packs from OPFS over in memory.
 Passed over: input and sound of our own, a second time; an engine in a
 Worker, as input, sound and SDL would need a proxy.
+
+## 22. WebGPU has to match OpenGL, not improve on it
+
+The two backends draw the same picture, 99.8% of the pixels within one
+level, so OpenGL can judge every change to WebGPU. Where id's OpenGL code
+has quirks, WebGPU copies them: the order of the rows, or which pixel an
+edge of a GUI belongs to. OpenGL stays the default natively.
+Passed over: a renderer of its own design, which nothing could check.

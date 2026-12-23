@@ -12,6 +12,7 @@ Needs Python 3.11, numpy and Pillow.
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -61,8 +62,12 @@ def draw(name, session, settings, args):
     with tempfile.TemporaryDirectory(prefix="screenshots-") as save:
         # base/ or demo/, the engine picks by the data it finds
         for game in "base", "demo":
-            (Path(save) / game).mkdir()
-            (Path(save) / game / "views.cfg").write_text(script(session))
+            folder = Path(save) / game
+            if files := session.get("files"):
+                shutil.copytree(VIEWS.parent / files, folder)
+            else:
+                folder.mkdir()
+            (folder / "views.cfg").write_text(script(session))
 
         settings = settings | {"fs_basepath": args.data, "fs_savepath": save}
         command = [args.binary]
@@ -90,6 +95,12 @@ def draw(name, session, settings, args):
             target.write_bytes(picture.read_bytes())
 
     problems = [] if code == 0 else [f"{name}: exit code {code}, see {log}"]
+
+    # release builds go on after an error of the API, a test must not
+    errors = b"WebGPU, 1 of", b"WebGPU can't use an object"
+    if any(error in log.read_bytes() for error in errors):
+        problems.append(f"{name}: WebGPU errors, see {log}")
+
     for view in session["views"]:
         if not (args.out / f"{name}-{view['name']}.png").exists():
             problems.append(f"{name}-{view['name']}: no picture, see {log}")
@@ -130,7 +141,8 @@ def run(args):
     if args.against:
         names = [f"{name}-{view['name']}.png"
             for name, session in sessions.items() for view in session["views"]]
-        return compare(args.against, args.out, names, args) and not problems
+        same = compare(args.against, args.out, names, args)
+        return same and not problems
 
     return not problems
 
@@ -142,9 +154,19 @@ def load(path):
     return np.asarray(Image.open(path).convert("RGB")).astype(np.int16)
 
 
+def allowances():
+    """How many percent of a picture two backends may draw differently."""
+    sessions = tomllib.loads(VIEWS.read_text())["session"]
+
+    return {f"{name}-{view['name']}.png": view["percent"]
+        for name, session in sessions.items()
+        for view in session["views"] if "percent" in view}
+
+
 def compare(a, b, names, args):
     """Compare the named pictures of two runs, return if they match."""
     out = args.diff or b / "diff"
+    allowed = allowances() if args.max_percent else {}
     failed = 0
 
     for name in names:
@@ -167,7 +189,7 @@ def compare(a, b, names, args):
         if not delta.any():
             continue
 
-        good = percent <= args.max_percent
+        good = percent <= max(args.max_percent, allowed.get(name, 0))
         failed += not good
         print(f"{'ok  ' if good else 'FAIL'} {name}: max delta {delta.max()}, "
             f"{percent:.3f}% of pixels over {args.max_delta}, "
