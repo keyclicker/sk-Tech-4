@@ -2,7 +2,6 @@
 
 #include "../Test.h"
 
-#include <cstddef>
 #include <iterator>
 
 /*
@@ -111,6 +110,110 @@ TEST( containers, ListSizes ) {
 	CHECK( list.Ptr() == nullptr );
 }
 
+// new memory has zeros in it, it used to have what was there before
+TEST( containers, ListIsInitialized ) {
+	idList<int> list;
+
+	list.AssureSize( 100 );
+	for ( const int value : list ) {
+		CHECK_EQ( value, 0 );
+	}
+	CHECK_EQ( list.Alloc(), 0 );
+
+	idList<int *> pointers;
+	pointers.SetNum( 40 );
+	CHECK_EQ( pointers.FindNull(), 0 );
+}
+
+// an element of the list itself is a value like any other
+TEST( containers, ListOwnElements ) {
+	const idStr name( "a string that does not fit into the idStr itself" );
+	idStrList   list( 1 );
+
+	list.Append( name );
+	for ( int i = 0; i < 5; i++ ) {
+		list.Append( list[0] );
+	}
+	list.Insert( list[5], 0 );
+	list.AssureSize( 20, list[0] );
+
+	for ( const idStr &string : list ) {
+		CHECK_EQ( string, name );
+	}
+
+	// the elements move, and take the inserted one along
+	idList<int> numbers;
+	for ( const int value : { 1, 2, 3 } ) {
+		numbers.Append( value );
+	}
+	numbers.Insert( numbers[2], 0 );
+	CHECK_EQ( numbers[0], 3 );
+
+	const idList<int> &self = numbers;
+	numbers = self;
+	CHECK_EQ( numbers.Num(), 4 );
+	CHECK_EQ( numbers.Append( self ), 8 );
+	CHECK_EQ( numbers[7], 3 );
+}
+
+// commands that wait for the next frame are in a list like this
+TEST( containers, ListOfCommands ) {
+	idList<idCmdArgs> commands;
+
+	for ( const char *text : { "exec a.cfg", "map test", "vid_restart" } ) {
+		commands.Append( idCmdArgs( text, false ) );
+	}
+	commands.RemoveIndex( 0 );
+	CHECK_EQ( commands[0].Argv( 0 ), "map" );
+	CHECK_EQ( commands[0].Argv( 1 ), "test" );
+	CHECK_EQ( commands[1].Argv( 0 ), "vid_restart" );
+}
+
+TEST( containers, ListMove ) {
+	idList<int> list( 4 );
+	list.Append( 7 );
+
+	const int  *memory = list.Ptr();
+	idList<int> moved( std::move( list ) );
+	CHECK( moved.Ptr() == memory );
+	CHECK_EQ( moved.GetGranularity(), 4 );
+
+	idList<int> assigned;
+	assigned.Append( 1 );
+	assigned = std::move( moved );
+	CHECK( assigned.Ptr() == memory );
+	CHECK_EQ( assigned.Num(), 1 );
+}
+
+// equal elements keep their order, whatever the C library
+TEST( containers, ListSortIsStable ) {
+	idList<idVec2> list;
+
+	for ( int i = 0; i < 1000; i++ ) {
+		list.Append( idVec2(
+			static_cast<float>( ( i * 37 ) % 10 ), static_cast<float>( i ) ) );
+	}
+	list.Sort( []( const idVec2 *a, const idVec2 *b ) {
+		return static_cast<int>( a->x - b->x );
+	} );
+
+	for ( int i = 1; i < list.Num(); i++ ) {
+		CHECK( list[i - 1].x < list[i].x
+			|| ( list[i - 1].x == list[i].x && list[i - 1].y < list[i].y ) );
+	}
+}
+
+// structs with a list in them are cleared with memset
+TEST( containers, ListOfZeros ) {
+	alignas( idList<int> ) byte memory[sizeof( idList<int> )] = {};
+	idList<int> *list = reinterpret_cast<idList<int> *>( memory );
+
+	CHECK_EQ( list->Append( 5 ), 0 );
+	CHECK_EQ( list->GetGranularity(), 16 );
+	CHECK_EQ( list->NumAllocated(), 16 );
+	list->Clear();
+}
+
 TEST( containers, ListSubSection ) {
 	idList<int> list;
 
@@ -175,6 +278,26 @@ TEST( containers, StaticList ) {
 
 	list.Clear();
 	CHECK_EQ( list.Num(), 0 );
+}
+
+TEST( containers, StaticListOfPointers ) {
+	idStaticList<int *, 8> list;
+
+	// what is behind the last element was never set
+	memset( list.Ptr(), 0xCD, 8 * sizeof( int * ) );
+	list.Append( new int( 1 ) );
+	list.Append( new int( 2 ) );
+
+	int sum = 0;
+	for ( const int *value : list ) {
+		sum += *value;
+	}
+	CHECK_EQ( sum, 3 );
+	CHECK_EQ( list.Size(), sizeof( list ) );
+
+	list.DeleteContents( false );
+	CHECK_EQ( list.Num(), 2 );
+	CHECK_EQ( list.FindNull(), 0 );
 }
 
 TEST( containers, StrList ) {
@@ -323,6 +446,34 @@ TEST( containers, HashIndexChains ) {
 	CHECK_EQ( hash.GetSpread(), 100 );
 }
 
+TEST( containers, HashIndexCopies ) {
+	idHashIndex hash( 8, 4 );
+	hash.Add( 3, 0 );
+	hash.Add( 3, 1 );
+
+	// each has its own memory
+	idHashIndex copy( hash );
+	hash.Remove( 3, 1 );
+	CHECK_EQ( HashChain( copy, 3 ), "1 0 " );
+
+	idHashIndex moved( std::move( copy ) );
+	CHECK_EQ( HashChain( moved, 3 ), "1 0 " );
+	hash = std::move( moved );
+	CHECK_EQ( HashChain( hash, 3 ), "1 0 " );
+
+	const idHashIndex &self = hash;
+	hash = self;
+	CHECK_EQ( HashChain( hash, 3 ), "1 0 " );
+
+	const idHashIndex empty( 8, 4 );
+	hash = empty;
+	CHECK_EQ( HashChain( hash, 3 ), "" );
+
+	// a new size counts for the keys at once, not after the first index
+	hash.Clear( 4096, 16 );
+	CHECK_EQ( hash.GenerateKey( 1000, 3000 ), 4000 );
+}
+
 TEST( containers, HashIndexKeys ) {
 	const idHashIndex hash( 1024, 16 );
 
@@ -366,6 +517,10 @@ TEST( containers, HashTable ) {
 	CHECK( !table.Remove( "a" ) );
 	CHECK_EQ( table.Num(), 25 );
 	CHECK_EQ( copy.Num(), 26 );
+
+	table = copy;
+	CHECK_EQ( table.Num(), 26 );
+	CHECK( table.Get( "a", &found ) && *found == 0 );
 
 	table.Clear();
 	CHECK_EQ( table.Num(), 0 );
@@ -419,6 +574,12 @@ TEST( containers, LinkList ) {
 
 	nodes[3].link.Remove();
 	CHECK_EQ( LinkOrder( list ), "0 1 2 " );
+
+	idStr order;
+	for ( const testNode_t *node : list ) {
+		order += va( "%d ", node->number );
+	}
+	CHECK_EQ( order, LinkOrder( list ) );
 	CHECK( !nodes[3].link.InList() );
 
 	list.Clear();
@@ -469,13 +630,11 @@ TEST( containers, Hierarchy ) {
 	CHECK_EQ( order, "0 3 5 4 2 " );
 }
 
-TEST( containers, QueueAndStack ) {
-	idQueueTemplate<testNode_t, offsetof( testNode_t, next )> queue;
-	idStackTemplate<testNode_t, offsetof( testNode_t, next )> stack;
-	testNode_t                                                n[3];
+TEST( containers, Queue ) {
+	idQueue( testNode_t, next ) queue;
+	testNode_t n[3];
 
 	CHECK( queue.Get() == nullptr );
-	CHECK( stack.Get() == nullptr );
 
 	for ( testNode_t &node : n ) {
 		queue.Add( &node );
@@ -485,14 +644,6 @@ TEST( containers, QueueAndStack ) {
 		CHECK( node.next == nullptr );
 	}
 	CHECK( queue.Get() == nullptr );
-
-	for ( testNode_t &node : n ) {
-		stack.Add( &node );
-	}
-	CHECK( stack.Get() == &n[2] );
-	CHECK( stack.Get() == &n[1] );
-	CHECK( stack.Get() == &n[0] );
-	CHECK( stack.Get() == nullptr );
 }
 
 TEST( containers, BTree ) {
@@ -580,6 +731,15 @@ TEST( containers, VectorSet ) {
 	CHECK_EQ( subset.FindVector( points, 0, 0.1f ), 0 );
 	CHECK_EQ( subset.FindVector( points, 1, 0.1f ), 1 );
 	CHECK_EQ( subset.FindVector( points, 2, 0.1f ), 0 );
+	subset.Clear();
+	CHECK_EQ( subset.FindVector( points, 2, 0.1f ), 2 );
+	CHECK_EQ( subset.Size(), sizeof( subset ) + subset.Allocated() );
+
+	// without bounds yet
+	idVectorSet<idVec3, 3> late;
+	late.Init(
+		idVec3( -4.0f, -4.0f, -4.0f ), idVec3( 4.0f, 4.0f, 4.0f ), 8, 8 );
+	CHECK_EQ( late.FindVector( points[0], 0.1f ), 0 );
 }
 
 // planes come in pairs, the axial one that points up first

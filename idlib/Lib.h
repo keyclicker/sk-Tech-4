@@ -230,7 +230,6 @@ ID_INLINE T Min( T x, T y ) {
 #include "containers/LinkList.h"
 #include "containers/Hierarchy.h"
 #include "containers/Queue.h"
-#include "containers/Stack.h"
 #include "containers/StrList.h"
 #include "containers/StrPool.h"
 #include "containers/VectorSet.h"

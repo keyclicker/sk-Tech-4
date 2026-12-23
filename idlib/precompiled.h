@@ -57,8 +57,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include <math.h>
 
 // before the macros of idlib/Str.h
+#include <algorithm>
 #include <functional>
 #include <memory>
+#include <utility>
 
 //-----------------------------------------------------
 

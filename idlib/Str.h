@@ -122,6 +122,7 @@ class idStr {
 public:
 	idStr();
 	idStr( const idStr &text );
+	idStr( idStr &&text ) noexcept;
 	idStr( const idStr &text, int start, int end );
 	idStr( const char *text );
 	idStr( const char *text, int start, int end );
@@ -141,6 +142,7 @@ public:
 	char &operator[]( int index );
 
 	void operator=( const idStr &text );
+	void operator=( idStr &&text ) noexcept;
 	void operator=( const char *text );
 
 	friend idStr operator+( const idStr &a, const idStr &b );
@@ -419,6 +421,12 @@ ID_INLINE idStr::idStr( const idStr &text ) {
 	len = l;
 }
 
+// leaves an empty string behind
+ID_INLINE idStr::idStr( idStr &&text ) noexcept {
+	Init();
+	*this = std::move( text );
+}
+
 ID_INLINE idStr::idStr( const idStr &text, int start, int end ) {
 	int i;
 	int l;
@@ -586,6 +594,23 @@ ID_INLINE void idStr::operator=( const idStr &text ) {
 	memcpy( data, text.data, l );
 	data[l] = '\0';
 	len = l;
+}
+
+// takes the memory of long strings, copies short ones
+ID_INLINE void idStr::operator=( idStr &&text ) noexcept {
+	if ( &text == this ) {
+		return;
+	}
+
+	if ( text.data == text.baseBuffer ) {
+		*this = text;
+	} else {
+		FreeData();
+		len = text.len;
+		data = text.data;
+		alloced = text.alloced;
+	}
+	text.Init();
 }
 
 ID_INLINE idStr operator+( const idStr &a, const idStr &b ) {
