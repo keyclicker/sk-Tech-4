@@ -632,6 +632,9 @@ static void getCubeVector(int i, int cubesize, int x, int y, float *vector) {
     vector[1] = -tc;
     vector[2] = -1.0;
     break;
+  default:
+	common->Error ("getCubeVector: invalid cube map face index");
+	return;
   }
 
   mag = idMath::InvSqrt(vector[0]*vector[0] + vector[1]*vector[1] + vector[2]*vector[2]);
@@ -646,7 +649,7 @@ static void getCubeVector(int i, int cubesize, int x, int y, float *vector) {
  * access the cube map.
  */
 static void makeNormalizeVectorCubeMap( idImage *image ) {
-	float vector[3];
+	float vector[3] = { };
 	int i, x, y;
 	byte	*pixels[6];
 	int		size;
@@ -911,7 +914,7 @@ void R_QuadraticImage( idImage *image ) {
 
 
 typedef struct {
-	char *name;
+	const char *name;
 	int	minimize, maximize;
 } filterName_t;
 
@@ -929,7 +932,7 @@ void idImageManager::ChangeTextureFilter( void ) {
 	int		i;
 	idImage	*glt;
 	const char	*string;
-static filterName_t textureFilters[] = {
+static const filterName_t textureFilters[] = {
 	{"GL_LINEAR_MIPMAP_NEAREST", GL_LINEAR_MIPMAP_NEAREST, GL_LINEAR},
 	{"GL_LINEAR_MIPMAP_LINEAR", GL_LINEAR_MIPMAP_LINEAR, GL_LINEAR},
 	{"GL_NEAREST", GL_NEAREST, GL_NEAREST},
@@ -2211,7 +2214,7 @@ void idImageManager::PrintMemInfo( MemInfo_t *mi ) {
 		f->Printf( "%s %3i %s\n", idStr::FormatNumber( size ).c_str(), im->refCount, im->imgName.c_str() );
 	}
 
-	delete sortIndex;
+	delete[] sortIndex;
 	mi->imageAssetsTotal = total;
 
 	f->Printf( "\nTotal image bytes allocated: %s\n", idStr::FormatNumber( total ).c_str() );
