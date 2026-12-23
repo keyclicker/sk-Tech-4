@@ -49,6 +49,8 @@ public:
 		TokenizeString( text, keepAsStrings );
 	}
 
+	// argv points into the object, so a copy needs its own
+	idCmdArgs( const idCmdArgs &args ) { *this = args; }
 	void operator=( const idCmdArgs &args );
 
 	// The functions that execute commands get their parameters with these

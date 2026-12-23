@@ -37,9 +37,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 /*
 ==============================================================================
 
-idLinkList
+    idLinkList
 
-Circular linked list template
+    Circular linked list template. The nodes are members of the objects they
+    link, one more node on its own is the head:
+
+    idLinkList<idEntity> spawnedEntities;
+    for ( idEntity *ent : spawnedEntities )
 
 ==============================================================================
 */
@@ -49,6 +53,10 @@ class idLinkList {
 public:
 	idLinkList();
 	~idLinkList();
+
+	// the neighbours point to this node
+	idLinkList( const idLinkList & ) = delete;
+	idLinkList &operator=( const idLinkList & ) = delete;
 
 	bool IsListEmpty() const;
 	bool InList() const;
@@ -71,6 +79,27 @@ public:
 	idLinkList *ListHead() const;
 	idLinkList *NextNode() const;
 	idLinkList *PrevNode() const;
+
+	// Goes from node to node like a loop over Next(): it ends early if the
+	// current object leaves the list
+	class iterator {
+	public:
+		explicit iterator( idLinkList *node ) : node( node ) {}
+
+		type *operator*() const { return node->owner; }
+		iterator &operator++() {
+			node = node->NextNode();
+			return *this;
+		}
+		bool operator==( const iterator &other ) const = default;
+
+	private:
+		idLinkList *node;
+	};
+
+	// of the objects after this node, all of them if it is the head
+	iterator begin() const { return iterator( NextNode() ); }
+	iterator end() const { return iterator( nullptr ); }
 
 private:
 	idLinkList *head;

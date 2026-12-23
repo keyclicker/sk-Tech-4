@@ -50,6 +50,8 @@ public:
 	idStaticList( const idStaticList<type, size> &other );
 	~idStaticList();
 
+	idStaticList<type, size> &operator=( const idStaticList<type, size> & );
+
 	// marks the list as empty.  does not deallocate or intialize data.
 	void Clear();
 	int Num() const; // returns number of elements in list
@@ -71,8 +73,14 @@ public:
 	type *Ptr();             // returns a pointer to the list
 	const type *Ptr() const; // returns a pointer to the list
 
+	// for ( type &element : list )
+	type *begin() { return list; }
+	type *end() { return list + num; }
+	const type *begin() const { return list; }
+	const type *end() const { return list + num; }
+
 	// returns reference to a new data element at the end of the list.  returns
-	// NULL when full.
+	// null when full.
 	type *Alloc();
 	int Append( const type &obj );                       // append element
 	int Append( const idStaticList<type, size> &other ); // append list
@@ -85,7 +93,7 @@ public:
 	int FindIndex( const type &obj ) const;
 	type *Find( type const &obj ) const; // find pointer to the given element
 
-	// find the index for the first NULL pointer in the list
+	// find the index for the first null pointer in the list
 	int FindNull() const;
 
 	// returns the index for the pointer to an element in the list
@@ -99,7 +107,7 @@ public:
 
 private:
 	int  num;
-	type list[size];
+	type list[size]; // those past num are not initialized
 };
 
 /*
@@ -121,6 +129,24 @@ template<class type, int size>
 ID_INLINE idStaticList<type, size>::idStaticList(
 	const idStaticList<type, size> &other ) {
 	*this = other;
+}
+
+/*
+================
+idStaticList<type,size>::operator=
+
+Copies the elements in use
+================
+*/
+template<class type, int size>
+ID_INLINE idStaticList<type, size> &idStaticList<type, size>::operator=(
+	const idStaticList<type, size> &other ) {
+	if ( this != &other ) {
+		num = other.num;
+		std::copy( other.begin(), other.end(), list );
+	}
+
+	return *this;
 }
 
 /*
@@ -154,14 +180,13 @@ objects and will cause a compiler error if called with non-pointers.  Since the
 list was not responsible for allocating the object, it has no information on
 whether the object still exists or not, so care must be taken to ensure that the
 pointers are still valid when this function is called.  Function will set all
-pointers in the list to NULL.
+pointers in the list to null.
 ================
 */
 template<class type, int size>
 ID_INLINE void idStaticList<type, size>::DeleteContents( bool clear ) {
-	int i;
-
-	for ( i = 0; i < size; i++ ) {
+	// a destructor may look at the list
+	for ( int i = 0; i < num; i++ ) {
 		delete list[i];
 		list[i] = nullptr;
 	}
@@ -169,7 +194,7 @@ ID_INLINE void idStaticList<type, size>::DeleteContents( bool clear ) {
 	if ( clear ) {
 		Clear();
 	} else {
-		memset( list, 0, sizeof( list ) );
+		std::fill( list + num, list + size, nullptr );
 	}
 }
 
@@ -187,7 +212,7 @@ ID_INLINE int idStaticList<type, size>::Num() const {
 
 /*
 ================
-idStaticList<type,size>::Num
+idStaticList<type,size>::Max
 
 Returns the maximum number of elements in the list.
 ================
@@ -210,16 +235,18 @@ ID_INLINE size_t idStaticList<type, size>::Allocated() const {
 /*
 ================
 idStaticList<type>::Size
+
+The elements are part of the list
 ================
 */
 template<class type, int size>
 ID_INLINE size_t idStaticList<type, size>::Size() const {
-	return sizeof( idStaticList<type, size> ) + Allocated();
+	return sizeof( idStaticList<type, size> );
 }
 
 /*
 ================
-idStaticList<type,size>::Num
+idStaticList<type,size>::MemoryUsed
 ================
 */
 template<class type, int size>
@@ -277,12 +304,7 @@ ID_INLINE type &idStaticList<type, size>::operator[]( int index ) {
 ================
 idStaticList<type,size>::Ptr
 
-Returns a pointer to the begining of the array.  Useful for iterating through
-the list in loops.
-
-Note: may return NULL if the list is empty.
-
-FIXME: Create an iterator template for this kind of thing.
+Returns a pointer to the begining of the array.
 ================
 */
 template<class type, int size>
@@ -294,12 +316,7 @@ ID_INLINE type *idStaticList<type, size>::Ptr() {
 ================
 idStaticList<type,size>::Ptr
 
-Returns a pointer to the begining of the array.  Useful for iterating through
-the list in loops.
-
-Note: may return NULL if the list is empty.
-
-FIXME: Create an iterator template for this kind of thing.
+Returns a pointer to the begining of the array.
 ================
 */
 template<class type, int size>
@@ -349,8 +366,8 @@ ID_INLINE int idStaticList<type, size>::Append( type const &obj ) {
 ================
 idStaticList<type,size>::Insert
 
-Increases the size of the list by at leat one element if necessary
-and inserts the supplied data into it.
+Increases the size of the list by one element and inserts the supplied data
+into it.
 
 Returns the index of the new element, or -1 when list is full.
 ================
@@ -371,12 +388,15 @@ ID_INLINE int idStaticList<type, size>::Insert( type const &obj, int index ) {
 		index = num;
 	}
 
+	// obj may be an element of this list
+	type value( obj );
+
 	for ( i = num; i > index; --i ) {
-		list[i] = list[i - 1];
+		list[i] = std::move( list[i - 1] );
 	}
 
 	num++;
-	list[index] = obj;
+	list[index] = std::move( value );
 	return index;
 }
 
@@ -452,7 +472,7 @@ ID_INLINE int idStaticList<type, size>::FindIndex( type const &obj ) const {
 idStaticList<type,size>::Find
 
 Searches for the specified data in the list and returns it's address. Returns
-NULL if the data is not found.
+null if the data is not found.
 ================
 */
 template<class type, int size>
@@ -471,7 +491,7 @@ ID_INLINE type *idStaticList<type, size>::Find( type const &obj ) const {
 ================
 idStaticList<type,size>::FindNull
 
-Searches for a NULL pointer in the list.  Returns -1 if NULL is not found.
+Searches for a null pointer in the list.  Returns -1 if null is not found.
 
 NOTE: This function can only be called on lists containing pointers. Calling it
 on non-pointer lists will cause a compiler error.
@@ -479,16 +499,7 @@ on non-pointer lists will cause a compiler error.
 */
 template<class type, int size>
 ID_INLINE int idStaticList<type, size>::FindNull() const {
-	int i;
-
-	for ( i = 0; i < num; i++ ) {
-		if ( list[i] == nullptr ) {
-			return i;
-		}
-	}
-
-	// Not found
-	return -1;
+	return FindIndex( nullptr );
 }
 
 /*

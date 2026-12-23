@@ -50,6 +50,8 @@ class idHashIndex {
 public:
 	idHashIndex();
 	idHashIndex( const int initialHashSize, const int initialIndexSize );
+	idHashIndex( const idHashIndex &other );
+	idHashIndex( idHashIndex &&other ) noexcept;
 	~idHashIndex();
 
 	// returns total size of allocated memory
@@ -58,6 +60,9 @@ public:
 	size_t Size() const;
 
 	idHashIndex &operator=( const idHashIndex &other );
+	idHashIndex &operator=( idHashIndex &&other ) noexcept;
+	void Swap( idHashIndex &other ) noexcept;
+
 	// add an index to the hash, assumes the index has not yet been added to the
 	// hash
 	void Add( const int key, const int index );
@@ -100,13 +105,15 @@ public:
 
 private:
 	int  hashSize;
-	int *hash;
+	int *hash; // the first index of each key
 	int  indexSize;
-	int *indexChain;
+	int *indexChain; // the index after each index
 	int  granularity;
 	int  hashMask;
-	int  lookupMask;
+	int  lookupMask; // 0 while nothing is allocated, -1 otherwise
 
+	// what both arrays are until the first index is added: every lookup
+	// finds the end of a chain, without a check for null
 	static int INVALID_INDEX[1];
 
 	void Init( const int initialHashSize, const int initialIndexSize );
@@ -130,6 +137,28 @@ idHashIndex::idHashIndex
 ID_INLINE idHashIndex::idHashIndex(
 	const int initialHashSize, const int initialIndexSize ) {
 	Init( initialHashSize, initialIndexSize );
+}
+
+/*
+================
+idHashIndex::idHashIndex
+================
+*/
+ID_INLINE idHashIndex::idHashIndex( const idHashIndex &other )
+	: idHashIndex( other.hashSize, other.indexSize ) {
+	*this = other;
+}
+
+/*
+================
+idHashIndex::idHashIndex
+
+Leaves an index without entries behind
+================
+*/
+ID_INLINE idHashIndex::idHashIndex( idHashIndex &&other ) noexcept
+	: idHashIndex( other.hashSize, other.indexSize ) {
+	Swap( other );
 }
 
 /*
@@ -165,6 +194,10 @@ idHashIndex::operator=
 ================
 */
 ID_INLINE idHashIndex &idHashIndex::operator=( const idHashIndex &other ) {
+	if ( this == &other ) {
+		return *this;
+	}
+
 	granularity = other.granularity;
 	hashMask = other.hashMask;
 	lookupMask = other.lookupMask;
@@ -194,6 +227,33 @@ ID_INLINE idHashIndex &idHashIndex::operator=( const idHashIndex &other ) {
 	}
 
 	return *this;
+}
+
+/*
+================
+idHashIndex::operator=
+================
+*/
+ID_INLINE idHashIndex &idHashIndex::operator=( idHashIndex &&other ) noexcept {
+	idHashIndex moved( std::move( other ) );
+	Swap( moved );
+
+	return *this;
+}
+
+/*
+================
+idHashIndex::Swap
+================
+*/
+ID_INLINE void idHashIndex::Swap( idHashIndex &other ) noexcept {
+	idSwap( hashSize, other.hashSize );
+	idSwap( hash, other.hash );
+	idSwap( indexSize, other.indexSize );
+	idSwap( indexChain, other.indexChain );
+	idSwap( granularity, other.granularity );
+	idSwap( hashMask, other.hashMask );
+	idSwap( lookupMask, other.lookupMask );
 }
 
 /*
@@ -349,8 +409,11 @@ idHashIndex::Clear
 */
 ID_INLINE void idHashIndex::Clear(
 	const int newHashSize, const int newIndexSize ) {
+	assert( idMath::IsPowerOfTwo( newHashSize ) );
+
 	Free();
 	hashSize = newHashSize;
+	hashMask = hashSize - 1;
 	indexSize = newIndexSize;
 }
 

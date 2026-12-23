@@ -147,6 +147,11 @@ public:
 
 	int GetNumKeyVals() const;
 	const idKeyValue *GetKeyVal( int index ) const;
+
+	// for ( const idKeyValue &pair : dict )
+	const idKeyValue *begin() const { return args.begin(); }
+	const idKeyValue *end() const { return args.end(); }
+
 	// returns the key/value pair with the given key
 	// returns NULL if the key/value pair does not exist
 	const idKeyValue *FindKey( const char *key ) const;

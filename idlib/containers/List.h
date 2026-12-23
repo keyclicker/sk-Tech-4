@@ -38,7 +38,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 
     List template
-    Does not allocate memory until the first item is added.
+
+    An array that grows by a fixed step, its granularity. Does not allocate
+    memory until the first item is added. The elements are always
+    initialized, plain types with zeros.
+
+    All zeros is a valid empty list: structs with lists in them are cleared
+    with memset. Pointers to elements are valid until the list grows.
 
 ==============================================================================
 */
@@ -46,6 +52,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 /*
 ================
 idListSortCompare<type>
+
+The order of Sort if there is no other: ascending
 ================
 */
 template<class type>
@@ -70,9 +78,59 @@ idSwap<type>
 */
 template<class type>
 ID_INLINE void idSwap( type &a, type &b ) {
-	type c = a;
-	a = b;
-	b = c;
+	type c = std::move( a );
+	a = std::move( b );
+	b = std::move( c );
+}
+
+/*
+================
+idMergeSort<type>
+
+Sort elements in place. Elements that compare equal keep their order, unlike
+with qsort, which leaves them as the C library likes. temp has to have room
+for num elements.
+================
+*/
+template<class type, class compare_t>
+void idMergeSort( type *base, type *temp, int num, compare_t *compare ) {
+	if ( num <= 1 ) {
+		return;
+	}
+
+	const int half = num / 2;
+	idMergeSort( base, temp, half, compare );
+	idMergeSort( base + half, temp, num - half, compare );
+
+	type       *left = base;
+	type       *right = base + half;
+	type *const leftEnd = right;
+	type *const rightEnd = base + num;
+	type       *merged = temp;
+
+	while ( left < leftEnd && right < rightEnd ) {
+		type *&smaller = compare( left, right ) <= 0 ? left : right;
+		*merged++ = std::move( *smaller++ );
+	}
+
+	// what is left of the right half is in its place already
+	merged = std::move( left, leftEnd, merged );
+	std::move( temp, merged, base );
+}
+
+/*
+================
+idSort<type>
+
+The same order on every platform, also of elements that compare equal
+================
+*/
+template<class type, class compare_t>
+void idSort( type *base, int num, compare_t *compare ) {
+	if ( num > 1 ) {
+		const std::unique_ptr<type[]> temp( new type[num] );
+		idMergeSort( base, temp.get(), num, compare );
+	}
 }
 
 template<class type>
@@ -83,6 +141,7 @@ public:
 
 	idList( int newgranularity = 16 );
 	idList( const idList<type> &other );
+	idList( idList<type> &&other ) noexcept;
 	~idList();
 
 	void Clear();             // clear the list
@@ -101,6 +160,8 @@ public:
 	size_t MemoryUsed() const;
 
 	idList<type> &operator=( const idList<type> &other );
+	idList<type> &operator=( idList<type> &&other ) noexcept;
+
 	const type &operator[]( int index ) const;
 	type &operator[]( int index );
 
@@ -115,7 +176,8 @@ public:
 	// necessary
 	void SetNum( int newnum, bool resize = true );
 
-	// assure list has given number of elements, but leave them uninitialized
+	// assure list has given number of elements. Those within the memory the
+	// list had before keep what was in them
 	void AssureSize( int newSize );
 
 	// assure list has given number of elements and initialize any new elements
@@ -127,6 +189,12 @@ public:
 
 	type *Ptr();             // returns a pointer to the list
 	const type *Ptr() const; // returns a pointer to the list
+
+	// for ( type &element : list )
+	type *begin() { return list; }
+	type *end() { return list + num; }
+	const type *begin() const { return list; }
+	const type *end() const { return list + num; }
 
 	// returns reference to a new data element at the end of the list
 	type &Alloc();
@@ -141,24 +209,26 @@ public:
 	int FindIndex( const type &obj ) const;
 	type *Find( type const &obj ) const; // find pointer to the given element
 
-	// find the index for the first NULL pointer in the list
+	// find the index for the first null pointer in the list
 	int FindNull() const;
 
 	// returns the index for the pointer to an element in the list
 	int IndexOf( const type *obj ) const;
 	bool RemoveIndex( int index );  // remove the element at the given index
 	bool Remove( const type &obj ); // remove the element
-	void Sort( cmp_t *compare = (cmp_t *)&idListSortCompare<type> );
+	void Sort( cmp_t *compare = idListSortCompare<type> );
 	void SortSubSection( int startIndex, int endIndex,
-		cmp_t *compare = (cmp_t *)&idListSortCompare<type> );
-	void Swap( idList<type> &other );  // swap the contents of the lists
+		cmp_t *compare = idListSortCompare<type> );
+	void Swap( idList<type> &other ) noexcept; // swap the lists' contents
 	void DeleteContents( bool clear ); // delete the contents of the list
 
 private:
-	int   num;
-	int   size;
-	int   granularity;
+	int   num;         // number of elements in use
+	int   size;        // number of elements in memory
+	int   granularity; // size is usually a multiple of this
 	type *list;
+
+	void Grow( int minSize );
 };
 
 /*
@@ -185,6 +255,20 @@ ID_INLINE idList<type>::idList( const idList<type> &other ) {
 	list = nullptr;
 	*this = other;
 }
+
+/*
+================
+idList<type>::idList( idList<type> &&other )
+
+Leaves an empty list behind
+================
+*/
+template<class type>
+ID_INLINE idList<type>::idList( idList<type> &&other ) noexcept
+	: num( std::exchange( other.num, 0 ) ),
+	  size( std::exchange( other.size, 0 ) ),
+	  granularity( other.granularity ),
+	  list( std::exchange( other.list, nullptr ) ) {}
 
 /*
 ================
@@ -223,14 +307,13 @@ objects and will cause a compiler error if called with non-pointers.  Since the
 list was not responsible for allocating the object, it has no information on
 whether the object still exists or not, so care must be taken to ensure that the
 pointers are still valid when this function is called.  Function will set all
-pointers in the list to NULL.
+pointers in the list to null.
 ================
 */
 template<class type>
 ID_INLINE void idList<type>::DeleteContents( bool clear ) {
-	int i;
-
-	for ( i = 0; i < num; i++ ) {
+	// a destructor may look at the list
+	for ( int i = 0; i < num; i++ ) {
 		delete list[i];
 		list[i] = nullptr;
 	}
@@ -238,7 +321,7 @@ ID_INLINE void idList<type>::DeleteContents( bool clear ) {
 	if ( clear ) {
 		Clear();
 	} else {
-		memset( list, 0, size * sizeof( type ) );
+		std::fill( list + num, list + size, nullptr );
 	}
 }
 
@@ -328,18 +411,14 @@ Sets the base size of the array and resizes the array to match.
 */
 template<class type>
 ID_INLINE void idList<type>::SetGranularity( int newgranularity ) {
-	int newsize;
-
 	assert( newgranularity > 0 );
 	granularity = newgranularity;
 
 	if ( list ) {
 		// resize it to the closest level of granularity
-		newsize = num + granularity - 1;
+		int newsize = num + granularity - 1;
 		newsize -= newsize % granularity;
-		if ( newsize != size ) {
-			Resize( newsize );
-		}
+		Resize( newsize );
 	}
 }
 
@@ -365,13 +444,7 @@ memory if empty.
 */
 template<class type>
 ID_INLINE void idList<type>::Condense() {
-	if ( list ) {
-		if ( num ) {
-			Resize( num );
-		} else {
-			Clear();
-		}
-	}
+	Resize( num );
 }
 
 /*
@@ -379,15 +452,11 @@ ID_INLINE void idList<type>::Condense() {
 idList<type>::Resize
 
 Allocates memory for the amount of elements requested while keeping the contents
-intact. Contents are copied using their = operator so that data is correnctly
-instantiated.
+intact.
 ================
 */
 template<class type>
 ID_INLINE void idList<type>::Resize( int newsize ) {
-	type *temp;
-	int   i;
-
 	assert( newsize >= 0 );
 
 	// free up the list if no data is being reserved
@@ -401,63 +470,44 @@ ID_INLINE void idList<type>::Resize( int newsize ) {
 		return;
 	}
 
-	temp = list;
+	type *const old = list;
+	list = new type[newsize]();
 	size = newsize;
-	if ( size < num ) {
-		num = size;
-	}
+	num = Min( num, size );
 
-	// copy the old list into our new one
-	list = new type[size];
-	for ( i = 0; i < num; i++ ) {
-		list[i] = temp[i];
-	}
-
-	// delete the old list if it exists
-
-	delete[] temp;
+	std::move( old, old + num, list );
+	delete[] old;
 }
 
 /*
 ================
 idList<type>::Resize
-
-Allocates memory for the amount of elements requested while keeping the contents
-intact. Contents are copied using their = operator so that data is correnctly
-instantiated.
 ================
 */
 template<class type>
 ID_INLINE void idList<type>::Resize( int newsize, int newgranularity ) {
-	type *temp;
-	int   i;
-
-	assert( newsize >= 0 );
-
 	assert( newgranularity > 0 );
 	granularity = newgranularity;
 
-	// free up the list if no data is being reserved
-	if ( newsize <= 0 ) {
-		Clear();
-		return;
+	Resize( newsize );
+}
+
+/*
+================
+idList<type>::Grow
+
+Makes room for at least minSize elements, in steps of the granularity.
+================
+*/
+template<class type>
+ID_INLINE void idList<type>::Grow( int minSize ) {
+	// a list that was cleared with memset has no granularity
+	if ( granularity == 0 ) {
+		granularity = 16;
 	}
 
-	temp = list;
-	size = newsize;
-	if ( size < num ) {
-		num = size;
-	}
-
-	// copy the old list into our new one
-	list = new type[size];
-	for ( i = 0; i < num; i++ ) {
-		list[i] = temp[i];
-	}
-
-	// delete the old list if it exists
-
-	delete[] temp;
+	minSize += granularity - 1;
+	Resize( minSize - minSize % granularity );
 }
 
 /*
@@ -469,19 +519,11 @@ Makes sure the list has at least the given number of elements.
 */
 template<class type>
 ID_INLINE void idList<type>::AssureSize( int newSize ) {
-	int newNum = newSize;
-
 	if ( newSize > size ) {
-		if ( granularity == 0 ) { // this is a hack to fix our memset classes
-			granularity = 16;
-		}
-
-		newSize += granularity - 1;
-		newSize -= newSize % granularity;
-		Resize( newSize );
+		Grow( newSize );
 	}
 
-	num = newNum;
+	num = newSize;
 }
 
 /*
@@ -494,24 +536,18 @@ elements not yet initialized.
 */
 template<class type>
 ID_INLINE void idList<type>::AssureSize( int newSize, const type &initValue ) {
-	int newNum = newSize;
-
 	if ( newSize > size ) {
-		if ( granularity == 0 ) { // this is a hack to fix our memset classes
-			granularity = 16;
-		}
+		// initValue may be an element of this list, which Grow frees
+		// NOLINTNEXTLINE(performance-unnecessary-copy-initialization)
+		const type value( initValue );
+		const int  oldSize = size;
 
-		newSize += granularity - 1;
-		newSize -= newSize % granularity;
 		num = size;
-		Resize( newSize );
-
-		for ( int i = num; i < newSize; i++ ) {
-			list[i] = initValue;
-		}
+		Grow( newSize );
+		std::fill( list + oldSize, list + size, value );
 	}
 
-	num = newNum;
+	num = newSize;
 }
 
 /*
@@ -527,24 +563,15 @@ on non-pointer lists will cause a compiler error.
 */
 template<class type>
 ID_INLINE void idList<type>::AssureSizeAlloc( int newSize, new_t *allocator ) {
-	int newNum = newSize;
-
 	if ( newSize > size ) {
-		if ( granularity == 0 ) { // this is a hack to fix our memset classes
-			granularity = 16;
-		}
+		const int oldSize = size;
 
-		newSize += granularity - 1;
-		newSize -= newSize % granularity;
 		num = size;
-		Resize( newSize );
-
-		for ( int i = num; i < newSize; i++ ) {
-			list[i] = ( *allocator )();
-		}
+		Grow( newSize );
+		std::generate( list + oldSize, list + size, allocator );
 	}
 
-	num = newNum;
+	num = newSize;
 }
 
 /*
@@ -556,20 +583,37 @@ Copies the contents and size attributes of another list.
 */
 template<class type>
 ID_INLINE idList<type> &idList<type>::operator=( const idList<type> &other ) {
-	int i;
+	if ( this == &other ) {
+		return *this;
+	}
 
 	Clear();
 
-	num = other.num;
-	size = other.size;
 	granularity = other.granularity;
 
-	if ( size ) {
-		list = new type[size];
-		for ( i = 0; i < num; i++ ) {
-			list[i] = other.list[i];
-		}
+	if ( other.size ) {
+		list = new type[other.size]();
+		size = other.size;
+		num = other.num;
+		std::copy( other.begin(), other.end(), list );
 	}
+
+	return *this;
+}
+
+/*
+================
+idList<type>::operator=
+
+Takes the contents and size attributes of another list, which is empty
+afterwards.
+================
+*/
+template<class type>
+ID_INLINE idList<type> &idList<type>::operator=(
+	idList<type> &&other ) noexcept {
+	idList<type> moved( std::move( other ) );
+	Swap( moved );
 
 	return *this;
 }
@@ -610,12 +654,9 @@ ID_INLINE type &idList<type>::operator[]( int index ) {
 ================
 idList<type>::Ptr
 
-Returns a pointer to the begining of the array.  Useful for iterating through
-the list in loops.
+Returns a pointer to the begining of the array.
 
-Note: may return NULL if the list is empty.
-
-FIXME: Create an iterator template for this kind of thing.
+Note: may return null if the list is empty.
 ================
 */
 template<class type>
@@ -625,18 +666,15 @@ ID_INLINE type *idList<type>::Ptr() {
 
 /*
 ================
-idList<type>::Ptr
+idList<type>::Ptr const
 
-Returns a pointer to the begining of the array.  Useful for iterating through
-the list in loops.
+Returns a pointer to the begining of the array.
 
-Note: may return NULL if the list is empty.
-
-FIXME: Create an iterator template for this kind of thing.
+Note: may return null if the list is empty.
 ================
 */
 template<class type>
-const ID_INLINE type *idList<type>::Ptr() const {
+ID_INLINE const type *idList<type>::Ptr() const {
 	return list;
 }
 
@@ -644,17 +682,14 @@ const ID_INLINE type *idList<type>::Ptr() const {
 ================
 idList<type>::Alloc
 
-Returns a reference to a new data element at the end of the list.
+Returns a reference to a new data element at the end of the list. It has what
+was left in its memory by an element removed before.
 ================
 */
 template<class type>
 ID_INLINE type &idList<type>::Alloc() {
-	if ( !list ) {
-		Resize( granularity );
-	}
-
 	if ( num == size ) {
-		Resize( size + granularity );
+		Grow( size + 1 );
 	}
 
 	return list[num++];
@@ -672,24 +707,17 @@ Returns the index of the new element.
 */
 template<class type>
 ID_INLINE int idList<type>::Append( type const &obj ) {
-	if ( !list ) {
-		Resize( granularity );
-	}
-
 	if ( num == size ) {
-		int newsize;
+		// obj may be an element of this list
+		type value( obj );
 
-		if ( granularity == 0 ) { // this is a hack to fix our memset classes
-			granularity = 16;
-		}
-		newsize = size + granularity;
-		Resize( newsize - newsize % granularity );
+		Grow( size + 1 );
+		list[num] = std::move( value );
+	} else {
+		list[num] = obj;
 	}
 
-	list[num] = obj;
-	num++;
-
-	return num - 1;
+	return num++;
 }
 
 /*
@@ -704,30 +732,18 @@ Returns the index of the new element.
 */
 template<class type>
 ID_INLINE int idList<type>::Insert( type const &obj, int index ) {
-	if ( !list ) {
-		Resize( granularity );
-	}
+	// obj may be an element of this list
+	type value( obj );
 
 	if ( num == size ) {
-		int newsize;
-
-		if ( granularity == 0 ) { // this is a hack to fix our memset classes
-			granularity = 16;
-		}
-		newsize = size + granularity;
-		Resize( newsize - newsize % granularity );
+		Grow( size + 1 );
 	}
 
-	if ( index < 0 ) {
-		index = 0;
-	} else if ( index > num ) {
-		index = num;
-	}
-	for ( int i = num; i > index; --i ) {
-		list[i] = list[i - 1];
-	}
+	index = Max( 0, Min( index, num ) );
+	std::move_backward( list + index, list + num, list + num + 1 );
+	list[index] = std::move( value );
 	num++;
-	list[index] = obj;
+
 	return index;
 }
 
@@ -742,14 +758,8 @@ Returns the size of the new combined list
 */
 template<class type>
 ID_INLINE int idList<type>::Append( const idList<type> &other ) {
-	if ( !list ) {
-		if ( granularity == 0 ) { // this is a hack to fix our memset classes
-			granularity = 16;
-		}
-		Resize( granularity );
-	}
-
-	int n = other.Num();
+	// other may be this list
+	const int n = other.Num();
 	for ( int i = 0; i < n; i++ ) {
 		Append( other[i] );
 	}
@@ -767,14 +777,9 @@ data in the list.
 */
 template<class type>
 ID_INLINE int idList<type>::AddUnique( type const &obj ) {
-	int index;
+	const int index = FindIndex( obj );
 
-	index = FindIndex( obj );
-	if ( index < 0 ) {
-		index = Append( obj );
-	}
-
-	return index;
+	return index >= 0 ? index : Append( obj );
 }
 
 /*
@@ -787,15 +792,12 @@ if the data is not found.
 */
 template<class type>
 ID_INLINE int idList<type>::FindIndex( type const &obj ) const {
-	int i;
-
-	for ( i = 0; i < num; i++ ) {
+	for ( int i = 0; i < num; i++ ) {
 		if ( list[i] == obj ) {
 			return i;
 		}
 	}
 
-	// Not found
 	return -1;
 }
 
@@ -804,26 +806,21 @@ ID_INLINE int idList<type>::FindIndex( type const &obj ) const {
 idList<type>::Find
 
 Searches for the specified data in the list and returns it's address. Returns
-NULL if the data is not found.
+null if the data is not found.
 ================
 */
 template<class type>
 ID_INLINE type *idList<type>::Find( type const &obj ) const {
-	int i;
+	const int i = FindIndex( obj );
 
-	i = FindIndex( obj );
-	if ( i >= 0 ) {
-		return &list[i];
-	}
-
-	return nullptr;
+	return i >= 0 ? &list[i] : nullptr;
 }
 
 /*
 ================
 idList<type>::FindNull
 
-Searches for a NULL pointer in the list.  Returns -1 if NULL is not found.
+Searches for a null pointer in the list.  Returns -1 if null is not found.
 
 NOTE: This function can only be called on lists containing pointers. Calling it
 on non-pointer lists will cause a compiler error.
@@ -831,16 +828,7 @@ on non-pointer lists will cause a compiler error.
 */
 template<class type>
 ID_INLINE int idList<type>::FindNull() const {
-	int i;
-
-	for ( i = 0; i < num; i++ ) {
-		if ( list[i] == nullptr ) {
-			return i;
-		}
-	}
-
-	// Not found
-	return -1;
+	return FindIndex( nullptr );
 }
 
 /*
@@ -855,9 +843,7 @@ list, but remains silent in release builds.
 */
 template<class type>
 ID_INLINE int idList<type>::IndexOf( type const *objptr ) const {
-	int index;
-
-	index = objptr - list;
+	const int index = static_cast<int>( objptr - list );
 
 	assert( index >= 0 );
 	assert( index < num );
@@ -878,8 +864,6 @@ the destruction of the list.
 */
 template<class type>
 ID_INLINE bool idList<type>::RemoveIndex( int index ) {
-	int i;
-
 	assert( list != nullptr );
 	assert( index >= 0 );
 	assert( index < num );
@@ -888,10 +872,8 @@ ID_INLINE bool idList<type>::RemoveIndex( int index ) {
 		return false;
 	}
 
+	std::move( list + index + 1, list + num, list + index );
 	num--;
-	for ( i = index; i < num; i++ ) {
-		list[i] = list[i + 1];
-	}
 
 	return true;
 }
@@ -909,63 +891,41 @@ the destruction of the list.
 */
 template<class type>
 ID_INLINE bool idList<type>::Remove( type const &obj ) {
-	int index;
+	const int index = FindIndex( obj );
 
-	index = FindIndex( obj );
-	if ( index >= 0 ) {
-		return RemoveIndex( index );
-	}
-
-	return false;
+	return index >= 0 && RemoveIndex( index );
 }
 
 /*
 ================
 idList<type>::Sort
 
-Performs a qsort on the list using the supplied comparison function.  Note that
-the data is merely moved around the list, so any pointers to data within the
-list may no longer be valid.
+Sorts the list using the supplied comparison function. Elements that compare
+equal keep their order.  Note that the data is merely moved around the list, so
+any pointers to data within the list may no longer be valid.
 ================
 */
 template<class type>
 ID_INLINE void idList<type>::Sort( cmp_t *compare ) {
-	if ( !list ) {
-		return;
-	}
-	using cmp_c = int( const void *, const void * );
-
-	cmp_c *vCompare = (cmp_c *)compare;
-	qsort( (void *)list, (size_t)num, sizeof( type ), vCompare );
+	idSort( list, num, compare );
 }
 
 /*
 ================
 idList<type>::SortSubSection
 
-Sorts a subsection of the list.
+Sorts a subsection of the list, both ends included.
 ================
 */
 template<class type>
 ID_INLINE void idList<type>::SortSubSection(
 	int startIndex, int endIndex, cmp_t *compare ) {
-	if ( !list ) {
-		return;
-	}
-	if ( startIndex < 0 ) {
-		startIndex = 0;
-	}
-	if ( endIndex >= num ) {
-		endIndex = num - 1;
-	}
-	if ( startIndex >= endIndex ) {
-		return;
-	}
-	using cmp_c = int( const void *, const void * );
+	startIndex = Max( startIndex, 0 );
+	endIndex = Min( endIndex, num - 1 );
 
-	cmp_c *vCompare = (cmp_c *)compare;
-	qsort( (void *)( &list[startIndex] ), (size_t)endIndex - startIndex + 1,
-		sizeof( type ), vCompare );
+	if ( startIndex < endIndex ) {
+		idSort( list + startIndex, endIndex - startIndex + 1, compare );
+	}
 }
 
 /*
@@ -976,7 +936,7 @@ Swaps the contents of two lists
 ================
 */
 template<class type>
-ID_INLINE void idList<type>::Swap( idList<type> &other ) {
+ID_INLINE void idList<type>::Swap( idList<type> &other ) noexcept {
 	idSwap( num, other.num );
 	idSwap( size, other.size );
 	idSwap( granularity, other.granularity );
