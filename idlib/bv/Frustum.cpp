@@ -1523,27 +1523,26 @@ idFrustum::ToPlanes
 ============
 */
 void idFrustum::ToPlanes( idPlane planes[6] ) const {
-	int    i;
-	idVec3 scaled[2];
-	idVec3 points[4];
+	planes[0].SetNormal( -axis[0] );
+	planes[0].FitThroughPoint( origin + axis[0] * dNear );
+	planes[1].SetNormal( axis[0] );
+	planes[1].FitThroughPoint( origin + axis[0] * dFar );
 
-	planes[0].Normal() = -axis[0];
-	planes[0].SetDist( -dNear );
-	planes[1].Normal() = axis[0];
-	planes[1].SetDist( dFar );
+	// from the origin to the corners of the far plane
+	const idVec3 forward = axis[0] * dFar;
+	const idVec3 left = axis[1] * dLeft;
+	const idVec3 up = axis[2] * dUp;
+	const idVec3 corners[4] = {
+		forward + left + up,
+		forward - left + up,
+		forward - left - up,
+		forward + left - up,
+	};
 
-	scaled[0] = axis[1] * dLeft;
-	scaled[1] = axis[2] * dUp;
-	points[0] = scaled[0] + scaled[1];
-	points[1] = -scaled[0] + scaled[1];
-	points[2] = -scaled[0] - scaled[1];
-	points[3] = scaled[0] - scaled[1];
-
-	for ( i = 0; i < 4; i++ ) {
-		planes[i + 2].Normal() =
-			points[i].Cross( points[( i + 1 ) & 3] - points[i] );
+	for ( int i = 0; i < 4; i++ ) {
+		planes[i + 2].SetNormal( corners[( i + 1 ) & 3].Cross( corners[i] ) );
 		planes[i + 2].Normalize();
-		planes[i + 2].FitThroughPoint( points[i] );
+		planes[i + 2].FitThroughPoint( origin );
 	}
 }
 

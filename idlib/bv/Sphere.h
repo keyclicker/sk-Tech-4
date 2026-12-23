@@ -209,21 +209,23 @@ ID_INLINE bool idSphere::AddPoint( const idVec3 &p ) {
 }
 
 ID_INLINE bool idSphere::AddSphere( const idSphere &s ) {
-	if ( radius < 0.0f ) {
-		origin = s.origin;
-		radius = s.radius;
-		return true;
-	} else {
-		float r = ( s.origin - origin ).LengthSqr();
-		if ( r > ( radius + s.radius ) * ( radius + s.radius ) ) {
-			r = idMath::Sqrt( r );
-			origin += ( s.origin - origin ) * 0.5f
-				* ( 1.0f - radius / ( r + s.radius ) );
-			radius += 0.5f * ( ( r + s.radius ) - radius );
-			return true;
-		}
+	const idVec3 dir = s.origin - origin;
+	const float  dist = dir.Length();
+
+	if ( IsCleared() || dist + radius <= s.radius ) {
+		const bool grows = IsCleared() || s.radius > radius;
+		*this = s;
+		return grows;
+	}
+	if ( dist + s.radius <= radius ) {
 		return false;
 	}
+
+	// touch both spheres on their far sides
+	const float newRadius = 0.5f * ( dist + radius + s.radius );
+	origin += dir * ( ( newRadius - radius ) / dist );
+	radius = newRadius;
+	return true;
 }
 
 ID_INLINE idSphere idSphere::Expand( const float d ) const {
@@ -262,13 +264,13 @@ ID_INLINE bool idSphere::IntersectsSphere( const idSphere &s ) const {
 ID_INLINE void idSphere::FromPointTranslation(
 	const idVec3 &point, const idVec3 &translation ) {
 	origin = point + 0.5f * translation;
-	radius = idMath::Sqrt( 0.5f * translation.LengthSqr() );
+	radius = 0.5f * translation.Length();
 }
 
 ID_INLINE void idSphere::FromSphereTranslation(
 	const idSphere &sphere, const idVec3 &start, const idVec3 &translation ) {
-	origin = start + sphere.origin + 0.5f * translation;
-	radius = idMath::Sqrt( 0.5f * translation.LengthSqr() ) + sphere.radius;
+	FromPointTranslation( start + sphere.origin, translation );
+	radius += sphere.radius;
 }
 
 ID_INLINE void idSphere::FromPointRotation(

@@ -165,30 +165,10 @@ idVec3::ToPolar
 =============
 */
 idPolar3 idVec3::ToPolar() const {
-	float forward;
-	float yaw;
-	float pitch;
+	const float forward = idMath::Sqrt( x * x + y * y );
 
-	if ( ( x == 0.0f ) && ( y == 0.0f ) ) {
-		yaw = 0.0f;
-		if ( z > 0.0f ) {
-			pitch = 90.0f;
-		} else {
-			pitch = 270.0f;
-		}
-	} else {
-		yaw = RAD2DEG( atan2( y, x ) );
-		if ( yaw < 0.0f ) {
-			yaw += 360.0f;
-		}
-
-		forward = idMath::Sqrt( x * x + y * y );
-		pitch = RAD2DEG( atan2( z, forward ) );
-		if ( pitch < 0.0f ) {
-			pitch += 360.0f;
-		}
-	}
-	return idPolar3( idMath::Sqrt( x * x + y * y + z * z ), yaw, -pitch );
+	return idPolar3(
+		Length(), idMath::ATan( y, x ), idMath::ATan( z, forward ) );
 }
 
 /*

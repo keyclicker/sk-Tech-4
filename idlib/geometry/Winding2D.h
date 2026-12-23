@@ -38,7 +38,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 
     A 2D winding is an arbitrary convex 2D polygon defined by an array of
-    points.
+    points. The points go clockwise, the planes of the edges look outwards.
 
 ==============================================================================
 */
@@ -130,6 +130,7 @@ ID_INLINE void idWinding2D::Clear() {
 }
 
 ID_INLINE void idWinding2D::AddPoint( const idVec2 &point ) {
+	assert( numPoints < MAX_POINTS_ON_WINDING_2D );
 	p[numPoints++] = point;
 }
 

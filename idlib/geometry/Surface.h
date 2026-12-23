@@ -94,6 +94,7 @@ public:
 	// returns true if the surface is closed
 	bool IsClosed() const;
 	// returns true if the surface is a convex hull
+	// whatever side of the triangles is the front
 	bool IsPolytope( const float epsilon = 0.1f ) const;
 
 	float PlaneDistance( const idPlane &plane ) const;
@@ -118,6 +119,12 @@ protected:
 
 	void GenerateEdgeIndexes();
 	int FindEdge( int v1, int v2 ) const;
+
+private:
+	// calls hit( scale ) for each triangle the line through start goes through
+	template<class hit_t>
+	bool ForEachIntersection( const idVec3 &start, const idVec3 &dir,
+		bool backFaceCull, hit_t hit ) const;
 };
 
 /*

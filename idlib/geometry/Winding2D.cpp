@@ -82,7 +82,7 @@ idWinding2D::ExpandForAxialBox
 void idWinding2D::ExpandForAxialBox( const idVec2 bounds[2] ) {
 	int    i, j, numPlanes;
 	idVec2 v;
-	idVec3 planes[MAX_POINTS_ON_WINDING_2D], plane, bevel;
+	idVec3 planes[2 * MAX_POINTS_ON_WINDING_2D], plane, bevel;
 
 	// get planes for the edges and add bevels
 	for ( numPlanes = i = 0; i < numPoints; i++ ) {
@@ -96,7 +96,6 @@ void idWinding2D::ExpandForAxialBox( const idVec2 bounds[2] ) {
 				planes[numPlanes++] = bevel;
 			}
 		}
-		assert( numPlanes < MAX_POINTS_ON_WINDING_2D );
 		planes[numPlanes++] = plane;
 	}
 
@@ -117,7 +116,9 @@ void idWinding2D::ExpandForAxialBox( const idVec2 bounds[2] ) {
 	}
 
 	// get intersection points of the planes
-	for ( numPoints = i = 0; i < numPlanes; i++ ) {
+	assert( numPlanes <= MAX_POINTS_ON_WINDING_2D );
+	for ( numPoints = i = 0;
+		i < numPlanes && numPoints < MAX_POINTS_ON_WINDING_2D; i++ ) {
 		if ( Plane2DIntersection( planes[( i + numPlanes - 1 ) % numPlanes],
 				 planes[i], p[numPoints] ) ) {
 			numPoints++;
@@ -155,8 +156,8 @@ idWinding2D::Split
 */
 int idWinding2D::Split( const idVec3 &plane, const float epsilon,
 	idWinding2D **front, idWinding2D **back ) const {
-	float         dists[MAX_POINTS_ON_WINDING_2D];
-	byte          sides[MAX_POINTS_ON_WINDING_2D];
+	float         dists[MAX_POINTS_ON_WINDING_2D + 1];
+	byte          sides[MAX_POINTS_ON_WINDING_2D + 1];
 	int           counts[3];
 	float         dot;
 	int           i, j;
@@ -237,9 +238,9 @@ int idWinding2D::Split( const idVec3 &plane, const float epsilon,
 			for ( j = 0; j < 2; j++ ) {
 				// avoid round off error when possible
 				if ( plane[j] == 1.0f ) {
-					mid[j] = plane.z;
-				} else if ( plane[j] == -1.0f ) {
 					mid[j] = -plane.z;
+				} else if ( plane[j] == -1.0f ) {
+					mid[j] = plane.z;
 				} else {
 					mid[j] = ( *p1 )[j] + dot * ( ( *p2 )[j] - ( *p1 )[j] );
 				}
@@ -249,9 +250,9 @@ int idWinding2D::Split( const idVec3 &plane, const float epsilon,
 			for ( j = 0; j < 2; j++ ) {
 				// avoid round off error when possible
 				if ( plane[j] == 1.0f ) {
-					mid[j] = plane.z;
-				} else if ( plane[j] == -1.0f ) {
 					mid[j] = -plane.z;
+				} else if ( plane[j] == -1.0f ) {
+					mid[j] = plane.z;
 				} else {
 					mid[j] = ( *p2 )[j] + dot * ( ( *p1 )[j] - ( *p2 )[j] );
 				}
@@ -349,9 +350,9 @@ bool idWinding2D::ClipInPlace(
 		for ( j = 0; j < 2; j++ ) {
 			// avoid round off error when possible
 			if ( plane[j] == 1.0f ) {
-				mid[j] = plane.z;
-			} else if ( plane[j] == -1.0f ) {
 				mid[j] = -plane.z;
+			} else if ( plane[j] == -1.0f ) {
+				mid[j] = plane.z;
 			} else {
 				mid[j] = ( *p1 )[j] + dot * ( ( *p2 )[j] - ( *p1 )[j] );
 			}
@@ -416,7 +417,7 @@ float idWinding2D::GetArea() const {
 	for ( i = 2; i < numPoints; i++ ) {
 		d1 = p[i - 1] - p[0];
 		d2 = p[i] - p[0];
-		total += d1.x * d2.y - d1.y * d2.x;
+		total += d1.y * d2.x - d1.x * d2.y;
 	}
 	return total * 0.5f;
 }

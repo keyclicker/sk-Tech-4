@@ -2210,6 +2210,10 @@ public:
 	idMatX();
 	explicit idMatX( int rows, int columns );
 	explicit idMatX( int rows, int columns, float *src );
+
+	// a copy owns its memory, also that of a matrix on data set with SetData
+	idMatX( const idMatX &a );
+	idMatX( idMatX &&a ) noexcept;
 	~idMatX();
 
 	void Set( int rows, int columns, const float *src );
@@ -2465,6 +2469,7 @@ private:
 	static int    tempIndex; // index into memory pool, wraps around
 
 	void SetTempSize( int rows, int columns );
+	bool OwnsMemory() const;
 	float DeterminantGeneric() const;
 	bool InverseSelfGeneric();
 	void QR_Rotate( idMatX &R, int i, float a, float b );
@@ -2486,12 +2491,15 @@ ID_INLINE idMatX::idMatX() {
 }
 
 ID_INLINE idMatX::~idMatX() {
-	// if not temp memory
-	if ( mat != nullptr
-		&& ( mat < idMatX::tempPtr || mat > idMatX::tempPtr + MATX_MAX_TEMP )
-		&& alloced != -1 ) {
+	if ( OwnsMemory() ) {
 		Mem_Free16( mat );
 	}
+}
+
+// neither temporary memory nor data set with SetData
+ID_INLINE bool idMatX::OwnsMemory() const {
+	return mat != nullptr && alloced != -1
+		&& ( mat < tempPtr || mat >= tempPtr + MATX_MAX_TEMP );
 }
 
 ID_INLINE idMatX::idMatX( int rows, int columns ) {
@@ -2505,6 +2513,16 @@ ID_INLINE idMatX::idMatX( int rows, int columns, float *src ) {
 	mat = nullptr;
 	SetData( rows, columns, src );
 }
+
+ID_INLINE idMatX::idMatX( const idMatX &a ) : idMatX() {
+	*this = a;
+}
+
+ID_INLINE idMatX::idMatX( idMatX &&a ) noexcept
+	: numRows( std::exchange( a.numRows, 0 ) ),
+	  numColumns( std::exchange( a.numColumns, 0 ) ),
+	  alloced( std::exchange( a.alloced, 0 ) ),
+	  mat( std::exchange( a.mat, nullptr ) ) {}
 
 ID_INLINE void idMatX::Set( int rows, int columns, const float *src ) {
 	SetSize( rows, columns );
@@ -2677,10 +2695,9 @@ ID_INLINE bool idMatX::operator!=( const idMatX &a ) const {
 }
 
 ID_INLINE void idMatX::SetSize( int rows, int columns ) {
-	assert( mat < idMatX::tempPtr || mat > idMatX::tempPtr + MATX_MAX_TEMP );
 	int alloc = ( rows * columns + 3 ) & ~3;
 	if ( alloc > alloced && alloced != -1 ) {
-		if ( mat != nullptr ) {
+		if ( OwnsMemory() ) {
 			Mem_Free16( mat );
 		}
 		mat = (float *)Mem_Alloc16( alloc * sizeof( float ) );
@@ -2708,8 +2725,7 @@ ID_INLINE void idMatX::SetTempSize( int rows, int columns ) {
 }
 
 ID_INLINE void idMatX::SetData( int rows, int columns, float *data ) {
-	assert( mat < idMatX::tempPtr || mat > idMatX::tempPtr + MATX_MAX_TEMP );
-	if ( mat != nullptr && alloced != -1 ) {
+	if ( OwnsMemory() ) {
 		Mem_Free16( mat );
 	}
 	assert( ( ( (uintptr_t)data ) & 15 ) == 0 ); // data must be 16 byte aligned

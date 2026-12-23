@@ -142,7 +142,8 @@ public:
 protected:
 	float  maxError; // maximum allowed error
 	float *tmpState;
-	float *d1; // derivatives
+	float *d1;       // derivatives
+	float *midState; // after the first half step
 	float *d1half;
 	float *d2;
 	float *d3;

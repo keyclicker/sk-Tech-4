@@ -251,6 +251,18 @@ TEST( bounds, Sphere ) {
 	CHECK( sphere.IsCleared() );
 	CHECK( sphere.AddPoint( vec3_origin ) );
 	CHECK( !sphere.IsCleared() );
+
+	// spheres that touch, are inside or around
+	const idVec3 x( 1.0f, 0.0f, 0.0f );
+	sphere = idSphere( vec3_origin, 2.0f );
+	CHECK( sphere.AddSphere( idSphere( x * 3.0f, 3.0f ) ) );
+	CHECK( sphere.Compare( idSphere( x * 2.0f, 4.0f ), 1e-5f ) );
+	CHECK( !sphere.AddSphere( idSphere( x, 2.0f ) ) );
+	CHECK( sphere.AddSphere( idSphere( x, 9.0f ) ) );
+	CHECK( sphere == idSphere( x, 9.0f ) );
+
+	sphere.FromPointTranslation( vec3_origin, x * 4.0f );
+	CHECK( sphere.Compare( idSphere( x * 2.0f, 2.0f ), 1e-5f ) );
 }
 
 /*
@@ -333,6 +345,54 @@ TEST( bounds, BoxFromPoints ) {
 	}
 }
 
+TEST( bounds, BoxMoves ) {
+	idRandom random( 5 );
+
+	for ( int i = 0; i < 50; i++ ) {
+		const idBox  from = RandomBox( random );
+		const idVec3 move = RandomVec3( random, 50.0f );
+		idVec3       vec = RandomVec3( random, 1.0f );
+		vec.Normalize();
+		const idRotation rotation(
+			RandomVec3( random, 30.0f ), vec, random.CRandomFloat() * 400.0f );
+		const float angle =
+			idMath::ClampFloat( -360.0f, 360.0f, rotation.GetAngle() );
+		idBox  moved, turned, line, arc;
+		idVec3 points[8];
+
+		from.ToPoints( points );
+		moved.FromBoxTranslation( from, move );
+		turned.FromBoxRotation( from, rotation );
+		line.FromPointTranslation( points[0], move );
+		arc.FromPointRotation( points[0], rotation );
+
+		for ( float part = 0.0f; part <= 1.0f; part += 0.0625f ) {
+			const idRotation turn(
+				rotation.GetOrigin(), rotation.GetVec(), angle * part );
+
+			for ( const idVec3 &point : points ) {
+				CHECK( moved.Expand( 0.01f ).ContainsPoint(
+					point + move * part ) );
+				CHECK( turned.Expand( 0.01f ).ContainsPoint( turn * point ) );
+			}
+			CHECK(
+				line.Expand( 0.01f ).ContainsPoint( points[0] + move * part ) );
+			CHECK( arc.Expand( 0.01f ).ContainsPoint( turn * points[0] ) );
+		}
+
+		// and not larger than that
+		CHECK_NEAR( line.GetExtents().Length(), move.Length() * 0.5f, 1e-2f );
+		CHECK_NEAR( arc.GetExtents().z, 0.0f, 1e-2f );
+	}
+
+	// a quarter of a circle
+	idBox arc;
+	arc.FromPointRotation( idVec3( 10.0f, 0.0f, 0.0f ),
+		idRotation( vec3_origin, idVec3( 0.0f, 0.0f, 1.0f ), 90.0f ) );
+	CHECK( arc.GetExtents().Compare(
+		idVec3( 1.464466f, 7.071068f, 0.0f ), 1e-3f ) );
+}
+
 /*
 ==============================================================================
 
@@ -355,6 +415,25 @@ TEST( bounds, Frustum ) {
 	CHECK( frustum.ContainsPoint( idVec3( 5.0f, 4.9f, 0.0f ) ) );
 	CHECK( !frustum.ContainsPoint( idVec3( 5.0f, 5.1f, 0.0f ) ) );
 	CHECK( !frustum.ContainsPoint( idVec3( 0.9f, 0.0f, 0.0f ) ) );
+
+	// its planes look outwards, wherever it is
+	const idMat3 turn( 0.0f, 1.0f, 0.0f, -1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f );
+	frustum.SetOrigin( idVec3( 100.0f, 0.0f, 0.0f ) );
+	frustum.SetAxis( turn );
+	CHECK( frustum.GetCenter() == idVec3( 100.0f, 5.5f, 0.0f ) );
+
+	idRandom random( 6 );
+	idPlane  planes[6];
+	frustum.ToPlanes( planes );
+	for ( int i = 0; i < 500; i++ ) {
+		const idVec3 point = frustum.GetCenter() + RandomVec3( random, 12.0f );
+		bool         inside = true;
+
+		for ( const idPlane &plane : planes ) {
+			inside &= plane.Distance( point ) <= 0.0f;
+		}
+		CHECK_EQ( inside, frustum.ContainsPoint( point ) );
+	}
 
 	// the angle stays
 	frustum.MoveFarDistance( 20.0f );
