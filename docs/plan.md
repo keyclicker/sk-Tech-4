@@ -20,7 +20,7 @@ Done when all of these hold:
   on WebGPU: world, shadows, GUIs, sound, input, saves.
 - The same map runs natively on OpenGL and on WebGPU, and the two
   backends' screenshots match within a set tolerance.
-- CI builds both targets and runs the tests that need no game data.
+- Both targets build, and the tests that need no game data pass.
 
 Cleanup and build
 
@@ -28,7 +28,8 @@ Cleanup and build
       MFC editors, bundled curl and OpenAL (#2)
 - [x] 1.2 CMake, 64-bit clean, dedicated server boots on the demo data
       (#5)
-- [x] 1.3 CI: build and test on every PR (#6)
+- [x] 1.3 CI: build and test on every PR (#6). Off since, see decision
+      32
 
 Native reference (the baseline everything is compared with)
 
@@ -65,9 +66,9 @@ Radeon 890M, sound by ear.
 
 Done when all of these hold:
 
-- One style in the whole tree, checked in CI by `clang-format`.
-- CI fails on any warning of GCC or clang, on the enabled `clang-tidy`
-  checks and on any sanitizer report. No blanket exceptions are left in
+- One style in the whole tree, checked by `clang-format`.
+- No warnings from GCC or clang, nothing from the enabled `clang-tidy`
+  checks, no sanitizer reports. No blanket exceptions are left in
   `cmake/options.cmake`.
 - Every entry of [known-bugs.md](known-bugs.md) is fixed, or says why it
   must stay.
@@ -79,9 +80,9 @@ Done when all of these hold:
 Whole tree, one at a time, nothing else open meanwhile
 
 - [x] 2.1 One game tree: merge `d3xp/` into `game/` (#30)
-- [x] 2.2 `clang-format` over the whole tree, enforced in CI (#31)
+- [x] 2.2 `clang-format` over the whole tree (#31)
 - [x] 2.3 Mechanical `clang-tidy` pass (`nullptr`, `override`, `using`,
-      ...), the check enforced in CI (#32)
+      ...), with the check (#32)
 
 Safety net
 

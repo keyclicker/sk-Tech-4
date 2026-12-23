@@ -240,3 +240,9 @@ a mismatch does not compile. A class's `EVENT( ... )` line sees only an
 `extern` of the declaration, so that the handler fits is checked at
 startup, for all of them at once. Moving the 500 declarations to the headers
 would buy little for a change in every class.
+
+## 32. No GitHub CI
+
+The user turned it off. The same checks run locally, before a pull
+request and on the merged tree, where the game data and a GPU are too.
+The workflow file stays, disabled: `gh workflow enable CI` brings it back.
