@@ -1143,25 +1143,22 @@ static void RB_T_Shadow( const drawSurf_t *surf ) {
 		return;
 	}
 
-	// patent-free work around
-	if ( !external ) {
-		// "preload" the stencil buffer with the number of volumes
-		// that get clipped by the near or far clip plane
-		qglStencilOp( GL_KEEP, tr.stencilDecr, tr.stencilDecr );
-		GL_Cull( CT_FRONT_SIDED );
-		RB_DrawShadowElementsWithCounters( tri, numIndexes );
-		qglStencilOp( GL_KEEP, tr.stencilIncr, tr.stencilIncr );
-		GL_Cull( CT_BACK_SIDED );
-		RB_DrawShadowElementsWithCounters( tri, numIndexes );
+	// the faces GL_Cull( CT_FRONT_SIDED ) keeps, and the other ones
+	const GLenum front = backEnd.viewDef->isMirror ? GL_FRONT : GL_BACK;
+	const GLenum back = backEnd.viewDef->isMirror ? GL_BACK : GL_FRONT;
+
+	if ( external ) {
+		// depth-pass: count the faces in front of what the view sees
+		qglStencilOpSeparate( front, GL_KEEP, GL_KEEP, GL_INCR_WRAP );
+		qglStencilOpSeparate( back, GL_KEEP, GL_KEEP, GL_DECR_WRAP );
+	} else {
+		// depth-fail, "Carmack's reverse": count the faces behind it, as
+		// the near plane may cut the ones in front
+		qglStencilOpSeparate( front, GL_KEEP, GL_DECR_WRAP, GL_KEEP );
+		qglStencilOpSeparate( back, GL_KEEP, GL_INCR_WRAP, GL_KEEP );
 	}
 
-	// traditional depth-pass stencil shadows
-	qglStencilOp( GL_KEEP, GL_KEEP, tr.stencilIncr );
-	GL_Cull( CT_FRONT_SIDED );
-	RB_DrawShadowElementsWithCounters( tri, numIndexes );
-
-	qglStencilOp( GL_KEEP, GL_KEEP, tr.stencilDecr );
-	GL_Cull( CT_BACK_SIDED );
+	GL_Cull( CT_TWO_SIDED );
 	RB_DrawShadowElementsWithCounters( tri, numIndexes );
 }
 
