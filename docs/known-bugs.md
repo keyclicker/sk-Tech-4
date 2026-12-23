@@ -162,6 +162,9 @@ These have callers in the game or the engine.
 - `tools/compilers/dmap/tritjunction.cpp:564`, `:567`: a brush entity
   without drawn surfaces, like a trigger, has empty bounds, and the
   conversion to int overflows.
+- `tools/compilers/dmap/optimize.cpp:474`: edges of the same length are
+  tried in the order `qsort` leaves them in, which is up to the C library.
+  The web compiles a map to another `.proc`. `shadowopt3.cpp:495` is alike.
 - `renderer/Image_init.cpp:735`: the fog image converts up to 366 to a
   byte, undefined.
 - `framework/Session.cpp:907`, `:1335`, `:2362`: a missing
@@ -183,6 +186,11 @@ The same code is in `d3xp/`, unless it says `d3xp`.
   the saved ones: two more entities after every load. **Pinned**
 - After a load the random numbers do not go on where the save was, but
   three later. Not traced. **Pinned**
+- The simulation is not the same with another C library. `idlib/math/Math.h`
+  calls its `atan2f` and the like, musl rounds 16% of those differently
+  than glibc. `game/ai/AI.cpp:4812` compares such angles exactly and draws
+  a random number if they differ, from there on everything drifts. A page
+  and a native server predict differently, so may two versions of glibc.
 - `game/Player.cpp:4025`: a player without any weapon hits the assert.
 - `game/script/Script_Compiler.cpp`: `int( a / b )` needs a second pair of
   parentheses (`INT_PRIORITY`, `:37`). A statement that starts with

@@ -113,7 +113,7 @@ node web/serve.mjs build/web-debug/www
 - `tests/golden` runs the engine on `tests/data`, content of our own, and
   compares with `tests/golden/expected` to the last bit. A change that is
   meant: `GOLDEN_UPDATE=1 ctest --preset linux-release -R golden`, then
-  read the diff.
+  read the diff. The web build compares with the same files in Node.
 - A refactoring of game code must not change the simulation. Prove it on
   the demo maps, 7 s in `linux-release`. The dumps are game data too:
 

@@ -37,6 +37,11 @@ static idStr OfFile( const idStr &disassembly, const char *script ) {
 }
 
 TEST( script, bytecode ) {
+	// the stack is laid out in steps of a pointer
+	if ( !idGolden::IS_64_BIT ) {
+		return;
+	}
+
 	idGolden::Command( "disasmScript\n" );
 
 	CHECK_GOLDEN( "bytecode.txt", OfFile(

@@ -1,14 +1,15 @@
+// before idlib, which redefines functions of the C library as macros
+#include <filesystem>
+#include <fstream>
+#include <random>
+#include <sstream>
+
 #include "../../idlib/precompiled.h"
 
 #include "../../sys/posix/posix_public.h"
 #include "../../sys/sys_local.h"
 
 #include "Golden.h"
-
-#include <filesystem>
-#include <fstream>
-#include <random>
-#include <sstream>
 
 static const char *	gameName;
 
@@ -190,6 +191,18 @@ static idStr FirstDifference( const std::string &actual,
 
 /*
 ================
+WithoutGlobals
+
+A dump of the state without the checksum of the script's variables, which
+lie in memory in steps of a pointer
+================
+*/
+static std::string WithoutGlobals( const std::string &text ) {
+	return text.substr( 0, text.find( "\nglobals " ) );
+}
+
+/*
+================
 idGolden::Compare
 ================
 */
@@ -197,7 +210,7 @@ void idGolden::Compare( const char *file, int line, const char *name,
 		const idStr &actual ) {
 	const std::string path = std::string( GOLDEN_EXPECTED "/" ) + name;
 
-	if ( getenv( "GOLDEN_UPDATE" ) ) {
+	if ( IS_64_BIT && getenv( "GOLDEN_UPDATE" ) ) {
 		std::ofstream( path, std::ios::binary ) << actual.c_str();
 		return;
 	}
@@ -205,7 +218,14 @@ void idGolden::Compare( const char *file, int line, const char *name,
 	std::stringstream expected;
 	expected << std::ifstream( path, std::ios::binary ).rdbuf();
 
-	CompareText( file, line, name, actual.c_str(), expected.str().c_str() );
+	if ( IS_64_BIT ) {
+		CompareText( file, line, name, actual.c_str(),
+			expected.str().c_str() );
+	} else {
+		CompareText( file, line, name,
+			WithoutGlobals( actual.c_str() ).c_str(),
+			WithoutGlobals( expected.str() ).c_str() );
+	}
 }
 
 /*

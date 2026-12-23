@@ -13,14 +13,19 @@
 	with a file in tests/golden/expected, to the last bit: Clang with
 	sanitizers and an optimized GCC build agree on all of it.
 
-	With GOLDEN_UPDATE=1 in the environment the files are written instead.
-	Read the diff before you commit it.
+	With GOLDEN_UPDATE=1 in the environment a 64-bit build writes the files
+	instead. Read the diff before you commit it.
+
+	The web build has 32 bits, and compares with the same files. What depends
+	on the size of a pointer by design is left out there.
 
 ===============================================================================
 */
 
 class idGolden {
 public:
+	static constexpr bool	IS_64_BIT = sizeof( void * ) == 8;
+
 							// run a console command now
 	static void				Command( const char *text );
 

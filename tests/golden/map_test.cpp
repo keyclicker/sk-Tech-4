@@ -29,11 +29,30 @@ static void DropDummy( idStr &aas, const char *list ) {
 	}
 }
 
+/*
+================
+DropMemory
+
+The collision model says how many bytes it takes, pointers included
+================
+*/
+static void DropMemory( idStr &cm, const char *comment ) {
+	for ( int at = 0; ( at = cm.Find( comment, true, at ) ) >= 0; ) {
+		at += strlen( comment );
+		const int end = cm.Find( " {", true, at );
+		cm = cm.Left( at ) + cm.Right( cm.Length() - end );
+	}
+}
+
 TEST( map, compile ) {
 	idGolden::CompileMap( "rooms" );
 
 	CHECK_GOLDEN( "rooms.proc", idGolden::ReadFile( "maps/rooms.proc" ) );
-	CHECK_GOLDEN( "rooms.cm", idGolden::ReadFile( "maps/rooms.cm" ) );
+
+	idStr cm = idGolden::ReadFile( "maps/rooms.cm" );
+	DropMemory( cm, "/* polygonMemory = */" );
+	DropMemory( cm, "/* brushMemory = */" );
+	CHECK_GOLDEN( "rooms.cm", cm );
 
 	idStr aas = idGolden::ReadFile( "maps/rooms.aas_figure" );
 	DropDummy( aas, "edges " );

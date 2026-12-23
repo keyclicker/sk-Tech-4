@@ -13,7 +13,7 @@ add_executable( sktech4-golden
 	../Test.cpp
 )
 target_sources( sktech4-golden PRIVATE $<FILTER:
-	$<TARGET_OBJECTS:sktech4-headless>,EXCLUDE,/(web_)?entry.cpp> )
+	$<TARGET_OBJECTS:sktech4-headless>,EXCLUDE,entry.cpp> )
 target_link_libraries( sktech4-golden PRIVATE idlib stb miniz ${CMAKE_DL_LIBS} )
 target_compile_definitions( sktech4-golden PRIVATE
 	GOLDEN_DATA="${PROJECT_SOURCE_DIR}/tests/data"
@@ -30,6 +30,7 @@ endif()
 
 # in Node, with the files of the machine
 if( EMSCRIPTEN )
+	target_sources( sktech4-golden PRIVATE web_libc.cpp )
 	sktech4_web_engine( sktech4-golden )
 	target_link_options( sktech4-golden PRIVATE
 		-sENVIRONMENT=node
