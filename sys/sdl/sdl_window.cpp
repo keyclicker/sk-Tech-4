@@ -172,7 +172,14 @@ for every backend but OpenGL, whose window has to know about it
 ================
 */
 bool Sys_OpenWindow( const glimpParms_t &parms ) {
-	return SDLWindow_Create( parms, 0 );
+	glimpParms_t windowParms = parms;
+
+#ifdef __EMSCRIPTEN__
+	// a page can only go fullscreen after a click
+	windowParms.fullScreen = false;
+#endif
+
+	return SDLWindow_Create( windowParms, 0 );
 }
 
 /*
@@ -201,5 +208,10 @@ in megabytes. SDL can't tell, and every GPU that runs this has enough
 ================
 */
 int Sys_GetVideoRam( void ) {
+#ifdef __EMSCRIPTEN__
+	// gets the high quality preset, as ultra would unpack every texture
+	return 256;
+#else
 	return 512;
+#endif
 }

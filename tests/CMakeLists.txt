@@ -46,3 +46,12 @@ if( EMSCRIPTEN )
 			$<TARGET_FILE:sktech4-headless> )
 	set_tests_properties( web-map PROPERTIES SKIP_RETURN_CODE 77 )
 endif()
+
+# in a browser
+if( EMSCRIPTEN AND SKTECH4_CLIENT )
+	add_test( NAME web-page
+		COMMAND ${CMAKE_CROSSCOMPILING_EMULATOR}
+			${CMAKE_CURRENT_SOURCE_DIR}/web/page_test.mjs
+			$<TARGET_FILE_DIR:sktech4> )
+	set_tests_properties( web-page PROPERTIES SKIP_RETURN_CODE 77 )
+endif()

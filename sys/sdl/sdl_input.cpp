@@ -247,6 +247,20 @@ static void MouseWheelEvent( const SDL_MouseWheelEvent &event ) {
 
 /*
 ================
+UpdateMouseGrab
+================
+*/
+static void UpdateMouseGrab( void ) {
+	const bool grab = mouseWanted && !in_nograb.GetBool();
+
+	if ( sdlWindow && SDL_GetWindowRelativeMouseMode( sdlWindow ) != grab ) {
+		SDL_SetWindowRelativeMouseMode( sdlWindow, grab );
+		mouseRemainder[0] = mouseRemainder[1] = 0.0f;
+	}
+}
+
+/*
+================
 Sys_PumpInput
 ================
 */
@@ -257,6 +271,8 @@ void Sys_PumpInput( void ) {
 	if ( !sdlWindow || !SDL_IsMainThread() ) {
 		return;
 	}
+
+	UpdateMouseGrab();
 
 	while ( SDL_PollEvent( &event ) ) {
 		switch ( event.type ) {
@@ -302,11 +318,11 @@ asked for every frame
 void Sys_GrabMouseCursor( bool grabIt ) {
 	mouseWanted = grabIt;
 
-	const bool grab = mouseWanted && !in_nograb.GetBool();
-
-	if ( sdlWindow && SDL_GetWindowRelativeMouseMode( sdlWindow ) != grab ) {
-		SDL_SetWindowRelativeMouseMode( sdlWindow, grab );
-		mouseRemainder[0] = mouseRemainder[1] = 0.0f;
+	// The engine lets go for the length of a map load. A browser acts when that
+	// is over, and then wants a click to give the mouse again, so there only
+	// what the frame ended with counts.
+	if ( SYS_CAN_WAIT ) {
+		UpdateMouseGrab();
 	}
 }
 

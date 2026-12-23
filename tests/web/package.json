@@ -1,0 +1,7 @@
+{
+	"private": true,
+	"description": "What page_test.mjs drives a browser with",
+	"dependencies": {
+		"playwright-core": "1.66.1"
+	}
+}

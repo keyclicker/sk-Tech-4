@@ -99,6 +99,8 @@ public:
 	virtual void		Frame();
 	virtual bool		IsFrameReady();
 
+	virtual bool		IsPlaying();
+
 	virtual bool		IsMultiplayer();
 
 	virtual bool		ProcessEvent( const sysEvent_t *event );
@@ -183,6 +185,9 @@ public:
 
 	bool				insideExecuteMapChange;	// draw loading screen and update
 												// screen on prints
+	bool				reloadingSameMap;		// its media stays loaded
+	bool				autoSaveNewMap;			// when it's loaded
+	int					finishMapChangeFrame;	// the first that may load
 	int					bytesNeededForMapLoad;	// 
 
 	// we don't want to redraw the loading screen for every single
@@ -301,7 +306,17 @@ public:
 	int					GetBytesNeededForMapLoad( const char *mapName );
 	void				SetBytesNeededForMapLoad( const char *mapName, int bytesNeeded );
 
+	// The whole change at once: unload, draw the loading screen, load
 	void				ExecuteMapChange( bool noFadeWipe = false );
+
+	// The same for single player, and on to the game. Where nothing may wait,
+	// the load runs two frames later: the loading screen has to be seen first,
+	// and it can only be when the caller has returned.
+	void				StartMapChange( bool autoSave );
+	void				FinishMapChange();
+
+	void				BeginMapChange( bool noFadeWipe );
+	void				LoadMap();
 	void				UnloadMap();
 
 	// return true if we actually waiting on an auth reply

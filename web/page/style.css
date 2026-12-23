@@ -1,0 +1,250 @@
+/* One lamp in a dark room. Everything that isn't lit is the colour of the
+   shadow, and corners are cut like those of the letters on the wall. */
+
+:root {
+	--shadow: #090b10;
+	--ink: #ece6d9;
+	--ink-dim: #c9c2b3;
+	--lamp: #ffdf9e;
+	--problem: #ffb199;
+
+	--cut: 0.6rem;
+
+	color-scheme: dark;
+	background: var(--shadow);
+	color: var(--ink);
+	font: 1.0625rem/1.5 "DIN Alternate", Bahnschrift, Barlow, Roboto,
+		system-ui, sans-serif;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	min-height: 100dvh;
+}
+
+[hidden],
+[data-screen] {
+	display: none;
+}
+
+/* the start page */
+
+#lamp {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	touch-action: none;
+}
+
+#start {
+	position: relative;
+	display: grid;
+	align-items: end;
+	min-height: 100dvh;
+	padding: clamp( 1.25rem, 6vw, 6rem );
+
+	/* the lamp draws the name up there */
+	padding-top: calc( 12vh + 16vw );
+	pointer-events: none;
+}
+
+/* the letters on the wall are this heading */
+h1 {
+	position: absolute;
+	overflow: hidden;
+	width: 1px;
+	height: 1px;
+	clip-path: inset( 50% );
+}
+
+#panel {
+	max-width: 34rem;
+	min-height: 17rem;
+	pointer-events: auto;
+}
+
+h2 {
+	margin: 0 0 0.5rem;
+	font-size: 1.75rem;
+	line-height: 1.2;
+	text-wrap: balance;
+}
+
+p {
+	margin: 0 0 1.25rem;
+	text-wrap: pretty;
+}
+
+.hint {
+	color: var(--ink-dim);
+	font-size: 0.9375rem;
+}
+
+.problem {
+	color: var(--problem);
+}
+
+.actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	margin-bottom: 1.25rem;
+}
+
+button {
+	padding: 0.7rem 1.4rem;
+	border: 0;
+	background: #2a2c30;
+	color: var(--ink);
+	font: inherit;
+	cursor: pointer;
+	clip-path: polygon(
+		var(--cut) 0, 100% 0,
+		100% calc( 100% - var(--cut) ), calc( 100% - var(--cut) ) 100%,
+		0 100%, 0 var(--cut)
+	);
+}
+
+button:hover {
+	background: #3b3d41;
+}
+
+button.primary {
+	background: var(--lamp);
+	color: var(--shadow);
+	font-weight: 600;
+}
+
+button.primary:hover {
+	background: #fff0cc;
+}
+
+/* inside, the cut corners would clip it */
+button:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: -5px;
+}
+
+progress {
+	appearance: none;
+	display: block;
+	width: 100%;
+	height: 0.5rem;
+	margin: 1rem 0 0.75rem;
+	border: 0;
+	background: #2a2c30;
+}
+
+progress::-webkit-progress-bar {
+	background: #2a2c30;
+}
+
+progress::-webkit-progress-value {
+	background: var(--lamp);
+}
+
+progress::-moz-progress-bar {
+	background: var(--lamp);
+}
+
+summary {
+	color: var(--ink-dim);
+	cursor: pointer;
+}
+
+pre {
+	margin: 0;
+	font: 0.8125rem/1.45 ui-monospace, monospace;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+#failed-log {
+	max-height: 14rem;
+	margin-top: 0.75rem;
+	overflow: auto;
+	color: var(--ink-dim);
+}
+
+body.dropping #panel {
+	outline: 2px dashed var(--lamp);
+	outline-offset: 1.25rem;
+}
+
+/* one screen at a time */
+
+[data-state="empty"] [data-screen="empty"],
+[data-state="busy"] [data-screen="busy"],
+[data-state="ready"] [data-screen="ready"],
+[data-state="ended"] [data-screen="ended"],
+[data-state="failed"] [data-screen="failed"] {
+	display: block;
+}
+
+/* the game */
+
+#stage {
+	display: none;
+	position: fixed;
+	inset: 0;
+	background: #000;
+}
+
+[data-state="running"] #stage {
+	display: block;
+}
+
+[data-state="running"] :is( #start, #lamp ) {
+	display: none;
+}
+
+/* SDL measures it, and writes inline sizes of its own */
+#canvas {
+	display: block;
+	width: 100% !important;
+	height: 100% !important;
+}
+
+#log {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	display: flex;
+	align-items: end;
+	padding: 1.5rem;
+	color: #8d9199;
+	pointer-events: none;
+}
+
+#stage:not( .show-log ) #log,
+#stage:not( .mouse-free ) :is( #capture, #tools ) {
+	display: none;
+}
+
+#capture {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-content: center;
+	gap: 0.25rem;
+	background: rgb( 9 11 16 / 0.6 );
+	clip-path: none;
+}
+
+#capture b {
+	font-size: 1.75rem;
+	color: var(--lamp);
+}
+
+#tools {
+	position: absolute;
+	top: 1.25rem;
+	right: 1.25rem;
+	display: flex;
+	gap: 0.5rem;
+}

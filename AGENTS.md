@@ -56,7 +56,16 @@ SKTECH4_DATA=~/assets/doom3-demo ctest --preset web-debug
 
 node web/node.mjs build/web-debug/sktech4-headless.mjs \
 	~/assets/doom3-demo /tmp/save +map game/demo_mars_city1 +wait 300 +quit
+
+# the page, on http://localhost:8080
+node web/serve.mjs build/web-debug/www
 ```
+
+- `ctest` plays the demo in the page too, after
+  `npm install --prefix tests/web`. `SKTECH4_CHROMIUM` names the browser.
+- The page hands `?args=+devmap game/demo_mars_city1` to the engine.
+- On the web a map change returns before the map is loaded. What has to
+  follow it goes into `idSessionLocal::FinishMapChange`.
 
 - WebAssembly traps when a function is called through a pointer of
   another type. Never cast one, `static_cast` finds the mistake.

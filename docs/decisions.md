@@ -136,3 +136,12 @@ The page's thread belongs to the browser. A constant, false on the web,
 guards each of the few places that wait, and the web's `Sys_Sleep` and
 `Sys_WaitForEvent` report whatever was missed. No Asyncify.
 Passed over: `#ifdef __EMSCRIPTEN__` in the framework.
+
+## 21. The page owns the mouse and the files
+
+SDL3 drives the canvas as it drives a window, through the same `sys/sdl`.
+What only a browser can grant stays with the page: it offers to take the
+mouse, and turns a lost mouse into Escape, as the browser swallows that
+key. It hands packs from OPFS over in memory.
+Passed over: input and sound of our own, a second time; an engine in a
+Worker, as input, sound and SDL would need a proxy.

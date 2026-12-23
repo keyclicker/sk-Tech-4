@@ -40,8 +40,8 @@ Web
 
 - [x] 1.7 Emscripten build, engine boots headless in Node or a browser
       (#9)
-- [ ] 1.8 Browser platform layer: main loop, data loading, input,
-      audio, persistent saves
+- [x] 1.8 Browser platform layer: main loop, data loading, input,
+      audio, persistent saves (#14)
 
 WebGPU
 
