@@ -420,7 +420,7 @@ void RB_ShowIntensity( void ) {
 	qglRasterPos2f( 0, 0 );
 	qglPopMatrix();
 	qglColor3f( 1, 1, 1 );
-	globalImages->BindNull();
+	GL_BindNull();
 	qglMatrixMode( GL_MODELVIEW );
 
 	qglDrawPixels( glConfig.vidWidth, glConfig.vidHeight, GL_RGBA , GL_UNSIGNED_BYTE, colorReadback );
@@ -456,7 +456,7 @@ void RB_ShowDepthBuffer( void ) {
 
 	GL_State( GLS_DEPTHFUNC_ALWAYS );
 	qglColor3f( 1, 1, 1 );
-	globalImages->BindNull();
+	GL_BindNull();
 
 	depthReadback = R_StaticAlloc( glConfig.vidWidth * glConfig.vidHeight*4 );
 	memset( depthReadback, 0, glConfig.vidWidth * glConfig.vidHeight*4 );
@@ -510,7 +510,7 @@ void RB_ShowLightCount( void ) {
 
 	qglStencilFunc( GL_ALWAYS, 1, 255 );
 
-	globalImages->defaultImage->Bind();
+	GL_BindImage( globalImages->defaultImage );
 
 	for ( vLight = backEnd.viewDef->viewLights ; vLight ; vLight = vLight->next ) {
 		for ( i = 0 ; i < 2 ; i++ ) {
@@ -557,7 +557,7 @@ void RB_ShowSilhouette( void ) {
 	// clear all triangle edges to black
 	//
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
-	globalImages->BindNull();
+	GL_BindNull();
 	qglDisable( GL_TEXTURE_2D );
 	qglDisable( GL_STENCIL_TEST );
 
@@ -648,7 +648,7 @@ static void RB_ShowShadowCount( void ) {
 
 	qglStencilFunc( GL_ALWAYS, 1, 255 );
 
-	globalImages->defaultImage->Bind();
+	GL_BindImage( globalImages->defaultImage );
 
 	// draw both sides
 	GL_Cull( CT_TWO_SIDED );
@@ -743,7 +743,7 @@ static void RB_ShowTris( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	}
 
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
-	globalImages->BindNull();
+	GL_BindNull();
 	qglDisable( GL_TEXTURE_2D );
 	qglDisable( GL_STENCIL_TEST );
 
@@ -802,7 +802,7 @@ static void RB_ShowSurfaceInfo( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	}
 
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
-	globalImages->BindNull();
+	GL_BindNull();
 	qglDisable( GL_TEXTURE_2D );
 	qglDisable( GL_STENCIL_TEST );
 
@@ -854,7 +854,7 @@ static void RB_ShowViewEntitys( viewEntity_t *vModels ) {
 	}
 
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
-	globalImages->BindNull();
+	GL_BindNull();
 	qglDisable( GL_TEXTURE_2D );
 	qglDisable( GL_STENCIL_TEST );
 
@@ -917,7 +917,7 @@ static void RB_ShowTexturePolarity( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		return;
 	}
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
-	globalImages->BindNull();
+	GL_BindNull();
 	qglDisable( GL_STENCIL_TEST );
 
 	GL_State( GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA );
@@ -986,7 +986,7 @@ static void RB_ShowUnsmoothedTangents( drawSurf_t **drawSurfs, int numDrawSurfs 
 		return;
 	}
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
-	globalImages->BindNull();
+	GL_BindNull();
 	qglDisable( GL_STENCIL_TEST );
 
 	GL_State( GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA );
@@ -1041,7 +1041,7 @@ static void RB_ShowTangentSpace( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		return;
 	}
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
-	globalImages->BindNull();
+	GL_BindNull();
 	qglDisable( GL_STENCIL_TEST );
 
 	GL_State( GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA );
@@ -1095,7 +1095,7 @@ static void RB_ShowVertexColor( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		return;
 	}
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
-	globalImages->BindNull();
+	GL_BindNull();
 	qglDisable( GL_STENCIL_TEST );
 
 	GL_State( GLS_DEPTHFUNC_LESS );
@@ -1147,7 +1147,7 @@ static void RB_ShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	GL_State( GLS_POLYMODE_LINE );
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
 
-	globalImages->BindNull();
+	GL_BindNull();
 	qglDisable( GL_STENCIL_TEST );
 	if ( !r_debugLineDepthTest.GetBool() ) {
 		qglDisable( GL_DEPTH_TEST );
@@ -1238,7 +1238,7 @@ static void RB_AltShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	GL_State( GLS_DEFAULT );
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
 
-	globalImages->BindNull();
+	GL_BindNull();
 	qglDisable( GL_STENCIL_TEST );
 	qglDisable( GL_DEPTH_TEST );
 
@@ -1314,7 +1314,7 @@ static void RB_ShowTextureVectors( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	GL_State( GLS_DEPTHFUNC_LESS );
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
 
-	globalImages->BindNull();
+	GL_BindNull();
 
 	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
 		drawSurf = drawSurfs[i];
@@ -1413,7 +1413,7 @@ static void RB_ShowDominantTris( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	qglPolygonOffset( -1, -2 );
 	qglEnable( GL_POLYGON_OFFSET_LINE );
 
-	globalImages->BindNull();
+	GL_BindNull();
 
 	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
 		drawSurf = drawSurfs[i];
@@ -1473,7 +1473,7 @@ static void RB_ShowEdges( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	GL_State( GLS_DEFAULT );
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
 
-	globalImages->BindNull();
+	GL_BindNull();
 	qglDisable( GL_DEPTH_TEST );
 
 	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
@@ -1575,7 +1575,7 @@ void RB_ShowLights( void ) {
 	RB_SimpleWorldSetup();
 
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
-	globalImages->BindNull();
+	GL_BindNull();
 	qglDisable( GL_STENCIL_TEST );
 
 
@@ -1644,7 +1644,7 @@ void RB_ShowPortals( void ) {
 	// all portals are expressed in world coordinates
 	RB_SimpleWorldSetup();
 
-	globalImages->BindNull();
+	GL_BindNull();
 	qglDisable( GL_DEPTH_TEST );
 
 	GL_State( GLS_DEFAULT );
@@ -1847,7 +1847,7 @@ void RB_ShowDebugText( void ) {
 	// all lines are expressed in world coordinates
 	RB_SimpleWorldSetup();
 
-	globalImages->BindNull();
+	GL_BindNull();
 
 	width = r_debugLineWidth.GetInteger();
 	if ( width < 1 ) {
@@ -1952,7 +1952,7 @@ void RB_ShowDebugLines( void ) {
 	// all lines are expressed in world coordinates
 	RB_SimpleWorldSetup();
 
-	globalImages->BindNull();
+	GL_BindNull();
 
 	width = r_debugLineWidth.GetInteger();
 	if ( width < 1 ) {
@@ -2067,7 +2067,7 @@ void RB_ShowDebugPolygons( void ) {
 	// all lines are expressed in world coordinates
 	RB_SimpleWorldSetup();
 
-	globalImages->BindNull();
+	GL_BindNull();
 
 	qglDisable( GL_TEXTURE_2D );
 	qglDisable( GL_STENCIL_TEST );
@@ -2303,7 +2303,7 @@ void RB_TestImage( void ) {
 	qglLoadIdentity(); 
     qglOrtho( 0, 1, 0, 1, -1, 1 );
 
-	tr.testImage->Bind();
+	GL_BindImage( tr.testImage );
 	qglBegin( GL_QUADS );
 	
 	qglTexCoord2f( 0, 1 );

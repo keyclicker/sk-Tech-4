@@ -32,7 +32,6 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "tr_local.h"
-#include "gl/gl_local.h"
 
 const char *imageFilter[] = {
 	"GL_LINEAR_MIPMAP_NEAREST",
@@ -54,11 +53,10 @@ idCVar idImageManager::image_colorMipLevels( "image_colorMipLevels", "0", CVAR_R
 idCVar idImageManager::image_preload( "image_preload", "1", CVAR_RENDERER | CVAR_BOOL | CVAR_ARCHIVE, "if 0, dynamically load all images" );
 idCVar idImageManager::image_useCompression( "image_useCompression", "1", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_BOOL, "0 = force everything to high quality" );
 idCVar idImageManager::image_useAllFormats( "image_useAllFormats", "1", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_BOOL, "allow alpha/intensity/luminance/luminance+alpha" );
-idCVar idImageManager::image_useNormalCompression( "image_useNormalCompression", "2", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_INTEGER, "2 = use rxgb compression for normal maps, 1 = use 256 color compression for normal maps if available" );
+idCVar idImageManager::image_useNormalCompression( "image_useNormalCompression", "2", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_INTEGER, "use rxgb compression for normal maps" );
 idCVar idImageManager::image_usePrecompressedTextures( "image_usePrecompressedTextures", "1", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_BOOL, "use .dds files if present" );
 idCVar idImageManager::image_writePrecompressedTextures( "image_writePrecompressedTextures", "0", CVAR_RENDERER | CVAR_BOOL, "write .dds files if necessary" );
 idCVar idImageManager::image_writeNormalTGA( "image_writeNormalTGA", "0", CVAR_RENDERER | CVAR_BOOL, "write .tgas of the final normal maps for debugging" );
-idCVar idImageManager::image_writeNormalTGAPalletized( "image_writeNormalTGAPalletized", "0", CVAR_RENDERER | CVAR_BOOL, "write .tgas of the final palletized normal maps for debugging" );
 idCVar idImageManager::image_writeTGA( "image_writeTGA", "0", CVAR_RENDERER | CVAR_BOOL, "write .tgas of the non normal maps for debugging" );
 idCVar idImageManager::image_useOffLineCompression( "image_useOfflineCompression", "0", CVAR_RENDERER | CVAR_BOOL, "write a batch file for offline compression of DDS files" );
 idCVar idImageManager::image_cacheMinK( "image_cacheMinK", "200", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_INTEGER, "maximum KB of precompressed files to read at specification time" );
@@ -361,15 +359,6 @@ static void R_BorderClampImage( idImage *image ) {
 
 	image->GenerateImage( (byte *)data, BORDER_CLAMP_SIZE, BORDER_CLAMP_SIZE, 
 		TF_LINEAR /* TF_NEAREST */, false, TR_CLAMP_TO_BORDER, TD_DEFAULT );
-
-	if ( !glConfig.isInitialized ) {
-		// can't call qglTexParameterfv yet
-		return;
-	}
-	// explicit zero border
-	float	color[4];
-	color[0] = color[1] = color[2] = color[3] = 0;
-	qglTexParameterfv(GL_TEXTURE_2D, GL_TEXTURE_BORDER_COLOR, color );
 }
 
 static void R_RGBA8Image( idImage *image ) {
@@ -416,8 +405,10 @@ static void R_FlatNormalImage( idImage *image ) {
 	byte	data[DEFAULT_SIZE][DEFAULT_SIZE][4];
 	int		i;
 
-	int red = ( globalImages->image_useNormalCompression.GetInteger() == 1 ) ? 0 : 3;
-	int alpha = ( red == 0 ) ? 3 : 0;
+	// swapped, as in every normal map
+	const int red = 3;
+	const int alpha = 0;
+
 	// flat normal map for default bunp mapping
 	for ( i = 0 ; i < 4 ; i++ ) {
 		data[0][i][red] = 128;
@@ -433,8 +424,10 @@ static void R_AmbientNormalImage( idImage *image ) {
 	byte	data[DEFAULT_SIZE][DEFAULT_SIZE][4];
 	int		i;
 
-	int red = ( globalImages->image_useNormalCompression.GetInteger() == 1 ) ? 0 : 3;
-	int alpha = ( red == 0 ) ? 3 : 0;
+	// swapped, as in every normal map
+	const int red = 3;
+	const int alpha = 0;
+
 	// flat normal map for default bunp mapping
 	for ( i = 0 ; i < 4 ; i++ ) {
 		data[0][i][red] = (byte)(255 * tr.ambientLightVector[0]);
@@ -659,7 +652,7 @@ static void makeNormalizeVectorCubeMap( idImage *image ) {
 
 	size = NORMAL_MAP_SIZE;
 
-	pixels[0] = (GLubyte*) Mem_Alloc(size*size*4*6);
+	pixels[0] = (byte *)Mem_Alloc(size*size*4*6);
 
 	for (i = 0; i < 6; i++) {
 		pixels[i] = pixels[0] + i*size*size*4;
@@ -916,13 +909,6 @@ void R_QuadraticImage( idImage *image ) {
 //=====================================================================
 
 
-typedef struct {
-	const char *name;
-	int	minimize, maximize;
-} filterName_t;
-
-
-
 /*
 ===============
 ChangeTextureFilter
@@ -935,14 +921,18 @@ void idImageManager::ChangeTextureFilter( void ) {
 	int		i;
 	idImage	*glt;
 	const char	*string;
-static const filterName_t textureFilters[] = {
-	{"GL_LINEAR_MIPMAP_NEAREST", GL_LINEAR_MIPMAP_NEAREST, GL_LINEAR},
-	{"GL_LINEAR_MIPMAP_LINEAR", GL_LINEAR_MIPMAP_LINEAR, GL_LINEAR},
-	{"GL_NEAREST", GL_NEAREST, GL_NEAREST},
-	{"GL_LINEAR", GL_LINEAR, GL_LINEAR},
-	{"GL_NEAREST_MIPMAP_NEAREST", GL_NEAREST_MIPMAP_NEAREST, GL_NEAREST},
-	{"GL_NEAREST_MIPMAP_LINEAR", GL_NEAREST_MIPMAP_LINEAR, GL_NEAREST}
-};
+	static const struct {
+		const char *	name;
+		bool			linear;
+		mipFilter_t		mipFilter;
+	} textureFilters[] = {
+		{ "GL_LINEAR_MIPMAP_NEAREST", true, mipFilter_t::NEAREST },
+		{ "GL_LINEAR_MIPMAP_LINEAR", true, mipFilter_t::LINEAR },
+		{ "GL_NEAREST", false, mipFilter_t::NONE },
+		{ "GL_LINEAR", true, mipFilter_t::NONE },
+		{ "GL_NEAREST_MIPMAP_NEAREST", false, mipFilter_t::NEAREST },
+		{ "GL_NEAREST_MIPMAP_LINEAR", false, mipFilter_t::LINEAR }
+	};
 
 	// if these are changed dynamically, it will force another ChangeTextureFilter
 	image_filter.ClearModified();
@@ -963,8 +953,8 @@ static const filterName_t textureFilters[] = {
 	}
 
 	// set the values for future images
-	textureMinFilter = textureFilters[i].minimize;
-	textureMaxFilter = textureFilters[i].maximize;
+	textureLinear = textureFilters[i].linear;
+	textureMipFilter = textureFilters[i].mipFilter;
 	textureAnisotropy = image_anisotropy.GetFloat();
 	if ( textureAnisotropy < 1 ) {
 		textureAnisotropy = 1;
@@ -973,39 +963,12 @@ static const filterName_t textureFilters[] = {
 	}
 	textureLODBias = image_lodbias.GetFloat();
 
-	// change all the existing mipmap texture objects with default filtering
-
+	// change all the existing images
 	for ( i = 0 ; i < images.Num() ; i++ ) {
-		unsigned int	texEnum = GL_TEXTURE_2D;
-
 		glt = images[ i ];
 
-		switch( glt->type ) {
-		case TT_2D:
-			texEnum = GL_TEXTURE_2D;
-			break;
-		case TT_3D:
-			texEnum = GL_TEXTURE_3D;
-			break;
-		case TT_CUBIC:
-			texEnum = GL_TEXTURE_CUBE_MAP_EXT;
-			break;
-		}
-
-		// make sure we don't start a background load
-		if ( glt->texnum == idImage::TEXTURE_NOT_LOADED ) {
-			continue;
-		}
-		glt->Bind();
-		if ( glt->filter == TF_DEFAULT ) {
-			qglTexParameterf(texEnum, GL_TEXTURE_MIN_FILTER, globalImages->textureMinFilter );
-			qglTexParameterf(texEnum, GL_TEXTURE_MAG_FILTER, globalImages->textureMaxFilter );
-		}
-		if ( glCaps.anisotropicAvailable ) {
-			qglTexParameterf(texEnum, GL_TEXTURE_MAX_ANISOTROPY_EXT, globalImages->textureAnisotropy );
-		}	
-		if ( glCaps.textureLODBiasAvailable ) {
-			qglTexParameterf(texEnum, GL_TEXTURE_LOD_BIAS_EXT, globalImages->textureLODBias );
+		if ( glt->backendImage ) {
+			backend->SetImageSampling( glt->backendImage, glt->filter, glt->repeat );
 		}
 	}
 }
@@ -1190,8 +1153,7 @@ void R_ListImages_f( const idCmdArgs &args ) {
 		image = globalImages->images[ i ];
 
 		if ( uncompressedOnly ) {
-			if ( ( image->internalFormat >= GL_COMPRESSED_RGB_S3TC_DXT1_EXT && image->internalFormat <= GL_COMPRESSED_RGBA_S3TC_DXT5_EXT )
-				|| image->internalFormat == GL_COLOR_INDEX8_EXT ) {
+			if ( R_ImageFormatIsCompressed( image->format ) ) {
 				continue;
 			}
 		}
@@ -1199,16 +1161,16 @@ void R_ListImages_f( const idCmdArgs &args ) {
 		if ( matchTag && image->classification != matchTag ) {
 			continue;
 		}
-		if ( unloaded && image->texnum != idImage::TEXTURE_NOT_LOADED ) {
+		if ( unloaded && image->backendImage ) {
 			continue;
 		}
 		if ( partial && !image->isPartialImage ) {
 			continue;
 		}
-		if ( cached && ( !image->partialImage || image->texnum == idImage::TEXTURE_NOT_LOADED ) ) {
+		if ( cached && ( !image->partialImage || !image->backendImage ) ) {
 			continue;
 		}
-		if ( uncached && ( !image->partialImage || image->texnum != idImage::TEXTURE_NOT_LOADED ) ) {
+		if ( uncached && ( !image->partialImage || image->backendImage ) ) {
 			continue;
 		}
 
@@ -1294,109 +1256,6 @@ void R_ListImages_f( const idCmdArgs &args ) {
 		}
 	}
 
-}
-
-/*
-==================
-SetNormalPalette
-
-Create a 256 color palette to be used by compressed normal maps
-==================
-*/
-void idImageManager::SetNormalPalette( void ) {
-	int		i, j;
-	idVec3	v;
-	float	t;
-	//byte temptable[768];
-	byte	*temptable = compressedPalette;
-	int		compressedToOriginal[16];
-
-	// make an ad-hoc separable compression mapping scheme
-	for ( i = 0 ; i < 8 ; i++ ) {
-		float	f, y;
-
-		f = ( i + 1 ) / 8.5;
-		y = idMath::Sqrt( 1.0 - f * f );
-		y = 1.0 - y;
-
-		compressedToOriginal[7-i] = 127 - (int)( y * 127 + 0.5 );
-		compressedToOriginal[8+i] = 128 + (int)( y * 127 + 0.5 );
-	}
-
-	for ( i = 0 ; i < 256 ; i++ ) {
-		if ( i <= compressedToOriginal[0] ) {
-			originalToCompressed[i] = 0;
-		} else if ( i >= compressedToOriginal[15] ) {
-			originalToCompressed[i] = 15;
-		} else {
-			for ( j = 0 ; j < 14 ; j++ ) {
-				if ( i <= compressedToOriginal[j+1] ) {
-					break;
-				}
-			}
-			if ( i - compressedToOriginal[j] < compressedToOriginal[j+1] - i ) {
-				originalToCompressed[i] = j;
-			} else {
-				originalToCompressed[i] = j + 1;
-			}
-		}
-	}
-
-#if 0
-	for ( i = 0; i < 16; i++ ) {
-		for ( j = 0 ; j < 16 ; j++ ) {
-
-			v[0] = ( i - 7.5 ) / 8;
-			v[1] = ( j - 7.5 ) / 8;
-
-			t = 1.0 - ( v[0]*v[0] + v[1]*v[1] );
-			if ( t < 0 ) {
-				t = 0;
-			}
-			v[2] = idMath::Sqrt( t );
-
-			temptable[(i*16+j)*3+0] = 128 + floor( 127 * v[0] + 0.5 );
-			temptable[(i*16+j)*3+1] = 128 + floor( 127 * v[1] );
-			temptable[(i*16+j)*3+2] = 128 + floor( 127 * v[2] );
-		}
-	}
-#else
-	for ( i = 0; i < 16; i++ ) {
-		for ( j = 0 ; j < 16 ; j++ ) {
-
-			v[0] = ( compressedToOriginal[i] - 127.5 ) / 128;
-			v[1] = ( compressedToOriginal[j] - 127.5 ) / 128;
-
-			t = 1.0 - ( v[0]*v[0] + v[1]*v[1] );
-			if ( t < 0 ) {
-				t = 0;
-			}
-			v[2] = idMath::Sqrt( t );
-
-			temptable[(i*16+j)*3+0] = (byte)(128 + floor( 127 * v[0] + 0.5 ));
-			temptable[(i*16+j)*3+1] = (byte)(128 + floor( 127 * v[1] ));
-			temptable[(i*16+j)*3+2] = (byte)(128 + floor( 127 * v[2] ));
-		}
-	}
-#endif
-
-	// color 255 will be the "nullnormal" color for no reflection
-	temptable[255*3+0] =
-	temptable[255*3+1] =
-	temptable[255*3+2] = 128;
-
-	if ( !glCaps.sharedTexturePaletteAvailable ) {
-		return;
-	}
-
-	qglColorTableEXT( GL_SHARED_TEXTURE_PALETTE_EXT,
-					   GL_RGB,
-					   256,
-					   GL_RGB,
-					   GL_UNSIGNED_BYTE,
-					   temptable );
-
-	qglEnable( GL_SHARED_TEXTURE_PALETTE_EXT );
 }
 
 /*
@@ -1683,7 +1542,6 @@ void idImageManager::ReloadAllImages() {
 	idCmdArgs args;
 
 	// build the compressed normal map palette
-	SetNormalPalette();
 
 	args.TokenizeString( "reloadImages reload", false );
 	R_ReloadImages_f( args );
@@ -1827,7 +1685,7 @@ void idImage::StartBackgroundImageLoad() {
 	while ( ( totalSize + needed ) > globalImages->image_cacheMegs.GetFloat() * 1024 * 1024 ) {
 		// purge the least recently used
 		idImage	*check = globalImages->cacheLRU.cacheUsagePrev;
-		if ( check->texnum != TEXTURE_NOT_LOADED ) {
+		if ( check->backendImage ) {
 			totalSize -= check->StorageSize();
 			if ( globalImages->image_showBackgroundLoads.GetBool() ) {
 				common->Printf( "purging %s\n", check->imgName.c_str() );
@@ -1859,7 +1717,9 @@ void idImageManager::CompleteBackgroundImageLoads() {
 			numActiveBackgroundImageLoads--;
 			fileSystem->CloseFile( image->bgl.f );
 			// upload the image
-			image->UploadPrecompressedImage( (byte *)image->bgl.file.buffer, image->bgl.file.length );
+			if ( !image->UploadPrecompressedImage( (byte *)image->bgl.file.buffer, image->bgl.file.length ) ) {
+				image->MakeDefault();
+			}
 			R_StaticFree( image->bgl.file.buffer );
 			if ( image_showBackgroundLoads.GetBool() ) {
 				common->Printf( "R_CompleteBackgroundImageLoad: %s\n", image->imgName.c_str() );
@@ -1914,27 +1774,6 @@ int idImageManager::SumOfUsedImages() {
 	}
 
 	return total;
-}
-
-/*
-===============
-BindNull
-===============
-*/
-void idImageManager::BindNull() {
-	tmu_t			*tmu;
-
-	tmu = &backEnd.glState.tmu[backEnd.glState.currenttmu];
-
-	RB_LogComment( "BindNull()\n" );
-	if ( tmu->textureType == TT_CUBIC ) {
-		qglDisable( GL_TEXTURE_CUBE_MAP_EXT );
-	} else if ( tmu->textureType == TT_3D ) {
-		qglDisable( GL_TEXTURE_3D );
-	} else if ( tmu->textureType == TT_2D ) {
-		qglDisable( GL_TEXTURE_2D );
-	}
-	tmu->textureType = TT_DISABLED;
 }
 
 /*
@@ -2066,7 +1905,7 @@ void idImageManager::EndLevelLoad() {
 //			common->Printf( "Purging %s\n", image->imgName.c_str() );
 			purgeCount++;
 			image->PurgeImage();
-		} else if ( image->texnum != idImage::TEXTURE_NOT_LOADED ) {
+		} else if ( image->backendImage ) {
 //			common->Printf( "Keeping %s\n", image->imgName.c_str() );
 			keepCount++;
 		}
@@ -2079,7 +1918,7 @@ void idImageManager::EndLevelLoad() {
 			continue;
 		}
 
-		if ( image->levelLoadReferenced && image->texnum == idImage::TEXTURE_NOT_LOADED && !image->partialImage ) {
+		if ( image->levelLoadReferenced && !image->backendImage && !image->partialImage ) {
 //			common->Printf( "Loading %s\n", image->imgName.c_str() );
 			loadCount++;
 			image->ActuallyLoadImage( true, false );

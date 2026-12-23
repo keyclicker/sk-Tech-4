@@ -30,19 +30,10 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "tr_local.h"
-#include "gl/gl_local.h"
 
 /*
 PROBLEM: compressed textures may break the zero clamp rule!
 */
-
-static bool FormatIsDXT( int internalFormat ) {
-	if ( internalFormat < GL_COMPRESSED_RGB_S3TC_DXT1_EXT 
-	|| internalFormat > GL_COMPRESSED_RGBA_S3TC_DXT5_EXT ) {
-		return false;
-	}
-	return true;
-}
 
 int MakePowerOfTwo( int num ) {
 	int		pot;
@@ -51,133 +42,46 @@ int MakePowerOfTwo( int num ) {
 	return pot;
 }
 
+// by imageFormat_t
+static const struct {
+	const char *	name;
+	int				bits;			// per texel, a guess at what the driver does
+} imageFormats[] = {
+	{ "      ", 0 },				// NONE
+	{ "RGBA8 ", 32 },
+	{ "RGB8  ", 32 },				// 24 on some hardware, but be conservative
+	{ "RGBA4 ", 16 },
+	{ "RGB5  ", 16 },
+	{ "LA    ", 16 },
+	{ "I     ", 8 },
+	{ "A     ", 8 },
+	{ "DXT1  ", 4 },
+	{ "DXT1A ", 4 },
+	{ "DXT3  ", 8 },
+	{ "DXT5  ", 8 },
+};
+
 /*
 ================
-BitsForInternalFormat
-
-Used for determining memory utilization
+R_ImageFormatIsCompressed
 ================
 */
-int idImage::BitsForInternalFormat( int internalFormat ) const {
-	switch ( internalFormat ) {
-	case GL_INTENSITY8:
-	case 1:
-		return 8;
-	case 2:
-	case GL_LUMINANCE8_ALPHA8:
-		return 16;
-	case 3:
-		return 32;		// on some future hardware, this may actually be 24, but be conservative
-	case 4:
-		return 32;
-	case GL_LUMINANCE8:
-		return 8;
-	case GL_ALPHA8:
-		return 8;
-	case GL_RGBA8:
-		return 32;
-	case GL_RGB8:
-		return 32;		// on some future hardware, this may actually be 24, but be conservative
-	case GL_COMPRESSED_RGB_S3TC_DXT1_EXT:
-		return 4;
-	case GL_COMPRESSED_RGBA_S3TC_DXT1_EXT:
-		return 4;
-	case GL_COMPRESSED_RGBA_S3TC_DXT3_EXT:
-		return 8;
-	case GL_COMPRESSED_RGBA_S3TC_DXT5_EXT:
-		return 8;
-	case GL_RGBA4:
-		return 16;
-	case GL_RGB5:
-		return 16;
-	case GL_COLOR_INDEX8_EXT:
-		return 8;
-	case GL_COLOR_INDEX:
-		return 8;
-	case GL_COMPRESSED_RGB_ARB:
-		return 4;			// not sure
-	case GL_COMPRESSED_RGBA_ARB:
-		return 8;			// not sure
-	default:
-		common->Error( "R_BitsForInternalFormat: BAD FORMAT:%i", internalFormat );
-	}
-	return 0;
+bool R_ImageFormatIsCompressed( imageFormat_t format ) {
+	return format >= imageFormat_t::BC1;
 }
 
 /*
-==================
-UploadCompressedNormalMap
+================
+R_CompressedLevelBytes
 
-Create a 256 color palette to be used by compressed normal maps
-==================
+Levels smaller than a block of 4x4 take a whole one
+================
 */
-void idImage::UploadCompressedNormalMap( int width, int height, const byte *rgba, int mipLevel ) {
-	byte	*normals;
-	const byte	*in;
-	byte	*out;
-	int		i, j;
-	int		x, y, z;
-	int		row;
+static int R_CompressedLevelBytes( imageFormat_t format, int width, int height ) {
+	const int blockBytes = imageFormats[(int)format].bits * 16 / 8;
 
-	// OpenGL's pixel packing rule
-	row = width < 4 ? 4 : width;
-
-	normals = (byte *)_alloca( row * height );
-	if ( !normals ) {
-		common->Error( "R_UploadCompressedNormalMap: _alloca failed" );
-	}
-
-	in = rgba;
-	out = normals;
-	for ( i = 0 ; i < height ; i++, out += row, in += width * 4 ) {
-		for ( j = 0 ; j < width ; j++ ) {
-			x = in[ j * 4 + 0 ];
-			y = in[ j * 4 + 1 ];
-			z = in[ j * 4 + 2 ];
-
-			int c;
-			if ( x == 128 && y == 128 && z == 128 ) {
-				// the "nullnormal" color
-				c = 255;
-			} else {
-				c = ( globalImages->originalToCompressed[x] << 4 ) | globalImages->originalToCompressed[y];
-				if ( c == 255 ) {
-					c = 254;	// don't use the nullnormal color
-				}
-			}
-			out[j] = c;
-		}
-	}
-
-	if ( mipLevel == 0 ) {
-		// Optionally write out the paletized normal map to a .tga
-		if ( globalImages->image_writeNormalTGAPalletized.GetBool() ) {
-			char filename[MAX_IMAGE_NAME];
-			ImageProgramStringToCompressedFileName( imgName, filename );
-			char *ext = strrchr(filename, '.');
-			if ( ext ) {
-				strcpy(ext, "_pal.tga");
-				R_WritePalTGA( filename, normals, globalImages->compressedPalette, width, height);
-			}
-		}
-	}
-
-	if ( glCaps.sharedTexturePaletteAvailable ) {
-		qglTexImage2D( GL_TEXTURE_2D,
-					mipLevel,
-					GL_COLOR_INDEX8_EXT,
-					width,
-					height,
-					0,
-					GL_COLOR_INDEX,
-					GL_UNSIGNED_BYTE,
-					normals );
-	}
+	return ( ( width + 3 ) / 4 ) * ( ( height + 3 ) / 4 ) * blockBytes;
 }
-
-
-//=======================================================================
-
 
 static byte	mipBlendColors[16][4] = {
 	{0,0,0,0},
@@ -200,12 +104,12 @@ static byte	mipBlendColors[16][4] = {
 
 /*
 ===============
-SelectInternalFormat
+SelectFormat
 
 This may need to scan six cube map images
 ===============
 */
-GLenum idImage::SelectInternalFormat( const byte **dataPtrs, int numDataPtrs, int width, int height,
+imageFormat_t idImage::SelectFormat( const byte **dataPtrs, int numDataPtrs, int width, int height,
 									 textureDepth_t minimumDepth, bool *monochromeResult ) const {
 	int		i, c;
 	const byte	*scan;
@@ -271,15 +175,12 @@ GLenum idImage::SelectInternalFormat( const byte **dataPtrs, int numDataPtrs, in
 
 	// catch normal maps first
 	if ( minimumDepth == TD_BUMP ) {
-		if ( globalImages->image_useCompression.GetBool() && globalImages->image_useNormalCompression.GetInteger() == 1 && glCaps.sharedTexturePaletteAvailable ) {
-			// image_useNormalCompression should only be set to 1 on nv_10 and nv_20 paths
-			return GL_COLOR_INDEX8_EXT;
-		} else if ( globalImages->image_useCompression.GetBool() && globalImages->image_useNormalCompression.GetInteger() && glConfig.textureCompressionAvailable ) {
-			// image_useNormalCompression == 2 uses rxgb format which produces really good quality for medium settings
-			return GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
+		if ( globalImages->image_useCompression.GetBool() && globalImages->image_useNormalCompression.GetInteger() && glConfig.textureCompressionAvailable ) {
+			// the rxgb format produces really good quality for medium settings
+			return imageFormat_t::BC3;
 		} else {
 			// we always need the alpha channel for bump maps for swizzling
-			return GL_RGBA8; 
+			return imageFormat_t::RGBA8; 
 		}
 	}
 
@@ -291,23 +192,23 @@ GLenum idImage::SelectInternalFormat( const byte **dataPtrs, int numDataPtrs, in
 	if ( minimumDepth == TD_SPECULAR ) {
 		// we are assuming that any alpha channel is unintentional
 		if ( glConfig.textureCompressionAvailable ) {
-			return GL_COMPRESSED_RGB_S3TC_DXT1_EXT;
+			return imageFormat_t::BC1;
 		} else {
-			return GL_RGB5;
+			return imageFormat_t::RGB5;
 		}
 	}
 	if ( minimumDepth == TD_DIFFUSE ) {
 		// we might intentionally have an alpha channel for alpha tested textures
 		if ( glConfig.textureCompressionAvailable ) {
 			if ( !needAlpha ) {
-				return GL_COMPRESSED_RGB_S3TC_DXT1_EXT;
+				return imageFormat_t::BC1;
 			} else {
-				return GL_COMPRESSED_RGBA_S3TC_DXT3_EXT;
+				return imageFormat_t::BC2;
 			}
 		} else if ( ( aAnd == 255 || aOr == 0 ) ) {
-			return GL_RGB5;
+			return imageFormat_t::RGB5;
 		} else {
-			return GL_RGBA4;
+			return imageFormat_t::RGBA4;
 		}
 	}
 
@@ -325,20 +226,20 @@ GLenum idImage::SelectInternalFormat( const byte **dataPtrs, int numDataPtrs, in
 	// cases without alpha
 	if ( !needAlpha ) {
 		if ( minimumDepth == TD_HIGH_QUALITY ) {
-			return GL_RGB8;			// four bytes
+			return imageFormat_t::RGB8;			// four bytes
 		}
 		if ( glConfig.textureCompressionAvailable ) {
-			return GL_COMPRESSED_RGB_S3TC_DXT1_EXT;	// half byte
+			return imageFormat_t::BC1;	// half byte
 		}
-		return GL_RGB5;			// two bytes
+		return imageFormat_t::RGB5;			// two bytes
 	}
 
 	// cases with alpha
 	if ( !rgbaDiffer ) {
 		if ( minimumDepth != TD_HIGH_QUALITY && glConfig.textureCompressionAvailable ) {
-			return GL_COMPRESSED_RGBA_S3TC_DXT3_EXT;	// one byte
+			return imageFormat_t::BC2;	// one byte
 		}
-		return GL_INTENSITY8;	// single byte for all channels
+		return imageFormat_t::I8;	// single byte for all channels
 	}
 
 #if 0
@@ -347,77 +248,43 @@ GLenum idImage::SelectInternalFormat( const byte **dataPtrs, int numDataPtrs, in
 	// causes them to be treated as 0 0 0 A, instead of 1 1 1 A as
 	// normal texture modulation treats them
 	if ( rgbAnd == 255 ) {
-		return GL_ALPHA8;		// single byte, only alpha
+		return imageFormat_t::A8;		// single byte, only alpha
 	}
 #endif
 
 	if ( minimumDepth == TD_HIGH_QUALITY ) {
-		return GL_RGBA8;	// four bytes
+		return imageFormat_t::RGBA8;	// four bytes
 	}
 	if ( glConfig.textureCompressionAvailable ) {
-		return GL_COMPRESSED_RGBA_S3TC_DXT3_EXT;	// one byte
+		return imageFormat_t::BC2;	// one byte
 	}
 	if ( !rgbDiffer ) {
-		return GL_LUMINANCE8_ALPHA8;	// two bytes, max quality
+		return imageFormat_t::LA8;	// two bytes, max quality
 	}
-	return GL_RGBA4;	// two bytes
+	return imageFormat_t::RGBA4;	// two bytes
 }
 
 /*
 ==================
-SetImageFilterAndRepeat
+CreateBackendImage
+
+The levels go to the backend, the idImage only describes them
 ==================
 */
-void idImage::SetImageFilterAndRepeat() const {
-	// set the minimize / maximize filtering
-	switch( filter ) {
-	case TF_DEFAULT:
-		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, globalImages->textureMinFilter );
-		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, globalImages->textureMaxFilter );
-		break;
-	case TF_LINEAR:
-		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
-		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
-		break;
-	case TF_NEAREST:
-		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
-		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
-		break;
-	default:
-		common->FatalError( "R_CreateImage: bad texture filter" );
-	}
+void idImage::CreateBackendImage( const imageLevel_t *levels, int numLevels, bool precompressed ) {
+	imageDesc_t desc;
 
-	if ( glCaps.anisotropicAvailable ) {
-		// only do aniso filtering on mip mapped images
-		if ( filter == TF_DEFAULT ) {
-			qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, globalImages->textureAnisotropy );
-		} else {
-			qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_MAX_ANISOTROPY_EXT, 1 );
-		}
-	}
-	if ( glCaps.textureLODBiasAvailable ) {
-		qglTexParameterf(GL_TEXTURE_2D, GL_TEXTURE_LOD_BIAS_EXT, globalImages->textureLODBias );
-	}
+	desc.type = type;
+	desc.format = format;
+	desc.precompressed = precompressed;
+	desc.width = uploadWidth;
+	desc.height = uploadHeight;
+	desc.depth = ( type == TT_3D ) ? uploadDepth : 1;
+	desc.numLevels = numLevels;
+	desc.filter = filter;
+	desc.repeat = repeat;
 
-	// set the wrap/clamp modes
-	switch( repeat ) {
-	case TR_REPEAT:
-		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT );
-		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT );
-		break;
-	case TR_CLAMP_TO_BORDER:
-		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER );
-		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER );
-		break;
-	case TR_CLAMP_TO_ZERO:
-	case TR_CLAMP_TO_ZERO_ALPHA:
-	case TR_CLAMP:
-		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
-		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
-		break;
-	default:
-		common->FatalError( "R_CreateImage: bad texture repeat" );
-	}
+	backendImage = backend->AllocImage( desc, levels );
 }
 
 /*
@@ -493,7 +360,7 @@ No support for texture borders.
 
 No support for texture border color.
 
-No support for texture environment colors or GL_BLEND or GL_DECAL
+No support for texture environment colors or blend or decal
 texture environments, because the automatic optimization to single
 or dual component textures makes those modes potentially undefined.
 
@@ -524,7 +391,7 @@ void idImage::GenerateImage( const byte *pic, int width, int height,
 
 	// if we don't have a rendering context, just return after we
 	// have filled in the parms.  We must have the values set, or
-	// an image match from a shader before OpenGL starts would miss
+	// an image match from a shader before the backend starts would miss
 	// the generated texture
 	if ( !glConfig.isInitialized ) {
 		return;
@@ -550,11 +417,8 @@ void idImage::GenerateImage( const byte *pic, int width, int height,
 
 	scaledBuffer = NULL;
 
-	// generate the texture number
-	qglGenTextures( 1, &texnum );
-
-	// select proper internal format before we resample
-	internalFormat = SelectInternalFormat( &pic, 1, width, height, depth, &isMonochrome );
+	// select proper format before we resample
+	format = SelectFormat( &pic, 1, width, height, depth, &isMonochrome );
 
 	// copy or resample data as appropriate for first MIP level
 	if ( ( scaled_width == width ) && ( scaled_height == height ) ) {
@@ -649,41 +513,25 @@ void idImage::GenerateImage( const byte *pic, int width, int height,
 	// swap the red and alpha for rxgb support
 	// do this even on tga normal maps so we only have to use
 	// one fragment program
-	// if the image is precompressed ( either in palletized mode or true rxgb mode )
-	// then it is loaded above and the swap never happens here
-	if ( depth == TD_BUMP && globalImages->image_useNormalCompression.GetInteger() != 1 ) {
+	// if the image is precompressed, then it is loaded above and the swap
+	// never happens here
+	if ( depth == TD_BUMP ) {
 		for ( int i = 0; i < scaled_width * scaled_height * 4; i += 4 ) {
 			scaledBuffer[ i + 3 ] = scaledBuffer[ i ];
 			scaledBuffer[ i ] = 0;
 		}
 	}
-	// upload the main image level
-	Bind();
 
+	idList<imageLevel_t> levels;
+	levels.Append( { scaledBuffer, scaled_width * scaled_height * 4 } );
 
-	if ( internalFormat == GL_COLOR_INDEX8_EXT ) {
-		/*
-		if ( depth == TD_BUMP ) {
-			for ( int i = 0; i < scaled_width * scaled_height * 4; i += 4 ) {
-				scaledBuffer[ i ] = scaledBuffer[ i + 3 ];
-				scaledBuffer[ i + 3 ] = 0;
-			}
-		}
-		*/
-		UploadCompressedNormalMap( scaled_width, scaled_height, scaledBuffer, 0 );
-	} else {
-		qglTexImage2D( GL_TEXTURE_2D, 0, internalFormat, scaled_width, scaled_height, 0, GL_RGBA, GL_UNSIGNED_BYTE, scaledBuffer );
-	}
-
-	// create and upload the mip map levels, which we do in all cases, even if we don't think they are needed
+	// create the mip map levels, which we do in all cases, even if we don't think they are needed
 	int		miplevel;
 
 	miplevel = 0;
 	while ( scaled_width > 1 || scaled_height > 1 ) {
 		// preserve the border after mip map unless repeating
-		shrunk = R_MipMap( scaledBuffer, scaled_width, scaled_height, preserveBorder );
-		R_StaticFree( scaledBuffer );
-		scaledBuffer = shrunk;
+		scaledBuffer = R_MipMap( scaledBuffer, scaled_width, scaled_height, preserveBorder );
 
 		scaled_width >>= 1;
 		scaled_height >>= 1;
@@ -703,23 +551,14 @@ void idImage::GenerateImage( const byte *pic, int width, int height,
 			R_BlendOverTexture( (byte *)scaledBuffer, scaled_width * scaled_height, mipBlendColors[miplevel] );
 		}
 
-		// upload the mip map
-		if ( internalFormat == GL_COLOR_INDEX8_EXT ) {
-			UploadCompressedNormalMap( scaled_width, scaled_height, scaledBuffer, miplevel );
-		} else {
-			qglTexImage2D( GL_TEXTURE_2D, miplevel, internalFormat, scaled_width, scaled_height, 
-				0, GL_RGBA, GL_UNSIGNED_BYTE, scaledBuffer );
-		}
+		levels.Append( { scaledBuffer, scaled_width * scaled_height * 4 } );
 	}
 
-	if ( scaledBuffer != 0 ) {
-		R_StaticFree( scaledBuffer );
+	CreateBackendImage( levels.Ptr(), levels.Num(), false );
+
+	for ( int i = 0 ; i < levels.Num() ; i++ ) {
+		R_StaticFree( (void *)levels[i].data );
 	}
-
-	SetImageFilterAndRepeat();
-
-	// see if we messed anything up
-	GL_CheckErrors();
 }
 
 
@@ -742,7 +581,7 @@ void idImage::Generate3DImage( const byte *pic, int width, int height, int picDe
 
 	// if we don't have a rendering context, just return after we
 	// have filled in the parms.  We must have the values set, or
-	// an image match from a shader before OpenGL starts would miss
+	// an image match from a shader before the backend starts would miss
 	// the generated texture
 	if ( !glConfig.isInitialized ) {
 		return;
@@ -758,12 +597,9 @@ void idImage::Generate3DImage( const byte *pic, int width, int height, int picDe
 
 	// FIXME: allow picmip here
 
-	// generate the texture number
-	qglGenTextures( 1, &texnum );
-
-	// select proper internal format before we resample
+	// select proper format before we resample
 	// this function doesn't need to know it is 3D, so just make it very "tall"
-	internalFormat = SelectInternalFormat( &pic, 1, width, height * picDepth, minDepthParm, &isMonochrome );
+	format = SelectFormat( &pic, 1, width, height * picDepth, minDepthParm, &isMonochrome );
 
 	uploadHeight = scaled_height;
 	uploadWidth = scaled_width;
@@ -772,88 +608,28 @@ void idImage::Generate3DImage( const byte *pic, int width, int height, int picDe
 
 	type = TT_3D;
 
-	// upload the main image level
-	Bind();
+	idList<imageLevel_t> levels;
+	levels.Append( { pic, scaled_width * scaled_height * scaled_depth * 4 } );
 
-	qglTexImage3D(GL_TEXTURE_3D, 0, internalFormat, scaled_width, scaled_height, scaled_depth,
-		0, GL_RGBA, GL_UNSIGNED_BYTE, pic );
-
-	// create and upload the mip map levels
-	int		miplevel;
-	byte	*scaledBuffer, *shrunk;
-
-	scaledBuffer = (byte *)R_StaticAlloc( scaled_width * scaled_height * scaled_depth * 4 );
-	memcpy( scaledBuffer, pic, scaled_width * scaled_height * scaled_depth * 4 );
-	miplevel = 0;
+	// create the mip map levels
 	while ( scaled_width > 1 || scaled_height > 1 || scaled_depth > 1 ) {
 		// preserve the border after mip map unless repeating
-		shrunk = R_MipMap3D( scaledBuffer, scaled_width, scaled_height, scaled_depth,
+		const byte *shrunk = R_MipMap3D( levels[ levels.Num() - 1 ].data, scaled_width, scaled_height, scaled_depth,
 			(bool)(repeat != TR_REPEAT) );
-		R_StaticFree( scaledBuffer );
-		scaledBuffer = shrunk;
 
-		scaled_width >>= 1;
-		scaled_height >>= 1;
-		scaled_depth >>= 1;
-		if ( scaled_width < 1 ) {
-			scaled_width = 1;
-		}
-		if ( scaled_height < 1 ) {
-			scaled_height = 1;
-		}
-		if ( scaled_depth < 1 ) {
-			scaled_depth = 1;
-		}
-		miplevel++;
+		scaled_width = Max( scaled_width >> 1, 1 );
+		scaled_height = Max( scaled_height >> 1, 1 );
+		scaled_depth = Max( scaled_depth >> 1, 1 );
 
-		// upload the mip map
-		qglTexImage3D(GL_TEXTURE_3D, miplevel, internalFormat, scaled_width, scaled_height, scaled_depth,
-			0, GL_RGBA, GL_UNSIGNED_BYTE, scaledBuffer );
-	}
-	R_StaticFree( scaledBuffer );
-
-	// set the minimize / maximize filtering
-	switch( filter ) {
-	case TF_DEFAULT:
-		qglTexParameterf(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, globalImages->textureMinFilter );
-		qglTexParameterf(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, globalImages->textureMaxFilter );
-		break;
-	case TF_LINEAR:
-		qglTexParameterf(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
-		qglTexParameterf(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
-		break;
-	case TF_NEAREST:
-		qglTexParameterf(GL_TEXTURE_3D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
-		qglTexParameterf(GL_TEXTURE_3D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
-		break;
-	default:
-		common->FatalError( "R_CreateImage: bad texture filter" );
+		levels.Append( { shrunk, scaled_width * scaled_height * scaled_depth * 4 } );
 	}
 
-	// set the wrap/clamp modes
-	switch( repeat ) {
-	case TR_REPEAT:
-		qglTexParameterf( GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_REPEAT );
-		qglTexParameterf( GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_REPEAT );
-		qglTexParameterf( GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_REPEAT );
-		break;
-	case TR_CLAMP_TO_BORDER:
-		qglTexParameterf( GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER );
-		qglTexParameterf( GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER );
-		break;
-	case TR_CLAMP_TO_ZERO:
-	case TR_CLAMP_TO_ZERO_ALPHA:
-	case TR_CLAMP:
-		qglTexParameterf( GL_TEXTURE_3D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
-		qglTexParameterf( GL_TEXTURE_3D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
-		qglTexParameterf( GL_TEXTURE_3D, GL_TEXTURE_WRAP_R, GL_CLAMP_TO_EDGE );
-		break;
-	default:
-		common->FatalError( "R_CreateImage: bad texture repeat" );
-	}
+	CreateBackendImage( levels.Ptr(), levels.Num(), false );
 
-	// see if we messed anything up
-	GL_CheckErrors();
+	// the first one is the caller's
+	for ( int i = 1 ; i < levels.Num() ; i++ ) {
+		R_StaticFree( (void *)levels[i].data );
+	}
 }
 
 
@@ -867,10 +643,6 @@ Non-square cube sides are not allowed
 void idImage::GenerateCubeImage( const byte *pic[6], int size, 
 					   textureFilter_t filterParm, bool allowDownSizeParm, 
 					   textureDepth_t depthParm ) {
-	int			scaled_width, scaled_height;
-	int			width, height;
-	int			i;
-
 	PurgeImage();
 
 	filter = filterParm;
@@ -881,93 +653,41 @@ void idImage::GenerateCubeImage( const byte *pic[6], int size,
 
 	// if we don't have a rendering context, just return after we
 	// have filled in the parms.  We must have the values set, or
-	// an image match from a shader before OpenGL starts would miss
+	// an image match from a shader before the backend starts would miss
 	// the generated texture
 	if ( !glConfig.isInitialized ) {
 		return;
 	}
 
-	width = height = size;
-
-	// generate the texture number
-	qglGenTextures( 1, &texnum );
-
-	// select proper internal format before we resample
-	internalFormat = SelectInternalFormat( pic, 6, width, height, depth, &isMonochrome );
+	// select proper format before we resample
+	format = SelectFormat( pic, 6, size, size, depth, &isMonochrome );
 
 	// don't bother with downsample for now
-	scaled_width = width;
-	scaled_height = height;
+	uploadHeight = size;
+	uploadWidth = size;
 
-	uploadHeight = scaled_height;
-	uploadWidth = scaled_width;
+	// one side after the other, each with all its mip map levels
+	const int numLevels = NumLevelsForImageSize( size, size );
+	idList<imageLevel_t> levels;
 
-	Bind();
+	for ( int side = 0 ; side < 6 ; side++ ) {
+		levels.Append( { pic[side], size * size * 4 } );
 
-	// no other clamp mode makes sense
-	qglTexParameteri(GL_TEXTURE_CUBE_MAP_EXT, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-	qglTexParameteri(GL_TEXTURE_CUBE_MAP_EXT, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+		for ( int width = size ; width > 1 ; width >>= 1 ) {
+			const byte *shrunk = R_MipMap( levels[ levels.Num() - 1 ].data, width, width, false );
 
-	// set the minimize / maximize filtering
-	switch( filter ) {
-	case TF_DEFAULT:
-		qglTexParameterf(GL_TEXTURE_CUBE_MAP_EXT, GL_TEXTURE_MIN_FILTER, globalImages->textureMinFilter );
-		qglTexParameterf(GL_TEXTURE_CUBE_MAP_EXT, GL_TEXTURE_MAG_FILTER, globalImages->textureMaxFilter );
-		break;
-	case TF_LINEAR:
-		qglTexParameterf(GL_TEXTURE_CUBE_MAP_EXT, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
-		qglTexParameterf(GL_TEXTURE_CUBE_MAP_EXT, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
-		break;
-	case TF_NEAREST:
-		qglTexParameterf(GL_TEXTURE_CUBE_MAP_EXT, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
-		qglTexParameterf(GL_TEXTURE_CUBE_MAP_EXT, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
-		break;
-	default:
-		common->FatalError( "R_CreateImage: bad texture filter" );
-	}
-
-	// upload the base level
-	// FIXME: support GL_COLOR_INDEX8_EXT?
-	for ( i = 0 ; i < 6 ; i++ ) {
-		qglTexImage2D( GL_TEXTURE_CUBE_MAP_POSITIVE_X_EXT+i, 0, internalFormat, scaled_width, scaled_height, 0, 
-			GL_RGBA, GL_UNSIGNED_BYTE, pic[i] );
-	}
-
-
-	// create and upload the mip map levels
-	int		miplevel;
-	byte	*shrunk[6];
-
-	for ( i = 0 ; i < 6 ; i++ ) {
-		shrunk[i] = R_MipMap( pic[i], scaled_width, scaled_height, false );
-	}
-
-	miplevel = 1;
-	while ( scaled_width > 1 ) {
-		for ( i = 0 ; i < 6 ; i++ ) {
-			byte	*shrunken;
-
-			qglTexImage2D( GL_TEXTURE_CUBE_MAP_POSITIVE_X_EXT+i, miplevel, internalFormat, 
-				scaled_width / 2, scaled_height / 2, 0, 
-				GL_RGBA, GL_UNSIGNED_BYTE, shrunk[i] );
-
-			if ( scaled_width > 2 ) {
-				shrunken = R_MipMap( shrunk[i], scaled_width/2, scaled_height/2, false );
-			} else {
-				shrunken = NULL;
-			}
-
-			R_StaticFree( shrunk[i] );
-			shrunk[i] = shrunken;
+			levels.Append( { shrunk, ( width / 2 ) * ( width / 2 ) * 4 } );
 		}
-
-		scaled_width >>= 1;
-		scaled_height >>= 1;
-		miplevel++;
 	}
 
-	// see if we messed anything up
-	GL_CheckErrors();
+	CreateBackendImage( levels.Ptr(), numLevels, false );
+
+	// the first one of each side is the caller's
+	for ( int i = 0 ; i < levels.Num() ; i++ ) {
+		if ( i % numLevels != 0 ) {
+			R_StaticFree( (void *)levels[i].data );
+		}
+	}
 }
 
 
@@ -1059,70 +779,55 @@ void idImage::WritePrecompressedImage() {
 		return;
 	}
 
-	// glGetTexImage only supports a small subset of all the available internal formats
-	// We have to use BGRA because DDS is a windows based format
-	int altInternalFormat = 0;
+	// We have to use BGR(A) because DDS is a windows based format
+	const bool compressed = R_ImageFormatIsCompressed( format );
 	int bitSize = 0;
-	switch ( internalFormat ) {
-		case GL_COLOR_INDEX8_EXT:
-		case GL_COLOR_INDEX:
-			// this will not work with dds viewers but we need it in this format to save disk
-			// load speed ( i.e. size ) 
-			altInternalFormat = GL_COLOR_INDEX;
+	switch ( format ) {
+		case imageFormat_t::RGB8:
+		case imageFormat_t::I8:
 			bitSize = 24;
-		break;
-		case 1:
-		case GL_INTENSITY8:
-		case GL_LUMINANCE8:
-		case 3:
-		case GL_RGB8:
-			altInternalFormat = GL_BGR_EXT;
-			bitSize = 24;
-		break;
-		case GL_LUMINANCE8_ALPHA8:
-		case 4:
-		case GL_RGBA8:
-			altInternalFormat = GL_BGRA_EXT;
+			break;
+		case imageFormat_t::RGBA8:
+		case imageFormat_t::LA8:
 			bitSize = 32;
-		break;
-		case GL_ALPHA8:
-			altInternalFormat = GL_ALPHA;
+			break;
+		case imageFormat_t::A8:
 			bitSize = 8;
-		break;
+			break;
 		default:
-			if ( FormatIsDXT( internalFormat ) ) {
-				altInternalFormat = internalFormat;
-			} else {
+			if ( !compressed ) {
 				common->Warning("Unknown or unsupported format for %s", filename);
 				return;
 			}
 	}
 
-	if ( globalImages->image_useOffLineCompression.GetBool() && FormatIsDXT( altInternalFormat ) ) {
+	if ( globalImages->image_useOffLineCompression.GetBool() && compressed ) {
 		idStr outFile = fileSystem->RelativePathToOSPath( filename, "fs_basepath" );
 		idStr inFile = outFile;
 		inFile.StripFileExtension();
 		inFile.SetFileExtension( "tga" );
-		idStr format;
+		idStr options;
 		if ( depth == TD_BUMP ) {
-			format = "RXGB +red 0.0 +green 0.5 +blue 0.5";
+			options = "RXGB +red 0.0 +green 0.5 +blue 0.5";
 		} else {
-			switch ( altInternalFormat ) {
-				case GL_COMPRESSED_RGB_S3TC_DXT1_EXT:
-					format = "DXT1";
+			switch ( format ) {
+				case imageFormat_t::BC1:
+					options = "DXT1";
 					break;
-				case GL_COMPRESSED_RGBA_S3TC_DXT1_EXT:
-					format = "DXT1 -alpha_threshold";
+				case imageFormat_t::BC1A:
+					options = "DXT1 -alpha_threshold";
 					break;
-				case GL_COMPRESSED_RGBA_S3TC_DXT3_EXT:
-					format = "DXT3";
+				case imageFormat_t::BC2:
+					options = "DXT3";
 					break;
-				case GL_COMPRESSED_RGBA_S3TC_DXT5_EXT:
-					format = "DXT5";
+				case imageFormat_t::BC3:
+					options = "DXT5";
+					break;
+				default:
 					break;
 			}
 		}
-		globalImages->AddDDSCommand( va( "z:/d3xp/compressonator/thecompressonator -convert \"%s\" \"%s\" %s -mipmaps\n", inFile.c_str(), outFile.c_str(), format.c_str() ) );
+		globalImages->AddDDSCommand( va( "z:/d3xp/compressonator/thecompressonator -convert \"%s\" \"%s\" %s -mipmaps\n", inFile.c_str(), outFile.c_str(), options.c_str() ) );
 		return;
 	}
 
@@ -1139,11 +844,10 @@ void idImage::WritePrecompressedImage() {
 		header.dwFlags |= DDSF_ID_MONOCHROME;
 	}
 
-	if ( FormatIsDXT( altInternalFormat ) ) {
+	if ( compressed ) {
 		// size (in bytes) of the compressed base image
 		header.dwFlags |= DDSF_LINEARSIZE;
-		header.dwPitchOrLinearSize = ( ( uploadWidth + 3 ) / 4 ) * ( ( uploadHeight + 3 ) / 4 )*
-			(altInternalFormat <= GL_COMPRESSED_RGBA_S3TC_DXT1_EXT ? 8 : 16);
+		header.dwPitchOrLinearSize = R_CompressedLevelBytes( format, uploadWidth, uploadHeight );
 	}
 	else {
 		// 4 Byte aligned line width (from nv_dds)
@@ -1160,46 +864,36 @@ void idImage::WritePrecompressedImage() {
 	}
 
 	header.ddspf.dwSize = sizeof(header.ddspf);
-	if ( FormatIsDXT( altInternalFormat ) ) {
+	if ( compressed ) {
 		header.ddspf.dwFlags = DDSF_FOURCC;
-		switch ( altInternalFormat ) {
-		case GL_COMPRESSED_RGB_S3TC_DXT1_EXT:
-			header.ddspf.dwFourCC = DDS_MAKEFOURCC('D','X','T','1');
-			break;
-		case GL_COMPRESSED_RGBA_S3TC_DXT1_EXT:
+		switch ( format ) {
+		case imageFormat_t::BC1A:
 			header.ddspf.dwFlags |= DDSF_ALPHAPIXELS;
+			// Fall through
+		case imageFormat_t::BC1:
 			header.ddspf.dwFourCC = DDS_MAKEFOURCC('D','X','T','1');
 			break;
-		case GL_COMPRESSED_RGBA_S3TC_DXT3_EXT:
+		case imageFormat_t::BC2:
 			header.ddspf.dwFourCC = DDS_MAKEFOURCC('D','X','T','3');
 			break;
-		case GL_COMPRESSED_RGBA_S3TC_DXT5_EXT:
+		default:
 			header.ddspf.dwFourCC = DDS_MAKEFOURCC('D','X','T','5');
 			break;
 		}
 	} else {
-		header.ddspf.dwFlags = ( internalFormat == GL_COLOR_INDEX8_EXT ) ? DDSF_RGB | DDSF_ID_INDEXCOLOR : DDSF_RGB;
 		header.ddspf.dwRGBBitCount = bitSize;
-		switch ( altInternalFormat ) {
-		case GL_BGRA_EXT:
-		case GL_LUMINANCE_ALPHA:
-			header.ddspf.dwFlags |= DDSF_ALPHAPIXELS;
+		if ( bitSize == 8 ) {
+			header.ddspf.dwFlags = DDSF_ALPHAPIXELS;
 			header.ddspf.dwABitMask = 0xFF000000;
-			// Fall through
-		case GL_BGR_EXT:
-		case GL_LUMINANCE:
-		case GL_COLOR_INDEX:
+		} else {
+			header.ddspf.dwFlags = DDSF_RGB;
 			header.ddspf.dwRBitMask = 0x00FF0000;
 			header.ddspf.dwGBitMask = 0x0000FF00;
 			header.ddspf.dwBBitMask = 0x000000FF;
-			break;
-		case GL_ALPHA:
-			header.ddspf.dwFlags = DDSF_ALPHAPIXELS;
+		}
+		if ( bitSize == 32 ) {
+			header.ddspf.dwFlags |= DDSF_ALPHAPIXELS;
 			header.ddspf.dwABitMask = 0xFF000000;
-			break;
-		default:
-			common->Warning( "Unknown or unsupported format for %s", filename );
-			return;
 		}
 	}
 
@@ -1213,51 +907,47 @@ void idImage::WritePrecompressedImage() {
 	f->Write( "DDS ", 4 );
 	f->Write( &header, sizeof(header) );
 
-	// bind to the image so we can read back the contents
-	Bind();
-
-	qglPixelStorei( GL_PACK_ALIGNMENT, 1 );	// otherwise small rows get padded to 32 bits
-
 	int uw = uploadWidth;
 	int uh = uploadHeight;
 
-	// Will be allocated first time through the loop
-	byte *data = NULL;
-
 	for ( int level = 0 ; level < numLevels ; level++ ) {
+		const int texels = uw * uh;
+		int size = compressed ? R_CompressedLevelBytes( format, uw, uh ) : texels * 4;
+		byte *data = (byte *)R_StaticAlloc( size );
 
-		int size = 0;
-		if ( FormatIsDXT( altInternalFormat ) ) {
-			size = ( ( uw + 3 ) / 4 ) * ( ( uh + 3 ) / 4 ) *
-				(altInternalFormat <= GL_COMPRESSED_RGBA_S3TC_DXT1_EXT ? 8 : 16);
-		} else {
-			size = uw * uh * (bitSize / 8);
+		if ( !backend->ReadImage( backendImage, level, data ) ) {
+			common->Warning( "Can't read back %s", filename );
+			R_StaticFree( data );
+			break;
 		}
 
-		if (data == NULL) {
-			data = (byte *)R_StaticAlloc( size );
-		}
+		// pack RGBA in place
+		if ( !compressed ) {
+			size = texels * ( bitSize / 8 );
 
-		if ( FormatIsDXT( altInternalFormat ) ) {
-			qglGetCompressedTexImageARB( GL_TEXTURE_2D, level, data );
-		} else {
-			qglGetTexImage( GL_TEXTURE_2D, level, altInternalFormat, GL_UNSIGNED_BYTE, data );
+			for ( int i = 0 ; i < texels ; i++ ) {
+				const byte rgba[4] = { data[i*4+0], data[i*4+1], data[i*4+2], data[i*4+3] };
+
+				if ( bitSize == 8 ) {
+					data[i] = rgba[3];
+					continue;
+				}
+
+				byte *out = data + i * ( bitSize / 8 );
+				out[0] = rgba[2];
+				out[1] = rgba[1];
+				out[2] = rgba[0];
+				if ( bitSize == 32 ) {
+					out[3] = rgba[3];
+				}
+			}
 		}
 
 		f->Write( data, size );
-
-		uw /= 2;
-		uh /= 2;
-		if (uw < 1) {
-			uw = 1;
-		}
-		if (uh < 1) {
-			uh = 1;
-		}
-	}
-
-	if (data != NULL) {
 		R_StaticFree( data );
+
+		uw = Max( uw / 2, 1 );
+		uh = Max( uh / 2, 1 );
 	}
 
 	fileSystem->CloseFile( f );
@@ -1342,7 +1032,7 @@ bool idImage::CheckPrecompressedImage( bool fullLoad ) {
 	}
 #endif
 
-	if ( depth == TD_BUMP && globalImages->image_useNormalCompression.GetInteger() != 2 ) {
+	if ( depth == TD_BUMP && !globalImages->image_useNormalCompression.GetInteger() ) {
 		return false;
 	}
 
@@ -1412,19 +1102,45 @@ bool idImage::CheckPrecompressedImage( bool fullLoad ) {
 		return false;
 	}
 
-	// if we don't support color index textures, we must load the full image
+	// we don't support color index textures, so we must load the full image
 	// should we just expand the 256 color image to 32 bit for upload?
-	if ( ddspf_dwFlags & DDSF_ID_INDEXCOLOR && !glCaps.sharedTexturePaletteAvailable ) {
+	if ( ddspf_dwFlags & DDSF_ID_INDEXCOLOR ) {
 		R_StaticFree( data );
 		return false;
 	}
 
 	// upload all the levels
-	UploadPrecompressedImage( data, len );
+	const bool uploaded = UploadPrecompressedImage( data, len );
 
 	R_StaticFree( data );
 
-	return true;
+	return uploaded;
+}
+
+/*
+===================
+R_ExpandTexels
+
+Returns RGBA from the BGRA, BGR or alpha of a DDS file
+===================
+*/
+static byte *R_ExpandTexels( const byte *in, int count, int texelBytes ) {
+	byte *expanded = (byte *)R_StaticAlloc( count * 4 );
+
+	for ( byte *out = expanded ; out < expanded + count * 4 ; out += 4, in += texelBytes ) {
+		if ( texelBytes == 1 ) {
+			out[0] = out[1] = out[2] = 0;
+			out[3] = in[0];
+			continue;
+		}
+
+		out[0] = in[2];
+		out[1] = in[1];
+		out[2] = in[0];
+		out[3] = ( texelBytes == 4 ) ? in[3] : 255;
+	}
+
+	return expanded;
 }
 
 /*
@@ -1434,9 +1150,11 @@ UploadPrecompressedImage
 This can be called by the front end during nromal loading,
 or by the backend after a background read of the file
 has completed
+
+Returns false if the file is of no use
 ===================
 */
-void idImage::UploadPrecompressedImage( byte *data, int len ) {
+bool idImage::UploadPrecompressedImage( byte *data, int len ) {
 	ddsFileHeader_t	*header = (ddsFileHeader_t *)(data + 4);
 
 	// ( not byte swapping dwReserved1 dwReserved2 )
@@ -1459,58 +1177,37 @@ void idImage::UploadPrecompressedImage( byte *data, int len ) {
 	header->ddspf.dwBBitMask = LittleLong( header->ddspf.dwBBitMask );
 	header->ddspf.dwABitMask = LittleLong( header->ddspf.dwABitMask );
 
-	// generate the texture number
-	qglGenTextures( 1, &texnum );
+	const int flags = header->ddspf.dwFlags;
+	const int texelBytes = header->ddspf.dwRGBBitCount / 8;
 
-	int externalFormat = 0;
+	if ( flags & DDSF_FOURCC ) {
+		switch ( header->ddspf.dwFourCC ) {
+		case DDS_MAKEFOURCC( 'D', 'X', 'T', '1' ):
+			format = ( flags & DDSF_ALPHAPIXELS ) ? imageFormat_t::BC1A : imageFormat_t::BC1;
+			break;
+		case DDS_MAKEFOURCC( 'D', 'X', 'T', '3' ):
+			format = imageFormat_t::BC2;
+			break;
+		case DDS_MAKEFOURCC( 'D', 'X', 'T', '5' ):
+		case DDS_MAKEFOURCC( 'R', 'X', 'G', 'B' ):
+			format = imageFormat_t::BC3;
+			break;
+		default:
+			common->Warning( "Invalid compressed format in %s", imgName.c_str() );
+			return false;
+		}
+	} else if ( ( flags & DDSF_RGBA ) && texelBytes == 4 ) {
+		format = imageFormat_t::RGBA8;
+	} else if ( ( flags & DDSF_RGB ) && texelBytes == 3 ) {
+		format = imageFormat_t::RGB8;
+	} else if ( texelBytes == 1 ) {
+		format = imageFormat_t::A8;
+	} else {
+		common->Warning( "Invalid uncompressed format in %s", imgName.c_str() );
+		return false;
+	}
 
 	precompressedFile = true;
-
-	uploadWidth = header->dwWidth;
-	uploadHeight = header->dwHeight;
-    if ( header->ddspf.dwFlags & DDSF_FOURCC ) {
-        switch ( header->ddspf.dwFourCC ) {
-        case DDS_MAKEFOURCC( 'D', 'X', 'T', '1' ):
-			if ( header->ddspf.dwFlags & DDSF_ALPHAPIXELS ) {
-				internalFormat = GL_COMPRESSED_RGBA_S3TC_DXT1_EXT;
-			} else {
-				internalFormat = GL_COMPRESSED_RGB_S3TC_DXT1_EXT;
-			}
-            break;
-        case DDS_MAKEFOURCC( 'D', 'X', 'T', '3' ):
-            internalFormat = GL_COMPRESSED_RGBA_S3TC_DXT3_EXT;
-            break;
-        case DDS_MAKEFOURCC( 'D', 'X', 'T', '5' ):
-            internalFormat = GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
-            break;
-		case DDS_MAKEFOURCC( 'R', 'X', 'G', 'B' ):
-			internalFormat = GL_COMPRESSED_RGBA_S3TC_DXT5_EXT;
-			break;
-        default:
-            common->Warning( "Invalid compressed internal format\n" );
-            return;
-        }
-    } else if ( ( header->ddspf.dwFlags & DDSF_RGBA ) && header->ddspf.dwRGBBitCount == 32 ) {
-		externalFormat = GL_BGRA_EXT;
-		internalFormat = GL_RGBA8;
-    } else if ( ( header->ddspf.dwFlags & DDSF_RGB ) && header->ddspf.dwRGBBitCount == 32 ) {
-        externalFormat = GL_BGRA_EXT;
-		internalFormat = GL_RGBA8;
-    } else if ( ( header->ddspf.dwFlags & DDSF_RGB ) && header->ddspf.dwRGBBitCount == 24 ) {
-		if ( header->ddspf.dwFlags & DDSF_ID_INDEXCOLOR ) { 
-			externalFormat = GL_COLOR_INDEX;
-			internalFormat = GL_COLOR_INDEX8_EXT;
-		} else {
-			externalFormat = GL_BGR_EXT;
-			internalFormat = GL_RGB8;
-		}
-	} else if ( header->ddspf.dwRGBBitCount == 8 ) {
-		externalFormat = GL_ALPHA;
-		internalFormat = GL_ALPHA8;
-	} else {
-		common->Warning( "Invalid uncompressed internal format\n" );
-		return;
-	}
 
 	// we need the monochrome flag for the NV20 optimized path
 	if ( header->dwFlags & DDSF_ID_MONOCHROME ) {
@@ -1519,53 +1216,58 @@ void idImage::UploadPrecompressedImage( byte *data, int len ) {
 
 	type = TT_2D;			// FIXME: we may want to support pre-compressed cube maps in the future
 
-	Bind();
-
 	int numMipmaps = 1;
 	if ( header->dwFlags & DDSF_MIPMAPCOUNT ) {
 		numMipmaps = header->dwMipMapCount;
 	}
 
-	int uw = uploadWidth;
-	int uh = uploadHeight;
+	int uw = header->dwWidth;
+	int uh = header->dwHeight;
 
-	// We may skip some mip maps if we are downsizing
-	int skipMip = 0;
+	uploadWidth = uw;
+	uploadHeight = uh;
 	GetDownsize( uploadWidth, uploadHeight );
 
-	byte *imagedata = data + sizeof(ddsFileHeader_t) + 4;
+	const bool compressed = R_ImageFormatIsCompressed( format );
+	const byte *imagedata = data + sizeof(ddsFileHeader_t) + 4;
+	idList<imageLevel_t> levels;
 
 	for ( int i = 0 ; i < numMipmaps; i++ ) {
-		int size = 0;
-		if ( FormatIsDXT( internalFormat ) ) {
-			size = ( ( uw + 3 ) / 4 ) * ( ( uh + 3 ) / 4 ) *
-				(internalFormat <= GL_COMPRESSED_RGBA_S3TC_DXT1_EXT ? 8 : 16);
-		} else {
-			size = uw * uh * (header->ddspf.dwRGBBitCount / 8);
+		const int size = compressed ? R_CompressedLevelBytes( format, uw, uh ) : uw * uh * texelBytes;
+
+		if ( imagedata + size > data + len ) {
+			common->Warning( "%s is cut short", imgName.c_str() );
+			break;
 		}
 
-		if ( uw > uploadWidth || uh > uploadHeight ) {
-			skipMip++;
-		} else {
-			if ( FormatIsDXT( internalFormat ) ) {
-				qglCompressedTexImage2DARB( GL_TEXTURE_2D, i - skipMip, internalFormat, uw, uh, 0, size, imagedata );
+		// We may skip some mip maps if we are downsizing
+		if ( uw <= uploadWidth && uh <= uploadHeight ) {
+			if ( compressed ) {
+				levels.Append( { imagedata, size } );
 			} else {
-				qglTexImage2D( GL_TEXTURE_2D, i - skipMip, internalFormat, uw, uh, 0, externalFormat, GL_UNSIGNED_BYTE, imagedata );
+				levels.Append( { R_ExpandTexels( imagedata, uw * uh, texelBytes ), uw * uh * 4 } );
 			}
 		}
 
 		imagedata += size;
-		uw /= 2;
-		uh /= 2;
-		if (uw < 1) {
-			uw = 1;
-		}
-		if (uh < 1) {
-			uh = 1;
+		uw = Max( uw / 2, 1 );
+		uh = Max( uh / 2, 1 );
+	}
+
+	if ( !levels.Num() ) {
+		common->Warning( "No level of %s is small enough", imgName.c_str() );
+		return false;
+	}
+
+	CreateBackendImage( levels.Ptr(), levels.Num(), compressed );
+
+	if ( !compressed ) {
+		for ( int i = 0 ; i < levels.Num() ; i++ ) {
+			R_StaticFree( (void *)levels[i].data );
 		}
 	}
 
-	SetImageFilterAndRepeat();
+	return true;
 }
 
 /*
@@ -1573,7 +1275,7 @@ void idImage::UploadPrecompressedImage( byte *data, int len ) {
 ActuallyLoadImage
 
 Absolutely every image goes through this path
-On exit, the idImage will have a valid OpenGL texture number that can be bound
+On exit, the idImage will have a backend image that can be drawn
 ===============
 */
 void	idImage::ActuallyLoadImage( bool checkForPrecompressed, bool fromBackEnd ) {
@@ -1673,31 +1375,20 @@ PurgeImage
 ===============
 */
 void idImage::PurgeImage() {
-	if ( texnum != TEXTURE_NOT_LOADED ) {
-		qglDeleteTextures( 1, &texnum );	// this should be the ONLY place it is ever called!
-		texnum = TEXTURE_NOT_LOADED;
-	}
-
-	// clear all the current binding caches, so the next bind will do a real one
-	for ( int i = 0 ; i < MAX_MULTITEXTURE_UNITS ; i++ ) {
-		backEnd.glState.tmu[i].current2DMap = -1;
-		backEnd.glState.tmu[i].current3DMap = -1;
-		backEnd.glState.tmu[i].currentCubeMap = -1;
+	if ( backendImage ) {
+		backend->FreeImage( backendImage );	// this should be the ONLY place it is ever called!
+		backendImage = NULL;
 	}
 }
 
 /*
 ==============
-Bind
+PrepareForDraw
 
-Automatically enables 2D mapping, cube mapping, or 3D texturing if needed
+Returns the image to draw with, which is another one while this one loads
 ==============
 */
-void idImage::Bind() {
-	if ( tr.logFile ) {
-		RB_LogComment( "idImage::Bind( %s )\n", imgName.c_str() );
-	}
-
+idImage *idImage::PrepareForDraw() {
 	// if this is an image that we are caching, move it to the front of the LRU chain
 	if ( partialImage ) {
 		if ( cacheUsageNext ) {
@@ -1714,325 +1405,38 @@ void idImage::Bind() {
 	}
 
 	// load the image if necessary (FIXME: not SMP safe!)
-	if ( texnum == TEXTURE_NOT_LOADED ) {
+	if ( !backendImage ) {
 		if ( partialImage ) {
-			// if we have a partial image, go ahead and use that
-			this->partialImage->Bind();
-
 			// start a background load of the full thing if it isn't already in the queue
 			if ( !backgroundLoadInProgress ) {
 				StartBackgroundImageLoad();
 			}
-			return;
+
+			// if we have a partial image, go ahead and use that
+			return partialImage->PrepareForDraw();
 		}
 
 		// load the image on demand here, which isn't our normal game operating mode
 		ActuallyLoadImage( true, true );	// check for precompressed, load is from back end
 	}
 
-
 	// bump our statistic counters
 	frameUsed = backEnd.frameCount;
 	bindCount++;
 
-	tmu_t			*tmu = &backEnd.glState.tmu[backEnd.glState.currenttmu];
-
-	// enable or disable apropriate texture modes
-	if ( tmu->textureType != type && ( backEnd.glState.currenttmu <	glCaps.maxTextureUnits ) ) {
-		if ( tmu->textureType == TT_CUBIC ) {
-			qglDisable( GL_TEXTURE_CUBE_MAP_EXT );
-		} else if ( tmu->textureType == TT_3D ) {
-			qglDisable( GL_TEXTURE_3D );
-		} else if ( tmu->textureType == TT_2D ) {
-			qglDisable( GL_TEXTURE_2D );
-		}
-
-		if ( type == TT_CUBIC ) {
-			qglEnable( GL_TEXTURE_CUBE_MAP_EXT );
-		} else if ( type == TT_3D ) {
-			qglEnable( GL_TEXTURE_3D );
-		} else if ( type == TT_2D ) {
-			qglEnable( GL_TEXTURE_2D );
-		}
-		tmu->textureType = type;
-	}
-
-	// bind the texture
-	if ( type == TT_2D ) {
-		if ( tmu->current2DMap != texnum ) {
-			tmu->current2DMap = texnum;
-			qglBindTexture( GL_TEXTURE_2D, texnum );
-		}
-	} else if ( type == TT_CUBIC ) {
-		if ( tmu->currentCubeMap != texnum ) {
-			tmu->currentCubeMap = texnum;
-			qglBindTexture( GL_TEXTURE_CUBE_MAP_EXT, texnum );
-		}
-	} else if ( type == TT_3D ) {
-		if ( tmu->current3DMap != texnum ) {
-			tmu->current3DMap = texnum;
-			qglBindTexture( GL_TEXTURE_3D, texnum );
-		}
-	}
-
-	if ( com_purgeAll.GetBool() ) {
-		GLclampf priority = 1.0f;
-		qglPrioritizeTextures( 1, &texnum, &priority );
-	}
-}
-
-/*
-==============
-BindFragment
-
-Fragment programs explicitly say which type of map they want, so we don't need to
-do any enable / disable changes
-==============
-*/
-void idImage::BindFragment() {
-	if ( tr.logFile ) {
-		RB_LogComment( "idImage::BindFragment %s )\n", imgName.c_str() );
-	}
-
-	// if this is an image that we are caching, move it to the front of the LRU chain
-	if ( partialImage ) {
-		if ( cacheUsageNext ) {
-			// unlink from old position
-			cacheUsageNext->cacheUsagePrev = cacheUsagePrev;
-			cacheUsagePrev->cacheUsageNext = cacheUsageNext;
-		}
-		// link in at the head of the list
-		cacheUsageNext = globalImages->cacheLRU.cacheUsageNext;
-		cacheUsagePrev = &globalImages->cacheLRU;
-
-		cacheUsageNext->cacheUsagePrev = this;
-		cacheUsagePrev->cacheUsageNext = this;
-	}
-
-	// load the image if necessary (FIXME: not SMP safe!)
-	if ( texnum == TEXTURE_NOT_LOADED ) {
-		if ( partialImage ) {
-			// if we have a partial image, go ahead and use that
-			this->partialImage->BindFragment();
-
-			// start a background load of the full thing if it isn't already in the queue
-			if ( !backgroundLoadInProgress ) {
-				StartBackgroundImageLoad();
-			}
-			return;
-		}
-
-		// load the image on demand here, which isn't our normal game operating mode
-		ActuallyLoadImage( true, true );	// check for precompressed, load is from back end
-	}
-
-
-	// bump our statistic counters
-	frameUsed = backEnd.frameCount;
-	bindCount++;
-
-	// bind the texture
-	if ( type == TT_2D ) {
-		qglBindTexture( GL_TEXTURE_2D, texnum );
-	} else if ( type == TT_RECT ) {
-		qglBindTexture( GL_TEXTURE_RECTANGLE_NV, texnum );
-	} else if ( type == TT_CUBIC ) {
-		qglBindTexture( GL_TEXTURE_CUBE_MAP_EXT, texnum );
-	} else if ( type == TT_3D ) {
-		qglBindTexture( GL_TEXTURE_3D, texnum );
-	}
-}
-
-
-/*
-====================
-CopyFramebuffer
-====================
-*/
-void idImage::CopyFramebuffer( int x, int y, int imageWidth, int imageHeight, bool useOversizedBuffer ) {
-	Bind();
-
-	if ( cvarSystem->GetCVarBool( "g_lowresFullscreenFX" ) ) {
-		imageWidth = 512;
-		imageHeight = 512;
-	}
-
-	// if the size isn't a power of 2, the image must be increased in size
-	int	potWidth, potHeight;
-
-	potWidth = MakePowerOfTwo( imageWidth );
-	potHeight = MakePowerOfTwo( imageHeight );
-
-	GetDownsize( imageWidth, imageHeight );
-	GetDownsize( potWidth, potHeight );
-
-	qglReadBuffer( GL_BACK );
-
-	// only resize if the current dimensions can't hold it at all,
-	// otherwise subview renderings could thrash this
-	if ( ( useOversizedBuffer && ( uploadWidth < potWidth || uploadHeight < potHeight ) )
-		|| ( !useOversizedBuffer && ( uploadWidth != potWidth || uploadHeight != potHeight ) ) ) {
-		uploadWidth = potWidth;
-		uploadHeight = potHeight;
-		if ( potWidth == imageWidth && potHeight == imageHeight ) {
-			qglCopyTexImage2D( GL_TEXTURE_2D, 0, GL_RGB8, x, y, imageWidth, imageHeight, 0 );
-		} else {
-			byte	*junk;
-			// we need to create a dummy image with power of two dimensions,
-			// then do a qglCopyTexSubImage2D of the data we want
-			// this might be a 16+ meg allocation, which could fail on _alloca
-			junk = (byte *)Mem_Alloc( potWidth * potHeight * 4 );
-			memset( junk, 0, potWidth * potHeight * 4 );		//!@#
-#if 0 // Disabling because it's unnecessary and introduces a green strip on edge of _currentRender
-			for ( int i = 0 ; i < potWidth * potHeight * 4 ; i+=4 ) {
-				junk[i+1] = 255;
-			}
-#endif
-			qglTexImage2D( GL_TEXTURE_2D, 0, GL_RGB, potWidth, potHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, junk );
-			Mem_Free( junk );
-
-			qglCopyTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, x, y, imageWidth, imageHeight );
-		}
-	} else {
-		// otherwise, just subimage upload it so that drivers can tell we are going to be changing
-		// it and don't try and do a texture compression or some other silliness
-		qglCopyTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, x, y, imageWidth, imageHeight );
-	}
-
-	// if the image isn't a full power of two, duplicate an extra row and/or column to fix bilerps
-	if ( imageWidth != potWidth ) {
-		qglCopyTexSubImage2D( GL_TEXTURE_2D, 0, imageWidth, 0, x+imageWidth-1, y, 1, imageHeight );
-	}
-	if ( imageHeight != potHeight ) {
-		qglCopyTexSubImage2D( GL_TEXTURE_2D, 0, 0, imageHeight, x, y+imageHeight-1, imageWidth, 1 );
-	}
-
-	qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
-	qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
-
-	qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
-	qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
-
-	backEnd.c_copyFrameBuffer++;
-}
-
-/*
-====================
-CopyDepthbuffer
-
-This should just be part of copyFramebuffer once we have a proper image type field
-====================
-*/
-void idImage::CopyDepthbuffer( int x, int y, int imageWidth, int imageHeight ) {
-	Bind();
-
-	// if the size isn't a power of 2, the image must be increased in size
-	int	potWidth, potHeight;
-
-	potWidth = MakePowerOfTwo( imageWidth );
-	potHeight = MakePowerOfTwo( imageHeight );
-
-	if ( uploadWidth != potWidth || uploadHeight != potHeight ) {
-		uploadWidth = potWidth;
-		uploadHeight = potHeight;
-		if ( potWidth == imageWidth && potHeight == imageHeight ) {
-			qglCopyTexImage2D( GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, x, y, imageWidth, imageHeight, 0 );
-		} else {
-			// we need to create a dummy image with power of two dimensions,
-			// then do a qglCopyTexSubImage2D of the data we want
-			qglTexImage2D( GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, potWidth, potHeight, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_BYTE, NULL );
-			qglCopyTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, x, y, imageWidth, imageHeight );
-		}
-	} else {
-		// otherwise, just subimage upload it so that drivers can tell we are going to be changing
-		// it and don't try and do a texture compression or some other silliness
-		qglCopyTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, x, y, imageWidth, imageHeight );
-	}
-
-//	qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
-//	qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
-
-	qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
-	qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );
+	return this;
 }
 
 /*
 =============
-RB_UploadScratchImage
+UploadScratch
 
 if rows = cols * 6, assume it is a cube map animation
 =============
 */
 void idImage::UploadScratch( const byte *data, int cols, int rows ) {
-	int			i;
-
-	// if rows = cols * 6, assume it is a cube map animation
-	if ( rows == cols * 6 ) {
-		if ( type != TT_CUBIC ) {
-			type = TT_CUBIC;
-			uploadWidth = -1;	// for a non-sub upload
-		}
-
-		Bind();
-
-		rows /= 6;
-		// if the scratchImage isn't in the format we want, specify it as a new texture
-		if ( cols != uploadWidth || rows != uploadHeight ) {
-			uploadWidth = cols;
-			uploadHeight = rows;
-
-			// upload the base level
-			for ( i = 0 ; i < 6 ; i++ ) {
-				qglTexImage2D( GL_TEXTURE_CUBE_MAP_POSITIVE_X_EXT+i, 0, GL_RGB8, cols, rows, 0, 
-					GL_RGBA, GL_UNSIGNED_BYTE, data + cols*rows*4*i );
-			}
-		} else {
-			// otherwise, just subimage upload it so that drivers can tell we are going to be changing
-			// it and don't try and do a texture compression
-			for ( i = 0 ; i < 6 ; i++ ) {
-				qglTexSubImage2D( GL_TEXTURE_CUBE_MAP_POSITIVE_X_EXT+i, 0, 0, 0, cols, rows, 
-					GL_RGBA, GL_UNSIGNED_BYTE, data + cols*rows*4*i );
-			}
-		}
-		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
-		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
-		// no other clamp mode makes sense
-		qglTexParameteri(GL_TEXTURE_CUBE_MAP_EXT, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-		qglTexParameteri(GL_TEXTURE_CUBE_MAP_EXT, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-	} else {
-		// otherwise, it is a 2D image
-		if ( type != TT_2D ) {
-			type = TT_2D;
-			uploadWidth = -1;	// for a non-sub upload
-		}
-
-		Bind();
-
-		// if the scratchImage isn't in the format we want, specify it as a new texture
-		if ( cols != uploadWidth || rows != uploadHeight ) {
-			uploadWidth = cols;
-			uploadHeight = rows;
-			qglTexImage2D( GL_TEXTURE_2D, 0, GL_RGB8, cols, rows, 0, GL_RGBA, GL_UNSIGNED_BYTE, data );
-		} else {
-			// otherwise, just subimage upload it so that drivers can tell we are going to be changing
-			// it and don't try and do a texture compression
-			qglTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, cols, rows, GL_RGBA, GL_UNSIGNED_BYTE, data );
-		}
-		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR );
-		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR );
-		// these probably should be clamp, but we have a lot of issues with editor
-		// geometry coming out with texcoords slightly off one side, resulting in
-		// a smear across the entire polygon
-#if 1
-		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT );
-		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT );	
-#else
-		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE );
-		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE );	
-#endif
-	}
+	backend->UploadScratch( this, data, cols, rows );
 }
-
 
 void idImage::SetClassification( int tag ) {
 	classification = tag;
@@ -2046,7 +1450,7 @@ StorageSize
 int idImage::StorageSize() const {
 	int		baseSize;
 
-	if ( texnum == TEXTURE_NOT_LOADED ) {
+	if ( !backendImage ) {
 		return 0;
 	}
 
@@ -2063,7 +1467,7 @@ int idImage::StorageSize() const {
 		break;
 	}
 
-	baseSize *= BitsForInternalFormat( internalFormat );
+	baseSize *= imageFormats[(int)format].bits;
 
 	baseSize /= 8;
 
@@ -2122,70 +1526,7 @@ void idImage::Print() const {
 		break;
 	}
 
-	switch ( internalFormat ) {
-	case GL_INTENSITY8:
-	case 1:
-		common->Printf( "I     " );
-		break;
-	case 2:
-	case GL_LUMINANCE8_ALPHA8:
-		common->Printf( "LA    " );
-		break;
-	case 3:
-		common->Printf( "RGB   " );
-		break;
-	case 4:
-		common->Printf( "RGBA  " );
-		break;
-	case GL_LUMINANCE8:
-		common->Printf( "L     " );
-		break;
-	case GL_ALPHA8:
-		common->Printf( "A     " );
-		break;
-	case GL_RGBA8:
-		common->Printf( "RGBA8 " );
-		break;
-	case GL_RGB8:
-		common->Printf( "RGB8  " );
-		break;
-	case GL_COMPRESSED_RGB_S3TC_DXT1_EXT:
-		common->Printf( "DXT1  " );
-		break;
-	case GL_COMPRESSED_RGBA_S3TC_DXT1_EXT:
-		common->Printf( "DXT1A " );
-		break;
-	case GL_COMPRESSED_RGBA_S3TC_DXT3_EXT:
-		common->Printf( "DXT3  " );
-		break;
-	case GL_COMPRESSED_RGBA_S3TC_DXT5_EXT:
-		common->Printf( "DXT5  " );
-		break;
-	case GL_RGBA4:
-		common->Printf( "RGBA4 " );
-		break;
-	case GL_RGB5:
-		common->Printf( "RGB5  " );
-		break;
-	case GL_COLOR_INDEX8_EXT:
-		common->Printf( "CI8   " );
-		break;
-	case GL_COLOR_INDEX:
-		common->Printf( "CI    " );
-		break;
-	case GL_COMPRESSED_RGB_ARB:
-		common->Printf( "RGBC  " );
-		break;
-	case GL_COMPRESSED_RGBA_ARB:
-		common->Printf( "RGBAC " );
-		break;
-	case 0:
-		common->Printf( "      " );
-		break;
-	default:
-		common->Printf( "<BAD FORMAT:%i>", internalFormat );
-		break;
-	}
+	common->Printf( "%s", imageFormats[(int)format].name );
 
 	switch ( repeat ) {
 	case TR_REPEAT:

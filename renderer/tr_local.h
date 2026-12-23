@@ -29,8 +29,8 @@ If you have questions concerning this license or the applicable additional terms
 #ifndef __TR_LOCAL_H__
 #define __TR_LOCAL_H__
 
-#include "RenderBackend.h"
 #include "Image.h"
+#include "RenderBackend.h"
 #include "MegaTexture.h"
 
 class idRenderWorldLocal;
@@ -590,26 +590,6 @@ typedef struct {
 	int		frontEndMsec;		// sum of time in all RE_RenderScene's in a frame
 } performanceCounters_t;
 
-
-typedef struct {
-	int		current2DMap;
-	int		current3DMap;
-	int		currentCubeMap;
-	int		texEnv;
-	textureType_t	textureType;
-} tmu_t;
-
-const int MAX_MULTITEXTURE_UNITS =	8;
-typedef struct {
-	tmu_t		tmu[MAX_MULTITEXTURE_UNITS];
-	int			currenttmu;
-
-	int			faceCulling;
-	int			glStateBits;
-	bool		forceGlState;		// the next GL_State will ignore glStateBits and set everything
-} glstate_t;
-
-
 typedef struct {
 	int		c_surfaces;
 	int		c_shaders;
@@ -660,8 +640,6 @@ typedef struct {
 	bool				currentRenderCopied;	// true if any material has already referenced _currentRender
 
 	// our OpenGL state deltas
-	glstate_t			glState;
-
 	int					c_copyFrameBuffer;
 } backEndState_t;
 

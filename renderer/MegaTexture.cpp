@@ -28,7 +28,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
-#include "tr_local.h"
+#include "gl/gl_local.h"
 
 idCVar idMegaTexture::r_megaTextureLevel( "r_megaTextureLevel", "0", CVAR_RENDERER | CVAR_INTEGER, "draw only a specific level" );
 idCVar idMegaTexture::r_showMegaTexture( "r_showMegaTexture", "0", CVAR_RENDERER | CVAR_BOOL, "display all the level images" );
@@ -225,14 +225,14 @@ void idMegaTexture::BindForViewOrigin( const idVec3 viewOrigin ) {
 
 	// borderClamp image goes in texture 0
 	GL_SelectTexture( 0 );
-	globalImages->borderClampImage->Bind();
+	GL_BindImage( globalImages->borderClampImage );
 
 	// level images in higher textures, blurriest first
 	for ( int i = 0 ; i < 7 ; i++ ) {
 		GL_SelectTexture( 1+i );
 
 		if ( i >= numLevels ) {
-			globalImages->whiteImage->Bind();
+			GL_BindImage( globalImages->whiteImage );
 
 			static float	parms[4] = { -2, -2, 0, 1 };	// no contribution
 			qglProgramLocalParameter4fvARB( GL_VERTEX_PROGRAM_ARB, i, parms );
@@ -241,12 +241,12 @@ void idMegaTexture::BindForViewOrigin( const idVec3 viewOrigin ) {
 			
 			if ( r_showMegaTexture.GetBool() ) {
 				if ( i & 1 ) {
-					globalImages->blackImage->Bind();
+					GL_BindImage( globalImages->blackImage );
 				} else {
-					globalImages->whiteImage->Bind();
+					GL_BindImage( globalImages->whiteImage );
 				}
 			} else {
-				level->image->Bind();
+				GL_BindImage( level->image );
 			}
 			qglProgramLocalParameter4fvARB( GL_VERTEX_PROGRAM_ARB, i, level->parms );
 		}
@@ -277,7 +277,7 @@ need tracking
 void idMegaTexture::Unbind( void ) {
 	for ( int i = 0 ; i < numLevels ; i++ ) {
 		GL_SelectTexture( 1+i );
-		globalImages->BindNull();
+		GL_BindNull();
 	}
 }
 
@@ -436,7 +436,7 @@ void idTextureLevel::UpdateForCenter( float center[2] ) {
 		}
 	}
 
-	image->Bind();
+	GL_BindImage( image );
 
 	for ( int x = 0 ; x < TILE_PER_LEVEL ; x++ ) {
 		for ( int y = 0 ; y < TILE_PER_LEVEL ; y++ ) {

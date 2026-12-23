@@ -953,6 +953,6 @@ bool idRenderSystemLocal::UploadImage( const char *imageName, const byte *data, 
 		return false;
 	}
 	image->UploadScratch( data, width, height );
-	image->SetImageFilterAndRepeat();
+	backend->SetImageSampling( image->backendImage, image->filter, image->repeat );
 	return true;
 }

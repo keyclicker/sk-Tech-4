@@ -53,7 +53,11 @@ What [decisions.md](decisions.md) should add. None is wrong:
 class idBackendImage { public: virtual ~idBackendImage() = default; };
 class idBackendBuffer { public: virtual ~idBackendBuffer() = default; };
 
-enum class imageFormat_t { RGBA8, BC1, BC1A, BC2, BC3 };
+// How to keep an image. A backend that lacks a format takes RGBA8 and sets
+// alpha to 1 for the opaque ones: RGB8, RGB5, BC1.
+enum class imageFormat_t {
+	NONE, RGBA8, RGB8, RGBA4, RGB5, LA8, I8, A8, BC1, BC1A, BC2, BC3
+};
 
 struct imageLevel_t {
 	const byte *	data;
@@ -63,8 +67,9 @@ struct imageLevel_t {
 struct imageDesc_t {
 	textureType_t	type;				// TT_2D, TT_3D, TT_CUBIC
 	imageFormat_t	format;
+	bool			precompressed;		// the levels have it, else RGBA8
 	int				width, height, depth;
-	int				numLevels;			// levels are ordered face, mip
+	int				numLevels;			// levels are ordered side, mip
 	textureFilter_t	filter;
 	textureRepeat_t	repeat;
 };
@@ -99,6 +104,8 @@ public:
 						textureFilter_t filter, textureRepeat_t repeat ) = 0;
 	virtual void	UploadScratch( idImage *image, const byte *rgba,
 						int width, int height ) = 0;
+	virtual bool	ReadImage( idBackendImage *image, int level,
+						byte *data ) = 0;
 
 	// Vertexes and indexes
 	virtual idBackendBuffer *	AllocBuffer( const void *data, int bytes,
@@ -137,7 +144,7 @@ Rules:
 | `backEndState_t` | shared part: `viewDef`, `currentSpace`, `pc`, light scale. `glState_t` goes to `gl/` |
 | `R_InitOpenGL`, extension checks, `R_CheckPortableExtensions` | `gl/RenderBackendGL.cpp` |
 | `idImage` loading, `R_MipMap`, downsizing, hashing, DDS parsing | stays |
-| `idImage` upload, sampler, `Bind`, `CopyFramebuffer`, `CopyDepthbuffer`, `UploadScratch` | `gl/Image_gl.cpp` |
+| `idImage` upload, sampler, `Bind`, `CopyFramebuffer`, `UploadScratch` | `gl/Image_gl.cpp` |
 | `idVertexCache` lists, LRU, temp frames, deferred frees | stays |
 | `R_FindARBProgram` table, `glprogs/` reading | shared `Program.cpp` |
 | `frameData_t`, `R_FrameAlloc` | stays, front end memory |
@@ -151,7 +158,7 @@ and `DrawInteraction`. Everything else in it is maths.
 | Thing | Shared side | Backend side |
 |---|---|---|
 | Image | `idImage`: name, parameters, CPU texels. `texnum` becomes `idBackendImage *` | texture, view, sampler |
-| Bind | `idImage::PrepareForDraw()`: load on demand, partial image, `frameUsed` | the bind itself |
+| Bind | `idImage::PrepareForDraw()`: load on demand, partial image, `frameUsed` | `GL_BindImage`, `GL_BindNull` |
 | Vertex cache | `idVertexCache`: `vbo` becomes `idBackendBuffer *`. `Position()` returns an offset and binds nothing | buffers |
 | Programs | name, type, text, slot. `GL_*_PROGRAM_ARB` becomes `programType_t` | compiled object |
 | Screenshots | `R_ReadTiledPixels`, TGA writing | `ReadPixels` |
@@ -173,7 +180,7 @@ GL calls outside the files that are purely back end:
 | `RenderSystem.cpp` `EndFrame` | `GL_CheckErrors` | into `ExecuteCommands` |
 | `RenderSystem_init.cpp` | init, limits, `glFinish`, `glGetError`, `R_StencilShot` | `Init`, `Finish`; stencil shot to `gl/` |
 | `VertexCache.cpp` | all `qgl*BufferARB` | `*Buffer` methods |
-| `Image_init.cpp`, `Image_load.cpp` | upload, filters, copies, palette | `*Image*` methods |
+| `Image_init.cpp`, `Image_load.cpp` | upload, filters, copies | `*Image*` methods |
 | `Material.cpp` | `R_FindARBProgram( GL_... )`, `glConfig.ARBFragmentProgramAvailable` | `programType_t`; always true |
 | `MegaTexture.cpp` | binds, local parameters, `qglTexSubImage2D` | GL only, see [4.9](#49-not-supported-at-first) |
 | `tools/compilers/dmap/optimize.cpp` | debug drawing | delete with its cvar |
@@ -497,8 +504,8 @@ Formats, after the shared code loaded and downsized:
 | DXT1 without the alpha flag | BC1, if no block uses code 3 as transparent; else decoded with alpha 1 |
 | No BC feature | decode every level to RGBA8 on the CPU |
 | Width or height of level 0 not a multiple of 4 | same decode |
-| TGA, 24 and 32-bit DDS | RGBA8, with BGR swapped |
-| Luminance, intensity, alpha, palette | expanded to RGBA8 by GL's rules |
+| TGA, 24 and 32-bit DDS | RGBA8, the shared code has swapped BGR |
+| Luminance, intensity, alpha | RGBA8, the shared code has expanded them |
 | Uncompressed bump map | RGBA8 with red moved to alpha, as today |
 
 WebGPU rejects BC textures whose level 0 is not a multiple of 4. The
@@ -506,8 +513,12 @@ demo has 3 of those among 3642 DDS files; all its DXT1 files have the
 alpha flag. Levels smaller than a block upload as one whole block
 **[spike]**.
 
-GL asks the driver to compress TGAs. WebGPU does not compress, so
-textures without a DDS take 4 to 8 times the memory.
+GL asks the driver to compress TGAs: `format` is BC and `precompressed`
+is false. WebGPU does not compress, so textures without a DDS take 4 to
+8 times the memory.
+
+`ReadImage` serves `image_writePrecompressedTextures`, a tool that saves
+what the GL driver compressed. WebGPU returns false.
 
 - **Mips**: the CPU already builds every chain with `R_MipMap`. Keep it:
   same pixels as GL, and no GPU mip pass to write.

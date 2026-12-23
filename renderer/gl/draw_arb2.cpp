@@ -47,7 +47,7 @@ GL_SelectTextureNoClient
 ====================
 */
 static void GL_SelectTextureNoClient( int unit ) {
-	backEnd.glState.currenttmu = unit;
+	glState.currenttmu = unit;
 	qglActiveTextureARB( GL_TEXTURE0_ARB + unit );
 	RB_LogComment( "glActiveTextureARB( %i )\n", unit );
 }
@@ -105,23 +105,23 @@ void	RB_ARB2_DrawInteraction( const drawInteraction_t *din ) {
 
 	// texture 1 will be the per-surface bump map
 	GL_SelectTextureNoClient( 1 );
-	din->bumpImage->Bind();
+	GL_BindImage( din->bumpImage );
 
 	// texture 2 will be the light falloff texture
 	GL_SelectTextureNoClient( 2 );
-	din->lightFalloffImage->Bind();
+	GL_BindImage( din->lightFalloffImage );
 
 	// texture 3 will be the light projection texture
 	GL_SelectTextureNoClient( 3 );
-	din->lightImage->Bind();
+	GL_BindImage( din->lightImage );
 
 	// texture 4 is the per-surface diffuse map
 	GL_SelectTextureNoClient( 4 );
-	din->diffuseImage->Bind();
+	GL_BindImage( din->diffuseImage );
 
 	// texture 5 is the per-surface specular map
 	GL_SelectTextureNoClient( 5 );
-	din->specularImage->Bind();
+	GL_BindImage( din->specularImage );
 
 	// draw it
 	RB_DrawElementsWithCounters( din->surf->geo );
@@ -164,17 +164,17 @@ void RB_ARB2_CreateDrawInteractions( const drawSurf_t *surf ) {
 	// texture 0 is the normalization cube map for the vector towards the light
 	GL_SelectTextureNoClient( 0 );
 	if ( backEnd.vLight->lightShader->IsAmbientLight() ) {
-		globalImages->ambientNormalMap->Bind();
+		GL_BindImage( globalImages->ambientNormalMap );
 	} else {
-		globalImages->normalCubeMapImage->Bind();
+		GL_BindImage( globalImages->normalCubeMapImage );
 	}
 
 	// texture 6 is the specular lookup table
 	GL_SelectTextureNoClient( 6 );
 	if ( r_testARBProgram.GetBool() ) {
-		globalImages->specular2DTableImage->Bind();	// variable specularity in alpha channel
+		GL_BindImage( globalImages->specular2DTableImage );	// variable specularity in alpha channel
 	} else {
-		globalImages->specularTableImage->Bind();
+		GL_BindImage( globalImages->specularTableImage );
 	}
 
 
@@ -203,24 +203,24 @@ void RB_ARB2_CreateDrawInteractions( const drawSurf_t *surf ) {
 
 	// disable features
 	GL_SelectTextureNoClient( 6 );
-	globalImages->BindNull();
+	GL_BindNull();
 
 	GL_SelectTextureNoClient( 5 );
-	globalImages->BindNull();
+	GL_BindNull();
 
 	GL_SelectTextureNoClient( 4 );
-	globalImages->BindNull();
+	GL_BindNull();
 
 	GL_SelectTextureNoClient( 3 );
-	globalImages->BindNull();
+	GL_BindNull();
 
 	GL_SelectTextureNoClient( 2 );
-	globalImages->BindNull();
+	GL_BindNull();
 
 	GL_SelectTextureNoClient( 1 );
-	globalImages->BindNull();
+	GL_BindNull();
 
-	backEnd.glState.currenttmu = -1;
+	glState.currenttmu = -1;
 	GL_SelectTexture( 0 );
 
 	qglDisable(GL_VERTEX_PROGRAM_ARB);
@@ -562,7 +562,7 @@ void RB_ARB2_CorrectGamma( void ) {
 	// copy the frame
 	GL_SelectTexture( 0 );
 	qglBindTexture( GL_TEXTURE_2D, gammaTexture );
-	backEnd.glState.tmu[0].current2DMap = -1;
+	glState.tmu[0].current2DMap = 0;
 
 	qglReadBuffer( GL_BACK );
 	if ( gammaTextureSize[0] != width || gammaTextureSize[1] != height ) {

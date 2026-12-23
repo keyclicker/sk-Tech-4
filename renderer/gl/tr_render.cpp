@@ -378,7 +378,7 @@ void RB_BindVariableStageImage( const textureStage_t *texture, const float *shad
 		cinData_t	cin;
 
 		if ( r_skipDynamicTextures.GetBool() ) {
-			globalImages->defaultImage->Bind();
+			GL_BindImage( globalImages->defaultImage );
 			return;
 		}
 
@@ -389,13 +389,14 @@ void RB_BindVariableStageImage( const textureStage_t *texture, const float *shad
 
 		if ( cin.image ) {
 			globalImages->cinematicImage->UploadScratch( cin.image, cin.imageWidth, cin.imageHeight );
+			GL_BindImage( globalImages->cinematicImage );
 		} else {
-			globalImages->blackImage->Bind();
+			GL_BindImage( globalImages->blackImage );
 		}
 	} else {
 		//FIXME: see why image is invalid
 		if (texture->image) {
-			texture->image->Bind();
+			GL_BindImage( texture->image );
 		}
 	}
 }
@@ -585,7 +586,7 @@ void RB_BeginDrawingView (void) {
 		qglDisable( GL_STENCIL_TEST );
 	}
 
-	backEnd.glState.faceCulling = -1;		// force face culling to set next time
+	glState.faceCulling = -1;		// force face culling to set next time
 	GL_Cull( CT_FRONT_SIDED );
 
 }
