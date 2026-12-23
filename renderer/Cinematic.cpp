@@ -858,18 +858,24 @@ unsigned short idCinematicLocal::yuv_to_rgb( int y, int u, int v ) {
 	g = ( YY + ROQ_UG_tab[u] + ROQ_VG_tab[v] ) >> 8;
 	b = ( YY + ROQ_UB_tab[u] ) >> 9;
 
-	if ( r < 0 )
+	if ( r < 0 ) {
 		r = 0;
-	if ( g < 0 )
+	}
+	if ( g < 0 ) {
 		g = 0;
-	if ( b < 0 )
+	}
+	if ( b < 0 ) {
 		b = 0;
-	if ( r > 31 )
+	}
+	if ( r > 31 ) {
 		r = 31;
-	if ( g > 63 )
+	}
+	if ( g > 63 ) {
 		g = 63;
-	if ( b > 31 )
+	}
+	if ( b > 31 ) {
 		b = 31;
+	}
 
 	return (unsigned short)( ( r << 11 ) + ( g << 5 ) + ( b ) );
 }
@@ -886,18 +892,24 @@ unsigned int idCinematicLocal::yuv_to_rgb24( int y, int u, int v ) {
 	g = ( YY + ROQ_UG_tab[u] + ROQ_VG_tab[v] ) >> 6;
 	b = ( YY + ROQ_UB_tab[u] ) >> 6;
 
-	if ( r < 0 )
+	if ( r < 0 ) {
 		r = 0;
-	if ( g < 0 )
+	}
+	if ( g < 0 ) {
 		g = 0;
-	if ( b < 0 )
+	}
+	if ( b < 0 ) {
 		b = 0;
-	if ( r > 255 )
+	}
+	if ( r > 255 ) {
 		r = 255;
-	if ( g > 255 )
+	}
+	if ( g > 255 ) {
 		g = 255;
-	if ( b > 255 )
+	}
+	if ( b > 255 ) {
 		b = 255;
+	}
 
 	return LittleLong( ( r ) + ( g << 8 ) + ( b << 16 ) );
 }
@@ -917,8 +929,9 @@ void idCinematicLocal::decodeCodeBook( byte *input, unsigned short roq_flags ) {
 		two = four = 256;
 	} else {
 		two = roq_flags >> 8;
-		if ( !two )
+		if ( !two ) {
 			two = 256;
+		}
 		four = roq_flags & 0xff;
 	}
 
@@ -1114,10 +1127,12 @@ void idCinematicLocal::recurseQuad(
 	bigx = xsize;
 	bigy = ysize;
 
-	if ( bigx > CIN_WIDTH )
+	if ( bigx > CIN_WIDTH ) {
 		bigx = CIN_WIDTH;
-	if ( bigy > CIN_HEIGHT )
+	}
+	if ( bigy > CIN_HEIGHT ) {
 		bigy = CIN_HEIGHT;
+	}
 
 	if ( ( startX >= lowx ) && ( startX + quadSize ) <= ( bigx )
 		&& ( startY + quadSize ) <= ( bigy ) && ( startY >= lowy )
@@ -1161,9 +1176,11 @@ void idCinematicLocal::setupQuad( int xOff, int yOff ) {
 
 	onQuad = 0;
 
-	for ( y = 0; y < (int)ysize; y += 16 )
-		for ( x = 0; x < (int)xsize; x += 16 )
+	for ( y = 0; y < (int)ysize; y += 16 ) {
+		for ( x = 0; x < (int)xsize; x += 16 ) {
 			recurseQuad( x, y, 16, xOff, yOff );
+		}
+	}
 
 	temp = nullptr;
 
@@ -1321,8 +1338,9 @@ redump:
 				readQuadInfo( framedata );
 				setupQuad( 0, 0 );
 			}
-			if ( numQuads != 1 )
+			if ( numQuads != 1 ) {
 				numQuads = 0;
+			}
 			break;
 		case ROQ_PACKET:
 			inMemory = ( roq_flags != 0 );
@@ -1390,8 +1408,9 @@ void idCinematicLocal::RoQ_init() {
 	/*	get frame rate */
 	roqFPS = file[6] + file[7] * 256;
 
-	if ( !roqFPS )
+	if ( !roqFPS ) {
 		roqFPS = 30;
+	}
 
 	numQuads = -1;
 

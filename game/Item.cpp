@@ -723,12 +723,14 @@ void idItemTeam::Spawn() {
 
 	const char *skinName;
 	skinName = spawnArgs.GetString( "skin", "" );
-	if ( skinName[0] )
+	if ( skinName[0] ) {
 		skinDefault = declManager->FindSkin( skinName );
+	}
 
 	skinName = spawnArgs.GetString( "skin_carried", "" );
-	if ( skinName[0] )
+	if ( skinName[0] ) {
 		skinCarried = declManager->FindSkin( skinName );
+	}
 
 	nuggetName = spawnArgs.GetString( "nugget_name", "" );
 	if ( !nuggetName[0] ) {
@@ -837,18 +839,21 @@ idItemTeam::Pickup
 ===============
 */
 bool idItemTeam::Pickup( idPlayer *player ) {
-	if ( !gameLocal.mpGame.IsGametypeFlagBased() )
+	if ( !gameLocal.mpGame.IsGametypeFlagBased() ) {
 		return false;
+	}
 
 	if ( gameLocal.mpGame.GetGameState() == idMultiplayerGame::WARMUP
-		|| gameLocal.mpGame.GetGameState() == idMultiplayerGame::COUNTDOWN )
+		|| gameLocal.mpGame.GetGameState() == idMultiplayerGame::COUNTDOWN ) {
 		return false;
+	}
 
 	// wait 2 seconds after drop before beeing picked up again
 	if ( lastDrop != 0
 		&& ( gameLocal.time - lastDrop )
-			< spawnArgs.GetInt( "pickupDelay", "500" ) )
+			< spawnArgs.GetInt( "pickupDelay", "500" ) ) {
 		return false;
+	}
 
 	if ( carried == false && player->team != this->team ) {
 		PostEventMS( &EV_TakeFlag, 0, player );
@@ -936,8 +941,9 @@ idItemTeam::Return
 ================
 */
 void idItemTeam::Return( idPlayer *player ) {
-	if ( team != 0 && team != 1 )
+	if ( team != 0 && team != 1 ) {
 		return;
+	}
 
 	//	PostEventMS( &EV_FlagReturn, 0 );
 	Event_FlagReturn();
@@ -949,8 +955,9 @@ idItemTeam::Capture
 ================
 */
 void idItemTeam::Capture() {
-	if ( team != 0 && team != 1 )
+	if ( team != 0 && team != 1 ) {
 		return;
+	}
 
 	PostEventMS( &EV_FlagCapture, 0 );
 }
@@ -1059,10 +1066,11 @@ void idItemTeam::Event_TakeFlag( idPlayer *player ) {
 	UpdateGuis();
 
 	if ( gameLocal.isServer ) {
-		if ( team == 0 )
+		if ( team == 0 ) {
 			gameLocal.mpGame.player_red_flag = player->entityNumber;
-		else
+		} else {
 			gameLocal.mpGame.player_blue_flag = player->entityNumber;
+		}
 	}
 }
 
@@ -1097,10 +1105,11 @@ void idItemTeam::Event_DropFlag( bool death ) {
 	BecomeActive( TH_THINK );
 	Show();
 
-	if ( death )
+	if ( death ) {
 		GetPhysics()->SetLinearVelocity( idVec3( 0, 0, 0 ) );
-	else
+	} else {
 		GetPhysics()->SetLinearVelocity( idVec3( 0, 0, 20 ) );
+	}
 
 	GetPhysics()->SetAngularVelocity( idVec3( 0, 0, 0 ) );
 
@@ -1137,10 +1146,11 @@ void idItemTeam::Event_DropFlag( bool death ) {
 	UpdateGuis();
 
 	if ( gameLocal.isServer ) {
-		if ( team == 0 )
+		if ( team == 0 ) {
 			gameLocal.mpGame.player_red_flag = -1;
-		else
+		} else {
 			gameLocal.mpGame.player_blue_flag = -1;
+		}
 	}
 }
 
@@ -1185,10 +1195,11 @@ void idItemTeam::Event_FlagReturn( idPlayer *player ) {
 	//	Present();
 
 	if ( gameLocal.isServer ) {
-		if ( team == 0 )
+		if ( team == 0 ) {
 			gameLocal.mpGame.player_red_flag = -1;
-		else
+		} else {
 			gameLocal.mpGame.player_blue_flag = -1;
+		}
 	}
 }
 
@@ -1234,10 +1245,11 @@ void idItemTeam::Event_FlagCapture() {
 	UpdateGuis();
 
 	if ( gameLocal.isServer ) {
-		if ( team == 0 )
+		if ( team == 0 ) {
 			gameLocal.mpGame.player_red_flag = -1;
-		else
+		} else {
 			gameLocal.mpGame.player_blue_flag = -1;
+		}
 	}
 }
 
@@ -1307,10 +1319,11 @@ void idItemTeam::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	if ( msg.HasChanged() ) {
 		UpdateGuis();
 
-		if ( carried == true )
+		if ( carried == true ) {
 			SetSkin( skinCarried );
-		else
+		} else {
 			SetSkin( skinDefault );
+		}
 	}
 
 	idMoveableItem::ReadFromSnapshot( msg );
@@ -1329,8 +1342,9 @@ void idItemTeam::UpdateGuis() {
 	for ( int i = 0; i < gameLocal.numClients; i++ ) {
 		player = static_cast<idPlayer *>( gameLocal.entities[i] );
 
-		if ( player == nullptr || player->hud == nullptr )
+		if ( player == nullptr || player->hud == nullptr ) {
 			continue;
+		}
 
 		player->hud->SetStateInt(
 			"red_flagstatus", gameLocal.mpGame.GetFlagStatus( 0 ) );

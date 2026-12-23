@@ -124,8 +124,9 @@ void roq::EncodeStream( const char *paramInputFile ) {
 
 	numberOfFrames = paramFile->NumberOfFrames();
 
-	if ( paramFile->NoAlpha() == true )
+	if ( paramFile->NoAlpha() == true ) {
 		common->Printf( "encodeStream: eluding alpha\n" );
+	}
 
 	f0 = "";
 	f1 = paramFile->GetNextImageFilename();
@@ -285,8 +286,9 @@ void roq::InitRoQPatterns() {
 	Write32Word( &j, RoQFile );
 	common->Printf( "initRoQPatterns: outputting %d bytes to RoQ_INFO\n", j );
 	direct = image->hasAlpha();
-	if ( ParamNoAlpha() == true )
+	if ( ParamNoAlpha() == true ) {
 		direct = 0;
+	}
 
 	Write16Word( &direct, RoQFile );
 
@@ -371,10 +373,11 @@ void roq::WriteFrame( quadcel *pquad ) {
 	dxMean = encoder->MotMeanX();
 	dyMean = encoder->MotMeanY();
 
-	if ( image->hasAlpha() )
+	if ( image->hasAlpha() ) {
 		dimension = 10;
-	else
+	} else {
 		dimension = 6;
+	}
 
 	for ( i = 0; i < numQuadCels; i++ ) {
 		if ( pquad[i].size && pquad[i].size < 16 ) {
@@ -413,10 +416,11 @@ void roq::WriteFrame( quadcel *pquad ) {
 	if ( !dataStuff ) {
 		dataStuff = true;
 		InitRoQPatterns();
-		if ( image->hasAlpha() )
+		if ( image->hasAlpha() ) {
 			i = 3584;
-		else
+		} else {
 			i = 2560;
+		}
 		WriteCodeBookToStream( codes, i, 0 );
 		for ( i = 0; i < 256; i++ ) {
 			index2[i] = i;
@@ -427,8 +431,9 @@ void roq::WriteFrame( quadcel *pquad ) {
 		for ( i = 0; i < 256; i++ ) {
 			if ( use2[i] ) {
 				index2[i] = j;
-				for ( dx = 0; dx < dimension; dx++ )
+				for ( dx = 0; dx < dimension; dx++ ) {
 					cccList[j * dimension + dx] = codes[i * dimension + dx];
+				}
 				j++;
 			}
 		}
@@ -439,19 +444,21 @@ void roq::WriteFrame( quadcel *pquad ) {
 		for ( i = 0; i < 256; i++ ) {
 			if ( use4[i] ) {
 				index4[i] = j;
-				for ( dx = 0; dx < 4; dx++ )
+				for ( dx = 0; dx < 4; dx++ ) {
 					cccList[j * 4 + code + dx] =
 						index2[codes[i * 4 + ( dimension * 256 ) + dx]];
+				}
 				j++;
 			}
 		}
 		code += j * 4;
 		direct = ( direct << 8 ) + j;
 		common->Printf( "writeFrame: really used %d 4x4 cels\n", j );
-		if ( image->hasAlpha() )
+		if ( image->hasAlpha() ) {
 			i = 3584;
-		else
+		} else {
 			i = 2560;
+		}
 		if ( code == i || j == 256 ) {
 			WriteCodeBookToStream( codes, i, 0 );
 		} else {
@@ -567,9 +574,10 @@ void roq::LoadAndDisplayImage( const char *filename ) {
 	// image->pixelsWide()*image->pixelsHigh()*[image samplesPerPixel]);
 	//	}
 
-	if ( !quietMode )
+	if ( !quietMode ) {
 		common->Printf( "loadAndDisplayImage: %dx%d\n", image->pixelsWide(),
 			image->pixelsHigh() );
+	}
 }
 
 void roq::MarkQuadx( int xat, int yat, int size, float cerror, int choice ) {}

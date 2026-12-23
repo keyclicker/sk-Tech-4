@@ -588,8 +588,9 @@ void MA_GetSharedFace(
 				}
 			}
 		}
-		if ( sharedFace != -1 )
+		if ( sharedFace != -1 ) {
 			break;
+		}
 	}
 }
 

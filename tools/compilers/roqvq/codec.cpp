@@ -40,10 +40,12 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include <limits>
 
 float glimit( const float val ) {
-	if ( val < 0 )
+	if ( val < 0 ) {
 		return 0;
-	if ( val > 255 )
+	}
+	if ( val > 255 ) {
 		return 255;
+	}
 	return val;
 }
 
@@ -73,14 +75,18 @@ codec::codec() {
 
 codec::~codec() {
 	common->Printf( "codec: resetting\n" );
-	if ( qStatus )
+	if ( qStatus ) {
 		Mem_Free( qStatus );
-	if ( luti )
+	}
+	if ( luti ) {
 		Mem_Free( luti );
-	if ( previousImage[0] )
+	}
+	if ( previousImage[0] ) {
 		delete previousImage[0];
-	if ( previousImage[1] )
+	}
+	if ( previousImage[1] ) {
 		delete previousImage[1];
+	}
 	qStatus = nullptr;
 	initRGBtab = 0;
 	previousImage[0] = nullptr;
@@ -100,8 +106,9 @@ void codec::Sort( float *list, int *intIndex, int numElements ) {
 	bool found;
 
 	stride = 1;
-	while ( stride <= numElements )
+	while ( stride <= numElements ) {
 		stride = stride * STRIDE_FACTOR + 1;
+	}
 
 	while ( stride > ( STRIDE_FACTOR - 1 ) ) {
 		// loop to sort for each value of stride
@@ -121,8 +128,9 @@ void codec::Sort( float *list, int *intIndex, int numElements ) {
 					intIndex[d] = intIndex[d + stride];
 					intIndex[d + stride] = itemp;
 					d -= stride; // jump by stride factor
-				} else
+				} else {
 					found = true;
+				}
 			}
 		}
 	}
@@ -146,10 +154,13 @@ void codec::Segment( int *alist, float *flist, int numElements, float rmse ) {
 	onf = 0;
 	len = (int)strlen( tempcb );
 	for ( x = 0; x < len; x++ ) {
-		if ( tempcb[x] == '\n' )
-			for ( y = x; y < len; y++ )
-				if ( tempcb[y] == '/' )
+		if ( tempcb[x] == '\n' ) {
+			for ( y = x; y < len; y++ ) {
+				if ( tempcb[y] == '/' ) {
 					x = y + 1;
+				}
+			}
+		}
 		cbFile[onf++] = tempcb[x];
 	}
 	cbFile[onf] = 0;
@@ -162,10 +173,11 @@ void codec::Segment( int *alist, float *flist, int numElements, float rmse ) {
 		doopen = true;
 		common->Printf( "failed....\n" );
 	} else {
-		if ( dimension2 == 16 )
+		if ( dimension2 == 16 ) {
 			x = 3584;
-		else
+		} else {
 			x = 2560;
+		}
 		if ( fpcb->Read( lineout, x ) != x ) {
 			doopen = true;
 			common->Printf( "failed....\n" );
@@ -176,15 +188,18 @@ void codec::Segment( int *alist, float *flist, int numElements, float rmse ) {
 	if ( doopen ) {
 		common->Printf( "segment: making %s\n", cbFile );
 		numc = numElements;
-		if ( numElements > numc )
+		if ( numElements > numc ) {
 			numc = numElements;
+		}
 		onf = 0;
 
 		for ( x = 0; x < 256; x++ ) {
-			for ( y = 0; y < dimension2; y++ )
+			for ( y = 0; y < dimension2; y++ ) {
 				codebook2[x][y] = 0;
-			for ( y = 0; y < dimension4; y++ )
+			}
+			for ( y = 0; y < dimension4; y++ ) {
 				codebook4[x][y] = 0;
+			}
 		}
 
 		bpp = image->samplesPerPixel();
@@ -255,10 +270,12 @@ void codec::Segment( int *alist, float *flist, int numElements, float rmse ) {
 				fy = RMULT * (float)( codebook2[onf][numc + 0] )
 					+ GMULT * (float)( codebook2[onf][numc + 1] )
 					+ BMULT * (float)( codebook2[onf][numc + 2] ) + 0.5f;
-				if ( fy < 0 )
+				if ( fy < 0 ) {
 					fy = 0;
-				if ( fy > 255 )
+				}
+				if ( fy > 255 ) {
 					fy = 255;
+				}
 
 				fcr += RIEMULT * (float)( codebook2[onf][numc + 0] );
 				fcr += GIEMULT * (float)( codebook2[onf][numc + 1] );
@@ -272,15 +289,19 @@ void codec::Segment( int *alist, float *flist, int numElements, float rmse ) {
 				numc += 3;
 			}
 			fcr = ( fcr / 4 ) + 128.5f;
-			if ( fcr < 0 )
+			if ( fcr < 0 ) {
 				fcr = 0;
-			if ( fcr > 255 )
+			}
+			if ( fcr > 255 ) {
 				fcr = 255;
+			}
 			fcb = ( fcb / 4 ) + 128.5f;
-			if ( fcb < 0 )
+			if ( fcb < 0 ) {
 				fcb = 0;
-			if ( fcb > 255 )
+			}
+			if ( fcb > 255 ) {
 				fcr = 255;
+			}
 			// common->Printf(" fcr == %f, fcb == %f\n", fcr, fcb );
 			lineout[index++] = (byte)fcr;
 			lineout[index++] = (byte)fcb;
@@ -476,30 +497,37 @@ void codec::MakePreviousImage( quadcel *pquad ) {
 						for ( dx = 0; dx < size; dx++ ) {
 							xx = ( ( dy >> 1 ) * dimension2 )
 								+ ( dx >> 1 ) * ( dimension2 / 4 );
-							if ( rgbmap[pluck + 0] != codebook4[ind][xx + 0] )
+							if ( rgbmap[pluck + 0] != codebook4[ind][xx + 0] ) {
 								diff = true;
-							if ( rgbmap[pluck + 1] != codebook4[ind][xx + 1] )
+							}
+							if ( rgbmap[pluck + 1] != codebook4[ind][xx + 1] ) {
 								diff = true;
-							if ( rgbmap[pluck + 2] != codebook4[ind][xx + 2] )
+							}
+							if ( rgbmap[pluck + 2] != codebook4[ind][xx + 2] ) {
 								diff = true;
+							}
 							if ( dimension4 == 64
-								&& rgbmap[pluck + 3] != codebook4[ind][xx + 3] )
+								&& rgbmap[pluck + 3]
+									!= codebook4[ind][xx + 3] ) {
 								diff = true;
+							}
 
 							rgbmap[pluck + 0] = (byte)codebook4[ind][xx + 0];
 							rgbmap[pluck + 1] = (byte)codebook4[ind][xx + 1];
 							rgbmap[pluck + 2] = (byte)codebook4[ind][xx + 2];
-							if ( dimension4 == 64 )
+							if ( dimension4 == 64 ) {
 								rgbmap[pluck + 3] =
 									(byte)codebook4[ind][xx + 3];
-							else
+							} else {
 								rgbmap[pluck + 3] = 255;
+							}
 							pluck += 4;
 						}
 					}
-					if ( diff == false && whichFrame )
+					if ( diff == false && whichFrame ) {
 						common->Printf(
 							"drawImage: SLD just changed the same thing\n" );
+					}
 					break;
 				case PAT:
 					ind = pquad[i].patten[0];
@@ -511,30 +539,37 @@ void codec::MakePreviousImage( quadcel *pquad ) {
 						for ( dx = 0; dx < size; dx++ ) {
 							xx = ( dy * size * ( dimension2 / 4 ) )
 								+ dx * ( dimension2 / 4 );
-							if ( rgbmap[pluck + 0] != codebook4[ind][xx + 0] )
+							if ( rgbmap[pluck + 0] != codebook4[ind][xx + 0] ) {
 								diff = true;
-							if ( rgbmap[pluck + 1] != codebook4[ind][xx + 1] )
+							}
+							if ( rgbmap[pluck + 1] != codebook4[ind][xx + 1] ) {
 								diff = true;
-							if ( rgbmap[pluck + 2] != codebook4[ind][xx + 2] )
+							}
+							if ( rgbmap[pluck + 2] != codebook4[ind][xx + 2] ) {
 								diff = true;
+							}
 							if ( dimension4 == 64
-								&& rgbmap[pluck + 3] != codebook4[ind][xx + 3] )
+								&& rgbmap[pluck + 3]
+									!= codebook4[ind][xx + 3] ) {
 								diff = true;
+							}
 
 							rgbmap[pluck + 0] = (byte)codebook4[ind][xx + 0];
 							rgbmap[pluck + 1] = (byte)codebook4[ind][xx + 1];
 							rgbmap[pluck + 2] = (byte)codebook4[ind][xx + 2];
-							if ( dimension4 == 64 )
+							if ( dimension4 == 64 ) {
 								rgbmap[pluck + 3] =
 									(byte)codebook4[ind][xx + 3];
-							else
+							} else {
 								rgbmap[pluck + 3] = 255;
+							}
 							pluck += 4;
 						}
 					}
-					if ( diff == false && whichFrame )
+					if ( diff == false && whichFrame ) {
 						common->Printf(
 							"drawImage: PAT just changed the same thing\n" );
+					}
 					break;
 				case CCC:
 					dx = 1;
@@ -549,18 +584,22 @@ void codec::MakePreviousImage( quadcel *pquad ) {
 												+ ( pquad[i].xat + x ) )
 										* 4;
 									if ( rgbmap[pluck + 0]
-										!= codebook2[ind][dy + 0] )
+										!= codebook2[ind][dy + 0] ) {
 										diff = true;
+									}
 									if ( rgbmap[pluck + 1]
-										!= codebook2[ind][dy + 1] )
+										!= codebook2[ind][dy + 1] ) {
 										diff = true;
+									}
 									if ( rgbmap[pluck + 2]
-										!= codebook2[ind][dy + 2] )
+										!= codebook2[ind][dy + 2] ) {
 										diff = true;
+									}
 									if ( dimension4 == 64
 										&& rgbmap[pluck + 3]
-											!= codebook2[ind][dy + 3] )
+											!= codebook2[ind][dy + 3] ) {
 										diff = true;
+									}
 
 									rgbmap[pluck + 0] =
 										(byte)codebook2[ind][dy + 0];
@@ -603,9 +642,10 @@ void codec::MakePreviousImage( quadcel *pquad ) {
 				case FCC:
 					dx = pquad[i].xat - ( ( pquad[i].domain >> 8 ) - 128 );
 					dy = pquad[i].yat - ( ( pquad[i].domain & 0xff ) - 128 );
-					if ( image->pixelsWide() == ( image->pixelsHigh() * 4 ) )
+					if ( image->pixelsWide() == ( image->pixelsHigh() * 4 ) ) {
 						dx = pquad[i].xat
 							- ( ( pquad[i].domain >> 8 ) - 128 ) * 2;
+					}
 					if ( theRoQ->Scaleable() ) {
 						dx = pquad[i].xat
 							- ( ( pquad[i].domain >> 8 ) - 128 ) * 2;
@@ -621,12 +661,15 @@ void codec::MakePreviousImage( quadcel *pquad ) {
 							( ( ( dy + pquad[i].yat ) * pWide ) + pquad[i].xat )
 							* 4;
 						for ( dx = 0; dx < size; dx++ ) {
-							if ( rgbmap[pluck + 0] != fccdictionary[ind + 0] )
+							if ( rgbmap[pluck + 0] != fccdictionary[ind + 0] ) {
 								diff = true;
-							if ( rgbmap[pluck + 1] != fccdictionary[ind + 1] )
+							}
+							if ( rgbmap[pluck + 1] != fccdictionary[ind + 1] ) {
 								diff = true;
-							if ( rgbmap[pluck + 2] != fccdictionary[ind + 2] )
+							}
+							if ( rgbmap[pluck + 2] != fccdictionary[ind + 2] ) {
 								diff = true;
+							}
 
 							rgbmap[pluck + 0] = fccdictionary[ind + 0];
 							rgbmap[pluck + 1] = fccdictionary[ind + 1];
@@ -654,14 +697,17 @@ void codec::MakePreviousImage( quadcel *pquad ) {
 	x = 0;
 	y = 0;
 	for ( i = 0; i < 256; i++ ) {
-		if ( used4[i] )
+		if ( used4[i] ) {
 			x++;
-		if ( used2[i] )
+		}
+		if ( used2[i] ) {
 			y++;
+		}
 	}
 
-	if ( theRoQ->IsQuiet() == false )
+	if ( theRoQ->IsQuiet() == false ) {
 		common->Printf( "drawImage: used %d 4x4 and %d 2x2 VQ cels\n", x, y );
+	}
 
 	Mem_Free( idataA );
 }
@@ -675,8 +721,9 @@ void codec::InitImages() {
 		/ ( MINSIZE * MINSIZE );
 	numQuadCels += numQuadCels / 4 + numQuadCels / 16;
 
-	if ( qStatus )
+	if ( qStatus ) {
 		Mem_Free( qStatus );
+	}
 	qStatus = (quadcel *)Mem_ClearedAlloc( numQuadCels * sizeof( quadcel ) );
 	InitQStatus();
 	//
@@ -684,8 +731,9 @@ void codec::InitImages() {
 		pixelsWide = previousImage[0]->pixelsWide();
 		pixelsHigh = previousImage[0]->pixelsHigh();
 		temp = ( ( whichFrame + 1 ) & 1 );
-		if ( !luti )
+		if ( !luti ) {
 			luti = (byte *)Mem_Alloc( pixelsWide * pixelsHigh );
+		}
 		lutimage = previousImage[temp]->bitmapData();
 		if ( theRoQ->IsQuiet() == false ) {
 			common->Printf(
@@ -737,8 +785,9 @@ void codec::QuadX( int startX, int startY, int quadSize ) {
 void codec::InitQStatus() {
 	int i, x, y;
 
-	for ( i = 0; i < numQuadCels; i++ )
+	for ( i = 0; i < numQuadCels; i++ ) {
 		qStatus[i].size = 0;
+	}
 
 	onQuad = 0;
 	for ( y = 0; y < pixelsHigh; y += 16 ) {
@@ -765,10 +814,11 @@ void codec::VqData8( byte *cel, quadcel *pquad ) {
 			tempImage[i++] = ( cel[temp + 2] + cel[temp + 6] + cel[temp + 34]
 								 + cel[temp + 38] )
 				/ 4;
-			if ( dimension4 == 64 )
+			if ( dimension4 == 64 ) {
 				tempImage[i++] = ( cel[temp + 3] + cel[temp + 7]
 									 + cel[temp + 35] + cel[temp + 39] )
 					/ 4;
+			}
 		}
 	}
 
@@ -782,10 +832,11 @@ void codec::VqData8( byte *cel, quadcel *pquad ) {
 			tempImage[temp + 0] = (byte)codebook4[best][i + 0];
 			tempImage[temp + 1] = (byte)codebook4[best][i + 1];
 			tempImage[temp + 2] = (byte)codebook4[best][i + 2];
-			if ( dimension4 == 64 )
+			if ( dimension4 == 64 ) {
 				tempImage[temp + 3] = (byte)codebook4[best][i + 3];
-			else
+			} else {
 				tempImage[temp + 3] = 255;
+			}
 		}
 	}
 
@@ -797,16 +848,18 @@ void codec::VqData4( byte *cel, quadcel *pquad ) {
 	int  i, best, bpp;
 
 	//	if (theRoQ->makingVideo] && previousImage[0]) return self;
-	if ( dimension4 == 64 )
+	if ( dimension4 == 64 ) {
 		bpp = 4;
-	else
+	} else {
 		bpp = 3;
+	}
 	for ( i = 0; i < 16; i++ ) {
 		tempImage[i * bpp + 0] = cel[i * 4 + 0];
 		tempImage[i * bpp + 1] = cel[i * 4 + 1];
 		tempImage[i * bpp + 2] = cel[i * 4 + 2];
-		if ( dimension4 == 64 )
+		if ( dimension4 == 64 ) {
 			tempImage[i * bpp + 3] = cel[i * 4 + 3];
+		}
 	}
 
 	pquad->patten[0] = best = BestCodeword( tempImage, dimension4, codebook4 );
@@ -815,10 +868,11 @@ void codec::VqData4( byte *cel, quadcel *pquad ) {
 		tempImage[i * 4 + 0] = (byte)codebook4[best][i * bpp + 0];
 		tempImage[i * 4 + 1] = (byte)codebook4[best][i * bpp + 1];
 		tempImage[i * 4 + 2] = (byte)codebook4[best][i * bpp + 2];
-		if ( dimension4 == 64 )
+		if ( dimension4 == 64 ) {
 			tempImage[i * 4 + 3] = (byte)codebook4[best][i * bpp + 3];
-		else
+		} else {
 			tempImage[i * 4 + 3] = 255;
+		}
 	}
 
 	pquad->snr[PAT] = Snr( cel, tempImage, 4 );
@@ -828,10 +882,11 @@ void codec::VqData2( byte *cel, quadcel *pquad ) {
 	byte tempImage[16], tempOut[64];
 	int  i, j, best, x, y, xx, yy, bpp;
 
-	if ( dimension4 == 64 )
+	if ( dimension4 == 64 ) {
 		bpp = 4;
-	else
+	} else {
 		bpp = 3;
+	}
 	j = 1;
 	for ( yy = 0; yy < 4; yy += 2 ) {
 		for ( xx = 0; xx < 4; xx += 2 ) {
@@ -841,8 +896,9 @@ void codec::VqData2( byte *cel, quadcel *pquad ) {
 					tempImage[i++] = cel[y * 16 + x * 4 + 0];
 					tempImage[i++] = cel[y * 16 + x * 4 + 1];
 					tempImage[i++] = cel[y * 16 + x * 4 + 2];
-					if ( dimension4 == 64 )
+					if ( dimension4 == 64 ) {
 						tempImage[i++] = cel[y * 16 + x * 4 + 3];
+					}
 				}
 			}
 			pquad->patten[j++] = best =
@@ -853,11 +909,12 @@ void codec::VqData2( byte *cel, quadcel *pquad ) {
 					tempOut[y * 16 + x * 4 + 0] = (byte)codebook2[best][i++];
 					tempOut[y * 16 + x * 4 + 1] = (byte)codebook2[best][i++];
 					tempOut[y * 16 + x * 4 + 2] = (byte)codebook2[best][i++];
-					if ( dimension4 == 64 )
+					if ( dimension4 == 64 ) {
 						tempOut[y * 16 + x * 4 + 3] =
 							(byte)codebook2[best][i++];
-					else
+					} else {
 						tempOut[y * 16 + x * 4 + 3] = 255;
+					}
 				}
 			}
 		}
@@ -879,8 +936,9 @@ float codec::Snr( byte *old, byte *bnew, int size ) {
 
 	for ( i = 0; i < size; i++ ) {
 		for ( j = 0; j < size; j++ ) {
-			if ( old[3] || bnew[3] )
+			if ( old[3] || bnew[3] ) {
 				ind += RGBADIST( old, bnew );
+			}
 			old += 4;
 			bnew += 4;
 		}
@@ -897,8 +955,9 @@ int codec::ComputeMotionBlock( byte *old, byte *bnew, int size ) {
 	int i, j, snr;
 
 	// do not use this for alpha pieces
-	if ( dimension4 == 64 )
+	if ( dimension4 == 64 ) {
 		return 0;
+	}
 	snr = 0;
 
 	for ( i = 0; i < size; i++ ) {
@@ -1050,13 +1109,16 @@ void codec::GetData( unsigned char *iData, int qSize, int startX, int startY,
 	yend = qSize + startY;
 	xend = qSize + startX;
 
-	if ( startY > bitmap->pixelsHigh() )
+	if ( startY > bitmap->pixelsHigh() ) {
 		return;
+	}
 
-	if ( yend > bitmap->pixelsHigh() )
+	if ( yend > bitmap->pixelsHigh() ) {
 		yend = bitmap->pixelsHigh();
-	if ( xend > bitmap->pixelsWide() )
+	}
+	if ( xend > bitmap->pixelsWide() ) {
 		xend = bitmap->pixelsWide();
+	}
 
 	bpp = bitmap->samplesPerPixel();
 
@@ -1118,8 +1180,9 @@ void codec::LowestQuad( quadcel *qtemp, int *status, float *snr, int bweigh ) {
 		}
 	}
 
-	if ( qtemp->mark )
+	if ( qtemp->mark ) {
 		*status = MOT;
+	}
 }
 
 int codec::GetCurrentQuadOutputSize( quadcel *pquad ) {
@@ -1137,8 +1200,9 @@ int codec::GetCurrentQuadOutputSize( quadcel *pquad ) {
 	quickadd[DEAD] = 0;
 
 	for ( i = 0; i < numQuadCels; i++ ) {
-		if ( pquad[i].size && pquad[i].size < 16 )
+		if ( pquad[i].size && pquad[i].size < 16 ) {
 			totalbits += quickadd[pquad[i].status];
+		}
 	}
 
 	totalbytes = ( totalbits >> 3 ) + 2;
@@ -1274,9 +1338,10 @@ void codec::SparseEncode() {
 	idataA = (byte *)Mem_Alloc( 16 * 16 * 4 );
 	idataB = (byte *)Mem_Alloc( 16 * 16 * 4 );
 
-	if ( !previousImage[0] )
+	if ( !previousImage[0] ) {
 		common->Printf( "sparseEncode: sparsely encoding a %d,%d image\n",
 			pixelsWide, pixelsHigh );
+	}
 	InitImages();
 
 	flist = (float *)Mem_ClearedAlloc( ( numQuadCels + 1 ) * sizeof( float ) );
@@ -1284,12 +1349,14 @@ void codec::SparseEncode() {
 
 	fsize = 56 * 1024;
 	if ( theRoQ->NumberOfFrames() > 2 ) {
-		if ( previousImage[0] )
+		if ( previousImage[0] ) {
 			fsize = theRoQ->NormalFrameSize();
-		else
+		} else {
 			fsize = theRoQ->FirstFrameSize();
-		if ( theRoQ->HasSound() && fsize > 6000 && previousImage[0] )
+		}
+		if ( theRoQ->HasSound() && fsize > 6000 && previousImage[0] ) {
 			fsize = 6000;
+		}
 	}
 	fsize += ( slop / 50 );
 	if ( fsize > 64000 ) {
@@ -1299,14 +1366,16 @@ void codec::SparseEncode() {
 		fsize = theRoQ->NormalFrameSize() * 2;
 	}
 	dxMean = dyMean = 0;
-	if ( previousImage[0] )
+	if ( previousImage[0] ) {
 		wtype = 1;
-	else
+	} else {
 		wtype = 0;
+	}
 
 	for ( i = 0; i < numQuadCels; i++ ) {
-		for ( j = 0; j < DEAD; j++ )
+		for ( j = 0; j < DEAD; j++ ) {
 			qStatus[i].snr[j] = 9999;
+		}
 		qStatus[i].mark = false;
 		if ( qStatus[i].size == osize ) {
 			if ( previousImage[0] ) {
@@ -1326,9 +1395,10 @@ void codec::SparseEncode() {
 			}
 			LowestQuad(
 				&qStatus[i], &qStatus[i].status, &qStatus[i].rsnr, wtype );
-			if ( qStatus[i].rsnr < 9999 )
+			if ( qStatus[i].rsnr < 9999 ) {
 				theRoQ->MarkQuadx( qStatus[i].xat, qStatus[i].yat,
 					qStatus[i].size, qStatus[i].rsnr, qStatus[i].status );
+			}
 		} else {
 			if ( qStatus[i].size < osize ) {
 				qStatus[i].status = 0;
@@ -1379,16 +1449,18 @@ void codec::SparseEncode() {
 
 	numredo = 0;
 	detail = false;
-	if ( codebookmade && whichFrame > 4 )
+	if ( codebookmade && whichFrame > 4 ) {
 		fsize -= 256;
+	}
 	temp = 0;
 	for ( i = 0; i < numQuadCels; i++ ) {
 		if ( qStatus[i].size == osize && qStatus[i].mark == false
 			&& qStatus[i].snr[MOT] > 0 ) {
 			GetData( idataA, qStatus[i].size, qStatus[i].xat, qStatus[i].yat,
 				image );
-			if ( osize == 8 )
+			if ( osize == 8 ) {
 				VqData8( idataA, &qStatus[i] );
+			}
 			if ( previousImage[0] ) {
 				int dx, dy;
 				dx = ( qStatus[i].domain >> 8 ) - 128 - dxMean + 8;
@@ -1482,12 +1554,15 @@ void codec::SparseEncode() {
 				qStatus[i].mark = false;
 				GetData( idataA, qStatus[i].size, qStatus[i].xat,
 					qStatus[i].yat, image );
-				if ( qStatus[i].size == 8 )
+				if ( qStatus[i].size == 8 ) {
 					VqData8( idataA, &qStatus[i] );
-				if ( qStatus[i].size == 4 )
+				}
+				if ( qStatus[i].size == 4 ) {
 					VqData4( idataA, &qStatus[i] );
-				if ( qStatus[i].size == 4 )
+				}
+				if ( qStatus[i].size == 4 ) {
 					VqData2( idataA, &qStatus[i] );
+				}
 				if ( previousImage[0] ) {
 					FvqData( idataA, qStatus[i].size, qStatus[i].xat,
 						qStatus[i].yat, &qStatus[i], true );
@@ -1524,21 +1599,24 @@ void codec::SparseEncode() {
 		whichFrame, GetCurrentRMSE( qStatus ),
 		GetCurrentQuadOutputSize( qStatus ) );
 
-	if ( previousImage[0] )
+	if ( previousImage[0] ) {
 		fsize = theRoQ->NormalFrameSize();
-	else
+	} else {
 		fsize = theRoQ->FirstFrameSize();
+	}
 
 	slop += ( fsize - GetCurrentQuadOutputSize( qStatus ) );
 
 	if ( theRoQ->IsQuiet() == false ) {
-		for ( i = 0; i < DEAD; i++ )
+		for ( i = 0; i < DEAD; i++ ) {
 			num[i] = 0;
+		}
 		j = 0;
 		for ( i = 0; i < numQuadCels; i++ ) {
 			if ( qStatus[i].size == 8 && qStatus[i].status ) {
-				if ( qStatus[i].status < DEAD )
+				if ( qStatus[i].status < DEAD ) {
 					num[qStatus[i].status]++;
+				}
 				j++;
 			}
 		}
@@ -1546,12 +1624,14 @@ void codec::SparseEncode() {
 						"SLD = %d, PAT = %d\n",
 			num[CCC], num[FCC], num[MOT], num[SLD], num[PAT] );
 
-		for ( i = 0; i < DEAD; i++ )
+		for ( i = 0; i < DEAD; i++ ) {
 			num[i] = 0;
+		}
 		for ( i = 0; i < numQuadCels; i++ ) {
 			if ( qStatus[i].size == 4 && qStatus[i].status ) {
-				if ( qStatus[i].status < DEAD )
+				if ( qStatus[i].status < DEAD ) {
 					num[qStatus[i].status]++;
+				}
 				j++;
 			}
 		}
@@ -1601,9 +1681,10 @@ void codec::EncodeNothing() {
 	idataA = (byte *)Mem_Alloc( 16 * 16 * 4 );
 	idataB = (byte *)Mem_Alloc( 16 * 16 * 4 );
 
-	if ( !previousImage[0] )
+	if ( !previousImage[0] ) {
 		common->Printf( "sparseEncode: sparsely encoding a %d,%d image\n",
 			pixelsWide, pixelsHigh );
+	}
 	InitImages();
 
 	flist = (float *)Mem_ClearedAlloc( ( numQuadCels + 1 ) * sizeof( float ) );
@@ -1611,23 +1692,27 @@ void codec::EncodeNothing() {
 
 	fsize = 56 * 1024;
 	if ( theRoQ->NumberOfFrames() > 2 ) {
-		if ( previousImage[0] )
+		if ( previousImage[0] ) {
 			fsize = theRoQ->NormalFrameSize();
-		else
+		} else {
 			fsize = theRoQ->FirstFrameSize();
-		if ( theRoQ->HasSound() && fsize > 6000 && previousImage[0] )
+		}
+		if ( theRoQ->HasSound() && fsize > 6000 && previousImage[0] ) {
 			fsize = 6000;
+		}
 	}
 
 	dxMean = dyMean = 0;
-	if ( previousImage[0] )
+	if ( previousImage[0] ) {
 		wtype = 1;
-	else
+	} else {
 		wtype = 0;
+	}
 
 	for ( i = 0; i < numQuadCels; i++ ) {
-		for ( j = 0; j < DEAD; j++ )
+		for ( j = 0; j < DEAD; j++ ) {
 			qStatus[i].snr[j] = 9999;
+		}
 		qStatus[i].mark = false;
 		if ( qStatus[i].size == osize ) {
 			if ( previousImage[0] ) {
@@ -1639,9 +1724,10 @@ void codec::EncodeNothing() {
 			}
 			LowestQuad(
 				&qStatus[i], &qStatus[i].status, &qStatus[i].rsnr, wtype );
-			if ( qStatus[i].rsnr < 9999 )
+			if ( qStatus[i].rsnr < 9999 ) {
 				theRoQ->MarkQuadx( qStatus[i].xat, qStatus[i].yat,
 					qStatus[i].size, qStatus[i].rsnr, qStatus[i].status );
+			}
 		} else {
 			if ( qStatus[i].size < osize ) {
 				qStatus[i].status = 0;
@@ -1663,13 +1749,15 @@ void codec::EncodeNothing() {
 		whichFrame, sRMSE, GetCurrentQuadOutputSize( qStatus ) );
 
 	if ( theRoQ->IsQuiet() == false ) {
-		for ( i = 0; i < DEAD; i++ )
+		for ( i = 0; i < DEAD; i++ ) {
 			num[i] = 0;
+		}
 		j = 0;
 		for ( i = 0; i < numQuadCels; i++ ) {
 			if ( qStatus[i].size == 8 && qStatus[i].status ) {
-				if ( qStatus[i].status < DEAD )
+				if ( qStatus[i].status < DEAD ) {
 					num[qStatus[i].status]++;
+				}
 				j++;
 			}
 		}
@@ -1677,12 +1765,14 @@ void codec::EncodeNothing() {
 						"SLD = %d, PAT = %d\n",
 			num[CCC], num[FCC], num[MOT], num[SLD], num[PAT] );
 
-		for ( i = 0; i < DEAD; i++ )
+		for ( i = 0; i < DEAD; i++ ) {
 			num[i] = 0;
+		}
 		for ( i = 0; i < numQuadCels; i++ ) {
 			if ( qStatus[i].size == 4 && qStatus[i].status ) {
-				if ( qStatus[i].status < DEAD )
+				if ( qStatus[i].status < DEAD ) {
 					num[qStatus[i].status]++;
+				}
 				j++;
 			}
 		}

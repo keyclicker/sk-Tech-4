@@ -78,19 +78,22 @@ static aseMesh_t *ASE_GetCurrentMesh() {
 }
 
 static int CharIsTokenDelimiter( int ch ) {
-	if ( ch <= 32 )
+	if ( ch <= 32 ) {
 		return 1;
+	}
 	return 0;
 }
 
 static int ASE_GetToken( bool restOfLine ) {
 	int i = 0;
 
-	if ( ase.buffer == nullptr )
+	if ( ase.buffer == nullptr ) {
 		return 0;
+	}
 
-	if ( ( ase.curpos - ase.buffer ) == ase.len )
+	if ( ( ase.curpos - ase.buffer ) == ase.len ) {
 		return 0;
+	}
 
 	// skip over crap
 	while (
@@ -125,13 +128,15 @@ static void ASE_ParseBracedBlock( void ( *parser )( const char *token ) ) {
 			indent++;
 		} else if ( !strcmp( ase.token, "}" ) ) {
 			--indent;
-			if ( indent == 0 )
+			if ( indent == 0 ) {
 				break;
-			else if ( indent < 0 )
+			} else if ( indent < 0 ) {
 				common->Error( "Unexpected '}'" );
+			}
 		} else {
-			if ( parser )
+			if ( parser ) {
 				parser( ase.token );
+			}
 		}
 	}
 }
@@ -144,10 +149,11 @@ static void ASE_SkipEnclosingBraces() {
 			indent++;
 		} else if ( !strcmp( ase.token, "}" ) ) {
 			indent--;
-			if ( indent == 0 )
+			if ( indent == 0 ) {
 				break;
-			else if ( indent < 0 )
+			} else if ( indent < 0 ) {
 				common->Error( "Unexpected '}'" );
+			}
 		}
 	}
 }

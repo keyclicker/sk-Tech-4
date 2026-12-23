@@ -3699,8 +3699,9 @@ void idHarvestable::Event_Touch( idEntity *other, trace_t *trace ) {
 	}
 	if ( parent->IsType( idAFEntity_Gibbable::Type ) ) {
 		idAFEntity_Gibbable *gibParent = (idAFEntity_Gibbable *)parent;
-		if ( gibParent->IsGibbed() )
+		if ( gibParent->IsGibbed() ) {
 			return;
+		}
 	}
 
 	if ( !startTime && other && other->IsType( idPlayer::Type ) ) {

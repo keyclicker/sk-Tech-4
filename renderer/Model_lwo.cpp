@@ -59,32 +59,39 @@ void lwFreeClip( lwClip *clip ) {
 		lwListFree( clip->pfilter, (void( __cdecl * )( void * ))lwFreePlugin );
 		switch ( clip->type ) {
 			case ID_STIL: {
-				if ( clip->source.still.name )
+				if ( clip->source.still.name ) {
 					Mem_Free( clip->source.still.name );
+				}
 				break;
 			}
 			case ID_ISEQ: {
-				if ( clip->source.seq.suffix )
+				if ( clip->source.seq.suffix ) {
 					Mem_Free( clip->source.seq.suffix );
-				if ( clip->source.seq.prefix )
+				}
+				if ( clip->source.seq.prefix ) {
 					Mem_Free( clip->source.seq.prefix );
+				}
 				break;
 			}
 			case ID_ANIM: {
-				if ( clip->source.anim.server )
+				if ( clip->source.anim.server ) {
 					Mem_Free( clip->source.anim.server );
-				if ( clip->source.anim.name )
+				}
+				if ( clip->source.anim.name ) {
 					Mem_Free( clip->source.anim.name );
+				}
 				break;
 			}
 			case ID_XREF: {
-				if ( clip->source.xref.string )
+				if ( clip->source.xref.string ) {
 					Mem_Free( clip->source.xref.string );
+				}
 				break;
 			}
 			case ID_STCC: {
-				if ( clip->source.cycle.name )
+				if ( clip->source.cycle.name ) {
 					Mem_Free( clip->source.cycle.name );
+				}
 				break;
 			}
 		}
@@ -109,8 +116,9 @@ lwClip *lwGetClip( idFile *fp, int cksize ) {
 	/* allocate the Clip structure */
 
 	clip = (lwClip *)Mem_ClearedAlloc( sizeof( lwClip ) );
-	if ( !clip )
+	if ( !clip ) {
 		goto Fail;
+	}
 
 	clip->contrast.val = 1.0f;
 	clip->brightness.val = 1.0f;
@@ -130,8 +138,9 @@ lwClip *lwGetClip( idFile *fp, int cksize ) {
 
 	clip->type = getU4( fp );
 	sz = getU2( fp );
-	if ( 0 > get_flen() )
+	if ( 0 > get_flen() ) {
 		goto Fail;
+	}
 
 	sz += sz & 1;
 	set_flen( 0 );
@@ -173,28 +182,33 @@ lwClip *lwGetClip( idFile *fp, int cksize ) {
 	/* error while reading current subchunk? */
 
 	rlen = get_flen();
-	if ( rlen < 0 || rlen > sz )
+	if ( rlen < 0 || rlen > sz ) {
 		goto Fail;
+	}
 
 	/* skip unread parts of the current subchunk */
 
-	if ( rlen < sz )
+	if ( rlen < sz ) {
 		fp->Seek( sz - rlen, FS_SEEK_CUR );
+	}
 
 	/* end of the CLIP chunk? */
 
 	rlen = fp->Tell() - pos;
-	if ( cksize < rlen )
+	if ( cksize < rlen ) {
 		goto Fail;
-	if ( cksize == rlen )
+	}
+	if ( cksize == rlen ) {
 		return clip;
+	}
 
 	/* process subchunks as they're encountered */
 
 	id = getU4( fp );
 	sz = getU2( fp );
-	if ( 0 > get_flen() )
+	if ( 0 > get_flen() ) {
 		goto Fail;
+	}
 
 	while ( true ) {
 		sz += sz & 1;
@@ -237,8 +251,9 @@ lwClip *lwGetClip( idFile *fp, int cksize ) {
 			case ID_IFLT:
 			case ID_PFLT:
 				filt = (lwPlugin *)Mem_ClearedAlloc( sizeof( lwPlugin ) );
-				if ( !filt )
+				if ( !filt ) {
 					goto Fail;
+				}
 
 				filt->name = getS0( fp );
 				filt->flags = getU2( fp );
@@ -260,29 +275,34 @@ lwClip *lwGetClip( idFile *fp, int cksize ) {
 		/* error while reading current subchunk? */
 
 		rlen = get_flen();
-		if ( rlen < 0 || rlen > sz )
+		if ( rlen < 0 || rlen > sz ) {
 			goto Fail;
+		}
 
 		/* skip unread parts of the current subchunk */
 
-		if ( rlen < sz )
+		if ( rlen < sz ) {
 			fp->Seek( sz - rlen, FS_SEEK_CUR );
+		}
 
 		/* end of the CLIP chunk? */
 
 		rlen = fp->Tell() - pos;
-		if ( cksize < rlen )
+		if ( cksize < rlen ) {
 			goto Fail;
-		if ( cksize == rlen )
+		}
+		if ( cksize == rlen ) {
 			break;
+		}
 
 		/* get the next chunk header */
 
 		set_flen( 0 );
 		id = getU4( fp );
 		sz = getU2( fp );
-		if ( 6 != get_flen() )
+		if ( 6 != get_flen() ) {
 			goto Fail;
+		}
 	}
 
 	return clip;
@@ -304,8 +324,9 @@ lwClip *lwFindClip( lwClip *list, int index ) {
 
 	clip = list;
 	while ( clip ) {
-		if ( clip->index == index )
+		if ( clip->index == index ) {
 			break;
+		}
 		clip = clip->next;
 	}
 	return clip;
@@ -324,8 +345,9 @@ void lwFree( void *ptr ) {
 
 void lwFreeEnvelope( lwEnvelope *env ) {
 	if ( env ) {
-		if ( env->name )
+		if ( env->name ) {
 			Mem_Free( env->name );
+		}
 		lwListFree( env->key, lwFree );
 		lwListFree( env->cfilter, (void( __cdecl * )( void * ))lwFreePlugin );
 		Mem_Free( env );
@@ -355,8 +377,9 @@ lwEnvelope *lwGetEnvelope( idFile *fp, int cksize ) {
 	/* allocate the Envelope structure */
 
 	env = (lwEnvelope *)Mem_ClearedAlloc( sizeof( lwEnvelope ) );
-	if ( !env )
+	if ( !env ) {
 		goto Fail;
+	}
 
 	/* remember where we started */
 
@@ -371,8 +394,9 @@ lwEnvelope *lwGetEnvelope( idFile *fp, int cksize ) {
 
 	id = getU4( fp );
 	sz = getU2( fp );
-	if ( 0 > get_flen() )
+	if ( 0 > get_flen() ) {
 		goto Fail;
+	}
 
 	/* process subchunks as they're encountered */
 
@@ -391,8 +415,9 @@ lwEnvelope *lwGetEnvelope( idFile *fp, int cksize ) {
 
 			case ID_KEY:
 				key = (lwKey *)Mem_ClearedAlloc( sizeof( lwKey ) );
-				if ( !key )
+				if ( !key ) {
 					goto Fail;
+				}
 				key->time = getF4( fp );
 				key->value = getF4( fp );
 				lwListInsert( (void **)&env->key, key,
@@ -401,15 +426,18 @@ lwEnvelope *lwGetEnvelope( idFile *fp, int cksize ) {
 				break;
 
 			case ID_SPAN:
-				if ( !key )
+				if ( !key ) {
 					goto Fail;
+				}
 				key->shape = getU4( fp );
 
 				nparams = ( sz - 4 ) / 4;
-				if ( nparams > 4 )
+				if ( nparams > 4 ) {
 					nparams = 4;
-				for ( i = 0; i < nparams; i++ )
+				}
+				for ( i = 0; i < nparams; i++ ) {
 					f[i] = getF4( fp );
+				}
 
 				switch ( key->shape ) {
 					case ID_TCB:
@@ -421,16 +449,18 @@ lwEnvelope *lwGetEnvelope( idFile *fp, int cksize ) {
 					case ID_BEZI:
 					case ID_HERM:
 					case ID_BEZ2:
-						for ( i = 0; i < nparams; i++ )
+						for ( i = 0; i < nparams; i++ ) {
 							key->param[i] = f[i];
+						}
 						break;
 				}
 				break;
 
 			case ID_CHAN:
 				plug = (lwPlugin *)Mem_ClearedAlloc( sizeof( lwPlugin ) );
-				if ( !plug )
+				if ( !plug ) {
 					goto Fail;
+				}
 
 				plug->name = getS0( fp );
 				plug->flags = getU2( fp );
@@ -446,29 +476,34 @@ lwEnvelope *lwGetEnvelope( idFile *fp, int cksize ) {
 		/* error while reading current subchunk? */
 
 		rlen = get_flen();
-		if ( rlen < 0 || rlen > sz )
+		if ( rlen < 0 || rlen > sz ) {
 			goto Fail;
+		}
 
 		/* skip unread parts of the current subchunk */
 
-		if ( rlen < sz )
+		if ( rlen < sz ) {
 			fp->Seek( sz - rlen, FS_SEEK_CUR );
+		}
 
 		/* end of the ENVL chunk? */
 
 		rlen = fp->Tell() - pos;
-		if ( cksize < rlen )
+		if ( cksize < rlen ) {
 			goto Fail;
-		if ( cksize == rlen )
+		}
+		if ( cksize == rlen ) {
 			break;
+		}
 
 		/* get the next subchunk header */
 
 		set_flen( 0 );
 		id = getU4( fp );
 		sz = getU2( fp );
-		if ( 6 != get_flen() )
+		if ( 6 != get_flen() ) {
 			goto Fail;
+		}
 	}
 
 	return env;
@@ -490,8 +525,9 @@ lwEnvelope *lwFindEnvelope( lwEnvelope *list, int index ) {
 
 	env = list;
 	while ( env ) {
-		if ( env->index == index )
+		if ( env->index == index ) {
 			break;
+		}
 		env = env->next;
 	}
 	return env;
@@ -514,14 +550,16 @@ static float range( float v, float lo, float hi, int *i ) {
 	float v2, r = hi - lo;
 
 	if ( r == 0.0 ) {
-		if ( i )
+		if ( i ) {
 			*i = 0;
+		}
 		return lo;
 	}
 
 	v2 = lo + v - r * (float)floor( (double)v / r );
-	if ( i )
+	if ( i ) {
 		*i = -(int)( ( v2 - v ) / r + ( v2 > v ? 0.5 : -0.5 ) );
+	}
 
 	return v2;
 }
@@ -582,13 +620,15 @@ static float bez2_time(
 	t = *t0 + ( *t1 - *t0 ) * 0.5f;
 	v = bezier( x0, x1, x2, x3, t );
 	if ( idMath::Fabs( time - v ) > .0001f ) {
-		if ( v > time )
+		if ( v > time ) {
 			*t1 = t;
-		else
+		} else {
 			*t0 = t;
+		}
 		return bez2_time( x0, x1, x2, x3, time, t0, t1 );
-	} else
+	} else {
 		return t;
+	}
 }
 
 /*
@@ -601,18 +641,20 @@ Interpolate the value of a BEZ2 curve.
 static float bez2( lwKey *key0, lwKey *key1, float time ) {
 	float x, y, t, t0 = 0.0f, t1 = 1.0f;
 
-	if ( key0->shape == ID_BEZ2 )
+	if ( key0->shape == ID_BEZ2 ) {
 		x = key0->time + key0->param[2];
-	else
+	} else {
 		x = key0->time + ( key1->time - key0->time ) / 3.0f;
+	}
 
 	t = bez2_time( key0->time, x, key1->time + key1->param[0], key1->time, time,
 		&t0, &t1 );
 
-	if ( key0->shape == ID_BEZ2 )
+	if ( key0->shape == ID_BEZ2 ) {
 		y = key0->value + key0->param[3];
-	else
+	} else {
 		y = key0->value + key0->param[1] / 3.0f;
+	}
 
 	return bezier(
 		key0->value, y, key1->param[1] + key1->value, key1->value, t );
@@ -642,8 +684,9 @@ static float outgoing( lwKey *key0, lwKey *key1 ) {
 				t = ( key1->time - key0->time )
 					/ ( key1->time - key0->prev->time );
 				out = t * ( a * ( key0->value - key0->prev->value ) + b * d );
-			} else
+			} else {
 				out = b * d;
+			}
 			break;
 
 		case ID_LINE:
@@ -652,24 +695,27 @@ static float outgoing( lwKey *key0, lwKey *key1 ) {
 				t = ( key1->time - key0->time )
 					/ ( key1->time - key0->prev->time );
 				out = t * ( key0->value - key0->prev->value + d );
-			} else
+			} else {
 				out = d;
+			}
 			break;
 
 		case ID_BEZI:
 		case ID_HERM:
 			out = key0->param[1];
-			if ( key0->prev )
+			if ( key0->prev ) {
 				out *= ( key1->time - key0->time )
 					/ ( key1->time - key0->prev->time );
+			}
 			break;
 
 		case ID_BEZ2:
 			out = key0->param[3] * ( key1->time - key0->time );
-			if ( idMath::Fabs( key0->param[2] ) > 1e-5f )
+			if ( idMath::Fabs( key0->param[2] ) > 1e-5f ) {
 				out /= key0->param[2];
-			else
+			} else {
 				out *= 1e5f;
+			}
 			break;
 
 		case ID_STEP:
@@ -697,8 +743,9 @@ static float incoming( lwKey *key0, lwKey *key1 ) {
 				t = ( key1->time - key0->time )
 					/ ( key1->next->time - key0->time );
 				in = t * ( key1->next->value - key1->value + d );
-			} else
+			} else {
 				in = d;
+			}
 			break;
 
 		case ID_TCB:
@@ -712,25 +759,28 @@ static float incoming( lwKey *key0, lwKey *key1 ) {
 				t = ( key1->time - key0->time )
 					/ ( key1->next->time - key0->time );
 				in = t * ( b * ( key1->next->value - key1->value ) + a * d );
-			} else
+			} else {
 				in = a * d;
+			}
 			break;
 
 		case ID_BEZI:
 		case ID_HERM:
 			in = key1->param[0];
-			if ( key1->next )
+			if ( key1->next ) {
 				in *= ( key1->time - key0->time )
 					/ ( key1->next->time - key0->time );
+			}
 			break;
 			return in;
 
 		case ID_BEZ2:
 			in = key1->param[1] * ( key1->time - key0->time );
-			if ( idMath::Fabs( key1->param[0] ) > 1e-5f )
+			if ( idMath::Fabs( key1->param[0] ) > 1e-5f ) {
 				in /= key1->param[0];
-			else
+			} else {
 				in *= 1e5f;
+			}
 			break;
 
 		case ID_STEP:
@@ -755,19 +805,22 @@ float evalEnvelope( lwEnvelope *env, float time ) {
 
 	/* if there's no key, the value is 0 */
 
-	if ( env->nkeys == 0 )
+	if ( env->nkeys == 0 ) {
 		return 0.0f;
+	}
 
 	/* if there's only one key, the value is constant */
 
-	if ( env->nkeys == 1 )
+	if ( env->nkeys == 1 ) {
 		return env->key->value;
+	}
 
 	/* find the first and last keys */
 
 	skey = ekey = env->key;
-	while ( ekey->next )
+	while ( ekey->next ) {
 		ekey = ekey->next;
+	}
 
 	/* use pre-behavior if time is before first key time */
 
@@ -783,8 +836,9 @@ float evalEnvelope( lwEnvelope *env, float time ) {
 
 			case BEH_OSCILLATE:
 				time = range( time, skey->time, ekey->time, &noff );
-				if ( noff % 2 )
+				if ( noff % 2 ) {
 					time = ekey->time - skey->time - time;
+				}
 				break;
 
 			case BEH_OFFSET:
@@ -813,8 +867,9 @@ float evalEnvelope( lwEnvelope *env, float time ) {
 
 			case BEH_OSCILLATE:
 				time = range( time, skey->time, ekey->time, &noff );
-				if ( noff % 2 )
+				if ( noff % 2 ) {
 					time = ekey->time - skey->time - time;
+				}
 				break;
 
 			case BEH_OFFSET:
@@ -832,16 +887,18 @@ float evalEnvelope( lwEnvelope *env, float time ) {
 	/* get the endpoints of the interval being evaluated */
 
 	key0 = env->key;
-	while ( time > key0->next->time )
+	while ( time > key0->next->time ) {
 		key0 = key0->next;
+	}
 	key1 = key0->next;
 
 	/* check for singularities first */
 
-	if ( time == key0->time )
+	if ( time == key0->time ) {
 		return key0->value + offset;
-	else if ( time == key1->time )
+	} else if ( time == key1->time ) {
 		return key1->value + offset;
+	}
 
 	/* get interval length, time in [0, 1] */
 
@@ -933,8 +990,9 @@ void lwListInsert(
 	prev = nullptr;
 
 	while ( node ) {
-		if ( 0 < compare( node, item ) )
+		if ( 0 < compare( node, item ) ) {
 			break;
+		}
 		prev = node;
 		node = node->next;
 	}
@@ -980,8 +1038,9 @@ int get_flen() {
 void *getbytes( idFile *fp, int size ) {
 	void *data;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return nullptr;
+	}
 	if ( size < 0 ) {
 		flen = FLEN_ERROR;
 		return nullptr;
@@ -1002,27 +1061,31 @@ void *getbytes( idFile *fp, int size ) {
 }
 
 void skipbytes( idFile *fp, int n ) {
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return;
-	if ( fp->Seek( n, FS_SEEK_CUR ) )
+	}
+	if ( fp->Seek( n, FS_SEEK_CUR ) ) {
 		flen = FLEN_ERROR;
-	else
+	} else {
 		flen += n;
+	}
 }
 
 int getI1( idFile *fp ) {
 	int i, c;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0;
+	}
 	c = 0;
 	i = fp->Read( &c, 1 );
 	if ( i < 0 ) {
 		flen = FLEN_ERROR;
 		return 0;
 	}
-	if ( c > 127 )
+	if ( c > 127 ) {
 		c -= 256;
+	}
 	flen += 1;
 	return c;
 }
@@ -1030,8 +1093,9 @@ int getI1( idFile *fp ) {
 short getI2( idFile *fp ) {
 	short i;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0;
+	}
 	if ( 2 != fp->Read( &i, 2 ) ) {
 		flen = FLEN_ERROR;
 		return 0;
@@ -1044,8 +1108,9 @@ short getI2( idFile *fp ) {
 int getI4( idFile *fp ) {
 	int i;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0;
+	}
 	if ( 4 != fp->Read( &i, 4 ) ) {
 		flen = FLEN_ERROR;
 		return 0;
@@ -1058,8 +1123,9 @@ int getI4( idFile *fp ) {
 unsigned char getU1( idFile *fp ) {
 	int i, c;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0;
+	}
 	c = 0;
 	i = fp->Read( &c, 1 );
 	if ( i < 0 ) {
@@ -1073,8 +1139,9 @@ unsigned char getU1( idFile *fp ) {
 unsigned short getU2( idFile *fp ) {
 	unsigned short i;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0;
+	}
 	if ( 2 != fp->Read( &i, 2 ) ) {
 		flen = FLEN_ERROR;
 		return 0;
@@ -1087,8 +1154,9 @@ unsigned short getU2( idFile *fp ) {
 unsigned int getU4( idFile *fp ) {
 	unsigned int i;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0;
+	}
 	if ( 4 != fp->Read( &i, 4 ) ) {
 		flen = FLEN_ERROR;
 		return 0;
@@ -1102,8 +1170,9 @@ int getVX( idFile *fp ) {
 	byte c;
 	int  i;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0;
+	}
 
 	c = 0;
 	if ( fp->Read( &c, 1 ) == -1 ) {
@@ -1143,8 +1212,9 @@ int getVX( idFile *fp ) {
 float getF4( idFile *fp ) {
 	float f;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0.0f;
+	}
 	if ( 4 != fp->Read( &f, 4 ) ) {
 		flen = FLEN_ERROR;
 		return 0.0f;
@@ -1162,8 +1232,9 @@ char *getS0( idFile *fp ) {
 	char *s;
 	int   i, c, len, pos;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return nullptr;
+	}
 
 	pos = fp->Tell();
 	for ( i = 1;; i++ ) {
@@ -1172,15 +1243,17 @@ char *getS0( idFile *fp ) {
 			flen = FLEN_ERROR;
 			return nullptr;
 		}
-		if ( c == 0 )
+		if ( c == 0 ) {
 			break;
+		}
 	}
 
 	if ( i == 1 ) {
-		if ( fp->Seek( pos + 2, FS_SEEK_SET ) )
+		if ( fp->Seek( pos + 2, FS_SEEK_SET ) ) {
 			flen = FLEN_ERROR;
-		else
+		} else {
 			flen += 2;
+		}
 		return nullptr;
 	}
 
@@ -1207,11 +1280,13 @@ char *getS0( idFile *fp ) {
 int sgetI1( unsigned char **bp ) {
 	int i;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0;
+	}
 	i = **bp;
-	if ( i > 127 )
+	if ( i > 127 ) {
 		i -= 256;
+	}
 	flen += 1;
 	*bp++;
 	return i;
@@ -1220,8 +1295,9 @@ int sgetI1( unsigned char **bp ) {
 short sgetI2( unsigned char **bp ) {
 	short i;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0;
+	}
 	memcpy( &i, *bp, 2 );
 	BigRevBytes( &i, 2, 1 );
 	flen += 2;
@@ -1232,8 +1308,9 @@ short sgetI2( unsigned char **bp ) {
 int sgetI4( unsigned char **bp ) {
 	int i;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0;
+	}
 	memcpy( &i, *bp, 4 );
 	BigRevBytes( &i, 4, 1 );
 	flen += 4;
@@ -1244,8 +1321,9 @@ int sgetI4( unsigned char **bp ) {
 unsigned char sgetU1( unsigned char **bp ) {
 	unsigned char c;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0;
+	}
 	c = **bp;
 	flen += 1;
 	*bp++;
@@ -1256,8 +1334,9 @@ unsigned short sgetU2( unsigned char **bp ) {
 	unsigned char *buf = *bp;
 	unsigned short i;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0;
+	}
 	i = ( buf[0] << 8 ) | buf[1];
 	flen += 2;
 	*bp += 2;
@@ -1267,8 +1346,9 @@ unsigned short sgetU2( unsigned char **bp ) {
 unsigned int sgetU4( unsigned char **bp ) {
 	unsigned int i;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0;
+	}
 	memcpy( &i, *bp, 4 );
 	BigRevBytes( &i, 4, 1 );
 	flen += 4;
@@ -1280,8 +1360,9 @@ int sgetVX( unsigned char **bp ) {
 	unsigned char *buf = *bp;
 	int            i;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0;
+	}
 
 	if ( buf[0] != 0xFF ) {
 		i = buf[0] << 8 | buf[1];
@@ -1298,8 +1379,9 @@ int sgetVX( unsigned char **bp ) {
 float sgetF4( unsigned char **bp ) {
 	float f;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return 0.0f;
+	}
 	memcpy( &f, *bp, 4 );
 	BigRevBytes( &f, 4, 1 );
 	flen += 4;
@@ -1316,8 +1398,9 @@ char *sgetS0( unsigned char **bp ) {
 	unsigned char *buf = *bp;
 	int            len;
 
-	if ( flen == FLEN_ERROR )
+	if ( flen == FLEN_ERROR ) {
 		return nullptr;
+	}
 
 	len = strlen( (const char *)buf ) + 1;
 	if ( len == 1 ) {
@@ -1347,8 +1430,9 @@ Free memory used by an lwLayer.
 
 void lwFreeLayer( lwLayer *layer ) {
 	if ( layer ) {
-		if ( layer->name )
+		if ( layer->name ) {
 			Mem_Free( layer->name );
+		}
 		lwFreePoints( &layer->point );
 		lwFreePolygons( &layer->polygon );
 		lwListFree( layer->vmap, (void( __cdecl * )( void * ))lwFreeVMap );
@@ -1424,18 +1508,20 @@ lwObject *lwGetObject(
 
 	if ( id != ID_FORM ) {
 		fileSystem->CloseFile( fp );
-		if ( failpos )
+		if ( failpos ) {
 			*failpos = 12;
+		}
 		return nullptr;
 	}
 
 	if ( type != ID_LWO2 ) {
 		fileSystem->CloseFile( fp );
-		if ( type == ID_LWOB )
+		if ( type == ID_LWOB ) {
 			return lwGetObject5( filename, failID, failpos );
-		else {
-			if ( failpos )
+		} else {
+			if ( failpos ) {
 				*failpos = 12;
+			}
 			return nullptr;
 		}
 	}
@@ -1443,12 +1529,14 @@ lwObject *lwGetObject(
 	/* allocate an object and a default layer */
 
 	object = (lwObject *)Mem_ClearedAlloc( sizeof( lwObject ) );
-	if ( !object )
+	if ( !object ) {
 		goto Fail;
+	}
 
 	layer = (lwLayer *)Mem_ClearedAlloc( sizeof( lwLayer ) );
-	if ( !layer )
+	if ( !layer ) {
 		goto Fail;
+	}
 	object->layer = layer;
 
 	object->timeStamp = fp->Timestamp();
@@ -1457,8 +1545,9 @@ lwObject *lwGetObject(
 
 	id = getU4( fp );
 	cksize = getU4( fp );
-	if ( 0 > get_flen() )
+	if ( 0 > get_flen() ) {
 		goto Fail;
+	}
 
 	/* process chunks as they're encountered */
 
@@ -1469,8 +1558,9 @@ lwObject *lwGetObject(
 			case ID_LAYR:
 				if ( object->nlayers > 0 ) {
 					layer = (lwLayer *)Mem_ClearedAlloc( sizeof( lwLayer ) );
-					if ( !layer )
+					if ( !layer ) {
 						goto Fail;
+					}
 					lwListAdd( (void **)&object->layer, layer );
 				}
 				object->nlayers++;
@@ -1484,78 +1574,92 @@ lwObject *lwGetObject(
 				layer->name = getS0( fp );
 
 				rlen = get_flen();
-				if ( rlen < 0 || rlen > cksize )
+				if ( rlen < 0 || rlen > cksize ) {
 					goto Fail;
-				if ( rlen <= cksize - 2 )
+				}
+				if ( rlen <= cksize - 2 ) {
 					layer->parent = getU2( fp );
+				}
 				rlen = get_flen();
-				if ( rlen < cksize )
+				if ( rlen < cksize ) {
 					fp->Seek( cksize - rlen, FS_SEEK_CUR );
+				}
 				break;
 
 			case ID_PNTS:
-				if ( !lwGetPoints( fp, cksize, &layer->point ) )
+				if ( !lwGetPoints( fp, cksize, &layer->point ) ) {
 					goto Fail;
+				}
 				break;
 
 			case ID_POLS:
 				if ( !lwGetPolygons(
-						 fp, cksize, &layer->polygon, layer->point.offset ) )
+						 fp, cksize, &layer->polygon, layer->point.offset ) ) {
 					goto Fail;
+				}
 				break;
 
 			case ID_VMAP:
 			case ID_VMAD:
 				node = (lwNode *)lwGetVMap( fp, cksize, layer->point.offset,
 					layer->polygon.offset, id == ID_VMAD );
-				if ( !node )
+				if ( !node ) {
 					goto Fail;
+				}
 				lwListAdd( (void **)&layer->vmap, node );
 				layer->nvmaps++;
 				break;
 
 			case ID_PTAG:
 				if ( !lwGetPolygonTags(
-						 fp, cksize, &object->taglist, &layer->polygon ) )
+						 fp, cksize, &object->taglist, &layer->polygon ) ) {
 					goto Fail;
+				}
 				break;
 
 			case ID_BBOX:
 				set_flen( 0 );
-				for ( i = 0; i < 6; i++ )
+				for ( i = 0; i < 6; i++ ) {
 					layer->bbox[i] = getF4( fp );
+				}
 				rlen = get_flen();
-				if ( rlen < 0 || rlen > cksize )
+				if ( rlen < 0 || rlen > cksize ) {
 					goto Fail;
-				if ( rlen < cksize )
+				}
+				if ( rlen < cksize ) {
 					fp->Seek( cksize - rlen, FS_SEEK_CUR );
+				}
 				break;
 
 			case ID_TAGS:
-				if ( !lwGetTags( fp, cksize, &object->taglist ) )
+				if ( !lwGetTags( fp, cksize, &object->taglist ) ) {
 					goto Fail;
+				}
 				break;
 
 			case ID_ENVL:
 				node = (lwNode *)lwGetEnvelope( fp, cksize );
-				if ( !node )
+				if ( !node ) {
 					goto Fail;
+				}
 				lwListAdd( (void **)&object->env, node );
 				object->nenvs++;
 				break;
 
 			case ID_CLIP:
 				node = (lwNode *)lwGetClip( fp, cksize );
-				if ( !node )
+				if ( !node ) {
 					goto Fail;
+				}
 				lwListAdd( (void **)&object->clip, node );
 				object->nclips++;
 				break;
 
 			case ID_SURF:
 				node = (lwNode *)lwGetSurface( fp, cksize );
-				if ( !node )
+				if ( !node ) {
 					goto Fail;
+				}
 				lwListAdd( (void **)&object->surf, node );
 				object->nsurfs++;
 				break;
@@ -1568,49 +1672,58 @@ lwObject *lwGetObject(
 
 		/* end of the file? */
 
-		if ( formsize <= fp->Tell() - 8 )
+		if ( formsize <= fp->Tell() - 8 ) {
 			break;
+		}
 
 		/* get the next chunk header */
 
 		set_flen( 0 );
 		id = getU4( fp );
 		cksize = getU4( fp );
-		if ( 8 != get_flen() )
+		if ( 8 != get_flen() ) {
 			goto Fail;
+		}
 	}
 
 	fileSystem->CloseFile( fp );
 	fp = nullptr;
 
-	if ( object->nlayers == 0 )
+	if ( object->nlayers == 0 ) {
 		object->nlayers = 1;
+	}
 
 	layer = object->layer;
 	while ( layer ) {
 		lwGetBoundingBox( &layer->point, layer->bbox );
 		lwGetPolyNormals( &layer->point, &layer->polygon );
-		if ( !lwGetPointPolygons( &layer->point, &layer->polygon ) )
+		if ( !lwGetPointPolygons( &layer->point, &layer->polygon ) ) {
 			goto Fail;
+		}
 		if ( !lwResolvePolySurfaces( &layer->polygon, &object->taglist,
-				 &object->surf, &object->nsurfs ) )
+				 &object->surf, &object->nsurfs ) ) {
 			goto Fail;
+		}
 		lwGetVertNormals( &layer->point, &layer->polygon );
-		if ( !lwGetPointVMaps( &layer->point, layer->vmap ) )
+		if ( !lwGetPointVMaps( &layer->point, layer->vmap ) ) {
 			goto Fail;
-		if ( !lwGetPolyVMaps( &layer->polygon, layer->vmap ) )
+		}
+		if ( !lwGetPolyVMaps( &layer->polygon, layer->vmap ) ) {
 			goto Fail;
+		}
 		layer = layer->next;
 	}
 
 	return object;
 
 Fail:
-	if ( failID )
+	if ( failID ) {
 		*failID = id;
+	}
 	if ( fp ) {
-		if ( failpos )
+		if ( failpos ) {
 			*failpos = fp->Tell();
+		}
 		fileSystem->CloseFile( fp );
 	}
 	lwFreeObject( object );
@@ -1661,8 +1774,9 @@ static int add_clip( char *s, lwClip **clist, int *nclips ) {
 	char   *p;
 
 	clip = (lwClip *)Mem_ClearedAlloc( sizeof( lwClip ) );
-	if ( !clip )
+	if ( !clip ) {
 		return 0;
+	}
 
 	clip->contrast.val = 1.0f;
 	clip->brightness.val = 1.0f;
@@ -1705,8 +1819,9 @@ static int add_tvel(
 		env = (lwEnvelope *)Mem_ClearedAlloc( sizeof( lwEnvelope ) );
 		key0 = (lwKey *)Mem_ClearedAlloc( sizeof( lwKey ) );
 		key1 = (lwKey *)Mem_ClearedAlloc( sizeof( lwKey ) );
-		if ( !env || !key0 || !key1 )
+		if ( !env || !key0 || !key1 ) {
 			return 0;
+		}
 
 		key0->next = key1;
 		key0->value = pos[i];
@@ -1746,8 +1861,9 @@ static lwTexture *get_texture( char *s ) {
 	lwTexture *tex;
 
 	tex = (lwTexture *)Mem_ClearedAlloc( sizeof( lwTexture ) );
-	if ( !tex )
+	if ( !tex ) {
 		return nullptr;
+	}
 
 	tex->tmap.size.val[0] = tex->tmap.size.val[1] = tex->tmap.size.val[2] =
 		1.0f;
@@ -1756,16 +1872,17 @@ static lwTexture *get_texture( char *s ) {
 
 	if ( strstr( s, "Image Map" ) ) {
 		tex->type = ID_IMAP;
-		if ( strstr( s, "Planar" ) )
+		if ( strstr( s, "Planar" ) ) {
 			tex->param.imap.projection = 0;
-		else if ( strstr( s, "Cylindrical" ) )
+		} else if ( strstr( s, "Cylindrical" ) ) {
 			tex->param.imap.projection = 1;
-		else if ( strstr( s, "Spherical" ) )
+		} else if ( strstr( s, "Spherical" ) ) {
 			tex->param.imap.projection = 2;
-		else if ( strstr( s, "Cubic" ) )
+		} else if ( strstr( s, "Cubic" ) ) {
 			tex->param.imap.projection = 3;
-		else if ( strstr( s, "Front" ) )
+		} else if ( strstr( s, "Front" ) ) {
 			tex->param.imap.projection = 4;
+		}
 		tex->param.imap.aa_strength = 1.0f;
 		tex->param.imap.amplitude.val = 1.0f;
 		Mem_Free( s );
@@ -1797,8 +1914,9 @@ lwSurface *lwGetSurface5( idFile *fp, int cksize, lwObject *obj ) {
 	/* allocate the Surface structure */
 
 	surf = (lwSurface *)Mem_ClearedAlloc( sizeof( lwSurface ) );
-	if ( !surf )
+	if ( !surf ) {
 		goto Fail;
+	}
 
 	/* non-zero defaults */
 
@@ -1824,8 +1942,9 @@ lwSurface *lwGetSurface5( idFile *fp, int cksize, lwObject *obj ) {
 
 	id = getU4( fp );
 	sz = getU2( fp );
-	if ( 0 > get_flen() )
+	if ( 0 > get_flen() ) {
 		goto Fail;
+	}
 
 	/* process subchunks as they're encountered */
 
@@ -1842,18 +1961,24 @@ lwSurface *lwGetSurface5( idFile *fp, int cksize, lwObject *obj ) {
 
 			case ID_FLAG:
 				flags = getU2( fp );
-				if ( flags & 4 )
+				if ( flags & 4 ) {
 					surf->smooth = 1.56207f;
-				if ( flags & 8 )
+				}
+				if ( flags & 8 ) {
 					surf->color_hilite.val = 1.0f;
-				if ( flags & 16 )
+				}
+				if ( flags & 16 ) {
 					surf->color_filter.val = 1.0f;
-				if ( flags & 128 )
+				}
+				if ( flags & 128 ) {
 					surf->dif_sharp.val = 0.5f;
-				if ( flags & 256 )
+				}
+				if ( flags & 256 ) {
 					surf->sideflags = 3;
-				if ( flags & 512 )
+				}
+				if ( flags & 512 ) {
 					surf->add_trans.val = 1.0f;
+				}
 				break;
 
 			case ID_LUMI: surf->luminosity.val = getI2( fp ) / 256.0f; break;
@@ -1942,22 +2067,28 @@ lwSurface *lwGetSurface5( idFile *fp, int cksize, lwObject *obj ) {
 				flags = getU2( fp );
 
 				i = 0;
-				if ( flags & 2 )
+				if ( flags & 2 ) {
 					i = 1;
-				if ( flags & 4 )
+				}
+				if ( flags & 4 ) {
 					i = 2;
+				}
 				tex->axis = i;
-				if ( tex->type == ID_IMAP )
+				if ( tex->type == ID_IMAP ) {
 					tex->param.imap.axis = i;
-				else
+				} else {
 					tex->param.proc.axis = i;
+				}
 
-				if ( flags & 8 )
+				if ( flags & 8 ) {
 					tex->tmap.coord_sys = 1;
-				if ( flags & 16 )
+				}
+				if ( flags & 16 ) {
 					tex->negative = 1;
-				if ( flags & 32 )
+				}
+				if ( flags & 32 ) {
 					tex->param.imap.pblend = 1;
+				}
 				if ( flags & 64 ) {
 					tex->param.imap.aa_strength = 1.0f;
 					tex->param.imap.aas_flags = 1;
@@ -1965,31 +2096,37 @@ lwSurface *lwGetSurface5( idFile *fp, int cksize, lwObject *obj ) {
 				break;
 
 			case ID_TSIZ:
-				for ( i = 0; i < 3; i++ )
+				for ( i = 0; i < 3; i++ ) {
 					tex->tmap.size.val[i] = getF4( fp );
+				}
 				break;
 
 			case ID_TCTR:
-				for ( i = 0; i < 3; i++ )
+				for ( i = 0; i < 3; i++ ) {
 					tex->tmap.center.val[i] = getF4( fp );
+				}
 				break;
 
 			case ID_TFAL:
-				for ( i = 0; i < 3; i++ )
+				for ( i = 0; i < 3; i++ ) {
 					tex->tmap.falloff.val[i] = getF4( fp );
+				}
 				break;
 
 			case ID_TVEL:
-				for ( i = 0; i < 3; i++ )
+				for ( i = 0; i < 3; i++ ) {
 					v[i] = getF4( fp );
+				}
 				tex->tmap.center.eindex =
 					add_tvel( tex->tmap.center.val, v, &obj->env, &obj->nenvs );
 				break;
 
 			case ID_TCLR:
-				if ( tex->type == ID_PROC )
-					for ( i = 0; i < 3; i++ )
+				if ( tex->type == ID_PROC ) {
+					for ( i = 0; i < 3; i++ ) {
 						tex->param.proc.value[i] = getU1( fp ) / 255.0f;
+					}
+				}
 				break;
 
 			case ID_TVAL:
@@ -1997,8 +2134,9 @@ lwSurface *lwGetSurface5( idFile *fp, int cksize, lwObject *obj ) {
 				break;
 
 			case ID_TAMP:
-				if ( tex->type == ID_IMAP )
+				if ( tex->type == ID_IMAP ) {
 					tex->param.imap.amplitude.val = getF4( fp );
+				}
 				break;
 
 			case ID_TIMG:
@@ -2019,27 +2157,31 @@ lwSurface *lwGetSurface5( idFile *fp, int cksize, lwObject *obj ) {
 			case ID_TOPC: tex->opacity.val = getF4( fp ); break;
 
 			case ID_TFP0:
-				if ( tex->type == ID_IMAP )
+				if ( tex->type == ID_IMAP ) {
 					tex->param.imap.wrapw.val = getF4( fp );
+				}
 				break;
 
 			case ID_TFP1:
-				if ( tex->type == ID_IMAP )
+				if ( tex->type == ID_IMAP ) {
 					tex->param.imap.wraph.val = getF4( fp );
+				}
 				break;
 
 			case ID_SHDR:
 				shdr = (lwPlugin *)Mem_ClearedAlloc( sizeof( lwPlugin ) );
-				if ( !shdr )
+				if ( !shdr ) {
 					goto Fail;
+				}
 				shdr->name = (char *)getbytes( fp, sz );
 				lwListAdd( (void **)&surf->shader, shdr );
 				surf->nshaders++;
 				break;
 
 			case ID_SDAT:
-				if ( !shdr )
+				if ( !shdr ) {
 					goto Fail;
+				}
 				shdr->data = getbytes( fp, sz );
 				break;
 
@@ -2049,33 +2191,38 @@ lwSurface *lwGetSurface5( idFile *fp, int cksize, lwObject *obj ) {
 		/* error while reading current subchunk? */
 
 		rlen = get_flen();
-		if ( rlen < 0 || rlen > sz )
+		if ( rlen < 0 || rlen > sz ) {
 			goto Fail;
+		}
 
 		/* skip unread parts of the current subchunk */
 
-		if ( rlen < sz )
+		if ( rlen < sz ) {
 			fp->Seek( sz - rlen, FS_SEEK_CUR );
+		}
 
 		/* end of the SURF chunk? */
 
-		if ( cksize <= fp->Tell() - pos )
+		if ( cksize <= fp->Tell() - pos ) {
 			break;
+		}
 
 		/* get the next subchunk header */
 
 		set_flen( 0 );
 		id = getU4( fp );
 		sz = getU2( fp );
-		if ( 6 != get_flen() )
+		if ( 6 != get_flen() ) {
 			goto Fail;
+		}
 	}
 
 	return surf;
 
 Fail:
-	if ( surf )
+	if ( surf ) {
 		lwFreeSurface( surf );
+	}
 	return nullptr;
 }
 
@@ -2095,15 +2242,17 @@ int lwGetPolygons5(
 	int            i, nv, nverts, npols;
 	ptrdiff_t      j;
 
-	if ( cksize == 0 )
+	if ( cksize == 0 ) {
 		return 1;
+	}
 
 	/* read the whole chunk */
 
 	set_flen( 0 );
 	buf = (unsigned char *)getbytes( fp, cksize );
-	if ( !buf )
+	if ( !buf ) {
 		goto Fail;
+	}
 
 	/* count the polygons and vertices */
 
@@ -2117,12 +2266,14 @@ int lwGetPolygons5(
 		npols++;
 		bp += 2 * nv;
 		i = sgetI2( &bp );
-		if ( i < 0 )
+		if ( i < 0 ) {
 			bp += 2; /* detail polygons */
+		}
 	}
 
-	if ( !lwAllocPolygons( plist, npols, nverts ) )
+	if ( !lwAllocPolygons( plist, npols, nverts ) ) {
 		goto Fail;
+	}
 
 	/* fill in the new polygons */
 
@@ -2135,10 +2286,12 @@ int lwGetPolygons5(
 
 		pp->nverts = nv;
 		pp->type = ID_FACE;
-		if ( !pp->v )
+		if ( !pp->v ) {
 			pp->v = pv;
-		for ( j = 0; j < nv; j++ )
+		}
+		for ( j = 0; j < nv; j++ ) {
 			pv[j].index = sgetU2( &bp ) + ptoffset;
+		}
 		j = sgetI2( &bp );
 		if ( j < 0 ) {
 			j = -j;
@@ -2155,8 +2308,9 @@ int lwGetPolygons5(
 	return 1;
 
 Fail:
-	if ( buf )
+	if ( buf ) {
 		Mem_Free( buf );
+	}
 	lwFreePolygons( plist );
 	return 0;
 }
@@ -2214,20 +2368,23 @@ lwObject *lwGetObject5(
 
 	if ( id != ID_FORM || type != ID_LWOB ) {
 		fileSystem->CloseFile( fp );
-		if ( failpos )
+		if ( failpos ) {
 			*failpos = 12;
+		}
 		return nullptr;
 	}
 
 	/* allocate an object and a default layer */
 
 	object = (lwObject *)Mem_ClearedAlloc( sizeof( lwObject ) );
-	if ( !object )
+	if ( !object ) {
 		goto Fail2;
+	}
 
 	layer = (lwLayer *)Mem_ClearedAlloc( sizeof( lwLayer ) );
-	if ( !layer )
+	if ( !layer ) {
 		goto Fail2;
+	}
 	object->layer = layer;
 	object->nlayers = 1;
 
@@ -2235,8 +2392,9 @@ lwObject *lwGetObject5(
 
 	id = getU4( fp );
 	cksize = getU4( fp );
-	if ( 0 > get_flen() )
+	if ( 0 > get_flen() ) {
 		goto Fail2;
+	}
 
 	/* process chunks as they're encountered */
 
@@ -2245,25 +2403,29 @@ lwObject *lwGetObject5(
 
 		switch ( id ) {
 			case ID_PNTS:
-				if ( !lwGetPoints( fp, cksize, &layer->point ) )
+				if ( !lwGetPoints( fp, cksize, &layer->point ) ) {
 					goto Fail2;
+				}
 				break;
 
 			case ID_POLS:
 				if ( !lwGetPolygons5(
-						 fp, cksize, &layer->polygon, layer->point.offset ) )
+						 fp, cksize, &layer->polygon, layer->point.offset ) ) {
 					goto Fail2;
+				}
 				break;
 
 			case ID_SRFS:
-				if ( !lwGetTags( fp, cksize, &object->taglist ) )
+				if ( !lwGetTags( fp, cksize, &object->taglist ) ) {
 					goto Fail2;
+				}
 				break;
 
 			case ID_SURF:
 				node = (lwNode *)lwGetSurface5( fp, cksize, object );
-				if ( !node )
+				if ( !node ) {
 					goto Fail2;
+				}
 				lwListAdd( (void **)&object->surf, node );
 				object->nsurfs++;
 				break;
@@ -2273,16 +2435,18 @@ lwObject *lwGetObject5(
 
 		/* end of the file? */
 
-		if ( formsize <= fp->Tell() - 8 )
+		if ( formsize <= fp->Tell() - 8 ) {
 			break;
+		}
 
 		/* get the next chunk header */
 
 		set_flen( 0 );
 		id = getU4( fp );
 		cksize = getU4( fp );
-		if ( 8 != get_flen() )
+		if ( 8 != get_flen() ) {
 			goto Fail2;
+		}
 	}
 
 	fileSystem->CloseFile( fp );
@@ -2290,21 +2454,25 @@ lwObject *lwGetObject5(
 
 	lwGetBoundingBox( &layer->point, layer->bbox );
 	lwGetPolyNormals( &layer->point, &layer->polygon );
-	if ( !lwGetPointPolygons( &layer->point, &layer->polygon ) )
+	if ( !lwGetPointPolygons( &layer->point, &layer->polygon ) ) {
 		goto Fail2;
+	}
 	if ( !lwResolvePolySurfaces( &layer->polygon, &object->taglist,
-			 &object->surf, &object->nsurfs ) )
+			 &object->surf, &object->nsurfs ) ) {
 		goto Fail2;
+	}
 	lwGetVertNormals( &layer->point, &layer->polygon );
 
 	return object;
 
 Fail2:
-	if ( failID )
+	if ( failID ) {
 		*failID = id;
+	}
 	if ( fp ) {
-		if ( failpos )
+		if ( failpos ) {
 			*failpos = fp->Tell();
+		}
 		fileSystem->CloseFile( fp );
 	}
 	lwFreeObject( object );
@@ -2324,10 +2492,12 @@ void lwFreePoints( lwPointList *point ) {
 	if ( point ) {
 		if ( point->pt ) {
 			for ( i = 0; i < point->count; i++ ) {
-				if ( point->pt[i].pol )
+				if ( point->pt[i].pol ) {
 					Mem_Free( point->pt[i].pol );
-				if ( point->pt[i].vm )
+				}
+				if ( point->pt[i].vm ) {
 					Mem_Free( point->pt[i].vm );
+				}
 			}
 			Mem_Free( point->pt );
 		}
@@ -2349,13 +2519,16 @@ void lwFreePolygons( lwPolygonList *plist ) {
 		if ( plist->pol ) {
 			for ( i = 0; i < plist->count; i++ ) {
 				if ( plist->pol[i].v ) {
-					for ( j = 0; j < plist->pol[i].nverts; j++ )
-						if ( plist->pol[i].v[j].vm )
+					for ( j = 0; j < plist->pol[i].nverts; j++ ) {
+						if ( plist->pol[i].v[j].vm ) {
 							Mem_Free( plist->pol[i].v[j].vm );
+						}
+					}
 				}
 			}
-			if ( plist->pol[0].v )
+			if ( plist->pol[0].v ) {
 				Mem_Free( plist->pol[0].v );
+			}
 			Mem_Free( plist->pol );
 		}
 		memset( plist, 0, sizeof( lwPolygonList ) );
@@ -2374,8 +2547,9 @@ int lwGetPoints( idFile *fp, int cksize, lwPointList *point ) {
 	float *f;
 	int    np, i, j;
 
-	if ( cksize == 1 )
+	if ( cksize == 1 ) {
 		return 1;
+	}
 
 	/* extend the point array to hold the new points */
 
@@ -2384,8 +2558,9 @@ int lwGetPoints( idFile *fp, int cksize, lwPointList *point ) {
 	point->count += np;
 	lwPoint *oldpt = point->pt;
 	point->pt = (lwPoint *)Mem_Alloc( point->count * sizeof( lwPoint ) );
-	if ( !point->pt )
+	if ( !point->pt ) {
 		return 0;
+	}
 	if ( oldpt ) {
 		memcpy( point->pt, oldpt, point->offset * sizeof( lwPoint ) );
 		Mem_Free( oldpt );
@@ -2395,8 +2570,9 @@ int lwGetPoints( idFile *fp, int cksize, lwPointList *point ) {
 	/* read the whole chunk */
 
 	f = (float *)getbytes( fp, cksize );
-	if ( !f )
+	if ( !f ) {
 		return 0;
+	}
 	BigRevBytes( f, 4, np * 3 );
 
 	/* assign position values */
@@ -2422,21 +2598,26 @@ box hasn't already been initialized.
 void lwGetBoundingBox( lwPointList *point, float bbox[] ) {
 	int i, j;
 
-	if ( point->count == 0 )
+	if ( point->count == 0 ) {
 		return;
+	}
 
-	for ( i = 0; i < 6; i++ )
-		if ( bbox[i] != 0.0f )
+	for ( i = 0; i < 6; i++ ) {
+		if ( bbox[i] != 0.0f ) {
 			return;
+		}
+	}
 
 	bbox[0] = bbox[1] = bbox[2] = 1e20f;
 	bbox[3] = bbox[4] = bbox[5] = -1e20f;
 	for ( i = 0; i < point->count; i++ ) {
 		for ( j = 0; j < 3; j++ ) {
-			if ( bbox[j] > point->pt[i].pos[j] )
+			if ( bbox[j] > point->pt[i].pos[j] ) {
 				bbox[j] = point->pt[i].pos[j];
-			if ( bbox[j + 3] < point->pt[i].pos[j] )
+			}
+			if ( bbox[j + 3] < point->pt[i].pos[j] ) {
 				bbox[j + 3] = point->pt[i].pos[j];
+			}
 		}
 	}
 }
@@ -2455,8 +2636,9 @@ int lwAllocPolygons( lwPolygonList *plist, int npols, int nverts ) {
 	plist->count += npols;
 	lwPolygon *oldpol = plist->pol;
 	plist->pol = (lwPolygon *)Mem_Alloc( plist->count * sizeof( lwPolygon ) );
-	if ( !plist->pol )
+	if ( !plist->pol ) {
 		return 0;
+	}
 	if ( oldpol ) {
 		memcpy( plist->pol, oldpol, plist->offset * sizeof( lwPolygon ) );
 		Mem_Free( oldpol );
@@ -2468,8 +2650,9 @@ int lwAllocPolygons( lwPolygonList *plist, int npols, int nverts ) {
 	lwPolVert *oldpolv = plist->pol[0].v;
 	plist->pol[0].v =
 		(lwPolVert *)Mem_Alloc( plist->vcount * sizeof( lwPolVert ) );
-	if ( !plist->pol[0].v )
+	if ( !plist->pol[0].v ) {
 		return 0;
+	}
 	if ( oldpolv ) {
 		memcpy(
 			plist->pol[0].v, oldpolv, plist->voffset * sizeof( lwPolVert ) );
@@ -2479,8 +2662,9 @@ int lwAllocPolygons( lwPolygonList *plist, int npols, int nverts ) {
 
 	/* fix up the old vertex pointers */
 
-	for ( i = 1; i < plist->offset; i++ )
+	for ( i = 1; i < plist->offset; i++ ) {
 		plist->pol[i].v = plist->pol[i - 1].v + plist->pol[i - 1].nverts;
+	}
 
 	return 1;
 }
@@ -2501,16 +2685,18 @@ int lwGetPolygons(
 	int            i, j, flags, nv, nverts, npols;
 	unsigned int   type;
 
-	if ( cksize == 0 )
+	if ( cksize == 0 ) {
 		return 1;
+	}
 
 	/* read the whole chunk */
 
 	set_flen( 0 );
 	type = getU4( fp );
 	buf = (unsigned char *)getbytes( fp, cksize - 4 );
-	if ( cksize != get_flen() )
+	if ( cksize != get_flen() ) {
 		goto Fail;
+	}
 
 	/* count the polygons and vertices */
 
@@ -2523,12 +2709,14 @@ int lwGetPolygons(
 		nv &= 0x03FF;
 		nverts += nv;
 		npols++;
-		for ( i = 0; i < nv; i++ )
+		for ( i = 0; i < nv; i++ ) {
 			j = sgetVX( &bp );
+		}
 	}
 
-	if ( !lwAllocPolygons( plist, npols, nverts ) )
+	if ( !lwAllocPolygons( plist, npols, nverts ) ) {
 		goto Fail;
+	}
 
 	/* fill in the new polygons */
 
@@ -2544,10 +2732,12 @@ int lwGetPolygons(
 		pp->nverts = nv;
 		pp->flags = flags;
 		pp->type = type;
-		if ( !pp->v )
+		if ( !pp->v ) {
 			pp->v = pv;
-		for ( j = 0; j < nv; j++ )
+		}
+		for ( j = 0; j < nv; j++ ) {
 			pp->v[j].index = sgetVX( &bp ) + ptoffset;
+		}
 
 		pp++;
 		pv += nv;
@@ -2557,8 +2747,9 @@ int lwGetPolygons(
 	return 1;
 
 Fail:
-	if ( buf )
+	if ( buf ) {
 		Mem_Free( buf );
+	}
 	lwFreePolygons( plist );
 	return 0;
 }
@@ -2577,8 +2768,9 @@ void lwGetPolyNormals( lwPointList *point, lwPolygonList *polygon ) {
 	float p1[3], p2[3], pn[3], v1[3], v2[3];
 
 	for ( i = 0; i < polygon->count; i++ ) {
-		if ( polygon->pol[i].nverts < 3 )
+		if ( polygon->pol[i].nverts < 3 ) {
 			continue;
+		}
 		for ( j = 0; j < 3; j++ ) {
 			// FIXME: track down why indexes are way out of range
 			p1[j] = point->pt[polygon->pol[i].v[0].index].pos[j];
@@ -2612,19 +2804,23 @@ int lwGetPointPolygons( lwPointList *point, lwPolygonList *polygon ) {
 
 	/* count the number of polygons per point */
 
-	for ( i = 0; i < polygon->count; i++ )
-		for ( j = 0; j < polygon->pol[i].nverts; j++ )
+	for ( i = 0; i < polygon->count; i++ ) {
+		for ( j = 0; j < polygon->pol[i].nverts; j++ ) {
 			++point->pt[polygon->pol[i].v[j].index].npols;
+		}
+	}
 
 	/* alloc per-point polygon arrays */
 
 	for ( i = 0; i < point->count; i++ ) {
-		if ( point->pt[i].npols == 0 )
+		if ( point->pt[i].npols == 0 ) {
 			continue;
+		}
 		point->pt[i].pol =
 			(int *)Mem_ClearedAlloc( point->pt[i].npols * sizeof( int ) );
-		if ( !point->pt[i].pol )
+		if ( !point->pt[i].pol ) {
 			return 0;
+		}
 		point->pt[i].npols = 0;
 	}
 
@@ -2656,12 +2852,14 @@ int lwResolvePolySurfaces(
 	int         i;
 	ptrdiff_t   index;
 
-	if ( tlist->count == 0 )
+	if ( tlist->count == 0 ) {
 		return 1;
+	}
 
 	s = (lwSurface **)Mem_ClearedAlloc( tlist->count * sizeof( lwSurface * ) );
-	if ( !s )
+	if ( !s ) {
 		return 0;
+	}
 
 	for ( i = 0; i < tlist->count; i++ ) {
 		st = *surf;
@@ -2676,16 +2874,19 @@ int lwResolvePolySurfaces(
 
 	for ( i = 0; i < polygon->count; i++ ) {
 		index = (ptrdiff_t)polygon->pol[i].surf;
-		if ( index < 0 || index > tlist->count )
+		if ( index < 0 || index > tlist->count ) {
 			return 0;
+		}
 		if ( !s[index] ) {
 			s[index] = lwDefaultSurface();
-			if ( !s[index] )
+			if ( !s[index] ) {
 				return 0;
+			}
 			s[index]->name =
 				(char *)Mem_ClearedAlloc( strlen( tlist->tag[index] ) + 1 );
-			if ( !s[index]->name )
+			if ( !s[index]->name ) {
 				return 0;
+			}
 			strcpy( s[index]->name, tlist->tag[index] );
 			lwListAdd( (void **)surf, s[index] );
 			*nsurfs = *nsurfs + 1;
@@ -2718,27 +2919,33 @@ void lwGetVertNormals( lwPointList *point, lwPolygonList *polygon ) {
 
 	for ( j = 0; j < polygon->count; j++ ) {
 		for ( n = 0; n < polygon->pol[j].nverts; n++ ) {
-			for ( k = 0; k < 3; k++ )
+			for ( k = 0; k < 3; k++ ) {
 				polygon->pol[j].v[n].norm[k] = polygon->pol[j].norm[k];
+			}
 
-			if ( polygon->pol[j].surf->smooth <= 0 )
+			if ( polygon->pol[j].surf->smooth <= 0 ) {
 				continue;
+			}
 
 			p = polygon->pol[j].v[n].index;
 
 			for ( g = 0; g < point->pt[p].npols; g++ ) {
 				h = point->pt[p].pol[g];
-				if ( h == j )
+				if ( h == j ) {
 					continue;
+				}
 
-				if ( polygon->pol[j].smoothgrp != polygon->pol[h].smoothgrp )
+				if ( polygon->pol[j].smoothgrp != polygon->pol[h].smoothgrp ) {
 					continue;
+				}
 				a = vecangle( polygon->pol[j].norm, polygon->pol[h].norm );
-				if ( a > polygon->pol[j].surf->smooth )
+				if ( a > polygon->pol[j].surf->smooth ) {
 					continue;
+				}
 
-				for ( k = 0; k < 3; k++ )
+				for ( k = 0; k < 3; k++ ) {
 					polygon->pol[j].v[n].norm[k] += polygon->pol[h].norm[k];
+				}
 			}
 
 			normalize( polygon->pol[j].v[n].norm );
@@ -2758,10 +2965,11 @@ void lwFreeTags( lwTagList *tlist ) {
 
 	if ( tlist ) {
 		if ( tlist->tag ) {
-			for ( i = 0; i < tlist->count; i++ )
+			for ( i = 0; i < tlist->count; i++ ) {
 				if ( tlist->tag[i] ) {
 					Mem_Free( tlist->tag[i] );
 				}
+			}
 			Mem_Free( tlist->tag );
 		}
 		memset( tlist, 0, sizeof( lwTagList ) );
@@ -2780,15 +2988,17 @@ int lwGetTags( idFile *fp, int cksize, lwTagList *tlist ) {
 	char *buf, *bp;
 	int   i, len, ntags;
 
-	if ( cksize == 0 )
+	if ( cksize == 0 ) {
 		return 1;
+	}
 
 	/* read the whole chunk */
 
 	set_flen( 0 );
 	buf = (char *)getbytes( fp, cksize );
-	if ( !buf )
+	if ( !buf ) {
 		return 0;
+	}
 
 	/* count the strings */
 
@@ -2807,8 +3017,9 @@ int lwGetTags( idFile *fp, int cksize, lwTagList *tlist ) {
 	tlist->count += ntags;
 	char **oldtag = tlist->tag;
 	tlist->tag = (char **)Mem_Alloc( tlist->count * sizeof( char * ) );
-	if ( !tlist->tag )
+	if ( !tlist->tag ) {
 		goto Fail;
+	}
 	if ( oldtag ) {
 		memcpy( tlist->tag, oldtag, tlist->offset * sizeof( char * ) );
 		Mem_Free( oldtag );
@@ -2818,15 +3029,17 @@ int lwGetTags( idFile *fp, int cksize, lwTagList *tlist ) {
 	/* copy the new tags to the tag array */
 
 	bp = buf;
-	for ( i = 0; i < ntags; i++ )
+	for ( i = 0; i < ntags; i++ ) {
 		tlist->tag[i + tlist->offset] = sgetS0( (unsigned char **)&bp );
+	}
 
 	Mem_Free( buf );
 	return 1;
 
 Fail:
-	if ( buf )
+	if ( buf ) {
 		Mem_Free( buf );
+	}
 	return 0;
 }
 
@@ -2846,8 +3059,9 @@ int lwGetPolygonTags(
 	set_flen( 0 );
 	type = getU4( fp );
 	rlen = get_flen();
-	if ( rlen < 0 )
+	if ( rlen < 0 ) {
 		return 0;
+	}
 
 	if ( type != ID_SURF && type != ID_PART && type != ID_SMGP ) {
 		fp->Seek( cksize - 4, FS_SEEK_CUR );
@@ -2858,8 +3072,9 @@ int lwGetPolygonTags(
 		i = getVX( fp ) + plist->offset;
 		j = getVX( fp ) + tlist->offset;
 		rlen = get_flen();
-		if ( rlen < 0 || rlen > cksize )
+		if ( rlen < 0 || rlen > cksize ) {
 			return 0;
+		}
 
 		switch ( type ) {
 			case ID_SURF: plist->pol[i].surf = (lwSurface *)j; break;
@@ -2880,12 +3095,15 @@ Free the memory used by an lwPlugin.
 
 void lwFreePlugin( lwPlugin *p ) {
 	if ( p ) {
-		if ( p->ord )
+		if ( p->ord ) {
 			Mem_Free( p->ord );
-		if ( p->name )
+		}
+		if ( p->name ) {
 			Mem_Free( p->name );
-		if ( p->data )
+		}
+		if ( p->data ) {
 			Mem_Free( p->data );
+		}
 		Mem_Free( p );
 	}
 }
@@ -2899,28 +3117,35 @@ Free the memory used by an lwTexture.
 
 void lwFreeTexture( lwTexture *t ) {
 	if ( t ) {
-		if ( t->ord )
+		if ( t->ord ) {
 			Mem_Free( t->ord );
+		}
 		switch ( t->type ) {
 			case ID_IMAP:
-				if ( t->param.imap.vmap_name )
+				if ( t->param.imap.vmap_name ) {
 					Mem_Free( t->param.imap.vmap_name );
+				}
 				break;
 			case ID_PROC:
-				if ( t->param.proc.name )
+				if ( t->param.proc.name ) {
 					Mem_Free( t->param.proc.name );
-				if ( t->param.proc.data )
+				}
+				if ( t->param.proc.data ) {
 					Mem_Free( t->param.proc.data );
+				}
 				break;
 			case ID_GRAD:
-				if ( t->param.grad.key )
+				if ( t->param.grad.key ) {
 					Mem_Free( t->param.grad.key );
-				if ( t->param.grad.ikey )
+				}
+				if ( t->param.grad.ikey ) {
 					Mem_Free( t->param.grad.ikey );
+				}
 				break;
 		}
-		if ( t->tmap.ref_object )
+		if ( t->tmap.ref_object ) {
 			Mem_Free( t->tmap.ref_object );
+		}
 		Mem_Free( t );
 	}
 }
@@ -2934,10 +3159,12 @@ Free the memory used by an lwSurface.
 
 void lwFreeSurface( lwSurface *surf ) {
 	if ( surf ) {
-		if ( surf->name )
+		if ( surf->name ) {
 			Mem_Free( surf->name );
-		if ( surf->srcname )
+		}
+		if ( surf->srcname ) {
 			Mem_Free( surf->srcname );
+		}
 
 		lwListFree( surf->shader, (void( __cdecl * )( void * ))lwFreePlugin );
 
@@ -2992,8 +3219,9 @@ int lwGetTHeader( idFile *fp, int hsz, lwTexture *tex ) {
 
 	id = getU4( fp );
 	sz = getU2( fp );
-	if ( 0 > get_flen() )
+	if ( 0 > get_flen() ) {
 		return 0;
+	}
 
 	/* process subchunks as they're encountered */
 
@@ -3022,26 +3250,30 @@ int lwGetTHeader( idFile *fp, int hsz, lwTexture *tex ) {
 		/* error while reading current subchunk? */
 
 		rlen = get_flen();
-		if ( rlen < 0 || rlen > sz )
+		if ( rlen < 0 || rlen > sz ) {
 			return 0;
+		}
 
 		/* skip unread parts of the current subchunk */
 
-		if ( rlen < sz )
+		if ( rlen < sz ) {
 			fp->Seek( sz - rlen, FS_SEEK_CUR );
+		}
 
 		/* end of the texture header subchunk? */
 
-		if ( hsz <= fp->Tell() - pos )
+		if ( hsz <= fp->Tell() - pos ) {
 			break;
+		}
 
 		/* get the next subchunk header */
 
 		set_flen( 0 );
 		id = getU4( fp );
 		sz = getU2( fp );
-		if ( 6 != get_flen() )
+		if ( 6 != get_flen() ) {
 			return 0;
+		}
 	}
 
 	set_flen( fp->Tell() - pos );
@@ -3064,8 +3296,9 @@ int lwGetTMap( idFile *fp, int tmapsz, lwTMap *tmap ) {
 	pos = fp->Tell();
 	id = getU4( fp );
 	sz = getU2( fp );
-	if ( 0 > get_flen() )
+	if ( 0 > get_flen() ) {
 		return 0;
+	}
 
 	while ( true ) {
 		sz += sz & 1;
@@ -3073,27 +3306,31 @@ int lwGetTMap( idFile *fp, int tmapsz, lwTMap *tmap ) {
 
 		switch ( id ) {
 			case ID_SIZE:
-				for ( i = 0; i < 3; i++ )
+				for ( i = 0; i < 3; i++ ) {
 					tmap->size.val[i] = getF4( fp );
+				}
 				tmap->size.eindex = getVX( fp );
 				break;
 
 			case ID_CNTR:
-				for ( i = 0; i < 3; i++ )
+				for ( i = 0; i < 3; i++ ) {
 					tmap->center.val[i] = getF4( fp );
+				}
 				tmap->center.eindex = getVX( fp );
 				break;
 
 			case ID_ROTA:
-				for ( i = 0; i < 3; i++ )
+				for ( i = 0; i < 3; i++ ) {
 					tmap->rotate.val[i] = getF4( fp );
+				}
 				tmap->rotate.eindex = getVX( fp );
 				break;
 
 			case ID_FALL:
 				tmap->fall_type = getU2( fp );
-				for ( i = 0; i < 3; i++ )
+				for ( i = 0; i < 3; i++ ) {
 					tmap->falloff.val[i] = getF4( fp );
+				}
 				tmap->falloff.eindex = getVX( fp );
 				break;
 
@@ -3107,26 +3344,30 @@ int lwGetTMap( idFile *fp, int tmapsz, lwTMap *tmap ) {
 		/* error while reading the current subchunk? */
 
 		rlen = get_flen();
-		if ( rlen < 0 || rlen > sz )
+		if ( rlen < 0 || rlen > sz ) {
 			return 0;
+		}
 
 		/* skip unread parts of the current subchunk */
 
-		if ( rlen < sz )
+		if ( rlen < sz ) {
 			fp->Seek( sz - rlen, FS_SEEK_CUR );
+		}
 
 		/* end of the TMAP subchunk? */
 
-		if ( tmapsz <= fp->Tell() - pos )
+		if ( tmapsz <= fp->Tell() - pos ) {
 			break;
+		}
 
 		/* get the next subchunk header */
 
 		set_flen( 0 );
 		id = getU4( fp );
 		sz = getU2( fp );
-		if ( 6 != get_flen() )
+		if ( 6 != get_flen() ) {
 			return 0;
+		}
 	}
 
 	set_flen( fp->Tell() - pos );
@@ -3148,8 +3389,9 @@ int lwGetImageMap( idFile *fp, int rsz, lwTexture *tex ) {
 	pos = fp->Tell();
 	id = getU4( fp );
 	sz = getU2( fp );
-	if ( 0 > get_flen() )
+	if ( 0 > get_flen() ) {
 		return 0;
+	}
 
 	while ( true ) {
 		sz += sz & 1;
@@ -3157,8 +3399,9 @@ int lwGetImageMap( idFile *fp, int rsz, lwTexture *tex ) {
 
 		switch ( id ) {
 			case ID_TMAP:
-				if ( !lwGetTMap( fp, sz, &tex->tmap ) )
+				if ( !lwGetTMap( fp, sz, &tex->tmap ) ) {
 					return 0;
+				}
 				break;
 
 			case ID_PROJ: tex->param.imap.projection = getU2( fp ); break;
@@ -3207,26 +3450,30 @@ int lwGetImageMap( idFile *fp, int rsz, lwTexture *tex ) {
 		/* error while reading the current subchunk? */
 
 		rlen = get_flen();
-		if ( rlen < 0 || rlen > sz )
+		if ( rlen < 0 || rlen > sz ) {
 			return 0;
+		}
 
 		/* skip unread parts of the current subchunk */
 
-		if ( rlen < sz )
+		if ( rlen < sz ) {
 			fp->Seek( sz - rlen, FS_SEEK_CUR );
+		}
 
 		/* end of the image map? */
 
-		if ( rsz <= fp->Tell() - pos )
+		if ( rsz <= fp->Tell() - pos ) {
 			break;
+		}
 
 		/* get the next subchunk header */
 
 		set_flen( 0 );
 		id = getU4( fp );
 		sz = getU2( fp );
-		if ( 6 != get_flen() )
+		if ( 6 != get_flen() ) {
 			return 0;
+		}
 	}
 
 	set_flen( fp->Tell() - pos );
@@ -3248,8 +3495,9 @@ int lwGetProcedural( idFile *fp, int rsz, lwTexture *tex ) {
 	pos = fp->Tell();
 	id = getU4( fp );
 	sz = getU2( fp );
-	if ( 0 > get_flen() )
+	if ( 0 > get_flen() ) {
 		return 0;
+	}
 
 	while ( true ) {
 		sz += sz & 1;
@@ -3257,18 +3505,21 @@ int lwGetProcedural( idFile *fp, int rsz, lwTexture *tex ) {
 
 		switch ( id ) {
 			case ID_TMAP:
-				if ( !lwGetTMap( fp, sz, &tex->tmap ) )
+				if ( !lwGetTMap( fp, sz, &tex->tmap ) ) {
 					return 0;
+				}
 				break;
 
 			case ID_AXIS: tex->param.proc.axis = getU2( fp ); break;
 
 			case ID_VALU:
 				tex->param.proc.value[0] = getF4( fp );
-				if ( sz >= 8 )
+				if ( sz >= 8 ) {
 					tex->param.proc.value[1] = getF4( fp );
-				if ( sz >= 12 )
+				}
+				if ( sz >= 12 ) {
 					tex->param.proc.value[2] = getF4( fp );
+				}
 				break;
 
 			case ID_FUNC:
@@ -3283,26 +3534,30 @@ int lwGetProcedural( idFile *fp, int rsz, lwTexture *tex ) {
 		/* error while reading the current subchunk? */
 
 		rlen = get_flen();
-		if ( rlen < 0 || rlen > sz )
+		if ( rlen < 0 || rlen > sz ) {
 			return 0;
+		}
 
 		/* skip unread parts of the current subchunk */
 
-		if ( rlen < sz )
+		if ( rlen < sz ) {
 			fp->Seek( sz - rlen, FS_SEEK_CUR );
+		}
 
 		/* end of the procedural block? */
 
-		if ( rsz <= fp->Tell() - pos )
+		if ( rsz <= fp->Tell() - pos ) {
 			break;
+		}
 
 		/* get the next subchunk header */
 
 		set_flen( 0 );
 		id = getU4( fp );
 		sz = getU2( fp );
-		if ( 6 != get_flen() )
+		if ( 6 != get_flen() ) {
 			return 0;
+		}
 	}
 
 	set_flen( fp->Tell() - pos );
@@ -3324,8 +3579,9 @@ int lwGetGradient( idFile *fp, int rsz, lwTexture *tex ) {
 	pos = fp->Tell();
 	id = getU4( fp );
 	sz = getU2( fp );
-	if ( 0 > get_flen() )
+	if ( 0 > get_flen() ) {
 		return 0;
+	}
 
 	while ( true ) {
 		sz += sz & 1;
@@ -3333,8 +3589,9 @@ int lwGetGradient( idFile *fp, int rsz, lwTexture *tex ) {
 
 		switch ( id ) {
 			case ID_TMAP:
-				if ( !lwGetTMap( fp, sz, &tex->tmap ) )
+				if ( !lwGetTMap( fp, sz, &tex->tmap ) ) {
 					return 0;
+				}
 				break;
 
 			case ID_PNAM: tex->param.grad.paramname = getS0( fp ); break;
@@ -3351,12 +3608,14 @@ int lwGetGradient( idFile *fp, int rsz, lwTexture *tex ) {
 				nkeys = sz / sizeof( lwGradKey );
 				tex->param.grad.key = (lwGradKey *)Mem_ClearedAlloc(
 					nkeys * sizeof( lwGradKey ) );
-				if ( !tex->param.grad.key )
+				if ( !tex->param.grad.key ) {
 					return 0;
+				}
 				for ( i = 0; i < nkeys; i++ ) {
 					tex->param.grad.key[i].value = getF4( fp );
-					for ( j = 0; j < 4; j++ )
+					for ( j = 0; j < 4; j++ ) {
 						tex->param.grad.key[i].rgba[j] = getF4( fp );
+					}
 				}
 				break;
 
@@ -3364,10 +3623,12 @@ int lwGetGradient( idFile *fp, int rsz, lwTexture *tex ) {
 				nkeys = sz / 2;
 				tex->param.grad.ikey =
 					(short *)Mem_ClearedAlloc( nkeys * sizeof( short ) );
-				if ( !tex->param.grad.ikey )
+				if ( !tex->param.grad.ikey ) {
 					return 0;
-				for ( i = 0; i < nkeys; i++ )
+				}
+				for ( i = 0; i < nkeys; i++ ) {
 					tex->param.grad.ikey[i] = getU2( fp );
+				}
 				break;
 
 			default: break;
@@ -3376,26 +3637,30 @@ int lwGetGradient( idFile *fp, int rsz, lwTexture *tex ) {
 		/* error while reading the current subchunk? */
 
 		rlen = get_flen();
-		if ( rlen < 0 || rlen > sz )
+		if ( rlen < 0 || rlen > sz ) {
 			return 0;
+		}
 
 		/* skip unread parts of the current subchunk */
 
-		if ( rlen < sz )
+		if ( rlen < sz ) {
 			fp->Seek( sz - rlen, FS_SEEK_CUR );
+		}
 
 		/* end of the gradient? */
 
-		if ( rsz <= fp->Tell() - pos )
+		if ( rsz <= fp->Tell() - pos ) {
 			break;
+		}
 
 		/* get the next subchunk header */
 
 		set_flen( 0 );
 		id = getU4( fp );
 		sz = getU2( fp );
-		if ( 6 != get_flen() )
+		if ( 6 != get_flen() ) {
 			return 0;
+		}
 	}
 
 	set_flen( fp->Tell() - pos );
@@ -3415,8 +3680,9 @@ lwTexture *lwGetTexture( idFile *fp, int bloksz, unsigned int type ) {
 	int            ok;
 
 	tex = (lwTexture *)Mem_ClearedAlloc( sizeof( lwTexture ) );
-	if ( !tex )
+	if ( !tex ) {
 		return nullptr;
+	}
 
 	tex->type = type;
 	tex->tmap.size.val[0] = tex->tmap.size.val[1] = tex->tmap.size.val[2] =
@@ -3461,8 +3727,9 @@ lwPlugin *lwGetShader( idFile *fp, int bloksz ) {
 	int            hsz, rlen, pos;
 
 	shdr = (lwPlugin *)Mem_ClearedAlloc( sizeof( lwPlugin ) );
-	if ( !shdr )
+	if ( !shdr ) {
 		return nullptr;
+	}
 
 	pos = fp->Tell();
 	set_flen( 0 );
@@ -3470,8 +3737,9 @@ lwPlugin *lwGetShader( idFile *fp, int bloksz ) {
 	shdr->ord = getS0( fp );
 	id = getU4( fp );
 	sz = getU2( fp );
-	if ( 0 > get_flen() )
+	if ( 0 > get_flen() ) {
 		goto Fail;
+	}
 
 	while ( hsz > 0 ) {
 		sz += sz & 1;
@@ -3488,8 +3756,9 @@ lwPlugin *lwGetShader( idFile *fp, int bloksz ) {
 
 	id = getU4( fp );
 	sz = getU2( fp );
-	if ( 0 > get_flen() )
+	if ( 0 > get_flen() ) {
 		goto Fail;
+	}
 
 	while ( true ) {
 		sz += sz & 1;
@@ -3508,26 +3777,30 @@ lwPlugin *lwGetShader( idFile *fp, int bloksz ) {
 		/* error while reading the current subchunk? */
 
 		rlen = get_flen();
-		if ( rlen < 0 || rlen > sz )
+		if ( rlen < 0 || rlen > sz ) {
 			goto Fail;
+		}
 
 		/* skip unread parts of the current subchunk */
 
-		if ( rlen < sz )
+		if ( rlen < sz ) {
 			fp->Seek( sz - rlen, FS_SEEK_CUR );
+		}
 
 		/* end of the shader block? */
 
-		if ( bloksz <= fp->Tell() - pos )
+		if ( bloksz <= fp->Tell() - pos ) {
 			break;
+		}
 
 		/* get the next subchunk header */
 
 		set_flen( 0 );
 		id = getU4( fp );
 		sz = getU2( fp );
-		if ( 6 != get_flen() )
+		if ( 6 != get_flen() ) {
 			goto Fail;
+		}
 	}
 
 	set_flen( fp->Tell() - pos );
@@ -3596,8 +3869,9 @@ lwSurface *lwDefaultSurface() {
 	lwSurface *surf;
 
 	surf = (lwSurface *)Mem_ClearedAlloc( sizeof( lwSurface ) );
-	if ( !surf )
+	if ( !surf ) {
 		return nullptr;
+	}
 
 	surf->color.rgb[0] = 0.78431f;
 	surf->color.rgb[1] = 0.78431f;
@@ -3629,8 +3903,9 @@ lwSurface *lwGetSurface( idFile *fp, int cksize ) {
 	/* allocate the Surface structure */
 
 	surf = (lwSurface *)Mem_ClearedAlloc( sizeof( lwSurface ) );
-	if ( !surf )
+	if ( !surf ) {
 		goto Fail;
+	}
 
 	/* non-zero defaults */
 
@@ -3657,8 +3932,9 @@ lwSurface *lwGetSurface( idFile *fp, int cksize ) {
 
 	id = getU4( fp );
 	sz = getU2( fp );
-	if ( 0 > get_flen() )
+	if ( 0 > get_flen() ) {
 		goto Fail;
+	}
 
 	/* process subchunks as they're encountered */
 
@@ -3760,12 +4036,15 @@ lwSurface *lwGetSurface( idFile *fp, int cksize ) {
 
 			case ID_LINE:
 				surf->line.enabled = 1;
-				if ( sz >= 2 )
+				if ( sz >= 2 ) {
 					surf->line.flags = getU2( fp );
-				if ( sz >= 6 )
+				}
+				if ( sz >= 6 ) {
 					surf->line.size.val = getF4( fp );
-				if ( sz >= 8 )
+				}
+				if ( sz >= 8 ) {
 					surf->line.size.eindex = getVX( fp );
+				}
 				break;
 
 			case ID_ALPH:
@@ -3783,16 +4062,19 @@ lwSurface *lwGetSurface( idFile *fp, int cksize ) {
 					case ID_PROC:
 					case ID_GRAD:
 						tex = lwGetTexture( fp, sz - 4, type );
-						if ( !tex )
+						if ( !tex ) {
 							goto Fail;
-						if ( !add_texture( surf, tex ) )
+						}
+						if ( !add_texture( surf, tex ) ) {
 							lwFreeTexture( tex );
+						}
 						set_flen( 4 + get_flen() );
 						break;
 					case ID_SHDR:
 						shdr = lwGetShader( fp, sz - 4 );
-						if ( !shdr )
+						if ( !shdr ) {
 							goto Fail;
+						}
 						lwListInsert( (void **)&surf->shader, shdr,
 							(int( __cdecl * )(
 								void *, void * ))compare_shaders );
@@ -3808,33 +4090,38 @@ lwSurface *lwGetSurface( idFile *fp, int cksize ) {
 		/* error while reading current subchunk? */
 
 		rlen = get_flen();
-		if ( rlen < 0 || rlen > sz )
+		if ( rlen < 0 || rlen > sz ) {
 			goto Fail;
+		}
 
 		/* skip unread parts of the current subchunk */
 
-		if ( rlen < sz )
+		if ( rlen < sz ) {
 			fp->Seek( sz - rlen, FS_SEEK_CUR );
+		}
 
 		/* end of the SURF chunk? */
 
-		if ( cksize <= fp->Tell() - pos )
+		if ( cksize <= fp->Tell() - pos ) {
 			break;
+		}
 
 		/* get the next subchunk header */
 
 		set_flen( 0 );
 		id = getU4( fp );
 		sz = getU2( fp );
-		if ( 6 != get_flen() )
+		if ( 6 != get_flen() ) {
 			goto Fail;
+		}
 	}
 
 	return surf;
 
 Fail:
-	if ( surf )
+	if ( surf ) {
 		lwFreeSurface( surf );
+	}
 	return nullptr;
 }
 
@@ -3868,15 +4155,19 @@ Free memory used by an lwVMap.
 
 void lwFreeVMap( lwVMap *vmap ) {
 	if ( vmap ) {
-		if ( vmap->name )
+		if ( vmap->name ) {
 			Mem_Free( vmap->name );
-		if ( vmap->vindex )
+		}
+		if ( vmap->vindex ) {
 			Mem_Free( vmap->vindex );
-		if ( vmap->pindex )
+		}
+		if ( vmap->pindex ) {
 			Mem_Free( vmap->pindex );
+		}
 		if ( vmap->val ) {
-			if ( vmap->val[0] )
+			if ( vmap->val[0] ) {
 				Mem_Free( vmap->val[0] );
+			}
 			Mem_Free( vmap->val );
 		}
 		Mem_Free( vmap );
@@ -3901,8 +4192,9 @@ lwVMap *lwGetVMap(
 
 	set_flen( 0 );
 	buf = (unsigned char *)getbytes( fp, cksize );
-	if ( !buf )
+	if ( !buf ) {
 		return nullptr;
+	}
 
 	vmap = (lwVMap *)Mem_ClearedAlloc( sizeof( lwVMap ) );
 	if ( !vmap ) {
@@ -3926,8 +4218,9 @@ lwVMap *lwGetVMap(
 	npts = 0;
 	while ( bp < buf + cksize ) {
 		i = sgetVX( &bp );
-		if ( perpoly )
+		if ( perpoly ) {
 			i = sgetVX( &bp );
+		}
 		bp += vmap->dim * sizeof( float );
 		++npts;
 	}
@@ -3936,23 +4229,28 @@ lwVMap *lwGetVMap(
 
 	vmap->nverts = npts;
 	vmap->vindex = (int *)Mem_ClearedAlloc( npts * sizeof( int ) );
-	if ( !vmap->vindex )
+	if ( !vmap->vindex ) {
 		goto Fail;
+	}
 	if ( perpoly ) {
 		vmap->pindex = (int *)Mem_ClearedAlloc( npts * sizeof( int ) );
-		if ( !vmap->pindex )
+		if ( !vmap->pindex ) {
 			goto Fail;
+		}
 	}
 
 	if ( vmap->dim > 0 ) {
 		vmap->val = (float **)Mem_ClearedAlloc( npts * sizeof( float * ) );
-		if ( !vmap->val )
+		if ( !vmap->val ) {
 			goto Fail;
+		}
 		f = (float *)Mem_ClearedAlloc( npts * vmap->dim * sizeof( float ) );
-		if ( !f )
+		if ( !f ) {
 			goto Fail;
-		for ( i = 0; i < npts; i++ )
+		}
+		for ( i = 0; i < npts; i++ ) {
 			vmap->val[i] = f + i * vmap->dim;
+		}
 	}
 
 	/* fill in the vmap values */
@@ -3960,18 +4258,21 @@ lwVMap *lwGetVMap(
 	bp = buf + rlen;
 	for ( i = 0; i < npts; i++ ) {
 		vmap->vindex[i] = sgetVX( &bp );
-		if ( perpoly )
+		if ( perpoly ) {
 			vmap->pindex[i] = sgetVX( &bp );
-		for ( j = 0; j < vmap->dim; j++ )
+		}
+		for ( j = 0; j < vmap->dim; j++ ) {
 			vmap->val[i][j] = sgetF4( &bp );
+		}
 	}
 
 	Mem_Free( buf );
 	return vmap;
 
 Fail:
-	if ( buf )
+	if ( buf ) {
 		Mem_Free( buf );
+	}
 	lwFreeVMap( vmap );
 	return nullptr;
 }
@@ -3991,9 +4292,11 @@ int lwGetPointVMaps( lwPointList *point, lwVMap *vmap ) {
 
 	vm = vmap;
 	while ( vm ) {
-		if ( !vm->perpoly )
-			for ( i = 0; i < vm->nverts; i++ )
+		if ( !vm->perpoly ) {
+			for ( i = 0; i < vm->nverts; i++ ) {
 				++point->pt[vm->vindex[i]].nvmaps;
+			}
+		}
 		vm = vm->next;
 	}
 
@@ -4003,8 +4306,9 @@ int lwGetPointVMaps( lwPointList *point, lwVMap *vmap ) {
 		if ( point->pt[i].nvmaps ) {
 			point->pt[i].vm = (lwVMapPt *)Mem_ClearedAlloc(
 				point->pt[i].nvmaps * sizeof( lwVMapPt ) );
-			if ( !point->pt[i].vm )
+			if ( !point->pt[i].vm ) {
 				return 0;
+			}
 			point->pt[i].nvmaps = 0;
 		}
 	}
@@ -4066,8 +4370,9 @@ int lwGetPolyVMaps( lwPolygonList *polygon, lwVMap *vmap ) {
 			if ( pv->nvmaps ) {
 				pv->vm = (lwVMapPt *)Mem_ClearedAlloc(
 					pv->nvmaps * sizeof( lwVMapPt ) );
-				if ( !pv->vm )
+				if ( !pv->vm ) {
 					return 0;
+				}
 				pv->nvmaps = 0;
 			}
 		}

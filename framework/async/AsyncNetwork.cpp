@@ -330,12 +330,15 @@ bool idAsyncNetwork::DuplicateUsercmd( const usercmd_t &previousUserCmd,
 
 		if ( currentUserCmd.duplicateCount > MAX_USERCMD_DUPLICATION ) {
 			currentUserCmd.buttons &= ~BUTTON_ATTACK;
-			if ( abs( currentUserCmd.forwardmove ) > 2 )
+			if ( abs( currentUserCmd.forwardmove ) > 2 ) {
 				currentUserCmd.forwardmove >>= 1;
-			if ( abs( currentUserCmd.rightmove ) > 2 )
+			}
+			if ( abs( currentUserCmd.rightmove ) > 2 ) {
 				currentUserCmd.rightmove >>= 1;
-			if ( abs( currentUserCmd.upmove ) > 2 )
+			}
+			if ( abs( currentUserCmd.upmove ) > 2 ) {
 				currentUserCmd.upmove >>= 1;
+			}
 		}
 
 		return true;

@@ -54,8 +54,9 @@ int CountBrushList( uBrush_t *brushes ) {
 	int c;
 
 	c = 0;
-	for ( ; brushes; brushes = brushes->next )
+	for ( ; brushes; brushes = brushes->next ) {
 		c++;
+	}
 	return c;
 }
 
@@ -137,8 +138,9 @@ uBrush_t *CopyBrush( uBrush_t *brush ) {
 	memcpy( newbrush, brush, size );
 
 	for ( i = 0; i < brush->numsides; i++ ) {
-		if ( brush->sides[i].winding )
+		if ( brush->sides[i].winding ) {
 			newbrush->sides[i].winding = brush->sides[i].winding->Copy();
+		}
 	}
 
 	return newbrush;
@@ -174,10 +176,12 @@ bool BoundBrush( uBrush_t *brush ) {
 	brush->bounds.Clear();
 	for ( i = 0; i < brush->numsides; i++ ) {
 		w = brush->sides[i].winding;
-		if ( !w )
+		if ( !w ) {
 			continue;
-		for ( j = 0; j < w->GetNumPoints(); j++ )
+		}
+		for ( j = 0; j < w->GetNumPoints(); j++ ) {
 			brush->bounds.AddPoint( ( *w )[j].ToVec3() );
+		}
 	}
 
 	for ( i = 0; i < 3; i++ ) {
@@ -272,16 +276,18 @@ float BrushVolume( uBrush_t *brush ) {
 	float      d, area, volume;
 	idPlane   *plane;
 
-	if ( !brush )
+	if ( !brush ) {
 		return 0;
+	}
 
 	// grab the first valid point as the corner
 
 	w = nullptr;
 	for ( i = 0; i < brush->numsides; i++ ) {
 		w = brush->sides[i].winding;
-		if ( w )
+		if ( w ) {
 			break;
+		}
 	}
 	if ( !w ) {
 		return 0;
@@ -293,8 +299,9 @@ float BrushVolume( uBrush_t *brush ) {
 	volume = 0;
 	for ( ; i < brush->numsides; i++ ) {
 		w = brush->sides[i].winding;
-		if ( !w )
+		if ( !w ) {
 			continue;
+		}
 		plane = &dmapGlobals.mapPlanes[brush->sides[i].planenum];
 		d = -plane->Distance( corner );
 		area = w->GetArea();
@@ -470,8 +477,9 @@ int BrushMostlyOnSide( uBrush_t *brush, idPlane &plane ) {
 	side = PSIDE_FRONT;
 	for ( i = 0; i < brush->numsides; i++ ) {
 		w = brush->sides[i].winding;
-		if ( !w )
+		if ( !w ) {
 			continue;
+		}
 		for ( j = 0; j < w->GetNumPoints(); j++ ) {
 			d = plane.Distance( ( *w )[j].ToVec3() );
 			if ( d > max ) {
@@ -515,10 +523,12 @@ void SplitBrush(
 		}
 		for ( j = 0; j < w->GetNumPoints(); j++ ) {
 			d = plane.Distance( ( *w )[j].ToVec3() );
-			if ( d > 0 && d > d_front )
+			if ( d > 0 && d > d_front ) {
 				d_front = d;
-			if ( d < 0 && d < d_back )
+			}
+			if ( d < 0 && d < d_back ) {
 				d_back = d;
+			}
 		}
 	}
 	if ( d_front < 0.1 ) // PLANESIDE_EPSILON)
@@ -545,10 +555,12 @@ void SplitBrush(
 		int side;
 
 		side = BrushMostlyOnSide( brush, plane );
-		if ( side == PSIDE_FRONT )
+		if ( side == PSIDE_FRONT ) {
 			*front = CopyBrush( brush );
-		if ( side == PSIDE_BACK )
+		}
+		if ( side == PSIDE_BACK ) {
 			*back = CopyBrush( brush );
+		}
 		return;
 	}
 
@@ -573,8 +585,9 @@ void SplitBrush(
 	for ( i = 0; i < brush->numsides; i++ ) {
 		s = &brush->sides[i];
 		w = s->winding;
-		if ( !w )
+		if ( !w ) {
 			continue;
+		}
 		w->Split( plane, 0 /*PLANESIDE_EPSILON*/, &cw[0], &cw[1] );
 		for ( j = 0; j < 2; j++ ) {
 			if ( !cw[j] ) {
@@ -608,10 +621,11 @@ void SplitBrush(
 	}
 
 	if ( !( b[0] && b[1] ) ) {
-		if ( !b[0] && !b[1] )
+		if ( !b[0] && !b[1] ) {
 			common->Printf( "split removed brush\n" );
-		else
+		} else {
 			common->Printf( "split not on both sides\n" );
+		}
 		if ( b[0] ) {
 			FreeBrush( b[0] );
 			*front = CopyBrush( brush );
@@ -630,10 +644,11 @@ void SplitBrush(
 
 		cs->planenum = planenum ^ i ^ 1;
 		cs->material = nullptr;
-		if ( i == 0 )
+		if ( i == 0 ) {
 			cs->winding = midwinding->Copy();
-		else
+		} else {
 			cs->winding = midwinding;
+		}
 	}
 
 	{

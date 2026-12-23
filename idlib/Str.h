@@ -533,10 +533,12 @@ ID_INLINE idStr::idStr( const float f ) {
 
 	Init();
 	l = idStr::snPrintf( text, sizeof( text ), "%f", f );
-	while ( l > 0 && text[l - 1] == '0' )
+	while ( l > 0 && text[l - 1] == '0' ) {
 		text[--l] = '\0';
-	while ( l > 0 && text[l - 1] == '.' )
+	}
+	while ( l > 0 && text[l - 1] == '.' ) {
 		text[--l] = '\0';
+	}
 	EnsureAlloced( l + 1 );
 	strcpy( data, text );
 	len = l;

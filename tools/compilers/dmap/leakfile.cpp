@@ -64,8 +64,9 @@ void LeakFile( tree_t *tree ) {
 	node_t *node;
 	int     count;
 
-	if ( !tree->outside_node.occupied )
+	if ( !tree->outside_node.occupied ) {
 		return;
+	}
 
 	common->Printf( "--- LeakFile ---\n" );
 

@@ -186,15 +186,14 @@ void idMultiplayerGame::Reset() {
 	Clear();
 	assert( !scoreBoard && !spectateGui && !guiChat && !mainGui && !mapList );
 
-#ifdef _D3XP
 	// CTF uses its own scoreboard
-	if ( IsGametypeFlagBased() )
+	if ( IsGametypeFlagBased() ) {
 		scoreBoard =
 			uiManager->FindGui( "guis/ctfscoreboard.gui", true, false, true );
-	else
-#endif
+	} else {
 		scoreBoard =
 			uiManager->FindGui( "guis/scoreboard.gui", true, false, true );
+	}
 	spectateGui = uiManager->FindGui( "guis/spectate.gui", true, false, true );
 	guiChat = uiManager->FindGui( "guis/chat.gui", true, false, true );
 	mainGui = uiManager->FindGui( "guis/mpmain.gui", true, false, true );
@@ -343,11 +342,12 @@ void idMultiplayerGame::ClearHUDStatus() {
 
 		player->hud->SetStateInt( "red_flagstatus", 0 );
 		player->hud->SetStateInt( "blue_flagstatus", 0 );
-		if ( IsGametypeFlagBased() )
+		if ( IsGametypeFlagBased() ) {
 			player->hud->SetStateInt( "self_team", player->team );
-		else
+		} else {
 			// Invisible.
 			player->hud->SetStateInt( "self_team", -1 );
+		}
 	}
 }
 
@@ -699,35 +699,40 @@ void idMultiplayerGame::UpdateCTFScoreboard(
 
 	// Blank the flag carrier on the scoreboard.  We update these in the loop
 	// below if necessary.
-	if ( this->player_blue_flag == -1 )
+	if ( this->player_blue_flag == -1 ) {
 		scoreBoard->SetStateInt( "player_blue_flag", 0 );
+	}
 
-	if ( this->player_red_flag == -1 )
+	if ( this->player_red_flag == -1 ) {
 		scoreBoard->SetStateInt( "player_red_flag", 0 );
+	}
 
 	if ( gameState != WARMUP ) {
 		for ( i = 0; i < numRankedPlayers; i++ ) {
 			idPlayer *player = rankedPlayers[i];
 			assert( player );
 
-			if ( player->team == 0 )
+			if ( player->team == 0 ) {
 				curTeam = redTeam;
-			else
+			} else {
 				curTeam = blueTeam;
+			}
 
 			// Increase the appropriate iline
 			assert( player->team <= 1 );
 			ilines[player->team]++;
 
 			// Update the flag status
-			if ( this->player_blue_flag == player->entityNumber )
+			if ( this->player_blue_flag == player->entityNumber ) {
 				scoreBoard->SetStateInt(
 					"player_blue_flag", ilines[player->team] );
+			}
 
 			if ( player->team == 1
-				&& this->player_red_flag == player->entityNumber )
+				&& this->player_red_flag == player->entityNumber ) {
 				scoreBoard->SetStateInt(
 					"player_red_flag", ilines[player->team] );
+			}
 
 			/* Player Name */
 			scoreBoard->SetStateString(
@@ -784,13 +789,15 @@ void idMultiplayerGame::UpdateCTFScoreboard(
 		}
 		player = static_cast<idPlayer *>( ent );
 
-		if ( player->spectating )
+		if ( player->spectating ) {
 			continue;
+		}
 
-		if ( player->team == 0 )
+		if ( player->team == 0 ) {
 			curTeam = redTeam;
-		else
+		} else {
 			curTeam = blueTeam;
+		}
 
 		ilines[player->team]++;
 
@@ -807,10 +814,11 @@ void idMultiplayerGame::UpdateCTFScoreboard(
 
 		} else {
 			/* Player's name in player's name location */
-			if ( !player->spectating )
+			if ( !player->spectating ) {
 				scoreBoard->SetStateString(
 					va( "player%i_%s", ilines[player->team], curTeam ),
 					gameLocal.userInfo[i].GetString( "ui_name" ) );
+			}
 
 			if ( gameState == WARMUP ) {
 				if ( player->spectating ) {
@@ -838,10 +846,11 @@ void idMultiplayerGame::UpdateCTFScoreboard(
 
 	// Clear remaining slots
 	for ( i = 0; i < 2; i++ ) {
-		if ( i )
+		if ( i ) {
 			curTeam = blueTeam;
-		else
+		} else {
 			curTeam = redTeam;
+		}
 
 		for ( j = ilines[i] + 1; j <= 8; j++ ) {
 			scoreBoard->SetStateString( va( "player%i_%s", j, curTeam ), "" );
@@ -861,26 +870,29 @@ void idMultiplayerGame::UpdateCTFScoreboard(
 	if ( gameLocal.gameType == GAME_CTF ) {
 		int captureLimit = gameLocal.serverInfo.GetInt( "si_fragLimit" );
 
-		if ( captureLimit > MP_CTF_MAXPOINTS )
+		if ( captureLimit > MP_CTF_MAXPOINTS ) {
 			captureLimit = MP_CTF_MAXPOINTS;
+		}
 
 		int timeLimit = gameLocal.serverInfo.GetInt( "si_timeLimit" );
 
 		/* Prints "Capture Limit: %i" at the bottom of the scoreboard, left */
-		if ( captureLimit )
+		if ( captureLimit ) {
 			scoreBoard->SetStateString( "gameinfo_red",
 				va( common->GetLanguageDict()->GetString( "#str_11108" ),
 					captureLimit ) );
-		else
+		} else {
 			scoreBoard->SetStateString( "gameinfo_red", "" );
+		}
 
 		/* Prints "Time Limit: %i" at the bottom of the scoreboard, right */
-		if ( timeLimit )
+		if ( timeLimit ) {
 			scoreBoard->SetStateString( "gameinfo_blue",
 				va( common->GetLanguageDict()->GetString( "#str_11109" ),
 					timeLimit ) );
-		else
+		} else {
 			scoreBoard->SetStateString( "gameinfo_blue", "" );
+		}
 	}
 
 	// Set team scores
@@ -1037,8 +1049,9 @@ idPlayer *idMultiplayerGame::FragLimitHit() {
 	idPlayer *leader;
 
 #ifdef _D3XP
-	if ( IsGametypeFlagBased() )
+	if ( IsGametypeFlagBased() ) {
 		return nullptr;
+	}
 #endif
 
 	leader = FragLeader();
@@ -1109,10 +1122,12 @@ return winning team
 ================
 */
 int idMultiplayerGame::WinningTeam() {
-	if ( teamPoints[0] > teamPoints[1] )
+	if ( teamPoints[0] > teamPoints[1] ) {
 		return 0;
-	if ( teamPoints[0] < teamPoints[1] )
+	}
+	if ( teamPoints[0] < teamPoints[1] ) {
 		return 1;
+	}
 	return -1;
 }
 
@@ -1125,16 +1140,19 @@ bool idMultiplayerGame::PointLimitHit() {
 	int pointLimit = gameLocal.serverInfo.GetInt( "si_fragLimit" );
 
 	// default to MP_CTF_MAXPOINTS if needed
-	if ( pointLimit > MP_CTF_MAXPOINTS )
+	if ( pointLimit > MP_CTF_MAXPOINTS ) {
 		pointLimit = MP_CTF_MAXPOINTS;
-	else if ( pointLimit <= 0 )
+	} else if ( pointLimit <= 0 ) {
 		pointLimit = MP_CTF_MAXPOINTS;
+	}
 
-	if ( teamPoints[0] == teamPoints[1] )
+	if ( teamPoints[0] == teamPoints[1] ) {
 		return false;
+	}
 
-	if ( teamPoints[0] >= pointLimit || teamPoints[1] >= pointLimit )
+	if ( teamPoints[0] >= pointLimit || teamPoints[1] >= pointLimit ) {
 		return true;
+	}
 
 	return false;
 }
@@ -1285,7 +1303,7 @@ void idMultiplayerGame::UpdateWinsLosses( idPlayer *winner ) {
 
 		// TODO : print a message telling it why the hell the game ended with no
 		// winning team?
-		if ( winteam != -1 )
+		if ( winteam != -1 ) {
 			for ( int i = 0; i < gameLocal.numClients; i++ ) {
 				idEntity *ent = gameLocal.entities[i];
 				if ( !ent || !ent->IsType( idPlayer::Type ) ) {
@@ -1299,6 +1317,7 @@ void idMultiplayerGame::UpdateWinsLosses( idPlayer *winner ) {
 					PlayGlobalSound( player->entityNumber, SND_YOULOSE );
 				}
 			}
+		}
 	}
 #endif
 
@@ -1316,13 +1335,15 @@ idMultiplayerGame::TeamScoreCTF
 ================
 */
 void idMultiplayerGame::TeamScoreCTF( int team, int delta ) {
-	if ( team < 0 || team > 1 )
+	if ( team < 0 || team > 1 ) {
 		return;
+	}
 
 	teamPoints[team] += delta;
 
-	if ( gameState == GAMEON || gameState == SUDDENDEATH )
+	if ( gameState == GAMEON || gameState == SUDDENDEATH ) {
 		PrintMessageEvent( -1, MSG_SCOREUPDATE, teamPoints[0], teamPoints[1] );
+	}
 }
 
 /*
@@ -1331,8 +1352,9 @@ idMultiplayerGame::PlayerScoreCTF
 ================
 */
 void idMultiplayerGame::PlayerScoreCTF( int playerIdx, int delta ) {
-	if ( playerIdx < 0 || playerIdx >= MAX_CLIENTS )
+	if ( playerIdx < 0 || playerIdx >= MAX_CLIENTS ) {
 		return;
+	}
 
 	playerState[playerIdx].fragCount += delta;
 }
@@ -1352,13 +1374,15 @@ int idMultiplayerGame::GetFlagCarrier( int team ) {
 		}
 
 		idPlayer *player = static_cast<idPlayer *>( ent );
-		if ( player->team != team )
+		if ( player->team != team ) {
 			continue;
+		}
 
 		if ( player->carryingFlag ) {
-			if ( iFlagCarrier != -1 )
+			if ( iFlagCarrier != -1 ) {
 				gameLocal.Warning( "BUG: more than one flag carrier on %s team",
 					team == 0 ? "red" : "blue" );
+			}
 			iFlagCarrier = i;
 		}
 	}
@@ -2706,10 +2730,11 @@ void idMultiplayerGame::UpdateHud( idPlayer *player, idUserInterface *hud ) {
 	}
 
 #ifdef _D3XP
-	if ( IsGametypeFlagBased() )
+	if ( IsGametypeFlagBased() ) {
 		hud->SetStateInt( "self_team", player->team );
-	else
+	} else {
 		hud->SetStateInt( "self_team", -1 ); /* Disable */
+	}
 #endif
 }
 
@@ -2726,11 +2751,14 @@ void idMultiplayerGame::DrawScoreBoard( idPlayer *player ) {
 		}
 
 #ifdef _D3XP
-		if ( IsGametypeFlagBased() )
+		if ( IsGametypeFlagBased() ) {
 			UpdateCTFScoreboard( scoreBoard, player );
-		else
-#endif
+		} else {
 			UpdateScoreboard( scoreBoard, player );
+		}
+#else
+		UpdateScoreboard( scoreBoard, player );
+#endif
 	} else {
 		if ( playerState[player->entityNumber].scoreBoardUp ) {
 			scoreBoard->Activate( false, gameLocal.time );
@@ -2969,8 +2997,9 @@ void idMultiplayerGame::PlayTeamSound(
 			continue;
 		}
 		idPlayer *player = static_cast<idPlayer *>( ent );
-		if ( player->team != toTeam )
+		if ( player->team != toTeam ) {
 			continue;
+		}
 		PlayGlobalSound( i, evt, shader );
 	}
 }
@@ -3070,11 +3099,13 @@ void idMultiplayerGame::PrintMessageEvent(
 			break;
 
 		case MSG_FLAGTAKEN:
-			if ( gameLocal.GetLocalPlayer() == nullptr )
+			if ( gameLocal.GetLocalPlayer() == nullptr ) {
 				break;
+			}
 
-			if ( parm2 < 0 || parm2 >= MAX_CLIENTS )
+			if ( parm2 < 0 || parm2 >= MAX_CLIENTS ) {
 				break;
+			}
 
 			if ( gameLocal.GetLocalPlayer()->team != parm1 ) {
 				AddChatLine(
@@ -3089,8 +3120,9 @@ void idMultiplayerGame::PrintMessageEvent(
 			break;
 
 		case MSG_FLAGDROP:
-			if ( gameLocal.GetLocalPlayer() == nullptr )
+			if ( gameLocal.GetLocalPlayer() == nullptr ) {
 				break;
+			}
 
 			if ( gameLocal.GetLocalPlayer()->team != parm1 ) {
 				AddChatLine( "%s",
@@ -3104,8 +3136,9 @@ void idMultiplayerGame::PrintMessageEvent(
 			break;
 
 		case MSG_FLAGRETURN:
-			if ( gameLocal.GetLocalPlayer() == nullptr )
+			if ( gameLocal.GetLocalPlayer() == nullptr ) {
 				break;
+			}
 
 			if ( parm2 >= 0 && parm2 < MAX_CLIENTS ) {
 				if ( gameLocal.GetLocalPlayer()->team != parm1 ) {
@@ -3129,11 +3162,13 @@ void idMultiplayerGame::PrintMessageEvent(
 			break;
 
 		case MSG_FLAGCAPTURE:
-			if ( gameLocal.GetLocalPlayer() == nullptr )
+			if ( gameLocal.GetLocalPlayer() == nullptr ) {
 				break;
+			}
 
-			if ( parm2 < 0 || parm2 >= MAX_CLIENTS )
+			if ( parm2 < 0 || parm2 >= MAX_CLIENTS ) {
 				break;
+			}
 
 			if ( gameLocal.GetLocalPlayer()->team != parm1 ) {
 				AddChatLine(
@@ -4003,8 +4038,9 @@ void idMultiplayerGame::SwitchToTeam(
 		}
 		p->Kill( true, true );
 #ifdef _D3XP
-		if ( IsGametypeFlagBased() )
+		if ( IsGametypeFlagBased() ) {
 			p->DropFlag();
+		}
 #endif
 		CheckAbortGame();
 	}
@@ -4544,8 +4580,9 @@ idMultiplayerGame::GetTeamFlag
 idItemTeam *idMultiplayerGame::GetTeamFlag( int team ) {
 	assert( team == 0 || team == 1 );
 
-	if ( !IsGametypeFlagBased() || ( team != 0 && team != 1 ) )
+	if ( !IsGametypeFlagBased() || ( team != 0 && team != 1 ) ) {
 		return nullptr;
+	}
 
 	// TODO : just call on map start
 	FindTeamFlags();
@@ -4564,8 +4601,9 @@ void idMultiplayerGame::FindTeamFlags() {
 	for ( int i = 0; i < 2; i++ ) {
 		idEntity *entity = gameLocal.FindEntityUsingDef( nullptr, flagDefs[i] );
 		do {
-			if ( entity == nullptr )
+			if ( entity == nullptr ) {
 				return;
+			}
 
 			idItemTeam *flag = static_cast<idItemTeam *>( entity );
 
@@ -4591,14 +4629,17 @@ flagStatus_t idMultiplayerGame::GetFlagStatus( int team ) {
 	// assert( teamFlag != NULL );
 
 	if ( teamFlag != nullptr ) {
-		if ( teamFlag->carried == false && teamFlag->dropped == false )
+		if ( teamFlag->carried == false && teamFlag->dropped == false ) {
 			return FLAGSTATUS_INBASE;
+		}
 
-		if ( teamFlag->carried == true )
+		if ( teamFlag->carried == true ) {
 			return FLAGSTATUS_TAKEN;
+		}
 
-		if ( teamFlag->carried == false && teamFlag->dropped == true )
+		if ( teamFlag->carried == false && teamFlag->dropped == true ) {
 			return FLAGSTATUS_STRAY;
+		}
 	}
 
 	// assert( !"Invalid flag state." );
@@ -4666,12 +4707,13 @@ idMultiplayerGame::ReloadScoreboard
 */
 void idMultiplayerGame::ReloadScoreboard() {
 	// CTF uses its own scoreboard
-	if ( IsGametypeFlagBased() )
+	if ( IsGametypeFlagBased() ) {
 		scoreBoard =
 			uiManager->FindGui( "guis/ctfscoreboard.gui", true, false, true );
-	else
+	} else {
 		scoreBoard =
 			uiManager->FindGui( "guis/scoreboard.gui", true, false, true );
+	}
 
 	Precache();
 }

@@ -379,14 +379,15 @@ int idLexer::ReadEscapeCharacter( char *ch ) {
 			idLexer::script_p++;
 			for ( i = 0, val = 0;; i++, idLexer::script_p++ ) {
 				c = *idLexer::script_p;
-				if ( c >= '0' && c <= '9' )
+				if ( c >= '0' && c <= '9' ) {
 					c = c - '0';
-				else if ( c >= 'A' && c <= 'Z' )
+				} else if ( c >= 'A' && c <= 'Z' ) {
 					c = c - 'A' + 10;
-				else if ( c >= 'a' && c <= 'z' )
+				} else if ( c >= 'a' && c <= 'z' ) {
 					c = c - 'a' + 10;
-				else
+				} else {
 					break;
+				}
 				val = ( val << 4 ) + c;
 			}
 			idLexer::script_p--;
@@ -404,10 +405,11 @@ int idLexer::ReadEscapeCharacter( char *ch ) {
 			}
 			for ( i = 0, val = 0;; i++, idLexer::script_p++ ) {
 				c = *idLexer::script_p;
-				if ( c >= '0' && c <= '9' )
+				if ( c >= '0' && c <= '9' ) {
 					c = c - '0';
-				else
+				} else {
 					break;
+				}
 				val = val * 10 + c;
 			}
 			idLexer::script_p--;
@@ -947,22 +949,30 @@ int idLexer::ExpectTokenType( int type, int subtype, idToken *token ) {
 	if ( token->type == TT_NUMBER ) {
 		if ( ( token->subtype & subtype ) != subtype ) {
 			str.Clear();
-			if ( subtype & TT_DECIMAL )
+			if ( subtype & TT_DECIMAL ) {
 				str = "decimal ";
-			if ( subtype & TT_HEX )
+			}
+			if ( subtype & TT_HEX ) {
 				str = "hex ";
-			if ( subtype & TT_OCTAL )
+			}
+			if ( subtype & TT_OCTAL ) {
 				str = "octal ";
-			if ( subtype & TT_BINARY )
+			}
+			if ( subtype & TT_BINARY ) {
 				str = "binary ";
-			if ( subtype & TT_UNSIGNED )
+			}
+			if ( subtype & TT_UNSIGNED ) {
 				str += "unsigned ";
-			if ( subtype & TT_LONG )
+			}
+			if ( subtype & TT_LONG ) {
 				str += "long ";
-			if ( subtype & TT_FLOAT )
+			}
+			if ( subtype & TT_FLOAT ) {
 				str += "float ";
-			if ( subtype & TT_INTEGER )
+			}
+			if ( subtype & TT_INTEGER ) {
 				str += "integer ";
+			}
 			str.StripTrailing( ' ' );
 			idLexer::Error(
 				"expected %s but found '%s'", str.c_str(), token->c_str() );

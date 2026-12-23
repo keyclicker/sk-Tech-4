@@ -124,14 +124,16 @@ void PrintTree_r( node_t *node, int depth ) {
 	int       i;
 	uBrush_t *bb;
 
-	for ( i = 0; i < depth; i++ )
+	for ( i = 0; i < depth; i++ ) {
 		common->Printf( "  " );
+	}
 	if ( node->planenum == PLANENUM_LEAF ) {
-		if ( !node->brushlist )
+		if ( !node->brushlist ) {
 			common->Printf( "NULL\n" );
-		else {
-			for ( bb = node->brushlist; bb; bb = bb->next )
+		} else {
+			for ( bb = node->brushlist; bb; bb = bb->next ) {
 				common->Printf( "%i ", bb->original->brushnum );
+			}
 			common->Printf( "\n" );
 		}
 		return;

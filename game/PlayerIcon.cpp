@@ -124,8 +124,9 @@ void idPlayerIcon::Draw( idPlayer *player, const idVec3 &origin ) {
 		&& !player->IsHidden() && !player->AI_DEAD ) {
 		int icon = ICON_TEAM_RED + player->team;
 
-		if ( icon != ICON_TEAM_RED && icon != ICON_TEAM_BLUE )
+		if ( icon != ICON_TEAM_RED && icon != ICON_TEAM_BLUE ) {
 			return;
+		}
 
 		if ( !CreateIcon( player, (playerIconType_t)icon, origin, axis ) ) {
 			UpdateIcon( player, origin, axis );

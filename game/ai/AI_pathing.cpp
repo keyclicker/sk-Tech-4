@@ -201,8 +201,9 @@ void GetPointOutsideObstacles( const obstacle_t *obstacles,
 		}
 	}
 
-	if ( i == 0 )
+	if ( i == 0 ) {
 		return;
+	}
 
 	newPoint = point - ( bestd + PUSH_OUTSIDE_OBSTACLES ) * bestPlane.ToVec2();
 	if ( PointInsideObstacle( obstacles, numObstacles, newPoint ) == -1 ) {

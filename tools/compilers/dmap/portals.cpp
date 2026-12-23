@@ -51,8 +51,9 @@ uPortal_t *AllocPortal() {
 	uPortal_t *p;
 
 	c_active_portals++;
-	if ( c_active_portals > c_peak_portals )
+	if ( c_active_portals > c_peak_portals ) {
 		c_peak_portals = c_active_portals;
+	}
 
 	p = (uPortal_t *)Mem_Alloc( sizeof( uPortal_t ) );
 	memset( p, 0, sizeof( uPortal_t ) );
@@ -127,18 +128,21 @@ void RemovePortalFromNode( uPortal_t *portal, node_t *l ) {
 	pp = &l->portals;
 	while ( true ) {
 		t = *pp;
-		if ( !t )
+		if ( !t ) {
 			common->Error( "RemovePortalFromNode: portal not in leaf" );
+		}
 
-		if ( t == portal )
+		if ( t == portal ) {
 			break;
+		}
 
-		if ( t->nodes[0] == l )
+		if ( t->nodes[0] == l ) {
 			pp = &t->next[0];
-		else if ( t->nodes[1] == l )
+		} else if ( t->nodes[1] == l ) {
 			pp = &t->next[1];
-		else
+		} else {
 			common->Error( "RemovePortalFromNode: portal not bounding leaf" );
+		}
 	}
 
 	if ( portal->nodes[0] == l ) {
@@ -159,9 +163,10 @@ void PrintPortal( uPortal_t *p ) {
 	idWinding *w;
 
 	w = p->winding;
-	for ( i = 0; i < w->GetNumPoints(); i++ )
+	for ( i = 0; i < w->GetNumPoints(); i++ ) {
 		common->Printf(
 			"(%5.0f,%5.0f,%5.0f)\n", ( *w )[i][0], ( *w )[i][1], ( *w )[i][2] );
+	}
 }
 
 /*
@@ -380,18 +385,20 @@ static void SplitNodePortals( node_t *node ) {
 
 		if ( !frontwinding ) {
 			delete backwinding;
-			if ( side == 0 )
+			if ( side == 0 ) {
 				AddPortalToNodes( p, b, other_node );
-			else
+			} else {
 				AddPortalToNodes( p, other_node, b );
+			}
 			continue;
 		}
 		if ( !backwinding ) {
 			delete frontwinding;
-			if ( side == 0 )
+			if ( side == 0 ) {
 				AddPortalToNodes( p, f, other_node );
-			else
+			} else {
 				AddPortalToNodes( p, other_node, f );
+			}
 			continue;
 		}
 

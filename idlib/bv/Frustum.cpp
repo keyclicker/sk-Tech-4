@@ -712,10 +712,12 @@ bool idFrustum::LocalRayIntersection( const idVec3 &start, const idVec3 &dir,
 			f = d1 / ( d1 - d2 );
 			if ( idMath::Fabs( start.y + f * dir.y ) <= dNear * leftScale ) {
 				if ( idMath::Fabs( start.z + f * dir.z ) <= dNear * upScale ) {
-					if ( f < scale1 )
+					if ( f < scale1 ) {
 						scale1 = f;
-					if ( f > scale2 )
+					}
+					if ( f > scale2 ) {
 						scale2 = f;
+					}
 				}
 			}
 		}
@@ -729,10 +731,12 @@ bool idFrustum::LocalRayIntersection( const idVec3 &start, const idVec3 &dir,
 		f = d1 / ( d1 - d2 );
 		if ( idMath::Fabs( start.y + f * dir.y ) <= dFar * leftScale ) {
 			if ( idMath::Fabs( start.z + f * dir.z ) <= dFar * upScale ) {
-				if ( f < scale1 )
+				if ( f < scale1 ) {
 					scale1 = f;
-				if ( f > scale2 )
+				}
+				if ( f > scale2 ) {
 					scale2 = f;
+				}
 			}
 		}
 	}
@@ -751,10 +755,12 @@ bool idFrustum::LocalRayIntersection( const idVec3 &start, const idVec3 &dir,
 		x = start.x + f * dir.x;
 		if ( x >= dNear && x <= dFar ) {
 			if ( idMath::Fabs( start.z + f * dir.z ) <= x * upScale ) {
-				if ( f < scale1 )
+				if ( f < scale1 ) {
 					scale1 = f;
-				if ( f > scale2 )
+				}
+				if ( f > scale2 ) {
 					scale2 = f;
+				}
 			}
 		}
 	}
@@ -768,10 +774,12 @@ bool idFrustum::LocalRayIntersection( const idVec3 &start, const idVec3 &dir,
 		x = start.x + f * dir.x;
 		if ( x >= dNear && x <= dFar ) {
 			if ( idMath::Fabs( start.z + f * dir.z ) <= x * upScale ) {
-				if ( f < scale1 )
+				if ( f < scale1 ) {
 					scale1 = f;
-				if ( f > scale2 )
+				}
+				if ( f > scale2 ) {
 					scale2 = f;
+				}
 			}
 		}
 	}
@@ -790,10 +798,12 @@ bool idFrustum::LocalRayIntersection( const idVec3 &start, const idVec3 &dir,
 		x = start.x + f * dir.x;
 		if ( x >= dNear && x <= dFar ) {
 			if ( idMath::Fabs( start.y + f * dir.y ) <= x * leftScale ) {
-				if ( f < scale1 )
+				if ( f < scale1 ) {
 					scale1 = f;
-				if ( f > scale2 )
+				}
+				if ( f > scale2 ) {
 					scale2 = f;
+				}
 			}
 		}
 	}
@@ -807,10 +817,12 @@ bool idFrustum::LocalRayIntersection( const idVec3 &start, const idVec3 &dir,
 		x = start.x + f * dir.x;
 		if ( x >= dNear && x <= dFar ) {
 			if ( idMath::Fabs( start.y + f * dir.y ) <= x * leftScale ) {
-				if ( f < scale1 )
+				if ( f < scale1 ) {
 					scale1 = f;
-				if ( f > scale2 )
+				}
+				if ( f > scale2 ) {
 					scale2 = f;
+				}
 			}
 		}
 	}
@@ -2013,10 +2025,12 @@ bool idFrustum::BoundsRayIntersection( const idBounds &bounds,
 			if ( bounds[0].y <= p.y && p.y <= bounds[1].y ) {
 				p.z = start.z + f * dir.z;
 				if ( bounds[0].z <= p.z && p.z <= bounds[1].z ) {
-					if ( f < scale1 )
+					if ( f < scale1 ) {
 						scale1 = f;
-					if ( f > scale2 )
+					}
+					if ( f > scale2 ) {
 						scale2 = f;
+					}
 				}
 			}
 		}
@@ -2030,10 +2044,12 @@ bool idFrustum::BoundsRayIntersection( const idBounds &bounds,
 			if ( bounds[0].x <= p.x && p.x <= bounds[1].x ) {
 				p.z = start.z + f * dir.z;
 				if ( bounds[0].z <= p.z && p.z <= bounds[1].z ) {
-					if ( f < scale1 )
+					if ( f < scale1 ) {
 						scale1 = f;
-					if ( f > scale2 )
+					}
+					if ( f > scale2 ) {
 						scale2 = f;
+					}
 				}
 			}
 		}
@@ -2047,10 +2063,12 @@ bool idFrustum::BoundsRayIntersection( const idBounds &bounds,
 			if ( bounds[0].x <= p.x && p.x <= bounds[1].x ) {
 				p.y = start.y + f * dir.y;
 				if ( bounds[0].y <= p.y && p.y <= bounds[1].y ) {
-					if ( f < scale1 )
+					if ( f < scale1 ) {
 						scale1 = f;
-					if ( f > scale2 )
+					}
+					if ( f > scale2 ) {
 						scale2 = f;
+					}
 				}
 			}
 		}

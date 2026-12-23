@@ -1039,8 +1039,9 @@ void idSoundWorldLocal::WriteToSaveGame( idFile *savefile ) {
 		WriteToSaveGameSoundShaderParams( savefile, &def->parms );
 		savefile->WriteFloat( def->amplitude );
 		savefile->WriteInt( def->ampTime );
-		for ( int k = 0; k < SOUND_MAX_CHANNELS; k++ )
+		for ( int k = 0; k < SOUND_MAX_CHANNELS; k++ ) {
 			WriteToSaveGameSoundChannel( savefile, &def->channels[k] );
+		}
 		savefile->WriteFloat( def->distance );
 		savefile->WriteBool( def->hasShakes );
 		savefile->WriteInt( def->lastValidPortalArea );
@@ -1114,8 +1115,9 @@ void idSoundWorldLocal::WriteToSaveGameSoundChannel(
 	saveGame->WriteInt( 0 /* ch->decoder */ );
 	saveGame->WriteFloat( ch->diversity );
 	saveGame->WriteFloat( ch->lastVolume );
-	for ( int m = 0; m < 6; m++ )
+	for ( int m = 0; m < 6; m++ ) {
 		saveGame->WriteFloat( ch->lastV[m] );
+	}
 	saveGame->WriteInt( ch->channelFade.fadeStart44kHz );
 	saveGame->WriteInt( ch->channelFade.fadeEnd44kHz );
 	saveGame->WriteFloat( ch->channelFade.fadeStartVolume );
@@ -1186,8 +1188,9 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 		ReadFromSaveGameSoundShaderParams( savefile, &def->parms );
 		savefile->ReadFloat( def->amplitude );
 		savefile->ReadInt( def->ampTime );
-		for ( int k = 0; k < SOUND_MAX_CHANNELS; k++ )
+		for ( int k = 0; k < SOUND_MAX_CHANNELS; k++ ) {
 			ReadFromSaveGameSoundChannel( savefile, &def->channels[k] );
+		}
 		savefile->ReadFloat( def->distance );
 		savefile->ReadBool( def->hasShakes );
 		savefile->ReadInt( def->lastValidPortalArea );
@@ -1293,8 +1296,9 @@ void idSoundWorldLocal::ReadFromSaveGameSoundChannel(
 	ch->decoder = nullptr;
 	saveGame->ReadFloat( ch->diversity );
 	saveGame->ReadFloat( ch->lastVolume );
-	for ( int m = 0; m < 6; m++ )
+	for ( int m = 0; m < 6; m++ ) {
 		saveGame->ReadFloat( ch->lastV[m] );
+	}
 	saveGame->ReadInt( ch->channelFade.fadeStart44kHz );
 	saveGame->ReadInt( ch->channelFade.fadeEnd44kHz );
 	saveGame->ReadFloat( ch->channelFade.fadeStartVolume );

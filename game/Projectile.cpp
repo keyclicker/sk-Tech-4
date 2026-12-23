@@ -1004,15 +1004,14 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 		renderLight.shaderParms[SHADERPARM_TIMEOFFSET] =
 			-MS2SEC( gameLocal.time );
 
-#ifdef _D3XP
 		// Midnight ctf
 		if ( gameLocal.mpGame.IsGametypeFlagBased()
 			&& gameLocal.serverInfo.GetBool( "si_midnight" ) ) {
 			light_fadetime = 3.0f;
-		} else
-#endif
+		} else {
 			light_fadetime =
 				spawnArgs.GetFloat( "explode_light_fadetime", "0.5" );
+		}
 		lightStartTime = gameLocal.time;
 		lightEndTime = gameLocal.time + SEC2MS( light_fadetime );
 		BecomeActive( TH_THINK );
@@ -1167,8 +1166,9 @@ void idProjectile::Event_Touch( idEntity *other, trace_t *trace ) {
 
 #ifdef _D3XP
 	// Projectiles do not collide with flags
-	if ( other->IsType( idItemTeam::Type ) )
+	if ( other->IsType( idItemTeam::Type ) ) {
 		return;
+	}
 #endif
 
 	if ( other != owner.GetEntity() ) {

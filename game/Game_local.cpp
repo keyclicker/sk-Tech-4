@@ -2079,12 +2079,13 @@ void idGameLocal::SpawnPlayer( int clientNum ) {
 	args.SetInt( "spawn_entnum", clientNum );
 	args.Set( "name", va( "player%d", clientNum + 1 ) );
 #ifdef _D3XP
-	if ( isMultiplayer && gameType != GAME_CTF )
+	if ( isMultiplayer && gameType != GAME_CTF ) {
 		args.Set( "classname", "player_doommarine_mp" );
-	else if ( isMultiplayer && gameType == GAME_CTF )
+	} else if ( isMultiplayer && gameType == GAME_CTF ) {
 		args.Set( "classname", "player_doommarine_ctf" );
-	else
+	} else {
 		args.Set( "classname", "player_doommarine" );
+	}
 #else
 	args.Set( "classname",
 		isMultiplayer ? "player_doommarine_mp" : "player_doommarine" );
@@ -2513,7 +2514,7 @@ gameReturn_t idGameLocal::RunFrame( const usercmd_t *clientCmds ) {
 		if ( player ) {
 			player->Think();
 		}
-	} else
+	} else {
 		do {
 			// update the game time
 			framenum++;
@@ -2711,6 +2712,7 @@ gameReturn_t idGameLocal::RunFrame( const usercmd_t *clientCmds ) {
 			}
 		} while (
 			( inCinematic || ( time < cinematicStopTime ) ) && skipCinematic );
+	}
 
 	ret.syncNextGameFrame = skipCinematic;
 	if ( skipCinematic ) {
@@ -4651,11 +4653,12 @@ void idGameLocal::RandomizeInitialSpawns() {
 		spot.ent->spawnArgs.GetInt( "team", "-1", spot.team );
 
 		if ( mpGame.IsGametypeFlagBased() ) {
-			if ( spot.team == 0 || spot.team == 1 )
+			if ( spot.team == 0 || spot.team == 1 ) {
 				teamSpawnSpots[spot.team].Append( spot );
-			else
+			} else {
 				common->Warning( "info_player_deathmatch : invalid or no team "
 								 "attached to spawn point\n" );
+			}
 		}
 #endif
 		spawnSpots.Append( spot );
@@ -4674,13 +4677,16 @@ void idGameLocal::RandomizeInitialSpawns() {
 
 #ifdef _D3XP
 	if ( mpGame.IsGametypeFlagBased() ) {
-		if ( !teamSpawnSpots[0].Num() )
+		if ( !teamSpawnSpots[0].Num() ) {
 			common->Warning( "red team : no info_player_deathmatch in map" );
-		if ( !teamSpawnSpots[1].Num() )
+		}
+		if ( !teamSpawnSpots[1].Num() ) {
 			common->Warning( "blue team : no info_player_deathmatch in map" );
+		}
 
-		if ( !teamSpawnSpots[0].Num() || !teamSpawnSpots[1].Num() )
+		if ( !teamSpawnSpots[0].Num() || !teamSpawnSpots[1].Num() ) {
 			return;
+		}
 	}
 #endif
 
@@ -4730,13 +4736,14 @@ void idGameLocal::RandomizeInitialSpawns() {
 	}
 
 #ifdef _D3XP
-	for ( k = 0; k < 2; k++ )
+	for ( k = 0; k < 2; k++ ) {
 		for ( i = 0; i < teamInitialSpots[k].Num(); i++ ) {
 			j = random.RandomInt( teamInitialSpots[k].Num() );
 			ent = teamInitialSpots[k][i];
 			teamInitialSpots[k][i] = teamInitialSpots[k][j];
 			teamInitialSpots[k][j] = ent;
 		}
+	}
 #endif
 
 	for ( i = 0; i < initialSpots.Num(); i++ ) {
@@ -5251,8 +5258,9 @@ void idGameLocal::SwitchTeam( int clientNum, int team ) {
 		? static_cast<idPlayer *>( gameLocal.entities[clientNum] )
 		: nullptr;
 
-	if ( !player )
+	if ( !player ) {
 		return;
+	}
 
 	int oldTeam = player->team;
 

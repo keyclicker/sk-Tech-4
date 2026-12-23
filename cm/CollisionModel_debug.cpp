@@ -474,10 +474,12 @@ void idCollisionModelManagerLocal::DebugOutput( const idVec3 &origin ) {
 	}
 	timer.Stop();
 	t = timer.Milliseconds();
-	if ( t < min_translation )
+	if ( t < min_translation ) {
 		min_translation = t;
-	if ( t > max_translation )
+	}
+	if ( t > max_translation ) {
 		max_translation = t;
+	}
 	num_translation++;
 	total_translation += t;
 	if ( cm_testTimes.GetInteger() > 9999 ) {
@@ -526,10 +528,12 @@ void idCollisionModelManagerLocal::DebugOutput( const idVec3 &origin ) {
 		}
 		timer.Stop();
 		t = timer.Milliseconds();
-		if ( t < min_rotation )
+		if ( t < min_rotation ) {
 			min_rotation = t;
-		if ( t > max_rotation )
+		}
+		if ( t > max_rotation ) {
 			max_rotation = t;
+		}
 		num_rotation++;
 		total_rotation += t;
 		if ( cm_testTimes.GetInteger() > 9999 ) {

@@ -228,12 +228,14 @@ void tty_Show() {
 	if ( input_hide == 0 ) {
 		char  *buf = input_field.GetBuffer();
 		size_t len = strlen( buf );
-		if ( len < 1 )
+		if ( len < 1 ) {
 			return;
+		}
 
 		len = write( STDOUT_FILENO, buf, len );
-		if ( len < 1 )
+		if ( len < 1 ) {
 			return;
+		}
 
 		len -= input_field.GetCursor();
 		while ( len > 0 ) {

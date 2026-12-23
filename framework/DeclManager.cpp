@@ -1552,8 +1552,9 @@ bool idDeclManagerLocal::RenameDecl(
 			break;
 		}
 	}
-	if ( !decl )
+	if ( !decl ) {
 		return false;
+	}
 
 	// if ( !hashTables[(int)type].Get( canonicalOldName, &declPtr ) )
 	//	return false;

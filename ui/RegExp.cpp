@@ -170,8 +170,9 @@ void idRegister::ReadFromDemoFile( idDemoFile *f ) {
 	f->ReadBool( enabled );
 	f->ReadShort( type );
 	f->ReadInt( regCount );
-	for ( int i = 0; i < 4; i++ )
+	for ( int i = 0; i < 4; i++ ) {
 		f->ReadUnsignedShort( regs[i] );
+	}
 	name = f->ReadHashString();
 }
 
@@ -184,8 +185,9 @@ void idRegister::WriteToDemoFile( idDemoFile *f ) {
 	f->WriteBool( enabled );
 	f->WriteShort( type );
 	f->WriteInt( regCount );
-	for ( int i = 0; i < 4; i++ )
+	for ( int i = 0; i < 4; i++ ) {
 		f->WriteUnsignedShort( regs[i] );
+	}
 	f->WriteHashString( name );
 }
 

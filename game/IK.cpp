@@ -316,32 +316,43 @@ void idIK_Walk::Save( idSaveGame *savefile ) const {
 
 	savefile->WriteInt( numLegs );
 	savefile->WriteInt( enabledLegs );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteInt( footJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteInt( ankleJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteInt( kneeJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteInt( hipJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteInt( dirJoints[i] );
+	}
 	savefile->WriteInt( waistJoint );
 
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteVec3( hipForward[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteVec3( kneeForward[i] );
+	}
 
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteFloat( upperLegLength[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteFloat( lowerLegLength[i] );
+	}
 
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteMat3( upperLegToHipJoint[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->WriteMat3( lowerLegToKneeJoint[i] );
+	}
 
 	savefile->WriteFloat( smoothing );
 	savefile->WriteFloat( waistSmoothing );
@@ -379,32 +390,43 @@ void idIK_Walk::Restore( idRestoreGame *savefile ) {
 
 	savefile->ReadInt( numLegs );
 	savefile->ReadInt( enabledLegs );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadInt( (int &)footJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadInt( (int &)ankleJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadInt( (int &)kneeJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadInt( (int &)hipJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadInt( (int &)dirJoints[i] );
+	}
 	savefile->ReadInt( (int &)waistJoint );
 
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadVec3( hipForward[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadVec3( kneeForward[i] );
+	}
 
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadFloat( upperLegLength[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadFloat( lowerLegLength[i] );
+	}
 
-	for ( i = 0; i < MAX_LEGS; i++ )
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadMat3( upperLegToHipJoint[i] );
-	for ( i = 0; i < MAX_LEGS; i++ )
+	}
+	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadMat3( lowerLegToKneeJoint[i] );
+	}
 
 	savefile->ReadFloat( smoothing );
 	savefile->ReadFloat( waistSmoothing );
@@ -924,29 +946,39 @@ void idIK_Reach::Save( idSaveGame *savefile ) const {
 
 	savefile->WriteInt( numArms );
 	savefile->WriteInt( enabledArms );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteInt( handJoints[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteInt( elbowJoints[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteInt( shoulderJoints[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteInt( dirJoints[i] );
+	}
 
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteVec3( shoulderForward[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteVec3( elbowForward[i] );
+	}
 
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteFloat( upperArmLength[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteFloat( lowerArmLength[i] );
+	}
 
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteMat3( upperArmToShoulderJoint[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->WriteMat3( lowerArmToElbowJoint[i] );
+	}
 }
 
 /*
@@ -960,29 +992,39 @@ void idIK_Reach::Restore( idRestoreGame *savefile ) {
 
 	savefile->ReadInt( numArms );
 	savefile->ReadInt( enabledArms );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadInt( (int &)handJoints[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadInt( (int &)elbowJoints[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadInt( (int &)shoulderJoints[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadInt( (int &)dirJoints[i] );
+	}
 
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadVec3( shoulderForward[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadVec3( elbowForward[i] );
+	}
 
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadFloat( upperArmLength[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadFloat( lowerArmLength[i] );
+	}
 
-	for ( i = 0; i < MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadMat3( upperArmToShoulderJoint[i] );
-	for ( i = 0; i < MAX_ARMS; i++ )
+	}
+	for ( i = 0; i < MAX_ARMS; i++ ) {
 		savefile->ReadMat3( lowerArmToElbowJoint[i] );
+	}
 }
 
 /*

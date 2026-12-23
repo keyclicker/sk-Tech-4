@@ -413,19 +413,23 @@ const char *idStr::FloatArrayToString(
 	idStr::snPrintf( format, sizeof( format ), "%%.%df", precision );
 	n = idStr::snPrintf( s, sizeof( str[0] ), format, array[0] );
 	if ( precision > 0 ) {
-		while ( n > 0 && s[n - 1] == '0' )
+		while ( n > 0 && s[n - 1] == '0' ) {
 			s[--n] = '\0';
-		while ( n > 0 && s[n - 1] == '.' )
+		}
+		while ( n > 0 && s[n - 1] == '.' ) {
 			s[--n] = '\0';
+		}
 	}
 	idStr::snPrintf( format, sizeof( format ), " %%.%df", precision );
 	for ( i = 1; i < length; i++ ) {
 		n += idStr::snPrintf( s + n, sizeof( str[0] ) - n, format, array[i] );
 		if ( precision > 0 ) {
-			while ( n > 0 && s[n - 1] == '0' )
+			while ( n > 0 && s[n - 1] == '0' ) {
 				s[--n] = '\0';
-			while ( n > 0 && s[n - 1] == '.' )
+			}
+			while ( n > 0 && s[n - 1] == '.' ) {
 				s[--n] = '\0';
+			}
 		}
 	}
 	return s;

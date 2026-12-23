@@ -503,11 +503,14 @@ void idConsoleLocal::Dump( const char *fileName ) {
 	}
 	for ( ; l <= current; l++ ) {
 		line = text + ( l % TOTAL_LINES ) * LINE_WIDTH;
-		for ( x = 0; x < LINE_WIDTH; x++ )
-			if ( ( line[x] & 0xff ) > ' ' )
+		for ( x = 0; x < LINE_WIDTH; x++ ) {
+			if ( ( line[x] & 0xff ) > ' ' ) {
 				break;
-		if ( x != LINE_WIDTH )
+			}
+		}
+		if ( x != LINE_WIDTH ) {
 			break;
+		}
 	}
 
 	// write the remaining lines

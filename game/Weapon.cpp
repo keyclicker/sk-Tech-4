@@ -3641,9 +3641,12 @@ void idWeapon::Event_LaunchProjectiles( int num_projectiles, float spread,
 
 		// toss the brass
 #ifdef _D3XP
-		if ( brassDelay >= 0 )
-#endif
+		if ( brassDelay >= 0 ) {
 			PostEventMS( &EV_Weapon_EjectBrass, brassDelay );
+		}
+#else
+		PostEventMS( &EV_Weapon_EjectBrass, brassDelay );
+#endif
 	}
 
 	// add the light for the muzzleflash
@@ -3982,13 +3985,9 @@ void idWeapon::Event_Melee() {
 					|| gameLocal.serverInfo.GetBool( "si_teamDamage" )
 					|| ( owner->team
 						!= static_cast<idPlayer *>( ent )->team ) ) ) {
-#ifdef _D3XP
-
-				if ( gameLocal.mpGame
-						 .IsGametypeFlagBased() ) { /* Do nothing ... */
-				} else
-#endif
+				if ( !gameLocal.mpGame.IsGametypeFlagBased() ) {
 					owner->StealWeapon( static_cast<idPlayer *>( ent ) );
+				}
 			}
 
 			if ( ent->fl.takedamage ) {

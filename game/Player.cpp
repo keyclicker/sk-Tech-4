@@ -10520,8 +10520,9 @@ void idPlayer::DrawPlayerIcons() {
 
 #ifdef _D3XP
 	// Never draw icons for hidden players.
-	if ( this->IsHidden() )
+	if ( this->IsHidden() ) {
 		return;
+	}
 #endif
 
 	playerIcon.Draw( this, headJoint );
@@ -10564,8 +10565,9 @@ idPlayer::DropFlag()
 */
 void idPlayer::DropFlag() {
 	if ( !carryingFlag || !gameLocal.isMultiplayer
-		|| !gameLocal.mpGame.IsGametypeFlagBased() )
+		|| !gameLocal.mpGame.IsGametypeFlagBased() ) {
 		return;
+	}
 
 	idEntity *entity = gameLocal.mpGame.GetTeamFlag( 1 - this->latchedTeam );
 	if ( entity ) {
@@ -10580,8 +10582,9 @@ void idPlayer::DropFlag() {
 
 void idPlayer::ReturnFlag() {
 	if ( !carryingFlag || !gameLocal.isMultiplayer
-		|| !gameLocal.mpGame.IsGametypeFlagBased() )
+		|| !gameLocal.mpGame.IsGametypeFlagBased() ) {
 		return;
+	}
 
 	idEntity *entity = gameLocal.mpGame.GetTeamFlag( 1 - this->latchedTeam );
 	if ( entity ) {
@@ -10596,8 +10599,9 @@ void idPlayer::ReturnFlag() {
 
 void idPlayer::FreeModelDef() {
 	idAFEntity_Base::FreeModelDef();
-	if ( gameLocal.isMultiplayer && gameLocal.mpGame.IsGametypeFlagBased() )
+	if ( gameLocal.isMultiplayer && gameLocal.mpGame.IsGametypeFlagBased() ) {
 		playerIcon.FreeIcon();
+	}
 }
 
 #endif

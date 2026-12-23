@@ -769,8 +769,9 @@ bool idSurface::IsPolytope( const float epsilon ) const {
 
 	for ( i = 0; i < indexes.Num(); i += 3 ) {
 		if ( !plane.FromPoints( verts[indexes[i + 0]].xyz,
-				 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) )
+				 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) ) {
 			return false;
+		}
 
 		for ( j = 0; j < verts.Num(); j++ ) {
 			if ( plane.Side( verts[j].xyz, epsilon ) == SIDE_FRONT ) {
@@ -904,16 +905,18 @@ bool idSurface::RayIntersection( const idVec3 &start, const idVec3 &dir,
 
 		if ( s0 & s1 & s2 ) {
 			if ( !plane.FromPoints( verts[indexes[i + 0]].xyz,
-					 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) )
+					 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) ) {
 				return false;
+			}
 			plane.RayIntersection( start, dir, s );
 			if ( idMath::Fabs( s ) < idMath::Fabs( scale ) ) {
 				scale = s;
 			}
 		} else if ( !backFaceCull && !( s0 | s1 | s2 ) ) {
 			if ( !plane.FromPoints( verts[indexes[i + 0]].xyz,
-					 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) )
+					 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) ) {
 				return false;
+			}
 			plane.RayIntersection( start, dir, s );
 			if ( idMath::Fabs( s ) < idMath::Fabs( scale ) ) {
 				scale = s;

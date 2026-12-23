@@ -41,21 +41,25 @@ int c_glfaces;
 int PortalVisibleSides( uPortal_t *p ) {
 	int fcon, bcon;
 
-	if ( !p->onnode )
+	if ( !p->onnode ) {
 		// outside
 		return 0;
+	}
 
 	fcon = p->nodes[0]->opaque;
 	bcon = p->nodes[1]->opaque;
 
 	// same contents never create a face
-	if ( fcon == bcon )
+	if ( fcon == bcon ) {
 		return 0;
+	}
 
-	if ( !fcon )
+	if ( !fcon ) {
 		return 1;
-	if ( !bcon )
+	}
+	if ( !bcon ) {
 		return 2;
+	}
 	return 0;
 }
 

@@ -317,8 +317,9 @@ void Sys_DoStartProcess( const char *exeName, bool dofork ) {
 			case 0:
 				if ( use_system ) {
 					printf( "system %s\n", exeName );
-					if ( system( exeName ) == -1 )
+					if ( system( exeName ) == -1 ) {
 						printf( "system failed: %s\n", strerror( errno ) );
+					}
 					_exit( 0 );
 				} else {
 					printf( "execl %s\n", exeName );
@@ -332,12 +333,13 @@ void Sys_DoStartProcess( const char *exeName, bool dofork ) {
 	} else {
 		if ( use_system ) {
 			printf( "system %s\n", exeName );
-			if ( system( exeName ) == -1 )
+			if ( system( exeName ) == -1 ) {
 				printf( "system failed: %s\n", strerror( errno ) );
-			else
+			} else {
 				// on some systems I've seen that starting the new process and
 				// exiting this one should not be too close
 				sleep( 1 );
+			}
 		} else {
 			printf( "execl %s\n", exeName );
 			execl( exeName, exeName, nullptr );

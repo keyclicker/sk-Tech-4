@@ -1474,9 +1474,10 @@ cm_polygon_t *idCollisionModelManagerLocal::TryMergePolygons(
 		- model->vertices[edge->vertexNum[INTSIGNBITSET( edgeNum )]].p;
 
 	dot = delta * normal;
-	if ( dot < -CONTINUOUS_EPSILON )
+	if ( dot < -CONTINUOUS_EPSILON ) {
 		// not a convex polygon
 		return nullptr;
+	}
 	keep1 = (bool)( dot > CONTINUOUS_EPSILON );
 
 	edgeNum = p2->edges[p2BeforeShare];
@@ -1492,9 +1493,10 @@ cm_polygon_t *idCollisionModelManagerLocal::TryMergePolygons(
 		- model->vertices[edge->vertexNum[INTSIGNBITSET( edgeNum )]].p;
 
 	dot = delta * normal;
-	if ( dot < -CONTINUOUS_EPSILON )
+	if ( dot < -CONTINUOUS_EPSILON ) {
 		// not a convex polygon
 		return nullptr;
+	}
 	keep2 = (bool)( dot > CONTINUOUS_EPSILON );
 
 	newEdgeNum1 = newEdgeNum2 = 0;
@@ -2409,10 +2411,11 @@ int idCollisionModelManagerLocal::GetVertex(
 	idVec3 vert, *p;
 
 	for ( i = 0; i < 3; i++ ) {
-		if ( idMath::Fabs( v[i] - idMath::Rint( v[i] ) ) < INTEGRAL_EPSILON )
+		if ( idMath::Fabs( v[i] - idMath::Rint( v[i] ) ) < INTEGRAL_EPSILON ) {
 			vert[i] = idMath::Rint( v[i] );
-		else
+		} else {
 			vert[i] = v[i];
+		}
 	}
 
 	hashKey = HashVec( vert );

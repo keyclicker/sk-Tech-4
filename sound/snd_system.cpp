@@ -183,8 +183,9 @@ void ListSounds_f( const idCmdArgs &args ) {
 
 		if ( !sample->purged ) {
 			totalSamples += sample->objectSize;
-			if ( info.wFormatTag != WAVE_FORMAT_TAG_OGG )
+			if ( info.wFormatTag != WAVE_FORMAT_TAG_OGG ) {
 				totalPCMMemory += sample->objectMemSize;
+			}
 			totalMemory += sample->objectMemSize;
 		}
 		totalSounds++;
@@ -924,8 +925,9 @@ void SoundFX_LowpassFast::SetParms( float p1, float p2, float p3 ) {
 }
 
 void SoundFX_Comb::Initialize() {
-	if ( initialized )
+	if ( initialized ) {
 		return;
+	}
 
 	initialized = true;
 	maxlen = 50000;
@@ -945,8 +947,9 @@ void SoundFX_Comb::ProcessSample( float *in, float *out ) {
 
 	// increment current time
 	currentTime++;
-	if ( currentTime >= len )
+	if ( currentTime >= len ) {
 		currentTime -= len;
+	}
 }
 
 /*
@@ -994,8 +997,9 @@ void idSoundSystemLocal::DoEnviroSuit(
 			SoundFX *fx = fxList[k];
 
 			// skip if we're not the right channel
-			if ( fx->GetChannel() != i )
+			if ( fx->GetChannel() != i ) {
 				continue;
+			}
 
 			// get samples and continuity
 			fx->GetContinuitySamples(

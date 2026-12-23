@@ -394,8 +394,9 @@ void idRenderModelDecal::CreateDecal(
 					dir = fw[j].ToVec3() - localInfo.projectionOrigin;
 					if ( !localInfo
 							 .boundingPlanes[NUM_DECAL_BOUNDING_PLANES - 1]
-							 .RayIntersection( fw[j].ToVec3(), dir, scale ) )
+							 .RayIntersection( fw[j].ToVec3(), dir, scale ) ) {
 						scale = 0.0f;
+					}
 					dir = fw[j].ToVec3() + scale * dir;
 					fw[j].s = localInfo.textureAxis[0].Distance( dir );
 					fw[j].t = localInfo.textureAxis[1].Distance( dir );

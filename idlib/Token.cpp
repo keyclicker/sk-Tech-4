@@ -138,12 +138,13 @@ void idToken::NumberValue() {
 		p += 2;
 		while ( *p ) {
 			intvalue <<= 4;
-			if ( *p >= 'a' && *p <= 'f' )
+			if ( *p >= 'a' && *p <= 'f' ) {
 				intvalue += *p - 'a' + 10;
-			else if ( *p >= 'A' && *p <= 'F' )
+			} else if ( *p >= 'A' && *p <= 'F' ) {
 				intvalue += *p - 'A' + 10;
-			else
+			} else {
 				intvalue += *p - '0';
+			}
 			p++;
 		}
 		floatvalue = intvalue;

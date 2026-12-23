@@ -195,8 +195,9 @@ int Sys_ListFiles(
 
 	debug = cvarSystem->GetCVarBool( "fs_debug" );
 
-	if ( !extension )
+	if ( !extension ) {
 		extension = "";
+	}
 
 	// passing a slash as extension will find directories
 	if ( extension[0] == '/' && extension[1] == 0 ) {
@@ -216,8 +217,9 @@ int Sys_ListFiles(
 	while ( ( d = readdir( fdir ) ) != nullptr ) {
 		idStr::snPrintf(
 			search, sizeof( search ), "%s/%s", directory, d->d_name );
-		if ( stat( search, &st ) == -1 )
+		if ( stat( search, &st ) == -1 ) {
 			continue;
+		}
 		if ( !dironly ) {
 			idStr look( search );
 			idStr ext;
@@ -227,8 +229,9 @@ int Sys_ListFiles(
 			}
 		}
 		if ( ( dironly && !( st.st_mode & S_IFDIR ) )
-			|| ( !dironly && ( st.st_mode & S_IFDIR ) ) )
+			|| ( !dironly && ( st.st_mode & S_IFDIR ) ) ) {
 			continue;
+		}
 
 		list.Append( d->d_name );
 	}
@@ -251,10 +254,11 @@ Posix_Cwd
 const char *Posix_Cwd() {
 	static char cwd[MAX_OSPATH];
 
-	if ( getcwd( cwd, sizeof( cwd ) - 1 ) )
+	if ( getcwd( cwd, sizeof( cwd ) - 1 ) ) {
 		cwd[MAX_OSPATH - 1] = 0;
-	else
+	} else {
 		cwd[0] = 0;
+	}
 
 	return cwd;
 }

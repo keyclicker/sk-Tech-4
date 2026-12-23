@@ -1310,17 +1310,20 @@ void idTrigger_Flag::Event_Touch( idEntity *other, trace_t *trace ) {
 	idItemTeam *flag = nullptr;
 
 	if ( player ) {
-		if ( !other->IsType( idPlayer::Type ) )
+		if ( !other->IsType( idPlayer::Type ) ) {
 			return;
+		}
 
 		idPlayer *player = static_cast<idPlayer *>( other );
-		if ( player->carryingFlag == false )
+		if ( player->carryingFlag == false ) {
 			return;
+		}
 
 		if ( team != -1
 			&& ( player->team != team
-				|| ( player->team != 0 && player->team != 1 ) ) )
+				|| ( player->team != 0 && player->team != 1 ) ) ) {
 			return;
+		}
 
 		idItemTeam *flags[2];
 
@@ -1335,20 +1338,23 @@ void idTrigger_Flag::Event_Touch( idEntity *other, trace_t *trace ) {
 		// 2)opponent flag has been return
 		// flags[iFriend]->IsBoundTo( player ) &&
 		if ( flags[iFriend]->carried && !flags[iFriend]->dropped
-			&& !flags[iOpp]->carried && !flags[iOpp]->dropped )
+			&& !flags[iOpp]->carried && !flags[iOpp]->dropped ) {
 			flag = flags[iFriend];
-		else
+		} else {
 			return;
+		}
 	} else {
-		if ( !other->IsType( idItemTeam::Type ) )
+		if ( !other->IsType( idItemTeam::Type ) ) {
 			return;
+		}
 
 		idItemTeam *item = static_cast<idItemTeam *>( other );
 
 		if ( item->team == team || team == -1 ) {
 			flag = item;
-		} else
+		} else {
 			return;
+		}
 	}
 
 	if ( flag ) {

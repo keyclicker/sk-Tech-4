@@ -258,8 +258,9 @@ static void LoadBMP( const char *name, byte **pic, int *width, int *height,
 
 	memcpy( bmpHeader.palette, buf_p, sizeof( bmpHeader.palette ) );
 
-	if ( bmpHeader.bitsPerPixel == 8 )
+	if ( bmpHeader.bitsPerPixel == 8 ) {
 		buf_p += 1024;
+	}
 
 	if ( bmpHeader.id[0] != 'B' && bmpHeader.id[1] != 'M' ) {
 		common->Error(
@@ -282,14 +283,17 @@ static void LoadBMP( const char *name, byte **pic, int *width, int *height,
 
 	columns = bmpHeader.width;
 	rows = bmpHeader.height;
-	if ( rows < 0 )
+	if ( rows < 0 ) {
 		rows = -rows;
+	}
 	numPixels = columns * rows;
 
-	if ( width )
+	if ( width ) {
 		*width = columns;
-	if ( height )
+	}
+	if ( height ) {
 		*height = rows;
+	}
 
 	bmpRGBA = (byte *)R_StaticAlloc( numPixels * 4 );
 	*pic = bmpRGBA;
@@ -416,10 +420,12 @@ static void LoadPCX( const char *filename, byte **pic, byte **palette,
 		memcpy( *palette, (byte *)pcx + len - 768, 768 );
 	}
 
-	if ( width )
+	if ( width ) {
 		*width = xmax + 1;
-	if ( height )
+	}
+	if ( height ) {
 		*height = ymax + 1;
+	}
 	// FIXME: use bytes_per_line here?
 
 	for ( y = 0; y <= ymax; y++, pix += xmax + 1 ) {
@@ -429,11 +435,13 @@ static void LoadPCX( const char *filename, byte **pic, byte **palette,
 			if ( ( dataByte & 0xC0 ) == 0xC0 ) {
 				runLength = dataByte & 0x3F;
 				dataByte = *raw++;
-			} else
+			} else {
 				runLength = 1;
+			}
 
-			while ( runLength-- > 0 )
+			while ( runLength-- > 0 ) {
 				pix[x++] = dataByte;
+			}
 		}
 	}
 
@@ -876,10 +884,12 @@ void R_LoadImage( const char *cname, byte **pic, int *width, int *height,
 		w = *width;
 		h = *height;
 
-		for ( scaled_width = 1; scaled_width < w; scaled_width <<= 1 )
+		for ( scaled_width = 1; scaled_width < w; scaled_width <<= 1 ) {
 			;
-		for ( scaled_height = 1; scaled_height < h; scaled_height <<= 1 )
+		}
+		for ( scaled_height = 1; scaled_height < h; scaled_height <<= 1 ) {
 			;
+		}
 
 		if ( scaled_width != w || scaled_height != h ) {
 			if ( idImageManager::image_roundDown.GetBool()

@@ -697,28 +697,33 @@ idDeclAF::ContentsToString
 const char *idDeclAF::ContentsToString( const int contents, idStr &str ) {
 	str = "";
 	if ( contents & CONTENTS_SOLID ) {
-		if ( str.Length() )
+		if ( str.Length() ) {
 			str += ", ";
+		}
 		str += "solid";
 	}
 	if ( contents & CONTENTS_BODY ) {
-		if ( str.Length() )
+		if ( str.Length() ) {
 			str += ", ";
+		}
 		str += "body";
 	}
 	if ( contents & CONTENTS_CORPSE ) {
-		if ( str.Length() )
+		if ( str.Length() ) {
 			str += ", ";
+		}
 		str += "corpse";
 	}
 	if ( contents & CONTENTS_PLAYERCLIP ) {
-		if ( str.Length() )
+		if ( str.Length() ) {
 			str += ", ";
+		}
 		str += "playerclip";
 	}
 	if ( contents & CONTENTS_MONSTERCLIP ) {
-		if ( str.Length() )
+		if ( str.Length() ) {
 			str += ", ";
+		}
 		str += "monsterclip";
 	}
 	if ( str[0] == '\0' ) {

@@ -369,8 +369,9 @@ void roqParam::InitFromFile( const char *fileName ) {
 		}
 	}
 
-	if ( TwentyFourToThirty() )
+	if ( TwentyFourToThirty() ) {
 		realnum = realnum + ( realnum >> 2 );
+	}
 	numInputFiles = realnum;
 	common->Printf( "  + reading a total of %d frames in %s\n", numInputFiles,
 		currentPath.c_str() );
@@ -380,8 +381,9 @@ void roqParam::InitFromFile( const char *fileName ) {
 void roqParam::GetNthInputFileName( idStr &fileName, int n ) {
 	int  i, myfield, index, hrs, mins, secs, frs;
 	char tempfile[33], left[256], right[256], *strp;
-	if ( n > realnum )
+	if ( n > realnum ) {
 		n = realnum;
+	}
 	// overcome starting at zero by ++ing and then --ing.
 	if ( TwentyFourToThirty() ) {
 		n++;
@@ -517,9 +519,11 @@ const char *roqParam::RoqTempFilename() {
 
 	j = 0;
 	len = outputFilename.Length();
-	for ( i = 0; i < len; i++ )
-		if ( outputFilename[i] == '/' )
+	for ( i = 0; i < len; i++ ) {
+		if ( outputFilename[i] == '/' ) {
 			j = i;
+		}
+	}
 
 	sprintf( tempFilename, "/%s.temp", &outputFilename[j + 1] );
 

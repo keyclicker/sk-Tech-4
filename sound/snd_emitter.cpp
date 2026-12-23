@@ -1222,6 +1222,7 @@ void idSlowChannel::GatherChannelSamples(
 	GenerateSlowChannel( newPosition, sampleCount44k, dest );
 
 	// finish off
-	if ( state == PLAYBACK_ADVANCING )
+	if ( state == PLAYBACK_ADVANCING ) {
 		curPosition = newPosition;
+	}
 }
