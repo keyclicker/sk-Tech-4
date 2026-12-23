@@ -229,6 +229,39 @@ TEST( message, Directions ) {
 	CHECK_EQ( digest.Get(), 0x813b7ed6 );
 }
 
+// one message is used for many, and has to start empty each time
+TEST( message, InitStartsAgain ) {
+	testMsg_t test;
+	idBitMsg &msg = test.msg;
+
+	msg.WriteBits( 1, 3 );
+	msg.ReadBits( 2 );
+	msg.Init( test.buffer, sizeof( test.buffer ) );
+	CHECK_EQ( msg.GetSize(), 0 );
+	CHECK_EQ( msg.GetReadBit(), 0 );
+	msg.WriteByte( 7 );
+	CHECK_EQ( Bytes( msg ), "07" );
+}
+
+TEST( message, Limits ) {
+	testMsg_t test;
+	idBitMsg &msg = test.msg;
+	byte      data[8] = {};
+
+	msg.WriteBits( INT_MAX, 31 );
+	msg.WriteBits( -( 1 << 30 ), -31 );
+	CHECK_EQ( msg.ReadBits( 31 ), INT_MAX );
+	CHECK_EQ( msg.ReadBits( -31 ), -( 1 << 30 ) );
+
+	// what is left, not what was asked for
+	msg.BeginWriting();
+	msg.BeginReading();
+	msg.WriteData( "abc", 3 );
+	CHECK_EQ( msg.ReadData( data, 8 ), 3 );
+	CHECK_EQ( msg.ReadData( data, 8 ), 0 );
+	CHECK_EQ( msg.ReadData( data, -1 ), 0 );
+}
+
 TEST( message, Delta ) {
 	testMsg_t test;
 	idBitMsg &msg = test.msg;

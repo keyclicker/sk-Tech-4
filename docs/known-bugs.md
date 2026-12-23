@@ -21,20 +21,13 @@ These have callers in the game or the engine.
   32 as well.
 - `idlib/BitMsg.cpp:320` `WriteDeltaDict`: values are compared without
   case, `Foo` to `foo` is not sent.
-- `idlib/BitMsg.h:155` `idBitMsg::Init` does not reset the position of the
-  message, only `BeginWriting` does.
 - `idlib/geometry/TraceModel.cpp:689` `SetupCone`: the tip is at x = y = 0,
   not above the center of the bounds.
 - `idlib/geometry/TraceModel.cpp:1038` `idTraceModel::Rotate` leaves
   `offset` where it was.
-- `idlib/MapFile.cpp:959` `NeedsReload` asks for the time of a file without
-  its extension, so the answer is always yes.
 - `idlib/Dict.cpp:277`: keys live in one pool without case, the first
   spelling in the process wins. Written files and `Checksum` depend on
   what ran before.
-- `idlib/Parser.cpp:2002`: an `#elif` after an `#if` that was true is
-  evaluated again, and both branches are read. The same for the `#else`
-  after it.
 
 ## Text
 
@@ -46,27 +39,18 @@ These have callers in the game or the engine.
 
 ## Lexer, parser, maps
 
-- `idlib/Lexer.cpp:287` `ReadWhiteSpace` skips the character right after
-  `*/`.
-- `idlib/Lexer.cpp:667`: `1.#INF`, `1.#IND` and `1.#NAN` are never seen as
-  numbers.
-- `idlib/Token.cpp:103`: a float above the range of an unsigned int is
-  undefined behaviour. `:112`: a part of an IP address with more than 3
-  digits never ends.
-- `idlib/Parser.cpp:1676`, `:1684`: division by a float below 1 is a
-  "divide by zero", the integer value is looked at.
-- `idlib/Parser.cpp:2291` `$evalfloat` rounds to two digits.
-- `idlib/Parser.cpp:2946` `GetStringFromMarker` writes into the source,
-  which may be a constant.
-- `idlib/Parser.cpp:625` `AddBuiltinDefines` before a source is loaded
-  crashes.
-- `idlib/MapFile.cpp:409`: shift, rotation and scale of Quake 3 brushes are
-  dropped.
+- `idlib/Lexer.cpp` `ReadWhiteSpace`: a `/` right after `*/` is a part of
+  the comment. It stays: banners in GUIs and materials of the game end with
+  `*****//`.
+- `idlib/Parser.cpp` `$evalfloat`: the text of the token has two digits. It
+  stays, GUIs show it. The value of the token has all of them.
+- `idlib/Parser.cpp`: two defines that stand for each other never end.
+- `idlib/MapFile.cpp` `ParseQ3`: shift, rotation and scale of Quake 3
+  brushes are dropped. It stays: they are in texels, and idlib does not know
+  the size of a texture.
 
 ## Math
 
-- `idlib/BitMsg.cpp:112` `WriteBits` with 31 bits overflows an int in its
-  range check.
 - `idlib/math/Random.h:141` `idRandom2::RandomInt( max )` shifts by a
   negative count from 65536 up.
 - `idlib/math/Math.h:699` `BitsForInteger( 0 )` is -126.
@@ -130,8 +114,6 @@ These have callers in the game or the engine.
   without a falloff image crashes when it is bound.
 - `renderer/Image_process.cpp` `R_SetAlphaNormalDivergence`: integer
   division, a normal has only -1, 0 and 1 in it. Nobody calls it.
-- `idlib/Lexer.cpp` `ReadPunctuation`: a character above 127 outside of a
-  string or a comment is a negative index, out of the table.
 - `framework/async/ServerScan.cpp` `InfoResponse`: addresses are compared
   with `memcmp`, padding included, so a server may be listed twice.
 - `renderer/Model.cpp` `ConvertASEToModelSurfaces`: `web-debug` traps with

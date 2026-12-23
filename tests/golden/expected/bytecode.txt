@@ -1,534 +1,534 @@
 13):	     1:           MUL_F		a: float stack[0]	b: const float 2.000000	c: float stack[8]
 13):	     2:          RETURN		a: float stack[8]
 14):	     3:          RETURN	
-40):	     4:         ADDRESS		a: counter stack[0]	b: field 8	c: pointer stack[8]
-40):	     5:        STOREP_S		a: const string "counter"	b: pointer stack[8]
-41):	     6:          PUSH_S		a: const string "counter::init"
-41):	     7:         SYSCALL		a: const event println	b: const args 128
-42):	     8:          RETURN	
-45):	     9:      INDIRECT_S		a: counter stack[0]	b: field 8	c: string stack[8]
-45):	    10:           ADD_S		a: string stack[8]	b: const string " destroyed at "	c: string stack[136]
-45):	    11:      INDIRECT_F		a: counter stack[0]	b: field 0	c: float stack[264]
-45):	    12:          ADD_SF		a: string stack[136]	b: float stack[264]	c: string stack[8]
-45):	    13:          PUSH_S		a: string stack[8]
-45):	    14:         SYSCALL		a: const event println	b: const args 128
-46):	    15:          RETURN	
-50):	    16:         ADDRESS		a: counter stack[0]	b: field 0	c: pointer stack[16]
-50):	    17:      INDIRECT_F		a: counter stack[0]	b: field 0	c: float stack[24]
-50):	    18:           ADD_F		a: float stack[24]	b: float stack[8]	c: float stack[32]
-50):	    19:        STOREP_F		a: float stack[32]	b: pointer stack[16]
-51):	    20:          RETURN	
-54):	    21:      INDIRECT_F		a: counter stack[0]	b: field 0	c: float stack[8]
-54):	    22:          RETURN		a: float stack[8]
-55):	    23:          RETURN	
-58):	    24:              GT		a: float stack[8]	b: const float 0.000000	c: float stack[16]
-58):	    25:           IFNOT		a: float stack[16]	b: const address 32 [script/language.script(63)]
-59):	    26:          UDEC_F		a: float stack[8]
-60):	    27:        PUSH_OBJ		a: counter stack[0]
-60):	    28:          PUSH_F		a: const float 1.000000
-60):	    29:      OBJECTCALL		a: counter stack[0]	b: const virtual function vtable[ 2 ]	c: const args 16
-61):	    30:         SYSCALL		a: const event waitFrame	b: const args 0
-62):	    31:            GOTO		a: const address 24 [script/language.script(58)]
-63):	    32:         ADDRESS		a: counter stack[0]	b: field 152	c: pointer stack[24]
-63):	    33:  STOREP_FTOBOOL		a: const float 1.000000	b: pointer stack[24]
-64):	    34:          RETURN	
-67):	    35:        PUSH_OBJ		a: loud_counter stack[0]
-67):	    36:            CALL		a: const function counter::init
-68):	    37:         ADDRESS		a: loud_counter stack[0]	b: field 8	c: pointer stack[8]
-68):	    38:        STOREP_S		a: const string "loud counter"	b: pointer stack[8]
-69):	    39:          PUSH_S		a: const string "loud_counter::init"
-69):	    40:         SYSCALL		a: const event println	b: const args 128
-70):	    41:          RETURN	
-73):	    42:      INDIRECT_S		a: loud_counter stack[0]	b: field 8	c: string stack[16]
-73):	    43:           ADD_S		a: string stack[16]	b: const string " adds "	c: string stack[144]
-73):	    44:          ADD_SF		a: string stack[144]	b: float stack[8]	c: string stack[16]
-73):	    45:          PUSH_S		a: string stack[16]
-73):	    46:         SYSCALL		a: const event println	b: const args 128
-74):	    47:         ADDRESS		a: loud_counter stack[0]	b: field 0	c: pointer stack[272]
-74):	    48:      INDIRECT_F		a: loud_counter stack[0]	b: field 0	c: float stack[280]
-74):	    49:           MUL_F		a: float stack[8]	b: const float 10.000000	c: float stack[288]
-74):	    50:           ADD_F		a: float stack[280]	b: float stack[288]	c: float stack[296]
-74):	    51:        STOREP_F		a: float stack[296]	b: pointer stack[272]
-75):	    52:          RETURN	
-81):	    53:         STORE_F		a: const float 7.000000	b: float stack[0]
-82):	    54:         STORE_F		a: const float 2.000000	b: float stack[8]
-84):	    55:           ADD_F		a: float stack[0]	b: float stack[8]	c: float stack[16]
-84):	    56:          ADD_SF		a: const string "add "	b: float stack[16]	c: string stack[24]
-84):	    57:           ADD_S		a: string stack[24]	b: const string " sub "	c: string stack[152]
-84):	    58:           SUB_F		a: float stack[0]	b: float stack[8]	c: float stack[16]
-84):	    59:          ADD_SF		a: string stack[152]	b: float stack[16]	c: string stack[24]
-84):	    60:           ADD_S		a: string stack[24]	b: const string " mul "	c: string stack[152]
-84):	    61:           MUL_F		a: float stack[0]	b: float stack[8]	c: float stack[16]
-84):	    62:          ADD_SF		a: string stack[152]	b: float stack[16]	c: string stack[24]
-85):	    63:           ADD_S		a: string stack[24]	b: const string " div "	c: string stack[152]
-85):	    64:             DIV		a: float stack[0]	b: float stack[8]	c: float stack[16]
-85):	    65:          ADD_SF		a: string stack[152]	b: float stack[16]	c: string stack[24]
-85):	    66:           ADD_S		a: string stack[24]	b: const string " mod "	c: string stack[152]
-85):	    67:           MOD_F		a: float stack[0]	b: float stack[8]	c: float stack[16]
-85):	    68:          ADD_SF		a: string stack[152]	b: float stack[16]	c: string stack[24]
-85):	    69:          PUSH_S		a: string stack[24]
-85):	    70:         SYSCALL		a: const event println	b: const args 128
-86):	    71:           NEG_F		a: float stack[0]	c: float stack[16]
-86):	    72:          ADD_SF		a: const string "neg "	b: float stack[16]	c: string stack[152]
-86):	    73:           ADD_S		a: string stack[152]	b: const string " int "	c: string stack[24]
-86):	    74:             DIV		a: float stack[0]	b: float stack[8]	c: float stack[16]
-86):	    75:           INT_F		a: float stack[16]	c: float stack[280]
-86):	    76:          ADD_SF		a: string stack[24]	b: float stack[280]	c: string stack[152]
-86):	    77:           ADD_S		a: string stack[152]	b: const string " comp "	c: string stack[24]
-86):	    78:          COMP_F		a: float stack[0]	c: float stack[280]
-86):	    79:          ADD_SF		a: string stack[24]	b: float stack[280]	c: string stack[152]
-86):	    80:          PUSH_S		a: string stack[152]
-86):	    81:         SYSCALL		a: const event println	b: const args 128
-87):	    82:          ADD_SF		a: const string "and "	b: const float 2.000000	c: string stack[152]
-87):	    83:           ADD_S		a: string stack[152]	b: const string " or "	c: string stack[24]
-87):	    84:          ADD_SF		a: string stack[24]	b: const float 7.000000	c: string stack[152]
-87):	    85:          PUSH_S		a: string stack[152]
-87):	    86:         SYSCALL		a: const event println	b: const args 128
-88):	    87:          ADD_SF		a: const string "precedence "	b: const float 5.000000	c: string stack[152]
-88):	    88:          PUSH_S		a: string stack[152]
-88):	    89:         SYSCALL		a: const event println	b: const args 128
-90):	    90:          UADD_F		a: const float 3.000000	b: float stack[0]
-90):	    91:          ADD_SF		a: const string "+= "	b: float stack[0]	c: string stack[152]
-90):	    92:          PUSH_S		a: string stack[152]
-90):	    93:         SYSCALL		a: const event println	b: const args 128
-91):	    94:          USUB_F		a: const float 1.000000	b: float stack[0]
-91):	    95:          ADD_SF		a: const string "-= "	b: float stack[0]	c: string stack[152]
-91):	    96:          PUSH_S		a: string stack[152]
-91):	    97:         SYSCALL		a: const event println	b: const args 128
-92):	    98:          UMUL_F		a: float stack[8]	b: float stack[0]
-92):	    99:          ADD_SF		a: const string "*= "	b: float stack[0]	c: string stack[152]
-92):	   100:          PUSH_S		a: string stack[152]
-92):	   101:         SYSCALL		a: const event println	b: const args 128
-93):	   102:          UDIV_F		a: const float 4.000000	b: float stack[0]
-93):	   103:          ADD_SF		a: const string "/= "	b: float stack[0]	c: string stack[152]
-93):	   104:          PUSH_S		a: string stack[152]
-93):	   105:         SYSCALL		a: const event println	b: const args 128
-94):	   106:          UMOD_F		a: const float 3.000000	b: float stack[0]
-94):	   107:          ADD_SF		a: const string "%= "	b: float stack[0]	c: string stack[152]
-94):	   108:          PUSH_S		a: string stack[152]
-94):	   109:         SYSCALL		a: const event println	b: const args 128
-95):	   110:         STORE_F		a: const float 12.000000	b: float stack[0]
-96):	   111:          UAND_F		a: const float 6.000000	b: float stack[0]
-96):	   112:          ADD_SF		a: const string "&= "	b: float stack[0]	c: string stack[152]
-96):	   113:          PUSH_S		a: string stack[152]
-96):	   114:         SYSCALL		a: const event println	b: const args 128
-97):	   115:           UOR_F		a: const float 3.000000	b: float stack[0]
-97):	   116:          ADD_SF		a: const string "|= "	b: float stack[0]	c: string stack[152]
-97):	   117:          PUSH_S		a: string stack[152]
-97):	   118:         SYSCALL		a: const event println	b: const args 128
-98):	   119:          UINC_F		a: float stack[0]
-98):	   120:          ADD_SF		a: const string "++ "	b: float stack[0]	c: string stack[152]
-98):	   121:          PUSH_S		a: string stack[152]
-98):	   122:         SYSCALL		a: const event println	b: const args 128
-99):	   123:          UDEC_F		a: float stack[0]
-99):	   124:          ADD_SF		a: const string "-- "	b: float stack[0]	c: string stack[152]
-99):	   125:          PUSH_S		a: string stack[152]
-99):	   126:         SYSCALL		a: const event println	b: const args 128
-101):	   127:            EQ_F		a: float stack[0]	b: const float 7.000000	c: float stack[280]
-101):	   128:          ADD_SF		a: const string "compare "	b: float stack[280]	c: string stack[152]
-101):	   129:            NE_F		a: float stack[0]	b: const float 7.000000	c: float stack[280]
-101):	   130:          ADD_SF		a: string stack[152]	b: float stack[280]	c: string stack[24]
-101):	   131:              LT		a: float stack[0]	b: const float 7.000000	c: float stack[280]
-101):	   132:          ADD_SF		a: string stack[24]	b: float stack[280]	c: string stack[152]
-101):	   133:              LE		a: float stack[0]	b: const float 7.000000	c: float stack[280]
-101):	   134:          ADD_SF		a: string stack[152]	b: float stack[280]	c: string stack[24]
-102):	   135:              GT		a: float stack[0]	b: const float 7.000000	c: float stack[280]
-102):	   136:          ADD_SF		a: string stack[24]	b: float stack[280]	c: string stack[152]
-102):	   137:              GE		a: float stack[0]	b: const float 7.000000	c: float stack[280]
-102):	   138:          ADD_SF		a: string stack[152]	b: float stack[280]	c: string stack[24]
-102):	   139:          PUSH_S		a: string stack[24]
-102):	   140:         SYSCALL		a: const event println	b: const args 128
-103):	   141:             AND		a: float stack[0]	b: float stack[8]	c: float stack[280]
-103):	   142:          ADD_SF		a: const string "logic "	b: float stack[280]	c: string stack[152]
-103):	   143:             AND		a: float stack[0]	b: const float 0.000000	c: float stack[280]
-103):	   144:          ADD_SF		a: string stack[152]	b: float stack[280]	c: string stack[24]
-103):	   145:              OR		a: float stack[0]	b: const float 0.000000	c: float stack[280]
-103):	   146:          ADD_SF		a: string stack[24]	b: float stack[280]	c: string stack[152]
-103):	   147:           NOT_F		a: float stack[0]	c: float stack[280]
-103):	   148:          ADD_SF		a: string stack[152]	b: float stack[280]	c: string stack[24]
-103):	   149:          PUSH_S		a: string stack[24]
-103):	   150:         SYSCALL		a: const event println	b: const args 128
-104):	   151:             DIV		a: float stack[0]	b: const float 0.000000	c: float stack[280]
-104):	   152:              GT		a: float stack[280]	b: const float 1000000.000000	c: float stack[16]
-104):	   153:          ADD_SF		a: const string "divide by zero "	b: float stack[16]	c: string stack[152]
-104):	   154:          PUSH_S		a: string stack[152]
-104):	   155:         SYSCALL		a: const event println	b: const args 128
-105):	   156:          ADD_SF		a: const string "fraction "	b: const float 0.333333	c: string stack[152]
-105):	   157:           ADD_S		a: string stack[152]	b: const string " large "	c: string stack[24]
-105):	   158:          ADD_SF		a: string stack[24]	b: const float 3000000.000000	c: string stack[152]
-105):	   159:          PUSH_S		a: string stack[152]
-105):	   160:         SYSCALL		a: const event println	b: const args 128
-106):	   161:          RETURN	
-109):	   162:         STORE_V		a: const vector '1 2 3'	b: vector stack[0]
-110):	   163:         STORE_V		a: const vector '4 5 6'	b: vector stack[16]
-112):	   164:           ADD_V		a: vector stack[0]	b: vector stack[16]	c: vector stack[32]
-112):	   165:          ADD_SV		a: const string "add "	b: vector stack[32]	c: string stack[48]
-112):	   166:           ADD_S		a: string stack[48]	b: const string " sub "	c: string stack[176]
-112):	   167:           SUB_V		a: vector stack[0]	b: vector stack[16]	c: vector stack[32]
-112):	   168:          ADD_SV		a: string stack[176]	b: vector stack[32]	c: string stack[48]
-112):	   169:          PUSH_S		a: string stack[48]
-112):	   170:         SYSCALL		a: const event println	b: const args 128
-113):	   171:          MUL_VF		a: vector stack[0]	b: const float 2.000000	c: vector stack[32]
-113):	   172:          ADD_SV		a: const string "scale "	b: vector stack[32]	c: string stack[176]
-113):	   173:           ADD_S		a: string stack[176]	b: const string " "	c: string stack[48]
-113):	   174:          MUL_FV		a: const float 2.000000	b: vector stack[0]	c: vector stack[32]
-113):	   175:          ADD_SV		a: string stack[48]	b: vector stack[32]	c: string stack[176]
-113):	   176:           ADD_S		a: string stack[176]	b: const string " dot "	c: string stack[48]
-113):	   177:           MUL_V		a: vector stack[0]	b: vector stack[16]	c: float stack[304]
-113):	   178:          ADD_SF		a: string stack[48]	b: float stack[304]	c: string stack[176]
-113):	   179:          PUSH_S		a: string stack[176]
-113):	   180:         SYSCALL		a: const event println	b: const args 128
-114):	   181:           NEG_V		a: vector stack[0]	c: vector stack[32]
-114):	   182:          ADD_SV		a: const string "neg "	b: vector stack[32]	c: string stack[176]
-114):	   183:           ADD_S		a: string stack[176]	b: const string " not "	c: string stack[48]
-114):	   184:           NOT_V		a: vector stack[0]	c: float stack[304]
-114):	   185:          ADD_SF		a: string stack[48]	b: float stack[304]	c: string stack[176]
-114):	   186:          PUSH_S		a: string stack[176]
-114):	   187:         SYSCALL		a: const event println	b: const args 128
-115):	   188:            EQ_V		a: vector stack[0]	b: vector stack[16]	c: float stack[304]
-115):	   189:          ADD_SF		a: const string "compare "	b: float stack[304]	c: string stack[176]
-115):	   190:            NE_V		a: vector stack[0]	b: vector stack[16]	c: float stack[304]
-115):	   191:          ADD_SF		a: string stack[176]	b: float stack[304]	c: string stack[48]
-115):	   192:            EQ_V		a: vector stack[0]	b: const vector '1 2 3'	c: float stack[304]
-115):	   193:          ADD_SF		a: string stack[48]	b: float stack[304]	c: string stack[176]
-115):	   194:          PUSH_S		a: string stack[176]
-115):	   195:         SYSCALL		a: const event println	b: const args 128
-117):	   196:          UADD_V		a: vector stack[16]	b: vector stack[0]
-117):	   197:          ADD_SV		a: const string "+= "	b: vector stack[0]	c: string stack[176]
-117):	   198:          PUSH_S		a: string stack[176]
-117):	   199:         SYSCALL		a: const event println	b: const args 128
-118):	   200:          USUB_V		a: const vector '1 1 1'	b: vector stack[0]
-118):	   201:          ADD_SV		a: const string "-= "	b: vector stack[0]	c: string stack[176]
-118):	   202:          PUSH_S		a: string stack[176]
-118):	   203:         SYSCALL		a: const event println	b: const args 128
-119):	   204:          UMUL_V		a: const float 0.500000	b: vector stack[0]
-119):	   205:          ADD_SV		a: const string "*= "	b: vector stack[0]	c: string stack[176]
-119):	   206:          PUSH_S		a: string stack[176]
-119):	   207:         SYSCALL		a: const event println	b: const args 128
-120):	   208:          UDIV_V		a: const float 2.000000	b: vector stack[0]
-120):	   209:          ADD_SV		a: const string "/= "	b: vector stack[0]	c: string stack[176]
-120):	   210:          PUSH_S		a: string stack[176]
-120):	   211:         SYSCALL		a: const event println	b: const args 128
-122):	   212:         STORE_F		a: const float 9.000000	b: vector float stack[0]
-123):	   213:          ADD_SF		a: const string "members "	b: vector float stack[0]	c: string stack[176]
-123):	   214:           ADD_S		a: string stack[176]	b: const string " "	c: string stack[48]
-123):	   215:          ADD_SF		a: string stack[48]	b: vector float stack[4]	c: string stack[176]
-123):	   216:           ADD_S		a: string stack[176]	b: const string " "	c: string stack[48]
-123):	   217:          ADD_SF		a: string stack[48]	b: vector float stack[8]	c: string stack[176]
-123):	   218:          PUSH_S		a: string stack[176]
-123):	   219:         SYSCALL		a: const event println	b: const args 128
-124):	   220:          PUSH_V		a: const vector '1 0 0'
-124):	   221:          PUSH_V		a: const vector '0 1 0'
-124):	   222:         SYSCALL		a: const event CrossProduct	b: const args 32
-124):	   223:         STORE_V		a: void global[0]	b: vector stack[32]
-124):	   224:          ADD_SV		a: const string "cross "	b: vector stack[32]	c: string stack[176]
-125):	   225:           ADD_S		a: string stack[176]	b: const string " length "	c: string stack[48]
-125):	   226:          PUSH_V		a: const vector '3 4 0'
-125):	   227:         SYSCALL		a: const event vecLength	b: const args 16
-125):	   228:         STORE_F		a: void global[0]	b: float stack[304]
-125):	   229:          ADD_SF		a: string stack[48]	b: float stack[304]	c: string stack[176]
-126):	   230:           ADD_S		a: string stack[176]	b: const string " normal "	c: string stack[48]
-126):	   231:          PUSH_V		a: const vector '0 0 5'
-126):	   232:         SYSCALL		a: const event vecNormalize	b: const args 16
-126):	   233:         STORE_V		a: void global[0]	b: vector stack[32]
-126):	   234:          ADD_SV		a: string stack[48]	b: vector stack[32]	c: string stack[176]
-126):	   235:          PUSH_S		a: string stack[176]
-126):	   236:         SYSCALL		a: const event println	b: const args 128
-127):	   237:          PUSH_V		a: const vector '0 1 0'
-127):	   238:         SYSCALL		a: const event VecToAngles	b: const args 16
-127):	   239:         STORE_V		a: void global[0]	b: vector stack[32]
-127):	   240:          ADD_SV		a: const string "angles "	b: vector stack[32]	c: string stack[176]
-128):	   241:           ADD_S		a: string stack[176]	b: const string " forward "	c: string stack[48]
-128):	   242:          PUSH_V		a: const vector '0 90 0'
-128):	   243:         SYSCALL		a: const event angToForward	b: const args 16
-128):	   244:         STORE_V		a: void global[0]	b: vector stack[32]
-128):	   245:          ADD_SV		a: string stack[48]	b: vector stack[32]	c: string stack[176]
-128):	   246:          PUSH_S		a: string stack[176]
-128):	   247:         SYSCALL		a: const event println	b: const args 128
-129):	   248:          RETURN	
-132):	   249:         STORE_S		a: const string "text"	b: string stack[0]
-134):	   250:           ADD_S		a: string stack[0]	b: const string " "	c: string stack[128]
-134):	   251:          ADD_SF		a: string stack[128]	b: const float 1.500000	c: string stack[256]
-134):	   252:           ADD_S		a: string stack[256]	b: const string " "	c: string stack[128]
-134):	   253:          ADD_SV		a: string stack[128]	b: const vector '1 2 3'	c: string stack[256]
-134):	   254:          PUSH_S		a: string stack[256]
-134):	   255:         SYSCALL		a: const event println	b: const args 128
-135):	   256:            EQ_S		a: string stack[0]	b: const string "text"	c: float stack[384]
-135):	   257:          ADD_SF		a: const string "compare "	b: float stack[384]	c: string stack[256]
-135):	   258:            NE_S		a: string stack[0]	b: const string "text"	c: float stack[384]
-135):	   259:          ADD_SF		a: string stack[256]	b: float stack[384]	c: string stack[128]
-135):	   260:          PUSH_S		a: string stack[128]
-135):	   261:         SYSCALL		a: const event println	b: const args 128
-137):	   262:      STORE_FTOS		a: const float 12.000000	b: string stack[0]
-137):	   263:           ADD_S		a: const string "from float "	b: string stack[0]	c: string stack[256]
-137):	   264:          PUSH_S		a: string stack[256]
-137):	   265:         SYSCALL		a: const event println	b: const args 128
-138):	   266:      STORE_VTOS		a: const vector '1.5 0 -1'	b: string stack[0]
-138):	   267:           ADD_S		a: const string "from vector "	b: string stack[0]	c: string stack[256]
-138):	   268:          PUSH_S		a: string stack[256]
-138):	   269:         SYSCALL		a: const event println	b: const args 128
-139):	   270:      STORE_BTOS		a: boolean global[103]	b: string stack[0]
-139):	   271:           ADD_S		a: const string "from boolean "	b: string stack[0]	c: string stack[256]
-139):	   272:          PUSH_S		a: string stack[256]
-139):	   273:         SYSCALL		a: const event println	b: const args 128
-141):	   274:         STORE_S		a: const string "abcdef"	b: string stack[0]
-142):	   275:          PUSH_S		a: string stack[0]
-142):	   276:         SYSCALL		a: const event strLength	b: const args 128
-142):	   277:         STORE_F		a: void global[0]	b: float stack[384]
-142):	   278:          PUSH_S		a: string stack[0]
-142):	   279:          PUSH_F		a: const float 2.000000
-142):	   280:         SYSCALL		a: const event strLeft	b: const args 136
-142):	   281:         STORE_S		a: string global[4]	b: string stack[256]
-142):	   282:          ADD_FS		a: float stack[384]	b: string stack[256]	c: string stack[128]
-142):	   283:          PUSH_S		a: string stack[0]
-142):	   284:          PUSH_F		a: const float 2.000000
-142):	   285:         SYSCALL		a: const event strRight	b: const args 136
-142):	   286:         STORE_S		a: string global[4]	b: string stack[256]
-142):	   287:           ADD_S		a: string stack[128]	b: string stack[256]	c: string stack[392]
-143):	   288:          PUSH_S		a: string stack[0]
-143):	   289:          PUSH_F		a: const float 4.000000
-143):	   290:         SYSCALL		a: const event strSkip	b: const args 136
-143):	   291:         STORE_S		a: string global[4]	b: string stack[256]
-143):	   292:           ADD_S		a: string stack[392]	b: string stack[256]	c: string stack[128]
-143):	   293:          PUSH_S		a: string stack[0]
-143):	   294:          PUSH_F		a: const float 1.000000
-143):	   295:          PUSH_F		a: const float 3.000000
-143):	   296:         SYSCALL		a: const event strMid	b: const args 144
-143):	   297:         STORE_S		a: string global[4]	b: string stack[392]
-143):	   298:           ADD_S		a: string stack[128]	b: string stack[392]	c: string stack[256]
-143):	   299:          PUSH_S		a: string stack[256]
-143):	   300:         SYSCALL		a: const event println	b: const args 128
-144):	   301:          PUSH_S		a: const string "2.5"
-144):	   302:         SYSCALL		a: const event strToFloat	b: const args 128
-144):	   303:         STORE_F		a: void global[0]	b: float stack[384]
-144):	   304:           ADD_F		a: float stack[384]	b: const float 1.000000	c: float stack[520]
-144):	   305:          ADD_SF		a: const string "number "	b: float stack[520]	c: string stack[392]
-144):	   306:          PUSH_S		a: string stack[392]
-144):	   307:         SYSCALL		a: const event println	b: const args 128
-145):	   308:          RETURN	
-151):	   309:              LE		a: float stack[0]	b: const float 0.000000	c: float stack[8]
-151):	   310:           IFNOT		a: float stack[8]	b: const address 312 [script/language.script(154)]
-152):	   311:          RETURN		a: const float 0.000000
-154):	   312:           SUB_F		a: float stack[0]	b: const float 1.000000	c: float stack[8]
-154):	   313:          PUSH_F		a: float stack[8]
-154):	   314:            CALL		a: const function recurse
-154):	   315:         STORE_F		a: void global[0]	b: float stack[8]
-154):	   316:           ADD_F		a: float stack[0]	b: float stack[8]	c: float stack[16]
-154):	   317:          RETURN		a: float stack[16]
-155):	   318:          RETURN	
-161):	   319:         STORE_F		a: const float 0.000000	b: float stack[0]
-161):	   320:              LT		a: float stack[0]	b: const float 10.000000	c: float stack[136]
-161):	   321:           IFNOT		a: float stack[136]	b: const address 335 [script/language.script(169)]
-161):	   322:              IF		a: float stack[136]	b: const address 325 [script/language.script(162)]
-161):	   323:          UINC_F		a: float stack[0]
-161):	   324:            GOTO		a: const address 320 [script/language.script(161)]
-162):	   325:            EQ_F		a: float stack[0]	b: const float 2.000000	c: float stack[136]
-162):	   326:           IFNOT		a: float stack[136]	b: const address 329 [script/language.script(164)]
-163):	   327:            GOTO		a: const address 323 [script/language.script(161)]
-164):	   328:            GOTO		a: const address 332 [script/language.script(167)]
-164):	   329:            EQ_F		a: float stack[0]	b: const float 6.000000	c: float stack[136]
-164):	   330:           IFNOT		a: float stack[136]	b: const address 332 [script/language.script(167)]
-165):	   331:            GOTO		a: const address 335 [script/language.script(169)]
-167):	   332:          ADD_SF		a: string stack[8]	b: float stack[0]	c: string stack[144]
-167):	   333:         STORE_S		a: string stack[144]	b: string stack[8]
-168):	   334:            GOTO		a: const address 323 [script/language.script(161)]
-169):	   335:           ADD_S		a: const string "for "	b: string stack[8]	c: string stack[144]
-169):	   336:          PUSH_S		a: string stack[144]
-169):	   337:         SYSCALL		a: const event println	b: const args 128
-171):	   338:         STORE_S		a: const string ""	b: string stack[8]
-172):	   339:              GT		a: float stack[0]	b: const float 0.000000	c: float stack[136]
-172):	   340:           IFNOT		a: float stack[136]	b: const address 345 [script/language.script(176)]
-173):	   341:          ADD_SF		a: string stack[8]	b: float stack[0]	c: string stack[144]
-173):	   342:         STORE_S		a: string stack[144]	b: string stack[8]
-174):	   343:          USUB_F		a: const float 2.000000	b: float stack[0]
-175):	   344:            GOTO		a: const address 339 [script/language.script(172)]
-176):	   345:           ADD_S		a: const string "while "	b: string stack[8]	c: string stack[144]
-176):	   346:          PUSH_S		a: string stack[144]
-176):	   347:         SYSCALL		a: const event println	b: const args 128
-178):	   348:         STORE_S		a: const string ""	b: string stack[8]
-180):	   349:          ADD_SF		a: string stack[8]	b: float stack[0]	c: string stack[144]
-180):	   350:         STORE_S		a: string stack[144]	b: string stack[8]
-181):	   351:          UINC_F		a: float stack[0]
-182):	   352:              LT		a: float stack[0]	b: const float 3.000000	c: float stack[136]
-182):	   353:              IF		a: float stack[136]	b: const address 349 [script/language.script(180)]
-183):	   354:           ADD_S		a: const string "do "	b: string stack[8]	c: string stack[144]
-183):	   355:          PUSH_S		a: string stack[144]
-183):	   356:         SYSCALL		a: const event println	b: const args 128
-185):	   357:          PUSH_F		a: const float 10.000000
-185):	   358:            CALL		a: const function recurse
-185):	   359:         STORE_F		a: void global[0]	b: float stack[136]
-185):	   360:          ADD_SF		a: const string "recurse "	b: float stack[136]	c: string stack[144]
-185):	   361:          PUSH_S		a: string stack[144]
-185):	   362:         SYSCALL		a: const event println	b: const args 128
-186):	   363:          PUSH_F		a: float global[105]
-186):	   364:            CALL		a: const function nested::twice
-186):	   365:         STORE_F		a: void global[0]	b: float stack[136]
-186):	   366:          ADD_SF		a: const string "namespace "	b: float stack[136]	c: string stack[144]
-186):	   367:          PUSH_S		a: string stack[144]
-186):	   368:         SYSCALL		a: const event println	b: const args 128
-187):	   369:          ADD_SF		a: const string "globals "	b: float global[97]	c: string stack[144]
-187):	   370:           ADD_S		a: string stack[144]	b: string global[98]	c: string stack[272]
-187):	   371:          ADD_SV		a: string stack[272]	b: vector global[99]	c: string stack[144]
-187):	   372:          PUSH_S		a: string stack[144]
-187):	   373:         SYSCALL		a: const event println	b: const args 128
-188):	   374:          RETURN	
-199):	   375:          PUSH_S		a: const string "scriptobject"
-199):	   376:          PUSH_S		a: const string "counter"
-199):	   377:         SYSCALL		a: const event setSpawnArg	b: const args 256
-200):	   378:          PUSH_S		a: const string "name"
-200):	   379:          PUSH_S		a: const string "language_counter"
-200):	   380:         SYSCALL		a: const event setSpawnArg	b: const args 256
-201):	   381:          PUSH_S		a: const string "test_scripted"
-201):	   382:         SYSCALL		a: const event spawn	b: const args 128
-201):	   383:       STORE_ENT		a: void global[0]	b: pointer stack[32]
-201):	   384:       STORE_ENT		a: pointer stack[32]	b: entity stack[0]
-202):	   385:    STORE_OBJENT		a: entity stack[0]	b: counter stack[16]
-204):	   386:          PUSH_S		a: const string "scriptobject"
-204):	   387:          PUSH_S		a: const string "loud_counter"
-204):	   388:         SYSCALL		a: const event setSpawnArg	b: const args 256
-205):	   389:          PUSH_S		a: const string "name"
-205):	   390:          PUSH_S		a: const string "language_loud"
-205):	   391:         SYSCALL		a: const event setSpawnArg	b: const args 256
-206):	   392:          PUSH_S		a: const string "test_scripted"
-206):	   393:         SYSCALL		a: const event spawn	b: const args 128
-206):	   394:       STORE_ENT		a: void global[0]	b: pointer stack[32]
-206):	   395:       STORE_ENT		a: pointer stack[32]	b: entity stack[8]
-207):	   396:    STORE_OBJENT		a: entity stack[8]	b: loud_counter stack[24]
-209):	   397:        PUSH_OBJ		a: counter stack[16]
-209):	   398:          PUSH_F		a: const float 2.000000
-209):	   399:      OBJECTCALL		a: counter stack[16]	b: const virtual function vtable[ 2 ]	c: const args 16
-210):	   400:        PUSH_OBJ		a: loud_counter stack[24]
-210):	   401:          PUSH_F		a: const float 3.000000
-210):	   402:      OBJECTCALL		a: loud_counter stack[24]	b: const virtual function vtable[ 2 ]	c: const args 16
-211):	   403:         ADDRESS		a: counter stack[16]	b: field 0	c: pointer stack[40]
-211):	   404:      INDIRECT_F		a: counter stack[16]	b: field 0	c: float stack[48]
-211):	   405:           ADD_F		a: float stack[48]	b: const float 0.500000	c: float stack[56]
-211):	   406:        STOREP_F		a: float stack[56]	b: pointer stack[40]
-212):	   407:      INDIRECT_F		a: counter stack[16]	b: field 0	c: float stack[56]
-212):	   408:          UINC_F		a: float stack[56]
-213):	   409:         ADDRESS		a: counter stack[16]	b: field 136	c: pointer stack[64]
-213):	   410:        STOREP_V		a: const vector '1 2 3'	b: pointer stack[64]
-214):	   411:         ADDRESS		a: counter stack[16]	b: field 160	c: pointer stack[32]
-214):	   412:      STOREP_ENT		a: entity stack[8]	b: pointer stack[32]
-215):	   413:         ADDRESS		a: counter stack[16]	b: field 8	c: pointer stack[80]
-215):	   414:        PUSH_OBJ		a: counter stack[16]
-215):	   415:      OBJECTCALL		a: counter stack[16]	b: const virtual function vtable[ 3 ]	c: const args 8
-215):	   416:         STORE_F		a: void global[0]	b: float stack[56]
-215):	   417:     STOREP_FTOS		a: float stack[56]	b: pointer stack[80]
-216):	   418:      INDIRECT_S		a: counter stack[16]	b: field 8	c: string stack[208]
-216):	   419:           ADD_S		a: const string "object "	b: string stack[208]	c: string stack[336]
-216):	   420:           ADD_S		a: string stack[336]	b: const string " "	c: string stack[208]
-216):	   421:      INDIRECT_V		a: counter stack[16]	b: field 136	c: vector stack[464]
-216):	   422:          ADD_SV		a: string stack[208]	b: vector stack[464]	c: string stack[336]
-216):	   423:           ADD_S		a: string stack[336]	b: const string " "	c: string stack[208]
-216):	   424:   INDIRECT_BOOL		a: counter stack[16]	b: field 152	c: boolean stack[480]
-216):	   425:        NOT_BOOL		a: boolean stack[480]	c: float stack[56]
-216):	   426:          ADD_SF		a: string stack[208]	b: float stack[56]	c: string stack[336]
-216):	   427:          PUSH_S		a: string stack[336]
-216):	   428:         SYSCALL		a: const event println	b: const args 128
-217):	   429:      INDIRECT_E		a: counter stack[16]	b: field 160	c: entity stack[488]
-217):	   430:           EQ_EO		a: entity stack[488]	b: loud_counter stack[24]	c: float stack[56]
-217):	   431:          ADD_SF		a: const string "entities "	b: float stack[56]	c: string stack[336]
-217):	   432:           EQ_OO		a: counter stack[16]	b: loud_counter stack[24]	c: float stack[56]
-217):	   433:          ADD_SF		a: string stack[336]	b: float stack[56]	c: string stack[208]
-217):	   434:           EQ_EO		a: entity stack[0]	b: counter stack[16]	c: float stack[56]
-217):	   435:          ADD_SF		a: string stack[208]	b: float stack[56]	c: string stack[336]
-218):	   436:            NE_E		a: entity stack[0]	b: entity global[341]	c: float stack[56]
-218):	   437:          ADD_SF		a: string stack[336]	b: float stack[56]	c: string stack[208]
-218):	   438:      INDIRECT_E		a: counter stack[16]	b: field 160	c: entity stack[488]
-218):	   439:        PUSH_ENT		a: entity stack[488]
-218):	   440:       EVENTCALL		a: const event getName	b: const args 8
-218):	   441:         STORE_S		a: string global[4]	b: string stack[336]
-218):	   442:           ADD_S		a: string stack[208]	b: string stack[336]	c: string stack[496]
-218):	   443:          PUSH_S		a: string stack[496]
-218):	   444:         SYSCALL		a: const event println	b: const args 128
-221):	   445:    STORE_OBJENT		a: entity stack[0]	b: loud_counter stack[24]
-222):	   446:         NOT_ENT		a: loud_counter stack[24]	c: float stack[56]
-222):	   447:          ADD_SF		a: const string "bad cast "	b: float stack[56]	c: string stack[496]
-222):	   448:          PUSH_S		a: string stack[496]
-222):	   449:         SYSCALL		a: const event println	b: const args 128
-224):	   450:        PUSH_OBJ		a: counter stack[16]
-224):	   451:          PUSH_F		a: const float 3.000000
-224):	   452:       OBJTHREAD		a: counter stack[16]	b: const virtual function vtable[ 4 ]	c: const args 16
-225):	   453:   INDIRECT_BOOL		a: counter stack[16]	b: field 152	c: boolean stack[480]
-225):	   454:        NOT_BOOL		a: boolean stack[480]	c: float stack[56]
-225):	   455:           IFNOT		a: float stack[56]	b: const address 458 [script/language.script(228)]
-226):	   456:         SYSCALL		a: const event waitFrame	b: const args 0
-227):	   457:            GOTO		a: const address 453 [script/language.script(225)]
-228):	   458:        PUSH_OBJ		a: counter stack[16]
-228):	   459:      OBJECTCALL		a: counter stack[16]	b: const virtual function vtable[ 3 ]	c: const args 8
-228):	   460:         STORE_F		a: void global[0]	b: float stack[56]
-228):	   461:          ADD_SF		a: const string "background "	b: float stack[56]	c: string stack[496]
-228):	   462:          PUSH_S		a: string stack[496]
-228):	   463:         SYSCALL		a: const event println	b: const args 128
-230):	   464:     PUSH_OBJENT		a: counter stack[16]
-230):	   465:       EVENTCALL		a: const event remove	b: const args 8
-231):	   466:         SYSCALL		a: const event waitFrame	b: const args 0
-232):	   467:          PUSH_S		a: const string "language_counter"
-232):	   468:         SYSCALL		a: const event getEntity	b: const args 128
-232):	   469:       STORE_ENT		a: void global[0]	b: entity stack[488]
-232):	   470:    STORE_OBJENT		a: entity stack[488]	b: counter stack[16]
-233):	   471:         NOT_ENT		a: counter stack[16]	c: float stack[56]
-233):	   472:          ADD_SF		a: const string "removed "	b: float stack[56]	c: string stack[496]
-233):	   473:          PUSH_S		a: string stack[496]
-233):	   474:         SYSCALL		a: const event println	b: const args 128
-234):	   475:          PUSH_S		a: const string "language_loud"
-234):	   476:         SYSCALL		a: const event getEntity	b: const args 128
-234):	   477:       STORE_ENT		a: void global[0]	b: entity stack[488]
-234):	   478:       STORE_ENT		a: entity stack[488]	b: entity stack[0]
-235):	   479:        PUSH_ENT		a: entity stack[0]
-235):	   480:       EVENTCALL		a: const event remove	b: const args 8
-236):	   481:          RETURN	
-241):	   482:          PUSH_S		a: const string "ticker"
-241):	   483:         SYSCALL		a: const event threadname	b: const args 128
-242):	   484:              GT		a: float stack[0]	b: const float 0.000000	c: float stack[8]
-242):	   485:           IFNOT		a: float stack[8]	b: const address 491 [script/language.script(247)]
-243):	   486:          PUSH_F		a: const float 0.100000
-243):	   487:         SYSCALL		a: const event wait	b: const args 8
-244):	   488:          UDEC_F		a: float stack[0]
-245):	   489:          UINC_F		a: float global[347]
-246):	   490:            GOTO		a: const address 484 [script/language.script(242)]
-247):	   491:          RETURN	
-251):	   492:         SYSCALL		a: const event getTime	b: const args 0
-251):	   493:         STORE_F		a: void global[0]	b: float stack[16]
-251):	   494:         STORE_F		a: float stack[16]	b: float stack[8]
-253):	   495:          PUSH_F		a: const float 5.000000
-253):	   496:          THREAD		a: const function ticker	b: const args 8
-253):	   497:         STORE_F		a: void global[0]	b: float stack[0]
-254):	   498:          PUSH_F		a: float stack[0]
-254):	   499:         SYSCALL		a: const event waitForThread	b: const args 8
-255):	   500:          ADD_SF		a: const string "joined after "	b: float global[347]	c: string stack[24]
-255):	   501:           ADD_S		a: string stack[24]	b: const string " ticks and "	c: string stack[152]
-256):	   502:         SYSCALL		a: const event getTime	b: const args 0
-256):	   503:         STORE_F		a: void global[0]	b: float stack[16]
-256):	   504:           SUB_F		a: float stack[16]	b: float stack[8]	c: float stack[280]
-256):	   505:          ADD_SF		a: string stack[152]	b: float stack[280]	c: string stack[24]
-256):	   506:           ADD_S		a: string stack[24]	b: const string " s"	c: string stack[152]
-256):	   507:          PUSH_S		a: string stack[152]
-256):	   508:         SYSCALL		a: const event println	b: const args 128
-258):	   509:          PUSH_F		a: const float 100.000000
-258):	   510:          THREAD		a: const function ticker	b: const args 8
-259):	   511:          PUSH_F		a: const float 0.250000
-259):	   512:         SYSCALL		a: const event wait	b: const args 8
-260):	   513:          PUSH_S		a: const string "ticker"
-260):	   514:         SYSCALL		a: const event killthread	b: const args 128
-261):	   515:          PUSH_F		a: const float 0.500000
-261):	   516:         SYSCALL		a: const event wait	b: const args 8
-262):	   517:          ADD_SF		a: const string "killed after "	b: float global[347]	c: string stack[152]
-262):	   518:           ADD_S		a: string stack[152]	b: const string " ticks"	c: string stack[24]
-262):	   519:          PUSH_S		a: string stack[24]
-262):	   520:         SYSCALL		a: const event println	b: const args 128
-263):	   521:          RETURN	
-266):	   522:          PUSH_S		a: const string "language_test"
-266):	   523:         SYSCALL		a: const event threadname	b: const args 128
-267):	   524:   STORE_FTOBOOL		a: const float 1.000000	b: boolean global[103]
-268):	   525:         STORE_F		a: const float 0.000000	b: float global[347]
-270):	   526:            CALL		a: const function language_float
-271):	   527:            CALL		a: const function language_vector
-272):	   528:            CALL		a: const function language_string
-273):	   529:            CALL		a: const function language_flow
-274):	   530:            CALL		a: const function language_objects
-275):	   531:            CALL		a: const function language_threads
-276):	   532:          PUSH_S		a: const string "language_test done"
-276):	   533:         SYSCALL		a: const event println	b: const args 128
-277):	   534:          RETURN	
+41):	     4:         ADDRESS		a: counter stack[0]	b: field 8	c: pointer stack[8]
+41):	     5:        STOREP_S		a: const string "counter"	b: pointer stack[8]
+42):	     6:          PUSH_S		a: const string "counter::init"
+42):	     7:         SYSCALL		a: const event println	b: const args 128
+43):	     8:          RETURN	
+46):	     9:      INDIRECT_S		a: counter stack[0]	b: field 8	c: string stack[8]
+46):	    10:           ADD_S		a: string stack[8]	b: const string " destroyed at "	c: string stack[136]
+46):	    11:      INDIRECT_F		a: counter stack[0]	b: field 0	c: float stack[264]
+46):	    12:          ADD_SF		a: string stack[136]	b: float stack[264]	c: string stack[8]
+46):	    13:          PUSH_S		a: string stack[8]
+46):	    14:         SYSCALL		a: const event println	b: const args 128
+47):	    15:          RETURN	
+51):	    16:         ADDRESS		a: counter stack[0]	b: field 0	c: pointer stack[16]
+51):	    17:      INDIRECT_F		a: counter stack[0]	b: field 0	c: float stack[24]
+51):	    18:           ADD_F		a: float stack[24]	b: float stack[8]	c: float stack[32]
+51):	    19:        STOREP_F		a: float stack[32]	b: pointer stack[16]
+52):	    20:          RETURN	
+55):	    21:      INDIRECT_F		a: counter stack[0]	b: field 0	c: float stack[8]
+55):	    22:          RETURN		a: float stack[8]
+56):	    23:          RETURN	
+59):	    24:              GT		a: float stack[8]	b: const float 0.000000	c: float stack[16]
+59):	    25:           IFNOT		a: float stack[16]	b: const address 32 [script/language.script(64)]
+60):	    26:          UDEC_F		a: float stack[8]
+61):	    27:        PUSH_OBJ		a: counter stack[0]
+61):	    28:          PUSH_F		a: const float 1.000000
+61):	    29:      OBJECTCALL		a: counter stack[0]	b: const virtual function vtable[ 2 ]	c: const args 16
+62):	    30:         SYSCALL		a: const event waitFrame	b: const args 0
+63):	    31:            GOTO		a: const address 24 [script/language.script(59)]
+64):	    32:         ADDRESS		a: counter stack[0]	b: field 152	c: pointer stack[24]
+64):	    33:  STOREP_FTOBOOL		a: const float 1.000000	b: pointer stack[24]
+65):	    34:          RETURN	
+68):	    35:        PUSH_OBJ		a: loud_counter stack[0]
+68):	    36:            CALL		a: const function counter::init
+69):	    37:         ADDRESS		a: loud_counter stack[0]	b: field 8	c: pointer stack[8]
+69):	    38:        STOREP_S		a: const string "loud counter"	b: pointer stack[8]
+70):	    39:          PUSH_S		a: const string "loud_counter::init"
+70):	    40:         SYSCALL		a: const event println	b: const args 128
+71):	    41:          RETURN	
+74):	    42:      INDIRECT_S		a: loud_counter stack[0]	b: field 8	c: string stack[16]
+74):	    43:           ADD_S		a: string stack[16]	b: const string " adds "	c: string stack[144]
+74):	    44:          ADD_SF		a: string stack[144]	b: float stack[8]	c: string stack[16]
+74):	    45:          PUSH_S		a: string stack[16]
+74):	    46:         SYSCALL		a: const event println	b: const args 128
+75):	    47:         ADDRESS		a: loud_counter stack[0]	b: field 0	c: pointer stack[272]
+75):	    48:      INDIRECT_F		a: loud_counter stack[0]	b: field 0	c: float stack[280]
+75):	    49:           MUL_F		a: float stack[8]	b: const float 10.000000	c: float stack[288]
+75):	    50:           ADD_F		a: float stack[280]	b: float stack[288]	c: float stack[296]
+75):	    51:        STOREP_F		a: float stack[296]	b: pointer stack[272]
+76):	    52:          RETURN	
+83):	    53:         STORE_F		a: const float 7.000000	b: float stack[0]
+84):	    54:         STORE_F		a: const float 2.000000	b: float stack[8]
+86):	    55:           ADD_F		a: float stack[0]	b: float stack[8]	c: float stack[16]
+86):	    56:          ADD_SF		a: const string "add "	b: float stack[16]	c: string stack[24]
+86):	    57:           ADD_S		a: string stack[24]	b: const string " sub "	c: string stack[152]
+86):	    58:           SUB_F		a: float stack[0]	b: float stack[8]	c: float stack[16]
+86):	    59:          ADD_SF		a: string stack[152]	b: float stack[16]	c: string stack[24]
+86):	    60:           ADD_S		a: string stack[24]	b: const string " mul "	c: string stack[152]
+86):	    61:           MUL_F		a: float stack[0]	b: float stack[8]	c: float stack[16]
+86):	    62:          ADD_SF		a: string stack[152]	b: float stack[16]	c: string stack[24]
+87):	    63:           ADD_S		a: string stack[24]	b: const string " div "	c: string stack[152]
+87):	    64:             DIV		a: float stack[0]	b: float stack[8]	c: float stack[16]
+87):	    65:          ADD_SF		a: string stack[152]	b: float stack[16]	c: string stack[24]
+87):	    66:           ADD_S		a: string stack[24]	b: const string " mod "	c: string stack[152]
+87):	    67:           MOD_F		a: float stack[0]	b: float stack[8]	c: float stack[16]
+87):	    68:          ADD_SF		a: string stack[152]	b: float stack[16]	c: string stack[24]
+87):	    69:          PUSH_S		a: string stack[24]
+87):	    70:         SYSCALL		a: const event println	b: const args 128
+88):	    71:           NEG_F		a: float stack[0]	c: float stack[16]
+88):	    72:          ADD_SF		a: const string "neg "	b: float stack[16]	c: string stack[152]
+88):	    73:           ADD_S		a: string stack[152]	b: const string " int "	c: string stack[24]
+88):	    74:             DIV		a: float stack[0]	b: float stack[8]	c: float stack[16]
+88):	    75:           INT_F		a: float stack[16]	c: float stack[280]
+88):	    76:          ADD_SF		a: string stack[24]	b: float stack[280]	c: string stack[152]
+88):	    77:           ADD_S		a: string stack[152]	b: const string " comp "	c: string stack[24]
+88):	    78:          COMP_F		a: float stack[0]	c: float stack[280]
+88):	    79:          ADD_SF		a: string stack[24]	b: float stack[280]	c: string stack[152]
+88):	    80:          PUSH_S		a: string stack[152]
+88):	    81:         SYSCALL		a: const event println	b: const args 128
+89):	    82:          ADD_SF		a: const string "and "	b: const float 2.000000	c: string stack[152]
+89):	    83:           ADD_S		a: string stack[152]	b: const string " or "	c: string stack[24]
+89):	    84:          ADD_SF		a: string stack[24]	b: const float 7.000000	c: string stack[152]
+89):	    85:          PUSH_S		a: string stack[152]
+89):	    86:         SYSCALL		a: const event println	b: const args 128
+90):	    87:          ADD_SF		a: const string "precedence "	b: const float 5.000000	c: string stack[152]
+90):	    88:          PUSH_S		a: string stack[152]
+90):	    89:         SYSCALL		a: const event println	b: const args 128
+92):	    90:          UADD_F		a: const float 3.000000	b: float stack[0]
+92):	    91:          ADD_SF		a: const string "+= "	b: float stack[0]	c: string stack[152]
+92):	    92:          PUSH_S		a: string stack[152]
+92):	    93:         SYSCALL		a: const event println	b: const args 128
+93):	    94:          USUB_F		a: const float 1.000000	b: float stack[0]
+93):	    95:          ADD_SF		a: const string "-= "	b: float stack[0]	c: string stack[152]
+93):	    96:          PUSH_S		a: string stack[152]
+93):	    97:         SYSCALL		a: const event println	b: const args 128
+94):	    98:          UMUL_F		a: float stack[8]	b: float stack[0]
+94):	    99:          ADD_SF		a: const string "*= "	b: float stack[0]	c: string stack[152]
+94):	   100:          PUSH_S		a: string stack[152]
+94):	   101:         SYSCALL		a: const event println	b: const args 128
+95):	   102:          UDIV_F		a: const float 4.000000	b: float stack[0]
+95):	   103:          ADD_SF		a: const string "/= "	b: float stack[0]	c: string stack[152]
+95):	   104:          PUSH_S		a: string stack[152]
+95):	   105:         SYSCALL		a: const event println	b: const args 128
+96):	   106:          UMOD_F		a: const float 3.000000	b: float stack[0]
+96):	   107:          ADD_SF		a: const string "%= "	b: float stack[0]	c: string stack[152]
+96):	   108:          PUSH_S		a: string stack[152]
+96):	   109:         SYSCALL		a: const event println	b: const args 128
+97):	   110:         STORE_F		a: const float 12.000000	b: float stack[0]
+98):	   111:          UAND_F		a: const float 6.000000	b: float stack[0]
+98):	   112:          ADD_SF		a: const string "&= "	b: float stack[0]	c: string stack[152]
+98):	   113:          PUSH_S		a: string stack[152]
+98):	   114:         SYSCALL		a: const event println	b: const args 128
+99):	   115:           UOR_F		a: const float 3.000000	b: float stack[0]
+99):	   116:          ADD_SF		a: const string "|= "	b: float stack[0]	c: string stack[152]
+99):	   117:          PUSH_S		a: string stack[152]
+99):	   118:         SYSCALL		a: const event println	b: const args 128
+100):	   119:          UINC_F		a: float stack[0]
+100):	   120:          ADD_SF		a: const string "++ "	b: float stack[0]	c: string stack[152]
+100):	   121:          PUSH_S		a: string stack[152]
+100):	   122:         SYSCALL		a: const event println	b: const args 128
+101):	   123:          UDEC_F		a: float stack[0]
+101):	   124:          ADD_SF		a: const string "-- "	b: float stack[0]	c: string stack[152]
+101):	   125:          PUSH_S		a: string stack[152]
+101):	   126:         SYSCALL		a: const event println	b: const args 128
+103):	   127:            EQ_F		a: float stack[0]	b: const float 7.000000	c: float stack[280]
+103):	   128:          ADD_SF		a: const string "compare "	b: float stack[280]	c: string stack[152]
+103):	   129:            NE_F		a: float stack[0]	b: const float 7.000000	c: float stack[280]
+103):	   130:          ADD_SF		a: string stack[152]	b: float stack[280]	c: string stack[24]
+103):	   131:              LT		a: float stack[0]	b: const float 7.000000	c: float stack[280]
+103):	   132:          ADD_SF		a: string stack[24]	b: float stack[280]	c: string stack[152]
+103):	   133:              LE		a: float stack[0]	b: const float 7.000000	c: float stack[280]
+103):	   134:          ADD_SF		a: string stack[152]	b: float stack[280]	c: string stack[24]
+104):	   135:              GT		a: float stack[0]	b: const float 7.000000	c: float stack[280]
+104):	   136:          ADD_SF		a: string stack[24]	b: float stack[280]	c: string stack[152]
+104):	   137:              GE		a: float stack[0]	b: const float 7.000000	c: float stack[280]
+104):	   138:          ADD_SF		a: string stack[152]	b: float stack[280]	c: string stack[24]
+104):	   139:          PUSH_S		a: string stack[24]
+104):	   140:         SYSCALL		a: const event println	b: const args 128
+105):	   141:             AND		a: float stack[0]	b: float stack[8]	c: float stack[280]
+105):	   142:          ADD_SF		a: const string "logic "	b: float stack[280]	c: string stack[152]
+105):	   143:             AND		a: float stack[0]	b: const float 0.000000	c: float stack[280]
+105):	   144:          ADD_SF		a: string stack[152]	b: float stack[280]	c: string stack[24]
+105):	   145:              OR		a: float stack[0]	b: const float 0.000000	c: float stack[280]
+105):	   146:          ADD_SF		a: string stack[24]	b: float stack[280]	c: string stack[152]
+105):	   147:           NOT_F		a: float stack[0]	c: float stack[280]
+105):	   148:          ADD_SF		a: string stack[152]	b: float stack[280]	c: string stack[24]
+105):	   149:          PUSH_S		a: string stack[24]
+105):	   150:         SYSCALL		a: const event println	b: const args 128
+106):	   151:             DIV		a: float stack[0]	b: const float 0.000000	c: float stack[280]
+106):	   152:              GT		a: float stack[280]	b: const float 1000000.000000	c: float stack[16]
+106):	   153:          ADD_SF		a: const string "divide by zero "	b: float stack[16]	c: string stack[152]
+106):	   154:          PUSH_S		a: string stack[152]
+106):	   155:         SYSCALL		a: const event println	b: const args 128
+107):	   156:          ADD_SF		a: const string "fraction "	b: const float 0.333333	c: string stack[152]
+107):	   157:           ADD_S		a: string stack[152]	b: const string " large "	c: string stack[24]
+107):	   158:          ADD_SF		a: string stack[24]	b: const float 3000000.000000	c: string stack[152]
+107):	   159:          PUSH_S		a: string stack[152]
+107):	   160:         SYSCALL		a: const event println	b: const args 128
+108):	   161:          RETURN	
+111):	   162:         STORE_V		a: const vector '1 2 3'	b: vector stack[0]
+112):	   163:         STORE_V		a: const vector '4 5 6'	b: vector stack[16]
+114):	   164:           ADD_V		a: vector stack[0]	b: vector stack[16]	c: vector stack[32]
+114):	   165:          ADD_SV		a: const string "add "	b: vector stack[32]	c: string stack[48]
+114):	   166:           ADD_S		a: string stack[48]	b: const string " sub "	c: string stack[176]
+114):	   167:           SUB_V		a: vector stack[0]	b: vector stack[16]	c: vector stack[32]
+114):	   168:          ADD_SV		a: string stack[176]	b: vector stack[32]	c: string stack[48]
+114):	   169:          PUSH_S		a: string stack[48]
+114):	   170:         SYSCALL		a: const event println	b: const args 128
+115):	   171:          MUL_VF		a: vector stack[0]	b: const float 2.000000	c: vector stack[32]
+115):	   172:          ADD_SV		a: const string "scale "	b: vector stack[32]	c: string stack[176]
+115):	   173:           ADD_S		a: string stack[176]	b: const string " "	c: string stack[48]
+115):	   174:          MUL_FV		a: const float 2.000000	b: vector stack[0]	c: vector stack[32]
+115):	   175:          ADD_SV		a: string stack[48]	b: vector stack[32]	c: string stack[176]
+115):	   176:           ADD_S		a: string stack[176]	b: const string " dot "	c: string stack[48]
+115):	   177:           MUL_V		a: vector stack[0]	b: vector stack[16]	c: float stack[304]
+115):	   178:          ADD_SF		a: string stack[48]	b: float stack[304]	c: string stack[176]
+115):	   179:          PUSH_S		a: string stack[176]
+115):	   180:         SYSCALL		a: const event println	b: const args 128
+116):	   181:           NEG_V		a: vector stack[0]	c: vector stack[32]
+116):	   182:          ADD_SV		a: const string "neg "	b: vector stack[32]	c: string stack[176]
+116):	   183:           ADD_S		a: string stack[176]	b: const string " not "	c: string stack[48]
+116):	   184:           NOT_V		a: vector stack[0]	c: float stack[304]
+116):	   185:          ADD_SF		a: string stack[48]	b: float stack[304]	c: string stack[176]
+116):	   186:          PUSH_S		a: string stack[176]
+116):	   187:         SYSCALL		a: const event println	b: const args 128
+117):	   188:            EQ_V		a: vector stack[0]	b: vector stack[16]	c: float stack[304]
+117):	   189:          ADD_SF		a: const string "compare "	b: float stack[304]	c: string stack[176]
+117):	   190:            NE_V		a: vector stack[0]	b: vector stack[16]	c: float stack[304]
+117):	   191:          ADD_SF		a: string stack[176]	b: float stack[304]	c: string stack[48]
+117):	   192:            EQ_V		a: vector stack[0]	b: const vector '1 2 3'	c: float stack[304]
+117):	   193:          ADD_SF		a: string stack[48]	b: float stack[304]	c: string stack[176]
+117):	   194:          PUSH_S		a: string stack[176]
+117):	   195:         SYSCALL		a: const event println	b: const args 128
+119):	   196:          UADD_V		a: vector stack[16]	b: vector stack[0]
+119):	   197:          ADD_SV		a: const string "+= "	b: vector stack[0]	c: string stack[176]
+119):	   198:          PUSH_S		a: string stack[176]
+119):	   199:         SYSCALL		a: const event println	b: const args 128
+120):	   200:          USUB_V		a: const vector '1 1 1'	b: vector stack[0]
+120):	   201:          ADD_SV		a: const string "-= "	b: vector stack[0]	c: string stack[176]
+120):	   202:          PUSH_S		a: string stack[176]
+120):	   203:         SYSCALL		a: const event println	b: const args 128
+121):	   204:          UMUL_V		a: const float 0.500000	b: vector stack[0]
+121):	   205:          ADD_SV		a: const string "*= "	b: vector stack[0]	c: string stack[176]
+121):	   206:          PUSH_S		a: string stack[176]
+121):	   207:         SYSCALL		a: const event println	b: const args 128
+122):	   208:          UDIV_V		a: const float 2.000000	b: vector stack[0]
+122):	   209:          ADD_SV		a: const string "/= "	b: vector stack[0]	c: string stack[176]
+122):	   210:          PUSH_S		a: string stack[176]
+122):	   211:         SYSCALL		a: const event println	b: const args 128
+124):	   212:         STORE_F		a: const float 9.000000	b: vector float stack[0]
+125):	   213:          ADD_SF		a: const string "members "	b: vector float stack[0]	c: string stack[176]
+125):	   214:           ADD_S		a: string stack[176]	b: const string " "	c: string stack[48]
+125):	   215:          ADD_SF		a: string stack[48]	b: vector float stack[4]	c: string stack[176]
+125):	   216:           ADD_S		a: string stack[176]	b: const string " "	c: string stack[48]
+125):	   217:          ADD_SF		a: string stack[48]	b: vector float stack[8]	c: string stack[176]
+125):	   218:          PUSH_S		a: string stack[176]
+125):	   219:         SYSCALL		a: const event println	b: const args 128
+126):	   220:          PUSH_V		a: const vector '1 0 0'
+126):	   221:          PUSH_V		a: const vector '0 1 0'
+126):	   222:         SYSCALL		a: const event CrossProduct	b: const args 32
+126):	   223:         STORE_V		a: void global[0]	b: vector stack[32]
+126):	   224:          ADD_SV		a: const string "cross "	b: vector stack[32]	c: string stack[176]
+127):	   225:           ADD_S		a: string stack[176]	b: const string " length "	c: string stack[48]
+127):	   226:          PUSH_V		a: const vector '3 4 0'
+127):	   227:         SYSCALL		a: const event vecLength	b: const args 16
+127):	   228:         STORE_F		a: void global[0]	b: float stack[304]
+127):	   229:          ADD_SF		a: string stack[48]	b: float stack[304]	c: string stack[176]
+128):	   230:           ADD_S		a: string stack[176]	b: const string " normal "	c: string stack[48]
+128):	   231:          PUSH_V		a: const vector '0 0 5'
+128):	   232:         SYSCALL		a: const event vecNormalize	b: const args 16
+128):	   233:         STORE_V		a: void global[0]	b: vector stack[32]
+128):	   234:          ADD_SV		a: string stack[48]	b: vector stack[32]	c: string stack[176]
+128):	   235:          PUSH_S		a: string stack[176]
+128):	   236:         SYSCALL		a: const event println	b: const args 128
+129):	   237:          PUSH_V		a: const vector '0 1 0'
+129):	   238:         SYSCALL		a: const event VecToAngles	b: const args 16
+129):	   239:         STORE_V		a: void global[0]	b: vector stack[32]
+129):	   240:          ADD_SV		a: const string "angles "	b: vector stack[32]	c: string stack[176]
+130):	   241:           ADD_S		a: string stack[176]	b: const string " forward "	c: string stack[48]
+130):	   242:          PUSH_V		a: const vector '0 90 0'
+130):	   243:         SYSCALL		a: const event angToForward	b: const args 16
+130):	   244:         STORE_V		a: void global[0]	b: vector stack[32]
+130):	   245:          ADD_SV		a: string stack[48]	b: vector stack[32]	c: string stack[176]
+130):	   246:          PUSH_S		a: string stack[176]
+130):	   247:         SYSCALL		a: const event println	b: const args 128
+131):	   248:          RETURN	
+134):	   249:         STORE_S		a: const string "text"	b: string stack[0]
+136):	   250:           ADD_S		a: string stack[0]	b: const string " "	c: string stack[128]
+136):	   251:          ADD_SF		a: string stack[128]	b: const float 1.500000	c: string stack[256]
+136):	   252:           ADD_S		a: string stack[256]	b: const string " "	c: string stack[128]
+136):	   253:          ADD_SV		a: string stack[128]	b: const vector '1 2 3'	c: string stack[256]
+136):	   254:          PUSH_S		a: string stack[256]
+136):	   255:         SYSCALL		a: const event println	b: const args 128
+137):	   256:            EQ_S		a: string stack[0]	b: const string "text"	c: float stack[384]
+137):	   257:          ADD_SF		a: const string "compare "	b: float stack[384]	c: string stack[256]
+137):	   258:            NE_S		a: string stack[0]	b: const string "text"	c: float stack[384]
+137):	   259:          ADD_SF		a: string stack[256]	b: float stack[384]	c: string stack[128]
+137):	   260:          PUSH_S		a: string stack[128]
+137):	   261:         SYSCALL		a: const event println	b: const args 128
+139):	   262:      STORE_FTOS		a: const float 12.000000	b: string stack[0]
+139):	   263:           ADD_S		a: const string "from float "	b: string stack[0]	c: string stack[256]
+139):	   264:          PUSH_S		a: string stack[256]
+139):	   265:         SYSCALL		a: const event println	b: const args 128
+140):	   266:      STORE_VTOS		a: const vector '1.5 0 -1'	b: string stack[0]
+140):	   267:           ADD_S		a: const string "from vector "	b: string stack[0]	c: string stack[256]
+140):	   268:          PUSH_S		a: string stack[256]
+140):	   269:         SYSCALL		a: const event println	b: const args 128
+141):	   270:      STORE_BTOS		a: boolean global[103]	b: string stack[0]
+141):	   271:           ADD_S		a: const string "from boolean "	b: string stack[0]	c: string stack[256]
+141):	   272:          PUSH_S		a: string stack[256]
+141):	   273:         SYSCALL		a: const event println	b: const args 128
+143):	   274:         STORE_S		a: const string "abcdef"	b: string stack[0]
+144):	   275:          PUSH_S		a: string stack[0]
+144):	   276:         SYSCALL		a: const event strLength	b: const args 128
+144):	   277:         STORE_F		a: void global[0]	b: float stack[384]
+144):	   278:          PUSH_S		a: string stack[0]
+144):	   279:          PUSH_F		a: const float 2.000000
+144):	   280:         SYSCALL		a: const event strLeft	b: const args 136
+144):	   281:         STORE_S		a: string global[4]	b: string stack[256]
+144):	   282:          ADD_FS		a: float stack[384]	b: string stack[256]	c: string stack[128]
+144):	   283:          PUSH_S		a: string stack[0]
+144):	   284:          PUSH_F		a: const float 2.000000
+144):	   285:         SYSCALL		a: const event strRight	b: const args 136
+144):	   286:         STORE_S		a: string global[4]	b: string stack[256]
+144):	   287:           ADD_S		a: string stack[128]	b: string stack[256]	c: string stack[392]
+145):	   288:          PUSH_S		a: string stack[0]
+145):	   289:          PUSH_F		a: const float 4.000000
+145):	   290:         SYSCALL		a: const event strSkip	b: const args 136
+145):	   291:         STORE_S		a: string global[4]	b: string stack[256]
+145):	   292:           ADD_S		a: string stack[392]	b: string stack[256]	c: string stack[128]
+145):	   293:          PUSH_S		a: string stack[0]
+145):	   294:          PUSH_F		a: const float 1.000000
+145):	   295:          PUSH_F		a: const float 3.000000
+145):	   296:         SYSCALL		a: const event strMid	b: const args 144
+145):	   297:         STORE_S		a: string global[4]	b: string stack[392]
+145):	   298:           ADD_S		a: string stack[128]	b: string stack[392]	c: string stack[256]
+145):	   299:          PUSH_S		a: string stack[256]
+145):	   300:         SYSCALL		a: const event println	b: const args 128
+146):	   301:          PUSH_S		a: const string "2.5"
+146):	   302:         SYSCALL		a: const event strToFloat	b: const args 128
+146):	   303:         STORE_F		a: void global[0]	b: float stack[384]
+146):	   304:           ADD_F		a: float stack[384]	b: const float 1.000000	c: float stack[520]
+146):	   305:          ADD_SF		a: const string "number "	b: float stack[520]	c: string stack[392]
+146):	   306:          PUSH_S		a: string stack[392]
+146):	   307:         SYSCALL		a: const event println	b: const args 128
+147):	   308:          RETURN	
+154):	   309:              LE		a: float stack[0]	b: const float 0.000000	c: float stack[8]
+154):	   310:           IFNOT		a: float stack[8]	b: const address 312 [script/language.script(157)]
+155):	   311:          RETURN		a: const float 0.000000
+157):	   312:           SUB_F		a: float stack[0]	b: const float 1.000000	c: float stack[8]
+157):	   313:          PUSH_F		a: float stack[8]
+157):	   314:            CALL		a: const function recurse
+157):	   315:         STORE_F		a: void global[0]	b: float stack[8]
+157):	   316:           ADD_F		a: float stack[0]	b: float stack[8]	c: float stack[16]
+157):	   317:          RETURN		a: float stack[16]
+158):	   318:          RETURN	
+164):	   319:         STORE_F		a: const float 0.000000	b: float stack[0]
+164):	   320:              LT		a: float stack[0]	b: const float 10.000000	c: float stack[136]
+164):	   321:           IFNOT		a: float stack[136]	b: const address 335 [script/language.script(172)]
+164):	   322:              IF		a: float stack[136]	b: const address 325 [script/language.script(165)]
+164):	   323:          UINC_F		a: float stack[0]
+164):	   324:            GOTO		a: const address 320 [script/language.script(164)]
+165):	   325:            EQ_F		a: float stack[0]	b: const float 2.000000	c: float stack[136]
+165):	   326:           IFNOT		a: float stack[136]	b: const address 329 [script/language.script(167)]
+166):	   327:            GOTO		a: const address 323 [script/language.script(164)]
+167):	   328:            GOTO		a: const address 332 [script/language.script(170)]
+167):	   329:            EQ_F		a: float stack[0]	b: const float 6.000000	c: float stack[136]
+167):	   330:           IFNOT		a: float stack[136]	b: const address 332 [script/language.script(170)]
+168):	   331:            GOTO		a: const address 335 [script/language.script(172)]
+170):	   332:          ADD_SF		a: string stack[8]	b: float stack[0]	c: string stack[144]
+170):	   333:         STORE_S		a: string stack[144]	b: string stack[8]
+171):	   334:            GOTO		a: const address 323 [script/language.script(164)]
+172):	   335:           ADD_S		a: const string "for "	b: string stack[8]	c: string stack[144]
+172):	   336:          PUSH_S		a: string stack[144]
+172):	   337:         SYSCALL		a: const event println	b: const args 128
+174):	   338:         STORE_S		a: const string ""	b: string stack[8]
+175):	   339:              GT		a: float stack[0]	b: const float 0.000000	c: float stack[136]
+175):	   340:           IFNOT		a: float stack[136]	b: const address 345 [script/language.script(179)]
+176):	   341:          ADD_SF		a: string stack[8]	b: float stack[0]	c: string stack[144]
+176):	   342:         STORE_S		a: string stack[144]	b: string stack[8]
+177):	   343:          USUB_F		a: const float 2.000000	b: float stack[0]
+178):	   344:            GOTO		a: const address 339 [script/language.script(175)]
+179):	   345:           ADD_S		a: const string "while "	b: string stack[8]	c: string stack[144]
+179):	   346:          PUSH_S		a: string stack[144]
+179):	   347:         SYSCALL		a: const event println	b: const args 128
+181):	   348:         STORE_S		a: const string ""	b: string stack[8]
+183):	   349:          ADD_SF		a: string stack[8]	b: float stack[0]	c: string stack[144]
+183):	   350:         STORE_S		a: string stack[144]	b: string stack[8]
+184):	   351:          UINC_F		a: float stack[0]
+185):	   352:              LT		a: float stack[0]	b: const float 3.000000	c: float stack[136]
+185):	   353:              IF		a: float stack[136]	b: const address 349 [script/language.script(183)]
+186):	   354:           ADD_S		a: const string "do "	b: string stack[8]	c: string stack[144]
+186):	   355:          PUSH_S		a: string stack[144]
+186):	   356:         SYSCALL		a: const event println	b: const args 128
+188):	   357:          PUSH_F		a: const float 10.000000
+188):	   358:            CALL		a: const function recurse
+188):	   359:         STORE_F		a: void global[0]	b: float stack[136]
+188):	   360:          ADD_SF		a: const string "recurse "	b: float stack[136]	c: string stack[144]
+188):	   361:          PUSH_S		a: string stack[144]
+188):	   362:         SYSCALL		a: const event println	b: const args 128
+189):	   363:          PUSH_F		a: float global[105]
+189):	   364:            CALL		a: const function nested::twice
+189):	   365:         STORE_F		a: void global[0]	b: float stack[136]
+189):	   366:          ADD_SF		a: const string "namespace "	b: float stack[136]	c: string stack[144]
+189):	   367:          PUSH_S		a: string stack[144]
+189):	   368:         SYSCALL		a: const event println	b: const args 128
+190):	   369:          ADD_SF		a: const string "globals "	b: float global[97]	c: string stack[144]
+190):	   370:           ADD_S		a: string stack[144]	b: string global[98]	c: string stack[272]
+190):	   371:          ADD_SV		a: string stack[272]	b: vector global[99]	c: string stack[144]
+190):	   372:          PUSH_S		a: string stack[144]
+190):	   373:         SYSCALL		a: const event println	b: const args 128
+191):	   374:          RETURN	
+203):	   375:          PUSH_S		a: const string "scriptobject"
+203):	   376:          PUSH_S		a: const string "counter"
+203):	   377:         SYSCALL		a: const event setSpawnArg	b: const args 256
+204):	   378:          PUSH_S		a: const string "name"
+204):	   379:          PUSH_S		a: const string "language_counter"
+204):	   380:         SYSCALL		a: const event setSpawnArg	b: const args 256
+205):	   381:          PUSH_S		a: const string "test_scripted"
+205):	   382:         SYSCALL		a: const event spawn	b: const args 128
+205):	   383:       STORE_ENT		a: void global[0]	b: pointer stack[32]
+205):	   384:       STORE_ENT		a: pointer stack[32]	b: entity stack[0]
+206):	   385:    STORE_OBJENT		a: entity stack[0]	b: counter stack[16]
+208):	   386:          PUSH_S		a: const string "scriptobject"
+208):	   387:          PUSH_S		a: const string "loud_counter"
+208):	   388:         SYSCALL		a: const event setSpawnArg	b: const args 256
+209):	   389:          PUSH_S		a: const string "name"
+209):	   390:          PUSH_S		a: const string "language_loud"
+209):	   391:         SYSCALL		a: const event setSpawnArg	b: const args 256
+210):	   392:          PUSH_S		a: const string "test_scripted"
+210):	   393:         SYSCALL		a: const event spawn	b: const args 128
+210):	   394:       STORE_ENT		a: void global[0]	b: pointer stack[32]
+210):	   395:       STORE_ENT		a: pointer stack[32]	b: entity stack[8]
+211):	   396:    STORE_OBJENT		a: entity stack[8]	b: loud_counter stack[24]
+213):	   397:        PUSH_OBJ		a: counter stack[16]
+213):	   398:          PUSH_F		a: const float 2.000000
+213):	   399:      OBJECTCALL		a: counter stack[16]	b: const virtual function vtable[ 2 ]	c: const args 16
+214):	   400:        PUSH_OBJ		a: loud_counter stack[24]
+214):	   401:          PUSH_F		a: const float 3.000000
+214):	   402:      OBJECTCALL		a: loud_counter stack[24]	b: const virtual function vtable[ 2 ]	c: const args 16
+215):	   403:         ADDRESS		a: counter stack[16]	b: field 0	c: pointer stack[40]
+215):	   404:      INDIRECT_F		a: counter stack[16]	b: field 0	c: float stack[48]
+215):	   405:           ADD_F		a: float stack[48]	b: const float 0.500000	c: float stack[56]
+215):	   406:        STOREP_F		a: float stack[56]	b: pointer stack[40]
+216):	   407:      INDIRECT_F		a: counter stack[16]	b: field 0	c: float stack[56]
+216):	   408:          UINC_F		a: float stack[56]
+217):	   409:         ADDRESS		a: counter stack[16]	b: field 136	c: pointer stack[64]
+217):	   410:        STOREP_V		a: const vector '1 2 3'	b: pointer stack[64]
+218):	   411:         ADDRESS		a: counter stack[16]	b: field 160	c: pointer stack[32]
+218):	   412:      STOREP_ENT		a: entity stack[8]	b: pointer stack[32]
+219):	   413:         ADDRESS		a: counter stack[16]	b: field 8	c: pointer stack[80]
+219):	   414:        PUSH_OBJ		a: counter stack[16]
+219):	   415:      OBJECTCALL		a: counter stack[16]	b: const virtual function vtable[ 3 ]	c: const args 8
+219):	   416:         STORE_F		a: void global[0]	b: float stack[56]
+219):	   417:     STOREP_FTOS		a: float stack[56]	b: pointer stack[80]
+220):	   418:      INDIRECT_S		a: counter stack[16]	b: field 8	c: string stack[208]
+220):	   419:           ADD_S		a: const string "object "	b: string stack[208]	c: string stack[336]
+220):	   420:           ADD_S		a: string stack[336]	b: const string " "	c: string stack[208]
+220):	   421:      INDIRECT_V		a: counter stack[16]	b: field 136	c: vector stack[464]
+220):	   422:          ADD_SV		a: string stack[208]	b: vector stack[464]	c: string stack[336]
+220):	   423:           ADD_S		a: string stack[336]	b: const string " "	c: string stack[208]
+220):	   424:   INDIRECT_BOOL		a: counter stack[16]	b: field 152	c: boolean stack[480]
+220):	   425:        NOT_BOOL		a: boolean stack[480]	c: float stack[56]
+220):	   426:          ADD_SF		a: string stack[208]	b: float stack[56]	c: string stack[336]
+220):	   427:          PUSH_S		a: string stack[336]
+220):	   428:         SYSCALL		a: const event println	b: const args 128
+221):	   429:      INDIRECT_E		a: counter stack[16]	b: field 160	c: entity stack[488]
+221):	   430:           EQ_EO		a: entity stack[488]	b: loud_counter stack[24]	c: float stack[56]
+221):	   431:          ADD_SF		a: const string "entities "	b: float stack[56]	c: string stack[336]
+221):	   432:           EQ_OO		a: counter stack[16]	b: loud_counter stack[24]	c: float stack[56]
+221):	   433:          ADD_SF		a: string stack[336]	b: float stack[56]	c: string stack[208]
+221):	   434:           EQ_EO		a: entity stack[0]	b: counter stack[16]	c: float stack[56]
+221):	   435:          ADD_SF		a: string stack[208]	b: float stack[56]	c: string stack[336]
+222):	   436:            NE_E		a: entity stack[0]	b: entity global[341]	c: float stack[56]
+222):	   437:          ADD_SF		a: string stack[336]	b: float stack[56]	c: string stack[208]
+222):	   438:      INDIRECT_E		a: counter stack[16]	b: field 160	c: entity stack[488]
+222):	   439:        PUSH_ENT		a: entity stack[488]
+222):	   440:       EVENTCALL		a: const event getName	b: const args 8
+222):	   441:         STORE_S		a: string global[4]	b: string stack[336]
+222):	   442:           ADD_S		a: string stack[208]	b: string stack[336]	c: string stack[496]
+222):	   443:          PUSH_S		a: string stack[496]
+222):	   444:         SYSCALL		a: const event println	b: const args 128
+225):	   445:    STORE_OBJENT		a: entity stack[0]	b: loud_counter stack[24]
+226):	   446:         NOT_ENT		a: loud_counter stack[24]	c: float stack[56]
+226):	   447:          ADD_SF		a: const string "bad cast "	b: float stack[56]	c: string stack[496]
+226):	   448:          PUSH_S		a: string stack[496]
+226):	   449:         SYSCALL		a: const event println	b: const args 128
+228):	   450:        PUSH_OBJ		a: counter stack[16]
+228):	   451:          PUSH_F		a: const float 3.000000
+228):	   452:       OBJTHREAD		a: counter stack[16]	b: const virtual function vtable[ 4 ]	c: const args 16
+229):	   453:   INDIRECT_BOOL		a: counter stack[16]	b: field 152	c: boolean stack[480]
+229):	   454:        NOT_BOOL		a: boolean stack[480]	c: float stack[56]
+229):	   455:           IFNOT		a: float stack[56]	b: const address 458 [script/language.script(232)]
+230):	   456:         SYSCALL		a: const event waitFrame	b: const args 0
+231):	   457:            GOTO		a: const address 453 [script/language.script(229)]
+232):	   458:        PUSH_OBJ		a: counter stack[16]
+232):	   459:      OBJECTCALL		a: counter stack[16]	b: const virtual function vtable[ 3 ]	c: const args 8
+232):	   460:         STORE_F		a: void global[0]	b: float stack[56]
+232):	   461:          ADD_SF		a: const string "background "	b: float stack[56]	c: string stack[496]
+232):	   462:          PUSH_S		a: string stack[496]
+232):	   463:         SYSCALL		a: const event println	b: const args 128
+234):	   464:     PUSH_OBJENT		a: counter stack[16]
+234):	   465:       EVENTCALL		a: const event remove	b: const args 8
+235):	   466:         SYSCALL		a: const event waitFrame	b: const args 0
+236):	   467:          PUSH_S		a: const string "language_counter"
+236):	   468:         SYSCALL		a: const event getEntity	b: const args 128
+236):	   469:       STORE_ENT		a: void global[0]	b: entity stack[488]
+236):	   470:    STORE_OBJENT		a: entity stack[488]	b: counter stack[16]
+237):	   471:         NOT_ENT		a: counter stack[16]	c: float stack[56]
+237):	   472:          ADD_SF		a: const string "removed "	b: float stack[56]	c: string stack[496]
+237):	   473:          PUSH_S		a: string stack[496]
+237):	   474:         SYSCALL		a: const event println	b: const args 128
+238):	   475:          PUSH_S		a: const string "language_loud"
+238):	   476:         SYSCALL		a: const event getEntity	b: const args 128
+238):	   477:       STORE_ENT		a: void global[0]	b: entity stack[488]
+238):	   478:       STORE_ENT		a: entity stack[488]	b: entity stack[0]
+239):	   479:        PUSH_ENT		a: entity stack[0]
+239):	   480:       EVENTCALL		a: const event remove	b: const args 8
+240):	   481:          RETURN	
+245):	   482:          PUSH_S		a: const string "ticker"
+245):	   483:         SYSCALL		a: const event threadname	b: const args 128
+246):	   484:              GT		a: float stack[0]	b: const float 0.000000	c: float stack[8]
+246):	   485:           IFNOT		a: float stack[8]	b: const address 491 [script/language.script(251)]
+247):	   486:          PUSH_F		a: const float 0.100000
+247):	   487:         SYSCALL		a: const event wait	b: const args 8
+248):	   488:          UDEC_F		a: float stack[0]
+249):	   489:          UINC_F		a: float global[347]
+250):	   490:            GOTO		a: const address 484 [script/language.script(246)]
+251):	   491:          RETURN	
+255):	   492:         SYSCALL		a: const event getTime	b: const args 0
+255):	   493:         STORE_F		a: void global[0]	b: float stack[16]
+255):	   494:         STORE_F		a: float stack[16]	b: float stack[8]
+257):	   495:          PUSH_F		a: const float 5.000000
+257):	   496:          THREAD		a: const function ticker	b: const args 8
+257):	   497:         STORE_F		a: void global[0]	b: float stack[0]
+258):	   498:          PUSH_F		a: float stack[0]
+258):	   499:         SYSCALL		a: const event waitForThread	b: const args 8
+259):	   500:          ADD_SF		a: const string "joined after "	b: float global[347]	c: string stack[24]
+259):	   501:           ADD_S		a: string stack[24]	b: const string " ticks and "	c: string stack[152]
+260):	   502:         SYSCALL		a: const event getTime	b: const args 0
+260):	   503:         STORE_F		a: void global[0]	b: float stack[16]
+260):	   504:           SUB_F		a: float stack[16]	b: float stack[8]	c: float stack[280]
+260):	   505:          ADD_SF		a: string stack[152]	b: float stack[280]	c: string stack[24]
+260):	   506:           ADD_S		a: string stack[24]	b: const string " s"	c: string stack[152]
+260):	   507:          PUSH_S		a: string stack[152]
+260):	   508:         SYSCALL		a: const event println	b: const args 128
+262):	   509:          PUSH_F		a: const float 100.000000
+262):	   510:          THREAD		a: const function ticker	b: const args 8
+263):	   511:          PUSH_F		a: const float 0.250000
+263):	   512:         SYSCALL		a: const event wait	b: const args 8
+264):	   513:          PUSH_S		a: const string "ticker"
+264):	   514:         SYSCALL		a: const event killthread	b: const args 128
+265):	   515:          PUSH_F		a: const float 0.500000
+265):	   516:         SYSCALL		a: const event wait	b: const args 8
+266):	   517:          ADD_SF		a: const string "killed after "	b: float global[347]	c: string stack[152]
+266):	   518:           ADD_S		a: string stack[152]	b: const string " ticks"	c: string stack[24]
+266):	   519:          PUSH_S		a: string stack[24]
+266):	   520:         SYSCALL		a: const event println	b: const args 128
+267):	   521:          RETURN	
+270):	   522:          PUSH_S		a: const string "language_test"
+270):	   523:         SYSCALL		a: const event threadname	b: const args 128
+271):	   524:   STORE_FTOBOOL		a: const float 1.000000	b: boolean global[103]
+272):	   525:         STORE_F		a: const float 0.000000	b: float global[347]
+274):	   526:            CALL		a: const function language_float
+275):	   527:            CALL		a: const function language_vector
+276):	   528:            CALL		a: const function language_string
+277):	   529:            CALL		a: const function language_flow
+278):	   530:            CALL		a: const function language_objects
+279):	   531:            CALL		a: const function language_threads
+280):	   532:          PUSH_S		a: const string "language_test done"
+280):	   533:         SYSCALL		a: const event println	b: const args 128
+281):	   534:          RETURN	

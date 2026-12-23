@@ -153,13 +153,15 @@ class idLexer {
 	friend class idParser;
 
 public:
-	// constructor
 	idLexer();
 	idLexer( int flags );
 	idLexer( const char *filename, int flags = 0, bool OSPath = false );
 	idLexer( const char *ptr, int length, const char *name, int flags = 0 );
-	// destructor
 	~idLexer();
+
+	idLexer( const idLexer & ) = delete;
+	idLexer &operator=( const idLexer & ) = delete;
+
 	// load a script from the given file at the given offset with the given
 	// length
 	int LoadFile( const char *filename, bool OSPath = false );
@@ -172,7 +174,7 @@ public:
 	// free the script
 	void FreeSource();
 	// returns true if a script is loaded
-	int IsLoaded() { return idLexer::loaded; };
+	int IsLoaded() const { return idLexer::loaded; }
 	// read a token
 	int ReadToken( idToken *token );
 	// expect a certain token, reads the token when available
@@ -267,40 +269,50 @@ public:
 	static void SetBaseFolder( const char *path );
 
 private:
-	int         loaded; // set when a script file is loaded from file or memory
-	idStr       filename;              // file name of the script
-	int         allocated;             // true if buffer memory was allocated
-	const char *buffer;                // buffer containing the script
-	const char *script_p;              // current pointer in the script
-	const char *end_p;                 // pointer to the end of the script
-	const char *lastScript_p;          // script pointer before reading token
-	const char *whiteSpaceStart_p;     // start of last white space
-	const char *whiteSpaceEnd_p;       // end of last white space
-	ID_TIME_T   fileTime;              // file time
-	int         length;                // length of the script in bytes
-	int         line;                  // current line in script
-	int         lastline;              // line before reading token
-	int         tokenavailable;        // set by unreadToken
-	int         flags;                 // several script flags
-	const punctuation_t *punctuations; // the punctuations used in the script
-	int                 *punctuationtable; // ASCII table with punctuations
-	int                 *nextpunctuation;  // next punctuation in chain
-	idToken              token;            // available token
-	idLexer             *next;             // next script in a chain
-	bool hadError; // set by idLexer::Error, even if the error is supressed
+	// set when a script file is loaded from file or memory
+	int loaded = false;
+
+	idStr       filename;           // file name of the script
+	int         allocated = false;  // true if buffer memory was allocated
+	const char *buffer = nullptr;   // buffer containing the script
+	const char *script_p = nullptr; // current pointer in the script
+	const char *end_p = nullptr;    // pointer to the end of the script
+
+	// script pointer before reading token
+	const char *lastScript_p = nullptr;
+
+	const char *whiteSpaceStart_p = nullptr; // start of last white space
+	const char *whiteSpaceEnd_p = nullptr;   // end of last white space
+	ID_TIME_T   fileTime = 0;                // file time
+	int         length = 0;                  // length of the script in bytes
+	int         line = 0;                    // current line in script
+	int         lastline = 0;                // line before reading token
+	int         tokenavailable = 0;          // set by unreadToken
+	int         flags = 0;                   // several script flags
+
+	// the punctuations used in the script
+	const punctuation_t *punctuations = nullptr;
+
+	int     *punctuationtable = nullptr; // ASCII table with punctuations
+	int     *nextpunctuation = nullptr;  // next punctuation in chain
+	idToken  token;                      // available token
+	idLexer *next = nullptr;             // next script in a chain
+
+	// set by idLexer::Error, even if the error is supressed
+	bool hadError = false;
 
 	static char baseFolder[256]; // base folder to load files from
 
 	void CreatePunctuationTable( const punctuation_t *punctuations );
+	void FreePunctuationTable();
+	void SetSource( const char *ptr, int startLine );
 	int ReadWhiteSpace();
 	int ReadEscapeCharacter( char *ch );
 	int ReadString( idToken *token, int quote );
 	int ReadName( idToken *token );
 	int ReadNumber( idToken *token );
 	int ReadPunctuation( idToken *token );
-	int ReadPrimitive( idToken *token );
 	int CheckString( const char *str ) const;
-	int NumLinesCrossed();
 };
 
 ID_INLINE const char *idLexer::GetFileName() {

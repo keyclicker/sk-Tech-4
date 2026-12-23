@@ -75,19 +75,22 @@ struct define_t {
 struct indent_t {
 	int       type;   // indent type
 	int       skip;   // true if skipping current indent
+	int       taken;  // true if a branch before this one was read
 	idLexer  *script; // script the indent was in
 	indent_t *next;   // next indent on the indent stack
 };
 
 class idParser {
 public:
-	// constructor
 	idParser();
 	idParser( int flags );
 	idParser( const char *filename, int flags = 0, bool OSPath = false );
 	idParser( const char *ptr, int length, const char *name, int flags = 0 );
-	// destructor
 	~idParser();
+
+	idParser( const idParser & ) = delete;
+	idParser &operator=( const idParser & ) = delete;
+
 	// load a source file
 	int LoadFile( const char *filename, bool OSPath = false );
 	// load a source from the given memory with the given length
@@ -191,30 +194,50 @@ public:
 	static void SetBaseFolder( const char *path );
 
 private:
-	int   loaded;      // set when a source file is loaded from file or memory
-	idStr filename;    // file name of the script
-	idStr includepath; // path to include files
-	bool  OSPath;      // true if the file was loaded from an OS path
-	const punctuation_t *punctuations; // punctuations to use
-	int                  flags;        // flags used for script parsing
-	idLexer             *scriptstack;  // stack with scripts of the source
-	idToken             *tokens;       // tokens to read first
-	define_t            *defines;      // list with macro definitions
-	define_t           **definehash;   // hash chain with defines
-	indent_t            *indentstack;  // stack with indents
-	int                  skip;         // > 0 if skipping conditional code
-	const char          *marker_p;
+	// tokens linked with idToken::next, deleted with the list
+	struct tokenList_t {
+		idToken *first = nullptr;
+		idToken *last = nullptr;
+
+		tokenList_t() = default;
+		tokenList_t( const tokenList_t & ) = delete;
+		tokenList_t &operator=( const tokenList_t & ) = delete;
+		~tokenList_t() { FreeTokens( first ); }
+
+		void Append( const idToken &token );
+	};
+
+	struct expression_t; // of #if and $evalint
+
+	// set when a source file is loaded from file or memory
+	int loaded = false;
+
+	idStr filename;       // file name of the script
+	idStr includepath;    // path to include files
+	bool  OSPath = false; // true if the file was loaded from an OS path
+
+	const punctuation_t *punctuations = nullptr; // punctuations to use
+
+	int         flags = 0;             // flags used for script parsing
+	idLexer    *scriptstack = nullptr; // stack with scripts of the source
+	idToken    *tokens = nullptr;      // tokens to read first
+	define_t  **definehash = nullptr;  // hash chain with defines
+	indent_t   *indentstack = nullptr; // stack with indents
+	int         skip = 0;              // > 0 if skipping conditional code
+	const char *marker_p = nullptr;
 
 	// list with global defines added to every source loaded
 	static define_t *globaldefines;
 
-	void PushIndent( int type, int skip );
-	void PopIndent( int *type, int *skip );
+	void SetSource( idLexer *script, const char *name );
+	void AllocDefineHash();
+	void PushIndent( int type, int skip, int taken = false );
+	bool PopIndent( indent_t &indent );
 	void PushScript( idLexer *script );
 	int ReadSourceToken( idToken *token );
 	int ReadLine( idToken *token );
 	int UnreadSourceToken( idToken *token );
-	int ReadDefineParms( define_t *define, idToken **parms, int maxparms );
+	int ReadDefineParms( define_t *define, tokenList_t *parms, int maxparms );
 	int StringizeTokens( idToken *tokens, idToken *token );
 	int MergeTokens( idToken *t1, idToken *t2 );
 	int ExpandBuiltinDefine( idToken *deftoken, define_t *define,
@@ -227,11 +250,11 @@ private:
 	define_t *FindHashedDefine( define_t **definehash, const char *name );
 	int FindDefineParm( define_t *define, const char *name );
 	void AddDefineToHash( define_t *define, define_t **definehash );
-	static void PrintDefine( define_t *define );
 	static void FreeDefine( define_t *define );
-	static define_t *FindDefine( define_t *defines, const char *name );
+	static void FreeTokens( idToken *tokens );
+	static void AppendToken(
+		idToken **first, idToken **last, const idToken &token );
 	static define_t *DefineFromString( const char *string );
-	define_t *CopyFirstDefine();
 	int Directive_include();
 	int Directive_undef();
 	int Directive_if_def( int type );
@@ -239,10 +262,16 @@ private:
 	int Directive_ifndef();
 	int Directive_else();
 	int Directive_endif();
-	int EvaluateTokens(
-		idToken *tokens, int *intvalue, double *floatvalue, int integer );
-	int Evaluate( int *intvalue, double *floatvalue, int integer );
-	int DollarEvaluate( int *intvalue, double *floatvalue, int integer );
+	bool EvaluateTokens(
+		idToken *tokens, int *intvalue, double *floatvalue, bool integer );
+	bool ScanExpression(
+		idToken *tokens, expression_t &expression, bool integer );
+	bool ApplyOperator( expression_t &expression, int op, int index );
+	bool AppendOperand(
+		tokenList_t &expression, idToken &token, bool &defined, bool dollar );
+	int Evaluate( int *intvalue, double *floatvalue, bool integer );
+	int DollarEvaluate( int *intvalue, double *floatvalue, bool integer );
+	void SkipLine();
 	int Directive_define();
 	int Directive_elif();
 	int Directive_if();
@@ -251,6 +280,8 @@ private:
 	int Directive_warning();
 	int Directive_pragma();
 	void UnreadSignToken();
+	void UnreadIntValue( int value );
+	void UnreadFloatValue( double value );
 	int Directive_eval();
 	int Directive_evalfloat();
 	int ReadDirective();

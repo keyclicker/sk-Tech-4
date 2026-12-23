@@ -40,7 +40,7 @@ FloatCRC
 ===============
 */
 ID_INLINE unsigned int FloatCRC( float f ) {
-	return *(unsigned int *)&f;
+	return std::bit_cast<unsigned int>( f );
 }
 
 /*
@@ -49,11 +49,9 @@ StringCRC
 ===============
 */
 ID_INLINE unsigned int StringCRC( const char *str ) {
-	unsigned int         i, crc;
-	const unsigned char *ptr;
+	unsigned int i, crc;
 
 	crc = 0;
-	ptr = reinterpret_cast<const unsigned char *>( str );
 	for ( i = 0; str[i]; i++ ) {
 		crc ^= str[i] << ( i & 3 );
 	}
@@ -143,6 +141,11 @@ idMapPatch *idMapPatch::Parse(
 		}
 	}
 
+	if ( info[0] < 0.0f || info[1] < 0.0f ) {
+		src.Error( "idMapPatch::Parse: bad size" );
+		return nullptr;
+	}
+
 	idMapPatch *patch = new idMapPatch( info[0], info[1] );
 	patch->SetSize( info[0], info[1] );
 	if ( version < 2.0f ) {
@@ -155,12 +158,6 @@ idMapPatch *idMapPatch::Parse(
 		patch->SetHorzSubdivisions( info[2] );
 		patch->SetVertSubdivisions( info[3] );
 		patch->SetExplicitlySubdivided( true );
-	}
-
-	if ( patch->GetWidth() < 0 || patch->GetHeight() < 0 ) {
-		src.Error( "idMapPatch::Parse: bad size" );
-		delete patch;
-		return nullptr;
 	}
 
 	// these were written out in the wrong order, IMHO
@@ -403,11 +400,7 @@ idMapBrush *idMapBrush::Parse(
 
 		// Q2 allowed override of default flags and values, but we don't any
 		// more
-		if ( src.ReadTokenOnLine( &token ) ) {
-			if ( src.ReadTokenOnLine( &token ) ) {
-				if ( src.ReadTokenOnLine( &token ) ) {}
-			}
-		}
+		for ( i = 0; i < 3 && src.ReadTokenOnLine( &token ); i++ ) {}
 	} while ( true );
 
 	if ( !src.ExpectTokenString( "}" ) ) {
@@ -431,8 +424,7 @@ idMapBrush::ParseQ3
 =================
 */
 idMapBrush *idMapBrush::ParseQ3( idLexer &src, const idVec3 &origin ) {
-	int                      i, shift[2], rotate;
-	float                    scale[2];
+	int                      i;
 	idVec3                   planepts[3];
 	idToken                  token;
 	idList<idMapBrushSide *> sides;
@@ -474,23 +466,21 @@ idMapBrush *idMapBrush::ParseQ3( idLexer &src, const idVec3 &origin ) {
 		// we have an implicit 'textures/' in the old format
 		side->material = "textures/" + token;
 
-		// read the texture shift, rotate and scale
-		shift[0] = src.ParseInt();
-		shift[1] = src.ParseInt();
-		rotate = src.ParseInt();
-		scale[0] = src.ParseFloat();
-		scale[1] = src.ParseFloat();
+		// the texture shift, rotation and scale are in texels, the size of the
+		// texture is not known here: textures are 32 units wide
+		for ( i = 0; i < 3; i++ ) {
+			src.ParseInt();
+		}
+		for ( i = 0; i < 2; i++ ) {
+			src.ParseFloat();
+		}
 		side->texMat[0] = idVec3( 0.03125f, 0.0f, 0.0f );
 		side->texMat[1] = idVec3( 0.0f, 0.03125f, 0.0f );
 		side->origin = origin;
 
 		// Q2 allowed override of default flags and values, but we don't any
 		// more
-		if ( src.ReadTokenOnLine( &token ) ) {
-			if ( src.ReadTokenOnLine( &token ) ) {
-				if ( src.ReadTokenOnLine( &token ) ) {}
-			}
-		}
+		for ( i = 0; i < 3 && src.ReadTokenOnLine( &token ); i++ ) {}
 	} while ( true );
 
 	idMapBrush *brush = new idMapBrush();
@@ -596,6 +586,7 @@ idMapEntity *idMapEntity::Parse(
 	do {
 		if ( !src.ReadToken( &token ) ) {
 			src.Error( "idMapEntity::Parse: EOF without closing brace" );
+			delete mapEnt;
 			return nullptr;
 		}
 		if ( token == "}" ) {
@@ -606,6 +597,7 @@ idMapEntity *idMapEntity::Parse(
 			// parse a brush or patch
 			if ( !src.ReadToken( &token ) ) {
 				src.Error( "idMapEntity::Parse: unexpected EOF" );
+				delete mapEnt;
 				return nullptr;
 			}
 
@@ -620,6 +612,7 @@ idMapEntity *idMapEntity::Parse(
 						|| !token.Icmp( "brushDef3" ) ),
 					version );
 				if ( !mapBrush ) {
+					delete mapEnt;
 					return nullptr;
 				}
 				mapEnt->AddPrimitive( mapBrush );
@@ -629,6 +622,7 @@ idMapEntity *idMapEntity::Parse(
 				mapPatch = idMapPatch::Parse(
 					src, origin, !token.Icmp( "patchDef3" ), version );
 				if ( !mapPatch ) {
+					delete mapEnt;
 					return nullptr;
 				}
 				mapEnt->AddPrimitive( mapPatch );
@@ -638,6 +632,7 @@ idMapEntity *idMapEntity::Parse(
 				src.UnreadToken( &token );
 				mapBrush = idMapBrush::ParseQ3( src, origin );
 				if ( !mapBrush ) {
+					delete mapEnt;
 					return nullptr;
 				}
 				mapEnt->AddPrimitive( mapBrush );
@@ -786,6 +781,7 @@ bool idMapFile::Parse( const char *filename, bool ignoreRegion, bool osPath ) {
 		}
 	}
 
+	fileName = fullName;
 	version = OLD_MAP_VERSION;
 	fileTime = src.GetFileTime();
 	entities.DeleteContents( true );
@@ -1012,7 +1008,7 @@ idMapFile::NeedsReload
 bool idMapFile::NeedsReload() {
 	if ( name.Length() ) {
 		ID_TIME_T time = (ID_TIME_T)-1;
-		if ( idLib::fileSystem->ReadFile( name, nullptr, &time ) > 0 ) {
+		if ( idLib::fileSystem->ReadFile( fileName, nullptr, &time ) > 0 ) {
 			return ( time > fileTime );
 		}
 	}

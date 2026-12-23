@@ -125,7 +125,6 @@ public:
 	unsigned int GetGeometryCRC() const;
 
 protected:
-	int                      numSides;
 	idList<idMapBrushSide *> sides;
 };
 
@@ -235,7 +234,8 @@ protected:
 	ID_TIME_T             fileTime;
 	unsigned int          geometryCRC;
 	idList<idMapEntity *> entities;
-	idStr                 name;
+	idStr                 name;     // without the extension
+	idStr                 fileName; // what was read, a .map or a .reg
 	bool                  hasPrimitiveData;
 
 private:
