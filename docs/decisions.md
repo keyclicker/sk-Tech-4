@@ -174,3 +174,18 @@ Its tests bring glibc's rounding and `qsort` order along, as musl's differ.
 Passed over: hashes, which say that something changed but not what; a
 second set of files for the web; tolerances, as a last bit that differs
 moves a box by half a room.
+
+## 25. One game tree, built twice
+
+`d3xp/` is a copy of `game/` with the expansion inside `_D3XP` blocks.
+Leave those out and 1400 lines of 130000 differ. So there is one `game/`,
+compiled into `base` and, with `_D3XP`, into `d3xp`. It comes before the
+modernization, which would otherwise be done twice and drift apart.
+Passed over: dropping `d3xp`, which existing content needs.
+
+## 26. Stage 2 changes the code, not the results
+
+Format first, then what `clang-tidy` can do alone, then by hand. The
+first two are proven by equal object code or golden files, so that nobody
+has to read a diff of the whole tree. A fix that changes results gets its
+own pull request.
