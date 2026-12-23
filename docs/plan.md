@@ -7,8 +7,9 @@ Status: `[ ]` open, `[~]` in progress, `[x]` merged (with the PR).
 
 ## Now
 
-Stage 1: the engine builds and runs headless. Next, a window and a
-picture on Linux.
+Stage 1 is done: Doom 3's demo plays in a browser on WebGPU, and natively
+on OpenGL and WebGPU with the same picture. Next is stage 2, starting
+with one game tree and one formatting pass.
 
 ## Stage 1: engine foundation
 
@@ -54,21 +55,55 @@ WebGPU
 - [x] 1.12 ARB program to WGSL translator, for mods' own shaders (#3)
 - [x] **First milestone:** a Doom 3 map renders in a browser (#26)
 - [x] 1.13 Native WebGPU through wgpu (#21), compared with OpenGL (#24)
-- [ ] Tag `stage-1-foundation`
+- [x] Tag `stage-1-foundation`
+
+Not checked, for lack of data or machines: the retail games, `d3xp`'s own
+maps, a full multiplayer match, Firefox and Safari, GPUs other than the
+Radeon 890M, sound by ear.
 
 ## Stage 2: codebase modernization
 
-Detailed when stage 1 closes. Outline:
+Done when all of these hold:
 
-- [ ] 2.1 `clang-format` over the whole tree, enforced in CI
-- [ ] 2.2 `clang-tidy`, strict warnings, sanitizer builds in CI. Turn on
-      the warnings `cmake/options.cmake` turns off, drop
-      `-fno-strict-aliasing` and the `vptr` and `null` exceptions
-- [x] 2.3 Unit tests for `idlib` (#19), golden tests for the compilers,
-      scripts and the simulation (#20). What they found is in
-      [known-bugs.md](known-bugs.md)
-- [ ] 2.4 Module by module to C++23: `idlib`, `framework`, `cm`,
-      `renderer`, `sound`, `ui`, `game`, `d3xp`, `tools`
+- One style in the whole tree, checked in CI by `clang-format`.
+- CI fails on any warning of GCC or clang, on the enabled `clang-tidy`
+  checks and on any sanitizer report. No blanket exceptions are left in
+  `cmake/options.cmake`.
+- Every entry of [known-bugs.md](known-bugs.md) is fixed, or says why it
+  must stay.
+- Every module had its pass by hand, and its public headers say what each
+  class is for.
+- Pictures, golden files and `game_state.py` are the same as at
+  `stage-1-foundation`, except for fixes that were meant.
+
+Whole tree, one at a time, nothing else open meanwhile
+
+- [ ] 2.1 One game tree: merge `d3xp/` into `game/`
+- [ ] 2.2 `clang-format` over the whole tree, enforced in CI
+- [ ] 2.3 Mechanical `clang-tidy` pass (`nullptr`, `override`, `using`,
+      ...), the check enforced in CI
+
+Safety net
+
+- [x] 2.4 Unit tests for `idlib` (#19), golden tests for the compilers,
+      scripts and the simulation (#20)
+
+By hand, module by module: warnings on, C++23, bugs, dead code, names,
+comments. `idlib` goes first, the rest in parallel
+
+- [ ] 2.5 `idlib`
+- [ ] 2.6 `framework`, `sys`
+- [ ] 2.7 `cm`, `tools`
+- [ ] 2.8 `renderer`
+- [ ] 2.9 `sound`, `ui`
+- [ ] 2.10 `game`: entities, player, weapons, multiplayer
+- [ ] 2.11 `game`: `ai`, `anim`, `script`, `physics`, `gamesys`
+
+Closing
+
+- [ ] 2.12 The same simulation in the browser and natively: `idMath` must
+      not depend on the C library's rounding
+- [ ] 2.13 Strict aliasing on, no sanitizer exceptions
 - [ ] Tag `stage-2-modernized-idtech4`
 
 ## Stage 3: developer tooling and editor
