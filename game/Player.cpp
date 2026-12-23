@@ -1763,6 +1763,111 @@ void idPlayer::Init() {
 }
 
 /*
+===============
+idPlayer::LoadGuis
+
+Loads the HUD, the cursor and the PDA.
+===============
+*/
+void idPlayer::LoadGuis() {
+	idStr temp;
+
+	// load HUD
+	if ( gameLocal.isMultiplayer ) {
+		hud = uiManager->FindGui( "guis/mphud.gui", true, false, true );
+	} else if ( spawnArgs.GetString( "hud", "", temp ) ) {
+		hud = uiManager->FindGui( temp, true, false, true );
+	}
+	if ( hud ) {
+		hud->Activate( true, gameLocal.time );
+#ifdef _D3XP
+		if ( gameLocal.mpGame.IsGametypeFlagBased() ) {
+			hud->SetStateInt(
+				"red_team_score", gameLocal.mpGame.GetFlagPoints( 0 ) );
+			hud->SetStateInt(
+				"blue_team_score", gameLocal.mpGame.GetFlagPoints( 1 ) );
+		}
+#endif
+	}
+
+	// load cursor
+	if ( spawnArgs.GetString( "cursor", "", temp ) ) {
+		cursor = uiManager->FindGui(
+			temp, true, gameLocal.isMultiplayer, gameLocal.isMultiplayer );
+	}
+	if ( cursor ) {
+		cursor->Activate( true, gameLocal.time );
+	}
+
+	objectiveSystem = uiManager->FindGui( "guis/pda.gui", true, false, true );
+	objectiveSystemOpen = false;
+}
+
+/*
+===============
+idPlayer::SetupSkill
+
+Sets what the skill level gives and takes in single player.
+===============
+*/
+void idPlayer::SetupSkill() {
+	if ( g_skill.GetInteger() < 2 ) {
+		if ( health < 25 ) {
+			health = 25;
+		}
+		if ( g_useDynamicProtection.GetBool() ) {
+			SetDamageScale( 1.0f );
+		}
+	} else {
+		SetDamageScale( 1.0f );
+		g_armorProtection.SetFloat(
+			( g_skill.GetInteger() < 2 ) ? 0.4f : 0.2f );
+		if ( g_skill.GetInteger() == 3 ) {
+			healthTake = true;
+			nextHealthTake =
+				gameLocal.time + g_healthTakeTime.GetInteger() * 1000;
+		}
+	}
+}
+
+#ifdef _D3XP
+/*
+===============
+idPlayer::SetupWeaponToggles
+
+Reads the lists of weapons that share a key, "weapontoggle1" "1,2".
+===============
+*/
+void idPlayer::SetupWeaponToggles() {
+	const idKeyValue *kv;
+	kv = spawnArgs.MatchPrefix( "weapontoggle", nullptr );
+	while ( kv ) {
+		WeaponToggle_t newToggle;
+		newToggle.name = kv->GetKey();
+
+		const idStr &toggleData = kv->GetValue();
+
+		idLexer src;
+		idToken token;
+		src.LoadMemory( toggleData, toggleData.Length(), "toggleData" );
+		while ( true ) {
+			if ( !src.ReadToken( &token ) ) {
+				break;
+			}
+			int index = atoi( token.c_str() );
+			newToggle.toggleList.Append( index );
+
+			// Skip the ,
+			src.ReadToken( &token );
+		}
+		weaponToggles.Set( newToggle.name, newToggle );
+
+		kv = spawnArgs.MatchPrefix( "weapontoggle", kv );
+	}
+}
+#endif
+
+/*
 ==============
 idPlayer::Spawn
 
@@ -1770,8 +1875,6 @@ Prepare any resources used by the player.
 ==============
 */
 void idPlayer::Spawn() {
-	idStr temp;
-
 	if ( entityNumber >= MAX_CLIENTS ) {
 		gameLocal.Error( "entityNum > MAX_CLIENTS for player.  Player may only "
 						 "be spawned with a client." );
@@ -1800,36 +1903,7 @@ void idPlayer::Spawn() {
 	// only the local player needs guis
 	if ( !gameLocal.isMultiplayer
 		|| entityNumber == gameLocal.localClientNum ) {
-		// load HUD
-		if ( gameLocal.isMultiplayer ) {
-			hud = uiManager->FindGui( "guis/mphud.gui", true, false, true );
-		} else if ( spawnArgs.GetString( "hud", "", temp ) ) {
-			hud = uiManager->FindGui( temp, true, false, true );
-		}
-		if ( hud ) {
-			hud->Activate( true, gameLocal.time );
-#ifdef _D3XP
-			if ( gameLocal.mpGame.IsGametypeFlagBased() ) {
-				hud->SetStateInt(
-					"red_team_score", gameLocal.mpGame.GetFlagPoints( 0 ) );
-				hud->SetStateInt(
-					"blue_team_score", gameLocal.mpGame.GetFlagPoints( 1 ) );
-			}
-#endif
-		}
-
-		// load cursor
-		if ( spawnArgs.GetString( "cursor", "", temp ) ) {
-			cursor = uiManager->FindGui(
-				temp, true, gameLocal.isMultiplayer, gameLocal.isMultiplayer );
-		}
-		if ( cursor ) {
-			cursor->Activate( true, gameLocal.time );
-		}
-
-		objectiveSystem =
-			uiManager->FindGui( "guis/pda.gui", true, false, true );
-		objectiveSystemOpen = false;
+		LoadGuis();
 	}
 
 	SetLastHitTime( 0 );
@@ -1953,52 +2027,11 @@ void idPlayer::Spawn() {
 	inventory.selPDA = 0;
 
 	if ( !gameLocal.isMultiplayer ) {
-		if ( g_skill.GetInteger() < 2 ) {
-			if ( health < 25 ) {
-				health = 25;
-			}
-			if ( g_useDynamicProtection.GetBool() ) {
-				SetDamageScale( 1.0f );
-			}
-		} else {
-			SetDamageScale( 1.0f );
-			g_armorProtection.SetFloat(
-				( g_skill.GetInteger() < 2 ) ? 0.4f : 0.2f );
-			if ( g_skill.GetInteger() == 3 ) {
-				healthTake = true;
-				nextHealthTake =
-					gameLocal.time + g_healthTakeTime.GetInteger() * 1000;
-			}
-		}
+		SetupSkill();
 	}
 
 #ifdef _D3XP
-	// Setup the weapon toggle lists
-	const idKeyValue *kv;
-	kv = spawnArgs.MatchPrefix( "weapontoggle", nullptr );
-	while ( kv ) {
-		WeaponToggle_t newToggle;
-		newToggle.name = kv->GetKey();
-
-		const idStr &toggleData = kv->GetValue();
-
-		idLexer src;
-		idToken token;
-		src.LoadMemory( toggleData, toggleData.Length(), "toggleData" );
-		while ( true ) {
-			if ( !src.ReadToken( &token ) ) {
-				break;
-			}
-			int index = atoi( token.c_str() );
-			newToggle.toggleList.Append( index );
-
-			// Skip the ,
-			src.ReadToken( &token );
-		}
-		weaponToggles.Set( newToggle.name, newToggle );
-
-		kv = spawnArgs.MatchPrefix( "weapontoggle", kv );
-	}
+	SetupWeaponToggles();
 
 	if ( g_skill.GetInteger() >= 3 ) {
 		if ( !WeaponAvailable( "weapon_bloodstone_passive" ) ) {
@@ -5424,6 +5457,188 @@ void idPlayer::ClearFocus() {
 }
 
 /*
+===============
+idPlayer::UpdateAimedPlayer
+
+Player identification, names to the hud.
+===============
+*/
+void idPlayer::UpdateAimedPlayer( const idVec3 &start ) {
+	trace_t trace;
+	idVec3  end = start + viewAngles.ToForward() * 768.0f;
+	gameLocal.clip.TracePoint( trace, start, end, MASK_SHOT_BOUNDINGBOX, this );
+	int iclient = -1;
+	if ( ( trace.fraction < 1.0f ) && ( trace.c.entityNum < MAX_CLIENTS ) ) {
+		iclient = trace.c.entityNum;
+	}
+	if ( MPAim != iclient ) {
+		lastMPAim = MPAim;
+		MPAim = iclient;
+		lastMPAimTime = gameLocal.realClientTime;
+	}
+}
+
+/*
+===============
+idPlayer::TraceHits
+===============
+*/
+bool idPlayer::TraceHits(
+	const idEntity *ent, const idVec3 &start, const idVec3 &end ) const {
+	trace_t trace;
+	gameLocal.clip.TracePoint( trace, start, end, MASK_SHOT_RENDERMODEL, this );
+
+	return trace.fraction < 1.0f && trace.c.entityNum == ent->entityNumber;
+}
+
+/*
+===============
+idPlayer::FocusOn
+
+Tries to talk to a character, which may be hit at its head, or to get into a
+vehicle.
+===============
+*/
+bool idPlayer::FocusOn(
+	idEntity *ent, const idVec3 &start, const idVec3 &end ) {
+	if ( ent->IsType( idAFEntity_Vehicle::Type ) ) {
+		if ( !TraceHits( ent, start, end ) ) {
+			return false;
+		}
+
+		ClearFocus();
+		focusVehicle = static_cast<idAFEntity_Vehicle *>( ent );
+		focusTime = gameLocal.time + FOCUS_TIME;
+		return true;
+	}
+
+	idEntity *body = ent;
+	if ( ent->IsType( idAFAttachment::Type ) ) {
+		body = static_cast<idAFAttachment *>( ent )->GetBody();
+	}
+	if ( !body || !body->IsType( idAI::Type )
+		|| static_cast<idAI *>( body )->GetTalkState() < TALK_OK
+		|| !TraceHits( ent, start, end ) ) {
+		return false;
+	}
+
+	ClearFocus();
+	focusCharacter = static_cast<idAI *>( body );
+	talkCursor = 1;
+	focusTime = gameLocal.time + FOCUS_TIME;
+	return true;
+}
+
+/*
+===============
+idPlayer::SetGuiInventory
+
+Tells a gui what it may be interested in: items, security, the state of the
+player and the keys of its own entity.
+===============
+*/
+void idPlayer::SetGuiInventory( idUserInterface *gui, const idEntity *guiEnt ) {
+	const idKeyValue *kv;
+	int               j;
+
+	gui->SetStateInt( "inv_count", inventory.items.Num() );
+	for ( j = 0; j < inventory.items.Num(); j++ ) {
+		idDict     *item = inventory.items[j];
+		const char *iname = item->GetString( "inv_name" );
+		const char *iicon = item->GetString( "inv_icon" );
+		const char *itext = item->GetString( "inv_text" );
+
+		gui->SetStateString( va( "inv_name_%i", j ), iname );
+		gui->SetStateString( va( "inv_icon_%i", j ), iicon );
+		gui->SetStateString( va( "inv_text_%i", j ), itext );
+		kv = item->MatchPrefix( "inv_id", nullptr );
+		if ( kv ) {
+			gui->SetStateString( va( "inv_id_%i", j ), kv->GetValue() );
+		}
+		gui->SetStateInt( iname, 1 );
+	}
+
+	for ( j = 0; j < inventory.pdaSecurity.Num(); j++ ) {
+		const char *p = inventory.pdaSecurity[j];
+		if ( p && *p ) {
+			gui->SetStateInt( p, 1 );
+		}
+	}
+
+#ifdef _D3XP // BSM: Added for powercells
+	int powerCellCount = 0;
+	for ( j = 0; j < inventory.items.Num(); j++ ) {
+		idDict *item = inventory.items[j];
+		if ( item->GetInt( "inv_powercell" ) ) {
+			powerCellCount++;
+		}
+	}
+	gui->SetStateInt( "powercell_count", powerCellCount );
+#endif
+
+	gui->SetStateString( "player_health", va( "%i", health ) );
+	gui->SetStateString( "player_stamina", va( "%i%%", StaminaPercentage() ) );
+	gui->SetStateString( "player_armor", va( "%i%%", inventory.armor ) );
+
+	kv = guiEnt->spawnArgs.MatchPrefix( "gui_parm", nullptr );
+	while ( kv ) {
+		gui->SetStateString( kv->GetKey(), kv->GetValue() );
+		kv = guiEnt->spawnArgs.MatchPrefix( "gui_parm", kv );
+	}
+}
+
+/*
+===============
+idPlayer::MoveGuiCursor
+===============
+*/
+void idPlayer::MoveGuiCursor( const guiPoint_t &pt ) {
+	sysEvent_t  ev;
+	const char *command;
+
+	// clamp the mouse to the corner
+	ev = sys->GenerateMouseMoveEvent( -2000, -2000 );
+	command = focusUI->HandleEvent( &ev, gameLocal.time );
+	HandleGuiCommands( focusGUIent, command );
+
+	// move to an absolute position
+	ev = sys->GenerateMouseMoveEvent(
+		pt.x * SCREEN_WIDTH, pt.y * SCREEN_HEIGHT );
+	command = focusUI->HandleEvent( &ev, gameLocal.time );
+	HandleGuiCommands( focusGUIent, command );
+}
+
+/*
+===============
+idPlayer::UpdateFocusHud
+===============
+*/
+void idPlayer::UpdateFocusHud( const idAI *oldChar, int oldTalkCursor ) {
+	if ( cursor && ( oldTalkCursor != talkCursor ) ) {
+		cursor->SetStateInt( "talkcursor", talkCursor );
+	}
+
+	if ( oldChar != focusCharacter && hud ) {
+		if ( focusCharacter ) {
+			hud->SetStateString( "npc",
+				focusCharacter->spawnArgs.GetString( "npc_name", "Joe" ) );
+#ifdef _D3XP
+			// Use to code to update the npc action string to fix bug 1159
+			hud->SetStateString( "npc_action",
+				common->GetLanguageDict()->GetString( "#str_02036" ) );
+#endif
+			hud->HandleNamedEvent( "showNPC" );
+		} else {
+			hud->SetStateString( "npc", "" );
+#ifdef _D3XP
+			hud->SetStateString( "npc_action", "" );
+#endif
+			hud->HandleNamedEvent( "hideNPC" );
+		}
+	}
+}
+
+/*
 ================
 idPlayer::UpdateFocus
 
@@ -5432,23 +5647,20 @@ the focus and sending it a mouse move event
 ================
 */
 void idPlayer::UpdateFocus() {
-	idClipModel      *clipModelList[MAX_GENTITIES];
-	idClipModel      *clip;
-	int               listedClipModels;
-	idEntity         *oldFocus;
-	idEntity         *ent;
-	idUserInterface  *oldUI;
-	idAI             *oldChar;
-	int               oldTalkCursor;
-	int               i, j;
-	idVec3            start, end;
-	bool              allowFocus;
-	const char       *command;
-	trace_t           trace;
-	guiPoint_t        pt;
-	const idKeyValue *kv;
-	sysEvent_t        ev;
-	idUserInterface  *ui;
+	idClipModel     *clipModelList[MAX_GENTITIES];
+	idClipModel     *clip;
+	int              listedClipModels;
+	idEntity        *oldFocus;
+	idEntity        *ent;
+	idUserInterface *oldUI;
+	idAI            *oldChar;
+	int              oldTalkCursor;
+	int              i;
+	idVec3           start, end;
+	bool             allowFocus;
+	const char      *command;
+	guiPoint_t       pt;
+	idUserInterface *ui;
 
 	if ( gameLocal.inCinematic ) {
 		return;
@@ -5480,21 +5692,8 @@ void idPlayer::UpdateFocus() {
 	start = GetEyePosition();
 	end = start + viewAngles.ToForward() * 80.0f;
 
-	// player identification -> names to the hud
 	if ( gameLocal.isMultiplayer && entityNumber == gameLocal.localClientNum ) {
-		idVec3 end = start + viewAngles.ToForward() * 768.0f;
-		gameLocal.clip.TracePoint(
-			trace, start, end, MASK_SHOT_BOUNDINGBOX, this );
-		int iclient = -1;
-		if ( ( trace.fraction < 1.0f )
-			&& ( trace.c.entityNum < MAX_CLIENTS ) ) {
-			iclient = trace.c.entityNum;
-		}
-		if ( MPAim != iclient ) {
-			lastMPAim = MPAim;
-			MPAim = iclient;
-			lastMPAimTime = gameLocal.realClientTime;
-		}
+		UpdateAimedPlayer( start );
 	}
 
 	idBounds bounds( start );
@@ -5513,55 +5712,14 @@ void idPlayer::UpdateFocus() {
 			continue;
 		}
 
-		if ( allowFocus ) {
-			if ( ent->IsType( idAFAttachment::Type ) ) {
-				idEntity *body =
-					static_cast<idAFAttachment *>( ent )->GetBody();
-				if ( body && body->IsType( idAI::Type )
-					&& ( static_cast<idAI *>( body )->GetTalkState()
-						>= TALK_OK ) ) {
-					gameLocal.clip.TracePoint(
-						trace, start, end, MASK_SHOT_RENDERMODEL, this );
-					if ( ( trace.fraction < 1.0f )
-						&& ( trace.c.entityNum == ent->entityNumber ) ) {
-						ClearFocus();
-						focusCharacter = static_cast<idAI *>( body );
-						talkCursor = 1;
-						focusTime = gameLocal.time + FOCUS_TIME;
-						break;
-					}
-				}
-				continue;
+		if ( allowFocus
+			&& ( ent->IsType( idAFAttachment::Type )
+				|| ent->IsType( idAI::Type )
+				|| ent->IsType( idAFEntity_Vehicle::Type ) ) ) {
+			if ( FocusOn( ent, start, end ) ) {
+				break;
 			}
-
-			if ( ent->IsType( idAI::Type ) ) {
-				if ( static_cast<idAI *>( ent )->GetTalkState() >= TALK_OK ) {
-					gameLocal.clip.TracePoint(
-						trace, start, end, MASK_SHOT_RENDERMODEL, this );
-					if ( ( trace.fraction < 1.0f )
-						&& ( trace.c.entityNum == ent->entityNumber ) ) {
-						ClearFocus();
-						focusCharacter = static_cast<idAI *>( ent );
-						talkCursor = 1;
-						focusTime = gameLocal.time + FOCUS_TIME;
-						break;
-					}
-				}
-				continue;
-			}
-
-			if ( ent->IsType( idAFEntity_Vehicle::Type ) ) {
-				gameLocal.clip.TracePoint(
-					trace, start, end, MASK_SHOT_RENDERMODEL, this );
-				if ( ( trace.fraction < 1.0f )
-					&& ( trace.c.entityNum == ent->entityNumber ) ) {
-					ClearFocus();
-					focusVehicle = static_cast<idAFEntity_Vehicle *>( ent );
-					focusTime = gameLocal.time + FOCUS_TIME;
-					break;
-				}
-				continue;
-			}
+			continue;
 		}
 
 		if ( !ent->GetRenderEntity() || !ent->GetRenderEntity()->gui[0]
@@ -5600,67 +5758,10 @@ void idPlayer::UpdateFocus() {
 
 			if ( oldFocus != ent ) {
 				// new activation
-				// going to see if we have anything in inventory a gui might be
-				// interested in need to enumerate inventory items
-				focusUI->SetStateInt( "inv_count", inventory.items.Num() );
-				for ( j = 0; j < inventory.items.Num(); j++ ) {
-					idDict     *item = inventory.items[j];
-					const char *iname = item->GetString( "inv_name" );
-					const char *iicon = item->GetString( "inv_icon" );
-					const char *itext = item->GetString( "inv_text" );
-
-					focusUI->SetStateString( va( "inv_name_%i", j ), iname );
-					focusUI->SetStateString( va( "inv_icon_%i", j ), iicon );
-					focusUI->SetStateString( va( "inv_text_%i", j ), itext );
-					kv = item->MatchPrefix( "inv_id", nullptr );
-					if ( kv ) {
-						focusUI->SetStateString(
-							va( "inv_id_%i", j ), kv->GetValue() );
-					}
-					focusUI->SetStateInt( iname, 1 );
-				}
-
-				for ( j = 0; j < inventory.pdaSecurity.Num(); j++ ) {
-					const char *p = inventory.pdaSecurity[j];
-					if ( p && *p ) {
-						focusUI->SetStateInt( p, 1 );
-					}
-				}
-
-#ifdef _D3XP // BSM: Added for powercells
-				int powerCellCount = 0;
-				for ( j = 0; j < inventory.items.Num(); j++ ) {
-					idDict *item = inventory.items[j];
-					if ( item->GetInt( "inv_powercell" ) ) {
-						powerCellCount++;
-					}
-				}
-				focusUI->SetStateInt( "powercell_count", powerCellCount );
-#endif
-
-				focusUI->SetStateString( "player_health", va( "%i", health ) );
-				focusUI->SetStateString(
-					"player_stamina", va( "%i%%", StaminaPercentage() ) );
-				focusUI->SetStateString(
-					"player_armor", va( "%i%%", inventory.armor ) );
-
-				kv = focusGUIent->spawnArgs.MatchPrefix( "gui_parm", nullptr );
-				while ( kv ) {
-					focusUI->SetStateString( kv->GetKey(), kv->GetValue() );
-					kv = focusGUIent->spawnArgs.MatchPrefix( "gui_parm", kv );
-				}
+				SetGuiInventory( focusUI, focusGUIent );
 			}
 
-			// clamp the mouse to the corner
-			ev = sys->GenerateMouseMoveEvent( -2000, -2000 );
-			command = focusUI->HandleEvent( &ev, gameLocal.time );
-			HandleGuiCommands( focusGUIent, command );
-
-			// move to an absolute position
-			ev = sys->GenerateMouseMoveEvent(
-				pt.x * SCREEN_WIDTH, pt.y * SCREEN_HEIGHT );
-			command = focusUI->HandleEvent( &ev, gameLocal.time );
-			HandleGuiCommands( focusGUIent, command );
+			MoveGuiCursor( pt );
 			focusTime = gameLocal.time + FOCUS_GUI_TIME;
 			break;
 		}
@@ -5678,28 +5779,7 @@ void idPlayer::UpdateFocus() {
 		StartSound( "snd_guiexit", SND_CHANNEL_ANY, 0, false, nullptr );
 	}
 
-	if ( cursor && ( oldTalkCursor != talkCursor ) ) {
-		cursor->SetStateInt( "talkcursor", talkCursor );
-	}
-
-	if ( oldChar != focusCharacter && hud ) {
-		if ( focusCharacter ) {
-			hud->SetStateString( "npc",
-				focusCharacter->spawnArgs.GetString( "npc_name", "Joe" ) );
-#ifdef _D3XP
-			// Use to code to update the npc action string to fix bug 1159
-			hud->SetStateString( "npc_action",
-				common->GetLanguageDict()->GetString( "#str_02036" ) );
-#endif
-			hud->HandleNamedEvent( "showNPC" );
-		} else {
-			hud->SetStateString( "npc", "" );
-#ifdef _D3XP
-			hud->SetStateString( "npc_action", "" );
-#endif
-			hud->HandleNamedEvent( "hideNPC" );
-		}
-	}
+	UpdateFocusHud( oldChar, oldTalkCursor );
 }
 
 /*
@@ -7583,6 +7663,199 @@ void idPlayer::StartFxOnBone( const char *fx, const char *bone ) {
 }
 
 /*
+===============
+StopMove
+===============
+*/
+static void StopMove( usercmd_t &cmd ) {
+	cmd.forwardmove = 0;
+	cmd.rightmove = 0;
+	cmd.upmove = 0;
+}
+
+/*
+===============
+idPlayer::LogMoveChange
+
+Logs movement changes for the bobbing of the weapon.
+===============
+*/
+void idPlayer::LogMoveChange( const usercmd_t &oldCmd ) {
+	if ( usercmd.forwardmove != oldCmd.forwardmove ) {
+		loggedAccel_t *acc =
+			&loggedAccel[currentLoggedAccel & ( NUM_LOGGED_ACCELS - 1 )];
+		currentLoggedAccel++;
+		acc->time = gameLocal.time;
+		acc->dir[0] = usercmd.forwardmove - oldCmd.forwardmove;
+		acc->dir[1] = acc->dir[2] = 0;
+	}
+
+	if ( usercmd.rightmove != oldCmd.rightmove ) {
+		loggedAccel_t *acc =
+			&loggedAccel[currentLoggedAccel & ( NUM_LOGGED_ACCELS - 1 )];
+		currentLoggedAccel++;
+		acc->time = gameLocal.time;
+		acc->dir[1] = usercmd.rightmove - oldCmd.rightmove;
+		acc->dir[0] = acc->dir[2] = 0;
+	}
+}
+
+/*
+===============
+idPlayer::ToggleZoom
+===============
+*/
+void idPlayer::ToggleZoom() {
+	if ( ( usercmd.buttons & BUTTON_ZOOM ) && weapon.GetEntity() ) {
+		zoomFov.Init( gameLocal.time, 200.0f, CalcFov( false ),
+			weapon.GetEntity()->GetZoomFov() );
+	} else {
+		zoomFov.Init( gameLocal.time, 200.0f,
+			zoomFov.GetCurrentValue( gameLocal.time ), DefaultFov() );
+	}
+}
+
+/*
+===============
+idPlayer::RecoverDamageScale
+
+Dynamic protection wears off when nothing hits the player.
+===============
+*/
+void idPlayer::RecoverDamageScale() {
+	float scale = DamageScale();
+
+	if ( g_useDynamicProtection.GetBool() && scale < 1.0f
+		&& gameLocal.time - lastDmgTime > 500 ) {
+		if ( scale < 1.0f ) {
+			scale += 0.05f;
+		}
+		if ( scale > 1.0f ) {
+			scale = 1.0f;
+		}
+		SetDamageScale( scale );
+	}
+}
+
+/*
+===============
+idPlayer::UpdateViewSuppression
+
+Hides from the own view what only others and mirrors should see.
+===============
+*/
+void idPlayer::UpdateViewSuppression() {
+	renderEntity_t *headRenderEnt;
+
+	if ( head.GetEntity() ) {
+		headRenderEnt = head.GetEntity()->GetRenderEntity();
+	} else {
+		headRenderEnt = nullptr;
+	}
+
+	if ( headRenderEnt ) {
+		if ( influenceSkin ) {
+			headRenderEnt->customSkin = influenceSkin;
+		} else {
+			headRenderEnt->customSkin = nullptr;
+		}
+	}
+
+	if ( gameLocal.isMultiplayer || g_showPlayerShadow.GetBool() ) {
+		renderEntity.suppressShadowInViewID = 0;
+		if ( headRenderEnt ) {
+			headRenderEnt->suppressShadowInViewID = 0;
+		}
+	} else {
+		renderEntity.suppressShadowInViewID = entityNumber + 1;
+		if ( headRenderEnt ) {
+			headRenderEnt->suppressShadowInViewID = entityNumber + 1;
+		}
+	}
+	// never cast shadows from our first-person muzzle flashes
+	renderEntity.suppressShadowInLightID =
+		LIGHTID_VIEW_MUZZLE_FLASH + entityNumber;
+	if ( headRenderEnt ) {
+		headRenderEnt->suppressShadowInLightID =
+			LIGHTID_VIEW_MUZZLE_FLASH + entityNumber;
+	}
+}
+
+/*
+===============
+idPlayer::ShowEnemies
+===============
+*/
+void idPlayer::ShowEnemies() const {
+	idActor *ent;
+	int      num = 0;
+	for ( ent = enemyList.Next(); ent != nullptr;
+		ent = ent->enemyNode.Next() ) {
+		gameLocal.Printf(
+			"enemy (%d)'%s'\n", ent->entityNumber, ent->name.c_str() );
+		gameRenderWorld->DebugBounds( colorRed,
+			ent->GetPhysics()->GetBounds().Expand( 2 ),
+			ent->GetPhysics()->GetOrigin() );
+		num++;
+	}
+	gameLocal.Printf( "%d: enemies\n", num );
+}
+
+#ifdef _D3XP
+/*
+===============
+idPlayer::UpdateEnviroSuitLight
+
+Keeps the light of the suit in front of the eyes.
+===============
+*/
+void idPlayer::UpdateEnviroSuitLight() {
+	if ( !enviroSuitLight.IsValid() ) {
+		return;
+	}
+
+	idAngles      lightAng = firstPersonViewAxis.ToAngles();
+	idVec3        lightOrg = firstPersonViewOrigin;
+	const idDict *lightDef =
+		gameLocal.FindEntityDefDict( "envirosuit_light", false );
+
+	idVec3 enviroOffset = lightDef->GetVector( "enviro_offset" );
+	idVec3 enviroAngleOffset = lightDef->GetVector( "enviro_angle_offset" );
+
+	lightOrg += ( enviroOffset.x * firstPersonViewAxis[0] );
+	lightOrg += ( enviroOffset.y * firstPersonViewAxis[1] );
+	lightOrg += ( enviroOffset.z * firstPersonViewAxis[2] );
+	lightAng.pitch += enviroAngleOffset.x;
+	lightAng.yaw += enviroAngleOffset.y;
+	lightAng.roll += enviroAngleOffset.z;
+
+	enviroSuitLight.GetEntity()->GetPhysics()->SetOrigin( lightOrg );
+	enviroSuitLight.GetEntity()->GetPhysics()->SetAxis( lightAng.ToMat3() );
+	enviroSuitLight.GetEntity()->UpdateVisuals();
+	enviroSuitLight.GetEntity()->Present();
+}
+
+/*
+===============
+idPlayer::RechargeHealth
+===============
+*/
+void idPlayer::RechargeHealth() {
+	if ( !healthRecharge ) {
+		return;
+	}
+
+	int elapsed = gameLocal.time - lastHealthRechargeTime;
+	if ( elapsed >= rechargeSpeed ) {
+		int intervals =
+			( gameLocal.time - lastHealthRechargeTime ) / rechargeSpeed;
+		Give( "health", va( "%d", intervals ) );
+		lastHealthRechargeTime += intervals * rechargeSpeed;
+	}
+}
+#endif
+
+/*
 ==============
 idPlayer::Think
 
@@ -7590,8 +7863,6 @@ Called every tic for each player
 ==============
 */
 void idPlayer::Think() {
-	renderEntity_t *headRenderEnt;
-
 	UpdatePlayerIcons();
 
 	// latch button actions
@@ -7621,9 +7892,7 @@ void idPlayer::Think() {
 
 #ifdef _D3XP
 	if ( mountedObject ) {
-		usercmd.forwardmove = 0;
-		usercmd.rightmove = 0;
-		usercmd.upmove = 0;
+		StopMove( usercmd );
 	}
 #endif
 
@@ -7631,29 +7900,10 @@ void idPlayer::Think() {
 		if ( objectiveSystemOpen && AI_PAIN ) {
 			TogglePDA();
 		}
-		usercmd.forwardmove = 0;
-		usercmd.rightmove = 0;
-		usercmd.upmove = 0;
+		StopMove( usercmd );
 	}
 
-	// log movement changes for weapon bobbing effects
-	if ( usercmd.forwardmove != oldCmd.forwardmove ) {
-		loggedAccel_t *acc =
-			&loggedAccel[currentLoggedAccel & ( NUM_LOGGED_ACCELS - 1 )];
-		currentLoggedAccel++;
-		acc->time = gameLocal.time;
-		acc->dir[0] = usercmd.forwardmove - oldCmd.forwardmove;
-		acc->dir[1] = acc->dir[2] = 0;
-	}
-
-	if ( usercmd.rightmove != oldCmd.rightmove ) {
-		loggedAccel_t *acc =
-			&loggedAccel[currentLoggedAccel & ( NUM_LOGGED_ACCELS - 1 )];
-		currentLoggedAccel++;
-		acc->time = gameLocal.time;
-		acc->dir[1] = usercmd.rightmove - oldCmd.rightmove;
-		acc->dir[0] = acc->dir[2] = 0;
-	}
+	LogMoveChange( oldCmd );
 
 	// freelook centering
 	if ( ( usercmd.buttons ^ oldCmd.buttons ) & BUTTON_MLOOK ) {
@@ -7662,13 +7912,7 @@ void idPlayer::Think() {
 
 	// zooming
 	if ( ( usercmd.buttons ^ oldCmd.buttons ) & BUTTON_ZOOM ) {
-		if ( ( usercmd.buttons & BUTTON_ZOOM ) && weapon.GetEntity() ) {
-			zoomFov.Init( gameLocal.time, 200.0f, CalcFov( false ),
-				weapon.GetEntity()->GetZoomFov() );
-		} else {
-			zoomFov.Init( gameLocal.time, 200.0f,
-				zoomFov.GetCurrentValue( gameLocal.time ), DefaultFov() );
-		}
+		ToggleZoom();
 	}
 
 	// if we have an active gui, we will unrotate the view angles as
@@ -7702,17 +7946,7 @@ void idPlayer::Think() {
 		// save the sound channel for other things
 		if ( !gameLocal.isMultiplayer ) {
 			SetCurrentHeartRate();
-			float scale = DamageScale();
-			if ( g_useDynamicProtection.GetBool() && scale < 1.0f
-				&& gameLocal.time - lastDmgTime > 500 ) {
-				if ( scale < 1.0f ) {
-					scale += 0.05f;
-				}
-				if ( scale > 1.0f ) {
-					scale = 1.0f;
-				}
-				SetDamageScale( scale );
-			}
+			RecoverDamageScale();
 		}
 
 		// update GUIs, Items, and character interactions
@@ -7766,64 +8000,11 @@ void idPlayer::Think() {
 		DrawPlayerIcons();
 
 #ifdef _D3XP
-		if ( enviroSuitLight.IsValid() ) {
-			idAngles      lightAng = firstPersonViewAxis.ToAngles();
-			idVec3        lightOrg = firstPersonViewOrigin;
-			const idDict *lightDef =
-				gameLocal.FindEntityDefDict( "envirosuit_light", false );
-
-			idVec3 enviroOffset = lightDef->GetVector( "enviro_offset" );
-			idVec3 enviroAngleOffset =
-				lightDef->GetVector( "enviro_angle_offset" );
-
-			lightOrg += ( enviroOffset.x * firstPersonViewAxis[0] );
-			lightOrg += ( enviroOffset.y * firstPersonViewAxis[1] );
-			lightOrg += ( enviroOffset.z * firstPersonViewAxis[2] );
-			lightAng.pitch += enviroAngleOffset.x;
-			lightAng.yaw += enviroAngleOffset.y;
-			lightAng.roll += enviroAngleOffset.z;
-
-			enviroSuitLight.GetEntity()->GetPhysics()->SetOrigin( lightOrg );
-			enviroSuitLight.GetEntity()->GetPhysics()->SetAxis(
-				lightAng.ToMat3() );
-			enviroSuitLight.GetEntity()->UpdateVisuals();
-			enviroSuitLight.GetEntity()->Present();
-		}
+		UpdateEnviroSuitLight();
 #endif
 	}
 
-	if ( head.GetEntity() ) {
-		headRenderEnt = head.GetEntity()->GetRenderEntity();
-	} else {
-		headRenderEnt = nullptr;
-	}
-
-	if ( headRenderEnt ) {
-		if ( influenceSkin ) {
-			headRenderEnt->customSkin = influenceSkin;
-		} else {
-			headRenderEnt->customSkin = nullptr;
-		}
-	}
-
-	if ( gameLocal.isMultiplayer || g_showPlayerShadow.GetBool() ) {
-		renderEntity.suppressShadowInViewID = 0;
-		if ( headRenderEnt ) {
-			headRenderEnt->suppressShadowInViewID = 0;
-		}
-	} else {
-		renderEntity.suppressShadowInViewID = entityNumber + 1;
-		if ( headRenderEnt ) {
-			headRenderEnt->suppressShadowInViewID = entityNumber + 1;
-		}
-	}
-	// never cast shadows from our first-person muzzle flashes
-	renderEntity.suppressShadowInLightID =
-		LIGHTID_VIEW_MUZZLE_FLASH + entityNumber;
-	if ( headRenderEnt ) {
-		headRenderEnt->suppressShadowInLightID =
-			LIGHTID_VIEW_MUZZLE_FLASH + entityNumber;
-	}
+	UpdateViewSuppression();
 
 	if ( !g_stopTime.GetBool() ) {
 		UpdateAnimation();
@@ -7842,32 +8023,13 @@ void idPlayer::Think() {
 	}
 
 	if ( g_showEnemies.GetBool() ) {
-		idActor *ent;
-		int      num = 0;
-		for ( ent = enemyList.Next(); ent != nullptr;
-			ent = ent->enemyNode.Next() ) {
-			gameLocal.Printf(
-				"enemy (%d)'%s'\n", ent->entityNumber, ent->name.c_str() );
-			gameRenderWorld->DebugBounds( colorRed,
-				ent->GetPhysics()->GetBounds().Expand( 2 ),
-				ent->GetPhysics()->GetOrigin() );
-			num++;
-		}
-		gameLocal.Printf( "%d: enemies\n", num );
+		ShowEnemies();
 	}
 
 #ifdef _D3XP
 	inventory.RechargeAmmo( this );
 
-	if ( healthRecharge ) {
-		int elapsed = gameLocal.time - lastHealthRechargeTime;
-		if ( elapsed >= rechargeSpeed ) {
-			int intervals =
-				( gameLocal.time - lastHealthRechargeTime ) / rechargeSpeed;
-			Give( "health", va( "%d", intervals ) );
-			lastHealthRechargeTime += intervals * rechargeSpeed;
-		}
-	}
+	RechargeHealth();
 
 	// determine if portal sky is in pvs
 	gameLocal.portalSkyActive = gameLocal.pvs.CheckAreasForPortalSky(
@@ -9628,13 +9790,30 @@ void idPlayer::Event_ExitTeleporter() {
 }
 
 /*
+===============
+idPlayer::SmoothViewAngles
+
+Pushes the view of a remote player back to where it was.
+===============
+*/
+void idPlayer::SmoothViewAngles() {
+	idAngles anglesDiff = viewAngles - smoothedAngles;
+	anglesDiff.Normalize180();
+	if ( idMath::Fabs( anglesDiff.yaw ) < 90.0f
+		&& idMath::Fabs( anglesDiff.pitch ) < 90.0f ) {
+		// smoothen by pushing back to the previous angles
+		viewAngles -= gameLocal.clientSmoothing * anglesDiff;
+		viewAngles.Normalize180();
+	}
+	smoothedAngles = viewAngles;
+}
+
+/*
 ================
 idPlayer::ClientPredictionThink
 ================
 */
 void idPlayer::ClientPredictionThink() {
-	renderEntity_t *headRenderEnt;
-
 	oldFlags = usercmd.flags;
 	oldButtons = usercmd.buttons;
 
@@ -9650,16 +9829,12 @@ void idPlayer::ClientPredictionThink() {
 
 #ifdef _D3XP
 	if ( mountedObject ) {
-		usercmd.forwardmove = 0;
-		usercmd.rightmove = 0;
-		usercmd.upmove = 0;
+		StopMove( usercmd );
 	}
 #endif
 
 	if ( objectiveSystemOpen ) {
-		usercmd.forwardmove = 0;
-		usercmd.rightmove = 0;
-		usercmd.upmove = 0;
+		StopMove( usercmd );
 	}
 
 	// clear the ik before we do anything else so the skeleton doesn't get
@@ -9683,15 +9858,7 @@ void idPlayer::ClientPredictionThink() {
 	// update the smoothed view angles
 	if ( gameLocal.framenum >= smoothedFrame
 		&& entityNumber != gameLocal.localClientNum ) {
-		idAngles anglesDiff = viewAngles - smoothedAngles;
-		anglesDiff.Normalize180();
-		if ( idMath::Fabs( anglesDiff.yaw ) < 90.0f
-			&& idMath::Fabs( anglesDiff.pitch ) < 90.0f ) {
-			// smoothen by pushing back to the previous angles
-			viewAngles -= gameLocal.clientSmoothing * anglesDiff;
-			viewAngles.Normalize180();
-		}
-		smoothedAngles = viewAngles;
+		SmoothViewAngles();
 	}
 	smoothedOriginUpdated = false;
 
@@ -9738,65 +9905,14 @@ void idPlayer::ClientPredictionThink() {
 
 	UpdateDeathSkin( false );
 
-	if ( head.GetEntity() ) {
-		headRenderEnt = head.GetEntity()->GetRenderEntity();
-	} else {
-		headRenderEnt = nullptr;
-	}
-
-	if ( headRenderEnt ) {
-		if ( influenceSkin ) {
-			headRenderEnt->customSkin = influenceSkin;
-		} else {
-			headRenderEnt->customSkin = nullptr;
-		}
-	}
-
-	if ( gameLocal.isMultiplayer || g_showPlayerShadow.GetBool() ) {
-		renderEntity.suppressShadowInViewID = 0;
-		if ( headRenderEnt ) {
-			headRenderEnt->suppressShadowInViewID = 0;
-		}
-	} else {
-		renderEntity.suppressShadowInViewID = entityNumber + 1;
-		if ( headRenderEnt ) {
-			headRenderEnt->suppressShadowInViewID = entityNumber + 1;
-		}
-	}
-	// never cast shadows from our first-person muzzle flashes
-	renderEntity.suppressShadowInLightID =
-		LIGHTID_VIEW_MUZZLE_FLASH + entityNumber;
-	if ( headRenderEnt ) {
-		headRenderEnt->suppressShadowInLightID =
-			LIGHTID_VIEW_MUZZLE_FLASH + entityNumber;
-	}
+	UpdateViewSuppression();
 
 	if ( !gameLocal.inCinematic ) {
 		UpdateAnimation();
 	}
 
 #ifdef _D3XP
-	if ( enviroSuitLight.IsValid() ) {
-		idAngles      lightAng = firstPersonViewAxis.ToAngles();
-		idVec3        lightOrg = firstPersonViewOrigin;
-		const idDict *lightDef =
-			gameLocal.FindEntityDefDict( "envirosuit_light", false );
-
-		idVec3 enviroOffset = lightDef->GetVector( "enviro_offset" );
-		idVec3 enviroAngleOffset = lightDef->GetVector( "enviro_angle_offset" );
-
-		lightOrg += ( enviroOffset.x * firstPersonViewAxis[0] );
-		lightOrg += ( enviroOffset.y * firstPersonViewAxis[1] );
-		lightOrg += ( enviroOffset.z * firstPersonViewAxis[2] );
-		lightAng.pitch += enviroAngleOffset.x;
-		lightAng.yaw += enviroAngleOffset.y;
-		lightAng.roll += enviroAngleOffset.z;
-
-		enviroSuitLight.GetEntity()->GetPhysics()->SetOrigin( lightOrg );
-		enviroSuitLight.GetEntity()->GetPhysics()->SetAxis( lightAng.ToMat3() );
-		enviroSuitLight.GetEntity()->UpdateVisuals();
-		enviroSuitLight.GetEntity()->Present();
-	}
+	UpdateEnviroSuitLight();
 #endif
 
 	if ( gameLocal.isMultiplayer ) {

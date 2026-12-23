@@ -828,6 +828,13 @@ private:
 
 	void ClearFocus();
 	void UpdateFocus();
+	void UpdateFocusHud( const idAI *oldChar, int oldTalkCursor );
+	void UpdateAimedPlayer( const idVec3 &start );
+	bool TraceHits(
+		const idEntity *ent, const idVec3 &start, const idVec3 &end ) const;
+	bool FocusOn( idEntity *ent, const idVec3 &start, const idVec3 &end );
+	void SetGuiInventory( idUserInterface *gui, const idEntity *guiEnt );
+	void MoveGuiCursor( const guiPoint_t &pt );
 	void UpdateLocation();
 	idUserInterface *ActiveGui();
 	void UpdatePDAInfo( bool updatePDASel );
@@ -835,6 +842,22 @@ private:
 		const idDeclPDA *src, idUserInterface *gui );
 	void ExtractEmailInfo( const idStr &email, const char *scan, idStr &out );
 	void UpdateObjectiveInfo();
+
+	// steps of Spawn
+	void LoadGuis();
+	void SetupSkill();
+
+	// steps of Think and ClientPredictionThink
+	void LogMoveChange( const usercmd_t &oldCmd );
+	void ToggleZoom();
+	void SmoothViewAngles();
+	void UpdateViewSuppression();
+	void ShowEnemies() const;
+#ifdef _D3XP
+	void SetupWeaponToggles();
+	void UpdateEnviroSuitLight();
+	void RechargeHealth();
+#endif
 
 	bool IsBloodstone( int weaponNum ) const;
 #ifdef _D3XP
@@ -844,6 +867,7 @@ private:
 	// dynamic protection: how much of the damage gets through
 	float DamageScale() const;
 	void SetDamageScale( float scale );
+	void RecoverDamageScale();
 
 	void UseVehicle();
 
