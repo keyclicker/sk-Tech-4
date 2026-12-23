@@ -53,6 +53,11 @@ if( SKTECH4_CLIENT )
 	else()
 		target_sources( sktech4 PRIVATE sdl/sdl_gl.cpp )
 	endif()
+
+	if( SKTECH4_WEBGPU )
+		target_sources( sktech4 PRIVATE sdl/sdl_webgpu.cpp )
+		target_link_libraries( sktech4 PRIVATE renderer-webgpu )
+	endif()
 endif()
 
 # the client without a window, input or sound: single player maps, map

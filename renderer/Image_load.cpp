@@ -274,6 +274,7 @@ The levels go to the backend, the idImage only describes them
 void idImage::CreateBackendImage( const imageLevel_t *levels, int numLevels, bool precompressed ) {
 	imageDesc_t desc;
 
+	desc.name = imgName.c_str();
 	desc.type = type;
 	desc.format = format;
 	desc.precompressed = precompressed;
@@ -1224,6 +1225,11 @@ bool idImage::UploadPrecompressedImage( byte *data, int len ) {
 	int uw = header->dwWidth;
 	int uh = header->dwHeight;
 
+	if ( uw < 1 || uh < 1 ) {
+		common->Warning( "%s has no size", imgName.c_str() );
+		return false;
+	}
+
 	uploadWidth = uw;
 	uploadHeight = uh;
 	GetDownsize( uploadWidth, uploadHeight );
@@ -1247,6 +1253,11 @@ bool idImage::UploadPrecompressedImage( byte *data, int len ) {
 			} else {
 				levels.Append( { R_ExpandTexels( imagedata, uw * uh, texelBytes ), uw * uh * 4 } );
 			}
+		}
+
+		// some files have more, that no texture has a place for
+		if ( uw == 1 && uh == 1 ) {
+			break;
 		}
 
 		imagedata += size;

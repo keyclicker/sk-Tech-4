@@ -217,7 +217,7 @@ r_backend   "gl" | "webgpu" | "null"   CVAR_INIT
 ```
 
 Default: `gl` natively until 1.13 matches, `webgpu` on the web, where it
-is the only one built. CMake: `RENDERER_GL`, `RENDERER_WEBGPU`.
+is the only one built. CMake: `SKTECH4_GL`, `SKTECH4_WEBGPU`.
 
 `CVAR_INIT`: a window made for GL can't become a WebGPU one, and
 restarting the program is cheap. It is not archived: a config file can't
@@ -355,8 +355,23 @@ presents. Loops that swap several times in one task (`timeDemo`) are
 fine: they get the same surface texture again. **[spike]**
 
 On `Outdated` or `Lost` from `wgpuSurfaceGetCurrentTexture`, configure
-again and skip that present. `r_swapInterval` 0 maps to `Immediate` if
-the surface has it, else and otherwise `Fifo`.
+again and skip that present. `r_swapInterval` 0 takes the first the
+surface has of `Immediate`, `Mailbox` and `Fifo`, anything else `Fifo`.
+
+**Errors.** A mod's texture or program may be one that WebGPU refuses. An
+error scope around each texture, shader and pipeline finds the one to
+blame. It is left out from then on, a texture becomes the default image,
+and the log has a warning. wgpu-native tells at once, so no frame is lost.
+A browser tells later, and the frames until then may be.
+
+Everything else is a bug of ours: fatal in debug builds, a warning in
+release builds. wgpu-native aborts when it gets an invalid command buffer,
+so a frame that fails to finish is not submitted there.
+
+**A lost device** does nothing any more. The next frame notices, asks for
+another device and does a `vid_restart` with it, in a browser once it has
+arrived. The console command `loseDevice` tries that out. wgpu-native has
+a hole here: if a submit is what finds out, it aborts the process.
 
 ### 4.4 State to pipeline
 
@@ -388,7 +403,7 @@ built at the end of the load to avoid hitches; do it if hitches show.
 | `qglPolygonOffset( f, u )` | slope `f`, bias `(int)u` |
 | `weaponDepthHack` | viewport depth 0 to 0.5, projection as today |
 | `modelDepthHack` | projection as today |
-| `GLS_ATEST_*` | `discard` in the shader |
+| `GLS_ATEST_*` | nothing, no material sets them |
 | depth bounds test | none. Only an optimisation, skip it |
 | `GLS_POLYMODE_LINE` | none, see [4.8](#48-debug-tools) |
 
@@ -480,7 +495,7 @@ Built-in shaders, one uniform struct each:
 | Shader | Draws | Uniforms |
 |---|---|---|
 | `depth` | depth fill, alpha tested, subviews | mvp, colour, texture matrix, alpha reference, clip plane |
-| `stage` | old-style stages, all texgens | mvp, model rows, view origin, texture matrix, colour modulate and add, alpha test |
+| `stage` | old-style stages, all texgens | mvp, model rows, view origin, texture matrix, colour modulate and add |
 | `fog` | fog surfaces and frustum | mvp, 4 texgen planes, colour |
 | `blendlight` | blend lights | mvp, light project S, T, Q, falloff S, colour |
 | `present` | swap | brightness, 1 / gamma |
@@ -683,7 +698,8 @@ int main( int argc, char **argv ) {
 
 `main` returns on the web, and the runtime stays alive. Set
 `uncapturedErrorCallbackInfo` in the device descriptor: a validation
-error must fail a test, not scroll by.
+error must fail a test, not scroll by. See [4.3](#43-targets-and-frame)
+for errors and lost devices.
 
 The web surface:
 
@@ -709,12 +725,9 @@ WGPUSurface surface = wgpuInstanceCreateSurface( instance, &desc );
 --closure=1                       # release
 ```
 
-```cmake
-FetchContent_Declare( wgpu_native
-	URL https://github.com/gfx-rs/wgpu-native/releases/download/v29.0.1.1/wgpu-linux-x86_64-release.zip
-	URL_HASH SHA256=95a4d90c071005a98d03eab348beaa6b07e16eb00d1dcdb9f8348f75eb97ec5a )
-# link lib/libwgpu_native.a with m, dl, pthread
-```
+`cmake/webgpu.cmake` picks the archive of wgpu-native, for Linux on x86-64
+and arm64. Anywhere else `SKTECH4_WEBGPU` is off by default. Link
+`lib/libwgpu_native.a` with m, dl and pthread.
 
 The engine throws C++ exceptions from `common->Error`, hence
 `-fwasm-exceptions`. The spike built and ran with these flags. The

@@ -1,0 +1,8 @@
+// Generated from renderer/webgpu/shaders/ by CMake
+
+#include "webgpu_shaders.h"
+
+namespace webgpu {
+
+@SHADER_DEFINITIONS@
+}  // namespace webgpu

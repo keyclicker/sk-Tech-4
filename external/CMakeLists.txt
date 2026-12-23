@@ -28,3 +28,7 @@ target_include_directories( miniz SYSTEM PUBLIC miniz )
 if( SKTECH4_CLIENT )
 	include( sdl.cmake )
 endif()
+
+if( SKTECH4_CLIENT AND SKTECH4_WEBGPU )
+	include( wgpu.cmake )
+endif()

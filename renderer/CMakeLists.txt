@@ -6,6 +6,10 @@ if( NOT EMSCRIPTEN )
 	add_subdirectory( gl )
 endif()
 
+if( SKTECH4_WEBGPU )
+	add_subdirectory( webgpu )
+endif()
+
 target_sources( engine-sources INTERFACE
 	Cinematic.cpp
 	GuiModel.cpp

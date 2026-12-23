@@ -203,6 +203,49 @@ void RB_DetermineLightScale( void ) {
 
 /*
 ==================
+RB_GetProgramEnvironment
+==================
+*/
+void RB_GetProgramEnvironment( idVec4 vertexEnv[2], idVec4 fragmentEnv[2] ) {
+	const idScreenRect &viewport = backEnd.viewDef->viewport;
+	const float width = viewport.x2 - viewport.x1 + 1;
+	const float height = viewport.y2 - viewport.y1 + 1;
+
+	// screen power of two correction factor, assuming the copy to _currentRender
+	// also copied an extra row and column for the bilerp
+	const idImage *currentRender = globalImages->currentRenderImage;
+	vertexEnv[0].Set( width / currentRender->uploadWidth, height / currentRender->uploadHeight, 0.0f, 1.0f );
+	fragmentEnv[0] = vertexEnv[0];
+
+	// window coord to 0.0 to 1.0 conversion
+	fragmentEnv[1].Set( 1.0f / width, 1.0f / height, 0.0f, 1.0f );
+
+	// eye position in global space
+	vertexEnv[1].ToVec3() = backEnd.viewDef->renderView.vieworg;
+	vertexEnv[1].w = 1.0f;
+}
+
+/*
+==================
+RB_GetProgramEnvironmentSpace
+==================
+*/
+void RB_GetProgramEnvironmentSpace( idVec4 vertexEnv[4] ) {
+	const float *modelMatrix = backEnd.currentSpace->modelMatrix;
+
+	// eye position in local space
+	R_GlobalPointToLocal( modelMatrix, backEnd.viewDef->renderView.vieworg, vertexEnv[0].ToVec3() );
+	vertexEnv[0].w = 1.0f;
+
+	// we need the model matrix without it being combined with the view matrix
+	// so we can transform local vectors to global coordinates
+	for ( int row = 0 ; row < 3 ; row++ ) {
+		vertexEnv[1 + row].Set( modelMatrix[row], modelMatrix[row + 4], modelMatrix[row + 8], modelMatrix[row + 12] );
+	}
+}
+
+/*
+==================
 R_SetDrawInteraction
 ==================
 */
