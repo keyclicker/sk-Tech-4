@@ -37,7 +37,10 @@ If you have questions concerning this license or the applicable additional terms
 ===============================================================================
 */
 
+#include "qgl.h"
 #include "../tr_local.h"
+
+#define GL_INDEX_TYPE		GL_UNSIGNED_INT		// glIndex_t
 
 // what the driver can do, beyond what every backend puts in glConfig
 struct glCaps_t {
@@ -144,5 +147,140 @@ void				GL_CopyFramebuffer( idImage *image, int x, int y,
 // Binds the buffer of the block. Returns the offset of the block in it, as
 // the pointer that gl*Pointer and glDrawElements want.
 void *				GL_BindVertexCache( const vertCache_t *block );
+
+/*
+====================================================================
+
+IMPLEMENTATION SPECIFIC FUNCTIONS
+
+The window and context for this backend, each platform has its own.
+
+====================================================================
+*/
+
+bool		GLimp_Init( glimpParms_t parms );
+// Opens the window and sets glConfig.vidWidth and vidHeight to its size in
+// pixels, which may differ from the parms. 0 x 0 leaves it to the platform.
+// If the desired mode can't be set satisfactorily, false will be returned.
+// The renderer will then reset the glimpParms to "safe mode" of 640x480
+// fullscreen and try again.  If that also fails, the error will be fatal.
+
+bool		GLimp_SetScreenParms( glimpParms_t parms );
+// will set up gl up with the new parms
+
+void		GLimp_Shutdown( void );
+// Destroys the rendering context, closes the window and resets the resolution.
+
+void		GLimp_SwapBuffers( void );
+// Calls the system specific swapbuffers routine, and may also perform
+// other system specific cvar checks that happen every frame.
+// This will not be called if 'r_drawBuffer GL_FRONT'
+
+void		GLimp_ActivateContext( void );
+void		GLimp_DeactivateContext( void );
+// These are used for managing SMP handoffs of the OpenGL context
+// between threads, and as a performance tunining aid.  Setting
+// 'r_skipRenderContext 1' will call GLimp_DeactivateContext() before
+// the 3D rendering code, and GLimp_ActivateContext() afterwards.  On
+// most OpenGL implementations, this will result in all OpenGL calls
+// being immediate returns, which lets us guage how much time is
+// being spent inside OpenGL.
+
+/*
+====================================================================
+
+GL wrapper/helper functions
+
+====================================================================
+*/
+
+void	GL_SelectTexture( int unit );
+void	GL_CheckErrors( void );
+void	GL_ClearStateDelta( void );
+void	GL_State( int stateVector );
+void	GL_TexEnv( int env );
+void	GL_Cull( int cullType );
+
+/*
+============================================================
+
+RENDER
+
+============================================================
+*/
+
+void RB_EnterWeaponDepthHack();
+void RB_EnterModelDepthHack( float depth );
+void RB_LeaveDepthHack();
+void RB_DrawElementsImmediate( const srfTriangles_t *tri );
+void RB_RenderTriangleSurface( const srfTriangles_t *tri );
+void RB_T_RenderTriangleSurface( const drawSurf_t *surf );
+void RB_RenderDrawSurfListWithFunction( drawSurf_t **drawSurfs, int numDrawSurfs, 
+					  void (*triFunc_)( const drawSurf_t *) );
+void RB_RenderDrawSurfChainWithFunction( const drawSurf_t *drawSurfs, 
+										void (*triFunc_)( const drawSurf_t *) );
+void RB_DrawShaderPasses( drawSurf_t **drawSurfs, int numDrawSurfs );
+void RB_LoadShaderTextureMatrix( const float *shaderRegisters, const textureStage_t *texture );
+
+void RB_DrawView( const void *data );
+
+void RB_STD_LightScale( void );
+void RB_BeginDrawingView (void);
+
+/*
+============================================================
+
+DRAW_STANDARD
+
+============================================================
+*/
+
+void RB_DrawElementsWithCounters( const srfTriangles_t *tri );
+void RB_DrawShadowElementsWithCounters( const srfTriangles_t *tri, int numIndexes );
+void RB_STD_FillDepthBuffer( drawSurf_t **drawSurfs, int numDrawSurfs );
+void RB_BindVariableStageImage( const textureStage_t *texture, const float *shaderRegisters );
+void RB_BindStageTexture( const float *shaderRegisters, const textureStage_t *texture, const drawSurf_t *surf );
+void RB_FinishStageTexture( const textureStage_t *texture, const drawSurf_t *surf );
+void RB_StencilShadowPass( const drawSurf_t *drawSurfs );
+void RB_STD_DrawView( void );
+void RB_STD_FogAllLights( void );
+
+/*
+============================================================
+
+DRAW_*
+
+============================================================
+*/
+
+void	R_InitGammaCorrection( void );
+void	RB_ARB2_CorrectGamma( void );
+void	RB_ARB2_DrawInteractions( void );
+
+/*
+============================================================
+
+TR_RENDERTOOLS
+
+============================================================
+*/
+
+void RB_DrawBounds( const idBounds &bounds );
+void RB_PolygonClear( void );
+void RB_ScanStencilBuffer( void );
+void RB_ShowDestinationAlpha( void );
+void RB_ShowOverdraw( void );
+void RB_RenderDebugTools( drawSurf_t **drawSurfs, int numDrawSurfs );
+
+/*
+=============================================================
+
+TR_BACKEND
+
+=============================================================
+*/
+
+void RB_SetDefaultGLState( void );
+void RB_SetGL2D( void );
 
 #endif /* !__GL_LOCAL_H__ */

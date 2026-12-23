@@ -1,7 +1,7 @@
 #include "../../idlib/precompiled.h"
 #pragma hdrstop
 
-#include "../../renderer/tr_local.h"
+#include "../../renderer/gl/gl_local.h"
 #include "sdl_local.h"
 
 /*
@@ -138,10 +138,3 @@ GLimp_DeactivateContext
 void GLimp_DeactivateContext( void ) {
 	SDL_GL_MakeCurrent( sdlWindow, NULL );
 }
-
-/*
-================
-GLimp_EnableLogging
-================
-*/
-void GLimp_EnableLogging( bool enable ) { }

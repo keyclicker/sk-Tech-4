@@ -206,8 +206,6 @@ void GLimp_ActivateContext( void ) { }
 
 void GLimp_DeactivateContext( void ) { }
 
-void GLimp_EnableLogging( bool enable ) { }
-
 /*
 ================
 Sys_GetVideoRam

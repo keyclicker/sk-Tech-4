@@ -140,7 +140,7 @@ Rules:
 
 | Today, in `renderer/` | Goes to |
 |---|---|
-| `tr_backend.cpp`, `draw_common.cpp`, `draw_arb2.cpp`, `tr_rendertools.cpp`, `tr_trace.cpp`, `qgl*.h`, `glext.h` | `gl/`, same names |
+| `tr_backend.cpp`, `draw_common.cpp`, `draw_arb2.cpp`, `tr_rendertools.cpp`, `MegaTexture.cpp`, `qgl*.h`, `glext.h` | `gl/`, same names |
 | `tr_render.cpp`: draw helpers, matrix and depth hacks | `gl/tr_render.cpp` |
 | `tr_render.cpp`: `RB_CreateSingleDrawInteractions`, `R_SetDrawInteraction`, `RB_GetShaderTextureMatrix`; `RB_DetermineLightScale`, `RB_BakeTextureMatrixIntoTexgen` | shared `tr_backend_common.cpp` |
 | `backEndState_t` | shared part: `viewDef`, `currentSpace`, `pc`, light scale. `glState_t` goes to `gl/` |
@@ -152,8 +152,12 @@ Rules:
 | `frameData_t`, `R_FrameAlloc` | stays, front end memory |
 
 `RB_CreateSingleDrawInteractions` mixes light setup with scissor, matrix
-and depth hack calls. Give it a small callback struct: `BeginSurface`
-and `DrawInteraction`. Everything else in it is maths.
+and depth hack calls. Those go to a small callback struct:
+`BeginSurface`, `DrawInteraction` and `EndSurface`. Everything else in
+it is maths.
+
+Debug lines, text and polygons are kept in the shared `tr_debug.cpp`,
+the backend draws them.
 
 ### 2.3 Who owns what
 
@@ -176,21 +180,23 @@ GL calls outside the files that are purely back end:
 
 | Where | What | Fix |
 |---|---|---|
-| `RenderWorld_portals.cpp` `ShowPortals` | immediate-mode lines | record debug lines, the backend draws them |
+| `RenderWorld_portals.cpp` `ShowPortals` | immediate-mode lines | calls back with each outline. As debug lines they would pile up while the game is paused |
 | `RenderSystem.cpp` `CaptureRenderToFile` | `qglReadPixels` | `ReadPixels` |
 | `RenderSystem.cpp` `BeginFrame` | `GL_FRONT`, `GL_BACK` in `setBufferCommand_t` | `bool frontBuffer` |
 | `RenderSystem.cpp` `EndFrame` | `GL_CheckErrors` | into `ExecuteCommands` |
-| `RenderSystem_init.cpp` | init, limits, `glFinish`, `glGetError`, `R_StencilShot` | `Init`, `Finish`; stencil shot to `gl/` |
+| `RenderSystem_init.cpp` | init, limits, `glFinish`, `glGetError`, `R_StencilShot` | `Init`, `Finish`; nothing called the stencil shot, deleted |
 | `VertexCache.cpp` | all `qgl*BufferARB` | `*Buffer` methods |
 | `Image_init.cpp`, `Image_load.cpp` | upload, filters, copies | `*Image*` methods |
 | `Material.cpp` | `R_FindARBProgram( GL_... )`, `glConfig.ARBFragmentProgramAvailable` | `programType_t`; always true |
 | `MegaTexture.cpp` | binds, local parameters, `qglTexSubImage2D` | GL only, see [4.9](#49-not-supported-at-first) |
-| `tools/compilers/dmap/optimize.cpp` | debug drawing | delete with its cvar |
+| `tools/compilers/dmap/optimize.cpp` | debug drawing | deleted, with the `draw` option of `dmap` |
 | `tools/compilers/renderbump` | opens a GL window | GL only; not in the web build |
 
-Then CI greps for `qgl` and `GL_` outside `renderer/gl/` and
-`tools/compilers/renderbump/`, and for `wgpu` outside
-`renderer/webgpu/`.
+`scripts/check_seam.py` finds uses of either API outside its backend.
+`ctest` runs it, so CI does too.
+
+One link is left: `Material.cpp` and `RenderSystem_init.cpp` call
+`idMegaTexture`. A build without GL has to compile those calls out.
 
 ### 2.5 `glConfig`
 
@@ -550,7 +556,7 @@ batcher (`LineList`, frame vertexes, `flat` shader) covers most.
 | W6 | `r_showShadows 2`, `r_showVertexColor`, `r_showTexturePolarity`, `r_showTangentSpace` | `flat` with vertex colours |
 | W6 | `r_showDepth`, `r_showIntensity` | full-screen pass that samples the target |
 | later | `r_showOverDraw`, `r_showLightCount`, `r_showShadowCount` | stencil drawn as colour; totals by reading back the stencil aspect |
-| GL only | `stencilShot`, `r_showTrace` hit drawing | |
+| GL only | `r_showTrace` hit drawing | |
 
 Unsupported ones print a warning once. No silent nothing.
 

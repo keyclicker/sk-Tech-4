@@ -30,11 +30,6 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "gl_local.h"
 
-
-frameData_t		*frameData;
-backEndState_t	backEnd;
-
-
 /*
 ======================
 RB_SetDefaultGLState
@@ -100,26 +95,6 @@ void RB_SetDefaultGLState( void ) {
 		qglDisable( GL_TEXTURE_CUBE_MAP_EXT );
 	}
 }
-
-
-/*
-====================
-RB_LogComment
-====================
-*/
-void RB_LogComment( const char *comment, ... ) {
-   va_list marker;
-
-	if ( !tr.logFile ) {
-		return;
-	}
-
-	fprintf( tr.logFile, "// " );
-	va_start( marker, comment );
-	vfprintf( tr.logFile, comment, marker );
-	va_end( marker );
-}
-
 
 //=============================================================================
 
@@ -457,7 +432,7 @@ static void	RB_SetBuffer( const void *data ) {
 
 	backEnd.frameCount = cmd->frameCount;
 
-	qglDrawBuffer( cmd->buffer );
+	qglDrawBuffer( cmd->frontBuffer ? GL_FRONT : GL_BACK );
 
 	// clear screen for debugging
 	// automatically enable this with several other debug tools
@@ -485,7 +460,7 @@ Draw all the images to the screen, on top of whatever
 was there.  This is used to test for texture thrashing.
 ===============
 */
-void RB_ShowImages( void ) {
+static void RB_ShowImages( void ) {
 	int		i;
 	idImage	*image;
 	float	x, y, w, h;

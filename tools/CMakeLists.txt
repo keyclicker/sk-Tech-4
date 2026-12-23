@@ -14,7 +14,6 @@ target_sources( engine-sources INTERFACE
 	compilers/aas/BrushBSP.cpp
 	compilers/dmap/dmap.cpp
 	compilers/dmap/facebsp.cpp
-	compilers/dmap/gldraw.cpp
 	compilers/dmap/glfile.cpp
 	compilers/dmap/leakfile.cpp
 	compilers/dmap/map.cpp

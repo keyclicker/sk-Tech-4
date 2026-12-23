@@ -54,10 +54,53 @@ static void GL_SelectTextureNoClient( int unit ) {
 
 /*
 ==================
+RB_ARB2_BeginSurface
+==================
+*/
+static void RB_ARB2_BeginSurface( const drawSurf_t *surf ) {
+	// change the matrix if needed
+	if ( surf->space != backEnd.currentSpace ) {
+		backEnd.currentSpace = surf->space;
+		qglLoadMatrixf( surf->space->modelViewMatrix );
+	}
+
+	// change the scissor if needed
+	if ( r_useScissor.GetBool() && !backEnd.currentScissor.Equals( surf->scissorRect ) ) {
+		backEnd.currentScissor = surf->scissorRect;
+		qglScissor( backEnd.viewDef->viewport.x1 + backEnd.currentScissor.x1, 
+			backEnd.viewDef->viewport.y1 + backEnd.currentScissor.y1,
+			backEnd.currentScissor.x2 + 1 - backEnd.currentScissor.x1,
+			backEnd.currentScissor.y2 + 1 - backEnd.currentScissor.y1 );
+	}
+
+	// hack depth range if needed
+	if ( surf->space->weaponDepthHack ) {
+		RB_EnterWeaponDepthHack();
+	}
+
+	if ( surf->space->modelDepthHack ) {
+		RB_EnterModelDepthHack( surf->space->modelDepthHack );
+	}
+}
+
+/*
+==================
+RB_ARB2_EndSurface
+==================
+*/
+static void RB_ARB2_EndSurface( const drawSurf_t *surf ) {
+	// unhack depth range if needed
+	if ( surf->space->weaponDepthHack || surf->space->modelDepthHack != 0.0f ) {
+		RB_LeaveDepthHack();
+	}
+}
+
+/*
+==================
 RB_ARB2_DrawInteraction
 ==================
 */
-void	RB_ARB2_DrawInteraction( const drawInteraction_t *din ) {
+static void	RB_ARB2_DrawInteraction( const drawInteraction_t *din ) {
 	// load all the vertex program parameters
 	qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_LIGHT_ORIGIN, din->localLightOrigin.ToFloatPtr() );
 	qglProgramEnvParameter4fvARB( GL_VERTEX_PROGRAM_ARB, PP_VIEW_ORIGIN, din->localViewOrigin.ToFloatPtr() );
@@ -192,7 +235,7 @@ void RB_ARB2_CreateDrawInteractions( const drawSurf_t *surf ) {
 
 		// this may cause RB_ARB2_DrawInteraction to be exacuted multiple
 		// times with different colors and images if the surface or light have multiple layers
-		RB_CreateSingleDrawInteractions( surf, RB_ARB2_DrawInteraction );
+		RB_CreateSingleDrawInteractions( surf, { RB_ARB2_BeginSurface, RB_ARB2_DrawInteraction, RB_ARB2_EndSurface } );
 	}
 
 	qglDisableVertexAttribArrayARB( 8 );

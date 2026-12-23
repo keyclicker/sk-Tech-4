@@ -1034,11 +1034,12 @@ int		idRenderWorldLocal::GetPortalState( qhandle_t portal ) {
 =====================
 idRenderWorldLocal::ShowPortals
 
-Debugging tool, won't work correctly with SMP or when mirrors are present
+Debugging tool, won't work correctly with SMP or when mirrors are present.
+The backend draws each portal as a closed line.
 =====================
 */
-void idRenderWorldLocal::ShowPortals() {
-	int			i, j;
+void idRenderWorldLocal::ShowPortals( void (*DrawPortal)( const idWinding &w, const idVec4 &color ) ) {
+	int			i;
 	portalArea_t	*area;
 	portal_t	*p;
 	idWinding	*w;
@@ -1057,17 +1058,11 @@ void idRenderWorldLocal::ShowPortals() {
 
 			if ( portalAreas[ p->intoArea ].viewCount != tr.viewCount ) {
 				// red = can't see
-				qglColor3f( 1, 0, 0 );
+				DrawPortal( *w, colorRed );
 			} else {
 				// green = see through
-				qglColor3f( 0, 1, 0 );
+				DrawPortal( *w, colorGreen );
 			}
-
-			qglBegin( GL_LINE_LOOP );
-			for ( j = 0 ; j < w->GetNumPoints() ; j++ ) {
-				qglVertex3fv( (*w)[j].ToFloatPtr() );
-			}
-			qglEnd();
 		}
 	}
 }

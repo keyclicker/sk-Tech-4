@@ -273,9 +273,6 @@ See if some cvars that we watch have changed
 */
 static void R_CheckCvars( void ) {
 	globalImages->CheckCvars();
-
-	// check for changes to logging state
-	GLimp_EnableLogging( r_logFile.GetInteger() != 0 );
 }
 
 /*
@@ -601,11 +598,7 @@ void idRenderSystemLocal::BeginFrame( int windowWidth, int windowHeight ) {
 	cmd->commandId = RC_SET_BUFFER;
 	cmd->frameCount = frameCount;
 
-	if ( r_frontBuffer.GetBool() ) {
-		cmd->buffer = (int)GL_FRONT;
-	} else {
-		cmd->buffer = (int)GL_BACK;
-	}
+	cmd->frontBuffer = r_frontBuffer.GetBool();
 }
 
 void idRenderSystemLocal::WriteDemoPics() {

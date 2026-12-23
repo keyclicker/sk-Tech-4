@@ -214,7 +214,7 @@ public:
 	bool					AreasAreConnected( int areaNum1, int areaNum2, portalConnection_t connection );
 	void					FloodConnectedAreas( portalArea_t *area, int portalAttributeIndex );
 	idScreenRect &			GetAreaScreenRect( int areaNum ) const { return areaScreenRect[areaNum]; }
-	void					ShowPortals();
+	void					ShowPortals( void (*DrawPortal)( const idWinding &w, const idVec4 &color ) );
 
 	//--------------------------
 	// RenderWorld_demo.cpp
