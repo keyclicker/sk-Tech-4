@@ -928,46 +928,11 @@ void idWeapon::InitWorldModel( const idDeclEntityDef *def ) {
 
 /*
 ================
-idWeapon::GetWeaponDef
+idWeapon::InitSmoke
 ================
 */
-void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
-	const char *shader;
-	const char *objectType;
-	const char *vmodel;
-	const char *guiName;
-	const char *projectileName;
-	const char *brassDefName;
+void idWeapon::InitSmoke() {
 	const char *smokeName;
-	int         ammoAvail;
-
-	Clear();
-
-	if ( !objectname || !objectname[0] ) {
-		return;
-	}
-
-	assert( owner );
-
-	weaponDef = gameLocal.FindEntityDef( objectname );
-
-	ammoType = GetAmmoNumForName( weaponDef->dict.GetString( "ammoType" ) );
-	ammoRequired = weaponDef->dict.GetInt( "ammoRequired" );
-	clipSize = weaponDef->dict.GetInt( "clipSize" );
-	lowAmmo = weaponDef->dict.GetInt( "lowAmmo" );
-
-	icon = weaponDef->dict.GetString( "icon" );
-	silent_fire = weaponDef->dict.GetBool( "silent_fire" );
-	powerAmmo = weaponDef->dict.GetBool( "powerAmmo" );
-
-	muzzle_kick_time = SEC2MS( weaponDef->dict.GetFloat( "muzzle_kick_time" ) );
-	muzzle_kick_maxtime =
-		SEC2MS( weaponDef->dict.GetFloat( "muzzle_kick_maxtime" ) );
-	muzzle_kick_angles = weaponDef->dict.GetAngles( "muzzle_kick_angles" );
-	muzzle_kick_offset = weaponDef->dict.GetVector( "muzzle_kick_offset" );
-
-	hideTime = SEC2MS( weaponDef->dict.GetFloat( "hide_time", "0.3" ) );
-	hideDistance = weaponDef->dict.GetFloat( "hide_distance", "-15" );
 
 	// muzzle smoke
 	smokeName = weaponDef->dict.GetString( "smoke_muzzle" );
@@ -991,49 +956,16 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 	strikePos.Zero();
 	strikeAxis = mat3_identity;
 	nextStrikeFx = 0;
+}
 
-	// setup gui light
-	ClearStruct( guiLight );
-	const char *guiLightShader =
-		weaponDef->dict.GetString( "mtr_guiLightShader" );
-	if ( *guiLightShader != '\0' ) {
-		guiLight.shader = declManager->FindMaterial( guiLightShader, false );
-		guiLight.lightRadius[0] = guiLight.lightRadius[1] =
-			guiLight.lightRadius[2] = 3;
-		guiLight.pointLight = true;
-	}
+/*
+================
+idWeapon::InitProjectile
+================
+*/
+void idWeapon::InitProjectile() {
+	const char *projectileName;
 
-	// setup the view model
-	vmodel = weaponDef->dict.GetString( "model_view" );
-	SetModel( vmodel );
-
-	// setup the world model
-	InitWorldModel( weaponDef );
-
-	// copy the sounds from the weapon view model def into out spawnargs
-	const idKeyValue *kv = weaponDef->dict.MatchPrefix( "snd_" );
-	while ( kv ) {
-		spawnArgs.Set( kv->GetKey(), kv->GetValue() );
-		kv = weaponDef->dict.MatchPrefix( "snd_", kv );
-	}
-
-	// find some joints in the model for locating effects
-	barrelJointView = animator.GetJointHandle( "barrel" );
-	flashJointView = animator.GetJointHandle( "flash" );
-	ejectJointView = animator.GetJointHandle( "eject" );
-	guiLightJointView = animator.GetJointHandle( "guiLight" );
-	ventLightJointView = animator.GetJointHandle( "ventLight" );
-
-#ifdef _D3XP
-	idStr smokeJoint = weaponDef->dict.GetString( "smoke_joint" );
-	if ( smokeJoint.Length() > 0 ) {
-		smokeJointView = animator.GetJointHandle( smokeJoint );
-	} else {
-		smokeJointView = INVALID_JOINT;
-	}
-#endif
-
-	// get the projectile
 	projectileDict.Clear();
 
 	projectileName = weaponDef->dict.GetString( "def_projectile" );
@@ -1042,7 +974,7 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 			gameLocal.FindEntityDef( projectileName, false );
 		if ( !projectileDef ) {
 			gameLocal.Warning( "Unknown projectile '%s' in weapon '%s'",
-				projectileName, objectname );
+				projectileName, weaponDef->GetName() );
 		} else {
 			const char *spawnclass =
 				projectileDef->dict.GetString( "spawnclass" );
@@ -1050,14 +982,21 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 			if ( !cls || !cls->IsType( idProjectile::Type ) ) {
 				gameLocal.Warning( "Invalid spawnclass '%s' on projectile '%s' "
 								   "(used by weapon '%s')",
-					spawnclass, projectileName, objectname );
+					spawnclass, projectileName, weaponDef->GetName() );
 			} else {
 				projectileDict = projectileDef->dict;
 			}
 		}
 	}
+}
 
-	// set up muzzleflash render light
+/*
+================
+idWeapon::InitMuzzleFlash
+================
+*/
+void idWeapon::InitMuzzleFlash() {
+	const char       *shader;
 	const idMaterial *flashShader;
 	idVec3            flashTarget;
 	idVec3            flashUp;
@@ -1108,8 +1047,183 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 	worldMuzzleFlash.suppressLightInViewID = owner->entityNumber + 1;
 	worldMuzzleFlash.allowLightInViewID = 0;
 	worldMuzzleFlash.lightId = LIGHTID_WORLD_MUZZLE_FLASH + owner->entityNumber;
+}
 
-	//-----------------------------------
+#ifdef _D3XP
+/*
+================
+idWeapon::InitParticles
+================
+*/
+void idWeapon::InitParticles() {
+	const idKeyValue *pkv =
+		weaponDef->dict.MatchPrefix( "weapon_particle", nullptr );
+	while ( pkv ) {
+		WeaponParticle_t newParticle;
+		idStr            name = pkv->GetValue();
+
+		newParticle.name = name;
+
+		idStr jointName =
+			weaponDef->dict.GetString( va( "%s_joint", name.c_str() ) );
+		newParticle.joint = animator.GetJointHandle( jointName.c_str() );
+		newParticle.smoke =
+			weaponDef->dict.GetBool( va( "%s_smoke", name.c_str() ) );
+
+		idStr particle =
+			weaponDef->dict.GetString( va( "%s_particle", name.c_str() ) );
+		newParticle.particlename = particle;
+
+		if ( newParticle.smoke ) {
+			newParticle.particle = static_cast<const idDeclParticle *>(
+				declManager->FindType( DECL_PARTICLE, particle, false ) );
+		} else {
+			idDict args;
+
+			const idDeclEntityDef *emitterDef =
+				gameLocal.FindEntityDef( "func_emitter", false );
+			args = emitterDef->dict;
+			args.Set( "model", particle.c_str() );
+			args.SetBool( "start_off", true );
+
+			idEntity *ent;
+			gameLocal.SpawnEntityDef( args, &ent, false );
+			newParticle.emitter = (idFuncEmitter *)ent;
+
+			newParticle.emitter->BecomeActive( TH_THINK );
+		}
+
+		weaponParticles.Set( name.c_str(), newParticle );
+
+		pkv = weaponDef->dict.MatchPrefix( "weapon_particle", pkv );
+	}
+}
+
+/*
+================
+idWeapon::InitLights
+================
+*/
+void idWeapon::InitLights() {
+	const idKeyValue *lkv =
+		weaponDef->dict.MatchPrefix( "weapon_light", nullptr );
+	while ( lkv ) {
+		WeaponLight_t newLight;
+		idStr         name = lkv->GetValue();
+
+		newLight.name = name;
+
+		idStr jointName =
+			weaponDef->dict.GetString( va( "%s_joint", name.c_str() ) );
+		newLight.joint = animator.GetJointHandle( jointName.c_str() );
+
+		idStr shader =
+			weaponDef->dict.GetString( va( "%s_shader", name.c_str() ) );
+		newLight.light.shader = declManager->FindMaterial( shader, false );
+
+		float radius =
+			weaponDef->dict.GetFloat( va( "%s_radius", name.c_str() ) );
+		newLight.light.lightRadius[0] = newLight.light.lightRadius[1] =
+			newLight.light.lightRadius[2] = radius;
+		newLight.light.pointLight = true;
+		newLight.light.noShadows = true;
+
+		newLight.light.allowLightInViewID = owner->entityNumber + 1;
+
+		weaponLights.Set( name.c_str(), newLight );
+
+		lkv = weaponDef->dict.MatchPrefix( "weapon_light", lkv );
+	}
+}
+#endif
+
+/*
+================
+idWeapon::GetWeaponDef
+================
+*/
+void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
+	const char *shader;
+	const char *objectType;
+	const char *vmodel;
+	const char *guiName;
+	const char *brassDefName;
+	int         ammoAvail;
+
+	Clear();
+
+	if ( !objectname || !objectname[0] ) {
+		return;
+	}
+
+	assert( owner );
+
+	weaponDef = gameLocal.FindEntityDef( objectname );
+
+	ammoType = GetAmmoNumForName( weaponDef->dict.GetString( "ammoType" ) );
+	ammoRequired = weaponDef->dict.GetInt( "ammoRequired" );
+	clipSize = weaponDef->dict.GetInt( "clipSize" );
+	lowAmmo = weaponDef->dict.GetInt( "lowAmmo" );
+
+	icon = weaponDef->dict.GetString( "icon" );
+	silent_fire = weaponDef->dict.GetBool( "silent_fire" );
+	powerAmmo = weaponDef->dict.GetBool( "powerAmmo" );
+
+	muzzle_kick_time = SEC2MS( weaponDef->dict.GetFloat( "muzzle_kick_time" ) );
+	muzzle_kick_maxtime =
+		SEC2MS( weaponDef->dict.GetFloat( "muzzle_kick_maxtime" ) );
+	muzzle_kick_angles = weaponDef->dict.GetAngles( "muzzle_kick_angles" );
+	muzzle_kick_offset = weaponDef->dict.GetVector( "muzzle_kick_offset" );
+
+	hideTime = SEC2MS( weaponDef->dict.GetFloat( "hide_time", "0.3" ) );
+	hideDistance = weaponDef->dict.GetFloat( "hide_distance", "-15" );
+
+	InitSmoke();
+
+	// setup gui light
+	ClearStruct( guiLight );
+	const char *guiLightShader =
+		weaponDef->dict.GetString( "mtr_guiLightShader" );
+	if ( *guiLightShader != '\0' ) {
+		guiLight.shader = declManager->FindMaterial( guiLightShader, false );
+		guiLight.lightRadius[0] = guiLight.lightRadius[1] =
+			guiLight.lightRadius[2] = 3;
+		guiLight.pointLight = true;
+	}
+
+	// setup the view model
+	vmodel = weaponDef->dict.GetString( "model_view" );
+	SetModel( vmodel );
+
+	// setup the world model
+	InitWorldModel( weaponDef );
+
+	// copy the sounds from the weapon view model def into out spawnargs
+	const idKeyValue *kv = weaponDef->dict.MatchPrefix( "snd_" );
+	while ( kv ) {
+		spawnArgs.Set( kv->GetKey(), kv->GetValue() );
+		kv = weaponDef->dict.MatchPrefix( "snd_", kv );
+	}
+
+	// find some joints in the model for locating effects
+	barrelJointView = animator.GetJointHandle( "barrel" );
+	flashJointView = animator.GetJointHandle( "flash" );
+	ejectJointView = animator.GetJointHandle( "eject" );
+	guiLightJointView = animator.GetJointHandle( "guiLight" );
+	ventLightJointView = animator.GetJointHandle( "ventLight" );
+
+#ifdef _D3XP
+	idStr smokeJoint = weaponDef->dict.GetString( "smoke_joint" );
+	if ( smokeJoint.Length() > 0 ) {
+		smokeJointView = animator.GetJointHandle( smokeJoint );
+	} else {
+		smokeJointView = INVALID_JOINT;
+	}
+#endif
+
+	InitProjectile();
+
+	InitMuzzleFlash();
 
 	nozzleFx = weaponDef->dict.GetBool( "nozzleFx" );
 	nozzleFxFade = weaponDef->dict.GetInt( "nozzleFxFade", "1500" );
@@ -1225,79 +1339,9 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 		ent->DetermineTimeGroup( weaponDef->dict.GetBool( "slowmo", "0" ) );
 	}
 
-	// Initialize the particles
 	if ( !gameLocal.isMultiplayer ) {
-		const idKeyValue *pkv =
-			weaponDef->dict.MatchPrefix( "weapon_particle", nullptr );
-		while ( pkv ) {
-			WeaponParticle_t newParticle;
-			idStr            name = pkv->GetValue();
-
-			newParticle.name = name;
-
-			idStr jointName =
-				weaponDef->dict.GetString( va( "%s_joint", name.c_str() ) );
-			newParticle.joint = animator.GetJointHandle( jointName.c_str() );
-			newParticle.smoke =
-				weaponDef->dict.GetBool( va( "%s_smoke", name.c_str() ) );
-
-			idStr particle =
-				weaponDef->dict.GetString( va( "%s_particle", name.c_str() ) );
-			newParticle.particlename = particle;
-
-			if ( newParticle.smoke ) {
-				newParticle.particle = static_cast<const idDeclParticle *>(
-					declManager->FindType( DECL_PARTICLE, particle, false ) );
-			} else {
-				idDict args;
-
-				const idDeclEntityDef *emitterDef =
-					gameLocal.FindEntityDef( "func_emitter", false );
-				args = emitterDef->dict;
-				args.Set( "model", particle.c_str() );
-				args.SetBool( "start_off", true );
-
-				idEntity *ent;
-				gameLocal.SpawnEntityDef( args, &ent, false );
-				newParticle.emitter = (idFuncEmitter *)ent;
-
-				newParticle.emitter->BecomeActive( TH_THINK );
-			}
-
-			weaponParticles.Set( name.c_str(), newParticle );
-
-			pkv = weaponDef->dict.MatchPrefix( "weapon_particle", pkv );
-		}
-
-		const idKeyValue *lkv =
-			weaponDef->dict.MatchPrefix( "weapon_light", nullptr );
-		while ( lkv ) {
-			WeaponLight_t newLight;
-			idStr         name = lkv->GetValue();
-
-			newLight.name = name;
-
-			idStr jointName =
-				weaponDef->dict.GetString( va( "%s_joint", name.c_str() ) );
-			newLight.joint = animator.GetJointHandle( jointName.c_str() );
-
-			idStr shader =
-				weaponDef->dict.GetString( va( "%s_shader", name.c_str() ) );
-			newLight.light.shader = declManager->FindMaterial( shader, false );
-
-			float radius =
-				weaponDef->dict.GetFloat( va( "%s_radius", name.c_str() ) );
-			newLight.light.lightRadius[0] = newLight.light.lightRadius[1] =
-				newLight.light.lightRadius[2] = radius;
-			newLight.light.pointLight = true;
-			newLight.light.noShadows = true;
-
-			newLight.light.allowLightInViewID = owner->entityNumber + 1;
-
-			weaponLights.Set( name.c_str(), newLight );
-
-			lkv = weaponDef->dict.MatchPrefix( "weapon_light", lkv );
-		}
+		InitParticles();
+		InitLights();
 	}
 #endif
 }

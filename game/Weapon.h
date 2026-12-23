@@ -379,6 +379,13 @@ private:
 
 	// Visual presentation
 	void InitWorldModel( const idDeclEntityDef *def );
+	void InitSmoke();
+	void InitProjectile();
+	void InitMuzzleFlash();
+#ifdef _D3XP
+	void InitParticles();
+	void InitLights();
+#endif
 	void MuzzleFlashLight();
 	void MuzzleRise( idVec3 &origin, idMat3 &axis );
 	void UpdateNozzleFx();
