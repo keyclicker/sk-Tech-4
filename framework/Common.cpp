@@ -2568,9 +2568,6 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 		// init CVar system
 		cvarSystem->Init();
 
-		// start file logging right away, before early console or whatever
-		StartupVariable( "win_outputDebugString", false );
-
 		// register all static CVars
 		idCVar::RegisterStaticVars();
 

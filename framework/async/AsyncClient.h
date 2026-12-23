@@ -193,6 +193,7 @@ private:
 	void				ProcessConnectResponseMessage( const netadr_t from, const idBitMsg &msg );
 	void				ProcessDisconnectMessage( const netadr_t from, const idBitMsg &msg );
 	void				ProcessInfoResponseMessage( const netadr_t from, const idBitMsg &msg );
+	void				SetNetMenuStatus( const char *status );
 	void				ProcessPrintMessage( const netadr_t from, const idBitMsg &msg );
 	void				ProcessServersListMessage( const netadr_t from, const idBitMsg &msg );
 	void				ProcessAuthKeyMessage( const netadr_t from, const idBitMsg &msg );

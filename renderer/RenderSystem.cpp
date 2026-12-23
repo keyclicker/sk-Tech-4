@@ -612,6 +612,59 @@ void idRenderSystemLocal::DrawDemoPics() {
 }
 
 /*
+====================
+R_OpenLogFile
+====================
+*/
+static void R_OpenLogFile( void ) {
+	idStr	name;
+	int		i = 0;
+
+	// never write over an earlier log
+	do {
+		name = va( "renderlog_%i.txt", i++ );
+	} while ( fileSystem->ReadFile( name, NULL, NULL ) != -1 );
+
+	idStr path = fileSystem->RelativePathToOSPath( name, "fs_savepath" );
+	fileSystem->CreateOSPath( path );
+
+	tr.logFile = fopen( path, "wt" );
+
+	if ( !tr.logFile ) {
+		common->Warning( "couldn't open '%s'", path.c_str() );
+		r_logFile.SetInteger( 0 );
+		return;
+	}
+
+	common->Printf( "logging %i frames to '%s'\n", r_logFile.GetInteger(), path.c_str() );
+}
+
+/*
+====================
+R_UpdateLogFile
+
+Called between frames. RB_LogComment writes while the file is open, r_logFile
+counts the frames left.
+====================
+*/
+static void R_UpdateLogFile( void ) {
+	if ( !tr.logFile ) {
+		if ( r_logFile.GetInteger() > 0 ) {
+			R_OpenLogFile();
+		}
+		return;
+	}
+
+	r_logFile.SetInteger( Max( 0, r_logFile.GetInteger() - 1 ) );
+
+	if ( r_logFile.GetInteger() == 0 ) {
+		fclose( tr.logFile );
+		tr.logFile = NULL;
+		common->Printf( "closed the render log\n" );
+	}
+}
+
+/*
 =============
 EndFrame
 
@@ -649,6 +702,8 @@ void idRenderSystemLocal::EndFrame( int *frontEndMsec, int *backEndMsec ) {
 
 	// start the back end up again with the new command list
 	R_IssueRenderCommands();
+
+	R_UpdateLogFile();
 
 	// use the other buffers next frame, because another CPU
 	// may still be rendering into the current buffers
