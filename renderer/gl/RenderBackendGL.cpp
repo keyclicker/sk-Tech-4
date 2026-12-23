@@ -261,6 +261,9 @@ idRenderBackendGL::Shutdown
 ==================
 */
 void idRenderBackendGL::Shutdown() {
+	// the names go with the context
+	freeBuffers.DeleteContents( true );
+
 	QGL_Shutdown();
 	GLimp_Shutdown();
 }
@@ -304,4 +307,63 @@ void idRenderBackendGL::PrintInfo() const {
 	} else {
 		common->Printf( "glFinish not forced\n" );
 	}
+}
+
+/*
+==================
+idRenderBackendGL::AllocBuffer
+==================
+*/
+idBackendBuffer *idRenderBackendGL::AllocBuffer( const void *data, int bytes, bool indexBuffer ) {
+	idBackendBufferGL *buffer;
+
+	if ( freeBuffers.Num() ) {
+		buffer = freeBuffers[ freeBuffers.Num() - 1 ];
+		freeBuffers.SetNum( freeBuffers.Num() - 1, false );
+	} else {
+		buffer = new idBackendBufferGL;
+		qglGenBuffersARB( 1, &buffer->vbo );
+	}
+
+	buffer->target = indexBuffer ? GL_ELEMENT_ARRAY_BUFFER_ARB : GL_ARRAY_BUFFER_ARB;
+
+	qglBindBufferARB( buffer->target, buffer->vbo );
+	qglBufferDataARB( buffer->target, bytes, data, data ? GL_STATIC_DRAW_ARB : GL_STREAM_DRAW_ARB );
+
+	return buffer;
+}
+
+/*
+==================
+idRenderBackendGL::UpdateBuffer
+==================
+*/
+void idRenderBackendGL::UpdateBuffer( idBackendBuffer *buffer, int offset, const void *data, int bytes ) {
+	const idBackendBufferGL *bufferGL = static_cast<idBackendBufferGL *>( buffer );
+
+	qglBindBufferARB( bufferGL->target, bufferGL->vbo );
+	qglBufferSubDataARB( bufferGL->target, offset, bytes, data );
+}
+
+/*
+==================
+idRenderBackendGL::FreeBuffer
+==================
+*/
+void idRenderBackendGL::FreeBuffer( idBackendBuffer *buffer ) {
+	freeBuffers.Append( static_cast<idBackendBufferGL *>( buffer ) );
+}
+
+/*
+==================
+GL_BindVertexCache
+==================
+*/
+void *GL_BindVertexCache( const vertCache_t *block ) {
+	const int offset = vertexCache.Position( block );
+	const idBackendBufferGL *buffer = static_cast<idBackendBufferGL *>( block->buffer );
+
+	qglBindBufferARB( buffer->target, buffer->vbo );
+
+	return reinterpret_cast<void *>( static_cast<intptr_t>( offset ) );
 }

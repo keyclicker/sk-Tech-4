@@ -52,6 +52,12 @@ struct glimpParms_t {
 	int			multiSamples;
 };
 
+// Vertexes or indexes in GPU memory. Each backend derives its own.
+class idBackendBuffer {
+public:
+	virtual			~idBackendBuffer() = default;
+};
+
 class idRenderBackend {
 public:
 	virtual			~idRenderBackend() = default;
@@ -74,6 +80,16 @@ public:
 
 	// What gfxInfo says about this API only.
 	virtual void	PrintInfo() const = 0;
+
+	// Without data the contents are undefined and come with UpdateBuffer,
+	// a piece at a time.
+	virtual idBackendBuffer *	AllocBuffer( const void *data, int bytes,
+						bool indexBuffer ) = 0;
+	virtual void	UpdateBuffer( idBackendBuffer *buffer, int offset,
+						const void *data, int bytes ) = 0;
+
+	// The current frame may still use the buffer.
+	virtual void	FreeBuffer( idBackendBuffer *buffer ) = 0;
 };
 
 // the one r_backend names, NULL before idRenderSystem::Init

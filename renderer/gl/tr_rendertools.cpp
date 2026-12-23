@@ -520,7 +520,7 @@ void RB_ShowLightCount( void ) {
 					continue;
 				}
 
-				const idDrawVert	*ac = (idDrawVert *)vertexCache.Position( surf->geo->ambientCache );
+				const idDrawVert	*ac = (idDrawVert *)GL_BindVertexCache( surf->geo->ambientCache );
 				qglVertexPointer( 3, GL_FLOAT, sizeof( idDrawVert ), &ac->xyz );
 				RB_DrawElementsWithCounters( surf->geo );
 			}
@@ -587,7 +587,7 @@ void RB_ShowSilhouette( void ) {
 
 				const srfTriangles_t	*tri = surf->geo;
 
-				qglVertexPointer( 3, GL_FLOAT, sizeof( shadowCache_t ), vertexCache.Position( tri->shadowCache ) );
+				qglVertexPointer( 3, GL_FLOAT, sizeof( shadowCache_t ), GL_BindVertexCache( tri->shadowCache ) );
 				qglBegin( GL_LINES );
 
 				for ( int j = 0 ; j < tri->numIndexes ; j+=3 ) {
@@ -676,7 +676,7 @@ static void RB_ShowShadowCount( void ) {
 					}
 				}
 
-				shadowCache_t *cache = (shadowCache_t *)vertexCache.Position( tri->shadowCache );
+				shadowCache_t *cache = (shadowCache_t *)GL_BindVertexCache( tri->shadowCache );
 				qglVertexPointer( 4, GL_FLOAT, sizeof( *cache ), &cache->xyz );
 				RB_DrawElementsWithCounters( tri );
 			}
