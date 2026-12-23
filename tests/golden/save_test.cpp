@@ -33,7 +33,7 @@ static bytes_t MakeSave() {
 	void     *buffer;
 	const int size = fileSystem->ReadFile( SAVE_FILE, &buffer );
 
-	const byte *file = static_cast<byte *>( buffer );
+	const byte   *file = static_cast<byte *>( buffer );
 	const bytes_t save( file, file + size );
 	fileSystem->FreeFile( buffer );
 
@@ -125,7 +125,7 @@ The save as the game wrote it before it had the header and the mark at the end.
 ================
 */
 static bytes_t WithoutHeader( bytes_t save ) {
-	const auto header = save.begin() + GameHeader( save );
+	const auto    header = save.begin() + GameHeader( save );
 	const bytes_t buildNumber( header + 8, header + 12 );
 
 	save.resize( save.size() - 4 );
@@ -136,7 +136,7 @@ static bytes_t WithoutHeader( bytes_t save ) {
 
 TEST( save, oldFormat ) {
 	const bytes_t save = WithoutHeader( MakeSave() );
-	const idStr log = Load( save );
+	const idStr   log = Load( save );
 
 	CHECK( log.Find( "Game Map Init SaveGame" ) >= 0 );
 	CHECK( log.Find( "Game Map Init ---" ) < 0 );
@@ -157,7 +157,8 @@ TEST( save, oldFormatCutOff ) {
 		// the engine quits after a few errors in a row
 		std::this_thread::sleep_for( std::chrono::milliseconds( 100 ) );
 
-		const idStr log = Load( std::span( save ).first( save.size() * i / STEPS ) );
+		const idStr log =
+			Load( std::span( save ).first( save.size() * i / STEPS ) );
 		CHECK( log.Find( "ERROR: Save game" ) >= 0 );
 	}
 
