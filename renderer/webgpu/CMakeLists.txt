@@ -8,6 +8,7 @@ target_sources( renderer-webgpu INTERFACE
 	Buffer.cpp
 	Device.cpp
 	Draw.cpp
+	DrawInteraction.cpp
 	Frame.cpp
 	Image.cpp
 	Pipeline.cpp
@@ -22,8 +23,13 @@ target_sources( renderer-webgpu INTERFACE
 set( SHADER_DEFINITIONS "" )
 
 foreach( name IN ITEMS
+	blendlight
 	common
 	copy
+	depth
+	fill
+	flat
+	fog
 	present
 	screen
 	stage

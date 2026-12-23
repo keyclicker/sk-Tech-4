@@ -7,8 +7,13 @@
 
 namespace webgpu {
 
+extern const char * const	blendlightWgsl;
 extern const char * const	commonWgsl;
 extern const char * const	copyWgsl;
+extern const char * const	depthWgsl;
+extern const char * const	fillWgsl;
+extern const char * const	flatWgsl;
+extern const char * const	fogWgsl;
 extern const char * const	presentWgsl;
 extern const char * const	screenWgsl;
 extern const char * const	stageWgsl;
