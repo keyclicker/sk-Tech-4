@@ -52,6 +52,27 @@ struct glimpParms_t {
 	int			multiSamples;
 };
 
+// An image in GPU memory. Each backend derives its own.
+class idBackendImage {
+public:
+	virtual			~idBackendImage() = default;
+};
+
+struct imageLevel_t {
+	const byte *	data;
+	int				bytes;
+};
+
+struct imageDesc_t {
+	textureType_t	type;				// TT_2D, TT_3D or TT_CUBIC
+	imageFormat_t	format;
+	bool			precompressed;		// the levels have this format, else RGBA8
+	int				width, height, depth;
+	int				numLevels;			// of each side
+	textureFilter_t	filter;
+	textureRepeat_t	repeat;
+};
+
 // Vertexes or indexes in GPU memory. Each backend derives its own.
 class idBackendBuffer {
 public:
@@ -80,6 +101,27 @@ public:
 
 	// What gfxInfo says about this API only.
 	virtual void	PrintInfo() const = 0;
+
+	// The levels are ordered side, then mip.
+	virtual idBackendImage *	AllocImage( const imageDesc_t &desc,
+						const imageLevel_t *levels ) = 0;
+
+	// The current frame may still use the image.
+	virtual void	FreeImage( idBackendImage *image ) = 0;
+
+	// What TF_DEFAULT means is in idImageManager.
+	virtual void	SetImageSampling( idBackendImage *image,
+						textureFilter_t filter, textureRepeat_t repeat ) = 0;
+
+	// Replace the image with RGBA8 of any size, without mip levels.
+	// Six squares below each other make a cube map.
+	virtual void	UploadScratch( idImage *image, const byte *rgba,
+						int width, int height ) = 0;
+
+	// Read a level of a 2D image, RGBA8 if its format isn't compressed.
+	// Returns false if the API has no way to.
+	virtual bool	ReadImage( idBackendImage *image, int level,
+						byte *data ) = 0;
 
 	// Without data the contents are undefined and come with UpdateBuffer,
 	// a piece at a time.

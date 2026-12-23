@@ -50,11 +50,40 @@ struct glCaps_t {
 	bool			anisotropicAvailable;
 	bool			textureLODBiasAvailable;
 	bool			texture3DAvailable;
-	bool			sharedTexturePaletteAvailable;
 	bool			depthBoundsTestAvailable;
 };
 
 extern glCaps_t		glCaps;
+
+const int MAX_MULTITEXTURE_UNITS = 8;
+
+struct tmu_t {
+	GLuint			current2DMap;
+	GLuint			current3DMap;
+	GLuint			currentCubeMap;
+	int				texEnv;
+	textureType_t	textureType;			// the target that is enabled
+};
+
+// what the context is set to, to leave out redundant calls
+struct glState_t {
+	tmu_t			tmu[MAX_MULTITEXTURE_UNITS];
+	int				currenttmu;
+
+	int				faceCulling;
+	int				glStateBits;
+	bool			forceGlState;			// the next GL_State will ignore glStateBits and set everything
+};
+
+extern glState_t	glState;
+
+class idBackendImageGL : public idBackendImage {
+public:
+	GLuint			texnum;
+	GLenum			target;
+	imageFormat_t	format;
+	int				width, height;			// as allocated, for ReadImage
+};
 
 class idBackendBufferGL : public idBackendBuffer {
 public:
@@ -73,6 +102,16 @@ public:
 
 	void			PrintInfo() const override;
 
+	idBackendImage *	AllocImage( const imageDesc_t &desc,
+						const imageLevel_t *levels ) override;
+	void			FreeImage( idBackendImage *image ) override;
+	void			SetImageSampling( idBackendImage *image,
+						textureFilter_t filter, textureRepeat_t repeat ) override;
+	void			UploadScratch( idImage *image, const byte *rgba,
+						int width, int height ) override;
+	bool			ReadImage( idBackendImage *image, int level,
+						byte *data ) override;
+
 	idBackendBuffer *	AllocBuffer( const void *data, int bytes,
 						bool indexBuffer ) override;
 	void			UpdateBuffer( idBackendBuffer *buffer, int offset,
@@ -83,6 +122,18 @@ private:
 	// names to use again, OpenGL waits for the frames that use them
 	idList<idBackendBufferGL *>	freeBuffers;
 };
+
+// Make the image active on the current texture unit, and enable its target
+// for the fixed-function pipeline. Loads it if necessary.
+void				GL_BindImage( idImage *image );
+
+// Disable the active texture unit.
+void				GL_BindNull();
+
+// Copy a part of the back buffer to a power of two image. With
+// useOversizedBuffer it may be larger than needed, so views don't thrash it.
+void				GL_CopyFramebuffer( idImage *image, int x, int y,
+						int width, int height, bool useOversizedBuffer );
 
 // Binds the buffer of the block. Returns the offset of the block in it, as
 // the pointer that gl*Pointer and glDrawElements want.

@@ -156,10 +156,10 @@ void RB_PrepareStageTexturing( const shaderStage_t *pStage,  const drawSurf_t *s
 			qglEnable( GL_FRAGMENT_PROGRAM_ARB );
 
 			GL_SelectTexture( 2 );
-			globalImages->scratchImage->Bind();
+			GL_BindImage( globalImages->scratchImage );
 
 			GL_SelectTexture( 1 );
-			globalImages->scratchImage2->Bind();
+			GL_BindImage( globalImages->scratchImage2 );
 
 			qglEnable( GL_TEXTURE_GEN_S );
 			qglEnable( GL_TEXTURE_GEN_T );
@@ -197,7 +197,7 @@ void RB_PrepareStageTexturing( const shaderStage_t *pStage,  const drawSurf_t *s
 			if ( bumpStage ) {
 				// per-pixel reflection mapping with bump mapping
 				GL_SelectTexture( 1 );
-				bumpStage->texture.image->Bind();
+				GL_BindImage( bumpStage->texture.image );
 				GL_SelectTexture( 0 );
 
 				qglNormalPointer( GL_FLOAT, sizeof( idDrawVert ), ac->normal.ToFloatPtr() );
@@ -275,7 +275,7 @@ void RB_FinishStageTexturing( const shaderStage_t *pStage, const drawSurf_t *sur
 	if ( pStage->texture.texgen == TG_GLASSWARP ) {
 		if ( tr.backEndRenderer == BE_ARB2 ) {
 			GL_SelectTexture( 2 );
-			globalImages->BindNull();
+			GL_BindNull();
 
 			GL_SelectTexture( 1 );
 			if ( pStage->texture.hasMatrix ) {
@@ -285,7 +285,7 @@ void RB_FinishStageTexturing( const shaderStage_t *pStage, const drawSurf_t *sur
 			qglDisable( GL_TEXTURE_GEN_T );
 			qglDisable( GL_TEXTURE_GEN_Q );
 			qglDisable( GL_FRAGMENT_PROGRAM_ARB );
-			globalImages->BindNull();
+			GL_BindNull();
 			GL_SelectTexture( 0 );
 		}
 	}
@@ -297,7 +297,7 @@ void RB_FinishStageTexturing( const shaderStage_t *pStage, const drawSurf_t *sur
 			if ( bumpStage ) {
 				// per-pixel reflection mapping with bump mapping
 				GL_SelectTexture( 1 );
-				globalImages->BindNull();
+				GL_BindNull();
 				GL_SelectTexture( 0 );
 
 				qglDisableVertexAttribArrayARB( 9 );
@@ -472,7 +472,7 @@ void RB_T_FillDepthBuffer( const drawSurf_t *surf ) {
 			qglAlphaFunc( GL_GREATER, regs[ pStage->alphaTestRegister ] );
 
 			// bind the texture
-			pStage->texture.image->Bind();
+			GL_BindImage( pStage->texture.image );
 
 			// set texture matrix and texGens
 			RB_PrepareStageTexturing( pStage, surf, ac );
@@ -491,7 +491,7 @@ void RB_T_FillDepthBuffer( const drawSurf_t *surf ) {
 	// draw the entire surface solid
 	if ( drawSolid ) {
 		qglColor4fv( color );
-		globalImages->whiteImage->Bind();
+		GL_BindImage( globalImages->whiteImage );
 
 		// draw it
 		RB_DrawElementsWithCounters( tri );
@@ -529,7 +529,7 @@ void RB_STD_FillDepthBuffer( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	// enable the second texture for mirror plane clipping if needed
 	if ( backEnd.viewDef->numClipPlanes ) {
 		GL_SelectTexture( 1 );
-		globalImages->alphaNotchImage->Bind();
+		GL_BindImage( globalImages->alphaNotchImage );
 		qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
 		qglEnable( GL_TEXTURE_GEN_S );
 		qglTexCoord2f( 1, 0.5 );
@@ -554,7 +554,7 @@ void RB_STD_FillDepthBuffer( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	if ( backEnd.viewDef->numClipPlanes ) {
 		GL_SelectTexture( 1 );
-		globalImages->BindNull();
+		GL_BindNull();
 		qglDisable( GL_TEXTURE_GEN_S );
 		GL_SelectTexture( 0 );
 	}
@@ -819,7 +819,7 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 			for ( int i = 0 ; i < newStage->numFragmentProgramImages ; i++ ) {
 				if ( newStage->fragmentProgramImages[i] ) {
 					GL_SelectTexture( i );
-					newStage->fragmentProgramImages[i]->Bind();
+					GL_BindImage( newStage->fragmentProgramImages[i] );
 				}
 			}
 			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, newStage->fragmentProgram );
@@ -831,7 +831,7 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 			for ( int i = 1 ; i < newStage->numFragmentProgramImages ; i++ ) {
 				if ( newStage->fragmentProgramImages[i] ) {
 					GL_SelectTexture( i );
-					globalImages->BindNull();
+					GL_BindNull();
 				}
 			}
 			if ( newStage->megaTexture ) {
@@ -898,7 +898,7 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 			if ( color[0] != 1 || color[1] != 1 || color[2] != 1 || color[3] != 1 ) {
 				GL_SelectTexture( 1 );
 
-				globalImages->whiteImage->Bind();
+				GL_BindImage( globalImages->whiteImage );
 				GL_TexEnv( GL_COMBINE_ARB );
 
 				qglTexEnvfv( GL_TEXTURE_ENV, GL_TEXTURE_ENV_COLOR, color );
@@ -939,7 +939,7 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 
 			GL_SelectTexture( 1 );
 			GL_TexEnv( GL_MODULATE );
-			globalImages->BindNull();
+			GL_BindNull();
 			GL_SelectTexture( 0 );
 			GL_TexEnv( GL_MODULATE );
 		}
@@ -980,7 +980,7 @@ int RB_STD_DrawShaderPasses( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 		// only dump if in a 3d view
 		if ( backEnd.viewDef->viewEntitys && tr.backEndRenderer == BE_ARB2 ) {
-			globalImages->currentRenderImage->CopyFramebuffer( backEnd.viewDef->viewport.x1,
+			GL_CopyFramebuffer( globalImages->currentRenderImage, backEnd.viewDef->viewport.x1,
 				backEnd.viewDef->viewport.y1,  backEnd.viewDef->viewport.x2 -  backEnd.viewDef->viewport.x1 + 1,
 				backEnd.viewDef->viewport.y2 -  backEnd.viewDef->viewport.y1 + 1, true );
 		}
@@ -988,7 +988,7 @@ int RB_STD_DrawShaderPasses( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	}
 
 	GL_SelectTexture( 1 );
-	globalImages->BindNull();
+	GL_BindNull();
 
 	GL_SelectTexture( 0 );
 	qglEnableClientState( GL_TEXTURE_COORD_ARRAY );
@@ -1173,7 +1173,7 @@ void RB_StencilShadowPass( const drawSurf_t *drawSurfs ) {
 
 	RB_LogComment( "---------- RB_StencilShadowPass ----------\n" );
 
-	globalImages->BindNull();
+	GL_BindNull();
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
 
 	// for visualizing the shadows
@@ -1300,7 +1300,7 @@ static void RB_BlendLight( const drawSurf_t *drawSurfs,  const drawSurf_t *drawS
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
 	qglEnable( GL_TEXTURE_GEN_S );
 	qglTexCoord2f( 0, 0.5 );
-	backEnd.vLight->falloffImage->Bind();
+	GL_BindImage( backEnd.vLight->falloffImage );
 
 	// texture 0 will get the projected texture
 	GL_SelectTexture( 0 );
@@ -1319,7 +1319,7 @@ static void RB_BlendLight( const drawSurf_t *drawSurfs,  const drawSurf_t *drawS
 		GL_State( GLS_DEPTHMASK | stage->drawStateBits | GLS_DEPTHFUNC_EQUAL );
 
 		GL_SelectTexture( 0 );
-		stage->texture.image->Bind();
+		GL_BindImage( stage->texture.image );
 
 		if ( stage->texture.hasMatrix ) {
 			RB_LoadShaderTextureMatrix( regs, &stage->texture );
@@ -1345,7 +1345,7 @@ static void RB_BlendLight( const drawSurf_t *drawSurfs,  const drawSurf_t *drawS
 
 	GL_SelectTexture( 1 );
 	qglDisable( GL_TEXTURE_GEN_S );
-	globalImages->BindNull();
+	GL_BindNull();
 
 	GL_SelectTexture( 0 );
 	qglDisable( GL_TEXTURE_GEN_S );
@@ -1449,7 +1449,7 @@ static void RB_FogPass( const drawSurf_t *drawSurfs,  const drawSurf_t *drawSurf
 
 	// texture 0 is the falloff image
 	GL_SelectTexture( 0 );
-	globalImages->fogImage->Bind();
+	GL_BindImage( globalImages->fogImage );
 	//GL_Bind( tr.whiteImage );
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
 	qglEnable( GL_TEXTURE_GEN_S );
@@ -1469,7 +1469,7 @@ static void RB_FogPass( const drawSurf_t *drawSurfs,  const drawSurf_t *drawSurf
 
 	// texture 1 is the entering plane fade correction
 	GL_SelectTexture( 1 );
-	globalImages->fogEnterImage->Bind();
+	GL_BindImage( globalImages->fogEnterImage );
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
 	qglEnable( GL_TEXTURE_GEN_S );
 	qglEnable( GL_TEXTURE_GEN_T );
@@ -1505,7 +1505,7 @@ static void RB_FogPass( const drawSurf_t *drawSurfs,  const drawSurf_t *drawSurf
 	GL_SelectTexture( 1 );
 	qglDisable( GL_TEXTURE_GEN_S );
 	qglDisable( GL_TEXTURE_GEN_T );
-	globalImages->BindNull();
+	GL_BindNull();
 
 	GL_SelectTexture( 0 );
 	qglDisable( GL_TEXTURE_GEN_S );
@@ -1615,7 +1615,7 @@ void RB_STD_LightScale( void ) {
 
 	GL_State( GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_SRC_COLOR );
 	GL_Cull( CT_TWO_SIDED );	// so mirror views also get it
-	globalImages->BindNull();
+	GL_BindNull();
 	qglDisable( GL_DEPTH_TEST );
 	qglDisable( GL_STENCIL_TEST );
 

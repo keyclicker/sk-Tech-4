@@ -34,6 +34,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "gl_local.h"
 
 glCaps_t	glCaps;
+glState_t	glState;
 
 /*
 =================
@@ -152,12 +153,6 @@ static void R_CheckOptionalExtensions( void ) {
 		common->Printf( "...using %s\n", "GL_1.4_texture_lod_bias" );
 	} else {
 		common->Printf( "X..%s not found\n", "GL_1.4_texture_lod_bias" );
-	}
-
-	// GL_EXT_shared_texture_palette
-	glCaps.sharedTexturePaletteAvailable = R_CheckExtension( "GL_EXT_shared_texture_palette" );
-	if ( glCaps.sharedTexturePaletteAvailable ) {
-		QGL_LoadExtension( qglColorTableEXT, "glColorTableEXT" );
 	}
 
 	// GL_EXT_texture3D (not currently used for anything)

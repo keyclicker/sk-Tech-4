@@ -59,8 +59,8 @@ void RB_SetDefaultGLState( void ) {
 	//
 	// make sure our GL state vector is set correctly
 	//
-	memset( &backEnd.glState, 0, sizeof( backEnd.glState ) );
-	backEnd.glState.forceGlState = true;
+	memset( &glState, 0, sizeof( glState ) );
+	glState.forceGlState = true;
 
 	qglColorMask( 1, 1, 1, 1 );
 
@@ -131,7 +131,7 @@ GL_SelectTexture
 ====================
 */
 void GL_SelectTexture( int unit ) {
-	if ( backEnd.glState.currenttmu == unit ) {
+	if ( glState.currenttmu == unit ) {
 		return;
 	}
 
@@ -144,7 +144,7 @@ void GL_SelectTexture( int unit ) {
 	qglClientActiveTextureARB( GL_TEXTURE0_ARB + unit );
 	RB_LogComment( "glActiveTextureARB( %i );\nglClientActiveTextureARB( %i );\n", unit, unit );
 
-	backEnd.glState.currenttmu = unit;
+	glState.currenttmu = unit;
 }
 
 
@@ -157,14 +157,14 @@ rendered is a mirored view.
 ====================
 */
 void GL_Cull( int cullType ) {
-	if ( backEnd.glState.faceCulling == cullType ) {
+	if ( glState.faceCulling == cullType ) {
 		return;
 	}
 
 	if ( cullType == CT_TWO_SIDED ) {
 		qglDisable( GL_CULL_FACE );
 	} else  {
-		if ( backEnd.glState.faceCulling == CT_TWO_SIDED ) {
+		if ( glState.faceCulling == CT_TWO_SIDED ) {
 			qglEnable( GL_CULL_FACE );
 		}
 
@@ -183,7 +183,7 @@ void GL_Cull( int cullType ) {
 		}
 	}
 
-	backEnd.glState.faceCulling = cullType;
+	glState.faceCulling = cullType;
 }
 
 /*
@@ -194,7 +194,7 @@ GL_TexEnv
 void GL_TexEnv( int env ) {
 	tmu_t	*tmu;
 
-	tmu = &backEnd.glState.tmu[backEnd.glState.currenttmu];
+	tmu = &glState.tmu[glState.currenttmu];
 	if ( env == tmu->texEnv ) {
 		return;
 	}
@@ -224,7 +224,7 @@ will set every item
 =================
 */
 void GL_ClearStateDelta( void ) {
-	backEnd.glState.forceGlState = true;
+	glState.forceGlState = true;
 }
 
 /*
@@ -237,13 +237,13 @@ This routine is responsible for setting the most commonly changed state
 void GL_State( int stateBits ) {
 	int	diff;
 	
-	if ( !r_useStateCaching.GetBool() || backEnd.glState.forceGlState ) {
+	if ( !r_useStateCaching.GetBool() || glState.forceGlState ) {
 		// make sure everything is set all the time, so we
 		// can see if our delta checking is screwing up
 		diff = -1;
-		backEnd.glState.forceGlState = false;
+		glState.forceGlState = false;
 	} else {
-		diff = stateBits ^ backEnd.glState.glStateBits;
+		diff = stateBits ^ glState.glStateBits;
 		if ( !diff ) {
 			return;
 		}
@@ -397,7 +397,7 @@ void GL_State( int stateBits ) {
 		}
 	}
 
-	backEnd.glState.glStateBits = stateBits;
+	glState.glStateBits = stateBits;
 }
 
 
@@ -503,7 +503,7 @@ void RB_ShowImages( void ) {
 	for ( i = 0 ; i < globalImages->images.Num() ; i++ ) {
 		image = globalImages->images[i];
 
-		if ( image->texnum == idImage::TEXTURE_NOT_LOADED && image->partialImage == NULL ) {
+		if ( !image->backendImage && !image->partialImage ) {
 			continue;
 		}
 
@@ -518,7 +518,7 @@ void RB_ShowImages( void ) {
 			h *= image->uploadHeight / 512.0f;
 		}
 
-		image->Bind();
+		GL_BindImage( image );
 		qglBegin (GL_QUADS);
 		qglTexCoord2f( 0, 0 );
 		qglVertex2f( x, y );
@@ -589,7 +589,7 @@ const void	RB_CopyRender( const void *data ) {
     RB_LogComment( "***************** RB_CopyRender *****************\n" );
 
 	if (cmd->image) {
-		cmd->image->CopyFramebuffer( cmd->x, cmd->y, cmd->imageWidth, cmd->imageHeight, false );
+		GL_CopyFramebuffer( cmd->image, cmd->x, cmd->y, cmd->imageWidth, cmd->imageHeight, false );
 	}
 }
 
@@ -651,7 +651,7 @@ void idRenderBackendGL::ExecuteCommands( const emptyCommand_t *cmds ) {
 
 	// go back to the default texture so the editor doesn't mess up a bound image
 	qglBindTexture( GL_TEXTURE_2D, 0 );
-	backEnd.glState.tmu[0].current2DMap = -1;
+	glState.tmu[0].current2DMap = 0;
 
 	GL_CheckErrors();
 

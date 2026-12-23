@@ -45,7 +45,7 @@ Web
 WebGPU
 
 - [~] 1.9 Backend interface between the renderer front end and OpenGL.
-      Steps S1-S7 of rendering.md: S1 (#7), S2 (#10), S3 (#12)
+      Steps S1-S7 of rendering.md: S1 (#7), S2 (#10), S3 (#12), S4 (#15)
 - [ ] 1.10 WebGPU backend: device, images, buffers, GUI drawing
 - [ ] 1.11 WebGPU backend: depth, interactions, stencil shadows, fog,
       post-process
