@@ -488,7 +488,7 @@ private:
 	void Startup();
 	void SelectAddons();
 	void OrderPurePaks();
-	[[noreturn]] void FailPureRestart();
+	void FailPureRestart();
 	// some files can be obtained from directories without compromising si_pure
 	bool FileAllowedFromDir( const char *path );
 	// searches all the paks, no pure check
