@@ -1,9 +1,8 @@
 add_subdirectory( arb )
+add_subdirectory( gl )
 
 target_sources( engine-sources INTERFACE
 	Cinematic.cpp
-	draw_arb2.cpp
-	draw_common.cpp
 	GuiModel.cpp
 	Image_files.cpp
 	Image_init.cpp
@@ -26,7 +25,6 @@ target_sources( engine-sources INTERFACE
 	ModelDecal.cpp
 	ModelManager.cpp
 	ModelOverlay.cpp
-	qgl.cpp
 	RenderEntity.cpp
 	RenderSystem.cpp
 	RenderSystem_init.cpp
@@ -34,7 +32,6 @@ target_sources( engine-sources INTERFACE
 	RenderWorld_demo.cpp
 	RenderWorld_load.cpp
 	RenderWorld_portals.cpp
-	tr_backend.cpp
 	tr_deform.cpp
 	tr_font.cpp
 	tr_guisurf.cpp
@@ -43,12 +40,9 @@ target_sources( engine-sources INTERFACE
 	tr_main.cpp
 	tr_orderIndexes.cpp
 	tr_polytope.cpp
-	tr_render.cpp
-	tr_rendertools.cpp
 	tr_shadowbounds.cpp
 	tr_stencilshadow.cpp
 	tr_subview.cpp
-	tr_trace.cpp
 	tr_trisurf.cpp
 	tr_turboshadow.cpp
 	VertexCache.cpp
