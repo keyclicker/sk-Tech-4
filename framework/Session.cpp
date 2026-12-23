@@ -416,6 +416,11 @@ void idSessionLocal::Shutdown() {
 		EndAVICapture();
 	}
 
+	// nobody will close a message box with the results any more
+	if ( timeDemo == TD_YES ) {
+		timeDemo = TD_YES_THEN_QUIT;
+	}
+
 	Stop();
 
 	if ( rw ) {
@@ -821,8 +826,8 @@ void idSessionLocal::StopRecordingRenderDemo() {
 	sw->StopWritingDemo();
 	rw->StopWritingDemo();
 
-	writeDemo->Close();
 	common->Printf( "stopped recording %s.\n", writeDemo->GetName() );
+	writeDemo->Close();
 	delete writeDemo;
 	writeDemo = NULL;
 }
@@ -845,12 +850,12 @@ void idSessionLocal::StopPlayingRenderDemo() {
 
 	EndAVICapture();
 
+	common->Printf( "stopped playing %s.\n", readDemo->GetName() );
 	readDemo->Close();
 
 	sw->StopAllSounds();
 	soundSystem->SetPlayingSoundWorld( menuSoundWorld );
 
-	common->Printf( "stopped playing %s.\n", readDemo->GetName() );
 	delete readDemo;
 	readDemo = NULL;
 
@@ -914,7 +919,7 @@ void idSessionLocal::StartPlayingRenderDemo( idStr demoName ) {
 	// bring up the loading screen manually, since demos won't
 	// call ExecuteMapChange()
 	guiLoading = uiManager->FindGui( "guis/map/loading.gui", true, false, true );
-	guiLoading->SetStateString( "demo", common->GetLanguageDict()->GetString( "#str_02087" ) );
+	SetLoadingDemoText( common->GetLanguageDict()->GetString( "#str_02087" ) );
 	readDemo = new idDemoFile;
 	demoName.DefaultFileExtension( ".demo" );
 	if ( !readDemo->OpenForReading( demoName ) ) {
@@ -930,7 +935,10 @@ void idSessionLocal::StartPlayingRenderDemo( idStr demoName ) {
 	insideExecuteMapChange = true;
 	UpdateScreen();
 	insideExecuteMapChange = false;
-	guiLoading->SetStateString( "demo", "" );
+	SetLoadingDemoText( "" );
+
+	// the menu may have been up
+	SetPlayingSoundWorld();
 
 	// setup default render demo settings
 	// that's default for <= Doom3 v1.1
@@ -960,15 +968,14 @@ void idSessionLocal::TimeRenderDemo( const char *demoName, bool twice ) {
 	
 	if ( twice && readDemo ) {
 		// cycle through once to precache everything
-		guiLoading->SetStateString( "demo", common->GetLanguageDict()->GetString( "#str_04852" ) );
-		guiLoading->StateChanged( com_frameTime );
+		SetLoadingDemoText( common->GetLanguageDict()->GetString( "#str_04852" ) );
 		while ( readDemo ) {
 			insideExecuteMapChange = true;
 			UpdateScreen();
 			insideExecuteMapChange = false;
 			AdvanceRenderDemo( true );
 		}
-		guiLoading->SetStateString( "demo", "" );
+		SetLoadingDemoText( "" );
 		StartPlayingRenderDemo( demo );
 	}
 	
@@ -1050,6 +1057,9 @@ idSessionLocal::AVICmdDemo
 */
 void idSessionLocal::AVICmdDemo( const char *demoName ) {
 	StartPlayingCmdDemo( demoName );
+	if ( !cmdDemoFile ) {
+		return;
+	}
 
 	BeginAVICapture( demoName ) ;
 }
@@ -1438,7 +1448,25 @@ void idSessionLocal::LoadLoadingGui( const char *mapName ) {
 	} else {
 		guiLoading = uiManager->FindGui( "guis/map/loading.gui", true, false, true );
 	}
-	guiLoading->SetStateFloat( "map_loading", 0.0f );
+
+	// the Doom 3 demo has no loading.gui, only one for each of its maps
+	if ( guiLoading ) {
+		guiLoading->SetStateFloat( "map_loading", 0.0f );
+	}
+}
+
+/*
+===============
+idSessionLocal::SetLoadingDemoText
+
+what the loading screen says about the render demo
+===============
+*/
+void idSessionLocal::SetLoadingDemoText( const char *text ) {
+	if ( guiLoading ) {
+		guiLoading->SetStateString( "demo", text );
+		guiLoading->StateChanged( com_frameTime );
+	}
 }
 
 /*
@@ -2575,6 +2603,11 @@ int idSessionLocal::NextFrameTic() const {
 		minTic = lastGameTic + com_minTics.GetInteger();
 	}
 	
+	// fixedTic lets us run a forced number of usercmd each frame without timing
+	if ( com_fixedTic.GetInteger() || com_fixedStep.GetBool() ) {
+		minTic = latchedTic;
+	}
+
 	if ( readDemo ) {
 		if ( !timeDemo && numDemoFrames != 1 ) {
 			minTic = lastDemoTic + USERCMD_PER_DEMO_FRAME;
@@ -2586,11 +2619,6 @@ int idSessionLocal::NextFrameTic() const {
 	} else if ( writeDemo ) {
 		minTic = lastGameTic + USERCMD_PER_DEMO_FRAME;		// demos are recorded at 30 hz
 	}
-	
-	// fixedTic lets us run a forced number of usercmd each frame without timing
-	if ( com_fixedTic.GetInteger() || com_fixedStep.GetBool() ) {
-		minTic = latchedTic;
-	}
 
 	return minTic;
 }
@@ -2601,7 +2629,8 @@ idSessionLocal::IsFrameReady
 ===============
 */
 bool idSessionLocal::IsFrameReady() {
-	return com_ticNumber >= NextFrameTic();
+	// with a fixed step the frame itself runs the tics
+	return com_fixedStep.GetBool() || com_ticNumber >= NextFrameTic();
 }
 
 /*
@@ -2671,10 +2700,10 @@ void idSessionLocal::Frame() {
 		if ( latchedTicNumber >= minTic ) {
 			break;
 		}
-		if ( !SYS_CAN_WAIT ) {
+		if ( !SYS_CAN_WAIT && !com_fixedStep.GetBool() ) {
 			return;
 		}
-		Sys_WaitForEvent( TRIGGER_EVENT_ONE );
+		common->WaitForTic();
 	}
 
 	if ( authEmitTimeout ) {
@@ -2821,7 +2850,7 @@ void idSessionLocal::RunGameTic() {
 			cmdDemoFile = NULL;
 			if ( aviCaptureMode ) {
 				EndAVICapture();
-				Shutdown();
+				cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "quit\n" );
 			}
 			// we fall out of the demo to normal commands
 			// the impulse and chat character toggles may not be correct, and the view
@@ -2841,8 +2870,10 @@ void idSessionLocal::RunGameTic() {
 		} else {
 			cmd = usercmdGen->GetDirectUsercmd();
 		}
-		lastGameTic++;
 	}
+
+	// a command demo keeps time too, or each frame runs one tic more
+	lastGameTic++;
 
 	// run the game logic every player move
 	int	start = Sys_Milliseconds();

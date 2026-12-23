@@ -51,6 +51,7 @@ public:
 	const char *		BindingFromKey( const char * ) override { return ""; }
 	int					ButtonState( int ) override { return 0; }
 	int					KeyState( int ) override { return 0; }
+	void				WaitForTic() override {}
 };
 
 void idCommonTest::VPrintf( const char *fmt, va_list arg ) {

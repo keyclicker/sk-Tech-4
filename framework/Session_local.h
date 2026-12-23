@@ -298,6 +298,7 @@ public:
 	
 	void				FinishCmdLoad();
 	void				LoadLoadingGui(const char *mapName);
+	void				SetLoadingDemoText( const char *text );
 
 	void				DemoShot( const char *name );
 

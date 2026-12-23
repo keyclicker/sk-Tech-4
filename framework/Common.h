@@ -201,6 +201,9 @@ public:
 
 								// Directly sample a keystate.
 	virtual int					KeyState( int key ) = 0;
+
+								// Returns when another 60 Hz tic has run.
+	virtual void				WaitForTic( void ) = 0;
 };
 
 extern idCommon *		common;
