@@ -179,6 +179,7 @@ body.dropping #panel {
 /* one screen at a time */
 
 [data-state="empty"] [data-screen="empty"],
+[data-state="unsupported"] [data-screen="unsupported"],
 [data-state="busy"] [data-screen="busy"],
 [data-state="ready"] [data-screen="ready"],
 [data-state="ended"] [data-screen="ended"],
@@ -224,6 +225,18 @@ body.dropping #panel {
 #stage:not( .show-log ) #log,
 #stage:not( .mouse-free ) :is( #capture, #tools ) {
 	display: none;
+}
+
+/* The browser takes a moment to hand over the mouse, don't flash for that */
+#capture,
+#tools {
+	animation: appear 0.2s 0.2s both;
+}
+
+@keyframes appear {
+	from {
+		opacity: 0;
+	}
 }
 
 #capture {

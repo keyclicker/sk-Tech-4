@@ -63,6 +63,7 @@ node web/serve.mjs build/web-debug/www
 
 - `ctest` plays the demo in the page too, after
   `npm install --prefix tests/web`. `SKTECH4_CHROMIUM` names the browser.
+  It needs a GPU that Chromium lets WebGPU use, and is skipped without.
 - The page hands `?args=+devmap game/demo_mars_city1` to the engine.
 - On the web a map change returns before the map is loaded. What has to
   follow it goes into `idSessionLocal::FinishMapChange`.
@@ -103,6 +104,9 @@ node web/serve.mjs build/web-debug/www
   ```
 
   An error of WebGPU ends a debug build and fails this script.
+- To compare the page with a native build, set `s_constantAmplitude 0.5`
+  in both. How loud a sound is shakes the camera and dims lights, and the
+  two hear it at different moments.
 - New source files go into the `CMakeLists.txt` of their directory.
 - `base.so` and `d3xp.so` have their own copy of `idlib` and its state.
 - A dedicated server announces itself on the internet unless

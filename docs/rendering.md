@@ -938,7 +938,7 @@ view of `underground` comes after a lost device.
 | Comparison | Pass |
 |---|---|
 | GL against GL, same machine, S1-S7 | identical |
-| WebGPU native against web, same machine | identical in the spike; allow 1 per channel |
+| WebGPU web against GL, same machine | the same 99.8%, in 8 views with `s_constantAmplitude 0.5` |
 | WebGPU against GL, same machine | 99.8% of pixels within 1 of 255 per channel |
 
 The last row is measured, on RADV: `--max-delta 1 --max-percent 0.2`. In
