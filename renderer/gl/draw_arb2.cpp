@@ -501,6 +501,110 @@ void R_ReloadARBPrograms_f( const idCmdArgs &args ) {
 }
 
 /*
+===============================================================================
+
+	Brightness and gamma.
+
+	The last pass over the frame, in place of the monitor's gamma ramp that
+	windows and compositors no longer give access to. The same formula as
+	id's ramp had.
+
+===============================================================================
+*/
+
+static const char *gammaProgramText =
+	"!!ARBfp1.0\n"
+	"PARAM	power = program.local[0];\n"		// brightness, 1 / gamma
+	"TEMP	color;\n"
+	"TEX	color, fragment.texcoord[0], texture[0], 2D;\n"
+	"MUL_SAT color, color, power.x;\n"
+	"POW	result.color.x, color.x, power.y;\n"
+	"POW	result.color.y, color.y, power.y;\n"
+	"POW	result.color.z, color.z, power.y;\n"
+	"MOV	result.color.w, 1.0;\n"
+	"END\n";
+
+static GLuint	gammaTexture;
+static int		gammaTextureSize[2];
+
+/*
+==================
+R_InitGammaCorrection
+
+every new context needs its own objects
+==================
+*/
+static void R_InitGammaCorrection( void ) {
+	qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_GAMMA );
+	qglProgramStringARB( GL_FRAGMENT_PROGRAM_ARB, GL_PROGRAM_FORMAT_ASCII_ARB,
+		idStr::Length( gammaProgramText ), gammaProgramText );
+
+	GLint errorPosition;
+	qglGetIntegerv( GL_PROGRAM_ERROR_POSITION_ARB, &errorPosition );
+	if ( errorPosition != -1 ) {
+		common->FatalError( "gamma program: %s", (const char *)qglGetString( GL_PROGRAM_ERROR_STRING_ARB ) );
+	}
+
+	qglGenTextures( 1, &gammaTexture );
+	gammaTextureSize[0] = gammaTextureSize[1] = 0;
+}
+
+/*
+==================
+RB_ARB2_CorrectGamma
+
+applies r_brightness and r_gamma to the back buffer
+==================
+*/
+void RB_ARB2_CorrectGamma( void ) {
+	if ( r_brightness.GetFloat() == 1.0f && r_gamma.GetFloat() == 1.0f ) {
+		return;
+	}
+
+	const int width = glConfig.vidWidth;
+	const int height = glConfig.vidHeight;
+
+	RB_SetGL2D();
+	GL_State( GLS_DEPTHFUNC_ALWAYS );
+
+	// copy the frame
+	GL_SelectTexture( 0 );
+	qglBindTexture( GL_TEXTURE_2D, gammaTexture );
+	backEnd.glState.tmu[0].current2DMap = -1;
+
+	qglReadBuffer( GL_BACK );
+	if ( gammaTextureSize[0] != width || gammaTextureSize[1] != height ) {
+		gammaTextureSize[0] = width;
+		gammaTextureSize[1] = height;
+		qglCopyTexImage2D( GL_TEXTURE_2D, 0, GL_RGB8, 0, 0, width, height, 0 );
+		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST );
+		qglTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST );
+	} else {
+		qglCopyTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, 0, 0, width, height );
+	}
+
+	// draw it back
+	const float power[4] = { r_brightness.GetFloat(), 1.0f / r_gamma.GetFloat(), 0.0f, 0.0f };
+
+	qglEnable( GL_FRAGMENT_PROGRAM_ARB );
+	qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_GAMMA );
+	qglProgramLocalParameter4fvARB( GL_FRAGMENT_PROGRAM_ARB, 0, power );
+
+	qglBegin( GL_QUADS );
+	qglTexCoord2f( 0, 1 );
+	qglVertex2f( 0, 0 );
+	qglTexCoord2f( 1, 1 );
+	qglVertex2f( SCREEN_WIDTH, 0 );
+	qglTexCoord2f( 1, 0 );
+	qglVertex2f( SCREEN_WIDTH, SCREEN_HEIGHT );
+	qglTexCoord2f( 0, 0 );
+	qglVertex2f( 0, SCREEN_HEIGHT );
+	qglEnd();
+
+	qglDisable( GL_FRAGMENT_PROGRAM_ARB );
+}
+
+/*
 ==================
 R_ARB2_Init
 
@@ -514,6 +618,8 @@ void R_ARB2_Init( void ) {
 	}
 
 	common->Printf( "Available.\n" );
+
+	R_InitGammaCorrection();
 
 	common->Printf( "---------------------------------\n" );
 }

@@ -103,3 +103,11 @@ The CD key check is off, as id's authorization server is gone.
 `base/` without a pk4 next to `demo/` with one selects `fs_game demo`.
 One binary runs the demo and the full game.
 Passed over: id's `ID_DEMO_BUILD`, a separate build with features cut.
+
+## 17. The desktop's resolution by default
+
+`r_mode -2`, the new default, takes the size of the desktop, and
+`r_aspectRatio -1` the shape of the window. id picked one of nine 4:3
+modes by the amount of video memory. Those modes still work: fullscreen
+switches the display to one if it has it, else it stays as it is.
+A window can be resized at any time.

@@ -274,13 +274,6 @@ See if some cvars that we watch have changed
 static void R_CheckCvars( void ) {
 	globalImages->CheckCvars();
 
-	// gamma stuff
-	if ( r_gamma.IsModified() || r_brightness.IsModified() ) {
-		r_gamma.ClearModified();
-		r_brightness.ClearModified();
-		R_SetColorMappings();
-	}
-
 	// check for changes to logging state
 	GLimp_EnableLogging( r_logFile.GetInteger() != 0 );
 }

@@ -44,7 +44,7 @@ const char *r_rendererArgs[] = { "best", "arb2", NULL };
 idCVar r_inhibitFragmentProgram( "r_inhibitFragmentProgram", "0", CVAR_RENDERER | CVAR_BOOL, "ignore the fragment program extension" );
 idCVar r_useLightPortalFlow( "r_useLightPortalFlow", "1", CVAR_RENDERER | CVAR_BOOL, "use a more precise area reference determination" );
 idCVar r_multiSamples( "r_multiSamples", "0", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_INTEGER, "number of antialiasing samples" );
-idCVar r_mode( "r_mode", "3", CVAR_ARCHIVE | CVAR_RENDERER | CVAR_INTEGER, "video mode number" );
+idCVar r_mode( "r_mode", "-2", CVAR_ARCHIVE | CVAR_RENDERER | CVAR_INTEGER, "video mode number, -1 = r_customWidth and r_customHeight, -2 = the desktop's" );
 idCVar r_displayRefresh( "r_displayRefresh", "0", CVAR_RENDERER | CVAR_INTEGER | CVAR_NOCHEAT, "optional display refresh rate option for vid mode", 0.0f, 200.0f );
 idCVar r_fullscreen( "r_fullscreen", "1", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_BOOL, "0 = windowed, 1 = full screen" );
 idCVar r_customWidth( "r_customWidth", "720", CVAR_RENDERER | CVAR_ARCHIVE | CVAR_INTEGER, "custom screen width. set r_mode to -1 to activate" );
@@ -396,7 +396,8 @@ R_GetModeInfo
 r_mode is normally a small non-negative integer that
 looks resolutions up in a table, but if it is set to -1,
 the values from r_customWidth, amd r_customHeight
-will be used instead.
+will be used instead. -2 leaves the size to the platform
+and is returned as 0 x 0.
 ====================
 */
 typedef struct vidmode_s {
@@ -420,8 +421,11 @@ static int	s_numVidModes = ( sizeof( r_vidModes ) / sizeof( r_vidModes[0] ) );
 static bool R_GetModeInfo( int *width, int *height, int mode ) {
 	vidmode_t	*vm;
 
-    if ( mode < -1 ) {
-        return false;
+	*width = 0;
+	*height = 0;
+
+	if ( mode < -1 ) {
+		return true;
 	}
 	if ( mode >= s_numVidModes ) {
 		return false;
@@ -482,10 +486,8 @@ void R_InitOpenGL( void ) {
 	//
 	for ( i = 0 ; i < 2 ; i++ ) {
 		// set the parameters we are trying
-		R_GetModeInfo( &glConfig.vidWidth, &glConfig.vidHeight, r_mode.GetInteger() );
+		R_GetModeInfo( &parms.width, &parms.height, r_mode.GetInteger() );
 
-		parms.width = glConfig.vidWidth;
-		parms.height = glConfig.vidHeight;
 		parms.fullScreen = r_fullscreen.GetBool();
 		parms.displayHz = r_displayRefresh.GetInteger();
 		parms.multiSamples = r_multiSamples.GetInteger();
@@ -547,10 +549,6 @@ void R_InitOpenGL( void ) {
 
 	// allocate the frame data, which may be more if smp is enabled
 	R_InitFrameData();
-
-	// Reset our gamma
-	R_SetColorMappings();
-
 }
 
 /*
@@ -1008,7 +1006,8 @@ void R_ReadTiledPixels( int width, int height, byte *buffer, renderView_t *ref =
 				h = height - yo;
 			}
 
-			qglReadBuffer( GL_FRONT );
+			// takingScreenshot left the frame there, without gamma
+			qglReadBuffer( GL_BACK );
 			qglReadPixels( 0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, temp ); 
 
 			int	row = ( w * 3 + 3 ) & ~3;		// OpenGL pads to dword boundaries
@@ -1553,44 +1552,6 @@ void R_MakeAmbientMap_f( const idCmdArgs &args ) {
 
 
 /*
-===============
-R_SetColorMappings
-===============
-*/
-void R_SetColorMappings( void ) {
-	int		i, j;
-	float	g, b;
-	int		inf;
-
-	b = r_brightness.GetFloat();
-	g = r_gamma.GetFloat();
-
-	for ( i = 0; i < 256; i++ ) {
-		j = i * b;
-		if (j > 255) {
-			j = 255;
-		}
-
-		if ( g == 1 ) {
-			inf = (j<<8) | j;
-		} else {
-			inf = 0xffff * pow ( j/255.0f, 1.0f / g ) + 0.5f;
-		}
-		if (inf < 0) {
-			inf = 0;
-		}
-		if (inf > 0xffff) {
-			inf = 0xffff;
-		}
-
-		tr.gammaTable[i] = inf;
-	}
-
-	GLimp_SetGamma( tr.gammaTable, tr.gammaTable, tr.gammaTable );
-}
-
-
-/*
 ================
 GfxInfo_f
 ================
@@ -1716,8 +1677,7 @@ void R_VidRestart_f( const idCmdArgs &args ) {
 		globalImages->ReloadAllImages();
 	} else {
 		glimpParms_t	parms;
-		parms.width = glConfig.vidWidth;
-		parms.height = glConfig.vidHeight;
+		R_GetModeInfo( &parms.width, &parms.height, r_mode.GetInteger() );
 		parms.fullScreen = ( forceWindow ) ? false : r_fullscreen.GetBool();
 		parms.displayHz = r_displayRefresh.GetInteger();
 		parms.multiSamples = r_multiSamples.GetInteger();
@@ -1895,7 +1855,6 @@ void idRenderSystemLocal::Clear( void ) {
 	guiRecursionLevel = 0;
 	guiModel = NULL;
 	demoGuiModel = NULL;
-	memset( gammaTable, 0, sizeof( gammaTable ) );
 	takingScreenshot = false;
 }
 
@@ -1935,9 +1894,6 @@ void idRenderSystemLocal::Init( void ) {
 	globalImages->Init();
 
 	idCinematic::InitCinematic( );
-
-	// build brightness translation tables
-	R_SetColorMappings();
 
 	R_InitMaterials();
 

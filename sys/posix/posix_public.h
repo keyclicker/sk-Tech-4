@@ -31,7 +31,6 @@ If you have questions concerning this license or the applicable additional terms
 
 #include <signal.h>
 
-void		Posix_QueEvent( sysEventType_t type, int value, int value2, int ptrLength, void *ptr );
 const char*	Posix_Cwd( void );
 
 // called first thing. does InitSigs and various things
@@ -50,10 +49,6 @@ void		Posix_SetExitSpawn( const char *exeName ); // set the process to be spawne
 void		Posix_StartAsyncThread( void );
 extern xthreadInfo asyncThread;
 
-bool		Posix_AddKeyboardPollEvent( int key, bool state );
-bool		Posix_AddMousePollEvent( int action, int value );
-
-void		Posix_PollInput( void );
 void		Posix_InitConsoleInput( void );
 void		Posix_Shutdown( void );
 

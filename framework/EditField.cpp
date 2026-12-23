@@ -497,7 +497,7 @@ void idEditField::Paste( void ) {
 	// send as if typed, so insert / overstrike works properly
 	pasteLen = strlen( cbd );
 	for ( i = 0; i < pasteLen; i++ ) {
-		CharEvent( cbd[i] );
+		CharEvent( (unsigned char)cbd[i] );
 	}
 
 	Mem_Free( cbd );

@@ -53,6 +53,9 @@ ASAN_OPTIONS=handle_segv=2 build/linux-asan/sktech4-headless \
 - `sktech4ded` has no `map` command and still exits 0. Load a map with
   `+set net_LANServer 1 +set si_map <map> +spawnServer`, then look for
   `entities spawned` in the log. An exit code alone proves nothing.
+- `sktech4` needs no desktop: `SDL_VIDEO_DRIVER=offscreen` renders on the
+  GPU, `SDL_AUDIO_DRIVER=dummy` keeps it quiet, and `disk` writes the
+  mix to `SDL_AUDIO_DISK_OUTPUT_FILE`.
 - New source files go into the `CMakeLists.txt` of their directory.
 - `base.so` and `d3xp.so` have their own copy of `idlib` and its state.
 - A dedicated server announces itself on the internet unless

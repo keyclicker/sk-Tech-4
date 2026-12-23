@@ -51,7 +51,6 @@ const int SOUND_DECODER_FREE_DELAY	= 1000 * MIXBUFFER_SAMPLES / USERCMD_MSEC;		/
 const int PRIMARYFREQ				= 44100;			// samples per second
 const float SND_EPSILON				= 1.0f / 32768.0f;	// if volume is below this, it will always multiply to zero
 
-const int ROOM_SLICES_IN_BUFFER		= 10;
 
 class idAudioHardware;
 class idAudioBuffer;
@@ -211,18 +210,12 @@ public:
 
     virtual bool			Initialize( ) = 0;
 
-	virtual bool			Lock( void **pDSLockedBuffer, ulong *dwDSLockedBufferSize ) = 0;
-	virtual bool			Unlock( void *pDSLockedBuffer, dword dwDSLockedBufferSize ) = 0;
-	virtual bool			GetCurrentPosition( ulong *pdwCurrentWriteCursor ) = 0;
-	
-	// try to write as many sound samples to the device as possible without blocking and prepare for a possible new mixing call
-	// returns wether there is *some* space for writing available
-	virtual bool			Flush( void ) = 0;
-
-	virtual void			Write( bool flushing ) = 0;
+	// play what is in the mix buffer after everything written before it
+	virtual void			Write( void ) = 0;
 
 	virtual int				GetNumberOfSpeakers( void )= 0;
-	virtual int				GetMixBufferSize( void ) = 0;
+
+	// MIXBUFFER_SAMPLES 16-bit samples per speaker, interleaved
 	virtual short*			GetMixBuffer( void ) = 0;
 };
 
@@ -644,7 +637,6 @@ public:
 
 	// shutdown routine
 	virtual	void			Shutdown( void );
-	virtual void			ClearBuffer( void );
 
 	// sound is attached to the window, and must be recreated when the window is changed
 	virtual bool			ShutdownHW( void );
@@ -652,10 +644,6 @@ public:
 
 	// async loop, called at 60Hz
 	virtual int				AsyncUpdate( int time );
-	// async loop, when the sound driver uses a write strategy
-	virtual int				AsyncUpdateWrite( int time );
-	// direct mixing called from the sound driver thread for OSes that support it
-	virtual int				AsyncMix( int soundTime, float *mixBuffer );
 
 	virtual void			SetMute( bool mute );
 
@@ -692,8 +680,6 @@ public:
 
 	idSoundWorldLocal *		currentSoundWorld;	// the one to mix each async tic
 
-	int						olddwCurrentWritePos;	// statistics
-	int						buffers;				// statistics
 	int						CurrentSoundTime;		// set by the async thread and only used by the main thread
 
 	unsigned int			nextWriteBlock;

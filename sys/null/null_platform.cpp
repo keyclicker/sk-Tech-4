@@ -31,7 +31,7 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "../../renderer/tr_local.h"
 #include "../../sound/snd_local.h"
-#include "../posix/posix_public.h"
+#include "../sys_local.h"
 
 /*
 ===============================================================================
@@ -59,7 +59,13 @@ void Sys_ShutdownInput( void ) { }
 
 void Sys_GrabMouseCursor( bool grabIt ) { }
 
-void Posix_PollInput( void ) { }
+void Sys_PumpInput( void ) { }
+
+char *Sys_GetClipboardData( void ) {
+	return NULL;
+}
+
+void Sys_SetClipboardData( const char *string ) { }
 
 unsigned char Sys_MapCharForKey( int key ) {
 	return (unsigned char)key;
@@ -175,6 +181,14 @@ GLExtension_t GLimp_ExtensionPointer( const char *name ) {
 }
 
 bool GLimp_Init( glimpParms_t parms ) {
+	// a null desktop, for r_mode -2
+	if ( !parms.width || !parms.height ) {
+		parms.width = SCREEN_WIDTH;
+		parms.height = SCREEN_HEIGHT;
+	}
+	glConfig.vidWidth = parms.width;
+	glConfig.vidHeight = parms.height;
+
 	glConfig.isFullscreen = parms.fullScreen;
 	glConfig.colorBits = 32;
 	glConfig.depthBits = 24;
@@ -189,8 +203,6 @@ bool GLimp_SetScreenParms( glimpParms_t parms ) {
 void GLimp_Shutdown( void ) { }
 
 void GLimp_SwapBuffers( void ) { }
-
-void GLimp_SetGamma( unsigned short red[256], unsigned short green[256], unsigned short blue[256] ) { }
 
 void GLimp_ActivateContext( void ) { }
 
@@ -221,15 +233,9 @@ class idAudioHardwareNull : public idAudioHardware {
 public:
 	virtual bool			Initialize( void ) { return true; }
 
-	virtual bool			Lock( void **buffer, ulong *size ) { return false; }
-	virtual bool			Unlock( void *buffer, dword size ) { return false; }
-	virtual bool			GetCurrentPosition( ulong *position ) { return false; }
-
-	virtual bool			Flush( void ) { return true; }
-	virtual void			Write( bool flushing ) { }
+	virtual void			Write( void ) { }
 
 	virtual int				GetNumberOfSpeakers( void ) { return NUM_SPEAKERS; }
-	virtual int				GetMixBufferSize( void ) { return sizeof( mixBuffer ); }
 	virtual short *			GetMixBuffer( void ) { return mixBuffer; }
 
 private:

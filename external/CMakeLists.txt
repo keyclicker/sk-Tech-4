@@ -22,3 +22,9 @@ target_link_libraries( stb PRIVATE m )
 add_library( miniz STATIC miniz/miniz.c )
 
 target_include_directories( miniz SYSTEM PUBLIC miniz )
+
+# Fetched, see docs/decisions.md 10
+
+if( SKTECH4_CLIENT )
+	include( sdl.cmake )
+endif()

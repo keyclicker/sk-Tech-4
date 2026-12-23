@@ -15,8 +15,18 @@ The demo is a self-extracting archive. The engine needs the
 
 ## Build
 
-Linux on x86-64, CMake 3.28, Ninja, ccache, GCC or clang with C++23, and
-the OpenGL headers (`libgl-dev` on Debian and Ubuntu).
+Linux on x86-64, CMake 3.28, Ninja, ccache, and GCC or clang with C++23.
+CMake downloads SDL3 and builds it in. For `sktech4`, the client with a
+window, it needs the headers of the desktop, on Debian and Ubuntu:
+
+```sh
+sudo apt install libasound2-dev libpulse-dev libpipewire-0.3-dev \
+	libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
+	libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev \
+	libdecor-0-dev libegl-dev libgl-dev
+```
+
+`-DSKTECH4_CLIENT=OFF` leaves it out, and then only `libgl-dev` is needed.
 
 ```sh
 cmake --preset linux-release
@@ -30,13 +40,15 @@ loading `base.so`.
 
 ## Run
 
-There is no window yet. `sktech4-headless` is the client without video,
+`sktech4` is the game, `sktech4-headless` is the same without video,
 sound and input, `sktech4ded` is the dedicated server. `fs_basepath` is
 the directory that has `base/` or `demo/` in it: with only the latter,
 the demo runs.
 
 ```sh
 cd build/linux-release
+
+./sktech4 +set fs_basepath <data>
 
 ./sktech4-headless +set fs_basepath <data> \
 	+map game/demo_mars_city1 +wait 300 +quit
@@ -47,6 +59,10 @@ cd build/linux-release
 ./sktech4-headless +set fs_basepath <data> \
 	+dmap game/demo_mars_city1 +quit
 ```
+
+The first run is fullscreen, alt-enter switches. `r_mode` is the size:
+the desktop's (-2), `r_customWidth` by `r_customHeight` (-1), or one of
+`listModes`. Ctrl-alt-` opens the console.
 
 `dmap` writes to `fs_savepath`, which is `~/.doom3` by default. The demo
 has no multiplayer assets, so nobody can join its server.
@@ -77,7 +93,8 @@ there to the id Software account by Travis Bradshaw. Everything that was
 removed since, such as the Windows editors, is in that first commit.
 
 The release never contained the "depth fail" stencil shadow method, known
-as "Carmack's Reverse".
+as "Carmack's Reverse", because of a patent. The patent expired in 2019 and
+the method is in now.
 
 ## Licence
 
