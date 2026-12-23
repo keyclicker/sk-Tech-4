@@ -162,3 +162,11 @@ square roots give the same bits in GCC release, Clang sanitizer and
 wasm32 builds, so those are a checksum. What goes through `sin` or `pow` belongs
 to the C library and is compared with a tolerance.
 Passed over: tolerances everywhere, which let the simulation drift.
+
+## 20. Golden tests run the real engine on content of our own
+
+`sktech4-golden` links the objects of the headless engine, starts it on
+`tests/data` and compares what it makes as text. Nothing is mocked, and CI
+needs no game data. GCC release and Clang sanitizer builds agree on every
+bit, simulation included, so there are no tolerances.
+Passed over: hashes, which say that something changed but not what.

@@ -153,3 +153,38 @@ These have callers in the game or the engine.
 - `idlib/geometry/Surface_Polytope.cpp:241`-`:265`: the dodecahedron,
   icosahedron, cylinder and cone are empty. `:273`
   `SplitPolytope` closes the halves the wrong way around, and leaks.
+
+## Engine and tools
+
+- `tools/compilers/aas/AASFile_optimize.cpp:68`, `:71`: the first edge and
+  the first face of an `.aas` are whatever was in memory. The golden test
+  leaves those two lines out.
+- `tools/compilers/dmap/tritjunction.cpp:564`, `:567`: a brush entity
+  without drawn surfaces, like a trigger, has empty bounds, and the
+  conversion to int overflows.
+- `renderer/Image_init.cpp:735`: the fog image converts up to 366 to a
+  byte, undefined.
+- `framework/Session.cpp:907`, `:1335`, `:2362`: a missing
+  `guis/map/loading.gui` or `guis/msg.gui` is a null pointer. So are the
+  multiplayer ones in `game/MultiplayerGame.cpp:165`-`:175`.
+- `renderer/gl/draw_arb2.cpp:103` `RB_ARB2_DrawInteraction`: a light material
+  without a falloff image crashes when it is bound.
+- After `Sys_Error` the destructors of static strings use the string pool
+  that is already gone.
+
+## Game
+
+The same code is in `d3xp/`, unless it says `d3xp`.
+
+- `game/script/Script_Interpreter.h:180` `FloatToString` prints into 32
+  bytes. A script that adds a number of 1e30 or a division by zero to a
+  string writes past them.
+- `d3xp/Grabber.cpp:133` `idGrabber::Restore` spawns its beams, then reads
+  the saved ones: two more entities after every load. **Pinned**
+- After a load the random numbers do not go on where the save was, but
+  three later. Not traced. **Pinned**
+- `game/Player.cpp:4025`: a player without any weapon hits the assert.
+- `game/script/Script_Compiler.cpp`: `int( a / b )` needs a second pair of
+  parentheses (`INT_PRIORITY`, `:37`). A statement that starts with
+  `$name` fails if there is an object type `name` (`:1986`). A `boolean`
+  takes no initial value.
