@@ -64,8 +64,9 @@ Detailed when stage 1 closes. Outline:
 - [ ] 2.2 `clang-tidy`, strict warnings, sanitizer builds in CI. Turn on
       the warnings `cmake/options.cmake` turns off, drop
       `-fno-strict-aliasing` and the `vptr` and `null` exceptions
-- [~] 2.3 Unit tests for `idlib` (#19), golden tests for the compilers.
-      What they found is in [known-bugs.md](known-bugs.md)
+- [x] 2.3 Unit tests for `idlib` (#19), golden tests for the compilers,
+      scripts and the simulation (#20). What they found is in
+      [known-bugs.md](known-bugs.md)
 - [ ] 2.4 Module by module to C++23: `idlib`, `framework`, `cm`,
       `renderer`, `sound`, `ui`, `game`, `d3xp`, `tools`
 - [ ] Tag `stage-2-modernized-idtech4`
