@@ -674,18 +674,6 @@ void idVarDef::SetFunction( function_t *func ) {
 
 /*
 ============
-idVarDef::SetObject
-============
-*/
-void idVarDef::SetObject( idScriptObject *object ) {
-	assert( typeDef );
-	initialized = initialized;
-	assert( typeDef->Inherits( &type_object ) );
-	*value.objectPtrPtr = object;
-}
-
-/*
-============
 idVarDef::SetValue
 ============
 */
@@ -1009,12 +997,9 @@ Resets the memory for the script object without changing its type.
 ============
 */
 void idScriptObject::ClearObject() {
-	size_t size;
-
-	if ( type != &type_object ) {
-		// init object memory
-		size = type->Size();
-		memset( data, 0, size );
+	// there is no memory for an object without variables
+	if ( data ) {
+		memset( data, 0, type->Size() );
 	}
 }
 
@@ -1407,7 +1392,14 @@ idVarDef *idProgram::AllocDef(
 		//
 		// global variable
 		//
-		def->value.bytePtr = ReserveMem( def->TypeDef()->Size() );
+		int size = type->Size();
+
+		// a variable for a script object holds an entity number, which takes
+		// room even if the object has no variables
+		if ( !size && !constant && type->Inherits( &type_object ) ) {
+			size = type_object.Size();
+		}
+		def->value.bytePtr = ReserveMem( size );
 	}
 
 	return def;
@@ -2072,40 +2064,47 @@ void idProgram::Save( idSaveGame *savefile ) const {
 /*
 ================
 idProgram::Restore
+
+Returns false if the scripts are not those of the saved game
 ================
 */
 bool idProgram::Restore( idRestoreGame *savefile ) {
-	int   i, num, index;
-	bool  result = true;
+	int   num, index, savedChecksum;
 	idStr scriptname;
 
 	savefile->ReadInt( num );
-	for ( i = 0; i < num; i++ ) {
+	for ( int i = 0; i < num; i++ ) {
 		savefile->ReadString( scriptname );
+
+		// what was typed into the console is not in a file
+		if ( fileSystem->ReadFile( scriptname, nullptr ) < 0 ) {
+			gameLocal.Warning( "idProgram::Restore: script '%s' of the saved "
+							   "game does not exist",
+				scriptname.c_str() );
+			return false;
+		}
 		CompileFile( scriptname );
 	}
 
 	savefile->ReadInt( index );
 	while ( index >= 0 ) {
+		if ( index >= numVariables ) {
+			return false;
+		}
 		savefile->ReadByte( variables[index] );
 		savefile->ReadInt( index );
 	}
 
 	savefile->ReadInt( num );
-	for ( i = variableDefaults.Num(); i < num; i++ ) {
+	if ( num != numVariables ) {
+		return false;
+	}
+	for ( int i = variableDefaults.Num(); i < num; i++ ) {
 		savefile->ReadByte( variables[i] );
 	}
 
-	int saved_checksum, checksum;
-
-	savefile->ReadInt( saved_checksum );
-	checksum = CalculateChecksum();
-
-	if ( saved_checksum != checksum ) {
-		result = false;
-	}
-
-	return result;
+	savefile->ReadInt( savedChecksum );
+	return savedChecksum == CalculateChecksum();
 }
 
 /*
@@ -2114,8 +2113,6 @@ idProgram::CalculateChecksum
 ================
 */
 int idProgram::CalculateChecksum() const {
-	int i, result;
-
 	struct statementBlock_t {
 		unsigned short op;
 		int            a;
@@ -2125,42 +2122,30 @@ int idProgram::CalculateChecksum() const {
 		unsigned short file;
 	};
 
-	statementBlock_t *statementList = new statementBlock_t[statements.Num()];
-
-	memset(
-		statementList, 0, ( sizeof( statementBlock_t ) * statements.Num() ) );
+	// zeroed, the padding counts as well
+	idList<statementBlock_t> statementList;
+	statementList.SetNum( statements.Num() );
+	memset( statementList.Ptr(), 0, statementList.MemoryUsed() );
 
 	// Copy info into new list, using the variable numbers instead of a pointer
 	// to the variable
-	for ( i = 0; i < statements.Num(); i++ ) {
-		statementList[i].op = statements[i].op;
+	const auto number = []( const idVarDef *def ) {
+		return def ? def->num : -1;
+	};
 
-		if ( statements[i].a ) {
-			statementList[i].a = statements[i].a->num;
-		} else {
-			statementList[i].a = -1;
-		}
-		if ( statements[i].b ) {
-			statementList[i].b = statements[i].b->num;
-		} else {
-			statementList[i].b = -1;
-		}
-		if ( statements[i].c ) {
-			statementList[i].c = statements[i].c->num;
-		} else {
-			statementList[i].c = -1;
-		}
+	for ( int i = 0; i < statements.Num(); i++ ) {
+		const statement_t &statement = statements[i];
+		statementBlock_t  &block = statementList[i];
 
-		statementList[i].linenumber = statements[i].linenumber;
-		statementList[i].file = statements[i].file;
+		block.op = statement.op;
+		block.a = number( statement.a );
+		block.b = number( statement.b );
+		block.c = number( statement.c );
+		block.linenumber = statement.linenumber;
+		block.file = statement.file;
 	}
 
-	result = MD4_BlockChecksum(
-		statementList, ( sizeof( statementBlock_t ) * statements.Num() ) );
-
-	delete[] statementList;
-
-	return result;
+	return MD4_BlockChecksum( statementList.Ptr(), statementList.MemoryUsed() );
 }
 
 /*
@@ -2256,9 +2241,6 @@ idProgram::ReturnEntity
 ================
 */
 void idProgram::ReturnEntity( idEntity *ent ) {
-	if ( ent ) {
-		*returnDef->value.entityNumberPtr = ent->entityNumber + 1;
-	} else {
-		*returnDef->value.entityNumberPtr = 0;
-	}
+	// 0 is reserved for NULL entity
+	WriteValue( returnDef->value.bytePtr, ent ? ent->entityNumber + 1 : 0 );
 }

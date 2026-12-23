@@ -51,10 +51,10 @@ private:
 	int       callStackDepth;
 	int       maxStackDepth;
 
-	byte localstack[LOCALSTACK_SIZE];
-	int  localstackUsed;
-	int  localstackBase;
-	int  maxLocalstackUsed;
+	alignas( intptr_t ) byte localstack[LOCALSTACK_SIZE];
+	int localstackUsed;
+	int localstackBase;
+	int maxLocalstackUsed;
 
 	const function_t *currentFunction;
 	int               instructionPointer;
@@ -69,16 +69,35 @@ private:
 	void PushString( const char *string );
 	void PushVector( const idVec3 &vector );
 	void Push( intptr_t value );
-	const char *FloatToString( float value );
+	static idStr FloatToString( float value );
 	void AppendString( idVarDef *def, const char *from );
 	void SetString( idVarDef *def, const char *from );
 	const char *GetString( idVarDef *def );
-	varEval_t GetVariable( idVarDef *def );
+
+	// the values of variables, wherever these are
+	byte *GetVariable( const idVarDef *def );
+	template<class type>
+	type Get( const idVarDef *def );
+	template<class type>
+	void Set( const idVarDef *def, const type &value );
+
+	// a variable of a script object, null if the entity has none
+	byte *GetField( const idVarDef *object, const idVarDef *field );
+	template<class type>
+	type GetField( const idVarDef *object, const idVarDef *field );
+
 	idEntity *GetEntity( int entnum ) const;
 	idScriptObject *GetScriptObject( int entnum ) const;
 	void NextInstruction( int position );
 
+	float Divide( float a, float b ) const;
+	float Modulo( float a, float b, float byZero ) const;
+	int CastObject( int entnum, const idTypeDef *type ) const;
+
 	void LeaveFunction( idVarDef *returnDef );
+	bool GetEventArgs( const function_t *func, int argsize, int skip,
+		intptr_t data[D_EVENT_MAXARGS] );
+	void ReturnNothing( const idEventDef *evdef );
 	void CallEvent( const function_t *func, int argsize );
 	void CallSysEvent( const function_t *func, int argsize );
 
@@ -121,12 +140,6 @@ public:
 
 	bool Execute();
 	void Reset();
-
-	bool GetRegisterValue( const char *name, idStr &out, int scopeDepth );
-	int GetCallstackDepth() const;
-	const prstack_t *GetCallstack() const;
-	const function_t *GetCurrentFunction() const;
-	idThread *GetThread() const;
 };
 
 /*
@@ -152,7 +165,7 @@ ID_INLINE void idInterpreter::Push( intptr_t value ) {
 	if ( localstackUsed + sizeof( intptr_t ) > LOCALSTACK_SIZE ) {
 		Error( "Push: locals stack overflow\n" );
 	}
-	*(intptr_t *)&localstack[localstackUsed] = value;
+	WriteValue( &localstack[localstackUsed], value );
 	localstackUsed += sizeof( intptr_t );
 }
 
@@ -165,7 +178,7 @@ ID_INLINE void idInterpreter::PushVector( const idVec3 &vector ) {
 	if ( localstackUsed + E_EVENT_SIZEOF_VEC > LOCALSTACK_SIZE ) {
 		Error( "Push: locals stack overflow\n" );
 	}
-	*(idVec3 *)&localstack[localstackUsed] = vector;
+	WriteValue( &localstack[localstackUsed], vector );
 	localstackUsed += E_EVENT_SIZEOF_VEC;
 }
 
@@ -185,18 +198,15 @@ ID_INLINE void idInterpreter::PushString( const char *string ) {
 
 /*
 ====================
-idInterpreter::FloatToString
+idInterpreter::GetVariable
 ====================
 */
-ID_INLINE const char *idInterpreter::FloatToString( float value ) {
-	static char text[32];
-
-	if ( value == (float)(int)value ) {
-		sprintf( text, "%d", (int)value );
+ID_INLINE byte *idInterpreter::GetVariable( const idVarDef *def ) {
+	if ( def->initialized == idVarDef::stackVariable ) {
+		return &localstack[localstackBase + def->value.stackOffset];
 	} else {
-		sprintf( text, "%f", value );
+		return def->value.bytePtr;
 	}
-	return text;
 }
 
 /*
@@ -205,13 +215,8 @@ idInterpreter::AppendString
 ====================
 */
 ID_INLINE void idInterpreter::AppendString( idVarDef *def, const char *from ) {
-	if ( def->initialized == idVarDef::stackVariable ) {
-		idStr::Append(
-			(char *)&localstack[localstackBase + def->value.stackOffset],
-			MAX_STRING_LEN, from );
-	} else {
-		idStr::Append( def->value.stringPtr, MAX_STRING_LEN, from );
-	}
+	idStr::Append(
+		reinterpret_cast<char *>( GetVariable( def ) ), MAX_STRING_LEN, from );
 }
 
 /*
@@ -220,13 +225,8 @@ idInterpreter::SetString
 ====================
 */
 ID_INLINE void idInterpreter::SetString( idVarDef *def, const char *from ) {
-	if ( def->initialized == idVarDef::stackVariable ) {
-		idStr::Copynz(
-			(char *)&localstack[localstackBase + def->value.stackOffset], from,
-			MAX_STRING_LEN );
-	} else {
-		idStr::Copynz( def->value.stringPtr, from, MAX_STRING_LEN );
-	}
+	idStr::Copynz(
+		reinterpret_cast<char *>( GetVariable( def ) ), from, MAX_STRING_LEN );
 }
 
 /*
@@ -235,27 +235,27 @@ idInterpreter::GetString
 ====================
 */
 ID_INLINE const char *idInterpreter::GetString( idVarDef *def ) {
-	if ( def->initialized == idVarDef::stackVariable ) {
-		return (char *)&localstack[localstackBase + def->value.stackOffset];
-	} else {
-		return def->value.stringPtr;
-	}
+	return reinterpret_cast<const char *>( GetVariable( def ) );
 }
 
 /*
 ====================
-idInterpreter::GetVariable
+idInterpreter::Get
 ====================
 */
-ID_INLINE varEval_t idInterpreter::GetVariable( idVarDef *def ) {
-	if ( def->initialized == idVarDef::stackVariable ) {
-		varEval_t val;
-		val.intPtr =
-			(int *)&localstack[localstackBase + def->value.stackOffset];
-		return val;
-	} else {
-		return def->value;
-	}
+template<class type>
+ID_INLINE type idInterpreter::Get( const idVarDef *def ) {
+	return ReadValue<type>( GetVariable( def ) );
+}
+
+/*
+====================
+idInterpreter::Set
+====================
+*/
+template<class type>
+ID_INLINE void idInterpreter::Set( const idVarDef *def, const type &value ) {
+	WriteValue( GetVariable( def ), value );
 }
 
 /*
@@ -287,6 +287,33 @@ ID_INLINE idScriptObject *idInterpreter::GetScriptObject( int entnum ) const {
 		}
 	}
 	return nullptr;
+}
+
+/*
+====================
+idInterpreter::GetField
+====================
+*/
+ID_INLINE byte *idInterpreter::GetField(
+	const idVarDef *object, const idVarDef *field ) {
+	const idScriptObject *obj = GetScriptObject( Get<int>( object ) );
+
+	return obj ? &obj->data[field->value.ptrOffset] : nullptr;
+}
+
+/*
+====================
+idInterpreter::GetField
+
+The value of the variable, or zero
+====================
+*/
+template<class type>
+ID_INLINE type idInterpreter::GetField(
+	const idVarDef *object, const idVarDef *field ) {
+	const byte *data = GetField( object, field );
+
+	return data ? ReadValue<type>( data ) : type{};
 }
 
 /*

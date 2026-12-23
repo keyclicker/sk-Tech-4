@@ -307,8 +307,6 @@ sample the data for non-dynamic values.
 using idScriptBool = idScriptVariable<int, ev_boolean, int>;
 using idScriptFloat = idScriptVariable<float, ev_float, float>;
 using idScriptInt = idScriptVariable<float, ev_float, int>;
-using idScriptVector = idScriptVariable<idVec3, ev_vector, idVec3>;
-using idScriptString = idScriptVariable<idStr, ev_string, const char *>;
 
 /***********************************************************************
 
@@ -334,20 +332,18 @@ defined in script.
 ***********************************************************************/
 
 union varEval_t {
-	idScriptObject **objectPtrPtr;
-	char            *stringPtr;
-	float           *floatPtr;
-	idVec3          *vectorPtr;
-	function_t      *functionPtr;
-	int             *intPtr;
-	byte            *bytePtr;
-	int             *entityNumberPtr;
-	int              virtualFunction;
-	int              jumpOffset;
-	int              stackOffset; // offset in stack for local variables
-	int              argSize;
-	varEval_t       *evalPtr;
-	int              ptrOffset;
+	char       *stringPtr;
+	float      *floatPtr;
+	idVec3     *vectorPtr;
+	function_t *functionPtr;
+	int        *intPtr;
+	byte       *bytePtr;
+	int        *entityNumberPtr;
+	int         virtualFunction;
+	int         jumpOffset;
+	int         stackOffset; // offset in stack for local variables
+	int         argSize;
+	int         ptrOffset;
 };
 
 class idVarDefName;
@@ -385,7 +381,6 @@ public:
 	int DepthOfScope( const idVarDef *otherScope ) const;
 
 	void SetFunction( function_t *func );
-	void SetObject( idScriptObject *object );
 	void SetValue( const eval_t &value, bool constant );
 	void SetString( const char *string, bool constant );
 
@@ -575,6 +570,11 @@ public:
 	statement_t &GetStatement( int index );
 	int NumStatements() { return statements.Num(); }
 
+	// what the CPU makes of a float a script uses as an integer. Those out of
+	// range are undefined in C++, and give the smallest integer on x86
+	static int FloatToInt( float value );
+	static float Modulo( float a, float b );
+
 	int GetReturnedInteger();
 
 	void ReturnFloat( float value );
@@ -624,11 +624,35 @@ ID_INLINE int idProgram::GetFunctionIndex( const function_t *func ) {
 
 /*
 ================
+idProgram::FloatToInt
+================
+*/
+ID_INLINE int idProgram::FloatToInt( float value ) {
+	if ( value >= -2147483648.0f && value < 2147483648.0f ) {
+		return static_cast<int>( value );
+	}
+	return INT_MIN;
+}
+
+/*
+================
+idProgram::Modulo
+
+The whole part of b must not be zero
+================
+*/
+ID_INLINE float idProgram::Modulo( float a, float b ) {
+	// in 64 bits, as INT_MIN % -1 overflows
+	return static_cast<int64_t>( FloatToInt( a ) ) % FloatToInt( b );
+}
+
+/*
+================
 idProgram::GetReturnedInteger
 ================
 */
 ID_INLINE int idProgram::GetReturnedInteger() {
-	return *returnDef->value.intPtr;
+	return ReadValue<int>( returnDef->value.bytePtr );
 }
 
 /*
@@ -637,7 +661,7 @@ idProgram::ReturnFloat
 ================
 */
 ID_INLINE void idProgram::ReturnFloat( float value ) {
-	*returnDef->value.floatPtr = value;
+	WriteValue( returnDef->value.bytePtr, value );
 }
 
 /*
@@ -646,7 +670,7 @@ idProgram::ReturnInteger
 ================
 */
 ID_INLINE void idProgram::ReturnInteger( int value ) {
-	*returnDef->value.intPtr = value;
+	WriteValue( returnDef->value.bytePtr, value );
 }
 
 /*
@@ -655,7 +679,7 @@ idProgram::ReturnVector
 ================
 */
 ID_INLINE void idProgram::ReturnVector( idVec3 const &vec ) {
-	*returnDef->value.vectorPtr = vec;
+	WriteValue( returnDef->value.bytePtr, vec );
 }
 
 /*

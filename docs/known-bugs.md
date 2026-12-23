@@ -159,9 +159,6 @@ These have callers in the game or the engine.
 - `tools/compilers/aas/AASFile_optimize.cpp:68`, `:71`: the first edge and
   the first face of an `.aas` are whatever was in memory. The golden test
   leaves those two lines out.
-- `tools/compilers/dmap/tritjunction.cpp:564`, `:567`: a brush entity
-  without drawn surfaces, like a trigger, has empty bounds, and the
-  conversion to int overflows.
 - `tools/compilers/dmap/optimize.cpp:474`: edges of the same length are
   tried in the order `qsort` leaves them in, which is up to the C library.
   The web compiles a map to another `.proc`. `shadowopt3.cpp:495` is alike.
@@ -187,9 +184,6 @@ These have callers in the game or the engine.
 
 "Expansion" is what only `d3xp` compiles, under `_D3XP`.
 
-- `game/script/Script_Interpreter.h:180` `FloatToString` prints into 32
-  bytes. A script that adds a number of 1e30 or a division by zero to a
-  string writes past them.
 - `game/Grabber.cpp:133` `idGrabber::Restore` (expansion) spawns its beams, then reads
   the saved ones: two more entities after every load. **Pinned**
 - After a load the random numbers do not go on where the save was, but
@@ -209,7 +203,8 @@ These have callers in the game or the engine.
   `game/Weapon.cpp` `barrelJointView`: the test is true for "no joint",
   which is -1, and false for the first joint.
 - `game/Player.cpp:4025`: a player without any weapon hits the assert.
-- `game/script/Script_Compiler.cpp`: `int( a / b )` needs a second pair of
-  parentheses (`INT_PRIORITY`, `:37`). A statement that starts with
-  `$name` fails if there is an object type `name` (`:1986`). A `boolean`
-  takes no initial value.
+- `game/script/Script_Interpreter.cpp` `OP_UMOD_F`: `a %= 0` gives the
+  divisor, `a % 0` gives `a`. **Pinned**
+- `game/script/Script_Interpreter.h` `GetScriptObject`: an entity whose
+  script object has no variables passes for one without an object, calls of
+  its functions do nothing. **Pinned**

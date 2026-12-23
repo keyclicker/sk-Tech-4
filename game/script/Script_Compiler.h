@@ -226,6 +226,7 @@ private:
 	const idVarDef *basetype; // for accessing fields
 
 	float Divide( float numerator, float denominator );
+	float Modulo( float a, float b );
 	void Error( const char *error, ... ) const
 		id_attribute( ( format( printf, 2, 3 ) ) );
 	void Warning( const char *message, ... ) const

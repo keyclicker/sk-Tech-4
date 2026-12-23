@@ -212,31 +212,6 @@ idEvent::~idEvent() {
 	Free();
 }
 
-/*
-================
-ReadValue
-
-a value from the data of an event, where nothing is aligned
-================
-*/
-template<class type>
-static type ReadValue( const byte *data ) {
-	type value;
-
-	memcpy( &value, data, sizeof( value ) );
-	return value;
-}
-
-/*
-================
-WriteValue
-================
-*/
-template<class type>
-static void WriteValue( byte *data, const type &value ) {
-	memcpy( data, &value, sizeof( value ) );
-}
-
 // where the parts of a trace are in the data of an event: is there one, the
 // trace, the name of its material
 static constexpr int TRACE_OFFSET = sizeof( bool );

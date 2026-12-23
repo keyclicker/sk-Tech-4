@@ -267,6 +267,7 @@ void language_threads() {
 }
 
 void language_test() {
+	sys.threadname( "language_test" );
 	global_boolean = true;
 	ticks = 0;
 

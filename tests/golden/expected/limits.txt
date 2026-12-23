@@ -1,0 +1,26 @@
+huge 1000000015047466219876688855040.000000
+minus huge -1000000015047466219876688855040.000000
+^3WARNING: ^1script/limits.script(42): Thread 'limits_test': Divide by zero
+divide by zero 1000000015047466219876688855040.000000
+integer -2147483648 -2147483648
+bits 0 -2147483648 2147483648.000000
+in range 2147483520 -2147483648
+modulo 3 -3 0
+^3WARNING: ^1script/limits.script(53): Thread 'limits_test': Divide by zero
+modulo zero 7
+^3WARNING: ^1script/limits.script(54): Thread 'limits_test': Divide by zero
+assigned 0.500000
+^3WARNING: ^1script/limits.script(57): Thread 'limits_test': Divide by zero
+assigned zero 0
+int of a division 3
+minus zero is true
+length 127
+in front 127 1.50000001
+parts 'abbc'
+not a number 0
+no object 0 '' 0 0 0 11
+no function 0
+empty object 1 5
+booleans 010
+calls 60
+limits_test done

@@ -556,6 +556,11 @@ void FixGlobalTjunctions( uEntity_t *e ) {
 		}
 	}
 
+	// nothing drawn, like a trigger
+	if ( hashBounds.IsCleared() ) {
+		return;
+	}
+
 	// spread the bounds so it will never have a zero size
 	for ( i = 0; i < 3; i++ ) {
 		hashBounds[0][i] = floor( hashBounds[0][i] - 1 );

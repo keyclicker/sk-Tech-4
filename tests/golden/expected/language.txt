@@ -13,7 +13,7 @@ precedence 5
 -- 7
 compare 100101
 logic 1010
-^3WARNING: ^1script/language.script(104): Thread 'ConsoleFunction_1': Divide by zero
+^3WARNING: ^1script/language.script(104): Thread 'language_test': Divide by zero
 divide by zero 1
 fraction 0.333333 large 3000000
 add 5 7 9 sub -3 -3 -3

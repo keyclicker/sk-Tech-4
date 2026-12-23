@@ -93,6 +93,32 @@ constexpr size_t idEventArgSize( char type ) {
 	}
 }
 
+/*
+================
+ReadValue
+
+A value from the data of an event or a script. What is in there is known
+only at run time, and it is not always aligned
+================
+*/
+template<class type>
+type ReadValue( const byte *data ) {
+	type value;
+
+	memcpy( &value, data, sizeof( value ) );
+	return value;
+}
+
+/*
+================
+WriteValue
+================
+*/
+template<class type>
+void WriteValue( byte *data, const type &value ) {
+	memcpy( data, &value, sizeof( value ) );
+}
+
 /***********************************************************************
 
   idEventFormat, idEventReturn

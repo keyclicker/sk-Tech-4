@@ -43,11 +43,16 @@ function( sktech4_add_golden_test group game )
 	add_test( NAME golden-${group}-${game}
 		COMMAND sktech4-golden ${group}. ${game} )
 
-	# The engine does things the sanitizer rightly reports, docs/known-bugs.md
-	# has them. It prints them and goes on. Leaks at exit are not what this
-	# is about.
+	# The compilers do things the sanitizer rightly reports, docs/known-bugs.md
+	# has them. It prints them and goes on. The game and its scripts have to
+	# be clean. Leaks at exit are not what this is about.
+	if( group MATCHES "script|game" )
+		set( ubsan "halt_on_error=1:print_stacktrace=1" )
+	else()
+		set( ubsan "halt_on_error=0:print_stacktrace=0" )
+	endif()
 	set_tests_properties( golden-${group}-${game} PROPERTIES ENVIRONMENT
-		"UBSAN_OPTIONS=halt_on_error=0:print_stacktrace=0;ASAN_OPTIONS=detect_leaks=0" )
+		"UBSAN_OPTIONS=${ubsan};ASAN_OPTIONS=detect_leaks=0" )
 endfunction()
 
 list( GET games 0 first_game )
