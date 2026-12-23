@@ -52,14 +52,11 @@ void idToken::NumberValue() {
 	if ( subtype & TT_FLOAT ) {
 		if ( subtype & ( TT_INFINITE | TT_INDEFINITE | TT_NAN ) ) {
 			if ( subtype & TT_INFINITE ) { // 1.#INF
-				unsigned int inf = 0x7f800000;
-				floatvalue = (double)*(float *)&inf;
+				floatvalue = idMath::INFINITY;
 			} else if ( subtype & TT_INDEFINITE ) { // 1.#IND
-				unsigned int ind = 0xffc00000;
-				floatvalue = (double)*(float *)&ind;
-			} else if ( subtype & TT_NAN ) { // 1.#QNAN
-				unsigned int nan = 0x7fc00000;
-				floatvalue = (double)*(float *)&nan;
+				floatvalue = std::bit_cast<float>( 0xffc00000 );
+			} else { // 1.#QNAN
+				floatvalue = std::bit_cast<float>( 0x7fc00000 );
 			}
 		} else {
 			while ( *p && *p != '.' && *p != 'e' ) {
@@ -98,7 +95,12 @@ void idToken::NumberValue() {
 				}
 			}
 		}
-		intvalue = idMath::Ftol( floatvalue );
+
+		// too large for 32 bits: the low ones, zero if there are none
+		const float value = floatvalue;
+		if ( idMath::Fabs( value ) < 9.0e18f ) {
+			intvalue = (unsigned int)(int64_t)value;
+		}
 	} else if ( subtype & TT_DECIMAL ) {
 		while ( *p ) {
 			intvalue = intvalue * 10 + ( *p - '0' );
@@ -109,9 +111,8 @@ void idToken::NumberValue() {
 		c = 0;
 		while ( *p && *p != ':' ) {
 			if ( *p == '.' ) {
-				while ( c != 3 ) {
+				for ( ; c < 3; c++ ) {
 					intvalue = intvalue * 10;
-					c++;
 				}
 				c = 0;
 			} else {
@@ -120,9 +121,8 @@ void idToken::NumberValue() {
 			}
 			p++;
 		}
-		while ( c != 3 ) {
+		for ( ; c < 3; c++ ) {
 			intvalue = intvalue * 10;
-			c++;
 		}
 		floatvalue = intvalue;
 	} else if ( subtype & TT_OCTAL ) {

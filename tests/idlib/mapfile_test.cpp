@@ -173,6 +173,15 @@ TEST( mapfile, Region ) {
 	CHECK_EQ( map.GetNumEntities(), 3 );
 }
 
+TEST( mapfile, NeedsReload ) {
+	idMapFile map;
+
+	CHECK( map.NeedsReload() );
+	Test_WriteFile( "maps/reload.map", mapText );
+	CHECK( map.Parse( "maps/reload" ) );
+	CHECK( !map.NeedsReload() );
+}
+
 // keys of the world change the map while it loads
 TEST( mapfile, WorldKeys ) {
 	idMapFile map;

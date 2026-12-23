@@ -51,6 +51,8 @@ public:
 	idBitMsg();
 	~idBitMsg() = default;
 
+	// starts an empty message. To read one that is in data already, set its
+	// size after this
 	void Init( byte *data, int length );
 	void Init( const byte *data, int length );
 	byte *GetData();             // get data for writing
@@ -171,12 +173,16 @@ ID_INLINE void idBitMsg::Init( byte *data, int length ) {
 	writeData = data;
 	readData = data;
 	maxSize = length;
+	BeginWriting();
+	BeginReading();
 }
 
 ID_INLINE void idBitMsg::Init( const byte *data, int length ) {
 	writeData = nullptr;
 	readData = data;
 	maxSize = length;
+	BeginWriting();
+	BeginReading();
 }
 
 ID_INLINE byte *idBitMsg::GetData() {
@@ -312,7 +318,7 @@ ID_INLINE void idBitMsg::WriteLong( int c ) {
 }
 
 ID_INLINE void idBitMsg::WriteFloat( float f ) {
-	WriteBits( *reinterpret_cast<int *>( &f ), 32 );
+	WriteBits( std::bit_cast<int>( f ), 32 );
 }
 
 ID_INLINE void idBitMsg::WriteFloat(
@@ -350,8 +356,8 @@ ID_INLINE void idBitMsg::WriteDeltaLong( int oldValue, int newValue ) {
 }
 
 ID_INLINE void idBitMsg::WriteDeltaFloat( float oldValue, float newValue ) {
-	WriteDelta( *reinterpret_cast<int *>( &oldValue ),
-		*reinterpret_cast<int *>( &newValue ), 32 );
+	WriteDelta(
+		std::bit_cast<int>( oldValue ), std::bit_cast<int>( newValue ), 32 );
 }
 
 ID_INLINE void idBitMsg::WriteDeltaFloat(
@@ -395,9 +401,7 @@ ID_INLINE int idBitMsg::ReadLong() const {
 }
 
 ID_INLINE float idBitMsg::ReadFloat() const {
-	float value;
-	*reinterpret_cast<int *>( &value ) = ReadBits( 32 );
-	return value;
+	return std::bit_cast<float>( ReadBits( 32 ) );
 }
 
 ID_INLINE float idBitMsg::ReadFloat(
@@ -435,10 +439,8 @@ ID_INLINE int idBitMsg::ReadDeltaLong( int oldValue ) const {
 }
 
 ID_INLINE float idBitMsg::ReadDeltaFloat( float oldValue ) const {
-	float value;
-	*reinterpret_cast<int *>( &value ) =
-		ReadDelta( *reinterpret_cast<int *>( &oldValue ), 32 );
-	return value;
+	return std::bit_cast<float>(
+		ReadDelta( std::bit_cast<int>( oldValue ), 32 ) );
 }
 
 ID_INLINE float idBitMsg::ReadDeltaFloat(
@@ -579,7 +581,7 @@ ID_INLINE void idBitMsgDelta::WriteLong( int c ) {
 }
 
 ID_INLINE void idBitMsgDelta::WriteFloat( float f ) {
-	WriteBits( *reinterpret_cast<int *>( &f ), 32 );
+	WriteBits( std::bit_cast<int>( f ), 32 );
 }
 
 ID_INLINE void idBitMsgDelta::WriteFloat(
@@ -618,8 +620,8 @@ ID_INLINE void idBitMsgDelta::WriteDeltaLong( int oldValue, int newValue ) {
 
 ID_INLINE void idBitMsgDelta::WriteDeltaFloat(
 	float oldValue, float newValue ) {
-	WriteDelta( *reinterpret_cast<int *>( &oldValue ),
-		*reinterpret_cast<int *>( &newValue ), 32 );
+	WriteDelta(
+		std::bit_cast<int>( oldValue ), std::bit_cast<int>( newValue ), 32 );
 }
 
 ID_INLINE void idBitMsgDelta::WriteDeltaFloat(
@@ -650,9 +652,7 @@ ID_INLINE int idBitMsgDelta::ReadLong() const {
 }
 
 ID_INLINE float idBitMsgDelta::ReadFloat() const {
-	float value;
-	*reinterpret_cast<int *>( &value ) = ReadBits( 32 );
-	return value;
+	return std::bit_cast<float>( ReadBits( 32 ) );
 }
 
 ID_INLINE float idBitMsgDelta::ReadFloat(
@@ -690,10 +690,8 @@ ID_INLINE int idBitMsgDelta::ReadDeltaLong( int oldValue ) const {
 }
 
 ID_INLINE float idBitMsgDelta::ReadDeltaFloat( float oldValue ) const {
-	float value;
-	*reinterpret_cast<int *>( &value ) =
-		ReadDelta( *reinterpret_cast<int *>( &oldValue ), 32 );
-	return value;
+	return std::bit_cast<float>(
+		ReadDelta( std::bit_cast<int>( oldValue ), 32 ) );
 }
 
 ID_INLINE float idBitMsgDelta::ReadDeltaFloat(

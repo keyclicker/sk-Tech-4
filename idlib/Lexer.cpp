@@ -111,10 +111,9 @@ static const punctuation_t default_punctuations[] = {
 	{ nullptr, 0 },
 };
 
-int default_punctuationtable[256];
-int default_nextpunctuation[sizeof( default_punctuations )
-	/ sizeof( punctuation_t )];
-int default_setup;
+static int  default_punctuationtable[256];
+static int  default_nextpunctuation[std::size( default_punctuations )];
+static bool default_setup;
 
 char idLexer::baseFolder[256];
 
@@ -127,6 +126,8 @@ void idLexer::CreatePunctuationTable( const punctuation_t *punctuations ) {
 	int                  i, n, lastp;
 	const punctuation_t *p, *newp;
 
+	FreePunctuationTable();
+
 	// get memory for the table
 	if ( punctuations == default_punctuations ) {
 		idLexer::punctuationtable = default_punctuationtable;
@@ -135,16 +136,9 @@ void idLexer::CreatePunctuationTable( const punctuation_t *punctuations ) {
 			return;
 		}
 		default_setup = true;
-		i = sizeof( default_punctuations ) / sizeof( punctuation_t );
+		i = std::size( default_punctuations );
 	} else {
-		if ( !idLexer::punctuationtable
-			|| idLexer::punctuationtable == default_punctuationtable ) {
-			idLexer::punctuationtable = (int *)Mem_Alloc( 256 * sizeof( int ) );
-		}
-		if ( idLexer::nextpunctuation
-			&& idLexer::nextpunctuation != default_nextpunctuation ) {
-			Mem_Free( idLexer::nextpunctuation );
-		}
+		idLexer::punctuationtable = (int *)Mem_Alloc( 256 * sizeof( int ) );
 		for ( i = 0; punctuations[i].p; i++ ) {}
 		idLexer::nextpunctuation = (int *)Mem_Alloc( i * sizeof( int ) );
 	}
@@ -156,7 +150,7 @@ void idLexer::CreatePunctuationTable( const punctuation_t *punctuations ) {
 		lastp = -1;
 		// sort the punctuations in this table entry on length (longer
 		// punctuations first)
-		for ( n = idLexer::punctuationtable[(unsigned int)newp->p[0]]; n >= 0;
+		for ( n = idLexer::punctuationtable[(byte)newp->p[0]]; n >= 0;
 			n = idLexer::nextpunctuation[n] ) {
 			p = &punctuations[n];
 			if ( strlen( p->p ) < strlen( newp->p ) ) {
@@ -164,7 +158,7 @@ void idLexer::CreatePunctuationTable( const punctuation_t *punctuations ) {
 				if ( lastp >= 0 ) {
 					idLexer::nextpunctuation[lastp] = i;
 				} else {
-					idLexer::punctuationtable[(unsigned int)newp->p[0]] = i;
+					idLexer::punctuationtable[(byte)newp->p[0]] = i;
 				}
 				break;
 			}
@@ -175,10 +169,24 @@ void idLexer::CreatePunctuationTable( const punctuation_t *punctuations ) {
 			if ( lastp >= 0 ) {
 				idLexer::nextpunctuation[lastp] = i;
 			} else {
-				idLexer::punctuationtable[(unsigned int)newp->p[0]] = i;
+				idLexer::punctuationtable[(byte)newp->p[0]] = i;
 			}
 		}
 	}
+}
+
+/*
+================
+idLexer::FreePunctuationTable
+================
+*/
+void idLexer::FreePunctuationTable() {
+	if ( punctuationtable != default_punctuationtable ) {
+		Mem_Free( punctuationtable );
+		Mem_Free( nextpunctuation );
+	}
+	punctuationtable = nullptr;
+	nextpunctuation = nullptr;
 }
 
 /*
@@ -229,7 +237,7 @@ void idLexer::Error( const char *str, ... ) {
 	}
 
 	va_start( ap, str );
-	vsprintf( text, str, ap );
+	idStr::vsnPrintf( text, sizeof( text ), str, ap );
 	va_end( ap );
 
 	if ( idLexer::flags & LEXFL_NOFATALERRORS ) {
@@ -255,7 +263,7 @@ void idLexer::Warning( const char *str, ... ) {
 	}
 
 	va_start( ap, str );
-	vsprintf( text, str, ap );
+	idStr::vsnPrintf( text, sizeof( text ), str, ap );
 	va_end( ap );
 	idLib::common->Warning( "file %s, line %d: %s", idLexer::filename.c_str(),
 		idLexer::line, text );
@@ -267,16 +275,8 @@ idLexer::SetPunctuations
 ================
 */
 void idLexer::SetPunctuations( const punctuation_t *p ) {
-	if ( p ) {
-		idLexer::CreatePunctuationTable( p );
-	} else {
-		idLexer::CreatePunctuationTable( default_punctuations );
-	}
-	if ( p ) {
-		idLexer::punctuations = p;
-	} else {
-		idLexer::punctuations = default_punctuations;
-	}
+	idLexer::punctuations = p ? p : default_punctuations;
+	idLexer::CreatePunctuationTable( idLexer::punctuations );
 }
 
 /*
@@ -337,12 +337,11 @@ int idLexer::ReadWhiteSpace() {
 					}
 				}
 				idLexer::script_p++;
-				if ( !*idLexer::script_p ) {
-					return 0;
-				}
-				idLexer::script_p++;
-				if ( !*idLexer::script_p ) {
-					return 0;
+
+				// banners in the files of the game end with "*****//"
+				if ( idLexer::script_p[0] == '/'
+					&& idLexer::script_p[1] != '*' ) {
+					idLexer::script_p++;
 				}
 				continue;
 			}
@@ -388,7 +387,10 @@ int idLexer::ReadEscapeCharacter( char *ch ) {
 				} else {
 					break;
 				}
-				val = ( val << 4 ) + c;
+				// any value above 0xFF is too large, don't overflow
+				if ( val <= 0xFF ) {
+					val = ( val << 4 ) + c;
+				}
 			}
 			idLexer::script_p--;
 			if ( val > 0xFF ) {
@@ -410,7 +412,9 @@ int idLexer::ReadEscapeCharacter( char *ch ) {
 				} else {
 					break;
 				}
-				val = val * 10 + c;
+				if ( val <= 0xFF ) {
+					val = val * 10 + c;
+				}
 			}
 			idLexer::script_p--;
 			if ( val > 0xFF ) {
@@ -666,21 +670,21 @@ int idLexer::ReadNumber( idToken *token ) {
 			// check for floating point exception infinite 1.#INF or
 			// indefinite 1.#IND or NaN
 			else if ( c == '#' ) {
-				c2 = 4;
-				if ( CheckString( "INF" ) ) {
+				i = 0;
+				if ( CheckString( "#INF" ) ) {
 					token->subtype |= TT_INFINITE;
-				} else if ( CheckString( "IND" ) ) {
+					i = 4;
+				} else if ( CheckString( "#IND" ) ) {
 					token->subtype |= TT_INDEFINITE;
-				} else if ( CheckString( "NAN" ) ) {
+					i = 4;
+				} else if ( CheckString( "#NAN" ) ) {
 					token->subtype |= TT_NAN;
-				} else if ( CheckString( "QNAN" ) ) {
+					i = 4;
+				} else if ( CheckString( "#QNAN" ) || CheckString( "#SNAN" ) ) {
 					token->subtype |= TT_NAN;
-					c2++;
-				} else if ( CheckString( "SNAN" ) ) {
-					token->subtype |= TT_NAN;
-					c2++;
+					i = 5;
 				}
-				for ( i = 0; i < c2; i++ ) {
+				for ( ; i > 0; i-- ) {
 					token->AppendDirty( c );
 					c = *( ++idLexer::script_p );
 				}
@@ -689,7 +693,7 @@ int idLexer::ReadNumber( idToken *token ) {
 					c = *( ++idLexer::script_p );
 				}
 				if ( !( idLexer::flags & LEXFL_ALLOWFLOATEXCEPTIONS ) ) {
-					token->AppendDirty( 0 ); // zero terminate for c_str
+					token->data[token->len] = '\0';
 					idLexer::Error( "parsed %s", token->c_str() );
 				}
 			}
@@ -769,8 +773,8 @@ int idLexer::ReadPunctuation( idToken *token ) {
 	const char          *p;
 	const punctuation_t *punc;
 
-	for ( n = idLexer::punctuationtable[(unsigned int)*( idLexer::script_p )];
-		n >= 0; n = idLexer::nextpunctuation[n] ) {
+	for ( n = idLexer::punctuationtable[(byte)*idLexer::script_p]; n >= 0;
+		n = idLexer::nextpunctuation[n] ) {
 		punc = &( idLexer::punctuations[n] );
 		p = punc->p;
 		// check for this punctuation in the script
@@ -1228,6 +1232,8 @@ const char *idLexer::ReadRestOfLine( idStr &out ) {
 /*
 ================
 idLexer::ParseInt
+
+A float is fine, what is after the dot gets lost
 ================
 */
 int idLexer::ParseInt() {
@@ -1239,8 +1245,9 @@ int idLexer::ParseInt() {
 	}
 	if ( token.type == TT_PUNCTUATION && token == "-" ) {
 		idLexer::ExpectTokenType( TT_NUMBER, TT_INTEGER, &token );
-		return -token.GetIntValue();
-	} else if ( token.type != TT_NUMBER || token.subtype == TT_FLOAT ) {
+		// -2147483648 is fine, 2147483648 is not an int
+		return (int)( 0 - token.GetUnsignedIntValue() );
+	} else if ( token.type != TT_NUMBER ) {
 		idLexer::Error( "expected integer value, found '%s'", token.c_str() );
 	}
 	return token.GetIntValue();
@@ -1369,7 +1376,7 @@ int idLexer::Parse3DMatrix( int z, int y, int x, float *m ) {
 
 /*
 =================
-idParser::ParseBracedSection
+idLexer::ParseBracedSectionExact
 
 The next token should be an open brace.
 Parses until a matching close brace is found.
@@ -1548,25 +1555,34 @@ int idLexer::GetLastWhiteSpaceEnd() const {
 
 /*
 ================
+idLexer::SetSource
+
+Starts to read at ptr
+================
+*/
+void idLexer::SetSource( const char *ptr, int startLine ) {
+	buffer = ptr;
+	script_p = ptr;
+	lastScript_p = ptr;
+	end_p = ptr + length;
+	whiteSpaceStart_p = ptr;
+	whiteSpaceEnd_p = ptr;
+
+	line = startLine;
+	lastline = startLine;
+	tokenavailable = 0;
+	token = "";
+}
+
+/*
+================
 idLexer::Reset
+
+Back to the start of the script
 ================
 */
 void idLexer::Reset() {
-	// pointer in script buffer
-	idLexer::script_p = idLexer::buffer;
-	// pointer in script buffer before reading token
-	idLexer::lastScript_p = idLexer::buffer;
-	// begin of white space
-	idLexer::whiteSpaceStart_p = nullptr;
-	// end of white space
-	idLexer::whiteSpaceEnd_p = nullptr;
-	// set if there's a token available in idLexer::token
-	idLexer::tokenavailable = 0;
-
-	idLexer::line = 1;
-	idLexer::lastline = 1;
-	// clear the saved token
-	idLexer::token = "";
+	SetSource( buffer, 1 );
 }
 
 /*
@@ -1576,15 +1592,6 @@ idLexer::EndOfFile
 */
 int idLexer::EndOfFile() {
 	return idLexer::script_p >= idLexer::end_p;
-}
-
-/*
-================
-idLexer::NumLinesCrossed
-================
-*/
-int idLexer::NumLinesCrossed() {
-	return idLexer::line - idLexer::lastline;
 }
 
 /*
@@ -1625,20 +1632,10 @@ int idLexer::LoadFile( const char *filename, bool OSPath ) {
 	idLexer::filename = fp->GetFullPath();
 	idLib::fileSystem->CloseFile( fp );
 
-	idLexer::buffer = buf;
 	idLexer::length = length;
-	// pointer in script buffer
-	idLexer::script_p = idLexer::buffer;
-	// pointer in script buffer before reading token
-	idLexer::lastScript_p = idLexer::buffer;
-	// pointer to end of script buffer
-	idLexer::end_p = &( idLexer::buffer[length] );
-
-	idLexer::tokenavailable = 0;
-	idLexer::line = 1;
-	idLexer::lastline = 1;
 	idLexer::allocated = true;
 	idLexer::loaded = true;
+	SetSource( buf, 1 );
 
 	return true;
 }
@@ -1655,22 +1652,13 @@ int idLexer::LoadMemory(
 			"idLexer::LoadMemory: another script already loaded" );
 		return false;
 	}
+
 	idLexer::filename = name;
-	idLexer::buffer = ptr;
 	idLexer::fileTime = 0;
 	idLexer::length = length;
-	// pointer in script buffer
-	idLexer::script_p = idLexer::buffer;
-	// pointer in script buffer before reading token
-	idLexer::lastScript_p = idLexer::buffer;
-	// pointer to end of script buffer
-	idLexer::end_p = &( idLexer::buffer[length] );
-
-	idLexer::tokenavailable = 0;
-	idLexer::line = startLine;
-	idLexer::lastline = startLine;
 	idLexer::allocated = false;
 	idLexer::loaded = true;
+	SetSource( ptr, startLine );
 
 	return true;
 }
@@ -1681,16 +1669,6 @@ idLexer::FreeSource
 ================
 */
 void idLexer::FreeSource() {
-	if ( idLexer::punctuationtable
-		&& idLexer::punctuationtable != default_punctuationtable ) {
-		Mem_Free( (void *)idLexer::punctuationtable );
-		idLexer::punctuationtable = nullptr;
-	}
-	if ( idLexer::nextpunctuation
-		&& idLexer::nextpunctuation != default_nextpunctuation ) {
-		Mem_Free( (void *)idLexer::nextpunctuation );
-		idLexer::nextpunctuation = nullptr;
-	}
 	if ( idLexer::allocated ) {
 		Mem_Free( (void *)idLexer::buffer );
 		idLexer::buffer = nullptr;
@@ -1706,21 +1684,7 @@ void idLexer::FreeSource() {
 idLexer::idLexer
 ================
 */
-idLexer::idLexer() {
-	idLexer::loaded = false;
-	idLexer::filename = "";
-	idLexer::flags = 0;
-	idLexer::SetPunctuations( nullptr );
-	idLexer::allocated = false;
-	idLexer::fileTime = 0;
-	idLexer::length = 0;
-	idLexer::line = 0;
-	idLexer::lastline = 0;
-	idLexer::tokenavailable = 0;
-	idLexer::token = "";
-	idLexer::next = nullptr;
-	idLexer::hadError = false;
-}
+idLexer::idLexer() : idLexer( 0 ) {}
 
 /*
 ================
@@ -1728,19 +1692,8 @@ idLexer::idLexer
 ================
 */
 idLexer::idLexer( int flags ) {
-	idLexer::loaded = false;
-	idLexer::filename = "";
 	idLexer::flags = flags;
 	idLexer::SetPunctuations( nullptr );
-	idLexer::allocated = false;
-	idLexer::fileTime = 0;
-	idLexer::length = 0;
-	idLexer::line = 0;
-	idLexer::lastline = 0;
-	idLexer::tokenavailable = 0;
-	idLexer::token = "";
-	idLexer::next = nullptr;
-	idLexer::hadError = false;
 }
 
 /*
@@ -1748,14 +1701,8 @@ idLexer::idLexer( int flags ) {
 idLexer::idLexer
 ================
 */
-idLexer::idLexer( const char *filename, int flags, bool OSPath ) {
-	idLexer::loaded = false;
-	idLexer::flags = flags;
-	idLexer::SetPunctuations( nullptr );
-	idLexer::allocated = false;
-	idLexer::token = "";
-	idLexer::next = nullptr;
-	idLexer::hadError = false;
+idLexer::idLexer( const char *filename, int flags, bool OSPath )
+	: idLexer( flags ) {
 	idLexer::LoadFile( filename, OSPath );
 }
 
@@ -1764,14 +1711,8 @@ idLexer::idLexer( const char *filename, int flags, bool OSPath ) {
 idLexer::idLexer
 ================
 */
-idLexer::idLexer( const char *ptr, int length, const char *name, int flags ) {
-	idLexer::loaded = false;
-	idLexer::flags = flags;
-	idLexer::SetPunctuations( nullptr );
-	idLexer::allocated = false;
-	idLexer::token = "";
-	idLexer::next = nullptr;
-	idLexer::hadError = false;
+idLexer::idLexer( const char *ptr, int length, const char *name, int flags )
+	: idLexer( flags ) {
 	idLexer::LoadMemory( ptr, length, name );
 }
 
@@ -1782,6 +1723,7 @@ idLexer::~idLexer
 */
 idLexer::~idLexer() {
 	idLexer::FreeSource();
+	idLexer::FreePunctuationTable();
 }
 
 /*

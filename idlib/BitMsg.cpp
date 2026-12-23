@@ -133,27 +133,13 @@ void idBitMsg::WriteBits( int value, int numBits ) {
 	// this should be an error really, as it can go unnoticed and cause either
 	// bandwidth or corrupted data transmitted
 	if ( numBits != 32 ) {
-		if ( numBits > 0 ) {
-			if ( value > ( 1 << numBits ) - 1 ) {
-				idLib::common->Warning(
-					"idBitMsg::WriteBits: value overflow %d %d", value,
-					numBits );
-			} else if ( value < 0 ) {
-				idLib::common->Warning(
-					"idBitMsg::WriteBits: value overflow %d %d", value,
-					numBits );
-			}
-		} else {
-			int r = 1 << ( -1 - numBits );
-			if ( value > r - 1 ) {
-				idLib::common->Warning(
-					"idBitMsg::WriteBits: value overflow %d %d", value,
-					numBits );
-			} else if ( value < -r ) {
-				idLib::common->Warning(
-					"idBitMsg::WriteBits: value overflow %d %d", value,
-					numBits );
-			}
+		const int64_t range = int64_t( 1 ) << ( abs( numBits ) - 1 );
+		const int64_t min = numBits > 0 ? 0 : -range;
+		const int64_t max = numBits > 0 ? range * 2 - 1 : range - 1;
+
+		if ( value < min || value > max ) {
+			idLib::common->Warning(
+				"idBitMsg::WriteBits: value overflow %d %d", value, numBits );
 		}
 	}
 
@@ -427,7 +413,7 @@ int idBitMsg::ReadBits( int numBits ) const {
 
 	if ( sgn ) {
 		if ( value & ( 1 << ( numBits - 1 ) ) ) {
-			value |= -1 ^ ( ( 1 << numBits ) - 1 );
+			value |= ~0u << ( numBits - 1 );
 		}
 	}
 
@@ -470,27 +456,22 @@ int idBitMsg::ReadString( char *buffer, int bufferSize ) const {
 /*
 ================
 idBitMsg::ReadData
+
+Returns the number of bytes read, less than length at the end of the message
 ================
 */
 int idBitMsg::ReadData( void *data, int length ) const {
 	int cnt;
 
 	ReadByteAlign();
-	cnt = readCount;
+	cnt = idMath::ClampInt( 0, Max( 0, GetRemaingData() ), length );
 
-	if ( readCount + length > curSize ) {
-		if ( data ) {
-			memcpy( data, readData + readCount, GetRemaingData() );
-		}
-		readCount = curSize;
-	} else {
-		if ( data ) {
-			memcpy( data, readData + readCount, length );
-		}
-		readCount += length;
+	if ( data && cnt > 0 ) {
+		memcpy( data, readData + readCount, cnt );
 	}
+	readCount += cnt;
 
-	return ( readCount - cnt );
+	return cnt;
 }
 
 /*
@@ -665,6 +646,21 @@ const int MAX_DATA_BUFFER = 1024;
 
 /*
 ================
+CheckDataLength
+
+The data of the base goes through a buffer
+================
+*/
+static void CheckDataLength( int length ) {
+	if ( length < 0 || length > MAX_DATA_BUFFER ) {
+		idLib::common->FatalError(
+			"idBitMsgDelta: %i bytes of data, the limit is %i", length,
+			MAX_DATA_BUFFER );
+	}
+}
+
+/*
+================
 idBitMsgDelta::WriteBits
 ================
 */
@@ -826,7 +822,7 @@ void idBitMsgDelta::WriteData( const void *data, int length ) {
 		changed = true;
 	} else {
 		byte baseData[MAX_DATA_BUFFER];
-		assert( length < sizeof( baseData ) );
+		CheckDataLength( length );
 		base->ReadData( baseData, length );
 		if ( memcmp( data, baseData, length ) == 0 ) {
 			writeDelta->WriteBits( 0, 1 );
@@ -854,7 +850,7 @@ void idBitMsgDelta::WriteDict( const idDict &dict ) {
 	} else {
 		idDict baseDict;
 		base->ReadDeltaDict( baseDict, nullptr );
-		changed = writeDelta->WriteDeltaDict( dict, &baseDict );
+		changed |= writeDelta->WriteDeltaDict( dict, &baseDict );
 	}
 }
 
@@ -969,7 +965,7 @@ void idBitMsgDelta::ReadData( void *data, int length ) const {
 		changed = true;
 	} else {
 		char baseData[MAX_DATA_BUFFER];
-		assert( length < sizeof( baseData ) );
+		CheckDataLength( length );
 		base->ReadData( baseData, length );
 		if ( !readDelta || readDelta->ReadBits( 1 ) == 0 ) {
 			memcpy( data, baseData, length );
@@ -999,7 +995,7 @@ void idBitMsgDelta::ReadDict( idDict &dict ) {
 		if ( !readDelta ) {
 			dict = baseDict;
 		} else {
-			changed = readDelta->ReadDeltaDict( dict, &baseDict );
+			changed |= readDelta->ReadDeltaDict( dict, &baseDict );
 		}
 	}
 
