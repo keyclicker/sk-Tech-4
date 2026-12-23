@@ -1,6 +1,13 @@
+// before idlib, which redefines functions of the C library as macros
+#include <algorithm>
+#include <sstream>
+#include <string>
+#include <string_view>
+
 #include "../../idlib/precompiled.h"
 
 #include "../../framework/KeyInput.h"
+#include "../../game/Game.h"
 
 #include "Golden.h"
 
@@ -67,18 +74,6 @@ TEST( game, player ) {
 	CHECK_GOLDEN( ExpectedFile( "player-2.txt" ), idGolden::GameState() );
 }
 
-/*
-================
-Entities
-
-A dump of the state without the lines after the entities: the random seed
-is not the same after a load, docs/known-bugs.md
-================
-*/
-static idStr Entities( const idStr &state ) {
-	return state.Left( state.Find( "random " ) );
-}
-
 TEST( game, saveAndLoad ) {
 	idGolden::PlayMap( "rooms" );
 	idGolden::Frames( 200 );
@@ -96,14 +91,266 @@ TEST( game, saveAndLoad ) {
 	CHECK_GOLDEN( ExpectedFile( "saved.txt" ), saved );
 	CHECK_GOLDEN( ExpectedFile( "played.txt" ), played );
 
-	// d3xp has two more beams after every load, docs/known-bugs.md
-	if ( !idStr::Cmp( idGolden::Game(), "d3xp" ) ) {
-		CHECK_GOLDEN( "d3xp-loaded.txt", loaded );
-		CHECK_GOLDEN( "d3xp-played-again.txt", playedAgain );
-		return;
+	// the loaded game goes on like the one that was saved
+	CHECK_SAME_TEXT( loaded, saved );
+	CHECK_SAME_TEXT( playedAgain, played );
+}
+
+/*
+================
+idSaveRecorder
+
+A save as text, a line for every value the game writes. The name of an
+entity is not indented, so that a difference says whose value it is.
+================
+*/
+class idSaveRecorder : public idFile {
+public:
+	int Write( const void *buffer, int len ) override;
+
+	int WriteInt( const int value ) override;
+	int WriteFloat( const float value ) override;
+	int WriteBool( const bool value ) override;
+	int WriteVec2( const idVec2 &vec ) override;
+	int WriteVec3( const idVec3 &vec ) override;
+	int WriteVec4( const idVec4 &vec ) override;
+	int WriteVec6( const idVec6 &vec ) override;
+	int WriteMat3( const idMat3 &mat ) override;
+
+	const char *GetText() const { return text.c_str(); }
+
+private:
+	int WriteFloats( const float *values, int count );
+
+	// not an idStr, it grows to megabytes
+	std::string text;
+	bool        isNameNext = false;
+};
+
+/*
+================
+idSaveRecorder::Write
+
+Strings, and structures that go into a file as they are
+================
+*/
+int idSaveRecorder::Write( const void *buffer, int len ) {
+	const std::string_view bytes( static_cast<const char *>( buffer ), len );
+
+	const bool isText = std::all_of( bytes.begin(), bytes.end(),
+		[]( char c ) { return idStr::CharIsPrintable( c ) || c == '\n'; } );
+
+	if ( isText ) {
+		text += isNameNext ? "" : "\t";
+		text += '"';
+		text += bytes;
+		text += "\"\n";
+	} else {
+		text += "\tbytes";
+		for ( const char c : bytes ) {
+			text += va( " %02x", static_cast<byte>( c ) );
+		}
+		text += '\n';
 	}
 
-	// the loaded game goes on like the one that was saved
-	CHECK_SAME_TEXT( Entities( loaded ), Entities( saved ) );
-	CHECK_SAME_TEXT( Entities( playedAgain ), Entities( played ) );
+	isNameNext = bytes == "name";
+	return len;
+}
+
+/*
+================
+idSaveRecorder::WriteInt
+================
+*/
+int idSaveRecorder::WriteInt( const int value ) {
+	text += va( "\tint %d\n", value );
+	return sizeof( value );
+}
+
+/*
+================
+idSaveRecorder::WriteBool
+================
+*/
+int idSaveRecorder::WriteBool( const bool value ) {
+	text += va( "\tbool %d\n", value );
+	return sizeof( value );
+}
+
+/*
+================
+idSaveRecorder::WriteFloats
+================
+*/
+int idSaveRecorder::WriteFloats( const float *values, int count ) {
+	text += "\tfloats";
+	for ( int i = 0; i < count; i++ ) {
+		text += va( " %.9g", values[i] );
+	}
+	text += '\n';
+	return count * sizeof( float );
+}
+
+int idSaveRecorder::WriteFloat( const float value ) {
+	return WriteFloats( &value, 1 );
+}
+
+int idSaveRecorder::WriteVec2( const idVec2 &vec ) {
+	return WriteFloats( vec.ToFloatPtr(), 2 );
+}
+
+int idSaveRecorder::WriteVec3( const idVec3 &vec ) {
+	return WriteFloats( vec.ToFloatPtr(), 3 );
+}
+
+int idSaveRecorder::WriteVec4( const idVec4 &vec ) {
+	return WriteFloats( vec.ToFloatPtr(), 4 );
+}
+
+int idSaveRecorder::WriteVec6( const idVec6 &vec ) {
+	return WriteFloats( vec.ToFloatPtr(), 6 );
+}
+
+int idSaveRecorder::WriteMat3( const idMat3 &mat ) {
+	return WriteFloats( mat.ToFloatPtr(), 9 );
+}
+
+/*
+================
+RecordSave
+================
+*/
+static idStr RecordSave() {
+	idSaveRecorder recorder;
+
+	game->SaveGame( &recorder );
+	return recorder.GetText();
+}
+
+/*
+================
+SettleFlags
+
+Loading sets a few flags of its own accord, to update something that is
+cached. Give `loaded` the flags of `saved` and return a line for each, with
+the entity it is in.
+================
+*/
+static idStr SettleFlags( idStr &loaded, const idStr &saved ) {
+	std::istringstream before( saved.c_str() );
+	std::istringstream after( loaded.c_str() );
+
+	std::string settled;
+	std::string changed;
+	std::string entity;
+	std::string was;
+	std::string is;
+
+	while ( std::getline( before, was ) && std::getline( after, is ) ) {
+		if ( !was.empty() && was[0] != '\t' ) {
+			entity = was;
+		}
+		if ( was != is && was.starts_with( "\tbool" )
+			&& is.starts_with( "\tbool" ) ) {
+			changed += entity + is + '\n';
+			is = was;
+		}
+		settled += is + '\n';
+	}
+
+	loaded = settled.c_str();
+	return changed.c_str();
+}
+
+/*
+================
+PlayClasses
+
+An entity of every class that can stand alone, all of them at work
+================
+*/
+static void PlayClasses() {
+	idGolden::PlayMap( "classes" );
+	idGolden::Command( "god" );
+
+	// the base game takes the picture of an objective again after a load
+	if ( !idStr::Cmp( idGolden::Game(), "base" ) ) {
+		idGolden::Command( "remove objective" );
+	}
+
+	idGolden::Frames( 60 );
+}
+
+/*
+================
+PlayOn
+
+What the entities do from here on. Not the ragdolls, a load changes their
+friction: docs/known-bugs.md
+================
+*/
+static idStr PlayOn() {
+	for ( const char *ragdoll :
+		{ "ragdoll", "afentity_withattachedhead", "afentity_steampipe" } ) {
+		idGolden::Command( va( "remove %s", ragdoll ) );
+	}
+	idGolden::Frames( 60 );
+
+	// an entity out of sight waits to be presented, until a load does it
+	std::string       state = idGolden::GameState().c_str();
+	const std::string key = " think 0x";
+	for ( size_t at = state.find( key ); at != std::string::npos;
+		at = state.find( key, at + 1 ) ) {
+		const size_t start = at + key.size();
+		const size_t end = state.find( ' ', start );
+		const int    flags =
+			std::stoi( state.substr( start, end - start ), nullptr, 16 );
+		state.replace( start, end - start, va( "%x", flags & ~8 ) );
+	}
+	return state.c_str();
+}
+
+/*
+================
+game.classes
+
+What a class forgets to save is not the same in a second save, or it goes on
+differently
+================
+*/
+TEST( game, classes ) {
+	PlayClasses();
+	idGolden::Command( "saveGame test\n" );
+	const idStr saved = RecordSave();
+
+	idGolden::ChangeMap( "loadGame test\n" );
+	idStr savedAgain = RecordSave();
+
+	CHECK_GOLDEN(
+		ExpectedFile( "classes-flags.txt" ), SettleFlags( savedAgain, saved ) );
+	CHECK_SAME_TEXT( savedAgain, saved );
+
+	const idStr loaded = PlayOn();
+	PlayClasses();
+	CHECK_SAME_TEXT( loaded, PlayOn() );
+}
+
+/*
+================
+game.vehicle
+
+A vehicle has pointers into its ragdoll, which a load has to find again
+================
+*/
+TEST( game, vehicle ) {
+	idGolden::PlayMap( "classes" );
+	idGolden::Command( "god" );
+	idGolden::Command( "spawn class_afentity_vehiclefourwheels\n" );
+	idGolden::Frames( 30 );
+
+	idGolden::Command( "saveGame test\n" );
+	idGolden::ChangeMap( "loadGame test\n" );
+	idGolden::Frames( 30 );
+
+	CHECK( idGolden::GameState().Find( "idAFEntity_VehicleFourWheels" ) >= 0 );
 }

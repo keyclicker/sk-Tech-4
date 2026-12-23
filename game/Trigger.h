@@ -299,6 +299,10 @@ public:
 	CLASS_PROTOTYPE( idTrigger_Flag );
 
 	idTrigger_Flag();
+
+	void Save( idSaveGame *savefile ) const;
+	void Restore( idRestoreGame *savefile );
+
 	void Spawn();
 
 private:

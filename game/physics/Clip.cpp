@@ -400,9 +400,11 @@ void idClipModel::Save( idSaveGame *savefile ) const {
 		savefile->WriteString( "" );
 	}
 	savefile->WriteInt( traceModelIndex );
-	savefile->WriteInt( renderModelHandle );
+	savefile->WriteDefHandle( renderModelHandle );
 	savefile->WriteBool( clipLinks != nullptr );
-	savefile->WriteInt( touchCount );
+
+	// was touchCount, a mark of the last query
+	savefile->WriteInt( -1 );
 }
 
 /*

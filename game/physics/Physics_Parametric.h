@@ -106,6 +106,8 @@ public:
 	void SetSpline( idCurve_Spline<idVec3> *spline, int accelTime,
 		int decelTime, bool useSplineAngles );
 	idCurve_Spline<idVec3> *GetSpline() const;
+	float GetSplineStartTime() const;
+	float GetSplineDuration() const;
 	int GetSplineAcceleration() const;
 	int GetSplineDeceleration() const;
 	bool UsingSplineAngles() const;

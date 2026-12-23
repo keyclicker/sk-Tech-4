@@ -1,0 +1,4 @@
+"player1"	bool 0
+"ragdoll"	bool 1
+"afentity_withattachedhead"	bool 1
+"afentity_steampipe"	bool 1

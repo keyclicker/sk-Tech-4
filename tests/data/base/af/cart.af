@@ -1,0 +1,112 @@
+// The joints of the figure as a chassis on four wheels
+
+articulatedFigure cart {
+
+	settings {
+		model			"figure"
+		skin			""
+		friction		0.01, 0.01, 0.8, 0.5
+		suspendSpeed	20, 30, 40, 60
+		noMoveTime		1
+		noMoveTranslation	10
+		noMoveRotation	10
+		minMoveTime		-1
+		maxMoveTime		-1
+		totalMass		-1
+		contents		body
+		clipMask		solid
+		selfCollision	0
+	}
+
+	body "chassis" {
+		joint			"origin"
+		mod				axis
+		model			box( ( -24, -12, -4 ), ( 24, 12, 4 ) )
+		origin			( 0, 0, 20 )
+		density			0.2
+		contents		body
+		clipMask		solid
+		selfCollision	0
+		containedJoints	"origin"
+	}
+
+	body "wheelFrontLeft" {
+		joint			"hips"
+		mod				axis
+		model			box( ( -6, -3, -6 ), ( 6, 3, 6 ) )
+		origin			( 18, 18, 14 )
+		density			0.2
+		contents		body
+		clipMask		solid
+		selfCollision	0
+		containedJoints	"hips"
+	}
+
+	body "wheelFrontRight" {
+		joint			"leg"
+		mod				axis
+		model			box( ( -6, -3, -6 ), ( 6, 3, 6 ) )
+		origin			( 18, -18, 14 )
+		density			0.2
+		contents		body
+		clipMask		solid
+		selfCollision	0
+		containedJoints	"leg"
+	}
+
+	body "wheelRearLeft" {
+		joint			"chest"
+		mod				axis
+		model			box( ( -6, -3, -6 ), ( 6, 3, 6 ) )
+		origin			( -18, 18, 14 )
+		density			0.2
+		contents		body
+		clipMask		solid
+		selfCollision	0
+		containedJoints	"chest"
+	}
+
+	body "wheelRearRight" {
+		joint			"head"
+		mod				axis
+		model			box( ( -6, -3, -6 ), ( 6, 3, 6 ) )
+		origin			( -18, -18, 14 )
+		density			0.2
+		contents		body
+		clipMask		solid
+		selfCollision	0
+		containedJoints	"head"
+	}
+
+	hinge "steeringFrontLeft" {
+		body1			"wheelFrontLeft"
+		body2			"chassis"
+		anchor			( 18, 18, 14 )
+		axis			( 0, 0, 1 )
+		friction		0.5
+	}
+
+	hinge "steeringFrontRight" {
+		body1			"wheelFrontRight"
+		body2			"chassis"
+		anchor			( 18, -18, 14 )
+		axis			( 0, 0, 1 )
+		friction		0.5
+	}
+
+	hinge "steeringRearLeft" {
+		body1			"wheelRearLeft"
+		body2			"chassis"
+		anchor			( -18, 18, 14 )
+		axis			( 0, 1, 0 )
+		friction		0.5
+	}
+
+	hinge "steeringRearRight" {
+		body1			"wheelRearRight"
+		body2			"chassis"
+		anchor			( -18, -18, 14 )
+		axis			( 0, 1, 0 )
+		friction		0.5
+	}
+}

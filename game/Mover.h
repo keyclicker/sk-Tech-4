@@ -57,6 +57,7 @@ public:
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
+	void RestoreSpline();
 
 	void Killed( idEntity *inflictor, idEntity *attacker, int damage,
 		const idVec3 &dir, int location ) override;
@@ -197,8 +198,6 @@ private:
 	void Event_StartSpline( idEntity *splineEntity );
 	void Event_StopSpline();
 	void Event_Activate( idEntity *activator );
-	void Event_PostRestore(
-		int start, int total, int accel, int decel, int useSplineAng );
 	void Event_IsMoving();
 	void Event_IsRotating();
 };

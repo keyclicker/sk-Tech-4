@@ -218,10 +218,10 @@ void idChain::BuildChain( const idStr &name, const idVec3 &origin,
 
 /*
 ================
-idChain::Spawn
+idChain::InitChain
 ================
 */
-void idChain::Spawn() {
+void idChain::InitChain() {
 	int    numLinks;
 	float  length, linkLength, linkWidth, density;
 	bool   drop;
@@ -239,10 +239,41 @@ void idChain::Spawn() {
 	physicsObj.SetSelf( this );
 	physicsObj.SetGravity( gameLocal.GetGravity() );
 	physicsObj.SetClipMask( MASK_SOLID | CONTENTS_BODY );
-	SetPhysics( &physicsObj );
 
 	BuildChain(
 		"link", origin, linkLength, linkWidth, density, numLinks, !drop );
+}
+
+/*
+================
+idChain::Save
+================
+*/
+void idChain::Save( idSaveGame *savefile ) const {
+	savefile->WriteStaticObject( physicsObj );
+}
+
+/*
+================
+idChain::Restore
+================
+*/
+void idChain::Restore( idRestoreGame *savefile ) {
+	// the links have to be there before their state is read
+	InitChain();
+
+	savefile->ReadStaticObject( physicsObj );
+	RestorePhysics( &physicsObj );
+}
+
+/*
+================
+idChain::Spawn
+================
+*/
+void idChain::Spawn() {
+	InitChain();
+	SetPhysics( &physicsObj );
 }
 
 /*
@@ -1733,6 +1764,36 @@ idAFEntity_Vehicle::idAFEntity_Vehicle() {
 
 /*
 ================
+idAFEntity_Vehicle::Save
+================
+*/
+void idAFEntity_Vehicle::Save( idSaveGame *savefile ) const {
+	savefile->WriteObject( player );
+	savefile->WriteJoint( eyesJoint );
+	savefile->WriteJoint( steeringWheelJoint );
+	savefile->WriteFloat( wheelRadius );
+	savefile->WriteFloat( steerAngle );
+	savefile->WriteFloat( steerSpeed );
+	savefile->WriteParticle( dustSmoke );
+}
+
+/*
+================
+idAFEntity_Vehicle::Restore
+================
+*/
+void idAFEntity_Vehicle::Restore( idRestoreGame *savefile ) {
+	savefile->ReadObject( reinterpret_cast<idClass *&>( player ) );
+	savefile->ReadJoint( eyesJoint );
+	savefile->ReadJoint( steeringWheelJoint );
+	savefile->ReadFloat( wheelRadius );
+	savefile->ReadFloat( steerAngle );
+	savefile->ReadFloat( steerSpeed );
+	savefile->ReadParticle( dustSmoke );
+}
+
+/*
+================
 idAFEntity_Vehicle::Spawn
 ================
 */
@@ -1843,8 +1904,11 @@ idAFEntity_VehicleSimple::idAFEntity_VehicleSimple
 */
 idAFEntity_VehicleSimple::idAFEntity_VehicleSimple() {
 	int i;
+	wheelModel = nullptr;
 	for ( i = 0; i < 4; i++ ) {
 		suspension[i] = nullptr;
+		wheelJoints[i] = INVALID_JOINT;
+		wheelAngles[i] = 0.0f;
 	}
 }
 
@@ -2068,10 +2132,12 @@ idAFEntity_VehicleFourWheels::idAFEntity_VehicleFourWheels() {
 
 /*
 ================
-idAFEntity_VehicleFourWheels::Spawn
+idAFEntity_VehicleFourWheels::FindWheels
+
+The bodies, joints and hinges that the spawn args name
 ================
 */
-void idAFEntity_VehicleFourWheels::Spawn() {
+void idAFEntity_VehicleFourWheels::FindWheels() {
 	int                i;
 	static const char *wheelBodyKeys[] = {
 		"wheelBodyFrontLeft",
@@ -2134,6 +2200,38 @@ void idAFEntity_VehicleFourWheels::Spawn() {
 				name.c_str(), steeringHingeName );
 		}
 	}
+}
+
+/*
+================
+idAFEntity_VehicleFourWheels::Save
+================
+*/
+void idAFEntity_VehicleFourWheels::Save( idSaveGame *savefile ) const {
+	for ( const float angle : wheelAngles ) {
+		savefile->WriteFloat( angle );
+	}
+}
+
+/*
+================
+idAFEntity_VehicleFourWheels::Restore
+================
+*/
+void idAFEntity_VehicleFourWheels::Restore( idRestoreGame *savefile ) {
+	FindWheels();
+	for ( float &angle : wheelAngles ) {
+		savefile->ReadFloat( angle );
+	}
+}
+
+/*
+================
+idAFEntity_VehicleFourWheels::Spawn
+================
+*/
+void idAFEntity_VehicleFourWheels::Spawn() {
+	FindWheels();
 
 	memset( wheelAngles, 0, sizeof( wheelAngles ) );
 	BecomeActive( TH_THINK );
@@ -2265,14 +2363,22 @@ idAFEntity_VehicleSixWheels::idAFEntity_VehicleSixWheels() {
 	steering[1] = nullptr;
 	steering[2] = nullptr;
 	steering[3] = nullptr;
+
+#ifdef _D3XP
+	force = 0.0f;
+	velocity = 0.0f;
+	steerAngle = 0.0f;
+#endif
 }
 
 /*
 ================
-idAFEntity_VehicleSixWheels::Spawn
+idAFEntity_VehicleSixWheels::FindWheels
+
+The bodies, joints and hinges that the spawn args name
 ================
 */
-void idAFEntity_VehicleSixWheels::Spawn() {
+void idAFEntity_VehicleSixWheels::FindWheels() {
 	int                i;
 	static const char *wheelBodyKeys[] = {
 		"wheelBodyFrontLeft",
@@ -2341,6 +2447,50 @@ void idAFEntity_VehicleSixWheels::Spawn() {
 				name.c_str(), steeringHingeName );
 		}
 	}
+}
+
+/*
+================
+idAFEntity_VehicleSixWheels::Save
+================
+*/
+void idAFEntity_VehicleSixWheels::Save( idSaveGame *savefile ) const {
+	for ( const float angle : wheelAngles ) {
+		savefile->WriteFloat( angle );
+	}
+
+#ifdef _D3XP
+	savefile->WriteFloat( force );
+	savefile->WriteFloat( velocity );
+	savefile->WriteFloat( steerAngle );
+#endif
+}
+
+/*
+================
+idAFEntity_VehicleSixWheels::Restore
+================
+*/
+void idAFEntity_VehicleSixWheels::Restore( idRestoreGame *savefile ) {
+	FindWheels();
+	for ( float &angle : wheelAngles ) {
+		savefile->ReadFloat( angle );
+	}
+
+#ifdef _D3XP
+	savefile->ReadFloat( force );
+	savefile->ReadFloat( velocity );
+	savefile->ReadFloat( steerAngle );
+#endif
+}
+
+/*
+================
+idAFEntity_VehicleSixWheels::Spawn
+================
+*/
+void idAFEntity_VehicleSixWheels::Spawn() {
+	FindWheels();
 
 	memset( wheelAngles, 0, sizeof( wheelAngles ) );
 	BecomeActive( TH_THINK );
@@ -2479,6 +2629,44 @@ END_CLASS
 
 /*
 ================
+idAFEntity_VehicleAutomated::idAFEntity_VehicleAutomated
+================
+*/
+idAFEntity_VehicleAutomated::idAFEntity_VehicleAutomated() {
+	steeringSpeed = 0.0f;
+	currentSteering = 0.0f;
+	idealSteering = 0.0f;
+	originHeight = 0.0f;
+}
+
+/*
+================
+idAFEntity_VehicleAutomated::Save
+================
+*/
+void idAFEntity_VehicleAutomated::Save( idSaveGame *savefile ) const {
+	waypoint.Save( savefile );
+	savefile->WriteFloat( steeringSpeed );
+	savefile->WriteFloat( currentSteering );
+	savefile->WriteFloat( idealSteering );
+	savefile->WriteFloat( originHeight );
+}
+
+/*
+================
+idAFEntity_VehicleAutomated::Restore
+================
+*/
+void idAFEntity_VehicleAutomated::Restore( idRestoreGame *savefile ) {
+	waypoint.Restore( savefile );
+	savefile->ReadFloat( steeringSpeed );
+	savefile->ReadFloat( currentSteering );
+	savefile->ReadFloat( idealSteering );
+	savefile->ReadFloat( originHeight );
+}
+
+/*
+================
 idAFEntity_VehicleAutomated::Spawn
 ================
 */
@@ -2552,8 +2740,10 @@ idAFEntity_VehicleAutomated::Think
 #define HIT_WAYPOINT_THRESHOLD 80.f
 
 void idAFEntity_VehicleAutomated::Think() {
+	idEntity *target = waypoint.GetEntity();
+
 	// If we don't have a waypoint, coast to a stop
-	if ( !waypoint ) {
+	if ( !target ) {
 		velocity = force = steerAngle = 0.f;
 		idAFEntity_VehicleSixWheels::Think();
 		return;
@@ -2567,7 +2757,7 @@ void idAFEntity_VehicleAutomated::Think() {
 	vehicle_origin = GetPhysics()->GetOrigin();
 	vehicle_origin.z -= originHeight;
 
-	waypoint_origin = waypoint->GetPhysics()->GetOrigin();
+	waypoint_origin = target->GetPhysics()->GetOrigin();
 
 	travel_vector = waypoint_origin - vehicle_origin;
 	distance_from_waypoint = travel_vector.Length();
@@ -2579,7 +2769,7 @@ void idAFEntity_VehicleAutomated::Think() {
 		idThread         *thread;
 
 		// Waypoints can call script functions
-		waypoint->spawnArgs.GetString( "call", "", callfunc );
+		target->spawnArgs.GetString( "call", "", callfunc );
 		if ( callfunc.Length() ) {
 			func = gameLocal.program.FindFunction( callfunc );
 			if ( func != nullptr ) {
@@ -2589,8 +2779,8 @@ void idAFEntity_VehicleAutomated::Think() {
 		}
 
 		// Get next waypoint
-		if ( waypoint->targets.Num() ) {
-			waypoint = waypoint->targets[0].GetEntity();
+		if ( target->targets.Num() ) {
+			waypoint = target->targets[0].GetEntity();
 		} else {
 			waypoint = nullptr;
 		}
@@ -2642,7 +2832,7 @@ void idAFEntity_VehicleAutomated::Think() {
 		gameRenderWorld->DebugBounds( colorRed,
 			idBounds( idVec3( -4, -4, -4 ), idVec3( 4, 4, 4 ) ),
 			waypoint_origin );
-		gameRenderWorld->DrawText( waypoint->name.c_str(),
+		gameRenderWorld->DrawText( target->name.c_str(),
 			waypoint_origin + idVec3( 0, 0, 16 ), 0.25f, colorYellow,
 			gameLocal.GetLocalPlayer()->viewAxis );
 		gameRenderWorld->DebugArrow(
@@ -2696,7 +2886,12 @@ idAFEntity_SteamPipe::~idAFEntity_SteamPipe() {
 idAFEntity_SteamPipe::Save
 ================
 */
-void idAFEntity_SteamPipe::Save( idSaveGame *savefile ) const {}
+void idAFEntity_SteamPipe::Save( idSaveGame *savefile ) const {
+	savefile->WriteInt( steamBody );
+	savefile->WriteFloat( steamForce );
+	savefile->WriteFloat( steamUpForce );
+	savefile->WriteStaticObject( force );
+}
 
 /*
 ================
@@ -2704,7 +2899,14 @@ idAFEntity_SteamPipe::Restore
 ================
 */
 void idAFEntity_SteamPipe::Restore( idRestoreGame *savefile ) {
-	Spawn();
+	savefile->ReadInt( steamBody );
+	savefile->ReadFloat( steamForce );
+	savefile->ReadFloat( steamUpForce );
+
+	savefile->ReadStaticObject( force );
+	force.SetPhysics( af.GetPhysics() );
+
+	InitSteamRenderEntity();
 }
 
 /*

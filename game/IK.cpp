@@ -102,6 +102,8 @@ void idIK::Restore( idRestoreGame *savefile ) {
 				"idIK::Restore: IK for entity '%s' at (%s) has no model set.",
 				self->name.c_str(),
 				self->GetPhysics()->GetOrigin().ToString( 0 ) );
+			modifiedAnim = 0;
+			return;
 		}
 		modifiedAnim = animator->GetAnim( anim );
 		if ( modifiedAnim == 0 ) {

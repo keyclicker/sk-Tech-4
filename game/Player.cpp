@@ -3163,28 +3163,31 @@ void idPlayer::UpdateHudAmmo( idUserInterface *_hud ) {
 
 /*
 ===============
+idPlayer::StaminaPercentage
+
+Full if stamina is disabled, as on hell levels.
+===============
+*/
+int idPlayer::StaminaPercentage() const {
+	const float max_stamina = pm_stamina.GetFloat();
+
+	return max_stamina ? idMath::FtoiFast( 100.0f * stamina / max_stamina )
+					   : 100;
+}
+
+/*
+===============
 idPlayer::UpdateHudStats
 ===============
 */
 void idPlayer::UpdateHudStats( idUserInterface *_hud ) {
-	int   staminapercentage;
-	float max_stamina;
-
 	assert( _hud );
 
-	max_stamina = pm_stamina.GetFloat();
-	if ( !max_stamina ) {
-		// stamina disabled, so show full stamina bar
-		staminapercentage = 100.0f;
-	} else {
-		staminapercentage = idMath::FtoiFast( 100.0f * stamina / max_stamina );
-	}
-
 	_hud->SetStateInt( "player_health", health );
-	_hud->SetStateInt( "player_stamina", staminapercentage );
+	_hud->SetStateInt( "player_stamina", StaminaPercentage() );
 	_hud->SetStateInt( "player_armor", inventory.armor );
 	_hud->SetStateInt( "player_hr", heartRate );
-	_hud->SetStateInt( "player_nostamina", ( max_stamina == 0 ) ? 1 : 0 );
+	_hud->SetStateInt( "player_nostamina", pm_stamina.GetFloat() == 0.0f );
 
 	_hud->HandleNamedEvent( "updateArmorHealthAir" );
 
@@ -5728,11 +5731,9 @@ void idPlayer::UpdateFocus() {
 				focusUI->SetStateInt( "powercell_count", powerCellCount );
 #endif
 
-				int staminapercentage =
-					(int)( 100.0f * stamina / pm_stamina.GetFloat() );
 				focusUI->SetStateString( "player_health", va( "%i", health ) );
 				focusUI->SetStateString(
-					"player_stamina", va( "%i%%", staminapercentage ) );
+					"player_stamina", va( "%i%%", StaminaPercentage() ) );
 				focusUI->SetStateString(
 					"player_armor", va( "%i%%", inventory.armor ) );
 
@@ -6252,9 +6253,15 @@ idPlayer::GetBaseHeartRate
 int idPlayer::GetBaseHeartRate() {
 	int base = idMath::FtoiFast( ( BASE_HEARTRATE + LOWHEALTH_HEARTRATE_ADJ )
 		- ( (float)health / 100.0f ) * LOWHEALTH_HEARTRATE_ADJ );
-	int rate = idMath::FtoiFast( base
-		+ ( ZEROSTAMINA_HEARTRATE - base )
-			* ( 1.0f - stamina / pm_stamina.GetFloat() ) );
+	int rate = base;
+
+	// no stamina to run out of on hell levels
+	if ( pm_stamina.GetFloat() ) {
+		rate = idMath::FtoiFast( base
+			+ ( ZEROSTAMINA_HEARTRATE - base )
+				* ( 1.0f - stamina / pm_stamina.GetFloat() ) );
+	}
+
 	int diff = ( lastDmgTime ) ? gameLocal.time - lastDmgTime : 99999;
 	rate +=
 		( diff < 5000 ) ? ( diff < 2500 ) ? ( diff < 1000 ) ? 15 : 10 : 5 : 0;

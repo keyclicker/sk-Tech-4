@@ -557,10 +557,18 @@ void idGameLocal::SaveGame( idFile *f ) {
 		savegame.WriteObject( ent );
 	}
 
-	savegame.WriteInt( activeEntities.Num() );
+	// those that only wait to be presented are, after a load
+	idList<idEntity *> thinking;
 	for ( ent = activeEntities.Next(); ent != nullptr;
 		ent = ent->activeNode.Next() ) {
-		savegame.WriteObject( ent );
+		if ( ent->thinkFlags & ~TH_UPDATEVISUALS ) {
+			thinking.Append( ent );
+		}
+	}
+
+	savegame.WriteInt( thinking.Num() );
+	for ( i = 0; i < thinking.Num(); i++ ) {
+		savegame.WriteObject( thinking[i] );
 	}
 
 	savegame.WriteInt( numEntitiesToDeactivate );
@@ -1482,8 +1490,8 @@ bool idGameLocal::InitFromSaveGame( const char *mapName,
 		savegame.ReadFloat( globalShaderParms[i] );
 	}
 
-	savegame.ReadInt( i );
-	random.SetSeed( i );
+	int randomSeed;
+	savegame.ReadInt( randomSeed );
 
 	savegame.ReadObject( reinterpret_cast<idClass *&>( frameCommandThread ) );
 
@@ -1607,9 +1615,22 @@ bool idGameLocal::InitFromSaveGame( const char *mapName,
 
 	savegame.RestoreObjects();
 
+	for ( ent = spawnedEntities.Next(); ent != nullptr;
+		ent = ent->spawnNode.Next() ) {
+		if ( ent->IsType( idMover::Type ) ) {
+			static_cast<idMover *>( ent )->RestoreSpline();
+		}
+	}
+
+	// every entity was made active to be presented
+	RemoveInactiveEntities();
+
 	mpGame.Reset();
 
 	mpGame.Precache();
+
+	// restoring objects draws random numbers, go on from where the save was
+	random.SetSeed( randomSeed );
 
 	// free up any unused animations
 	animationLib.FlushUnusedAnims();
@@ -2471,6 +2492,28 @@ void idGameLocal::RunTimeGroup2() {
 
 /*
 ================
+idGameLocal::RemoveInactiveEntities
+
+Take the entities that have stopped thinking off the active list
+================
+*/
+void idGameLocal::RemoveInactiveEntities() {
+	if ( !numEntitiesToDeactivate ) {
+		return;
+	}
+
+	idEntity *next;
+	for ( idEntity *ent = activeEntities.Next(); ent != nullptr; ent = next ) {
+		next = ent->activeNode.Next();
+		if ( !ent->thinkFlags ) {
+			ent->activeNode.Remove();
+		}
+	}
+	numEntitiesToDeactivate = 0;
+}
+
+/*
+================
 idGameLocal::RunFrame
 ================
 */
@@ -2612,21 +2655,7 @@ gameReturn_t idGameLocal::RunFrame( const usercmd_t *clientCmds ) {
 			RunTimeGroup2();
 #endif
 
-			// remove any entities that have stopped thinking
-			if ( numEntitiesToDeactivate ) {
-				idEntity *next_ent;
-				int       c = 0;
-				for ( ent = activeEntities.Next(); ent != nullptr;
-					ent = next_ent ) {
-					next_ent = ent->activeNode.Next();
-					if ( !ent->thinkFlags ) {
-						ent->activeNode.Remove();
-						c++;
-					}
-				}
-				// assert( numEntitiesToDeactivate == c );
-				numEntitiesToDeactivate = 0;
-			}
+			RemoveInactiveEntities();
 
 			timer_think.Stop();
 			timer_events.Clear();

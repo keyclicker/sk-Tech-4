@@ -1,0 +1,1500 @@
+Version 2
+// One entity of every class that can stand alone, on a grid. Around the
+// room are three closets behind portals. Our own work
+// the world
+{
+"classname" "worldspawn"
+// floor
+{
+ brushDef3
+ {
+  ( 0 0 -1 -16 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -800 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// ceiling
+{
+ brushDef3
+ {
+  ( 0 0 -1 256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -272 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -800 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// east
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// south
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -800 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// north
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -800 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// behind the closets
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -800 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 784 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// west
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 352 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// above a doorway
+{
+ brushDef3
+ {
+  ( 0 0 -1 96 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -352 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 288 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// its portal
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( 0 0 1 -96 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( 0 -1 0 -352 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( 0 1 0 288 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( -1 0 0 -652 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/editor/visportal" 0 0 0
+  ( 1 0 0 644 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+ }
+}
+// west
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -288 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 32 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// above a doorway
+{
+ brushDef3
+ {
+  ( 0 0 -1 96 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -32 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -32 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// its portal
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( 0 0 1 -96 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( 0 -1 0 -32 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( 0 1 0 -32 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( -1 0 0 -652 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/editor/visportal" 0 0 0
+  ( 1 0 0 644 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+ }
+}
+// west
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 32 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -288 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// above a doorway
+{
+ brushDef3
+ {
+  ( 0 0 -1 96 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 288 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -352 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// its portal
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( 0 0 1 -96 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( 0 -1 0 288 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( 0 1 0 -352 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+  ( -1 0 0 -652 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/editor/visportal" 0 0 0
+  ( 1 0 0 644 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/nodraw" 0 0 0
+ }
+}
+// west
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 352 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 640 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// between closets
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 -168 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 152 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -784 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+// between closets
+{
+ brushDef3
+ {
+  ( 0 0 -1 0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 0 1 -256 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 -1 0 152 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 0 1 0 -168 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( -1 0 0 -784 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+  ( 1 0 0 656 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/wall" 0 0 0
+ }
+}
+}
+{
+"classname" "light"
+"name" "light_0"
+"origin" "-320 0 200"
+"light_radius" "500 700 300"
+}
+{
+"classname" "light"
+"name" "light_320"
+"origin" "0 0 200"
+"light_radius" "500 700 300"
+}
+{
+"classname" "light"
+"name" "light_640"
+"origin" "320 0 200"
+"light_radius" "500 700 300"
+}
+{
+"classname" "info_player_start"
+"name" "start"
+"origin" "560 560 8"
+"angle" "180"
+}
+// idMover
+{
+"classname" "class_mover"
+"name" "mover"
+"model" "mover"
+"origin" "-560 -560 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idMover
+{
+"classname" "class_mover"
+"name" "splined"
+"model" "splined"
+"origin" "-480 -560 48"
+"accel_time" "0.2"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idSplinePath
+{
+"classname" "class_splinepath"
+"name" "spline"
+"origin" "-400 -560 48"
+"curve_CatmullRomSpline" "4 ( 0 0 80 40 0 90 40 40 100 0 40 90 )"
+}
+// idElevator
+{
+"classname" "class_elevator"
+"name" "elevator"
+"model" "elevator"
+"origin" "-320 -560 48"
+"floorPos_1" "240 -560 48"
+"floorPos_2" "240 -560 112"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idDoor
+{
+"classname" "class_door"
+"name" "door"
+"model" "door"
+"origin" "-240 -560 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idDoor
+{
+"classname" "class_door"
+"name" "door_locked"
+"model" "door_locked"
+"origin" "-160 -560 48"
+"locked" "1"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idPlat
+{
+"classname" "class_plat"
+"name" "plat"
+"model" "plat"
+"origin" "-80 -560 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idRotater
+{
+"classname" "class_rotater"
+"name" "rotater"
+"model" "rotater"
+"origin" "0 -560 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idBobber
+{
+"classname" "class_bobber"
+"name" "bobber"
+"model" "bobber"
+"origin" "80 -560 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idPendulum
+{
+"classname" "class_pendulum"
+"name" "pendulum"
+"model" "pendulum"
+"origin" "160 -560 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idRiser
+{
+"classname" "class_riser"
+"name" "riser"
+"model" "riser"
+"origin" "240 -560 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idMoveable
+{
+"classname" "class_moveable"
+"name" "moveable"
+"model" "moveable"
+"origin" "320 -560 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idMoveable
+{
+"classname" "class_moveable"
+"name" "moveable_spline"
+"model" "moveable_spline"
+"origin" "400 -560 48"
+"curve_CatmullRomSpline" "3 ( 0 0 0 0 0 40 20 0 80 )"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idBarrel
+{
+"classname" "class_barrel"
+"name" "barrel"
+"model" "barrel"
+"origin" "480 -560 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idExplodingBarrel
+{
+"classname" "class_explodingbarrel"
+"name" "explodingbarrel"
+"model" "explodingbarrel"
+"origin" "560 -560 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idExplodingBarrel
+{
+"classname" "class_explodingbarrel"
+"name" "burning"
+"model" "burning"
+"origin" "-560 -480 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idItem
+{
+"classname" "class_item"
+"name" "item"
+"model" "item"
+"origin" "-480 -480 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idItemPowerup
+{
+"classname" "class_itempowerup"
+"name" "itempowerup"
+"model" "itempowerup"
+"origin" "-400 -480 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idObjective
+{
+"classname" "class_objective"
+"name" "objective"
+"model" "objective"
+"origin" "-320 -480 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idVideoCDItem
+{
+"classname" "class_videocditem"
+"name" "videocditem"
+"model" "videocditem"
+"origin" "-240 -480 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idPDAItem
+{
+"classname" "class_pdaitem"
+"name" "pdaitem"
+"model" "pdaitem"
+"origin" "-160 -480 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idMoveableItem
+{
+"classname" "class_moveableitem"
+"name" "moveableitem"
+"model" "moveableitem"
+"origin" "-80 -480 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idMoveablePDAItem
+{
+"classname" "class_moveablepdaitem"
+"name" "moveablepdaitem"
+"model" "moveablepdaitem"
+"origin" "0 -480 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idItemRemover
+{
+"classname" "class_itemremover"
+"name" "itemremover"
+"model" "itemremover"
+"origin" "80 -480 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+ }
+}
+}
+// idObjectiveComplete
+{
+"classname" "class_objectivecomplete"
+"name" "objectivecomplete"
+"model" "objectivecomplete"
+"origin" "160 -480 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+ }
+}
+}
+// idTrigger_Multi
+{
+"classname" "class_trigger_multi"
+"name" "trigger_multi"
+"model" "trigger_multi"
+"origin" "240 -480 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+ }
+}
+}
+// idTrigger_EntityName
+{
+"classname" "class_trigger_entityname"
+"name" "trigger_entityname"
+"model" "trigger_entityname"
+"origin" "320 -480 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+ }
+}
+}
+// idTrigger_Timer
+{
+"classname" "class_trigger_timer"
+"name" "trigger_timer"
+"model" "trigger_timer"
+"origin" "400 -480 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+ }
+}
+}
+// idTrigger_Count
+{
+"classname" "class_trigger_count"
+"name" "trigger_count"
+"model" "trigger_count"
+"origin" "480 -480 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+ }
+}
+}
+// idTrigger_Hurt
+{
+"classname" "class_trigger_hurt"
+"name" "trigger_hurt"
+"model" "trigger_hurt"
+"origin" "560 -480 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+ }
+}
+}
+// idTrigger_Fade
+{
+"classname" "class_trigger_fade"
+"name" "trigger_fade"
+"model" "trigger_fade"
+"origin" "-560 -400 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+ }
+}
+}
+// idTrigger_Touch
+{
+"classname" "class_trigger_touch"
+"name" "trigger_touch"
+"model" "trigger_touch"
+"origin" "-480 -400 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+ }
+}
+}
+// idTarget
+{
+"classname" "class_target"
+"name" "target"
+"origin" "-400 -400 48"
+}
+// idTarget_Remove
+{
+"classname" "class_target_remove"
+"name" "target_remove"
+"origin" "-320 -400 48"
+}
+// idTarget_Show
+{
+"classname" "class_target_show"
+"name" "target_show"
+"origin" "-240 -400 48"
+"target0" "static"
+}
+// idTarget_Damage
+{
+"classname" "class_target_damage"
+"name" "target_damage"
+"origin" "-160 -400 48"
+"target0" "damagable"
+}
+// idTarget_SessionCommand
+{
+"classname" "class_target_sessioncommand"
+"name" "target_sessioncommand"
+"origin" "-80 -400 48"
+}
+// idTarget_WaitForButton
+{
+"classname" "class_target_waitforbutton"
+"name" "target_waitforbutton"
+"origin" "0 -400 48"
+}
+// idTarget_SetGlobalShaderTime
+{
+"classname" "class_target_setglobalshadertime"
+"name" "target_setglobalshadertime"
+"origin" "80 -400 48"
+}
+// idTarget_SetShaderParm
+{
+"classname" "class_target_setshaderparm"
+"name" "target_setshaderparm"
+"origin" "160 -400 48"
+"target0" "static"
+}
+// idTarget_SetShaderTime
+{
+"classname" "class_target_setshadertime"
+"name" "target_setshadertime"
+"origin" "240 -400 48"
+"target0" "static"
+}
+// idTarget_FadeEntity
+{
+"classname" "class_target_fadeentity"
+"name" "target_fadeentity"
+"origin" "320 -400 48"
+"target0" "static"
+}
+// idTarget_LightFadeIn
+{
+"classname" "class_target_lightfadein"
+"name" "target_lightfadein"
+"origin" "400 -400 48"
+"target0" "lamp"
+}
+// idTarget_LightFadeOut
+{
+"classname" "class_target_lightfadeout"
+"name" "target_lightfadeout"
+"origin" "480 -400 48"
+"target0" "lamp"
+}
+// idTarget_Give
+{
+"classname" "class_target_give"
+"name" "target_give"
+"origin" "560 -400 48"
+}
+// idTarget_GiveEmail
+{
+"classname" "class_target_giveemail"
+"name" "target_giveemail"
+"origin" "-560 -320 48"
+}
+// idTarget_SetModel
+{
+"classname" "class_target_setmodel"
+"name" "target_setmodel"
+"origin" "-480 -320 48"
+"target0" "static"
+}
+// idTarget_SetInfluence
+{
+"classname" "class_target_setinfluence"
+"name" "target_setinfluence"
+"origin" "-400 -320 48"
+"target0" "fader"
+}
+// idTarget_SetKeyVal
+{
+"classname" "class_target_setkeyval"
+"name" "target_setkeyval"
+"origin" "-320 -320 48"
+"target0" "static"
+}
+// idTarget_SetFov
+{
+"classname" "class_target_setfov"
+"name" "target_setfov"
+"origin" "-240 -320 48"
+}
+// idTarget_SetPrimaryObjective
+{
+"classname" "class_target_setprimaryobjective"
+"name" "target_setprimaryobjective"
+"origin" "-160 -320 48"
+}
+// idTarget_LockDoor
+{
+"classname" "class_target_lockdoor"
+"name" "target_lockdoor"
+"origin" "-80 -320 48"
+"target0" "door_locked"
+}
+// idTarget_CallObjectFunction
+{
+"classname" "class_target_callobjectfunction"
+"name" "target_callobjectfunction"
+"origin" "0 -320 48"
+"target0" "walker"
+}
+// idTarget_EnableLevelWeapons
+{
+"classname" "class_target_enablelevelweapons"
+"name" "target_enablelevelweapons"
+"origin" "80 -320 48"
+}
+// idTarget_Tip
+{
+"classname" "class_target_tip"
+"name" "target_tip"
+"origin" "160 -320 48"
+}
+// idTarget_GiveSecurity
+{
+"classname" "class_target_givesecurity"
+"name" "target_givesecurity"
+"origin" "240 -320 48"
+}
+// idTarget_RemoveWeapons
+{
+"classname" "class_target_removeweapons"
+"name" "target_removeweapons"
+"origin" "320 -320 48"
+}
+// idTarget_LevelTrigger
+{
+"classname" "class_target_leveltrigger"
+"name" "target_leveltrigger"
+"origin" "400 -320 48"
+}
+// idTarget_EnableStamina
+{
+"classname" "class_target_enablestamina"
+"name" "target_enablestamina"
+"origin" "480 -320 48"
+}
+// idTarget_FadeSoundClass
+{
+"classname" "class_target_fadesoundclass"
+"name" "target_fadesoundclass"
+"origin" "560 -320 48"
+}
+// idLight
+{
+"classname" "light"
+"name" "lamp"
+"origin" "-560 -240 48"
+"light_radius" "80 80 80"
+"light_center" "0 0 4"
+}
+// idLight
+{
+"classname" "light"
+"name" "flicker"
+"origin" "-480 -240 48"
+"light_radius" "80 80 80"
+"count" "2"
+"levels" "3"
+}
+// idSound
+{
+"classname" "class_sound"
+"name" "sound"
+"origin" "-400 -240 48"
+}
+// idStaticEntity
+{
+"classname" "class_staticentity"
+"name" "static"
+"model" "static"
+"origin" "-320 -240 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idStaticEntity
+{
+"classname" "class_staticentity"
+"name" "fader"
+"model" "fader"
+"origin" "-240 -240 48"
+"gui" "guis/test.gui"
+"runGui" "1"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idFuncEmitter
+{
+"classname" "class_funcemitter"
+"name" "funcemitter"
+"origin" "-160 -240 48"
+}
+// idFuncSplat
+{
+"classname" "class_funcsplat"
+"name" "funcsplat"
+"origin" "-80 -240 48"
+}
+// idFuncSmoke
+{
+"classname" "class_funcsmoke"
+"name" "funcsmoke"
+"origin" "0 -240 48"
+}
+// idTextEntity
+{
+"classname" "class_textentity"
+"name" "textentity"
+"origin" "80 -240 48"
+}
+// idBeam
+{
+"classname" "class_beam"
+"name" "beam_1"
+"origin" "160 -240 48"
+"target" "beam_2"
+"width" "4"
+}
+// idBeam
+{
+"classname" "class_beam"
+"name" "beam_2"
+"origin" "240 -240 48"
+}
+// idLiquid
+{
+"classname" "class_liquid"
+"name" "liquid"
+"model" "liquid"
+"origin" "320 -240 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idShaking
+{
+"classname" "class_shaking"
+"name" "shaking"
+"model" "shaking"
+"origin" "400 -240 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idEarthQuake
+{
+"classname" "class_earthquake"
+"name" "earthquake"
+"origin" "480 -240 48"
+}
+// idFuncAASPortal
+{
+"classname" "class_funcaasportal"
+"name" "funcaasportal"
+"model" "funcaasportal"
+"origin" "560 -240 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+ }
+}
+}
+// idFuncAASObstacle
+{
+"classname" "class_funcaasobstacle"
+"name" "funcaasobstacle"
+"model" "funcaasobstacle"
+"origin" "-560 -160 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+ }
+}
+}
+// idFuncRadioChatter
+{
+"classname" "class_funcradiochatter"
+"name" "funcradiochatter"
+"origin" "-480 -160 48"
+}
+// idPhantomObjects
+{
+"classname" "class_phantomobjects"
+"name" "phantomobjects"
+"origin" "-400 -160 48"
+"target0" "moveable_spline"
+}
+// idActivator
+{
+"classname" "class_activator"
+"name" "activator"
+"origin" "-320 -160 48"
+"target0" "trigger_count"
+}
+// idPathCorner
+{
+"classname" "class_pathcorner"
+"name" "pathcorner"
+"origin" "-240 -160 48"
+}
+// idSpawnableEntity
+{
+"classname" "class_spawnableentity"
+"name" "spawnableentity"
+"origin" "-160 -160 48"
+}
+// idDamagable
+{
+"classname" "class_damagable"
+"name" "damagable"
+"model" "damagable"
+"origin" "-80 -160 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idExplodable
+{
+"classname" "class_explodable"
+"name" "explodable"
+"origin" "0 -160 48"
+}
+// idSpring
+{
+"classname" "class_spring"
+"name" "spring"
+"origin" "80 -160 48"
+"ent1" "moveable"
+"ent2" "barrel"
+}
+// idForceField
+{
+"classname" "class_forcefield"
+"name" "forcefield"
+"model" "forcefield"
+"origin" "160 -160 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+ }
+}
+}
+// idAnimated
+{
+"classname" "class_animated"
+"name" "animated"
+"origin" "240 -160 48"
+}
+// idCombatNode
+{
+"classname" "class_combatnode"
+"name" "combatnode"
+"origin" "320 -160 48"
+}
+// idPlayerStart
+{
+"classname" "class_playerstart"
+"name" "playerstart"
+"origin" "400 -160 48"
+}
+// idTeleporter
+{
+"classname" "class_teleporter"
+"name" "teleporter"
+"origin" "480 -160 48"
+}
+// idEntityFx
+{
+"classname" "class_entityfx"
+"name" "fx"
+"origin" "560 -160 48"
+}
+// idCameraView
+{
+"classname" "class_cameraview"
+"name" "cameraview"
+"origin" "-560 -80 48"
+"target0" "static"
+}
+// idCameraAnim
+{
+"classname" "class_cameraanim"
+"name" "cameraanim"
+"origin" "-480 -80 48"
+}
+// idSecurityCamera
+{
+"classname" "class_securitycamera"
+"name" "securitycamera"
+"model" "securitycamera"
+"origin" "-400 -80 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idBrittleFracture
+{
+"classname" "class_brittlefracture"
+"name" "brittlefracture"
+"model" "brittlefracture"
+"origin" "-320 -80 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -24.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -24.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -2.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -2.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -24.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -24.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idVacuumSeparatorEntity
+{
+"classname" "class_vacuumseparatorentity"
+"name" "vacuumseparatorentity"
+"origin" "-648 -320 48"
+}
+// idLocationSeparatorEntity
+{
+"classname" "class_locationseparatorentity"
+"name" "locationseparatorentity"
+"origin" "-648 0 48"
+}
+// idFuncPortal
+{
+"classname" "class_funcportal"
+"name" "funcportal"
+"model" "funcportal"
+"origin" "-648 320 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -45.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -45.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -30.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -30.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -4.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -4.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idLocationEntity
+{
+"classname" "class_locationentity"
+"name" "closet"
+"origin" "-720 0 48"
+}
+// idLocationEntity
+{
+"classname" "class_locationentity"
+"name" "room"
+"origin" "0 0 220"
+}
+// idVacuumEntity
+{
+"classname" "class_vacuumentity"
+"name" "vacuumentity"
+"origin" "-720 -320 48"
+}
+// idAFEntity_Generic
+{
+"classname" "class_afentity_generic"
+"name" "ragdoll"
+"origin" "-240 -80 48"
+}
+// idAFEntity_WithAttachedHead
+{
+"classname" "class_afentity_withattachedhead"
+"name" "afentity_withattachedhead"
+"origin" "-160 -80 48"
+}
+// idAFEntity_Gibbable
+{
+"classname" "class_afentity_gibbable"
+"name" "afentity_gibbable"
+"origin" "-80 -80 48"
+}
+// idChain
+{
+"classname" "class_chain"
+"name" "chain"
+"model" "chain"
+"origin" "0 -80 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idAFEntity_SteamPipe
+{
+"classname" "class_afentity_steampipe"
+"name" "afentity_steampipe"
+"origin" "80 -80 48"
+}
+// idAI
+{
+"classname" "test_walker"
+"name" "walker"
+"origin" "480 480 1"
+"goal" "goal"
+}
+// idAI_Vagary
+{
+"classname" "class_ai_vagary"
+"name" "ai_vagary"
+"origin" "400 480 1"
+"goal" "goal"
+}
+// idTarget
+{
+"classname" "class_target"
+"name" "goal"
+"origin" "300 560 4"
+}
+// idShockwave
+{
+"classname" "class_shockwave"
+"name" "shockwave"
+"origin" "160 -80 48"
+}
+// idFuncMountedWeapon
+{
+"classname" "class_funcmountedweapon"
+"name" "funcmountedweapon"
+"model" "funcmountedweapon"
+"origin" "240 -80 48"
+"target" "static"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/box" 0 0 0
+ }
+}
+}
+// idHarvestable
+{
+"classname" "class_harvestable"
+"name" "harvestable"
+"origin" "320 -80 48"
+}
+// idPortalSky
+{
+"classname" "class_portalsky"
+"name" "portalsky"
+"origin" "400 -80 48"
+}
+// idTrigger_Flag
+{
+"classname" "class_trigger_flag"
+"name" "trigger_flag"
+"model" "trigger_flag"
+"origin" "480 -80 48"
+{
+ brushDef3
+ {
+  ( 0 0 -1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 0 1 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 -1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 0 1 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( -1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+  ( 1 0 0 -12.0 ) ( ( 0.015625 0 0 ) ( 0 0.015625 0 ) ) "textures/test/trigger" 0 0 0
+ }
+}
+}

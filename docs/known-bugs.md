@@ -65,13 +65,13 @@ These have callers in the game or the engine.
 
 "Expansion" is what only `d3xp` compiles, under `_D3XP`.
 
-- `game/Grabber.cpp:133` `idGrabber::Restore` (expansion) spawns its beams, then reads
-  the saved ones: two more entities after every load. **Pinned**
-- `game/Weapon.cpp` `~idWeapon` (expansion) uses the beams of the grabber,
-  which are gone or half restored if loading ends in an error: a crash
-  instead of the menu. Only a damaged save gets there.
-- After a load the random numbers do not go on where the save was, but
-  three later. Not traced. **Pinned**
+- `game/physics/Physics_AF.cpp`: the constraints of a ragdoll do not save the
+  forces of the last step (`lm`), and joint friction is a share of those. A
+  ragdoll in motion goes on slightly differently after a load. The save
+  format has to change for it.
+- `game/AFEntity.cpp` `idAFEntity_VehicleSimple` adds its suspension to the
+  physics only when it spawns, so a save with one does not load. Nothing
+  uses the class.
 - The simulation is not the same with another C library. `idlib/math/Math.h`
   calls its `atan2f` and the like, musl rounds 16% of those differently
   than glibc. `game/ai/AI.cpp:4812` compares such angles exactly and draws

@@ -455,6 +455,24 @@ idCurve_Spline<idVec3> *idPhysics_Parametric::GetSpline() const {
 
 /*
 ================
+idPhysics_Parametric::GetSplineStartTime
+================
+*/
+float idPhysics_Parametric::GetSplineStartTime() const {
+	return current.splineInterpolate.GetStartTime();
+}
+
+/*
+================
+idPhysics_Parametric::GetSplineDuration
+================
+*/
+float idPhysics_Parametric::GetSplineDuration() const {
+	return current.splineInterpolate.GetDuration();
+}
+
+/*
+================
 idPhysics_Parametric::GetSplineAcceleration
 ================
 */

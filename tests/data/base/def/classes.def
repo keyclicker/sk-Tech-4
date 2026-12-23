@@ -1,0 +1,599 @@
+// One definition for every class of game code that can stand alone
+
+entityDef class_mover {
+	"spawnclass"		"idMover"
+	"script"			"1"
+}
+
+entityDef class_splinepath {
+	"spawnclass"		"idSplinePath"
+}
+
+entityDef class_elevator {
+	"spawnclass"		"idElevator"
+	"floor"				"1"
+	"move_time"			"1"
+}
+
+entityDef class_door {
+	"spawnclass"		"idDoor"
+	"speed"				"50"
+	"wait"				"1"
+}
+
+entityDef class_plat {
+	"spawnclass"		"idPlat"
+	"height"			"48"
+	"speed"				"60"
+}
+
+entityDef class_rotater {
+	"spawnclass"		"idRotater"
+	"start_on"			"1"
+	"speed"				"90"
+}
+
+entityDef class_bobber {
+	"spawnclass"		"idBobber"
+	"speed"				"2"
+	"height"			"16"
+}
+
+entityDef class_pendulum {
+	"spawnclass"		"idPendulum"
+	"speed"				"30"
+}
+
+entityDef class_riser {
+	"spawnclass"		"idRiser"
+	"height"			"48"
+	"time"				"1"
+	"damage"			"1"
+}
+
+entityDef class_moveable {
+	"spawnclass"		"idMoveable"
+	"mass"				"20"
+	"damage"			"damage_test"
+}
+
+entityDef class_barrel {
+	"spawnclass"		"idBarrel"
+	"mass"				"30"
+}
+
+entityDef class_explodingbarrel {
+	"spawnclass"		"idExplodingBarrel"
+	"health"			"5"
+	"model_detonate"	"test_smoke.prt"
+	"mtr_burnlight"		"lights/defaultpointlight"
+	"burn_time"			"4"
+	"def_damage"		"damage_test"
+	"respawn"			"0"
+	"light_burn"		"1"
+}
+
+entityDef class_item {
+	"spawnclass"		"idItem"
+	"spin"				"1"
+}
+
+entityDef class_itempowerup {
+	"spawnclass"		"idItemPowerup"
+	"time"				"10"
+	"type"				"0"
+}
+
+entityDef class_objective {
+	"spawnclass"		"idObjective"
+	"objectivetitle"	"a title"
+	"objectivetext"		"a text"
+}
+
+entityDef class_videocditem {
+	"spawnclass"		"idVideoCDItem"
+}
+
+entityDef class_pdaitem {
+	"spawnclass"		"idPDAItem"
+	"inv_name"			"pda"
+}
+
+entityDef class_moveableitem {
+	"spawnclass"		"idMoveableItem"
+	"smoke_trail"		"test_smoke"
+	"density"			"0.1"
+}
+
+entityDef class_moveablepdaitem {
+	"spawnclass"		"idMoveablePDAItem"
+	"inv_name"			"pda"
+}
+
+entityDef class_itemremover {
+	"spawnclass"		"idItemRemover"
+	"remove"			"nothing"
+}
+
+entityDef class_objectivecomplete {
+	"spawnclass"		"idObjectiveComplete"
+}
+
+entityDef class_trigger_multi {
+	"spawnclass"		"idTrigger_Multi"
+	"wait"				"0.5"
+	"delay"				"0.1"
+	"anyTouch"			"1"
+}
+
+entityDef class_trigger_entityname {
+	"spawnclass"		"idTrigger_EntityName"
+	"entityname"		"moveable"
+}
+
+entityDef class_trigger_timer {
+	"spawnclass"		"idTrigger_Timer"
+	"wait"				"0.4"
+	"random"			"0.1"
+	"start_on"			"1"
+}
+
+entityDef class_trigger_count {
+	"spawnclass"		"idTrigger_Count"
+	"count"				"3"
+	"delay"				"0.2"
+}
+
+entityDef class_trigger_hurt {
+	"spawnclass"		"idTrigger_Hurt"
+	"def_damage"		"damage_test"
+	"on"				"1"
+}
+
+entityDef class_trigger_fade {
+	"spawnclass"		"idTrigger_Fade"
+	"fadeColor"			"0 0 0 1"
+	"fadeTime"			"0.5"
+}
+
+entityDef class_trigger_touch {
+	"spawnclass"		"idTrigger_Touch"
+	"start_on"			"1"
+	"call"				"touched"
+}
+
+entityDef class_target {
+	"spawnclass"		"idTarget"
+}
+
+entityDef class_target_remove {
+	"spawnclass"		"idTarget_Remove"
+}
+
+entityDef class_target_show {
+	"spawnclass"		"idTarget_Show"
+}
+
+entityDef class_target_damage {
+	"spawnclass"		"idTarget_Damage"
+	"def_damage"		"damage_test"
+}
+
+entityDef class_target_sessioncommand {
+	"spawnclass"		"idTarget_SessionCommand"
+	"command"			""
+}
+
+entityDef class_target_waitforbutton {
+	"spawnclass"		"idTarget_WaitForButton"
+}
+
+entityDef class_target_setglobalshadertime {
+	"spawnclass"		"idTarget_SetGlobalShaderTime"
+}
+
+entityDef class_target_setshaderparm {
+	"spawnclass"		"idTarget_SetShaderParm"
+	"shaderParm0"		"0.5"
+}
+
+entityDef class_target_setshadertime {
+	"spawnclass"		"idTarget_SetShaderTime"
+}
+
+entityDef class_target_fadeentity {
+	"spawnclass"		"idTarget_FadeEntity"
+	"fadetime"			"3"
+	"fadecolor"			"1 0 0 1"
+}
+
+entityDef class_target_lightfadein {
+	"spawnclass"		"idTarget_LightFadeIn"
+	"time"				"3"
+}
+
+entityDef class_target_lightfadeout {
+	"spawnclass"		"idTarget_LightFadeOut"
+	"time"				"3"
+}
+
+entityDef class_target_give {
+	"spawnclass"		"idTarget_Give"
+}
+
+entityDef class_target_giveemail {
+	"spawnclass"		"idTarget_GiveEmail"
+}
+
+entityDef class_target_setmodel {
+	"spawnclass"		"idTarget_SetModel"
+	"newmodel"			"figure"
+}
+
+entityDef class_target_setinfluence {
+	"spawnclass"		"idTarget_SetInfluence"
+	"flashIn"			"1"
+	"flashOut"			"1"
+	"delay"				"1"
+	"time"				"2"
+	"fov"				"70"
+}
+
+entityDef class_target_setkeyval {
+	"spawnclass"		"idTarget_SetKeyVal"
+	"keyval"			"a;b"
+}
+
+entityDef class_target_setfov {
+	"spawnclass"		"idTarget_SetFov"
+	"time"				"3"
+	"fov"				"60"
+}
+
+entityDef class_target_setprimaryobjective {
+	"spawnclass"		"idTarget_SetPrimaryObjective"
+	"text"				"a text"
+}
+
+entityDef class_target_lockdoor {
+	"spawnclass"		"idTarget_LockDoor"
+	"locked"			"1"
+}
+
+entityDef class_target_callobjectfunction {
+	"spawnclass"		"idTarget_CallObjectFunction"
+	"call"				"footstep"
+}
+
+entityDef class_target_enablelevelweapons {
+	"spawnclass"		"idTarget_EnableLevelWeapons"
+}
+
+entityDef class_target_tip {
+	"spawnclass"		"idTarget_Tip"
+	"text_title"		"t"
+	"text_tip"			"u"
+}
+
+entityDef class_target_givesecurity {
+	"spawnclass"		"idTarget_GiveSecurity"
+	"text_security"		"s"
+}
+
+entityDef class_target_removeweapons {
+	"spawnclass"		"idTarget_RemoveWeapons"
+}
+
+entityDef class_target_leveltrigger {
+	"spawnclass"		"idTarget_LevelTrigger"
+	"levelName"			"l"
+	"triggerName"		"t"
+}
+
+entityDef class_target_enablestamina {
+	"spawnclass"		"idTarget_EnableStamina"
+}
+
+entityDef class_target_fadesoundclass {
+	"spawnclass"		"idTarget_FadeSoundClass"
+	"fadeTime"			"1"
+	"fadeDB"			"-5"
+	"fadeClass"			"3"
+}
+
+entityDef class_sound {
+	"spawnclass"		"idSound"
+	"s_shader"			"test_beep"
+	"wait"				"1"
+	"random"			"0.2"
+}
+
+entityDef class_staticentity {
+	"spawnclass"		"idStaticEntity"
+	"solid"				"1"
+}
+
+entityDef class_funcemitter {
+	"spawnclass"		"idFuncEmitter"
+	"model"				"test_smoke.prt"
+}
+
+entityDef class_funcsplat {
+	"spawnclass"		"idFuncSplat"
+	"model"				"test_smoke.prt"
+	"mtr_splat"			"textures/test/box"
+}
+
+entityDef class_funcsmoke {
+	"spawnclass"		"idFuncSmoke"
+	"smoke"				"test_smoke"
+}
+
+entityDef class_textentity {
+	"spawnclass"		"idTextEntity"
+	"text"				"a text"
+	"force"				"1"
+	"playerOriented"	"1"
+}
+
+entityDef class_beam {
+	"spawnclass"		"idBeam"
+}
+
+entityDef class_liquid {
+	"spawnclass"		"idLiquid"
+}
+
+entityDef class_shaking {
+	"spawnclass"		"idShaking"
+}
+
+entityDef class_earthquake {
+	"spawnclass"		"idEarthQuake"
+	"wait"				"1"
+	"random"			"0.5"
+	"shakeTime"			"1"
+	"snd_quake"			"test_beep"
+}
+
+entityDef class_funcaasportal {
+	"spawnclass"		"idFuncAASPortal"
+	"start_on"			"1"
+}
+
+entityDef class_funcaasobstacle {
+	"spawnclass"		"idFuncAASObstacle"
+	"start_on"			"1"
+}
+
+entityDef class_funcradiochatter {
+	"spawnclass"		"idFuncRadioChatter"
+	"time"				"1"
+	"snd_radiochatter"	"test_beep"
+}
+
+entityDef class_phantomobjects {
+	"spawnclass"		"idPhantomObjects"
+	"time"				"1"
+	"shake_time"		"0.5"
+	"min_wait"			"0.1"
+	"max_wait"			"0.2"
+}
+
+entityDef class_activator {
+	"spawnclass"		"idActivator"
+	"stay_on"			"1"
+}
+
+entityDef class_pathcorner {
+	"spawnclass"		"idPathCorner"
+}
+
+entityDef class_spawnableentity {
+	"spawnclass"		"idSpawnableEntity"
+}
+
+entityDef class_damagable {
+	"spawnclass"		"idDamagable"
+	"health"			"5"
+	"count"				"3"
+}
+
+entityDef class_explodable {
+	"spawnclass"		"idExplodable"
+	"def_damage"		"damage_test"
+	"delay"				"0.5"
+}
+
+entityDef class_spring {
+	"spawnclass"		"idSpring"
+	"constant"			"50"
+	"damping"			"2"
+	"restlength"		"40"
+}
+
+entityDef class_forcefield {
+	"spawnclass"		"idForceField"
+	"uniform"			"10 0 40"
+	"start_on"			"1"
+}
+
+entityDef class_animated {
+	"spawnclass"		"idAnimated"
+	"model"				"figure"
+	"anim"				"idle"
+	"start_anim"		"idle"
+	"combatModel"		"1"
+	"takeDamage"		"1"
+}
+
+entityDef class_combatnode {
+	"spawnclass"		"idCombatNode"
+	"min"				"10"
+	"max"				"100"
+	"fov"				"60"
+}
+
+entityDef class_playerstart {
+	"spawnclass"		"idPlayerStart"
+}
+
+entityDef class_teleporter {
+	"spawnclass"		"idTeleporter"
+	"fx"				"test_fx"
+}
+
+entityDef class_entityfx {
+	"spawnclass"		"idEntityFx"
+	"fx"				"test_fx"
+	"start"				"1"
+	"restart"			"1"
+}
+
+entityDef class_cameraview {
+	"spawnclass"		"idCameraView"
+	"fov"				"80"
+}
+
+entityDef class_cameraanim {
+	"spawnclass"		"idCameraAnim"
+	"anim"				"orbit"
+	"anim orbit"		"models/test/orbit.md5camera"
+}
+
+entityDef class_securitycamera {
+	"spawnclass"		"idSecurityCamera"
+	"model"				"figure"
+	"sweepAngle"		"60"
+	"sweepSpeed"		"2"
+	"scanDist"			"200"
+	"scanFov"			"60"
+	"health"			"10"
+	"viewOffset"		"0 0 0"
+}
+
+entityDef class_brittlefracture {
+	"spawnclass"		"idBrittleFracture"
+	"maxShardArea"		"200"
+	"health"			"1"
+	"mtr_decal"			"textures/test/box"
+	"mass"				"4"
+	"density"			"0.1"
+}
+
+entityDef class_vacuumseparatorentity {
+	"spawnclass"		"idVacuumSeparatorEntity"
+}
+
+entityDef class_locationseparatorentity {
+	"spawnclass"		"idLocationSeparatorEntity"
+}
+
+entityDef class_funcportal {
+	"spawnclass"		"idFuncPortal"
+	"start_on"			"1"
+}
+
+entityDef class_locationentity {
+	"spawnclass"		"idLocationEntity"
+}
+
+entityDef class_vacuumentity {
+	"spawnclass"		"idVacuumEntity"
+}
+
+entityDef class_afentity_generic {
+	"spawnclass"		"idAFEntity_Generic"
+	"model"				"figure"
+	"articulatedFigure"	"figure"
+}
+
+entityDef class_afentity_withattachedhead {
+	"spawnclass"		"idAFEntity_WithAttachedHead"
+	"model"				"figure"
+	"articulatedFigure"	"figure"
+}
+
+entityDef class_afentity_gibbable {
+	"spawnclass"		"idAFEntity_Gibbable"
+	"model"				"figure"
+	"articulatedFigure"	"figure"
+}
+
+entityDef class_chain {
+	"spawnclass"		"idChain"
+	"links"				"4"
+	"length"			"60"
+	"width"				"4"
+	"density"			"0.2"
+	"drop"				"0"
+}
+
+entityDef class_afentity_steampipe {
+	"spawnclass"		"idAFEntity_SteamPipe"
+	"model"				"figure"
+	"articulatedFigure"	"figure"
+	"steamBody"			"chest"
+	"steamForce"		"2000"
+	"steamUpForce"		"10"
+	"model_steam"		"test_smoke.prt"
+}
+
+entityDef class_afentity_vehiclefourwheels {
+	"spawnclass"		"idAFEntity_VehicleFourWheels"
+	"model"				"figure"
+	"articulatedFigure"	"cart"
+	"eyesJoint"			"head"
+	"steeringWheelJoint"	"chest"
+	"wheelRadius"		"6"
+	"wheelBodyFrontLeft"	"wheelFrontLeft"
+	"wheelBodyFrontRight"	"wheelFrontRight"
+	"wheelBodyRearLeft"		"wheelRearLeft"
+	"wheelBodyRearRight"	"wheelRearRight"
+	"wheelJointFrontLeft"	"hips"
+	"wheelJointFrontRight"	"leg"
+	"wheelJointRearLeft"	"chest"
+	"wheelJointRearRight"	"head"
+	"steeringHingeFrontLeft"	"steeringFrontLeft"
+	"steeringHingeFrontRight"	"steeringFrontRight"
+}
+
+entityDef class_ai_vagary {
+	"spawnclass"		"idAI_Vagary"
+	"scriptobject"		"walker"
+	"model"				"figure"
+	"use_aas"			"aas_figure"
+	"size"				"32 32 74"
+	"mass"				"80"
+	"health"			"60"
+	"ragdoll"			"figure"
+	"team"				"1"
+	"turn_rate"			"360"
+	"bone_focus"		"head"
+	"eye_height"		"66"
+}
+
+entityDef class_shockwave {
+	"spawnclass"		"idShockwave"
+	"duration"			"3000"
+	"start_on"			"1"
+}
+
+entityDef class_funcmountedweapon {
+	"spawnclass"		"idFuncMountedWeapon"
+	"def_projectile"	"projectile_ball"
+}
+
+entityDef class_harvestable {
+	"spawnclass"		"idHarvestable"
+}
+
+entityDef class_portalsky {
+	"spawnclass"		"idPortalSky"
+	"triggered"			"1"
+}
+
+entityDef class_trigger_flag {
+	"spawnclass"		"idTrigger_Flag"
+	"eventflag"			"activate"
+}

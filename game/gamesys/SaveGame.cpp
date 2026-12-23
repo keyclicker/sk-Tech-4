@@ -80,7 +80,7 @@ constexpr int SAVE_HEADER_ID = 0x56533453;
 constexpr int SAVE_END_ID = 0x444e4553;
 
 // To be raised by changes that make older saves unreadable.
-constexpr int SAVE_FORMAT_VERSION = 1;
+constexpr int SAVE_FORMAT_VERSION = 2;
 
 // Entities have other fields in the two modules.
 #ifdef _D3XP
@@ -778,6 +778,18 @@ void idSaveGame::WriteClipModel( const idClipModel *clipModel ) {
 
 /*
 ===================
+idSaveGame::WriteDefHandle
+
+A handle of an entity or light def is of no use after a load, only that there
+was one: Restore has to add the def again.
+===================
+*/
+void idSaveGame::WriteDefHandle( qhandle_t handle ) {
+	WriteInt( handle >= 0 ? 0 : -1 );
+}
+
+/*
+===================
 idSaveGame::WriteSoundCommands
 ===================
 */
@@ -837,7 +849,7 @@ bool idRestoreGame::ReadHeader() {
 	if ( id != SAVE_HEADER_ID ) {
 		// a save of before the header
 		buildNumber = id;
-		return true;
+		return CheckOldObjects();
 	}
 
 	ReadInt( version );
@@ -878,6 +890,46 @@ bool idRestoreGame::ReadHeader() {
 		return false;
 	}
 
+	return true;
+}
+
+/*
+================
+idRestoreGame::CheckOldObjects
+
+A save of before the header can be read unless it has an entity of a class that
+has saved more since. Returns false with a warning then.
+================
+*/
+bool idRestoreGame::CheckOldObjects() {
+	const idTypeInfo *const changed[] = {
+		&idAFEntity_SteamPipe::Type,
+		&idAFEntity_Vehicle::Type,
+		&idChain::Type,
+		&idSpring::Type,
+#ifdef _D3XP
+		&idFuncMountedObject::Type,
+		&idTrigger_Flag::Type,
+#endif
+	};
+	const int start = file->Tell();
+	const int num = ReadCount();
+	idStr     classname;
+
+	for ( int i = 0; i < num; i++ ) {
+		ReadString( classname );
+
+		const idTypeInfo *type = idClass::GetClass( classname );
+		for ( const idTypeInfo *old : changed ) {
+			if ( type && type->IsType( *old ) ) {
+				gameLocal.Warning( "Save game has a '%s' of an older format",
+					type->classname );
+				return false;
+			}
+		}
+	}
+
+	file->Seek( start, FS_SEEK_SET );
 	return true;
 }
 
