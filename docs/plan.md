@@ -26,7 +26,7 @@ Cleanup and build
 - [x] 1.1 Flatten `neo/`, remove legacy platforms, IDE projects, Maya,
       MFC editors, bundled curl and OpenAL (#2)
 - [x] 1.2 CMake, 64-bit clean, dedicated server boots on the demo data
-      (#PRNUM)
+      (#5)
 - [ ] 1.3 CI: build and test on every PR
 
 Native reference (the baseline everything is compared with)
