@@ -31,11 +31,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __roqParam_h__
-#define __roqParam_h__
+#pragma once
 
 #include "gdefs.h"
-#pragma once
 
 class roqParam {
 public:
@@ -105,5 +103,3 @@ private:
 	bool hasSound;
 	bool isScaleable;
 };
-
-#endif // roqParam

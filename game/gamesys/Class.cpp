@@ -245,7 +245,7 @@ void idTypeInfo::Shutdown() {
 const idEventDef EV_Remove( "<immediateremove>", nullptr );
 const idEventDef EV_SafeRemove( "remove", nullptr );
 
-ABSTRACT_DECLARATION( nullptr, idClass )
+ABSTRACT_DECLARATION( NULL, idClass )
 	EVENT( EV_Remove, idClass::Event_Remove )
 	EVENT( EV_SafeRemove, idClass::Event_SafeRemove )
 END_CLASS

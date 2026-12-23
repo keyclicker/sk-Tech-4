@@ -31,8 +31,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __gdefs_h__
-#define __gdefs_h__
+#pragma once
 
 /*==================*
  * TYPE DEFINITIONS *
@@ -40,7 +39,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 using byte = unsigned char;
 using word = unsigned short;
-#pragma once
 
 #define dabs( a )        ( ( ( a ) < 0 ) ? -( a ) : ( a ) )
 #define CLAMP( v, l, h ) ( ( v ) < ( l ) ? ( l ) : ( v ) > ( h ) ? ( h ) : v )
@@ -78,5 +76,3 @@ using word = unsigned short;
 #define GQEMULT -0.41869f
 #define BIEMULT 0.50000f
 #define BQEMULT -0.08131f
-
-#endif // gdefs

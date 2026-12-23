@@ -2360,6 +2360,8 @@ void idWeapon::PresentWeapon( bool showViewModel ) {
 			GetGlobalJointTransform(
 				true, barrelJointView, muzzleOrigin, muzzleAxis );
 #else
+		// true for no joint too, see docs/known-bugs.md
+		// NOLINTNEXTLINE(bugprone-non-zero-enum-to-bool-conversion)
 		if ( barrelJointView ) {
 			GetGlobalJointTransform(
 				true, barrelJointView, muzzleOrigin, muzzleAxis );

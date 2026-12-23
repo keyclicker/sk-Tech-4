@@ -31,9 +31,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __quaddefs_h__
-#define __quaddefs_h__
-
 #pragma once
 
 #define DEP  0
@@ -133,5 +130,3 @@ struct dtlCel {
 struct pPixel {
 	byte r, g, b, a;
 };
-
-#endif // quaddef

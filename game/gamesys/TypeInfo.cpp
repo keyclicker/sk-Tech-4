@@ -1556,8 +1556,8 @@ void TestSaveGame_f( const idCmdArgs &args ) {
 			CMD_EXEC_NOW, va( "saveGame test_%s", name.c_str() ) );
 		cmdSystem->BufferCommandText(
 			CMD_EXEC_NOW, va( "loadGame test_%s", name.c_str() ) );
-	} catch ( idException & ) {
-		// an ERR_DROP was thrown
+	} catch ( idException & ) { // NOLINT(bugprone-empty-catch)
+		                        // an ERR_DROP was thrown
 	}
 	cmdSystem->BufferCommandText( CMD_EXEC_NOW, "quit" );
 }

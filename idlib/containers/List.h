@@ -964,7 +964,7 @@ ID_INLINE void idList<type>::SortSubSection(
 	using cmp_c = int( const void *, const void * );
 
 	cmp_c *vCompare = (cmp_c *)compare;
-	qsort( (void *)( &list[startIndex] ), (size_t)( endIndex - startIndex + 1 ),
+	qsort( (void *)( &list[startIndex] ), (size_t)endIndex - startIndex + 1,
 		sizeof( type ), vCompare );
 }
 

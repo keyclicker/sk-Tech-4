@@ -39,7 +39,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "snd_local.h"
 
 #define STB_VORBIS_HEADER_ONLY
-#include <stb_vorbis.c>
+#include <stb_vorbis.c> // NOLINT(bugprone-suspicious-include)
 
 /*
 ==============================================================================

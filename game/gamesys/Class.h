@@ -211,11 +211,11 @@ It prototypes variables used in class instanciation and type checking.
 Use this on single inheritance concrete classes only.
 ================
 */
-#define CLASS_PROTOTYPE( nameofclass )   \
-public:                                  \
-	static idTypeInfo Type;              \
-	static idClass *CreateInstance();    \
-	virtual idTypeInfo *GetType() const; \
+#define CLASS_PROTOTYPE( nameofclass )    \
+public:                                   \
+	static idTypeInfo Type;               \
+	static idClass *CreateInstance();     \
+	idTypeInfo *GetType() const override; \
 	static idEventFunc<nameofclass> eventCallbacks[]
 
 /*
@@ -264,7 +264,7 @@ Use this on single inheritance abstract classes only.
 public:                                   \
 	static idTypeInfo Type;               \
 	static idClass *CreateInstance();     \
-	virtual idTypeInfo *GetType() const;  \
+	idTypeInfo *GetType() const override; \
 	static idEventFunc<nameofclass> eventCallbacks[]
 
 /*
@@ -303,7 +303,11 @@ class idRestoreGame;
 
 class idClass {
 public:
-	ABSTRACT_PROTOTYPE( idClass );
+	// ABSTRACT_PROTOTYPE, but there is nothing to override yet
+	static idTypeInfo Type;
+	static idClass *CreateInstance();
+	virtual idTypeInfo *GetType() const;
+	static idEventFunc<idClass> eventCallbacks[];
 
 	void *operator new( size_t );
 	void *operator new( size_t s, int, int, char *, int );

@@ -31,13 +31,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __roq_h__
-#define __roq_h__
+#pragma once
 
 #include "gdefs.h"
 #include "roqParam.h"
 #include "quaddefs.h"
-#pragma once
 
 class codec;
 class roqParam;
@@ -121,5 +119,3 @@ private:
 };
 
 extern roq *theRoQ; // current roq
-
-#endif /* !__roq_h__ */

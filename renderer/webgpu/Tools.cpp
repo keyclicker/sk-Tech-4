@@ -1346,7 +1346,7 @@ pixel by pixel. The function gives the color at a column and row
 ================
 */
 template<class T>
-static void DrawGammaPicture( T &&getColor ) {
+static void DrawGammaPicture( const T &getColor ) {
 	std::vector<byte> texels( GAMMA_SIZE * GAMMA_SIZE * 4, 255 );
 
 	for ( int y = 0; y < GAMMA_SIZE; y++ ) {

@@ -133,9 +133,9 @@ public:
 	virtual void AddEmail( const char *name, bool unique = true ) const;
 	virtual void RemoveAddedEmailsAndVideos() const;
 
-	virtual const int GetNumVideos() const;
-	virtual const int GetNumAudios() const;
-	virtual const int GetNumEmails() const;
+	virtual int GetNumVideos() const;
+	virtual int GetNumAudios() const;
+	virtual int GetNumEmails() const;
 	virtual const idDeclVideo *GetVideoByIndex( int index ) const;
 	virtual const idDeclAudio *GetAudioByIndex( int index ) const;
 	virtual const idDeclEmail *GetEmailByIndex( int index ) const;

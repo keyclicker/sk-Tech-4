@@ -54,7 +54,8 @@ jobs:
           persist-credentials: false
 
       # CMake, Ninja and the compilers are in the runner's image
-      - name: Install packages
+      - &linux_packages
+        name: Install packages
         run: |
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends \
@@ -95,6 +96,39 @@ jobs:
           npm install --prefix '${{ runner.temp }}' --ignore-scripts \
             --no-audit --no-fund playwright-core@1.66.0
           node tests/arb/webgpu_test.mjs build/linux-release/arb2wgsl
+
+  tidy:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+
+    env:
+      TIDY_CACHE_DIR: ${{ github.workspace }}/.tidy-cache
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - *linux_packages
+
+      - name: Install clang-tidy
+        run: |
+          sudo apt-get install --yes --no-install-recommends clang-tidy-21
+          echo "CLANG_TIDY=clang-tidy-21" >> "$GITHUB_ENV"
+
+      # What passed before is not checked again
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .tidy-cache
+          key: tidy-${{ github.sha }}
+          restore-keys: tidy-
+
+      # Nothing is built, the preset has the list of files and flags
+      - name: Configure
+        run: cmake --preset linux-asan
+
+      - name: Check with clang-tidy
+        run: scripts/tidy.py
 
   web:
     name: web-release

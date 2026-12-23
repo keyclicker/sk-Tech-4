@@ -18,7 +18,9 @@ intact, stages 3-5 grow a successor.
   mods keep working.
 - New code is C++23, in the spirit of Scott Meyers. Match the module you
   are in: `idFoo` classes.
-- `scripts/format.py` makes the style, run it before a commit. CI checks.
+- Tools decide the style, CI checks. Before a commit run
+  `scripts/tidy.py --fix` (`clang-tidy` 21, reads the flags of a configured
+  `linux-asan`, 2 min at first and then seconds), then `scripts/format.py`.
 - Keep it portable: platform calls only in `sys/`, graphics API calls
   only in that API's backend.
 - No feature of a later stage, no speculative abstraction, no quick

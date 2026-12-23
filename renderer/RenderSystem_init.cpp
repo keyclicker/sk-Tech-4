@@ -887,7 +887,7 @@ void R_ReportImageDuplication_f( const idCmdArgs &args ) {
 				continue;
 			}
 
-			if ( memcmp( data1, data2, w1 * h1 * 4 ) ) {
+			if ( memcmp( data1, data2, w1 * h1 * 4 ) != 0 ) {
 				R_StaticFree( data2 );
 				continue;
 			}

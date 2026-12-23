@@ -98,7 +98,7 @@ unsigned short idAASLocal::AreaTravelTime(
 	dist = ( end - start ).Length();
 
 	if ( file->GetArea( areaNum ).travelFlags & TFL_CROUCH ) {
-		dist *= 100.0f / 100.0f;
+		dist *= 1.0f;
 	} else if ( file->GetArea( areaNum ).travelFlags & TFL_WATER ) {
 		dist *= 100.0f / 150.0f;
 	} else {

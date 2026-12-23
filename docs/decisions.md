@@ -206,3 +206,17 @@ the few tables that lose their meaning otherwise. The version is fixed, as
 every release breaks lines at other places.
 Passed over: lining up the arguments under the opening bracket, which makes
 deep code unreadable at 80 columns.
+
+## 28. clang-tidy enforces what is not a matter of taste
+
+`.clang-tidy` lists the checks, all of them errors, and the whole tree
+passes. A check is in if its findings are mistakes, or if its fix can be
+done by the tool and changes nothing. CI remembers what passed, by the
+preprocessed text, and looks only at what changed.
+Code that no build compiles is gone, with every switch that has one value.
+Headers say `#pragma once`.
+Passed over: automatic range-`for` and `auto`, as the tool's names say less
+than the index did; simplified conditions, as `!( a < b )` is not `a >= b`
+for a NaN; checks against magic numbers, pointer arithmetic and unions, as
+an engine is made of those; only the changed files in CI, as a header
+breaks files that did not change.

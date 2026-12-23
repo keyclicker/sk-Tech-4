@@ -265,7 +265,7 @@ void idDeclPDA::SetSecurity( const char *sec ) const {
 idDeclPDA::GetNumVideos
 =================
 */
-const int idDeclPDA::GetNumVideos() const {
+int idDeclPDA::GetNumVideos() const {
 	return videos.Num();
 }
 
@@ -274,7 +274,7 @@ const int idDeclPDA::GetNumVideos() const {
 idDeclPDA::GetNumAudios
 =================
 */
-const int idDeclPDA::GetNumAudios() const {
+int idDeclPDA::GetNumAudios() const {
 	return audios.Num();
 }
 
@@ -283,7 +283,7 @@ const int idDeclPDA::GetNumAudios() const {
 idDeclPDA::GetNumEmails
 =================
 */
-const int idDeclPDA::GetNumEmails() const {
+int idDeclPDA::GetNumEmails() const {
 	return emails.Num();
 }
 

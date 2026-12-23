@@ -1,0 +1,73 @@
+# What the code has to look like, applied by scripts/tidy.py. A check is
+# here if the tree passes it and a finding is a mistake, not a taste.
+#
+# Left out on purpose:
+#   modernize-loop-convert, -use-auto: names like `auto &i` say less than
+#     the index did. Range-for comes by hand, with a good name
+#   readability-simplify-boolean-expr: turns `!( a < b )` into `a >= b`,
+#     which is not the same for a NaN
+#   magic numbers, pointer arithmetic, C arrays, unions, varargs: an engine
+Checks: >
+  -*,
+
+  modernize-deprecated-headers,
+  modernize-redundant-void-arg,
+  modernize-use-bool-literals,
+  modernize-use-emplace,
+  modernize-use-equals-default,
+  modernize-use-equals-delete,
+  modernize-use-nullptr,
+  modernize-use-override,
+  modernize-use-using,
+
+  readability-braces-around-statements,
+  readability-const-return-type,
+  readability-container-size-empty,
+  readability-delete-null-pointer,
+  readability-duplicate-include,
+  readability-misleading-indentation,
+  readability-redundant-*,
+
+  misc-redundant-expression,
+  misc-unused-alias-decls,
+  misc-unused-using-decls,
+
+  performance-*,
+  -performance-enum-size,
+  -performance-no-int-to-ptr,
+
+  cppcoreguidelines-missing-std-forward,
+  cppcoreguidelines-rvalue-reference-param-not-moved,
+
+  bugprone-*,
+  -bugprone-assignment-in-if-condition,
+  -bugprone-branch-clone,
+  -bugprone-casting-through-void,
+  -bugprone-bitwise-pointer-cast,
+  -bugprone-copy-constructor-init,
+  -bugprone-easily-swappable-parameters,
+  -bugprone-exception-escape,
+  -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-incorrect-roundings,
+  -bugprone-inc-dec-in-conditions,
+  -bugprone-integer-division,
+  -bugprone-macro-parentheses,
+  -bugprone-multi-level-implicit-pointer-conversion,
+  -bugprone-narrowing-conversions,
+  -bugprone-parent-virtual-call,
+  -bugprone-pointer-arithmetic-on-polymorphic-object,
+  -bugprone-reserved-identifier,
+  -bugprone-signed-char-misuse,
+  -bugprone-sizeof-expression,
+  -bugprone-suspicious-memory-comparison,
+  -bugprone-switch-missing-default-case,
+  -bugprone-tagged-union-member-count,
+  -bugprone-unchecked-optional-access,
+  -bugprone-undefined-memory-manipulation,
+  -bugprone-unhandled-self-assignment,
+  -bugprone-unsafe-functions,
+  -bugprone-virtual-near-miss,
+
+WarningsAsErrors: '*'
+HeaderFilterRegex: '/(cm|framework|game|idlib|renderer|sound|sys|tests|tools|ui)/'
+ExcludeHeaderFilterRegex: '/(external/.*|glext\.h|simplex\.h)$'

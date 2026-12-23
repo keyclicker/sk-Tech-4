@@ -2530,7 +2530,8 @@ idAsyncClient::GetDownloadRequest
 int idAsyncClient::GetDownloadRequest(
 	const int checksums[MAX_PURE_PAKS], int count ) {
 	assert( !checksums[count] ); // 0-terminated
-	if ( memcmp( dlChecksums, checksums, sizeof( int ) * ( count + 1 ) ) ) {
+	if ( memcmp( dlChecksums, checksums, sizeof( int ) * ( count + 1 ) )
+		!= 0 ) {
 		idRandom newreq;
 
 		memcpy( dlChecksums, checksums, sizeof( int ) * ( count + 1 ) );
