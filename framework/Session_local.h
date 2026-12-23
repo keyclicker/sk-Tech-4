@@ -35,24 +35,17 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #pragma once
 
 /*
+==============================================================================
 
-IsConnectedToServer();
-IsGameLoaded();
-IsGuiActive();
-IsPlayingRenderDemo();
+    What the player sees between and around the levels: the menus, the
+    loading screen, demos, saved games, and the frame that runs the game.
 
-if connected to a server
-    if handshaking
-    if map loading
-    if in game
-else if a game loaded
-    if in load game menu
-    if main menu up
-else if playing render demo
-else
-    if error dialog
-    full console
+    There is one session. It is in a map (mapSpawned), plays a render demo
+    (readDemo), loads something (insideExecuteMapChange) or is in none of
+    these, then a menu or the console covers the screen. Any gui on top of
+    that is guiActive.
 
+==============================================================================
 */
 
 struct logCmd_t {
@@ -60,11 +53,9 @@ struct logCmd_t {
 	int       consistencyHash;
 };
 
-struct fileTIME_T {
-	int       index;
+struct saveGameTime_t {
+	int       index; // in the list of files
 	ID_TIME_T timeStamp;
-
-	operator int() const { return timeStamp; }
 };
 
 struct mapSpawnData_t {
@@ -84,7 +75,6 @@ enum timeDemo_t {
 };
 
 const int USERCMD_PER_DEMO_FRAME = 2;
-const int CONNECT_TRANSMIT_TIME = 1000;
 
 // one hour of single player, 15 minutes of four player
 const int MAX_LOGGED_USERCMDS = 60 * 60 * 60;
@@ -152,10 +142,6 @@ public:
 
 	// loads a map and starts a new game on it
 	void StartNewGame( const char *mapName, bool devmap = false );
-	void PlayIntroGui();
-
-	void LoadSession( const char *name );
-	void SaveSession( const char *name );
 
 	// called by Draw when the scene to scene wipe is still running
 	void DrawWipeModel();
@@ -193,7 +179,6 @@ public:
 
 	int timeHitch;
 
-	bool          menuActive;
 	idSoundWorld *menuSoundWorld; // so the game soundWorld can be muted
 
 	// draw loading screen and update
@@ -217,17 +202,13 @@ public:
 
 	int numClients; // from serverInfo
 
-	int        logIndex;
-	logCmd_t   loggedUsercmds[MAX_LOGGED_USERCMDS];
-	int        statIndex;
-	logStats_t loggedStats[MAX_LOGGED_STATS];
-	int        lastSaveIndex;
-	// each game tic, numClients usercmds will be added, until full
+	// each game tic adds one until it is full, for writeCmdDemo
+	int      logIndex;
+	logCmd_t loggedUsercmds[MAX_LOGGED_USERCMDS];
 
 	bool insideUpdateScreen; // true while inside ::UpdateScreen()
 
-	bool    loadingSaveGame; // currently loading map from a SaveGame
-	idFile *savegameFile;    // this is the savegame file to load from
+	idFile *savegameFile; // open while a map is loaded from a saved game
 	int     savegameVersion;
 
 	idFile *cmdDemoFile; // if non-zero, we are reading commands from a file
@@ -255,13 +236,11 @@ public:
 	idUserInterface   *guiActive;
 	HandleGuiCommand_t guiHandle;
 
-	idUserInterface *guiInGame;
 	idUserInterface *guiMainMenu;
 	idListGUI       *guiMainMenu_MapList; // easy map list handling
 	idUserInterface *guiRestartMenu;
 	idUserInterface *guiLoading;
 	idUserInterface *guiIntro;
-	idUserInterface *guiGameOver;
 	idUserInterface *guiTest;
 	idUserInterface *guiTakeNotes;
 
@@ -287,7 +266,7 @@ public:
 	void DrawCmdGraph();
 	void Draw();
 
-	void WriteCmdDemo( const char *name, bool save = false );
+	void WriteCmdDemo( const char *name );
 	void StartPlayingCmdDemo( const char *demoName );
 	void TimeCmdDemo( const char *demoName );
 	void SaveCmdDemoToFile( idFile *file );
@@ -305,9 +284,10 @@ public:
 	void EndAVICapture();
 
 	void AdvanceRenderDemo( bool singleFrameOnly );
+	void CaptureAVIFrame();
+	int LatchGameTics();
 	void RunGameTic();
 
-	void FinishCmdLoad();
 	void LoadLoadingGui( const char *mapName );
 	void SetLoadingDemoText( const char *text );
 
@@ -330,6 +310,7 @@ public:
 	void BeginMapChange( bool noFadeWipe );
 	void LoadMap();
 	void UnloadMap();
+	void CloseSaveGame();
 
 	// return true if we actually waiting on an auth reply
 	bool MaybeWaitOnCDKey();
@@ -348,12 +329,17 @@ public:
 	bool HandleSaveGameMenuCommand( idCmdArgs &args, int &icmd );
 	void HandleInGameCommands( const char *menuCommand );
 	void HandleMainMenuCommands( const char *menuCommand );
-	void HandleChatMenuCommands( const char *menuCommand );
+	void FillMapList();
+	bool StartMultiplayer();
+	void RestartSoundForSpeakers();
+	void RunVideoCommand( const char *command );
+	void RunMenuCommand( const char *command );
 	void HandleIntroMenuCommands( const char *menuCommand );
 	void HandleRestartMenuCommands( const char *menuCommand );
 	void HandleMsgCommands( const char *menuCommand );
 	void HandleNoteCommands( const char *menuCommand );
-	void GetSaveGameList( idStrList &fileList, idList<fileTIME_T> &fileTimes );
+	void GetSaveGameList(
+		idStrList &fileList, idList<saveGameTime_t> &fileTimes );
 	void TakeNotes( const char *p, bool extended = false );
 	void UpdateMPLevelShot();
 
@@ -361,11 +347,9 @@ public:
 	void SetMainMenuGuiVars();
 	void SetModsMenuGuiVars();
 	void SetMainMenuSkin();
-	void SetPbMenuGuiVars();
 
 private:
 	bool BoxDialogSanityCheck();
-	void EmitGameAuth();
 
 	enum cdKeyState_t {
 		CDKEY_UNKNOWN,  // need to perform checks on the key
@@ -374,6 +358,11 @@ private:
 		CDKEY_CHECKING, // sent a check request ( gameAuth only )
 		CDKEY_NA        // does not apply, xp key when xp is not present
 	};
+
+	void EmitGameAuth();
+	void CheckAuthTimeout();
+	void SettleKeys( cdKeyState_t state );
+	void EndGameAuth( cdKeyState_t state );
 
 	static const int CDKEY_BUF_LEN = 17;
 	static const int CDKEY_AUTH_TIMEOUT = 5000;
