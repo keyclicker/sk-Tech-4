@@ -195,3 +195,14 @@ Format first, then what `clang-tidy` can do alone, then by hand. The
 first two are proven by equal object code or golden files, so that nobody
 has to read a diff of the whole tree. A fix that changes results gets its
 own pull request.
+
+## 27. clang-format decides how the code looks
+
+id's look, at 80 columns: tabs, `foo( bar )`, names of members in a column.
+What the tool can't do is gone: parameters and table cells in columns, long
+comments at the end of a line, which moved above it. A comma after the last
+row gives every row of a table its own line. `// clang-format off` is for
+the few tables that lose their meaning otherwise. The version is fixed, as
+every release breaks lines at other places.
+Passed over: lining up the arguments under the opening bracket, which makes
+deep code unreadable at 80 columns.

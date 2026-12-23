@@ -1,0 +1,4 @@
+# other people's code, and plain data
+external/**
+renderer/gl/glext.h
+renderer/simplex.h
