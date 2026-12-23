@@ -97,17 +97,8 @@ void idLib::Init() {
 	// init string memory allocator
 	idStr::InitMemory();
 
-	// initialize generic SIMD implementation
-	idSIMD::Init();
-
 	// initialize math
 	idMath::Init();
-
-	// test idMatX
-	// idMatX::Test();
-
-	// test idPolynomial
-	idPolynomial::Test();
 
 	// initialize the dictionary string pools
 	idDict::Init();
@@ -124,9 +115,6 @@ void idLib::ShutDown() {
 
 	// shut down the string memory allocator
 	idStr::ShutdownMemory();
-
-	// shut down the SIMD engine
-	idSIMD::Shutdown();
 
 	// shut down the memory manager
 	Mem_Shutdown();

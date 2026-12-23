@@ -2454,8 +2454,6 @@ public:
 	void Eigen_SortIncreasing( idVecX &eigenValues );
 	void Eigen_SortDecreasing( idVecX &eigenValues );
 
-	static void Test();
-
 private:
 	int numRows;    // number of rows
 	int numColumns; // number of columns

@@ -37,31 +37,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 /*
 ==============================================================================
 
-    Single Instruction Multiple Data (SIMD)
+    The inner loops of the engine, plain C++ that compilers can turn into
+    vector instructions. The name is from the time when each processor had
+    an implementation of its own.
 
     For optimal use data should be aligned on a 16 byte boundary.
-    All idSIMDProcessor routines are thread safe.
+    All of it is thread safe.
 
 ==============================================================================
 */
-
-class idSIMD {
-public:
-	static void Init();
-	static void InitProcessor( const char *module, bool forceGeneric );
-	static void Shutdown();
-	static void Test_f( const class idCmdArgs &args );
-};
-
-/*
-==============================================================================
-
-    virtual base class for different SIMD processors
-
-==============================================================================
-*/
-
-#define VPCALL
 
 class idVec2;
 class idVec3;
@@ -94,202 +78,174 @@ enum speakerLabel {
 
 class idSIMDProcessor {
 public:
-	idSIMDProcessor() { cpuid = CPUID_NONE; }
-	virtual ~idSIMDProcessor() = default;
+	void Add(
+		float *dst, const float constant, const float *src, const int count );
+	void Add(
+		float *dst, const float *src0, const float *src1, const int count );
+	void Sub(
+		float *dst, const float constant, const float *src, const int count );
+	void Sub(
+		float *dst, const float *src0, const float *src1, const int count );
+	void Mul(
+		float *dst, const float constant, const float *src, const int count );
+	void Mul(
+		float *dst, const float *src0, const float *src1, const int count );
+	void Div(
+		float *dst, const float constant, const float *src, const int count );
+	void Div(
+		float *dst, const float *src0, const float *src1, const int count );
+	void MulAdd(
+		float *dst, const float constant, const float *src, const int count );
+	void MulAdd(
+		float *dst, const float *src0, const float *src1, const int count );
+	void MulSub(
+		float *dst, const float constant, const float *src, const int count );
+	void MulSub(
+		float *dst, const float *src0, const float *src1, const int count );
 
-	cpuid_t cpuid;
+	void Dot( float *dst, const idVec3 &constant, const idVec3 *src,
+		const int count );
+	void Dot( float *dst, const idVec3 &constant, const idPlane *src,
+		const int count );
+	void Dot( float *dst, const idVec3 &constant, const idDrawVert *src,
+		const int count );
+	void Dot( float *dst, const idPlane &constant, const idVec3 *src,
+		const int count );
+	void Dot( float *dst, const idPlane &constant, const idPlane *src,
+		const int count );
+	void Dot( float *dst, const idPlane &constant, const idDrawVert *src,
+		const int count );
+	void Dot(
+		float *dst, const idVec3 *src0, const idVec3 *src1, const int count );
+	void Dot(
+		float &dot, const float *src1, const float *src2, const int count );
 
-	virtual const char *VPCALL GetName() const = 0;
+	void CmpGT(
+		byte *dst, const float *src0, const float constant, const int count );
+	void CmpGT( byte *dst, const byte bitNum, const float *src0,
+		const float constant, const int count );
+	void CmpGE(
+		byte *dst, const float *src0, const float constant, const int count );
+	void CmpGE( byte *dst, const byte bitNum, const float *src0,
+		const float constant, const int count );
+	void CmpLT(
+		byte *dst, const float *src0, const float constant, const int count );
+	void CmpLT( byte *dst, const byte bitNum, const float *src0,
+		const float constant, const int count );
+	void CmpLE(
+		byte *dst, const float *src0, const float constant, const int count );
+	void CmpLE( byte *dst, const byte bitNum, const float *src0,
+		const float constant, const int count );
 
-	virtual void VPCALL Add( float *dst, const float constant, const float *src,
-		const int count ) = 0;
-	virtual void VPCALL Add(
-		float *dst, const float *src0, const float *src1, const int count ) = 0;
-	virtual void VPCALL Sub( float *dst, const float constant, const float *src,
-		const int count ) = 0;
-	virtual void VPCALL Sub(
-		float *dst, const float *src0, const float *src1, const int count ) = 0;
-	virtual void VPCALL Mul( float *dst, const float constant, const float *src,
-		const int count ) = 0;
-	virtual void VPCALL Mul(
-		float *dst, const float *src0, const float *src1, const int count ) = 0;
-	virtual void VPCALL Div( float *dst, const float constant, const float *src,
-		const int count ) = 0;
-	virtual void VPCALL Div(
-		float *dst, const float *src0, const float *src1, const int count ) = 0;
-	virtual void VPCALL MulAdd( float *dst, const float constant,
-		const float *src, const int count ) = 0;
-	virtual void VPCALL MulAdd(
-		float *dst, const float *src0, const float *src1, const int count ) = 0;
-	virtual void VPCALL MulSub( float *dst, const float constant,
-		const float *src, const int count ) = 0;
-	virtual void VPCALL MulSub(
-		float *dst, const float *src0, const float *src1, const int count ) = 0;
+	void MinMax( float &min, float &max, const float *src, const int count );
+	void MinMax( idVec2 &min, idVec2 &max, const idVec2 *src, const int count );
+	void MinMax( idVec3 &min, idVec3 &max, const idVec3 *src, const int count );
+	void MinMax(
+		idVec3 &min, idVec3 &max, const idDrawVert *src, const int count );
+	void MinMax( idVec3 &min, idVec3 &max, const idDrawVert *src,
+		const int *indexes, const int count );
 
-	virtual void VPCALL Dot( float *dst, const idVec3 &constant,
-		const idVec3 *src, const int count ) = 0;
-	virtual void VPCALL Dot( float *dst, const idVec3 &constant,
-		const idPlane *src, const int count ) = 0;
-	virtual void VPCALL Dot( float *dst, const idVec3 &constant,
-		const idDrawVert *src, const int count ) = 0;
-	virtual void VPCALL Dot( float *dst, const idPlane &constant,
-		const idVec3 *src, const int count ) = 0;
-	virtual void VPCALL Dot( float *dst, const idPlane &constant,
-		const idPlane *src, const int count ) = 0;
-	virtual void VPCALL Dot( float *dst, const idPlane &constant,
-		const idDrawVert *src, const int count ) = 0;
-	virtual void VPCALL Dot( float *dst, const idVec3 *src0, const idVec3 *src1,
-		const int count ) = 0;
-	virtual void VPCALL Dot(
-		float &dot, const float *src1, const float *src2, const int count ) = 0;
+	void Clamp( float *dst, const float *src, const float min, const float max,
+		const int count );
+	void ClampMin(
+		float *dst, const float *src, const float min, const int count );
+	void ClampMax(
+		float *dst, const float *src, const float max, const int count );
 
-	virtual void VPCALL CmpGT( byte *dst, const float *src0,
-		const float constant, const int count ) = 0;
-	virtual void VPCALL CmpGT( byte *dst, const byte bitNum, const float *src0,
-		const float constant, const int count ) = 0;
-	virtual void VPCALL CmpGE( byte *dst, const float *src0,
-		const float constant, const int count ) = 0;
-	virtual void VPCALL CmpGE( byte *dst, const byte bitNum, const float *src0,
-		const float constant, const int count ) = 0;
-	virtual void VPCALL CmpLT( byte *dst, const float *src0,
-		const float constant, const int count ) = 0;
-	virtual void VPCALL CmpLT( byte *dst, const byte bitNum, const float *src0,
-		const float constant, const int count ) = 0;
-	virtual void VPCALL CmpLE( byte *dst, const float *src0,
-		const float constant, const int count ) = 0;
-	virtual void VPCALL CmpLE( byte *dst, const byte bitNum, const float *src0,
-		const float constant, const int count ) = 0;
-
-	virtual void VPCALL MinMax(
-		float &min, float &max, const float *src, const int count ) = 0;
-	virtual void VPCALL MinMax(
-		idVec2 &min, idVec2 &max, const idVec2 *src, const int count ) = 0;
-	virtual void VPCALL MinMax(
-		idVec3 &min, idVec3 &max, const idVec3 *src, const int count ) = 0;
-	virtual void VPCALL MinMax(
-		idVec3 &min, idVec3 &max, const idDrawVert *src, const int count ) = 0;
-	virtual void VPCALL MinMax( idVec3 &min, idVec3 &max, const idDrawVert *src,
-		const int *indexes, const int count ) = 0;
-
-	virtual void VPCALL Clamp( float *dst, const float *src, const float min,
-		const float max, const int count ) = 0;
-	virtual void VPCALL ClampMin(
-		float *dst, const float *src, const float min, const int count ) = 0;
-	virtual void VPCALL ClampMax(
-		float *dst, const float *src, const float max, const int count ) = 0;
-
-	virtual void VPCALL Memcpy(
-		void *dst, const void *src, const int count ) = 0;
-	virtual void VPCALL Memset( void *dst, const int val, const int count ) = 0;
+	void Memcpy( void *dst, const void *src, const int count );
+	void Memset( void *dst, const int val, const int count );
 
 	// these assume 16 byte aligned and 16 byte padded memory
-	virtual void VPCALL Zero16( float *dst, const int count ) = 0;
-	virtual void VPCALL Negate16( float *dst, const int count ) = 0;
-	virtual void VPCALL Copy16(
-		float *dst, const float *src, const int count ) = 0;
-	virtual void VPCALL Add16(
-		float *dst, const float *src1, const float *src2, const int count ) = 0;
-	virtual void VPCALL Sub16(
-		float *dst, const float *src1, const float *src2, const int count ) = 0;
-	virtual void VPCALL Mul16( float *dst, const float *src1,
-		const float constant, const int count ) = 0;
-	virtual void VPCALL AddAssign16(
-		float *dst, const float *src, const int count ) = 0;
-	virtual void VPCALL SubAssign16(
-		float *dst, const float *src, const int count ) = 0;
-	virtual void VPCALL MulAssign16(
-		float *dst, const float constant, const int count ) = 0;
+	void Zero16( float *dst, const int count );
+	void Negate16( float *dst, const int count );
+	void Copy16( float *dst, const float *src, const int count );
+	void Add16(
+		float *dst, const float *src1, const float *src2, const int count );
+	void Sub16(
+		float *dst, const float *src1, const float *src2, const int count );
+	void Mul16(
+		float *dst, const float *src1, const float constant, const int count );
+	void AddAssign16( float *dst, const float *src, const int count );
+	void SubAssign16( float *dst, const float *src, const int count );
+	void MulAssign16( float *dst, const float constant, const int count );
 
 	// idMatX operations
-	virtual void VPCALL MatX_MultiplyVecX(
-		idVecX &dst, const idMatX &mat, const idVecX &vec ) = 0;
-	virtual void VPCALL MatX_MultiplyAddVecX(
-		idVecX &dst, const idMatX &mat, const idVecX &vec ) = 0;
-	virtual void VPCALL MatX_MultiplySubVecX(
-		idVecX &dst, const idMatX &mat, const idVecX &vec ) = 0;
-	virtual void VPCALL MatX_TransposeMultiplyVecX(
-		idVecX &dst, const idMatX &mat, const idVecX &vec ) = 0;
-	virtual void VPCALL MatX_TransposeMultiplyAddVecX(
-		idVecX &dst, const idMatX &mat, const idVecX &vec ) = 0;
-	virtual void VPCALL MatX_TransposeMultiplySubVecX(
-		idVecX &dst, const idMatX &mat, const idVecX &vec ) = 0;
-	virtual void VPCALL MatX_MultiplyMatX(
-		idMatX &dst, const idMatX &m1, const idMatX &m2 ) = 0;
-	virtual void VPCALL MatX_TransposeMultiplyMatX(
-		idMatX &dst, const idMatX &m1, const idMatX &m2 ) = 0;
-	virtual void VPCALL MatX_LowerTriangularSolve( const idMatX &L, float *x,
-		const float *b, const int n, int skip = 0 ) = 0;
-	virtual void VPCALL MatX_LowerTriangularSolveTranspose(
-		const idMatX &L, float *x, const float *b, const int n ) = 0;
-	virtual bool VPCALL MatX_LDLTFactor(
-		idMatX &mat, idVecX &invDiag, const int n ) = 0;
+	void MatX_MultiplyVecX( idVecX &dst, const idMatX &mat, const idVecX &vec );
+	void MatX_MultiplyAddVecX(
+		idVecX &dst, const idMatX &mat, const idVecX &vec );
+	void MatX_MultiplySubVecX(
+		idVecX &dst, const idMatX &mat, const idVecX &vec );
+	void MatX_TransposeMultiplyVecX(
+		idVecX &dst, const idMatX &mat, const idVecX &vec );
+	void MatX_TransposeMultiplyAddVecX(
+		idVecX &dst, const idMatX &mat, const idVecX &vec );
+	void MatX_TransposeMultiplySubVecX(
+		idVecX &dst, const idMatX &mat, const idVecX &vec );
+	void MatX_MultiplyMatX( idMatX &dst, const idMatX &m1, const idMatX &m2 );
+	void MatX_TransposeMultiplyMatX(
+		idMatX &dst, const idMatX &m1, const idMatX &m2 );
+	void MatX_LowerTriangularSolve(
+		const idMatX &L, float *x, const float *b, const int n, int skip = 0 );
+	void MatX_LowerTriangularSolveTranspose(
+		const idMatX &L, float *x, const float *b, const int n );
+	bool MatX_LDLTFactor( idMatX &mat, idVecX &invDiag, const int n );
 
 	// rendering
-	virtual void VPCALL BlendJoints( idJointQuat *joints,
-		const idJointQuat *blendJoints, const float lerp, const int *index,
-		const int numJoints ) = 0;
-	virtual void VPCALL ConvertJointQuatsToJointMats( idJointMat *jointMats,
-		const idJointQuat *jointQuats, const int numJoints ) = 0;
-	virtual void VPCALL ConvertJointMatsToJointQuats( idJointQuat *jointQuats,
-		const idJointMat *jointMats, const int numJoints ) = 0;
-	virtual void VPCALL TransformJoints( idJointMat *jointMats,
-		const int *parents, const int firstJoint, const int lastJoint ) = 0;
-	virtual void VPCALL UntransformJoints( idJointMat *jointMats,
-		const int *parents, const int firstJoint, const int lastJoint ) = 0;
-	virtual void VPCALL TransformVerts( idDrawVert *verts, const int numVerts,
+	void BlendJoints( idJointQuat *joints, const idJointQuat *blendJoints,
+		const float lerp, const int *index, const int numJoints );
+	void ConvertJointQuatsToJointMats( idJointMat *jointMats,
+		const idJointQuat *jointQuats, const int numJoints );
+	void ConvertJointMatsToJointQuats( idJointQuat *jointQuats,
+		const idJointMat *jointMats, const int numJoints );
+	void TransformJoints( idJointMat *jointMats, const int *parents,
+		const int firstJoint, const int lastJoint );
+	void UntransformJoints( idJointMat *jointMats, const int *parents,
+		const int firstJoint, const int lastJoint );
+	void TransformVerts( idDrawVert *verts, const int numVerts,
 		const idJointMat *joints, const idVec4 *weights, const int *index,
-		const int numWeights ) = 0;
-	virtual void VPCALL TracePointCull( byte *cullBits, byte &totalOr,
-		const float radius, const idPlane *planes, const idDrawVert *verts,
-		const int numVerts ) = 0;
-	virtual void VPCALL DecalPointCull( byte *cullBits, const idPlane *planes,
-		const idDrawVert *verts, const int numVerts ) = 0;
-	virtual void VPCALL OverlayPointCull( byte *cullBits, idVec2 *texCoords,
-		const idPlane *planes, const idDrawVert *verts,
-		const int numVerts ) = 0;
-	virtual void VPCALL DeriveTriPlanes( idPlane *planes,
-		const idDrawVert *verts, const int numVerts, const int *indexes,
-		const int numIndexes ) = 0;
-	virtual void VPCALL DeriveTangents( idPlane *planes, idDrawVert *verts,
-		const int numVerts, const int *indexes, const int numIndexes ) = 0;
-	virtual void VPCALL DeriveUnsmoothedTangents( idDrawVert *verts,
-		const dominantTri_t *dominantTris, const int numVerts ) = 0;
-	virtual void VPCALL NormalizeTangents(
-		idDrawVert *verts, const int numVerts ) = 0;
-	virtual void VPCALL CreateTextureSpaceLightVectors( idVec3 *lightVectors,
+		const int numWeights );
+	void TracePointCull( byte *cullBits, byte &totalOr, const float radius,
+		const idPlane *planes, const idDrawVert *verts, const int numVerts );
+	void DecalPointCull( byte *cullBits, const idPlane *planes,
+		const idDrawVert *verts, const int numVerts );
+	void OverlayPointCull( byte *cullBits, idVec2 *texCoords,
+		const idPlane *planes, const idDrawVert *verts, const int numVerts );
+	void DeriveTriPlanes( idPlane *planes, const idDrawVert *verts,
+		const int numVerts, const int *indexes, const int numIndexes );
+	void DeriveTangents( idPlane *planes, idDrawVert *verts, const int numVerts,
+		const int *indexes, const int numIndexes );
+	void DeriveUnsmoothedTangents( idDrawVert *verts,
+		const dominantTri_t *dominantTris, const int numVerts );
+	void NormalizeTangents( idDrawVert *verts, const int numVerts );
+	void CreateTextureSpaceLightVectors( idVec3 *lightVectors,
 		const idVec3 &lightOrigin, const idDrawVert *verts, const int numVerts,
-		const int *indexes, const int numIndexes ) = 0;
-	virtual void VPCALL CreateSpecularTextureCoords( idVec4 *texCoords,
+		const int *indexes, const int numIndexes );
+	void CreateSpecularTextureCoords( idVec4 *texCoords,
 		const idVec3 &lightOrigin, const idVec3 &viewOrigin,
 		const idDrawVert *verts, const int numVerts, const int *indexes,
-		const int numIndexes ) = 0;
-	virtual int VPCALL CreateShadowCache( idVec4 *vertexCache, int *vertRemap,
+		const int numIndexes );
+	int CreateShadowCache( idVec4 *vertexCache, int *vertRemap,
 		const idVec3 &lightOrigin, const idDrawVert *verts,
-		const int numVerts ) = 0;
-	virtual int VPCALL CreateVertexProgramShadowCache(
-		idVec4 *vertexCache, const idDrawVert *verts, const int numVerts ) = 0;
+		const int numVerts );
+	int CreateVertexProgramShadowCache(
+		idVec4 *vertexCache, const idDrawVert *verts, const int numVerts );
 
 	// sound mixing
-	virtual void VPCALL UpSamplePCMTo44kHz( float *dest, const short *pcm,
-		const int numSamples, const int kHz, const int numChannels ) = 0;
-	virtual void VPCALL UpSampleOGGTo44kHz( float *dest,
-		const float *const *ogg, const int numSamples, const int kHz,
-		const int numChannels ) = 0;
-	virtual void VPCALL MixSoundTwoSpeakerMono( float *mixBuffer,
-		const float *samples, const int numSamples, const float lastV[2],
-		const float currentV[2] ) = 0;
-	virtual void VPCALL MixSoundTwoSpeakerStereo( float *mixBuffer,
-		const float *samples, const int numSamples, const float lastV[2],
-		const float currentV[2] ) = 0;
-	virtual void VPCALL MixSoundSixSpeakerMono( float *mixBuffer,
-		const float *samples, const int numSamples, const float lastV[6],
-		const float currentV[6] ) = 0;
-	virtual void VPCALL MixSoundSixSpeakerStereo( float *mixBuffer,
-		const float *samples, const int numSamples, const float lastV[6],
-		const float currentV[6] ) = 0;
-	virtual void VPCALL MixedSoundToSamples(
-		short *samples, const float *mixBuffer, const int numSamples ) = 0;
+	void UpSamplePCMTo44kHz( float *dest, const short *pcm,
+		const int numSamples, const int kHz, const int numChannels );
+	void UpSampleOGGTo44kHz( float *dest, const float *const *ogg,
+		const int numSamples, const int kHz, const int numChannels );
+	void MixSoundTwoSpeakerMono( float *mixBuffer, const float *samples,
+		const int numSamples, const float lastV[2], const float currentV[2] );
+	void MixSoundTwoSpeakerStereo( float *mixBuffer, const float *samples,
+		const int numSamples, const float lastV[2], const float currentV[2] );
+	void MixSoundSixSpeakerMono( float *mixBuffer, const float *samples,
+		const int numSamples, const float lastV[6], const float currentV[6] );
+	void MixSoundSixSpeakerStereo( float *mixBuffer, const float *samples,
+		const int numSamples, const float lastV[6], const float currentV[6] );
+	void MixedSoundToSamples(
+		short *samples, const float *mixBuffer, const int numSamples );
 };
 
-// pointer to SIMD processor
-extern idSIMDProcessor *SIMDProcessor;
+inline idSIMDProcessor        simdProcessor;
+inline idSIMDProcessor *const SIMDProcessor = &simdProcessor;
