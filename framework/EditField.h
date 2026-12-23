@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __EDITFIELD_H__
-#define __EDITFIELD_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -45,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 const int MAX_EDIT_LINE = 256;
 
-typedef struct autoComplete_s {
+struct autoComplete_t {
 	bool valid;
 	int  length;
 	char completionString[MAX_EDIT_LINE];
@@ -53,24 +52,24 @@ typedef struct autoComplete_s {
 	int  matchCount;
 	int  matchIndex;
 	int  findMatchIndex;
-} autoComplete_t;
+};
 
 class idEditField {
 public:
 	idEditField();
 	~idEditField();
 
-	void Clear( void );
+	void Clear();
 	void SetWidthInChars( int w );
 	void SetCursor( int c );
-	int GetCursor( void ) const;
-	void ClearAutoComplete( void );
-	int GetAutoCompleteLength( void ) const;
-	void AutoComplete( void );
+	int GetCursor() const;
+	void ClearAutoComplete();
+	int GetAutoCompleteLength() const;
+	void AutoComplete();
 	void CharEvent( int c );
 	void KeyDownEvent( int key );
-	void Paste( void );
-	char *GetBuffer( void );
+	void Paste();
+	char *GetBuffer();
 	void Draw(
 		int x, int y, int width, bool showCursor, const idMaterial *material );
 	void SetBuffer( const char *buffer );
@@ -82,5 +81,3 @@ private:
 	char           buffer[MAX_EDIT_LINE];
 	autoComplete_t autoComplete;
 };
-
-#endif /* !__EDITFIELD_H__ */

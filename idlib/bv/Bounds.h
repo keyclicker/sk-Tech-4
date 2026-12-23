@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __BV_BOUNDS_H__
-#define __BV_BOUNDS_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -45,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idBounds {
 public:
-	idBounds( void );
+	idBounds();
 	explicit idBounds( const idVec3 &mins, const idVec3 &maxs );
 	explicit idBounds( const idVec3 &point );
 
@@ -67,18 +66,18 @@ public:
 	bool operator==( const idBounds &a ) const; // exact compare, no epsilon
 	bool operator!=( const idBounds &a ) const; // exact compare, no epsilon
 
-	void Clear( void ); // inside out bounds
-	void Zero( void );  // single point at origin
+	void Clear(); // inside out bounds
+	void Zero();  // single point at origin
 
-	idVec3 GetCenter( void ) const; // returns center of bounds
+	idVec3 GetCenter() const; // returns center of bounds
 
 	// returns the radius relative to the bounds origin
-	float GetRadius( void ) const;
+	float GetRadius() const;
 
 	// returns the radius relative to the given center
 	float GetRadius( const idVec3 &center ) const;
-	float GetVolume( void ) const; // returns the volume of the bounds
-	bool IsCleared( void ) const;  // returns true if bounds are inside out
+	float GetVolume() const; // returns the volume of the bounds
+	bool IsCleared() const;  // returns true if bounds are inside out
 
 	// add the point, returns true if the bounds expanded
 	bool AddPoint( const idVec3 &v );
@@ -132,7 +131,7 @@ public:
 		const idMat3 &axis, const idRotation &rotation );
 
 	void ToPoints( idVec3 points[8] ) const;
-	idSphere ToSphere( void ) const;
+	idSphere ToSphere() const;
 
 	void AxisProjection( const idVec3 &dir, float &min, float &max ) const;
 	void AxisProjection( const idVec3 &origin, const idMat3 &axis,
@@ -144,7 +143,7 @@ private:
 
 extern idBounds bounds_zero;
 
-ID_INLINE idBounds::idBounds( void ) {}
+ID_INLINE idBounds::idBounds() {}
 
 ID_INLINE idBounds::idBounds( const idVec3 &mins, const idVec3 &maxs ) {
 	b[0] = mins;
@@ -234,21 +233,21 @@ ID_INLINE bool idBounds::operator!=( const idBounds &a ) const {
 	return !Compare( a );
 }
 
-ID_INLINE void idBounds::Clear( void ) {
+ID_INLINE void idBounds::Clear() {
 	b[0][0] = b[0][1] = b[0][2] = idMath::INFINITY;
 	b[1][0] = b[1][1] = b[1][2] = -idMath::INFINITY;
 }
 
-ID_INLINE void idBounds::Zero( void ) {
+ID_INLINE void idBounds::Zero() {
 	b[0][0] = b[0][1] = b[0][2] = b[1][0] = b[1][1] = b[1][2] = 0;
 }
 
-ID_INLINE idVec3 idBounds::GetCenter( void ) const {
+ID_INLINE idVec3 idBounds::GetCenter() const {
 	return idVec3( ( b[1][0] + b[0][0] ) * 0.5f, ( b[1][1] + b[0][1] ) * 0.5f,
 		( b[1][2] + b[0][2] ) * 0.5f );
 }
 
-ID_INLINE float idBounds::GetVolume( void ) const {
+ID_INLINE float idBounds::GetVolume() const {
 	if ( b[0][0] >= b[1][0] || b[0][1] >= b[1][1] || b[0][2] >= b[1][2] ) {
 		return 0.0f;
 	}
@@ -256,7 +255,7 @@ ID_INLINE float idBounds::GetVolume( void ) const {
 		( b[1][0] - b[0][0] ) * ( b[1][1] - b[0][1] ) * ( b[1][2] - b[0][2] ) );
 }
 
-ID_INLINE bool idBounds::IsCleared( void ) const {
+ID_INLINE bool idBounds::IsCleared() const {
 	return b[0][0] > b[1][0];
 }
 
@@ -403,7 +402,7 @@ ID_INLINE bool idBounds::IntersectsBounds( const idBounds &a ) const {
 	return true;
 }
 
-ID_INLINE idSphere idBounds::ToSphere( void ) const {
+ID_INLINE idSphere idBounds::ToSphere() const {
 	idSphere sphere;
 	sphere.SetOrigin( ( b[0] + b[1] ) * 0.5f );
 	sphere.SetRadius( ( b[1] - sphere.GetOrigin() ).Length() );
@@ -444,5 +443,3 @@ ID_INLINE void idBounds::AxisProjection( const idVec3 &origin,
 	min = d1 - d2;
 	max = d1 + d2;
 }
-
-#endif /* !__BV_BOUNDS_H__ */

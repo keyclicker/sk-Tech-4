@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -49,24 +48,24 @@ static byte *fdFile;
 readInt
 ============
 */
-int readInt( void ) {
+int readInt() {
 	int i = fdFile[fdOffset] + ( fdFile[fdOffset + 1] << 8 )
 		+ ( fdFile[fdOffset + 2] << 16 ) + ( fdFile[fdOffset + 3] << 24 );
 	fdOffset += 4;
 	return i;
 }
 
-typedef union {
+union poor {
 	byte  fred[4];
 	float ffred;
-} poor;
+};
 
 /*
 ============
 readFloat
 ============
 */
-float readFloat( void ) {
+float readFloat() {
 	poor me;
 	me.fred[0] = fdFile[fdOffset + 0];
 	me.fred[1] = fdFile[fdOffset + 1];
@@ -209,7 +208,7 @@ bool idRenderSystemLocal::RegisterFont(
 R_InitFreeType
 ============
 */
-void R_InitFreeType( void ) {
+void R_InitFreeType() {
 	//	registeredFontCount = 0;
 }
 
@@ -218,6 +217,6 @@ void R_InitFreeType( void ) {
 R_DoneFreeType
 ============
 */
-void R_DoneFreeType( void ) {
+void R_DoneFreeType() {
 	//	registeredFontCount = 0;
 }

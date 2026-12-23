@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -1191,13 +1190,13 @@ void Cmd_TestFx_f( const idCmdArgs &args ) {
 
 #define MAX_DEBUGLINES 128
 
-typedef struct {
+struct gameDebugLine_t {
 	bool   used;
 	idVec3 start, end;
 	int    color;
 	bool   blink;
 	bool   arrow;
-} gameDebugLine_t;
+};
 
 gameDebugLine_t debugLines[MAX_DEBUGLINES];
 
@@ -1366,7 +1365,7 @@ static void Cmd_ListDebugLines_f( const idCmdArgs &args ) {
 D_DrawDebugLines
 ==================
 */
-void D_DrawDebugLines( void ) {
+void D_DrawDebugLines() {
 	int    i;
 	idVec3 forward, right, up, p1, p2;
 	idVec4 color;
@@ -2413,7 +2412,7 @@ Let the system know about all of our commands
 so it can perform tab completion
 =================
 */
-void idGameLocal::InitConsoleCommands( void ) {
+void idGameLocal::InitConsoleCommands() {
 	cmdSystem->AddCommand(
 		"listTypeInfo", ListTypeInfo_f, CMD_FL_GAME, "list type info" );
 	cmdSystem->AddCommand(
@@ -2638,6 +2637,6 @@ void idGameLocal::InitConsoleCommands( void ) {
 idGameLocal::ShutdownConsoleCommands
 =================
 */
-void idGameLocal::ShutdownConsoleCommands( void ) {
+void idGameLocal::ShutdownConsoleCommands() {
 	cmdSystem->RemoveFlaggedCommands( CMD_FL_GAME );
 }

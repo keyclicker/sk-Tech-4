@@ -31,8 +31,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __GAME_BEARSHOOT_WINDOW_H__
-#define __GAME_BEARSHOOT_WINDOW_H__
+#pragma once
 
 class idGameBearShootWindow;
 
@@ -135,5 +134,3 @@ private:
 	BSEntity *wind;
 	BSEntity *gunblast;
 };
-
-#endif //__GAME_BEARSHOOT_WINDOW_H__

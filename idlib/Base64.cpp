@@ -1,7 +1,6 @@
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "precompiled.h"
-#pragma hdrstop
 
 /*
 Copyright (c) 1996 Lars Wirzenius.  All rights reserved.
@@ -85,7 +84,7 @@ returns the minimum size in bytes of the target buffer for decoding
 4 base64 digits <-> 3 bytes
 ============
 */
-int idBase64::DecodeLength( void ) const {
+int idBase64::DecodeLength() const {
 	return 3 * len / 4;
 }
 

@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -457,7 +456,7 @@ static void R_AmbientNormalImage( idImage *image ) {
 	image->GenerateCubeImage( pics, 2, TF_DEFAULT, true, TD_HIGH_QUALITY );
 }
 
-static void CreateSquareLight( void ) {
+static void CreateSquareLight() {
 	byte *buffer;
 	int   x, y;
 	int   dx, dy;
@@ -503,7 +502,7 @@ static void CreateSquareLight( void ) {
 	R_StaticFree( buffer );
 }
 
-static void CreateFlashOff( void ) {
+static void CreateFlashOff() {
 	byte *buffer;
 	int   x, y;
 	int   d;
@@ -534,7 +533,7 @@ static void CreateFlashOff( void ) {
 CreatePitFogImage
 ===============
 */
-void CreatePitFogImage( void ) {
+void CreatePitFogImage() {
 	byte data[16][16][4];
 	int  i, j;
 
@@ -563,7 +562,7 @@ void CreatePitFogImage( void ) {
 CreatealphaSquareImage
 ===============
 */
-void CreatealphaSquareImage( void ) {
+void CreatealphaSquareImage() {
 	byte data[16][16][4];
 	int  i, j;
 
@@ -915,7 +914,7 @@ This resets filtering on all loaded images
 New images will automatically pick up the current values.
 ===============
 */
-void idImageManager::ChangeTextureFilter( void ) {
+void idImageManager::ChangeTextureFilter() {
 	int         i;
 	idImage    *glt;
 	const char *string;
@@ -1055,10 +1054,10 @@ void R_ReloadImages_f( const idCmdArgs &args ) {
 	}
 }
 
-typedef struct {
+struct sortedImage_t {
 	idImage *image;
 	int      size;
-} sortedImage_t;
+};
 
 /*
 =======================

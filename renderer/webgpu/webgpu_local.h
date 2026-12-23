@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#ifndef __WEBGPU_LOCAL_H__
-#define __WEBGPU_LOCAL_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -662,5 +661,3 @@ public:
 	void ReadPixels(
 		const pixelRect_t &rect, readPixelsCallback_t callback ) override;
 };
-
-#endif /* !__WEBGPU_LOCAL_H__ */

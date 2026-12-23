@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __SMOKEPARTICLES_H__
-#define __SMOKEPARTICLES_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -57,9 +56,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-typedef struct singleSmoke_s {
-	struct singleSmoke_s *next;
-	int privateStartTime; // start time for this particular particle
+struct singleSmoke_t {
+	singleSmoke_t *next;
+	int            privateStartTime; // start time for this particular particle
 	int index; // particle index in system, 0 <= index < stage->totalParticles
 	idRandom random;
 	idVec3   origin;
@@ -67,21 +66,21 @@ typedef struct singleSmoke_s {
 #ifdef _D3XP
 	int timeGroup;
 #endif
-} singleSmoke_t;
+};
 
-typedef struct {
+struct activeSmokeStage_t {
 	const idParticleStage *stage;
 	singleSmoke_t         *smokes;
-} activeSmokeStage_t;
+};
 
 class idSmokeParticles {
 public:
-	idSmokeParticles( void );
+	idSmokeParticles();
 
 	// creats an entity covering the entire world that will call back each
 	// rendering
-	void Init( void );
-	void Shutdown( void );
+	void Init();
+	void Shutdown();
 
 	// spits out a particle, returning false if the system will not emit any
 	// more particles in the future
@@ -90,7 +89,7 @@ public:
 		int timeGroup );
 
 	// free old smokes
-	void FreeSmokes( void );
+	void FreeSmokes();
 
 private:
 	bool initialized;
@@ -107,9 +106,7 @@ private:
 	int currentParticleTime; // don't need to recalculate if == view time
 
 	bool UpdateRenderEntity(
-		renderEntity_s *renderEntity, const renderView_t *renderView );
+		renderEntity_t *renderEntity, const renderView_t *renderView );
 	static bool ModelCallback(
-		renderEntity_s *renderEntity, const renderView_t *renderView );
+		renderEntity_t *renderEntity, const renderView_t *renderView );
 };
-
-#endif /* !__SMOKEPARTICLES_H__ */

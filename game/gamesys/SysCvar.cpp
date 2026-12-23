@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -99,7 +98,7 @@ const char *ui_skinArgs[] = {
 const char *ui_teamArgs[] = { "Red", "Blue", NULL };
 
 struct gameVersion_s {
-	gameVersion_s( void ) {
+	gameVersion_s() {
 		sprintf( string, "%s.%d%s %s %s %s", ENGINE_VERSION, BUILD_NUMBER,
 			BUILD_DEBUG, BUILD_STRING, __DATE__, __TIME__ );
 	}

@@ -3,8 +3,7 @@
 // What the WebGPU backend and the platform need from each other. No type of
 // WebGPU appears here: only renderer/webgpu/ may use them.
 
-#ifndef __WEBGPU_PUBLIC_H__
-#define __WEBGPU_PUBLIC_H__
+#pragma once
 
 enum class windowSystem_t {
 	NONE, // nothing to present to, the frames stay in a texture
@@ -45,5 +44,3 @@ nativeWindow_t WebGPUWindow_GetNative();
 // the program. A browser only answers after main has returned, so there the
 // engine starts from the callback. Elsewhere the backend asks by itself.
 void WebGPU_RequestDevice( void ( *ready )() );
-
-#endif /* !__WEBGPU_PUBLIC_H__ */

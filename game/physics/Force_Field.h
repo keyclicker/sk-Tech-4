@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __FORCE_FIELD_H__
-#define __FORCE_FIELD_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -62,8 +61,8 @@ public:
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	idForce_Field( void );
-	virtual ~idForce_Field( void );
+	idForce_Field();
+	virtual ~idForce_Field();
 	// uniform constant force
 	void Uniform( const idVec3 &force );
 	// explosion from clip model origin
@@ -95,5 +94,3 @@ private:
 	bool                monsterOnly;
 	idClipModel        *clipModel;
 };
-
-#endif /* !__FORCE_FIELD_H__ */

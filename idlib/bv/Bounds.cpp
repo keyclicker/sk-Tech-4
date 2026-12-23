@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 idBounds bounds_zero( vec3_zero, vec3_zero );
 
@@ -42,7 +41,7 @@ idBounds bounds_zero( vec3_zero, vec3_zero );
 idBounds::GetRadius
 ============
 */
-float idBounds::GetRadius( void ) const {
+float idBounds::GetRadius() const {
 	int   i;
 	float total, b0, b1;
 

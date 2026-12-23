@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "sys_local.h"
 
@@ -105,7 +104,7 @@ void Sys_QueEvent(
 Sys_GetEvent
 ================
 */
-sysEvent_t Sys_GetEvent( void ) {
+sysEvent_t Sys_GetEvent() {
 	if ( eventHead > eventTail ) {
 		eventTail++;
 
@@ -124,7 +123,7 @@ sysEvent_t Sys_GetEvent( void ) {
 Sys_ClearEvents
 ================
 */
-void Sys_ClearEvents( void ) {
+void Sys_ClearEvents() {
 	while ( eventTail < eventHead ) {
 		sysEvent_t ev = Sys_GetEvent();
 		if ( ev.evPtr ) {
@@ -162,7 +161,7 @@ Sys_PollKeyboardInputEvents
 the mouse is always polled first, that pumps the keyboard as well
 ================
 */
-int Sys_PollKeyboardInputEvents( void ) {
+int Sys_PollKeyboardInputEvents() {
 	return keyboardPolls.Num();
 }
 
@@ -185,7 +184,7 @@ int Sys_ReturnKeyboardInputEvent( const int n, int &key, bool &state ) {
 Sys_EndKeyboardInputEvents
 ================
 */
-void Sys_EndKeyboardInputEvents( void ) {
+void Sys_EndKeyboardInputEvents() {
 	keyboardPolls.SetNum( 0 );
 }
 
@@ -194,7 +193,7 @@ void Sys_EndKeyboardInputEvents( void ) {
 Sys_PollMouseInputEvents
 ================
 */
-int Sys_PollMouseInputEvents( void ) {
+int Sys_PollMouseInputEvents() {
 	Sys_PumpInput();
 	return mousePolls.Num();
 }
@@ -218,6 +217,6 @@ int Sys_ReturnMouseInputEvent( const int n, int &action, int &value ) {
 Sys_EndMouseInputEvents
 ================
 */
-void Sys_EndMouseInputEvents( void ) {
+void Sys_EndMouseInputEvents() {
 	mousePolls.SetNum( 0 );
 }

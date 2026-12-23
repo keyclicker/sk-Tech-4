@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __WINVAR_H__
-#define __WINVAR_H__
+#pragma once
 
 #include "Rectangle.h"
 
@@ -86,7 +85,7 @@ public:
 	virtual void WriteToSaveGame( idFile *savefile ) = 0;
 	virtual void ReadFromSaveGame( idFile *savefile ) = 0;
 
-	virtual float x( void ) const = 0;
+	virtual float x() const = 0;
 
 	void SetEval( bool b ) { eval = b; }
 	bool GetEval() { return eval; }
@@ -149,7 +148,7 @@ public:
 		savefile->Read( &data, sizeof( data ) );
 	}
 
-	virtual float x( void ) const { return data ? 1.0f : 0.0f; };
+	virtual float x() const { return data ? 1.0f : 0.0f; };
 
 protected:
 	bool data;
@@ -242,7 +241,7 @@ public:
 	}
 
 	// return wether string is emtpy
-	virtual float x( void ) const { return data[0] ? 1.0f : 0.0f; };
+	virtual float x() const { return data[0] ? 1.0f : 0.0f; };
 
 protected:
 	idStr data;
@@ -298,7 +297,7 @@ public:
 	}
 
 	// no suitable conversion
-	virtual float x( void ) const {
+	virtual float x() const {
 		assert( false );
 		return 0.0f;
 	};
@@ -353,7 +352,7 @@ public:
 		savefile->Read( &data, sizeof( data ) );
 	}
 
-	virtual float x( void ) const { return data; };
+	virtual float x() const { return data; };
 
 protected:
 	float data;
@@ -771,8 +770,6 @@ multiplexes access to a list if idWinVar*
 class idMultiWinVar : public idList<idWinVar *> {
 public:
 	void Set( const char *val );
-	void Update( void );
+	void Update();
 	void SetGuiInfo( idDict *dict );
 };
-
-#endif /* !__WINVAR_H__ */

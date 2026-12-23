@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "dmap.h"
 
@@ -48,7 +47,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 AllocTri
 ===============
 */
-mapTri_t *AllocTri( void ) {
+mapTri_t *AllocTri() {
 	mapTri_t *tri;
 
 	tri = (mapTri_t *)Mem_Alloc( sizeof( *tri ) );
@@ -212,8 +211,8 @@ void FlipTriList( mapTri_t *tris ) {
 
 	for ( tri = tris; tri; tri = tri->next ) {
 		idDrawVert               v;
-		const struct hashVert_s *hv;
-		struct optVertex_s      *ov;
+		const struct hashVert_t *hv;
+		struct optVertex_t      *ov;
 
 		v = tri->v[0];
 		tri->v[0] = tri->v[2];

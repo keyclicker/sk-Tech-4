@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AsyncNetwork.h"
 
@@ -50,7 +49,7 @@ const int PREDICTION_FAST_ADJUST = 4;
 idAsyncClient::idAsyncClient
 ==================
 */
-idAsyncClient::idAsyncClient( void ) {
+idAsyncClient::idAsyncClient() {
 	guiNetMenu = NULL;
 	updateState = UPDATE_NONE;
 	Clear();
@@ -61,7 +60,7 @@ idAsyncClient::idAsyncClient( void ) {
 idAsyncClient::Clear
 ==================
 */
-void idAsyncClient::Clear( void ) {
+void idAsyncClient::Clear() {
 	active = false;
 	realTime = 0;
 	clientTime = 0;
@@ -103,7 +102,7 @@ void idAsyncClient::Clear( void ) {
 idAsyncClient::Shutdown
 ==================
 */
-void idAsyncClient::Shutdown( void ) {
+void idAsyncClient::Shutdown() {
 	guiNetMenu = NULL;
 	updateMSG.Clear();
 	updateURL.Clear();
@@ -118,7 +117,7 @@ void idAsyncClient::Shutdown( void ) {
 idAsyncClient::InitPort
 ==================
 */
-bool idAsyncClient::InitPort( void ) {
+bool idAsyncClient::InitPort() {
 	// if this is the first time we connect to a server, open the UDP port
 	if ( !clientPort.GetPort() ) {
 		if ( !clientPort.InitForPort( PORT_ANY ) ) {
@@ -137,7 +136,7 @@ bool idAsyncClient::InitPort( void ) {
 idAsyncClient::ClosePort
 ==================
 */
-void idAsyncClient::ClosePort( void ) {
+void idAsyncClient::ClosePort() {
 	clientPort.Close();
 }
 
@@ -146,7 +145,7 @@ void idAsyncClient::ClosePort( void ) {
 idAsyncClient::ClearPendingPackets
 ==================
 */
-void idAsyncClient::ClearPendingPackets( void ) {
+void idAsyncClient::ClearPendingPackets() {
 	int      size;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
 	netadr_t from;
@@ -233,7 +232,7 @@ void idAsyncClient::ConnectToServer( const netadr_t adr ) {
 idAsyncClient::Reconnect
 ==================
 */
-void idAsyncClient::Reconnect( void ) {
+void idAsyncClient::Reconnect() {
 	ConnectToServer( serverAddress );
 }
 
@@ -280,7 +279,7 @@ void idAsyncClient::ConnectToServer( const char *address ) {
 idAsyncClient::DisconnectFromServer
 ==================
 */
-void idAsyncClient::DisconnectFromServer( void ) {
+void idAsyncClient::DisconnectFromServer() {
 	idBitMsg msg;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
 
@@ -370,7 +369,7 @@ void idAsyncClient::GetServerInfo( const char *address ) {
 idAsyncClient::GetLANServers
 ==================
 */
-void idAsyncClient::GetLANServers( void ) {
+void idAsyncClient::GetLANServers() {
 	int      i;
 	idBitMsg msg;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
@@ -401,7 +400,7 @@ void idAsyncClient::GetLANServers( void ) {
 idAsyncClient::GetNETServers
 ==================
 */
-void idAsyncClient::GetNETServers( void ) {
+void idAsyncClient::GetNETServers() {
 	idBitMsg msg;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
 
@@ -432,7 +431,7 @@ void idAsyncClient::GetNETServers( void ) {
 idAsyncClient::ListServers
 ==================
 */
-void idAsyncClient::ListServers( void ) {
+void idAsyncClient::ListServers() {
 	int i;
 
 	for ( i = 0; i < serverList.Num(); i++ ) {
@@ -447,7 +446,7 @@ void idAsyncClient::ListServers( void ) {
 idAsyncClient::ClearServers
 ==================
 */
-void idAsyncClient::ClearServers( void ) {
+void idAsyncClient::ClearServers() {
 	serverList.Clear();
 }
 
@@ -494,7 +493,7 @@ void idAsyncClient::RemoteConsole( const char *command ) {
 idAsyncClient::GetPrediction
 ==================
 */
-int idAsyncClient::GetPrediction( void ) const {
+int idAsyncClient::GetPrediction() const {
 	if ( clientState < CS_CONNECTED ) {
 		return -1;
 	} else {
@@ -507,7 +506,7 @@ int idAsyncClient::GetPrediction( void ) const {
 idAsyncClient::GetTimeSinceLastPacket
 ==================
 */
-int idAsyncClient::GetTimeSinceLastPacket( void ) const {
+int idAsyncClient::GetTimeSinceLastPacket() const {
 	if ( clientState < CS_CONNECTED ) {
 		return -1;
 	} else {
@@ -520,7 +519,7 @@ int idAsyncClient::GetTimeSinceLastPacket( void ) const {
 idAsyncClient::GetOutgoingRate
 ==================
 */
-int idAsyncClient::GetOutgoingRate( void ) const {
+int idAsyncClient::GetOutgoingRate() const {
 	if ( clientState < CS_CONNECTED ) {
 		return -1;
 	} else {
@@ -533,7 +532,7 @@ int idAsyncClient::GetOutgoingRate( void ) const {
 idAsyncClient::GetIncomingRate
 ==================
 */
-int idAsyncClient::GetIncomingRate( void ) const {
+int idAsyncClient::GetIncomingRate() const {
 	if ( clientState < CS_CONNECTED ) {
 		return -1;
 	} else {
@@ -546,7 +545,7 @@ int idAsyncClient::GetIncomingRate( void ) const {
 idAsyncClient::GetOutgoingCompression
 ==================
 */
-float idAsyncClient::GetOutgoingCompression( void ) const {
+float idAsyncClient::GetOutgoingCompression() const {
 	if ( clientState < CS_CONNECTED ) {
 		return 0.0f;
 	} else {
@@ -559,7 +558,7 @@ float idAsyncClient::GetOutgoingCompression( void ) const {
 idAsyncClient::GetIncomingCompression
 ==================
 */
-float idAsyncClient::GetIncomingCompression( void ) const {
+float idAsyncClient::GetIncomingCompression() const {
 	if ( clientState < CS_CONNECTED ) {
 		return 0.0f;
 	} else {
@@ -572,7 +571,7 @@ float idAsyncClient::GetIncomingCompression( void ) const {
 idAsyncClient::GetIncomingPacketLoss
 ==================
 */
-float idAsyncClient::GetIncomingPacketLoss( void ) const {
+float idAsyncClient::GetIncomingPacketLoss() const {
 	if ( clientState < CS_CONNECTED ) {
 		return 0.0f;
 	} else {
@@ -604,7 +603,7 @@ void idAsyncClient::DuplicateUsercmds( int frame, int time ) {
 idAsyncClient::SendUserInfoToServer
 ==================
 */
-void idAsyncClient::SendUserInfoToServer( void ) {
+void idAsyncClient::SendUserInfoToServer() {
 	idBitMsg msg;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
 	idDict   info;
@@ -696,7 +695,7 @@ void idAsyncClient::SendPingResponseToServer( int time ) {
 idAsyncClient::SendUsercmdsToServer
 ==================
 */
-void idAsyncClient::SendUsercmdsToServer( void ) {
+void idAsyncClient::SendUsercmdsToServer() {
 	int        i, numUsercmds, index;
 	idBitMsg   msg;
 	byte       msgBuf[MAX_MESSAGE_SIZE];
@@ -1017,7 +1016,7 @@ void idAsyncClient::ReadLocalizedServerString(
 idAsyncClient::ProcessReliableServerMessages
 ==================
 */
-void idAsyncClient::ProcessReliableServerMessages( void ) {
+void idAsyncClient::ProcessReliableServerMessages() {
 	idBitMsg msg;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
 	byte     id;
@@ -1805,7 +1804,7 @@ void idAsyncClient::ProcessMessage( const netadr_t from, idBitMsg &msg ) {
 idAsyncClient::SetupConnection
 ==================
 */
-void idAsyncClient::SetupConnection( void ) {
+void idAsyncClient::SetupConnection() {
 	idBitMsg msg;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
 
@@ -1894,7 +1893,7 @@ void idAsyncClient::SendReliableGameMessage( const idBitMsg &msg ) {
 idAsyncClient::Idle
 ==================
 */
-void idAsyncClient::Idle( void ) {
+void idAsyncClient::Idle() {
 	// also need to read mouse for the connecting guis
 	usercmdGen->GetDirectUsercmd();
 
@@ -1921,7 +1920,7 @@ int idAsyncClient::UpdateTime( int clamp ) {
 idAsyncClient::RunFrame
 ==================
 */
-void idAsyncClient::RunFrame( void ) {
+void idAsyncClient::RunFrame() {
 	int      msec, size;
 	bool     newPacket;
 	idBitMsg msg;
@@ -2053,7 +2052,7 @@ void idAsyncClient::RunFrame( void ) {
 idAsyncClient::PacifierUpdate
 ==================
 */
-void idAsyncClient::PacifierUpdate( void ) {
+void idAsyncClient::PacifierUpdate() {
 	if ( !IsActive() ) {
 		return;
 	}
@@ -2119,7 +2118,7 @@ void idAsyncClient::SendVersionDLUpdate( int state ) {
 idAsyncClient::HandleDownloads
 ==================
 */
-void idAsyncClient::HandleDownloads( void ) {
+void idAsyncClient::HandleDownloads() {
 	if ( updateState == UPDATE_SENT && clientTime > updateSentTime + 2000 ) {
 		// timing out on no reply
 		updateState = UPDATE_DONE;
@@ -2380,7 +2379,7 @@ bool idAsyncClient::SendAuthCheck( const char *cdkey, const char *xpkey ) {
 idAsyncClient::CheckTimeout
 ===============
 */
-bool idAsyncClient::CheckTimeout( void ) {
+bool idAsyncClient::CheckTimeout() {
 	if ( lastPacketTime > 0
 		&& ( lastPacketTime
 				+ idAsyncNetwork::clientServerTimeout.GetInteger() * 1000

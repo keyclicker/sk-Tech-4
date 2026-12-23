@@ -34,7 +34,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 #include "Model_local.h"
@@ -232,7 +231,7 @@ idRenderModelMD3::LerpMeshVertexes
 =================
 */
 void idRenderModelMD3::LerpMeshVertexes( srfTriangles_t *tri,
-	const struct md3Surface_s *surf, const float backlerp, const int frame,
+	const struct md3Surface_t *surf, const float backlerp, const int frame,
 	const int oldframe ) const {
 	short *oldXyz, *newXyz;
 	float  oldXyzScale, newXyzScale;
@@ -288,7 +287,7 @@ idRenderModelMD3::InstantiateDynamicModel
 =============
 */
 idRenderModel *idRenderModelMD3::InstantiateDynamicModel(
-	const struct renderEntity_s *ent, const struct viewDef_s *view,
+	const struct renderEntity_t *ent, const struct viewDef_t *view,
 	idRenderModel *cachedModel ) {
 	int                  i, j;
 	float                backlerp;
@@ -372,7 +371,7 @@ idRenderModelMD3::Bounds
 =====================
 */
 
-idBounds idRenderModelMD3::Bounds( const struct renderEntity_s *ent ) const {
+idBounds idRenderModelMD3::Bounds( const struct renderEntity_t *ent ) const {
 	idBounds ret;
 
 	ret.Clear();

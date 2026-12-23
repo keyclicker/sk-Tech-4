@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __SYS_TYPEINFO_H__
-#define __SYS_TYPEINFO_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -54,5 +53,3 @@ void ListTypeInfo_f( const idCmdArgs &args );
 void WriteGameState_f( const idCmdArgs &args );
 void CompareGameState_f( const idCmdArgs &args );
 void TestSaveGame_f( const idCmdArgs &args );
-
-#endif /* !__SYS_TYPEINFO_H__ */

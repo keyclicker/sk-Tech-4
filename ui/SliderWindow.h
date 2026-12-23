@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __SLIDERWINDOW_H__
-#define __SLIDERWINDOW_H__
+#pragma once
 
 class idUserInterfaceLocal;
 
@@ -99,5 +98,3 @@ private:
 	idWinBool liveUpdate;
 	idWinStr  cvarGroup;
 };
-
-#endif /* !__SLIDERWINDOW_H__ */

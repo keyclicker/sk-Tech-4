@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 #include "Simd_Generic.h"
 
@@ -111,7 +110,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idSIMD_Generic::GetName
 ============
 */
-const char *idSIMD_Generic::GetName( void ) const {
+const char *idSIMD_Generic::GetName() const {
 	return "generic code";
 }
 
@@ -2887,7 +2886,7 @@ idSIMD_Generic::DeriveUnsmoothedTangents
 ============
 */
 void VPCALL idSIMD_Generic::DeriveUnsmoothedTangents(
-	idDrawVert *verts, const dominantTri_s *dominantTris, const int numVerts ) {
+	idDrawVert *verts, const dominantTri_t *dominantTris, const int numVerts ) {
 	int i;
 
 	for ( i = 0; i < numVerts; i++ ) {
@@ -2899,7 +2898,7 @@ void VPCALL idSIMD_Generic::DeriveUnsmoothedTangents(
 		float       t0, t1, t2;
 		float       t3, t4, t5;
 
-		const dominantTri_s &dt = dominantTris[i];
+		const dominantTri_t &dt = dominantTris[i];
 
 		a = verts + i;
 		b = verts + dt.v2;

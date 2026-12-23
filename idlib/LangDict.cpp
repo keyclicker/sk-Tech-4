@@ -33,14 +33,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "precompiled.h"
-#pragma hdrstop
 
 /*
 ============
 idLangDict::idLangDict
 ============
 */
-idLangDict::idLangDict( void ) {
+idLangDict::idLangDict() {
 	args.SetGranularity( 256 );
 	hash.SetGranularity( 256 );
 	hash.Clear( 4096, 8192 );
@@ -52,7 +51,7 @@ idLangDict::idLangDict( void ) {
 idLangDict::~idLangDict
 ============
 */
-idLangDict::~idLangDict( void ) {
+idLangDict::~idLangDict() {
 	Clear();
 }
 
@@ -61,7 +60,7 @@ idLangDict::~idLangDict( void ) {
 idLangDict::Clear
 ============
 */
-void idLangDict::Clear( void ) {
+void idLangDict::Clear() {
 	args.Clear();
 	hash.Clear();
 }
@@ -205,7 +204,7 @@ const char *idLangDict::AddString( const char *str ) {
 idLangDict::GetNumKeyVals
 ============
 */
-int idLangDict::GetNumKeyVals( void ) const {
+int idLangDict::GetNumKeyVals() const {
 	return args.Num();
 }
 
@@ -276,7 +275,7 @@ bool idLangDict::ExcludeString( const char *str ) const {
 idLangDict::GetNextId
 ============
 */
-int idLangDict::GetNextId( void ) const {
+int idLangDict::GetNextId() const {
 	int c = args.Num();
 
 	// Let and external user supply the base id for this dictionary

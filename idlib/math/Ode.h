@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MATH_ODE_H__
-#define __MATH_ODE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -54,7 +53,7 @@ typedef void ( *deriveFunction_t )( const float t, const void *userData,
 
 class idODE {
 public:
-	virtual ~idODE( void ) {}
+	virtual ~idODE() {}
 
 	virtual float Evaluate(
 		const float *state, float *newState, float t0, float t1 ) = 0;
@@ -74,7 +73,7 @@ protected:
 class idODE_Euler : public idODE {
 public:
 	idODE_Euler( const int dim, const deriveFunction_t dr, const void *ud );
-	virtual ~idODE_Euler( void );
+	virtual ~idODE_Euler();
 
 	virtual float Evaluate(
 		const float *state, float *newState, float t0, float t1 );
@@ -92,7 +91,7 @@ protected:
 class idODE_Midpoint : public idODE {
 public:
 	idODE_Midpoint( const int dim, const deriveFunction_t dr, const void *ud );
-	virtual ~idODE_Midpoint( void );
+	virtual ~idODE_Midpoint();
 
 	virtual float Evaluate(
 		const float *state, float *newState, float t0, float t1 );
@@ -111,7 +110,7 @@ protected:
 class idODE_RK4 : public idODE {
 public:
 	idODE_RK4( const int dim, const deriveFunction_t dr, const void *ud );
-	virtual ~idODE_RK4( void );
+	virtual ~idODE_RK4();
 
 	virtual float Evaluate(
 		const float *state, float *newState, float t0, float t1 );
@@ -134,7 +133,7 @@ class idODE_RK4Adaptive : public idODE {
 public:
 	idODE_RK4Adaptive(
 		const int dim, const deriveFunction_t dr, const void *ud );
-	virtual ~idODE_RK4Adaptive( void );
+	virtual ~idODE_RK4Adaptive();
 
 	virtual float Evaluate(
 		const float *state, float *newState, float t0, float t1 );
@@ -149,5 +148,3 @@ protected:
 	float *d3;
 	float *d4;
 };
-
-#endif /* !__MATH_ODE_H__ */

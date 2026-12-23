@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Session_local.h"
 
@@ -47,7 +46,7 @@ idCVar idSessionLocal::gui_configServerRate( "gui_configServerRate", "0",
 idSessionLocal::GetActiveMenu
 ==============
 */
-idUserInterface *idSessionLocal::GetActiveMenu( void ) {
+idUserInterface *idSessionLocal::GetActiveMenu() {
 	return guiActive;
 }
 
@@ -127,7 +126,7 @@ void idSessionLocal::SetGUI( idUserInterface *gui, HandleGuiCommand_t handle ) {
 idSessionLocal::ExitMenu
 ===============
 */
-void idSessionLocal::ExitMenu( void ) {
+void idSessionLocal::ExitMenu() {
 	guiActive = NULL;
 
 	// go back to the game sounds
@@ -192,7 +191,7 @@ void idSessionLocal::GetSaveGameList(
 idSessionLocal::SetSaveGameGuiVars
 ===============
 */
-void idSessionLocal::SetSaveGameGuiVars( void ) {
+void idSessionLocal::SetSaveGameGuiVars() {
 	int                i;
 	idStr              name;
 	idStrList          fileList;
@@ -236,7 +235,7 @@ void idSessionLocal::SetSaveGameGuiVars( void ) {
 idSessionLocal::SetModsMenuGuiVars
 ===============
 */
-void idSessionLocal::SetModsMenuGuiVars( void ) {
+void idSessionLocal::SetModsMenuGuiVars() {
 	int        i;
 	idModList *list = fileSystem->ListMods();
 
@@ -259,7 +258,7 @@ void idSessionLocal::SetModsMenuGuiVars( void ) {
 idSessionLocal::SetMainMenuSkin
 ===============
 */
-void idSessionLocal::SetMainMenuSkin( void ) {
+void idSessionLocal::SetMainMenuSkin() {
 	// skins
 	idStr str = cvarSystem->GetCVarString( "mod_validSkins" );
 	idStr uiSkin = cvarSystem->GetCVarString( "ui_skin" );
@@ -292,14 +291,14 @@ void idSessionLocal::SetMainMenuSkin( void ) {
 idSessionLocal::SetPbMenuGuiVars
 ===============
 */
-void idSessionLocal::SetPbMenuGuiVars( void ) {}
+void idSessionLocal::SetPbMenuGuiVars() {}
 
 /*
 ===============
 idSessionLocal::SetMainMenuGuiVars
 ===============
 */
-void idSessionLocal::SetMainMenuGuiVars( void ) {
+void idSessionLocal::SetMainMenuGuiVars() {
 	guiMainMenu->SetStateString( "serverlist_sel_0", "-1" );
 	guiMainMenu->SetStateString( "serverlist_selid_0", "-1" );
 
@@ -567,7 +566,7 @@ void idSessionLocal::HandleIntroMenuCommands( const char *menuCommand ) {
 idSessionLocal::UpdateMPLevelShot
 ==============
 */
-void idSessionLocal::UpdateMPLevelShot( void ) {
+void idSessionLocal::UpdateMPLevelShot() {
 	char screenshot[MAX_STRING_CHARS];
 	fileSystem->FindMapScreenshot(
 		cvarSystem->GetCVarString( "si_map" ), screenshot, MAX_STRING_CHARS );
@@ -1245,7 +1244,7 @@ void idSessionLocal::GuiFrameEvents() {
 idSessionLocal::BoxDialogSanityCheck
 =================
 */
-bool idSessionLocal::BoxDialogSanityCheck( void ) {
+bool idSessionLocal::BoxDialogSanityCheck() {
 	if ( !common->IsInitialized() ) {
 		common->DPrintf(
 			"message box sanity check: !common->IsInitialized()\n" );
@@ -1707,7 +1706,7 @@ void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
 idSessionLocal::SetCDKeyGuiVars
 ===============
 */
-void idSessionLocal::SetCDKeyGuiVars( void ) {
+void idSessionLocal::SetCDKeyGuiVars() {
 	if ( !guiMainMenu ) {
 		return;
 	}

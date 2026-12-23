@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MATH_PLUECKER_H__
-#define __MATH_PLUECKER_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -45,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idPluecker {
 public:
-	idPluecker( void );
+	idPluecker();
 	explicit idPluecker( const float *a );
 	explicit idPluecker( const idVec3 &start, const idVec3 &end );
 	explicit idPluecker( const float a1, const float a2, const float a3,
@@ -73,7 +72,7 @@ public:
 
 	void Set( const float a1, const float a2, const float a3, const float a4,
 		const float a5, const float a6 );
-	void Zero( void );
+	void Zero();
 
 	// pluecker from line
 	void FromLine( const idVec3 &start, const idVec3 &end );
@@ -89,15 +88,15 @@ public:
 	float PermutedInnerProduct( const idPluecker &a ) const;
 	float Distance3DSqr( const idPluecker &a ) const; // pluecker line distance
 
-	float Length( void ) const;         // pluecker length
-	float LengthSqr( void ) const;      // pluecker squared length
-	idPluecker Normalize( void ) const; // pluecker normalize
-	float NormalizeSelf( void );        // pluecker normalize
+	float Length() const;         // pluecker length
+	float LengthSqr() const;      // pluecker squared length
+	idPluecker Normalize() const; // pluecker normalize
+	float NormalizeSelf();        // pluecker normalize
 
-	int GetDimension( void ) const;
+	int GetDimension() const;
 
-	const float *ToFloatPtr( void ) const;
-	float *ToFloatPtr( void );
+	const float *ToFloatPtr() const;
+	float *ToFloatPtr();
 	const char *ToString( int precision = 2 ) const;
 
 private:
@@ -107,7 +106,7 @@ private:
 extern idPluecker pluecker_origin;
 #define pluecker_zero pluecker_origin
 
-ID_INLINE idPluecker::idPluecker( void ) {}
+ID_INLINE idPluecker::idPluecker() {}
 
 ID_INLINE idPluecker::idPluecker( const float *a ) {
 	memcpy( p, a, 6 * sizeof( float ) );
@@ -264,7 +263,7 @@ ID_INLINE void idPluecker::Set( const float a1, const float a2, const float a3,
 	p[5] = a6;
 }
 
-ID_INLINE void idPluecker::Zero( void ) {
+ID_INLINE void idPluecker::Zero() {
 	p[0] = p[1] = p[2] = p[3] = p[4] = p[5] = 0.0f;
 }
 
@@ -340,15 +339,15 @@ ID_INLINE float idPluecker::PermutedInnerProduct( const idPluecker &a ) const {
 		+ p[5] * a.p[1] + p[3] * a.p[2];
 }
 
-ID_INLINE float idPluecker::Length( void ) const {
+ID_INLINE float idPluecker::Length() const {
 	return (float)idMath::Sqrt( p[5] * p[5] + p[4] * p[4] + p[2] * p[2] );
 }
 
-ID_INLINE float idPluecker::LengthSqr( void ) const {
+ID_INLINE float idPluecker::LengthSqr() const {
 	return ( p[5] * p[5] + p[4] * p[4] + p[2] * p[2] );
 }
 
-ID_INLINE float idPluecker::NormalizeSelf( void ) {
+ID_INLINE float idPluecker::NormalizeSelf() {
 	float l, d;
 
 	l = LengthSqr();
@@ -365,7 +364,7 @@ ID_INLINE float idPluecker::NormalizeSelf( void ) {
 	return d * l;
 }
 
-ID_INLINE idPluecker idPluecker::Normalize( void ) const {
+ID_INLINE idPluecker idPluecker::Normalize() const {
 	float d;
 
 	d = LengthSqr();
@@ -377,16 +376,14 @@ ID_INLINE idPluecker idPluecker::Normalize( void ) const {
 		p[0] * d, p[1] * d, p[2] * d, p[3] * d, p[4] * d, p[5] * d );
 }
 
-ID_INLINE int idPluecker::GetDimension( void ) const {
+ID_INLINE int idPluecker::GetDimension() const {
 	return 6;
 }
 
-ID_INLINE const float *idPluecker::ToFloatPtr( void ) const {
+ID_INLINE const float *idPluecker::ToFloatPtr() const {
 	return p;
 }
 
-ID_INLINE float *idPluecker::ToFloatPtr( void ) {
+ID_INLINE float *idPluecker::ToFloatPtr() {
 	return p;
 }
-
-#endif /* !__MATH_PLUECKER_H__ */

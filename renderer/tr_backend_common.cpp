@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -163,7 +162,7 @@ we should also look at surface evaluations, which would let surfaces
 overbright past 1.0
 =================
 */
-void RB_DetermineLightScale( void ) {
+void RB_DetermineLightScale() {
 	viewLight_t         *vLight;
 	const idMaterial    *shader;
 	float                max;
@@ -601,7 +600,7 @@ RB_ShowOverdraw
 Replaces the materials of the view with one that adds up
 ==================
 */
-void RB_ShowOverdraw( void ) {
+void RB_ShowOverdraw() {
 	const idMaterial *material;
 	int               i;
 	drawSurf_t      **drawSurfs;

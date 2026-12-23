@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __CMDSYSTEM_H__
-#define __CMDSYSTEM_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -51,7 +50,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 // command flags
-typedef enum {
+enum cmdFlags_t {
 	CMD_FL_ALL = -1,
 	CMD_FL_CHEAT = BIT( 0 ),    // command is considered a cheat
 	CMD_FL_SYSTEM = BIT( 1 ),   // system command
@@ -59,14 +58,14 @@ typedef enum {
 	CMD_FL_SOUND = BIT( 3 ),    // sound command
 	CMD_FL_GAME = BIT( 4 ),     // game command
 	CMD_FL_TOOL = BIT( 5 )      // tool command
-} cmdFlags_t;
+};
 
 // parameters for command buffer stuffing
-typedef enum {
+enum cmdExecution_t {
 	CMD_EXEC_NOW,    // don't return until completed
 	CMD_EXEC_INSERT, // insert at current position, but don't run yet
 	CMD_EXEC_APPEND  // add to end of the command buffer (normal case)
-} cmdExecution_t;
+};
 
 // command function
 typedef void ( *cmdFunction_t )( const idCmdArgs &args );
@@ -77,10 +76,10 @@ typedef void ( *argCompletion_t )(
 
 class idCmdSystem {
 public:
-	virtual ~idCmdSystem( void ) {}
+	virtual ~idCmdSystem() {}
 
-	virtual void Init( void ) = 0;
-	virtual void Shutdown( void ) = 0;
+	virtual void Init() = 0;
+	virtual void Shutdown() = 0;
 
 	// Registers a command and the function to call for it.
 	virtual void AddCommand( const char *cmdName, cmdFunction_t function,
@@ -101,7 +100,7 @@ public:
 	// Pulls off \n \r or ; terminated lines of text from the command buffer and
 	// executes the commands. Stops when the buffer is empty.
 	// Normally called once per frame, but may be explicitly invoked.
-	virtual void ExecuteCommandBuffer( void ) = 0;
+	virtual void ExecuteCommandBuffer() = 0;
 
 	// Base for path/file auto-completion.
 	virtual void ArgCompletion_FolderExtension( const idCmdArgs &args,
@@ -119,7 +118,7 @@ public:
 	// Setup a reloadEngine to happen on next command run, and give a command to
 	// execute after reload
 	virtual void SetupReloadEngine( const idCmdArgs &args ) = 0;
-	virtual bool PostReloadEngine( void ) = 0;
+	virtual bool PostReloadEngine() = 0;
 
 	// Default argument completion functions.
 	static void ArgCompletion_Boolean(
@@ -236,5 +235,3 @@ ID_INLINE void idCmdSystem::ArgCompletion_DemoName(
 	cmdSystem->ArgCompletion_FolderExtension(
 		args, callback, "demos/", true, ".demo", NULL );
 }
-
-#endif /* !__CMDSYSTEM_H__ */

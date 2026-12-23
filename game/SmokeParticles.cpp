@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -46,7 +45,7 @@ static const char *smokeParticle_SnapshotName = "_SmokeParticle_Snapshot_";
 idSmokeParticles::idSmokeParticles
 ================
 */
-idSmokeParticles::idSmokeParticles( void ) {
+idSmokeParticles::idSmokeParticles() {
 	initialized = false;
 	memset( &renderEntity, 0, sizeof( renderEntity ) );
 	renderEntityHandle = -1;
@@ -61,7 +60,7 @@ idSmokeParticles::idSmokeParticles( void ) {
 idSmokeParticles::Init
 ================
 */
-void idSmokeParticles::Init( void ) {
+void idSmokeParticles::Init() {
 	if ( initialized ) {
 		Shutdown();
 	}
@@ -109,7 +108,7 @@ void idSmokeParticles::Init( void ) {
 idSmokeParticles::Shutdown
 ================
 */
-void idSmokeParticles::Shutdown( void ) {
+void idSmokeParticles::Shutdown() {
 	// make sure the render entity is freed before the model is freed
 	if ( renderEntityHandle != -1 ) {
 		gameRenderWorld->FreeEntityDef( renderEntityHandle );
@@ -127,7 +126,7 @@ void idSmokeParticles::Shutdown( void ) {
 idSmokeParticles::FreeSmokes
 ================
 */
-void idSmokeParticles::FreeSmokes( void ) {
+void idSmokeParticles::FreeSmokes() {
 	for ( int activeStageNum = 0; activeStageNum < activeStages.Num();
 		activeStageNum++ ) {
 		singleSmoke_t *smoke, *next, *last;
@@ -324,7 +323,7 @@ idSmokeParticles::UpdateRenderEntity
 ================
 */
 bool idSmokeParticles::UpdateRenderEntity(
-	renderEntity_s *renderEntity, const renderView_t *renderView ) {
+	renderEntity_t *renderEntity, const renderView_t *renderView ) {
 	// FIXME: re-use model surfaces
 	renderEntity->hModel->InitEmpty( smokeParticle_SnapshotName );
 
@@ -461,7 +460,7 @@ idSmokeParticles::ModelCallback
 ================
 */
 bool idSmokeParticles::ModelCallback(
-	renderEntity_s *renderEntity, const renderView_t *renderView ) {
+	renderEntity_t *renderEntity, const renderView_t *renderView ) {
 	// update the particles
 	if ( gameLocal.smokeParticles ) {
 		return gameLocal.smokeParticles->UpdateRenderEntity(

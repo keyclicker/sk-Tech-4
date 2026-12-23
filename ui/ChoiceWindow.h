@@ -31,8 +31,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __CHOICEWINDOW_H
-#define __CHOICEWINDOW_H
+#pragma once
 
 #include "Window.h"
 
@@ -67,7 +66,7 @@ private:
 	// force == true overrides liveUpdate 0
 	void UpdateVars( bool read, bool force = false );
 
-	void UpdateChoicesAndVals( void );
+	void UpdateChoicesAndVals();
 
 	int       currentChoice;
 	int       choiceType;
@@ -86,5 +85,3 @@ private:
 	idWinBool liveUpdate;
 	idWinStr  updateGroup;
 };
-
-#endif // __CHOICEWINDOW_H

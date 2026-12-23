@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __GAME_H__
-#define __GAME_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -48,7 +47,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define SCRIPT_DEFAULT     "script/doom_main.script"
 #define SCRIPT_DEFAULTFUNC "doom_main"
 
-typedef struct {
+struct gameReturn_t {
 	// "map", "disconnect", "victory", etc
 	char sessionCommand[MAX_STRING_CHARS];
 	int  consistencyHash; // used to check for network game divergence
@@ -60,20 +59,20 @@ typedef struct {
 	// used when cinematics are skipped to prevent session from simulating
 	// several game frames to keep the game time in sync with real time
 	bool syncNextGameFrame;
-} gameReturn_t;
+};
 
-typedef enum {
+enum allowReply_t {
 	ALLOW_YES = 0,
 	ALLOW_BADPASS, // core will prompt for password and connect again
 	ALLOW_NOTYET,  // core will wait with transmitted message
 	ALLOW_NO       // core will abort with transmitted message
-} allowReply_t;
+};
 
-typedef enum {
+enum escReply_t {
 	ESC_IGNORE = 0, // do nothing
 	ESC_MAIN,       // start main menu GUI
 	ESC_GUI         // set an explicit GUI
-} escReply_t;
+};
 
 #define TIME_GROUP1 0
 #define TIME_GROUP2 1
@@ -83,10 +82,10 @@ public:
 	virtual ~idGame() {}
 
 	// Initialize the game for the first time.
-	virtual void Init( void ) = 0;
+	virtual void Init() = 0;
 
 	// Shut down the entire game.
-	virtual void Shutdown( void ) = 0;
+	virtual void Shutdown() = 0;
 
 	// Set the local client number. Distinguishes listen ( == 0 ) / dedicated (
 	// == -1 )
@@ -104,7 +103,7 @@ public:
 
 	// The game gets a chance to alter userinfo before they are emitted to
 	// server.
-	virtual void ThrottleUserInfo( void ) = 0;
+	virtual void ThrottleUserInfo() = 0;
 
 	// Sets the serverinfo at map loads and when it changes.
 	virtual void SetServerInfo( const idDict &serverInfo ) = 0;
@@ -132,7 +131,7 @@ public:
 	virtual void SaveGame( idFile *saveGameFile ) = 0;
 
 	// Shut down the current map.
-	virtual void MapShutdown( void ) = 0;
+	virtual void MapShutdown() = 0;
 
 	// Caches media referenced from in key/value pairs in the given dictionary.
 	virtual void CacheDictionaryMedia( const idDict *dict ) = 0;
@@ -236,7 +235,7 @@ extern idGame *game;
 ==============================================================================
 */
 
-typedef struct {
+struct refSound_t {
 	// this is the interface to the sound system, created
 	// with idSoundWorld::AllocSoundEmitter() when needed
 	idSoundEmitter *referenceSound;
@@ -252,7 +251,7 @@ typedef struct {
 	                 // samples in a multi-sample list from the shader are used
 	bool                 waitfortrigger; // don't start it at spawn time
 	soundShaderParms_t   parms;          // override volume, flags, etc
-} refSound_t;
+};
 
 enum {
 	TEST_PARTICLE_MODEL = 0,
@@ -269,7 +268,7 @@ class idMD5Anim;
 // the time being
 class idGameEdit {
 public:
-	virtual ~idGameEdit( void ) {}
+	virtual ~idGameEdit() {}
 
 	// These are the canonical idDict to parameter parsing routines used by both
 	// the game and tools.
@@ -304,12 +303,12 @@ public:
 	// Articulated Figure calls for AF editor and Radiant.
 	virtual bool AF_SpawnEntity( const char *fileName );
 	virtual void AF_UpdateEntities( const char *fileName );
-	virtual void AF_UndoChanges( void );
+	virtual void AF_UndoChanges();
 	virtual idRenderModel *AF_CreateMesh( const idDict &args,
 		idVec3 &meshOrigin, idMat3 &meshAxis, bool &poseIsSet );
 
 	// Entity selection.
-	virtual void ClearEntitySelection( void );
+	virtual void ClearEntitySelection();
 	virtual int GetSelectedEntities( idEntity *list[], int max );
 	virtual void AddSelectedEntity( idEntity *ent );
 
@@ -374,7 +373,7 @@ extern idGameEdit *gameEdit;
 
 const int GAME_API_VERSION = 8;
 
-typedef struct {
+struct gameImport_t {
 	int                      version;            // API version
 	idSys                   *sys;                // non-portable system services
 	idCommon                *common;             // common
@@ -389,18 +388,14 @@ typedef struct {
 	idDeclManager           *declManager;        // declaration manager
 	idAASFileManager        *AASFileManager;     // AAS file manager
 	idCollisionModelManager *collisionModelManager; // collision model manager
+};
 
-} gameImport_t;
-
-typedef struct {
+struct gameExport_t {
 	int         version;  // API version
 	idGame     *game;     // interface to run the game
 	idGameEdit *gameEdit; // interface for in-game editing
-
-} gameExport_t;
+};
 
 extern "C" {
 typedef gameExport_t *( *GetGameAPI_t )( gameImport_t *import );
 }
-
-#endif /* !__GAME_H__ */

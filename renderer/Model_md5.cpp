@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 #include "Model_local.h"
@@ -52,12 +51,12 @@ static int c_numVerts = 0;
 static int c_numWeights = 0;
 static int c_numWeightJoints = 0;
 
-typedef struct vertexWeight_s {
+struct vertexWeight_t {
 	int    vert;
 	int    joint;
 	idVec3 offset;
 	float  jointWeight;
-} vertexWeight_t;
+};
 
 /*
 ====================
@@ -299,7 +298,7 @@ void idMD5Mesh::TransformScaledVerts(
 idMD5Mesh::UpdateSurface
 ====================
 */
-void idMD5Mesh::UpdateSurface( const struct renderEntity_s *ent,
+void idMD5Mesh::UpdateSurface( const struct renderEntity_t *ent,
 	const idJointMat *entJoints, modelSurface_t *surf ) {
 	int             i, base;
 	srfTriangles_t *tri;
@@ -442,7 +441,7 @@ int idMD5Mesh::NearestJoint( int a, int b, int c ) const {
 idMD5Mesh::NumVerts
 ====================
 */
-int idMD5Mesh::NumVerts( void ) const {
+int idMD5Mesh::NumVerts() const {
 	return texCoords.Num();
 }
 
@@ -451,7 +450,7 @@ int idMD5Mesh::NumVerts( void ) const {
 idMD5Mesh::NumTris
 ====================
 */
-int idMD5Mesh::NumTris( void ) const {
+int idMD5Mesh::NumTris() const {
 	return numTris;
 }
 
@@ -460,7 +459,7 @@ int idMD5Mesh::NumTris( void ) const {
 idMD5Mesh::NumWeights
 ====================
 */
-int idMD5Mesh::NumWeights( void ) const {
+int idMD5Mesh::NumWeights() const {
 	return numWeights;
 }
 
@@ -708,7 +707,7 @@ idRenderModelMD5::DrawJoints
 ====================
 */
 void idRenderModelMD5::DrawJoints(
-	const renderEntity_t *ent, const struct viewDef_s *view ) const {
+	const renderEntity_t *ent, const struct viewDef_t *view ) const {
 	int               i;
 	int               num;
 	idVec3            pos;
@@ -764,7 +763,7 @@ idRenderModelMD5::InstantiateDynamicModel
 ====================
 */
 idRenderModel *idRenderModelMD5::InstantiateDynamicModel(
-	const struct renderEntity_s *ent, const struct viewDef_s *view,
+	const struct renderEntity_t *ent, const struct viewDef_t *view,
 	idRenderModel *cachedModel ) {
 	int                  i, surfaceNum;
 	idMD5Mesh           *mesh;
@@ -880,7 +879,7 @@ dynamicModel_t idRenderModelMD5::IsDynamicModel() const {
 idRenderModelMD5::NumJoints
 ====================
 */
-int idRenderModelMD5::NumJoints( void ) const {
+int idRenderModelMD5::NumJoints() const {
 	return joints.Num();
 }
 
@@ -889,7 +888,7 @@ int idRenderModelMD5::NumJoints( void ) const {
 idRenderModelMD5::GetJoints
 ====================
 */
-const idMD5Joint *idRenderModelMD5::GetJoints( void ) const {
+const idMD5Joint *idRenderModelMD5::GetJoints() const {
 	return joints.Ptr();
 }
 
@@ -898,7 +897,7 @@ const idMD5Joint *idRenderModelMD5::GetJoints( void ) const {
 idRenderModelMD5::GetDefaultPose
 ====================
 */
-const idJointQuat *idRenderModelMD5::GetDefaultPose( void ) const {
+const idJointQuat *idRenderModelMD5::GetDefaultPose() const {
 	return defaultPose.Ptr();
 }
 

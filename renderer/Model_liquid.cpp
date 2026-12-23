@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 #include "Model_local.h"
@@ -235,7 +234,7 @@ void idRenderModelLiquid::IntersectBounds(
 idRenderModelLiquid::Update
 ====================
 */
-void idRenderModelLiquid::Update( void ) {
+void idRenderModelLiquid::Update() {
 	int    x, y;
 	float *p2;
 	float *p1;
@@ -469,7 +468,7 @@ idRenderModelLiquid::InstantiateDynamicModel
 ====================
 */
 idRenderModel *idRenderModelLiquid::InstantiateDynamicModel(
-	const struct renderEntity_s *ent, const struct viewDef_s *view,
+	const struct renderEntity_t *ent, const struct viewDef_t *view,
 	idRenderModel *cachedModel ) {
 	idRenderModelStatic *staticModel;
 	int                  frames;
@@ -530,7 +529,7 @@ dynamicModel_t idRenderModelLiquid::IsDynamicModel() const {
 idRenderModelLiquid::Bounds
 ====================
 */
-idBounds idRenderModelLiquid::Bounds( const struct renderEntity_s *ent ) const {
+idBounds idRenderModelLiquid::Bounds( const struct renderEntity_t *ent ) const {
 	// FIXME: need to do this better
 	return bounds;
 }

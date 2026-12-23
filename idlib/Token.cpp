@@ -33,14 +33,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "precompiled.h"
-#pragma hdrstop
 
 /*
 ================
 idToken::NumberValue
 ================
 */
-void idToken::NumberValue( void ) {
+void idToken::NumberValue() {
 	int         i, pow, div, c;
 	const char *p;
 	double      m;
@@ -165,7 +164,7 @@ void idToken::NumberValue( void ) {
 idToken::ClearTokenWhiteSpace
 ================
 */
-void idToken::ClearTokenWhiteSpace( void ) {
+void idToken::ClearTokenWhiteSpace() {
 	whiteSpaceStart_p = NULL;
 	whiteSpaceEnd_p = NULL;
 	linesCrossed = 0;

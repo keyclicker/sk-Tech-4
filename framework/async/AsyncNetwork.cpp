@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AsyncNetwork.h"
 
@@ -132,14 +131,14 @@ master_t idAsyncNetwork::masters[MAX_MASTER_SERVERS];
 idAsyncNetwork::idAsyncNetwork
 ==================
 */
-idAsyncNetwork::idAsyncNetwork( void ) {}
+idAsyncNetwork::idAsyncNetwork() {}
 
 /*
 ==================
 idAsyncNetwork::Init
 ==================
 */
-void idAsyncNetwork::Init( void ) {
+void idAsyncNetwork::Init() {
 	realTime = 0;
 
 	memset( masters, 0, sizeof( masters ) );
@@ -180,7 +179,7 @@ void idAsyncNetwork::Init( void ) {
 idAsyncNetwork::GetMasterAddress
 ==================
 */
-netadr_t idAsyncNetwork::GetMasterAddress( void ) {
+netadr_t idAsyncNetwork::GetMasterAddress() {
 	netadr_t ret;
 	GetMasterAddress( 0, ret );
 	return masters[0].address;
@@ -222,7 +221,7 @@ bool idAsyncNetwork::GetMasterAddress( int index, netadr_t &adr ) {
 idAsyncNetwork::Shutdown
 ==================
 */
-void idAsyncNetwork::Shutdown( void ) {
+void idAsyncNetwork::Shutdown() {
 	client.serverList.Shutdown();
 	client.DisconnectFromServer();
 	client.ClearServers();
@@ -236,7 +235,7 @@ void idAsyncNetwork::Shutdown( void ) {
 idAsyncNetwork::RunFrame
 ==================
 */
-void idAsyncNetwork::RunFrame( void ) {
+void idAsyncNetwork::RunFrame() {
 	if ( console->Active() ) {
 		Sys_GrabMouseCursor( false );
 		usercmdGen->InhibitUsercmd( INHIBIT_ASYNC, true );

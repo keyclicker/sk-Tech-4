@@ -32,7 +32,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "gl_local.h"
 
@@ -285,7 +284,7 @@ This can go away once everything uses fragment programs so the enable states
 don't need tracking
 ====================
 */
-void idMegaTexture::Unbind( void ) {
+void idMegaTexture::Unbind() {
 	for ( int i = 0; i < numLevels; i++ ) {
 		GL_SelectTexture( 1 + i );
 		GL_BindNull();
@@ -498,13 +497,13 @@ void idTextureLevel::Invalidate() {
 
 //============================================================================
 
-typedef struct _TargaHeader {
+struct TargaHeader {
 	unsigned char  id_length, colormap_type, image_type;
 	unsigned short colormap_index, colormap_length;
 	unsigned char  colormap_size;
 	unsigned short x_origin, y_origin, width, height;
 	unsigned char  pixel_size, attributes;
-} TargaHeader;
+};
 
 static byte ReadByte( idFile *f ) {
 	byte b;

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../../renderer/tr_local.h"
 #include "../sdl/sdl_local.h"
@@ -58,7 +57,7 @@ Web_IsMouseWanted
 for the page, which may not have it
 ================
 */
-extern "C" EMSCRIPTEN_KEEPALIVE bool Web_IsMouseWanted( void ) {
+extern "C" EMSCRIPTEN_KEEPALIVE bool Web_IsMouseWanted() {
 	return sdlWindow && SDL_GetWindowRelativeMouseMode( sdlWindow );
 }
 
@@ -72,7 +71,7 @@ If the engine didn't let go, the player pressed Escape: the browser takes that
 key for itself. So the menu opens here. One that is open already stays.
 ================
 */
-extern "C" EMSCRIPTEN_KEEPALIVE void Web_LoseMouse( void ) {
+extern "C" EMSCRIPTEN_KEEPALIVE void Web_LoseMouse() {
 	if ( Web_IsMouseWanted() && session->IsPlaying() ) {
 		Sys_QueEvent( SE_KEY, K_ESCAPE, true, 0, NULL );
 		Sys_QueEvent( SE_KEY, K_ESCAPE, false, 0, NULL );

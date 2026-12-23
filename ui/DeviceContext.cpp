@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "DeviceContext.h"
 
@@ -1097,7 +1096,7 @@ int idDeviceContext::DrawText( const char *text, float textScale, int textAlign,
 idRectangle::String
 =============
 */
-char *idRectangle::String( void ) const {
+char *idRectangle::String() const {
 	static int  index = 0;
 	static char str[8][48];
 	char       *s;

@@ -31,16 +31,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __GAME_BUSTOUT_WINDOW_H__
-#define __GAME_BUSTOUT_WINDOW_H__
+#pragma once
 
 class idGameBustOutWindow;
 
-typedef enum {
+enum powerupType_t {
 	POWERUP_NONE = 0,
 	POWERUP_BIGPADDLE,
 	POWERUP_MULTIBALL
-} powerupType_t;
+};
 
 class BOEntity {
 public:
@@ -79,13 +78,13 @@ public:
 private:
 };
 
-typedef enum {
+enum collideDir_t {
 	COLLIDE_NONE = 0,
 	COLLIDE_DOWN,
 	COLLIDE_UP,
 	COLLIDE_LEFT,
 	COLLIDE_RIGHT
-} collideDir_t;
+};
 
 class BOBrick {
 public:
@@ -190,5 +189,3 @@ private:
 	BOBrick          *paddle;
 	idList<BOBrick *> board[BOARD_ROWS];
 };
-
-#endif //__GAME_BUSTOUT_WINDOW_H__

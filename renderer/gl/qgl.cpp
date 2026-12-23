@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "gl_local.h"
 
@@ -65,7 +64,7 @@ struct nullProc_t<type( APIENTRY * )( args... )> {
 QGL_Init
 ==================
 */
-bool QGL_Init( void ) {
+bool QGL_Init() {
 	bool complete = true;
 
 #define QGLPROC( name, type, args )                                 \
@@ -86,7 +85,7 @@ bool QGL_Init( void ) {
 QGL_Shutdown
 ==================
 */
-void QGL_Shutdown( void ) {
+void QGL_Shutdown() {
 #define QGLPROC( name, type, args ) \
 	q##name = nullProc_t<decltype( q##name )>::Call;
 #include "qgl_proc.h"

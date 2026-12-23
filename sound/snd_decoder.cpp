@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "snd_local.h"
 
@@ -143,7 +142,7 @@ int idWaveFile::ReadOGG( byte *pBuffer, int dwSizeToRead, int *pdwSizeRead ) {
 idWaveFile::CloseOGG
 ====================
 */
-int idWaveFile::CloseOGG( void ) {
+int idWaveFile::CloseOGG() {
 	if ( oggData == NULL ) {
 		return -1;
 	}
@@ -172,11 +171,11 @@ class idSampleDecoderLocal : public idSampleDecoder {
 public:
 	virtual void Decode( idSoundSample *sample, int sampleOffset44k,
 		int sampleCount44k, float *dest );
-	virtual void ClearDecoder( void );
-	virtual idSoundSample *GetSample( void ) const;
-	virtual int GetLastDecodeTime( void ) const;
+	virtual void ClearDecoder();
+	virtual idSoundSample *GetSample() const;
+	virtual int GetLastDecodeTime() const;
 
-	void Clear( void );
+	void Clear();
 	int DecodePCM( idSoundSample *sample, int sampleOffset44k,
 		int sampleCount44k, float *dest );
 	int DecodeOGG( idSoundSample *sample, int sampleOffset44k,
@@ -199,7 +198,7 @@ idBlockAlloc<idSampleDecoderLocal, 64> sampleDecoderAllocator;
 idSampleDecoder::Shutdown
 ====================
 */
-void idSampleDecoder::Shutdown( void ) {
+void idSampleDecoder::Shutdown() {
 	sampleDecoderAllocator.Shutdown();
 }
 
@@ -208,7 +207,7 @@ void idSampleDecoder::Shutdown( void ) {
 idSampleDecoder::Alloc
 ====================
 */
-idSampleDecoder *idSampleDecoder::Alloc( void ) {
+idSampleDecoder *idSampleDecoder::Alloc() {
 	idSampleDecoderLocal *decoder = sampleDecoderAllocator.Alloc();
 	decoder->Clear();
 	return decoder;
@@ -231,7 +230,7 @@ void idSampleDecoder::Free( idSampleDecoder *decoder ) {
 idSampleDecoderLocal::Clear
 ====================
 */
-void idSampleDecoderLocal::Clear( void ) {
+void idSampleDecoderLocal::Clear() {
 	failed = false;
 	lastFormat = WAVE_FORMAT_TAG_PCM;
 	lastSample = NULL;
@@ -245,7 +244,7 @@ void idSampleDecoderLocal::Clear( void ) {
 idSampleDecoderLocal::ClearDecoder
 ====================
 */
-void idSampleDecoderLocal::ClearDecoder( void ) {
+void idSampleDecoderLocal::ClearDecoder() {
 	Sys_EnterCriticalSection( CRITICAL_SECTION_ONE );
 
 	switch ( lastFormat ) {
@@ -268,7 +267,7 @@ void idSampleDecoderLocal::ClearDecoder( void ) {
 idSampleDecoderLocal::GetSample
 ====================
 */
-idSoundSample *idSampleDecoderLocal::GetSample( void ) const {
+idSoundSample *idSampleDecoderLocal::GetSample() const {
 	return lastSample;
 }
 
@@ -277,7 +276,7 @@ idSoundSample *idSampleDecoderLocal::GetSample( void ) const {
 idSampleDecoderLocal::GetLastDecodeTime
 ====================
 */
-int idSampleDecoderLocal::GetLastDecodeTime( void ) const {
+int idSampleDecoderLocal::GetLastDecodeTime() const {
 	return lastDecodeTime;
 }
 

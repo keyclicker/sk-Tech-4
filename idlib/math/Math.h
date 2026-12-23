@@ -34,8 +34,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
-#ifndef __MATH_MATH_H__
-#define __MATH_MATH_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -137,7 +136,7 @@ ID_INLINE T Cube( T x ) {
 
 class idMath {
 public:
-	static void Init( void );
+	static void Init();
 
 	// reciprocal square root, returns huge number when x == 0.0
 	static float RSqrt( float x );
@@ -1037,5 +1036,3 @@ ID_INLINE int idMath::FloatHash( const float *array, const int numFloats ) {
 	}
 	return hash;
 }
-
-#endif /* !__MATH_MATH_H__ */

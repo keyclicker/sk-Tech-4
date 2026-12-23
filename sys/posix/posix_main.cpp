@@ -131,7 +131,7 @@ void idSysLocal::StartProcess( const char *exeName, bool quit ) {
 Sys_Quit
 ================
 */
-void Sys_Quit( void ) {
+void Sys_Quit() {
 	Posix_Exit( EXIT_SUCCESS );
 }
 
@@ -152,7 +152,7 @@ unsigned long sys_timeBase = 0;
          or is it 48 days? the specs say int, but maybe it's casted from
          unsigned int?
 */
-int Sys_Milliseconds( void ) {
+int Sys_Milliseconds() {
 	int            curtime;
 	struct timeval tp;
 
@@ -248,7 +248,7 @@ int Sys_ListFiles(
 Posix_Cwd
 ================
 */
-const char *Posix_Cwd( void ) {
+const char *Posix_Cwd() {
 	static char cwd[MAX_OSPATH];
 
 	if ( getcwd( cwd, sizeof( cwd ) - 1 ) )
@@ -282,14 +282,14 @@ Sys_Init
 Posix_EarlyInit/Posix_LateInit is better
 =================
 */
-void Sys_Init( void ) {}
+void Sys_Init() {}
 
 /*
 =================
 Posix_Shutdown
 =================
 */
-void Posix_Shutdown( void ) {
+void Posix_Shutdown() {
 	Posix_ClearConsoleHistory();
 }
 
@@ -340,7 +340,7 @@ void Sys_ShowConsole( int visLevel, bool quitOnClose ) {}
 // ---------------------------------------------------------------------------
 
 // only relevant when specified on command line
-const char *Sys_DefaultCDPath( void ) {
+const char *Sys_DefaultCDPath() {
 	return "";
 }
 
@@ -355,13 +355,13 @@ void Sys_FlushCacheMemory( void *base, int bytes ) {
 	//  Sys_Printf("Sys_FlushCacheMemory stub\n");
 }
 
-bool Sys_FPU_StackIsEmpty( void ) {
+bool Sys_FPU_StackIsEmpty() {
 	return true;
 }
 
-void Sys_FPU_ClearStack( void ) {}
+void Sys_FPU_ClearStack() {}
 
-const char *Sys_FPU_GetState( void ) {
+const char *Sys_FPU_GetState() {
 	return "";
 }
 
@@ -411,7 +411,7 @@ Sys_AlreadyRunning
 return true if there is a copy of D3 running already
 ================
 */
-bool Sys_AlreadyRunning( void ) {
+bool Sys_AlreadyRunning() {
 	return false;
 }
 
@@ -420,7 +420,7 @@ bool Sys_AlreadyRunning( void ) {
 Posix_EarlyInit
 ===============
 */
-void Posix_EarlyInit( void ) {
+void Posix_EarlyInit() {
 	memset( &asyncThread, 0, sizeof( asyncThread ) );
 	exit_spawn[0] = '\0';
 	Posix_InitSigs();
@@ -434,7 +434,7 @@ void Posix_EarlyInit( void ) {
 Posix_LateInit
 ===============
 */
-void Posix_LateInit( void ) {
+void Posix_LateInit() {
 	Posix_InitConsoleInput();
 	com_pid.SetInteger( getpid() );
 	common->Printf( "pid: %d\n", com_pid.GetInteger() );
@@ -452,7 +452,7 @@ Sys_GenerateEvents
 called during frame loops, pacifier updates etc.
 ================
 */
-void Sys_GenerateEvents( void ) {
+void Sys_GenerateEvents() {
 	char *s;
 	if ( ( s = Posix_ConsoleInput() ) ) {
 		char *b;

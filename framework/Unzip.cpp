@@ -1,5 +1,4 @@
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Unzip.h"
 

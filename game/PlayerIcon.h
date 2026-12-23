@@ -32,10 +32,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __PLAYERICON_H__
-#define __PLAYERICON_H__
+#pragma once
 
-typedef enum {
+enum playerIconType_t {
 	ICON_LAG,
 	ICON_CHAT,
 #ifdef _D3XP
@@ -43,7 +42,7 @@ typedef enum {
 	ICON_TEAM_BLUE,
 #endif
 	ICON_NONE
-} playerIconType_t;
+};
 
 class idPlayerIcon {
 public:
@@ -60,7 +59,7 @@ public:
 	qhandle_t        iconHandle;
 
 public:
-	void FreeIcon( void );
+	void FreeIcon();
 	bool CreateIcon( idPlayer *player, playerIconType_t type, const char *mtr,
 		const idVec3 &origin, const idMat3 &axis );
 	bool CreateIcon( idPlayer *player, playerIconType_t type,
@@ -68,5 +67,3 @@ public:
 	void UpdateIcon(
 		idPlayer *player, const idVec3 &origin, const idMat3 &axis );
 };
-
-#endif /* !_PLAYERICON_H_ */

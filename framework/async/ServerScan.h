@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __SERVERSCAN_H__
-#define __SERVERSCAN_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -47,15 +46,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 // storage for incoming servers / server scan
-typedef struct {
+struct inServer_t {
 	netadr_t adr;
 	int      id;
 	int      time;
-} inServer_t;
+};
 
 // the menu gui uses a hard-coded control type to display a list of network
 // games
-typedef struct {
+struct networkServer_t {
 	netadr_t adr;
 	idDict   serverInfo;
 	int      ping;
@@ -65,16 +64,16 @@ typedef struct {
 	short    pings[MAX_ASYNC_CLIENTS];
 	int      rate[MAX_ASYNC_CLIENTS];
 	int      challenge;
-} networkServer_t;
+};
 
-typedef enum {
+enum serverSort_t {
 	SORT_PING,
 	SORT_SERVERNAME,
 	SORT_PLAYERS,
 	SORT_GAMETYPE,
 	SORT_MAP,
 	SORT_GAME
-} serverSort_t;
+};
 
 class idServerScan : public idList<networkServer_t> {
 public:
@@ -103,12 +102,12 @@ public:
 	// scans
 	void RunFrame();
 
-	typedef enum {
+	enum scan_state_t {
 		IDLE = 0,
 		WAIT_ON_INIT,
 		LAN_SCAN,
 		NET_SCAN
-	} scan_state_t;
+	};
 
 	scan_state_t GetState() { return scan_state; }
 	void SetState( scan_state_t );
@@ -122,7 +121,7 @@ public:
 	void GUIConfig( idUserInterface *pGUI, const char *name );
 	// update the GUI fields with information about the currently selected
 	// server
-	void GUIUpdateSelected( void );
+	void GUIUpdateSelected();
 
 	void Shutdown();
 
@@ -187,5 +186,3 @@ private:
 
 	static int Cmp( const int *a, const int *b );
 };
-
-#endif /* !__SERVERSCAN_H__ */

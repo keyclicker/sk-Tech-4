@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __GAME_LOCAL_H__
-#define __GAME_LOCAL_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -110,31 +109,31 @@ const int MAX_ENTITY_STATE_SIZE = 512;
 const int ENTITY_PVS_SIZE = ( ( MAX_GENTITIES + 31 ) >> 5 );
 const int NUM_RENDER_PORTAL_BITS = idMath::BitsForInteger( PS_BLOCK_ALL );
 
-typedef struct entityState_s {
-	int                   entityNumber;
-	idBitMsg              state;
-	byte                  stateBuf[MAX_ENTITY_STATE_SIZE];
-	struct entityState_s *next;
-} entityState_t;
+struct entityState_t {
+	int            entityNumber;
+	idBitMsg       state;
+	byte           stateBuf[MAX_ENTITY_STATE_SIZE];
+	entityState_t *next;
+};
 
-typedef struct snapshot_s {
-	int                sequence;
-	entityState_t     *firstEntityState;
-	int                pvs[ENTITY_PVS_SIZE];
-	struct snapshot_s *next;
-} snapshot_t;
+struct snapshot_t {
+	int            sequence;
+	entityState_t *firstEntityState;
+	int            pvs[ENTITY_PVS_SIZE];
+	snapshot_t    *next;
+};
 
 const int MAX_EVENT_PARAM_SIZE = 128;
 
-typedef struct entityNetEvent_s {
-	int                      spawnId;
-	int                      event;
-	int                      time;
-	int                      paramsSize;
-	byte                     paramsBuf[MAX_EVENT_PARAM_SIZE];
-	struct entityNetEvent_s *next;
-	struct entityNetEvent_s *prev;
-} entityNetEvent_t;
+struct entityNetEvent_t {
+	int               spawnId;
+	int               event;
+	int               time;
+	int               paramsSize;
+	byte              paramsBuf[MAX_EVENT_PARAM_SIZE];
+	entityNetEvent_t *next;
+	entityNetEvent_t *prev;
+};
 
 enum {
 	GAME_RELIABLE_MESSAGE_INIT_DECL_REMAP,
@@ -164,31 +163,31 @@ enum {
 	GAME_RELIABLE_MESSAGE_EVENT
 };
 
-typedef enum {
+enum gameState_t {
 	GAMESTATE_UNINITIALIZED, // prior to Init being called
 	GAMESTATE_NOMAP,         // no map loaded
 	GAMESTATE_STARTUP,       // inside InitFromNewMap().  spawning map entities.
 	GAMESTATE_ACTIVE,        // normal gameplay
 	GAMESTATE_SHUTDOWN       // inside MapShutdown().  clearing memory.
-} gameState_t;
+};
 
-typedef struct {
+struct spawnSpot_t {
 	idEntity *ent;
 	int       dist;
 #ifdef _D3XP
 	int team;
 #endif
-} spawnSpot_t;
+};
 
 //============================================================================
 
 class idEventQueue {
 public:
-	typedef enum {
+	enum outOfOrderBehaviour_t {
 		OUTOFORDER_IGNORE,
 		OUTOFORDER_DROP,
 		OUTOFORDER_SORT
-	} outOfOrderBehaviour_t;
+	};
 
 	idEventQueue() : start( NULL ), end( NULL ) {}
 
@@ -198,10 +197,10 @@ public:
 
 	void Init();
 	void Enqueue( entityNetEvent_t *event, outOfOrderBehaviour_t oooBehaviour );
-	entityNetEvent_t *Dequeue( void );
-	entityNetEvent_t *RemoveLast( void );
+	entityNetEvent_t *Dequeue();
+	entityNetEvent_t *RemoveLast();
 
-	entityNetEvent_t *Start( void ) { return start; }
+	entityNetEvent_t *Start() { return start; }
 
 private:
 	entityNetEvent_t                  *start;
@@ -226,13 +225,13 @@ public:
 	idEntityPtr<type> &operator=( type *ent );
 
 	// synchronize entity pointers over the network
-	int GetSpawnId( void ) const { return spawnId; }
+	int GetSpawnId() const { return spawnId; }
 	bool SetSpawnId( int id );
-	bool UpdateSpawnId( void );
+	bool UpdateSpawnId();
 
-	bool IsValid( void ) const;
-	type *GetEntity( void ) const;
-	int GetEntityNum( void ) const;
+	bool IsValid() const;
+	type *GetEntity() const;
+	int GetEntityNum() const;
 
 private:
 	int spawnId;
@@ -402,8 +401,8 @@ public:
 
 	// the world and the player have their own clocks in the expansion, for
 	// slow motion. Without it there is just the one
-	int SlowTime( void ) const;
-	int FastTime( void ) const;
+	int SlowTime() const;
+	int FastTime() const;
 
 #ifdef _D3XP
 	idEntityPtr<idEntity> portalSkyEnt;
@@ -435,10 +434,10 @@ public:
 
 	idGameLocal();
 
-	virtual void Init( void );
-	virtual void Shutdown( void );
+	virtual void Init();
+	virtual void Shutdown();
 	virtual void SetLocalClient( int clientNum );
-	virtual void ThrottleUserInfo( void );
+	virtual void ThrottleUserInfo();
 	virtual const idDict *SetUserInfo(
 		int clientNum, const idDict &userInfo, bool isClient, bool canModify );
 	virtual const idDict *GetUserInfo( int clientNum );
@@ -454,13 +453,13 @@ public:
 		idRenderWorld *renderWorld, idSoundWorld *soundWorld,
 		idFile *saveGameFile );
 	virtual void SaveGame( idFile *saveGameFile );
-	virtual void MapShutdown( void );
+	virtual void MapShutdown();
 	virtual void CacheDictionaryMedia( const idDict *dict );
 	virtual void SpawnPlayer( int clientNum );
 	virtual gameReturn_t RunFrame( const usercmd_t *clientCmds );
 	virtual bool Draw( int clientNum );
 	virtual escReply_t HandleESC( idUserInterface **gui );
-	virtual idUserInterface *StartMenu( void );
+	virtual idUserInterface *StartMenu();
 	virtual const char *HandleGuiCommands( const char *menuCommand );
 	virtual void HandleMainMenuCommands(
 		const char *menuCommand, idUserInterface *gui );
@@ -513,29 +512,29 @@ public:
 	// Initializes all map variables common to both save games and spawned games
 	void LoadMap( const char *mapName, int randseed );
 
-	void LocalMapRestart( void );
-	void MapRestart( void );
+	void LocalMapRestart();
+	void MapRestart();
 	static void MapRestart_f( const idCmdArgs &args );
 
 	// returns wether serverinfo settings have been modified
-	bool NextMap( void );
+	bool NextMap();
 	static void NextMap_f( const idCmdArgs &args );
 
-	idMapFile *GetLevelMap( void );
-	const char *GetMapName( void ) const;
+	idMapFile *GetLevelMap();
+	const char *GetMapName() const;
 
-	int NumAAS( void ) const;
+	int NumAAS() const;
 	idAAS *GetAAS( int num ) const;
 	idAAS *GetAAS( const char *name ) const;
 	void SetAASAreaState(
 		const idBounds &bounds, const int areaContents, bool closed );
 	aasHandle_t AddAASObstacle( const idBounds &bounds );
 	void RemoveAASObstacle( const aasHandle_t handle );
-	void RemoveAllAASObstacles( void );
+	void RemoveAllAASObstacles();
 
 	bool CheatsOk( bool requirePlayer = true );
 	void SetSkill( int value );
-	gameState_t GameState( void ) const;
+	gameState_t GameState() const;
 	idEntity *SpawnEntityType( const idTypeInfo &classdef,
 		const idDict *args = NULL, bool bIsClientReadSnapshot = false );
 	bool SpawnEntityDef(
@@ -554,7 +553,7 @@ public:
 		idEntity *activator, const idStr &requiredItem, int removeItem );
 
 	void AlertAI( idEntity *ent );
-	idActor *GetAlertEntity( void );
+	idActor *GetAlertEntity();
 
 	bool InPlayerPVS( idEntity *ent ) const;
 	bool InPlayerConnectedArea( idEntity *ent ) const;
@@ -563,8 +562,8 @@ public:
 #endif
 
 	void SetCamera( idCamera *cam );
-	idCamera *GetCamera( void ) const;
-	bool SkipCinematic( void );
+	idCamera *GetCamera() const;
+	bool SkipCinematic();
 	void CalcFov( float base_fov, float &fov_x, float &fov_y ) const;
 
 	void AddEntityToHash( const char *name, idEntity *ent );
@@ -603,7 +602,7 @@ public:
 	void CallFrameCommand( idEntity *ent, const function_t *frameCommand );
 	void CallObjectFrameCommand( idEntity *ent, const char *frameCommand );
 
-	const idVec3 &GetGravity( void ) const;
+	const idVec3 &GetGravity() const;
 
 	// added the following to assist licensees with merge issues
 	int GetFrameNum() const { return framenum; };
@@ -700,31 +699,31 @@ private:
 
 	byte lagometer[LAGO_IMG_HEIGHT][LAGO_IMG_WIDTH][4];
 
-	void Clear( void );
+	void Clear();
 	// returns true if the entity shouldn't be spawned at all in this game type
 	// or difficulty level
 	bool InhibitEntitySpawn( idDict &spawnArgs );
 	// spawn entities from the map file
-	void SpawnMapEntities( void );
+	void SpawnMapEntities();
 	// commons used by init, shutdown, and restart
-	void MapPopulate( void );
+	void MapPopulate();
 	void MapClear( bool clearClients );
 
 	pvsHandle_t GetClientPVS( idPlayer *player, pvsType_t type );
-	void SetupPlayerPVS( void );
-	void FreePlayerPVS( void );
-	void UpdateGravity( void );
-	void SortActiveEntityList( void );
-	void ShowTargets( void );
-	void RunDebugInfo( void );
+	void SetupPlayerPVS();
+	void FreePlayerPVS();
+	void UpdateGravity();
+	void SortActiveEntityList();
+	void ShowTargets();
+	void RunDebugInfo();
 
-	void InitScriptForMap( void );
+	void InitScriptForMap();
 
-	void InitConsoleCommands( void );
-	void ShutdownConsoleCommands( void );
+	void InitConsoleCommands();
+	void ShutdownConsoleCommands();
 
-	void InitAsyncNetwork( void );
-	void ShutdownAsyncNetwork( void );
+	void InitAsyncNetwork();
+	void ShutdownAsyncNetwork();
 	void InitLocalClient( int clientNum );
 	void InitClientDeclRemap( int clientNum );
 	void ServerSendDeclRemapToClient(
@@ -735,16 +734,16 @@ private:
 	void ReadGameStateFromSnapshot( const idBitMsgDelta &msg );
 	void NetworkEventWarning( const entityNetEvent_t *event, const char *fmt,
 		... ) id_attribute( ( format( printf, 3, 4 ) ) );
-	void ServerProcessEntityNetworkEventQueue( void );
-	void ClientProcessEntityNetworkEventQueue( void );
+	void ServerProcessEntityNetworkEventQueue();
+	void ClientProcessEntityNetworkEventQueue();
 	void ClientShowSnapshot( int clientNum ) const;
 	// call after any change to serverInfo. Will update various quick-access
 	// flags
-	void UpdateServerInfoFlags( void );
-	void RandomizeInitialSpawns( void );
+	void UpdateServerInfoFlags();
+	void RandomizeInitialSpawns();
 	static int sortSpawnPoints( const void *ptr1, const void *ptr2 );
 
-	void DumpOggSounds( void );
+	void DumpOggSounds();
 	void GetShakeSounds( const idDict *dict );
 	void UpdateLagometer( int aheadOfServer, int dupeUsercmds );
 };
@@ -806,13 +805,13 @@ ID_INLINE bool idEntityPtr<type>::SetSpawnId( int id ) {
 }
 
 template<class type>
-ID_INLINE bool idEntityPtr<type>::IsValid( void ) const {
+ID_INLINE bool idEntityPtr<type>::IsValid() const {
 	return ( gameLocal.spawnIds[spawnId & ( ( 1 << GENTITYNUM_BITS ) - 1 )]
 		== ( spawnId >> GENTITYNUM_BITS ) );
 }
 
 template<class type>
-ID_INLINE type *idEntityPtr<type>::GetEntity( void ) const {
+ID_INLINE type *idEntityPtr<type>::GetEntity() const {
 	int entityNum = spawnId & ( ( 1 << GENTITYNUM_BITS ) - 1 );
 	if ( gameLocal.spawnIds[entityNum] == ( spawnId >> GENTITYNUM_BITS ) ) {
 		return static_cast<type *>( gameLocal.entities[entityNum] );
@@ -821,11 +820,11 @@ ID_INLINE type *idEntityPtr<type>::GetEntity( void ) const {
 }
 
 template<class type>
-ID_INLINE int idEntityPtr<type>::GetEntityNum( void ) const {
+ID_INLINE int idEntityPtr<type>::GetEntityNum() const {
 	return ( spawnId & ( ( 1 << GENTITYNUM_BITS ) - 1 ) );
 }
 
-ID_INLINE int idGameLocal::SlowTime( void ) const {
+ID_INLINE int idGameLocal::SlowTime() const {
 #ifdef _D3XP
 	return slow.time;
 #else
@@ -833,7 +832,7 @@ ID_INLINE int idGameLocal::SlowTime( void ) const {
 #endif
 }
 
-ID_INLINE int idGameLocal::FastTime( void ) const {
+ID_INLINE int idGameLocal::FastTime() const {
 #ifdef _D3XP
 	return fast.time;
 #else
@@ -848,7 +847,7 @@ ID_INLINE int idGameLocal::FastTime( void ) const {
 // make sure to change script/doom_defs.script if you add any channels, or
 // change their order
 //
-typedef enum {
+enum gameSoundChannel_t {
 	SND_CHANNEL_ANY = SCHANNEL_ANY,
 	SND_CHANNEL_VOICE = SCHANNEL_ONE,
 	SND_CHANNEL_VOICE2,
@@ -865,7 +864,7 @@ typedef enum {
 	// internal use only.  not exposed to script or framecommands.
 	SND_CHANNEL_AMBIENT,
 	SND_CHANNEL_DAMAGE
-} gameSoundChannel_t;
+};
 
 // content masks
 #define MASK_ALL   ( -1 )
@@ -943,5 +942,3 @@ const int CINEMATIC_SKIP_DELAY = SEC2MS( 2.0f );
 #include "script/Script_Compiler.h"
 #include "script/Script_Interpreter.h"
 #include "script/Script_Thread.h"
-
-#endif /* !__GAME_LOCAL_H__ */

@@ -32,35 +32,37 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
+#pragma once
+
 #include "../../../renderer/tr_local.h"
 
-typedef struct primitive_s {
-	struct primitive_s *next;
+struct primitive_t {
+	primitive_t *next;
 
 	// only one of these will be non-NULL
-	struct bspbrush_s *brush;
-	struct mapTri_s   *tris;
-} primitive_t;
+	struct uBrush_t *brush;
+	struct mapTri_t *tris;
+};
 
-typedef struct {
-	struct optimizeGroup_s *groups;
+struct uArea_t {
+	struct optimizeGroup_t *groups;
 	// we might want to add other fields later
-} uArea_t;
+};
 
-typedef struct {
+struct uEntity_t {
 	idMapEntity *mapEntity; // points into mapFile_t data
 
 	idVec3         origin;
 	primitive_t   *primitives;
-	struct tree_s *tree;
+	struct tree_t *tree;
 
 	int      numAreas;
 	uArea_t *areas;
-} uEntity_t;
+};
 
 // chains of mapTri_t are the general unit of processing
-typedef struct mapTri_s {
-	struct mapTri_s *next;
+struct mapTri_t {
+	mapTri_t *next;
 
 	const idMaterial *material;
 	void             *mergeGroup; // we want to avoid merging triangles
@@ -68,41 +70,41 @@ typedef struct mapTri_s {
 	int               planeNum; // not set universally, just in some areas
 
 	idDrawVert               v[3];
-	const struct hashVert_s *hashVert[3];
-	struct optVertex_s      *optVert[3];
-} mapTri_t;
+	const struct hashVert_t *hashVert[3];
+	struct optVertex_t      *optVert[3];
+};
 
-typedef struct {
+struct mesh_t {
 	int         width, height;
 	idDrawVert *verts;
-} mesh_t;
+};
 
 #define MAX_PATCH_SIZE 32
 
 #define PLANENUM_LEAF -1
 
-typedef struct parseMesh_s {
-	struct parseMesh_s *next;
-	mesh_t              mesh;
-	const idMaterial   *material;
-} parseMesh_t;
+struct parseMesh_t {
+	parseMesh_t      *next;
+	mesh_t            mesh;
+	const idMaterial *material;
+};
 
-typedef struct bspface_s {
-	struct bspface_s *next;
-	int               planenum;
+struct bspface_t {
+	bspface_t *next;
+	int        planenum;
 
 	// all portals will be selected before
 	// any non-portals
 	bool       portal;
 	bool       checked; // used by SelectSplitPlaneNum()
 	idWinding *w;
-} bspface_t;
+};
 
-typedef struct {
+struct textureVectors_t {
 	idVec4 v[2]; // the offset value will always be in the 0.0 to 1.0 range
-} textureVectors_t;
+};
 
-typedef struct side_s {
+struct side_t {
 	int planenum;
 
 	const idMaterial *material;
@@ -110,13 +112,13 @@ typedef struct side_s {
 
 	idWinding *winding;     // only clipped to the other sides of the brush
 	idWinding *visibleHull; // also clipped to the solid parts of the world
-} side_t;
+};
 
-typedef struct bspbrush_s {
-	struct bspbrush_s *next;
+struct uBrush_t {
+	uBrush_t *next;
 
 	// chopped up brushes will reference the originals
-	struct bspbrush_s *original;
+	uBrush_t *original;
 
 	int entitynum; // editor numbering for messages
 	int brushnum;  // editor numbering for messages
@@ -131,23 +133,23 @@ typedef struct bspbrush_s {
 	idBounds bounds;
 	int      numsides;
 	side_t   sides[6]; // variably sized
-} uBrush_t;
+};
 
-typedef struct drawSurfRef_s {
-	struct drawSurfRef_s *nextRef;
-	int                   outputNumber;
-} drawSurfRef_t;
+struct drawSurfRef_t {
+	drawSurfRef_t *nextRef;
+	int            outputNumber;
+};
 
-typedef struct node_s {
+struct node_t {
 	// both leafs and nodes
-	int            planenum; // -1 = leaf node
-	struct node_s *parent;
-	idBounds       bounds; // valid after portalization
+	int      planenum; // -1 = leaf node
+	node_t  *parent;
+	idBounds bounds; // valid after portalization
 
 	// nodes only
-	side_t        *side; // the side that created the node
-	struct node_s *children[2];
-	int            nodeNumber; // set after pruning
+	side_t *side; // the side that created the node
+	node_t *children[2];
+	int     nodeNumber; // set after pruning
 
 	// leafs only
 	bool opaque; // view can never be inside
@@ -160,38 +162,38 @@ typedef struct node_s {
 	int        occupied; // 1 or greater can reach entity
 	uEntity_t *occupant; // for leak file testing
 
-	struct uPortal_s *portals; // also on nodes during construction
-} node_t;
+	struct uPortal_t *portals; // also on nodes during construction
+};
 
-typedef struct uPortal_s {
-	idPlane           plane;
-	node_t           *onnode;   // NULL = outside box
-	node_t           *nodes[2]; // [0] = front side of plane
-	struct uPortal_s *next[2];
-	idWinding        *winding;
-} uPortal_t;
+struct uPortal_t {
+	idPlane    plane;
+	node_t    *onnode;   // NULL = outside box
+	node_t    *nodes[2]; // [0] = front side of plane
+	uPortal_t *next[2];
+	idWinding *winding;
+};
 
 // a tree_t is created by FaceBSP()
-typedef struct tree_s {
+struct tree_t {
 	node_t  *headnode;
 	node_t   outside_node;
 	idBounds bounds;
-} tree_t;
+};
 
 #define MAX_QPATH 256 // max length of a game pathname
 
-typedef struct {
+struct mapLight_t {
 	idRenderLightLocal def;
 
 	// for naming the shadow volume surface and interactions
 	char            name[MAX_QPATH];
 	srfTriangles_t *shadowTris;
-} mapLight_t;
+};
 
 #define MAX_GROUP_LIGHTS 16
 
-typedef struct optimizeGroup_s {
-	struct optimizeGroup_s *nextGroup;
+struct optimizeGroup_t {
+	optimizeGroup_t *nextGroup;
 
 	idBounds bounds; // set in CarveGroupsByLight
 
@@ -214,7 +216,7 @@ typedef struct optimizeGroup_s {
 	mapTri_t *triList;
 	mapTri_t *regeneratedTris; // after each island optimization
 	idVec3    axis[2]; // orthogonal to the plane, so optimization can be 2D
-} optimizeGroup_t;
+};
 
 // all primitives from the map are added to optimzeGroups, creating new ones as
 // needed each optimizeGroup is then split into the map areas, creating groups
@@ -227,16 +229,16 @@ typedef struct optimizeGroup_s {
 
 // dmap.cpp
 
-typedef enum {
+enum shadowOptLevel_t {
 	SO_NONE,           // 0
 	SO_MERGE_SURFACES, // 1
 	SO_CULL_OCCLUDED,  // 2
 	SO_CLIP_OCCLUDERS, // 3
 	SO_CLIP_SILS,      // 4
 	SO_SIL_OPTIMIZE    // 5
-} shadowOptLevel_t;
+};
 
-typedef struct {
+struct dmapGlobals_t {
 	// mapFileBase will contain the qpath without any extension: "maps/test_box"
 	char mapFileBase[1024];
 
@@ -269,7 +271,7 @@ typedef struct {
 
 	int totalShadowTriangles;
 	int totalShadowVerts;
-} dmapGlobals_t;
+};
 
 extern dmapGlobals_t dmapGlobals;
 
@@ -304,7 +306,7 @@ void FilterBrushesIntoTree( uEntity_t *e );
 
 void SplitBrush(
 	uBrush_t *brush, int planenum, uBrush_t **front, uBrush_t **back );
-node_t *AllocNode( void );
+node_t *AllocNode();
 
 //=============================================================================
 
@@ -312,7 +314,7 @@ node_t *AllocNode( void );
 
 bool LoadDMapFile( const char *filename );
 void FreeOptimizeGroupList( optimizeGroup_t *groups );
-void FreeDMapFile( void );
+void FreeDMapFile();
 
 //=============================================================================
 
@@ -322,10 +324,10 @@ void FreeDMapFile( void );
 
 #define MAX_INTER_AREA_PORTALS 1024
 
-typedef struct {
+struct interAreaPortal_t {
 	int     area0, area1;
 	side_t *side;
-} interAreaPortal_t;
+};
 
 extern interAreaPortal_t interAreaPortals[MAX_INTER_AREA_PORTALS];
 extern int               numInterAreaPortals;
@@ -353,7 +355,7 @@ void LeakFile( tree_t *tree );
 
 // facebsp.cpp
 
-tree_t *AllocTree( void );
+tree_t *AllocTree();
 
 void FreeTree( tree_t *tree );
 
@@ -378,9 +380,9 @@ void Prelight( uEntity_t *e );
 
 // tritjunction.cpp
 
-struct hashVert_s *GetHashVert( idVec3 &v );
+struct hashVert_t *GetHashVert( idVec3 &v );
 void HashTriangles( optimizeGroup_t *groupList );
-void FreeTJunctionHash( void );
+void FreeTJunctionHash();
 int CountGroupListTris( const optimizeGroup_t *groupList );
 void FixEntityTjunctions( uEntity_t *e );
 void FixAreaGroupsTjunctions( optimizeGroup_t *groupList );
@@ -393,38 +395,38 @@ void FixGlobalTjunctions( uEntity_t *e );
 // the shadow volume optimizer call internal optimizer routines, normal
 // triangles will just be done by OptimizeEntity()
 
-typedef struct optVertex_s {
-	idDrawVert          v;
-	idVec3              pv; // projected against planar axis, third value is 0
-	struct optEdge_s   *edges;
-	struct optVertex_s *islandLink;
-	bool                addedToIsland;
-	bool                emited; // when regenerating triangles
-} optVertex_t;
-
-typedef struct optEdge_s {
-	optVertex_t      *v1, *v2;
-	struct optEdge_s *islandLink;
+struct optVertex_t {
+	idDrawVert        v;
+	idVec3            pv; // projected against planar axis, third value is 0
+	struct optEdge_t *edges;
+	optVertex_t      *islandLink;
 	bool              addedToIsland;
-	bool              created;  // not one of the original edges
-	bool              combined; // combined from two or more colinear edges
-	struct optTri_s  *frontTri, *backTri;
-	struct optEdge_s *v1link, *v2link;
-} optEdge_t;
+	bool              emited; // when regenerating triangles
+};
 
-typedef struct optTri_s {
-	struct optTri_s *next;
-	idVec3           midpoint;
-	optVertex_t     *v[3];
-	bool             filled;
-} optTri_t;
+struct optEdge_t {
+	optVertex_t     *v1, *v2;
+	optEdge_t       *islandLink;
+	bool             addedToIsland;
+	bool             created;  // not one of the original edges
+	bool             combined; // combined from two or more colinear edges
+	struct optTri_t *frontTri, *backTri;
+	optEdge_t       *v1link, *v2link;
+};
 
-typedef struct {
+struct optTri_t {
+	optTri_t    *next;
+	idVec3       midpoint;
+	optVertex_t *v[3];
+	bool         filled;
+};
+
+struct optIsland_t {
 	optimizeGroup_t *group;
 	optVertex_t     *verts;
 	optEdge_t       *edges;
 	optTri_t        *tris;
-} optIsland_t;
+};
 
 void OptimizeEntity( uEntity_t *e );
 void OptimizeGroupList( optimizeGroup_t *groupList );
@@ -433,7 +435,7 @@ void OptimizeGroupList( optimizeGroup_t *groupList );
 
 // tritools.cpp
 
-mapTri_t *AllocTri( void );
+mapTri_t *AllocTri();
 void FreeTri( mapTri_t *tri );
 int CountTriList( const mapTri_t *list );
 mapTri_t *MergeTriLists( mapTri_t *a, mapTri_t *b );
@@ -456,7 +458,7 @@ void ClipTriList( const mapTri_t *list, const idPlane &plane, float epsilon,
 // output.cpp
 
 srfTriangles_t *ShareMapTriVerts( const mapTri_t *tris );
-void WriteOutputFile( void );
+void WriteOutputFile();
 
 //=============================================================================
 

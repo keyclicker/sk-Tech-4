@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __GAME_WORLDSPAWN_H__
-#define __GAME_WORLDSPAWN_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -49,13 +48,11 @@ public:
 
 	~idWorldspawn();
 
-	void Spawn( void );
+	void Spawn();
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
 private:
-	void Event_Remove( void );
+	void Event_Remove();
 };
-
-#endif /* !__GAME_WORLDSPAWN_H__ */

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Model_ma.h"
 
@@ -53,11 +52,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 	}
 
 // working variables used during parsing
-typedef struct {
+struct ma_t {
 	bool        verbose;
 	maModel_t  *model;
 	maObject_t *currentObject;
-} ma_t;
+};
 
 static ma_t maGlobal;
 

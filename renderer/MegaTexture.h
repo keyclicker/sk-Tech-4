@@ -32,6 +32,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
+#pragma once
+
 class idTextureTile {
 public:
 	int x, y;
@@ -63,11 +65,11 @@ public:
 	void Invalidate();
 };
 
-typedef struct {
+struct megaTextureHeader_t {
 	int tileSize;
 	int tilesWide;
 	int tilesHigh;
-} megaTextureHeader_t;
+};
 
 class idMegaTexture {
 public:

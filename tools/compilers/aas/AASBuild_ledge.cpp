@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AASBuild_local.h"
 
@@ -50,7 +49,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idLedge::idLedge
 ============
 */
-idLedge::idLedge( void ) {}
+idLedge::idLedge() {}
 
 /*
 ============

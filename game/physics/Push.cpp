@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -42,7 +41,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idPush::InitSavingPushedEntityPositions
 ============
 */
-void idPush::InitSavingPushedEntityPositions( void ) {
+void idPush::InitSavingPushedEntityPositions() {
 	numPushed = 0;
 }
 
@@ -87,7 +86,7 @@ void idPush::SaveEntityPosition( idEntity *ent ) {
 idPush::RestorePushedEntityPositions
 ============
 */
-void idPush::RestorePushedEntityPositions( void ) {
+void idPush::RestorePushedEntityPositions() {
 	int i;
 
 	for ( i = 0; i < numPushed; i++ ) {

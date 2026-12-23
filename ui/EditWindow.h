@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __EDITWINDOW_H__
-#define __EDITWINDOW_H__
+#pragma once
 
 #include "Window.h"
 
@@ -99,5 +98,3 @@ private:
 	idWinBool liveUpdate;
 	idWinStr  cvarGroup;
 };
-
-#endif /* !__EDITWINDOW_H__ */

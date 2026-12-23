@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Model_lwo.h"
 
@@ -974,7 +973,7 @@ void set_flen( int i ) {
 	flen = i;
 }
 
-int get_flen( void ) {
+int get_flen() {
 	return flen;
 }
 
@@ -3593,7 +3592,7 @@ lwDefaultSurface()
 Allocate and initialize a surface.
 ====================================================================== */
 
-lwSurface *lwDefaultSurface( void ) {
+lwSurface *lwDefaultSurface() {
 	lwSurface *surf;
 
 	surf = (lwSurface *)Mem_ClearedAlloc( sizeof( lwSurface ) );

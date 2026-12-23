@@ -31,8 +31,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __codec_h__
-#define __codec_h__
+#pragma once
 
 #define MAXERRORMAX 200
 #define IPSIZE      int
@@ -53,10 +52,10 @@ public:
 	codec();
 	~codec();
 
-	void SparseEncode( void );
-	void EncodeNothing( void );
-	void IRGBtab( void );
-	void InitImages( void );
+	void SparseEncode();
+	void EncodeNothing();
+	void IRGBtab();
+	void InitImages();
 	void QuadX( int startX, int startY, int quadSize );
 	void InitQStatus();
 	float Snr( byte *old, byte *bnew, int size );
@@ -68,8 +67,8 @@ public:
 	void VqData8( byte *cel, quadcel *pquad );
 	void VqData4( byte *cel, quadcel *pquad );
 	void VqData2( byte *cel, quadcel *pquad );
-	int MotMeanY( void );
-	int MotMeanX( void );
+	int MotMeanY();
+	int MotMeanX();
 	void SetPreviousImage( const char *filename, NSBitmapImageRep *timage );
 	int BestCodeword(
 		unsigned char *tempvector, int dimension, VQDATA **codebook );
@@ -116,5 +115,3 @@ private:
 	VQDATA **codebook2;
 	VQDATA **codebook4;
 };
-
-#endif // __codec_h__

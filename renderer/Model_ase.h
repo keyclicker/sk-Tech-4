@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MODEL_ASE_H__
-#define __MODEL_ASE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -43,15 +42,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-typedef struct {
+struct aseFace_t {
 	int    vertexNum[3];
 	int    tVertexNum[3];
 	idVec3 faceNormal;
 	idVec3 vertexNormals[3];
 	byte   vertexColors[3][4];
-} aseFace_t;
+};
 
-typedef struct {
+struct aseMesh_t {
 	int timeValue;
 
 	int numVertexes;
@@ -69,17 +68,17 @@ typedef struct {
 	idVec2    *tvertexes;
 	idVec3    *cvertexes;
 	aseFace_t *faces;
-} aseMesh_t;
+};
 
-typedef struct {
+struct aseMaterial_t {
 	char  name[128];
 	float uOffset,
 		vOffset; // max lets you offset by material without changing texCoords
 	float uTiling, vTiling; // multiply tex coords by this
 	float angle;            // in clockwise radians
-} aseMaterial_t;
+};
 
-typedef struct {
+struct aseObject_t {
 	char name[128];
 	int  materialRef;
 
@@ -87,15 +86,13 @@ typedef struct {
 
 	// frames are only present with animations
 	idList<aseMesh_t *> frames; // aseMesh_t
-} aseObject_t;
+};
 
-typedef struct aseModel_s {
+struct aseModel_t {
 	ID_TIME_T               timeStamp;
 	idList<aseMaterial_t *> materials;
 	idList<aseObject_t *>   objects;
-} aseModel_t;
+};
 
 aseModel_t *ASE_Load( const char *fileName );
 void ASE_Free( aseModel_t *ase );
-
-#endif /* !__MODEL_ASE_H__ */

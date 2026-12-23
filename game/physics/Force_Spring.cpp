@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -45,7 +44,7 @@ END_CLASS
 idForce_Spring::idForce_Spring
 ================
 */
-idForce_Spring::idForce_Spring( void ) {
+idForce_Spring::idForce_Spring() {
 	Kstretch = 100.0f;
 	Kcompress = 100.0f;
 	damping = 0.0f;
@@ -63,7 +62,7 @@ idForce_Spring::idForce_Spring( void ) {
 idForce_Spring::~idForce_Spring
 ================
 */
-idForce_Spring::~idForce_Spring( void ) {}
+idForce_Spring::~idForce_Spring() {}
 
 /*
 ================

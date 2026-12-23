@@ -33,14 +33,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 /*
 =================
 idDeclEntityDef::Size
 =================
 */
-size_t idDeclEntityDef::Size( void ) const {
+size_t idDeclEntityDef::Size() const {
 	return sizeof( idDeclEntityDef ) + dict.Allocated();
 }
 
@@ -49,7 +48,7 @@ size_t idDeclEntityDef::Size( void ) const {
 idDeclEntityDef::FreeData
 ================
 */
-void idDeclEntityDef::FreeData( void ) {
+void idDeclEntityDef::FreeData() {
 	dict.Clear();
 }
 
@@ -143,7 +142,7 @@ bool idDeclEntityDef::Parse( const char *text, const int textLength ) {
 idDeclEntityDef::DefaultDefinition
 ================
 */
-const char *idDeclEntityDef::DefaultDefinition( void ) const {
+const char *idDeclEntityDef::DefaultDefinition() const {
 	return "{\n"
 		   "\t"
 		   "\"DEFAULTED\"\t\"1\"\n"
@@ -157,6 +156,6 @@ idDeclEntityDef::Print
 Dumps all key/value pairs, including inherited ones
 ================
 */
-void idDeclEntityDef::Print( void ) const {
+void idDeclEntityDef::Print() const {
 	dict.Print();
 }

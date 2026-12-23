@@ -34,8 +34,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
-#ifndef __REGEXP_H__
-#define __REGEXP_H__
+#pragma once
 
 class idWindow;
 class idWinVar;
@@ -75,7 +74,7 @@ public:
 	void ReadFromSaveGame( idFile *savefile );
 };
 
-ID_INLINE idRegister::idRegister( void ) {
+ID_INLINE idRegister::idRegister() {
 	enabled = false;
 	type = -1;
 	regCount = 0;
@@ -131,5 +130,3 @@ ID_INLINE idRegisterList::idRegisterList() {
 }
 
 ID_INLINE idRegisterList::~idRegisterList() {}
-
-#endif /* !__REGEXP_H__ */

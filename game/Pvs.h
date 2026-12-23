@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __GAME_PVS_H__
-#define __GAME_PVS_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -45,19 +44,19 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-typedef struct pvsHandle_s {
+struct pvsHandle_t {
 	int          i; // index to current pvs
 	unsigned int h; // handle for current pvs
-} pvsHandle_t;
+};
 
-typedef struct pvsCurrent_s {
+struct pvsCurrent_t {
 	pvsHandle_t handle; // current pvs handle
 	byte       *pvs;    // current pvs bit string
-} pvsCurrent_t;
+};
 
 #define MAX_CURRENT_PVS 8 // must be a power of 2
 
-typedef enum {
+enum pvsType_t {
 	PVS_NORMAL = 0, // PVS through portals taking portal states into account
 
 	// PVS through portals assuming all portals are open
@@ -65,15 +64,15 @@ typedef enum {
 
 	// PVS considering all topologically connected areas visible
 	PVS_CONNECTED_AREAS = 2
-} pvsType_t;
+};
 
 class idPVS {
 public:
-	idPVS( void );
-	~idPVS( void );
+	idPVS();
+	~idPVS();
 	// setup for the current map
-	void Init( void );
-	void Shutdown( void );
+	void Init();
+	void Shutdown();
 	// get the area(s) the source is in
 	int GetPVSArea( const idVec3 &point ) const; // returns the area number
 
@@ -123,26 +122,24 @@ private:
 	int                  portalVisLongs;
 	int                  areaVisBytes;
 	int                  areaVisLongs;
-	struct pvsPortal_s  *pvsPortals;
-	struct pvsArea_s    *pvsAreas;
+	struct pvsPortal_t  *pvsPortals;
+	struct pvsArea_t    *pvsAreas;
 
 private:
-	int GetPortalCount( void ) const;
-	void CreatePVSData( void );
-	void DestroyPVSData( void );
-	void CopyPortalPVSToMightSee( void ) const;
-	void FloodFrontPortalPVS_r( struct pvsPortal_s *portal, int areaNum ) const;
-	void FrontPortalPVS( void ) const;
-	struct pvsStack_s *FloodPassagePVS_r( struct pvsPortal_s *source,
-		const struct pvsPortal_s *portal, struct pvsStack_s *prevStack ) const;
-	void PassagePVS( void ) const;
+	int GetPortalCount() const;
+	void CreatePVSData();
+	void DestroyPVSData();
+	void CopyPortalPVSToMightSee() const;
+	void FloodFrontPortalPVS_r( struct pvsPortal_t *portal, int areaNum ) const;
+	void FrontPortalPVS() const;
+	struct pvsStack_t *FloodPassagePVS_r( struct pvsPortal_t *source,
+		const struct pvsPortal_t *portal, struct pvsStack_t *prevStack ) const;
+	void PassagePVS() const;
 	void AddPassageBoundaries( const idWinding &source, const idWinding &pass,
 		bool flipClip, idPlane *bounds, int &numBounds, int maxBounds ) const;
-	void CreatePassages( void ) const;
-	void DestroyPassages( void ) const;
-	int AreaPVSFromPortalPVS( void ) const;
+	void CreatePassages() const;
+	void DestroyPassages() const;
+	int AreaPVSFromPortalPVS() const;
 	void GetConnectedAreas( int srcArea, bool *connectedAreas ) const;
 	pvsHandle_t AllocCurrentPVS( unsigned int h ) const;
 };
-
-#endif /* !__GAME_PVS_H__ */

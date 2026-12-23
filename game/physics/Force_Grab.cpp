@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #ifdef _D3XP
 
@@ -72,7 +71,7 @@ void idForce_Grab::Restore( idRestoreGame *savefile ) {
 idForce_Grab::idForce_Grab
 ================
 */
-idForce_Grab::idForce_Grab( void ) {
+idForce_Grab::idForce_Grab() {
 	damping = 0.5f;
 	physics = NULL;
 	id = 0;
@@ -83,7 +82,7 @@ idForce_Grab::idForce_Grab( void ) {
 idForce_Grab::~idForce_Grab
 ================
 */
-idForce_Grab::~idForce_Grab( void ) {}
+idForce_Grab::~idForce_Grab() {}
 
 /*
 ================
@@ -121,7 +120,7 @@ void idForce_Grab::SetGoalPosition( const idVec3 &goal ) {
 idForce_Grab::GetDistanceToGoal
 =================
 */
-float idForce_Grab::GetDistanceToGoal( void ) {
+float idForce_Grab::GetDistanceToGoal() {
 	return distanceToGoal;
 }
 

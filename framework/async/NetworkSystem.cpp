@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "NetworkSystem.h"
 
@@ -167,7 +166,7 @@ void idNetworkSystem::ClientSendReliableMessage( const idBitMsg &msg ) {
 idNetworkSystem::ClientGetPrediction
 ==================
 */
-int idNetworkSystem::ClientGetPrediction( void ) {
+int idNetworkSystem::ClientGetPrediction() {
 	if ( idAsyncNetwork::client.IsActive() ) {
 		return idAsyncNetwork::client.GetPrediction();
 	}
@@ -179,7 +178,7 @@ int idNetworkSystem::ClientGetPrediction( void ) {
 idNetworkSystem::ClientGetTimeSinceLastPacket
 ==================
 */
-int idNetworkSystem::ClientGetTimeSinceLastPacket( void ) {
+int idNetworkSystem::ClientGetTimeSinceLastPacket() {
 	if ( idAsyncNetwork::client.IsActive() ) {
 		return idAsyncNetwork::client.GetTimeSinceLastPacket();
 	}
@@ -191,7 +190,7 @@ int idNetworkSystem::ClientGetTimeSinceLastPacket( void ) {
 idNetworkSystem::ClientGetOutgoingRate
 ==================
 */
-int idNetworkSystem::ClientGetOutgoingRate( void ) {
+int idNetworkSystem::ClientGetOutgoingRate() {
 	if ( idAsyncNetwork::client.IsActive() ) {
 		return idAsyncNetwork::client.GetOutgoingRate();
 	}
@@ -203,7 +202,7 @@ int idNetworkSystem::ClientGetOutgoingRate( void ) {
 idNetworkSystem::ClientGetIncomingRate
 ==================
 */
-int idNetworkSystem::ClientGetIncomingRate( void ) {
+int idNetworkSystem::ClientGetIncomingRate() {
 	if ( idAsyncNetwork::client.IsActive() ) {
 		return idAsyncNetwork::client.GetIncomingRate();
 	}
@@ -215,7 +214,7 @@ int idNetworkSystem::ClientGetIncomingRate( void ) {
 idNetworkSystem::ClientGetIncomingPacketLoss
 ==================
 */
-float idNetworkSystem::ClientGetIncomingPacketLoss( void ) {
+float idNetworkSystem::ClientGetIncomingPacketLoss() {
 	if ( idAsyncNetwork::client.IsActive() ) {
 		return idAsyncNetwork::client.GetIncomingPacketLoss();
 	}

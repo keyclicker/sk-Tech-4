@@ -32,7 +32,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -47,7 +46,7 @@ This prints both front and back end counters, so it should
 only be called when the back end thread is idle.
 =====================
 */
-static void R_PerformanceCounters( void ) {
+static void R_PerformanceCounters() {
 	if ( r_showPrimitives.GetInteger() != 0 ) {
 		float megaBytes = globalImages->SumOfUsedImages() / ( 1024 * 1024.0 );
 
@@ -128,7 +127,7 @@ R_IssueRenderCommands
 Called by R_EndFrame each frame
 ====================
 */
-static void R_IssueRenderCommands( void ) {
+static void R_IssueRenderCommands() {
 	if ( frameData->cmdHead->commandId == RC_NOP
 		&& !frameData->cmdHead->next ) {
 		// nothing to issue
@@ -178,7 +177,7 @@ Called after every buffer submission
 and by R_ToggleSmpFrame
 ====================
 */
-void R_ClearCommandChain( void ) {
+void R_ClearCommandChain() {
 	// clear the command chain
 	frameData->cmdHead = frameData->cmdTail =
 		(emptyCommand_t *)R_FrameAlloc( sizeof( *frameData->cmdHead ) );
@@ -272,7 +271,7 @@ R_CheckCvars
 See if some cvars that we watch have changed
 =============
 */
-static void R_CheckCvars( void ) {
+static void R_CheckCvars() {
 	globalImages->CheckCvars();
 }
 
@@ -281,7 +280,7 @@ static void R_CheckCvars( void ) {
 idRenderSystemLocal::idRenderSystemLocal
 =============
 */
-idRenderSystemLocal::idRenderSystemLocal( void ) {
+idRenderSystemLocal::idRenderSystemLocal() {
 	Clear();
 }
 
@@ -290,7 +289,7 @@ idRenderSystemLocal::idRenderSystemLocal( void ) {
 idRenderSystemLocal::~idRenderSystemLocal
 =============
 */
-idRenderSystemLocal::~idRenderSystemLocal( void ) {}
+idRenderSystemLocal::~idRenderSystemLocal() {}
 
 /*
 =============
@@ -620,7 +619,7 @@ void idRenderSystemLocal::DrawDemoPics() {
 R_OpenLogFile
 ====================
 */
-static void R_OpenLogFile( void ) {
+static void R_OpenLogFile() {
 	idStr name;
 	int   i = 0;
 
@@ -652,7 +651,7 @@ Called between frames. RB_LogComment writes while the file is open, r_logFile
 counts the frames left.
 ====================
 */
-static void R_UpdateLogFile( void ) {
+static void R_UpdateLogFile() {
 	if ( !tr.logFile ) {
 		if ( r_logFile.GetInteger() > 0 ) {
 			R_OpenLogFile();

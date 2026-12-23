@@ -32,12 +32,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __SYS_POSIX__
-#define __SYS_POSIX__
+#pragma once
 
 #include <signal.h>
 
-const char *Posix_Cwd( void );
+const char *Posix_Cwd();
 
 // called first thing. does InitSigs and various things
 void Posix_EarlyInit();
@@ -54,18 +53,18 @@ void Posix_SetExit( int ret ); // override the exit code
 // set the process to be spawned when we quit
 void Posix_SetExitSpawn( const char *exeName );
 
-void Posix_StartAsyncThread( void );
+void Posix_StartAsyncThread();
 extern xthreadInfo asyncThread;
 
 // the console on the terminal, posix_terminal.cpp
-void Posix_InitConsoleInput( void );
-void Posix_ShutdownConsoleInput( void );
-void Posix_ClearConsoleHistory( void );
-char *Posix_ConsoleInput( void ); // NULL until there is a complete line
-void tty_Hide( void );            // around anything that prints
-void tty_Show( void );
+void Posix_InitConsoleInput();
+void Posix_ShutdownConsoleInput();
+void Posix_ClearConsoleHistory();
+char *Posix_ConsoleInput(); // NULL until there is a complete line
+void tty_Hide();            // around anything that prints
+void tty_Show();
 
-void Posix_Shutdown( void );
+void Posix_Shutdown();
 
 void Sys_FPE_handler( int signum, siginfo_t *info, void *context );
 
@@ -73,5 +72,3 @@ void Sys_FPE_handler( int signum, siginfo_t *info, void *context );
 void Sys_DoStartProcess( const char *exeName, bool dofork = true );
 
 THREAD_RETURN_TYPE Sys_AsyncThread( void * );
-
-#endif

@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "precompiled.h"
-#pragma hdrstop
 
 // longer punctuations first
 static const punctuation_t default_punctuations[] = {
@@ -288,7 +287,7 @@ Reads spaces, tabs, C-like comments etc.
 When a newline character is found the scripts line counter is increased.
 ================
 */
-int idLexer::ReadWhiteSpace( void ) {
+int idLexer::ReadWhiteSpace() {
 	while ( 1 ) {
 		// skip white space
 		while ( *idLexer::script_p <= ' ' ) {
@@ -1108,7 +1107,7 @@ int idLexer::SkipUntilString( const char *string ) {
 idLexer::SkipRestOfLine
 ================
 */
-int idLexer::SkipRestOfLine( void ) {
+int idLexer::SkipRestOfLine() {
 	idToken token;
 
 	while ( idLexer::ReadToken( &token ) ) {
@@ -1221,7 +1220,7 @@ const char *idLexer::ReadRestOfLine( idStr &out ) {
 idLexer::ParseInt
 ================
 */
-int idLexer::ParseInt( void ) {
+int idLexer::ParseInt() {
 	idToken token;
 
 	if ( !idLexer::ReadToken( &token ) ) {
@@ -1242,7 +1241,7 @@ int idLexer::ParseInt( void ) {
 idLexer::ParseBool
 ================
 */
-bool idLexer::ParseBool( void ) {
+bool idLexer::ParseBool() {
 	idToken token;
 
 	if ( !idLexer::ExpectTokenType( TT_NUMBER, 0, &token ) ) {
@@ -1524,7 +1523,7 @@ int idLexer::GetLastWhiteSpace( idStr &whiteSpace ) const {
 idLexer::GetLastWhiteSpaceStart
 ================
 */
-int idLexer::GetLastWhiteSpaceStart( void ) const {
+int idLexer::GetLastWhiteSpaceStart() const {
 	return whiteSpaceStart_p - buffer;
 }
 
@@ -1533,7 +1532,7 @@ int idLexer::GetLastWhiteSpaceStart( void ) const {
 idLexer::GetLastWhiteSpaceEnd
 ================
 */
-int idLexer::GetLastWhiteSpaceEnd( void ) const {
+int idLexer::GetLastWhiteSpaceEnd() const {
 	return whiteSpaceEnd_p - buffer;
 }
 
@@ -1542,7 +1541,7 @@ int idLexer::GetLastWhiteSpaceEnd( void ) const {
 idLexer::Reset
 ================
 */
-void idLexer::Reset( void ) {
+void idLexer::Reset() {
 	// pointer in script buffer
 	idLexer::script_p = idLexer::buffer;
 	// pointer in script buffer before reading token
@@ -1565,7 +1564,7 @@ void idLexer::Reset( void ) {
 idLexer::EndOfFile
 ================
 */
-int idLexer::EndOfFile( void ) {
+int idLexer::EndOfFile() {
 	return idLexer::script_p >= idLexer::end_p;
 }
 
@@ -1574,7 +1573,7 @@ int idLexer::EndOfFile( void ) {
 idLexer::NumLinesCrossed
 ================
 */
-int idLexer::NumLinesCrossed( void ) {
+int idLexer::NumLinesCrossed() {
 	return idLexer::line - idLexer::lastline;
 }
 
@@ -1671,7 +1670,7 @@ int idLexer::LoadMemory(
 idLexer::FreeSource
 ================
 */
-void idLexer::FreeSource( void ) {
+void idLexer::FreeSource() {
 	if ( idLexer::punctuationtable
 		&& idLexer::punctuationtable != default_punctuationtable ) {
 		Mem_Free( (void *)idLexer::punctuationtable );
@@ -1697,7 +1696,7 @@ void idLexer::FreeSource( void ) {
 idLexer::idLexer
 ================
 */
-idLexer::idLexer( void ) {
+idLexer::idLexer() {
 	idLexer::loaded = false;
 	idLexer::filename = "";
 	idLexer::flags = 0;
@@ -1771,7 +1770,7 @@ idLexer::idLexer( const char *ptr, int length, const char *name, int flags ) {
 idLexer::~idLexer
 ================
 */
-idLexer::~idLexer( void ) {
+idLexer::~idLexer() {
 	idLexer::FreeSource();
 }
 
@@ -1789,6 +1788,6 @@ void idLexer::SetBaseFolder( const char *path ) {
 idLexer::HadError
 ================
 */
-bool idLexer::HadError( void ) const {
+bool idLexer::HadError() const {
 	return hadError;
 }

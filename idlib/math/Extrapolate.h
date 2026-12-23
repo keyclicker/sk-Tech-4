@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MATH_EXTRAPOLATE_H__
-#define __MATH_EXTRAPOLATE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -43,7 +42,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-typedef enum {
+enum extrapolation_t {
 	// no extrapolation, covered distance = duration * 0.001 * ( baseSpeed )
 	EXTRAPOLATION_NONE = 0x01,
 
@@ -67,7 +66,7 @@ typedef enum {
 	// baseSpeed + sqrt( 0.5 ) * speed )
 	EXTRAPOLATION_DECELSINE = 0x20,
 	EXTRAPOLATION_NOSTOP = 0x40 // do not stop at startTime + duration
-} extrapolation_t;
+};
 
 template<class type>
 class idExtrapolate {
@@ -87,23 +86,21 @@ public:
 		startTime = time;
 		currentTime = -1;
 	}
-	float GetStartTime( void ) const { return startTime; }
-	float GetEndTime( void ) const {
+	float GetStartTime() const { return startTime; }
+	float GetEndTime() const {
 		return ( !( extrapolationType & EXTRAPOLATION_NOSTOP ) && duration > 0 )
 			? startTime + duration
 			: 0;
 	}
-	float GetDuration( void ) const { return duration; }
+	float GetDuration() const { return duration; }
 	void SetStartValue( const type &value ) {
 		startValue = value;
 		currentTime = -1;
 	}
-	const type &GetStartValue( void ) const { return startValue; }
-	const type &GetBaseSpeed( void ) const { return baseSpeed; }
-	const type &GetSpeed( void ) const { return speed; }
-	extrapolation_t GetExtrapolationType( void ) const {
-		return extrapolationType;
-	}
+	const type &GetStartValue() const { return startValue; }
+	const type &GetBaseSpeed() const { return baseSpeed; }
+	const type &GetSpeed() const { return speed; }
+	extrapolation_t GetExtrapolationType() const { return extrapolationType; }
 
 private:
 	extrapolation_t extrapolationType;
@@ -283,5 +280,3 @@ ID_INLINE type idExtrapolate<type>::GetCurrentSpeed( float time ) const {
 		}
 	}
 }
-
-#endif /* !__MATH_EXTRAPOLATE_H__ */

@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __GAME_PLAYERVIEW_H__
-#define __GAME_PLAYERVIEW_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -44,14 +43,14 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 // screenBlob_t are for the on-screen damage claw marks, etc
-typedef struct {
+struct screenBlob_t {
 	const idMaterial *material;
 	float             x, y, w, h;
 	float             s1, t1, s2, t2;
 	int               finishTime;
 	int               startFadeTime;
 	float             driftAmount;
-} screenBlob_t;
+};
 
 #define MAX_SCREEN_BLOBS 8
 
@@ -340,17 +339,17 @@ public:
 
 	void SetPlayerEntity( class idPlayer *playerEnt );
 
-	void ClearEffects( void );
+	void ClearEffects();
 
 	void DamageImpulse( idVec3 localKickDir, const idDict *damageDef );
 
 	void WeaponFireFeedback( const idDict *weaponDef );
 
-	idAngles AngleOffset( void ) const; // returns the current kick angle
+	idAngles AngleOffset() const; // returns the current kick angle
 
-	idMat3 ShakeAxis( void ) const; // returns the current shake angle
+	idMat3 ShakeAxis() const; // returns the current shake angle
 
-	void CalculateShake( void );
+	void CalculateShake();
 
 	// this may involve rendering to a texture and displaying
 	// that with a warp model or in double vision mode
@@ -419,5 +418,3 @@ public:
 	void FreeWarp( int id );
 #endif
 };
-
-#endif /* !__GAME_PLAYERVIEW_H__ */

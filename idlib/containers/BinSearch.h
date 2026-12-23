@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __BINSEARCH_H__
-#define __BINSEARCH_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -146,5 +145,3 @@ ID_INLINE int idBinSearch_GreaterEqual(
 	}
 	return offset + res;
 }
-
-#endif /* !__BINSEARCH_H__ */

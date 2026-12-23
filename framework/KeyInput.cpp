@@ -35,13 +35,12 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
-typedef struct {
+struct keyname_t {
 	const char *name;
 	int         keynum;
 	const char *strId; // localized string id
-} keyname_t;
+};
 
 // keys that can be set without a special name
 static const char unnamedkeys[] =
@@ -146,7 +145,7 @@ static const int MAX_KEYS = 256;
 
 class idKey {
 public:
-	idKey( void ) {
+	idKey() {
 		down = false;
 		repeats = 0;
 		usercmdAction = 0;
@@ -210,7 +209,7 @@ void idKeyInput::ArgCompletion_KeyName(
 idKeyInput::GetOverstrikeMode
 ===================
 */
-bool idKeyInput::GetOverstrikeMode( void ) {
+bool idKeyInput::GetOverstrikeMode() {
 	return key_overstrikeMode;
 }
 
@@ -698,7 +697,7 @@ bool idKeyInput::ExecKeyBinding( int keynum ) {
 idKeyInput::ClearStates
 ===================
 */
-void idKeyInput::ClearStates( void ) {
+void idKeyInput::ClearStates() {
 	int i;
 
 	for ( i = 0; i < MAX_KEYS; i++ ) {
@@ -717,7 +716,7 @@ void idKeyInput::ClearStates( void ) {
 idKeyInput::Init
 ===================
 */
-void idKeyInput::Init( void ) {
+void idKeyInput::Init() {
 	keys = new idKey[MAX_KEYS];
 
 	// register our functions
@@ -738,7 +737,7 @@ void idKeyInput::Init( void ) {
 idKeyInput::Shutdown
 ===================
 */
-void idKeyInput::Shutdown( void ) {
+void idKeyInput::Shutdown() {
 	delete[] keys;
 	keys = NULL;
 }

@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "webgpu_local.h"
 

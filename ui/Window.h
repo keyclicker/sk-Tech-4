@@ -34,8 +34,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
-#ifndef __WINDOW_H__
-#define __WINDOW_H__
+#pragma once
 
 #include "Rectangle.h"
 #include "DeviceContext.h"
@@ -84,7 +83,7 @@ const char DEFAULT_FORECOLOR[] = "0 0 0 1";
 const char DEFAULT_BORDERCOLOR[] = "0 0 0 1";
 const char DEFAULT_TEXTSCALE[] = "0.4";
 
-typedef enum {
+enum wexpOpType_t {
 	WOP_TYPE_ADD,
 	WOP_TYPE_SUBTRACT,
 	WOP_TYPE_MULTIPLY,
@@ -105,17 +104,17 @@ typedef enum {
 	WOP_TYPE_VARI,
 	WOP_TYPE_VARB,
 	WOP_TYPE_COND
-} wexpOpType_t;
+};
 
-typedef enum {
+enum wexpRegister_t {
 	WEXP_REG_TIME,
 	WEXP_REG_NUM_PREDEFINED
-} wexpRegister_t;
+};
 
-typedef struct {
+struct wexpOp_t {
 	wexpOpType_t opType;
 	intptr_t     a, b, c, d;
-} wexpOp_t;
+};
 
 struct idRegEntry {
 	const char         *name;
@@ -140,7 +139,7 @@ public:
 		mEvent = new idGuiScriptList;
 		mName = name;
 	}
-	~rvNamedEvent( void ) { delete mEvent; }
+	~rvNamedEvent() { delete mEvent; }
 	size_t Size() { return sizeof( *this ) + mEvent->Size(); }
 
 	idStr            mName;
@@ -194,7 +193,7 @@ public:
 
 	void SetDC( idDeviceContext *d );
 
-	idDeviceContext *GetDC( void ) { return dc; }
+	idDeviceContext *GetDC() { return dc; }
 
 	idWindow *SetFocus( idWindow *w, bool scripts = true );
 
@@ -318,7 +317,7 @@ public:
 
 	idWindow *FindChildByPoint( float x, float y, idWindow *below = NULL );
 	int GetChildIndex( idWindow *window );
-	int GetChildCount( void );
+	int GetChildCount();
 	idWindow *GetChild( int index );
 	void RemoveChild( idWindow *win );
 	bool InsertChild( idWindow *win, idWindow *before );
@@ -330,7 +329,7 @@ public:
 
 protected:
 	idWindow *FindChildByPoint( float x, float y, idWindow **below );
-	void SetDefaults( void );
+	void SetDefaults();
 
 	friend class idSimpleWindow;
 	friend class idUserInterfaceLocal;
@@ -451,5 +450,3 @@ protected:
 ID_INLINE void idWindow::AddDefinedVar( idWinVar *var ) {
 	definedVars.AddUnique( var );
 }
-
-#endif /* !__WINDOW_H__ */

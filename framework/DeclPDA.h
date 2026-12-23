@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __DECLPDA_H__
-#define __DECLPDA_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -47,12 +46,12 @@ class idDeclEmail : public idDecl {
 public:
 	idDeclEmail() {}
 
-	virtual size_t Size( void ) const;
-	virtual const char *DefaultDefinition( void ) const;
+	virtual size_t Size() const;
+	virtual const char *DefaultDefinition() const;
 	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
-	virtual void Print( void ) const;
-	virtual void List( void ) const;
+	virtual void FreeData();
+	virtual void Print() const;
+	virtual void List() const;
 
 	const char *GetFrom() const { return from; }
 	const char *GetBody() const { return text; }
@@ -74,12 +73,12 @@ class idDeclVideo : public idDecl {
 public:
 	idDeclVideo() {};
 
-	virtual size_t Size( void ) const;
-	virtual const char *DefaultDefinition( void ) const;
+	virtual size_t Size() const;
+	virtual const char *DefaultDefinition() const;
 	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
-	virtual void Print( void ) const;
-	virtual void List( void ) const;
+	virtual void FreeData();
+	virtual void Print() const;
+	virtual void List() const;
 
 	const char *GetRoq() const { return video; }
 	const char *GetWave() const { return audio; }
@@ -99,12 +98,12 @@ class idDeclAudio : public idDecl {
 public:
 	idDeclAudio() {};
 
-	virtual size_t Size( void ) const;
-	virtual const char *DefaultDefinition( void ) const;
+	virtual size_t Size() const;
+	virtual const char *DefaultDefinition() const;
 	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
-	virtual void Print( void ) const;
-	virtual void List( void ) const;
+	virtual void FreeData();
+	virtual void Print() const;
+	virtual void List() const;
 
 	const char *GetAudioName() const { return audioName; }
 	const char *GetWave() const { return audio; }
@@ -122,12 +121,12 @@ class idDeclPDA : public idDecl {
 public:
 	idDeclPDA() { originalEmails = originalVideos = 0; };
 
-	virtual size_t Size( void ) const;
-	virtual const char *DefaultDefinition( void ) const;
+	virtual size_t Size() const;
+	virtual const char *DefaultDefinition() const;
 	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
-	virtual void Print( void ) const;
-	virtual void List( void ) const;
+	virtual void FreeData();
+	virtual void Print() const;
+	virtual void List() const;
 
 	virtual void AddVideo( const char *name, bool unique = true ) const;
 	virtual void AddAudio( const char *name, bool unique = true ) const;
@@ -165,5 +164,3 @@ private:
 	mutable int       originalEmails;
 	mutable int       originalVideos;
 };
-
-#endif /* !__DECLPDA_H__ */

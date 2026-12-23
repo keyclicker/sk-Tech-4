@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -138,7 +137,7 @@ idItem::UpdateRenderEntity
 ================
 */
 bool idItem::UpdateRenderEntity(
-	renderEntity_s *renderEntity, const renderView_t *renderView ) const {
+	renderEntity_t *renderEntity, const renderView_t *renderView ) const {
 	if ( lastRenderViewTime == renderView->time ) {
 		return false;
 	}
@@ -219,7 +218,7 @@ bool idItem::ModelCallback(
 idItem::Think
 ================
 */
-void idItem::Think( void ) {
+void idItem::Think() {
 	if ( thinkFlags & TH_THINK ) {
 		if ( spin ) {
 			idAngles ang;
@@ -245,7 +244,7 @@ void idItem::Think( void ) {
 idItem::Present
 ================
 */
-void idItem::Present( void ) {
+void idItem::Present() {
 	idEntity::Present();
 
 	if ( !fl.hidden && pulse ) {
@@ -272,7 +271,7 @@ void idItem::Present( void ) {
 idItem::Spawn
 ================
 */
-void idItem::Spawn( void ) {
+void idItem::Spawn() {
 	idStr     giveTo;
 	idEntity *ent;
 	float     tsize;
@@ -429,7 +428,7 @@ bool idItem::Pickup( idPlayer *player ) {
 idItem::ClientPredictionThink
 ================
 */
-void idItem::ClientPredictionThink( void ) {
+void idItem::ClientPredictionThink() {
 	// only think forward because the state is not synced through snapshots
 	if ( !gameLocal.isNewFrame ) {
 		return;
@@ -500,7 +499,7 @@ bool idItem::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) {
 idItem::Event_DropToFloor
 ================
 */
-void idItem::Event_DropToFloor( void ) {
+void idItem::Event_DropToFloor() {
 	trace_t trace;
 
 	// don't drop the floor if bound to another entity
@@ -552,7 +551,7 @@ void idItem::Event_Trigger( idEntity *activator ) {
 idItem::Event_Respawn
 ================
 */
-void idItem::Event_Respawn( void ) {
+void idItem::Event_Respawn() {
 	if ( gameLocal.isServer ) {
 		ServerSendEvent( EVENT_RESPAWN, NULL, false, -1 );
 	}
@@ -571,7 +570,7 @@ void idItem::Event_Respawn( void ) {
 idItem::Event_RespawnFx
 ================
 */
-void idItem::Event_RespawnFx( void ) {
+void idItem::Event_RespawnFx() {
 	if ( gameLocal.isServer ) {
 		ServerSendEvent( EVENT_RESPAWNFX, NULL, false, -1 );
 	}
@@ -633,7 +632,7 @@ void idItemPowerup::Restore( idRestoreGame *savefile ) {
 idItemPowerup::Spawn
 ================
 */
-void idItemPowerup::Spawn( void ) {
+void idItemPowerup::Spawn() {
 	time = spawnArgs.GetInt( "time", "30" );
 	type = spawnArgs.GetInt( "type", "0" );
 }
@@ -715,7 +714,7 @@ idItemTeam::~idItemTeam() {
 idItemTeam::Spawn
 ===============
 */
-void idItemTeam::Spawn( void ) {
+void idItemTeam::Spawn() {
 	team = spawnArgs.GetInt( "team" );
 	returnOrigin = GetPhysics()->GetOrigin() + idVec3( 0, 0, 20 );
 	returnAxis = GetPhysics()->GetAxis();
@@ -800,7 +799,7 @@ function_t *idItemTeam::LoadScript( const char *script ) {
 idItemTeam::Think
 ===============
 */
-void idItemTeam::Think( void ) {
+void idItemTeam::Think() {
 	idMoveableItem::Think();
 
 	TouchTriggers();
@@ -949,7 +948,7 @@ void idItemTeam::Return( idPlayer *player ) {
 idItemTeam::Capture
 ================
 */
-void idItemTeam::Capture( void ) {
+void idItemTeam::Capture() {
 	if ( team != 0 && team != 1 )
 		return;
 
@@ -961,7 +960,7 @@ void idItemTeam::Capture( void ) {
 idItemTeam::PrivateReturn
 ================
 */
-void idItemTeam::PrivateReturn( void ) {
+void idItemTeam::PrivateReturn() {
 	Unbind();
 
 	if ( gameLocal.isServer && carried && !dropped ) {
@@ -1198,7 +1197,7 @@ void idItemTeam::Event_FlagReturn( idPlayer *player ) {
 idItemTeam::Event_FlagCapture
 ================
 */
-void idItemTeam::Event_FlagCapture( void ) {
+void idItemTeam::Event_FlagCapture() {
 	gameLocal.DPrintf( "Event_FlagCapture()!\n" );
 
 	if ( gameLocal.isServer ) {
@@ -1247,7 +1246,7 @@ void idItemTeam::Event_FlagCapture( void ) {
 idItemTeam::FreeLightDef
 ================
 */
-void idItemTeam::FreeLightDef( void ) {
+void idItemTeam::FreeLightDef() {
 	if ( itemGlowHandle != -1 ) {
 		gameRenderWorld->FreeLightDef( itemGlowHandle );
 		itemGlowHandle = -1;
@@ -1324,7 +1323,7 @@ idItemTeam::UpdateGuis
 Update all client's huds wrt the flag status.
 ================
 */
-void idItemTeam::UpdateGuis( void ) {
+void idItemTeam::UpdateGuis() {
 	idPlayer *player;
 
 	for ( int i = 0; i < gameLocal.numClients; i++ ) {
@@ -1350,7 +1349,7 @@ void idItemTeam::UpdateGuis( void ) {
 idItemTeam::Present
 ================
 */
-void idItemTeam::Present( void ) {
+void idItemTeam::Present() {
 	// hide the flag for localplayer if in first person
 	if ( carried && GetBindMaster() ) {
 		idPlayer *player = static_cast<idPlayer *>( GetBindMaster() );
@@ -1417,7 +1416,7 @@ void idObjective::Restore( idRestoreGame *savefile ) {
 idObjective::Spawn
 ================
 */
-void idObjective::Spawn( void ) {
+void idObjective::Spawn() {
 	Hide();
 #ifdef _D3XP
 	// the pictures for the PDA are only taken while the game is built
@@ -1594,7 +1593,7 @@ END_CLASS
 idVideoCDItem::Spawn
 ================
 */
-void idVideoCDItem::Spawn( void ) {}
+void idVideoCDItem::Spawn() {}
 
 /*
 ================
@@ -1712,7 +1711,7 @@ void idMoveableItem::Restore( idRestoreGame *savefile ) {
 idMoveableItem::Spawn
 ================
 */
-void idMoveableItem::Spawn( void ) {
+void idMoveableItem::Spawn() {
 	idTraceModel trm;
 	float        density, friction, bouncyness, tsize;
 	idStr        clipModelName;
@@ -1790,7 +1789,7 @@ void idMoveableItem::Spawn( void ) {
 idMoveableItem::Think
 ================
 */
-void idMoveableItem::Think( void ) {
+void idMoveableItem::Think() {
 	RunPhysics();
 
 	if ( thinkFlags & TH_PHYSICS ) {
@@ -2026,7 +2025,7 @@ void idMoveableItem::Gib( const idVec3 &dir, const char *damageDefName ) {
 idMoveableItem::Event_DropToFloor
 ================
 */
-void idMoveableItem::Event_DropToFloor( void ) {
+void idMoveableItem::Event_DropToFloor() {
 	// the physics will drop the moveable to the floor
 }
 
@@ -2080,7 +2079,7 @@ END_CLASS
 idItemRemover::Spawn
 ================
 */
-void idItemRemover::Spawn( void ) {}
+void idItemRemover::Spawn() {}
 
 /*
 ================
@@ -2151,7 +2150,7 @@ void idObjectiveComplete::Restore( idRestoreGame *savefile ) {
 idObjectiveComplete::Spawn
 ================
 */
-void idObjectiveComplete::Spawn( void ) {
+void idObjectiveComplete::Spawn() {
 	spawnArgs.SetBool( "objEnabled", false );
 	Hide();
 }

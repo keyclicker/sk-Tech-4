@@ -35,8 +35,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ** QGL.H
 */
 
-#ifndef __QGL_H__
-#define __QGL_H__
+#pragma once
 
 // use our local glext.h, not the one of the system
 // http://oss.sgi.com/projects/ogl-sample/ABI/
@@ -49,17 +48,17 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "glext.h"
 
-typedef void ( *GLExtension_t )( void );
+typedef void ( *GLExtension_t )();
 
 // implemented by the platform: finds any OpenGL function by its name
 GLExtension_t GLimp_ExtensionPointer( const char *name );
 
 // finds the core functions, returns false if the driver lacks one.
 // Needs a current context
-bool QGL_Init( void );
+bool QGL_Init();
 
 // points all functions back at their no-op versions
-void QGL_Shutdown( void );
+void QGL_Shutdown();
 
 // a function that does nothing and returns zero, NULL for an unknown name
 GLExtension_t QGL_NullProc( const char *name );
@@ -75,5 +74,3 @@ void QGL_LoadExtension( type *&proc, const char *name ) {
 // the qgl* function pointers
 #define QGLPROC( name, type, args ) extern type( APIENTRY *q##name ) args;
 #include "qgl_proc.h"
-
-#endif

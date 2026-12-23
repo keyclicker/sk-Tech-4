@@ -78,7 +78,7 @@ static struct termios tty_tc;
 Posix_InitConsoleInput
 ===============
 */
-void Posix_InitConsoleInput( void ) {
+void Posix_InitConsoleInput() {
 	struct termios tc;
 
 	if ( in_tty.GetBool() ) {
@@ -148,7 +148,7 @@ void Posix_InitConsoleInput( void ) {
 Posix_ShutdownConsoleInput
 ===============
 */
-void Posix_ShutdownConsoleInput( void ) {
+void Posix_ShutdownConsoleInput() {
 	if ( !tty_enabled ) {
 		return;
 	}
@@ -164,7 +164,7 @@ void Posix_ShutdownConsoleInput( void ) {
 Posix_ClearConsoleHistory
 ===============
 */
-void Posix_ClearConsoleHistory( void ) {
+void Posix_ClearConsoleHistory() {
 	for ( int i = 0; i < COMMAND_HISTORY; i++ ) {
 		history[i].Clear();
 	}
@@ -258,7 +258,7 @@ Checks for a complete line of text typed in at the console.
 Return NULL if a complete line is not ready.
 ================
 */
-char *Posix_ConsoleInput( void ) {
+char *Posix_ConsoleInput() {
 	if ( tty_enabled ) {
 		int  key;
 		bool hidden = false;

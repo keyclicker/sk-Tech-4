@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __BRUSH_H__
-#define __BRUSH_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -69,18 +68,18 @@ class idBrushSide {
 	friend class idBrush;
 
 public:
-	idBrushSide( void );
+	idBrushSide();
 	idBrushSide( const idPlane &plane, int planeNum );
-	~idBrushSide( void );
+	~idBrushSide();
 
-	int GetFlags( void ) const { return flags; }
+	int GetFlags() const { return flags; }
 	void SetFlag( int flag ) { flags |= flag; }
 	void RemoveFlag( int flag ) { flags &= ~flag; }
-	const idPlane &GetPlane( void ) const { return plane; }
+	const idPlane &GetPlane() const { return plane; }
 	void SetPlaneNum( int num ) { planeNum = num; }
-	int GetPlaneNum( void ) { return planeNum; }
-	const idWinding *GetWinding( void ) const { return winding; }
-	idBrushSide *Copy( void ) const;
+	int GetPlaneNum() { return planeNum; }
+	const idWinding *GetWinding() const { return winding; }
+	idBrushSide *Copy() const;
 	int Split( const idPlane &splitPlane, idBrushSide **front,
 		idBrushSide **back ) const;
 
@@ -103,28 +102,28 @@ class idBrush {
 	friend class idBrushList;
 
 public:
-	idBrush( void );
-	~idBrush( void );
+	idBrush();
+	~idBrush();
 
-	int GetFlags( void ) const { return flags; }
+	int GetFlags() const { return flags; }
 	void SetFlag( int flag ) { flags |= flag; }
 	void RemoveFlag( int flag ) { flags &= ~flag; }
 	void SetEntityNum( int num ) { entityNum = num; }
 	void SetPrimitiveNum( int num ) { primitiveNum = num; }
 	void SetContents( int contents ) { this->contents = contents; }
-	int GetContents( void ) const { return contents; }
-	const idBounds &GetBounds( void ) const { return bounds; }
-	float GetVolume( void ) const;
-	int GetNumSides( void ) const { return sides.Num(); }
+	int GetContents() const { return contents; }
+	const idBounds &GetBounds() const { return bounds; }
+	float GetVolume() const;
+	int GetNumSides() const { return sides.Num(); }
 	idBrushSide *GetSide( int i ) const { return sides[i]; }
 	void SetPlaneSide( int s ) { planeSide = s; }
-	void SavePlaneSide( void ) { savedPlaneSide = planeSide; }
-	int GetSavedPlaneSide( void ) const { return savedPlaneSide; }
+	void SavePlaneSide() { savedPlaneSide = planeSide; }
+	int GetSavedPlaneSide() const { return savedPlaneSide; }
 	bool FromSides( idList<idBrushSide *> &sideList );
 	bool FromWinding( const idWinding &w, const idPlane &windingPlane );
 	bool FromBounds( const idBounds &bounds );
 	void Transform( const idVec3 &origin, const idMat3 &axis );
-	idBrush *Copy( void ) const;
+	idBrush *Copy() const;
 	bool TryMerge( const idBrush *brush, const idPlaneSet &planeList );
 	// returns true if the brushes did intersect
 	bool Subtract( const idBrush *b, idBrushList &list ) const;
@@ -134,7 +133,7 @@ public:
 	// expand the brush for an axial bounding box
 	void ExpandForAxialBox( const idBounds &bounds );
 	// next brush in list
-	idBrush *Next( void ) const { return next; }
+	idBrush *Next() const { return next; }
 
 private:
 	mutable idBrush      *next;           // next brush in list
@@ -149,10 +148,10 @@ private:
 	idList<idBrushSide *> sides;          // list with sides
 
 private:
-	bool CreateWindings( void );
+	bool CreateWindings();
 	void BoundBrush( const idBrush *original = NULL );
-	void AddBevelsForAxialBox( void );
-	bool RemoveSidesWithoutWinding( void );
+	void AddBevelsForAxialBox();
+	bool RemoveSidesWithoutWinding();
 };
 
 //===============================================================
@@ -163,19 +162,19 @@ private:
 
 class idBrushList {
 public:
-	idBrushList( void );
-	~idBrushList( void );
+	idBrushList();
+	~idBrushList();
 
-	int Num( void ) const { return numBrushes; }
-	int NumSides( void ) const { return numBrushSides; }
-	idBrush *Head( void ) const { return head; }
-	idBrush *Tail( void ) const { return tail; }
-	void Clear( void ) {
+	int Num() const { return numBrushes; }
+	int NumSides() const { return numBrushSides; }
+	idBrush *Head() const { return head; }
+	idBrush *Tail() const { return tail; }
+	void Clear() {
 		head = tail = NULL;
 		numBrushes = 0;
 	}
-	bool IsEmpty( void ) const { return ( numBrushes == 0 ); }
-	idBounds GetBounds( void ) const;
+	bool IsEmpty() const { return ( numBrushes == 0 ); }
+	idBounds GetBounds() const;
 	// add brush to the tail of the list
 	void AddToTail( idBrush *brush );
 	// add list to the tail of the list
@@ -189,9 +188,9 @@ public:
 	// remove the brush from the list and delete the brush
 	void Delete( idBrush *brush );
 	// returns a copy of the brush list
-	idBrushList *Copy( void ) const;
+	idBrushList *Copy() const;
 	// delete all brushes in the list
-	void Free( void );
+	void Free();
 	// split the brushes in the list into two lists
 	void Split( const idPlane &plane, int planeNum, idBrushList &frontList,
 		idBrushList &backList, bool useBrushSavedPlaneSide = false );
@@ -222,7 +221,7 @@ private:
 class idBrushMap {
 public:
 	idBrushMap( const idStr &fileName, const idStr &ext );
-	~idBrushMap( void );
+	~idBrushMap();
 	void SetTexture( const idStr &textureName ) { texture = textureName; }
 	void WriteBrush( const idBrush *brush );
 	void WriteBrushList( const idBrushList &brushList );
@@ -232,5 +231,3 @@ private:
 	idStr   texture;
 	int     brushCount;
 };
-
-#endif /* !__BRUSH_H__ */

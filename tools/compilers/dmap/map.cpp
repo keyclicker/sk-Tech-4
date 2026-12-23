@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "dmap.h"
 
@@ -140,7 +139,7 @@ static void SetBrushContents( uBrush_t *b ) {
 FreeBuildBrush
 ===============
 */
-static void FreeBuildBrush( void ) {
+static void FreeBuildBrush() {
 	int i;
 
 	for ( i = 0; i < buildBrush->numsides; i++ ) {
@@ -159,7 +158,7 @@ Produces a final brush based on the buildBrush->sides array
 and links it to the current entity
 ===============
 */
-static uBrush_t *FinishBrush( void ) {
+static uBrush_t *FinishBrush() {
 	uBrush_t    *b;
 	primitive_t *prim;
 
@@ -598,7 +597,7 @@ void FreeOptimizeGroupList( optimizeGroup_t *groups ) {
 FreeDMapFile
 ================
 */
-void FreeDMapFile( void ) {
+void FreeDMapFile() {
 	int i, j;
 
 	FreeBrush( buildBrush );

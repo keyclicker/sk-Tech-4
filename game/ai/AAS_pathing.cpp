@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AAS_local.h"
 
@@ -543,11 +542,11 @@ bool idAASLocal::FlyPathToGoal( aasPath_t &path, int areaNum,
 	return true;
 }
 
-typedef struct wallEdge_s {
-	int                edgeNum;
-	int                verts[2];
-	struct wallEdge_s *next;
-} wallEdge_t;
+struct wallEdge_t {
+	int         edgeNum;
+	int         verts[2];
+	wallEdge_t *next;
+};
 
 /*
 ============

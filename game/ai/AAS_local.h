@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __AAS_LOCAL_H__
-#define __AAS_LOCAL_H__
+#pragma once
 
 #include "AAS.h"
 #include "../Pvs.h"
@@ -43,9 +42,9 @@ class idRoutingCache {
 
 public:
 	idRoutingCache( int size );
-	~idRoutingCache( void );
+	~idRoutingCache();
 
-	int Size( void ) const;
+	int Size() const;
 
 private:
 	int             type;            // portal or area cache
@@ -78,7 +77,7 @@ private:
 
 class idRoutingObstacle {
 	friend class idAASLocal;
-	idRoutingObstacle( void ) {}
+	idRoutingObstacle() {}
 
 private:
 	idBounds    bounds; // obstacle bounds
@@ -87,13 +86,13 @@ private:
 
 class idAASLocal : public idAAS {
 public:
-	idAASLocal( void );
-	virtual ~idAASLocal( void );
+	idAASLocal();
+	virtual ~idAASLocal();
 	virtual bool Init( const idStr &mapName, unsigned int mapFileCRC );
-	virtual void Shutdown( void );
-	virtual void Stats( void ) const;
+	virtual void Shutdown();
+	virtual void Stats() const;
 	virtual void Test( const idVec3 &origin );
-	virtual const idAASSettings *GetSettings( void ) const;
+	virtual const idAASSettings *GetSettings() const;
 	virtual int PointAreaNum( const idVec3 &origin ) const;
 	virtual int PointReachableAreaNum( const idVec3 &origin,
 		const idBounds &searchBounds, const int areaFlags ) const;
@@ -115,7 +114,7 @@ public:
 		const idBounds &bounds, const int areaContents, bool disabled );
 	virtual aasHandle_t AddObstacle( const idBounds &bounds );
 	virtual void RemoveObstacle( const aasHandle_t handle );
-	virtual void RemoveAllObstacles( void );
+	virtual void RemoveAllObstacles();
 	virtual int TravelTimeToGoalArea( int areaNum, const idVec3 &origin,
 		int goalAreaNum, int travelFlags ) const;
 	virtual bool RouteToGoalArea( int areaNum, const idVec3 origin,
@@ -173,20 +172,20 @@ private: // routing data
 	idList<idRoutingObstacle *> obstacleList;     // list with obstacles
 
 private: // routing
-	bool SetupRouting( void );
-	void ShutdownRouting( void );
+	bool SetupRouting();
+	void ShutdownRouting();
 	unsigned short AreaTravelTime(
 		int areaNum, const idVec3 &start, const idVec3 &end ) const;
-	void CalculateAreaTravelTimes( void );
-	void DeleteAreaTravelTimes( void );
-	void SetupRoutingCache( void );
+	void CalculateAreaTravelTimes();
+	void DeleteAreaTravelTimes();
+	void SetupRoutingCache();
 	void DeleteClusterCache( int clusterNum );
-	void DeletePortalCache( void );
-	void ShutdownRoutingCache( void );
-	void RoutingStats( void ) const;
+	void DeletePortalCache();
+	void ShutdownRoutingCache();
+	void RoutingStats() const;
 	void LinkCache( idRoutingCache *cache ) const;
 	void UnlinkCache( idRoutingCache *cache ) const;
-	void DeleteOldestCache( void ) const;
+	void DeleteOldestCache() const;
 	idReachability *GetAreaReachability(
 		int areaNum, int reachabilityNum ) const;
 	int ClusterAreaNum( int clusterNum, int areaNum ) const;
@@ -216,7 +215,7 @@ private: // pathing
 		int &endAreaNum ) const;
 
 private: // debug
-	const idBounds &DefaultSearchBounds( void ) const;
+	const idBounds &DefaultSearchBounds() const;
 	void DrawCone( const idVec3 &origin, const idVec3 &dir, float radius,
 		const idVec4 &color ) const;
 	void DrawArea( int areaNum ) const;
@@ -230,5 +229,3 @@ private: // debug
 	void RandomPullPlayer( const idVec3 &origin ) const;
 	void ShowPushIntoArea( const idVec3 &origin ) const;
 };
-
-#endif /* !__AAS_LOCAL_H__ */

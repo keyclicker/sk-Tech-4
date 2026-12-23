@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Model_ase.h"
 
@@ -56,7 +55,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 	}
 
 // working variables used during parsing
-typedef struct {
+struct ase_t {
 	const char *buffer;
 	const char *curpos;
 	int         len;
@@ -70,11 +69,11 @@ typedef struct {
 	aseMaterial_t *currentMaterial;
 	int            currentFace;
 	int            currentVertex;
-} ase_t;
+};
 
 static ase_t ase;
 
-static aseMesh_t *ASE_GetCurrentMesh( void ) {
+static aseMesh_t *ASE_GetCurrentMesh() {
 	return ase.currentMesh;
 }
 
@@ -137,7 +136,7 @@ static void ASE_ParseBracedBlock( void ( *parser )( const char *token ) ) {
 	}
 }
 
-static void ASE_SkipEnclosingBraces( void ) {
+static void ASE_SkipEnclosingBraces() {
 	int indent = 0;
 
 	while ( ASE_GetToken( false ) ) {
@@ -153,7 +152,7 @@ static void ASE_SkipEnclosingBraces( void ) {
 	}
 }
 
-static void ASE_SkipRestOfLine( void ) {
+static void ASE_SkipRestOfLine() {
 	ASE_GetToken( true );
 }
 
@@ -671,7 +670,7 @@ static void ASE_KeyGEOMOBJECT( const char *token ) {
 	}
 }
 
-void ASE_ParseGeomObject( void ) {
+void ASE_ParseGeomObject() {
 	aseObject_t *object;
 
 	VERBOSE( ( "GEOMOBJECT" ) );

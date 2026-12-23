@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MODEL_MD3_H__
-#define __MODEL_MD3_H__
+#pragma once
 
 /*
 ========================================================================
@@ -65,18 +64,18 @@ Private structures used by the MD3 loader.
 // vertex scales
 #define MD3_XYZ_SCALE ( 1.0 / 64 )
 
-typedef struct md3Frame_s {
+struct md3Frame_t {
 	idVec3 bounds[2];
 	idVec3 localOrigin;
 	float  radius;
 	char   name[16];
-} md3Frame_t;
+};
 
-typedef struct md3Tag_s {
+struct md3Tag_t {
 	char   name[MAX_MD3PATH]; // tag name
 	idVec3 origin;
 	idVec3 axis[3];
-} md3Tag_t;
+};
 
 /*
 ** md3Surface_t
@@ -89,7 +88,7 @@ typedef struct md3Tag_s {
 ** XyzNormals		sizeof( md3XyzNormal_t ) * numVerts * numFrames
 */
 
-typedef struct md3Surface_s {
+struct md3Surface_t {
 	int ident; //
 
 	char name[MAX_MD3PATH]; // polyset name
@@ -108,28 +107,28 @@ typedef struct md3Surface_s {
 	int ofsXyzNormals; // numVerts * numFrames
 
 	int ofsEnd; // next surface follows
-} md3Surface_t;
+};
 
-typedef struct {
+struct md3Shader_t {
 	char name[MAX_MD3PATH];
 	// const idMaterial *	shader;			// for in-game use
 	int  shaderIndex; // DG: can't use a pointer, that breaks on 64bit!
-} md3Shader_t;
+};
 
-typedef struct {
+struct md3Triangle_t {
 	int indexes[3];
-} md3Triangle_t;
+};
 
-typedef struct {
+struct md3St_t {
 	float st[2];
-} md3St_t;
+};
 
-typedef struct {
+struct md3XyzNormal_t {
 	short xyz[3];
 	short normal;
-} md3XyzNormal_t;
+};
 
-typedef struct md3Header_s {
+struct md3Header_t {
 	int ident;
 	int version;
 
@@ -148,6 +147,4 @@ typedef struct md3Header_s {
 	int ofsSurfaces; // first surface, others follow
 
 	int ofsEnd; // end of file
-} md3Header_t;
-
-#endif /* !__MODEL_MD3_H__ */
+};

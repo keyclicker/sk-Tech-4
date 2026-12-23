@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __FORCE_GRAB_H__
-#define __FORCE_GRAB_H__
+#pragma once
 
 #ifdef _D3XP
 
@@ -52,8 +51,8 @@ public:
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	idForce_Grab( void );
-	virtual ~idForce_Grab( void );
+	idForce_Grab();
+	virtual ~idForce_Grab();
 	// initialize the drag force
 	void Init( float damping );
 	// set physics object being dragged
@@ -66,7 +65,7 @@ public: // common force interface
 	virtual void RemovePhysics( const idPhysics *phys );
 
 	// Get the distance from object to goal position
-	float GetDistanceToGoal( void );
+	float GetDistanceToGoal();
 
 private:
 	// properties
@@ -81,4 +80,3 @@ private:
 };
 
 #endif /* _D3XP */
-#endif /* !__FORCE_GRAB_H__ */

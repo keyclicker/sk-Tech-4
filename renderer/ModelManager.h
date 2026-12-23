@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MODELMANAGER_H__
-#define __MODELMANAGER_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -101,5 +100,3 @@ public:
 
 // this will be statically pointed at a private implementation
 extern idRenderModelManager *renderModelManager;
-
-#endif /* !__MODELMANAGER_H__ */

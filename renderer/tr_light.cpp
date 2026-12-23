@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -864,7 +863,7 @@ Create any new interactions needed between the viewLights
 and the viewEntitys due to game movement
 =================
 */
-void R_AddLightSurfaces( void ) {
+void R_AddLightSurfaces() {
 	viewLight_t        *vLight;
 	idRenderLightLocal *light;
 	viewLight_t       **ptr;
@@ -1518,7 +1517,7 @@ shadows are generated, since dynamic models will typically be lit by
 two or more lights.
 ===================
 */
-void R_AddModelSurfaces( void ) {
+void R_AddModelSurfaces() {
 	viewEntity_t  *vEntity;
 	idInteraction *inter, *next;
 	idRenderModel *model;
@@ -1639,7 +1638,7 @@ void R_AddModelSurfaces( void ) {
 R_RemoveUnecessaryViewLights
 =====================
 */
-void R_RemoveUnecessaryViewLights( void ) {
+void R_RemoveUnecessaryViewLights() {
 	viewLight_t *vLight;
 
 	// go through each visible light

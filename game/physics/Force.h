@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __FORCE_H__
-#define __FORCE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -52,10 +51,10 @@ class idForce : public idClass {
 public:
 	CLASS_PROTOTYPE( idForce );
 
-	idForce( void );
-	virtual ~idForce( void );
+	idForce();
+	virtual ~idForce();
 	static void DeletePhysics( const idPhysics *phys );
-	static void ClearForceList( void );
+	static void ClearForceList();
 
 public:
 	// common force interface
@@ -67,5 +66,3 @@ public:
 private:
 	static idList<idForce *> forceList;
 };
-
-#endif /* !__FORCE_H__ */

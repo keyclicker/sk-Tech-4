@@ -31,16 +31,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __MARKERWINDOW_H
-#define __MARKERWINDOW_H
+#pragma once
 
 class idUserInterfaceLocal;
 
-typedef struct {
+struct markerData_t {
 	int               time;
 	const idMaterial *mat;
 	idRectangle       rect;
-} markerData_t;
+};
 
 class idMarkerWindow : public idWindow {
 public:
@@ -75,5 +74,3 @@ private:
 	int                  currentTime;
 	int                  stopTime;
 };
-
-#endif // __MARKERWINDOW_H

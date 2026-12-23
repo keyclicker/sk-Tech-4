@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -50,11 +49,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-typedef struct {
+struct progDef_t {
 	programType_t type;
 	int           ident;
 	char          name[64];
-} progDef_t;
+};
 
 static const int MAX_GLPROGS = 200;
 

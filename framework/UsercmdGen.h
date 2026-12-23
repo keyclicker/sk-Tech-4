@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __USERCMDGEN_H__
-#define __USERCMDGEN_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -114,31 +113,31 @@ public:
 	bool operator==( const usercmd_t &rhs ) const;
 };
 
-typedef enum {
+enum inhibit_t {
 	INHIBIT_SESSION = 0,
 	INHIBIT_ASYNC
-} inhibit_t;
+};
 
 const int MAX_BUFFERED_USERCMD = 64;
 
 class idUsercmdGen {
 public:
-	virtual ~idUsercmdGen( void ) {}
+	virtual ~idUsercmdGen() {}
 
 	// Sets up all the cvars and console commands.
-	virtual void Init( void ) = 0;
+	virtual void Init() = 0;
 
 	// Prepares for a new map.
-	virtual void InitForNewMap( void ) = 0;
+	virtual void InitForNewMap() = 0;
 
 	// Shut down.
-	virtual void Shutdown( void ) = 0;
+	virtual void Shutdown() = 0;
 
 	// Clears all key states and face straight.
-	virtual void Clear( void ) = 0;
+	virtual void Clear() = 0;
 
 	// Clears view angles.
-	virtual void ClearAngles( void ) = 0;
+	virtual void ClearAngles() = 0;
 
 	// When the console is down or the menu is up, only emit default usercmd, so
 	// the player isn't moving around. Each subsystem (session and game) may
@@ -149,14 +148,14 @@ public:
 	virtual usercmd_t TicCmd( int ticNumber ) = 0;
 
 	// Called async at regular intervals.
-	virtual void UsercmdInterrupt( void ) = 0;
+	virtual void UsercmdInterrupt() = 0;
 
 	// Set a value that can safely be referenced by UsercmdInterrupt() for each
 	// key binding.
 	virtual int CommandStringUsercmdData( const char *cmdString ) = 0;
 
 	// Returns the number of user commands.
-	virtual int GetNumUserCommands( void ) = 0;
+	virtual int GetNumUserCommands() = 0;
 
 	// Returns the name of a user command via index.
 	virtual const char *GetUserCommandName( int index ) = 0;
@@ -171,9 +170,7 @@ public:
 	virtual int KeyState( int key ) = 0;
 
 	// Directly sample a usercmd.
-	virtual usercmd_t GetDirectUsercmd( void ) = 0;
+	virtual usercmd_t GetDirectUsercmd() = 0;
 };
 
 extern idUsercmdGen *usercmdGen;
-
-#endif /* !__USERCMDGEN_H__ */

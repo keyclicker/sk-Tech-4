@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -52,7 +51,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idAF::idAF
 ================
 */
-idAF::idAF( void ) {
+idAF::idAF() {
 	self = NULL;
 	animator = NULL;
 	modifiedAnim = 0;
@@ -70,7 +69,7 @@ idAF::idAF( void ) {
 idAF::~idAF
 ================
 */
-idAF::~idAF( void ) {}
+idAF::~idAF() {}
 
 /*
 ================
@@ -138,7 +137,7 @@ void idAF::Restore( idRestoreGame *savefile ) {
 idAF::UpdateAnimation
 ================
 */
-bool idAF::UpdateAnimation( void ) {
+bool idAF::UpdateAnimation() {
 	int             i;
 	idVec3          origin, renderOrigin, bodyOrigin;
 	idMat3          axis, renderAxis, bodyAxis;
@@ -202,7 +201,7 @@ idAF::GetBounds
   returns bounds for the current pose
 ================
 */
-idBounds idAF::GetBounds( void ) const {
+idBounds idAF::GetBounds() const {
 	int       i;
 	idAFBody *body;
 	idVec3    origin, entityOrigin;
@@ -1025,7 +1024,7 @@ bool idAF::Load( idEntity *ent, const char *fileName ) {
 idAF::Start
 ================
 */
-void idAF::Start( void ) {
+void idAF::Start() {
 	if ( !IsLoaded() ) {
 		return;
 	}
@@ -1045,7 +1044,7 @@ void idAF::Start( void ) {
 idAF::TestSolid
 ================
 */
-bool idAF::TestSolid( void ) const {
+bool idAF::TestSolid() const {
 	int       i;
 	idAFBody *body;
 	trace_t   trace;
@@ -1129,7 +1128,7 @@ void idAF::StartFromCurrentPose( int inheritVelocityTime ) {
 idAF::Stop
 ================
 */
-void idAF::Stop( void ) {
+void idAF::Stop() {
 	// disable the articulated figure for collision detection
 	physicsObj.UnlinkClip();
 	isActive = false;
@@ -1140,7 +1139,7 @@ void idAF::Stop( void ) {
 idAF::Rest
 ================
 */
-void idAF::Rest( void ) {
+void idAF::Rest() {
 	physicsObj.PutToRest();
 }
 
@@ -1253,7 +1252,7 @@ void idAF::LoadState( const idDict &args ) {
 idAF::AddBindConstraints
 ================
 */
-void idAF::AddBindConstraints( void ) {
+void idAF::AddBindConstraints() {
 	const idKeyValue *kv;
 	idStr             name;
 	idAFBody         *body;
@@ -1348,7 +1347,7 @@ void idAF::AddBindConstraints( void ) {
 idAF::RemoveBindConstraints
 ================
 */
-void idAF::RemoveBindConstraints( void ) {
+void idAF::RemoveBindConstraints() {
 	const idKeyValue *kv;
 
 	if ( !IsLoaded() ) {

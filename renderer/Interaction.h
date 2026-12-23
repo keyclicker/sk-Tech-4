@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __INTERACTION_H__
-#define __INTERACTION_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -51,7 +50,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define LIGHT_CULL_ALL_FRONT ( (byte *)-1 )
 #define LIGHT_CLIP_EPSILON   0.1f
 
-typedef struct {
+struct srfCullInfo_t {
 	// For each triangle a byte set to 1 if facing the light origin.
 	byte *facing;
 
@@ -63,9 +62,9 @@ typedef struct {
 
 	// Clip planes in surface space used to calculate the cull bits.
 	idPlane localClipPlanes[6];
-} srfCullInfo_t;
+};
 
-typedef struct {
+struct surfaceInteraction_t {
 	// if lightTris == LIGHT_TRIS_DEFERRED, then the calculation of the
 	// lightTris has been deferred, and must be done if ambientTris is visible
 	srfTriangles_t *lightTris;
@@ -82,12 +81,12 @@ typedef struct {
 	int expCulled; // only for the experimental shadow buffer renderer
 
 	srfCullInfo_t cullInfo;
-} surfaceInteraction_t;
+};
 
-typedef struct areaNumRef_s {
-	struct areaNumRef_s *next;
-	int                  areaNum;
-} areaNumRef_t;
+struct areaNumRef_t {
+	areaNumRef_t *next;
+	int           areaNum;
+};
 
 class idRenderEntityLocal;
 class idRenderLightLocal;
@@ -114,7 +113,7 @@ public:
 	idInteraction *entityPrev;
 
 public:
-	idInteraction( void );
+	idInteraction();
 
 	// because these are generated and freed each game tic for active elements
 	// all over the world, we use a custom pool allocater to avoid memory
@@ -124,32 +123,32 @@ public:
 
 	// unlinks from the entity and light, frees all surfaceInteractions,
 	// and puts it back on the free list
-	void UnlinkAndFree( void );
+	void UnlinkAndFree();
 
 	// free the interaction surfaces
-	void FreeSurfaces( void );
+	void FreeSurfaces();
 
 	// makes the interaction empty for when the light and entity do not actually
 	// intersect all empty interactions are linked at the end of the light's and
 	// entity's interaction list
-	void MakeEmpty( void );
+	void MakeEmpty();
 
 	// returns true if the interaction is empty
-	bool IsEmpty( void ) const { return ( numSurfaces == 0 ); }
+	bool IsEmpty() const { return ( numSurfaces == 0 ); }
 
 	// returns true if the interaction is not yet completely created
-	bool IsDeferred( void ) const { return ( numSurfaces == -1 ); }
+	bool IsDeferred() const { return ( numSurfaces == -1 ); }
 
 	// returns true if the interaction has shadows
-	bool HasShadows( void ) const;
+	bool HasShadows() const;
 
 	// counts up the memory used by all the surfaceInteractions, which
 	// will be used to determine when we need to start purging old interactions
-	int MemoryUsed( void );
+	int MemoryUsed();
 
 	// makes sure all necessary light surfaces and shadow surfaces are created,
 	// and calls R_LinkLightSurf() for each one
-	void AddActiveInteraction( void );
+	void AddActiveInteraction();
 
 private:
 	enum {
@@ -168,7 +167,7 @@ private:
 	void CreateInteraction( const idRenderModel *model );
 
 	// unlink from entity and light lists
-	void Unlink( void );
+	void Unlink();
 
 	// try to determine if the entire interaction, including shadows, is
 	// guaranteed to be outside the view frustum
@@ -189,5 +188,3 @@ void R_CalcInteractionCullBits( const idRenderEntityLocal *ent,
 void R_FreeInteractionCullInfo( srfCullInfo_t &cullInfo );
 
 void R_ShowInteractionMemory_f( const idCmdArgs &args );
-
-#endif /* !__INTERACTION_H__ */

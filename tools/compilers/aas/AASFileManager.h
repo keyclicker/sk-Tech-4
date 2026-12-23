@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __AASFILEMANAGER_H__
-#define __AASFILEMANAGER_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -45,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idAASFileManager {
 public:
-	virtual ~idAASFileManager( void ) {}
+	virtual ~idAASFileManager() {}
 
 	virtual idAASFile *LoadAAS(
 		const char *fileName, unsigned int mapFileCRC ) = 0;
@@ -53,5 +52,3 @@ public:
 };
 
 extern idAASFileManager *AASFileManager;
-
-#endif /* !__AASFILEMANAGER_H__ */

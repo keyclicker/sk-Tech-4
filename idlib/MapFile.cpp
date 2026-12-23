@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "precompiled.h"
-#pragma hdrstop
 
 /*
 ===============
@@ -266,7 +265,7 @@ bool idMapPatch::Write(
 idMapPatch::GetGeometryCRC
 ===============
 */
-unsigned int idMapPatch::GetGeometryCRC( void ) const {
+unsigned int idMapPatch::GetGeometryCRC() const {
 	int          i, j;
 	unsigned int crc;
 
@@ -545,7 +544,7 @@ bool idMapBrush::Write(
 idMapBrush::GetGeometryCRC
 ===============
 */
-unsigned int idMapBrush::GetGeometryCRC( void ) const {
+unsigned int idMapBrush::GetGeometryCRC() const {
 	int             i, j;
 	idMapBrushSide *mapSide;
 	unsigned int    crc;
@@ -730,7 +729,7 @@ void idMapEntity::RemovePrimitiveData() {
 idMapEntity::GetGeometryCRC
 ===============
 */
-unsigned int idMapEntity::GetGeometryCRC( void ) const {
+unsigned int idMapEntity::GetGeometryCRC() const {
 	int             i;
 	unsigned int    crc;
 	idMapPrimitive *mapPrim;
@@ -921,7 +920,7 @@ bool idMapFile::Write(
 idMapFile::SetGeometryCRC
 ===============
 */
-void idMapFile::SetGeometryCRC( void ) {
+void idMapFile::SetGeometryCRC() {
 	int i;
 
 	geometryCRC = 0;

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "dmap.h"
 
@@ -150,7 +149,7 @@ void PrintTree_r( node_t *node, int depth ) {
 AllocBspFace
 ================
 */
-bspface_t *AllocBspFace( void ) {
+bspface_t *AllocBspFace() {
 	bspface_t *f;
 
 	f = (bspface_t *)Mem_Alloc( sizeof( *f ) );

@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -846,12 +845,12 @@ AddTriangleToIsland_r
 #define MAX_EYEBALL_TRIS    10
 #define MAX_EYEBALL_ISLANDS 6
 
-typedef struct {
+struct eyeIsland_t {
 	int      tris[MAX_EYEBALL_TRIS];
 	int      numTris;
 	idBounds bounds;
 	idVec3   mid;
-} eyeIsland_t;
+};
 
 static void AddTriangleToIsland_r( const srfTriangles_t *tri, int triangleNum,
 	bool *usedList, eyeIsland_t *island ) {
@@ -1053,8 +1052,8 @@ Emit particles from the surface instead of drawing it
 =====================
 */
 static void R_ParticleDeform( drawSurf_t *surf, bool useArea ) {
-	const struct renderEntity_s *renderEntity = &surf->space->entityDef->parms;
-	const struct viewDef_s      *viewDef = tr.viewDef;
+	const struct renderEntity_t *renderEntity = &surf->space->entityDef->parms;
+	const struct viewDef_t      *viewDef = tr.viewDef;
 	const idDeclParticle        *particleSystem =
 		(idDeclParticle *)surf->material->GetDeformDecl();
 

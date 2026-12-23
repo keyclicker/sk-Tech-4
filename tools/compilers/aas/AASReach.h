@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __AASREACH_H__
-#define __AASREACH_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -68,5 +67,3 @@ private: // reachability
 		int fromAreaNum, int toAreaNum );
 	void Reachability_WalkOffLedge( int areaNum );
 };
-
-#endif /* !__AASREACH_H__ */

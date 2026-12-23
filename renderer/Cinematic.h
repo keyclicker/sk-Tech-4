@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __CINEMATIC_H__
-#define __CINEMATIC_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -47,7 +46,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 // cinematic states
-typedef enum {
+enum cinStatus_t {
 	FMV_IDLE,
 	FMV_PLAY, // play
 	FMV_EOF,  // all other conditions, i.e. stop/EOF/abort
@@ -55,23 +54,23 @@ typedef enum {
 	FMV_ID_IDLE,
 	FMV_LOOPED,
 	FMV_ID_WAIT
-} cinStatus_t;
+};
 
 // a cinematic stream generates an image buffer, which the caller will upload to
 // a texture
-typedef struct {
+struct cinData_t {
 	int         imageWidth, imageHeight; // will be a power of 2
 	const byte *image;                   // RGBA format, alpha will be 255
 	int         status;
-} cinData_t;
+};
 
 class idCinematic {
 public:
 	// initialize cinematic play back data
-	static void InitCinematic( void );
+	static void InitCinematic();
 
 	// shutdown cinematic play back data
-	static void ShutdownCinematic( void );
+	static void ShutdownCinematic();
 
 	// allocates and returns a private subclass that implements the methods
 	// This should be used instead of new
@@ -117,5 +116,3 @@ public:
 private:
 	bool showWaveform;
 };
-
-#endif /* !__CINEMATIC_H__ */

@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AsyncNetwork.h"
 
@@ -75,7 +74,7 @@ const char *authReplyStr[] = {
 idAsyncServer::idAsyncServer
 ==================
 */
-idAsyncServer::idAsyncServer( void ) {
+idAsyncServer::idAsyncServer() {
 	int i;
 
 	active = false;
@@ -111,7 +110,7 @@ idAsyncServer::idAsyncServer( void ) {
 idAsyncServer::InitPort
 ==================
 */
-bool idAsyncServer::InitPort( void ) {
+bool idAsyncServer::InitPort() {
 	int lastPort;
 
 	// if this is the first time we have spawned a server, open the UDP port
@@ -146,7 +145,7 @@ bool idAsyncServer::InitPort( void ) {
 idAsyncServer::ClosePort
 ==================
 */
-void idAsyncServer::ClosePort( void ) {
+void idAsyncServer::ClosePort() {
 	int i;
 
 	serverPort.Close();
@@ -160,7 +159,7 @@ void idAsyncServer::ClosePort( void ) {
 idAsyncServer::Spawn
 ==================
 */
-void idAsyncServer::Spawn( void ) {
+void idAsyncServer::Spawn() {
 	int      i, size;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
 	netadr_t from;
@@ -212,7 +211,7 @@ void idAsyncServer::Spawn( void ) {
 idAsyncServer::Kill
 ==================
 */
-void idAsyncServer::Kill( void ) {
+void idAsyncServer::Kill() {
 	int i, j;
 
 	if ( !active ) {
@@ -254,7 +253,7 @@ void idAsyncServer::Kill( void ) {
 idAsyncServer::ExecuteMapChange
 ==================
 */
-void idAsyncServer::ExecuteMapChange( void ) {
+void idAsyncServer::ExecuteMapChange() {
 	int        i;
 	idBitMsg   msg;
 	byte       msgBuf[MAX_MESSAGE_SIZE];
@@ -394,7 +393,7 @@ void idAsyncServer::ExecuteMapChange( void ) {
 idAsyncServer::GetPort
 ==================
 */
-int idAsyncServer::GetPort( void ) const {
+int idAsyncServer::GetPort() const {
 	return serverPort.GetPort();
 }
 
@@ -403,7 +402,7 @@ int idAsyncServer::GetPort( void ) const {
 idAsyncServer::GetBoundAdr
 ===============
 */
-netadr_t idAsyncServer::GetBoundAdr( void ) const {
+netadr_t idAsyncServer::GetBoundAdr() const {
 	return serverPort.GetAdr();
 }
 
@@ -412,7 +411,7 @@ netadr_t idAsyncServer::GetBoundAdr( void ) const {
 idAsyncServer::GetOutgoingRate
 ==================
 */
-int idAsyncServer::GetOutgoingRate( void ) const {
+int idAsyncServer::GetOutgoingRate() const {
 	int i, rate;
 
 	rate = 0;
@@ -431,7 +430,7 @@ int idAsyncServer::GetOutgoingRate( void ) const {
 idAsyncServer::GetIncomingRate
 ==================
 */
-int idAsyncServer::GetIncomingRate( void ) const {
+int idAsyncServer::GetIncomingRate() const {
 	int i, rate;
 
 	rate = 0;
@@ -594,7 +593,7 @@ float idAsyncServer::GetClientIncomingPacketLoss( int clientNum ) const {
 idAsyncServer::GetNumClients
 ==================
 */
-int idAsyncServer::GetNumClients( void ) const {
+int idAsyncServer::GetNumClients() const {
 	int ret = 0;
 	for ( int i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
 		if ( clients[i].clientState >= SCS_CONNECTED ) {
@@ -609,7 +608,7 @@ int idAsyncServer::GetNumClients( void ) const {
 idAsyncServer::GetNumIdleClients
 ==================
 */
-int idAsyncServer::GetNumIdleClients( void ) const {
+int idAsyncServer::GetNumIdleClients() const {
 	int ret = 0;
 	for ( int i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
 		if ( clients[i].clientState >= SCS_CONNECTED ) {
@@ -743,7 +742,7 @@ void idAsyncServer::InitLocalClient( int clientNum ) {
 idAsyncServer::BeginLocalClient
 ==================
 */
-void idAsyncServer::BeginLocalClient( void ) {
+void idAsyncServer::BeginLocalClient() {
 	game->SetLocalClient( localClientNum );
 	game->SetUserInfo( localClientNum,
 		sessLocal.mapSpawnData.userInfo[localClientNum], false, false );
@@ -755,7 +754,7 @@ void idAsyncServer::BeginLocalClient( void ) {
 idAsyncServer::LocalClientInput
 ==================
 */
-void idAsyncServer::LocalClientInput( void ) {
+void idAsyncServer::LocalClientInput() {
 	int index;
 
 	if ( localClientNum < 0 ) {
@@ -839,7 +838,7 @@ void idAsyncServer::SendReliableMessage( int clientNum, const idBitMsg &msg ) {
 idAsyncServer::CheckClientTimeouts
 ==================
 */
-void idAsyncServer::CheckClientTimeouts( void ) {
+void idAsyncServer::CheckClientTimeouts() {
 	int i, zombieTimeout, clientTimeout;
 
 	zombieTimeout =
@@ -2232,7 +2231,7 @@ see (client) "getInfo" -> (server) "infoResponse" ->
 (client)ProcessGetInfoMessage
 ===============
 */
-void idAsyncServer::PrintLocalServerInfo( void ) {
+void idAsyncServer::PrintLocalServerInfo() {
 	int i;
 
 	common->Printf( "server '%s' IP = %s\nprotocol %d.%d\n",
@@ -2465,7 +2464,7 @@ void idAsyncServer::LocalClientSendReliableMessage( const idBitMsg &msg ) {
 idAsyncServer::ProcessConnectionLessMessages
 ==================
 */
-void idAsyncServer::ProcessConnectionLessMessages( void ) {
+void idAsyncServer::ProcessConnectionLessMessages() {
 	int      size, id;
 	idBitMsg msg;
 	byte     msgBuf[MAX_MESSAGE_SIZE];
@@ -2506,7 +2505,7 @@ int idAsyncServer::UpdateTime( int clamp ) {
 idAsyncServer::RunFrame
 ==================
 */
-void idAsyncServer::RunFrame( void ) {
+void idAsyncServer::RunFrame() {
 	int      i, msec, size;
 	bool     newPacket;
 	idBitMsg msg;
@@ -2691,7 +2690,7 @@ void idAsyncServer::RunFrame( void ) {
 idAsyncServer::PacifierUpdate
 ==================
 */
-void idAsyncServer::PacifierUpdate( void ) {
+void idAsyncServer::PacifierUpdate() {
 	int i;
 
 	if ( !IsActive() ) {
@@ -2783,7 +2782,7 @@ void idAsyncServer::SendEnterGameToClient( int clientNum ) {
 idAsyncServer::UpdateAsyncStatsAvg
 ===============
 */
-void idAsyncServer::UpdateAsyncStatsAvg( void ) {
+void idAsyncServer::UpdateAsyncStatsAvg() {
 	stats_average_sum -= stats_outrate[stats_current];
 	stats_outrate[stats_current] = idAsyncNetwork::server.GetOutgoingRate();
 	if ( stats_outrate[stats_current] > stats_max ) {

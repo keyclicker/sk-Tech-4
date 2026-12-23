@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -67,7 +66,7 @@ same texture matrix calculations a half dozen times.
 
 // keep all of these on the stack, when they are static it makes material
 // parsing non-reentrant
-typedef struct mtrParsingData_s {
+struct mtrParsingData_t {
 	bool          registerIsTemporary[MAX_EXPRESSION_REGISTERS];
 	float         shaderRegisters[MAX_EXPRESSION_REGISTERS];
 	expOp_t       shaderOps[MAX_EXPRESSION_OPS];
@@ -75,7 +74,7 @@ typedef struct mtrParsingData_s {
 
 	bool registersAreConstant;
 	bool forceOverlays;
-} mtrParsingData_t;
+};
 
 /*
 =============
@@ -194,7 +193,7 @@ void idMaterial::FreeData() {
 idMaterial::GetEditorImage
 ==============
 */
-idImage *idMaterial::GetEditorImage( void ) const {
+idImage *idMaterial::GetEditorImage() const {
 	if ( editorImage ) {
 		return editorImage;
 	}
@@ -230,10 +229,10 @@ idImage *idMaterial::GetEditorImage( void ) const {
 }
 
 // info parms
-typedef struct {
+struct infoParm_t {
 	const char *name;
 	int         clearSolid, surfaceFlags, contents;
-} infoParm_t;
+};
 
 static const infoParm_t infoParms[] = {
 	// game relevant attributes
@@ -439,7 +438,7 @@ int idMaterial::GetExpressionConstant( float f ) {
 idMaterial::GetExpressionTemporary
 =============
 */
-int idMaterial::GetExpressionTemporary( void ) {
+int idMaterial::GetExpressionTemporary() {
 	if ( numRegisters == MAX_EXPRESSION_REGISTERS ) {
 		common->Warning( "GetExpressionTemporary: material '%s' hit "
 						 "MAX_EXPRESSION_REGISTERS",
@@ -457,7 +456,7 @@ int idMaterial::GetExpressionTemporary( void ) {
 idMaterial::GetExpressionOp
 =============
 */
-expOp_t *idMaterial::GetExpressionOp( void ) {
+expOp_t *idMaterial::GetExpressionOp() {
 	if ( numOps == MAX_EXPRESSION_OPS ) {
 		common->Warning(
 			"GetExpressionOp: material '%s' hit MAX_EXPRESSION_OPS",
@@ -2599,7 +2598,7 @@ texgen_t idMaterial::Texgen() const {
 idMaterial::GetImageWidth
 =============
 */
-int idMaterial::GetImageWidth( void ) const {
+int idMaterial::GetImageWidth() const {
 	assert( GetStage( 0 ) && GetStage( 0 )->texture.image );
 	return GetStage( 0 )->texture.image->uploadWidth;
 }
@@ -2609,7 +2608,7 @@ int idMaterial::GetImageWidth( void ) const {
 idMaterial::GetImageHeight
 =============
 */
-int idMaterial::GetImageHeight( void ) const {
+int idMaterial::GetImageHeight() const {
 	assert( GetStage( 0 ) && GetStage( 0 )->texture.image );
 	return GetStage( 0 )->texture.image->uploadHeight;
 }
@@ -2643,7 +2642,7 @@ void idMaterial::UpdateCinematic( int time ) const {
 idMaterial::CloseCinematic
 =============
 */
-void idMaterial::CloseCinematic( void ) const {
+void idMaterial::CloseCinematic() const {
 	for ( int i = 0; i < numStages; i++ ) {
 		if ( stages[i].texture.cinematic ) {
 			stages[i].texture.cinematic->Close();
@@ -2710,7 +2709,7 @@ void idMaterial::CheckForConstantRegisters() {
 idMaterial::ImageName
 ===================
 */
-const char *idMaterial::ImageName( void ) const {
+const char *idMaterial::ImageName() const {
 	if ( numStages == 0 ) {
 		return "_scratch";
 	}
@@ -2742,7 +2741,7 @@ void idMaterial::SetImageClassifications( int tag ) const {
 idMaterial::Size
 =================
 */
-size_t idMaterial::Size( void ) const {
+size_t idMaterial::Size() const {
 	return sizeof( idMaterial );
 }
 
@@ -2751,7 +2750,7 @@ size_t idMaterial::Size( void ) const {
 idMaterial::SetDefaultText
 ===================
 */
-bool idMaterial::SetDefaultText( void ) {
+bool idMaterial::SetDefaultText() {
 	// if there exists an image with the same name
 	if ( 1 ) { // fileSystem->ReadFile( GetName(), NULL ) != -1 ) {
 		char generated[2048];
@@ -2796,7 +2795,7 @@ const char *idMaterial::DefaultDefinition() const {
 idMaterial::GetBumpStage
 ===================
 */
-const shaderStage_t *idMaterial::GetBumpStage( void ) const {
+const shaderStage_t *idMaterial::GetBumpStage() const {
 	for ( int i = 0; i < numStages; i++ ) {
 		if ( stages[i].lighting == SL_BUMP ) {
 			return &stages[i];

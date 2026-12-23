@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -200,7 +199,7 @@ void R_ShowColoredScreenRect( const idScreenRect &rect, int colorIndex ) {
 R_ToggleSmpFrame
 ====================
 */
-void R_ToggleSmpFrame( void ) {
+void R_ToggleSmpFrame() {
 	if ( r_lockSurfaces.GetBool() ) {
 		return;
 	}
@@ -235,7 +234,7 @@ void R_ToggleSmpFrame( void ) {
 R_ShutdownFrameData
 =====================
 */
-void R_ShutdownFrameData( void ) {
+void R_ShutdownFrameData() {
 	frameData_t        *frame;
 	frameMemoryBlock_t *block;
 
@@ -261,7 +260,7 @@ void R_ShutdownFrameData( void ) {
 R_InitFrameData
 =====================
 */
-void R_InitFrameData( void ) {
+void R_InitFrameData() {
 	int                 size;
 	frameData_t        *frame;
 	frameMemoryBlock_t *block;
@@ -289,7 +288,7 @@ void R_InitFrameData( void ) {
 R_CountFrameData
 ================
 */
-int R_CountFrameData( void ) {
+int R_CountFrameData() {
 	frameData_t        *frame;
 	frameMemoryBlock_t *block;
 	int                 count;
@@ -895,7 +894,7 @@ R_SetupProjection
 This uses the "infinite far z" trick
 ===============
 */
-void R_SetupProjection( void ) {
+void R_SetupProjection() {
 	float           xmin, xmax, ymin, ymax;
 	float           width, height;
 	float           zNear;
@@ -970,7 +969,7 @@ Setup that culling frustum planes for the current view
 FIXME: derive from modelview matrix times projection matrix
 =================
 */
-static void R_SetupViewFrustum( void ) {
+static void R_SetupViewFrustum() {
 	int   i;
 	float xs, xc;
 	float ang;
@@ -1025,7 +1024,7 @@ static void R_SetupViewFrustum( void ) {
 R_ConstrainViewFrustum
 ===================
 */
-static void R_ConstrainViewFrustum( void ) {
+static void R_ConstrainViewFrustum() {
 	idBounds bounds;
 
 	// constrain the view frustum to the total bounds of all visible lights and
@@ -1081,7 +1080,7 @@ static int R_QsortSurfaces( const void *a, const void *b ) {
 R_SortDrawSurfs
 =================
 */
-static void R_SortDrawSurfs( void ) {
+static void R_SortDrawSurfs() {
 	// sort the drawsurfs by sort type, then orientation, then shader
 	qsort( tr.viewDef->drawSurfs, tr.viewDef->numDrawSurfs,
 		sizeof( tr.viewDef->drawSurfs[0] ), R_QsortSurfaces );

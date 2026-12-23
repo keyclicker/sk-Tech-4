@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __DEMOFILE_H__
-#define __DEMOFILE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -43,20 +42,20 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-typedef enum {
+enum demoSystem_t {
 	DS_FINISHED,
 	DS_RENDER,
 	DS_SOUND,
 	DS_VERSION
-} demoSystem_t;
+};
 
 class idDemoFile : public idFile {
 public:
 	idDemoFile();
 	~idDemoFile();
 
-	const char *GetName( void ) { return ( f ? f->GetName() : "" ); }
-	const char *GetFullPath( void ) { return ( f ? f->GetFullPath() : "" ); }
+	const char *GetName() { return ( f ? f->GetName() : "" ); }
+	const char *GetFullPath() { return ( f ? f->GetFullPath() : "" ); }
 
 	void SetLog( bool b, const char *p );
 	void Log( const char *p );
@@ -90,5 +89,3 @@ private:
 	static idCVar com_compressDemos;
 	static idCVar com_preloadDemos;
 };
-
-#endif /* !__DEMOFILE_H__ */

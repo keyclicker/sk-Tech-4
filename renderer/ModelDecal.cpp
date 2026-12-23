@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 #include "Model_local.h"
@@ -54,7 +53,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idRenderModelDecal::idRenderModelDecal
 ==================
 */
-idRenderModelDecal::idRenderModelDecal( void ) {
+idRenderModelDecal::idRenderModelDecal() {
 	memset( &tri, 0, sizeof( tri ) );
 	tri.verts = verts;
 	tri.indexes = indexes;
@@ -67,14 +66,14 @@ idRenderModelDecal::idRenderModelDecal( void ) {
 idRenderModelDecal::~idRenderModelDecal
 ==================
 */
-idRenderModelDecal::~idRenderModelDecal( void ) {}
+idRenderModelDecal::~idRenderModelDecal() {}
 
 /*
 ==================
 idRenderModelDecal::idRenderModelDecal
 ==================
 */
-idRenderModelDecal *idRenderModelDecal::Alloc( void ) {
+idRenderModelDecal *idRenderModelDecal::Alloc() {
 	return new idRenderModelDecal;
 }
 

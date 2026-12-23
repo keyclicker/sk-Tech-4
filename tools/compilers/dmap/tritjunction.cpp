@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "dmap.h"
 
@@ -93,11 +92,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #define HASH_BINS 16
 
-typedef struct hashVert_s {
-	struct hashVert_s *next;
-	idVec3             v;
-	int                iv[3];
-} hashVert_t;
+struct hashVert_t {
+	hashVert_t *next;
+	idVec3      v;
+	int         iv[3];
+};
 
 static idBounds    hashBounds;
 static idVec3      hashScale;
@@ -112,7 +111,7 @@ GetHashVert
 Also modifies the original vert to the snapped value
 ===============
 */
-struct hashVert_s *GetHashVert( idVec3 &v ) {
+struct hashVert_t *GetHashVert( idVec3 &v ) {
 	int         iv[3];
 	int         block[3];
 	int         i;
@@ -268,7 +267,7 @@ The optimizer may add some more crossing verts
 after t junction processing
 =================
 */
-void FreeTJunctionHash( void ) {
+void FreeTJunctionHash() {
 	int         i, j, k;
 	hashVert_t *hv, *next;
 

@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __PUSH_H__
-#define __PUSH_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -66,11 +65,11 @@ public:
 		idMat3 &newAxis );
 
 	// initialize saving the positions of entities being pushed
-	void InitSavingPushedEntityPositions( void );
+	void InitSavingPushedEntityPositions();
 	// move all pushed entities back to their previous position
-	void RestorePushedEntityPositions( void );
+	void RestorePushedEntityPositions();
 	// returns the number of pushed entities
-	int GetNumPushedEntities( void ) const { return numPushed; }
+	int GetNumPushedEntities() const { return numPushed; }
 	// get the ith pushed entity
 	idEntity *GetPushedEntity( int i ) const {
 		assert( i >= 0 && i < numPushed );
@@ -110,5 +109,3 @@ private:
 	int DiscardEntities(
 		idEntity *entityList[], int numEntities, int flags, idEntity *pusher );
 };
-
-#endif /* !__PUSH_H__ */

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 /*
 ==============================================================================
@@ -43,19 +42,19 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-typedef struct commandDef_s {
-	struct commandDef_s *next;
-	char                *name;
-	cmdFunction_t        function;
-	argCompletion_t      argCompletion;
-	int                  flags;
-	char                *description;
-} commandDef_t;
+struct commandDef_t {
+	commandDef_t   *next;
+	char           *name;
+	cmdFunction_t   function;
+	argCompletion_t argCompletion;
+	int             flags;
+	char           *description;
+};
 
 class idCmdSystemLocal : public idCmdSystem {
 public:
-	virtual void Init( void );
-	virtual void Shutdown( void );
+	virtual void Init();
+	virtual void Shutdown();
 
 	virtual void AddCommand( const char *cmdName, cmdFunction_t function,
 		int flags, const char *description,
@@ -68,7 +67,7 @@ public:
 		const char *cmdString, void ( *callback )( const char *s ) );
 
 	virtual void BufferCommandText( cmdExecution_t exec, const char *text );
-	virtual void ExecuteCommandBuffer( void );
+	virtual void ExecuteCommandBuffer();
 
 	virtual void ArgCompletion_FolderExtension( const idCmdArgs &args,
 		void ( *callback )( const char *s ), const char *folder,
@@ -80,10 +79,10 @@ public:
 		cmdExecution_t exec, const idCmdArgs &args );
 
 	virtual void SetupReloadEngine( const idCmdArgs &args );
-	virtual bool PostReloadEngine( void );
+	virtual bool PostReloadEngine();
 
 	void SetWait( int numFrames ) { wait = numFrames; }
-	commandDef_t *GetCommands( void ) const { return commands; }
+	commandDef_t *GetCommands() const { return commands; }
 
 private:
 	static const int MAX_CMD_BUFFER = 0x10000;
@@ -332,7 +331,7 @@ void idCmdSystemLocal::Parse_f( const idCmdArgs &args ) {
 idCmdSystemLocal::Init
 ============
 */
-void idCmdSystemLocal::Init( void ) {
+void idCmdSystemLocal::Init() {
 	AddCommand( "listCmds", List_f, CMD_FL_SYSTEM, "lists commands" );
 	AddCommand( "listSystemCmds", SystemList_f, CMD_FL_SYSTEM,
 		"lists system commands" );
@@ -363,7 +362,7 @@ void idCmdSystemLocal::Init( void ) {
 idCmdSystemLocal::Shutdown
 ============
 */
-void idCmdSystemLocal::Shutdown( void ) {
+void idCmdSystemLocal::Shutdown() {
 	commandDef_t *cmd;
 
 	for ( cmd = commands; cmd; cmd = commands ) {
@@ -654,7 +653,7 @@ void idCmdSystemLocal::BufferCommandArgs(
 idCmdSystemLocal::ExecuteCommandBuffer
 ============
 */
-void idCmdSystemLocal::ExecuteCommandBuffer( void ) {
+void idCmdSystemLocal::ExecuteCommandBuffer() {
 	int       i;
 	char     *text;
 	int       quotes;
@@ -814,7 +813,7 @@ void idCmdSystemLocal::SetupReloadEngine( const idCmdArgs &args ) {
 idCmdSystemLocal::PostReloadEngine
 ============
 */
-bool idCmdSystemLocal::PostReloadEngine( void ) {
+bool idCmdSystemLocal::PostReloadEngine() {
 	if ( !postReload.Argc() ) {
 		return false;
 	}

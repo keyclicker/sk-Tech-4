@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -325,7 +324,7 @@ void idLight::Restore( idRestoreGame *savefile ) {
 idLight::Spawn
 ================
 */
-void idLight::Spawn( void ) {
+void idLight::Spawn() {
 	bool        start_off;
 	bool        needBroken;
 	const char *demonic_shader;
@@ -460,7 +459,7 @@ void idLight::Spawn( void ) {
 idLight::SetLightLevel
 ================
 */
-void idLight::SetLightLevel( void ) {
+void idLight::SetLightLevel() {
 	idVec3 color;
 	float  intensity;
 
@@ -593,7 +592,7 @@ void idLight::SetRadius( float radius ) {
 idLight::On
 ================
 */
-void idLight::On( void ) {
+void idLight::On() {
 	currentLevel = levels;
 	// offset the start time of the shader to sync it to the game time
 	renderLight.shaderParms[SHADERPARM_TIMEOFFSET] = -MS2SEC( gameLocal.time );
@@ -610,7 +609,7 @@ void idLight::On( void ) {
 idLight::Off
 ================
 */
-void idLight::Off( void ) {
+void idLight::Off() {
 	currentLevel = 0;
 	// kill any sound it was making
 	if ( refSound.referenceSound
@@ -741,7 +740,7 @@ void idLight::BecomeBroken( idEntity *activator ) {
 idLight::PresentLightDefChange
 ================
 */
-void idLight::PresentLightDefChange( void ) {
+void idLight::PresentLightDefChange() {
 	// let the renderer apply it to the world
 	if ( ( lightDefHandle != -1 ) ) {
 		gameRenderWorld->UpdateLightDef( lightDefHandle, &renderLight );
@@ -755,7 +754,7 @@ void idLight::PresentLightDefChange( void ) {
 idLight::PresentModelDefChange
 ================
 */
-void idLight::PresentModelDefChange( void ) {
+void idLight::PresentModelDefChange() {
 	if ( !renderEntity.hModel || IsHidden() ) {
 		return;
 	}
@@ -773,7 +772,7 @@ void idLight::PresentModelDefChange( void ) {
 idLight::Present
 ================
 */
-void idLight::Present( void ) {
+void idLight::Present() {
 	// don't present to the renderer if the entity hasn't changed
 	if ( !( thinkFlags & TH_UPDATEVISUALS ) ) {
 		return;
@@ -806,7 +805,7 @@ void idLight::Present( void ) {
 idLight::Think
 ================
 */
-void idLight::Think( void ) {
+void idLight::Think() {
 	idVec4 color;
 
 	if ( thinkFlags & TH_THINK ) {
@@ -844,7 +843,7 @@ bool idLight::GetPhysicsToSoundTransform( idVec3 &origin, idMat3 &axis ) {
 idLight::FreeLightDef
 ================
 */
-void idLight::FreeLightDef( void ) {
+void idLight::FreeLightDef() {
 	if ( lightDefHandle != -1 ) {
 		gameRenderWorld->FreeLightDef( lightDefHandle );
 		lightDefHandle = -1;
@@ -873,7 +872,7 @@ void idLight::SaveState( idDict *args ) {
 idLight::ShowEditingDialog
 ===============
 */
-void idLight::ShowEditingDialog( void ) {
+void idLight::ShowEditingDialog() {
 	if ( g_editEntityMode.GetInteger() == 1 ) {
 		common->InitTool( EDITOR_LIGHT, &spawnArgs );
 	} else {
@@ -945,7 +944,7 @@ void idLight::Event_SetRadius( float radius ) {
 idLight::Event_Hide
 ================
 */
-void idLight::Event_Hide( void ) {
+void idLight::Event_Hide() {
 	Hide();
 	PresentModelDefChange();
 	Off();
@@ -956,7 +955,7 @@ void idLight::Event_Hide( void ) {
 idLight::Event_Show
 ================
 */
-void idLight::Event_Show( void ) {
+void idLight::Event_Show() {
 	Show();
 	PresentModelDefChange();
 	On();
@@ -967,7 +966,7 @@ void idLight::Event_Show( void ) {
 idLight::Event_On
 ================
 */
-void idLight::Event_On( void ) {
+void idLight::Event_On() {
 	On();
 }
 
@@ -976,7 +975,7 @@ void idLight::Event_On( void ) {
 idLight::Event_Off
 ================
 */
-void idLight::Event_Off( void ) {
+void idLight::Event_Off() {
 	Off();
 }
 
@@ -1019,7 +1018,7 @@ idLight::Event_SetSoundHandles
   set the same sound def handle on all targeted lights
 ================
 */
-void idLight::Event_SetSoundHandles( void ) {
+void idLight::Event_SetSoundHandles() {
 	int       i;
 	idEntity *targetEnt;
 
@@ -1068,7 +1067,7 @@ void idLight::Event_FadeIn( float time ) {
 idLight::ClientPredictionThink
 ================
 */
-void idLight::ClientPredictionThink( void ) {
+void idLight::ClientPredictionThink() {
 	Think();
 }
 

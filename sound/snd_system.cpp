@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "snd_local.h"
 
@@ -466,7 +465,7 @@ bool idSoundSystemLocal::ShutdownHW() {
 idSoundSystemLocal::GetCurrent44kHzTime
 ===============
 */
-int idSoundSystemLocal::GetCurrent44kHzTime( void ) const {
+int idSoundSystemLocal::GetCurrent44kHzTime() const {
 	if ( snd_audio_hw ) {
 		return CurrentSoundTime;
 	} else {
@@ -837,7 +836,7 @@ void idSoundSystemLocal::SetPlayingSoundWorld( idSoundWorld *soundWorld ) {
 idSoundSystemLocal::GetPlayingSoundWorld
 ===================
 */
-idSoundWorld *idSoundSystemLocal::GetPlayingSoundWorld( void ) {
+idSoundWorld *idSoundSystemLocal::GetPlayingSoundWorld() {
 	return currentSoundWorld;
 }
 

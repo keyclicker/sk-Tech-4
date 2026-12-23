@@ -32,33 +32,32 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __UNZIP_H__
-#define __UNZIP_H__
+#pragma once
 
 #include <miniz.h>
 
 typedef void *unzFile;
 
 /* tm_unz contain date/time info */
-typedef struct tm_unz_s {
+struct tm_unz {
 	unsigned int tm_sec;  /* seconds after the minute - [0,59] */
 	unsigned int tm_min;  /* minutes after the hour - [0,59] */
 	unsigned int tm_hour; /* hours since midnight - [0,23] */
 	unsigned int tm_mday; /* day of the month - [1,31] */
 	unsigned int tm_mon;  /* months since January - [0,11] */
 	unsigned int tm_year; /* years - [1980..2044] */
-} tm_unz;
+};
 
 /* unz_global_info structure contain global data about the ZIPfile
    These data comes from the end of central dir */
-typedef struct unz_global_info_s {
+struct unz_global_info {
 	unsigned long number_entry; /* total number of entries in the central dir on
 	                               this disk */
 	unsigned long size_comment; /* size of the global comment of the zipfile */
-} unz_global_info;
+};
 
 /* unz_file_info contain information about a file in the zipfile */
-typedef struct unz_file_info_s {
+struct unz_file_info {
 	unsigned long
 		version; /* version made by                 2 unsigned chars */
 	unsigned long
@@ -88,17 +87,17 @@ typedef struct unz_file_info_s {
 		external_fa; /* external file attributes        4 unsigned chars */
 
 	tm_unz tmu_date;
-} unz_file_info;
+};
 
 /* unz_file_info_interntal contain internal info about a file in zipfile*/
-typedef struct unz_file_info_internal_s {
+struct unz_file_info_internal {
 	unsigned long
 		offset_curfile; /* relative offset of static header 4 unsigned chars */
-} unz_file_info_internal;
+};
 
 /* file_in_zip_read_info_s contain internal information about a file in zipfile,
     when reading and decompress it */
-typedef struct {
+struct file_in_zip_read_info_s {
 	char    *read_buffer; /* internal buffer for compressed data */
 	z_stream stream;      /* zLib stream structure for inflate */
 
@@ -123,11 +122,11 @@ typedef struct {
 	unsigned long compression_method;      /* compression method (0==store) */
 	unsigned long byte_before_the_zipfile; /* unsigned char before the zipfile,
 	                                          (>0 for sfx)*/
-} file_in_zip_read_info_s;
+};
 
 /* unz_s contain internal information about the zipfile
  */
-typedef struct {
+struct unz_s {
 	FILE           *file;                  /* io structore of the zipfile */
 	unz_global_info gi;                    /* public global information */
 	unsigned long byte_before_the_zipfile; /* unsigned char before the zipfile,
@@ -147,7 +146,7 @@ typedef struct {
 	unz_file_info_internal   cur_file_info_internal; /* private info about it*/
 	file_in_zip_read_info_s *pfile_in_zip_read; /* structure about the current
 	                                    file if we are decompressing it */
-} unz_s;
+};
 
 #define UNZ_OK                  ( 0 )
 #define UNZ_END_OF_LIST_OF_FILE ( -100 )
@@ -332,5 +331,3 @@ extern int unzGetLocalExtrafield( unzFile file, void *buf, unsigned len );
   the return value is the number of unsigned chars copied in buf, or (if <0)
     the error code
 */
-
-#endif /* __UNZIP_H__ */

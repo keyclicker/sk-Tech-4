@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -423,7 +422,7 @@ void idVertexCache::EndFrame() {
 idVertexCache::List
 =============
 */
-void idVertexCache::List( void ) {
+void idVertexCache::List() {
 	int numActive = 0;
 	int numDeferred = 0;
 	int frameStatic = 0;

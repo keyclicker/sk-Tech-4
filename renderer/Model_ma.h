@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MODEL_MA_H__
-#define __MODEL_MA_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -43,32 +42,32 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-typedef struct {
+struct maNodeHeader_t {
 	char name[128];
 	char parent[128];
-} maNodeHeader_t;
+};
 
-typedef struct {
+struct maAttribHeader_t {
 	char name[128];
 	int  size;
-} maAttribHeader_t;
+};
 
-typedef struct maTransform_s {
+struct maTransform_t {
 	idVec3         translate;
 	idVec3         rotate;
 	idVec3         scale;
-	maTransform_s *parent;
-} maTransform_t;
+	maTransform_t *parent;
+};
 
-typedef struct {
+struct maFace_t {
 	int    edge[3];
 	int    vertexNum[3];
 	int    tVertexNum[3];
 	int    vertexColors[3];
 	idVec3 vertexNormals[3];
-} maFace_t;
+};
 
-typedef struct {
+struct maMesh_t {
 	// Transform to be applied
 	maTransform_t *transform;
 
@@ -100,39 +99,37 @@ typedef struct {
 	idVec3 *normals;
 	bool    normalsParsed;
 	int     nextNormal;
+};
 
-} maMesh_t;
-
-typedef struct {
+struct maMaterial_t {
 	char  name[128];
 	float uOffset,
 		vOffset; // max lets you offset by material without changing texCoords
 	float uTiling, vTiling; // multiply tex coords by this
 	float angle;            // in clockwise radians
-} maMaterial_t;
+};
 
-typedef struct {
+struct maObject_t {
 	char name[128];
 	int  materialRef;
 	char materialName[128];
 
 	maMesh_t mesh;
-} maObject_t;
+};
 
-typedef struct {
+struct maFileNode_t {
 	char name[128];
 	char path[1024];
-} maFileNode_t;
+};
 
-typedef struct maMaterialNode_s {
+struct maMaterialNode_t {
 	char name[128];
 
-	maMaterialNode_s *child;
+	maMaterialNode_t *child;
 	maFileNode_t     *file;
+};
 
-} maMaterialNode_t;
-
-typedef struct maModel_s {
+struct maModel_t {
 	ID_TIME_T                    timeStamp;
 	idList<maMaterial_t *>       materials;
 	idList<maObject_t *>         objects;
@@ -141,10 +138,7 @@ typedef struct maModel_s {
 	// Material Resolution
 	idHashTable<maFileNode_t *>     fileNodes;
 	idHashTable<maMaterialNode_t *> materialNodes;
-
-} maModel_t;
+};
 
 maModel_t *MA_Load( const char *fileName );
 void MA_Free( maModel_t *ma );
-
-#endif /* !__MODEL_MA_H__ */

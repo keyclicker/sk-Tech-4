@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __WEB_PUBLIC_H__
-#define __WEB_PUBLIC_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -49,5 +48,3 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // where the page mounts the game data, and what outlives it
 #define WEB_BASE_PATH "/data"
 #define WEB_SAVE_PATH "/save"
-
-#endif /* !__WEB_PUBLIC_H__ */

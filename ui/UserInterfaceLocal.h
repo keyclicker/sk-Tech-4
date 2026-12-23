@@ -32,6 +32,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
+#pragma once
+
 class idWindow;
 
 class idUserInterfaceLocal : public idUserInterface {
@@ -75,7 +77,7 @@ public:
 	virtual void WriteToDemoFile( class idDemoFile *f );
 	virtual bool WriteToSaveGame( idFile *savefile ) const;
 	virtual bool ReadFromSaveGame( idFile *savefile );
-	virtual void SetKeyBindingNames( void );
+	virtual void SetKeyBindingNames();
 	virtual bool IsUniqued() const { return uniqued; };
 	virtual void SetUniqued( bool b ) { uniqued = b; };
 	virtual void SetCursor( float x, float y );
@@ -87,8 +89,8 @@ public:
 
 	idDict *GetStateDict() { return &state; }
 
-	const char *GetSourceFile( void ) const { return source; }
-	ID_TIME_T GetTimeStamp( void ) const { return timeStamp; }
+	const char *GetSourceFile() const { return source; }
+	ID_TIME_T GetTimeStamp() const { return timeStamp; }
 
 	idWindow *GetDesktop() const { return desktop; }
 	void SetBindHandler( idWindow *win ) { bindHandler = win; }
@@ -142,12 +144,12 @@ public:
 	virtual void Reload( bool all );
 	virtual void ListGuis() const;
 	virtual bool CheckGui( const char *qpath ) const;
-	virtual idUserInterface *Alloc( void ) const;
+	virtual idUserInterface *Alloc() const;
 	virtual void DeAlloc( idUserInterface *gui );
 	virtual idUserInterface *FindGui( const char *qpath, bool autoLoad = false,
 		bool needInteractive = false, bool forceUnique = false );
 	virtual idUserInterface *FindDemoGui( const char *qpath );
-	virtual idListGUI *AllocListGUI( void ) const;
+	virtual idListGUI *AllocListGUI() const;
 	virtual void FreeListGUI( idListGUI *listgui );
 
 private:

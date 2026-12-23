@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __LIB_H__
-#define __LIB_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -60,8 +59,8 @@ public:
 	static class idFileSystem *fileSystem;
 	static int                 frameNumber;
 
-	static void Init( void );
-	static void ShutDown( void );
+	static void Init();
+	static void ShutDown();
 
 	// wrapper to idCommon functions
 	static void Error( const char *fmt, ... );
@@ -136,9 +135,9 @@ float LittleFloat( float l );
 void BigRevBytes( void *bp, int elsize, int elcount );
 void LittleRevBytes( void *bp, int elsize, int elcount );
 void LittleBitField( void *bp, int elsize );
-void Swap_Init( void );
+void Swap_Init();
 
-bool Swap_IsBigEndian( void );
+bool Swap_IsBigEndian();
 
 // for base64
 void SixtetsForInt( byte *out, int src );
@@ -252,5 +251,3 @@ ID_INLINE T Min( T x, T y ) {
 #include "BitMsg.h"
 #include "MapFile.h"
 #include "Timer.h"
-
-#endif /* !__LIB_H__ */

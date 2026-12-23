@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 #include "PlayerIcon.h"
@@ -142,7 +141,7 @@ void idPlayerIcon::Draw( idPlayer *player, const idVec3 &origin ) {
 idPlayerIcon::FreeIcon
 ===============
 */
-void idPlayerIcon::FreeIcon( void ) {
+void idPlayerIcon::FreeIcon() {
 	if ( iconHandle != -1 ) {
 		gameRenderWorld->FreeEntityDef( iconHandle );
 		iconHandle = -1;

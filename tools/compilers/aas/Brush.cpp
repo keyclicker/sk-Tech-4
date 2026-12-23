@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Brush.h"
 
@@ -77,7 +76,7 @@ void DisplayRealTimeString( const char *string, ... ) {
 idBrushSide::idBrushSide
 ============
 */
-idBrushSide::idBrushSide( void ) {
+idBrushSide::idBrushSide() {
 	flags = 0;
 	planeNum = -1;
 	winding = NULL;
@@ -100,7 +99,7 @@ idBrushSide::idBrushSide( const idPlane &plane, int planeNum ) {
 idBrushSide::~idBrushSide
 ============
 */
-idBrushSide::~idBrushSide( void ) {
+idBrushSide::~idBrushSide() {
 	if ( winding ) {
 		delete winding;
 	}
@@ -111,7 +110,7 @@ idBrushSide::~idBrushSide( void ) {
 idBrushSide::Copy
 ============
 */
-idBrushSide *idBrushSide::Copy( void ) const {
+idBrushSide *idBrushSide::Copy() const {
 	idBrushSide *side;
 
 	side = new idBrushSide( plane, planeNum );
@@ -171,7 +170,7 @@ int idBrushSide::Split(
 idBrush::idBrush
 ============
 */
-idBrush::idBrush( void ) {
+idBrush::idBrush() {
 	contents = flags = 0;
 	bounds.Clear();
 	sides.Clear();
@@ -183,7 +182,7 @@ idBrush::idBrush( void ) {
 idBrush::~idBrush
 ============
 */
-idBrush::~idBrush( void ) {
+idBrush::~idBrush() {
 	for ( int i = 0; i < sides.Num(); i++ ) {
 		delete sides[i];
 	}
@@ -194,7 +193,7 @@ idBrush::~idBrush( void ) {
 idBrush::RemoveSidesWithoutWinding
 ============
 */
-bool idBrush::RemoveSidesWithoutWinding( void ) {
+bool idBrush::RemoveSidesWithoutWinding() {
 	int i;
 
 	for ( i = 0; i < sides.Num(); i++ ) {
@@ -214,7 +213,7 @@ bool idBrush::RemoveSidesWithoutWinding( void ) {
 idBrush::CreateWindings
 ============
 */
-bool idBrush::CreateWindings( void ) {
+bool idBrush::CreateWindings() {
 	int          i, j;
 	idBrushSide *side;
 
@@ -437,7 +436,7 @@ void idBrush::Transform( const idVec3 &origin, const idMat3 &axis ) {
 idBrush::GetVolume
 ============
 */
-float idBrush::GetVolume( void ) const {
+float idBrush::GetVolume() const {
 	int        i;
 	idWinding *w;
 	idVec3     corner;
@@ -827,7 +826,7 @@ idBrush::AddBevelsForAxialBox
 */
 #define BRUSH_BEVEL_EPSILON 0.1f
 
-void idBrush::AddBevelsForAxialBox( void ) {
+void idBrush::AddBevelsForAxialBox() {
 	int          axis, dir, i, j, k, l, order;
 	idBrushSide *side, *newSide;
 	idPlane      plane;
@@ -1005,7 +1004,7 @@ void idBrush::ExpandForAxialBox( const idBounds &bounds ) {
 idBrush::Copy
 ============
 */
-idBrush *idBrush::Copy( void ) const {
+idBrush *idBrush::Copy() const {
 	int      i;
 	idBrush *b;
 
@@ -1032,7 +1031,7 @@ idBrush *idBrush::Copy( void ) const {
 idBrushList::idBrushList
 ============
 */
-idBrushList::idBrushList( void ) {
+idBrushList::idBrushList() {
 	numBrushes = numBrushSides = 0;
 	head = tail = NULL;
 }
@@ -1042,14 +1041,14 @@ idBrushList::idBrushList( void ) {
 idBrushList::~idBrushList
 ============
 */
-idBrushList::~idBrushList( void ) {}
+idBrushList::~idBrushList() {}
 
 /*
 ============
 idBrushList::GetBounds
 ============
 */
-idBounds idBrushList::GetBounds( void ) const {
+idBounds idBrushList::GetBounds() const {
 	idBounds bounds;
 	idBrush *b;
 
@@ -1200,7 +1199,7 @@ void idBrushList::Delete( idBrush *brush ) {
 idBrushList::Copy
 ============
 */
-idBrushList *idBrushList::Copy( void ) const {
+idBrushList *idBrushList::Copy() const {
 	idBrush     *brush;
 	idBrushList *list;
 
@@ -1217,7 +1216,7 @@ idBrushList *idBrushList::Copy( void ) const {
 idBrushList::Free
 ============
 */
-void idBrushList::Free( void ) {
+void idBrushList::Free() {
 	idBrush *brush, *next;
 
 	for ( brush = head; brush; brush = next ) {
@@ -1530,7 +1529,7 @@ idBrushMap::idBrushMap( const idStr &fileName, const idStr &ext ) {
 idBrushMap::~idBrushMap
 ============
 */
-idBrushMap::~idBrushMap( void ) {
+idBrushMap::~idBrushMap() {
 	if ( !fp ) {
 		return;
 	}

@@ -1,5 +1,4 @@
-#ifndef __GOLDEN_H__
-#define __GOLDEN_H__
+#pragma once
 
 #include "../Test.h"
 
@@ -69,5 +68,3 @@ public:
 
 #define CHECK_SAME_TEXT( actual, expected ) \
 	idGolden::CompareText( __FILE__, __LINE__, #actual, actual, expected )
-
-#endif /* !__GOLDEN_H__ */

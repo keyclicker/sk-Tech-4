@@ -1,5 +1,4 @@
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../../sound/snd_local.h"
 
@@ -20,13 +19,13 @@
 
 class idAudioHardwareSDL : public idAudioHardware {
 public:
-	~idAudioHardwareSDL( void );
+	~idAudioHardwareSDL();
 
-	virtual bool Initialize( void );
-	virtual void Write( void );
+	virtual bool Initialize();
+	virtual void Write();
 
-	virtual int GetNumberOfSpeakers( void ) { return numSpeakers; }
-	virtual short *GetMixBuffer( void ) { return mixBuffer; }
+	virtual int GetNumberOfSpeakers() { return numSpeakers; }
+	virtual short *GetMixBuffer() { return mixBuffer; }
 
 private:
 	static const int MAX_SPEAKERS = 6;
@@ -46,7 +45,7 @@ private:
 idAudioHardware::Alloc
 ================
 */
-idAudioHardware *idAudioHardware::Alloc( void ) {
+idAudioHardware *idAudioHardware::Alloc() {
 	return new idAudioHardwareSDL;
 }
 
@@ -55,7 +54,7 @@ idAudioHardware *idAudioHardware::Alloc( void ) {
 idAudioHardwareSDL::~idAudioHardwareSDL
 ================
 */
-idAudioHardwareSDL::~idAudioHardwareSDL( void ) {
+idAudioHardwareSDL::~idAudioHardwareSDL() {
 	if ( stream ) {
 		// closes the device as well
 		SDL_DestroyAudioStream( stream );
@@ -68,7 +67,7 @@ idAudioHardwareSDL::~idAudioHardwareSDL( void ) {
 idAudioHardwareSDL::Initialize
 ================
 */
-bool idAudioHardwareSDL::Initialize( void ) {
+bool idAudioHardwareSDL::Initialize() {
 	common->Printf( "------ SDL sound initialization ------\n" );
 
 	if ( !SDL_InitSubSystem( SDL_INIT_AUDIO ) ) {
@@ -109,7 +108,7 @@ idAudioHardwareSDL::Write
 called by the async thread
 ================
 */
-void idAudioHardwareSDL::Write( void ) {
+void idAudioHardwareSDL::Write() {
 	int queued = SDL_GetAudioStreamQueued( stream );
 
 	// the device was asleep: what it hasn't played is too old

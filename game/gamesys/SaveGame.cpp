@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -102,7 +101,7 @@ idSaveGame::~idSaveGame() {
 idSaveGame::Close
 ================
 */
-void idSaveGame::Close( void ) {
+void idSaveGame::Close() {
 	int i;
 
 	WriteSoundCommands();
@@ -122,7 +121,7 @@ void idSaveGame::Close( void ) {
 idSaveGame::WriteObjectList
 ================
 */
-void idSaveGame::WriteObjectList( void ) {
+void idSaveGame::WriteObjectList() {
 	int i;
 
 	WriteInt( objects.Num() - 1 );
@@ -763,7 +762,7 @@ void idSaveGame::WriteClipModel( const idClipModel *clipModel ) {
 idSaveGame::WriteSoundCommands
 ===================
 */
-void idSaveGame::WriteSoundCommands( void ) {
+void idSaveGame::WriteSoundCommands() {
 	gameSoundWorld->WriteToSaveGame( file );
 }
 
@@ -803,7 +802,7 @@ idRestoreGame::~idRestoreGame() {}
 void idRestoreGame::CreateObjects
 ================
 */
-void idRestoreGame::CreateObjects( void ) {
+void idRestoreGame::CreateObjects() {
 	int         i, num;
 	idStr       classname;
 	idTypeInfo *type;
@@ -830,7 +829,7 @@ void idRestoreGame::CreateObjects( void ) {
 void idRestoreGame::RestoreObjects
 ================
 */
-void idRestoreGame::RestoreObjects( void ) {
+void idRestoreGame::RestoreObjects() {
 	int i;
 
 	ReadSoundCommands();
@@ -858,7 +857,7 @@ void idRestoreGame::RestoreObjects( void ) {
 void idRestoreGame::DeleteObjects
 ====================
 */
-void idRestoreGame::DeleteObjects( void ) {
+void idRestoreGame::DeleteObjects() {
 	// Remove the NULL object before deleting
 	objects.RemoveIndex( 0 );
 
@@ -1536,7 +1535,7 @@ void idRestoreGame::ReadClipModel( idClipModel *&clipModel ) {
 idRestoreGame::ReadSoundCommands
 =====================
 */
-void idRestoreGame::ReadSoundCommands( void ) {
+void idRestoreGame::ReadSoundCommands() {
 	gameSoundWorld->StopAllSounds();
 	gameSoundWorld->ReadFromSaveGame( file );
 }
@@ -1546,7 +1545,7 @@ void idRestoreGame::ReadSoundCommands( void ) {
 idRestoreGame::ReadBuildNumber
 =====================
 */
-void idRestoreGame::ReadBuildNumber( void ) {
+void idRestoreGame::ReadBuildNumber() {
 	file->ReadInt( buildNumber );
 }
 
@@ -1555,6 +1554,6 @@ void idRestoreGame::ReadBuildNumber( void ) {
 idRestoreGame::GetBuildNumber
 =====================
 */
-int idRestoreGame::GetBuildNumber( void ) {
+int idRestoreGame::GetBuildNumber() {
 	return buildNumber;
 }

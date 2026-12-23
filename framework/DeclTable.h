@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __DECLTABLE_H__
-#define __DECLTABLE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -46,10 +45,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idDeclTable : public idDecl {
 public:
-	virtual size_t Size( void ) const;
-	virtual const char *DefaultDefinition( void ) const;
+	virtual size_t Size() const;
+	virtual const char *DefaultDefinition() const;
 	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
+	virtual void FreeData();
 
 	float TableLookup( float index ) const;
 
@@ -58,5 +57,3 @@ private:
 	bool          snap;
 	idList<float> values;
 };
-
-#endif /* !__DECLTABLE_H__ */

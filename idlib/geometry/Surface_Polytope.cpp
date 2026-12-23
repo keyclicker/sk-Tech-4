@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 #define POLYTOPE_VERTEX_EPSILON 0.1f
 

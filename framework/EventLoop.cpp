@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 idCVar idEventLoop::com_journal( "com_journal", "0", CVAR_INIT | CVAR_SYSTEM,
 	"1 = record journal, 2 = play back journal", 0, 2,
@@ -47,7 +46,7 @@ idEventLoop *eventLoop = &eventLoopLocal;
 idEventLoop::idEventLoop
 =================
 */
-idEventLoop::idEventLoop( void ) {
+idEventLoop::idEventLoop() {
 	com_journalFile = NULL;
 	com_journalDataFile = NULL;
 	initialTimeOffset = 0;
@@ -58,14 +57,14 @@ idEventLoop::idEventLoop( void ) {
 idEventLoop::~idEventLoop
 =================
 */
-idEventLoop::~idEventLoop( void ) {}
+idEventLoop::~idEventLoop() {}
 
 /*
 =================
 idEventLoop::GetRealEvent
 =================
 */
-sysEvent_t idEventLoop::GetRealEvent( void ) {
+sysEvent_t idEventLoop::GetRealEvent() {
 	int        r;
 	sysEvent_t ev;
 
@@ -138,7 +137,7 @@ void idEventLoop::PushEvent( sysEvent_t *event ) {
 idEventLoop::GetEvent
 =================
 */
-sysEvent_t idEventLoop::GetEvent( void ) {
+sysEvent_t idEventLoop::GetEvent() {
 	if ( com_pushedEventsHead > com_pushedEventsTail ) {
 		com_pushedEventsTail++;
 		return com_pushedEvents[( com_pushedEventsTail - 1 )
@@ -203,7 +202,7 @@ int idEventLoop::RunEventLoop( bool commandExecution ) {
 idEventLoop::Init
 =============
 */
-void idEventLoop::Init( void ) {
+void idEventLoop::Init() {
 	initialTimeOffset = Sys_Milliseconds();
 
 	common->StartupVariable( "journal", false );
@@ -231,7 +230,7 @@ void idEventLoop::Init( void ) {
 idEventLoop::Shutdown
 =============
 */
-void idEventLoop::Shutdown( void ) {
+void idEventLoop::Shutdown() {
 	if ( com_journalFile ) {
 		fileSystem->CloseFile( com_journalFile );
 		com_journalFile = NULL;
@@ -249,7 +248,7 @@ idEventLoop::Milliseconds
 Can be used for profiling, but will be journaled accurately
 ================
 */
-int idEventLoop::Milliseconds( void ) {
+int idEventLoop::Milliseconds() {
 	if ( com_fixedStep.GetBool() ) {
 		return com_ticNumber * USERCMD_MSEC;
 	}
@@ -262,6 +261,6 @@ int idEventLoop::Milliseconds( void ) {
 idEventLoop::JournalLevel
 ================
 */
-int idEventLoop::JournalLevel( void ) const {
+int idEventLoop::JournalLevel() const {
 	return com_journal.GetInteger();
 }

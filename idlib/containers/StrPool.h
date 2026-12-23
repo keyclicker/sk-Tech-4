@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __STRPOOL_H__
-#define __STRPOOL_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -53,11 +52,11 @@ public:
 	~idPoolStr() { assert( numUsers == 0 ); }
 
 	// returns total size of allocated memory
-	size_t Allocated( void ) const { return idStr::Allocated(); }
+	size_t Allocated() const { return idStr::Allocated(); }
 	// returns total size of allocated memory including size of string pool type
-	size_t Size( void ) const { return sizeof( *this ) + Allocated(); }
+	size_t Size() const { return sizeof( *this ) + Allocated(); }
 	// returns a pointer to the pool this string was allocated from
-	const idStrPool *GetPool( void ) const { return pool; }
+	const idStrPool *GetPool() const { return pool; }
 
 private:
 	idStrPool  *pool;
@@ -70,16 +69,16 @@ public:
 
 	void SetCaseSensitive( bool caseSensitive );
 
-	int Num( void ) const { return pool.Num(); }
-	size_t Allocated( void ) const;
-	size_t Size( void ) const;
+	int Num() const { return pool.Num(); }
+	size_t Allocated() const;
+	size_t Size() const;
 
 	const idPoolStr *operator[]( int index ) const { return pool[index]; }
 
 	const idPoolStr *AllocString( const char *string );
 	void FreeString( const idPoolStr *poolStr );
 	const idPoolStr *CopyString( const idPoolStr *poolStr );
-	void Clear( void );
+	void Clear();
 
 private:
 	bool                caseSensitive;
@@ -191,7 +190,7 @@ ID_INLINE const idPoolStr *idStrPool::CopyString( const idPoolStr *poolStr ) {
 idStrPool::Clear
 ================
 */
-ID_INLINE void idStrPool::Clear( void ) {
+ID_INLINE void idStrPool::Clear() {
 	int i;
 
 	for ( i = 0; i < pool.Num(); i++ ) {
@@ -206,7 +205,7 @@ ID_INLINE void idStrPool::Clear( void ) {
 idStrPool::Allocated
 ================
 */
-ID_INLINE size_t idStrPool::Allocated( void ) const {
+ID_INLINE size_t idStrPool::Allocated() const {
 	int    i;
 	size_t size;
 
@@ -222,7 +221,7 @@ ID_INLINE size_t idStrPool::Allocated( void ) const {
 idStrPool::Size
 ================
 */
-ID_INLINE size_t idStrPool::Size( void ) const {
+ID_INLINE size_t idStrPool::Size() const {
 	int    i;
 	size_t size;
 
@@ -232,5 +231,3 @@ ID_INLINE size_t idStrPool::Size( void ) const {
 	}
 	return size;
 }
-
-#endif /* !__STRPOOL_H__ */

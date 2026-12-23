@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "gl_local.h"
 
@@ -314,7 +313,7 @@ void RB_ARB2_CreateDrawInteractions( const drawSurf_t *surf ) {
 RB_ARB2_DrawInteractions
 ==================
 */
-void RB_ARB2_DrawInteractions( void ) {
+void RB_ARB2_DrawInteractions() {
 	viewLight_t      *vLight;
 	const idMaterial *lightShader;
 
@@ -479,7 +478,7 @@ R_InitGammaCorrection
 every new context needs its own objects
 ==================
 */
-void R_InitGammaCorrection( void ) {
+void R_InitGammaCorrection() {
 	qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_GAMMA );
 	qglProgramStringARB( GL_FRAGMENT_PROGRAM_ARB, GL_PROGRAM_FORMAT_ASCII_ARB,
 		idStr::Length( gammaProgramText ), gammaProgramText );
@@ -502,7 +501,7 @@ RB_ARB2_CorrectGamma
 applies r_brightness and r_gamma to the back buffer
 ==================
 */
-void RB_ARB2_CorrectGamma( void ) {
+void RB_ARB2_CorrectGamma() {
 	if ( r_brightness.GetFloat() == 1.0f && r_gamma.GetFloat() == 1.0f ) {
 		return;
 	}

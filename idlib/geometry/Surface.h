@@ -34,8 +34,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
-#ifndef __SURFACE_H__
-#define __SURFACE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -48,31 +47,31 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-typedef struct surfaceEdge_s {
+struct surfaceEdge_t {
 	int verts[2]; // edge vertices always with ( verts[0] < verts[1] )
 	int tris[2];  // edge triangles
-} surfaceEdge_t;
+};
 
 class idSurface {
 public:
-	idSurface( void );
+	idSurface();
 	explicit idSurface( const idSurface &surf );
 	explicit idSurface( const idDrawVert *verts, const int numVerts,
 		const int *indexes, const int numIndexes );
-	~idSurface( void );
+	~idSurface();
 
 	const idDrawVert &operator[]( const int index ) const;
 	idDrawVert &operator[]( const int index );
 	idSurface &operator+=( const idSurface &surf );
 
-	int GetNumIndexes( void ) const { return indexes.Num(); }
-	const int *GetIndexes( void ) const { return indexes.Ptr(); }
-	int GetNumVertices( void ) const { return verts.Num(); }
-	const idDrawVert *GetVertices( void ) const { return verts.Ptr(); }
-	const int *GetEdgeIndexes( void ) const { return edgeIndexes.Ptr(); }
-	const surfaceEdge_t *GetEdges( void ) const { return edges.Ptr(); }
+	int GetNumIndexes() const { return indexes.Num(); }
+	const int *GetIndexes() const { return indexes.Ptr(); }
+	int GetNumVertices() const { return verts.Num(); }
+	const idDrawVert *GetVertices() const { return verts.Ptr(); }
+	const int *GetEdgeIndexes() const { return edgeIndexes.Ptr(); }
+	const surfaceEdge_t *GetEdges() const { return edges.Ptr(); }
 
-	void Clear( void );
+	void Clear();
 	void SwapTriangles( idSurface &surf );
 	void TranslateSelf( const idVec3 &translation );
 	void RotateSelf( const idMat3 &rotation );
@@ -91,9 +90,9 @@ public:
 
 	// returns true if each triangle can be reached from any other triangle by a
 	// traversal
-	bool IsConnected( void ) const;
+	bool IsConnected() const;
 	// returns true if the surface is closed
-	bool IsClosed( void ) const;
+	bool IsClosed() const;
 	// returns true if the surface is a convex hull
 	bool IsPolytope( const float epsilon = 0.1f ) const;
 
@@ -118,7 +117,7 @@ protected:
 	idList<int> edgeIndexes;
 
 protected:
-	void GenerateEdgeIndexes( void );
+	void GenerateEdgeIndexes();
 	int FindEdge( int v1, int v2 ) const;
 };
 
@@ -127,7 +126,7 @@ protected:
 idSurface::idSurface
 ====================
 */
-ID_INLINE idSurface::idSurface( void ) {}
+ID_INLINE idSurface::idSurface() {}
 
 /*
 =================
@@ -164,7 +163,7 @@ ID_INLINE idSurface::idSurface( const idSurface &surf ) {
 idSurface::~idSurface
 ====================
 */
-ID_INLINE idSurface::~idSurface( void ) {}
+ID_INLINE idSurface::~idSurface() {}
 
 /*
 =================
@@ -207,7 +206,7 @@ ID_INLINE idSurface &idSurface::operator+=( const idSurface &surf ) {
 idSurface::Clear
 =================
 */
-ID_INLINE void idSurface::Clear( void ) {
+ID_INLINE void idSurface::Clear() {
 	verts.Clear();
 	indexes.Clear();
 	edges.Clear();
@@ -250,5 +249,3 @@ ID_INLINE void idSurface::RotateSelf( const idMat3 &rotation ) {
 		verts[i].tangents[1] *= rotation;
 	}
 }
-
-#endif /* !__SURFACE_H__ */

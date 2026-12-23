@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "dmap.h"
 
@@ -432,7 +431,7 @@ void FilterBrushesIntoTree( uEntity_t *e ) {
 AllocTree
 ================
 */
-tree_t *AllocTree( void ) {
+tree_t *AllocTree() {
 	tree_t *tree;
 
 	tree = (tree_t *)Mem_Alloc( sizeof( *tree ) );
@@ -447,7 +446,7 @@ tree_t *AllocTree( void ) {
 AllocNode
 ================
 */
-node_t *AllocNode( void ) {
+node_t *AllocNode() {
 	node_t *node;
 
 	node = (node_t *)Mem_Alloc( sizeof( *node ) );

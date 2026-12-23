@@ -31,8 +31,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __GAME_SSD_WINDOW_H__
-#define __GAME_SSD_WINDOW_H__
+#pragma once
 
 class idGameSSDWindow;
 
@@ -392,12 +391,12 @@ protected:
 	static SSDPowerup powerupPool[MAX_POWERUPS];
 };
 
-typedef struct {
+struct SSDLevelData_t {
 	float spawnBuffer;
 	int   needToWin;
-} SSDLevelData_t;
+};
 
-typedef struct {
+struct SSDAsteroidData_t {
 	float speedMin, speedMax;
 	float sizeMin, sizeMax;
 	float rotateMin, rotateMax;
@@ -405,35 +404,35 @@ typedef struct {
 	int   asteroidHealth;
 	int   asteroidPoints;
 	int   asteroidDamage;
-} SSDAsteroidData_t;
+};
 
-typedef struct {
+struct SSDAstronautData_t {
 	float speedMin, speedMax;
 	float rotateMin, rotateMax;
 	int   spawnMin, spawnMax;
 	int   health;
 	int   points;
 	int   penalty;
-} SSDAstronautData_t;
+};
 
-typedef struct {
+struct SSDPowerupData_t {
 	float speedMin, speedMax;
 	float rotateMin, rotateMax;
 	int   spawnMin, spawnMax;
-} SSDPowerupData_t;
+};
 
-typedef struct {
+struct SSDWeaponData_t {
 	float speed;
 	int   damage;
 	int   size;
-} SSDWeaponData_t;
+};
 
 /**
  * SSDLevelStats_t
  *	Data that is used for each level. This data is reset
  *	each new level.
  */
-typedef struct {
+struct SSDLevelStats_t {
 	int shotCount;
 	int hitCount;
 	int destroyedAsteroids;
@@ -449,14 +448,14 @@ typedef struct {
 	int nextPowerupSpawnTime;
 
 	SSDEntity *targetEnt;
-} SSDLevelStats_t;
+};
 
 /**
  * SSDGameStats_t
  *	Data that is used for the game that is currently running. Memset this
  *	to completely reset the game
  */
-typedef struct {
+struct SSDGameStats_t {
 	bool gameRunning;
 
 	int score;
@@ -469,7 +468,7 @@ typedef struct {
 	int nextLevel;
 
 	SSDLevelStats_t levelStats;
-} SSDGameStats_t;
+};
 
 class idGameSSDWindow : public idWindow {
 public:
@@ -588,5 +587,3 @@ public:
 
 	int currentSound;
 };
-
-#endif //__GAME_SSD_WINDOW_H__

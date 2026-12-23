@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -173,7 +172,7 @@ extern "C" ID_GAME_API gameExport_t *GetGameAPI( gameImport_t *import ) {
 TestGameAPI
 ============
 */
-void TestGameAPI( void ) {
+void TestGameAPI() {
 	gameImport_t testImport;
 	gameExport_t testExport;
 
@@ -208,7 +207,7 @@ idGameLocal::idGameLocal() {
 idGameLocal::Clear
 ============
 */
-void idGameLocal::Clear( void ) {
+void idGameLocal::Clear() {
 	int i;
 
 	serverInfo.Clear();
@@ -305,7 +304,7 @@ idGameLocal::Init
   initialize the game object, only happens once at startup, not each level load
 ============
 */
-void idGameLocal::Init( void ) {
+void idGameLocal::Init() {
 	const idDict *dict;
 	idAAS        *aas;
 
@@ -422,7 +421,7 @@ idGameLocal::Shutdown
   shut down the entire game
 ============
 */
-void idGameLocal::Shutdown( void ) {
+void idGameLocal::Shutdown() {
 	if ( !common ) {
 		return;
 	}
@@ -1232,7 +1231,7 @@ void idGameLocal::MapRestart_f( const idCmdArgs &args ) {
 idGameLocal::NextMap
 ===================
 */
-bool idGameLocal::NextMap( void ) {
+bool idGameLocal::NextMap() {
 	const function_t *func;
 	idThread         *thread;
 	idDict            newInfo;
@@ -1303,7 +1302,7 @@ void idGameLocal::NextMap_f( const idCmdArgs &args ) {
 idGameLocal::MapPopulate
 ===================
 */
-void idGameLocal::MapPopulate( void ) {
+void idGameLocal::MapPopulate() {
 	if ( isMultiplayer ) {
 		cvarSystem->SetCVarBool( "r_skipSpecular", false );
 	}
@@ -1672,7 +1671,7 @@ void idGameLocal::MapClear( bool clearClients ) {
 idGameLocal::MapShutdown
 ============
 */
-void idGameLocal::MapShutdown( void ) {
+void idGameLocal::MapShutdown() {
 	Printf( "--------- Game Map Shutdown ----------\n" );
 
 	gamestate = GAMESTATE_SHUTDOWN;
@@ -1720,7 +1719,7 @@ void idGameLocal::MapShutdown( void ) {
 idGameLocal::DumpOggSounds
 ===================
 */
-void idGameLocal::DumpOggSounds( void ) {
+void idGameLocal::DumpOggSounds() {
 	int                       i, j, k, size, totalSize;
 	idFile                   *file;
 	idStrList                 oggSounds, weaponSounds;
@@ -2046,7 +2045,7 @@ void idGameLocal::CacheDictionaryMedia( const idDict *dict ) {
 idGameLocal::InitScriptForMap
 ============
 */
-void idGameLocal::InitScriptForMap( void ) {
+void idGameLocal::InitScriptForMap() {
 	// create a thread to run frame commands on
 	frameCommandThread = new idThread();
 	frameCommandThread->ManualDelete();
@@ -2232,7 +2231,7 @@ pvsHandle_t idGameLocal::GetClientPVS( idPlayer *player, pvsType_t type ) {
 idGameLocal::SetupPlayerPVS
 ================
 */
-void idGameLocal::SetupPlayerPVS( void ) {
+void idGameLocal::SetupPlayerPVS() {
 	int         i;
 	idEntity   *ent;
 	idPlayer   *player;
@@ -2296,7 +2295,7 @@ void idGameLocal::SetupPlayerPVS( void ) {
 idGameLocal::FreePlayerPVS
 ================
 */
-void idGameLocal::FreePlayerPVS( void ) {
+void idGameLocal::FreePlayerPVS() {
 	if ( playerPVS.i != -1 ) {
 		pvs.FreeCurrentPVS( playerPVS );
 		playerPVS.i = -1;
@@ -2342,7 +2341,7 @@ bool idGameLocal::InPlayerConnectedArea( idEntity *ent ) const {
 idGameLocal::UpdateGravity
 ================
 */
-void idGameLocal::UpdateGravity( void ) {
+void idGameLocal::UpdateGravity() {
 	idEntity *ent;
 
 	if ( g_gravity.IsModified() ) {
@@ -2370,7 +2369,7 @@ void idGameLocal::UpdateGravity( void ) {
 idGameLocal::GetGravity
 ================
 */
-const idVec3 &idGameLocal::GetGravity( void ) const {
+const idVec3 &idGameLocal::GetGravity() const {
 	return gravity;
 }
 
@@ -2382,7 +2381,7 @@ idGameLocal::SortActiveEntityList
   actors come next and physics team slaves appear after their master.
 ================
 */
-void idGameLocal::SortActiveEntityList( void ) {
+void idGameLocal::SortActiveEntityList() {
 	idEntity *ent, *next_ent, *master, *part;
 
 	// if the active entity list needs to be reordered to place physics team
@@ -2862,7 +2861,7 @@ escReply_t idGameLocal::HandleESC( idUserInterface **gui ) {
 idGameLocal::StartMenu
 ================
 */
-idUserInterface *idGameLocal::StartMenu( void ) {
+idUserInterface *idGameLocal::StartMenu() {
 	if ( !isMultiplayer ) {
 		return NULL;
 	}
@@ -2896,7 +2895,7 @@ idGameLocal::GetLevelMap
   should only be used for in-game level editing
 ================
 */
-idMapFile *idGameLocal::GetLevelMap( void ) {
+idMapFile *idGameLocal::GetLevelMap() {
 	if ( mapFile && mapFile->HasPrimitiveData() ) {
 		return mapFile;
 	}
@@ -2922,7 +2921,7 @@ idMapFile *idGameLocal::GetLevelMap( void ) {
 idGameLocal::GetMapName
 ================
 */
-const char *idGameLocal::GetMapName( void ) const {
+const char *idGameLocal::GetMapName() const {
 	return mapFileName.c_str();
 }
 
@@ -2964,7 +2963,7 @@ void idGameLocal::CallObjectFrameCommand(
 idGameLocal::ShowTargets
 ================
 */
-void idGameLocal::ShowTargets( void ) {
+void idGameLocal::ShowTargets() {
 	idMat3        axis = GetLocalPlayer()->viewAngles.ToMat3();
 	idVec3        up = axis[2] * 5.0f;
 	const idVec3 &viewPos = GetLocalPlayer()->GetPhysics()->GetOrigin();
@@ -3033,7 +3032,7 @@ void idGameLocal::ShowTargets( void ) {
 idGameLocal::RunDebugInfo
 ================
 */
-void idGameLocal::RunDebugInfo( void ) {
+void idGameLocal::RunDebugInfo() {
 	idEntity *ent;
 	idPlayer *player;
 
@@ -3190,7 +3189,7 @@ void idGameLocal::RunDebugInfo( void ) {
 idGameLocal::NumAAS
 ==================
 */
-int idGameLocal::NumAAS( void ) const {
+int idGameLocal::NumAAS() const {
 	return aasList.Num();
 }
 
@@ -3283,7 +3282,7 @@ void idGameLocal::RemoveAASObstacle( const aasHandle_t handle ) {
 idGameLocal::RemoveAllAASObstacles
 ==================
 */
-void idGameLocal::RemoveAllAASObstacles( void ) {
+void idGameLocal::RemoveAllAASObstacles() {
 	int i;
 
 	for ( i = 0; i < aasList.Num(); i++ ) {
@@ -3621,7 +3620,7 @@ Used to allow entities to know if they're being spawned during the initial
 spawn.
 ==============
 */
-gameState_t idGameLocal::GameState( void ) const {
+gameState_t idGameLocal::GameState() const {
 	return gamestate;
 }
 
@@ -3632,7 +3631,7 @@ idGameLocal::SpawnMapEntities
 Parses textual entity definitions out of an entstring and spawns gentities.
 ==============
 */
-void idGameLocal::SpawnMapEntities( void ) {
+void idGameLocal::SpawnMapEntities() {
 	int          i;
 	int          num;
 	int          inhibit;
@@ -3993,7 +3992,7 @@ void idGameLocal::AlertAI( idEntity *ent ) {
 idGameLocal::GetAlertEntity
 ============
 */
-idActor *idGameLocal::GetAlertEntity( void ) {
+idActor *idGameLocal::GetAlertEntity() {
 #ifdef _D3XP
 	int timeGroup = 0;
 	if ( lastAIAlertTime && lastAIAlertEntity.GetEntity() ) {
@@ -4464,7 +4463,7 @@ void idGameLocal::SetCamera( idCamera *cam ) {
 idGameLocal::GetCamera
 =============
 */
-idCamera *idGameLocal::GetCamera( void ) const {
+idCamera *idGameLocal::GetCamera() const {
 	return camera;
 }
 
@@ -4473,7 +4472,7 @@ idCamera *idGameLocal::GetCamera( void ) const {
 idGameLocal::SkipCinematic
 =============
 */
-bool idGameLocal::SkipCinematic( void ) {
+bool idGameLocal::SkipCinematic() {
 	if ( camera ) {
 		if ( camera->spawnArgs.GetBool( "disconnect" ) ) {
 			camera->spawnArgs.SetBool( "disconnect", false );
@@ -4624,7 +4623,7 @@ randomize the order of the initial spawns
 prepare for a sequence of initial player spawns
 ============
 */
-void idGameLocal::RandomizeInitialSpawns( void ) {
+void idGameLocal::RandomizeInitialSpawns() {
 	spawnSpot_t spot;
 	int         i, j;
 #ifdef _D3XP
@@ -4995,7 +4994,7 @@ int idGameLocal::GetSpawnId( const idEntity *ent ) const {
 idGameLocal::ThrottleUserInfo
 ================
 */
-void idGameLocal::ThrottleUserInfo( void ) {
+void idGameLocal::ThrottleUserInfo() {
 	mpGame.ThrottleUserInfo();
 }
 

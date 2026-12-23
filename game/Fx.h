@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __GAME_FX_H__
-#define __GAME_FX_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -43,7 +42,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-typedef struct {
+struct idFXLocalAction {
 	renderLight_t  renderLight;    // light presented to the renderer
 	qhandle_t      lightDefHandle; // handle to renderer light def
 	renderEntity_t renderEntity;   // used to present a model to the renderer
@@ -55,7 +54,7 @@ typedef struct {
 	bool           shakeStarted;
 	bool           decalDropped;
 	bool           launched;
-} idFXLocalAction;
+};
 
 class idEntityFx : public idEntity {
 public:
@@ -64,7 +63,7 @@ public:
 	idEntityFx();
 	virtual ~idEntityFx();
 
-	void Spawn( void );
+	void Spawn();
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
@@ -73,24 +72,24 @@ public:
 	void Setup( const char *fx );
 	void Run( int time );
 	void Start( int time );
-	void Stop( void );
-	const int Duration( void );
-	const char *EffectName( void );
-	const char *Joint( void );
+	void Stop();
+	const int Duration();
+	const char *EffectName();
+	const char *Joint();
 	const bool Done();
 
 	virtual void WriteToSnapshot( idBitMsgDelta &msg ) const;
 	virtual void ReadFromSnapshot( const idBitMsgDelta &msg );
-	virtual void ClientPredictionThink( void );
+	virtual void ClientPredictionThink();
 
 	static idEntityFx *StartFx( const char *fx, const idVec3 *useOrigin,
 		const idMat3 *useAxis, idEntity *ent, bool bind );
 
 protected:
 	void Event_Trigger( idEntity *activator );
-	void Event_ClearFx( void );
+	void Event_ClearFx();
 
-	void CleanUp( void );
+	void CleanUp();
 	void CleanUpSingleAction(
 		const idFXSingleAction &fxaction, idFXLocalAction &laction );
 	void ApplyFade( const idFXSingleAction &fxaction, idFXLocalAction &laction,
@@ -113,5 +112,3 @@ private:
 	// teleporters to this location
 	void Event_DoAction( idEntity *activator );
 };
-
-#endif /* !__GAME_FX_H__ */

@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 //===============================================================
 //
@@ -51,7 +50,7 @@ idMat2 mat2_identity( idVec2( 1, 0 ), idVec2( 0, 1 ) );
 idMat2::InverseSelf
 ============
 */
-bool idMat2::InverseSelf( void ) {
+bool idMat2::InverseSelf() {
 	// 2+4 = 6 multiplications
 	//		 1 division
 	double det, invDet, a;
@@ -78,7 +77,7 @@ bool idMat2::InverseSelf( void ) {
 idMat2::InverseFastSelf
 ============
 */
-bool idMat2::InverseFastSelf( void ) {
+bool idMat2::InverseFastSelf() {
 	// 2+4 = 6 multiplications
 	//		 1 division
 	double det, invDet, a;
@@ -123,7 +122,7 @@ idMat3 mat3_identity( idVec3( 1, 0, 0 ), idVec3( 0, 1, 0 ), idVec3( 0, 0, 1 ) );
 idMat3::ToAngles
 ============
 */
-idAngles idMat3::ToAngles( void ) const {
+idAngles idMat3::ToAngles() const {
 	idAngles angles;
 	double   theta;
 	double   cp;
@@ -158,7 +157,7 @@ idAngles idMat3::ToAngles( void ) const {
 idMat3::ToQuat
 ============
 */
-idQuat idMat3::ToQuat( void ) const {
+idQuat idMat3::ToQuat() const {
 	idQuat q;
 	float  trace;
 	float  s;
@@ -207,7 +206,7 @@ idQuat idMat3::ToQuat( void ) const {
 idMat3::ToCQuat
 ============
 */
-idCQuat idMat3::ToCQuat( void ) const {
+idCQuat idMat3::ToCQuat() const {
 	idQuat q = ToQuat();
 	if ( q.w < 0.0f ) {
 		return idCQuat( -q.x, -q.y, -q.z );
@@ -220,7 +219,7 @@ idCQuat idMat3::ToCQuat( void ) const {
 idMat3::ToRotation
 ============
 */
-idRotation idMat3::ToRotation( void ) const {
+idRotation idMat3::ToRotation() const {
 	idRotation r;
 	float      trace;
 	float      s;
@@ -281,7 +280,7 @@ idRotation idMat3::ToRotation( void ) const {
 idMat3::ToAngularVelocity
 =================
 */
-idVec3 idMat3::ToAngularVelocity( void ) const {
+idVec3 idMat3::ToAngularVelocity() const {
 	idRotation rotation = ToRotation();
 	return rotation.GetVec() * DEG2RAD( rotation.GetAngle() );
 }
@@ -291,7 +290,7 @@ idVec3 idMat3::ToAngularVelocity( void ) const {
 idMat3::Determinant
 ============
 */
-float idMat3::Determinant( void ) const {
+float idMat3::Determinant() const {
 	float det2_12_01 = mat[1][0] * mat[2][1] - mat[1][1] * mat[2][0];
 	float det2_12_02 = mat[1][0] * mat[2][2] - mat[1][2] * mat[2][0];
 	float det2_12_12 = mat[1][1] * mat[2][2] - mat[1][2] * mat[2][1];
@@ -305,7 +304,7 @@ float idMat3::Determinant( void ) const {
 idMat3::InverseSelf
 ============
 */
-bool idMat3::InverseSelf( void ) {
+bool idMat3::InverseSelf() {
 	// 18+3+9 = 30 multiplications
 	//			 1 division
 	idMat3 inverse;
@@ -351,7 +350,7 @@ bool idMat3::InverseSelf( void ) {
 idMat3::InverseFastSelf
 ============
 */
-bool idMat3::InverseFastSelf( void ) {
+bool idMat3::InverseFastSelf() {
 	// 18+3+9 = 30 multiplications
 	//			 1 division
 	idMat3 inverse;
@@ -510,7 +509,7 @@ idMat4 mat4_identity( idVec4( 1, 0, 0, 0 ), idVec4( 0, 1, 0, 0 ),
 idMat4::Transpose
 ============
 */
-idMat4 idMat4::Transpose( void ) const {
+idMat4 idMat4::Transpose() const {
 	idMat4 transpose;
 	int    i, j;
 
@@ -527,7 +526,7 @@ idMat4 idMat4::Transpose( void ) const {
 idMat4::TransposeSelf
 ============
 */
-idMat4 &idMat4::TransposeSelf( void ) {
+idMat4 &idMat4::TransposeSelf() {
 	float temp;
 	int   i, j;
 
@@ -546,7 +545,7 @@ idMat4 &idMat4::TransposeSelf( void ) {
 idMat4::Determinant
 ============
 */
-float idMat4::Determinant( void ) const {
+float idMat4::Determinant() const {
 	// 2x2 sub-determinants
 	float det2_01_01 = mat[0][0] * mat[1][1] - mat[0][1] * mat[1][0];
 	float det2_01_02 = mat[0][0] * mat[1][2] - mat[0][2] * mat[1][0];
@@ -574,7 +573,7 @@ float idMat4::Determinant( void ) const {
 idMat4::InverseSelf
 ============
 */
-bool idMat4::InverseSelf( void ) {
+bool idMat4::InverseSelf() {
 	// 84+4+16 = 104 multiplications
 	//			   1 division
 	double det, invDet;
@@ -677,7 +676,7 @@ bool idMat4::InverseSelf( void ) {
 idMat4::InverseFastSelf
 ============
 */
-bool idMat4::InverseFastSelf( void ) {
+bool idMat4::InverseFastSelf() {
 	//	6*8+2*6 = 60 multiplications
 	//		2*1 =  2 divisions
 	idMat2 r0, r1, r2, r3;
@@ -793,7 +792,7 @@ idMat5 mat5_identity( idVec5( 1, 0, 0, 0, 0 ), idVec5( 0, 1, 0, 0, 0 ),
 idMat5::Transpose
 ============
 */
-idMat5 idMat5::Transpose( void ) const {
+idMat5 idMat5::Transpose() const {
 	idMat5 transpose;
 	int    i, j;
 
@@ -810,7 +809,7 @@ idMat5 idMat5::Transpose( void ) const {
 idMat5::TransposeSelf
 ============
 */
-idMat5 &idMat5::TransposeSelf( void ) {
+idMat5 &idMat5::TransposeSelf() {
 	float temp;
 	int   i, j;
 
@@ -829,7 +828,7 @@ idMat5 &idMat5::TransposeSelf( void ) {
 idMat5::Determinant
 ============
 */
-float idMat5::Determinant( void ) const {
+float idMat5::Determinant() const {
 	// 2x2 sub-determinants required to calculate 5x5 determinant
 	float det2_34_01 = mat[3][0] * mat[4][1] - mat[3][1] * mat[4][0];
 	float det2_34_02 = mat[3][0] * mat[4][2] - mat[3][2] * mat[4][0];
@@ -887,7 +886,7 @@ float idMat5::Determinant( void ) const {
 idMat5::InverseSelf
 ============
 */
-bool idMat5::InverseSelf( void ) {
+bool idMat5::InverseSelf() {
 	// 280+5+25 = 310 multiplications
 	//				1 division
 	double det, invDet;
@@ -1113,7 +1112,7 @@ bool idMat5::InverseSelf( void ) {
 idMat5::InverseFastSelf
 ============
 */
-bool idMat5::InverseFastSelf( void ) {
+bool idMat5::InverseFastSelf() {
 	// 86+30+6 = 122 multiplications
 	//	  2*1  =   2 divisions
 	idMat3 r0, r1, r2, r3;
@@ -1286,7 +1285,7 @@ idMat6 mat6_identity( idVec6( 1, 0, 0, 0, 0, 0 ), idVec6( 0, 1, 0, 0, 0, 0 ),
 idMat6::Transpose
 ============
 */
-idMat6 idMat6::Transpose( void ) const {
+idMat6 idMat6::Transpose() const {
 	idMat6 transpose;
 	int    i, j;
 
@@ -1303,7 +1302,7 @@ idMat6 idMat6::Transpose( void ) const {
 idMat6::TransposeSelf
 ============
 */
-idMat6 &idMat6::TransposeSelf( void ) {
+idMat6 &idMat6::TransposeSelf() {
 	float temp;
 	int   i, j;
 
@@ -1322,7 +1321,7 @@ idMat6 &idMat6::TransposeSelf( void ) {
 idMat6::Determinant
 ============
 */
-float idMat6::Determinant( void ) const {
+float idMat6::Determinant() const {
 	// 2x2 sub-determinants required to calculate 6x6 determinant
 	float det2_45_01 = mat[4][0] * mat[5][1] - mat[4][1] * mat[5][0];
 	float det2_45_02 = mat[4][0] * mat[5][2] - mat[4][2] * mat[5][0];
@@ -1445,7 +1444,7 @@ float idMat6::Determinant( void ) const {
 idMat6::InverseSelf
 ============
 */
-bool idMat6::InverseSelf( void ) {
+bool idMat6::InverseSelf() {
 	// 810+6+36 = 852 multiplications
 	//				1 division
 	double det, invDet;
@@ -1990,7 +1989,7 @@ bool idMat6::InverseSelf( void ) {
 idMat6::InverseFastSelf
 ============
 */
-bool idMat6::InverseFastSelf( void ) {
+bool idMat6::InverseFastSelf() {
 	// 6*27+2*30 = 222 multiplications
 	//		2*1  =	 2 divisions
 	idMat3 r0, r1, r2, r3;
@@ -2683,7 +2682,7 @@ idMatX::LowerTriangularInverse
   in-place inversion of the lower triangular matrix
 ============
 */
-bool idMatX::LowerTriangularInverse( void ) {
+bool idMatX::LowerTriangularInverse() {
 	int    i, j, k;
 	double d, sum;
 
@@ -2712,7 +2711,7 @@ idMatX::UpperTriangularInverse
   in-place inversion of the upper triangular matrix
 ============
 */
-bool idMatX::UpperTriangularInverse( void ) {
+bool idMatX::UpperTriangularInverse() {
 	int    i, j, k;
 	double d, sum;
 
@@ -2922,7 +2921,7 @@ idMatX::Inverse_GaussJordan
   in-place inversion using Gauss-Jordan elimination
 ============
 */
-bool idMatX::Inverse_GaussJordan( void ) {
+bool idMatX::Inverse_GaussJordan() {
 	int   i, j, k, r, c;
 	float d, max;
 
@@ -4592,7 +4591,7 @@ idMatX::Cholesky_Factor
   The initial matrix has to be symmetric positive definite.
 ============
 */
-bool idMatX::Cholesky_Factor( void ) {
+bool idMatX::Cholesky_Factor() {
 	int    i, j, k;
 	float *invSqrt;
 	double sum;
@@ -5017,7 +5016,7 @@ idMatX::LDLT_Factor
   The initial matrix has to be symmetric.
 ============
 */
-bool idMatX::LDLT_Factor( void ) {
+bool idMatX::LDLT_Factor() {
 	int    i, j, k;
 	float *v;
 	double d, sum;
@@ -5479,7 +5478,7 @@ void idMatX::LDLT_MultiplyFactors( idMatX &m ) const {
 idMatX::TriDiagonal_ClearTriangles
 ============
 */
-void idMatX::TriDiagonal_ClearTriangles( void ) {
+void idMatX::TriDiagonal_ClearTriangles() {
 	int i, j;
 
 	assert( numRows == numColumns );
@@ -6397,7 +6396,7 @@ void idMatX::Eigen_SortDecreasing( idVecX &eigenValues ) {
 idMatX::DeterminantGeneric
 ============
 */
-float idMatX::DeterminantGeneric( void ) const {
+float idMatX::DeterminantGeneric() const {
 	int   *index;
 	float  det;
 	idMatX tmp;
@@ -6418,7 +6417,7 @@ float idMatX::DeterminantGeneric( void ) const {
 idMatX::InverseSelfGeneric
 ============
 */
-bool idMatX::InverseSelfGeneric( void ) {
+bool idMatX::InverseSelfGeneric() {
 	int    i, j, *index;
 	idMatX tmp;
 	idVecX x, b;
@@ -6451,7 +6450,7 @@ bool idMatX::InverseSelfGeneric( void ) {
 idMatX::Test
 ============
 */
-void idMatX::Test( void ) {
+void idMatX::Test() {
 	idMatX original, m1, m2, m3, q1, q2, r1, r2;
 	idVecX v, w, u, c, d;
 	int    offset, size, *index1, *index2;

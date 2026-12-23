@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AASFile.h"
 #include "AASFile_local.h"
@@ -49,7 +48,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idAASFileLocal::Optimize
 ================
 */
-void idAASFileLocal::Optimize( void ) {
+void idAASFileLocal::Optimize() {
 	int                 i, j, k, faceNum, edgeNum, areaFirstFace, faceFirstEdge;
 	aasArea_t          *area;
 	aasFace_t          *face;

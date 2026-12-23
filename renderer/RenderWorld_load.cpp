@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -107,7 +106,7 @@ void idRenderWorldLocal::FreeWorld() {
 idRenderWorldLocal::TouchWorldModels
 ================
 */
-void idRenderWorldLocal::TouchWorldModels( void ) {
+void idRenderWorldLocal::TouchWorldModels() {
 	int i;
 
 	for ( i = 0; i < localModels.Num(); i++ ) {

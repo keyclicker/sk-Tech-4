@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "ListGUILocal.h"
 
@@ -168,7 +167,7 @@ void idListGUILocal::Clear() {
 idListGUILocal::IsConfigured
 ====================
 */
-bool idListGUILocal::IsConfigured( void ) const {
+bool idListGUILocal::IsConfigured() const {
 	return m_pGUI != NULL;
 }
 
@@ -187,7 +186,7 @@ void idListGUILocal::SetStateChanges( bool enable ) {
 idListGUILocal::Shutdown
 ====================
 */
-void idListGUILocal::Shutdown( void ) {
+void idListGUILocal::Shutdown() {
 	m_pGUI = NULL;
 	m_name.Clear();
 	Clear();

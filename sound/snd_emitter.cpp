@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "snd_local.h"
 
@@ -132,7 +131,7 @@ void GeneratePermutedList( int *list, int listLength, int permute ) {
 	PermuteList_r( list, listLength, permute, maxPermute );
 }
 
-void TestPermutations( void ) {
+void TestPermutations() {
 	int list[SOUND_MAX_LIST_WAVS];
 
 	for ( int len = 1; len < 5; len++ ) {
@@ -157,7 +156,7 @@ void TestPermutations( void ) {
 idSoundChannel::idSoundChannel
 ===================
 */
-idSoundChannel::idSoundChannel( void ) {
+idSoundChannel::idSoundChannel() {
 	decoder = NULL;
 	Clear();
 }
@@ -167,7 +166,7 @@ idSoundChannel::idSoundChannel( void ) {
 idSoundChannel::~idSoundChannel
 ===================
 */
-idSoundChannel::~idSoundChannel( void ) {
+idSoundChannel::~idSoundChannel() {
 	Clear();
 }
 
@@ -176,7 +175,7 @@ idSoundChannel::~idSoundChannel( void ) {
 idSoundChannel::Clear
 ===================
 */
-void idSoundChannel::Clear( void ) {
+void idSoundChannel::Clear() {
 	int j;
 
 	Stop();
@@ -198,7 +197,7 @@ void idSoundChannel::Clear( void ) {
 idSoundChannel::Start
 ===================
 */
-void idSoundChannel::Start( void ) {
+void idSoundChannel::Start() {
 	triggerState = true;
 	if ( decoder == NULL ) {
 		decoder = idSampleDecoder::Alloc();
@@ -210,7 +209,7 @@ void idSoundChannel::Start( void ) {
 idSoundChannel::Stop
 ===================
 */
-void idSoundChannel::Stop( void ) {
+void idSoundChannel::Stop() {
 	triggerState = false;
 	if ( decoder != NULL ) {
 		idSampleDecoder::Free( decoder );
@@ -312,7 +311,7 @@ idSoundEmitterLocal::idSoundEmitterLocal
 
 ===============
 */
-idSoundEmitterLocal::idSoundEmitterLocal( void ) {
+idSoundEmitterLocal::idSoundEmitterLocal() {
 	soundWorld = NULL;
 	Clear();
 }
@@ -322,7 +321,7 @@ idSoundEmitterLocal::idSoundEmitterLocal( void ) {
 idSoundEmitterLocal::~idSoundEmitterLocal
 ===============
 */
-idSoundEmitterLocal::~idSoundEmitterLocal( void ) {
+idSoundEmitterLocal::~idSoundEmitterLocal() {
 	Clear();
 }
 
@@ -331,7 +330,7 @@ idSoundEmitterLocal::~idSoundEmitterLocal( void ) {
 idSoundEmitterLocal::Clear
 ===============
 */
-void idSoundEmitterLocal::Clear( void ) {
+void idSoundEmitterLocal::Clear() {
 	int i;
 
 	for ( i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
@@ -1009,7 +1008,7 @@ void idSoundEmitterLocal::FadeSound(
 idSoundEmitterLocal::CurrentlyPlaying
 ===================
 */
-bool idSoundEmitterLocal::CurrentlyPlaying( void ) const {
+bool idSoundEmitterLocal::CurrentlyPlaying() const {
 	return playing;
 }
 
@@ -1018,7 +1017,7 @@ bool idSoundEmitterLocal::CurrentlyPlaying( void ) const {
 idSoundEmitterLocal::Index
 ===================
 */
-int idSoundEmitterLocal::Index( void ) const {
+int idSoundEmitterLocal::Index() const {
 	return index;
 }
 
@@ -1030,7 +1029,7 @@ this is called from the main thread by the material shader system
 to allow lights and surface flares to vary with the sound amplitude
 ===================
 */
-float idSoundEmitterLocal::CurrentAmplitude( void ) {
+float idSoundEmitterLocal::CurrentAmplitude() {
 	if ( idSoundSystemLocal::s_constantAmplitude.GetFloat() >= 0.0f ) {
 		return idSoundSystemLocal::s_constantAmplitude.GetFloat();
 	}

@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __COLLISIONMODELMANAGER_H__
-#define __COLLISIONMODELMANAGER_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -55,15 +54,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 // contact type
-typedef enum {
+enum contactType_t {
 	CONTACT_NONE,        // no contact
 	CONTACT_EDGE,        // trace model edge hits model edge
 	CONTACT_MODELVERTEX, // model vertex hits trace model polygon
 	CONTACT_TRMVERTEX    // trace model vertex hits model polygon
-} contactType_t;
+};
 
 // contact info
-typedef struct {
+struct contactInfo_t {
 	contactType_t     type;         // contact type
 	idVec3            point;        // point of contact
 	idVec3            normal;       // contact plane normal
@@ -74,15 +73,15 @@ typedef struct {
 	int               trmFeature;   // contact feature on trace model
 	int               entityNum;    // entity the contact surface is a part of
 	int               id; // id of clip model the contact surface is part of
-} contactInfo_t;
+};
 
 // trace result
-typedef struct trace_s {
+struct trace_t {
 	float fraction; // fraction of movement completed, 1.0 = didn't hit anything
 	idVec3        endpos;  // final position of trace model
 	idMat3        endAxis; // final axis of trace model
 	contactInfo_t c;       // contact information, only valid if fraction < 1.0
-} trace_t;
+};
 
 typedef int cmHandle_t;
 
@@ -93,12 +92,12 @@ typedef int cmHandle_t;
 
 class idCollisionModelManager {
 public:
-	virtual ~idCollisionModelManager( void ) {}
+	virtual ~idCollisionModelManager() {}
 
 	// Loads collision models from a map file.
 	virtual void LoadMap( const idMapFile *mapFile ) = 0;
 	// Frees all the collision models.
-	virtual void FreeMap( void ) = 0;
+	virtual void FreeMap() = 0;
 
 	// Gets the clip handle for a model.
 	virtual cmHandle_t LoadModel(
@@ -157,12 +156,10 @@ public:
 	// Prints model information, use -1 handle for accumulated model info.
 	virtual void ModelInfo( cmHandle_t model ) = 0;
 	// Lists all loaded models.
-	virtual void ListModels( void ) = 0;
+	virtual void ListModels() = 0;
 	// Writes a collision model file for the given map entity.
 	virtual bool WriteCollisionModelForMapEntity( const idMapEntity *mapEnt,
 		const char *filename, const bool testTraceModel = true ) = 0;
 };
 
 extern idCollisionModelManager *collisionModelManager;
-
-#endif /* !__COLLISIONMODELMANAGER_H__ */

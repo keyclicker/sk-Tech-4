@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 idCVar gui_filter_password( "gui_filter_password", "0",
 	CVAR_GUI | CVAR_INTEGER | CVAR_ARCHIVE, "Password filter" );
@@ -411,7 +410,7 @@ void idServerScan::GUIConfig( idUserInterface *pGUI, const char *name ) {
 idServerScan::GUIUpdateSelected
 ================
 */
-void idServerScan::GUIUpdateSelected( void ) {
+void idServerScan::GUIUpdateSelected() {
 	char screenshot[MAX_STRING_CHARS];
 
 	if ( !m_pGUI ) {

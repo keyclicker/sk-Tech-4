@@ -33,14 +33,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 /*
 =================
 idDeclFX::Size
 =================
 */
-size_t idDeclFX::Size( void ) const {
+size_t idDeclFX::Size() const {
 	return sizeof( idDeclFX );
 }
 
@@ -49,7 +48,7 @@ size_t idDeclFX::Size( void ) const {
 idDeclFX::Print
 ===============
 */
-void idDeclFX::Print( void ) const {
+void idDeclFX::Print() const {
 	const idDeclFX *list = this;
 
 	common->Printf( "%d events\n", list->events.Num() );
@@ -99,7 +98,7 @@ void idDeclFX::Print( void ) const {
 idDeclFX::List
 ===============
 */
-void idDeclFX::List( void ) const {
+void idDeclFX::List() const {
 	common->Printf( "%s, %d stages\n", GetName(), events.Num() );
 }
 
@@ -463,7 +462,7 @@ bool idDeclFX::Parse( const char *text, const int textLength ) {
 idDeclFX::DefaultDefinition
 ===================
 */
-const char *idDeclFX::DefaultDefinition( void ) const {
+const char *idDeclFX::DefaultDefinition() const {
 	return "{\n"
 		   "\t"
 		   "{\n"
@@ -481,6 +480,6 @@ const char *idDeclFX::DefaultDefinition( void ) const {
 idDeclFX::FreeData
 ===================
 */
-void idDeclFX::FreeData( void ) {
+void idDeclFX::FreeData() {
 	events.Clear();
 }

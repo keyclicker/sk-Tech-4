@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -146,7 +145,7 @@ static idDynamicBlockAlloc<int, 1 << 16, 1 << 10> triDupVertAllocator;
 R_InitTriSurfData
 ===============
 */
-void R_InitTriSurfData( void ) {
+void R_InitTriSurfData() {
 	silEdges =
 		(silEdge_t *)R_StaticAlloc( MAX_SIL_EDGES * sizeof( silEdges[0] ) );
 
@@ -178,7 +177,7 @@ void R_InitTriSurfData( void ) {
 R_ShutdownTriSurfData
 ===============
 */
-void R_ShutdownTriSurfData( void ) {
+void R_ShutdownTriSurfData() {
 	R_StaticFree( silEdges );
 	silEdgeHash.Free();
 	srfTrianglesAllocator.Shutdown();
@@ -554,7 +553,7 @@ void R_FreeStaticTriSurf( srfTriangles_t *tri ) {
 R_AllocStaticTriSurf
 ==============
 */
-srfTriangles_t *R_AllocStaticTriSurf( void ) {
+srfTriangles_t *R_AllocStaticTriSurf() {
 	srfTriangles_t *tris = srfTrianglesAllocator.Alloc();
 	memset( tris, 0, sizeof( srfTriangles_t ) );
 	return tris;
@@ -1166,11 +1165,11 @@ static bool R_FaceNegativePolarity(
 R_DeriveFaceTangents
 ==================
 */
-typedef struct {
+struct faceTangents_t {
 	idVec3 tangents[2];
 	bool   negativePolarity;
 	bool   degenerate;
-} faceTangents_t;
+};
 
 static void R_DeriveFaceTangents(
 	const srfTriangles_t *tri, faceTangents_t *faceTangents ) {
@@ -1262,10 +1261,10 @@ sets mirroredVerts and mirroredVerts[]
 
 ===================
 */
-typedef struct {
+struct tangentVert_t {
 	bool polarityUsed[2];
 	int  negativeRemap;
-} tangentVert_t;
+};
 
 static void R_DuplicateMirroredVertexes( srfTriangles_t *tri ) {
 	tangentVert_t *tverts, *vert;
@@ -1446,10 +1445,10 @@ R_BuildDominantTris
 Find the largest triangle that uses each vertex
 ===================
 */
-typedef struct {
+struct indexSort_t {
 	int vertexNum;
 	int faceNum;
-} indexSort_t;
+};
 
 static int IndexSort( const void *a, const void *b ) {
 	if ( ( (indexSort_t *)a )->vertexNum < ( (indexSort_t *)b )->vertexNum ) {

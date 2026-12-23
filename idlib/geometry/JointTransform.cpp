@@ -33,14 +33,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 /*
 =============
 idJointMat::ToJointQuat
 =============
 */
-idJointQuat idJointMat::ToJointQuat( void ) const {
+idJointQuat idJointMat::ToJointQuat() const {
 	idJointQuat jq;
 	float       trace;
 	float       s;

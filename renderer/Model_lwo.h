@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __LWO2_H__
-#define __LWO2_H__
+#pragma once
 
 /*
 ======================================================================
@@ -195,45 +194,45 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 /* generic linked list */
 
-typedef struct st_lwNode {
-	struct st_lwNode *next, *prev;
-	void             *data;
-} lwNode;
+struct lwNode {
+	lwNode *next, *prev;
+	void   *data;
+};
 
 /* plug-in reference */
 
-typedef struct st_lwPlugin {
-	struct st_lwPlugin *next, *prev;
-	char               *ord;
-	char               *name;
-	int                 flags;
-	void               *data;
-} lwPlugin;
+struct lwPlugin {
+	lwPlugin *next, *prev;
+	char     *ord;
+	char     *name;
+	int       flags;
+	void     *data;
+};
 
 /* envelopes */
 
-typedef struct st_lwKey {
-	struct st_lwKey *next, *prev;
-	float            value;
-	float            time;
-	unsigned int     shape; /* ID_TCB, ID_BEZ2, etc. */
-	float            tension;
-	float            continuity;
-	float            bias;
-	float            param[4];
-} lwKey;
+struct lwKey {
+	lwKey       *next, *prev;
+	float        value;
+	float        time;
+	unsigned int shape; /* ID_TCB, ID_BEZ2, etc. */
+	float        tension;
+	float        continuity;
+	float        bias;
+	float        param[4];
+};
 
-typedef struct st_lwEnvelope {
-	struct st_lwEnvelope *next, *prev;
-	int                   index;
-	int                   type;
-	char                 *name;
-	lwKey                *key; /* linked list of keys */
-	int                   nkeys;
-	int                   behavior[2]; /* pre and post (extrapolation) */
-	lwPlugin             *cfilter;     /* linked list of channel filters */
-	int                   ncfilters;
-} lwEnvelope;
+struct lwEnvelope {
+	lwEnvelope *next, *prev;
+	int         index;
+	int         type;
+	char       *name;
+	lwKey      *key; /* linked list of keys */
+	int         nkeys;
+	int         behavior[2]; /* pre and post (extrapolation) */
+	lwPlugin   *cfilter;     /* linked list of channel filters */
+	int         ncfilters;
+};
 
 #define BEH_RESET     0
 #define BEH_CONSTANT  1
@@ -244,23 +243,23 @@ typedef struct st_lwEnvelope {
 
 /* values that can be enveloped */
 
-typedef struct st_lwEParam {
+struct lwEParam {
 	float val;
 	int   eindex;
-} lwEParam;
+};
 
-typedef struct st_lwVParam {
+struct lwVParam {
 	float val[3];
 	int   eindex;
-} lwVParam;
+};
 
 /* clips */
 
-typedef struct st_lwClipStill {
+struct lwClipStill {
 	char *name;
-} lwClipStill;
+};
 
-typedef struct st_lwClipSeq {
+struct lwClipSeq {
 	char *prefix; /* filename before sequence digits */
 	char *suffix; /* after digits, e.g. extensions */
 	int   digits;
@@ -268,30 +267,30 @@ typedef struct st_lwClipSeq {
 	int   offset;
 	int   start;
 	int   end;
-} lwClipSeq;
+};
 
-typedef struct st_lwClipAnim {
+struct lwClipAnim {
 	char *name;
 	char *server; /* anim loader plug-in */
 	void *data;
-} lwClipAnim;
+};
 
-typedef struct st_lwClipXRef {
-	char             *string;
-	int               index;
-	struct st_lwClip *clip;
-} lwClipXRef;
+struct lwClipXRef {
+	char          *string;
+	int            index;
+	struct lwClip *clip;
+};
 
-typedef struct st_lwClipCycle {
+struct lwClipCycle {
 	char *name;
 	int   lo;
 	int   hi;
-} lwClipCycle;
+};
 
-typedef struct st_lwClip {
-	struct st_lwClip *next, *prev;
-	int               index;
-	unsigned int      type; /* ID_STIL, ID_ISEQ, etc. */
+struct lwClip {
+	lwClip      *next, *prev;
+	int          index;
+	unsigned int type; /* ID_STIL, ID_ISEQ, etc. */
 	union {
 		lwClipStill still;
 		lwClipSeq   seq;
@@ -312,11 +311,11 @@ typedef struct st_lwClip {
 	int       nifilters;
 	lwPlugin *pfilter; /* linked list of pixel filters */
 	int       npfilters;
-} lwClip;
+};
 
 /* textures */
 
-typedef struct st_lwTMap {
+struct lwTMap {
 	lwVParam size;
 	lwVParam center;
 	lwVParam rotate;
@@ -324,9 +323,9 @@ typedef struct st_lwTMap {
 	int      fall_type;
 	char    *ref_object;
 	int      coord_sys;
-} lwTMap;
+};
 
-typedef struct st_lwImageMap {
+struct lwImageMap {
 	int      cindex;
 	int      projection;
 	char    *vmap_name;
@@ -340,7 +339,7 @@ typedef struct st_lwImageMap {
 	int      pblend;
 	lwEParam stck;
 	lwEParam amplitude;
-} lwImageMap;
+};
 
 #define PROJ_PLANAR      0
 #define PROJ_CYLINDRICAL 1
@@ -353,20 +352,20 @@ typedef struct st_lwImageMap {
 #define WRAP_REPEAT 2
 #define WRAP_MIRROR 3
 
-typedef struct st_lwProcedural {
+struct lwProcedural {
 	int   axis;
 	float value[3];
 	char *name;
 	void *data;
-} lwProcedural;
+};
 
-typedef struct st_lwGradKey {
-	struct st_lwGradKey *next, *prev;
-	float                value;
-	float                rgba[4];
-} lwGradKey;
+struct lwGradKey {
+	lwGradKey *next, *prev;
+	float      value;
+	float      rgba[4];
+};
 
-typedef struct st_lwGradient {
+struct lwGradient {
 	char      *paramname;
 	char      *itemname;
 	float      start;
@@ -374,130 +373,130 @@ typedef struct st_lwGradient {
 	int        repeat;
 	lwGradKey *key;  /* array of gradient keys */
 	short     *ikey; /* array of interpolation codes */
-} lwGradient;
+};
 
-typedef struct st_lwTexture {
-	struct st_lwTexture *next, *prev;
-	char                *ord;
-	unsigned int         type;
-	unsigned int         chan;
-	lwEParam             opacity;
-	short                opac_type;
-	short                enabled;
-	short                negative;
-	short                axis;
+struct lwTexture {
+	lwTexture   *next, *prev;
+	char        *ord;
+	unsigned int type;
+	unsigned int chan;
+	lwEParam     opacity;
+	short        opac_type;
+	short        enabled;
+	short        negative;
+	short        axis;
 	union {
 		lwImageMap   imap;
 		lwProcedural proc;
 		lwGradient   grad;
 	} param;
 	lwTMap tmap;
-} lwTexture;
+};
 
 /* values that can be textured */
 
-typedef struct st_lwTParam {
+struct lwTParam {
 	float      val;
 	int        eindex;
 	lwTexture *tex; /* linked list of texture layers */
-} lwTParam;
+};
 
-typedef struct st_lwCParam {
+struct lwCParam {
 	float      rgb[3];
 	int        eindex;
 	lwTexture *tex; /* linked list of texture layers */
-} lwCParam;
+};
 
 /* surfaces */
 
-typedef struct st_lwGlow {
+struct Glow {
 	short    enabled;
 	short    type;
 	lwEParam intensity;
 	lwEParam size;
-} Glow;
+};
 
-typedef struct st_lwRMap {
+struct lwRMap {
 	lwTParam val;
 	int      options;
 	int      cindex;
 	float    seam_angle;
-} lwRMap;
+};
 
-typedef struct st_lwLine {
+struct lwLine {
 	short          enabled;
 	unsigned short flags;
 	lwEParam       size;
-} lwLine;
+};
 
-typedef struct st_lwSurface {
-	struct st_lwSurface *next, *prev;
-	char                *name;
-	char                *srcname;
-	lwCParam             color;
-	lwTParam             luminosity;
-	lwTParam             diffuse;
-	lwTParam             specularity;
-	lwTParam             glossiness;
-	lwRMap               reflection;
-	lwRMap               transparency;
-	lwTParam             eta;
-	lwTParam             translucency;
-	lwTParam             bump;
-	float                smooth;
-	int                  sideflags;
-	float                alpha;
-	int                  alpha_mode;
-	lwEParam             color_hilite;
-	lwEParam             color_filter;
-	lwEParam             add_trans;
-	lwEParam             dif_sharp;
-	lwEParam             glow;
-	lwLine               line;
-	lwPlugin            *shader; /* linked list of shaders */
-	int                  nshaders;
-} lwSurface;
+struct lwSurface {
+	lwSurface *next, *prev;
+	char      *name;
+	char      *srcname;
+	lwCParam   color;
+	lwTParam   luminosity;
+	lwTParam   diffuse;
+	lwTParam   specularity;
+	lwTParam   glossiness;
+	lwRMap     reflection;
+	lwRMap     transparency;
+	lwTParam   eta;
+	lwTParam   translucency;
+	lwTParam   bump;
+	float      smooth;
+	int        sideflags;
+	float      alpha;
+	int        alpha_mode;
+	lwEParam   color_hilite;
+	lwEParam   color_filter;
+	lwEParam   add_trans;
+	lwEParam   dif_sharp;
+	lwEParam   glow;
+	lwLine     line;
+	lwPlugin  *shader; /* linked list of shaders */
+	int        nshaders;
+};
 
 /* vertex maps */
 
-typedef struct st_lwVMap {
-	struct st_lwVMap *next, *prev;
-	char             *name;
-	unsigned int      type;
-	int               dim;
-	int               nverts;
-	int               perpoly;
-	int              *vindex; /* array of point indexes */
-	int              *pindex; /* array of polygon indexes */
-	float           **val;
+struct lwVMap {
+	lwVMap      *next, *prev;
+	char        *name;
+	unsigned int type;
+	int          dim;
+	int          nverts;
+	int          perpoly;
+	int         *vindex; /* array of point indexes */
+	int         *pindex; /* array of polygon indexes */
+	float      **val;
 
 	// added by duffy
 	int offset;
-} lwVMap;
+};
 
-typedef struct st_lwVMapPt {
+struct lwVMapPt {
 	lwVMap *vmap;
 	int     index; /* vindex or pindex element */
-} lwVMapPt;
+};
 
 /* points and polygons */
 
-typedef struct st_lwPoint {
+struct lwPoint {
 	float     pos[3];
 	int       npols; /* number of polygons sharing the point */
 	int      *pol;   /* array of polygon indexes */
 	int       nvmaps;
 	lwVMapPt *vm; /* array of vmap references */
-} lwPoint;
+};
 
-typedef struct st_lwPolVert {
+struct lwPolVert {
 	int       index; /* index into the point array */
 	float     norm[3];
 	int       nvmaps;
 	lwVMapPt *vm; /* array of vmap references */
-} lwPolVert;
+};
 
-typedef struct st_lwPolygon {
+struct lwPolygon {
 	lwSurface   *surf;
 	int          part;      /* part index */
 	int          smoothgrp; /* smoothing group */
@@ -506,49 +505,49 @@ typedef struct st_lwPolygon {
 	float        norm[3];
 	int          nverts;
 	lwPolVert   *v; /* array of vertex records */
-} lwPolygon;
+};
 
-typedef struct st_lwPointList {
+struct lwPointList {
 	int      count;
 	int      offset; /* only used during reading */
 	lwPoint *pt;     /* array of points */
-} lwPointList;
+};
 
-typedef struct st_lwPolygonList {
+struct lwPolygonList {
 	int        count;
 	int        offset;  /* only used during reading */
 	int        vcount;  /* total number of vertices */
 	int        voffset; /* only used during reading */
 	lwPolygon *pol;     /* array of polygons */
-} lwPolygonList;
+};
 
 /* geometry layers */
 
-typedef struct st_lwLayer {
-	struct st_lwLayer *next, *prev;
-	char              *name;
-	int                index;
-	int                parent;
-	int                flags;
-	float              pivot[3];
-	float              bbox[6];
-	lwPointList        point;
-	lwPolygonList      polygon;
-	int                nvmaps;
-	lwVMap            *vmap; /* linked list of vmaps */
-} lwLayer;
+struct lwLayer {
+	lwLayer      *next, *prev;
+	char         *name;
+	int           index;
+	int           parent;
+	int           flags;
+	float         pivot[3];
+	float         bbox[6];
+	lwPointList   point;
+	lwPolygonList polygon;
+	int           nvmaps;
+	lwVMap       *vmap; /* linked list of vmaps */
+};
 
 /* tag strings */
 
-typedef struct st_lwTagList {
+struct lwTagList {
 	int    count;
 	int    offset; /* only used during reading */
 	char **tag;    /* array of strings */
-} lwTagList;
+};
 
 /* an object */
 
-typedef struct st_lwObject {
+struct lwObject {
 	ID_TIME_T   timeStamp;
 	lwLayer    *layer; /* linked list of layers */
 	lwEnvelope *env;   /* linked list of envelopes */
@@ -559,7 +558,7 @@ typedef struct st_lwObject {
 	int         nenvs;
 	int         nclips;
 	int         nsurfs;
-} lwObject;
+};
 
 /* lwo2.c */
 
@@ -620,7 +619,7 @@ int lwGetGradient( idFile *fp, int rsz, lwTexture *tex );
 lwTexture *lwGetTexture( idFile *fp, int bloksz, unsigned int type );
 lwPlugin *lwGetShader( idFile *fp, int bloksz );
 lwSurface *lwGetSurface( idFile *fp, int cksize );
-lwSurface *lwDefaultSurface( void );
+lwSurface *lwDefaultSurface();
 
 /* lwob.c */
 
@@ -647,7 +646,7 @@ void normalize( float v[] );
 /* lwio.c */
 
 void set_flen( int i );
-int get_flen( void );
+int get_flen();
 void *getbytes( idFile *fp, int size );
 void skipbytes( idFile *fp, int n );
 int getI1( idFile *fp );
@@ -668,5 +667,3 @@ unsigned int sgetU4( unsigned char **bp );
 int sgetVX( unsigned char **bp );
 float sgetF4( unsigned char **bp );
 char *sgetS0( unsigned char **bp );
-
-#endif /* !__LWO2_H__ */

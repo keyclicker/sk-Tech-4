@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "DeviceContext.h"
 #include "Window.h"
@@ -292,7 +291,7 @@ idWinVar *idChoiceWindow::GetWinVarByName(
 }
 
 // update the lists whenever the WinVar have changed
-void idChoiceWindow::UpdateChoicesAndVals( void ) {
+void idChoiceWindow::UpdateChoicesAndVals() {
 	idToken token;
 	idStr   str2, str3;
 	idLexer src;

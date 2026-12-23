@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MATH_SIMD_GENERIC_H__
-#define __MATH_SIMD_GENERIC_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -45,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idSIMD_Generic : public idSIMDProcessor {
 public:
-	virtual const char *VPCALL GetName( void ) const;
+	virtual const char *VPCALL GetName() const;
 
 	virtual void VPCALL Add(
 		float *dst, const float constant, const float *src, const int count );
@@ -193,7 +192,7 @@ public:
 	virtual void VPCALL DeriveTangents( idPlane *planes, idDrawVert *verts,
 		const int numVerts, const int *indexes, const int numIndexes );
 	virtual void VPCALL DeriveUnsmoothedTangents( idDrawVert *verts,
-		const dominantTri_s *dominantTris, const int numVerts );
+		const dominantTri_t *dominantTris, const int numVerts );
 	virtual void VPCALL NormalizeTangents(
 		idDrawVert *verts, const int numVerts );
 	virtual void VPCALL CreateTextureSpaceLightVectors( idVec3 *lightVectors,
@@ -229,5 +228,3 @@ public:
 	virtual void VPCALL MixedSoundToSamples(
 		short *samples, const float *mixBuffer, const int numSamples );
 };
-
-#endif /* !__MATH_SIMD_GENERIC_H__ */

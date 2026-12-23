@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MATERIAL_H__
-#define __MATERIAL_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -49,13 +48,13 @@ class idUserInterface;
 class idMegaTexture;
 
 // moved from image.h for default parm
-typedef enum {
+enum textureFilter_t {
 	TF_LINEAR,
 	TF_NEAREST,
 	TF_DEFAULT // use the user-specified r_textureFilter
-} textureFilter_t;
+};
 
-typedef enum {
+enum textureRepeat_t {
 	TR_REPEAT,
 	TR_CLAMP,
 
@@ -68,9 +67,9 @@ typedef enum {
 	// guarantee 0 alpha edge for projected textures,
 	TR_CLAMP_TO_ZERO_ALPHA
 	// set AFTER image format selection
-} textureRepeat_t;
+};
 
-typedef struct {
+struct decalInfo_t {
 	int stayTime; // msec for no change
 	int fadeTime; // msec to fade vertex colors over
 
@@ -81,9 +80,9 @@ typedef struct {
 	// vertex color at fade-out (possibly out of 0.0 - 1.0 range, will clamp
 	// after calc)
 	float end[4];
-} decalInfo_t;
+};
 
-typedef enum {
+enum deform_t {
 	DFRM_NONE,
 	DFRM_SPRITE,
 	DFRM_TUBE,
@@ -94,19 +93,19 @@ typedef enum {
 	DFRM_PARTICLE,
 	DFRM_PARTICLE2,
 	DFRM_TURB
-} deform_t;
+};
 
-typedef enum {
+enum dynamicidImage_t {
 	DI_STATIC,
 	DI_SCRATCH, // video, screen wipe, etc
 	DI_CUBE_RENDER,
 	DI_MIRROR_RENDER,
 	DI_XRAY_RENDER,
 	DI_REMOTE_RENDER
-} dynamicidImage_t;
+};
 
 // note: keep opNames[] in sync with changes
-typedef enum {
+enum expOpType_t {
 	OP_TYPE_ADD,
 	OP_TYPE_SUBTRACT,
 	OP_TYPE_MULTIPLY,
@@ -122,9 +121,9 @@ typedef enum {
 	OP_TYPE_AND,
 	OP_TYPE_OR,
 	OP_TYPE_SOUND
-} expOpType_t;
+};
 
-typedef enum {
+enum expRegister_t {
 	EXP_REG_TIME,
 
 	EXP_REG_PARM0,
@@ -150,18 +149,18 @@ typedef enum {
 	EXP_REG_GLOBAL7,
 
 	EXP_REG_NUM_PREDEFINED
-} expRegister_t;
+};
 
-typedef struct {
+struct expOp_t {
 	expOpType_t opType;
 	int         a, b, c;
-} expOp_t;
+};
 
-typedef struct {
+struct colorStage_t {
 	int registers[4];
-} colorStage_t;
+};
 
-typedef enum {
+enum texgen_t {
 	TG_EXPLICIT,
 	TG_DIFFUSE_CUBE,
 	TG_REFLECT_CUBE,
@@ -170,9 +169,9 @@ typedef enum {
 	TG_SCREEN, // screen aligned, for mirrorRenders and screen space temporaries
 	TG_SCREEN2,
 	TG_GLASSWARP
-} texgen_t;
+};
 
-typedef struct {
+struct textureStage_t {
 	idCinematic *cinematic;
 	idImage     *image;
 	texgen_t     texgen;
@@ -183,29 +182,29 @@ typedef struct {
 	dynamicidImage_t dynamic;
 	int              width, height;
 	int              dynamicFrameCount;
-} textureStage_t;
+};
 
 // the order BUMP / DIFFUSE / SPECULAR is necessary for interactions to draw
 // correctly on low end cards
-typedef enum {
+enum stageLighting_t {
 	SL_AMBIENT, // execute after lighting
 	SL_BUMP,
 	SL_DIFFUSE,
 	SL_SPECULAR
-} stageLighting_t;
+};
 
 // cross-blended terrain textures need to modulate the color by
 // the vertex color to smoothly blend between two textures
-typedef enum {
+enum stageVertexColor_t {
 	SVC_IGNORE,
 	SVC_MODULATE,
 	SVC_INVERSE_MODULATE
-} stageVertexColor_t;
+};
 
 static const int MAX_FRAGMENT_IMAGES = 8;
 static const int MAX_VERTEX_PARMS = 4;
 
-typedef struct {
+struct newShaderStage_t {
 	int vertexProgram;
 	int numVertexParms;
 	int vertexParms[MAX_VERTEX_PARMS][4]; // evaluated register indexes
@@ -215,9 +214,9 @@ typedef struct {
 	idImage *fragmentProgramImages[MAX_FRAGMENT_IMAGES];
 
 	idMegaTexture *megaTexture; // handles all the binding and parameter setting
-} newShaderStage_t;
+};
 
-typedef struct {
+struct shaderStage_t {
 	int conditionRegister; // if registers[conditionRegister] == 0, skip stage
 	stageLighting_t    lighting; // determines which passes interact with lights
 	int                drawStateBits;
@@ -233,9 +232,9 @@ typedef struct {
 	float privatePolygonOffset; // a per-stage polygon offset
 
 	newShaderStage_t *newStage; // vertex / fragment program based stage
-} shaderStage_t;
+};
 
-typedef enum {
+enum materialCoverage_t {
 	MC_BAD,
 
 	// completely fills the triangle, will have black drawn on fillDepthBuffer
@@ -243,9 +242,9 @@ typedef enum {
 
 	MC_PERFORATED, // may have alpha tested holes
 	MC_TRANSLUCENT // blended with background
-} materialCoverage_t;
+};
 
-typedef enum {
+enum materialSort_t {
 	SS_SUBVIEW = -3, // mirrors, viewscreens, etc
 	SS_GUI = -2,     // guis
 	SS_BAD = -1,
@@ -264,13 +263,13 @@ typedef enum {
 	SS_NEAREST, // screen blood blobs
 
 	SS_POST_PROCESS = 100 // after a screen copy to texture
-} materialSort_t;
+};
 
-typedef enum {
+enum cullType_t {
 	CT_FRONT_SIDED,
 	CT_BACK_SIDED,
 	CT_TWO_SIDED
-} cullType_t;
+};
 
 // these don't effect per-material storage, so they can be very large
 const int MAX_SHADER_STAGES = 256;
@@ -280,7 +279,7 @@ const int MAX_TEXGEN_REGISTERS = 4;
 const int MAX_ENTITY_SHADER_PARMS = 12;
 
 // material flags
-typedef enum {
+enum materialFlags_t {
 	MF_DEFAULTED = BIT( 0 ),
 	MF_POLYGONOFFSET = BIT( 1 ),
 	MF_NOSHADOWS = BIT( 2 ),
@@ -290,11 +289,11 @@ typedef enum {
 	// this fog volume won't ever consider a portal fogged out
 	MF_NOPORTALFOG = BIT( 5 ),
 	MF_EDITOR_VISIBLE = BIT( 6 ) // in use (visible) per editor
-} materialFlags_t;
+};
 
 // contents flags, NOTE: make sure to keep the defines in doom_defs.script up to
 // date with these!
-typedef enum {
+enum contentsFlags_t {
 	CONTENTS_SOLID = BIT( 0 ),        // an eye is never valid in a solid
 	CONTENTS_OPAQUE = BIT( 1 ),       // blocks visibility (for ai)
 	CONTENTS_WATER = BIT( 2 ),        // used for water
@@ -327,13 +326,13 @@ typedef enum {
 	CONTENTS_NOCSG = BIT( 21 ),
 
 	CONTENTS_REMOVE_UTIL = ~( CONTENTS_AREAPORTAL | CONTENTS_NOCSG )
-} contentsFlags_t;
+};
 
 // surface types
 const int NUM_SURFACE_BITS = 4;
 const int MAX_SURFACE_TYPES = 1 << NUM_SURFACE_BITS;
 
-typedef enum {
+enum surfTypes_t {
 	SURFTYPE_NONE, // default type
 	SURFTYPE_METAL,
 	SURFTYPE_STONE,
@@ -350,10 +349,10 @@ typedef enum {
 	SURFTYPE_13,
 	SURFTYPE_14,
 	SURFTYPE_15
-} surfTypes_t;
+};
 
 // surface flags
-typedef enum {
+enum surfaceFlags_t {
 	// encodes the material type (metal, flesh, concrete, etc.)
 	SURF_TYPE_BIT0 = BIT( 0 ),
 	SURF_TYPE_BIT1 = BIT( 1 ), // "
@@ -373,7 +372,7 @@ typedef enum {
 	// renderbump will draw this surface as 0x80 0x80 0x80, which
 	// won't collect light from any angle
 	SURF_NULLNORMAL = BIT( 12 )
-} surfaceFlags_t;
+};
 
 class idSoundEmitter;
 
@@ -382,12 +381,12 @@ public:
 	idMaterial();
 	virtual ~idMaterial();
 
-	virtual size_t Size( void ) const;
-	virtual bool SetDefaultText( void );
-	virtual const char *DefaultDefinition( void ) const;
+	virtual size_t Size() const;
+	virtual bool SetDefaultText();
+	virtual const char *DefaultDefinition() const;
 	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
-	virtual void Print( void ) const;
+	virtual void FreeData();
+	virtual void Print() const;
 
 	// BSM Nerve: Added for material editor
 	bool Save( const char *fileName = NULL );
@@ -395,12 +394,12 @@ public:
 	// returns the internal image name for stage 0, which can be used
 	// for the renderer CaptureRenderToImage() call
 	// I'm not really sure why this needs to be virtual...
-	virtual const char *ImageName( void ) const;
+	virtual const char *ImageName() const;
 
 	void ReloadImages( bool force ) const;
 
 	// returns number of stages this material contains
-	const int GetNumStages( void ) const { return numStages; }
+	const int GetNumStages() const { return numStages; }
 
 	// get a specific stage
 	const shaderStage_t *GetStage( const int index ) const {
@@ -410,29 +409,29 @@ public:
 
 	// get the first bump map stage, or NULL if not present.
 	// used for bumpy-specular
-	const shaderStage_t *GetBumpStage( void ) const;
+	const shaderStage_t *GetBumpStage() const;
 
 	// returns true if the material will draw anything at all.  Triggers,
 	// portals, etc, will not have anything to draw.  A not drawn surface can
 	// still castShadow, which can be used to make a simplified shadow hull for
 	// a complex object set as noShadow
-	bool IsDrawn( void ) const {
+	bool IsDrawn() const {
 		return ( numStages > 0 || entityGui != 0 || gui != NULL );
 	}
 
 	// returns true if the material will draw any non light interaction stages
-	bool HasAmbient( void ) const { return ( numAmbientStages > 0 ); }
+	bool HasAmbient() const { return ( numAmbientStages > 0 ); }
 
 	// returns true if material has a gui
-	bool HasGui( void ) const { return ( entityGui != 0 || gui != NULL ); }
+	bool HasGui() const { return ( entityGui != 0 || gui != NULL ); }
 
 	// returns true if the material will generate another view, either as
 	// a mirror or dynamic rendered image
-	bool HasSubview( void ) const { return hasSubview; }
+	bool HasSubview() const { return hasSubview; }
 
 	// returns true if the material will generate shadows, not making a
 	// distinction between global and no-self shadows
-	bool SurfaceCastsShadow( void ) const {
+	bool SurfaceCastsShadow() const {
 		return TestMaterialFlag( MF_FORCESHADOWS )
 			|| !TestMaterialFlag( MF_NOSHADOWS );
 	}
@@ -440,20 +439,18 @@ public:
 	// returns true if the material will generate interactions with fog/blend
 	// lights All non-translucent surfaces receive fog unless they are
 	// explicitly noFog
-	bool ReceivesFog( void ) const {
+	bool ReceivesFog() const {
 		return ( IsDrawn() && !noFog && coverage != MC_TRANSLUCENT );
 	}
 
 	// returns true if the material will generate interactions with normal
 	// lights Many special effect surfaces don't have any bump/diffuse/specular
 	// stages, and don't interact with lights at all
-	bool ReceivesLighting( void ) const {
-		return numAmbientStages != numStages;
-	}
+	bool ReceivesLighting() const { return numAmbientStages != numStages; }
 
 	// returns true if the material should generate interactions on sides facing
 	// away from light centers, as with noshadow and noselfshadow options
-	bool ReceivesLightingOnBackSides( void ) const {
+	bool ReceivesLightingOnBackSides() const {
 		return ( materialFlags & ( MF_NOSELFSHADOW | MF_NOSHADOWS ) ) != 0;
 	}
 
@@ -462,23 +459,23 @@ public:
 	// sides.  When two sided lighting is desired. typically for alpha tested
 	// surfaces, this is addressed by having CleanupModelSurfaces() create
 	// duplicates of all the triangles with apropriate order reversal.
-	bool ShouldCreateBackSides( void ) const { return shouldCreateBackSides; }
+	bool ShouldCreateBackSides() const { return shouldCreateBackSides; }
 
 	// characters and models that are created by a complete renderbump can use a
 	// faster method of tangent and normal vector generation than surfaces which
 	// have a flat renderbump wrapped over them.
-	bool UseUnsmoothedTangents( void ) const { return unsmoothedTangents; }
+	bool UseUnsmoothedTangents() const { return unsmoothedTangents; }
 
 	// by default, monsters can have blood overlays placed on them, but this can
 	// be overrided on a per-material basis with the "noOverlays" material
 	// command. This will always return false for translucent surfaces
-	bool AllowOverlays( void ) const { return allowOverlays; }
+	bool AllowOverlays() const { return allowOverlays; }
 
 	// MC_OPAQUE, MC_PERFORATED, or MC_TRANSLUCENT, for interaction list linking
 	// and dmap flood filling The depth buffer will not be filled for
 	// MC_TRANSLUCENT surfaces
 	// FIXME: what do nodraw surfaces return?
-	materialCoverage_t Coverage( void ) const { return coverage; }
+	materialCoverage_t Coverage() const { return coverage; }
 
 	// returns true if this material takes precedence over other in coplanar
 	// cases
@@ -488,14 +485,14 @@ public:
 	}
 
 	// returns a idUserInterface if it has a global gui, or NULL if no gui
-	idUserInterface *GlobalGui( void ) const { return gui; }
+	idUserInterface *GlobalGui() const { return gui; }
 
 	// a discrete surface will never be merged with other surfaces by dmap,
 	// which is necessary to prevent mutliple gui surfaces, mirrors,
 	// autosprites, and some other special effects from being combined into a
 	// single surface guis, merging sprites or other effects, mirrors and remote
 	// views are always discrete
-	bool IsDiscrete( void ) const {
+	bool IsDiscrete() const {
 		return ( entityGui || gui || deform != DFRM_NONE
 			|| (int)sort == SS_SUBVIEW
 			|| ( surfaceFlags & SURF_DISCRETE ) != 0 );
@@ -509,9 +506,7 @@ public:
 	// This has the negative effect of not automatically fixing up
 	// interpenetrations, so when this is used, you should manually make the
 	// edges of your sky box exactly meet, instead of poking into each other.
-	bool NoFragment( void ) const {
-		return ( surfaceFlags & SURF_NOFRAGMENT ) != 0;
-	}
+	bool NoFragment() const { return ( surfaceFlags & SURF_NOFRAGMENT ) != 0; }
 
 	//------------------------------------------------------------------
 	// light shader specific functions, only called for light entities
@@ -567,28 +562,28 @@ public:
 	}
 
 	// get content flags
-	const int GetContentFlags( void ) const { return contentFlags; }
+	const int GetContentFlags() const { return contentFlags; }
 
 	// get surface flags
-	const int GetSurfaceFlags( void ) const { return surfaceFlags; }
+	const int GetSurfaceFlags() const { return surfaceFlags; }
 
 	// gets name for surface type (stone, metal, flesh, etc.)
-	const surfTypes_t GetSurfaceType( void ) const {
+	const surfTypes_t GetSurfaceType() const {
 		return static_cast<surfTypes_t>( surfaceFlags & SURF_TYPE_MASK );
 	}
 
 	// get material description
-	const char *GetDescription( void ) const { return desc; }
+	const char *GetDescription() const { return desc; }
 
 	// get sort order
-	const float GetSort( void ) const { return sort; }
+	const float GetSort() const { return sort; }
 	// this is only used by the gui system to force sorting order
 	// on images referenced from tga's instead of materials.
 	// this is done this way as there are 2000 tgas the guis use
 	void SetSort( float s ) const { sort = s; };
 
 	// DFRM_NONE, DFRM_SPRITE, etc
-	deform_t Deform( void ) const { return deform; }
+	deform_t Deform() const { return deform; }
 
 	// flare size, expansion size, etc
 	const int GetDeformRegister( int index ) const {
@@ -596,39 +591,39 @@ public:
 	}
 
 	// particle system to emit from surface and table for turbulent
-	const idDecl *GetDeformDecl( void ) const { return deformDecl; }
+	const idDecl *GetDeformDecl() const { return deformDecl; }
 
 	// currently a surface can only have one unique texgen for all the stages
 	texgen_t Texgen() const;
 
 	// wobble sky parms
-	const int *GetTexGenRegisters( void ) const { return texGenRegisters; }
+	const int *GetTexGenRegisters() const { return texGenRegisters; }
 
 	// get cull type
-	const cullType_t GetCullType( void ) const { return cullType; }
+	const cullType_t GetCullType() const { return cullType; }
 
-	float GetEditorAlpha( void ) const { return editorAlpha; }
+	float GetEditorAlpha() const { return editorAlpha; }
 
-	int GetEntityGui( void ) const { return entityGui; }
+	int GetEntityGui() const { return entityGui; }
 
-	decalInfo_t GetDecalInfo( void ) const { return decalInfo; }
+	decalInfo_t GetDecalInfo() const { return decalInfo; }
 
 	// spectrums are used for "invisible writing" that can only be
 	// illuminated by a light of matching spectrum
-	int Spectrum( void ) const { return spectrum; }
+	int Spectrum() const { return spectrum; }
 
-	float GetPolygonOffset( void ) const { return polygonOffset; }
+	float GetPolygonOffset() const { return polygonOffset; }
 
-	float GetSurfaceArea( void ) const { return surfaceArea; }
+	float GetSurfaceArea() const { return surfaceArea; }
 	void AddToSurfaceArea( float area ) { surfaceArea += area; }
 
 	//------------------------------------------------------------------
 
 	// returns the length, in milliseconds, of the videoMap on this material,
 	// or zero if it doesn't have one
-	int CinematicLength( void ) const;
+	int CinematicLength() const;
 
-	void CloseCinematic( void ) const;
+	void CloseCinematic() const;
 
 	void ResetCinematicTime( int time ) const;
 
@@ -637,9 +632,9 @@ public:
 	//------------------------------------------------------------------
 
 	// gets an image for the editor to use
-	idImage *GetEditorImage( void ) const;
-	int GetImageWidth( void ) const;
-	int GetImageHeight( void ) const;
+	idImage *GetEditorImage() const;
+	int GetImageWidth() const;
+	int GetImageHeight() const;
 
 	void SetGui( const char *_gui ) const;
 
@@ -655,7 +650,7 @@ public:
 	// floats
 	void EvaluateRegisters( float *regs,
 		const float                entityParms[MAX_ENTITY_SHADER_PARMS],
-		const struct viewDef_s    *view,
+		const struct viewDef_t    *view,
 		idSoundEmitter            *soundEmitter = NULL ) const;
 
 	// if a material only uses constants (no entityParm or globalparm
@@ -683,8 +678,8 @@ private:
 	void ParseDecalInfo( idLexer &src );
 	bool CheckSurfaceParm( idToken *token );
 	int GetExpressionConstant( float f );
-	int GetExpressionTemporary( void );
-	expOp_t *GetExpressionOp( void );
+	int GetExpressionTemporary();
+	expOp_t *GetExpressionOp();
 	int EmitOp( int a, int b, expOpType_t opType );
 	int ParseEmitOp( idLexer &src, int a, expOpType_t opType, int priority );
 	int ParseTerm( idLexer &src );
@@ -759,7 +754,7 @@ private:
 
 	shaderStage_t *stages;
 
-	struct mtrParsingData_s *pd; // only used during parsing
+	struct mtrParsingData_t *pd; // only used during parsing
 
 	float surfaceArea; // only for listSurfaceAreas
 
@@ -777,5 +772,3 @@ private:
 };
 
 typedef idList<const idMaterial *> idMatList;
-
-#endif /* !__MATERIAL_H__ */

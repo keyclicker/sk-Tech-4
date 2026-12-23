@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "precompiled.h"
-#pragma hdrstop
 
 double idTimer::base = -1.0;
 
@@ -42,7 +41,7 @@ double idTimer::base = -1.0;
 idTimer::InitBaseClockTicks
 =================
 */
-void idTimer::InitBaseClockTicks( void ) const {
+void idTimer::InitBaseClockTicks() const {
 	idTimer timer;
 	double  ct, b;
 	int     i;

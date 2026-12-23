@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../posix/posix_public.h"
 
@@ -54,7 +53,7 @@ xthreadInfo asyncThread;
 xthreadInfo *g_threads[MAX_THREADS];
 int          g_thread_count = 0;
 
-void Posix_InitPThreads( void ) {}
+void Posix_InitPThreads() {}
 
 void Sys_EnterCriticalSection( int index ) {}
 

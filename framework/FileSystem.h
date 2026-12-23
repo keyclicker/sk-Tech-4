@@ -34,8 +34,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
-#ifndef __FILESYSTEM_H__
-#define __FILESYSTEM_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -65,77 +64,77 @@ static const int       MAX_PURE_PAKS = 128;
 static const int       MAX_OSPATH = 256;
 
 // modes for OpenFileByMode. used as bit mask internally
-typedef enum {
+enum fsMode_t {
 	FS_READ = 0,
 	FS_WRITE = 1,
 	FS_APPEND = 2
-} fsMode_t;
+};
 
-typedef enum {
+enum fsPureReply_t {
 	PURE_OK,      // we are good to connect as-is
 	PURE_RESTART, // restart required
 	PURE_MISSING, // pak files missing on the client
 	PURE_NODLL    // no DLL could be extracted
-} fsPureReply_t;
+};
 
-typedef enum {
+enum dlType_t {
 	DLTYPE_URL,
 	DLTYPE_FILE
-} dlType_t;
+};
 
-typedef enum {
+enum dlStatus_t {
 	DL_WAIT,       // waiting in the list for beginning of the download
 	DL_INPROGRESS, // in progress
 	DL_DONE,       // download completed, success
 	DL_ABORTING,   // this one can be set during a download, it will force the
 	             // next progress callback to abort - then will go to DL_FAILED
 	DL_FAILED
-} dlStatus_t;
+};
 
-typedef enum {
+enum dlMime_t {
 	FILE_EXEC,
 	FILE_OPEN
-} dlMime_t;
+};
 
-typedef enum {
+enum findFile_t {
 	FIND_NO,
 	FIND_YES,
 	FIND_ADDON
-} findFile_t;
+};
 
-typedef struct urlDownload_s {
+struct urlDownload_t {
 	idStr      url;
 	char       dlerror[MAX_STRING_CHARS];
 	int        dltotal;
 	int        dlnow;
 	int        dlstatus;
 	dlStatus_t status;
-} urlDownload_t;
+};
 
-typedef struct fileDownload_s {
+struct fileDownload_t {
 	int   position;
 	int   length;
 	void *buffer;
-} fileDownload_t;
+};
 
-typedef struct backgroundDownload_s {
-	struct backgroundDownload_s *next; // set by the fileSystem
-	dlType_t                     opcode;
-	idFile                      *f;
-	fileDownload_t               file;
-	urlDownload_t                url;
-	volatile bool                completed;
-} backgroundDownload_t;
+struct backgroundDownload_t {
+	backgroundDownload_t *next; // set by the fileSystem
+	dlType_t              opcode;
+	idFile               *f;
+	fileDownload_t        file;
+	urlDownload_t         url;
+	volatile bool         completed;
+};
 
 // file list for directory listings
 class idFileList {
 	friend class idFileSystemLocal;
 
 public:
-	const char *GetBasePath( void ) const { return basePath; }
-	int GetNumFiles( void ) const { return list.Num(); }
+	const char *GetBasePath() const { return basePath; }
+	int GetNumFiles() const { return list.Num(); }
 	const char *GetFile( int index ) const { return list[index]; }
-	const idStrList &GetList( void ) const { return list; }
+	const idStrList &GetList() const { return list; }
 
 private:
 	idStr     basePath;
@@ -147,7 +146,7 @@ class idModList {
 	friend class idFileSystemLocal;
 
 public:
-	int GetNumMods( void ) const { return mods.Num(); }
+	int GetNumMods() const { return mods.Num(); }
 	const char *GetMod( int index ) const { return mods[index]; }
 	const char *GetDescription( int index ) const {
 		return descriptions[index];
@@ -162,19 +161,19 @@ class idFileSystem {
 public:
 	virtual ~idFileSystem() {}
 	// Initializes the file system.
-	virtual void Init( void ) = 0;
+	virtual void Init() = 0;
 	// Restarts the file system.
-	virtual void Restart( void ) = 0;
+	virtual void Restart() = 0;
 	// Shutdown the file system.
 	virtual void Shutdown( bool reloading ) = 0;
 	// Returns true if the file system is initialized.
-	virtual bool IsInitialized( void ) const = 0;
+	virtual bool IsInitialized() const = 0;
 	// Returns true if we are doing an fs_copyfiles.
-	virtual bool PerformingCopyFiles( void ) const = 0;
+	virtual bool PerformingCopyFiles() const = 0;
 	// Returns a list of mods found along with descriptions
 	// 'mods' contains the directory names to be passed to fs_game
 	// 'descriptions' contains a free form string to be used in the UI
-	virtual idModList *ListMods( void ) = 0;
+	virtual idModList *ListMods() = 0;
 	// Frees the given mod list
 	virtual void FreeModList( idModList *modList ) = 0;
 	// Lists files with the given extension in the given directory.
@@ -210,7 +209,7 @@ public:
 	// Returns a space separated string containing the checksums of all
 	// referenced pak files. will call SetPureServerChecksums internally to
 	// restrict itself
-	virtual void UpdatePureServerChecksums( void ) = 0;
+	virtual void UpdatePureServerChecksums() = 0;
 	// 0-terminated list of pak checksums
 	// if pureChecksums[ 0 ] == 0, all data sources will be allowed
 	// otherwise, only pak files that match one of the checksums will be checked
@@ -229,7 +228,7 @@ public:
 	virtual void SetRestartChecksums(
 		const int pureChecksums[MAX_PURE_PAKS] ) = 0;
 	// equivalent to calling SetPureServerChecksums with an empty list
-	virtual void ClearPureChecksums( void ) = 0;
+	virtual void ClearPureChecksums() = 0;
 	// Reads a complete file.
 	// Returns the length of the file, or -1 on failure.
 	// A null buffer will just return the file length without loading.
@@ -270,9 +269,9 @@ public:
 	// Returns immediately, performing the read from a background thread.
 	virtual void BackgroundDownload( backgroundDownload_t *bgl ) = 0;
 	// resets the bytes read counter
-	virtual void ResetReadCount( void ) = 0;
+	virtual void ResetReadCount() = 0;
 	// retrieves the current read count
-	virtual int GetReadCount( void ) = 0;
+	virtual int GetReadCount() = 0;
 	// adds to the read count
 	virtual void AddToReadCount( int c ) = 0;
 	// look for a dynamic module, dllPath is empty if there is none
@@ -280,13 +279,13 @@ public:
 	// case sensitive filesystems use an internal directory cache
 	// the cache is cleared when calling OpenFileWrite and RemoveFile
 	// in some cases you may need to use this directly
-	virtual void ClearDirCache( void ) = 0;
+	virtual void ClearDirCache() = 0;
 
 	// is D3XP installed? even if not running it atm
-	virtual bool HasD3XP( void ) = 0;
+	virtual bool HasD3XP() = 0;
 	// are we using D3XP content ( through a real d3xp run or through a double
 	// mod )
-	virtual bool RunningD3XP( void ) = 0;
+	virtual bool RunningD3XP() = 0;
 
 	// don't use for large copies - allocates a single memory block for the copy
 	virtual void CopyFile( const char *fromOSPath, const char *toOSPath ) = 0;
@@ -295,7 +294,7 @@ public:
 	virtual int ValidateDownloadPakForChecksum(
 		int checksum, char path[MAX_STRING_CHARS] ) = 0;
 
-	virtual idFile *MakeTemporaryFile( void ) = 0;
+	virtual idFile *MakeTemporaryFile() = 0;
 
 	// make downloaded pak files known so pure negociation works next time
 	virtual int AddZipFile( const char *path ) = 0;
@@ -317,5 +316,3 @@ public:
 };
 
 extern idFileSystem *fileSystem;
-
-#endif /* !__FILESYSTEM_H__ */

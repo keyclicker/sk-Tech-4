@@ -1,5 +1,4 @@
-#ifndef __MD5_H__
-#define __MD5_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -11,5 +10,3 @@
 */
 
 unsigned int MD5_BlockChecksum( const void *data, int length );
-
-#endif /* !__MD5_H__ */

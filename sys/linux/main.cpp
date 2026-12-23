@@ -53,7 +53,7 @@ static idStr savepath;
 Sys_InitScanTable
 ===========
 */
-void Sys_InitScanTable( void ) {
+void Sys_InitScanTable() {
 	common->DPrintf( "TODO: Sys_InitScanTable\n" );
 }
 
@@ -103,7 +103,7 @@ THREAD_RETURN_TYPE Sys_AsyncThread( void * ) {
  Sys_DefaultSavePath
  ==============
  */
-const char *Sys_DefaultSavePath( void ) {
+const char *Sys_DefaultSavePath() {
 	const char *home = getenv( "HOME" );
 
 	savepath = va( "%s/.doom3", home ? home : "." );
@@ -114,7 +114,7 @@ const char *Sys_DefaultSavePath( void ) {
 Sys_EXEPath
 ==============
 */
-const char *Sys_EXEPath( void ) {
+const char *Sys_EXEPath() {
 	static char buf[1024];
 	idStr       linkpath;
 	int         len;
@@ -162,7 +162,7 @@ Get the default base path
 Try to be intelligent: if there is no game data, try the next path
 ================
 */
-const char *Sys_DefaultBasePath( void ) {
+const char *Sys_DefaultBasePath() {
 	basepath = Sys_EXEPath();
 	basepath.StripFilename();
 	if ( HasGameData( basepath ) ) {
@@ -196,7 +196,7 @@ unsigned char Sys_GetConsoleKey( bool shifted ) {
 Sys_Shutdown
 ===============
 */
-void Sys_Shutdown( void ) {
+void Sys_Shutdown() {
 	basepath.Clear();
 	savepath.Clear();
 	Posix_Shutdown();
@@ -207,7 +207,7 @@ void Sys_Shutdown( void ) {
 Sys_GetProcessorId
 ===============
 */
-cpuid_t Sys_GetProcessorId( void ) {
+cpuid_t Sys_GetProcessorId() {
 	return CPUID_GENERIC;
 }
 
@@ -216,7 +216,7 @@ cpuid_t Sys_GetProcessorId( void ) {
 Sys_GetProcessorString
 ===============
 */
-const char *Sys_GetProcessorString( void ) {
+const char *Sys_GetProcessorString() {
 	return "generic";
 }
 
@@ -244,7 +244,7 @@ Sys_GetClockTicks
 nanoseconds, the same on every CPU
 ===============
 */
-double Sys_GetClockTicks( void ) {
+double Sys_GetClockTicks() {
 	struct timespec now;
 
 	clock_gettime( CLOCK_MONOTONIC, &now );
@@ -256,7 +256,7 @@ double Sys_GetClockTicks( void ) {
 Sys_ClockTicksPerSecond
 ===============
 */
-double Sys_ClockTicksPerSecond( void ) {
+double Sys_ClockTicksPerSecond() {
 	return 1000000000.0;
 }
 
@@ -266,7 +266,7 @@ Sys_GetSystemRam
 returns in megabytes
 ================
 */
-int Sys_GetSystemRam( void ) {
+int Sys_GetSystemRam() {
 	long count, page_size;
 	int  mb;
 
@@ -405,7 +405,7 @@ void idSysLocal::OpenURL( const char *url, bool quit ) {
  Sys_DoPreferences
  ==================
  */
-void Sys_DoPreferences( void ) {}
+void Sys_DoPreferences() {}
 
 /*
 ================

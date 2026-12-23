@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 // #pragma optimize( "", off )
 
@@ -100,7 +99,7 @@ static void ValidateEdgeCounts( optIsland_t *island ) {
 AllocEdge
 ====================
 */
-static optEdge_t *AllocEdge( void ) {
+static optEdge_t *AllocEdge() {
 	optEdge_t *e;
 
 	if ( numOptEdges == MAX_OPT_EDGES ) {
@@ -409,10 +408,10 @@ static bool TryAddNewEdge(
 	return true;
 }
 
-typedef struct {
+struct edgeLength_t {
 	optVertex_t *v1, *v2;
 	float        length;
-} edgeLength_t;
+};
 
 static int LengthSort( const void *a, const void *b ) {
 	const edgeLength_t *ea, *eb;
@@ -1134,9 +1133,9 @@ static void RemoveInteriorEdges( optIsland_t *island ) {
 
 //============================================================================
 
-typedef struct {
+struct originalEdges_t {
 	optVertex_t *v1, *v2;
-} originalEdges_t;
+};
 
 /*
 =================
@@ -1172,10 +1171,10 @@ void AddEdgeIfNotAlready( optVertex_t *v1, optVertex_t *v2 ) {
 	LinkEdge( e );
 }
 
-typedef struct edgeCrossing_s {
-	struct edgeCrossing_s *next;
-	optVertex_t           *ov;
-} edgeCrossing_t;
+struct edgeCrossing_t {
+	edgeCrossing_t *next;
+	optVertex_t    *ov;
+};
 
 static originalEdges_t *originalEdges;
 static int              numOriginalEdges;

@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __TR_LOCAL_H__
-#define __TR_LOCAL_H__
+#pragma once
 
 #include "Image.h"
 #include "RenderBackend.h"
@@ -73,7 +72,7 @@ public:
 idScreenRect R_ScreenRectFromViewFrustumBounds( const idBounds &bounds );
 void R_ShowColoredScreenRect( const idScreenRect &rect, int colorIndex );
 
-typedef enum {
+enum demoCommand_t {
 	DC_BAD,
 	DC_RENDERVIEW,
 	DC_UPDATE_ENTITYDEF,
@@ -89,7 +88,7 @@ typedef enum {
 	DC_SET_PORTAL_STATE,
 	DC_UPDATE_SOUNDOCCLUSION,
 	DC_GUI_MODEL
-} demoCommand_t;
+};
 
 /*
 ==============================================================================
@@ -113,22 +112,22 @@ SURFACES
 // drawSurf_t are always allocated and freed every frame, they are never cached
 static const int DSF_VIEW_INSIDE_SHADOW = 1;
 
-typedef struct drawSurf_s {
+struct drawSurf_t {
 	const srfTriangles_t      *geo;
-	const struct viewEntity_s *space;
+	const struct viewEntity_t *space;
 	const idMaterial          *material; // may be NULL for shadow volumes
 	float        sort; // material->sort, modified by gui / entity sort offsets
 	const float *shaderRegisters; // evaluated and adjusted for referenceShaders
-	const struct drawSurf_s *nextOnLight; // viewLight chains
+	const drawSurf_t *nextOnLight; // viewLight chains
 
 	// for scissor clipping, local inside renderView viewport
 	idScreenRect        scissorRect;
 	int                 dsFlags;          // DSF_VIEW_INSIDE_SHADOW, etc
-	struct vertCache_s *dynamicTexCoords; // float * in vertex cache memory
+	struct vertCache_t *dynamicTexCoords; // float * in vertex cache memory
 	// specular directions for non vertex program cards, skybox texcoords, etc
-} drawSurf_t;
+};
 
-typedef struct {
+struct shadowFrustum_t {
 	int     numPlanes; // this is always 6 for now
 	idPlane planes[6];
 	// positive sides facing inward
@@ -140,20 +139,20 @@ typedef struct {
 	// a projected light with a single frustum needs to make sil planes
 	// from triangles that clip against side planes, but a point light
 	// that has adjacent frustums doesn't need to
-} shadowFrustum_t;
+};
 
 // areas have references to hold all the lights and entities in them
-typedef struct areaReference_s {
-	struct areaReference_s *areaNext; // chain in the area
-	struct areaReference_s *areaPrev;
+struct areaReference_t {
+	areaReference_t *areaNext; // chain in the area
+	areaReference_t *areaPrev;
 
 	// chain on either the entityDef or lightDef
-	struct areaReference_s *ownerNext;
+	areaReference_t *ownerNext;
 
 	idRenderEntityLocal *entity; // only one of entity / light will be non-NULL
 	idRenderLightLocal  *light;  // only one of entity / light will be non-NULL
-	struct portalArea_s *area;   // so owners can find all the areas they are in
-} areaReference_t;
+	struct portalArea_t *area;   // so owners can find all the areas they are in
+};
 
 // idRenderLight should become the new public interface replacing the qhandle_t
 // to light defs in the idRenderWorld interface
@@ -242,14 +241,14 @@ public:
 
 	// if == tr.viewCount, the light is on the viewDef->viewLights list
 	int                 viewCount;
-	struct viewLight_s *viewLight;
+	struct viewLight_t *viewLight;
 
 	// each area the light is present in will have a lightRef
 	areaReference_t *references;
 	idInteraction   *firstInteraction; // doubly linked list
 	idInteraction   *lastInteraction;
 
-	struct doublePortal_s *foggedPortals;
+	struct doublePortal_t *foggedPortals;
 };
 
 class idRenderEntityLocal : public idRenderEntity {
@@ -299,7 +298,7 @@ public:
 	// tr.viewCount == viewCount, viewEntity is valid, but the entity may still
 	// be off screen
 	int                  viewCount;
-	struct viewEntity_s *viewEntity; // in frame temporary memory
+	struct viewEntity_t *viewEntity; // in frame temporary memory
 
 	int visibleCount;
 	// if tr.viewCount == visibleCount, at least one ambient
@@ -325,8 +324,8 @@ public:
 // running in SMP mode. a viewLight may exist even without any surfaces, and may
 // be relevent for fogging, but should never exist if its volume does not
 // intersect the view frustum
-typedef struct viewLight_s {
-	struct viewLight_s *next;
+struct viewLight_t {
+	viewLight_t *next;
 
 	// back end should NOT reference the lightDef, because it can change when
 	// running SMP
@@ -363,16 +362,16 @@ typedef struct viewLight_s {
 	const float      *shaderRegisters; // shader registers used by backend
 	idImage          *falloffImage;    // falloff image used by backend
 
-	const struct drawSurf_s *globalShadows;     // shadow everything
-	const struct drawSurf_s *localInteractions; // don't get local shadows
-	const struct drawSurf_s *localShadows;      // don't shadow local Surfaces
+	const struct drawSurf_t *globalShadows;     // shadow everything
+	const struct drawSurf_t *localInteractions; // don't get local shadows
+	const struct drawSurf_t *localShadows;      // don't shadow local Surfaces
 
 	// get shadows from everything
-	const struct drawSurf_s *globalInteractions;
+	const struct drawSurf_t *globalInteractions;
 
 	// get shadows from everything
-	const struct drawSurf_s *translucentInteractions;
-} viewLight_t;
+	const struct drawSurf_t *translucentInteractions;
+};
 
 // a viewEntity is created whenever a idRenderEntityLocal is considered for
 // inclusion in the current view, but it may still turn out to be culled.
@@ -381,8 +380,8 @@ typedef struct viewLight_s {
 // idRenderEntityLocal, which the front end may be modifying simultaniously if
 // running in SMP mode. A single entityDef can generate multiple viewEntity_t in
 // a single frame, as when seen in a mirror
-typedef struct viewEntity_s {
-	struct viewEntity_s *next;
+struct viewEntity_t {
+	viewEntity_t *next;
 
 	// back end should NOT reference the entityDef, because it can change when
 	// running SMP
@@ -400,13 +399,13 @@ typedef struct viewEntity_s {
 
 	float modelMatrix[16];     // local coords to global coords
 	float modelViewMatrix[16]; // local coords to eye coords
-} viewEntity_t;
+};
 
 // we may expand this to six for some subview issues
 const int MAX_CLIP_PLANES = 1;
 
 // viewDefs are allocated on the frame temporary stack memory
-typedef struct viewDef_s {
+struct viewDef_t {
 	// specified in the call to DrawScene()
 	renderView_t renderView;
 
@@ -446,8 +445,8 @@ typedef struct viewDef_s {
 	// these are real physical pixel values, possibly scaled and offset from the
 	// renderView x/y/width/height
 
-	struct viewDef_s  *superView; // never go into an infinite subview loop
-	struct drawSurf_s *subviewSurface;
+	viewDef_t         *superView; // never go into an infinite subview loop
+	struct drawSurf_t *subviewSurface;
 
 	// drawSurfs are the visible surfaces of the viewEntities, sorted
 	// by the material sort parameter
@@ -455,11 +454,11 @@ typedef struct viewDef_s {
 	int          numDrawSurfs; // it is allocated in frame temporary memory
 	int          maxDrawSurfs; // may be resized
 
-	struct viewLight_s *viewLights; // chain of all viewLights effecting view
+	struct viewLight_t *viewLights; // chain of all viewLights effecting view
 
 	// chain of all viewEntities effecting view, including off screen ones
 	// casting shadows
-	struct viewEntity_s *viewEntitys;
+	struct viewEntity_t *viewEntitys;
 	// we use viewEntities as a check to see if a given view consists solely
 	// of 2D rendering, which we can optimize in certain ways.  A 2D view will
 	// not have any viewEntities
@@ -474,12 +473,11 @@ typedef struct viewDef_s {
 	// An array in frame temporary memory that lists if an area can be reached
 	// without crossing a closed door.  This is used to avoid drawing
 	// interactions when the light is behind a closed door.
-
-} viewDef_t;
+};
 
 // complex light / surface interactions are broken up into multiple passes of a
 // simple interaction shader
-typedef struct {
+struct drawInteraction_t {
 	const drawSurf_t *surf;
 
 	idImage *lightImage;
@@ -511,7 +509,7 @@ typedef struct {
 	idVec4 bumpMatrix[2];
 	idVec4 diffuseMatrix[2];
 	idVec4 specularMatrix[2];
-} drawInteraction_t;
+};
 
 /*
 =============================================================
@@ -523,7 +521,7 @@ TR_CMDS
 =============================================================
 */
 
-typedef enum {
+enum renderCommand_t {
 	RC_NOP,
 	RC_DRAW_VIEW,
 	RC_SET_BUFFER,
@@ -532,29 +530,29 @@ typedef enum {
 	// can't just assume swap at end of list because
 	// of forced list submission before syncs
 	RC_SWAP_BUFFERS
-} renderCommand_t;
+};
 
 struct emptyCommand_t {
 	renderCommand_t commandId, *next;
 };
 
-typedef struct {
+struct setBufferCommand_t {
 	renderCommand_t commandId, *next;
 	bool            frontBuffer;
 	int             frameCount;
-} setBufferCommand_t;
+};
 
-typedef struct {
+struct drawSurfsCommand_t {
 	renderCommand_t commandId, *next;
 	viewDef_t      *viewDef;
-} drawSurfsCommand_t;
+};
 
-typedef struct {
+struct copyRenderCommand_t {
 	renderCommand_t commandId, *next;
 	int             x, y, imageWidth, imageHeight;
 	idImage        *image;
 	int             cubeFace; // when copying to a cubeMap
-} copyRenderCommand_t;
+};
 
 //=======================================================================
 
@@ -566,18 +564,18 @@ const int INITIAL_DRAWSURFS = 0x4000;
 // (until malloc fails), but it may force the
 // allocation of a new memory block that will
 // be discontinuous with the existing memory
-typedef struct frameMemoryBlock_s {
-	struct frameMemoryBlock_s *next;
-	int                        size;
-	int                        used;
+struct frameMemoryBlock_t {
+	frameMemoryBlock_t *next;
+	int                 size;
+	int                 used;
 	alignas( 16 ) byte base[16]; // dynamically allocated as [size]
-} frameMemoryBlock_t;
+};
 
 // all of the information needed by the back end must be
 // contained in a frameData_t.  This entire structure is
 // duplicated so the front and back end can run in parallel
 // on an SMP machine (OBSOLETE: this capability has been removed)
-typedef struct {
+struct frameData_t {
 	// one or more blocks of memory for all frame
 	// temporary allocations
 	frameMemoryBlock_t *memory;
@@ -595,14 +593,14 @@ typedef struct {
 	// dynamically generated textures
 	emptyCommand_t *cmdHead,
 		*cmdTail; // may be of other command type based on commandId
-} frameData_t;
+};
 
 extern frameData_t *frameData;
 
 //=======================================================================
 
 void R_LockSurfaceScene( viewDef_t *parms );
-void R_ClearCommandChain( void );
+void R_ClearCommandChain();
 void R_AddDrawViewCmd( viewDef_t *parms );
 
 void R_ReloadGuis_f( const idCmdArgs &args );
@@ -622,7 +620,7 @@ const idMaterial *R_RemapShaderBySkin( const idMaterial *shader,
 /*
 ** performanceCounters_t
 */
-typedef struct {
+struct performanceCounters_t {
 	int c_sphere_cull_in, c_sphere_cull_clip, c_sphere_cull_out;
 	int c_box_cull_in, c_box_cull_out;
 
@@ -644,9 +642,9 @@ typedef struct {
 	int c_entityUpdates, c_lightUpdates, c_entityReferences, c_lightReferences;
 	int c_guiSurfs;
 	int frontEndMsec; // sum of time in all RE_RenderScene's in a frame
-} performanceCounters_t;
+};
 
-typedef struct {
+struct backEndCounters_t {
 	int c_surfaces;
 	int c_shaders;
 	int c_vertexes;
@@ -668,11 +666,11 @@ typedef struct {
 
 	float maxLightValue; // for light scale
 	int   msec;          // total msec for backend run
-} backEndCounters_t;
+};
 
 // all state modified by the back end is separated
 // from the front end state
-typedef struct {
+struct backEndState_t {
 	int               frameCount; // used to track all images used in a frame
 	const viewDef_t  *viewDef;
 	backEndCounters_t pc;
@@ -701,20 +699,20 @@ typedef struct {
 
 	// our OpenGL state deltas
 	int c_copyFrameBuffer;
-} backEndState_t;
+};
 
 // default size of the drawSurfs list for guis, will
 // be automatically expanded as needed
 const int MAX_GUI_SURFACES = 1024;
 
-typedef enum {
+enum backEndName_t {
 	BE_ARB2,
 	BE_BAD
-} backEndName_t;
+};
 
-typedef struct {
+struct renderCrop_t {
 	int x, y, width, height; // these are in physical, OpenGL Y-at-bottom pixels
-} renderCrop_t;
+};
 static const int MAX_RENDER_CROPS = 8;
 
 /*
@@ -726,18 +724,18 @@ static const int MAX_RENDER_CROPS = 8;
 class idRenderSystemLocal : public idRenderSystem {
 public:
 	// external functions
-	virtual void Init( void );
-	virtual void Shutdown( void );
-	virtual void InitOpenGL( void );
-	virtual void ShutdownOpenGL( void );
-	virtual bool IsOpenGLRunning( void ) const;
-	virtual bool IsFullScreen( void ) const;
-	virtual int GetScreenWidth( void ) const;
-	virtual int GetScreenHeight( void ) const;
-	virtual idRenderWorld *AllocRenderWorld( void );
+	virtual void Init();
+	virtual void Shutdown();
+	virtual void InitOpenGL();
+	virtual void ShutdownOpenGL();
+	virtual bool IsOpenGLRunning() const;
+	virtual bool IsFullScreen() const;
+	virtual int GetScreenWidth() const;
+	virtual int GetScreenHeight() const;
+	virtual idRenderWorld *AllocRenderWorld();
 	virtual void FreeRenderWorld( idRenderWorld *rw );
-	virtual void BeginLevelLoad( void );
-	virtual void EndLevelLoad( void );
+	virtual void BeginLevelLoad();
+	virtual void EndLevelLoad();
 	virtual bool RegisterFont( const char *fontName, fontInfoEx_t &font );
 	virtual void SetColor( const idVec4 &rgba );
 	virtual void SetColor4( float r, float g, float b, float a );
@@ -779,10 +777,10 @@ public:
 
 public:
 	// internal functions
-	idRenderSystemLocal( void );
-	~idRenderSystemLocal( void );
+	idRenderSystemLocal();
+	~idRenderSystemLocal();
 
-	void Clear( void );
+	void Clear();
 	void SetBackEndRenderer(); // sets tr.backEndRenderer based on cvars
 	void RenderViewToViewport(
 		const renderView_t *renderView, idScreenRect *viewport );
@@ -1212,9 +1210,9 @@ const int GLS_ATEST_BITS = 0x70000000;
 
 const int GLS_DEFAULT = GLS_DEPTHFUNC_ALWAYS;
 
-void R_Init( void );
+void R_Init();
 
-void R_DoneFreeType( void );
+void R_DoneFreeType();
 
 void R_ScreenShot_f( const idCmdArgs &args );
 
@@ -1320,12 +1318,12 @@ void R_SetLightProject( idPlane lightProject[4], const idVec3 origin,
 	const idVec3 targetPoint, const idVec3 rightVector, const idVec3 upVector,
 	const idVec3 start, const idVec3 stop );
 
-void R_AddLightSurfaces( void );
-void R_AddModelSurfaces( void );
-void R_RemoveUnecessaryViewLights( void );
+void R_AddLightSurfaces();
+void R_AddModelSurfaces();
+void R_RemoveUnecessaryViewLights();
 
-void R_FreeDerivedData( void );
-void R_ReCreateWorldReferences( void );
+void R_FreeDerivedData();
+void R_ReCreateWorldReferences();
 
 void R_CreateEntityRefs( idRenderEntityLocal *def );
 void R_CreateLightRefs( idRenderLightLocal *light );
@@ -1374,8 +1372,8 @@ struct interactionFuncs_t {
 
 void RB_CreateSingleDrawInteractions(
 	const drawSurf_t *surf, const interactionFuncs_t &funcs );
-void RB_DetermineLightScale( void );
-void RB_ShowOverdraw( void );
+void RB_DetermineLightScale();
+void RB_ShowOverdraw();
 
 // what every ARB program finds in its environment: 0 and 1 for a view, 5 to 8
 // of the vertex programs for a space
@@ -1406,7 +1404,7 @@ PROGRAMS
 void R_ReloadARBPrograms_f( const idCmdArgs &args );
 int R_FindARBProgram( programType_t type, const char *program );
 
-typedef enum {
+enum program_t {
 	PROG_INVALID,
 	VPROG_INTERACTION,
 	VPROG_ENVIRONMENT,
@@ -1423,7 +1421,7 @@ typedef enum {
 	FPROG_GLASSWARP,
 	FPROG_GAMMA,
 	PROG_USER
-} program_t;
+};
 
 /*
 
@@ -1455,7 +1453,7 @@ c[20]	light falloff tq constant
 
 */
 
-typedef enum {
+enum programParameter_t {
 	PP_LIGHT_ORIGIN = 4,
 	PP_VIEW_ORIGIN,
 	PP_LIGHT_PROJECT_S,
@@ -1472,7 +1470,7 @@ typedef enum {
 	PP_COLOR_ADD,
 
 	PP_LIGHT_FALLOFF_TQ = 20 // only for NV programs
-} programParameter_t;
+};
 
 /*
 ============================================================
@@ -1487,11 +1485,11 @@ set to 1
 
 void R_MakeShadowFrustums( idRenderLightLocal *def );
 
-typedef enum {
+enum shadowGen_t {
 	SG_DYNAMIC, // use infinite projections
 	SG_STATIC,  // clip to bounds
 	SG_OFFLINE  // perform very time consuming optimizations
-} shadowGen_t;
+};
 
 srfTriangles_t *R_CreateShadowVolume( const idRenderEntityLocal *ent,
 	const srfTriangles_t *tri, const idRenderLightLocal *light,
@@ -1528,7 +1526,7 @@ dmap time optimization of shadow volumes, called from R_CreateShadowVolume
 ============================================================
 */
 
-typedef struct {
+struct optimizedShadow_t {
 	// includes both front and back projections, caller should free
 	idVec3    *verts;
 	int        numVerts;
@@ -1540,7 +1538,7 @@ typedef struct {
 	int numRearCapIndexes;
 	int numSilPlaneIndexes;
 	int totalIndexes;
-} optimizedShadow_t;
+};
 
 optimizedShadow_t SuperOptimizeOccluders( idVec4 *verts, glIndex_t *indexes,
 	int numIndexes, idPlane projectionPlane, idVec3 projectionOrigin );
@@ -1555,12 +1553,12 @@ TRISURF
 ============================================================
 */
 
-void R_InitTriSurfData( void );
-void R_ShutdownTriSurfData( void );
+void R_InitTriSurfData();
+void R_ShutdownTriSurfData();
 void R_PurgeTriSurfData( frameData_t *frame );
 void R_ShowTriSurfMemory_f( const idCmdArgs &args );
 
-srfTriangles_t *R_AllocStaticTriSurf( void );
+srfTriangles_t *R_AllocStaticTriSurf();
 srfTriangles_t *R_CopyStaticTriSurf( const srfTriangles_t *tri );
 void R_AllocStaticTriSurfVerts( srfTriangles_t *tri, int numVerts );
 void R_AllocStaticTriSurfIndexes( srfTriangles_t *tri, int numIndexes );
@@ -1606,7 +1604,7 @@ void R_DeriveTangents( srfTriangles_t *tri, bool allocFacePlanes = true );
 
 // deformable meshes precalculate as much as possible from a base frame, then
 // generate complete srfTriangles_t from just a new set of vertexes
-typedef struct deformInfo_s {
+struct deformInfo_t {
 	int numSourceVerts;
 
 	// numOutputVerts may be smaller if the input had duplicated or degenerate
@@ -1629,7 +1627,7 @@ typedef struct deformInfo_s {
 	silEdge_t *silEdges;
 
 	dominantTri_t *dominantTris;
-} deformInfo_t;
+};
 
 deformInfo_t *R_BuildDeformInfo( int numVerts, const idDrawVert *verts,
 	int numIndexes, const int *indexes, bool useUnsmoothedTangents );
@@ -1645,7 +1643,7 @@ SUBVIEW
 */
 
 bool R_PreciseCullSurface( const drawSurf_t *drawSurf, idBounds &ndcBounds );
-bool R_GenerateSubViews( void );
+bool R_GenerateSubViews();
 
 /*
 ============================================================
@@ -1655,10 +1653,10 @@ SCENE GENERATION
 ============================================================
 */
 
-void R_InitFrameData( void );
-void R_ShutdownFrameData( void );
-int R_CountFrameData( void );
-void R_ToggleSmpFrame( void );
+void R_InitFrameData();
+void R_ShutdownFrameData();
+int R_CountFrameData();
+void R_ToggleSmpFrame();
 void *R_FrameAlloc( int bytes );
 void *R_ClearedFrameAlloc( int bytes );
 void R_FrameFree( void *data );
@@ -1675,15 +1673,15 @@ RENDERER DEBUG TOOLS
 =============================================================
 */
 
-typedef struct debugLine_s {
+struct debugLine_t {
 	idVec4 rgb;
 	idVec3 start;
 	idVec3 end;
 	bool   depthTest;
 	int    lifeTime;
-} debugLine_t;
+};
 
-typedef struct debugText_s {
+struct debugText_t {
 	idStr  text;
 	idVec3 origin;
 	float  scale;
@@ -1692,14 +1690,14 @@ typedef struct debugText_s {
 	int    align;
 	int    lifeTime;
 	bool   depthTest;
-} debugText_t;
+};
 
-typedef struct debugPolygon_s {
+struct debugPolygon_t {
 	idVec4    rgb;
 	idWinding winding;
 	bool      depthTest;
 	int       lifeTime;
-} debugPolygon_t;
+};
 
 #define MAX_DEBUG_LINES    16384
 #define MAX_DEBUG_TEXT     512
@@ -1725,7 +1723,7 @@ void RB_ClearDebugLines( int time );
 void RB_AddDebugPolygon( const idVec4 &color, const idWinding &winding,
 	const int lifeTime, const bool depthTest );
 void RB_ClearDebugPolygons( int time );
-void RB_ShutdownDebugTools( void );
+void RB_ShutdownDebugTools();
 
 /*
 =============================================================
@@ -1767,13 +1765,13 @@ TR_TRACE
 =============================================================
 */
 
-typedef struct {
+struct localTrace_t {
 	float  fraction;
 	// only valid if fraction < 1.0
 	idVec3 point;
 	idVec3 normal;
 	int    indexes[3];
-} localTrace_t;
+};
 
 localTrace_t R_LocalTrace( const idVec3 &start, const idVec3 &end,
 	const float radius, const srfTriangles_t *tri );
@@ -1793,5 +1791,3 @@ idScreenRect R_CalcIntersectionScissor( const idRenderLightLocal *lightDef,
 #include "RenderWorld_local.h"
 #include "GuiModel.h"
 #include "VertexCache.h"
-
-#endif /* !__TR_LOCAL_H__ */

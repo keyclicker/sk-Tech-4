@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -67,27 +66,27 @@ const int   MAX_OBSTACLES = 256;
 const int   MAX_PATH_NODES = 256;
 const int   MAX_OBSTACLE_PATH = 64;
 
-typedef struct obstacle_s {
+struct obstacle_t {
 	idVec2      bounds[2];
 	idWinding2D winding;
 	idEntity   *entity;
-} obstacle_t;
+};
 
-typedef struct pathNode_s {
-	int                dir;
-	idVec2             pos;
-	idVec2             delta;
-	float              dist;
-	int                obstacle;
-	int                edgeNum;
-	int                numNodes;
-	struct pathNode_s *parent;
-	struct pathNode_s *children[2];
-	struct pathNode_s *next;
+struct pathNode_t {
+	int         dir;
+	idVec2      pos;
+	idVec2      delta;
+	float       dist;
+	int         obstacle;
+	int         edgeNum;
+	int         numNodes;
+	pathNode_t *parent;
+	pathNode_t *children[2];
+	pathNode_t *next;
 	void Init();
-} pathNode_t;
+};
 
-void pathNode_s::Init() {
+void pathNode_t::Init() {
 	dir = 0;
 	pos.Zero();
 	delta.Zero();
@@ -1112,7 +1111,7 @@ bool idAI::FindPathAroundObstacles( const idPhysics *physics, const idAAS *aas,
 idAI::FreeObstacleAvoidanceNodes
 ============
 */
-void idAI::FreeObstacleAvoidanceNodes( void ) {
+void idAI::FreeObstacleAvoidanceNodes() {
 	pathNodeAllocator.Shutdown();
 }
 
@@ -1130,12 +1129,12 @@ void idAI::FreeObstacleAvoidanceNodes( void ) {
 const float OVERCLIP = 1.001f;
 const int   MAX_FRAME_SLIDE = 5;
 
-typedef struct pathTrace_s {
+struct pathTrace_t {
 	float           fraction;
 	idVec3          endPos;
 	idVec3          normal;
 	const idEntity *blockingEntity;
-} pathTrace_t;
+};
 
 /*
 ============
@@ -1145,7 +1144,7 @@ PathTrace
 ============
 */
 bool PathTrace( const idEntity *ent, const idAAS *aas, const idVec3 &start,
-	const idVec3 &end, int stopEvent, struct pathTrace_s &trace,
+	const idVec3 &end, int stopEvent, struct pathTrace_t &trace,
 	predictedPath_t &path ) {
 	trace_t    clipTrace;
 	aasTrace_t aasTrace;
@@ -1417,10 +1416,10 @@ Ballistics
   also get the time it takes for the projectile to arrive at the target
 =====================
 */
-typedef struct ballistics_s {
+struct ballistics_t {
 	float angle; // angle in degrees in the range [-180, 180]
 	float time;  // time it takes before the projectile arrives
-} ballistics_t;
+};
 
 static int Ballistics( const idVec3 &start, const idVec3 &end, float speed,
 	float gravity, ballistics_t bal[2] ) {

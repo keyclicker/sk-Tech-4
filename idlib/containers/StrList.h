@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __STRLIST_H__
-#define __STRLIST_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -146,7 +145,7 @@ idStrList::Size
 ================
 */
 template<>
-ID_INLINE size_t idStrList::Size( void ) const {
+ID_INLINE size_t idStrList::Size() const {
 	size_t s;
 	int    i;
 
@@ -211,5 +210,3 @@ ID_INLINE void idStrListSortPaths( idStrList &list ) {
 
 	list.Swap( other );
 }
-
-#endif /* !__STRLIST_H__ */

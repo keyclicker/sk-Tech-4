@@ -38,7 +38,6 @@ Invisible entities that affect other entities or the world when activated.
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -242,7 +241,7 @@ void idTarget_WaitForButton::Event_Activate( idEntity *activator ) {
 idTarget_WaitForButton::Think
 ================
 */
-void idTarget_WaitForButton::Think( void ) {
+void idTarget_WaitForButton::Think() {
 	idPlayer *player;
 
 	if ( thinkFlags & TH_THINK ) {
@@ -389,7 +388,7 @@ END_CLASS
 idTarget_FadeEntity::idTarget_FadeEntity
 ================
 */
-idTarget_FadeEntity::idTarget_FadeEntity( void ) {
+idTarget_FadeEntity::idTarget_FadeEntity() {
 	fadeFrom.Zero();
 	fadeStart = 0;
 	fadeEnd = 0;
@@ -452,7 +451,7 @@ void idTarget_FadeEntity::Event_Activate( idEntity *activator ) {
 idTarget_FadeEntity::Think
 ================
 */
-void idTarget_FadeEntity::Think( void ) {
+void idTarget_FadeEntity::Think() {
 	int       i;
 	idEntity *ent;
 	idVec4    color;
@@ -587,7 +586,7 @@ END_CLASS
 idTarget_Give::Spawn
 ================
 */
-void idTarget_Give::Spawn( void ) {
+void idTarget_Give::Spawn() {
 	if ( spawnArgs.GetBool( "onSpawn" ) ) {
 		PostEventMS( &EV_Activate, 50 );
 	}
@@ -643,7 +642,7 @@ END_CLASS
 idTarget_GiveEmail::Spawn
 ================
 */
-void idTarget_GiveEmail::Spawn( void ) {}
+void idTarget_GiveEmail::Spawn() {}
 
 /*
 ================
@@ -678,7 +677,7 @@ END_CLASS
 idTarget_SetModel::Spawn
 ================
 */
-void idTarget_SetModel::Spawn( void ) {
+void idTarget_SetModel::Spawn() {
 	const char *model;
 
 	model = spawnArgs.GetString( "newmodel" );
@@ -730,7 +729,7 @@ END_CLASS
 idTarget_SetInfluence::idTarget_SetInfluence
 ================
 */
-idTarget_SetInfluence::idTarget_SetInfluence( void ) {
+idTarget_SetInfluence::idTarget_SetInfluence() {
 	flashIn = 0.0f;
 	flashOut = 0.0f;
 	delay = 0.0f;
@@ -1163,7 +1162,7 @@ void idTarget_SetInfluence::Event_Activate( idEntity *activator ) {
 idTarget_SetInfluence::Think
 ================
 */
-void idTarget_SetInfluence::Think( void ) {
+void idTarget_SetInfluence::Think() {
 	if ( thinkFlags & TH_THINK ) {
 		idPlayer *player = gameLocal.GetLocalPlayer();
 		player->SetInfluenceFov( fovSetting.GetCurrentValue( gameLocal.time ) );
@@ -1392,7 +1391,7 @@ void idTarget_SetFov::Event_Activate( idEntity *activator ) {
 idTarget_SetFov::Think
 ================
 */
-void idTarget_SetFov::Think( void ) {
+void idTarget_SetFov::Think() {
 	if ( thinkFlags & TH_THINK ) {
 		idPlayer *player = gameLocal.GetLocalPlayer();
 		player->SetInfluenceFov( fovSetting.GetCurrentValue( gameLocal.time ) );
@@ -1586,7 +1585,7 @@ END_CLASS
 idTarget_Tip::idTarget_Tip
 ================
 */
-idTarget_Tip::idTarget_Tip( void ) {
+idTarget_Tip::idTarget_Tip() {
 	playerPos.Zero();
 }
 
@@ -1595,7 +1594,7 @@ idTarget_Tip::idTarget_Tip( void ) {
 idTarget_Tip::Spawn
 ================
 */
-void idTarget_Tip::Spawn( void ) {}
+void idTarget_Tip::Spawn() {}
 
 /*
 ================
@@ -1620,7 +1619,7 @@ void idTarget_Tip::Restore( idRestoreGame *savefile ) {
 idTarget_Tip::Event_Activate
 ================
 */
-void idTarget_Tip::Event_GetPlayerPos( void ) {
+void idTarget_Tip::Event_GetPlayerPos() {
 	idPlayer *player = gameLocal.GetLocalPlayer();
 	if ( player ) {
 		playerPos = player->GetPhysics()->GetOrigin();
@@ -1651,7 +1650,7 @@ void idTarget_Tip::Event_Activate( idEntity *activator ) {
 idTarget_Tip::Event_TipOff
 ================
 */
-void idTarget_Tip::Event_TipOff( void ) {
+void idTarget_Tip::Event_TipOff() {
 	idPlayer *player = gameLocal.GetLocalPlayer();
 	if ( player ) {
 		idVec3 v = player->GetPhysics()->GetOrigin() - playerPos;

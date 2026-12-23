@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -149,7 +148,7 @@ PCX files are used for 8 bit images
 ========================================================================
 */
 
-typedef struct {
+struct pcx_t {
 	char           manufacturer;
 	char           version;
 	char           encoding;
@@ -163,7 +162,7 @@ typedef struct {
 	unsigned short palette_type;
 	char           filler[58];
 	unsigned char  data; // unbounded
-} pcx_t;
+};
 
 /*
 ========================================================================
@@ -173,13 +172,13 @@ TGA files are used for 24/32 bit images
 ========================================================================
 */
 
-typedef struct _TargaHeader {
+struct TargaHeader {
 	unsigned char  id_length, colormap_type, image_type;
 	unsigned short colormap_index, colormap_length;
 	unsigned char  colormap_size;
 	unsigned short x_origin, y_origin, width, height;
 	unsigned char  pixel_size, attributes;
-} TargaHeader;
+};
 
 /*
 =========================================================
@@ -188,7 +187,7 @@ BMP LOADING
 
 =========================================================
 */
-typedef struct {
+struct BMPHeader_t {
 	char           id[2];
 	unsigned int   fileSize;
 	unsigned int   reserved0;
@@ -205,7 +204,7 @@ typedef struct {
 	unsigned int   colors;
 	unsigned int   importantColors;
 	unsigned char  palette[256][4];
-} BMPHeader_t;
+};
 
 /*
 ==============

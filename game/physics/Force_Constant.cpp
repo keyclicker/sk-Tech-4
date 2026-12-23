@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -45,7 +44,7 @@ END_CLASS
 idForce_Constant::idForce_Constant
 ================
 */
-idForce_Constant::idForce_Constant( void ) {
+idForce_Constant::idForce_Constant() {
 	force = vec3_zero;
 	physics = NULL;
 	id = 0;
@@ -57,7 +56,7 @@ idForce_Constant::idForce_Constant( void ) {
 idForce_Constant::~idForce_Constant
 ================
 */
-idForce_Constant::~idForce_Constant( void ) {}
+idForce_Constant::~idForce_Constant() {}
 
 /*
 ================

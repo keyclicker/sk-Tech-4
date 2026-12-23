@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __LISTGUILOCAL_H__
-#define __LISTGUILOCAL_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -61,16 +60,16 @@ public:
 	// use the element count as index for the ids
 	void Push( const idStr &s );
 	bool Del( int id );
-	void Clear( void );
-	int Num( void ) { return idList<idStr>::Num(); }
+	void Clear();
+	int Num() { return idList<idStr>::Num(); }
 
 	// returns the id, not the list index (or -1)
 	int GetSelection( char *s, int size, int sel = 0 ) const;
 	void SetSelection( int sel );
 	int GetNumSelections();
-	bool IsConfigured( void ) const;
+	bool IsConfigured() const;
 	void SetStateChanges( bool enable );
-	void Shutdown( void );
+	void Shutdown();
 
 private:
 	idUserInterface *m_pGUI;
@@ -81,5 +80,3 @@ private:
 
 	void StateChanged();
 };
-
-#endif /* !__LISTGUILOCAL_H__ */

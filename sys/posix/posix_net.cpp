@@ -57,10 +57,10 @@ idCVar net_ip( "net_ip", "localhost", CVAR_SYSTEM, "local IP address" );
 idCVar net_port(
 	"net_port", "", CVAR_SYSTEM | CVAR_INTEGER, "local IP port number" );
 
-typedef struct {
+struct net_interface {
 	unsigned int ip;
 	unsigned int mask;
-} net_interface;
+};
 
 #define MAX_INTERFACES 32
 int           num_interfaces = 0;
@@ -271,7 +271,7 @@ bool Sys_CompareNetAdrBase( const netadr_t a, const netadr_t b ) {
 NET_InitNetworking
 ====================
 */
-void Sys_InitNetworking( void ) {
+void Sys_InitNetworking() {
 	// haven't been able to clearly pinpoint which standards or RFCs define
 	// SIOCGIFCONF, SIOCGIFADDR, SIOCGIFNETMASK ioctls it seems fairly
 	// widespread, in Linux kernel ioctl, and in BSD .. so let's assume it's

@@ -32,7 +32,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "roq.h"
 
@@ -41,7 +40,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 roq *theRoQ; // current roq file
 
-roq::roq( void ) {
+roq::roq() {
 	image = 0;
 	quietMode = false;
 	encoder = 0;
@@ -50,7 +49,7 @@ roq::roq( void ) {
 	dataStuff = false;
 }
 
-roq::~roq( void ) {
+roq::~roq() {
 	if ( image )
 		delete image;
 	if ( encoder )
@@ -62,47 +61,47 @@ void roq::EncodeQuietly( bool which ) {
 	quietMode = which;
 }
 
-bool roq::IsQuiet( void ) {
+bool roq::IsQuiet() {
 	return quietMode;
 }
 
-bool roq::IsLastFrame( void ) {
+bool roq::IsLastFrame() {
 	return lastFrame;
 }
 
-bool roq::Scaleable( void ) {
+bool roq::Scaleable() {
 	return paramFile->IsScaleable();
 }
 
-bool roq::ParamNoAlpha( void ) {
+bool roq::ParamNoAlpha() {
 	return paramFile->NoAlpha();
 }
 
-bool roq::MakingVideo( void ) {
+bool roq::MakingVideo() {
 	return true; // paramFile->timecode];
 }
 
-bool roq::SearchType( void ) {
+bool roq::SearchType() {
 	return paramFile->SearchType();
 }
 
-bool roq::HasSound( void ) {
+bool roq::HasSound() {
 	return paramFile->HasSound();
 }
 
-int roq::PreviousFrameSize( void ) {
+int roq::PreviousFrameSize() {
 	return previousSize;
 }
 
-int roq::FirstFrameSize( void ) {
+int roq::FirstFrameSize() {
 	return paramFile->FirstFrameSize();
 }
 
-int roq::NormalFrameSize( void ) {
+int roq::NormalFrameSize() {
 	return paramFile->NormalFrameSize();
 }
 
-const char *roq::CurrentFilename( void ) {
+const char *roq::CurrentFilename() {
 	return currentFile.c_str();
 }
 
@@ -215,7 +214,7 @@ static void AppendJPEG( void *context, void *data, int size ) {
 	memcpy( &jpeg[start], data, size );
 }
 
-void roq::WriteLossless( void ) {
+void roq::WriteLossless() {
 	word direct;
 	uint directdw;
 
@@ -276,7 +275,7 @@ void roq::InitRoQFile( const char *RoQFilename ) {
 	roqOutfile = RoQFilename;
 }
 
-void roq::InitRoQPatterns( void ) {
+void roq::InitRoQPatterns() {
 	uint j;
 	word direct;
 
@@ -303,12 +302,12 @@ void roq::InitRoQPatterns( void ) {
 	Write16Word( &direct, RoQFile );
 }
 
-void roq::CloseRoQFile( void ) {
+void roq::CloseRoQFile() {
 	common->Printf( "closeRoQFile: closing RoQ file\n" );
 	fileSystem->CloseFile( RoQFile );
 }
 
-void roq::WriteHangFrame( void ) {
+void roq::WriteHangFrame() {
 	uint j;
 	word direct;
 	common->Printf( "**********************************************************"
@@ -578,11 +577,11 @@ void roq::LoadAndDisplayImage( const char *filename ) {
 
 void roq::MarkQuadx( int xat, int yat, int size, float cerror, int choice ) {}
 
-NSBitmapImageRep *roq::CurrentImage( void ) {
+NSBitmapImageRep *roq::CurrentImage() {
 	return image;
 }
 
-int roq::NumberOfFrames( void ) {
+int roq::NumberOfFrames() {
 	return numberOfFrames;
 }
 

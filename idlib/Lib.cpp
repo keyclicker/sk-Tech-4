@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "precompiled.h"
-#pragma hdrstop
 
 /*
 ==============================================================================
@@ -56,7 +55,7 @@ int           idLib::frameNumber = 0;
 idLib::Init
 ================
 */
-void idLib::Init( void ) {
+void idLib::Init() {
 	assert( sizeof( bool ) == 1 );
 
 	// assumptions from the scripting compiler/interpreter
@@ -93,7 +92,7 @@ void idLib::Init( void ) {
 idLib::ShutDown
 ================
 */
-void idLib::ShutDown( void ) {
+void idLib::ShutDown() {
 	// shut down the dictionary string pools
 	idDict::Shutdown();
 
@@ -518,7 +517,7 @@ int IntForSixtetsBig( byte *in ) {
 Swap_Init
 ================
 */
-void Swap_Init( void ) {
+void Swap_Init() {
 	byte swaptest[2] = { 1, 0 };
 
 	// set the byte swapping variables in a portable manner
@@ -556,7 +555,7 @@ void Swap_Init( void ) {
 Swap_IsBigEndian
 ==========
 */
-bool Swap_IsBigEndian( void ) {
+bool Swap_IsBigEndian() {
 	byte swaptest[2] = { 1, 0 };
 	return *(short *)swaptest != 1;
 }

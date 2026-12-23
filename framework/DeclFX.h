@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __DECLFX_H__
-#define __DECLFX_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -59,7 +58,7 @@ enum {
 //
 // single fx structure
 //
-typedef struct {
+struct idFXSingleAction {
 	int type;
 	int sibling;
 
@@ -95,19 +94,19 @@ typedef struct {
 	bool noshadows;
 	bool particleTrackVelocity;
 	bool trackOrigin;
-} idFXSingleAction;
+};
 
 //
 // grouped fx structures
 //
 class idDeclFX : public idDecl {
 public:
-	virtual size_t Size( void ) const;
-	virtual const char *DefaultDefinition( void ) const;
+	virtual size_t Size() const;
+	virtual const char *DefaultDefinition() const;
 	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
-	virtual void Print( void ) const;
-	virtual void List( void ) const;
+	virtual void FreeData();
+	virtual void Print() const;
+	virtual void List() const;
 
 	idList<idFXSingleAction> events;
 	idStr                    joint;
@@ -115,5 +114,3 @@ public:
 private:
 	void ParseSingleFXAction( idLexer &src, idFXSingleAction &FXAction );
 };
-
-#endif /* !__DECLFX_H__ */

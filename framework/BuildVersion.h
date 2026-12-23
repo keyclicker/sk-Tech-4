@@ -31,4 +31,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
+
+#pragma once
+
 const int BUILD_NUMBER = 1304;

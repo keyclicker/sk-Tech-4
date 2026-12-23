@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "precompiled.h"
-#pragma hdrstop
 
 #define MAX_DEFINEPARMS 128
 #define DEFINEHASHSIZE  2048
@@ -100,7 +99,7 @@ int idParser::RemoveGlobalDefine( const char *name ) {
 idParser::RemoveAllGlobalDefines
 ================
 */
-void idParser::RemoveAllGlobalDefines( void ) {
+void idParser::RemoveAllGlobalDefines() {
 	define_t *define;
 
 	for ( define = globaldefines; define; define = globaldefines ) {
@@ -640,7 +639,7 @@ int idParser::MergeTokens( idToken *t1, idToken *t2 ) {
 idParser::AddBuiltinDefines
 ================
 */
-void idParser::AddBuiltinDefines( void ) {
+void idParser::AddBuiltinDefines() {
 	int       i;
 	define_t *define;
 	struct builtin {
@@ -675,7 +674,7 @@ void idParser::AddBuiltinDefines( void ) {
 idParser::CopyFirstDefine
 ================
 */
-define_t *idParser::CopyFirstDefine( void ) {
+define_t *idParser::CopyFirstDefine() {
 	int i;
 
 	for ( i = 0; i < DEFINEHASHSIZE; i++ ) {
@@ -972,7 +971,7 @@ int idParser::ReadLine( idToken *token ) {
 idParser::Directive_include
 ================
 */
-int idParser::Directive_include( void ) {
+int idParser::Directive_include() {
 	idLexer *script;
 	idToken  token;
 	idStr    path;
@@ -1050,7 +1049,7 @@ int idParser::Directive_include( void ) {
 idParser::Directive_undef
 ================
 */
-int idParser::Directive_undef( void ) {
+int idParser::Directive_undef() {
 	idToken   token;
 	define_t *define, *lastdefine;
 	int       hash;
@@ -1092,7 +1091,7 @@ int idParser::Directive_undef( void ) {
 idParser::Directive_define
 ================
 */
-int idParser::Directive_define( void ) {
+int idParser::Directive_define() {
 	idToken   token, *t, *last;
 	define_t *define;
 
@@ -1230,7 +1229,7 @@ int idParser::AddDefine( const char *string ) {
 idParser::AddGlobalDefinesToSource
 ================
 */
-void idParser::AddGlobalDefinesToSource( void ) {
+void idParser::AddGlobalDefinesToSource() {
 	define_t *define, *newdefine;
 
 	for ( define = globaldefines; define; define = define->next ) {
@@ -1270,7 +1269,7 @@ int idParser::Directive_if_def( int type ) {
 idParser::Directive_ifdef
 ================
 */
-int idParser::Directive_ifdef( void ) {
+int idParser::Directive_ifdef() {
 	return idParser::Directive_if_def( INDENT_IFDEF );
 }
 
@@ -1279,7 +1278,7 @@ int idParser::Directive_ifdef( void ) {
 idParser::Directive_ifndef
 ================
 */
-int idParser::Directive_ifndef( void ) {
+int idParser::Directive_ifndef() {
 	return idParser::Directive_if_def( INDENT_IFNDEF );
 }
 
@@ -1288,7 +1287,7 @@ int idParser::Directive_ifndef( void ) {
 idParser::Directive_else
 ================
 */
-int idParser::Directive_else( void ) {
+int idParser::Directive_else() {
 	int type, skip;
 
 	idParser::PopIndent( &type, &skip );
@@ -1309,7 +1308,7 @@ int idParser::Directive_else( void ) {
 idParser::Directive_endif
 ================
 */
-int idParser::Directive_endif( void ) {
+int idParser::Directive_endif() {
 	int type, skip;
 
 	idParser::PopIndent( &type, &skip );
@@ -1325,19 +1324,19 @@ int idParser::Directive_endif( void ) {
 idParser::EvaluateTokens
 ================
 */
-typedef struct operator_s {
-	int                op;
-	int                priority;
-	int                parentheses;
-	struct operator_s *prev, *next;
-} operator_t;
+struct operator_t {
+	int         op;
+	int         priority;
+	int         parentheses;
+	operator_t *prev, *next;
+};
 
-typedef struct value_s {
-	int             intvalue;
-	double          floatvalue;
-	int             parentheses;
-	struct value_s *prev, *next;
-} value_t;
+struct value_t {
+	int      intvalue;
+	double   floatvalue;
+	int      parentheses;
+	value_t *prev, *next;
+};
 
 int PC_OperatorPriority( int op ) {
 	switch ( op ) {
@@ -2031,7 +2030,7 @@ int idParser::DollarEvaluate( int *intvalue, double *floatvalue, int integer ) {
 idParser::Directive_elif
 ================
 */
-int idParser::Directive_elif( void ) {
+int idParser::Directive_elif() {
 	int value;
 	int type, skip;
 
@@ -2053,7 +2052,7 @@ int idParser::Directive_elif( void ) {
 idParser::Directive_if
 ================
 */
-int idParser::Directive_if( void ) {
+int idParser::Directive_if() {
 	int value;
 	int skip;
 
@@ -2070,7 +2069,7 @@ int idParser::Directive_if( void ) {
 idParser::Directive_line
 ================
 */
-int idParser::Directive_line( void ) {
+int idParser::Directive_line() {
 	idToken token;
 
 	idParser::Error( "#line directive not supported" );
@@ -2083,7 +2082,7 @@ int idParser::Directive_line( void ) {
 idParser::Directive_error
 ================
 */
-int idParser::Directive_error( void ) {
+int idParser::Directive_error() {
 	idToken token;
 
 	if ( !idParser::ReadLine( &token ) || token.type != TT_STRING ) {
@@ -2099,7 +2098,7 @@ int idParser::Directive_error( void ) {
 idParser::Directive_warning
 ================
 */
-int idParser::Directive_warning( void ) {
+int idParser::Directive_warning() {
 	idToken token;
 
 	if ( !idParser::ReadLine( &token ) || token.type != TT_STRING ) {
@@ -2115,7 +2114,7 @@ int idParser::Directive_warning( void ) {
 idParser::Directive_pragma
 ================
 */
-int idParser::Directive_pragma( void ) {
+int idParser::Directive_pragma() {
 	idToken token;
 
 	idParser::Warning( "#pragma directive not supported" );
@@ -2128,7 +2127,7 @@ int idParser::Directive_pragma( void ) {
 idParser::UnreadSignToken
 ================
 */
-void idParser::UnreadSignToken( void ) {
+void idParser::UnreadSignToken() {
 	idToken token;
 
 	token.line = idParser::scriptstack->GetLineNum();
@@ -2147,7 +2146,7 @@ void idParser::UnreadSignToken( void ) {
 idParser::Directive_eval
 ================
 */
-int idParser::Directive_eval( void ) {
+int idParser::Directive_eval() {
 	int     value;
 	idToken token;
 	char    buf[128];
@@ -2177,7 +2176,7 @@ int idParser::Directive_eval( void ) {
 idParser::Directive_evalfloat
 ================
 */
-int idParser::Directive_evalfloat( void ) {
+int idParser::Directive_evalfloat() {
 	double  value;
 	idToken token;
 	char    buf[128];
@@ -2207,7 +2206,7 @@ int idParser::Directive_evalfloat( void ) {
 idParser::ReadDirective
 ================
 */
-int idParser::ReadDirective( void ) {
+int idParser::ReadDirective() {
 	idToken token;
 
 	// read the directive name
@@ -2270,7 +2269,7 @@ int idParser::ReadDirective( void ) {
 idParser::DollarDirective_evalint
 ================
 */
-int idParser::DollarDirective_evalint( void ) {
+int idParser::DollarDirective_evalint() {
 	int     value;
 	idToken token;
 	char    buf[128];
@@ -2302,7 +2301,7 @@ int idParser::DollarDirective_evalint( void ) {
 idParser::DollarDirective_evalfloat
 ================
 */
-int idParser::DollarDirective_evalfloat( void ) {
+int idParser::DollarDirective_evalfloat() {
 	double  value;
 	idToken token;
 	char    buf[128];
@@ -2334,7 +2333,7 @@ int idParser::DollarDirective_evalfloat( void ) {
 idParser::ReadDollarDirective
 ================
 */
-int idParser::ReadDollarDirective( void ) {
+int idParser::ReadDollarDirective() {
 	idToken token;
 
 	// read the directive name
@@ -2633,7 +2632,7 @@ int idParser::SkipUntilString( const char *string ) {
 idParser::SkipRestOfLine
 ================
 */
-int idParser::SkipRestOfLine( void ) {
+int idParser::SkipRestOfLine() {
 	idToken token;
 
 	while ( idParser::ReadToken( &token ) ) {
@@ -2815,7 +2814,7 @@ int idParser::ReadTokenOnLine( idToken *token ) {
 idParser::ParseInt
 ================
 */
-int idParser::ParseInt( void ) {
+int idParser::ParseInt() {
 	idToken token;
 
 	if ( !idParser::ReadToken( &token ) ) {
@@ -2836,7 +2835,7 @@ int idParser::ParseInt( void ) {
 idParser::ParseBool
 ================
 */
-bool idParser::ParseBool( void ) {
+bool idParser::ParseBool() {
 	idToken token;
 
 	if ( !idParser::ExpectTokenType( TT_NUMBER, 0, &token ) ) {
@@ -2851,7 +2850,7 @@ bool idParser::ParseBool( void ) {
 idParser::ParseFloat
 ================
 */
-float idParser::ParseFloat( void ) {
+float idParser::ParseFloat() {
 	idToken token;
 
 	if ( !idParser::ReadToken( &token ) ) {
@@ -2956,7 +2955,7 @@ int idParser::GetLastWhiteSpace( idStr &whiteSpace ) const {
 idParser::SetMarker
 ================
 */
-void idParser::SetMarker( void ) {
+void idParser::SetMarker() {
 	marker_p = NULL;
 }
 
@@ -3043,7 +3042,7 @@ void idParser::SetFlags( int flags ) {
 idParser::GetFlags
 ================
 */
-int idParser::GetFlags( void ) const {
+int idParser::GetFlags() const {
 	return idParser::flags;
 }
 
@@ -3292,6 +3291,6 @@ idParser::idParser( const char *ptr, int length, const char *name, int flags ) {
 idParser::~idParser
 ================
 */
-idParser::~idParser( void ) {
+idParser::~idParser() {
 	idParser::FreeSource( false );
 }

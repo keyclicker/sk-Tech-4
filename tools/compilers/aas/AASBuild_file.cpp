@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AASBuild_local.h"
 
@@ -59,7 +58,7 @@ int          aas_vertexShift;
 idAASBuild::SetupHash
 ================
 */
-void idAASBuild::SetupHash( void ) {
+void idAASBuild::SetupHash() {
 	aas_vertexHash = new idHashIndex( VERTEX_HASH_SIZE, 1024 );
 	aas_edgeHash = new idHashIndex( EDGE_HASH_SIZE, 1024 );
 }
@@ -69,7 +68,7 @@ void idAASBuild::SetupHash( void ) {
 idAASBuild::ShutdownHash
 ================
 */
-void idAASBuild::ShutdownHash( void ) {
+void idAASBuild::ShutdownHash() {
 	delete aas_vertexHash;
 	delete aas_edgeHash;
 }
@@ -394,15 +393,15 @@ int idAASBuild::StoreTree_r( idBrushBSPNode *node ) {
 idAASBuild::GetSizeEstimate_r
 ================
 */
-typedef struct sizeEstimate_s {
+struct sizeEstimate_t {
 	int numEdgeIndexes;
 	int numFaceIndexes;
 	int numAreas;
 	int numNodes;
-} sizeEstimate_t;
+};
 
 void idAASBuild::GetSizeEstimate_r( idBrushBSPNode *parent,
-	idBrushBSPNode *node, struct sizeEstimate_s &size ) {
+	idBrushBSPNode *node, struct sizeEstimate_t &size ) {
 	idBrushBSPPortal *p;
 	int               s;
 

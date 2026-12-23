@@ -31,8 +31,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __LISTWINDOW_H
-#define __LISTWINDOW_H
+#pragma once
 
 class idSliderWindow;
 
@@ -102,5 +101,3 @@ private:
 	int   typedTime;
 	idStr typed;
 };
-
-#endif // __LISTWINDOW_H

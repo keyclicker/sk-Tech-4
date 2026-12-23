@@ -31,8 +31,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __RENDERWINDOW_H
-#define __RENDERWINDOW_H
+#pragma once
 
 class idUserInterfaceLocal;
 class idRenderWindow : public idWindow {
@@ -78,5 +77,3 @@ private:
 	int       animEndTime;
 	bool      updateAnimation;
 };
-
-#endif // __RENDERWINDOW_H

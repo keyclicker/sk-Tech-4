@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __CVARSYSTEM_H__
-#define __CVARSYSTEM_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -85,7 +84,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-typedef enum {
+enum cvarFlags_t {
 	CVAR_ALL = -1,                // all flags
 	CVAR_BOOL = BIT( 0 ),         // variable is a boolean
 	CVAR_INTEGER = BIT( 1 ),      // variable is an integer
@@ -106,7 +105,7 @@ typedef enum {
 	CVAR_ROM = BIT( 16 ),         // display only, cannot be set by user at all
 	CVAR_ARCHIVE = BIT( 17 ), // set to cause it to be saved to a config file
 	CVAR_MODIFIED = BIT( 18 ) // set when the variable is modified
-} cvarFlags_t;
+};
 
 /*
 ==============================================================================
@@ -119,7 +118,7 @@ typedef enum {
 class idCVar {
 public:
 	// Never use the default constructor.
-	idCVar( void ) { assert( typeid( this ) != typeid( idCVar ) ); }
+	idCVar() { assert( typeid( this ) != typeid( idCVar ) ); }
 
 	// Always use one of the following constructors.
 	idCVar( const char *name, const char *value, int flags,
@@ -131,28 +130,26 @@ public:
 		const char *description, const char **valueStrings,
 		argCompletion_t valueCompletion = NULL );
 
-	virtual ~idCVar( void ) {}
+	virtual ~idCVar() {}
 
-	const char *GetName( void ) const { return internalVar->name; }
-	int GetFlags( void ) const { return internalVar->flags; }
-	const char *GetDescription( void ) const {
-		return internalVar->description;
-	}
-	float GetMinValue( void ) const { return internalVar->valueMin; }
-	float GetMaxValue( void ) const { return internalVar->valueMax; }
-	const char **GetValueStrings( void ) const { return valueStrings; }
-	argCompletion_t GetValueCompletion( void ) const { return valueCompletion; }
+	const char *GetName() const { return internalVar->name; }
+	int GetFlags() const { return internalVar->flags; }
+	const char *GetDescription() const { return internalVar->description; }
+	float GetMinValue() const { return internalVar->valueMin; }
+	float GetMaxValue() const { return internalVar->valueMax; }
+	const char **GetValueStrings() const { return valueStrings; }
+	argCompletion_t GetValueCompletion() const { return valueCompletion; }
 
-	bool IsModified( void ) const {
+	bool IsModified() const {
 		return ( internalVar->flags & CVAR_MODIFIED ) != 0;
 	}
-	void SetModified( void ) { internalVar->flags |= CVAR_MODIFIED; }
-	void ClearModified( void ) { internalVar->flags &= ~CVAR_MODIFIED; }
+	void SetModified() { internalVar->flags |= CVAR_MODIFIED; }
+	void ClearModified() { internalVar->flags &= ~CVAR_MODIFIED; }
 
-	const char *GetString( void ) const { return internalVar->value; }
-	bool GetBool( void ) const { return ( internalVar->integerValue != 0 ); }
-	int GetInteger( void ) const { return internalVar->integerValue; }
-	float GetFloat( void ) const { return internalVar->floatValue; }
+	const char *GetString() const { return internalVar->value; }
+	bool GetBool() const { return ( internalVar->integerValue != 0 ); }
+	int GetInteger() const { return internalVar->integerValue; }
+	float GetFloat() const { return internalVar->floatValue; }
 
 	void SetString( const char *value ) {
 		internalVar->InternalSetString( value );
@@ -167,7 +164,7 @@ public:
 
 	void SetInternalVar( idCVar *cvar ) { internalVar = cvar; }
 
-	static void RegisterStaticVars( void );
+	static void RegisterStaticVars();
 
 protected:
 	const char     *name;            // name
@@ -228,11 +225,11 @@ ID_INLINE idCVar::idCVar( const char *name, const char *value, int flags,
 
 class idCVarSystem {
 public:
-	virtual ~idCVarSystem( void ) {}
+	virtual ~idCVarSystem() {}
 
-	virtual void Init( void ) = 0;
-	virtual void Shutdown( void ) = 0;
-	virtual bool IsInitialized( void ) const = 0;
+	virtual void Init() = 0;
+	virtual void Shutdown() = 0;
+	virtual bool IsInitialized() const = 0;
 
 	// Registers a CVar.
 	virtual void Register( idCVar *cvar ) = 0;
@@ -270,7 +267,7 @@ public:
 	// Sets/gets/clears modified flags that tell what kind of CVars have
 	// changed.
 	virtual void SetModifiedFlags( int flags ) = 0;
-	virtual int GetModifiedFlags( void ) const = 0;
+	virtual int GetModifiedFlags() const = 0;
 	virtual void ClearModifiedFlags( int flags ) = 0;
 
 	// Resets variables with one of the given flags set.
@@ -326,7 +323,7 @@ ID_INLINE void idCVar::Init( const char *name, const char *value, int flags,
 	}
 }
 
-ID_INLINE void idCVar::RegisterStaticVars( void ) {
+ID_INLINE void idCVar::RegisterStaticVars() {
 	if ( staticVars != (idCVar *)0xFFFFFFFF ) {
 		for ( idCVar *cvar = staticVars; cvar; cvar = cvar->next ) {
 			cvarSystem->Register( cvar );
@@ -334,5 +331,3 @@ ID_INLINE void idCVar::RegisterStaticVars( void ) {
 		staticVars = (idCVar *)0xFFFFFFFF;
 	}
 }
-
-#endif /* !__CVARSYSTEM_H__ */

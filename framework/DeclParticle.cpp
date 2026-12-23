@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 struct ParticleParmDesc {
 	const char *name;
@@ -78,7 +77,7 @@ const int CustomParticleCount =
 idDeclParticle::Size
 =================
 */
-size_t idDeclParticle::Size( void ) const {
+size_t idDeclParticle::Size() const {
 	return sizeof( idDeclParticle );
 }
 
@@ -498,7 +497,7 @@ bool idDeclParticle::Parse( const char *text, const int textLength ) {
 idDeclParticle::FreeData
 ================
 */
-void idDeclParticle::FreeData( void ) {
+void idDeclParticle::FreeData() {
 	stages.DeleteContents( true );
 }
 
@@ -507,7 +506,7 @@ void idDeclParticle::FreeData( void ) {
 idDeclParticle::DefaultDefinition
 ================
 */
-const char *idDeclParticle::DefaultDefinition( void ) const {
+const char *idDeclParticle::DefaultDefinition() const {
 	return "{\n"
 		   "\t"
 		   "{\n"
@@ -650,7 +649,7 @@ void idDeclParticle::WriteStage( idFile *f, idParticleStage *stage ) {
 idDeclParticle::RebuildTextSource
 ================
 */
-bool idDeclParticle::RebuildTextSource( void ) {
+bool idDeclParticle::RebuildTextSource() {
 	idFile_Memory f;
 
 	f.WriteFloatString( "\n\n/*\n"
@@ -726,7 +725,7 @@ idParticleStage
 idParticleStage::idParticleStage
 ================
 */
-idParticleStage::idParticleStage( void ) {
+idParticleStage::idParticleStage() {
 	material = NULL;
 	totalParticles = 0;
 	cycles = 0.0f;

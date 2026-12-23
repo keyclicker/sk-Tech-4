@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 #include "Model_local.h"
@@ -492,7 +491,7 @@ idRenderModelStatic::Bounds
 ================
 */
 idBounds idRenderModelStatic::Bounds(
-	const struct renderEntity_s *mdef ) const {
+	const struct renderEntity_t *mdef ) const {
 	return bounds;
 }
 
@@ -511,7 +510,7 @@ idRenderModelStatic::InstantiateDynamicModel
 ================
 */
 idRenderModel *idRenderModelStatic::InstantiateDynamicModel(
-	const struct renderEntity_s *ent, const struct viewDef_s *view,
+	const struct renderEntity_t *ent, const struct viewDef_t *view,
 	idRenderModel *cachedModel ) {
 	if ( cachedModel ) {
 		delete cachedModel;
@@ -527,7 +526,7 @@ idRenderModel *idRenderModelStatic::InstantiateDynamicModel(
 idRenderModelStatic::NumJoints
 ================
 */
-int idRenderModelStatic::NumJoints( void ) const {
+int idRenderModelStatic::NumJoints() const {
 	return 0;
 }
 
@@ -536,7 +535,7 @@ int idRenderModelStatic::NumJoints( void ) const {
 idRenderModelStatic::GetJoints
 ================
 */
-const idMD5Joint *idRenderModelStatic::GetJoints( void ) const {
+const idMD5Joint *idRenderModelStatic::GetJoints() const {
 	return NULL;
 }
 
@@ -563,7 +562,7 @@ const char *idRenderModelStatic::GetJointName( jointHandle_t handle ) const {
 idRenderModelStatic::GetDefaultPose
 ================
 */
-const idJointQuat *idRenderModelStatic::GetDefaultPose( void ) const {
+const idJointQuat *idRenderModelStatic::GetDefaultPose() const {
 	return NULL;
 }
 
@@ -744,15 +743,15 @@ void idRenderModelStatic::FinishSurfaces() {
 idRenderModelStatic::ConvertASEToModelSurfaces
 =================
 */
-typedef struct matchVert_s {
-	struct matchVert_s *next;
-	int                 v, tv;
-	byte                color[4];
-	idVec3              normal;
-} matchVert_t;
+struct matchVert_t {
+	matchVert_t *next;
+	int          v, tv;
+	byte         color[4];
+	idVec3       normal;
+};
 
 bool idRenderModelStatic::ConvertASEToModelSurfaces(
-	const struct aseModel_s *ase ) {
+	const struct aseModel_t *ase ) {
 	aseObject_t      *object;
 	aseMesh_t        *mesh;
 	aseMaterial_t    *material;
@@ -1087,7 +1086,7 @@ idRenderModelStatic::ConvertLWOToModelSurfaces
 =================
 */
 bool idRenderModelStatic::ConvertLWOToModelSurfaces(
-	const struct st_lwObject *lwo ) {
+	const struct lwObject *lwo ) {
 	const idMaterial *im1, *im2;
 	srfTriangles_t   *tri;
 	lwSurface        *lwoSurf;
@@ -1462,8 +1461,8 @@ bool idRenderModelStatic::ConvertLWOToModelSurfaces(
 idRenderModelStatic::ConvertLWOToASE
 =================
 */
-struct aseModel_s *idRenderModelStatic::ConvertLWOToASE(
-	const struct st_lwObject *obj, const char *fileName ) {
+struct aseModel_t *idRenderModelStatic::ConvertLWOToASE(
+	const struct lwObject *obj, const char *fileName ) {
 	int         j, k;
 	aseModel_t *ase;
 
@@ -1654,7 +1653,7 @@ idRenderModelStatic::ConvertMAToModelSurfaces
 =================
 */
 bool idRenderModelStatic::ConvertMAToModelSurfaces(
-	const struct maModel_s *ma ) {
+	const struct maModel_t *ma ) {
 	maObject_t   *object;
 	maMesh_t     *mesh;
 	maMaterial_t *material;
@@ -2241,7 +2240,7 @@ idRenderModelStatic::FreeVertexCache
 We are about to restart the vertex cache, so dump everything
 ==============
 */
-void idRenderModelStatic::FreeVertexCache( void ) {
+void idRenderModelStatic::FreeVertexCache() {
 	for ( int j = 0; j < surfaces.Num(); j++ ) {
 		srfTriangles_t *tri = surfaces[j].geometry;
 		if ( !tri ) {
@@ -2352,7 +2351,7 @@ void idRenderModelStatic::WriteToDemoFile( class idDemoFile *f ) {
 idRenderModelStatic::IsLoaded
 ================
 */
-bool idRenderModelStatic::IsLoaded( void ) const {
+bool idRenderModelStatic::IsLoaded() const {
 	return !purged;
 }
 
@@ -2370,7 +2369,7 @@ void idRenderModelStatic::SetLevelLoadReferenced( bool referenced ) {
 idRenderModelStatic::IsLevelLoadReferenced
 ================
 */
-bool idRenderModelStatic::IsLevelLoadReferenced( void ) {
+bool idRenderModelStatic::IsLevelLoadReferenced() {
 	return levelLoadReferenced;
 }
 
@@ -2379,7 +2378,7 @@ bool idRenderModelStatic::IsLevelLoadReferenced( void ) {
 idRenderModelStatic::TouchData
 =================
 */
-void idRenderModelStatic::TouchData( void ) {
+void idRenderModelStatic::TouchData() {
 	for ( int i = 0; i < surfaces.Num(); i++ ) {
 		const modelSurface_t *surf = &surfaces[i];
 
@@ -2412,7 +2411,7 @@ bool idRenderModelStatic::DeleteSurfaceWithId( int id ) {
 idRenderModelStatic::DeleteSurfacesWithNegativeId
 =================
 */
-void idRenderModelStatic::DeleteSurfacesWithNegativeId( void ) {
+void idRenderModelStatic::DeleteSurfacesWithNegativeId() {
 	int i;
 
 	for ( i = 0; i < surfaces.Num(); i++ ) {

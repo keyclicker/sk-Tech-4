@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __LEXER_H__
-#define __LEXER_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -52,7 +51,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 // lexer flags
-typedef enum {
+enum lexerFlags_t {
 	LEXFL_NOERRORS = BIT( 0 ),      // don't print any errors
 	LEXFL_NOWARNINGS = BIT( 1 ),    // don't print any warnings
 	LEXFL_NOFATALERRORS = BIT( 2 ), // errors aren't fatal
@@ -79,7 +78,7 @@ typedef enum {
 
 	// parse as whitespace deliminated strings (quoted strings keep quotes)
 	LEXFL_ONLYSTRINGS = BIT( 13 )
-} lexerFlags_t;
+};
 
 // punctuation ids
 #define P_RSHIFT_ASSIGN 1
@@ -145,10 +144,10 @@ typedef enum {
 #define P_DOLLAR  52
 
 // punctuation
-typedef struct punctuation_s {
+struct punctuation_t {
 	const char *p; // punctuation character(s)
 	int         n; // punctuation id
-} punctuation_t;
+};
 
 class idLexer {
 	friend class idParser;
@@ -171,9 +170,9 @@ public:
 	int LoadMemory(
 		const char *ptr, int length, const char *name, int startLine = 1 );
 	// free the script
-	void FreeSource( void );
+	void FreeSource();
 	// returns true if a script is loaded
-	int IsLoaded( void ) { return idLexer::loaded; };
+	int IsLoaded() { return idLexer::loaded; };
 	// read a token
 	int ReadToken( idToken *token );
 	// expect a certain token, reads the token when available
@@ -196,7 +195,7 @@ public:
 	// skip tokens until the given token string is read
 	int SkipUntilString( const char *string );
 	// skip the rest of the current line
-	int SkipRestOfLine( void );
+	int SkipRestOfLine();
 	// skip the braced section
 	int SkipBracedSection( bool parseFirstBrace = true );
 	// unread the given token
@@ -208,9 +207,9 @@ public:
 	const char *ReadRestOfLine( idStr &out );
 
 	// read a signed integer
-	int ParseInt( void );
+	int ParseInt();
 	// read a boolean
-	bool ParseBool( void );
+	bool ParseBool();
 	// read a floating point number.  If errorFlag is NULL, a non-numeric token
 	// will issue an Error().  If it isn't NULL, it will issue a Warning() and
 	// set *errorFlag = true
@@ -228,9 +227,9 @@ public:
 	// retrieves the white space characters before the last read token
 	int GetLastWhiteSpace( idStr &whiteSpace ) const;
 	// returns start index into text buffer of last white space
-	int GetLastWhiteSpaceStart( void ) const;
+	int GetLastWhiteSpaceStart() const;
 	// returns end index into text buffer of last white space
-	int GetLastWhiteSpaceEnd( void ) const;
+	int GetLastWhiteSpaceEnd() const;
 	// set an array with punctuations, NULL restores default C/C++ set, see
 	// default_punctuations for an example
 	void SetPunctuations( const punctuation_t *p );
@@ -241,19 +240,19 @@ public:
 	// set lexer flags
 	void SetFlags( int flags );
 	// get lexer flags
-	int GetFlags( void );
+	int GetFlags();
 	// reset the lexer
-	void Reset( void );
+	void Reset();
 	// returns true if at the end of the file
-	int EndOfFile( void );
+	int EndOfFile();
 	// returns the current filename
-	const char *GetFileName( void );
+	const char *GetFileName();
 	// get offset in script
-	const int GetFileOffset( void );
+	const int GetFileOffset();
 	// get file time
-	const ID_TIME_T GetFileTime( void );
+	const ID_TIME_T GetFileTime();
 	// returns the current line number
-	const int GetLineNum( void );
+	const int GetLineNum();
 	// print an error message
 	void Error( const char *str, ... )
 		id_attribute( ( format( printf, 2, 3 ) ) );
@@ -262,7 +261,7 @@ public:
 		id_attribute( ( format( printf, 2, 3 ) ) );
 	// returns true if Error() was called with LEXFL_NOFATALERRORS or
 	// LEXFL_NOERRORS set
-	bool HadError( void ) const;
+	bool HadError() const;
 
 	// set the base folder to load files from
 	static void SetBaseFolder( const char *path );
@@ -294,7 +293,7 @@ private:
 
 private:
 	void CreatePunctuationTable( const punctuation_t *punctuations );
-	int ReadWhiteSpace( void );
+	int ReadWhiteSpace();
 	int ReadEscapeCharacter( char *ch );
 	int ReadString( idToken *token, int quote );
 	int ReadName( idToken *token );
@@ -302,22 +301,22 @@ private:
 	int ReadPunctuation( idToken *token );
 	int ReadPrimitive( idToken *token );
 	int CheckString( const char *str ) const;
-	int NumLinesCrossed( void );
+	int NumLinesCrossed();
 };
 
-ID_INLINE const char *idLexer::GetFileName( void ) {
+ID_INLINE const char *idLexer::GetFileName() {
 	return idLexer::filename;
 }
 
-ID_INLINE const int idLexer::GetFileOffset( void ) {
+ID_INLINE const int idLexer::GetFileOffset() {
 	return idLexer::script_p - idLexer::buffer;
 }
 
-ID_INLINE const ID_TIME_T idLexer::GetFileTime( void ) {
+ID_INLINE const ID_TIME_T idLexer::GetFileTime() {
 	return idLexer::fileTime;
 }
 
-ID_INLINE const int idLexer::GetLineNum( void ) {
+ID_INLINE const int idLexer::GetLineNum() {
 	return idLexer::line;
 }
 
@@ -325,8 +324,6 @@ ID_INLINE void idLexer::SetFlags( int flags ) {
 	idLexer::flags = flags;
 }
 
-ID_INLINE int idLexer::GetFlags( void ) {
+ID_INLINE int idLexer::GetFlags() {
 	return idLexer::flags;
 }
-
-#endif /* !__LEXER_H__ */

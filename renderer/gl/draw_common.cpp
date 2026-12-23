@@ -32,7 +32,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "gl_local.h"
 
@@ -563,7 +562,7 @@ RB_SetProgramEnvironment
 Sets variables that can be used by all vertex programs
 ==================
 */
-void RB_SetProgramEnvironment( void ) {
+void RB_SetProgramEnvironment() {
 	idVec4 vertexEnv[2];
 	idVec4 fragmentEnv[2];
 
@@ -585,7 +584,7 @@ Sets variables related to the current space that can be used by all vertex
 programs
 ==================
 */
-void RB_SetProgramEnvironmentSpace( void ) {
+void RB_SetProgramEnvironmentSpace() {
 	idVec4 env[4];
 
 	RB_GetProgramEnvironmentSpace( env );
@@ -1436,7 +1435,7 @@ static void RB_FogPass(
 RB_STD_FogAllLights
 ==================
 */
-void RB_STD_FogAllLights( void ) {
+void RB_STD_FogAllLights() {
 	viewLight_t *vLight;
 
 	if ( r_skipFogLights.GetBool() || r_showOverDraw.GetInteger() != 0
@@ -1480,7 +1479,7 @@ Perform extra blending passes to multiply the entire buffer by
 a floating point value
 ==================
 */
-void RB_STD_LightScale( void ) {
+void RB_STD_LightScale() {
 	float v, f;
 
 	if ( backEnd.overBright == 1.0f ) {
@@ -1548,7 +1547,7 @@ RB_STD_DrawView
 
 =============
 */
-void RB_STD_DrawView( void ) {
+void RB_STD_DrawView() {
 	drawSurf_t **drawSurfs;
 	int          numDrawSurfs;
 

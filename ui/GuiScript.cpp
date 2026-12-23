@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Window.h"
 #include "Winvar.h"
@@ -244,12 +243,12 @@ void Script_Transition( idWindow *window, idList<idGSWinVar> *src ) {
 	}
 }
 
-typedef struct {
+struct guiCommandDef_t {
 	const char *name;
 	void ( *handler )( idWindow *window, idList<idGSWinVar> *src );
 	int mMinParms;
 	int mMaxParms;
-} guiCommandDef_t;
+};
 
 guiCommandDef_t commandList[] = {
 	{ "set", Script_Set, 2, 999 },

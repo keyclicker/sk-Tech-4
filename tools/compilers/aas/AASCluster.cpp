@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AASFile.h"
 #include "AASFile_local.h"
@@ -168,7 +167,7 @@ bool idAASCluster::FloodClusterAreas_r( int areaNum, int clusterNum ) {
 idAASCluster::RemoveAreaClusterNumbers
 ================
 */
-void idAASCluster::RemoveAreaClusterNumbers( void ) {
+void idAASCluster::RemoveAreaClusterNumbers() {
 	int i;
 
 	for ( i = 1; i < file->areas.Num(); i++ ) {
@@ -260,7 +259,7 @@ void idAASCluster::NumberClusterAreas( int clusterNum ) {
 idAASCluster::FindClusters
 ================
 */
-bool idAASCluster::FindClusters( void ) {
+bool idAASCluster::FindClusters() {
 	int          i, clusterNum;
 	aasCluster_t cluster;
 
@@ -308,7 +307,7 @@ bool idAASCluster::FindClusters( void ) {
 idAASCluster::CreatePortals
 ================
 */
-void idAASCluster::CreatePortals( void ) {
+void idAASCluster::CreatePortals() {
 	int         i;
 	aasPortal_t portal;
 
@@ -328,7 +327,7 @@ void idAASCluster::CreatePortals( void ) {
 idAASCluster::TestPortals
 ================
 */
-bool idAASCluster::TestPortals( void ) {
+bool idAASCluster::TestPortals() {
 	int             i;
 	aasPortal_t    *portal, *portal2;
 	aasArea_t      *area, *area2;
@@ -423,7 +422,7 @@ bool idAASCluster::TestPortals( void ) {
 idAASCluster::RemoveInvalidPortals
 ================
 */
-void idAASCluster::RemoveInvalidPortals( void ) {
+void idAASCluster::RemoveInvalidPortals() {
 	int i, j, k, face1Num, face2Num, otherAreaNum, numOpenAreas,
 		numInvalidPortals;
 	aasFace_t *face1, *face2;

@@ -41,7 +41,6 @@ Event are used for scheduling tasks and for linking script commands.
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -168,7 +167,7 @@ idEventDef::idEventDef(
 idEventDef::NumEventCommands
 ================
 */
-int idEventDef::NumEventCommands( void ) {
+int idEventDef::NumEventCommands() {
 	return numEventDefs;
 }
 
@@ -412,7 +411,7 @@ void idEvent::CopyArgs( const idEventDef *evdef, int numargs, va_list args,
 idEvent::Free
 ================
 */
-void idEvent::Free( void ) {
+void idEvent::Free() {
 	if ( data ) {
 		eventDataAllocator.Free( data );
 		data = NULL;
@@ -519,7 +518,7 @@ void idEvent::CancelEvents( const idClass *obj, const idEventDef *evdef ) {
 idEvent::ClearEventList
 ================
 */
-void idEvent::ClearEventList( void ) {
+void idEvent::ClearEventList() {
 	int i;
 
 	//
@@ -541,7 +540,7 @@ void idEvent::ClearEventList( void ) {
 idEvent::ServiceEvents
 ================
 */
-void idEvent::ServiceEvents( void ) {
+void idEvent::ServiceEvents() {
 	idEvent          *event;
 	int               num;
 	intptr_t          args[D_EVENT_MAXARGS];
@@ -753,7 +752,7 @@ void idEvent::ServiceFastEvents() {
 idEvent::Init
 ================
 */
-void idEvent::Init( void ) {
+void idEvent::Init() {
 	gameLocal.Printf( "Initializing event system\n" );
 
 	if ( eventError ) {
@@ -782,7 +781,7 @@ void idEvent::Init( void ) {
 idEvent::Shutdown
 ================
 */
-void idEvent::Shutdown( void ) {
+void idEvent::Shutdown() {
 	gameLocal.Printf( "Shutdown event system\n" );
 
 	if ( !initialized ) {

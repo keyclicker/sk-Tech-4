@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "snd_local.h"
 
@@ -42,7 +41,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idSoundShader::Init
 ===============
 */
-void idSoundShader::Init( void ) {
+void idSoundShader::Init() {
 	desc = "<no description>";
 	errorDuringParse = false;
 	onDemand = false;
@@ -57,7 +56,7 @@ void idSoundShader::Init( void ) {
 idSoundShader::idSoundShader
 ===============
 */
-idSoundShader::idSoundShader( void ) {
+idSoundShader::idSoundShader() {
 	Init();
 }
 
@@ -66,14 +65,14 @@ idSoundShader::idSoundShader( void ) {
 idSoundShader::~idSoundShader
 ===============
 */
-idSoundShader::~idSoundShader( void ) {}
+idSoundShader::~idSoundShader() {}
 
 /*
 =================
 idSoundShader::Size
 =================
 */
-size_t idSoundShader::Size( void ) const {
+size_t idSoundShader::Size() const {
 	return sizeof( idSoundShader );
 }
 
@@ -92,7 +91,7 @@ void idSoundShader::FreeData() {
 idSoundShader::SetDefaultText
 ===================
 */
-bool idSoundShader::SetDefaultText( void ) {
+bool idSoundShader::SetDefaultText() {
 	idStr wavname;
 
 	wavname = GetName();
@@ -391,7 +390,7 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 idSoundShader::CheckShakesAndOgg
 ===============
 */
-bool idSoundShader::CheckShakesAndOgg( void ) const {
+bool idSoundShader::CheckShakesAndOgg() const {
 	int  i;
 	bool ret = false;
 
@@ -451,7 +450,7 @@ void idSoundShader::List() const {
 idSoundShader::GetAltSound
 ===============
 */
-const idSoundShader *idSoundShader::GetAltSound( void ) const {
+const idSoundShader *idSoundShader::GetAltSound() const {
 	return altSound;
 }
 

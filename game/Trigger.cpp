@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -60,7 +59,7 @@ END_CLASS
 idTrigger::DrawDebugInfo
 ================
 */
-void idTrigger::DrawDebugInfo( void ) {
+void idTrigger::DrawDebugInfo() {
 	idMat3   axis = gameLocal.GetLocalPlayer()->viewAngles.ToMat3();
 	idVec3   up = axis[2] * 5.0f;
 	idBounds viewTextBounds(
@@ -147,7 +146,7 @@ void idTrigger::DrawDebugInfo( void ) {
 idTrigger::Enable
 ================
 */
-void idTrigger::Enable( void ) {
+void idTrigger::Enable() {
 	GetPhysics()->SetContents( CONTENTS_TRIGGER );
 	GetPhysics()->EnableClip();
 }
@@ -157,7 +156,7 @@ void idTrigger::Enable( void ) {
 idTrigger::Disable
 ================
 */
-void idTrigger::Disable( void ) {
+void idTrigger::Disable() {
 	// we may be relinked if we're bound to another object, so clear the
 	// contents as well
 	GetPhysics()->SetContents( 0 );
@@ -169,7 +168,7 @@ void idTrigger::Disable( void ) {
 idTrigger::CallScript
 ================
 */
-void idTrigger::CallScript( void ) const {
+void idTrigger::CallScript() const {
 	idThread *thread;
 
 	if ( scriptFunction ) {
@@ -183,7 +182,7 @@ void idTrigger::CallScript( void ) const {
 idTrigger::GetScriptFunction
 ================
 */
-const function_t *idTrigger::GetScriptFunction( void ) const {
+const function_t *idTrigger::GetScriptFunction() const {
 	return scriptFunction;
 }
 
@@ -226,7 +225,7 @@ void idTrigger::Restore( idRestoreGame *savefile ) {
 idTrigger::Event_Enable
 ================
 */
-void idTrigger::Event_Enable( void ) {
+void idTrigger::Event_Enable() {
 	Enable();
 }
 
@@ -235,7 +234,7 @@ void idTrigger::Event_Enable( void ) {
 idTrigger::Event_Disable
 ================
 */
-void idTrigger::Event_Disable( void ) {
+void idTrigger::Event_Disable() {
 	Disable();
 }
 
@@ -253,7 +252,7 @@ idTrigger::idTrigger() {
 idTrigger::Spawn
 ================
 */
-void idTrigger::Spawn( void ) {
+void idTrigger::Spawn() {
 	GetPhysics()->SetContents( CONTENTS_TRIGGER );
 
 	idStr funcname = spawnArgs.GetString( "call", "" );
@@ -291,7 +290,7 @@ END_CLASS
 idTrigger_Multi::idTrigger_Multi
 ================
 */
-idTrigger_Multi::idTrigger_Multi( void ) {
+idTrigger_Multi::idTrigger_Multi() {
 	wait = 0.0f;
 	random = 0.0f;
 	delay = 0.0f;
@@ -354,7 +353,7 @@ so, the basic time between firing is a random time between
 (wait - random) and (wait + random)
 ================
 */
-void idTrigger_Multi::Spawn( void ) {
+void idTrigger_Multi::Spawn() {
 	spawnArgs.GetFloat( "wait", "0.5", wait );
 	spawnArgs.GetFloat( "random", "0", random );
 	spawnArgs.GetFloat( "delay", "0", delay );
@@ -570,7 +569,7 @@ END_CLASS
 idTrigger_EntityName::idTrigger_EntityName
 ================
 */
-idTrigger_EntityName::idTrigger_EntityName( void ) {
+idTrigger_EntityName::idTrigger_EntityName() {
 	wait = 0.0f;
 	random = 0.0f;
 	delay = 0.0f;
@@ -614,7 +613,7 @@ void idTrigger_EntityName::Restore( idRestoreGame *savefile ) {
 idTrigger_EntityName::Spawn
 ================
 */
-void idTrigger_EntityName::Spawn( void ) {
+void idTrigger_EntityName::Spawn() {
 	spawnArgs.GetFloat( "wait", "0.5", wait );
 	spawnArgs.GetFloat( "random", "0", random );
 	spawnArgs.GetFloat( "delay", "0", delay );
@@ -767,7 +766,7 @@ END_CLASS
 idTrigger_Timer::idTrigger_Timer
 ================
 */
-idTrigger_Timer::idTrigger_Timer( void ) {
+idTrigger_Timer::idTrigger_Timer() {
 	random = 0.0f;
 	wait = 0.0f;
 	on = false;
@@ -810,7 +809,7 @@ Repeatedly fires its targets.
 Can be turned on or off by using.
 ================
 */
-void idTrigger_Timer::Spawn( void ) {
+void idTrigger_Timer::Spawn() {
 	spawnArgs.GetFloat( "random", "1", random );
 	spawnArgs.GetFloat( "wait", "1", wait );
 	spawnArgs.GetBool( "start_on", "0", on );
@@ -834,7 +833,7 @@ void idTrigger_Timer::Spawn( void ) {
 idTrigger_Timer::Enable
 ================
 */
-void idTrigger_Timer::Enable( void ) {
+void idTrigger_Timer::Enable() {
 	// if off, turn it on
 	if ( !on ) {
 		on = true;
@@ -847,7 +846,7 @@ void idTrigger_Timer::Enable( void ) {
 idTrigger_Timer::Disable
 ================
 */
-void idTrigger_Timer::Disable( void ) {
+void idTrigger_Timer::Disable() {
 	// if on, turn it off
 	if ( on ) {
 		on = false;
@@ -860,7 +859,7 @@ void idTrigger_Timer::Disable( void ) {
 idTrigger_Timer::Event_Timer
 ================
 */
-void idTrigger_Timer::Event_Timer( void ) {
+void idTrigger_Timer::Event_Timer() {
 	ActivateTargets( this );
 
 	// set time before next firing
@@ -911,7 +910,7 @@ END_CLASS
 idTrigger_Count::idTrigger_Count
 ================
 */
-idTrigger_Count::idTrigger_Count( void ) {
+idTrigger_Count::idTrigger_Count() {
 	goal = 0;
 	count = 0;
 	delay = 0.0f;
@@ -944,7 +943,7 @@ void idTrigger_Count::Restore( idRestoreGame *savefile ) {
 idTrigger_Count::Spawn
 ================
 */
-void idTrigger_Count::Spawn( void ) {
+void idTrigger_Count::Spawn() {
 	spawnArgs.GetInt( "count", "1", goal );
 	spawnArgs.GetFloat( "delay", "0", delay );
 	count = 0;
@@ -1001,7 +1000,7 @@ END_CLASS
 idTrigger_Hurt::idTrigger_Hurt
 ================
 */
-idTrigger_Hurt::idTrigger_Hurt( void ) {
+idTrigger_Hurt::idTrigger_Hurt() {
 	on = false;
 	delay = 0.0f;
 	nextTime = 0;
@@ -1037,7 +1036,7 @@ idTrigger_Hurt::Spawn
     Can be turned on or off by using.
 ================
 */
-void idTrigger_Hurt::Spawn( void ) {
+void idTrigger_Hurt::Spawn() {
 	spawnArgs.GetBool( "on", "1", on );
 	spawnArgs.GetFloat( "delay", "1.0", delay );
 	nextTime = gameLocal.time;
@@ -1138,7 +1137,7 @@ END_CLASS
 idTrigger_Touch::idTrigger_Touch
 ================
 */
-idTrigger_Touch::idTrigger_Touch( void ) {
+idTrigger_Touch::idTrigger_Touch() {
 	clipModel = NULL;
 }
 
@@ -1147,7 +1146,7 @@ idTrigger_Touch::idTrigger_Touch( void ) {
 idTrigger_Touch::Spawn
 ================
 */
-void idTrigger_Touch::Spawn( void ) {
+void idTrigger_Touch::Spawn() {
 	// get the clip model
 	clipModel = new idClipModel( GetPhysics()->GetClipModel() );
 
@@ -1182,7 +1181,7 @@ void idTrigger_Touch::Restore( idRestoreGame *savefile ) {
 idTrigger_Touch::TouchEntities
 ================
 */
-void idTrigger_Touch::TouchEntities( void ) {
+void idTrigger_Touch::TouchEntities() {
 	int          numClipModels, i;
 	idBounds     bounds;
 	idClipModel *cm, *clipModelList[MAX_GENTITIES];
@@ -1228,7 +1227,7 @@ void idTrigger_Touch::TouchEntities( void ) {
 idTrigger_Touch::Think
 ================
 */
-void idTrigger_Touch::Think( void ) {
+void idTrigger_Touch::Think() {
 	if ( thinkFlags & TH_THINK ) {
 		TouchEntities();
 	}
@@ -1253,7 +1252,7 @@ void idTrigger_Touch::Event_Trigger( idEntity *activator ) {
 idTrigger_Touch::Enable
 ================
 */
-void idTrigger_Touch::Enable( void ) {
+void idTrigger_Touch::Enable() {
 	BecomeActive( TH_THINK );
 }
 
@@ -1262,7 +1261,7 @@ void idTrigger_Touch::Enable( void ) {
 idTrigger_Touch::Disable
 ================
 */
-void idTrigger_Touch::Disable( void ) {
+void idTrigger_Touch::Disable() {
 	BecomeInactive( TH_THINK );
 }
 
@@ -1279,13 +1278,13 @@ CLASS_DECLARATION( idTrigger_Multi, idTrigger_Flag )
 	EVENT( EV_Touch, idTrigger_Flag::Event_Touch )
 END_CLASS
 
-idTrigger_Flag::idTrigger_Flag( void ) {
+idTrigger_Flag::idTrigger_Flag() {
 	team = -1;
 	player = false;
 	eventFlag = NULL;
 }
 
-void idTrigger_Flag::Spawn( void ) {
+void idTrigger_Flag::Spawn() {
 	team = spawnArgs.GetInt( "team", "0" );
 	player = spawnArgs.GetBool( "player", "0" );
 

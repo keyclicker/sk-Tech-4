@@ -1,7 +1,6 @@
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 /*
    RSA Data Security, Inc., MD4 message-digest algorithm. (RFC1320)
@@ -42,11 +41,11 @@ typedef unsigned short int UINT2;
 typedef unsigned int UINT4;
 
 /* MD4 context. */
-typedef struct {
+struct MD4_CTX {
 	UINT4         state[4];   /* state (ABCD) */
 	UINT4         count[2];   /* number of bits, modulo 2^64 (lsb first) */
 	unsigned char buffer[64]; /* input buffer */
-} MD4_CTX;
+};
 
 /* Constants for MD4Transform routine.  */
 #define S11 3

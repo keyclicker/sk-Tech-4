@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __GAME_AFENTITY_H__
-#define __GAME_AFENTITY_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -52,11 +51,11 @@ class idMultiModelAF : public idEntity {
 public:
 	CLASS_PROTOTYPE( idMultiModelAF );
 
-	void Spawn( void );
-	~idMultiModelAF( void );
+	void Spawn();
+	~idMultiModelAF();
 
-	virtual void Think( void );
-	virtual void Present( void );
+	virtual void Think();
+	virtual void Present();
 
 protected:
 	idPhysics_AF physicsObj;
@@ -82,7 +81,7 @@ class idChain : public idMultiModelAF {
 public:
 	CLASS_PROTOTYPE( idChain );
 
-	void Spawn( void );
+	void Spawn();
 
 protected:
 	void BuildChain( const idStr &name, const idVec3 &origin, float linkLength,
@@ -101,23 +100,23 @@ class idAFAttachment : public idAnimatedEntity {
 public:
 	CLASS_PROTOTYPE( idAFAttachment );
 
-	idAFAttachment( void );
-	virtual ~idAFAttachment( void );
+	idAFAttachment();
+	virtual ~idAFAttachment();
 
-	void Spawn( void );
+	void Spawn();
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
 	void SetBody(
 		idEntity *bodyEnt, const char *headModel, jointHandle_t attachJoint );
-	void ClearBody( void );
-	idEntity *GetBody( void ) const;
+	void ClearBody();
+	idEntity *GetBody() const;
 
-	virtual void Think( void );
+	virtual void Think();
 
-	virtual void Hide( void );
-	virtual void Show( void );
+	virtual void Hide();
+	virtual void Show();
 
 	void PlayIdleAnim( int blendTime );
 
@@ -134,10 +133,10 @@ public:
 	virtual void AddDamageEffect( const trace_t &collision,
 		const idVec3 &velocity, const char *damageDefName );
 
-	void SetCombatModel( void );
-	idClipModel *GetCombatModel( void ) const;
-	virtual void LinkCombat( void );
-	virtual void UnlinkCombat( void );
+	void SetCombatModel();
+	idClipModel *GetCombatModel() const;
+	virtual void LinkCombat();
+	virtual void UnlinkCombat();
 
 protected:
 	idEntity     *body;
@@ -158,15 +157,15 @@ class idAFEntity_Base : public idAnimatedEntity {
 public:
 	CLASS_PROTOTYPE( idAFEntity_Base );
 
-	idAFEntity_Base( void );
-	virtual ~idAFEntity_Base( void );
+	idAFEntity_Base();
+	virtual ~idAFEntity_Base();
 
-	void Spawn( void );
+	void Spawn();
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Think( void );
+	virtual void Think();
 	virtual void GetImpactInfo(
 		idEntity *ent, int id, const idVec3 &point, impactInfo_t *info );
 	virtual void ApplyImpulse(
@@ -175,30 +174,30 @@ public:
 		idEntity *ent, int id, const idVec3 &point, const idVec3 &force );
 	virtual bool Collide( const trace_t &collision, const idVec3 &velocity );
 	virtual bool GetPhysicsToVisualTransform( idVec3 &origin, idMat3 &axis );
-	virtual bool UpdateAnimationControllers( void );
-	virtual void FreeModelDef( void );
+	virtual bool UpdateAnimationControllers();
+	virtual void FreeModelDef();
 
-	virtual bool LoadAF( void );
-	bool IsActiveAF( void ) const { return af.IsActive(); }
-	const char *GetAFName( void ) const { return af.GetName(); }
-	idPhysics_AF *GetAFPhysics( void ) { return af.GetPhysics(); }
+	virtual bool LoadAF();
+	bool IsActiveAF() const { return af.IsActive(); }
+	const char *GetAFName() const { return af.GetName(); }
+	idPhysics_AF *GetAFPhysics() { return af.GetPhysics(); }
 
-	void SetCombatModel( void );
-	idClipModel *GetCombatModel( void ) const;
+	void SetCombatModel();
+	idClipModel *GetCombatModel() const;
 	// contents of combatModel can be set to 0 or re-enabled (mp)
 	void SetCombatContents( bool enable );
-	virtual void LinkCombat( void );
-	virtual void UnlinkCombat( void );
+	virtual void LinkCombat();
+	virtual void UnlinkCombat();
 
 	int BodyForClipModelId( int id ) const;
 
 	void SaveState( idDict &args ) const;
 	void LoadState( const idDict &args );
 
-	void AddBindConstraints( void );
-	void RemoveBindConstraints( void );
+	void AddBindConstraints();
+	void RemoveBindConstraints();
 
-	virtual void ShowEditingDialog( void );
+	virtual void ShowEditingDialog();
 
 	static void DropAFs(
 		idEntity *ent, const char *type, idList<idEntity *> *list );
@@ -229,13 +228,13 @@ class idAFEntity_Gibbable : public idAFEntity_Base {
 public:
 	CLASS_PROTOTYPE( idAFEntity_Gibbable );
 
-	idAFEntity_Gibbable( void );
-	~idAFEntity_Gibbable( void );
+	idAFEntity_Gibbable();
+	~idAFEntity_Gibbable();
 
-	void Spawn( void );
+	void Spawn();
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
-	virtual void Present( void );
+	virtual void Present();
 	virtual void Damage( idEntity *inflictor, idEntity *attacker,
 		const idVec3 &dir, const char *damageDefName, const float damageScale,
 		const int location );
@@ -259,7 +258,7 @@ protected:
 #endif
 
 	virtual void Gib( const idVec3 &dir, const char *damageDefName );
-	void InitSkeletonModel( void );
+	void InitSkeletonModel();
 
 	void Event_Gib( const char *damageDefName );
 };
@@ -276,16 +275,16 @@ class idAFEntity_Generic : public idAFEntity_Gibbable {
 public:
 	CLASS_PROTOTYPE( idAFEntity_Generic );
 
-	idAFEntity_Generic( void );
-	~idAFEntity_Generic( void );
+	idAFEntity_Generic();
+	~idAFEntity_Generic();
 
-	void Spawn( void );
+	void Spawn();
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Think( void );
-	void KeepRunningPhysics( void ) { keepRunningPhysics = true; }
+	virtual void Think();
+	void KeepRunningPhysics() { keepRunningPhysics = true; }
 
 private:
 	void Event_Activate( idEntity *activator );
@@ -308,22 +307,22 @@ public:
 	idAFEntity_WithAttachedHead();
 	~idAFEntity_WithAttachedHead();
 
-	void Spawn( void );
+	void Spawn();
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	void SetupHead( void );
+	void SetupHead();
 
-	virtual void Think( void );
+	virtual void Think();
 
-	virtual void Hide( void );
-	virtual void Show( void );
+	virtual void Hide();
+	virtual void Show();
 	virtual void ProjectOverlay( const idVec3 &origin, const idVec3 &dir,
 		float size, const char *material );
 
-	virtual void LinkCombat( void );
-	virtual void UnlinkCombat( void );
+	virtual void LinkCombat();
+	virtual void UnlinkCombat();
 
 protected:
 	virtual void Gib( const idVec3 &dir, const char *damageDefName );
@@ -351,9 +350,9 @@ class idAFEntity_Vehicle : public idAFEntity_Base {
 public:
 	CLASS_PROTOTYPE( idAFEntity_Vehicle );
 
-	idAFEntity_Vehicle( void );
+	idAFEntity_Vehicle();
 
-	void Spawn( void );
+	void Spawn();
 	void Use( idPlayer *player );
 
 protected:
@@ -365,7 +364,7 @@ protected:
 	float                 steerSpeed;
 	const idDeclParticle *dustSmoke;
 
-	float GetSteerAngle( void );
+	float GetSteerAngle();
 };
 
 /*
@@ -380,11 +379,11 @@ class idAFEntity_VehicleSimple : public idAFEntity_Vehicle {
 public:
 	CLASS_PROTOTYPE( idAFEntity_VehicleSimple );
 
-	idAFEntity_VehicleSimple( void );
-	~idAFEntity_VehicleSimple( void );
+	idAFEntity_VehicleSimple();
+	~idAFEntity_VehicleSimple();
 
-	void Spawn( void );
-	virtual void Think( void );
+	void Spawn();
+	virtual void Think();
 
 protected:
 	idClipModel               *wheelModel;
@@ -405,10 +404,10 @@ class idAFEntity_VehicleFourWheels : public idAFEntity_Vehicle {
 public:
 	CLASS_PROTOTYPE( idAFEntity_VehicleFourWheels );
 
-	idAFEntity_VehicleFourWheels( void );
+	idAFEntity_VehicleFourWheels();
 
-	void Spawn( void );
-	virtual void Think( void );
+	void Spawn();
+	virtual void Think();
 
 protected:
 	idAFBody             *wheels[4];
@@ -429,10 +428,10 @@ class idAFEntity_VehicleSixWheels : public idAFEntity_Vehicle {
 public:
 	CLASS_PROTOTYPE( idAFEntity_VehicleSixWheels );
 
-	idAFEntity_VehicleSixWheels( void );
+	idAFEntity_VehicleSixWheels();
 
-	void Spawn( void );
-	virtual void Think( void );
+	void Spawn();
+	virtual void Think();
 
 #ifdef _D3XP
 	float force;
@@ -460,9 +459,9 @@ class idAFEntity_VehicleAutomated : public idAFEntity_VehicleSixWheels {
 public:
 	CLASS_PROTOTYPE( idAFEntity_VehicleAutomated );
 
-	void Spawn( void );
-	void PostSpawn( void );
-	virtual void Think( void );
+	void Spawn();
+	void PostSpawn();
+	virtual void Think();
 
 private:
 	idEntity *waypoint;
@@ -490,14 +489,14 @@ class idAFEntity_SteamPipe : public idAFEntity_Base {
 public:
 	CLASS_PROTOTYPE( idAFEntity_SteamPipe );
 
-	idAFEntity_SteamPipe( void );
-	~idAFEntity_SteamPipe( void );
+	idAFEntity_SteamPipe();
+	~idAFEntity_SteamPipe();
 
-	void Spawn( void );
+	void Spawn();
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Think( void );
+	virtual void Think();
 
 private:
 	int              steamBody;
@@ -507,7 +506,7 @@ private:
 	renderEntity_t   steamRenderEntity;
 	qhandle_t        steamModelDefHandle;
 
-	void InitSteamRenderEntity( void );
+	void InitSteamRenderEntity();
 };
 
 /*
@@ -522,9 +521,9 @@ class idAFEntity_ClawFourFingers : public idAFEntity_Base {
 public:
 	CLASS_PROTOTYPE( idAFEntity_ClawFourFingers );
 
-	idAFEntity_ClawFourFingers( void );
+	idAFEntity_ClawFourFingers();
 
-	void Spawn( void );
+	void Spawn();
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
@@ -532,7 +531,7 @@ private:
 	idAFConstraint_Hinge *fingers[4];
 
 	void Event_SetFingerAngle( float angle );
-	void Event_StopFingers( void );
+	void Event_StopFingers();
 };
 
 #ifdef _D3XP
@@ -581,7 +580,7 @@ protected:
 
 	bool GetFxOrientationAxis( idMat3 &mat );
 
-	void Event_SpawnHarvestTrigger( void );
+	void Event_SpawnHarvestTrigger();
 	void Event_Touch( idEntity *other, trace_t *trace );
 };
 
@@ -600,12 +599,12 @@ public:
 	idAFEntity_Harvest();
 	~idAFEntity_Harvest();
 
-	void Spawn( void );
+	void Spawn();
 
 	void Save( idSaveGame *savefile ) const;
 	void Restore( idRestoreGame *savefile );
 
-	virtual void Think( void );
+	virtual void Think();
 
 	virtual void Gib( const idVec3 &dir, const char *damageDefName );
 
@@ -613,8 +612,6 @@ protected:
 	idEntityPtr<idHarvestable> harvestEnt;
 
 protected:
-	void Event_SpawnHarvestEntity( void );
+	void Event_SpawnHarvestEntity();
 };
 #endif
-
-#endif /* !__GAME_AFENTITY_H__ */

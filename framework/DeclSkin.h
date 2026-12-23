@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __DECLSKIN_H__
-#define __DECLSKIN_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -43,18 +42,18 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-typedef struct {
+struct skinMapping_t {
 	const idMaterial *from; // 0 == any unmatched shader
 	const idMaterial *to;
-} skinMapping_t;
+};
 
 class idDeclSkin : public idDecl {
 public:
-	virtual size_t Size( void ) const;
-	virtual bool SetDefaultText( void );
-	virtual const char *DefaultDefinition( void ) const;
+	virtual size_t Size() const;
+	virtual bool SetDefaultText();
+	virtual const char *DefaultDefinition() const;
 	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
+	virtual void FreeData();
 
 	const idMaterial *RemapShaderBySkin( const idMaterial *shader ) const;
 
@@ -66,5 +65,3 @@ private:
 	idList<skinMapping_t> mappings;
 	idStrList             associatedModels;
 };
-
-#endif /* !__DECLSKIN_H__ */

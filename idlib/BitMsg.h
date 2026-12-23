@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __BITMSG_H__
-#define __BITMSG_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -54,37 +53,37 @@ public:
 
 	void Init( byte *data, int length );
 	void Init( const byte *data, int length );
-	byte *GetData( void );             // get data for writing
-	const byte *GetData( void ) const; // get data for reading
-	int GetMaxSize( void ) const;      // get the maximum message size
+	byte *GetData();             // get data for writing
+	const byte *GetData() const; // get data for reading
+	int GetMaxSize() const;      // get the maximum message size
 
 	// generate error if not set and message is overflowed
 	void SetAllowOverflow( bool set );
 
 	// returns true if the message was overflowed
-	bool IsOverflowed( void ) const;
+	bool IsOverflowed() const;
 
-	int GetSize( void ) const;               // size of the message in bytes
-	void SetSize( int size );                // set the message size
-	int GetWriteBit( void ) const;           // get current write bit
-	void SetWriteBit( int bit );             // set current write bit
-	int GetNumBitsWritten( void ) const;     // returns number of bits written
-	int GetRemainingWriteBits( void ) const; // space left in bits for writing
+	int GetSize() const;               // size of the message in bytes
+	void SetSize( int size );          // set the message size
+	int GetWriteBit() const;           // get current write bit
+	void SetWriteBit( int bit );       // set current write bit
+	int GetNumBitsWritten() const;     // returns number of bits written
+	int GetRemainingWriteBits() const; // space left in bits for writing
 	void SaveWriteState( int &s, int &b ) const; // save the write state
 	void RestoreWriteState( int s, int b );      // restore the write state
 
-	int GetReadCount( void ) const;   // bytes read so far
+	int GetReadCount() const;         // bytes read so far
 	void SetReadCount( int bytes );   // set the number of bytes and bits read
-	int GetReadBit( void ) const;     // get current read bit
+	int GetReadBit() const;           // get current read bit
 	void SetReadBit( int bit );       // set current read bit
-	int GetNumBitsRead( void ) const; // returns number of bits read
-	int GetRemainingReadBits( void ) const;     // number of bits left to read
+	int GetNumBitsRead() const;       // returns number of bits read
+	int GetRemainingReadBits() const; // number of bits left to read
 	void SaveReadState( int &c, int &b ) const; // save the read state
 	void RestoreReadState( int c, int b );      // restore the read state
 
-	void BeginWriting( void );           // begin writing
-	int GetRemainingSpace( void ) const; // space left in bytes
-	void WriteByteAlign( void );         // write up to the next byte boundary
+	void BeginWriting();           // begin writing
+	int GetRemainingSpace() const; // space left in bytes
+	void WriteByteAlign();         // write up to the next byte boundary
 
 	// write the specified number of bits
 	void WriteBits( int value, int numBits );
@@ -114,19 +113,19 @@ public:
 	void WriteDeltaLongCounter( int oldValue, int newValue );
 	bool WriteDeltaDict( const idDict &dict, const idDict *base );
 
-	void BeginReading( void ) const;   // begin reading.
-	int GetRemaingData( void ) const;  // number of bytes left to read
-	void ReadByteAlign( void ) const;  // read up to the next byte boundary
+	void BeginReading() const;         // begin reading.
+	int GetRemaingData() const;        // number of bytes left to read
+	void ReadByteAlign() const;        // read up to the next byte boundary
 	int ReadBits( int numBits ) const; // read the specified number of bits
-	int ReadChar( void ) const;
-	int ReadByte( void ) const;
-	int ReadShort( void ) const;
-	int ReadUShort( void ) const;
-	int ReadLong( void ) const;
-	float ReadFloat( void ) const;
+	int ReadChar() const;
+	int ReadByte() const;
+	int ReadShort() const;
+	int ReadUShort() const;
+	int ReadLong() const;
+	float ReadFloat() const;
 	float ReadFloat( int exponentBits, int mantissaBits ) const;
-	float ReadAngle8( void ) const;
-	float ReadAngle16( void ) const;
+	float ReadAngle8() const;
+	float ReadAngle16() const;
 	idVec3 ReadDir( int numBits ) const;
 	int ReadString( char *buffer, int bufferSize ) const;
 	int ReadData( void *data, int length ) const;
@@ -181,15 +180,15 @@ ID_INLINE void idBitMsg::Init( const byte *data, int length ) {
 	maxSize = length;
 }
 
-ID_INLINE byte *idBitMsg::GetData( void ) {
+ID_INLINE byte *idBitMsg::GetData() {
 	return writeData;
 }
 
-ID_INLINE const byte *idBitMsg::GetData( void ) const {
+ID_INLINE const byte *idBitMsg::GetData() const {
 	return readData;
 }
 
-ID_INLINE int idBitMsg::GetMaxSize( void ) const {
+ID_INLINE int idBitMsg::GetMaxSize() const {
 	return maxSize;
 }
 
@@ -197,11 +196,11 @@ ID_INLINE void idBitMsg::SetAllowOverflow( bool set ) {
 	allowOverflow = set;
 }
 
-ID_INLINE bool idBitMsg::IsOverflowed( void ) const {
+ID_INLINE bool idBitMsg::IsOverflowed() const {
 	return overflowed;
 }
 
-ID_INLINE int idBitMsg::GetSize( void ) const {
+ID_INLINE int idBitMsg::GetSize() const {
 	return curSize;
 }
 
@@ -213,7 +212,7 @@ ID_INLINE void idBitMsg::SetSize( int size ) {
 	}
 }
 
-ID_INLINE int idBitMsg::GetWriteBit( void ) const {
+ID_INLINE int idBitMsg::GetWriteBit() const {
 	return writeBit;
 }
 
@@ -224,11 +223,11 @@ ID_INLINE void idBitMsg::SetWriteBit( int bit ) {
 	}
 }
 
-ID_INLINE int idBitMsg::GetNumBitsWritten( void ) const {
+ID_INLINE int idBitMsg::GetNumBitsWritten() const {
 	return ( ( curSize << 3 ) - ( ( 8 - writeBit ) & 7 ) );
 }
 
-ID_INLINE int idBitMsg::GetRemainingWriteBits( void ) const {
+ID_INLINE int idBitMsg::GetRemainingWriteBits() const {
 	return ( maxSize << 3 ) - GetNumBitsWritten();
 }
 
@@ -245,7 +244,7 @@ ID_INLINE void idBitMsg::RestoreWriteState( int s, int b ) {
 	}
 }
 
-ID_INLINE int idBitMsg::GetReadCount( void ) const {
+ID_INLINE int idBitMsg::GetReadCount() const {
 	return readCount;
 }
 
@@ -253,7 +252,7 @@ ID_INLINE void idBitMsg::SetReadCount( int bytes ) {
 	readCount = bytes;
 }
 
-ID_INLINE int idBitMsg::GetReadBit( void ) const {
+ID_INLINE int idBitMsg::GetReadBit() const {
 	return readBit;
 }
 
@@ -261,11 +260,11 @@ ID_INLINE void idBitMsg::SetReadBit( int bit ) {
 	readBit = bit & 7;
 }
 
-ID_INLINE int idBitMsg::GetNumBitsRead( void ) const {
+ID_INLINE int idBitMsg::GetNumBitsRead() const {
 	return ( ( readCount << 3 ) - ( ( 8 - readBit ) & 7 ) );
 }
 
-ID_INLINE int idBitMsg::GetRemainingReadBits( void ) const {
+ID_INLINE int idBitMsg::GetRemainingReadBits() const {
 	return ( curSize << 3 ) - GetNumBitsRead();
 }
 
@@ -279,17 +278,17 @@ ID_INLINE void idBitMsg::RestoreReadState( int c, int b ) {
 	readBit = b & 7;
 }
 
-ID_INLINE void idBitMsg::BeginWriting( void ) {
+ID_INLINE void idBitMsg::BeginWriting() {
 	curSize = 0;
 	overflowed = false;
 	writeBit = 0;
 }
 
-ID_INLINE int idBitMsg::GetRemainingSpace( void ) const {
+ID_INLINE int idBitMsg::GetRemainingSpace() const {
 	return maxSize - curSize;
 }
 
-ID_INLINE void idBitMsg::WriteByteAlign( void ) {
+ID_INLINE void idBitMsg::WriteByteAlign() {
 	writeBit = 0;
 }
 
@@ -363,40 +362,40 @@ ID_INLINE void idBitMsg::WriteDeltaFloat(
 	WriteDelta( oldBits, newBits, 1 + exponentBits + mantissaBits );
 }
 
-ID_INLINE void idBitMsg::BeginReading( void ) const {
+ID_INLINE void idBitMsg::BeginReading() const {
 	readCount = 0;
 	readBit = 0;
 }
 
-ID_INLINE int idBitMsg::GetRemaingData( void ) const {
+ID_INLINE int idBitMsg::GetRemaingData() const {
 	return curSize - readCount;
 }
 
-ID_INLINE void idBitMsg::ReadByteAlign( void ) const {
+ID_INLINE void idBitMsg::ReadByteAlign() const {
 	readBit = 0;
 }
 
-ID_INLINE int idBitMsg::ReadChar( void ) const {
+ID_INLINE int idBitMsg::ReadChar() const {
 	return (signed char)ReadBits( -8 );
 }
 
-ID_INLINE int idBitMsg::ReadByte( void ) const {
+ID_INLINE int idBitMsg::ReadByte() const {
 	return (unsigned char)ReadBits( 8 );
 }
 
-ID_INLINE int idBitMsg::ReadShort( void ) const {
+ID_INLINE int idBitMsg::ReadShort() const {
 	return (short)ReadBits( -16 );
 }
 
-ID_INLINE int idBitMsg::ReadUShort( void ) const {
+ID_INLINE int idBitMsg::ReadUShort() const {
 	return (unsigned short)ReadBits( 16 );
 }
 
-ID_INLINE int idBitMsg::ReadLong( void ) const {
+ID_INLINE int idBitMsg::ReadLong() const {
 	return ReadBits( 32 );
 }
 
-ID_INLINE float idBitMsg::ReadFloat( void ) const {
+ID_INLINE float idBitMsg::ReadFloat() const {
 	float value;
 	*reinterpret_cast<int *>( &value ) = ReadBits( 32 );
 	return value;
@@ -408,11 +407,11 @@ ID_INLINE float idBitMsg::ReadFloat(
 	return idMath::BitsToFloat( bits, exponentBits, mantissaBits );
 }
 
-ID_INLINE float idBitMsg::ReadAngle8( void ) const {
+ID_INLINE float idBitMsg::ReadAngle8() const {
 	return BYTE2ANGLE( ReadByte() );
 }
 
-ID_INLINE float idBitMsg::ReadAngle16( void ) const {
+ID_INLINE float idBitMsg::ReadAngle16() const {
 	return SHORT2ANGLE( ReadShort() );
 }
 
@@ -465,7 +464,7 @@ public:
 
 	void Init( const idBitMsg *base, idBitMsg *newBase, idBitMsg *delta );
 	void Init( const idBitMsg *base, idBitMsg *newBase, const idBitMsg *delta );
-	bool HasChanged( void ) const;
+	bool HasChanged() const;
 
 	void WriteBits( int value, int numBits );
 	void WriteChar( int c );
@@ -494,15 +493,15 @@ public:
 	void WriteDeltaLongCounter( int oldValue, int newValue );
 
 	int ReadBits( int numBits ) const;
-	int ReadChar( void ) const;
-	int ReadByte( void ) const;
-	int ReadShort( void ) const;
-	int ReadUShort( void ) const;
-	int ReadLong( void ) const;
-	float ReadFloat( void ) const;
+	int ReadChar() const;
+	int ReadByte() const;
+	int ReadShort() const;
+	int ReadUShort() const;
+	int ReadLong() const;
+	float ReadFloat() const;
 	float ReadFloat( int exponentBits, int mantissaBits ) const;
-	float ReadAngle8( void ) const;
-	float ReadAngle16( void ) const;
+	float ReadAngle8() const;
+	float ReadAngle16() const;
 	idVec3 ReadDir( int numBits ) const;
 	void ReadString( char *buffer, int bufferSize ) const;
 	void ReadData( void *data, int length ) const;
@@ -557,7 +556,7 @@ ID_INLINE void idBitMsgDelta::Init(
 	this->changed = false;
 }
 
-ID_INLINE bool idBitMsgDelta::HasChanged( void ) const {
+ID_INLINE bool idBitMsgDelta::HasChanged() const {
 	return changed;
 }
 
@@ -632,27 +631,27 @@ ID_INLINE void idBitMsgDelta::WriteDeltaFloat(
 	WriteDelta( oldBits, newBits, 1 + exponentBits + mantissaBits );
 }
 
-ID_INLINE int idBitMsgDelta::ReadChar( void ) const {
+ID_INLINE int idBitMsgDelta::ReadChar() const {
 	return (signed char)ReadBits( -8 );
 }
 
-ID_INLINE int idBitMsgDelta::ReadByte( void ) const {
+ID_INLINE int idBitMsgDelta::ReadByte() const {
 	return (unsigned char)ReadBits( 8 );
 }
 
-ID_INLINE int idBitMsgDelta::ReadShort( void ) const {
+ID_INLINE int idBitMsgDelta::ReadShort() const {
 	return (short)ReadBits( -16 );
 }
 
-ID_INLINE int idBitMsgDelta::ReadUShort( void ) const {
+ID_INLINE int idBitMsgDelta::ReadUShort() const {
 	return (unsigned short)ReadBits( 16 );
 }
 
-ID_INLINE int idBitMsgDelta::ReadLong( void ) const {
+ID_INLINE int idBitMsgDelta::ReadLong() const {
 	return ReadBits( 32 );
 }
 
-ID_INLINE float idBitMsgDelta::ReadFloat( void ) const {
+ID_INLINE float idBitMsgDelta::ReadFloat() const {
 	float value;
 	*reinterpret_cast<int *>( &value ) = ReadBits( 32 );
 	return value;
@@ -664,11 +663,11 @@ ID_INLINE float idBitMsgDelta::ReadFloat(
 	return idMath::BitsToFloat( bits, exponentBits, mantissaBits );
 }
 
-ID_INLINE float idBitMsgDelta::ReadAngle8( void ) const {
+ID_INLINE float idBitMsgDelta::ReadAngle8() const {
 	return BYTE2ANGLE( ReadByte() );
 }
 
-ID_INLINE float idBitMsgDelta::ReadAngle16( void ) const {
+ID_INLINE float idBitMsgDelta::ReadAngle16() const {
 	return SHORT2ANGLE( ReadShort() );
 }
 
@@ -705,5 +704,3 @@ ID_INLINE float idBitMsgDelta::ReadDeltaFloat(
 	int newBits = ReadDelta( oldBits, 1 + exponentBits + mantissaBits );
 	return idMath::BitsToFloat( newBits, exponentBits, mantissaBits );
 }
-
-#endif /* !__BITMSG_H__ */

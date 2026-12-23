@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "TraceModel.h"
 
@@ -103,7 +102,7 @@ idTraceModel::InitBox
   Initialize size independent box.
 ============
 */
-void idTraceModel::InitBox( void ) {
+void idTraceModel::InitBox() {
 	int i;
 
 	type = TRM_BOX;
@@ -244,7 +243,7 @@ idTraceModel::InitOctahedron
   Initialize size independent octahedron.
 ============
 */
-void idTraceModel::InitOctahedron( void ) {
+void idTraceModel::InitOctahedron() {
 	type = TRM_OCTAHEDRON;
 	numVerts = 6;
 	numEdges = 12;
@@ -434,7 +433,7 @@ idTraceModel::InitDodecahedron
   Initialize size independent dodecahedron.
 ============
 */
-void idTraceModel::InitDodecahedron( void ) {
+void idTraceModel::InitDodecahedron() {
 	type = TRM_DODECAHEDRON;
 	numVerts = 20;
 	numEdges = 30;
@@ -875,7 +874,7 @@ idTraceModel::InitBone
   Initialize size independent bone.
 ============
 */
-void idTraceModel::InitBone( void ) {
+void idTraceModel::InitBone() {
 	int i;
 
 	type = TRM_BONE;
@@ -1042,7 +1041,7 @@ idTraceModel::GenerateEdgeNormals
 */
 #define SHARP_EDGE_DOT -0.7f
 
-int idTraceModel::GenerateEdgeNormals( void ) {
+int idTraceModel::GenerateEdgeNormals() {
 	int               i, j, edgeNum, numSharpEdges;
 	float             dot;
 	idVec3            dir;
@@ -1349,12 +1348,12 @@ int idTraceModel::GetParallelProjectionSilhouetteEdges(
 
 */
 
-typedef struct projectionIntegrals_s {
+struct projectionIntegrals_t {
 	float P1;
 	float Pa, Pb;
 	float Paa, Pab, Pbb;
 	float Paaa, Paab, Pabb, Pbbb;
-} projectionIntegrals_t;
+};
 
 /*
 ============
@@ -1362,7 +1361,7 @@ idTraceModel::ProjectionIntegrals
 ============
 */
 void idTraceModel::ProjectionIntegrals(
-	int polyNum, int a, int b, struct projectionIntegrals_s &integrals ) const {
+	int polyNum, int a, int b, struct projectionIntegrals_t &integrals ) const {
 	const traceModelPoly_t *poly;
 	int                     i, edgeNum;
 	idVec3                  v1, v2;
@@ -1434,12 +1433,12 @@ void idTraceModel::ProjectionIntegrals(
 	integrals.Pabb *= ( 1.0f / -60.0f );
 }
 
-typedef struct polygonIntegrals_s {
+struct polygonIntegrals_t {
 	float Fa, Fb, Fc;
 	float Faa, Fbb, Fcc;
 	float Faaa, Fbbb, Fccc;
 	float Faab, Fbbc, Fcca;
-} polygonIntegrals_t;
+};
 
 /*
 ============
@@ -1447,7 +1446,7 @@ idTraceModel::PolygonIntegrals
 ============
 */
 void idTraceModel::PolygonIntegrals( int polyNum, int a, int b, int c,
-	struct polygonIntegrals_s &integrals ) const {
+	struct polygonIntegrals_t &integrals ) const {
 	projectionIntegrals_t pi;
 	idVec3                n;
 	float                 w;
@@ -1491,12 +1490,12 @@ void idTraceModel::PolygonIntegrals( int polyNum, int a, int b, int c,
 			+ w * ( 2 * ( n[a] * pi.Paa + n[b] * pi.Pab ) + w * pi.Pa ) );
 }
 
-typedef struct volumeIntegrals_s {
+struct volumeIntegrals_t {
 	float  T0;
 	idVec3 T1;
 	idVec3 T2;
 	idVec3 TP;
-} volumeIntegrals_t;
+};
 
 /*
 ============
@@ -1504,7 +1503,7 @@ idTraceModel::VolumeIntegrals
 ============
 */
 void idTraceModel::VolumeIntegrals(
-	struct volumeIntegrals_s &integrals ) const {
+	struct volumeIntegrals_t &integrals ) const {
 	const traceModelPoly_t *poly;
 	polygonIntegrals_t      pi;
 	int                     i, a, b, c;

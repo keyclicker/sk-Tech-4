@@ -32,24 +32,23 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __RENDERWORLDLOCAL_H__
-#define __RENDERWORLDLOCAL_H__
+#pragma once
 
 // assume any lightDef or entityDef index above this is an internal error
 const int LUDICROUS_INDEX = 10000;
 
-typedef struct portal_s {
+struct portal_t {
 	int intoArea; // area this portal leads to
 
 	// winding points have counter clockwise ordering seen this area
 	idWinding *w;
 	idPlane    plane; // view must be on the positive side of the plane to cross
-	struct portal_s       *next; // next portal of the area
-	struct doublePortal_s *doublePortal;
-} portal_t;
+	portal_t  *next;  // next portal of the area
+	struct doublePortal_t *doublePortal;
+};
 
-typedef struct doublePortal_s {
-	struct portal_s *portals[2];
+struct doublePortal_t {
+	struct portal_t *portals[2];
 
 	// PS_BLOCK_VIEW, PS_BLOCK_AIR, etc, set by doors that shut them off
 	int blockingBits;
@@ -57,11 +56,11 @@ typedef struct doublePortal_s {
 	// A portal will be considered closed if it is past the
 	// fog-out point in a fog volume.  We only support a single
 	// fog volume over each portal.
-	idRenderLightLocal    *fogLight;
-	struct doublePortal_s *nextFoggedPortal;
-} doublePortal_t;
+	idRenderLightLocal *fogLight;
+	doublePortal_t     *nextFoggedPortal;
+};
 
-typedef struct portalArea_s {
+struct portalArea_t {
 	int areaNum;
 
 	// if two areas have matching connectedAreaNum, they are
@@ -71,17 +70,17 @@ typedef struct portalArea_s {
 	portal_t       *portals;    // never changes after load
 	areaReference_t entityRefs; // head/tail of doubly linked list, may change
 	areaReference_t lightRefs;  // head/tail of doubly linked list, may change
-} portalArea_t;
+};
 
 static const int CHILDREN_HAVE_MULTIPLE_AREAS = -2;
 static const int AREANUM_SOLID = -1;
-typedef struct {
+struct areaNode_t {
 	idPlane plane;
 	int     children[2]; // negative numbers are (-1 - areaNumber), 0 = solid
 	int     commonChildrenArea; // if all children are either solid or a single
 	                            // area, this is the area number, else
 	                            // CHILDREN_HAVE_MULTIPLE_AREAS
-} areaNode_t;
+};
 
 class idRenderWorldLocal : public idRenderWorld {
 public:
@@ -121,7 +120,7 @@ public:
 	virtual void SetRenderView( const renderView_t *renderView );
 	virtual void RenderScene( const renderView_t *renderView );
 
-	virtual int NumAreas( void ) const;
+	virtual int NumAreas() const;
 	virtual int PointInArea( const idVec3 &point ) const;
 	virtual int BoundsInAreas(
 		const idBounds &bounds, int *areas, int maxAreas ) const;
@@ -223,7 +222,7 @@ public:
 	void FreeWorld();
 	void ClearWorld();
 	void FreeDefs();
-	void TouchWorldModels( void );
+	void TouchWorldModels();
 	void AddWorldModelEntities();
 	void ClearPortalStates();
 	virtual bool InitFromMap( const char *mapName );
@@ -235,28 +234,28 @@ public:
 		const idWinding *w, viewEntity_t *space );
 	bool PortalIsFoggedOut( const portal_t *p );
 	void FloodViewThroughArea_r(
-		const idVec3 origin, int areaNum, const struct portalStack_s *ps );
+		const idVec3 origin, int areaNum, const struct portalStack_t *ps );
 	void FlowViewThroughPortals(
 		const idVec3 origin, int numPlanes, const idPlane *planes );
 	void FloodLightThroughArea_r( idRenderLightLocal *light, int areaNum,
-		const struct portalStack_s *ps );
+		const struct portalStack_t *ps );
 	void FlowLightThroughPortals( idRenderLightLocal *light );
 	areaNumRef_t *FloodFrustumAreas_r( const idFrustum &frustum,
 		const int areaNum, const idBounds &bounds, areaNumRef_t *areas );
 	areaNumRef_t *FloodFrustumAreas(
 		const idFrustum &frustum, areaNumRef_t *areas );
 	bool CullEntityByPortals(
-		const idRenderEntityLocal *entity, const struct portalStack_s *ps );
-	void AddAreaEntityRefs( int areaNum, const struct portalStack_s *ps );
+		const idRenderEntityLocal *entity, const struct portalStack_t *ps );
+	void AddAreaEntityRefs( int areaNum, const struct portalStack_t *ps );
 	bool CullLightByPortals(
-		const idRenderLightLocal *light, const struct portalStack_s *ps );
-	void AddAreaLightRefs( int areaNum, const struct portalStack_s *ps );
-	void AddAreaRefs( int areaNum, const struct portalStack_s *ps );
+		const idRenderLightLocal *light, const struct portalStack_t *ps );
+	void AddAreaLightRefs( int areaNum, const struct portalStack_t *ps );
+	void AddAreaRefs( int areaNum, const struct portalStack_t *ps );
 	void BuildConnectedAreas_r( int areaNum );
-	void BuildConnectedAreas( void );
-	void FindViewLightsAndEntities( void );
+	void BuildConnectedAreas();
+	void FindViewLightsAndEntities();
 
-	int NumPortals( void ) const;
+	int NumPortals() const;
 	qhandle_t FindPortal( const idBounds &b ) const;
 	void SetPortalState( qhandle_t portal, int blockingBits );
 	int GetPortalState( qhandle_t portal );
@@ -318,5 +317,3 @@ public:
 	// tr_light.c
 	void CreateLightDefInteractions( idRenderLightLocal *ldef );
 };
-
-#endif /* !__RENDERWORLDLOCAL_H__ */

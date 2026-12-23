@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __STACK_H__
-#define __STACK_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -49,10 +48,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 template<class type, int nextOffset>
 class idStackTemplate {
 public:
-	idStackTemplate( void );
+	idStackTemplate();
 
 	void Add( type *element );
-	type *Get( void );
+	type *Get();
 
 private:
 	type *top;
@@ -63,7 +62,7 @@ private:
 	( *(type **)( ( (byte *)element ) + nextOffset ) )
 
 template<class type, int nextOffset>
-idStackTemplate<type, nextOffset>::idStackTemplate( void ) {
+idStackTemplate<type, nextOffset>::idStackTemplate() {
 	top = bottom = NULL;
 }
 
@@ -77,7 +76,7 @@ void idStackTemplate<type, nextOffset>::Add( type *element ) {
 }
 
 template<class type, int nextOffset>
-type *idStackTemplate<type, nextOffset>::Get( void ) {
+type *idStackTemplate<type, nextOffset>::Get() {
 	type *element;
 
 	element = top;
@@ -90,5 +89,3 @@ type *idStackTemplate<type, nextOffset>::Get( void ) {
 	}
 	return element;
 }
-
-#endif /* !__STACK_H__ */

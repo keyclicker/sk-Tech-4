@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -167,10 +166,10 @@ void R_FreeInteractionCullInfo( srfCullInfo_t &cullInfo ) {
 }
 
 #define MAX_CLIPPED_POINTS 20
-typedef struct {
+struct clipTri_t {
 	int    numVerts;
 	idVec3 verts[MAX_CLIPPED_POINTS];
-} clipTri_t;
+};
 
 /*
 =============
@@ -466,7 +465,7 @@ static srfTriangles_t *R_CreateLightTris( const idRenderEntityLocal *ent,
 idInteraction::idInteraction
 ===============
 */
-idInteraction::idInteraction( void ) {
+idInteraction::idInteraction() {
 	numSurfaces = 0;
 	surfaces = NULL;
 	entityDef = NULL;
@@ -549,7 +548,7 @@ Frees the surfaces, but leaves the interaction linked in, so it
 will be regenerated automatically
 ===============
 */
-void idInteraction::FreeSurfaces( void ) {
+void idInteraction::FreeSurfaces() {
 	if ( this->surfaces ) {
 		for ( int i = 0; i < this->numSurfaces; i++ ) {
 			surfaceInteraction_t *sint = &this->surfaces[i];
@@ -582,7 +581,7 @@ void idInteraction::FreeSurfaces( void ) {
 idInteraction::Unlink
 ===============
 */
-void idInteraction::Unlink( void ) {
+void idInteraction::Unlink() {
 	// unlink from the entity's list
 	if ( this->entityPrev ) {
 		this->entityPrev->entityNext = this->entityNext;
@@ -617,7 +616,7 @@ idInteraction::UnlinkAndFree
 Removes links and puts it back on the free list.
 ===============
 */
-void idInteraction::UnlinkAndFree( void ) {
+void idInteraction::UnlinkAndFree() {
 	// clear the table pointer
 	idRenderWorldLocal *renderWorld = this->lightDef->world;
 	if ( renderWorld->interactionTable ) {
@@ -653,7 +652,7 @@ Makes the interaction empty and links it at the end of the entity's and light's
 interaction lists.
 ===============
 */
-void idInteraction::MakeEmpty( void ) {
+void idInteraction::MakeEmpty() {
 	// an empty interaction has no surfaces
 	numSurfaces = 0;
 
@@ -685,7 +684,7 @@ void idInteraction::MakeEmpty( void ) {
 idInteraction::HasShadows
 ===============
 */
-ID_INLINE bool idInteraction::HasShadows( void ) const {
+ID_INLINE bool idInteraction::HasShadows() const {
 	return ( !lightDef->parms.noShadows && !entityDef->parms.noShadow
 		&& lightDef->lightShader->LightCastsShadows() );
 }
@@ -698,7 +697,7 @@ Counts up the memory used by all the surfaceInteractions, which
 will be used to determine when we need to start purging old interactions.
 ===============
 */
-int idInteraction::MemoryUsed( void ) {
+int idInteraction::MemoryUsed() {
 	int total = 0;
 
 	for ( int i = 0; i < numSurfaces; i++ ) {
@@ -1098,7 +1097,7 @@ with this type of light, it can be skipped, but we might need to
 instantiate the dynamic model to find out
 ==================
 */
-void idInteraction::AddActiveInteraction( void ) {
+void idInteraction::AddActiveInteraction() {
 	viewLight_t  *vLight;
 	viewEntity_t *vEntity;
 	idScreenRect  shadowScissor;

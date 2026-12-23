@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "snd_local.h"
 
@@ -574,7 +573,7 @@ void idSoundWorldLocal::AVIUpdate() {
 idSoundWorldLocal::AVIClose
 ===================
 */
-void idSoundWorldLocal::AVIClose( void ) {
+void idSoundWorldLocal::AVIClose() {
 	int i;
 
 	if ( !fpa[0] ) {
@@ -1339,7 +1338,7 @@ void idSoundWorldLocal::StopAllSounds() {
 idSoundWorldLocal::Pause
 ===============
 */
-void idSoundWorldLocal::Pause( void ) {
+void idSoundWorldLocal::Pause() {
 	if ( pause44kHz >= 0 ) {
 		common->Warning( "idSoundWorldLocal::Pause: already paused" );
 		return;
@@ -1353,7 +1352,7 @@ void idSoundWorldLocal::Pause( void ) {
 idSoundWorldLocal::UnPause
 ===============
 */
-void idSoundWorldLocal::UnPause( void ) {
+void idSoundWorldLocal::UnPause() {
 	int offset44kHz;
 
 	if ( pause44kHz < 0 ) {
@@ -1372,7 +1371,7 @@ void idSoundWorldLocal::UnPause( void ) {
 idSoundWorldLocal::IsPaused
 ===============
 */
-bool idSoundWorldLocal::IsPaused( void ) {
+bool idSoundWorldLocal::IsPaused() {
 	return ( pause44kHz >= 0 );
 }
 

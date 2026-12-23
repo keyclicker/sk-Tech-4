@@ -32,29 +32,31 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
+#pragma once
+
 // vertex cache calls should only be made by the front end
 
 const int NUM_VERTEX_FRAMES = 2;
 
-typedef enum {
+enum vertBlockTag_t {
 	TAG_FREE,
 	TAG_USED,
 	TAG_TEMP // in frame temp area, not static area
-} vertBlockTag_t;
+};
 
-typedef struct vertCache_s {
+struct vertCache_t {
 	idBackendBuffer *buffer; // of its own, or shared by the frame temps
 	int              offset; // in the buffer
 
 	// may be larger than the amount asked for, due
 	// to round up and minimum fragment sizes
-	int                  size;
-	int                  tag;  // a tag of 0 is a free block
-	struct vertCache_s **user; // will be set to zero when purged
-	struct vertCache_s  *next,
+	int           size;
+	int           tag;  // a tag of 0 is a free block
+	vertCache_t **user; // will be set to zero when purged
+	vertCache_t  *next,
 		*prev;     // may be on the static list or one of the frame lists
 	int frameUsed; // it can't be purged if near the current frame
-} vertCache_t;
+};
 
 class idVertexCache {
 public:

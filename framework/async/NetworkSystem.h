@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __NETWORKSYSTEM_H__
-#define __NETWORKSYSTEM_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -45,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idNetworkSystem {
 public:
-	virtual ~idNetworkSystem( void ) {}
+	virtual ~idNetworkSystem() {}
 
 	virtual void ServerSendReliableMessage(
 		int clientNum, const idBitMsg &msg );
@@ -60,13 +59,11 @@ public:
 	virtual float ServerGetClientIncomingPacketLoss( int clientNum );
 
 	virtual void ClientSendReliableMessage( const idBitMsg &msg );
-	virtual int ClientGetPrediction( void );
-	virtual int ClientGetTimeSinceLastPacket( void );
-	virtual int ClientGetOutgoingRate( void );
-	virtual int ClientGetIncomingRate( void );
-	virtual float ClientGetIncomingPacketLoss( void );
+	virtual int ClientGetPrediction();
+	virtual int ClientGetTimeSinceLastPacket();
+	virtual int ClientGetOutgoingRate();
+	virtual int ClientGetIncomingRate();
+	virtual float ClientGetIncomingPacketLoss();
 };
 
 extern idNetworkSystem *networkSystem;
-
-#endif /* !__NETWORKSYSTEM_H__ */

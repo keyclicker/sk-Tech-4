@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __CMDARGS_H__
-#define __CMDARGS_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -45,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idCmdArgs {
 public:
-	idCmdArgs( void ) { argc = 0; }
+	idCmdArgs() { argc = 0; }
 	idCmdArgs( const char *text, bool keepAsStrings ) {
 		TokenizeString( text, keepAsStrings );
 	}
@@ -54,7 +53,7 @@ public:
 
 	// The functions that execute commands get their parameters with these
 	// functions.
-	int Argc( void ) const { return argc; }
+	int Argc() const { return argc; }
 	// Argv() will return an empty string, not NULL if arg >= argc.
 	const char *Argv( int arg ) const {
 		return ( arg >= 0 && arg < argc ) ? argv[arg] : "";
@@ -72,7 +71,7 @@ public:
 	void TokenizeString( const char *text, bool keepAsStrings );
 
 	void AppendArg( const char *text );
-	void Clear( void ) { argc = 0; }
+	void Clear() { argc = 0; }
 	const char **GetArgs( int *argc );
 
 private:
@@ -83,5 +82,3 @@ private:
 	char *argv[MAX_COMMAND_ARGS];        // points into tokenized
 	char  tokenized[MAX_COMMAND_STRING]; // will have 0 bytes inserted
 };
-
-#endif /* !__CMDARGS_H__ */

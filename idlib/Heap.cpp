@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #ifndef USE_LIBC_MALLOC
 #define USE_LIBC_MALLOC 0
@@ -60,9 +59,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idHeap {
 public:
-	idHeap( void );
-	~idHeap( void );   // frees all associated data
-	void Init( void ); // initialize
+	idHeap();
+	~idHeap();   // frees all associated data
+	void Init(); // initialize
 
 	// allocate memory
 	void *Allocate( const dword bytes );
@@ -72,9 +71,9 @@ public:
 	void *Allocate16( const dword bytes ); // allocate 16 byte aligned memory
 	void Free16( void *p );                // free 16 byte aligned memory
 	dword Msize( void *p );                // return size of data block
-	void Dump( void );
+	void Dump();
 
-	void AllocDefragBlock( void ); // hack for huge renderbumps
+	void AllocDefragBlock(); // hack for huge renderbumps
 
 private:
 	enum {
@@ -153,7 +152,7 @@ private:
 	void *LargeAllocate( dword bytes ); // allocate large block from OS directly
 	void LargeFree( void *ptr ); // free memory allocated by large heap manager
 
-	void ReleaseSwappedPages( void );
+	void ReleaseSwappedPages();
 	void FreePageReal( idHeap::page_s *p );
 };
 
@@ -192,7 +191,7 @@ void idHeap::Init() {
 idHeap::idHeap
 ================
 */
-idHeap::idHeap( void ) {
+idHeap::idHeap() {
 	Init();
 }
 
@@ -203,7 +202,7 @@ idHeap::~idHeap
   returns all allocated memory back to OS
 ================
 */
-idHeap::~idHeap( void ) {
+idHeap::~idHeap() {
 	idHeap::page_s *p;
 
 	if ( smallCurPage ) {
@@ -251,7 +250,7 @@ idHeap::~idHeap( void ) {
 idHeap::AllocDefragBlock
 ================
 */
-void idHeap::AllocDefragBlock( void ) {
+void idHeap::AllocDefragBlock() {
 	int size = 0x40000000;
 
 	if ( defragBlock ) {
@@ -419,7 +418,7 @@ idHeap::Dump
   dump contents of the heap
 ================
 */
-void idHeap::Dump( void ) {
+void idHeap::Dump() {
 	idHeap::page_s *pg;
 
 	for ( pg = smallFirstUsedPage; pg; pg = pg->next ) {
@@ -1020,7 +1019,7 @@ static memoryStats_t mem_frame_frees;
 Mem_ClearFrameStats
 ==================
 */
-void Mem_ClearFrameStats( void ) {
+void Mem_ClearFrameStats() {
 	mem_frame_allocs.num = mem_frame_frees.num = 0;
 	mem_frame_allocs.minSize = mem_frame_frees.minSize = 0x0fffffff;
 	mem_frame_allocs.maxSize = mem_frame_frees.maxSize = -1;
@@ -1171,7 +1170,7 @@ void *Mem_ClearedAlloc( const int size ) {
 Mem_ClearedAlloc
 ==================
 */
-void Mem_AllocDefragBlock( void ) {
+void Mem_AllocDefragBlock() {
 	mem_heap->AllocDefragBlock();
 }
 
@@ -1207,7 +1206,7 @@ void Mem_DumpCompressed_f( const idCmdArgs &args ) {}
 Mem_Init
 ==================
 */
-void Mem_Init( void ) {
+void Mem_Init() {
 	mem_heap = new idHeap;
 	Mem_ClearFrameStats();
 }
@@ -1217,7 +1216,7 @@ void Mem_Init( void ) {
 Mem_Shutdown
 ==================
 */
-void Mem_Shutdown( void ) {
+void Mem_Shutdown() {
 	idHeap *m = mem_heap;
 	mem_heap = NULL;
 	delete m;

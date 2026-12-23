@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AAS_local.h"
 
@@ -42,7 +41,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idAAS::Alloc
 ============
 */
-idAAS *idAAS::Alloc( void ) {
+idAAS *idAAS::Alloc() {
 	return new idAASLocal;
 }
 
@@ -51,14 +50,14 @@ idAAS *idAAS::Alloc( void ) {
 idAAS::idAAS
 ============
 */
-idAAS::~idAAS( void ) {}
+idAAS::~idAAS() {}
 
 /*
 ============
 idAASLocal::idAASLocal
 ============
 */
-idAASLocal::idAASLocal( void ) {
+idAASLocal::idAASLocal() {
 	file = NULL;
 }
 
@@ -67,7 +66,7 @@ idAASLocal::idAASLocal( void ) {
 idAASLocal::~idAASLocal
 ============
 */
-idAASLocal::~idAASLocal( void ) {
+idAASLocal::~idAASLocal() {
 	Shutdown();
 }
 
@@ -99,7 +98,7 @@ bool idAASLocal::Init( const idStr &mapName, unsigned int mapFileCRC ) {
 idAASLocal::Shutdown
 ============
 */
-void idAASLocal::Shutdown( void ) {
+void idAASLocal::Shutdown() {
 	if ( file ) {
 		ShutdownRouting();
 		RemoveAllObstacles();
@@ -113,7 +112,7 @@ void idAASLocal::Shutdown( void ) {
 idAASLocal::Stats
 ============
 */
-void idAASLocal::Stats( void ) const {
+void idAASLocal::Stats() const {
 	if ( !file ) {
 		return;
 	}
@@ -127,7 +126,7 @@ void idAASLocal::Stats( void ) const {
 idAASLocal::GetSettings
 ============
 */
-const idAASSettings *idAASLocal::GetSettings( void ) const {
+const idAASSettings *idAASLocal::GetSettings() const {
 	if ( !file ) {
 		return NULL;
 	}

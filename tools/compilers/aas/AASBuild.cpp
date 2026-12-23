@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AASBuild_local.h"
 
@@ -50,7 +49,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idAASBuild::idAASBuild
 ============
 */
-idAASBuild::idAASBuild( void ) {
+idAASBuild::idAASBuild() {
 	file = NULL;
 	procNodes = NULL;
 	numProcNodes = 0;
@@ -65,7 +64,7 @@ idAASBuild::idAASBuild( void ) {
 idAASBuild::~idAASBuild
 ============
 */
-idAASBuild::~idAASBuild( void ) {
+idAASBuild::~idAASBuild() {
 	Shutdown();
 }
 
@@ -74,7 +73,7 @@ idAASBuild::~idAASBuild( void ) {
 idAASBuild::Shutdown
 ================
 */
-void idAASBuild::Shutdown( void ) {
+void idAASBuild::Shutdown() {
 	aasSettings = NULL;
 	if ( file ) {
 		delete file;
@@ -196,7 +195,7 @@ bool idAASBuild::LoadProcBSP( const char *name, ID_TIME_T minFileTime ) {
 idAASBuild::DeleteProcBSP
 ============
 */
-void idAASBuild::DeleteProcBSP( void ) {
+void idAASBuild::DeleteProcBSP() {
 	if ( procNodes ) {
 		Mem_Free( procNodes );
 		procNodes = NULL;

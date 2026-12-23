@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -45,7 +44,7 @@ glconfig_t glConfig;
 
 idRenderBackend *backend;
 
-static void GfxInfo_f( void );
+static void GfxInfo_f();
 
 // the first one is the default
 static const char *r_backendArgs[] = {
@@ -468,10 +467,10 @@ will be used instead. -2 leaves the size to the platform
 and is returned as 0 x 0.
 ====================
 */
-typedef struct vidmode_s {
+struct vidmode_t {
 	const char *description;
 	int         width, height;
-} vidmode_t;
+};
 
 vidmode_t r_vidModes[] = {
 	{ "Mode  0: 320x240", 320, 240 },
@@ -524,7 +523,7 @@ R_FindBackend
 the one r_backend names
 ==================
 */
-static idRenderBackend *R_FindBackend( void ) {
+static idRenderBackend *R_FindBackend() {
 #ifdef SKTECH4_GL
 	if ( !idStr::Icmp( r_backend.GetString(), "gl" ) ) {
 		return R_GetBackendGL();
@@ -553,7 +552,7 @@ all renderSystem functions will still operate properly, notably the material
 and model information functions.
 ==================
 */
-static void R_InitBackend( void ) {
+static void R_InitBackend() {
 	glimpParms_t parms;
 	int          i;
 
@@ -621,7 +620,7 @@ static void R_InitBackend( void ) {
 R_ShutdownBackend
 ==================
 */
-static void R_ShutdownBackend( void ) {
+static void R_ShutdownBackend() {
 	// none yet after an early fatal error
 	if ( backend ) {
 		vertexCache.Shutdown();
@@ -1711,7 +1710,7 @@ void R_VidRestart_f( const idCmdArgs &args ) {
 R_InitMaterials
 =================
 */
-void R_InitMaterials( void ) {
+void R_InitMaterials() {
 	tr.defaultMaterial = declManager->FindMaterial( "_default", false );
 	if ( !tr.defaultMaterial ) {
 		common->FatalError( "_default material not found" );
@@ -1778,7 +1777,7 @@ void R_TouchGui_f( const idCmdArgs &args ) {
 R_InitCvars
 =================
 */
-void R_InitCvars( void ) {
+void R_InitCvars() {
 	// update latched cvars here
 }
 
@@ -1787,7 +1786,7 @@ void R_InitCvars( void ) {
 R_InitCommands
 =================
 */
-void R_InitCommands( void ) {
+void R_InitCommands() {
 #ifdef SKTECH4_GL
 	cmdSystem->AddCommand( "MakeMegaTexture", idMegaTexture::MakeMegaTexture_f,
 		CMD_FL_RENDERER | CMD_FL_CHEAT, "processes giant images" );
@@ -1848,7 +1847,7 @@ void R_InitCommands( void ) {
 idRenderSystemLocal::Clear
 ===============
 */
-void idRenderSystemLocal::Clear( void ) {
+void idRenderSystemLocal::Clear() {
 	registered = false;
 	frameCount = 0;
 	viewCount = 0;
@@ -1888,7 +1887,7 @@ void idRenderSystemLocal::Clear( void ) {
 idRenderSystemLocal::Init
 ===============
 */
-void idRenderSystemLocal::Init( void ) {
+void idRenderSystemLocal::Init() {
 	common->Printf( "------- Initializing renderSystem --------\n" );
 
 	// clear all our internal state
@@ -1944,7 +1943,7 @@ void idRenderSystemLocal::Init( void ) {
 idRenderSystemLocal::Shutdown
 ===============
 */
-void idRenderSystemLocal::Shutdown( void ) {
+void idRenderSystemLocal::Shutdown() {
 	common->Printf( "idRenderSystem::Shutdown()\n" );
 
 	// without a renderer there's nothing to refresh
@@ -1992,7 +1991,7 @@ void idRenderSystemLocal::Shutdown( void ) {
 idRenderSystemLocal::BeginLevelLoad
 ========================
 */
-void idRenderSystemLocal::BeginLevelLoad( void ) {
+void idRenderSystemLocal::BeginLevelLoad() {
 	renderModelManager->BeginLevelLoad();
 	globalImages->BeginLevelLoad();
 }
@@ -2002,7 +2001,7 @@ void idRenderSystemLocal::BeginLevelLoad( void ) {
 idRenderSystemLocal::EndLevelLoad
 ========================
 */
-void idRenderSystemLocal::EndLevelLoad( void ) {
+void idRenderSystemLocal::EndLevelLoad() {
 	renderModelManager->EndLevelLoad();
 	globalImages->EndLevelLoad();
 }
@@ -2012,7 +2011,7 @@ void idRenderSystemLocal::EndLevelLoad( void ) {
 idRenderSystemLocal::InitOpenGL
 ========================
 */
-void idRenderSystemLocal::InitOpenGL( void ) {
+void idRenderSystemLocal::InitOpenGL() {
 	// if OpenGL isn't started, start it now
 	if ( !glConfig.isInitialized ) {
 		R_InitBackend();
@@ -2029,7 +2028,7 @@ void idRenderSystemLocal::InitOpenGL( void ) {
 idRenderSystemLocal::ShutdownOpenGL
 ========================
 */
-void idRenderSystemLocal::ShutdownOpenGL( void ) {
+void idRenderSystemLocal::ShutdownOpenGL() {
 	// free the context and close the window
 	R_ShutdownFrameData();
 	R_ShutdownBackend();
@@ -2040,7 +2039,7 @@ void idRenderSystemLocal::ShutdownOpenGL( void ) {
 idRenderSystemLocal::IsOpenGLRunning
 ========================
 */
-bool idRenderSystemLocal::IsOpenGLRunning( void ) const {
+bool idRenderSystemLocal::IsOpenGLRunning() const {
 	if ( !glConfig.isInitialized ) {
 		return false;
 	}
@@ -2052,7 +2051,7 @@ bool idRenderSystemLocal::IsOpenGLRunning( void ) const {
 idRenderSystemLocal::IsFullScreen
 ========================
 */
-bool idRenderSystemLocal::IsFullScreen( void ) const {
+bool idRenderSystemLocal::IsFullScreen() const {
 	return glConfig.isFullscreen;
 }
 
@@ -2061,7 +2060,7 @@ bool idRenderSystemLocal::IsFullScreen( void ) const {
 idRenderSystemLocal::GetScreenWidth
 ========================
 */
-int idRenderSystemLocal::GetScreenWidth( void ) const {
+int idRenderSystemLocal::GetScreenWidth() const {
 	return glConfig.vidWidth;
 }
 
@@ -2070,6 +2069,6 @@ int idRenderSystemLocal::GetScreenWidth( void ) const {
 idRenderSystemLocal::GetScreenHeight
 ========================
 */
-int idRenderSystemLocal::GetScreenHeight( void ) const {
+int idRenderSystemLocal::GetScreenHeight() const {
 	return glConfig.vidHeight;
 }

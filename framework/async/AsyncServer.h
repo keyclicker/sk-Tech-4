@@ -34,8 +34,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
-#ifndef __ASYNCSERVER_H__
-#define __ASYNCSERVER_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -53,7 +52,7 @@ const int MAX_CHALLENGES = 1024;
 const int AUTHORIZE_TIMEOUT = 5000;
 
 // states for the server's authorization process
-typedef enum {
+enum authState_t {
 	// we are waiting for a confirm/deny from auth
 	// this is subject to timeout if we don't hear from auth
 	// or a permanent wait if auth said so
@@ -64,30 +63,30 @@ typedef enum {
 	CDK_PUREWAIT,
 	CDK_PUREOK,
 	CDK_MAXSTATES
-} authState_t;
+};
 
 // states from the auth server, while the client is in CDK_WAIT
-typedef enum {
+enum authReply_t {
 	AUTH_NONE = 0, // no reply yet
 	AUTH_OK,       // this client is good
 	AUTH_WAIT,     // wait - keep sending me srvAuth though
 	AUTH_DENY,     // denied - don't send me anything about this client anymore
 	AUTH_MAXSTATES
-} authReply_t;
+};
 
 // message from auth to be forwarded back to the client
 // some are locally hardcoded to save space, auth has the possibility to send a
 // custom reply
-typedef enum {
+enum authReplyMsg_t {
 	AUTH_REPLY_WAITING = 0, // waiting on an initial reply from auth
 	AUTH_REPLY_UNKNOWN,     // client unknown to auth
 	AUTH_REPLY_DENIED,      // access denied
 	AUTH_REPLY_PRINT,       // custom message
 	AUTH_REPLY_SRVWAIT, // auth server replied and tells us he's working on it
 	AUTH_REPLY_MAXSTATES
-} authReplyMsg_t;
+};
 
-typedef struct challenge_s {
+struct challenge_t {
 	netadr_t       address;   // client address
 	int            clientId;  // client identification
 	int            challenge; // challenge code
@@ -99,9 +98,9 @@ typedef struct challenge_s {
 	authReplyMsg_t authReplyMsg;   // default auth messages
 	idStr          authReplyPrint; // custom msg
 	char           guid[12];       // guid
-} challenge_t;
+};
 
-typedef enum {
+enum serverClientState_t {
 	SCS_FREE, // can be reused for a new connection
 
 	// client has been disconnected, but don't reuse connection for a couple
@@ -113,9 +112,9 @@ typedef enum {
 
 	SCS_CONNECTED, // client is connected
 	SCS_INGAME     // client is in the game
-} serverClientState_t;
+};
 
-typedef struct serverClient_s {
+struct serverClient_t {
 	int                 clientId;
 	serverClientState_t clientState;
 	int                 clientPrediction;
@@ -139,25 +138,24 @@ typedef struct serverClient_s {
 	int          numDuplicatedUsercmds;
 
 	char guid[12]; // Even Balance - M. Quinn
-
-} serverClient_t;
+};
 
 class idAsyncServer {
 public:
 	idAsyncServer();
 
-	bool InitPort( void );
-	void ClosePort( void );
-	void Spawn( void );
-	void Kill( void );
-	void ExecuteMapChange( void );
+	bool InitPort();
+	void ClosePort();
+	void Spawn();
+	void Kill();
+	void ExecuteMapChange();
 
-	int GetPort( void ) const;
-	netadr_t GetBoundAdr( void ) const;
-	bool IsActive( void ) const { return active; }
-	int GetDelay( void ) const { return gameTimeResidual; }
-	int GetOutgoingRate( void ) const;
-	int GetIncomingRate( void ) const;
+	int GetPort() const;
+	netadr_t GetBoundAdr() const;
+	bool IsActive() const { return active; }
+	int GetDelay() const { return gameTimeResidual; }
+	int GetOutgoingRate() const;
+	int GetIncomingRate() const;
 	bool IsClientInGame( int clientNum ) const;
 	int GetClientPing( int clientNum ) const;
 	int GetClientPrediction( int clientNum ) const;
@@ -168,12 +166,12 @@ public:
 	float GetClientOutgoingCompression( int clientNum ) const;
 	float GetClientIncomingCompression( int clientNum ) const;
 	float GetClientIncomingPacketLoss( int clientNum ) const;
-	int GetNumClients( void ) const;
-	int GetNumIdleClients( void ) const;
-	int GetLocalClientNum( void ) const { return localClientNum; }
+	int GetNumClients() const;
+	int GetNumIdleClients() const;
+	int GetLocalClientNum() const { return localClientNum; }
 
-	void RunFrame( void );
-	void ProcessConnectionLessMessages( void );
+	void RunFrame();
+	void ProcessConnectionLessMessages();
 	void RemoteConsoleOutput( const char *string );
 	void SendReliableGameMessage( int clientNum, const idBitMsg &msg );
 	void SendReliableGameMessageExcluding( int clientNum, const idBitMsg &msg );
@@ -182,14 +180,14 @@ public:
 	void MasterHeartbeat( bool force = false );
 	void DropClient( int clientNum, const char *reason );
 
-	void PacifierUpdate( void );
+	void PacifierUpdate();
 
 	void UpdateUI( int clientNum );
 
-	void UpdateAsyncStatsAvg( void );
+	void UpdateAsyncStatsAvg();
 	void GetAsyncStatsAvgMsg( idStr &msg );
 
-	void PrintLocalServerInfo( void );
+	void PrintLocalServerInfo();
 
 private:
 	bool active;   // true if server is active
@@ -238,9 +236,9 @@ private:
 	void ClearClient( int clientNum );
 	void InitClient( int clientNum, int clientId, int clientRate );
 	void InitLocalClient( int clientNum );
-	void BeginLocalClient( void );
-	void LocalClientInput( void );
-	void CheckClientTimeouts( void );
+	void BeginLocalClient();
+	void LocalClientInput();
+	void CheckClientTimeouts();
 	void SendPrintBroadcast( const char *string );
 	void SendPrintToClient( int clientNum, const char *string );
 	void SendUserInfoBroadcast(
@@ -284,5 +282,3 @@ private:
 	void ProcessDownloadRequestMessage(
 		const netadr_t from, const idBitMsg &msg );
 };
-
-#endif /* !__ASYNCSERVER_H__ */

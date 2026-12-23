@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 #include "Simd_Generic.h"
 
@@ -48,7 +47,7 @@ idSIMDProcessor *SIMDProcessor = NULL;
 idSIMD::Init
 ================
 */
-void idSIMD::Init( void ) {
+void idSIMD::Init() {
 	generic = new idSIMD_Generic;
 	generic->cpuid = CPUID_GENERIC;
 	processor = NULL;
@@ -101,7 +100,7 @@ void idSIMD::InitProcessor( const char *module, bool forceGeneric ) {
 idSIMD::Shutdown
 ================
 */
-void idSIMD::Shutdown( void ) {
+void idSIMD::Shutdown() {
 	if ( processor != generic ) {
 		delete processor;
 	}
@@ -167,7 +166,7 @@ void PrintClocks(
 GetBaseClocks
 ============
 */
-void GetBaseClocks( void ) {
+void GetBaseClocks() {
 	int i, start, end, bestClocks;
 
 	bestClocks = 0;
@@ -184,7 +183,7 @@ void GetBaseClocks( void ) {
 TestAdd
 ============
 */
-void TestAdd( void ) {
+void TestAdd() {
 	int       i;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( float fdst0[COUNT] );
@@ -261,7 +260,7 @@ void TestAdd( void ) {
 TestSub
 ============
 */
-void TestSub( void ) {
+void TestSub() {
 	int       i;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( float fdst0[COUNT] );
@@ -338,7 +337,7 @@ void TestSub( void ) {
 TestMul
 ============
 */
-void TestMul( void ) {
+void TestMul() {
 	int       i;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( float fdst0[COUNT] );
@@ -415,7 +414,7 @@ void TestMul( void ) {
 TestDiv
 ============
 */
-void TestDiv( void ) {
+void TestDiv() {
 	int       i;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( float fdst0[COUNT] );
@@ -494,7 +493,7 @@ void TestDiv( void ) {
 TestMulAdd
 ============
 */
-void TestMulAdd( void ) {
+void TestMulAdd() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( float fdst0[COUNT] );
@@ -552,7 +551,7 @@ void TestMulAdd( void ) {
 TestMulSub
 ============
 */
-void TestMulSub( void ) {
+void TestMulSub() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( float fdst0[COUNT] );
@@ -610,7 +609,7 @@ void TestMulSub( void ) {
 TestDot
 ============
 */
-void TestDot( void ) {
+void TestDot() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( float fdst0[COUNT] );
@@ -865,7 +864,7 @@ void TestDot( void ) {
 TestCompare
 ============
 */
-void TestCompare( void ) {
+void TestCompare() {
 	int       i;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( float fsrc0[COUNT] );
@@ -1117,7 +1116,7 @@ void TestCompare( void ) {
 TestMinMax
 ============
 */
-void TestMinMax( void ) {
+void TestMinMax() {
 	int       i;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( float fsrc0[COUNT] );
@@ -1259,7 +1258,7 @@ void TestMinMax( void ) {
 TestClamp
 ============
 */
-void TestClamp( void ) {
+void TestClamp() {
 	int       i;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( float fdst0[COUNT] );
@@ -1359,7 +1358,7 @@ void TestClamp( void ) {
 TestMemcpy
 ============
 */
-void TestMemcpy( void ) {
+void TestMemcpy() {
 	int  i, j;
 	byte test0[8192];
 	byte test1[8192];
@@ -1388,7 +1387,7 @@ void TestMemcpy( void ) {
 TestMemset
 ============
 */
-void TestMemset( void ) {
+void TestMemset() {
 	int  i, j, k;
 	byte test[8192];
 
@@ -1418,7 +1417,7 @@ void TestMemset( void ) {
 TestMatXMultiplyVecX
 ============
 */
-void TestMatXMultiplyVecX( void ) {
+void TestMatXMultiplyVecX() {
 	int         i, j;
 	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
 	const char *result;
@@ -1540,7 +1539,7 @@ void TestMatXMultiplyVecX( void ) {
 TestMatXMultiplyAddVecX
 ============
 */
-void TestMatXMultiplyAddVecX( void ) {
+void TestMatXMultiplyAddVecX() {
 	int         i, j;
 	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
 	const char *result;
@@ -1664,7 +1663,7 @@ void TestMatXMultiplyAddVecX( void ) {
 TestMatXTransposeMultiplyVecX
 ============
 */
-void TestMatXTransposeMultiplyVecX( void ) {
+void TestMatXTransposeMultiplyVecX() {
 	int         i, j;
 	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
 	const char *result;
@@ -1754,7 +1753,7 @@ void TestMatXTransposeMultiplyVecX( void ) {
 TestMatXTransposeMultiplyAddVecX
 ============
 */
-void TestMatXTransposeMultiplyAddVecX( void ) {
+void TestMatXTransposeMultiplyAddVecX() {
 	int         i, j;
 	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
 	const char *result;
@@ -1847,7 +1846,7 @@ TestMatXMultiplyMatX
 #define TEST_VALUE_RANGE       10.0f
 #define MATX_MATX_SIMD_EPSILON 1e-4f
 
-void TestMatXMultiplyMatX( void ) {
+void TestMatXMultiplyMatX() {
 	int         i, j;
 	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
 	const char *result;
@@ -2002,7 +2001,7 @@ void TestMatXMultiplyMatX( void ) {
 TestMatXTransposeMultiplyMatX
 ============
 */
-void TestMatXTransposeMultiplyMatX( void ) {
+void TestMatXTransposeMultiplyMatX() {
 	int         i, j;
 	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
 	const char *result;
@@ -2090,7 +2089,7 @@ void TestMatXTransposeMultiplyMatX( void ) {
 TestMatXLowerTriangularSolve
 ============
 */
-void TestMatXLowerTriangularSolve( void ) {
+void TestMatXLowerTriangularSolve() {
 	int         i, j;
 	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
 	const char *result;
@@ -2142,7 +2141,7 @@ void TestMatXLowerTriangularSolve( void ) {
 TestMatXLowerTriangularSolveTranspose
 ============
 */
-void TestMatXLowerTriangularSolveTranspose( void ) {
+void TestMatXLowerTriangularSolveTranspose() {
 	int         i, j;
 	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
 	const char *result;
@@ -2197,7 +2196,7 @@ void TestMatXLowerTriangularSolveTranspose( void ) {
 TestMatXLDLTFactor
 ============
 */
-void TestMatXLDLTFactor( void ) {
+void TestMatXLDLTFactor() {
 	int         i, j;
 	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
 	const char *result;
@@ -2250,7 +2249,7 @@ void TestMatXLDLTFactor( void ) {
 TestBlendJoints
 ============
 */
-void TestBlendJoints( void ) {
+void TestBlendJoints() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idJointQuat baseJoints[COUNT] );
@@ -2323,7 +2322,7 @@ void TestBlendJoints( void ) {
 TestConvertJointQuatsToJointMats
 ============
 */
-void TestConvertJointQuatsToJointMats( void ) {
+void TestConvertJointQuatsToJointMats() {
 	int       i;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idJointQuat baseJoints[COUNT] );
@@ -2377,7 +2376,7 @@ void TestConvertJointQuatsToJointMats( void ) {
 TestConvertJointMatsToJointQuats
 ============
 */
-void TestConvertJointMatsToJointQuats( void ) {
+void TestConvertJointMatsToJointQuats() {
 	int       i;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idJointMat baseJoints[COUNT] );
@@ -2440,7 +2439,7 @@ void TestConvertJointMatsToJointQuats( void ) {
 TestTransformJoints
 ============
 */
-void TestTransformJoints( void ) {
+void TestTransformJoints() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idJointMat joints[COUNT + 1] );
@@ -2503,7 +2502,7 @@ void TestTransformJoints( void ) {
 TestUntransformJoints
 ============
 */
-void TestUntransformJoints( void ) {
+void TestUntransformJoints() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idJointMat joints[COUNT + 1] );
@@ -2568,7 +2567,7 @@ TestTransformVerts
 */
 #define NUMJOINTS 64
 #define NUMVERTS  COUNT / 2
-void TestTransformVerts( void ) {
+void TestTransformVerts() {
 	int       i;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idDrawVert drawVerts1[NUMVERTS] );
@@ -2637,7 +2636,7 @@ void TestTransformVerts( void ) {
 TestTracePointCull
 ============
 */
-void TestTracePointCull( void ) {
+void TestTracePointCull() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idPlane planes[4] );
@@ -2698,7 +2697,7 @@ void TestTracePointCull( void ) {
 TestDecalPointCull
 ============
 */
-void TestDecalPointCull( void ) {
+void TestDecalPointCull() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idPlane planes[6] );
@@ -2760,7 +2759,7 @@ void TestDecalPointCull( void ) {
 TestOverlayPointCull
 ============
 */
-void TestOverlayPointCull( void ) {
+void TestOverlayPointCull() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idPlane planes[2] );
@@ -2821,7 +2820,7 @@ void TestOverlayPointCull( void ) {
 TestDeriveTriPlanes
 ============
 */
-void TestDeriveTriPlanes( void ) {
+void TestDeriveTriPlanes() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idDrawVert drawVerts1[COUNT] );
@@ -2883,7 +2882,7 @@ void TestDeriveTriPlanes( void ) {
 TestDeriveTangents
 ============
 */
-void TestDeriveTangents( void ) {
+void TestDeriveTangents() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idDrawVert drawVerts1[COUNT] );
@@ -2977,12 +2976,12 @@ void TestDeriveTangents( void ) {
 TestDeriveUnsmoothedTangents
 ============
 */
-void TestDeriveUnsmoothedTangents( void ) {
+void TestDeriveUnsmoothedTangents() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idDrawVert drawVerts1[COUNT] );
 	ALIGN16( idDrawVert drawVerts2[COUNT] );
-	ALIGN16( dominantTri_s dominantTris[COUNT] );
+	ALIGN16( dominantTri_t dominantTris[COUNT] );
 	const char *result;
 
 	idRandom srnd( RANDOM_SEED );
@@ -3056,7 +3055,7 @@ void TestDeriveUnsmoothedTangents( void ) {
 TestNormalizeTangents
 ============
 */
-void TestNormalizeTangents( void ) {
+void TestNormalizeTangents() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idDrawVert drawVerts1[COUNT] );
@@ -3120,7 +3119,7 @@ void TestNormalizeTangents( void ) {
 TestGetTextureSpaceLightVectors
 ============
 */
-void TestGetTextureSpaceLightVectors( void ) {
+void TestGetTextureSpaceLightVectors() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idDrawVert drawVerts[COUNT] );
@@ -3188,7 +3187,7 @@ void TestGetTextureSpaceLightVectors( void ) {
 TestGetSpecularTextureCoords
 ============
 */
-void TestGetSpecularTextureCoords( void ) {
+void TestGetSpecularTextureCoords() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idDrawVert drawVerts[COUNT] );
@@ -3259,7 +3258,7 @@ void TestGetSpecularTextureCoords( void ) {
 TestCreateShadowCache
 ============
 */
-void TestCreateShadowCache( void ) {
+void TestCreateShadowCache() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( idDrawVert drawVerts[COUNT] );
@@ -3371,7 +3370,7 @@ TestSoundUpSampling
 */
 #define SOUND_UPSAMPLE_EPSILON 1.0f
 
-void TestSoundUpSampling( void ) {
+void TestSoundUpSampling() {
 	int       i;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( short pcm[MIXBUFFER_SAMPLES * 2] );
@@ -3483,7 +3482,7 @@ TestSoundMixing
 */
 #define SOUND_MIX_EPSILON 2.0f
 
-void TestSoundMixing( void ) {
+void TestSoundMixing() {
 	int       i, j;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( float origMixBuffer[MIXBUFFER_SAMPLES * 6] );
@@ -3697,7 +3696,7 @@ void TestSoundMixing( void ) {
 TestMath
 ============
 */
-void TestMath( void ) {
+void TestMath() {
 	int       i;
 	TIME_TYPE start, end, bestClocks;
 
@@ -4101,7 +4100,7 @@ TestNegate
 */
 
 // this wasn't previously in the test
-void TestNegate( void ) {
+void TestNegate() {
 	int       i;
 	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
 	ALIGN16( float fsrc0[COUNT] );

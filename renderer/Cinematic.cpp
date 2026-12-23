@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -97,10 +96,10 @@ private:
 	bool smootheddouble;
 	bool inMemory;
 
-	void RoQ_init( void );
+	void RoQ_init();
 	void blitVQQuad32fs( byte **status, unsigned char *data );
-	void RoQShutdown( void );
-	void RoQInterrupt( void );
+	void RoQShutdown();
+	void RoQInterrupt();
 
 	void move8_32( byte *src, byte *dst, int spl );
 	void move4_32( byte *src, byte *dst, int spl );
@@ -154,7 +153,7 @@ static unsigned short *vq8 = NULL;
 idCinematicLocal::InitCinematic
 ==============
 */
-void idCinematic::InitCinematic( void ) {
+void idCinematic::InitCinematic() {
 	float t_ub, t_vr, t_ug, t_vg;
 	int   i;
 
@@ -184,7 +183,7 @@ void idCinematic::InitCinematic( void ) {
 idCinematicLocal::ShutdownCinematic
 ==============
 */
-void idCinematic::ShutdownCinematic( void ) {
+void idCinematic::ShutdownCinematic() {
 	Mem_Free( file );
 	file = NULL;
 	Mem_Free( vq2 );
@@ -1275,7 +1274,7 @@ static void JPEGBlit(
 idCinematicLocal::RoQInterrupt
 ==============
 */
-void idCinematicLocal::RoQInterrupt( void ) {
+void idCinematicLocal::RoQInterrupt() {
 	byte *framedata;
 
 	iFile->Read( file, RoQFrameSize + 8 );
@@ -1385,7 +1384,7 @@ redump:
 idCinematicLocal::RoQ_init
 ==============
 */
-void idCinematicLocal::RoQ_init( void ) {
+void idCinematicLocal::RoQ_init() {
 	RoQPlayed = 24;
 
 	/*	get frame rate */
@@ -1406,7 +1405,7 @@ void idCinematicLocal::RoQ_init( void ) {
 idCinematicLocal::RoQShutdown
 ==============
 */
-void idCinematicLocal::RoQShutdown( void ) {
+void idCinematicLocal::RoQShutdown() {
 	if ( status == FMV_IDLE ) {
 		return;
 	}

@@ -31,8 +31,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef IDRECTANGLE_H_
-#define IDRECTANGLE_H_
+#pragma once
+
 //
 // simple rectangle
 //
@@ -115,7 +115,7 @@ public:
 	idRectangle &operator=( const idVec4 v );
 	int operator==( const idRectangle &a ) const;
 	float &operator[]( const int index );
-	char *String( void ) const;
+	char *String() const;
 	const idVec4 &ToVec4() const;
 };
 
@@ -217,5 +217,3 @@ public:
 protected:
 	idList<idRectangle> rects;
 };
-
-#endif

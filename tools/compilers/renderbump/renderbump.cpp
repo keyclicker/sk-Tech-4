@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../../../renderer/gl/gl_local.h"
 
@@ -64,27 +63,27 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define INITIAL_TRI_TO_LINK_EXPANSION 16 // can grow as needed
 #define HASH_AXIS_BINS                100
 
-typedef struct {
+struct triLink_t {
 	int faceNum;
 	int nextLink;
-} triLink_t;
+};
 
-typedef struct {
+struct binLink_t {
 	int triLink;
 	int rayNumber; // don't need to test again if still on same ray
-} binLink_t;
+};
 
 #define MAX_LINKS_PER_BLOCK 0x100000
 #define MAX_LINK_BLOCKS     0x100
-typedef struct {
+struct triHash_t {
 	idBounds   bounds;
 	float      binSize[3];
 	int        numLinkBlocks;
 	triLink_t *linkBlocks[MAX_LINK_BLOCKS];
 	binLink_t  binLinks[HASH_AXIS_BINS][HASH_AXIS_BINS][HASH_AXIS_BINS];
-} triHash_t;
+};
 
-typedef struct {
+struct renderBump_t {
 	char  outputName[MAX_QPATH];
 	char  highName[MAX_QPATH];
 	byte *localPic;
@@ -104,7 +103,7 @@ typedef struct {
 	srfTriangles_t *mesh; // high poly mesh
 	idRenderModel  *highModel;
 	triHash_t      *hash;
-} renderBump_t;
+};
 
 static float traceFraction;
 static int   rayNumber; // for avoiding retests of bins and faces
@@ -116,7 +115,7 @@ static int oldWidth, oldHeight;
 SaveWindow
 ===============
 */
-static void SaveWindow( void ) {
+static void SaveWindow() {
 	oldWidth = glConfig.vidWidth;
 	oldHeight = glConfig.vidHeight;
 }
@@ -133,7 +132,7 @@ static void ResizeWindow( int width, int height ) {}
 RestoreWindow
 ===============
 */
-static void RestoreWindow( void ) {}
+static void RestoreWindow() {}
 
 /*
 ================

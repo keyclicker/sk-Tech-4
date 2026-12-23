@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 #include "simplex.h" // line font definition
@@ -340,7 +339,7 @@ void RB_AddDebugPolygon( const idVec4 &color, const idWinding &winding,
 RB_ShutdownDebugTools
 =================
 */
-void RB_ShutdownDebugTools( void ) {
+void RB_ShutdownDebugTools() {
 	for ( int i = 0; i < MAX_DEBUG_POLYGONS; i++ ) {
 		rb_debugPolygons[i].winding.Clear();
 	}

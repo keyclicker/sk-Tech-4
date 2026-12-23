@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __COMPILER_PUBLIC_H__
-#define __COMPILER_PUBLIC_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -57,5 +56,3 @@ void RunReach_f( const idCmdArgs &args );
 
 // video file encoding
 void RoQFileEncode_f( const idCmdArgs &args );
-
-#endif /* !__COMPILER_PUBLIC_H__ */

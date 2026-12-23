@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 //===============================================================
 //
@@ -487,7 +486,7 @@ bool idWinding::ClipInPlace(
 idWinding::Copy
 =============
 */
-idWinding *idWinding::Copy( void ) const {
+idWinding *idWinding::Copy() const {
 	idWinding *w;
 
 	w = new idWinding( numPoints );
@@ -501,7 +500,7 @@ idWinding *idWinding::Copy( void ) const {
 idWinding::Reverse
 =============
 */
-idWinding *idWinding::Reverse( void ) const {
+idWinding *idWinding::Reverse() const {
 	idWinding *w;
 	int        i;
 
@@ -518,7 +517,7 @@ idWinding *idWinding::Reverse( void ) const {
 idWinding::ReverseSelf
 =============
 */
-void idWinding::ReverseSelf( void ) {
+void idWinding::ReverseSelf() {
 	idVec5 v;
 	int    i;
 
@@ -626,7 +625,7 @@ bool idWinding::Check( bool print ) const {
 idWinding::GetArea
 =============
 */
-float idWinding::GetArea( void ) const {
+float idWinding::GetArea() const {
 	int    i;
 	idVec3 d1, d2, cross;
 	float  total;
@@ -667,7 +666,7 @@ float idWinding::GetRadius( const idVec3 &center ) const {
 idWinding::GetCenter
 =============
 */
-idVec3 idWinding::GetCenter( void ) const {
+idVec3 idWinding::GetCenter() const {
 	int    i;
 	idVec3 center;
 
@@ -1251,7 +1250,7 @@ idWinding::IsTiny
 */
 #define EDGE_LENGTH 0.2f
 
-bool idWinding::IsTiny( void ) const {
+bool idWinding::IsTiny() const {
 	int    i;
 	float  len;
 	idVec3 delta;
@@ -1275,7 +1274,7 @@ bool idWinding::IsTiny( void ) const {
 idWinding::IsHuge
 =============
 */
-bool idWinding::IsHuge( void ) const {
+bool idWinding::IsHuge() const {
 	int i, j;
 
 	for ( i = 0; i < numPoints; i++ ) {
@@ -1293,7 +1292,7 @@ bool idWinding::IsHuge( void ) const {
 idWinding::Print
 =============
 */
-void idWinding::Print( void ) const {
+void idWinding::Print() const {
 	int i;
 
 	for ( i = 0; i < numPoints; i++ ) {

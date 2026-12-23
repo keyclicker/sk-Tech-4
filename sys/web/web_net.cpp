@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 /*
 ==============================================================================
@@ -48,9 +47,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 idPort clientPort, serverPort;
 
-void Sys_InitNetworking( void ) {}
+void Sys_InitNetworking() {}
 
-void Sys_ShutdownNetworking( void ) {}
+void Sys_ShutdownNetworking() {}
 
 bool Sys_StringToNetAdr( const char *s, netadr_t *a, bool doDNSResolve ) {
 	memset( a, 0, sizeof( *a ) );

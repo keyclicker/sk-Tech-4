@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __DECLAF_H__
-#define __DECLAF_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -45,7 +44,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idDeclAF;
 
-typedef enum {
+enum declAFConstraintType_t {
 	DECLAF_CONSTRAINT_INVALID,
 	DECLAF_CONSTRAINT_FIXED,
 	DECLAF_CONSTRAINT_BALLANDSOCKETJOINT,
@@ -53,13 +52,13 @@ typedef enum {
 	DECLAF_CONSTRAINT_HINGE,
 	DECLAF_CONSTRAINT_SLIDER,
 	DECLAF_CONSTRAINT_SPRING
-} declAFConstraintType_t;
+};
 
-typedef enum {
+enum declAFJointMod_t {
 	DECLAF_JOINTMOD_AXIS,
 	DECLAF_JOINTMOD_ORIGIN,
 	DECLAF_JOINTMOD_BOTH
-} declAFJointMod_t;
+};
 
 typedef bool ( *getJointTransform_t )( void *model, const idJointMat *frame,
 	const char *jointName, idVec3 &origin, idMat3 &axis );
@@ -76,7 +75,7 @@ public:
 	idStr joint2;
 
 public:
-	idAFVector( void );
+	idAFVector();
 
 	bool Parse( idLexer &src );
 	bool Finish( const char      *fileName,
@@ -84,8 +83,8 @@ public:
 		void *model ) const;
 	bool Write( idFile *f ) const;
 	const char *ToString( idStr &str, const int precision = 8 );
-	const idVec3 &ToVec3( void ) const { return vec; }
-	idVec3 &ToVec3( void ) { return vec; }
+	const idVec3 &ToVec3() const { return vec; }
+	idVec3 &ToVec3() { return vec; }
 
 private:
 	mutable idVec3 vec;
@@ -152,18 +151,18 @@ class idDeclAF : public idDecl {
 	friend class idAFFileManager;
 
 public:
-	idDeclAF( void );
-	virtual ~idDeclAF( void );
+	idDeclAF();
+	virtual ~idDeclAF();
 
-	virtual size_t Size( void ) const;
-	virtual const char *DefaultDefinition( void ) const;
+	virtual size_t Size() const;
+	virtual const char *DefaultDefinition() const;
 	virtual bool Parse( const char *text, const int textLength );
-	virtual void FreeData( void );
+	virtual void FreeData();
 
 	virtual void Finish( const getJointTransform_t GetJointTransform,
 		const idJointMat *frame, void *model ) const;
 
-	bool Save( void );
+	bool Save();
 
 	void NewBody( const char *name );
 	void RenameBody( const char *oldName, const char *newName );
@@ -223,7 +222,5 @@ private:
 	bool WriteConstraint( idFile *f, const idDeclAF_Constraint &c ) const;
 	bool WriteSettings( idFile *f ) const;
 
-	bool RebuildTextSource( void );
+	bool RebuildTextSource();
 };
-
-#endif /* !__DECLAF_H__ */

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "precompiled.h"
-#pragma hdrstop
 
 static idDynamicBlockAlloc<char, 1 << 18, 128> stringDataAllocator;
 
@@ -109,7 +108,7 @@ void idStr::ReAllocate( int amount, bool keepold ) {
 idStr::FreeData
 ============
 */
-void idStr::FreeData( void ) {
+void idStr::FreeData() {
 	if ( data && data != baseBuffer ) {
 		stringDataAllocator.Free( data );
 		data = baseBuffer;
@@ -635,7 +634,7 @@ idStr idStr::Mid( int start, int len ) const {
 idStr::StripTrailingWhitespace
 ============
 */
-void idStr::StripTrailingWhitespace( void ) {
+void idStr::StripTrailingWhitespace() {
 	int i;
 
 	// cast to unsigned char to prevent stripping off high-ASCII characters
@@ -652,7 +651,7 @@ idStr::StripQuotes
 Removes the quotes from the beginning and end of the string
 ============
 */
-idStr &idStr::StripQuotes( void ) {
+idStr &idStr::StripQuotes() {
 	if ( data[0] != '\"' ) {
 		return *this;
 	}
@@ -684,7 +683,7 @@ idStr &idStr::StripQuotes( void ) {
 idStr::FileNameHash
 ============
 */
-int idStr::FileNameHash( void ) const {
+int idStr::FileNameHash() const {
 	int  i;
 	int  hash;
 	char letter;
@@ -711,7 +710,7 @@ int idStr::FileNameHash( void ) const {
 idStr::BackSlashesToSlashes
 ============
 */
-idStr &idStr::BackSlashesToSlashes( void ) {
+idStr &idStr::BackSlashesToSlashes() {
 	int i;
 
 	for ( i = 0; i < len; i++ ) {
@@ -741,7 +740,7 @@ idStr &idStr::SetFileExtension( const char *extension ) {
 idStr::StripFileExtension
 ============
 */
-idStr &idStr::StripFileExtension( void ) {
+idStr &idStr::StripFileExtension() {
 	int i;
 
 	for ( i = len - 1; i >= 0; i-- ) {
@@ -759,7 +758,7 @@ idStr &idStr::StripFileExtension( void ) {
 idStr::StripAbsoluteFileExtension
 ============
 */
-idStr &idStr::StripAbsoluteFileExtension( void ) {
+idStr &idStr::StripAbsoluteFileExtension() {
 	int i;
 
 	for ( i = 0; i < len; i++ ) {
@@ -848,7 +847,7 @@ void idStr::AppendPath( const char *text ) {
 idStr::StripFilename
 ==================
 */
-idStr &idStr::StripFilename( void ) {
+idStr &idStr::StripFilename() {
 	int pos;
 
 	pos = Length() - 1;
@@ -870,7 +869,7 @@ idStr &idStr::StripFilename( void ) {
 idStr::StripPath
 ==================
 */
-idStr &idStr::StripPath( void ) {
+idStr &idStr::StripPath() {
 	int pos;
 
 	pos = Length();
@@ -1595,7 +1594,7 @@ void idStr::SetUnit(
 idStr::InitMemory
 ================
 */
-void idStr::InitMemory( void ) {
+void idStr::InitMemory() {
 	stringDataAllocator.Init();
 }
 
@@ -1604,7 +1603,7 @@ void idStr::InitMemory( void ) {
 idStr::ShutdownMemory
 ================
 */
-void idStr::ShutdownMemory( void ) {
+void idStr::ShutdownMemory() {
 	stringDataAllocator.Shutdown();
 }
 
@@ -1613,7 +1612,7 @@ void idStr::ShutdownMemory( void ) {
 idStr::PurgeMemory
 ================
 */
-void idStr::PurgeMemory( void ) {
+void idStr::PurgeMemory() {
 	stringDataAllocator.FreeEmptyBaseBlocks();
 }
 

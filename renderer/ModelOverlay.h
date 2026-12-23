@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __MODELOVERLAY_H__
-#define __MODELOVERLAY_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -45,31 +44,31 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 const int MAX_OVERLAY_SURFACES = 16;
 
-typedef struct overlayVertex_s {
+struct overlayVertex_t {
 	int   vertexNum;
 	float st[2];
-} overlayVertex_t;
+};
 
-typedef struct overlaySurface_s {
+struct overlaySurface_t {
 	int              surfaceNum;
 	int              surfaceId;
 	int              numIndexes;
 	glIndex_t       *indexes;
 	int              numVerts;
 	overlayVertex_t *verts;
-} overlaySurface_t;
+};
 
-typedef struct overlayMaterial_s {
+struct overlayMaterial_t {
 	const idMaterial          *material;
 	idList<overlaySurface_t *> surfaces;
-} overlayMaterial_t;
+};
 
 class idRenderModelOverlay {
 public:
 	idRenderModelOverlay();
 	~idRenderModelOverlay();
 
-	static idRenderModelOverlay *Alloc( void );
+	static idRenderModelOverlay *Alloc();
 	static void Free( idRenderModelOverlay *overlay );
 
 	// Projects an overlay onto deformable geometry and can be added to
@@ -96,5 +95,3 @@ private:
 
 	void FreeSurface( overlaySurface_t *surface );
 };
-
-#endif /* !__MODELOVERLAY_H__ */

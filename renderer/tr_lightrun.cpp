@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -779,7 +778,7 @@ ReloadModels and RegenerateWorld call this
 // FIXME: need to do this for all worlds
 ===================
 */
-void R_FreeDerivedData( void ) {
+void R_FreeDerivedData() {
 	int                  i, j;
 	idRenderWorldLocal  *rw;
 	idRenderEntityLocal *def;
@@ -842,7 +841,7 @@ ReloadModels and RegenerateWorld call this
 // FIXME: need to do this for all worlds
 ===================
 */
-void R_ReCreateWorldReferences( void ) {
+void R_ReCreateWorldReferences() {
 	int                  i, j;
 	idRenderWorldLocal  *rw;
 	idRenderEntityLocal *def;

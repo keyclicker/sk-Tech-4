@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 /*
 =================
@@ -689,7 +688,7 @@ bool idSurface::ClipInPlace(
 idSurface::IsConnected
 =============
 */
-bool idSurface::IsConnected( void ) const {
+bool idSurface::IsConnected() const {
 	int        i, j, numIslands, numTris;
 	int        queueStart, queueEnd;
 	int       *queue, *islandNum;
@@ -746,7 +745,7 @@ bool idSurface::IsConnected( void ) const {
 idSurface::IsClosed
 =================
 */
-bool idSurface::IsClosed( void ) const {
+bool idSurface::IsClosed() const {
 	for ( int i = 0; i < edges.Num(); i++ ) {
 		if ( edges[i].tris[0] < 0 || edges[i].tris[1] < 0 ) {
 			return false;
@@ -935,7 +934,7 @@ idSurface::GenerateEdgeIndexes
   Assumes each edge is shared by at most two triangles.
 =================
 */
-void idSurface::GenerateEdgeIndexes( void ) {
+void idSurface::GenerateEdgeIndexes() {
 	int           i, j, i0, i1, i2, s, v0, v1, edgeNum;
 	int          *index, *vertexEdges, *edgeChain;
 	surfaceEdge_t e[3];

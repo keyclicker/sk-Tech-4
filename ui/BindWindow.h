@@ -31,8 +31,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __BINDWINDOW_H
-#define __BINDWINDOW_H
+#pragma once
 
 class idUserInterfaceLocal;
 class idBindWindow : public idWindow {
@@ -58,5 +57,3 @@ private:
 	idWinStr bindName;
 	bool     waitingOnKey;
 };
-
-#endif // __BINDWINDOW_H

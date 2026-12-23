@@ -32,11 +32,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __SYS_CMDS_H__
-#define __SYS_CMDS_H__
+#pragma once
 
-void D_DrawDebugLines( void );
+void D_DrawDebugLines();
 
 void Cmd_DumpGameState_f( const idCmdArgs &args );
-
-#endif /* !__SYS_CMDS_H__ */

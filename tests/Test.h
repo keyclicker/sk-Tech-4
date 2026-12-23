@@ -1,5 +1,4 @@
-#ifndef __TEST_H__
-#define __TEST_H__
+#pragma once
 
 #include <type_traits>
 
@@ -141,5 +140,3 @@ int Test_NumWarnings();
 // files of the test file system, which lives in memory
 void Test_WriteFile( const char *name, const char *text );
 const char *Test_ReadFile( const char *name );
-
-#endif /* !__TEST_H__ */

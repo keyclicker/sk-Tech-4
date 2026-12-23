@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "dmap.h"
 #include "../../../renderer/tr_local.h"
@@ -100,7 +99,7 @@ for each triangle
     if points project onto different planes, clip
 */
 
-typedef struct {
+struct shadowTri_t {
 	idVec3    v[3];
 	idVec3    edge[3]; // positive side is inside the triangle
 	glIndex_t index[3];
@@ -110,37 +109,37 @@ typedef struct {
 
 	// from original triangle, not calculated from the clipped verts
 	int planeNum;
-} shadowTri_t;
+};
 
 static const int MAX_SHADOW_TRIS = 32768;
 
 static shadowTri_t outputTris[MAX_SHADOW_TRIS];
 static int         numOutputTris;
 
-typedef struct shadowOptEdge_s {
-	glIndex_t               index[2];
-	struct shadowOptEdge_s *nextEdge;
-} shadowOptEdge_t;
+struct shadowOptEdge_t {
+	glIndex_t        index[2];
+	shadowOptEdge_t *nextEdge;
+};
 
 static const int       MAX_SIL_EDGES = MAX_SHADOW_TRIS * 3;
 static shadowOptEdge_t silEdges[MAX_SIL_EDGES];
 static int             numSilEdges;
 
-typedef struct silQuad_s {
-	int               nearV[2];
-	int               farV[2]; // will always be a projection of near[]
-	struct silQuad_s *nextQuad;
-} silQuad_t;
+struct silQuad_t {
+	int        nearV[2];
+	int        farV[2]; // will always be a projection of near[]
+	silQuad_t *nextQuad;
+};
 
 static const int MAX_SIL_QUADS = MAX_SHADOW_TRIS * 3;
 static silQuad_t silQuads[MAX_SIL_QUADS];
 static int       numSilQuads;
 
-typedef struct {
+struct silPlane_t {
 	idVec3           normal; // all sil planes go through the projection origin
 	shadowOptEdge_t *edges;
 	silQuad_t       *fragmentedQuads;
-} silPlane_t;
+};
 
 static float EDGE_PLANE_EPSILON = 0.1f;
 static float UNIQUE_EPSILON = 0.1f;
@@ -378,7 +377,7 @@ static void ClipOccluders( idVec4 *verts, glIndex_t *indexes, int numIndexes,
 OptimizeOutputTris
 ================
 */
-static void OptimizeOutputTris( void ) {
+static void OptimizeOutputTris() {
 	int i;
 
 	// optimize the clipped surfaces
@@ -453,7 +452,7 @@ We could skip this and rely completely on the matched quad removal
 for all sil edges, but this will avoid the bulk of the checks.
 =====================
 */
-static void GenerateSilEdges( void ) {
+static void GenerateSilEdges() {
 	int i, j;
 
 	unsigned *edges =
@@ -527,7 +526,7 @@ GenerateSilPlanes
 Groups the silEdges into common planes
 =====================
 */
-void GenerateSilPlanes( void ) {
+void GenerateSilPlanes() {
 	numSilPlanes = 0;
 	silPlanes = (silPlane_t *)Mem_Alloc( sizeof( *silPlanes ) * numSilEdges );
 
@@ -754,7 +753,7 @@ static void FragmentSilQuad( silQuad_t quad, silPlane_t *silPlane,
 FragmentSilQuads
 ===============
 */
-static void FragmentSilQuads( void ) {
+static void FragmentSilQuads() {
 	// group the edges into common planes
 	GenerateSilPlanes();
 
@@ -787,7 +786,7 @@ EmitFragmentedSilQuads
 
 =====================
 */
-static void EmitFragmentedSilQuads( void ) {
+static void EmitFragmentedSilQuads() {
 	int       i, j, k;
 	mapTri_t *mtri;
 
@@ -885,7 +884,7 @@ static void EmitFragmentedSilQuads( void ) {
 EmitUnoptimizedSilEdges
 =================
 */
-static void EmitUnoptimizedSilEdges( void ) {
+static void EmitUnoptimizedSilEdges() {
 	int i;
 
 	for ( i = 0; i < numSilEdges; i++ ) {
@@ -938,7 +937,7 @@ and generating numUniqued and uniqued.
 These are still in projection-centered space, not global space
 ===================
 */
-static void UniqueVerts( void ) {
+static void UniqueVerts() {
 	int i, j;
 
 	// we may add to uniqued later when splitting sil edges, so leave

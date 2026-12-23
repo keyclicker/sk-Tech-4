@@ -35,18 +35,17 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
 #define MAX_BOUNDS_AREAS 16
 
-typedef struct pvsPassage_s {
+struct pvsPassage_t {
 	// bit set for all portals that can be seen through this passage
 	byte *canSee;
-} pvsPassage_t;
+};
 
-typedef struct pvsPortal_s {
+struct pvsPortal_t {
 	int areaNum; // area this portal leads to
 
 	// winding goes counter clockwise seen from the area this portal is part of
@@ -61,28 +60,28 @@ typedef struct pvsPortal_s {
 	bool          done;     // true if pvs is calculated for this portal
 	byte         *vis;      // PVS for this portal
 	byte         *mightSee; // used during construction
-} pvsPortal_t;
+};
 
-typedef struct pvsArea_s {
+struct pvsArea_t {
 	int           numPortals; // number of portals in this area
 	idBounds      bounds;     // bounds of the whole area
 	pvsPortal_t **portals;    // array with pointers to the portals of this area
-} pvsArea_t;
+};
 
-typedef struct pvsStack_s {
-	struct pvsStack_s *next; // next stack entry
+struct pvsStack_t {
+	pvsStack_t *next; // next stack entry
 
 	// bit set for all portals that might be visible through this passage/portal
 	// stack
 	byte *mightSee;
-} pvsStack_t;
+};
 
 /*
 ================
 idPVS::idPVS
 ================
 */
-idPVS::idPVS( void ) {
+idPVS::idPVS() {
 	int i;
 
 	numAreas = 0;
@@ -107,7 +106,7 @@ idPVS::idPVS( void ) {
 idPVS::~idPVS
 ================
 */
-idPVS::~idPVS( void ) {
+idPVS::~idPVS() {
 	Shutdown();
 }
 
@@ -116,7 +115,7 @@ idPVS::~idPVS( void ) {
 idPVS::GetPortalCount
 ================
 */
-int idPVS::GetPortalCount( void ) const {
+int idPVS::GetPortalCount() const {
 	int i, na, np;
 
 	na = gameRenderWorld->NumAreas();
@@ -132,7 +131,7 @@ int idPVS::GetPortalCount( void ) const {
 idPVS::CreatePVSData
 ================
 */
-void idPVS::CreatePVSData( void ) {
+void idPVS::CreatePVSData() {
 	int          i, j, n, cp;
 	exitPortal_t portal;
 	pvsArea_t   *area;
@@ -190,7 +189,7 @@ void idPVS::CreatePVSData( void ) {
 idPVS::DestroyPVSData
 ================
 */
-void idPVS::DestroyPVSData( void ) {
+void idPVS::DestroyPVSData() {
 	int i;
 
 	if ( !pvsAreas ) {
@@ -251,7 +250,7 @@ void idPVS::FloodFrontPortalPVS_r( pvsPortal_t *portal, int areaNum ) const {
 idPVS::FrontPortalPVS
 ================
 */
-void idPVS::FrontPortalPVS( void ) const {
+void idPVS::FrontPortalPVS() const {
 	int          i, j, k, n, p, side1, side2, areaSide;
 	pvsPortal_t *p1, *p2;
 	pvsArea_t   *area;
@@ -436,7 +435,7 @@ pvsStack_t *idPVS::FloodPassagePVS_r( pvsPortal_t *source,
 idPVS::PassagePVS
 ===============
 */
-void idPVS::PassagePVS( void ) const {
+void idPVS::PassagePVS() const {
 	int          i;
 	pvsPortal_t *source;
 	pvsStack_t  *stack, *s;
@@ -591,7 +590,7 @@ idPVS::CreatePassages
 */
 #define MAX_PASSAGE_BOUNDS 128
 
-void idPVS::CreatePassages( void ) const {
+void idPVS::CreatePassages() const {
 	int            i, j, l, n, numBounds, front, passageMemory, byteNum, bitNum;
 	int            sides[MAX_PASSAGE_BOUNDS];
 	idPlane        passageBounds[MAX_PASSAGE_BOUNDS];
@@ -720,7 +719,7 @@ void idPVS::CreatePassages( void ) const {
 idPVS::DestroyPassages
 ================
 */
-void idPVS::DestroyPassages( void ) const {
+void idPVS::DestroyPassages() const {
 	int          i, j;
 	pvsPortal_t *p;
 	pvsArea_t   *area;
@@ -742,7 +741,7 @@ void idPVS::DestroyPassages( void ) const {
 idPVS::CopyPortalPVSToMightSee
 ================
 */
-void idPVS::CopyPortalPVSToMightSee( void ) const {
+void idPVS::CopyPortalPVSToMightSee() const {
 	int          i;
 	pvsPortal_t *p;
 
@@ -757,7 +756,7 @@ void idPVS::CopyPortalPVSToMightSee( void ) const {
 idPVS::AreaPVSFromPortalPVS
 ================
 */
-int idPVS::AreaPVSFromPortalPVS( void ) const {
+int idPVS::AreaPVSFromPortalPVS() const {
 	int        i, j, k, areaNum, totalVisibleAreas;
 	long      *p1, *p2;
 	byte      *pvs, *portalPVS;
@@ -823,7 +822,7 @@ int idPVS::AreaPVSFromPortalPVS( void ) const {
 idPVS::Init
 ================
 */
-void idPVS::Init( void ) {
+void idPVS::Init() {
 	int totalVisibleAreas;
 
 	Shutdown();
@@ -889,7 +888,7 @@ void idPVS::Init( void ) {
 idPVS::Shutdown
 ================
 */
-void idPVS::Shutdown( void ) {
+void idPVS::Shutdown() {
 	if ( connectedAreas ) {
 		delete[] connectedAreas;
 		connectedAreas = NULL;

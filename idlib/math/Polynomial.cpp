@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../precompiled.h"
-#pragma hdrstop
 
 const float EPSILON = 1e-6f;
 
@@ -209,7 +208,7 @@ const char *idPolynomial::ToString( int precision ) const {
 idPolynomial::Test
 =============
 */
-void idPolynomial::Test( void ) {
+void idPolynomial::Test() {
 	int          i, num;
 	float        roots[4], value;
 	idComplex    complexRoots[4], complexValue;

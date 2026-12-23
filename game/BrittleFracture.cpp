@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Game_local.h"
 
@@ -52,7 +51,7 @@ static const char *brittleFracture_SnapshotName = "_BrittleFracture_Snapshot_";
 idBrittleFracture::idBrittleFracture
 ================
 */
-idBrittleFracture::idBrittleFracture( void ) {
+idBrittleFracture::idBrittleFracture() {
 	material = NULL;
 	decalMaterial = NULL;
 	decalSize = 0.0f;
@@ -85,7 +84,7 @@ idBrittleFracture::idBrittleFracture( void ) {
 idBrittleFracture::~idBrittleFracture
 ================
 */
-idBrittleFracture::~idBrittleFracture( void ) {
+idBrittleFracture::~idBrittleFracture() {
 	int i;
 
 	for ( i = 0; i < shards.Num(); i++ ) {
@@ -263,7 +262,7 @@ void idBrittleFracture::Restore( idRestoreGame *savefile ) {
 idBrittleFracture::Spawn
 ================
 */
-void idBrittleFracture::Spawn( void ) {
+void idBrittleFracture::Spawn() {
 	// get shard properties
 	decalMaterial =
 		declManager->FindMaterial( spawnArgs.GetString( "mtr_decal" ) );
@@ -364,7 +363,7 @@ idBrittleFracture::UpdateRenderEntity
 ================
 */
 bool idBrittleFracture::UpdateRenderEntity(
-	renderEntity_s *renderEntity, const renderView_t *renderView ) const {
+	renderEntity_t *renderEntity, const renderView_t *renderView ) const {
 	int             i, j, k, n, msec, numTris, numDecalTris;
 	float           fade;
 	dword           packedColor;
@@ -559,7 +558,7 @@ idBrittleFracture::ModelCallback
 ================
 */
 bool idBrittleFracture::ModelCallback(
-	renderEntity_s *renderEntity, const renderView_t *renderView ) {
+	renderEntity_t *renderEntity, const renderView_t *renderView ) {
 	const idBrittleFracture *ent;
 
 	ent = static_cast<idBrittleFracture *>(
@@ -607,7 +606,7 @@ void idBrittleFracture::Present() {
 idBrittleFracture::Think
 ================
 */
-void idBrittleFracture::Think( void ) {
+void idBrittleFracture::Think() {
 	int      i, startTime, endTime, droppedTime;
 	shard_t *shard;
 	bool     atRest = true, fading = false;
@@ -1020,7 +1019,7 @@ void idBrittleFracture::DropFloatingIslands(
 idBrittleFracture::Break
 ================
 */
-void idBrittleFracture::Break( void ) {
+void idBrittleFracture::Break() {
 	fl.takedamage = false;
 	physicsObj.SetContents( CONTENTS_RENDERMODEL | CONTENTS_TRIGGER );
 }
@@ -1030,7 +1029,7 @@ void idBrittleFracture::Break( void ) {
 idBrittleFracture::IsBroken
 ================
 */
-bool idBrittleFracture::IsBroken( void ) const {
+bool idBrittleFracture::IsBroken() const {
 	return ( fl.takedamage == false );
 }
 
@@ -1241,7 +1240,7 @@ void idBrittleFracture::CreateFractures( const idRenderModel *renderModel ) {
 idBrittleFracture::FindNeighbours
 ================
 */
-void idBrittleFracture::FindNeighbours( void ) {
+void idBrittleFracture::FindNeighbours() {
 	int     i, j, k, l;
 	idVec3  p1, p2, dir;
 	idMat3  axis;
@@ -1369,7 +1368,7 @@ void idBrittleFracture::Event_Touch( idEntity *other, trace_t *trace ) {
 idBrittleFracture::ClientPredictionThink
 ================
 */
-void idBrittleFracture::ClientPredictionThink( void ) {
+void idBrittleFracture::ClientPredictionThink() {
 	// only think forward because the state is not synced through snapshots
 	if ( !gameLocal.isNewFrame ) {
 		return;

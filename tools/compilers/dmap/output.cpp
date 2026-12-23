@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "dmap.h"
 
@@ -383,11 +382,11 @@ static void WriteOutputSurfaces( int entityNum, int areaNum ) {
 	                    //	int			col;
 	srfTriangles_t  *uTri;
 	//	mapTri_t	*tri;
-	typedef struct interactionTris_s {
-		struct interactionTris_s *next;
-		mapTri_t                 *triList;
-		mapLight_t               *light;
-	} interactionTris_t;
+	struct interactionTris_t {
+		interactionTris_t *next;
+		mapTri_t          *triList;
+		mapLight_t        *light;
+	};
 
 	interactionTris_t *interactions, *checkInter; //, *nextInter;
 
@@ -636,7 +635,7 @@ static void WriteOutputEntity( int entityNum ) {
 WriteOutputFile
 ====================
 */
-void WriteOutputFile( void ) {
+void WriteOutputFile() {
 	int        i;
 	uEntity_t *entity;
 	idStr      qpath;

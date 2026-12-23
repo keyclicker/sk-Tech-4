@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -444,7 +443,7 @@ void idAI::Event_FindEnemyAI( int useFOV ) {
 idAI::Event_FindEnemyInCombatNodes
 =====================
 */
-void idAI::Event_FindEnemyInCombatNodes( void ) {
+void idAI::Event_FindEnemyInCombatNodes() {
 	int           i, j;
 	idCombatNode *node;
 	idEntity     *ent;
@@ -583,7 +582,7 @@ void idAI::Event_SetEnemy( idEntity *ent ) {
 idAI::Event_ClearEnemy
 =====================
 */
-void idAI::Event_ClearEnemy( void ) {
+void idAI::Event_ClearEnemy() {
 	ClearEnemy();
 }
 
@@ -831,7 +830,7 @@ void idAI::Event_RadiusDamageFromJoint(
 idAI::Event_RandomPath
 =====================
 */
-void idAI::Event_RandomPath( void ) {
+void idAI::Event_RandomPath() {
 	idPathCorner *path;
 
 	path = idPathCorner::RandomPath( this, NULL );
@@ -852,7 +851,7 @@ void idAI::Event_BeginAttack( const char *name ) {
 idAI::Event_EndAttack
 =====================
 */
-void idAI::Event_EndAttack( void ) {
+void idAI::Event_EndAttack() {
 	EndAttack();
 }
 
@@ -903,7 +902,7 @@ void idAI::Event_MeleeAttackToJoint(
 idAI::Event_CanBecomeSolid
 =====================
 */
-void idAI::Event_CanBecomeSolid( void ) {
+void idAI::Event_CanBecomeSolid() {
 	int i;
 	int num;
 #ifdef _D3XP
@@ -970,7 +969,7 @@ void idAI::Event_CanBecomeSolid( void ) {
 idAI::Event_BecomeSolid
 =====================
 */
-void idAI::Event_BecomeSolid( void ) {
+void idAI::Event_BecomeSolid() {
 	physicsObj.EnableClip();
 	if ( spawnArgs.GetBool( "big_monster" ) ) {
 		physicsObj.SetContents( 0 );
@@ -988,7 +987,7 @@ void idAI::Event_BecomeSolid( void ) {
 idAI::Event_BecomeNonSolid
 =====================
 */
-void idAI::Event_BecomeNonSolid( void ) {
+void idAI::Event_BecomeNonSolid() {
 	fl.takedamage = false;
 	physicsObj.SetContents( 0 );
 	physicsObj.GetClipModel()->Unlink();
@@ -999,7 +998,7 @@ void idAI::Event_BecomeNonSolid( void ) {
 idAI::Event_BecomeRagdoll
 =====================
 */
-void idAI::Event_BecomeRagdoll( void ) {
+void idAI::Event_BecomeRagdoll() {
 	bool result;
 
 	result = StartRagdoll();
@@ -1011,7 +1010,7 @@ void idAI::Event_BecomeRagdoll( void ) {
 idAI::Event_StopRagdoll
 =====================
 */
-void idAI::Event_StopRagdoll( void ) {
+void idAI::Event_StopRagdoll() {
 	StopRagdoll();
 
 	// set back the monster physics
@@ -1038,7 +1037,7 @@ void idAI::Event_SetHealth( float newHealth ) {
 idAI::Event_GetHealth
 =====================
 */
-void idAI::Event_GetHealth( void ) {
+void idAI::Event_GetHealth() {
 	idThread::ReturnFloat( health );
 }
 
@@ -1047,7 +1046,7 @@ void idAI::Event_GetHealth( void ) {
 idAI::Event_AllowDamage
 =====================
 */
-void idAI::Event_AllowDamage( void ) {
+void idAI::Event_AllowDamage() {
 	fl.takedamage = true;
 }
 
@@ -1056,7 +1055,7 @@ void idAI::Event_AllowDamage( void ) {
 idAI::Event_IgnoreDamage
 =====================
 */
-void idAI::Event_IgnoreDamage( void ) {
+void idAI::Event_IgnoreDamage() {
 	fl.takedamage = false;
 }
 
@@ -1065,7 +1064,7 @@ void idAI::Event_IgnoreDamage( void ) {
 idAI::Event_GetCurrentYaw
 =====================
 */
-void idAI::Event_GetCurrentYaw( void ) {
+void idAI::Event_GetCurrentYaw() {
 	idThread::ReturnFloat( current_yaw );
 }
 
@@ -1103,7 +1102,7 @@ void idAI::Event_TurnToEntity( idEntity *ent ) {
 idAI::Event_MoveStatus
 =====================
 */
-void idAI::Event_MoveStatus( void ) {
+void idAI::Event_MoveStatus() {
 	idThread::ReturnInt( move.moveStatus );
 }
 
@@ -1112,7 +1111,7 @@ void idAI::Event_MoveStatus( void ) {
 idAI::Event_StopMove
 =====================
 */
-void idAI::Event_StopMove( void ) {
+void idAI::Event_StopMove() {
 	StopMove( MOVE_STATUS_DONE );
 }
 
@@ -1121,7 +1120,7 @@ void idAI::Event_StopMove( void ) {
 idAI::Event_MoveToCover
 =====================
 */
-void idAI::Event_MoveToCover( void ) {
+void idAI::Event_MoveToCover() {
 	idActor *enemyEnt = enemy.GetEntity();
 
 	StopMove( MOVE_STATUS_DEST_NOT_FOUND );
@@ -1135,7 +1134,7 @@ void idAI::Event_MoveToCover( void ) {
 idAI::Event_MoveToEnemy
 =====================
 */
-void idAI::Event_MoveToEnemy( void ) {
+void idAI::Event_MoveToEnemy() {
 	StopMove( MOVE_STATUS_DEST_NOT_FOUND );
 	if ( !enemy.GetEntity() || !MoveToEnemy() ) {
 		return;
@@ -1147,7 +1146,7 @@ void idAI::Event_MoveToEnemy( void ) {
 idAI::Event_MoveToEnemyHeight
 =====================
 */
-void idAI::Event_MoveToEnemyHeight( void ) {
+void idAI::Event_MoveToEnemyHeight() {
 	StopMove( MOVE_STATUS_DEST_NOT_FOUND );
 	MoveToEnemyHeight();
 }
@@ -1216,7 +1215,7 @@ void idAI::Event_SlideTo( const idVec3 &pos, float time ) {
 idAI::Event_Wander
 =====================
 */
-void idAI::Event_Wander( void ) {
+void idAI::Event_Wander() {
 	WanderAround();
 }
 
@@ -1225,7 +1224,7 @@ void idAI::Event_Wander( void ) {
 idAI::Event_FacingIdeal
 =====================
 */
-void idAI::Event_FacingIdeal( void ) {
+void idAI::Event_FacingIdeal() {
 	bool facing = FacingIdeal();
 	idThread::ReturnInt( facing );
 }
@@ -1235,7 +1234,7 @@ void idAI::Event_FacingIdeal( void ) {
 idAI::Event_FaceEnemy
 =====================
 */
-void idAI::Event_FaceEnemy( void ) {
+void idAI::Event_FaceEnemy() {
 	FaceEnemy();
 }
 
@@ -1268,7 +1267,7 @@ void idAI::Event_WaitAction( const char *waitForState ) {
 idAI::Event_GetCombatNode
 =====================
 */
-void idAI::Event_GetCombatNode( void ) {
+void idAI::Event_GetCombatNode() {
 	int           i;
 	float         dist;
 	idEntity     *targetEnt;
@@ -1404,7 +1403,7 @@ void idAI::Event_EnemyInCombatCone(
 idAI::Event_WaitMove
 =====================
 */
-void idAI::Event_WaitMove( void ) {
+void idAI::Event_WaitMove() {
 	idThread::BeginMultiFrameEvent( this, &AI_WaitMove );
 
 	if ( MoveDone() ) {
@@ -1529,7 +1528,7 @@ void idAI::Event_SetTalkTarget( idEntity *target ) {
 idAI::Event_GetTalkTarget
 =====================
 */
-void idAI::Event_GetTalkTarget( void ) {
+void idAI::Event_GetTalkTarget() {
 	idThread::ReturnEntity( talkTarget.GetEntity() );
 }
 
@@ -1551,7 +1550,7 @@ void idAI::Event_SetTalkState( int state ) {
 idAI::Event_EnemyRange
 =====================
 */
-void idAI::Event_EnemyRange( void ) {
+void idAI::Event_EnemyRange() {
 	float    dist;
 	idActor *enemyEnt = enemy.GetEntity();
 
@@ -1572,7 +1571,7 @@ void idAI::Event_EnemyRange( void ) {
 idAI::Event_EnemyRange2D
 =====================
 */
-void idAI::Event_EnemyRange2D( void ) {
+void idAI::Event_EnemyRange2D() {
 	float    dist;
 	idActor *enemyEnt = enemy.GetEntity();
 
@@ -1593,7 +1592,7 @@ void idAI::Event_EnemyRange2D( void ) {
 idAI::Event_GetEnemy
 =====================
 */
-void idAI::Event_GetEnemy( void ) {
+void idAI::Event_GetEnemy() {
 	idThread::ReturnEntity( enemy.GetEntity() );
 }
 
@@ -1602,7 +1601,7 @@ void idAI::Event_GetEnemy( void ) {
 idAI::Event_GetEnemyPos
 =====================
 */
-void idAI::Event_GetEnemyPos( void ) {
+void idAI::Event_GetEnemyPos() {
 	idThread::ReturnVector( lastVisibleEnemyPos );
 }
 
@@ -1611,7 +1610,7 @@ void idAI::Event_GetEnemyPos( void ) {
 idAI::Event_GetEnemyEyePos
 =====================
 */
-void idAI::Event_GetEnemyEyePos( void ) {
+void idAI::Event_GetEnemyEyePos() {
 	idThread::ReturnVector( lastVisibleEnemyPos + lastVisibleEnemyEyeOffset );
 }
 
@@ -1647,7 +1646,7 @@ void idAI::Event_PredictEnemyPos( float time ) {
 idAI::Event_CanHitEnemy
 =====================
 */
-void idAI::Event_CanHitEnemy( void ) {
+void idAI::Event_CanHitEnemy() {
 	trace_t   tr;
 	idEntity *hit;
 
@@ -1850,7 +1849,7 @@ void idAI::Event_CanHitEnemyFromJoint( const char *jointname ) {
 idAI::Event_EnemyPositionValid
 =====================
 */
-void idAI::Event_EnemyPositionValid( void ) {
+void idAI::Event_EnemyPositionValid() {
 	bool result;
 
 	result = EnemyPositionValid();
@@ -1888,7 +1887,7 @@ void idAI::Event_ChargeAttack( const char *damageDef ) {
 idAI::Event_TestChargeAttack
 =====================
 */
-void idAI::Event_TestChargeAttack( void ) {
+void idAI::Event_TestChargeAttack() {
 	trace_t         trace;
 	idActor        *enemyEnt = enemy.GetEntity();
 	predictedPath_t path;
@@ -2052,7 +2051,7 @@ void idAI::Event_TestMoveToPosition( const idVec3 &position ) {
 idAI::Event_TestMeleeAttack
 =====================
 */
-void idAI::Event_TestMeleeAttack( void ) {
+void idAI::Event_TestMeleeAttack() {
 	bool result = TestMelee();
 	idThread::ReturnInt( result );
 }
@@ -2121,7 +2120,7 @@ void idAI::Event_Shrivel( float shrivel_time ) {
 idAI::Event_PreBurn
 =====================
 */
-void idAI::Event_PreBurn( void ) {
+void idAI::Event_PreBurn() {
 #ifdef _D3XP
 	// No grabbing after the burn has started!
 	noGrab = true;
@@ -2136,7 +2135,7 @@ void idAI::Event_PreBurn( void ) {
 idAI::Event_Burn
 =====================
 */
-void idAI::Event_Burn( void ) {
+void idAI::Event_Burn() {
 	renderEntity.shaderParms[SHADERPARM_TIME_OF_DEATH] =
 		gameLocal.time * 0.001f;
 	SpawnParticles( "smoke_burnParticleSystem" );
@@ -2148,7 +2147,7 @@ void idAI::Event_Burn( void ) {
 idAI::Event_ClearBurn
 =====================
 */
-void idAI::Event_ClearBurn( void ) {
+void idAI::Event_ClearBurn() {
 	renderEntity.noShadow = spawnArgs.GetBool( "noshadows" );
 	renderEntity.shaderParms[SHADERPARM_TIME_OF_DEATH] = 0.0f;
 	UpdateVisuals();
@@ -2193,7 +2192,7 @@ void idAI::Event_SetSmokeVisibility( int num, int on ) {
 idAI::Event_NumSmokeEmitters
 =====================
 */
-void idAI::Event_NumSmokeEmitters( void ) {
+void idAI::Event_NumSmokeEmitters() {
 	idThread::ReturnInt( particles.Num() );
 }
 
@@ -2202,7 +2201,7 @@ void idAI::Event_NumSmokeEmitters( void ) {
 idAI::Event_StopThinking
 =====================
 */
-void idAI::Event_StopThinking( void ) {
+void idAI::Event_StopThinking() {
 	BecomeInactive( TH_THINK );
 	idThread *thread = idThread::CurrentThread();
 	if ( thread ) {
@@ -2215,7 +2214,7 @@ void idAI::Event_StopThinking( void ) {
 idAI::Event_GetTurnDelta
 =====================
 */
-void idAI::Event_GetTurnDelta( void ) {
+void idAI::Event_GetTurnDelta() {
 	float amount;
 
 	if ( turnRate ) {
@@ -2231,7 +2230,7 @@ void idAI::Event_GetTurnDelta( void ) {
 idAI::Event_GetMoveType
 =====================
 */
-void idAI::Event_GetMoveType( void ) {
+void idAI::Event_GetMoveType() {
 	idThread::ReturnInt( move.moveType );
 }
 
@@ -2258,7 +2257,7 @@ void idAI::Event_SetMoveType( int moveType ) {
 idAI::Event_SaveMove
 =====================
 */
-void idAI::Event_SaveMove( void ) {
+void idAI::Event_SaveMove() {
 	savedMove = move;
 }
 
@@ -2267,7 +2266,7 @@ void idAI::Event_SaveMove( void ) {
 idAI::Event_RestoreMove
 =====================
 */
-void idAI::Event_RestoreMove( void ) {
+void idAI::Event_RestoreMove() {
 	idVec3 goalPos;
 	idVec3 dest;
 
@@ -2334,7 +2333,7 @@ void idAI::Event_AllowMovement( float flag ) {
 idAI::Event_JumpFrame
 =====================
 */
-void idAI::Event_JumpFrame( void ) {
+void idAI::Event_JumpFrame() {
 	AI_JUMP = true;
 }
 
@@ -2343,7 +2342,7 @@ void idAI::Event_JumpFrame( void ) {
 idAI::Event_EnableClip
 =====================
 */
-void idAI::Event_EnableClip( void ) {
+void idAI::Event_EnableClip() {
 	physicsObj.SetClipMask( MASK_MONSTERSOLID );
 	disableGravity = false;
 }
@@ -2353,7 +2352,7 @@ void idAI::Event_EnableClip( void ) {
 idAI::Event_DisableClip
 =====================
 */
-void idAI::Event_DisableClip( void ) {
+void idAI::Event_DisableClip() {
 	physicsObj.SetClipMask( 0 );
 	disableGravity = true;
 }
@@ -2363,7 +2362,7 @@ void idAI::Event_DisableClip( void ) {
 idAI::Event_EnableGravity
 =====================
 */
-void idAI::Event_EnableGravity( void ) {
+void idAI::Event_EnableGravity() {
 	disableGravity = false;
 }
 
@@ -2372,7 +2371,7 @@ void idAI::Event_EnableGravity( void ) {
 idAI::Event_DisableGravity
 =====================
 */
-void idAI::Event_DisableGravity( void ) {
+void idAI::Event_DisableGravity() {
 	disableGravity = true;
 }
 
@@ -2381,7 +2380,7 @@ void idAI::Event_DisableGravity( void ) {
 idAI::Event_EnableAFPush
 =====================
 */
-void idAI::Event_EnableAFPush( void ) {
+void idAI::Event_EnableAFPush() {
 	af_push_moveables = true;
 }
 
@@ -2390,7 +2389,7 @@ void idAI::Event_EnableAFPush( void ) {
 idAI::Event_DisableAFPush
 =====================
 */
-void idAI::Event_DisableAFPush( void ) {
+void idAI::Event_DisableAFPush() {
 	af_push_moveables = false;
 }
 
@@ -2420,7 +2419,7 @@ void idAI::Event_SetFlyOffset( int offset ) {
 idAI::Event_ClearFlyOffset
 ================
 */
-void idAI::Event_ClearFlyOffset( void ) {
+void idAI::Event_ClearFlyOffset() {
 	spawnArgs.GetInt( "fly_offset", "0", fly_offset );
 }
 
@@ -2617,7 +2616,7 @@ void idAI::Event_SetJointMod( int allow ) {
 idAI::Event_ThrowMoveable
 ================
 */
-void idAI::Event_ThrowMoveable( void ) {
+void idAI::Event_ThrowMoveable() {
 	idEntity *ent;
 	idEntity *moveable = NULL;
 
@@ -2639,7 +2638,7 @@ void idAI::Event_ThrowMoveable( void ) {
 idAI::Event_ThrowAF
 ================
 */
-void idAI::Event_ThrowAF( void ) {
+void idAI::Event_ThrowAF() {
 	idEntity *ent;
 	idEntity *af = NULL;
 
@@ -2672,7 +2671,7 @@ void idAI::Event_SetAngles( idAngles const &ang ) {
 idAI::Event_GetAngles
 ================
 */
-void idAI::Event_GetAngles( void ) {
+void idAI::Event_GetAngles() {
 	idThread::ReturnVector( idVec3( 0.0f, current_yaw, 0.0f ) );
 }
 
@@ -2681,7 +2680,7 @@ void idAI::Event_GetAngles( void ) {
 idAI::Event_RealKill
 ================
 */
-void idAI::Event_RealKill( void ) {
+void idAI::Event_RealKill() {
 	health = 0;
 
 	if ( af.IsLoaded() ) {
@@ -2700,7 +2699,7 @@ void idAI::Event_RealKill( void ) {
 idAI::Event_Kill
 ================
 */
-void idAI::Event_Kill( void ) {
+void idAI::Event_Kill() {
 	PostEventMS( &AI_RealKill, 0 );
 }
 
@@ -2718,7 +2717,7 @@ void idAI::Event_WakeOnFlashlight( int enable ) {
 idAI::Event_LocateEnemy
 ================
 */
-void idAI::Event_LocateEnemy( void ) {
+void idAI::Event_LocateEnemy() {
 	idActor *enemyEnt;
 	int      areaNum;
 
@@ -2761,7 +2760,7 @@ void idAI::Event_KickObstacles( idEntity *kickEnt, float force ) {
 idAI::Event_GetObstacle
 ================
 */
-void idAI::Event_GetObstacle( void ) {
+void idAI::Event_GetObstacle() {
 	idThread::ReturnEntity( move.obstacle.GetEntity() );
 }
 
@@ -2789,7 +2788,7 @@ void idAI::Event_PushPointIntoAAS( const idVec3 &pos ) {
 idAI::Event_GetTurnRate
 ================
 */
-void idAI::Event_GetTurnRate( void ) {
+void idAI::Event_GetTurnRate() {
 	idThread::ReturnFloat( turnRate );
 }
 
@@ -2944,7 +2943,7 @@ void idAI::Event_CanReachEntity( idEntity *ent ) {
 idAI::Event_CanReachEnemy
 ================
 */
-void idAI::Event_CanReachEnemy( void ) {
+void idAI::Event_CanReachEnemy() {
 	aasPath_t path;
 	int       toAreaNum;
 	int       areaNum;

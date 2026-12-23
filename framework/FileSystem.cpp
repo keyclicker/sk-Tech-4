@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Unzip.h"
 
@@ -171,15 +170,15 @@ for instance to base a mod of D3 + D3XP assets, fs_game mymod, fs_game_base d3xp
 */
 
 typedef bool ( *pureExclusionFunc_t )(
-	const struct pureExclusion_s &excl, int l, const idStr &name );
+	const struct pureExclusion_t &excl, int l, const idStr &name );
 
-typedef struct pureExclusion_s {
+struct pureExclusion_t {
 	int                 nameLen;
 	int                 extLen;
 	const char         *name;
 	const char         *ext;
 	pureExclusionFunc_t func;
-} pureExclusion_t;
+};
 
 bool excludeExtension( const pureExclusion_t &excl, int l, const idStr &name ) {
 	if ( l > excl.extLen
@@ -260,13 +259,13 @@ static idInitExclusions initExclusions;
 #define MAX_ZIPPED_FILE_NAME 2048
 #define FILE_HASH_SIZE       1024
 
-typedef struct fileInPack_s {
-	idStr                name; // name of the file
-	unsigned long        pos;  // file info position in zip
-	struct fileInPack_s *next; // next file in the hash
-} fileInPack_t;
+struct fileInPack_t {
+	idStr         name; // name of the file
+	unsigned long pos;  // file info position in zip
+	fileInPack_t *next; // next file in the hash
+};
 
-typedef enum {
+enum pureStatus_t {
 	PURE_UNKNOWN = 0, // need to run the pak through GetPackStatus
 
 	// neutral regarding pureness. gets in the pure list if referenced
@@ -274,14 +273,14 @@ typedef enum {
 
 	PURE_ALWAYS, // always referenced - for pak* named files, unless NEVER
 	PURE_NEVER   // VO paks. may be referenced, won't be in the pure lists
-} pureStatus_t;
+};
 
-typedef struct {
+struct addonInfo_t {
 	idList<int>      depends;
 	idList<idDict *> mapDecls;
-} addonInfo_t;
+};
 
-typedef struct {
+struct pack_t {
 	idStr   pakFilename; // c:\doom\base\pak0.pk4
 	unzFile handle;
 	int     checksum;
@@ -295,18 +294,18 @@ typedef struct {
 	bool          isNew; // for downloaded paks
 	fileInPack_t *hashTable[FILE_HASH_SIZE];
 	fileInPack_t *buildBuffer;
-} pack_t;
+};
 
-typedef struct {
+struct directory_t {
 	idStr path;    // c:\doom
 	idStr gamedir; // base
-} directory_t;
+};
 
-typedef struct searchpath_s {
-	pack_t              *pack; // only one of pack / dir will be non NULL
-	directory_t         *dir;
-	struct searchpath_s *next;
-} searchpath_t;
+struct searchpath_t {
+	pack_t       *pack; // only one of pack / dir will be non NULL
+	directory_t  *dir;
+	searchpath_t *next;
+};
 
 // search flags when opening a file
 #define FSFLAG_SEARCH_DIRS   ( 1 << 0 )
@@ -327,7 +326,7 @@ public:
 	bool Matches( const char *directory, const char *extension ) const;
 	void Init(
 		const char *directory, const char *extension, const idStrList &list );
-	void Clear( void );
+	void Clear();
 
 private:
 	idStr directory;
@@ -336,15 +335,15 @@ private:
 
 class idFileSystemLocal : public idFileSystem {
 public:
-	idFileSystemLocal( void );
+	idFileSystemLocal();
 
-	virtual void Init( void );
-	virtual void StartBackgroundDownloadThread( void );
-	virtual void Restart( void );
+	virtual void Init();
+	virtual void StartBackgroundDownloadThread();
+	virtual void Restart();
 	virtual void Shutdown( bool reloading );
-	virtual bool IsInitialized( void ) const;
-	virtual bool PerformingCopyFiles( void ) const;
-	virtual idModList *ListMods( void );
+	virtual bool IsInitialized() const;
+	virtual bool PerformingCopyFiles() const;
+	virtual idModList *ListMods();
 	virtual void FreeModList( idModList *modList );
 	virtual idFileList *ListFiles( const char *relativePath,
 		const char *extension, bool sort = false, bool fullRelativePath = false,
@@ -359,13 +358,13 @@ public:
 		const char *base, const char *game, const char *relativePath );
 	virtual void CreateOSPath( const char *OSPath );
 	virtual bool FileIsInPAK( const char *relativePath );
-	virtual void UpdatePureServerChecksums( void );
+	virtual void UpdatePureServerChecksums();
 	virtual fsPureReply_t SetPureServerChecksums(
 		const int pureChecksums[MAX_PURE_PAKS],
 		int       missingChecksums[MAX_PURE_PAKS] );
 	virtual void GetPureServerChecksums( int checksums[MAX_PURE_PAKS] );
 	virtual void SetRestartChecksums( const int pureChecksums[MAX_PURE_PAKS] );
-	virtual void ClearPureChecksums( void );
+	virtual void ClearPureChecksums();
 	virtual int ReadFile(
 		const char *relativePath, void **buffer, ID_TIME_T *timestamp );
 	virtual void FreeFile( void *buffer );
@@ -386,17 +385,17 @@ public:
 	virtual idFile *OpenExplicitFileWrite( const char *OSPath );
 	virtual void CloseFile( idFile *f );
 	virtual void BackgroundDownload( backgroundDownload_t *bgl );
-	virtual void ResetReadCount( void ) { readCount = 0; }
+	virtual void ResetReadCount() { readCount = 0; }
 	virtual void AddToReadCount( int c ) { readCount += c; }
-	virtual int GetReadCount( void ) { return readCount; }
+	virtual int GetReadCount() { return readCount; }
 	virtual void FindDLL( const char *basename, char dllPath[MAX_OSPATH] );
-	virtual void ClearDirCache( void );
-	virtual bool HasD3XP( void );
-	virtual bool RunningD3XP( void );
+	virtual void ClearDirCache();
+	virtual bool HasD3XP();
+	virtual bool RunningD3XP();
 	virtual void CopyFile( const char *fromOSPath, const char *toOSPath );
 	virtual int ValidateDownloadPakForChecksum(
 		int checksum, char path[MAX_STRING_CHARS] );
-	virtual idFile *MakeTemporaryFile( void );
+	virtual idFile *MakeTemporaryFile();
 	virtual int AddZipFile( const char *path );
 	virtual findFile_t FindFile( const char *path, bool scheduleAddons );
 	virtual int GetNumMaps();
@@ -481,9 +480,9 @@ private:
 	pack_t *LoadZipFile( const char *zipfile );
 	void AddGameDirectory( const char *path, const char *dir );
 	void SetupGameDirectories( const char *gameName );
-	void SelectDemo( void );
-	void Startup( void );
-	void SetRestrictions( void );
+	void SelectDemo();
+	void Startup();
+	void SetRestrictions();
 	// some files can be obtained from directories without compromising si_pure
 	bool FileAllowedFromDir( const char *path );
 	// searches all the paks, no pure check
@@ -532,7 +531,7 @@ idFileSystem     *fileSystem = &fileSystemLocal;
 idFileSystemLocal::idFileSystemLocal
 ================
 */
-idFileSystemLocal::idFileSystemLocal( void ) {
+idFileSystemLocal::idFileSystemLocal() {
 	searchPaths = NULL;
 	readCount = 0;
 	loadCount = 0;
@@ -1760,7 +1759,7 @@ void idFileSystemLocal::FreeFileList( idFileList *fileList ) {
 idFileSystemLocal::ListMods
 ===============
 */
-idModList *idFileSystemLocal::ListMods( void ) {
+idModList *idFileSystemLocal::ListMods() {
 	int       i;
 	const int MAX_DESCRIPTION = 256;
 	char      desc[MAX_DESCRIPTION];
@@ -1878,7 +1877,7 @@ void idDEntry::Init(
 idDEntry::Clear
 ===============
 */
-void idDEntry::Clear( void ) {
+void idDEntry::Clear() {
 	directory.Clear();
 	extension.Clear();
 	idStrList::Clear();
@@ -2275,7 +2274,7 @@ void idFileSystemLocal::FollowAddonDependencies( pack_t *pak ) {
 idFileSystemLocal::Startup
 ================
 */
-void idFileSystemLocal::Startup( void ) {
+void idFileSystemLocal::Startup() {
 	searchpath_t **search;
 	int            i;
 	pack_t        *pak;
@@ -2481,14 +2480,14 @@ Looks for product keys and restricts media add on ability
 if the full version is not found
 ===================
 */
-void idFileSystemLocal::SetRestrictions( void ) {}
+void idFileSystemLocal::SetRestrictions() {}
 
 /*
 =====================
 idFileSystemLocal::UpdatePureServerChecksums
 =====================
 */
-void idFileSystemLocal::UpdatePureServerChecksums( void ) {
+void idFileSystemLocal::UpdatePureServerChecksums() {
 	searchpath_t *search;
 	int           i;
 	pureStatus_t  status;
@@ -2604,7 +2603,7 @@ int idFileSystemLocal::ValidateDownloadPakForChecksum(
 idFileSystemLocal::ClearPureChecksums
 =====================
 */
-void idFileSystemLocal::ClearPureChecksums( void ) {
+void idFileSystemLocal::ClearPureChecksums() {
 	common->DPrintf( "Cleared pure server lock\n" );
 	serverPaks.Clear();
 }
@@ -2800,7 +2799,7 @@ idFileSystemLocal::SelectDemo
 run the demo when it's the only game data there is
 ================
 */
-void idFileSystemLocal::SelectDemo( void ) {
+void idFileSystemLocal::SelectDemo() {
 	idStrList paks;
 
 	if ( fs_game.GetString()[0] || fs_game_base.GetString()[0] ) {
@@ -2829,7 +2828,7 @@ Called only at inital startup, not when the filesystem
 is resetting due to a game change
 ================
 */
-void idFileSystemLocal::Init( void ) {
+void idFileSystemLocal::Init() {
 	// allow command line parms to override our defaults
 	// we have to specially handle this, because normal command
 	// line variable sets don't happen until after the filesystem
@@ -2883,7 +2882,7 @@ void idFileSystemLocal::Init( void ) {
 idFileSystemLocal::Restart
 ================
 */
-void idFileSystemLocal::Restart( void ) {
+void idFileSystemLocal::Restart() {
 	// free anything we currently have loaded
 	Shutdown( true );
 
@@ -2960,7 +2959,7 @@ void idFileSystemLocal::Shutdown( bool reloading ) {
 idFileSystemLocal::IsInitialized
 ================
 */
-bool idFileSystemLocal::IsInitialized( void ) const {
+bool idFileSystemLocal::IsInitialized() const {
 	return ( searchPaths != NULL );
 }
 
@@ -3679,7 +3678,7 @@ void idFileSystemLocal::BackgroundDownload( backgroundDownload_t *bgl ) {
 idFileSystemLocal::PerformingCopyFiles
 =================
 */
-bool idFileSystemLocal::PerformingCopyFiles( void ) const {
+bool idFileSystemLocal::PerformingCopyFiles() const {
 	return fs_copyfiles.GetInteger() > 0;
 }
 
@@ -3739,7 +3738,7 @@ void idFileSystemLocal::FindDLL( const char *name, char dllPath[MAX_OSPATH] ) {
 idFileSystemLocal::ClearDirCache
 ================
 */
-void idFileSystemLocal::ClearDirCache( void ) {
+void idFileSystemLocal::ClearDirCache() {
 	int i;
 
 	dir_cache_index = 0;
@@ -3754,7 +3753,7 @@ void idFileSystemLocal::ClearDirCache( void ) {
 idFileSystemLocal::HasD3XP
 ===============
 */
-bool idFileSystemLocal::HasD3XP( void ) {
+bool idFileSystemLocal::HasD3XP() {
 	int       i;
 	idStrList dirs, pk4s;
 	idStr     gamepath;
@@ -3810,7 +3809,7 @@ bool idFileSystemLocal::HasD3XP( void ) {
 idFileSystemLocal::RunningD3XP
 ===============
 */
-bool idFileSystemLocal::RunningD3XP( void ) {
+bool idFileSystemLocal::RunningD3XP() {
 	// TODO: mark the checksum of the gold XP and check for it being referenced
 	// ( for double mod support ) a simple fs_game check should be enough for
 	// now..
@@ -3826,7 +3825,7 @@ bool idFileSystemLocal::RunningD3XP( void ) {
 idFileSystemLocal::MakeTemporaryFile
 ===============
 */
-idFile *idFileSystemLocal::MakeTemporaryFile( void ) {
+idFile *idFileSystemLocal::MakeTemporaryFile() {
 	FILE *f = tmpfile();
 	if ( !f ) {
 		common->Warning(

@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "tr_local.h"
 
@@ -218,12 +217,12 @@ int c_caps, c_sils;
 // call the preprocessor optimizer after clipping occluders
 static bool callOptimizer;
 
-typedef struct {
+struct indexRef_t {
 	int frontCapStart;
 	int rearCapStart;
 	int silStart;
 	int end;
-} indexRef_t;
+};
 static indexRef_t indexRef[6];
 
 // which shadow generating side of a light the indexRef is for
@@ -345,11 +344,11 @@ static void R_ProjectPointsToFarPlane( const idRenderEntityLocal *ent,
 }
 
 #define MAX_CLIPPED_POINTS 20
-typedef struct {
+struct clipTri_t {
 	int    numVerts;
 	idVec3 verts[MAX_CLIPPED_POINTS];
 	int    edgeFlags[MAX_CLIPPED_POINTS];
-} clipTri_t;
+};
 
 /*
 =============
@@ -591,7 +590,7 @@ the frustum.
 Only done for simple projected lights, not point lights.
 ==================
 */
-static void R_AddClipSilEdges( void ) {
+static void R_AddClipSilEdges() {
 	int v1, v2;
 	int v1_back, v2_back;
 	int i;

@@ -52,7 +52,7 @@ static std::vector<std::string> commandLine;
 Web_Start
 ================
 */
-static void Web_Start( void ) {
+static void Web_Start() {
 	std::vector<const char *> args;
 
 	for ( const std::string &arg : commandLine ) {

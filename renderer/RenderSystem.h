@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __RENDERER_H__
-#define __RENDERER_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -46,7 +45,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // Contains variables specific to the graphics device being run right now.
 // These are constant once the backend is initialized.
-typedef struct glconfig_s {
+struct glconfig_t {
 	const char *renderer_string;
 	const char *vendor_string;
 	const char *version_string;
@@ -65,7 +64,7 @@ typedef struct glconfig_s {
 	bool isFullscreen;
 
 	bool isInitialized;
-} glconfig_t;
+};
 
 // font support
 const int GLYPH_START = 0;
@@ -74,7 +73,7 @@ const int GLYPH_CHARSTART = 32;
 const int GLYPH_CHAREND = 127;
 const int GLYPHS_PER_FONT = GLYPH_END - GLYPH_START + 1;
 
-typedef struct {
+struct glyphInfo_t {
 	int               height;      // number of scan lines
 	int               top;         // top of glyph in buffer
 	int               bottom;      // bottom of glyph in buffer
@@ -88,15 +87,15 @@ typedef struct {
 	float             t2;
 	const idMaterial *glyph; // shader with the glyph
 	char              shaderName[32];
-} glyphInfo_t;
+};
 
-typedef struct {
+struct fontInfo_t {
 	glyphInfo_t glyphs[GLYPHS_PER_FONT];
 	float       glyphScale;
 	char        name[64];
-} fontInfo_t;
+};
 
-typedef struct {
+struct fontInfoEx_t {
 	fontInfo_t fontInfoSmall;
 	fontInfo_t fontInfoMedium;
 	fontInfo_t fontInfoLarge;
@@ -109,7 +108,7 @@ typedef struct {
 	int        maxHeightLarge;
 	int        maxWidthLarge;
 	char       name[64];
-} fontInfoEx_t;
+};
 
 const int SMALLCHAR_WIDTH = 8;
 const int SMALLCHAR_HEIGHT = 16;
@@ -129,31 +128,31 @@ public:
 
 	// set up cvars and basic data structures, but don't
 	// init OpenGL, so it can also be used for dedicated servers
-	virtual void Init( void ) = 0;
+	virtual void Init() = 0;
 
 	// only called before quitting
-	virtual void Shutdown( void ) = 0;
+	virtual void Shutdown() = 0;
 
-	virtual void InitOpenGL( void ) = 0;
+	virtual void InitOpenGL() = 0;
 
-	virtual void ShutdownOpenGL( void ) = 0;
+	virtual void ShutdownOpenGL() = 0;
 
-	virtual bool IsOpenGLRunning( void ) const = 0;
+	virtual bool IsOpenGLRunning() const = 0;
 
-	virtual bool IsFullScreen( void ) const = 0;
-	virtual int GetScreenWidth( void ) const = 0;
-	virtual int GetScreenHeight( void ) const = 0;
+	virtual bool IsFullScreen() const = 0;
+	virtual int GetScreenWidth() const = 0;
+	virtual int GetScreenHeight() const = 0;
 
 	// allocate a renderWorld to be used for drawing
-	virtual idRenderWorld *AllocRenderWorld( void ) = 0;
+	virtual idRenderWorld *AllocRenderWorld() = 0;
 	virtual void FreeRenderWorld( idRenderWorld *rw ) = 0;
 
 	// All data that will be used in a level should be
 	// registered before rendering any frames to prevent disk hits,
 	// but they can still be registered at a later time
 	// if necessary.
-	virtual void BeginLevelLoad( void ) = 0;
-	virtual void EndLevelLoad( void ) = 0;
+	virtual void BeginLevelLoad() = 0;
+	virtual void EndLevelLoad() = 0;
 
 	// font support
 	virtual bool RegisterFont( const char *fontName, fontInfoEx_t &font ) = 0;
@@ -211,7 +210,7 @@ public:
 	// generate image files that happen during gameplay, as for savegame
 	// markers.  Use WriteRender() instead.
 	virtual void TakeScreenshot( int width, int height, const char *fileName,
-		int samples, struct renderView_s *ref ) = 0;
+		int samples, struct renderView_t *ref ) = 0;
 
 	// the render output can be cropped down to a subset of the real screen, as
 	// for save-game reviews and split-screen multiplayer.  Users of the
@@ -250,7 +249,7 @@ extern idRenderSystem *renderSystem;
 
 // returns the frustum planes in world space
 void R_RenderLightFrustum(
-	const struct renderLight_s &renderLight, idPlane lightFrustum[6] );
+	const struct renderLight_t &renderLight, idPlane lightFrustum[6] );
 
 // for use by dmap to do the carving-on-light-boundaries and for the editor for
 // display
@@ -259,5 +258,3 @@ void R_LightProjectionMatrix(
 
 // used by the view shot taker
 void R_ScreenshotFilename( int &lastNumber, const char *base, idStr &fileName );
-
-#endif /* !__RENDERER_H__ */

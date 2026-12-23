@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __BTREE_H__
-#define __BTREE_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -59,11 +58,11 @@ public:
 template<class objType, class keyType, int maxChildrenPerNode>
 class idBTree {
 public:
-	idBTree( void );
-	~idBTree( void );
+	idBTree();
+	~idBTree();
 
-	void Init( void );
-	void Shutdown( void );
+	void Init();
+	void Shutdown();
 
 	// add an object to the tree
 	idBTreeNode<objType, keyType> *Add( objType *object, keyType key );
@@ -80,10 +79,10 @@ public:
 	objType *FindLargestSmallerEqual( keyType key ) const;
 
 	// returns the root node of the tree
-	idBTreeNode<objType, keyType> *GetRoot( void ) const;
+	idBTreeNode<objType, keyType> *GetRoot() const;
 
 	// returns the total number of nodes in the tree
-	int GetNodeCount( void ) const;
+	int GetNodeCount() const;
 	idBTreeNode<objType, keyType> *GetNext(
 		idBTreeNode<objType, keyType> *node )
 		const; // goes through all nodes of the tree
@@ -95,7 +94,7 @@ private:
 	idBTreeNode<objType, keyType>                   *root;
 	idBlockAlloc<idBTreeNode<objType, keyType>, 128> nodeAllocator;
 
-	idBTreeNode<objType, keyType> *AllocNode( void );
+	idBTreeNode<objType, keyType> *AllocNode();
 	void FreeNode( idBTreeNode<objType, keyType> *node );
 	void SplitNode( idBTreeNode<objType, keyType> *node );
 	idBTreeNode<objType, keyType> *MergeNodes(
@@ -104,27 +103,27 @@ private:
 
 	void CheckTree_r(
 		idBTreeNode<objType, keyType> *node, int &numNodes ) const;
-	void CheckTree( void ) const;
+	void CheckTree() const;
 };
 
 template<class objType, class keyType, int maxChildrenPerNode>
-ID_INLINE idBTree<objType, keyType, maxChildrenPerNode>::idBTree( void ) {
+ID_INLINE idBTree<objType, keyType, maxChildrenPerNode>::idBTree() {
 	assert( maxChildrenPerNode >= 4 );
 	root = NULL;
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
-ID_INLINE idBTree<objType, keyType, maxChildrenPerNode>::~idBTree( void ) {
+ID_INLINE idBTree<objType, keyType, maxChildrenPerNode>::~idBTree() {
 	Shutdown();
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
-ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::Init( void ) {
+ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::Init() {
 	root = AllocNode();
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
-ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::Shutdown( void ) {
+ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::Shutdown() {
 	nodeAllocator.Shutdown();
 	root = NULL;
 }
@@ -340,13 +339,13 @@ ID_INLINE objType *idBTree<objType, keyType,
 
 template<class objType, class keyType, int maxChildrenPerNode>
 ID_INLINE idBTreeNode<objType, keyType> *idBTree<objType, keyType,
-	maxChildrenPerNode>::GetRoot( void ) const {
+	maxChildrenPerNode>::GetRoot() const {
 	return root;
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
-ID_INLINE int idBTree<objType, keyType, maxChildrenPerNode>::GetNodeCount(
-	void ) const {
+ID_INLINE int idBTree<objType, keyType, maxChildrenPerNode>::GetNodeCount()
+	const {
 	return nodeAllocator.GetAllocCount();
 }
 
@@ -390,7 +389,7 @@ ID_INLINE idBTreeNode<objType, keyType> *idBTree<objType, keyType,
 
 template<class objType, class keyType, int maxChildrenPerNode>
 ID_INLINE idBTreeNode<objType, keyType> *idBTree<objType, keyType,
-	maxChildrenPerNode>::AllocNode( void ) {
+	maxChildrenPerNode>::AllocNode() {
 	idBTreeNode<objType, keyType> *node = nodeAllocator.Alloc();
 	node->key = 0;
 	node->parent = NULL;
@@ -528,8 +527,8 @@ ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::CheckTree_r(
 }
 
 template<class objType, class keyType, int maxChildrenPerNode>
-ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::CheckTree(
-	void ) const {
+ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::CheckTree()
+	const {
 	int                            numNodes = 0;
 	idBTreeNode<objType, keyType> *node, *lastNode;
 
@@ -548,5 +547,3 @@ ID_INLINE void idBTree<objType, keyType, maxChildrenPerNode>::CheckTree(
 		}
 	}
 }
-
-#endif /* !__BTREE_H__ */

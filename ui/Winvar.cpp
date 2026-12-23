@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "Window.h"
 #include "Winvar.h"
@@ -75,7 +74,7 @@ void idMultiWinVar::Set( const char *val ) {
 	}
 }
 
-void idMultiWinVar::Update( void ) {
+void idMultiWinVar::Update() {
 	for ( int i = 0; i < Num(); i++ ) {
 		( *this )[i]->Update();
 	}

@@ -35,7 +35,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../Game_local.h"
 
@@ -846,7 +845,7 @@ idCompiler::NextToken
 Sets token, immediateType, and possibly immediate
 ==============
 */
-void idCompiler::NextToken( void ) {
+void idCompiler::NextToken() {
 	int i;
 
 	// reset our type
@@ -1015,7 +1014,7 @@ idCompiler::SkipOutOfFunction
 For error recovery, pops out of nested braces
 ============
 */
-void idCompiler::SkipOutOfFunction( void ) {
+void idCompiler::SkipOutOfFunction() {
 	while ( braceDepth ) {
 		parserPtr->SkipBracedSection( false );
 		braceDepth--;
@@ -1030,7 +1029,7 @@ idCompiler::SkipToSemicolon
 For error recovery
 ============
 */
-void idCompiler::SkipToSemicolon( void ) {
+void idCompiler::SkipToSemicolon() {
 	do {
 		if ( CheckToken( ";" ) ) {
 			return;
@@ -1047,7 +1046,7 @@ idCompiler::CheckType
 Parses a variable type, including functions types
 ============
 */
-idTypeDef *idCompiler::CheckType( void ) {
+idTypeDef *idCompiler::CheckType() {
 	idTypeDef *type;
 
 	if ( token == "float" ) {
@@ -1085,7 +1084,7 @@ idCompiler::ParseType
 Parses a variable type, including functions types
 ============
 */
-idTypeDef *idCompiler::ParseType( void ) {
+idTypeDef *idCompiler::ParseType() {
 	idTypeDef *type;
 
 	type = CheckType();
@@ -1114,7 +1113,7 @@ idCompiler::ParseImmediate
 Looks for a preexisting constant
 ============
 */
-idVarDef *idCompiler::ParseImmediate( void ) {
+idVarDef *idCompiler::ParseImmediate() {
 	idVarDef *def;
 
 	def = GetImmediate( immediateType, &immediate, token.c_str() );
@@ -1465,7 +1464,7 @@ idCompiler::ParseValue
 Returns the def for the current token
 ============
 */
-idVarDef *idCompiler::ParseValue( void ) {
+idVarDef *idCompiler::ParseValue() {
 	idVarDef *def;
 	idVarDef *namespaceDef;
 	idStr     name;
@@ -1519,7 +1518,7 @@ idVarDef *idCompiler::ParseValue( void ) {
 idCompiler::GetTerm
 ============
 */
-idVarDef *idCompiler::GetTerm( void ) {
+idVarDef *idCompiler::GetTerm() {
 	idVarDef *e;
 	int       op;
 
@@ -1899,7 +1898,7 @@ void idCompiler::PatchLoop( int start, int continuePos ) {
 idCompiler::ParseReturnStatement
 ================
 */
-void idCompiler::ParseReturnStatement( void ) {
+void idCompiler::ParseReturnStatement() {
 	idVarDef       *e;
 	etype_t         type_a;
 	etype_t         type_b;
@@ -1956,7 +1955,7 @@ void idCompiler::ParseReturnStatement( void ) {
 idCompiler::ParseWhileStatement
 ================
 */
-void idCompiler::ParseWhileStatement( void ) {
+void idCompiler::ParseWhileStatement() {
 	idVarDef *e;
 	int       patch1;
 	int       patch2;
@@ -2028,7 +2027,7 @@ process:
 end:
 ================
 */
-void idCompiler::ParseForStatement( void ) {
+void idCompiler::ParseForStatement() {
 	idVarDef *e;
 	int       start;
 	int       patch1;
@@ -2100,7 +2099,7 @@ void idCompiler::ParseForStatement( void ) {
 idCompiler::ParseDoWhileStatement
 ================
 */
-void idCompiler::ParseDoWhileStatement( void ) {
+void idCompiler::ParseDoWhileStatement() {
 	idVarDef *e;
 	int       patch1;
 
@@ -2127,7 +2126,7 @@ void idCompiler::ParseDoWhileStatement( void ) {
 idCompiler::ParseIfStatement
 ================
 */
-void idCompiler::ParseIfStatement( void ) {
+void idCompiler::ParseIfStatement() {
 	idVarDef *e;
 	int       patch1;
 	int       patch2;
@@ -2158,7 +2157,7 @@ void idCompiler::ParseIfStatement( void ) {
 idCompiler::ParseStatement
 ============
 */
-void idCompiler::ParseStatement( void ) {
+void idCompiler::ParseStatement() {
 	if ( CheckToken( ";" ) ) {
 		// skip semicolons, which are harmless and ok syntax
 		return;
@@ -2758,7 +2757,7 @@ idCompiler::ParseDefs
 Called at the outer layer and when a local statement is hit
 ================
 */
-void idCompiler::ParseDefs( void ) {
+void idCompiler::ParseDefs() {
 	idStr      name;
 	idTypeDef *type;
 	idVarDef  *def;

@@ -34,7 +34,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "codec.h"
 
@@ -668,7 +667,7 @@ void codec::MakePreviousImage( quadcel *pquad ) {
 	Mem_Free( idataA );
 }
 
-void codec::InitImages( void ) {
+void codec::InitImages() {
 	int   x, y, index0, index1, temp;
 	float ftemp;
 	byte *lutimage;
@@ -736,7 +735,7 @@ void codec::QuadX( int startX, int startY, int quadSize ) {
 	}
 }
 
-void codec::InitQStatus( void ) {
+void codec::InitQStatus() {
 	int i, x, y;
 
 	for ( i = 0; i < numQuadCels; i++ )
@@ -868,7 +867,7 @@ void codec::VqData2( byte *cel, quadcel *pquad ) {
 	pquad->snr[CCC] = Snr( cel, tempOut, 4 );
 }
 
-void codec::IRGBtab( void ) {
+void codec::IRGBtab() {
 	initRGBtab++;
 }
 
@@ -1245,15 +1244,15 @@ int codec::AddQuad( quadcel *pquad, int lownum ) {
 	return lownum;
 }
 
-int codec::MotMeanX( void ) {
+int codec::MotMeanX() {
 	return dxMean;
 }
 
-int codec::MotMeanY( void ) {
+int codec::MotMeanY() {
 	return dyMean;
 }
 
-void codec::SparseEncode( void ) {
+void codec::SparseEncode() {
 	int    i, j, osize, fsize, num[DEAD + 1], *ilist, onf, ong, wtype, temp;
 	float *flist, sRMSE, numredo;
 	byte  *idataA, *idataB;
@@ -1580,7 +1579,7 @@ void codec::SparseEncode( void ) {
 	whichFrame++;
 }
 
-void codec::EncodeNothing( void ) {
+void codec::EncodeNothing() {
 	int    i, j, osize, fsize, num[DEAD + 1], *ilist, wtype;
 	float *flist, sRMSE;
 	byte  *idataA, *idataB;

@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __DEVICECONTEXT_H__
-#define __DEVICECONTEXT_H__
+#pragma once
 
 // device context support for gui stuff
 //
@@ -155,7 +154,7 @@ private:
 	void PaintChar( float x, float y, float width, float height, float scale,
 		float s, float t, float s2, float t2, const idMaterial *hShader );
 	void SetFontByScale( float scale );
-	void Clear( void );
+	void Clear();
 
 	const idMaterial *cursorImages[CURSOR_COUNT];
 	const idMaterial *scrollBarImages[SCROLLBAR_COUNT];
@@ -186,5 +185,3 @@ private:
 
 	bool mbcs;
 };
-
-#endif /* !__DEVICECONTEXT_H__ */

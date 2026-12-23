@@ -33,7 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 #include "../../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "AASFile.h"
 #include "AASFile_local.h"
@@ -48,7 +47,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idAASFileManagerLocal : public idAASFileManager {
 public:
-	virtual ~idAASFileManagerLocal( void ) {}
+	virtual ~idAASFileManagerLocal() {}
 
 	virtual idAASFile *LoadAAS( const char *fileName, unsigned int mapFileCRC );
 	virtual void FreeAAS( idAASFile *file );

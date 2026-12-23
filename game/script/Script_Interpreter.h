@@ -34,17 +34,16 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
-#ifndef __SCRIPT_INTERPRETER_H__
-#define __SCRIPT_INTERPRETER_H__
+#pragma once
 
 #define MAX_STACK_DEPTH 64
 #define LOCALSTACK_SIZE ( 6144 * 2 )
 
-typedef struct prstack_s {
+struct prstack_t {
 	int               s;
 	const function_t *f;
 	int               stackbase;
-} prstack_t;
+};
 
 class idInterpreter {
 private:
@@ -100,34 +99,34 @@ public:
 
 	void SetThread( idThread *pThread );
 
-	void StackTrace( void ) const;
+	void StackTrace() const;
 
-	int CurrentLine( void ) const;
-	const char *CurrentFile( void ) const;
+	int CurrentLine() const;
+	const char *CurrentFile() const;
 
 	void Error( const char *fmt, ... ) const
 		id_attribute( ( format( printf, 2, 3 ) ) );
 	void Warning( const char *fmt, ... ) const
 		id_attribute( ( format( printf, 2, 3 ) ) );
-	void DisplayInfo( void ) const;
+	void DisplayInfo() const;
 
 	bool BeginMultiFrameEvent( idEntity *ent, const idEventDef *event );
 	void EndMultiFrameEvent( idEntity *ent, const idEventDef *event );
-	bool MultiFrameEventInProgress( void ) const;
+	bool MultiFrameEventInProgress() const;
 
 	void ThreadCall( idInterpreter *source, const function_t *func, int args );
 	void EnterFunction( const function_t *func, bool clearStack );
 	void EnterObjectFunction(
 		idEntity *self, const function_t *func, bool clearStack );
 
-	bool Execute( void );
-	void Reset( void );
+	bool Execute();
+	void Reset();
 
 	bool GetRegisterValue( const char *name, idStr &out, int scopeDepth );
-	int GetCallstackDepth( void ) const;
-	const prstack_t *GetCallstack( void ) const;
-	const function_t *GetCurrentFunction( void ) const;
-	idThread *GetThread( void ) const;
+	int GetCallstackDepth() const;
+	const prstack_t *GetCallstack() const;
+	const function_t *GetCurrentFunction() const;
+	idThread *GetThread() const;
 };
 
 /*
@@ -300,5 +299,3 @@ ID_INLINE void idInterpreter::NextInstruction( int position ) {
 	// therefore we need to compensate for that here.
 	instructionPointer = position - 1;
 }
-
-#endif /* !__SCRIPT_INTERPRETER_H__ */

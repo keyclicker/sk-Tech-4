@@ -1,5 +1,4 @@
 #include "../../idlib/precompiled.h"
-#pragma hdrstop
 
 #include "../../renderer/tr_local.h"
 #include "../sys_local.h"
@@ -252,7 +251,7 @@ static void MouseWheelEvent( const SDL_MouseWheelEvent &event ) {
 UpdateMouseGrab
 ================
 */
-static void UpdateMouseGrab( void ) {
+static void UpdateMouseGrab() {
 	const bool grab = mouseWanted && !in_nograb.GetBool();
 
 	if ( sdlWindow && SDL_GetWindowRelativeMouseMode( sdlWindow ) != grab ) {
@@ -266,7 +265,7 @@ static void UpdateMouseGrab( void ) {
 Sys_PumpInput
 ================
 */
-void Sys_PumpInput( void ) {
+void Sys_PumpInput() {
 	SDL_Event event;
 
 	// com_asyncInput polls from the async thread, SDL has to stay on this one
@@ -327,7 +326,7 @@ void Sys_GrabMouseCursor( bool grabIt ) {
 Sys_InitInput
 ================
 */
-void Sys_InitInput( void ) {
+void Sys_InitInput() {
 	// off by default, without it there are no text events
 	SDL_StartTextInput( sdlWindow );
 	Sys_GrabMouseCursor( mouseWanted );
@@ -338,7 +337,7 @@ void Sys_InitInput( void ) {
 Sys_ShutdownInput
 ================
 */
-void Sys_ShutdownInput( void ) {}
+void Sys_ShutdownInput() {}
 
 /*
 ================
@@ -358,7 +357,7 @@ Sys_GetClipboardData
 free it with Mem_Free
 ================
 */
-char *Sys_GetClipboardData( void ) {
+char *Sys_GetClipboardData() {
 	if ( !SDL_HasClipboardText() ) {
 		return NULL;
 	}

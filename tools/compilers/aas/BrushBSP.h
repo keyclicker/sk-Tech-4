@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __BRUSHBSP_H__
-#define __BRUSHBSP_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -58,18 +57,18 @@ class idBrushBSPPortal {
 	friend class idBrushBSPNode;
 
 public:
-	idBrushBSPPortal( void );
-	~idBrushBSPPortal( void );
+	idBrushBSPPortal();
+	~idBrushBSPPortal();
 	void AddToNodes( idBrushBSPNode *front, idBrushBSPNode *back );
 	void RemoveFromNode( idBrushBSPNode *l );
-	void Flip( void );
+	void Flip();
 	int Split( const idPlane &splitPlane, idBrushBSPPortal **front,
 		idBrushBSPPortal **back );
-	idWinding *GetWinding( void ) const { return winding; }
-	const idPlane &GetPlane( void ) const { return plane; }
+	idWinding *GetWinding() const { return winding; }
+	const idPlane &GetPlane() const { return plane; }
 	void SetFaceNum( int num ) { faceNum = num; }
-	int GetFaceNum( void ) const { return faceNum; }
-	int GetFlags( void ) const { return flags; }
+	int GetFaceNum() const { return faceNum; }
+	int GetFlags() const { return flags; }
 	void SetFlag( int flag ) { flags |= flag; }
 	void RemoveFlag( int flag ) { flags &= ~flag; }
 	idBrushBSPPortal *Next( int side ) const { return next[side]; }
@@ -99,22 +98,22 @@ class idBrushBSPNode {
 	friend class idBrushBSPPortal;
 
 public:
-	idBrushBSPNode( void );
-	~idBrushBSPNode( void );
-	void SetContentsFromBrushes( void );
-	idBounds GetPortalBounds( void );
+	idBrushBSPNode();
+	~idBrushBSPNode();
+	void SetContentsFromBrushes();
+	idBounds GetPortalBounds();
 	idBrushBSPNode *GetChild( int index ) const { return children[index]; }
-	idBrushBSPNode *GetParent( void ) const { return parent; }
+	idBrushBSPNode *GetParent() const { return parent; }
 	void SetContents( int contents ) { this->contents = contents; }
-	int GetContents( void ) const { return contents; }
-	const idPlane &GetPlane( void ) const { return plane; }
-	idBrushBSPPortal *GetPortals( void ) const { return portals; }
+	int GetContents() const { return contents; }
+	const idPlane &GetPlane() const { return plane; }
+	idBrushBSPPortal *GetPortals() const { return portals; }
 	void SetAreaNum( int num ) { areaNum = num; }
-	int GetAreaNum( void ) const { return areaNum; }
-	int GetFlags( void ) const { return flags; }
+	int GetAreaNum() const { return areaNum; }
+	int GetFlags() const { return flags; }
 	void SetFlag( int flag ) { flags |= flag; }
 	void RemoveFlag( int flag ) { flags &= ~flag; }
-	bool TestLeafNode( void );
+	bool TestLeafNode();
 	// remove the flag from nodes found by flooding through portals to nodes
 	// with the flag set
 	void RemoveFlagFlood( int flag );
@@ -148,8 +147,8 @@ private:
 
 class idBrushBSP {
 public:
-	idBrushBSP( void );
-	~idBrushBSP( void );
+	idBrushBSP();
+	~idBrushBSP();
 	// build a bsp tree from a set of brushes
 	void Build( idBrushList brushList, int skipContents,
 		bool ( *ChopAllowed )( idBrush *b1, idBrush *b2 ),
@@ -157,7 +156,7 @@ public:
 	// remove splits in subspaces with the given contents
 	void PruneTree( int contents );
 	// portalize the bsp tree
-	void Portalize( void );
+	void Portalize();
 	// remove subspaces outside the map not reachable by entities
 	bool RemoveOutside(
 		const idMapFile *mapFile, int contents, const idStrList &classNames );
@@ -174,9 +173,9 @@ public:
 	// contents
 	void WriteBrushMap( const idStr &fileName, const idStr &ext, int contents );
 	// bounds for the whole tree
-	const idBounds &GetTreeBounds( void ) const { return treeBounds; }
+	const idBounds &GetTreeBounds() const { return treeBounds; }
 	// root node of the tree
-	idBrushBSPNode *GetRootNode( void ) const { return root; }
+	idBrushBSPNode *GetRootNode() const { return root; }
 
 private:
 	idBrushBSPNode *root;
@@ -203,13 +202,13 @@ private:
 private:
 	void RemoveMultipleLeafNodeReferences_r( idBrushBSPNode *node );
 	void Free_r( idBrushBSPNode *node );
-	void IncreaseNumSplits( void );
+	void IncreaseNumSplits();
 	bool IsValidSplitter( const idBrushSide *side );
 	int BrushSplitterStats( const idBrush *brush, int planeNum,
 		const idPlaneSet &planeList, bool *testedPlanes,
-		struct splitterStats_s &stats );
+		struct splitterStats_t &stats );
 	int FindSplitter( idBrushBSPNode *node, const idPlaneSet &planeList,
-		bool *testedPlanes, struct splitterStats_s &bestStats );
+		bool *testedPlanes, struct splitterStats_t &bestStats );
 	void SetSplitterUsed( idBrushBSPNode *node, int planeNum );
 	idBrushBSPNode *BuildBrushBSP_r( idBrushBSPNode *node,
 		const idPlaneSet &planeList, bool *testedPlanes, int skipContents );
@@ -217,7 +216,7 @@ private:
 	void BuildGrid_r(
 		idList<idBrushBSPNode *> &gridCells, idBrushBSPNode *node );
 	void PruneTree_r( idBrushBSPNode *node, int contents );
-	void MakeOutsidePortals( void );
+	void MakeOutsidePortals();
 	idWinding *BaseWindingForNode( idBrushBSPNode *node );
 	void MakeNodePortal( idBrushBSPNode *node );
 	void SplitNodePortals( idBrushBSPNode *node );
@@ -228,7 +227,7 @@ private:
 		const idMapFile *mapFile, int contents, const idStrList &classNames );
 	void RemoveOutside_r( idBrushBSPNode *node, int contents );
 	void SetPortalPlanes_r( idBrushBSPNode *node, idPlaneSet &planeList );
-	void SetPortalPlanes( void );
+	void SetPortalPlanes();
 	void MergePortals_r( idBrushBSPNode *node, int skipContents );
 	void MergeLeafNodePortals( idBrushBSPNode *node, int skipContents );
 	void UpdateTreeAfterMerge_r( idBrushBSPNode *node, const idBounds &bounds,
@@ -242,5 +241,3 @@ private:
 	void MeltPortals_r( idBrushBSPNode *node, int skipContents,
 		idVectorSet<idVec3, 3> &vertexList );
 };
-
-#endif /* !__BRUSHBSP_H__ */

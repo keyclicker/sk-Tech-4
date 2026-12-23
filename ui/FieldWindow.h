@@ -31,8 +31,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
-#ifndef __FIELDWINDOW_H
-#define __FIELDWINDOW_H
+#pragma once
 
 #include "Window.h"
 
@@ -55,5 +54,3 @@ private:
 	bool  showCursor;
 	idStr cursorVar;
 };
-
-#endif // __FIELDWINDOW_H

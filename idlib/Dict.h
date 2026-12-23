@@ -32,8 +32,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-#ifndef __DICT_H__
-#define __DICT_H__
+#pragma once
 
 /*
 ==============================================================================
@@ -55,13 +54,11 @@ class idKeyValue {
 	friend class idDict;
 
 public:
-	const idStr &GetKey( void ) const { return *key; }
-	const idStr &GetValue( void ) const { return *value; }
+	const idStr &GetKey() const { return *key; }
+	const idStr &GetValue() const { return *value; }
 
-	size_t Allocated( void ) const {
-		return key->Allocated() + value->Allocated();
-	}
-	size_t Size( void ) const {
+	size_t Allocated() const { return key->Allocated() + value->Allocated(); }
+	size_t Size() const {
 		return sizeof( *this ) + key->Size() + value->Size();
 	}
 
@@ -76,9 +73,9 @@ private:
 
 class idDict {
 public:
-	idDict( void );
+	idDict();
 	idDict( const idDict &other ); // allow declaration with assignment
-	~idDict( void );
+	~idDict();
 
 	// set the granularity for the index
 	void SetGranularity( int granularity );
@@ -95,12 +92,12 @@ public:
 	// copy key/value pairs from other dict not present in this dict
 	void SetDefaults( const idDict *dict );
 	// clear dict freeing up memory
-	void Clear( void );
+	void Clear();
 	// print the dict
 	void Print() const;
 
-	size_t Allocated( void ) const;
-	size_t Size( void ) const { return sizeof( *this ) + Allocated(); }
+	size_t Allocated() const;
+	size_t Size() const { return sizeof( *this ) + Allocated(); }
 
 	void Set( const char *key, const char *value );
 	void SetFloat( const char *key, float val );
@@ -144,7 +141,7 @@ public:
 	bool GetMatrix(
 		const char *key, const char *defaultString, idMat3 &out ) const;
 
-	int GetNumKeyVals( void ) const;
+	int GetNumKeyVals() const;
 	const idKeyValue *GetKeyVal( int index ) const;
 	// returns the key/value pair with the given key
 	// returns NULL if the key/value pair does not exist
@@ -166,10 +163,10 @@ public:
 	void ReadFromFileHandle( idFile *f );
 
 	// returns a unique checksum for this dictionary's content
-	int Checksum( void ) const;
+	int Checksum() const;
 
-	static void Init( void );
-	static void Shutdown( void );
+	static void Init();
+	static void Shutdown();
 
 	static void ShowMemoryUsage_f( const idCmdArgs &args );
 	static void ListKeys_f( const idCmdArgs &args );
@@ -183,7 +180,7 @@ private:
 	static idStrPool globalValues;
 };
 
-ID_INLINE idDict::idDict( void ) {
+ID_INLINE idDict::idDict() {
 	args.SetGranularity( 16 );
 	argHash.SetGranularity( 16 );
 	argHash.Clear( 128, 16 );
@@ -193,7 +190,7 @@ ID_INLINE idDict::idDict( const idDict &other ) {
 	*this = other;
 }
 
-ID_INLINE idDict::~idDict( void ) {
+ID_INLINE idDict::~idDict() {
 	Clear();
 }
 
@@ -321,7 +318,7 @@ ID_INLINE idMat3 idDict::GetMatrix(
 	return out;
 }
 
-ID_INLINE int idDict::GetNumKeyVals( void ) const {
+ID_INLINE int idDict::GetNumKeyVals() const {
 	return args.Num();
 }
 
@@ -331,5 +328,3 @@ ID_INLINE const idKeyValue *idDict::GetKeyVal( int index ) const {
 	}
 	return NULL;
 }
-
-#endif /* !__DICT_H__ */
