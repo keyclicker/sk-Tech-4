@@ -108,7 +108,24 @@ Closing
 
 ## Stage 3: developer tooling and editor
 
-Detailed when stage 2 closes. Outline:
+Detailed when stage 2 closes. It starts with research, before anything
+is designed:
+
+- [ ] 3.0 Study id's own editors, which stage 1 removed. They are in the
+      first commit: `git show a9c49da:neo/tools/`. Radiant, and the
+      editors for GUIs (`guied`), materials, particles, articulated
+      figures (`af`), decls, scripts, sounds and PDAs, plus the script
+      debugger.
+      - Write down in `docs/editor-research.md` what is worth keeping:
+        algorithms, workflows, interaction patterns, domain knowledge,
+        edge cases. Each with its source file.
+      - Say for each what happens to it: code to reuse or modernize,
+        behaviour to rebuild, or left behind and why.
+      - The MFC layer is not carried over. Our own UI on WebGPU takes its
+        place and shares the engine's graphics context.
+      - 3.1-3.4 are designed from the result.
+
+Outline:
 
 - [ ] 3.1 CLI, JSON in and out: projects, build and run, assets,
       scenes, tests

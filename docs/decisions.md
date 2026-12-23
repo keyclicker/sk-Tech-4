@@ -10,9 +10,10 @@ Passed over: a new `src/`/`engine/` layout, which is nesting again.
 
 ## 2. The MFC editors go, the map compilers stay
 
-Radiant and its siblings are Windows-only MFC and can't be ported.
-Stage 3 writes a new editor. `dmap`, `runaas`, `roq` and `renderbump`
-are portable and stay. The originals remain in the first commit.
+Radiant and its siblings are Windows-only MFC and can't be ported. Stage
+3 writes a new editor, after a study of these (plan 3.0). `dmap`,
+`runaas`, `roq` and `renderbump` are portable and stay. The originals
+remain in the first commit.
 
 ## 3. OpenGL stays as a second backend
 
