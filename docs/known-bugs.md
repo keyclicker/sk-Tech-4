@@ -206,9 +206,6 @@ These have callers in the game or the engine.
   long hits entity 0, a player, instead of the world. **Pinned**
 - `game/PlayerIcon.cpp`, base game: a spectator has a chat or lag icon in the
   air. The expansion has it fixed.
-- `game/GameEdit.cpp` `GetBindJoint()`, and in the base game
-  `game/Weapon.cpp` `barrelJointView`: the test is true for "no joint",
-  which is -1, and false for the first joint.
 - `game/Player.cpp:4025`: a player without any weapon hits the assert.
 - `game/script/Script_Interpreter.cpp` `OP_UMOD_F`: `a %= 0` gives the
   divisor, `a % 0` gives `a`. **Pinned**
