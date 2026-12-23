@@ -38,6 +38,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "Unzip.h"
 
+#include <algorithm>
+#include <climits>
+#include <string_view>
+
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -99,20 +103,8 @@ Zip files are searched in decending order from the highest number to the lowest,
 and will always take precedence over the filesystem. This allows a pk4
 distributed as a patch to override all existing data.
 
-Because we will have updated executables freely available online, there is no
-point to trying to restrict demo / oem versions of the game with code changes.
-Demo / oem versions should be exactly the same executables as release versions,
-but with different data that automatically restricts where game media can come
-from to prevent add-ons from working.
-
-After the paths are initialized, Doom will look for the product.txt file. If not
-found and verified, the game will run in restricted mode. In restricted mode,
-only files contained in demo/pak0.pk4 will be available for loading, and only if
-the zip header is verified to not have been modified. A single exception is made
-for DoomConfig.cfg. Files can still be written out in restricted mode, so
-screenshots and demos are allowed. Restricted mode can be tested by setting
-"+set fs_restrict 1" on the command line, even if there is a valid product.txt
-under the basepath or cdpath.
+With "+set fs_restrict 1" only configuration files, saves and the like are read
+from directories, everything else has to be in a pk4.
 
 If the "fs_copyfiles" cvar is set to 1, then every time a file is sourced from
 the cd path, it will be copied over to the save path. This is a development aid
@@ -258,13 +250,11 @@ public:
 
 static idInitExclusions initExclusions;
 
-#define MAX_ZIPPED_FILE_NAME 2048
-#define FILE_HASH_SIZE       1024
+static constexpr int PACK_HASH_SIZE = 1024;
 
 struct fileInPack_t {
-	idStr         name; // name of the file
-	unsigned long pos;  // file info position in zip
-	fileInPack_t *next; // next file in the hash
+	zipEntry_t    entry; // the name is in lower case
+	fileInPack_t *next;  // next file in the hash
 };
 
 enum pureStatus_t {
@@ -278,24 +268,26 @@ enum pureStatus_t {
 };
 
 struct addonInfo_t {
-	idList<int>      depends;
-	idList<idDict *> mapDecls;
+	idList<int>         depends;
+	std::vector<idDict> mapDecls;
 };
 
 struct pack_t {
 	idStr   pakFilename; // c:\doom\base\pak0.pk4
-	unzFile handle;
-	int     checksum;
-	int     numfiles;
-	int     length;
-	bool    referenced;
-	bool addon; // this is an addon pack - addon_search tells if it's 'active'
-	bool addon_search; // is in the search list
-	addonInfo_t  *addon_info;
-	pureStatus_t  pureStatus;
-	bool          isNew; // for downloaded paks
-	fileInPack_t *hashTable[FILE_HASH_SIZE];
-	fileInPack_t *buildBuffer;
+	int     checksum = 0;
+	int64_t length = 0;
+	bool    referenced = false;
+
+	// this is an addon pack - addon_search tells if it's 'active'
+	bool addon = false;
+	bool addon_search = false; // is in the search list
+	bool isNew = false;        // for downloaded paks
+
+	std::unique_ptr<addonInfo_t> addon_info;
+	pureStatus_t                 pureStatus = PURE_UNKNOWN;
+
+	std::vector<fileInPack_t> files; // never grows, the hash points into it
+	fileInPack_t             *hashTable[PACK_HASH_SIZE] = {};
 };
 
 struct directory_t {
@@ -303,22 +295,28 @@ struct directory_t {
 	idStr gamedir; // base
 };
 
+// one of the two is there
 struct searchpath_t {
-	pack_t       *pack; // only one of pack / dir will be non NULL
-	directory_t  *dir;
-	searchpath_t *next;
+	std::unique_ptr<pack_t>      pack;
+	std::unique_ptr<directory_t> dir;
 };
 
+struct fileCloser_t {
+	void operator()( FILE *file ) const { fclose( file ); }
+};
+
+using filePtr_t = std::unique_ptr<FILE, fileCloser_t>;
+
 // search flags when opening a file
-#define FSFLAG_SEARCH_DIRS   ( 1 << 0 )
-#define FSFLAG_SEARCH_PAKS   ( 1 << 1 )
-#define FSFLAG_SEARCH_ADDONS ( 1 << 2 )
+static constexpr int FSFLAG_SEARCH_DIRS = 1 << 0;
+static constexpr int FSFLAG_SEARCH_PAKS = 1 << 1;
+static constexpr int FSFLAG_SEARCH_ADDONS = 1 << 2;
 
 // 3 search path (fs_savepath fs_basepath fs_cdpath)
 // + .jpg and .tga
-#define MAX_CACHED_DIRS 6
+static constexpr int MAX_CACHED_DIRS = 6;
 
-#define ADDON_CONFIG "addon.conf"
+static constexpr char ADDON_CONFIG[] = "addon.conf";
 
 class idDEntry : public idStrList {
 public:
@@ -337,8 +335,6 @@ private:
 
 class idFileSystemLocal : public idFileSystem {
 public:
-	idFileSystemLocal();
-
 	void Init() override;
 	virtual void StartBackgroundDownloadThread();
 	void Restart() override;
@@ -414,13 +410,11 @@ public:
 private:
 	friend THREAD_RETURN_TYPE BackgroundDownloadThread( void *parms );
 
-	searchpath_t *searchPaths;
-	int           readCount;  // total bytes read
-	int           loadCount;  // total files read
-	int           loadStack;  // total files in memory
-	idStr         gameFolder; // this will be a single name without separators
+	std::vector<searchpath_t> searchPaths;
+	std::vector<searchpath_t> addonPaks; // not loaded up, but we saw them
 
-	searchpath_t *addonPaks; // not loaded up, but we saw them
+	int   readCount = 0; // total bytes read
+	idStr gameFolder;    // this will be a single name without separators
 
 	idDict mapDict; // for GetMapDecl
 
@@ -436,15 +430,14 @@ private:
 	static idCVar fs_caseSensitiveOS;
 	static idCVar fs_searchAddons;
 
-	backgroundDownload_t *backgroundDownloads;
-	backgroundDownload_t  defaultBackgroundDownload;
-	xthreadInfo           backgroundThread;
+	backgroundDownload_t *backgroundDownloads = nullptr;
+	xthreadInfo           backgroundThread = {};
 
 	idList<pack_t *> serverPaks;
 
 	// set to true once a file was loaded from a directory - can't switch to
 	// pure anymore
-	bool loadedFileFromDir;
+	bool loadedFileFromDir = false;
 
 	// used during a restart to set things in right order
 	idList<int> restartChecksums;
@@ -454,10 +447,10 @@ private:
 	idList<int> addonChecksums;
 
 	idDEntry dir_cache[MAX_CACHED_DIRS]; // fifo
-	int      dir_cache_index;
-	int      dir_cache_count;
+	int      dir_cache_index = 0;
+	int      dir_cache_count = 0;
 
-	int d3xp; // 0: didn't check, -1: not installed, 1: installed
+	int d3xp = 0; // 0: didn't check, -1: not installed, 1: installed
 
 	void ReplaceSeparators( idStr &path, char sep = PATHSEPERATOR_CHAR );
 	int HashFileName( const char *fname ) const;
@@ -466,8 +459,17 @@ private:
 	FILE *OpenOSFile( const char *name, const char *mode,
 		idStr *caseSensitiveName = nullptr );
 	FILE *OpenOSFileCorrectName( idStr &path, const char *mode );
-	int DirectFileLength( FILE *o );
-	void CopyFile( idFile *src, const char *toOSPath );
+	std::unique_ptr<idFile_Permanent> OpenPermanentFile(
+		const char *name, const char *OSPath, const char *openMode, int mode );
+	idFile_Permanent *OpenForWriting( const char *relativePath,
+		const char *basePath, const char *openMode, int mode );
+	void CopyFoundFile(
+		const char *OSPath, const char *relativePath, const directory_t &dir );
+	idFile *OpenFromDirectory(
+		const directory_t &dir, const char *relativePath, bool allowCopyFiles );
+	idFile *OpenFromPack( const pack_t &pak, const char *relativePath );
+	// false for the paks that a pure server doesn't have
+	bool PackIsAllowed( pack_t &pak );
 	int AddUnique(
 		const char *name, idStrList &list, idHashIndex &hashIndex ) const;
 	void GetExtensionList(
@@ -479,22 +481,22 @@ private:
 	int GetFileListTree( const char *relativePath, const idStrList &extensions,
 		idStrList &list, idHashIndex &hashIndex,
 		const char *gamedir = nullptr );
-	pack_t *LoadZipFile( const char *zipfile );
+	std::unique_ptr<pack_t> LoadZipFile( const char *zipfile );
 	void AddGameDirectory( const char *path, const char *dir );
 	void SetupGameDirectories( const char *gameName );
 	void SelectDemo();
 	void Startup();
-	void SetRestrictions();
+	void SelectAddons();
+	void OrderPurePaks();
+	[[noreturn]] void FailPureRestart();
 	// some files can be obtained from directories without compromising si_pure
 	bool FileAllowedFromDir( const char *path );
 	// searches all the paks, no pure check
 	pack_t *GetPackForChecksum( int checksum, bool searchAddons = false );
-	// searches all the paks, no pure check
-	idFile_InZip *ReadFileFromZip(
-		pack_t *pak, fileInPack_t *pakFile, const char *relativePath );
-	int GetFileChecksum( idFile *file );
+	idFile_InZip *ReadFileFromZip( const pack_t &pak,
+		const fileInPack_t &pakFile, const char *relativePath );
 	pureStatus_t GetPackStatus( pack_t *pak );
-	addonInfo_t *ParseAddonDef( const char *buf, const int len );
+	std::unique_ptr<addonInfo_t> ParseAddonDef( const char *buf, int len );
 	void FollowAddonDependencies( pack_t *pak );
 };
 
@@ -530,20 +532,26 @@ idFileSystem     *fileSystem = &fileSystemLocal;
 
 /*
 ================
-idFileSystemLocal::idFileSystemLocal
+IsSafePath
+
+A path from the game data may not leave the directories it is relative to. They
+are always put in front of it, so "c:" or "//limbo" do no harm
 ================
 */
-idFileSystemLocal::idFileSystemLocal() {
-	searchPaths = nullptr;
-	readCount = 0;
-	loadCount = 0;
-	loadStack = 0;
-	dir_cache_index = 0;
-	dir_cache_count = 0;
-	d3xp = 0;
-	loadedFileFromDir = false;
-	memset( &backgroundThread, 0, sizeof( backgroundThread ) );
-	addonPaks = nullptr;
+static bool IsSafePath( const char *relativePath ) {
+	return !strstr( relativePath, ".." ) && !strstr( relativePath, "::" );
+}
+
+/*
+================
+SkipLeadingSlash
+
+Relative paths are not supposed to have one
+================
+*/
+static const char *SkipLeadingSlash( const char *relativePath ) {
+	const bool hasSlash = relativePath[0] == '/' || relativePath[0] == '\\';
+	return hasSlash ? relativePath + 1 : relativePath;
 }
 
 /*
@@ -571,7 +579,7 @@ int idFileSystemLocal::HashFileName( const char *fname ) const {
 		hash += (int)( letter ) * ( i + 119 );
 		i++;
 	}
-	hash &= ( FILE_HASH_SIZE - 1 );
+	hash &= ( PACK_HASH_SIZE - 1 );
 	return hash;
 }
 
@@ -690,18 +698,46 @@ FILE *idFileSystemLocal::OpenOSFileCorrectName(
 
 /*
 ================
-idFileSystemLocal::DirectFileLength
+OSFileLength
+
+Files have an int for their length in all of the engine, -1 is a file that
+doesn't fit
 ================
 */
-int idFileSystemLocal::DirectFileLength( FILE *o ) {
-	int pos;
-	int end;
+static int OSFileLength( FILE *file, const char *name ) {
+	struct stat info;
 
-	pos = ftell( o );
-	fseek( o, 0, SEEK_END );
-	end = ftell( o );
-	fseek( o, pos, SEEK_SET );
-	return end;
+	if ( fstat( fileno( file ), &info ) == -1 ) {
+		return -1;
+	}
+	if ( info.st_size > INT_MAX ) {
+		common->Warning( "%s has more than 2 GB", name );
+		return -1;
+	}
+	return static_cast<int>( info.st_size );
+}
+
+/*
+================
+idFileSystemLocal::OpenPermanentFile
+
+An idFile for a file of the OS, null if there is none
+================
+*/
+std::unique_ptr<idFile_Permanent> idFileSystemLocal::OpenPermanentFile(
+	const char *name, const char *OSPath, const char *openMode, int mode ) {
+	FILE *fp = OpenOSFile( OSPath, openMode );
+	if ( !fp ) {
+		return nullptr;
+	}
+
+	auto file = std::make_unique<idFile_Permanent>();
+	file->o = fp;
+	file->name = name;
+	file->fullPath = OSPath;
+	file->mode = mode;
+	file->fileSize = OSFileLength( fp, OSPath );
+	return file->fileSize < 0 ? nullptr : std::move( file );
 }
 
 /*
@@ -743,71 +779,35 @@ Copy a fully specified file from one place to another
 */
 void idFileSystemLocal::CopyFile(
 	const char *fromOSPath, const char *toOSPath ) {
-	FILE *f;
-	int   len;
-	byte *buf;
-
 	common->Printf( "copy %s to %s\n", fromOSPath, toOSPath );
-	f = OpenOSFile( fromOSPath, "rb" );
-	if ( !f ) {
+
+	const filePtr_t from( OpenOSFile( fromOSPath, "rb" ) );
+	if ( !from ) {
 		return;
-	}
-	fseek( f, 0, SEEK_END );
-	len = ftell( f );
-	fseek( f, 0, SEEK_SET );
-
-	buf = (byte *)Mem_Alloc( len );
-	if ( fread( buf, 1, len, f ) != (unsigned int)len ) {
-		common->FatalError( "short read in idFileSystemLocal::CopyFile()\n" );
-	}
-	fclose( f );
-
-	CreateOSPath( toOSPath );
-	f = OpenOSFile( toOSPath, "wb" );
-	if ( !f ) {
-		common->Printf( "could not create destination file\n" );
-		Mem_Free( buf );
-		return;
-	}
-	if ( fwrite( buf, 1, len, f ) != (unsigned int)len ) {
-		common->FatalError( "short write in idFileSystemLocal::CopyFile()\n" );
-	}
-	fclose( f );
-	Mem_Free( buf );
-}
-
-/*
-=================
-idFileSystemLocal::CopyFile
-=================
-*/
-void idFileSystemLocal::CopyFile( idFile *src, const char *toOSPath ) {
-	FILE *f;
-	int   len;
-	byte *buf;
-
-	common->Printf( "copy %s to %s\n", src->GetName(), toOSPath );
-	src->Seek( 0, FS_SEEK_END );
-	len = src->Tell();
-	src->Seek( 0, FS_SEEK_SET );
-
-	buf = (byte *)Mem_Alloc( len );
-	if ( src->Read( buf, len ) != len ) {
-		common->FatalError( "Short read in idFileSystemLocal::CopyFile()\n" );
 	}
 
 	CreateOSPath( toOSPath );
-	f = OpenOSFile( toOSPath, "wb" );
-	if ( !f ) {
+	filePtr_t to( OpenOSFile( toOSPath, "wb" ) );
+	if ( !to ) {
 		common->Printf( "could not create destination file\n" );
-		Mem_Free( buf );
 		return;
 	}
-	if ( fwrite( buf, 1, len, f ) != (unsigned int)len ) {
-		common->FatalError( "Short write in idFileSystemLocal::CopyFile()\n" );
+
+	std::vector<byte> buffer( 1 << 16 );
+	size_t            size;
+
+	while (
+		( size = fread( buffer.data(), 1, buffer.size(), from.get() ) ) > 0 ) {
+		if ( fwrite( buffer.data(), 1, size, to.get() ) != size ) {
+			break;
+		}
 	}
-	fclose( f );
-	Mem_Free( buf );
+
+	// some of it may only be written now
+	const bool written = !ferror( to.get() ) && fclose( to.release() ) == 0;
+	if ( ferror( from.get() ) || !written ) {
+		common->FatalError( "could not copy %s to %s", fromOSPath, toOSPath );
+	}
 }
 
 /*
@@ -875,85 +875,72 @@ const char *idFileSystemLocal::BuildOSPath(
 
 /*
 ================
+FindDirectoryName
+
+Look for a complete name between two separators
+================
+*/
+static const char *FindDirectoryName( const char *path, const char *name ) {
+	const auto isSeparator = []( char c ) { return c == '/' || c == '\\'; };
+	const int  length = idStr::Length( name );
+
+	if ( !length ) {
+		return nullptr;
+	}
+
+	for ( const char *found = strstr( path, name ); found;
+		found = strstr( found + 1, name ) ) {
+		if ( found > path && isSeparator( found[-1] )
+			&& isSeparator( found[length] ) ) {
+			return found;
+		}
+	}
+	return nullptr;
+}
+
+/*
+================
 idFileSystemLocal::OSPathToRelativePath
 
 takes a full OS path, as might be found in data from a media creation
 program, and converts it to a relativePath by stripping off directories
 
-Returns false if the osPath tree doesn't match any of the existing
+Returns an empty string if the osPath tree doesn't match any of the existing
 search paths.
 
 ================
 */
 const char *idFileSystemLocal::OSPathToRelativePath( const char *OSPath ) {
 	static char relativePath[MAX_STRING_CHARS];
-	char       *s, *base;
-
-	// skip a drive letter?
 
 	// search for anything with "base" in it
 	// Ase files from max may have the form of:
 	// "//Purgatory/purgatory/doom/base/models/mapobjects/bitch/hologirl.tga"
 	// which won't match any of our drive letter based search paths
-	// look for the first complete directory name
-	base = (char *)strstr( OSPath, BASE_GAMEDIR );
-	while ( base ) {
-		char c1 = '\0', c2;
-		if ( base > OSPath ) {
-			c1 = *( base - 1 );
+	for ( const char *game :
+		{ BASE_GAMEDIR, fs_game.GetString(), fs_game_base.GetString() } ) {
+		const char *directory = FindDirectoryName( OSPath, game );
+		if ( !directory ) {
+			continue;
 		}
-		c2 = *( base + strlen( BASE_GAMEDIR ) );
-		if ( ( c1 == '/' || c1 == '\\' ) && ( c2 == '/' || c2 == '\\' ) ) {
-			break;
-		}
-		base = strstr( base + 1, BASE_GAMEDIR );
-	}
-	// fs_game and fs_game_base support - look for first complete name with a
-	// mod path ( fs_game searched before fs_game_base )
-	const char *fsgame = nullptr;
-	int         igame = 0;
-	for ( igame = 0; igame < 2; igame++ ) {
-		if ( igame == 0 ) {
-			fsgame = fs_game.GetString();
-		} else if ( igame == 1 ) {
-			fsgame = fs_game_base.GetString();
-		}
-		if ( base == nullptr && fsgame && strlen( fsgame ) ) {
-			base = (char *)strstr( OSPath, fsgame );
-			while ( base ) {
-				char c1 = '\0', c2;
-				if ( base > OSPath ) {
-					c1 = *( base - 1 );
-				}
-				c2 = *( base + strlen( fsgame ) );
-				if ( ( c1 == '/' || c1 == '\\' )
-					&& ( c2 == '/' || c2 == '\\' ) ) {
-					break;
-				}
-				base = strstr( base + 1, fsgame );
-			}
-		}
-	}
 
-	if ( base ) {
-		s = strstr( base, "/" );
-		if ( !s ) {
-			s = strstr( base, "\\" );
+		const char *separator = strchr( directory, '/' );
+		if ( !separator ) {
+			separator = strchr( directory, '\\' );
 		}
-		if ( s ) {
-			strcpy( relativePath, s + 1 );
-			if ( fs_debug.GetInteger() > 1 ) {
-				common->Printf(
-					"idFileSystem::OSPathToRelativePath: %s becomes %s\n",
-					OSPath, relativePath );
-			}
-			return relativePath;
+
+		idStr::Copynz( relativePath, separator + 1, sizeof( relativePath ) );
+		if ( fs_debug.GetInteger() > 1 ) {
+			common->Printf(
+				"idFileSystem::OSPathToRelativePath: %s becomes %s\n", OSPath,
+				relativePath );
 		}
+		return relativePath;
 	}
 
 	common->Warning(
 		"idFileSystem::OSPathToRelativePath failed on %s", OSPath );
-	strcpy( relativePath, "" );
+	relativePath[0] = '\0';
 	return relativePath;
 }
 
@@ -981,6 +968,11 @@ idFileSystemLocal::RemoveFile
 void idFileSystemLocal::RemoveFile( const char *relativePath ) {
 	idStr OSPath;
 
+	if ( !IsSafePath( relativePath ) ) {
+		common->Warning( "refusing to remove '%s'", relativePath );
+		return;
+	}
+
 	if ( fs_devpath.GetString()[0] ) {
 		OSPath =
 			BuildOSPath( fs_devpath.GetString(), gameFolder, relativePath );
@@ -995,16 +987,25 @@ void idFileSystemLocal::RemoveFile( const char *relativePath ) {
 
 /*
 ================
+idFileSystemLocal::PackIsAllowed
+================
+*/
+bool idFileSystemLocal::PackIsAllowed( pack_t &pak ) {
+	if ( !serverPaks.Num() ) {
+		return true;
+	}
+
+	// localization files may differ
+	return GetPackStatus( &pak ) == PURE_NEVER || serverPaks.Find( &pak );
+}
+
+/*
+================
 idFileSystemLocal::FileIsInPAK
 ================
 */
 bool idFileSystemLocal::FileIsInPAK( const char *relativePath ) {
-	searchpath_t *search;
-	pack_t       *pak;
-	fileInPack_t *pakFile;
-	int           hash;
-
-	if ( !searchPaths ) {
+	if ( searchPaths.empty() ) {
 		common->FatalError( "Filesystem call made without initialization\n" );
 	}
 
@@ -1013,47 +1014,25 @@ bool idFileSystemLocal::FileIsInPAK( const char *relativePath ) {
 							"'relativePath' parameter passed\n" );
 	}
 
-	// qpaths are not supposed to have a leading slash
-	if ( relativePath[0] == '/' || relativePath[0] == '\\' ) {
-		relativePath++;
-	}
-
-	// make absolutely sure that it can't back up the path.
-	// The searchpaths do guarantee that something will always
-	// be prepended, so we don't need to worry about "c:" or "//limbo"
-	if ( strstr( relativePath, ".." ) || strstr( relativePath, "::" ) ) {
+	relativePath = SkipLeadingSlash( relativePath );
+	if ( !IsSafePath( relativePath ) ) {
 		return false;
 	}
 
-	//
-	// search through the path, one element at a time
-	//
+	const int hash = HashFileName( relativePath );
 
-	hash = HashFileName( relativePath );
+	for ( const searchpath_t &search : searchPaths ) {
+		if ( !search.pack || !search.pack->hashTable[hash]
+			|| !PackIsAllowed( *search.pack ) ) {
+			continue;
+		}
 
-	for ( search = searchPaths; search; search = search->next ) {
-		// is the element a pak file?
-		if ( search->pack && search->pack->hashTable[hash] ) {
-			// disregard if it doesn't match one of the allowed pure pak files -
-			// or is a localization file
-			if ( serverPaks.Num() ) {
-				GetPackStatus( search->pack );
-				if ( search->pack->pureStatus != PURE_NEVER
-					&& !serverPaks.Find( search->pack ) ) {
-					continue; // not on the pure server pak list
-				}
+		for ( const fileInPack_t *pakFile = search.pack->hashTable[hash];
+			pakFile; pakFile = pakFile->next ) {
+			// case and separator insensitive comparisons
+			if ( !FilenameCompare( pakFile->entry.name, relativePath ) ) {
+				return true;
 			}
-
-			// look through all the pak file elements
-			pak = search->pack;
-			pakFile = pak->hashTable[hash];
-			do {
-				// case and separator insensitive comparisons
-				if ( !FilenameCompare( pakFile->name, relativePath ) ) {
-					return true;
-				}
-				pakFile = pakFile->next;
-			} while ( pakFile != nullptr );
 		}
 	}
 	return false;
@@ -1070,12 +1049,7 @@ timestamp can be NULL if not required
 */
 int idFileSystemLocal::ReadFile(
 	const char *relativePath, void **buffer, ID_TIME_T *timestamp ) {
-	idFile *f;
-	byte   *buf;
-	int     len;
-	bool    isConfig;
-
-	if ( !searchPaths ) {
+	if ( searchPaths.empty() ) {
 		common->FatalError( "Filesystem call made without initialization\n" );
 	}
 
@@ -1091,76 +1065,61 @@ int idFileSystemLocal::ReadFile(
 		*buffer = nullptr;
 	}
 
-	buf = nullptr; // quiet compiler warning
+	// the journal has the contents of the configuration files too
+	const int journalLevel = buffer && eventLoop
+			&& std::string_view( relativePath ).ends_with( ".cfg" )
+		? eventLoop->JournalLevel()
+		: 0;
 
-	// if this is a .cfg file and we are playing back a journal, read
-	// it from the journal file
-	if ( strstr( relativePath, ".cfg" )
-		== relativePath + strlen( relativePath ) - 4 ) {
-		isConfig = true;
-		if ( eventLoop && eventLoop->JournalLevel() == 2 ) {
-			int r;
+	if ( journalLevel == 2 ) {
+		int len = 0;
 
-			loadCount++;
-			loadStack++;
-
-			common->DPrintf( "Loading %s from journal file.\n", relativePath );
-			len = 0;
-			r = eventLoop->com_journalDataFile->Read( &len, sizeof( len ) );
-			if ( r != sizeof( len ) ) {
-				*buffer = nullptr;
-				return -1;
-			}
-			buf = (byte *)Mem_ClearedAlloc( len + 1 );
-			*buffer = buf;
-			r = eventLoop->com_journalDataFile->Read( buf, len );
-			if ( r != len ) {
-				common->FatalError( "Read from journalDataFile failed" );
-			}
-
-			// guarantee that it will have a trailing 0 for string operations
-			buf[len] = 0;
-
-			return len;
+		common->DPrintf( "Loading %s from journal file.\n", relativePath );
+		if ( eventLoop->com_journalDataFile->Read( &len, sizeof( len ) )
+			!= sizeof( len ) ) {
+			return -1;
 		}
-	} else {
-		isConfig = false;
+		if ( len < 0 ) {
+			common->FatalError( "journalDataFile is damaged" );
+		}
+
+		byte *buf = static_cast<byte *>( Mem_Alloc( len + 1 ) );
+		if ( eventLoop->com_journalDataFile->Read( buf, len ) != len ) {
+			common->FatalError( "Read from journalDataFile failed" );
+		}
+
+		// guarantee that it will have a trailing 0 for string operations
+		buf[len] = 0;
+		*buffer = buf;
+		return len;
 	}
 
 	// look for it in the filesystem or pack files
-	f = OpenFileRead( relativePath, ( buffer != nullptr ) );
-	if ( f == nullptr ) {
-		if ( buffer ) {
-			*buffer = nullptr;
-		}
+	const std::unique_ptr<idFile> f(
+		OpenFileRead( relativePath, ( buffer != nullptr ) ) );
+	if ( !f ) {
 		return -1;
 	}
-	len = f->Length();
+
+	const int len = f->Length();
 
 	if ( timestamp ) {
 		*timestamp = f->Timestamp();
 	}
 
 	if ( !buffer ) {
-		CloseFile( f );
 		return len;
 	}
 
-	loadCount++;
-	loadStack++;
+	byte     *buf = static_cast<byte *>( Mem_Alloc( len + 1 ) );
+	const int read = f->Read( buf, len );
 
-	buf = (byte *)Mem_ClearedAlloc( len + 1 );
+	// zeros in place of what a damaged file doesn't have, and always one at
+	// the end for string operations
+	memset( buf + read, 0, len + 1 - read );
 	*buffer = buf;
 
-	f->Read( buf, len );
-
-	// guarantee that it will have a trailing 0 for string operations
-	buf[len] = 0;
-	CloseFile( f );
-
-	// if we are journalling and it is a config file, write it to the journal
-	// file
-	if ( isConfig && eventLoop && eventLoop->JournalLevel() == 1 ) {
+	if ( journalLevel == 1 ) {
 		common->DPrintf( "Writing %s to journal file.\n", relativePath );
 		eventLoop->com_journalDataFile->Write( &len, sizeof( len ) );
 		eventLoop->com_journalDataFile->Write( buf, len );
@@ -1176,14 +1135,12 @@ idFileSystemLocal::FreeFile
 =============
 */
 void idFileSystemLocal::FreeFile( void *buffer ) {
-	if ( !searchPaths ) {
+	if ( searchPaths.empty() ) {
 		common->FatalError( "Filesystem call made without initialization\n" );
 	}
 	if ( !buffer ) {
 		common->FatalError( "idFileSystemLocal::FreeFile( NULL )" );
 	}
-	loadStack--;
-
 	Mem_Free( buffer );
 }
 
@@ -1198,7 +1155,7 @@ int idFileSystemLocal::WriteFile( const char *relativePath, const void *buffer,
 	int size, const char *basePath ) {
 	idFile *f;
 
-	if ( !searchPaths ) {
+	if ( searchPaths.empty() ) {
 		common->FatalError( "Filesystem call made without initialization\n" );
 	}
 
@@ -1224,11 +1181,10 @@ int idFileSystemLocal::WriteFile( const char *relativePath, const void *buffer,
 idFileSystemLocal::ParseAddonDef
 =================
 */
-addonInfo_t *idFileSystemLocal::ParseAddonDef(
-	const char *buf, const int len ) {
-	idLexer      src;
-	idToken      token, token2;
-	addonInfo_t *info;
+std::unique_ptr<addonInfo_t> idFileSystemLocal::ParseAddonDef(
+	const char *buf, int len ) {
+	idLexer src;
+	idToken token, token2;
 
 	src.LoadMemory( buf, len, "<addon.conf>" );
 	src.SetFlags( DECL_LEXER_FLAGS );
@@ -1240,11 +1196,12 @@ addonInfo_t *idFileSystemLocal::ParseAddonDef(
 		src.Warning( "Expected {" );
 		return nullptr;
 	}
-	info = new addonInfo_t;
-	// read addonDef
+
+	auto info = std::make_unique<addonInfo_t>();
+
+	// the checksums of the paks it needs
 	while ( true ) {
 		if ( !src.ReadToken( &token ) ) {
-			delete info;
 			return nullptr;
 		}
 		if ( !token.Icmp( "}" ) ) {
@@ -1253,71 +1210,51 @@ addonInfo_t *idFileSystemLocal::ParseAddonDef(
 		if ( token.type != TT_STRING ) {
 			src.Warning(
 				"Expected quoted string, but found '%s'", token.c_str() );
-			delete info;
 			return nullptr;
 		}
-		int checksum;
+
+		unsigned int checksum;
 		if ( sscanf( token.c_str(), "0x%x", &checksum ) != 1
 			&& sscanf( token.c_str(), "%x", &checksum ) != 1 ) {
 			src.Warning( "Could not parse checksum '%s'", token.c_str() );
-			delete info;
 			return nullptr;
 		}
-		info->depends.Append( checksum );
+		info->depends.Append( static_cast<int>( checksum ) );
 	}
-	// read any number of mapDef entries
-	while ( true ) {
-		if ( !src.SkipUntilString( "mapDef" ) ) {
-			return info;
-		}
+
+	// any number of mapDef entries
+	while ( src.SkipUntilString( "mapDef" ) ) {
 		if ( !src.ReadToken( &token ) ) {
 			src.Warning( "Expected map path" );
-			info->mapDecls.DeleteContents( true );
-			delete info;
 			return nullptr;
 		}
-		idDict *dict = new idDict;
-		dict->Set( "path", token.c_str() );
+
+		idDict &dict = info->mapDecls.emplace_back();
+		dict.Set( "path", token.c_str() );
+
 		if ( !src.ReadToken( &token ) ) {
 			src.Warning( "Expected {" );
-			info->mapDecls.DeleteContents( true );
-			delete dict;
-			delete info;
 			return nullptr;
 		}
-		while ( true ) {
-			if ( !src.ReadToken( &token ) ) {
-				break;
-			}
-			if ( !token.Icmp( "}" ) ) {
-				break;
-			}
+
+		while ( src.ReadToken( &token ) && token.Icmp( "}" ) ) {
 			if ( token.type != TT_STRING ) {
 				src.Warning(
 					"Expected quoted string, but found '%s'", token.c_str() );
-				info->mapDecls.DeleteContents( true );
-				delete dict;
-				delete info;
 				return nullptr;
 			}
-
 			if ( !src.ReadToken( &token2 ) ) {
 				src.Warning( "Unexpected end of file" );
-				info->mapDecls.DeleteContents( true );
-				delete dict;
-				delete info;
 				return nullptr;
 			}
 
-			if ( dict->FindKey( token ) ) {
+			if ( dict.FindKey( token ) ) {
 				src.Warning( "'%s' already defined", token.c_str() );
 			}
-			dict->Set( token, token2 );
+			dict.Set( token, token2 );
 		}
-		info->mapDecls.Append( dict );
 	}
-	assert( false );
-	return nullptr;
+	return info;
 }
 
 /*
@@ -1325,111 +1262,62 @@ addonInfo_t *idFileSystemLocal::ParseAddonDef(
 idFileSystemLocal::LoadZipFile
 =================
 */
-pack_t *idFileSystemLocal::LoadZipFile( const char *zipfile ) {
-	fileInPack_t   *buildBuffer;
-	pack_t         *pack;
-	unzFile         uf;
-	int             err;
-	unz_global_info gi;
-	char            filename_inzip[MAX_ZIPPED_FILE_NAME];
-	unz_file_info   file_info;
-	int             i;
-	int             hash;
-	int             fs_numHeaderLongs;
-	int            *fs_headerLongs;
-	FILE           *f;
-	int             len;
-	int             confHash;
-	fileInPack_t   *pakFile;
-
-	f = OpenOSFile( zipfile, "rb" );
-	if ( !f ) {
-		return nullptr;
-	}
-	fseek( f, 0, SEEK_END );
-	len = ftell( f );
-	fclose( f );
-
-	fs_numHeaderLongs = 0;
-
-	uf = unzOpen( zipfile );
-	err = unzGetGlobalInfo( uf, &gi );
-
-	if ( err != UNZ_OK ) {
+std::unique_ptr<pack_t> idFileSystemLocal::LoadZipFile( const char *zipfile ) {
+	struct stat info;
+	if ( stat( zipfile, &info ) == -1 ) {
 		return nullptr;
 	}
 
-	buildBuffer = new fileInPack_t[gi.number_entry];
-	pack = new pack_t;
-	for ( i = 0; i < FILE_HASH_SIZE; i++ ) {
-		pack->hashTable[i] = nullptr;
+	std::optional<std::vector<zipEntry_t>> entries =
+		ReadZipDirectory( zipfile );
+	if ( !entries ) {
+		common->Warning( "%s is no pk4", zipfile );
+		return nullptr;
 	}
 
+	auto pack = std::make_unique<pack_t>();
 	pack->pakFilename = zipfile;
-	pack->handle = uf;
-	pack->numfiles = gi.number_entry;
-	pack->buildBuffer = buildBuffer;
-	pack->referenced = false;
-	pack->addon = false;
-	pack->addon_search = false;
-	pack->addon_info = nullptr;
-	pack->pureStatus = PURE_UNKNOWN;
-	pack->isNew = false;
+	pack->length = info.st_size;
+	pack->files.reserve( entries->size() );
 
-	pack->length = len;
+	// the pak is known by the checksums of all its files
+	std::vector<int> crcs;
 
-	unzGoToFirstFile( uf );
-	fs_headerLongs = (int *)Mem_ClearedAlloc( gi.number_entry * sizeof( int ) );
-	for ( i = 0; i < (int)gi.number_entry; i++ ) {
-		err = unzGetCurrentFileInfo( uf, &file_info, filename_inzip,
-			sizeof( filename_inzip ), nullptr, 0, nullptr, 0 );
-		if ( err != UNZ_OK ) {
-			break;
+	for ( zipEntry_t &entry : *entries ) {
+		if ( entry.size > 0 ) {
+			crcs.push_back( LittleLong( static_cast<int>( entry.crc ) ) );
 		}
-		if ( file_info.uncompressed_size > 0 ) {
-			fs_headerLongs[fs_numHeaderLongs++] = LittleLong( file_info.crc );
-		}
-		hash = HashFileName( filename_inzip );
-		buildBuffer[i].name = filename_inzip;
-		buildBuffer[i].name.ToLower();
-		buildBuffer[i].name.BackSlashesToSlashes();
-		// store the file position in the zip
-		unzGetCurrentFileInfoPosition( uf, &buildBuffer[i].pos );
-		// add the file to the hash
-		buildBuffer[i].next = pack->hashTable[hash];
-		pack->hashTable[hash] = &buildBuffer[i];
-		// go to the next file in the zip
-		unzGoToNextFile( uf );
+
+		entry.name.ToLower();
+		entry.name.BackSlashesToSlashes();
+
+		fileInPack_t *&first = pack->hashTable[HashFileName( entry.name )];
+		pack->files.push_back( { std::move( entry ), first } );
+		first = &pack->files.back();
 	}
+	pack->checksum = LittleLong( static_cast<int>(
+		MD4_BlockChecksum( crcs.data(), crcs.size() * sizeof( int ) ) ) );
 
 	// check if this is an addon pak
-	pack->addon = false;
-	confHash = HashFileName( ADDON_CONFIG );
-	for ( pakFile = pack->hashTable[confHash]; pakFile;
-		pakFile = pakFile->next ) {
-		if ( !FilenameCompare( pakFile->name, ADDON_CONFIG ) ) {
-			pack->addon = true;
-			idFile_InZip *file = ReadFileFromZip( pack, pakFile, ADDON_CONFIG );
-			// may be just an empty file if you don't bother about the mapDef
-			if ( file && file->Length() ) {
-				char *buf;
-				buf = new char[file->Length() + 1];
-				file->Read( (void *)buf, file->Length() );
-				buf[file->Length()] = '\0';
-				pack->addon_info = ParseAddonDef( buf, file->Length() );
-				delete[] buf;
-			}
-			if ( file ) {
-				CloseFile( file );
-			}
-			break;
+	for ( const fileInPack_t *pakFile =
+			  pack->hashTable[HashFileName( ADDON_CONFIG )];
+		pakFile; pakFile = pakFile->next ) {
+		if ( FilenameCompare( pakFile->entry.name, ADDON_CONFIG ) ) {
+			continue;
 		}
+		pack->addon = true;
+
+		// may be just an empty file if you don't bother about the mapDef
+		const std::unique_ptr<idFile_InZip> file(
+			ReadFileFromZip( *pack, *pakFile, ADDON_CONFIG ) );
+		if ( file && file->Length() ) {
+			std::vector<char> text( file->Length() + 1 );
+
+			const int length = file->Read( text.data(), file->Length() );
+			pack->addon_info = ParseAddonDef( text.data(), length );
+		}
+		break;
 	}
-
-	pack->checksum = MD4_BlockChecksum( fs_headerLongs, 4 * fs_numHeaderLongs );
-	pack->checksum = LittleLong( pack->checksum );
-
-	Mem_Free( fs_headerLongs );
 
 	return pack;
 }
@@ -1443,30 +1331,22 @@ pak to the search lists without a restart
 ===============
 */
 int idFileSystemLocal::AddZipFile( const char *path ) {
-	idStr         fullpath = fs_savepath.GetString();
-	pack_t       *pak;
-	searchpath_t *search, *last;
+	idStr fullpath = fs_savepath.GetString();
 
 	fullpath.AppendPath( path );
-	pak = LoadZipFile( fullpath );
+	std::unique_ptr<pack_t> pak = LoadZipFile( fullpath );
 	if ( !pak ) {
 		common->Warning( "AddZipFile %s failed\n", path );
 		return 0;
 	}
 	// insert the pak at the end of the search list - temporary until we restart
 	pak->isNew = true;
-	search = new searchpath_t;
-	search->dir = nullptr;
-	search->pack = pak;
-	search->next = nullptr;
-	last = searchPaths;
-	while ( last->next ) {
-		last = last->next;
-	}
-	last->next = search;
 	common->Printf( "Appended pk4 %s with checksum 0x%x\n",
 		pak->pakFilename.c_str(), pak->checksum );
-	return pak->checksum;
+
+	const int checksum = pak->checksum;
+	searchPaths.push_back( { std::move( pak ), nullptr } );
+	return checksum;
 }
 
 /*
@@ -1523,16 +1403,11 @@ list. When 'sort' is true only the new files added to the list are sorted.
 int idFileSystemLocal::GetFileList( const char *relativePath,
 	const idStrList &extensions, idStrList &list, idHashIndex &hashIndex,
 	bool fullRelativePath, const char *gamedir ) {
-	searchpath_t *search;
-	fileInPack_t *buildBuffer;
-	int           i, j;
-	int           pathLength;
-	int           length;
-	const char   *name;
-	pack_t       *pak;
-	idStr         work;
+	int   i, j;
+	int   pathLength;
+	idStr work;
 
-	if ( !searchPaths ) {
+	if ( searchPaths.empty() ) {
 		common->FatalError( "Filesystem call made without initialization\n" );
 	}
 
@@ -1540,7 +1415,7 @@ int idFileSystemLocal::GetFileList( const char *relativePath,
 		return 0;
 	}
 
-	if ( !relativePath ) {
+	if ( !relativePath || !IsSafePath( relativePath ) ) {
 		return 0;
 	}
 	pathLength = strlen( relativePath );
@@ -1549,10 +1424,10 @@ int idFileSystemLocal::GetFileList( const char *relativePath,
 	}
 
 	// search through the path, one element at a time, adding to list
-	for ( search = searchPaths; search != nullptr; search = search->next ) {
-		if ( search->dir ) {
+	for ( const searchpath_t &search : searchPaths ) {
+		if ( search.dir ) {
 			if ( gamedir && strlen( gamedir ) ) {
-				if ( search->dir->gamedir != gamedir ) {
+				if ( search.dir->gamedir != gamedir ) {
 					continue;
 				}
 			}
@@ -1561,7 +1436,7 @@ int idFileSystemLocal::GetFileList( const char *relativePath,
 			idStr     netpath;
 
 			netpath = BuildOSPath(
-				search->dir->path, search->dir->gamedir, relativePath );
+				search.dir->path, search.dir->gamedir, relativePath );
 
 			for ( i = 0; i < extensions.Num(); i++ ) {
 				// scan for files in the filesystem
@@ -1585,29 +1460,16 @@ int idFileSystemLocal::GetFileList( const char *relativePath,
 					}
 				}
 			}
-		} else if ( search->pack ) {
+		} else if ( PackIsAllowed( *search.pack ) ) {
 			// look through all the pak file elements
-
-			// exclude any extra packs if we have server paks to search
-			if ( serverPaks.Num() ) {
-				GetPackStatus( search->pack );
-				if ( search->pack->pureStatus != PURE_NEVER
-					&& !serverPaks.Find( search->pack ) ) {
-					continue; // not on the pure server pak list
-				}
-			}
-
-			pak = search->pack;
-			buildBuffer = pak->buildBuffer;
-			for ( i = 0; i < pak->numfiles; i++ ) {
-				length = buildBuffer[i].name.Length();
+			for ( const fileInPack_t &file : search.pack->files ) {
+				const char *name = file.entry.name;
+				const int   length = file.entry.name.Length();
 
 				// if the name is not long anough to at least contain the path
 				if ( length <= pathLength ) {
 					continue;
 				}
-
-				name = buildBuffer[i].name;
 
 				// check for a path match without the trailing '/'
 				if ( pathLength
@@ -1910,19 +1772,10 @@ int idFileSystemLocal::ListOSFiles(
 	while ( i >= dir_cache_index - dir_cache_count ) {
 		j = ( i + MAX_CACHED_DIRS ) % MAX_CACHED_DIRS;
 		if ( dir_cache[j].Matches( directory, extension ) ) {
-			if ( fs_debug.GetInteger() ) {
-				// common->Printf( "idFileSystemLocal::ListOSFiles: cache hit:
-				// %s\n", directory );
-			}
 			list = dir_cache[j];
 			return list.Num();
 		}
 		i--;
-	}
-
-	if ( fs_debug.GetInteger() ) {
-		// common->Printf( "idFileSystemLocal::ListOSFiles: cache miss: %s\n",
-		// directory );
 	}
 
 	ret = Sys_ListFiles( directory, extension, list );
@@ -2033,51 +1886,46 @@ idFileSystemLocal::Path_f
 ============
 */
 void idFileSystemLocal::Path_f( const idCmdArgs &args ) {
-	searchpath_t *sp;
-	int           i;
-	idStr         status;
-
 	common->Printf( "Current search path:\n" );
-	for ( sp = fileSystemLocal.searchPaths; sp; sp = sp->next ) {
-		if ( sp->pack ) {
-			if ( com_developer.GetBool() ) {
-				sprintf( status, "%s (%i files - 0x%x %s",
-					sp->pack->pakFilename.c_str(), sp->pack->numfiles,
-					sp->pack->checksum,
-					sp->pack->referenced ? "referenced" : "not referenced" );
-				if ( sp->pack->addon ) {
-					status += " - addon)\n";
-				} else {
-					status += ")\n";
-				}
-				common->Printf( "%s", status.c_str() );
-			} else {
-				common->Printf( "%s (%i files)\n",
-					sp->pack->pakFilename.c_str(), sp->pack->numfiles );
-			}
-			if ( fileSystemLocal.serverPaks.Num() ) {
-				if ( fileSystemLocal.serverPaks.Find( sp->pack ) ) {
-					common->Printf( "    on the pure list\n" );
-				} else {
-					common->Printf( "    not on the pure list\n" );
-				}
-			}
+	for ( const searchpath_t &search : fileSystemLocal.searchPaths ) {
+		if ( search.dir ) {
+			common->Printf( "%s/%s\n", search.dir->path.c_str(),
+				search.dir->gamedir.c_str() );
+			continue;
+		}
+
+		const pack_t &pak = *search.pack;
+		const int     numFiles = static_cast<int>( pak.files.size() );
+
+		if ( com_developer.GetBool() ) {
+			common->Printf( "%s (%i files - 0x%x %s%s)\n",
+				pak.pakFilename.c_str(), numFiles, pak.checksum,
+				pak.referenced ? "referenced" : "not referenced",
+				pak.addon ? " - addon" : "" );
 		} else {
 			common->Printf(
-				"%s/%s\n", sp->dir->path.c_str(), sp->dir->gamedir.c_str() );
+				"%s (%i files)\n", pak.pakFilename.c_str(), numFiles );
+		}
+
+		if ( fileSystemLocal.serverPaks.Num() ) {
+			common->Printf( fileSystemLocal.serverPaks.Find( search.pack.get() )
+					? "    on the pure list\n"
+					: "    not on the pure list\n" );
 		}
 	}
 
 	// show addon packs that are *not* in the search lists
 	common->Printf( "Addon pk4s:\n" );
-	for ( sp = fileSystemLocal.addonPaks; sp; sp = sp->next ) {
+	for ( const searchpath_t &search : fileSystemLocal.addonPaks ) {
+		const pack_t &pak = *search.pack;
+		const int     numFiles = static_cast<int>( pak.files.size() );
+
 		if ( com_developer.GetBool() ) {
-			common->Printf( "%s (%i files - 0x%x)\n",
-				sp->pack->pakFilename.c_str(), sp->pack->numfiles,
-				sp->pack->checksum );
+			common->Printf( "%s (%i files - 0x%x)\n", pak.pakFilename.c_str(),
+				numFiles, pak.checksum );
 		} else {
-			common->Printf( "%s (%i files)\n", sp->pack->pakFilename.c_str(),
-				sp->pack->numfiles );
+			common->Printf(
+				"%s (%i files)\n", pak.pakFilename.c_str(), numFiles );
 		}
 	}
 }
@@ -2117,24 +1965,30 @@ void idFileSystemLocal::TouchFileList_f( const idCmdArgs &args ) {
 		return;
 	}
 
-	const char *buffer = nullptr;
-	idParser    src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
-		   | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
-	if ( fileSystem->ReadFile( args.Argv( 1 ), (void **)&buffer, nullptr )
-		&& buffer ) {
-		src.LoadMemory( buffer, strlen( buffer ), args.Argv( 1 ) );
-		if ( src.IsLoaded() ) {
-			idToken token;
-			while ( src.ReadToken( &token ) ) {
-				common->Printf( "%s\n", token.c_str() );
-				session->UpdateScreen();
-				idFile *f = fileSystemLocal.OpenFileRead( token );
-				if ( f ) {
-					fileSystemLocal.CloseFile( f );
-				}
-			}
+	char *buffer;
+	if ( fileSystem->ReadFile(
+			 args.Argv( 1 ), reinterpret_cast<void **>( &buffer ), nullptr )
+		< 0 ) {
+		common->Printf( "Couldn't read %s\n", args.Argv( 1 ) );
+		return;
+	}
+
+	idParser src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
+		| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
+	src.LoadMemory( buffer, strlen( buffer ), args.Argv( 1 ) );
+
+	idToken token;
+	while ( src.IsLoaded() && src.ReadToken( &token ) ) {
+		common->Printf( "%s\n", token.c_str() );
+		session->UpdateScreen();
+
+		idFile *f = fileSystemLocal.OpenFileRead( token );
+		if ( f ) {
+			fileSystemLocal.CloseFile( f );
 		}
 	}
+	src.FreeSource();
+	fileSystem->FreeFile( buffer );
 }
 
 /*
@@ -2146,62 +2000,45 @@ any pk4 files.
 ================
 */
 void idFileSystemLocal::AddGameDirectory( const char *path, const char *dir ) {
-	int           i;
-	searchpath_t *search;
-	pack_t       *pak;
-	idStr         pakfile;
-	idStrList     pakfiles;
-
 	// check if the search path already exists
-	for ( search = searchPaths; search; search = search->next ) {
-		// if this element is a pak file
-		if ( !search->dir ) {
-			continue;
-		}
-		if ( search->dir->path.Cmp( path ) == 0
-			&& search->dir->gamedir.Cmp( dir ) == 0 ) {
+	for ( const searchpath_t &search : searchPaths ) {
+		if ( search.dir && search.dir->path.Cmp( path ) == 0
+			&& search.dir->gamedir.Cmp( dir ) == 0 ) {
 			return;
 		}
 	}
 
 	gameFolder = dir;
 
-	//
-	// add the directory to the search path
-	//
-	search = new searchpath_t;
-	search->dir = new directory_t;
-	search->pack = nullptr;
-
-	search->dir->path = path;
-	search->dir->gamedir = dir;
-	search->next = searchPaths;
-	searchPaths = search;
+	auto directory = std::make_unique<directory_t>();
+	directory->path = path;
+	directory->gamedir = dir;
+	searchPaths.insert(
+		searchPaths.begin(), { nullptr, std::move( directory ) } );
 
 	// find all pak files in this directory
-	pakfile = BuildOSPath( path, dir, "" );
-	pakfile[pakfile.Length() - 1] = 0; // strip the trailing slash
+	idStr pakfile = BuildOSPath( path, dir, "" );
+	pakfile.StripTrailing( PATHSEPERATOR_CHAR );
 
+	idStrList pakfiles;
 	ListOSFiles( pakfile, ".pk4", pakfiles );
 
 	// sort them so that later alphabetic matches override
 	// earlier ones. This makes pak1.pk4 override pak0.pk4
 	pakfiles.Sort();
 
-	for ( i = 0; i < pakfiles.Num(); i++ ) {
+	for ( int i = 0; i < pakfiles.Num(); i++ ) {
 		pakfile = BuildOSPath( path, dir, pakfiles[i] );
-		pak = LoadZipFile( pakfile );
+		std::unique_ptr<pack_t> pak = LoadZipFile( pakfile );
 		if ( !pak ) {
 			continue;
 		}
-		// insert the pak after the directory it comes from
-		search = new searchpath_t;
-		search->dir = nullptr;
-		search->pack = pak;
-		search->next = searchPaths->next;
-		searchPaths->next = search;
 		common->Printf( "Loaded pk4 %s with checksum 0x%x\n", pakfile.c_str(),
 			pak->checksum );
+
+		// insert the pak after the directory it comes from
+		searchPaths.insert(
+			searchPaths.begin() + 1, { std::move( pak ), nullptr } );
 	}
 }
 
@@ -2273,15 +2110,135 @@ void idFileSystemLocal::FollowAddonDependencies( pack_t *pak ) {
 
 /*
 ================
+idFileSystemLocal::SelectAddons
+
+All addon paks are in the search list at first. Keep those that are asked for
+and what they depend on, the others go to a list of their own
+================
+*/
+void idFileSystemLocal::SelectAddons() {
+	for ( const searchpath_t &search : searchPaths ) {
+		pack_t *pak = search.pack.get();
+
+		if ( !pak || !pak->addon ) {
+			continue;
+		}
+		if ( fs_searchAddons.GetBool() ) {
+			// when we have fs_searchAddons on we should never have
+			// addonChecksums
+			assert( !addonChecksums.Num() );
+			pak->addon_search = true;
+			continue;
+		}
+
+		const int addonIndex = addonChecksums.FindIndex( pak->checksum );
+		if ( addonIndex >= 0 ) {
+			// any pak getting flagged as addon_search should also have been
+			// removed from addonChecksums already
+			assert( !pak->addon_search );
+			pak->addon_search = true;
+			addonChecksums.RemoveIndex( addonIndex );
+			FollowAddonDependencies( pak );
+		}
+	}
+
+	for ( auto search = searchPaths.begin(); search != searchPaths.end(); ) {
+		const pack_t *pak = search->pack.get();
+
+		if ( !pak || !pak->addon ) {
+			++search;
+			continue;
+		}
+
+		common->Printf( "Addon pk4 %s with checksum 0x%x is on %s list\n",
+			pak->pakFilename.c_str(), pak->checksum,
+			pak->addon_search ? "the search" : "addon" );
+
+		if ( pak->addon_search ) {
+			++search;
+		} else {
+			addonPaks.insert( addonPaks.begin(), std::move( *search ) );
+			search = searchPaths.erase( search );
+		}
+	}
+
+	// all addon paks found and accounted for
+	assert( !addonChecksums.Num() );
+
+	// just in case
+	addonChecksums.Clear();
+}
+
+/*
+================
+idFileSystemLocal::FailPureRestart
+================
+*/
+void idFileSystemLocal::FailPureRestart() {
+	if ( fs_debug.GetBool() ) {
+		idStr checks;
+		for ( int i = 0; i < serverPaks.Num(); i++ ) {
+			checks += va( "%x ", serverPaks[i]->checksum );
+		}
+		common->Printf(
+			"%d pure paks - %s\n", serverPaks.Num(), checks.c_str() );
+
+		checks.Clear();
+		for ( int i = 0; i < restartChecksums.Num(); i++ ) {
+			checks += va( "%x ", restartChecksums[i] );
+		}
+		common->Printf(
+			"%d paks left - %s\n", restartChecksums.Num(), checks.c_str() );
+	}
+	common->FatalError(
+		"Failed to restart with pure mode restrictions for server connect" );
+}
+
+/*
+================
+idFileSystemLocal::OrderPurePaks
+
+Search the paks of a pure server in the order it has. SetRestartChecksums() saw
+all of them once
+================
+*/
+void idFileSystemLocal::OrderPurePaks() {
+	size_t i = 0;
+
+	while ( restartChecksums.Num() ) {
+		if ( i == searchPaths.size() ) {
+			FailPureRestart();
+		}
+
+		pack_t   *pak = searchPaths[i].pack.get();
+		const int order =
+			pak ? restartChecksums.FindIndex( pak->checksum ) : -1;
+
+		if ( order > 0 ) {
+			// it comes later, the last of the list can't
+			if ( i + 1 == searchPaths.size() ) {
+				FailPureRestart();
+			}
+			std::rotate( searchPaths.begin() + i, searchPaths.begin() + i + 1,
+				searchPaths.end() );
+			continue;
+		}
+
+		if ( order == 0 ) {
+			// this pak is the next one in the pure search order
+			serverPaks.Append( pak );
+			restartChecksums.RemoveIndex( 0 );
+		}
+		i++;
+	}
+}
+
+/*
+================
 idFileSystemLocal::Startup
 ================
 */
 void idFileSystemLocal::Startup() {
-	searchpath_t **search;
-	int            i;
-	pack_t        *pak;
-	int            addon_index;
-
 	common->Printf( "------ Initializing File System ------\n" );
 
 	if ( restartChecksums.Num() ) {
@@ -2309,151 +2266,8 @@ void idFileSystemLocal::Startup() {
 		SetupGameDirectories( fs_game.GetString() );
 	}
 
-	// currently all addons are in the search list - deal with filtering out and
-	// dependencies now scan through and deal with dependencies
-	search = &searchPaths;
-	while ( *search ) {
-		if ( !( *search )->pack || !( *search )->pack->addon ) {
-			search = &( ( *search )->next );
-			continue;
-		}
-		pak = ( *search )->pack;
-		if ( fs_searchAddons.GetBool() ) {
-			// when we have fs_searchAddons on we should never have
-			// addonChecksums
-			assert( !addonChecksums.Num() );
-			pak->addon_search = true;
-			search = &( ( *search )->next );
-			continue;
-		}
-		addon_index = addonChecksums.FindIndex( pak->checksum );
-		if ( addon_index >= 0 ) {
-			// any pak getting flagged as addon_search should also have been
-			// removed from addonChecksums already
-			assert( !pak->addon_search );
-			pak->addon_search = true;
-			addonChecksums.RemoveIndex( addon_index );
-			FollowAddonDependencies( pak );
-		}
-		search = &( ( *search )->next );
-	}
-
-	// now scan to filter out addons not marked addon_search
-	search = &searchPaths;
-	while ( *search ) {
-		if ( !( *search )->pack || !( *search )->pack->addon ) {
-			search = &( ( *search )->next );
-			continue;
-		}
-		assert( !( *search )->dir );
-		pak = ( *search )->pack;
-		if ( pak->addon_search ) {
-			common->Printf(
-				"Addon pk4 %s with checksum 0x%x is on the search list\n",
-				pak->pakFilename.c_str(), pak->checksum );
-			search = &( ( *search )->next );
-		} else {
-			// remove from search list, put in addons list
-			searchpath_t *paksearch = *search;
-			*search = ( *search )->next;
-			paksearch->next = addonPaks;
-			addonPaks = paksearch;
-			common->Printf(
-				"Addon pk4 %s with checksum 0x%x is on addon list\n",
-				pak->pakFilename.c_str(), pak->checksum );
-		}
-	}
-
-	// all addon paks found and accounted for
-	assert( !addonChecksums.Num() );
-
-	// just in case
-	addonChecksums.Clear();
-
-	if ( restartChecksums.Num() ) {
-		search = &searchPaths;
-		while ( *search ) {
-			if ( !( *search )->pack ) {
-				search = &( ( *search )->next );
-				continue;
-			}
-			if ( ( i = restartChecksums.FindIndex(
-					   ( *search )->pack->checksum ) )
-				!= -1 ) {
-				if ( i == 0 ) {
-					// this pak is the next one in the pure search order
-					serverPaks.Append( ( *search )->pack );
-					restartChecksums.RemoveIndex( 0 );
-					if ( !restartChecksums.Num() ) {
-						break; // early out, we're done
-					}
-					search = &( ( *search )->next );
-					continue;
-				} else {
-					// this pak will be on the pure list, but order is not right
-					// yet
-					searchpath_t *aux;
-					aux = ( *search )->next;
-					if ( !aux ) {
-						// last of the list can't be swapped back
-						if ( fs_debug.GetBool() ) {
-							common->Printf(
-								"found pure checksum %x at index %d, but the "
-								"end of search path is reached\n",
-								( *search )->pack->checksum, i );
-							idStr checks;
-							checks.Clear();
-							for ( i = 0; i < serverPaks.Num(); i++ ) {
-								checks += va( "%p ", serverPaks[i] );
-							}
-							common->Printf( "%d pure paks - %s \n",
-								serverPaks.Num(), checks.c_str() );
-							checks.Clear();
-							for ( i = 0; i < restartChecksums.Num(); i++ ) {
-								checks += va( "%x ", restartChecksums[i] );
-							}
-							common->Printf( "%d paks left - %s\n",
-								restartChecksums.Num(), checks.c_str() );
-						}
-						common->FatalError( "Failed to restart with pure mode "
-											"restrictions for server connect" );
-					}
-					// put this search path at the end of the list
-					searchpath_t *search_end;
-					search_end = ( *search )->next;
-					while ( search_end->next ) {
-						search_end = search_end->next;
-					}
-					search_end->next = *search;
-					*search = ( *search )->next;
-					search_end->next->next = nullptr;
-					continue;
-				}
-			}
-			// this pak is not on the pure list
-			search = &( ( *search )->next );
-		}
-		// the list must be empty
-		if ( restartChecksums.Num() ) {
-			if ( fs_debug.GetBool() ) {
-				idStr checks;
-				checks.Clear();
-				for ( i = 0; i < serverPaks.Num(); i++ ) {
-					checks += va( "%p ", serverPaks[i] );
-				}
-				common->Printf(
-					"%d pure paks - %s \n", serverPaks.Num(), checks.c_str() );
-				checks.Clear();
-				for ( i = 0; i < restartChecksums.Num(); i++ ) {
-					checks += va( "%x ", restartChecksums[i] );
-				}
-				common->Printf( "%d paks left - %s\n", restartChecksums.Num(),
-					checks.c_str() );
-			}
-			common->FatalError( "Failed to restart with pure mode restrictions "
-								"for server connect" );
-		}
-	}
+	SelectAddons();
+	OrderPurePaks();
 
 	// add our commands
 	cmdSystem->AddCommand( "dir", Dir_f, CMD_FL_SYSTEM, "lists a folder",
@@ -2475,47 +2289,34 @@ void idFileSystemLocal::Startup() {
 }
 
 /*
-===================
-idFileSystemLocal::SetRestrictions
-
-Looks for product keys and restricts media add on ability
-if the full version is not found
-===================
-*/
-void idFileSystemLocal::SetRestrictions() {}
-
-/*
 =====================
 idFileSystemLocal::UpdatePureServerChecksums
 =====================
 */
 void idFileSystemLocal::UpdatePureServerChecksums() {
-	searchpath_t *search;
-	int           i;
-	pureStatus_t  status;
-
 	serverPaks.Clear();
-	for ( search = searchPaths; search; search = search->next ) {
-		// is the element a referenced pak file?
-		if ( !search->pack ) {
+	for ( const searchpath_t &search : searchPaths ) {
+		pack_t *pak = search.pack.get();
+		if ( !pak ) {
 			continue;
 		}
-		status = GetPackStatus( search->pack );
-		if ( status == PURE_NEVER ) {
+
+		const pureStatus_t status = GetPackStatus( pak );
+		if ( status == PURE_NEVER
+			|| ( status == PURE_NEUTRAL && !pak->referenced ) ) {
 			continue;
 		}
-		if ( status == PURE_NEUTRAL && !search->pack->referenced ) {
-			continue;
-		}
-		serverPaks.Append( search->pack );
+
+		serverPaks.Append( pak );
 		if ( serverPaks.Num() >= MAX_PURE_PAKS ) {
 			common->FatalError(
 				"MAX_PURE_PAKS ( %d ) exceeded\n", MAX_PURE_PAKS );
 		}
 	}
+
 	if ( fs_debug.GetBool() ) {
 		idStr checks;
-		for ( i = 0; i < serverPaks.Num(); i++ ) {
+		for ( int i = 0; i < serverPaks.Num(); i++ ) {
 			checks += va( "%x ", serverPaks[i]->checksum );
 		}
 		common->Printf( "set pure list - %d paks ( %s)\n", serverPaks.Num(),
@@ -2530,20 +2331,16 @@ idFileSystemLocal::GetPackForChecksum
 */
 pack_t *idFileSystemLocal::GetPackForChecksum(
 	int checksum, bool searchAddons ) {
-	searchpath_t *search;
-	for ( search = searchPaths; search; search = search->next ) {
-		if ( !search->pack ) {
-			continue;
-		}
-		if ( search->pack->checksum == checksum ) {
-			return search->pack;
+	for ( const searchpath_t &search : searchPaths ) {
+		if ( search.pack && search.pack->checksum == checksum ) {
+			return search.pack.get();
 		}
 	}
 	if ( searchAddons ) {
-		for ( search = addonPaks; search; search = search->next ) {
-			assert( search->pack && search->pack->addon );
-			if ( search->pack->checksum == checksum ) {
-				return search->pack;
+		for ( const searchpath_t &search : addonPaks ) {
+			assert( search.pack && search.pack->addon );
+			if ( search.pack->checksum == checksum ) {
+				return search.pack.get();
 			}
 		}
 	}
@@ -2596,8 +2393,14 @@ int idFileSystemLocal::ValidateDownloadPakForChecksum(
 			pak->pakFilename.c_str() );
 		return 0;
 	}
+	if ( pak->length > INT_MAX ) {
+		common->Warning(
+			"%s is too big for a download", pak->pakFilename.c_str() );
+		return 0;
+	}
+
 	idStr::Copynz( path, relativePath, MAX_STRING_CHARS );
-	return pak->length;
+	return static_cast<int>( pak->length );
 }
 
 /*
@@ -2758,12 +2561,13 @@ idFileSystemLocal::GetPureServerChecksums
 =====================
 */
 void idFileSystemLocal::GetPureServerChecksums( int checksums[MAX_PURE_PAKS] ) {
-	int i;
+	// what a server put in front may have made the list longer
+	const int num = std::min( serverPaks.Num(), MAX_PURE_PAKS - 1 );
 
-	for ( i = 0; i < serverPaks.Num(); i++ ) {
+	for ( int i = 0; i < num; i++ ) {
 		checksums[i] = serverPaks[i]->checksum;
 	}
-	checksums[i] = 0;
+	checksums[num] = 0;
 }
 
 /*
@@ -2789,7 +2593,8 @@ void idFileSystemLocal::SetRestartChecksums(
 			// can't mark it pure if we're not even gonna search it :-)
 			addonChecksums.Append( pack->checksum );
 		}
-		restartChecksums.Append( pureChecksums[i] );
+		// the server decides what is in the list, twice makes no sense
+		restartChecksums.AddUnique( pureChecksums[i] );
 		i++;
 	}
 }
@@ -2864,9 +2669,6 @@ void idFileSystemLocal::Init() {
 	// try to start up normally
 	Startup();
 
-	// see if we are going to allow add-ons
-	SetRestrictions();
-
 	// spawn a thread to handle background file reads
 	StartBackgroundDownloadThread();
 
@@ -2890,9 +2692,6 @@ void idFileSystemLocal::Restart() {
 
 	Startup();
 
-	// see if we are going to allow add-ons
-	SetRestrictions();
-
 	// if we can't find default.cfg, assume that the paths are
 	// busted and error out now, rather than getting an unreadable
 	// graphics screen when the font fails to load
@@ -2909,8 +2708,6 @@ Frees all resources and closes all files
 ================
 */
 void idFileSystemLocal::Shutdown( bool reloading ) {
-	searchpath_t *sp, *next, *loop;
-
 	gameFolder.Clear();
 
 	serverPaks.Clear();
@@ -2922,36 +2719,15 @@ void idFileSystemLocal::Shutdown( bool reloading ) {
 
 	ClearDirCache();
 
-	// free everything - loop through searchPaths and addonPaks
-	for ( loop = searchPaths; loop;
-		loop == searchPaths ? loop = addonPaks : loop = nullptr ) {
-		for ( sp = loop; sp; sp = next ) {
-			next = sp->next;
-
-			if ( sp->pack ) {
-				unzClose( sp->pack->handle );
-				delete[] sp->pack->buildBuffer;
-				if ( sp->pack->addon_info ) {
-					sp->pack->addon_info->mapDecls.DeleteContents( true );
-					delete sp->pack->addon_info;
-				}
-				delete sp->pack;
-			}
-
-			delete sp->dir;
-
-			delete sp;
-		}
-	}
-
 	// any FS_ calls will now be an error until reinitialized
-	searchPaths = nullptr;
-	addonPaks = nullptr;
+	searchPaths.clear();
+	addonPaks.clear();
 
 	cmdSystem->RemoveCommand( "path" );
 	cmdSystem->RemoveCommand( "dir" );
 	cmdSystem->RemoveCommand( "dirtree" );
 	cmdSystem->RemoveCommand( "touchFile" );
+	cmdSystem->RemoveCommand( "touchFileList" );
 
 	mapDict.Clear();
 }
@@ -2962,7 +2738,7 @@ idFileSystemLocal::IsInitialized
 ================
 */
 bool idFileSystemLocal::IsInitialized() const {
-	return ( searchPaths != nullptr );
+	return !searchPaths.empty();
 }
 
 /*
@@ -2979,43 +2755,36 @@ idFileSystemLocal::FileAllowedFromDir
 ===========
 */
 bool idFileSystemLocal::FileAllowedFromDir( const char *path ) {
-	unsigned int l;
+	const std::string_view name = path;
 
-	l = strlen( path );
+	// configuration, journals, and scripts such as the map cycle
+	for ( const char *extension : { ".cfg", ".dat", ".scriptcfg" } ) {
+		if ( name.ends_with( extension ) ) {
+			return true;
+		}
+	}
 
-	if ( !strcmp( path + l - 4, ".cfg" )   // for config files
-		|| !strcmp( path + l - 4, ".dat" ) // for journal files
-		// dynamic modules are handled a different way for pure
-		|| !strcmp( path + l - 4, ".dll" ) || !strcmp( path + l - 3, ".so" )
-		|| ( l > 6 && !strcmp( path + l - 6, ".dylib" ) )
-		|| ( l > 10
-			&& !strcmp( path + l - 10,
-				".scriptcfg" ) ) // configuration script, such as map cycle
-	) {
-		// note: cd and xp keys, as well as config.spec are opened through an
-		// explicit OS path and don't hit this
-		return true;
+	// dynamic modules are handled a different way for pure
+	for ( const char *extension : { ".dll", ".so", ".dylib" } ) {
+		if ( name.ends_with( extension ) ) {
+			return true;
+		}
 	}
-	// savegames
-	if ( strstr( path, "savegames" ) == path
-		&& ( !strcmp( path + l - 4, ".tga" ) || !strcmp( path + l - 4, ".txt" )
-			|| !strcmp( path + l - 5, ".save" ) ) ) {
-		return true;
+
+	// note: cd and xp keys, as well as config.spec are opened through an
+	// explicit OS path and don't hit this
+
+	if ( name.starts_with( "savegames" ) ) {
+		return name.ends_with( ".tga" ) || name.ends_with( ".txt" )
+			|| name.ends_with( ".save" );
 	}
-	// screen shots
-	if ( strstr( path, "screenshots" ) == path
-		&& !strcmp( path + l - 4, ".tga" ) ) {
-		return true;
-	}
-	// objective tgas
-	if ( strstr( path, "maps/game" ) == path
-		&& !strcmp( path + l - 4, ".tga" ) ) {
-		return true;
-	}
-	// splash screens extracted from addons
-	if ( strstr( path, "guis/assets/splash/addon" ) == path
-		&& !strcmp( path + l - 4, ".tga" ) ) {
-		return true;
+
+	// screen shots, objectives, splash screens extracted from addons
+	for ( const char *directory :
+		{ "screenshots", "maps/game", "guis/assets/splash/addon" } ) {
+		if ( name.starts_with( directory ) ) {
+			return name.ends_with( ".tga" );
+		}
 	}
 
 	return false;
@@ -3027,115 +2796,195 @@ idFileSystemLocal::GetPackStatus
 ===========
 */
 pureStatus_t idFileSystemLocal::GetPackStatus( pack_t *pak ) {
-	int           i, l, hashindex;
-	fileInPack_t *file;
-	bool          abrt;
-	idStr         name;
-
 	if ( pak->pureStatus != PURE_UNKNOWN ) {
 		return pak->pureStatus;
 	}
 
-	// check content for PURE_NEVER
-	i = 0;
-	file = pak->buildBuffer;
-	for ( hashindex = 0; hashindex < FILE_HASH_SIZE; hashindex++ ) {
-		abrt = false;
-		file = pak->hashTable[hashindex];
-		while ( file ) {
-			abrt = true;
-			l = file->name.Length();
-			for ( int j = 0; pureExclusions[j].func != nullptr; j++ ) {
-				if ( pureExclusions[j].func(
-						 pureExclusions[j], l, file->name ) ) {
-					abrt = false;
-					break;
-				}
+	const auto isExcluded = []( const fileInPack_t &file ) {
+		const idStr &name = file.entry.name;
+
+		for ( int i = 0; pureExclusions[i].func != nullptr; i++ ) {
+			if ( pureExclusions[i].func(
+					 pureExclusions[i], name.Length(), name ) ) {
+				return true;
 			}
-			if ( abrt ) {
-				common->DPrintf( "pak '%s' candidate for pure: '%s'\n",
-					pak->pakFilename.c_str(), file->name.c_str() );
-				break;
-			}
-			file = file->next;
-			i++;
 		}
-		if ( abrt ) {
-			break;
-		}
-	}
-	if ( i == pak->numfiles ) {
+		return false;
+	};
+
+	const auto candidate = std::ranges::find_if_not( pak->files, isExcluded );
+	if ( candidate == pak->files.end() ) {
 		pak->pureStatus = PURE_NEVER;
 		return PURE_NEVER;
 	}
+	common->DPrintf( "pak '%s' candidate for pure: '%s'\n",
+		pak->pakFilename.c_str(), candidate->entry.name.c_str() );
 
-	// check pak name for PURE_ALWAYS
+	// paks of the distribution
+	idStr name;
 	pak->pakFilename.ExtractFileName( name );
-	if ( !name.IcmpPrefixPath( "pak" ) ) {
-		pak->pureStatus = PURE_ALWAYS;
-		return PURE_ALWAYS;
-	}
-
-	pak->pureStatus = PURE_NEUTRAL;
-	return PURE_NEUTRAL;
+	pak->pureStatus =
+		name.IcmpPrefixPath( "pak" ) == 0 ? PURE_ALWAYS : PURE_NEUTRAL;
+	return pak->pureStatus;
 }
 
 /*
 ===========
 idFileSystemLocal::ReadFileFromZip
+
+Returns null if the pak is damaged there
 ===========
 */
 idFile_InZip *idFileSystemLocal::ReadFileFromZip(
-	pack_t *pak, fileInPack_t *pakFile, const char *relativePath ) {
-	unz_s        *zfi;
-	FILE         *fp;
-	idFile_InZip *file = new idFile_InZip();
-
-	// open a new file on the pakfile
-	file->z = unzReOpen( pak->pakFilename, pak->handle );
-	if ( file->z == nullptr ) {
-		common->FatalError( "Couldn't reopen %s", pak->pakFilename.c_str() );
+	const pack_t &pak, const fileInPack_t &pakFile, const char *relativePath ) {
+	std::unique_ptr<idZipStream> stream =
+		idZipStream::Open( pak.pakFilename, pakFile.entry );
+	if ( !stream ) {
+		return nullptr;
 	}
+
+	const idStr fullPath = pak.pakFilename + "/" + relativePath;
+	return new idFile_InZip( relativePath, fullPath,
+		static_cast<int>( pakFile.entry.size ), std::move( stream ) );
+}
+
+/*
+===========
+idFileSystemLocal::CopyFoundFile
+
+What fs_copyfiles asks for, now that a file was found in this directory
+===========
+*/
+void idFileSystemLocal::CopyFoundFile(
+	const char *OSPath, const char *relativePath, const directory_t &dir ) {
+	idStr copypath =
+		BuildOSPath( fs_savepath.GetString(), dir.gamedir, relativePath );
+	idStr name = OSPath;
+
+	// with the case that the file has on disk
+	name.StripPath();
+	copypath.StripFilename();
+	copypath += PATHSEPERATOR_STR;
+	copypath += name;
+
+	const bool isFromCDPath = !dir.path.Cmp( fs_cdpath.GetString() );
+	const bool isFromSavePath = !dir.path.Cmp( fs_savepath.GetString() );
+	const bool isFromBasePath = !dir.path.Cmp( fs_basepath.GetString() );
+
+	switch ( fs_copyfiles.GetInteger() ) {
+		case 1:
+			// copy from cd path only
+			if ( isFromCDPath ) {
+				CopyFile( OSPath, copypath );
+			}
+			break;
+		case 2:
+			// from cd path + timestamps
+			if ( isFromCDPath ) {
+				CopyFile( OSPath, copypath );
+			} else if ( isFromSavePath || isFromBasePath ) {
+				const idStr sourcepath = BuildOSPath(
+					fs_cdpath.GetString(), dir.gamedir, relativePath );
+				const filePtr_t source( OpenOSFile( sourcepath, "r" ) );
+				const filePtr_t copy( OpenOSFile( copypath, "r" ) );
+
+				if ( source && copy
+					&& Sys_FileTimeStamp( source.get() )
+						> Sys_FileTimeStamp( copy.get() ) ) {
+					CopyFile( sourcepath, copypath );
+				}
+			}
+			break;
+		case 3:
+			if ( isFromCDPath || isFromBasePath ) {
+				CopyFile( OSPath, copypath );
+			}
+			break;
+		case 4:
+			if ( isFromCDPath && !isFromBasePath ) {
+				CopyFile( OSPath, copypath );
+			}
+			break;
+	}
+}
+
+/*
+===========
+idFileSystemLocal::OpenFromDirectory
+===========
+*/
+idFile *idFileSystemLocal::OpenFromDirectory(
+	const directory_t &dir, const char *relativePath, bool allowCopyFiles ) {
+	idStr netpath = BuildOSPath( dir.path, dir.gamedir, relativePath );
+	FILE *fp = OpenOSFileCorrectName( netpath, "rb" );
+	if ( !fp ) {
+		return nullptr;
+	}
+
+	auto file = std::make_unique<idFile_Permanent>();
+	file->o = fp;
 	file->name = relativePath;
-	file->fullPath = pak->pakFilename + "/" + relativePath;
-	zfi = (unz_s *)file->z;
-	// in case the file was new
-	fp = zfi->file;
-	// set the file position in the zip file (also sets the current file info)
-	unzSetCurrentFileInfoPosition( pak->handle, pakFile->pos );
-	// copy the file info into the unzip structure
-	memcpy( zfi, pak->handle, sizeof( unz_s ) );
-	// we copy this back into the structure
-	zfi->file = fp;
-	// open the file in the zip
-	unzOpenCurrentFile( file->z );
-	file->zipFilePos = pakFile->pos;
-	file->fileSize = zfi->cur_file_info.uncompressed_size;
-	return file;
+	file->fullPath = netpath;
+	file->mode = ( 1 << FS_READ );
+	file->fileSize = OSFileLength( fp, netpath );
+	if ( file->fileSize < 0 ) {
+		return nullptr;
+	}
+
+	if ( fs_debug.GetInteger() ) {
+		common->Printf( "idFileSystem::OpenFileRead: %s (found in '%s/%s')\n",
+			relativePath, dir.path.c_str(), dir.gamedir.c_str() );
+	}
+
+	if ( !loadedFileFromDir && !FileAllowedFromDir( relativePath ) ) {
+		if ( restartChecksums.Num() ) {
+			common->FatalError( "'%s' loaded from directory: Failed to restart "
+								"with pure mode restrictions for server "
+								"connect",
+				relativePath );
+		}
+		common->DPrintf( "filesystem: switching to pure mode will require a "
+						 "restart. '%s' loaded from directory.\n",
+			relativePath );
+		loadedFileFromDir = true;
+	}
+
+	if ( allowCopyFiles && fs_copyfiles.GetInteger() ) {
+		CopyFoundFile( netpath, relativePath, dir );
+	}
+	return file.release();
+}
+
+/*
+===========
+idFileSystemLocal::OpenFromPack
+===========
+*/
+idFile *idFileSystemLocal::OpenFromPack(
+	const pack_t &pak, const char *relativePath ) {
+	for ( const fileInPack_t *pakFile =
+			  pak.hashTable[HashFileName( relativePath )];
+		pakFile; pakFile = pakFile->next ) {
+		// case and separator insensitive comparisons
+		if ( !FilenameCompare( pakFile->entry.name, relativePath ) ) {
+			return ReadFileFromZip( pak, *pakFile, relativePath );
+		}
+	}
+	return nullptr;
 }
 
 /*
 ===========
 idFileSystemLocal::OpenFileReadFlags
 
-Finds the file in the search path, following search flag recommendations
-Returns filesize and an open FILE pointer.
-Used for streaming data out of either a
-separate file or a ZIP file.
+Finds the file in the search path, following search flag recommendations. It is
+either a separate file or one in a ZIP file, foundInPak tells which.
 ===========
 */
 idFile *idFileSystemLocal::OpenFileReadFlags( const char *relativePath,
 	int searchFlags, pack_t **foundInPak, bool allowCopyFiles,
 	const char *gamedir ) {
-	searchpath_t *search;
-	idStr         netpath;
-	pack_t       *pak;
-	fileInPack_t *pakFile;
-	directory_t  *dir;
-	int           hash;
-	FILE         *fp;
-
-	if ( !searchPaths ) {
+	if ( searchPaths.empty() ) {
 		common->FatalError( "Filesystem call made without initialization\n" );
 	}
 
@@ -3148,20 +2997,8 @@ idFile *idFileSystemLocal::OpenFileReadFlags( const char *relativePath,
 		*foundInPak = nullptr;
 	}
 
-	// qpaths are not supposed to have a leading slash
-	if ( relativePath[0] == '/' || relativePath[0] == '\\' ) {
-		relativePath++;
-	}
-
-	// make absolutely sure that it can't back up the path.
-	// The searchpaths do guarantee that something will always
-	// be prepended, so we don't need to worry about "c:" or "//limbo"
-	if ( strstr( relativePath, ".." ) || strstr( relativePath, "::" ) ) {
-		return nullptr;
-	}
-
-	// edge case
-	if ( relativePath[0] == '\0' ) {
+	relativePath = SkipLeadingSlash( relativePath );
+	if ( !relativePath[0] || !IsSafePath( relativePath ) ) {
 		return nullptr;
 	}
 
@@ -3174,195 +3011,74 @@ idFile *idFileSystemLocal::OpenFileReadFlags( const char *relativePath,
 		return nullptr;
 	}
 
+	// a restricted or pure game takes only .cfg files and the like from
+	// directories
+	const bool searchDirs = ( searchFlags & FSFLAG_SEARCH_DIRS )
+		&& ( ( !fs_restrict.GetBool() && !serverPaks.Num() )
+			|| FileAllowedFromDir( relativePath ) );
+	const bool searchPaks = searchFlags & FSFLAG_SEARCH_PAKS;
+
 	//
 	// search through the path, one element at a time
 	//
 
-	hash = HashFileName( relativePath );
-
-	for ( search = searchPaths; search; search = search->next ) {
-		if ( search->dir && ( searchFlags & FSFLAG_SEARCH_DIRS ) ) {
-			// check a file in the directory tree
-
-			// if we are running restricted, the only files we
-			// will allow to come from the directory are .cfg files
-			if ( fs_restrict.GetBool() || serverPaks.Num() ) {
-				if ( !FileAllowedFromDir( relativePath ) ) {
-					continue;
-				}
-			}
-
-			dir = search->dir;
-
-			if ( gamedir && strlen( gamedir ) ) {
-				if ( dir->gamedir != gamedir ) {
-					continue;
-				}
-			}
-
-			netpath = BuildOSPath( dir->path, dir->gamedir, relativePath );
-			fp = OpenOSFileCorrectName( netpath, "rb" );
-			if ( !fp ) {
+	for ( const searchpath_t &search : searchPaths ) {
+		if ( search.dir ) {
+			if ( !searchDirs
+				|| ( gamedir && gamedir[0]
+					&& search.dir->gamedir != gamedir ) ) {
 				continue;
 			}
 
-			idFile_Permanent *file = new idFile_Permanent();
-			file->o = fp;
-			file->name = relativePath;
-			file->fullPath = netpath;
-			file->mode = ( 1 << FS_READ );
-			file->fileSize = DirectFileLength( file->o );
-			if ( fs_debug.GetInteger() ) {
-				common->Printf(
-					"idFileSystem::OpenFileRead: %s (found in '%s/%s')\n",
-					relativePath, dir->path.c_str(), dir->gamedir.c_str() );
+			idFile *file =
+				OpenFromDirectory( *search.dir, relativePath, allowCopyFiles );
+			if ( file ) {
+				return file;
 			}
-
-			if ( !loadedFileFromDir && !FileAllowedFromDir( relativePath ) ) {
-				if ( restartChecksums.Num() ) {
-					common->FatalError(
-						"'%s' loaded from directory: Failed to restart with "
-						"pure mode restrictions for server connect",
-						relativePath );
-				}
-				common->DPrintf(
-					"filesystem: switching to pure mode will require a "
-					"restart. '%s' loaded from directory.\n",
-					relativePath );
-				loadedFileFromDir = true;
-			}
-
-			// if fs_copyfiles is set
-			if ( allowCopyFiles && fs_copyfiles.GetInteger() ) {
-				idStr copypath;
-				idStr name;
-				copypath = BuildOSPath(
-					fs_savepath.GetString(), dir->gamedir, relativePath );
-				netpath.ExtractFileName( name );
-				copypath.StripFilename();
-				copypath += PATHSEPERATOR_STR;
-				copypath += name;
-
-				bool isFromCDPath = !dir->path.Cmp( fs_cdpath.GetString() );
-				bool isFromSavePath = !dir->path.Cmp( fs_savepath.GetString() );
-				bool isFromBasePath = !dir->path.Cmp( fs_basepath.GetString() );
-
-				switch ( fs_copyfiles.GetInteger() ) {
-					case 1:
-						// copy from cd path only
-						if ( isFromCDPath ) {
-							CopyFile( netpath, copypath );
-						}
-						break;
-					case 2:
-						// from cd path + timestamps
-						if ( isFromCDPath ) {
-							CopyFile( netpath, copypath );
-						} else if ( isFromSavePath || isFromBasePath ) {
-							idStr sourcepath;
-							sourcepath = BuildOSPath( fs_cdpath.GetString(),
-								dir->gamedir, relativePath );
-							FILE *f1 = OpenOSFile( sourcepath, "r" );
-							if ( f1 ) {
-								ID_TIME_T t1 = Sys_FileTimeStamp( f1 );
-								fclose( f1 );
-								FILE *f2 = OpenOSFile( copypath, "r" );
-								if ( f2 ) {
-									ID_TIME_T t2 = Sys_FileTimeStamp( f2 );
-									fclose( f2 );
-									if ( t1 > t2 ) {
-										CopyFile( sourcepath, copypath );
-									}
-								}
-							}
-						}
-						break;
-					case 3:
-						if ( isFromCDPath || isFromBasePath ) {
-							CopyFile( netpath, copypath );
-						}
-						break;
-					case 4:
-						if ( isFromCDPath && !isFromBasePath ) {
-							CopyFile( netpath, copypath );
-						}
-						break;
-				}
-			}
-
-			return file;
-		} else if ( search->pack && ( searchFlags & FSFLAG_SEARCH_PAKS ) ) {
-			if ( !search->pack->hashTable[hash] ) {
-				continue;
-			}
-
-			// disregard if it doesn't match one of the allowed pure pak files
-			if ( serverPaks.Num() ) {
-				GetPackStatus( search->pack );
-				if ( search->pack->pureStatus != PURE_NEVER
-					&& !serverPaks.Find( search->pack ) ) {
-					continue; // not on the pure server pak list
-				}
-			}
-
-			// look through all the pak file elements
-			pak = search->pack;
-
-			for ( pakFile = pak->hashTable[hash]; pakFile;
-				pakFile = pakFile->next ) {
-				// case and separator insensitive comparisons
-				if ( !FilenameCompare( pakFile->name, relativePath ) ) {
-					idFile_InZip *file =
-						ReadFileFromZip( pak, pakFile, relativePath );
-
-					if ( foundInPak ) {
-						*foundInPak = pak;
-					}
-
-					if ( !pak->referenced ) {
-						// mark this pak referenced
-						if ( fs_debug.GetInteger() ) {
-							common->Printf( "idFileSystem::OpenFileRead: %s -> "
-											"adding %s to referenced paks\n",
-								relativePath, pak->pakFilename.c_str() );
-						}
-						pak->referenced = true;
-					}
-
-					if ( fs_debug.GetInteger() ) {
-						common->Printf(
-							"idFileSystem::OpenFileRead: %s (found in '%s')\n",
-							relativePath, pak->pakFilename.c_str() );
-					}
-					return file;
-				}
-			}
+			continue;
 		}
+
+		pack_t &pak = *search.pack;
+		if ( !searchPaks || !PackIsAllowed( pak ) ) {
+			continue;
+		}
+
+		idFile *file = OpenFromPack( pak, relativePath );
+		if ( !file ) {
+			continue;
+		}
+
+		if ( foundInPak ) {
+			*foundInPak = &pak;
+		}
+		if ( fs_debug.GetInteger() ) {
+			common->Printf(
+				"idFileSystem::OpenFileRead: %s (found in '%s'%s)\n",
+				relativePath, pak.pakFilename.c_str(),
+				pak.referenced ? "" : ", now referenced" );
+		}
+		pak.referenced = true;
+		return file;
 	}
 
 	if ( searchFlags & FSFLAG_SEARCH_ADDONS ) {
-		for ( search = addonPaks; search; search = search->next ) {
-			assert( search->pack );
-			fileInPack_t *pakFile;
-			pak = search->pack;
-			for ( pakFile = pak->hashTable[hash]; pakFile;
-				pakFile = pakFile->next ) {
-				if ( !FilenameCompare( pakFile->name, relativePath ) ) {
-					idFile_InZip *file =
-						ReadFileFromZip( pak, pakFile, relativePath );
-					if ( foundInPak ) {
-						*foundInPak = pak;
-					}
-					// we don't toggle pure on paks found in addons - they can't
-					// be used without a reloadEngine anyway
-					if ( fs_debug.GetInteger() ) {
-						common->Printf( "idFileSystem::OpenFileRead: %s (found "
-										"in addon pk4 '%s')\n",
-							relativePath, search->pack->pakFilename.c_str() );
-					}
-					return file;
-				}
+		for ( const searchpath_t &search : addonPaks ) {
+			idFile *file = OpenFromPack( *search.pack, relativePath );
+			if ( !file ) {
+				continue;
 			}
+
+			// we don't toggle pure on paks found in addons - they can't be
+			// used without a reloadEngine anyway
+			if ( foundInPak ) {
+				*foundInPak = search.pack.get();
+			}
+			if ( fs_debug.GetInteger() ) {
+				common->Printf( "idFileSystem::OpenFileRead: %s (found in "
+								"addon pk4 '%s')\n",
+					relativePath, search.pack->pakFilename.c_str() );
+			}
+			return file;
 		}
 	}
 
@@ -3387,50 +3103,42 @@ idFile *idFileSystemLocal::OpenFileRead(
 
 /*
 ===========
-idFileSystemLocal::OpenFileWrite
+idFileSystemLocal::OpenForWriting
+
+Creates the directories for it, basePath is the cvar with the path they are in
 ===========
 */
-idFile *idFileSystemLocal::OpenFileWrite(
-	const char *relativePath, const char *basePath ) {
-	const char       *path;
-	idStr             OSpath;
-	idFile_Permanent *f;
-
-	if ( !searchPaths ) {
+idFile_Permanent *idFileSystemLocal::OpenForWriting( const char *relativePath,
+	const char *basePath, const char *openMode, int mode ) {
+	if ( searchPaths.empty() ) {
 		common->FatalError( "Filesystem call made without initialization\n" );
 	}
 
-	path = cvarSystem->GetCVarString( basePath );
-	if ( !path[0] ) {
-		path = fs_savepath.GetString();
+	if ( !IsSafePath( relativePath ) ) {
+		common->Warning( "refusing to write '%s'", relativePath );
+		return nullptr;
 	}
 
-	OSpath = BuildOSPath( path, gameFolder, relativePath );
-
-	if ( fs_debug.GetInteger() ) {
-		common->Printf( "idFileSystem::OpenFileWrite: %s\n", OSpath.c_str() );
-	}
+	const idStr OSPath = RelativePathToOSPath( relativePath, basePath );
 
 	// if the dir we are writing to is in our current list, it will be outdated
 	// so just flush everything
 	ClearDirCache();
 
-	common->DPrintf( "writing to: %s\n", OSpath.c_str() );
-	CreateOSPath( OSpath );
+	common->DPrintf( "writing to: %s\n", OSPath.c_str() );
+	CreateOSPath( OSPath );
 
-	f = new idFile_Permanent();
-	f->o = OpenOSFile( OSpath, "wb" );
-	if ( !f->o ) {
-		delete f;
-		return nullptr;
-	}
-	f->name = relativePath;
-	f->fullPath = OSpath;
-	f->mode = ( 1 << FS_WRITE );
-	f->handleSync = false;
-	f->fileSize = 0;
+	return OpenPermanentFile( relativePath, OSPath, openMode, mode ).release();
+}
 
-	return f;
+/*
+===========
+idFileSystemLocal::OpenFileWrite
+===========
+*/
+idFile *idFileSystemLocal::OpenFileWrite(
+	const char *relativePath, const char *basePath ) {
+	return OpenForWriting( relativePath, basePath, "wb", 1 << FS_WRITE );
 }
 
 /*
@@ -3439,32 +3147,14 @@ idFileSystemLocal::OpenExplicitFileRead
 ===========
 */
 idFile *idFileSystemLocal::OpenExplicitFileRead( const char *OSPath ) {
-	idFile_Permanent *f;
-
-	if ( !searchPaths ) {
+	if ( searchPaths.empty() ) {
 		common->FatalError( "Filesystem call made without initialization\n" );
-	}
-
-	if ( fs_debug.GetInteger() ) {
-		common->Printf( "idFileSystem::OpenExplicitFileRead: %s\n", OSPath );
 	}
 
 	common->DPrintf(
 		"idFileSystem::OpenExplicitFileRead - reading from: %s\n", OSPath );
 
-	f = new idFile_Permanent();
-	f->o = OpenOSFile( OSPath, "rb" );
-	if ( !f->o ) {
-		delete f;
-		return nullptr;
-	}
-	f->name = OSPath;
-	f->fullPath = OSPath;
-	f->mode = ( 1 << FS_READ );
-	f->handleSync = false;
-	f->fileSize = DirectFileLength( f->o );
-
-	return f;
+	return OpenPermanentFile( OSPath, OSPath, "rb", 1 << FS_READ ).release();
 }
 
 /*
@@ -3473,32 +3163,14 @@ idFileSystemLocal::OpenExplicitFileWrite
 ===========
 */
 idFile *idFileSystemLocal::OpenExplicitFileWrite( const char *OSPath ) {
-	idFile_Permanent *f;
-
-	if ( !searchPaths ) {
+	if ( searchPaths.empty() ) {
 		common->FatalError( "Filesystem call made without initialization\n" );
-	}
-
-	if ( fs_debug.GetInteger() ) {
-		common->Printf( "idFileSystem::OpenExplicitFileWrite: %s\n", OSPath );
 	}
 
 	common->DPrintf( "writing to: %s\n", OSPath );
 	CreateOSPath( OSPath );
 
-	f = new idFile_Permanent();
-	f->o = OpenOSFile( OSPath, "wb" );
-	if ( !f->o ) {
-		delete f;
-		return nullptr;
-	}
-	f->name = OSPath;
-	f->fullPath = OSPath;
-	f->mode = ( 1 << FS_WRITE );
-	f->handleSync = false;
-	f->fileSize = 0;
-
-	return f;
+	return OpenPermanentFile( OSPath, OSPath, "wb", 1 << FS_WRITE ).release();
 }
 
 /*
@@ -3508,39 +3180,13 @@ idFileSystemLocal::OpenFileAppend
 */
 idFile *idFileSystemLocal::OpenFileAppend(
 	const char *relativePath, bool sync, const char *basePath ) {
-	const char       *path;
-	idStr             OSpath;
-	idFile_Permanent *f;
+	idFile_Permanent *file = OpenForWriting(
+		relativePath, basePath, "ab", ( 1 << FS_WRITE ) + ( 1 << FS_APPEND ) );
 
-	if ( !searchPaths ) {
-		common->FatalError( "Filesystem call made without initialization\n" );
+	if ( file ) {
+		file->handleSync = sync;
 	}
-
-	path = cvarSystem->GetCVarString( basePath );
-	if ( !path[0] ) {
-		path = fs_savepath.GetString();
-	}
-
-	OSpath = BuildOSPath( path, gameFolder, relativePath );
-	CreateOSPath( OSpath );
-
-	if ( fs_debug.GetInteger() ) {
-		common->Printf( "idFileSystem::OpenFileAppend: %s\n", OSpath.c_str() );
-	}
-
-	f = new idFile_Permanent();
-	f->o = OpenOSFile( OSpath, "ab" );
-	if ( !f->o ) {
-		delete f;
-		return nullptr;
-	}
-	f->name = relativePath;
-	f->fullPath = OSpath;
-	f->mode = ( 1 << FS_WRITE ) + ( 1 << FS_APPEND );
-	f->handleSync = sync;
-	f->fileSize = DirectFileLength( f->o );
-
-	return f;
+	return file;
 }
 
 /*
@@ -3569,7 +3215,7 @@ idFileSystemLocal::CloseFile
 ==============
 */
 void idFileSystemLocal::CloseFile( idFile *f ) {
-	if ( !searchPaths ) {
+	if ( searchPaths.empty() ) {
 		common->FatalError( "Filesystem call made without initialization\n" );
 	}
 	delete f;
@@ -3606,10 +3252,14 @@ THREAD_RETURN_TYPE BackgroundDownloadThread( void *parms ) {
 		bgl->next = nullptr;
 
 		if ( bgl->opcode == DLTYPE_FILE ) {
-			// use the low level read function, because fread may allocate
-			// memory
-			fread( bgl->file.buffer, bgl->file.length, 1,
-				static_cast<idFile_Permanent *>( bgl->f )->GetFilePtr() );
+			// not through idFile, which counts what the main thread reads
+			FILE *file =
+				static_cast<idFile_Permanent *>( bgl->f )->GetFilePtr();
+
+			if ( fseek( file, bgl->file.position, SEEK_SET ) != 0
+				|| fread( bgl->file.buffer, bgl->file.length, 1, file ) != 1 ) {
+				memset( bgl->file.buffer, 0, bgl->file.length );
+			}
 			bgl->completed = true;
 		} else {
 			// DLTYPE_URL, there is no HTTP client
@@ -3682,28 +3332,6 @@ idFileSystemLocal::PerformingCopyFiles
 */
 bool idFileSystemLocal::PerformingCopyFiles() const {
 	return fs_copyfiles.GetInteger() > 0;
-}
-
-/*
-=================
-idFileSystemLocal::GetFileChecksum
-=================
-*/
-int idFileSystemLocal::GetFileChecksum( idFile *file ) {
-	int   len, ret;
-	byte *buf;
-
-	file->Seek( 0, FS_SEEK_END );
-	len = file->Tell();
-	file->Seek( 0, FS_SEEK_SET );
-	buf = (byte *)Mem_Alloc( len );
-	if ( file->Read( buf, len ) != len ) {
-		common->FatalError(
-			"Short read in idFileSystemLocal::GetFileChecksum()\n" );
-	}
-	ret = MD4_BlockChecksum( buf, len );
-	Mem_Free( buf );
-	return ret;
 }
 
 /*
@@ -3882,24 +3510,16 @@ account for actual decls and for addon maps
 ===============
 */
 int idFileSystemLocal::GetNumMaps() {
-	int           i;
-	searchpath_t *search = nullptr;
-	int           ret = declManager->GetNumDecls( DECL_MAPDEF );
+	int ret = declManager->GetNumDecls( DECL_MAPDEF );
 
 	// add to this all addon decls - coming from all addon packs ( searched or
 	// not )
-	for ( i = 0; i < 2; i++ ) {
-		if ( i == 0 ) {
-			search = searchPaths;
-		} else if ( i == 1 ) {
-			search = addonPaks;
-		}
-		for ( ; search; search = search->next ) {
-			if ( !search->pack || !search->pack->addon
-				|| !search->pack->addon_info ) {
-				continue;
+	for ( const auto *paths : { &searchPaths, &addonPaks } ) {
+		for ( const searchpath_t &search : *paths ) {
+			if ( search.pack && search.pack->addon_info ) {
+				ret += static_cast<int>(
+					search.pack->addon_info->mapDecls.size() );
 			}
-			ret += search->pack->addon_info->mapDecls.Num();
 		}
 	}
 	return ret;
@@ -3912,15 +3532,15 @@ retrieve the decl dictionary, add a 'path' value
 ===============
 */
 const idDict *idFileSystemLocal::GetMapDecl( int idecl ) {
-	int                    i;
-	const idDecl          *mapDecl;
-	const idDeclEntityDef *mapDef;
-	int                    numdecls = declManager->GetNumDecls( DECL_MAPDEF );
-	searchpath_t          *search = nullptr;
+	const int numdecls = declManager->GetNumDecls( DECL_MAPDEF );
+
+	if ( idecl < 0 ) {
+		return nullptr;
+	}
 
 	if ( idecl < numdecls ) {
-		mapDecl = declManager->DeclByIndex( DECL_MAPDEF, idecl );
-		mapDef = static_cast<const idDeclEntityDef *>( mapDecl );
+		const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>(
+			declManager->DeclByIndex( DECL_MAPDEF, idecl ) );
 		if ( !mapDef ) {
 			common->Error(
 				"idFileSystemLocal::GetMapDecl %d: not found\n", idecl );
@@ -3929,25 +3549,22 @@ const idDict *idFileSystemLocal::GetMapDecl( int idecl ) {
 		mapDict.Set( "path", mapDef->GetName() );
 		return &mapDict;
 	}
-	idecl -= numdecls;
-	for ( i = 0; i < 2; i++ ) {
-		if ( i == 0 ) {
-			search = searchPaths;
-		} else if ( i == 1 ) {
-			search = addonPaks;
-		}
-		for ( ; search; search = search->next ) {
-			if ( !search->pack || !search->pack->addon
-				|| !search->pack->addon_info ) {
+
+	// each addon may have a bunch of map decls
+	size_t index = idecl - numdecls;
+	for ( const auto *paths : { &searchPaths, &addonPaks } ) {
+		for ( const searchpath_t &search : *paths ) {
+			if ( !search.pack || !search.pack->addon_info ) {
 				continue;
 			}
-			// each addon may have a bunch of map decls
-			if ( idecl < search->pack->addon_info->mapDecls.Num() ) {
-				mapDict = *search->pack->addon_info->mapDecls[idecl];
+
+			const std::vector<idDict> &decls =
+				search.pack->addon_info->mapDecls;
+			if ( index < decls.size() ) {
+				mapDict = decls[index];
 				return &mapDict;
 			}
-			idecl -= search->pack->addon_info->mapDecls.Num();
-			assert( idecl >= 0 );
+			index -= decls.size();
 		}
 	}
 	return nullptr;
@@ -3972,14 +3589,12 @@ void idFileSystemLocal::FindMapScreenshot(
 		file = OpenFileReadFlags( buf, FSFLAG_SEARCH_ADDONS );
 		if ( file ) {
 			// save it out to an addon splash directory
-			int   dlen = file->Length();
-			char *data = new char[dlen];
-			file->Read( data, dlen );
+			std::vector<char> data( file->Length() );
+			const int         length = file->Read( data.data(), data.size() );
 			CloseFile( file );
 			idStr::snPrintf(
 				buf, len, "guis/assets/splash/addon/%s.tga", mapname.c_str() );
-			WriteFile( buf, data, dlen );
-			delete[] data;
+			WriteFile( buf, data.data(), length );
 		} else {
 			idStr::Copynz( buf, "guis/assets/splash/pdtempa", len );
 		}

@@ -1,4 +1,5 @@
 // before idlib, which redefines functions of the C library as macros
+#include <climits>
 #include <memory>
 #include <string>
 
@@ -31,72 +32,233 @@ static std::string MakeText( int length ) {
 
 /*
 ================
-ReadCurrentFile
+ReadStream
 
-Read the open file of a pk4 in small steps, as the engine does
+Read a file of a pk4 in small steps, as the engine does
 ================
 */
-static std::string ReadCurrentFile( unzFile pk4 ) {
+static std::string ReadStream( idZipStream &stream ) {
 	std::string text;
 	char        buffer[777];
 	int         length;
 
-	while (
-		( length = unzReadCurrentFile( pk4, buffer, sizeof( buffer ) ) ) > 0 ) {
+	while ( ( length = stream.Read( buffer, sizeof( buffer ) ) ) > 0 ) {
 		text.append( buffer, length );
 	}
-	CHECK( length == 0 );
+	CHECK( stream.Tell() == static_cast<int>( text.size() ) );
 	return text;
 }
 
-TEST( files, Pk4 ) {
-	// in ctest's working directory, the build tree
-	static const char path[] = "test.pk4";
-	const std::string text = MakeText( 200000 );
-	const std::string stored = "stored as it is";
+/*
+================
+idTestPk4
 
+A pk4 in ctest's working directory, the build tree
+================
+*/
+class idTestPk4 {
+public:
+	static constexpr char PATH[] = "test.pk4";
+
+	idTestPk4();
+	~idTestPk4() { remove( PATH ); }
+
+	// what is on disk, and something else in its place
+	static std::string Read();
+	static void Write( const std::string &data );
+
+	const std::string deflated = MakeText( 200000 );
+	const std::string stored = "stored as it is";
+};
+
+idTestPk4::idTestPk4() {
 	mz_zip_archive writer = {};
-	CHECK( mz_zip_writer_init_file( &writer, path, 0 ) );
-	CHECK( mz_zip_writer_add_mem( &writer, "def/deflated.def", text.data(),
-		text.size(), MZ_BEST_COMPRESSION ) );
+
+	CHECK( mz_zip_writer_init_file( &writer, PATH, 0 ) );
+	CHECK( mz_zip_writer_add_mem( &writer, "def/deflated.def", deflated.data(),
+		deflated.size(), MZ_BEST_COMPRESSION ) );
 	CHECK( mz_zip_writer_add_mem( &writer, "def/stored.def", stored.data(),
 		stored.size(), MZ_NO_COMPRESSION ) );
 	CHECK( mz_zip_writer_finalize_archive( &writer ) );
 	CHECK( mz_zip_writer_end( &writer ) );
+}
 
-	unzFile pk4 = unzOpen( path );
-	CHECK( pk4 != nullptr );
-	if ( !pk4 ) {
+std::string idTestPk4::Read() {
+	std::string data;
+	FILE       *file = fopen( PATH, "rb" );
+	int         c;
+
+	while ( ( c = fgetc( file ) ) != EOF ) {
+		data += static_cast<char>( c );
+	}
+	fclose( file );
+	return data;
+}
+
+void idTestPk4::Write( const std::string &data ) {
+	FILE *file = fopen( PATH, "wb" );
+
+	fwrite( data.data(), 1, data.size(), file );
+	fclose( file );
+}
+
+TEST( files, Pk4 ) {
+	const idTestPk4 pk4;
+
+	const auto entries = ReadZipDirectory( idTestPk4::PATH );
+	CHECK( entries && entries->size() == 2 );
+	if ( !entries || entries->size() != 2 ) {
 		return;
 	}
 
-	unz_global_info global;
-	CHECK( unzGetGlobalInfo( pk4, &global ) == UNZ_OK );
-	CHECK( global.number_entry == 2 );
-
 	// the file system builds the pure checksum from this crc
-	unz_file_info info;
-	char          name[64];
-	CHECK( unzGoToFirstFile( pk4 ) == UNZ_OK );
-	CHECK( unzGetCurrentFileInfo(
-			   pk4, &info, name, sizeof( name ), nullptr, 0, nullptr, 0 )
-		== UNZ_OK );
-	CHECK( idStr::Cmp( name, "def/deflated.def" ) == 0 );
-	CHECK( info.uncompressed_size == text.size() );
-	CHECK( info.compressed_size < text.size() );
-	CHECK( info.crc == CRC32_BlockChecksum( text.data(), text.size() ) );
+	const zipEntry_t &deflated = entries->front();
+	CHECK( deflated.name == "def/deflated.def" );
+	CHECK( deflated.size == pk4.deflated.size() );
+	CHECK( deflated.compressedSize < pk4.deflated.size() );
+	CHECK( deflated.crc
+		== CRC32_BlockChecksum( pk4.deflated.data(), pk4.deflated.size() ) );
 
-	CHECK( unzOpenCurrentFile( pk4 ) == UNZ_OK );
-	CHECK( ReadCurrentFile( pk4 ) == text );
-	CHECK( unzCloseCurrentFile( pk4 ) == UNZ_OK );
+	auto stream = idZipStream::Open( idTestPk4::PATH, deflated );
+	CHECK( stream && ReadStream( *stream ) == pk4.deflated );
+	if ( stream ) {
+		stream->Rewind();
+		CHECK( ReadStream( *stream ) == pk4.deflated );
+	}
 
-	CHECK( unzGoToNextFile( pk4 ) == UNZ_OK );
-	CHECK( unzOpenCurrentFile( pk4 ) == UNZ_OK );
-	CHECK( ReadCurrentFile( pk4 ) == stored );
-	CHECK( unzCloseCurrentFile( pk4 ) == UNZ_OK );
+	stream = idZipStream::Open( idTestPk4::PATH, entries->back() );
+	CHECK( stream && ReadStream( *stream ) == pk4.stored );
+}
 
-	CHECK( unzClose( pk4 ) == UNZ_OK );
-	remove( path );
+// a program in front of the zip moves everything
+TEST( files, Pk4AfterProgram ) {
+	const idTestPk4 pk4;
+
+	idTestPk4::Write( std::string( 1000, 'x' ) + idTestPk4::Read() );
+
+	const auto entries = ReadZipDirectory( idTestPk4::PATH );
+	CHECK( entries && entries->size() == 2 );
+	if ( entries && entries->size() == 2 ) {
+		const auto stream =
+			idZipStream::Open( idTestPk4::PATH, entries->front() );
+		CHECK( stream && ReadStream( *stream ) == pk4.deflated );
+	}
+}
+
+// Whatever is wrong with a pk4, reading it has to end, and in bounds. The
+// sanitizers look for the rest
+TEST( files, Pk4Damaged ) {
+	const idTestPk4   pk4;
+	const std::string whole = idTestPk4::Read();
+	idRandom          random( 1 );
+
+	const auto readAll = [] {
+		const auto entries = ReadZipDirectory( idTestPk4::PATH );
+		if ( !entries ) {
+			return;
+		}
+		for ( const zipEntry_t &entry : *entries ) {
+			const auto stream = idZipStream::Open( idTestPk4::PATH, entry );
+			if ( stream ) {
+				ReadStream( *stream );
+			}
+		}
+	};
+
+	for ( int i = 0; i < 40; i++ ) {
+		idTestPk4::Write( whole.substr( random.RandomInt( whole.size() ) ) );
+		readAll();
+		idTestPk4::Write( whole.substr( 0, random.RandomInt( whole.size() ) ) );
+		readAll();
+	}
+
+	// the directory is at the end
+	for ( int i = 0; i < 300; i++ ) {
+		std::string damaged = whole;
+		for ( int j = 0; j < 3; j++ ) {
+			damaged[damaged.size() - 1 - random.RandomInt( 200 )] =
+				static_cast<char>( random.RandomInt( 256 ) );
+		}
+		idTestPk4::Write( damaged );
+		readAll();
+	}
+}
+
+TEST( files, SeekInPk4 ) {
+	const idTestPk4 pk4;
+	const auto      entries = ReadZipDirectory( idTestPk4::PATH );
+	CHECK( entries.has_value() );
+	if ( !entries ) {
+		return;
+	}
+
+	const int    size = static_cast<int>( pk4.deflated.size() );
+	idFile_InZip file( "deflated.def", "deflated.def", size,
+		idZipStream::Open( idTestPk4::PATH, entries->front() ) );
+
+	const auto charAt = [&]( int pos ) {
+		char c = '\0';
+		CHECK( file.Tell() == pos );
+		CHECK( file.Read( &c, 1 ) == 1 );
+		return c == pk4.deflated[pos];
+	};
+
+	CHECK( file.Seek( 150000, FS_SEEK_SET ) == 0 && charAt( 150000 ) );
+	CHECK( file.Seek( 10, FS_SEEK_CUR ) == 0 && charAt( 150011 ) );
+	CHECK( file.Seek( -100000, FS_SEEK_CUR ) == 0 && charAt( 50012 ) );
+	CHECK( file.Seek( 1, FS_SEEK_END ) == 0 && charAt( size - 1 ) );
+	CHECK( file.Seek( 0, FS_SEEK_SET ) == 0 && charAt( 0 ) );
+	CHECK( file.Seek( 1, FS_SEEK_SET ) == 0 && charAt( 1 ) );
+	CHECK( file.Seek( size + 1, FS_SEEK_SET ) == -1 );
+	CHECK( file.Seek( -1, FS_SEEK_SET ) == -1 && file.Tell() == 0 );
+}
+
+TEST( files, MemoryFile ) {
+	idFile_Memory file( "memory" );
+	char          text[16] = "";
+
+	// writing in the middle doesn't make it longer
+	file.Write( "0123456789", 10 );
+	CHECK( file.Seek( 2, FS_SEEK_SET ) == 0 );
+	file.Write( "ab", 2 );
+	CHECK( file.Length() == 10 && file.Tell() == 4 );
+	CHECK( file.Seek( 100, FS_SEEK_CUR ) == -1 && file.Tell() == 10 );
+
+	file.MakeReadOnly();
+	CHECK( file.Read( text, sizeof( text ) ) == 10 );
+	CHECK( idStr::Cmp( text, "01ab456789" ) == 0 );
+	CHECK( file.Read( text, sizeof( text ) ) == 0 );
+}
+
+// a length that the file made up
+TEST( files, DamagedString ) {
+	idFile_Memory file( "damaged" );
+	idStr         text;
+
+	file.WriteInt( INT_MAX );
+	file.Write( "text", 4 );
+	file.MakeReadOnly();
+	CHECK( file.ReadString( text ) == 4 );
+	CHECK( text == "text" );
+
+	// after the end there are only zeros
+	int number = 5;
+	CHECK( file.ReadInt( number ) == 0 && number == 0 );
+}
+
+TEST( files, FloatString ) {
+	const auto write = []( const char *format, auto... values ) {
+		idFile_Memory file( "text" );
+		file.WriteFloatString( format, values... );
+		return idStr( file.GetDataPtr() );
+	};
+
+	CHECK( write( "%f %f", 0.5, 3.0 ) == "0.5 3" );
+	CHECK(
+		write( "%.2f|%5d|%x|%c", 0.125, 42, 255, 'c' ) == "0.12|   42|ff|c" );
+
+	const std::string text = MakeText( 20000 );
+	CHECK( write( "%s", text.c_str() ) == text.c_str() );
 }
 
 // saved games and demos go through these

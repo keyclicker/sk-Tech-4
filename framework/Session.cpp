@@ -3215,43 +3215,59 @@ void idSessionLocal::TimeHitch( int msec ) {
 
 /*
 =================
+CDKeyPath
+
+The keys are the same for every mod
+=================
+*/
+static const char *CDKeyPath( const char *file ) {
+	return fileSystem->BuildOSPath(
+		cvarSystem->GetCVarString( "fs_savepath" ), BASE_GAMEDIR, file );
+}
+
+/*
+=================
+ReadKeyFile
+=================
+*/
+static void ReadKeyFile( const char *file, char *key, int size ) {
+	memset( key, 0, size );
+
+	idFile *f = fileSystem->OpenExplicitFileRead( CDKeyPath( file ) );
+	if ( !f ) {
+		common->Printf( "Couldn't read %s.\n", file );
+		return;
+	}
+	f->Read( key, size - 1 );
+	fileSystem->CloseFile( f );
+}
+
+/*
+=================
+WriteKeyFile
+=================
+*/
+static void WriteKeyFile( const char *file, const char *key ) {
+	idFile *f = fileSystem->OpenExplicitFileWrite( CDKeyPath( file ) );
+	if ( !f ) {
+		common->Printf( "Couldn't write %s.\n", file );
+		return;
+	}
+	f->Printf( "%s%s", key, CDKEY_TEXT );
+	fileSystem->CloseFile( f );
+}
+
+/*
+=================
 idSessionLocal::ReadCDKey
 =================
 */
 void idSessionLocal::ReadCDKey() {
-	idStr   filename;
-	idFile *f;
-	char    buffer[32];
-
 	cdkey_state = CDKEY_UNKNOWN;
-
-	filename = "../" BASE_GAMEDIR "/" CDKEY_FILE;
-	f = fileSystem->OpenExplicitFileRead(
-		fileSystem->RelativePathToOSPath( filename, "fs_savepath" ) );
-	if ( !f ) {
-		common->Printf( "Couldn't read %s.\n", filename.c_str() );
-		cdkey[0] = '\0';
-	} else {
-		memset( buffer, 0, sizeof( buffer ) );
-		f->Read( buffer, CDKEY_BUF_LEN - 1 );
-		fileSystem->CloseFile( f );
-		idStr::Copynz( cdkey, buffer, CDKEY_BUF_LEN );
-	}
+	ReadKeyFile( CDKEY_FILE, cdkey, sizeof( cdkey ) );
 
 	xpkey_state = CDKEY_UNKNOWN;
-
-	filename = "../" BASE_GAMEDIR "/" XPKEY_FILE;
-	f = fileSystem->OpenExplicitFileRead(
-		fileSystem->RelativePathToOSPath( filename, "fs_savepath" ) );
-	if ( !f ) {
-		common->Printf( "Couldn't read %s.\n", filename.c_str() );
-		xpkey[0] = '\0';
-	} else {
-		memset( buffer, 0, sizeof( buffer ) );
-		f->Read( buffer, CDKEY_BUF_LEN - 1 );
-		fileSystem->CloseFile( f );
-		idStr::Copynz( xpkey, buffer, CDKEY_BUF_LEN );
-	}
+	ReadKeyFile( XPKEY_FILE, xpkey, sizeof( xpkey ) );
 }
 
 /*
@@ -3260,33 +3276,8 @@ idSessionLocal::WriteCDKey
 ================
 */
 void idSessionLocal::WriteCDKey() {
-	idStr       filename;
-	idFile     *f;
-	const char *OSPath;
-
-	filename = "../" BASE_GAMEDIR "/" CDKEY_FILE;
-	// OpenFileWrite advertises creating directories to the path if needed, but
-	// that won't work with a '..' in the path occasionally on windows, but
-	// mostly on Linux and OSX, the fs_savepath/base may not exist in full
-	OSPath = fileSystem->BuildOSPath(
-		cvarSystem->GetCVarString( "fs_savepath" ), BASE_GAMEDIR, CDKEY_FILE );
-	fileSystem->CreateOSPath( OSPath );
-	f = fileSystem->OpenFileWrite( filename );
-	if ( !f ) {
-		common->Printf( "Couldn't write %s.\n", filename.c_str() );
-		return;
-	}
-	f->Printf( "%s%s", cdkey, CDKEY_TEXT );
-	fileSystem->CloseFile( f );
-
-	filename = "../" BASE_GAMEDIR "/" XPKEY_FILE;
-	f = fileSystem->OpenFileWrite( filename );
-	if ( !f ) {
-		common->Printf( "Couldn't write %s.\n", filename.c_str() );
-		return;
-	}
-	f->Printf( "%s%s", xpkey, CDKEY_TEXT );
-	fileSystem->CloseFile( f );
+	WriteKeyFile( CDKEY_FILE, cdkey );
+	WriteKeyFile( XPKEY_FILE, xpkey );
 }
 
 /*
