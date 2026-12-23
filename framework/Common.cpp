@@ -79,6 +79,8 @@ idCVar com_videoRam( "com_videoRam", "64", CVAR_INTEGER | CVAR_SYSTEM | CVAR_NOC
 
 idCVar com_product_lang_ext( "com_product_lang_ext", "1", CVAR_INTEGER | CVAR_SYSTEM | CVAR_ARCHIVE, "Extension to use when creating language files." );
 
+idCVar com_fixedStep( "com_fixedStep", "0", CVAR_BOOL | CVAR_SYSTEM | CVAR_INIT, "every frame is one 60 Hz tic, however long it takes: makes runs repeatable" );
+
 // com_speeds times
 int				time_gameFrame;
 int				time_gameDraw;
@@ -2189,6 +2191,10 @@ idCommonLocal::Frame
 void idCommonLocal::Frame( void ) {
 	try {
 
+		if ( com_fixedStep.GetBool() ) {
+			SingleAsyncTic();
+		}
+
 		// pump all the events
 		Sys_GenerateEvents();
 
@@ -2252,6 +2258,10 @@ idCommonLocal::GUIFrame
 =================
 */
 void idCommonLocal::GUIFrame( bool execCmd, bool network ) {
+	if ( com_fixedStep.GetBool() ) {
+		SingleAsyncTic();
+	}
+
 	Sys_GenerateEvents();
 	eventLoop->RunEventLoop( execCmd );	// and execute any commands
 	com_frameTime = com_ticNumber * USERCMD_MSEC;
@@ -2301,7 +2311,7 @@ void idCommonLocal::SingleAsyncTic( void ) {
 
 	asyncStats_t *stat = &com_asyncStats[com_ticNumber & (MAX_ASYNC_STATS-1)];
 	memset( stat, 0, sizeof( *stat ) );
-	stat->milliseconds = Sys_Milliseconds();
+	stat->milliseconds = com_fixedStep.GetBool() ? eventLoop->Milliseconds() : Sys_Milliseconds();
 	stat->deltaMsec = stat->milliseconds - com_asyncStats[(com_ticNumber - 1) & (MAX_ASYNC_STATS-1)].milliseconds;
 
 	if ( usercmdGen && com_asyncInput.GetBool() ) {
@@ -2325,7 +2335,8 @@ idCommonLocal::Async
 =================
 */
 void idCommonLocal::Async( void ) {
-	if ( com_shuttingDown ) {
+	// with a fixed step the frames run the tics
+	if ( com_shuttingDown || com_fixedStep.GetBool() ) {
 		return;
 	}
 

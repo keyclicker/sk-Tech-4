@@ -42,6 +42,7 @@ void R_LoadImage( const char *name, byte **pic, int *width, int *height, bool ma
 */
 
 #include <stb_image.h>
+#include <stb_image_write.h>
 
 /*
 ================
@@ -69,6 +70,21 @@ static int ReadLong( byte *&p ) {
 	memcpy( &value, p, sizeof( value ) );
 	p += sizeof( value );
 	return LittleLong( value );
+}
+
+/*
+================
+R_WritePNG
+================
+*/
+void R_WritePNG( const char *filename, const byte *data, int width, int height, bool flipVertical ) {
+	const auto write = []( void *name, void *png, int size ) {
+		fileSystem->WriteFile( static_cast< const char * >( name ), png, size );
+	};
+
+	stbi_flip_vertically_on_write( flipVertical );
+	stbi_write_png_to_func( write, const_cast< char * >( filename ), width, height, 3, data, width * 3 );
+	stbi_flip_vertically_on_write( false );
 }
 
 /*

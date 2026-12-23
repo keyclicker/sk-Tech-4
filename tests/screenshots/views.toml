@@ -1,0 +1,149 @@
+# The views that scripts/screenshots.py draws.
+#
+# A session is one process: it loads the map, runs `setup`, then takes a
+# picture of each view in order. Views of a session share its clock, so
+# add new ones at the end. A view has any of
+#
+#	at	where the player stands: x y z yaw pitch
+#	do	console commands, before the picture
+#	wait	tics between the two, 60 a second
+
+[settings]
+com_machineSpec = 3
+image_anisotropy = 1
+image_useCompression = 0
+r_multiSamples = 0
+r_mode = -1
+r_customWidth = 1280
+r_customHeight = 720
+
+[session.menu]
+setup = [ "disconnect" ]
+views = [
+	{ name = "far", wait = 200 },
+	{ name = "near", wait = 400 },
+	{ name = "pda", do = [ "testGUI guis/pda.gui" ], wait = 60 },
+]
+
+# the opening scene: GUI, cameras, characters, engine flames. Ten game
+# tics a frame, so the waits are ten times as long in the game
+
+[session.intro]
+map = "game/demo_mars_city1"
+setup = [ "com_fixedTic 10" ]
+views = [
+	{ name = "console", wait = 60 },
+	{ name = "orbit", wait = 60 },
+	{ name = "control-room", wait = 120 },
+	{ name = "ship", wait = 60 },
+	{ name = "characters", wait = 180 },
+	{ name = "player", wait = 60 },
+	{ name = "hangar", wait = 80 },
+]
+
+[session.city1]
+map = "game/demo_mars_city1"
+setup = [
+	"com_fixedTic 10", "wait 620", "com_fixedTic 0",
+	"god", "notarget", "noclip", "g_showHud 0", "g_stopTime 1",
+]
+views = [
+	{ name = "hangar", at = "264 -1320 160 290" },
+	{ name = "scanner", at = "32 -1296 224 290" },
+	{ name = "lobby", at = "-328 -1336 224 20" },
+	{ name = "info-booth", at = "-328 -1336 224 110" },
+	{ name = "reception", at = "-846 -1340 219 200" },
+	{ name = "monorail", at = "-1748 -1340 268 200" },
+	{ name = "swinging-light", at = "-1748 -1340 268 290" },
+	{ name = "mirror", at = "-2590 -1114 235 180" },
+	{ name = "washroom", at = "-2647 -1114 235 0" },
+	{ name = "vending-machines", at = "-2852 -1412 204 20" },
+	{ name = "kitchen", at = "-2852 -1412 204 110" },
+	{ name = "headquarters", at = "-3644 -2564 266 20" },
+	{ name = "infirmary", at = "-2308 -3052 272 290" },
+	{ name = "comms", at = "-3774 -3212 266 290" },
+]
+
+[session.city2]
+map = "game/demo_mars_city2"
+setup = [
+	"wait 120",
+	"god", "notarget", "noclip", "g_showHud 0", "g_stopTime 1",
+]
+views = [
+	{ name = "stairs", at = "-300 -1939 116 110" },
+	{ name = "fire", at = "-989 -2060 219 200" },
+	{ name = "fire-window", at = "-989 -2060 219 110" },
+	{ name = "lobby", at = "-846 -1340 219 110" },
+	{ name = "office", at = "-1476 -1605 219 20" },
+	{ name = "zombies", at = "-2132 -1524 268 110" },
+	{ name = "vending-machines", at = "-2852 -1412 204 20" },
+	{ name = "glass", at = "-2560 -1916 204 20" },
+	{ name = "zombie", at = "-3148 -2776 204 200" },
+	{ name = "headquarters", at = "-3644 -2564 266 20" },
+	{ name = "infirmary", at = "-2308 -3052 272 20" },
+	{ name = "mirror", at = "-2590 -1114 235 180" },
+]
+
+[session.underground]
+map = "game/demo_mc_underground"
+setup = [
+	"wait 120",
+	"god", "notarget", "noclip", "g_showHud 0", "g_stopTime 1",
+]
+views = [
+	{ name = "crossing", at = "528 -832 128 290" },
+	{ name = "shaft", at = "2944 -1088 336 200" },
+	{ name = "sign", at = "3600 -1248 336 20" },
+	{ name = "window", at = "3600 -1248 336 110" },
+	{ name = "fence", at = "1552 -1552 64 110" },
+	{ name = "steam", at = "1552 -1552 64 200" },
+	{ name = "storage", at = "-560 -1232 -128 290" },
+	{ name = "surface", at = "-832 -2176 64 20" },
+	{ name = "surface-sky", at = "-832 -2176 64 110 -20" },
+	{ name = "airlock", at = "-176 -3040 -112 20" },
+	{ name = "comms", at = "-608 -3344 640 20" },
+	{ name = "comms-hall", at = "-608 -3344 640 200" },
+]
+
+# time runs: weapon, HUD, screen effects, video, a projected light
+
+[session.effects]
+map = "game/demo_mars_city2"
+setup = [ "wait 120", "god", "notarget", "noclip", "give all" ]
+views = [
+	{ name = "hud", at = "-989 -2060 219 170", wait = 90 },
+	{ name = "imp", at = "-2560 -1916 204 290", do = [
+		"spawn monster_demon_imp",
+	], wait = 20 },
+	{ name = "projected-light", do = [
+		'spawn light origin "-2560 -1916 244" angle 0 texture lights/squarelight1 light_target "137 -376 -100" light_right "-141 -51 0" light_up "0 0 150"',
+	], wait = 10 },
+	{ name = "berserk", do = [ "give berserk" ], wait = 30 },
+	{ name = "video", do = [
+		"testVideo sound/vo/video/video_uac_welcome.roq",
+	], wait = 200 },
+]
+
+# the debug drawing of the renderer
+
+[session.debug]
+map = "game/demo_mc_underground"
+setup = [
+	"wait 120", "god", "notarget", "noclip", "g_stopTime 1",
+	"setviewpos -608 -3344 640 20", "wait 30",
+]
+views = [
+	{ name = "tris", do = [ "r_showTris 2" ] },
+	{ name = "shadows", do = [ "r_showTris 0", "r_showShadows 1" ] },
+	{ name = "shadow-fill", do = [ "r_showShadows 2" ] },
+	{ name = "light-count", do = [ "r_showShadows 0", "r_showLightCount 1" ] },
+	{ name = "lights", do = [ "r_showLightCount 0", "r_showLights 3" ] },
+	{ name = "depth", do = [ "r_showLights 0", "r_showDepth 1" ] },
+	{ name = "intensity", do = [ "r_showDepth 0", "r_showIntensity 1" ] },
+	{ name = "tangents", do = [
+		"r_showIntensity 0", "r_showTangentSpace 1",
+	] },
+	{ name = "normals", do = [ "r_showTangentSpace 0", "r_showNormals 4" ] },
+	{ name = "no-shadows", do = [ "r_showNormals 0", "r_shadows 0" ] },
+]

@@ -33,8 +33,8 @@ Native reference (the baseline everything is compared with)
 
 - [x] 1.4 SDL3 platform layer: window, GL context, input, audio (#8)
 - [x] 1.5 OpenGL renderer runs the demo. ARB2 path only (#11)
-- [ ] 1.6 Regression harness: fixed camera, fixed time, screenshot,
-      image diff
+- [x] 1.6 Regression harness: fixed camera, fixed time, screenshot,
+      image diff (#13)
 
 Web
 

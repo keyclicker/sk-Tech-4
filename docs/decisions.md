@@ -111,3 +111,11 @@ Passed over: id's `ID_DEMO_BUILD`, a separate build with features cut.
 modes by the amount of video memory. Those modes still work: fullscreen
 switches the display to one if it has it, else it stays as it is.
 A window can be resized at any time.
+
+## 18. Regression runs replace the clock, not the engine
+
+With `com_fixedStep 1` the main loop runs one tic per frame and no thread
+does. The game, the sound mixer and the front end are the real ones, at
+the speed the machine can do, and two runs give the same pixels.
+Passed over: `com_fixedTic`, which leaves GUIs, sound and the random seed
+on the wall clock.

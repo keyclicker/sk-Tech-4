@@ -1056,6 +1056,14 @@ void idRenderSystemLocal::TakeScreenshot( int width, int height, const char *fil
 		r_jitter.SetBool( false );
 	}
 
+	if ( idStr::CheckExtension( fileName, ".png" ) ) {
+		R_WritePNG( fileName, buffer + 18, width, height, true );
+		R_StaticFree( buffer );
+
+		takingScreenshot = false;
+		return;
+	}
+
 	// fill in the header (this is vertically flipped, which qglReadPixels emits)
 	buffer[2] = 2;		// uncompressed type
 	buffer[12] = width & 255;
