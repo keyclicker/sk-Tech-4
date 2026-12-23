@@ -80,9 +80,6 @@ idCVar com_preciseTic( "com_preciseTic", "1", CVAR_BOOL | CVAR_SYSTEM,
 	"run one game tick every async thread update" );
 idCVar com_asyncInput( "com_asyncInput", "0", CVAR_BOOL | CVAR_SYSTEM,
 	"sample input from the async thread" );
-idCVar com_forceGenericSIMD( "com_forceGenericSIMD", "0",
-	CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT,
-	"force generic platform independent SIMD" );
 idCVar com_developer( "developer", "0", CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT,
 	"developer mode" );
 idCVar com_allowConsole( "com_allowConsole", "0",
@@ -205,7 +202,6 @@ public:
 private:
 	void InitCommands();
 	void InitRenderSystem();
-	void InitSIMD();
 	bool AddStartupCommands();
 	void ParseCommandLine( int argc, const char **argv );
 	void ClearCommandLine();
@@ -2244,8 +2240,6 @@ void idCommonLocal::InitCommands() {
 		CMD_FL_SYSTEM | CMD_FL_CHEAT, "lists all keys used by dictionaries" );
 	cmdSystem->AddCommand( "listDictValues", idDict::ListValues_f,
 		CMD_FL_SYSTEM | CMD_FL_CHEAT, "lists all values used by dictionaries" );
-	cmdSystem->AddCommand( "testSIMD", idSIMD::Test_f,
-		CMD_FL_SYSTEM | CMD_FL_CHEAT, "test SIMD code" );
 
 	// localization
 	cmdSystem->AddCommand( "localizeGuis", Com_LocalizeGuis_f,
@@ -2310,16 +2304,6 @@ void idCommonLocal::PrintLoadingMessage( const char *msg ) {
 
 /*
 =================
-idCommonLocal::InitSIMD
-=================
-*/
-void idCommonLocal::InitSIMD() {
-	idSIMD::InitProcessor( "doom", com_forceGenericSIMD.GetBool() );
-	com_forceGenericSIMD.ClearModified();
-}
-
-/*
-=================
 idCommonLocal::Frame
 =================
 */
@@ -2334,11 +2318,6 @@ void idCommonLocal::Frame() {
 
 		// write config file if anything changed
 		WriteConfiguration();
-
-		// change SIMD implementation if required
-		if ( com_forceGenericSIMD.IsModified() ) {
-			InitSIMD();
-		}
 
 		eventLoop->RunEventLoop();
 
@@ -2732,9 +2711,6 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 			&& Sys_AlreadyRunning() ) {
 			Sys_Quit();
 		}
-
-		// initialize processor specific SIMD implementation
-		InitSIMD();
 
 		// init commands
 		InitCommands();

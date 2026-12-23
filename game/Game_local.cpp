@@ -55,9 +55,6 @@ idAASFileManager        *AASFileManager = nullptr;
 idCollisionModelManager *collisionModelManager = nullptr;
 idCVar                  *idCVar::staticVars = nullptr;
 
-idCVar com_forceGenericSIMD( "com_forceGenericSIMD", "0",
-	CVAR_BOOL | CVAR_SYSTEM, "force generic platform independent SIMD" );
-
 #endif
 
 idRenderWorld *gameRenderWorld = nullptr; // all drawing is done to this world
@@ -319,9 +316,6 @@ void idGameLocal::Init() {
 
 	// register static cvars declared in the game
 	idCVar::RegisterStaticVars();
-
-	// initialize processor specific SIMD
-	idSIMD::InitProcessor( "game", com_forceGenericSIMD.GetBool() );
 
 #endif
 
@@ -2527,13 +2521,6 @@ gameReturn_t idGameLocal::RunFrame( const usercmd_t *clientCmds ) {
 
 #ifdef _D3XP
 			slow.Set( time, previousTime, msec, framenum, realClientTime );
-#endif
-
-#ifdef GAME_DLL
-			// allow changing SIMD usage on the fly
-			if ( com_forceGenericSIMD.IsModified() ) {
-				idSIMD::InitProcessor( "game", com_forceGenericSIMD.GetBool() );
-			}
 #endif
 
 			// make sure the random number counter is used each frame so random

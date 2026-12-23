@@ -45,11 +45,23 @@ add_library( idlib STATIC
 	math/Quat.cpp
 	math/Rotation.cpp
 	math/Simd.cpp
-	math/Simd_Generic.cpp
 	math/Vector.cpp
 )
 
 target_link_libraries( idlib PUBLIC sktech4-options )
+
+# GCC leaves loops of unknown length alone below -O3, and what it makes of
+# straight code (SLP) is slower than before. Every browser with WebGPU has the
+# vector instructions
+set( simdOptions $<$<NOT:$<CONFIG:Debug>>:-O3> )
+if( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" )
+	list( APPEND simdOptions -fno-tree-slp-vectorize )
+endif()
+if( EMSCRIPTEN )
+	list( APPEND simdOptions -msimd128 )
+endif()
+set_source_files_properties( math/Simd.cpp PROPERTIES
+	COMPILE_OPTIONS "${simdOptions}" )
 
 # the sanitizers can't see into id's own heap
 if( SKTECH4_SANITIZE )

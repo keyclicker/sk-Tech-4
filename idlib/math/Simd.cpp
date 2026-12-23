@@ -36,4186 +36,3196 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../precompiled.h"
 
-#include "Simd_Generic.h"
+#ifdef _DEBUG
+#define NODEFAULT \
+	default: assert( 0 )
+#else
+#define NODEFAULT
+#endif
 
-idSIMDProcessor *processor = nullptr; // pointer to SIMD processor
-idSIMDProcessor *generic = nullptr;   // pointer to generic SIMD implementation
-idSIMDProcessor *SIMDProcessor = nullptr;
+/*
+============
+idSIMDProcessor::Add
+
+  dst[i] = constant + src[i];
+============
+*/
+void idSIMDProcessor::Add(
+	float *dst, const float constant, const float *src, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src[i] + constant;
+	}
+}
+
+/*
+============
+idSIMDProcessor::Add
+
+  dst[i] = src0[i] + src1[i];
+============
+*/
+void idSIMDProcessor::Add(
+	float *dst, const float *src0, const float *src1, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src0[i] + src1[i];
+	}
+}
+
+/*
+============
+idSIMDProcessor::Sub
+
+  dst[i] = constant - src[i];
+============
+*/
+void idSIMDProcessor::Sub(
+	float *dst, const float constant, const float *src, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = constant - src[i];
+	}
+}
+
+/*
+============
+idSIMDProcessor::Sub
+
+  dst[i] = src0[i] - src1[i];
+============
+*/
+void idSIMDProcessor::Sub(
+	float *dst, const float *src0, const float *src1, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src0[i] - src1[i];
+	}
+}
+
+/*
+============
+idSIMDProcessor::Mul
+
+  dst[i] = constant * src[i];
+============
+*/
+void idSIMDProcessor::Mul(
+	float *dst, const float constant, const float *src0, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = constant * src0[i];
+	}
+}
+
+/*
+============
+idSIMDProcessor::Mul
+
+  dst[i] = src0[i] * src1[i];
+============
+*/
+void idSIMDProcessor::Mul(
+	float *dst, const float *src0, const float *src1, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src0[i] * src1[i];
+	}
+}
+
+/*
+============
+idSIMDProcessor::Div
+
+  dst[i] = constant / divisor[i];
+============
+*/
+void idSIMDProcessor::Div(
+	float *dst, const float constant, const float *divisor, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = constant / divisor[i];
+	}
+}
+
+/*
+============
+idSIMDProcessor::Div
+
+  dst[i] = src0[i] / src1[i];
+============
+*/
+void idSIMDProcessor::Div(
+	float *dst, const float *src0, const float *src1, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src0[i] / src1[i];
+	}
+}
+
+/*
+============
+idSIMDProcessor::MulAdd
+
+  dst[i] += constant * src[i];
+============
+*/
+void idSIMDProcessor::MulAdd(
+	float *dst, const float constant, const float *src, const int count ) {
+	double c = constant;
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] += c * src[i];
+	}
+}
+
+/*
+============
+idSIMDProcessor::MulAdd
+
+  dst[i] += src0[i] * src1[i];
+============
+*/
+void idSIMDProcessor::MulAdd(
+	float *dst, const float *src0, const float *src1, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] += src0[i] * src1[i];
+	}
+}
+
+/*
+============
+idSIMDProcessor::MulSub
+
+  dst[i] -= constant * src[i];
+============
+*/
+void idSIMDProcessor::MulSub(
+	float *dst, const float constant, const float *src, const int count ) {
+	double c = constant;
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] -= c * src[i];
+	}
+}
+
+/*
+============
+idSIMDProcessor::MulSub
+
+  dst[i] -= src0[i] * src1[i];
+============
+*/
+void idSIMDProcessor::MulSub(
+	float *dst, const float *src0, const float *src1, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] -= src0[i] * src1[i];
+	}
+}
+
+/*
+============
+idSIMDProcessor::Dot
+
+  dst[i] = constant * src[i];
+============
+*/
+void idSIMDProcessor::Dot(
+	float *dst, const idVec3 &constant, const idVec3 *src, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = constant * src[i];
+	}
+}
+
+/*
+============
+idSIMDProcessor::Dot
+
+  dst[i] = constant * src[i].Normal() + src[i][3];
+============
+*/
+void idSIMDProcessor::Dot(
+	float *dst, const idVec3 &constant, const idPlane *src, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = constant * src[i].Normal() + src[i][3];
+	}
+}
+
+/*
+============
+idSIMDProcessor::Dot
+
+  dst[i] = constant * src[i].xyz;
+============
+*/
+void idSIMDProcessor::Dot( float *dst, const idVec3 &constant,
+	const idDrawVert *src, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = constant * src[i].xyz;
+	}
+}
+
+/*
+============
+idSIMDProcessor::Dot
+
+  dst[i] = constant.Normal() * src[i] + constant[3];
+============
+*/
+void idSIMDProcessor::Dot(
+	float *dst, const idPlane &constant, const idVec3 *src, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = constant.Normal() * src[i] + constant[3];
+	}
+}
+
+/*
+============
+idSIMDProcessor::Dot
+
+  dst[i] = constant.Normal() * src[i].Normal() + constant[3] * src[i][3];
+============
+*/
+void idSIMDProcessor::Dot(
+	float *dst, const idPlane &constant, const idPlane *src, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = constant.Normal() * src[i].Normal() + constant[3] * src[i][3];
+	}
+}
+
+/*
+============
+idSIMDProcessor::Dot
+
+  dst[i] = constant.Normal() * src[i].xyz + constant[3];
+============
+*/
+void idSIMDProcessor::Dot( float *dst, const idPlane &constant,
+	const idDrawVert *src, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = constant.Normal() * src[i].xyz + constant[3];
+	}
+}
+
+/*
+============
+idSIMDProcessor::Dot
+
+  dst[i] = src0[i] * src1[i];
+============
+*/
+void idSIMDProcessor::Dot(
+	float *dst, const idVec3 *src0, const idVec3 *src1, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src0[i] * src1[i];
+	}
+}
+
+/*
+============
+idSIMDProcessor::Dot
+
+  dot = src1[0] * src2[0] + src1[1] * src2[1] + src1[2] * src2[2] + ...
+============
+*/
+void idSIMDProcessor::Dot(
+	float &dot, const float *src1, const float *src2, const int count ) {
+	switch ( count ) {
+		case 0: {
+			dot = 0.0f;
+			return;
+		}
+		case 1: {
+			dot = src1[0] * src2[0];
+			return;
+		}
+		case 2: {
+			dot = src1[0] * src2[0] + src1[1] * src2[1];
+			return;
+		}
+		case 3: {
+			dot = src1[0] * src2[0] + src1[1] * src2[1] + src1[2] * src2[2];
+			return;
+		}
+		default: {
+			int    i;
+			double s0, s1, s2, s3;
+			s0 = src1[0] * src2[0];
+			s1 = src1[1] * src2[1];
+			s2 = src1[2] * src2[2];
+			s3 = src1[3] * src2[3];
+			for ( i = 4; i < count - 7; i += 8 ) {
+				s0 += src1[i + 0] * src2[i + 0];
+				s1 += src1[i + 1] * src2[i + 1];
+				s2 += src1[i + 2] * src2[i + 2];
+				s3 += src1[i + 3] * src2[i + 3];
+				s0 += src1[i + 4] * src2[i + 4];
+				s1 += src1[i + 5] * src2[i + 5];
+				s2 += src1[i + 6] * src2[i + 6];
+				s3 += src1[i + 7] * src2[i + 7];
+			}
+			switch ( count - i ) {
+				NODEFAULT;
+				case 7: s0 += src1[i + 6] * src2[i + 6];
+				case 6: s1 += src1[i + 5] * src2[i + 5];
+				case 5: s2 += src1[i + 4] * src2[i + 4];
+				case 4: s3 += src1[i + 3] * src2[i + 3];
+				case 3: s0 += src1[i + 2] * src2[i + 2];
+				case 2: s1 += src1[i + 1] * src2[i + 1];
+				case 1: s2 += src1[i + 0] * src2[i + 0];
+				case 0: break;
+			}
+			double sum;
+			sum = s3;
+			sum += s2;
+			sum += s1;
+			sum += s0;
+			dot = sum;
+		}
+	}
+}
+
+/*
+============
+idSIMDProcessor::CmpGT
+
+  dst[i] = src0[i] > constant;
+============
+*/
+void idSIMDProcessor::CmpGT(
+	byte *dst, const float *src0, const float constant, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src0[i] > constant;
+	}
+}
+
+/*
+============
+idSIMDProcessor::CmpGT
+
+  dst[i] |= ( src0[i] > constant ) << bitNum;
+============
+*/
+void idSIMDProcessor::CmpGT( byte *dst, const byte bitNum, const float *src0,
+	const float constant, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] |= ( src0[i] > constant ) << bitNum;
+	}
+}
+
+/*
+============
+idSIMDProcessor::CmpGE
+
+  dst[i] = src0[i] >= constant;
+============
+*/
+void idSIMDProcessor::CmpGE(
+	byte *dst, const float *src0, const float constant, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src0[i] >= constant;
+	}
+}
+
+/*
+============
+idSIMDProcessor::CmpGE
+
+  dst[i] |= ( src0[i] >= constant ) << bitNum;
+============
+*/
+void idSIMDProcessor::CmpGE( byte *dst, const byte bitNum, const float *src0,
+	const float constant, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] |= ( src0[i] >= constant ) << bitNum;
+	}
+}
+
+/*
+============
+idSIMDProcessor::CmpLT
+
+  dst[i] = src0[i] < constant;
+============
+*/
+void idSIMDProcessor::CmpLT(
+	byte *dst, const float *src0, const float constant, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src0[i] < constant;
+	}
+}
+
+/*
+============
+idSIMDProcessor::CmpLT
+
+  dst[i] |= ( src0[i] < constant ) << bitNum;
+============
+*/
+void idSIMDProcessor::CmpLT( byte *dst, const byte bitNum, const float *src0,
+	const float constant, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] |= ( src0[i] < constant ) << bitNum;
+	}
+}
+
+/*
+============
+idSIMDProcessor::CmpLE
+
+  dst[i] = src0[i] <= constant;
+============
+*/
+void idSIMDProcessor::CmpLE(
+	byte *dst, const float *src0, const float constant, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src0[i] <= constant;
+	}
+}
+
+/*
+============
+idSIMDProcessor::CmpLE
+
+  dst[i] |= ( src0[i] <= constant ) << bitNum;
+============
+*/
+void idSIMDProcessor::CmpLE( byte *dst, const byte bitNum, const float *src0,
+	const float constant, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] |= ( src0[i] <= constant ) << bitNum;
+	}
+}
+
+/*
+============
+GrowBounds
+============
+*/
+template<class vec>
+static void GrowBounds( vec &low, vec &high, const vec &point ) {
+	for ( int i = 0; i < point.GetDimension(); i++ ) {
+		low[i] = Min( low[i], point[i] );
+		high[i] = Max( high[i], point[i] );
+	}
+}
+
+/*
+============
+idSIMDProcessor::MinMax
+============
+*/
+void idSIMDProcessor::MinMax(
+	float &min, float &max, const float *src, const int count ) {
+	min = idMath::INFINITY;
+	max = -idMath::INFINITY;
+	for ( int i = 0; i < count; i++ ) {
+		if ( src[i] < min ) {
+			min = src[i];
+		}
+		if ( src[i] > max ) {
+			max = src[i];
+		}
+	}
+}
+
+/*
+============
+idSIMDProcessor::MinMax
+============
+*/
+void idSIMDProcessor::MinMax(
+	idVec2 &min, idVec2 &max, const idVec2 *src, const int count ) {
+	idVec2 low( idMath::INFINITY, idMath::INFINITY ), high = -low;
+
+	for ( int i = 0; i < count; i++ ) {
+		GrowBounds( low, high, src[i] );
+	}
+
+	min = low;
+	max = high;
+}
+
+/*
+============
+idSIMDProcessor::MinMax
+============
+*/
+void idSIMDProcessor::MinMax(
+	idVec3 &min, idVec3 &max, const idVec3 *src, const int count ) {
+	idVec3 low( idMath::INFINITY, idMath::INFINITY, idMath::INFINITY );
+	idVec3 high = -low;
+
+	for ( int i = 0; i < count; i++ ) {
+		GrowBounds( low, high, src[i] );
+	}
+
+	min = low;
+	max = high;
+}
+
+/*
+============
+idSIMDProcessor::MinMax
+============
+*/
+void idSIMDProcessor::MinMax(
+	idVec3 &min, idVec3 &max, const idDrawVert *src, const int count ) {
+	idVec3 low( idMath::INFINITY, idMath::INFINITY, idMath::INFINITY );
+	idVec3 high = -low;
+
+	for ( int i = 0; i < count; i++ ) {
+		GrowBounds( low, high, src[i].xyz );
+	}
+
+	min = low;
+	max = high;
+}
+
+/*
+============
+idSIMDProcessor::MinMax
+============
+*/
+void idSIMDProcessor::MinMax( idVec3 &min, idVec3 &max, const idDrawVert *src,
+	const int *indexes, const int count ) {
+	idVec3 low( idMath::INFINITY, idMath::INFINITY, idMath::INFINITY );
+	idVec3 high = -low;
+
+	for ( int i = 0; i < count; i++ ) {
+		GrowBounds( low, high, src[indexes[i]].xyz );
+	}
+
+	min = low;
+	max = high;
+}
+
+/*
+============
+idSIMDProcessor::Clamp
+============
+*/
+void idSIMDProcessor::Clamp( float *dst, const float *src, const float min,
+	const float max, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src[i] < min ? min : src[i] > max ? max : src[i];
+	}
+}
+
+/*
+============
+idSIMDProcessor::ClampMin
+============
+*/
+void idSIMDProcessor::ClampMin(
+	float *dst, const float *src, const float min, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src[i] < min ? min : src[i];
+	}
+}
+
+/*
+============
+idSIMDProcessor::ClampMax
+============
+*/
+void idSIMDProcessor::ClampMax(
+	float *dst, const float *src, const float max, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src[i] > max ? max : src[i];
+	}
+}
 
 /*
 ================
-idSIMD::Init
+idSIMDProcessor::Memcpy
 ================
 */
-void idSIMD::Init() {
-	generic = new idSIMD_Generic;
-	generic->cpuid = CPUID_GENERIC;
-	processor = nullptr;
-	SIMDProcessor = generic;
-}
-
-/*
-============
-idSIMD::InitProcessor
-============
-*/
-void idSIMD::InitProcessor( const char *module, bool forceGeneric ) {
-	cpuid_t          cpuid;
-	idSIMDProcessor *newProcessor;
-
-	cpuid = idLib::sys->GetProcessorId();
-
-	if ( forceGeneric ) {
-		newProcessor = generic;
-
-	} else {
-		if ( !processor ) {
-			// the only implementation for now
-			processor = generic;
-			processor->cpuid = cpuid;
-		}
-
-		newProcessor = processor;
-	}
-
-	if ( newProcessor != SIMDProcessor ) {
-		SIMDProcessor = newProcessor;
-		idLib::common->Printf( "%s using %s for SIMD processing\n", module,
-			SIMDProcessor->GetName() );
-	}
-
-	if ( cpuid & CPUID_FTZ ) {
-		idLib::sys->FPU_SetFTZ( true );
-		idLib::common->Printf( "enabled Flush-To-Zero mode\n" );
-	}
-
-	if ( cpuid & CPUID_DAZ ) {
-		idLib::sys->FPU_SetDAZ( true );
-		idLib::common->Printf( "enabled Denormals-Are-Zero mode\n" );
-	}
+void idSIMDProcessor::Memcpy( void *dst, const void *src, const int count ) {
+	memcpy( dst, src, count );
 }
 
 /*
 ================
-idSIMD::Shutdown
+idSIMDProcessor::Memset
 ================
 */
-void idSIMD::Shutdown() {
-	if ( processor != generic ) {
-		delete processor;
-	}
-	delete generic;
-	generic = nullptr;
-	processor = nullptr;
-	SIMDProcessor = nullptr;
+void idSIMDProcessor::Memset( void *dst, const int val, const int count ) {
+	memset( dst, val, count );
 }
-
-//===============================================================
-//
-// Test code
-//
-//===============================================================
-
-#define COUNT    1024 // data count
-#define NUMTESTS 2048 // number of tests
-
-#define RANDOM_SEED 1013904223L //((int)idLib::sys->GetClockTicks())
-
-idSIMDProcessor *p_simd;
-idSIMDProcessor *p_generic;
-int              baseClocks = 0;
-
-#define TIME_TYPE int
-
-#define StartRecordTime( start ) start = 0;
-
-#define StopRecordTime( end ) end = 1;
-
-#define GetBest( start, end, best )      \
-	if ( !best || end - start < best ) { \
-		best = end - start;              \
-	}
 
 /*
 ============
-PrintClocks
+idSIMDProcessor::Zero16
 ============
 */
-void PrintClocks(
-	const char *string, int dataCount, int clocks, int otherClocks = 0 ) {
-	int i;
+void idSIMDProcessor::Zero16( float *dst, const int count ) {
+	memset( dst, 0, count * sizeof( float ) );
+}
 
-	idLib::common->Printf( "%s", string );
-	for ( i = idStr::LengthWithoutColors( string ); i < 48; i++ ) {
-		idLib::common->Printf( " " );
-	}
-	clocks -= baseClocks;
-	if ( otherClocks && clocks ) {
-		otherClocks -= baseClocks;
-		int p = (int)( (float)( otherClocks - clocks ) * 100.0f
-			/ (float)otherClocks );
-		idLib::common->Printf(
-			"c = %4d, clcks = %5d, %d%%\n", dataCount, clocks, p );
-	} else {
-		idLib::common->Printf( "c = %4d, clcks = %5d\n", dataCount, clocks );
+/*
+============
+idSIMDProcessor::Negate16
+============
+*/
+void idSIMDProcessor::Negate16( float *dst, const int count ) {
+	unsigned int *ptr = reinterpret_cast<unsigned int *>( dst );
+	for ( int i = 0; i < count; i++ ) {
+		ptr[i] ^= ( 1 << 31 );
 	}
 }
 
 /*
 ============
-GetBaseClocks
+idSIMDProcessor::Copy16
 ============
 */
-void GetBaseClocks() {
-	int i, start, end, bestClocks;
-
-	bestClocks = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
+void idSIMDProcessor::Copy16( float *dst, const float *src, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src[i];
 	}
-	baseClocks = bestClocks;
 }
 
 /*
 ============
-TestAdd
+idSIMDProcessor::Add16
 ============
 */
-void TestAdd() {
-	int       i;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( float fdst0[COUNT] );
-	ALIGN16( float fdst1[COUNT] );
-	ALIGN16( float fsrc0[COUNT] );
-	ALIGN16( float fsrc1[COUNT] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		fsrc0[i] = srnd.CRandomFloat() * 10.0f;
-		fsrc1[i] = srnd.CRandomFloat() * 10.0f;
+void idSIMDProcessor::Add16(
+	float *dst, const float *src1, const float *src2, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src1[i] + src2[i];
 	}
-
-	idLib::common->Printf( "====================================\n" );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Add( fdst0, 4.0f, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->Add( float + float[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Add( fdst1, 4.0f, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-5f ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Add( float + float[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Add( fdst0, fsrc0, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->Add( float[] + float[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Add( fdst1, fsrc0, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-5f ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Add( float[] + float[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
 }
 
 /*
 ============
-TestSub
+idSIMDProcessor::Sub16
 ============
 */
-void TestSub() {
-	int       i;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( float fdst0[COUNT] );
-	ALIGN16( float fdst1[COUNT] );
-	ALIGN16( float fsrc0[COUNT] );
-	ALIGN16( float fsrc1[COUNT] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		fsrc0[i] = srnd.CRandomFloat() * 10.0f;
-		fsrc1[i] = srnd.CRandomFloat() * 10.0f;
+void idSIMDProcessor::Sub16(
+	float *dst, const float *src1, const float *src2, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src1[i] - src2[i];
 	}
-
-	idLib::common->Printf( "====================================\n" );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Sub( fdst0, 4.0f, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->Sub( float + float[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Sub( fdst1, 4.0f, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-5f ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Sub( float + float[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Sub( fdst0, fsrc0, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->Sub( float[] + float[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Sub( fdst1, fsrc0, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-5f ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Sub( float[] + float[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
 }
 
 /*
 ============
-TestMul
+idSIMDProcessor::Mul16
 ============
 */
-void TestMul() {
-	int       i;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( float fdst0[COUNT] );
-	ALIGN16( float fdst1[COUNT] );
-	ALIGN16( float fsrc0[COUNT] );
-	ALIGN16( float fsrc1[COUNT] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		fsrc0[i] = srnd.CRandomFloat() * 10.0f;
-		fsrc1[i] = srnd.CRandomFloat() * 10.0f;
+void idSIMDProcessor::Mul16(
+	float *dst, const float *src1, const float constant, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] = src1[i] * constant;
 	}
-
-	idLib::common->Printf( "====================================\n" );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Mul( fdst0, 4.0f, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->Mul( float * float[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Mul( fdst1, 4.0f, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-5f ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Mul( float * float[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Mul( fdst0, fsrc0, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->Mul( float[] * float[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Mul( fdst1, fsrc0, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-5f ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Mul( float[] * float[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
 }
 
 /*
 ============
-TestDiv
+idSIMDProcessor::AddAssign16
 ============
 */
-void TestDiv() {
-	int       i;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( float fdst0[COUNT] );
-	ALIGN16( float fdst1[COUNT] );
-	ALIGN16( float fsrc0[COUNT] );
-	ALIGN16( float fsrc1[COUNT] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		fsrc0[i] = srnd.CRandomFloat() * 10.0f;
-		do {
-			fsrc1[i] = srnd.CRandomFloat() * 10.0f;
-		} while ( idMath::Fabs( fsrc1[i] ) < 0.1f );
+void idSIMDProcessor::AddAssign16(
+	float *dst, const float *src, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] += src[i];
 	}
-
-	idLib::common->Printf( "====================================\n" );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Div( fdst0, 4.0f, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->Div( float * float[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Div( fdst1, 4.0f, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-5f ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Div( float * float[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Div( fdst0, fsrc0, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->Div( float[] * float[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Div( fdst1, fsrc0, fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-3f ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Div( float[] * float[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
 }
 
 /*
 ============
-TestMulAdd
+idSIMDProcessor::SubAssign16
 ============
 */
-void TestMulAdd() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( float fdst0[COUNT] );
-	ALIGN16( float fdst1[COUNT] );
-	ALIGN16( float fsrc0[COUNT] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		fsrc0[i] = srnd.CRandomFloat() * 10.0f;
+void idSIMDProcessor::SubAssign16(
+	float *dst, const float *src, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] -= src[i];
 	}
+}
 
-	idLib::common->Printf( "====================================\n" );
+/*
+============
+idSIMDProcessor::MulAssign16
+============
+*/
+void idSIMDProcessor::MulAssign16(
+	float *dst, const float constant, const int count ) {
+	for ( int i = 0; i < count; i++ ) {
+		dst[i] *= constant;
+	}
+}
 
-	for ( j = 0; j < 50 && j < COUNT; j++ ) {
-		bestClocksGeneric = 0;
-		for ( i = 0; i < NUMTESTS; i++ ) {
-			for ( int k = 0; k < COUNT; k++ ) {
-				fdst0[k] = k;
+/*
+============
+idSIMDProcessor::MatX_MultiplyVecX
+============
+*/
+void idSIMDProcessor::MatX_MultiplyVecX(
+	idVecX &dst, const idMatX &mat, const idVecX &vec ) {
+	int          i, j, numRows;
+	const float *mPtr, *vPtr;
+	float       *dstPtr;
+
+	assert( vec.GetSize() >= mat.GetNumColumns() );
+	assert( dst.GetSize() >= mat.GetNumRows() );
+
+	mPtr = mat.ToFloatPtr();
+	vPtr = vec.ToFloatPtr();
+	dstPtr = dst.ToFloatPtr();
+	numRows = mat.GetNumRows();
+	switch ( mat.GetNumColumns() ) {
+		case 1:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] = mPtr[0] * vPtr[0];
+				mPtr++;
 			}
-			StartRecordTime( start );
-			p_generic->MulAdd( fdst0, 0.123f, fsrc0, j );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		PrintClocks( va( "generic->MulAdd( float * float[%2d] )", j ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( i = 0; i < NUMTESTS; i++ ) {
-			for ( int k = 0; k < COUNT; k++ ) {
-				fdst1[k] = k;
+			break;
+		case 2:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] = mPtr[0] * vPtr[0] + mPtr[1] * vPtr[1];
+				mPtr += 2;
 			}
-			StartRecordTime( start );
-			p_simd->MulAdd( fdst1, 0.123f, fsrc0, j );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		for ( i = 0; i < COUNT; i++ ) {
-			if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-5f ) {
-				break;
+			break;
+		case 3:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] =
+					mPtr[0] * vPtr[0] + mPtr[1] * vPtr[1] + mPtr[2] * vPtr[2];
+				mPtr += 3;
 			}
-		}
-		result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->MulAdd( float * float[%2d] ) %s", j, result ), 1,
-			bestClocksSIMD, bestClocksGeneric );
-	}
-}
-
-/*
-============
-TestMulSub
-============
-*/
-void TestMulSub() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( float fdst0[COUNT] );
-	ALIGN16( float fdst1[COUNT] );
-	ALIGN16( float fsrc0[COUNT] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		fsrc0[i] = srnd.CRandomFloat() * 10.0f;
-	}
-
-	idLib::common->Printf( "====================================\n" );
-
-	for ( j = 0; j < 50 && j < COUNT; j++ ) {
-		bestClocksGeneric = 0;
-		for ( i = 0; i < NUMTESTS; i++ ) {
-			for ( int k = 0; k < COUNT; k++ ) {
-				fdst0[k] = k;
+			break;
+		case 4:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] = mPtr[0] * vPtr[0] + mPtr[1] * vPtr[1]
+					+ mPtr[2] * vPtr[2] + mPtr[3] * vPtr[3];
+				mPtr += 4;
 			}
-			StartRecordTime( start );
-			p_generic->MulSub( fdst0, 0.123f, fsrc0, j );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		PrintClocks( va( "generic->MulSub( float * float[%2d] )", j ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( i = 0; i < NUMTESTS; i++ ) {
-			for ( int k = 0; k < COUNT; k++ ) {
-				fdst1[k] = k;
+			break;
+		case 5:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] = mPtr[0] * vPtr[0] + mPtr[1] * vPtr[1]
+					+ mPtr[2] * vPtr[2] + mPtr[3] * vPtr[3] + mPtr[4] * vPtr[4];
+				mPtr += 5;
 			}
-			StartRecordTime( start );
-			p_simd->MulSub( fdst1, 0.123f, fsrc0, j );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		for ( i = 0; i < COUNT; i++ ) {
-			if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-5f ) {
-				break;
+			break;
+		case 6:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] = mPtr[0] * vPtr[0] + mPtr[1] * vPtr[1]
+					+ mPtr[2] * vPtr[2] + mPtr[3] * vPtr[3] + mPtr[4] * vPtr[4]
+					+ mPtr[5] * vPtr[5];
+				mPtr += 6;
 			}
-		}
-		result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->MulSub( float * float[%2d] ) %s", j, result ), 1,
-			bestClocksSIMD, bestClocksGeneric );
+			break;
+		default:
+			int numColumns = mat.GetNumColumns();
+			for ( i = 0; i < numRows; i++ ) {
+				float sum = mPtr[0] * vPtr[0];
+				for ( j = 1; j < numColumns; j++ ) {
+					sum += mPtr[j] * vPtr[j];
+				}
+				dstPtr[i] = sum;
+				mPtr += numColumns;
+			}
+			break;
 	}
 }
 
 /*
 ============
-TestDot
+idSIMDProcessor::MatX_MultiplyAddVecX
 ============
 */
-void TestDot() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( float fdst0[COUNT] );
-	ALIGN16( float fdst1[COUNT] );
-	ALIGN16( float fsrc0[COUNT] );
-	ALIGN16( float fsrc1[COUNT] );
-	ALIGN16( idVec3 v3src0[COUNT] );
-	ALIGN16( idVec3 v3src1[COUNT] );
-	ALIGN16( idVec3 v3constant )( 1.0f, 2.0f, 3.0f );
-	ALIGN16( idPlane v4src0[COUNT] );
-	ALIGN16( idPlane v4constant )( 1.0f, 2.0f, 3.0f, 4.0f );
-	ALIGN16( idDrawVert drawVerts[COUNT] );
-	const char *result;
+void idSIMDProcessor::MatX_MultiplyAddVecX(
+	idVecX &dst, const idMatX &mat, const idVecX &vec ) {
+	int          i, j, numRows;
+	const float *mPtr, *vPtr;
+	float       *dstPtr;
 
-	idRandom srnd( RANDOM_SEED );
+	assert( vec.GetSize() >= mat.GetNumColumns() );
+	assert( dst.GetSize() >= mat.GetNumRows() );
 
-	for ( i = 0; i < COUNT; i++ ) {
-		fsrc0[i] = srnd.CRandomFloat() * 10.0f;
-		fsrc1[i] = srnd.CRandomFloat() * 10.0f;
-		v3src0[i][0] = srnd.CRandomFloat() * 10.0f;
-		v3src0[i][1] = srnd.CRandomFloat() * 10.0f;
-		v3src0[i][2] = srnd.CRandomFloat() * 10.0f;
-		v3src1[i][0] = srnd.CRandomFloat() * 10.0f;
-		v3src1[i][1] = srnd.CRandomFloat() * 10.0f;
-		v3src1[i][2] = srnd.CRandomFloat() * 10.0f;
-		v4src0[i] = v3src0[i];
-		v4src0[i][3] = srnd.CRandomFloat() * 10.0f;
-		drawVerts[i].xyz = v3src0[i];
-	}
-
-	idLib::common->Printf( "====================================\n" );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Dot( fdst0, v3constant, v3src0, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->Dot( idVec3 * idVec3[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Dot( fdst1, v3constant, v3src0, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-5f ) {
+	mPtr = mat.ToFloatPtr();
+	vPtr = vec.ToFloatPtr();
+	dstPtr = dst.ToFloatPtr();
+	numRows = mat.GetNumRows();
+	switch ( mat.GetNumColumns() ) {
+		case 1:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] += mPtr[0] * vPtr[0];
+				mPtr++;
+			}
 			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Dot( idVec3 * idVec3[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Dot( fdst0, v3constant, v4src0, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->Dot( idVec3 * idPlane[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Dot( fdst1, v3constant, v4src0, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-5f ) {
+		case 2:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] += mPtr[0] * vPtr[0] + mPtr[1] * vPtr[1];
+				mPtr += 2;
+			}
 			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Dot( idVec3 * idPlane[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Dot( fdst0, v3constant, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->Dot( idVec3 * idDrawVert[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Dot( fdst1, v3constant, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-5f ) {
+		case 3:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] +=
+					mPtr[0] * vPtr[0] + mPtr[1] * vPtr[1] + mPtr[2] * vPtr[2];
+				mPtr += 3;
+			}
 			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Dot( idVec3 * idDrawVert[] ) %s", result ),
-		COUNT, bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Dot( fdst0, v4constant, v3src0, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->Dot( idPlane * idVec3[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Dot( fdst1, v4constant, v3src0, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-5f ) {
+		case 4:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] += mPtr[0] * vPtr[0] + mPtr[1] * vPtr[1]
+					+ mPtr[2] * vPtr[2] + mPtr[3] * vPtr[3];
+				mPtr += 4;
+			}
 			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Dot( idPlane * idVec3[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Dot( fdst0, v4constant, v4src0, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->Dot( idPlane * idPlane[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Dot( fdst1, v4constant, v4src0, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-5f ) {
+		case 5:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] += mPtr[0] * vPtr[0] + mPtr[1] * vPtr[1]
+					+ mPtr[2] * vPtr[2] + mPtr[3] * vPtr[3] + mPtr[4] * vPtr[4];
+				mPtr += 5;
+			}
 			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Dot( idPlane * idPlane[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Dot( fdst0, v4constant, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->Dot( idPlane * idDrawVert[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Dot( fdst1, v4constant, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-5f ) {
+		case 6:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] += mPtr[0] * vPtr[0] + mPtr[1] * vPtr[1]
+					+ mPtr[2] * vPtr[2] + mPtr[3] * vPtr[3] + mPtr[4] * vPtr[4]
+					+ mPtr[5] * vPtr[5];
+				mPtr += 6;
+			}
 			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Dot( idPlane * idDrawVert[] ) %s", result ),
-		COUNT, bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Dot( fdst0, v3src0, v3src1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->Dot( idVec3[] * idVec3[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Dot( fdst1, v3src0, v3src1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( idMath::Fabs( fdst0[i] - fdst1[i] ) > 1e-4f ) {
+		default:
+			int numColumns = mat.GetNumColumns();
+			for ( i = 0; i < numRows; i++ ) {
+				float sum = mPtr[0] * vPtr[0];
+				for ( j = 1; j < numColumns; j++ ) {
+					sum += mPtr[j] * vPtr[j];
+				}
+				dstPtr[i] += sum;
+				mPtr += numColumns;
+			}
 			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Dot( idVec3[] * idVec3[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	idLib::common->Printf( "====================================\n" );
-
-	float dot1 = 0.0f, dot2 = 0.0f;
-	for ( j = 0; j < 50 && j < COUNT; j++ ) {
-		bestClocksGeneric = 0;
-		for ( i = 0; i < NUMTESTS; i++ ) {
-			StartRecordTime( start );
-			p_generic->Dot( dot1, fsrc0, fsrc1, j );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		PrintClocks( va( "generic->Dot( float[%2d] * float[%2d] )", j, j ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( i = 0; i < NUMTESTS; i++ ) {
-			StartRecordTime( start );
-			p_simd->Dot( dot2, fsrc0, fsrc1, j );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-		result = idMath::Fabs( dot1 - dot2 ) < 1e-4f ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->Dot( float[%2d] * float[%2d] ) %s", j, j, result ), 1,
-			bestClocksSIMD, bestClocksGeneric );
 	}
 }
 
 /*
 ============
-TestCompare
+idSIMDProcessor::MatX_MultiplySubVecX
 ============
 */
-void TestCompare() {
-	int       i;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( float fsrc0[COUNT] );
-	ALIGN16( byte bytedst[COUNT] );
-	ALIGN16( byte bytedst2[COUNT] );
-	const char *result;
+void idSIMDProcessor::MatX_MultiplySubVecX(
+	idVecX &dst, const idMatX &mat, const idVecX &vec ) {
+	int          i, j, numRows;
+	const float *mPtr, *vPtr;
+	float       *dstPtr;
 
-	idRandom srnd( RANDOM_SEED );
+	assert( vec.GetSize() >= mat.GetNumColumns() );
+	assert( dst.GetSize() >= mat.GetNumRows() );
 
-	for ( i = 0; i < COUNT; i++ ) {
-		fsrc0[i] = srnd.CRandomFloat() * 10.0f;
-	}
-
-	idLib::common->Printf( "====================================\n" );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->CmpGT( bytedst, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->CmpGT( float[] >= float )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->CmpGT( bytedst2, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( bytedst[i] != bytedst2[i] ) {
+	mPtr = mat.ToFloatPtr();
+	vPtr = vec.ToFloatPtr();
+	dstPtr = dst.ToFloatPtr();
+	numRows = mat.GetNumRows();
+	switch ( mat.GetNumColumns() ) {
+		case 1:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] -= mPtr[0] * vPtr[0];
+				mPtr++;
+			}
 			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->CmpGT( float[] >= float ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		memset( bytedst, 0, COUNT );
-		StartRecordTime( start );
-		p_generic->CmpGT( bytedst, 2, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->CmpGT( 2, float[] >= float )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		memset( bytedst2, 0, COUNT );
-		StartRecordTime( start );
-		p_simd->CmpGT( bytedst2, 2, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( bytedst[i] != bytedst2[i] ) {
+		case 2:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] -= mPtr[0] * vPtr[0] + mPtr[1] * vPtr[1];
+				mPtr += 2;
+			}
 			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->CmpGT( 2, float[] >= float ) %s", result ),
-		COUNT, bestClocksSIMD, bestClocksGeneric );
-
-	// ======================
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->CmpGE( bytedst, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->CmpGE( float[] >= float )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->CmpGE( bytedst2, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( bytedst[i] != bytedst2[i] ) {
+		case 3:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] -=
+					mPtr[0] * vPtr[0] + mPtr[1] * vPtr[1] + mPtr[2] * vPtr[2];
+				mPtr += 3;
+			}
 			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->CmpGE( float[] >= float ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		memset( bytedst, 0, COUNT );
-		StartRecordTime( start );
-		p_generic->CmpGE( bytedst, 2, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->CmpGE( 2, float[] >= float )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		memset( bytedst2, 0, COUNT );
-		StartRecordTime( start );
-		p_simd->CmpGE( bytedst2, 2, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( bytedst[i] != bytedst2[i] ) {
+		case 4:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] -= mPtr[0] * vPtr[0] + mPtr[1] * vPtr[1]
+					+ mPtr[2] * vPtr[2] + mPtr[3] * vPtr[3];
+				mPtr += 4;
+			}
 			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->CmpGE( 2, float[] >= float ) %s", result ),
-		COUNT, bestClocksSIMD, bestClocksGeneric );
-
-	// ======================
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->CmpLT( bytedst, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->CmpLT( float[] >= float )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->CmpLT( bytedst2, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( bytedst[i] != bytedst2[i] ) {
+		case 5:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] -= mPtr[0] * vPtr[0] + mPtr[1] * vPtr[1]
+					+ mPtr[2] * vPtr[2] + mPtr[3] * vPtr[3] + mPtr[4] * vPtr[4];
+				mPtr += 5;
+			}
 			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->CmpLT( float[] >= float ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		memset( bytedst, 0, COUNT );
-		StartRecordTime( start );
-		p_generic->CmpLT( bytedst, 2, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->CmpLT( 2, float[] >= float )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		memset( bytedst2, 0, COUNT );
-		StartRecordTime( start );
-		p_simd->CmpLT( bytedst2, 2, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( bytedst[i] != bytedst2[i] ) {
+		case 6:
+			for ( i = 0; i < numRows; i++ ) {
+				dstPtr[i] -= mPtr[0] * vPtr[0] + mPtr[1] * vPtr[1]
+					+ mPtr[2] * vPtr[2] + mPtr[3] * vPtr[3] + mPtr[4] * vPtr[4]
+					+ mPtr[5] * vPtr[5];
+				mPtr += 6;
+			}
 			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->CmpLT( 2, float[] >= float ) %s", result ),
-		COUNT, bestClocksSIMD, bestClocksGeneric );
-
-	// ======================
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->CmpLE( bytedst, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->CmpLE( float[] >= float )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->CmpLE( bytedst2, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( bytedst[i] != bytedst2[i] ) {
+		default:
+			int numColumns = mat.GetNumColumns();
+			for ( i = 0; i < numRows; i++ ) {
+				float sum = mPtr[0] * vPtr[0];
+				for ( j = 1; j < numColumns; j++ ) {
+					sum += mPtr[j] * vPtr[j];
+				}
+				dstPtr[i] -= sum;
+				mPtr += numColumns;
+			}
 			break;
-		}
 	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->CmpLE( float[] >= float ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		memset( bytedst, 0, COUNT );
-		StartRecordTime( start );
-		p_generic->CmpLE( bytedst, 2, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->CmpLE( 2, float[] >= float )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		memset( bytedst2, 0, COUNT );
-		StartRecordTime( start );
-		p_simd->CmpLE( bytedst2, 2, fsrc0, 0.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( bytedst[i] != bytedst2[i] ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->CmpLE( 2, float[] >= float ) %s", result ),
-		COUNT, bestClocksSIMD, bestClocksGeneric );
 }
 
 /*
 ============
-TestMinMax
+idSIMDProcessor::MatX_TransposeMultiplyVecX
 ============
 */
-void TestMinMax() {
-	int       i;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( float fsrc0[COUNT] );
-	ALIGN16( idVec2 v2src0[COUNT] );
-	ALIGN16( idVec3 v3src0[COUNT] );
-	ALIGN16( idDrawVert drawVerts[COUNT] );
-	ALIGN16( int indexes[COUNT] );
-	float       min = 0.0f, max = 0.0f, min2 = 0.0f, max2 = 0.0f;
-	idVec2      v2min, v2max, v2min2, v2max2;
-	idVec3      vmin, vmax, vmin2, vmax2;
-	const char *result;
+void idSIMDProcessor::MatX_TransposeMultiplyVecX(
+	idVecX &dst, const idMatX &mat, const idVecX &vec ) {
+	int          i, j, numColumns;
+	const float *mPtr, *vPtr;
+	float       *dstPtr;
 
-	idRandom srnd( RANDOM_SEED );
+	assert( vec.GetSize() >= mat.GetNumRows() );
+	assert( dst.GetSize() >= mat.GetNumColumns() );
 
-	for ( i = 0; i < COUNT; i++ ) {
-		fsrc0[i] = srnd.CRandomFloat() * 10.0f;
-		v2src0[i][0] = srnd.CRandomFloat() * 10.0f;
-		v2src0[i][1] = srnd.CRandomFloat() * 10.0f;
-		v3src0[i][0] = srnd.CRandomFloat() * 10.0f;
-		v3src0[i][1] = srnd.CRandomFloat() * 10.0f;
-		v3src0[i][2] = srnd.CRandomFloat() * 10.0f;
-		drawVerts[i].xyz = v3src0[i];
-		indexes[i] = i;
+	mPtr = mat.ToFloatPtr();
+	vPtr = vec.ToFloatPtr();
+	dstPtr = dst.ToFloatPtr();
+	numColumns = mat.GetNumColumns();
+	switch ( mat.GetNumRows() ) {
+		case 1:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] = *(mPtr)*vPtr[0];
+				mPtr++;
+			}
+			break;
+		case 2:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] = *(mPtr)*vPtr[0] + *( mPtr + numColumns ) * vPtr[1];
+				mPtr++;
+			}
+			break;
+		case 3:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] = *(mPtr)*vPtr[0] + *( mPtr + numColumns ) * vPtr[1]
+					+ *( mPtr + 2 * numColumns ) * vPtr[2];
+				mPtr++;
+			}
+			break;
+		case 4:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] = *(mPtr)*vPtr[0] + *( mPtr + numColumns ) * vPtr[1]
+					+ *( mPtr + 2 * numColumns ) * vPtr[2]
+					+ *( mPtr + 3 * numColumns ) * vPtr[3];
+				mPtr++;
+			}
+			break;
+		case 5:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] = *(mPtr)*vPtr[0] + *( mPtr + numColumns ) * vPtr[1]
+					+ *( mPtr + 2 * numColumns ) * vPtr[2]
+					+ *( mPtr + 3 * numColumns ) * vPtr[3]
+					+ *( mPtr + 4 * numColumns ) * vPtr[4];
+				mPtr++;
+			}
+			break;
+		case 6:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] = *(mPtr)*vPtr[0] + *( mPtr + numColumns ) * vPtr[1]
+					+ *( mPtr + 2 * numColumns ) * vPtr[2]
+					+ *( mPtr + 3 * numColumns ) * vPtr[3]
+					+ *( mPtr + 4 * numColumns ) * vPtr[4]
+					+ *( mPtr + 5 * numColumns ) * vPtr[5];
+				mPtr++;
+			}
+			break;
+		default:
+			int numRows = mat.GetNumRows();
+			for ( i = 0; i < numColumns; i++ ) {
+				mPtr = mat.ToFloatPtr() + i;
+				float sum = mPtr[0] * vPtr[0];
+				for ( j = 1; j < numRows; j++ ) {
+					mPtr += numColumns;
+					sum += mPtr[0] * vPtr[j];
+				}
+				dstPtr[i] = sum;
+			}
+			break;
 	}
-
-	idLib::common->Printf( "====================================\n" );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		min = idMath::INFINITY;
-		max = -idMath::INFINITY;
-		StartRecordTime( start );
-		p_generic->MinMax( min, max, fsrc0, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->MinMax( float[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->MinMax( min2, max2, fsrc0, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	result = ( min == min2 && max == max2 ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->MinMax( float[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->MinMax( v2min, v2max, v2src0, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->MinMax( idVec2[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->MinMax( v2min2, v2max2, v2src0, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	result = ( v2min == v2min2 && v2max == v2max2 ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->MinMax( idVec2[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->MinMax( vmin, vmax, v3src0, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->MinMax( idVec3[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->MinMax( vmin2, vmax2, v3src0, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	result = ( vmin == vmin2 && vmax == vmax2 ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->MinMax( idVec3[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->MinMax( vmin, vmax, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->MinMax( idDrawVert[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->MinMax( vmin2, vmax2, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	result = ( vmin == vmin2 && vmax == vmax2 ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->MinMax( idDrawVert[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->MinMax( vmin, vmax, drawVerts, indexes, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->MinMax( idDrawVert[], indexes[] )", COUNT,
-		bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->MinMax( vmin2, vmax2, drawVerts, indexes, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	result = ( vmin == vmin2 && vmax == vmax2 ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->MinMax( idDrawVert[], indexes[] ) %s", result ),
-		COUNT, bestClocksSIMD, bestClocksGeneric );
 }
 
 /*
 ============
-TestClamp
+idSIMDProcessor::MatX_TransposeMultiplyAddVecX
 ============
 */
-void TestClamp() {
-	int       i;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( float fdst0[COUNT] );
-	ALIGN16( float fdst1[COUNT] );
-	ALIGN16( float fsrc0[COUNT] );
-	const char *result;
+void idSIMDProcessor::MatX_TransposeMultiplyAddVecX(
+	idVecX &dst, const idMatX &mat, const idVecX &vec ) {
+	int          i, j, numColumns;
+	const float *mPtr, *vPtr;
+	float       *dstPtr;
 
-	idRandom srnd( RANDOM_SEED );
+	assert( vec.GetSize() >= mat.GetNumRows() );
+	assert( dst.GetSize() >= mat.GetNumColumns() );
 
-	for ( i = 0; i < COUNT; i++ ) {
-		fsrc0[i] = srnd.CRandomFloat() * 10.0f;
-	}
-
-	idLib::common->Printf( "====================================\n" );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->Clamp( fdst0, fsrc0, -1.0f, 1.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->Clamp( float[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->Clamp( fdst1, fsrc0, -1.0f, 1.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( fdst0[i] != fdst1[i] ) {
+	mPtr = mat.ToFloatPtr();
+	vPtr = vec.ToFloatPtr();
+	dstPtr = dst.ToFloatPtr();
+	numColumns = mat.GetNumColumns();
+	switch ( mat.GetNumRows() ) {
+		case 1:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] += *(mPtr)*vPtr[0];
+				mPtr++;
+			}
 			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Clamp( float[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->ClampMin( fdst0, fsrc0, -1.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->ClampMin( float[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->ClampMin( fdst1, fsrc0, -1.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( fdst0[i] != fdst1[i] ) {
+		case 2:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] += *(mPtr)*vPtr[0] + *( mPtr + numColumns ) * vPtr[1];
+				mPtr++;
+			}
 			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->ClampMin( float[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->ClampMax( fdst0, fsrc0, 1.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->ClampMax( float[] )", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->ClampMax( fdst1, fsrc0, 1.0f, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( fdst0[i] != fdst1[i] ) {
+		case 3:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] += *(mPtr)*vPtr[0] + *( mPtr + numColumns ) * vPtr[1]
+					+ *( mPtr + 2 * numColumns ) * vPtr[2];
+				mPtr++;
+			}
 			break;
-		}
+		case 4:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] += *(mPtr)*vPtr[0] + *( mPtr + numColumns ) * vPtr[1]
+					+ *( mPtr + 2 * numColumns ) * vPtr[2]
+					+ *( mPtr + 3 * numColumns ) * vPtr[3];
+				mPtr++;
+			}
+			break;
+		case 5:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] += *(mPtr)*vPtr[0] + *( mPtr + numColumns ) * vPtr[1]
+					+ *( mPtr + 2 * numColumns ) * vPtr[2]
+					+ *( mPtr + 3 * numColumns ) * vPtr[3]
+					+ *( mPtr + 4 * numColumns ) * vPtr[4];
+				mPtr++;
+			}
+			break;
+		case 6:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] += *(mPtr)*vPtr[0] + *( mPtr + numColumns ) * vPtr[1]
+					+ *( mPtr + 2 * numColumns ) * vPtr[2]
+					+ *( mPtr + 3 * numColumns ) * vPtr[3]
+					+ *( mPtr + 4 * numColumns ) * vPtr[4]
+					+ *( mPtr + 5 * numColumns ) * vPtr[5];
+				mPtr++;
+			}
+			break;
+		default:
+			int numRows = mat.GetNumRows();
+			for ( i = 0; i < numColumns; i++ ) {
+				mPtr = mat.ToFloatPtr() + i;
+				float sum = mPtr[0] * vPtr[0];
+				for ( j = 1; j < numRows; j++ ) {
+					mPtr += numColumns;
+					sum += mPtr[0] * vPtr[j];
+				}
+				dstPtr[i] += sum;
+			}
+			break;
 	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->ClampMax( float[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
 }
 
 /*
 ============
-TestMemcpy
+idSIMDProcessor::MatX_TransposeMultiplySubVecX
 ============
 */
-void TestMemcpy() {
-	int  i, j;
-	byte test0[8192];
-	byte test1[8192];
+void idSIMDProcessor::MatX_TransposeMultiplySubVecX(
+	idVecX &dst, const idMatX &mat, const idVecX &vec ) {
+	int          i, numColumns;
+	const float *mPtr, *vPtr;
+	float       *dstPtr;
 
-	idRandom random( RANDOM_SEED );
+	assert( vec.GetSize() >= mat.GetNumRows() );
+	assert( dst.GetSize() >= mat.GetNumColumns() );
 
-	idLib::common->Printf( "====================================\n" );
+	mPtr = mat.ToFloatPtr();
+	vPtr = vec.ToFloatPtr();
+	dstPtr = dst.ToFloatPtr();
+	numColumns = mat.GetNumColumns();
+	switch ( mat.GetNumRows() ) {
+		case 1:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] -= *(mPtr)*vPtr[0];
+				mPtr++;
+			}
+			break;
+		case 2:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] -= *(mPtr)*vPtr[0] + *( mPtr + numColumns ) * vPtr[1];
+				mPtr++;
+			}
+			break;
+		case 3:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] -= *(mPtr)*vPtr[0] + *( mPtr + numColumns ) * vPtr[1]
+					+ *( mPtr + 2 * numColumns ) * vPtr[2];
+				mPtr++;
+			}
+			break;
+		case 4:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] -= *(mPtr)*vPtr[0] + *( mPtr + numColumns ) * vPtr[1]
+					+ *( mPtr + 2 * numColumns ) * vPtr[2]
+					+ *( mPtr + 3 * numColumns ) * vPtr[3];
+				mPtr++;
+			}
+			break;
+		case 5:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] -= *(mPtr)*vPtr[0] + *( mPtr + numColumns ) * vPtr[1]
+					+ *( mPtr + 2 * numColumns ) * vPtr[2]
+					+ *( mPtr + 3 * numColumns ) * vPtr[3]
+					+ *( mPtr + 4 * numColumns ) * vPtr[4];
+				mPtr++;
+			}
+			break;
+		case 6:
+			for ( i = 0; i < numColumns; i++ ) {
+				dstPtr[i] -= *(mPtr)*vPtr[0] + *( mPtr + numColumns ) * vPtr[1]
+					+ *( mPtr + 2 * numColumns ) * vPtr[2]
+					+ *( mPtr + 3 * numColumns ) * vPtr[3]
+					+ *( mPtr + 4 * numColumns ) * vPtr[4]
+					+ *( mPtr + 5 * numColumns ) * vPtr[5];
+				mPtr++;
+			}
+			break;
+		default:
+			int numRows = mat.GetNumRows();
+			for ( i = 0; i < numColumns; i++ ) {
+				mPtr = mat.ToFloatPtr() + i;
+				float sum = mPtr[0] * vPtr[0];
+				for ( int j = 1; j < numRows; j++ ) {
+					mPtr += numColumns;
+					sum += mPtr[0] * vPtr[j];
+				}
+				dstPtr[i] -= sum;
+			}
+			break;
+	}
+}
 
-	for ( i = 5; i < 8192; i += 31 ) {
-		for ( j = 0; j < i; j++ ) {
-			test0[j] = random.RandomInt( 255 );
-		}
-		p_simd->Memcpy( test1, test0, 8192 );
-		for ( j = 0; j < i; j++ ) {
-			if ( test1[j] != test0[j] ) {
-				idLib::common->Printf( "   simd->Memcpy() " S_COLOR_RED "X\n" );
+/*
+============
+idSIMDProcessor::MatX_MultiplyMatX
+
+    optimizes the following matrix multiplications:
+
+    NxN * Nx6
+    6xN * Nx6
+    Nx6 * 6xN
+    6x6 * 6xN
+
+    with N in the range [1-6].
+============
+*/
+void idSIMDProcessor::MatX_MultiplyMatX(
+	idMatX &dst, const idMatX &m1, const idMatX &m2 ) {
+	int          i, j, k, l, n;
+	float       *dstPtr;
+	const float *m1Ptr, *m2Ptr;
+	double       sum;
+
+	assert( m1.GetNumColumns() == m2.GetNumRows() );
+
+	dstPtr = dst.ToFloatPtr();
+	m1Ptr = m1.ToFloatPtr();
+	m2Ptr = m2.ToFloatPtr();
+	k = m1.GetNumRows();
+	l = m2.GetNumColumns();
+
+	switch ( m1.GetNumColumns() ) {
+		case 1: {
+			if ( l == 6 ) {
+				for ( i = 0; i < k; i++ ) { // Nx1 * 1x6
+					*dstPtr++ = m1Ptr[i] * m2Ptr[0];
+					*dstPtr++ = m1Ptr[i] * m2Ptr[1];
+					*dstPtr++ = m1Ptr[i] * m2Ptr[2];
+					*dstPtr++ = m1Ptr[i] * m2Ptr[3];
+					*dstPtr++ = m1Ptr[i] * m2Ptr[4];
+					*dstPtr++ = m1Ptr[i] * m2Ptr[5];
+				}
 				return;
 			}
-		}
-	}
-	idLib::common->Printf( "   simd->Memcpy() ok\n" );
-}
-
-/*
-============
-TestMemset
-============
-*/
-void TestMemset() {
-	int  i, j, k;
-	byte test[8192];
-
-	for ( i = 0; i < 8192; i++ ) {
-		test[i] = 0;
-	}
-
-	for ( i = 5; i < 8192; i += 31 ) {
-		for ( j = -1; j <= 1; j++ ) {
-			p_simd->Memset( test, j, i );
-			for ( k = 0; k < i; k++ ) {
-				if ( test[k] != (byte)j ) {
-					idLib::common->Printf(
-						"   simd->Memset() " S_COLOR_RED "X\n" );
-					return;
+			for ( i = 0; i < k; i++ ) {
+				m2Ptr = m2.ToFloatPtr();
+				for ( j = 0; j < l; j++ ) {
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0];
+					m2Ptr++;
 				}
+				m1Ptr++;
 			}
-		}
-	}
-	idLib::common->Printf( "   simd->Memset() ok\n" );
-}
-
-#define MATX_SIMD_EPSILON 1e-5f
-
-/*
-============
-TestMatXMultiplyVecX
-============
-*/
-void TestMatXMultiplyVecX() {
-	int         i, j;
-	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
-	const char *result;
-	idMatX      mat;
-	idVecX      src( 6 );
-	idVecX      dst( 6 );
-	idVecX      tst( 6 );
-
-	src[0] = 1.0f;
-	src[1] = 2.0f;
-	src[2] = 3.0f;
-	src[3] = 4.0f;
-	src[4] = 5.0f;
-	src[5] = 6.0f;
-
-	idLib::common->Printf(
-		"================= NxN * Nx1 ===================\n" );
-
-	for ( i = 1; i <= 6; i++ ) {
-		mat.Random( i, i, RANDOM_SEED, -10.0f, 10.0f );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_generic->MatX_MultiplyVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks( va( "generic->MatX_MultiplyVecX %dx%d*%dx1", i, i, i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_simd->MatX_MultiplyVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result = dst.Compare( tst, MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->MatX_MultiplyVecX %dx%d*%dx1 %s", i, i, i, result ),
-			1, bestClocksSIMD, bestClocksGeneric );
-	}
-
-	idLib::common->Printf(
-		"================= Nx6 * 6x1 ===================\n" );
-
-	for ( i = 1; i <= 6; i++ ) {
-		mat.Random( i, 6, RANDOM_SEED, -10.0f, 10.0f );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_generic->MatX_MultiplyVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks( va( "generic->MatX_MultiplyVecX %dx6*6x1", i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_simd->MatX_MultiplyVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result = dst.Compare( tst, MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks( va( "   simd->MatX_MultiplyVecX %dx6*6x1 %s", i, result ),
-			1, bestClocksSIMD, bestClocksGeneric );
-	}
-
-	idLib::common->Printf(
-		"================= 6xN * Nx1 ===================\n" );
-
-	for ( i = 1; i <= 6; i++ ) {
-		mat.Random( 6, i, RANDOM_SEED, -10.0f, 10.0f );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_generic->MatX_MultiplyVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks( va( "generic->MatX_MultiplyVecX 6x%d*%dx1", i, i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_simd->MatX_MultiplyVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result = dst.Compare( tst, MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->MatX_MultiplyVecX 6x%d*%dx1 %s", i, i, result ), 1,
-			bestClocksSIMD, bestClocksGeneric );
-	}
-}
-
-/*
-============
-TestMatXMultiplyAddVecX
-============
-*/
-void TestMatXMultiplyAddVecX() {
-	int         i, j;
-	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
-	const char *result;
-	idMatX      mat;
-	idVecX      src( 6 );
-	idVecX      dst( 6 );
-	idVecX      tst( 6 );
-
-	src[0] = 1.0f;
-	src[1] = 2.0f;
-	src[2] = 3.0f;
-	src[3] = 4.0f;
-	src[4] = 5.0f;
-	src[5] = 6.0f;
-
-	idLib::common->Printf(
-		"================= NxN * Nx1 ===================\n" );
-
-	for ( i = 1; i <= 6; i++ ) {
-		mat.Random( i, i, RANDOM_SEED, -10.0f, 10.0f );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_generic->MatX_MultiplyAddVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks( va( "generic->MatX_MultiplyAddVecX %dx%d*%dx1", i, i, i ),
-			1, bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_simd->MatX_MultiplyAddVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result = dst.Compare( tst, MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks( va( "   simd->MatX_MultiplyAddVecX %dx%d*%dx1 %s", i, i, i,
-						 result ),
-			1, bestClocksSIMD, bestClocksGeneric );
-	}
-
-	idLib::common->Printf(
-		"================= Nx6 * 6x1 ===================\n" );
-
-	for ( i = 1; i <= 6; i++ ) {
-		mat.Random( i, 6, RANDOM_SEED, -10.0f, 10.0f );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_generic->MatX_MultiplyAddVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks( va( "generic->MatX_MultiplyAddVecX %dx6*6x1", i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_simd->MatX_MultiplyAddVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result = dst.Compare( tst, MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->MatX_MultiplyAddVecX %dx6*6x1 %s", i, result ), 1,
-			bestClocksSIMD, bestClocksGeneric );
-	}
-
-	idLib::common->Printf(
-		"================= 6xN * Nx1 ===================\n" );
-
-	for ( i = 1; i <= 6; i++ ) {
-		mat.Random( 6, i, RANDOM_SEED, -10.0f, 10.0f );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_generic->MatX_MultiplyAddVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks( va( "generic->MatX_MultiplyAddVecX 6x%d*%dx1", i, i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_simd->MatX_MultiplyAddVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result = dst.Compare( tst, MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->MatX_MultiplyAddVecX 6x%d*%dx1 %s", i, i, result ), 1,
-			bestClocksSIMD, bestClocksGeneric );
-	}
-}
-
-/*
-============
-TestMatXTransposeMultiplyVecX
-============
-*/
-void TestMatXTransposeMultiplyVecX() {
-	int         i, j;
-	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
-	const char *result;
-	idMatX      mat;
-	idVecX      src( 6 );
-	idVecX      dst( 6 );
-	idVecX      tst( 6 );
-
-	src[0] = 1.0f;
-	src[1] = 2.0f;
-	src[2] = 3.0f;
-	src[3] = 4.0f;
-	src[4] = 5.0f;
-	src[5] = 6.0f;
-
-	idLib::common->Printf(
-		"================= Nx6 * Nx1 ===================\n" );
-
-	for ( i = 1; i <= 6; i++ ) {
-		mat.Random( i, 6, RANDOM_SEED, -10.0f, 10.0f );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_generic->MatX_TransposeMultiplyVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks( va( "generic->MatX_TransposeMulVecX %dx6*%dx1", i, i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_simd->MatX_TransposeMultiplyVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result = dst.Compare( tst, MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->MatX_TransposeMulVecX %dx6*%dx1 %s", i, i, result ),
-			1, bestClocksSIMD, bestClocksGeneric );
-	}
-
-	idLib::common->Printf(
-		"================= 6xN * 6x1 ===================\n" );
-
-	for ( i = 1; i <= 6; i++ ) {
-		mat.Random( 6, i, RANDOM_SEED, -10.0f, 10.0f );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_generic->MatX_TransposeMultiplyVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks( va( "generic->MatX_TransposeMulVecX 6x%d*6x1", i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_simd->MatX_TransposeMultiplyVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result = dst.Compare( tst, MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->MatX_TransposeMulVecX 6x%d*6x1 %s", i, result ), 1,
-			bestClocksSIMD, bestClocksGeneric );
-	}
-}
-
-/*
-============
-TestMatXTransposeMultiplyAddVecX
-============
-*/
-void TestMatXTransposeMultiplyAddVecX() {
-	int         i, j;
-	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
-	const char *result;
-	idMatX      mat;
-	idVecX      src( 6 );
-	idVecX      dst( 6 );
-	idVecX      tst( 6 );
-
-	src[0] = 1.0f;
-	src[1] = 2.0f;
-	src[2] = 3.0f;
-	src[3] = 4.0f;
-	src[4] = 5.0f;
-	src[5] = 6.0f;
-
-	idLib::common->Printf(
-		"================= Nx6 * Nx1 ===================\n" );
-
-	for ( i = 1; i <= 6; i++ ) {
-		mat.Random( i, 6, RANDOM_SEED, -10.0f, 10.0f );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_generic->MatX_TransposeMultiplyAddVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks( va( "generic->MatX_TransposeMulAddVecX %dx6*%dx1", i, i ),
-			1, bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_simd->MatX_TransposeMultiplyAddVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result = dst.Compare( tst, MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks( va( "   simd->MatX_TransposeMulAddVecX %dx6*%dx1 %s", i, i,
-						 result ),
-			1, bestClocksSIMD, bestClocksGeneric );
-	}
-
-	idLib::common->Printf(
-		"================= 6xN * 6x1 ===================\n" );
-
-	for ( i = 1; i <= 6; i++ ) {
-		mat.Random( 6, i, RANDOM_SEED, -10.0f, 10.0f );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_generic->MatX_TransposeMultiplyAddVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks( va( "generic->MatX_TransposeMulAddVecX 6x%d*6x1", i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			dst.Zero();
-			StartRecordTime( start );
-			p_simd->MatX_TransposeMultiplyAddVecX( dst, mat, src );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result = dst.Compare( tst, MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->MatX_TransposeMulAddVecX 6x%d*6x1 %s", i, result ), 1,
-			bestClocksSIMD, bestClocksGeneric );
-	}
-}
-
-/*
-============
-TestMatXMultiplyMatX
-============
-*/
-#define TEST_VALUE_RANGE       10.0f
-#define MATX_MATX_SIMD_EPSILON 1e-4f
-
-void TestMatXMultiplyMatX() {
-	int         i, j;
-	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
-	const char *result;
-	idMatX      m1, m2, dst, tst;
-
-	idLib::common->Printf(
-		"================= NxN * Nx6 ===================\n" );
-
-	// NxN * Nx6
-	for ( i = 1; i <= 5; i++ ) {
-		m1.Random( i, i, RANDOM_SEED, -TEST_VALUE_RANGE, TEST_VALUE_RANGE );
-		m2.Random( i, 6, RANDOM_SEED, -TEST_VALUE_RANGE, TEST_VALUE_RANGE );
-		dst.SetSize( i, 6 );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_generic->MatX_MultiplyMatX( dst, m1, m2 );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks( va( "generic->MatX_MultiplyMatX %dx%d*%dx6", i, i, i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_simd->MatX_MultiplyMatX( dst, m1, m2 );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result =
-			dst.Compare( tst, MATX_MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->MatX_MultiplyMatX %dx%d*%dx6 %s", i, i, i, result ),
-			1, bestClocksSIMD, bestClocksGeneric );
-	}
-
-	idLib::common->Printf(
-		"================= 6xN * Nx6 ===================\n" );
-
-	// 6xN * Nx6
-	for ( i = 1; i <= 5; i++ ) {
-		m1.Random( 6, i, RANDOM_SEED, -TEST_VALUE_RANGE, TEST_VALUE_RANGE );
-		m2.Random( i, 6, RANDOM_SEED, -TEST_VALUE_RANGE, TEST_VALUE_RANGE );
-		dst.SetSize( 6, 6 );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_generic->MatX_MultiplyMatX( dst, m1, m2 );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks( va( "generic->MatX_MultiplyMatX 6x%d*%dx6", i, i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_simd->MatX_MultiplyMatX( dst, m1, m2 );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result =
-			dst.Compare( tst, MATX_MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->MatX_MultiplyMatX 6x%d*%dx6 %s", i, i, result ), 1,
-			bestClocksSIMD, bestClocksGeneric );
-	}
-
-	idLib::common->Printf(
-		"================= Nx6 * 6xN ===================\n" );
-
-	// Nx6 * 6xN
-	for ( i = 1; i <= 5; i++ ) {
-		m1.Random( i, 6, RANDOM_SEED, -TEST_VALUE_RANGE, TEST_VALUE_RANGE );
-		m2.Random( 6, i, RANDOM_SEED, -TEST_VALUE_RANGE, TEST_VALUE_RANGE );
-		dst.SetSize( i, i );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_generic->MatX_MultiplyMatX( dst, m1, m2 );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks( va( "generic->MatX_MultiplyMatX %dx6*6x%d", i, i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_simd->MatX_MultiplyMatX( dst, m1, m2 );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result =
-			dst.Compare( tst, MATX_MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->MatX_MultiplyMatX %dx6*6x%d %s", i, i, result ), 1,
-			bestClocksSIMD, bestClocksGeneric );
-	}
-
-	idLib::common->Printf(
-		"================= 6x6 * 6xN ===================\n" );
-
-	// 6x6 * 6xN
-	for ( i = 1; i <= 6; i++ ) {
-		m1.Random( 6, 6, RANDOM_SEED, -TEST_VALUE_RANGE, TEST_VALUE_RANGE );
-		m2.Random( 6, i, RANDOM_SEED, -TEST_VALUE_RANGE, TEST_VALUE_RANGE );
-		dst.SetSize( 6, i );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_generic->MatX_MultiplyMatX( dst, m1, m2 );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks( va( "generic->MatX_MultiplyMatX 6x6*6x%d", i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_simd->MatX_MultiplyMatX( dst, m1, m2 );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result =
-			dst.Compare( tst, MATX_MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks( va( "   simd->MatX_MultiplyMatX 6x6*6x%d %s", i, result ),
-			1, bestClocksSIMD, bestClocksGeneric );
-	}
-}
-
-/*
-============
-TestMatXTransposeMultiplyMatX
-============
-*/
-void TestMatXTransposeMultiplyMatX() {
-	int         i, j;
-	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
-	const char *result;
-	idMatX      m1, m2, dst, tst;
-
-	idLib::common->Printf(
-		"================= Nx6 * NxN ===================\n" );
-
-	// Nx6 * NxN
-	for ( i = 1; i <= 5; i++ ) {
-		m1.Random( i, 6, RANDOM_SEED, -TEST_VALUE_RANGE, TEST_VALUE_RANGE );
-		m2.Random( i, i, RANDOM_SEED, -TEST_VALUE_RANGE, TEST_VALUE_RANGE );
-		dst.SetSize( 6, i );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_generic->MatX_TransposeMultiplyMatX( dst, m1, m2 );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks(
-			va( "generic->MatX_TransMultiplyMatX %dx6*%dx%d", i, i, i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_simd->MatX_TransposeMultiplyMatX( dst, m1, m2 );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result =
-			dst.Compare( tst, MATX_MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks( va( "   simd->MatX_TransMultiplyMatX %dx6*%dx%d %s", i, i,
-						 i, result ),
-			1, bestClocksSIMD, bestClocksGeneric );
-	}
-
-	idLib::common->Printf(
-		"================= 6xN * 6x6 ===================\n" );
-
-	// 6xN * 6x6
-	for ( i = 1; i <= 6; i++ ) {
-		m1.Random( 6, i, RANDOM_SEED, -TEST_VALUE_RANGE, TEST_VALUE_RANGE );
-		m2.Random( 6, 6, RANDOM_SEED, -TEST_VALUE_RANGE, TEST_VALUE_RANGE );
-		dst.SetSize( i, 6 );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_generic->MatX_TransposeMultiplyMatX( dst, m1, m2 );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = dst;
-
-		PrintClocks( va( "generic->MatX_TransMultiplyMatX 6x%d*6x6", i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_simd->MatX_TransposeMultiplyMatX( dst, m1, m2 );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result =
-			dst.Compare( tst, MATX_MATX_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->MatX_TransMultiplyMatX 6x%d*6x6 %s", i, result ), 1,
-			bestClocksSIMD, bestClocksGeneric );
-	}
-}
-
-#define MATX_LTS_SIMD_EPSILON 1.0f
-#define MATX_LTS_SOLVE_SIZE   100
-
-/*
-============
-TestMatXLowerTriangularSolve
-============
-*/
-void TestMatXLowerTriangularSolve() {
-	int         i, j;
-	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
-	const char *result;
-	idMatX      L;
-	idVecX      x, b, tst;
-
-	idLib::common->Printf( "====================================\n" );
-
-	L.Random( MATX_LTS_SOLVE_SIZE, MATX_LTS_SOLVE_SIZE, 0, -1.0f, 1.0f );
-	x.SetSize( MATX_LTS_SOLVE_SIZE );
-	b.Random( MATX_LTS_SOLVE_SIZE, 0, -1.0f, 1.0f );
-
-	for ( i = 1; i < MATX_LTS_SOLVE_SIZE; i++ ) {
-		x.Zero( i );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_generic->MatX_LowerTriangularSolve(
-				L, x.ToFloatPtr(), b.ToFloatPtr(), i );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = x;
-		x.Zero();
-
-		PrintClocks( va( "generic->MatX_LowerTriangularSolve %dx%d", i, i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_simd->MatX_LowerTriangularSolve(
-				L, x.ToFloatPtr(), b.ToFloatPtr(), i );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result =
-			x.Compare( tst, MATX_LTS_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->MatX_LowerTriangularSolve %dx%d %s", i, i, result ),
-			1, bestClocksSIMD, bestClocksGeneric );
-	}
-}
-
-/*
-============
-TestMatXLowerTriangularSolveTranspose
-============
-*/
-void TestMatXLowerTriangularSolveTranspose() {
-	int         i, j;
-	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
-	const char *result;
-	idMatX      L;
-	idVecX      x, b, tst;
-
-	idLib::common->Printf( "====================================\n" );
-
-	L.Random( MATX_LTS_SOLVE_SIZE, MATX_LTS_SOLVE_SIZE, 0, -1.0f, 1.0f );
-	x.SetSize( MATX_LTS_SOLVE_SIZE );
-	b.Random( MATX_LTS_SOLVE_SIZE, 0, -1.0f, 1.0f );
-
-	for ( i = 1; i < MATX_LTS_SOLVE_SIZE; i++ ) {
-		x.Zero( i );
-
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_generic->MatX_LowerTriangularSolveTranspose(
-				L, x.ToFloatPtr(), b.ToFloatPtr(), i );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-		tst = x;
-		x.Zero();
-
-		PrintClocks( va( "generic->MatX_LowerTriangularSolveT %dx%d", i, i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			StartRecordTime( start );
-			p_simd->MatX_LowerTriangularSolveTranspose(
-				L, x.ToFloatPtr(), b.ToFloatPtr(), i );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result =
-			x.Compare( tst, MATX_LTS_SIMD_EPSILON ) ? "ok" : S_COLOR_RED "X";
-		PrintClocks(
-			va( "   simd->MatX_LowerTriangularSolveT %dx%d %s", i, i, result ),
-			1, bestClocksSIMD, bestClocksGeneric );
-	}
-}
-
-#define MATX_LDLT_SIMD_EPSILON      0.1f
-#define MATX_LDLT_FACTOR_SOLVE_SIZE 64
-
-/*
-============
-TestMatXLDLTFactor
-============
-*/
-void TestMatXLDLTFactor() {
-	int         i, j;
-	TIME_TYPE   start, end, bestClocksGeneric, bestClocksSIMD;
-	const char *result;
-	idMatX      src, original, mat1, mat2;
-	idVecX      invDiag1, invDiag2;
-
-	idLib::common->Printf( "====================================\n" );
-
-	original.SetSize(
-		MATX_LDLT_FACTOR_SOLVE_SIZE, MATX_LDLT_FACTOR_SOLVE_SIZE );
-	src.Random( MATX_LDLT_FACTOR_SOLVE_SIZE, MATX_LDLT_FACTOR_SOLVE_SIZE, 0,
-		-1.0f, 1.0f );
-	src.TransposeMultiply( original, src );
-
-	for ( i = 1; i < MATX_LDLT_FACTOR_SOLVE_SIZE; i++ ) {
-		bestClocksGeneric = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			mat1 = original;
-			invDiag1.Zero( MATX_LDLT_FACTOR_SOLVE_SIZE );
-			StartRecordTime( start );
-			p_generic->MatX_LDLTFactor( mat1, invDiag1, i );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksGeneric );
-		}
-
-		PrintClocks( va( "generic->MatX_LDLTFactor %dx%d", i, i ), 1,
-			bestClocksGeneric );
-
-		bestClocksSIMD = 0;
-		for ( j = 0; j < NUMTESTS; j++ ) {
-			mat2 = original;
-			invDiag2.Zero( MATX_LDLT_FACTOR_SOLVE_SIZE );
-			StartRecordTime( start );
-			p_simd->MatX_LDLTFactor( mat2, invDiag2, i );
-			StopRecordTime( end );
-			GetBest( start, end, bestClocksSIMD );
-		}
-
-		result = mat1.Compare( mat2, MATX_LDLT_SIMD_EPSILON )
-				&& invDiag1.Compare( invDiag2, MATX_LDLT_SIMD_EPSILON )
-			? "ok"
-			: S_COLOR_RED "X";
-		PrintClocks( va( "   simd->MatX_LDLTFactor %dx%d %s", i, i, result ), 1,
-			bestClocksSIMD, bestClocksGeneric );
-	}
-}
-
-/*
-============
-TestBlendJoints
-============
-*/
-void TestBlendJoints() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idJointQuat baseJoints[COUNT] );
-	ALIGN16( idJointQuat joints1[COUNT] );
-	ALIGN16( idJointQuat joints2[COUNT] );
-	ALIGN16( idJointQuat blendJoints[COUNT] );
-	ALIGN16( int index[COUNT] );
-	float       lerp = 0.3f;
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		idAngles angles;
-		angles[0] = srnd.CRandomFloat() * 180.0f;
-		angles[1] = srnd.CRandomFloat() * 180.0f;
-		angles[2] = srnd.CRandomFloat() * 180.0f;
-		baseJoints[i].q = angles.ToQuat();
-		baseJoints[i].t[0] = srnd.CRandomFloat() * 10.0f;
-		baseJoints[i].t[1] = srnd.CRandomFloat() * 10.0f;
-		baseJoints[i].t[2] = srnd.CRandomFloat() * 10.0f;
-		angles[0] = srnd.CRandomFloat() * 180.0f;
-		angles[1] = srnd.CRandomFloat() * 180.0f;
-		angles[2] = srnd.CRandomFloat() * 180.0f;
-		blendJoints[i].q = angles.ToQuat();
-		blendJoints[i].t[0] = srnd.CRandomFloat() * 10.0f;
-		blendJoints[i].t[1] = srnd.CRandomFloat() * 10.0f;
-		blendJoints[i].t[2] = srnd.CRandomFloat() * 10.0f;
-		index[i] = i;
-	}
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j < COUNT; j++ ) {
-			joints1[j] = baseJoints[j];
-		}
-		StartRecordTime( start );
-		p_generic->BlendJoints( joints1, blendJoints, lerp, index, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->BlendJoints()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j < COUNT; j++ ) {
-			joints2[j] = baseJoints[j];
-		}
-		StartRecordTime( start );
-		p_simd->BlendJoints( joints2, blendJoints, lerp, index, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( !joints1[i].t.Compare( joints2[i].t, 1e-3f ) ) {
 			break;
 		}
-		if ( !joints1[i].q.Compare( joints2[i].q, 1e-2f ) ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->BlendJoints() %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestConvertJointQuatsToJointMats
-============
-*/
-void TestConvertJointQuatsToJointMats() {
-	int       i;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idJointQuat baseJoints[COUNT] );
-	ALIGN16( idJointMat joints1[COUNT] );
-	ALIGN16( idJointMat joints2[COUNT] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		idAngles angles;
-		angles[0] = srnd.CRandomFloat() * 180.0f;
-		angles[1] = srnd.CRandomFloat() * 180.0f;
-		angles[2] = srnd.CRandomFloat() * 180.0f;
-		baseJoints[i].q = angles.ToQuat();
-		baseJoints[i].t[0] = srnd.CRandomFloat() * 10.0f;
-		baseJoints[i].t[1] = srnd.CRandomFloat() * 10.0f;
-		baseJoints[i].t[2] = srnd.CRandomFloat() * 10.0f;
-	}
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->ConvertJointQuatsToJointMats( joints1, baseJoints, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->ConvertJointQuatsToJointMats()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->ConvertJointQuatsToJointMats( joints2, baseJoints, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( !joints1[i].Compare( joints2[i], 1e-4f ) ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->ConvertJointQuatsToJointMats() %s", result ),
-		COUNT, bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestConvertJointMatsToJointQuats
-============
-*/
-void TestConvertJointMatsToJointQuats() {
-	int       i;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idJointMat baseJoints[COUNT] );
-	ALIGN16( idJointQuat joints1[COUNT] );
-	ALIGN16( idJointQuat joints2[COUNT] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		idAngles angles;
-		angles[0] = srnd.CRandomFloat() * 180.0f;
-		angles[1] = srnd.CRandomFloat() * 180.0f;
-		angles[2] = srnd.CRandomFloat() * 180.0f;
-		baseJoints[i].SetRotation( angles.ToMat3() );
-		idVec3 v;
-		v[0] = srnd.CRandomFloat() * 10.0f;
-		v[1] = srnd.CRandomFloat() * 10.0f;
-		v[2] = srnd.CRandomFloat() * 10.0f;
-		baseJoints[i].SetTranslation( v );
-	}
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->ConvertJointMatsToJointQuats( joints1, baseJoints, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->ConvertJointMatsToJointQuats()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->ConvertJointMatsToJointQuats( joints2, baseJoints, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( !joints1[i].q.Compare( joints2[i].q, 1e-4f ) ) {
-			idLib::common->Printf(
-				"ConvertJointMatsToJointQuats: broken q %i\n", i );
-			break;
-		}
-		if ( !joints1[i].t.Compare( joints2[i].t, 1e-4f ) ) {
-			idLib::common->Printf(
-				"ConvertJointMatsToJointQuats: broken t %i\n", i );
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->ConvertJointMatsToJointQuats() %s", result ),
-		COUNT, bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestTransformJoints
-============
-*/
-void TestTransformJoints() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idJointMat joints[COUNT + 1] );
-	ALIGN16( idJointMat joints1[COUNT + 1] );
-	ALIGN16( idJointMat joints2[COUNT + 1] );
-	ALIGN16( int parents[COUNT + 1] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i <= COUNT; i++ ) {
-		idAngles angles;
-		angles[0] = srnd.CRandomFloat() * 180.0f;
-		angles[1] = srnd.CRandomFloat() * 180.0f;
-		angles[2] = srnd.CRandomFloat() * 180.0f;
-		joints[i].SetRotation( angles.ToMat3() );
-		idVec3 v;
-		v[0] = srnd.CRandomFloat() * 2.0f;
-		v[1] = srnd.CRandomFloat() * 2.0f;
-		v[2] = srnd.CRandomFloat() * 2.0f;
-		joints[i].SetTranslation( v );
-		parents[i] = i - 1;
-	}
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j <= COUNT; j++ ) {
-			joints1[j] = joints[j];
-		}
-		StartRecordTime( start );
-		p_generic->TransformJoints( joints1, parents, 1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->TransformJoints()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j <= COUNT; j++ ) {
-			joints2[j] = joints[j];
-		}
-		StartRecordTime( start );
-		p_simd->TransformJoints( joints2, parents, 1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( !joints1[i + 1].Compare( joints2[i + 1], 1e-4f ) ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->TransformJoints() %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestUntransformJoints
-============
-*/
-void TestUntransformJoints() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idJointMat joints[COUNT + 1] );
-	ALIGN16( idJointMat joints1[COUNT + 1] );
-	ALIGN16( idJointMat joints2[COUNT + 1] );
-	ALIGN16( int parents[COUNT + 1] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i <= COUNT; i++ ) {
-		idAngles angles;
-		angles[0] = srnd.CRandomFloat() * 180.0f;
-		angles[1] = srnd.CRandomFloat() * 180.0f;
-		angles[2] = srnd.CRandomFloat() * 180.0f;
-		joints[i].SetRotation( angles.ToMat3() );
-		idVec3 v;
-		v[0] = srnd.CRandomFloat() * 2.0f;
-		v[1] = srnd.CRandomFloat() * 2.0f;
-		v[2] = srnd.CRandomFloat() * 2.0f;
-		joints[i].SetTranslation( v );
-		parents[i] = i - 1;
-	}
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j <= COUNT; j++ ) {
-			joints1[j] = joints[j];
-		}
-		StartRecordTime( start );
-		p_generic->UntransformJoints( joints1, parents, 1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->UntransformJoints()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j <= COUNT; j++ ) {
-			joints2[j] = joints[j];
-		}
-		StartRecordTime( start );
-		p_simd->UntransformJoints( joints2, parents, 1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( !joints1[i + 1].Compare( joints2[i + 1], 1e-4f ) ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->UntransformJoints() %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestTransformVerts
-============
-*/
-#define NUMJOINTS 64
-#define NUMVERTS  COUNT / 2
-void TestTransformVerts() {
-	int       i;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idDrawVert drawVerts1[NUMVERTS] );
-	ALIGN16( idDrawVert drawVerts2[NUMVERTS] );
-	ALIGN16( idJointMat joints[NUMJOINTS] );
-	ALIGN16( idVec4 weights[COUNT] );
-	ALIGN16( int weightIndex[COUNT * 2] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < NUMJOINTS; i++ ) {
-		idAngles angles;
-		angles[0] = srnd.CRandomFloat() * 180.0f;
-		angles[1] = srnd.CRandomFloat() * 180.0f;
-		angles[2] = srnd.CRandomFloat() * 180.0f;
-		joints[i].SetRotation( angles.ToMat3() );
-		idVec3 v;
-		v[0] = srnd.CRandomFloat() * 2.0f;
-		v[1] = srnd.CRandomFloat() * 2.0f;
-		v[2] = srnd.CRandomFloat() * 2.0f;
-		joints[i].SetTranslation( v );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		weights[i][0] = srnd.CRandomFloat() * 2.0f;
-		weights[i][1] = srnd.CRandomFloat() * 2.0f;
-		weights[i][2] = srnd.CRandomFloat() * 2.0f;
-		weights[i][3] = srnd.CRandomFloat();
-		weightIndex[i * 2 + 0] =
-			( i * NUMJOINTS / COUNT ) * sizeof( idJointMat );
-		weightIndex[i * 2 + 1] = i & 1;
-	}
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->TransformVerts(
-			drawVerts1, NUMVERTS, joints, weights, weightIndex, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->TransformVerts()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->TransformVerts(
-			drawVerts2, NUMVERTS, joints, weights, weightIndex, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < NUMVERTS; i++ ) {
-		if ( !drawVerts1[i].xyz.Compare( drawVerts2[i].xyz, 0.5f ) ) {
-			break;
-		}
-	}
-	result = ( i >= NUMVERTS ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->TransformVerts() %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestTracePointCull
-============
-*/
-void TestTracePointCull() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idPlane planes[4] );
-	ALIGN16( idDrawVert drawVerts[COUNT] );
-	ALIGN16( byte cullBits1[COUNT] );
-	ALIGN16( byte cullBits2[COUNT] );
-	byte        totalOr1 = 0, totalOr2 = 0;
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	planes[0].SetNormal( idVec3( 1, 0, 0 ) );
-	planes[1].SetNormal( idVec3( -1, 0, 0 ) );
-	planes[2].SetNormal( idVec3( 0, 1, 0 ) );
-	planes[3].SetNormal( idVec3( 0, -1, 0 ) );
-	planes[0][3] = -5.3f;
-	planes[1][3] = 5.3f;
-	planes[2][3] = -3.4f;
-	planes[3][3] = 3.4f;
-
-	for ( i = 0; i < COUNT; i++ ) {
-		for ( j = 0; j < 3; j++ ) {
-			drawVerts[i].xyz[j] = srnd.CRandomFloat() * 10.0f;
-		}
-	}
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->TracePointCull(
-			cullBits1, totalOr1, 0.0f, planes, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->TracePointCull()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->TracePointCull(
-			cullBits2, totalOr2, 0.0f, planes, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( cullBits1[i] != cullBits2[i] ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT && totalOr1 == totalOr2 ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->TracePointCull() %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestDecalPointCull
-============
-*/
-void TestDecalPointCull() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idPlane planes[6] );
-	ALIGN16( idDrawVert drawVerts[COUNT] );
-	ALIGN16( byte cullBits1[COUNT] );
-	ALIGN16( byte cullBits2[COUNT] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	planes[0].SetNormal( idVec3( 1, 0, 0 ) );
-	planes[1].SetNormal( idVec3( -1, 0, 0 ) );
-	planes[2].SetNormal( idVec3( 0, 1, 0 ) );
-	planes[3].SetNormal( idVec3( 0, -1, 0 ) );
-	planes[4].SetNormal( idVec3( 0, 0, 1 ) );
-	planes[5].SetNormal( idVec3( 0, 0, -1 ) );
-	planes[0][3] = -5.3f;
-	planes[1][3] = 5.3f;
-	planes[2][3] = -4.4f;
-	planes[3][3] = 4.4f;
-	planes[4][3] = -3.5f;
-	planes[5][3] = 3.5f;
-
-	for ( i = 0; i < COUNT; i++ ) {
-		for ( j = 0; j < 3; j++ ) {
-			drawVerts[i].xyz[j] = srnd.CRandomFloat() * 10.0f;
-		}
-	}
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->DecalPointCull( cullBits1, planes, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->DecalPointCull()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->DecalPointCull( cullBits2, planes, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( cullBits1[i] != cullBits2[i] ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->DecalPointCull() %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestOverlayPointCull
-============
-*/
-void TestOverlayPointCull() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idPlane planes[2] );
-	ALIGN16( idDrawVert drawVerts[COUNT] );
-	ALIGN16( byte cullBits1[COUNT] );
-	ALIGN16( byte cullBits2[COUNT] );
-	ALIGN16( idVec2 texCoords1[COUNT] );
-	ALIGN16( idVec2 texCoords2[COUNT] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	planes[0].SetNormal( idVec3( 0.3f, 0.2f, 0.9f ) );
-	planes[1].SetNormal( idVec3( 0.9f, 0.2f, 0.3f ) );
-	planes[0][3] = -5.3f;
-	planes[1][3] = -4.3f;
-
-	for ( i = 0; i < COUNT; i++ ) {
-		for ( j = 0; j < 3; j++ ) {
-			drawVerts[i].xyz[j] = srnd.CRandomFloat() * 10.0f;
-		}
-	}
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->OverlayPointCull(
-			cullBits1, texCoords1, planes, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->OverlayPointCull()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->OverlayPointCull(
-			cullBits2, texCoords2, planes, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( cullBits1[i] != cullBits2[i] ) {
-			break;
-		}
-		if ( !texCoords1[i].Compare( texCoords2[i], 1e-4f ) ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->OverlayPointCull() %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestDeriveTriPlanes
-============
-*/
-void TestDeriveTriPlanes() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idDrawVert drawVerts1[COUNT] );
-	ALIGN16( idDrawVert drawVerts2[COUNT] );
-	ALIGN16( idPlane planes1[COUNT] );
-	ALIGN16( idPlane planes2[COUNT] );
-	ALIGN16( int indexes[COUNT * 3] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		for ( j = 0; j < 3; j++ ) {
-			drawVerts1[i].xyz[j] = srnd.CRandomFloat() * 10.0f;
-		}
-		for ( j = 0; j < 2; j++ ) {
-			drawVerts1[i].st[j] = srnd.CRandomFloat();
-		}
-		drawVerts2[i] = drawVerts1[i];
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		indexes[i * 3 + 0] = ( i + 0 ) % COUNT;
-		indexes[i * 3 + 1] = ( i + 1 ) % COUNT;
-		indexes[i * 3 + 2] = ( i + 2 ) % COUNT;
-	}
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->DeriveTriPlanes(
-			planes1, drawVerts1, COUNT, indexes, COUNT * 3 );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->DeriveTriPlanes()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->DeriveTriPlanes(
-			planes2, drawVerts2, COUNT, indexes, COUNT * 3 );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( !planes1[i].Compare( planes2[i], 1e-1f, 1e-1f ) ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->DeriveTriPlanes() %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestDeriveTangents
-============
-*/
-void TestDeriveTangents() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idDrawVert drawVerts1[COUNT] );
-	ALIGN16( idDrawVert drawVerts2[COUNT] );
-	ALIGN16( idPlane planes1[COUNT] );
-	ALIGN16( idPlane planes2[COUNT] );
-	ALIGN16( int indexes[COUNT * 3] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		for ( j = 0; j < 3; j++ ) {
-			drawVerts1[i].xyz[j] = srnd.CRandomFloat() * 10.0f;
-		}
-		for ( j = 0; j < 2; j++ ) {
-			drawVerts1[i].st[j] = srnd.CRandomFloat();
-		}
-		drawVerts2[i] = drawVerts1[i];
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		indexes[i * 3 + 0] = ( i + 0 ) % COUNT;
-		indexes[i * 3 + 1] = ( i + 1 ) % COUNT;
-		indexes[i * 3 + 2] = ( i + 2 ) % COUNT;
-	}
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->DeriveTangents(
-			planes1, drawVerts1, COUNT, indexes, COUNT * 3 );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->DeriveTangents()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->DeriveTangents(
-			planes2, drawVerts2, COUNT, indexes, COUNT * 3 );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		idVec3 v1, v2;
-
-		v1 = drawVerts1[i].normal;
-		v1.Normalize();
-		v2 = drawVerts2[i].normal;
-		v2.Normalize();
-		if ( !v1.Compare( v2, 1e-1f ) ) {
-			idLib::common->Printf(
-				"DeriveTangents: broken at normal %i\n -- expecting %s got %s",
-				i, v1.ToString(), v2.ToString() );
-			break;
-		}
-		v1 = drawVerts1[i].tangents[0];
-		v1.Normalize();
-		v2 = drawVerts2[i].tangents[0];
-		v2.Normalize();
-		if ( !v1.Compare( v2, 1e-1f ) ) {
-			idLib::common->Printf( "DeriveTangents: broken at tangent0 %i -- "
-								   "expecting %s got %s\n",
-				i, v1.ToString(), v2.ToString() );
-			break;
-		}
-		v1 = drawVerts1[i].tangents[1];
-		v1.Normalize();
-		v2 = drawVerts2[i].tangents[1];
-		v2.Normalize();
-		if ( !v1.Compare( v2, 1e-1f ) ) {
-			idLib::common->Printf( "DeriveTangents: broken at tangent1 %i -- "
-								   "expecting %s got %s\n",
-				i, v1.ToString(), v2.ToString() );
-			break;
-		}
-		if ( !planes1[i].Compare( planes2[i], 1e-1f, 1e-1f ) ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->DeriveTangents() %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestDeriveUnsmoothedTangents
-============
-*/
-void TestDeriveUnsmoothedTangents() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idDrawVert drawVerts1[COUNT] );
-	ALIGN16( idDrawVert drawVerts2[COUNT] );
-	ALIGN16( dominantTri_t dominantTris[COUNT] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		for ( j = 0; j < 3; j++ ) {
-			drawVerts1[i].xyz[j] = srnd.CRandomFloat() * 10.0f;
-		}
-		for ( j = 0; j < 2; j++ ) {
-			drawVerts1[i].st[j] = srnd.CRandomFloat();
-		}
-		drawVerts2[i] = drawVerts1[i];
-
-		dominantTris[i].v2 = ( i + 1 + srnd.RandomInt( 8 ) ) % COUNT;
-		dominantTris[i].v3 = ( i + 9 + srnd.RandomInt( 8 ) ) % COUNT;
-		dominantTris[i].normalizationScale[0] = srnd.CRandomFloat();
-		dominantTris[i].normalizationScale[1] = srnd.CRandomFloat();
-		dominantTris[i].normalizationScale[2] = srnd.CRandomFloat();
-	}
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->DeriveUnsmoothedTangents( drawVerts1, dominantTris, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->DeriveUnsmoothedTangents()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->DeriveUnsmoothedTangents( drawVerts2, dominantTris, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		idVec3 v1, v2;
-
-		v1 = drawVerts1[i].normal;
-		v1.Normalize();
-		v2 = drawVerts2[i].normal;
-		v2.Normalize();
-		if ( !v1.Compare( v2, 1e-1f ) ) {
-			break;
-		}
-		v1 = drawVerts1[i].tangents[0];
-		v1.Normalize();
-		v2 = drawVerts2[i].tangents[0];
-		v2.Normalize();
-		if ( !v1.Compare( v2, 1e-1f ) ) {
-			break;
-		}
-		v1 = drawVerts1[i].tangents[1];
-		v1.Normalize();
-		v2 = drawVerts2[i].tangents[1];
-		v2.Normalize();
-		if ( !v1.Compare( v2, 1e-1f ) ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->DeriveUnsmoothedTangents() %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestNormalizeTangents
-============
-*/
-void TestNormalizeTangents() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idDrawVert drawVerts1[COUNT] );
-	ALIGN16( idDrawVert drawVerts2[COUNT] );
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		for ( j = 0; j < 3; j++ ) {
-			drawVerts1[i].normal[j] = srnd.CRandomFloat() * 10.0f;
-			drawVerts1[i].tangents[0][j] = srnd.CRandomFloat() * 10.0f;
-			drawVerts1[i].tangents[1][j] = srnd.CRandomFloat() * 10.0f;
-		}
-		drawVerts2[i] = drawVerts1[i];
-	}
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->NormalizeTangents( drawVerts1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->NormalizeTangents()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->NormalizeTangents( drawVerts2, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( !drawVerts1[i].normal.Compare( drawVerts2[i].normal, 1e-2f ) ) {
-			break;
-		}
-		if ( !drawVerts1[i].tangents[0].Compare(
-				 drawVerts2[i].tangents[0], 1e-2f ) ) {
-			break;
-		}
-		if ( !drawVerts1[i].tangents[1].Compare(
-				 drawVerts2[i].tangents[1], 1e-2f ) ) {
-			break;
-		}
-
-		// since we're doing a lot of unaligned work, added this check to
-		// make sure xyz wasn't getting overwritten
-		if ( !drawVerts1[i].xyz.Compare( drawVerts2[i].xyz, 1e-2f ) ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->NormalizeTangents() %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestGetTextureSpaceLightVectors
-============
-*/
-void TestGetTextureSpaceLightVectors() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idDrawVert drawVerts[COUNT] );
-	ALIGN16( idVec4 texCoords1[COUNT] );
-	ALIGN16( idVec4 texCoords2[COUNT] );
-	ALIGN16( int indexes[COUNT * 3] );
-	ALIGN16( idVec3 lightVectors1[COUNT] );
-	ALIGN16( idVec3 lightVectors2[COUNT] );
-	idVec3      lightOrigin;
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		for ( j = 0; j < 3; j++ ) {
-			drawVerts[i].xyz[j] = srnd.CRandomFloat() * 100.0f;
-			drawVerts[i].normal[j] = srnd.CRandomFloat();
-			drawVerts[i].tangents[0][j] = srnd.CRandomFloat();
-			drawVerts[i].tangents[1][j] = srnd.CRandomFloat();
-		}
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		indexes[i * 3 + 0] = ( i + 0 ) % COUNT;
-		indexes[i * 3 + 1] = ( i + 1 ) % COUNT;
-		indexes[i * 3 + 2] = ( i + 2 ) % COUNT;
-	}
-
-	lightOrigin[0] = srnd.CRandomFloat() * 100.0f;
-	lightOrigin[1] = srnd.CRandomFloat() * 100.0f;
-	lightOrigin[2] = srnd.CRandomFloat() * 100.0f;
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->CreateTextureSpaceLightVectors(
-			lightVectors1, lightOrigin, drawVerts, COUNT, indexes, COUNT * 3 );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->CreateTextureSpaceLightVectors()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->CreateTextureSpaceLightVectors(
-			lightVectors2, lightOrigin, drawVerts, COUNT, indexes, COUNT * 3 );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( !lightVectors1[i].Compare( lightVectors2[i], 1e-4f ) ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->CreateTextureSpaceLightVectors() %s", result ),
-		COUNT, bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestGetSpecularTextureCoords
-============
-*/
-void TestGetSpecularTextureCoords() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idDrawVert drawVerts[COUNT] );
-	ALIGN16( idVec4 texCoords1[COUNT] );
-	ALIGN16( idVec4 texCoords2[COUNT] );
-	ALIGN16( int indexes[COUNT * 3] );
-	ALIGN16( idVec3 lightVectors1[COUNT] );
-	ALIGN16( idVec3 lightVectors2[COUNT] );
-	idVec3      lightOrigin, viewOrigin;
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		for ( j = 0; j < 3; j++ ) {
-			drawVerts[i].xyz[j] = srnd.CRandomFloat() * 100.0f;
-			drawVerts[i].normal[j] = srnd.CRandomFloat();
-			drawVerts[i].tangents[0][j] = srnd.CRandomFloat();
-			drawVerts[i].tangents[1][j] = srnd.CRandomFloat();
-		}
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		indexes[i * 3 + 0] = ( i + 0 ) % COUNT;
-		indexes[i * 3 + 1] = ( i + 1 ) % COUNT;
-		indexes[i * 3 + 2] = ( i + 2 ) % COUNT;
-	}
-
-	lightOrigin[0] = srnd.CRandomFloat() * 100.0f;
-	lightOrigin[1] = srnd.CRandomFloat() * 100.0f;
-	lightOrigin[2] = srnd.CRandomFloat() * 100.0f;
-	viewOrigin[0] = srnd.CRandomFloat() * 100.0f;
-	viewOrigin[1] = srnd.CRandomFloat() * 100.0f;
-	viewOrigin[2] = srnd.CRandomFloat() * 100.0f;
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->CreateSpecularTextureCoords( texCoords1, lightOrigin,
-			viewOrigin, drawVerts, COUNT, indexes, COUNT * 3 );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->CreateSpecularTextureCoords()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->CreateSpecularTextureCoords( texCoords2, lightOrigin,
-			viewOrigin, drawVerts, COUNT, indexes, COUNT * 3 );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( !texCoords1[i].Compare( texCoords2[i], 1e-2f ) ) {
-			break;
-		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->CreateSpecularTextureCoords() %s", result ),
-		COUNT, bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestCreateShadowCache
-============
-*/
-void TestCreateShadowCache() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( idDrawVert drawVerts[COUNT] );
-	ALIGN16( idVec4 vertexCache1[COUNT * 2] );
-	ALIGN16( idVec4 vertexCache2[COUNT * 2] );
-	ALIGN16( int originalVertRemap[COUNT] );
-	ALIGN16( int vertRemap1[COUNT] );
-	ALIGN16( int vertRemap2[COUNT] );
-	ALIGN16( idVec3 lightOrigin );
-	int         numVerts1 = 0, numVerts2 = 0;
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		drawVerts[i].xyz[0] = srnd.CRandomFloat() * 100.0f;
-		drawVerts[i].xyz[1] = srnd.CRandomFloat() * 100.0f;
-		drawVerts[i].xyz[2] = srnd.CRandomFloat() * 100.0f;
-		originalVertRemap[i] = ( srnd.CRandomFloat() > 0.0f ) ? -1 : 0;
-	}
-	lightOrigin[0] = srnd.CRandomFloat() * 100.0f;
-	lightOrigin[1] = srnd.CRandomFloat() * 100.0f;
-	lightOrigin[2] = srnd.CRandomFloat() * 100.0f;
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j < COUNT; j++ ) {
-			vertRemap1[j] = originalVertRemap[j];
-		}
-		StartRecordTime( start );
-		numVerts1 = p_generic->CreateShadowCache(
-			vertexCache1, vertRemap1, lightOrigin, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->CreateShadowCache()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j < COUNT; j++ ) {
-			vertRemap2[j] = originalVertRemap[j];
-		}
-		StartRecordTime( start );
-		numVerts2 = p_simd->CreateShadowCache(
-			vertexCache2, vertRemap2, lightOrigin, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( i < ( numVerts1 / 2 ) ) {
-			if ( !vertexCache1[i * 2 + 0].Compare(
-					 vertexCache2[i * 2 + 0], 1e-2f ) ) {
-				break;
+		case 2: {
+			if ( l == 6 ) {
+				for ( i = 0; i < k; i++ ) { // Nx2 * 2x6
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0] + m1Ptr[1] * m2Ptr[6];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[1] + m1Ptr[1] * m2Ptr[7];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[2] + m1Ptr[1] * m2Ptr[8];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[3] + m1Ptr[1] * m2Ptr[9];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[4] + m1Ptr[1] * m2Ptr[10];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[5] + m1Ptr[1] * m2Ptr[11];
+					m1Ptr += 2;
+				}
+				return;
 			}
-			if ( !vertexCache1[i * 2 + 1].Compare(
-					 vertexCache2[i * 2 + 1], 1e-2f ) ) {
-				break;
+			for ( i = 0; i < k; i++ ) {
+				m2Ptr = m2.ToFloatPtr();
+				for ( j = 0; j < l; j++ ) {
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0] + m1Ptr[1] * m2Ptr[l];
+					m2Ptr++;
+				}
+				m1Ptr += 2;
 			}
-		}
-		if ( vertRemap1[i] != vertRemap2[i] ) {
 			break;
 		}
-	}
-
-	result = ( i >= COUNT && numVerts1 == numVerts2 ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->CreateShadowCache() %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_generic->CreateVertexProgramShadowCache(
-			vertexCache1, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks(
-		"generic->CreateVertexProgramShadowCache()", COUNT, bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		p_simd->CreateVertexProgramShadowCache(
-			vertexCache2, drawVerts, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( !vertexCache1[i * 2 + 0].Compare(
-				 vertexCache2[i * 2 + 0], 1e-2f ) ) {
+		case 3: {
+			if ( l == 6 ) {
+				for ( i = 0; i < k; i++ ) { // Nx3 * 3x6
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0] + m1Ptr[1] * m2Ptr[6]
+						+ m1Ptr[2] * m2Ptr[12];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[1] + m1Ptr[1] * m2Ptr[7]
+						+ m1Ptr[2] * m2Ptr[13];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[2] + m1Ptr[1] * m2Ptr[8]
+						+ m1Ptr[2] * m2Ptr[14];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[3] + m1Ptr[1] * m2Ptr[9]
+						+ m1Ptr[2] * m2Ptr[15];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[4] + m1Ptr[1] * m2Ptr[10]
+						+ m1Ptr[2] * m2Ptr[16];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[5] + m1Ptr[1] * m2Ptr[11]
+						+ m1Ptr[2] * m2Ptr[17];
+					m1Ptr += 3;
+				}
+				return;
+			}
+			for ( i = 0; i < k; i++ ) {
+				m2Ptr = m2.ToFloatPtr();
+				for ( j = 0; j < l; j++ ) {
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0] + m1Ptr[1] * m2Ptr[l]
+						+ m1Ptr[2] * m2Ptr[2 * l];
+					m2Ptr++;
+				}
+				m1Ptr += 3;
+			}
 			break;
 		}
-		if ( !vertexCache1[i * 2 + 1].Compare(
-				 vertexCache2[i * 2 + 1], 1e-2f ) ) {
+		case 4: {
+			if ( l == 6 ) {
+				for ( i = 0; i < k; i++ ) { // Nx4 * 4x6
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0] + m1Ptr[1] * m2Ptr[6]
+						+ m1Ptr[2] * m2Ptr[12] + m1Ptr[3] * m2Ptr[18];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[1] + m1Ptr[1] * m2Ptr[7]
+						+ m1Ptr[2] * m2Ptr[13] + m1Ptr[3] * m2Ptr[19];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[2] + m1Ptr[1] * m2Ptr[8]
+						+ m1Ptr[2] * m2Ptr[14] + m1Ptr[3] * m2Ptr[20];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[3] + m1Ptr[1] * m2Ptr[9]
+						+ m1Ptr[2] * m2Ptr[15] + m1Ptr[3] * m2Ptr[21];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[4] + m1Ptr[1] * m2Ptr[10]
+						+ m1Ptr[2] * m2Ptr[16] + m1Ptr[3] * m2Ptr[22];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[5] + m1Ptr[1] * m2Ptr[11]
+						+ m1Ptr[2] * m2Ptr[17] + m1Ptr[3] * m2Ptr[23];
+					m1Ptr += 4;
+				}
+				return;
+			}
+			for ( i = 0; i < k; i++ ) {
+				m2Ptr = m2.ToFloatPtr();
+				for ( j = 0; j < l; j++ ) {
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0] + m1Ptr[1] * m2Ptr[l]
+						+ m1Ptr[2] * m2Ptr[2 * l] + m1Ptr[3] * m2Ptr[3 * l];
+					m2Ptr++;
+				}
+				m1Ptr += 4;
+			}
 			break;
 		}
-	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->CreateVertexProgramShadowCache() %s", result ),
-		COUNT, bestClocksSIMD, bestClocksGeneric );
-}
-
-/*
-============
-TestSoundUpSampling
-============
-*/
-#define SOUND_UPSAMPLE_EPSILON 1.0f
-
-void TestSoundUpSampling() {
-	int       i;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( short pcm[MIXBUFFER_SAMPLES * 2] );
-	ALIGN16( float ogg0[MIXBUFFER_SAMPLES * 2] );
-	ALIGN16( float ogg1[MIXBUFFER_SAMPLES * 2] );
-	ALIGN16( float samples1[MIXBUFFER_SAMPLES * 2] );
-	ALIGN16( float samples2[MIXBUFFER_SAMPLES * 2] );
-	float      *ogg[2];
-	int         kHz, numSpeakers;
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < MIXBUFFER_SAMPLES * 2; i++ ) {
-		pcm[i] = srnd.RandomInt( ( 1 << 16 ) ) - ( 1 << 15 );
-		ogg0[i] = srnd.RandomFloat();
-		ogg1[i] = srnd.RandomFloat();
-	}
-
-	ogg[0] = ogg0;
-	ogg[1] = ogg1;
-
-	for ( numSpeakers = 1; numSpeakers <= 2; numSpeakers++ ) {
-		for ( kHz = 11025; kHz <= 44100; kHz *= 2 ) {
-			bestClocksGeneric = 0;
-			for ( i = 0; i < NUMTESTS; i++ ) {
-				StartRecordTime( start );
-				p_generic->UpSamplePCMTo44kHz( samples1, pcm,
-					MIXBUFFER_SAMPLES * numSpeakers * kHz / 44100, kHz,
-					numSpeakers );
-				StopRecordTime( end );
-				GetBest( start, end, bestClocksGeneric );
+		case 5: {
+			if ( l == 6 ) {
+				for ( i = 0; i < k; i++ ) { // Nx5 * 5x6
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0] + m1Ptr[1] * m2Ptr[6]
+						+ m1Ptr[2] * m2Ptr[12] + m1Ptr[3] * m2Ptr[18]
+						+ m1Ptr[4] * m2Ptr[24];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[1] + m1Ptr[1] * m2Ptr[7]
+						+ m1Ptr[2] * m2Ptr[13] + m1Ptr[3] * m2Ptr[19]
+						+ m1Ptr[4] * m2Ptr[25];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[2] + m1Ptr[1] * m2Ptr[8]
+						+ m1Ptr[2] * m2Ptr[14] + m1Ptr[3] * m2Ptr[20]
+						+ m1Ptr[4] * m2Ptr[26];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[3] + m1Ptr[1] * m2Ptr[9]
+						+ m1Ptr[2] * m2Ptr[15] + m1Ptr[3] * m2Ptr[21]
+						+ m1Ptr[4] * m2Ptr[27];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[4] + m1Ptr[1] * m2Ptr[10]
+						+ m1Ptr[2] * m2Ptr[16] + m1Ptr[3] * m2Ptr[22]
+						+ m1Ptr[4] * m2Ptr[28];
+					*dstPtr++ = m1Ptr[0] * m2Ptr[5] + m1Ptr[1] * m2Ptr[11]
+						+ m1Ptr[2] * m2Ptr[17] + m1Ptr[3] * m2Ptr[23]
+						+ m1Ptr[4] * m2Ptr[29];
+					m1Ptr += 5;
+				}
+				return;
 			}
-			PrintClocks(
-				va( "generic->UpSamplePCMTo44kHz( %d, %d )", kHz, numSpeakers ),
-				MIXBUFFER_SAMPLES * numSpeakers * kHz / 44100,
-				bestClocksGeneric );
-
-			bestClocksSIMD = 0;
-			for ( i = 0; i < NUMTESTS; i++ ) {
-				StartRecordTime( start );
-				p_simd->UpSamplePCMTo44kHz( samples2, pcm,
-					MIXBUFFER_SAMPLES * numSpeakers * kHz / 44100, kHz,
-					numSpeakers );
-				StopRecordTime( end );
-				GetBest( start, end, bestClocksSIMD );
+			for ( i = 0; i < k; i++ ) {
+				m2Ptr = m2.ToFloatPtr();
+				for ( j = 0; j < l; j++ ) {
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0] + m1Ptr[1] * m2Ptr[l]
+						+ m1Ptr[2] * m2Ptr[2 * l] + m1Ptr[3] * m2Ptr[3 * l]
+						+ m1Ptr[4] * m2Ptr[4 * l];
+					m2Ptr++;
+				}
+				m1Ptr += 5;
 			}
-
-			for ( i = 0; i < MIXBUFFER_SAMPLES * numSpeakers; i++ ) {
-				if ( idMath::Fabs( samples1[i] - samples2[i] )
-					> SOUND_UPSAMPLE_EPSILON ) {
+			break;
+		}
+		case 6: {
+			switch ( k ) {
+				case 1: {
+					if ( l == 1 ) { // 1x6 * 6x1
+						dstPtr[0] = m1Ptr[0] * m2Ptr[0] + m1Ptr[1] * m2Ptr[1]
+							+ m1Ptr[2] * m2Ptr[2] + m1Ptr[3] * m2Ptr[3]
+							+ m1Ptr[4] * m2Ptr[4] + m1Ptr[5] * m2Ptr[5];
+						return;
+					}
 					break;
 				}
-			}
-			result = ( i >= MIXBUFFER_SAMPLES * numSpeakers ) ? "ok"
-															  : S_COLOR_RED "X";
-			PrintClocks( va( "   simd->UpSamplePCMTo44kHz( %d, %d ) %s", kHz,
-							 numSpeakers, result ),
-				MIXBUFFER_SAMPLES * numSpeakers * kHz / 44100, bestClocksSIMD,
-				bestClocksGeneric );
-		}
-	}
-
-	for ( numSpeakers = 1; numSpeakers <= 2; numSpeakers++ ) {
-		for ( kHz = 11025; kHz <= 44100; kHz *= 2 ) {
-			bestClocksGeneric = 0;
-			for ( i = 0; i < NUMTESTS; i++ ) {
-				StartRecordTime( start );
-				p_generic->UpSampleOGGTo44kHz( samples1, ogg,
-					MIXBUFFER_SAMPLES * numSpeakers * kHz / 44100, kHz,
-					numSpeakers );
-				StopRecordTime( end );
-				GetBest( start, end, bestClocksGeneric );
-			}
-			PrintClocks(
-				va( "generic->UpSampleOGGTo44kHz( %d, %d )", kHz, numSpeakers ),
-				MIXBUFFER_SAMPLES * numSpeakers * kHz / 44100,
-				bestClocksGeneric );
-
-			bestClocksSIMD = 0;
-			for ( i = 0; i < NUMTESTS; i++ ) {
-				StartRecordTime( start );
-				p_simd->UpSampleOGGTo44kHz( samples2, ogg,
-					MIXBUFFER_SAMPLES * numSpeakers * kHz / 44100, kHz,
-					numSpeakers );
-				StopRecordTime( end );
-				GetBest( start, end, bestClocksSIMD );
-			}
-
-			for ( i = 0; i < MIXBUFFER_SAMPLES * numSpeakers; i++ ) {
-				if ( idMath::Fabs( samples1[i] - samples2[i] )
-					> SOUND_UPSAMPLE_EPSILON ) {
+				case 2: {
+					if ( l == 2 ) { // 2x6 * 6x2
+						for ( i = 0; i < 2; i++ ) {
+							for ( j = 0; j < 2; j++ ) {
+								*dstPtr = m1Ptr[0] * m2Ptr[0 * 2 + j]
+									+ m1Ptr[1] * m2Ptr[1 * 2 + j]
+									+ m1Ptr[2] * m2Ptr[2 * 2 + j]
+									+ m1Ptr[3] * m2Ptr[3 * 2 + j]
+									+ m1Ptr[4] * m2Ptr[4 * 2 + j]
+									+ m1Ptr[5] * m2Ptr[5 * 2 + j];
+								dstPtr++;
+							}
+							m1Ptr += 6;
+						}
+						return;
+					}
 					break;
 				}
+				case 3: {
+					if ( l == 3 ) { // 3x6 * 6x3
+						for ( i = 0; i < 3; i++ ) {
+							for ( j = 0; j < 3; j++ ) {
+								*dstPtr = m1Ptr[0] * m2Ptr[0 * 3 + j]
+									+ m1Ptr[1] * m2Ptr[1 * 3 + j]
+									+ m1Ptr[2] * m2Ptr[2 * 3 + j]
+									+ m1Ptr[3] * m2Ptr[3 * 3 + j]
+									+ m1Ptr[4] * m2Ptr[4 * 3 + j]
+									+ m1Ptr[5] * m2Ptr[5 * 3 + j];
+								dstPtr++;
+							}
+							m1Ptr += 6;
+						}
+						return;
+					}
+					break;
+				}
+				case 4: {
+					if ( l == 4 ) { // 4x6 * 6x4
+						for ( i = 0; i < 4; i++ ) {
+							for ( j = 0; j < 4; j++ ) {
+								*dstPtr = m1Ptr[0] * m2Ptr[0 * 4 + j]
+									+ m1Ptr[1] * m2Ptr[1 * 4 + j]
+									+ m1Ptr[2] * m2Ptr[2 * 4 + j]
+									+ m1Ptr[3] * m2Ptr[3 * 4 + j]
+									+ m1Ptr[4] * m2Ptr[4 * 4 + j]
+									+ m1Ptr[5] * m2Ptr[5 * 4 + j];
+								dstPtr++;
+							}
+							m1Ptr += 6;
+						}
+						return;
+					}
+				}
+				case 5: {
+					if ( l == 5 ) { // 5x6 * 6x5
+						for ( i = 0; i < 5; i++ ) {
+							for ( j = 0; j < 5; j++ ) {
+								*dstPtr = m1Ptr[0] * m2Ptr[0 * 5 + j]
+									+ m1Ptr[1] * m2Ptr[1 * 5 + j]
+									+ m1Ptr[2] * m2Ptr[2 * 5 + j]
+									+ m1Ptr[3] * m2Ptr[3 * 5 + j]
+									+ m1Ptr[4] * m2Ptr[4 * 5 + j]
+									+ m1Ptr[5] * m2Ptr[5 * 5 + j];
+								dstPtr++;
+							}
+							m1Ptr += 6;
+						}
+						return;
+					}
+				}
+				case 6: {
+					switch ( l ) {
+						case 1: { // 6x6 * 6x1
+							for ( i = 0; i < 6; i++ ) {
+								*dstPtr = m1Ptr[0] * m2Ptr[0 * 1]
+									+ m1Ptr[1] * m2Ptr[1 * 1]
+									+ m1Ptr[2] * m2Ptr[2 * 1]
+									+ m1Ptr[3] * m2Ptr[3 * 1]
+									+ m1Ptr[4] * m2Ptr[4 * 1]
+									+ m1Ptr[5] * m2Ptr[5 * 1];
+								dstPtr++;
+								m1Ptr += 6;
+							}
+							return;
+						}
+						case 2: { // 6x6 * 6x2
+							for ( i = 0; i < 6; i++ ) {
+								for ( j = 0; j < 2; j++ ) {
+									*dstPtr = m1Ptr[0] * m2Ptr[0 * 2 + j]
+										+ m1Ptr[1] * m2Ptr[1 * 2 + j]
+										+ m1Ptr[2] * m2Ptr[2 * 2 + j]
+										+ m1Ptr[3] * m2Ptr[3 * 2 + j]
+										+ m1Ptr[4] * m2Ptr[4 * 2 + j]
+										+ m1Ptr[5] * m2Ptr[5 * 2 + j];
+									dstPtr++;
+								}
+								m1Ptr += 6;
+							}
+							return;
+						}
+						case 3: { // 6x6 * 6x3
+							for ( i = 0; i < 6; i++ ) {
+								for ( j = 0; j < 3; j++ ) {
+									*dstPtr = m1Ptr[0] * m2Ptr[0 * 3 + j]
+										+ m1Ptr[1] * m2Ptr[1 * 3 + j]
+										+ m1Ptr[2] * m2Ptr[2 * 3 + j]
+										+ m1Ptr[3] * m2Ptr[3 * 3 + j]
+										+ m1Ptr[4] * m2Ptr[4 * 3 + j]
+										+ m1Ptr[5] * m2Ptr[5 * 3 + j];
+									dstPtr++;
+								}
+								m1Ptr += 6;
+							}
+							return;
+						}
+						case 4: { // 6x6 * 6x4
+							for ( i = 0; i < 6; i++ ) {
+								for ( j = 0; j < 4; j++ ) {
+									*dstPtr = m1Ptr[0] * m2Ptr[0 * 4 + j]
+										+ m1Ptr[1] * m2Ptr[1 * 4 + j]
+										+ m1Ptr[2] * m2Ptr[2 * 4 + j]
+										+ m1Ptr[3] * m2Ptr[3 * 4 + j]
+										+ m1Ptr[4] * m2Ptr[4 * 4 + j]
+										+ m1Ptr[5] * m2Ptr[5 * 4 + j];
+									dstPtr++;
+								}
+								m1Ptr += 6;
+							}
+							return;
+						}
+						case 5: { // 6x6 * 6x5
+							for ( i = 0; i < 6; i++ ) {
+								for ( j = 0; j < 5; j++ ) {
+									*dstPtr = m1Ptr[0] * m2Ptr[0 * 5 + j]
+										+ m1Ptr[1] * m2Ptr[1 * 5 + j]
+										+ m1Ptr[2] * m2Ptr[2 * 5 + j]
+										+ m1Ptr[3] * m2Ptr[3 * 5 + j]
+										+ m1Ptr[4] * m2Ptr[4 * 5 + j]
+										+ m1Ptr[5] * m2Ptr[5 * 5 + j];
+									dstPtr++;
+								}
+								m1Ptr += 6;
+							}
+							return;
+						}
+						case 6: { // 6x6 * 6x6
+							for ( i = 0; i < 6; i++ ) {
+								for ( j = 0; j < 6; j++ ) {
+									*dstPtr = m1Ptr[0] * m2Ptr[0 * 6 + j]
+										+ m1Ptr[1] * m2Ptr[1 * 6 + j]
+										+ m1Ptr[2] * m2Ptr[2 * 6 + j]
+										+ m1Ptr[3] * m2Ptr[3 * 6 + j]
+										+ m1Ptr[4] * m2Ptr[4 * 6 + j]
+										+ m1Ptr[5] * m2Ptr[5 * 6 + j];
+									dstPtr++;
+								}
+								m1Ptr += 6;
+							}
+							return;
+						}
+					}
+				}
 			}
-			result = ( i >= MIXBUFFER_SAMPLES ) ? "ok" : S_COLOR_RED "X";
-			PrintClocks( va( "   simd->UpSampleOGGTo44kHz( %d, %d ) %s", kHz,
-							 numSpeakers, result ),
-				MIXBUFFER_SAMPLES * numSpeakers * kHz / 44100, bestClocksSIMD,
-				bestClocksGeneric );
+			for ( i = 0; i < k; i++ ) {
+				m2Ptr = m2.ToFloatPtr();
+				for ( j = 0; j < l; j++ ) {
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0] + m1Ptr[1] * m2Ptr[l]
+						+ m1Ptr[2] * m2Ptr[2 * l] + m1Ptr[3] * m2Ptr[3 * l]
+						+ m1Ptr[4] * m2Ptr[4 * l] + m1Ptr[5] * m2Ptr[5 * l];
+					m2Ptr++;
+				}
+				m1Ptr += 6;
+			}
+			break;
+		}
+		default: {
+			for ( i = 0; i < k; i++ ) {
+				for ( j = 0; j < l; j++ ) {
+					m2Ptr = m2.ToFloatPtr() + j;
+					sum = m1Ptr[0] * m2Ptr[0];
+					for ( n = 1; n < m1.GetNumColumns(); n++ ) {
+						m2Ptr += l;
+						sum += m1Ptr[n] * m2Ptr[0];
+					}
+					*dstPtr++ = sum;
+				}
+				m1Ptr += m1.GetNumColumns();
+			}
+			break;
 		}
 	}
 }
 
 /*
 ============
-TestSoundMixing
+idSIMDProcessor::MatX_TransposeMultiplyMatX
+
+    optimizes the following tranpose matrix multiplications:
+
+    Nx6 * NxN
+    6xN * 6x6
+
+    with N in the range [1-6].
 ============
 */
-#define SOUND_MIX_EPSILON 2.0f
+void idSIMDProcessor::MatX_TransposeMultiplyMatX(
+	idMatX &dst, const idMatX &m1, const idMatX &m2 ) {
+	int          i, j, k, l, n;
+	float       *dstPtr;
+	const float *m1Ptr, *m2Ptr;
+	double       sum;
 
-void TestSoundMixing() {
-	int       i, j;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( float origMixBuffer[MIXBUFFER_SAMPLES * 6] );
-	ALIGN16( float mixBuffer1[MIXBUFFER_SAMPLES * 6] );
-	ALIGN16( float mixBuffer2[MIXBUFFER_SAMPLES * 6] );
-	ALIGN16( float samples[MIXBUFFER_SAMPLES * 6] );
-	ALIGN16( short outSamples1[MIXBUFFER_SAMPLES * 6] );
-	ALIGN16( short outSamples2[MIXBUFFER_SAMPLES * 6] );
-	float       lastV[6];
-	float       currentV[6];
-	const char *result;
+	assert( m1.GetNumRows() == m2.GetNumRows() );
 
-	idRandom srnd( RANDOM_SEED );
+	m1Ptr = m1.ToFloatPtr();
+	m2Ptr = m2.ToFloatPtr();
+	dstPtr = dst.ToFloatPtr();
+	k = m1.GetNumColumns();
+	l = m2.GetNumColumns();
 
-	for ( i = 0; i < 6; i++ ) {
-		lastV[i] = srnd.CRandomFloat();
-		currentV[i] = srnd.CRandomFloat();
-	}
-
-	for ( i = 0; i < MIXBUFFER_SAMPLES * 6; i++ ) {
-		origMixBuffer[i] = srnd.CRandomFloat();
-		samples[i] = srnd.RandomInt( ( 1 << 16 ) ) - ( 1 << 15 );
-	}
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j < MIXBUFFER_SAMPLES * 6; j++ ) {
-			mixBuffer1[j] = origMixBuffer[j];
-		}
-		StartRecordTime( start );
-		p_generic->MixSoundTwoSpeakerMono(
-			mixBuffer1, samples, MIXBUFFER_SAMPLES, lastV, currentV );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->MixSoundTwoSpeakerMono()", MIXBUFFER_SAMPLES,
-		bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j < MIXBUFFER_SAMPLES * 6; j++ ) {
-			mixBuffer2[j] = origMixBuffer[j];
-		}
-		StartRecordTime( start );
-		p_simd->MixSoundTwoSpeakerMono(
-			mixBuffer2, samples, MIXBUFFER_SAMPLES, lastV, currentV );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < MIXBUFFER_SAMPLES * 6; i++ ) {
-		if ( idMath::Fabs( mixBuffer1[i] - mixBuffer2[i] )
-			> SOUND_MIX_EPSILON ) {
+	switch ( m1.GetNumRows() ) {
+		case 1:
+			if ( k == 6 && l == 1 ) { // 1x6 * 1x1
+				for ( i = 0; i < 6; i++ ) {
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0];
+					m1Ptr++;
+				}
+				return;
+			}
+			for ( i = 0; i < k; i++ ) {
+				m2Ptr = m2.ToFloatPtr();
+				for ( j = 0; j < l; j++ ) {
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0];
+					m2Ptr++;
+				}
+				m1Ptr++;
+			}
 			break;
-		}
-	}
-	result = ( i >= MIXBUFFER_SAMPLES * 6 ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->MixSoundTwoSpeakerMono() %s", result ),
-		MIXBUFFER_SAMPLES, bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j < MIXBUFFER_SAMPLES * 6; j++ ) {
-			mixBuffer1[j] = origMixBuffer[j];
-		}
-		StartRecordTime( start );
-		p_generic->MixSoundTwoSpeakerStereo(
-			mixBuffer1, samples, MIXBUFFER_SAMPLES, lastV, currentV );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->MixSoundTwoSpeakerStereo()", MIXBUFFER_SAMPLES,
-		bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j < MIXBUFFER_SAMPLES * 6; j++ ) {
-			mixBuffer2[j] = origMixBuffer[j];
-		}
-		StartRecordTime( start );
-		p_simd->MixSoundTwoSpeakerStereo(
-			mixBuffer2, samples, MIXBUFFER_SAMPLES, lastV, currentV );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < MIXBUFFER_SAMPLES * 6; i++ ) {
-		if ( idMath::Fabs( mixBuffer1[i] - mixBuffer2[i] )
-			> SOUND_MIX_EPSILON ) {
+		case 2:
+			if ( k == 6 && l == 2 ) { // 2x6 * 2x2
+				for ( i = 0; i < 6; i++ ) {
+					*dstPtr++ = m1Ptr[0 * 6] * m2Ptr[0 * 2 + 0]
+						+ m1Ptr[1 * 6] * m2Ptr[1 * 2 + 0];
+					*dstPtr++ = m1Ptr[0 * 6] * m2Ptr[0 * 2 + 1]
+						+ m1Ptr[1 * 6] * m2Ptr[1 * 2 + 1];
+					m1Ptr++;
+				}
+				return;
+			}
+			for ( i = 0; i < k; i++ ) {
+				m2Ptr = m2.ToFloatPtr();
+				for ( j = 0; j < l; j++ ) {
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0] + m1Ptr[k] * m2Ptr[l];
+					m2Ptr++;
+				}
+				m1Ptr++;
+			}
 			break;
-		}
-	}
-	result = ( i >= MIXBUFFER_SAMPLES * 6 ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->MixSoundTwoSpeakerStereo() %s", result ),
-		MIXBUFFER_SAMPLES, bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j < MIXBUFFER_SAMPLES * 6; j++ ) {
-			mixBuffer1[j] = origMixBuffer[j];
-		}
-		StartRecordTime( start );
-		p_generic->MixSoundSixSpeakerMono(
-			mixBuffer1, samples, MIXBUFFER_SAMPLES, lastV, currentV );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->MixSoundSixSpeakerMono()", MIXBUFFER_SAMPLES,
-		bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j < MIXBUFFER_SAMPLES * 6; j++ ) {
-			mixBuffer2[j] = origMixBuffer[j];
-		}
-		StartRecordTime( start );
-		p_simd->MixSoundSixSpeakerMono(
-			mixBuffer2, samples, MIXBUFFER_SAMPLES, lastV, currentV );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < MIXBUFFER_SAMPLES * 6; i++ ) {
-		if ( idMath::Fabs( mixBuffer1[i] - mixBuffer2[i] )
-			> SOUND_MIX_EPSILON ) {
+		case 3:
+			if ( k == 6 && l == 3 ) { // 3x6 * 3x3
+				for ( i = 0; i < 6; i++ ) {
+					*dstPtr++ = m1Ptr[0 * 6] * m2Ptr[0 * 3 + 0]
+						+ m1Ptr[1 * 6] * m2Ptr[1 * 3 + 0]
+						+ m1Ptr[2 * 6] * m2Ptr[2 * 3 + 0];
+					*dstPtr++ = m1Ptr[0 * 6] * m2Ptr[0 * 3 + 1]
+						+ m1Ptr[1 * 6] * m2Ptr[1 * 3 + 1]
+						+ m1Ptr[2 * 6] * m2Ptr[2 * 3 + 1];
+					*dstPtr++ = m1Ptr[0 * 6] * m2Ptr[0 * 3 + 2]
+						+ m1Ptr[1 * 6] * m2Ptr[1 * 3 + 2]
+						+ m1Ptr[2 * 6] * m2Ptr[2 * 3 + 2];
+					m1Ptr++;
+				}
+				return;
+			}
+			for ( i = 0; i < k; i++ ) {
+				m2Ptr = m2.ToFloatPtr();
+				for ( j = 0; j < l; j++ ) {
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0] + m1Ptr[k] * m2Ptr[l]
+						+ m1Ptr[2 * k] * m2Ptr[2 * l];
+					m2Ptr++;
+				}
+				m1Ptr++;
+			}
 			break;
-		}
-	}
-	result = ( i >= MIXBUFFER_SAMPLES * 6 ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->MixSoundSixSpeakerMono() %s", result ),
-		MIXBUFFER_SAMPLES, bestClocksSIMD, bestClocksGeneric );
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j < MIXBUFFER_SAMPLES * 6; j++ ) {
-			mixBuffer1[j] = origMixBuffer[j];
-		}
-		StartRecordTime( start );
-		p_generic->MixSoundSixSpeakerStereo(
-			mixBuffer1, samples, MIXBUFFER_SAMPLES, lastV, currentV );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->MixSoundSixSpeakerStereo()", MIXBUFFER_SAMPLES,
-		bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j < MIXBUFFER_SAMPLES * 6; j++ ) {
-			mixBuffer2[j] = origMixBuffer[j];
-		}
-		StartRecordTime( start );
-		p_simd->MixSoundSixSpeakerStereo(
-			mixBuffer2, samples, MIXBUFFER_SAMPLES, lastV, currentV );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < MIXBUFFER_SAMPLES * 6; i++ ) {
-		if ( idMath::Fabs( mixBuffer1[i] - mixBuffer2[i] )
-			> SOUND_MIX_EPSILON ) {
+		case 4:
+			if ( k == 6 && l == 4 ) { // 4x6 * 4x4
+				for ( i = 0; i < 6; i++ ) {
+					*dstPtr++ = m1Ptr[0 * 6] * m2Ptr[0 * 4 + 0]
+						+ m1Ptr[1 * 6] * m2Ptr[1 * 4 + 0]
+						+ m1Ptr[2 * 6] * m2Ptr[2 * 4 + 0]
+						+ m1Ptr[3 * 6] * m2Ptr[3 * 4 + 0];
+					*dstPtr++ = m1Ptr[0 * 6] * m2Ptr[0 * 4 + 1]
+						+ m1Ptr[1 * 6] * m2Ptr[1 * 4 + 1]
+						+ m1Ptr[2 * 6] * m2Ptr[2 * 4 + 1]
+						+ m1Ptr[3 * 6] * m2Ptr[3 * 4 + 1];
+					*dstPtr++ = m1Ptr[0 * 6] * m2Ptr[0 * 4 + 2]
+						+ m1Ptr[1 * 6] * m2Ptr[1 * 4 + 2]
+						+ m1Ptr[2 * 6] * m2Ptr[2 * 4 + 2]
+						+ m1Ptr[3 * 6] * m2Ptr[3 * 4 + 2];
+					*dstPtr++ = m1Ptr[0 * 6] * m2Ptr[0 * 4 + 3]
+						+ m1Ptr[1 * 6] * m2Ptr[1 * 4 + 3]
+						+ m1Ptr[2 * 6] * m2Ptr[2 * 4 + 3]
+						+ m1Ptr[3 * 6] * m2Ptr[3 * 4 + 3];
+					m1Ptr++;
+				}
+				return;
+			}
+			for ( i = 0; i < k; i++ ) {
+				m2Ptr = m2.ToFloatPtr();
+				for ( j = 0; j < l; j++ ) {
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0] + m1Ptr[k] * m2Ptr[l]
+						+ m1Ptr[2 * k] * m2Ptr[2 * l]
+						+ m1Ptr[3 * k] * m2Ptr[3 * l];
+					m2Ptr++;
+				}
+				m1Ptr++;
+			}
 			break;
-		}
-	}
-	result = ( i >= MIXBUFFER_SAMPLES * 6 ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->MixSoundSixSpeakerStereo() %s", result ),
-		MIXBUFFER_SAMPLES, bestClocksSIMD, bestClocksGeneric );
-
-	for ( i = 0; i < MIXBUFFER_SAMPLES * 6; i++ ) {
-		origMixBuffer[i] = srnd.RandomInt( ( 1 << 17 ) ) - ( 1 << 16 );
-	}
-
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j < MIXBUFFER_SAMPLES * 6; j++ ) {
-			mixBuffer1[j] = origMixBuffer[j];
-		}
-		StartRecordTime( start );
-		p_generic->MixedSoundToSamples(
-			outSamples1, mixBuffer1, MIXBUFFER_SAMPLES * 6 );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
-	}
-	PrintClocks( "generic->MixedSoundToSamples()", MIXBUFFER_SAMPLES,
-		bestClocksGeneric );
-
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		for ( j = 0; j < MIXBUFFER_SAMPLES * 6; j++ ) {
-			mixBuffer2[j] = origMixBuffer[j];
-		}
-		StartRecordTime( start );
-		p_simd->MixedSoundToSamples(
-			outSamples2, mixBuffer2, MIXBUFFER_SAMPLES * 6 );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
-	}
-
-	for ( i = 0; i < MIXBUFFER_SAMPLES * 6; i++ ) {
-		if ( outSamples1[i] != outSamples2[i] ) {
+		case 5:
+			if ( k == 6 && l == 5 ) { // 5x6 * 5x5
+				for ( i = 0; i < 6; i++ ) {
+					*dstPtr++ = m1Ptr[0 * 6] * m2Ptr[0 * 5 + 0]
+						+ m1Ptr[1 * 6] * m2Ptr[1 * 5 + 0]
+						+ m1Ptr[2 * 6] * m2Ptr[2 * 5 + 0]
+						+ m1Ptr[3 * 6] * m2Ptr[3 * 5 + 0]
+						+ m1Ptr[4 * 6] * m2Ptr[4 * 5 + 0];
+					*dstPtr++ = m1Ptr[0 * 6] * m2Ptr[0 * 5 + 1]
+						+ m1Ptr[1 * 6] * m2Ptr[1 * 5 + 1]
+						+ m1Ptr[2 * 6] * m2Ptr[2 * 5 + 1]
+						+ m1Ptr[3 * 6] * m2Ptr[3 * 5 + 1]
+						+ m1Ptr[4 * 6] * m2Ptr[4 * 5 + 1];
+					*dstPtr++ = m1Ptr[0 * 6] * m2Ptr[0 * 5 + 2]
+						+ m1Ptr[1 * 6] * m2Ptr[1 * 5 + 2]
+						+ m1Ptr[2 * 6] * m2Ptr[2 * 5 + 2]
+						+ m1Ptr[3 * 6] * m2Ptr[3 * 5 + 2]
+						+ m1Ptr[4 * 6] * m2Ptr[4 * 5 + 2];
+					*dstPtr++ = m1Ptr[0 * 6] * m2Ptr[0 * 5 + 3]
+						+ m1Ptr[1 * 6] * m2Ptr[1 * 5 + 3]
+						+ m1Ptr[2 * 6] * m2Ptr[2 * 5 + 3]
+						+ m1Ptr[3 * 6] * m2Ptr[3 * 5 + 3]
+						+ m1Ptr[4 * 6] * m2Ptr[4 * 5 + 3];
+					*dstPtr++ = m1Ptr[0 * 6] * m2Ptr[0 * 5 + 4]
+						+ m1Ptr[1 * 6] * m2Ptr[1 * 5 + 4]
+						+ m1Ptr[2 * 6] * m2Ptr[2 * 5 + 4]
+						+ m1Ptr[3 * 6] * m2Ptr[3 * 5 + 4]
+						+ m1Ptr[4 * 6] * m2Ptr[4 * 5 + 4];
+					m1Ptr++;
+				}
+				return;
+			}
+			for ( i = 0; i < k; i++ ) {
+				m2Ptr = m2.ToFloatPtr();
+				for ( j = 0; j < l; j++ ) {
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0] + m1Ptr[k] * m2Ptr[l]
+						+ m1Ptr[2 * k] * m2Ptr[2 * l]
+						+ m1Ptr[3 * k] * m2Ptr[3 * l]
+						+ m1Ptr[4 * k] * m2Ptr[4 * l];
+					m2Ptr++;
+				}
+				m1Ptr++;
+			}
 			break;
-		}
+		case 6:
+			if ( l == 6 ) {
+				switch ( k ) {
+					case 1: // 6x1 * 6x6
+						m2Ptr = m2.ToFloatPtr();
+						for ( j = 0; j < 6; j++ ) {
+							*dstPtr++ = m1Ptr[0 * 1] * m2Ptr[0 * 6]
+								+ m1Ptr[1 * 1] * m2Ptr[1 * 6]
+								+ m1Ptr[2 * 1] * m2Ptr[2 * 6]
+								+ m1Ptr[3 * 1] * m2Ptr[3 * 6]
+								+ m1Ptr[4 * 1] * m2Ptr[4 * 6]
+								+ m1Ptr[5 * 1] * m2Ptr[5 * 6];
+							m2Ptr++;
+						}
+						return;
+					case 2: // 6x2 * 6x6
+						for ( i = 0; i < 2; i++ ) {
+							m2Ptr = m2.ToFloatPtr();
+							for ( j = 0; j < 6; j++ ) {
+								*dstPtr++ = m1Ptr[0 * 2] * m2Ptr[0 * 6]
+									+ m1Ptr[1 * 2] * m2Ptr[1 * 6]
+									+ m1Ptr[2 * 2] * m2Ptr[2 * 6]
+									+ m1Ptr[3 * 2] * m2Ptr[3 * 6]
+									+ m1Ptr[4 * 2] * m2Ptr[4 * 6]
+									+ m1Ptr[5 * 2] * m2Ptr[5 * 6];
+								m2Ptr++;
+							}
+							m1Ptr++;
+						}
+						return;
+					case 3: // 6x3 * 6x6
+						for ( i = 0; i < 3; i++ ) {
+							m2Ptr = m2.ToFloatPtr();
+							for ( j = 0; j < 6; j++ ) {
+								*dstPtr++ = m1Ptr[0 * 3] * m2Ptr[0 * 6]
+									+ m1Ptr[1 * 3] * m2Ptr[1 * 6]
+									+ m1Ptr[2 * 3] * m2Ptr[2 * 6]
+									+ m1Ptr[3 * 3] * m2Ptr[3 * 6]
+									+ m1Ptr[4 * 3] * m2Ptr[4 * 6]
+									+ m1Ptr[5 * 3] * m2Ptr[5 * 6];
+								m2Ptr++;
+							}
+							m1Ptr++;
+						}
+						return;
+					case 4: // 6x4 * 6x6
+						for ( i = 0; i < 4; i++ ) {
+							m2Ptr = m2.ToFloatPtr();
+							for ( j = 0; j < 6; j++ ) {
+								*dstPtr++ = m1Ptr[0 * 4] * m2Ptr[0 * 6]
+									+ m1Ptr[1 * 4] * m2Ptr[1 * 6]
+									+ m1Ptr[2 * 4] * m2Ptr[2 * 6]
+									+ m1Ptr[3 * 4] * m2Ptr[3 * 6]
+									+ m1Ptr[4 * 4] * m2Ptr[4 * 6]
+									+ m1Ptr[5 * 4] * m2Ptr[5 * 6];
+								m2Ptr++;
+							}
+							m1Ptr++;
+						}
+						return;
+					case 5: // 6x5 * 6x6
+						for ( i = 0; i < 5; i++ ) {
+							m2Ptr = m2.ToFloatPtr();
+							for ( j = 0; j < 6; j++ ) {
+								*dstPtr++ = m1Ptr[0 * 5] * m2Ptr[0 * 6]
+									+ m1Ptr[1 * 5] * m2Ptr[1 * 6]
+									+ m1Ptr[2 * 5] * m2Ptr[2 * 6]
+									+ m1Ptr[3 * 5] * m2Ptr[3 * 6]
+									+ m1Ptr[4 * 5] * m2Ptr[4 * 6]
+									+ m1Ptr[5 * 5] * m2Ptr[5 * 6];
+								m2Ptr++;
+							}
+							m1Ptr++;
+						}
+						return;
+					case 6: // 6x6 * 6x6
+						for ( i = 0; i < 6; i++ ) {
+							m2Ptr = m2.ToFloatPtr();
+							for ( j = 0; j < 6; j++ ) {
+								*dstPtr++ = m1Ptr[0 * 6] * m2Ptr[0 * 6]
+									+ m1Ptr[1 * 6] * m2Ptr[1 * 6]
+									+ m1Ptr[2 * 6] * m2Ptr[2 * 6]
+									+ m1Ptr[3 * 6] * m2Ptr[3 * 6]
+									+ m1Ptr[4 * 6] * m2Ptr[4 * 6]
+									+ m1Ptr[5 * 6] * m2Ptr[5 * 6];
+								m2Ptr++;
+							}
+							m1Ptr++;
+						}
+						return;
+				}
+			}
+			for ( i = 0; i < k; i++ ) {
+				m2Ptr = m2.ToFloatPtr();
+				for ( j = 0; j < l; j++ ) {
+					*dstPtr++ = m1Ptr[0] * m2Ptr[0] + m1Ptr[k] * m2Ptr[l]
+						+ m1Ptr[2 * k] * m2Ptr[2 * l]
+						+ m1Ptr[3 * k] * m2Ptr[3 * l]
+						+ m1Ptr[4 * k] * m2Ptr[4 * l]
+						+ m1Ptr[5 * k] * m2Ptr[5 * l];
+					m2Ptr++;
+				}
+				m1Ptr++;
+			}
+			break;
+		default:
+			for ( i = 0; i < k; i++ ) {
+				for ( j = 0; j < l; j++ ) {
+					m1Ptr = m1.ToFloatPtr() + i;
+					m2Ptr = m2.ToFloatPtr() + j;
+					sum = m1Ptr[0] * m2Ptr[0];
+					for ( n = 1; n < m1.GetNumRows(); n++ ) {
+						m1Ptr += k;
+						m2Ptr += l;
+						sum += m1Ptr[0] * m2Ptr[0];
+					}
+					*dstPtr++ = sum;
+				}
+			}
+			break;
 	}
-	result = ( i >= MIXBUFFER_SAMPLES * 6 ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->MixedSoundToSamples() %s", result ),
-		MIXBUFFER_SAMPLES, bestClocksSIMD, bestClocksGeneric );
 }
 
 /*
 ============
-TestMath
+idSIMDProcessor::MatX_LowerTriangularSolve
+
+  solves x in Lx = b for the n * n sub-matrix of L
+  if skip > 0 the first skip elements of x are assumed to be valid already
+  L has to be a lower triangular matrix with (implicit) ones on the diagonal
+  x == b is allowed
 ============
 */
-void TestMath() {
-	int       i;
-	TIME_TYPE start, end, bestClocks;
+void idSIMDProcessor::MatX_LowerTriangularSolve(
+	const idMatX &L, float *x, const float *b, const int n, int skip ) {
+	int          nc;
+	const float *lptr;
 
-	idLib::common->Printf( "====================================\n" );
-
-	float    tst = -1.0f;
-	float    tst2 = 1.0f;
-	float    testvar = 1.0f;
-	idRandom rnd;
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = fabs( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.CRandomFloat();
+	if ( skip >= n ) {
+		return;
 	}
-	PrintClocks( "            fabs( tst )", 1, bestClocks );
 
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		int tmp = *(int *)&tst;
-		tmp &= 0x7FFFFFFF;
-		tst = *(float *)&tmp;
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.CRandomFloat();
+	lptr = L.ToFloatPtr();
+	nc = L.GetNumColumns();
+
+	// unrolled cases for n < 8
+	if ( n < 8 ) {
+#define NSKIP( n, s ) ( ( n << 3 ) | ( s & 7 ) )
+		switch ( NSKIP( n, skip ) ) {
+			case NSKIP( 1, 0 ): x[0] = b[0]; return;
+			case NSKIP( 2, 0 ): x[0] = b[0];
+			case NSKIP( 2, 1 ): x[1] = b[1] - lptr[1 * nc + 0] * x[0]; return;
+			case NSKIP( 3, 0 ): x[0] = b[0];
+			case NSKIP( 3, 1 ): x[1] = b[1] - lptr[1 * nc + 0] * x[0];
+			case NSKIP( 3, 2 ):
+				x[2] = b[2] - lptr[2 * nc + 0] * x[0] - lptr[2 * nc + 1] * x[1];
+				return;
+			case NSKIP( 4, 0 ): x[0] = b[0];
+			case NSKIP( 4, 1 ): x[1] = b[1] - lptr[1 * nc + 0] * x[0];
+			case NSKIP( 4, 2 ):
+				x[2] = b[2] - lptr[2 * nc + 0] * x[0] - lptr[2 * nc + 1] * x[1];
+			case NSKIP( 4, 3 ):
+				x[3] = b[3] - lptr[3 * nc + 0] * x[0] - lptr[3 * nc + 1] * x[1]
+					- lptr[3 * nc + 2] * x[2];
+				return;
+			case NSKIP( 5, 0 ): x[0] = b[0];
+			case NSKIP( 5, 1 ): x[1] = b[1] - lptr[1 * nc + 0] * x[0];
+			case NSKIP( 5, 2 ):
+				x[2] = b[2] - lptr[2 * nc + 0] * x[0] - lptr[2 * nc + 1] * x[1];
+			case NSKIP( 5, 3 ):
+				x[3] = b[3] - lptr[3 * nc + 0] * x[0] - lptr[3 * nc + 1] * x[1]
+					- lptr[3 * nc + 2] * x[2];
+			case NSKIP( 5, 4 ):
+				x[4] = b[4] - lptr[4 * nc + 0] * x[0] - lptr[4 * nc + 1] * x[1]
+					- lptr[4 * nc + 2] * x[2] - lptr[4 * nc + 3] * x[3];
+				return;
+			case NSKIP( 6, 0 ): x[0] = b[0];
+			case NSKIP( 6, 1 ): x[1] = b[1] - lptr[1 * nc + 0] * x[0];
+			case NSKIP( 6, 2 ):
+				x[2] = b[2] - lptr[2 * nc + 0] * x[0] - lptr[2 * nc + 1] * x[1];
+			case NSKIP( 6, 3 ):
+				x[3] = b[3] - lptr[3 * nc + 0] * x[0] - lptr[3 * nc + 1] * x[1]
+					- lptr[3 * nc + 2] * x[2];
+			case NSKIP( 6, 4 ):
+				x[4] = b[4] - lptr[4 * nc + 0] * x[0] - lptr[4 * nc + 1] * x[1]
+					- lptr[4 * nc + 2] * x[2] - lptr[4 * nc + 3] * x[3];
+			case NSKIP( 6, 5 ):
+				x[5] = b[5] - lptr[5 * nc + 0] * x[0] - lptr[5 * nc + 1] * x[1]
+					- lptr[5 * nc + 2] * x[2] - lptr[5 * nc + 3] * x[3]
+					- lptr[5 * nc + 4] * x[4];
+				return;
+			case NSKIP( 7, 0 ): x[0] = b[0];
+			case NSKIP( 7, 1 ): x[1] = b[1] - lptr[1 * nc + 0] * x[0];
+			case NSKIP( 7, 2 ):
+				x[2] = b[2] - lptr[2 * nc + 0] * x[0] - lptr[2 * nc + 1] * x[1];
+			case NSKIP( 7, 3 ):
+				x[3] = b[3] - lptr[3 * nc + 0] * x[0] - lptr[3 * nc + 1] * x[1]
+					- lptr[3 * nc + 2] * x[2];
+			case NSKIP( 7, 4 ):
+				x[4] = b[4] - lptr[4 * nc + 0] * x[0] - lptr[4 * nc + 1] * x[1]
+					- lptr[4 * nc + 2] * x[2] - lptr[4 * nc + 3] * x[3];
+			case NSKIP( 7, 5 ):
+				x[5] = b[5] - lptr[5 * nc + 0] * x[0] - lptr[5 * nc + 1] * x[1]
+					- lptr[5 * nc + 2] * x[2] - lptr[5 * nc + 3] * x[3]
+					- lptr[5 * nc + 4] * x[4];
+			case NSKIP( 7, 6 ):
+				x[6] = b[6] - lptr[6 * nc + 0] * x[0] - lptr[6 * nc + 1] * x[1]
+					- lptr[6 * nc + 2] * x[2] - lptr[6 * nc + 3] * x[3]
+					- lptr[6 * nc + 4] * x[4] - lptr[6 * nc + 5] * x[5];
+				return;
+		}
+		return;
 	}
-	PrintClocks( "    idMath::Fabs( tst )", 1, bestClocks );
 
-	bestClocks = 0;
-	tst = 10.0f + 100.0f * rnd.RandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = sqrt( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst * 0.01f;
-		tst = 10.0f + 100.0f * rnd.RandomFloat();
+	// process first 4 rows
+	switch ( skip ) {
+		case 0: x[0] = b[0];
+		case 1: x[1] = b[1] - lptr[1 * nc + 0] * x[0];
+		case 2: x[2] = b[2] - lptr[2 * nc + 0] * x[0] - lptr[2 * nc + 1] * x[1];
+		case 3:
+			x[3] = b[3] - lptr[3 * nc + 0] * x[0] - lptr[3 * nc + 1] * x[1]
+				- lptr[3 * nc + 2] * x[2];
+			skip = 4;
 	}
-	PrintClocks( "            sqrt( tst )", 1, bestClocks );
 
-	bestClocks = 0;
-	tst = rnd.RandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::Sqrt( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.RandomFloat();
+	lptr = L[skip];
+
+	int    i, j;
+	double s0, s1, s2, s3;
+
+	for ( i = skip; i < n; i++ ) {
+		s0 = lptr[0] * x[0];
+		s1 = lptr[1] * x[1];
+		s2 = lptr[2] * x[2];
+		s3 = lptr[3] * x[3];
+		for ( j = 4; j < i - 7; j += 8 ) {
+			s0 += lptr[j + 0] * x[j + 0];
+			s1 += lptr[j + 1] * x[j + 1];
+			s2 += lptr[j + 2] * x[j + 2];
+			s3 += lptr[j + 3] * x[j + 3];
+			s0 += lptr[j + 4] * x[j + 4];
+			s1 += lptr[j + 5] * x[j + 5];
+			s2 += lptr[j + 6] * x[j + 6];
+			s3 += lptr[j + 7] * x[j + 7];
+		}
+		switch ( i - j ) {
+			NODEFAULT;
+			case 7: s0 += lptr[j + 6] * x[j + 6];
+			case 6: s1 += lptr[j + 5] * x[j + 5];
+			case 5: s2 += lptr[j + 4] * x[j + 4];
+			case 4: s3 += lptr[j + 3] * x[j + 3];
+			case 3: s0 += lptr[j + 2] * x[j + 2];
+			case 2: s1 += lptr[j + 1] * x[j + 1];
+			case 1: s2 += lptr[j + 0] * x[j + 0];
+			case 0: break;
+		}
+		double sum;
+		sum = s3;
+		sum += s2;
+		sum += s1;
+		sum += s0;
+		sum -= b[i];
+		x[i] = -sum;
+		lptr += nc;
 	}
-	PrintClocks( "    idMath::Sqrt( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.RandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::Sqrt16( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.RandomFloat();
-	}
-	PrintClocks( "  idMath::Sqrt16( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.RandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::Sqrt64( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.RandomFloat();
-	}
-	PrintClocks( "  idMath::Sqrt64( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.RandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = tst * idMath::RSqrt( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.RandomFloat();
-	}
-	PrintClocks( "   idMath::RSqrt( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::Sin( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "     idMath::Sin( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::Sin16( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "   idMath::Sin16( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::Cos( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "     idMath::Cos( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::Cos16( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "   idMath::Cos16( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		idMath::SinCos( tst, tst, tst2 );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "  idMath::SinCos( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		idMath::SinCos16( tst, tst, tst2 );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "idMath::SinCos16( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::Tan( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "     idMath::Tan( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::Tan16( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "   idMath::Tan16( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::ASin( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst * ( 1.0f / idMath::PI );
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "    idMath::ASin( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::ASin16( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst * ( 1.0f / idMath::PI );
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "  idMath::ASin16( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::ACos( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst * ( 1.0f / idMath::PI );
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "    idMath::ACos( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::ACos16( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst * ( 1.0f / idMath::PI );
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "  idMath::ACos16( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::ATan( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "    idMath::ATan( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::ATan16( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "  idMath::ATan16( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::Pow( 2.7f, tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst * 0.1f;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "    idMath::Pow( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::Pow16( 2.7f, tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst * 0.1f;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "  idMath::Pow16( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::Exp( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst * 0.1f;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "    idMath::Exp( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		tst = idMath::Exp16( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst * 0.1f;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "  idMath::Exp16( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		tst = fabs( tst ) + 1.0f;
-		StartRecordTime( start );
-		tst = idMath::Log( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "    idMath::Log( tst )", 1, bestClocks );
-
-	bestClocks = 0;
-	tst = rnd.CRandomFloat();
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		tst = fabs( tst ) + 1.0f;
-		StartRecordTime( start );
-		tst = idMath::Log16( tst );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-		testvar = ( testvar + tst ) * tst;
-		tst = rnd.CRandomFloat();
-	}
-	PrintClocks( "  idMath::Log16( tst )", 1, bestClocks );
-
-	idLib::common->Printf( "testvar = %f\n", testvar );
-
-	idMat3   resultMat3;
-	idQuat   fromQuat, toQuat, resultQuat;
-	idCQuat  cq;
-	idAngles ang;
-
-	fromQuat = idAngles( 30, 45, 0 ).ToQuat();
-	toQuat = idAngles( 45, 0, 0 ).ToQuat();
-	cq = idAngles( 30, 45, 0 ).ToQuat().ToCQuat();
-	ang = idAngles( 30, 40, 50 );
-
-	bestClocks = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		resultMat3 = fromQuat.ToMat3();
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-	}
-	PrintClocks( "       idQuat::ToMat3()", 1, bestClocks );
-
-	bestClocks = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		resultQuat.Slerp( fromQuat, toQuat, 0.3f );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-	}
-	PrintClocks( "        idQuat::Slerp()", 1, bestClocks );
-
-	bestClocks = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		resultQuat = cq.ToQuat();
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-	}
-	PrintClocks( "      idCQuat::ToQuat()", 1, bestClocks );
-
-	bestClocks = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		resultQuat = ang.ToQuat();
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-	}
-	PrintClocks( "     idAngles::ToQuat()", 1, bestClocks );
-
-	bestClocks = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		StartRecordTime( start );
-		resultMat3 = ang.ToMat3();
-		StopRecordTime( end );
-		GetBest( start, end, bestClocks );
-	}
-	PrintClocks( "     idAngles::ToMat3()", 1, bestClocks );
 }
 
 /*
 ============
-TestNegate
+idSIMDProcessor::MatX_LowerTriangularSolveTranspose
+
+  solves x in L'x = b for the n * n sub-matrix of L
+  L has to be a lower triangular matrix with (implicit) ones on the diagonal
+  x == b is allowed
 ============
 */
+void idSIMDProcessor::MatX_LowerTriangularSolveTranspose(
+	const idMatX &L, float *x, const float *b, const int n ) {
+	int          nc;
+	const float *lptr;
 
-// this wasn't previously in the test
-void TestNegate() {
-	int       i;
-	TIME_TYPE start, end, bestClocksGeneric, bestClocksSIMD;
-	ALIGN16( float fsrc0[COUNT] );
-	ALIGN16( float fsrc1[COUNT] );
-	ALIGN16( float fsrc2[COUNT] );
+	lptr = L.ToFloatPtr();
+	nc = L.GetNumColumns();
 
-	const char *result;
-
-	idRandom srnd( RANDOM_SEED );
-
-	for ( i = 0; i < COUNT; i++ ) {
-		fsrc0[i] = fsrc1[i] = fsrc2[i] = srnd.CRandomFloat() * 10.0f;
-		// fsrc1[i] = srnd.CRandomFloat() * 10.0f;
+	// unrolled cases for n < 8
+	if ( n < 8 ) {
+		switch ( n ) {
+			case 0: return;
+			case 1: x[0] = b[0]; return;
+			case 2:
+				x[1] = b[1];
+				x[0] = b[0] - lptr[1 * nc + 0] * x[1];
+				return;
+			case 3:
+				x[2] = b[2];
+				x[1] = b[1] - lptr[2 * nc + 1] * x[2];
+				x[0] = b[0] - lptr[2 * nc + 0] * x[2] - lptr[1 * nc + 0] * x[1];
+				return;
+			case 4:
+				x[3] = b[3];
+				x[2] = b[2] - lptr[3 * nc + 2] * x[3];
+				x[1] = b[1] - lptr[3 * nc + 1] * x[3] - lptr[2 * nc + 1] * x[2];
+				x[0] = b[0] - lptr[3 * nc + 0] * x[3] - lptr[2 * nc + 0] * x[2]
+					- lptr[1 * nc + 0] * x[1];
+				return;
+			case 5:
+				x[4] = b[4];
+				x[3] = b[3] - lptr[4 * nc + 3] * x[4];
+				x[2] = b[2] - lptr[4 * nc + 2] * x[4] - lptr[3 * nc + 2] * x[3];
+				x[1] = b[1] - lptr[4 * nc + 1] * x[4] - lptr[3 * nc + 1] * x[3]
+					- lptr[2 * nc + 1] * x[2];
+				x[0] = b[0] - lptr[4 * nc + 0] * x[4] - lptr[3 * nc + 0] * x[3]
+					- lptr[2 * nc + 0] * x[2] - lptr[1 * nc + 0] * x[1];
+				return;
+			case 6:
+				x[5] = b[5];
+				x[4] = b[4] - lptr[5 * nc + 4] * x[5];
+				x[3] = b[3] - lptr[5 * nc + 3] * x[5] - lptr[4 * nc + 3] * x[4];
+				x[2] = b[2] - lptr[5 * nc + 2] * x[5] - lptr[4 * nc + 2] * x[4]
+					- lptr[3 * nc + 2] * x[3];
+				x[1] = b[1] - lptr[5 * nc + 1] * x[5] - lptr[4 * nc + 1] * x[4]
+					- lptr[3 * nc + 1] * x[3] - lptr[2 * nc + 1] * x[2];
+				x[0] = b[0] - lptr[5 * nc + 0] * x[5] - lptr[4 * nc + 0] * x[4]
+					- lptr[3 * nc + 0] * x[3] - lptr[2 * nc + 0] * x[2]
+					- lptr[1 * nc + 0] * x[1];
+				return;
+			case 7:
+				x[6] = b[6];
+				x[5] = b[5] - lptr[6 * nc + 5] * x[6];
+				x[4] = b[4] - lptr[6 * nc + 4] * x[6] - lptr[5 * nc + 4] * x[5];
+				x[3] = b[3] - lptr[6 * nc + 3] * x[6] - lptr[5 * nc + 3] * x[5]
+					- lptr[4 * nc + 3] * x[4];
+				x[2] = b[2] - lptr[6 * nc + 2] * x[6] - lptr[5 * nc + 2] * x[5]
+					- lptr[4 * nc + 2] * x[4] - lptr[3 * nc + 2] * x[3];
+				x[1] = b[1] - lptr[6 * nc + 1] * x[6] - lptr[5 * nc + 1] * x[5]
+					- lptr[4 * nc + 1] * x[4] - lptr[3 * nc + 1] * x[3]
+					- lptr[2 * nc + 1] * x[2];
+				x[0] = b[0] - lptr[6 * nc + 0] * x[6] - lptr[5 * nc + 0] * x[5]
+					- lptr[4 * nc + 0] * x[4] - lptr[3 * nc + 0] * x[3]
+					- lptr[2 * nc + 0] * x[2] - lptr[1 * nc + 0] * x[1];
+				return;
+		}
+		return;
 	}
 
-	idLib::common->Printf( "====================================\n" );
+	int    i, j;
+	double s0, s1, s2, s3;
+	float *xptr;
 
-	bestClocksGeneric = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		memcpy( &fsrc1[0], &fsrc0[0], COUNT * sizeof( float ) );
+	lptr = L.ToFloatPtr() + n * nc + n - 4;
+	xptr = x + n;
 
-		StartRecordTime( start );
-		p_generic->Negate16( fsrc1, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksGeneric );
+	// process 4 rows at a time
+	for ( i = n; i >= 4; i -= 4 ) {
+		s0 = b[i - 4];
+		s1 = b[i - 3];
+		s2 = b[i - 2];
+		s3 = b[i - 1];
+		// process 4x4 blocks
+		for ( j = 0; j < n - i; j += 4 ) {
+			s0 -= lptr[( j + 0 ) * nc + 0] * xptr[j + 0];
+			s1 -= lptr[( j + 0 ) * nc + 1] * xptr[j + 0];
+			s2 -= lptr[( j + 0 ) * nc + 2] * xptr[j + 0];
+			s3 -= lptr[( j + 0 ) * nc + 3] * xptr[j + 0];
+			s0 -= lptr[( j + 1 ) * nc + 0] * xptr[j + 1];
+			s1 -= lptr[( j + 1 ) * nc + 1] * xptr[j + 1];
+			s2 -= lptr[( j + 1 ) * nc + 2] * xptr[j + 1];
+			s3 -= lptr[( j + 1 ) * nc + 3] * xptr[j + 1];
+			s0 -= lptr[( j + 2 ) * nc + 0] * xptr[j + 2];
+			s1 -= lptr[( j + 2 ) * nc + 1] * xptr[j + 2];
+			s2 -= lptr[( j + 2 ) * nc + 2] * xptr[j + 2];
+			s3 -= lptr[( j + 2 ) * nc + 3] * xptr[j + 2];
+			s0 -= lptr[( j + 3 ) * nc + 0] * xptr[j + 3];
+			s1 -= lptr[( j + 3 ) * nc + 1] * xptr[j + 3];
+			s2 -= lptr[( j + 3 ) * nc + 2] * xptr[j + 3];
+			s3 -= lptr[( j + 3 ) * nc + 3] * xptr[j + 3];
+		}
+		// process left over of the 4 rows
+		s0 -= lptr[0 - 1 * nc] * s3;
+		s1 -= lptr[1 - 1 * nc] * s3;
+		s2 -= lptr[2 - 1 * nc] * s3;
+		s0 -= lptr[0 - 2 * nc] * s2;
+		s1 -= lptr[1 - 2 * nc] * s2;
+		s0 -= lptr[0 - 3 * nc] * s1;
+		// store result
+		xptr[-4] = s0;
+		xptr[-3] = s1;
+		xptr[-2] = s2;
+		xptr[-1] = s3;
+		// update pointers for next four rows
+		lptr -= 4 + 4 * nc;
+		xptr -= 4;
 	}
-	PrintClocks( "generic->Negate16( float[] )", COUNT, bestClocksGeneric );
+	// process left over rows
+	for ( i--; i >= 0; i-- ) {
+		s0 = b[i];
+		lptr = L[0] + i;
+		for ( j = i + 1; j < n; j++ ) {
+			s0 -= lptr[j * nc] * x[j];
+		}
+		x[i] = s0;
+	}
+}
 
-	bestClocksSIMD = 0;
-	for ( i = 0; i < NUMTESTS; i++ ) {
-		memcpy( &fsrc2[0], &fsrc0[0], COUNT * sizeof( float ) );
+/*
+============
+idSIMDProcessor::MatX_LDLTFactor
 
-		StartRecordTime( start );
-		p_simd->Negate16( fsrc2, COUNT );
-		StopRecordTime( end );
-		GetBest( start, end, bestClocksSIMD );
+  in-place factorization LDL' of the n * n sub-matrix of mat
+  the reciprocal of the diagonal elements are stored in invDiag
+============
+*/
+bool idSIMDProcessor::MatX_LDLTFactor(
+	idMatX &mat, idVecX &invDiag, const int n ) {
+	int    i, j, k, nc;
+	float *v, *diag, *mptr;
+	double s0, s1, s2, s3, sum, d;
+
+	v = (float *)_alloca16( n * sizeof( float ) );
+	diag = (float *)_alloca16( n * sizeof( float ) );
+
+	nc = mat.GetNumColumns();
+
+	if ( n <= 0 ) {
+		return true;
 	}
 
-	for ( i = 0; i < COUNT; i++ ) {
-		if ( fsrc1[i] != fsrc2[i] ) {
-			break;
+	mptr = mat[0];
+
+	sum = mptr[0];
+
+	if ( sum == 0.0f ) {
+		return false;
+	}
+
+	diag[0] = sum;
+	invDiag[0] = d = 1.0f / sum;
+
+	if ( n <= 1 ) {
+		return true;
+	}
+
+	mptr = mat[0];
+	for ( j = 1; j < n; j++ ) {
+		mptr[j * nc + 0] = ( mptr[j * nc + 0] ) * d;
+	}
+
+	mptr = mat[1];
+
+	v[0] = diag[0] * mptr[0];
+	s0 = v[0] * mptr[0];
+	sum = mptr[1] - s0;
+
+	if ( sum == 0.0f ) {
+		return false;
+	}
+
+	mat[1][1] = sum;
+	diag[1] = sum;
+	invDiag[1] = d = 1.0f / sum;
+
+	if ( n <= 2 ) {
+		return true;
+	}
+
+	mptr = mat[0];
+	for ( j = 2; j < n; j++ ) {
+		mptr[j * nc + 1] = ( mptr[j * nc + 1] - v[0] * mptr[j * nc + 0] ) * d;
+	}
+
+	mptr = mat[2];
+
+	v[0] = diag[0] * mptr[0];
+	s0 = v[0] * mptr[0];
+	v[1] = diag[1] * mptr[1];
+	s1 = v[1] * mptr[1];
+	sum = mptr[2] - s0 - s1;
+
+	if ( sum == 0.0f ) {
+		return false;
+	}
+
+	mat[2][2] = sum;
+	diag[2] = sum;
+	invDiag[2] = d = 1.0f / sum;
+
+	if ( n <= 3 ) {
+		return true;
+	}
+
+	mptr = mat[0];
+	for ( j = 3; j < n; j++ ) {
+		mptr[j * nc + 2] = ( mptr[j * nc + 2] - v[0] * mptr[j * nc + 0]
+							   - v[1] * mptr[j * nc + 1] )
+			* d;
+	}
+
+	mptr = mat[3];
+
+	v[0] = diag[0] * mptr[0];
+	s0 = v[0] * mptr[0];
+	v[1] = diag[1] * mptr[1];
+	s1 = v[1] * mptr[1];
+	v[2] = diag[2] * mptr[2];
+	s2 = v[2] * mptr[2];
+	sum = mptr[3] - s0 - s1 - s2;
+
+	if ( sum == 0.0f ) {
+		return false;
+	}
+
+	mat[3][3] = sum;
+	diag[3] = sum;
+	invDiag[3] = d = 1.0f / sum;
+
+	if ( n <= 4 ) {
+		return true;
+	}
+
+	mptr = mat[0];
+	for ( j = 4; j < n; j++ ) {
+		mptr[j * nc + 3] =
+			( mptr[j * nc + 3] - v[0] * mptr[j * nc + 0]
+				- v[1] * mptr[j * nc + 1] - v[2] * mptr[j * nc + 2] )
+			* d;
+	}
+
+	for ( i = 4; i < n; i++ ) {
+		mptr = mat[i];
+
+		v[0] = diag[0] * mptr[0];
+		s0 = v[0] * mptr[0];
+		v[1] = diag[1] * mptr[1];
+		s1 = v[1] * mptr[1];
+		v[2] = diag[2] * mptr[2];
+		s2 = v[2] * mptr[2];
+		v[3] = diag[3] * mptr[3];
+		s3 = v[3] * mptr[3];
+		for ( k = 4; k < i - 3; k += 4 ) {
+			v[k + 0] = diag[k + 0] * mptr[k + 0];
+			s0 += v[k + 0] * mptr[k + 0];
+			v[k + 1] = diag[k + 1] * mptr[k + 1];
+			s1 += v[k + 1] * mptr[k + 1];
+			v[k + 2] = diag[k + 2] * mptr[k + 2];
+			s2 += v[k + 2] * mptr[k + 2];
+			v[k + 3] = diag[k + 3] * mptr[k + 3];
+			s3 += v[k + 3] * mptr[k + 3];
+		}
+		switch ( i - k ) {
+			NODEFAULT;
+			case 3:
+				v[k + 2] = diag[k + 2] * mptr[k + 2];
+				s0 += v[k + 2] * mptr[k + 2];
+			case 2:
+				v[k + 1] = diag[k + 1] * mptr[k + 1];
+				s1 += v[k + 1] * mptr[k + 1];
+			case 1:
+				v[k + 0] = diag[k + 0] * mptr[k + 0];
+				s2 += v[k + 0] * mptr[k + 0];
+			case 0: break;
+		}
+		sum = s3;
+		sum += s2;
+		sum += s1;
+		sum += s0;
+		sum = mptr[i] - sum;
+
+		if ( sum == 0.0f ) {
+			return false;
+		}
+
+		mat[i][i] = sum;
+		diag[i] = sum;
+		invDiag[i] = d = 1.0f / sum;
+
+		if ( i + 1 >= n ) {
+			return true;
+		}
+
+		mptr = mat[i + 1];
+		for ( j = i + 1; j < n; j++ ) {
+			s0 = mptr[0] * v[0];
+			s1 = mptr[1] * v[1];
+			s2 = mptr[2] * v[2];
+			s3 = mptr[3] * v[3];
+			for ( k = 4; k < i - 7; k += 8 ) {
+				s0 += mptr[k + 0] * v[k + 0];
+				s1 += mptr[k + 1] * v[k + 1];
+				s2 += mptr[k + 2] * v[k + 2];
+				s3 += mptr[k + 3] * v[k + 3];
+				s0 += mptr[k + 4] * v[k + 4];
+				s1 += mptr[k + 5] * v[k + 5];
+				s2 += mptr[k + 6] * v[k + 6];
+				s3 += mptr[k + 7] * v[k + 7];
+			}
+			switch ( i - k ) {
+				NODEFAULT;
+				case 7: s0 += mptr[k + 6] * v[k + 6];
+				case 6: s1 += mptr[k + 5] * v[k + 5];
+				case 5: s2 += mptr[k + 4] * v[k + 4];
+				case 4: s3 += mptr[k + 3] * v[k + 3];
+				case 3: s0 += mptr[k + 2] * v[k + 2];
+				case 2: s1 += mptr[k + 1] * v[k + 1];
+				case 1: s2 += mptr[k + 0] * v[k + 0];
+				case 0: break;
+			}
+			sum = s3;
+			sum += s2;
+			sum += s1;
+			sum += s0;
+			mptr[i] = ( mptr[i] - sum ) * d;
+			mptr += nc;
 		}
 	}
-	result = ( i >= COUNT ) ? "ok" : S_COLOR_RED "X";
-	PrintClocks( va( "   simd->Negate16( float[] ) %s", result ), COUNT,
-		bestClocksSIMD, bestClocksGeneric );
+
+	return true;
 }
 
 /*
 ============
-idSIMD::Test_f
+idSIMDProcessor::BlendJoints
 ============
 */
-void idSIMD::Test_f( const idCmdArgs &args ) {
-	p_simd = processor;
-	p_generic = generic;
+void idSIMDProcessor::BlendJoints( idJointQuat *joints,
+	const idJointQuat *blendJoints, const float lerp, const int *index,
+	const int numJoints ) {
+	int i;
 
-	idLib::common->SetRefreshOnPrint( true );
+	for ( i = 0; i < numJoints; i++ ) {
+		int j = index[i];
+		joints[j].q.Slerp( joints[j].q, blendJoints[j].q, lerp );
+		joints[j].t.Lerp( joints[j].t, blendJoints[j].t, lerp );
+	}
+}
 
-	idLib::common->Printf(
-		"using %s for SIMD processing\n", p_simd->GetName() );
+/*
+============
+idSIMDProcessor::ConvertJointQuatsToJointMats
+============
+*/
+void idSIMDProcessor::ConvertJointQuatsToJointMats( idJointMat *jointMats,
+	const idJointQuat *jointQuats, const int numJoints ) {
+	int i;
 
-	GetBaseClocks();
+	for ( i = 0; i < numJoints; i++ ) {
+		jointMats[i].SetRotation( jointQuats[i].q.ToMat3() );
+		jointMats[i].SetTranslation( jointQuats[i].t );
+	}
+}
 
-	TestMath();
-	TestAdd();
-	TestSub();
-	TestMul();
-	TestDiv();
-	TestMulAdd();
-	TestMulSub();
-	TestDot();
-	TestCompare();
-	TestMinMax();
-	TestClamp();
-	TestMemcpy();
-	TestMemset();
-	TestNegate();
+/*
+============
+idSIMDProcessor::ConvertJointMatsToJointQuats
+============
+*/
+void idSIMDProcessor::ConvertJointMatsToJointQuats( idJointQuat *jointQuats,
+	const idJointMat *jointMats, const int numJoints ) {
+	int i;
 
-	TestMatXMultiplyVecX();
-	TestMatXMultiplyAddVecX();
-	TestMatXTransposeMultiplyVecX();
-	TestMatXTransposeMultiplyAddVecX();
-	TestMatXMultiplyMatX();
-	TestMatXTransposeMultiplyMatX();
-	TestMatXLowerTriangularSolve();
-	TestMatXLowerTriangularSolveTranspose();
-	TestMatXLDLTFactor();
+	for ( i = 0; i < numJoints; i++ ) {
+		jointQuats[i] = jointMats[i].ToJointQuat();
+	}
+}
 
-	idLib::common->Printf( "====================================\n" );
+/*
+============
+idSIMDProcessor::TransformJoints
+============
+*/
+void idSIMDProcessor::TransformJoints( idJointMat *jointMats,
+	const int *parents, const int firstJoint, const int lastJoint ) {
+	int i;
 
-	TestBlendJoints();
-	TestConvertJointQuatsToJointMats();
-	TestConvertJointMatsToJointQuats();
-	TestTransformJoints();
-	TestUntransformJoints();
-	TestTransformVerts();
-	TestTracePointCull();
-	TestDecalPointCull();
-	TestOverlayPointCull();
-	TestDeriveTriPlanes();
-	TestDeriveTangents();
-	TestDeriveUnsmoothedTangents();
-	TestNormalizeTangents();
-	TestGetTextureSpaceLightVectors();
-	TestGetSpecularTextureCoords();
-	TestCreateShadowCache();
+	for ( i = firstJoint; i <= lastJoint; i++ ) {
+		assert( parents[i] < i );
+		jointMats[i] *= jointMats[parents[i]];
+	}
+}
 
-	idLib::common->Printf( "====================================\n" );
+/*
+============
+idSIMDProcessor::UntransformJoints
+============
+*/
+void idSIMDProcessor::UntransformJoints( idJointMat *jointMats,
+	const int *parents, const int firstJoint, const int lastJoint ) {
+	int i;
 
-	TestSoundUpSampling();
-	TestSoundMixing();
+	for ( i = lastJoint; i >= firstJoint; i-- ) {
+		assert( parents[i] < i );
+		jointMats[i] /= jointMats[parents[i]];
+	}
+}
 
-	idLib::common->SetRefreshOnPrint( false );
+/*
+============
+idSIMDProcessor::TransformVerts
+============
+*/
+void idSIMDProcessor::TransformVerts( idDrawVert *verts, const int numVerts,
+	const idJointMat *joints, const idVec4 *weights, const int *index,
+	int numWeights ) {
+	int         i, j;
+	const byte *jointsPtr = (byte *)joints;
 
-	p_simd = nullptr;
-	p_generic = nullptr;
+	for ( j = i = 0; i < numVerts; i++ ) {
+		idVec3 v;
+
+		v = ( *(idJointMat *)( jointsPtr + index[j * 2 + 0] ) ) * weights[j];
+		while ( index[j * 2 + 1] == 0 ) {
+			j++;
+			v += ( *(idJointMat *)( jointsPtr + index[j * 2 + 0] ) )
+				* weights[j];
+		}
+		j++;
+
+		verts[i].xyz = v;
+	}
+}
+
+/*
+============
+idSIMDProcessor::TracePointCull
+============
+*/
+void idSIMDProcessor::TracePointCull( byte *cullBits, byte &totalOr,
+	const float radius, const idPlane *planes, const idDrawVert *verts,
+	const int numVerts ) {
+	int  i;
+	byte tOr;
+
+	tOr = 0;
+
+	for ( i = 0; i < numVerts; i++ ) {
+		byte          bits;
+		float         d0, d1, d2, d3, t;
+		const idVec3 &v = verts[i].xyz;
+
+		d0 = planes[0].Distance( v );
+		d1 = planes[1].Distance( v );
+		d2 = planes[2].Distance( v );
+		d3 = planes[3].Distance( v );
+
+		t = d0 + radius;
+		bits = FLOATSIGNBITSET( t ) << 0;
+		t = d1 + radius;
+		bits |= FLOATSIGNBITSET( t ) << 1;
+		t = d2 + radius;
+		bits |= FLOATSIGNBITSET( t ) << 2;
+		t = d3 + radius;
+		bits |= FLOATSIGNBITSET( t ) << 3;
+
+		t = d0 - radius;
+		bits |= FLOATSIGNBITSET( t ) << 4;
+		t = d1 - radius;
+		bits |= FLOATSIGNBITSET( t ) << 5;
+		t = d2 - radius;
+		bits |= FLOATSIGNBITSET( t ) << 6;
+		t = d3 - radius;
+		bits |= FLOATSIGNBITSET( t ) << 7;
+
+		bits ^= 0x0F; // flip lower four bits
+
+		tOr |= bits;
+		cullBits[i] = bits;
+	}
+
+	totalOr = tOr;
+}
+
+/*
+============
+idSIMDProcessor::DecalPointCull
+============
+*/
+void idSIMDProcessor::DecalPointCull( byte *cullBits, const idPlane *planes,
+	const idDrawVert *verts, const int numVerts ) {
+	int i;
+
+	for ( i = 0; i < numVerts; i++ ) {
+		byte          bits;
+		float         d0, d1, d2, d3, d4, d5;
+		const idVec3 &v = verts[i].xyz;
+
+		d0 = planes[0].Distance( v );
+		d1 = planes[1].Distance( v );
+		d2 = planes[2].Distance( v );
+		d3 = planes[3].Distance( v );
+		d4 = planes[4].Distance( v );
+		d5 = planes[5].Distance( v );
+
+		bits = FLOATSIGNBITSET( d0 ) << 0;
+		bits |= FLOATSIGNBITSET( d1 ) << 1;
+		bits |= FLOATSIGNBITSET( d2 ) << 2;
+		bits |= FLOATSIGNBITSET( d3 ) << 3;
+		bits |= FLOATSIGNBITSET( d4 ) << 4;
+		bits |= FLOATSIGNBITSET( d5 ) << 5;
+
+		cullBits[i] = bits ^ 0x3F; // flip lower 6 bits
+	}
+}
+
+/*
+============
+idSIMDProcessor::OverlayPointCull
+============
+*/
+void idSIMDProcessor::OverlayPointCull( byte *cullBits, idVec2 *texCoords,
+	const idPlane *planes, const idDrawVert *verts, const int numVerts ) {
+	int i;
+
+	for ( i = 0; i < numVerts; i++ ) {
+		byte          bits;
+		float         d0, d1;
+		const idVec3 &v = verts[i].xyz;
+
+		texCoords[i][0] = d0 = planes[0].Distance( v );
+		texCoords[i][1] = d1 = planes[1].Distance( v );
+
+		bits = FLOATSIGNBITSET( d0 ) << 0;
+		d0 = 1.0f - d0;
+		bits |= FLOATSIGNBITSET( d1 ) << 1;
+		d1 = 1.0f - d1;
+		bits |= FLOATSIGNBITSET( d0 ) << 2;
+		bits |= FLOATSIGNBITSET( d1 ) << 3;
+
+		cullBits[i] = bits;
+	}
+}
+
+/*
+============
+idSIMDProcessor::DeriveTriPlanes
+
+    Derives a plane equation for each triangle.
+============
+*/
+void idSIMDProcessor::DeriveTriPlanes( idPlane *planes, const idDrawVert *verts,
+	const int numVerts, const int *indexes, const int numIndexes ) {
+	int i;
+
+	for ( i = 0; i < numIndexes; i += 3 ) {
+		const idDrawVert *a, *b, *c;
+		float             d0[3], d1[3], f;
+		idVec3            n;
+
+		a = verts + indexes[i + 0];
+		b = verts + indexes[i + 1];
+		c = verts + indexes[i + 2];
+
+		d0[0] = b->xyz[0] - a->xyz[0];
+		d0[1] = b->xyz[1] - a->xyz[1];
+		d0[2] = b->xyz[2] - a->xyz[2];
+
+		d1[0] = c->xyz[0] - a->xyz[0];
+		d1[1] = c->xyz[1] - a->xyz[1];
+		d1[2] = c->xyz[2] - a->xyz[2];
+
+		n[0] = d1[1] * d0[2] - d1[2] * d0[1];
+		n[1] = d1[2] * d0[0] - d1[0] * d0[2];
+		n[2] = d1[0] * d0[1] - d1[1] * d0[0];
+
+		f = idMath::RSqrt( n.x * n.x + n.y * n.y + n.z * n.z );
+
+		n.x *= f;
+		n.y *= f;
+		n.z *= f;
+
+		planes->SetNormal( n );
+		planes->FitThroughPoint( a->xyz );
+		planes++;
+	}
+}
+
+/*
+============
+idSIMDProcessor::DeriveTangents
+
+    Derives the normal and orthogonal tangent vectors for the triangle vertices.
+    For each vertex the normal and tangent vectors are derived from all
+    triangles using the vertex which results in smooth tangents across the mesh.
+    In the process the triangle planes are calculated as well.
+============
+*/
+void idSIMDProcessor::DeriveTangents( idPlane *planes, idDrawVert *verts,
+	const int numVerts, const int *indexes, const int numIndexes ) {
+	int i;
+
+	bool *used = (bool *)_alloca16( numVerts * sizeof( used[0] ) );
+	memset( used, 0, numVerts * sizeof( used[0] ) );
+
+	idPlane *planesPtr = planes;
+	for ( i = 0; i < numIndexes; i += 3 ) {
+		idDrawVert  *a, *b, *c;
+		unsigned int signBit;
+		float        d0[5], d1[5], f, area;
+		idVec3       n, t0, t1;
+
+		int v0 = indexes[i + 0];
+		int v1 = indexes[i + 1];
+		int v2 = indexes[i + 2];
+
+		a = verts + v0;
+		b = verts + v1;
+		c = verts + v2;
+
+		d0[0] = b->xyz[0] - a->xyz[0];
+		d0[1] = b->xyz[1] - a->xyz[1];
+		d0[2] = b->xyz[2] - a->xyz[2];
+		d0[3] = b->st[0] - a->st[0];
+		d0[4] = b->st[1] - a->st[1];
+
+		d1[0] = c->xyz[0] - a->xyz[0];
+		d1[1] = c->xyz[1] - a->xyz[1];
+		d1[2] = c->xyz[2] - a->xyz[2];
+		d1[3] = c->st[0] - a->st[0];
+		d1[4] = c->st[1] - a->st[1];
+
+		// normal
+		n[0] = d1[1] * d0[2] - d1[2] * d0[1];
+		n[1] = d1[2] * d0[0] - d1[0] * d0[2];
+		n[2] = d1[0] * d0[1] - d1[1] * d0[0];
+
+		f = idMath::RSqrt( n.x * n.x + n.y * n.y + n.z * n.z );
+
+		n.x *= f;
+		n.y *= f;
+		n.z *= f;
+
+		planesPtr->SetNormal( n );
+		planesPtr->FitThroughPoint( a->xyz );
+		planesPtr++;
+
+		// area sign bit
+		area = d0[3] * d1[4] - d0[4] * d1[3];
+		signBit = ( *(unsigned int *)&area ) & ( 1 << 31 );
+
+		// first tangent
+		t0[0] = d0[0] * d1[4] - d0[4] * d1[0];
+		t0[1] = d0[1] * d1[4] - d0[4] * d1[1];
+		t0[2] = d0[2] * d1[4] - d0[4] * d1[2];
+
+		f = idMath::RSqrt( t0.x * t0.x + t0.y * t0.y + t0.z * t0.z );
+		*(unsigned int *)&f ^= signBit;
+
+		t0.x *= f;
+		t0.y *= f;
+		t0.z *= f;
+
+		// second tangent
+		t1[0] = d0[3] * d1[0] - d0[0] * d1[3];
+		t1[1] = d0[3] * d1[1] - d0[1] * d1[3];
+		t1[2] = d0[3] * d1[2] - d0[2] * d1[3];
+
+		f = idMath::RSqrt( t1.x * t1.x + t1.y * t1.y + t1.z * t1.z );
+		*(unsigned int *)&f ^= signBit;
+
+		t1.x *= f;
+		t1.y *= f;
+		t1.z *= f;
+
+		if ( used[v0] ) {
+			a->normal += n;
+			a->tangents[0] += t0;
+			a->tangents[1] += t1;
+		} else {
+			a->normal = n;
+			a->tangents[0] = t0;
+			a->tangents[1] = t1;
+			used[v0] = true;
+		}
+
+		if ( used[v1] ) {
+			b->normal += n;
+			b->tangents[0] += t0;
+			b->tangents[1] += t1;
+		} else {
+			b->normal = n;
+			b->tangents[0] = t0;
+			b->tangents[1] = t1;
+			used[v1] = true;
+		}
+
+		if ( used[v2] ) {
+			c->normal += n;
+			c->tangents[0] += t0;
+			c->tangents[1] += t1;
+		} else {
+			c->normal = n;
+			c->tangents[0] = t0;
+			c->tangents[1] = t1;
+			used[v2] = true;
+		}
+	}
+}
+
+/*
+============
+idSIMDProcessor::DeriveUnsmoothedTangents
+
+    Derives the normal and orthogonal tangent vectors for the triangle vertices.
+    For each vertex the normal and tangent vectors are derived from a single
+    dominant triangle.
+============
+*/
+void idSIMDProcessor::DeriveUnsmoothedTangents(
+	idDrawVert *verts, const dominantTri_t *dominantTris, const int numVerts ) {
+	int i;
+
+	for ( i = 0; i < numVerts; i++ ) {
+		idDrawVert *a, *b, *c;
+		float       d0, d1, d2, d3, d4;
+		float       d5, d6, d7, d8, d9;
+		float       s0, s1, s2;
+		float       n0, n1, n2;
+		float       t0, t1, t2;
+		float       t3, t4, t5;
+
+		const dominantTri_t &dt = dominantTris[i];
+
+		a = verts + i;
+		b = verts + dt.v2;
+		c = verts + dt.v3;
+
+		d0 = b->xyz[0] - a->xyz[0];
+		d1 = b->xyz[1] - a->xyz[1];
+		d2 = b->xyz[2] - a->xyz[2];
+		d3 = b->st[0] - a->st[0];
+		d4 = b->st[1] - a->st[1];
+
+		d5 = c->xyz[0] - a->xyz[0];
+		d6 = c->xyz[1] - a->xyz[1];
+		d7 = c->xyz[2] - a->xyz[2];
+		d8 = c->st[0] - a->st[0];
+		d9 = c->st[1] - a->st[1];
+
+		s0 = dt.normalizationScale[0];
+		s1 = dt.normalizationScale[1];
+		s2 = dt.normalizationScale[2];
+
+		n0 = s2 * ( d6 * d2 - d7 * d1 );
+		n1 = s2 * ( d7 * d0 - d5 * d2 );
+		n2 = s2 * ( d5 * d1 - d6 * d0 );
+
+		t0 = s0 * ( d0 * d9 - d4 * d5 );
+		t1 = s0 * ( d1 * d9 - d4 * d6 );
+		t2 = s0 * ( d2 * d9 - d4 * d7 );
+
+		t3 = s1 * ( n2 * t1 - n1 * t2 );
+		t4 = s1 * ( n0 * t2 - n2 * t0 );
+		t5 = s1 * ( n1 * t0 - n0 * t1 );
+
+		a->normal[0] = n0;
+		a->normal[1] = n1;
+		a->normal[2] = n2;
+
+		a->tangents[0][0] = t0;
+		a->tangents[0][1] = t1;
+		a->tangents[0][2] = t2;
+
+		a->tangents[1][0] = t3;
+		a->tangents[1][1] = t4;
+		a->tangents[1][2] = t5;
+	}
+}
+
+/*
+============
+idSIMDProcessor::NormalizeTangents
+
+    Normalizes each vertex normal and projects and normalizes the
+    tangent vectors onto the plane orthogonal to the vertex normal.
+============
+*/
+void idSIMDProcessor::NormalizeTangents(
+	idDrawVert *verts, const int numVerts ) {
+	for ( int i = 0; i < numVerts; i++ ) {
+		idVec3 &v = verts[i].normal;
+		float   f;
+
+		f = idMath::RSqrt( v.x * v.x + v.y * v.y + v.z * v.z );
+		v.x *= f;
+		v.y *= f;
+		v.z *= f;
+
+		for ( int j = 0; j < 2; j++ ) {
+			idVec3 &t = verts[i].tangents[j];
+
+			t -= ( t * v ) * v;
+			f = idMath::RSqrt( t.x * t.x + t.y * t.y + t.z * t.z );
+			t.x *= f;
+			t.y *= f;
+			t.z *= f;
+		}
+	}
+}
+
+/*
+============
+idSIMDProcessor::CreateTextureSpaceLightVectors
+
+    Calculates light vectors in texture space for the given triangle vertices.
+    For each vertex the direction towards the light origin is projected onto
+    texture space. The light vectors are only calculated for the vertices
+    referenced by the indexes.
+============
+*/
+void idSIMDProcessor::CreateTextureSpaceLightVectors( idVec3 *lightVectors,
+	const idVec3 &lightOrigin, const idDrawVert *verts, const int numVerts,
+	const int *indexes, const int numIndexes ) {
+	bool *used = (bool *)_alloca16( numVerts * sizeof( used[0] ) );
+	memset( used, 0, numVerts * sizeof( used[0] ) );
+
+	for ( int i = numIndexes - 1; i >= 0; i-- ) {
+		used[indexes[i]] = true;
+	}
+
+	for ( int i = 0; i < numVerts; i++ ) {
+		if ( !used[i] ) {
+			continue;
+		}
+
+		const idDrawVert *v = &verts[i];
+
+		idVec3 lightDir = lightOrigin - v->xyz;
+
+		lightVectors[i][0] = lightDir * v->tangents[0];
+		lightVectors[i][1] = lightDir * v->tangents[1];
+		lightVectors[i][2] = lightDir * v->normal;
+	}
+}
+
+/*
+============
+idSIMDProcessor::CreateSpecularTextureCoords
+
+    Calculates specular texture coordinates for the given triangle vertices.
+    For each vertex the normalized direction towards the light origin is added
+    to the normalized direction towards the view origin and the result is
+    projected onto texture space. The texture coordinates are only calculated
+    for the vertices referenced by the indexes.
+============
+*/
+void idSIMDProcessor::CreateSpecularTextureCoords( idVec4 *texCoords,
+	const idVec3 &lightOrigin, const idVec3 &viewOrigin,
+	const idDrawVert *verts, const int numVerts, const int *indexes,
+	const int numIndexes ) {
+	bool *used = (bool *)_alloca16( numVerts * sizeof( used[0] ) );
+	memset( used, 0, numVerts * sizeof( used[0] ) );
+
+	for ( int i = numIndexes - 1; i >= 0; i-- ) {
+		used[indexes[i]] = true;
+	}
+
+	for ( int i = 0; i < numVerts; i++ ) {
+		if ( !used[i] ) {
+			continue;
+		}
+
+		const idDrawVert *v = &verts[i];
+
+		idVec3 lightDir = lightOrigin - v->xyz;
+		idVec3 viewDir = viewOrigin - v->xyz;
+
+		float ilength;
+
+		ilength = idMath::RSqrt( lightDir * lightDir );
+		lightDir[0] *= ilength;
+		lightDir[1] *= ilength;
+		lightDir[2] *= ilength;
+
+		ilength = idMath::RSqrt( viewDir * viewDir );
+		viewDir[0] *= ilength;
+		viewDir[1] *= ilength;
+		viewDir[2] *= ilength;
+
+		lightDir += viewDir;
+
+		texCoords[i][0] = lightDir * v->tangents[0];
+		texCoords[i][1] = lightDir * v->tangents[1];
+		texCoords[i][2] = lightDir * v->normal;
+		texCoords[i][3] = 1.0f;
+	}
+}
+
+/*
+============
+idSIMDProcessor::CreateShadowCache
+============
+*/
+int idSIMDProcessor::CreateShadowCache( idVec4 *vertexCache, int *vertRemap,
+	const idVec3 &lightOrigin, const idDrawVert *verts, const int numVerts ) {
+	int outVerts = 0;
+
+	for ( int i = 0; i < numVerts; i++ ) {
+		if ( vertRemap[i] ) {
+			continue;
+		}
+		const float *v = verts[i].xyz.ToFloatPtr();
+		vertexCache[outVerts + 0][0] = v[0];
+		vertexCache[outVerts + 0][1] = v[1];
+		vertexCache[outVerts + 0][2] = v[2];
+		vertexCache[outVerts + 0][3] = 1.0f;
+
+		// R_SetupProjection() builds the projection matrix with a slight crunch
+		// for depth, which keeps this w=0 division from rasterizing right at
+		// the wrap around point and causing depth fighting with the rear caps
+		vertexCache[outVerts + 1][0] = v[0] - lightOrigin[0];
+		vertexCache[outVerts + 1][1] = v[1] - lightOrigin[1];
+		vertexCache[outVerts + 1][2] = v[2] - lightOrigin[2];
+		vertexCache[outVerts + 1][3] = 0.0f;
+		vertRemap[i] = outVerts;
+		outVerts += 2;
+	}
+	return outVerts;
+}
+
+/*
+============
+idSIMDProcessor::CreateVertexProgramShadowCache
+============
+*/
+int idSIMDProcessor::CreateVertexProgramShadowCache(
+	idVec4 *vertexCache, const idDrawVert *verts, const int numVerts ) {
+	for ( int i = 0; i < numVerts; i++ ) {
+		const float *v = verts[i].xyz.ToFloatPtr();
+		vertexCache[i * 2 + 0][0] = v[0];
+		vertexCache[i * 2 + 1][0] = v[0];
+		vertexCache[i * 2 + 0][1] = v[1];
+		vertexCache[i * 2 + 1][1] = v[1];
+		vertexCache[i * 2 + 0][2] = v[2];
+		vertexCache[i * 2 + 1][2] = v[2];
+		vertexCache[i * 2 + 0][3] = 1.0f;
+		vertexCache[i * 2 + 1][3] = 0.0f;
+	}
+	return numVerts * 2;
+}
+
+/*
+============
+idSIMDProcessor::UpSamplePCMTo44kHz
+
+  Duplicate samples for 44kHz output.
+============
+*/
+void idSIMDProcessor::UpSamplePCMTo44kHz( float *dest, const short *src,
+	const int numSamples, const int kHz, const int numChannels ) {
+	if ( kHz == 11025 ) {
+		if ( numChannels == 1 ) {
+			for ( int i = 0; i < numSamples; i++ ) {
+				dest[i * 4 + 0] = dest[i * 4 + 1] = dest[i * 4 + 2] =
+					dest[i * 4 + 3] = (float)src[i + 0];
+			}
+		} else {
+			for ( int i = 0; i < numSamples; i += 2 ) {
+				dest[i * 4 + 0] = dest[i * 4 + 2] = dest[i * 4 + 4] =
+					dest[i * 4 + 6] = (float)src[i + 0];
+				dest[i * 4 + 1] = dest[i * 4 + 3] = dest[i * 4 + 5] =
+					dest[i * 4 + 7] = (float)src[i + 1];
+			}
+		}
+	} else if ( kHz == 22050 ) {
+		if ( numChannels == 1 ) {
+			for ( int i = 0; i < numSamples; i++ ) {
+				dest[i * 2 + 0] = dest[i * 2 + 1] = (float)src[i + 0];
+			}
+		} else {
+			for ( int i = 0; i < numSamples; i += 2 ) {
+				dest[i * 2 + 0] = dest[i * 2 + 2] = (float)src[i + 0];
+				dest[i * 2 + 1] = dest[i * 2 + 3] = (float)src[i + 1];
+			}
+		}
+	} else if ( kHz == 44100 ) {
+		for ( int i = 0; i < numSamples; i++ ) {
+			dest[i] = (float)src[i];
+		}
+	} else {
+		assert( 0 );
+	}
+}
+
+/*
+============
+idSIMDProcessor::UpSampleOGGTo44kHz
+
+  Duplicate samples for 44kHz output.
+============
+*/
+void idSIMDProcessor::UpSampleOGGTo44kHz( float *dest, const float *const *ogg,
+	const int numSamples, const int kHz, const int numChannels ) {
+	if ( kHz == 11025 ) {
+		if ( numChannels == 1 ) {
+			for ( int i = 0; i < numSamples; i++ ) {
+				dest[i * 4 + 0] = dest[i * 4 + 1] = dest[i * 4 + 2] =
+					dest[i * 4 + 3] = ogg[0][i] * 32768.0f;
+			}
+		} else {
+			for ( int i = 0; i < numSamples >> 1; i++ ) {
+				dest[i * 8 + 0] = dest[i * 8 + 2] = dest[i * 8 + 4] =
+					dest[i * 8 + 6] = ogg[0][i] * 32768.0f;
+				dest[i * 8 + 1] = dest[i * 8 + 3] = dest[i * 8 + 5] =
+					dest[i * 8 + 7] = ogg[1][i] * 32768.0f;
+			}
+		}
+	} else if ( kHz == 22050 ) {
+		if ( numChannels == 1 ) {
+			for ( int i = 0; i < numSamples; i++ ) {
+				dest[i * 2 + 0] = dest[i * 2 + 1] = ogg[0][i] * 32768.0f;
+			}
+		} else {
+			for ( int i = 0; i < numSamples >> 1; i++ ) {
+				dest[i * 4 + 0] = dest[i * 4 + 2] = ogg[0][i] * 32768.0f;
+				dest[i * 4 + 1] = dest[i * 4 + 3] = ogg[1][i] * 32768.0f;
+			}
+		}
+	} else if ( kHz == 44100 ) {
+		if ( numChannels == 1 ) {
+			for ( int i = 0; i < numSamples; i++ ) {
+				dest[i * 1 + 0] = ogg[0][i] * 32768.0f;
+			}
+		} else {
+			for ( int i = 0; i < numSamples >> 1; i++ ) {
+				dest[i * 2 + 0] = ogg[0][i] * 32768.0f;
+				dest[i * 2 + 1] = ogg[1][i] * 32768.0f;
+			}
+		}
+	} else {
+		assert( 0 );
+	}
+}
+
+/*
+============
+idSIMDProcessor::MixSoundTwoSpeakerMono
+============
+*/
+void idSIMDProcessor::MixSoundTwoSpeakerMono( float *mixBuffer,
+	const float *samples, const int numSamples, const float lastV[2],
+	const float currentV[2] ) {
+	float sL = lastV[0];
+	float sR = lastV[1];
+	float incL = ( currentV[0] - lastV[0] ) / MIXBUFFER_SAMPLES;
+	float incR = ( currentV[1] - lastV[1] ) / MIXBUFFER_SAMPLES;
+
+	assert( numSamples == MIXBUFFER_SAMPLES );
+
+	for ( int j = 0; j < MIXBUFFER_SAMPLES; j++ ) {
+		mixBuffer[j * 2 + 0] += samples[j] * sL;
+		mixBuffer[j * 2 + 1] += samples[j] * sR;
+		sL += incL;
+		sR += incR;
+	}
+}
+
+/*
+============
+idSIMDProcessor::MixSoundTwoSpeakerStereo
+============
+*/
+void idSIMDProcessor::MixSoundTwoSpeakerStereo( float *mixBuffer,
+	const float *samples, const int numSamples, const float lastV[2],
+	const float currentV[2] ) {
+	float sL = lastV[0];
+	float sR = lastV[1];
+	float incL = ( currentV[0] - lastV[0] ) / MIXBUFFER_SAMPLES;
+	float incR = ( currentV[1] - lastV[1] ) / MIXBUFFER_SAMPLES;
+
+	assert( numSamples == MIXBUFFER_SAMPLES );
+
+	for ( int j = 0; j < MIXBUFFER_SAMPLES; j++ ) {
+		mixBuffer[j * 2 + 0] += samples[j * 2 + 0] * sL;
+		mixBuffer[j * 2 + 1] += samples[j * 2 + 1] * sR;
+		sL += incL;
+		sR += incR;
+	}
+}
+
+/*
+============
+idSIMDProcessor::MixSoundSixSpeakerMono
+============
+*/
+void idSIMDProcessor::MixSoundSixSpeakerMono( float *mixBuffer,
+	const float *samples, const int numSamples, const float lastV[6],
+	const float currentV[6] ) {
+	float sL0 = lastV[0];
+	float sL1 = lastV[1];
+	float sL2 = lastV[2];
+	float sL3 = lastV[3];
+	float sL4 = lastV[4];
+	float sL5 = lastV[5];
+
+	float incL0 = ( currentV[0] - lastV[0] ) / MIXBUFFER_SAMPLES;
+	float incL1 = ( currentV[1] - lastV[1] ) / MIXBUFFER_SAMPLES;
+	float incL2 = ( currentV[2] - lastV[2] ) / MIXBUFFER_SAMPLES;
+	float incL3 = ( currentV[3] - lastV[3] ) / MIXBUFFER_SAMPLES;
+	float incL4 = ( currentV[4] - lastV[4] ) / MIXBUFFER_SAMPLES;
+	float incL5 = ( currentV[5] - lastV[5] ) / MIXBUFFER_SAMPLES;
+
+	assert( numSamples == MIXBUFFER_SAMPLES );
+
+	for ( int i = 0; i < MIXBUFFER_SAMPLES; i++ ) {
+		mixBuffer[i * 6 + 0] += samples[i] * sL0;
+		mixBuffer[i * 6 + 1] += samples[i] * sL1;
+		mixBuffer[i * 6 + 2] += samples[i] * sL2;
+		mixBuffer[i * 6 + 3] += samples[i] * sL3;
+		mixBuffer[i * 6 + 4] += samples[i] * sL4;
+		mixBuffer[i * 6 + 5] += samples[i] * sL5;
+		sL0 += incL0;
+		sL1 += incL1;
+		sL2 += incL2;
+		sL3 += incL3;
+		sL4 += incL4;
+		sL5 += incL5;
+	}
+}
+
+/*
+============
+idSIMDProcessor::MixSoundSixSpeakerStereo
+============
+*/
+void idSIMDProcessor::MixSoundSixSpeakerStereo( float *mixBuffer,
+	const float *samples, const int numSamples, const float lastV[6],
+	const float currentV[6] ) {
+	float sL0 = lastV[0];
+	float sL1 = lastV[1];
+	float sL2 = lastV[2];
+	float sL3 = lastV[3];
+	float sL4 = lastV[4];
+	float sL5 = lastV[5];
+
+	float incL0 = ( currentV[0] - lastV[0] ) / MIXBUFFER_SAMPLES;
+	float incL1 = ( currentV[1] - lastV[1] ) / MIXBUFFER_SAMPLES;
+	float incL2 = ( currentV[2] - lastV[2] ) / MIXBUFFER_SAMPLES;
+	float incL3 = ( currentV[3] - lastV[3] ) / MIXBUFFER_SAMPLES;
+	float incL4 = ( currentV[4] - lastV[4] ) / MIXBUFFER_SAMPLES;
+	float incL5 = ( currentV[5] - lastV[5] ) / MIXBUFFER_SAMPLES;
+
+	assert( numSamples == MIXBUFFER_SAMPLES );
+
+	for ( int i = 0; i < MIXBUFFER_SAMPLES; i++ ) {
+		mixBuffer[i * 6 + 0] += samples[i * 2 + 0] * sL0;
+		mixBuffer[i * 6 + 1] += samples[i * 2 + 1] * sL1;
+		mixBuffer[i * 6 + 2] += samples[i * 2 + 0] * sL2;
+		mixBuffer[i * 6 + 3] += samples[i * 2 + 0] * sL3;
+		mixBuffer[i * 6 + 4] += samples[i * 2 + 0] * sL4;
+		mixBuffer[i * 6 + 5] += samples[i * 2 + 1] * sL5;
+		sL0 += incL0;
+		sL1 += incL1;
+		sL2 += incL2;
+		sL3 += incL3;
+		sL4 += incL4;
+		sL5 += incL5;
+	}
+}
+
+/*
+============
+idSIMDProcessor::MixedSoundToSamples
+============
+*/
+void idSIMDProcessor::MixedSoundToSamples(
+	short *samples, const float *mixBuffer, const int numSamples ) {
+	for ( int i = 0; i < numSamples; i++ ) {
+		if ( mixBuffer[i] <= -32768.0f ) {
+			samples[i] = -32768;
+		} else if ( mixBuffer[i] >= 32767.0f ) {
+			samples[i] = 32767;
+		} else {
+			samples[i] = (short)mixBuffer[i];
+		}
+	}
 }

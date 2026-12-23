@@ -240,3 +240,11 @@ a mismatch does not compile. A class's `EVENT( ... )` line sees only an
 `extern` of the declaration, so that the handler fits is checked at
 startup, for all of them at once. Moving the 500 declarations to the headers
 would buy little for a change in every class.
+
+## 32. The compiler vectorizes the inner loops
+
+`idSIMDProcessor` has one implementation, plain loops, so there is no
+dispatch by processor. Its file alone is built with `-O3`, and for wasm with
+`-msimd128`, which every browser with WebGPU has. Results stay the same to
+the bit: no `-ffast-math`, sums keep their order.
+Passed over: intrinsics, a second version to keep equal to this one.
