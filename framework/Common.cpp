@@ -136,6 +136,7 @@ public:
 
 	virtual int					ButtonState( int key );
 	virtual int					KeyState( int key );
+	virtual void				WaitForTic( void );
 
 	void						InitGame( void );
 	void						ShutdownGame( bool reloading );
@@ -2327,6 +2328,21 @@ void idCommonLocal::SingleAsyncTic( void ) {
 	stat->timeConsumed = Sys_Milliseconds() - stat->milliseconds;
 
 	Sys_LeaveCriticalSection();
+}
+
+/*
+=================
+idCommonLocal::WaitForTic
+=================
+*/
+void idCommonLocal::WaitForTic( void ) {
+	// with a fixed step nobody else runs them
+	if ( com_fixedStep.GetBool() ) {
+		SingleAsyncTic();
+		return;
+	}
+
+	Sys_WaitForEvent( TRIGGER_EVENT_ONE );
 }
 
 /*

@@ -44,6 +44,20 @@ views = [
 	{ name = "hangar", wait = 80 },
 ]
 
+# both kinds of demo, recorded and played back
+
+[session.demos]
+map = "game/demo_mars_city1"
+setup = [
+	"com_fixedTic 10", "wait 300", "com_fixedTic 0",
+	"recordDemo render", "wait 60", "stopRecording",
+	"writeCmdDemo commands",
+]
+views = [
+	{ name = "render", do = [ "playDemo render" ], wait = 50 },
+	{ name = "commands", do = [ "playCmdDemo commands" ], wait = 3040 },
+]
+
 [session.city1]
 map = "game/demo_mars_city1"
 setup = [

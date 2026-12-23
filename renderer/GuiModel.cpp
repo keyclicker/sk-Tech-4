@@ -90,7 +90,7 @@ void idGuiModel::WriteToDemo( idDemoFile *demo ) {
 	for ( j = 0 ; j < i ; j++ ) {
 		guiModelSurface_t	*surf = &surfaces[j];
 		
-		demo->WriteInt( (int&)surf->material );
+		demo->WriteInt( surf->material ? 1 : 0 );
 		demo->WriteFloat( surf->color[0] );
 		demo->WriteFloat( surf->color[1] );
 		demo->WriteFloat( surf->color[2] );
@@ -109,7 +109,7 @@ idGuiModel::ReadFromDemo
 ================
 */
 void idGuiModel::ReadFromDemo( idDemoFile *demo ) {
-	int		i, j;
+	int		i, j, material;
 
 	i = verts.Num();
 	demo->ReadInt( i );
@@ -140,7 +140,7 @@ void idGuiModel::ReadFromDemo( idDemoFile *demo ) {
 	for ( j = 0 ; j < i ; j++ ) {
 		guiModelSurface_t	*surf = &surfaces[j];
 		
-		demo->ReadInt( (int&)surf->material );
+		demo->ReadInt( material );		// a pointer, once
 		demo->ReadFloat( surf->color[0] );
 		demo->ReadFloat( surf->color[1] );
 		demo->ReadFloat( surf->color[2] );

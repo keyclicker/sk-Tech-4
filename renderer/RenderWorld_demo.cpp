@@ -57,7 +57,7 @@ void		idRenderWorldLocal::StartWritingDemo( idDemoFile *demo ) {
 	// write the door portal state
 	for ( i = 0 ; i < numInterAreaPortals ; i++ ) {
 		if ( doublePortals[i].blockingBits ) {
-			SetPortalState( i+1, doublePortals[i].blockingBits );
+			WritePortalState( i+1, doublePortals[i].blockingBits );
 		}
 	}
 
@@ -366,6 +366,29 @@ void	idRenderWorldLocal::WriteRenderView( const renderView_t *renderView ) {
 
 	if ( r_showDemo.GetBool() ) {
 		common->Printf( "write DC_RENDERVIEW: %i\n", renderView->time );
+	}
+}
+
+/*
+================
+WritePortalState
+================
+*/
+void	idRenderWorldLocal::WritePortalState( qhandle_t portal, int blockTypes ) {
+
+	// only the main renderWorld writes stuff to demos, not the wipes or
+	// menu renders
+	if ( this != session->rw ) {
+		return;
+	}
+
+	session->writeDemo->WriteInt( DS_RENDER );
+	session->writeDemo->WriteInt( DC_SET_PORTAL_STATE );
+	session->writeDemo->WriteInt( portal );
+	session->writeDemo->WriteInt( blockTypes );
+
+	if ( r_showDemo.GetBool() ) {
+		common->Printf( "write DC_SET_PORTAL_STATE: %i %i\n", portal, blockTypes );
 	}
 }
 
