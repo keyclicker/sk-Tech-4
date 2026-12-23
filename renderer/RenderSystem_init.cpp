@@ -729,6 +729,67 @@ void R_Benchmark_f( const idCmdArgs &args ) {
 ============================================================================== 
 */ 
 
+static const int	MAX_BLENDS = 256;	// to keep the accumulation in shorts
+
+// a screenshot on its way, every tile of every blend is added to it
+struct screenshot_t {
+	idStr					fileName;
+	int						width, height;
+	int						blends;
+	int						tilesLeft;
+	idList<unsigned short>	sums;			// RGB, the bottom row first
+};
+
+/*
+====================
+R_WriteScreenshot
+====================
+*/
+static void R_WriteScreenshot( const screenshot_t &shot ) {
+	const char *fileName = shot.fileName.c_str();
+	const int width = shot.width;
+	const int height = shot.height;
+	const int c = 18 + width * height * 3;
+
+	byte *buffer = (byte *)R_StaticAlloc( c );
+	memset( buffer, 0, 18 );
+
+	// divide back to bytes
+	for ( int i = 18 ; i < c ; i++ ) {
+		buffer[i] = shot.sums[i - 18] / shot.blends;
+	}
+
+	if ( idStr::CheckExtension( fileName, ".png" ) ) {
+		R_WritePNG( fileName, buffer + 18, width, height, true );
+		R_StaticFree( buffer );
+		return;
+	}
+
+	// fill in the header (this is vertically flipped, which ReadPixels emits)
+	buffer[2] = 2;		// uncompressed type
+	buffer[12] = width & 255;
+	buffer[13] = width >> 8;
+	buffer[14] = height & 255;
+	buffer[15] = height >> 8;
+	buffer[16] = 24;	// pixel size
+
+	// swap rgb to bgr
+	for ( int i = 18 ; i < c ; i += 3 ) {
+		const byte temp = buffer[i];
+		buffer[i] = buffer[i+2];
+		buffer[i+2] = temp;
+	}
+
+	// _D3XP adds viewnote screenie save to cdpath
+	if ( strstr( fileName, "viewnote" ) ) {
+		fileSystem->WriteFile( fileName, buffer, c, "fs_cdpath" );
+	} else {
+		fileSystem->WriteFile( fileName, buffer, c );
+	}
+
+	R_StaticFree( buffer );
+}
+
 /*
 ====================
 R_ReadTiledPixels
@@ -737,14 +798,15 @@ Allows the rendering of an image larger than the actual window by
 tiling it into window-sized chunks and rendering each chunk separately
 
 If ref isn't specified, the full session UpdateScreen will be done.
+
+The last tile to arrive writes the file.
 ====================
 */
-void R_ReadTiledPixels( int width, int height, byte *buffer, renderView_t *ref = NULL ) {
-	// include extra space for OpenGL padding to word boundaries
-	byte	*temp = (byte *)R_StaticAlloc( (glConfig.vidWidth+3) * glConfig.vidHeight * 3 );
-
-	int	oldWidth = glConfig.vidWidth;
-	int oldHeight = glConfig.vidHeight;
+static void R_ReadTiledPixels( const std::shared_ptr<screenshot_t> &shot, renderView_t *ref ) {
+	const int	width = shot->width;
+	const int	height = shot->height;
+	const int	oldWidth = glConfig.vidWidth;
+	const int	oldHeight = glConfig.vidHeight;
 
 	tr.tiledViewport[0] = width;
 	tr.tiledViewport[1] = height;
@@ -765,25 +827,25 @@ void R_ReadTiledPixels( int width, int height, byte *buffer, renderView_t *ref =
 				session->UpdateScreen();
 			}
 
-			int w = oldWidth;
-			if ( xo + w > width ) {
-				w = width - xo;
-			}
-			int h = oldHeight;
-			if ( yo + h > height ) {
-				h = height - yo;
-			}
+			const int w = Min( oldWidth, width - xo );
+			const int h = Min( oldHeight, height - yo );
 
-			// takingScreenshot left the frame there, without gamma
-			qglReadBuffer( GL_BACK );
-			qglReadPixels( 0, 0, w, h, GL_RGB, GL_UNSIGNED_BYTE, temp ); 
+			// takingScreenshot kept the frame from being presented
+			backend->ReadPixels( { 0, 0, w, h }, [ shot, xo, yo, w, h ]( const byte *rgba ) {
+				for ( int y = 0 ; y < h ; y++ ) {
+					unsigned short *sum = &shot->sums[ ( ( yo + y ) * shot->width + xo ) * 3 ];
 
-			int	row = ( w * 3 + 3 ) & ~3;		// OpenGL pads to dword boundaries
+					for ( int x = 0 ; x < w ; x++, sum += 3, rgba += 4 ) {
+						sum[0] += rgba[0];
+						sum[1] += rgba[1];
+						sum[2] += rgba[2];
+					}
+				}
 
-			for ( int y = 0 ; y < h ; y++ ) {
-				memcpy( buffer + ( ( yo + y )* width + xo ) * 3,
-					temp + y * row, w * 3 );
-			}
+				if ( --shot->tilesLeft == 0 ) {
+					R_WriteScreenshot( *shot );
+				}
+			} );
 		}
 	}
 
@@ -793,8 +855,6 @@ void R_ReadTiledPixels( int width, int height, byte *buffer, renderView_t *ref =
 	tr.viewportOffset[1] = 0;
 	tr.tiledViewport[0] = 0;
 	tr.tiledViewport[1] = 0;
-
-	R_StaticFree( temp );
 
 	glConfig.vidWidth = oldWidth;
 	glConfig.vidHeight = oldHeight;
@@ -813,77 +873,41 @@ If ref == NULL, session->updateScreen will be used
 ================== 
 */  
 void idRenderSystemLocal::TakeScreenshot( int width, int height, const char *fileName, int blends, renderView_t *ref ) {
-	byte		*buffer;
-	int			i, j, c, temp;
-
-	takingScreenshot = true;
-
-	int	pix = width * height;
-
-	buffer = (byte *)R_StaticAlloc(pix*3 + 18);
-	memset (buffer, 0, 18);
-
-	if ( blends <= 1 ) {
-		R_ReadTiledPixels( width, height, buffer + 18, ref );
-	} else {
-		unsigned short *shortBuffer = (unsigned short *)R_StaticAlloc(pix*2*3);
-		memset (shortBuffer, 0, pix*2*3);
-
-		// enable anti-aliasing jitter
-		r_jitter.SetBool( true );
-
-		for ( i = 0 ; i < blends ; i++ ) {
-			R_ReadTiledPixels( width, height, buffer + 18, ref );
-
-			for ( j = 0 ; j < pix*3 ; j++ ) {
-				shortBuffer[j] += buffer[18+j];
-			}
-		}
-
-		// divide back to bytes
-		for ( i = 0 ; i < pix*3 ; i++ ) {
-			buffer[18+i] = shortBuffer[i] / blends;
-		}
-
-		R_StaticFree( shortBuffer );
-		r_jitter.SetBool( false );
-	}
-
-	if ( idStr::CheckExtension( fileName, ".png" ) ) {
-		R_WritePNG( fileName, buffer + 18, width, height, true );
-		R_StaticFree( buffer );
-
-		takingScreenshot = false;
+	if ( width <= 0 || height <= 0 ) {
+		common->Printf( "TakeScreenshot: bad size %i x %i\n", width, height );
 		return;
 	}
 
-	// fill in the header (this is vertically flipped, which qglReadPixels emits)
-	buffer[2] = 2;		// uncompressed type
-	buffer[12] = width & 255;
-	buffer[13] = width >> 8;
-	buffer[14] = height & 255;
-	buffer[15] = height >> 8;
-	buffer[16] = 24;	// pixel size
+	blends = idMath::ClampInt( 1, MAX_BLENDS, blends );
 
-	// swap rgb to bgr
-	c = 18 + width * height * 3;
-	for (i=18 ; i<c ; i+=3) {
-		temp = buffer[i];
-		buffer[i] = buffer[i+2];
-		buffer[i+2] = temp;
+	const int tilesWide = ( width + glConfig.vidWidth - 1 ) / glConfig.vidWidth;
+	const int tilesHigh = ( height + glConfig.vidHeight - 1 ) / glConfig.vidHeight;
+
+	const auto shot = std::make_shared<screenshot_t>();
+	shot->fileName = fileName;
+	shot->width = width;
+	shot->height = height;
+	shot->blends = blends;
+	shot->tilesLeft = tilesWide * tilesHigh * blends;
+	shot->sums.SetNum( width * height * 3 );
+	memset( shot->sums.Ptr(), 0, shot->sums.MemoryUsed() );
+
+	takingScreenshot = true;
+
+	// enable anti-aliasing jitter
+	if ( blends > 1 ) {
+		r_jitter.SetBool( true );
 	}
 
-	// _D3XP adds viewnote screenie save to cdpath
-	if ( strstr( fileName, "viewnote" ) ) {
-		fileSystem->WriteFile( fileName, buffer, c, "fs_cdpath" );
-	} else {
-		fileSystem->WriteFile( fileName, buffer, c );
+	for ( int i = 0 ; i < blends ; i++ ) {
+		R_ReadTiledPixels( shot, ref );
 	}
 
-	R_StaticFree( buffer );
+	if ( blends > 1 ) {
+		r_jitter.SetBool( false );
+	}
 
 	takingScreenshot = false;
-
 }
 
 
@@ -943,7 +967,6 @@ screenshot [width] [height]
 screenshot [width] [height] [samples]
 ================== 
 */ 
-#define	MAX_BLENDS	256	// to keep the accumulation in shorts
 void R_ScreenShot_f( const idCmdArgs &args ) {
 	static int lastNumber = 0;
 	idStr checkname;
@@ -977,12 +1000,6 @@ void R_ScreenShot_f( const idCmdArgs &args ) {
 		width = atoi( args.Argv( 1 ) );
 		height = atoi( args.Argv( 2 ) );
 		blends = atoi( args.Argv( 3 ) );
-		if ( blends < 1 ) {
-			blends = 1;
-		}
-		if ( blends > MAX_BLENDS ) {
-			blends = MAX_BLENDS;
-		}
 		R_ScreenshotFilename( lastNumber, "screenshots/shot", checkname );
 		break;
 	default:

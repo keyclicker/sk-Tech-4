@@ -877,27 +877,21 @@ void idRenderSystemLocal::CaptureRenderToFile( const char *fileName, bool fixAlp
 	guiModel->Clear();
 	R_IssueRenderCommands();
 
-	qglReadBuffer( GL_BACK );
+	const pixelRect_t rect = { rc->x, rc->y, rc->width, rc->height };
 
-	// include extra space for OpenGL padding to word boundaries
-	int	c = ( rc->width + 3 ) * rc->height;
-	byte *data = (byte *)R_StaticAlloc( c * 3 );
-	
-	qglReadPixels( rc->x, rc->y, rc->width, rc->height, GL_RGB, GL_UNSIGNED_BYTE, data ); 
+	backend->ReadPixels( rect, [ rect, name = idStr( fileName ) ]( const byte *rgba ) {
+		const int bytes = rect.width * rect.height * 4;
+		byte *data = (byte *)R_StaticAlloc( bytes );
 
-	byte *data2 = (byte *)R_StaticAlloc( c * 4 );
+		memcpy( data, rgba, bytes );
+		for ( int i = 3 ; i < bytes ; i += 4 ) {
+			data[i] = 0xff;
+		}
 
-	for ( int i = 0 ; i < c ; i++ ) {
-		data2[ i * 4 ] = data[ i * 3 ];
-		data2[ i * 4 + 1 ] = data[ i * 3 + 1 ];
-		data2[ i * 4 + 2 ] = data[ i * 3 + 2 ];
-		data2[ i * 4 + 3 ] = 0xff;
-	}
+		R_WriteTGA( name.c_str(), data, rect.width, rect.height, true );
 
-	R_WriteTGA( fileName, data2, rc->width, rc->height, true );
-
-	R_StaticFree( data );
-	R_StaticFree( data2 );
+		R_StaticFree( data );
+	} );
 }
 
 
