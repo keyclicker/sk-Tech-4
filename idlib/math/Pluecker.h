@@ -340,7 +340,7 @@ ID_INLINE float idPluecker::PermutedInnerProduct( const idPluecker &a ) const {
 }
 
 ID_INLINE float idPluecker::Length() const {
-	return (float)idMath::Sqrt( p[5] * p[5] + p[4] * p[4] + p[2] * p[2] );
+	return idMath::Sqrt( p[5] * p[5] + p[4] * p[4] + p[2] * p[2] );
 }
 
 ID_INLINE float idPluecker::LengthSqr() const {

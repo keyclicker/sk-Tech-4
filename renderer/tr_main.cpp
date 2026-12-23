@@ -1129,8 +1129,7 @@ void R_RenderView( viewDef_t *parms ) {
 
 	// identify all the visible portalAreas, and the entityDefs and
 	// lightDefs that are in them and pass culling.
-	static_cast<idRenderWorldLocal *>( parms->renderWorld )
-		->FindViewLightsAndEntities();
+	parms->renderWorld->FindViewLightsAndEntities();
 
 	// constrain the view frustum to the view lights and entities
 	R_ConstrainViewFrustum();
@@ -1163,8 +1162,7 @@ void R_RenderView( viewDef_t *parms ) {
 
 	// write everything needed to the demo file
 	if ( session->writeDemo ) {
-		static_cast<idRenderWorldLocal *>( parms->renderWorld )
-			->WriteVisibleDefs( tr.viewDef );
+		parms->renderWorld->WriteVisibleDefs( tr.viewDef );
 	}
 
 	// add the rendering commands for this viewDef

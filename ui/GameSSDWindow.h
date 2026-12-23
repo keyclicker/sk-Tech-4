@@ -47,7 +47,7 @@ public:
 	float             crosshairWidth, crosshairHeight;
 
 	SSDCrossHair();
-	~SSDCrossHair();
+	~SSDCrossHair() = default;
 
 	virtual void WriteToSaveGame( idFile *savefile );
 	virtual void ReadFromSaveGame( idFile *savefile );

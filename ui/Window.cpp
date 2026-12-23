@@ -2797,14 +2797,14 @@ intptr_t idWindow::ParseTerm(
 	if ( token == "-" ) {
 		src->ReadToken( &token );
 		if ( token.type == TT_NUMBER || token == "." ) {
-			return ExpressionConstant( -(float)token.GetFloatValue() );
+			return ExpressionConstant( -token.GetFloatValue() );
 		}
 		src->Warning( "Bad negative number '%s'", token.c_str() );
 		return 0;
 	}
 
 	if ( token.type == TT_NUMBER || token == "." || token == "-" ) {
-		return ExpressionConstant( (float)token.GetFloatValue() );
+		return ExpressionConstant( token.GetFloatValue() );
 	}
 
 	// see if it is a table name

@@ -46,7 +46,7 @@ class idTimer {
 public:
 	idTimer();
 	idTimer( double clockTicks );
-	~idTimer();
+	~idTimer() = default;
 
 	idTimer operator+( const idTimer &t ) const;
 	idTimer operator-( const idTimer &t ) const;
@@ -96,7 +96,6 @@ ID_INLINE idTimer::idTimer( double _clockTicks ) {
 idTimer::~idTimer
 =================
 */
-ID_INLINE idTimer::~idTimer() = default;
 
 /*
 =================

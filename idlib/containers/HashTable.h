@@ -77,7 +77,7 @@ private:
 
 		hashnode_s( const idStr &k, Type v, hashnode_s *n )
 			: key( k ), value( v ), next( n ) {};
-		hashnode_s( const char *k, Type v, hashnode_s *n )
+		hashnode_s( const char *k, const Type &v, hashnode_s *n )
 			: key( k ), value( v ), next( n ) {};
 	};
 

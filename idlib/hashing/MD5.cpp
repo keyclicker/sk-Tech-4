@@ -169,7 +169,7 @@ void MD5_Update( MD5_CTX *ctx, unsigned char const *buf, unsigned int len ) {
 	/* Update bitcount */
 
 	t = ctx->bits[0];
-	if ( ( ctx->bits[0] = t + ( (unsigned int)len << 3 ) ) < t ) {
+	if ( ( ctx->bits[0] = t + ( len << 3 ) ) < t ) {
 		ctx->bits[1]++; /* Carry from low to high */
 	}
 	ctx->bits[1] += len >> 29;

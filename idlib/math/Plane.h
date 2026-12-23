@@ -402,9 +402,9 @@ ID_INLINE idVec4 &idPlane::ToVec4() {
 }
 
 ID_INLINE const float *idPlane::ToFloatPtr() const {
-	return reinterpret_cast<const float *>( &a );
+	return &a;
 }
 
 ID_INLINE float *idPlane::ToFloatPtr() {
-	return reinterpret_cast<float *>( &a );
+	return &a;
 }

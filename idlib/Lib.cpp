@@ -56,11 +56,11 @@ idLib::Init
 ================
 */
 void idLib::Init() {
-	assert( sizeof( bool ) == 1 );
+	static_assert( sizeof( bool ) == 1 );
 
 	// assumptions from the scripting compiler/interpreter
-	assert( sizeof( float ) == sizeof( int ) );
-	assert( sizeof( idVec3 ) == sizeof( float ) * 3 );
+	static_assert( sizeof( float ) == sizeof( int ) );
+	static_assert( sizeof( idVec3 ) == sizeof( float ) * 3 );
 
 	// initialize little/big endian conversion
 	Swap_Init();

@@ -180,8 +180,8 @@ private:
 	void LocalClear(); // we need to clear some internal data as well
 
 	void EmitGetInfo( netadr_t &serv );
-	void GUIAdd( int id, const networkServer_t server );
-	bool IsFiltered( const networkServer_t server );
+	void GUIAdd( int id, const networkServer_t &server );
+	bool IsFiltered( const networkServer_t &server );
 
 	static int Cmp( const int *a, const int *b );
 };

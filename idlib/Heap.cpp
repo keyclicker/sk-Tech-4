@@ -742,7 +742,7 @@ void *idHeap::MediumAllocate( dword bytes ) {
 		mediumFirstFreePage = p;
 
 		p->largestFree = pageSize;
-		p->firstFree = (void *)p->data;
+		p->firstFree = p->data;
 
 		mediumHeapEntry_s *e;
 		e = (mediumHeapEntry_s *)( p->firstFree );

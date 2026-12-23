@@ -1273,7 +1273,7 @@ void idAI::Think() {
 #ifdef _D3XP
 	if ( ai_showHealth.GetBool() ) {
 		idVec3 aboveHead( 0, 0, 20 );
-		gameRenderWorld->DrawText( va( "%d", (int)health ),
+		gameRenderWorld->DrawText( va( "%d", health ),
 			this->GetEyePosition() + aboveHead, 0.5f, colorWhite,
 			gameLocal.GetLocalPlayer()->viewAngles.ToMat3() );
 	}

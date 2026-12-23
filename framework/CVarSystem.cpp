@@ -247,7 +247,7 @@ void idInternalCVar::UpdateValue() {
 			value = valueString.c_str();
 		}
 	} else if ( flags & CVAR_INTEGER ) {
-		integerValue = (int)atoi( value );
+		integerValue = atoi( value );
 		if ( valueMin < valueMax ) {
 			if ( integerValue < valueMin ) {
 				integerValue = (int)valueMin;

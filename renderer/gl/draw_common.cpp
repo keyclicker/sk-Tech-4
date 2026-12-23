@@ -1555,7 +1555,7 @@ void RB_STD_DrawView() {
 
 	backEnd.depthFunc = GLS_DEPTHFUNC_EQUAL;
 
-	drawSurfs = (drawSurf_t **)&backEnd.viewDef->drawSurfs[0];
+	drawSurfs = &backEnd.viewDef->drawSurfs[0];
 	numDrawSurfs = backEnd.viewDef->numDrawSurfs;
 
 	// clear the z buffer, set the projection matrix, etc

@@ -34,6 +34,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
+#include <utility>
+
 #include "../idlib/precompiled.h"
 
 #include "snd_local.h"
@@ -1071,7 +1073,7 @@ idSoundEmitterLocal::SetSlowChannel
 */
 void idSoundEmitterLocal::SetSlowChannel(
 	const idSoundChannel *chan, idSlowChannel slow ) {
-	slowChannels[chan - channels] = slow;
+	slowChannels[chan - channels] = std::move( slow );
 }
 
 /*

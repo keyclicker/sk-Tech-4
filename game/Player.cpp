@@ -2008,7 +2008,7 @@ void idPlayer::Spawn() {
 		WeaponToggle_t newToggle;
 		strcpy( newToggle.name, kv->GetKey().c_str() );
 
-		idStr toggleData = kv->GetValue();
+		const idStr &toggleData = kv->GetValue();
 
 		idLexer src;
 		idToken token;

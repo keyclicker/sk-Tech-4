@@ -478,14 +478,14 @@ void idImage::GenerateImage( const byte *pic, int width, int height,
 
 		rgba[0] = rgba[1] = rgba[2] = 0;
 		rgba[3] = 255;
-		R_SetBorderTexels( (byte *)scaledBuffer, width, height, rgba );
+		R_SetBorderTexels( scaledBuffer, width, height, rgba );
 	}
 	if ( repeat == TR_CLAMP_TO_ZERO_ALPHA ) {
 		byte rgba[4];
 
 		rgba[0] = rgba[1] = rgba[2] = 255;
 		rgba[3] = 0;
-		R_SetBorderTexels( (byte *)scaledBuffer, width, height, rgba );
+		R_SetBorderTexels( scaledBuffer, width, height, rgba );
 	}
 
 	if ( generatorFunction == nullptr
@@ -567,8 +567,8 @@ void idImage::GenerateImage( const byte *pic, int width, int height,
 		// formats...
 		if ( depth == TD_DIFFUSE
 			&& idImageManager::image_colorMipLevels.GetBool() ) {
-			R_BlendOverTexture( (byte *)scaledBuffer,
-				scaled_width * scaled_height, mipBlendColors[miplevel] );
+			R_BlendOverTexture( scaledBuffer, scaled_width * scaled_height,
+				mipBlendColors[miplevel] );
 		}
 
 		levels.Append( { scaledBuffer, scaled_width * scaled_height * 4 } );

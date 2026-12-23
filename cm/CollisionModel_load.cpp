@@ -820,7 +820,7 @@ void idCollisionModelManagerLocal::SetupTrmModelStructure() {
 	assert( models );
 	models[MAX_SUBMODELS] = model;
 	// create node to hold the collision data
-	node = (cm_node_t *)AllocNode( model, 1 );
+	node = AllocNode( model, 1 );
 	node->planeType = -1;
 	model->node = node;
 	// allocate vertex and edge arrays
@@ -2364,7 +2364,7 @@ void idCollisionModelManagerLocal::ClearHash( idBounds &bounds ) {
 	if ( f > max ) {
 		max = f;
 	}
-	cm_vertexShift = (float)max / VERTEX_HASH_BOXSIZE;
+	cm_vertexShift = max / VERTEX_HASH_BOXSIZE;
 	for ( i = 0; ( 1 << i ) < cm_vertexShift; i++ ) {}
 	if ( i == 0 ) {
 		cm_vertexShift = 1;

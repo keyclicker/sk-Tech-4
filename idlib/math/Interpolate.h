@@ -120,7 +120,7 @@ ID_INLINE type idInterpolate<type>::GetCurrentValue( float time ) const {
 			currentValue = endValue;
 		} else {
 			currentValue = startValue
-				+ ( endValue - startValue ) * ( (float)deltaTime / duration );
+				+ ( endValue - startValue ) * ( deltaTime / duration );
 		}
 	}
 	return currentValue;
@@ -226,7 +226,7 @@ ID_INLINE void idInterpolateAccelDecelLinear<type>::Init( const float startTime,
 	this->linearTime = duration - this->accelTime - this->decelTime;
 	speed = ( endValue - startValue )
 		* ( 1000.0f
-			/ ( (float)this->linearTime
+			/ ( this->linearTime
 				+ ( this->accelTime + this->decelTime ) * 0.5f ) );
 
 	if ( this->accelTime ) {
@@ -414,7 +414,7 @@ ID_INLINE void idInterpolateAccelDecelSine<type>::Init( const float startTime,
 	this->linearTime = duration - this->accelTime - this->decelTime;
 	speed = ( endValue - startValue )
 		* ( 1000.0f
-			/ ( (float)this->linearTime
+			/ ( this->linearTime
 				+ ( this->accelTime + this->decelTime )
 					* idMath::SQRT_1OVER2 ) );
 

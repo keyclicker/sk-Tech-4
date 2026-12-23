@@ -49,7 +49,7 @@ const int MAX_PUSHED_EVENTS = 64;
 class idEventLoop {
 public:
 	idEventLoop();
-	~idEventLoop();
+	~idEventLoop() = default;
 
 	void Init();
 

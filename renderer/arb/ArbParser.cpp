@@ -603,7 +603,7 @@ void idArbParser::Declare( std::string_view name, Symbol symbol ) {
 
 	if ( std::ranges::contains( RESERVED, name ) ) {
 		Fail( std::format( "'{}' is a reserved word", name ) );
-	} else if ( !symbols.try_emplace( name, std::move( symbol ) ).second ) {
+	} else if ( !symbols.try_emplace( name, symbol ).second ) {
 		Fail( std::format( "'{}' is declared twice", name ) );
 	}
 }

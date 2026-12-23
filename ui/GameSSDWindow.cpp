@@ -60,8 +60,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 SSDCrossHair::SSDCrossHair() = default;
 
-SSDCrossHair::~SSDCrossHair() = default;
-
 void SSDCrossHair::WriteToSaveGame( idFile *savefile ) {
 	savefile->Write( &currentCrosshair, sizeof( currentCrosshair ) );
 	savefile->Write( &crosshairWidth, sizeof( crosshairWidth ) );

@@ -57,7 +57,7 @@ struct autoComplete_t {
 class idEditField {
 public:
 	idEditField();
-	~idEditField();
+	~idEditField() = default;
 
 	void Clear();
 	void SetWidthInChars( int w );

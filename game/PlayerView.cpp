@@ -1774,7 +1774,7 @@ FullscreenFXManager::~FullscreenFXManager() = default;
 FullscreenFXManager::FindFX
 ==================
 */
-FullscreenFX *FullscreenFXManager::FindFX( idStr name ) {
+FullscreenFX *FullscreenFXManager::FindFX( const idStr &name ) {
 	for ( int i = 0; i < fx.Num(); i++ ) {
 		if ( fx[i]->GetName() == name ) {
 			return fx[i];
@@ -1789,7 +1789,8 @@ FullscreenFX *FullscreenFXManager::FindFX( idStr name ) {
 FullscreenFXManager::CreateFX
 ==================
 */
-void FullscreenFXManager::CreateFX( idStr name, idStr fxtype, int fade ) {
+void FullscreenFXManager::CreateFX(
+	const idStr &name, const idStr &fxtype, int fade ) {
 	FullscreenFX *pfx = nullptr;
 
 	if ( fxtype == "helltime" ) {

@@ -693,7 +693,7 @@ int idDeclFile::LoadAndParse() {
 		for ( i = 0; i < numTypes; i++ ) {
 			idDeclType *typeInfo = declManagerLocal.GetDeclType( i );
 			if ( typeInfo && typeInfo->typeName.Icmp( token ) == 0 ) {
-				identifiedType = (declType_t)typeInfo->type;
+				identifiedType = typeInfo->type;
 				break;
 			}
 		}
@@ -1194,7 +1194,7 @@ declType_t idDeclManagerLocal::GetDeclTypeFromName(
 
 	for ( i = 0; i < declTypes.Num(); i++ ) {
 		if ( declTypes[i] && declTypes[i]->typeName.Icmp( typeName ) == 0 ) {
-			return (declType_t)declTypes[i]->type;
+			return declTypes[i]->type;
 		}
 	}
 	return DECL_MAX_TYPES;

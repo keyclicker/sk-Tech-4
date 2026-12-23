@@ -278,8 +278,8 @@ static void R_TubeDeform( drawSurf_t *surf ) {
 			idDrawVert *av1 = &ac[i1];
 			idDrawVert *av2 = &ac[i2];
 
-			*av1 = *(idDrawVert *)&tri->verts[i1];
-			*av2 = *(idDrawVert *)&tri->verts[i2];
+			*av1 = tri->verts[i1];
+			*av2 = tri->verts[i2];
 
 			l = 0.5 * lengths[j];
 
@@ -744,7 +744,7 @@ static void R_ExpandDeform( drawSurf_t *surf ) {
 
 	float dist = surf->shaderRegisters[surf->material->GetDeformRegister( 0 )];
 	for ( i = 0; i < tri->numVerts; i++ ) {
-		ac[i] = *(idDrawVert *)&tri->verts[i];
+		ac[i] = tri->verts[i];
 		ac[i].xyz = tri->verts[i].xyz + tri->verts[i].normal * dist;
 	}
 
@@ -777,7 +777,7 @@ static void R_MoveDeform( drawSurf_t *surf ) {
 
 	float dist = surf->shaderRegisters[surf->material->GetDeformRegister( 0 )];
 	for ( i = 0; i < tri->numVerts; i++ ) {
-		ac[i] = *(idDrawVert *)&tri->verts[i];
+		ac[i] = tri->verts[i];
 		ac[i].xyz[0] += dist;
 	}
 
@@ -825,7 +825,7 @@ static void R_TurbulentDeform( drawSurf_t *surf ) {
 		f = timeOfs + domain * f;
 		f += timeOfs;
 
-		ac[i] = *(idDrawVert *)&tri->verts[i];
+		ac[i] = tri->verts[i];
 
 		ac[i].st[0] += range * table->TableLookup( f );
 		ac[i].st[1] += range * table->TableLookup( f + tOfs );

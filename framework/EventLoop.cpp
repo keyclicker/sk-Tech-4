@@ -57,7 +57,6 @@ idEventLoop::idEventLoop() {
 idEventLoop::~idEventLoop
 =================
 */
-idEventLoop::~idEventLoop() = default;
 
 /*
 =================

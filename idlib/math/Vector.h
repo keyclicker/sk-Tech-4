@@ -159,7 +159,7 @@ ID_INLINE float &idVec2::operator[]( int index ) {
 }
 
 ID_INLINE float idVec2::Length() const {
-	return (float)idMath::Sqrt( x * x + y * y );
+	return idMath::Sqrt( x * x + y * y );
 }
 
 ID_INLINE float idVec2::LengthFast() const {
@@ -636,7 +636,7 @@ ID_INLINE idVec3 &idVec3::Cross( const idVec3 &a, const idVec3 &b ) {
 }
 
 ID_INLINE float idVec3::Length() const {
-	return (float)idMath::Sqrt( x * x + y * y + z * z );
+	return idMath::Sqrt( x * x + y * y + z * z );
 }
 
 ID_INLINE float idVec3::LengthSqr() const {
@@ -1007,7 +1007,7 @@ ID_INLINE bool idVec4::operator!=( const idVec4 &a ) const {
 }
 
 ID_INLINE float idVec4::Length() const {
-	return (float)idMath::Sqrt( x * x + y * y + z * z + w * w );
+	return idMath::Sqrt( x * x + y * y + z * z + w * w );
 }
 
 ID_INLINE float idVec4::LengthSqr() const {
@@ -1378,8 +1378,8 @@ ID_INLINE void idVec6::Zero() {
 }
 
 ID_INLINE float idVec6::Length() const {
-	return (float)idMath::Sqrt( p[0] * p[0] + p[1] * p[1] + p[2] * p[2]
-		+ p[3] * p[3] + p[4] * p[4] + p[5] * p[5] );
+	return idMath::Sqrt( p[0] * p[0] + p[1] * p[1] + p[2] * p[2] + p[3] * p[3]
+		+ p[4] * p[4] + p[5] * p[5] );
 }
 
 ID_INLINE float idVec6::LengthSqr() const {
@@ -1480,7 +1480,7 @@ public:
 	idVecX &operator+=( const idVecX &a );
 	idVecX &operator-=( const idVecX &a );
 
-	friend idVecX operator*( const float a, const idVecX b );
+	friend idVecX operator*( const float a, const idVecX &b );
 
 	bool Compare( const idVecX &a ) const; // exact compare, no epsilon
 
@@ -1637,7 +1637,7 @@ ID_INLINE idVecX &idVecX::operator/=( const float a ) {
 	return *this;
 }
 
-ID_INLINE idVecX operator*( const float a, const idVecX b ) {
+ID_INLINE idVecX operator*( const float a, const idVecX &b ) {
 	return b * a;
 }
 

@@ -91,7 +91,7 @@ void idAASBuild::ClearHash( const idBounds &bounds ) {
 	if ( f > max ) {
 		max = f;
 	}
-	aas_vertexShift = (float)max / VERTEX_HASH_BOXSIZE;
+	aas_vertexShift = max / VERTEX_HASH_BOXSIZE;
 	for ( i = 0; ( 1 << i ) < aas_vertexShift; i++ ) {}
 	if ( i == 0 ) {
 		aas_vertexShift = 1;

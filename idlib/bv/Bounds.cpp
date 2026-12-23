@@ -47,8 +47,8 @@ float idBounds::GetRadius() const {
 
 	total = 0.0f;
 	for ( i = 0; i < 3; i++ ) {
-		b0 = (float)idMath::Fabs( b[0][i] );
-		b1 = (float)idMath::Fabs( b[1][i] );
+		b0 = idMath::Fabs( b[0][i] );
+		b1 = idMath::Fabs( b[1][i] );
 		if ( b0 > b1 ) {
 			total += b0 * b0;
 		} else {
@@ -69,8 +69,8 @@ float idBounds::GetRadius( const idVec3 &center ) const {
 
 	total = 0.0f;
 	for ( i = 0; i < 3; i++ ) {
-		b0 = (float)idMath::Fabs( center[i] - b[0][i] );
-		b1 = (float)idMath::Fabs( b[1][i] - center[i] );
+		b0 = idMath::Fabs( center[i] - b[0][i] );
+		b1 = idMath::Fabs( b[1][i] - center[i] );
 		if ( b0 > b1 ) {
 			total += b0 * b0;
 		} else {

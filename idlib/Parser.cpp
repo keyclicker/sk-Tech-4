@@ -2864,7 +2864,7 @@ int idParser::ParseInt() {
 	}
 	if ( token.type == TT_PUNCTUATION && token == "-" ) {
 		idParser::ExpectTokenType( TT_NUMBER, TT_INTEGER, &token );
-		return -( (signed int)token.GetIntValue() );
+		return -token.GetIntValue();
 	} else if ( token.type != TT_NUMBER || token.subtype == TT_FLOAT ) {
 		idParser::Error( "expected integer value, found '%s'", token.c_str() );
 	}

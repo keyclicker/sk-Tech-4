@@ -1072,7 +1072,7 @@ extern int unzReadCurrentFile( unzFile file, void *buf, unsigned len ) {
 
 			pfile_in_zip_read_info->stream.next_in =
 				(Byte *)pfile_in_zip_read_info->read_buffer;
-			pfile_in_zip_read_info->stream.avail_in = (uInt)uReadThis;
+			pfile_in_zip_read_info->stream.avail_in = uReadThis;
 		}
 
 		if ( pfile_in_zip_read_info->compression_method == 0 ) {

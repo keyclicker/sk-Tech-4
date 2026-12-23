@@ -536,7 +536,7 @@ static bool SampleHighMesh( const renderBump_t *rb, const idVec3 &point,
 		}
 
 		// FIXME: casting away const
-		bl = (binLink_t *)&rb->hash->binLinks[block[0]][block[1]][block[2]];
+		bl = &rb->hash->binLinks[block[0]][block[1]][block[2]];
 		if ( bl->rayNumber == rayNumber ) {
 			continue; // already tested this block
 		}

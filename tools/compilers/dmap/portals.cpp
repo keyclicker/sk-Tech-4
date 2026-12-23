@@ -638,7 +638,7 @@ bool FloodEntities( tree_t *tree ) {
 		common->Printf( "entity reached from outside -- no filling\n" );
 	}
 
-	return (bool)( inside && !tree->outside_node.occupied );
+	return inside && !tree->outside_node.occupied;
 }
 
 /*

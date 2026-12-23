@@ -162,7 +162,7 @@ private:
 class idBrushList {
 public:
 	idBrushList();
-	~idBrushList();
+	~idBrushList() = default;
 
 	int Num() const { return numBrushes; }
 	int NumSides() const { return numBrushSides; }

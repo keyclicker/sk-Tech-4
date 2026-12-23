@@ -646,7 +646,7 @@ int idMaterial::ParseTerm( idLexer &src ) {
 	if ( token == "-" ) {
 		src.ReadToken( &token );
 		if ( token.type == TT_NUMBER || token == "." ) {
-			return GetExpressionConstant( -(float)token.GetFloatValue() );
+			return GetExpressionConstant( -token.GetFloatValue() );
 		}
 		src.Warning( "Bad negative number '%s'", token.c_str() );
 		SetMaterialFlag( MF_DEFAULTED );
@@ -654,7 +654,7 @@ int idMaterial::ParseTerm( idLexer &src ) {
 	}
 
 	if ( token.type == TT_NUMBER || token == "." || token == "-" ) {
-		return GetExpressionConstant( (float)token.GetFloatValue() );
+		return GetExpressionConstant( token.GetFloatValue() );
 	}
 
 	// see if it is a table name

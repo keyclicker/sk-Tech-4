@@ -67,7 +67,7 @@ struct decalProjectionInfo_t {
 class idRenderModelDecal {
 public:
 	idRenderModelDecal();
-	~idRenderModelDecal();
+	~idRenderModelDecal() = default;
 
 	static idRenderModelDecal *Alloc();
 	static void Free( idRenderModelDecal *decal );

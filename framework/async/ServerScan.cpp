@@ -466,7 +466,7 @@ void idServerScan::GUIUpdateSelected() {
 idServerScan::GUIAdd
 ================
 */
-void idServerScan::GUIAdd( int id, const networkServer_t server ) {
+void idServerScan::GUIAdd( int id, const networkServer_t &server ) {
 	idStr name = server.serverInfo.GetString( "si_name", GAME_NAME " Server" );
 	bool  d3xp = false;
 	bool  mod = false;
@@ -535,7 +535,7 @@ void idServerScan::ApplyFilter() {
 idServerScan::IsFiltered
 ================
 */
-bool idServerScan::IsFiltered( const networkServer_t server ) {
+bool idServerScan::IsFiltered( const networkServer_t &server ) {
 	int               i;
 	const idKeyValue *keyval;
 

@@ -118,7 +118,7 @@ enum cvarFlags_t {
 class idCVar {
 public:
 	// Never use the default constructor.
-	idCVar() { assert( typeid( this ) != typeid( idCVar ) ); }
+	idCVar() = default;
 
 	// Always use one of the following constructors.
 	idCVar( const char *name, const char *value, int flags,

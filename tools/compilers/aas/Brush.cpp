@@ -1037,7 +1037,6 @@ idBrushList::idBrushList() {
 idBrushList::~idBrushList
 ============
 */
-idBrushList::~idBrushList() = default;
 
 /*
 ============

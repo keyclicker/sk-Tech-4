@@ -946,7 +946,7 @@ float codec::Snr( byte *old, byte *bnew, int size ) {
 
 	fsnr = (float)ind;
 	fsnr /= ( size * size );
-	fsnr = (float)sqrt( fsnr );
+	fsnr = sqrt( fsnr );
 
 	return ( fsnr );
 }
@@ -1084,7 +1084,7 @@ void codec::FvqData(
 
 		lowestSNR = (float)mblur0;
 		lowestSNR /= ( size * size );
-		lowestSNR = (float)sqrt( lowestSNR );
+		lowestSNR = sqrt( lowestSNR );
 
 		sX = ( realx - lowX + 128 );
 		sY = ( realy - lowY + 128 );

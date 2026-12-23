@@ -66,7 +66,6 @@ idRenderModelDecal::idRenderModelDecal() {
 idRenderModelDecal::~idRenderModelDecal
 ==================
 */
-idRenderModelDecal::~idRenderModelDecal() = default;
 
 /*
 ==================

@@ -483,7 +483,7 @@ void idCollisionModelManagerLocal::DebugOutput( const idVec3 &origin ) {
 	num_translation++;
 	total_translation += t;
 	if ( cm_testTimes.GetInteger() > 9999 ) {
-		sprintf( buf, "%3dK", (int)( cm_testTimes.GetInteger() / 1000 ) );
+		sprintf( buf, "%3dK", cm_testTimes.GetInteger() / 1000 );
 	} else {
 		sprintf( buf, "%4d", cm_testTimes.GetInteger() );
 	}
@@ -537,7 +537,7 @@ void idCollisionModelManagerLocal::DebugOutput( const idVec3 &origin ) {
 		num_rotation++;
 		total_rotation += t;
 		if ( cm_testTimes.GetInteger() > 9999 ) {
-			sprintf( buf, "%3dK", (int)( cm_testTimes.GetInteger() / 1000 ) );
+			sprintf( buf, "%3dK", cm_testTimes.GetInteger() / 1000 );
 		} else {
 			sprintf( buf, "%4d", cm_testTimes.GetInteger() );
 		}

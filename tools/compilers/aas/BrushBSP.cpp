@@ -955,7 +955,7 @@ void idBrushBSP::BuildGrid_r(
 idBrushBSP::Build
 ============
 */
-void idBrushBSP::Build( idBrushList brushList, int skipContents,
+void idBrushBSP::Build( const idBrushList &brushList, int skipContents,
 	bool ( *ChopAllowed )( idBrush *b1, idBrush *b2 ),
 	bool ( *MergeAllowed )( idBrush *b1, idBrush *b2 ) ) {
 	int                      i;

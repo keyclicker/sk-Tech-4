@@ -1994,8 +1994,7 @@ lwSurface *lwGetSurface5( idFile *fp, int cksize, lwObject *obj ) {
 			case ID_VSPC: surf->specularity.val = getF4( fp ); break;
 
 			case ID_GLOS:
-				surf->glossiness.val =
-					(float)logf( (float)getU2( fp ) ) / 20.7944f;
+				surf->glossiness.val = logf( (float)getU2( fp ) ) / 20.7944f;
 				break;
 
 			case ID_SMAN: surf->smooth = getF4( fp ); break;
@@ -4138,7 +4137,7 @@ void cross( float a[], float b[], float c[] ) {
 void normalize( float v[] ) {
 	float r;
 
-	r = (float)idMath::Sqrt( dot( v, v ) );
+	r = idMath::Sqrt( dot( v, v ) );
 	if ( r > 0 ) {
 		v[0] /= r;
 		v[1] /= r;

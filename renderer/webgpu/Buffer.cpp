@@ -396,8 +396,8 @@ idRenderBackendWebGPU::FreeBuffer
 void idRenderBackendWebGPU::FreeBuffer( idBackendBuffer *buffer ) {
 	auto *bufferGPU = static_cast<idBackendBufferWebGPU *>( buffer );
 
-	retiredBuffers.push_back(
-		{ SizeClass( bufferGPU->size ), bufferGPU->buffer } );
+	retiredBuffers.emplace_back(
+		SizeClass( bufferGPU->size ), bufferGPU->buffer );
 	std::erase( pendingBuffers, bufferGPU );
 
 	delete bufferGPU;

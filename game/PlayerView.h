@@ -138,7 +138,7 @@ public:
 	virtual void AccumPass( const renderView_t *view ) {};
 	virtual bool HasAccum() { return false; };
 
-	void SetName( idStr n ) { name = n; };
+	void SetName( const idStr &n ) { name = n; };
 	idStr GetName() { return name; };
 
 	void SetFXManager( FullscreenFXManager *fx ) { fxman = fx; };
@@ -304,7 +304,7 @@ class FullscreenFXManager {
 	idPlayerView     *playerView;
 	const idMaterial *blendBackMaterial;
 
-	void CreateFX( idStr name, idStr fxtype, int fade );
+	void CreateFX( const idStr &name, const idStr &fxtype, int fade );
 
 public:
 	FullscreenFXManager();
@@ -322,7 +322,7 @@ public:
 
 	int GetNum() { return fx.Num(); };
 	FullscreenFX *GetFX( int index ) { return fx[index]; };
-	FullscreenFX *FindFX( idStr name );
+	FullscreenFX *FindFX( const idStr &name );
 
 	void Save( idSaveGame *savefile );
 	void Restore( idRestoreGame *savefile );

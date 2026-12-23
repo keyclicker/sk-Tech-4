@@ -183,8 +183,8 @@ static void SetSampler( idBackendImageWebGPU *image, const samplerKey_t &key ) {
 			descriptor.lodMaxClamp = 0.0f;
 		}
 
-		samplers.push_back(
-			{ key, wgpuDeviceCreateSampler( gpu.device, &descriptor ) } );
+		samplers.emplace_back(
+			key, wgpuDeviceCreateSampler( gpu.device, &descriptor ) );
 	}
 
 	image->sampler = samplers[i].second;

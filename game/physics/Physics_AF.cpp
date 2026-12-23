@@ -3375,9 +3375,9 @@ void idAFConstraint_ConeLimit::Setup( idAFBody *b1, idAFBody *b2,
 	this->coneAnchor = coneAnchor;
 	this->body1Axis = body1Axis;
 	this->body1Axis.Normalize();
-	this->cosAngle = (float)cos( DEG2RAD( coneAngle * 0.5f ) );
-	this->sinHalfAngle = (float)sin( DEG2RAD( coneAngle * 0.25f ) );
-	this->cosHalfAngle = (float)cos( DEG2RAD( coneAngle * 0.25f ) );
+	this->cosAngle = cos( DEG2RAD( coneAngle * 0.5f ) );
+	this->sinHalfAngle = sin( DEG2RAD( coneAngle * 0.25f ) );
+	this->cosHalfAngle = cos( DEG2RAD( coneAngle * 0.25f ) );
 }
 
 /*
@@ -3547,8 +3547,8 @@ void idAFConstraint_ConeLimit::DebugDraw() {
 	z = anchor + ax * size * cosAngle;
 	start = x + z;
 	for ( a = 0.0f; a < 360.0f; a += 45.0f ) {
-		end = x * (float)cos( DEG2RAD( a + 45.0f ) )
-			+ y * (float)sin( DEG2RAD( a + 45.0f ) ) + z;
+		end = x * cos( DEG2RAD( a + 45.0f ) ) + y * sin( DEG2RAD( a + 45.0f ) )
+			+ z;
 		gameRenderWorld->DebugLine( colorMagenta, anchor, start );
 		gameRenderWorld->DebugLine( colorMagenta, start, end );
 		start = end;
@@ -3627,12 +3627,12 @@ void idAFConstraint_PyramidLimit::Setup( idAFBody *b1, idAFBody *b2,
 	// pyramid top
 	this->pyramidAnchor = pyramidAnchor;
 	// angles
-	cosAngle[0] = (float)cos( DEG2RAD( pyramidAngle1 * 0.5f ) );
-	cosAngle[1] = (float)cos( DEG2RAD( pyramidAngle2 * 0.5f ) );
-	sinHalfAngle[0] = (float)sin( DEG2RAD( pyramidAngle1 * 0.25f ) );
-	sinHalfAngle[1] = (float)sin( DEG2RAD( pyramidAngle2 * 0.25f ) );
-	cosHalfAngle[0] = (float)cos( DEG2RAD( pyramidAngle1 * 0.25f ) );
-	cosHalfAngle[1] = (float)cos( DEG2RAD( pyramidAngle2 * 0.25f ) );
+	cosAngle[0] = cos( DEG2RAD( pyramidAngle1 * 0.5f ) );
+	cosAngle[1] = cos( DEG2RAD( pyramidAngle2 * 0.5f ) );
+	sinHalfAngle[0] = sin( DEG2RAD( pyramidAngle1 * 0.25f ) );
+	sinHalfAngle[1] = sin( DEG2RAD( pyramidAngle2 * 0.25f ) );
+	cosHalfAngle[0] = cos( DEG2RAD( pyramidAngle1 * 0.25f ) );
+	cosHalfAngle[1] = cos( DEG2RAD( pyramidAngle2 * 0.25f ) );
 
 	this->body1Axis = body1Axis;
 }

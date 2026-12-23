@@ -169,7 +169,7 @@ void idCinematic::InitCinematic() {
 		ROQ_VR_tab[i] = (int)( ( t_vr * x ) + ( 1 << 5 ) );
 		ROQ_UG_tab[i] = (int)( ( -t_ug * x ) );
 		ROQ_VG_tab[i] = (int)( ( -t_vg * x ) + ( 1 << 5 ) );
-		ROQ_YY_tab[i] = (int)( ( i << 6 ) | ( i >> 2 ) );
+		ROQ_YY_tab[i] = ( i << 6 ) | ( i >> 2 );
 	}
 
 	file = (byte *)Mem_Alloc( 65536 );
@@ -852,7 +852,7 @@ idCinematicLocal::yuv_to_rgb
 ==============
 */
 unsigned short idCinematicLocal::yuv_to_rgb( int y, int u, int v ) {
-	int r, g, b, YY = (int)( ROQ_YY_tab[( y )] );
+	int r, g, b, YY = ROQ_YY_tab[y];
 
 	r = ( YY + ROQ_VR_tab[v] ) >> 9;
 	g = ( YY + ROQ_UG_tab[u] + ROQ_VG_tab[v] ) >> 8;
@@ -886,7 +886,7 @@ idCinematicLocal::yuv_to_rgb24
 ==============
 */
 unsigned int idCinematicLocal::yuv_to_rgb24( int y, int u, int v ) {
-	int r, g, b, YY = (int)( ROQ_YY_tab[( y )] );
+	int r, g, b, YY = ROQ_YY_tab[y];
 
 	r = ( YY + ROQ_VR_tab[v] ) >> 6;
 	g = ( YY + ROQ_UG_tab[u] + ROQ_VG_tab[v] ) >> 6;
@@ -937,7 +937,7 @@ void idCinematicLocal::decodeCodeBook( byte *input, unsigned short roq_flags ) {
 
 	four *= 2;
 
-	bptr = (unsigned short *)vq2;
+	bptr = vq2;
 
 	if ( !half ) {
 		if ( !smootheddouble ) {
@@ -958,12 +958,12 @@ void idCinematicLocal::decodeCodeBook( byte *input, unsigned short roq_flags ) {
 					*bptr++ = yuv_to_rgb( y3, cr, cb );
 				}
 
-				cptr = (unsigned short *)vq4;
-				dptr = (unsigned short *)vq8;
+				cptr = vq4;
+				dptr = vq8;
 
 				for ( i = 0; i < four; i++ ) {
-					aptr = (unsigned short *)vq2 + ( *input++ ) * 4;
-					bptr = (unsigned short *)vq2 + ( *input++ ) * 4;
+					aptr = vq2 + ( *input++ ) * 4;
+					bptr = vq2 + ( *input++ ) * 4;
 					for ( j = 0; j < 2; j++ )
 						VQ2TO4( aptr, bptr, cptr, dptr );
 				}
@@ -1014,12 +1014,12 @@ void idCinematicLocal::decodeCodeBook( byte *input, unsigned short roq_flags ) {
 					*bptr++ = yuv_to_rgb( y3, cr, cb );
 				}
 
-				cptr = (unsigned short *)vq4;
-				dptr = (unsigned short *)vq8;
+				cptr = vq4;
+				dptr = vq8;
 
 				for ( i = 0; i < four; i++ ) {
-					aptr = (unsigned short *)vq2 + ( *input++ ) * 8;
-					bptr = (unsigned short *)vq2 + ( *input++ ) * 8;
+					aptr = vq2 + ( *input++ ) * 8;
+					bptr = vq2 + ( *input++ ) * 8;
 					for ( j = 0; j < 2; j++ ) {
 						VQ2TO4( aptr, bptr, cptr, dptr );
 						VQ2TO4( aptr, bptr, cptr, dptr );
@@ -1073,12 +1073,12 @@ void idCinematicLocal::decodeCodeBook( byte *input, unsigned short roq_flags ) {
 				*bptr++ = yuv_to_rgb( y2, cr, cb );
 			}
 
-			cptr = (unsigned short *)vq4;
-			dptr = (unsigned short *)vq8;
+			cptr = vq4;
+			dptr = vq8;
 
 			for ( i = 0; i < four; i++ ) {
-				aptr = (unsigned short *)vq2 + ( *input++ ) * 2;
-				bptr = (unsigned short *)vq2 + ( *input++ ) * 2;
+				aptr = vq2 + ( *input++ ) * 2;
+				bptr = vq2 + ( *input++ ) * 2;
 				for ( j = 0; j < 2; j++ ) {
 					VQ2TO2( aptr, bptr, cptr, dptr );
 				}

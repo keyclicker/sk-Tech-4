@@ -165,8 +165,7 @@ void idRenderWindow::Draw( int time, float x, float y ) {
 	refdef.width = drawRect.w;
 	refdef.height = drawRect.h;
 	refdef.fov_x = 90;
-	refdef.fov_y =
-		2 * atan( (float)drawRect.h / drawRect.w ) * idMath::M_RAD2DEG;
+	refdef.fov_y = 2 * atan( drawRect.h / drawRect.w ) * idMath::M_RAD2DEG;
 
 	refdef.time = time;
 	world->RenderScene( &refdef );

@@ -54,7 +54,7 @@ Reachability_Write
 */
 bool Reachability_Write( idFile *fp, idReachability *reach ) {
 	fp->WriteFloatString( "\t\t%d %d (%f %f %f) (%f %f %f) %d %d",
-		(int)reach->travelType, (int)reach->toAreaNum, reach->start.x,
+		reach->travelType, (int)reach->toAreaNum, reach->start.x,
 		reach->start.y, reach->start.z, reach->end.x, reach->end.y,
 		reach->end.z, reach->edgeNum, (int)reach->travelTime );
 	return true;
