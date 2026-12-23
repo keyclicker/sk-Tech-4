@@ -1301,7 +1301,7 @@ void idThread::Event_GetPersistantVector( const char *key ) {
 idThread::Event_AngToForward
 ================
 */
-void idThread::Event_AngToForward( idAngles &ang ) {
+void idThread::Event_AngToForward( const idAngles &ang ) {
 	ReturnVector( ang.ToForward() );
 }
 
@@ -1310,7 +1310,7 @@ void idThread::Event_AngToForward( idAngles &ang ) {
 idThread::Event_AngToRight
 ================
 */
-void idThread::Event_AngToRight( idAngles &ang ) {
+void idThread::Event_AngToRight( const idAngles &ang ) {
 	idVec3 vec;
 
 	ang.ToVectors( nullptr, &vec );
@@ -1322,7 +1322,7 @@ void idThread::Event_AngToRight( idAngles &ang ) {
 idThread::Event_AngToUp
 ================
 */
-void idThread::Event_AngToUp( idAngles &ang ) {
+void idThread::Event_AngToUp( const idAngles &ang ) {
 	idVec3 vec;
 
 	ang.ToVectors( nullptr, nullptr, &vec );

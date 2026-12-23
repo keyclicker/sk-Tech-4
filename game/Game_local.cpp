@@ -3397,19 +3397,13 @@ idEntity *idGameLocal::SpawnEntityType( const idTypeInfo &classdef,
 		Error( "Attempted to spawn non-entity class '%s'", classdef.classname );
 	}
 
-	try {
-		if ( args ) {
-			spawnArgs = *args;
-		} else {
-			spawnArgs.Clear();
-		}
-		obj = classdef.CreateInstance();
-		obj->CallSpawn();
+	if ( args ) {
+		spawnArgs = *args;
+	} else {
+		spawnArgs.Clear();
 	}
-
-	catch ( idAllocError & ) {
-		obj = nullptr;
-	}
+	obj = classdef.CreateInstance();
+	obj->CallSpawn();
 	spawnArgs.Clear();
 
 	return static_cast<idEntity *>( obj );

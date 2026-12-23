@@ -49,7 +49,6 @@ set( game_sources
 	gamesys/StateDump.cpp
 	gamesys/SysCmds.cpp
 	gamesys/SysCvar.cpp
-	gamesys/TypeInfo.cpp
 	physics/Clip.cpp
 	physics/Force.cpp
 	physics/Force_Constant.cpp

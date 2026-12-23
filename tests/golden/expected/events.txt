@@ -1,0 +1,12 @@
+string 127
+empty string ''
+integer ab bcd
+vector 0 90 0 -0 1 -0
+float 1 0.100000
+entity 0 1
+many 0.373437 0 0 1
+unknown 0 no
+removed '' 0 0 0 0
+^3WARNING: ^1script/events.script(81): Thread 'events_no_entity': Entity not found for event 'bind'. Terminating thread.
+no entity 1
+events_test done

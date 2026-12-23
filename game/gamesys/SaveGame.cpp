@@ -36,8 +36,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../Game_local.h"
 
-#include "TypeInfo.h"
-
 /*
 Save game related helper classes.
 

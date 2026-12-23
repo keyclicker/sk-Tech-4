@@ -2,5 +2,6 @@
 // brings main().
 
 #include "script/language.script"
+#include "script/events.script"
 #include "script/actors.script"
 #include "script/weapon.script"

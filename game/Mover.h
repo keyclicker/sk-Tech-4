@@ -181,11 +181,11 @@ private:
 	void Event_MoveDecelerateTo( float speed, float time );
 	void Event_RotateDownTo( int axis, float angle );
 	void Event_RotateUpTo( int axis, float angle );
-	void Event_RotateTo( idAngles &angles );
-	void Event_Rotate( idAngles &angles );
-	void Event_RotateOnce( idAngles &angles );
+	void Event_RotateTo( const idAngles &angles );
+	void Event_Rotate( const idAngles &angles );
+	void Event_RotateOnce( const idAngles &angles );
 	void Event_Bob( float speed, float phase, idVec3 &depth );
-	void Event_Sway( float speed, float phase, idAngles &depth );
+	void Event_Sway( float speed, float phase, const idAngles &depth );
 	void Event_SetAccelSound( const char *sound );
 	void Event_SetDecelSound( const char *sound );
 	void Event_SetMoveSound( const char *sound );

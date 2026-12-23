@@ -44,8 +44,6 @@ run-time instancing of objects.
 
 #include "../Game_local.h"
 
-#include "TypeInfo.h"
-
 /***********************************************************************
 
   idTypeInfo
@@ -69,7 +67,7 @@ are initialized before superclasses.
 ================
 */
 idTypeInfo::idTypeInfo( const char *classname, const char *superclass,
-	idEventFunc<idClass> *eventCallbacks, idClass *( *CreateInstance )(),
+	const idEventFunc *eventCallbacks, idClass *( *CreateInstance )(),
 	void ( idClass::*Spawn )(),
 	void ( idClass::*Save )( idSaveGame *savefile ) const,
 	void ( idClass::*Restore )( idRestoreGame *savefile ) ) {
@@ -85,7 +83,6 @@ idTypeInfo::idTypeInfo( const char *classname, const char *superclass,
 	this->Restore = Restore;
 	this->CreateInstance = CreateInstance;
 	this->super = idClass::GetClass( superclass );
-	this->freeEventMap = false;
 	typeNum = 0;
 	lastChild = 0;
 
@@ -115,15 +112,6 @@ idTypeInfo::idTypeInfo( const char *classname, const char *superclass,
 
 /*
 ================
-idTypeInfo::~idTypeInfo
-================
-*/
-idTypeInfo::~idTypeInfo() {
-	Shutdown();
-}
-
-/*
-================
 idTypeInfo::Init
 
 Initializes the event callback table for the class.  Creates a
@@ -131,12 +119,7 @@ table for fast lookups of event functions.  Should only be called once.
 ================
 */
 void idTypeInfo::Init() {
-	idTypeInfo           *c;
-	idEventFunc<idClass> *def;
-	int                   ev;
-	int                   i;
-	bool                 *set;
-	int                   num;
+	idTypeInfo *c;
 
 	if ( eventMap ) {
 		// we've already been initialized by a subclass
@@ -163,56 +146,41 @@ void idTypeInfo::Init() {
 
 	// if we're not adding any new event callbacks, we can just use our
 	// superclass's table
-	if ( ( !eventCallbacks || !eventCallbacks->event ) && super ) {
+	if ( !eventCallbacks->event && super ) {
 		eventMap = super->eventMap;
 		return;
 	}
 
-	// set a flag so we know to delete the eventMap table
-	freeEventMap = true;
-
 	// Allocate our new table.  It has to have as many entries as there
 	// are events.  NOTE: could save some space by keeping track of the maximum
 	// event that the class responds to and doing range checking.
-	num = idEventDef::NumEventCommands();
-	eventMap = new eventCallback_t[num];
-	memset( eventMap, 0, sizeof( eventCallback_t ) * num );
+	const int num = idEventDef::NumEventCommands();
+	ownEventMap = std::make_unique<eventCallback_t[]>( num );
+	eventMap = ownEventMap.get();
 	eventCallbackMemory += sizeof( eventCallback_t ) * num;
-
-	// allocate temporary memory for flags so that the subclass's event
-	// callbacks override the superclass's event callback
-	set = new bool[num];
-	memset( set, 0, sizeof( bool ) * num );
 
 	// go through the inheritence order and copies the event callback function
 	// into a list indexed by the event number.  This allows fast lookups of
 	// event functions.
 	for ( c = this; c != nullptr; c = c->super ) {
-		def = c->eventCallbacks;
-		if ( !def ) {
-			continue;
-		}
-
 		// go through each entry until we hit the NULL terminator
-		for ( i = 0; def[i].event != nullptr; i++ ) {
-			ev = def[i].event->GetEventNum();
+		for ( const idEventFunc *def = c->eventCallbacks; def->event; def++ ) {
+			eventCallback_t &callback = ownEventMap[def->event->GetEventNum()];
 
-			if ( set[ev] ) {
+			// the subclass's event callbacks override the superclass's
+			if ( callback ) {
 				continue;
 			}
-			set[ev] = true;
-			eventMap[ev] = def[i].function;
+			callback = def->function;
 
-			if ( !def[i].event->TakesArgs( def[i].argTypes ) ) {
+			if ( !def->event->TakesArgs( def->argTypes ) ) {
 				gameLocal.Error(
 					"%s: handler of event '%s' takes '%s', not '%s'",
-					c->classname, def[i].event->GetName(), def[i].argTypes,
-					def[i].event->GetArgFormat() );
+					c->classname, def->event->GetName(), def->argTypes,
+					def->event->GetArgFormat() );
 			}
 		}
 	}
-
-	delete[] set;
 }
 
 /*
@@ -226,12 +194,8 @@ from the class list since the program is shutting down.
 */
 void idTypeInfo::Shutdown() {
 	// free up the memory used for event lookups
-	if ( eventMap ) {
-		if ( freeEventMap ) {
-			delete[] eventMap;
-		}
-		eventMap = nullptr;
-	}
+	ownEventMap.reset();
+	eventMap = nullptr;
 	typeNum = 0;
 	lastChild = 0;
 }
@@ -294,13 +258,6 @@ classSpawnFunc_t idClass::CallSpawnFunc( idTypeInfo *cls ) {
 
 	return cls->Spawn;
 }
-
-/*
-================
-idClass::FindUninitializedMemory
-================
-*/
-void idClass::FindUninitializedMemory() {}
 
 /*
 ================
@@ -444,33 +401,24 @@ void idClass::Shutdown() {
 	initialized = false;
 }
 
+// the size of an object is kept in front of it, which must not cost it its
+// alignment
+static constexpr size_t OBJECT_HEADER_SIZE = alignof( max_align_t );
+
 /*
 ================
 idClass::new
 ================
 */
 void *idClass::operator new( size_t s ) {
-	intptr_t *p;
+	s += OBJECT_HEADER_SIZE;
 
-	s += sizeof( intptr_t );
-	p = (intptr_t *)Mem_Alloc( s );
-	*p = s;
+	byte *header = static_cast<byte *>( Mem_Alloc( s ) );
+	*reinterpret_cast<size_t *>( header ) = s;
 	memused += s;
 	numobjects++;
 
-	return p + 1;
-}
-
-void *idClass::operator new( size_t s, int, int, char *, int ) {
-	intptr_t *p;
-
-	s += sizeof( intptr_t );
-	p = (intptr_t *)Mem_Alloc( s );
-	*p = s;
-	memused += s;
-	numobjects++;
-
-	return p + 1;
+	return header + OBJECT_HEADER_SIZE;
 }
 
 /*
@@ -479,25 +427,14 @@ idClass::delete
 ================
 */
 void idClass::operator delete( void *ptr ) {
-	intptr_t *p;
-
-	if ( ptr ) {
-		p = ( (intptr_t *)ptr ) - 1;
-		memused -= *p;
-		numobjects--;
-		Mem_Free( p );
+	if ( !ptr ) {
+		return;
 	}
-}
 
-void idClass::operator delete( void *ptr, int, int, char *, int ) {
-	intptr_t *p;
-
-	if ( ptr ) {
-		p = ( (intptr_t *)ptr ) - 1;
-		memused -= *p;
-		numobjects--;
-		Mem_Free( p );
-	}
+	byte *header = static_cast<byte *>( ptr ) - OBJECT_HEADER_SIZE;
+	memused -= *reinterpret_cast<size_t *>( header );
+	numobjects--;
+	Mem_Free( header );
 }
 
 /*
@@ -607,19 +544,15 @@ idClass::PostEventArgs
 ================
 */
 bool idClass::PostEventArgs(
-	const idEventDef *ev, int time, int numargs, ... ) {
-	idTypeInfo *c;
-	idEvent    *event;
-	va_list     args;
-
+	const idEventDef *ev, int time, std::span<const idEventArg> args ) {
 	assert( ev );
 
 	if ( !idEvent::initialized ) {
 		return false;
 	}
 
-	c = GetType();
-	if ( !c->eventMap[ev->GetEventNum()] ) {
+	const idTypeInfo *c = GetType();
+	if ( !c->RespondsTo( *ev ) ) {
 		// we don't respond to this event, so ignore it
 		return false;
 	}
@@ -632,203 +565,9 @@ bool idClass::PostEventArgs(
 		return true;
 	}
 
-	va_start( args, numargs );
-	event = idEvent::Alloc( ev, numargs, args );
-	va_end( args );
-
-	event->Schedule( this, c, time );
+	idEvent::Alloc( ev, args )->Schedule( this, c, time );
 
 	return true;
-}
-
-/*
-================
-idClass::PostEventMS
-================
-*/
-bool idClass::PostEventMS( const idEventDef *ev, int time ) {
-	return PostEventArgs( ev, time, 0 );
-}
-
-/*
-================
-idClass::PostEventMS
-================
-*/
-bool idClass::PostEventMS( const idEventDef *ev, int time, idEventArg arg1 ) {
-	return PostEventArgs( ev, time, 1, &arg1 );
-}
-
-/*
-================
-idClass::PostEventMS
-================
-*/
-bool idClass::PostEventMS(
-	const idEventDef *ev, int time, idEventArg arg1, idEventArg arg2 ) {
-	return PostEventArgs( ev, time, 2, &arg1, &arg2 );
-}
-
-/*
-================
-idClass::PostEventMS
-================
-*/
-bool idClass::PostEventMS( const idEventDef *ev, int time, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3 ) {
-	return PostEventArgs( ev, time, 3, &arg1, &arg2, &arg3 );
-}
-
-/*
-================
-idClass::PostEventMS
-================
-*/
-bool idClass::PostEventMS( const idEventDef *ev, int time, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3, idEventArg arg4 ) {
-	return PostEventArgs( ev, time, 4, &arg1, &arg2, &arg3, &arg4 );
-}
-
-/*
-================
-idClass::PostEventMS
-================
-*/
-bool idClass::PostEventMS( const idEventDef *ev, int time, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5 ) {
-	return PostEventArgs( ev, time, 5, &arg1, &arg2, &arg3, &arg4, &arg5 );
-}
-
-/*
-================
-idClass::PostEventMS
-================
-*/
-bool idClass::PostEventMS( const idEventDef *ev, int time, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5,
-	idEventArg arg6 ) {
-	return PostEventArgs(
-		ev, time, 6, &arg1, &arg2, &arg3, &arg4, &arg5, &arg6 );
-}
-
-/*
-================
-idClass::PostEventMS
-================
-*/
-bool idClass::PostEventMS( const idEventDef *ev, int time, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5,
-	idEventArg arg6, idEventArg arg7 ) {
-	return PostEventArgs(
-		ev, time, 7, &arg1, &arg2, &arg3, &arg4, &arg5, &arg6, &arg7 );
-}
-
-/*
-================
-idClass::PostEventMS
-================
-*/
-bool idClass::PostEventMS( const idEventDef *ev, int time, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5,
-	idEventArg arg6, idEventArg arg7, idEventArg arg8 ) {
-	return PostEventArgs(
-		ev, time, 8, &arg1, &arg2, &arg3, &arg4, &arg5, &arg6, &arg7, &arg8 );
-}
-
-/*
-================
-idClass::PostEventSec
-================
-*/
-bool idClass::PostEventSec( const idEventDef *ev, float time ) {
-	return PostEventArgs( ev, SEC2MS( time ), 0 );
-}
-
-/*
-================
-idClass::PostEventSec
-================
-*/
-bool idClass::PostEventSec(
-	const idEventDef *ev, float time, idEventArg arg1 ) {
-	return PostEventArgs( ev, SEC2MS( time ), 1, &arg1 );
-}
-
-/*
-================
-idClass::PostEventSec
-================
-*/
-bool idClass::PostEventSec(
-	const idEventDef *ev, float time, idEventArg arg1, idEventArg arg2 ) {
-	return PostEventArgs( ev, SEC2MS( time ), 2, &arg1, &arg2 );
-}
-
-/*
-================
-idClass::PostEventSec
-================
-*/
-bool idClass::PostEventSec( const idEventDef *ev, float time, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3 ) {
-	return PostEventArgs( ev, SEC2MS( time ), 3, &arg1, &arg2, &arg3 );
-}
-
-/*
-================
-idClass::PostEventSec
-================
-*/
-bool idClass::PostEventSec( const idEventDef *ev, float time, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3, idEventArg arg4 ) {
-	return PostEventArgs( ev, SEC2MS( time ), 4, &arg1, &arg2, &arg3, &arg4 );
-}
-
-/*
-================
-idClass::PostEventSec
-================
-*/
-bool idClass::PostEventSec( const idEventDef *ev, float time, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5 ) {
-	return PostEventArgs(
-		ev, SEC2MS( time ), 5, &arg1, &arg2, &arg3, &arg4, &arg5 );
-}
-
-/*
-================
-idClass::PostEventSec
-================
-*/
-bool idClass::PostEventSec( const idEventDef *ev, float time, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5,
-	idEventArg arg6 ) {
-	return PostEventArgs(
-		ev, SEC2MS( time ), 6, &arg1, &arg2, &arg3, &arg4, &arg5, &arg6 );
-}
-
-/*
-================
-idClass::PostEventSec
-================
-*/
-bool idClass::PostEventSec( const idEventDef *ev, float time, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5,
-	idEventArg arg6, idEventArg arg7 ) {
-	return PostEventArgs( ev, SEC2MS( time ), 7, &arg1, &arg2, &arg3, &arg4,
-		&arg5, &arg6, &arg7 );
-}
-
-/*
-================
-idClass::PostEventSec
-================
-*/
-bool idClass::PostEventSec( const idEventDef *ev, float time, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5,
-	idEventArg arg6, idEventArg arg7, idEventArg arg8 ) {
-	return PostEventArgs( ev, SEC2MS( time ), 8, &arg1, &arg2, &arg3, &arg4,
-		&arg5, &arg6, &arg7, &arg8 );
 }
 
 /*
@@ -836,26 +575,17 @@ bool idClass::PostEventSec( const idEventDef *ev, float time, idEventArg arg1,
 idClass::ProcessEventArgs
 ================
 */
-bool idClass::ProcessEventArgs( const idEventDef *ev, int numargs, ... ) {
-	idTypeInfo *c;
-	int         num;
-	intptr_t    data[D_EVENT_MAXARGS];
-	va_list     args;
-
+bool idClass::ProcessEventArgs(
+	const idEventDef *ev, std::span<const idEventArg> args ) {
 	assert( ev );
-	assert( idEvent::initialized );
 
-	c = GetType();
-	num = ev->GetEventNum();
-	if ( !c->eventMap[num] ) {
+	if ( !RespondsTo( *ev ) ) {
 		// we don't respond to this event, so ignore it
 		return false;
 	}
 
-	va_start( args, numargs );
-	idEvent::CopyArgs( ev, numargs, args, data );
-	va_end( args );
-
+	intptr_t data[D_EVENT_MAXARGS];
+	idEvent::CopyArgs( ev, args, data );
 	ProcessEventArgPtr( ev, data );
 
 	return true;
@@ -863,106 +593,10 @@ bool idClass::ProcessEventArgs( const idEventDef *ev, int numargs, ... ) {
 
 /*
 ================
-idClass::ProcessEvent
-================
-*/
-bool idClass::ProcessEvent( const idEventDef *ev ) {
-	return ProcessEventArgs( ev, 0 );
-}
-
-/*
-================
-idClass::ProcessEvent
-================
-*/
-bool idClass::ProcessEvent( const idEventDef *ev, idEventArg arg1 ) {
-	return ProcessEventArgs( ev, 1, &arg1 );
-}
-
-/*
-================
-idClass::ProcessEvent
-================
-*/
-bool idClass::ProcessEvent(
-	const idEventDef *ev, idEventArg arg1, idEventArg arg2 ) {
-	return ProcessEventArgs( ev, 2, &arg1, &arg2 );
-}
-
-/*
-================
-idClass::ProcessEvent
-================
-*/
-bool idClass::ProcessEvent(
-	const idEventDef *ev, idEventArg arg1, idEventArg arg2, idEventArg arg3 ) {
-	return ProcessEventArgs( ev, 3, &arg1, &arg2, &arg3 );
-}
-
-/*
-================
-idClass::ProcessEvent
-================
-*/
-bool idClass::ProcessEvent( const idEventDef *ev, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3, idEventArg arg4 ) {
-	return ProcessEventArgs( ev, 4, &arg1, &arg2, &arg3, &arg4 );
-}
-
-/*
-================
-idClass::ProcessEvent
-================
-*/
-bool idClass::ProcessEvent( const idEventDef *ev, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5 ) {
-	return ProcessEventArgs( ev, 5, &arg1, &arg2, &arg3, &arg4, &arg5 );
-}
-
-/*
-================
-idClass::ProcessEvent
-================
-*/
-bool idClass::ProcessEvent( const idEventDef *ev, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5,
-	idEventArg arg6 ) {
-	return ProcessEventArgs( ev, 6, &arg1, &arg2, &arg3, &arg4, &arg5, &arg6 );
-}
-
-/*
-================
-idClass::ProcessEvent
-================
-*/
-bool idClass::ProcessEvent( const idEventDef *ev, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5,
-	idEventArg arg6, idEventArg arg7 ) {
-	return ProcessEventArgs(
-		ev, 7, &arg1, &arg2, &arg3, &arg4, &arg5, &arg6, &arg7 );
-}
-
-/*
-================
-idClass::ProcessEvent
-================
-*/
-bool idClass::ProcessEvent( const idEventDef *ev, idEventArg arg1,
-	idEventArg arg2, idEventArg arg3, idEventArg arg4, idEventArg arg5,
-	idEventArg arg6, idEventArg arg7, idEventArg arg8 ) {
-	return ProcessEventArgs(
-		ev, 8, &arg1, &arg2, &arg3, &arg4, &arg5, &arg6, &arg7, &arg8 );
-}
-
-/*
-================
 idClass::ProcessEventArgPtr
 ================
 */
-bool idClass::ProcessEventArgPtr( const idEventDef *ev, intptr_t *data ) {
-	idTypeInfo *c;
-	int         num;
-
+bool idClass::ProcessEventArgPtr( const idEventDef *ev, const intptr_t *data ) {
 	assert( ev );
 	assert( idEvent::initialized );
 
@@ -977,20 +611,19 @@ bool idClass::ProcessEventArgPtr( const idEventDef *ev, intptr_t *data ) {
 
 	if ( g_debugTriggers.GetBool() && ( ev == &EV_Activate )
 		&& IsType( idEntity::Type ) ) {
-		const idEntity *ent = *reinterpret_cast<idEntity **>( data );
+		const idEntity *ent = reinterpret_cast<const idEntity *>( data[0] );
 		gameLocal.Printf( "%d: '%s' activated by '%s'\n", gameLocal.framenum,
 			static_cast<idEntity *>( this )->GetName(),
 			ent ? ent->GetName() : "NULL" );
 	}
 
-	c = GetType();
-	num = ev->GetEventNum();
-	if ( !c->eventMap[num] ) {
+	const eventCallback_t callback = GetType()->eventMap[ev->GetEventNum()];
+	if ( !callback ) {
 		// we don't respond to this event, so ignore it
 		return false;
 	}
 
-	c->eventMap[num]( this, data );
+	callback( this, data );
 
 	return true;
 }

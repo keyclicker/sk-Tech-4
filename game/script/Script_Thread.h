@@ -143,9 +143,9 @@ private:
 	void Event_GetPersistantString( const char *key );
 	void Event_GetPersistantFloat( const char *key );
 	void Event_GetPersistantVector( const char *key );
-	void Event_AngToForward( idAngles &ang );
-	void Event_AngToRight( idAngles &ang );
-	void Event_AngToUp( idAngles &ang );
+	void Event_AngToForward( const idAngles &ang );
+	void Event_AngToRight( const idAngles &ang );
+	void Event_AngToUp( const idAngles &ang );
 	void Event_GetSine( float angle );
 	void Event_GetCosine( float angle );
 #ifdef _D3XP

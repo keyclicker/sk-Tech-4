@@ -1,0 +1,131 @@
+// What events carry between scripts and the engine: every type of argument
+// and result, to entities that take the event, that don't, and that are gone.
+// The test compares what is printed.
+
+string yes_or_no( float value ) {
+	if ( value ) {
+		return "yes";
+	}
+	return "no";
+}
+
+entity events_box( string name, string origin ) {
+	sys.setSpawnArg( "name", name );
+	sys.setSpawnArg( "model", "box_1" );
+	sys.setSpawnArg( "origin", origin );
+	return sys.spawn( "test_box" );
+}
+
+void events_arguments() {
+	entity box = events_box( "events_box", "-200 100 40" );
+
+	// strings, a long one is cut
+	string long = "0123456789abcdef";
+	long = long + long + long + long;
+	long = long + long;
+	box.setKey( "text", long );
+	sys.println( "string " + sys.strLength( box.getKey( "text" ) ) );
+	box.setKey( "text", "" );
+	sys.println( "empty string '" + box.getKey( "text" ) + "'" );
+
+	// a float for an integer drops the fraction
+	sys.println( "integer " + sys.strLeft( "abcdef", 2.9 ) + " "
+		+ sys.strMid( "abcdef", 1.5, 3.5 ) );
+
+	// vectors, also where angles are expected
+	box.setAngles( '0 90 0' );
+	sys.println( "vector " + box.getAngles() + " "
+		+ sys.angToForward( box.getAngles() ) );
+
+	// floats keep every bit
+	box.setKey( "number", 0.1 );
+	sys.println( "float " + ( sys.sin( 30 ) * 2 ) + " "
+		+ box.getFloatKey( "number" ) );
+
+	// an entity, or none where that is fine
+	sys.println( "entity " + box.distanceTo( box ) + " "
+		+ ( box.distanceTo( $null_entity ) > 100000 ) );
+
+	// eight types in a row
+	sys.println( "many " + sys.tracePoint( '-200 100 60', '-200 100 -100',
+		1, box ) + " " + sys.getTraceNormal() );
+
+	box.remove();
+}
+
+// an event a class has no handler for gives zero
+void events_unknown() {
+	entity mover = $platform;
+
+	sys.println( "unknown " + mover.getHealth() + " "
+		+ yes_or_no( mover.canSee( mover ) ) );
+}
+
+// so do all events of an entity that is gone
+void events_removed() {
+	entity box = events_box( "events_gone", "-200 100 40" );
+
+	box.remove();
+	sys.waitFrame();
+	sys.println( "removed '" + box.getName() + "' " + box.getOrigin() + " "
+		+ box.getFloatKey( "mass" ) );
+}
+
+float events_reached;
+
+// an event that must have an entity ends the thread without one
+void events_no_entity() {
+	entity box = events_box( "events_lonely", "-200 100 40" );
+
+	events_reached = 1;
+	box.bind( $null_entity );
+	events_reached = 2;
+}
+
+void events_test() {
+	events_arguments();
+	events_unknown();
+	events_removed();
+
+	thread events_no_entity();
+	sys.waitFrame();
+	sys.println( "no entity " + events_reached );
+	$events_lonely.remove();
+
+	sys.println( "events_test done" );
+}
+
+/*
+	events that wait for their time, in a saved game as well
+*/
+
+float events_calls;
+
+void events_called() {
+	events_calls++;
+	sys.println( "called " + events_calls + " at " + $events_later.getName() );
+}
+
+void events_wait() {
+	entity relay;
+	entity box;
+
+	// an entity as the argument
+	sys.setSpawnArg( "name", "events_trigger" );
+	sys.setSpawnArg( "delay", "1" );
+	sys.setSpawnArg( "call", "events_called" );
+	relay = sys.spawn( "test_trigger" );
+
+	// a vector
+	sys.setSpawnArg( "init_velocity", "50 0 200" );
+	sys.setSpawnArg( "init_velocityDelay", "1" );
+	box = events_box( "events_later", "-200 100 40" );
+
+	relay.activate( box );
+	box.activate( relay );
+	sys.println( "events_wait posted" );
+
+	sys.wait( 1.5 );
+	sys.println( "events_wait " + events_calls + " " + box.getOrigin()
+		+ " " + box.getLinearVelocity() );
+}

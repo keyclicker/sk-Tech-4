@@ -45,7 +45,6 @@ class idThread;
 class idSaveGame;
 class idRestoreGame;
 
-#define MAX_STRING_LEN 128
 #ifdef _D3XP
 #define MAX_GLOBALS 296608 // in bytes
 #else
