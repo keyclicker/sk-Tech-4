@@ -1142,6 +1142,7 @@ struct interactionFuncs_t {
 
 void RB_CreateSingleDrawInteractions( const drawSurf_t *surf, const interactionFuncs_t &funcs );
 void RB_DetermineLightScale( void );
+void RB_ShowOverdraw( void );
 
 // what every ARB program finds in its environment: 0 and 1 for a view, 5 to 8
 // of the vertex programs for a space
@@ -1471,6 +1472,7 @@ extern debugPolygon_t	rb_debugPolygons[ MAX_DEBUG_POLYGONS ];
 extern int				rb_numDebugPolygons;
 
 float RB_DrawTextLength( const char *text, float scale, int len );
+void RB_GetTextLines( const char *text, const idVec3 &origin, float scale, const idMat3 &viewAxis, const int align, idList<idVec3> &points );
 void RB_AddDebugText( const char *text, const idVec3 &origin, float scale, const idVec4 &color, const idMat3 &viewAxis, const int align, const int lifetime, const bool depthTest );
 void RB_ClearDebugText( int time );
 void RB_AddDebugLine( const idVec4 &color, const idVec3 &start, const idVec3 &end, const int lifeTime, const bool depthTest );

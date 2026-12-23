@@ -17,6 +17,7 @@
 	Draw.cpp				the commands, views, depth fill, material stages,
 							fog
 	DrawInteraction.cpp		lights and stencil shadows
+	Tools.cpp				r_show*
 
 	The scene is drawn upside down into a texture, so that rows, scissors and
 	texture coordinates are those of OpenGL. Presenting it turns it over.
@@ -274,8 +275,11 @@ enum class builtin_t {
 	FOG,
 	BLEND_LIGHT,
 	FLAT,				// one color
+	TOOL,				// vertex colors and a texture
 	FILL,				// a color over the whole viewport
 	COPY,
+	SHOW_DEPTH,
+	SHOW_INTENSITY,
 	PRESENT,
 
 	COUNT
@@ -632,6 +636,9 @@ void					DrawInteractions();
 // The three edges of each triangle, as polygon mode has no counterpart
 std::vector<glIndex_t>	GetEdges( const glIndex_t *indexes, int numIndexes );
 
+void					ShowImages();
+void					ShowDebugTools( drawSurf_t **drawSurfs,
+							int numDrawSurfs );
 
 }  // namespace webgpu
 
