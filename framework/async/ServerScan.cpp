@@ -45,7 +45,7 @@ idCVar gui_filter_idle( "gui_filter_idle", "0",
 idCVar gui_filter_game( "gui_filter_game", "0",
 	CVAR_GUI | CVAR_INTEGER | CVAR_ARCHIVE, "Game filter" );
 
-const char *l_gameTypes[] = {
+static const char *l_gameTypes[] = {
 	"Deathmatch",
 	"Tourney",
 	"Team DM",
@@ -63,6 +63,7 @@ idServerScan::idServerScan
 */
 idServerScan::idServerScan() {
 	m_pGUI = nullptr;
+	listGUI = nullptr;
 	m_sort = SORT_PING;
 	m_sortAscending = true;
 	challenge = 0;
@@ -165,8 +166,10 @@ int idServerScan::InfoResponse( networkServer_t &server ) {
 
 		// check for duplicate servers
 		for ( int i = 0; i < Num(); i++ ) {
-			if ( memcmp( &( *this )[i].adr, &server.adr, sizeof( netadr_t ) )
-				== 0 ) {
+			const netadr_t &known = ( *this )[i].adr;
+
+			if ( Sys_CompareNetAdrBase( known, server.adr )
+				&& known.port == server.adr.port ) {
 				common->DPrintf( "idServerScan::InfoResponse LAN_SCAN: "
 								 "duplicate server %s\n",
 					serv.c_str() );
@@ -190,11 +193,14 @@ int idServerScan::InfoResponse( networkServer_t &server ) {
 	int index = Append( server );
 	// for now, don't maintain sorting when adding new info response servers
 	m_sortedServers.Append( Num() - 1 );
-	if ( listGUI->IsConfigured() && !IsFiltered( server ) ) {
-		GUIAdd( Num() - 1, server );
-	}
-	if ( listGUI->GetSelection( nullptr, 0 ) == ( Num() - 1 ) ) {
-		GUIUpdateSelected();
+	// a scan from the console has no menu to show it
+	if ( listGUI ) {
+		if ( listGUI->IsConfigured() && !IsFiltered( server ) ) {
+			GUIAdd( Num() - 1, server );
+		}
+		if ( listGUI->GetSelection( nullptr, 0 ) == ( Num() - 1 ) ) {
+			GUIUpdateSelected();
+		}
 	}
 
 	return index;
@@ -292,7 +298,9 @@ void idServerScan::NetScan() {
 	m_sortedServers.Clear();
 	cur_info = 0;
 	net_info.Clear();
-	listGUI->Clear();
+	if ( listGUI ) {
+		listGUI->Clear();
+	}
 	GUIUpdateSelected();
 	common->DPrintf( "NetScan with challenge %d\n", challenge );
 
@@ -512,16 +520,18 @@ idServerScan::ApplyFilter
 ================
 */
 void idServerScan::ApplyFilter() {
-	int             i;
-	networkServer_t serv;
-	idStr           s;
+	int i;
+
+	if ( !listGUI ) {
+		return;
+	}
 
 	listGUI->SetStateChanges( false );
 	listGUI->Clear();
 	for ( i = m_sortAscending ? 0 : m_sortedServers.Num() - 1;
 		m_sortAscending ? i < m_sortedServers.Num() : i >= 0;
 		m_sortAscending ? i++ : i-- ) {
-		serv = ( *this )[m_sortedServers[i]];
+		const networkServer_t &serv = ( *this )[m_sortedServers[i]];
 		if ( !IsFiltered( serv ) ) {
 			GUIAdd( m_sortedServers[i], serv );
 		}
@@ -613,12 +623,11 @@ idServerScan::Cmp
 */
 
 int idServerScan::Cmp( const int *a, const int *b ) {
-	networkServer_t serv1, serv2;
-	idStr           s1, s2;
-	int             ret;
+	const networkServer_t &serv1 = ( *l_serverScan )[*a];
+	const networkServer_t &serv2 = ( *l_serverScan )[*b];
+	idStr                  s1, s2;
+	int                    ret;
 
-	serv1 = ( *l_serverScan )[*a];
-	serv2 = ( *l_serverScan )[*b];
 	switch ( l_serverScan->m_sort ) {
 		case SORT_PING:
 			ret = serv1.ping < serv2.ping ? -1

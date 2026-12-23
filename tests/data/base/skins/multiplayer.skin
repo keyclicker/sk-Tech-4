@@ -1,0 +1,9 @@
+// what a player of a multiplayer game may choose
+skin skins/characters/player/marine_mp {
+}
+
+skin skins/characters/player/marine_mp_red {
+}
+
+skin skins/characters/player/marine_mp_blue {
+}

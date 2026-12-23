@@ -46,7 +46,6 @@ exact counters:	43
 const int ASYNC_PROTOCOL_MINOR = 43;
 const int ASYNC_PROTOCOL_VERSION =
 	( ASYNC_PROTOCOL_MAJOR << 16 ) + ASYNC_PROTOCOL_MINOR;
-#define MAJOR_VERSION( v ) ( v >> 16 )
 
 const int MAX_ASYNC_CLIENTS = 32;
 
@@ -54,8 +53,8 @@ const int MAX_USERCMD_BACKUP = 256;
 const int MAX_USERCMD_DUPLICATION = 25;
 const int MAX_USERCMD_RELAY = 10;
 
-// index 0 is hardcoded to be the idnet master
-// which leaves 4 to user customization
+// index 0 also hands out the server list and checks the CD keys, the others
+// only get the heartbeats of a server
 const int MAX_MASTER_SERVERS = 5;
 
 const int MAX_NICKLEN = 32;
@@ -66,6 +65,9 @@ const int MAX_SERVER_PORTS = 8;
 // special game init ids
 const int GAME_INIT_ID_INVALID = -1;
 const int GAME_INIT_ID_MAP_LOAD = -2;
+
+// the server starts a map over before its clock gets here
+const int MAX_SERVER_TIME = 0x70000000;
 
 #include "MsgChannel.h"
 #include "AsyncServer.h"
@@ -168,8 +170,20 @@ public:
 	// returns true if the corresponding master is set to something (and could
 	// be resolved)
 	static bool GetMasterAddress( int index, netadr_t &adr );
-	// get the hardcoded idnet master, equivalent to GetMasterAddress( 0, .. )
-	static netadr_t GetMasterAddress();
+
+	// true if the address is that of the first master server
+	static bool IsMasterAddress( const netadr_t &adr );
+
+	// send to the first master server, false if none is set
+	static bool SendToMaster( idPort &port, const idBitMsg &msg );
+
+	// true if a frame number and a time from the network can be those of a
+	// game, so that counting on from them does not overflow
+	static bool IsValidGameClock( int frame, int time );
+
+	// true for "", and for the name of a directory next to base. Another host
+	// may not lead the file system anywhere else
+	static bool IsValidGameDirectory( const char *name );
 
 	static void GetNETServers();
 
@@ -207,7 +221,7 @@ public:
 	static idCVar clientUsercmdBackup;
 	static idCVar clientRemoteConsoleAddress;  // remote console address
 	static idCVar clientRemoteConsolePassword; // remote console password
-	static idCVar master0;                     // idnet master server
+	static idCVar master0;                     // main master server
 	static idCVar master1;                     // 1st master server
 	static idCVar master2;                     // 2nd master server
 	static idCVar master3;                     // 3rd master server
@@ -225,7 +239,6 @@ public:
 	static void BuildInvalidKeyMsg( idStr &msg, bool valid[2] );
 
 private:
-	static int      realTime;
 	static master_t masters[MAX_MASTER_SERVERS]; // master1 etc.
 
 	static void SpawnServer_f( const idCmdArgs &args );

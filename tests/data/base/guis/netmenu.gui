@@ -1,0 +1,5 @@
+// what a client shows while it connects
+
+windowDef Desktop {
+	rect	0, 0, 640, 480
+}

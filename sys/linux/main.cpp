@@ -352,6 +352,26 @@ void Sys_DoStartProcess( const char *exeName, bool dofork ) {
 
 /*
 =================
+IsSafeURL
+
+A game server may ask for an URL, and a shell gets to read it
+=================
+*/
+static bool IsSafeURL( const char *url ) {
+	if ( idStr::Icmpn( url, "http://", 7 )
+		&& idStr::Icmpn( url, "https://", 8 ) ) {
+		return false;
+	}
+	for ( const char *c = url; *c; c++ ) {
+		if ( *c <= ' ' || *c > '~' || *c == '\'' || *c == '\\' ) {
+			return false;
+		}
+	}
+	return true;
+}
+
+/*
+=================
 Sys_OpenURL
 =================
 */
@@ -365,6 +385,11 @@ void idSysLocal::OpenURL( const char *url, bool quit ) {
 	if ( quit_spamguard ) {
 		common->DPrintf(
 			"Sys_OpenURL: already in a doexit sequence, ignoring %s\n", url );
+		return;
+	}
+
+	if ( !IsSafeURL( url ) ) {
+		common->Warning( "Sys_OpenURL: not a web address: %s", url );
 		return;
 	}
 

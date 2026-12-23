@@ -97,7 +97,7 @@ comments. `idlib` goes first, the rest in parallel
       somebody checks real content, defines that stand for each other never
       end; `Matrix.cpp`, `Parser.cpp` and `Frustum.cpp` still have functions
       of hundreds of lines
-- [ ] 2.6 `framework`, `sys`
+- [~] 2.6 `framework`, `sys`
 - [ ] 2.7 `cm`, `tools`
 - [ ] 2.8 `renderer`
 - [ ] 2.9 `sound`, `ui`

@@ -41,10 +41,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 packet header
 -------------
 2 bytes		id
-4 bytes		outgoing sequence. high bit will be set if this is a fragmented
-message. 2 bytes		optional fragment start byte if fragment bit is set. 2
-bytes		optional fragment length if fragment bit is set. if < FRAGMENT_SIZE,
-this is the last fragment.
+4 bytes		outgoing sequence, the high bit is set in a fragmented message
+2 bytes		start of the fragment, if the fragment bit is set
+2 bytes		length of the fragment, if the fragment bit is set. It is the last
+            one if this is less than FRAGMENT_SIZE
 
 If the id is -1, the packet should be handled as an out-of-band
 message instead of as part of the message channel.
@@ -53,9 +53,9 @@ All fragments will have the same sequence numbers.
 
 */
 
-#define MAX_PACKETLEN 1400 // max size of a network packet
-#define FRAGMENT_SIZE ( MAX_PACKETLEN - 100 )
-#define FRAGMENT_BIT  ( 1 << 31 )
+constexpr int MAX_PACKETLEN = 1400; // max size of a network packet
+constexpr int FRAGMENT_SIZE = MAX_PACKETLEN - 100;
+constexpr int FRAGMENT_BIT = 1 << 31;
 
 idCVar net_channelShowPackets( "net_channelShowPackets", "0",
 	CVAR_SYSTEM | CVAR_BOOL, "show all packets" );
@@ -267,7 +267,7 @@ void idMsgChannel::Init( const netadr_t adr, const int id ) {
 	this->remoteAddress = adr;
 	this->id = id;
 	this->maxRate = 50000;
-	this->compressor = idCompressor::AllocRunLength_ZeroBased();
+	this->compressor.reset( idCompressor::AllocRunLength_ZeroBased() );
 
 	lastSendTime = 0;
 	lastDataBytes = 0;
@@ -296,8 +296,7 @@ idMsgChannel::Shutdown
 ================
 */
 void idMsgChannel::Shutdown() {
-	delete compressor;
-	compressor = nullptr;
+	compressor.reset();
 }
 
 /*
@@ -374,7 +373,13 @@ bool idMsgChannel::ReadMessageData( idBitMsg &out, const idBitMsg &msg ) {
 	int reliableAcknowledge, reliableMessageSize, reliableSequence;
 
 	// read message size
-	out.SetSize( msg.ReadShort() );
+	const int size = msg.ReadShort();
+	if ( size <= 0 || size > out.GetMaxSize() ) {
+		common->Printf( "%s: bad message size %d\n",
+			Sys_NetAdrToString( remoteAddress ), size );
+		return false;
+	}
+	out.SetSize( size );
 
 	// decompress message
 	idFile_BitMsg file( msg );
@@ -426,7 +431,7 @@ void idMsgChannel::SendNextFragment( idPort &port, const int time ) {
 	byte     msgBuf[MAX_PACKETLEN];
 	int      fragLength;
 
-	if ( remoteAddress.type == NA_BAD ) {
+	if ( remoteAddress.type == NA_BAD || !IsOpen() ) {
 		return;
 	}
 
@@ -485,7 +490,7 @@ int idMsgChannel::SendMessage(
 	idPort &port, const int time, const idBitMsg &msg ) {
 	int totalLength;
 
-	if ( remoteAddress.type == NA_BAD ) {
+	if ( remoteAddress.type == NA_BAD || !IsOpen() ) {
 		return -1;
 	}
 
@@ -654,7 +659,7 @@ bool idMsgChannel::Process(
 
 		// copy the fragment to the fragment buffer
 		if ( fragLength < 0 || fragLength > msg.GetRemaingData()
-			|| fragmentLength + fragLength > sizeof( fragmentBuffer ) ) {
+			|| fragmentLength + fragLength > (int)sizeof( fragmentBuffer ) ) {
 			if ( net_channelShowDrop.GetBool()
 				|| net_channelShowPackets.GetBool() ) {
 				common->Printf( "%s: illegal fragment length\n",
@@ -677,6 +682,9 @@ bool idMsgChannel::Process(
 		}
 
 	} else {
+		if ( msg.GetRemaingData() > (int)sizeof( fragmentBuffer ) ) {
+			return false;
+		}
 		memcpy( fragmentBuffer, msg.GetData() + msg.GetReadCount(),
 			msg.GetRemaingData() );
 		fragmentLength = msg.GetRemaingData();
@@ -689,12 +697,7 @@ bool idMsgChannel::Process(
 
 	incomingSequence = sequence;
 
-	// read the message data
-	if ( !ReadMessageData( msg, fragMsg ) ) {
-		return false;
-	}
-
-	return true;
+	return ReadMessageData( msg, fragMsg );
 }
 
 /*
@@ -703,18 +706,15 @@ idMsgChannel::SendReliableMessage
 =================
 */
 bool idMsgChannel::SendReliableMessage( const idBitMsg &msg ) {
-	bool result;
-
 	assert( remoteAddress.type != NA_BAD );
 	if ( remoteAddress.type == NA_BAD ) {
 		return false;
 	}
-	result = reliableSend.Add( msg.GetData(), msg.GetSize() );
-	if ( !result ) {
+	if ( !reliableSend.Add( msg.GetData(), msg.GetSize() ) ) {
 		common->Warning( "idMsgChannel::SendReliableMessage: overflowed" );
 		return false;
 	}
-	return result;
+	return true;
 }
 
 /*

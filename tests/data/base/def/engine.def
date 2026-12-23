@@ -66,6 +66,10 @@ entityDef player_doommarine {
 	"ammo_balls"		"20"
 }
 
+entityDef player_doommarine_mp {
+	"inherit"			"player_doommarine"
+}
+
 // what falling hard does
 entityDef damage_fatalfall {
 	"damage"			"1000"
