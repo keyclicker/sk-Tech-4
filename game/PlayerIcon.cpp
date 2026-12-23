@@ -177,7 +177,7 @@ bool idPlayerIcon::CreateIcon( idPlayer *player, playerIconType_t type,
 
 	FreeIcon();
 
-	memset( &renderEnt, 0, sizeof( renderEnt ) );
+	ClearStruct( renderEnt );
 	renderEnt.origin = origin;
 	renderEnt.axis = axis;
 	renderEnt.shaderParms[SHADERPARM_RED] = 1.0f;

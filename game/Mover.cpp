@@ -141,8 +141,8 @@ idMover::idMover
 ================
 */
 idMover::idMover() {
-	memset( &move, 0, sizeof( move ) );
-	memset( &rot, 0, sizeof( rot ) );
+	ClearStruct( move );
+	ClearStruct( rot );
 	move_thread = 0;
 	rotate_thread = 0;
 	dest_angles.Zero();
@@ -1391,27 +1391,21 @@ void idMover::Event_ClosePortal() {
 idMover::Event_SetAccelSound
 ================
 */
-void idMover::Event_SetAccelSound( const char *sound ) {
-	//	refSound.SetSound( "accel", sound );
-}
+void idMover::Event_SetAccelSound( const char *sound ) {}
 
 /*
 ================
 idMover::Event_SetDecelSound
 ================
 */
-void idMover::Event_SetDecelSound( const char *sound ) {
-	//	refSound.SetSound( "decel", sound );
-}
+void idMover::Event_SetDecelSound( const char *sound ) {}
 
 /*
 ================
 idMover::Event_SetMoveSound
 ================
 */
-void idMover::Event_SetMoveSound( const char *sound ) {
-	//	refSound.SetSound( "move", sound );
-}
+void idMover::Event_SetMoveSound( const char *sound ) {}
 
 /*
 ================
@@ -1776,8 +1770,6 @@ idElevator::Think
 ================
 */
 void idElevator::Think() {
-	idVec3  masterOrigin;
-	idMat3  masterAxis;
 	idDoor *doorent = GetDoor( spawnArgs.GetString( "innerdoor" ) );
 	if ( state == INIT ) {
 		state = IDLE;
@@ -2501,8 +2493,6 @@ idMover_Binary::SetMoverState
 ===============
 */
 void idMover_Binary::SetMoverState( moverState_t newstate, int time ) {
-	idVec3 delta;
-
 	moverState = newstate;
 	move_thread = 0;
 
@@ -3958,10 +3948,6 @@ idDoor::Event_Touch
 ================
 */
 void idDoor::Event_Touch( idEntity *other, trace_t *trace ) {
-	idVec3   contact, translate;
-	idVec3   planeaxis1, planeaxis2, normal;
-	idBounds bounds;
-
 	if ( !enabled ) {
 		return;
 	}

@@ -1317,7 +1317,6 @@ void idTrigger_Flag::Spawn() {
 
 	idStr funcname = spawnArgs.GetString( "eventflag", "" );
 	if ( funcname.Length() ) {
-		// gameLocal.program.FindFunction( funcname );//, &idItemTeam::Type );
 		eventFlag = idEventDef::FindEvent( funcname );
 		if ( eventFlag == nullptr ) {
 			gameLocal.Warning( "trigger '%s' at (%s) event unknown '%s'",
@@ -1332,7 +1331,6 @@ void idTrigger_Flag::Spawn() {
 }
 
 void idTrigger_Flag::Event_Touch( idEntity *other, trace_t *trace ) {
-	bool        bTrigger = false;
 	idItemTeam *flag = nullptr;
 
 	if ( player ) {
@@ -1391,16 +1389,6 @@ void idTrigger_Flag::Event_Touch( idEntity *other, trace_t *trace ) {
 			case 2: flag->PostEventMS( eventFlag, 0, 0, 0 ); break;
 		}
 
-		/*
-		        ServerSendEvent( eventFlag->GetEventNum(), NULL, true, false );
-
-		        idThread *thread;
-		        if ( scriptFlag ) {
-		            thread = new idThread();
-		            thread->CallFunction( flag, scriptFlag, false );
-		            thread->DelayedStart( 0 );
-		        }
-		*/
 		idTrigger_Multi::Event_Touch( other, trace );
 	}
 }

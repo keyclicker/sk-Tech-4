@@ -95,3 +95,9 @@ sktech4_add_game( d3xp ${game_sources}
 if( TARGET d3xp )
 	target_compile_definitions( d3xp PRIVATE _D3XP )
 endif()
+
+# These files are clean of what cmake/options.cmake still turns off
+set( clean_sources ${game_sources} Grabber.cpp )
+list( FILTER clean_sources EXCLUDE REGEX "/" )
+set_source_files_properties( ${clean_sources} PROPERTIES COMPILE_OPTIONS
+	"-Wswitch;-Wsign-compare;-Wdeprecated-enum-float-conversion;-Wunused-variable;-Wunused-but-set-variable;-Wunused-function;$<$<CXX_COMPILER_ID:GNU>:-Wclass-memaccess>;$<$<CXX_COMPILER_ID:Clang>:-Wnontrivial-memcall>;$<$<CXX_COMPILER_ID:Clang>:-Wunused-private-field>" )

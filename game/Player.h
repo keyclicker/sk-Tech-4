@@ -134,13 +134,13 @@ enum {
 
 #ifdef _D3XP
 struct RechargeAmmo_t {
-	int  ammo;
-	int  rechargeTime;
-	char ammoName[128];
+	int   ammo = 0;
+	int   rechargeTime = 0;
+	idStr ammoName;
 };
 
 struct WeaponToggle_t {
-	char        name[64];
+	idStr       name;
 	idList<int> toggleList;
 };
 #endif
@@ -581,7 +581,6 @@ public:
 	void PerformImpulse( int impulse );
 	void Spectate( bool spectate );
 	void TogglePDA();
-	void ToggleScoreboard();
 	void RouteGuiMouse( idUserInterface *gui );
 	void UpdateHud();
 	const idDeclPDA *GetPDA() const;
@@ -593,7 +592,6 @@ public:
 	int GetInfluenceLevel() { return influenceActive; };
 	void SetPrivateCameraView( idCamera *camView );
 	idCamera *GetPrivateCameraView() const { return privateCameraView; }
-	void StartFxFov( float duration );
 	void UpdateHudWeapon( bool flashWeapon = true );
 	int StaminaPercentage() const;
 	void UpdateHudStats( idUserInterface *hud );

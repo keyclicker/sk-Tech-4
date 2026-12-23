@@ -34,6 +34,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #pragma once
 
+#include <type_traits>
+
 /*
 ==============================================================================
 
@@ -82,6 +84,17 @@ class idLocationEntity;
 //============================================================================
 
 void gameError( const char *fmt, ... );
+
+// Zero all bytes of a struct or an array, the padding too: the renderer looks
+// for changes in its entities and lights with memcmp, and "= {}" may leave
+// what was in the padding
+template<class type>
+ID_INLINE void ClearStruct( type &data ) {
+	static_assert(
+		std::is_trivially_destructible_v<type> && !std::is_polymorphic_v<type>,
+		"the struct has members that a memset breaks" );
+	memset( static_cast<void *>( &data ), 0, sizeof( data ) );
+}
 
 #include "gamesys/Event.h"
 #include "gamesys/Class.h"
@@ -528,9 +541,6 @@ public:
 	idAAS *GetAAS( const char *name ) const;
 	void SetAASAreaState(
 		const idBounds &bounds, const int areaContents, bool closed );
-	aasHandle_t AddAASObstacle( const idBounds &bounds );
-	void RemoveAASObstacle( const aasHandle_t handle );
-	void RemoveAllAASObstacles();
 
 	bool CheatsOk( bool requirePlayer = true );
 	void SetSkill( int value );

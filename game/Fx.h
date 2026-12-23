@@ -74,9 +74,7 @@ public:
 	void Start( int time );
 	void Stop();
 	int Duration();
-	const char *EffectName();
 	const char *Joint();
-	bool Done();
 
 	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
 	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;

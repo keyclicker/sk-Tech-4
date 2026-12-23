@@ -62,7 +62,6 @@ public:
 	void Hide() override;
 	void Show() override;
 
-	bool AllowStep() const;
 	void EnableDamage( bool enable, float duration );
 	bool Collide( const trace_t &collision, const idVec3 &velocity ) override;
 	void Killed( idEntity *inflictor, idEntity *attacker, int damage,

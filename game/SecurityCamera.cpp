@@ -192,7 +192,7 @@ idSecurityCamera::Event_AddLight
 */
 void idSecurityCamera::Event_AddLight() {
 	idDict   args;
-	idVec3   right, up, target, temp;
+	idVec3   right, up, target;
 	idVec3   dir;
 	float    radius;
 	idVec3   lightOffset;

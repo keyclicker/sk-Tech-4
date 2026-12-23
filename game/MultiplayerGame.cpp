@@ -751,8 +751,6 @@ void idMultiplayerGame::UpdateCTFScoreboard(
 				scoreBoard->SetStateString(
 					va( "player%i_%s_tscore", ilines[player->team], curTeam ),
 					"" );
-				// scoreBoard->SetStateString( va( "player%i_%s_score",  ilines[
-				// player->team ], curTeam ), "" );
 			}
 
 			/* Wins */
@@ -913,16 +911,16 @@ idMultiplayerGame::GameTime
 ================
 */
 const char *idMultiplayerGame::GameTime() {
-	static char buff[16];
+	static char buff[32];
 	int         m, s, t, ms;
 
 	if ( gameState == COUNTDOWN ) {
 		ms = warmupEndTime - gameLocal.realClientTime;
 		s = ms / 1000 + 1;
 		if ( ms <= 0 ) {
-			strcpy( buff, "WMP --" );
+			idStr::Copynz( buff, "WMP --", sizeof( buff ) );
 		} else {
-			sprintf( buff, "WMP %i", s );
+			idStr::snPrintf( buff, sizeof( buff ), "WMP %i", s );
 		}
 	} else {
 		int timeLimit = gameLocal.serverInfo.GetInt( "si_timeLimit" );
@@ -935,15 +933,13 @@ const char *idMultiplayerGame::GameTime() {
 			ms = 0;
 		}
 
-		s = ms / 1000; // => s <= 2 147 483 (INT_MAX / 1000)
-		m = s / 60;    // => m <= 35 791
-		s -= m * 60;   // => s < 60
-		t = s / 10;    // => t < 6
-		s -= t * 10;   // => s < 10
-		// writing <= 5 for m + 3 bytes for ":ts" + 1 byte for \0 => 16 bytes is
-		// enough
+		s = ms / 1000;
+		m = s / 60;
+		s -= m * 60;
+		t = s / 10;
+		s -= t * 10;
 
-		sprintf( buff, "%i:%i%i", m, t, s );
+		idStr::snPrintf( buff, sizeof( buff ), "%i:%i%i", m, t, s );
 	}
 	return &buff[0];
 }
@@ -1488,31 +1484,6 @@ void idMultiplayerGame::PlayerStats(
 
 /*
 ================
-idMultiplayerGame::PlayerVote
-================
-*/
-void idMultiplayerGame::PlayerVote( int clientNum, playerVote_t vote ) {
-	playerState[clientNum].vote = vote;
-}
-
-/*
-================
-idMultiplayerGame::DumpTourneyLine
-================
-*/
-void idMultiplayerGame::DumpTourneyLine() {
-	int i;
-	for ( i = 0; i < gameLocal.numClients; i++ ) {
-		if ( gameLocal.entities[i]
-			&& gameLocal.entities[i]->IsType( idPlayer::Type ) ) {
-			common->Printf( "client %d: rank %d\n", i,
-				static_cast<idPlayer *>( gameLocal.entities[i] )->tourneyRank );
-		}
-	}
-}
-
-/*
-================
 idMultiplayerGame::NewState
 ================
 */
@@ -1790,6 +1761,8 @@ we assume that they are still legit when reaching here
 void idMultiplayerGame::ExecuteVote() {
 	bool needRestart;
 	switch ( vote ) {
+		case VOTE_NONE:
+		case VOTE_COUNT: break;
 		case VOTE_RESTART: gameLocal.MapRestart(); break;
 		case VOTE_TIMELIMIT:
 			si_timeLimit.SetInteger( atoi( voteValue ) );
@@ -1933,6 +1906,10 @@ void idMultiplayerGame::Run() {
 	warmupText = "";
 
 	switch ( gameState ) {
+		case INACTIVE:
+		case STATE_COUNT: {
+			break;
+		}
 		case GAMEREVIEW: {
 			if ( nextState == INACTIVE ) {
 				gameReviewPause =
@@ -3181,10 +3158,6 @@ void idMultiplayerGame::PrintMessageEvent(
 					gameLocal.userInfo[parm2].GetString( "ui_name" ) ); // enemy
 			}
 
-			//			AddChatLine( common->GetLanguageDict()->GetString(
-			//"#str_11106" ), parm1 ? common->GetLanguageDict()->GetString(
-			//"#str_11110" ) : common->GetLanguageDict()->GetString(
-			//"#str_11111" ) );
 			break;
 
 		case MSG_SCOREUPDATE:
@@ -4623,10 +4596,7 @@ idMultiplayerGame::GetFlagStatus
 ================
 */
 flagStatus_t idMultiplayerGame::GetFlagStatus( int team ) {
-	// assert( IsGametypeFlagBased() );
-
 	idItemTeam *teamFlag = GetTeamFlag( team );
-	// assert( teamFlag != NULL );
 
 	if ( teamFlag != nullptr ) {
 		if ( teamFlag->carried == false && teamFlag->dropped == false ) {
@@ -4642,7 +4612,6 @@ flagStatus_t idMultiplayerGame::GetFlagStatus( int team ) {
 		}
 	}
 
-	// assert( !"Invalid flag state." );
 	return FLAGSTATUS_NONE;
 }
 
@@ -4673,7 +4642,6 @@ idMultiplayerGame::SetBestGametype
 */
 void idMultiplayerGame::SetBestGametype( const char *map ) {
 	const char *gametype = gameLocal.serverInfo.GetString( "si_gameType" );
-	//	const char *map	= gameLocal.serverInfo.GetString( "si_map" );
 	int         num = declManager->GetNumDecls( DECL_MAPDEF );
 	int         i, j;
 
