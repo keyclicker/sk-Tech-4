@@ -163,7 +163,7 @@ wasm32 builds, so those are a checksum. What goes through `sin` or `pow` belongs
 to the C library and is compared with a tolerance.
 Passed over: tolerances everywhere, which let the simulation drift.
 
-## 23. Golden tests run the real engine on content of our own
+## 24. Golden tests run the real engine on content of our own
 
 `sktech4-golden` links the objects of the headless engine, starts it on
 `tests/data` and compares what it makes as text. Nothing is mocked, and CI

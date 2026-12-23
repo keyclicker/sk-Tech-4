@@ -88,7 +88,7 @@ node web/serve.mjs build/web-debug/www
   scripts/screenshots.py run /tmp/after --against /tmp/before
   ```
 
-  65 views in 20 s, `--binary` and `--backend` pick what draws,
+  67 views in 20 s, `--binary` and `--backend` pick what draws,
   `--max-delta` and `--max-percent` allow a difference. Look at the
   pictures in `/tmp/after/diff`: before, after, difference. They are game
   data, keep them out of git. New views go into
