@@ -158,6 +158,7 @@ Leaves an index without entries behind
 */
 ID_INLINE idHashIndex::idHashIndex( idHashIndex &&other ) noexcept
 	: idHashIndex( other.hashSize, other.indexSize ) {
+	granularity = other.granularity;
 	Swap( other );
 }
 

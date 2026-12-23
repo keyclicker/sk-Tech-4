@@ -2,7 +2,6 @@
 # each game module, which keep their own copies of its state.
 
 add_library( idlib STATIC
-	Base64.cpp
 	BitMsg.cpp
 	CmdArgs.cpp
 	Dict.cpp

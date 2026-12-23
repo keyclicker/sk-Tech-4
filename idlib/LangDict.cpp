@@ -75,20 +75,20 @@ bool idLangDict::Load( const char *fileName, bool clear /* _D3XP */ ) {
 		Clear();
 	}
 
-	const char *buffer = nullptr;
-	idLexer     src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
-			| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
+	void   *buffer = nullptr;
+	idLexer src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
+		| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
-	int len = idLib::fileSystem->ReadFile( fileName, (void **)&buffer );
+	int len = idLib::fileSystem->ReadFile( fileName, &buffer );
 	if ( len <= 0 ) {
 		// let whoever called us deal with the failure (so sys_lang can be
 		// reset)
+		if ( buffer ) {
+			idLib::fileSystem->FreeFile( buffer );
+		}
 		return false;
 	}
-	src.LoadMemory( buffer, strlen( buffer ), fileName );
-	if ( !src.IsLoaded() ) {
-		return false;
-	}
+	src.LoadMemory( static_cast<const char *>( buffer ), len, fileName );
 
 	idToken tok, tok2;
 	src.ExpectTokenString( "{" );
@@ -108,7 +108,7 @@ bool idLangDict::Load( const char *fileName, bool clear /* _D3XP */ ) {
 		}
 	}
 	idLib::common->Printf( "%i strings read from %s\n", args.Num(), fileName );
-	idLib::fileSystem->FreeFile( (void *)buffer );
+	idLib::fileSystem->FreeFile( buffer );
 
 	return true;
 }
@@ -120,25 +120,30 @@ idLangDict::Save
 */
 void idLangDict::Save( const char *fileName ) {
 	idFile *outFile = idLib::fileSystem->OpenFileWrite( fileName );
+	if ( !outFile ) {
+		return;
+	}
+
 	outFile->WriteFloatString( "// string table\n// english\n//\n\n{\n" );
 	for ( int j = 0; j < args.Num(); j++ ) {
 		outFile->WriteFloatString( "\t\"%s\"\t\"", args[j].key.c_str() );
-		int  l = args[j].value.Length();
-		char slash = '\\';
-		char tab = 't';
-		char nl = 'n';
-		for ( int k = 0; k < l; k++ ) {
-			char ch = args[j].value[k];
+
+		// what Load needs to read the same string
+		idStr escaped;
+		for ( int k = 0; k < args[j].value.Length(); k++ ) {
+			const char ch = args[j].value[k];
 			if ( ch == '\t' ) {
-				outFile->Write( &slash, 1 );
-				outFile->Write( &tab, 1 );
+				escaped += "\\t";
 			} else if ( ch == '\n' || ch == '\r' ) {
-				outFile->Write( &slash, 1 );
-				outFile->Write( &nl, 1 );
+				escaped += "\\n";
 			} else {
-				outFile->Write( &ch, 1 );
+				if ( ch == '"' || ch == '\\' ) {
+					escaped += '\\';
+				}
+				escaped += ch;
 			}
 		}
+		outFile->Write( escaped.c_str(), escaped.Length() );
 		outFile->WriteFloatString( "\"\n" );
 	}
 	outFile->WriteFloatString( "\n}\n" );
@@ -189,9 +194,7 @@ const char *idLangDict::AddString( const char *str ) {
 
 	int            id = GetNextId();
 	idLangKeyValue kv;
-	// _D3XP
 	kv.key = va( "#str_%08i", id );
-	// kv.key = va( "#str_%05i", id );
 	kv.value = str;
 	c = args.Append( kv );
 	assert( kv.key.Cmpn( STRTABLE_ID, STRTABLE_ID_LENGTH ) == 0 );
@@ -259,7 +262,7 @@ bool idLangDict::ExcludeString( const char *str ) const {
 
 	int i;
 	for ( i = 0; i < c; i++ ) {
-		if ( isalpha( str[i] ) ) {
+		if ( idStr::CharIsAlpha( str[i] ) ) {
 			break;
 		}
 	}

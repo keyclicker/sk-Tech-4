@@ -75,6 +75,7 @@ class idDict {
 public:
 	idDict();
 	idDict( const idDict &other ); // allow declaration with assignment
+	idDict( idDict &&other ) noexcept;
 	~idDict();
 
 	// set the granularity for the index
@@ -83,6 +84,7 @@ public:
 	void SetHashSize( int hashSize );
 	// clear existing key/value pairs and copy all key/value pairs from other
 	idDict &operator=( const idDict &other );
+	idDict &operator=( idDict &&other ) noexcept;
 	// copy from other while leaving existing key/value pairs in place
 	void Copy( const idDict &other );
 	// clear existing key/value pairs and transfer key/value pairs from other
@@ -197,6 +199,10 @@ ID_INLINE idDict::idDict() {
 
 ID_INLINE idDict::idDict( const idDict &other ) {
 	*this = other;
+}
+
+ID_INLINE idDict::idDict( idDict &&other ) noexcept : idDict() {
+	*this = std::move( other );
 }
 
 ID_INLINE idDict::~idDict() {

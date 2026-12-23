@@ -135,10 +135,6 @@ void Swap_Init();
 
 bool Swap_IsBigEndian();
 
-// for base64
-void SixtetsForInt( byte *out, int src );
-int IntForSixtets( byte *in );
-
 #ifdef _DEBUG
 void AssertFailed( const char *file, int line, const char *expression );
 #undef assert
@@ -218,7 +214,6 @@ ID_INLINE T Min( T x, T y ) {
 #include "Token.h"
 #include "Lexer.h"
 #include "Parser.h"
-#include "Base64.h"
 #include "CmdArgs.h"
 
 // containers

@@ -39,14 +39,18 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idCmdArgs::operator=
 ============
 */
-void idCmdArgs::operator=( const idCmdArgs &args ) {
-	int i;
+idCmdArgs &idCmdArgs::operator=( const idCmdArgs &args ) {
+	if ( this == &args ) {
+		return *this;
+	}
 
 	argc = args.argc;
 	memcpy( tokenized, args.tokenized, MAX_COMMAND_STRING );
-	for ( i = 0; i < argc; i++ ) {
+	for ( int i = 0; i < argc; i++ ) {
 		argv[i] = tokenized + ( args.argv[i] - args.tokenized );
 	}
+
+	return *this;
 }
 
 /*
@@ -55,45 +59,40 @@ idCmdArgs::Args
 ============
 */
 const char *idCmdArgs::Args( int start, int end, bool escapeArgs ) const {
-	static char cmd_args[MAX_COMMAND_STRING];
-	int         i;
+	// every character a backslash, and quotes around every argument
+	static char cmd_args[2 * MAX_COMMAND_STRING + 3 * MAX_COMMAND_ARGS + 1];
+	char       *out = cmd_args;
 
-	if ( end < 0 ) {
-		end = argc - 1;
-	} else if ( end >= argc ) {
+	start = Max( start, 0 );
+	if ( end < 0 || end >= argc ) {
 		end = argc - 1;
 	}
-	cmd_args[0] = '\0';
+
 	if ( escapeArgs ) {
-		strcat( cmd_args, "\"" );
+		*out++ = '"';
 	}
-	for ( i = start; i <= end; i++ ) {
+	for ( int i = start; i <= end; i++ ) {
 		if ( i > start ) {
 			if ( escapeArgs ) {
-				strcat( cmd_args, "\" \"" );
-			} else {
-				strcat( cmd_args, " " );
+				*out++ = '"';
+			}
+			*out++ = ' ';
+			if ( escapeArgs ) {
+				*out++ = '"';
 			}
 		}
-		if ( escapeArgs && strchr( argv[i], '\\' ) ) {
-			char *p = argv[i];
-			while ( *p != '\0' ) {
-				if ( *p == '\\' ) {
-					strcat( cmd_args, "\\\\" );
-				} else {
-					int l = strlen( cmd_args );
-					cmd_args[l] = *p;
-					cmd_args[l + 1] = '\0';
-				}
-				p++;
+
+		for ( const char *p = argv[i]; *p; p++ ) {
+			if ( escapeArgs && *p == '\\' ) {
+				*out++ = '\\';
 			}
-		} else {
-			strcat( cmd_args, argv[i] );
+			*out++ = *p;
 		}
 	}
 	if ( escapeArgs ) {
-		strcat( cmd_args, "\"" );
+		*out++ = '"';
 	}
+	*out = '\0';
 
 	return cmd_args;
 }
@@ -178,16 +177,20 @@ idCmdArgs::AppendArg
 ============
 */
 void idCmdArgs::AppendArg( const char *text ) {
-	if ( !argc ) {
-		argc = 1;
-		argv[0] = tokenized;
-		idStr::Copynz( tokenized, text, sizeof( tokenized ) );
-	} else {
-		argv[argc] = argv[argc - 1] + strlen( argv[argc - 1] ) + 1;
-		idStr::Copynz( argv[argc], text,
-			sizeof( tokenized ) - ( argv[argc] - tokenized ) );
-		argc++;
+	char *start = tokenized;
+
+	if ( argc ) {
+		start = argv[argc - 1] + strlen( argv[argc - 1] ) + 1;
 	}
+
+	const int room =
+		static_cast<int>( tokenized + sizeof( tokenized ) - start );
+	if ( argc == MAX_COMMAND_ARGS || room < 1 ) {
+		return;
+	}
+
+	idStr::Copynz( start, text, room );
+	argv[argc++] = start;
 }
 
 /*
