@@ -486,7 +486,7 @@ idSessionLocal::CompleteWipe
 ================
 */
 void idSessionLocal::CompleteWipe() {
-	if ( com_ticNumber == 0 || com_fixedStep.GetBool() ) {
+	if ( com_ticNumber == 0 || com_fixedStep.GetBool() || !SYS_CAN_WAIT ) {
 		// if no async thread runs the tics, we would hang here
 		wipeStopTic = 0;
 		UpdateScreen( true );
@@ -510,6 +510,12 @@ void idSessionLocal::ShowLoadingGui() {
 		return;
 	}
 	console->Close();
+
+	if ( !SYS_CAN_WAIT ) {
+		com_frameTime = com_ticNumber * USERCMD_MSEC;
+		session->UpdateScreen( false );
+		return;
+	}
 
 	// introduced in D3XP code. don't think it actually fixes anything, but doesn't hurt either
 #if 1
@@ -1661,7 +1667,7 @@ void idSessionLocal::ExecuteMapChange( bool noFadeWipe ) {
 
 	common->PrintWarnings();
 
-	if ( guiLoading && bytesNeededForMapLoad ) {
+	if ( guiLoading && bytesNeededForMapLoad && SYS_CAN_WAIT ) {
 		float pct = guiLoading->State().GetFloat( "map_loading" );
 		if ( pct < 0.0f ) {
 			pct = 0.0f;
@@ -2314,7 +2320,8 @@ idSessionLocal::PacifierUpdate
 ===============
 */
 void idSessionLocal::PacifierUpdate() {
-	if ( !insideExecuteMapChange ) {
+	// a page repaints only after the load
+	if ( !insideExecuteMapChange || !SYS_CAN_WAIT ) {
 		return;
 	}
 
@@ -2483,6 +2490,51 @@ void idSessionLocal::UpdateScreen( bool outOfSequence ) {
 
 /*
 ===============
+idSessionLocal::NextFrameTic
+
+how many tics we should have before continuing
+===============
+*/
+int idSessionLocal::NextFrameTic() const {
+	// at startup, we may be backwards
+	int latchedTic = Min( latchedTicNumber, (int)com_ticNumber );
+
+	int	minTic = latchedTic + 1;
+	if ( com_minTics.GetInteger() > 1 ) {
+		minTic = lastGameTic + com_minTics.GetInteger();
+	}
+	
+	if ( readDemo ) {
+		if ( !timeDemo && numDemoFrames != 1 ) {
+			minTic = lastDemoTic + USERCMD_PER_DEMO_FRAME;
+		} else {
+			// timedemos and demoshots will run as fast as they can, other demos
+			// will not run more than 30 hz
+			minTic = latchedTic;
+		}
+	} else if ( writeDemo ) {
+		minTic = lastGameTic + USERCMD_PER_DEMO_FRAME;		// demos are recorded at 30 hz
+	}
+	
+	// fixedTic lets us run a forced number of usercmd each frame without timing
+	if ( com_fixedTic.GetInteger() || com_fixedStep.GetBool() ) {
+		minTic = latchedTic;
+	}
+
+	return minTic;
+}
+
+/*
+===============
+idSessionLocal::IsFrameReady
+===============
+*/
+bool idSessionLocal::IsFrameReady() {
+	return com_ticNumber >= NextFrameTic();
+}
+
+/*
+===============
 idSessionLocal::Frame
 ===============
 */
@@ -2531,34 +2583,16 @@ void idSessionLocal::Frame() {
 		latchedTicNumber = com_ticNumber;
 	}
 
-	// se how many tics we should have before continuing
-	int	minTic = latchedTicNumber + 1;
-	if ( com_minTics.GetInteger() > 1 ) {
-		minTic = lastGameTic + com_minTics.GetInteger();
-	}
-	
-	if ( readDemo ) {
-		if ( !timeDemo && numDemoFrames != 1 ) {
-			minTic = lastDemoTic + USERCMD_PER_DEMO_FRAME;
-		} else {
-			// timedemos and demoshots will run as fast as they can, other demos
-			// will not run more than 30 hz
-			minTic = latchedTicNumber;
-		}
-	} else if ( writeDemo ) {
-		minTic = lastGameTic + USERCMD_PER_DEMO_FRAME;		// demos are recorded at 30 hz
-	}
-	
-	// fixedTic lets us run a forced number of usercmd each frame without timing
-	if ( com_fixedTic.GetInteger() || com_fixedStep.GetBool() ) {
-		minTic = latchedTicNumber;
-	}
+	int minTic = NextFrameTic();
 
 	// FIXME: deserves a cleanup and abstraction
 	while( 1 ) {
 		latchedTicNumber = com_ticNumber;
 		if ( latchedTicNumber >= minTic ) {
 			break;
+		}
+		if ( !SYS_CAN_WAIT ) {
+			return;
 		}
 		Sys_WaitForEvent( TRIGGER_EVENT_ONE );
 	}

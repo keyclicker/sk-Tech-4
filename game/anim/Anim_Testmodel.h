@@ -44,7 +44,7 @@ public:
 							idTestModel();
 							~idTestModel();
 
-	void					Save( idSaveGame *savefile );
+	void					Save( idSaveGame *savefile ) const;
 	void					Restore( idRestoreGame *savefile );
 
 	void					Spawn( void );

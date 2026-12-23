@@ -37,23 +37,105 @@ instancing of objects.
 #ifndef __SYS_CLASS_H__
 #define __SYS_CLASS_H__
 
+#include <type_traits>
+#include <utility>
+
 class idClass;
 class idTypeInfo;
 
 extern const idEventDef EV_Remove;
 extern const idEventDef EV_SafeRemove;
 
-typedef void ( idClass::*eventCallback_t )( void );
+// calls the handler of an event on an object
+typedef void ( *eventCallback_t )( idClass *object, const intptr_t *args );
 
 template< class Type >
 struct idEventFunc {
 	const idEventDef	*event;
 	eventCallback_t		function;
+	const char *		argTypes;		// what the handler takes, as in an event's format
 };
 
-// added & so gcc could compile this
-#define EVENT( event, function )	{ &( event ), ( void ( idClass::* )( void ) )( &function ) },
-#define END_CLASS					{ NULL, NULL } };
+/***********************************************************************
+
+  idEventHandler
+
+  Every handler is a member function with arguments of its own types.
+  Call unpacks an event's arguments into them, so a handler is only ever
+  called through its real type. WebAssembly traps on anything else.
+
+***********************************************************************/
+
+/*
+================
+idEventArgType
+
+the letter for a handler's argument in an event's format. Any pointer to
+a class may stand for an entity
+================
+*/
+template< typename type >
+consteval char idEventArgType( void ) {
+	using plain = std::remove_cvref_t<type>;
+
+	if constexpr ( std::is_same_v<plain, float> ) {
+		return D_EVENT_FLOAT;
+	} else if constexpr ( std::is_integral_v<plain> || std::is_enum_v<plain> ) {
+		return D_EVENT_INTEGER;
+	} else if constexpr ( std::is_same_v<plain, idVec3> || std::is_same_v<plain, idAngles> ) {
+		return D_EVENT_VECTOR;
+	} else if constexpr ( std::is_same_v<plain, const char *> ) {
+		return D_EVENT_STRING;
+	} else if constexpr ( std::is_same_v<plain, const trace_t *> || std::is_same_v<plain, trace_t *> ) {
+		return D_EVENT_TRACE;
+	} else {
+		static_assert( std::is_pointer_v<plain>, "events can't carry this type" );
+		return D_EVENT_ENTITY;
+	}
+}
+
+/*
+================
+idEventArgCast
+
+vectors are passed as pointers, floats as their bits
+================
+*/
+template< typename type >
+type idEventArgCast( const intptr_t &arg ) {
+	if constexpr ( std::is_same_v<std::remove_cv_t<type>, float> ) {
+		return *reinterpret_cast<const float *>( &arg );
+	} else if constexpr ( std::is_reference_v<type> ) {
+		return *reinterpret_cast<std::remove_reference_t<type> *>( arg );
+	} else if constexpr ( std::is_pointer_v<type> ) {
+		return reinterpret_cast<type>( arg );
+	} else {
+		return static_cast<type>( arg );
+	}
+}
+
+template< auto handler, class Type, typename... args_t >
+struct idEventHandlerOf {
+	static constexpr char argTypes[] = { idEventArgType<args_t>()..., '\0' };
+
+	static void Call( idClass *object, const intptr_t *args ) {
+		[&]< size_t... i >( std::index_sequence<i...> ) {
+			( static_cast<Type *>( object )->*handler )( idEventArgCast<args_t>( args[ i ] )... );
+		}( std::index_sequence_for<args_t...>() );
+	}
+};
+
+template< auto handler >
+struct idEventHandler;
+
+template< class Type, typename... args_t, void ( Type::*handler )( args_t... ) >
+struct idEventHandler< handler > : idEventHandlerOf< handler, Type, args_t... > { };
+
+template< class Type, typename... args_t, void ( Type::*handler )( args_t... ) const >
+struct idEventHandler< handler > : idEventHandlerOf< handler, Type, args_t... > { };
+
+#define EVENT( event, function )	{ &( event ), idEventHandler< &function >::Call, idEventHandler< &function >::argTypes },
+#define END_CLASS					{ NULL, NULL, NULL } };
 
 
 class idEventArg {
@@ -111,8 +193,9 @@ incorrect.  Use this on concrete classes only.
 */
 #define CLASS_DECLARATION( nameofsuperclass, nameofclass )											\
 	idTypeInfo nameofclass::Type( #nameofclass, #nameofsuperclass,									\
-		( idEventFunc<idClass> * )nameofclass::eventCallbacks,	nameofclass::CreateInstance, ( void ( idClass::* )( void ) )&nameofclass::Spawn,	\
-		( void ( idClass::* )( idSaveGame * ) const )&nameofclass::Save, ( void ( idClass::* )( idRestoreGame * ) )&nameofclass::Restore );	\
+		( idEventFunc<idClass> * )nameofclass::eventCallbacks,	nameofclass::CreateInstance, static_cast<void ( idClass::* )( void )>( &nameofclass::Spawn ),	\
+		static_cast<void ( idClass::* )( idSaveGame * ) const>( &nameofclass::Save ),				\
+		static_cast<void ( idClass::* )( idRestoreGame * )>( &nameofclass::Restore ) );	\
 	idClass *nameofclass::CreateInstance( void ) {													\
 		try {																						\
 			nameofclass *ptr = new nameofclass;														\
@@ -157,8 +240,9 @@ on abstract classes only.
 */
 #define ABSTRACT_DECLARATION( nameofsuperclass, nameofclass )										\
 	idTypeInfo nameofclass::Type( #nameofclass, #nameofsuperclass,									\
-		( idEventFunc<idClass> * )nameofclass::eventCallbacks, nameofclass::CreateInstance, ( void ( idClass::* )( void ) )&nameofclass::Spawn,	\
-		( void ( idClass::* )( idSaveGame * ) const )&nameofclass::Save, ( void ( idClass::* )( idRestoreGame * ) )&nameofclass::Restore );	\
+		( idEventFunc<idClass> * )nameofclass::eventCallbacks, nameofclass::CreateInstance, static_cast<void ( idClass::* )( void )>( &nameofclass::Spawn ),	\
+		static_cast<void ( idClass::* )( idSaveGame * ) const>( &nameofclass::Save ),				\
+		static_cast<void ( idClass::* )( idRestoreGame * )>( &nameofclass::Restore ) );	\
 	idClass *nameofclass::CreateInstance( void ) {													\
 		gameLocal.Error( "Cannot instanciate abstract class %s.", #nameofclass );					\
 		return NULL;																				\

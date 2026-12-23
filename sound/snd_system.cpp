@@ -375,7 +375,9 @@ bool idSoundSystemLocal::ShutdownHW() {
 	}
 
 	shutdown = true;		// don't do anything at AsyncUpdate() time
-	Sys_Sleep( 100 );		// sleep long enough to make sure any async sound talking to hardware has returned
+	if ( SYS_CAN_WAIT ) {
+		Sys_Sleep( 100 );	// sleep long enough to make sure any async sound talking to hardware has returned
+	}
 
 	common->Printf( "Shutting down sound hardware\n" );
 

@@ -35,8 +35,7 @@ Event are used for scheduling tasks and for linking script commands.
 #ifndef __SYS_EVENT_H__
 #define __SYS_EVENT_H__
 
-#define D_EVENT_MAXARGS				8			// if changed, enable the CREATE_EVENT_CODE define in Event.cpp to generate switch statement for idClass::ProcessEventArgPtr.
-												// running the game will then generate c:\doom\base\events.txt, the contents of which should be copied into the switch statement.
+#define D_EVENT_MAXARGS				8
 
 // stack size of idVec3, aligned to native pointer size
 #define E_EVENT_SIZEOF_VEC			((sizeof(idVec3) + (sizeof(intptr_t) - 1)) & ~(sizeof(intptr_t) - 1))
@@ -59,7 +58,6 @@ class idEventDef {
 private:
 	const char					*name;
 	const char					*formatspec;
-	unsigned int				formatspecIndex;
 	int							returnType;
 	int							numargs;
 	size_t						argsize;
@@ -75,7 +73,7 @@ public:
 								
 	const char					*GetName( void ) const;
 	const char					*GetArgFormat( void ) const;
-	unsigned int				GetFormatspecIndex( void ) const;
+	bool						TakesArgs( const char *argTypes ) const;
 	char						GetReturnType( void ) const;
 	int							GetEventNum( void ) const;
 	int							GetNumArgs( void ) const;
@@ -157,15 +155,6 @@ idEventDef::GetArgFormat
 */
 ID_INLINE const char *idEventDef::GetArgFormat( void ) const {
 	return formatspec;
-}
-
-/*
-================
-idEventDef::GetFormatspecIndex
-================
-*/
-ID_INLINE unsigned int idEventDef::GetFormatspecIndex( void ) const {
-	return formatspecIndex;
 }
 
 /*

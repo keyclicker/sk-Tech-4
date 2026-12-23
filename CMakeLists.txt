@@ -15,8 +15,17 @@ set_property( CACHE SKTECH4_STATIC_GAME PROPERTY STRINGS "" base d3xp )
 
 option( SKTECH4_CLIENT "Build sktech4, the client with a window" ON )
 
+if( EMSCRIPTEN AND NOT SKTECH4_STATIC_GAME )
+	message( FATAL_ERROR "The web has no modules to load, "
+		"set SKTECH4_STATIC_GAME to base or d3xp" )
+endif()
+
 set( SKTECH4_SANITIZE "" CACHE STRING
 	"Sanitizers to build with, for example address,undefined" )
+
+if( EMSCRIPTEN )
+	include( cmake/web.cmake )
+endif()
 
 include( cmake/options.cmake )
 include( cmake/game.cmake )

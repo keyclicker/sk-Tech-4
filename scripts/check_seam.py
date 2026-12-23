@@ -18,7 +18,7 @@ APIS = {
         r"\b(qgl[A-Z]|GL_[A-Z]|GLimp_|GL(enum|u?int|float|sizei|ubyte)\b)",
         (
             "renderer/gl/",
-            "sys/null/null_platform.cpp",       # a driver that draws nothing
+            "sys/null/null_gl.cpp",             # a driver that draws nothing
             "sys/sdl/sdl_gl.cpp",
             "tools/compilers/renderbump/",      # draws in its own window
         ),

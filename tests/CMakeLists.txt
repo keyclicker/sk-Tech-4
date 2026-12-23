@@ -33,4 +33,16 @@ if( Python3_FOUND )
 		COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/check_seam.py )
 endif()
 
-add_subdirectory( arb )
+# builds tools for this machine, and tests that start them
+if( NOT EMSCRIPTEN )
+	add_subdirectory( arb )
+endif()
+
+# in Node, without a page around it
+if( EMSCRIPTEN )
+	add_test( NAME web-map
+		COMMAND ${CMAKE_CROSSCOMPILING_EMULATOR}
+			${CMAKE_CURRENT_SOURCE_DIR}/web/map_test.mjs
+			$<TARGET_FILE:sktech4-headless> )
+	set_tests_properties( web-map PROPERTIES SKIP_RETURN_CODE 77 )
+endif()

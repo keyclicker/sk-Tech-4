@@ -748,7 +748,7 @@ void idInterpreter::CallEvent( const function_t *func, int argsize ) {
 		case D_EVENT_INTEGER :
 			var.intPtr = ( int * )&localstack[ start + pos ];
 			//( *( int * )&data[ i ] ) = int( *var.floatPtr );
-			// DG: for int/intrptr_t arguments, the callbacks from Callbacks.cpp pass
+			// DG: for int/intrptr_t arguments, idEventArgCast passes
 			//     data[i] directly, not *(int*)&data[i] or some nonsense like that
 			//     so the integer must be assigned to the intptr_t for the value to be
 			//     passed correctly, esp. on 64bit Big Endian machines.
@@ -889,7 +889,7 @@ void idInterpreter::CallSysEvent( const function_t *func, int argsize ) {
 		case D_EVENT_INTEGER :
 			source.intPtr = ( int * )&localstack[ start + pos ];
 			//*( int * )&data[ i ] = int( *source.floatPtr );
-			// DG: for int/intrptr_t arguments, the callbacks from Callbacks.cpp pass
+			// DG: for int/intrptr_t arguments, idEventArgCast passes
 			//     data[i] directly, not *(int*)&data[i] or some nonsense like that
 			//     so the integer must be assigned to the intptr_t for the value to be
 			//     passed correctly, esp. on 64bit Big Endian machines.

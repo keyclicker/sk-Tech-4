@@ -1,5 +1,10 @@
 add_subdirectory( arb )
-add_subdirectory( gl )
+add_subdirectory( null )
+
+# browsers have no OpenGL of this kind
+if( NOT EMSCRIPTEN )
+	add_subdirectory( gl )
+endif()
 
 target_sources( engine-sources INTERFACE
 	Cinematic.cpp

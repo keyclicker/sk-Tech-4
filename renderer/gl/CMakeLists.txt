@@ -9,3 +9,5 @@ target_sources( engine-sources INTERFACE
 	tr_render.cpp
 	tr_rendertools.cpp
 )
+
+target_compile_definitions( engine-sources INTERFACE SKTECH4_GL )

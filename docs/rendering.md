@@ -213,7 +213,7 @@ Extension strings and flags move to a static struct in `renderer/gl/`.
 ### 2.6 `r_backend`, init, `vid_restart`
 
 ```
-r_backend   "gl" | "webgpu"   CVAR_INIT
+r_backend   "gl" | "webgpu" | "null"   CVAR_INIT
 ```
 
 Default: `gl` natively until 1.13 matches, `webgpu` on the web, where it
@@ -769,6 +769,7 @@ not speed it up.
 | `MessageBox( wait )` | multiplayer, CD keys and time demos only. Return at once, print the text |
 | `DownloadProgressBox`, `BackgroundDownloadThread` | not built; reads are synchronous |
 | `idSoundSystemLocal` shutdown, `Sys_Sleep( 100 )` | no-op |
+| `GUIFrame` after a new game from the menu | `Session::Frame` returns if no tic is due |
 | `HandleNoteCommands`, `TakeNotes`, `benchmark`, AVI | not supported |
 | `timeDemo` | works, the page is frozen meanwhile |
 | Server loop, `Sys_Sleep( 10 )` | not built |
@@ -838,6 +839,9 @@ Counted from the pack, except where marked:
 | Every DDS in the pack | GPU | 158 MB, an upper bound for BC |
 | 1920x1080 scene colour and depth, 2048x2048 `_currentRender` | GPU | about 35 MB |
 | Declarations, models, animations, sounds, game | heap | 200-350 MB **[estimate]** |
+
+Measured by B1, headless, so without any pixels on the heap: 75 MB in
+the menu, 201 MB with the map loaded, played, saved and loaded.
 
 Start at 256 MB and allow growth to 2 GB. Growing moves the heap, so no
 JS code may keep a view of it. Without BC, multiply the BC rows by 4 to

@@ -29,7 +29,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "../../idlib/precompiled.h"
 #pragma hdrstop
 
-#include "../../renderer/gl/gl_local.h"
+#include "../../renderer/tr_local.h"
 #include "../../sound/snd_local.h"
 #include "../sys_local.h"
 
@@ -38,9 +38,9 @@ If you have questions concerning this license or the applicable additional terms
 
 	Null platform.
 
-	No window, input or sound device. The renderer believes in a complete
-	OpenGL 1.4 driver whose calls do nothing, and the sound system mixes
-	into a buffer nobody hears, so both run as they do in the real client.
+	No window, input or sound device. The OpenGL backend draws with a driver
+	that does nothing, see null_gl.cpp, and the sound system mixes into a
+	buffer nobody hears, so both run as they do in the real client.
 
 ===============================================================================
 */
@@ -74,137 +74,24 @@ unsigned char Sys_MapCharForKey( int key ) {
 /*
 ===============================================================================
 
-	OpenGL
+	Window
 
 ===============================================================================
 */
 
-// what the ARB2 back end asks for
-static const char *nullExtensions =
-	"GL_ARB_multitexture "
-	"GL_ARB_texture_env_combine "
-	"GL_ARB_texture_cube_map "
-	"GL_ARB_texture_env_dot3 "
-	"GL_ARB_texture_compression "
-	"GL_EXT_texture_compression_s3tc "
-	"GL_EXT_stencil_wrap "
-	"GL_ARB_vertex_buffer_object "
-	"GL_ARB_vertex_program "
-	"GL_ARB_fragment_program ";
-
-/*
-================
-Null_GetString
-================
-*/
-static const GLubyte * APIENTRY Null_GetString( GLenum name ) {
-	const char *string;
-
-	switch ( name ) {
-		case GL_VERSION:
-			string = "1.4";
-			break;
-		case GL_EXTENSIONS:
-			string = nullExtensions;
-			break;
-		default:
-			string = "null";
-			break;
-	}
-	return reinterpret_cast< const GLubyte * >( string );
-}
-
-/*
-================
-Null_GetIntegerv
-================
-*/
-static void APIENTRY Null_GetIntegerv( GLenum pname, GLint *params ) {
-	switch ( pname ) {
-		case GL_MAX_TEXTURE_SIZE:
-			*params = 4096;
-			break;
-		case GL_MAX_TEXTURE_UNITS_ARB:
-		case GL_MAX_TEXTURE_COORDS_ARB:
-		case GL_MAX_TEXTURE_IMAGE_UNITS_ARB:
-			*params = MAX_MULTITEXTURE_UNITS;
-			break;
-		case GL_PROGRAM_ERROR_POSITION_ARB:
-			*params = -1;		// the program compiled
-			break;
-		default:
-			*params = 0;
-			break;
-	}
-}
-
-/*
-================
-Null_GenObjects
-
-textures, buffers and programs
-================
-*/
-static void APIENTRY Null_GenObjects( GLsizei n, GLuint *objects ) {
-	static GLuint lastObject = 0;
-
-	for ( GLsizei i = 0; i < n; i++ ) {
-		objects[i] = ++lastObject;
-	}
-}
-
-/*
-================
-GLimp_ExtensionPointer
-================
-*/
-GLExtension_t GLimp_ExtensionPointer( const char *name ) {
-	static const struct {
-		const char *	name;
-		GLExtension_t	proc;
-	} answers[] = {
-		{ "glGetString",		reinterpret_cast< GLExtension_t >( Null_GetString ) },
-		{ "glGetIntegerv",		reinterpret_cast< GLExtension_t >( Null_GetIntegerv ) },
-		{ "glGenTextures",		reinterpret_cast< GLExtension_t >( Null_GenObjects ) },
-		{ "glGenBuffersARB",	reinterpret_cast< GLExtension_t >( Null_GenObjects ) },
-		{ "glGenProgramsARB",	reinterpret_cast< GLExtension_t >( Null_GenObjects ) },
-	};
-
-	for ( const auto &answer : answers ) {
-		if ( !idStr::Cmp( name, answer.name ) ) {
-			return answer.proc;
-		}
-	}
-	return QGL_NullProc( name );
-}
-
-bool GLimp_Init( glimpParms_t parms ) {
+bool Sys_OpenWindow( const glimpParms_t &parms ) {
 	// a null desktop, for r_mode -2
-	if ( !parms.width || !parms.height ) {
-		parms.width = SCREEN_WIDTH;
-		parms.height = SCREEN_HEIGHT;
-	}
-	glConfig.vidWidth = parms.width;
-	glConfig.vidHeight = parms.height;
+	const bool desktop = !parms.width || !parms.height;
 
+	glConfig.vidWidth = desktop ? SCREEN_WIDTH : parms.width;
+	glConfig.vidHeight = desktop ? SCREEN_HEIGHT : parms.height;
 	glConfig.isFullscreen = parms.fullScreen;
-	glConfig.colorBits = 32;
-	glConfig.depthBits = 24;
-	glConfig.stencilBits = 8;
 	return true;
 }
 
-bool GLimp_SetScreenParms( glimpParms_t parms ) {
-	return true;
-}
+void Sys_SetWindowParms( const glimpParms_t &parms ) { }
 
-void GLimp_Shutdown( void ) { }
-
-void GLimp_SwapBuffers( void ) { }
-
-void GLimp_ActivateContext( void ) { }
-
-void GLimp_DeactivateContext( void ) { }
+void Sys_CloseWindow( void ) { }
 
 /*
 ================

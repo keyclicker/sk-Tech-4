@@ -89,6 +89,10 @@ public:
 	// Returns the number of milliseconds since the last frame.
 	virtual void	Frame() = 0;
 
+	// False while Frame would wait for the next tic. Where nothing may wait,
+	// call Frame only when this is true.
+	virtual bool	IsFrameReady() = 0;
+
 	// Returns true if a multiplayer game is running.
 	// CVars and commands are checked differently in multiplayer mode.
 	virtual bool	IsMultiplayer() = 0;

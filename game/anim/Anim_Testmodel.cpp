@@ -79,7 +79,7 @@ idTestModel::idTestModel() {
 idTestModel::Save
 ================
 */
-void idTestModel::Save( idSaveGame *savefile ) {
+void idTestModel::Save( idSaveGame *savefile ) const {
 }
 
 /*

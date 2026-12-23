@@ -270,7 +270,7 @@ public:
 	void				Spawn( void );
 	virtual void		Think( void );
 
-	void				Save( idSaveGame *savefile );
+	void				Save( idSaveGame *savefile ) const;
 	void				Restore( idRestoreGame *savefile );
 
 	virtual void		Enable( void );

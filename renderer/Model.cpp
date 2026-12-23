@@ -1264,9 +1264,9 @@ bool idRenderModelStatic::ConvertLWOToModelSurfaces( const struct st_lwObject *l
 
 				tv = 0;
 
-				color[0] = lwoSurf->color.rgb[0] * 255;
-				color[1] = lwoSurf->color.rgb[1] * 255;
-				color[2] = lwoSurf->color.rgb[2] * 255;
+				color[0] = (int)( lwoSurf->color.rgb[0] * 255 );
+				color[1] = (int)( lwoSurf->color.rgb[1] * 255 );
+				color[2] = (int)( lwoSurf->color.rgb[2] * 255 );
 				color[3] = 255;
 
 				// first set attributes from the vertex

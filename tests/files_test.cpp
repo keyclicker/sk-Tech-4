@@ -1,10 +1,11 @@
+// before idlib, which redefines functions of the C library as macros
+#include <memory>
+#include <string>
+
 #include "../idlib/precompiled.h"
 
 #include "../framework/Unzip.h"
 #include "Test.h"
-
-#include <memory>
-#include <string>
 
 #include <miniz.h>
 #include <stb_image.h>

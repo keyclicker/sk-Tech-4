@@ -40,8 +40,8 @@ If you have questions concerning this license or the applicable additional terms
 */
 
 
-// Linux
-#ifdef __linux__
+// Linux, and the web, whose C library is musl
+#if defined( __linux__ ) || defined( __EMSCRIPTEN__ )
 
 #include <alloca.h>
 #include <stdint.h>
@@ -50,6 +50,8 @@ If you have questions concerning this license or the applicable additional terms
 	#define	BUILD_STRING				"linux-x86_64"
 #elif defined( __aarch64__ )
 	#define	BUILD_STRING				"linux-aarch64"
+#elif defined( __wasm32__ )
+	#define	BUILD_STRING				"web-wasm32"
 #else
 	#error unsupported CPU
 #endif
@@ -209,6 +211,14 @@ void			Sys_DebugVPrintf( const char *fmt, va_list arg );
 
 // a decent minimum sleep time to avoid going below the process scheduler speeds
 #define			SYS_MINSLEEP	20
+
+// false where the caller's thread belongs to the browser: time only passes
+// between frames, so Sys_Sleep, Sys_WaitForEvent and loops on the clock are bugs
+#ifdef __EMSCRIPTEN__
+constexpr bool	SYS_CAN_WAIT = false;
+#else
+constexpr bool	SYS_CAN_WAIT = true;
+#endif
 
 // allow game to yield CPU time
 // NOTE: due to SYS_MINSLEEP this is very bad portability karma, and should be completely removed

@@ -47,6 +47,21 @@ ASAN_OPTIONS=handle_segv=2 build/linux-asan/sktech4-headless \
 	+map game/demo_mars_city1 +wait 300 +quit
 ```
 
+The web build needs Emscripten, and runs in Node as well:
+
+```sh
+scripts/setup-emsdk.sh && source <main checkout>/.emsdk/emsdk_env.sh
+cmake --preset web-debug && cmake --build --preset web-debug -j12
+SKTECH4_DATA=~/assets/doom3-demo ctest --preset web-debug
+
+node web/node.mjs build/web-debug/sktech4-headless.mjs \
+	~/assets/doom3-demo /tmp/save +map game/demo_mars_city1 +wait 300 +quit
+```
+
+- WebAssembly traps when a function is called through a pointer of
+  another type. Never cast one, `static_cast` finds the mistake.
+- Saved games hold script objects with pointers in them. A native save
+  starts its level from the beginning on the web, and the other way.
 - The free Doom 3 demo lives in `~/assets/doom3-demo/`, outside git.
 - A change to the engine or the game runs the demo map in `linux-asan`
   before the PR, headless and with `sktech4ded`.
