@@ -13,8 +13,8 @@ namespace {
 constexpr int VARYING_COUNT = std::to_underlying( Varying::Count );
 
 struct Helper {
-	Opcode				opcode;
-	std::string_view	code;
+	Opcode           opcode;
+	std::string_view code;
 };
 
 /*
@@ -24,13 +24,13 @@ As function calls they are never evaluated at compile time, where WGSL
 turns a pole or an overflow into an error.
 */
 constexpr std::string_view LIMITS =
-R"(const maxFloat = 0x1.fffffep+127f;
+	R"(const maxFloat = 0x1.fffffep+127f;
 const minNormal = 0x1p-126f;
 
 )";
 
 constexpr std::string_view POWER =
-R"(// 0 to the power of 0 is 1.
+	R"(// 0 to the power of 0 is 1.
 fn arbPower( base: f32, exponent: f32 ) -> f32 {
 	let magnitude = abs( base );
 	let pole = select( 0.0, maxFloat, exponent < 0.0 );
@@ -44,7 +44,7 @@ fn arbPower( base: f32, exponent: f32 ) -> f32 {
 
 constexpr Helper HELPERS[] = {
 	{ Opcode::Rcp,
-R"(fn arbReciprocal( x: f32 ) -> f32 {
+		R"(fn arbReciprocal( x: f32 ) -> f32 {
 	let pole = select( maxFloat, -maxFloat, x < 0.0 );
 
 	return select( 1.0 / x, pole, abs( x ) < minNormal );
@@ -52,7 +52,7 @@ R"(fn arbReciprocal( x: f32 ) -> f32 {
 
 )" },
 	{ Opcode::Rsq,
-R"(fn arbReciprocalRoot( x: f32 ) -> f32 {
+		R"(fn arbReciprocalRoot( x: f32 ) -> f32 {
 	let magnitude = abs( x );
 
 	return select( inverseSqrt( magnitude ), maxFloat,
@@ -61,7 +61,7 @@ R"(fn arbReciprocalRoot( x: f32 ) -> f32 {
 
 )" },
 	{ Opcode::Lg2,
-R"(fn arbLog2( x: f32 ) -> f32 {
+		R"(fn arbLog2( x: f32 ) -> f32 {
 	let magnitude = abs( x );
 
 	return select( log2( magnitude ), -maxFloat, magnitude < minNormal );
@@ -69,13 +69,13 @@ R"(fn arbLog2( x: f32 ) -> f32 {
 
 )" },
 	{ Opcode::Exp,
-R"(fn arbExp( x: f32 ) -> vec4f {
+		R"(fn arbExp( x: f32 ) -> vec4f {
 	return vec4f( exp2( floor( x ) ), fract( x ), exp2( x ), 1.0 );
 }
 
 )" },
 	{ Opcode::Log,
-R"(// Take the exponent from the bits: log2 may round 2.99 up to 3.
+		R"(// Take the exponent from the bits: log2 may round 2.99 up to 3.
 fn arbLog( x: f32 ) -> vec4f {
 	let magnitude = abs( x );
 	let parts = frexp( magnitude );
@@ -88,7 +88,7 @@ fn arbLog( x: f32 ) -> vec4f {
 
 )" },
 	{ Opcode::Lit,
-R"(fn arbLight( v: vec4f ) -> vec4f {
+		R"(fn arbLight( v: vec4f ) -> vec4f {
 	let diffuse = max( v.x, 0.0 );
 	let exponent = clamp( v.w, -127.9999, 127.9999 );
 	let specular = select( 0.0, arbPower( max( v.y, 0.0 ), exponent ),
@@ -103,9 +103,9 @@ R"(fn arbLight( v: vec4f ) -> vec4f {
 // Name of a varying as a struct field and as a local variable.
 std::string VaryingName( int varying ) {
 	switch ( static_cast<Varying>( varying ) ) {
-		case Varying::PrimaryColor:		return "primaryColor";
-		case Varying::SecondaryColor:	return "secondaryColor";
-		case Varying::FogCoord:			return "fogCoord";
+		case Varying::PrimaryColor: return "primaryColor";
+		case Varying::SecondaryColor: return "secondaryColor";
+		case Varying::FogCoord: return "fogCoord";
 
 		default:
 			return std::format( "texCoord{}",
@@ -126,22 +126,19 @@ std::string_view TextureType( TextureTarget target ) {
 	switch ( target ) {
 		case TextureTarget::Tex1D:
 		case TextureTarget::Tex2D:
-		case TextureTarget::Rect:
-			return "texture_2d<f32>";
-		case TextureTarget::Tex3D:
-			return "texture_3d<f32>";
-		case TextureTarget::Cube:
-			return "texture_cube<f32>";
+		case TextureTarget::Rect: return "texture_2d<f32>";
+		case TextureTarget::Tex3D: return "texture_3d<f32>";
+		case TextureTarget::Cube: return "texture_cube<f32>";
 	}
 
 	return "";
 }
 
-}  // namespace
+} // namespace
 
 idWgslEmitter::idWgslEmitter( const Program &program, const Options &options,
-		std::optional<SlotMask> consumed )
-		: program( program ), options( options ) {
+	std::optional<SlotMask> consumed )
+	: program( program ), options( options ) {
 	shader.stage = program.stage;
 	shader.parameters = program.parameters;
 	shader.textures = program.textures;
@@ -231,9 +228,8 @@ void idWgslEmitter::EmitBindings() {
 		}
 
 		Line( "@group({}) @binding({})", layout.parameterGroup,
-			IsVertex()
-				? layout.vertexParameterBinding
-				: layout.fragmentParameterBinding );
+			IsVertex() ? layout.vertexParameterBinding
+					   : layout.fragmentParameterBinding );
 		Line( "var<uniform> parameters: array<vec4f, {}>;\n",
 			shader.parameters.size() );
 	}
@@ -241,9 +237,8 @@ void idWgslEmitter::EmitBindings() {
 	for ( const auto &[unit, target] : shader.textures ) {
 		const int offset = unit * layout.unitStride;
 
-		Line( "@group({}) @binding({}) var texture{}: {};",
-			layout.textureGroup, layout.firstTextureBinding + offset,
-			unit, TextureType( target ) );
+		Line( "@group({}) @binding({}) var texture{}: {};", layout.textureGroup,
+			layout.firstTextureBinding + offset, unit, TextureType( target ) );
 		Line( "@group({}) @binding({}) var sampler{}: sampler;\n",
 			layout.textureGroup, layout.firstSamplerBinding + offset, unit );
 	}
@@ -252,13 +247,12 @@ void idWgslEmitter::EmitBindings() {
 // Declare only the helpers this program calls.
 void idWgslEmitter::EmitHelpers() {
 	const auto uses = [&]( Opcode opcode ) {
-		return std::ranges::contains( program.instructions, opcode,
-			&Instruction::opcode );
+		return std::ranges::contains(
+			program.instructions, opcode, &Instruction::opcode );
 	};
 	const bool usesPower = uses( Opcode::Pow ) || uses( Opcode::Lit );
 
-	if ( usesPower
-			|| std::ranges::any_of( HELPERS, uses, &Helper::opcode ) ) {
+	if ( usesPower || std::ranges::any_of( HELPERS, uses, &Helper::opcode ) ) {
 		shader.wgsl += LIMITS;
 	}
 
@@ -317,8 +311,8 @@ void idWgslEmitter::EmitFragmentInterface() {
 void idWgslEmitter::EmitVaryingFields() {
 	for ( int varying = 0; varying < VARYING_COUNT; varying++ ) {
 		if ( shader.varyings & SlotBit( varying ) ) {
-			Line( "\t@location({}) {}: vec4f,", varying,
-				VaryingName( varying ) );
+			Line(
+				"\t@location({}) {}: vec4f,", varying, VaryingName( varying ) );
 		}
 	}
 }
@@ -378,12 +372,9 @@ void idWgslEmitter::EmitVertexMain() {
 				Line( "\toutput.{0} = saturate( {0} );", name );
 				break;
 			case Varying::FogCoord:
-				Line( "\toutput.{0} = vec4f( {0}.x, 0.0, 0.0, 1.0 );",
-					name );
+				Line( "\toutput.{0} = vec4f( {0}.x, 0.0, 0.0, 1.0 );", name );
 				break;
-			default:
-				Line( "\toutput.{0} = {0};", name );
-				break;
+			default: Line( "\toutput.{0} = {0};", name ); break;
 		}
 	}
 
@@ -406,8 +397,9 @@ void idWgslEmitter::EmitFragmentMain() {
 	// inputs
 	if ( targetSizeSlot >= 0 ) {
 		Line( "\tlet position = vec4f( input.position.x, "
-			"parameters[{}].y - input.position.y,\n"
-			"\t\tinput.position.zw );", targetSizeSlot );
+			  "parameters[{}].y - input.position.y,\n"
+			  "\t\tinput.position.zw );",
+			targetSizeSlot );
 	} else if ( readsPosition ) {
 		Line( "\tlet position = input.position;" );
 	}
@@ -438,13 +430,13 @@ division by zero would fail to compile.
 void idWgslEmitter::EmitLocals() {
 	for ( std::size_t i = 0; i < program.constants.size(); i++ ) {
 		const auto &v = program.constants[i];
-		Line( "\tlet c{} = vec4f( {}, {}, {}, {} );", i,
-			v[0], v[1], v[2], v[3] );
+		Line(
+			"\tlet c{} = vec4f( {}, {}, {}, {} );", i, v[0], v[1], v[2], v[3] );
 	}
 
 	for ( std::size_t i = 0; i < program.temporaries.size(); i++ ) {
-		Line( "\tvar {}: vec4f;", TemporaryName( program.temporaries[i],
-			static_cast<int>( i ) ) );
+		Line( "\tvar {}: vec4f;",
+			TemporaryName( program.temporaries[i], static_cast<int>( i ) ) );
 	}
 
 	for ( int i = 0; i < program.addressRegisters; i++ ) {
@@ -472,9 +464,9 @@ WGSL can't assign to several components at once, so a partial write selects
 between the new and the old value. The value is complete before anything is
 stored, thus an instruction may read its own destination.
 */
-void idWgslEmitter::EmitWrite( const Destination &destination,
-		const Value &value ) {
-	const std::string target = Name( destination.reg );
+void idWgslEmitter::EmitWrite(
+	const Destination &destination, const Value &value ) {
+	const std::string   target = Name( destination.reg );
 	const ComponentMask mask = destination.mask;
 
 	std::string text = destination.saturate
@@ -503,9 +495,9 @@ void idWgslEmitter::EmitWrite( const Destination &destination,
 	}
 
 	Line( "\t{0} = select( {0}, {1},\n"
-		"\t\tvec4<bool>( {2}, {3}, {4}, {5} ) );", target, text,
-		( mask & 1 ) != 0, ( mask & 2 ) != 0,
-		( mask & 4 ) != 0, ( mask & 8 ) != 0 );
+		  "\t\tvec4<bool>( {2}, {3}, {4}, {5} ) );",
+		target, text, ( mask & 1 ) != 0, ( mask & 2 ) != 0, ( mask & 4 ) != 0,
+		( mask & 8 ) != 0 );
 }
 
 /*
@@ -520,94 +512,92 @@ idWgslEmitter::Value idWgslEmitter::Compute( const Instruction &i ) const {
 	const auto &[a, b, c] = i.sources;
 
 	const auto scalarCall = [&]( std::string_view function ) {
-		return Value { std::format( "{}( {} )", function,
-			Component( a, 0 ) ), true };
+		return Value{ std::format( "{}( {} )", function, Component( a, 0 ) ),
+			true };
 	};
 	const auto vectorCall = [&]( std::string_view function ) {
-		return Value { std::format( "{}( {} )", function, Vector( a ) ) };
+		return Value{ std::format( "{}( {} )", function, Vector( a ) ) };
 	};
 	const auto binaryCall = [&]( std::string_view function ) {
-		return Value { std::format( "{}( {}, {} )", function,
-			Vector( a ), Vector( b ) ) };
+		return Value{ std::format(
+			"{}( {}, {} )", function, Vector( a ), Vector( b ) ) };
 	};
 	const auto infix = [&]( char op ) {
-		return Value { std::format( "{} {} {}", Vector( a ), op,
-			Vector( b ) ) };
+		return Value{ std::format( "{} {} {}", Vector( a ), op, Vector( b ) ) };
 	};
 
 	switch ( i.opcode ) {
 		// component by component
-		case Opcode::Abs:	return vectorCall( "abs" );
-		case Opcode::Flr:	return vectorCall( "floor" );
-		case Opcode::Frc:	return vectorCall( "fract" );
-		case Opcode::Mov:	return { Vector( a ) };
-		case Opcode::Add:	return infix( '+' );
-		case Opcode::Sub:	return infix( '-' );
-		case Opcode::Mul:	return infix( '*' );
-		case Opcode::Max:	return binaryCall( "max" );
-		case Opcode::Min:	return binaryCall( "min" );
+		case Opcode::Abs: return vectorCall( "abs" );
+		case Opcode::Flr: return vectorCall( "floor" );
+		case Opcode::Frc: return vectorCall( "fract" );
+		case Opcode::Mov: return { Vector( a ) };
+		case Opcode::Add: return infix( '+' );
+		case Opcode::Sub: return infix( '-' );
+		case Opcode::Mul: return infix( '*' );
+		case Opcode::Max: return binaryCall( "max" );
+		case Opcode::Min: return binaryCall( "min" );
 		case Opcode::Mad:
-			return { std::format( "{} * {} + {}",
-				Vector( a ), Vector( b ), Vector( c ) ) };
+			return { std::format(
+				"{} * {} + {}", Vector( a ), Vector( b ), Vector( c ) ) };
 		case Opcode::Sge:
-			return { std::format( "vec4f( {} >= {} )",
-				Vector( a ), Vector( b ) ) };
+			return { std::format(
+				"vec4f( {} >= {} )", Vector( a ), Vector( b ) ) };
 		case Opcode::Slt:
-			return { std::format( "vec4f( {} < {} )",
-				Vector( a ), Vector( b ) ) };
+			return { std::format(
+				"vec4f( {} < {} )", Vector( a ), Vector( b ) ) };
 		case Opcode::Cmp:
 			return { std::format( "select( {}, {}, {} < vec4f( 0.0 ) )",
 				Vector( c ), Vector( b ), Vector( a ) ) };
 		case Opcode::Lrp:
-			return { std::format( "mix( {}, {}, {} )",
-				Vector( c ), Vector( b ), Vector( a ) ) };
+			return { std::format(
+				"mix( {}, {}, {} )", Vector( c ), Vector( b ), Vector( a ) ) };
 
 		// one result in every component
 		case Opcode::Dp3:
-			return { std::format( "dot( {}, {} )", Xyz( a ), Xyz( b ) ),
-				true };
+			return { std::format( "dot( {}, {} )", Xyz( a ), Xyz( b ) ), true };
 		case Opcode::Dp4:
-			return { std::format( "dot( {}, {} )",
-				Vector( a ), Vector( b ) ), true };
+			return { std::format( "dot( {}, {} )", Vector( a ), Vector( b ) ),
+				true };
 		case Opcode::Dph:
-			return { std::format( "dot( {}, {} ) + {}",
-				Xyz( a ), Xyz( b ), Component( b, 3 ) ), true };
+			return { std::format( "dot( {}, {} ) + {}", Xyz( a ), Xyz( b ),
+						 Component( b, 3 ) ),
+				true };
 		case Opcode::Pow:
-			return { std::format( "arbPower( {}, {} )",
-				Component( a, 0 ), Component( b, 0 ) ), true };
-		case Opcode::Cos:	return scalarCall( "cos" );
-		case Opcode::Sin:	return scalarCall( "sin" );
-		case Opcode::Ex2:	return scalarCall( "exp2" );
-		case Opcode::Lg2:	return scalarCall( "arbLog2" );
-		case Opcode::Rcp:	return scalarCall( "arbReciprocal" );
-		case Opcode::Rsq:	return scalarCall( "arbReciprocalRoot" );
+			return { std::format( "arbPower( {}, {} )", Component( a, 0 ),
+						 Component( b, 0 ) ),
+				true };
+		case Opcode::Cos: return scalarCall( "cos" );
+		case Opcode::Sin: return scalarCall( "sin" );
+		case Opcode::Ex2: return scalarCall( "exp2" );
+		case Opcode::Lg2: return scalarCall( "arbLog2" );
+		case Opcode::Rcp: return scalarCall( "arbReciprocal" );
+		case Opcode::Rsq: return scalarCall( "arbReciprocalRoot" );
 
 		// each component its own way
-		case Opcode::Lit:	return vectorCall( "arbLight" );
+		case Opcode::Lit: return vectorCall( "arbLight" );
 		case Opcode::Exp:
 			return { std::format( "arbExp( {} )", Component( a, 0 ) ) };
 		case Opcode::Log:
 			return { std::format( "arbLog( {} )", Component( a, 0 ) ) };
 		case Opcode::Dst:
 			return { std::format( "vec4f( 1.0, {} * {}, {}, {} )",
-				Component( a, 1 ), Component( b, 1 ),
-				Component( a, 2 ), Component( b, 3 ) ) };
+				Component( a, 1 ), Component( b, 1 ), Component( a, 2 ),
+				Component( b, 3 ) ) };
 		case Opcode::Scs:
 			return { std::format( "vec4f( cos( {0} ), sin( {0} ), 0.0, 1.0 )",
 				Component( a, 0 ) ) };
 		case Opcode::Xpd:
-			return { std::format( "vec4f( cross( {}, {} ), 1.0 )",
-				Xyz( a ), Xyz( b ) ) };
+			return { std::format(
+				"vec4f( cross( {}, {} ), 1.0 )", Xyz( a ), Xyz( b ) ) };
 
 		case Opcode::Tex:
 		case Opcode::Txb:
-		case Opcode::Txp:
-			return { Sample( i ) };
+		case Opcode::Txp: return { Sample( i ) };
 
 		// no value, see EmitInstruction
 		case Opcode::Arl:
-		case Opcode::Kil:
-			break;
+		case Opcode::Kil: break;
 	}
 
 	std::unreachable();
@@ -617,55 +607,47 @@ std::string idWgslEmitter::Sample( const Instruction &i ) const {
 	const Source &source = i.sources[0];
 	const auto [unit, target] = i.texture;
 
-	const bool isFlat = target != TextureTarget::Tex3D
-		&& target != TextureTarget::Cube;
+	const bool isFlat =
+		target != TextureTarget::Tex3D && target != TextureTarget::Cube;
 
-	const std::string divide = i.opcode == Opcode::Txp
-		? " / " + Component( source, 3 )
-		: "";
+	const std::string divide =
+		i.opcode == Opcode::Txp ? " / " + Component( source, 3 ) : "";
 
 	std::string coord = target == TextureTarget::Tex1D
 		? std::format( "vec2f( {}{}, 0.5 )", Component( source, 0 ), divide )
 		: Vector( source ) + ( isFlat ? ".xy" : ".xyz" ) + divide;
 
 	if ( target == TextureTarget::Rect ) {
-		coord += std::format( " / vec2f( textureDimensions( texture{} ) )",
-			unit );
+		coord +=
+			std::format( " / vec2f( textureDimensions( texture{} ) )", unit );
 	}
 
 	if ( i.opcode == Opcode::Txb ) {
 		return std::format( "textureSampleBias( texture{0}, sampler{0}, "
-			"{1}, {2} )", unit, coord, Component( source, 3 ) );
+							"{1}, {2} )",
+			unit, coord, Component( source, 3 ) );
 	}
 
-	return std::format( "textureSample( texture{0}, sampler{0}, {1} )",
-		unit, coord );
+	return std::format(
+		"textureSample( texture{0}, sampler{0}, {1} )", unit, coord );
 }
 
 std::string idWgslEmitter::Name( const Register &reg ) const {
 	switch ( reg.file ) {
 		case RegisterFile::Temporary:
-			return TemporaryName( program.temporaries[reg.index],
-				reg.index );
-		case RegisterFile::Address:
-			return std::format( "a{}", reg.index );
+			return TemporaryName( program.temporaries[reg.index], reg.index );
+		case RegisterFile::Address: return std::format( "a{}", reg.index );
 		case RegisterFile::Attribute:
 			return std::format( "input.attrib{}", reg.index );
 		case RegisterFile::Varying:
-			return ( IsVertex() ? "" : "input." )
-				+ VaryingName( reg.index );
-		case RegisterFile::Position:
-			return "position";
-		case RegisterFile::Color:
-			return "color";
-		case RegisterFile::Depth:
-			return "depth";
+			return ( IsVertex() ? "" : "input." ) + VaryingName( reg.index );
+		case RegisterFile::Position: return "position";
+		case RegisterFile::Color: return "color";
+		case RegisterFile::Depth: return "depth";
 		case RegisterFile::Parameter:
 			return std::format( "parameters[{}]", reg.index );
-		case RegisterFile::Constant:
-			return std::format( "c{}", reg.index );
-		case RegisterFile::Discarded:
-			break;
+		case RegisterFile::Constant: return std::format( "c{}", reg.index );
+		case RegisterFile::Discarded: break;
 	}
 
 	std::unreachable();
@@ -677,8 +659,8 @@ std::string idWgslEmitter::Read( const Source &source ) const {
 		return Name( source.reg );
 	}
 
-	return std::format( "parameters[a{} + {}]", source.addressRegister,
-		source.reg.index );
+	return std::format(
+		"parameters[a{} + {}]", source.addressRegister, source.reg.index );
 }
 
 std::string idWgslEmitter::Vector( const Source &source ) const {
@@ -688,9 +670,9 @@ std::string idWgslEmitter::Vector( const Source &source ) const {
 		source.negate == 0 || source.negate == ALL_COMPONENTS;
 
 	if ( !isPlain || !isUniformSign ) {
-		return std::format( "vec4f( {}, {}, {}, {} )",
-			Component( source, 0 ), Component( source, 1 ),
-			Component( source, 2 ), Component( source, 3 ) );
+		return std::format( "vec4f( {}, {}, {}, {} )", Component( source, 0 ),
+			Component( source, 1 ), Component( source, 2 ),
+			Component( source, 3 ) );
 	}
 
 	std::string text = Read( source );
@@ -710,18 +692,18 @@ std::string idWgslEmitter::Xyz( const Source &source ) const {
 	return Vector( source ) + ".xyz";
 }
 
-std::string idWgslEmitter::Component( const Source &source,
-		int component ) const {
+std::string idWgslEmitter::Component(
+	const Source &source, int component ) const {
 	const Selector selector = source.swizzle[component];
-	std::string text;
+	std::string    text;
 
 	if ( selector == Selector::Zero ) {
 		text = "0.0";
 	} else if ( selector == Selector::One ) {
 		text = "1.0";
 	} else {
-		text = std::format( "{}.{}", Read( source ),
-			"xyzw"[std::to_underlying( selector )] );
+		text = std::format(
+			"{}.{}", Read( source ), "xyzw"[std::to_underlying( selector )] );
 	}
 
 	const bool negate = source.negate & ( 1 << component );
@@ -729,4 +711,4 @@ std::string idWgslEmitter::Component( const Source &source,
 	return negate ? std::format( "( -{} )", text ) : text;
 }
 
-}  // namespace arb
+} // namespace arb

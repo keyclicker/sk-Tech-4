@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -39,11 +45,13 @@ If you have questions concerning this license or the applicable additional terms
 idChoiceWindow::InitVars
 ============
 */
-void idChoiceWindow::InitVars( ) {
+void idChoiceWindow::InitVars() {
 	if ( cvarStr.Length() ) {
 		cvar = cvarSystem->Find( cvarStr );
 		if ( !cvar ) {
-			common->Warning( "idChoiceWindow::InitVars: gui '%s' window '%s' references undefined cvar '%s'", gui->GetSourceFile(), name.c_str(), cvarStr.c_str() );
+			common->Warning( "idChoiceWindow::InitVars: gui '%s' window '%s' "
+							 "references undefined cvar '%s'",
+				gui->GetSourceFile(), name.c_str(), cvarStr.c_str() );
 			return;
 		}
 		updateStr.Append( &cvarStr );
@@ -68,24 +76,23 @@ void idChoiceWindow::CommonInit() {
 	choices.Clear();
 }
 
-idChoiceWindow::idChoiceWindow(idDeviceContext *d, idUserInterfaceLocal *g) : idWindow(d, g) {
+idChoiceWindow::idChoiceWindow( idDeviceContext *d, idUserInterfaceLocal *g )
+	: idWindow( d, g ) {
 	dc = d;
 	gui = g;
 	CommonInit();
 }
 
-idChoiceWindow::idChoiceWindow(idUserInterfaceLocal *g) : idWindow(g) {
+idChoiceWindow::idChoiceWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
 	gui = g;
 	CommonInit();
 }
 
-idChoiceWindow::~idChoiceWindow() {
+idChoiceWindow::~idChoiceWindow() {}
 
-}
-
-void idChoiceWindow::RunNamedEvent( const char* eventName ) {
+void idChoiceWindow::RunNamedEvent( const char *eventName ) {
 	idStr event, group;
-	
+
 	if ( !idStr::Cmpn( eventName, "cvar read ", 10 ) ) {
 		event = eventName;
 		group = event.Mid( 10, event.Length() - 10 );
@@ -108,7 +115,7 @@ void idChoiceWindow::UpdateVars( bool read, bool force ) {
 				cvarStr.Set( cvar->GetString() );
 			} else {
 				cvar->SetString( cvarStr.c_str() );
-			}	
+			}
 		}
 		if ( !read && guiStr.NeedsUpdate() ) {
 			guiStr.Set( va( "%i", currentChoice ) );
@@ -116,35 +123,39 @@ void idChoiceWindow::UpdateVars( bool read, bool force ) {
 	}
 }
 
-const char *idChoiceWindow::HandleEvent(const sysEvent_t *event, bool *updateVisuals) {
-	int key;
+const char *idChoiceWindow::HandleEvent(
+	const sysEvent_t *event, bool *updateVisuals ) {
+	int  key;
 	bool runAction = false;
 	bool runAction2 = false;
 
 	if ( event->evType == SE_KEY ) {
 		key = event->evValue;
 
-		if ( key == K_RIGHTARROW || key == K_KP_RIGHTARROW || key == K_MOUSE1)  {
-			// never affects the state, but we want to execute script handlers anyway
+		if ( key == K_RIGHTARROW || key == K_KP_RIGHTARROW
+			|| key == K_MOUSE1 ) {
+			// never affects the state, but we want to execute script handlers
+			// anyway
 			if ( !event->evValue2 ) {
 				RunScript( ON_ACTIONRELEASE );
 				return cmd;
 			}
 			currentChoice++;
-			if (currentChoice >= choices.Num()) {
+			if ( currentChoice >= choices.Num() ) {
 				currentChoice = 0;
 			}
 			runAction = true;
 		}
 
-		if ( key == K_LEFTARROW || key == K_KP_LEFTARROW || key == K_MOUSE2) {
-			// never affects the state, but we want to execute script handlers anyway
+		if ( key == K_LEFTARROW || key == K_KP_LEFTARROW || key == K_MOUSE2 ) {
+			// never affects the state, but we want to execute script handlers
+			// anyway
 			if ( !event->evValue2 ) {
 				RunScript( ON_ACTIONRELEASE );
 				return cmd;
 			}
 			currentChoice--;
-			if (currentChoice < 0) {
+			if ( currentChoice < 0 ) {
 				currentChoice = choices.Num() - 1;
 			}
 			runAction = true;
@@ -156,12 +167,11 @@ const char *idChoiceWindow::HandleEvent(const sysEvent_t *event, bool *updateVis
 		}
 
 	} else if ( event->evType == SE_CHAR ) {
-
 		key = event->evValue;
 
 		int potentialChoice = -1;
 		for ( int i = 0; i < choices.Num(); i++ ) {
-			if ( toupper(key) == toupper(choices[i][0]) ) {
+			if ( toupper( key ) == toupper( choices[i][0] ) ) {
 				if ( i < currentChoice && potentialChoice < 0 ) {
 					potentialChoice = i;
 				} else if ( i > currentChoice ) {
@@ -189,9 +199,9 @@ const char *idChoiceWindow::HandleEvent(const sysEvent_t *event, bool *updateVis
 	if ( choiceType == 0 ) {
 		cvarStr.Set( va( "%i", currentChoice ) );
 	} else if ( values.Num() ) {
-		cvarStr.Set( values[ currentChoice ] );
+		cvarStr.Set( values[currentChoice] );
 	} else {
-		cvarStr.Set( choices[ currentChoice ] );
+		cvarStr.Set( choices[currentChoice] );
 	}
 
 	UpdateVars( false );
@@ -199,7 +209,7 @@ const char *idChoiceWindow::HandleEvent(const sysEvent_t *event, bool *updateVis
 	if ( runAction2 ) {
 		RunScript( ON_ACTIONRELEASE );
 	}
-	
+
 	return cmd;
 }
 
@@ -216,13 +226,14 @@ void idChoiceWindow::UpdateChoice() {
 	if ( !updateStr.Num() ) {
 		return;
 	}
-	UpdateVars( true );	
+	UpdateVars( true );
 	updateStr.Update();
 	if ( choiceType == 0 ) {
 		// ChoiceType 0 stores current as an integer in either cvar or gui
-		// If both cvar and gui are defined then cvar wins, but they are both updated
-		if ( updateStr[ 0 ]->NeedsUpdate() ) {
-			currentChoice = atoi( updateStr[ 0 ]->c_str() );
+		// If both cvar and gui are defined then cvar wins, but they are both
+		// updated
+		if ( updateStr[0]->NeedsUpdate() ) {
+			currentChoice = atoi( updateStr[0]->c_str() );
 		}
 		ValidateChoice();
 	} else {
@@ -230,11 +241,13 @@ void idChoiceWindow::UpdateChoice() {
 		int c = ( values.Num() ) ? values.Num() : choices.Num();
 		int i;
 		for ( i = 0; i < c; i++ ) {
-			if ( idStr::Icmp( cvarStr.c_str(), ( values.Num() ) ? values[i] : choices[i] ) == 0 ) {
+			if ( idStr::Icmp( cvarStr.c_str(),
+					 ( values.Num() ) ? values[i] : choices[i] )
+				== 0 ) {
 				break;
 			}
 		}
-		if (i == c) {
+		if ( i == c ) {
 			i = 0;
 		}
 		currentChoice = i;
@@ -242,20 +255,20 @@ void idChoiceWindow::UpdateChoice() {
 	}
 }
 
-bool idChoiceWindow::ParseInternalVar(const char *_name, idParser *src) {
-	if (idStr::Icmp(_name, "choicetype") == 0) {
+bool idChoiceWindow::ParseInternalVar( const char *_name, idParser *src ) {
+	if ( idStr::Icmp( _name, "choicetype" ) == 0 ) {
 		choiceType = src->ParseInt();
 		return true;
 	}
-	if (idStr::Icmp(_name, "currentchoice") == 0) {
+	if ( idStr::Icmp( _name, "currentchoice" ) == 0 ) {
 		currentChoice = src->ParseInt();
 		return true;
 	}
-	return idWindow::ParseInternalVar(_name, src);
+	return idWindow::ParseInternalVar( _name, src );
 }
 
-
-idWinVar *idChoiceWindow::GetWinVarByName(const char *_name, bool fixup, drawWin_t** owner) {
+idWinVar *idChoiceWindow::GetWinVarByName(
+	const char *_name, bool fixup, drawWin_t **owner ) {
 	if ( idStr::Icmp( _name, "choices" ) == 0 ) {
 		return &choicesStr;
 	}
@@ -274,28 +287,29 @@ idWinVar *idChoiceWindow::GetWinVarByName(const char *_name, bool fixup, drawWin
 	if ( idStr::Icmp( _name, "updateGroup" ) == 0 ) {
 		return &updateGroup;
 	}
-	
-	return idWindow::GetWinVarByName(_name, fixup, owner);
+
+	return idWindow::GetWinVarByName( _name, fixup, owner );
 }
 
 // update the lists whenever the WinVar have changed
 void idChoiceWindow::UpdateChoicesAndVals( void ) {
 	idToken token;
-	idStr str2, str3;
+	idStr   str2, str3;
 	idLexer src;
 
 	if ( latchedChoices.Icmp( choicesStr ) ) {
 		choices.Clear();
 		src.FreeSource();
-		src.SetFlags( LEXFL_NOFATALERRORS | LEXFL_ALLOWPATHNAMES | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
+		src.SetFlags( LEXFL_NOFATALERRORS | LEXFL_ALLOWPATHNAMES
+			| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 		src.LoadMemory( choicesStr, choicesStr.Length(), "<ChoiceList>" );
 		if ( src.IsLoaded() ) {
-			while( src.ReadToken( &token ) ) {
+			while ( src.ReadToken( &token ) ) {
 				if ( token == ";" ) {
 					if ( str2.Length() ) {
 						str2.StripTrailingWhitespace();
 						str2 = common->GetLanguageDict()->GetString( str2 );
-						choices.Append(str2);
+						choices.Append( str2 );
 						str2 = "";
 					}
 					continue;
@@ -313,18 +327,19 @@ void idChoiceWindow::UpdateChoicesAndVals( void ) {
 	if ( choiceVals.Length() && latchedVals.Icmp( choiceVals ) ) {
 		values.Clear();
 		src.FreeSource();
-		src.SetFlags( LEXFL_ALLOWPATHNAMES | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
+		src.SetFlags( LEXFL_ALLOWPATHNAMES | LEXFL_ALLOWMULTICHARLITERALS
+			| LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 		src.LoadMemory( choiceVals, choiceVals.Length(), "<ChoiceVals>" );
 		str2 = "";
 		bool negNum = false;
 		if ( src.IsLoaded() ) {
-			while( src.ReadToken( &token ) ) {
-				if (token == "-") {
+			while ( src.ReadToken( &token ) ) {
+				if ( token == "-" ) {
 					negNum = true;
 					continue;
-				} 
-				if (token == ";") {
-					if (str2.Length()) {
+				}
+				if ( token == ";" ) {
+					if ( str2.Length() ) {
 						str2.StripTrailingWhitespace();
 						values.Append( str2 );
 						str2 = "";
@@ -344,7 +359,9 @@ void idChoiceWindow::UpdateChoicesAndVals( void ) {
 			}
 		}
 		if ( choices.Num() != values.Num() ) {
-			common->Warning( "idChoiceWindow:: gui '%s' window '%s' has value count unequal to choices count", gui->GetSourceFile(), name.c_str());
+			common->Warning( "idChoiceWindow:: gui '%s' window '%s' has value "
+							 "count unequal to choices count",
+				gui->GetSourceFile(), name.c_str() );
 		}
 		latchedVals = choiceVals.c_str();
 	}
@@ -356,32 +373,34 @@ void idChoiceWindow::PostParse() {
 
 	InitVars();
 	UpdateChoice();
-	UpdateVars(false);
+	UpdateVars( false );
 
 	flags |= WIN_CANFOCUS;
 }
 
-void idChoiceWindow::Draw(int time, float x, float y) {
+void idChoiceWindow::Draw( int time, float x, float y ) {
 	idVec4 color = foreColor;
 
 	UpdateChoicesAndVals();
 	UpdateChoice();
 
-	// FIXME: It'd be really cool if textAlign worked, but a lot of the guis have it set wrong because it used to not work
+	// FIXME: It'd be really cool if textAlign worked, but a lot of the guis
+	// have it set wrong because it used to not work
 	textAlign = 0;
 
 	if ( textShadow ) {
-		idStr shadowText = choices[currentChoice];
+		idStr       shadowText = choices[currentChoice];
 		idRectangle shadowRect = textRect;
 
 		shadowText.RemoveColors();
 		shadowRect.x += textShadow;
 		shadowRect.y += textShadow;
 
-		dc->DrawText( shadowText, textScale, textAlign, colorBlack, shadowRect, false, -1 );
+		dc->DrawText( shadowText, textScale, textAlign, colorBlack, shadowRect,
+			false, -1 );
 	}
 
-	if ( hover && !noEvents && Contains(gui->CursorX(), gui->CursorY()) ) {
+	if ( hover && !noEvents && Contains( gui->CursorX(), gui->CursorY() ) ) {
 		color = hoverColor;
 	} else {
 		hover = false;
@@ -390,7 +409,8 @@ void idChoiceWindow::Draw(int time, float x, float y) {
 		color = hoverColor;
 	}
 
-	dc->DrawText( choices[currentChoice], textScale, textAlign, color, textRect, false, -1 );
+	dc->DrawText( choices[currentChoice], textScale, textAlign, color, textRect,
+		false, -1 );
 }
 
 void idChoiceWindow::Activate( bool activate, idStr &act ) {

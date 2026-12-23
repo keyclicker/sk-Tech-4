@@ -6,14 +6,14 @@
 #include <iterator>
 
 /*
-===============================================================================
+==============================================================================
 
-	Containers
+    Containers
 
-	The order of the elements and the sizes are pinned: saved games, demos
-	and network messages are written by walking these.
+    The order of the elements and the sizes are pinned: saved games, demos
+    and network messages are written by walking these.
 
-===============================================================================
+==============================================================================
 */
 
 TEST( containers, List ) {
@@ -187,7 +187,11 @@ TEST( containers, StrList ) {
 	// case does not matter
 	list.Sort();
 	static const char *const sorted[] = {
-		"Alpha", "alphb", "beta", "Beta2", "gamma"
+		"Alpha",
+		"alphb",
+		"beta",
+		"Beta2",
+		"gamma",
 	};
 	for ( int i = 0; i < list.Num(); i++ ) {
 		CHECK_EQ( list[i], sorted[i] );
@@ -208,14 +212,17 @@ TEST( containers, StrListPaths ) {
 	idStrList list;
 
 	for ( const char *name : { "maps/b.map", "maps/game/x.map", "a.txt",
-			"Maps/a.map", "maps\\game\\a.map" } ) {
+			  "Maps/a.map", "maps\\game\\a.map" } ) {
 		list.Append( name );
 	}
 
 	idStrListSortPaths( list );
 	static const char *const sorted[] = {
-		"maps\\game\\a.map", "maps/game/x.map", "Maps/a.map", "maps/b.map",
-		"a.txt"
+		"maps\\game\\a.map",
+		"maps/game/x.map",
+		"Maps/a.map",
+		"maps/b.map",
+		"a.txt",
 	};
 	for ( int i = 0; i < list.Num(); i++ ) {
 		CHECK_EQ( list[i], sorted[i] );
@@ -319,8 +326,8 @@ TEST( containers, HashIndexChains ) {
 TEST( containers, HashIndexKeys ) {
 	const idHashIndex hash( 1024, 16 );
 
-	CHECK_EQ( hash.GenerateKey( "classname" ),
-		idStr::Hash( "classname" ) & 1023 );
+	CHECK_EQ(
+		hash.GenerateKey( "classname" ), idStr::Hash( "classname" ) & 1023 );
 	CHECK_EQ( hash.GenerateKey( "ClassName", false ),
 		hash.GenerateKey( "classname" ) );
 	CHECK_EQ( hash.GenerateKey( idVec3( 1.9f, -3.2f, 100.0f ) ), 98 );
@@ -346,12 +353,13 @@ TEST( containers, HashTable ) {
 	CHECK( table.Get( "z" ) );
 
 	// walks the buckets, each one sorted by key
-	idStr order;
+	idStr                  order;
 	const idHashTable<int> copy( table );
 	for ( int i = 0; i < copy.Num(); i++ ) {
 		order += va( "%d ", *copy.GetIndex( i ) );
 	}
-	CHECK_EQ( order, "19 1 9 17 25 7 100 12 20 2 10 18 15 23 5 13 21 "
+	CHECK_EQ( order,
+		"19 1 9 17 25 7 100 12 20 2 10 18 15 23 5 13 21 "
 		"3 11 0 8 16 24 6 14 22 " );
 
 	CHECK( table.Remove( "a" ) );
@@ -364,10 +372,10 @@ TEST( containers, HashTable ) {
 }
 
 struct testNode_t {
-	int						number = 0;
-	testNode_t *			next = nullptr;
-	idLinkList<testNode_t>	link;
-	idHierarchy<testNode_t>	node;
+	int                     number = 0;
+	testNode_t             *next = nullptr;
+	idLinkList<testNode_t>  link;
+	idHierarchy<testNode_t> node;
 };
 
 /*
@@ -386,7 +394,7 @@ static idStr LinkOrder( const idLinkList<testNode_t> &list ) {
 
 TEST( containers, LinkList ) {
 	idLinkList<testNode_t> list;
-	testNode_t nodes[4];
+	testNode_t             nodes[4];
 
 	for ( int i = 0; i < 4; i++ ) {
 		nodes[i].number = i;
@@ -441,7 +449,7 @@ TEST( containers, Hierarchy ) {
 
 	order.Empty();
 	for ( testNode_t *i = n[0].node.GetNextLeaf(); i;
-			i = i->node.GetNextLeaf() ) {
+		i = i->node.GetNextLeaf() ) {
 		order += va( "%d ", i->number );
 	}
 	CHECK_EQ( order, "2 4 5 3 " );
@@ -464,7 +472,7 @@ TEST( containers, Hierarchy ) {
 TEST( containers, QueueAndStack ) {
 	idQueueTemplate<testNode_t, offsetof( testNode_t, next )> queue;
 	idStackTemplate<testNode_t, offsetof( testNode_t, next )> stack;
-	testNode_t n[3];
+	testNode_t                                                n[3];
 
 	CHECK( queue.Get() == nullptr );
 	CHECK( stack.Get() == nullptr );
@@ -488,9 +496,9 @@ TEST( containers, QueueAndStack ) {
 }
 
 TEST( containers, BTree ) {
-	idBTree<int, int, 4> tree;
+	idBTree<int, int, 4>   tree;
 	idBTreeNode<int, int> *nodes[50];
-	int values[50];
+	int                    values[50];
 
 	tree.Init();
 	for ( int i = 0; i < 50; i++ ) {
@@ -522,7 +530,7 @@ TEST( containers, BTree ) {
 	int numLeaves = 0;
 	int last = -1;
 	for ( auto *node = tree.GetNextLeaf( tree.GetRoot() ); node;
-			node = tree.GetNextLeaf( node ) ) {
+		node = tree.GetNextLeaf( node ) ) {
 		CHECK( node->key > last );
 		last = node->key;
 		numLeaves++;
@@ -533,7 +541,7 @@ TEST( containers, BTree ) {
 
 TEST( containers, BinSearch ) {
 	static const int sorted[] = { 1, 3, 3, 3, 5, 9 };
-	const int num = std::size( sorted );
+	const int        num = std::size( sorted );
 
 	// the last one below, or 0
 	CHECK_EQ( idBinSearch_Less( sorted, num, 5 ), 3 );
@@ -563,11 +571,12 @@ TEST( containers, VectorSet ) {
 	CHECK_EQ( set.Num(), 3 );
 
 	const idVec3 points[] = {
-		idVec3( 1.0f, 1.0f, 1.0f ), idVec3( 2.0f, 2.0f, 2.0f ),
-		idVec3( 1.0f, 1.0f, 1.01f )
+		idVec3( 1.0f, 1.0f, 1.0f ),
+		idVec3( 2.0f, 2.0f, 2.0f ),
+		idVec3( 1.0f, 1.0f, 1.01f ),
 	};
-	idVectorSubset<idVec3, 3> subset( idVec3( -4.0f, -4.0f, -4.0f ),
-		idVec3( 4.0f, 4.0f, 4.0f ), 8, 8 );
+	idVectorSubset<idVec3, 3> subset(
+		idVec3( -4.0f, -4.0f, -4.0f ), idVec3( 4.0f, 4.0f, 4.0f ), 8, 8 );
 	CHECK_EQ( subset.FindVector( points, 0, 0.1f ), 0 );
 	CHECK_EQ( subset.FindVector( points, 1, 0.1f ), 1 );
 	CHECK_EQ( subset.FindVector( points, 2, 0.1f ), 0 );
@@ -577,16 +586,17 @@ TEST( containers, VectorSet ) {
 TEST( containers, PlaneSet ) {
 	idPlaneSet set;
 
-	CHECK_EQ( set.FindPlane( idPlane( 0.0f, 0.0f, 1.0f, -8.0f ),
-		0.001f, 0.01f ), 0 );
-	CHECK_EQ( set.FindPlane( idPlane( 0.0f, 0.0f, -1.0f, 8.0f ),
-		0.001f, 0.01f ), 1 );
-	CHECK_EQ( set.FindPlane( idPlane( -1.0f, 0.0f, 0.0f, 8.0f ),
-		0.001f, 0.01f ), 3 );
-	CHECK_EQ( set.FindPlane( idPlane( -0.6f, 0.8f, 0.0f, 8.0f ),
-		0.001f, 0.01f ), 4 );
-	CHECK_EQ( set.FindPlane( idPlane( 0.0f, 0.0f, 1.0f, -7.995f ),
-		0.001f, 0.01f ), 0 );
+	CHECK_EQ(
+		set.FindPlane( idPlane( 0.0f, 0.0f, 1.0f, -8.0f ), 0.001f, 0.01f ), 0 );
+	CHECK_EQ(
+		set.FindPlane( idPlane( 0.0f, 0.0f, -1.0f, 8.0f ), 0.001f, 0.01f ), 1 );
+	CHECK_EQ(
+		set.FindPlane( idPlane( -1.0f, 0.0f, 0.0f, 8.0f ), 0.001f, 0.01f ), 3 );
+	CHECK_EQ(
+		set.FindPlane( idPlane( -0.6f, 0.8f, 0.0f, 8.0f ), 0.001f, 0.01f ), 4 );
+	CHECK_EQ(
+		set.FindPlane( idPlane( 0.0f, 0.0f, 1.0f, -7.995f ), 0.001f, 0.01f ),
+		0 );
 	CHECK_EQ( set.Num(), 6 );
 	CHECK_EQ( set[2][0], 1.0f );
 }

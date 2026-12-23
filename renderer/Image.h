@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -41,39 +47,40 @@ No texture is ever used that does not have a corresponding idImage.
 */
 
 typedef enum {
-	IS_UNLOADED,	// no backend image
-	IS_PARTIAL,		// has a backend image and the low mip levels loaded
-	IS_LOADED		// has a backend image and the full mip hierarchy
+	IS_UNLOADED, // no backend image
+	IS_PARTIAL,  // has a backend image and the low mip levels loaded
+	IS_LOADED    // has a backend image and the full mip hierarchy
 } imageState_t;
 
-static const int	MAX_TEXTURE_LEVELS = 14;
+static const int MAX_TEXTURE_LEVELS = 14;
 
 // surface description flags
-const unsigned int DDSF_CAPS           = 0x00000001l;
-const unsigned int DDSF_HEIGHT         = 0x00000002l;
-const unsigned int DDSF_WIDTH          = 0x00000004l;
-const unsigned int DDSF_PITCH          = 0x00000008l;
-const unsigned int DDSF_PIXELFORMAT    = 0x00001000l;
-const unsigned int DDSF_MIPMAPCOUNT    = 0x00020000l;
-const unsigned int DDSF_LINEARSIZE     = 0x00080000l;
-const unsigned int DDSF_DEPTH          = 0x00800000l;
+const unsigned int DDSF_CAPS = 0x00000001l;
+const unsigned int DDSF_HEIGHT = 0x00000002l;
+const unsigned int DDSF_WIDTH = 0x00000004l;
+const unsigned int DDSF_PITCH = 0x00000008l;
+const unsigned int DDSF_PIXELFORMAT = 0x00001000l;
+const unsigned int DDSF_MIPMAPCOUNT = 0x00020000l;
+const unsigned int DDSF_LINEARSIZE = 0x00080000l;
+const unsigned int DDSF_DEPTH = 0x00800000l;
 
 // pixel format flags
-const unsigned int DDSF_ALPHAPIXELS    = 0x00000001l;
-const unsigned int DDSF_FOURCC         = 0x00000004l;
-const unsigned int DDSF_RGB            = 0x00000040l;
-const unsigned int DDSF_RGBA           = 0x00000041l;
+const unsigned int DDSF_ALPHAPIXELS = 0x00000001l;
+const unsigned int DDSF_FOURCC = 0x00000004l;
+const unsigned int DDSF_RGB = 0x00000040l;
+const unsigned int DDSF_RGBA = 0x00000041l;
 
 // our extended flags
-const unsigned int DDSF_ID_INDEXCOLOR	= 0x10000000l;
-const unsigned int DDSF_ID_MONOCHROME	= 0x20000000l;
+const unsigned int DDSF_ID_INDEXCOLOR = 0x10000000l;
+const unsigned int DDSF_ID_MONOCHROME = 0x20000000l;
 
 // dwCaps1 flags
-const unsigned int DDSF_COMPLEX         = 0x00000008l;
-const unsigned int DDSF_TEXTURE         = 0x00001000l;
-const unsigned int DDSF_MIPMAP          = 0x00400000l;
+const unsigned int DDSF_COMPLEX = 0x00000008l;
+const unsigned int DDSF_TEXTURE = 0x00001000l;
+const unsigned int DDSF_MIPMAP = 0x00400000l;
 
-#define DDS_MAKEFOURCC(a, b, c, d) ((a) | ((b) << 8) | ((c) << 16) | ((d) << 24))
+#define DDS_MAKEFOURCC( a, b, c, d ) \
+	( ( a ) | ( ( b ) << 8 ) | ( ( c ) << 16 ) | ( ( d ) << 24 ) )
 
 typedef struct {
 	unsigned int dwSize;
@@ -86,30 +93,28 @@ typedef struct {
 	unsigned int dwABitMask;
 } ddsFilePixelFormat_t;
 
-typedef struct
-{
-	unsigned int dwSize;
-	unsigned int dwFlags;
-	unsigned int dwHeight;
-	unsigned int dwWidth;
-	unsigned int dwPitchOrLinearSize;
-	unsigned int dwDepth;
-	unsigned int dwMipMapCount;
-	unsigned int dwReserved1[11];
-    ddsFilePixelFormat_t ddspf;
-	unsigned int dwCaps1;
-	unsigned int dwCaps2;
-	unsigned int dwReserved2[3];
+typedef struct {
+	unsigned int         dwSize;
+	unsigned int         dwFlags;
+	unsigned int         dwHeight;
+	unsigned int         dwWidth;
+	unsigned int         dwPitchOrLinearSize;
+	unsigned int         dwDepth;
+	unsigned int         dwMipMapCount;
+	unsigned int         dwReserved1[11];
+	ddsFilePixelFormat_t ddspf;
+	unsigned int         dwCaps1;
+	unsigned int         dwCaps2;
+	unsigned int         dwReserved2[3];
 } ddsFileHeader_t;
-
 
 // increasing numeric values imply more information is stored
 typedef enum {
-	TD_SPECULAR,			// may be compressed, and always zeros the alpha channel
-	TD_DIFFUSE,				// may be compressed
-	TD_DEFAULT,				// will use compressed formats when possible
-	TD_BUMP,				// may be compressed with 8 bit lookup
-	TD_HIGH_QUALITY			// either 32 bit or a component format, no loss at all
+	TD_SPECULAR,    // may be compressed, and always zeros the alpha channel
+	TD_DIFFUSE,     // may be compressed
+	TD_DEFAULT,     // will use compressed formats when possible
+	TD_BUMP,        // may be compressed with 8 bit lookup
+	TD_HIGH_QUALITY // either 32 bit or a component format, no loss at all
 } textureDepth_t;
 
 typedef enum {
@@ -121,9 +126,12 @@ typedef enum {
 } textureType_t;
 
 typedef enum {
-	CF_2D,			// not a cube map
-	CF_NATIVE,		// _px, _nx, _py, etc, directly sent to the backend
-	CF_CAMERA		// _forward, _back, etc, rotated and flipped as needed before sending to the backend
+	CF_2D,     // not a cube map
+	CF_NATIVE, // _px, _nx, _py, etc, directly sent to the backend
+
+	// _forward, _back, etc, rotated and flipped as needed before sending to the
+	// backend
+	CF_CAMERA
 } cubeFiles_t;
 
 // How a backend should keep an image. One that lacks a format takes RGBA8
@@ -131,13 +139,13 @@ typedef enum {
 enum class imageFormat_t {
 	NONE,
 	RGBA8,
-	RGB8,			// opaque
+	RGB8, // opaque
 	RGBA4,
-	RGB5,			// opaque
-	LA8,			// red, green and blue are the same
-	I8,				// ... and alpha too
-	A8,				// black
-	BC1,			// opaque
+	RGB5, // opaque
+	LA8,  // red, green and blue are the same
+	I8,   // ... and alpha too
+	A8,   // black
+	BC1,  // opaque
 	BC1A,
 	BC2,
 	BC3
@@ -147,7 +155,7 @@ bool R_ImageFormatIsCompressed( imageFormat_t format );
 
 // how image_filter reads between the mip levels
 enum class mipFilter_t {
-	NONE,			// the first level only
+	NONE, // the first level only
 	NEAREST,
 	LINEAR
 };
@@ -155,109 +163,126 @@ enum class mipFilter_t {
 class idBackendImage;
 struct imageLevel_t;
 
-#define	MAX_IMAGE_NAME	256
+#define MAX_IMAGE_NAME 256
 
 class idImage {
 public:
-				idImage();
+	idImage();
 
 	// The backend calls this before it draws with the image, and draws with
 	// the image that this returns.
 	// May perform file loading if the image was not preloaded.
 	// May start a background image read.
-	idImage *	PrepareForDraw();
+	idImage *PrepareForDraw();
 
-	// deletes the texture object, but leaves the structure so it can be reloaded
-	void		PurgeImage();
+	// deletes the texture object, but leaves the structure so it can be
+	// reloaded
+	void PurgeImage();
 
 	// used by callback functions to specify the actual data
-	// data goes from the bottom to the top line of the image, the order of OpenGL
-	// FIXME: should we implement cinematics this way, instead of with explicit calls?
-	void		GenerateImage( const byte *pic, int width, int height, 
-					   textureFilter_t filter, bool allowDownSize, 
-					   textureRepeat_t repeat, textureDepth_t depth );
-	void		Generate3DImage( const byte *pic, int width, int height, int depth,
-						textureFilter_t filter, bool allowDownSize, 
-						textureRepeat_t repeat, textureDepth_t minDepth );
-	void		GenerateCubeImage( const byte *pic[6], int size, 
-						textureFilter_t filter, bool allowDownSize, 
-						textureDepth_t depth );
+	// data goes from the bottom to the top line of the image, the order of
+	// OpenGL
+	// FIXME: should we implement cinematics this way, instead of with explicit
+	// calls?
+	void GenerateImage( const byte *pic, int width, int height,
+		textureFilter_t filter, bool allowDownSize, textureRepeat_t repeat,
+		textureDepth_t depth );
+	void Generate3DImage( const byte *pic, int width, int height, int depth,
+		textureFilter_t filter, bool allowDownSize, textureRepeat_t repeat,
+		textureDepth_t minDepth );
+	void GenerateCubeImage( const byte *pic[6], int size,
+		textureFilter_t filter, bool allowDownSize, textureDepth_t depth );
 
 	// changes the image at once, for cinematics
-	void		UploadScratch( const byte *pic, int width, int height );
+	void UploadScratch( const byte *pic, int width, int height );
 
 	// just for resource tracking
-	void		SetClassification( int tag );
+	void SetClassification( int tag );
 
 	// estimates size of the backend image based on dimensions and storage type
-	int			StorageSize() const;
+	int StorageSize() const;
 
 	// print a one line summary of the image
-	void		Print() const;
+	void Print() const;
 
 	// check for changed timestamp on disk and reload if necessary
-	void		Reload( bool checkPrecompressed, bool force );
+	void Reload( bool checkPrecompressed, bool force );
 
-	void		AddReference()				{ refCount++; };
+	void AddReference() { refCount++; };
 
-//==========================================================
+	//==========================================================
 
-	void		GetDownsize( int &scaled_width, int &scaled_height ) const;
-	void		MakeDefault();	// fill with a grid pattern
-	bool		ShouldImageBePartialCached();
-	void		WritePrecompressedImage();
-	bool		CheckPrecompressedImage( bool fullLoad );
-	bool		UploadPrecompressedImage( byte *data, int len );
-	void		ActuallyLoadImage( bool checkForPrecompressed, bool fromBackEnd );
-	void		StartBackgroundImageLoad();
-	imageFormat_t	SelectFormat( const byte **dataPtrs, int numDataPtrs, int width, int height,
-									 textureDepth_t minimumDepth, bool *monochromeResult ) const;
-	void		CreateBackendImage( const imageLevel_t *levels, int numLevels, bool precompressed );
-	void		ImageProgramStringToCompressedFileName( const char *imageProg, char *fileName ) const;
-	int			NumLevelsForImageSize( int width, int height ) const;
+	void GetDownsize( int &scaled_width, int &scaled_height ) const;
+	void MakeDefault(); // fill with a grid pattern
+	bool ShouldImageBePartialCached();
+	void WritePrecompressedImage();
+	bool CheckPrecompressedImage( bool fullLoad );
+	bool UploadPrecompressedImage( byte *data, int len );
+	void ActuallyLoadImage( bool checkForPrecompressed, bool fromBackEnd );
+	void StartBackgroundImageLoad();
+	imageFormat_t SelectFormat( const byte **dataPtrs, int numDataPtrs,
+		int width, int height, textureDepth_t minimumDepth,
+		bool *monochromeResult ) const;
+	void CreateBackendImage(
+		const imageLevel_t *levels, int numLevels, bool precompressed );
+	void ImageProgramStringToCompressedFileName(
+		const char *imageProg, char *fileName ) const;
+	int NumLevelsForImageSize( int width, int height ) const;
 
 	// data commonly accessed is grouped here
-	idBackendImage *	backendImage;			// NULL if not loaded
-	textureType_t		type;
-	int					frameUsed;				// for texture usage in frame statistics
-	int					bindCount;				// incremented each bind
+	idBackendImage *backendImage; // NULL if not loaded
+	textureType_t   type;
+	int             frameUsed; // for texture usage in frame statistics
+	int             bindCount; // incremented each bind
 
 	// background loading information
-	idImage				*partialImage;			// shrunken, space-saving version
-	bool				isPartialImage;			// true if this is pointed to by another image
-	bool				backgroundLoadInProgress;	// true if another thread is reading the complete d3t file
-	backgroundDownload_t	bgl;
-	idImage *			bglNext;				// linked from tr.backgroundImageLoads
+	idImage *partialImage;   // shrunken, space-saving version
+	bool     isPartialImage; // true if this is pointed to by another image
+
+	// true if another thread is reading the complete d3t file
+	bool                 backgroundLoadInProgress;
+	backgroundDownload_t bgl;
+	idImage             *bglNext; // linked from tr.backgroundImageLoads
 
 	// parameters that define this image
-	idStr				imgName;				// game path, including extension (except for cube maps), may be an image program
-	void				(*generatorFunction)( idImage *image );	// NULL for files
-	bool				allowDownSize;			// this also doubles as a don't-partially-load flag
-	textureFilter_t		filter;
-	textureRepeat_t		repeat;
-	textureDepth_t		depth;
-	cubeFiles_t			cubeFiles;				// determines the naming and flipping conventions for the six images
+	// game path, including extension (except for cube maps), may be an image
+	// program
+	idStr imgName;
+	void ( *generatorFunction )( idImage *image ); // NULL for files
+	bool allowDownSize; // this also doubles as a don't-partially-load flag
+	textureFilter_t filter;
+	textureRepeat_t repeat;
+	textureDepth_t  depth;
 
-	bool				referencedOutsideLevelLoad;
-	bool				levelLoadReferenced;	// for determining if it needs to be purged
-	bool				precompressedFile;		// true when it was loaded from a .d3t file
-	bool				defaulted;				// true if the default image was generated because a file couldn't be loaded
-	bool				isMonochrome;			// so the NV20 path can use a reduced pass count
-	ID_TIME_T				timestamp;				// the most recent of all images used in creation, for reloadImages command
+	// determines the naming and flipping conventions for the six images
+	cubeFiles_t cubeFiles;
 
-	int					imageHash;				// for identical-image checking
+	bool referencedOutsideLevelLoad;
+	bool levelLoadReferenced; // for determining if it needs to be purged
+	bool precompressedFile;   // true when it was loaded from a .d3t file
 
-	int					classification;			// just for resource profiling
+	// true if the default image was generated because a file couldn't be loaded
+	bool defaulted;
+	bool isMonochrome; // so the NV20 path can use a reduced pass count
+
+	// the most recent of all images used in creation, for reloadImages command
+	ID_TIME_T timestamp;
+
+	int imageHash; // for identical-image checking
+
+	int classification; // just for resource profiling
 
 	// data for listImages
-	int					uploadWidth, uploadHeight, uploadDepth;	// after power of two, downsample, and MAX_TEXTURE_SIZE
-	imageFormat_t		format;
+	int uploadWidth, uploadHeight,
+		uploadDepth; // after power of two, downsample, and MAX_TEXTURE_SIZE
+	imageFormat_t format;
 
-	idImage 			*cacheUsagePrev, *cacheUsageNext;	// for dynamic cache purging of old images
+	idImage *cacheUsagePrev,
+		*cacheUsageNext; // for dynamic cache purging of old images
 
-	idImage *			hashNext;				// for hash chains to speed lookup
+	idImage *hashNext; // for hash chains to speed lookup
 
-	int					refCount;				// overall ref count
+	int refCount; // overall ref count
 };
 
 ID_INLINE idImage::idImage() {
@@ -292,153 +317,186 @@ ID_INLINE idImage::idImage() {
 	refCount = 0;
 }
 
-
 // data is RGBA
-void	R_WriteTGA( const char *filename, const byte *data, int width, int height, bool flipVertical = false );
+void R_WriteTGA( const char *filename, const byte *data, int width, int height,
+	bool flipVertical = false );
 // data is RGB
-void	R_WritePNG( const char *filename, const byte *data, int width, int height, bool flipVertical = false );
+void R_WritePNG( const char *filename, const byte *data, int width, int height,
+	bool flipVertical = false );
 // data is in top-to-bottom raster order unless flipVertical is set
-
 
 class idImageManager {
 public:
-	void				Init();
-	void				Shutdown();
+	void Init();
+	void Shutdown();
 
-	// If the exact combination of parameters has been asked for already, an existing
-	// image will be returned, otherwise a new image will be created.
-	// Be careful not to use the same image file with different filter / repeat / etc parameters
-	// if possible, because it will cause a second copy to be loaded.
-	// If the load fails for any reason, the image will be filled in with the default
-	// grid pattern.
-	// Will automatically resample non-power-of-two images and execute image programs if needed.
-	idImage *			ImageFromFile( const char *name,
-							 textureFilter_t filter, bool allowDownSize,
-							 textureRepeat_t repeat, textureDepth_t depth, cubeFiles_t cubeMap = CF_2D );
+	// If the exact combination of parameters has been asked for already, an
+	// existing image will be returned, otherwise a new image will be created.
+	// Be careful not to use the same image file with different filter / repeat
+	// / etc parameters if possible, because it will cause a second copy to be
+	// loaded. If the load fails for any reason, the image will be filled in
+	// with the default grid pattern. Will automatically resample
+	// non-power-of-two images and execute image programs if needed.
+	idImage *ImageFromFile( const char *name, textureFilter_t filter,
+		bool allowDownSize, textureRepeat_t repeat, textureDepth_t depth,
+		cubeFiles_t cubeMap = CF_2D );
 
 	// look for a loaded image, whatever the parameters
-	idImage *			GetImage( const char *name ) const;
+	idImage *GetImage( const char *name ) const;
 
-	// The callback will be issued immediately, and later if images are reloaded or vid_restart
-	// The callback function should call one of the idImage::Generate* functions to fill in the data
-	idImage *			ImageFromFunction( const char *name, void (*generatorFunction)( idImage *image ));
+	// The callback will be issued immediately, and later if images are reloaded
+	// or vid_restart The callback function should call one of the
+	// idImage::Generate* functions to fill in the data
+	idImage *ImageFromFunction(
+		const char *name, void ( *generatorFunction )( idImage *image ) );
 
-	// called once a frame to allow any background loads that have been completed
-	// to turn into textures.
-	void				CompleteBackgroundImageLoads();
+	// called once a frame to allow any background loads that have been
+	// completed to turn into textures.
+	void CompleteBackgroundImageLoads();
 
 	// returns the number of bytes of image data bound in the previous frame
-	int					SumOfUsedImages();
+	int SumOfUsedImages();
 
 	// called each frame to allow some cvars to automatically force changes
-	void				CheckCvars();
+	void CheckCvars();
 
 	// purges all the images before a vid_restart
-	void				PurgeAllImages();
+	void PurgeAllImages();
 
 	// reloads all apropriate images after a vid_restart
-	void				ReloadAllImages();
+	void ReloadAllImages();
 
 	// Mark all file based images as currently unused,
 	// but don't free anything.  Calls to ImageFromFile() will
 	// either mark the image as used, or create a new image without
 	// loading the actual data.
 	// Called only by renderSystem::BeginLevelLoad
-	void				BeginLevelLoad();
+	void BeginLevelLoad();
 
 	// Free all images marked as unused, and load all images that are necessary.
 	// This architecture prevents us from having the union of two level's
 	// worth of data present at one time.
 	// Called only by renderSystem::EndLevelLoad
-	void				EndLevelLoad();
+	void EndLevelLoad();
 
 	// used to clear and then write the dds conversion batch file
-	void				StartBuild();
-	void				FinishBuild( bool removeDups = false );
-	void				AddDDSCommand( const char *cmd );
+	void StartBuild();
+	void FinishBuild( bool removeDups = false );
+	void AddDDSCommand( const char *cmd );
 
-	void				PrintMemInfo( MemInfo_t *mi );
+	void PrintMemInfo( MemInfo_t *mi );
 
 	// cvars
-	static idCVar		image_roundDown;			// round bad sizes down to nearest power of two
-	static idCVar		image_colorMipLevels;		// development aid to see texture mip usage
-	static idCVar		image_downSize;				// controls texture downsampling
-	static idCVar		image_useCompression;		// 0 = force everything to high quality
-	static idCVar		image_filter;				// changes texture filtering on mipmapped images
-	static idCVar		image_anisotropy;			// set the maximum texture anisotropy if available
-	static idCVar		image_lodbias;				// change lod bias on mipmapped images
-	static idCVar		image_useAllFormats;		// allow alpha/intensity/luminance/luminance+alpha
-	static idCVar		image_usePrecompressedTextures;	// use .dds files if present
-	static idCVar		image_writePrecompressedTextures; // write .dds files if necessary
-	static idCVar		image_writeNormalTGA;		// debug tool to write out .tgas of the final normal maps
-	static idCVar		image_writeTGA;				// debug tool to write out .tgas of the non normal maps
-	static idCVar		image_useNormalCompression;	// 0 = none, else use rxgb compression
-	static idCVar		image_useOffLineCompression; // will write a batch file with commands for the offline compression
-	static idCVar		image_preload;				// if 0, dynamically load all images
-	static idCVar		image_cacheMinK;			// maximum K of precompressed files to read at specification time,
-													// the remainder will be dynamically cached
-	static idCVar		image_cacheMegs;			// maximum bytes set aside for temporary loading of full-sized precompressed images
-	static idCVar		image_useCache;				// 1 = do background load image caching
-	static idCVar		image_showBackgroundLoads;	// 1 = print number of outstanding background loads
-	static idCVar		image_forceDownSize;		// allows the ability to force a downsize
-	static idCVar		image_downSizeSpecular;		// downsize specular
-	static idCVar		image_downSizeSpecularLimit;// downsize specular limit
-	static idCVar		image_downSizeBump;			// downsize bump maps
-	static idCVar		image_downSizeBumpLimit;	// downsize bump limit
-	static idCVar		image_ignoreHighQuality;	// ignore high quality on materials
-	static idCVar		image_downSizeLimit;		// downsize diffuse limit
+	// round bad sizes down to nearest power of two
+	static idCVar image_roundDown;
+
+	// development aid to see texture mip usage
+	static idCVar image_colorMipLevels;
+	static idCVar image_downSize;       // controls texture downsampling
+	static idCVar image_useCompression; // 0 = force everything to high quality
+	static idCVar image_filter; // changes texture filtering on mipmapped images
+
+	// set the maximum texture anisotropy if available
+	static idCVar image_anisotropy;
+	static idCVar image_lodbias; // change lod bias on mipmapped images
+
+	// allow alpha/intensity/luminance/luminance+alpha
+	static idCVar image_useAllFormats;
+	static idCVar image_usePrecompressedTextures; // use .dds files if present
+
+	// write .dds files if necessary
+	static idCVar image_writePrecompressedTextures;
+
+	// debug tool to write out .tgas of the final normal maps
+	static idCVar image_writeNormalTGA;
+
+	// debug tool to write out .tgas of the non normal maps
+	static idCVar image_writeTGA;
+
+	// 0 = none, else use rxgb compression
+	static idCVar image_useNormalCompression;
+
+	// will write a batch file with commands for the offline compression
+	static idCVar image_useOffLineCompression;
+	static idCVar image_preload; // if 0, dynamically load all images
+
+	// maximum K of precompressed files to read at specification time,
+	// the remainder will be dynamically cached
+	static idCVar image_cacheMinK;
+	// maximum bytes set aside for temporary loading of full-sized precompressed
+	// images
+	static idCVar image_cacheMegs;
+	static idCVar image_useCache; // 1 = do background load image caching
+
+	// 1 = print number of outstanding background loads
+	static idCVar image_showBackgroundLoads;
+	static idCVar image_forceDownSize; // allows the ability to force a downsize
+	static idCVar image_downSizeSpecular;      // downsize specular
+	static idCVar image_downSizeSpecularLimit; // downsize specular limit
+	static idCVar image_downSizeBump;          // downsize bump maps
+	static idCVar image_downSizeBumpLimit;     // downsize bump limit
+	static idCVar image_ignoreHighQuality; // ignore high quality on materials
+	static idCVar image_downSizeLimit;     // downsize diffuse limit
 
 	// built-in images
-	idImage *			defaultImage;
-	idImage *			flatNormalMap;				// 128 128 255 in all pixels
-	idImage *			ambientNormalMap;			// tr.ambientLightVector encoded in all pixels
-	idImage *			rampImage;					// 0-255 in RGBA in S
-	idImage *			alphaRampImage;				// 0-255 in alpha, 255 in RGB
-	idImage *			alphaNotchImage;			// 2x1 texture with just 1110 and 1111 with point sampling
-	idImage *			whiteImage;					// full of 0xff
-	idImage *			blackImage;					// full of 0x00
-	idImage *			normalCubeMapImage;			// cube map to normalize STR into RGB
-	idImage *			noFalloffImage;				// all 255, but zero clamped
-	idImage *			fogImage;					// increasing alpha is denser fog
-	idImage *			fogEnterImage;				// adjust fogImage alpha based on terminator plane
-	idImage *			cinematicImage;
-	idImage *			scratchImage;
-	idImage *			scratchImage2;
-	idImage *			accumImage;
-	idImage *			currentRenderImage;			// for SS_POST_PROCESS shaders
-	idImage *			scratchCubeMapImage;
-	idImage *			specularTableImage;			// 1D intensity texture with our specular function
-	idImage *			specular2DTableImage;		// 2D intensity texture with our specular function with variable specularity
-	idImage *			borderClampImage;			// white inside, black outside
+	idImage *defaultImage;
+	idImage *flatNormalMap;    // 128 128 255 in all pixels
+	idImage *ambientNormalMap; // tr.ambientLightVector encoded in all pixels
+	idImage *rampImage;        // 0-255 in RGBA in S
+	idImage *alphaRampImage;   // 0-255 in alpha, 255 in RGB
+
+	// 2x1 texture with just 1110 and 1111 with point sampling
+	idImage *alphaNotchImage;
+	idImage *whiteImage;         // full of 0xff
+	idImage *blackImage;         // full of 0x00
+	idImage *normalCubeMapImage; // cube map to normalize STR into RGB
+	idImage *noFalloffImage;     // all 255, but zero clamped
+	idImage *fogImage;           // increasing alpha is denser fog
+	idImage *fogEnterImage; // adjust fogImage alpha based on terminator plane
+	idImage *cinematicImage;
+	idImage *scratchImage;
+	idImage *scratchImage2;
+	idImage *accumImage;
+	idImage *currentRenderImage; // for SS_POST_PROCESS shaders
+	idImage *scratchCubeMapImage;
+
+	// 1D intensity texture with our specular function
+	idImage *specularTableImage;
+
+	// 2D intensity texture with our specular function with variable specularity
+	idImage *specular2DTableImage;
+	idImage *borderClampImage; // white inside, black outside
 
 	//--------------------------------------------------------
-	
-	idImage *			AllocImage( const char *name );
-	void				ChangeTextureFilter();
 
-	idList<idImage*>	images;
-	idStrList			ddsList;
-	idHashIndex			ddsHash;
+	idImage *AllocImage( const char *name );
+	void ChangeTextureFilter();
 
-	bool				insideLevelLoad;			// don't actually load images now
+	idList<idImage *> images;
+	idStrList         ddsList;
+	idHashIndex       ddsHash;
+
+	bool insideLevelLoad; // don't actually load images now
 
 	// default filter modes for images
-	bool				textureLinear;				// else the nearest texel
-	mipFilter_t			textureMipFilter;
-	float				textureAnisotropy;
-	float				textureLODBias;
+	bool        textureLinear; // else the nearest texel
+	mipFilter_t textureMipFilter;
+	float       textureAnisotropy;
+	float       textureLODBias;
 
-	idImage *			imageHashTable[FILE_HASH_SIZE];
+	idImage *imageHashTable[FILE_HASH_SIZE];
 
-	idImage *			backgroundImageLoads;		// chain of images that have background file loads active
-	idImage				cacheLRU;					// head/tail of doubly linked list
-	int					totalCachedImageSize;		// for determining when something should be purged
+	// chain of images that have background file loads active
+	idImage *backgroundImageLoads;
+	idImage  cacheLRU;        // head/tail of doubly linked list
+	int totalCachedImageSize; // for determining when something should be purged
 
-	int	numActiveBackgroundImageLoads;
+	int              numActiveBackgroundImageLoads;
 	const static int MAX_BACKGROUND_IMAGE_LOADS = 8;
 };
 
-extern idImageManager	*globalImages;		// pointer to global list for the rest of the system
+// pointer to global list for the rest of the system
+extern idImageManager *globalImages;
 
 int MakePowerOfTwo( int num );
 
@@ -451,17 +509,20 @@ FIXME: make an "imageBlock" type to hold byte*,width,height?
 ====================================================================
 */
 
-byte *R_Dropsample( const byte *in, int inwidth, int inheight,  
-							int outwidth, int outheight );
-byte *R_ResampleTexture( const byte *in, int inwidth, int inheight,  
-							int outwidth, int outheight );
+byte *R_Dropsample(
+	const byte *in, int inwidth, int inheight, int outwidth, int outheight );
+byte *R_ResampleTexture(
+	const byte *in, int inwidth, int inheight, int outwidth, int outheight );
 byte *R_MipMapWithAlphaSpecularity( const byte *in, int width, int height );
 byte *R_MipMap( const byte *in, int width, int height, bool preserveBorder );
-byte *R_MipMap3D( const byte *in, int width, int height, int depth, bool preserveBorder );
+byte *R_MipMap3D(
+	const byte *in, int width, int height, int depth, bool preserveBorder );
 
 // these operate in-place on the provided pixels
-void R_SetBorderTexels( byte *inBase, int width, int height, const byte border[4] );
-void R_SetBorderTexels3D( byte *inBase, int width, int height, int depth, const byte border[4] );
+void R_SetBorderTexels(
+	byte *inBase, int width, int height, const byte border[4] );
+void R_SetBorderTexels3D(
+	byte *inBase, int width, int height, int depth, const byte border[4] );
 void R_BlendOverTexture( byte *data, int pixelCount, const byte blend[4] );
 void R_HorizontalFlip( byte *data, int width, int height );
 void R_VerticalFlip( byte *data, int width, int height );
@@ -475,9 +536,11 @@ IMAGEFILES
 ====================================================================
 */
 
-void R_LoadImage( const char *name, byte **pic, int *width, int *height, ID_TIME_T *timestamp, bool makePowerOf2 );
+void R_LoadImage( const char *name, byte **pic, int *width, int *height,
+	ID_TIME_T *timestamp, bool makePowerOf2 );
 // pic is in top to bottom raster format
-bool R_LoadCubeImages( const char *cname, cubeFiles_t extensions, byte *pic[6], int *size, ID_TIME_T *timestamp );
+bool R_LoadCubeImages( const char *cname, cubeFiles_t extensions, byte *pic[6],
+	int *size, ID_TIME_T *timestamp );
 
 /*
 ====================================================================
@@ -487,6 +550,6 @@ IMAGEPROGRAM
 ====================================================================
 */
 
-void R_LoadImageProgram( const char *name, byte **pic, int *width, int *height, ID_TIME_T *timestamp, textureDepth_t *depth = NULL );
+void R_LoadImageProgram( const char *name, byte **pic, int *width, int *height,
+	ID_TIME_T *timestamp, textureDepth_t *depth = NULL );
 const char *R_ParsePastImageProgram( idLexer &src );
-

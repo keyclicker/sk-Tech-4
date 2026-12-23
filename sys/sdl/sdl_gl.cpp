@@ -5,17 +5,17 @@
 #include "sdl_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	OpenGL context.
+    OpenGL context.
 
-	The renderer needs the compatibility profile: ARB programs, the matrix
-	stack and immediate mode.
+    The renderer needs the compatibility profile: ARB programs, the matrix
+    stack and immediate mode.
 
-===============================================================================
+==============================================================================
 */
 
-static SDL_GLContext	glContext = NULL;
+static SDL_GLContext glContext = NULL;
 
 /*
 ================
@@ -23,7 +23,7 @@ GLimp_ExtensionPointer
 ================
 */
 GLExtension_t GLimp_ExtensionPointer( const char *name ) {
-	return reinterpret_cast< GLExtension_t >( SDL_GL_GetProcAddress( name ) );
+	return reinterpret_cast<GLExtension_t>( SDL_GL_GetProcAddress( name ) );
 }
 
 /*
@@ -41,19 +41,20 @@ bool GLimp_Init( glimpParms_t parms ) {
 	}
 
 	const struct {
-		SDL_GLAttr	attr;
-		int			value;
+		SDL_GLAttr attr;
+		int        value;
 	} attributes[] = {
 		{ SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY },
 		{ SDL_GL_RED_SIZE, 8 },
 		{ SDL_GL_GREEN_SIZE, 8 },
 		{ SDL_GL_BLUE_SIZE, 8 },
-		{ SDL_GL_ALPHA_SIZE, 8 },		// materials blend with destination alpha
+		{ SDL_GL_ALPHA_SIZE, 8 }, // materials blend with destination alpha
 		{ SDL_GL_DEPTH_SIZE, 24 },
 		{ SDL_GL_STENCIL_SIZE, 8 },
 		{ SDL_GL_DOUBLEBUFFER, 1 },
 		{ SDL_GL_MULTISAMPLEBUFFERS, parms.multiSamples > 1 ? 1 : 0 },
-		{ SDL_GL_MULTISAMPLESAMPLES, parms.multiSamples > 1 ? parms.multiSamples : 0 },
+		{ SDL_GL_MULTISAMPLESAMPLES,
+			parms.multiSamples > 1 ? parms.multiSamples : 0 },
 	};
 	for ( const auto &attribute : attributes ) {
 		SDL_GL_SetAttribute( attribute.attr, attribute.value );
@@ -68,7 +69,8 @@ bool GLimp_Init( glimpParms_t parms ) {
 
 	glContext = SDL_GL_CreateContext( sdlWindow );
 	if ( !glContext ) {
-		common->Printf( "...can't create an OpenGL context: %s\n", SDL_GetError() );
+		common->Printf(
+			"...can't create an OpenGL context: %s\n", SDL_GetError() );
 		SDLWindow_Destroy();
 		return false;
 	}
@@ -79,7 +81,8 @@ bool GLimp_Init( glimpParms_t parms ) {
 	SDL_GL_GetAttribute( SDL_GL_DEPTH_SIZE, &glConfig.depthBits );
 	SDL_GL_GetAttribute( SDL_GL_STENCIL_SIZE, &glConfig.stencilBits );
 	common->Printf( "...%d color bits, %d alpha, %d depth, %d stencil\n",
-		glConfig.colorBits, alphaBits, glConfig.depthBits, glConfig.stencilBits );
+		glConfig.colorBits, alphaBits, glConfig.depthBits,
+		glConfig.stencilBits );
 
 	r_swapInterval.SetModified();
 	return true;

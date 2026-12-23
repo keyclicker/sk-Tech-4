@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -33,169 +39,219 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "../renderer/Image.h"
 
-#define	MAX_PRINT_MSG_SIZE	4096
-#define MAX_WARNING_LIST	256
+#define MAX_PRINT_MSG_SIZE 4096
+#define MAX_WARNING_LIST   256
 
 typedef enum {
 	ERP_NONE,
-	ERP_FATAL,						// exit the entire game with a popup window
-	ERP_DROP,						// print to console and disconnect from game
-	ERP_DISCONNECT					// don't kill server
+	ERP_FATAL,     // exit the entire game with a popup window
+	ERP_DROP,      // print to console and disconnect from game
+	ERP_DISCONNECT // don't kill server
 } errorParm_t;
 
 #if defined( _DEBUG )
-	#define BUILD_DEBUG "-debug"
+#define BUILD_DEBUG "-debug"
 #else
-	#define BUILD_DEBUG ""
+#define BUILD_DEBUG ""
 #endif
 
 struct version_s {
-			version_s( void ) { sprintf( string, "%s.%d%s %s %s %s", ENGINE_VERSION, BUILD_NUMBER, BUILD_DEBUG, BUILD_STRING, __DATE__, __TIME__ ); }
-	char	string[256];
+	version_s( void ) {
+		sprintf( string, "%s.%d%s %s %s %s", ENGINE_VERSION, BUILD_NUMBER,
+			BUILD_DEBUG, BUILD_STRING, __DATE__, __TIME__ );
+	}
+	char string[256];
 } version;
 
-idCVar com_version( "si_version", version.string, CVAR_SYSTEM|CVAR_ROM|CVAR_SERVERINFO, "engine version" );
-idCVar com_skipRenderer( "com_skipRenderer", "0", CVAR_BOOL|CVAR_SYSTEM, "skip the renderer completely" );
-idCVar com_machineSpec( "com_machineSpec", "-1", CVAR_INTEGER | CVAR_ARCHIVE | CVAR_SYSTEM, "hardware classification, -1 = not detected, 0 = low quality, 1 = medium quality, 2 = high quality, 3 = ultra quality" );
-idCVar com_purgeAll( "com_purgeAll", "0", CVAR_BOOL | CVAR_ARCHIVE | CVAR_SYSTEM, "purge everything between level loads" );
-idCVar com_memoryMarker( "com_memoryMarker", "-1", CVAR_INTEGER | CVAR_SYSTEM | CVAR_INIT, "used as a marker for memory stats" );
-idCVar com_preciseTic( "com_preciseTic", "1", CVAR_BOOL|CVAR_SYSTEM, "run one game tick every async thread update" );
-idCVar com_asyncInput( "com_asyncInput", "0", CVAR_BOOL|CVAR_SYSTEM, "sample input from the async thread" );
-idCVar com_forceGenericSIMD( "com_forceGenericSIMD", "0", CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT, "force generic platform independent SIMD" );
-idCVar com_developer( "developer", "0", CVAR_BOOL|CVAR_SYSTEM|CVAR_NOCHEAT, "developer mode" );
-idCVar com_allowConsole( "com_allowConsole", "0", CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT, "allow toggling console with the tilde key" );
-idCVar com_speeds( "com_speeds", "0", CVAR_BOOL|CVAR_SYSTEM|CVAR_NOCHEAT, "show engine timings" );
-idCVar com_showFPS( "com_showFPS", "0", CVAR_BOOL|CVAR_SYSTEM|CVAR_ARCHIVE|CVAR_NOCHEAT, "show frames rendered per second" );
-idCVar com_showMemoryUsage( "com_showMemoryUsage", "0", CVAR_BOOL|CVAR_SYSTEM|CVAR_NOCHEAT, "show total and per frame memory usage" );
-idCVar com_showAsyncStats( "com_showAsyncStats", "0", CVAR_BOOL|CVAR_SYSTEM|CVAR_NOCHEAT, "show async network stats" );
-idCVar com_showSoundDecoders( "com_showSoundDecoders", "0", CVAR_BOOL|CVAR_SYSTEM|CVAR_NOCHEAT, "show sound decoders" );
-idCVar com_timestampPrints( "com_timestampPrints", "0", CVAR_SYSTEM, "print time with each console print, 1 = msec, 2 = sec", 0, 2, idCmdSystem::ArgCompletion_Integer<0,2> );
-idCVar com_timescale( "timescale", "1", CVAR_SYSTEM | CVAR_FLOAT, "scales the time", 0.1f, 10.0f );
-idCVar com_logFile( "logFile", "0", CVAR_SYSTEM | CVAR_NOCHEAT, "1 = buffer log, 2 = flush after each print", 0, 2, idCmdSystem::ArgCompletion_Integer<0,2> );
-idCVar com_logFileName( "logFileName", "qconsole.log", CVAR_SYSTEM | CVAR_NOCHEAT, "name of log file, if empty, qconsole.log will be used" );
-idCVar com_makingBuild( "com_makingBuild", "0", CVAR_BOOL | CVAR_SYSTEM, "1 when making a build" );
-idCVar com_updateLoadSize( "com_updateLoadSize", "0", CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT, "update the load size after loading a map" );
-idCVar com_videoRam( "com_videoRam", "64", CVAR_INTEGER | CVAR_SYSTEM | CVAR_NOCHEAT | CVAR_ARCHIVE, "holds the last amount of detected video ram" );
+idCVar com_version( "si_version", version.string,
+	CVAR_SYSTEM | CVAR_ROM | CVAR_SERVERINFO, "engine version" );
+idCVar com_skipRenderer( "com_skipRenderer", "0", CVAR_BOOL | CVAR_SYSTEM,
+	"skip the renderer completely" );
+idCVar com_machineSpec( "com_machineSpec", "-1",
+	CVAR_INTEGER | CVAR_ARCHIVE | CVAR_SYSTEM,
+	"hardware classification, -1 = not detected, 0 = low quality, 1 = medium "
+	"quality, 2 = high quality, 3 = ultra quality" );
+idCVar com_purgeAll( "com_purgeAll", "0",
+	CVAR_BOOL | CVAR_ARCHIVE | CVAR_SYSTEM,
+	"purge everything between level loads" );
+idCVar com_memoryMarker( "com_memoryMarker", "-1",
+	CVAR_INTEGER | CVAR_SYSTEM | CVAR_INIT,
+	"used as a marker for memory stats" );
+idCVar com_preciseTic( "com_preciseTic", "1", CVAR_BOOL | CVAR_SYSTEM,
+	"run one game tick every async thread update" );
+idCVar com_asyncInput( "com_asyncInput", "0", CVAR_BOOL | CVAR_SYSTEM,
+	"sample input from the async thread" );
+idCVar com_forceGenericSIMD( "com_forceGenericSIMD", "0",
+	CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT,
+	"force generic platform independent SIMD" );
+idCVar com_developer( "developer", "0", CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT,
+	"developer mode" );
+idCVar com_allowConsole( "com_allowConsole", "0",
+	CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT,
+	"allow toggling console with the tilde key" );
+idCVar com_speeds( "com_speeds", "0", CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT,
+	"show engine timings" );
+idCVar com_showFPS( "com_showFPS", "0",
+	CVAR_BOOL | CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_NOCHEAT,
+	"show frames rendered per second" );
+idCVar com_showMemoryUsage( "com_showMemoryUsage", "0",
+	CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT,
+	"show total and per frame memory usage" );
+idCVar com_showAsyncStats( "com_showAsyncStats", "0",
+	CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT, "show async network stats" );
+idCVar com_showSoundDecoders( "com_showSoundDecoders", "0",
+	CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT, "show sound decoders" );
+idCVar com_timestampPrints( "com_timestampPrints", "0", CVAR_SYSTEM,
+	"print time with each console print, 1 = msec, 2 = sec", 0, 2,
+	idCmdSystem::ArgCompletion_Integer<0, 2> );
+idCVar com_timescale( "timescale", "1", CVAR_SYSTEM | CVAR_FLOAT,
+	"scales the time", 0.1f, 10.0f );
+idCVar com_logFile( "logFile", "0", CVAR_SYSTEM | CVAR_NOCHEAT,
+	"1 = buffer log, 2 = flush after each print", 0, 2,
+	idCmdSystem::ArgCompletion_Integer<0, 2> );
+idCVar com_logFileName( "logFileName", "qconsole.log",
+	CVAR_SYSTEM | CVAR_NOCHEAT,
+	"name of log file, if empty, qconsole.log will be used" );
+idCVar com_makingBuild(
+	"com_makingBuild", "0", CVAR_BOOL | CVAR_SYSTEM, "1 when making a build" );
+idCVar com_updateLoadSize( "com_updateLoadSize", "0",
+	CVAR_BOOL | CVAR_SYSTEM | CVAR_NOCHEAT,
+	"update the load size after loading a map" );
+idCVar com_videoRam( "com_videoRam", "64",
+	CVAR_INTEGER | CVAR_SYSTEM | CVAR_NOCHEAT | CVAR_ARCHIVE,
+	"holds the last amount of detected video ram" );
 
-idCVar com_product_lang_ext( "com_product_lang_ext", "1", CVAR_INTEGER | CVAR_SYSTEM | CVAR_ARCHIVE, "Extension to use when creating language files." );
+idCVar com_product_lang_ext( "com_product_lang_ext", "1",
+	CVAR_INTEGER | CVAR_SYSTEM | CVAR_ARCHIVE,
+	"Extension to use when creating language files." );
 
-idCVar com_fixedStep( "com_fixedStep", "0", CVAR_BOOL | CVAR_SYSTEM | CVAR_INIT, "every frame is one 60 Hz tic, however long it takes: makes runs repeatable" );
+idCVar com_fixedStep( "com_fixedStep", "0", CVAR_BOOL | CVAR_SYSTEM | CVAR_INIT,
+	"every frame is one 60 Hz tic, however long it takes: makes runs "
+	"repeatable" );
 
 // com_speeds times
-int				time_gameFrame;
-int				time_gameDraw;
-int				time_frontend;			// renderSystem frontend time
-int				time_backend;			// renderSystem backend time
+int time_gameFrame;
+int time_gameDraw;
+int time_frontend; // renderSystem frontend time
+int time_backend;  // renderSystem backend time
 
-int				com_frameTime;			// time for the current frame in milliseconds
-int				com_frameNumber;		// variable frame number
-volatile int	com_ticNumber;			// 60 hz tics
-int				com_editors;			// currently opened editor(s)
-bool			com_editorActive;		//  true if an editor has focus
+int          com_frameTime;    // time for the current frame in milliseconds
+int          com_frameNumber;  // variable frame number
+volatile int com_ticNumber;    // 60 hz tics
+int          com_editors;      // currently opened editor(s)
+bool         com_editorActive; //  true if an editor has focus
 
 #ifdef __DOOM_DLL__
-idGame *		game = NULL;
-idGameEdit *	gameEdit = NULL;
+idGame     *game = NULL;
+idGameEdit *gameEdit = NULL;
 #endif
 
 // writes si_version to the config file - in a kinda obfuscated way
-//#define ID_WRITE_VERSION
+// #define ID_WRITE_VERSION
 
 class idCommonLocal : public idCommon {
 public:
-								idCommonLocal( void );
+	idCommonLocal( void );
 
-	virtual void				Init( int argc, const char **argv, const char *cmdline );
-	virtual void				Shutdown( void );
-	virtual void				Quit( void );
-	virtual bool				IsInitialized( void ) const;
-	virtual void				Frame( void );
-	virtual void				GUIFrame( bool execCmd, bool network );
-	virtual void				Async( void );
-	virtual void				StartupVariable( const char *match, bool once );
-	virtual void				InitTool( const toolFlag_t tool, const idDict *dict );
-	virtual void				ActivateTool( bool active );
-	virtual void				WriteConfigToFile( const char *filename );
-	virtual void				WriteFlaggedCVarsToFile( const char *filename, int flags, const char *setCmd );
-	virtual void				BeginRedirect( char *buffer, int buffersize, void (*flush)( const char * ) );
-	virtual void				EndRedirect( void );
-	virtual void				SetRefreshOnPrint( bool set );
-	virtual void				Printf( const char *fmt, ... ) id_attribute((format(printf,2,3)));
-	virtual void				VPrintf( const char *fmt, va_list arg );
-	virtual void				DPrintf( const char *fmt, ... ) id_attribute((format(printf,2,3)));
-	virtual void				Warning( const char *fmt, ... ) id_attribute((format(printf,2,3)));
-	virtual void				DWarning( const char *fmt, ...) id_attribute((format(printf,2,3)));
-	virtual void				PrintWarnings( void );
-	virtual void				ClearWarnings( const char *reason );
-	virtual void				Error( const char *fmt, ... ) id_attribute((format(printf,2,3)));
-	virtual void				FatalError( const char *fmt, ... ) id_attribute((format(printf,2,3)));
-	virtual const idLangDict *	GetLanguageDict( void );
+	virtual void Init( int argc, const char **argv, const char *cmdline );
+	virtual void Shutdown( void );
+	virtual void Quit( void );
+	virtual bool IsInitialized( void ) const;
+	virtual void Frame( void );
+	virtual void GUIFrame( bool execCmd, bool network );
+	virtual void Async( void );
+	virtual void StartupVariable( const char *match, bool once );
+	virtual void InitTool( const toolFlag_t tool, const idDict *dict );
+	virtual void ActivateTool( bool active );
+	virtual void WriteConfigToFile( const char *filename );
+	virtual void WriteFlaggedCVarsToFile(
+		const char *filename, int flags, const char *setCmd );
+	virtual void BeginRedirect(
+		char *buffer, int buffersize, void ( *flush )( const char * ) );
+	virtual void EndRedirect( void );
+	virtual void SetRefreshOnPrint( bool set );
+	virtual void Printf( const char *fmt, ... )
+		id_attribute( ( format( printf, 2, 3 ) ) );
+	virtual void VPrintf( const char *fmt, va_list arg );
+	virtual void DPrintf( const char *fmt, ... )
+		id_attribute( ( format( printf, 2, 3 ) ) );
+	virtual void Warning( const char *fmt, ... )
+		id_attribute( ( format( printf, 2, 3 ) ) );
+	virtual void DWarning( const char *fmt, ... )
+		id_attribute( ( format( printf, 2, 3 ) ) );
+	virtual void PrintWarnings( void );
+	virtual void ClearWarnings( const char *reason );
+	virtual void Error( const char *fmt, ... )
+		id_attribute( ( format( printf, 2, 3 ) ) );
+	virtual void FatalError( const char *fmt, ... )
+		id_attribute( ( format( printf, 2, 3 ) ) );
+	virtual const idLangDict *GetLanguageDict( void );
 
-	virtual const char *		KeysFromBinding( const char *bind );
-	virtual const char *		BindingFromKey( const char *key );
+	virtual const char *KeysFromBinding( const char *bind );
+	virtual const char *BindingFromKey( const char *key );
 
-	virtual int					ButtonState( int key );
-	virtual int					KeyState( int key );
-	virtual void				WaitForTic( void );
+	virtual int ButtonState( int key );
+	virtual int KeyState( int key );
+	virtual void WaitForTic( void );
 
-	void						InitGame( void );
-	void						ShutdownGame( bool reloading );
+	void InitGame( void );
+	void ShutdownGame( bool reloading );
 
 	// localization
-	void						InitLanguageDict( void );
-	void						LocalizeGui( const char *fileName, idLangDict &langDict );
-	void						LocalizeMapData( const char *fileName, idLangDict &langDict );
-	void						LocalizeSpecificMapData( const char *fileName, idLangDict &langDict, const idLangDict &replaceArgs );
+	void InitLanguageDict( void );
+	void LocalizeGui( const char *fileName, idLangDict &langDict );
+	void LocalizeMapData( const char *fileName, idLangDict &langDict );
+	void LocalizeSpecificMapData( const char *fileName, idLangDict &langDict,
+		const idLangDict &replaceArgs );
 
-	void						SetMachineSpec( void );
+	void SetMachineSpec( void );
 
 private:
-	void						InitCommands( void );
-	void						InitRenderSystem( void );
-	void						InitSIMD( void );
-	bool						AddStartupCommands( void );
-	void						ParseCommandLine( int argc, const char **argv );
-	void						ClearCommandLine( void );
-	bool						SafeMode( void );
-	void						CheckToolMode( void );
-	void						CloseLogFile( void );
-	void						WriteConfiguration( void );
-	void						DumpWarnings( void );
-	void						SingleAsyncTic( void );
-	void						LoadGameDLL( void );
-	void						UnloadGameDLL( void );
-	void						PrintLoadingMessage( const char *msg );
-	void						FilterLangList( idStrList* list, idStr lang );
+	void InitCommands( void );
+	void InitRenderSystem( void );
+	void InitSIMD( void );
+	bool AddStartupCommands( void );
+	void ParseCommandLine( int argc, const char **argv );
+	void ClearCommandLine( void );
+	bool SafeMode( void );
+	void CheckToolMode( void );
+	void CloseLogFile( void );
+	void WriteConfiguration( void );
+	void DumpWarnings( void );
+	void SingleAsyncTic( void );
+	void LoadGameDLL( void );
+	void UnloadGameDLL( void );
+	void PrintLoadingMessage( const char *msg );
+	void FilterLangList( idStrList *list, idStr lang );
 
-	bool						com_fullyInitialized;
-	bool						com_refreshOnPrint;		// update the screen every print for dmap
-	int							com_errorEntered;		// 0, ERP_DROP, etc
-	bool						com_shuttingDown;
+	bool com_fullyInitialized;
+	bool com_refreshOnPrint; // update the screen every print for dmap
+	int  com_errorEntered;   // 0, ERP_DROP, etc
+	bool com_shuttingDown;
 
-	idFile *					logFile;
+	idFile *logFile;
 
-	char						errorMessage[MAX_PRINT_MSG_SIZE];
+	char errorMessage[MAX_PRINT_MSG_SIZE];
 
-	char *						rd_buffer;
-	int							rd_buffersize;
-	void						(*rd_flush)( const char *buffer );
+	char *rd_buffer;
+	int   rd_buffersize;
+	void ( *rd_flush )( const char *buffer );
 
-	idStr						warningCaption;
-	idStrList					warningList;
-	idStrList					errorList;
+	idStr     warningCaption;
+	idStrList warningList;
+	idStrList errorList;
 
-	uintptr_t					gameDLL;
+	uintptr_t gameDLL;
 
-	idLangDict					languageDict;
+	idLangDict languageDict;
 
 #ifdef ID_WRITE_VERSION
-	idCompressor *				config_compressor;
+	idCompressor *config_compressor;
 #endif
 };
 
-idCommonLocal	commonLocal;
-idCommon *		common = &commonLocal;
-
+idCommonLocal commonLocal;
+idCommon     *common = &commonLocal;
 
 /*
 ==================
@@ -228,7 +284,8 @@ idCommonLocal::idCommonLocal( void ) {
 idCommonLocal::BeginRedirect
 ==================
 */
-void idCommonLocal::BeginRedirect( char *buffer, int buffersize, void (*flush)( const char *) ) {
+void idCommonLocal::BeginRedirect(
+	char *buffer, int buffersize, void ( *flush )( const char * ) ) {
 	if ( !buffer || !buffersize || !flush ) {
 		return;
 	}
@@ -245,7 +302,7 @@ idCommonLocal::EndRedirect
 ==================
 */
 void idCommonLocal::EndRedirect( void ) {
-	if ( rd_flush && rd_buffer[ 0 ] ) {
+	if ( rd_flush && rd_buffer[0] ) {
 		rd_flush( rd_buffer );
 	}
 
@@ -261,7 +318,8 @@ idCommonLocal::CloseLogFile
 */
 void idCommonLocal::CloseLogFile( void ) {
 	if ( logFile ) {
-		com_logFile.SetBool( false ); // make sure no further VPrintf attempts to open the log file again
+		// make sure no further VPrintf attempts to open the log file again
+		com_logFile.SetBool( false );
 		fileSystem->CloseFile( logFile );
 		logFile = NULL;
 	}
@@ -284,9 +342,9 @@ A raw string should NEVER be passed as fmt, because of "%f" type crashes.
 ==================
 */
 void idCommonLocal::VPrintf( const char *fmt, va_list args ) {
-	char		msg[MAX_PRINT_MSG_SIZE];
-	int			timeLength;
-	static bool	logFileFailed = false;
+	char        msg[MAX_PRINT_MSG_SIZE];
+	int         timeLength;
+	static bool logFileFailed = false;
 
 	// if the cvar system is not initialized
 	if ( !cvarSystem->IsInitialized() ) {
@@ -296,7 +354,7 @@ void idCommonLocal::VPrintf( const char *fmt, va_list args ) {
 	// optionally put a timestamp at the beginning of each print,
 	// so we can see how long different init sections are taking
 	if ( com_timestampPrints.GetInteger() ) {
-		int	t = Sys_Milliseconds();
+		int t = Sys_Milliseconds();
 		if ( com_timestampPrints.GetInteger() == 1 ) {
 			t /= 1000;
 		}
@@ -307,13 +365,18 @@ void idCommonLocal::VPrintf( const char *fmt, va_list args ) {
 	}
 
 	// don't overflow
-	if ( idStr::vsnPrintf( msg+timeLength, MAX_PRINT_MSG_SIZE-timeLength-1, fmt, args ) < 0 ) {
-		msg[sizeof(msg)-2] = '\n'; msg[sizeof(msg)-1] = '\0'; // avoid output garbling
-		Sys_Printf( "idCommon::VPrintf: truncated to %zd characters\n", strlen(msg)-1 );
+	if ( idStr::vsnPrintf(
+			 msg + timeLength, MAX_PRINT_MSG_SIZE - timeLength - 1, fmt, args )
+		< 0 ) {
+		msg[sizeof( msg ) - 2] = '\n';
+		msg[sizeof( msg ) - 1] = '\0'; // avoid output garbling
+		Sys_Printf( "idCommon::VPrintf: truncated to %zd characters\n",
+			strlen( msg ) - 1 );
 	}
 
 	if ( rd_buffer ) {
-		if ( (int)( strlen( msg ) + strlen( rd_buffer ) ) > ( rd_buffersize - 1 ) ) {
+		if ( (int)( strlen( msg ) + strlen( rd_buffer ) )
+			> ( rd_buffersize - 1 ) ) {
 			rd_flush( rd_buffer );
 			*rd_buffer = 0;
 		}
@@ -333,17 +396,20 @@ void idCommonLocal::VPrintf( const char *fmt, va_list args ) {
 	// print to script debugger server
 	// DebuggerServerPrint( msg );
 
-#if 0	// !@#
+#if 0 // !@#
 #endif
 
 	// logFile
-	if ( com_logFile.GetInteger() && !logFileFailed && fileSystem->IsInitialized() ) {
+	if ( com_logFile.GetInteger() && !logFileFailed
+		&& fileSystem->IsInitialized() ) {
 		static bool recursing;
 
 		if ( !logFile && !recursing ) {
-			struct tm *newtime;
-			ID_TIME_T aclock;
-			const char *fileName = com_logFileName.GetString()[0] ? com_logFileName.GetString() : "qconsole.log";
+			struct tm  *newtime;
+			ID_TIME_T   aclock;
+			const char *fileName = com_logFileName.GetString()[0]
+				? com_logFileName.GetString()
+				: "qconsole.log";
 
 			// fileSystem->OpenFileWrite can cause recursive prints into here
 			recursing = true;
@@ -364,11 +430,12 @@ void idCommonLocal::VPrintf( const char *fmt, va_list args ) {
 
 			time( &aclock );
 			newtime = localtime( &aclock );
-			Printf( "log file '%s' opened on %s\n", fileName, asctime( newtime ) );
+			Printf(
+				"log file '%s' opened on %s\n", fileName, asctime( newtime ) );
 		}
 		if ( logFile ) {
 			logFile->Write( msg, strlen( msg ) );
-			logFile->Flush();	// ForceFlush doesn't help a whole lot
+			logFile->Flush(); // ForceFlush doesn't help a whole lot
 		}
 	}
 
@@ -382,14 +449,14 @@ void idCommonLocal::VPrintf( const char *fmt, va_list args ) {
 		// let session redraw the animated loading screen if necessary
 		session->PacifierUpdate();
 	}
-
 }
 
 /*
 ==================
 idCommonLocal::Printf
 
-Both client and server can use this, and it will output to the appropriate place.
+Both client and server can use this, and it will output to the appropriate
+place.
 
 A raw string should NEVER be passed as fmt, because of "%f" type crashers.
 ==================
@@ -409,23 +476,23 @@ prints message that only shows up if the "developer" cvar is set
 ==================
 */
 void idCommonLocal::DPrintf( const char *fmt, ... ) {
-	va_list		argptr;
-	char		msg[MAX_PRINT_MSG_SIZE];
-		
+	va_list argptr;
+	char    msg[MAX_PRINT_MSG_SIZE];
+
 	if ( !cvarSystem->IsInitialized() || !com_developer.GetBool() ) {
-		return;			// don't confuse non-developers with techie stuff...
+		return; // don't confuse non-developers with techie stuff...
 	}
 
 	va_start( argptr, fmt );
-	idStr::vsnPrintf( msg, sizeof(msg), fmt, argptr );
+	idStr::vsnPrintf( msg, sizeof( msg ), fmt, argptr );
 	va_end( argptr );
-	msg[sizeof(msg)-1] = '\0';
-	
+	msg[sizeof( msg ) - 1] = '\0';
+
 	// never refresh the screen, which could cause reentrency problems
 	bool temp = com_refreshOnPrint;
 	com_refreshOnPrint = false;
 
-	Printf( S_COLOR_RED"%s", msg );
+	Printf( S_COLOR_RED "%s", msg );
 
 	com_refreshOnPrint = temp;
 }
@@ -434,23 +501,24 @@ void idCommonLocal::DPrintf( const char *fmt, ... ) {
 ==================
 idCommonLocal::DWarning
 
-prints warning message in yellow that only shows up if the "developer" cvar is set
+prints warning message in yellow that only shows up if the "developer" cvar is
+set
 ==================
 */
 void idCommonLocal::DWarning( const char *fmt, ... ) {
-	va_list		argptr;
-	char		msg[MAX_PRINT_MSG_SIZE];
-		
+	va_list argptr;
+	char    msg[MAX_PRINT_MSG_SIZE];
+
 	if ( !com_developer.GetBool() ) {
-		return;			// don't confuse non-developers with techie stuff...
+		return; // don't confuse non-developers with techie stuff...
 	}
 
 	va_start( argptr, fmt );
-	idStr::vsnPrintf( msg, sizeof(msg), fmt, argptr );
+	idStr::vsnPrintf( msg, sizeof( msg ), fmt, argptr );
 	va_end( argptr );
-	msg[sizeof(msg)-1] = '\0';
+	msg[sizeof( msg ) - 1] = '\0';
 
-	Printf( S_COLOR_YELLOW"WARNING: %s\n", msg );
+	Printf( S_COLOR_YELLOW "WARNING: %s\n", msg );
 }
 
 /*
@@ -461,13 +529,13 @@ prints WARNING %s and adds the warning message to a queue to be printed later on
 ==================
 */
 void idCommonLocal::Warning( const char *fmt, ... ) {
-	va_list		argptr;
-	char		msg[MAX_PRINT_MSG_SIZE];
-		
+	va_list argptr;
+	char    msg[MAX_PRINT_MSG_SIZE];
+
 	va_start( argptr, fmt );
-	idStr::vsnPrintf( msg, sizeof(msg), fmt, argptr );
+	idStr::vsnPrintf( msg, sizeof( msg ), fmt, argptr );
 	va_end( argptr );
-	msg[sizeof(msg)-1] = 0;
+	msg[sizeof( msg ) - 1] = 0;
 
 	Printf( S_COLOR_YELLOW "WARNING: " S_COLOR_RED "%s\n", msg );
 
@@ -494,7 +562,8 @@ void idCommonLocal::PrintWarnings( void ) {
 	Printf( "during %s...\n", warningCaption.c_str() );
 
 	for ( i = 0; i < warningList.Num(); i++ ) {
-		Printf( S_COLOR_YELLOW "WARNING: " S_COLOR_RED "%s\n", warningList[i].c_str() );
+		Printf( S_COLOR_YELLOW "WARNING: " S_COLOR_RED "%s\n",
+			warningList[i].c_str() );
 	}
 	if ( warningList.Num() ) {
 		if ( warningList.Num() >= MAX_WARNING_LIST ) {
@@ -521,8 +590,8 @@ idCommonLocal::DumpWarnings
 ==================
 */
 void idCommonLocal::DumpWarnings( void ) {
-	int			i;
-	idFile		*warningFile;
+	int     i;
+	idFile *warningFile;
 
 	if ( !warningList.Num() ) {
 		return;
@@ -530,7 +599,6 @@ void idCommonLocal::DumpWarnings( void ) {
 
 	warningFile = fileSystem->OpenFileWrite( "warnings.txt", "fs_savepath" );
 	if ( warningFile ) {
-
 		warningFile->Printf( "------------- Warnings ---------------\n\n" );
 		warningFile->Printf( "during %s...\n", warningCaption.c_str() );
 		warningList.Sort();
@@ -539,7 +607,8 @@ void idCommonLocal::DumpWarnings( void ) {
 			warningFile->Printf( "WARNING: %s\n", warningList[i].c_str() );
 		}
 		if ( warningList.Num() >= MAX_WARNING_LIST ) {
-			warningFile->Printf( "\nmore than %d warnings!\n", MAX_WARNING_LIST );
+			warningFile->Printf(
+				"\nmore than %d warnings!\n", MAX_WARNING_LIST );
 		} else {
 			warningFile->Printf( "\n%d warnings.\n", warningList.Num() );
 		}
@@ -554,7 +623,6 @@ void idCommonLocal::DumpWarnings( void ) {
 		warningFile->ForceFlush();
 
 		fileSystem->CloseFile( warningFile );
-
 	}
 }
 
@@ -564,10 +632,10 @@ idCommonLocal::Error
 ==================
 */
 void idCommonLocal::Error( const char *fmt, ... ) {
-	va_list		argptr;
-	static int	lastErrorTime;
-	static int	errorCount;
-	int			currentTime;
+	va_list    argptr;
+	static int lastErrorTime;
+	static int errorCount;
+	int        currentTime;
 
 	int code = ERP_DROP;
 
@@ -611,10 +679,10 @@ void idCommonLocal::Error( const char *fmt, ... ) {
 
 	com_errorEntered = code;
 
-	va_start (argptr,fmt);
-	idStr::vsnPrintf( errorMessage, sizeof(errorMessage), fmt, argptr );
-	va_end (argptr);
-	errorMessage[sizeof(errorMessage)-1] = '\0';
+	va_start( argptr, fmt );
+	idStr::vsnPrintf( errorMessage, sizeof( errorMessage ), fmt, argptr );
+	va_end( argptr );
+	errorMessage[sizeof( errorMessage ) - 1] = '\0';
 
 	// copy the error message to the clip board
 	Sys_SetClipboardData( errorMessage );
@@ -630,20 +698,24 @@ void idCommonLocal::Error( const char *fmt, ... ) {
 	if ( code == ERP_DISCONNECT ) {
 		com_errorEntered = 0;
 		throw idException( errorMessage );
-	// The gui editor doesnt want thing to com_error so it handles exceptions instead
-	} else if( com_editors & ( EDITOR_GUI | EDITOR_DEBUGGER ) ) {
+		// The gui editor doesnt want thing to com_error so it handles
+		// exceptions instead
+	} else if ( com_editors & ( EDITOR_GUI | EDITOR_DEBUGGER ) ) {
 		com_errorEntered = 0;
 		throw idException( errorMessage );
 	} else if ( code == ERP_DROP ) {
-		Printf( "********************\nERROR: %s\n********************\n", errorMessage );
+		Printf( "********************\nERROR: %s\n********************\n",
+			errorMessage );
 		com_errorEntered = 0;
 		throw idException( errorMessage );
 	} else {
-		Printf( "********************\nERROR: %s\n********************\n", errorMessage );
+		Printf( "********************\nERROR: %s\n********************\n",
+			errorMessage );
 	}
 
 	if ( cvarSystem->GetCVarBool( "r_fullscreen" ) ) {
-		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "vid_restart partial windowed\n" );
+		cmdSystem->BufferCommandText(
+			CMD_EXEC_NOW, "vid_restart partial windowed\n" );
 	}
 
 	Shutdown();
@@ -659,7 +731,7 @@ Dump out of the game to a system dialog
 ==================
 */
 void idCommonLocal::FatalError( const char *fmt, ... ) {
-	va_list		argptr;
+	va_list argptr;
 
 	// if we got a recursive error, make it fatal
 	if ( com_errorEntered ) {
@@ -672,9 +744,9 @@ void idCommonLocal::FatalError( const char *fmt, ... ) {
 		Sys_Printf( "FATAL: recursed fatal error:\n%s\n", errorMessage );
 
 		va_start( argptr, fmt );
-		idStr::vsnPrintf( errorMessage, sizeof(errorMessage), fmt, argptr );
+		idStr::vsnPrintf( errorMessage, sizeof( errorMessage ), fmt, argptr );
 		va_end( argptr );
-		errorMessage[sizeof(errorMessage)-1] = '\0';
+		errorMessage[sizeof( errorMessage ) - 1] = '\0';
 
 		Sys_Printf( "%s\n", errorMessage );
 
@@ -684,12 +756,13 @@ void idCommonLocal::FatalError( const char *fmt, ... ) {
 	com_errorEntered = ERP_FATAL;
 
 	va_start( argptr, fmt );
-	idStr::vsnPrintf( errorMessage, sizeof(errorMessage), fmt, argptr );
+	idStr::vsnPrintf( errorMessage, sizeof( errorMessage ), fmt, argptr );
 	va_end( argptr );
-	errorMessage[sizeof(errorMessage)-1] = '\0';
+	errorMessage[sizeof( errorMessage ) - 1] = '\0';
 
 	if ( cvarSystem->GetCVarBool( "r_fullscreen" ) ) {
-		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "vid_restart partial windowed\n" );
+		cmdSystem->BufferCommandText(
+			CMD_EXEC_NOW, "vid_restart partial windowed\n" );
 	}
 
 	Sys_SetFatalError( errorMessage );
@@ -705,7 +778,6 @@ idCommonLocal::Quit
 ==================
 */
 void idCommonLocal::Quit( void ) {
-
 	// don't try to shutdown if we are in a recursive error
 	if ( !com_errorEntered ) {
 		Shutdown();
@@ -713,7 +785,6 @@ void idCommonLocal::Quit( void ) {
 
 	Sys_Quit();
 }
-
 
 /*
 ============================================================================
@@ -732,9 +803,9 @@ doom set test blah + map test
 ============================================================================
 */
 
-#define		MAX_CONSOLE_LINES	32
-int			com_numConsoleLines;
-idCmdArgs	com_consoleLines[MAX_CONSOLE_LINES];
+#define MAX_CONSOLE_LINES 32
+int       com_numConsoleLines;
+idCmdArgs com_consoleLines[MAX_CONSOLE_LINES];
 
 /*
 ==================
@@ -748,14 +819,14 @@ void idCommonLocal::ParseCommandLine( int argc, const char **argv ) {
 	current_count = 0;
 	// API says no program path
 	for ( i = 0; i < argc; i++ ) {
-		if ( argv[ i ][ 0 ] == '+' ) {
+		if ( argv[i][0] == '+' ) {
 			com_numConsoleLines++;
-			com_consoleLines[ com_numConsoleLines-1 ].AppendArg( argv[ i ] + 1 );
+			com_consoleLines[com_numConsoleLines - 1].AppendArg( argv[i] + 1 );
 		} else {
 			if ( !com_numConsoleLines ) {
 				com_numConsoleLines++;
 			}
-			com_consoleLines[ com_numConsoleLines-1 ].AppendArg( argv[ i ] );
+			com_consoleLines[com_numConsoleLines - 1].AppendArg( argv[i] );
 		}
 	}
 }
@@ -778,12 +849,12 @@ skip loading of config file (DoomConfig.cfg)
 ==================
 */
 bool idCommonLocal::SafeMode( void ) {
-	int			i;
+	int i;
 
-	for ( i = 0 ; i < com_numConsoleLines ; i++ ) {
-		if ( !idStr::Icmp( com_consoleLines[ i ].Argv(0), "safe" )
-			|| !idStr::Icmp( com_consoleLines[ i ].Argv(0), "cvar_restart" ) ) {
-			com_consoleLines[ i ].Clear();
+	for ( i = 0; i < com_numConsoleLines; i++ ) {
+		if ( !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "safe" )
+			|| !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "cvar_restart" ) ) {
+			com_consoleLines[i].Clear();
 			return true;
 		}
 	}
@@ -799,30 +870,30 @@ and force fullscreen off in those cases
 ==================
 */
 void idCommonLocal::CheckToolMode( void ) {
-	int			i;
+	int i;
 
-	for ( i = 0 ; i < com_numConsoleLines ; i++ ) {
-		if ( !idStr::Icmp( com_consoleLines[ i ].Argv(0), "guieditor" ) ) {
+	for ( i = 0; i < com_numConsoleLines; i++ ) {
+		if ( !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "guieditor" ) ) {
 			com_editors |= EDITOR_GUI;
-		}
-		else if ( !idStr::Icmp( com_consoleLines[ i ].Argv(0), "debugger" ) ) {
+		} else if ( !idStr::Icmp(
+						com_consoleLines[i].Argv( 0 ), "debugger" ) ) {
 			com_editors |= EDITOR_DEBUGGER;
-		}
-		else if ( !idStr::Icmp( com_consoleLines[ i ].Argv(0), "editor" ) ) {
+		} else if ( !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "editor" ) ) {
 			com_editors |= EDITOR_RADIANT;
 		}
 		// Nerve: Add support for the material editor
-		else if ( !idStr::Icmp( com_consoleLines[ i ].Argv(0), "materialEditor" ) ) {
+		else if ( !idStr::Icmp(
+					  com_consoleLines[i].Argv( 0 ), "materialEditor" ) ) {
 			com_editors |= EDITOR_MATERIAL;
 		}
-		
-		if ( !idStr::Icmp( com_consoleLines[ i ].Argv(0), "renderbump" )
-			|| !idStr::Icmp( com_consoleLines[ i ].Argv(0), "editor" )
-			|| !idStr::Icmp( com_consoleLines[ i ].Argv(0), "guieditor" )
-			|| !idStr::Icmp( com_consoleLines[ i ].Argv(0), "debugger" )
-			|| !idStr::Icmp( com_consoleLines[ i ].Argv(0), "dmap" )
-			|| !idStr::Icmp( com_consoleLines[ i ].Argv(0), "materialEditor" )
-			) {
+
+		if ( !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "renderbump" )
+			|| !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "editor" )
+			|| !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "guieditor" )
+			|| !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "debugger" )
+			|| !idStr::Icmp( com_consoleLines[i].Argv( 0 ), "dmap" )
+			|| !idStr::Icmp(
+				com_consoleLines[i].Argv( 0 ), "materialEditor" ) ) {
 			cvarSystem->SetCVarBool( "r_fullscreen", false );
 			return;
 		}
@@ -841,25 +912,25 @@ be after execing the config and default.
 ==================
 */
 void idCommonLocal::StartupVariable( const char *match, bool once ) {
-	int			i;
+	int         i;
 	const char *s;
 
 	i = 0;
-	while (	i < com_numConsoleLines ) {
-		if ( strcmp( com_consoleLines[ i ].Argv( 0 ), "set" ) ) {
+	while ( i < com_numConsoleLines ) {
+		if ( strcmp( com_consoleLines[i].Argv( 0 ), "set" ) ) {
 			i++;
 			continue;
 		}
 
-		s = com_consoleLines[ i ].Argv(1);
+		s = com_consoleLines[i].Argv( 1 );
 
 		if ( !match || !idStr::Icmp( s, match ) ) {
-			cvarSystem->SetCVarString( s, com_consoleLines[ i ].Argv( 2 ) );
+			cvarSystem->SetCVarString( s, com_consoleLines[i].Argv( 2 ) );
 			if ( once ) {
 				// kill the line
 				int j = i + 1;
 				while ( j < com_numConsoleLines ) {
-					com_consoleLines[ j - 1 ] = com_consoleLines[ j ];
+					com_consoleLines[j - 1] = com_consoleLines[j];
 					j++;
 				}
 				com_numConsoleLines--;
@@ -882,8 +953,8 @@ will keep the demoloop from immediately starting
 ==================
 */
 bool idCommonLocal::AddStartupCommands( void ) {
-	int		i;
-	bool	added;
+	int  i;
+	bool added;
 
 	added = false;
 	// quote every token, so args with semicolons can work
@@ -893,7 +964,7 @@ bool idCommonLocal::AddStartupCommands( void ) {
 		}
 
 		// set commands won't override menu startup
-		if ( idStr::Icmpn( com_consoleLines[i].Argv(0), "set", 3 ) ) {
+		if ( idStr::Icmpn( com_consoleLines[i].Argv( 0 ), "set", 3 ) ) {
 			added = true;
 		}
 		// directly as tokenized so nothing gets screwed
@@ -908,8 +979,7 @@ bool idCommonLocal::AddStartupCommands( void ) {
 idCommonLocal::InitTool
 =================
 */
-void idCommonLocal::InitTool( const toolFlag_t tool, const idDict *dict ) {
-}
+void idCommonLocal::InitTool( const toolFlag_t tool, const idDict *dict ) {}
 
 /*
 ==================
@@ -928,7 +998,8 @@ void idCommonLocal::ActivateTool( bool active ) {
 idCommonLocal::WriteFlaggedCVarsToFile
 ==================
 */
-void idCommonLocal::WriteFlaggedCVarsToFile( const char *filename, int flags, const char *setCmd ) {
+void idCommonLocal::WriteFlaggedCVarsToFile(
+	const char *filename, int flags, const char *setCmd ) {
 	idFile *f;
 
 	f = fileSystem->OpenFileWrite( filename );
@@ -948,16 +1019,16 @@ idCommonLocal::WriteConfigToFile
 void idCommonLocal::WriteConfigToFile( const char *filename ) {
 	idFile *f;
 #ifdef ID_WRITE_VERSION
-	ID_TIME_T t;
-	char *curtime;
-	idStr runtag;
+	ID_TIME_T     t;
+	char         *curtime;
+	idStr         runtag;
 	idFile_Memory compressed( "compressed" );
-	idBase64 out;
+	idBase64      out;
 #endif
 
 	f = fileSystem->OpenFileWrite( filename );
 	if ( !f ) {
-		Printf ("Couldn't write %s.\n", filename );
+		Printf( "Couldn't write %s.\n", filename );
 		return;
 	}
 
@@ -965,10 +1036,11 @@ void idCommonLocal::WriteConfigToFile( const char *filename ) {
 	assert( config_compressor );
 	t = time( NULL );
 	curtime = ctime( &t );
-	sprintf( runtag, "%s - %s", cvarSystem->GetCVarString( "si_version" ), curtime );
+	sprintf(
+		runtag, "%s - %s", cvarSystem->GetCVarString( "si_version" ), curtime );
 	config_compressor->Init( &compressed, true, 8 );
 	config_compressor->Write( runtag.c_str(), runtag.Length() );
-	config_compressor->FinishCompress( );
+	config_compressor->FinishCompress();
 	out.Encode( (const byte *)compressed.GetDataPtr(), compressed.Length() );
 	f->Printf( "// %s\n", out.c_str() );
 #endif
@@ -1002,7 +1074,7 @@ void idCommonLocal::WriteConfiguration( void ) {
 	com_developer.SetBool( false );
 
 	WriteConfigToFile( CONFIG_FILE );
-	session->WriteCDKey( );
+	session->WriteCDKey();
 
 	// restore the developer cvar
 	com_developer.SetBool( developer );
@@ -1014,7 +1086,7 @@ KeysFromBinding()
 Returns the key bound to the command
 ===============
 */
-const char* idCommonLocal::KeysFromBinding( const char *bind ) {
+const char *idCommonLocal::KeysFromBinding( const char *bind ) {
 	return idKeyInput::KeysFromBinding( bind );
 }
 
@@ -1024,7 +1096,7 @@ BindingFromKey()
 Returns the binding bound to key
 ===============
 */
-const char* idCommonLocal::BindingFromKey( const char *key ) {
+const char *idCommonLocal::BindingFromKey( const char *key ) {
 	return idKeyInput::BindingFromKey( key );
 }
 
@@ -1034,8 +1106,8 @@ ButtonState()
 Returns the state of the button
 ===============
 */
-int	idCommonLocal::ButtonState( int key ) {
-	return usercmdGen->ButtonState(key);
+int idCommonLocal::ButtonState( int key ) {
+	return usercmdGen->ButtonState( key );
 }
 
 /*
@@ -1044,8 +1116,8 @@ ButtonState()
 Returns the state of the key
 ===============
 */
-int	idCommonLocal::KeyState( int key ) {
-	return usercmdGen->KeyState(key);
+int idCommonLocal::KeyState( int key ) {
+	return usercmdGen->KeyState( key );
 }
 
 //============================================================================
@@ -1063,19 +1135,23 @@ static void PrintMemInfo_f( const idCmdArgs &args ) {
 	memset( &mi, 0, sizeof( mi ) );
 	mi.filebase = session->GetCurrentMapName();
 
-	renderSystem->PrintMemInfo( &mi );			// textures and models
-	soundSystem->PrintMemInfo( &mi );			// sounds
+	renderSystem->PrintMemInfo( &mi ); // textures and models
+	soundSystem->PrintMemInfo( &mi );  // sounds
 
-	common->Printf( " Used image memory: %s bytes\n", idStr::FormatNumber( mi.imageAssetsTotal ).c_str() );
+	common->Printf( " Used image memory: %s bytes\n",
+		idStr::FormatNumber( mi.imageAssetsTotal ).c_str() );
 	mi.assetTotals += mi.imageAssetsTotal;
 
-	common->Printf( " Used model memory: %s bytes\n", idStr::FormatNumber( mi.modelAssetsTotal ).c_str() );
+	common->Printf( " Used model memory: %s bytes\n",
+		idStr::FormatNumber( mi.modelAssetsTotal ).c_str() );
 	mi.assetTotals += mi.modelAssetsTotal;
 
-	common->Printf( " Used sound memory: %s bytes\n", idStr::FormatNumber( mi.soundAssetsTotal ).c_str() );
+	common->Printf( " Used sound memory: %s bytes\n",
+		idStr::FormatNumber( mi.soundAssetsTotal ).c_str() );
 	mi.assetTotals += mi.soundAssetsTotal;
 
-	common->Printf( " Used asset memory: %s bytes\n", idStr::FormatNumber( mi.assetTotals ).c_str() );
+	common->Printf( " Used asset memory: %s bytes\n",
+		idStr::FormatNumber( mi.assetTotals ).c_str() );
 
 	// write overview file
 	idFile *f;
@@ -1085,8 +1161,12 @@ static void PrintMemInfo_f( const idCmdArgs &args ) {
 		return;
 	}
 
-	f->Printf( "total(%s ) image(%s ) model(%s ) sound(%s ): %s\n", idStr::FormatNumber( mi.assetTotals ).c_str(), idStr::FormatNumber( mi.imageAssetsTotal ).c_str(), 
-		idStr::FormatNumber( mi.modelAssetsTotal ).c_str(), idStr::FormatNumber( mi.soundAssetsTotal ).c_str(), mi.filebase.c_str() );
+	f->Printf( "total(%s ) image(%s ) model(%s ) sound(%s ): %s\n",
+		idStr::FormatNumber( mi.assetTotals ).c_str(),
+		idStr::FormatNumber( mi.imageAssetsTotal ).c_str(),
+		idStr::FormatNumber( mi.modelAssetsTotal ).c_str(),
+		idStr::FormatNumber( mi.soundAssetsTotal ).c_str(),
+		mi.filebase.c_str() );
 
 	fileSystem->CloseFile( f );
 }
@@ -1119,8 +1199,8 @@ Just freeze in place for a given number of seconds to test error recovery.
 ==================
 */
 static void Com_Freeze_f( const idCmdArgs &args ) {
-	float	s;
-	int		start, now;
+	float s;
+	int   start, now;
 
 	if ( args.Argc() != 2 ) {
 		commonLocal.Printf( "freeze <seconds>\n" );
@@ -1132,7 +1212,7 @@ static void Com_Freeze_f( const idCmdArgs &args ) {
 		return;
 	}
 
-	s = atof( args.Argv(1) );
+	s = atof( args.Argv( 1 ) );
 
 	start = eventLoop->Milliseconds();
 
@@ -1160,7 +1240,7 @@ static void Com_Crash_f( const idCmdArgs &args ) {
 #ifdef __GNUC__
 	__builtin_trap();
 #else
-	* ( int * ) 0 = 0x12345678;
+	*(int *)0 = 0x12345678;
 #endif
 }
 
@@ -1181,14 +1261,14 @@ Write the config file to a specific name
 ===============
 */
 void Com_WriteConfig_f( const idCmdArgs &args ) {
-	idStr	filename;
+	idStr filename;
 
 	if ( args.Argc() != 2 ) {
 		commonLocal.Printf( "Usage: writeconfig <filename>\n" );
 		return;
 	}
 
-	filename = args.Argv(1);
+	filename = args.Argv( 1 );
 	filename.DefaultFileExtension( ".cfg" );
 	commonLocal.Printf( "Writing %s.\n", filename.c_str() );
 	commonLocal.WriteConfigToFile( filename );
@@ -1218,19 +1298,26 @@ void Com_ExecMachineSpec_f( const idCmdArgs &args ) {
 		cvarSystem->SetCVarInteger( "image_useAllFormats", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSizeSpecular", 0, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSizeBump", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeBumpLimit", 256, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_usePrecompressedTextures", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downsize", 0			, CVAR_ARCHIVE );
-		cvarSystem->SetCVarString( "image_filter", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_downSizeBumpLimit", 256, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_usePrecompressedTextures", 0, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger( "image_downsize", 0, CVAR_ARCHIVE );
+		cvarSystem->SetCVarString(
+			"image_filter", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_anisotropy", 8, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_useCompression", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_ignoreHighQuality", 0, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_ignoreHighQuality", 0, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "s_maxSoundsPerShader", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_useNormalCompression", 0, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_useNormalCompression", 0, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "r_multiSamples", 0, CVAR_ARCHIVE );
 	} else if ( com_machineSpec.GetInteger() == 2 ) {
-		cvarSystem->SetCVarString( "image_filter", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE );
+		cvarSystem->SetCVarString(
+			"image_filter", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_anisotropy", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_lodbias", 0, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_forceDownSize", 0, CVAR_ARCHIVE );
@@ -1239,18 +1326,24 @@ void Com_ExecMachineSpec_f( const idCmdArgs &args ) {
 		cvarSystem->SetCVarInteger( "image_useAllFormats", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSizeSpecular", 0, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSizeBump", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeBumpLimit", 256, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_usePrecompressedTextures", 1, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_downSizeBumpLimit", 256, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_usePrecompressedTextures", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downsize", 0, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_anisotropy", 8, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_useCompression", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_ignoreHighQuality", 0, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_ignoreHighQuality", 0, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "s_maxSoundsPerShader", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_useNormalCompression", 0, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_useNormalCompression", 0, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "r_multiSamples", 0, CVAR_ARCHIVE );
 	} else if ( com_machineSpec.GetInteger() == 1 ) {
-		cvarSystem->SetCVarString( "image_filter", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE );
+		cvarSystem->SetCVarString(
+			"image_filter", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_anisotropy", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_lodbias", 0, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSize", 0, CVAR_ARCHIVE );
@@ -1259,51 +1352,66 @@ void Com_ExecMachineSpec_f( const idCmdArgs &args ) {
 		cvarSystem->SetCVarInteger( "image_preload", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_useCompression", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_useAllFormats", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_usePrecompressedTextures", 1, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_usePrecompressedTextures", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSizeSpecular", 0, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSizeBump", 0, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeBumpLimit", 256, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_useNormalCompression", 2, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_downSizeBumpLimit", 256, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_useNormalCompression", 2, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "r_multiSamples", 0, CVAR_ARCHIVE );
 	} else {
-		cvarSystem->SetCVarString( "image_filter", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE );
+		cvarSystem->SetCVarString(
+			"image_filter", "GL_LINEAR_MIPMAP_LINEAR", CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_anisotropy", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_lodbias", 0, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_roundDown", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_preload", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_useAllFormats", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_usePrecompressedTextures", 1, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_usePrecompressedTextures", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSize", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_anisotropy", 0, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_useCompression", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_ignoreHighQuality", 1, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_ignoreHighQuality", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "s_maxSoundsPerShader", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSizeSpecular", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSizeBump", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeBumpLimit", 256, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_useNormalCompression", 2, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_downSizeBumpLimit", 256, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_useNormalCompression", 2, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "r_multiSamples", 0, CVAR_ARCHIVE );
 	}
 
 	if ( Sys_GetVideoRam() < 128 ) {
-		cvarSystem->SetCVarBool( "image_ignoreHighQuality", true, CVAR_ARCHIVE );
+		cvarSystem->SetCVarBool(
+			"image_ignoreHighQuality", true, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSize", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSizeLimit", 256, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSizeSpecular", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSizeBump", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeBumpLimit", 256, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_downSizeBumpLimit", 256, CVAR_ARCHIVE );
 	}
 
 	if ( Sys_GetSystemRam() < 512 ) {
-		cvarSystem->SetCVarBool( "image_ignoreHighQuality", true, CVAR_ARCHIVE );
+		cvarSystem->SetCVarBool(
+			"image_ignoreHighQuality", true, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "s_maxSoundsPerShader", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSize", 1, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSizeLimit", 256, CVAR_ARCHIVE );
 		cvarSystem->SetCVarInteger( "image_downSizeSpecular", 1, CVAR_ARCHIVE );
-		cvarSystem->SetCVarInteger( "image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
+		cvarSystem->SetCVarInteger(
+			"image_downSizeSpecularLimit", 64, CVAR_ARCHIVE );
 		cvarSystem->SetCVarBool( "com_purgeAll", true, CVAR_ARCHIVE );
 	} else {
 		cvarSystem->SetCVarBool( "com_purgeAll", false, CVAR_ARCHIVE );
@@ -1344,7 +1452,7 @@ void Com_ReloadEngine_f( const idCmdArgs &args ) {
 
 	if ( !cmdSystem->PostReloadEngine() ) {
 		if ( menu ) {
-			session->StartMenu( );
+			session->StartMenu();
 		}
 	}
 }
@@ -1363,15 +1471,14 @@ const idLangDict *idCommonLocal::GetLanguageDict( void ) {
 idCommonLocal::FilterLangList
 ===============
 */
-void idCommonLocal::FilterLangList( idStrList* list, idStr lang ) {
-	
+void idCommonLocal::FilterLangList( idStrList *list, idStr lang ) {
 	idStr temp;
-	for( int i = 0; i < list->Num(); i++ ) {
-		temp = (*list)[i];
-		temp = temp.Right(temp.Length()-strlen("strings/"));
-		temp = temp.Left(lang.Length());
-		if(idStr::Icmp(temp, lang) != 0) {
-			list->RemoveIndex(i);
+	for ( int i = 0; i < list->Num(); i++ ) {
+		temp = ( *list )[i];
+		temp = temp.Right( temp.Length() - strlen( "strings/" ) );
+		temp = temp.Left( lang.Length() );
+		if ( idStr::Icmp( temp, lang ) != 0 ) {
+			list->RemoveIndex( i );
 			i--;
 		}
 	}
@@ -1386,36 +1493,38 @@ void idCommonLocal::InitLanguageDict( void ) {
 	idStr fileName;
 	languageDict.Clear();
 
-	//D3XP: Instead of just loading a single lang file for each language
-	//we are going to load all files that begin with the language name
-	//similar to the way pak files work. So you can place english001.lang
-	//to add new strings to the english language dictionary
-	idFileList*	langFiles;
-	langFiles =  fileSystem->ListFilesTree( "strings", ".lang", true );
-	
+	// D3XP: Instead of just loading a single lang file for each language
+	// we are going to load all files that begin with the language name
+	// similar to the way pak files work. So you can place english001.lang
+	// to add new strings to the english language dictionary
+	idFileList *langFiles;
+	langFiles = fileSystem->ListFilesTree( "strings", ".lang", true );
+
 	idStrList langList = langFiles->GetList();
 
-	StartupVariable( "sys_lang", false );	// let it be set on the command line - this is needed because this init happens very early
+	// let it be set on the command line - this is needed because this init
+	// happens very early
+	StartupVariable( "sys_lang", false );
 	idStr langName = cvarSystem->GetCVarString( "sys_lang" );
 
-	//Loop through the list and filter
+	// Loop through the list and filter
 	idStrList currentLangList = langList;
-	FilterLangList(&currentLangList, langName);
-	
+	FilterLangList( &currentLangList, langName );
+
 	if ( currentLangList.Num() == 0 ) {
 		// reset cvar to default and try to load again
 		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "reset sys_lang" );
 		langName = cvarSystem->GetCVarString( "sys_lang" );
 		currentLangList = langList;
-		FilterLangList(&currentLangList, langName);
+		FilterLangList( &currentLangList, langName );
 	}
 
-	for( int i = 0; i < currentLangList.Num(); i++ ) {
-		//common->Printf("%s\n", currentLangList[i].c_str());
+	for ( int i = 0; i < currentLangList.Num(); i++ ) {
+		// common->Printf("%s\n", currentLangList[i].c_str());
 		languageDict.Load( currentLangList[i], false );
 	}
 
-	fileSystem->FreeFileList(langFiles);
+	fileSystem->FreeFileList( langFiles );
 
 	Sys_InitScanTable();
 }
@@ -1425,7 +1534,8 @@ void idCommonLocal::InitLanguageDict( void ) {
 idCommonLocal::LocalizeSpecificMapData
 ===============
 */
-void idCommonLocal::LocalizeSpecificMapData( const char *fileName, idLangDict &langDict, const idLangDict &replaceArgs ) {
+void idCommonLocal::LocalizeSpecificMapData( const char *fileName,
+	idLangDict &langDict, const idLangDict &replaceArgs ) {
 	idStr out, ws, work;
 
 	idMapFile map;
@@ -1440,13 +1550,14 @@ void idCommonLocal::LocalizeSpecificMapData( const char *fileName, idLangDict &l
 					if ( temp && *temp ) {
 						idStr val = kv->value;
 						if ( val == temp ) {
-							ent->epairs.Set( kv->key, langDict.AddString( temp ) );
+							ent->epairs.Set(
+								kv->key, langDict.AddString( temp ) );
 						}
 					}
 				}
 			}
 		}
-	map.Write( fileName, ".map" );
+		map.Write( fileName, ".map" );
 	}
 }
 
@@ -1455,24 +1566,26 @@ void idCommonLocal::LocalizeSpecificMapData( const char *fileName, idLangDict &l
 idCommonLocal::LocalizeMapData
 ===============
 */
-void idCommonLocal::LocalizeMapData( const char *fileName, idLangDict &langDict ) {
+void idCommonLocal::LocalizeMapData(
+	const char *fileName, idLangDict &langDict ) {
 	const char *buffer = NULL;
-	idLexer src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
+	idLexer     src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
+			| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
 	common->SetRefreshOnPrint( true );
 
-	if ( fileSystem->ReadFile( fileName, (void**)&buffer ) > 0 ) {
-		src.LoadMemory( buffer, strlen(buffer), fileName );
+	if ( fileSystem->ReadFile( fileName, (void **)&buffer ) > 0 ) {
+		src.LoadMemory( buffer, strlen( buffer ), fileName );
 		if ( src.IsLoaded() ) {
 			common->Printf( "Processing %s\n", fileName );
-			idStr mapFileName;
-			idToken token, token2;
+			idStr      mapFileName;
+			idToken    token, token2;
 			idLangDict replaceArgs;
 			while ( src.ReadToken( &token ) ) {
 				mapFileName = token;
 				replaceArgs.Clear();
 				src.ExpectTokenString( "{" );
-				while ( src.ReadToken( &token) ) {
+				while ( src.ReadToken( &token ) ) {
 					if ( token == "}" ) {
 						break;
 					}
@@ -1483,11 +1596,12 @@ void idCommonLocal::LocalizeMapData( const char *fileName, idLangDict &langDict 
 						replaceArgs.AddKeyVal( token, token2 );
 					}
 				}
-				common->Printf( "  localizing map %s...\n", mapFileName.c_str() );
+				common->Printf(
+					"  localizing map %s...\n", mapFileName.c_str() );
 				LocalizeSpecificMapData( mapFileName, langDict, replaceArgs );
 			}
 		}
-		fileSystem->FreeFile( (void*)buffer );
+		fileSystem->FreeFile( (void *)buffer );
 	}
 
 	common->SetRefreshOnPrint( false );
@@ -1499,23 +1613,24 @@ idCommonLocal::LocalizeGui
 ===============
 */
 void idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict ) {
-	idStr out, ws, work;
+	idStr       out, ws, work;
 	const char *buffer = NULL;
 	out.Empty();
-	int k;
-	char ch;
-	char slash = '\\';
-	char tab = 't';
-	char nl = 'n';
-	idLexer src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
-	if ( fileSystem->ReadFile( fileName, (void**)&buffer ) > 0 ) {
-		src.LoadMemory( buffer, strlen(buffer), fileName );
+	int     k;
+	char    ch;
+	char    slash = '\\';
+	char    tab = 't';
+	char    nl = 'n';
+	idLexer src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
+		| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
+	if ( fileSystem->ReadFile( fileName, (void **)&buffer ) > 0 ) {
+		src.LoadMemory( buffer, strlen( buffer ), fileName );
 		if ( src.IsLoaded() ) {
-			idFile *outFile = fileSystem->OpenFileWrite( fileName ); 
+			idFile *outFile = fileSystem->OpenFileWrite( fileName );
 			common->Printf( "Processing %s\n", fileName );
 			session->UpdateScreen();
 			idToken token;
-			while( src.ReadToken( &token ) ) {
+			while ( src.ReadToken( &token ) ) {
 				src.GetLastWhiteSpace( ws );
 				out += ws;
 				if ( token.type == TT_STRING ) {
@@ -1528,10 +1643,12 @@ void idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict ) {
 					out = "";
 				}
 				work = token.Right( 6 );
-				if ( token.Icmp( "text" ) == 0 || work.Icmp( "::text" ) == 0 || token.Icmp( "choices" ) == 0 ) {
+				if ( token.Icmp( "text" ) == 0 || work.Icmp( "::text" ) == 0
+					|| token.Icmp( "choices" ) == 0 ) {
 					if ( src.ReadToken( &token ) ) {
-						// see if already exists, if so save that id to this position in this file
-						// otherwise add this to the list and save the id to this position in this file
+						// see if already exists, if so save that id to this
+						// position in this file otherwise add this to the list
+						// and save the id to this position in this file
 						src.GetLastWhiteSpace( ws );
 						out += ws;
 						token = langDict.AddString( token );
@@ -1553,8 +1670,9 @@ void idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict ) {
 				} else if ( token.Icmp( "comment" ) == 0 ) {
 					if ( src.ReadToken( &token ) ) {
 						// need to write these out by hand to preserve any \n's
-						// see if already exists, if so save that id to this position in this file
-						// otherwise add this to the list and save the id to this position in this file
+						// see if already exists, if so save that id to this
+						// position in this file otherwise add this to the list
+						// and save the id to this position in this file
 						src.GetLastWhiteSpace( ws );
 						out += ws;
 						out += "\"";
@@ -1577,7 +1695,7 @@ void idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict ) {
 			outFile->Write( out.c_str(), out.Length() );
 			fileSystem->CloseFile( outFile );
 		}
-		fileSystem->FreeFile( (void*)buffer );
+		fileSystem->FreeFile( (void *)buffer );
 	}
 }
 
@@ -1591,200 +1709,195 @@ void Com_ReloadLanguage_f( const idCmdArgs &args ) {
 }
 
 typedef idHashTable<idStrList> ListHash;
-void LoadMapLocalizeData(ListHash& listHash) {
-
-	idStr fileName = "map_localize.cfg";
+void LoadMapLocalizeData( ListHash &listHash ) {
+	idStr       fileName = "map_localize.cfg";
 	const char *buffer = NULL;
-	idLexer src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
+	idLexer     src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
+			| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
-	if ( fileSystem->ReadFile( fileName, (void**)&buffer ) > 0 ) {
-		src.LoadMemory( buffer, strlen(buffer), fileName );
+	if ( fileSystem->ReadFile( fileName, (void **)&buffer ) > 0 ) {
+		src.LoadMemory( buffer, strlen( buffer ), fileName );
 		if ( src.IsLoaded() ) {
-			idStr classname;
+			idStr   classname;
 			idToken token;
-
-
 
 			while ( src.ReadToken( &token ) ) {
 				classname = token;
 				src.ExpectTokenString( "{" );
 
 				idStrList list;
-				while ( src.ReadToken( &token) ) {
+				while ( src.ReadToken( &token ) ) {
 					if ( token == "}" ) {
 						break;
 					}
-					list.Append(token);
+					list.Append( token );
 				}
 
-				listHash.Set(classname, list);
+				listHash.Set( classname, list );
 			}
 		}
-		fileSystem->FreeFile( (void*)buffer );
+		fileSystem->FreeFile( (void *)buffer );
 	}
-
 }
 
-void LoadGuiParmExcludeList(idStrList& list) {
-
-	idStr fileName = "guiparm_exclude.cfg";
+void LoadGuiParmExcludeList( idStrList &list ) {
+	idStr       fileName = "guiparm_exclude.cfg";
 	const char *buffer = NULL;
-	idLexer src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
+	idLexer     src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
+			| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
-	if ( fileSystem->ReadFile( fileName, (void**)&buffer ) > 0 ) {
-		src.LoadMemory( buffer, strlen(buffer), fileName );
+	if ( fileSystem->ReadFile( fileName, (void **)&buffer ) > 0 ) {
+		src.LoadMemory( buffer, strlen( buffer ), fileName );
 		if ( src.IsLoaded() ) {
-			idStr classname;
+			idStr   classname;
 			idToken token;
 
-
-
 			while ( src.ReadToken( &token ) ) {
-				list.Append(token);
+				list.Append( token );
 			}
 		}
-		fileSystem->FreeFile( (void*)buffer );
+		fileSystem->FreeFile( (void *)buffer );
 	}
 }
 
-bool TestMapVal(idStr& str) {
-	//Already Localized?
-	if(str.Find("#str_") != -1) {
+bool TestMapVal( idStr &str ) {
+	// Already Localized?
+	if ( str.Find( "#str_" ) != -1 ) {
 		return false;
 	}
 
 	return true;
 }
 
-bool TestGuiParm(const char* parm, const char* value, idStrList& excludeList) {
-
+bool TestGuiParm(
+	const char *parm, const char *value, idStrList &excludeList ) {
 	idStr testVal = value;
 
-	//Already Localized?
-	if(testVal.Find("#str_") != -1) {
+	// Already Localized?
+	if ( testVal.Find( "#str_" ) != -1 ) {
 		return false;
 	}
 
-	//Numeric
-	if(testVal.IsNumeric()) {
+	// Numeric
+	if ( testVal.IsNumeric() ) {
 		return false;
 	}
 
-	//Contains ::
-	if(testVal.Find("::") != -1) {
+	// Contains ::
+	if ( testVal.Find( "::" ) != -1 ) {
 		return false;
 	}
 
-	//Contains /
-	if(testVal.Find("/") != -1) {
+	// Contains /
+	if ( testVal.Find( "/" ) != -1 ) {
 		return false;
 	}
 
-	if(excludeList.Find(testVal)) {
+	if ( excludeList.Find( testVal ) ) {
 		return false;
 	}
 
 	return true;
 }
 
-void GetFileList(const char* dir, const char* ext, idStrList& list) {
-
-	//Recurse Subdirectories
+void GetFileList( const char *dir, const char *ext, idStrList &list ) {
+	// Recurse Subdirectories
 	idStrList dirList;
-	Sys_ListFiles(dir, "/", dirList);
-	for(int i = 0; i < dirList.Num(); i++) {
-		if(dirList[i] == "." || dirList[i] == "..") {
+	Sys_ListFiles( dir, "/", dirList );
+	for ( int i = 0; i < dirList.Num(); i++ ) {
+		if ( dirList[i] == "." || dirList[i] == ".." ) {
 			continue;
 		}
-		idStr fullName = va("%s/%s", dir, dirList[i].c_str());
-		GetFileList(fullName, ext, list);
+		idStr fullName = va( "%s/%s", dir, dirList[i].c_str() );
+		GetFileList( fullName, ext, list );
 	}
 
 	idStrList fileList;
-	Sys_ListFiles(dir, ext, fileList);
-	for(int i = 0; i < fileList.Num(); i++) {
-		idStr fullName = va("%s/%s", dir, fileList[i].c_str());
-		list.Append(fullName);
+	Sys_ListFiles( dir, ext, fileList );
+	for ( int i = 0; i < fileList.Num(); i++ ) {
+		idStr fullName = va( "%s/%s", dir, fileList[i].c_str() );
+		list.Append( fullName );
 	}
 }
 
-int LocalizeMap(const char* mapName, idLangDict &langDict, ListHash& listHash, idStrList& excludeList, bool writeFile) {
-
-	common->Printf("Localizing Map '%s'\n", mapName);
+int LocalizeMap( const char *mapName, idLangDict &langDict, ListHash &listHash,
+	idStrList &excludeList, bool writeFile ) {
+	common->Printf( "Localizing Map '%s'\n", mapName );
 
 	int strCount = 0;
-	
+
 	idMapFile map;
-	if ( map.Parse(mapName, false, false ) ) {
+	if ( map.Parse( mapName, false, false ) ) {
 		int count = map.GetNumEntities();
 		for ( int j = 0; j < count; j++ ) {
 			idMapEntity *ent = map.GetEntity( j );
 			if ( ent ) {
+				idStr classname = ent->epairs.GetString( "classname" );
 
-				idStr classname = ent->epairs.GetString("classname");
-
-				//Hack: for info_location
+				// Hack: for info_location
 				bool hasLocation = false;
 
-				idStrList* list;
-				listHash.Get(classname, &list);
-				if(list) {
+				idStrList *list;
+				listHash.Get( classname, &list );
+				if ( list ) {
+					for ( int k = 0; k < list->Num(); k++ ) {
+						idStr val = ent->epairs.GetString( ( *list )[k], "" );
 
-					for(int k = 0; k < list->Num(); k++) {
-
-						idStr val = ent->epairs.GetString((*list)[k], "");
-						
-						if(val.Length() && classname == "info_location" && (*list)[k] == "location") {
+						if ( val.Length() && classname == "info_location"
+							&& ( *list )[k] == "location" ) {
 							hasLocation = true;
 						}
 
-						if(val.Length() && TestMapVal(val)) {
-							
-							if(!hasLocation || (*list)[k] == "location") {
-								//Localize it!!!
+						if ( val.Length() && TestMapVal( val ) ) {
+							if ( !hasLocation || ( *list )[k] == "location" ) {
+								// Localize it!!!
 								strCount++;
-								ent->epairs.Set( (*list)[k], langDict.AddString( val ) );
+								ent->epairs.Set(
+									( *list )[k], langDict.AddString( val ) );
 							}
 						}
 					}
 				}
 
-				listHash.Get("all", &list);
-				if(list) {
-					for(int k = 0; k < list->Num(); k++) {
-						idStr val = ent->epairs.GetString((*list)[k], "");
-						if(val.Length() && TestMapVal(val)) {
-							//Localize it!!!
+				listHash.Get( "all", &list );
+				if ( list ) {
+					for ( int k = 0; k < list->Num(); k++ ) {
+						idStr val = ent->epairs.GetString( ( *list )[k], "" );
+						if ( val.Length() && TestMapVal( val ) ) {
+							// Localize it!!!
 							strCount++;
-							ent->epairs.Set( (*list)[k], langDict.AddString( val ) );
+							ent->epairs.Set(
+								( *list )[k], langDict.AddString( val ) );
 						}
 					}
 				}
 
-				//Localize the gui_parms
-				const idKeyValue* kv = ent->epairs.MatchPrefix("gui_parm");
-				while( kv ) {
-					if(TestGuiParm(kv->GetKey(), kv->GetValue(), excludeList)) {
-						//Localize It!
+				// Localize the gui_parms
+				const idKeyValue *kv = ent->epairs.MatchPrefix( "gui_parm" );
+				while ( kv ) {
+					if ( TestGuiParm(
+							 kv->GetKey(), kv->GetValue(), excludeList ) ) {
+						// Localize It!
 						strCount++;
-						ent->epairs.Set( kv->GetKey(), langDict.AddString( kv->GetValue() ) );
+						ent->epairs.Set( kv->GetKey(),
+							langDict.AddString( kv->GetValue() ) );
 					}
 					kv = ent->epairs.MatchPrefix( "gui_parm", kv );
 				}
 			}
 		}
-		if(writeFile && strCount > 0)  {
-			//Before we write the map file lets make a backup of the original
-			idStr file =  fileSystem->RelativePathToOSPath(mapName);
-			idStr bak = file.Left(file.Length() - 4);
-			bak.Append(".bak_loc");
+		if ( writeFile && strCount > 0 ) {
+			// Before we write the map file lets make a backup of the original
+			idStr file = fileSystem->RelativePathToOSPath( mapName );
+			idStr bak = file.Left( file.Length() - 4 );
+			bak.Append( ".bak_loc" );
 			fileSystem->CopyFile( file, bak );
-			
+
 			map.Write( mapName, ".map" );
 		}
 	}
 
-	common->Printf("Count: %d\n", strCount);
+	common->Printf( "Count: %d\n", strCount );
 	return strCount;
 }
 
@@ -1795,22 +1908,23 @@ LocalizeMaps_f
 */
 void Com_LocalizeMaps_f( const idCmdArgs &args ) {
 	if ( args.Argc() < 2 ) {
-		common->Printf( "Usage: localizeMaps <count | dictupdate | all> <map>\n" );
+		common->Printf(
+			"Usage: localizeMaps <count | dictupdate | all> <map>\n" );
 		return;
 	}
 
 	int strCount = 0;
-	
+
 	bool count = false;
 	bool dictUpdate = false;
 	bool write = false;
 
-	if ( idStr::Icmp( args.Argv(1), "count" ) == 0 ) {
+	if ( idStr::Icmp( args.Argv( 1 ), "count" ) == 0 ) {
 		count = true;
-	} else if ( idStr::Icmp( args.Argv(1), "dictupdate" ) == 0 ) {
+	} else if ( idStr::Icmp( args.Argv( 1 ), "dictupdate" ) == 0 ) {
 		count = true;
 		dictUpdate = true;
-	} else if ( idStr::Icmp( args.Argv(1), "all" ) == 0 ) {
+	} else if ( idStr::Icmp( args.Argv( 1 ), "all" ) == 0 ) {
 		count = true;
 		dictUpdate = true;
 		write = true;
@@ -1818,42 +1932,44 @@ void Com_LocalizeMaps_f( const idCmdArgs &args ) {
 		common->Printf( "Invalid Command\n" );
 		common->Printf( "Usage: localizeMaps <count | dictupdate | all>\n" );
 		return;
-
 	}
 
 	idLangDict strTable;
-	idStr filename = va("strings/english%.3i.lang", com_product_lang_ext.GetInteger());
-	if(strTable.Load( filename ) == false) {
-		//This is a new file so set the base index
-		strTable.SetBaseID(com_product_lang_ext.GetInteger()*100000);
+	idStr      filename =
+		va( "strings/english%.3i.lang", com_product_lang_ext.GetInteger() );
+	if ( strTable.Load( filename ) == false ) {
+		// This is a new file so set the base index
+		strTable.SetBaseID( com_product_lang_ext.GetInteger() * 100000 );
 	}
 
 	common->SetRefreshOnPrint( true );
-	
+
 	ListHash listHash;
-	LoadMapLocalizeData(listHash);
+	LoadMapLocalizeData( listHash );
 
 	idStrList excludeList;
-	LoadGuiParmExcludeList(excludeList);
+	LoadGuiParmExcludeList( excludeList );
 
-	if(args.Argc() == 3) {
-		strCount += LocalizeMap(args.Argv(2), strTable, listHash, excludeList, write);
+	if ( args.Argc() == 3 ) {
+		strCount += LocalizeMap(
+			args.Argv( 2 ), strTable, listHash, excludeList, write );
 	} else {
 		idStrList files;
-		GetFileList("z:/d3xp/d3xp/maps/game", "*.map", files);
+		GetFileList( "z:/d3xp/d3xp/maps/game", "*.map", files );
 		for ( int i = 0; i < files.Num(); i++ ) {
-			idStr file =  fileSystem->OSPathToRelativePath(files[i]);
-			strCount += LocalizeMap(file, strTable, listHash, excludeList, write);		
+			idStr file = fileSystem->OSPathToRelativePath( files[i] );
+			strCount +=
+				LocalizeMap( file, strTable, listHash, excludeList, write );
 		}
 	}
 
-	if(count) {
-		common->Printf("Localize String Count: %d\n", strCount);
+	if ( count ) {
+		common->Printf( "Localize String Count: %d\n", strCount );
 	}
 
 	common->SetRefreshOnPrint( false );
 
-	if(dictUpdate) {
+	if ( dictUpdate ) {
 		strTable.Save( filename );
 	}
 }
@@ -1864,7 +1980,6 @@ LocalizeGuis_f
 =================
 */
 void Com_LocalizeGuis_f( const idCmdArgs &args ) {
-
 	if ( args.Argc() != 2 ) {
 		common->Printf( "Usage: localizeGuis <all | gui>\n" );
 		return;
@@ -1872,16 +1987,17 @@ void Com_LocalizeGuis_f( const idCmdArgs &args ) {
 
 	idLangDict strTable;
 
-	idStr filename = va("strings/english%.3i.lang", com_product_lang_ext.GetInteger());
-	if(strTable.Load( filename ) == false) {
-		//This is a new file so set the base index
-		strTable.SetBaseID(com_product_lang_ext.GetInteger()*100000);
+	idStr filename =
+		va( "strings/english%.3i.lang", com_product_lang_ext.GetInteger() );
+	if ( strTable.Load( filename ) == false ) {
+		// This is a new file so set the base index
+		strTable.SetBaseID( com_product_lang_ext.GetInteger() * 100000 );
 	}
 
 	idFileList *files;
-	if ( idStr::Icmp( args.Argv(1), "all" ) == 0 ) {
+	if ( idStr::Icmp( args.Argv( 1 ), "all" ) == 0 ) {
 		idStr game = cvarSystem->GetCVarString( "fs_game" );
-		if(game.Length()) {
+		if ( game.Length() ) {
 			files = fileSystem->ListFilesTree( "guis", "*.gui", true, game );
 		} else {
 			files = fileSystem->ListFilesTree( "guis", "*.gui", true );
@@ -1891,54 +2007,59 @@ void Com_LocalizeGuis_f( const idCmdArgs &args ) {
 		}
 		fileSystem->FreeFileList( files );
 
-		if(game.Length()) {
+		if ( game.Length() ) {
 			files = fileSystem->ListFilesTree( "guis", "*.pd", true, game );
 		} else {
 			files = fileSystem->ListFilesTree( "guis", "*.pd", true, "d3xp" );
 		}
-		
+
 		for ( int i = 0; i < files->GetNumFiles(); i++ ) {
 			commonLocal.LocalizeGui( files->GetFile( i ), strTable );
 		}
 		fileSystem->FreeFileList( files );
 
 	} else {
-		commonLocal.LocalizeGui( args.Argv(1), strTable );
+		commonLocal.LocalizeGui( args.Argv( 1 ), strTable );
 	}
 	strTable.Save( filename );
 }
 
 void Com_LocalizeGuiParmsTest_f( const idCmdArgs &args ) {
-
 	common->SetRefreshOnPrint( true );
 
-	idFile *localizeFile = fileSystem->OpenFileWrite( "gui_parm_localize.csv" ); 
-	idFile *noLocalizeFile = fileSystem->OpenFileWrite( "gui_parm_nolocalize.csv" ); 
+	idFile *localizeFile = fileSystem->OpenFileWrite( "gui_parm_localize.csv" );
+	idFile *noLocalizeFile =
+		fileSystem->OpenFileWrite( "gui_parm_nolocalize.csv" );
 
 	idStrList excludeList;
-	LoadGuiParmExcludeList(excludeList);
+	LoadGuiParmExcludeList( excludeList );
 
 	idStrList files;
-	GetFileList("z:/d3xp/d3xp/maps/game", "*.map", files);
+	GetFileList( "z:/d3xp/d3xp/maps/game", "*.map", files );
 
 	for ( int i = 0; i < files.Num(); i++ ) {
-		
-		common->Printf("Testing Map '%s'\n", files[i].c_str());
+		common->Printf( "Testing Map '%s'\n", files[i].c_str() );
 		idMapFile map;
 
-		idStr file =  fileSystem->OSPathToRelativePath(files[i]);
-		if ( map.Parse(file, false, false ) ) {
+		idStr file = fileSystem->OSPathToRelativePath( files[i] );
+		if ( map.Parse( file, false, false ) ) {
 			int count = map.GetNumEntities();
 			for ( int j = 0; j < count; j++ ) {
 				idMapEntity *ent = map.GetEntity( j );
 				if ( ent ) {
-					const idKeyValue* kv = ent->epairs.MatchPrefix("gui_parm");
-					while( kv ) {
-						if(TestGuiParm(kv->GetKey(), kv->GetValue(), excludeList)) {
-							idStr out = va("%s,%s,%s\r\n", kv->GetValue().c_str(), kv->GetKey().c_str(), file.c_str());
+					const idKeyValue *kv =
+						ent->epairs.MatchPrefix( "gui_parm" );
+					while ( kv ) {
+						if ( TestGuiParm(
+								 kv->GetKey(), kv->GetValue(), excludeList ) ) {
+							idStr out =
+								va( "%s,%s,%s\r\n", kv->GetValue().c_str(),
+									kv->GetKey().c_str(), file.c_str() );
 							localizeFile->Write( out.c_str(), out.Length() );
 						} else {
-							idStr out = va("%s,%s,%s\r\n", kv->GetValue().c_str(), kv->GetKey().c_str(), file.c_str());
+							idStr out =
+								va( "%s,%s,%s\r\n", kv->GetValue().c_str(),
+									kv->GetKey().c_str(), file.c_str() );
 							noLocalizeFile->Write( out.c_str(), out.Length() );
 						}
 						kv = ent->epairs.MatchPrefix( "gui_parm", kv );
@@ -1947,84 +2068,88 @@ void Com_LocalizeGuiParmsTest_f( const idCmdArgs &args ) {
 			}
 		}
 	}
-	
+
 	fileSystem->CloseFile( localizeFile );
 	fileSystem->CloseFile( noLocalizeFile );
 
 	common->SetRefreshOnPrint( false );
 }
 
-
 void Com_LocalizeMapsTest_f( const idCmdArgs &args ) {
-
 	ListHash listHash;
-	LoadMapLocalizeData(listHash);
-
+	LoadMapLocalizeData( listHash );
 
 	common->SetRefreshOnPrint( true );
 
-	idFile *localizeFile = fileSystem->OpenFileWrite( "map_localize.csv" ); 
-	
+	idFile *localizeFile = fileSystem->OpenFileWrite( "map_localize.csv" );
+
 	idStrList files;
-	GetFileList("z:/d3xp/d3xp/maps/game", "*.map", files);
+	GetFileList( "z:/d3xp/d3xp/maps/game", "*.map", files );
 
 	for ( int i = 0; i < files.Num(); i++ ) {
-
-		common->Printf("Testing Map '%s'\n", files[i].c_str());
+		common->Printf( "Testing Map '%s'\n", files[i].c_str() );
 		idMapFile map;
 
-		idStr file =  fileSystem->OSPathToRelativePath(files[i]);
-		if ( map.Parse(file, false, false ) ) {
+		idStr file = fileSystem->OSPathToRelativePath( files[i] );
+		if ( map.Parse( file, false, false ) ) {
 			int count = map.GetNumEntities();
 			for ( int j = 0; j < count; j++ ) {
 				idMapEntity *ent = map.GetEntity( j );
 				if ( ent ) {
-					
-					//Temp code to get a list of all entity key value pairs
+					// Temp code to get a list of all entity key value pairs
 					/*idStr classname = ent->epairs.GetString("classname");
-					if(classname == "worldspawn" || classname == "func_static" || classname == "light" || classname == "speaker" || classname.Left(8) == "trigger_") {
-						continue;
+					if(classname == "worldspawn" || classname ==
+					    "func_static" || classname == "light" || classname ==
+					    "speaker" || classname.Left(8) == "trigger_") {
+					    continue;
 					}
 					for( int i = 0; i < ent->epairs.GetNumKeyVals(); i++) {
-						const idKeyValue* kv = ent->epairs.GetKeyVal(i);
-						idStr out = va("%s,%s,%s,%s\r\n", classname.c_str(), kv->GetKey().c_str(), kv->GetValue().c_str(), file.c_str());
-						localizeFile->Write( out.c_str(), out.Length() );
+					    const idKeyValue* kv = ent->epairs.GetKeyVal(i);
+					    idStr out = va("%s,%s,%s,%s\r\n", classname.c_str(),
+					        kv->GetKey().c_str(), kv->GetValue().c_str(),
+					        file.c_str());
+					    localizeFile->Write( out.c_str(), out.Length() );
 					}*/
 
-					idStr classname = ent->epairs.GetString("classname");
-					
-					//Hack: for info_location
+					idStr classname = ent->epairs.GetString( "classname" );
+
+					// Hack: for info_location
 					bool hasLocation = false;
 
-					idStrList* list;
-					listHash.Get(classname, &list);
-					if(list) {
+					idStrList *list;
+					listHash.Get( classname, &list );
+					if ( list ) {
+						for ( int k = 0; k < list->Num(); k++ ) {
+							idStr val =
+								ent->epairs.GetString( ( *list )[k], "" );
 
-						for(int k = 0; k < list->Num(); k++) {
-
-							idStr val = ent->epairs.GetString((*list)[k], "");
-							
-							if(classname == "info_location" && (*list)[k] == "location") {
+							if ( classname == "info_location"
+								&& ( *list )[k] == "location" ) {
 								hasLocation = true;
 							}
 
-							if(val.Length() && TestMapVal(val)) {
-								
-								if(!hasLocation || (*list)[k] == "location") {
-									idStr out = va("%s,%s,%s\r\n", val.c_str(), (*list)[k].c_str(), file.c_str());
-									localizeFile->Write( out.c_str(), out.Length() );
+							if ( val.Length() && TestMapVal( val ) ) {
+								if ( !hasLocation
+									|| ( *list )[k] == "location" ) {
+									idStr out = va( "%s,%s,%s\r\n", val.c_str(),
+										( *list )[k].c_str(), file.c_str() );
+									localizeFile->Write(
+										out.c_str(), out.Length() );
 								}
 							}
 						}
 					}
 
-					listHash.Get("all", &list);
-					if(list) {
-						for(int k = 0; k < list->Num(); k++) {
-							idStr val = ent->epairs.GetString((*list)[k], "");
-							if(val.Length() && TestMapVal(val)) {
-								idStr out = va("%s,%s,%s\r\n", val.c_str(), (*list)[k].c_str(), file.c_str());
-								localizeFile->Write( out.c_str(), out.Length() );
+					listHash.Get( "all", &list );
+					if ( list ) {
+						for ( int k = 0; k < list->Num(); k++ ) {
+							idStr val =
+								ent->epairs.GetString( ( *list )[k], "" );
+							if ( val.Length() && TestMapVal( val ) ) {
+								idStr out = va( "%s,%s,%s\r\n", val.c_str(),
+									( *list )[k].c_str(), file.c_str() );
+								localizeFile->Write(
+									out.c_str(), out.Length() );
 							}
 						}
 					}
@@ -2074,16 +2199,21 @@ void Com_Help_f( const idCmdArgs &args ) {
 	common->Printf( "  gameKick         - kick a client by name.\n" );
 	common->Printf( "  serverNextMap    - immediately load next map.\n" );
 	common->Printf( "  serverMapRestart - restart the current map.\n" );
-	common->Printf( "  serverForceReady - force all players to ready status.\n" );
+	common->Printf(
+		"  serverForceReady - force all players to ready status.\n" );
 	common->Printf( "\nCommonly used variables:\n" );
-	common->Printf( "  si_name          - server name (change requires a restart to see)\n" );
+	common->Printf( "  si_name          - server name (change requires a "
+					"restart to see)\n" );
 	common->Printf( "  si_gametype      - type of game.\n" );
-	common->Printf( "  si_fragLimit     - max kills to win (or lives in Last Man Standing).\n" );
+	common->Printf( "  si_fragLimit     - max kills to win (or lives in Last "
+					"Man Standing).\n" );
 	common->Printf( "  si_timeLimit     - maximum time a game will last.\n" );
 	common->Printf( "  si_warmup        - do pre-game warmup.\n" );
 	common->Printf( "  si_pure          - pure server.\n" );
-	common->Printf( "  g_mapCycle       - name of .scriptcfg file for cycling maps.\n" );
-	common->Printf( "See mapcycle.scriptcfg for an example of a mapcyle script.\n\n" );
+	common->Printf(
+		"  g_mapCycle       - name of .scriptcfg file for cycling maps.\n" );
+	common->Printf(
+		"See mapcycle.scriptcfg for an example of a mapcyle script.\n\n" );
 }
 
 /*
@@ -2092,52 +2222,91 @@ idCommonLocal::InitCommands
 =================
 */
 void idCommonLocal::InitCommands( void ) {
-	cmdSystem->AddCommand( "error", Com_Error_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "causes an error" );
-	cmdSystem->AddCommand( "crash", Com_Crash_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "causes a crash" );
-	cmdSystem->AddCommand( "freeze", Com_Freeze_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "freezes the game for a number of seconds" );
-	cmdSystem->AddCommand( "quit", Com_Quit_f, CMD_FL_SYSTEM, "quits the game" );
-	cmdSystem->AddCommand( "exit", Com_Quit_f, CMD_FL_SYSTEM, "exits the game" );
-	cmdSystem->AddCommand( "writeConfig", Com_WriteConfig_f, CMD_FL_SYSTEM, "writes a config file" );
-	cmdSystem->AddCommand( "reloadEngine", Com_ReloadEngine_f, CMD_FL_SYSTEM, "reloads the engine down to including the file system" );
-	cmdSystem->AddCommand( "setMachineSpec", Com_SetMachineSpec_f, CMD_FL_SYSTEM, "detects system capabilities and sets com_machineSpec to appropriate value" );
-	cmdSystem->AddCommand( "execMachineSpec", Com_ExecMachineSpec_f, CMD_FL_SYSTEM, "execs the appropriate config files and sets cvars based on com_machineSpec" );
+	cmdSystem->AddCommand(
+		"error", Com_Error_f, CMD_FL_SYSTEM | CMD_FL_CHEAT, "causes an error" );
+	cmdSystem->AddCommand(
+		"crash", Com_Crash_f, CMD_FL_SYSTEM | CMD_FL_CHEAT, "causes a crash" );
+	cmdSystem->AddCommand( "freeze", Com_Freeze_f, CMD_FL_SYSTEM | CMD_FL_CHEAT,
+		"freezes the game for a number of seconds" );
+	cmdSystem->AddCommand(
+		"quit", Com_Quit_f, CMD_FL_SYSTEM, "quits the game" );
+	cmdSystem->AddCommand(
+		"exit", Com_Quit_f, CMD_FL_SYSTEM, "exits the game" );
+	cmdSystem->AddCommand( "writeConfig", Com_WriteConfig_f, CMD_FL_SYSTEM,
+		"writes a config file" );
+	cmdSystem->AddCommand( "reloadEngine", Com_ReloadEngine_f, CMD_FL_SYSTEM,
+		"reloads the engine down to including the file system" );
+	cmdSystem->AddCommand( "setMachineSpec", Com_SetMachineSpec_f,
+		CMD_FL_SYSTEM,
+		"detects system capabilities and sets com_machineSpec to appropriate "
+		"value" );
+	cmdSystem->AddCommand( "execMachineSpec", Com_ExecMachineSpec_f,
+		CMD_FL_SYSTEM,
+		"execs the appropriate config files and sets cvars based on "
+		"com_machineSpec" );
 
 #if !defined( ID_DEDICATED )
 	// compilers
-	cmdSystem->AddCommand( "dmap", Dmap_f, CMD_FL_TOOL, "compiles a map", idCmdSystem::ArgCompletion_MapName );
+	cmdSystem->AddCommand( "dmap", Dmap_f, CMD_FL_TOOL, "compiles a map",
+		idCmdSystem::ArgCompletion_MapName );
 #ifdef SKTECH4_GL
-	cmdSystem->AddCommand( "renderbump", RenderBump_f, CMD_FL_TOOL, "renders a bump map", idCmdSystem::ArgCompletion_ModelName );
-	cmdSystem->AddCommand( "renderbumpFlat", RenderBumpFlat_f, CMD_FL_TOOL, "renders a flat bump map", idCmdSystem::ArgCompletion_ModelName );
+	cmdSystem->AddCommand( "renderbump", RenderBump_f, CMD_FL_TOOL,
+		"renders a bump map", idCmdSystem::ArgCompletion_ModelName );
+	cmdSystem->AddCommand( "renderbumpFlat", RenderBumpFlat_f, CMD_FL_TOOL,
+		"renders a flat bump map", idCmdSystem::ArgCompletion_ModelName );
 #endif
-	cmdSystem->AddCommand( "runAAS", RunAAS_f, CMD_FL_TOOL, "compiles an AAS file for a map", idCmdSystem::ArgCompletion_MapName );
-	cmdSystem->AddCommand( "runAASDir", RunAASDir_f, CMD_FL_TOOL, "compiles AAS files for all maps in a folder", idCmdSystem::ArgCompletion_MapName );
-	cmdSystem->AddCommand( "runReach", RunReach_f, CMD_FL_TOOL, "calculates reachability for an AAS file", idCmdSystem::ArgCompletion_MapName );
-	cmdSystem->AddCommand( "roq", RoQFileEncode_f, CMD_FL_TOOL, "encodes a roq file" );
+	cmdSystem->AddCommand( "runAAS", RunAAS_f, CMD_FL_TOOL,
+		"compiles an AAS file for a map", idCmdSystem::ArgCompletion_MapName );
+	cmdSystem->AddCommand( "runAASDir", RunAASDir_f, CMD_FL_TOOL,
+		"compiles AAS files for all maps in a folder",
+		idCmdSystem::ArgCompletion_MapName );
+	cmdSystem->AddCommand( "runReach", RunReach_f, CMD_FL_TOOL,
+		"calculates reachability for an AAS file",
+		idCmdSystem::ArgCompletion_MapName );
+	cmdSystem->AddCommand(
+		"roq", RoQFileEncode_f, CMD_FL_TOOL, "encodes a roq file" );
 #endif
 
-	cmdSystem->AddCommand( "printMemInfo", PrintMemInfo_f, CMD_FL_SYSTEM, "prints memory debugging data" );
+	cmdSystem->AddCommand( "printMemInfo", PrintMemInfo_f, CMD_FL_SYSTEM,
+		"prints memory debugging data" );
 
 	// idLib commands
-	cmdSystem->AddCommand( "memoryDump", Mem_Dump_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "creates a memory dump" );
-	cmdSystem->AddCommand( "memoryDumpCompressed", Mem_DumpCompressed_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "creates a compressed memory dump" );
-	cmdSystem->AddCommand( "showStringMemory", idStr::ShowMemoryUsage_f, CMD_FL_SYSTEM, "shows memory used by strings" );
-	cmdSystem->AddCommand( "showDictMemory", idDict::ShowMemoryUsage_f, CMD_FL_SYSTEM, "shows memory used by dictionaries" );
-	cmdSystem->AddCommand( "listDictKeys", idDict::ListKeys_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "lists all keys used by dictionaries" );
-	cmdSystem->AddCommand( "listDictValues", idDict::ListValues_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "lists all values used by dictionaries" );
-	cmdSystem->AddCommand( "testSIMD", idSIMD::Test_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "test SIMD code" );
+	cmdSystem->AddCommand( "memoryDump", Mem_Dump_f,
+		CMD_FL_SYSTEM | CMD_FL_CHEAT, "creates a memory dump" );
+	cmdSystem->AddCommand( "memoryDumpCompressed", Mem_DumpCompressed_f,
+		CMD_FL_SYSTEM | CMD_FL_CHEAT, "creates a compressed memory dump" );
+	cmdSystem->AddCommand( "showStringMemory", idStr::ShowMemoryUsage_f,
+		CMD_FL_SYSTEM, "shows memory used by strings" );
+	cmdSystem->AddCommand( "showDictMemory", idDict::ShowMemoryUsage_f,
+		CMD_FL_SYSTEM, "shows memory used by dictionaries" );
+	cmdSystem->AddCommand( "listDictKeys", idDict::ListKeys_f,
+		CMD_FL_SYSTEM | CMD_FL_CHEAT, "lists all keys used by dictionaries" );
+	cmdSystem->AddCommand( "listDictValues", idDict::ListValues_f,
+		CMD_FL_SYSTEM | CMD_FL_CHEAT, "lists all values used by dictionaries" );
+	cmdSystem->AddCommand( "testSIMD", idSIMD::Test_f,
+		CMD_FL_SYSTEM | CMD_FL_CHEAT, "test SIMD code" );
 
 	// localization
-	cmdSystem->AddCommand( "localizeGuis", Com_LocalizeGuis_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "localize guis" );
-	cmdSystem->AddCommand( "localizeMaps", Com_LocalizeMaps_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "localize maps" );
-	cmdSystem->AddCommand( "reloadLanguage", Com_ReloadLanguage_f, CMD_FL_SYSTEM, "reload language dict" );
+	cmdSystem->AddCommand( "localizeGuis", Com_LocalizeGuis_f,
+		CMD_FL_SYSTEM | CMD_FL_CHEAT, "localize guis" );
+	cmdSystem->AddCommand( "localizeMaps", Com_LocalizeMaps_f,
+		CMD_FL_SYSTEM | CMD_FL_CHEAT, "localize maps" );
+	cmdSystem->AddCommand( "reloadLanguage", Com_ReloadLanguage_f,
+		CMD_FL_SYSTEM, "reload language dict" );
 
-	//D3XP Localization
-	cmdSystem->AddCommand( "localizeGuiParmsTest", Com_LocalizeGuiParmsTest_f, CMD_FL_SYSTEM, "Create test files that show gui parms localized and ignored." );
-	cmdSystem->AddCommand( "localizeMapsTest", Com_LocalizeMapsTest_f, CMD_FL_SYSTEM, "Create test files that shows which strings will be localized." );
+	// D3XP Localization
+	cmdSystem->AddCommand( "localizeGuiParmsTest", Com_LocalizeGuiParmsTest_f,
+		CMD_FL_SYSTEM,
+		"Create test files that show gui parms localized and ignored." );
+	cmdSystem->AddCommand( "localizeMapsTest", Com_LocalizeMapsTest_f,
+		CMD_FL_SYSTEM,
+		"Create test files that shows which strings will be localized." );
 
 	// build helpers
-	cmdSystem->AddCommand( "startBuild", Com_StartBuild_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "prepares to make a build" );
-	cmdSystem->AddCommand( "finishBuild", Com_FinishBuild_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "finishes the build process" );
+	cmdSystem->AddCommand( "startBuild", Com_StartBuild_f,
+		CMD_FL_SYSTEM | CMD_FL_CHEAT, "prepares to make a build" );
+	cmdSystem->AddCommand( "finishBuild", Com_FinishBuild_f,
+		CMD_FL_SYSTEM | CMD_FL_CHEAT, "finishes the build process" );
 
 #ifdef ID_DEDICATED
 	cmdSystem->AddCommand( "help", Com_Help_f, CMD_FL_SYSTEM, "shows help" );
@@ -2167,10 +2336,14 @@ void idCommonLocal::PrintLoadingMessage( const char *msg ) {
 	if ( !( msg && *msg ) ) {
 		return;
 	}
-	renderSystem->BeginFrame( renderSystem->GetScreenWidth(), renderSystem->GetScreenHeight() );
-	renderSystem->DrawStretchPic( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0, 0, 1, 1, declManager->FindMaterial( "splashScreen" ) );
+	renderSystem->BeginFrame(
+		renderSystem->GetScreenWidth(), renderSystem->GetScreenHeight() );
+	renderSystem->DrawStretchPic( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0, 0, 1, 1,
+		declManager->FindMaterial( "splashScreen" ) );
 	int len = strlen( msg );
-	renderSystem->DrawSmallStringExt( ( 640 - len * SMALLCHAR_WIDTH ) / 2, 410, msg, idVec4( 0.0f, 0.81f, 0.94f, 1.0f ), true, declManager->FindMaterial( "textures/bigchars" ) );
+	renderSystem->DrawSmallStringExt( ( 640 - len * SMALLCHAR_WIDTH ) / 2, 410,
+		msg, idVec4( 0.0f, 0.81f, 0.94f, 1.0f ), true,
+		declManager->FindMaterial( "textures/bigchars" ) );
 	renderSystem->EndFrame( NULL, NULL );
 }
 
@@ -2191,7 +2364,6 @@ idCommonLocal::Frame
 */
 void idCommonLocal::Frame( void ) {
 	try {
-
 		if ( com_fixedStep.GetBool() ) {
 			SingleAsyncTic();
 		}
@@ -2200,7 +2372,7 @@ void idCommonLocal::Frame( void ) {
 		Sys_GenerateEvents();
 
 		// write config file if anything changed
-		WriteConfiguration(); 
+		WriteConfiguration();
 
 		// change SIMD implementation if required
 		if ( com_forceGenericSIMD.IsModified() ) {
@@ -2227,29 +2399,32 @@ void idCommonLocal::Frame( void ) {
 
 		// report timing information
 		if ( com_speeds.GetBool() ) {
-			static int	lastTime;
-			int		nowTime = Sys_Milliseconds();
-			int		com_frameMsec = nowTime - lastTime;
+			static int lastTime;
+			int        nowTime = Sys_Milliseconds();
+			int        com_frameMsec = nowTime - lastTime;
 			lastTime = nowTime;
-			Printf( "frame:%i all:%3i gfr:%3i rf:%3i bk:%3i\n", com_frameNumber, com_frameMsec, time_gameFrame, time_frontend, time_backend );
+			Printf( "frame:%i all:%3i gfr:%3i rf:%3i bk:%3i\n", com_frameNumber,
+				com_frameMsec, time_gameFrame, time_frontend, time_backend );
 			time_gameFrame = 0;
 			time_gameDraw = 0;
-		}	
+		}
 
 		com_frameNumber++;
 
 		// set idLib frame number for frame based memory dumps
 		idLib::frameNumber = com_frameNumber;
 
-		// the FPU stack better be empty at this point or some bad code or compiler bug left values on the stack
+		// the FPU stack better be empty at this point or some bad code or
+		// compiler bug left values on the stack
 		if ( !Sys_FPU_StackIsEmpty() ) {
 			Printf( "%s", Sys_FPU_GetState() );
-			FatalError( "idCommon::Frame: the FPU stack is not empty at the end of the frame\n" );
+			FatalError( "idCommon::Frame: the FPU stack is not empty at the "
+						"end of the frame\n" );
 		}
 	}
 
-	catch( idException & ) {
-		return;			// an ERP_DROP was thrown
+	catch ( idException & ) {
+		return; // an ERP_DROP was thrown
 	}
 }
 
@@ -2264,13 +2439,13 @@ void idCommonLocal::GUIFrame( bool execCmd, bool network ) {
 	}
 
 	Sys_GenerateEvents();
-	eventLoop->RunEventLoop( execCmd );	// and execute any commands
+	eventLoop->RunEventLoop( execCmd ); // and execute any commands
 	com_frameTime = com_ticNumber * USERCMD_MSEC;
 	if ( network ) {
 		idAsyncNetwork::RunFrame();
 	}
 	session->Frame();
-	session->UpdateScreen( false );	
+	session->UpdateScreen( false );
 }
 
 /*
@@ -2292,28 +2467,32 @@ be VERY VERY careful about what it calls.
 */
 
 typedef struct {
-	int				milliseconds;			// should always be incremeting by 60hz
-	int				deltaMsec;				// should always be 16
-	int				timeConsumed;			// msec spent in Com_AsyncThread()
-	int				clientPacketsReceived;
-	int				serverPacketsReceived;
-	int				mostRecentServerPacketSequence;
+	int milliseconds; // should always be incremeting by 60hz
+	int deltaMsec;    // should always be 16
+	int timeConsumed; // msec spent in Com_AsyncThread()
+	int clientPacketsReceived;
+	int serverPacketsReceived;
+	int mostRecentServerPacketSequence;
 } asyncStats_t;
 
 static const int MAX_ASYNC_STATS = 1024;
-asyncStats_t	com_asyncStats[MAX_ASYNC_STATS];		// indexed by com_ticNumber
-int prevAsyncMsec;
-int	lastTicMsec;
+asyncStats_t     com_asyncStats[MAX_ASYNC_STATS]; // indexed by com_ticNumber
+int              prevAsyncMsec;
+int              lastTicMsec;
 
 void idCommonLocal::SingleAsyncTic( void ) {
 	// main thread code can prevent this from happening while modifying
 	// critical data structures
 	Sys_EnterCriticalSection();
 
-	asyncStats_t *stat = &com_asyncStats[com_ticNumber & (MAX_ASYNC_STATS-1)];
+	asyncStats_t *stat =
+		&com_asyncStats[com_ticNumber & ( MAX_ASYNC_STATS - 1 )];
 	memset( stat, 0, sizeof( *stat ) );
-	stat->milliseconds = com_fixedStep.GetBool() ? eventLoop->Milliseconds() : Sys_Milliseconds();
-	stat->deltaMsec = stat->milliseconds - com_asyncStats[(com_ticNumber - 1) & (MAX_ASYNC_STATS-1)].milliseconds;
+	stat->milliseconds = com_fixedStep.GetBool() ? eventLoop->Milliseconds()
+												 : Sys_Milliseconds();
+	stat->deltaMsec = stat->milliseconds
+		- com_asyncStats[( com_ticNumber - 1 ) & ( MAX_ASYNC_STATS - 1 )]
+			  .milliseconds;
 
 	if ( usercmdGen && com_asyncInput.GetBool() ) {
 		usercmdGen->UsercmdInterrupt();
@@ -2356,7 +2535,7 @@ void idCommonLocal::Async( void ) {
 		return;
 	}
 
-	int	msec = Sys_Milliseconds();
+	int msec = Sys_Milliseconds();
 	if ( !lastTicMsec ) {
 		lastTicMsec = msec - USERCMD_MSEC;
 	}
@@ -2381,7 +2560,7 @@ void idCommonLocal::Async( void ) {
 	// don't skip too many
 	if ( timescale == 1.0f ) {
 		if ( lastTicMsec + 10 * USERCMD_MSEC < msec ) {
-			lastTicMsec = msec - 10*USERCMD_MSEC;
+			lastTicMsec = msec - 10 * USERCMD_MSEC;
 		}
 	}
 
@@ -2398,27 +2577,27 @@ idCommonLocal::LoadGameDLL
 */
 void idCommonLocal::LoadGameDLL( void ) {
 #ifdef __DOOM_DLL__
-	char			dllPath[ MAX_OSPATH ];
+	char dllPath[MAX_OSPATH];
 
-	gameImport_t	gameImport;
-	gameExport_t	gameExport;
-	GetGameAPI_t	GetGameAPI;
+	gameImport_t gameImport;
+	gameExport_t gameExport;
+	GetGameAPI_t GetGameAPI;
 
 	// a mod without code of its own runs the base game's
 	const char *modules[] = {
 		cvarSystem->GetCVarString( "fs_game" ),
 		cvarSystem->GetCVarString( "fs_game_base" ),
-		BASE_GAMEDIR
+		BASE_GAMEDIR,
 	};
 
-	dllPath[ 0 ] = '\0';
+	dllPath[0] = '\0';
 	for ( const char *name : modules ) {
-		if ( name[ 0 ] && !dllPath[ 0 ] ) {
+		if ( name[0] && !dllPath[0] ) {
 			fileSystem->FindDLL( name, dllPath );
 		}
 	}
 
-	if ( !dllPath[ 0 ] ) {
+	if ( !dllPath[0] ) {
 		common->FatalError( "couldn't find game dynamic library" );
 		return;
 	}
@@ -2429,7 +2608,7 @@ void idCommonLocal::LoadGameDLL( void ) {
 		return;
 	}
 
-	GetGameAPI = (GetGameAPI_t) Sys_DLL_GetProcAddress( gameDLL, "GetGameAPI" );
+	GetGameAPI = (GetGameAPI_t)Sys_DLL_GetProcAddress( gameDLL, "GetGameAPI" );
 	if ( !GetGameAPI ) {
 		Sys_DLL_Unload( gameDLL );
 		gameDLL = 0;
@@ -2437,22 +2616,22 @@ void idCommonLocal::LoadGameDLL( void ) {
 		return;
 	}
 
-	gameImport.version					= GAME_API_VERSION;
-	gameImport.sys						= ::sys;
-	gameImport.common					= ::common;
-	gameImport.cmdSystem				= ::cmdSystem;
-	gameImport.cvarSystem				= ::cvarSystem;
-	gameImport.fileSystem				= ::fileSystem;
-	gameImport.networkSystem			= ::networkSystem;
-	gameImport.renderSystem				= ::renderSystem;
-	gameImport.soundSystem				= ::soundSystem;
-	gameImport.renderModelManager		= ::renderModelManager;
-	gameImport.uiManager				= ::uiManager;
-	gameImport.declManager				= ::declManager;
-	gameImport.AASFileManager			= ::AASFileManager;
-	gameImport.collisionModelManager	= ::collisionModelManager;
+	gameImport.version = GAME_API_VERSION;
+	gameImport.sys = ::sys;
+	gameImport.common = ::common;
+	gameImport.cmdSystem = ::cmdSystem;
+	gameImport.cvarSystem = ::cvarSystem;
+	gameImport.fileSystem = ::fileSystem;
+	gameImport.networkSystem = ::networkSystem;
+	gameImport.renderSystem = ::renderSystem;
+	gameImport.soundSystem = ::soundSystem;
+	gameImport.renderModelManager = ::renderModelManager;
+	gameImport.uiManager = ::uiManager;
+	gameImport.declManager = ::declManager;
+	gameImport.AASFileManager = ::AASFileManager;
+	gameImport.collisionModelManager = ::collisionModelManager;
 
-	gameExport							= *GetGameAPI( &gameImport );
+	gameExport = *GetGameAPI( &gameImport );
 
 	if ( gameExport.version != GAME_API_VERSION ) {
 		Sys_DLL_Unload( gameDLL );
@@ -2461,8 +2640,8 @@ void idCommonLocal::LoadGameDLL( void ) {
 		return;
 	}
 
-	game								= gameExport.game;
-	gameEdit							= gameExport.gameEdit;
+	game = gameExport.game;
+	gameEdit = gameExport.gameEdit;
 
 #endif
 
@@ -2478,7 +2657,6 @@ idCommonLocal::UnloadGameDLL
 =================
 */
 void idCommonLocal::UnloadGameDLL( void ) {
-
 	// shut down the game object
 	if ( game != NULL ) {
 		game->Shutdown();
@@ -2514,7 +2692,8 @@ void idCommonLocal::SetMachineSpec( void ) {
 	int vidRam = Sys_GetVideoRam();
 	int sysRam = Sys_GetSystemRam();
 
-	Printf( "Detected\n\t%i MB of System memory\n\t%i MB of Video memory\n\n", sysRam, vidRam );
+	Printf( "Detected\n\t%i MB of System memory\n\t%i MB of Video memory\n\n",
+		sysRam, vidRam );
 
 	// any 64-bit CPU is fast enough for Ultra
 	if ( vidRam >= 512 && sysRam >= 1024 ) {
@@ -2540,19 +2719,18 @@ idCommonLocal::Init
 */
 void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 	try {
-
 		// set interface pointers used by idLib
-		idLib::sys			= sys;
-		idLib::common		= common;
-		idLib::cvarSystem	= cvarSystem;
-		idLib::fileSystem	= fileSystem;
+		idLib::sys = sys;
+		idLib::common = common;
+		idLib::cvarSystem = cvarSystem;
+		idLib::fileSystem = fileSystem;
 
 		// initialize idLib
 		idLib::Init();
 
 		// clear warning buffer
 		ClearWarnings( GAME_NAME " initialization" );
-		
+
 		// parse command line options
 		idCmdArgs args;
 		if ( cmdline ) {
@@ -2589,7 +2767,8 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 		// override cvars from command line
 		StartupVariable( NULL, false );
 
-		if ( !idAsyncNetwork::serverDedicated.GetInteger() && Sys_AlreadyRunning() ) {
+		if ( !idAsyncNetwork::serverDedicated.GetInteger()
+			&& Sys_AlreadyRunning() ) {
 			Sys_Quit();
 		}
 
@@ -2621,23 +2800,22 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 		// print all warnings queued during initialization
 		PrintWarnings();
 
-#ifdef	ID_DEDICATED
+#ifdef ID_DEDICATED
 		Printf( "\nType 'help' for dedicated server info.\n\n" );
 #endif
 
 		// remove any prints from the notify lines
 		console->ClearNotifyLines();
-		
+
 		ClearCommandLine();
 
 		com_fullyInitialized = true;
 	}
 
-	catch( idException & ) {
+	catch ( idException & ) {
 		Sys_Error( "Error during initialization" );
 	}
 }
-
 
 /*
 =================
@@ -2645,7 +2823,6 @@ idCommonLocal::Shutdown
 =================
 */
 void idCommonLocal::Shutdown( void ) {
-
 	com_shuttingDown = true;
 
 	idAsyncNetwork::server.Kill();
@@ -2704,7 +2881,8 @@ void idCommonLocal::InitGame( void ) {
 	// force r_fullscreen 0 if running a tool
 	CheckToolMode();
 
-	idFile *file = fileSystem->OpenExplicitFileRead( fileSystem->RelativePathToOSPath( CONFIG_SPEC, "fs_savepath" ) );
+	idFile *file = fileSystem->OpenExplicitFileRead(
+		fileSystem->RelativePathToOSPath( CONFIG_SPEC, "fs_savepath" ) );
 	bool sysDetect = ( file == NULL );
 	if ( file ) {
 		fileSystem->CloseFile( file );
@@ -2712,7 +2890,7 @@ void idCommonLocal::InitGame( void ) {
 		file = fileSystem->OpenFileWrite( CONFIG_SPEC );
 		fileSystem->CloseFile( file );
 	}
-	
+
 	idCmdArgs args;
 	if ( sysDetect ) {
 		SetMachineSpec();
@@ -2722,7 +2900,8 @@ void idCommonLocal::InitGame( void ) {
 	// initialize the renderSystem data structures, but don't start OpenGL yet
 	renderSystem->Init();
 
-	// initialize string database right off so we can use it for loading messages
+	// initialize string database right off so we can use it for loading
+	// messages
 	InitLanguageDict();
 
 	PrintLoadingMessage( common->GetLanguageDict()->GetString( "#str_04344" ) );
@@ -2741,7 +2920,8 @@ void idCommonLocal::InitGame( void ) {
 
 	// skip the config file if "safe" is on the command line
 	if ( !SafeMode() ) {
-		cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "exec " CONFIG_FILE "\n" );
+		cmdSystem->BufferCommandText(
+			CMD_EXEC_APPEND, "exec " CONFIG_FILE "\n" );
 	}
 	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "exec autoexec.cfg\n" );
 
@@ -2754,10 +2934,12 @@ void idCommonLocal::InitGame( void ) {
 	// re-override anything from the config files with command line args
 	StartupVariable( NULL, false );
 
-	// if any archived cvars are modified after this, we will trigger a writing of the config file
+	// if any archived cvars are modified after this, we will trigger a writing
+	// of the config file
 	cvarSystem->ClearModifiedFlags( CVAR_ARCHIVE );
 
-	// cvars are initialized, but not the rendering system. Allow preference startup dialog
+	// cvars are initialized, but not the rendering system. Allow preference
+	// startup dialog
 	Sys_DoPreferences();
 
 	// init the user command input code
@@ -2773,7 +2955,7 @@ void idCommonLocal::InitGame( void ) {
 	// init async network
 	idAsyncNetwork::Init();
 
-#ifdef	ID_DEDICATED
+#ifdef ID_DEDICATED
 	idAsyncNetwork::server.InitPort();
 	cvarSystem->SetCVarBool( "s_noSound", true );
 #else
@@ -2781,8 +2963,10 @@ void idCommonLocal::InitGame( void ) {
 		idAsyncNetwork::server.InitPort();
 		cvarSystem->SetCVarBool( "s_noSound", true );
 	} else {
-		// init OpenGL, which will open a window and connect sound and input hardware
-		PrintLoadingMessage( common->GetLanguageDict()->GetString( "#str_04348" ) );
+		// init OpenGL, which will open a window and connect sound and input
+		// hardware
+		PrintLoadingMessage(
+			common->GetLanguageDict()->GetString( "#str_04348" ) );
 		InitRenderSystem();
 	}
 #endif
@@ -2799,15 +2983,16 @@ void idCommonLocal::InitGame( void ) {
 
 	// load the game dll
 	LoadGameDLL();
-	
+
 	PrintLoadingMessage( common->GetLanguageDict()->GetString( "#str_04351" ) );
 
 	// init the session
 	session->Init();
 
-	// have to do this twice.. first one sets the correct r_mode for the renderer init
-	// this time around the backend is all setup correct.. a bit fugly but do not want
-	// to mess with all the gl init at this point.. an old vid card will never qualify for 
+	// have to do this twice.. first one sets the correct r_mode for the
+	// renderer init this time around the backend is all setup correct.. a bit
+	// fugly but do not want to mess with all the gl init at this point.. an old
+	// vid card will never qualify for
 	if ( sysDetect ) {
 		SetMachineSpec();
 		Com_ExecMachineSpec_f( args );
@@ -2823,7 +3008,6 @@ idCommonLocal::ShutdownGame
 =================
 */
 void idCommonLocal::ShutdownGame( bool reloading ) {
-
 	// kill sound first
 	idSoundWorld *sw = soundSystem->GetPlayingSoundWorld();
 	if ( sw ) {

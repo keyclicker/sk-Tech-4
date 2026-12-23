@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -34,21 +40,21 @@ If you have questions concerning this license or the applicable additional terms
 #include "Window.h"
 #include "UserInterfaceLocal.h"
 
-extern idCVar r_skipGuiShaders;		// 1 = don't render any gui elements on surfaces
+extern idCVar r_skipGuiShaders; // 1 = don't render any gui elements on surfaces
 
-idUserInterfaceManagerLocal	uiManagerLocal;
-idUserInterfaceManager *	uiManager = &uiManagerLocal;
+idUserInterfaceManagerLocal uiManagerLocal;
+idUserInterfaceManager     *uiManager = &uiManagerLocal;
 
 /*
-===============================================================================
+==============================================================================
 
-	idUserInterfaceManagerLocal
+    idUserInterfaceManagerLocal
 
-===============================================================================
+==============================================================================
 */
 
 void idUserInterfaceManagerLocal::Init() {
-	screenRect = idRectangle(0, 0, 640, 480);
+	screenRect = idRectangle( 0, 0, 640, 480 );
 	dc.Init();
 }
 
@@ -61,14 +67,13 @@ void idUserInterfaceManagerLocal::Shutdown() {
 void idUserInterfaceManagerLocal::Touch( const char *name ) {
 	idUserInterface *gui = Alloc();
 	gui->InitFromFile( name );
-//	delete gui;
+	//	delete gui;
 }
 
 void idUserInterfaceManagerLocal::WritePrecacheCommands( idFile *f ) {
-
 	int c = guis.Num();
-	for( int i = 0; i < c; i++ ) {
-		char	str[1024];
+	for ( int i = 0; i < c; i++ ) {
+		char str[1024];
 		sprintf( str, "touchGui %s\n", guis[i]->Name() );
 		common->Printf( "%s", str );
 		f->Printf( "%s", str );
@@ -82,8 +87,8 @@ void idUserInterfaceManagerLocal::SetSize( float width, float height ) {
 void idUserInterfaceManagerLocal::BeginLevelLoad() {
 	int c = guis.Num();
 	for ( int i = 0; i < c; i++ ) {
-		if ( (guis[ i ]->GetDesktop()->GetFlags() & WIN_MENUGUI) == 0 ) {
-			guis[ i ]->ClearRefs();
+		if ( ( guis[i]->GetDesktop()->GetFlags() & WIN_MENUGUI ) == 0 ) {
+			guis[i]->ClearRefs();
 			/*
 			delete guis[ i ];
 			guis.RemoveIndex( i );
@@ -97,21 +102,24 @@ void idUserInterfaceManagerLocal::EndLevelLoad() {
 	int c = guis.Num();
 	for ( int i = 0; i < c; i++ ) {
 		if ( guis[i]->GetRefs() == 0 ) {
-			//common->Printf( "purging %s.\n", guis[i]->GetSourceFile() );
+			// common->Printf( "purging %s.\n", guis[i]->GetSourceFile() );
 
 			// use this to make sure no materials still reference this gui
 			bool remove = true;
-			for ( int j = 0; j < declManager->GetNumDecls( DECL_MATERIAL ); j++ ) {
-				const idMaterial *material = static_cast<const idMaterial *>(declManager->DeclByIndex( DECL_MATERIAL, j, false ));
+			for ( int j = 0; j < declManager->GetNumDecls( DECL_MATERIAL );
+				j++ ) {
+				const idMaterial *material = static_cast<const idMaterial *>(
+					declManager->DeclByIndex( DECL_MATERIAL, j, false ) );
 				if ( material->GlobalGui() == guis[i] ) {
 					remove = false;
 					break;
 				}
 			}
 			if ( remove ) {
-				delete guis[ i ];
+				delete guis[i];
 				guis.RemoveIndex( i );
-				i--; c--;
+				i--;
+				c--;
 			}
 		}
 	}
@@ -138,21 +146,25 @@ void idUserInterfaceManagerLocal::ListGuis() const {
 	int c = guis.Num();
 	common->Printf( "\n   size   refs   name\n" );
 	size_t total = 0;
-	int copies = 0;
-	int unique = 0;
+	int    copies = 0;
+	int    unique = 0;
 	for ( int i = 0; i < c; i++ ) {
 		idUserInterfaceLocal *gui = guis[i];
-		size_t sz = gui->Size();
-		bool isUnique = guis[i]->interactive;
+		size_t                sz = gui->Size();
+		bool                  isUnique = guis[i]->interactive;
 		if ( isUnique ) {
 			unique++;
 		} else {
 			copies++;
 		}
-		common->Printf( "%6.1fk %4i (%s) %s ( %i transitions )\n", sz / 1024.0f, guis[i]->GetRefs(), isUnique ? "unique" : "copy", guis[i]->GetSourceFile(), guis[i]->desktop->NumTransitions() );
+		common->Printf( "%6.1fk %4i (%s) %s ( %i transitions )\n", sz / 1024.0f,
+			guis[i]->GetRefs(), isUnique ? "unique" : "copy",
+			guis[i]->GetSourceFile(), guis[i]->desktop->NumTransitions() );
 		total += sz;
 	}
-	common->Printf( "===========\n  %i total Guis ( %i copies, %i unique ), %.2f total Mbytes", c, copies, unique, total / ( 1024.0f * 1024.0f ) );
+	common->Printf( "===========\n  %i total Guis ( %i copies, %i unique ), "
+					"%.2f total Mbytes",
+		c, copies, unique, total / ( 1024.0f * 1024.0f ) );
 }
 
 bool idUserInterfaceManagerLocal::CheckGui( const char *qpath ) const {
@@ -181,13 +193,15 @@ void idUserInterfaceManagerLocal::DeAlloc( idUserInterface *gui ) {
 	}
 }
 
-idUserInterface *idUserInterfaceManagerLocal::FindGui( const char *qpath, bool autoLoad, bool needUnique, bool forceNOTUnique ) {
+idUserInterface *idUserInterfaceManagerLocal::FindGui(
+	const char *qpath, bool autoLoad, bool needUnique, bool forceNOTUnique ) {
 	int c = guis.Num();
 
 	for ( int i = 0; i < c; i++ ) {
 		idUserInterfaceLocal *gui = guis[i];
 		if ( !idStr::Icmp( guis[i]->GetSourceFile(), qpath ) ) {
-			if ( !forceNOTUnique && ( needUnique || guis[i]->IsInteractive() ) ) {
+			if ( !forceNOTUnique
+				&& ( needUnique || guis[i]->IsInteractive() ) ) {
 				break;
 			}
 			guis[i]->AddRef();
@@ -217,7 +231,7 @@ idUserInterface *idUserInterfaceManagerLocal::FindDemoGui( const char *qpath ) {
 	return NULL;
 }
 
-idListGUI *	idUserInterfaceManagerLocal::AllocListGUI( void ) const {
+idListGUI *idUserInterfaceManagerLocal::AllocListGUI( void ) const {
 	return new idListGUILocal();
 }
 
@@ -226,11 +240,11 @@ void idUserInterfaceManagerLocal::FreeListGUI( idListGUI *listgui ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	idUserInterfaceLocal
+    idUserInterfaceLocal
 
-===============================================================================
+==============================================================================
 */
 
 idUserInterfaceLocal::idUserInterfaceLocal() {
@@ -241,7 +255,7 @@ idUserInterfaceLocal::idUserInterfaceLocal() {
 	interactive = false;
 	uniqued = false;
 	bindHandler = NULL;
-	//so the reg eval in gui parsing doesn't get bogus values
+	// so the reg eval in gui parsing doesn't get bogus values
 	time = 0;
 	refs = 1;
 }
@@ -266,9 +280,9 @@ bool idUserInterfaceLocal::IsInteractive() const {
 	return interactive;
 }
 
-bool idUserInterfaceLocal::InitFromFile( const char *qpath, bool rebuild, bool cache ) { 
-
-	if ( !( qpath && *qpath ) ) { 
+bool idUserInterfaceLocal::InitFromFile(
+	const char *qpath, bool rebuild, bool cache ) {
+	if ( !( qpath && *qpath ) ) {
 		// FIXME: Memory leak!!
 		return false;
 	}
@@ -287,16 +301,17 @@ bool idUserInterfaceLocal::InitFromFile( const char *qpath, bool rebuild, bool c
 	source = qpath;
 	state.Set( "text", "Test Text!" );
 
-	idParser src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
+	idParser src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
+		| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
-	//Load the timestamp so reload guis will work correctly
-	fileSystem->ReadFile(qpath, NULL, &timeStamp);
+	// Load the timestamp so reload guis will work correctly
+	fileSystem->ReadFile( qpath, NULL, &timeStamp );
 
 	src.LoadFile( qpath );
 
 	if ( src.IsLoaded() ) {
 		idToken token;
-		while( src.ReadToken( &token ) ) {
+		while ( src.ReadToken( &token ) ) {
 			if ( idStr::Icmp( token, "windowDef" ) == 0 ) {
 				desktop->SetDC( &uiManagerLocal.dc );
 				if ( desktop->Parse( &src, rebuild ) ) {
@@ -331,11 +346,11 @@ bool idUserInterfaceLocal::InitFromFile( const char *qpath, bool rebuild, bool c
 
 	loading = false;
 
-	return true; 
+	return true;
 }
 
-const char *idUserInterfaceLocal::HandleEvent( const sysEvent_t *event, int _time, bool *updateVisuals ) {
-
+const char *idUserInterfaceLocal::HandleEvent(
+	const sysEvent_t *event, int _time, bool *updateVisuals ) {
 	time = _time;
 
 	if ( bindHandler && event->evType == SE_KEY && event->evValue2 == 1 ) {
@@ -348,22 +363,22 @@ const char *idUserInterfaceLocal::HandleEvent( const sysEvent_t *event, int _tim
 		cursorX += event->evValue;
 		cursorY += event->evValue2;
 
-		if (cursorX < 0) {
+		if ( cursorX < 0 ) {
 			cursorX = 0;
 		}
-		if (cursorY < 0) {
+		if ( cursorY < 0 ) {
 			cursorY = 0;
 		}
 	}
 
 	if ( desktop ) {
 		return desktop->HandleEvent( event, updateVisuals );
-	} 
+	}
 
 	return "";
 }
 
-void idUserInterfaceLocal::HandleNamedEvent ( const char* eventName ) {
+void idUserInterfaceLocal::HandleNamedEvent( const char *eventName ) {
 	desktop->RunNamedEvent( eventName );
 }
 
@@ -381,9 +396,9 @@ void idUserInterfaceLocal::Redraw( int _time ) {
 
 void idUserInterfaceLocal::DrawCursor() {
 	if ( !desktop || desktop->GetFlags() & WIN_MENUGUI ) {
-		uiManagerLocal.dc.DrawCursor(&cursorX, &cursorY, 32.0f );
+		uiManagerLocal.dc.DrawCursor( &cursorX, &cursorY, 32.0f );
 	} else {
-		uiManagerLocal.dc.DrawCursor(&cursorX, &cursorY, 64.0f );
+		uiManagerLocal.dc.DrawCursor( &cursorX, &cursorY, 64.0f );
 	}
 }
 
@@ -395,11 +410,13 @@ void idUserInterfaceLocal::DeleteStateVar( const char *varName ) {
 	state.Delete( varName );
 }
 
-void idUserInterfaceLocal::SetStateString( const char *varName, const char *value ) {
+void idUserInterfaceLocal::SetStateString(
+	const char *varName, const char *value ) {
 	state.Set( varName, value );
 }
 
-void idUserInterfaceLocal::SetStateBool( const char *varName, const bool value ) {
+void idUserInterfaceLocal::SetStateBool(
+	const char *varName, const bool value ) {
 	state.SetBool( varName, value );
 }
 
@@ -407,36 +424,40 @@ void idUserInterfaceLocal::SetStateInt( const char *varName, const int value ) {
 	state.SetInt( varName, value );
 }
 
-void idUserInterfaceLocal::SetStateFloat( const char *varName, const float value ) {
+void idUserInterfaceLocal::SetStateFloat(
+	const char *varName, const float value ) {
 	state.SetFloat( varName, value );
 }
 
-const char* idUserInterfaceLocal::GetStateString( const char *varName, const char* defaultString ) const {
-	return state.GetString(varName, defaultString);
+const char *idUserInterfaceLocal::GetStateString(
+	const char *varName, const char *defaultString ) const {
+	return state.GetString( varName, defaultString );
 }
 
-bool idUserInterfaceLocal::GetStateBool( const char *varName, const char* defaultString ) const {
-	return state.GetBool(varName, defaultString); 
+bool idUserInterfaceLocal::GetStateBool(
+	const char *varName, const char *defaultString ) const {
+	return state.GetBool( varName, defaultString );
 }
 
-int idUserInterfaceLocal::GetStateInt( const char *varName, const char* defaultString ) const {
-	return state.GetInt(varName, defaultString);
+int idUserInterfaceLocal::GetStateInt(
+	const char *varName, const char *defaultString ) const {
+	return state.GetInt( varName, defaultString );
 }
 
-float idUserInterfaceLocal::GetStateFloat( const char *varName, const char* defaultString ) const {
-	return state.GetFloat(varName, defaultString);
+float idUserInterfaceLocal::GetStateFloat(
+	const char *varName, const char *defaultString ) const {
+	return state.GetFloat( varName, defaultString );
 }
 
 void idUserInterfaceLocal::StateChanged( int _time, bool redraw ) {
 	time = _time;
-	if (desktop) {
+	if ( desktop ) {
 		desktop->StateChanged( redraw );
 	}
 	if ( state.GetBool( "noninteractive" ) ) {
 		interactive = false;
-	}
-	else {
-		if (desktop) {
+	} else {
+		if ( desktop ) {
 			interactive = desktop->Interactive();
 		} else {
 			interactive = false;
@@ -444,7 +465,7 @@ void idUserInterfaceLocal::StateChanged( int _time, bool redraw ) {
 	}
 }
 
-const char *idUserInterfaceLocal::Activate(bool activate, int _time) {
+const char *idUserInterfaceLocal::Activate( bool activate, int _time ) {
 	time = _time;
 	active = activate;
 	if ( desktop ) {
@@ -455,7 +476,7 @@ const char *idUserInterfaceLocal::Activate(bool activate, int _time) {
 	return "";
 }
 
-void idUserInterfaceLocal::Trigger(int _time) {
+void idUserInterfaceLocal::Trigger( int _time ) {
 	time = _time;
 	if ( desktop ) {
 		desktop->Trigger();
@@ -465,24 +486,24 @@ void idUserInterfaceLocal::Trigger(int _time) {
 void idUserInterfaceLocal::ReadFromDemoFile( class idDemoFile *f ) {
 	idStr work;
 	f->ReadDict( state );
-	source = state.GetString("name");
+	source = state.GetString( "name" );
 
-	if (desktop == NULL) {
-		f->Log("creating new gui\n");
-		desktop = new idWindow(this);
-	   	desktop->SetFlag( WIN_DESKTOP );
-	   	desktop->SetDC( &uiManagerLocal.dc );
-		desktop->ReadFromDemoFile(f);
+	if ( desktop == NULL ) {
+		f->Log( "creating new gui\n" );
+		desktop = new idWindow( this );
+		desktop->SetFlag( WIN_DESKTOP );
+		desktop->SetDC( &uiManagerLocal.dc );
+		desktop->ReadFromDemoFile( f );
 	} else {
-		f->Log("re-using gui\n");
-		desktop->ReadFromDemoFile(f, false);
+		f->Log( "re-using gui\n" );
+		desktop->ReadFromDemoFile( f, false );
 	}
 
 	f->ReadFloat( cursorX );
 	f->ReadFloat( cursorY );
 
 	bool add = true;
-	int c = uiManagerLocal.demoGuis.Num();
+	int  c = uiManagerLocal.demoGuis.Num();
 	for ( int i = 0; i < c; i++ ) {
 		if ( uiManagerLocal.demoGuis[i] == this ) {
 			add = false;
@@ -490,16 +511,16 @@ void idUserInterfaceLocal::ReadFromDemoFile( class idDemoFile *f ) {
 		}
 	}
 
-	if (add) {
-		uiManagerLocal.demoGuis.Append(this);
+	if ( add ) {
+		uiManagerLocal.demoGuis.Append( this );
 	}
 }
 
 void idUserInterfaceLocal::WriteToDemoFile( class idDemoFile *f ) {
 	idStr work;
 	f->WriteDict( state );
-	if (desktop) {
-		desktop->WriteToDemoFile(f);
+	if ( desktop ) {
+		desktop->WriteToDemoFile( f );
 	}
 
 	f->WriteFloat( cursorX );
@@ -507,14 +528,14 @@ void idUserInterfaceLocal::WriteToDemoFile( class idDemoFile *f ) {
 }
 
 bool idUserInterfaceLocal::WriteToSaveGame( idFile *savefile ) const {
-	int len;
+	int               len;
 	const idKeyValue *kv;
-	const char *string;
+	const char       *string;
 
 	int num = state.GetNumKeyVals();
 	savefile->Write( &num, sizeof( num ) );
 
-	for( int i = 0; i < num; i++ ) {
+	for ( int i = 0; i < num; i++ ) {
 		kv = state.GetKeyVal( i );
 		len = kv->GetKey().Length();
 		string = kv->GetKey().c_str();
@@ -550,15 +571,15 @@ bool idUserInterfaceLocal::WriteToSaveGame( idFile *savefile ) const {
 }
 
 bool idUserInterfaceLocal::ReadFromSaveGame( idFile *savefile ) {
-	int num;
-	int i, len;
+	int   num;
+	int   i, len;
 	idStr key;
 	idStr value;
 
 	savefile->Read( &num, sizeof( num ) );
 
 	state.Clear();
-	for( i = 0; i < num; i++ ) {
+	for ( i = 0; i < num; i++ ) {
 		savefile->Read( &len, sizeof( len ) );
 		key.Fill( ' ', len );
 		savefile->Read( &key[0], len );
@@ -566,7 +587,7 @@ bool idUserInterfaceLocal::ReadFromSaveGame( idFile *savefile ) {
 		savefile->Read( &len, sizeof( len ) );
 		value.Fill( ' ', len );
 		savefile->Read( &value[0], len );
-		
+
 		state.Set( key, value );
 	}
 
@@ -594,7 +615,7 @@ bool idUserInterfaceLocal::ReadFromSaveGame( idFile *savefile ) {
 }
 
 size_t idUserInterfaceLocal::Size() {
-	size_t sz = sizeof(*this) + state.Size() + source.Allocated();
+	size_t sz = sizeof( *this ) + state.Size() + source.Allocated();
 	if ( desktop ) {
 		sz += desktop->Size();
 	}
@@ -602,10 +623,11 @@ size_t idUserInterfaceLocal::Size() {
 }
 
 void idUserInterfaceLocal::RecurseSetKeyBindingNames( idWindow *window ) {
-	int i;
+	int       i;
 	idWinVar *v = window->GetWinVarByName( "bind" );
 	if ( v ) {
-		SetStateString( v->GetName(), idKeyInput::KeysFromBinding( v->GetName() ) );
+		SetStateString(
+			v->GetName(), idKeyInput::KeysFromBinding( v->GetName() ) );
 	}
 	i = 0;
 	while ( i < window->GetChildCount() ) {
@@ -639,4 +661,3 @@ void idUserInterfaceLocal::SetCursor( float x, float y ) {
 	cursorX = x;
 	cursorY = y;
 }
-

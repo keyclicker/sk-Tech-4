@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -32,11 +38,11 @@ If you have questions concerning this license or the applicable additional terms
 #include "Game_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
   idLight
 
-===============================================================================
+==============================================================================
 */
 
 const idEventDef EV_Light_SetShader( "setShader", "s" );
@@ -51,22 +57,21 @@ const idEventDef EV_Light_FadeOut( "fadeOutLight", "f" );
 const idEventDef EV_Light_FadeIn( "fadeInLight", "f" );
 
 CLASS_DECLARATION( idEntity, idLight )
-	EVENT( EV_Light_SetShader,		idLight::Event_SetShader )
-	EVENT( EV_Light_GetLightParm,	idLight::Event_GetLightParm )
-	EVENT( EV_Light_SetLightParm,	idLight::Event_SetLightParm )
-	EVENT( EV_Light_SetLightParms,	idLight::Event_SetLightParms )
-	EVENT( EV_Light_SetRadiusXYZ,	idLight::Event_SetRadiusXYZ )
-	EVENT( EV_Light_SetRadius,		idLight::Event_SetRadius )
-	EVENT( EV_Hide,					idLight::Event_Hide )
-	EVENT( EV_Show,					idLight::Event_Show )
-	EVENT( EV_Light_On,				idLight::Event_On )
-	EVENT( EV_Light_Off,			idLight::Event_Off )
-	EVENT( EV_Activate,				idLight::Event_ToggleOnOff )
-	EVENT( EV_PostSpawn,			idLight::Event_SetSoundHandles )
-	EVENT( EV_Light_FadeOut,		idLight::Event_FadeOut )
-	EVENT( EV_Light_FadeIn,			idLight::Event_FadeIn )
+	EVENT( EV_Light_SetShader, idLight::Event_SetShader )
+	EVENT( EV_Light_GetLightParm, idLight::Event_GetLightParm )
+	EVENT( EV_Light_SetLightParm, idLight::Event_SetLightParm )
+	EVENT( EV_Light_SetLightParms, idLight::Event_SetLightParms )
+	EVENT( EV_Light_SetRadiusXYZ, idLight::Event_SetRadiusXYZ )
+	EVENT( EV_Light_SetRadius, idLight::Event_SetRadius )
+	EVENT( EV_Hide, idLight::Event_Hide )
+	EVENT( EV_Show, idLight::Event_Show )
+	EVENT( EV_Light_On, idLight::Event_On )
+	EVENT( EV_Light_Off, idLight::Event_Off )
+	EVENT( EV_Activate, idLight::Event_ToggleOnOff )
+	EVENT( EV_PostSpawn, idLight::Event_SetSoundHandles )
+	EVENT( EV_Light_FadeOut, idLight::Event_FadeOut )
+	EVENT( EV_Light_FadeIn, idLight::Event_FadeIn )
 END_CLASS
-
 
 /*
 ================
@@ -77,14 +82,15 @@ this is the canonical renderLight parm parsing,
 which should be used by dmap and the editor
 ================
 */
-void idGameEdit::ParseSpawnArgsToRenderLight( const idDict *args, renderLight_t *renderLight ) {
-	bool	gotTarget, gotUp, gotRight;
-	const char	*texture;
-	idVec3	color;
+void idGameEdit::ParseSpawnArgsToRenderLight(
+	const idDict *args, renderLight_t *renderLight ) {
+	bool        gotTarget, gotUp, gotRight;
+	const char *texture;
+	idVec3      color;
 
 	memset( renderLight, 0, sizeof( *renderLight ) );
 
-	if (!args->GetVector("light_origin", "", renderLight->origin)) {
+	if ( !args->GetVector( "light_origin", "", renderLight->origin ) ) {
 		args->GetVector( "origin", "", renderLight->origin );
 	}
 
@@ -97,9 +103,11 @@ void idGameEdit::ParseSpawnArgsToRenderLight( const idDict *args, renderLight_t 
 	}
 
 	// we should have all of the target/right/up or none of them
-	if ( ( gotTarget || gotUp || gotRight ) != ( gotTarget && gotUp && gotRight ) ) {
+	if ( ( gotTarget || gotUp || gotRight )
+		!= ( gotTarget && gotUp && gotRight ) ) {
 		gameLocal.Printf( "Light at (%f,%f,%f) has bad target info\n",
-			renderLight->origin[0], renderLight->origin[1], renderLight->origin[2] );
+			renderLight->origin[0], renderLight->origin[1],
+			renderLight->origin[2] );
 		return;
 	}
 
@@ -110,23 +118,25 @@ void idGameEdit::ParseSpawnArgsToRenderLight( const idDict *args, renderLight_t 
 		args->GetVector( "light_center", "0 0 0", renderLight->lightCenter );
 
 		// create a point light
-		if (!args->GetVector( "light_radius", "300 300 300", renderLight->lightRadius ) ) {
+		if ( !args->GetVector(
+				 "light_radius", "300 300 300", renderLight->lightRadius ) ) {
 			float radius;
 
 			args->GetFloat( "light", "300", radius );
-			renderLight->lightRadius[0] = renderLight->lightRadius[1] = renderLight->lightRadius[2] = radius;
+			renderLight->lightRadius[0] = renderLight->lightRadius[1] =
+				renderLight->lightRadius[2] = radius;
 		}
 	}
 
 	// get the rotation matrix in either full form, or single angle form
 	idAngles angles;
-	idMat3 mat;
+	idMat3   mat;
 	if ( !args->GetMatrix( "light_rotation", "1 0 0 0 1 0 0 0 1", mat ) ) {
 		if ( !args->GetMatrix( "rotation", "1 0 0 0 1 0 0 0 1", mat ) ) {
-	   		args->GetFloat( "angle", "0", angles[ 1 ] );
-   			angles[ 0 ] = 0;
-			angles[ 1 ] = idMath::AngleNormalize360( angles[ 1 ] );
-	   		angles[ 2 ] = 0;
+			args->GetFloat( "angle", "0", angles[1] );
+			angles[0] = 0;
+			angles[1] = idMath::AngleNormalize360( angles[1] );
+			angles[2] = 0;
 			mat = angles.ToMat3();
 		}
 	}
@@ -140,18 +150,22 @@ void idGameEdit::ParseSpawnArgsToRenderLight( const idDict *args, renderLight_t 
 
 	// check for other attributes
 	args->GetVector( "_color", "1 1 1", color );
-	renderLight->shaderParms[ SHADERPARM_RED ]		= color[0];
-	renderLight->shaderParms[ SHADERPARM_GREEN ]	= color[1];
-	renderLight->shaderParms[ SHADERPARM_BLUE ]		= color[2];
-	args->GetFloat( "shaderParm3", "1", renderLight->shaderParms[ SHADERPARM_TIMESCALE ] );
-	if ( !args->GetFloat( "shaderParm4", "0", renderLight->shaderParms[ SHADERPARM_TIMEOFFSET ] ) ) {
+	renderLight->shaderParms[SHADERPARM_RED] = color[0];
+	renderLight->shaderParms[SHADERPARM_GREEN] = color[1];
+	renderLight->shaderParms[SHADERPARM_BLUE] = color[2];
+	args->GetFloat(
+		"shaderParm3", "1", renderLight->shaderParms[SHADERPARM_TIMESCALE] );
+	if ( !args->GetFloat( "shaderParm4", "0",
+			 renderLight->shaderParms[SHADERPARM_TIMEOFFSET] ) ) {
 		// offset the start time of the shader to sync it to the game time
-		renderLight->shaderParms[ SHADERPARM_TIMEOFFSET ] = -MS2SEC( gameLocal.time );
+		renderLight->shaderParms[SHADERPARM_TIMEOFFSET] =
+			-MS2SEC( gameLocal.time );
 	}
 
 	args->GetFloat( "shaderParm5", "0", renderLight->shaderParms[5] );
 	args->GetFloat( "shaderParm6", "0", renderLight->shaderParms[6] );
-	args->GetFloat( "shaderParm7", "0", renderLight->shaderParms[ SHADERPARM_MODE ] );
+	args->GetFloat(
+		"shaderParm7", "0", renderLight->shaderParms[SHADERPARM_MODE] );
 	args->GetBool( "noshadows", "0", renderLight->noShadows );
 	args->GetBool( "nospecular", "0", renderLight->noSpecular );
 	args->GetBool( "parallel", "0", renderLight->parallel );
@@ -167,19 +181,20 @@ idLight::UpdateChangeableSpawnArgs
 ================
 */
 void idLight::UpdateChangeableSpawnArgs( const idDict *source ) {
-
 	idEntity::UpdateChangeableSpawnArgs( source );
 
 	if ( source ) {
 		source->Print();
 	}
 	FreeSoundEmitter( true );
-	gameEdit->ParseSpawnArgsToRefSound( source ? source : &spawnArgs, &refSound );
+	gameEdit->ParseSpawnArgsToRefSound(
+		source ? source : &spawnArgs, &refSound );
 	if ( refSound.shader && !refSound.waitfortrigger ) {
 		StartSoundShader( refSound.shader, SND_CHANNEL_ANY, 0, false, NULL );
 	}
 
-	gameEdit->ParseSpawnArgsToRenderLight( source ? source : &spawnArgs, &renderLight );
+	gameEdit->ParseSpawnArgsToRenderLight(
+		source ? source : &spawnArgs, &renderLight );
 
 	UpdateVisuals();
 }
@@ -191,21 +206,21 @@ idLight::idLight
 */
 idLight::idLight() {
 	memset( &renderLight, 0, sizeof( renderLight ) );
-	localLightOrigin	= vec3_zero;
-	localLightAxis		= mat3_identity;
-	lightDefHandle		= -1;
-	levels				= 0;
-	currentLevel		= 0;
-	baseColor			= vec3_zero;
-	breakOnTrigger		= false;
-	count				= 0;
-	triggercount		= 0;
-	lightParent			= NULL;
+	localLightOrigin = vec3_zero;
+	localLightAxis = mat3_identity;
+	lightDefHandle = -1;
+	levels = 0;
+	currentLevel = 0;
+	baseColor = vec3_zero;
+	breakOnTrigger = false;
+	count = 0;
+	triggercount = 0;
+	lightParent = NULL;
 	fadeFrom.Set( 1, 1, 1, 1 );
 	fadeTo.Set( 1, 1, 1, 1 );
-	fadeStart			= 0;
-	fadeEnd				= 0;
-	soundWasPlaying		= false;
+	fadeStart = 0;
+	fadeEnd = 0;
+	soundWasPlaying = false;
 }
 
 /*
@@ -228,7 +243,7 @@ archives object for save game file
 */
 void idLight::Save( idSaveGame *savefile ) const {
 	savefile->WriteRenderLight( renderLight );
-	
+
 	savefile->WriteBool( renderLight.prelightModel != NULL );
 
 	savefile->WriteVec3( localLightOrigin );
@@ -264,15 +279,20 @@ void idLight::Restore( idRestoreGame *savefile ) {
 	savefile->ReadRenderLight( renderLight );
 
 	savefile->ReadBool( hadPrelightModel );
-	renderLight.prelightModel = renderModelManager->CheckModel( va( "_prelight_%s", name.c_str() ) );
+	renderLight.prelightModel =
+		renderModelManager->CheckModel( va( "_prelight_%s", name.c_str() ) );
 	if ( ( renderLight.prelightModel == NULL ) && hadPrelightModel ) {
 		assert( 0 );
 		if ( developer.GetBool() ) {
 			// we really want to know if this happens
-			gameLocal.Error( "idLight::Restore: prelightModel '_prelight_%s' not found", name.c_str() );
+			gameLocal.Error(
+				"idLight::Restore: prelightModel '_prelight_%s' not found",
+				name.c_str() );
 		} else {
 			// but let it slide after release
-			gameLocal.Warning( "idLight::Restore: prelightModel '_prelight_%s' not found", name.c_str() );
+			gameLocal.Warning(
+				"idLight::Restore: prelightModel '_prelight_%s' not found",
+				name.c_str() );
 		}
 	}
 
@@ -306,25 +326,29 @@ idLight::Spawn
 ================
 */
 void idLight::Spawn( void ) {
-	bool start_off;
-	bool needBroken;
+	bool        start_off;
+	bool        needBroken;
 	const char *demonic_shader;
 
 	// do the parsing the same way dmap and the editor do
 	gameEdit->ParseSpawnArgsToRenderLight( &spawnArgs, &renderLight );
 
 	// we need the origin and axis relative to the physics origin/axis
-	localLightOrigin = ( renderLight.origin - GetPhysics()->GetOrigin() ) * GetPhysics()->GetAxis().Transpose();
+	localLightOrigin = ( renderLight.origin - GetPhysics()->GetOrigin() )
+		* GetPhysics()->GetAxis().Transpose();
 	localLightAxis = renderLight.axis * GetPhysics()->GetAxis().Transpose();
 
 	// set the base color from the shader parms
-	baseColor.Set( renderLight.shaderParms[ SHADERPARM_RED ], renderLight.shaderParms[ SHADERPARM_GREEN ], renderLight.shaderParms[ SHADERPARM_BLUE ] );
+	baseColor.Set( renderLight.shaderParms[SHADERPARM_RED],
+		renderLight.shaderParms[SHADERPARM_GREEN],
+		renderLight.shaderParms[SHADERPARM_BLUE] );
 
 	// set the number of light levels
 	spawnArgs.GetInt( "levels", "1", levels );
 	currentLevel = levels;
 	if ( levels <= 0 ) {
-		gameLocal.Error( "Invalid light level set on entity #%d(%s)", entityNumber, name.c_str() );
+		gameLocal.Error( "Invalid light level set on entity #%d(%s)",
+			entityNumber, name.c_str() );
 	}
 
 	// make sure the demonic shader is cached
@@ -339,16 +363,17 @@ void idLight::Spawn( void ) {
 	// can get the current intensity of the light
 	renderEntity.referenceShader = renderLight.shader;
 
-	lightDefHandle = -1;		// no static version yet
+	lightDefHandle = -1; // no static version yet
 
 	// see if an optimized shadow volume exists
 	// the renderer will ignore this value after a light has been moved,
 	// but there may still be a chance to get it wrong if the game moves
 	// a light before the first present, and doesn't clear the prelight
 	renderLight.prelightModel = 0;
-	if ( name[ 0 ] ) {
+	if ( name[0] ) {
 		// this will return 0 if not found
-		renderLight.prelightModel = renderModelManager->CheckModel( va( "_prelight_%s", name.c_str() ) );
+		renderLight.prelightModel = renderModelManager->CheckModel(
+			va( "_prelight_%s", name.c_str() ) );
 	}
 
 	spawnArgs.GetBool( "start_off", "0", start_off );
@@ -357,12 +382,14 @@ void idLight::Spawn( void ) {
 	}
 
 #ifdef _D3XP
-    // Midnight CTF
-    if ( gameLocal.mpGame.IsGametypeFlagBased() && gameLocal.serverInfo.GetBool("si_midnight") && !spawnArgs.GetBool("midnight_override") ) {
-        Off();
-    }
+	// Midnight CTF
+	if ( gameLocal.mpGame.IsGametypeFlagBased()
+		&& gameLocal.serverInfo.GetBool( "si_midnight" )
+		&& !spawnArgs.GetBool( "midnight_override" ) ) {
+		Off();
+	}
 #endif
-    
+
 	health = spawnArgs.GetInt( "health", "0" );
 	spawnArgs.GetString( "broken", "", brokenModel );
 	spawnArgs.GetBool( "break", "0", breakOnTrigger );
@@ -372,25 +399,27 @@ void idLight::Spawn( void ) {
 
 	fadeFrom.Set( 1, 1, 1, 1 );
 	fadeTo.Set( 1, 1, 1, 1 );
-	fadeStart			= 0;
-	fadeEnd				= 0;
+	fadeStart = 0;
+	fadeEnd = 0;
 
 	// if we have a health make light breakable
 	if ( health ) {
-		idStr model = spawnArgs.GetString( "model" );		// get the visual model
+		idStr model = spawnArgs.GetString( "model" ); // get the visual model
 		if ( !model.Length() ) {
-			gameLocal.Error( "Breakable light without a model set on entity #%d(%s)", entityNumber, name.c_str() );
+			gameLocal.Error(
+				"Breakable light without a model set on entity #%d(%s)",
+				entityNumber, name.c_str() );
 		}
 
-		fl.takedamage	= true;
+		fl.takedamage = true;
 
 		// see if we need to create a broken model name
 		needBroken = true;
 		if ( model.Length() && !brokenModel.Length() ) {
-			int	pos;
+			int pos;
 
 			needBroken = false;
-		
+
 			pos = model.Find( "." );
 			if ( pos < 0 ) {
 				pos = model.Length();
@@ -400,21 +429,23 @@ void idLight::Spawn( void ) {
 			}
 			brokenModel += "_broken";
 			if ( pos > 0 ) {
-				brokenModel += &model[ pos ];
+				brokenModel += &model[pos];
 			}
 		}
-	
+
 		// make sure the model gets cached
 		if ( !renderModelManager->CheckModel( brokenModel ) ) {
 			if ( needBroken ) {
-				gameLocal.Error( "Model '%s' not found for entity %d(%s)", brokenModel.c_str(), entityNumber, name.c_str() );
+				gameLocal.Error( "Model '%s' not found for entity %d(%s)",
+					brokenModel.c_str(), entityNumber, name.c_str() );
 			} else {
 				brokenModel = "";
 			}
 		}
 
-		GetPhysics()->SetContents( spawnArgs.GetBool( "nonsolid" ) ? 0 : CONTENTS_SOLID );
-	
+		GetPhysics()->SetContents(
+			spawnArgs.GetBool( "nonsolid" ) ? 0 : CONTENTS_SOLID );
+
 		// make sure the collision model gets cached
 		idClipModel::CheckModel( brokenModel );
 	}
@@ -430,17 +461,17 @@ idLight::SetLightLevel
 ================
 */
 void idLight::SetLightLevel( void ) {
-	idVec3	color;
-	float	intensity;
+	idVec3 color;
+	float  intensity;
 
-	intensity = ( float )currentLevel / ( float )levels;
+	intensity = (float)currentLevel / (float)levels;
 	color = baseColor * intensity;
-	renderLight.shaderParms[ SHADERPARM_RED ]	= color[ 0 ];
-	renderLight.shaderParms[ SHADERPARM_GREEN ]	= color[ 1 ];
-	renderLight.shaderParms[ SHADERPARM_BLUE ]	= color[ 2 ];
-	renderEntity.shaderParms[ SHADERPARM_RED ]	= color[ 0 ];
-	renderEntity.shaderParms[ SHADERPARM_GREEN ]= color[ 1 ];
-	renderEntity.shaderParms[ SHADERPARM_BLUE ]	= color[ 2 ];
+	renderLight.shaderParms[SHADERPARM_RED] = color[0];
+	renderLight.shaderParms[SHADERPARM_GREEN] = color[1];
+	renderLight.shaderParms[SHADERPARM_BLUE] = color[2];
+	renderEntity.shaderParms[SHADERPARM_RED] = color[0];
+	renderEntity.shaderParms[SHADERPARM_GREEN] = color[1];
+	renderEntity.shaderParms[SHADERPARM_BLUE] = color[2];
 	PresentLightDefChange();
 	PresentModelDefChange();
 }
@@ -451,9 +482,9 @@ idLight::GetColor
 ================
 */
 void idLight::GetColor( idVec3 &out ) const {
-	out[ 0 ] = renderLight.shaderParms[ SHADERPARM_RED ];
-	out[ 1 ] = renderLight.shaderParms[ SHADERPARM_GREEN ];
-	out[ 2 ] = renderLight.shaderParms[ SHADERPARM_BLUE ];
+	out[0] = renderLight.shaderParms[SHADERPARM_RED];
+	out[1] = renderLight.shaderParms[SHADERPARM_GREEN];
+	out[2] = renderLight.shaderParms[SHADERPARM_BLUE];
 }
 
 /*
@@ -462,10 +493,10 @@ idLight::GetColor
 ================
 */
 void idLight::GetColor( idVec4 &out ) const {
-	out[ 0 ] = renderLight.shaderParms[ SHADERPARM_RED ];
-	out[ 1 ] = renderLight.shaderParms[ SHADERPARM_GREEN ];
-	out[ 2 ] = renderLight.shaderParms[ SHADERPARM_BLUE ];
-	out[ 3 ] = renderLight.shaderParms[ SHADERPARM_ALPHA ];
+	out[0] = renderLight.shaderParms[SHADERPARM_RED];
+	out[1] = renderLight.shaderParms[SHADERPARM_GREEN];
+	out[2] = renderLight.shaderParms[SHADERPARM_BLUE];
+	out[3] = renderLight.shaderParms[SHADERPARM_ALPHA];
 }
 
 /*
@@ -485,8 +516,8 @@ idLight::SetColor
 */
 void idLight::SetColor( const idVec4 &color ) {
 	baseColor = color.ToVec3();
-	renderLight.shaderParms[ SHADERPARM_ALPHA ]		= color[ 3 ];
-	renderEntity.shaderParms[ SHADERPARM_ALPHA ]	= color[ 3 ];
+	renderLight.shaderParms[SHADERPARM_ALPHA] = color[3];
+	renderEntity.shaderParms[SHADERPARM_ALPHA] = color[3];
 	SetLightLevel();
 }
 
@@ -511,7 +542,7 @@ void idLight::SetLightParm( int parmnum, float value ) {
 		gameLocal.Error( "shader parm index (%d) out of range", parmnum );
 	}
 
-	renderLight.shaderParms[ parmnum ] = value;
+	renderLight.shaderParms[parmnum] = value;
 	PresentLightDefChange();
 }
 
@@ -520,15 +551,16 @@ void idLight::SetLightParm( int parmnum, float value ) {
 idLight::SetLightParms
 ================
 */
-void idLight::SetLightParms( float parm0, float parm1, float parm2, float parm3 ) {
-	renderLight.shaderParms[ SHADERPARM_RED ]		= parm0;
-	renderLight.shaderParms[ SHADERPARM_GREEN ]		= parm1;
-	renderLight.shaderParms[ SHADERPARM_BLUE ]		= parm2;
-	renderLight.shaderParms[ SHADERPARM_ALPHA ]		= parm3;
-	renderEntity.shaderParms[ SHADERPARM_RED ]		= parm0;
-	renderEntity.shaderParms[ SHADERPARM_GREEN ]	= parm1;
-	renderEntity.shaderParms[ SHADERPARM_BLUE ]		= parm2;
-	renderEntity.shaderParms[ SHADERPARM_ALPHA ]	= parm3;
+void idLight::SetLightParms(
+	float parm0, float parm1, float parm2, float parm3 ) {
+	renderLight.shaderParms[SHADERPARM_RED] = parm0;
+	renderLight.shaderParms[SHADERPARM_GREEN] = parm1;
+	renderLight.shaderParms[SHADERPARM_BLUE] = parm2;
+	renderLight.shaderParms[SHADERPARM_ALPHA] = parm3;
+	renderEntity.shaderParms[SHADERPARM_RED] = parm0;
+	renderEntity.shaderParms[SHADERPARM_GREEN] = parm1;
+	renderEntity.shaderParms[SHADERPARM_BLUE] = parm2;
+	renderEntity.shaderParms[SHADERPARM_ALPHA] = parm3;
 	PresentLightDefChange();
 	PresentModelDefChange();
 }
@@ -551,7 +583,8 @@ idLight::SetRadius
 ================
 */
 void idLight::SetRadius( float radius ) {
-	renderLight.lightRadius[0] = renderLight.lightRadius[1] = renderLight.lightRadius[2] = radius;
+	renderLight.lightRadius[0] = renderLight.lightRadius[1] =
+		renderLight.lightRadius[2] = radius;
 	PresentLightDefChange();
 }
 
@@ -563,7 +596,7 @@ idLight::On
 void idLight::On( void ) {
 	currentLevel = levels;
 	// offset the start time of the shader to sync it to the game time
-	renderLight.shaderParms[ SHADERPARM_TIMEOFFSET ] = -MS2SEC( gameLocal.time );
+	renderLight.shaderParms[SHADERPARM_TIMEOFFSET] = -MS2SEC( gameLocal.time );
 	if ( ( soundWasPlaying || refSound.waitfortrigger ) && refSound.shader ) {
 		StartSoundShader( refSound.shader, SND_CHANNEL_ANY, 0, false, NULL );
 		soundWasPlaying = false;
@@ -580,7 +613,8 @@ idLight::Off
 void idLight::Off( void ) {
 	currentLevel = 0;
 	// kill any sound it was making
-	if ( refSound.referenceSound && refSound.referenceSound->CurrentlyPlaying() ) {
+	if ( refSound.referenceSound
+		&& refSound.referenceSound->CurrentlyPlaying() ) {
 		StopSound( SND_CHANNEL_ANY, false );
 		soundWasPlaying = true;
 	}
@@ -630,7 +664,8 @@ void idLight::FadeIn( float time ) {
 idLight::Killed
 ================
 */
-void idLight::Killed( idEntity *inflictor, idEntity *attacker, int damage, const idVec3 &dir, int location ) {
+void idLight::Killed( idEntity *inflictor, idEntity *attacker, int damage,
+	const idVec3 &dir, int location ) {
 	BecomeBroken( attacker );
 }
 
@@ -648,7 +683,8 @@ void idLight::BecomeBroken( idEntity *activator ) {
 		SetModel( brokenModel );
 
 		if ( !spawnArgs.GetBool( "nonsolid" ) ) {
-			GetPhysics()->SetClipModel( new idClipModel( brokenModel.c_str() ), 1.0f );
+			GetPhysics()->SetClipModel(
+				new idClipModel( brokenModel.c_str() ), 1.0f );
 			GetPhysics()->SetContents( CONTENTS_SOLID );
 		}
 	} else if ( spawnArgs.GetBool( "hideModelOnBreak" ) ) {
@@ -657,34 +693,38 @@ void idLight::BecomeBroken( idEntity *activator ) {
 	}
 
 	if ( gameLocal.isServer ) {
-
 		ServerSendEvent( EVENT_BECOMEBROKEN, NULL, true, -1 );
 
 		if ( spawnArgs.GetString( "def_damage", "", &damageDefName ) ) {
-			idVec3 origin = renderEntity.origin + renderEntity.bounds.GetCenter() * renderEntity.axis;
-			gameLocal.RadiusDamage( origin, activator, activator, this, this, damageDefName );
+			idVec3 origin = renderEntity.origin
+				+ renderEntity.bounds.GetCenter() * renderEntity.axis;
+			gameLocal.RadiusDamage(
+				origin, activator, activator, this, this, damageDefName );
 		}
-
 	}
 
-		ActivateTargets( activator );
+	ActivateTargets( activator );
 
 	// offset the start time of the shader to sync it to the game time
-	renderEntity.shaderParms[ SHADERPARM_TIMEOFFSET ] = -MS2SEC( gameLocal.time );
-	renderLight.shaderParms[ SHADERPARM_TIMEOFFSET ] = -MS2SEC( gameLocal.time );
+	renderEntity.shaderParms[SHADERPARM_TIMEOFFSET] = -MS2SEC( gameLocal.time );
+	renderLight.shaderParms[SHADERPARM_TIMEOFFSET] = -MS2SEC( gameLocal.time );
 
 	// set the state parm
-	renderEntity.shaderParms[ SHADERPARM_MODE ] = 1;
-	renderLight.shaderParms[ SHADERPARM_MODE ] = 1;
+	renderEntity.shaderParms[SHADERPARM_MODE] = 1;
+	renderLight.shaderParms[SHADERPARM_MODE] = 1;
 
-	// if the light has a sound, either start the alternate (broken) sound, or stop the sound
+	// if the light has a sound, either start the alternate (broken) sound, or
+	// stop the sound
 	const char *parm = spawnArgs.GetString( "snd_broken" );
 	if ( refSound.shader || ( parm && *parm ) ) {
 		StopSound( SND_CHANNEL_ANY, false );
-		const idSoundShader *alternate = refSound.shader ? refSound.shader->GetAltSound() : declManager->FindSound( parm );
+		const idSoundShader *alternate = refSound.shader
+			? refSound.shader->GetAltSound()
+			: declManager->FindSound( parm );
 		if ( alternate ) {
 			// start it with no diversity, so the leadin break sound plays
-			refSound.referenceSound->StartSound( alternate, SND_CHANNEL_ANY, 0.0, 0 );
+			refSound.referenceSound->StartSound(
+				alternate, SND_CHANNEL_ANY, 0.0, 0 );
 		}
 	}
 
@@ -716,7 +756,6 @@ idLight::PresentModelDefChange
 ================
 */
 void idLight::PresentModelDefChange( void ) {
-
 	if ( !renderEntity.hModel || IsHidden() ) {
 		return;
 	}
@@ -744,15 +783,15 @@ void idLight::Present( void ) {
 	idEntity::Present();
 
 	// current transformation
-	renderLight.axis	= localLightAxis * GetPhysics()->GetAxis();
-	renderLight.origin  = GetPhysics()->GetOrigin() + GetPhysics()->GetAxis() * localLightOrigin;
+	renderLight.axis = localLightAxis * GetPhysics()->GetAxis();
+	renderLight.origin =
+		GetPhysics()->GetOrigin() + GetPhysics()->GetAxis() * localLightOrigin;
 
 	// reference the sound for shader synced effects
 	if ( lightParent ) {
 		renderLight.referenceSound = lightParent->GetSoundEmitter();
 		renderEntity.referenceSound = lightParent->GetSoundEmitter();
-	}
-	else {
+	} else {
 		renderLight.referenceSound = refSound.referenceSound;
 		renderEntity.referenceSound = refSound.referenceSound;
 	}
@@ -773,7 +812,9 @@ void idLight::Think( void ) {
 	if ( thinkFlags & TH_THINK ) {
 		if ( fadeEnd > 0 ) {
 			if ( gameLocal.time < fadeEnd ) {
-				color.Lerp( fadeFrom, fadeTo, ( float )( gameLocal.time - fadeStart ) / ( float )( fadeEnd - fadeStart ) );
+				color.Lerp( fadeFrom, fadeTo,
+					(float)( gameLocal.time - fadeStart )
+						/ (float)( fadeEnd - fadeStart ) );
 			} else {
 				color = fadeTo;
 				fadeEnd = 0;
@@ -818,8 +859,9 @@ idLight::SaveState
 void idLight::SaveState( idDict *args ) {
 	int i, c = spawnArgs.GetNumKeyVals();
 	for ( i = 0; i < c; i++ ) {
-		const idKeyValue *pv = spawnArgs.GetKeyVal(i);
-		if ( pv->GetKey().Find( "editor_", false ) >= 0 || pv->GetKey().Find( "parse_", false ) >= 0 ) {
+		const idKeyValue *pv = spawnArgs.GetKeyVal( i );
+		if ( pv->GetKey().Find( "editor_", false ) >= 0
+			|| pv->GetKey().Find( "parse_", false ) >= 0 ) {
 			continue;
 		}
 		args->Set( pv->GetKey(), pv->GetValue() );
@@ -858,7 +900,7 @@ void idLight::Event_GetLightParm( int parmnum ) {
 		gameLocal.Error( "shader parm index (%d) out of range", parmnum );
 	}
 
-	idThread::ReturnFloat( renderLight.shaderParms[ parmnum ] );
+	idThread::ReturnFloat( renderLight.shaderParms[parmnum] );
 }
 
 /*
@@ -875,7 +917,8 @@ void idLight::Event_SetLightParm( int parmnum, float value ) {
 idLight::Event_SetLightParms
 ================
 */
-void idLight::Event_SetLightParms( float parm0, float parm1, float parm2, float parm3 ) {
+void idLight::Event_SetLightParms(
+	float parm0, float parm1, float parm2, float parm3 ) {
 	SetLightParms( parm0, parm1, parm2, parm3 );
 }
 
@@ -959,13 +1002,11 @@ void idLight::Event_ToggleOnOff( idEntity *activator ) {
 
 	if ( !currentLevel ) {
 		On();
-	}
-	else {
+	} else {
 		currentLevel--;
 		if ( !currentLevel ) {
 			Off();
-		}
-		else {
+		} else {
 			SetLightLevel();
 		}
 	}
@@ -979,7 +1020,7 @@ idLight::Event_SetSoundHandles
 ================
 */
 void idLight::Event_SetSoundHandles( void ) {
-	int i;
+	int       i;
 	idEntity *targetEnt;
 
 	if ( !refSound.referenceSound ) {
@@ -987,9 +1028,9 @@ void idLight::Event_SetSoundHandles( void ) {
 	}
 
 	for ( i = 0; i < targets.Num(); i++ ) {
-		targetEnt = targets[ i ].GetEntity();
+		targetEnt = targets[i].GetEntity();
 		if ( targetEnt && targetEnt->IsType( idLight::Type ) ) {
-			idLight	*light = static_cast<idLight*>(targetEnt);
+			idLight *light = static_cast<idLight *>( targetEnt );
 			light->lightParent = this;
 
 			// explicitly delete any sounds on the entity
@@ -1037,7 +1078,6 @@ idLight::WriteToSnapshot
 ================
 */
 void idLight::WriteToSnapshot( idBitMsgDelta &msg ) const {
-
 	GetPhysics()->WriteToSnapshot( msg );
 	WriteBindToSnapshot( msg );
 
@@ -1045,12 +1085,12 @@ void idLight::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteLong( PackColor( baseColor ) );
 	// msg.WriteBits( lightParent.GetEntityNum(), GENTITYNUM_BITS );
 
-/*	// only helps prediction
-	msg.WriteLong( PackColor( fadeFrom ) );
-	msg.WriteLong( PackColor( fadeTo ) );
-	msg.WriteLong( fadeStart );
-	msg.WriteLong( fadeEnd );
-*/
+	/*	// only helps prediction
+	    msg.WriteLong( PackColor( fadeFrom ) );
+	    msg.WriteLong( PackColor( fadeTo ) );
+	    msg.WriteLong( fadeStart );
+	    msg.WriteLong( fadeEnd );
+	*/
 
 	// FIXME: send renderLight.shader
 	msg.WriteFloat( renderLight.lightRadius[0], 5, 10 );
@@ -1058,13 +1098,13 @@ void idLight::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	msg.WriteFloat( renderLight.lightRadius[2], 5, 10 );
 
 	msg.WriteLong( PackColor( idVec4( renderLight.shaderParms[SHADERPARM_RED],
-									  renderLight.shaderParms[SHADERPARM_GREEN],
-									  renderLight.shaderParms[SHADERPARM_BLUE],
-									  renderLight.shaderParms[SHADERPARM_ALPHA] ) ) );
+		renderLight.shaderParms[SHADERPARM_GREEN],
+		renderLight.shaderParms[SHADERPARM_BLUE],
+		renderLight.shaderParms[SHADERPARM_ALPHA] ) ) );
 
 	msg.WriteFloat( renderLight.shaderParms[SHADERPARM_TIMESCALE], 5, 10 );
 	msg.WriteLong( renderLight.shaderParms[SHADERPARM_TIMEOFFSET] );
-	//msg.WriteByte( renderLight.shaderParms[SHADERPARM_DIVERSITY] );
+	// msg.WriteByte( renderLight.shaderParms[SHADERPARM_DIVERSITY] );
 	msg.WriteShort( renderLight.shaderParms[SHADERPARM_MODE] );
 
 	WriteColorToSnapshot( msg );
@@ -1076,9 +1116,9 @@ idLight::ReadFromSnapshot
 ================
 */
 void idLight::ReadFromSnapshot( const idBitMsgDelta &msg ) {
-	idVec4	shaderColor;
-	int		oldCurrentLevel = currentLevel;
-	idVec3	oldBaseColor = baseColor;
+	idVec4 shaderColor;
+	int    oldCurrentLevel = currentLevel;
+	idVec3 oldBaseColor = baseColor;
 
 	GetPhysics()->ReadFromSnapshot( msg );
 	ReadBindFromSnapshot( msg );
@@ -1086,8 +1126,9 @@ void idLight::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	currentLevel = msg.ReadByte();
 	if ( currentLevel != oldCurrentLevel ) {
 		// need to call On/Off for flickering lights to start/stop the sound
-		// while doing it this way rather than through events, the flickering is out of sync between clients
-		// but at least there is no question about saving the event and having them happening globally in the world
+		// while doing it this way rather than through events, the flickering is
+		// out of sync between clients but at least there is no question about
+		// saving the event and having them happening globally in the world
 		if ( currentLevel ) {
 			On();
 		} else {
@@ -1095,14 +1136,14 @@ void idLight::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 		}
 	}
 	UnpackColor( msg.ReadLong(), baseColor );
-	// lightParentEntityNum = msg.ReadBits( GENTITYNUM_BITS );	
+	// lightParentEntityNum = msg.ReadBits( GENTITYNUM_BITS );
 
-/*	// only helps prediction
-	UnpackColor( msg.ReadLong(), fadeFrom );
-	UnpackColor( msg.ReadLong(), fadeTo );
-	fadeStart = msg.ReadLong();
-	fadeEnd = msg.ReadLong();
-*/
+	/*	// only helps prediction
+	    UnpackColor( msg.ReadLong(), fadeFrom );
+	    UnpackColor( msg.ReadLong(), fadeTo );
+	    fadeStart = msg.ReadLong();
+	    fadeEnd = msg.ReadLong();
+	*/
 
 	// FIXME: read renderLight.shader
 	renderLight.lightRadius[0] = msg.ReadFloat( 5, 10 );
@@ -1117,13 +1158,14 @@ void idLight::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 
 	renderLight.shaderParms[SHADERPARM_TIMESCALE] = msg.ReadFloat( 5, 10 );
 	renderLight.shaderParms[SHADERPARM_TIMEOFFSET] = msg.ReadLong();
-	//renderLight.shaderParms[SHADERPARM_DIVERSITY] = msg.ReadFloat();
+	// renderLight.shaderParms[SHADERPARM_DIVERSITY] = msg.ReadFloat();
 	renderLight.shaderParms[SHADERPARM_MODE] = msg.ReadShort();
 
 	ReadColorFromSnapshot( msg );
 
 	if ( msg.HasChanged() ) {
-		if ( ( currentLevel != oldCurrentLevel ) || ( baseColor != oldBaseColor ) ) {
+		if ( ( currentLevel != oldCurrentLevel )
+			|| ( baseColor != oldBaseColor ) ) {
 			SetLightLevel();
 		} else {
 			PresentLightDefChange();
@@ -1138,8 +1180,7 @@ idLight::ClientReceiveEvent
 ================
 */
 bool idLight::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) {
-
-	switch( event ) {
+	switch ( event ) {
 		case EVENT_BECOMEBROKEN: {
 			BecomeBroken( NULL );
 			return true;

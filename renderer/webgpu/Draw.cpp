@@ -6,21 +6,21 @@
 #include "webgpu_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Views: the depth fill, the stages of materials that don't take part in
-	lighting, fog and blend lights.
+    Views: the depth fill, the stages of materials that don't take part in
+    lighting, fog and blend lights.
 
-	The order of everything, and what is skipped, is that of the OpenGL
-	backend in ../gl/draw_common.cpp.
+    The order of everything, and what is skipped, is that of the OpenGL
+    backend in ../gl/draw_common.cpp.
 
-===============================================================================
+==============================================================================
 */
 
 namespace webgpu {
 
-programParms_t	programParms;
-matrices_t		matrices;
+programParms_t programParms;
+matrices_t     matrices;
 
 /*
 ================
@@ -30,7 +30,7 @@ The rows of a matrix as id and OpenGL store them
 ================
 */
 static void GetRows( const float matrix[16], idVec4 *rows, int numRows ) {
-	for ( int i = 0 ; i < numRows ; i++ ) {
+	for ( int i = 0; i < numRows; i++ ) {
 		rows[i].Set( matrix[i], matrix[4 + i], matrix[8 + i], matrix[12 + i] );
 	}
 }
@@ -65,8 +65,8 @@ static idVec4 GetStageColor( const shaderStage_t *stage, const float *regs ) {
 GetTextureMatrix
 ================
 */
-static void GetTextureMatrix( const textureStage_t &texture, const float *regs,
-	idVec4 rows[2] ) {
+static void GetTextureMatrix(
+	const textureStage_t &texture, const float *regs, idVec4 rows[2] ) {
 	if ( texture.hasMatrix ) {
 		float matrix[16];
 		RB_GetShaderTextureMatrix( regs, &texture, matrix );
@@ -78,11 +78,11 @@ static void GetTextureMatrix( const textureStage_t &texture, const float *regs,
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Programs
+    Programs
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -94,20 +94,11 @@ static idVec4 GetMatrixRow( const arb::Parameter &parameter ) {
 	const idVec4 *rows;
 
 	switch ( parameter.matrix ) {
-		case arb::Matrix::ModelView:
-			rows = matrices.modelView;
-			break;
-		case arb::Matrix::Projection:
-			rows = matrices.projection;
-			break;
-		case arb::Matrix::ModelViewProjection:
-			rows = matrices.mvp;
-			break;
-		case arb::Matrix::Texture:
-			rows = matrices.texture;
-			break;
-		default:
-			return mat4_identity[parameter.row];
+		case arb::Matrix::ModelView: rows = matrices.modelView; break;
+		case arb::Matrix::Projection: rows = matrices.projection; break;
+		case arb::Matrix::ModelViewProjection: rows = matrices.mvp; break;
+		case arb::Matrix::Texture: rows = matrices.texture; break;
+		default: return mat4_identity[parameter.row];
 	}
 
 	// only the first unit ever has a matrix
@@ -133,8 +124,8 @@ static idVec4 GetMatrixRow( const arb::Parameter &parameter ) {
 GetParameter
 ================
 */
-static idVec4 GetParameter( const arb::Parameter &parameter,
-	programType_t type ) {
+static idVec4 GetParameter(
+	const arb::Parameter &parameter, programType_t type ) {
 	switch ( parameter.kind ) {
 		case arb::ParameterKind::Env:
 			if ( parameter.index < MAX_PROGRAM_ENVS ) {
@@ -151,8 +142,7 @@ static idVec4 GetParameter( const arb::Parameter &parameter,
 			}
 			break;
 
-		case arb::ParameterKind::MatrixRow:
-			return GetMatrixRow( parameter );
+		case arb::ParameterKind::MatrixRow: return GetMatrixRow( parameter );
 
 		case arb::ParameterKind::Literal:
 			return idVec4( parameter.value[0], parameter.value[1],
@@ -180,10 +170,10 @@ void SetProgramUniforms( const shader_t &shader ) {
 	idVec4 block[MAX_UNIFORM_BLOCK / sizeof( idVec4 )];
 
 	const auto load = [&]( const std::vector<arb::Parameter> &parms,
-		programType_t type ) {
+						  programType_t                       type ) {
 		const int count = Min( parms.size(), std::size( block ) );
 
-		for ( int i = 0 ; i < count ; i++ ) {
+		for ( int i = 0; i < count; i++ ) {
 			block[i] = GetParameter( parms[i], type );
 		}
 		frame.SetUniforms( type, block, Max( count, 1 ) * sizeof( idVec4 ) );
@@ -198,11 +188,11 @@ void SetProgramUniforms( const shader_t &shader ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	State shared by the passes
+    State shared by the passes
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -217,8 +207,8 @@ void SetSpace( const viewEntity_t *space, bool depthHacks ) {
 	backEnd.currentSpace = space;
 
 	float projection[16];
-	memcpy( projection, backEnd.viewDef->projectionMatrix,
-		sizeof( projection ) );
+	memcpy(
+		projection, backEnd.viewDef->projectionMatrix, sizeof( projection ) );
 
 	// draw things in front of others that they would go through
 	float depthRange = 1.0f;
@@ -305,7 +295,7 @@ std::vector<glIndex_t> GetEdges( const glIndex_t *indexes, int numIndexes ) {
 	std::vector<glIndex_t> edges;
 	edges.reserve( numIndexes * 2 );
 
-	for ( int i = 0 ; i + 2 < numIndexes ; i += 3 ) {
+	for ( int i = 0; i + 2 < numIndexes; i += 3 ) {
 		const glIndex_t a = indexes[i];
 		const glIndex_t b = indexes[i + 1];
 		const glIndex_t c = indexes[i + 2];
@@ -325,21 +315,21 @@ static bool IsScreenTexgen( texgen_t texgen ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Depth fill
+    Depth fill
 
-===============================================================================
+==============================================================================
 */
 
 struct depthUniforms_t {
-	idVec4		mvp[4];
-	idVec4		textureMatrix[2];
-	idVec4		color;
-	idVec4		clipPlane;
-	float		alphaReference;
-	float		screen;
-	float		padding[2];
+	idVec4 mvp[4];
+	idVec4 textureMatrix[2];
+	idVec4 color;
+	idVec4 clipPlane;
+	float  alphaReference;
+	float  screen;
+	float  padding[2];
 };
 
 /*
@@ -349,8 +339,8 @@ FillSurfaceDepth
 */
 static void FillSurfaceDepth( const drawSurf_t *surf ) {
 	const srfTriangles_t *tri = surf->geo;
-	const idMaterial *shader = surf->material;
-	const float *regs = surf->shaderRegisters;
+	const idMaterial     *shader = surf->material;
+	const float          *regs = surf->shaderRegisters;
 
 	SetSpace( surf->space );
 	SetViewScissor( surf->scissorRect );
@@ -373,7 +363,7 @@ static void FillSurfaceDepth( const drawSurf_t *surf ) {
 
 	// if all stages of a material have been conditioned off, don't do anything
 	bool enabled = false;
-	for ( int i = 0 ; i < shader->GetNumStages() && !enabled ; i++ ) {
+	for ( int i = 0; i < shader->GetNumStages() && !enabled; i++ ) {
 		enabled = regs[shader->GetStage( i )->conditionRegister] != 0;
 	}
 	if ( !enabled ) {
@@ -392,8 +382,8 @@ static void FillSurfaceDepth( const drawSurf_t *surf ) {
 	// subviews will just down-modulate the color buffer by overbright,
 	// others just draw black
 	if ( shader->GetSort() == SS_SUBVIEW ) {
-		frame.state.stateBits = GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO
-			| GLS_DEPTHFUNC_LESS;
+		frame.state.stateBits =
+			GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO | GLS_DEPTHFUNC_LESS;
 		uniforms.color.ToVec3().Set( 1.0f / backEnd.overBright,
 			1.0f / backEnd.overBright, 1.0f / backEnd.overBright );
 	}
@@ -401,8 +391,8 @@ static void FillSurfaceDepth( const drawSurf_t *surf ) {
 	// alpha is zero behind the plane of a mirror
 	if ( backEnd.viewDef->numClipPlanes ) {
 		idPlane plane;
-		R_GlobalPlaneToLocal( surf->space->modelMatrix,
-			backEnd.viewDef->clipPlanes[0], plane );
+		R_GlobalPlaneToLocal(
+			surf->space->modelMatrix, backEnd.viewDef->clipPlanes[0], plane );
 		uniforms.clipPlane.Set( plane[0], plane[1], plane[2], plane[3] + 0.5f );
 	}
 
@@ -416,7 +406,7 @@ static void FillSurfaceDepth( const drawSurf_t *surf ) {
 		// draw a normal opaque surface
 		bool didDraw = false;
 
-		for ( int i = 0 ; i < shader->GetNumStages() ; i++ ) {
+		for ( int i = 0; i < shader->GetNumStages(); i++ ) {
 			const shaderStage_t *stage = shader->GetStage( i );
 
 			if ( !stage->hasAlphaTest || regs[stage->conditionRegister] == 0 ) {
@@ -434,8 +424,8 @@ static void FillSurfaceDepth( const drawSurf_t *surf ) {
 			}
 
 			uniforms.color.w = Min( alpha, 1.0f );
-			uniforms.alphaReference = idMath::ClampFloat( 0.0f, 1.0f,
-				regs[stage->alphaTestRegister] );
+			uniforms.alphaReference = idMath::ClampFloat(
+				0.0f, 1.0f, regs[stage->alphaTestRegister] );
 			uniforms.screen = IsScreenTexgen( stage->texture.texgen );
 			GetTextureMatrix( stage->texture, regs, uniforms.textureMatrix );
 
@@ -445,8 +435,8 @@ static void FillSurfaceDepth( const drawSurf_t *surf ) {
 
 			frame.BindImage( 0, stage->texture.image );
 			frame.SetUniforms( uniforms );
-			DrawSurfaceElements( BuiltinShader( builtin_t::DEPTH_TESTED ),
-				tri );
+			DrawSurfaceElements(
+				BuiltinShader( builtin_t::DEPTH_TESTED ), tri );
 
 			if ( stage->privatePolygonOffset
 				&& !shader->TestMaterialFlag( MF_POLYGONOFFSET ) ) {
@@ -484,27 +474,27 @@ static void FillDepthBuffer( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	frame.state.stateBits = GLS_DEPTHFUNC_LESS;
 	backEnd.currentSpace = NULL;
 
-	for ( int i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( int i = 0; i < numDrawSurfs; i++ ) {
 		FillSurfaceDepth( drawSurfs[i] );
 	}
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Material stages
+    Material stages
 
-===============================================================================
+==============================================================================
 */
 
 struct stageUniforms_t {
-	idVec4		mvp[4];
-	idVec4		textureMatrix[2];
-	idVec4		modulate;
-	idVec4		add;
-	idVec4		color;
-	float		screen;
-	float		padding[3];
+	idVec4 mvp[4];
+	idVec4 textureMatrix[2];
+	idVec4 modulate;
+	idVec4 add;
+	idVec4 color;
+	float  screen;
+	float  padding[3];
 };
 
 /*
@@ -535,8 +525,8 @@ static idImage *StageImage( const textureStage_t &texture ) {
 		return globalImages->blackImage;
 	}
 
-	globalImages->cinematicImage->UploadScratch( cin.image, cin.imageWidth,
-		cin.imageHeight );
+	globalImages->cinematicImage->UploadScratch(
+		cin.image, cin.imageWidth, cin.imageHeight );
 	return globalImages->cinematicImage;
 }
 
@@ -547,10 +537,10 @@ DrawProgramStage
 A stage with a vertex and a fragment program of the material
 ================
 */
-static void DrawProgramStage( const drawSurf_t *surf,
-	const shaderStage_t *stage ) {
+static void DrawProgramStage(
+	const drawSurf_t *surf, const shaderStage_t *stage ) {
 	const newShaderStage_t *newStage = stage->newStage;
-	const float *regs = surf->shaderRegisters;
+	const float            *regs = surf->shaderRegisters;
 
 	if ( newStage->megaTexture ) {
 		static bool warned;
@@ -563,21 +553,21 @@ static void DrawProgramStage( const drawSurf_t *surf,
 	}
 
 	// NULL if one of the programs wasn't found, too
-	const shader_t *shader = ProgramShader( newStage->vertexProgram,
-		newStage->fragmentProgram );
+	const shader_t *shader =
+		ProgramShader( newStage->vertexProgram, newStage->fragmentProgram );
 	if ( !shader ) {
 		return;
 	}
 
 	// the program finds zeros where the material sets nothing
 	memset( programParms.vertexLocal, 0, sizeof( programParms.vertexLocal ) );
-	for ( int i = 0 ; i < newStage->numVertexParms ; i++ ) {
+	for ( int i = 0; i < newStage->numVertexParms; i++ ) {
 		const int *registers = newStage->vertexParms[i];
 		programParms.vertexLocal[i].Set( regs[registers[0]], regs[registers[1]],
 			regs[registers[2]], regs[registers[3]] );
 	}
 
-	for ( int i = 0 ; i < newStage->numFragmentProgramImages ; i++ ) {
+	for ( int i = 0; i < newStage->numFragmentProgramImages; i++ ) {
 		if ( newStage->fragmentProgramImages[i] ) {
 			frame.BindImage( i, newStage->fragmentProgramImages[i] );
 		}
@@ -595,8 +585,8 @@ DrawReflectStage
 Per-pixel reflection mapping, with the normal map if the material has one
 ================
 */
-static void DrawReflectStage( const drawSurf_t *surf,
-	const shaderStage_t *stage, const idVec4 &color ) {
+static void DrawReflectStage(
+	const drawSurf_t *surf, const shaderStage_t *stage, const idVec4 &color ) {
 	const shaderStage_t *bumpStage = surf->material->GetBumpStage();
 
 	const shader_t *shader = bumpStage
@@ -611,8 +601,8 @@ static void DrawReflectStage( const drawSurf_t *surf,
 	}
 
 	if ( stage->texture.hasMatrix ) {
-		GetTextureMatrix( stage->texture, surf->shaderRegisters,
-			matrices.texture );
+		GetTextureMatrix(
+			stage->texture, surf->shaderRegisters, matrices.texture );
 	}
 
 	// Program env 5, 6, 7, 8 have been set in DrawShaderPasses
@@ -642,8 +632,8 @@ static void DrawFixedStage( const drawSurf_t *surf, const shaderStage_t *stage,
 	stageUniforms_t uniforms = {};
 
 	memcpy( uniforms.mvp, matrices.mvp, sizeof( uniforms.mvp ) );
-	GetTextureMatrix( stage->texture, surf->shaderRegisters,
-		uniforms.textureMatrix );
+	GetTextureMatrix(
+		stage->texture, surf->shaderRegisters, uniforms.textureMatrix );
 
 	switch ( stage->vertexColor ) {
 		case SVC_IGNORE:
@@ -675,15 +665,15 @@ static void DrawFixedStage( const drawSurf_t *surf, const shaderStage_t *stage,
 				surf->geo->ambientCache, surf->dynamicTexCoords );
 			break;
 		default:
-			frame.SetVertexes( vertexLayout_t::DRAWVERT,
-				surf->geo->ambientCache );
+			frame.SetVertexes(
+				vertexLayout_t::DRAWVERT, surf->geo->ambientCache );
 			break;
 	}
 
 	frame.SetUniforms( uniforms );
 
-	const builtin_t shader = ( image->type == TT_CUBIC )
-		? builtin_t::STAGE_CUBE : builtin_t::STAGE;
+	const builtin_t shader =
+		( image->type == TT_CUBIC ) ? builtin_t::STAGE_CUBE : builtin_t::STAGE;
 	DrawSurfaceElements( BuiltinShader( shader ), surf->geo );
 }
 
@@ -694,8 +684,8 @@ DrawStage
 */
 static void DrawStage( const drawSurf_t *surf, const shaderStage_t *stage ) {
 	const float *regs = surf->shaderRegisters;
-	const int blend = stage->drawStateBits
-		& ( GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS );
+	const int    blend =
+		stage->drawStateBits & ( GLS_SRCBLEND_BITS | GLS_DSTBLEND_BITS );
 
 	// check the enable condition, skip the stages involved in lighting
 	if ( regs[stage->conditionRegister] == 0
@@ -771,7 +761,7 @@ This is also called for the generated 2D rendering
 */
 static void DrawShaderPasses( const drawSurf_t *surf ) {
 	const srfTriangles_t *tri = surf->geo;
-	const idMaterial *shader = surf->material;
+	const idMaterial     *shader = surf->material;
 
 	if ( !shader->HasAmbient() || shader->IsPortalSky() ) {
 		return;
@@ -799,7 +789,7 @@ static void DrawShaderPasses( const drawSurf_t *surf ) {
 		SetPolygonOffset( shader->GetPolygonOffset() );
 	}
 
-	for ( int i = 0 ; i < shader->GetNumStages() ; i++ ) {
+	for ( int i = 0; i < shader->GetNumStages(); i++ ) {
 		DrawStage( surf, shader->GetStage( i ) );
 	}
 
@@ -840,13 +830,13 @@ static int DrawAllShaderPasses( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		backEnd.currentRenderCopied = true;
 	}
 
-	RB_GetProgramEnvironment( programParms.vertexEnv,
-		programParms.fragmentEnv );
+	RB_GetProgramEnvironment(
+		programParms.vertexEnv, programParms.fragmentEnv );
 
 	backEnd.currentSpace = NULL;
 
 	int i;
-	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( i = 0; i < numDrawSurfs; i++ ) {
 		const drawSurf_t *surf = drawSurfs[i];
 
 		if ( surf->material->SuppressInSubview() ) {
@@ -874,19 +864,19 @@ static int DrawAllShaderPasses( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Fog and blend lights
+    Fog and blend lights
 
-===============================================================================
+==============================================================================
 */
 
 struct blendLightUniforms_t {
-	idVec4		mvp[4];
-	idVec4		textureMatrix[2];
-	idPlane		project[3];
-	idPlane		falloff;
-	idVec4		color;
+	idVec4  mvp[4];
+	idVec4  textureMatrix[2];
+	idPlane project[3];
+	idPlane falloff;
+	idVec4  color;
 };
 
 /*
@@ -894,17 +884,17 @@ struct blendLightUniforms_t {
 DrawBlendLightSurfaces
 ================
 */
-static void DrawBlendLightSurfaces( const drawSurf_t *surf,
-	blendLightUniforms_t &uniforms ) {
+static void DrawBlendLightSurfaces(
+	const drawSurf_t *surf, blendLightUniforms_t &uniforms ) {
 	backEnd.currentSpace = NULL;
 
-	for ( ; surf ; surf = surf->nextOnLight ) {
+	for ( ; surf; surf = surf->nextOnLight ) {
 		const srfTriangles_t *tri = surf->geo;
 
 		if ( surf->space != backEnd.currentSpace ) {
 			SetSpace( surf->space );
 
-			for ( int i = 0 ; i < 3 ; i++ ) {
+			for ( int i = 0; i < 3; i++ ) {
 				R_GlobalPlaneToLocal( surf->space->modelMatrix,
 					backEnd.vLight->lightProject[i], uniforms.project[i] );
 			}
@@ -939,7 +929,7 @@ mode to the framebuffer, instead of interacting with the surface texture
 */
 static void DrawBlendLight( const viewLight_t *light ) {
 	const idMaterial *lightShader = light->lightShader;
-	const float *regs = light->shaderRegisters;
+	const float      *regs = light->shaderRegisters;
 
 	if ( !light->globalInteractions || r_skipBlendLights.GetBool() ) {
 		return;
@@ -949,15 +939,15 @@ static void DrawBlendLight( const viewLight_t *light ) {
 
 	frame.BindImage( 1, light->falloffImage );
 
-	for ( int i = 0 ; i < lightShader->GetNumStages() ; i++ ) {
+	for ( int i = 0; i < lightShader->GetNumStages(); i++ ) {
 		const shaderStage_t *stage = lightShader->GetStage( i );
 
 		if ( !regs[stage->conditionRegister] ) {
 			continue;
 		}
 
-		frame.state.stateBits = GLS_DEPTHMASK | stage->drawStateBits
-			| GLS_DEPTHFUNC_EQUAL;
+		frame.state.stateBits =
+			GLS_DEPTHMASK | stage->drawStateBits | GLS_DEPTHFUNC_EQUAL;
 		frame.BindImage( 0, stage->texture.image );
 
 		blendLightUniforms_t uniforms;
@@ -975,12 +965,12 @@ static void DrawBlendLight( const viewLight_t *light ) {
 }
 
 struct fogUniforms_t {
-	idVec4		mvp[4];
-	idVec4		color;
-	idPlane		distance;
-	idPlane		enter;
-	float		viewEnter;
-	float		padding[3];
+	idVec4  mvp[4];
+	idVec4  color;
+	idPlane distance;
+	idPlane enter;
+	float   viewEnter;
+	float   padding[3];
 };
 
 /*
@@ -993,8 +983,8 @@ static void DrawFogSurface( const drawSurf_t *surf, const idPlane &distance,
 	if ( surf->space != backEnd.currentSpace ) {
 		SetSpace( surf->space );
 
-		R_GlobalPlaneToLocal( surf->space->modelMatrix, distance,
-			uniforms.distance );
+		R_GlobalPlaneToLocal(
+			surf->space->modelMatrix, distance, uniforms.distance );
 		uniforms.distance[3] += 0.5f;
 
 		R_GlobalPlaneToLocal( surf->space->modelMatrix, enter, uniforms.enter );
@@ -1030,8 +1020,8 @@ static void DrawFog( const viewLight_t *light ) {
 
 	// find the current color and density of the fog
 	// assume fog shaders have only a single stage
-	const idVec4 color = GetStageColor( light->lightShader->GetStage( 0 ),
-		light->shaderRegisters );
+	const idVec4 color = GetStageColor(
+		light->lightShader->GetStage( 0 ), light->shaderRegisters );
 
 	fogUniforms_t uniforms = {};
 	uniforms.color = ClampColor( color.ToFloatPtr() );
@@ -1039,21 +1029,21 @@ static void DrawFog( const viewLight_t *light ) {
 
 	// if they left the default value on, set a fog distance of 500,
 	// otherwise, distance = alpha color
-	const float scale = -0.5f
-		/ ( color.w <= 1.0f ? DEFAULT_FOG_DISTANCE : color.w );
+	const float scale =
+		-0.5f / ( color.w <= 1.0f ? DEFAULT_FOG_DISTANCE : color.w );
 
-	const float *modelView = view->worldSpace.modelViewMatrix;
+	const float  *modelView = view->worldSpace.modelViewMatrix;
 	const idPlane distance( scale * modelView[2], scale * modelView[6],
 		scale * modelView[10], scale * modelView[14] );
 
 	// the fade plane, which is always the "top" plane on unrotated lights
 	idPlane enter;
-	for ( int i = 0 ; i < 4 ; i++ ) {
+	for ( int i = 0; i < 4; i++ ) {
 		enter[i] = 0.001f * light->fogPlane[i];
 	}
 
-	uniforms.viewEnter = FOG_ENTER + view->renderView.vieworg * enter.Normal()
-		+ enter[3];
+	uniforms.viewEnter =
+		FOG_ENTER + view->renderView.vieworg * enter.Normal() + enter[3];
 
 	frame.BindImage( 0, globalImages->fogImage );
 	// the entering plane fade correction
@@ -1066,8 +1056,7 @@ static void DrawFog( const viewLight_t *light ) {
 		{ light->globalInteractions, light->localInteractions } ) {
 		backEnd.currentSpace = NULL;
 
-		for ( const drawSurf_t *surf = chain ; surf ;
-			surf = surf->nextOnLight ) {
+		for ( const drawSurf_t *surf = chain; surf; surf = surf->nextOnLight ) {
 			DrawFogSurface( surf, distance, enter, uniforms );
 		}
 	}
@@ -1094,13 +1083,13 @@ DrawFogLights
 */
 static void DrawFogLights() {
 	if ( r_skipFogLights.GetBool() || r_showOverDraw.GetInteger() != 0
-		|| backEnd.viewDef->isXraySubview ) {		// dont fog in xray mode
+		|| backEnd.viewDef->isXraySubview ) { // dont fog in xray mode
 		return;
 	}
 
 	RB_LogComment( "---------- DrawFogLights ----------\n" );
 
-	for ( viewLight_t *light = backEnd.viewDef->viewLights ; light ;
+	for ( viewLight_t *light = backEnd.viewDef->viewLights; light;
 		light = light->next ) {
 		backEnd.vLight = light;
 
@@ -1113,11 +1102,11 @@ static void DrawFogLights() {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Views
+    Views
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -1141,7 +1130,7 @@ static void ScaleLight() {
 	const drawState_t oldState = frame.state;
 	frame.state = {};
 	frame.state.stateBits = GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_SRC_COLOR;
-	frame.state.cull = CT_TWO_SIDED;	// so mirror views also get it
+	frame.state.cull = CT_TWO_SIDED; // so mirror views also get it
 	frame.state.depthTest = false;
 	frame.SetVertexes( vertexLayout_t::NONE, NULL );
 
@@ -1167,10 +1156,10 @@ to actually render the visible surfaces for this view
 ================
 */
 static void BeginView() {
-	const viewDef_t *view = backEnd.viewDef;
+	const viewDef_t    *view = backEnd.viewDef;
 	const idScreenRect &viewport = view->viewport;
-	const int x = tr.viewportOffset[0] + viewport.x1;
-	const int y = tr.viewportOffset[1] + viewport.y1;
+	const int           x = tr.viewportOffset[0] + viewport.x1;
+	const int           y = tr.viewportOffset[1] + viewport.y1;
 
 	frame.SetViewport( x, y, viewport.x2 + 1 - viewport.x1,
 		viewport.y2 + 1 - viewport.y1, !view->viewEntitys );
@@ -1209,7 +1198,7 @@ void DrawView( const drawSurfsCommand_t *command ) {
 	backEnd.currentRenderCopied = false;
 
 	drawSurf_t **drawSurfs = backEnd.viewDef->drawSurfs;
-	const int numDrawSurfs = backEnd.viewDef->numDrawSurfs;
+	const int    numDrawSurfs = backEnd.viewDef->numDrawSurfs;
 
 	// if there aren't any drawsurfs, do nothing
 	if ( !numDrawSurfs ) {
@@ -1258,4 +1247,4 @@ void DrawView( const drawSurfsCommand_t *command ) {
 	ShowDebugTools( drawSurfs, numDrawSurfs );
 }
 
-}  // namespace webgpu
+} // namespace webgpu

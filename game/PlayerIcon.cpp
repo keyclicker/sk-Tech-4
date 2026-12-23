@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -32,12 +38,13 @@ If you have questions concerning this license or the applicable additional terms
 #include "Game_local.h"
 #include "PlayerIcon.h"
 
-static const char * iconKeys[ ICON_NONE ] = {
+static const char *iconKeys[ICON_NONE] = {
 	"mtr_icon_lag",
 	"mtr_icon_chat"
 #ifdef _D3XP
-	,"mtr_icon_redteam",
-	"mtr_icon_blueteam"
+	,
+	"mtr_icon_redteam",
+	"mtr_icon_blueteam",
 #endif
 };
 
@@ -47,8 +54,8 @@ idPlayerIcon::idPlayerIcon
 ===============
 */
 idPlayerIcon::idPlayerIcon() {
-	iconHandle	= -1;
-	iconType	= ICON_NONE;
+	iconHandle = -1;
+	iconType = ICON_NONE;
 }
 
 /*
@@ -112,13 +119,16 @@ void idPlayerIcon::Draw( idPlayer *player, const idVec3 &origin ) {
 			UpdateIcon( player, origin, axis );
 		}
 #ifdef _D3XP
-	} else if ( g_CTFArrows.GetBool() && gameLocal.mpGame.IsGametypeFlagBased() && gameLocal.GetLocalPlayer() && player->team == gameLocal.GetLocalPlayer()->team && !player->IsHidden() && !player->AI_DEAD ) {
+	} else if ( g_CTFArrows.GetBool() && gameLocal.mpGame.IsGametypeFlagBased()
+		&& gameLocal.GetLocalPlayer()
+		&& player->team == gameLocal.GetLocalPlayer()->team
+		&& !player->IsHidden() && !player->AI_DEAD ) {
 		int icon = ICON_TEAM_RED + player->team;
 
 		if ( icon != ICON_TEAM_RED && icon != ICON_TEAM_BLUE )
 			return;
 
-		if ( !CreateIcon( player, ( playerIconType_t )icon, origin, axis ) ) {
+		if ( !CreateIcon( player, (playerIconType_t)icon, origin, axis ) ) {
 			UpdateIcon( player, origin, axis );
 		}
 #endif
@@ -133,7 +143,7 @@ idPlayerIcon::FreeIcon
 ===============
 */
 void idPlayerIcon::FreeIcon( void ) {
-	if ( iconHandle != - 1 ) {
+	if ( iconHandle != -1 ) {
 		gameRenderWorld->FreeEntityDef( iconHandle );
 		iconHandle = -1;
 	}
@@ -145,9 +155,10 @@ void idPlayerIcon::FreeIcon( void ) {
 idPlayerIcon::CreateIcon
 ===============
 */
-bool idPlayerIcon::CreateIcon( idPlayer *player, playerIconType_t type, const idVec3 &origin, const idMat3 &axis ) {
+bool idPlayerIcon::CreateIcon( idPlayer *player, playerIconType_t type,
+	const idVec3 &origin, const idMat3 &axis ) {
 	assert( type != ICON_NONE );
-	const char *mtr = player->spawnArgs.GetString( iconKeys[ type ], "_default" );
+	const char *mtr = player->spawnArgs.GetString( iconKeys[type], "_default" );
 	return CreateIcon( player, type, mtr, origin, axis );
 }
 
@@ -156,7 +167,8 @@ bool idPlayerIcon::CreateIcon( idPlayer *player, playerIconType_t type, const id
 idPlayerIcon::CreateIcon
 ===============
 */
-bool idPlayerIcon::CreateIcon( idPlayer *player, playerIconType_t type, const char *mtr, const idVec3 &origin, const idMat3 &axis ) {
+bool idPlayerIcon::CreateIcon( idPlayer *player, playerIconType_t type,
+	const char *mtr, const idVec3 &origin, const idMat3 &axis ) {
 	assert( type != ICON_NONE );
 
 	if ( type == iconType ) {
@@ -166,14 +178,14 @@ bool idPlayerIcon::CreateIcon( idPlayer *player, playerIconType_t type, const ch
 	FreeIcon();
 
 	memset( &renderEnt, 0, sizeof( renderEnt ) );
-	renderEnt.origin	= origin;
-	renderEnt.axis		= axis;
-	renderEnt.shaderParms[ SHADERPARM_RED ]				= 1.0f;
-	renderEnt.shaderParms[ SHADERPARM_GREEN ]			= 1.0f;
-	renderEnt.shaderParms[ SHADERPARM_BLUE ]			= 1.0f;
-	renderEnt.shaderParms[ SHADERPARM_ALPHA ]			= 1.0f;
-	renderEnt.shaderParms[ SHADERPARM_SPRITE_WIDTH ]	= 16.0f;
-	renderEnt.shaderParms[ SHADERPARM_SPRITE_HEIGHT ]	= 16.0f;
+	renderEnt.origin = origin;
+	renderEnt.axis = axis;
+	renderEnt.shaderParms[SHADERPARM_RED] = 1.0f;
+	renderEnt.shaderParms[SHADERPARM_GREEN] = 1.0f;
+	renderEnt.shaderParms[SHADERPARM_BLUE] = 1.0f;
+	renderEnt.shaderParms[SHADERPARM_ALPHA] = 1.0f;
+	renderEnt.shaderParms[SHADERPARM_SPRITE_WIDTH] = 16.0f;
+	renderEnt.shaderParms[SHADERPARM_SPRITE_HEIGHT] = 16.0f;
 	renderEnt.hModel = renderModelManager->FindModel( "_sprite" );
 	renderEnt.callback = NULL;
 	renderEnt.numJoints = 0;
@@ -196,11 +208,11 @@ bool idPlayerIcon::CreateIcon( idPlayer *player, playerIconType_t type, const ch
 idPlayerIcon::UpdateIcon
 ===============
 */
-void idPlayerIcon::UpdateIcon( idPlayer *player, const idVec3 &origin, const idMat3 &axis ) {
+void idPlayerIcon::UpdateIcon(
+	idPlayer *player, const idVec3 &origin, const idMat3 &axis ) {
 	assert( iconHandle >= 0 );
 
 	renderEnt.origin = origin;
-	renderEnt.axis	= axis;
+	renderEnt.axis = axis;
 	gameRenderWorld->UpdateEntityDef( iconHandle, &renderEnt );
 }
-

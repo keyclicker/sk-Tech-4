@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -34,63 +40,68 @@ If you have questions concerning this license or the applicable additional terms
 /*
 ==============================================================
 
-	idSysLocal
+    idSysLocal
 
 ==============================================================
 */
 
 class idSysLocal : public idSys {
 public:
-	virtual void			DebugPrintf( const char *fmt, ... )id_attribute((format(printf,2,3)));
-	virtual void			DebugVPrintf( const char *fmt, va_list arg );
+	virtual void DebugPrintf( const char *fmt, ... )
+		id_attribute( ( format( printf, 2, 3 ) ) );
+	virtual void DebugVPrintf( const char *fmt, va_list arg );
 
-	virtual double			GetClockTicks( void );
-	virtual double			ClockTicksPerSecond( void );
-	virtual cpuid_t			GetProcessorId( void );
-	virtual const char *	GetProcessorString( void );
-	virtual const char *	FPU_GetState( void );
-	virtual bool			FPU_StackIsEmpty( void );
-	virtual void			FPU_SetFTZ( bool enable );
-	virtual void			FPU_SetDAZ( bool enable );
+	virtual double GetClockTicks( void );
+	virtual double ClockTicksPerSecond( void );
+	virtual cpuid_t GetProcessorId( void );
+	virtual const char *GetProcessorString( void );
+	virtual const char *FPU_GetState( void );
+	virtual bool FPU_StackIsEmpty( void );
+	virtual void FPU_SetFTZ( bool enable );
+	virtual void FPU_SetDAZ( bool enable );
 
-	virtual void			FPU_EnableExceptions( int exceptions );
+	virtual void FPU_EnableExceptions( int exceptions );
 
-	virtual void			GetCallStack( address_t *callStack, const int callStackSize );
-	virtual const char *	GetCallStackStr( const address_t *callStack, const int callStackSize );
-	virtual const char *	GetCallStackCurStr( int depth );
-	virtual void			ShutdownSymbols( void );
+	virtual void GetCallStack( address_t *callStack, const int callStackSize );
+	virtual const char *GetCallStackStr(
+		const address_t *callStack, const int callStackSize );
+	virtual const char *GetCallStackCurStr( int depth );
+	virtual void ShutdownSymbols( void );
 
-	virtual bool			LockMemory( void *ptr, int bytes );
-	virtual bool			UnlockMemory( void *ptr, int bytes );
+	virtual bool LockMemory( void *ptr, int bytes );
+	virtual bool UnlockMemory( void *ptr, int bytes );
 
-	virtual uintptr_t		DLL_Load( const char *dllName );
-	virtual void *			DLL_GetProcAddress( uintptr_t dllHandle, const char *procName );
-	virtual void			DLL_Unload( uintptr_t dllHandle );
-	virtual void			DLL_GetFileName( const char *baseName, char *dllName, int maxLength );
+	virtual uintptr_t DLL_Load( const char *dllName );
+	virtual void *DLL_GetProcAddress(
+		uintptr_t dllHandle, const char *procName );
+	virtual void DLL_Unload( uintptr_t dllHandle );
+	virtual void DLL_GetFileName(
+		const char *baseName, char *dllName, int maxLength );
 
-	virtual sysEvent_t		GenerateMouseButtonEvent( int button, bool down );
-	virtual sysEvent_t		GenerateMouseMoveEvent( int deltax, int deltay );
+	virtual sysEvent_t GenerateMouseButtonEvent( int button, bool down );
+	virtual sysEvent_t GenerateMouseMoveEvent( int deltax, int deltay );
 
-	virtual void			OpenURL( const char *url, bool quit );
-	virtual void			StartProcess( const char *exeName, bool quit );
+	virtual void OpenURL( const char *url, bool quit );
+	virtual void StartProcess( const char *exeName, bool quit );
 };
 
 /*
 ==============================================================
 
-	Input events, sys_events.cpp
+    Input events, sys_events.cpp
 
 ==============================================================
 */
 
 // implemented by the platform layer: adds what happened since the last call
-void			Sys_PumpInput( void );
+void Sys_PumpInput( void );
 
 // for the console, menus and binds
-void			Sys_QueEvent( sysEventType_t type, int value, int value2, int ptrLength, void *ptr );
+void Sys_QueEvent(
+	sysEventType_t type, int value, int value2, int ptrLength, void *ptr );
 
 // for the player's usercmd
-void			Sys_AddKeyboardPoll( int key, bool state );
-void			Sys_AddMousePoll( int action, int value );
+void Sys_AddKeyboardPoll( int key, bool state );
+void Sys_AddMousePoll( int action, int value );
 
 #endif /* !__SYS_LOCAL__ */

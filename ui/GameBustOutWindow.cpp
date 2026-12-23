@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -36,18 +42,18 @@ If you have questions concerning this license or the applicable additional terms
 #include "UserInterfaceLocal.h"
 #include "GameBustOutWindow.h"
 
-#define BALL_RADIUS		12.f
-#define BALL_SPEED		250.f
-#define BALL_MAXSPEED	450.f
+#define BALL_RADIUS   12.f
+#define BALL_SPEED    250.f
+#define BALL_MAXSPEED 450.f
 
-#define S_UNIQUE_CHANNEL	6
+#define S_UNIQUE_CHANNEL 6
 
 /*
 *****************************************************************************
-* BOEntity	
+* BOEntity
 ****************************************************************************
 */
-BOEntity::BOEntity(idGameBustOutWindow* _game) {
+BOEntity::BOEntity( idGameBustOutWindow *_game ) {
 	game = _game;
 	visible = true;
 
@@ -64,8 +70,7 @@ BOEntity::BOEntity(idGameBustOutWindow* _game) {
 	fadeOut = 0;
 }
 
-BOEntity::~BOEntity() {
-}
+BOEntity::~BOEntity() {}
 
 /*
 ======================
@@ -73,21 +78,20 @@ BOEntity::WriteToSaveGame
 ======================
 */
 void BOEntity::WriteToSaveGame( idFile *savefile ) {
-
-	savefile->Write( &visible, sizeof(visible) );
+	savefile->Write( &visible, sizeof( visible ) );
 
 	game->WriteSaveGameString( materialName, savefile );
 
-	savefile->Write( &width, sizeof(width) );
-	savefile->Write( &height, sizeof(height) );
+	savefile->Write( &width, sizeof( width ) );
+	savefile->Write( &height, sizeof( height ) );
 
-	savefile->Write( &color, sizeof(color) );
-	savefile->Write( &position, sizeof(position) );
-	savefile->Write( &velocity, sizeof(velocity) );
+	savefile->Write( &color, sizeof( color ) );
+	savefile->Write( &position, sizeof( position ) );
+	savefile->Write( &velocity, sizeof( velocity ) );
 
-	savefile->Write( &powerup, sizeof(powerup) );
-	savefile->Write( &removed, sizeof(removed) );
-	savefile->Write( &fadeOut, sizeof(fadeOut) );
+	savefile->Write( &powerup, sizeof( powerup ) );
+	savefile->Write( &removed, sizeof( removed ) );
+	savefile->Write( &fadeOut, sizeof( fadeOut ) );
 }
 
 /*
@@ -95,24 +99,25 @@ void BOEntity::WriteToSaveGame( idFile *savefile ) {
 BOEntity::ReadFromSaveGame
 ======================
 */
-void BOEntity::ReadFromSaveGame( idFile *savefile, idGameBustOutWindow* _game ) {
+void BOEntity::ReadFromSaveGame(
+	idFile *savefile, idGameBustOutWindow *_game ) {
 	game = _game;
 
-	savefile->Read( &visible, sizeof(visible) );
+	savefile->Read( &visible, sizeof( visible ) );
 
 	game->ReadSaveGameString( materialName, savefile );
 	SetMaterial( materialName );
 
-	savefile->Read( &width, sizeof(width) );
-	savefile->Read( &height, sizeof(height) );
+	savefile->Read( &width, sizeof( width ) );
+	savefile->Read( &height, sizeof( height ) );
 
-	savefile->Read( &color, sizeof(color) );
-	savefile->Read( &position, sizeof(position) );
-	savefile->Read( &velocity, sizeof(velocity) );
+	savefile->Read( &color, sizeof( color ) );
+	savefile->Read( &position, sizeof( position ) );
+	savefile->Read( &velocity, sizeof( velocity ) );
 
-	savefile->Read( &powerup, sizeof(powerup) );
-	savefile->Read( &removed, sizeof(removed) );
-	savefile->Read( &fadeOut, sizeof(fadeOut) );
+	savefile->Read( &powerup, sizeof( powerup ) );
+	savefile->Read( &removed, sizeof( removed ) );
+	savefile->Read( &fadeOut, sizeof( fadeOut ) );
 }
 
 /*
@@ -120,7 +125,7 @@ void BOEntity::ReadFromSaveGame( idFile *savefile, idGameBustOutWindow* _game ) 
 BOEntity::SetMaterial
 ======================
 */
-void BOEntity::SetMaterial(const char* name) {
+void BOEntity::SetMaterial( const char *name ) {
 	materialName = name;
 	material = declManager->FindMaterial( name );
 	material->SetSort( SS_GUI );
@@ -163,7 +168,6 @@ BOEntity::Update
 ======================
 */
 void BOEntity::Update( float timeslice, int guiTime ) {
-	
 	if ( !visible ) {
 		return;
 	}
@@ -187,9 +191,10 @@ void BOEntity::Update( float timeslice, int guiTime ) {
 BOEntity::Draw
 ======================
 */
-void BOEntity::Draw(idDeviceContext *dc) {
+void BOEntity::Draw( idDeviceContext *dc ) {
 	if ( visible ) {
-		dc->DrawMaterialRotated( position.x, position.y, width, height, material, color, 1.0f, 1.0f, DEG2RAD(0.f) );
+		dc->DrawMaterialRotated( position.x, position.y, width, height,
+			material, color, 1.0f, 1.0f, DEG2RAD( 0.f ) );
 	}
 }
 
@@ -205,7 +210,8 @@ BOBrick::BOBrick( void ) {
 	isBroken = false;
 }
 
-BOBrick::BOBrick( BOEntity *_ent, float _x, float _y, float _width, float _height ) {
+BOBrick::BOBrick(
+	BOEntity *_ent, float _x, float _y, float _width, float _height ) {
 	ent = _ent;
 	x = _x;
 	y = _y;
@@ -223,8 +229,7 @@ BOBrick::BOBrick( BOEntity *_ent, float _x, float _y, float _width, float _heigh
 	ent->game->entities.Append( ent );
 }
 
-BOBrick::~BOBrick( void ) {
-}
+BOBrick::~BOBrick( void ) {}
 
 /*
 ======================
@@ -232,16 +237,16 @@ BOBrick::WriteToSaveGame
 ======================
 */
 void BOBrick::WriteToSaveGame( idFile *savefile ) {
-	savefile->Write( &x, sizeof(x) );
-	savefile->Write( &y, sizeof(y) );
-	savefile->Write( &width, sizeof(width) );
-	savefile->Write( &height, sizeof(height) );
+	savefile->Write( &x, sizeof( x ) );
+	savefile->Write( &y, sizeof( y ) );
+	savefile->Write( &width, sizeof( width ) );
+	savefile->Write( &height, sizeof( height ) );
 
-	savefile->Write( &powerup, sizeof(powerup) );
-	savefile->Write( &isBroken, sizeof(isBroken) );
+	savefile->Write( &powerup, sizeof( powerup ) );
+	savefile->Write( &isBroken, sizeof( isBroken ) );
 
 	int index = ent->game->entities.FindIndex( ent );
-	savefile->Write( &index, sizeof(index) );
+	savefile->Write( &index, sizeof( index ) );
 }
 
 /*
@@ -250,16 +255,16 @@ BOBrick::ReadFromSaveGame
 ======================
 */
 void BOBrick::ReadFromSaveGame( idFile *savefile, idGameBustOutWindow *game ) {
-	savefile->Read( &x, sizeof(x) );
-	savefile->Read( &y, sizeof(y) );
-	savefile->Read( &width, sizeof(width) );
-	savefile->Read( &height, sizeof(height) );
+	savefile->Read( &x, sizeof( x ) );
+	savefile->Read( &y, sizeof( y ) );
+	savefile->Read( &width, sizeof( width ) );
+	savefile->Read( &height, sizeof( height ) );
 
-	savefile->Read( &powerup, sizeof(powerup) );
-	savefile->Read( &isBroken, sizeof(isBroken) );
+	savefile->Read( &powerup, sizeof( powerup ) );
+	savefile->Read( &isBroken, sizeof( isBroken ) );
 
 	int index;
-	savefile->Read( &index, sizeof(index) );
+	savefile->Read( &index, sizeof( index ) );
 	ent = game->entities[index];
 }
 
@@ -278,10 +283,10 @@ BOBrick::checkCollision
 ======================
 */
 collideDir_t BOBrick::checkCollision( idVec2 pos, idVec2 vel ) {
-	idVec2	ptA, ptB;
-	float	dist;
+	idVec2 ptA, ptB;
+	float  dist;
 
-	collideDir_t	result = COLLIDE_NONE;
+	collideDir_t result = COLLIDE_NONE;
 
 	if ( isBroken ) {
 		return result;
@@ -298,7 +303,7 @@ collideDir_t BOBrick::checkCollision( idVec2 pos, idVec2 vel ) {
 	ptB.y = y + height;
 
 	if ( vel.y < 0 && pos.y > ptA.y ) {
-		if( pos.x > ptA.x && pos.x < ptB.x ) {
+		if ( pos.x > ptA.x && pos.x < ptB.x ) {
 			dist = pos.y - ptA.y;
 
 			if ( dist < BALL_RADIUS ) {
@@ -311,7 +316,8 @@ collideDir_t BOBrick::checkCollision( idVec2 pos, idVec2 vel ) {
 				vec = pos - ptB;
 			}
 
-			if ( (idMath::Fabs(vec.y) > idMath::Fabs(vec.x)) && (vec.LengthFast() < BALL_RADIUS) ) {
+			if ( ( idMath::Fabs( vec.y ) > idMath::Fabs( vec.x ) )
+				&& ( vec.LengthFast() < BALL_RADIUS ) ) {
 				result = COLLIDE_DOWN;
 			}
 		}
@@ -323,7 +329,7 @@ collideDir_t BOBrick::checkCollision( idVec2 pos, idVec2 vel ) {
 		ptB.y = y;
 
 		if ( vel.y > 0 && pos.y < ptA.y ) {
-			if( pos.x > ptA.x && pos.x < ptB.x ) {
+			if ( pos.x > ptA.x && pos.x < ptB.x ) {
 				dist = ptA.y - pos.y;
 
 				if ( dist < BALL_RADIUS ) {
@@ -336,7 +342,8 @@ collideDir_t BOBrick::checkCollision( idVec2 pos, idVec2 vel ) {
 					vec = pos - ptB;
 				}
 
-				if ( (idMath::Fabs(vec.y) > idMath::Fabs(vec.x)) && (vec.LengthFast() < BALL_RADIUS) ) {
+				if ( ( idMath::Fabs( vec.y ) > idMath::Fabs( vec.x ) )
+					&& ( vec.LengthFast() < BALL_RADIUS ) ) {
 					result = COLLIDE_UP;
 				}
 			}
@@ -351,7 +358,7 @@ collideDir_t BOBrick::checkCollision( idVec2 pos, idVec2 vel ) {
 			ptB.y = y + height;
 
 			if ( vel.x > 0 && pos.x < ptA.x ) {
-				if( pos.y > ptA.y && pos.y < ptB.y ) {
+				if ( pos.y > ptA.y && pos.y < ptB.y ) {
 					dist = ptA.x - pos.x;
 
 					if ( dist < BALL_RADIUS ) {
@@ -364,7 +371,8 @@ collideDir_t BOBrick::checkCollision( idVec2 pos, idVec2 vel ) {
 						vec = pos - ptB;
 					}
 
-					if ( (idMath::Fabs(vec.x) >= idMath::Fabs(vec.y)) && (vec.LengthFast() < BALL_RADIUS) ) {
+					if ( ( idMath::Fabs( vec.x ) >= idMath::Fabs( vec.y ) )
+						&& ( vec.LengthFast() < BALL_RADIUS ) ) {
 						result = COLLIDE_LEFT;
 					}
 				}
@@ -376,7 +384,7 @@ collideDir_t BOBrick::checkCollision( idVec2 pos, idVec2 vel ) {
 				ptB.x = x + width;
 
 				if ( vel.x < 0 && pos.x > ptA.x ) {
-					if( pos.y > ptA.y && pos.y < ptB.y ) {
+					if ( pos.y > ptA.y && pos.y < ptB.y ) {
 						dist = pos.x - ptA.x;
 
 						if ( dist < BALL_RADIUS ) {
@@ -389,12 +397,12 @@ collideDir_t BOBrick::checkCollision( idVec2 pos, idVec2 vel ) {
 							vec = pos - ptB;
 						}
 
-						if ( (idMath::Fabs(vec.x) >= idMath::Fabs(vec.y)) && (vec.LengthFast() < BALL_RADIUS) ) {
+						if ( ( idMath::Fabs( vec.x ) >= idMath::Fabs( vec.y ) )
+							&& ( vec.LengthFast() < BALL_RADIUS ) ) {
 							result = COLLIDE_LEFT;
 						}
 					}
 				}
-
 			}
 		}
 	}
@@ -407,19 +415,22 @@ collideDir_t BOBrick::checkCollision( idVec2 pos, idVec2 vel ) {
 * idGameBustOutWindow
 ****************************************************************************
 */
-idGameBustOutWindow::idGameBustOutWindow(idDeviceContext *d, idUserInterfaceLocal *g) : idWindow(d, g) {
+idGameBustOutWindow::idGameBustOutWindow(
+	idDeviceContext *d, idUserInterfaceLocal *g )
+	: idWindow( d, g ) {
 	dc = d;
 	gui = g;
 	CommonInit();
 }
 
-idGameBustOutWindow::idGameBustOutWindow(idUserInterfaceLocal *g) : idWindow(g) {
+idGameBustOutWindow::idGameBustOutWindow( idUserInterfaceLocal *g )
+	: idWindow( g ) {
 	gui = g;
 	CommonInit();
 }
 
 idGameBustOutWindow::~idGameBustOutWindow() {
-	entities.DeleteContents(true);
+	entities.DeleteContents( true );
 
 	Mem_Free( levelBoardData );
 }
@@ -438,49 +449,49 @@ void idGameBustOutWindow::WriteToSaveGame( idFile *savefile ) {
 	onNewGame.WriteToSaveGame( savefile );
 	onNewLevel.WriteToSaveGame( savefile );
 
-	savefile->Write( &timeSlice, sizeof(timeSlice) );
-	savefile->Write( &gameOver, sizeof(gameOver) );
-	savefile->Write( &numLevels, sizeof(numLevels) );
+	savefile->Write( &timeSlice, sizeof( timeSlice ) );
+	savefile->Write( &gameOver, sizeof( gameOver ) );
+	savefile->Write( &numLevels, sizeof( numLevels ) );
 
 	// Board Data is loaded when GUI is loaded, don't need to save
 
-	savefile->Write( &numBricks, sizeof(numBricks) );
-	savefile->Write( &currentLevel, sizeof(currentLevel) );
+	savefile->Write( &numBricks, sizeof( numBricks ) );
+	savefile->Write( &currentLevel, sizeof( currentLevel ) );
 
-	savefile->Write( &updateScore, sizeof(updateScore) );
-	savefile->Write( &gameScore, sizeof(gameScore) );
-	savefile->Write( &nextBallScore, sizeof(nextBallScore) );
+	savefile->Write( &updateScore, sizeof( updateScore ) );
+	savefile->Write( &gameScore, sizeof( gameScore ) );
+	savefile->Write( &nextBallScore, sizeof( nextBallScore ) );
 
-	savefile->Write( &bigPaddleTime, sizeof(bigPaddleTime) );
-	savefile->Write( &paddleVelocity, sizeof(paddleVelocity) );
+	savefile->Write( &bigPaddleTime, sizeof( bigPaddleTime ) );
+	savefile->Write( &paddleVelocity, sizeof( paddleVelocity ) );
 
-	savefile->Write( &ballSpeed, sizeof(ballSpeed) );
-	savefile->Write( &ballsRemaining, sizeof(ballsRemaining) );
-	savefile->Write( &ballsInPlay, sizeof(ballsInPlay) );
-	savefile->Write( &ballHitCeiling, sizeof(ballHitCeiling) );
+	savefile->Write( &ballSpeed, sizeof( ballSpeed ) );
+	savefile->Write( &ballsRemaining, sizeof( ballsRemaining ) );
+	savefile->Write( &ballsInPlay, sizeof( ballsInPlay ) );
+	savefile->Write( &ballHitCeiling, sizeof( ballHitCeiling ) );
 
 	// Write Entities
 	int i;
 	int numberOfEnts = entities.Num();
-	savefile->Write( &numberOfEnts, sizeof(numberOfEnts) );
-	for ( i=0; i<numberOfEnts; i++ ) {
+	savefile->Write( &numberOfEnts, sizeof( numberOfEnts ) );
+	for ( i = 0; i < numberOfEnts; i++ ) {
 		entities[i]->WriteToSaveGame( savefile );
 	}
 
 	// Write Balls
 	numberOfEnts = balls.Num();
-	savefile->Write( &numberOfEnts, sizeof(numberOfEnts) );
-	for ( i=0; i<numberOfEnts; i++ ) {
+	savefile->Write( &numberOfEnts, sizeof( numberOfEnts ) );
+	for ( i = 0; i < numberOfEnts; i++ ) {
 		int ballIndex = entities.FindIndex( balls[i] );
-		savefile->Write( &ballIndex, sizeof(ballIndex) );
+		savefile->Write( &ballIndex, sizeof( ballIndex ) );
 	}
 
 	// Write Powerups
 	numberOfEnts = powerUps.Num();
-	savefile->Write( &numberOfEnts, sizeof(numberOfEnts) );
-	for ( i=0; i<numberOfEnts; i++ ) {
+	savefile->Write( &numberOfEnts, sizeof( numberOfEnts ) );
+	for ( i = 0; i < numberOfEnts; i++ ) {
 		int powerIndex = entities.FindIndex( powerUps[i] );
-		savefile->Write( &powerIndex, sizeof(powerIndex) );
+		savefile->Write( &powerIndex, sizeof( powerIndex ) );
 	}
 
 	// Write paddle
@@ -488,10 +499,10 @@ void idGameBustOutWindow::WriteToSaveGame( idFile *savefile ) {
 
 	// Write Bricks
 	int row;
-	for ( row=0; row<BOARD_ROWS; row++ ) {
+	for ( row = 0; row < BOARD_ROWS; row++ ) {
 		numberOfEnts = board[row].Num();
-		savefile->Write( &numberOfEnts, sizeof(numberOfEnts) );
-		for ( i=0; i<numberOfEnts; i++ ) {
+		savefile->Write( &numberOfEnts, sizeof( numberOfEnts ) );
+		for ( i = 0; i < numberOfEnts; i++ ) {
 			board[row][i]->WriteToSaveGame( savefile );
 		}
 	}
@@ -515,33 +526,33 @@ void idGameBustOutWindow::ReadFromSaveGame( idFile *savefile ) {
 	onNewGame.ReadFromSaveGame( savefile );
 	onNewLevel.ReadFromSaveGame( savefile );
 
-	savefile->Read( &timeSlice, sizeof(timeSlice) );
-	savefile->Read( &gameOver, sizeof(gameOver) );
-	savefile->Read( &numLevels, sizeof(numLevels) );
+	savefile->Read( &timeSlice, sizeof( timeSlice ) );
+	savefile->Read( &gameOver, sizeof( gameOver ) );
+	savefile->Read( &numLevels, sizeof( numLevels ) );
 
 	// Board Data is loaded when GUI is loaded, don't need to save
 
-	savefile->Read( &numBricks, sizeof(numBricks) );
-	savefile->Read( &currentLevel, sizeof(currentLevel) );
+	savefile->Read( &numBricks, sizeof( numBricks ) );
+	savefile->Read( &currentLevel, sizeof( currentLevel ) );
 
-	savefile->Read( &updateScore, sizeof(updateScore) );
-	savefile->Read( &gameScore, sizeof(gameScore) );
-	savefile->Read( &nextBallScore, sizeof(nextBallScore) );
+	savefile->Read( &updateScore, sizeof( updateScore ) );
+	savefile->Read( &gameScore, sizeof( gameScore ) );
+	savefile->Read( &nextBallScore, sizeof( nextBallScore ) );
 
-	savefile->Read( &bigPaddleTime, sizeof(bigPaddleTime) );
-	savefile->Read( &paddleVelocity, sizeof(paddleVelocity) );
+	savefile->Read( &bigPaddleTime, sizeof( bigPaddleTime ) );
+	savefile->Read( &paddleVelocity, sizeof( paddleVelocity ) );
 
-	savefile->Read( &ballSpeed, sizeof(ballSpeed) );
-	savefile->Read( &ballsRemaining, sizeof(ballsRemaining) );
-	savefile->Read( &ballsInPlay, sizeof(ballsInPlay) );
-	savefile->Read( &ballHitCeiling, sizeof(ballHitCeiling) );
+	savefile->Read( &ballSpeed, sizeof( ballSpeed ) );
+	savefile->Read( &ballsRemaining, sizeof( ballsRemaining ) );
+	savefile->Read( &ballsInPlay, sizeof( ballsInPlay ) );
+	savefile->Read( &ballHitCeiling, sizeof( ballHitCeiling ) );
 
 	int i;
 	int numberOfEnts;
 
 	// Read entities
-	savefile->Read( &numberOfEnts, sizeof(numberOfEnts) );
-	for ( i=0; i<numberOfEnts; i++ ) {
+	savefile->Read( &numberOfEnts, sizeof( numberOfEnts ) );
+	for ( i = 0; i < numberOfEnts; i++ ) {
 		BOEntity *ent;
 
 		ent = new BOEntity( this );
@@ -550,18 +561,18 @@ void idGameBustOutWindow::ReadFromSaveGame( idFile *savefile ) {
 	}
 
 	// Read balls
-	savefile->Read( &numberOfEnts, sizeof(numberOfEnts) );
-	for ( i=0; i<numberOfEnts; i++ ) {
+	savefile->Read( &numberOfEnts, sizeof( numberOfEnts ) );
+	for ( i = 0; i < numberOfEnts; i++ ) {
 		int ballIndex;
-		savefile->Read( &ballIndex, sizeof(ballIndex) );
+		savefile->Read( &ballIndex, sizeof( ballIndex ) );
 		balls.Append( entities[ballIndex] );
 	}
 
 	// Read powerups
-	savefile->Read( &numberOfEnts, sizeof(numberOfEnts) );
-	for ( i=0; i<numberOfEnts; i++ ) {
+	savefile->Read( &numberOfEnts, sizeof( numberOfEnts ) );
+	for ( i = 0; i < numberOfEnts; i++ ) {
 		int powerIndex;
-		savefile->Read( &powerIndex, sizeof(powerIndex) );
+		savefile->Read( &powerIndex, sizeof( powerIndex ) );
 		balls.Append( entities[powerIndex] );
 	}
 
@@ -571,9 +582,9 @@ void idGameBustOutWindow::ReadFromSaveGame( idFile *savefile ) {
 
 	// Read board
 	int row;
-	for ( row=0; row<BOARD_ROWS; row++ ) {
-		savefile->Read( &numberOfEnts, sizeof(numberOfEnts) );
-		for ( i=0; i<numberOfEnts; i++ ) {
+	for ( row = 0; row < BOARD_ROWS; row++ ) {
+		savefile->Read( &numberOfEnts, sizeof( numberOfEnts ) );
+		for ( i = 0; i < numberOfEnts; i++ ) {
 			BOBrick *brick = new BOBrick();
 			brick->ReadFromSaveGame( savefile, this );
 			board[row].Append( brick );
@@ -649,18 +660,19 @@ void idGameBustOutWindow::CommonInit() {
 idGameBustOutWindow::HandleEvent
 =============================
 */
-const char *idGameBustOutWindow::HandleEvent(const sysEvent_t *event, bool *updateVisuals) {
+const char *idGameBustOutWindow::HandleEvent(
+	const sysEvent_t *event, bool *updateVisuals ) {
 	int key = event->evValue;
 
-	// need to call this to allow proper focus and capturing on embedded children
-	const char *ret = idWindow::HandleEvent(event, updateVisuals);
+	// need to call this to allow proper focus and capturing on embedded
+	// children
+	const char *ret = idWindow::HandleEvent( event, updateVisuals );
 
 	if ( event->evType == SE_KEY ) {
-
 		if ( !event->evValue2 ) {
 			return ret;
 		}
-		if ( key == K_MOUSE1) {
+		if ( key == K_MOUSE1 ) {
 			// Mouse was clicked
 			if ( ballsInPlay == 0 ) {
 				BOEntity *ball = CreateNewBall();
@@ -670,7 +682,7 @@ const char *idGameBustOutWindow::HandleEvent(const sysEvent_t *event, bool *upda
 				ball->position.y = 430.f;
 
 				ball->velocity.x = ballSpeed;
-				ball->velocity.y = -ballSpeed*2.f;
+				ball->velocity.y = -ballSpeed * 2.f;
 				ball->velocity.NormalizeFast();
 				ball->velocity *= ballSpeed;
 			}
@@ -687,28 +699,28 @@ const char *idGameBustOutWindow::HandleEvent(const sysEvent_t *event, bool *upda
 idGameBustOutWindow::ParseInternalVar
 =============================
 */
-bool idGameBustOutWindow::ParseInternalVar(const char *_name, idParser *src) {
-	if ( idStr::Icmp(_name, "gamerunning") == 0 ) {
+bool idGameBustOutWindow::ParseInternalVar( const char *_name, idParser *src ) {
+	if ( idStr::Icmp( _name, "gamerunning" ) == 0 ) {
 		gamerunning = src->ParseBool();
 		return true;
 	}
-	if ( idStr::Icmp(_name, "onFire") == 0 ) {
+	if ( idStr::Icmp( _name, "onFire" ) == 0 ) {
 		onFire = src->ParseBool();
 		return true;
 	}
-	if ( idStr::Icmp(_name, "onContinue") == 0 ) {
+	if ( idStr::Icmp( _name, "onContinue" ) == 0 ) {
 		onContinue = src->ParseBool();
 		return true;
 	}
-	if ( idStr::Icmp(_name, "onNewGame") == 0 ) {
+	if ( idStr::Icmp( _name, "onNewGame" ) == 0 ) {
 		onNewGame = src->ParseBool();
 		return true;
 	}
-	if ( idStr::Icmp(_name, "onNewLevel") == 0 ) {
+	if ( idStr::Icmp( _name, "onNewLevel" ) == 0 ) {
 		onNewLevel = src->ParseBool();
 		return true;
 	}
-	if ( idStr::Icmp(_name, "numLevels") == 0 ) {
+	if ( idStr::Icmp( _name, "numLevels" ) == 0 ) {
 		numLevels = src->ParseInt();
 
 		// Load all the level images
@@ -716,7 +728,7 @@ bool idGameBustOutWindow::ParseInternalVar(const char *_name, idParser *src) {
 		return true;
 	}
 
-	return idWindow::ParseInternalVar(_name, src);
+	return idWindow::ParseInternalVar( _name, src );
 }
 
 /*
@@ -724,26 +736,27 @@ bool idGameBustOutWindow::ParseInternalVar(const char *_name, idParser *src) {
 idGameBustOutWindow::GetWinVarByName
 =============================
 */
-idWinVar *idGameBustOutWindow::GetWinVarByName(const char *_name, bool winLookup, drawWin_t** owner) {
+idWinVar *idGameBustOutWindow::GetWinVarByName(
+	const char *_name, bool winLookup, drawWin_t **owner ) {
 	idWinVar *retVar = NULL;
 
-	if ( idStr::Icmp(_name, "gamerunning") == 0 ) {
+	if ( idStr::Icmp( _name, "gamerunning" ) == 0 ) {
 		retVar = &gamerunning;
-	} else 	if ( idStr::Icmp(_name, "onFire") == 0 ) {
+	} else if ( idStr::Icmp( _name, "onFire" ) == 0 ) {
 		retVar = &onFire;
-	} else 	if ( idStr::Icmp(_name, "onContinue") == 0 ) {
+	} else if ( idStr::Icmp( _name, "onContinue" ) == 0 ) {
 		retVar = &onContinue;
-	} else 	if ( idStr::Icmp(_name, "onNewGame") == 0 ) {
+	} else if ( idStr::Icmp( _name, "onNewGame" ) == 0 ) {
 		retVar = &onNewGame;
-	} else 	if ( idStr::Icmp(_name, "onNewLevel") == 0 ) {
+	} else if ( idStr::Icmp( _name, "onNewLevel" ) == 0 ) {
 		retVar = &onNewLevel;
 	}
 
-	if(retVar) {
+	if ( retVar ) {
 		return retVar;
 	}
 
-	return idWindow::GetWinVarByName(_name, winLookup, owner);
+	return idWindow::GetWinVarByName( _name, winLookup, owner );
 }
 
 /*
@@ -760,14 +773,14 @@ void idGameBustOutWindow::PostParse() {
 idGameBustOutWindow::Draw
 =============================
 */
-void idGameBustOutWindow::Draw(int time, float x, float y) {
+void idGameBustOutWindow::Draw( int time, float x, float y ) {
 	int i;
 
-	//Update the game every frame before drawing
+	// Update the game every frame before drawing
 	UpdateGame();
 
-	for( i = entities.Num()-1; i >= 0; i-- ) {
-		entities[i]->Draw(dc);
+	for ( i = entities.Num() - 1; i >= 0; i-- ) {
+		entities[i]->Draw( dc );
 	}
 }
 
@@ -777,7 +790,6 @@ idGameBustOutWindow::UpdateScore
 =============================
 */
 void idGameBustOutWindow::UpdateScore() {
-
 	if ( gameOver ) {
 		gui->HandleNamedEvent( "GameOver" );
 		return;
@@ -801,10 +813,10 @@ void idGameBustOutWindow::UpdateScore() {
 		nextBallScore = gameScore + 10000;
 	}
 
-	gui->SetStateString( "player_score", va("%i", gameScore ) );
-	gui->SetStateString( "balls_remaining", va("%i", ballsRemaining ) );
-	gui->SetStateString( "current_level", va("%i", currentLevel ) );
-	gui->SetStateString( "next_ball_score", va("%i", nextBallScore ) );
+	gui->SetStateString( "player_score", va( "%i", gameScore ) );
+	gui->SetStateString( "balls_remaining", va( "%i", ballsRemaining ) );
+	gui->SetStateString( "current_level", va( "%i", currentLevel ) );
+	gui->SetStateString( "next_ball_score", va( "%i", nextBallScore ) );
 }
 
 /*
@@ -813,15 +825,14 @@ idGameBustOutWindow::ClearBoard
 =============================
 */
 void idGameBustOutWindow::ClearBoard( void ) {
-	int i,j;
+	int i, j;
 
 	ClearPowerups();
 
 	ballHitCeiling = false;
 
-	for ( i=0; i<BOARD_ROWS; i++ ) {
-		for ( j=0; j<board[i].Num(); j++ ) {
-
+	for ( i = 0; i < BOARD_ROWS; i++ ) {
+		for ( j = 0; j < board[i].Num(); j++ ) {
 			BOBrick *brick = board[i][j];
 			brick->ent->removed = true;
 		}
@@ -862,36 +873,38 @@ idGameBustOutWindow::LoadBoardFiles
 =============================
 */
 void idGameBustOutWindow::LoadBoardFiles( void ) {
-	int i;
-	int w,h;
+	int       i;
+	int       w, h;
 	ID_TIME_T time;
-	int boardSize;
-	byte *currentBoard;
+	int       boardSize;
+	byte     *currentBoard;
 
 	if ( boardDataLoaded ) {
 		return;
 	}
 
 	boardSize = 9 * 12 * 4;
-	levelBoardData = (byte*)Mem_Alloc( boardSize * numLevels );
+	levelBoardData = (byte *)Mem_Alloc( boardSize * numLevels );
 
 	currentBoard = levelBoardData;
 
-	for ( i=0; i<numLevels; i++ ) {
+	for ( i = 0; i < numLevels; i++ ) {
 		byte *pic;
-		idStr	name = "guis/assets/bustout/level";
-		name += (i+1);
+		idStr name = "guis/assets/bustout/level";
+		name += ( i + 1 );
 		name += ".tga";
 
 		R_LoadImage( name, &pic, &w, &h, &time, false );
 
 		if ( pic != NULL ) {
 			if ( w != 9 || h != 12 ) {
-				common->DWarning( "Hell Bust-Out level image not correct dimensions! (%d x %d)", w, h );
+				common->DWarning( "Hell Bust-Out level image not correct "
+								  "dimensions! (%d x %d)",
+					w, h );
 			}
 
 			memcpy( currentBoard, pic, boardSize );
-			Mem_Free(pic);
+			Mem_Free( pic );
 		}
 
 		currentBoard += boardSize;
@@ -906,30 +919,30 @@ idGameBustOutWindow::SetCurrentBoard
 =============================
 */
 void idGameBustOutWindow::SetCurrentBoard( void ) {
-	int i,j;
-	int realLevel = ((currentLevel-1) % numLevels);
-	int boardSize;
+	int   i, j;
+	int   realLevel = ( ( currentLevel - 1 ) % numLevels );
+	int   boardSize;
 	byte *currentBoard;
-	float	bx = 11.f;
-	float	by = 24.f;
-	float	stepx = 619.f / 9.f;
-	float	stepy = ( 256 / 12.f );
+	float bx = 11.f;
+	float by = 24.f;
+	float stepx = 619.f / 9.f;
+	float stepy = ( 256 / 12.f );
 
 	boardSize = 9 * 12 * 4;
 	currentBoard = levelBoardData + ( realLevel * boardSize );
 
-	for ( j=0; j<BOARD_ROWS; j++ ) {
+	for ( j = 0; j < BOARD_ROWS; j++ ) {
 		bx = 11.f;
 
-		for ( i=0; i<9; i++ ) {
-			int pixelindex = (j*9*4) + (i*4);
+		for ( i = 0; i < 9; i++ ) {
+			int pixelindex = ( j * 9 * 4 ) + ( i * 4 );
 
 			if ( currentBoard[pixelindex + 3] ) {
 				idVec4 bcolor;
-				float pType = 0.f;
+				float  pType = 0.f;
 
 				BOEntity *bent = new BOEntity( this );
-				BOBrick *brick = new BOBrick( bent, bx, by, stepx, stepy );
+				BOBrick  *brick = new BOBrick( bent, bx, by, stepx, stepy );
 
 				bcolor.x = currentBoard[pixelindex + 0] / 255.f;
 				bcolor.y = currentBoard[pixelindex + 1] / 255.f;
@@ -962,14 +975,14 @@ void idGameBustOutWindow::SetCurrentBoard( void ) {
 idGameBustOutWindow::CreateNewBall
 =============================
 */
-BOEntity * idGameBustOutWindow::CreateNewBall( void ) {
+BOEntity *idGameBustOutWindow::CreateNewBall( void ) {
 	BOEntity *ball;
 
 	ball = new BOEntity( this );
 	ball->position.x = 300.f;
 	ball->position.y = 416.f;
 	ball->SetMaterial( "game/bustout/ball" );
-	ball->SetSize( BALL_RADIUS*2.f, BALL_RADIUS*2.f );
+	ball->SetSize( BALL_RADIUS * 2.f, BALL_RADIUS * 2.f );
 	ball->SetVisible( false );
 
 	ballsInPlay++;
@@ -985,7 +998,7 @@ BOEntity * idGameBustOutWindow::CreateNewBall( void ) {
 idGameBustOutWindow::CreatePowerup
 =============================
 */
-BOEntity * idGameBustOutWindow::CreatePowerup( BOBrick *brick ) {
+BOEntity *idGameBustOutWindow::CreatePowerup( BOBrick *brick ) {
 	BOEntity *powerEnt = new BOEntity( this );
 
 	powerEnt->position.x = brick->x;
@@ -995,19 +1008,17 @@ BOEntity * idGameBustOutWindow::CreatePowerup( BOBrick *brick ) {
 
 	powerEnt->powerup = brick->powerup;
 
-	switch( powerEnt->powerup ) {
+	switch ( powerEnt->powerup ) {
 		case POWERUP_BIGPADDLE:
 			powerEnt->SetMaterial( "game/bustout/powerup_bigpaddle" );
 			break;
 		case POWERUP_MULTIBALL:
 			powerEnt->SetMaterial( "game/bustout/powerup_multiball" );
 			break;
-		default:
-			powerEnt->SetMaterial( "textures/common/nodraw" );
-			break;
+		default: powerEnt->SetMaterial( "textures/common/nodraw" ); break;
 	}
 
-	powerEnt->SetSize( 619/9, 256/12 );
+	powerEnt->SetSize( 619 / 9, 256 / 12 );
 	powerEnt->SetVisible( true );
 
 	powerUps.Append( powerEnt );
@@ -1024,12 +1035,11 @@ idGameBustOutWindow::UpdatePowerups
 void idGameBustOutWindow::UpdatePowerups( void ) {
 	idVec2 pos;
 
-	for ( int i=0; i < powerUps.Num(); i++ ) {
+	for ( int i = 0; i < powerUps.Num(); i++ ) {
 		BOEntity *pUp = powerUps[i];
 
 		// Check for powerup falling below screen
 		if ( pUp->position.y > 480 ) {
-
 			powerUps.RemoveIndex( i );
 			pUp->removed = true;
 			continue;
@@ -1044,13 +1054,13 @@ void idGameBustOutWindow::UpdatePowerups( void ) {
 			BOEntity *ball;
 
 			// Give the powerup to the player
-			switch( pUp->powerup ) {
+			switch ( pUp->powerup ) {
 				case POWERUP_BIGPADDLE:
 					bigPaddleTime = gui->GetTime() + 15000;
 					break;
 				case POWERUP_MULTIBALL:
 					// Create 2 new balls in the spot of the existing ball
-					for ( int b=0; b<2; b++ ) {
+					for ( int b = 0; b < 2; b++ ) {
 						ball = CreateNewBall();
 						ball->position = balls[0]->position;
 						ball->velocity = balls[0]->velocity;
@@ -1066,12 +1076,12 @@ void idGameBustOutWindow::UpdatePowerups( void ) {
 						ball->SetVisible( true );
 					}
 					break;
-				default:
-					break;
+				default: break;
 			}
 
 			// Play the sound
-			session->sw->PlayShaderDirectly( "arcade_powerup", S_UNIQUE_CHANNEL );
+			session->sw->PlayShaderDirectly(
+				"arcade_powerup", S_UNIQUE_CHANNEL );
 
 			// Remove it
 			powerUps.RemoveIndex( i );
@@ -1105,7 +1115,7 @@ void idGameBustOutWindow::UpdatePaddle( void ) {
 	}
 	paddle->ent->position.x = paddle->x;
 
-	paddleVelocity = (paddle->x - oldPos);
+	paddleVelocity = ( paddle->x - oldPos );
 }
 
 /*
@@ -1114,9 +1124,9 @@ idGameBustOutWindow::UpdateBall
 =============================
 */
 void idGameBustOutWindow::UpdateBall( void ) {
-	int ballnum,i,j;
-	bool playSoundBounce = false;
-	bool playSoundBrick = false;
+	int        ballnum, i, j;
+	bool       playSoundBounce = false;
+	bool       playSoundBrick = false;
 	static int bounceChannel = 1;
 
 	if ( ballsInPlay == 0 ) {
@@ -1154,13 +1164,14 @@ void idGameBustOutWindow::UpdateBall( void ) {
 
 		// Check for Paddle collision
 		idVec2 ballCenter = ball->position + idVec2( BALL_RADIUS, BALL_RADIUS );
-		collideDir_t collision = paddle->checkCollision( ballCenter, ball->velocity );
+		collideDir_t collision =
+			paddle->checkCollision( ballCenter, ball->velocity );
 
 		if ( collision == COLLIDE_UP ) {
 			if ( ball->velocity.y > 0 ) {
-				idVec2	paddleVec( paddleVelocity*2, 0 );
-				float	centerX;
-				
+				idVec2 paddleVec( paddleVelocity * 2, 0 );
+				float  centerX;
+
 				if ( bigPaddleTime > gui->GetTime() ) {
 					centerX = paddle->x + 80.f;
 				} else {
@@ -1169,7 +1180,7 @@ void idGameBustOutWindow::UpdateBall( void ) {
 
 				ball->velocity.y = -ball->velocity.y;
 
-				paddleVec.x += (ball->position.x - centerX) * 2;
+				paddleVec.x += ( ball->position.x - centerX ) * 2;
 
 				ball->velocity += paddleVec;
 				ball->velocity.NormalizeFast();
@@ -1187,11 +1198,11 @@ void idGameBustOutWindow::UpdateBall( void ) {
 		collision = COLLIDE_NONE;
 
 		// Check for collision with bricks
-		for ( i=0; i<BOARD_ROWS; i++ ) {
+		for ( i = 0; i < BOARD_ROWS; i++ ) {
 			int num = board[i].Num();
 
-			for ( j=0; j<num; j++ ) {
-				BOBrick *brick = (board[i])[j];
+			for ( j = 0; j < num; j++ ) {
+				BOBrick *brick = ( board[i] )[j];
 
 				collision = brick->checkCollision( ballCenter, ball->velocity );
 				if ( collision ) {
@@ -1229,7 +1240,8 @@ void idGameBustOutWindow::UpdateBall( void ) {
 		}
 
 		if ( playSoundBounce ) {
-			session->sw->PlayShaderDirectly( "arcade_ballbounce", bounceChannel );
+			session->sw->PlayShaderDirectly(
+				"arcade_ballbounce", bounceChannel );
 		} else if ( playSoundBrick ) {
 			session->sw->PlayShaderDirectly( "arcade_brickhit", bounceChannel );
 		}
@@ -1243,7 +1255,7 @@ void idGameBustOutWindow::UpdateBall( void ) {
 	}
 
 	// Check to see if any balls were removed from play
-	for ( ballnum=0; ballnum<balls.Num(); ballnum++ ) {
+	for ( ballnum = 0; ballnum < balls.Num(); ballnum++ ) {
 		if ( balls[ballnum]->removed ) {
 			ballsInPlay--;
 			balls.RemoveIndex( ballnum );
@@ -1256,12 +1268,14 @@ void idGameBustOutWindow::UpdateBall( void ) {
 			gameOver = true;
 
 			// Game Over sound
-			session->sw->PlayShaderDirectly( "arcade_sadsound", S_UNIQUE_CHANNEL );
+			session->sw->PlayShaderDirectly(
+				"arcade_sadsound", S_UNIQUE_CHANNEL );
 		} else {
 			ballsRemaining--;
 
 			// Ball was lost, but game is not over
-			session->sw->PlayShaderDirectly( "arcade_missedball", S_UNIQUE_CHANNEL );
+			session->sw->PlayShaderDirectly(
+				"arcade_missedball", S_UNIQUE_CHANNEL );
 		}
 
 		ClearPowerups();
@@ -1297,7 +1311,7 @@ void idGameBustOutWindow::UpdateGame() {
 		ClearBoard();
 		SetCurrentBoard();
 
-		ballSpeed = BALL_SPEED * ( 1.f + ((float)currentLevel/5.f) );
+		ballSpeed = BALL_SPEED * ( 1.f + ( (float)currentLevel / 5.f ) );
 		if ( ballSpeed > BALL_MAXSPEED ) {
 			ballSpeed = BALL_MAXSPEED;
 		}
@@ -1305,22 +1319,21 @@ void idGameBustOutWindow::UpdateGame() {
 		onNewLevel = false;
 	}
 
-	if(gamerunning == true) {
-
+	if ( gamerunning == true ) {
 		UpdatePaddle();
 		UpdateBall();
 		UpdatePowerups();
 
-		for( i = 0; i < entities.Num(); i++ ) {
+		for ( i = 0; i < entities.Num(); i++ ) {
 			entities[i]->Update( timeSlice, gui->GetTime() );
 		}
 
 		// Delete entities that need to be deleted
-		for( i = entities.Num()-1; i >= 0; i-- ) {
-			if( entities[i]->removed ) {
-				BOEntity* ent = entities[i];
+		for ( i = entities.Num() - 1; i >= 0; i-- ) {
+			if ( entities[i]->removed ) {
+				BOEntity *ent = entities[i];
 				delete ent;
-				entities.RemoveIndex(i);
+				entities.RemoveIndex( i );
 			}
 		}
 

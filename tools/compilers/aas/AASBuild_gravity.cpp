@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -31,16 +37,15 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "AASBuild_local.h"
 
-
 /*
 ============
 idAASBuild::SetPortalFlags_r
 ============
 */
 void idAASBuild::SetPortalFlags_r( idBrushBSPNode *node ) {
-	int s;
+	int               s;
 	idBrushBSPPortal *p;
-	idVec3 normal;
+	idVec3            normal;
 
 	if ( !node ) {
 		return;
@@ -50,22 +55,21 @@ void idAASBuild::SetPortalFlags_r( idBrushBSPNode *node ) {
 		return;
 	}
 
-	if ( !node->GetChild(0) && !node->GetChild(1) ) {
-		for ( p = node->GetPortals(); p; p = p->Next(s) ) {
-			s = (p->GetNode(1) == node);
+	if ( !node->GetChild( 0 ) && !node->GetChild( 1 ) ) {
+		for ( p = node->GetPortals(); p; p = p->Next( s ) ) {
+			s = ( p->GetNode( 1 ) == node );
 
 			// if solid at the other side of the portal
-			if ( p->GetNode(!s)->GetContents() & AREACONTENTS_SOLID ) {
+			if ( p->GetNode( !s )->GetContents() & AREACONTENTS_SOLID ) {
 				if ( s ) {
 					normal = -p->GetPlane().Normal();
-				}
-				else {
+				} else {
 					normal = p->GetPlane().Normal();
 				}
-				if ( normal * aasSettings->invGravityDir > aasSettings->minFloorCos ) {
+				if ( normal * aasSettings->invGravityDir
+					> aasSettings->minFloorCos ) {
 					p->SetFlag( FACE_FLOOR );
-				}
-				else {
+				} else {
 					p->SetFlag( FACE_SOLID );
 				}
 			}
@@ -73,8 +77,8 @@ void idAASBuild::SetPortalFlags_r( idBrushBSPNode *node ) {
 		return;
 	}
 
-	SetPortalFlags_r( node->GetChild(0) );
-	SetPortalFlags_r( node->GetChild(1) );
+	SetPortalFlags_r( node->GetChild( 0 ) );
+	SetPortalFlags_r( node->GetChild( 1 ) );
 }
 
 /*
@@ -86,14 +90,13 @@ bool idAASBuild::PortalIsGap( idBrushBSPPortal *portal, int side ) {
 	idVec3 normal;
 
 	// if solid at the other side of the portal
-	if ( portal->GetNode(!side)->GetContents() & AREACONTENTS_SOLID ) {
+	if ( portal->GetNode( !side )->GetContents() & AREACONTENTS_SOLID ) {
 		return false;
 	}
 
 	if ( side ) {
-		normal = -(portal->GetPlane().Normal());
-	}
-	else {
+		normal = -( portal->GetPlane().Normal() );
+	} else {
 		normal = portal->GetPlane().Normal();
 	}
 	if ( normal * aasSettings->invGravityDir > aasSettings->minFloorCos ) {
@@ -107,32 +110,33 @@ bool idAASBuild::PortalIsGap( idBrushBSPPortal *portal, int side ) {
 idAASBuild::GravSubdivLeafNode
 ============
 */
-#define FACE_CHECKED			BIT(31)
-#define GRAVSUBDIV_EPSILON		0.1f
+#define FACE_CHECKED       BIT( 31 )
+#define GRAVSUBDIV_EPSILON 0.1f
 
 void idAASBuild::GravSubdivLeafNode( idBrushBSPNode *node ) {
-	int s1, s2, i, j, k, side1;
-	int numSplits, numSplitters;
+	int               s1, s2, i, j, k, side1;
+	int               numSplits, numSplitters;
 	idBrushBSPPortal *p1, *p2;
-	idWinding *w1, *w2;
-	idVec3 normal;
-	idPlane plane;
-	idPlaneSet planeList;
-	float d, min, max;
-	int *splitterOrder;
-	int *bestNumSplits;
-	int floor, gap, numFloorChecked;
+	idWinding        *w1, *w2;
+	idVec3            normal;
+	idPlane           plane;
+	idPlaneSet        planeList;
+	float             d, min, max;
+	int              *splitterOrder;
+	int              *bestNumSplits;
+	int               floor, gap, numFloorChecked;
 
-	// if this leaf node is already classified it cannot have a combination of floor and gap portals
-	if ( node->GetFlags() & (AREA_FLOOR|AREA_GAP) ) {
+	// if this leaf node is already classified it cannot have a combination of
+	// floor and gap portals
+	if ( node->GetFlags() & ( AREA_FLOOR | AREA_GAP ) ) {
 		return;
 	}
 
 	floor = gap = 0;
 
 	// check if the area has a floor
-	for ( p1 = node->GetPortals(); p1; p1 = p1->Next(s1) ) {
-		s1 = (p1->GetNode(1) == node);
+	for ( p1 = node->GetPortals(); p1; p1 = p1->Next( s1 ) ) {
+		s1 = ( p1->GetNode( 1 ) == node );
 
 		if ( p1->GetFlags() & FACE_FLOOR ) {
 			floor++;
@@ -140,8 +144,8 @@ void idAASBuild::GravSubdivLeafNode( idBrushBSPNode *node ) {
 	}
 
 	// find seperating planes between gap and floor portals
-	for ( p1 = node->GetPortals(); p1; p1 = p1->Next(s1) ) {
-		s1 = (p1->GetNode(1) == node);
+	for ( p1 = node->GetPortals(); p1; p1 = p1->Next( s1 ) ) {
+		s1 = ( p1->GetNode( 1 ) == node );
 
 		// if the portal is a gap seen from this side
 		if ( PortalIsGap( p1, s1 ) ) {
@@ -150,8 +154,7 @@ void idAASBuild::GravSubdivLeafNode( idBrushBSPNode *node ) {
 			if ( !floor ) {
 				break;
 			}
-		}
-		else {
+		} else {
 			continue;
 		}
 
@@ -161,15 +164,16 @@ void idAASBuild::GravSubdivLeafNode( idBrushBSPNode *node ) {
 
 		// test all edges of the gap
 		for ( i = 0; i < w1->GetNumPoints(); i++ ) {
-
-			// create a plane through the edge of the gap parallel to the direction of gravity
-			normal = (*w1)[(i+1)%w1->GetNumPoints()].ToVec3() - (*w1)[i].ToVec3();
+			// create a plane through the edge of the gap parallel to the
+			// direction of gravity
+			normal = ( *w1 )[( i + 1 ) % w1->GetNumPoints()].ToVec3()
+				- ( *w1 )[i].ToVec3();
 			normal = normal.Cross( aasSettings->invGravityDir );
 			if ( normal.Normalize() < 0.2f ) {
 				continue;
 			}
 			plane.SetNormal( normal );
-			plane.FitThroughPoint( (*w1)[i].ToVec3() );
+			plane.FitThroughPoint( ( *w1 )[i].ToVec3() );
 
 			// get the side of the plane the gap is on
 			side1 = w1->PlaneSide( plane, GRAVSUBDIV_EPSILON );
@@ -177,9 +181,10 @@ void idAASBuild::GravSubdivLeafNode( idBrushBSPNode *node ) {
 				break;
 			}
 
-			// test if the plane through the edge of the gap seperates the gap from a floor portal
-			for ( p2 = node->GetPortals(); p2; p2 = p2->Next(s2) ) {
-				s2 = (p2->GetNode(1) == node);
+			// test if the plane through the edge of the gap seperates the gap
+			// from a floor portal
+			for ( p2 = node->GetPortals(); p2; p2 = p2->Next( s2 ) ) {
+				s2 = ( p2->GetNode( 1 ) == node );
 
 				if ( !( p2->GetFlags() & FACE_FLOOR ) ) {
 					continue;
@@ -195,9 +200,10 @@ void idAASBuild::GravSubdivLeafNode( idBrushBSPNode *node ) {
 				max = GRAVSUBDIV_EPSILON;
 				if ( side1 == SIDE_FRONT ) {
 					for ( j = 0; j < w2->GetNumPoints(); j++ ) {
-						d = plane.Distance( (*w2)[j].ToVec3() );
+						d = plane.Distance( ( *w2 )[j].ToVec3() );
 						if ( d >= GRAVSUBDIV_EPSILON ) {
-							break;	// point at the same side of the plane as the gap
+							// point at the same side of the plane as the gap
+							break;
 						}
 						d = idMath::Fabs( d );
 						if ( d < min ) {
@@ -207,12 +213,12 @@ void idAASBuild::GravSubdivLeafNode( idBrushBSPNode *node ) {
 							max = d;
 						}
 					}
-				}
-				else {
+				} else {
 					for ( j = 0; j < w2->GetNumPoints(); j++ ) {
-						d = plane.Distance( (*w2)[j].ToVec3() );
+						d = plane.Distance( ( *w2 )[j].ToVec3() );
 						if ( d <= -GRAVSUBDIV_EPSILON ) {
-							break;	// point at the same side of the plane as the gap
+							// point at the same side of the plane as the gap
+							break;
 						}
 						d = idMath::Fabs( d );
 						if ( d < min ) {
@@ -224,7 +230,8 @@ void idAASBuild::GravSubdivLeafNode( idBrushBSPNode *node ) {
 					}
 				}
 
-				// a point of the floor portal was found to be at the same side of the plane as the gap
+				// a point of the floor portal was found to be at the same side
+				// of the plane as the gap
 				if ( j < w2->GetNumPoints() ) {
 					continue;
 				}
@@ -236,25 +243,23 @@ void idAASBuild::GravSubdivLeafNode( idBrushBSPNode *node ) {
 
 				p2->SetFlag( FACE_CHECKED );
 				numFloorChecked++;
-
 			}
 			if ( numFloorChecked == floor ) {
 				break;
 			}
 		}
 
-		for ( p2 = node->GetPortals(); p2; p2 = p2->Next(s2) ) {
-			s2 = (p2->GetNode(1) == node);
+		for ( p2 = node->GetPortals(); p2; p2 = p2->Next( s2 ) ) {
+			s2 = ( p2->GetNode( 1 ) == node );
 			p2->RemoveFlag( FACE_CHECKED );
 		}
 	}
 
 	// if the leaf node does not have both floor and gap portals
-	if ( !( gap && floor) ) {
+	if ( !( gap && floor ) ) {
 		if ( floor ) {
 			node->SetFlag( AREA_FLOOR );
-		}
-		else if ( gap ) {
+		} else if ( gap ) {
 			node->SetFlag( AREA_GAP );
 		}
 		return;
@@ -262,21 +267,23 @@ void idAASBuild::GravSubdivLeafNode( idBrushBSPNode *node ) {
 
 	// if no valid seperators found
 	if ( planeList.Num() == 0 ) {
-		// NOTE: this should never happend, if it does the leaf node has degenerate portals
+		// NOTE: this should never happend, if it does the leaf node has
+		// degenerate portals
 		return;
 	}
 
-	splitterOrder = (int *) _alloca( planeList.Num() * sizeof( int ) );
-	bestNumSplits = (int *) _alloca( planeList.Num() * sizeof( int ) );
+	splitterOrder = (int *)_alloca( planeList.Num() * sizeof( int ) );
+	bestNumSplits = (int *)_alloca( planeList.Num() * sizeof( int ) );
 	numSplitters = 0;
 
 	// test all possible seperators and sort them from best to worst
 	for ( i = 0; i < planeList.Num(); i += 2 ) {
 		numSplits = 0;
 
-		for ( p1 = node->GetPortals(); p1; p1 = p1->Next(s1) ) {
-			s1 = (p1->GetNode(1) == node);
-			if ( p1->GetWinding()->PlaneSide( planeList[i], 0.1f ) == SIDE_CROSS ) {
+		for ( p1 = node->GetPortals(); p1; p1 = p1->Next( s1 ) ) {
+			s1 = ( p1->GetNode( 1 ) == node );
+			if ( p1->GetWinding()->PlaneSide( planeList[i], 0.1f )
+				== SIDE_CROSS ) {
 				numSplits++;
 			}
 		}
@@ -284,8 +291,8 @@ void idAASBuild::GravSubdivLeafNode( idBrushBSPNode *node ) {
 		for ( j = 0; j < numSplitters; j++ ) {
 			if ( numSplits < bestNumSplits[j] ) {
 				for ( k = numSplitters; k > j; k-- ) {
-					bestNumSplits[k] = bestNumSplits[k-1];
-					splitterOrder[k] = splitterOrder[k-1];
+					bestNumSplits[k] = bestNumSplits[k - 1];
+					splitterOrder[k] = splitterOrder[k - 1];
 				}
 				bestNumSplits[j] = numSplits;
 				splitterOrder[j] = i;
@@ -307,15 +314,15 @@ void idAASBuild::GravSubdivLeafNode( idBrushBSPNode *node ) {
 			break;
 		}
 	}
-	if ( i >= numSplitters) {
+	if ( i >= numSplitters ) {
 		return;
 	}
 
 	DisplayRealTimeString( "\r%6d", ++numGravitationalSubdivisions );
 
 	// test children for further splits
-	GravSubdivLeafNode( node->GetChild(0) );
-	GravSubdivLeafNode( node->GetChild(1) );
+	GravSubdivLeafNode( node->GetChild( 0 ) );
+	GravSubdivLeafNode( node->GetChild( 1 ) );
 }
 
 /*
@@ -324,7 +331,6 @@ idAASBuild::GravSubdiv_r
 ============
 */
 void idAASBuild::GravSubdiv_r( idBrushBSPNode *node ) {
-
 	if ( !node ) {
 		return;
 	}
@@ -333,13 +339,13 @@ void idAASBuild::GravSubdiv_r( idBrushBSPNode *node ) {
 		return;
 	}
 
-	if ( !node->GetChild(0) && !node->GetChild(1) ) {
+	if ( !node->GetChild( 0 ) && !node->GetChild( 1 ) ) {
 		GravSubdivLeafNode( node );
 		return;
 	}
 
-	GravSubdiv_r( node->GetChild(0) );
-	GravSubdiv_r( node->GetChild(1) );
+	GravSubdiv_r( node->GetChild( 0 ) );
+	GravSubdiv_r( node->GetChild( 1 ) );
 }
 
 /*

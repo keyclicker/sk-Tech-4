@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -33,14 +39,13 @@ If you have questions concerning this license or the applicable additional terms
 #include "AASFile_local.h"
 #include "AASCluster.h"
 
-
 /*
 ================
 idAASCluster::UpdatePortal
 ================
 */
 bool idAASCluster::UpdatePortal( int areaNum, int clusterNum ) {
-	int portalNum;
+	int          portalNum;
 	aasPortal_t *portal;
 
 	// find the portal for this area
@@ -69,12 +74,9 @@ bool idAASCluster::UpdatePortal( int areaNum, int clusterNum ) {
 		portal->clusters[0] = clusterNum;
 	}
 	// if the portal has no back cluster yet
-	else if ( !portal->clusters[1] )
-	{
+	else if ( !portal->clusters[1] ) {
 		portal->clusters[1] = clusterNum;
-	}
-	else
-	{
+	} else {
 		// remove the cluster portal flag contents
 		file->areas[areaNum].contents &= ~AREACONTENTS_CLUSTERPORTAL;
 		return false;
@@ -95,9 +97,9 @@ idAASCluster::FloodClusterAreas_r
 ================
 */
 bool idAASCluster::FloodClusterAreas_r( int areaNum, int clusterNum ) {
-	aasArea_t *area;
-	aasFace_t *face;
-	int faceNum, i;
+	aasArea_t      *area;
+	aasFace_t      *face;
+	int             faceNum, i;
 	idReachability *reach;
 
 	area = &file->areas[areaNum];
@@ -107,8 +109,10 @@ bool idAASCluster::FloodClusterAreas_r( int areaNum, int clusterNum ) {
 		if ( area->cluster == clusterNum ) {
 			return true;
 		}
-		// there's a reachability going from one cluster to another only in one direction
-		common->Error( "cluster %d touched cluster %d at area %d\r\n", clusterNum, file->areas[areaNum].cluster, areaNum );
+		// there's a reachability going from one cluster to another only in one
+		// direction
+		common->Error( "cluster %d touched cluster %d at area %d\r\n",
+			clusterNum, file->areas[areaNum].cluster, areaNum );
 		return false;
 	}
 
@@ -123,7 +127,7 @@ bool idAASCluster::FloodClusterAreas_r( int areaNum, int clusterNum ) {
 	if ( !noFaceFlood ) {
 		// use area faces to flood into adjacent areas
 		for ( i = 0; i < area->numFaces; i++ ) {
-			faceNum = abs(file->faceIndex[area->firstFace + i]);
+			faceNum = abs( file->faceIndex[area->firstFace + i] );
 			face = &file->faces[faceNum];
 			if ( face->areas[0] == areaNum ) {
 				if ( face->areas[1] ) {
@@ -131,8 +135,7 @@ bool idAASCluster::FloodClusterAreas_r( int areaNum, int clusterNum ) {
 						return false;
 					}
 				}
-			}
-			else {
+			} else {
 				if ( face->areas[0] ) {
 					if ( !FloodClusterAreas_r( face->areas[0], clusterNum ) ) {
 						return false;
@@ -144,14 +147,15 @@ bool idAASCluster::FloodClusterAreas_r( int areaNum, int clusterNum ) {
 
 	// use the reachabilities to flood into other areas
 	for ( reach = file->areas[areaNum].reach; reach; reach = reach->next ) {
-		if ( !FloodClusterAreas_r( reach->toAreaNum, clusterNum) ) {
+		if ( !FloodClusterAreas_r( reach->toAreaNum, clusterNum ) ) {
 			return false;
 		}
 	}
 
 	// use the reversed reachabilities to flood into other areas
-	for ( reach = file->areas[areaNum].rev_reach; reach; reach = reach->rev_next ) {
-		if ( !FloodClusterAreas_r( reach->fromAreaNum, clusterNum) ) {
+	for ( reach = file->areas[areaNum].rev_reach; reach;
+		reach = reach->rev_next ) {
+		if ( !FloodClusterAreas_r( reach->fromAreaNum, clusterNum ) ) {
 			return false;
 		}
 	}
@@ -178,9 +182,9 @@ idAASCluster::NumberClusterAreas
 ================
 */
 void idAASCluster::NumberClusterAreas( int clusterNum ) {
-	int i, portalNum;
+	int           i, portalNum;
 	aasCluster_t *cluster;
-	aasPortal_t *portal;
+	aasPortal_t  *portal;
 
 	cluster = &file->clusters[clusterNum];
 	cluster->numAreas = 0;
@@ -188,12 +192,12 @@ void idAASCluster::NumberClusterAreas( int clusterNum ) {
 
 	// number all areas in this cluster WITH reachabilities
 	for ( i = 1; i < file->areas.Num(); i++ ) {
-
 		if ( file->areas[i].cluster != clusterNum ) {
 			continue;
 		}
 
-		if ( !(file->areas[i].flags & (AREA_REACHABLE_WALK|AREA_REACHABLE_FLY)) ) {
+		if ( !( file->areas[i].flags
+				 & ( AREA_REACHABLE_WALK | AREA_REACHABLE_FLY ) ) ) {
 			continue;
 		}
 
@@ -206,14 +210,14 @@ void idAASCluster::NumberClusterAreas( int clusterNum ) {
 		portalNum = file->portalIndex[cluster->firstPortal + i];
 		portal = &file->portals[portalNum];
 
-		if ( !(file->areas[portal->areaNum].flags & (AREA_REACHABLE_WALK|AREA_REACHABLE_FLY)) ) {
+		if ( !( file->areas[portal->areaNum].flags
+				 & ( AREA_REACHABLE_WALK | AREA_REACHABLE_FLY ) ) ) {
 			continue;
 		}
 
 		if ( portal->clusters[0] == clusterNum ) {
 			portal->clusterAreaNum[0] = cluster->numAreas++;
-		}
-		else {
+		} else {
 			portal->clusterAreaNum[1] = cluster->numAreas++;
 		}
 		cluster->numReachableAreas++;
@@ -221,12 +225,12 @@ void idAASCluster::NumberClusterAreas( int clusterNum ) {
 
 	// number all areas in this cluster WITHOUT reachabilities
 	for ( i = 1; i < file->areas.Num(); i++ ) {
-
 		if ( file->areas[i].cluster != clusterNum ) {
 			continue;
 		}
 
-		if ( file->areas[i].flags & (AREA_REACHABLE_WALK|AREA_REACHABLE_FLY) ) {
+		if ( file->areas[i].flags
+			& ( AREA_REACHABLE_WALK | AREA_REACHABLE_FLY ) ) {
 			continue;
 		}
 
@@ -238,14 +242,14 @@ void idAASCluster::NumberClusterAreas( int clusterNum ) {
 		portalNum = file->portalIndex[cluster->firstPortal + i];
 		portal = &file->portals[portalNum];
 
-		if ( file->areas[portal->areaNum].flags & (AREA_REACHABLE_WALK|AREA_REACHABLE_FLY) ) {
+		if ( file->areas[portal->areaNum].flags
+			& ( AREA_REACHABLE_WALK | AREA_REACHABLE_FLY ) ) {
 			continue;
 		}
 
 		if ( portal->clusters[0] == clusterNum ) {
 			portal->clusterAreaNum[0] = cluster->numAreas++;
-		}
-		else {
+		} else {
 			portal->clusterAreaNum[1] = cluster->numAreas++;
 		}
 	}
@@ -257,7 +261,7 @@ idAASCluster::FindClusters
 ================
 */
 bool idAASCluster::FindClusters( void ) {
-	int i, clusterNum;
+	int          i, clusterNum;
 	aasCluster_t cluster;
 
 	RemoveAreaClusterNumbers();
@@ -270,7 +274,8 @@ bool idAASCluster::FindClusters( void ) {
 
 		// if not flooding through faces only use areas that have reachabilities
 		if ( noFaceFlood ) {
-			if ( !(file->areas[i].flags & (AREA_REACHABLE_WALK|AREA_REACHABLE_FLY)) ) {
+			if ( !( file->areas[i].flags
+					 & ( AREA_REACHABLE_WALK | AREA_REACHABLE_FLY ) ) ) {
 				continue;
 			}
 		}
@@ -304,7 +309,7 @@ idAASCluster::CreatePortals
 ================
 */
 void idAASCluster::CreatePortals( void ) {
-	int i;
+	int         i;
 	aasPortal_t portal;
 
 	for ( i = 1; i < file->areas.Num(); i++ ) {
@@ -324,11 +329,11 @@ idAASCluster::TestPortals
 ================
 */
 bool idAASCluster::TestPortals( void ) {
-	int i;
-	aasPortal_t *portal, *portal2;
-	aasArea_t *area, *area2;
+	int             i;
+	aasPortal_t    *portal, *portal2;
+	aasArea_t      *area, *area2;
 	idReachability *reach;
-	bool ok;
+	bool            ok;
 
 	ok = true;
 	for ( i = 1; i < file->portals.Num(); i++ ) {
@@ -336,13 +341,14 @@ bool idAASCluster::TestPortals( void ) {
 		area = &file->areas[portal->areaNum];
 
 		// if this portal was already removed
-		if ( !( area->contents & AREACONTENTS_CLUSTERPORTAL) ) {
+		if ( !( area->contents & AREACONTENTS_CLUSTERPORTAL ) ) {
 			continue;
 		}
 
-		// may not removed this portal if it has a reachability to a removed portal
+		// may not removed this portal if it has a reachability to a removed
+		// portal
 		for ( reach = area->reach; reach; reach = reach->next ) {
-			area2 = &file->areas[ reach->toAreaNum ];
+			area2 = &file->areas[reach->toAreaNum];
 			if ( area2->contents & AREACONTENTS_CLUSTERPORTAL ) {
 				continue;
 			}
@@ -354,9 +360,10 @@ bool idAASCluster::TestPortals( void ) {
 			continue;
 		}
 
-		// may not removed this portal if it has a reversed reachability to a removed portal
+		// may not removed this portal if it has a reversed reachability to a
+		// removed portal
 		for ( reach = area->rev_reach; reach; reach = reach->rev_next ) {
-			area2 = &file->areas[ reach->toAreaNum ];
+			area2 = &file->areas[reach->toAreaNum];
 			if ( area2->contents & AREACONTENTS_CLUSTERPORTAL ) {
 				continue;
 			}
@@ -380,11 +387,12 @@ bool idAASCluster::TestPortals( void ) {
 			continue;
 		}
 
-		// this portal may not have reachabilities to a portal that doesn't seperate the same clusters
+		// this portal may not have reachabilities to a portal that doesn't
+		// seperate the same clusters
 		for ( reach = area->reach; reach; reach = reach->next ) {
-			area2 = &file->areas[ reach->toAreaNum ];
+			area2 = &file->areas[reach->toAreaNum];
 
-			if ( !(area2->contents & AREACONTENTS_CLUSTERPORTAL) ) {
+			if ( !( area2->contents & AREACONTENTS_CLUSTERPORTAL ) ) {
 				continue;
 			}
 
@@ -394,10 +402,12 @@ bool idAASCluster::TestPortals( void ) {
 				continue;
 			}
 
-			portal2 = &file->portals[ -file->areas[ reach->toAreaNum ].cluster ];
+			portal2 = &file->portals[-file->areas[reach->toAreaNum].cluster];
 
-			if ( ( portal2->clusters[0] != portal->clusters[0] && portal2->clusters[0] != portal->clusters[1] ) ||
-				( portal2->clusters[1] != portal->clusters[0] && portal2->clusters[1] != portal->clusters[1] ) ) {
+			if ( ( portal2->clusters[0] != portal->clusters[0]
+					 && portal2->clusters[0] != portal->clusters[1] )
+				|| ( portal2->clusters[1] != portal->clusters[0]
+					&& portal2->clusters[1] != portal->clusters[1] ) ) {
 				area2->contents &= ~AREACONTENTS_CLUSTERPORTAL;
 				ok = false;
 				continue;
@@ -414,7 +424,8 @@ idAASCluster::RemoveInvalidPortals
 ================
 */
 void idAASCluster::RemoveInvalidPortals( void ) {
-	int i, j, k, face1Num, face2Num, otherAreaNum, numOpenAreas, numInvalidPortals;
+	int i, j, k, face1Num, face2Num, otherAreaNum, numOpenAreas,
+		numInvalidPortals;
 	aasFace_t *face1, *face2;
 
 	numInvalidPortals = 0;
@@ -425,18 +436,18 @@ void idAASCluster::RemoveInvalidPortals( void ) {
 
 		numOpenAreas = 0;
 		for ( j = 0; j < file->areas[i].numFaces; j++ ) {
-			face1Num = file->faceIndex[ file->areas[i].firstFace + j ];
-			face1 = &file->faces[ abs(face1Num) ];
-			otherAreaNum = face1->areas[ face1Num < 0 ];
+			face1Num = file->faceIndex[file->areas[i].firstFace + j];
+			face1 = &file->faces[abs( face1Num )];
+			otherAreaNum = face1->areas[face1Num < 0];
 
 			if ( !otherAreaNum ) {
 				continue;
 			}
 
 			for ( k = 0; k < j; k++ ) {
-				face2Num = file->faceIndex[ file->areas[i].firstFace + k ];
-				face2 = &file->faces[ abs(face2Num) ];
-				if ( otherAreaNum == face2->areas[ face2Num < 0 ] ) {
+				face2Num = file->faceIndex[file->areas[i].firstFace + k];
+				face2 = &file->faces[abs( face2Num )];
+				if ( otherAreaNum == face2->areas[face2Num < 0] ) {
 					break;
 				}
 			}
@@ -444,7 +455,8 @@ void idAASCluster::RemoveInvalidPortals( void ) {
 				continue;
 			}
 
-			if ( !( file->areas[otherAreaNum].contents & AREACONTENTS_CLUSTERPORTAL ) ) {
+			if ( !( file->areas[otherAreaNum].contents
+					 & AREACONTENTS_CLUSTERPORTAL ) ) {
 				numOpenAreas++;
 			}
 		}
@@ -464,7 +476,6 @@ idAASCluster::Build
 ================
 */
 bool idAASCluster::Build( idAASFileLocal *file ) {
-
 	common->Printf( "[Clustering]\n" );
 
 	this->file = file;
@@ -472,8 +483,7 @@ bool idAASCluster::Build( idAASFileLocal *file ) {
 
 	RemoveInvalidPortals();
 
-	while( 1 ) {
-
+	while ( 1 ) {
 		// delete all existing clusters
 		file->DeleteClusters();
 
@@ -499,7 +509,8 @@ bool idAASCluster::Build( idAASFileLocal *file ) {
 	common->Printf( "%6d clusters\n", file->clusters.Num() );
 
 	for ( int i = 0; i < file->clusters.Num(); i++ ) {
-		common->Printf( "%6d reachable areas in cluster %d\n", file->clusters[i].numReachableAreas, i );
+		common->Printf( "%6d reachable areas in cluster %d\n",
+			file->clusters[i].numReachableAreas, i );
 	}
 
 	file->ReportRoutingEfficiency();
@@ -513,7 +524,7 @@ idAASCluster::BuildSingleCluster
 ================
 */
 bool idAASCluster::BuildSingleCluster( idAASFileLocal *file ) {
-	int i, numAreas;
+	int          i, numAreas;
 	aasCluster_t cluster;
 
 	common->Printf( "[Clustering]\n" );
@@ -530,14 +541,16 @@ bool idAASCluster::BuildSingleCluster( idAASFileLocal *file ) {
 	// give all reachable areas in the cluster a number
 	for ( i = 0; i < file->areas.Num(); i++ ) {
 		file->areas[i].cluster = file->clusters.Num();
-		if ( file->areas[i].flags & (AREA_REACHABLE_WALK|AREA_REACHABLE_FLY) ) {
+		if ( file->areas[i].flags
+			& ( AREA_REACHABLE_WALK | AREA_REACHABLE_FLY ) ) {
 			file->areas[i].clusterAreaNum = cluster.numReachableAreas++;
 		}
 	}
 	// give the remaining areas a number within the cluster
 	numAreas = cluster.numReachableAreas;
 	for ( i = 0; i < file->areas.Num(); i++ ) {
-		if ( file->areas[i].flags & (AREA_REACHABLE_WALK|AREA_REACHABLE_FLY) ) {
+		if ( file->areas[i].flags
+			& ( AREA_REACHABLE_WALK | AREA_REACHABLE_FLY ) ) {
 			continue;
 		}
 		file->areas[i].clusterAreaNum = numAreas++;
@@ -548,7 +561,8 @@ bool idAASCluster::BuildSingleCluster( idAASFileLocal *file ) {
 	common->Printf( "%6d clusters\n", file->clusters.Num() );
 
 	for ( i = 0; i < file->clusters.Num(); i++ ) {
-		common->Printf( "%6d reachable areas in cluster %d\n", file->clusters[i].numReachableAreas, i );
+		common->Printf( "%6d reachable areas in cluster %d\n",
+			file->clusters[i].numReachableAreas, i );
 	}
 
 	file->ReportRoutingEfficiency();

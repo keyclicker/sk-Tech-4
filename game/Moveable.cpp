@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -32,11 +38,11 @@ If you have questions concerning this license or the applicable additional terms
 #include "Game_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
   idMoveable
-	
-===============================================================================
+
+==============================================================================
 */
 
 const idEventDef EV_BecomeNonSolid( "becomeNonSolid" );
@@ -45,16 +51,15 @@ const idEventDef EV_IsAtRest( "isAtRest", NULL, 'd' );
 const idEventDef EV_EnableDamage( "enableDamage", "f" );
 
 CLASS_DECLARATION( idEntity, idMoveable )
-	EVENT( EV_Activate,					idMoveable::Event_Activate )
-	EVENT( EV_BecomeNonSolid,			idMoveable::Event_BecomeNonSolid )
-	EVENT( EV_SetOwnerFromSpawnArgs,	idMoveable::Event_SetOwnerFromSpawnArgs )
-	EVENT( EV_IsAtRest,					idMoveable::Event_IsAtRest )
-	EVENT( EV_EnableDamage,				idMoveable::Event_EnableDamage )
+	EVENT( EV_Activate, idMoveable::Event_Activate )
+	EVENT( EV_BecomeNonSolid, idMoveable::Event_BecomeNonSolid )
+	EVENT( EV_SetOwnerFromSpawnArgs, idMoveable::Event_SetOwnerFromSpawnArgs )
+	EVENT( EV_IsAtRest, idMoveable::Event_IsAtRest )
+	EVENT( EV_EnableDamage, idMoveable::Event_EnableDamage )
 END_CLASS
 
-
-static const float BOUNCE_SOUND_MIN_VELOCITY	= 80.0f;
-static const float BOUNCE_SOUND_MAX_VELOCITY	= 200.0f;
+static const float BOUNCE_SOUND_MIN_VELOCITY = 80.0f;
+static const float BOUNCE_SOUND_MAX_VELOCITY = 200.0f;
 
 /*
 ================
@@ -62,19 +67,19 @@ idMoveable::idMoveable
 ================
 */
 idMoveable::idMoveable( void ) {
-	minDamageVelocity	= 100.0f;
-	maxDamageVelocity	= 200.0f;
-	nextCollideFxTime	= 0;
-	nextDamageTime		= 0;
-	nextSoundTime		= 0;
-	initialSpline		= NULL;
-	initialSplineDir	= vec3_zero;
-	explode				= false;
-	unbindOnDeath		= false;
-	allowStep			= false;
-	canDamage			= false;
+	minDamageVelocity = 100.0f;
+	maxDamageVelocity = 200.0f;
+	nextCollideFxTime = 0;
+	nextDamageTime = 0;
+	nextSoundTime = 0;
+	initialSpline = NULL;
+	initialSplineDir = vec3_zero;
+	explode = false;
+	unbindOnDeath = false;
+	allowStep = false;
+	canDamage = false;
 #ifdef _D3XP
-	attacker			= NULL;
+	attacker = NULL;
 #endif
 }
 
@@ -95,18 +100,19 @@ idMoveable::Spawn
 */
 void idMoveable::Spawn( void ) {
 	idTraceModel trm;
-	float density, friction, bouncyness, mass;
-	int clipShrink;
-	idStr clipModelName;
+	float        density, friction, bouncyness, mass;
+	int          clipShrink;
+	idStr        clipModelName;
 
 	// check if a clip model is set
 	spawnArgs.GetString( "clipmodel", "", clipModelName );
 	if ( !clipModelName[0] ) {
-		clipModelName = spawnArgs.GetString( "model" );		// use the visual model
+		clipModelName = spawnArgs.GetString( "model" ); // use the visual model
 	}
 
 	if ( !collisionModelManager->TrmFromModel( clipModelName, trm ) ) {
-		gameLocal.Error( "idMoveable '%s': cannot load collision model %s", name.c_str(), clipModelName.c_str() );
+		gameLocal.Error( "idMoveable '%s': cannot load collision model %s",
+			name.c_str(), clipModelName.c_str() );
 		return;
 	}
 
@@ -151,8 +157,12 @@ void idMoveable::Spawn( void ) {
 	spawnArgs.GetString( "broken", "", brokenModel );
 
 	if ( health ) {
-		if ( brokenModel != "" && !renderModelManager->CheckModel( brokenModel ) ) {
-			gameLocal.Error( "idMoveable '%s' at (%s): cannot load broken model '%s'", name.c_str(), GetPhysics()->GetOrigin().ToString(0), brokenModel.c_str() );
+		if ( brokenModel != ""
+			&& !renderModelManager->CheckModel( brokenModel ) ) {
+			gameLocal.Error(
+				"idMoveable '%s' at (%s): cannot load broken model '%s'",
+				name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ),
+				brokenModel.c_str() );
 		}
 	}
 
@@ -166,7 +176,8 @@ void idMoveable::Spawn( void ) {
 	physicsObj.SetFriction( 0.6f, 0.6f, friction );
 	physicsObj.SetGravity( gameLocal.GetGravity() );
 	physicsObj.SetContents( CONTENTS_SOLID );
-	physicsObj.SetClipMask( MASK_SOLID | CONTENTS_BODY | CONTENTS_CORPSE | CONTENTS_MOVEABLECLIP );
+	physicsObj.SetClipMask(
+		MASK_SOLID | CONTENTS_BODY | CONTENTS_CORPSE | CONTENTS_MOVEABLECLIP );
 	SetPhysics( &physicsObj );
 
 	if ( spawnArgs.GetFloat( "mass", "10", mass ) ) {
@@ -179,7 +190,8 @@ void idMoveable::Spawn( void ) {
 		physicsObj.DropToFloor();
 	}
 
-	if ( spawnArgs.GetBool( "noimpact" ) || spawnArgs.GetBool( "notPushable" ) ) {
+	if ( spawnArgs.GetBool( "noimpact" )
+		|| spawnArgs.GetBool( "notPushable" ) ) {
 		physicsObj.DisableImpact();
 	}
 
@@ -198,7 +210,6 @@ idMoveable::Save
 ================
 */
 void idMoveable::Save( idSaveGame *savefile ) const {
-
 	savefile->WriteString( brokenModel );
 	savefile->WriteString( damage );
 #ifdef _D3XP
@@ -215,7 +226,8 @@ void idMoveable::Save( idSaveGame *savefile ) const {
 	savefile->WriteBool( canDamage );
 	savefile->WriteInt( nextDamageTime );
 	savefile->WriteInt( nextSoundTime );
-	savefile->WriteInt( initialSpline != NULL ? initialSpline->GetTime( 0 ) : -1 );
+	savefile->WriteInt(
+		initialSpline != NULL ? initialSpline->GetTime( 0 ) : -1 );
 	savefile->WriteVec3( initialSplineDir );
 
 	savefile->WriteStaticObject( physicsObj );
@@ -286,16 +298,22 @@ idMoveable::Collide
 =================
 */
 bool idMoveable::Collide( const trace_t &collision, const idVec3 &velocity ) {
-	float v, f;
-	idVec3 dir;
+	float     v, f;
+	idVec3    dir;
 	idEntity *ent;
 
 	v = -( velocity * collision.c.normal );
 	if ( v > BOUNCE_SOUND_MIN_VELOCITY && gameLocal.time > nextSoundTime ) {
-		f = v > BOUNCE_SOUND_MAX_VELOCITY ? 1.0f : idMath::Sqrt( v - BOUNCE_SOUND_MIN_VELOCITY ) * ( 1.0f / idMath::Sqrt( BOUNCE_SOUND_MAX_VELOCITY - BOUNCE_SOUND_MIN_VELOCITY ) );
+		f = v > BOUNCE_SOUND_MAX_VELOCITY
+			? 1.0f
+			: idMath::Sqrt( v - BOUNCE_SOUND_MIN_VELOCITY )
+				* ( 1.0f
+					/ idMath::Sqrt( BOUNCE_SOUND_MAX_VELOCITY
+						- BOUNCE_SOUND_MIN_VELOCITY ) );
 		if ( StartSound( "snd_bounce", SND_CHANNEL_ANY, 0, false, NULL ) ) {
-			// don't set the volume unless there is a bounce sound as it overrides the entire channel
-			// which causes footsteps on ai's to not honor their shader parms
+			// don't set the volume unless there is a bounce sound as it
+			// overrides the entire channel which causes footsteps on ai's to
+			// not honor their shader parms
 			SetSoundVolume( f );
 		}
 		nextSoundTime = gameLocal.time + 500;
@@ -307,29 +325,39 @@ bool idMoveable::Collide( const trace_t &collision, const idVec3 &velocity ) {
 		bool hasMonsterDamage = monsterDamage.Length() > 0;
 
 		if ( hasDamage || hasMonsterDamage ) {
-			ent = gameLocal.entities[ collision.c.entityNum ];
+			ent = gameLocal.entities[collision.c.entityNum];
 			if ( ent && v > minDamageVelocity ) {
-				f = v > maxDamageVelocity ? 1.0f : idMath::Sqrt( v - minDamageVelocity ) * ( 1.0f / idMath::Sqrt( maxDamageVelocity - minDamageVelocity ) );
+				f = v > maxDamageVelocity
+					? 1.0f
+					: idMath::Sqrt( v - minDamageVelocity )
+						* ( 1.0f
+							/ idMath::Sqrt(
+								maxDamageVelocity - minDamageVelocity ) );
 				dir = velocity;
 				dir.NormalizeFast();
 				if ( ent->IsType( idAI::Type ) && hasMonsterDamage ) {
 					if ( attacker ) {
-						ent->Damage( this, attacker, dir, monsterDamage, f, INVALID_JOINT );
-					}
-					else {
-						ent->Damage( this, GetPhysics()->GetClipModel()->GetOwner(), dir, monsterDamage, f, INVALID_JOINT );
+						ent->Damage( this, attacker, dir, monsterDamage, f,
+							INVALID_JOINT );
+					} else {
+						ent->Damage( this,
+							GetPhysics()->GetClipModel()->GetOwner(), dir,
+							monsterDamage, f, INVALID_JOINT );
 					}
 				} else if ( hasDamage ) {
 					// in multiplayer, scale damage wrt mass of object
 					if ( gameLocal.isMultiplayer ) {
-						f *= GetPhysics()->GetMass() * g_moveableDamageScale.GetFloat();
+						f *= GetPhysics()->GetMass()
+							* g_moveableDamageScale.GetFloat();
 					}
 
 					if ( attacker ) {
-						ent->Damage( this, attacker, dir, damage, f, INVALID_JOINT );
-					}
-					else {
-						ent->Damage( this, GetPhysics()->GetClipModel()->GetOwner(), dir, damage, f, INVALID_JOINT );
+						ent->Damage(
+							this, attacker, dir, damage, f, INVALID_JOINT );
+					} else {
+						ent->Damage( this,
+							GetPhysics()->GetClipModel()->GetOwner(), dir,
+							damage, f, INVALID_JOINT );
 					}
 				}
 
@@ -339,12 +367,17 @@ bool idMoveable::Collide( const trace_t &collision, const idVec3 &velocity ) {
 	}
 #else
 	if ( canDamage && damage.Length() && gameLocal.time > nextDamageTime ) {
-		ent = gameLocal.entities[ collision.c.entityNum ];
+		ent = gameLocal.entities[collision.c.entityNum];
 		if ( ent && v > minDamageVelocity ) {
-			f = v > maxDamageVelocity ? 1.0f : idMath::Sqrt( v - minDamageVelocity ) * ( 1.0f / idMath::Sqrt( maxDamageVelocity - minDamageVelocity ) );
+			f = v > maxDamageVelocity ? 1.0f
+									  : idMath::Sqrt( v - minDamageVelocity )
+					* ( 1.0f
+						/ idMath::Sqrt(
+							maxDamageVelocity - minDamageVelocity ) );
 			dir = velocity;
 			dir.NormalizeFast();
-			ent->Damage( this, GetPhysics()->GetClipModel()->GetOwner(), dir, damage, f, INVALID_JOINT );
+			ent->Damage( this, GetPhysics()->GetClipModel()->GetOwner(), dir,
+				damage, f, INVALID_JOINT );
 			nextDamageTime = gameLocal.time + 1000;
 		}
 	}
@@ -352,7 +385,7 @@ bool idMoveable::Collide( const trace_t &collision, const idVec3 &velocity ) {
 
 #ifdef _D3XP
 	if ( this->IsType( idExplodingBarrel::Type ) ) {
-		idExplodingBarrel *ebarrel = static_cast<idExplodingBarrel*>(this);
+		idExplodingBarrel *ebarrel = static_cast<idExplodingBarrel *>( this );
 
 		if ( !ebarrel->IsStable() ) {
 			PostEventSec( &EV_Explode, 0.04f );
@@ -373,7 +406,8 @@ bool idMoveable::Collide( const trace_t &collision, const idVec3 &velocity ) {
 idMoveable::Killed
 ============
 */
-void idMoveable::Killed( idEntity *inflictor, idEntity *attacker, int damage, const idVec3 &dir, int location ) {
+void idMoveable::Killed( idEntity *inflictor, idEntity *attacker, int damage,
+	const idVec3 &dir, int location ) {
 	if ( unbindOnDeath ) {
 		Unbind();
 	}
@@ -388,8 +422,8 @@ void idMoveable::Killed( idEntity *inflictor, idEntity *attacker, int damage, co
 		}
 	}
 
-	if ( renderEntity.gui[ 0 ] ) {
-		renderEntity.gui[ 0 ] = NULL;
+	if ( renderEntity.gui[0] ) {
+		renderEntity.gui[0] = NULL;
 	}
 
 	ActivateTargets( this );
@@ -414,7 +448,8 @@ idMoveable::BecomeNonSolid
 void idMoveable::BecomeNonSolid( void ) {
 	// set CONTENTS_RENDERMODEL so bullets still collide with the moveable
 	physicsObj.SetContents( CONTENTS_CORPSE | CONTENTS_RENDERMODEL );
-	physicsObj.SetClipMask( MASK_SOLID | CONTENTS_CORPSE | CONTENTS_MOVEABLECLIP );
+	physicsObj.SetClipMask(
+		MASK_SOLID | CONTENTS_CORPSE | CONTENTS_MOVEABLECLIP );
 }
 
 /*
@@ -454,7 +489,8 @@ void idMoveable::InitInitialSpline( int startTime ) {
 	if ( initialSpline != NULL ) {
 		initialSpline->MakeUniform( initialSplineTime );
 		initialSpline->ShiftTime( startTime - initialSpline->GetTime( 0 ) );
-		initialSplineDir = initialSpline->GetCurrentFirstDerivative( startTime );
+		initialSplineDir =
+			initialSpline->GetCurrentFirstDerivative( startTime );
 		initialSplineDir *= physicsObj.GetAxis().Transpose();
 		initialSplineDir.Normalize();
 		BecomeActive( TH_THINK );
@@ -468,16 +504,21 @@ idMoveable::FollowInitialSplinePath
 */
 bool idMoveable::FollowInitialSplinePath( void ) {
 	if ( initialSpline != NULL ) {
-		if ( gameLocal.time < initialSpline->GetTime( initialSpline->GetNumValues() - 1 ) ) {
+		if ( gameLocal.time
+			< initialSpline->GetTime( initialSpline->GetNumValues() - 1 ) ) {
 			idVec3 splinePos = initialSpline->GetCurrentValue( gameLocal.time );
-			idVec3 linearVelocity = ( splinePos - physicsObj.GetOrigin() ) * USERCMD_HZ;
+			idVec3 linearVelocity =
+				( splinePos - physicsObj.GetOrigin() ) * USERCMD_HZ;
 			physicsObj.SetLinearVelocity( linearVelocity );
 
-			idVec3 splineDir = initialSpline->GetCurrentFirstDerivative( gameLocal.time );
+			idVec3 splineDir =
+				initialSpline->GetCurrentFirstDerivative( gameLocal.time );
 			idVec3 dir = initialSplineDir * physicsObj.GetAxis();
 			idVec3 angularVelocity = dir.Cross( splineDir );
 			angularVelocity.Normalize();
-			angularVelocity *= idMath::ACos16( dir * splineDir / splineDir.Length() ) * USERCMD_HZ;
+			angularVelocity *=
+				idMath::ACos16( dir * splineDir / splineDir.Length() )
+				* USERCMD_HZ;
 			physicsObj.SetAngularVelocity( angularVelocity );
 			return true;
 		} else {
@@ -512,7 +553,7 @@ const idMaterial *idMoveable::GetRenderModelMaterial( void ) const {
 		return renderEntity.customShader;
 	}
 	if ( renderEntity.hModel && renderEntity.hModel->NumSurfaces() ) {
-		 return renderEntity.hModel->Surface( 0 )->shader;
+		return renderEntity.hModel->Surface( 0 )->shader;
 	}
 	return NULL;
 }
@@ -564,13 +605,13 @@ idMoveable::Event_Activate
 ================
 */
 void idMoveable::Event_Activate( idEntity *activator ) {
-	float delay;
+	float  delay;
 	idVec3 init_velocity, init_avelocity;
 
 	Show();
 
 	if ( !spawnArgs.GetInt( "notPushable" ) ) {
-        physicsObj.EnableImpact();
+		physicsObj.EnableImpact();
 	}
 
 	physicsObj.Activate();
@@ -631,13 +672,12 @@ void idMoveable::Event_EnableDamage( float enable ) {
 	canDamage = ( enable != 0.0f );
 }
 
-
 /*
-===============================================================================
+==============================================================================
 
   idBarrel
-	
-===============================================================================
+
+==============================================================================
 */
 
 CLASS_DECLARATION( idMoveable, idBarrel )
@@ -692,8 +732,8 @@ idBarrel::BarrelThink
 ================
 */
 void idBarrel::BarrelThink( void ) {
-	bool wasAtRest, onGround;
-	float movedDistance, rotatedDistance, angle;
+	bool   wasAtRest, onGround;
+	float  movedDistance, rotatedDistance, angle;
 	idVec3 curOrigin, gravityNormal, dir;
 	idMat3 curAxis, axis;
 
@@ -702,9 +742,9 @@ void idBarrel::BarrelThink( void ) {
 	// run physics
 	RunPhysics();
 
-	// only need to give the visual model an additional rotation if the physics were run
+	// only need to give the visual model an additional rotation if the physics
+	// were run
 	if ( !wasAtRest ) {
-
 		// current physics state
 		onGround = GetPhysics()->HasGroundContacts();
 		curOrigin = GetPhysics()->GetOrigin();
@@ -718,34 +758,43 @@ void idBarrel::BarrelThink( void ) {
 			dir -= gravityNormal * dir * gravityNormal;
 			movedDistance = dir.LengthSqr();
 
-			// if the barrel moved and the barrel is not aligned with the gravity direction
-			if ( movedDistance > 0.0f && idMath::Fabs( gravityNormal * curAxis[barrelAxis] ) < 0.7f ) {
-
-				// barrel movement since last think frame orthogonal to the barrel axis
+			// if the barrel moved and the barrel is not aligned with the
+			// gravity direction
+			if ( movedDistance > 0.0f
+				&& idMath::Fabs( gravityNormal * curAxis[barrelAxis] )
+					< 0.7f ) {
+				// barrel movement since last think frame orthogonal to the
+				// barrel axis
 				movedDistance = idMath::Sqrt( movedDistance );
 				dir *= 1.0f / movedDistance;
-				movedDistance = ( 1.0f - idMath::Fabs( dir * curAxis[barrelAxis] ) ) * movedDistance;
+				movedDistance =
+					( 1.0f - idMath::Fabs( dir * curAxis[barrelAxis] ) )
+					* movedDistance;
 
 				// get rotation about barrel axis since last think frame
-				angle = lastAxis[(barrelAxis+1)%3] * curAxis[(barrelAxis+1)%3];
+				angle = lastAxis[( barrelAxis + 1 ) % 3]
+					* curAxis[( barrelAxis + 1 ) % 3];
 				angle = idMath::ACos( angle );
 				// distance along cylinder hull
 				rotatedDistance = angle * radius;
 
 				// if the barrel moved further than it rotated about it's axis
 				if ( movedDistance > rotatedDistance ) {
-
 					// additional rotation of the visual model to make it look
 					// like the barrel rolls instead of slides
-					angle = 180.0f * (movedDistance - rotatedDistance) / (radius * idMath::PI);
-					if ( gravityNormal.Cross( curAxis[barrelAxis] ) * dir < 0.0f ) {
+					angle = 180.0f * ( movedDistance - rotatedDistance )
+						/ ( radius * idMath::PI );
+					if ( gravityNormal.Cross( curAxis[barrelAxis] ) * dir
+						< 0.0f ) {
 						additionalRotation += angle;
 					} else {
 						additionalRotation -= angle;
 					}
 					dir = vec3_origin;
 					dir[barrelAxis] = 1.0f;
-					additionalAxis = idRotation( vec3_origin, dir, additionalRotation ).ToMat3();
+					additionalAxis =
+						idRotation( vec3_origin, dir, additionalRotation )
+							.ToMat3();
 				}
 			}
 		}
@@ -818,22 +867,21 @@ void idBarrel::ClientPredictionThink( void ) {
 	Think();
 }
 
-
 /*
-===============================================================================
+==============================================================================
 
 idExplodingBarrel
 
-===============================================================================
+==============================================================================
 */
 const idEventDef EV_Respawn( "<respawn>" );
 const idEventDef EV_TriggerTargets( "<triggertargets>" );
 
 CLASS_DECLARATION( idBarrel, idExplodingBarrel )
-	EVENT( EV_Activate,					idExplodingBarrel::Event_Activate )
-	EVENT( EV_Respawn,					idExplodingBarrel::Event_Respawn )
-	EVENT( EV_Explode,					idExplodingBarrel::Event_Explode )
-	EVENT( EV_TriggerTargets,			idExplodingBarrel::Event_TriggerTargets )
+	EVENT( EV_Activate, idExplodingBarrel::Event_Activate )
+	EVENT( EV_Respawn, idExplodingBarrel::Event_Respawn )
+	EVENT( EV_Explode, idExplodingBarrel::Event_Explode )
+	EVENT( EV_TriggerTargets, idExplodingBarrel::Event_TriggerTargets )
 END_CLASS
 
 /*
@@ -863,7 +911,7 @@ idExplodingBarrel::~idExplodingBarrel
 ================
 */
 idExplodingBarrel::~idExplodingBarrel() {
-	if ( particleModelDefHandle >= 0 ){
+	if ( particleModelDefHandle >= 0 ) {
 		gameRenderWorld->FreeEntityDef( particleModelDefHandle );
 	}
 	if ( lightDefHandle >= 0 ) {
@@ -923,7 +971,8 @@ void idExplodingBarrel::Restore( idRestoreGame *savefile ) {
 		lightDefHandle = gameRenderWorld->AddLightDef( &light );
 	}
 	if ( particleModelDefHandle != -1 ) {
-		particleModelDefHandle = gameRenderWorld->AddEntityDef( &particleRenderEntity );
+		particleModelDefHandle =
+			gameRenderWorld->AddEntityDef( &particleRenderEntity );
 	}
 #endif
 }
@@ -960,19 +1009,19 @@ idExplodingBarrel::Think
 void idExplodingBarrel::Think( void ) {
 	idBarrel::BarrelThink();
 
-	if ( lightDefHandle >= 0 ){
+	if ( lightDefHandle >= 0 ) {
 		if ( state == BURNING ) {
 			// ramp the color up over 250 ms
-			float pct = (gameLocal.time - lightTime) / 250.f;
+			float pct = ( gameLocal.time - lightTime ) / 250.f;
 			if ( pct > 1.0f ) {
 				pct = 1.0f;
 			}
 			light.origin = physicsObj.GetAbsBounds().GetCenter();
 			light.axis = mat3_identity;
-			light.shaderParms[ SHADERPARM_RED ] = pct;
-			light.shaderParms[ SHADERPARM_GREEN ] = pct;
-			light.shaderParms[ SHADERPARM_BLUE ] = pct;
-			light.shaderParms[ SHADERPARM_ALPHA ] = pct;
+			light.shaderParms[SHADERPARM_RED] = pct;
+			light.shaderParms[SHADERPARM_GREEN] = pct;
+			light.shaderParms[SHADERPARM_BLUE] = pct;
+			light.shaderParms[SHADERPARM_ALPHA] = pct;
 			gameRenderWorld->UpdateLightDef( lightDefHandle, &light );
 		} else {
 			if ( gameLocal.time - lightTime > 250 ) {
@@ -988,10 +1037,11 @@ void idExplodingBarrel::Think( void ) {
 		return;
 	}
 
-	if ( particleModelDefHandle >= 0 ){
+	if ( particleModelDefHandle >= 0 ) {
 		particleRenderEntity.origin = physicsObj.GetAbsBounds().GetCenter();
 		particleRenderEntity.axis = mat3_identity;
-		gameRenderWorld->UpdateEntityDef( particleModelDefHandle, &particleRenderEntity );
+		gameRenderWorld->UpdateEntityDef(
+			particleModelDefHandle, &particleRenderEntity );
 	}
 }
 
@@ -1032,7 +1082,7 @@ idExplodingBarrel::StartBurning
 void idExplodingBarrel::StopBurning( void ) {
 	state = NORMAL;
 
-	if ( particleModelDefHandle >= 0 ){
+	if ( particleModelDefHandle >= 0 ) {
 		gameRenderWorld->FreeEntityDef( particleModelDefHandle );
 		particleModelDefHandle = -1;
 
@@ -1050,32 +1100,37 @@ idExplodingBarrel::AddParticles
 void idExplodingBarrel::AddParticles( const char *name, bool burn ) {
 	if ( name && *name ) {
 #ifdef _D3XP
-		int explicitTimeGroup = timeGroup;
+		int          explicitTimeGroup = timeGroup;
 		SetTimeState explicitTS( explicitTimeGroup );
 #endif
-		if ( particleModelDefHandle >= 0 ){
+		if ( particleModelDefHandle >= 0 ) {
 			gameRenderWorld->FreeEntityDef( particleModelDefHandle );
 		}
-		memset( &particleRenderEntity, 0, sizeof ( particleRenderEntity ) );
-		const idDeclModelDef *modelDef = static_cast<const idDeclModelDef *>( declManager->FindType( DECL_MODELDEF, name ) );
+		memset( &particleRenderEntity, 0, sizeof( particleRenderEntity ) );
+		const idDeclModelDef *modelDef = static_cast<const idDeclModelDef *>(
+			declManager->FindType( DECL_MODELDEF, name ) );
 		if ( modelDef ) {
 			particleRenderEntity.origin = physicsObj.GetAbsBounds().GetCenter();
 			particleRenderEntity.axis = mat3_identity;
 			particleRenderEntity.hModel = modelDef->ModelHandle();
 			float rgb = ( burn ) ? 0.0f : 1.0f;
-			particleRenderEntity.shaderParms[ SHADERPARM_RED ] = rgb;
-			particleRenderEntity.shaderParms[ SHADERPARM_GREEN ] = rgb;
-			particleRenderEntity.shaderParms[ SHADERPARM_BLUE ] = rgb;
-			particleRenderEntity.shaderParms[ SHADERPARM_ALPHA ] = rgb;
-			particleRenderEntity.shaderParms[ SHADERPARM_TIMEOFFSET ] = -MS2SEC( gameLocal.realClientTime );
-			particleRenderEntity.shaderParms[ SHADERPARM_DIVERSITY ] = ( burn ) ? 1.0f : gameLocal.random.RandomInt( 90 );
+			particleRenderEntity.shaderParms[SHADERPARM_RED] = rgb;
+			particleRenderEntity.shaderParms[SHADERPARM_GREEN] = rgb;
+			particleRenderEntity.shaderParms[SHADERPARM_BLUE] = rgb;
+			particleRenderEntity.shaderParms[SHADERPARM_ALPHA] = rgb;
+			particleRenderEntity.shaderParms[SHADERPARM_TIMEOFFSET] =
+				-MS2SEC( gameLocal.realClientTime );
+			particleRenderEntity.shaderParms[SHADERPARM_DIVERSITY] =
+				( burn ) ? 1.0f : gameLocal.random.RandomInt( 90 );
 #ifdef _D3XP
 			particleRenderEntity.timeGroup = explicitTimeGroup;
 #endif
 			if ( !particleRenderEntity.hModel ) {
-				particleRenderEntity.hModel = renderModelManager->FindModel( name );
+				particleRenderEntity.hModel =
+					renderModelManager->FindModel( name );
 			}
-			particleModelDefHandle = gameRenderWorld->AddEntityDef( &particleRenderEntity );
+			particleModelDefHandle =
+				gameRenderWorld->AddEntityDef( &particleRenderEntity );
 			if ( burn ) {
 				BecomeActive( TH_THINK );
 			}
@@ -1090,10 +1145,10 @@ idExplodingBarrel::AddLight
 ================
 */
 void idExplodingBarrel::AddLight( const char *name, bool burn ) {
-	if ( lightDefHandle >= 0 ){
+	if ( lightDefHandle >= 0 ) {
 		gameRenderWorld->FreeLightDef( lightDefHandle );
 	}
-	memset( &light, 0, sizeof ( light ) );
+	memset( &light, 0, sizeof( light ) );
 	light.axis = mat3_identity;
 	light.lightRadius.x = spawnArgs.GetFloat( "light_radius" );
 	light.lightRadius.y = light.lightRadius.z = light.lightRadius.x;
@@ -1101,10 +1156,10 @@ void idExplodingBarrel::AddLight( const char *name, bool burn ) {
 	light.origin.z += 128;
 	light.pointLight = true;
 	light.shader = declManager->FindMaterial( name );
-	light.shaderParms[ SHADERPARM_RED ] = 2.0f;
-	light.shaderParms[ SHADERPARM_GREEN ] = 2.0f;
-	light.shaderParms[ SHADERPARM_BLUE ] = 2.0f;
-	light.shaderParms[ SHADERPARM_ALPHA ] = 2.0f;
+	light.shaderParms[SHADERPARM_RED] = 2.0f;
+	light.shaderParms[SHADERPARM_GREEN] = 2.0f;
+	light.shaderParms[SHADERPARM_BLUE] = 2.0f;
+	light.shaderParms[SHADERPARM_ALPHA] = 2.0f;
 	lightDefHandle = gameRenderWorld->AddLightDef( &light );
 	lightTime = gameLocal.realClientTime;
 	BecomeActive( TH_THINK );
@@ -1138,7 +1193,8 @@ void idExplodingBarrel::ExplodingEffects( void ) {
 
 	temp = spawnArgs.GetString( "mtr_burnmark" );
 	if ( *temp != '\0' ) {
-		gameLocal.ProjectDecal( GetPhysics()->GetOrigin(), GetPhysics()->GetGravity(), 128.0f, true, 96.0f, temp );
+		gameLocal.ProjectDecal( GetPhysics()->GetOrigin(),
+			GetPhysics()->GetGravity(), 128.0f, true, 96.0f, temp );
 	}
 }
 
@@ -1147,8 +1203,8 @@ void idExplodingBarrel::ExplodingEffects( void ) {
 idExplodingBarrel::Killed
 ================
 */
-void idExplodingBarrel::Killed( idEntity *inflictor, idEntity *attacker, int damage, const idVec3 &dir, int location ) {
-
+void idExplodingBarrel::Killed( idEntity *inflictor, idEntity *attacker,
+	int damage, const idVec3 &dir, int location ) {
 	if ( IsHidden() || state == EXPLODING || state == BURNING ) {
 		return;
 	}
@@ -1158,47 +1214,51 @@ void idExplodingBarrel::Killed( idEntity *inflictor, idEntity *attacker, int dam
 		state = BURNING;
 		PostEventSec( &EV_Explode, f );
 		StartSound( "snd_burn", SND_CHANNEL_ANY, 0, false, NULL );
-		AddParticles( spawnArgs.GetString ( "model_burn", "" ), true );
+		AddParticles( spawnArgs.GetString( "model_burn", "" ), true );
 		return;
 	} else {
 		state = EXPLODING;
 		if ( gameLocal.isServer ) {
-			idBitMsg	msg;
-			byte		msgBuf[MAX_EVENT_PARAM_SIZE];
+			idBitMsg msg;
+			byte     msgBuf[MAX_EVENT_PARAM_SIZE];
 
 			msg.Init( msgBuf, sizeof( msgBuf ) );
 			msg.WriteLong( gameLocal.time );
 			ServerSendEvent( EVENT_EXPLODE, &msg, false, -1 );
-		}		
+		}
 	}
 
-	// do this before applying radius damage so the ent can trace to any damagable ents nearby
+	// do this before applying radius damage so the ent can trace to any
+	// damagable ents nearby
 	Hide();
 	physicsObj.SetContents( 0 );
 
-	const char *splash = spawnArgs.GetString( "def_splash_damage", "damage_explosion" );
+	const char *splash =
+		spawnArgs.GetString( "def_splash_damage", "damage_explosion" );
 	if ( splash && *splash ) {
-		gameLocal.RadiusDamage( GetPhysics()->GetOrigin(), this, attacker, this, this, splash );
+		gameLocal.RadiusDamage(
+			GetPhysics()->GetOrigin(), this, attacker, this, this, splash );
 	}
 
-	ExplodingEffects( );
-	
-	//FIXME: need to precache all the debris stuff here and in the projectiles
+	ExplodingEffects();
+
+	// FIXME: need to precache all the debris stuff here and in the projectiles
 	const idKeyValue *kv = spawnArgs.MatchPrefix( "def_debris" );
 	// bool first = true;
 	while ( kv ) {
-		const idDict *debris_args = gameLocal.FindEntityDefDict( kv->GetValue(), false );
+		const idDict *debris_args =
+			gameLocal.FindEntityDefDict( kv->GetValue(), false );
 		if ( debris_args ) {
 			idEntity *ent;
-			idVec3 dir;
+			idVec3    dir;
 			idDebris *debris;
-			//if ( first ) {
-				dir = physicsObj.GetAxis()[1];
+			// if ( first ) {
+			dir = physicsObj.GetAxis()[1];
 			//	first = false;
 			//} else {
-				dir.x += gameLocal.random.CRandomFloat() * 4.0f;
-				dir.y += gameLocal.random.CRandomFloat() * 4.0f;
-				//dir.z = gameLocal.random.RandomFloat() * 8.0f;
+			dir.x += gameLocal.random.CRandomFloat() * 4.0f;
+			dir.y += gameLocal.random.CRandomFloat() * 4.0f;
+			// dir.z = gameLocal.random.RandomFloat() * 8.0f;
 			//}
 			dir.Normalize();
 
@@ -1207,12 +1267,12 @@ void idExplodingBarrel::Killed( idEntity *inflictor, idEntity *attacker, int dam
 				gameLocal.Error( "'projectile_debris' is not an idDebris" );
 			}
 
-			debris = static_cast<idDebris *>(ent);
+			debris = static_cast<idDebris *>( ent );
 			debris->Create( this, physicsObj.GetOrigin(), dir.ToMat3() );
 			debris->Launch();
-			debris->GetRenderEntity()->shaderParms[ SHADERPARM_TIME_OF_DEATH ] = ( gameLocal.time + 1500 ) * 0.001f;
+			debris->GetRenderEntity()->shaderParms[SHADERPARM_TIME_OF_DEATH] =
+				( gameLocal.time + 1500 ) * 0.001f;
 			debris->UpdateVisuals();
-			
 		}
 		kv = spawnArgs.MatchPrefix( "def_debris", kv );
 	}
@@ -1238,17 +1298,19 @@ void idExplodingBarrel::Killed( idEntity *inflictor, idEntity *attacker, int dam
 idExplodingBarrel::Damage
 ================
 */
-void idExplodingBarrel::Damage( idEntity *inflictor, idEntity *attacker, const idVec3 &dir, 
-					  const char *damageDefName, const float damageScale, const int location ) {
-
+void idExplodingBarrel::Damage( idEntity *inflictor, idEntity *attacker,
+	const idVec3 &dir, const char *damageDefName, const float damageScale,
+	const int location ) {
 	const idDict *damageDef = gameLocal.FindEntityDefDict( damageDefName );
 	if ( !damageDef ) {
 		gameLocal.Error( "Unknown damageDef '%s'\n", damageDefName );
 	}
-	if ( damageDef->FindKey( "radius" ) && GetPhysics()->GetContents() != 0 && GetBindMaster() == NULL ) {
+	if ( damageDef->FindKey( "radius" ) && GetPhysics()->GetContents() != 0
+		&& GetBindMaster() == NULL ) {
 		PostEventMS( &EV_Explode, 400 );
 	} else {
-		idEntity::Damage( inflictor, attacker, dir, damageDefName, damageScale, location );
+		idEntity::Damage(
+			inflictor, attacker, dir, damageDefName, damageScale, location );
 	}
 }
 
@@ -1284,17 +1346,20 @@ void idExplodingBarrel::Event_Respawn() {
 	if ( minRespawnDist ) {
 		float minDist = -1;
 		for ( i = 0; i < gameLocal.numClients; i++ ) {
-			if ( !gameLocal.entities[ i ] || !gameLocal.entities[ i ]->IsType( idPlayer::Type ) ) {
+			if ( !gameLocal.entities[i]
+				|| !gameLocal.entities[i]->IsType( idPlayer::Type ) ) {
 				continue;
 			}
-			idVec3 v = gameLocal.entities[ i ]->GetPhysics()->GetOrigin() - GetPhysics()->GetOrigin();
+			idVec3 v = gameLocal.entities[i]->GetPhysics()->GetOrigin()
+				- GetPhysics()->GetOrigin();
 			float dist = v.Length();
 			if ( minDist < 0 || dist < minDist ) {
 				minDist = dist;
 			}
 		}
 		if ( minDist < minRespawnDist ) {
-			PostEventSec( &EV_Respawn, spawnArgs.GetInt( "respawn_again", "10" ) );
+			PostEventSec(
+				&EV_Respawn, spawnArgs.GetInt( "respawn_again", "10" ) );
 			return;
 		}
 	}
@@ -1338,7 +1403,6 @@ idMoveable::ReadFromSnapshot
 ================
 */
 void idExplodingBarrel::ReadFromSnapshot( const idBitMsgDelta &msg ) {
-
 	idMoveable::ReadFromSnapshot( msg );
 	if ( msg.ReadBits( 1 ) ) {
 		Hide();
@@ -1352,12 +1416,13 @@ void idExplodingBarrel::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 idExplodingBarrel::ClientReceiveEvent
 ================
 */
-bool idExplodingBarrel::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) {
-
-	switch( event ) {
+bool idExplodingBarrel::ClientReceiveEvent(
+	int event, int time, const idBitMsg &msg ) {
+	switch ( event ) {
 		case EVENT_EXPLODE: {
-			if ( gameLocal.realClientTime - msg.ReadLong() < spawnArgs.GetInt( "explode_lapse", "1000" ) ) {
-				ExplodingEffects( );
+			if ( gameLocal.realClientTime - msg.ReadLong()
+				< spawnArgs.GetInt( "explode_lapse", "1000" ) ) {
+				ExplodingEffects();
 			}
 			return true;
 		}

@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -31,7 +37,7 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "tr_local.h"
 
-frameData_t		*frameData;
+frameData_t *frameData;
 
 //====================================================================
 
@@ -43,7 +49,8 @@ idScreenRect::Clear
 void idScreenRect::Clear() {
 	x1 = y1 = 32000;
 	x2 = y2 = -32000;
-	zmin = 0.0f; zmax = 1.0f;
+	zmin = 0.0f;
+	zmax = 1.0f;
 }
 
 /*
@@ -52,7 +59,7 @@ idScreenRect::AddPoint
 ======================
 */
 void idScreenRect::AddPoint( float x, float y ) {
-	int	ix = idMath::FtoiFast( x );
+	int ix = idMath::FtoiFast( x );
 	int iy = idMath::FtoiFast( y );
 
 	if ( ix < x1 ) {
@@ -147,14 +154,20 @@ R_ScreenRectFromViewFrustumBounds
 idScreenRect R_ScreenRectFromViewFrustumBounds( const idBounds &bounds ) {
 	idScreenRect screenRect;
 
-	screenRect.x1 = idMath::FtoiFast( 0.5f * ( 1.0f - bounds[1].y ) * ( tr.viewDef->viewport.x2 - tr.viewDef->viewport.x1 ) );
-	screenRect.x2 = idMath::FtoiFast( 0.5f * ( 1.0f - bounds[0].y ) * ( tr.viewDef->viewport.x2 - tr.viewDef->viewport.x1 ) );
-	screenRect.y1 = idMath::FtoiFast( 0.5f * ( 1.0f + bounds[0].z ) * ( tr.viewDef->viewport.y2 - tr.viewDef->viewport.y1 ) );
-	screenRect.y2 = idMath::FtoiFast( 0.5f * ( 1.0f + bounds[1].z ) * ( tr.viewDef->viewport.y2 - tr.viewDef->viewport.y1 ) );
+	screenRect.x1 = idMath::FtoiFast( 0.5f * ( 1.0f - bounds[1].y )
+		* ( tr.viewDef->viewport.x2 - tr.viewDef->viewport.x1 ) );
+	screenRect.x2 = idMath::FtoiFast( 0.5f * ( 1.0f - bounds[0].y )
+		* ( tr.viewDef->viewport.x2 - tr.viewDef->viewport.x1 ) );
+	screenRect.y1 = idMath::FtoiFast( 0.5f * ( 1.0f + bounds[0].z )
+		* ( tr.viewDef->viewport.y2 - tr.viewDef->viewport.y1 ) );
+	screenRect.y2 = idMath::FtoiFast( 0.5f * ( 1.0f + bounds[1].z )
+		* ( tr.viewDef->viewport.y2 - tr.viewDef->viewport.y1 ) );
 
 	if ( r_useDepthBoundsTest.GetInteger() ) {
-		R_TransformEyeZToWin( -bounds[0].x, tr.viewDef->projectionMatrix, screenRect.zmin );
-		R_TransformEyeZToWin( -bounds[1].x, tr.viewDef->projectionMatrix, screenRect.zmax );
+		R_TransformEyeZToWin(
+			-bounds[0].x, tr.viewDef->projectionMatrix, screenRect.zmin );
+		R_TransformEyeZToWin(
+			-bounds[1].x, tr.viewDef->projectionMatrix, screenRect.zmax );
 	}
 
 	return screenRect;
@@ -167,8 +180,18 @@ R_ShowColoredScreenRect
 */
 void R_ShowColoredScreenRect( const idScreenRect &rect, int colorIndex ) {
 	if ( !rect.IsEmpty() ) {
-		static idVec4 colors[] = { colorRed, colorGreen, colorBlue, colorYellow, colorMagenta, colorCyan, colorWhite, colorPurple };
-		tr.viewDef->renderWorld->DebugScreenRect( colors[colorIndex & 7], rect, tr.viewDef );
+		static idVec4 colors[] = {
+			colorRed,
+			colorGreen,
+			colorBlue,
+			colorYellow,
+			colorMagenta,
+			colorCyan,
+			colorWhite,
+			colorPurple,
+		};
+		tr.viewDef->renderWorld->DebugScreenRect(
+			colors[colorIndex & 7], rect, tr.viewDef );
 	}
 }
 
@@ -184,8 +207,8 @@ void R_ToggleSmpFrame( void ) {
 	R_FreeDeferredTriSurfs( frameData );
 
 	// clear frame-temporary data
-	frameData_t		*frame;
-	frameMemoryBlock_t	*block;
+	frameData_t        *frame;
+	frameMemoryBlock_t *block;
 
 	// update the highwater mark
 	R_CountFrameData();
@@ -196,17 +219,16 @@ void R_ToggleSmpFrame( void ) {
 	frame->alloc = frame->memory;
 
 	// clear all the blocks
-	for ( block = frame->memory ; block ; block = block->next ) {
+	for ( block = frame->memory; block; block = block->next ) {
 		block->used = 0;
 	}
 
 	R_ClearCommandChain();
 }
 
-
 //=====================================================
 
-#define	MEMORY_BLOCK_SIZE	0x100000
+#define MEMORY_BLOCK_SIZE 0x100000
 
 /*
 =====================
@@ -214,7 +236,7 @@ R_ShutdownFrameData
 =====================
 */
 void R_ShutdownFrameData( void ) {
-	frameData_t *frame;
+	frameData_t        *frame;
 	frameMemoryBlock_t *block;
 
 	// free any current data
@@ -226,7 +248,7 @@ void R_ShutdownFrameData( void ) {
 	R_FreeDeferredTriSurfs( frame );
 
 	frameMemoryBlock_t *nextBlock;
-	for ( block = frame->memory ; block ; block = nextBlock ) {
+	for ( block = frame->memory; block; block = nextBlock ) {
 		nextBlock = block->next;
 		Mem_Free16( block );
 	}
@@ -240,13 +262,13 @@ R_InitFrameData
 =====================
 */
 void R_InitFrameData( void ) {
-	int size;
-	frameData_t *frame;
+	int                 size;
+	frameData_t        *frame;
 	frameMemoryBlock_t *block;
 
 	R_ShutdownFrameData();
 
-	frameData = (frameData_t *)Mem_ClearedAlloc( sizeof( *frameData ));
+	frameData = (frameData_t *)Mem_ClearedAlloc( sizeof( *frameData ) );
 	frame = frameData;
 	size = MEMORY_BLOCK_SIZE;
 	block = (frameMemoryBlock_t *)Mem_Alloc16( size + sizeof( *block ) );
@@ -268,13 +290,13 @@ R_CountFrameData
 ================
 */
 int R_CountFrameData( void ) {
-	frameData_t		*frame;
-	frameMemoryBlock_t	*block;
-	int				count;
+	frameData_t        *frame;
+	frameMemoryBlock_t *block;
+	int                 count;
 
 	count = 0;
 	frame = frameData;
-	for ( block = frame->memory ; block ; block=block->next ) {
+	for ( block = frame->memory; block; block = block->next ) {
 		count += block->used;
 		if ( block == frame->alloc ) {
 			break;
@@ -295,15 +317,16 @@ R_StaticAlloc
 =================
 */
 void *R_StaticAlloc( int bytes ) {
-	void	*buf;
+	void *buf;
 
 	tr.pc.c_alloc++;
 
 	tr.staticAllocCount += bytes;
 
-    buf = Mem_Alloc( bytes );
+	buf = Mem_Alloc( bytes );
 
-	// don't exit on failure on zero length allocations since the old code didn't
+	// don't exit on failure on zero length allocations since the old code
+	// didn't
 	if ( !buf && ( bytes != 0 ) ) {
 		common->FatalError( "R_StaticAlloc failed on %i bytes", bytes );
 	}
@@ -316,7 +339,7 @@ R_ClearedStaticAlloc
 =================
 */
 void *R_ClearedStaticAlloc( int bytes ) {
-	void	*buf;
+	void *buf;
 
 	buf = R_StaticAlloc( bytes );
 	SIMDProcessor->Memset( buf, 0, bytes );
@@ -330,7 +353,7 @@ R_StaticFree
 */
 void R_StaticFree( void *data ) {
 	tr.pc.c_free++;
-    Mem_Free( data );
+	Mem_Free( data );
 }
 
 /*
@@ -359,11 +382,11 @@ Should part of this be inlined in a macro?
 ================
 */
 void *R_FrameAlloc( int bytes ) {
-	frameData_t		*frame;
-	frameMemoryBlock_t	*block;
-	void			*buf;
-    
-	bytes = (bytes+16)&~15;
+	frameData_t        *frame;
+	frameMemoryBlock_t *block;
+	void               *buf;
+
+	bytes = ( bytes + 16 ) & ~15;
 	// see if it can be satisfied in the current block
 	frame = frameData;
 	block = frame->alloc;
@@ -379,7 +402,7 @@ void *R_FrameAlloc( int bytes ) {
 	// create a new block if we are at the end of
 	// the chain
 	if ( !block ) {
-		int		size;
+		int size;
 
 		size = MEMORY_BLOCK_SIZE;
 		block = (frameMemoryBlock_t *)Mem_Alloc16( size + sizeof( *block ) );
@@ -394,8 +417,8 @@ void *R_FrameAlloc( int bytes ) {
 
 	// we could fix this if we needed to...
 	if ( bytes > block->size ) {
-		common->FatalError( "R_FrameAlloc of %i exceeded MEMORY_BLOCK_SIZE",
-			bytes );
+		common->FatalError(
+			"R_FrameAlloc of %i exceeded MEMORY_BLOCK_SIZE", bytes );
 	}
 
 	frame->alloc = block;
@@ -411,13 +434,12 @@ R_ClearedFrameAlloc
 ==================
 */
 void *R_ClearedFrameAlloc( int bytes ) {
-	void	*r;
+	void *r;
 
 	r = R_FrameAlloc( bytes );
 	SIMDProcessor->Memset( r, 0, bytes );
 	return r;
 }
-
 
 /*
 ==================
@@ -431,14 +453,12 @@ use either static or frame memory can set function pointers
 to both alloc and free.
 ==================
 */
-void R_FrameFree( void *data ) {
-}
-
-
+void R_FrameFree( void *data ) {}
 
 //==========================================================================
 
-void R_AxisToModelMatrix( const idMat3 &axis, const idVec3 &origin, float modelMatrix[16] ) {
+void R_AxisToModelMatrix(
+	const idMat3 &axis, const idVec3 &origin, float modelMatrix[16] ) {
 	modelMatrix[0] = axis[0][0];
 	modelMatrix[4] = axis[1][0];
 	modelMatrix[8] = axis[2][0];
@@ -460,10 +480,10 @@ void R_AxisToModelMatrix( const idMat3 &axis, const idVec3 &origin, float modelM
 	modelMatrix[15] = 1;
 }
 
-
 // FIXME: these assume no skewing or scaling transforms
 
-void R_LocalPointToGlobal( const float modelMatrix[16], const idVec3 &in, idVec3 &out ) {
+void R_LocalPointToGlobal(
+	const float modelMatrix[16], const idVec3 &in, idVec3 &out ) {
 	out[0] = in[0] * modelMatrix[0] + in[1] * modelMatrix[4]
 		+ in[2] * modelMatrix[8] + modelMatrix[12];
 	out[1] = in[0] * modelMatrix[1] + in[1] * modelMatrix[5]
@@ -472,7 +492,8 @@ void R_LocalPointToGlobal( const float modelMatrix[16], const idVec3 &in, idVec3
 		+ in[2] * modelMatrix[10] + modelMatrix[14];
 }
 
-void R_PointTimesMatrix( const float modelMatrix[16], const idVec4 &in, idVec4 &out ) {
+void R_PointTimesMatrix(
+	const float modelMatrix[16], const idVec4 &in, idVec4 &out ) {
 	out[0] = in[0] * modelMatrix[0] + in[1] * modelMatrix[4]
 		+ in[2] * modelMatrix[8] + modelMatrix[12];
 	out[1] = in[0] * modelMatrix[1] + in[1] * modelMatrix[5]
@@ -483,8 +504,9 @@ void R_PointTimesMatrix( const float modelMatrix[16], const idVec4 &in, idVec4 &
 		+ in[2] * modelMatrix[11] + modelMatrix[15];
 }
 
-void R_GlobalPointToLocal( const float modelMatrix[16], const idVec3 &in, idVec3 &out ) {
-	idVec3	temp;
+void R_GlobalPointToLocal(
+	const float modelMatrix[16], const idVec3 &in, idVec3 &out ) {
+	idVec3 temp;
 
 	VectorSubtract( in, &modelMatrix[12], temp );
 
@@ -493,7 +515,8 @@ void R_GlobalPointToLocal( const float modelMatrix[16], const idVec3 &in, idVec3
 	out[2] = DotProduct( temp, &modelMatrix[8] );
 }
 
-void R_LocalVectorToGlobal( const float modelMatrix[16], const idVec3 &in, idVec3 &out ) {
+void R_LocalVectorToGlobal(
+	const float modelMatrix[16], const idVec3 &in, idVec3 &out ) {
 	out[0] = in[0] * modelMatrix[0] + in[1] * modelMatrix[4]
 		+ in[2] * modelMatrix[8];
 	out[1] = in[0] * modelMatrix[1] + in[1] * modelMatrix[5]
@@ -502,41 +525,47 @@ void R_LocalVectorToGlobal( const float modelMatrix[16], const idVec3 &in, idVec
 		+ in[2] * modelMatrix[10];
 }
 
-void R_GlobalVectorToLocal( const float modelMatrix[16], const idVec3 &in, idVec3 &out ) {
+void R_GlobalVectorToLocal(
+	const float modelMatrix[16], const idVec3 &in, idVec3 &out ) {
 	out[0] = DotProduct( in, &modelMatrix[0] );
 	out[1] = DotProduct( in, &modelMatrix[4] );
 	out[2] = DotProduct( in, &modelMatrix[8] );
 }
 
-void R_GlobalPlaneToLocal( const float modelMatrix[16], const idPlane &in, idPlane &out ) {
+void R_GlobalPlaneToLocal(
+	const float modelMatrix[16], const idPlane &in, idPlane &out ) {
 	out[0] = DotProduct( in, &modelMatrix[0] );
 	out[1] = DotProduct( in, &modelMatrix[4] );
 	out[2] = DotProduct( in, &modelMatrix[8] );
-	out[3] = in[3] + modelMatrix[12] * in[0] + modelMatrix[13] * in[1] + modelMatrix[14] * in[2];
+	out[3] = in[3] + modelMatrix[12] * in[0] + modelMatrix[13] * in[1]
+		+ modelMatrix[14] * in[2];
 }
 
-void R_LocalPlaneToGlobal( const float modelMatrix[16], const idPlane &in, idPlane &out ) {
-	float	offset;
+void R_LocalPlaneToGlobal(
+	const float modelMatrix[16], const idPlane &in, idPlane &out ) {
+	float offset;
 
 	R_LocalVectorToGlobal( modelMatrix, in.Normal(), out.Normal() );
 
-	offset = modelMatrix[12] * out[0] + modelMatrix[13] * out[1] + modelMatrix[14] * out[2];
+	offset = modelMatrix[12] * out[0] + modelMatrix[13] * out[1]
+		+ modelMatrix[14] * out[2];
 	out[3] = in[3] - offset;
 }
 
 // transform Z in eye coordinates to window coordinates
-void R_TransformEyeZToWin( float src_z, const float *projectionMatrix, float &dst_z ) {
+void R_TransformEyeZToWin(
+	float src_z, const float *projectionMatrix, float &dst_z ) {
 	float clip_z, clip_w;
 
 	// projection
-	clip_z = src_z * projectionMatrix[ 2 + 2 * 4 ] + projectionMatrix[ 2 + 3 * 4 ];
-	clip_w = src_z * projectionMatrix[ 3 + 2 * 4 ] + projectionMatrix[ 3 + 3 * 4 ];
+	clip_z = src_z * projectionMatrix[2 + 2 * 4] + projectionMatrix[2 + 3 * 4];
+	clip_w = src_z * projectionMatrix[3 + 2 * 4] + projectionMatrix[3 + 3 * 4];
 
 	if ( clip_w <= 0.0f ) {
-		dst_z = 0.0f;					// clamp to near plane
+		dst_z = 0.0f; // clamp to near plane
 	} else {
 		dst_z = clip_z / clip_w;
-		dst_z = dst_z * 0.5f + 0.5f;	// convert to window coords
+		dst_z = dst_z * 0.5f + 0.5f; // convert to window coords
 	}
 }
 
@@ -545,36 +574,39 @@ void R_TransformEyeZToWin( float src_z, const float *projectionMatrix, float &ds
 R_RadiusCullLocalBox
 
 A fast, conservative center-to-corner culling test
-Returns true if the box is outside the given global frustum, (positive sides are out)
+Returns true if the box is outside the given global frustum, (positive sides are
+out)
 =================
 */
-bool R_RadiusCullLocalBox( const idBounds &bounds, const float modelMatrix[16], int numPlanes, const idPlane *planes ) {
-	int			i;
-	float		d;
-	idVec3		worldOrigin;
-	float		worldRadius;
-	const idPlane	*frust;
+bool R_RadiusCullLocalBox( const idBounds &bounds, const float modelMatrix[16],
+	int numPlanes, const idPlane *planes ) {
+	int            i;
+	float          d;
+	idVec3         worldOrigin;
+	float          worldRadius;
+	const idPlane *frust;
 
 	if ( r_useCulling.GetInteger() == 0 ) {
 		return false;
 	}
 
 	// transform the surface bounds into world space
-	idVec3	localOrigin = ( bounds[0] + bounds[1] ) * 0.5;
+	idVec3 localOrigin = ( bounds[0] + bounds[1] ) * 0.5;
 
 	R_LocalPointToGlobal( modelMatrix, localOrigin, worldOrigin );
 
-	worldRadius = (bounds[0] - localOrigin).Length();	// FIXME: won't be correct for scaled objects
+	// FIXME: won't be correct for scaled objects
+	worldRadius = ( bounds[0] - localOrigin ).Length();
 
-	for ( i = 0 ; i < numPlanes ; i++ ) {
+	for ( i = 0; i < numPlanes; i++ ) {
 		frust = planes + i;
 		d = frust->Distance( worldOrigin );
 		if ( d > worldRadius ) {
-			return true;	// culled
+			return true; // culled
 		}
 	}
 
-	return false;		// no culled
+	return false; // no culled
 }
 
 /*
@@ -583,14 +615,16 @@ R_CornerCullLocalBox
 
 Tests all corners against the frustum.
 Can still generate a few false positives when the box is outside a corner.
-Returns true if the box is outside the given global frustum, (positive sides are out)
+Returns true if the box is outside the given global frustum, (positive sides are
+out)
 =================
 */
-bool R_CornerCullLocalBox( const idBounds &bounds, const float modelMatrix[16], int numPlanes, const idPlane *planes ) {
-	int			i, j;
-	idVec3		transformed[8];
-	float		dists[8];
-	idVec3		v;
+bool R_CornerCullLocalBox( const idBounds &bounds, const float modelMatrix[16],
+	int numPlanes, const idPlane *planes ) {
+	int            i, j;
+	idVec3         transformed[8];
+	float          dists[8];
+	idVec3         v;
 	const idPlane *frust;
 
 	// we can disable box culling for experimental timing purposes
@@ -599,18 +633,18 @@ bool R_CornerCullLocalBox( const idBounds &bounds, const float modelMatrix[16], 
 	}
 
 	// transform into world space
-	for ( i = 0 ; i < 8 ; i++ ) {
-		v[0] = bounds[i&1][0];
-		v[1] = bounds[(i>>1)&1][1];
-		v[2] = bounds[(i>>2)&1][2];
+	for ( i = 0; i < 8; i++ ) {
+		v[0] = bounds[i & 1][0];
+		v[1] = bounds[( i >> 1 ) & 1][1];
+		v[2] = bounds[( i >> 2 ) & 1][2];
 
 		R_LocalPointToGlobal( modelMatrix, v, transformed[i] );
 	}
 
 	// check against frustum planes
-	for ( i = 0 ; i < numPlanes ; i++ ) {
+	for ( i = 0; i < numPlanes; i++ ) {
 		frust = planes + i;
-		for ( j = 0 ; j < 8 ; j++ ) {
+		for ( j = 0; j < 8; j++ ) {
 			dists[j] = frust->Distance( transformed[j] );
 			if ( dists[j] < 0 ) {
 				break;
@@ -625,7 +659,7 @@ bool R_CornerCullLocalBox( const idBounds &bounds, const float modelMatrix[16], 
 
 	tr.pc.c_box_cull_in++;
 
-	return false;		// not culled
+	return false; // not culled
 }
 
 /*
@@ -633,10 +667,12 @@ bool R_CornerCullLocalBox( const idBounds &bounds, const float modelMatrix[16], 
 R_CullLocalBox
 
 Performs quick test before expensive test
-Returns true if the box is outside the given global frustum, (positive sides are out)
+Returns true if the box is outside the given global frustum, (positive sides are
+out)
 =================
 */
-bool R_CullLocalBox( const idBounds &bounds, const float modelMatrix[16], int numPlanes, const idPlane *planes ) {
+bool R_CullLocalBox( const idBounds &bounds, const float modelMatrix[16],
+	int numPlanes, const idPlane *planes ) {
 	if ( R_RadiusCullLocalBox( bounds, modelMatrix, numPlanes, planes ) ) {
 		return true;
 	}
@@ -648,23 +684,21 @@ bool R_CullLocalBox( const idBounds &bounds, const float modelMatrix[16], int nu
 R_TransformModelToClip
 ==========================
 */
-void R_TransformModelToClip( const idVec3 &src, const float *modelMatrix, const float *projectionMatrix, idPlane &eye, idPlane &dst ) {
+void R_TransformModelToClip( const idVec3 &src, const float *modelMatrix,
+	const float *projectionMatrix, idPlane &eye, idPlane &dst ) {
 	int i;
 
-	for ( i = 0 ; i < 4 ; i++ ) {
-		eye[i] = 
-			src[0] * modelMatrix[ i + 0 * 4 ] +
-			src[1] * modelMatrix[ i + 1 * 4 ] +
-			src[2] * modelMatrix[ i + 2 * 4 ] +
-			1 * modelMatrix[ i + 3 * 4 ];
+	for ( i = 0; i < 4; i++ ) {
+		eye[i] = src[0] * modelMatrix[i + 0 * 4]
+			+ src[1] * modelMatrix[i + 1 * 4] + src[2] * modelMatrix[i + 2 * 4]
+			+ 1 * modelMatrix[i + 3 * 4];
 	}
 
-	for ( i = 0 ; i < 4 ; i++ ) {
-		dst[i] = 
-			eye[0] * projectionMatrix[ i + 0 * 4 ] +
-			eye[1] * projectionMatrix[ i + 1 * 4 ] +
-			eye[2] * projectionMatrix[ i + 2 * 4 ] +
-			eye[3] * projectionMatrix[ i + 3 * 4 ];
+	for ( i = 0; i < 4; i++ ) {
+		dst[i] = eye[0] * projectionMatrix[i + 0 * 4]
+			+ eye[1] * projectionMatrix[i + 1 * 4]
+			+ eye[2] * projectionMatrix[i + 2 * 4]
+			+ eye[3] * projectionMatrix[i + 3 * 4];
 	}
 }
 
@@ -675,49 +709,46 @@ R_GlobalToNormalizedDeviceCoordinates
 -1 to 1 range in x, y, and z
 ==========================
 */
-void R_GlobalToNormalizedDeviceCoordinates( const idVec3 &global, idVec3 &ndc ) {
-	int		i;
-	idPlane	view;
-	idPlane	clip;
+void R_GlobalToNormalizedDeviceCoordinates(
+	const idVec3 &global, idVec3 &ndc ) {
+	int     i;
+	idPlane view;
+	idPlane clip;
 
 	// _D3XP added work on primaryView when no viewDef
 	if ( !tr.viewDef ) {
-
-		for ( i = 0 ; i < 4 ; i ++ ) {
-			view[i] = 
-				global[0] * tr.primaryView->worldSpace.modelViewMatrix[ i + 0 * 4 ] +
-				global[1] * tr.primaryView->worldSpace.modelViewMatrix[ i + 1 * 4 ] +
-				global[2] * tr.primaryView->worldSpace.modelViewMatrix[ i + 2 * 4 ] +
-					tr.primaryView->worldSpace.modelViewMatrix[ i + 3 * 4 ];
+		for ( i = 0; i < 4; i++ ) {
+			view[i] = global[0]
+					* tr.primaryView->worldSpace.modelViewMatrix[i + 0 * 4]
+				+ global[1]
+					* tr.primaryView->worldSpace.modelViewMatrix[i + 1 * 4]
+				+ global[2]
+					* tr.primaryView->worldSpace.modelViewMatrix[i + 2 * 4]
+				+ tr.primaryView->worldSpace.modelViewMatrix[i + 3 * 4];
 		}
 
-		for ( i = 0 ; i < 4 ; i ++ ) {
-			clip[i] = 
-				view[0] * tr.primaryView->projectionMatrix[ i + 0 * 4 ] +
-				view[1] * tr.primaryView->projectionMatrix[ i + 1 * 4 ] +
-				view[2] * tr.primaryView->projectionMatrix[ i + 2 * 4 ] +
-				view[3] * tr.primaryView->projectionMatrix[ i + 3 * 4 ];
+		for ( i = 0; i < 4; i++ ) {
+			clip[i] = view[0] * tr.primaryView->projectionMatrix[i + 0 * 4]
+				+ view[1] * tr.primaryView->projectionMatrix[i + 1 * 4]
+				+ view[2] * tr.primaryView->projectionMatrix[i + 2 * 4]
+				+ view[3] * tr.primaryView->projectionMatrix[i + 3 * 4];
 		}
 
 	} else {
-
-		for ( i = 0 ; i < 4 ; i ++ ) {
-			view[i] = 
-				global[0] * tr.viewDef->worldSpace.modelViewMatrix[ i + 0 * 4 ] +
-				global[1] * tr.viewDef->worldSpace.modelViewMatrix[ i + 1 * 4 ] +
-				global[2] * tr.viewDef->worldSpace.modelViewMatrix[ i + 2 * 4 ] +
-				tr.viewDef->worldSpace.modelViewMatrix[ i + 3 * 4 ];
+		for ( i = 0; i < 4; i++ ) {
+			view[i] =
+				global[0] * tr.viewDef->worldSpace.modelViewMatrix[i + 0 * 4]
+				+ global[1] * tr.viewDef->worldSpace.modelViewMatrix[i + 1 * 4]
+				+ global[2] * tr.viewDef->worldSpace.modelViewMatrix[i + 2 * 4]
+				+ tr.viewDef->worldSpace.modelViewMatrix[i + 3 * 4];
 		}
 
-
-		for ( i = 0 ; i < 4 ; i ++ ) {
-			clip[i] = 
-				view[0] * tr.viewDef->projectionMatrix[ i + 0 * 4 ] +
-				view[1] * tr.viewDef->projectionMatrix[ i + 1 * 4 ] +
-				view[2] * tr.viewDef->projectionMatrix[ i + 2 * 4 ] +
-				view[3] * tr.viewDef->projectionMatrix[ i + 3 * 4 ];
+		for ( i = 0; i < 4; i++ ) {
+			clip[i] = view[0] * tr.viewDef->projectionMatrix[i + 0 * 4]
+				+ view[1] * tr.viewDef->projectionMatrix[i + 1 * 4]
+				+ view[2] * tr.viewDef->projectionMatrix[i + 2 * 4]
+				+ view[3] * tr.viewDef->projectionMatrix[i + 3 * 4];
 		}
-
 	}
 
 	ndc[0] = clip[0] / clip[3];
@@ -732,12 +763,12 @@ R_TransformClipToDevice
 Clip to normalized device coordinates
 ==========================
 */
-void R_TransformClipToDevice( const idPlane &clip, const viewDef_t *view, idVec3 &normalized ) {
+void R_TransformClipToDevice(
+	const idPlane &clip, const viewDef_t *view, idVec3 &normalized ) {
 	normalized[0] = clip[0] / clip[3];
 	normalized[1] = clip[1] / clip[3];
 	normalized[2] = clip[2] / clip[3];
 }
-
 
 /*
 ==========================
@@ -758,22 +789,38 @@ void myGlMultMatrix( const float a[16], const float b[16], float out[16] ) {
 		}
 	}
 #else
-	out[0*4+0] = a[0*4+0]*b[0*4+0] + a[0*4+1]*b[1*4+0] + a[0*4+2]*b[2*4+0] + a[0*4+3]*b[3*4+0];
-	out[0*4+1] = a[0*4+0]*b[0*4+1] + a[0*4+1]*b[1*4+1] + a[0*4+2]*b[2*4+1] + a[0*4+3]*b[3*4+1];
-	out[0*4+2] = a[0*4+0]*b[0*4+2] + a[0*4+1]*b[1*4+2] + a[0*4+2]*b[2*4+2] + a[0*4+3]*b[3*4+2];
-	out[0*4+3] = a[0*4+0]*b[0*4+3] + a[0*4+1]*b[1*4+3] + a[0*4+2]*b[2*4+3] + a[0*4+3]*b[3*4+3];
-	out[1*4+0] = a[1*4+0]*b[0*4+0] + a[1*4+1]*b[1*4+0] + a[1*4+2]*b[2*4+0] + a[1*4+3]*b[3*4+0];
-	out[1*4+1] = a[1*4+0]*b[0*4+1] + a[1*4+1]*b[1*4+1] + a[1*4+2]*b[2*4+1] + a[1*4+3]*b[3*4+1];
-	out[1*4+2] = a[1*4+0]*b[0*4+2] + a[1*4+1]*b[1*4+2] + a[1*4+2]*b[2*4+2] + a[1*4+3]*b[3*4+2];
-	out[1*4+3] = a[1*4+0]*b[0*4+3] + a[1*4+1]*b[1*4+3] + a[1*4+2]*b[2*4+3] + a[1*4+3]*b[3*4+3];
-	out[2*4+0] = a[2*4+0]*b[0*4+0] + a[2*4+1]*b[1*4+0] + a[2*4+2]*b[2*4+0] + a[2*4+3]*b[3*4+0];
-	out[2*4+1] = a[2*4+0]*b[0*4+1] + a[2*4+1]*b[1*4+1] + a[2*4+2]*b[2*4+1] + a[2*4+3]*b[3*4+1];
-	out[2*4+2] = a[2*4+0]*b[0*4+2] + a[2*4+1]*b[1*4+2] + a[2*4+2]*b[2*4+2] + a[2*4+3]*b[3*4+2];
-	out[2*4+3] = a[2*4+0]*b[0*4+3] + a[2*4+1]*b[1*4+3] + a[2*4+2]*b[2*4+3] + a[2*4+3]*b[3*4+3];
-	out[3*4+0] = a[3*4+0]*b[0*4+0] + a[3*4+1]*b[1*4+0] + a[3*4+2]*b[2*4+0] + a[3*4+3]*b[3*4+0];
-	out[3*4+1] = a[3*4+0]*b[0*4+1] + a[3*4+1]*b[1*4+1] + a[3*4+2]*b[2*4+1] + a[3*4+3]*b[3*4+1];
-	out[3*4+2] = a[3*4+0]*b[0*4+2] + a[3*4+1]*b[1*4+2] + a[3*4+2]*b[2*4+2] + a[3*4+3]*b[3*4+2];
-	out[3*4+3] = a[3*4+0]*b[0*4+3] + a[3*4+1]*b[1*4+3] + a[3*4+2]*b[2*4+3] + a[3*4+3]*b[3*4+3];
+	out[0 * 4 + 0] = a[0 * 4 + 0] * b[0 * 4 + 0] + a[0 * 4 + 1] * b[1 * 4 + 0]
+		+ a[0 * 4 + 2] * b[2 * 4 + 0] + a[0 * 4 + 3] * b[3 * 4 + 0];
+	out[0 * 4 + 1] = a[0 * 4 + 0] * b[0 * 4 + 1] + a[0 * 4 + 1] * b[1 * 4 + 1]
+		+ a[0 * 4 + 2] * b[2 * 4 + 1] + a[0 * 4 + 3] * b[3 * 4 + 1];
+	out[0 * 4 + 2] = a[0 * 4 + 0] * b[0 * 4 + 2] + a[0 * 4 + 1] * b[1 * 4 + 2]
+		+ a[0 * 4 + 2] * b[2 * 4 + 2] + a[0 * 4 + 3] * b[3 * 4 + 2];
+	out[0 * 4 + 3] = a[0 * 4 + 0] * b[0 * 4 + 3] + a[0 * 4 + 1] * b[1 * 4 + 3]
+		+ a[0 * 4 + 2] * b[2 * 4 + 3] + a[0 * 4 + 3] * b[3 * 4 + 3];
+	out[1 * 4 + 0] = a[1 * 4 + 0] * b[0 * 4 + 0] + a[1 * 4 + 1] * b[1 * 4 + 0]
+		+ a[1 * 4 + 2] * b[2 * 4 + 0] + a[1 * 4 + 3] * b[3 * 4 + 0];
+	out[1 * 4 + 1] = a[1 * 4 + 0] * b[0 * 4 + 1] + a[1 * 4 + 1] * b[1 * 4 + 1]
+		+ a[1 * 4 + 2] * b[2 * 4 + 1] + a[1 * 4 + 3] * b[3 * 4 + 1];
+	out[1 * 4 + 2] = a[1 * 4 + 0] * b[0 * 4 + 2] + a[1 * 4 + 1] * b[1 * 4 + 2]
+		+ a[1 * 4 + 2] * b[2 * 4 + 2] + a[1 * 4 + 3] * b[3 * 4 + 2];
+	out[1 * 4 + 3] = a[1 * 4 + 0] * b[0 * 4 + 3] + a[1 * 4 + 1] * b[1 * 4 + 3]
+		+ a[1 * 4 + 2] * b[2 * 4 + 3] + a[1 * 4 + 3] * b[3 * 4 + 3];
+	out[2 * 4 + 0] = a[2 * 4 + 0] * b[0 * 4 + 0] + a[2 * 4 + 1] * b[1 * 4 + 0]
+		+ a[2 * 4 + 2] * b[2 * 4 + 0] + a[2 * 4 + 3] * b[3 * 4 + 0];
+	out[2 * 4 + 1] = a[2 * 4 + 0] * b[0 * 4 + 1] + a[2 * 4 + 1] * b[1 * 4 + 1]
+		+ a[2 * 4 + 2] * b[2 * 4 + 1] + a[2 * 4 + 3] * b[3 * 4 + 1];
+	out[2 * 4 + 2] = a[2 * 4 + 0] * b[0 * 4 + 2] + a[2 * 4 + 1] * b[1 * 4 + 2]
+		+ a[2 * 4 + 2] * b[2 * 4 + 2] + a[2 * 4 + 3] * b[3 * 4 + 2];
+	out[2 * 4 + 3] = a[2 * 4 + 0] * b[0 * 4 + 3] + a[2 * 4 + 1] * b[1 * 4 + 3]
+		+ a[2 * 4 + 2] * b[2 * 4 + 3] + a[2 * 4 + 3] * b[3 * 4 + 3];
+	out[3 * 4 + 0] = a[3 * 4 + 0] * b[0 * 4 + 0] + a[3 * 4 + 1] * b[1 * 4 + 0]
+		+ a[3 * 4 + 2] * b[2 * 4 + 0] + a[3 * 4 + 3] * b[3 * 4 + 0];
+	out[3 * 4 + 1] = a[3 * 4 + 0] * b[0 * 4 + 1] + a[3 * 4 + 1] * b[1 * 4 + 1]
+		+ a[3 * 4 + 2] * b[2 * 4 + 1] + a[3 * 4 + 3] * b[3 * 4 + 1];
+	out[3 * 4 + 2] = a[3 * 4 + 0] * b[0 * 4 + 2] + a[3 * 4 + 1] * b[1 * 4 + 2]
+		+ a[3 * 4 + 2] * b[2 * 4 + 2] + a[3 * 4 + 3] * b[3 * 4 + 2];
+	out[3 * 4 + 3] = a[3 * 4 + 0] * b[0 * 4 + 3] + a[3 * 4 + 1] * b[1 * 4 + 3]
+		+ a[3 * 4 + 2] * b[2 * 4 + 3] + a[3 * 4 + 3] * b[3 * 4 + 3];
 #endif
 }
 
@@ -783,11 +830,11 @@ R_TransposeGLMatrix
 ================
 */
 void R_TransposeGLMatrix( const float in[16], float out[16] ) {
-	int		i, j;
+	int i, j;
 
-	for ( i = 0 ; i < 4 ; i++ ) {
-		for ( j = 0 ; j < 4 ; j++ ) {
-			out[i*4+j] = in[j*4+i];
+	for ( i = 0; i < 4; i++ ) {
+		for ( j = 0; j < 4; j++ ) {
+			out[i * 4 + j] = in[j * 4 + i];
 		}
 	}
 }
@@ -800,10 +847,12 @@ Sets up the world to view matrix for a given viewParm
 =================
 */
 void R_SetViewMatrix( viewDef_t *viewDef ) {
-	idVec3	origin;
+	idVec3        origin;
 	viewEntity_t *world;
-	float	viewerMatrix[16];
-	static float	s_flipMatrix[16] = {
+	float         viewerMatrix[16];
+
+	// clang-format off
+	static float s_flipMatrix[16] = {
 		// convert from our coordinate system (looking down X)
 		// to OpenGL's coordinate system (looking down -Z)
 		0, 0, -1, 0,
@@ -811,15 +860,16 @@ void R_SetViewMatrix( viewDef_t *viewDef ) {
 		0, 1, 0, 0,
 		0, 0, 0, 1
 	};
+	// clang-format on
 
 	world = &viewDef->worldSpace;
 
-	memset( world, 0, sizeof(*world) );
+	memset( world, 0, sizeof( *world ) );
 
 	// the model matrix is an identity
-	world->modelMatrix[0*4+0] = 1;
-	world->modelMatrix[1*4+1] = 1;
-	world->modelMatrix[2*4+2] = 1;
+	world->modelMatrix[0 * 4 + 0] = 1;
+	world->modelMatrix[1 * 4 + 1] = 1;
+	world->modelMatrix[2 * 4 + 2] = 1;
 
 	// transform by the camera placement
 	origin = viewDef->renderView.vieworg;
@@ -827,17 +877,20 @@ void R_SetViewMatrix( viewDef_t *viewDef ) {
 	viewerMatrix[0] = viewDef->renderView.viewaxis[0][0];
 	viewerMatrix[4] = viewDef->renderView.viewaxis[0][1];
 	viewerMatrix[8] = viewDef->renderView.viewaxis[0][2];
-	viewerMatrix[12] = -origin[0] * viewerMatrix[0] + -origin[1] * viewerMatrix[4] + -origin[2] * viewerMatrix[8];
+	viewerMatrix[12] = -origin[0] * viewerMatrix[0]
+		+ -origin[1] * viewerMatrix[4] + -origin[2] * viewerMatrix[8];
 
 	viewerMatrix[1] = viewDef->renderView.viewaxis[1][0];
 	viewerMatrix[5] = viewDef->renderView.viewaxis[1][1];
 	viewerMatrix[9] = viewDef->renderView.viewaxis[1][2];
-	viewerMatrix[13] = -origin[0] * viewerMatrix[1] + -origin[1] * viewerMatrix[5] + -origin[2] * viewerMatrix[9];
+	viewerMatrix[13] = -origin[0] * viewerMatrix[1]
+		+ -origin[1] * viewerMatrix[5] + -origin[2] * viewerMatrix[9];
 
 	viewerMatrix[2] = viewDef->renderView.viewaxis[2][0];
 	viewerMatrix[6] = viewDef->renderView.viewaxis[2][1];
 	viewerMatrix[10] = viewDef->renderView.viewaxis[2][2];
-	viewerMatrix[14] = -origin[0] * viewerMatrix[2] + -origin[1] * viewerMatrix[6] + -origin[2] * viewerMatrix[10];
+	viewerMatrix[14] = -origin[0] * viewerMatrix[2]
+		+ -origin[1] * viewerMatrix[6] + -origin[2] * viewerMatrix[10];
 
 	viewerMatrix[3] = 0;
 	viewerMatrix[7] = 0;
@@ -857,11 +910,11 @@ This uses the "infinite far z" trick
 ===============
 */
 void R_SetupProjection( void ) {
-	float	xmin, xmax, ymin, ymax;
-	float	width, height;
-	float	zNear;
-	float	jitterx, jittery;
-	static	idRandom random;
+	float           xmin, xmax, ymin, ymax;
+	float           width, height;
+	float           zNear;
+	float           jitterx, jittery;
+	static idRandom random;
 
 	// random jittering is usefull when multiple
 	// frames are going to be blended together
@@ -876,7 +929,7 @@ void R_SetupProjection( void ) {
 	//
 	// set up projection matrix
 	//
-	zNear	= r_znear.GetFloat();
+	zNear = r_znear.GetFloat();
 	if ( tr.viewDef->renderView.cramZNear ) {
 		zNear *= 0.25;
 	}
@@ -890,21 +943,23 @@ void R_SetupProjection( void ) {
 	width = xmax - xmin;
 	height = ymax - ymin;
 
-	jitterx = jitterx * width / ( tr.viewDef->viewport.x2 - tr.viewDef->viewport.x1 + 1 );
+	jitterx = jitterx * width
+		/ ( tr.viewDef->viewport.x2 - tr.viewDef->viewport.x1 + 1 );
 	xmin += jitterx;
 	xmax += jitterx;
-	jittery = jittery * height / ( tr.viewDef->viewport.y2 - tr.viewDef->viewport.y1 + 1 );
+	jittery = jittery * height
+		/ ( tr.viewDef->viewport.y2 - tr.viewDef->viewport.y1 + 1 );
 	ymin += jittery;
 	ymax += jittery;
 
 	tr.viewDef->projectionMatrix[0] = 2 * zNear / width;
 	tr.viewDef->projectionMatrix[4] = 0;
-	tr.viewDef->projectionMatrix[8] = ( xmax + xmin ) / width;	// normally 0
+	tr.viewDef->projectionMatrix[8] = ( xmax + xmin ) / width; // normally 0
 	tr.viewDef->projectionMatrix[12] = 0;
 
 	tr.viewDef->projectionMatrix[1] = 0;
 	tr.viewDef->projectionMatrix[5] = 2 * zNear / height;
-	tr.viewDef->projectionMatrix[9] = ( ymax + ymin ) / height;	// normally 0
+	tr.viewDef->projectionMatrix[9] = ( ymax + ymin ) / height; // normally 0
 	tr.viewDef->projectionMatrix[13] = 0;
 
 	// this is the far-plane-at-infinity formulation, and
@@ -930,29 +985,36 @@ FIXME: derive from modelview matrix times projection matrix
 =================
 */
 static void R_SetupViewFrustum( void ) {
-	int		i;
-	float	xs, xc;
-	float	ang;
+	int   i;
+	float xs, xc;
+	float ang;
 
 	ang = DEG2RAD( tr.viewDef->renderView.fov_x ) * 0.5f;
 	idMath::SinCos( ang, xs, xc );
 
-	tr.viewDef->frustum[0] = xs * tr.viewDef->renderView.viewaxis[0] + xc * tr.viewDef->renderView.viewaxis[1];
-	tr.viewDef->frustum[1] = xs * tr.viewDef->renderView.viewaxis[0] - xc * tr.viewDef->renderView.viewaxis[1];
+	tr.viewDef->frustum[0] = xs * tr.viewDef->renderView.viewaxis[0]
+		+ xc * tr.viewDef->renderView.viewaxis[1];
+	tr.viewDef->frustum[1] = xs * tr.viewDef->renderView.viewaxis[0]
+		- xc * tr.viewDef->renderView.viewaxis[1];
 
 	ang = DEG2RAD( tr.viewDef->renderView.fov_y ) * 0.5f;
 	idMath::SinCos( ang, xs, xc );
 
-	tr.viewDef->frustum[2] = xs * tr.viewDef->renderView.viewaxis[0] + xc * tr.viewDef->renderView.viewaxis[2];
-	tr.viewDef->frustum[3] = xs * tr.viewDef->renderView.viewaxis[0] - xc * tr.viewDef->renderView.viewaxis[2];
+	tr.viewDef->frustum[2] = xs * tr.viewDef->renderView.viewaxis[0]
+		+ xc * tr.viewDef->renderView.viewaxis[2];
+	tr.viewDef->frustum[3] = xs * tr.viewDef->renderView.viewaxis[0]
+		- xc * tr.viewDef->renderView.viewaxis[2];
 
 	// plane four is the front clipping plane
-	tr.viewDef->frustum[4] = /* vec3_origin - */ tr.viewDef->renderView.viewaxis[0];
+	tr.viewDef->frustum[4] =
+		/* vec3_origin - */ tr.viewDef->renderView.viewaxis[0];
 
 	for ( i = 0; i < 5; i++ ) {
-		// flip direction so positive side faces out (FIXME: globally unify this)
+		// flip direction so positive side faces out (FIXME: globally unify
+		// this)
 		tr.viewDef->frustum[i] = -tr.viewDef->frustum[i].Normal();
-		tr.viewDef->frustum[i][3] = -( tr.viewDef->renderView.vieworg * tr.viewDef->frustum[i].Normal() );
+		tr.viewDef->frustum[i][3] = -(
+			tr.viewDef->renderView.vieworg * tr.viewDef->frustum[i].Normal() );
 	}
 
 	// eventually, plane five will be the rear clipping plane for fog
@@ -980,29 +1042,32 @@ R_ConstrainViewFrustum
 static void R_ConstrainViewFrustum( void ) {
 	idBounds bounds;
 
-	// constrain the view frustum to the total bounds of all visible lights and visible entities
+	// constrain the view frustum to the total bounds of all visible lights and
+	// visible entities
 	bounds.Clear();
-	for ( viewLight_t *vLight = tr.viewDef->viewLights; vLight; vLight = vLight->next ) {
+	for ( viewLight_t *vLight = tr.viewDef->viewLights; vLight;
+		vLight = vLight->next ) {
 		bounds.AddBounds( vLight->lightDef->frustumTris->bounds );
 	}
-	for ( viewEntity_t *vEntity = tr.viewDef->viewEntitys; vEntity; vEntity = vEntity->next ) {
+	for ( viewEntity_t *vEntity = tr.viewDef->viewEntitys; vEntity;
+		vEntity = vEntity->next ) {
 		bounds.AddBounds( vEntity->entityDef->referenceBounds );
 	}
 	tr.viewDef->viewFrustum.ConstrainToBounds( bounds );
 
 	if ( r_useFrustumFarDistance.GetFloat() > 0.0f ) {
-		tr.viewDef->viewFrustum.MoveFarDistance( r_useFrustumFarDistance.GetFloat() );
+		tr.viewDef->viewFrustum.MoveFarDistance(
+			r_useFrustumFarDistance.GetFloat() );
 	}
 }
 
 /*
-==========================================================================================
+==============================================================================
 
 DRAWSURF SORTING
 
-==========================================================================================
+==============================================================================
 */
-
 
 /*
 =======================
@@ -1011,7 +1076,7 @@ R_QsortSurfaces
 =======================
 */
 static int R_QsortSurfaces( const void *a, const void *b ) {
-	const drawSurf_t	*ea, *eb;
+	const drawSurf_t *ea, *eb;
 
 	ea = *(drawSurf_t **)a;
 	eb = *(drawSurf_t **)b;
@@ -1025,7 +1090,6 @@ static int R_QsortSurfaces( const void *a, const void *b ) {
 	return 0;
 }
 
-
 /*
 =================
 R_SortDrawSurfs
@@ -1033,18 +1097,13 @@ R_SortDrawSurfs
 */
 static void R_SortDrawSurfs( void ) {
 	// sort the drawsurfs by sort type, then orientation, then shader
-	qsort( tr.viewDef->drawSurfs, tr.viewDef->numDrawSurfs, sizeof( tr.viewDef->drawSurfs[0] ),
-		R_QsortSurfaces );
+	qsort( tr.viewDef->drawSurfs, tr.viewDef->numDrawSurfs,
+		sizeof( tr.viewDef->drawSurfs[0] ), R_QsortSurfaces );
 }
-
-
 
 //========================================================================
 
-
-//==============================================================================
-
-
+//============================================================================
 
 /*
 ================
@@ -1057,7 +1116,7 @@ Parms will typically be allocated with R_FrameAlloc
 ================
 */
 void R_RenderView( viewDef_t *parms ) {
-	viewDef_t		*oldView;
+	viewDef_t *oldView;
 
 	if ( parms->renderView.width <= 0 || parms->renderView.height <= 0 ) {
 		return;
@@ -1085,21 +1144,24 @@ void R_RenderView( viewDef_t *parms ) {
 
 	// identify all the visible portalAreas, and the entityDefs and
 	// lightDefs that are in them and pass culling.
-	static_cast<idRenderWorldLocal *>(parms->renderWorld)->FindViewLightsAndEntities();
+	static_cast<idRenderWorldLocal *>( parms->renderWorld )
+		->FindViewLightsAndEntities();
 
 	// constrain the view frustum to the view lights and entities
 	R_ConstrainViewFrustum();
 
 	// make sure that interactions exist for all light / entity combinations
 	// that are visible
-	// add any pre-generated light shadows, and calculate the light shader values
+	// add any pre-generated light shadows, and calculate the light shader
+	// values
 	R_AddLightSurfaces();
 
-	// adds ambient surfaces and create any necessary interaction surfaces to add to the light
-	// lists
+	// adds ambient surfaces and create any necessary interaction surfaces to
+	// add to the light lists
 	R_AddModelSurfaces();
 
-	// any viewLight that didn't have visible surfaces can have it's shadows removed
+	// any viewLight that didn't have visible surfaces can have it's shadows
+	// removed
 	R_RemoveUnecessaryViewLights();
 
 	// sort all the ambient surfaces for translucency ordering
@@ -1116,7 +1178,8 @@ void R_RenderView( viewDef_t *parms ) {
 
 	// write everything needed to the demo file
 	if ( session->writeDemo ) {
-		static_cast<idRenderWorldLocal *>(parms->renderWorld)->WriteVisibleDefs( tr.viewDef );
+		static_cast<idRenderWorldLocal *>( parms->renderWorld )
+			->WriteVisibleDefs( tr.viewDef );
 	}
 
 	// add the rendering commands for this viewDef

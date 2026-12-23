@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -33,13 +39,12 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "Game_local.h"
 
-
 /*
-===============================================================================
+==============================================================================
 
   idItem
 
-===============================================================================
+==============================================================================
 */
 
 const idEventDef EV_DropToFloor( "<dropToFloor>" );
@@ -50,13 +55,12 @@ const idEventDef EV_HideObjective( "<hideobjective>", "e" );
 const idEventDef EV_CamShot( "<camshot>" );
 
 CLASS_DECLARATION( idEntity, idItem )
-	EVENT( EV_DropToFloor,		idItem::Event_DropToFloor )
-	EVENT( EV_Touch,			idItem::Event_Touch )
-	EVENT( EV_Activate,			idItem::Event_Trigger )
-	EVENT( EV_RespawnItem,		idItem::Event_Respawn )
-	EVENT( EV_RespawnFx,		idItem::Event_RespawnFx )
+	EVENT( EV_DropToFloor, idItem::Event_DropToFloor )
+	EVENT( EV_Touch, idItem::Event_Touch )
+	EVENT( EV_Activate, idItem::Event_Trigger )
+	EVENT( EV_RespawnItem, idItem::Event_Respawn )
+	EVENT( EV_RespawnFx, idItem::Event_RespawnFx )
 END_CLASS
-
 
 /*
 ================
@@ -94,7 +98,6 @@ idItem::Save
 ================
 */
 void idItem::Save( idSaveGame *savefile ) const {
-
 	savefile->WriteVec3( orgOrigin );
 	savefile->WriteBool( spin );
 	savefile->WriteBool( pulse );
@@ -114,7 +117,6 @@ idItem::Restore
 ================
 */
 void idItem::Restore( idRestoreGame *savefile ) {
-
 	savefile->ReadVec3( orgOrigin );
 	savefile->ReadBool( spin );
 	savefile->ReadBool( pulse );
@@ -135,8 +137,8 @@ void idItem::Restore( idRestoreGame *savefile ) {
 idItem::UpdateRenderEntity
 ================
 */
-bool idItem::UpdateRenderEntity( renderEntity_s *renderEntity, const renderView_t *renderView ) const {
-
+bool idItem::UpdateRenderEntity(
+	renderEntity_s *renderEntity, const renderView_t *renderView ) const {
 	if ( lastRenderViewTime == renderView->time ) {
 		return false;
 	}
@@ -167,7 +169,7 @@ bool idItem::UpdateRenderEntity( renderEntity_s *renderEntity, const renderView_
 		}
 	}
 
-	// fade down after the last pulse finishes 
+	// fade down after the last pulse finishes
 	if ( !inView && cycle > lastCycle ) {
 		renderEntity->shaderParms[4] = 0.0f;
 	} else {
@@ -194,7 +196,8 @@ bool idItem::UpdateRenderEntity( renderEntity_s *renderEntity, const renderView_
 idItem::ModelCallback
 ================
 */
-bool idItem::ModelCallback( renderEntity_t *renderEntity, const renderView_t *renderView ) {
+bool idItem::ModelCallback(
+	renderEntity_t *renderEntity, const renderView_t *renderView ) {
 	const idItem *ent;
 
 	// this may be triggered by a model trace or other non-view related source
@@ -202,9 +205,10 @@ bool idItem::ModelCallback( renderEntity_t *renderEntity, const renderView_t *re
 		return false;
 	}
 
-	ent = static_cast<idItem *>(gameLocal.entities[ renderEntity->entityNum ]);
+	ent = static_cast<idItem *>( gameLocal.entities[renderEntity->entityNum] );
 	if ( !ent ) {
-		gameLocal.Error( "idItem::ModelCallback: callback with NULL game entity" );
+		gameLocal.Error(
+			"idItem::ModelCallback: callback with NULL game entity" );
 	}
 
 	return ent->UpdateRenderEntity( renderEntity, renderView );
@@ -218,15 +222,15 @@ idItem::Think
 void idItem::Think( void ) {
 	if ( thinkFlags & TH_THINK ) {
 		if ( spin ) {
-			idAngles	ang;
-			idVec3		org;
+			idAngles ang;
+			idVec3   org;
 
 			ang.pitch = ang.roll = 0.0f;
 			ang.yaw = ( gameLocal.time & 4095 ) * 360.0f / -4096.0f;
 			SetAngles( ang );
 
 			float scale = 0.005f + entityNumber * 0.00001f;
-			
+
 			org = orgOrigin;
 			org.z += 4.0f + cos( ( gameLocal.time + 2000 ) * scale ) * 4.0f;
 			SetOrigin( org );
@@ -246,7 +250,7 @@ void idItem::Present( void ) {
 
 	if ( !fl.hidden && pulse ) {
 		// also add a highlight shell model
-		renderEntity_t	shell;
+		renderEntity_t shell;
 
 		shell = renderEntity;
 
@@ -260,7 +264,6 @@ void idItem::Present( void ) {
 		} else {
 			gameRenderWorld->UpdateEntityDef( itemShellHandle, &shell );
 		}
-
 	}
 }
 
@@ -270,16 +273,17 @@ idItem::Spawn
 ================
 */
 void idItem::Spawn( void ) {
-	idStr		giveTo;
-	idEntity *	ent;
-	float		tsize;
+	idStr     giveTo;
+	idEntity *ent;
+	float     tsize;
 
 	if ( spawnArgs.GetBool( "dropToFloor" ) ) {
 		PostEventMS( &EV_DropToFloor, 0 );
 	}
 
 	if ( spawnArgs.GetFloat( "triggersize", "0", tsize ) ) {
-		GetPhysics()->GetClipModel()->LoadModel( idTraceModel( idBounds( vec3_origin ).Expand( tsize ) ) );
+		GetPhysics()->GetClipModel()->LoadModel(
+			idTraceModel( idBounds( vec3_origin ).Expand( tsize ) ) );
 		GetPhysics()->GetClipModel()->Link( gameLocal.clip );
 	}
 
@@ -301,10 +305,11 @@ void idItem::Spawn( void ) {
 
 #ifdef _D3XP
 	// idItemTeam does not rotate and bob
-	if ( spawnArgs.GetBool( "spin" ) || (gameLocal.isMultiplayer && !this->IsType( idItemTeam::Type ) ) ) {
+	if ( spawnArgs.GetBool( "spin" )
+		|| ( gameLocal.isMultiplayer && !this->IsType( idItemTeam::Type ) ) ) {
 		spin = true;
 		BecomeActive( TH_THINK );
-    }
+	}
 #else
 	if ( spawnArgs.GetBool( "spin" ) || gameLocal.isMultiplayer ) {
 		spin = true;
@@ -312,12 +317,13 @@ void idItem::Spawn( void ) {
 	}
 #endif
 
-	//pulse = !spawnArgs.GetBool( "nopulse" );
-	//temp hack for tim
+	// pulse = !spawnArgs.GetBool( "nopulse" );
+	// temp hack for tim
 	pulse = false;
 	orgOrigin = GetPhysics()->GetOrigin();
 
-	canPickUp = !( spawnArgs.GetBool( "triggerFirst" ) || spawnArgs.GetBool( "no_touch" ) );
+	canPickUp = !( spawnArgs.GetBool( "triggerFirst" )
+		|| spawnArgs.GetBool( "no_touch" ) );
 
 	inViewTime = -1000;
 	lastCycle = -1;
@@ -331,13 +337,14 @@ idItem::GetAttributes
 ================
 */
 void idItem::GetAttributes( idDict &attributes ) {
-	int					i;
-	const idKeyValue	*arg;
+	int               i;
+	const idKeyValue *arg;
 
-	for( i = 0; i < spawnArgs.GetNumKeyVals(); i++ ) {
+	for ( i = 0; i < spawnArgs.GetNumKeyVals(); i++ ) {
 		arg = spawnArgs.GetKeyVal( i );
 		if ( arg->GetKey().Left( 4 ) == "inv_" ) {
-			attributes.Set( arg->GetKey().Right( arg->GetKey().Length() - 4 ), arg->GetValue() );
+			attributes.Set( arg->GetKey().Right( arg->GetKey().Length() - 4 ),
+				arg->GetValue() );
 		}
 	}
 }
@@ -354,8 +361,8 @@ bool idItem::GiveToPlayer( idPlayer *player ) {
 
 	if ( spawnArgs.GetBool( "inv_carry" ) ) {
 		return player->GiveInventoryItem( &spawnArgs );
-	} 
-	
+	}
+
 	return player->GiveItem( this );
 }
 
@@ -365,7 +372,6 @@ idItem::Pickup
 ================
 */
 bool idItem::Pickup( idPlayer *player ) {
-	
 	if ( !GiveToPlayer( player ) ) {
 		return false;
 	}
@@ -393,8 +399,8 @@ bool idItem::Pickup( idPlayer *player ) {
 	}
 
 	float respawn = spawnArgs.GetFloat( "respawn" );
-	bool dropped = spawnArgs.GetBool( "dropped" );
-	bool no_respawn = spawnArgs.GetBool( "no_respawn" );
+	bool  dropped = spawnArgs.GetBool( "dropped" );
+	bool  no_respawn = spawnArgs.GetBool( "no_respawn" );
 
 	if ( gameLocal.isMultiplayer && respawn == 0.0f ) {
 		respawn = 20.0f;
@@ -404,7 +410,7 @@ bool idItem::Pickup( idPlayer *player ) {
 		const char *sfx = spawnArgs.GetString( "fxRespawn" );
 		if ( sfx && *sfx ) {
 			PostEventSec( &EV_RespawnFx, respawn - 0.5f );
-		} 
+		}
 		PostEventSec( &EV_RespawnItem, respawn );
 	} else if ( !spawnArgs.GetBool( "inv_objective" ) && !no_respawn ) {
 		// give some time for the pickup sound to play
@@ -459,10 +465,8 @@ idItem::ClientReceiveEvent
 ================
 */
 bool idItem::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) {
-
-	switch( event ) {
+	switch ( event ) {
 		case EVENT_PICKUP: {
-
 			// play pickup sound
 			StartSound( "snd_acquire", SND_CHANNEL_ITEM, 0, false, NULL );
 
@@ -504,7 +508,9 @@ void idItem::Event_DropToFloor( void ) {
 		return;
 	}
 
-	gameLocal.clip.TraceBounds( trace, renderEntity.origin, renderEntity.origin - idVec3( 0, 0, 64 ), renderEntity.bounds, MASK_SOLID | CONTENTS_CORPSE, this );
+	gameLocal.clip.TraceBounds( trace, renderEntity.origin,
+		renderEntity.origin - idVec3( 0, 0, 64 ), renderEntity.bounds,
+		MASK_SOLID | CONTENTS_CORPSE, this );
 	SetOrigin( trace.endpos );
 }
 
@@ -522,7 +528,7 @@ void idItem::Event_Touch( idEntity *other, trace_t *trace ) {
 		return;
 	}
 
-	Pickup( static_cast<idPlayer *>(other) );
+	Pickup( static_cast<idPlayer *>( other ) );
 }
 
 /*
@@ -531,7 +537,6 @@ idItem::Event_Trigger
 ================
 */
 void idItem::Event_Trigger( idEntity *activator ) {
-
 	if ( !canPickUp && spawnArgs.GetBool( "triggerFirst" ) ) {
 		canPickUp = true;
 		return;
@@ -577,11 +582,11 @@ void idItem::Event_RespawnFx( void ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
   idItemPowerup
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -648,15 +653,14 @@ bool idItemPowerup::GiveToPlayer( idPlayer *player ) {
 
 #ifdef _D3XP
 
-
 /*
-===============================================================================
+==============================================================================
 
   idItemTeam
 
   Used for flags in Capture the Flag
 
-===============================================================================
+==============================================================================
 */
 
 // temporarely removed these events
@@ -667,9 +671,9 @@ const idEventDef EV_DropFlag( "dropflag", "d" );
 const idEventDef EV_FlagCapture( "flagcapture" );
 
 CLASS_DECLARATION( idItem, idItemTeam )
-	EVENT( EV_FlagReturn,  idItemTeam::Event_FlagReturn )
-	EVENT( EV_TakeFlag,    idItemTeam::Event_TakeFlag )
-	EVENT( EV_DropFlag,    idItemTeam::Event_DropFlag )
+	EVENT( EV_FlagReturn, idItemTeam::Event_FlagReturn )
+	EVENT( EV_TakeFlag, idItemTeam::Event_TakeFlag )
+	EVENT( EV_DropFlag, idItemTeam::Event_DropFlag )
 	EVENT( EV_FlagCapture, idItemTeam::Event_FlagCapture )
 END_CLASS
 
@@ -679,23 +683,23 @@ idItemTeam::idItemTeam
 ===============
 */
 idItemTeam::idItemTeam() {
-    team		   = -1;
-	carried		   = false;
-	dropped		   = false;
-	lastDrop	   = 0;
+	team = -1;
+	carried = false;
+	dropped = false;
+	lastDrop = 0;
 
-    itemGlowHandle = -1;
+	itemGlowHandle = -1;
 
-	skinDefault	= NULL;
-	skinCarried	= NULL;
+	skinDefault = NULL;
+	skinCarried = NULL;
 
-	scriptTaken		= NULL;
-	scriptDropped	= NULL;
-	scriptReturned	= NULL;
-	scriptCaptured	= NULL;
+	scriptTaken = NULL;
+	scriptDropped = NULL;
+	scriptReturned = NULL;
+	scriptCaptured = NULL;
 
-	lastNuggetDrop	= 0;
-	nuggetName		= 0;
+	lastNuggetDrop = 0;
+	nuggetName = 0;
 }
 
 /*
@@ -712,18 +716,18 @@ idItemTeam::Spawn
 ===============
 */
 void idItemTeam::Spawn( void ) {
-    team					= spawnArgs.GetInt( "team" );
-	returnOrigin			= GetPhysics()->GetOrigin() + idVec3( 0, 0, 20 );
-	returnAxis				= GetPhysics()->GetAxis();
+	team = spawnArgs.GetInt( "team" );
+	returnOrigin = GetPhysics()->GetOrigin() + idVec3( 0, 0, 20 );
+	returnAxis = GetPhysics()->GetAxis();
 
 	BecomeActive( TH_THINK );
 
-	const char * skinName;
-	skinName = spawnArgs.GetString( "skin", ""  );
+	const char *skinName;
+	skinName = spawnArgs.GetString( "skin", "" );
 	if ( skinName[0] )
 		skinDefault = declManager->FindSkin( skinName );
 
-	skinName = spawnArgs.GetString( "skin_carried", ""  );
+	skinName = spawnArgs.GetString( "skin_carried", "" );
 	if ( skinName[0] )
 		skinCarried = declManager->FindSkin( skinName );
 
@@ -732,10 +736,10 @@ void idItemTeam::Spawn( void ) {
 		nuggetName = NULL;
 	}
 
-	scriptTaken		= LoadScript( "script_taken" );
-	scriptDropped	= LoadScript( "script_dropped"  );
-	scriptReturned	= LoadScript( "script_returned" );
-	scriptCaptured	= LoadScript( "script_captured" );
+	scriptTaken = LoadScript( "script_taken" );
+	scriptDropped = LoadScript( "script_dropped" );
+	scriptReturned = LoadScript( "script_returned" );
+	scriptCaptured = LoadScript( "script_captured" );
 
 	/* Spawn attached dlight */
 	/*
@@ -756,38 +760,40 @@ void idItemTeam::Spawn( void ) {
 
 	// Select a shader based on the team
 	if ( team == 0 )
-		itemGlow.shader = declManager->FindMaterial( "lights/redflag" );
+	    itemGlow.shader = declManager->FindMaterial( "lights/redflag" );
 	else
-		itemGlow.shader = declManager->FindMaterial( "lights/blueflag" );
+	    itemGlow.shader = declManager->FindMaterial( "lights/blueflag" );
 	*/
 
 	idMoveableItem::Spawn();
 
 	physicsObj.SetContents( 0 );
 	physicsObj.SetClipMask( MASK_SOLID | CONTENTS_MOVEABLECLIP );
-	physicsObj.SetGravity( idVec3( 0, 0, spawnArgs.GetInt("gravity", "-30" ) ) );
+	physicsObj.SetGravity(
+		idVec3( 0, 0, spawnArgs.GetInt( "gravity", "-30" ) ) );
 }
-
 
 /*
 ===============
 idItemTeam::LoadScript
 ===============
 */
-function_t * idItemTeam::LoadScript( const char * script ) {
-	function_t * function = NULL;
-	idStr funcname = spawnArgs.GetString( script, "" );
+function_t *idItemTeam::LoadScript( const char *script ) {
+	function_t *function = NULL;
+	idStr       funcname = spawnArgs.GetString( script, "" );
 	if ( funcname.Length() ) {
-		 function = gameLocal.program.FindFunction( funcname );
-		 if ( function == NULL ) {
+		function = gameLocal.program.FindFunction( funcname );
+		if ( function == NULL ) {
 #ifdef _DEBUG
-			gameLocal.Warning( "idItemTeam '%s' at (%s) calls unknown function '%s'", name.c_str(), GetPhysics()->GetOrigin().ToString(0), funcname.c_str() );
+			gameLocal.Warning(
+				"idItemTeam '%s' at (%s) calls unknown function '%s'",
+				name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ),
+				funcname.c_str() );
 #endif
-		 }
+		}
 	}
 	return function;
 }
-
 
 /*
 ===============
@@ -803,24 +809,27 @@ void idItemTeam::Think( void ) {
 	/*idVec3 offset( 0.0f, 0.0f, 20.0f );
 	itemGlow.origin = GetPhysics()->GetOrigin() + offset;
 	if ( itemGlowHandle == -1 ) {
-		itemGlowHandle = gameRenderWorld->AddLightDef( &itemGlow );
+	    itemGlowHandle = gameRenderWorld->AddLightDef( &itemGlow );
 	} else {
-		gameRenderWorld->UpdateLightDef( itemGlowHandle, &itemGlow );
+	    gameRenderWorld->UpdateLightDef( itemGlowHandle, &itemGlow );
 	}*/
 
 #if 1
 	// should only the server do this?
-	if ( gameLocal.isServer && nuggetName && carried && ( !lastNuggetDrop || (gameLocal.time - lastNuggetDrop) >  spawnArgs.GetInt("nugget_frequency") ) ) {
-
+	if ( gameLocal.isServer && nuggetName && carried
+		&& ( !lastNuggetDrop
+			|| ( gameLocal.time - lastNuggetDrop )
+				> spawnArgs.GetInt( "nugget_frequency" ) ) ) {
 		SpawnNugget( GetPhysics()->GetOrigin() );
 		lastNuggetDrop = gameLocal.time;
 	}
 #endif
 
 	// return dropped flag after si_flagDropTimeLimit seconds
-	if ( dropped && !carried && lastDrop != 0 && (gameLocal.time - lastDrop) > ( si_flagDropTimeLimit.GetInteger()*1000 )  ) {
-
-		Return();	// return flag after 30 seconds on ground
+	if ( dropped && !carried && lastDrop != 0
+		&& ( gameLocal.time - lastDrop )
+			> ( si_flagDropTimeLimit.GetInteger() * 1000 ) ) {
+		Return(); // return flag after 30 seconds on ground
 		return;
 	}
 }
@@ -831,24 +840,25 @@ idItemTeam::Pickup
 ===============
 */
 bool idItemTeam::Pickup( idPlayer *player ) {
-    if ( !gameLocal.mpGame.IsGametypeFlagBased() )
-        return false;
+	if ( !gameLocal.mpGame.IsGametypeFlagBased() )
+		return false;
 
-    if ( gameLocal.mpGame.GetGameState() == idMultiplayerGame::WARMUP ||
-         gameLocal.mpGame.GetGameState() == idMultiplayerGame::COUNTDOWN )
-        return false;
+	if ( gameLocal.mpGame.GetGameState() == idMultiplayerGame::WARMUP
+		|| gameLocal.mpGame.GetGameState() == idMultiplayerGame::COUNTDOWN )
+		return false;
 
 	// wait 2 seconds after drop before beeing picked up again
-	if ( lastDrop != 0 && (gameLocal.time - lastDrop) < spawnArgs.GetInt("pickupDelay", "500") )
+	if ( lastDrop != 0
+		&& ( gameLocal.time - lastDrop )
+			< spawnArgs.GetInt( "pickupDelay", "500" ) )
 		return false;
-    
-    if ( carried == false && player->team != this->team ) {
 
+	if ( carried == false && player->team != this->team ) {
 		PostEventMS( &EV_TakeFlag, 0, player );
 
 		return true;
-	} else if ( carried == false && dropped == true && player->team == this->team ) {
-
+	} else if ( carried == false && dropped == true
+		&& player->team == this->team ) {
 		gameLocal.mpGame.PlayerScoreCTF( player->entityNumber, 5 );
 
 		// return flag
@@ -865,12 +875,14 @@ bool idItemTeam::Pickup( idPlayer *player ) {
 idItemTeam::ClientReceiveEvent
 ===============
 */
-bool idItemTeam::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) {
-    gameLocal.DPrintf("ClientRecieveEvent: %i\n", event );
+bool idItemTeam::ClientReceiveEvent(
+	int event, int time, const idBitMsg &msg ) {
+	gameLocal.DPrintf( "ClientRecieveEvent: %i\n", event );
 
 	switch ( event ) {
-		case EVENT_TAKEFLAG: {					
-			idPlayer * player = static_cast<idPlayer *>(gameLocal.entities[ msg.ReadBits( GENTITYNUM_BITS ) ]);
+		case EVENT_TAKEFLAG: {
+			idPlayer *player = static_cast<idPlayer *>(
+				gameLocal.entities[msg.ReadBits( GENTITYNUM_BITS )] );
 			if ( player == NULL ) {
 				gameLocal.Warning( "NULL player takes flag?\n" );
 				return false;
@@ -878,15 +890,15 @@ bool idItemTeam::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) 
 
 			Event_TakeFlag( player );
 		}
-		return true;
+			return true;
 
-		case EVENT_DROPFLAG : {
+		case EVENT_DROPFLAG: {
 			bool death = bool( msg.ReadBits( 1 ) == 1 );
 			Event_DropFlag( death );
 		}
-		return true;
+			return true;
 
-		case EVENT_FLAGRETURN : {
+		case EVENT_FLAGRETURN: {
 			Hide();
 
 			FreeModelDef();
@@ -894,9 +906,9 @@ bool idItemTeam::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) 
 
 			Event_FlagReturn();
 		}
-		return true;
+			return true;
 
-		case EVENT_FLAGCAPTURE : {
+		case EVENT_FLAGCAPTURE: {
 			Hide();
 
 			FreeModelDef();
@@ -904,10 +916,10 @@ bool idItemTeam::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) 
 
 			Event_FlagCapture();
 		}
-		return true;
+			return true;
 	};
 
-    return false;
+	return false;
 }
 
 /*
@@ -915,10 +927,9 @@ bool idItemTeam::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) 
 idItemTeam::Drop
 ================
 */
-void idItemTeam::Drop( bool death )
-{
-//	PostEventMS( &EV_DropFlag, 0, int(death == true) );
-// had to remove the delayed drop because of drop flag on disconnect
+void idItemTeam::Drop( bool death ) {
+	//	PostEventMS( &EV_DropFlag, 0, int(death == true) );
+	// had to remove the delayed drop because of drop flag on disconnect
 	Event_DropFlag( death );
 }
 
@@ -927,12 +938,11 @@ void idItemTeam::Drop( bool death )
 idItemTeam::Return
 ================
 */
-void idItemTeam::Return( idPlayer * player )
-{
+void idItemTeam::Return( idPlayer *player ) {
 	if ( team != 0 && team != 1 )
 		return;
 
-//	PostEventMS( &EV_FlagReturn, 0 );
+	//	PostEventMS( &EV_FlagReturn, 0 );
 	Event_FlagReturn();
 }
 
@@ -941,8 +951,7 @@ void idItemTeam::Return( idPlayer * player )
 idItemTeam::Capture
 ================
 */
-void idItemTeam::Capture( void )
-{
+void idItemTeam::Capture( void ) {
 	if ( team != 0 && team != 1 )
 		return;
 
@@ -954,17 +963,18 @@ void idItemTeam::Capture( void )
 idItemTeam::PrivateReturn
 ================
 */
-void idItemTeam::PrivateReturn( void )
-{
+void idItemTeam::PrivateReturn( void ) {
 	Unbind();
 
 	if ( gameLocal.isServer && carried && !dropped ) {
-		int playerIdx = gameLocal.mpGame.GetFlagCarrier( 1-team );
+		int playerIdx = gameLocal.mpGame.GetFlagCarrier( 1 - team );
 		if ( playerIdx != -1 ) {
-			idPlayer * player = static_cast<idPlayer*>( gameLocal.entities[ playerIdx ] );
+			idPlayer *player =
+				static_cast<idPlayer *>( gameLocal.entities[playerIdx] );
 			player->carryingFlag = false;
 		} else {
-			gameLocal.Warning( "BUG: carried flag has no carrier before return" );
+			gameLocal.Warning(
+				"BUG: carried flag has no carrier before return" );
 		}
 	}
 
@@ -974,7 +984,8 @@ void idItemTeam::PrivateReturn( void )
 	SetOrigin( returnOrigin );
 	SetAxis( returnAxis );
 
-	trigger->Link( gameLocal.clip, this, 0, GetPhysics()->GetOrigin(), mat3_identity );
+	trigger->Link(
+		gameLocal.clip, this, 0, GetPhysics()->GetOrigin(), mat3_identity );
 
 	SetSkin( skinDefault );
 
@@ -984,11 +995,11 @@ void idItemTeam::PrivateReturn( void )
 	itemGlow.shaderParms[ SHADERPARM_BLUE ] = 0.0f;
 	itemGlow.shaderParms[ SHADERPARM_ALPHA ] = 0.0f;
 
-	if ( itemGlowHandle != -1 ) 
-		gameRenderWorld->UpdateLightDef( itemGlowHandle, &itemGlow );*/
+	if ( itemGlowHandle != -1 )
+	    gameRenderWorld->UpdateLightDef( itemGlowHandle, &itemGlow );*/
 
-	GetPhysics()->SetLinearVelocity( idVec3(0, 0, 0) );
-	GetPhysics()->SetAngularVelocity( idVec3(0, 0, 0) );
+	GetPhysics()->SetLinearVelocity( idVec3( 0, 0, 0 ) );
+	GetPhysics()->SetAngularVelocity( idVec3( 0, 0, 0 ) );
 }
 
 /*
@@ -996,12 +1007,12 @@ void idItemTeam::PrivateReturn( void )
 idItemTeam::Event_TakeFlag
 ================
 */
-void idItemTeam::Event_TakeFlag( idPlayer * player ) {
-    gameLocal.DPrintf("Event_TakeFlag()!\n");
+void idItemTeam::Event_TakeFlag( idPlayer *player ) {
+	gameLocal.DPrintf( "Event_TakeFlag()!\n" );
 
 	if ( gameLocal.isServer ) {
 		idBitMsg msg;
-		byte msgBuf[MAX_EVENT_PARAM_SIZE];
+		byte     msgBuf[MAX_EVENT_PARAM_SIZE];
 		// Send the event
 		msg.Init( msgBuf, sizeof( msgBuf ) );
 		msg.BeginWriting();
@@ -1011,16 +1022,18 @@ void idItemTeam::Event_TakeFlag( idPlayer * player ) {
 		gameLocal.mpGame.PlayTeamSound( player->team, SND_FLAG_TAKEN_THEIRS );
 		gameLocal.mpGame.PlayTeamSound( team, SND_FLAG_TAKEN_YOURS );
 
-		gameLocal.mpGame.PrintMessageEvent( -1, idMultiplayerGame::MSG_FLAGTAKEN, team, player->entityNumber );
+		gameLocal.mpGame.PrintMessageEvent(
+			-1, idMultiplayerGame::MSG_FLAGTAKEN, team, player->entityNumber );
 
 		// dont drop a nugget RIGHT away
 		lastNuggetDrop = gameLocal.time - gameLocal.random.RandomInt( 1000 );
-
 	}
 
 	BindToJoint( player, g_flagAttachJoint.GetString(), true );
-	idVec3 origin( g_flagAttachOffsetX.GetFloat(), g_flagAttachOffsetY.GetFloat(), g_flagAttachOffsetZ.GetFloat() );
-	idAngles angle( g_flagAttachAngleX.GetFloat(), g_flagAttachAngleY.GetFloat(), g_flagAttachAngleZ.GetFloat() );
+	idVec3   origin( g_flagAttachOffsetX.GetFloat(),
+		  g_flagAttachOffsetY.GetFloat(), g_flagAttachOffsetZ.GetFloat() );
+	idAngles angle( g_flagAttachAngleX.GetFloat(),
+		g_flagAttachAngleY.GetFloat(), g_flagAttachAngleZ.GetFloat() );
 	SetAngles( angle );
 	SetOrigin( origin );
 
@@ -1031,7 +1044,7 @@ void idItemTeam::Event_TakeFlag( idPlayer * player ) {
 	itemGlow.shaderParms[ SHADERPARM_ALPHA ] = 1.0f;
 
 	if ( itemGlowHandle != -1 )
-		gameRenderWorld->UpdateLightDef( itemGlowHandle, &itemGlow );*/
+	    gameRenderWorld->UpdateLightDef( itemGlowHandle, &itemGlow );*/
 
 	if ( scriptTaken ) {
 		idThread *thread = new idThread();
@@ -1046,14 +1059,14 @@ void idItemTeam::Event_TakeFlag( idPlayer * player ) {
 	SetSkin( skinCarried );
 
 	UpdateVisuals();
-    UpdateGuis();
+	UpdateGuis();
 
-    if ( gameLocal.isServer ) {
-        if ( team == 0 )
-            gameLocal.mpGame.player_red_flag = player->entityNumber;
-        else
-            gameLocal.mpGame.player_blue_flag = player->entityNumber;
-    }
+	if ( gameLocal.isServer ) {
+		if ( team == 0 )
+			gameLocal.mpGame.player_red_flag = player->entityNumber;
+		else
+			gameLocal.mpGame.player_blue_flag = player->entityNumber;
+	}
 }
 
 /*
@@ -1062,11 +1075,11 @@ idItemTeam::Event_DropFlag
 ================
 */
 void idItemTeam::Event_DropFlag( bool death ) {
-    gameLocal.DPrintf("Event_DropFlag()!\n");
+	gameLocal.DPrintf( "Event_DropFlag()!\n" );
 
 	if ( gameLocal.isServer ) {
 		idBitMsg msg;
-		byte msgBuf[MAX_EVENT_PARAM_SIZE];
+		byte     msgBuf[MAX_EVENT_PARAM_SIZE];
 		// Send the event
 		msg.Init( msgBuf, sizeof( msgBuf ) );
 		msg.BeginWriting();
@@ -1074,10 +1087,11 @@ void idItemTeam::Event_DropFlag( bool death ) {
 		ServerSendEvent( EVENT_DROPFLAG, &msg, false, -1 );
 
 		if ( gameLocal.mpGame.IsFlagMsgOn() ) {
-			gameLocal.mpGame.PlayTeamSound( 1-team,	SND_FLAG_DROPPED_THEIRS );
-			gameLocal.mpGame.PlayTeamSound( team,	SND_FLAG_DROPPED_YOURS );
+			gameLocal.mpGame.PlayTeamSound( 1 - team, SND_FLAG_DROPPED_THEIRS );
+			gameLocal.mpGame.PlayTeamSound( team, SND_FLAG_DROPPED_YOURS );
 
-			gameLocal.mpGame.PrintMessageEvent( -1, idMultiplayerGame::MSG_FLAGDROP, team );
+			gameLocal.mpGame.PrintMessageEvent(
+				-1, idMultiplayerGame::MSG_FLAGDROP, team );
 		}
 	}
 
@@ -1087,17 +1101,20 @@ void idItemTeam::Event_DropFlag( bool death ) {
 	Show();
 
 	if ( death )
-		GetPhysics()->SetLinearVelocity( idVec3(0, 0, 0) );
+		GetPhysics()->SetLinearVelocity( idVec3( 0, 0, 0 ) );
 	else
-		GetPhysics()->SetLinearVelocity( idVec3(0, 0, 20) );
+		GetPhysics()->SetLinearVelocity( idVec3( 0, 0, 20 ) );
 
-	GetPhysics()->SetAngularVelocity( idVec3(0, 0, 0) );
+	GetPhysics()->SetAngularVelocity( idVec3( 0, 0, 0 ) );
 
-//	GetPhysics()->SetLinearVelocity( ( GetPhysics()->GetLinearVelocity() * GetBindMaster()->GetPhysics()->GetAxis() ) + GetBindMaster()->GetPhysics()->GetLinearVelocity() );
+	//	GetPhysics()->SetLinearVelocity( ( GetPhysics()->GetLinearVelocity() *
+	// GetBindMaster()->GetPhysics()->GetAxis() ) +
+	// GetBindMaster()->GetPhysics()->GetLinearVelocity() );
 
 	if ( GetBindMaster() ) {
-		const idBounds bounds = GetPhysics()->GetBounds(); 
-		idVec3 origin = GetBindMaster()->GetPhysics()->GetOrigin() + idVec3(0, 0, ( bounds[1].z-bounds[0].z )*0.6f );
+		const idBounds bounds = GetPhysics()->GetBounds();
+		idVec3         origin = GetBindMaster()->GetPhysics()->GetOrigin()
+			+ idVec3( 0, 0, ( bounds[1].z - bounds[0].z ) * 0.6f );
 
 		Unbind();
 
@@ -1105,7 +1122,7 @@ void idItemTeam::Event_DropFlag( bool death ) {
 	}
 
 	idAngles angle = GetPhysics()->GetAxis().ToAngles();
-	angle.roll	= 0;
+	angle.roll = 0;
 	angle.pitch = 0;
 	SetAxis( angle.ToMat3() );
 
@@ -1118,18 +1135,16 @@ void idItemTeam::Event_DropFlag( bool death ) {
 		thread->DelayedStart( 0 );
 	}
 
-	SetSkin( skinDefault );    
+	SetSkin( skinDefault );
 	UpdateVisuals();
-    UpdateGuis();
+	UpdateGuis();
 
-
-    if ( gameLocal.isServer ) {
-        if ( team == 0 )
-            gameLocal.mpGame.player_red_flag = -1;
-        else
-            gameLocal.mpGame.player_blue_flag = -1;    
-        
-    }
+	if ( gameLocal.isServer ) {
+		if ( team == 0 )
+			gameLocal.mpGame.player_red_flag = -1;
+		else
+			gameLocal.mpGame.player_blue_flag = -1;
+	}
 }
 
 /*
@@ -1137,22 +1152,23 @@ void idItemTeam::Event_DropFlag( bool death ) {
 idItemTeam::Event_FlagReturn
 ================
 */
-void idItemTeam::Event_FlagReturn( idPlayer * player ) {
-    gameLocal.DPrintf("Event_FlagReturn()!\n");
+void idItemTeam::Event_FlagReturn( idPlayer *player ) {
+	gameLocal.DPrintf( "Event_FlagReturn()!\n" );
 
 	if ( gameLocal.isServer ) {
 		ServerSendEvent( EVENT_FLAGRETURN, NULL, false, -1 );
 
 		if ( gameLocal.mpGame.IsFlagMsgOn() ) {
-			gameLocal.mpGame.PlayTeamSound( 1-team,	SND_FLAG_RETURN );
-			gameLocal.mpGame.PlayTeamSound( team,	SND_FLAG_RETURN );
+			gameLocal.mpGame.PlayTeamSound( 1 - team, SND_FLAG_RETURN );
+			gameLocal.mpGame.PlayTeamSound( team, SND_FLAG_RETURN );
 
 			int entitynum = 255;
 			if ( player ) {
 				entitynum = player->entityNumber;
 			}
 
-			gameLocal.mpGame.PrintMessageEvent( -1, idMultiplayerGame::MSG_FLAGRETURN, team, entitynum );
+			gameLocal.mpGame.PrintMessageEvent(
+				-1, idMultiplayerGame::MSG_FLAGRETURN, team, entitynum );
 		}
 	}
 
@@ -1168,15 +1184,15 @@ void idItemTeam::Event_FlagReturn( idPlayer * player ) {
 	}
 
 	UpdateVisuals();
-    UpdateGuis();
-//	Present();
+	UpdateGuis();
+	//	Present();
 
-    if ( gameLocal.isServer ) {
-        if ( team == 0 )
-            gameLocal.mpGame.player_red_flag = -1;
-        else
-            gameLocal.mpGame.player_blue_flag = -1;
-    }
+	if ( gameLocal.isServer ) {
+		if ( team == 0 )
+			gameLocal.mpGame.player_red_flag = -1;
+		else
+			gameLocal.mpGame.player_blue_flag = -1;
+	}
 }
 
 /*
@@ -1185,24 +1201,25 @@ idItemTeam::Event_FlagCapture
 ================
 */
 void idItemTeam::Event_FlagCapture( void ) {
-	gameLocal.DPrintf("Event_FlagCapture()!\n");
+	gameLocal.DPrintf( "Event_FlagCapture()!\n" );
 
 	if ( gameLocal.isServer ) {
 		ServerSendEvent( EVENT_FLAGCAPTURE, NULL, false, -1 );
 
-		gameLocal.mpGame.PlayTeamSound( 1-team,	SND_FLAG_CAPTURED_THEIRS );
-		gameLocal.mpGame.PlayTeamSound( team,	SND_FLAG_CAPTURED_YOURS );
+		gameLocal.mpGame.PlayTeamSound( 1 - team, SND_FLAG_CAPTURED_THEIRS );
+		gameLocal.mpGame.PlayTeamSound( team, SND_FLAG_CAPTURED_YOURS );
 
-		gameLocal.mpGame.TeamScoreCTF( 1-team, 1 );
+		gameLocal.mpGame.TeamScoreCTF( 1 - team, 1 );
 
-		int playerIdx = gameLocal.mpGame.GetFlagCarrier( 1-team );
+		int playerIdx = gameLocal.mpGame.GetFlagCarrier( 1 - team );
 		if ( playerIdx != -1 ) {
 			gameLocal.mpGame.PlayerScoreCTF( playerIdx, 10 );
 		} else {
 			playerIdx = 255;
 		}
 
-		gameLocal.mpGame.PrintMessageEvent( -1, idMultiplayerGame::MSG_FLAGCAPTURE, team, playerIdx );
+		gameLocal.mpGame.PrintMessageEvent(
+			-1, idMultiplayerGame::MSG_FLAGCAPTURE, team, playerIdx );
 	}
 
 	BecomeActive( TH_THINK );
@@ -1217,16 +1234,14 @@ void idItemTeam::Event_FlagCapture( void ) {
 	}
 
 	UpdateVisuals();
-    UpdateGuis();
-    
+	UpdateGuis();
 
-    if ( gameLocal.isServer ) {
-        if ( team == 0 )
-            gameLocal.mpGame.player_red_flag = -1;
-        else
-            gameLocal.mpGame.player_blue_flag = -1;
-    }
-    
+	if ( gameLocal.isServer ) {
+		if ( team == 0 )
+			gameLocal.mpGame.player_red_flag = -1;
+		else
+			gameLocal.mpGame.player_blue_flag = -1;
+	}
 }
 
 /*
@@ -1247,21 +1262,25 @@ idItemTeam::SpawnNugget
 ================
 */
 void idItemTeam::SpawnNugget( idVec3 pos ) {
+	idAngles angle(
+		gameLocal.random.RandomInt( spawnArgs.GetInt( "nugget_pitch", "30" ) ),
+		gameLocal.random.RandomInt( spawnArgs.GetInt( "nugget_yaw", "360" ) ),
+		0 );
+	float velocity = float( gameLocal.random.RandomInt( 40 ) + 15 );
 
-	idAngles angle( gameLocal.random.RandomInt(spawnArgs.GetInt("nugget_pitch", "30")),	gameLocal.random.RandomInt(spawnArgs.GetInt("nugget_yaw", "360" )),	0 );
-	float velocity = float(gameLocal.random.RandomInt( 40 )+15);
+	velocity *= spawnArgs.GetFloat( "nugget_velocity", "1" );
 
-	velocity *= spawnArgs.GetFloat("nugget_velocity", "1" );
-
-	idEntity * ent = idMoveableItem::DropItem( nuggetName, pos, GetPhysics()->GetAxis(), angle.ToMat3()*idVec3(velocity, velocity, velocity), 0, spawnArgs.GetInt("nugget_removedelay") );
-	idPhysics_RigidBody * physics = static_cast<idPhysics_RigidBody *>( ent->GetPhysics() );
+	idEntity *ent =
+		idMoveableItem::DropItem( nuggetName, pos, GetPhysics()->GetAxis(),
+			angle.ToMat3() * idVec3( velocity, velocity, velocity ), 0,
+			spawnArgs.GetInt( "nugget_removedelay" ) );
+	idPhysics_RigidBody *physics =
+		static_cast<idPhysics_RigidBody *>( ent->GetPhysics() );
 
 	if ( physics && physics->IsType( idPhysics_RigidBody::Type ) ) {
 		physics->DisableImpact();
 	}
 }
-
-
 
 /*
 ================
@@ -1277,7 +1296,6 @@ void idItemTeam::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	idMoveableItem::WriteToSnapshot( msg );
 }
 
-
 /*
 ================
 idItemTeam::ReadFromSnapshot
@@ -1289,15 +1307,14 @@ void idItemTeam::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 
 	ReadBindFromSnapshot( msg );
 
-    if ( msg.HasChanged() )
-    {
-        UpdateGuis();
+	if ( msg.HasChanged() ) {
+		UpdateGuis();
 
-        if ( carried == true )
-            SetSkin( skinCarried );
-        else
-            SetSkin( skinDefault );
-    }
+		if ( carried == true )
+			SetSkin( skinCarried );
+		else
+			SetSkin( skinDefault );
+	}
 
 	idMoveableItem::ReadFromSnapshot( msg );
 }
@@ -1310,22 +1327,24 @@ Update all client's huds wrt the flag status.
 ================
 */
 void idItemTeam::UpdateGuis( void ) {
-    idPlayer *player;
-    
-	for ( int i = 0; i < gameLocal.numClients; i++ ) {
-		player = static_cast<idPlayer *>( gameLocal.entities[ i ] );
+	idPlayer *player;
 
-		if ( player == NULL || player->hud == NULL ) 
+	for ( int i = 0; i < gameLocal.numClients; i++ ) {
+		player = static_cast<idPlayer *>( gameLocal.entities[i] );
+
+		if ( player == NULL || player->hud == NULL )
 			continue;
 
-        player->hud->SetStateInt( "red_flagstatus", gameLocal.mpGame.GetFlagStatus( 0 ) );
-        player->hud->SetStateInt( "blue_flagstatus", gameLocal.mpGame.GetFlagStatus( 1 ) );
+		player->hud->SetStateInt(
+			"red_flagstatus", gameLocal.mpGame.GetFlagStatus( 0 ) );
+		player->hud->SetStateInt(
+			"blue_flagstatus", gameLocal.mpGame.GetFlagStatus( 1 ) );
 
-        player->hud->SetStateInt( "red_team_score",  gameLocal.mpGame.GetFlagPoints( 0 ) );
-        player->hud->SetStateInt( "blue_team_score", gameLocal.mpGame.GetFlagPoints( 1 ) );
-
-    }
-
+		player->hud->SetStateInt(
+			"red_team_score", gameLocal.mpGame.GetFlagPoints( 0 ) );
+		player->hud->SetStateInt(
+			"blue_team_score", gameLocal.mpGame.GetFlagPoints( 1 ) );
+	}
 }
 
 /*
@@ -1336,8 +1355,9 @@ idItemTeam::Present
 void idItemTeam::Present( void ) {
 	// hide the flag for localplayer if in first person
 	if ( carried && GetBindMaster() ) {
-		idPlayer * player = static_cast<idPlayer *>( GetBindMaster() );
-		if ( player == gameLocal.GetLocalPlayer() && !pm_thirdPerson.GetBool() ) {
+		idPlayer *player = static_cast<idPlayer *>( GetBindMaster() );
+		if ( player == gameLocal.GetLocalPlayer()
+			&& !pm_thirdPerson.GetBool() ) {
 			FreeModelDef();
 			BecomeActive( TH_UPDATEVISUALS );
 			return;
@@ -1350,18 +1370,18 @@ void idItemTeam::Present( void ) {
 #endif
 
 /*
-===============================================================================
+==============================================================================
 
   idObjective
 
-===============================================================================
+==============================================================================
 */
 
 CLASS_DECLARATION( idItem, idObjective )
-	EVENT( EV_Activate,			idObjective::Event_Trigger )
-	EVENT( EV_HideObjective,	idObjective::Event_HideObjective )
-	EVENT( EV_GetPlayerPos,		idObjective::Event_GetPlayerPos )
-	EVENT( EV_CamShot,			idObjective::Event_CamShot )
+	EVENT( EV_Activate, idObjective::Event_Trigger )
+	EVENT( EV_HideObjective, idObjective::Event_HideObjective )
+	EVENT( EV_GetPlayerPos, idObjective::Event_GetPlayerPos )
+	EVENT( EV_CamShot, idObjective::Event_CamShot )
 END_CLASS
 
 /*
@@ -1416,9 +1436,9 @@ void idObjective::Spawn( void ) {
 idObjective::Event_Screenshot
 ================
 */
-void idObjective::Event_CamShot( ) {
+void idObjective::Event_CamShot() {
 	const char *camName;
-	idStr shotName = gameLocal.GetMapName();
+	idStr       shotName = gameLocal.GetMapName();
 	shotName.StripFileExtension();
 	shotName += "/";
 	shotName += spawnArgs.GetString( "screenshot" );
@@ -1427,35 +1447,37 @@ void idObjective::Event_CamShot( ) {
 		idEntity *ent = gameLocal.FindEntity( camName );
 		if ( ent && ent->cameraTarget ) {
 			const renderView_t *view = ent->cameraTarget->GetRenderView();
-			renderView_t fullView = *view;
+			renderView_t        fullView = *view;
 			fullView.width = SCREEN_WIDTH;
 			fullView.height = SCREEN_HEIGHT;
 
 #ifdef _D3XP
-			// HACK : always draw sky-portal view if there is one in the map, this isn't real-time
-			if ( gameLocal.portalSkyEnt.GetEntity() && g_enablePortalSky.GetBool() ) {
-				renderView_t	portalView = fullView;
-				portalView.vieworg = gameLocal.portalSkyEnt.GetEntity()->GetPhysics()->GetOrigin();
+			// HACK : always draw sky-portal view if there is one in the map,
+			// this isn't real-time
+			if ( gameLocal.portalSkyEnt.GetEntity()
+				&& g_enablePortalSky.GetBool() ) {
+				renderView_t portalView = fullView;
+				portalView.vieworg = gameLocal.portalSkyEnt.GetEntity()
+										 ->GetPhysics()
+										 ->GetOrigin();
 
 				// setup global fixup projection vars
 				if ( 1 ) {
-					int vidWidth, vidHeight;
+					int    vidWidth, vidHeight;
 					idVec2 shiftScale;
 
 					renderSystem->GetGLSettings( vidWidth, vidHeight );
 
 					float pot;
-					int temp;
+					int   temp;
 
-					int	 w = vidWidth;
-					for (temp = 1 ; temp < w ; temp<<=1) {
-					}
+					int w = vidWidth;
+					for ( temp = 1; temp < w; temp <<= 1 ) {}
 					pot = (float)temp;
 					shiftScale.x = (float)w / pot;
 
-					int	 h = vidHeight;
-					for (temp = 1 ; temp < h ; temp<<=1) {
-					}
+					int h = vidHeight;
+					for ( temp = 1; temp < h; temp <<= 1 ) {}
 					pot = (float)temp;
 					shiftScale.y = (float)h / pot;
 
@@ -1485,11 +1507,10 @@ idObjective::Event_Trigger
 void idObjective::Event_Trigger( idEntity *activator ) {
 	idPlayer *player = gameLocal.GetLocalPlayer();
 	if ( player ) {
-
-		//Pickup( player );
+		// Pickup( player );
 
 		if ( spawnArgs.GetString( "inv_objective", NULL ) ) {
-	 		if ( player && player->hud ) {
+			if ( player && player->hud ) {
 				idStr shotName = gameLocal.GetMapName();
 				shotName.StripFileExtension();
 				shotName += "/";
@@ -1497,15 +1518,26 @@ void idObjective::Event_Trigger( idEntity *activator ) {
 				shotName.SetFileExtension( ".tga" );
 				player->hud->SetStateString( "screenshot", shotName );
 				player->hud->SetStateString( "objective", "1" );
-				player->hud->SetStateString( "objectivetext", spawnArgs.GetString( "objectivetext" ) );
-				player->hud->SetStateString( "objectivetitle", spawnArgs.GetString( "objectivetitle" ) );
-				player->GiveObjective( spawnArgs.GetString( "objectivetitle" ), spawnArgs.GetString( "objectivetext" ), shotName );
+				player->hud->SetStateString(
+					"objectivetext", spawnArgs.GetString( "objectivetext" ) );
+				player->hud->SetStateString(
+					"objectivetitle", spawnArgs.GetString( "objectivetitle" ) );
+				player->GiveObjective( spawnArgs.GetString( "objectivetitle" ),
+					spawnArgs.GetString( "objectivetext" ), shotName );
 
-				// a tad slow but keeps from having to update all objectives in all maps with a name ptr
-				for( int i = 0; i < gameLocal.num_entities; i++ ) {
-					if ( gameLocal.entities[ i ] && gameLocal.entities[ i ]->IsType( idObjectiveComplete::Type ) ) {
-						if ( idStr::Icmp( spawnArgs.GetString( "objectivetitle" ), gameLocal.entities[ i ]->spawnArgs.GetString( "objectivetitle" ) ) == 0 ){
-							gameLocal.entities[ i ]->spawnArgs.SetBool( "objEnabled", true );
+				// a tad slow but keeps from having to update all objectives in
+				// all maps with a name ptr
+				for ( int i = 0; i < gameLocal.num_entities; i++ ) {
+					if ( gameLocal.entities[i]
+						&& gameLocal.entities[i]->IsType(
+							idObjectiveComplete::Type ) ) {
+						if ( idStr::Icmp(
+								 spawnArgs.GetString( "objectivetitle" ),
+								 gameLocal.entities[i]->spawnArgs.GetString(
+									 "objectivetitle" ) )
+							== 0 ) {
+							gameLocal.entities[i]->spawnArgs.SetBool(
+								"objEnabled", true );
 							break;
 						}
 					}
@@ -1535,7 +1567,7 @@ void idObjective::Event_GetPlayerPos() {
 idObjective::Event_HideObjective
 ================
 */
-void idObjective::Event_HideObjective(idEntity *e) {
+void idObjective::Event_HideObjective( idEntity *e ) {
 	idPlayer *player = gameLocal.GetLocalPlayer();
 	if ( player ) {
 		idVec3 v = player->GetPhysics()->GetOrigin() - playerPos;
@@ -1549,11 +1581,11 @@ void idObjective::Event_HideObjective(idEntity *e) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
   idVideoCDItem
 
-===============================================================================
+==============================================================================
 */
 
 CLASS_DECLARATION( idItem, idVideoCDItem )
@@ -1564,8 +1596,7 @@ END_CLASS
 idVideoCDItem::Spawn
 ================
 */
-void idVideoCDItem::Spawn( void ) {
-}
+void idVideoCDItem::Spawn( void ) {}
 
 /*
 ================
@@ -1581,11 +1612,11 @@ bool idVideoCDItem::GiveToPlayer( idPlayer *player ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
   idPDAItem
 
-===============================================================================
+==============================================================================
 */
 
 CLASS_DECLARATION( idItem, idPDAItem )
@@ -1596,7 +1627,7 @@ END_CLASS
 idPDAItem::GiveToPlayer
 ================
 */
-bool idPDAItem::GiveToPlayer(idPlayer *player) {
+bool idPDAItem::GiveToPlayer( idPlayer *player ) {
 	const char *str = spawnArgs.GetString( "pda_name" );
 	if ( player ) {
 		player->GivePDA( str, &spawnArgs );
@@ -1605,16 +1636,16 @@ bool idPDAItem::GiveToPlayer(idPlayer *player) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
   idMoveableItem
-	
-===============================================================================
+
+==============================================================================
 */
 
 CLASS_DECLARATION( idItem, idMoveableItem )
-	EVENT( EV_DropToFloor,	idMoveableItem::Event_DropToFloor )
-	EVENT( EV_Gib,			idMoveableItem::Event_Gib )
+	EVENT( EV_DropToFloor, idMoveableItem::Event_DropToFloor )
+	EVENT( EV_Gib, idMoveableItem::Event_Gib )
 END_CLASS
 
 /*
@@ -1649,7 +1680,7 @@ idMoveableItem::Save
 ================
 */
 void idMoveableItem::Save( idSaveGame *savefile ) const {
-   	savefile->WriteStaticObject( physicsObj );
+	savefile->WriteStaticObject( physicsObj );
 
 	savefile->WriteClipModel( trigger );
 
@@ -1685,28 +1716,31 @@ idMoveableItem::Spawn
 */
 void idMoveableItem::Spawn( void ) {
 	idTraceModel trm;
-	float density, friction, bouncyness, tsize;
-	idStr clipModelName;
-	idBounds bounds;
+	float        density, friction, bouncyness, tsize;
+	idStr        clipModelName;
+	idBounds     bounds;
 #ifdef _D3XP
 	SetTimeState ts( timeGroup );
 #endif
 
 	// create a trigger for item pickup
 	spawnArgs.GetFloat( "triggersize", "16.0", tsize );
-	trigger = new idClipModel( idTraceModel( idBounds( vec3_origin ).Expand( tsize ) ) );
-	trigger->Link( gameLocal.clip, this, 0, GetPhysics()->GetOrigin(), GetPhysics()->GetAxis() );
+	trigger = new idClipModel(
+		idTraceModel( idBounds( vec3_origin ).Expand( tsize ) ) );
+	trigger->Link( gameLocal.clip, this, 0, GetPhysics()->GetOrigin(),
+		GetPhysics()->GetAxis() );
 	trigger->SetContents( CONTENTS_TRIGGER );
 
 	// check if a clip model is set
 	spawnArgs.GetString( "clipmodel", "", clipModelName );
 	if ( !clipModelName[0] ) {
-		clipModelName = spawnArgs.GetString( "model" );		// use the visual model
+		clipModelName = spawnArgs.GetString( "model" ); // use the visual model
 	}
 
 	// load the trace model
 	if ( !collisionModelManager->TrmFromModel( clipModelName, trm ) ) {
-		gameLocal.Error( "idMoveableItem '%s': cannot load collision model %s", name.c_str(), clipModelName.c_str() );
+		gameLocal.Error( "idMoveableItem '%s': cannot load collision model %s",
+			name.c_str(), clipModelName.c_str() );
 		return;
 	}
 
@@ -1742,7 +1776,8 @@ void idMoveableItem::Spawn( void ) {
 #endif
 	const char *smokeName = spawnArgs.GetString( "smoke_trail" );
 	if ( *smokeName != '\0' ) {
-		smoke = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, smokeName ) );
+		smoke = static_cast<const idDeclParticle *>(
+			declManager->FindType( DECL_PARTICLE, smokeName ) );
 		smokeTime = gameLocal.time;
 		BecomeActive( TH_UPDATEPARTICLES );
 	}
@@ -1758,16 +1793,18 @@ idMoveableItem::Think
 ================
 */
 void idMoveableItem::Think( void ) {
-
 	RunPhysics();
 
 	if ( thinkFlags & TH_PHYSICS ) {
 		// update trigger position
-		trigger->Link( gameLocal.clip, this, 0, GetPhysics()->GetOrigin(), mat3_identity );
+		trigger->Link(
+			gameLocal.clip, this, 0, GetPhysics()->GetOrigin(), mat3_identity );
 	}
-	
+
 	if ( thinkFlags & TH_UPDATEPARTICLES ) {
-		if ( !gameLocal.smokeParticles->EmitSmoke( smoke, smokeTime, gameLocal.random.CRandomFloat(), GetPhysics()->GetOrigin(), GetPhysics()->GetAxis(), GetTimeGroup() ) ) {
+		if ( !gameLocal.smokeParticles->EmitSmoke( smoke, smokeTime,
+				 gameLocal.random.CRandomFloat(), GetPhysics()->GetOrigin(),
+				 GetPhysics()->GetAxis(), GetTimeGroup() ) ) {
 #ifdef _D3XP
 			if ( !repeatSmoke ) {
 				smokeTime = 0;
@@ -1791,15 +1828,17 @@ void idMoveableItem::Think( void ) {
 idMoveableItem::Collide
 =================
 */
-bool idMoveableItem::Collide( const trace_t &collision, const idVec3 &velocity ) {
+bool idMoveableItem::Collide(
+	const trace_t &collision, const idVec3 &velocity ) {
 	float v, f;
 
 	v = -( velocity * collision.c.normal );
 	if ( v > 80 && gameLocal.time > nextSoundTime ) {
 		f = v > 200 ? 1.0f : idMath::Sqrt( v - 80 ) * 0.091f;
 		if ( StartSound( "snd_bounce", SND_CHANNEL_ANY, 0, false, NULL ) ) {
-			// don't set the volume unless there is a bounce sound as it overrides the entire channel
-			// which causes footsteps on ai's to not honor their shader parms
+			// don't set the volume unless there is a bounce sound as it
+			// overrides the entire channel which causes footsteps on ai's to
+			// not honor their shader parms
 			SetSoundVolume( f );
 		}
 		nextSoundTime = gameLocal.time + 500;
@@ -1818,7 +1857,7 @@ bool idMoveableItem::Pickup( idPlayer *player ) {
 	bool ret = idItem::Pickup( player );
 	if ( ret ) {
 		trigger->SetContents( 0 );
-	} 
+	}
 	return ret;
 }
 
@@ -1827,14 +1866,17 @@ bool idMoveableItem::Pickup( idPlayer *player ) {
 idMoveableItem::DropItem
 ================
 */
-idEntity *idMoveableItem::DropItem( const char *classname, const idVec3 &origin, const idMat3 &axis, const idVec3 &velocity, int activateDelay, int removeDelay ) {
-	idDict args;
+idEntity *idMoveableItem::DropItem( const char *classname, const idVec3 &origin,
+	const idMat3 &axis, const idVec3 &velocity, int activateDelay,
+	int removeDelay ) {
+	idDict    args;
 	idEntity *item;
 
 	args.Set( "classname", classname );
 	args.Set( "dropped", "1" );
 
-	// we sometimes drop idMoveables here, so set 'nodrop' to 1 so that it doesn't get put on the floor
+	// we sometimes drop idMoveables here, so set 'nodrop' to 1 so that it
+	// doesn't get put on the floor
 	args.Set( "nodrop", "1" );
 
 	if ( activateDelay ) {
@@ -1854,7 +1896,8 @@ idEntity *idMoveableItem::DropItem( const char *classname, const idVec3 &origin,
 		if ( !removeDelay ) {
 			removeDelay = 5 * 60 * 1000;
 		}
-		// always remove a dropped item after 5 minutes in case it dropped to an unreachable location
+		// always remove a dropped item after 5 minutes in case it dropped to an
+		// unreachable location
 		item->PostEventMS( &EV_Remove, removeDelay );
 	}
 	return item;
@@ -1865,51 +1908,55 @@ idEntity *idMoveableItem::DropItem( const char *classname, const idVec3 &origin,
 idMoveableItem::DropItems
 
   The entity should have the following key/value pairs set:
-	"def_drop<type>Item"			"item def"
-	"drop<type>ItemJoint"			"joint name"
-	"drop<type>ItemRotation"		"pitch yaw roll"
-	"drop<type>ItemOffset"			"x y z"
-	"skin_drop<type>"				"skin name"
+    "def_drop<type>Item"			"item def"
+    "drop<type>ItemJoint"			"joint name"
+    "drop<type>ItemRotation"		"pitch yaw roll"
+    "drop<type>ItemOffset"			"x y z"
+    "skin_drop<type>"				"skin name"
   To drop multiple items the following key/value pairs can be used:
-	"def_drop<type>Item<X>"			"item def"
-	"drop<type>Item<X>Joint"		"joint name"
-	"drop<type>Item<X>Rotation"		"pitch yaw roll"
-	"drop<type>Item<X>Offset"		"x y z"
+    "def_drop<type>Item<X>"			"item def"
+    "drop<type>Item<X>Joint"		"joint name"
+    "drop<type>Item<X>Rotation"		"pitch yaw roll"
+    "drop<type>Item<X>Offset"		"x y z"
   where <X> is an aribtrary string.
 ================
 */
-void idMoveableItem::DropItems( idAnimatedEntity  *ent, const char *type, idList<idEntity *> *list ) {
+void idMoveableItem::DropItems(
+	idAnimatedEntity *ent, const char *type, idList<idEntity *> *list ) {
 	const idKeyValue *kv;
-	const char *skinName, *c, *jointName;
-	idStr key, key2;
-	idVec3 origin;
-	idMat3 axis;
-	idAngles angles;
+	const char       *skinName, *c, *jointName;
+	idStr             key, key2;
+	idVec3            origin;
+	idMat3            axis;
+	idAngles          angles;
 	const idDeclSkin *skin;
-	jointHandle_t joint;
-	idEntity *item;
+	jointHandle_t     joint;
+	idEntity         *item;
 
 	// drop all items
 	kv = ent->spawnArgs.MatchPrefix( va( "def_drop%sItem", type ), NULL );
 	while ( kv ) {
-
 		c = kv->GetKey().c_str() + kv->GetKey().Length();
-		if ( idStr::Icmp( c - 5, "Joint" ) != 0 && idStr::Icmp( c - 8, "Rotation" ) != 0 ) {
-
+		if ( idStr::Icmp( c - 5, "Joint" ) != 0
+			&& idStr::Icmp( c - 8, "Rotation" ) != 0 ) {
 			key = kv->GetKey().c_str() + 4;
 			key2 = key;
 			key += "Joint";
 			key2 += "Offset";
 			jointName = ent->spawnArgs.GetString( key );
 			joint = ent->GetAnimator()->GetJointHandle( jointName );
-			if ( !ent->GetJointWorldTransform( joint, gameLocal.time, origin, axis ) ) {
-				gameLocal.Warning( "%s refers to invalid joint '%s' on entity '%s'\n", key.c_str(), jointName, ent->name.c_str() );
+			if ( !ent->GetJointWorldTransform(
+					 joint, gameLocal.time, origin, axis ) ) {
+				gameLocal.Warning(
+					"%s refers to invalid joint '%s' on entity '%s'\n",
+					key.c_str(), jointName, ent->name.c_str() );
 				origin = ent->GetPhysics()->GetOrigin();
 				axis = ent->GetPhysics()->GetAxis();
 			}
 			if ( g_dropItemRotation.GetString()[0] ) {
 				angles.Zero();
-				sscanf( g_dropItemRotation.GetString(), "%f %f %f", &angles.pitch, &angles.yaw, &angles.roll );
+				sscanf( g_dropItemRotation.GetString(), "%f %f %f",
+					&angles.pitch, &angles.yaw, &angles.roll );
 			} else {
 				key = kv->GetKey().c_str() + 4;
 				key += "Rotation";
@@ -1966,8 +2013,11 @@ void idMoveableItem::Gib( const idVec3 &dir, const char *damageDefName ) {
 	// spawn smoke puff
 	const char *smokeName = spawnArgs.GetString( "smoke_gib" );
 	if ( *smokeName != '\0' ) {
-		const idDeclParticle *smoke = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, smokeName ) );
-		gameLocal.smokeParticles->EmitSmoke( smoke, gameLocal.time, gameLocal.random.CRandomFloat(), renderEntity.origin, renderEntity.axis, GetTimeGroup() );
+		const idDeclParticle *smoke = static_cast<const idDeclParticle *>(
+			declManager->FindType( DECL_PARTICLE, smokeName ) );
+		gameLocal.smokeParticles->EmitSmoke( smoke, gameLocal.time,
+			gameLocal.random.CRandomFloat(), renderEntity.origin,
+			renderEntity.axis, GetTimeGroup() );
 	}
 	// remove the entity
 	PostEventMS( &EV_Remove, 0 );
@@ -1992,11 +2042,11 @@ void idMoveableItem::Event_Gib( const char *damageDefName ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
   idMoveablePDAItem
 
-===============================================================================
+==============================================================================
 */
 
 CLASS_DECLARATION( idMoveableItem, idMoveablePDAItem )
@@ -2007,7 +2057,7 @@ END_CLASS
 idMoveablePDAItem::GiveToPlayer
 ================
 */
-bool idMoveablePDAItem::GiveToPlayer(idPlayer *player) {
+bool idMoveablePDAItem::GiveToPlayer( idPlayer *player ) {
 	const char *str = spawnArgs.GetString( "pda_name" );
 	if ( player ) {
 		player->GivePDA( str, &spawnArgs );
@@ -2016,15 +2066,15 @@ bool idMoveablePDAItem::GiveToPlayer(idPlayer *player) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
   idItemRemover
 
-===============================================================================
+==============================================================================
 */
 
 CLASS_DECLARATION( idEntity, idItemRemover )
-	EVENT( EV_Activate,		idItemRemover::Event_Trigger )
+	EVENT( EV_Activate, idItemRemover::Event_Trigger )
 END_CLASS
 
 /*
@@ -2032,8 +2082,7 @@ END_CLASS
 idItemRemover::Spawn
 ================
 */
-void idItemRemover::Spawn( void ) {
-}
+void idItemRemover::Spawn( void ) {}
 
 /*
 ================
@@ -2042,7 +2091,7 @@ idItemRemover::RemoveItem
 */
 void idItemRemover::RemoveItem( idPlayer *player ) {
 	const char *remove;
-	
+
 	remove = spawnArgs.GetString( "remove" );
 	player->RemoveInventoryItem( remove );
 }
@@ -2054,22 +2103,22 @@ idItemRemover::Event_Trigger
 */
 void idItemRemover::Event_Trigger( idEntity *activator ) {
 	if ( activator->IsType( idPlayer::Type ) ) {
-		RemoveItem( static_cast<idPlayer *>(activator) );
+		RemoveItem( static_cast<idPlayer *>( activator ) );
 	}
 }
 
 /*
-===============================================================================
+==============================================================================
 
   idObjectiveComplete
 
-===============================================================================
+==============================================================================
 */
 
 CLASS_DECLARATION( idItemRemover, idObjectiveComplete )
-	EVENT( EV_Activate,			idObjectiveComplete::Event_Trigger )
-	EVENT( EV_HideObjective,	idObjectiveComplete::Event_HideObjective )
-	EVENT( EV_GetPlayerPos,		idObjectiveComplete::Event_GetPlayerPos )
+	EVENT( EV_Activate, idObjectiveComplete::Event_Trigger )
+	EVENT( EV_HideObjective, idObjectiveComplete::Event_HideObjective )
+	EVENT( EV_GetPlayerPos, idObjectiveComplete::Event_GetPlayerPos )
 END_CLASS
 
 /*
@@ -2123,15 +2172,19 @@ void idObjectiveComplete::Event_Trigger( idEntity *activator ) {
 		RemoveItem( player );
 
 		if ( spawnArgs.GetString( "inv_objective", NULL ) ) {
-	 		if ( player->hud ) {
+			if ( player->hud ) {
 				player->hud->SetStateString( "objective", "2" );
-				player->hud->SetStateString( "objectivetext", spawnArgs.GetString( "objectivetext" ) );
+				player->hud->SetStateString(
+					"objectivetext", spawnArgs.GetString( "objectivetext" ) );
 #ifdef _D3XP
-				player->hud->SetStateString( "objectivecompletetitle", spawnArgs.GetString( "objectivetitle" ) );
+				player->hud->SetStateString( "objectivecompletetitle",
+					spawnArgs.GetString( "objectivetitle" ) );
 #else
-				player->hud->SetStateString( "objectivetitle", spawnArgs.GetString( "objectivetitle" ) );
+				player->hud->SetStateString(
+					"objectivetitle", spawnArgs.GetString( "objectivetitle" ) );
 #endif
-				player->CompleteObjective( spawnArgs.GetString( "objectivetitle" ) );
+				player->CompleteObjective(
+					spawnArgs.GetString( "objectivetitle" ) );
 				PostEventMS( &EV_GetPlayerPos, 2000 );
 			}
 		}

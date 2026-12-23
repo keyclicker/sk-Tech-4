@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -31,8 +37,7 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "dmap.h"
 
-//=================================================================================
-
+//============================================================================
 
 #if 0
 
@@ -44,12 +49,11 @@ resolved: normals.  otherwise adjacent facet shaded surfaces get their
 
   do we save out "wings" for shadow silhouette info?
 
-
 #endif
 
-static	idFile	*procFile;
+static idFile *procFile;
 
-#define	AREANUM_DIFFERENT	-2
+#define AREANUM_DIFFERENT -2
 /*
 =============
 PruneNodes_r
@@ -61,8 +65,8 @@ Returns the area number of all children, or
 AREANUM_DIFFERENT if not the same.
 =============
 */
-int	PruneNodes_r( node_t *node ) {
-	int		a1, a2;
+int PruneNodes_r( node_t *node ) {
+	int a1, a2;
 
 	if ( node->planenum == PLANENUM_LEAF ) {
 		return node->area;
@@ -88,18 +92,16 @@ int	PruneNodes_r( node_t *node ) {
 	return a1;
 }
 
-static void WriteFloat( idFile *f, float v )
-{
-	if ( idMath::Fabs(v - idMath::Rint(v)) < 0.001 ) {
-		f->WriteFloatString( "%i ", (int)idMath::Rint(v) );
-	}
-	else {
+static void WriteFloat( idFile *f, float v ) {
+	if ( idMath::Fabs( v - idMath::Rint( v ) ) < 0.001 ) {
+		f->WriteFloatString( "%i ", (int)idMath::Rint( v ) );
+	} else {
 		f->WriteFloatString( "%f ", v );
 	}
 }
 
 void Write1DMatrix( idFile *f, int x, float *m ) {
-	int		i;
+	int i;
 
 	f->WriteFloatString( "( " );
 
@@ -111,16 +113,16 @@ void Write1DMatrix( idFile *f, int x, float *m ) {
 }
 
 static int CountUniqueShaders( optimizeGroup_t *groups ) {
-	optimizeGroup_t		*a, *b;
-	int					count;
+	optimizeGroup_t *a, *b;
+	int              count;
 
 	count = 0;
 
-	for ( a = groups ; a ; a = a->nextGroup ) {
-		if ( !a->triList ) {	// ignore groups with no tris
+	for ( a = groups; a; a = a->nextGroup ) {
+		if ( !a->triList ) { // ignore groups with no tris
 			continue;
 		}
-		for ( b = groups ; b != a ; b = b->nextGroup ) {
+		for ( b = groups; b != a; b = b->nextGroup ) {
 			if ( !b->triList ) {
 				continue;
 			}
@@ -140,15 +142,14 @@ static int CountUniqueShaders( optimizeGroup_t *groups ) {
 	return count;
 }
 
-
 /*
 ==============
 MatchVert
 ==============
 */
-#define	XYZ_EPSILON	0.01
-#define	ST_EPSILON	0.001
-#define	COSINE_EPSILON	0.999
+#define XYZ_EPSILON    0.01
+#define ST_EPSILON     0.001
+#define COSINE_EPSILON 0.999
 
 static bool MatchVert( const idDrawVert *a, const idDrawVert *b ) {
 	if ( idMath::Fabs( a->xyz[0] - b->xyz[0] ) > XYZ_EPSILON ) {
@@ -168,7 +169,7 @@ static bool MatchVert( const idDrawVert *a, const idDrawVert *b ) {
 	}
 
 	// if the normal is 0 (smoothed normals), consider it a match
-	if ( a->normal[0] == 0 && a->normal[1] == 0 && a->normal[2] == 0 
+	if ( a->normal[0] == 0 && a->normal[1] == 0 && a->normal[2] == 0
 		&& b->normal[0] == 0 && b->normal[1] == 0 && b->normal[2] == 0 ) {
 		return true;
 	}
@@ -188,13 +189,13 @@ ShareMapTriVerts
 Converts independent triangles to shared vertex triangles
 ====================
 */
-srfTriangles_t	*ShareMapTriVerts( const mapTri_t *tris ) {
-	const mapTri_t	*step;
-	int			count;
-	int			i, j;
-	int			numVerts;
-	int			numIndexes;
-	srfTriangles_t	*uTri;
+srfTriangles_t *ShareMapTriVerts( const mapTri_t *tris ) {
+	const mapTri_t *step;
+	int             count;
+	int             i, j;
+	int             numVerts;
+	int             numIndexes;
+	srfTriangles_t *uTri;
 
 	// unique the vertexes
 	count = CountTriList( tris );
@@ -206,14 +207,14 @@ srfTriangles_t	*ShareMapTriVerts( const mapTri_t *tris ) {
 	numVerts = 0;
 	numIndexes = 0;
 
-	for ( step = tris ; step ; step = step->next ) {
-		for ( i = 0 ; i < 3 ; i++ ) {
-			const idDrawVert	*dv;
+	for ( step = tris; step; step = step->next ) {
+		for ( i = 0; i < 3; i++ ) {
+			const idDrawVert *dv;
 
 			dv = &step->v[i];
 
 			// search for a match
-			for ( j = 0 ; j < numVerts ; j++ ) {
+			for ( j = 0; j < numVerts; j++ ) {
 				if ( MatchVert( &uTri->verts[j], dv ) ) {
 					break;
 				}
@@ -246,9 +247,10 @@ static void CleanupUTriangles( srfTriangles_t *tri ) {
 
 	R_RangeCheckIndexes( tri );
 	R_CreateSilIndexes( tri );
-//	R_RemoveDuplicatedTriangles( tri );	// this may remove valid overlapped transparent triangles
+	//	R_RemoveDuplicatedTriangles( tri );	// this may remove valid overlapped
+	// transparent triangles
 	R_RemoveDegenerateTriangles( tri );
-//	R_RemoveUnusedVerts( tri );
+	//	R_RemoveUnusedVerts( tri );
 
 	R_FreeStaticTriSurfSilIndexes( tri );
 }
@@ -261,17 +263,17 @@ Writes text verts and indexes to procfile
 ====================
 */
 static void WriteUTriangles( const srfTriangles_t *uTris ) {
-	int			col;
-	int			i;
+	int col;
+	int i;
 
 	// emit this chain
-	procFile->WriteFloatString( "/* numVerts = */ %i /* numIndexes = */ %i\n", 
+	procFile->WriteFloatString( "/* numVerts = */ %i /* numIndexes = */ %i\n",
 		uTris->numVerts, uTris->numIndexes );
 
 	// verts
 	col = 0;
-	for ( i = 0 ; i < uTris->numVerts ; i++ ) {
-		float	vec[8];
+	for ( i = 0; i < uTris->numVerts; i++ ) {
+		float             vec[8];
 		const idDrawVert *dv;
 
 		dv = &uTris->verts[i];
@@ -297,7 +299,7 @@ static void WriteUTriangles( const srfTriangles_t *uTris ) {
 
 	// indexes
 	col = 0;
-	for ( i = 0 ; i < uTris->numIndexes ; i++ ) {
+	for ( i = 0; i < uTris->numIndexes; i++ ) {
 		procFile->WriteFloatString( "%i ", uTris->indexes[i] );
 
 		if ( ++col == 18 ) {
@@ -310,7 +312,6 @@ static void WriteUTriangles( const srfTriangles_t *uTris ) {
 	}
 }
 
-
 /*
 ====================
 WriteShadowTriangles
@@ -319,16 +320,20 @@ Writes text verts and indexes to procfile
 ====================
 */
 static void WriteShadowTriangles( const srfTriangles_t *tri ) {
-	int			col;
-	int			i;
+	int col;
+	int i;
 
 	// emit this chain
-	procFile->WriteFloatString( "/* numVerts = */ %i /* noCaps = */ %i /* noFrontCaps = */ %i /* numIndexes = */ %i /* planeBits = */ %i\n", 
-		tri->numVerts, tri->numShadowIndexesNoCaps, tri->numShadowIndexesNoFrontCaps, tri->numIndexes, tri->shadowCapPlaneBits );
+	procFile->WriteFloatString(
+		"/* numVerts = */ %i /* noCaps = */ %i /* noFrontCaps = */ %i /* "
+		"numIndexes = */ %i /* planeBits = */ %i\n",
+		tri->numVerts, tri->numShadowIndexesNoCaps,
+		tri->numShadowIndexesNoFrontCaps, tri->numIndexes,
+		tri->shadowCapPlaneBits );
 
 	// verts
 	col = 0;
-	for ( i = 0 ; i < tri->numVerts ; i++ ) {
+	for ( i = 0; i < tri->numVerts; i++ ) {
 		Write1DMatrix( procFile, 3, &tri->shadowVertexes[i].xyz[0] );
 
 		if ( ++col == 5 ) {
@@ -342,7 +347,7 @@ static void WriteShadowTriangles( const srfTriangles_t *tri ) {
 
 	// indexes
 	col = 0;
-	for ( i = 0 ; i < tri->numIndexes ; i++ ) {
+	for ( i = 0; i < tri->numIndexes; i++ ) {
 		procFile->WriteFloatString( "%i ", tri->indexes[i] );
 
 		if ( ++col == 18 ) {
@@ -355,7 +360,6 @@ static void WriteShadowTriangles( const srfTriangles_t *tri ) {
 	}
 }
 
-
 /*
 =======================
 GroupsAreSurfaceCompatible
@@ -364,7 +368,8 @@ Planes, texcoords, and groupLights can differ,
 but the material and mergegroup must match
 =======================
 */
-static bool GroupsAreSurfaceCompatible( const optimizeGroup_t *a, const optimizeGroup_t *b ) {
+static bool GroupsAreSurfaceCompatible(
+	const optimizeGroup_t *a, const optimizeGroup_t *b ) {
 	if ( a->material != b->material ) {
 		return false;
 	}
@@ -380,47 +385,48 @@ WriteOutputSurfaces
 ====================
 */
 static void WriteOutputSurfaces( int entityNum, int areaNum ) {
-	mapTri_t	*ambient, *copy;
-	int			surfaceNum;
-	int			numSurfaces;
-	idMapEntity	*entity;
-	uArea_t		*area;
-	optimizeGroup_t	*group, *groupStep;
-	int			i; // , j;
-//	int			col;
-	srfTriangles_t	*uTri;
-//	mapTri_t	*tri;
-typedef struct interactionTris_s {
-	struct interactionTris_s	*next;
-	mapTri_t	*triList;
-	mapLight_t	*light;
-} interactionTris_t;
+	mapTri_t        *ambient, *copy;
+	int              surfaceNum;
+	int              numSurfaces;
+	idMapEntity     *entity;
+	uArea_t         *area;
+	optimizeGroup_t *group, *groupStep;
+	int              i; // , j;
+	                    //	int			col;
+	srfTriangles_t  *uTri;
+	//	mapTri_t	*tri;
+	typedef struct interactionTris_s {
+		struct interactionTris_s *next;
+		mapTri_t                 *triList;
+		mapLight_t               *light;
+	} interactionTris_t;
 
-	interactionTris_t	*interactions, *checkInter; //, *nextInter;
-
+	interactionTris_t *interactions, *checkInter; //, *nextInter;
 
 	area = &dmapGlobals.uEntities[entityNum].areas[areaNum];
 	entity = dmapGlobals.uEntities[entityNum].mapEntity;
 
 	numSurfaces = CountUniqueShaders( area->groups );
 
-
 	if ( entityNum == 0 ) {
-		procFile->WriteFloatString( "model { /* name = */ \"_area%i\" /* numSurfaces = */ %i\n\n", 
+		procFile->WriteFloatString(
+			"model { /* name = */ \"_area%i\" /* numSurfaces = */ %i\n\n",
 			areaNum, numSurfaces );
 	} else {
 		const char *name;
 
 		entity->epairs.GetString( "name", "", &name );
 		if ( !name[0] ) {
-			common->Error( "Entity %i has surfaces, but no name key", entityNum );
+			common->Error(
+				"Entity %i has surfaces, but no name key", entityNum );
 		}
-		procFile->WriteFloatString( "model { /* name = */ \"%s\" /* numSurfaces = */ %i\n\n", 
-			name, numSurfaces );
+		procFile->WriteFloatString(
+			"model { /* name = */ \"%s\" /* numSurfaces = */ %i\n\n", name,
+			numSurfaces );
 	}
 
 	surfaceNum = 0;
-	for ( group = area->groups ; group ; group = group->nextGroup ) {
+	for ( group = area->groups; group; group = group->nextGroup ) {
 		if ( group->surfaceEmited ) {
 			continue;
 		}
@@ -428,15 +434,15 @@ typedef struct interactionTris_s {
 		// combine all groups compatible with this one
 		// usually several optimizeGroup_t can be combined into a single
 		// surface, even though they couldn't be merged together to save
-		// vertexes because they had different planes, texture coordinates, or lights.
-		// Different mergeGroups will stay in separate surfaces.
+		// vertexes because they had different planes, texture coordinates, or
+		// lights. Different mergeGroups will stay in separate surfaces.
 		ambient = NULL;
 
 		// each light that illuminates any of the groups in the surface will
 		// get its own list of indexes out of the original surface
 		interactions = NULL;
 
-		for ( groupStep = group ; groupStep ; groupStep = groupStep->nextGroup ) {
+		for ( groupStep = group; groupStep; groupStep = groupStep->nextGroup ) {
 			if ( groupStep->surfaceEmited ) {
 				continue;
 			}
@@ -450,21 +456,24 @@ typedef struct interactionTris_s {
 			groupStep->surfaceEmited = true;
 
 			// duplicate it into an interaction for each groupLight
-			for ( i = 0 ; i < groupStep->numGroupLights ; i++ ) {
-				for ( checkInter = interactions ; checkInter ; checkInter = checkInter->next ) {
+			for ( i = 0; i < groupStep->numGroupLights; i++ ) {
+				for ( checkInter = interactions; checkInter;
+					checkInter = checkInter->next ) {
 					if ( checkInter->light == groupStep->groupLights[i] ) {
 						break;
 					}
 				}
 				if ( !checkInter ) {
 					// create a new interaction
-					checkInter = (interactionTris_t *)Mem_ClearedAlloc( sizeof( *checkInter ) );
+					checkInter = (interactionTris_t *)Mem_ClearedAlloc(
+						sizeof( *checkInter ) );
 					checkInter->light = groupStep->groupLights[i];
 					checkInter->next = interactions;
 					interactions = checkInter;
 				}
 				copy = CopyTriList( groupStep->triList );
-				checkInter->triList = MergeTriLists( checkInter->triList, copy );
+				checkInter->triList =
+					MergeTriLists( checkInter->triList, copy );
 			}
 		}
 
@@ -500,9 +509,9 @@ WriteNode_r
 ===============
 */
 static void WriteNode_r( node_t *node ) {
-	int		child[2];
-	int		i;
-	idPlane	*plane;
+	int      child[2];
+	int      i;
+	idPlane *plane;
 
 	if ( node->planenum == PLANENUM_LEAF ) {
 		// we shouldn't get here unless the entire world
@@ -511,7 +520,7 @@ static void WriteNode_r( node_t *node ) {
 		return;
 	}
 
-	for ( i = 0 ; i < 2 ; i++ ) {
+	for ( i = 0; i < 2; i++ ) {
 		if ( node->children[i]->planenum == PLANENUM_LEAF ) {
 			child[i] = -1 - node->children[i]->area;
 		} else {
@@ -521,7 +530,7 @@ static void WriteNode_r( node_t *node ) {
 
 	plane = &dmapGlobals.mapPlanes[node->planenum];
 
-	procFile->WriteFloatString( "/* node %i */ ", node->nodeNumber  );
+	procFile->WriteFloatString( "/* node %i */ ", node->nodeNumber );
 	Write1DMatrix( procFile, 4, plane->ToFloatPtr() );
 	procFile->WriteFloatString( "%i %i\n", child[0], child[1] );
 
@@ -551,7 +560,7 @@ WriteOutputNodes
 ====================
 */
 static void WriteOutputNodes( node_t *node ) {
-	int		numNodes;
+	int numNodes;
 
 	// prune unneeded nodes and count
 	PruneNodes_r( node );
@@ -559,9 +568,12 @@ static void WriteOutputNodes( node_t *node ) {
 
 	// output
 	procFile->WriteFloatString( "nodes { /* numNodes = */ %i\n\n", numNodes );
-	procFile->WriteFloatString( "/* node format is: ( planeVector ) positiveChild negativeChild */\n" );
-	procFile->WriteFloatString( "/* a child number of 0 is an opaque, solid area */\n" );
-	procFile->WriteFloatString( "/* negative child numbers are areas: (-1-child) */\n" );
+	procFile->WriteFloatString(
+		"/* node format is: ( planeVector ) positiveChild negativeChild */\n" );
+	procFile->WriteFloatString(
+		"/* a child number of 0 is an opaque, solid area */\n" );
+	procFile->WriteFloatString(
+		"/* negative child numbers are areas: (-1-child) */\n" );
 
 	WriteNode_r( node );
 
@@ -574,26 +586,29 @@ WriteOutputPortals
 ====================
 */
 static void WriteOutputPortals( uEntity_t *e ) {
-	int			i, j;
-	interAreaPortal_t	*iap;
-	idWinding			*w;
+	int                i, j;
+	interAreaPortal_t *iap;
+	idWinding         *w;
 
-	procFile->WriteFloatString( "interAreaPortals { /* numAreas = */ %i /* numIAP = */ %i\n\n", 
+	procFile->WriteFloatString(
+		"interAreaPortals { /* numAreas = */ %i /* numIAP = */ %i\n\n",
 		e->numAreas, numInterAreaPortals );
-	procFile->WriteFloatString( "/* interAreaPortal format is: numPoints positiveSideArea negativeSideArea ( point) ... */\n" );
-	for ( i = 0 ; i < numInterAreaPortals ; i++ ) {
+	procFile->WriteFloatString(
+		"/* interAreaPortal format is: numPoints positiveSideArea "
+		"negativeSideArea ( point) ... */\n" );
+	for ( i = 0; i < numInterAreaPortals; i++ ) {
 		iap = &interAreaPortals[i];
 		w = iap->side->winding;
-		procFile->WriteFloatString("/* iap %i */ %i %i %i ", i, w->GetNumPoints(), iap->area0, iap->area1 );
-		for ( j = 0 ; j < w->GetNumPoints() ; j++ ) {
-			Write1DMatrix( procFile, 3, (*w)[j].ToFloatPtr() );
+		procFile->WriteFloatString( "/* iap %i */ %i %i %i ", i,
+			w->GetNumPoints(), iap->area0, iap->area1 );
+		for ( j = 0; j < w->GetNumPoints(); j++ ) {
+			Write1DMatrix( procFile, 3, ( *w )[j].ToFloatPtr() );
 		}
-		procFile->WriteFloatString("\n" );
+		procFile->WriteFloatString( "\n" );
 	}
 
 	procFile->WriteFloatString( "}\n\n" );
 }
-
 
 /*
 ====================
@@ -601,19 +616,20 @@ WriteOutputEntity
 ====================
 */
 static void WriteOutputEntity( int entityNum ) {
-	int		i;
+	int        i;
 	uEntity_t *e;
 
 	e = &dmapGlobals.uEntities[entityNum];
 
 	if ( entityNum != 0 ) {
-		// entities may have enclosed, empty areas that we don't need to write out
+		// entities may have enclosed, empty areas that we don't need to write
+		// out
 		if ( e->numAreas > 1 ) {
 			e->numAreas = 1;
 		}
 	}
 
-	for ( i = 0 ; i < e->numAreas ; i++ ) {
+	for ( i = 0; i < e->numAreas; i++ ) {
 		WriteOutputSurfaces( entityNum, i );
 	}
 
@@ -627,16 +643,15 @@ static void WriteOutputEntity( int entityNum ) {
 	}
 }
 
-
 /*
 ====================
 WriteOutputFile
 ====================
 */
 void WriteOutputFile( void ) {
-	int				i;
-	uEntity_t		*entity;
-	idStr			qpath;
+	int        i;
+	uEntity_t *entity;
+	idStr      qpath;
 
 	// write the file
 	common->Printf( "----- WriteOutputFile -----\n" );
@@ -653,9 +668,9 @@ void WriteOutputFile( void ) {
 	procFile->WriteFloatString( "%s\n\n", PROC_FILE_ID );
 
 	// write the entity models and information, writing entities first
-	for ( i=dmapGlobals.num_entities - 1 ; i >= 0 ; i-- ) {
+	for ( i = dmapGlobals.num_entities - 1; i >= 0; i-- ) {
 		entity = &dmapGlobals.uEntities[i];
-	
+
 		if ( !entity->primitives ) {
 			continue;
 		}
@@ -664,13 +679,14 @@ void WriteOutputFile( void ) {
 	}
 
 	// write the shadow volumes
-	for ( i = 0 ; i < dmapGlobals.mapLights.Num() ; i++ ) {
-		mapLight_t	*light = dmapGlobals.mapLights[i];
+	for ( i = 0; i < dmapGlobals.mapLights.Num(); i++ ) {
+		mapLight_t *light = dmapGlobals.mapLights[i];
 		if ( !light->shadowTris ) {
 			continue;
 		}
 
-		procFile->WriteFloatString( "shadowModel { /* name = */ \"_prelight_%s\"\n\n", light->name );
+		procFile->WriteFloatString(
+			"shadowModel { /* name = */ \"_prelight_%s\"\n\n", light->name );
 		WriteShadowTriangles( light->shadowTris );
 		procFile->WriteFloatString( "}\n\n" );
 

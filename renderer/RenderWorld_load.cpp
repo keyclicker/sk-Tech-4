@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -30,7 +36,6 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "tr_local.h"
-
 
 /*
 ================
@@ -44,12 +49,12 @@ void idRenderWorldLocal::FreeWorld() {
 	FreeDefs();
 
 	// free all the portals and check light/model references
-	for ( i = 0 ; i < numPortalAreas ; i++ ) {
-		portalArea_t	*area;
-		portal_t		*portal, *nextPortal;
+	for ( i = 0; i < numPortalAreas; i++ ) {
+		portalArea_t *area;
+		portal_t     *portal, *nextPortal;
 
 		area = &portalAreas[i];
-		for ( portal = area->portals ; portal ; portal = nextPortal ) {
+		for ( portal = area->portals; portal; portal = nextPortal ) {
 			nextPortal = portal->next;
 			delete portal->w;
 			R_StaticFree( portal );
@@ -83,8 +88,8 @@ void idRenderWorldLocal::FreeWorld() {
 		areaNodes = NULL;
 	}
 
-	// free all the inline idRenderModels 
-	for ( i = 0 ; i < localModels.Num() ; i++ ) {
+	// free all the inline idRenderModels
+	for ( i = 0; i < localModels.Num(); i++ ) {
 		renderModelManager->RemoveModel( localModels[i] );
 		delete localModels[i];
 	}
@@ -105,7 +110,7 @@ idRenderWorldLocal::TouchWorldModels
 void idRenderWorldLocal::TouchWorldModels( void ) {
 	int i;
 
-	for ( i = 0 ; i < localModels.Num() ; i++ ) {
+	for ( i = 0; i < localModels.Num(); i++ ) {
 		renderModelManager->CheckModel( localModels[i]->Name() );
 	}
 }
@@ -116,11 +121,11 @@ idRenderWorldLocal::ParseModel
 ================
 */
 idRenderModel *idRenderWorldLocal::ParseModel( idLexer *src ) {
-	idRenderModel	*model;
-	idToken			token;
-	int				i, j;
-	srfTriangles_t	*tri;
-	modelSurface_t	surf;
+	idRenderModel  *model;
+	idToken         token;
+	int             i, j;
+	srfTriangles_t *tri;
+	modelSurface_t  surf;
 
 	src->ExpectTokenString( "{" );
 
@@ -135,14 +140,14 @@ idRenderModel *idRenderWorldLocal::ParseModel( idLexer *src ) {
 		src->Error( "R_ParseModel: bad numSurfaces" );
 	}
 
-	for ( i = 0 ; i < numSurfaces ; i++ ) {
+	for ( i = 0; i < numSurfaces; i++ ) {
 		src->ExpectTokenString( "{" );
 
 		src->ExpectAnyToken( &token );
 
 		surf.shader = declManager->FindMaterial( token );
 
-		((idMaterial*)surf.shader)->AddReference();
+		( (idMaterial *)surf.shader )->AddReference();
 
 		tri = R_AllocStaticTriSurf();
 		surf.geometry = tri;
@@ -151,8 +156,8 @@ idRenderModel *idRenderWorldLocal::ParseModel( idLexer *src ) {
 		tri->numIndexes = src->ParseInt();
 
 		R_AllocStaticTriSurfVerts( tri, tri->numVerts );
-		for ( j = 0 ; j < tri->numVerts ; j++ ) {
-			float	vec[8];
+		for ( j = 0; j < tri->numVerts; j++ ) {
+			float vec[8];
 
 			src->Parse1DMatrix( 8, vec );
 
@@ -167,7 +172,7 @@ idRenderModel *idRenderWorldLocal::ParseModel( idLexer *src ) {
 		}
 
 		R_AllocStaticTriSurfIndexes( tri, tri->numIndexes );
-		for ( j = 0 ; j < tri->numIndexes ; j++ ) {
+		for ( j = 0; j < tri->numIndexes; j++ ) {
 			tri->indexes[j] = src->ParseInt();
 		}
 		src->ExpectTokenString( "}" );
@@ -189,11 +194,11 @@ idRenderWorldLocal::ParseShadowModel
 ================
 */
 idRenderModel *idRenderWorldLocal::ParseShadowModel( idLexer *src ) {
-	idRenderModel	*model;
-	idToken			token;
-	int				j;
-	srfTriangles_t	*tri;
-	modelSurface_t	surf;
+	idRenderModel  *model;
+	idToken         token;
+	int             j;
+	srfTriangles_t *tri;
+	modelSurface_t  surf;
 
 	src->ExpectTokenString( "{" );
 
@@ -216,20 +221,20 @@ idRenderModel *idRenderWorldLocal::ParseShadowModel( idLexer *src ) {
 
 	R_AllocStaticTriSurfShadowVerts( tri, tri->numVerts );
 	tri->bounds.Clear();
-	for ( j = 0 ; j < tri->numVerts ; j++ ) {
-		float	vec[8];
+	for ( j = 0; j < tri->numVerts; j++ ) {
+		float vec[8];
 
 		src->Parse1DMatrix( 3, vec );
 		tri->shadowVertexes[j].xyz[0] = vec[0];
 		tri->shadowVertexes[j].xyz[1] = vec[1];
 		tri->shadowVertexes[j].xyz[2] = vec[2];
-		tri->shadowVertexes[j].xyz[3] = 1;		// no homogenous value
+		tri->shadowVertexes[j].xyz[3] = 1; // no homogenous value
 
 		tri->bounds.AddPoint( tri->shadowVertexes[j].xyz.ToVec3() );
 	}
 
 	R_AllocStaticTriSurfIndexes( tri, tri->numIndexes );
-	for ( j = 0 ; j < tri->numIndexes ; j++ ) {
+	for ( j = 0; j < tri->numIndexes; j++ ) {
 		tri->indexes[j] = src->ParseInt();
 	}
 
@@ -238,8 +243,9 @@ idRenderModel *idRenderWorldLocal::ParseShadowModel( idLexer *src ) {
 
 	src->ExpectTokenString( "}" );
 
-	// we do NOT do a model->FinishSurfaceces, because we don't need sil edges, planes, tangents, etc.
-//	model->FinishSurfaces();
+	// we do NOT do a model->FinishSurfaceces, because we don't need sil edges,
+	// planes, tangents, etc.
+	//	model->FinishSurfaces();
 
 	return model;
 }
@@ -250,17 +256,15 @@ idRenderWorldLocal::SetupAreaRefs
 ================
 */
 void idRenderWorldLocal::SetupAreaRefs() {
-	int		i;
+	int i;
 
 	connectedAreaNum = 0;
-	for ( i = 0 ; i < numPortalAreas ; i++ ) {
+	for ( i = 0; i < numPortalAreas; i++ ) {
 		portalAreas[i].areaNum = i;
-		portalAreas[i].lightRefs.areaNext =
-		portalAreas[i].lightRefs.areaPrev =
+		portalAreas[i].lightRefs.areaNext = portalAreas[i].lightRefs.areaPrev =
 			&portalAreas[i].lightRefs;
 		portalAreas[i].entityRefs.areaNext =
-		portalAreas[i].entityRefs.areaPrev =
-			&portalAreas[i].entityRefs;
+			portalAreas[i].entityRefs.areaPrev = &portalAreas[i].entityRefs;
 	}
 }
 
@@ -279,25 +283,27 @@ void idRenderWorldLocal::ParseInterAreaPortals( idLexer *src ) {
 		src->Error( "R_ParseInterAreaPortals: bad numPortalAreas" );
 		return;
 	}
-	portalAreas = (portalArea_t *)R_ClearedStaticAlloc( numPortalAreas * sizeof( portalAreas[0] ) );
-	areaScreenRect = (idScreenRect *) R_ClearedStaticAlloc( numPortalAreas * sizeof( idScreenRect ) );
+	portalAreas = (portalArea_t *)R_ClearedStaticAlloc(
+		numPortalAreas * sizeof( portalAreas[0] ) );
+	areaScreenRect = (idScreenRect *)R_ClearedStaticAlloc(
+		numPortalAreas * sizeof( idScreenRect ) );
 
 	// set the doubly linked lists
 	SetupAreaRefs();
 
 	numInterAreaPortals = src->ParseInt();
 	if ( numInterAreaPortals < 0 ) {
-		src->Error(  "R_ParseInterAreaPortals: bad numInterAreaPortals" );
+		src->Error( "R_ParseInterAreaPortals: bad numInterAreaPortals" );
 		return;
 	}
 
-	doublePortals = (doublePortal_t *)R_ClearedStaticAlloc( numInterAreaPortals * 
-		sizeof( doublePortals [0] ) );
+	doublePortals = (doublePortal_t *)R_ClearedStaticAlloc(
+		numInterAreaPortals * sizeof( doublePortals[0] ) );
 
-	for ( i = 0 ; i < numInterAreaPortals ; i++ ) {
-		int		numPoints, a1, a2;
-		idWinding	*w;
-		portal_t	*p;
+	for ( i = 0; i < numInterAreaPortals; i++ ) {
+		int        numPoints, a1, a2;
+		idWinding *w;
+		portal_t  *p;
 
 		numPoints = src->ParseInt();
 		a1 = src->ParseInt();
@@ -305,11 +311,11 @@ void idRenderWorldLocal::ParseInterAreaPortals( idLexer *src ) {
 
 		w = new idWinding( numPoints );
 		w->SetNumPoints( numPoints );
-		for ( j = 0 ; j < numPoints ; j++ ) {
-			src->Parse1DMatrix( 3, (*w)[j].ToFloatPtr() );
+		for ( j = 0; j < numPoints; j++ ) {
+			src->Parse1DMatrix( 3, ( *w )[j].ToFloatPtr() );
 			// no texture coordinates
-			(*w)[j][3] = 0;
-			(*w)[j][4] = 0;
+			( *w )[j][3] = 0;
+			( *w )[j][4] = 0;
 		}
 
 		// add the portal to a1
@@ -346,7 +352,7 @@ idRenderWorldLocal::ParseNodes
 ================
 */
 void idRenderWorldLocal::ParseNodes( idLexer *src ) {
-	int			i;
+	int i;
 
 	src->ExpectTokenString( "{" );
 
@@ -354,10 +360,11 @@ void idRenderWorldLocal::ParseNodes( idLexer *src ) {
 	if ( numAreaNodes < 0 ) {
 		src->Error( "R_ParseNodes: bad numAreaNodes" );
 	}
-	areaNodes = (areaNode_t *)R_ClearedStaticAlloc( numAreaNodes * sizeof( areaNodes[0] ) );
+	areaNodes = (areaNode_t *)R_ClearedStaticAlloc(
+		numAreaNodes * sizeof( areaNodes[0] ) );
 
-	for ( i = 0 ; i < numAreaNodes ; i++ ) {
-		areaNode_t	*node;
+	for ( i = 0; i < numAreaNodes; i++ ) {
+		areaNode_t *node;
 
 		node = &areaNodes[i];
 
@@ -375,13 +382,13 @@ idRenderWorldLocal::CommonChildrenArea_r
 ================
 */
 int idRenderWorldLocal::CommonChildrenArea_r( areaNode_t *node ) {
-	int	nums[2];
+	int nums[2];
 
-	for ( int i = 0 ; i < 2 ; i++ ) {
+	for ( int i = 0; i < 2; i++ ) {
 		if ( node->children[i] <= 0 ) {
 			nums[i] = -1 - node->children[i];
 		} else {
-			nums[i] = CommonChildrenArea_r( &areaNodes[ node->children[i] ] );
+			nums[i] = CommonChildrenArea_r( &areaNodes[node->children[i]] );
 		}
 	}
 
@@ -393,7 +400,7 @@ int idRenderWorldLocal::CommonChildrenArea_r( areaNode_t *node ) {
 		nums[1] = nums[0];
 	}
 
-	int	common;
+	int common;
 	if ( nums[0] == nums[1] ) {
 		common = nums[0];
 	} else {
@@ -414,8 +421,10 @@ Sets up for a single area world
 */
 void idRenderWorldLocal::ClearWorld() {
 	numPortalAreas = 1;
-	portalAreas = (portalArea_t *)R_ClearedStaticAlloc( sizeof( portalAreas[0] ) );
-	areaScreenRect = (idScreenRect *) R_ClearedStaticAlloc( sizeof( idScreenRect ) );
+	portalAreas =
+		(portalArea_t *)R_ClearedStaticAlloc( sizeof( portalAreas[0] ) );
+	areaScreenRect =
+		(idScreenRect *)R_ClearedStaticAlloc( sizeof( idScreenRect ) );
 
 	SetupAreaRefs();
 
@@ -436,7 +445,7 @@ dump all the interactions
 =================
 */
 void idRenderWorldLocal::FreeDefs() {
-	int		i;
+	int i;
 
 	generateAllInteractionsCalled = false;
 
@@ -446,8 +455,8 @@ void idRenderWorldLocal::FreeDefs() {
 	}
 
 	// free all lightDefs
-	for ( i = 0 ; i < lightDefs.Num() ; i++ ) {
-		idRenderLightLocal	*light;
+	for ( i = 0; i < lightDefs.Num(); i++ ) {
+		idRenderLightLocal *light;
 
 		light = lightDefs[i];
 		if ( light && light->world == this ) {
@@ -457,8 +466,8 @@ void idRenderWorldLocal::FreeDefs() {
 	}
 
 	// free all entityDefs
-	for ( i = 0 ; i < entityDefs.Num() ; i++ ) {
-		idRenderEntityLocal	*mod;
+	for ( i = 0; i < entityDefs.Num(); i++ ) {
+		idRenderEntityLocal *mod;
 
 		mod = entityDefs[i];
 		if ( mod && mod->world == this ) {
@@ -477,10 +486,10 @@ is still useful for displaying a bare model
 =================
 */
 bool idRenderWorldLocal::InitFromMap( const char *name ) {
-	idLexer *		src;
-	idToken			token;
-	idStr			filename;
-	idRenderModel *	lastModel;
+	idLexer       *src;
+	idToken        token;
+	idStr          filename;
+	idRenderModel *lastModel;
 
 	// if this is an empty world, initialize manually
 	if ( !name || !name[0] ) {
@@ -489,7 +498,6 @@ bool idRenderWorldLocal::InitFromMap( const char *name ) {
 		ClearWorld();
 		return true;
 	}
-
 
 	// load it
 	filename = name;
@@ -501,26 +509,30 @@ bool idRenderWorldLocal::InitFromMap( const char *name ) {
 	fileSystem->ReadFile( filename, NULL, &currentTimeStamp );
 
 	if ( name == mapName ) {
-		if ( currentTimeStamp != FILE_NOT_FOUND_TIMESTAMP && currentTimeStamp == mapTimeStamp ) {
-			common->Printf( "idRenderWorldLocal::InitFromMap: retaining existing map\n" );
+		if ( currentTimeStamp != FILE_NOT_FOUND_TIMESTAMP
+			&& currentTimeStamp == mapTimeStamp ) {
+			common->Printf(
+				"idRenderWorldLocal::InitFromMap: retaining existing map\n" );
 			FreeDefs();
 			TouchWorldModels();
 			AddWorldModelEntities();
 			ClearPortalStates();
 			return true;
 		}
-		common->Printf( "idRenderWorldLocal::InitFromMap: timestamp has changed, reloading.\n" );
+		common->Printf( "idRenderWorldLocal::InitFromMap: timestamp has "
+						"changed, reloading.\n" );
 	}
 
 	FreeWorld();
 
-	src = new idLexer( filename, LEXFL_NOSTRINGCONCAT | LEXFL_NODOLLARPRECOMPILE );
+	src = new idLexer(
+		filename, LEXFL_NOSTRINGCONCAT | LEXFL_NODOLLARPRECOMPILE );
 	if ( !src->IsLoaded() ) {
-		common->Printf( "idRenderWorldLocal::InitFromMap: %s not found\n", filename.c_str() );
+		common->Printf( "idRenderWorldLocal::InitFromMap: %s not found\n",
+			filename.c_str() );
 		ClearWorld();
 		return false;
 	}
-
 
 	mapName = name;
 	mapTimeStamp = currentTimeStamp;
@@ -531,7 +543,9 @@ bool idRenderWorldLocal::InitFromMap( const char *name ) {
 	}
 
 	if ( !src->ReadToken( &token ) || token.Icmp( PROC_FILE_ID ) ) {
-		common->Printf( "idRenderWorldLocal::InitFromMap: bad id '%s' instead of '%s'\n", token.c_str(), PROC_FILE_ID );
+		common->Printf(
+			"idRenderWorldLocal::InitFromMap: bad id '%s' instead of '%s'\n",
+			token.c_str(), PROC_FILE_ID );
 		delete src;
 		return false;
 	}
@@ -574,7 +588,8 @@ bool idRenderWorldLocal::InitFromMap( const char *name ) {
 			continue;
 		}
 
-		src->Error( "idRenderWorldLocal::InitFromMap: bad token \"%s\"", token.c_str() );
+		src->Error( "idRenderWorldLocal::InitFromMap: bad token \"%s\"",
+			token.c_str() );
 	}
 
 	delete src;
@@ -584,7 +599,8 @@ bool idRenderWorldLocal::InitFromMap( const char *name ) {
 		ClearWorld();
 	}
 
-	// find the points where we can early-our of reference pushing into the BSP tree
+	// find the points where we can early-our of reference pushing into the BSP
+	// tree
 	CommonChildrenArea_r( &areaNodes[0] );
 
 	AddWorldModelEntities();
@@ -600,16 +616,16 @@ idRenderWorldLocal::ClearPortalStates
 =====================
 */
 void idRenderWorldLocal::ClearPortalStates() {
-	int		i, j;
+	int i, j;
 
 	// all portals start off open
-	for ( i = 0 ; i < numInterAreaPortals ; i++ ) {
+	for ( i = 0; i < numInterAreaPortals; i++ ) {
 		doublePortals[i].blockingBits = PS_BLOCK_NONE;
 	}
 
 	// flood fill all area connections
-	for ( i = 0 ; i < numPortalAreas ; i++ ) {
-		for ( j = 0 ; j < NUM_PORTAL_ATTRIBUTES ; j++ ) {
+	for ( i = 0; i < numPortalAreas; i++ ) {
+		for ( j = 0; j < NUM_PORTAL_ATTRIBUTES; j++ ) {
 			connectedAreaNum++;
 			FloodConnectedAreas( &portalAreas[i], j );
 		}
@@ -622,21 +638,21 @@ idRenderWorldLocal::AddWorldModelEntities
 =====================
 */
 void idRenderWorldLocal::AddWorldModelEntities() {
-	int		i;
+	int i;
 
 	// add the world model for each portal area
 	// we can't just call AddEntityDef, because that would place the references
 	// based on the bounding box, rather than explicitly into the correct area
-	for ( i = 0 ; i < numPortalAreas ; i++ ) {
-		idRenderEntityLocal	*def;
-		int			index;
+	for ( i = 0; i < numPortalAreas; i++ ) {
+		idRenderEntityLocal *def;
+		int                  index;
 
 		def = new idRenderEntityLocal;
 
 		// try and reuse a free spot
 		index = entityDefs.FindNull();
 		if ( index == -1 ) {
-			index = entityDefs.Append(def);
+			index = entityDefs.Append( def );
 		} else {
 			entityDefs[index] = def;
 		}
@@ -644,9 +660,11 @@ void idRenderWorldLocal::AddWorldModelEntities() {
 		def->index = index;
 		def->world = this;
 
-		def->parms.hModel = renderModelManager->FindModel( va("_area%i", i ) );
-		if ( def->parms.hModel->IsDefaultModel() || !def->parms.hModel->IsStaticWorldModel() ) {
-			common->Error( "idRenderWorldLocal::InitFromMap: bad area model lookup" );
+		def->parms.hModel = renderModelManager->FindModel( va( "_area%i", i ) );
+		if ( def->parms.hModel->IsDefaultModel()
+			|| !def->parms.hModel->IsStaticWorldModel() ) {
+			common->Error(
+				"idRenderWorldLocal::InitFromMap: bad area model lookup" );
 		}
 
 		idRenderModel *hModel = def->parms.hModel;
@@ -654,7 +672,8 @@ void idRenderWorldLocal::AddWorldModelEntities() {
 		for ( int j = 0; j < hModel->NumSurfaces(); j++ ) {
 			const modelSurface_t *surf = hModel->Surface( j );
 
-			if ( surf->shader->GetName() == idStr( "textures/smf/portal_sky" ) ) {
+			if ( surf->shader->GetName()
+				== idStr( "textures/smf/portal_sky" ) ) {
 				def->needsPortalSky = true;
 			}
 		}
@@ -665,14 +684,13 @@ void idRenderWorldLocal::AddWorldModelEntities() {
 		def->parms.axis[1][1] = 1;
 		def->parms.axis[2][2] = 1;
 
-		R_AxisToModelMatrix( def->parms.axis, def->parms.origin, def->modelMatrix );
+		R_AxisToModelMatrix(
+			def->parms.axis, def->parms.origin, def->modelMatrix );
 
 		// in case an explicit shader is used on the world, we don't
 		// want it to have a 0 alpha or color
-		def->parms.shaderParms[0] =
-		def->parms.shaderParms[1] =
-		def->parms.shaderParms[2] =
-		def->parms.shaderParms[3] = 1;
+		def->parms.shaderParms[0] = def->parms.shaderParms[1] =
+			def->parms.shaderParms[2] = def->parms.shaderParms[3] = 1;
 
 		AddEntityRefToArea( def, &portalAreas[i] );
 	}
@@ -684,11 +702,12 @@ CheckAreaForPortalSky
 =====================
 */
 bool idRenderWorldLocal::CheckAreaForPortalSky( int areaNum ) {
-	areaReference_t	*ref;
+	areaReference_t *ref;
 
 	assert( areaNum >= 0 && areaNum < numPortalAreas );
 
-	for ( ref = portalAreas[areaNum].entityRefs.areaNext; ref->entity; ref = ref->areaNext ) {
+	for ( ref = portalAreas[areaNum].entityRefs.areaNext; ref->entity;
+		ref = ref->areaNext ) {
 		assert( ref->area == &portalAreas[areaNum] );
 
 		if ( ref->entity && ref->entity->needsPortalSky ) {

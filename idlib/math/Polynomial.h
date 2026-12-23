@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -30,80 +36,90 @@ If you have questions concerning this license or the applicable additional terms
 #define __MATH_POLYNOMIAL_H__
 
 /*
-===============================================================================
+==============================================================================
 
-	Polynomial of arbitrary degree with real coefficients.
+    Polynomial of arbitrary degree with real coefficients.
 
-===============================================================================
+==============================================================================
 */
-
 
 class idPolynomial {
 public:
-					idPolynomial( void );
-					explicit idPolynomial( int d );
-					explicit idPolynomial( float a, float b );
-					explicit idPolynomial( float a, float b, float c );
-					explicit idPolynomial( float a, float b, float c, float d );
-					explicit idPolynomial( float a, float b, float c, float d, float e );
+	idPolynomial( void );
+	explicit idPolynomial( int d );
+	explicit idPolynomial( float a, float b );
+	explicit idPolynomial( float a, float b, float c );
+	explicit idPolynomial( float a, float b, float c, float d );
+	explicit idPolynomial( float a, float b, float c, float d, float e );
 
-					~idPolynomial() // DG: don't leak coefficient's memory!
-					{
-						Mem_Free16( coefficient );
-					}
+	~idPolynomial() // DG: don't leak coefficient's memory!
+	{
+		Mem_Free16( coefficient );
+	}
 
-	float			operator[]( int index ) const;
-	float &			operator[]( int index );
+	float operator[]( int index ) const;
+	float &operator[]( int index );
 
-	idPolynomial	operator-() const;
-	idPolynomial &	operator=( const idPolynomial &p );
+	idPolynomial operator-() const;
+	idPolynomial &operator=( const idPolynomial &p );
 
-	idPolynomial	operator+( const idPolynomial &p ) const;
-	idPolynomial	operator-( const idPolynomial &p ) const;
-	idPolynomial	operator*( const float s ) const;
-	idPolynomial	operator/( const float s ) const;
+	idPolynomial operator+( const idPolynomial &p ) const;
+	idPolynomial operator-( const idPolynomial &p ) const;
+	idPolynomial operator*( const float s ) const;
+	idPolynomial operator/( const float s ) const;
 
-	idPolynomial &	operator+=( const idPolynomial &p );
-	idPolynomial &	operator-=( const idPolynomial &p );
-	idPolynomial &	operator*=( const float s );
-	idPolynomial &	operator/=( const float s );
+	idPolynomial &operator+=( const idPolynomial &p );
+	idPolynomial &operator-=( const idPolynomial &p );
+	idPolynomial &operator*=( const float s );
+	idPolynomial &operator/=( const float s );
 
-	bool			Compare( const idPolynomial &p ) const;						// exact compare, no epsilon
-	bool			Compare( const idPolynomial &p, const float epsilon ) const;// compare with epsilon
-	bool			operator==(	const idPolynomial &p ) const;					// exact compare, no epsilon
-	bool			operator!=(	const idPolynomial &p ) const;					// exact compare, no epsilon
+	bool Compare( const idPolynomial &p ) const; // exact compare, no epsilon
 
-	void			Zero( void );
-	void			Zero( int d );
+	// compare with epsilon
+	bool Compare( const idPolynomial &p, const float epsilon ) const;
+	bool operator==( const idPolynomial &p ) const; // exact compare, no epsilon
+	bool operator!=( const idPolynomial &p ) const; // exact compare, no epsilon
 
-	int				GetDimension( void ) const;									// get the degree of the polynomial
-	int				GetDegree( void ) const;									// get the degree of the polynomial
-	float			GetValue( const float x ) const;							// evaluate the polynomial with the given real value
-	idComplex		GetValue( const idComplex &x ) const;						// evaluate the polynomial with the given complex value
-	idPolynomial	GetDerivative( void ) const;								// get the first derivative of the polynomial
-	idPolynomial	GetAntiDerivative( void ) const;							// get the anti derivative of the polynomial
+	void Zero( void );
+	void Zero( int d );
 
-	int				GetRoots( idComplex *roots ) const;							// get all roots
-	int				GetRoots( float *roots ) const;								// get the real roots
+	int GetDimension( void ) const; // get the degree of the polynomial
+	int GetDegree( void ) const;    // get the degree of the polynomial
 
-	static int		GetRoots1( float a, float b, float *roots );
-	static int		GetRoots2( float a, float b, float c, float *roots );
-	static int		GetRoots3( float a, float b, float c, float d, float *roots );
-	static int		GetRoots4( float a, float b, float c, float d, float e, float *roots );
+	// evaluate the polynomial with the given real value
+	float GetValue( const float x ) const;
 
-	const float *	ToFloatPtr( void ) const;
-	float *			ToFloatPtr( void );
-	const char *	ToString( int precision = 2 ) const;
+	// evaluate the polynomial with the given complex value
+	idComplex GetValue( const idComplex &x ) const;
 
-	static void		Test( void );
+	// get the first derivative of the polynomial
+	idPolynomial GetDerivative( void ) const;
+
+	// get the anti derivative of the polynomial
+	idPolynomial GetAntiDerivative( void ) const;
+
+	int GetRoots( idComplex *roots ) const; // get all roots
+	int GetRoots( float *roots ) const;     // get the real roots
+
+	static int GetRoots1( float a, float b, float *roots );
+	static int GetRoots2( float a, float b, float c, float *roots );
+	static int GetRoots3( float a, float b, float c, float d, float *roots );
+	static int GetRoots4(
+		float a, float b, float c, float d, float e, float *roots );
+
+	const float *ToFloatPtr( void ) const;
+	float *ToFloatPtr( void );
+	const char *ToString( int precision = 2 ) const;
+
+	static void Test( void );
 
 private:
-	int				degree;
-	int				allocated;
-	float *			coefficient;
+	int    degree;
+	int    allocated;
+	float *coefficient;
 
-	void			Resize( int d, bool keep );
-	int				Laguer( const idComplex *coef, const int degree, idComplex &r ) const;
+	void Resize( int d, bool keep );
+	int Laguer( const idComplex *coef, const int degree, idComplex &r ) const;
 };
 
 ID_INLINE idPolynomial::idPolynomial( void ) {
@@ -149,7 +165,8 @@ ID_INLINE idPolynomial::idPolynomial( float a, float b, float c, float d ) {
 	coefficient[3] = a;
 }
 
-ID_INLINE idPolynomial::idPolynomial( float a, float b, float c, float d, float e ) {
+ID_INLINE idPolynomial::idPolynomial(
+	float a, float b, float c, float d, float e ) {
 	degree = -1;
 	allocated = 0;
 	coefficient = NULL;
@@ -163,16 +180,16 @@ ID_INLINE idPolynomial::idPolynomial( float a, float b, float c, float d, float 
 
 ID_INLINE float idPolynomial::operator[]( int index ) const {
 	assert( index >= 0 && index <= degree );
-	return coefficient[ index ];
+	return coefficient[index];
 }
 
-ID_INLINE float& idPolynomial::operator[]( int index ) {
+ID_INLINE float &idPolynomial::operator[]( int index ) {
 	assert( index >= 0 && index <= degree );
-	return coefficient[ index ];
+	return coefficient[index];
 }
 
 ID_INLINE idPolynomial idPolynomial::operator-() const {
-	int i;
+	int          i;
 	idPolynomial n;
 
 	n = *this;
@@ -182,7 +199,7 @@ ID_INLINE idPolynomial idPolynomial::operator-() const {
 	return n;
 }
 
-ID_INLINE idPolynomial &idPolynomial::operator=( const idPolynomial &p ) { 
+ID_INLINE idPolynomial &idPolynomial::operator=( const idPolynomial &p ) {
 	Resize( p.degree, false );
 	for ( int i = 0; i <= degree; i++ ) {
 		coefficient[i] = p.coefficient[i];
@@ -191,7 +208,7 @@ ID_INLINE idPolynomial &idPolynomial::operator=( const idPolynomial &p ) {
 }
 
 ID_INLINE idPolynomial idPolynomial::operator+( const idPolynomial &p ) const {
-	int i;
+	int          i;
 	idPolynomial n;
 
 	if ( degree > p.degree ) {
@@ -226,7 +243,7 @@ ID_INLINE idPolynomial idPolynomial::operator+( const idPolynomial &p ) const {
 }
 
 ID_INLINE idPolynomial idPolynomial::operator-( const idPolynomial &p ) const {
-	int i;
+	int          i;
 	idPolynomial n;
 
 	if ( degree > p.degree ) {
@@ -244,7 +261,7 @@ ID_INLINE idPolynomial idPolynomial::operator-( const idPolynomial &p ) const {
 			n.coefficient[i] = coefficient[i] - p.coefficient[i];
 		}
 		for ( ; i <= p.degree; i++ ) {
-			n.coefficient[i] = - p.coefficient[i];
+			n.coefficient[i] = -p.coefficient[i];
 		}
 		n.degree = p.degree;
 	} else {
@@ -275,7 +292,7 @@ ID_INLINE idPolynomial idPolynomial::operator*( const float s ) const {
 }
 
 ID_INLINE idPolynomial idPolynomial::operator/( const float s ) const {
-	float invs;
+	float        invs;
 	idPolynomial n;
 
 	assert( s != 0.0f );
@@ -326,7 +343,7 @@ ID_INLINE idPolynomial &idPolynomial::operator-=( const idPolynomial &p ) {
 			coefficient[i] -= p.coefficient[i];
 		}
 		for ( ; i <= p.degree; i++ ) {
-			coefficient[i] = - p.coefficient[i];
+			coefficient[i] = -p.coefficient[i];
 		}
 	} else {
 		for ( i = 0; i <= degree; i++ ) {
@@ -358,7 +375,8 @@ ID_INLINE idPolynomial &idPolynomial::operator/=( const float s ) {
 	for ( int i = 0; i <= degree; i++ ) {
 		coefficient[i] = invs;
 	}
-	return *this;;
+	return *this;
+	;
 }
 
 ID_INLINE bool idPolynomial::Compare( const idPolynomial &p ) const {
@@ -373,7 +391,8 @@ ID_INLINE bool idPolynomial::Compare( const idPolynomial &p ) const {
 	return true;
 }
 
-ID_INLINE bool idPolynomial::Compare( const idPolynomial &p, const float epsilon ) const {
+ID_INLINE bool idPolynomial::Compare(
+	const idPolynomial &p, const float epsilon ) const {
 	if ( degree != p.degree ) {
 		return false;
 	}
@@ -442,7 +461,7 @@ ID_INLINE idPolynomial idPolynomial::GetDerivative( void ) const {
 	}
 	n.Resize( degree - 1, false );
 	for ( int i = 1; i <= degree; i++ ) {
-		n.coefficient[i-1] = i * coefficient[i];
+		n.coefficient[i - 1] = i * coefficient[i];
 	}
 	return n;
 }
@@ -456,18 +475,19 @@ ID_INLINE idPolynomial idPolynomial::GetAntiDerivative( void ) const {
 	n.Resize( degree + 1, false );
 	n.coefficient[0] = 0.0f;
 	for ( int i = 0; i <= degree; i++ ) {
-		n.coefficient[i+1] = coefficient[i] / ( i + 1 );
+		n.coefficient[i + 1] = coefficient[i] / ( i + 1 );
 	}
 	return n;
 }
 
 ID_INLINE int idPolynomial::GetRoots1( float a, float b, float *roots ) {
 	assert( a != 0.0f );
-	roots[0] = - b / a;
+	roots[0] = -b / a;
 	return 1;
 }
 
-ID_INLINE int idPolynomial::GetRoots2( float a, float b, float c, float *roots ) {
+ID_INLINE int idPolynomial::GetRoots2(
+	float a, float b, float c, float *roots ) {
 	float inva, ds;
 
 	if ( a != 1.0f ) {
@@ -490,7 +510,8 @@ ID_INLINE int idPolynomial::GetRoots2( float a, float b, float c, float *roots )
 	}
 }
 
-ID_INLINE int idPolynomial::GetRoots3( float a, float b, float c, float d, float *roots ) {
+ID_INLINE int idPolynomial::GetRoots3(
+	float a, float b, float c, float d, float *roots ) {
 	float inva, f, g, halfg, ofs, ds, dist, angle, cs, ss, t;
 
 	if ( a != 1.0f ) {
@@ -516,7 +537,7 @@ ID_INLINE int idPolynomial::GetRoots3( float a, float b, float c, float d, float
 		roots[1] = -dist * ( cs + idMath::SQRT_THREE * ss ) - ofs;
 		roots[2] = -dist * ( cs - idMath::SQRT_THREE * ss ) - ofs;
 		return 3;
-	} else if ( ds > 0.0f )  {
+	} else if ( ds > 0.0f ) {
 		ds = idMath::Sqrt( ds );
 		t = -halfg + ds;
 		if ( t >= 0.0f ) {
@@ -545,8 +566,9 @@ ID_INLINE int idPolynomial::GetRoots3( float a, float b, float c, float d, float
 	}
 }
 
-ID_INLINE int idPolynomial::GetRoots4( float a, float b, float c, float d, float e, float *roots ) {
-	int count;
+ID_INLINE int idPolynomial::GetRoots4(
+	float a, float b, float c, float d, float e, float *roots ) {
+	int   count;
 	float inva, y, ds, r, s1, s2, t1, t2, tp, tm;
 	float roots3[3];
 
@@ -561,7 +583,8 @@ ID_INLINE int idPolynomial::GetRoots4( float a, float b, float c, float d, float
 
 	count = 0;
 
-	GetRoots3( 1.0f, -c, b * d - 4.0f * e, -b * b * e + 4.0f * c * e - d * d, roots3 );
+	GetRoots3(
+		1.0f, -c, b * d - 4.0f * e, -b * b * e + 4.0f * c * e - d * d, roots3 );
 	y = roots3[0];
 	ds = 0.25f * b * b - c + y;
 
@@ -616,7 +639,7 @@ ID_INLINE float *idPolynomial::ToFloatPtr( void ) {
 ID_INLINE void idPolynomial::Resize( int d, bool keep ) {
 	int alloc = ( d + 1 + 3 ) & ~3;
 	if ( alloc > allocated ) {
-		float *ptr = (float *) Mem_Alloc16( alloc * sizeof( float ) );
+		float *ptr = (float *)Mem_Alloc16( alloc * sizeof( float ) );
 		if ( coefficient != NULL ) {
 			if ( keep ) {
 				for ( int i = 0; i <= degree; i++ ) {

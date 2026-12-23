@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -31,13 +37,13 @@ If you have questions concerning this license or the applicable additional terms
 #include "../precompiled.h"
 #pragma hdrstop
 
-
 /*
 =================
 UpdateVertexIndex
 =================
 */
-ID_INLINE int UpdateVertexIndex( int vertexIndexNum[2], int *vertexRemap, int *vertexCopyIndex, int vertNum ) {
+ID_INLINE int UpdateVertexIndex( int vertexIndexNum[2], int *vertexRemap,
+	int *vertexCopyIndex, int vertNum ) {
 	int s = INTSIGNBITSET( vertexRemap[vertNum] );
 	vertexIndexNum[0] = vertexRemap[vertNum];
 	vertexRemap[vertNum] = vertexIndexNum[s];
@@ -51,28 +57,30 @@ ID_INLINE int UpdateVertexIndex( int vertexIndexNum[2], int *vertexRemap, int *v
 idSurface::Split
 =================
 */
-int idSurface::Split( const idPlane &plane, const float epsilon, idSurface **front, idSurface **back, int *frontOnPlaneEdges, int *backOnPlaneEdges ) const {
-	float *			dists;
-	float			f;
-	byte *			sides;
-	int				counts[3];
-	int *			edgeSplitVertex;
-	int				numEdgeSplitVertexes;
-	int *			vertexRemap[2];
-	int				vertexIndexNum[2][2];
-	int *			vertexCopyIndex[2];
-	int *			indexPtr[2];
-	int				indexNum[2];
-	int *			index;
-	int *			onPlaneEdges[2];
-	int				numOnPlaneEdges[2];
-	int				maxOnPlaneEdges;
-	int				i;
-	idSurface *		surface[2];
-	idDrawVert		v;
+int idSurface::Split( const idPlane &plane, const float epsilon,
+	idSurface **front, idSurface **back, int *frontOnPlaneEdges,
+	int *backOnPlaneEdges ) const {
+	float     *dists;
+	float      f;
+	byte      *sides;
+	int        counts[3];
+	int       *edgeSplitVertex;
+	int        numEdgeSplitVertexes;
+	int       *vertexRemap[2];
+	int        vertexIndexNum[2][2];
+	int       *vertexCopyIndex[2];
+	int       *indexPtr[2];
+	int        indexNum[2];
+	int       *index;
+	int       *onPlaneEdges[2];
+	int        numOnPlaneEdges[2];
+	int        maxOnPlaneEdges;
+	int        i;
+	idSurface *surface[2];
+	idDrawVert v;
 
-	dists = (float *) _alloca( verts.Num() * sizeof( float ) );
-	sides = (byte *) _alloca( verts.Num() * sizeof( byte ) );
+	dists = (float *)_alloca( verts.Num() * sizeof( float ) );
+	sides = (byte *)_alloca( verts.Num() * sizeof( byte ) );
 
 	counts[0] = counts[1] = counts[2] = 0;
 
@@ -88,13 +96,14 @@ int idSurface::Split( const idPlane &plane, const float epsilon, idSurface **fro
 		}
 		counts[sides[i]]++;
 	}
-	
+
 	*front = *back = NULL;
 
 	// if coplanar, put on the front side if the normals match
 	if ( !counts[SIDE_FRONT] && !counts[SIDE_BACK] ) {
-
-		f = ( verts[indexes[1]].xyz - verts[indexes[0]].xyz ).Cross( verts[indexes[0]].xyz - verts[indexes[2]].xyz ) * plane.Normal();
+		f = ( verts[indexes[1]].xyz - verts[indexes[0]].xyz )
+				.Cross( verts[indexes[0]].xyz - verts[indexes[2]].xyz )
+			* plane.Normal();
 		if ( FLOATSIGNBITSET( f ) ) {
 			*back = new idSurface( *this );
 			return SIDE_BACK;
@@ -118,7 +127,7 @@ int idSurface::Split( const idPlane &plane, const float epsilon, idSurface **fro
 	*front = surface[0] = new idSurface();
 	*back = surface[1] = new idSurface();
 
-	edgeSplitVertex = (int *) _alloca( edges.Num() * sizeof( int ) );
+	edgeSplitVertex = (int *)_alloca( edges.Num() * sizeof( int ) );
 	numEdgeSplitVertexes = 0;
 
 	maxOnPlaneEdges = 4 * counts[SIDE_ON];
@@ -144,18 +153,24 @@ int idSurface::Split( const idPlane &plane, const float epsilon, idSurface **fro
 		}
 	}
 
-	// each edge is shared by at most two triangles, as such there can never be more indexes than twice the number of edges
-	surface[0]->indexes.Resize( ( ( counts[SIDE_FRONT] + counts[SIDE_ON] ) * 2 ) + ( numEdgeSplitVertexes * 4 ) );
-	surface[1]->indexes.Resize( ( ( counts[SIDE_BACK] + counts[SIDE_ON] ) * 2 ) + ( numEdgeSplitVertexes * 4 ) );
+	// each edge is shared by at most two triangles, as such there can never be
+	// more indexes than twice the number of edges
+	surface[0]->indexes.Resize( ( ( counts[SIDE_FRONT] + counts[SIDE_ON] ) * 2 )
+		+ ( numEdgeSplitVertexes * 4 ) );
+	surface[1]->indexes.Resize( ( ( counts[SIDE_BACK] + counts[SIDE_ON] ) * 2 )
+		+ ( numEdgeSplitVertexes * 4 ) );
 
-	// allocate indexes to construct the triangle indexes for the front and back surface
-	vertexRemap[0] = (int *) _alloca( verts.Num() * sizeof( int ) );
+	// allocate indexes to construct the triangle indexes for the front and back
+	// surface
+	vertexRemap[0] = (int *)_alloca( verts.Num() * sizeof( int ) );
 	memset( vertexRemap[0], -1, verts.Num() * sizeof( int ) );
-	vertexRemap[1] = (int *) _alloca( verts.Num() * sizeof( int ) );
+	vertexRemap[1] = (int *)_alloca( verts.Num() * sizeof( int ) );
 	memset( vertexRemap[1], -1, verts.Num() * sizeof( int ) );
 
-	vertexCopyIndex[0] = (int *) _alloca( ( numEdgeSplitVertexes + verts.Num() ) * sizeof( int ) );
-	vertexCopyIndex[1] = (int *) _alloca( ( numEdgeSplitVertexes + verts.Num() ) * sizeof( int ) );
+	vertexCopyIndex[0] = (int *)_alloca(
+		( numEdgeSplitVertexes + verts.Num() ) * sizeof( int ) );
+	vertexCopyIndex[1] = (int *)_alloca(
+		( numEdgeSplitVertexes + verts.Num() ) * sizeof( int ) );
 
 	vertexIndexNum[0][0] = vertexIndexNum[1][0] = 0;
 	vertexIndexNum[0][1] = vertexIndexNum[1][1] = numEdgeSplitVertexes;
@@ -166,28 +181,34 @@ int idSurface::Split( const idPlane &plane, const float epsilon, idSurface **fro
 	indexNum[1] = surface[1]->indexes.Num();
 
 	maxOnPlaneEdges += 4 * numEdgeSplitVertexes;
-	// allocate one more in case no triangles are actually split which may happen for a disconnected surface
-	onPlaneEdges[0] = (int *) _alloca( ( maxOnPlaneEdges + 1 ) * sizeof( int ) );
-	onPlaneEdges[1] = (int *) _alloca( ( maxOnPlaneEdges + 1 ) * sizeof( int ) );
+	// allocate one more in case no triangles are actually split which may
+	// happen for a disconnected surface
+	onPlaneEdges[0] = (int *)_alloca( ( maxOnPlaneEdges + 1 ) * sizeof( int ) );
+	onPlaneEdges[1] = (int *)_alloca( ( maxOnPlaneEdges + 1 ) * sizeof( int ) );
 	numOnPlaneEdges[0] = numOnPlaneEdges[1] = 0;
 
 	// split surface triangles
 	for ( i = 0; i < edgeIndexes.Num(); i += 3 ) {
 		int e0, e1, e2, v0, v1, v2, s, n;
 
-		e0 = abs( edgeIndexes[i+0] );
-		e1 = abs( edgeIndexes[i+1] );
-		e2 = abs( edgeIndexes[i+2] );
+		e0 = abs( edgeIndexes[i + 0] );
+		e1 = abs( edgeIndexes[i + 1] );
+		e2 = abs( edgeIndexes[i + 2] );
 
-		v0 = indexes[i+0];
-		v1 = indexes[i+1];
-		v2 = indexes[i+2];
+		v0 = indexes[i + 0];
+		v1 = indexes[i + 1];
+		v2 = indexes[i + 2];
 
-		switch( ( INTSIGNBITSET( edgeSplitVertex[e0] ) | ( INTSIGNBITSET( edgeSplitVertex[e1] ) << 1 ) | ( INTSIGNBITSET( edgeSplitVertex[e2] ) << 2 ) ) ^ 7 ) {
-			case 0: {	// no edges split
+		switch ( ( INTSIGNBITSET( edgeSplitVertex[e0] )
+					 | ( INTSIGNBITSET( edgeSplitVertex[e1] ) << 1 )
+					 | ( INTSIGNBITSET( edgeSplitVertex[e2] ) << 2 ) )
+			^ 7 ) {
+			case 0: { // no edges split
 				if ( ( sides[v0] & sides[v1] & sides[v2] ) & SIDE_ON ) {
 					// coplanar
-					f = ( verts[v1].xyz - verts[v0].xyz ).Cross( verts[v0].xyz - verts[v2].xyz ) * plane.Normal();
+					f = ( verts[v1].xyz - verts[v0].xyz )
+							.Cross( verts[v0].xyz - verts[v2].xyz )
+						* plane.Normal();
 					s = FLOATSIGNBITSET( f );
 				} else {
 					s = ( sides[v0] | sides[v1] | sides[v2] ) & SIDE_BACK;
@@ -195,63 +216,75 @@ int idSurface::Split( const idPlane &plane, const float epsilon, idSurface **fro
 				n = indexNum[s];
 				onPlaneEdges[s][numOnPlaneEdges[s]] = n;
 				numOnPlaneEdges[s] += ( sides[v0] & sides[v1] ) >> 1;
-				onPlaneEdges[s][numOnPlaneEdges[s]] = n+1;
+				onPlaneEdges[s][numOnPlaneEdges[s]] = n + 1;
 				numOnPlaneEdges[s] += ( sides[v1] & sides[v2] ) >> 1;
-				onPlaneEdges[s][numOnPlaneEdges[s]] = n+2;
+				onPlaneEdges[s][numOnPlaneEdges[s]] = n + 2;
 				numOnPlaneEdges[s] += ( sides[v2] & sides[v0] ) >> 1;
 				index = indexPtr[s];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
 				indexNum[s] = n;
 				break;
 			}
-			case 1: {	// first edge split
+			case 1: { // first edge split
 				s = sides[v0] & SIDE_BACK;
 				n = indexNum[s];
 				onPlaneEdges[s][numOnPlaneEdges[s]++] = n;
 				index = indexPtr[s];
 				index[n++] = edgeSplitVertex[e0];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
 				indexNum[s] = n;
 				s ^= 1;
 				n = indexNum[s];
 				onPlaneEdges[s][numOnPlaneEdges[s]++] = n;
 				index = indexPtr[s];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
 				index[n++] = edgeSplitVertex[e0];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
 				indexNum[s] = n;
 				break;
 			}
-			case 2: {	// second edge split
+			case 2: { // second edge split
 				s = sides[v1] & SIDE_BACK;
 				n = indexNum[s];
 				onPlaneEdges[s][numOnPlaneEdges[s]++] = n;
 				index = indexPtr[s];
 				index[n++] = edgeSplitVertex[e1];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
 				indexNum[s] = n;
 				s ^= 1;
 				n = indexNum[s];
 				onPlaneEdges[s][numOnPlaneEdges[s]++] = n;
 				index = indexPtr[s];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
 				index[n++] = edgeSplitVertex[e1];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
 				indexNum[s] = n;
 				break;
 			}
-			case 3: {	// first and second edge split
+			case 3: { // first and second edge split
 				s = sides[v1] & SIDE_BACK;
 				n = indexNum[s];
 				onPlaneEdges[s][numOnPlaneEdges[s]++] = n;
 				index = indexPtr[s];
 				index[n++] = edgeSplitVertex[e1];
 				index[n++] = edgeSplitVertex[e0];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
 				indexNum[s] = n;
 				s ^= 1;
 				n = indexNum[s];
@@ -259,40 +292,48 @@ int idSurface::Split( const idPlane &plane, const float epsilon, idSurface **fro
 				index = indexPtr[s];
 				index[n++] = edgeSplitVertex[e0];
 				index[n++] = edgeSplitVertex[e1];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
 				index[n++] = edgeSplitVertex[e1];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
 				indexNum[s] = n;
 				break;
 			}
-			case 4: {	// third edge split
+			case 4: { // third edge split
 				s = sides[v2] & SIDE_BACK;
 				n = indexNum[s];
 				onPlaneEdges[s][numOnPlaneEdges[s]++] = n;
 				index = indexPtr[s];
 				index[n++] = edgeSplitVertex[e2];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
 				indexNum[s] = n;
 				s ^= 1;
 				n = indexNum[s];
 				onPlaneEdges[s][numOnPlaneEdges[s]++] = n;
 				index = indexPtr[s];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
 				index[n++] = edgeSplitVertex[e2];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
 				indexNum[s] = n;
 				break;
 			}
-			case 5: {	// first and third edge split
+			case 5: { // first and third edge split
 				s = sides[v0] & SIDE_BACK;
 				n = indexNum[s];
 				onPlaneEdges[s][numOnPlaneEdges[s]++] = n;
 				index = indexPtr[s];
 				index[n++] = edgeSplitVertex[e0];
 				index[n++] = edgeSplitVertex[e2];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
 				indexNum[s] = n;
 				s ^= 1;
 				n = indexNum[s];
@@ -300,21 +341,25 @@ int idSurface::Split( const idPlane &plane, const float epsilon, idSurface **fro
 				index = indexPtr[s];
 				index[n++] = edgeSplitVertex[e2];
 				index[n++] = edgeSplitVertex[e0];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
 				index[n++] = edgeSplitVertex[e2];
 				indexNum[s] = n;
 				break;
 			}
-			case 6: {	// second and third edge split
+			case 6: { // second and third edge split
 				s = sides[v2] & SIDE_BACK;
 				n = indexNum[s];
 				onPlaneEdges[s][numOnPlaneEdges[s]++] = n;
 				index = indexPtr[s];
 				index[n++] = edgeSplitVertex[e2];
 				index[n++] = edgeSplitVertex[e1];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v2 );
 				indexNum[s] = n;
 				s ^= 1;
 				n = indexNum[s];
@@ -322,9 +367,12 @@ int idSurface::Split( const idPlane &plane, const float epsilon, idSurface **fro
 				index = indexPtr[s];
 				index[n++] = edgeSplitVertex[e1];
 				index[n++] = edgeSplitVertex[e2];
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
-				index[n++] = UpdateVertexIndex( vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v0 );
+				index[n++] = UpdateVertexIndex(
+					vertexIndexNum[s], vertexRemap[s], vertexCopyIndex[s], v1 );
 				index[n++] = edgeSplitVertex[e2];
 				indexNum[s] = n;
 				break;
@@ -352,12 +400,14 @@ int idSurface::Split( const idPlane &plane, const float epsilon, idSurface **fro
 	surface[1]->GenerateEdgeIndexes();
 
 	if ( frontOnPlaneEdges ) {
-		memcpy( frontOnPlaneEdges, onPlaneEdges[0], numOnPlaneEdges[0] * sizeof( int ) );
+		memcpy( frontOnPlaneEdges, onPlaneEdges[0],
+			numOnPlaneEdges[0] * sizeof( int ) );
 		frontOnPlaneEdges[numOnPlaneEdges[0]] = -1;
 	}
 
 	if ( backOnPlaneEdges ) {
-		memcpy( backOnPlaneEdges, onPlaneEdges[1], numOnPlaneEdges[1] * sizeof( int ) );
+		memcpy( backOnPlaneEdges, onPlaneEdges[1],
+			numOnPlaneEdges[1] * sizeof( int ) );
 		backOnPlaneEdges[numOnPlaneEdges[1]] = -1;
 	}
 
@@ -369,25 +419,26 @@ int idSurface::Split( const idPlane &plane, const float epsilon, idSurface **fro
 idSurface::ClipInPlace
 =================
 */
-bool idSurface::ClipInPlace( const idPlane &plane, const float epsilon, const bool keepOn ) {
-	float *			dists;
-	float			f;
-	byte *			sides;
-	int				counts[3];
-	int				i;
-	int *			edgeSplitVertex;
-	int *			vertexRemap;
-	int				vertexIndexNum[2];
-	int *			vertexCopyIndex;
-	int *			indexPtr;
-	int				indexNum;
-	int				numEdgeSplitVertexes;
-	idDrawVert		v;
+bool idSurface::ClipInPlace(
+	const idPlane &plane, const float epsilon, const bool keepOn ) {
+	float             *dists;
+	float              f;
+	byte              *sides;
+	int                counts[3];
+	int                i;
+	int               *edgeSplitVertex;
+	int               *vertexRemap;
+	int                vertexIndexNum[2];
+	int               *vertexCopyIndex;
+	int               *indexPtr;
+	int                indexNum;
+	int                numEdgeSplitVertexes;
+	idDrawVert         v;
 	idList<idDrawVert> newVerts;
-	idList<int>		newIndexes;
+	idList<int>        newIndexes;
 
-	dists = (float *) _alloca( verts.Num() * sizeof( float ) );
-	sides = (byte *) _alloca( verts.Num() * sizeof( byte ) );
+	dists = (float *)_alloca( verts.Num() * sizeof( float ) );
+	sides = (byte *)_alloca( verts.Num() * sizeof( byte ) );
 
 	counts[0] = counts[1] = counts[2] = 0;
 
@@ -403,11 +454,12 @@ bool idSurface::ClipInPlace( const idPlane &plane, const float epsilon, const bo
 		}
 		counts[sides[i]]++;
 	}
-	
+
 	// if coplanar, put on the front side if the normals match
 	if ( !counts[SIDE_FRONT] && !counts[SIDE_BACK] ) {
-
-		f = ( verts[indexes[1]].xyz - verts[indexes[0]].xyz ).Cross( verts[indexes[0]].xyz - verts[indexes[2]].xyz ) * plane.Normal();
+		f = ( verts[indexes[1]].xyz - verts[indexes[0]].xyz )
+				.Cross( verts[indexes[0]].xyz - verts[indexes[2]].xyz )
+			* plane.Normal();
 		if ( FLOATSIGNBITSET( f ) ) {
 			Clear();
 			return false;
@@ -425,7 +477,7 @@ bool idSurface::ClipInPlace( const idPlane &plane, const float epsilon, const bo
 		return true;
 	}
 
-	edgeSplitVertex = (int *) _alloca( edges.Num() * sizeof( int ) );
+	edgeSplitVertex = (int *)_alloca( edges.Num() * sizeof( int ) );
 	numEdgeSplitVertexes = 0;
 
 	counts[SIDE_FRONT] = counts[SIDE_BACK] = 0;
@@ -436,9 +488,10 @@ bool idSurface::ClipInPlace( const idPlane &plane, const float epsilon, const bo
 		int v1 = edges[i].verts[1];
 
 		// if both vertexes are on the same side or one is on the clipping plane
-		if ( !( sides[v0] ^ sides[v1] ) || ( ( sides[v0] | sides[v1] ) & SIDE_ON ) ) {
+		if ( !( sides[v0] ^ sides[v1] )
+			|| ( ( sides[v0] | sides[v1] ) & SIDE_ON ) ) {
 			edgeSplitVertex[i] = -1;
-			counts[(sides[v0]|sides[v1]) & SIDE_BACK]++;
+			counts[( sides[v0] | sides[v1] ) & SIDE_BACK]++;
 		} else {
 			f = dists[v0] / ( dists[v0] - dists[v1] );
 			v.LerpAll( verts[v0], verts[v1], f );
@@ -449,13 +502,16 @@ bool idSurface::ClipInPlace( const idPlane &plane, const float epsilon, const bo
 
 	// each edge is shared by at most two triangles, as such there can never be
 	// more indexes than twice the number of edges
-	newIndexes.Resize( ( counts[SIDE_FRONT] << 1 ) + ( numEdgeSplitVertexes << 2 ) );
+	newIndexes.Resize(
+		( counts[SIDE_FRONT] << 1 ) + ( numEdgeSplitVertexes << 2 ) );
 
-	// allocate indexes to construct the triangle indexes for the front and back surface
-	vertexRemap = (int *) _alloca( verts.Num() * sizeof( int ) );
+	// allocate indexes to construct the triangle indexes for the front and back
+	// surface
+	vertexRemap = (int *)_alloca( verts.Num() * sizeof( int ) );
 	memset( vertexRemap, -1, verts.Num() * sizeof( int ) );
 
-	vertexCopyIndex = (int *) _alloca( ( numEdgeSplitVertexes + verts.Num() ) * sizeof( int ) );
+	vertexCopyIndex = (int *)_alloca(
+		( numEdgeSplitVertexes + verts.Num() ) * sizeof( int ) );
 
 	vertexIndexNum[0] = 0;
 	vertexIndexNum[1] = numEdgeSplitVertexes;
@@ -467,16 +523,19 @@ bool idSurface::ClipInPlace( const idPlane &plane, const float epsilon, const bo
 	for ( i = 0; i < edgeIndexes.Num(); i += 3 ) {
 		int e0, e1, e2, v0, v1, v2;
 
-		e0 = abs( edgeIndexes[i+0] );
-		e1 = abs( edgeIndexes[i+1] );
-		e2 = abs( edgeIndexes[i+2] );
+		e0 = abs( edgeIndexes[i + 0] );
+		e1 = abs( edgeIndexes[i + 1] );
+		e2 = abs( edgeIndexes[i + 2] );
 
-		v0 = indexes[i+0];
-		v1 = indexes[i+1];
-		v2 = indexes[i+2];
+		v0 = indexes[i + 0];
+		v1 = indexes[i + 1];
+		v2 = indexes[i + 2];
 
-		switch( ( INTSIGNBITSET( edgeSplitVertex[e0] ) | ( INTSIGNBITSET( edgeSplitVertex[e1] ) << 1 ) | ( INTSIGNBITSET( edgeSplitVertex[e2] ) << 2 ) ) ^ 7 ) {
-			case 0: {	// no edges split
+		switch ( ( INTSIGNBITSET( edgeSplitVertex[e0] )
+					 | ( INTSIGNBITSET( edgeSplitVertex[e1] ) << 1 )
+					 | ( INTSIGNBITSET( edgeSplitVertex[e2] ) << 2 ) )
+			^ 7 ) {
+			case 0: { // no edges split
 				if ( ( sides[v0] | sides[v1] | sides[v2] ) & SIDE_BACK ) {
 					break;
 				}
@@ -485,93 +544,122 @@ bool idSurface::ClipInPlace( const idPlane &plane, const float epsilon, const bo
 					if ( !keepOn ) {
 						break;
 					}
-					f = ( verts[v1].xyz - verts[v0].xyz ).Cross( verts[v0].xyz - verts[v2].xyz ) * plane.Normal();
+					f = ( verts[v1].xyz - verts[v0].xyz )
+							.Cross( verts[v0].xyz - verts[v2].xyz )
+						* plane.Normal();
 					if ( FLOATSIGNBITSET( f ) ) {
 						break;
 					}
 				}
-				indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
-				indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
-				indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
+				indexPtr[indexNum++] = UpdateVertexIndex(
+					vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
+				indexPtr[indexNum++] = UpdateVertexIndex(
+					vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
+				indexPtr[indexNum++] = UpdateVertexIndex(
+					vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
 				break;
 			}
-			case 1: {	// first edge split
+			case 1: { // first edge split
 				if ( !( sides[v0] & SIDE_BACK ) ) {
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
 					indexPtr[indexNum++] = edgeSplitVertex[e0];
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
 				} else {
 					indexPtr[indexNum++] = edgeSplitVertex[e0];
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
 				}
 				break;
 			}
-			case 2: {	// second edge split
+			case 2: { // second edge split
 				if ( !( sides[v1] & SIDE_BACK ) ) {
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
 					indexPtr[indexNum++] = edgeSplitVertex[e1];
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
 				} else {
 					indexPtr[indexNum++] = edgeSplitVertex[e1];
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
 				}
 				break;
 			}
-			case 3: {	// first and second edge split
+			case 3: { // first and second edge split
 				if ( !( sides[v1] & SIDE_BACK ) ) {
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
 					indexPtr[indexNum++] = edgeSplitVertex[e1];
 					indexPtr[indexNum++] = edgeSplitVertex[e0];
 				} else {
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
 					indexPtr[indexNum++] = edgeSplitVertex[e0];
 					indexPtr[indexNum++] = edgeSplitVertex[e1];
 					indexPtr[indexNum++] = edgeSplitVertex[e1];
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
 				}
 				break;
 			}
-			case 4: {	// third edge split
+			case 4: { // third edge split
 				if ( !( sides[v2] & SIDE_BACK ) ) {
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
 					indexPtr[indexNum++] = edgeSplitVertex[e2];
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
 				} else {
 					indexPtr[indexNum++] = edgeSplitVertex[e2];
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
 				}
 				break;
 			}
-			case 5: {	// first and third edge split
+			case 5: { // first and third edge split
 				if ( !( sides[v0] & SIDE_BACK ) ) {
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
 					indexPtr[indexNum++] = edgeSplitVertex[e0];
 					indexPtr[indexNum++] = edgeSplitVertex[e2];
 				} else {
 					indexPtr[indexNum++] = edgeSplitVertex[e0];
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
 					indexPtr[indexNum++] = edgeSplitVertex[e2];
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
 					indexPtr[indexNum++] = edgeSplitVertex[e2];
 				}
 				break;
 			}
-			case 6: {	// second and third edge split
+			case 6: { // second and third edge split
 				if ( !( sides[v2] & SIDE_BACK ) ) {
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v2 );
 					indexPtr[indexNum++] = edgeSplitVertex[e2];
 					indexPtr[indexNum++] = edgeSplitVertex[e1];
 				} else {
 					indexPtr[indexNum++] = edgeSplitVertex[e2];
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
 					indexPtr[indexNum++] = edgeSplitVertex[e1];
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
-					indexPtr[indexNum++] = UpdateVertexIndex( vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v0 );
+					indexPtr[indexNum++] = UpdateVertexIndex(
+						vertexIndexNum, vertexRemap, vertexCopyIndex, v1 );
 					indexPtr[indexNum++] = edgeSplitVertex[e2];
 				}
 				break;
@@ -602,37 +690,36 @@ idSurface::IsConnected
 =============
 */
 bool idSurface::IsConnected( void ) const {
-	int i, j, numIslands, numTris;
-	int queueStart, queueEnd;
-	int *queue, *islandNum;
-	int curTri, nextTri, edgeNum;
+	int        i, j, numIslands, numTris;
+	int        queueStart, queueEnd;
+	int       *queue, *islandNum;
+	int        curTri, nextTri, edgeNum;
 	const int *index;
 
 	numIslands = 0;
 	numTris = indexes.Num() / 3;
-	islandNum = (int *) _alloca16( numTris * sizeof( int ) );
+	islandNum = (int *)_alloca16( numTris * sizeof( int ) );
 	memset( islandNum, -1, numTris * sizeof( int ) );
-	queue = (int *) _alloca16( numTris * sizeof( int ) );
+	queue = (int *)_alloca16( numTris * sizeof( int ) );
 
 	for ( i = 0; i < numTris; i++ ) {
-
 		if ( islandNum[i] != -1 ) {
 			continue;
 		}
 
-        queueStart = 0;
+		queueStart = 0;
 		queueEnd = 1;
 		queue[0] = i;
 		islandNum[i] = numIslands;
 
-		for ( curTri = queue[queueStart]; queueStart < queueEnd; curTri = queue[++queueStart] ) {
-
+		for ( curTri = queue[queueStart]; queueStart < queueEnd;
+			curTri = queue[++queueStart] ) {
 			index = &edgeIndexes[curTri * 3];
 
 			for ( j = 0; j < 3; j++ ) {
-
 				edgeNum = index[j];
-				nextTri = edges[abs(edgeNum)].tris[INTSIGNBITNOTSET(edgeNum)];
+				nextTri =
+					edges[abs( edgeNum )].tris[INTSIGNBITNOTSET( edgeNum )];
 
 				if ( nextTri == -1 ) {
 					continue;
@@ -674,7 +761,7 @@ idSurface::IsPolytope
 =============
 */
 bool idSurface::IsPolytope( const float epsilon ) const {
-	int i, j;
+	int     i, j;
 	idPlane plane;
 
 	if ( !IsClosed() ) {
@@ -682,7 +769,8 @@ bool idSurface::IsPolytope( const float epsilon ) const {
 	}
 
 	for ( i = 0; i < indexes.Num(); i += 3 ) {
-		if (!plane.FromPoints( verts[indexes[i+0]].xyz, verts[indexes[i+1]].xyz, verts[indexes[i+2]].xyz ))
+		if ( !plane.FromPoints( verts[indexes[i + 0]].xyz,
+				 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) )
 			return false;
 
 		for ( j = 0; j < verts.Num(); j++ ) {
@@ -700,8 +788,8 @@ idSurface::PlaneDistance
 =============
 */
 float idSurface::PlaneDistance( const idPlane &plane ) const {
-	int		i;
-	float	d, min, max;
+	int   i;
+	float d, min, max;
 
 	min = idMath::INFINITY;
 	max = -min;
@@ -735,9 +823,9 @@ idSurface::PlaneSide
 =============
 */
 int idSurface::PlaneSide( const idPlane &plane, const float epsilon ) const {
-	bool	front, back;
-	int		i;
-	float	d;
+	bool  front, back;
+	int   i;
+	float d;
 
 	front = false;
 	back = false;
@@ -749,8 +837,7 @@ int idSurface::PlaneSide( const idPlane &plane, const float epsilon ) const {
 			}
 			back = true;
 			continue;
-		}
-		else if ( d > epsilon ) {
+		} else if ( d > epsilon ) {
 			if ( back ) {
 				return SIDE_CROSS;
 			}
@@ -773,7 +860,8 @@ int idSurface::PlaneSide( const idPlane &plane, const float epsilon ) const {
 idSurface::LineIntersection
 =================
 */
-bool idSurface::LineIntersection( const idVec3 &start, const idVec3 &end, bool backFaceCull ) const {
+bool idSurface::LineIntersection(
+	const idVec3 &start, const idVec3 &end, bool backFaceCull ) const {
 	float scale;
 
 	RayIntersection( start, end - start, scale, false );
@@ -785,43 +873,47 @@ bool idSurface::LineIntersection( const idVec3 &start, const idVec3 &end, bool b
 idSurface::RayIntersection
 =================
 */
-bool idSurface::RayIntersection( const idVec3 &start, const idVec3 &dir, float &scale, bool backFaceCull ) const {
-	int i, i0, i1, i2, s0, s1, s2;
-	float d, s = 0.0f;
-	byte *sidedness;
+bool idSurface::RayIntersection( const idVec3 &start, const idVec3 &dir,
+	float &scale, bool backFaceCull ) const {
+	int        i, i0, i1, i2, s0, s1, s2;
+	float      d, s = 0.0f;
+	byte      *sidedness;
 	idPluecker rayPl, pl;
-	idPlane plane;
+	idPlane    plane;
 
-	sidedness = (byte *)_alloca( edges.Num() * sizeof(byte) );
+	sidedness = (byte *)_alloca( edges.Num() * sizeof( byte ) );
 	scale = idMath::INFINITY;
 
 	rayPl.FromRay( start, dir );
 
 	// ray sidedness for edges
 	for ( i = 0; i < edges.Num(); i++ ) {
-		pl.FromLine( verts[ edges[i].verts[1] ].xyz, verts[ edges[i].verts[0] ].xyz );
+		pl.FromLine(
+			verts[edges[i].verts[1]].xyz, verts[edges[i].verts[0]].xyz );
 		d = pl.PermutedInnerProduct( rayPl );
-		sidedness[ i ] = FLOATSIGNBITSET( d );
+		sidedness[i] = FLOATSIGNBITSET( d );
 	}
 
 	// test triangles
 	for ( i = 0; i < edgeIndexes.Num(); i += 3 ) {
-		i0 = edgeIndexes[i+0];
-		i1 = edgeIndexes[i+1];
-		i2 = edgeIndexes[i+2];
-		s0 = sidedness[abs(i0)] ^ INTSIGNBITSET( i0 );
-		s1 = sidedness[abs(i1)] ^ INTSIGNBITSET( i1 );
-		s2 = sidedness[abs(i2)] ^ INTSIGNBITSET( i2 );
+		i0 = edgeIndexes[i + 0];
+		i1 = edgeIndexes[i + 1];
+		i2 = edgeIndexes[i + 2];
+		s0 = sidedness[abs( i0 )] ^ INTSIGNBITSET( i0 );
+		s1 = sidedness[abs( i1 )] ^ INTSIGNBITSET( i1 );
+		s2 = sidedness[abs( i2 )] ^ INTSIGNBITSET( i2 );
 
 		if ( s0 & s1 & s2 ) {
-			if (!plane.FromPoints( verts[indexes[i+0]].xyz, verts[indexes[i+1]].xyz, verts[indexes[i+2]].xyz ))
+			if ( !plane.FromPoints( verts[indexes[i + 0]].xyz,
+					 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) )
 				return false;
 			plane.RayIntersection( start, dir, s );
 			if ( idMath::Fabs( s ) < idMath::Fabs( scale ) ) {
 				scale = s;
 			}
-		} else if ( !backFaceCull && !(s0 | s1 | s2) ) {
-			if (!plane.FromPoints( verts[indexes[i+0]].xyz, verts[indexes[i+1]].xyz, verts[indexes[i+2]].xyz ))
+		} else if ( !backFaceCull && !( s0 | s1 | s2 ) ) {
+			if ( !plane.FromPoints( verts[indexes[i + 0]].xyz,
+					 verts[indexes[i + 1]].xyz, verts[indexes[i + 2]].xyz ) )
 				return false;
 			plane.RayIntersection( start, dir, s );
 			if ( idMath::Fabs( s ) < idMath::Fabs( scale ) ) {
@@ -844,13 +936,13 @@ idSurface::GenerateEdgeIndexes
 =================
 */
 void idSurface::GenerateEdgeIndexes( void ) {
-	int i, j, i0, i1, i2, s, v0, v1, edgeNum;
-	int *index, *vertexEdges, *edgeChain;
+	int           i, j, i0, i1, i2, s, v0, v1, edgeNum;
+	int          *index, *vertexEdges, *edgeChain;
 	surfaceEdge_t e[3];
 
-	vertexEdges = (int *) _alloca16( verts.Num() * sizeof( int ) );
+	vertexEdges = (int *)_alloca16( verts.Num() * sizeof( int ) );
 	memset( vertexEdges, -1, verts.Num() * sizeof( int ) );
-	edgeChain = (int *) _alloca16( indexes.Num() * sizeof( int ) );
+	edgeChain = (int *)_alloca16( indexes.Num() * sizeof( int ) );
 
 	edgeIndexes.SetNum( indexes.Num(), true );
 
@@ -867,20 +959,21 @@ void idSurface::GenerateEdgeIndexes( void ) {
 		i1 = index[1];
 		i2 = index[2];
 		// setup edges each with smallest vertex number first
-		s = INTSIGNBITSET(i1 - i0);
+		s = INTSIGNBITSET( i1 - i0 );
 		e[0].verts[0] = index[s];
-		e[0].verts[1] = index[s^1];
-		s = INTSIGNBITSET(i2 - i1) + 1;
+		e[0].verts[1] = index[s ^ 1];
+		s = INTSIGNBITSET( i2 - i1 ) + 1;
 		e[1].verts[0] = index[s];
-		e[1].verts[1] = index[s^3];
-		s = INTSIGNBITSET(i2 - i0) << 1;
+		e[1].verts[1] = index[s ^ 3];
+		s = INTSIGNBITSET( i2 - i0 ) << 1;
 		e[2].verts[0] = index[s];
-		e[2].verts[1] = index[s^2];
+		e[2].verts[1] = index[s ^ 2];
 		// get edges
 		for ( j = 0; j < 3; j++ ) {
 			v0 = e[j].verts[0];
 			v1 = e[j].verts[1];
-			for ( edgeNum = vertexEdges[v0]; edgeNum >= 0; edgeNum = edgeChain[edgeNum] ) {
+			for ( edgeNum = vertexEdges[v0]; edgeNum >= 0;
+				edgeNum = edgeChain[edgeNum] ) {
 				if ( edges[edgeNum].verts[1] == v1 ) {
 					break;
 				}
@@ -894,13 +987,15 @@ void idSurface::GenerateEdgeIndexes( void ) {
 			}
 			// update edge index and edge tri references
 			if ( index[j] == v0 ) {
-				assert( edges[edgeNum].tris[0] == -1 ); // edge may not be shared by more than two triangles
+				// edge may not be shared by more than two triangles
+				assert( edges[edgeNum].tris[0] == -1 );
 				edges[edgeNum].tris[0] = i;
-				edgeIndexes[i+j] = edgeNum;
+				edgeIndexes[i + j] = edgeNum;
 			} else {
-				assert( edges[edgeNum].tris[1] == -1 ); // edge may not be shared by more than two triangles
+				// edge may not be shared by more than two triangles
+				assert( edges[edgeNum].tris[1] == -1 );
 				edges[edgeNum].tris[1] = i;
-				edgeIndexes[i+j] = -edgeNum;
+				edgeIndexes[i + j] = -edgeNum;
 			}
 		}
 	}

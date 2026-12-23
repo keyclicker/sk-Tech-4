@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -36,9 +42,10 @@ If you have questions concerning this license or the applicable additional terms
 packet header
 -------------
 2 bytes		id
-4 bytes		outgoing sequence. high bit will be set if this is a fragmented message.
-2 bytes		optional fragment start byte if fragment bit is set.
-2 bytes		optional fragment length if fragment bit is set. if < FRAGMENT_SIZE, this is the last fragment.
+4 bytes		outgoing sequence. high bit will be set if this is a fragmented
+message. 2 bytes		optional fragment start byte if fragment bit is set. 2
+bytes		optional fragment length if fragment bit is set. if < FRAGMENT_SIZE,
+this is the last fragment.
 
 If the id is -1, the packet should be handled as an out-of-band
 message instead of as part of the message channel.
@@ -47,13 +54,14 @@ All fragments will have the same sequence numbers.
 
 */
 
+#define MAX_PACKETLEN 1400 // max size of a network packet
+#define FRAGMENT_SIZE ( MAX_PACKETLEN - 100 )
+#define FRAGMENT_BIT  ( 1 << 31 )
 
-#define	MAX_PACKETLEN			1400		// max size of a network packet
-#define	FRAGMENT_SIZE			(MAX_PACKETLEN - 100)
-#define	FRAGMENT_BIT			(1<<31)
-
-idCVar net_channelShowPackets( "net_channelShowPackets", "0", CVAR_SYSTEM | CVAR_BOOL, "show all packets" );
-idCVar net_channelShowDrop( "net_channelShowDrop", "0", CVAR_SYSTEM | CVAR_BOOL, "show dropped packets" );
+idCVar net_channelShowPackets( "net_channelShowPackets", "0",
+	CVAR_SYSTEM | CVAR_BOOL, "show all packets" );
+idCVar net_channelShowDrop( "net_channelShowDrop", "0", CVAR_SYSTEM | CVAR_BOOL,
+	"show dropped packets" );
 
 /*
 ===============
@@ -177,8 +185,8 @@ idMsgQueue::WriteShort
 ===============
 */
 void idMsgQueue::WriteShort( int s ) {
-	WriteByte( ( s >>  0 ) & 255 );
-	WriteByte( ( s >>  8 ) & 255 );
+	WriteByte( ( s >> 0 ) & 255 );
+	WriteByte( ( s >> 8 ) & 255 );
 }
 
 /*
@@ -196,8 +204,8 @@ idMsgQueue::WriteLong
 ===============
 */
 void idMsgQueue::WriteLong( int l ) {
-	WriteByte( ( l >>  0 ) & 255 );
-	WriteByte( ( l >>  8 ) & 255 );
+	WriteByte( ( l >> 0 ) & 255 );
+	WriteByte( ( l >> 8 ) & 255 );
 	WriteByte( ( l >> 16 ) & 255 );
 	WriteByte( ( l >> 24 ) & 255 );
 }
@@ -208,7 +216,8 @@ idMsgQueue::ReadLong
 ===============
 */
 int idMsgQueue::ReadLong( void ) {
-	return ReadByte() | ( ReadByte() << 8 ) | ( ReadByte() << 16 ) | ( ReadByte() << 24 );
+	return ReadByte() | ( ReadByte() << 8 ) | ( ReadByte() << 16 )
+		| ( ReadByte() << 24 );
 }
 
 /*
@@ -238,7 +247,6 @@ void idMsgQueue::ReadData( byte *data, const int size ) {
 		}
 	}
 }
-
 
 /*
 ===============
@@ -332,7 +340,7 @@ idMsgChannel::WriteMessageData
 */
 void idMsgChannel::WriteMessageData( idBitMsg &out, const idBitMsg &msg ) {
 	idBitMsg tmp;
-	byte tmpBuf[MAX_MESSAGE_SIZE];
+	byte     tmpBuf[MAX_MESSAGE_SIZE];
 
 	tmp.Init( tmpBuf, sizeof( tmpBuf ) );
 
@@ -380,7 +388,7 @@ bool idMsgChannel::ReadMessageData( idBitMsg &out, const idBitMsg &msg ) {
 	reliableAcknowledge = out.ReadLong();
 
 	// remove acknowledged reliable messages
-	while( reliableSend.GetFirst() <= reliableAcknowledge ) {
+	while ( reliableSend.GetFirst() <= reliableAcknowledge ) {
 		if ( !reliableSend.Get( NULL, reliableMessageSize ) ) {
 			break;
 		}
@@ -388,14 +396,17 @@ bool idMsgChannel::ReadMessageData( idBitMsg &out, const idBitMsg &msg ) {
 
 	// read reliable messages
 	reliableMessageSize = out.ReadShort();
-	while( reliableMessageSize != 0 ) {
-		if ( reliableMessageSize <= 0 || reliableMessageSize > out.GetSize() - out.GetReadCount() ) {
-			common->Printf( "%s: bad reliable message\n", Sys_NetAdrToString( remoteAddress ) );
+	while ( reliableMessageSize != 0 ) {
+		if ( reliableMessageSize <= 0
+			|| reliableMessageSize > out.GetSize() - out.GetReadCount() ) {
+			common->Printf( "%s: bad reliable message\n",
+				Sys_NetAdrToString( remoteAddress ) );
 			return false;
 		}
 		reliableSequence = out.ReadLong();
 		if ( reliableSequence == reliableReceive.GetLast() + 1 ) {
-			reliableReceive.Add( out.GetData() + out.GetReadCount(), reliableMessageSize );
+			reliableReceive.Add(
+				out.GetData() + out.GetReadCount(), reliableMessageSize );
 		}
 		out.ReadData( NULL, reliableMessageSize );
 		reliableMessageSize = out.ReadShort();
@@ -412,9 +423,9 @@ idMsgChannel::SendNextFragment
 =================
 */
 void idMsgChannel::SendNextFragment( idPort &port, const int time ) {
-	idBitMsg	msg;
-	byte		msgBuf[MAX_PACKETLEN];
-	int			fragLength;
+	idBitMsg msg;
+	byte     msgBuf[MAX_PACKETLEN];
+	int      fragLength;
 
 	if ( remoteAddress.type == NA_BAD ) {
 		return;
@@ -445,7 +456,9 @@ void idMsgChannel::SendNextFragment( idPort &port, const int time ) {
 	UpdateOutgoingRate( time, msg.GetSize() );
 
 	if ( net_channelShowPackets.GetBool() ) {
-		common->Printf( "%d send %4i : s = %i fragment = %i,%i\n", id, msg.GetSize(), outgoingSequence - 1, unsentFragmentStart, fragLength );
+		common->Printf( "%d send %4i : s = %i fragment = %i,%i\n", id,
+			msg.GetSize(), outgoingSequence - 1, unsentFragmentStart,
+			fragLength );
 	}
 
 	unsentFragmentStart += fragLength;
@@ -454,7 +467,8 @@ void idMsgChannel::SendNextFragment( idPort &port, const int time ) {
 	// that is exactly the fragment length still needs to send
 	// a second packet of zero length so that the other side
 	// can tell there aren't more to follow
-	if ( unsentFragmentStart == unsentMsg.GetSize() && fragLength != FRAGMENT_SIZE ) {
+	if ( unsentFragmentStart == unsentMsg.GetSize()
+		&& fragLength != FRAGMENT_SIZE ) {
 		outgoingSequence++;
 		unsentFragments = false;
 	}
@@ -468,7 +482,8 @@ idMsgChannel::SendMessage
   A 0 length will still generate a packet.
 ================
 */
-int idMsgChannel::SendMessage( idPort &port, const int time, const idBitMsg &msg ) {
+int idMsgChannel::SendMessage(
+	idPort &port, const int time, const idBitMsg &msg ) {
 	int totalLength;
 
 	if ( remoteAddress.type == NA_BAD ) {
@@ -476,14 +491,17 @@ int idMsgChannel::SendMessage( idPort &port, const int time, const idBitMsg &msg
 	}
 
 	if ( unsentFragments ) {
-		common->Error( "idMsgChannel::SendMessage: called with unsent fragments left" );
+		common->Error(
+			"idMsgChannel::SendMessage: called with unsent fragments left" );
 		return -1;
 	}
 
 	totalLength = 4 + reliableSend.GetTotalSize() + 4 + msg.GetSize();
 
 	if ( totalLength > MAX_MESSAGE_SIZE ) {
-		common->Printf( "idMsgChannel::SendMessage: message too large, length = %i\n", totalLength );
+		common->Printf(
+			"idMsgChannel::SendMessage: message too large, length = %i\n",
+			totalLength );
 		return -1;
 	}
 
@@ -518,7 +536,8 @@ int idMsgChannel::SendMessage( idPort &port, const int time, const idBitMsg &msg
 	UpdateOutgoingRate( time, unsentMsg.GetSize() );
 
 	if ( net_channelShowPackets.GetBool() ) {
-		common->Printf( "%d send %4i : s = %i ack = %i\n", id, unsentMsg.GetSize(), outgoingSequence - 1, incomingSequence );
+		common->Printf( "%d send %4i : s = %i ack = %i\n", id,
+			unsentMsg.GetSize(), outgoingSequence - 1, incomingSequence );
 	}
 
 	outgoingSequence++;
@@ -530,22 +549,25 @@ int idMsgChannel::SendMessage( idPort &port, const int time, const idBitMsg &msg
 =================
 idMsgChannel::Process
 
-  Returns false if the message should not be processed due to being out of order or a fragment.
+  Returns false if the message should not be processed due to being out of order
+  or a fragment.
 
-  msg must be large enough to hold MAX_MESSAGE_SIZE, because if this is the final
-  fragment of a multi-part message, the entire thing will be copied out.
+  msg must be large enough to hold MAX_MESSAGE_SIZE, because if this is the
+  final fragment of a multi-part message, the entire thing will be copied out.
 =================
 */
-bool idMsgChannel::Process( const netadr_t from, int time, idBitMsg &msg, int &sequence ) {
-	int			fragStart, fragLength, dropped;
-	bool		fragmented;
-	idBitMsg	fragMsg;
+bool idMsgChannel::Process(
+	const netadr_t from, int time, idBitMsg &msg, int &sequence ) {
+	int      fragStart, fragLength, dropped;
+	bool     fragmented;
+	idBitMsg fragMsg;
 
 	// the IP port can't be used to differentiate them, because
 	// some address translating routers periodically change UDP
 	// port assignments
 	if ( remoteAddress.port != from.port ) {
-		common->Printf( "idMsgChannel::Process: fixing up a translated port\n" );
+		common->Printf(
+			"idMsgChannel::Process: fixing up a translated port\n" );
 		remoteAddress.port = from.port;
 	}
 
@@ -568,15 +590,17 @@ bool idMsgChannel::Process( const netadr_t from, int time, idBitMsg &msg, int &s
 		fragStart = msg.ReadShort();
 		fragLength = msg.ReadShort();
 	} else {
-		fragStart = 0;		// stop warning message
+		fragStart = 0; // stop warning message
 		fragLength = 0;
 	}
 
 	if ( net_channelShowPackets.GetBool() ) {
 		if ( fragmented ) {
-			common->Printf( "%d recv %4i : s = %i fragment = %i,%i\n", id, msg.GetSize(), sequence, fragStart, fragLength );
+			common->Printf( "%d recv %4i : s = %i fragment = %i,%i\n", id,
+				msg.GetSize(), sequence, fragStart, fragLength );
 		} else {
-			common->Printf( "%d recv %4i : s = %i\n", id, msg.GetSize(), sequence );
+			common->Printf(
+				"%d recv %4i : s = %i\n", id, msg.GetSize(), sequence );
 		}
 	}
 
@@ -584,8 +608,11 @@ bool idMsgChannel::Process( const netadr_t from, int time, idBitMsg &msg, int &s
 	// discard out of order or duplicated packets
 	//
 	if ( sequence <= incomingSequence ) {
-		if ( net_channelShowDrop.GetBool() || net_channelShowPackets.GetBool() ) {
-			common->Printf( "%s: out of order packet %i at %i\n", Sys_NetAdrToString( remoteAddress ),  sequence, incomingSequence );
+		if ( net_channelShowDrop.GetBool()
+			|| net_channelShowPackets.GetBool() ) {
+			common->Printf( "%s: out of order packet %i at %i\n",
+				Sys_NetAdrToString( remoteAddress ), sequence,
+				incomingSequence );
 		}
 		return false;
 	}
@@ -593,10 +620,12 @@ bool idMsgChannel::Process( const netadr_t from, int time, idBitMsg &msg, int &s
 	//
 	// dropped packets don't keep this message from being used
 	//
-	dropped = sequence - (incomingSequence+1);
+	dropped = sequence - ( incomingSequence + 1 );
 	if ( dropped > 0 ) {
-		if ( net_channelShowDrop.GetBool() || net_channelShowPackets.GetBool() ) {
-			common->Printf( "%s: dropped %i packets at %i\n", Sys_NetAdrToString( remoteAddress ), dropped, sequence );
+		if ( net_channelShowDrop.GetBool()
+			|| net_channelShowPackets.GetBool() ) {
+			common->Printf( "%s: dropped %i packets at %i\n",
+				Sys_NetAdrToString( remoteAddress ), dropped, sequence );
 		}
 		UpdatePacketLoss( time, 0, dropped );
 	}
@@ -613,8 +642,10 @@ bool idMsgChannel::Process( const netadr_t from, int time, idBitMsg &msg, int &s
 
 		// if we missed a fragment, dump the message
 		if ( fragStart != fragmentLength ) {
-			if ( net_channelShowDrop.GetBool() || net_channelShowPackets.GetBool() ) {
-				common->Printf( "%s: dropped a message fragment at seq %d\n", Sys_NetAdrToString( remoteAddress ), sequence );
+			if ( net_channelShowDrop.GetBool()
+				|| net_channelShowPackets.GetBool() ) {
+				common->Printf( "%s: dropped a message fragment at seq %d\n",
+					Sys_NetAdrToString( remoteAddress ), sequence );
 			}
 			// we can still keep the part that we have so far,
 			// so we don't need to clear fragmentLength
@@ -623,15 +654,19 @@ bool idMsgChannel::Process( const netadr_t from, int time, idBitMsg &msg, int &s
 		}
 
 		// copy the fragment to the fragment buffer
-		if ( fragLength < 0 || fragLength > msg.GetRemaingData() || fragmentLength + fragLength > sizeof( fragmentBuffer ) ) {
-			if ( net_channelShowDrop.GetBool() || net_channelShowPackets.GetBool() ) {
-				common->Printf( "%s: illegal fragment length\n", Sys_NetAdrToString( remoteAddress ) );
+		if ( fragLength < 0 || fragLength > msg.GetRemaingData()
+			|| fragmentLength + fragLength > sizeof( fragmentBuffer ) ) {
+			if ( net_channelShowDrop.GetBool()
+				|| net_channelShowPackets.GetBool() ) {
+				common->Printf( "%s: illegal fragment length\n",
+					Sys_NetAdrToString( remoteAddress ) );
 			}
 			UpdatePacketLoss( time, 0, 1 );
 			return false;
 		}
 
-		memcpy( fragmentBuffer + fragmentLength, msg.GetData() + msg.GetReadCount(), fragLength );
+		memcpy( fragmentBuffer + fragmentLength,
+			msg.GetData() + msg.GetReadCount(), fragLength );
 
 		fragmentLength += fragLength;
 
@@ -643,7 +678,8 @@ bool idMsgChannel::Process( const netadr_t from, int time, idBitMsg &msg, int &s
 		}
 
 	} else {
-		memcpy( fragmentBuffer, msg.GetData() + msg.GetReadCount(), msg.GetRemaingData() );
+		memcpy( fragmentBuffer, msg.GetData() + msg.GetReadCount(),
+			msg.GetRemaingData() );
 		fragmentLength = msg.GetRemaingData();
 		UpdatePacketLoss( time, 1, 0 );
 	}
@@ -688,7 +724,7 @@ idMsgChannel::GetReliableMessage
 =================
 */
 bool idMsgChannel::GetReliableMessage( idBitMsg &msg ) {
-	int size;
+	int  size;
 	bool result;
 
 	result = reliableReceive.Get( msg.GetData(), size );
@@ -728,7 +764,8 @@ void idMsgChannel::UpdateOutgoingRate( const int time, const int size ) {
 
 	// update outgoing rate variables
 	if ( time - outgoingRateTime > 1000 ) {
-		outgoingRateBytes -= outgoingRateBytes * ( time - outgoingRateTime - 1000 ) / 1000;
+		outgoingRateBytes -=
+			outgoingRateBytes * ( time - outgoingRateTime - 1000 ) / 1000;
 		if ( outgoingRateBytes < 0 ) {
 			outgoingRateBytes = 0;
 		}
@@ -745,7 +782,8 @@ idMsgChannel::UpdateIncomingRate
 void idMsgChannel::UpdateIncomingRate( const int time, const int size ) {
 	// update incoming rate variables
 	if ( time - incomingRateTime > 1000 ) {
-		incomingRateBytes -= incomingRateBytes * ( time - incomingRateTime - 1000 ) / 1000;
+		incomingRateBytes -=
+			incomingRateBytes * ( time - incomingRateTime - 1000 ) / 1000;
 		if ( incomingRateBytes < 0 ) {
 			incomingRateBytes = 0;
 		}
@@ -759,10 +797,12 @@ void idMsgChannel::UpdateIncomingRate( const int time, const int size ) {
 idMsgChannel::UpdatePacketLoss
 =================
 */
-void idMsgChannel::UpdatePacketLoss( const int time, const int numReceived, const int numDropped ) {
+void idMsgChannel::UpdatePacketLoss(
+	const int time, const int numReceived, const int numDropped ) {
 	// update incoming packet loss variables
 	if ( time - incomingPacketLossTime > 5000 ) {
-		float scale = ( time - incomingPacketLossTime - 5000 ) * ( 1.0f / 5000.0f );
+		float scale =
+			( time - incomingPacketLossTime - 5000 ) * ( 1.0f / 5000.0f );
 		incomingReceivedPackets -= incomingReceivedPackets * scale;
 		if ( incomingReceivedPackets < 0.0f ) {
 			incomingReceivedPackets = 0.0f;
@@ -786,5 +826,6 @@ float idMsgChannel::GetIncomingPacketLoss( void ) const {
 	if ( incomingReceivedPackets == 0.0f && incomingDroppedPackets == 0.0f ) {
 		return 0.0f;
 	}
-	return incomingDroppedPackets * 100.0f / ( incomingReceivedPackets + incomingDroppedPackets );
+	return incomingDroppedPackets * 100.0f
+		/ ( incomingReceivedPackets + incomingDroppedPackets );
 }

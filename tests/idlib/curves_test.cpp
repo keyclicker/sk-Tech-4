@@ -3,13 +3,13 @@
 #include "../Test.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Curves and interpolation
+    Curves and interpolation
 
-	Cameras, movers and view effects are made of these.
+    Cameras, movers and view effects are made of these.
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -35,8 +35,8 @@ Sample
 Before the first knot, at the knots, between them and after the last
 ================
 */
-static uint32_t Sample( const idCurve<idVec3> &curve, float from = -50.0f,
-		float to = 750.0f ) {
+static uint32_t Sample(
+	const idCurve<idVec3> &curve, float from = -50.0f, float to = 750.0f ) {
 	idTestDigest digest;
 
 	for ( float time = from; time <= to; time += 12.5f ) {
@@ -76,9 +76,9 @@ TEST( curves, Steps ) {
 }
 
 TEST( curves, Beziers ) {
-	idCurve_Bezier<idVec3> bezier;
+	idCurve_Bezier<idVec3>          bezier;
 	idCurve_QuadraticBezier<idVec3> quadratic;
-	idCurve_CubicBezier<idVec3> cubic;
+	idCurve_CubicBezier<idVec3>     cubic;
 
 	AddPoints( bezier );
 	CHECK( bezier.GetCurrentValue( 0.0f ) == bezier.GetValue( 0 ) );
@@ -110,7 +110,7 @@ A curve for each way it can end
 */
 template<typename type>
 static void CheckSpline( type &spline, uint32_t free, uint32_t clamped,
-		uint32_t closed, float from = -50.0f, float to = 750.0f ) {
+	uint32_t closed, float from = -50.0f, float to = 750.0f ) {
 	AddPoints( spline );
 	CHECK_EQ( Sample( spline, from, to ), free );
 	spline.SetBoundaryType( idCurve_Spline<idVec3>::BT_CLAMPED );
@@ -122,8 +122,7 @@ static void CheckSpline( type &spline, uint32_t free, uint32_t clamped,
 
 TEST( curves, CatmullRom ) {
 	idCurve_CatmullRomSpline<idVec3> spline;
-	CheckSpline( spline, 0xa5b7a39d, 0xa6c11260,
-		0xb454a11e );
+	CheckSpline( spline, 0xa5b7a39d, 0xa6c11260, 0xb454a11e );
 	CHECK( GoesThroughKnots( spline ) );
 	CHECK( !spline.IsDone( 10000.0f ) );
 }
@@ -132,30 +131,27 @@ TEST( curves, CatmullRom ) {
 TEST( curves, KochanekBartels ) {
 	idCurve_KochanekBartelsSpline<idVec3> spline;
 	spline.AddValue( 600.0f, idVec3( 0.0f, 0.0f, 40.0f ), 0.5f, -0.3f, 0.2f );
-	CheckSpline( spline, 0x1cd2d2e8, 0x1cd2d2e8,
-		0xca4511a0, 12.5f, 700.0f );
+	CheckSpline( spline, 0x1cd2d2e8, 0x1cd2d2e8, 0xca4511a0, 12.5f, 700.0f );
 	CHECK( GoesThroughKnots( spline ) );
 }
 
 // only near its points, but smooth. The game uses it for cameras
 TEST( curves, UniformCubicBSpline ) {
 	idCurve_UniformCubicBSpline<idVec3> spline;
-	CheckSpline( spline, 0xee43f861, 0x72dafc12,
-		0xa5cccb46 );
+	CheckSpline( spline, 0xee43f861, 0x72dafc12, 0xa5cccb46 );
 	CHECK( !GoesThroughKnots( spline ) );
 }
 
 TEST( curves, NonUniformBSpline ) {
 	idCurve_NonUniformBSpline<idVec3> spline;
-	CheckSpline( spline, 0x72f6c245, 0xe65832b9,
-		0x1f42b449 );
+	CheckSpline( spline, 0x72f6c245, 0xe65832b9, 0x1f42b449 );
 	spline.SetOrder( 3 );
 	CHECK_EQ( Sample( spline ), 0x2d181814 );
 }
 
 // a weight pulls the curve to a point, all the same is no weight at all
 TEST( curves, NURBS ) {
-	idCurve_NURBS<idVec3> spline;
+	idCurve_NURBS<idVec3>             spline;
 	idCurve_NonUniformBSpline<idVec3> plain;
 
 	AddPoints( spline );
@@ -166,7 +162,7 @@ TEST( curves, NURBS ) {
 	}
 
 	const idVec3 far( 0.0f, 0.0f, 40.0f );
-	const float before = ( spline.GetCurrentValue( 600.0f ) - far ).Length();
+	const float  before = ( spline.GetCurrentValue( 600.0f ) - far ).Length();
 	spline.AddValue( 600.0f, far, 5.0f );
 	CHECK( ( spline.GetCurrentValue( 600.0f ) - far ).Length() < before );
 	CHECK_EQ( Sample( spline ), 0x1d5101a3 );
@@ -200,11 +196,11 @@ TEST( curves, LengthAndSpeed ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	From one value to another
+    From one value to another
 
-===============================================================================
+==============================================================================
 */
 
 TEST( curves, Interpolate ) {
@@ -232,7 +228,7 @@ A second, with a start and a stop
 */
 template<typename type>
 static uint32_t SampleMove( float accel, float decel, float eps ) {
-	type value;
+	type         value;
 	idTestDigest digest;
 
 	value.Init( 1000.0f, accel, decel, 1000.0f, 10.0f, 30.0f );
@@ -271,15 +267,15 @@ TEST( curves, AccelDecel ) {
 
 TEST( curves, Extrapolate ) {
 	static const struct {
-		int		type;
-		float	quarter, end;		// after 250 and 1000 ms
+		int   type;
+		float quarter, end; // after 250 and 1000 ms
 	} rows[] = {
 		{ EXTRAPOLATION_NONE, 1.5f, 3.0f },
 		{ EXTRAPOLATION_LINEAR, 4.0f, 13.0f },
 		{ EXTRAPOLATION_ACCELLINEAR, 1.0f + 0.5f + 0.3125f, 8.0f },
 		{ EXTRAPOLATION_DECELLINEAR, 1.0f + 0.5f + 2.1875f, 8.0f },
 		{ EXTRAPOLATION_ACCELSINE, 2.038253f, 10.071068f },
-		{ EXTRAPOLATION_DECELSINE, 4.20598f, 10.071068f }
+		{ EXTRAPOLATION_DECELSINE, 4.20598f, 10.071068f },
 	};
 	for ( const auto &row : rows ) {
 		idExtrapolate<float> value;
@@ -296,8 +292,8 @@ TEST( curves, Extrapolate ) {
 
 	idExtrapolate<float> endless;
 	endless.Init( 0.0f, 1000.0f, 1.0f, 2.0f, 10.0f,
-		static_cast<extrapolation_t>( EXTRAPOLATION_LINEAR
-			| EXTRAPOLATION_NOSTOP ) );
+		static_cast<extrapolation_t>(
+			EXTRAPOLATION_LINEAR | EXTRAPOLATION_NOSTOP ) );
 	CHECK( !endless.IsDone( 1e6f ) );
 	CHECK_NEAR( endless.GetCurrentValue( 2000.0f ), 25.0f, 1e-4f );
 }

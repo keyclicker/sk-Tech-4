@@ -7,43 +7,43 @@
 #define __WEBGPU_PUBLIC_H__
 
 enum class windowSystem_t {
-	NONE,				// nothing to present to, the frames stay in a texture
+	NONE, // nothing to present to, the frames stay in a texture
 	X11,
 	WAYLAND,
-	CANVAS				// of a web page
+	CANVAS // of a web page
 };
 
 struct nativeWindow_t {
-	windowSystem_t	system = windowSystem_t::NONE;
+	windowSystem_t system = windowSystem_t::NONE;
 
-	void *			display = nullptr;		// Display or wl_display
-	void *			surface = nullptr;		// wl_surface
-	uint64_t		window = 0;				// of X11
-	const char *	canvas = nullptr;		// CSS selector
+	void       *display = nullptr; // Display or wl_display
+	void       *surface = nullptr; // wl_surface
+	uint64_t    window = 0;        // of X11
+	const char *canvas = nullptr;  // CSS selector
 };
 
 /*
-===============================================================================
+==============================================================================
 
-	Implemented by the platform.
+    Implemented by the platform.
 
-===============================================================================
+==============================================================================
 */
 
 // What Sys_OpenWindow opened
-nativeWindow_t	WebGPUWindow_GetNative();
+nativeWindow_t WebGPUWindow_GetNative();
 
 /*
-===============================================================================
+==============================================================================
 
-	Implemented by the backend.
+    Implemented by the backend.
 
-===============================================================================
+==============================================================================
 */
 
 // Look for a GPU and call back when there is a device, once in the life of
 // the program. A browser only answers after main has returned, so there the
 // engine starts from the callback. Elsewhere the backend asks by itself.
-void			WebGPU_RequestDevice( void ( *ready )() );
+void WebGPU_RequestDevice( void ( *ready )() );
 
 #endif /* !__WEBGPU_PUBLIC_H__ */

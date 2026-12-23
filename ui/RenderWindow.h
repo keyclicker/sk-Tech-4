@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -31,45 +37,46 @@ If you have questions concerning this license or the applicable additional terms
 class idUserInterfaceLocal;
 class idRenderWindow : public idWindow {
 public:
-	idRenderWindow(idUserInterfaceLocal *gui);
-	idRenderWindow(idDeviceContext *d, idUserInterfaceLocal *gui);
+	idRenderWindow( idUserInterfaceLocal *gui );
+	idRenderWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
 	virtual ~idRenderWindow();
 
 	virtual void PostParse();
-	virtual void Draw(int time, float x, float y);
-	virtual size_t Allocated(){return idWindow::Allocated();};
-// 
-//  
-	virtual idWinVar *GetWinVarByName(const char *_name, bool winLookup = false, drawWin_t** owner = NULL);
-// 
-	
+	virtual void Draw( int time, float x, float y );
+	virtual size_t Allocated() { return idWindow::Allocated(); };
+	//
+	//
+	virtual idWinVar *GetWinVarByName(
+		const char *_name, bool winLookup = false, drawWin_t **owner = NULL );
+	//
+
 private:
 	void CommonInit();
-	virtual bool ParseInternalVar(const char *name, idParser *src);
-	void Render(int time);
+	virtual bool ParseInternalVar( const char *name, idParser *src );
+	void Render( int time );
 	void PreRender();
-	void BuildAnimation(int time);
-	renderView_t refdef;
-	idRenderWorld *world;
-	renderEntity_t worldEntity;
-	renderLight_t rLight;
+	void BuildAnimation( int time );
+	renderView_t     refdef;
+	idRenderWorld   *world;
+	renderEntity_t   worldEntity;
+	renderLight_t    rLight;
 	const idMD5Anim *modelAnim;
 
-	qhandle_t	worldModelDef;
-	qhandle_t	lightDef;
-	qhandle_t   modelDef;
-	idWinStr modelName;
-	idWinStr animName;
-	idStr	 animClass;
+	qhandle_t worldModelDef;
+	qhandle_t lightDef;
+	qhandle_t modelDef;
+	idWinStr  modelName;
+	idWinStr  animName;
+	idStr     animClass;
 	idWinVec4 lightOrigin;
 	idWinVec4 lightColor;
 	idWinVec4 modelOrigin;
 	idWinVec4 modelRotate;
 	idWinVec4 viewOffset;
 	idWinBool needsRender;
-	int animLength;
-	int animEndTime;
-	bool updateAnimation;
+	int       animLength;
+	int       animEndTime;
+	bool      updateAnimation;
 };
 
 #endif // __RENDERWINDOW_H

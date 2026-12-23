@@ -5,11 +5,11 @@
 #include <cstdint>
 
 /*
-===============================================================================
+==============================================================================
 
-	idStr
+    idStr
 
-===============================================================================
+==============================================================================
 */
 
 TEST( strings, Construct ) {
@@ -294,11 +294,11 @@ TEST( strings, Hashes ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	idDict
+    idDict
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -327,7 +327,7 @@ TEST( strings, DictOrder ) {
 
 	idStr targets;
 	for ( const idKeyValue *kv = dict.MatchPrefix( "target" ); kv;
-			kv = dict.MatchPrefix( "target", kv ) ) {
+		kv = dict.MatchPrefix( "target", kv ) ) {
 		targets += kv->GetValue();
 	}
 	CHECK_EQ( targets, "zbc" );
@@ -354,7 +354,7 @@ TEST( strings, DictOrder ) {
 	CHECK_EQ( moved.GetNumKeyVals(), 5 );
 
 	idRandom random( 5 );
-	idStr picked;
+	idStr    picked;
 	for ( int i = 0; i < 8; i++ ) {
 		picked += moved.RandomPrefix( "target", random );
 	}
@@ -404,7 +404,7 @@ TEST( strings, DictParse ) {
 	static const char text[] =
 		"{ \"classname\" \"light\"\n \"light\" \"300\" \"Light\" \"200\" }";
 	idParser parser( text, strlen( text ), "dict", LEXFL_NOSTRINGCONCAT );
-	idDict dict;
+	idDict   dict;
 
 	// a key given twice is an error, but the last value wins
 	CHECK( !dict.Parse( parser ) );
@@ -413,14 +413,22 @@ TEST( strings, DictParse ) {
 }
 
 TEST( strings, DictBytes ) {
-	const idDict dict = MakeDict();
+	const idDict  dict = MakeDict();
 	idFile_Memory file( "dict" );
 
 	// a count and strings with their zeros
 	dict.WriteToFileHandle( &file );
-	static const char expected[] =
-		"\5\0\0\0" "origin\0" "1 2 3\0" "target0\0" "a\0" "Target1\0" "b\0"
-		"health\0" "25.9\0" "target2\0" "c";
+	static const char expected[] = "\5\0\0\0"
+								   "origin\0"
+								   "1 2 3\0"
+								   "target0\0"
+								   "a\0"
+								   "Target1\0"
+								   "b\0"
+								   "health\0"
+								   "25.9\0"
+								   "target2\0"
+								   "c";
 	CHECK_EQ( file.Length(), sizeof( expected ) );
 	CHECK( memcmp( file.GetDataPtr(), expected, sizeof( expected ) ) == 0 );
 
@@ -444,11 +452,11 @@ TEST( strings, DictBytes ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Console arguments, languages, base64
+    Console arguments, languages, base64
 
-===============================================================================
+==============================================================================
 */
 
 TEST( strings, CmdArgs ) {
@@ -534,12 +542,13 @@ TEST( strings, LangDict ) {
 
 TEST( strings, Base64 ) {
 	static const char *const texts[][2] = {
-		{ "Man", "TWFu" }, { "ManMan", "TWFuTWFu" }
+		{ "Man", "TWFu" },
+		{ "ManMan", "TWFuTWFu" },
 	};
 
 	for ( const auto &[text, encoded] : texts ) {
 		idBase64 base64;
-		idStr decoded;
+		idStr    decoded;
 
 		base64.Encode( idStr( text ) );
 		CHECK_EQ( base64.c_str(), encoded );
@@ -552,7 +561,7 @@ TEST( strings, Base64 ) {
 	CHECK_EQ( padded.c_str(), "TQ==" );
 
 	// new lines in the text are skipped
-	idStr decoded;
+	idStr          decoded;
 	const idBase64 wrapped( idStr( "TW\nFu" ) );
 	wrapped.Decode( decoded );
 	CHECK_EQ( decoded, "Man" );

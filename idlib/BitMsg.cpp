@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -30,7 +36,6 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "precompiled.h"
 #pragma hdrstop
-
 
 /*
 ==============================================================================
@@ -66,10 +71,12 @@ bool idBitMsg::CheckOverflow( int numBits ) {
 	assert( numBits >= 0 );
 	if ( numBits > GetRemainingWriteBits() ) {
 		if ( !allowOverflow ) {
-			idLib::common->FatalError( "idBitMsg: overflow without allowOverflow set" );
+			idLib::common->FatalError(
+				"idBitMsg: overflow without allowOverflow set" );
 		}
 		if ( numBits > ( maxSize << 3 ) ) {
-			idLib::common->FatalError( "idBitMsg: %i bits is > full message size", numBits );
+			idLib::common->FatalError(
+				"idBitMsg: %i bits is > full message size", numBits );
 		}
 		idLib::common->Printf( "idBitMsg: overflow\n" );
 		BeginWriting();
@@ -88,7 +95,8 @@ byte *idBitMsg::GetByteSpace( int length ) {
 	byte *ptr;
 
 	if ( !writeData ) {
-		idLib::common->FatalError( "idBitMsg::GetByteSpace: cannot write to message" );
+		idLib::common->FatalError(
+			"idBitMsg::GetByteSpace: cannot write to message" );
 	}
 
 	// round up to the next byte
@@ -110,8 +118,8 @@ idBitMsg::WriteBits
 ================
 */
 void idBitMsg::WriteBits( int value, int numBits ) {
-	int		put;
-	int		fraction;
+	int put;
+	int fraction;
 
 	if ( !writeData ) {
 		idLib::common->Error( "idBitMsg::WriteBits: cannot write to message" );
@@ -123,20 +131,29 @@ void idBitMsg::WriteBits( int value, int numBits ) {
 	}
 
 	// check for value overflows
-	// this should be an error really, as it can go unnoticed and cause either bandwidth or corrupted data transmitted
+	// this should be an error really, as it can go unnoticed and cause either
+	// bandwidth or corrupted data transmitted
 	if ( numBits != 32 ) {
 		if ( numBits > 0 ) {
 			if ( value > ( 1 << numBits ) - 1 ) {
-				idLib::common->Warning( "idBitMsg::WriteBits: value overflow %d %d", value, numBits );
+				idLib::common->Warning(
+					"idBitMsg::WriteBits: value overflow %d %d", value,
+					numBits );
 			} else if ( value < 0 ) {
-				idLib::common->Warning( "idBitMsg::WriteBits: value overflow %d %d", value, numBits );
+				idLib::common->Warning(
+					"idBitMsg::WriteBits: value overflow %d %d", value,
+					numBits );
 			}
 		} else {
-			int r = 1 << ( - 1 - numBits );
+			int r = 1 << ( -1 - numBits );
 			if ( value > r - 1 ) {
-				idLib::common->Warning( "idBitMsg::WriteBits: value overflow %d %d", value, numBits );
+				idLib::common->Warning(
+					"idBitMsg::WriteBits: value overflow %d %d", value,
+					numBits );
 			} else if ( value < -r ) {
-				idLib::common->Warning( "idBitMsg::WriteBits: value overflow %d %d", value, numBits );
+				idLib::common->Warning(
+					"idBitMsg::WriteBits: value overflow %d %d", value,
+					numBits );
 			}
 		}
 	}
@@ -151,7 +168,7 @@ void idBitMsg::WriteBits( int value, int numBits ) {
 	}
 
 	// write the bits
-	while( numBits ) {
+	while ( numBits ) {
 		if ( writeBit == 0 ) {
 			writeData[curSize] = 0;
 			curSize++;
@@ -177,8 +194,8 @@ void idBitMsg::WriteString( const char *s, int maxLength, bool make7Bit ) {
 	if ( !s ) {
 		WriteData( "", 1 );
 	} else {
-		int i, l;
-		byte *dataPtr;
+		int         i, l;
+		byte       *dataPtr;
 		const byte *bytePtr;
 
 		l = idStr::Length( s );
@@ -186,7 +203,7 @@ void idBitMsg::WriteString( const char *s, int maxLength, bool make7Bit ) {
 			l = maxLength - 1;
 		}
 		dataPtr = GetByteSpace( l + 1 );
-		bytePtr = reinterpret_cast<const byte *>(s);
+		bytePtr = reinterpret_cast<const byte *>( s );
 		if ( make7Bit ) {
 			for ( i = 0; i < l; i++ ) {
 				if ( bytePtr[i] > 127 ) {
@@ -308,16 +325,16 @@ idBitMsg::WriteDeltaDict
 ==================
 */
 bool idBitMsg::WriteDeltaDict( const idDict &dict, const idDict *base ) {
-	int i;
+	int               i;
 	const idKeyValue *kv, *basekv;
-	bool changed = false;
+	bool              changed = false;
 
 	if ( base != NULL ) {
-
 		for ( i = 0; i < dict.GetNumKeyVals(); i++ ) {
 			kv = dict.GetKeyVal( i );
 			basekv = base->FindKey( kv->GetKey() );
-			if ( basekv == NULL || basekv->GetValue().Icmp( kv->GetValue() ) != 0 ) {
+			if ( basekv == NULL
+				|| basekv->GetValue().Icmp( kv->GetValue() ) != 0 ) {
 				WriteString( kv->GetKey() );
 				WriteString( kv->GetValue() );
 				changed = true;
@@ -338,7 +355,6 @@ bool idBitMsg::WriteDeltaDict( const idDict &dict, const idDict *base ) {
 		WriteString( "" );
 
 	} else {
-
 		for ( i = 0; i < dict.GetNumKeyVals(); i++ ) {
 			kv = dict.GetKeyVal( i );
 			WriteString( kv->GetKey() );
@@ -348,7 +364,6 @@ bool idBitMsg::WriteDeltaDict( const idDict &dict, const idDict *base ) {
 		WriteString( "" );
 
 		WriteString( "" );
-
 	}
 
 	return changed;
@@ -362,19 +377,21 @@ idBitMsg::ReadBits
 ================
 */
 int idBitMsg::ReadBits( int numBits ) const {
-	int		value;
-	int		valueBits;
-	int		get;
-	int		fraction;
-	bool	sgn;
+	int  value;
+	int  valueBits;
+	int  get;
+	int  fraction;
+	bool sgn;
 
 	if ( !readData ) {
-		idLib::common->FatalError( "idBitMsg::ReadBits: cannot read from message" );
+		idLib::common->FatalError(
+			"idBitMsg::ReadBits: cannot read from message" );
 	}
 
 	// check if the number of bits is valid
 	if ( numBits == 0 || numBits < -31 || numBits > 32 ) {
-		idLib::common->FatalError( "idBitMsg::ReadBits: bad numBits %i", numBits );
+		idLib::common->FatalError(
+			"idBitMsg::ReadBits: bad numBits %i", numBits );
 	}
 
 	value = 0;
@@ -397,7 +414,7 @@ int idBitMsg::ReadBits( int numBits ) const {
 			readCount++;
 		}
 		get = 8 - readBit;
-		if ( get > (numBits - valueBits) ) {
+		if ( get > ( numBits - valueBits ) ) {
 			get = numBits - valueBits;
 		}
 		fraction = readData[readCount - 1];
@@ -424,11 +441,11 @@ idBitMsg::ReadString
 ================
 */
 int idBitMsg::ReadString( char *buffer, int bufferSize ) const {
-	int	l, c;
-	
+	int l, c;
+
 	ReadByteAlign();
 	l = 0;
-	while( 1 ) {
+	while ( 1 ) {
 		c = ReadByte();
 		if ( c <= 0 || c >= 255 ) {
 			break;
@@ -446,7 +463,7 @@ int idBitMsg::ReadString( char *buffer, int bufferSize ) const {
 			l++;
 		}
 	}
-	
+
 	buffer[l] = 0;
 	return l;
 }
@@ -484,10 +501,10 @@ idBitMsg::ReadNetadr
 */
 void idBitMsg::ReadNetadr( netadr_t *adr ) const {
 	int i;
- 
+
 	adr->type = NA_IP;
 	for ( i = 0; i < 4; i++ ) {
-		adr->ip[ i ] = ReadByte();
+		adr->ip[i] = ReadByte();
 	}
 	adr->port = ReadUShort();
 }
@@ -517,7 +534,7 @@ int idBitMsg::ReadDeltaByteCounter( int oldValue ) const {
 		return oldValue;
 	}
 	newValue = ReadBits( i );
-	return ( (oldValue & ~( ( 1 << i ) - 1 ) ) | newValue );
+	return ( ( oldValue & ~( ( 1 << i ) - 1 ) ) | newValue );
 }
 
 /*
@@ -533,7 +550,7 @@ int idBitMsg::ReadDeltaShortCounter( int oldValue ) const {
 		return oldValue;
 	}
 	newValue = ReadBits( i );
-	return ( (oldValue & ~( ( 1 << i ) - 1 ) ) | newValue );
+	return ( ( oldValue & ~( ( 1 << i ) - 1 ) ) | newValue );
 }
 
 /*
@@ -558,9 +575,9 @@ idBitMsg::ReadDeltaDict
 ==================
 */
 bool idBitMsg::ReadDeltaDict( idDict &dict, const idDict *base ) const {
-	char		key[MAX_STRING_CHARS];
-	char		value[MAX_STRING_CHARS];
-	bool		changed = false;
+	char key[MAX_STRING_CHARS];
+	char value[MAX_STRING_CHARS];
+	bool changed = false;
 
 	if ( base != NULL ) {
 		dict = *base;
@@ -568,13 +585,13 @@ bool idBitMsg::ReadDeltaDict( idDict &dict, const idDict *base ) const {
 		dict.Clear();
 	}
 
-	while( ReadString( key, sizeof( key ) ) != 0 ) {
+	while ( ReadString( key, sizeof( key ) ) != 0 ) {
 		ReadString( value, sizeof( value ) );
 		dict.Set( key, value );
 		changed = true;
 	}
 
-	while( ReadString( key, sizeof( key ) ) != 0 ) {
+	while ( ReadString( key, sizeof( key ) ) != 0 ) {
 		dict.Delete( key );
 		changed = true;
 	}
@@ -588,7 +605,7 @@ idBitMsg::DirToBits
 ================
 */
 int idBitMsg::DirToBits( const idVec3 &dir, int numBits ) {
-	int max, bits;
+	int   max, bits;
 	float bias;
 
 	assert( numBits >= 6 && numBits <= 32 );
@@ -599,11 +616,14 @@ int idBitMsg::DirToBits( const idVec3 &dir, int numBits ) {
 	bias = 0.5f / max;
 
 	bits = FLOATSIGNBITSET( dir.x ) << ( numBits * 3 - 1 );
-	bits |= ( idMath::Ftoi( ( idMath::Fabs( dir.x ) + bias ) * max ) ) << ( numBits * 2 );
+	bits |= ( idMath::Ftoi( ( idMath::Fabs( dir.x ) + bias ) * max ) )
+		<< ( numBits * 2 );
 	bits |= FLOATSIGNBITSET( dir.y ) << ( numBits * 2 - 1 );
-	bits |= ( idMath::Ftoi( ( idMath::Fabs( dir.y ) + bias ) * max ) ) << ( numBits * 1 );
+	bits |= ( idMath::Ftoi( ( idMath::Fabs( dir.y ) + bias ) * max ) )
+		<< ( numBits * 1 );
 	bits |= FLOATSIGNBITSET( dir.z ) << ( numBits * 1 - 1 );
-	bits |= ( idMath::Ftoi( ( idMath::Fabs( dir.z ) + bias ) * max ) ) << ( numBits * 0 );
+	bits |= ( idMath::Ftoi( ( idMath::Fabs( dir.z ) + bias ) * max ) )
+		<< ( numBits * 0 );
 	return bits;
 }
 
@@ -614,9 +634,9 @@ idBitMsg::BitsToDir
 */
 idVec3 idBitMsg::BitsToDir( int bits, int numBits ) {
 	static float sign[2] = { 1.0f, -1.0f };
-	int max;
-	float invMax;
-	idVec3 dir;
+	int          max;
+	float        invMax;
+	idVec3       dir;
 
 	assert( numBits >= 6 && numBits <= 32 );
 
@@ -624,13 +644,15 @@ idVec3 idBitMsg::BitsToDir( int bits, int numBits ) {
 	max = ( 1 << ( numBits - 1 ) ) - 1;
 	invMax = 1.0f / max;
 
-	dir.x = sign[( bits >> ( numBits * 3 - 1 ) ) & 1] * ( ( bits >> ( numBits * 2 ) ) & max ) * invMax;
-	dir.y = sign[( bits >> ( numBits * 2 - 1 ) ) & 1] * ( ( bits >> ( numBits * 1 ) ) & max ) * invMax;
-	dir.z = sign[( bits >> ( numBits * 1 - 1 ) ) & 1] * ( ( bits >> ( numBits * 0 ) ) & max ) * invMax;
+	dir.x = sign[( bits >> ( numBits * 3 - 1 ) ) & 1]
+		* ( ( bits >> ( numBits * 2 ) ) & max ) * invMax;
+	dir.y = sign[( bits >> ( numBits * 2 - 1 ) ) & 1]
+		* ( ( bits >> ( numBits * 1 ) ) & max ) * invMax;
+	dir.z = sign[( bits >> ( numBits * 1 - 1 ) ) & 1]
+		* ( ( bits >> ( numBits * 0 ) ) & max ) * invMax;
 	dir.NormalizeFast();
 	return dir;
 }
-
 
 /*
 ==============================================================================
@@ -640,7 +662,7 @@ idVec3 idBitMsg::BitsToDir( int bits, int numBits ) {
 ==============================================================================
 */
 
-const int MAX_DATA_BUFFER		= 1024;
+const int MAX_DATA_BUFFER = 1024;
 
 /*
 ================

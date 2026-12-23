@@ -6,19 +6,19 @@
 #include "webgpu_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Frame.
+    Frame.
 
-	One list of commands makes one submit. State is set as in OpenGL, at any
-	time. The draw call then finds out what the open pass doesn't have yet.
+    One list of commands makes one submit. State is set as in OpenGL, at any
+    time. The draw call then finds out what the open pass doesn't have yet.
 
-===============================================================================
+==============================================================================
 */
 
 namespace webgpu {
 
-idFrame	frame;
+idFrame frame;
 
 /*
 ================
@@ -48,7 +48,7 @@ void idFrame::Begin() {
 	constantColor.Set( 1.0f, 1.0f, 1.0f, 1.0f );
 	constants = {};
 
-	for ( int i = 0 ; i < 2 ; i++ ) {
+	for ( int i = 0; i < 2; i++ ) {
 		uniforms[i] = {};
 		uniformData[i].clear();
 	}
@@ -155,8 +155,8 @@ allowed while a tool does
 ================
 */
 void idFrame::ResizeTargets() {
-	const int width = glConfig.vidWidth;
-	const int height = glConfig.vidHeight;
+	const int  width = glConfig.vidWidth;
+	const int  height = glConfig.vidHeight;
 	const bool filter = r_showDepth.GetBool() || r_showIntensity.GetBool();
 
 	if ( sceneColor.width == width && sceneColor.height == height
@@ -181,17 +181,17 @@ void idFrame::ResizeTargets() {
 	if ( filter ) {
 		WGPUTextureViewDescriptor depthOnly = WGPU_TEXTURE_VIEW_DESCRIPTOR_INIT;
 		depthOnly.aspect = WGPUTextureAspect_DepthOnly;
-		sceneDepthOnly = wgpuTextureCreateView( sceneDepth.texture,
-			&depthOnly );
+		sceneDepthOnly =
+			wgpuTextureCreateView( sceneDepth.texture, &depthOnly );
 	}
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Passes
+    Passes
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -228,8 +228,12 @@ void idFrame::BeginScenePass() {
 	color.view = sceneColor.view;
 	color.loadOp = clearColor ? WGPULoadOp_Clear : WGPULoadOp_Load;
 	color.storeOp = WGPUStoreOp_Store;
-	color.clearValue = { clearValue.x, clearValue.y, clearValue.z,
-		clearValue.w };
+	color.clearValue = {
+		clearValue.x,
+		clearValue.y,
+		clearValue.z,
+		clearValue.w,
+	};
 
 	WGPURenderPassDepthStencilAttachment depth =
 		WGPU_RENDER_PASS_DEPTH_STENCIL_ATTACHMENT_INIT;
@@ -288,11 +292,11 @@ void idFrame::EndPass() {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	State
+    State
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -342,9 +346,9 @@ void idFrame::BindImage( int unit, idImage *image ) {
 	}
 
 	switch ( imageGPU->type ) {
-		case TT_CUBIC:	binding.kind = textureKind_t::COLOR_CUBE; break;
-		case TT_3D:		binding.kind = textureKind_t::COLOR_3D; break;
-		default:		binding.kind = textureKind_t::COLOR_2D; break;
+		case TT_CUBIC: binding.kind = textureKind_t::COLOR_CUBE; break;
+		case TT_3D: binding.kind = textureKind_t::COLOR_3D; break;
+		default: binding.kind = textureKind_t::COLOR_2D; break;
 	}
 	binding.texture = imageGPU->current.id;
 	binding.view = imageGPU->current.view;
@@ -398,7 +402,7 @@ void idFrame::SetVertexes( vertexLayout_t layout, const vertCache_t *block,
 
 	this->layout = layout;
 
-	for ( int i = 0 ; i < NumVertexBuffers( layout ) ; i++ ) {
+	for ( int i = 0; i < NumVertexBuffers( layout ); i++ ) {
 		sources[i].offset = vertexCache.Position( blocks[i] );
 		sources[i].buffer =
 			static_cast<idBackendBufferWebGPU *>( blocks[i]->buffer )->buffer;
@@ -418,11 +422,11 @@ void idFrame::SetConstantColor( const idVec4 &color ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Draw calls
+    Draw calls
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -459,8 +463,8 @@ bool idFrame::PrepareRects() {
 
 	if ( clipped != set.scissor ) {
 		set.scissor = clipped;
-		wgpuRenderPassEncoderSetScissorRect( pass, clipped.x, clipped.y,
-			clipped.width, clipped.height );
+		wgpuRenderPassEncoderSetScissorRect(
+			pass, clipped.x, clipped.y, clipped.width, clipped.height );
 	}
 
 	if ( viewport != set.viewport || flat != set.flat
@@ -548,9 +552,9 @@ void idFrame::PrepareUniforms() {
 
 	// one group has them both: if a page is full, both go to the next
 	while ( uniforms[0].uniforms != uniforms[1].uniforms ) {
-		for ( int i = 0 ; i < 2 ; i++ ) {
-			uniforms[i] = uniformStream.Append( uniformData[i].data(),
-				uniformData[i].size() );
+		for ( int i = 0; i < 2; i++ ) {
+			uniforms[i] = uniformStream.Append(
+				uniformData[i].data(), uniformData[i].size() );
 		}
 	}
 
@@ -562,8 +566,8 @@ void idFrame::PrepareUniforms() {
 		set.uniformGroup = uniforms[0].uniforms;
 		set.uniformOffsets[0] = offsets[0];
 		set.uniformOffsets[1] = offsets[1];
-		wgpuRenderPassEncoderSetBindGroup( pass, 0, set.uniformGroup, 2,
-			offsets );
+		wgpuRenderPassEncoderSetBindGroup(
+			pass, 0, set.uniformGroup, 2, offsets );
 	}
 }
 
@@ -581,7 +585,7 @@ bool idFrame::PrepareTextures( const shader_t &shader ) {
 
 	// Something has to be there. OpenGL reads black from an empty unit, and
 	// from one with a cube map where the program wants a picture
-	for ( int unit = 0 ; unit < MAX_UNITS ; unit++ ) {
+	for ( int unit = 0; unit < MAX_UNITS; unit++ ) {
 		const textureKind_t kind = shader.textures[unit];
 
 		if ( kind != textureKind_t::NONE && kind != textureKind_t::DEPTH
@@ -618,22 +622,24 @@ void idFrame::PrepareVertexes() {
 	const auto setBuffer = [&]( int slot, const vertexSource_t &source ) {
 		if ( set.vertexes[slot] != source ) {
 			set.vertexes[slot] = source;
-			wgpuRenderPassEncoderSetVertexBuffer( pass, slot, source.buffer,
-				source.offset, WGPU_WHOLE_SIZE );
+			wgpuRenderPassEncoderSetVertexBuffer(
+				pass, slot, source.buffer, source.offset, WGPU_WHOLE_SIZE );
 		}
 	};
 
-	for ( int i = 0 ; i < numBuffers ; i++ ) {
+	for ( int i = 0; i < numBuffers; i++ ) {
 		setBuffer( i, sources[i] );
 	}
 
 	if ( set.needsConstants ) {
 		if ( !constants.buffer ) {
 			// what attributes are that nobody set
-			const idVec4 values[2] = { constantColor,
-				idVec4( 0.0f, 0.0f, 0.0f, 1.0f ) };
-			const idStreamBuffer::slice_t slice = vertexStream.Append( values,
-				sizeof( values ) );
+			const idVec4 values[2] = {
+				constantColor,
+				idVec4( 0.0f, 0.0f, 0.0f, 1.0f ),
+			};
+			const idStreamBuffer::slice_t slice =
+				vertexStream.Append( values, sizeof( values ) );
 
 			constants = { slice.buffer, slice.offset };
 		}
@@ -659,8 +665,8 @@ bool idFrame::PrepareDraw( const shader_t &shader, target_t target ) {
 	if ( target == target_t::SCENE
 		&& state.stencilReference != set.stencilReference ) {
 		set.stencilReference = state.stencilReference;
-		wgpuRenderPassEncoderSetStencilReference( pass,
-			state.stencilReference );
+		wgpuRenderPassEncoderSetStencilReference(
+			pass, state.stencilReference );
 	}
 
 	if ( !PreparePipeline( shader, target ) || !PrepareTextures( shader ) ) {
@@ -677,19 +683,19 @@ bool idFrame::PrepareDraw( const shader_t &shader, target_t target ) {
 idFrame::DrawIndexes
 ================
 */
-void idFrame::DrawIndexes( const shader_t &shader, WGPUBuffer buffer,
-	uint32_t offset, int count ) {
+void idFrame::DrawIndexes(
+	const shader_t &shader, WGPUBuffer buffer, uint32_t offset, int count ) {
 	if ( !PrepareDraw( shader, target_t::SCENE ) ) {
 		return;
 	}
 
 	if ( set.indexes != buffer ) {
 		set.indexes = buffer;
-		wgpuRenderPassEncoderSetIndexBuffer( pass, buffer,
-			WGPUIndexFormat_Uint32, 0, WGPU_WHOLE_SIZE );
+		wgpuRenderPassEncoderSetIndexBuffer(
+			pass, buffer, WGPUIndexFormat_Uint32, 0, WGPU_WHOLE_SIZE );
 	}
-	wgpuRenderPassEncoderDrawIndexed( pass, count, 1,
-		offset / sizeof( glIndex_t ), 0, 0 );
+	wgpuRenderPassEncoderDrawIndexed(
+		pass, count, 1, offset / sizeof( glIndex_t ), 0, 0 );
 }
 
 /*
@@ -697,10 +703,10 @@ void idFrame::DrawIndexes( const shader_t &shader, WGPUBuffer buffer,
 idFrame::DrawIndexed
 ================
 */
-void idFrame::DrawIndexed( const shader_t &shader, const srfTriangles_t *tri,
-	int numIndexes ) {
-	const int count = r_singleTriangle.GetBool()
-		? Min( numIndexes, 3 ) : numIndexes;
+void idFrame::DrawIndexed(
+	const shader_t &shader, const srfTriangles_t *tri, int numIndexes ) {
+	const int count =
+		r_singleTriangle.GetBool() ? Min( numIndexes, 3 ) : numIndexes;
 
 	if ( tri->indexCache && r_useIndexBuffers.GetBool() ) {
 		const idBackendBuffer *buffer = tri->indexCache->buffer;
@@ -710,15 +716,15 @@ void idFrame::DrawIndexed( const shader_t &shader, const srfTriangles_t *tri,
 			static_cast<const idBackendBufferWebGPU *>( buffer )->buffer,
 			vertexCache.Position( tri->indexCache ), count );
 	} else {
-		const idStreamBuffer::slice_t slice = indexStream.Append( tri->indexes,
-			numIndexes * sizeof( glIndex_t ) );
+		const idStreamBuffer::slice_t slice = indexStream.Append(
+			tri->indexes, numIndexes * sizeof( glIndex_t ) );
 
 		DrawIndexes( shader, slice.buffer, slice.offset, count );
 	}
 }
 
-void idFrame::DrawIndexed( const shader_t &shader,
-	const std::vector<glIndex_t> &indexes ) {
+void idFrame::DrawIndexed(
+	const shader_t &shader, const std::vector<glIndex_t> &indexes ) {
 	if ( !indexes.empty() ) {
 		const idStreamBuffer::slice_t slice = indexStream.Append(
 			indexes.data(), indexes.size() * sizeof( glIndex_t ) );
@@ -739,11 +745,11 @@ void idFrame::Draw( const shader_t &shader, int numVertexes ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Copies of the scene
+    Copies of the scene
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -783,13 +789,13 @@ void idFrame::CopyScene( idImage *image, int x, int y, int width, int height,
 		EndPass();
 	}
 
-	const bool created = MakeRenderable( image, imageWidth, imageHeight );
+	const bool       created = MakeRenderable( image, imageWidth, imageHeight );
 	const texture_t &texture =
 		static_cast<idBackendImageWebGPU *>( image->backendImage )->current;
 
 	const struct {
-		int		origin[2];
-		int		size[2];
+		int origin[2];
+		int size[2];
 	} copy = { { x, y }, { width, height } };
 
 	const drawState_t oldState = state;
@@ -865,14 +871,20 @@ void idFrame::FilterScene( const shader_t &shader ) {
 
 	WGPUTexelCopyTextureInfo from = WGPU_TEXEL_COPY_TEXTURE_INFO_INIT;
 	from.texture = filtered.texture;
-	from.origin = { static_cast<uint32_t>( rect.x ),
-		static_cast<uint32_t>( rect.y ), 0 };
+	from.origin = {
+		static_cast<uint32_t>( rect.x ),
+		static_cast<uint32_t>( rect.y ),
+		0,
+	};
 
 	WGPUTexelCopyTextureInfo to = from;
 	to.texture = sceneColor.texture;
 
-	const WGPUExtent3D size = { static_cast<uint32_t>( rect.width ),
-		static_cast<uint32_t>( rect.height ), 1 };
+	const WGPUExtent3D size = {
+		static_cast<uint32_t>( rect.width ),
+		static_cast<uint32_t>( rect.height ),
+		1,
+	};
 	wgpuCommandEncoderCopyTextureToTexture( encoder, &from, &to, &size );
 }
 
@@ -897,14 +909,14 @@ void idFrame::Present() {
 	}
 
 	const struct {
-		float	size[2];
-		float	brightness;
-		float	power;
+		float size[2];
+		float brightness;
+		float power;
 	} present = {
 		{ static_cast<float>( wgpuTextureGetWidth( target ) ),
 			static_cast<float>( wgpuTextureGetHeight( target ) ) },
 		r_brightness.GetFloat(),
-		1.0f / r_gamma.GetFloat()
+		1.0f / r_gamma.GetFloat(),
 	};
 
 	const WGPUTextureView view = wgpuTextureCreateView( target, NULL );
@@ -915,8 +927,8 @@ void idFrame::Present() {
 	BeginColorPass( view, true );
 	SetUniforms( present );
 	BindTexture( 0, sceneColor );
-	if ( PrepareDraw( BuiltinShader( builtin_t::PRESENT ),
-		target_t::SURFACE ) ) {
+	if ( PrepareDraw(
+			 BuiltinShader( builtin_t::PRESENT ), target_t::SURFACE ) ) {
 		wgpuRenderPassEncoderDraw( pass, 3, 1, 0, 0 );
 	}
 	EndPass();
@@ -935,16 +947,16 @@ The copy is made at once, the callback may come later: a browser maps the
 buffer after we return to it.
 ================
 */
-void idFrame::ReadPixels( const pixelRect_t &rect,
-	readPixelsCallback_t callback ) {
+void idFrame::ReadPixels(
+	const pixelRect_t &rect, readPixelsCallback_t callback ) {
 	struct request_t {
-		WGPUBuffer				buffer;
-		size_t					rowBytes;		// padded, as WebGPU wants them
-		pixelRect_t				rect;			// of the target, what was read
-		pixelRect_t				wanted;
-		readPixelsCallback_t	callback;
-		std::vector<byte>		rgba;
-		bool					done;
+		WGPUBuffer           buffer;
+		size_t               rowBytes; // padded, as WebGPU wants them
+		pixelRect_t          rect;     // of the target, what was read
+		pixelRect_t          wanted;
+		readPixelsCallback_t callback;
+		std::vector<byte>    rgba;
+		bool                 done;
 	};
 
 	const int x1 = Max( rect.x, 0 );
@@ -972,19 +984,25 @@ void idFrame::ReadPixels( const pixelRect_t &rect,
 
 	WGPUTexelCopyTextureInfo source = WGPU_TEXEL_COPY_TEXTURE_INFO_INIT;
 	source.texture = sceneColor.texture;
-	source.origin = { static_cast<uint32_t>( x1 ), static_cast<uint32_t>( y1 ),
-		0 };
+	source.origin = {
+		static_cast<uint32_t>( x1 ),
+		static_cast<uint32_t>( y1 ),
+		0,
+	};
 
 	WGPUTexelCopyBufferInfo destination = WGPU_TEXEL_COPY_BUFFER_INFO_INIT;
 	destination.buffer = request->buffer;
 	destination.layout.bytesPerRow = request->rowBytes;
 	destination.layout.rowsPerImage = request->rect.height;
 
-	const WGPUExtent3D size = { static_cast<uint32_t>( request->rect.width ),
-		static_cast<uint32_t>( request->rect.height ), 1 };
+	const WGPUExtent3D size = {
+		static_cast<uint32_t>( request->rect.width ),
+		static_cast<uint32_t>( request->rect.height ),
+		1,
+	};
 
-	const WGPUCommandEncoder copy = wgpuDeviceCreateCommandEncoder( gpu.device,
-		NULL );
+	const WGPUCommandEncoder copy =
+		wgpuDeviceCreateCommandEncoder( gpu.device, NULL );
 	wgpuCommandEncoderCopyTextureToBuffer( copy, &source, &destination, &size );
 	if ( const WGPUCommandBuffer commands = FinishCommands( copy ) ) {
 		SubmitCommands( commands );
@@ -994,9 +1012,9 @@ void idFrame::ReadPixels( const pixelRect_t &rect,
 	mapped.mode = WGPUCallbackMode_AllowSpontaneous;
 	mapped.userdata1 = new std::shared_ptr<request_t>( request );
 	mapped.callback = []( WGPUMapAsyncStatus status, WGPUStringView,
-		void *userdata, void * ) {
-		const std::unique_ptr<std::shared_ptr<request_t>>
-			holder( static_cast<std::shared_ptr<request_t> *>( userdata ) );
+						  void              *userdata, void * ) {
+		const std::unique_ptr<std::shared_ptr<request_t>> holder(
+			static_cast<std::shared_ptr<request_t> *>( userdata ) );
 		request_t &request = **holder;
 
 		const pixelRect_t &rect = request.rect;
@@ -1004,11 +1022,11 @@ void idFrame::ReadPixels( const pixelRect_t &rect,
 		request.rgba.resize( wanted.width * wanted.height * 4 );
 
 		if ( status == WGPUMapAsyncStatus_Success ) {
-			const byte *rows = static_cast<const byte *>(
-				wgpuBufferGetConstMappedRange( request.buffer, 0,
-					request.rowBytes * rect.height ) );
+			const byte *rows =
+				static_cast<const byte *>( wgpuBufferGetConstMappedRange(
+					request.buffer, 0, request.rowBytes * rect.height ) );
 
-			for ( int y = 0 ; y < rect.height ; y++ ) {
+			for ( int y = 0; y < rect.height; y++ ) {
 				const int offset = ( rect.y - wanted.y + y ) * wanted.width
 					+ rect.x - wanted.x;
 				memcpy( request.rgba.data() + offset * 4,
@@ -1024,8 +1042,8 @@ void idFrame::ReadPixels( const pixelRect_t &rect,
 		request.callback( request.rgba.data() );
 #endif
 	};
-	wgpuBufferMapAsync( request->buffer, WGPUMapMode_Read, 0, descriptor.size,
-		mapped );
+	wgpuBufferMapAsync(
+		request->buffer, WGPUMapMode_Read, 0, descriptor.size, mapped );
 
 #ifndef __EMSCRIPTEN__
 	while ( !request->done ) {
@@ -1039,4 +1057,4 @@ void idFrame::ReadPixels( const pixelRect_t &rect,
 	CheckDeviceErrors();
 }
 
-}  // namespace webgpu
+} // namespace webgpu

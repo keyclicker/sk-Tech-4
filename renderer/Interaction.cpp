@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -52,31 +58,36 @@ the number of surface triangles, which will be used to handle dangling
 edge silhouettes.
 ================
 */
-void R_CalcInteractionFacing( const idRenderEntityLocal *ent, const srfTriangles_t *tri, const idRenderLightLocal *light, srfCullInfo_t &cullInfo ) {
+void R_CalcInteractionFacing( const idRenderEntityLocal *ent,
+	const srfTriangles_t *tri, const idRenderLightLocal *light,
+	srfCullInfo_t &cullInfo ) {
 	idVec3 localLightOrigin;
 
 	if ( cullInfo.facing != NULL ) {
 		return;
 	}
 
-	R_GlobalPointToLocal( ent->modelMatrix, light->globalLightOrigin, localLightOrigin );
+	R_GlobalPointToLocal(
+		ent->modelMatrix, light->globalLightOrigin, localLightOrigin );
 
 	int numFaces = tri->numIndexes / 3;
 
 	if ( !tri->facePlanes || !tri->facePlanesCalculated ) {
-		R_DeriveFacePlanes( const_cast<srfTriangles_t *>(tri) );
+		R_DeriveFacePlanes( const_cast<srfTriangles_t *>( tri ) );
 	}
 
-	cullInfo.facing = (byte *) R_StaticAlloc( ( numFaces + 1 ) * sizeof( cullInfo.facing[0] ) );
+	cullInfo.facing = (byte *)R_StaticAlloc(
+		( numFaces + 1 ) * sizeof( cullInfo.facing[0] ) );
 
 	// calculate back face culling
-	float *planeSide = (float *) _alloca16( numFaces * sizeof( float ) );
+	float *planeSide = (float *)_alloca16( numFaces * sizeof( float ) );
 
 	// exact geometric cull against face
-	SIMDProcessor->Dot( planeSide, localLightOrigin, tri->facePlanes, numFaces );
+	SIMDProcessor->Dot(
+		planeSide, localLightOrigin, tri->facePlanes, numFaces );
 	SIMDProcessor->CmpGE( cullInfo.facing, planeSide, 0.0f, numFaces );
 
-	cullInfo.facing[ numFaces ] = 1;	// for dangling edges to reference
+	cullInfo.facing[numFaces] = 1; // for dangling edges to reference
 }
 
 /*
@@ -89,7 +100,9 @@ at the border we throw things out on the border, because if any one
 vertex is clearly inside, the entire triangle will be accepted.
 =====================
 */
-void R_CalcInteractionCullBits( const idRenderEntityLocal *ent, const srfTriangles_t *tri, const idRenderLightLocal *light, srfCullInfo_t &cullInfo ) {
+void R_CalcInteractionCullBits( const idRenderEntityLocal *ent,
+	const srfTriangles_t *tri, const idRenderLightLocal *light,
+	srfCullInfo_t &cullInfo ) {
 	int i, frontBits;
 
 	if ( cullInfo.cullBits != NULL ) {
@@ -100,12 +113,13 @@ void R_CalcInteractionCullBits( const idRenderEntityLocal *ent, const srfTriangl
 
 	// cull the triangle surface bounding box
 	for ( i = 0; i < 6; i++ ) {
-
-		R_GlobalPlaneToLocal( ent->modelMatrix, -light->frustum[i], cullInfo.localClipPlanes[i] );
+		R_GlobalPlaneToLocal(
+			ent->modelMatrix, -light->frustum[i], cullInfo.localClipPlanes[i] );
 
 		// get front bits for the whole surface
-		if ( tri->bounds.PlaneDistance( cullInfo.localClipPlanes[i] ) >= LIGHT_CLIP_EPSILON ) {
-			frontBits |= 1<<i;
+		if ( tri->bounds.PlaneDistance( cullInfo.localClipPlanes[i] )
+			>= LIGHT_CLIP_EPSILON ) {
+			frontBits |= 1 << i;
 		}
 	}
 
@@ -115,18 +129,22 @@ void R_CalcInteractionCullBits( const idRenderEntityLocal *ent, const srfTriangl
 		return;
 	}
 
-	cullInfo.cullBits = (byte *) R_StaticAlloc( tri->numVerts * sizeof( cullInfo.cullBits[0] ) );
-	SIMDProcessor->Memset( cullInfo.cullBits, 0, tri->numVerts * sizeof( cullInfo.cullBits[0] ) );
+	cullInfo.cullBits =
+		(byte *)R_StaticAlloc( tri->numVerts * sizeof( cullInfo.cullBits[0] ) );
+	SIMDProcessor->Memset(
+		cullInfo.cullBits, 0, tri->numVerts * sizeof( cullInfo.cullBits[0] ) );
 
-	float *planeSide = (float *) _alloca16( tri->numVerts * sizeof( float ) );
+	float *planeSide = (float *)_alloca16( tri->numVerts * sizeof( float ) );
 
 	for ( i = 0; i < 6; i++ ) {
 		// if completely infront of this clipping plane
 		if ( frontBits & ( 1 << i ) ) {
 			continue;
 		}
-		SIMDProcessor->Dot( planeSide, cullInfo.localClipPlanes[i], tri->verts, tri->numVerts );
-		SIMDProcessor->CmpLT( cullInfo.cullBits, i, planeSide, LIGHT_CLIP_EPSILON, tri->numVerts );
+		SIMDProcessor->Dot(
+			planeSide, cullInfo.localClipPlanes[i], tri->verts, tri->numVerts );
+		SIMDProcessor->CmpLT( cullInfo.cullBits, i, planeSide,
+			LIGHT_CLIP_EPSILON, tri->numVerts );
 	}
 }
 
@@ -148,10 +166,10 @@ void R_FreeInteractionCullInfo( srfCullInfo_t &cullInfo ) {
 	}
 }
 
-#define	MAX_CLIPPED_POINTS	20
+#define MAX_CLIPPED_POINTS 20
 typedef struct {
-	int		numVerts;
-	idVec3	verts[MAX_CLIPPED_POINTS];
+	int    numVerts;
+	idVec3 verts[MAX_CLIPPED_POINTS];
 } clipTri_t;
 
 /*
@@ -166,18 +184,19 @@ I have some worries about edge flag cases when polygons are clipped
 multiple times near the epsilon.
 =============
 */
-static int R_ChopWinding( clipTri_t clipTris[2], int inNum, const idPlane plane ) {
-	clipTri_t	*in, *out;
-	float	dists[MAX_CLIPPED_POINTS];
-	int		sides[MAX_CLIPPED_POINTS];
-	int		counts[3];
-	float	dot;
-	int		i, j;
-	idVec3	mid;
-	bool	front;
+static int R_ChopWinding(
+	clipTri_t clipTris[2], int inNum, const idPlane plane ) {
+	clipTri_t *in, *out;
+	float      dists[MAX_CLIPPED_POINTS];
+	int        sides[MAX_CLIPPED_POINTS];
+	int        counts[3];
+	float      dot;
+	int        i, j;
+	idVec3     mid;
+	bool       front;
 
 	in = &clipTris[inNum];
-	out = &clipTris[inNum^1];
+	out = &clipTris[inNum ^ 1];
 	counts[0] = counts[1] = counts[2] = 0;
 
 	// determine sides for each point
@@ -185,7 +204,7 @@ static int R_ChopWinding( clipTri_t clipTris[2], int inNum, const idPlane plane 
 	for ( i = 0; i < in->numVerts; i++ ) {
 		dot = in->verts[i] * plane.Normal() + plane[3];
 		dists[i] = dot;
-		if ( dot < LIGHT_CLIP_EPSILON ) {	// slop onto the back
+		if ( dot < LIGHT_CLIP_EPSILON ) { // slop onto the back
 			sides[i] = SIDE_BACK;
 		} else {
 			sides[i] = SIDE_FRONT;
@@ -202,7 +221,7 @@ static int R_ChopWinding( clipTri_t clipTris[2], int inNum, const idPlane plane 
 		return inNum;
 	}
 	if ( !counts[SIDE_BACK] ) {
-		return inNum;		// inout stays the same
+		return inNum; // inout stays the same
 	}
 
 	// avoid wrapping checks by duplicating first value to end
@@ -211,26 +230,26 @@ static int R_ChopWinding( clipTri_t clipTris[2], int inNum, const idPlane plane 
 	in->verts[in->numVerts] = in->verts[0];
 
 	out->numVerts = 0;
-	for ( i = 0 ; i < in->numVerts ; i++ ) {
+	for ( i = 0; i < in->numVerts; i++ ) {
 		idVec3 &p1 = in->verts[i];
-		
+
 		if ( sides[i] == SIDE_FRONT ) {
 			out->verts[out->numVerts] = p1;
 			out->numVerts++;
 		}
 
-		if ( sides[i+1] == sides[i] ) {
+		if ( sides[i + 1] == sides[i] ) {
 			continue;
 		}
-			
+
 		// generate a split point
-		idVec3 &p2 = in->verts[i+1];
-		
-		dot = dists[i] / ( dists[i] - dists[i+1] );
+		idVec3 &p2 = in->verts[i + 1];
+
+		dot = dists[i] / ( dists[i] - dists[i + 1] );
 		for ( j = 0; j < 3; j++ ) {
 			mid[j] = p1[j] + dot * ( p2[j] - p1[j] );
 		}
-			
+
 		out->verts[out->numVerts] = mid;
 
 		out->numVerts++;
@@ -246,10 +265,11 @@ R_ClipTriangleToLight
 Returns false if nothing is left after clipping
 ===================
 */
-static bool	R_ClipTriangleToLight( const idVec3 &a, const idVec3 &b, const idVec3 &c, int planeBits, const idPlane frustum[6] ) {
-	int			i;
-	clipTri_t	pingPong[2];
-	int			p;
+static bool R_ClipTriangleToLight( const idVec3 &a, const idVec3 &b,
+	const idVec3 &c, int planeBits, const idPlane frustum[6] ) {
+	int       i;
+	clipTri_t pingPong[2];
+	int       p;
 
 	pingPong[0].numVerts = 3;
 	pingPong[0].verts[0] = a;
@@ -257,7 +277,7 @@ static bool	R_ClipTriangleToLight( const idVec3 &a, const idVec3 &b, const idVec
 	pingPong[0].verts[2] = c;
 
 	p = 0;
-	for ( i = 0 ; i < 6 ; i++ ) {
+	for ( i = 0; i < 6; i++ ) {
 		if ( planeBits & ( 1 << i ) ) {
 			p = R_ChopWinding( pingPong, p, frustum[i] );
 			if ( pingPong[p].numVerts < 1 ) {
@@ -277,18 +297,18 @@ The resulting surface will be a subset of the original triangles,
 it will never clip triangles, but it may cull on a per-triangle basis.
 ====================
 */
-static srfTriangles_t *R_CreateLightTris( const idRenderEntityLocal *ent, 
-									 const srfTriangles_t *tri, const idRenderLightLocal *light,
-									 const idMaterial *shader, srfCullInfo_t &cullInfo ) {
-	int			i;
-	int			numIndexes;
-	glIndex_t	*indexes;
-	srfTriangles_t	*newTri;
-	int			c_backfaced;
-	int			c_distance;
-	idBounds	bounds;
-	bool		includeBackFaces;
-	int			faceNum;
+static srfTriangles_t *R_CreateLightTris( const idRenderEntityLocal *ent,
+	const srfTriangles_t *tri, const idRenderLightLocal *light,
+	const idMaterial *shader, srfCullInfo_t &cullInfo ) {
+	int             i;
+	int             numIndexes;
+	glIndex_t      *indexes;
+	srfTriangles_t *newTri;
+	int             c_backfaced;
+	int             c_distance;
+	idBounds        bounds;
+	bool            includeBackFaces;
+	int             faceNum;
 
 	tr.pc.c_createLightTris++;
 	c_backfaced = 0;
@@ -297,10 +317,12 @@ static srfTriangles_t *R_CreateLightTris( const idRenderEntityLocal *ent,
 	numIndexes = 0;
 	indexes = NULL;
 
-	// it is debatable if non-shadowing lights should light back faces. we aren't at the moment
-	if ( r_lightAllBackFaces.GetBool() || light->lightShader->LightEffectsBackSides()
-			|| shader->ReceivesLightingOnBackSides()
-				|| ent->parms.noSelfShadow || ent->parms.noShadow  ) {
+	// it is debatable if non-shadowing lights should light back faces. we
+	// aren't at the moment
+	if ( r_lightAllBackFaces.GetBool()
+		|| light->lightShader->LightEffectsBackSides()
+		|| shader->ReceivesLightingOnBackSides() || ent->parms.noSelfShadow
+		|| ent->parms.noShadow ) {
 		includeBackFaces = true;
 	} else {
 		includeBackFaces = false;
@@ -310,7 +332,7 @@ static srfTriangles_t *R_CreateLightTris( const idRenderEntityLocal *ent,
 	newTri = R_AllocStaticTriSurf();
 
 	// save a reference to the original surface
-	newTri->ambientSurface = const_cast<srfTriangles_t *>(tri);
+	newTri->ambientSurface = const_cast<srfTriangles_t *>( tri );
 
 	// the light surface references the verts of the ambient surface
 	newTri->numVerts = tri->numVerts;
@@ -324,47 +346,48 @@ static srfTriangles_t *R_CreateLightTris( const idRenderEntityLocal *ent,
 
 	// if the surface is completely inside the light frustum
 	if ( cullInfo.cullBits == LIGHT_CULL_ALL_FRONT ) {
-
 		// if we aren't self shadowing, let back facing triangles get
 		// through so the smooth shaded bump maps light all the way around
 		if ( includeBackFaces ) {
-
-			// the whole surface is lit so the light surface just references the indexes of the ambient surface
+			// the whole surface is lit so the light surface just references the
+			// indexes of the ambient surface
 			R_ReferenceStaticTriSurfIndexes( newTri, tri );
 			numIndexes = tri->numIndexes;
 			bounds = tri->bounds;
 
 		} else {
-
-			// the light tris indexes are going to be a subset of the original indexes so we generally
-			// allocate too much memory here but we decrease the memory block when the number of indexes is known
+			// the light tris indexes are going to be a subset of the original
+			// indexes so we generally allocate too much memory here but we
+			// decrease the memory block when the number of indexes is known
 			R_AllocStaticTriSurfIndexes( newTri, tri->numIndexes );
 
 			// back face cull the individual triangles
 			indexes = newTri->indexes;
 			const byte *facing = cullInfo.facing;
 			for ( faceNum = i = 0; i < tri->numIndexes; i += 3, faceNum++ ) {
-				if ( !facing[ faceNum ] ) {
+				if ( !facing[faceNum] ) {
 					c_backfaced++;
 					continue;
 				}
-				indexes[numIndexes+0] = tri->indexes[i+0];
-				indexes[numIndexes+1] = tri->indexes[i+1];
-				indexes[numIndexes+2] = tri->indexes[i+2];
+				indexes[numIndexes + 0] = tri->indexes[i + 0];
+				indexes[numIndexes + 1] = tri->indexes[i + 1];
+				indexes[numIndexes + 2] = tri->indexes[i + 2];
 				numIndexes += 3;
 			}
 
 			// get bounds for the surface
-			SIMDProcessor->MinMax( bounds[0], bounds[1], tri->verts, indexes, numIndexes );
+			SIMDProcessor->MinMax(
+				bounds[0], bounds[1], tri->verts, indexes, numIndexes );
 
-			// decrease the size of the memory block to the size of the number of used indexes
+			// decrease the size of the memory block to the size of the number
+			// of used indexes
 			R_ResizeStaticTriSurfIndexes( newTri, numIndexes );
 		}
 
 	} else {
-
-		// the light tris indexes are going to be a subset of the original indexes so we generally
-		// allocate too much memory here but we decrease the memory block when the number of indexes is known
+		// the light tris indexes are going to be a subset of the original
+		// indexes so we generally allocate too much memory here but we decrease
+		// the memory block when the number of indexes is known
 		R_AllocStaticTriSurfIndexes( newTri, tri->numIndexes );
 
 		// cull individual triangles
@@ -378,45 +401,51 @@ static srfTriangles_t *R_CreateLightTris( const idRenderEntityLocal *ent,
 			// through so the smooth shaded bump maps light all the way around
 			if ( !includeBackFaces ) {
 				// back face cull
-				if ( !facing[ faceNum ] ) {
+				if ( !facing[faceNum] ) {
 					c_backfaced++;
 					continue;
 				}
 			}
 
-			i1 = tri->indexes[i+0];
-			i2 = tri->indexes[i+1];
-			i3 = tri->indexes[i+2];
+			i1 = tri->indexes[i + 0];
+			i2 = tri->indexes[i + 1];
+			i3 = tri->indexes[i + 2];
 
 			// fast cull outside the frustum
-			// if all three points are off one plane side, it definately isn't visible
+			// if all three points are off one plane side, it definately isn't
+			// visible
 			if ( cullBits[i1] & cullBits[i2] & cullBits[i3] ) {
 				c_distance++;
 				continue;
 			}
 
 			if ( r_usePreciseTriangleInteractions.GetBool() ) {
-				// do a precise clipped cull if none of the points is completely inside the frustum
-				// note that we do not actually use the clipped triangle, which would have Z fighting issues.
+				// do a precise clipped cull if none of the points is completely
+				// inside the frustum note that we do not actually use the
+				// clipped triangle, which would have Z fighting issues.
 				if ( cullBits[i1] && cullBits[i2] && cullBits[i3] ) {
 					int cull = cullBits[i1] | cullBits[i2] | cullBits[i3];
-					if ( !R_ClipTriangleToLight( tri->verts[i1].xyz, tri->verts[i2].xyz, tri->verts[i3].xyz, cull, cullInfo.localClipPlanes ) ) {
+					if ( !R_ClipTriangleToLight( tri->verts[i1].xyz,
+							 tri->verts[i2].xyz, tri->verts[i3].xyz, cull,
+							 cullInfo.localClipPlanes ) ) {
 						continue;
 					}
 				}
 			}
 
 			// add to the list
-			indexes[numIndexes+0] = i1;
-			indexes[numIndexes+1] = i2;
-			indexes[numIndexes+2] = i3;
+			indexes[numIndexes + 0] = i1;
+			indexes[numIndexes + 1] = i2;
+			indexes[numIndexes + 2] = i3;
 			numIndexes += 3;
 		}
 
 		// get bounds for the surface
-		SIMDProcessor->MinMax( bounds[0], bounds[1], tri->verts, indexes, numIndexes );
+		SIMDProcessor->MinMax(
+			bounds[0], bounds[1], tri->verts, indexes, numIndexes );
 
-		// decrease the size of the memory block to the size of the number of used indexes
+		// decrease the size of the memory block to the size of the number of
+		// used indexes
 		R_ResizeStaticTriSurfIndexes( newTri, numIndexes );
 	}
 
@@ -438,17 +467,17 @@ idInteraction::idInteraction
 ===============
 */
 idInteraction::idInteraction( void ) {
-	numSurfaces				= 0;
-	surfaces				= NULL;
-	entityDef				= NULL;
-	lightDef				= NULL;
-	lightNext				= NULL;
-	lightPrev				= NULL;
-	entityNext				= NULL;
-	entityPrev				= NULL;
-	dynamicModelFrameCount	= 0;
-	frustumState			= FRUSTUM_UNINITIALIZED;
-	frustumAreas			= NULL;
+	numSurfaces = 0;
+	surfaces = NULL;
+	entityDef = NULL;
+	lightDef = NULL;
+	lightNext = NULL;
+	lightPrev = NULL;
+	entityNext = NULL;
+	entityPrev = NULL;
+	dynamicModelFrameCount = 0;
+	frustumState = FRUSTUM_UNINITIALIZED;
+	frustumAreas = NULL;
 }
 
 /*
@@ -456,7 +485,8 @@ idInteraction::idInteraction( void ) {
 idInteraction::AllocAndLink
 ===============
 */
-idInteraction *idInteraction::AllocAndLink( idRenderEntityLocal *edef, idRenderLightLocal *ldef ) {
+idInteraction *idInteraction::AllocAndLink(
+	idRenderEntityLocal *edef, idRenderLightLocal *ldef ) {
 	if ( !edef || !ldef ) {
 		common->Error( "idInteraction::AllocAndLink: NULL parm" );
 	}
@@ -471,7 +501,7 @@ idInteraction *idInteraction::AllocAndLink( idRenderEntityLocal *edef, idRenderL
 	interaction->lightDef = ldef;
 	interaction->entityDef = edef;
 
-	interaction->numSurfaces = -1;		// not checked yet
+	interaction->numSurfaces = -1; // not checked yet
 	interaction->surfaces = NULL;
 
 	interaction->frustumState = idInteraction::FRUSTUM_UNINITIALIZED;
@@ -499,11 +529,13 @@ idInteraction *idInteraction::AllocAndLink( idRenderEntityLocal *edef, idRenderL
 
 	// update the interaction table
 	if ( renderWorld->interactionTable ) {
-		int index = ldef->index * renderWorld->interactionTableWidth + edef->index;
+		int index =
+			ldef->index * renderWorld->interactionTableWidth + edef->index;
 		if ( renderWorld->interactionTable[index] != NULL ) {
-			common->Error( "idInteraction::AllocAndLink: non NULL table entry" );
+			common->Error(
+				"idInteraction::AllocAndLink: non NULL table entry" );
 		}
-		renderWorld->interactionTable[ index ] = interaction;
+		renderWorld->interactionTable[index] = interaction;
 	}
 
 	return interaction;
@@ -519,7 +551,7 @@ will be regenerated automatically
 */
 void idInteraction::FreeSurfaces( void ) {
 	if ( this->surfaces ) {
-		for ( int i = 0 ; i < this->numSurfaces ; i++ ) {
+		for ( int i = 0; i < this->numSurfaces; i++ ) {
 			surfaceInteraction_t *sint = &this->surfaces[i];
 
 			if ( sint->lightTris ) {
@@ -551,7 +583,6 @@ idInteraction::Unlink
 ===============
 */
 void idInteraction::Unlink( void ) {
-
 	// unlink from the entity's list
 	if ( this->entityPrev ) {
 		this->entityPrev->entityNext = this->entityNext;
@@ -587,13 +618,14 @@ Removes links and puts it back on the free list.
 ===============
 */
 void idInteraction::UnlinkAndFree( void ) {
-
 	// clear the table pointer
 	idRenderWorldLocal *renderWorld = this->lightDef->world;
 	if ( renderWorld->interactionTable ) {
-		int index = this->lightDef->index * renderWorld->interactionTableWidth + this->entityDef->index;
+		int index = this->lightDef->index * renderWorld->interactionTableWidth
+			+ this->entityDef->index;
 		if ( renderWorld->interactionTable[index] != this ) {
-			common->Error( "idInteraction::UnlinkAndFree: interactionTable wasn't set" );
+			common->Error(
+				"idInteraction::UnlinkAndFree: interactionTable wasn't set" );
 		}
 		renderWorld->interactionTable[index] = NULL;
 	}
@@ -617,11 +649,11 @@ void idInteraction::UnlinkAndFree( void ) {
 ===============
 idInteraction::MakeEmpty
 
-Makes the interaction empty and links it at the end of the entity's and light's interaction lists.
+Makes the interaction empty and links it at the end of the entity's and light's
+interaction lists.
 ===============
 */
 void idInteraction::MakeEmpty( void ) {
-
 	// an empty interaction has no surfaces
 	numSurfaces = 0;
 
@@ -654,7 +686,8 @@ idInteraction::HasShadows
 ===============
 */
 ID_INLINE bool idInteraction::HasShadows( void ) const {
-	return ( !lightDef->parms.noShadows && !entityDef->parms.noShadow && lightDef->lightShader->LightCastsShadows() );
+	return ( !lightDef->parms.noShadows && !entityDef->parms.noShadow
+		&& lightDef->lightShader->LightCastsShadows() );
 }
 
 /*
@@ -666,9 +699,9 @@ will be used to determine when we need to start purging old interactions.
 ===============
 */
 int idInteraction::MemoryUsed( void ) {
-	int		total = 0;
+	int total = 0;
 
-	for ( int i = 0 ; i < numSurfaces ; i++ ) {
+	for ( int i = 0; i < numSurfaces; i++ ) {
 		surfaceInteraction_t *inter = &surfaces[i];
 
 		total += R_TriSurfMemory( inter->lightTris );
@@ -683,10 +716,11 @@ int idInteraction::MemoryUsed( void ) {
 idInteraction::CalcInteractionScissorRectangle
 ==================
 */
-idScreenRect idInteraction::CalcInteractionScissorRectangle( const idFrustum &viewFrustum ) {
-	idBounds		projectionBounds;
-	idScreenRect	portalRect;
-	idScreenRect	scissorRect;
+idScreenRect idInteraction::CalcInteractionScissorRectangle(
+	const idFrustum &viewFrustum ) {
+	idBounds     projectionBounds;
+	idScreenRect portalRect;
+	idScreenRect scissorRect;
 
 	if ( r_useInteractionScissors.GetInteger() == 0 ) {
 		return lightDef->viewLight->scissorRect;
@@ -700,29 +734,34 @@ idScreenRect idInteraction::CalcInteractionScissorRectangle( const idFrustum &vi
 	// the following is Mr.E's code
 
 	// frustum must be initialized and valid
-	if ( frustumState == idInteraction::FRUSTUM_UNINITIALIZED || frustumState == idInteraction::FRUSTUM_INVALID ) {
+	if ( frustumState == idInteraction::FRUSTUM_UNINITIALIZED
+		|| frustumState == idInteraction::FRUSTUM_INVALID ) {
 		return lightDef->viewLight->scissorRect;
 	}
 
-	// calculate scissors for the portals through which the interaction is visible
+	// calculate scissors for the portals through which the interaction is
+	// visible
 	if ( r_useInteractionScissors.GetInteger() > 1 ) {
 		areaNumRef_t *area;
 
 		if ( frustumState == idInteraction::FRUSTUM_VALID ) {
 			// retrieve all the areas the interaction frustum touches
-			for ( areaReference_t *ref = entityDef->entityRefs; ref; ref = ref->ownerNext ) {
+			for ( areaReference_t *ref = entityDef->entityRefs; ref;
+				ref = ref->ownerNext ) {
 				area = entityDef->world->areaNumRefAllocator.Alloc();
 				area->areaNum = ref->area->areaNum;
 				area->next = frustumAreas;
 				frustumAreas = area;
 			}
-			frustumAreas = tr.viewDef->renderWorld->FloodFrustumAreas( frustum, frustumAreas );
+			frustumAreas = tr.viewDef->renderWorld->FloodFrustumAreas(
+				frustum, frustumAreas );
 			frustumState = idInteraction::FRUSTUM_VALIDAREAS;
 		}
 
 		portalRect.Clear();
 		for ( area = frustumAreas; area; area = area->next ) {
-			portalRect.Union( entityDef->world->GetAreaScreenRect( area->areaNum ) );
+			portalRect.Union(
+				entityDef->world->GetAreaScreenRect( area->areaNum ) );
 		}
 		portalRect.Intersect( lightDef->viewLight->scissorRect );
 	} else {
@@ -734,11 +773,16 @@ idScreenRect idInteraction::CalcInteractionScissorRectangle( const idFrustum &vi
 		return portalRect;
 	}
 
-	// calculate bounds of the interaction frustum projected into the view frustum
+	// calculate bounds of the interaction frustum projected into the view
+	// frustum
 	if ( lightDef->parms.pointLight ) {
-		viewFrustum.ClippedProjectionBounds( frustum, idBox( lightDef->parms.origin, lightDef->parms.lightRadius, lightDef->parms.axis ), projectionBounds );
+		viewFrustum.ClippedProjectionBounds( frustum,
+			idBox( lightDef->parms.origin, lightDef->parms.lightRadius,
+				lightDef->parms.axis ),
+			projectionBounds );
 	} else {
-		viewFrustum.ClippedProjectionBounds( frustum, idBox( lightDef->frustumTris->bounds ), projectionBounds );
+		viewFrustum.ClippedProjectionBounds(
+			frustum, idBox( lightDef->frustumTris->bounds ), projectionBounds );
 	}
 
 	if ( projectionBounds.IsCleared() ) {
@@ -763,8 +807,8 @@ idScreenRect idInteraction::CalcInteractionScissorRectangle( const idFrustum &vi
 idInteraction::CullInteractionByViewFrustum
 ===================
 */
-bool idInteraction::CullInteractionByViewFrustum( const idFrustum &viewFrustum ) {
-
+bool idInteraction::CullInteractionByViewFrustum(
+	const idFrustum &viewFrustum ) {
 	if ( !r_useInteractionCulling.GetBool() ) {
 		return false;
 	}
@@ -774,8 +818,10 @@ bool idInteraction::CullInteractionByViewFrustum( const idFrustum &viewFrustum )
 	}
 
 	if ( frustumState == idInteraction::FRUSTUM_UNINITIALIZED ) {
-
-		frustum.FromProjection( idBox( entityDef->referenceBounds, entityDef->parms.origin, entityDef->parms.axis ), lightDef->globalLightOrigin, MAX_WORLD_SIZE );
+		frustum.FromProjection(
+			idBox( entityDef->referenceBounds, entityDef->parms.origin,
+				entityDef->parms.axis ),
+			lightDef->globalLightOrigin, MAX_WORLD_SIZE );
 
 		if ( !frustum.IsValid() ) {
 			frustumState = idInteraction::FRUSTUM_INVALID;
@@ -783,7 +829,8 @@ bool idInteraction::CullInteractionByViewFrustum( const idFrustum &viewFrustum )
 		}
 
 		if ( lightDef->parms.pointLight ) {
-			frustum.ConstrainToBox( idBox( lightDef->parms.origin, lightDef->parms.lightRadius, lightDef->parms.axis ) );
+			frustum.ConstrainToBox( idBox( lightDef->parms.origin,
+				lightDef->parms.lightRadius, lightDef->parms.axis ) );
 		} else {
 			frustum.ConstrainToBox( idBox( lightDef->frustumTris->bounds ) );
 		}
@@ -796,10 +843,22 @@ bool idInteraction::CullInteractionByViewFrustum( const idFrustum &viewFrustum )
 	}
 
 	if ( r_showInteractionFrustums.GetInteger() ) {
-		static idVec4 colors[] = { colorRed, colorGreen, colorBlue, colorYellow, colorMagenta, colorCyan, colorWhite, colorPurple };
-		tr.viewDef->renderWorld->DebugFrustum( colors[lightDef->index & 7], frustum, ( r_showInteractionFrustums.GetInteger() > 1 ) );
+		static idVec4 colors[] = {
+			colorRed,
+			colorGreen,
+			colorBlue,
+			colorYellow,
+			colorMagenta,
+			colorCyan,
+			colorWhite,
+			colorPurple,
+		};
+		tr.viewDef->renderWorld->DebugFrustum( colors[lightDef->index & 7],
+			frustum, ( r_showInteractionFrustums.GetInteger() > 1 ) );
 		if ( r_showInteractionFrustums.GetInteger() > 2 ) {
-			tr.viewDef->renderWorld->DebugBox( colorWhite, idBox( entityDef->referenceBounds, entityDef->parms.origin, entityDef->parms.axis ) );
+			tr.viewDef->renderWorld->DebugBox( colorWhite,
+				idBox( entityDef->referenceBounds, entityDef->parms.origin,
+					entityDef->parms.axis ) );
 		}
 	}
 
@@ -811,27 +870,28 @@ bool idInteraction::CullInteractionByViewFrustum( const idFrustum &viewFrustum )
 idInteraction::CreateInteraction
 
 Called when a entityDef and a lightDef are both present in a
-portalArea, and might be visible.  Performs cull checking before doing the expensive
-computations.
+portalArea, and might be visible.  Performs cull checking before doing the
+expensive computations.
 
-References tr.viewCount so lighting surfaces will only be created if the ambient surface is visible,
-otherwise it will be marked as deferred.
+References tr.viewCount so lighting surfaces will only be created if the ambient
+surface is visible, otherwise it will be marked as deferred.
 
 The results of this are cached and valid until the light or entity change.
 ====================
 */
 void idInteraction::CreateInteraction( const idRenderModel *model ) {
-	const idMaterial *	lightShader = lightDef->lightShader;
-	const idMaterial*	shader;
-	bool				interactionGenerated;
-	idBounds			bounds;
+	const idMaterial *lightShader = lightDef->lightShader;
+	const idMaterial *shader;
+	bool              interactionGenerated;
+	idBounds          bounds;
 
 	tr.pc.c_createInteractions++;
 
 	bounds = model->Bounds( &entityDef->parms );
 
 	// if it doesn't contact the light frustum, none of the surfaces will
-	if ( R_CullLocalBox( bounds, entityDef->modelMatrix, 6, lightDef->frustum ) ) {
+	if ( R_CullLocalBox(
+			 bounds, entityDef->modelMatrix, 6, lightDef->frustum ) ) {
 		MakeEmpty();
 		return;
 	}
@@ -840,7 +900,8 @@ void idInteraction::CreateInteraction( const idRenderModel *model ) {
 	shadowGen_t shadowGen = SG_DYNAMIC;
 
 	// really large models, like outside terrain meshes, should use
-	// the more exactly culled static shadow path instead of the turbo shadow path.
+	// the more exactly culled static shadow path instead of the turbo shadow
+	// path.
 	// FIXME: this is a HACK, we should probably have a material flag.
 	if ( bounds[1][0] - bounds[0][0] > 3000 ) {
 		shadowGen = SG_STATIC;
@@ -850,15 +911,16 @@ void idInteraction::CreateInteraction( const idRenderModel *model ) {
 	// create slots for each of the model's surfaces
 	//
 	numSurfaces = model->NumSurfaces();
-	surfaces = (surfaceInteraction_t *)R_ClearedStaticAlloc( sizeof( *surfaces ) * numSurfaces );
+	surfaces = (surfaceInteraction_t *)R_ClearedStaticAlloc(
+		sizeof( *surfaces ) * numSurfaces );
 
 	interactionGenerated = false;
 
 	// check each surface in the model
-	for ( int c = 0 ; c < model->NumSurfaces() ; c++ ) {
-		const modelSurface_t	*surf;
-		srfTriangles_t	*tri;
-	
+	for ( int c = 0; c < model->NumSurfaces(); c++ ) {
+		const modelSurface_t *surf;
+		srfTriangles_t       *tri;
+
 		surf = model->Surface( c );
 
 		tri = surf->geometry;
@@ -868,14 +930,16 @@ void idInteraction::CreateInteraction( const idRenderModel *model ) {
 
 		// determine the shader for this surface, possibly by skinning
 		shader = surf->shader;
-		shader = R_RemapShaderBySkin( shader, entityDef->parms.customSkin, entityDef->parms.customShader );
+		shader = R_RemapShaderBySkin( shader, entityDef->parms.customSkin,
+			entityDef->parms.customShader );
 
 		if ( !shader ) {
 			continue;
 		}
 
 		// try to cull each surface
-		if ( R_CullLocalBox( tri->bounds, entityDef->modelMatrix, 6, lightDef->frustum ) ) {
+		if ( R_CullLocalBox(
+				 tri->bounds, entityDef->modelMatrix, 6, lightDef->frustum ) ) {
 			continue;
 		}
 
@@ -896,29 +960,41 @@ void idInteraction::CreateInteraction( const idRenderModel *model ) {
 		// generate a lighted surface and add it
 		if ( shader->ReceivesLighting() ) {
 			if ( tri->ambientViewCount == tr.viewCount ) {
-				sint->lightTris = R_CreateLightTris( entityDef, tri, lightDef, shader, sint->cullInfo );
+				sint->lightTris = R_CreateLightTris(
+					entityDef, tri, lightDef, shader, sint->cullInfo );
 			} else {
-				// this will be calculated when sint->ambientTris is actually in view
+				// this will be calculated when sint->ambientTris is actually in
+				// view
 				sint->lightTris = LIGHT_TRIS_DEFERRED;
 			}
 			interactionGenerated = true;
 		}
 
 		// if the interaction has shadows and this surface casts a shadow
-		if ( HasShadows() && shader->SurfaceCastsShadow() && tri->silEdges != NULL ) {
-
-			// if the light has an optimized shadow volume, don't create shadows for any models that are part of the base areas
-			if ( lightDef->parms.prelightModel == NULL || !model->IsStaticWorldModel() || !r_useOptimizedShadows.GetBool() ) {
-
-				// this is the only place during gameplay (outside the utilities) that R_CreateShadowVolume() is called
-				sint->shadowTris = R_CreateShadowVolume( entityDef, tri, lightDef, shadowGen, sint->cullInfo );
+		if ( HasShadows() && shader->SurfaceCastsShadow()
+			&& tri->silEdges != NULL ) {
+			// if the light has an optimized shadow volume, don't create shadows
+			// for any models that are part of the base areas
+			if ( lightDef->parms.prelightModel == NULL
+				|| !model->IsStaticWorldModel()
+				|| !r_useOptimizedShadows.GetBool() ) {
+				// this is the only place during gameplay (outside the
+				// utilities) that R_CreateShadowVolume() is called
+				sint->shadowTris = R_CreateShadowVolume(
+					entityDef, tri, lightDef, shadowGen, sint->cullInfo );
 				if ( sint->shadowTris ) {
-					if ( shader->Coverage() != MC_OPAQUE || ( !r_skipSuppress.GetBool() && entityDef->parms.suppressSurfaceInViewID ) ) {
-						// if any surface is a shadow-casting perforated or translucent surface, or the
-						// base surface is suppressed in the view (world weapon shadows) we can't use
-						// the external shadow optimizations because we can see through some of the faces
-						sint->shadowTris->numShadowIndexesNoCaps = sint->shadowTris->numIndexes;
-						sint->shadowTris->numShadowIndexesNoFrontCaps = sint->shadowTris->numIndexes;
+					if ( shader->Coverage() != MC_OPAQUE
+						|| ( !r_skipSuppress.GetBool()
+							&& entityDef->parms.suppressSurfaceInViewID ) ) {
+						// if any surface is a shadow-casting perforated or
+						// translucent surface, or the base surface is
+						// suppressed in the view (world weapon shadows) we
+						// can't use the external shadow optimizations because
+						// we can see through some of the faces
+						sint->shadowTris->numShadowIndexesNoCaps =
+							sint->shadowTris->numIndexes;
+						sint->shadowTris->numShadowIndexesNoFrontCaps =
+							sint->shadowTris->numIndexes;
 					}
 				}
 				interactionGenerated = true;
@@ -946,17 +1022,17 @@ we can draw it without caps in zpass mode
 ======================
 */
 static bool R_PotentiallyInsideInfiniteShadow( const srfTriangles_t *occluder,
-											  const idVec3 &localView, const idVec3 &localLight ) {
-	idBounds	exp;
+	const idVec3 &localView, const idVec3 &localLight ) {
+	idBounds exp;
 
 	// expand the bounds to account for the near clip plane, because the
 	// view could be mathematically outside, but if the near clip plane
 	// chops a volume edge, the zpass rendering would fail.
-	float	znear = r_znear.GetFloat();
+	float znear = r_znear.GetFloat();
 	if ( tr.viewDef->renderView.cramZNear ) {
 		znear *= 0.25f;
 	}
-	float	stretch = znear * 2;	// in theory, should vary with FOV
+	float stretch = znear * 2; // in theory, should vary with FOV
 	exp[0][0] = occluder->bounds[0][0] - stretch;
 	exp[0][1] = occluder->bounds[0][1] - stretch;
 	exp[0][2] = occluder->bounds[0][2] - stretch;
@@ -974,12 +1050,13 @@ static bool R_PotentiallyInsideInfiniteShadow( const srfTriangles_t *occluder,
 	// if the ray from localLight to localView intersects a face of the
 	// expanded bounds, we will be inside the projection
 
-	idVec3	ray = localView - localLight;
+	idVec3 ray = localView - localLight;
 
-	// intersect the ray from the view to the light with the near side of the bounds
+	// intersect the ray from the view to the light with the near side of the
+	// bounds
 	for ( int axis = 0; axis < 3; axis++ ) {
-		float	d, frac;
-		idVec3	hit;
+		float  d, frac;
+		idVec3 hit;
 
 		if ( localLight[axis] < exp[0][axis] ) {
 			if ( localView[axis] < exp[0][axis] ) {
@@ -1022,30 +1099,28 @@ instantiate the dynamic model to find out
 ==================
 */
 void idInteraction::AddActiveInteraction( void ) {
-	viewLight_t *	vLight;
-	viewEntity_t *	vEntity;
-	idScreenRect	shadowScissor;
-	idScreenRect	lightScissor;
-	idVec3			localLightOrigin;
-	idVec3			localViewOrigin;
+	viewLight_t  *vLight;
+	viewEntity_t *vEntity;
+	idScreenRect  shadowScissor;
+	idScreenRect  lightScissor;
+	idVec3        localLightOrigin;
+	idVec3        localViewOrigin;
 
 	vLight = lightDef->viewLight;
 	vEntity = entityDef->viewEntity;
 
-	// do not waste time culling the interaction frustum if there will be no shadows
+	// do not waste time culling the interaction frustum if there will be no
+	// shadows
 	if ( !HasShadows() ) {
-
 		// use the entity scissor rectangle
 		shadowScissor = vEntity->scissorRect;
 
-	// culling does not seem to be worth it for static world models
+		// culling does not seem to be worth it for static world models
 	} else if ( entityDef->parms.hModel->IsStaticWorldModel() ) {
-
 		// use the light scissor rectangle
 		shadowScissor = vLight->scissorRect;
 
 	} else {
-
 		// try to cull the interaction
 		// this will also cull the case where the light origin is inside the
 		// view frustum and the entity bounds are outside the view frustum
@@ -1054,35 +1129,41 @@ void idInteraction::AddActiveInteraction( void ) {
 		}
 
 		// calculate the shadow scissor rectangle
-		shadowScissor = CalcInteractionScissorRectangle( tr.viewDef->viewFrustum );
+		shadowScissor =
+			CalcInteractionScissorRectangle( tr.viewDef->viewFrustum );
 	}
 
-	// get out before making the dynamic model if the shadow scissor rectangle is empty
+	// get out before making the dynamic model if the shadow scissor rectangle
+	// is empty
 	if ( shadowScissor.IsEmpty() ) {
 		return;
 	}
 
-	// We will need the dynamic surface created to make interactions, even if the
-	// model itself wasn't visible.  This just returns a cached value after it
-	// has been generated once in the view.
+	// We will need the dynamic surface created to make interactions, even if
+	// the model itself wasn't visible.  This just returns a cached value after
+	// it has been generated once in the view.
 	idRenderModel *model = R_EntityDefDynamicModel( entityDef );
 	if ( model == NULL || model->NumSurfaces() <= 0 ) {
 		return;
 	}
 
 	// the dynamic model may have changed since we built the surface list
-	if ( !IsDeferred() && entityDef->dynamicModelFrameCount != dynamicModelFrameCount ) {
+	if ( !IsDeferred()
+		&& entityDef->dynamicModelFrameCount != dynamicModelFrameCount ) {
 		FreeSurfaces();
 	}
 	dynamicModelFrameCount = entityDef->dynamicModelFrameCount;
 
-	// actually create the interaction if needed, building light and shadow surfaces as needed
+	// actually create the interaction if needed, building light and shadow
+	// surfaces as needed
 	if ( IsDeferred() ) {
 		CreateInteraction( model );
 	}
 
-	R_GlobalPointToLocal( vEntity->modelMatrix, lightDef->globalLightOrigin, localLightOrigin );
-	R_GlobalPointToLocal( vEntity->modelMatrix, tr.viewDef->renderView.vieworg, localViewOrigin );
+	R_GlobalPointToLocal(
+		vEntity->modelMatrix, lightDef->globalLightOrigin, localLightOrigin );
+	R_GlobalPointToLocal(
+		vEntity->modelMatrix, tr.viewDef->renderView.vieworg, localViewOrigin );
 
 	// calculate the scissor as the intersection of the light and model rects
 	// this is used for light triangles, but not for shadow triangles
@@ -1095,29 +1176,34 @@ void idInteraction::AddActiveInteraction( void ) {
 	for ( int i = 0; i < numSurfaces; i++ ) {
 		surfaceInteraction_t *sint = &surfaces[i];
 
-		// see if the base surface is visible, we may still need to add shadows even if empty
-		if ( !lightScissorsEmpty && sint->ambientTris && sint->ambientTris->ambientViewCount == tr.viewCount ) {
-
-			// make sure we have created this interaction, which may have been deferred
-			// on a previous use that only needed the shadow
+		// see if the base surface is visible, we may still need to add shadows
+		// even if empty
+		if ( !lightScissorsEmpty && sint->ambientTris
+			&& sint->ambientTris->ambientViewCount == tr.viewCount ) {
+			// make sure we have created this interaction, which may have been
+			// deferred on a previous use that only needed the shadow
 			if ( sint->lightTris == LIGHT_TRIS_DEFERRED ) {
-				sint->lightTris = R_CreateLightTris( vEntity->entityDef, sint->ambientTris, vLight->lightDef, sint->shader, sint->cullInfo );
+				sint->lightTris =
+					R_CreateLightTris( vEntity->entityDef, sint->ambientTris,
+						vLight->lightDef, sint->shader, sint->cullInfo );
 				R_FreeInteractionCullInfo( sint->cullInfo );
 			}
 
 			srfTriangles_t *lightTris = sint->lightTris;
 
 			if ( lightTris ) {
-
 				// try to cull before adding
-				// FIXME: this may not be worthwhile. We have already done culling on the ambient,
-				// but individual surfaces may still be cropped somewhat more
-				if ( !R_CullLocalBox( lightTris->bounds, vEntity->modelMatrix, 5, tr.viewDef->frustum ) ) {
-
-					// make sure the original surface has its ambient cache created
+				// FIXME: this may not be worthwhile. We have already done
+				// culling on the ambient, but individual surfaces may still be
+				// cropped somewhat more
+				if ( !R_CullLocalBox( lightTris->bounds, vEntity->modelMatrix,
+						 5, tr.viewDef->frustum ) ) {
+					// make sure the original surface has its ambient cache
+					// created
 					srfTriangles_t *tri = sint->ambientTris;
 					if ( !tri->ambientCache ) {
-						if ( !R_CreateAmbientCache( tri, sint->shader->ReceivesLighting() ) ) {
+						if ( !R_CreateAmbientCache(
+								 tri, sint->shader->ReceivesLighting() ) ) {
 							// skip if we were out of vertex memory
 							continue;
 						}
@@ -1129,9 +1215,11 @@ void idInteraction::AddActiveInteraction( void ) {
 					// touch the ambient surface so it won't get purged
 					vertexCache.Touch( lightTris->ambientCache );
 
-					// regenerate the lighting cache (for non-vertex program cards) if it has been purged
+					// regenerate the lighting cache (for non-vertex program
+					// cards) if it has been purged
 					if ( !lightTris->lightingCache ) {
-						if ( !R_CreateLightingCache( entityDef, lightDef, lightTris ) ) {
+						if ( !R_CreateLightingCache(
+								 entityDef, lightDef, lightTris ) ) {
 							// skip if we are out of vertex memory
 							continue;
 						}
@@ -1142,8 +1230,12 @@ void idInteraction::AddActiveInteraction( void ) {
 						vertexCache.Touch( lightTris->lightingCache );
 					}
 
-					if ( !lightTris->indexCache && r_useIndexBuffers.GetBool() ) {
-						vertexCache.Alloc( lightTris->indexes, lightTris->numIndexes * sizeof( lightTris->indexes[0] ), &lightTris->indexCache, true );
+					if ( !lightTris->indexCache
+						&& r_useIndexBuffers.GetBool() ) {
+						vertexCache.Alloc( lightTris->indexes,
+							lightTris->numIndexes
+								* sizeof( lightTris->indexes[0] ),
+							&lightTris->indexCache, true );
 					}
 					if ( lightTris->indexCache ) {
 						vertexCache.Touch( lightTris->indexCache );
@@ -1154,16 +1246,18 @@ void idInteraction::AddActiveInteraction( void ) {
 					const idMaterial *shader = sint->shader;
 					R_GlobalShaderOverride( &shader );
 
-					// there will only be localSurfaces if the light casts shadows and
-					// there are surfaces with NOSELFSHADOW
+					// there will only be localSurfaces if the light casts
+					// shadows and there are surfaces with NOSELFSHADOW
 					if ( sint->shader->Coverage() == MC_TRANSLUCENT ) {
-						R_LinkLightSurf( &vLight->translucentInteractions, lightTris, 
-							vEntity, lightDef, shader, lightScissor, false );
-					} else if ( !lightDef->parms.noShadows && sint->shader->TestMaterialFlag(MF_NOSELFSHADOW) ) {
-						R_LinkLightSurf( &vLight->localInteractions, lightTris, 
+						R_LinkLightSurf( &vLight->translucentInteractions,
+							lightTris, vEntity, lightDef, shader, lightScissor,
+							false );
+					} else if ( !lightDef->parms.noShadows
+						&& sint->shader->TestMaterialFlag( MF_NOSELFSHADOW ) ) {
+						R_LinkLightSurf( &vLight->localInteractions, lightTris,
 							vEntity, lightDef, shader, lightScissor, false );
 					} else {
-						R_LinkLightSurf( &vLight->globalInteractions, lightTris, 
+						R_LinkLightSurf( &vLight->globalInteractions, lightTris,
 							vEntity, lightDef, shader, lightScissor, false );
 					}
 				}
@@ -1175,34 +1269,41 @@ void idInteraction::AddActiveInteraction( void ) {
 		// the shadows will always have to be added, unless we can tell they
 		// are from a surface in an unconnected area
 		if ( shadowTris ) {
-			
 			// check for view specific shadow suppression (player shadows, etc)
 			if ( !r_skipSuppress.GetBool() ) {
-				if ( entityDef->parms.suppressShadowInViewID &&
-					entityDef->parms.suppressShadowInViewID == tr.viewDef->renderView.viewID ) {
+				if ( entityDef->parms.suppressShadowInViewID
+					&& entityDef->parms.suppressShadowInViewID
+						== tr.viewDef->renderView.viewID ) {
 					continue;
 				}
-				if ( entityDef->parms.suppressShadowInLightID &&
-					entityDef->parms.suppressShadowInLightID == lightDef->parms.lightId ) {
+				if ( entityDef->parms.suppressShadowInLightID
+					&& entityDef->parms.suppressShadowInLightID
+						== lightDef->parms.lightId ) {
 					continue;
 				}
 			}
 
 			// cull static shadows that have a non-empty bounds
 			// dynamic shadows that use the turboshadow code will not have valid
-			// bounds, because the perspective projection extends them to infinity
-			if ( r_useShadowCulling.GetBool() && !shadowTris->bounds.IsCleared() ) {
-				if ( R_CullLocalBox( shadowTris->bounds, vEntity->modelMatrix, 5, tr.viewDef->frustum ) ) {
+			// bounds, because the perspective projection extends them to
+			// infinity
+			if ( r_useShadowCulling.GetBool()
+				&& !shadowTris->bounds.IsCleared() ) {
+				if ( R_CullLocalBox( shadowTris->bounds, vEntity->modelMatrix,
+						 5, tr.viewDef->frustum ) ) {
 					continue;
 				}
 			}
 
-			// copy the shadow vertexes to the vertex cache if they have been purged
+			// copy the shadow vertexes to the vertex cache if they have been
+			// purged
 
-			// if we are using shared shadowVertexes and letting a vertex program fix them up,
-			// get the shadowCache from the parent ambient surface
+			// if we are using shared shadowVertexes and letting a vertex
+			// program fix them up, get the shadowCache from the parent ambient
+			// surface
 			if ( !shadowTris->shadowVertexes ) {
-				// the data may have been purged, so get the latest from the "home position"
+				// the data may have been purged, so get the latest from the
+				// "home position"
 				shadowTris->shadowCache = sint->ambientTris->shadowCache;
 			}
 
@@ -1225,19 +1326,22 @@ void idInteraction::AddActiveInteraction( void ) {
 			vertexCache.Touch( shadowTris->shadowCache );
 
 			if ( !shadowTris->indexCache && r_useIndexBuffers.GetBool() ) {
-				vertexCache.Alloc( shadowTris->indexes, shadowTris->numIndexes * sizeof( shadowTris->indexes[0] ), &shadowTris->indexCache, true );
+				vertexCache.Alloc( shadowTris->indexes,
+					shadowTris->numIndexes * sizeof( shadowTris->indexes[0] ),
+					&shadowTris->indexCache, true );
 				vertexCache.Touch( shadowTris->indexCache );
 			}
 
 			// see if we can avoid using the shadow volume caps
-			bool inside = R_PotentiallyInsideInfiniteShadow( sint->ambientTris, localViewOrigin, localLightOrigin );
+			bool inside = R_PotentiallyInsideInfiniteShadow(
+				sint->ambientTris, localViewOrigin, localLightOrigin );
 
 			if ( sint->shader->TestMaterialFlag( MF_NOSELFSHADOW ) ) {
-				R_LinkLightSurf( &vLight->localShadows,
-					shadowTris, vEntity, lightDef, NULL, shadowScissor, inside );
+				R_LinkLightSurf( &vLight->localShadows, shadowTris, vEntity,
+					lightDef, NULL, shadowScissor, inside );
 			} else {
-				R_LinkLightSurf( &vLight->globalShadows,
-					shadowTris, vEntity, lightDef, NULL, shadowScissor, inside );
+				R_LinkLightSurf( &vLight->globalShadows, shadowTris, vEntity,
+					lightDef, NULL, shadowScissor, inside );
 			}
 		}
 	}
@@ -1262,7 +1366,7 @@ void R_ShowInteractionMemory_f( const idCmdArgs &args ) {
 	int shadowTriIndexes = 0;
 
 	for ( int i = 0; i < tr.primaryWorld->entityDefs.Num(); i++ ) {
-		idRenderEntityLocal	*def = tr.primaryWorld->entityDefs[i];
+		idRenderEntityLocal *def = tr.primaryWorld->entityDefs[i];
 		if ( !def ) {
 			continue;
 		}
@@ -1271,7 +1375,8 @@ void R_ShowInteractionMemory_f( const idCmdArgs &args ) {
 		}
 		entities++;
 
-		for ( idInteraction *inter = def->firstInteraction; inter != NULL; inter = inter->entityNext ) {
+		for ( idInteraction *inter = def->firstInteraction; inter != NULL;
+			inter = inter->entityNext ) {
 			interactions++;
 			total += inter->MemoryUsed();
 
@@ -1301,8 +1406,12 @@ void R_ShowInteractionMemory_f( const idCmdArgs &args ) {
 		}
 	}
 
-	common->Printf( "%i entities with %i total interactions totalling %ik\n", entities, interactions, total / 1024 );
-	common->Printf( "%i deferred interactions, %i empty interactions\n", deferredInteractions, emptyInteractions );
-	common->Printf( "%5i indexes %5i verts in %5i light tris\n", lightTriIndexes, lightTriVerts, lightTris );
-	common->Printf( "%5i indexes %5i verts in %5i shadow tris\n", shadowTriIndexes, shadowTriVerts, shadowTris );
+	common->Printf( "%i entities with %i total interactions totalling %ik\n",
+		entities, interactions, total / 1024 );
+	common->Printf( "%i deferred interactions, %i empty interactions\n",
+		deferredInteractions, emptyInteractions );
+	common->Printf( "%5i indexes %5i verts in %5i light tris\n",
+		lightTriIndexes, lightTriVerts, lightTris );
+	common->Printf( "%5i indexes %5i verts in %5i shadow tris\n",
+		shadowTriIndexes, shadowTriVerts, shadowTris );
 }

@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -33,7 +39,8 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "gl_local.h"
 
-static void RB_DrawText( const char *text, const idVec3 &origin, float scale, const idVec4 &color, const idMat3 &viewAxis, const int align );
+static void RB_DrawText( const char *text, const idVec3 &origin, float scale,
+	const idVec4 &color, const idMat3 &viewAxis, const int align );
 
 /*
 ================
@@ -73,7 +80,6 @@ void RB_DrawBounds( const idBounds &bounds ) {
 	qglEnd();
 }
 
-
 /*
 ================
 RB_SimpleSurfaceSetup
@@ -87,9 +93,10 @@ void RB_SimpleSurfaceSetup( const drawSurf_t *drawSurf ) {
 	}
 
 	// change the scissor if needed
-	if ( r_useScissor.GetBool() && !backEnd.currentScissor.Equals( drawSurf->scissorRect ) ) {
+	if ( r_useScissor.GetBool()
+		&& !backEnd.currentScissor.Equals( drawSurf->scissorRect ) ) {
 		backEnd.currentScissor = drawSurf->scissorRect;
-		qglScissor( backEnd.viewDef->viewport.x1 + backEnd.currentScissor.x1, 
+		qglScissor( backEnd.viewDef->viewport.x1 + backEnd.currentScissor.x1,
 			backEnd.viewDef->viewport.y1 + backEnd.currentScissor.y1,
 			backEnd.currentScissor.x2 + 1 - backEnd.currentScissor.x1,
 			backEnd.currentScissor.y2 + 1 - backEnd.currentScissor.y1 );
@@ -106,7 +113,7 @@ void RB_SimpleWorldSetup( void ) {
 	qglLoadMatrixf( backEnd.viewDef->worldSpace.modelViewMatrix );
 
 	backEnd.currentScissor = backEnd.viewDef->scissor;
-	qglScissor( backEnd.viewDef->viewport.x1 + backEnd.currentScissor.x1, 
+	qglScissor( backEnd.viewDef->viewport.x1 + backEnd.currentScissor.x1,
 		backEnd.viewDef->viewport.y1 + backEnd.currentScissor.y1,
 		backEnd.currentScissor.x2 + 1 - backEnd.currentScissor.x1,
 		backEnd.currentScissor.y2 + 1 - backEnd.currentScissor.y1 );
@@ -124,7 +131,7 @@ stenciling will matter.
 */
 void RB_PolygonClear( void ) {
 	qglPushMatrix();
-	qglPushAttrib( GL_ALL_ATTRIB_BITS  );
+	qglPushAttrib( GL_ALL_ATTRIB_BITS );
 	qglLoadIdentity();
 	qglDisable( GL_TEXTURE_2D );
 	qglDisable( GL_DEPTH_TEST );
@@ -146,7 +153,8 @@ RB_ShowDestinationAlpha
 ====================
 */
 void RB_ShowDestinationAlpha( void ) {
-	GL_State( GLS_SRCBLEND_DST_ALPHA | GLS_DSTBLEND_ZERO | GLS_DEPTHMASK | GLS_DEPTHFUNC_ALWAYS );
+	GL_State( GLS_SRCBLEND_DST_ALPHA | GLS_DSTBLEND_ZERO | GLS_DEPTHMASK
+		| GLS_DEPTHFUNC_ALWAYS );
 	qglColor3f( 1, 1, 1 );
 	RB_PolygonClear();
 }
@@ -159,30 +167,31 @@ Debugging tool to see what values are in the stencil buffer
 ===================
 */
 void RB_ScanStencilBuffer( void ) {
-	int		counts[256];
-	int		i;
-	byte	*stencilReadback;
+	int   counts[256];
+	int   i;
+	byte *stencilReadback;
 
 	memset( counts, 0, sizeof( counts ) );
 
-	stencilReadback = (byte *)R_StaticAlloc( glConfig.vidWidth * glConfig.vidHeight );
-	qglReadPixels( 0, 0, glConfig.vidWidth, glConfig.vidHeight, GL_STENCIL_INDEX, GL_UNSIGNED_BYTE, stencilReadback );
+	stencilReadback =
+		(byte *)R_StaticAlloc( glConfig.vidWidth * glConfig.vidHeight );
+	qglReadPixels( 0, 0, glConfig.vidWidth, glConfig.vidHeight,
+		GL_STENCIL_INDEX, GL_UNSIGNED_BYTE, stencilReadback );
 
 	for ( i = 0; i < glConfig.vidWidth * glConfig.vidHeight; i++ ) {
-		counts[ stencilReadback[i] ]++;
+		counts[stencilReadback[i]]++;
 	}
 
 	R_StaticFree( stencilReadback );
 
 	// print some stats (not supposed to do from back end in SMP...)
 	common->Printf( "stencil values:\n" );
-	for ( i = 0 ; i < 255 ; i++ ) {
+	for ( i = 0; i < 255; i++ ) {
 		if ( counts[i] ) {
 			common->Printf( "%i: %i\n", i, counts[i] );
 		}
 	}
 }
-
 
 /*
 ===================
@@ -192,13 +201,14 @@ Print an overdraw count based on stencil index values
 ===================
 */
 void RB_CountStencilBuffer( void ) {
-	int		count;
-	int		i;
-	byte	*stencilReadback;
+	int   count;
+	int   i;
+	byte *stencilReadback;
 
-
-	stencilReadback = (byte *)R_StaticAlloc( glConfig.vidWidth * glConfig.vidHeight );
-	qglReadPixels( 0, 0, glConfig.vidWidth, glConfig.vidHeight, GL_STENCIL_INDEX, GL_UNSIGNED_BYTE, stencilReadback );
+	stencilReadback =
+		(byte *)R_StaticAlloc( glConfig.vidWidth * glConfig.vidHeight );
+	qglReadPixels( 0, 0, glConfig.vidWidth, glConfig.vidHeight,
+		GL_STENCIL_INDEX, GL_UNSIGNED_BYTE, stencilReadback );
 
 	count = 0;
 	for ( i = 0; i < glConfig.vidWidth * glConfig.vidHeight; i++ ) {
@@ -208,7 +218,8 @@ void RB_CountStencilBuffer( void ) {
 	R_StaticFree( stencilReadback );
 
 	// print some stats (not supposed to do from back end in SMP...)
-	common->Printf( "overdraw: %5.1f\n", (float)count/(glConfig.vidWidth * glConfig.vidHeight)  );
+	common->Printf( "overdraw: %5.1f\n",
+		(float)count / ( glConfig.vidWidth * glConfig.vidHeight ) );
 }
 
 /*
@@ -221,16 +232,16 @@ stencil buffer.  Stencil of 0 = black, 1 = red, 2 = green,
 ===================
 */
 static void R_ColorByStencilBuffer( void ) {
-	int		i;
-	static float	colors[8][3] = {
-		{0,0,0},
-		{1,0,0},
-		{0,1,0},
-		{0,0,1},
-		{0,1,1},
-		{1,0,1},
-		{1,1,0},
-		{1,1,1},
+	int          i;
+	static float colors[8][3] = {
+		{ 0, 0, 0 },
+		{ 1, 0, 0 },
+		{ 0, 1, 0 },
+		{ 0, 0, 1 },
+		{ 0, 1, 1 },
+		{ 1, 0, 1 },
+		{ 1, 1, 0 },
+		{ 1, 1, 1 },
 	};
 
 	// clear color buffer to white (>6 passes)
@@ -240,7 +251,7 @@ static void R_ColorByStencilBuffer( void ) {
 
 	// now draw color for each stencil value
 	qglStencilOp( GL_KEEP, GL_KEEP, GL_KEEP );
-	for ( i = 0 ; i < 6 ; i++ ) {
+	for ( i = 0; i < 6; i++ ) {
 		qglColor3fv( colors[i] );
 		qglStencilFunc( GL_EQUAL, i, 255 );
 		RB_PolygonClear();
@@ -261,33 +272,35 @@ the resulting color shading from red at 0 to green at 128 to blue at 255
 ===================
 */
 void RB_ShowIntensity( void ) {
-	byte	*colorReadback;
-	int		i, j, c;
+	byte *colorReadback;
+	int   i, j, c;
 
 	if ( !r_showIntensity.GetBool() ) {
 		return;
 	}
 
-	colorReadback = (byte *)R_StaticAlloc( glConfig.vidWidth * glConfig.vidHeight * 4 );
-	qglReadPixels( 0, 0, glConfig.vidWidth, glConfig.vidHeight, GL_RGBA, GL_UNSIGNED_BYTE, colorReadback );
+	colorReadback =
+		(byte *)R_StaticAlloc( glConfig.vidWidth * glConfig.vidHeight * 4 );
+	qglReadPixels( 0, 0, glConfig.vidWidth, glConfig.vidHeight, GL_RGBA,
+		GL_UNSIGNED_BYTE, colorReadback );
 
 	c = glConfig.vidWidth * glConfig.vidHeight * 4;
-	for ( i = 0; i < c ; i+=4 ) {
+	for ( i = 0; i < c; i += 4 ) {
 		j = colorReadback[i];
-		if ( colorReadback[i+1] > j ) {
-			j = colorReadback[i+1];
+		if ( colorReadback[i + 1] > j ) {
+			j = colorReadback[i + 1];
 		}
-		if ( colorReadback[i+2] > j ) {
-			j = colorReadback[i+2];
+		if ( colorReadback[i + 2] > j ) {
+			j = colorReadback[i + 2];
 		}
 		if ( j < 128 ) {
-			colorReadback[i+0] = 2*(128-j);
-			colorReadback[i+1] = 2*j;
-			colorReadback[i+2] = 0;
+			colorReadback[i + 0] = 2 * ( 128 - j );
+			colorReadback[i + 1] = 2 * j;
+			colorReadback[i + 2] = 0;
 		} else {
-			colorReadback[i+0] = 0;
-			colorReadback[i+1] = 2*(255-j);
-			colorReadback[i+2] = 2*(j-128);
+			colorReadback[i + 0] = 0;
+			colorReadback[i + 1] = 2 * ( 255 - j );
+			colorReadback[i + 2] = 2 * ( j - 128 );
 		}
 	}
 
@@ -296,19 +309,19 @@ void RB_ShowIntensity( void ) {
 	qglMatrixMode( GL_PROJECTION );
 	GL_State( GLS_DEPTHFUNC_ALWAYS );
 	qglPushMatrix();
-	qglLoadIdentity(); 
-    qglOrtho( 0, 1, 0, 1, -1, 1 );
+	qglLoadIdentity();
+	qglOrtho( 0, 1, 0, 1, -1, 1 );
 	qglRasterPos2f( 0, 0 );
 	qglPopMatrix();
 	qglColor3f( 1, 1, 1 );
 	GL_BindNull();
 	qglMatrixMode( GL_MODELVIEW );
 
-	qglDrawPixels( glConfig.vidWidth, glConfig.vidHeight, GL_RGBA , GL_UNSIGNED_BYTE, colorReadback );
+	qglDrawPixels( glConfig.vidWidth, glConfig.vidHeight, GL_RGBA,
+		GL_UNSIGNED_BYTE, colorReadback );
 
 	R_StaticFree( colorReadback );
 }
-
 
 /*
 ===================
@@ -318,7 +331,7 @@ Draw the depth buffer as colors
 ===================
 */
 void RB_ShowDepthBuffer( void ) {
-	void	*depthReadback;
+	void *depthReadback;
 
 	if ( !r_showDepth.GetBool() ) {
 		return;
@@ -328,8 +341,8 @@ void RB_ShowDepthBuffer( void ) {
 	qglLoadIdentity();
 	qglMatrixMode( GL_PROJECTION );
 	qglPushMatrix();
-	qglLoadIdentity(); 
-    qglOrtho( 0, 1, 0, 1, -1, 1 );
+	qglLoadIdentity();
+	qglOrtho( 0, 1, 0, 1, -1, 1 );
 	qglRasterPos2f( 0, 0 );
 	qglPopMatrix();
 	qglMatrixMode( GL_MODELVIEW );
@@ -339,10 +352,11 @@ void RB_ShowDepthBuffer( void ) {
 	qglColor3f( 1, 1, 1 );
 	GL_BindNull();
 
-	depthReadback = R_StaticAlloc( glConfig.vidWidth * glConfig.vidHeight*4 );
-	memset( depthReadback, 0, glConfig.vidWidth * glConfig.vidHeight*4 );
+	depthReadback = R_StaticAlloc( glConfig.vidWidth * glConfig.vidHeight * 4 );
+	memset( depthReadback, 0, glConfig.vidWidth * glConfig.vidHeight * 4 );
 
-	qglReadPixels( 0, 0, glConfig.vidWidth, glConfig.vidHeight, GL_DEPTH_COMPONENT , GL_FLOAT, depthReadback );
+	qglReadPixels( 0, 0, glConfig.vidWidth, glConfig.vidHeight,
+		GL_DEPTH_COMPONENT, GL_FLOAT, depthReadback );
 
 #if 0
 	for ( i = 0 ; i < glConfig.vidWidth * glConfig.vidHeight ; i++ ) {
@@ -353,7 +367,8 @@ void RB_ShowDepthBuffer( void ) {
 	}
 #endif
 
-	qglDrawPixels( glConfig.vidWidth, glConfig.vidHeight, GL_RGBA , GL_UNSIGNED_BYTE, depthReadback );
+	qglDrawPixels( glConfig.vidWidth, glConfig.vidHeight, GL_RGBA,
+		GL_UNSIGNED_BYTE, depthReadback );
 	R_StaticFree( depthReadback );
 }
 
@@ -366,9 +381,9 @@ based on how many lights are effecting it
 =================
 */
 void RB_ShowLightCount( void ) {
-	int		i;
-	const drawSurf_t	*surf;
-	const viewLight_t	*vLight;
+	int                i;
+	const drawSurf_t  *surf;
+	const viewLight_t *vLight;
 
 	if ( !r_showLightCount.GetBool() ) {
 		return;
@@ -393,15 +408,19 @@ void RB_ShowLightCount( void ) {
 
 	GL_BindImage( globalImages->defaultImage );
 
-	for ( vLight = backEnd.viewDef->viewLights ; vLight ; vLight = vLight->next ) {
-		for ( i = 0 ; i < 2 ; i++ ) {
-			for ( surf = i ? vLight->localInteractions: vLight->globalInteractions; surf; surf = (drawSurf_t *)surf->nextOnLight ) {
+	for ( vLight = backEnd.viewDef->viewLights; vLight;
+		vLight = vLight->next ) {
+		for ( i = 0; i < 2; i++ ) {
+			for ( surf = i ? vLight->localInteractions
+						   : vLight->globalInteractions;
+				surf; surf = (drawSurf_t *)surf->nextOnLight ) {
 				RB_SimpleSurfaceSetup( surf );
 				if ( !surf->geo->ambientCache ) {
 					continue;
 				}
 
-				const idDrawVert	*ac = (idDrawVert *)GL_BindVertexCache( surf->geo->ambientCache );
+				const idDrawVert *ac =
+					(idDrawVert *)GL_BindVertexCache( surf->geo->ambientCache );
 				qglVertexPointer( 3, GL_FLOAT, sizeof( idDrawVert ), &ac->xyz );
 				RB_DrawElementsWithCounters( surf->geo );
 			}
@@ -416,7 +435,6 @@ void RB_ShowLightCount( void ) {
 	}
 }
 
-
 /*
 =================
 RB_ShowSilhouette
@@ -426,9 +444,9 @@ plane extends from, allowing you to see doubled edges
 =================
 */
 void RB_ShowSilhouette( void ) {
-	int		i;
-	const drawSurf_t	*surf;
-	const viewLight_t	*vLight;
+	int                i;
+	const drawSurf_t  *surf;
+	const viewLight_t *vLight;
 
 	if ( !r_showSilhouette.GetBool() ) {
 		return;
@@ -449,9 +467,8 @@ void RB_ShowSilhouette( void ) {
 	GL_Cull( CT_TWO_SIDED );
 	qglDisable( GL_DEPTH_TEST );
 
-	RB_RenderDrawSurfListWithFunction( backEnd.viewDef->drawSurfs, backEnd.viewDef->numDrawSurfs, 
-		RB_T_RenderTriangleSurface );
-
+	RB_RenderDrawSurfListWithFunction( backEnd.viewDef->drawSurfs,
+		backEnd.viewDef->numDrawSurfs, RB_T_RenderTriangleSurface );
 
 	//
 	// now blend in edges that cast silhouettes
@@ -460,34 +477,35 @@ void RB_ShowSilhouette( void ) {
 	qglColor3f( 0.5, 0, 0 );
 	GL_State( GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE );
 
-	for ( vLight = backEnd.viewDef->viewLights ; vLight ; vLight = vLight->next ) {
-		for ( i = 0 ; i < 2 ; i++ ) {
-			for ( surf = i ? vLight->localShadows : vLight->globalShadows
-				; surf ; surf = (drawSurf_t *)surf->nextOnLight ) {
+	for ( vLight = backEnd.viewDef->viewLights; vLight;
+		vLight = vLight->next ) {
+		for ( i = 0; i < 2; i++ ) {
+			for ( surf = i ? vLight->localShadows : vLight->globalShadows; surf;
+				surf = (drawSurf_t *)surf->nextOnLight ) {
 				RB_SimpleSurfaceSetup( surf );
 
-				const srfTriangles_t	*tri = surf->geo;
+				const srfTriangles_t *tri = surf->geo;
 
-				qglVertexPointer( 3, GL_FLOAT, sizeof( shadowCache_t ), GL_BindVertexCache( tri->shadowCache ) );
+				qglVertexPointer( 3, GL_FLOAT, sizeof( shadowCache_t ),
+					GL_BindVertexCache( tri->shadowCache ) );
 				qglBegin( GL_LINES );
 
-				for ( int j = 0 ; j < tri->numIndexes ; j+=3 ) {
-					int		i1 = tri->indexes[j+0];
-					int		i2 = tri->indexes[j+1];
-					int		i3 = tri->indexes[j+2];
+				for ( int j = 0; j < tri->numIndexes; j += 3 ) {
+					int i1 = tri->indexes[j + 0];
+					int i2 = tri->indexes[j + 1];
+					int i3 = tri->indexes[j + 2];
 
-					if ( (i1 & 1) + (i2 & 1) + (i3 & 1) == 1 ) {
-						if ( (i1 & 1) + (i2 & 1) == 0 ) {
+					if ( ( i1 & 1 ) + ( i2 & 1 ) + ( i3 & 1 ) == 1 ) {
+						if ( ( i1 & 1 ) + ( i2 & 1 ) == 0 ) {
 							qglArrayElement( i1 );
 							qglArrayElement( i2 );
-						} else if ( (i1 & 1 ) + (i3 & 1) == 0 ) {
+						} else if ( ( i1 & 1 ) + ( i3 & 1 ) == 0 ) {
 							qglArrayElement( i1 );
 							qglArrayElement( i3 );
 						}
 					}
 				}
 				qglEnd();
-
 			}
 		}
 	}
@@ -495,11 +513,9 @@ void RB_ShowSilhouette( void ) {
 	qglEnable( GL_DEPTH_TEST );
 
 	GL_State( GLS_DEFAULT );
-	qglColor3f( 1,1,1 );
+	qglColor3f( 1, 1, 1 );
 	GL_Cull( CT_FRONT_SIDED );
 }
-
-
 
 /*
 =================
@@ -510,9 +526,9 @@ and count up the total fill usage
 =================
 */
 static void RB_ShowShadowCount( void ) {
-	int		i;
-	const drawSurf_t	*surf;
-	const viewLight_t	*vLight;
+	int                i;
+	const drawSurf_t  *surf;
+	const viewLight_t *vLight;
 
 	if ( !r_showShadowCount.GetBool() ) {
 		return;
@@ -534,12 +550,13 @@ static void RB_ShowShadowCount( void ) {
 	// draw both sides
 	GL_Cull( CT_TWO_SIDED );
 
-	for ( vLight = backEnd.viewDef->viewLights ; vLight ; vLight = vLight->next ) {
-		for ( i = 0 ; i < 2 ; i++ ) {
-			for ( surf = i ? vLight->localShadows : vLight->globalShadows 
-				; surf ; surf = (drawSurf_t *)surf->nextOnLight ) {
+	for ( vLight = backEnd.viewDef->viewLights; vLight;
+		vLight = vLight->next ) {
+		for ( i = 0; i < 2; i++ ) {
+			for ( surf = i ? vLight->localShadows : vLight->globalShadows; surf;
+				surf = (drawSurf_t *)surf->nextOnLight ) {
 				RB_SimpleSurfaceSetup( surf );
-				const srfTriangles_t	*tri = surf->geo;
+				const srfTriangles_t *tri = surf->geo;
 				if ( !tri->shadowCache ) {
 					continue;
 				}
@@ -557,7 +574,8 @@ static void RB_ShowShadowCount( void ) {
 					}
 				}
 
-				shadowCache_t *cache = (shadowCache_t *)GL_BindVertexCache( tri->shadowCache );
+				shadowCache_t *cache =
+					(shadowCache_t *)GL_BindVertexCache( tri->shadowCache );
 				qglVertexPointer( 4, GL_FLOAT, sizeof( *cache ), &cache->xyz );
 				RB_DrawElementsWithCounters( tri );
 			}
@@ -582,7 +600,6 @@ static void RB_ShowShadowCount( void ) {
 	GL_Cull( CT_FRONT_SIDED );
 }
 
-
 /*
 ===============
 RB_T_RenderTriangleSurfaceAsLines
@@ -597,16 +614,15 @@ void RB_T_RenderTriangleSurfaceAsLines( const drawSurf_t *surf ) {
 	}
 
 	qglBegin( GL_LINES );
-	for ( int i = 0 ; i < tri->numIndexes ; i+= 3 ) {
-		for ( int j = 0 ; j < 3 ; j++ ) {
+	for ( int i = 0; i < tri->numIndexes; i += 3 ) {
+		for ( int j = 0; j < 3; j++ ) {
 			int k = ( j + 1 ) % 3;
-			qglVertex3fv( tri->verts[ tri->silIndexes[i+j] ].xyz.ToFloatPtr() );
-			qglVertex3fv( tri->verts[ tri->silIndexes[i+k] ].xyz.ToFloatPtr() );
+			qglVertex3fv( tri->verts[tri->silIndexes[i + j]].xyz.ToFloatPtr() );
+			qglVertex3fv( tri->verts[tri->silIndexes[i + k]].xyz.ToFloatPtr() );
 		}
 	}
 	qglEnd();
 }
-
 
 /*
 =====================
@@ -617,7 +633,7 @@ Debugging tool
 */
 static void RB_ShowTris( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	modelTrace_t mt;
-	idVec3 end;
+	idVec3       end;
 
 	if ( !r_showTris.GetInteger() ) {
 		return;
@@ -630,26 +646,26 @@ static void RB_ShowTris( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	qglColor3f( 1, 1, 1 );
 
-
 	GL_State( GLS_POLYMODE_LINE );
 
 	switch ( r_showTris.GetInteger() ) {
-	case 1:	// only draw visible ones
-		qglPolygonOffset( -1, -2 );
-		qglEnable( GL_POLYGON_OFFSET_LINE );
-		break;
-	default:
-	case 2:	// draw all front facing
-		GL_Cull( CT_FRONT_SIDED );
-		qglDisable( GL_DEPTH_TEST );
-		break;
-	case 3: // draw all
-		GL_Cull( CT_TWO_SIDED );
-		qglDisable( GL_DEPTH_TEST );
-		break;
+		case 1: // only draw visible ones
+			qglPolygonOffset( -1, -2 );
+			qglEnable( GL_POLYGON_OFFSET_LINE );
+			break;
+		default:
+		case 2: // draw all front facing
+			GL_Cull( CT_FRONT_SIDED );
+			qglDisable( GL_DEPTH_TEST );
+			break;
+		case 3: // draw all
+			GL_Cull( CT_TWO_SIDED );
+			qglDisable( GL_DEPTH_TEST );
+			break;
 	}
 
-	RB_RenderDrawSurfListWithFunction( drawSurfs, numDrawSurfs, RB_T_RenderTriangleSurface );
+	RB_RenderDrawSurfListWithFunction(
+		drawSurfs, numDrawSurfs, RB_T_RenderTriangleSurface );
 
 	qglEnable( GL_DEPTH_TEST );
 	qglDisable( GL_POLYGON_OFFSET_LINE );
@@ -658,7 +674,6 @@ static void RB_ShowTris( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	GL_State( GLS_DEFAULT );
 	GL_Cull( CT_FRONT_SIDED );
 }
-
 
 /*
 =====================
@@ -669,14 +684,15 @@ Debugging tool
 */
 static void RB_ShowSurfaceInfo( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	modelTrace_t mt;
-	idVec3 start, end;
-	
+	idVec3       start, end;
+
 	if ( !r_showSurfaceInfo.GetBool() ) {
 		return;
 	}
 
 	// start far enough away that we don't hit the player model
-	start = tr.primaryView->renderView.vieworg + tr.primaryView->renderView.viewaxis[0] * 16;
+	start = tr.primaryView->renderView.vieworg
+		+ tr.primaryView->renderView.viewaxis[0] * 16;
 	end = start + tr.primaryView->renderView.viewaxis[0] * 1000.0f;
 	if ( !tr.primaryWorld->Trace( mt, start, end, 0.0f, false ) ) {
 		return;
@@ -694,16 +710,17 @@ static void RB_ShowSurfaceInfo( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	qglPolygonOffset( -1, -2 );
 	qglEnable( GL_POLYGON_OFFSET_LINE );
 
-	idVec3	trans[3];
-	float	matrix[16];
+	idVec3 trans[3];
+	float  matrix[16];
 
 	// transform the object verts into global space
 	R_AxisToModelMatrix( mt.entity->axis, mt.entity->origin, matrix );
 
-	tr.primaryWorld->DrawText( mt.entity->hModel->Name(), mt.point + tr.primaryView->renderView.viewaxis[2] * 12,
-		0.35f, colorRed, tr.primaryView->renderView.viewaxis );
-	tr.primaryWorld->DrawText( mt.material->GetName(), mt.point, 
-		0.35f, colorBlue, tr.primaryView->renderView.viewaxis );
+	tr.primaryWorld->DrawText( mt.entity->hModel->Name(),
+		mt.point + tr.primaryView->renderView.viewaxis[2] * 12, 0.35f, colorRed,
+		tr.primaryView->renderView.viewaxis );
+	tr.primaryWorld->DrawText( mt.material->GetName(), mt.point, 0.35f,
+		colorBlue, tr.primaryView->renderView.viewaxis );
 
 	qglEnable( GL_DEPTH_TEST );
 	qglDisable( GL_POLYGON_OFFSET_LINE );
@@ -712,7 +729,6 @@ static void RB_ShowSurfaceInfo( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	GL_State( GLS_DEFAULT );
 	GL_Cull( CT_FRONT_SIDED );
 }
-
 
 /*
 =====================
@@ -727,7 +743,7 @@ static void RB_ShowViewEntitys( viewEntity_t *vModels ) {
 	}
 	if ( r_showViewEntitys.GetInteger() == 2 ) {
 		common->Printf( "view entities: " );
-		for ( ; vModels ; vModels = vModels->next ) {
+		for ( ; vModels; vModels = vModels->next ) {
 			common->Printf( "%i ", vModels->entityDef->index );
 		}
 		common->Printf( "\n" );
@@ -741,15 +757,14 @@ static void RB_ShowViewEntitys( viewEntity_t *vModels ) {
 
 	qglColor3f( 1, 1, 1 );
 
-
 	GL_State( GLS_POLYMODE_LINE );
 
 	GL_Cull( CT_TWO_SIDED );
 	qglDisable( GL_DEPTH_TEST );
 	qglDisable( GL_SCISSOR_TEST );
 
-	for ( ; vModels ; vModels = vModels->next ) {
-		idBounds	b;
+	for ( ; vModels; vModels = vModels->next ) {
+		idBounds b;
 
 		qglLoadMatrixf( vModels->modelViewMatrix );
 
@@ -761,13 +776,12 @@ static void RB_ShowViewEntitys( viewEntity_t *vModels ) {
 		qglColor3f( 1, 1, 0 );
 		RB_DrawBounds( vModels->entityDef->referenceBounds );
 
-
 		// draw the model bounds in white
 		qglColor3f( 1, 1, 1 );
 
 		idRenderModel *model = R_EntityDefDynamicModel( vModels->entityDef );
 		if ( !model ) {
-			continue;	// particles won't instantiate without a current view
+			continue; // particles won't instantiate without a current view
 		}
 		b = model->Bounds( &vModels->entityDef->parms );
 		RB_DrawBounds( b );
@@ -790,9 +804,9 @@ green if they have a negative texture area, or blue if degenerate area
 =====================
 */
 static void RB_ShowTexturePolarity( drawSurf_t **drawSurfs, int numDrawSurfs ) {
-	int		i, j;
-	drawSurf_t	*drawSurf;
-	const srfTriangles_t	*tri;
+	int                   i, j;
+	drawSurf_t           *drawSurf;
+	const srfTriangles_t *tri;
 
 	if ( !r_showTexturePolarity.GetBool() ) {
 		return;
@@ -805,7 +819,7 @@ static void RB_ShowTexturePolarity( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	qglColor3f( 1, 1, 1 );
 
-	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( i = 0; i < numDrawSurfs; i++ ) {
 		drawSurf = drawSurfs[i];
 		tri = drawSurf->geo;
 		if ( !tri->verts ) {
@@ -815,14 +829,14 @@ static void RB_ShowTexturePolarity( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		RB_SimpleSurfaceSetup( drawSurf );
 
 		qglBegin( GL_TRIANGLES );
-		for ( j = 0 ; j < tri->numIndexes ; j+=3 ) {
-			idDrawVert	*a, *b, *c;
-			float		d0[5], d1[5];
-			float		area;
+		for ( j = 0; j < tri->numIndexes; j += 3 ) {
+			idDrawVert *a, *b, *c;
+			float       d0[5], d1[5];
+			float       area;
 
 			a = tri->verts + tri->indexes[j];
-			b = tri->verts + tri->indexes[j+1];
-			c = tri->verts + tri->indexes[j+2];
+			b = tri->verts + tri->indexes[j + 1];
+			c = tri->verts + tri->indexes[j + 2];
 
 			// VectorSubtract( b->xyz, a->xyz, d0 );
 			d0[3] = b->st[0] - a->st[0];
@@ -835,7 +849,7 @@ static void RB_ShowTexturePolarity( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 			if ( idMath::Fabs( area ) < 0.0001 ) {
 				qglColor4f( 0, 0, 1, 0.5 );
-			} else  if ( area < 0 ) {
+			} else if ( area < 0 ) {
 				qglColor4f( 1, 0, 0, 0.5 );
 			} else {
 				qglColor4f( 0, 1, 0, 0.5 );
@@ -850,7 +864,6 @@ static void RB_ShowTexturePolarity( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	GL_State( GLS_DEFAULT );
 }
 
-
 /*
 =====================
 RB_ShowUnsmoothedTangents
@@ -858,10 +871,11 @@ RB_ShowUnsmoothedTangents
 Shade materials that are using unsmoothed tangents
 =====================
 */
-static void RB_ShowUnsmoothedTangents( drawSurf_t **drawSurfs, int numDrawSurfs ) {
-	int		i, j;
-	drawSurf_t	*drawSurf;
-	const srfTriangles_t	*tri;
+static void RB_ShowUnsmoothedTangents(
+	drawSurf_t **drawSurfs, int numDrawSurfs ) {
+	int                   i, j;
+	drawSurf_t           *drawSurf;
+	const srfTriangles_t *tri;
 
 	if ( !r_showUnsmoothedTangents.GetBool() ) {
 		return;
@@ -874,7 +888,7 @@ static void RB_ShowUnsmoothedTangents( drawSurf_t **drawSurfs, int numDrawSurfs 
 
 	qglColor4f( 0, 1, 0, 0.5 );
 
-	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( i = 0; i < numDrawSurfs; i++ ) {
 		drawSurf = drawSurfs[i];
 
 		if ( !drawSurf->material->UseUnsmoothedTangents() ) {
@@ -885,12 +899,12 @@ static void RB_ShowUnsmoothedTangents( drawSurf_t **drawSurfs, int numDrawSurfs 
 
 		tri = drawSurf->geo;
 		qglBegin( GL_TRIANGLES );
-		for ( j = 0 ; j < tri->numIndexes ; j+=3 ) {
-			idDrawVert	*a, *b, *c;
+		for ( j = 0; j < tri->numIndexes; j += 3 ) {
+			idDrawVert *a, *b, *c;
 
 			a = tri->verts + tri->indexes[j];
-			b = tri->verts + tri->indexes[j+1];
-			c = tri->verts + tri->indexes[j+2];
+			b = tri->verts + tri->indexes[j + 1];
+			c = tri->verts + tri->indexes[j + 2];
 
 			qglVertex3fv( a->xyz.ToFloatPtr() );
 			qglVertex3fv( b->xyz.ToFloatPtr() );
@@ -901,7 +915,6 @@ static void RB_ShowUnsmoothedTangents( drawSurf_t **drawSurfs, int numDrawSurfs 
 
 	GL_State( GLS_DEFAULT );
 }
-
 
 /*
 =====================
@@ -914,9 +927,9 @@ Shade a triangle by the RGB colors of its tangent space
 =====================
 */
 static void RB_ShowTangentSpace( drawSurf_t **drawSurfs, int numDrawSurfs ) {
-	int		i, j;
-	drawSurf_t	*drawSurf;
-	const srfTriangles_t	*tri;
+	int                   i, j;
+	drawSurf_t           *drawSurf;
+	const srfTriangles_t *tri;
 
 	if ( !r_showTangentSpace.GetInteger() ) {
 		return;
@@ -927,7 +940,7 @@ static void RB_ShowTangentSpace( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	GL_State( GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA );
 
-	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( i = 0; i < numDrawSurfs; i++ ) {
 		drawSurf = drawSurfs[i];
 
 		RB_SimpleSurfaceSetup( drawSurf );
@@ -937,19 +950,21 @@ static void RB_ShowTangentSpace( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 			continue;
 		}
 		qglBegin( GL_TRIANGLES );
-		for ( j = 0 ; j < tri->numIndexes ; j++ ) {
+		for ( j = 0; j < tri->numIndexes; j++ ) {
 			const idDrawVert *v;
 
 			v = &tri->verts[tri->indexes[j]];
 
 			if ( r_showTangentSpace.GetInteger() == 1 ) {
-				qglColor4f( 0.5 + 0.5 * v->tangents[0][0],  0.5 + 0.5 * v->tangents[0][1],  
+				qglColor4f( 0.5 + 0.5 * v->tangents[0][0],
+					0.5 + 0.5 * v->tangents[0][1],
 					0.5 + 0.5 * v->tangents[0][2], 0.5 );
 			} else if ( r_showTangentSpace.GetInteger() == 2 ) {
-				qglColor4f( 0.5 + 0.5 * v->tangents[1][0],  0.5 + 0.5 * v->tangents[1][1],  
+				qglColor4f( 0.5 + 0.5 * v->tangents[1][0],
+					0.5 + 0.5 * v->tangents[1][1],
 					0.5 + 0.5 * v->tangents[1][2], 0.5 );
 			} else {
-				qglColor4f( 0.5 + 0.5 * v->normal[0],  0.5 + 0.5 * v->normal[1],  
+				qglColor4f( 0.5 + 0.5 * v->normal[0], 0.5 + 0.5 * v->normal[1],
 					0.5 + 0.5 * v->normal[2], 0.5 );
 			}
 			qglVertex3fv( v->xyz.ToFloatPtr() );
@@ -968,9 +983,9 @@ Draw each triangle with the solid vertex colors
 =====================
 */
 static void RB_ShowVertexColor( drawSurf_t **drawSurfs, int numDrawSurfs ) {
-	int		i, j;
-	drawSurf_t	*drawSurf;
-	const srfTriangles_t	*tri;
+	int                   i, j;
+	drawSurf_t           *drawSurf;
+	const srfTriangles_t *tri;
 
 	if ( !r_showVertexColor.GetBool() ) {
 		return;
@@ -981,7 +996,7 @@ static void RB_ShowVertexColor( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	GL_State( GLS_DEPTHFUNC_LESS );
 
-	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( i = 0; i < numDrawSurfs; i++ ) {
 		drawSurf = drawSurfs[i];
 
 		RB_SimpleSurfaceSetup( drawSurf );
@@ -991,7 +1006,7 @@ static void RB_ShowVertexColor( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 			continue;
 		}
 		qglBegin( GL_TRIANGLES );
-		for ( j = 0 ; j < tri->numIndexes ; j++ ) {
+		for ( j = 0; j < tri->numIndexes; j++ ) {
 			const idDrawVert *v;
 
 			v = &tri->verts[tri->indexes[j]];
@@ -1004,7 +1019,6 @@ static void RB_ShowVertexColor( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	GL_State( GLS_DEFAULT );
 }
 
-
 /*
 =====================
 RB_ShowNormals
@@ -1013,13 +1027,13 @@ Debugging tool
 =====================
 */
 static void RB_ShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
-	int			i, j;
-	drawSurf_t	*drawSurf;
-	idVec3		end;
-	const srfTriangles_t	*tri;
-	float		size;
-	bool		showNumbers;
-	idVec3		pos;
+	int                   i, j;
+	drawSurf_t           *drawSurf;
+	idVec3                end;
+	const srfTriangles_t *tri;
+	float                 size;
+	bool                  showNumbers;
+	idVec3                pos;
 
 	if ( r_showNormals.GetFloat() == 0.0f ) {
 		return;
@@ -1044,7 +1058,7 @@ static void RB_ShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		showNumbers = false;
 	}
 
-	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( i = 0; i < numDrawSurfs; i++ ) {
 		drawSurf = drawSurfs[i];
 
 		RB_SimpleSurfaceSetup( drawSurf );
@@ -1055,7 +1069,7 @@ static void RB_ShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		}
 
 		qglBegin( GL_LINES );
-		for ( j = 0 ; j < tri->numVerts ; j++ ) {
+		for ( j = 0; j < tri->numVerts; j++ ) {
 			qglColor3f( 0, 0, 1 );
 			qglVertex3fv( tri->verts[j].xyz.ToFloatPtr() );
 			VectorMA( tri->verts[j].xyz, size, tri->verts[j].normal, end );
@@ -1076,28 +1090,38 @@ static void RB_ShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	if ( showNumbers ) {
 		RB_SimpleWorldSetup();
-		for ( i = 0 ; i < numDrawSurfs ; i++ ) {
+		for ( i = 0; i < numDrawSurfs; i++ ) {
 			drawSurf = drawSurfs[i];
 			tri = drawSurf->geo;
 			if ( !tri->verts ) {
 				continue;
 			}
-			
-			for ( j = 0 ; j < tri->numVerts ; j++ ) {
-				R_LocalPointToGlobal( drawSurf->space->modelMatrix, tri->verts[j].xyz + tri->verts[j].tangents[0] + tri->verts[j].normal * 0.2f, pos );
-				RB_DrawText( va( "%d", j ), pos, 0.01f, colorWhite, backEnd.viewDef->renderView.viewaxis, 1 );
+
+			for ( j = 0; j < tri->numVerts; j++ ) {
+				R_LocalPointToGlobal( drawSurf->space->modelMatrix,
+					tri->verts[j].xyz + tri->verts[j].tangents[0]
+						+ tri->verts[j].normal * 0.2f,
+					pos );
+				RB_DrawText( va( "%d", j ), pos, 0.01f, colorWhite,
+					backEnd.viewDef->renderView.viewaxis, 1 );
 			}
 
-			for ( j = 0 ; j < tri->numIndexes; j += 3 ) {
-				R_LocalPointToGlobal( drawSurf->space->modelMatrix, ( tri->verts[ tri->indexes[ j + 0 ] ].xyz + tri->verts[ tri->indexes[ j + 1 ] ].xyz + tri->verts[ tri->indexes[ j + 2 ] ].xyz ) * ( 1.0f / 3.0f ) + tri->verts[ tri->indexes[ j + 0 ] ].normal * 0.2f, pos );
-				RB_DrawText( va( "%d", j / 3 ), pos, 0.01f, colorCyan, backEnd.viewDef->renderView.viewaxis, 1 );
+			for ( j = 0; j < tri->numIndexes; j += 3 ) {
+				R_LocalPointToGlobal( drawSurf->space->modelMatrix,
+					( tri->verts[tri->indexes[j + 0]].xyz
+						+ tri->verts[tri->indexes[j + 1]].xyz
+						+ tri->verts[tri->indexes[j + 2]].xyz )
+							* ( 1.0f / 3.0f )
+						+ tri->verts[tri->indexes[j + 0]].normal * 0.2f,
+					pos );
+				RB_DrawText( va( "%d", j / 3 ), pos, 0.01f, colorCyan,
+					backEnd.viewDef->renderView.viewaxis, 1 );
 			}
 		}
 	}
 
 	qglEnable( GL_STENCIL_TEST );
 }
-
 
 /*
 =====================
@@ -1107,10 +1131,10 @@ Debugging tool
 =====================
 */
 static void RB_AltShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
-	int			i, j, k;
-	drawSurf_t	*drawSurf;
-	idVec3		end;
-	const srfTriangles_t	*tri;
+	int                   i, j, k;
+	drawSurf_t           *drawSurf;
+	idVec3                end;
+	const srfTriangles_t *tri;
 
 	if ( r_showNormals.GetFloat() == 0.0f ) {
 		return;
@@ -1123,27 +1147,27 @@ static void RB_AltShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	qglDisable( GL_STENCIL_TEST );
 	qglDisable( GL_DEPTH_TEST );
 
-	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( i = 0; i < numDrawSurfs; i++ ) {
 		drawSurf = drawSurfs[i];
 
 		RB_SimpleSurfaceSetup( drawSurf );
 
 		tri = drawSurf->geo;
 		qglBegin( GL_LINES );
-		for ( j = 0 ; j < tri->numIndexes ; j += 3 ) {
+		for ( j = 0; j < tri->numIndexes; j += 3 ) {
 			const idDrawVert *v[3];
-			idVec3		mid;
+			idVec3            mid;
 
-			v[0] = &tri->verts[tri->indexes[j+0]];
-			v[1] = &tri->verts[tri->indexes[j+1]];
-			v[2] = &tri->verts[tri->indexes[j+2]];
+			v[0] = &tri->verts[tri->indexes[j + 0]];
+			v[1] = &tri->verts[tri->indexes[j + 1]];
+			v[2] = &tri->verts[tri->indexes[j + 2]];
 
 			// make the midpoint slightly above the triangle
 			mid = ( v[0]->xyz + v[1]->xyz + v[2]->xyz ) * ( 1.0f / 3.0f );
-			mid += 0.1f * tri->facePlanes[ j / 3 ].Normal();
+			mid += 0.1f * tri->facePlanes[j / 3].Normal();
 
-			for ( k = 0 ; k < 3 ; k++ ) {
-				idVec3	pos;
+			for ( k = 0; k < 3; k++ ) {
+				idVec3 pos;
 
 				pos = ( mid + v[k]->xyz * 3.0f ) * 0.25f;
 
@@ -1154,12 +1178,14 @@ static void RB_AltShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 				qglColor3f( 1, 0, 0 );
 				qglVertex3fv( pos.ToFloatPtr() );
-				VectorMA( pos, r_showNormals.GetFloat(), v[k]->tangents[0], end );
+				VectorMA(
+					pos, r_showNormals.GetFloat(), v[k]->tangents[0], end );
 				qglVertex3fv( end.ToFloatPtr() );
 
 				qglColor3f( 0, 1, 0 );
 				qglVertex3fv( pos.ToFloatPtr() );
-				VectorMA( pos, r_showNormals.GetFloat(), v[k]->tangents[1], end );
+				VectorMA(
+					pos, r_showNormals.GetFloat(), v[k]->tangents[1], end );
 				qglVertex3fv( end.ToFloatPtr() );
 
 				qglColor3f( 1, 1, 1 );
@@ -1174,8 +1200,6 @@ static void RB_AltShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	qglEnable( GL_STENCIL_TEST );
 }
 
-
-
 /*
 =====================
 RB_ShowTextureVectors
@@ -1184,9 +1208,9 @@ Draw texture vectors in the center of each triangle
 =====================
 */
 static void RB_ShowTextureVectors( drawSurf_t **drawSurfs, int numDrawSurfs ) {
-	int			i, j;
-	drawSurf_t	*drawSurf;
-	const srfTriangles_t	*tri;
+	int                   i, j;
+	drawSurf_t           *drawSurf;
+	const srfTriangles_t *tri;
 
 	if ( r_showTextureVectors.GetFloat() == 0.0f ) {
 		return;
@@ -1197,7 +1221,7 @@ static void RB_ShowTextureVectors( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	GL_BindNull();
 
-	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( i = 0; i < numDrawSurfs; i++ ) {
 		drawSurf = drawSurfs[i];
 
 		tri = drawSurf->geo;
@@ -1213,21 +1237,21 @@ static void RB_ShowTextureVectors( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		// draw non-shared edges in yellow
 		qglBegin( GL_LINES );
 
-		for ( j = 0 ; j < tri->numIndexes ; j+= 3 ) {
+		for ( j = 0; j < tri->numIndexes; j += 3 ) {
 			const idDrawVert *a, *b, *c;
-			float	area, inva;
-			idVec3	temp;
-			float		d0[5], d1[5];
-			idVec3		mid;
-			idVec3		tangents[2];
+			float             area, inva;
+			idVec3            temp;
+			float             d0[5], d1[5];
+			idVec3            mid;
+			idVec3            tangents[2];
 
-			a = &tri->verts[tri->indexes[j+0]];
-			b = &tri->verts[tri->indexes[j+1]];
-			c = &tri->verts[tri->indexes[j+2]];
+			a = &tri->verts[tri->indexes[j + 0]];
+			b = &tri->verts[tri->indexes[j + 1]];
+			c = &tri->verts[tri->indexes[j + 2]];
 
 			// make the midpoint slightly above the triangle
 			mid = ( a->xyz + b->xyz + c->xyz ) * ( 1.0f / 3.0f );
-			mid += 0.1f * tri->facePlanes[ j / 3 ].Normal();
+			mid += 0.1f * tri->facePlanes[j / 3].Normal();
 
 			// calculate the texture vectors
 			VectorSubtract( b->xyz, a->xyz, d0 );
@@ -1243,15 +1267,15 @@ static void RB_ShowTextureVectors( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 			}
 			inva = 1.0 / area;
 
-			temp[0] = (d0[0] * d1[4] - d0[4] * d1[0]) * inva;
-			temp[1] = (d0[1] * d1[4] - d0[4] * d1[1]) * inva;
-			temp[2] = (d0[2] * d1[4] - d0[4] * d1[2]) * inva;
+			temp[0] = ( d0[0] * d1[4] - d0[4] * d1[0] ) * inva;
+			temp[1] = ( d0[1] * d1[4] - d0[4] * d1[1] ) * inva;
+			temp[2] = ( d0[2] * d1[4] - d0[4] * d1[2] ) * inva;
 			temp.Normalize();
 			tangents[0] = temp;
-        
-			temp[0] = (d0[3] * d1[0] - d0[0] * d1[3]) * inva;
-			temp[1] = (d0[3] * d1[1] - d0[1] * d1[3]) * inva;
-			temp[2] = (d0[3] * d1[2] - d0[2] * d1[3]) * inva;
+
+			temp[0] = ( d0[3] * d1[0] - d0[0] * d1[3] ) * inva;
+			temp[1] = ( d0[3] * d1[1] - d0[1] * d1[3] ) * inva;
+			temp[2] = ( d0[3] * d1[2] - d0[2] * d1[3] ) * inva;
 			temp.Normalize();
 			tangents[1] = temp;
 
@@ -1280,9 +1304,9 @@ Draw lines from each vertex to the dominant triangle center
 =====================
 */
 static void RB_ShowDominantTris( drawSurf_t **drawSurfs, int numDrawSurfs ) {
-	int			i, j;
-	drawSurf_t	*drawSurf;
-	const srfTriangles_t	*tri;
+	int                   i, j;
+	drawSurf_t           *drawSurf;
+	const srfTriangles_t *tri;
 
 	if ( !r_showDominantTri.GetBool() ) {
 		return;
@@ -1296,7 +1320,7 @@ static void RB_ShowDominantTris( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	GL_BindNull();
 
-	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( i = 0; i < numDrawSurfs; i++ ) {
 		drawSurf = drawSurfs[i];
 
 		tri = drawSurf->geo;
@@ -1312,9 +1336,9 @@ static void RB_ShowDominantTris( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		qglColor3f( 1, 1, 0 );
 		qglBegin( GL_LINES );
 
-		for ( j = 0 ; j < tri->numVerts ; j++ ) {
+		for ( j = 0; j < tri->numVerts; j++ ) {
 			const idDrawVert *a, *b, *c;
-			idVec3		mid;
+			idVec3            mid;
 
 			// find the midpoint of the dominant tri
 
@@ -1341,11 +1365,11 @@ Debugging tool
 =====================
 */
 static void RB_ShowEdges( drawSurf_t **drawSurfs, int numDrawSurfs ) {
-	int			i, j, k, m, n, o;
-	drawSurf_t	*drawSurf;
-	const srfTriangles_t	*tri;
-	const silEdge_t			*edge;
-	int			danglePlane;
+	int                   i, j, k, m, n, o;
+	drawSurf_t           *drawSurf;
+	const srfTriangles_t *tri;
+	const silEdge_t      *edge;
+	int                   danglePlane;
 
 	if ( !r_showEdges.GetBool() ) {
 		return;
@@ -1357,7 +1381,7 @@ static void RB_ShowEdges( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	GL_BindNull();
 	qglDisable( GL_DEPTH_TEST );
 
-	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( i = 0; i < numDrawSurfs; i++ ) {
 		drawSurf = drawSurfs[i];
 
 		tri = drawSurf->geo;
@@ -1373,18 +1397,19 @@ static void RB_ShowEdges( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		qglColor3f( 1, 1, 0 );
 		qglBegin( GL_LINES );
 
-		for ( j = 0 ; j < tri->numIndexes ; j+= 3 ) {
-			for ( k = 0 ; k < 3 ; k++ ) {
-				int		l, i1, i2;
+		for ( j = 0; j < tri->numIndexes; j += 3 ) {
+			for ( k = 0; k < 3; k++ ) {
+				int l, i1, i2;
 				l = ( k == 2 ) ? 0 : k + 1;
-				i1 = tri->indexes[j+k];
-				i2 = tri->indexes[j+l];
+				i1 = tri->indexes[j + k];
+				i2 = tri->indexes[j + l];
 
 				// if these are used backwards, the edge is shared
-				for ( m = 0 ; m < tri->numIndexes ; m += 3 ) {
-					for ( n = 0 ; n < 3 ; n++ ) {
+				for ( m = 0; m < tri->numIndexes; m += 3 ) {
+					for ( n = 0; n < 3; n++ ) {
 						o = ( n == 2 ) ? 0 : n + 1;
-						if ( tri->indexes[m+n] == i2 && tri->indexes[m+o] == i1 ) {
+						if ( tri->indexes[m + n] == i2
+							&& tri->indexes[m + o] == i1 ) {
 							break;
 						}
 					}
@@ -1395,10 +1420,9 @@ static void RB_ShowEdges( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 				// if we didn't find a backwards listing, draw it in yellow
 				if ( m == tri->numIndexes ) {
-					qglVertex3fv( ac[ i1 ].xyz.ToFloatPtr() );
-					qglVertex3fv( ac[ i2 ].xyz.ToFloatPtr() );
+					qglVertex3fv( ac[i1].xyz.ToFloatPtr() );
+					qglVertex3fv( ac[i2].xyz.ToFloatPtr() );
 				}
-
 			}
 		}
 
@@ -1416,15 +1440,15 @@ static void RB_ShowEdges( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		qglColor3f( 1, 0, 0 );
 
 		qglBegin( GL_LINES );
-		for ( j = 0 ; j < tri->numSilEdges ; j++ ) {
+		for ( j = 0; j < tri->numSilEdges; j++ ) {
 			edge = tri->silEdges + j;
 
 			if ( edge->p1 != danglePlane && edge->p2 != danglePlane ) {
 				continue;
 			}
 
-			qglVertex3fv( ac[ edge->v1 ].xyz.ToFloatPtr() );
-			qglVertex3fv( ac[ edge->v2 ].xyz.ToFloatPtr() );
+			qglVertex3fv( ac[edge->v1].xyz.ToFloatPtr() );
+			qglVertex3fv( ac[edge->v2].xyz.ToFloatPtr() );
 		}
 		qglEnd();
 	}
@@ -1437,16 +1461,16 @@ static void RB_ShowEdges( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 RB_ShowLights
 
 Visualize all light volumes used in the current scene
-r_showLights 1	: just print volumes numbers, highlighting ones covering the view
-r_showLights 2	: also draw planes of each volume
-r_showLights 3	: also draw edges of each volume
+r_showLights 1	: just print volumes numbers, highlighting ones covering the
+view r_showLights 2	: also draw planes of each volume r_showLights 3	: also
+draw edges of each volume
 ==============
 */
 void RB_ShowLights( void ) {
-	const idRenderLightLocal	*light;
-	int					count;
-	srfTriangles_t		*tri;
-	viewLight_t			*vLight;
+	const idRenderLightLocal *light;
+	int                       count;
+	srfTriangles_t           *tri;
+	viewLight_t              *vLight;
 
 	if ( !r_showLights.GetInteger() ) {
 		return;
@@ -1459,15 +1483,14 @@ void RB_ShowLights( void ) {
 	GL_BindNull();
 	qglDisable( GL_STENCIL_TEST );
 
-
 	GL_Cull( CT_TWO_SIDED );
 	qglDisable( GL_DEPTH_TEST );
 
-
-	common->Printf( "volumes: " );	// FIXME: not in back end!
+	common->Printf( "volumes: " ); // FIXME: not in back end!
 
 	count = 0;
-	for ( vLight = backEnd.viewDef->viewLights ; vLight ; vLight = vLight->next ) {
+	for ( vLight = backEnd.viewDef->viewLights; vLight;
+		vLight = vLight->next ) {
 		light = vLight->lightDef;
 		count++;
 
@@ -1475,7 +1498,8 @@ void RB_ShowLights( void ) {
 
 		// depth buffered planes
 		if ( r_showLights.GetInteger() >= 2 ) {
-			GL_State( GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHMASK );
+			GL_State( GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA
+				| GLS_DEPTHMASK );
 			qglColor4f( 0, 0, 1, 0.25 );
 			qglEnable( GL_DEPTH_TEST );
 			RB_RenderTriangleSurface( tri );
@@ -1483,7 +1507,7 @@ void RB_ShowLights( void ) {
 
 		// non-hidden lines
 		if ( r_showLights.GetInteger() >= 3 ) {
-			GL_State( GLS_POLYMODE_LINE | GLS_DEPTHMASK  );
+			GL_State( GLS_POLYMODE_LINE | GLS_DEPTHMASK );
 			qglDisable( GL_DEPTH_TEST );
 			qglColor3f( 1, 1, 1 );
 			RB_RenderTriangleSurface( tri );
@@ -1491,7 +1515,8 @@ void RB_ShowLights( void ) {
 
 		int index;
 
-		index = backEnd.viewDef->renderWorld->lightDefs.FindIndex( vLight->lightDef );
+		index = backEnd.viewDef->renderWorld->lightDefs.FindIndex(
+			vLight->lightDef );
 		if ( vLight->viewInsideLight ) {
 			// view is in this volume
 			common->Printf( "[%i] ", index );
@@ -1519,7 +1544,7 @@ static void RB_DrawPortal( const idWinding &w, const idVec4 &color ) {
 	qglColor3fv( color.ToFloatPtr() );
 
 	qglBegin( GL_LINE_LOOP );
-	for ( int i = 0 ; i < w.GetNumPoints() ; i++ ) {
+	for ( int i = 0; i < w.GetNumPoints(); i++ ) {
 		qglVertex3fv( w[i].ToFloatPtr() );
 	}
 	qglEnd();
@@ -1545,7 +1570,8 @@ void RB_ShowPortals( void ) {
 
 	GL_State( GLS_DEFAULT );
 
-	((idRenderWorldLocal *)backEnd.viewDef->renderWorld)->ShowPortals( RB_DrawPortal );
+	( (idRenderWorldLocal *)backEnd.viewDef->renderWorld )
+		->ShowPortals( RB_DrawPortal );
 
 	qglEnable( GL_DEPTH_TEST );
 }
@@ -1555,13 +1581,14 @@ void RB_ShowPortals( void ) {
 RB_DrawText
 ================
 */
-static void RB_DrawText( const char *text, const idVec3 &origin, float scale, const idVec4 &color, const idMat3 &viewAxis, const int align ) {
+static void RB_DrawText( const char *text, const idVec3 &origin, float scale,
+	const idVec4 &color, const idMat3 &viewAxis, const int align ) {
 	idList<idVec3> points;
 	RB_GetTextLines( text, origin, scale, viewAxis, align, points );
 
 	qglBegin( GL_LINES );
 	qglColor3fv( color.ToFloatPtr() );
-	for ( int i = 0 ; i < points.Num() ; i++ ) {
+	for ( int i = 0; i < points.Num(); i++ ) {
 		qglVertex3fv( points[i].ToFloatPtr() );
 	}
 	qglEnd();
@@ -1573,9 +1600,9 @@ RB_ShowDebugText
 ================
 */
 void RB_ShowDebugText( void ) {
-	int			i;
-	int			width;
-	debugText_t	*text;
+	int          i;
+	int          width;
+	debugText_t *text;
 
 	if ( !rb_numDebugText ) {
 		return;
@@ -1602,9 +1629,10 @@ void RB_ShowDebugText( void ) {
 	}
 
 	text = rb_debugText;
-	for ( i = 0 ; i < rb_numDebugText; i++, text++ ) {
+	for ( i = 0; i < rb_numDebugText; i++, text++ ) {
 		if ( !text->depthTest ) {
-			RB_DrawText( text->text, text->origin, text->scale, text->color, text->viewAxis, text->align );
+			RB_DrawText( text->text, text->origin, text->scale, text->color,
+				text->viewAxis, text->align );
 		}
 	}
 
@@ -1613,9 +1641,10 @@ void RB_ShowDebugText( void ) {
 	}
 
 	text = rb_debugText;
-	for ( i = 0 ; i < rb_numDebugText; i++, text++ ) {
+	for ( i = 0; i < rb_numDebugText; i++, text++ ) {
 		if ( text->depthTest ) {
-			RB_DrawText( text->text, text->origin, text->scale, text->color, text->viewAxis, text->align );
+			RB_DrawText( text->text, text->origin, text->scale, text->color,
+				text->viewAxis, text->align );
 		}
 	}
 
@@ -1629,9 +1658,9 @@ RB_ShowDebugLines
 ================
 */
 void RB_ShowDebugLines( void ) {
-	int			i;
-	int			width;
-	debugLine_t	*line;
+	int          i;
+	int          width;
+	debugLine_t *line;
 
 	if ( !rb_numDebugLines ) {
 		return;
@@ -1650,7 +1679,8 @@ void RB_ShowDebugLines( void ) {
 	}
 
 	// draw lines
-	GL_State( GLS_POLYMODE_LINE );//| GLS_DEPTHMASK ); //| GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE );
+	//| GLS_DEPTHMASK ); //| GLS_SRCBLEND_ONE | GLS_DSTBLEND_ONE );
+	GL_State( GLS_POLYMODE_LINE );
 	qglLineWidth( width );
 
 	if ( !r_debugLineDepthTest.GetBool() ) {
@@ -1660,7 +1690,7 @@ void RB_ShowDebugLines( void ) {
 	qglBegin( GL_LINES );
 
 	line = rb_debugLines;
-	for ( i = 0 ; i < rb_numDebugLines; i++, line++ ) {
+	for ( i = 0; i < rb_numDebugLines; i++, line++ ) {
 		if ( !line->depthTest ) {
 			qglColor3fv( line->rgb.ToFloatPtr() );
 			qglVertex3fv( line->start.ToFloatPtr() );
@@ -1676,7 +1706,7 @@ void RB_ShowDebugLines( void ) {
 	qglBegin( GL_LINES );
 
 	line = rb_debugLines;
-	for ( i = 0 ; i < rb_numDebugLines; i++, line++ ) {
+	for ( i = 0; i < rb_numDebugLines; i++, line++ ) {
 		if ( line->depthTest ) {
 			qglColor4fv( line->rgb.ToFloatPtr() );
 			qglVertex3fv( line->start.ToFloatPtr() );
@@ -1696,8 +1726,8 @@ RB_ShowDebugPolygons
 ================
 */
 void RB_ShowDebugPolygons( void ) {
-	int				i, j;
-	debugPolygon_t	*poly;
+	int             i, j;
+	debugPolygon_t *poly;
 
 	if ( !rb_numDebugPolygons ) {
 		return;
@@ -1714,7 +1744,8 @@ void RB_ShowDebugPolygons( void ) {
 	qglEnable( GL_DEPTH_TEST );
 
 	if ( r_debugPolygonFilled.GetBool() ) {
-		GL_State( GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHMASK );
+		GL_State( GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA
+			| GLS_DEPTHMASK );
 		qglPolygonOffset( -1, -2 );
 		qglEnable( GL_POLYGON_OFFSET_FILL );
 	} else {
@@ -1724,19 +1755,19 @@ void RB_ShowDebugPolygons( void ) {
 	}
 
 	poly = rb_debugPolygons;
-	for ( i = 0 ; i < rb_numDebugPolygons; i++, poly++ ) {
-//		if ( !poly->depthTest ) {
+	for ( i = 0; i < rb_numDebugPolygons; i++, poly++ ) {
+		//		if ( !poly->depthTest ) {
 
-			qglColor4fv( poly->rgb.ToFloatPtr() );
+		qglColor4fv( poly->rgb.ToFloatPtr() );
 
-			qglBegin( GL_POLYGON );
+		qglBegin( GL_POLYGON );
 
-			for ( j = 0; j < poly->winding.GetNumPoints(); j++) {
-				qglVertex3fv( poly->winding[j].ToFloatPtr() );
-			}
+		for ( j = 0; j < poly->winding.GetNumPoints(); j++ ) {
+			qglVertex3fv( poly->winding[j].ToFloatPtr() );
+		}
 
-			qglEnd();
-//		}
+		qglEnd();
+		//		}
 	}
 
 	GL_State( GLS_DEFAULT );
@@ -1756,16 +1787,16 @@ void RB_ShowDebugPolygons( void ) {
 RB_TestGamma
 ================
 */
-#define	G_WIDTH		512
-#define	G_HEIGHT	512
-#define	BAR_HEIGHT	64
+#define G_WIDTH    512
+#define G_HEIGHT   512
+#define BAR_HEIGHT 64
 
 void RB_TestGamma( void ) {
-	byte	image[G_HEIGHT][G_WIDTH][4];
-	int		i, j;
-	int		c, comp;
-	int		v, dither;
-	int		mask, y;
+	byte image[G_HEIGHT][G_WIDTH][4];
+	int  i, j;
+	int  c, comp;
+	int  v, dither;
+	int  mask, y;
 
 	if ( r_testGamma.GetInteger() <= 0 ) {
 		return;
@@ -1778,29 +1809,30 @@ void RB_TestGamma( void ) {
 
 	memset( image, 0, sizeof( image ) );
 
-	for ( mask = 0 ; mask < 8 ; mask++ ) {
+	for ( mask = 0; mask < 8; mask++ ) {
 		y = mask * BAR_HEIGHT;
-		for ( c = 0 ; c < 4 ; c++ ) {
+		for ( c = 0; c < 4; c++ ) {
 			v = c * 64 + 32;
 			// solid color
-			for ( i = 0 ; i < BAR_HEIGHT/2 ; i++ ) {
-				for ( j = 0 ; j < G_WIDTH/4 ; j++ ) {
-					for ( comp = 0 ; comp < 3 ; comp++ ) {
+			for ( i = 0; i < BAR_HEIGHT / 2; i++ ) {
+				for ( j = 0; j < G_WIDTH / 4; j++ ) {
+					for ( comp = 0; comp < 3; comp++ ) {
 						if ( mask & ( 1 << comp ) ) {
-							image[y+i][c*G_WIDTH/4+j][comp] = v;
+							image[y + i][c * G_WIDTH / 4 + j][comp] = v;
 						}
 					}
 				}
 				// dithered color
-				for ( j = 0 ; j < G_WIDTH/4 ; j++ ) {
+				for ( j = 0; j < G_WIDTH / 4; j++ ) {
 					if ( ( i ^ j ) & 1 ) {
 						dither = c * 64;
 					} else {
 						dither = c * 64 + 63;
 					}
-					for ( comp = 0 ; comp < 3 ; comp++ ) {
+					for ( comp = 0; comp < 3; comp++ ) {
 						if ( mask & ( 1 << comp ) ) {
-							image[y+BAR_HEIGHT/2+i][c*G_WIDTH/4+j][comp] = dither;
+							image[y + BAR_HEIGHT / 2 + i][c * G_WIDTH / 4 + j]
+								 [comp] = dither;
 						}
 					}
 				}
@@ -1810,24 +1842,23 @@ void RB_TestGamma( void ) {
 
 	// draw geometrically increasing steps in the bottom row
 	y = 0 * BAR_HEIGHT;
-	float	scale = 1;
-	for ( c = 0 ; c < 4 ; c++ ) {
-		v = (int)(64 * scale);
+	float scale = 1;
+	for ( c = 0; c < 4; c++ ) {
+		v = (int)( 64 * scale );
 		if ( v < 0 ) {
 			v = 0;
 		} else if ( v > 255 ) {
 			v = 255;
 		}
 		scale = scale * 1.5;
-		for ( i = 0 ; i < BAR_HEIGHT ; i++ ) {
-			for ( j = 0 ; j < G_WIDTH/4 ; j++ ) {
-				image[y+i][c*G_WIDTH/4+j][0] = v;
-				image[y+i][c*G_WIDTH/4+j][1] = v;
-				image[y+i][c*G_WIDTH/4+j][2] = v;
+		for ( i = 0; i < BAR_HEIGHT; i++ ) {
+			for ( j = 0; j < G_WIDTH / 4; j++ ) {
+				image[y + i][c * G_WIDTH / 4 + j][0] = v;
+				image[y + i][c * G_WIDTH / 4 + j][1] = v;
+				image[y + i][c * G_WIDTH / 4 + j][2] = v;
 			}
 		}
 	}
-
 
 	qglLoadIdentity();
 
@@ -1835,9 +1866,9 @@ void RB_TestGamma( void ) {
 	GL_State( GLS_DEPTHFUNC_ALWAYS );
 	qglColor3f( 1, 1, 1 );
 	qglPushMatrix();
-	qglLoadIdentity(); 
+	qglLoadIdentity();
 	qglDisable( GL_TEXTURE_2D );
-    qglOrtho( 0, 1, 0, 1, -1, 1 );
+	qglOrtho( 0, 1, 0, 1, -1, 1 );
 	qglRasterPos2f( 0.01f, 0.01f );
 	qglDrawPixels( G_WIDTH, G_HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, image );
 	qglPopMatrix();
@@ -1845,49 +1876,47 @@ void RB_TestGamma( void ) {
 	qglMatrixMode( GL_MODELVIEW );
 }
 
-
 /*
 ==================
 RB_TestGammaBias
 ==================
 */
 static void RB_TestGammaBias( void ) {
-	byte	image[G_HEIGHT][G_WIDTH][4];
+	byte image[G_HEIGHT][G_WIDTH][4];
 
 	if ( r_testGammaBias.GetInteger() <= 0 ) {
 		return;
 	}
 
 	int y = 0;
-	for ( int bias = -40 ; bias < 40 ; bias+=10, y += BAR_HEIGHT ) {
-		float	scale = 1;
-		for ( int c = 0 ; c < 4 ; c++ ) {
-			int v = (int)(64 * scale + bias);
+	for ( int bias = -40; bias < 40; bias += 10, y += BAR_HEIGHT ) {
+		float scale = 1;
+		for ( int c = 0; c < 4; c++ ) {
+			int v = (int)( 64 * scale + bias );
 			scale = scale * 1.5;
 			if ( v < 0 ) {
 				v = 0;
 			} else if ( v > 255 ) {
 				v = 255;
 			}
-			for ( int i = 0 ; i < BAR_HEIGHT ; i++ ) {
-				for ( int j = 0 ; j < G_WIDTH/4 ; j++ ) {
-					image[y+i][c*G_WIDTH/4+j][0] = v;
-					image[y+i][c*G_WIDTH/4+j][1] = v;
-					image[y+i][c*G_WIDTH/4+j][2] = v;
+			for ( int i = 0; i < BAR_HEIGHT; i++ ) {
+				for ( int j = 0; j < G_WIDTH / 4; j++ ) {
+					image[y + i][c * G_WIDTH / 4 + j][0] = v;
+					image[y + i][c * G_WIDTH / 4 + j][1] = v;
+					image[y + i][c * G_WIDTH / 4 + j][2] = v;
 				}
 			}
 		}
 	}
-
 
 	qglLoadIdentity();
 	qglMatrixMode( GL_PROJECTION );
 	GL_State( GLS_DEPTHFUNC_ALWAYS );
 	qglColor3f( 1, 1, 1 );
 	qglPushMatrix();
-	qglLoadIdentity(); 
+	qglLoadIdentity();
 	qglDisable( GL_TEXTURE_2D );
-    qglOrtho( 0, 1, 0, 1, -1, 1 );
+	qglOrtho( 0, 1, 0, 1, -1, 1 );
 	qglRasterPos2f( 0.01f, 0.01f );
 	qglDrawPixels( G_WIDTH, G_HEIGHT, GL_RGBA, GL_UNSIGNED_BYTE, image );
 	qglPopMatrix();
@@ -1903,9 +1932,9 @@ Display a single image over most of the screen
 ================
 */
 void RB_TestImage( void ) {
-	idImage	*image;
-	int		max;
-	float	w, h;
+	idImage *image;
+	int      max;
+	float    w, h;
 
 	image = tr.testImage;
 	if ( !image ) {
@@ -1913,9 +1942,10 @@ void RB_TestImage( void ) {
 	}
 
 	if ( tr.testVideo ) {
-		cinData_t	cin;
+		cinData_t cin;
 
-		cin = tr.testVideo->ImageForTime( (int)(1000 * ( backEnd.viewDef->floatTime - tr.testVideoStartTime ) ) );
+		cin = tr.testVideo->ImageForTime( (int)( 1000
+			* ( backEnd.viewDef->floatTime - tr.testVideoStartTime ) ) );
 		if ( cin.image ) {
 			image->UploadScratch( cin.image, cin.imageWidth, cin.imageHeight );
 		} else {
@@ -1925,7 +1955,8 @@ void RB_TestImage( void ) {
 		w = 0.25;
 		h = 0.25;
 	} else {
-		max = image->uploadWidth > image->uploadHeight ? image->uploadWidth : image->uploadHeight;
+		max = image->uploadWidth > image->uploadHeight ? image->uploadWidth
+													   : image->uploadHeight;
 
 		w = 0.25 * image->uploadWidth / max;
 		h = 0.25 * image->uploadHeight / max;
@@ -1936,23 +1967,24 @@ void RB_TestImage( void ) {
 	qglLoadIdentity();
 
 	qglMatrixMode( GL_PROJECTION );
-	GL_State( GLS_DEPTHFUNC_ALWAYS | GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA );
+	GL_State( GLS_DEPTHFUNC_ALWAYS | GLS_SRCBLEND_SRC_ALPHA
+		| GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA );
 	qglColor3f( 1, 1, 1 );
 	qglPushMatrix();
-	qglLoadIdentity(); 
-    qglOrtho( 0, 1, 0, 1, -1, 1 );
+	qglLoadIdentity();
+	qglOrtho( 0, 1, 0, 1, -1, 1 );
 
 	GL_BindImage( tr.testImage );
 	qglBegin( GL_QUADS );
-	
+
 	qglTexCoord2f( 0, 1 );
 	qglVertex2f( 0.5 - w, 0 );
 
 	qglTexCoord2f( 0, 0 );
-	qglVertex2f( 0.5 - w, h*2 );
+	qglVertex2f( 0.5 - w, h * 2 );
 
 	qglTexCoord2f( 1, 0 );
-	qglVertex2f( 0.5 + w, h*2 );
+	qglVertex2f( 0.5 + w, h * 2 );
 
 	qglTexCoord2f( 1, 1 );
 	qglVertex2f( 0.5 + w, 0 );
@@ -1968,13 +2000,17 @@ void RB_TestImage( void ) {
 RB_DrawExpandedTriangles
 =================
 */
-static void RB_DrawExpandedTriangles( const srfTriangles_t *tri, const float radius, const idVec3 &vieworg ) {
-	int i, j, k;
+static void RB_DrawExpandedTriangles(
+	const srfTriangles_t *tri, const float radius, const idVec3 &vieworg ) {
+	int    i, j, k;
 	idVec3 dir[6], normal, point;
 
 	for ( i = 0; i < tri->numIndexes; i += 3 ) {
-
-		idVec3 p[3] = { tri->verts[ tri->indexes[ i + 0 ] ].xyz, tri->verts[ tri->indexes[ i + 1 ] ].xyz, tri->verts[ tri->indexes[ i + 2 ] ].xyz };
+		idVec3 p[3] = {
+			tri->verts[tri->indexes[i + 0]].xyz,
+			tri->verts[tri->indexes[i + 1]].xyz,
+			tri->verts[tri->indexes[i + 2]].xyz,
+		};
 
 		dir[0] = p[0] - p[1];
 		dir[1] = p[1] - p[2];
@@ -2036,13 +2072,13 @@ Debug visualization
 ================
 */
 static void RB_ShowTrace( drawSurf_t **drawSurfs, int numDrawSurfs ) {
-	int						i;
-	const srfTriangles_t	*tri;
-	const drawSurf_t		*surf;
-	idVec3					start, end;
-	idVec3					localStart, localEnd;
-	localTrace_t			hit;
-	float					radius;
+	int                   i;
+	const srfTriangles_t *tri;
+	const drawSurf_t     *surf;
+	idVec3                start, end;
+	idVec3                localStart, localEnd;
+	localTrace_t          hit;
+	float                 radius;
 
 	if ( r_showTrace.GetInteger() == 0 ) {
 		return;
@@ -2065,7 +2101,7 @@ static void RB_ShowTrace( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	GL_BindImage( globalImages->whiteImage );
 
 	// find how many are ambient
-	for ( i = 0 ; i < numDrawSurfs ; i++ ) {
+	for ( i = 0; i < numDrawSurfs; i++ ) {
 		surf = drawSurfs[i];
 		tri = surf->geo;
 
@@ -2078,7 +2114,8 @@ static void RB_ShowTrace( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		R_GlobalPointToLocal( surf->space->modelMatrix, end, localEnd );
 
 		// check the bounding box
-		if ( !tri->bounds.Expand( radius ).LineIntersection( localStart, localEnd ) ) {
+		if ( !tri->bounds.Expand( radius ).LineIntersection(
+				 localStart, localEnd ) ) {
 			continue;
 		}
 
@@ -2126,11 +2163,10 @@ void RB_RenderDebugTools( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 
 	GL_State( GLS_DEFAULT );
 	backEnd.currentScissor = backEnd.viewDef->scissor;
-	qglScissor( backEnd.viewDef->viewport.x1 + backEnd.currentScissor.x1, 
+	qglScissor( backEnd.viewDef->viewport.x1 + backEnd.currentScissor.x1,
 		backEnd.viewDef->viewport.y1 + backEnd.currentScissor.y1,
 		backEnd.currentScissor.x2 + 1 - backEnd.currentScissor.x1,
 		backEnd.currentScissor.y2 + 1 - backEnd.currentScissor.y1 );
-
 
 	RB_ShowLightCount();
 	RB_ShowShadowCount();
@@ -2146,7 +2182,8 @@ void RB_RenderDebugTools( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 	RB_ShowLights();
 	RB_ShowTextureVectors( drawSurfs, numDrawSurfs );
 	RB_ShowDominantTris( drawSurfs, numDrawSurfs );
-	if ( r_testGamma.GetInteger() > 0 ) {	// test here so stack check isn't so damn slow on debug builds
+	if ( r_testGamma.GetInteger() > 0 ) {
+		// test here so stack check isn't so damn slow on debug builds
 		RB_TestGamma();
 	}
 	if ( r_testGammaBias.GetInteger() > 0 ) {

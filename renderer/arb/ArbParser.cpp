@@ -40,10 +40,10 @@ constexpr unsigned IN_FRAGMENT = 2;
 constexpr unsigned IN_BOTH = IN_VERTEX | IN_FRAGMENT;
 
 struct InstructionInfo {
-	std::string_view	name;
-	Opcode				opcode;
-	unsigned			stages;
-	bool				scalar;		// sources need a single component
+	std::string_view name;
+	Opcode           opcode;
+	unsigned         stages;
+	bool             scalar; // sources need a single component
 };
 
 constexpr InstructionInfo INSTRUCTIONS[] = {
@@ -87,8 +87,8 @@ constexpr InstructionInfo INSTRUCTIONS[] = {
 
 const InstructionInfo *FindInstruction( std::string_view name, Stage stage ) {
 	const unsigned bit = stage == Stage::Vertex ? IN_VERTEX : IN_FRAGMENT;
-	const auto info = std::ranges::find( INSTRUCTIONS, name,
-		&InstructionInfo::name );
+	const auto     info =
+		std::ranges::find( INSTRUCTIONS, name, &InstructionInfo::name );
 
 	if ( info == std::end( INSTRUCTIONS ) || !( info->stages & bit ) ) {
 		return nullptr;
@@ -102,8 +102,8 @@ Component letters come from one of two sets. Programs can't mix them in one
 suffix, so return the set too.
 */
 struct Component {
-	int		index;
-	bool	isColor;
+	int  index;
+	bool isColor;
 };
 
 std::optional<Component> FindComponent( char letter ) {
@@ -111,26 +111,25 @@ std::optional<Component> FindComponent( char letter ) {
 	constexpr std::string_view COLOR = "rgba";
 
 	if ( const auto i = POSITION.find( letter ); i != POSITION.npos ) {
-		return Component { static_cast<int>( i ), false };
+		return Component{ static_cast<int>( i ), false };
 	}
 
 	if ( const auto i = COLOR.find( letter ); i != COLOR.npos ) {
-		return Component { static_cast<int>( i ), true };
+		return Component{ static_cast<int>( i ), true };
 	}
 
 	return std::nullopt;
 }
 
 std::optional<std::vector<int>> FindComponents( std::string_view letters ) {
-	std::vector<int> indices;
+	std::vector<int>    indices;
 	std::optional<bool> isColor;
 
 	for ( const char letter : letters ) {
 		const auto component = FindComponent( letter );
 
 		if ( !component
-				|| isColor.value_or( component->isColor )
-					!= component->isColor ) {
+			|| isColor.value_or( component->isColor ) != component->isColor ) {
 			return std::nullopt;
 		}
 
@@ -153,20 +152,16 @@ Register AttributeRegister( int slot ) {
 bool IsReadable( const Register &reg, Stage stage ) {
 	switch ( reg.file ) {
 		case RegisterFile::Temporary:
-		case RegisterFile::Attribute:
-			return true;
+		case RegisterFile::Attribute: return true;
 		case RegisterFile::Varying:
-		case RegisterFile::Position:
-			return stage == Stage::Fragment;
-		default:
-			return false;
+		case RegisterFile::Position: return stage == Stage::Fragment;
+		default: return false;
 	}
 }
 
 bool IsWritable( const Register &reg, Stage stage ) {
 	return reg.file == RegisterFile::Temporary
-		|| ( reg.file != RegisterFile::Address
-			&& !IsReadable( reg, stage ) );
+		|| ( reg.file != RegisterFile::Address && !IsReadable( reg, stage ) );
 }
 
 Parameter MatrixRow( Matrix matrix, int row ) {
@@ -181,10 +176,10 @@ Swizzle Replicate( Selector selector ) {
 	return { selector, selector, selector, selector };
 }
 
-}  // namespace
+} // namespace
 
 idArbParser::idArbParser( std::vector<Token> tokens, Stage stage )
-		: tokens( std::move( tokens ) ) {
+	: tokens( std::move( tokens ) ) {
 	program.stage = stage;
 }
 
@@ -282,13 +277,13 @@ int idArbParser::ExpectInteger( int limit ) {
 	}
 
 	const std::string_view text = Peek().text;
-	int value = 0;
+	int                    value = 0;
 	const auto [end, status] =
 		std::from_chars( text.data(), text.data() + text.size(), value );
 
-	if ( status != std::errc {} || value >= limit ) {
-		Fail( std::format( "{} is out of range, the maximum is {}",
-			text, limit - 1 ) );
+	if ( status != std::errc{} || value >= limit ) {
+		Fail( std::format(
+			"{} is out of range, the maximum is {}", text, limit - 1 ) );
 		return 0;
 	}
 
@@ -311,7 +306,7 @@ int idArbParser::OptionalIndex( int limit ) {
 std::pair<int, int> idArbParser::ExpectIndexRange( int limit ) {
 	ExpectSymbol( '[' );
 	const int first = ExpectInteger( limit );
-	int last = first;
+	int       last = first;
 
 	if ( Peek().kind == TokenKind::Range ) {
 		Take();
@@ -336,11 +331,11 @@ float idArbParser::ExpectNumber() {
 	}
 
 	const std::string_view text = Take().text;
-	double value = 0.0;
+	double                 value = 0.0;
 	const auto [end, status] =
 		std::from_chars( text.data(), text.data() + text.size(), value );
 
-	if ( status != std::errc {} ) {
+	if ( status != std::errc{} ) {
 		Fail( std::format( "number {} is out of range", text ) );
 		return 0.0f;
 	}
@@ -350,7 +345,7 @@ float idArbParser::ExpectNumber() {
 }
 
 float idArbParser::ExpectSignedNumber() {
-	const bool negative = AcceptMinus();
+	const bool  negative = AcceptMinus();
 	const float value = ExpectNumber();
 	return negative ? -value : value;
 }
@@ -370,7 +365,7 @@ void idArbParser::Fail( std::string message ) {
 		return;
 	}
 
-	error = Error { program.stage, Peek().line, std::move( message ) };
+	error = Error{ program.stage, Peek().line, std::move( message ) };
 	cursor = tokens.size() - 1;
 }
 
@@ -390,10 +385,10 @@ void idArbParser::ParseOption() {
 	Take();
 
 	const std::string_view name = Peek().text;
-	const bool isFragment = program.stage == Stage::Fragment;
+	const bool             isFragment = program.stage == Stage::Fragment;
 
 	const auto setOnce = [&]( auto &option, auto value ) {
-		if ( option != decltype( value ) {} ) {
+		if ( option != decltype( value ){} ) {
 			Fail( std::format( "option {} contradicts another", name ) );
 		}
 
@@ -402,9 +397,10 @@ void idArbParser::ParseOption() {
 
 	if ( !isFragment && name == "ARB_position_invariant" ) {
 		positionInvariant = true;
-	} else if ( isFragment && ( name == "ARB_precision_hint_fastest"
+	} else if ( isFragment
+		&& ( name == "ARB_precision_hint_fastest"
 			|| name == "ARB_precision_hint_nicest" ) ) {
-		setOnce( precisionHint, true );		// WGSL has one precision
+		setOnce( precisionHint, true ); // WGSL has one precision
 	} else if ( isFragment && name == "ARB_fog_linear" ) {
 		setOnce( fog, Fog::Linear );
 	} else if ( isFragment && name == "ARB_fog_exp" ) {
@@ -433,7 +429,7 @@ void idArbParser::ParseStatement() {
 	} else if ( keyword.IsName( "TEMP" ) ) {
 		ParseTemp();
 	} else if ( keyword.IsName( "ADDRESS" )
-			&& program.stage == Stage::Vertex ) {
+		&& program.stage == Stage::Vertex ) {
 		ParseAddress();
 	} else if ( keyword.IsName( "OPTION" ) ) {
 		Fail( "OPTION must come before all other statements" );
@@ -450,8 +446,8 @@ void idArbParser::ParseInstruction( std::string_view name ) {
 	constexpr std::string_view SATURATE = "_SAT";
 
 	std::string_view base = name;
-	const bool saturate = program.stage == Stage::Fragment
-		&& name.ends_with( SATURATE );
+	const bool       saturate =
+		program.stage == Stage::Fragment && name.ends_with( SATURATE );
 
 	if ( saturate ) {
 		base.remove_suffix( SATURATE.size() );
@@ -466,7 +462,7 @@ void idArbParser::ParseInstruction( std::string_view name ) {
 
 	Take();
 
-	Instruction instruction { .opcode = info->opcode };
+	Instruction instruction{ .opcode = info->opcode };
 
 	// destination
 	if ( info->opcode == Opcode::Arl ) {
@@ -492,7 +488,7 @@ void idArbParser::ParseInstruction( std::string_view name ) {
 
 	// texture
 	if ( info->opcode == Opcode::Tex || info->opcode == Opcode::Txb
-			|| info->opcode == Opcode::Txp ) {
+		|| info->opcode == Opcode::Txp ) {
 		instruction.texture = ParseTexture();
 	}
 
@@ -553,8 +549,8 @@ void idArbParser::ParseParamArray( std::string_view name ) {
 
 	do {
 		const auto items = ParseParameterItem( true );
-		array.elements.insert( array.elements.end(),
-			items.begin(), items.end() );
+		array.elements.insert(
+			array.elements.end(), items.begin(), items.end() );
 	} while ( AcceptSymbol( ',' ) );
 
 	ExpectSymbol( '}' );
@@ -564,12 +560,12 @@ void idArbParser::ParseParamArray( std::string_view name ) {
 	if ( size > MAX_PROGRAM_PARAMETERS ) {
 		Fail( std::format( "array '{}' is too big", name ) );
 	} else if ( declaredSize.value_or( size ) != size ) {
-		Fail( std::format( "array '{}' has {} elements, not {}",
-			name, size, *declaredSize ) );
+		Fail( std::format(
+			"array '{}' has {} elements, not {}", name, size, *declaredSize ) );
 	}
 
 	arrays.push_back( std::move( array ) );
-	Declare( name, ArrayIndex { static_cast<int>( arrays.size() ) - 1 } );
+	Declare( name, ArrayIndex{ static_cast<int>( arrays.size() ) - 1 } );
 }
 
 void idArbParser::ParseTemp() {
@@ -580,7 +576,7 @@ void idArbParser::ParseTemp() {
 		const int index = static_cast<int>( program.temporaries.size() );
 
 		program.temporaries.emplace_back( name );
-		Declare( name, Register { RegisterFile::Temporary, index } );
+		Declare( name, Register{ RegisterFile::Temporary, index } );
 	} while ( AcceptSymbol( ',' ) );
 }
 
@@ -589,15 +585,20 @@ void idArbParser::ParseAddress() {
 
 	do {
 		const std::string_view name = ExpectName( "a name" );
-		const int index = program.addressRegisters++;
+		const int              index = program.addressRegisters++;
 
-		Declare( name, Register { RegisterFile::Address, index } );
+		Declare( name, Register{ RegisterFile::Address, index } );
 	} while ( AcceptSymbol( ',' ) );
 }
 
 void idArbParser::Declare( std::string_view name, Symbol symbol ) {
 	constexpr std::string_view RESERVED[] = {
-		"vertex", "fragment", "result", "program", "state", "texture"
+		"vertex",
+		"fragment",
+		"result",
+		"program",
+		"state",
+		"texture",
 	};
 
 	if ( std::ranges::contains( RESERVED, name ) ) {
@@ -616,7 +617,7 @@ BINDINGS
 */
 
 Register idArbParser::ParseAttributeBinding() {
-	const bool isVertex = program.stage == Stage::Vertex;
+	const bool             isVertex = program.stage == Stage::Vertex;
 	const std::string_view prefix = isVertex ? "vertex" : "fragment";
 
 	if ( !Peek().IsName( prefix ) ) {
@@ -684,8 +685,8 @@ Register idArbParser::ParseFragmentAttribute() {
 	}
 
 	if ( name == "texcoord" ) {
-		return VaryingRegister( Varying::TexCoord0,
-			OptionalIndex( MAX_TEXCOORDS ) );
+		return VaryingRegister(
+			Varying::TexCoord0, OptionalIndex( MAX_TEXCOORDS ) );
 	}
 
 	if ( name == "fogcoord" ) {
@@ -707,9 +708,8 @@ Register idArbParser::ParseResultBinding() {
 	}
 
 	Take();
-	return program.stage == Stage::Vertex
-		? ParseVertexResult()
-		: ParseFragmentResult();
+	return program.stage == Stage::Vertex ? ParseVertexResult()
+										  : ParseFragmentResult();
 }
 
 Register idArbParser::ParseVertexResult() {
@@ -718,7 +718,7 @@ Register idArbParser::ParseVertexResult() {
 	if ( name == "position" ) {
 		if ( positionInvariant ) {
 			Fail( "a position invariant program can't write "
-				"result.position" );
+				  "result.position" );
 		}
 
 		return { RegisterFile::Position };
@@ -729,8 +729,8 @@ Register idArbParser::ParseVertexResult() {
 	}
 
 	if ( name == "texcoord" ) {
-		return VaryingRegister( Varying::TexCoord0,
-			OptionalIndex( MAX_TEXCOORDS ) );
+		return VaryingRegister(
+			Varying::TexCoord0, OptionalIndex( MAX_TEXCOORDS ) );
 	}
 
 	if ( name == "fogcoord" ) {
@@ -763,9 +763,8 @@ Register idArbParser::ParseVertexColorResult() {
 		return { RegisterFile::Discarded };
 	}
 
-	return VaryingRegister( isSecondary
-		? Varying::SecondaryColor
-		: Varying::PrimaryColor );
+	return VaryingRegister(
+		isSecondary ? Varying::SecondaryColor : Varying::PrimaryColor );
 }
 
 Register idArbParser::ParseFragmentResult() {
@@ -798,15 +797,14 @@ std::vector<Parameter> idArbParser::ParseParameterItem( bool allowRange ) {
 
 	// a lone scalar fills all components, unlike a vector of one
 	const float value = ExpectSignedNumber();
-	return { Parameter { .value = { value, value, value, value } } };
+	return { Parameter{ .value = { value, value, value, value } } };
 }
 
-std::vector<Parameter> idArbParser::ParseProgramParameter(
-		bool allowRange ) {
+std::vector<Parameter> idArbParser::ParseProgramParameter( bool allowRange ) {
 	Take();
 
 	const std::string_view name = ExpectMember( "env or local" );
-	ParameterKind kind = ParameterKind::Env;
+	ParameterKind          kind = ParameterKind::Env;
 
 	if ( name == "local" ) {
 		kind = ParameterKind::Local;
@@ -843,11 +841,11 @@ std::vector<Parameter> idArbParser::ParseStateParameter( bool allowRange ) {
 
 	if ( name == "fog" ) {
 		if ( AcceptMember( "color" ) ) {
-			return { Parameter { .kind = ParameterKind::FogColor } };
+			return { Parameter{ .kind = ParameterKind::FogColor } };
 		}
 
 		if ( AcceptMember( "params" ) ) {
-			return { Parameter { .kind = ParameterKind::FogParams } };
+			return { Parameter{ .kind = ParameterKind::FogParams } };
 		}
 
 		FailUnexpected( "color or params" );
@@ -857,14 +855,14 @@ std::vector<Parameter> idArbParser::ParseStateParameter( bool allowRange ) {
 	const bool isVertex = program.stage == Stage::Vertex;
 
 	if ( !isVertex && name == "depth" && AcceptMember( "range" ) ) {
-		return { Parameter { .kind = ParameterKind::DepthRange } };
+		return { Parameter{ .kind = ParameterKind::DepthRange } };
 	}
 
 	if ( isVertex && name == "clip" ) {
 		const int index = ExpectIndex( MAX_CLIP_PLANES );
 
 		if ( AcceptMember( "plane" ) ) {
-			return { Parameter {
+			return { Parameter{
 				.kind = ParameterKind::ClipPlane,
 				.index = index,
 			} };
@@ -875,7 +873,7 @@ std::vector<Parameter> idArbParser::ParseStateParameter( bool allowRange ) {
 		const int index = OptionalIndex( MAX_TEXTURE_UNITS );
 
 		if ( AcceptMember( "color" ) ) {
-			return { Parameter {
+			return { Parameter{
 				.kind = ParameterKind::TexEnvColor,
 				.index = index,
 			} };
@@ -888,7 +886,7 @@ std::vector<Parameter> idArbParser::ParseStateParameter( bool allowRange ) {
 
 std::vector<Parameter> idArbParser::ParseMatrixRows( bool allowRange ) {
 	const std::string_view name = ExpectMember( "a matrix" );
-	Parameter parameter { .kind = ParameterKind::MatrixRow };
+	Parameter              parameter{ .kind = ParameterKind::MatrixRow };
 
 	if ( name == "modelview" ) {
 		parameter.matrix = Matrix::ModelView;
@@ -938,13 +936,13 @@ std::vector<Parameter> idArbParser::ParseMatrixRows( bool allowRange ) {
 
 Parameter idArbParser::ParseSingleParameter() {
 	const auto parameters = ParseParameterItem( false );
-	return parameters.empty() ? Parameter {} : parameters.front();
+	return parameters.empty() ? Parameter{} : parameters.front();
 }
 
 // Missing components are ( 0, 0, 0, 1 ).
 Parameter idArbParser::ParseLiteralVector() {
 	std::array<float, 4> value = { 0.0f, 0.0f, 0.0f, 1.0f };
-	std::size_t count = 0;
+	std::size_t          count = 0;
 
 	ExpectSymbol( '{' );
 
@@ -970,13 +968,13 @@ OPERANDS
 */
 
 Destination idArbParser::ParseDestination( bool saturate ) {
-	Destination destination { .saturate = saturate };
+	Destination destination{ .saturate = saturate };
 
 	if ( Peek().IsName( "result" ) ) {
 		destination.reg = ParseResultBinding();
 	} else {
 		const std::string_view name = ExpectName( "a destination" );
-		const Symbol *symbol = FindSymbol( name );
+		const Symbol          *symbol = FindSymbol( name );
 
 		if ( !symbol ) {
 			return destination;
@@ -998,7 +996,7 @@ Destination idArbParser::ParseDestination( bool saturate ) {
 
 Destination idArbParser::ParseAddressDestination() {
 	const std::string_view name = ExpectName( "an address register" );
-	const Symbol *symbol = FindSymbol( name );
+	const Symbol          *symbol = FindSymbol( name );
 
 	if ( !symbol ) {
 		return {};
@@ -1020,7 +1018,7 @@ Destination idArbParser::ParseAddressDestination() {
 
 Source idArbParser::ParseSource( bool scalar ) {
 	const bool negate = AcceptMinus();
-	Source source = ParseSourceRegister();
+	Source     source = ParseSourceRegister();
 
 	source.swizzle = ParseSwizzle( scalar );
 	source.negate = negate ? ALL_COMPONENTS : 0;
@@ -1036,7 +1034,7 @@ Source idArbParser::ParseSourceRegister() {
 	}
 
 	if ( token.IsName( "program" ) || token.IsName( "state" )
-			|| token.kind != TokenKind::Name ) {
+		|| token.kind != TokenKind::Name ) {
 		const Parameter parameter = ParseSingleParameter();
 		return { .reg = Use( parameter ) };
 	}
@@ -1085,7 +1083,7 @@ Source idArbParser::ParseArrayElement( ParameterArray &array ) {
 	}
 
 	const int addressRegister = ParseAddressDestination().reg.index;
-	int offset = 0;
+	int       offset = 0;
 
 	if ( AcceptSymbol( '+' ) ) {
 		offset = ExpectInteger( MAX_ADDRESS_OFFSET );
@@ -1096,10 +1094,7 @@ Source idArbParser::ParseArrayElement( ParameterArray &array ) {
 	ExpectSymbol( ']' );
 
 	return {
-		.reg = {
-			RegisterFile::Parameter,
-			MakeAddressable( array ) + offset
-		},
+		.reg = { RegisterFile::Parameter, MakeAddressable( array ) + offset },
 		.addressRegister = addressRegister,
 	};
 }
@@ -1114,9 +1109,9 @@ Swizzle idArbParser::ParseSwizzle( bool scalar ) {
 	}
 
 	const std::string_view suffix = Peek().text;
-	const auto components = FindComponents( suffix );
-	const bool validSize = suffix.size() == 1
-		|| ( suffix.size() == 4 && !scalar );
+	const auto             components = FindComponents( suffix );
+	const bool             validSize =
+		suffix.size() == 1 || ( suffix.size() == 4 && !scalar );
 
 	if ( !components || !validSize ) {
 		FailUnexpected( scalar ? "one component" : "a swizzle" );
@@ -1151,7 +1146,7 @@ void idArbParser::ParseExtendedSwizzle( Source &source ) {
 		} else if ( token.kind == TokenKind::Integer && token.text == "1" ) {
 			source.swizzle[i] = Selector::One;
 		} else if ( const auto component = FindComponent( token.text.front() );
-				component && token.text.size() == 1 ) {
+			component && token.text.size() == 1 ) {
 			source.swizzle[i] = static_cast<Selector>( component->index );
 		} else {
 			FailUnexpected( "0, 1 or a component" );
@@ -1170,7 +1165,7 @@ ComponentMask idArbParser::ParseWriteMask() {
 	const auto components = FindComponents( Peek().text );
 
 	if ( !components || components->empty()
-			|| !std::ranges::is_sorted( *components, std::less_equal {} ) ) {
+		|| !std::ranges::is_sorted( *components, std::less_equal{} ) ) {
 		FailUnexpected( "a write mask" );
 		return ALL_COMPONENTS;
 	}
@@ -1215,14 +1210,13 @@ TextureUse idArbParser::ParseTexture() {
 		Fail( std::format( "texture target '{}' is not supported", target ) );
 	}
 
-	const auto known = std::ranges::find( program.textures, use.unit,
-		&TextureUse::unit );
+	const auto known =
+		std::ranges::find( program.textures, use.unit, &TextureUse::unit );
 
 	if ( known == program.textures.end() ) {
 		program.textures.push_back( use );
 	} else if ( known->target != use.target ) {
-		Fail( std::format( "texture[{}] is used with two targets",
-			use.unit ) );
+		Fail( std::format( "texture[{}] is used with two targets", use.unit ) );
 	}
 
 	return use;
@@ -1251,7 +1245,7 @@ const idArbParser::Symbol *idArbParser::FindSymbol( std::string_view name ) {
 Register idArbParser::Use( const Parameter &parameter ) {
 	const auto intern = []( auto &list, const auto &value, auto isSame ) {
 		const auto found = std::ranges::find_if( list, isSame );
-		const int index = static_cast<int>( found - list.begin() );
+		const int  index = static_cast<int>( found - list.begin() );
 
 		if ( found == list.end() ) {
 			list.push_back( value );
@@ -1261,24 +1255,22 @@ Register idArbParser::Use( const Parameter &parameter ) {
 	};
 
 	if ( parameter.kind != ParameterKind::Literal ) {
-		return {
-			RegisterFile::Parameter,
-			intern( program.parameters, parameter,
-				[&]( const Parameter &other ) { return other == parameter; } )
-		};
+		return { RegisterFile::Parameter,
+			intern(
+				program.parameters, parameter, [&]( const Parameter &other ) {
+					return other == parameter;
+				} ) };
 	}
 
 	// compare bits: 0 and -0 differ
 	using Bits = std::array<std::uint32_t, 4>;
 	const auto bits = std::bit_cast<Bits>( parameter.value );
 
-	return {
-		RegisterFile::Constant,
+	return { RegisterFile::Constant,
 		intern( program.constants, parameter.value,
 			[&]( const std::array<float, 4> &other ) {
 				return std::bit_cast<Bits>( other ) == bits;
-			} )
-	};
+			} ) };
 }
 
 /*
@@ -1317,33 +1309,33 @@ void idArbParser::AppendPositionTransform() {
 /*
 Append the fog the way the spec writes it as instructions:
 
-	linear	factor = ( end - fogcoord ) / ( end - start )
-	exp		factor = e ^ -( density * fogcoord )
-	exp2	factor = e ^ -( density * fogcoord ) ^ 2
+    linear	factor = ( end - fogcoord ) / ( end - start )
+    exp		factor = e ^ -( density * fogcoord )
+    exp2	factor = e ^ -( density * fogcoord ) ^ 2
 */
 void idArbParser::AppendFog() {
 	constexpr float LOG2_E = 1.44269504f;
 
 	const Register factor = {
 		RegisterFile::Temporary,
-		static_cast<int>( program.temporaries.size() )
+		static_cast<int>( program.temporaries.size() ),
 	};
 	const Register color = { RegisterFile::Color };
-	const Source fogCoord = {
-		.reg = VaryingRegister( Varying::FogCoord ),
-		.swizzle = Replicate( Selector::X ),
+	const Source   fogCoord = {
+		  .reg = VaryingRegister( Varying::FogCoord ),
+		  .swizzle = Replicate( Selector::X ),
 	};
 
 	program.temporaries.emplace_back( "fogFactor" );
 
 	const auto fogParam = [&]( Selector selector ) {
-		return Source {
+		return Source{
 			.reg = Use( { .kind = ParameterKind::FogParams } ),
 			.swizzle = Replicate( selector ),
 		};
 	};
 	const auto append = [&]( Opcode opcode, Destination destination,
-			std::array<Source, 3> sources ) {
+							std::array<Source, 3> sources ) {
 		program.instructions.push_back( {
 			.opcode = opcode,
 			.destination = destination,
@@ -1367,24 +1359,24 @@ void idArbParser::AppendFog() {
 				{ factorSource, factorSource } );
 		}
 
-		const Register scale = Use( {
-			.value = { -LOG2_E, -LOG2_E, -LOG2_E, -LOG2_E }
-		} );
+		const Register scale =
+			Use( { .value = { -LOG2_E, -LOG2_E, -LOG2_E, -LOG2_E } } );
 
 		append( Opcode::Mul, { .reg = factor },
-			{ factorSource, Source { .reg = scale } } );
+			{ factorSource, Source{ .reg = scale } } );
 		append( Opcode::Ex2, { .reg = factor, .saturate = true },
 			{ factorSource } );
 	}
 
 	// fog applies to the clamped color and leaves alpha alone
 	append( Opcode::Mov, { .reg = color, .saturate = true },
-		{ Source { .reg = color } } );
-	append( Opcode::Lrp, { .reg = color, .mask = 0b0111 }, {
-		factorSource,
-		Source { .reg = color },
-		Source { .reg = Use( { .kind = ParameterKind::FogColor } ) },
-	} );
+		{ Source{ .reg = color } } );
+	append( Opcode::Lrp, { .reg = color, .mask = 0b0111 },
+		{
+			factorSource,
+			Source{ .reg = color },
+			Source{ .reg = Use( { .kind = ParameterKind::FogColor } ) },
+		} );
 }
 
-}  // namespace arb
+} // namespace arb

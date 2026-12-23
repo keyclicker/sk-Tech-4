@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,19 +19,25 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
 
 /*
-===============================================================================
+==============================================================================
 
-	Trace model vs. polygonal model collision detection.
+    Trace model vs. polygonal model collision detection.
 
-===============================================================================
+==============================================================================
 */
 
 #include "../idlib/precompiled.h"
@@ -40,11 +46,11 @@ If you have questions concerning this license or the applicable additional terms
 #include "CollisionModel_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
 Contents test
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -54,9 +60,10 @@ idCollisionModelManagerLocal::TestTrmVertsInBrush
   returns true if any of the trm vertices is inside the brush
 ================
 */
-bool idCollisionModelManagerLocal::TestTrmVertsInBrush( cm_traceWork_t *tw, cm_brush_t *b ) {
-	int i, j, numVerts, bestPlane;
-	float d, bestd;
+bool idCollisionModelManagerLocal::TestTrmVertsInBrush(
+	cm_traceWork_t *tw, cm_brush_t *b ) {
+	int     i, j, numVerts, bestPlane;
+	float   d, bestd;
 	idVec3 *p;
 
 	if ( b->checkcount == idCollisionModelManagerLocal::checkCount ) {
@@ -64,7 +71,7 @@ bool idCollisionModelManagerLocal::TestTrmVertsInBrush( cm_traceWork_t *tw, cm_b
 	}
 	b->checkcount = idCollisionModelManagerLocal::checkCount;
 
-	if ( !(b->contents & tw->contents) ) {
+	if ( !( b->contents & tw->contents ) ) {
 		return false;
 	}
 
@@ -75,8 +82,7 @@ bool idCollisionModelManagerLocal::TestTrmVertsInBrush( cm_traceWork_t *tw, cm_b
 
 	if ( tw->pointTrace ) {
 		numVerts = 1;
-	}
-	else {
+	} else {
 		numVerts = tw->numVerts;
 	}
 
@@ -117,34 +123,37 @@ bool idCollisionModelManagerLocal::TestTrmVertsInBrush( cm_traceWork_t *tw, cm_b
 CM_SetTrmEdgeSidedness
 ================
 */
-#define CM_SetTrmEdgeSidedness( edge, bpl, epl, bitNum ) {							\
-	if ( !(edge->sideSet & (1<<bitNum)) ) {											\
-		float fl;																	\
-		fl = (bpl).PermutedInnerProduct( epl );										\
-		edge->side = (edge->side & ~(1<<bitNum)) | (FLOATSIGNBITSET(fl) << bitNum);	\
-		edge->sideSet |= (1 << bitNum);												\
-	}																				\
-}
+#define CM_SetTrmEdgeSidedness( edge, bpl, epl, bitNum )   \
+	{                                                      \
+		if ( !( edge->sideSet & ( 1 << bitNum ) ) ) {      \
+			float fl;                                      \
+			fl = ( bpl ).PermutedInnerProduct( epl );      \
+			edge->side = ( edge->side & ~( 1 << bitNum ) ) \
+				| ( FLOATSIGNBITSET( fl ) << bitNum );     \
+			edge->sideSet |= ( 1 << bitNum );              \
+		}                                                  \
+	}
 
 /*
 ================
 CM_SetTrmPolygonSidedness
 ================
 */
-#define CM_SetTrmPolygonSidedness( v, plane, bitNum ) {								\
-	if ( !((v)->sideSet & (1<<bitNum)) ) {											\
-		float fl;																	\
-		fl = plane.Distance( (v)->p );												\
-		/* cannot use float sign bit because it is undetermined when fl == 0.0f */	\
-		if ( fl < 0.0f ) {															\
-			(v)->side |= (1 << bitNum);												\
-		}																			\
-		else {																		\
-			(v)->side &= ~(1 << bitNum);											\
-		}																			\
-		(v)->sideSet |= (1 << bitNum);												\
-	}																				\
-}
+#define CM_SetTrmPolygonSidedness( v, plane, bitNum )                          \
+	{                                                                          \
+		if ( !( ( v )->sideSet & ( 1 << bitNum ) ) ) {                         \
+			float fl;                                                          \
+			fl = plane.Distance( ( v )->p );                                   \
+			/* cannot use float sign bit because it is undetermined when fl == \
+			 * 0.0f */                                                         \
+			if ( fl < 0.0f ) {                                                 \
+				( v )->side |= ( 1 << bitNum );                                \
+			} else {                                                           \
+				( v )->side &= ~( 1 << bitNum );                               \
+			}                                                                  \
+			( v )->sideSet |= ( 1 << bitNum );                                 \
+		}                                                                      \
+	}
 
 /*
 ================
@@ -153,13 +162,14 @@ idCollisionModelManagerLocal::TestTrmInPolygon
   returns true if the trm intersects the polygon
 ================
 */
-bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_polygon_t *p ) {
-	int i, j, k, edgeNum, flip, trmEdgeNum, bitNum, bestPlane;
-	int sides[MAX_TRACEMODEL_VERTS];
-	float d, bestd;
+bool idCollisionModelManagerLocal::TestTrmInPolygon(
+	cm_traceWork_t *tw, cm_polygon_t *p ) {
+	int           i, j, k, edgeNum, flip, trmEdgeNum, bitNum, bestPlane;
+	int           sides[MAX_TRACEMODEL_VERTS];
+	float         d, bestd;
 	cm_trmEdge_t *trmEdge;
-	cm_edge_t *edge;
-	cm_vertex_t *v, *v1, *v2;
+	cm_edge_t    *edge;
+	cm_vertex_t  *v, *v1, *v2;
 
 	// if already checked this polygon
 	if ( p->checkcount == idCollisionModelManagerLocal::checkCount ) {
@@ -168,7 +178,7 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_poly
 	p->checkcount = idCollisionModelManagerLocal::checkCount;
 
 	// if this polygon does not have the right contents behind it
-	if ( !(p->contents & tw->contents) ) {
+	if ( !( p->contents & tw->contents ) ) {
 		return false;
 	}
 
@@ -178,16 +188,14 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_poly
 	}
 
 	// bounds should cross polygon plane
-	switch( tw->bounds.PlaneSide( p->plane ) ) {
-		case PLANESIDE_CROSS:
-			break;
+	switch ( tw->bounds.PlaneSide( p->plane ) ) {
+		case PLANESIDE_CROSS: break;
 		case PLANESIDE_FRONT:
 			if ( tw->model->isConvex ) {
 				tw->quickExit = true;
 				return true;
 			}
-		default:
-			return false;
+		default: return false;
 	}
 
 	// if the trace model is convex
@@ -195,16 +203,18 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_poly
 		// test if any polygon vertices are inside the trm
 		for ( i = 0; i < p->numEdges; i++ ) {
 			edgeNum = p->edges[i];
-			edge = tw->model->edges + abs(edgeNum);
+			edge = tw->model->edges + abs( edgeNum );
 			// if this edge is already tested
-			if ( edge->checkcount == idCollisionModelManagerLocal::checkCount ) {
+			if ( edge->checkcount
+				== idCollisionModelManagerLocal::checkCount ) {
 				continue;
 			}
 
 			for ( j = 0; j < 2; j++ ) {
 				v = &tw->model->vertices[edge->vertexNum[j]];
 				// if this vertex is already tested
-				if ( v->checkcount == idCollisionModelManagerLocal::checkCount ) {
+				if ( v->checkcount
+					== idCollisionModelManagerLocal::checkCount ) {
 					continue;
 				}
 
@@ -238,16 +248,19 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_poly
 
 	for ( i = 0; i < p->numEdges; i++ ) {
 		edgeNum = p->edges[i];
-		edge = tw->model->edges + abs(edgeNum);
-		// reset sidedness cache if this is the first time we encounter this edge
+		edge = tw->model->edges + abs( edgeNum );
+		// reset sidedness cache if this is the first time we encounter this
+		// edge
 		if ( edge->checkcount != idCollisionModelManagerLocal::checkCount ) {
 			edge->sideSet = 0;
 		}
 		// pluecker coordinate for edge
-		tw->polygonEdgePlueckerCache[i].FromLine( tw->model->vertices[edge->vertexNum[0]].p,
-													tw->model->vertices[edge->vertexNum[1]].p );
-		v = &tw->model->vertices[edge->vertexNum[INTSIGNBITSET(edgeNum)]];
-		// reset sidedness cache if this is the first time we encounter this vertex
+		tw->polygonEdgePlueckerCache[i].FromLine(
+			tw->model->vertices[edge->vertexNum[0]].p,
+			tw->model->vertices[edge->vertexNum[1]].p );
+		v = &tw->model->vertices[edge->vertexNum[INTSIGNBITSET( edgeNum )]];
+		// reset sidedness cache if this is the first time we encounter this
+		// vertex
 		if ( v->checkcount != idCollisionModelManagerLocal::checkCount ) {
 			v->sideSet = 0;
 		}
@@ -263,7 +276,8 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_poly
 	// test if any trm edges go through the polygon
 	for ( i = 1; i <= tw->numEdges; i++ ) {
 		// if the trm edge does not cross the polygon plane
-		if ( sides[tw->edges[i].vertexNum[0]] == sides[tw->edges[i].vertexNum[1]] ) {
+		if ( sides[tw->edges[i].vertexNum[0]]
+			== sides[tw->edges[i].vertexNum[1]] ) {
 			continue;
 		}
 		// check from which side to which side the trm edge goes
@@ -271,14 +285,17 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_poly
 		// test if trm edge goes through the polygon between the polygon edges
 		for ( j = 0; j < p->numEdges; j++ ) {
 			edgeNum = p->edges[j];
-			edge = tw->model->edges + abs(edgeNum);
+			edge = tw->model->edges + abs( edgeNum );
 #if 1
-			CM_SetTrmEdgeSidedness( edge, tw->edges[i].pl, tw->polygonEdgePlueckerCache[j], i );
-			if ( INTSIGNBITSET(edgeNum) ^ ((edge->side >> i) & 1) ^ flip ) {
+			CM_SetTrmEdgeSidedness(
+				edge, tw->edges[i].pl, tw->polygonEdgePlueckerCache[j], i );
+			if ( INTSIGNBITSET( edgeNum ) ^ ( ( edge->side >> i ) & 1 )
+				^ flip ) {
 				break;
 			}
 #else
-			d = tw->edges[i].pl.PermutedInnerProduct( tw->polygonEdgePlueckerCache[j] );
+			d = tw->edges[i].pl.PermutedInnerProduct(
+				tw->polygonEdgePlueckerCache[j] );
 			if ( flip ) {
 				d = -d;
 			}
@@ -286,8 +303,7 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_poly
 				if ( d <= 0.0f ) {
 					break;
 				}
-			}
-			else {
+			} else {
 				if ( d >= 0.0f ) {
 					break;
 				}
@@ -301,8 +317,8 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_poly
 			tw->trace.c.dist = p->plane.Dist();
 			tw->trace.c.contents = p->contents;
 			tw->trace.c.material = p->material;
-			tw->trace.c.point = tw->vertices[tw->edges[i].vertexNum[ !flip ]].p;
-			tw->trace.c.modelFeature = *reinterpret_cast<int *>(&p);
+			tw->trace.c.point = tw->vertices[tw->edges[i].vertexNum[!flip]].p;
+			tw->trace.c.modelFeature = *reinterpret_cast<int *>( &p );
 			tw->trace.c.trmFeature = i;
 			return true;
 		}
@@ -311,7 +327,7 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_poly
 	// test if any polygon edges go through the trm polygons
 	for ( i = 0; i < p->numEdges; i++ ) {
 		edgeNum = p->edges[i];
-		edge = tw->model->edges + abs(edgeNum);
+		edge = tw->model->edges + abs( edgeNum );
 		if ( edge->checkcount == idCollisionModelManagerLocal::checkCount ) {
 			continue;
 		}
@@ -324,10 +340,10 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_poly
 			v2 = tw->model->vertices + edge->vertexNum[1];
 			CM_SetTrmPolygonSidedness( v2, tw->polys[j].plane, j );
 			// if the polygon edge does not cross the trm polygon plane
-			if ( !(((v1->side ^ v2->side) >> j) & 1) ) {
+			if ( !( ( ( v1->side ^ v2->side ) >> j ) & 1 ) ) {
 				continue;
 			}
-			flip = (v1->side >> j) & 1;
+			flip = ( v1->side >> j ) & 1;
 #else
 			float d1, d2;
 
@@ -336,7 +352,8 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_poly
 			v2 = tw->model->vertices + edge->vertexNum[1];
 			d2 = tw->polys[j].plane.Distance( v2->p );
 			// if the polygon edge does not cross the trm polygon plane
-			if ( (d1 >= 0.0f && d2 >= 0.0f) || (d1 <= 0.0f && d2 <= 0.0f) ) {
+			if ( ( d1 >= 0.0f && d2 >= 0.0f )
+				|| ( d1 <= 0.0f && d2 <= 0.0f ) ) {
 				continue;
 			}
 			flip = false;
@@ -344,18 +361,22 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_poly
 				flip = true;
 			}
 #endif
-			// test if polygon edge goes through the trm polygon between the trm polygon edges
+			// test if polygon edge goes through the trm polygon between the trm
+			// polygon edges
 			for ( k = 0; k < tw->polys[j].numEdges; k++ ) {
 				trmEdgeNum = tw->polys[j].edges[k];
-				trmEdge = tw->edges + abs(trmEdgeNum);
+				trmEdge = tw->edges + abs( trmEdgeNum );
 #if 1
-				bitNum = abs(trmEdgeNum);
-				CM_SetTrmEdgeSidedness( edge, trmEdge->pl, tw->polygonEdgePlueckerCache[i], bitNum );
-				if ( INTSIGNBITSET(trmEdgeNum) ^ ((edge->side >> bitNum) & 1) ^ flip ) {
+				bitNum = abs( trmEdgeNum );
+				CM_SetTrmEdgeSidedness( edge, trmEdge->pl,
+					tw->polygonEdgePlueckerCache[i], bitNum );
+				if ( INTSIGNBITSET( trmEdgeNum )
+					^ ( ( edge->side >> bitNum ) & 1 ) ^ flip ) {
 					break;
 				}
 #else
-				d = trmEdge->pl.PermutedInnerProduct( tw->polygonEdgePlueckerCache[i] );
+				d = trmEdge->pl.PermutedInnerProduct(
+					tw->polygonEdgePlueckerCache[i] );
 				if ( flip ) {
 					d = -d;
 				}
@@ -363,8 +384,7 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_poly
 					if ( d <= 0.0f ) {
 						break;
 					}
-				}
-				else {
+				} else {
 					if ( d >= 0.0f ) {
 						break;
 					}
@@ -378,7 +398,8 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_poly
 				tw->trace.c.dist = -tw->polys[j].plane.Dist();
 				tw->trace.c.contents = p->contents;
 				tw->trace.c.material = p->material;
-				tw->trace.c.point = tw->model->vertices[edge->vertexNum[ !flip ]].p;
+				tw->trace.c.point =
+					tw->model->vertices[edge->vertexNum[!flip]].p;
 				tw->trace.c.modelFeature = edgeNum;
 				tw->trace.c.trmFeature = j;
 				return true;
@@ -393,15 +414,15 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon( cm_traceWork_t *tw, cm_poly
 idCollisionModelManagerLocal::PointNode
 ================
 */
-cm_node_t *idCollisionModelManagerLocal::PointNode( const idVec3 &p, cm_model_t *model ) {
+cm_node_t *idCollisionModelManagerLocal::PointNode(
+	const idVec3 &p, cm_model_t *model ) {
 	cm_node_t *node;
 
 	node = model->node;
 	while ( node->planeType != -1 ) {
-		if (p[node->planeType] > node->planeDist) {
+		if ( p[node->planeType] > node->planeDist ) {
 			node = node->children[0];
-		}
-		else {
+		} else {
 			node = node->children[1];
 		}
 
@@ -415,15 +436,17 @@ cm_node_t *idCollisionModelManagerLocal::PointNode( const idVec3 &p, cm_model_t 
 idCollisionModelManagerLocal::PointContents
 ================
 */
-int idCollisionModelManagerLocal::PointContents( const idVec3 p, cmHandle_t model ) {
-	int i;
-	float d;
-	cm_node_t *node;
+int idCollisionModelManagerLocal::PointContents(
+	const idVec3 p, cmHandle_t model ) {
+	int            i;
+	float          d;
+	cm_node_t     *node;
 	cm_brushRef_t *bref;
-	cm_brush_t *b;
-	idPlane *plane;
+	cm_brush_t    *b;
+	idPlane       *plane;
 
-	node = idCollisionModelManagerLocal::PointNode( p, idCollisionModelManagerLocal::models[model] );
+	node = idCollisionModelManagerLocal::PointNode(
+		p, idCollisionModelManagerLocal::models[model] );
 	for ( bref = node->brushes; bref; bref = bref->next ) {
 		b = bref->b;
 		// test if the point is within the brush bounds
@@ -458,7 +481,8 @@ int idCollisionModelManagerLocal::PointContents( const idVec3 p, cmHandle_t mode
 idCollisionModelManagerLocal::TransformedPointContents
 ==================
 */
-int	idCollisionModelManagerLocal::TransformedPointContents( const idVec3 &p, cmHandle_t model, const idVec3 &origin, const idMat3 &modelAxis ) {
+int idCollisionModelManagerLocal::TransformedPointContents( const idVec3 &p,
+	cmHandle_t model, const idVec3 &origin, const idMat3 &modelAxis ) {
 	idVec3 p_l;
 
 	// subtract origin offset
@@ -469,27 +493,29 @@ int	idCollisionModelManagerLocal::TransformedPointContents( const idVec3 &p, cmH
 	return idCollisionModelManagerLocal::PointContents( p_l, model );
 }
 
-
 /*
 ==================
 idCollisionModelManagerLocal::ContentsTrm
 ==================
 */
-int idCollisionModelManagerLocal::ContentsTrm( trace_t *results, const idVec3 &start,
-									const idTraceModel *trm, const idMat3 &trmAxis, int contentMask,
-									cmHandle_t model, const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
-	int i;
-	bool model_rotated, trm_rotated;
+int idCollisionModelManagerLocal::ContentsTrm( trace_t *results,
+	const idVec3 &start, const idTraceModel *trm, const idMat3 &trmAxis,
+	int contentMask, cmHandle_t model, const idVec3 &modelOrigin,
+	const idMat3 &modelAxis ) {
+	int    i;
+	bool   model_rotated, trm_rotated;
 	idMat3 invModelAxis, tmpAxis;
 	idVec3 dir;
 	ALIGN16( cm_traceWork_t tw );
 
 	// fast point case
-	if ( !trm || ( trm->bounds[1][0] - trm->bounds[0][0] <= 0.0f &&
-					trm->bounds[1][1] - trm->bounds[0][1] <= 0.0f &&
-					trm->bounds[1][2] - trm->bounds[0][2] <= 0.0f ) ) {
-
-		results->c.contents = idCollisionModelManagerLocal::TransformedPointContents( start, model, modelOrigin, modelAxis );
+	if ( !trm
+		|| ( trm->bounds[1][0] - trm->bounds[0][0] <= 0.0f
+			&& trm->bounds[1][1] - trm->bounds[0][1] <= 0.0f
+			&& trm->bounds[1][2] - trm->bounds[0][2] <= 0.0f ) ) {
+		results->c.contents =
+			idCollisionModelManagerLocal::TransformedPointContents(
+				start, model, modelOrigin, modelAxis );
 		results->fraction = ( results->c.contents == 0 );
 		results->endpos = start;
 		results->endAxis = trmAxis;
@@ -556,7 +582,6 @@ int idCollisionModelManagerLocal::ContentsTrm( trace_t *results, const idVec3 &s
 		tw.end *= invModelAxis;
 	}
 
-
 	// setup trm vertices
 	tw.size.Clear();
 	for ( i = 0; i < tw.numVerts; i++ ) {
@@ -588,7 +613,8 @@ int idCollisionModelManagerLocal::ContentsTrm( trace_t *results, const idVec3 &s
 		}
 	}
 	for ( i = 0; i < tw.numPolys; i++ ) {
-		tw.polys[i].plane.FitThroughPoint( tw.edges[abs(tw.polys[i].edges[0])].start );
+		tw.polys[i].plane.FitThroughPoint(
+			tw.edges[abs( tw.polys[i].edges[0] )].start );
 	}
 
 	// bounds for full trace, a little bit larger for epsilons
@@ -600,7 +626,7 @@ int idCollisionModelManagerLocal::ContentsTrm( trace_t *results, const idVec3 &s
 			tw.bounds[0][i] = tw.end[i] + tw.size[0][i] - CM_BOX_EPSILON;
 			tw.bounds[1][i] = tw.start[i] + tw.size[1][i] + CM_BOX_EPSILON;
 		}
-		if ( idMath::Fabs(tw.size[0][i]) > idMath::Fabs(tw.size[1][i]) ) {
+		if ( idMath::Fabs( tw.size[0][i] ) > idMath::Fabs( tw.size[1][i] ) ) {
 			tw.extents[i] = idMath::Fabs( tw.size[0][i] ) + CM_BOX_EPSILON;
 		} else {
 			tw.extents[i] = idMath::Fabs( tw.size[1][i] ) + CM_BOX_EPSILON;
@@ -624,18 +650,23 @@ idCollisionModelManagerLocal::Contents
 ==================
 */
 int idCollisionModelManagerLocal::Contents( const idVec3 &start,
-									const idTraceModel *trm, const idMat3 &trmAxis, int contentMask,
-									cmHandle_t model, const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
+	const idTraceModel *trm, const idMat3 &trmAxis, int contentMask,
+	cmHandle_t model, const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
 	trace_t results;
 
-	if ( model < 0 || model > idCollisionModelManagerLocal::maxModels || model > MAX_SUBMODELS ) {
-		common->Printf("idCollisionModelManagerLocal::Contents: invalid model handle\n");
+	if ( model < 0 || model > idCollisionModelManagerLocal::maxModels
+		|| model > MAX_SUBMODELS ) {
+		common->Printf(
+			"idCollisionModelManagerLocal::Contents: invalid model handle\n" );
 		return 0;
 	}
-	if ( !idCollisionModelManagerLocal::models || !idCollisionModelManagerLocal::models[model] ) {
-		common->Printf("idCollisionModelManagerLocal::Contents: invalid model\n");
+	if ( !idCollisionModelManagerLocal::models
+		|| !idCollisionModelManagerLocal::models[model] ) {
+		common->Printf(
+			"idCollisionModelManagerLocal::Contents: invalid model\n" );
 		return 0;
 	}
 
-	return ContentsTrm( &results, start, trm, trmAxis, contentMask, model, modelOrigin, modelAxis );
+	return ContentsTrm( &results, start, trm, trmAxis, contentMask, model,
+		modelOrigin, modelAxis );
 }

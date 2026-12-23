@@ -7,27 +7,27 @@
 #include <vector>
 
 /*
-===============================================================================
+==============================================================================
 
-	SIMDProcessor against plain loops
+    SIMDProcessor against plain loops
 
-	A replacement has to give the same bits where one element does not depend
-	on another. A sum depends on the order: physics gets it from here, so the
-	order of today is pinned with a digest too.
+    A replacement has to give the same bits where one element does not depend
+    on another. A sum depends on the order: physics gets it from here, so the
+    order of today is pinned with a digest too.
 
-===============================================================================
+==============================================================================
 */
 
-static const int	NUM = 67;		// not a multiple of any unrolling
+static const int NUM = 67; // not a multiple of any unrolling
 
 /*
 ================
 RandomFloats
 ================
 */
-static std::vector<float> RandomFloats( int count, int seed,
-		float scale = 10.0f ) {
-	idRandom random( seed );
+static std::vector<float> RandomFloats(
+	int count, int seed, float scale = 10.0f ) {
+	idRandom           random( seed );
 	std::vector<float> floats( count );
 
 	for ( float &f : floats ) {
@@ -45,8 +45,8 @@ For anything that is made of floats
 */
 template<typename type>
 static std::vector<type> RandomArray( int count, int seed ) {
-	const std::vector<float> floats
-		= RandomFloats( count * sizeof( type ) / sizeof( float ), seed );
+	const std::vector<float> floats =
+		RandomFloats( count * sizeof( type ) / sizeof( float ), seed );
 	std::vector<type> array( count );
 
 	memcpy( static_cast<void *>( array.data() ), floats.data(),
@@ -91,64 +91,64 @@ static void CheckEach( call Call, reference Reference ) {
 TEST( simd, Arithmetic ) {
 	const std::vector<float> a = RandomFloats( NUM, 1 );
 	const std::vector<float> b = RandomFloats( NUM, 2 );
-	const float c = 1.7f;
-	idSIMDProcessor &simd = *SIMDProcessor;
+	const float              c = 1.7f;
+	idSIMDProcessor         &simd = *SIMDProcessor;
 
 	CheckEach( [&]( float *dst, int n ) { simd.Add( dst, c, a.data(), n ); },
 		[&]( int i ) { return c + a[i]; } );
-	CheckEach( [&]( float *dst, int n ) {
-			simd.Add( dst, a.data(), b.data(), n ); },
+	CheckEach(
+		[&]( float *dst, int n ) { simd.Add( dst, a.data(), b.data(), n ); },
 		[&]( int i ) { return a[i] + b[i]; } );
 	CheckEach( [&]( float *dst, int n ) { simd.Sub( dst, c, a.data(), n ); },
 		[&]( int i ) { return c - a[i]; } );
-	CheckEach( [&]( float *dst, int n ) {
-			simd.Sub( dst, a.data(), b.data(), n ); },
+	CheckEach(
+		[&]( float *dst, int n ) { simd.Sub( dst, a.data(), b.data(), n ); },
 		[&]( int i ) { return a[i] - b[i]; } );
 	CheckEach( [&]( float *dst, int n ) { simd.Mul( dst, c, a.data(), n ); },
 		[&]( int i ) { return c * a[i]; } );
-	CheckEach( [&]( float *dst, int n ) {
-			simd.Mul( dst, a.data(), b.data(), n ); },
+	CheckEach(
+		[&]( float *dst, int n ) { simd.Mul( dst, a.data(), b.data(), n ); },
 		[&]( int i ) { return a[i] * b[i]; } );
 	CheckEach( [&]( float *dst, int n ) { simd.Div( dst, c, a.data(), n ); },
 		[&]( int i ) { return c / a[i]; } );
-	CheckEach( [&]( float *dst, int n ) {
-			simd.Div( dst, a.data(), b.data(), n ); },
+	CheckEach(
+		[&]( float *dst, int n ) { simd.Div( dst, a.data(), b.data(), n ); },
 		[&]( int i ) { return a[i] / b[i]; } );
 
-	CheckEach( [&]( float *dst, int n ) {
-			simd.Clamp( dst, a.data(), -2.0f, 3.0f, n ); },
+	CheckEach( [&]( float *dst,
+				   int     n ) { simd.Clamp( dst, a.data(), -2.0f, 3.0f, n ); },
 		[&]( int i ) { return std::clamp( a[i], -2.0f, 3.0f ); } );
-	CheckEach( [&]( float *dst, int n ) {
-			simd.ClampMin( dst, a.data(), -2.0f, n ); },
+	CheckEach(
+		[&]( float *dst, int n ) { simd.ClampMin( dst, a.data(), -2.0f, n ); },
 		[&]( int i ) { return std::max( a[i], -2.0f ); } );
-	CheckEach( [&]( float *dst, int n ) {
-			simd.ClampMax( dst, a.data(), 3.0f, n ); },
+	CheckEach(
+		[&]( float *dst, int n ) { simd.ClampMax( dst, a.data(), 3.0f, n ); },
 		[&]( int i ) { return std::min( a[i], 3.0f ); } );
 }
 
 TEST( simd, Accumulate ) {
 	const std::vector<float> a = RandomFloats( NUM, 1 );
 	const std::vector<float> b = RandomFloats( NUM, 2 );
-	const float c = 1.7f;
-	idSIMDProcessor &simd = *SIMDProcessor;
+	const float              c = 1.7f;
+	idSIMDProcessor         &simd = *SIMDProcessor;
 
 	// dst starts with 77
 	CheckEach( [&]( float *dst, int n ) { simd.MulAdd( dst, c, a.data(), n ); },
 		[&]( int i ) { return 77.0f + c * a[i]; } );
-	CheckEach( [&]( float *dst, int n ) {
-			simd.MulAdd( dst, a.data(), b.data(), n ); },
+	CheckEach(
+		[&]( float *dst, int n ) { simd.MulAdd( dst, a.data(), b.data(), n ); },
 		[&]( int i ) { return 77.0f + a[i] * b[i]; } );
 	CheckEach( [&]( float *dst, int n ) { simd.MulSub( dst, c, a.data(), n ); },
 		[&]( int i ) { return 77.0f - c * a[i]; } );
-	CheckEach( [&]( float *dst, int n ) {
-			simd.MulSub( dst, a.data(), b.data(), n ); },
+	CheckEach(
+		[&]( float *dst, int n ) { simd.MulSub( dst, a.data(), b.data(), n ); },
 		[&]( int i ) { return 77.0f - a[i] * b[i]; } );
 }
 
 // these may write up to the next multiple of 4
 TEST( simd, Aligned ) {
-	const int count = NUM, padded = NUM + 1;
-	idSIMDProcessor &simd = *SIMDProcessor;
+	const int           count = NUM, padded = NUM + 1;
+	idSIMDProcessor    &simd = *SIMDProcessor;
 	alignas( 16 ) float a[padded], b[padded], dst[padded];
 
 	std::ranges::copy( RandomFloats( padded, 1 ), a );
@@ -187,54 +187,54 @@ TEST( simd, Aligned ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Dot products, comparisons, limits
+    Dot products, comparisons, limits
 
-===============================================================================
+==============================================================================
 */
 
 TEST( simd, Dot ) {
-	const std::vector<idVec3> v = RandomArray<idVec3>( NUM, 1 );
-	const std::vector<idVec3> w = RandomArray<idVec3>( NUM, 2 );
-	const std::vector<idPlane> planes = RandomArray<idPlane>( NUM, 3 );
+	const std::vector<idVec3>     v = RandomArray<idVec3>( NUM, 1 );
+	const std::vector<idVec3>     w = RandomArray<idVec3>( NUM, 2 );
+	const std::vector<idPlane>    planes = RandomArray<idPlane>( NUM, 3 );
 	const std::vector<idDrawVert> verts = RandomVerts( NUM, 4 );
-	const idVec3 c( 1.5f, -2.5f, 0.3f );
-	const idPlane plane( 0.3f, 0.6f, -0.7f, 12.0f );
-	idSIMDProcessor &simd = *SIMDProcessor;
+	const idVec3                  c( 1.5f, -2.5f, 0.3f );
+	const idPlane                 plane( 0.3f, 0.6f, -0.7f, 12.0f );
+	idSIMDProcessor              &simd = *SIMDProcessor;
 
 	CheckEach( [&]( float *dst, int n ) { simd.Dot( dst, c, v.data(), n ); },
 		[&]( int i ) { return c * v[i]; } );
-	CheckEach( [&]( float *dst, int n ) {
-			simd.Dot( dst, c, planes.data(), n ); },
+	CheckEach(
+		[&]( float *dst, int n ) { simd.Dot( dst, c, planes.data(), n ); },
 		[&]( int i ) { return c * planes[i].Normal() + planes[i][3]; } );
-	CheckEach( [&]( float *dst, int n ) {
-			simd.Dot( dst, c, verts.data(), n ); },
+	CheckEach(
+		[&]( float *dst, int n ) { simd.Dot( dst, c, verts.data(), n ); },
 		[&]( int i ) { return c * verts[i].xyz; } );
-	CheckEach( [&]( float *dst, int n ) {
-			simd.Dot( dst, plane, v.data(), n ); },
+	CheckEach(
+		[&]( float *dst, int n ) { simd.Dot( dst, plane, v.data(), n ); },
 		[&]( int i ) { return plane.Distance( v[i] ); } );
-	CheckEach( [&]( float *dst, int n ) {
-			simd.Dot( dst, plane, planes.data(), n ); },
+	CheckEach(
+		[&]( float *dst, int n ) { simd.Dot( dst, plane, planes.data(), n ); },
 		[&]( int i ) {
 			return plane.Normal() * planes[i].Normal()
 				+ plane[3] * planes[i][3];
 		} );
-	CheckEach( [&]( float *dst, int n ) {
-			simd.Dot( dst, plane, verts.data(), n ); },
+	CheckEach(
+		[&]( float *dst, int n ) { simd.Dot( dst, plane, verts.data(), n ); },
 		[&]( int i ) { return plane.Distance( verts[i].xyz ); } );
-	CheckEach( [&]( float *dst, int n ) {
-			simd.Dot( dst, v.data(), w.data(), n ); },
+	CheckEach(
+		[&]( float *dst, int n ) { simd.Dot( dst, v.data(), w.data(), n ); },
 		[&]( int i ) { return v[i] * w[i]; } );
 }
 
 TEST( simd, DotSum ) {
 	const std::vector<float> a = RandomFloats( NUM, 1 );
 	const std::vector<float> b = RandomFloats( NUM, 2 );
-	idTestDigest digest;
+	idTestDigest             digest;
 
 	for ( int count = 0; count <= NUM; count++ ) {
-		float dot;
+		float  dot;
 		double exact = 0.0;
 
 		SIMDProcessor->Dot( dot, a.data(), b.data(), count );
@@ -249,8 +249,8 @@ TEST( simd, DotSum ) {
 
 TEST( simd, Compare ) {
 	std::vector<float> a = RandomFloats( NUM, 1 );
-	idSIMDProcessor &simd = *SIMDProcessor;
-	const float c = a[5];
+	idSIMDProcessor   &simd = *SIMDProcessor;
+	const float        c = a[5];
 
 	// 1 or 0, or one bit of what is there
 	const auto check = [&]( auto Call, auto CallBit, auto Reference ) {
@@ -280,12 +280,12 @@ TEST( simd, Compare ) {
 }
 
 TEST( simd, MinMax ) {
-	const std::vector<float> floats = RandomFloats( NUM, 1 );
-	const std::vector<idVec2> v2 = RandomArray<idVec2>( NUM, 2 );
-	const std::vector<idVec3> v3 = RandomArray<idVec3>( NUM, 3 );
+	const std::vector<float>      floats = RandomFloats( NUM, 1 );
+	const std::vector<idVec2>     v2 = RandomArray<idVec2>( NUM, 2 );
+	const std::vector<idVec3>     v3 = RandomArray<idVec3>( NUM, 3 );
 	const std::vector<idDrawVert> verts = RandomVerts( NUM, 4 );
-	const int indexes[] = { 3, 7, 66, 3, 20 };
-	idSIMDProcessor &simd = *SIMDProcessor;
+	const int                     indexes[] = { 3, 7, 66, 3, 20 };
+	idSIMDProcessor              &simd = *SIMDProcessor;
 
 	float min, max;
 	simd.MinMax( min, max, floats.data(), NUM );
@@ -326,11 +326,11 @@ TEST( simd, MinMax ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Matrices: unrolled by hand for each small size
+    Matrices: unrolled by hand for each small size
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -339,7 +339,7 @@ CheckVector
 ================
 */
 static void CheckVector( const idVecX &actual, const std::vector<double> &sums,
-		idTestDigest &digest ) {
+	idTestDigest &digest ) {
 	for ( int i = 0; i < actual.GetSize(); i++ ) {
 		CHECK_NEAR( actual[i], sums[i], 1e-4 );
 	}
@@ -348,7 +348,7 @@ static void CheckVector( const idVecX &actual, const std::vector<double> &sums,
 
 TEST( simd, MatrixTimesVector ) {
 	idSIMDProcessor &simd = *SIMDProcessor;
-	idTestDigest digest;
+	idTestDigest     digest;
 
 	for ( int rows = 1; rows <= 9; rows++ ) {
 		for ( int columns = 1; columns <= 9; columns++ ) {
@@ -434,8 +434,8 @@ TEST( simd, TriangularSolve ) {
 		lower.Random( n, n, n, -0.5f, 0.5f );
 		b.Random( n, 1, -1.0f, 1.0f );
 
-		SIMDProcessor->MatX_LowerTriangularSolve( lower, x.ToFloatPtr(),
-			b.ToFloatPtr(), n );
+		SIMDProcessor->MatX_LowerTriangularSolve(
+			lower, x.ToFloatPtr(), b.ToFloatPtr(), n );
 		digest.Add( x.ToFloatPtr(), n );
 		for ( int i = 0; i < n; i++ ) {
 			double sum = x[i];
@@ -452,13 +452,13 @@ TEST( simd, TriangularSolve ) {
 			for ( int i = skip; i < n; i++ ) {
 				rest[i] = 0.0f;
 			}
-			SIMDProcessor->MatX_LowerTriangularSolve( lower,
-				rest.ToFloatPtr(), b.ToFloatPtr(), n, skip );
+			SIMDProcessor->MatX_LowerTriangularSolve(
+				lower, rest.ToFloatPtr(), b.ToFloatPtr(), n, skip );
 			CHECK( rest.Compare( x, 1e-5f ) );
 		}
 
-		SIMDProcessor->MatX_LowerTriangularSolveTranspose( lower,
-			x.ToFloatPtr(), b.ToFloatPtr(), n );
+		SIMDProcessor->MatX_LowerTriangularSolveTranspose(
+			lower, x.ToFloatPtr(), b.ToFloatPtr(), n );
 		digest.Add( x.ToFloatPtr(), n );
 		for ( int i = 0; i < n; i++ ) {
 			double sum = x[i];
@@ -500,11 +500,11 @@ TEST( simd, LDLTFactor ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Meshes
+    Meshes
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -522,11 +522,11 @@ static std::vector<idJointQuat> RandomJoints( int count, int seed ) {
 }
 
 TEST( simd, Joints ) {
-	const int numJoints = 11;
+	const int                      numJoints = 11;
 	const std::vector<idJointQuat> quats = RandomJoints( numJoints, 1 );
 	const int parents[numJoints] = { -1, 0, 1, 1, 2, 4, 0, 6, 7, 7, 3 };
 	std::vector<idJointMat> mats( numJoints ), local;
-	idSIMDProcessor &simd = *SIMDProcessor;
+	idSIMDProcessor        &simd = *SIMDProcessor;
 
 	simd.ConvertJointQuatsToJointMats( mats.data(), quats.data(), numJoints );
 	for ( int i = 0; i < numJoints; i++ ) {
@@ -539,7 +539,7 @@ TEST( simd, Joints ) {
 	simd.TransformJoints( mats.data(), parents, 1, numJoints - 1 );
 	for ( int i = 1; i < numJoints; i++ ) {
 		const idVec3 &t = local[i].ToVec3();
-		const idVec3 moved = mats[parents[i]] * idVec4( t.x, t.y, t.z, 1.0f );
+		const idVec3  moved = mats[parents[i]] * idVec4( t.x, t.y, t.z, 1.0f );
 		CHECK( mats[i].ToVec3().Compare( moved, 1e-4f ) );
 	}
 	idTestDigest digest;
@@ -558,9 +558,9 @@ TEST( simd, Joints ) {
 	}
 
 	// only the joints that are asked for. The blend goes through sin
-	std::vector<idJointQuat> blended = quats;
+	std::vector<idJointQuat>       blended = quats;
 	const std::vector<idJointQuat> other = RandomJoints( numJoints, 2 );
-	const int index[] = { 2, 5, 9 };
+	const int                      index[] = { 2, 5, 9 };
 	simd.BlendJoints( blended.data(), other.data(), 0.25f, index, 3 );
 	for ( int i = 0; i < numJoints; i++ ) {
 		idJointQuat expected = quats[i];
@@ -575,35 +575,45 @@ TEST( simd, Joints ) {
 
 TEST( simd, TransformVerts ) {
 	const std::vector<idJointQuat> quats = RandomJoints( 4, 1 );
-	std::vector<idJointMat> mats( 4 );
-	std::vector<idDrawVert> verts = RandomVerts( 3, 1 );
+	std::vector<idJointMat>        mats( 4 );
+	std::vector<idDrawVert>        verts = RandomVerts( 3, 1 );
 
 	SIMDProcessor->ConvertJointQuatsToJointMats( mats.data(), quats.data(), 4 );
 
 	// one weight, two, and three. An index is in bytes, 1 ends a vertex
 	const std::vector<idVec4> weights = RandomArray<idVec4>( 6, 3 );
-	const int size = sizeof( idJointMat );
-	const int index[] = {
-		1 * size, 1,
-		0 * size, 0, 2 * size, 1,
-		3 * size, 0, 1 * size, 0, 0 * size, 1
+	const int                 size = sizeof( idJointMat );
+	const int                 index[] = {
+        1 * size,
+        1,
+        0 * size,
+        0,
+        2 * size,
+        1,
+        3 * size,
+        0,
+        1 * size,
+        0,
+        0 * size,
+        1,
 	};
-	SIMDProcessor->TransformVerts( verts.data(), 3, mats.data(),
-		weights.data(), index, 6 );
+	SIMDProcessor->TransformVerts(
+		verts.data(), 3, mats.data(), weights.data(), index, 6 );
 
 	CHECK( verts[0].xyz.Compare( mats[1] * weights[0], 1e-4f ) );
-	CHECK( verts[1].xyz.Compare( mats[0] * weights[1]
-		+ mats[2] * weights[2], 1e-4f ) );
-	CHECK( verts[2].xyz.Compare( mats[3] * weights[3]
-		+ mats[1] * weights[4] + mats[0] * weights[5], 1e-4f ) );
+	CHECK( verts[1].xyz.Compare(
+		mats[0] * weights[1] + mats[2] * weights[2], 1e-4f ) );
+	CHECK( verts[2].xyz.Compare(
+		mats[3] * weights[3] + mats[1] * weights[4] + mats[0] * weights[5],
+		1e-4f ) );
 }
 
 TEST( simd, PointCull ) {
 	const std::vector<idDrawVert> verts = RandomVerts( NUM, 1 );
-	const std::vector<idPlane> planes = RandomArray<idPlane>( 6, 2 );
-	byte bits[NUM], total, expectedTotal = 0;
-	idVec2 texCoords[NUM];
-	idSIMDProcessor &simd = *SIMDProcessor;
+	const std::vector<idPlane>    planes = RandomArray<idPlane>( 6, 2 );
+	byte                          bits[NUM], total, expectedTotal = 0;
+	idVec2                        texCoords[NUM];
+	idSIMDProcessor              &simd = *SIMDProcessor;
 
 	simd.TracePointCull( bits, total, 3.0f, planes.data(), verts.data(), NUM );
 	for ( int i = 0; i < NUM; i++ ) {
@@ -631,8 +641,9 @@ TEST( simd, PointCull ) {
 	for ( int i = 0; i < NUM; i++ ) {
 		const float s = planes[0].Distance( verts[i].xyz );
 		const float t = planes[1].Distance( verts[i].xyz );
-		CHECK_EQ( bits[i], ( s < 0.0f ) | ( t < 0.0f ) << 1
-			| ( s > 1.0f ) << 2 | ( t > 1.0f ) << 3 );
+		CHECK_EQ( bits[i],
+			( s < 0.0f ) | ( t < 0.0f ) << 1 | ( s > 1.0f ) << 2
+				| ( t > 1.0f ) << 3 );
 		CHECK( texCoords[i] == idVec2( s, t ) );
 	}
 }
@@ -642,8 +653,8 @@ TEST( simd, PointCull ) {
 AddVerts
 ================
 */
-static void AddVerts( idTestDigest &digest,
-		const std::vector<idDrawVert> &verts ) {
+static void AddVerts(
+	idTestDigest &digest, const std::vector<idDrawVert> &verts ) {
 	for ( const idDrawVert &vert : verts ) {
 		digest.Add( vert.normal );
 		digest.Add( vert.tangents[0] ).Add( vert.tangents[1] );
@@ -651,11 +662,11 @@ static void AddVerts( idTestDigest &digest,
 }
 
 TEST( simd, Tangents ) {
-	const int numTris = 20;
+	const int               numTris = 20;
 	std::vector<idDrawVert> verts = RandomVerts( 12, 1 );
-	idSIMDProcessor &simd = *SIMDProcessor;
-	std::vector<idPlane> planes( numTris ), again( numTris );
-	int indexes[numTris * 3];
+	idSIMDProcessor        &simd = *SIMDProcessor;
+	std::vector<idPlane>    planes( numTris ), again( numTris );
+	int                     indexes[numTris * 3];
 
 	idRandom random( 1 );
 	for ( int i = 0; i < numTris; i++ ) {
@@ -665,8 +676,8 @@ TEST( simd, Tangents ) {
 		indexes[i * 3 + 2] = ( first + 6 + random.RandomInt( 5 ) ) % 12;
 	}
 
-	simd.DeriveTriPlanes( planes.data(), verts.data(), 12, indexes,
-		numTris * 3 );
+	simd.DeriveTriPlanes(
+		planes.data(), verts.data(), 12, indexes, numTris * 3 );
 	for ( int i = 0; i < numTris; i++ ) {
 		// clockwise is the front, and a length is right to 12 bits
 		idPlane exact( 0.0f, 0.0f, 0.0f, 0.0f );
@@ -677,8 +688,8 @@ TEST( simd, Tangents ) {
 
 	idTestDigest digest;
 	simd.DeriveTangents( again.data(), verts.data(), 12, indexes, numTris * 3 );
-	CHECK( memcmp( planes.data(), again.data(),
-		numTris * sizeof( idPlane ) ) == 0 );
+	CHECK( memcmp( planes.data(), again.data(), numTris * sizeof( idPlane ) )
+		== 0 );
 	AddVerts( digest, verts );
 
 	simd.NormalizeTangents( verts.data(), 12 );
@@ -707,15 +718,15 @@ TEST( simd, Tangents ) {
 
 TEST( simd, LightVectors ) {
 	const std::vector<idDrawVert> verts = RandomVerts( 8, 1 );
-	const int indexes[] = { 0, 2, 3, 3, 2, 7 };
-	const idVec3 light( 10.0f, 20.0f, 30.0f ), view( -5.0f, 0.0f, 3.0f );
+	const int                     indexes[] = { 0, 2, 3, 3, 2, 7 };
+	const idVec3        light( 10.0f, 20.0f, 30.0f ), view( -5.0f, 0.0f, 3.0f );
 	std::vector<idVec3> vectors( 8, vec3_origin );
 	std::vector<idVec4> texCoords( 8, idVec4( 0.0f, 0.0f, 0.0f, 0.0f ) );
 
-	SIMDProcessor->CreateTextureSpaceLightVectors( vectors.data(), light,
-		verts.data(), 8, indexes, 6 );
-	SIMDProcessor->CreateSpecularTextureCoords( texCoords.data(), light, view,
-		verts.data(), 8, indexes, 6 );
+	SIMDProcessor->CreateTextureSpaceLightVectors(
+		vectors.data(), light, verts.data(), 8, indexes, 6 );
+	SIMDProcessor->CreateSpecularTextureCoords(
+		texCoords.data(), light, view, verts.data(), 8, indexes, 6 );
 
 	for ( int i = 0; i < 8; i++ ) {
 		// vertices that no triangle has are left alone
@@ -726,9 +737,10 @@ TEST( simd, LightVectors ) {
 		}
 
 		const idDrawVert &vert = verts[i];
-		idVec3 toLight = light - vert.xyz, toView = view - vert.xyz;
-		CHECK( vectors[i] == idVec3( toLight * vert.tangents[0],
-			toLight * vert.tangents[1], toLight * vert.normal ) );
+		idVec3            toLight = light - vert.xyz, toView = view - vert.xyz;
+		CHECK( vectors[i]
+			== idVec3( toLight * vert.tangents[0], toLight * vert.tangents[1],
+				toLight * vert.normal ) );
 
 		toLight.Normalize();
 		toView.Normalize();
@@ -741,13 +753,14 @@ TEST( simd, LightVectors ) {
 
 TEST( simd, ShadowCache ) {
 	const std::vector<idDrawVert> verts = RandomVerts( 5, 1 );
-	const idVec3 light( 10.0f, 20.0f, 30.0f );
-	std::vector<idVec4> cache( 10 );
-	int remap[5] = { 0, 1, 0, 0, 1 };
+	const idVec3                  light( 10.0f, 20.0f, 30.0f );
+	std::vector<idVec4>           cache( 10 );
+	int                           remap[5] = { 0, 1, 0, 0, 1 };
 
 	// a vertex at the place it is, and one at infinity
-	CHECK_EQ( SIMDProcessor->CreateShadowCache( cache.data(), remap, light,
-		verts.data(), 5 ), 6 );
+	CHECK_EQ( SIMDProcessor->CreateShadowCache(
+				  cache.data(), remap, light, verts.data(), 5 ),
+		6 );
 	CHECK_EQ( remap[1], 1 );
 	CHECK_EQ( remap[2], 2 );
 	CHECK_EQ( remap[3], 4 );
@@ -756,32 +769,33 @@ TEST( simd, ShadowCache ) {
 	CHECK( cache[5].ToVec3() == verts[3].xyz - light );
 	CHECK_EQ( cache[5].w, 0.0f );
 
-	CHECK_EQ( SIMDProcessor->CreateVertexProgramShadowCache( cache.data(),
-		verts.data(), 5 ), 10 );
+	CHECK_EQ( SIMDProcessor->CreateVertexProgramShadowCache(
+				  cache.data(), verts.data(), 5 ),
+		10 );
 	CHECK( cache[9].ToVec3() == verts[4].xyz );
 	CHECK_EQ( cache[8].w, 1.0f );
 	CHECK_EQ( cache[9].w, 0.0f );
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Sound
+    Sound
 
-===============================================================================
+==============================================================================
 */
 
 TEST( simd, UpSample ) {
-	const short pcm[] = { 100, -200, 300, -32768 };
-	const float left[] = { 0.5f, -1.0f, 0.25f, 0.0f };
-	const float right[] = { 0.125f, 1.0f, -0.25f, 0.0f };
+	const short  pcm[] = { 100, -200, 300, -32768 };
+	const float  left[] = { 0.5f, -1.0f, 0.25f, 0.0f };
+	const float  right[] = { 0.125f, 1.0f, -0.25f, 0.0f };
 	const float *ogg[] = { left, right };
 
 	// samples are repeated, not interpolated
 	for ( const int channels : { 1, 2 } ) {
 		for ( const int kHz : { 11025, 22050, 44100 } ) {
 			const int repeat = 44100 / kHz;
-			float dest[17];
+			float     dest[17];
 
 			dest[4 * repeat] = 77.0f;
 			SIMDProcessor->UpSamplePCMTo44kHz( dest, pcm, 4, kHz, channels );
@@ -810,22 +824,22 @@ or the right channel of a stereo sound
 */
 template<int numSpeakers, int numChannels>
 static void CheckMix( void ( idSIMDProcessor::*Mix )( float *, const float *,
-		int, const float[], const float[] ),
-		const std::array<int, numSpeakers> &channels ) {
-	const std::vector<float> samples
-		= RandomFloats( MIXBUFFER_SAMPLES * numChannels, 1, 1000.0f );
+						  int, const float[], const float[] ),
+	const std::array<int, numSpeakers> &channels ) {
+	const std::vector<float> samples =
+		RandomFloats( MIXBUFFER_SAMPLES * numChannels, 1, 1000.0f );
 	std::vector<float> mix( MIXBUFFER_SAMPLES * numSpeakers, 5.0f );
-	const float last[6] = { 0.0f, 1.0f, 0.5f, 0.2f, 0.9f, 0.4f };
-	const float current[6] = { 1.0f, 0.0f, 0.5f, 0.3f, 0.1f, 0.6f };
+	const float        last[6] = { 0.0f, 1.0f, 0.5f, 0.2f, 0.9f, 0.4f };
+	const float        current[6] = { 1.0f, 0.0f, 0.5f, 0.3f, 0.1f, 0.6f };
 
-	( SIMDProcessor->*Mix )( mix.data(), samples.data(), MIXBUFFER_SAMPLES,
-		last, current );
+	( SIMDProcessor->*Mix )(
+		mix.data(), samples.data(), MIXBUFFER_SAMPLES, last, current );
 	for ( int i = 0; i < MIXBUFFER_SAMPLES; i += 97 ) {
 		for ( int j = 0; j < numSpeakers; j++ ) {
-			const float volume = last[j] + ( current[j] - last[j] )
-				* i / MIXBUFFER_SAMPLES;
-			CHECK_NEAR( mix[i * numSpeakers + j], 5.0f + volume
-				* samples[i * numChannels + channels[j]], 0.1f );
+			const float volume =
+				last[j] + ( current[j] - last[j] ) * i / MIXBUFFER_SAMPLES;
+			CHECK_NEAR( mix[i * numSpeakers + j],
+				5.0f + volume * samples[i * numChannels + channels[j]], 0.1f );
 		}
 	}
 }
@@ -833,16 +847,16 @@ static void CheckMix( void ( idSIMDProcessor::*Mix )( float *, const float *,
 TEST( simd, Mix ) {
 	CheckMix<2, 1>( &idSIMDProcessor::MixSoundTwoSpeakerMono, { 0, 0 } );
 	CheckMix<2, 2>( &idSIMDProcessor::MixSoundTwoSpeakerStereo, { 0, 1 } );
-	CheckMix<6, 1>( &idSIMDProcessor::MixSoundSixSpeakerMono,
-		{ 0, 0, 0, 0, 0, 0 } );
-	CheckMix<6, 2>( &idSIMDProcessor::MixSoundSixSpeakerStereo,
-		{ 0, 1, 0, 0, 0, 1 } );
+	CheckMix<6, 1>(
+		&idSIMDProcessor::MixSoundSixSpeakerMono, { 0, 0, 0, 0, 0, 0 } );
+	CheckMix<6, 2>(
+		&idSIMDProcessor::MixSoundSixSpeakerStereo, { 0, 1, 0, 0, 0, 1 } );
 }
 
 TEST( simd, MixedSoundToSamples ) {
 	const float mix[] = { 0.9f, -0.9f, 1000.5f, 40000.0f, -40000.0f };
 	const short expected[] = { 0, 0, 1000, 32767, -32768 };
-	short samples[5];
+	short       samples[5];
 
 	SIMDProcessor->MixedSoundToSamples( samples, mix, 5 );
 	for ( int i = 0; i < 5; i++ ) {

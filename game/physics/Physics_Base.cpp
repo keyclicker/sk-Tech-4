@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -124,8 +130,8 @@ void idPhysics_Base::SetSelf( idEntity *e ) {
 idPhysics_Base::SetClipModel
 ================
 */
-void idPhysics_Base::SetClipModel( idClipModel *model, float density, int id, bool freeOld ) {
-}
+void idPhysics_Base::SetClipModel(
+	idClipModel *model, float density, int id, bool freeOld ) {}
 
 /*
 ================
@@ -150,8 +156,7 @@ int idPhysics_Base::GetNumClipModels( void ) const {
 idPhysics_Base::SetMass
 ================
 */
-void idPhysics_Base::SetMass( float mass, int id ) {
-}
+void idPhysics_Base::SetMass( float mass, int id ) {}
 
 /*
 ================
@@ -167,8 +172,7 @@ float idPhysics_Base::GetMass( int id ) const {
 idPhysics_Base::SetContents
 ================
 */
-void idPhysics_Base::SetContents( int contents, int id ) {
-}
+void idPhysics_Base::SetContents( int contents, int id ) {}
 
 /*
 ================
@@ -229,8 +233,7 @@ bool idPhysics_Base::Evaluate( int timeStepMSec, int endTimeMSec ) {
 idPhysics_Base::UpdateTime
 ================
 */
-void idPhysics_Base::UpdateTime( int endTimeMSec ) {
-}
+void idPhysics_Base::UpdateTime( int endTimeMSec ) {}
 
 /*
 ================
@@ -246,7 +249,8 @@ int idPhysics_Base::GetTime( void ) const {
 idPhysics_Base::GetImpactInfo
 ================
 */
-void idPhysics_Base::GetImpactInfo( const int id, const idVec3 &point, impactInfo_t *info ) const {
+void idPhysics_Base::GetImpactInfo(
+	const int id, const idVec3 &point, impactInfo_t *info ) const {
 	memset( info, 0, sizeof( *info ) );
 }
 
@@ -255,32 +259,30 @@ void idPhysics_Base::GetImpactInfo( const int id, const idVec3 &point, impactInf
 idPhysics_Base::ApplyImpulse
 ================
 */
-void idPhysics_Base::ApplyImpulse( const int id, const idVec3 &point, const idVec3 &impulse ) {
-}
+void idPhysics_Base::ApplyImpulse(
+	const int id, const idVec3 &point, const idVec3 &impulse ) {}
 
 /*
 ================
 idPhysics_Base::AddForce
 ================
 */
-void idPhysics_Base::AddForce( const int id, const idVec3 &point, const idVec3 &force ) {
-}
+void idPhysics_Base::AddForce(
+	const int id, const idVec3 &point, const idVec3 &force ) {}
 
 /*
 ================
 idPhysics_Base::Activate
 ================
 */
-void idPhysics_Base::Activate( void ) {
-}
+void idPhysics_Base::Activate( void ) {}
 
 /*
 ================
 idPhysics_Base::PutToRest
 ================
 */
-void idPhysics_Base::PutToRest( void ) {
-}
+void idPhysics_Base::PutToRest( void ) {}
 
 /*
 ================
@@ -314,48 +316,42 @@ bool idPhysics_Base::IsPushable( void ) const {
 idPhysics_Base::SaveState
 ================
 */
-void idPhysics_Base::SaveState( void ) {
-}
+void idPhysics_Base::SaveState( void ) {}
 
 /*
 ================
 idPhysics_Base::RestoreState
 ================
 */
-void idPhysics_Base::RestoreState( void ) {
-}
+void idPhysics_Base::RestoreState( void ) {}
 
 /*
 ================
 idPhysics_Base::SetOrigin
 ================
 */
-void idPhysics_Base::SetOrigin( const idVec3 &newOrigin, int id ) {
-}
+void idPhysics_Base::SetOrigin( const idVec3 &newOrigin, int id ) {}
 
 /*
 ================
 idPhysics_Base::SetAxis
 ================
 */
-void idPhysics_Base::SetAxis( const idMat3 &newAxis, int id ) {
-}
+void idPhysics_Base::SetAxis( const idMat3 &newAxis, int id ) {}
 
 /*
 ================
 idPhysics_Base::Translate
 ================
 */
-void idPhysics_Base::Translate( const idVec3 &translation, int id ) {
-}
+void idPhysics_Base::Translate( const idVec3 &translation, int id ) {}
 
 /*
 ================
 idPhysics_Base::Rotate
 ================
 */
-void idPhysics_Base::Rotate( const idRotation &rotation, int id ) {
-}
+void idPhysics_Base::Rotate( const idRotation &rotation, int id ) {}
 
 /*
 ================
@@ -380,16 +376,16 @@ const idMat3 &idPhysics_Base::GetAxis( int id ) const {
 idPhysics_Base::SetLinearVelocity
 ================
 */
-void idPhysics_Base::SetLinearVelocity( const idVec3 &newLinearVelocity, int id ) {
-}
+void idPhysics_Base::SetLinearVelocity(
+	const idVec3 &newLinearVelocity, int id ) {}
 
 /*
 ================
 idPhysics_Base::SetAngularVelocity
 ================
 */
-void idPhysics_Base::SetAngularVelocity( const idVec3 &newAngularVelocity, int id ) {
-}
+void idPhysics_Base::SetAngularVelocity(
+	const idVec3 &newAngularVelocity, int id ) {}
 
 /*
 ================
@@ -443,7 +439,8 @@ const idVec3 &idPhysics_Base::GetGravityNormal( void ) const {
 idPhysics_Base::ClipTranslation
 ================
 */
-void idPhysics_Base::ClipTranslation( trace_t &results, const idVec3 &translation, const idClipModel *model ) const {
+void idPhysics_Base::ClipTranslation( trace_t &results,
+	const idVec3 &translation, const idClipModel *model ) const {
 	memset( &results, 0, sizeof( trace_t ) );
 }
 
@@ -452,7 +449,8 @@ void idPhysics_Base::ClipTranslation( trace_t &results, const idVec3 &translatio
 idPhysics_Base::ClipRotation
 ================
 */
-void idPhysics_Base::ClipRotation( trace_t &results, const idRotation &rotation, const idClipModel *model ) const {
+void idPhysics_Base::ClipRotation( trace_t &results, const idRotation &rotation,
+	const idClipModel *model ) const {
 	memset( &results, 0, sizeof( trace_t ) );
 }
 
@@ -470,32 +468,28 @@ int idPhysics_Base::ClipContents( const idClipModel *model ) const {
 idPhysics_Base::DisableClip
 ================
 */
-void idPhysics_Base::DisableClip( void ) {
-}
+void idPhysics_Base::DisableClip( void ) {}
 
 /*
 ================
 idPhysics_Base::EnableClip
 ================
 */
-void idPhysics_Base::EnableClip( void ) {
-}
+void idPhysics_Base::EnableClip( void ) {}
 
 /*
 ================
 idPhysics_Base::UnlinkClip
 ================
 */
-void idPhysics_Base::UnlinkClip( void ) {
-}
+void idPhysics_Base::UnlinkClip( void ) {}
 
 /*
 ================
 idPhysics_Base::LinkClip
 ================
 */
-void idPhysics_Base::LinkClip( void ) {
-}
+void idPhysics_Base::LinkClip( void ) {}
 
 /*
 ================
@@ -530,11 +524,11 @@ idPhysics_Base::ClearContacts
 ================
 */
 void idPhysics_Base::ClearContacts( void ) {
-	int i;
+	int       i;
 	idEntity *ent;
 
 	for ( i = 0; i < contacts.Num(); i++ ) {
-		ent = gameLocal.entities[ contacts[i].entityNum ];
+		ent = gameLocal.entities[contacts[i].entityNum];
 		if ( ent ) {
 			ent->RemoveContactEntity( self );
 		}
@@ -548,9 +542,9 @@ idPhysics_Base::AddContactEntity
 ================
 */
 void idPhysics_Base::AddContactEntity( idEntity *e ) {
-	int i;
+	int       i;
 	idEntity *ent;
-	bool found = false;
+	bool      found = false;
 
 	for ( i = 0; i < contactEntities.Num(); i++ ) {
 		ent = contactEntities[i].GetEntity();
@@ -572,7 +566,7 @@ idPhysics_Base::RemoveContactEntity
 ================
 */
 void idPhysics_Base::RemoveContactEntity( idEntity *e ) {
-	int i;
+	int       i;
 	idEntity *ent;
 
 	for ( i = 0; i < contactEntities.Num(); i++ ) {
@@ -613,7 +607,8 @@ bool idPhysics_Base::IsGroundEntity( int entityNum ) const {
 	int i;
 
 	for ( i = 0; i < contacts.Num(); i++ ) {
-		if ( contacts[i].entityNum == entityNum && ( contacts[i].normal * -gravityNormal > 0.0f ) ) {
+		if ( contacts[i].entityNum == entityNum
+			&& ( contacts[i].normal * -gravityNormal > 0.0f ) ) {
 			return true;
 		}
 	}
@@ -629,7 +624,8 @@ bool idPhysics_Base::IsGroundClipModel( int entityNum, int id ) const {
 	int i;
 
 	for ( i = 0; i < contacts.Num(); i++ ) {
-		if ( contacts[i].entityNum == entityNum && contacts[i].id == id && ( contacts[i].normal * -gravityNormal > 0.0f ) ) {
+		if ( contacts[i].entityNum == entityNum && contacts[i].id == id
+			&& ( contacts[i].normal * -gravityNormal > 0.0f ) ) {
 			return true;
 		}
 	}
@@ -641,8 +637,7 @@ bool idPhysics_Base::IsGroundClipModel( int entityNum, int id ) const {
 idPhysics_Base::SetPushed
 ================
 */
-void idPhysics_Base::SetPushed( int deltaTime ) {
-}
+void idPhysics_Base::SetPushed( int deltaTime ) {}
 
 /*
 ================
@@ -667,8 +662,7 @@ const idVec3 &idPhysics_Base::GetPushedAngularVelocity( const int id ) const {
 idPhysics_Base::SetMaster
 ================
 */
-void idPhysics_Base::SetMaster( idEntity *master, const bool orientated ) {
-}
+void idPhysics_Base::SetMaster( idEntity *master, const bool orientated ) {}
 
 /*
 ================
@@ -713,15 +707,15 @@ idPhysics_Base::AddGroundContacts
 */
 void idPhysics_Base::AddGroundContacts( const idClipModel *clipModel ) {
 	idVec6 dir;
-	int index, num;
+	int    index, num;
 
 	index = contacts.Num();
 	contacts.SetNum( index + 10, false );
 
-	dir.SubVec3(0) = gravityNormal;
-	dir.SubVec3(1) = vec3_origin;
+	dir.SubVec3( 0 ) = gravityNormal;
+	dir.SubVec3( 1 ) = vec3_origin;
 	num = gameLocal.clip.Contacts( &contacts[index], 10, clipModel->GetOrigin(),
-					dir, CONTACT_EPSILON, clipModel, clipModel->GetAxis(), clipMask, self );
+		dir, CONTACT_EPSILON, clipModel, clipModel->GetAxis(), clipMask, self );
 	contacts.SetNum( index + num, false );
 }
 
@@ -731,11 +725,11 @@ idPhysics_Base::AddContactEntitiesForContacts
 ================
 */
 void idPhysics_Base::AddContactEntitiesForContacts( void ) {
-	int i;
+	int       i;
 	idEntity *ent;
 
 	for ( i = 0; i < contacts.Num(); i++ ) {
-		ent = gameLocal.entities[ contacts[i].entityNum ];
+		ent = gameLocal.entities[contacts[i].entityNum];
 		if ( ent && ent != self ) {
 			ent->AddContactEntity( self );
 		}
@@ -748,7 +742,7 @@ idPhysics_Base::ActivateContactEntities
 ================
 */
 void idPhysics_Base::ActivateContactEntities( void ) {
-	int i;
+	int       i;
 	idEntity *ent;
 
 	for ( i = 0; i < contactEntities.Num(); i++ ) {
@@ -767,7 +761,8 @@ idPhysics_Base::IsOutsideWorld
 ================
 */
 bool idPhysics_Base::IsOutsideWorld( void ) const {
-	if ( !gameLocal.clip.GetWorldBounds().Expand( 128.0f ).IntersectsBounds( GetAbsBounds() ) ) {
+	if ( !gameLocal.clip.GetWorldBounds().Expand( 128.0f ).IntersectsBounds(
+			 GetAbsBounds() ) ) {
 		return true;
 	}
 	return false;
@@ -778,10 +773,11 @@ bool idPhysics_Base::IsOutsideWorld( void ) const {
 idPhysics_Base::DrawVelocity
 ================
 */
-void idPhysics_Base::DrawVelocity( int id, float linearScale, float angularScale ) const {
+void idPhysics_Base::DrawVelocity(
+	int id, float linearScale, float angularScale ) const {
 	idVec3 dir, org, vec, start, end;
 	idMat3 axis;
-	float length, a;
+	float  length, a;
 
 	dir = GetLinearVelocity( id );
 	dir *= linearScale;
@@ -797,8 +793,7 @@ void idPhysics_Base::DrawVelocity( int id, float linearScale, float angularScale
 	if ( length > 0.1f ) {
 		if ( length < 60.0f ) {
 			length = 60.0f;
-		}
-		else if ( length > 360.0f ) {
+		} else if ( length > 360.0f ) {
 			length = 360.0f;
 		}
 		axis = GetAxis( id );
@@ -825,13 +820,11 @@ void idPhysics_Base::DrawVelocity( int id, float linearScale, float angularScale
 idPhysics_Base::WriteToSnapshot
 ================
 */
-void idPhysics_Base::WriteToSnapshot( idBitMsgDelta &msg ) const {
-}
+void idPhysics_Base::WriteToSnapshot( idBitMsgDelta &msg ) const {}
 
 /*
 ================
 idPhysics_Base::ReadFromSnapshot
 ================
 */
-void idPhysics_Base::ReadFromSnapshot( const idBitMsgDelta &msg ) {
-}
+void idPhysics_Base::ReadFromSnapshot( const idBitMsgDelta &msg ) {}

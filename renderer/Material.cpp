@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -59,17 +65,17 @@ same texture matrix calculations a half dozen times.
 
 */
 
-// keep all of these on the stack, when they are static it makes material parsing non-reentrant
+// keep all of these on the stack, when they are static it makes material
+// parsing non-reentrant
 typedef struct mtrParsingData_s {
-	bool			registerIsTemporary[MAX_EXPRESSION_REGISTERS];
-	float			shaderRegisters[MAX_EXPRESSION_REGISTERS];
-	expOp_t			shaderOps[MAX_EXPRESSION_OPS];
-	shaderStage_t	parseStages[MAX_SHADER_STAGES];
+	bool          registerIsTemporary[MAX_EXPRESSION_REGISTERS];
+	float         shaderRegisters[MAX_EXPRESSION_REGISTERS];
+	expOp_t       shaderOps[MAX_EXPRESSION_OPS];
+	shaderStage_t parseStages[MAX_SHADER_STAGES];
 
-	bool			registersAreConstant;
-	bool			forceOverlays;
+	bool registersAreConstant;
+	bool forceOverlays;
 } mtrParsingData_t;
-
 
 /*
 =============
@@ -144,8 +150,7 @@ idMaterial::idMaterial() {
 idMaterial::~idMaterial
 =============
 */
-idMaterial::~idMaterial() {
-}
+idMaterial::~idMaterial() {}
 
 /*
 ===============
@@ -195,11 +200,11 @@ idImage *idMaterial::GetEditorImage( void ) const {
 	}
 
 	// if we don't have an editorImageName, use the first stage image
-	if ( !editorImageName.Length()) {
+	if ( !editorImageName.Length() ) {
 		// _D3XP :: First check for a diffuse image, then use the first
 		if ( numStages && stages ) {
 			int i;
-			for( i = 0; i < numStages; i++ ) {
+			for ( i = 0; i < numStages; i++ ) {
 				if ( stages[i].lighting == SL_DIFFUSE ) {
 					editorImage = stages[i].texture.image;
 					break;
@@ -213,7 +218,8 @@ idImage *idMaterial::GetEditorImage( void ) const {
 		}
 	} else {
 		// look for an explicit one
-		editorImage = globalImages->ImageFromFile( editorImageName, TF_DEFAULT, true, TR_REPEAT, TD_DEFAULT );
+		editorImage = globalImages->ImageFromFile(
+			editorImageName, TF_DEFAULT, true, TR_REPEAT, TD_DEFAULT );
 	}
 
 	if ( !editorImage ) {
@@ -223,68 +229,85 @@ idImage *idMaterial::GetEditorImage( void ) const {
 	return editorImage;
 }
 
-
 // info parms
 typedef struct {
-	const char	*name;
-	int		clearSolid, surfaceFlags, contents;
+	const char *name;
+	int         clearSolid, surfaceFlags, contents;
 } infoParm_t;
 
-static const infoParm_t	infoParms[] = {
+static const infoParm_t infoParms[] = {
 	// game relevant attributes
-	{"solid",		0,	0,	CONTENTS_SOLID },		// may need to override a clearSolid
-	{"water",		1,	0,	CONTENTS_WATER },		// used for water
-	{"playerclip",	0,	0,	CONTENTS_PLAYERCLIP },	// solid to players
-	{"monsterclip",	0,	0,	CONTENTS_MONSTERCLIP },	// solid to monsters
-	{"moveableclip",0,	0,	CONTENTS_MOVEABLECLIP },// solid to moveable entities
-	{"ikclip",		0,	0,	CONTENTS_IKCLIP },		// solid to IK
-	{"blood",		0,	0,	CONTENTS_BLOOD },		// used to detect blood decals
-	{"trigger",		0,	0,	CONTENTS_TRIGGER },		// used for triggers
-	{"aassolid",	0,	0,	CONTENTS_AAS_SOLID },	// solid for AAS
-	{"aasobstacle",	0,	0,	CONTENTS_AAS_OBSTACLE },// used to compile an obstacle into AAS that can be enabled/disabled
-	{"flashlight_trigger",	0,	0,	CONTENTS_FLASHLIGHT_TRIGGER }, // used for triggers that are activated by the flashlight
-	{"nonsolid",	1,	0,	0 },					// clears the solid flag
-	{"nullNormal",	0,	SURF_NULLNORMAL,0 },		// renderbump will draw as 0x80 0x80 0x80
+	{ "solid", 0, 0, CONTENTS_SOLID }, // may need to override a clearSolid
+	{ "water", 1, 0, CONTENTS_WATER }, // used for water
+	{ "playerclip", 0, 0, CONTENTS_PLAYERCLIP },   // solid to players
+	{ "monsterclip", 0, 0, CONTENTS_MONSTERCLIP }, // solid to monsters
+
+	// solid to moveable entities
+	{ "moveableclip", 0, 0, CONTENTS_MOVEABLECLIP },
+
+	{ "ikclip", 0, 0, CONTENTS_IKCLIP }, // solid to IK
+	{ "blood", 0, 0, CONTENTS_BLOOD },   // used to detect blood decals
+
+	// used for triggers
+	{ "trigger", 0, 0, CONTENTS_TRIGGER },
+
+	{ "aassolid", 0, 0, CONTENTS_AAS_SOLID }, // solid for AAS
+
+	// used to compile an obstacle into AAS that can be enabled/disabled
+	{ "aasobstacle", 0, 0, CONTENTS_AAS_OBSTACLE },
+
+	// used for triggers that are activated by the flashlight
+	{ "flashlight_trigger", 0, 0, CONTENTS_FLASHLIGHT_TRIGGER },
+
+	{ "nonsolid", 1, 0, 0 }, // clears the solid flag
+
+	// renderbump will draw as 0x80 0x80 0x80
+	{ "nullNormal", 0, SURF_NULLNORMAL, 0 },
 
 	// utility relevant attributes
-	{"areaportal",	1,	0,	CONTENTS_AREAPORTAL },	// divides areas
-	{"qer_nocarve",	1,	0,	CONTENTS_NOCSG},		// don't cut brushes in editor
+	{ "areaportal", 1, 0, CONTENTS_AREAPORTAL }, // divides areas
+	{ "qer_nocarve", 1, 0, CONTENTS_NOCSG },     // don't cut brushes in editor
 
-	{"discrete",	1,	SURF_DISCRETE,	0 },		// surfaces should not be automatically merged together or
-													// clipped to the world,
-													// because they represent discrete objects like gui shaders
-													// mirrors, or autosprites
-	{"noFragment",	0,	SURF_NOFRAGMENT,	0 },
+	// surfaces should not be automatically merged together or
+	// clipped to the world,
+	// because they represent discrete objects like gui shaders
+	// mirrors, or autosprites
+	{ "discrete", 1, SURF_DISCRETE, 0 },
 
-	{"slick",		0,	SURF_SLICK,		0 },
-	{"collision",	0,	SURF_COLLISION,	0 },
-	{"noimpact",	0,	SURF_NOIMPACT,	0 },		// don't make impact explosions or marks
-	{"nodamage",	0,	SURF_NODAMAGE,	0 },		// no falling damage when hitting
-	{"ladder",		0,	SURF_LADDER,	0 },		// climbable
-	{"nosteps",		0,	SURF_NOSTEPS,	0 },		// no footsteps
+	{ "noFragment", 0, SURF_NOFRAGMENT, 0 },
+
+	{ "slick", 0, SURF_SLICK, 0 },
+	{ "collision", 0, SURF_COLLISION, 0 },
+	// don't make impact explosions or marks
+	{ "noimpact", 0, SURF_NOIMPACT, 0 },
+
+	{ "nodamage", 0, SURF_NODAMAGE, 0 }, // no falling damage when hitting
+	{ "ladder", 0, SURF_LADDER, 0 },     // climbable
+	{ "nosteps", 0, SURF_NOSTEPS, 0 },   // no footsteps
 
 	// material types for particle, sound, footstep feedback
-	{"metal",		0,  SURFTYPE_METAL,		0 },	// metal
-	{"stone",		0,  SURFTYPE_STONE,		0 },	// stone
-	{"flesh",		0,  SURFTYPE_FLESH,		0 },	// flesh
-	{"wood",		0,  SURFTYPE_WOOD,		0 },	// wood
-	{"cardboard",	0,	SURFTYPE_CARDBOARD,	0 },	// cardboard
-	{"liquid",		0,	SURFTYPE_LIQUID,	0 },	// liquid
-	{"glass",		0,	SURFTYPE_GLASS,		0 },	// glass
-	{"plastic",		0,	SURFTYPE_PLASTIC,	0 },	// plastic
-	{"ricochet",	0,	SURFTYPE_RICOCHET,	0 },	// behaves like metal but causes a ricochet sound
+	{ "metal", 0, SURFTYPE_METAL, 0 },         // metal
+	{ "stone", 0, SURFTYPE_STONE, 0 },         // stone
+	{ "flesh", 0, SURFTYPE_FLESH, 0 },         // flesh
+	{ "wood", 0, SURFTYPE_WOOD, 0 },           // wood
+	{ "cardboard", 0, SURFTYPE_CARDBOARD, 0 }, // cardboard
+	{ "liquid", 0, SURFTYPE_LIQUID, 0 },       // liquid
+	{ "glass", 0, SURFTYPE_GLASS, 0 },         // glass
+	{ "plastic", 0, SURFTYPE_PLASTIC, 0 },     // plastic
+
+	// behaves like metal but causes a ricochet sound
+	{ "ricochet", 0, SURFTYPE_RICOCHET, 0 },
 
 	// unassigned surface types
-	{"surftype10",	0,	SURFTYPE_10,	0 },
-	{"surftype11",	0,	SURFTYPE_11,	0 },
-	{"surftype12",	0,	SURFTYPE_12,	0 },
-	{"surftype13",	0,	SURFTYPE_13,	0 },
-	{"surftype14",	0,	SURFTYPE_14,	0 },
-	{"surftype15",	0,	SURFTYPE_15,	0 },
+	{ "surftype10", 0, SURFTYPE_10, 0 },
+	{ "surftype11", 0, SURFTYPE_11, 0 },
+	{ "surftype12", 0, SURFTYPE_12, 0 },
+	{ "surftype13", 0, SURFTYPE_13, 0 },
+	{ "surftype14", 0, SURFTYPE_14, 0 },
+	{ "surftype15", 0, SURFTYPE_15, 0 },
 };
 
-static const int numInfoParms = sizeof(infoParms) / sizeof (infoParms[0]);
-
+static const int numInfoParms = sizeof( infoParms ) / sizeof( infoParms[0] );
 
 /*
 ===============
@@ -294,8 +317,7 @@ See if the current token matches one of the surface parm bit flags
 ===============
 */
 bool idMaterial::CheckSurfaceParm( idToken *token ) {
-
-	for ( int i = 0 ; i < numInfoParms ; i++ ) {
+	for ( int i = 0; i < numInfoParms; i++ ) {
 		if ( !token->Icmp( infoParms[i].name ) ) {
 			if ( infoParms[i].surfaceFlags & SURF_TYPE_MASK ) {
 				// ensure we only have one surface type set
@@ -345,7 +367,7 @@ void idMaterial::ParseSort( idLexer &src ) {
 		sort = SS_SUBVIEW;
 	} else if ( !token.Icmp( "opaque" ) ) {
 		sort = SS_OPAQUE;
-	}else if ( !token.Icmp( "decal" ) ) {
+	} else if ( !token.Icmp( "decal" ) ) {
 		sort = SS_DECAL;
 	} else if ( !token.Icmp( "far" ) ) {
 		sort = SS_FAR;
@@ -376,10 +398,10 @@ void idMaterial::ParseDecalInfo( idLexer &src ) {
 
 	decalInfo.stayTime = src.ParseFloat() * 1000;
 	decalInfo.fadeTime = src.ParseFloat() * 1000;
-	float	start[4], end[4];
+	float start[4], end[4];
 	src.Parse1DMatrix( 4, start );
 	src.Parse1DMatrix( 4, end );
-	for ( int i = 0 ; i < 4 ; i++ ) {
+	for ( int i = 0; i < 4; i++ ) {
 		decalInfo.start[i] = start[i];
 		decalInfo.end[i] = end[i];
 	}
@@ -391,15 +413,17 @@ idMaterial::GetExpressionConstant
 =============
 */
 int idMaterial::GetExpressionConstant( float f ) {
-	int		i;
+	int i;
 
-	for ( i = EXP_REG_NUM_PREDEFINED ; i < numRegisters ; i++ ) {
+	for ( i = EXP_REG_NUM_PREDEFINED; i < numRegisters; i++ ) {
 		if ( !pd->registerIsTemporary[i] && pd->shaderRegisters[i] == f ) {
 			return i;
 		}
 	}
 	if ( numRegisters == MAX_EXPRESSION_REGISTERS ) {
-		common->Warning( "GetExpressionConstant: material '%s' hit MAX_EXPRESSION_REGISTERS", GetName() );
+		common->Warning(
+			"GetExpressionConstant: material '%s' hit MAX_EXPRESSION_REGISTERS",
+			GetName() );
 		SetMaterialFlag( MF_DEFAULTED );
 		return 0;
 	}
@@ -417,7 +441,9 @@ idMaterial::GetExpressionTemporary
 */
 int idMaterial::GetExpressionTemporary( void ) {
 	if ( numRegisters == MAX_EXPRESSION_REGISTERS ) {
-		common->Warning( "GetExpressionTemporary: material '%s' hit MAX_EXPRESSION_REGISTERS", GetName() );
+		common->Warning( "GetExpressionTemporary: material '%s' hit "
+						 "MAX_EXPRESSION_REGISTERS",
+			GetName() );
 		SetMaterialFlag( MF_DEFAULTED );
 		return 0;
 	}
@@ -431,9 +457,11 @@ int idMaterial::GetExpressionTemporary( void ) {
 idMaterial::GetExpressionOp
 =============
 */
-expOp_t	*idMaterial::GetExpressionOp( void ) {
+expOp_t *idMaterial::GetExpressionOp( void ) {
 	if ( numOps == MAX_EXPRESSION_OPS ) {
-		common->Warning( "GetExpressionOp: material '%s' hit MAX_EXPRESSION_OPS", GetName() );
+		common->Warning(
+			"GetExpressionOp: material '%s' hit MAX_EXPRESSION_OPS",
+			GetName() );
 		SetMaterialFlag( MF_DEFAULTED );
 		return &pd->shaderOps[0];
 	}
@@ -447,7 +475,7 @@ idMaterial::EmitOp
 =================
 */
 int idMaterial::EmitOp( int a, int b, expOpType_t opType ) {
-	expOp_t	*op;
+	expOp_t *op;
 
 	// optimize away identity operations
 	if ( opType == OP_TYPE_ADD ) {
@@ -458,7 +486,8 @@ int idMaterial::EmitOp( int a, int b, expOpType_t opType ) {
 			return a;
 		}
 		if ( !pd->registerIsTemporary[a] && !pd->registerIsTemporary[b] ) {
-			return GetExpressionConstant( pd->shaderRegisters[a] + pd->shaderRegisters[b] );
+			return GetExpressionConstant(
+				pd->shaderRegisters[a] + pd->shaderRegisters[b] );
 		}
 	}
 	if ( opType == OP_TYPE_MULTIPLY ) {
@@ -475,7 +504,8 @@ int idMaterial::EmitOp( int a, int b, expOpType_t opType ) {
 			return b;
 		}
 		if ( !pd->registerIsTemporary[a] && !pd->registerIsTemporary[b] ) {
-			return GetExpressionConstant( pd->shaderRegisters[a] * pd->shaderRegisters[b] );
+			return GetExpressionConstant(
+				pd->shaderRegisters[a] * pd->shaderRegisters[b] );
 		}
 	}
 
@@ -493,8 +523,9 @@ int idMaterial::EmitOp( int a, int b, expOpType_t opType ) {
 idMaterial::ParseEmitOp
 =================
 */
-int idMaterial::ParseEmitOp( idLexer &src, int a, expOpType_t opType, int priority ) {
-	int		b;
+int idMaterial::ParseEmitOp(
+	idLexer &src, int a, expOpType_t opType, int priority ) {
+	int b;
 
 	b = ParseExpressionPriority( src, priority );
 	return EmitOp( a, b, opType );
@@ -509,7 +540,7 @@ Returns a register index
 */
 int idMaterial::ParseTerm( idLexer &src ) {
 	idToken token;
-	int		a, b;
+	int     a, b;
 
 	src.ReadToken( &token );
 
@@ -616,7 +647,7 @@ int idMaterial::ParseTerm( idLexer &src ) {
 	if ( token == "-" ) {
 		src.ReadToken( &token );
 		if ( token.type == TT_NUMBER || token == "." ) {
-			return GetExpressionConstant( -(float) token.GetFloatValue() );
+			return GetExpressionConstant( -(float)token.GetFloatValue() );
 		}
 		src.Warning( "Bad negative number '%s'", token.c_str() );
 		SetMaterialFlag( MF_DEFAULTED );
@@ -624,11 +655,12 @@ int idMaterial::ParseTerm( idLexer &src ) {
 	}
 
 	if ( token.type == TT_NUMBER || token == "." || token == "-" ) {
-		return GetExpressionConstant( (float) token.GetFloatValue() );
+		return GetExpressionConstant( (float)token.GetFloatValue() );
 	}
 
 	// see if it is a table name
-	const idDeclTable *table = static_cast<const idDeclTable *>( declManager->FindType( DECL_TABLE, token.c_str(), false ) );
+	const idDeclTable *table = static_cast<const idDeclTable *>(
+		declManager->FindType( DECL_TABLE, token.c_str(), false ) );
 	if ( !table ) {
 		src.Warning( "Bad term '%s'", token.c_str() );
 		SetMaterialFlag( MF_DEFAULTED );
@@ -652,10 +684,10 @@ idMaterial::ParseExpressionPriority
 Returns a register index
 =================
 */
-#define	TOP_PRIORITY 4
+#define TOP_PRIORITY 4
 int idMaterial::ParseExpressionPriority( idLexer &src, int priority ) {
 	idToken token;
-	int		a;
+	int     a;
 
 	if ( priority == 0 ) {
 		return ParseTerm( src );
@@ -663,7 +695,7 @@ int idMaterial::ParseExpressionPriority( idLexer &src, int priority ) {
 
 	a = ParseExpressionPriority( src, priority - 1 );
 
-	if ( TestMaterialFlag( MF_DEFAULTED ) ) {	// we have a parse error
+	if ( TestMaterialFlag( MF_DEFAULTED ) ) { // we have a parse error
 		return 0;
 	}
 
@@ -679,7 +711,7 @@ int idMaterial::ParseExpressionPriority( idLexer &src, int priority ) {
 	if ( priority == 1 && token == "/" ) {
 		return ParseEmitOp( src, a, OP_TYPE_DIVIDE, priority );
 	}
-	if ( priority == 1 && token == "%" ) {	// implied truncate both to integer
+	if ( priority == 1 && token == "%" ) { // implied truncate both to integer
 		return ParseEmitOp( src, a, OP_TYPE_MOD, priority );
 	}
 	if ( priority == 2 && token == "+" ) {
@@ -732,7 +764,6 @@ int idMaterial::ParseExpression( idLexer &src ) {
 	return ParseExpressionPriority( src, TOP_PRIORITY );
 }
 
-
 /*
 ===============
 idMaterial::ClearStage
@@ -741,10 +772,8 @@ idMaterial::ClearStage
 void idMaterial::ClearStage( shaderStage_t *ss ) {
 	ss->drawStateBits = 0;
 	ss->conditionRegister = GetExpressionConstant( 1 );
-	ss->color.registers[0] =
-	ss->color.registers[1] =
-	ss->color.registers[2] =
-	ss->color.registers[3] = GetExpressionConstant( 1 );
+	ss->color.registers[0] = ss->color.registers[1] = ss->color.registers[2] =
+		ss->color.registers[3] = GetExpressionConstant( 1 );
 }
 
 /*
@@ -773,7 +802,8 @@ int idMaterial::NameToSrcBlendMode( const idStr &name ) {
 		return GLS_SRCBLEND_ALPHA_SATURATE;
 	}
 
-	common->Warning( "unknown blend mode '%s' in material '%s'", name.c_str(), GetName() );
+	common->Warning(
+		"unknown blend mode '%s' in material '%s'", name.c_str(), GetName() );
 	SetMaterialFlag( MF_DEFAULTED );
 
 	return GLS_SRCBLEND_ONE;
@@ -803,7 +833,8 @@ int idMaterial::NameToDstBlendMode( const idStr &name ) {
 		return GLS_DSTBLEND_ONE_MINUS_SRC_COLOR;
 	}
 
-	common->Warning( "unknown blend mode '%s' in material '%s'", name.c_str(), GetName() );
+	common->Warning(
+		"unknown blend mode '%s' in material '%s'", name.c_str(), GetName() );
 	SetMaterialFlag( MF_DEFAULTED );
 
 	return GLS_DSTBLEND_ONE;
@@ -816,7 +847,7 @@ idMaterial::ParseBlend
 */
 void idMaterial::ParseBlend( idLexer &src, shaderStage_t *stage ) {
 	idToken token;
-	int		srcBlend, dstBlend;
+	int     srcBlend, dstBlend;
 
 	if ( !src.ReadToken( &token ) ) {
 		return;
@@ -824,7 +855,8 @@ void idMaterial::ParseBlend( idLexer &src, shaderStage_t *stage ) {
 
 	// blending combinations
 	if ( !token.Icmp( "blend" ) ) {
-		stage->drawStateBits = GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA;
+		stage->drawStateBits =
+			GLS_SRCBLEND_SRC_ALPHA | GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA;
 		return;
 	}
 	if ( !token.Icmp( "add" ) ) {
@@ -835,7 +867,7 @@ void idMaterial::ParseBlend( idLexer &src, shaderStage_t *stage ) {
 		stage->drawStateBits = GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO;
 		return;
 	}
-	if (  !token.Icmp( "none" ) ) {
+	if ( !token.Icmp( "none" ) ) {
 		// none is used when defining an alpha mask that doesn't draw
 		stage->drawStateBits = GLS_SRCBLEND_ZERO | GLS_DSTBLEND_ONE;
 		return;
@@ -874,26 +906,25 @@ if there are three values, 4 = 1.0
 ================
 */
 void idMaterial::ParseVertexParm( idLexer &src, newShaderStage_t *newStage ) {
-	idToken				token;
+	idToken token;
 
 	src.ReadTokenOnLine( &token );
-	int	parm = token.GetIntValue();
+	int parm = token.GetIntValue();
 	if ( !token.IsNumeric() || parm < 0 || parm >= MAX_VERTEX_PARMS ) {
 		common->Warning( "bad vertexParm number\n" );
 		SetMaterialFlag( MF_DEFAULTED );
 		return;
 	}
 	if ( parm >= newStage->numVertexParms ) {
-		newStage->numVertexParms = parm+1;
+		newStage->numVertexParms = parm + 1;
 	}
 
 	newStage->vertexParms[parm][0] = ParseExpression( src );
 
 	src.ReadTokenOnLine( &token );
 	if ( !token[0] || token.Icmp( "," ) ) {
-		newStage->vertexParms[parm][1] =
-		newStage->vertexParms[parm][2] =
-		newStage->vertexParms[parm][3] = newStage->vertexParms[parm][0];
+		newStage->vertexParms[parm][1] = newStage->vertexParms[parm][2] =
+			newStage->vertexParms[parm][3] = newStage->vertexParms[parm][0];
 		return;
 	}
 
@@ -917,20 +948,19 @@ void idMaterial::ParseVertexParm( idLexer &src, newShaderStage_t *newStage ) {
 	newStage->vertexParms[parm][3] = ParseExpression( src );
 }
 
-
 /*
 ================
 idMaterial::ParseFragmentMap
 ================
 */
 void idMaterial::ParseFragmentMap( idLexer &src, newShaderStage_t *newStage ) {
-	const char			*str;
-	textureFilter_t		tf;
-	textureRepeat_t		trp;
-	textureDepth_t		td;
-	cubeFiles_t			cubeMap;
-	bool				allowPicmip;
-	idToken				token;
+	const char     *str;
+	textureFilter_t tf;
+	textureRepeat_t trp;
+	textureDepth_t  td;
+	cubeFiles_t     cubeMap;
+	bool            allowPicmip;
+	idToken         token;
 
 	tf = TF_DEFAULT;
 	trp = TR_REPEAT;
@@ -939,7 +969,7 @@ void idMaterial::ParseFragmentMap( idLexer &src, newShaderStage_t *newStage ) {
 	cubeMap = CF_2D;
 
 	src.ReadTokenOnLine( &token );
-	int	unit = token.GetIntValue();
+	int unit = token.GetIntValue();
 	if ( !token.IsNumeric() || unit < 0 || unit >= MAX_FRAGMENT_IMAGES ) {
 		common->Warning( "bad fragmentMap number\n" );
 		SetMaterialFlag( MF_DEFAULTED );
@@ -952,10 +982,10 @@ void idMaterial::ParseFragmentMap( idLexer &src, newShaderStage_t *newStage ) {
 	}
 
 	if ( unit >= newStage->numFragmentProgramImages ) {
-		newStage->numFragmentProgramImages = unit+1;
+		newStage->numFragmentProgramImages = unit + 1;
 	}
 
-	while( 1 ) {
+	while ( 1 ) {
 		src.ReadTokenOnLine( &token );
 
 		if ( !token.Icmp( "cubeMap" ) ) {
@@ -1012,7 +1042,7 @@ void idMaterial::ParseFragmentMap( idLexer &src, newShaderStage_t *newStage ) {
 	}
 	str = R_ParsePastImageProgram( src );
 
-	newStage->fragmentProgramImages[unit] = 
+	newStage->fragmentProgramImages[unit] =
 		globalImages->ImageFromFile( str, tf, allowPicmip, trp, td, cubeMap );
 	if ( !newStage->fragmentProgramImages[unit] ) {
 		newStage->fragmentProgramImages[unit] = globalImages->defaultImage;
@@ -1024,8 +1054,9 @@ void idMaterial::ParseFragmentMap( idLexer &src, newShaderStage_t *newStage ) {
 idMaterial::MultiplyTextureMatrix
 ===============
 */
-void idMaterial::MultiplyTextureMatrix( textureStage_t *ts, int registers[2][3] ) {
-	int		old[2][3];
+void idMaterial::MultiplyTextureMatrix(
+	textureStage_t *ts, int registers[2][3] ) {
+	int old[2][3];
 
 	if ( !ts->hasMatrix ) {
 		ts->hasMatrix = true;
@@ -1037,29 +1068,28 @@ void idMaterial::MultiplyTextureMatrix( textureStage_t *ts, int registers[2][3] 
 
 	// multiply the two maticies
 	ts->matrix[0][0] = EmitOp(
-							EmitOp( old[0][0], registers[0][0], OP_TYPE_MULTIPLY ),
-							EmitOp( old[0][1], registers[1][0], OP_TYPE_MULTIPLY ), OP_TYPE_ADD );
+		EmitOp( old[0][0], registers[0][0], OP_TYPE_MULTIPLY ),
+		EmitOp( old[0][1], registers[1][0], OP_TYPE_MULTIPLY ), OP_TYPE_ADD );
 	ts->matrix[0][1] = EmitOp(
-							EmitOp( old[0][0], registers[0][1], OP_TYPE_MULTIPLY ),
-							EmitOp( old[0][1], registers[1][1], OP_TYPE_MULTIPLY ), OP_TYPE_ADD );
-	ts->matrix[0][2] = EmitOp( 
-							EmitOp(
-								EmitOp( old[0][0], registers[0][2], OP_TYPE_MULTIPLY ),
-								EmitOp( old[0][1], registers[1][2], OP_TYPE_MULTIPLY ), OP_TYPE_ADD ),
-							old[0][2], OP_TYPE_ADD );
+		EmitOp( old[0][0], registers[0][1], OP_TYPE_MULTIPLY ),
+		EmitOp( old[0][1], registers[1][1], OP_TYPE_MULTIPLY ), OP_TYPE_ADD );
+	ts->matrix[0][2] =
+		EmitOp( EmitOp( EmitOp( old[0][0], registers[0][2], OP_TYPE_MULTIPLY ),
+					EmitOp( old[0][1], registers[1][2], OP_TYPE_MULTIPLY ),
+					OP_TYPE_ADD ),
+			old[0][2], OP_TYPE_ADD );
 
 	ts->matrix[1][0] = EmitOp(
-							EmitOp( old[1][0], registers[0][0], OP_TYPE_MULTIPLY ),
-							EmitOp( old[1][1], registers[1][0], OP_TYPE_MULTIPLY ), OP_TYPE_ADD );
+		EmitOp( old[1][0], registers[0][0], OP_TYPE_MULTIPLY ),
+		EmitOp( old[1][1], registers[1][0], OP_TYPE_MULTIPLY ), OP_TYPE_ADD );
 	ts->matrix[1][1] = EmitOp(
-							EmitOp( old[1][0], registers[0][1], OP_TYPE_MULTIPLY ),
-							EmitOp( old[1][1], registers[1][1], OP_TYPE_MULTIPLY ), OP_TYPE_ADD );
-	ts->matrix[1][2] = EmitOp( 
-							EmitOp(
-								EmitOp( old[1][0], registers[0][2], OP_TYPE_MULTIPLY ),
-								EmitOp( old[1][1], registers[1][2], OP_TYPE_MULTIPLY ), OP_TYPE_ADD ),
-							old[1][2], OP_TYPE_ADD );
-
+		EmitOp( old[1][0], registers[0][1], OP_TYPE_MULTIPLY ),
+		EmitOp( old[1][1], registers[1][1], OP_TYPE_MULTIPLY ), OP_TYPE_ADD );
+	ts->matrix[1][2] =
+		EmitOp( EmitOp( EmitOp( old[1][0], registers[0][2], OP_TYPE_MULTIPLY ),
+					EmitOp( old[1][1], registers[1][2], OP_TYPE_MULTIPLY ),
+					OP_TYPE_ADD ),
+			old[1][2], OP_TYPE_ADD );
 }
 
 /*
@@ -1070,32 +1100,33 @@ An open brace has been parsed
 
 
 {
-	if <expression>
-	map <imageprogram>
-	"nearest" "linear" "clamp" "zeroclamp" "uncompressed" "highquality" "nopicmip"
-	scroll, scale, rotate
+    if <expression>
+    map <imageprogram>
+    "nearest" "linear" "clamp" "zeroclamp" "uncompressed" "highquality"
+    "nopicmip" scroll, scale, rotate
 }
 
 =================
 */
 void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
-	idToken				token;
-	const char			*str;
-	shaderStage_t		*ss;
-	textureStage_t		*ts;
-	textureFilter_t		tf;
-	textureRepeat_t		trp;
-	textureDepth_t		td;
-	cubeFiles_t			cubeMap;
-	bool				allowPicmip;
-	char				imageName[MAX_IMAGE_NAME];
-	int					a, b;
-	int					matrix[2][3];
-	newShaderStage_t	newStage;
+	idToken          token;
+	const char      *str;
+	shaderStage_t   *ss;
+	textureStage_t  *ts;
+	textureFilter_t  tf;
+	textureRepeat_t  trp;
+	textureDepth_t   td;
+	cubeFiles_t      cubeMap;
+	bool             allowPicmip;
+	char             imageName[MAX_IMAGE_NAME];
+	int              a, b;
+	int              matrix[2][3];
+	newShaderStage_t newStage;
 
 	if ( numStages >= MAX_SHADER_STAGES ) {
 		SetMaterialFlag( MF_DEFAULTED );
-		common->Warning( "material '%s' exceeded %i stages", GetName(), MAX_SHADER_STAGES );
+		common->Warning(
+			"material '%s' exceeded %i stages", GetName(), MAX_SHADER_STAGES );
 	}
 
 	tf = TF_DEFAULT;
@@ -1114,7 +1145,7 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 	ClearStage( ss );
 
 	while ( 1 ) {
-		if ( TestMaterialFlag( MF_DEFAULTED ) ) {	// we have a parse error
+		if ( TestMaterialFlag( MF_DEFAULTED ) ) { // we have a parse error
 			return;
 		}
 		if ( !src.ExpectAnyToken( &token ) ) {
@@ -1127,8 +1158,8 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 			break;
 		}
 
-		//BSM Nerve: Added for stage naming in the material editor
-		if( !token.Icmp( "name") ) {
+		// BSM Nerve: Added for stage naming in the material editor
+		if ( !token.Icmp( "name" ) ) {
 			src.SkipRestOfLine();
 			continue;
 		}
@@ -1139,20 +1170,20 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 			continue;
 		}
 
-		if (  !token.Icmp( "map" ) ) {
+		if ( !token.Icmp( "map" ) ) {
 			str = R_ParsePastImageProgram( src );
 			idStr::Copynz( imageName, str, sizeof( imageName ) );
 			continue;
 		}
 
-		if (  !token.Icmp( "remoteRenderMap" ) ) {
+		if ( !token.Icmp( "remoteRenderMap" ) ) {
 			ts->dynamic = DI_REMOTE_RENDER;
 			ts->width = src.ParseInt();
 			ts->height = src.ParseInt();
 			continue;
 		}
 
-		if (  !token.Icmp( "mirrorRenderMap" ) ) {
+		if ( !token.Icmp( "mirrorRenderMap" ) ) {
 			ts->dynamic = DI_MIRROR_RENDER;
 			ts->width = src.ParseInt();
 			ts->height = src.ParseInt();
@@ -1160,22 +1191,22 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 			continue;
 		}
 
-		if (  !token.Icmp( "xrayRenderMap" ) ) {
+		if ( !token.Icmp( "xrayRenderMap" ) ) {
 			ts->dynamic = DI_XRAY_RENDER;
 			ts->width = src.ParseInt();
 			ts->height = src.ParseInt();
 			ts->texgen = TG_SCREEN;
 			continue;
 		}
-		if (  !token.Icmp( "screen" ) ) {
+		if ( !token.Icmp( "screen" ) ) {
 			ts->texgen = TG_SCREEN;
 			continue;
 		}
-		if (  !token.Icmp( "screen2" ) ) {
+		if ( !token.Icmp( "screen2" ) ) {
 			ts->texgen = TG_SCREEN2;
 			continue;
 		}
-		if (  !token.Icmp( "glassWarp" ) ) {
+		if ( !token.Icmp( "glassWarp" ) ) {
 			ts->texgen = TG_GLASSWARP;
 			continue;
 		}
@@ -1184,14 +1215,18 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 			// note that videomaps will always be in clamp mode, so texture
 			// coordinates had better be in the 0 to 1 range
 			if ( !src.ReadToken( &token ) ) {
-				common->Warning( "missing parameter for 'videoMap' keyword in material '%s'", GetName() );
+				common->Warning(
+					"missing parameter for 'videoMap' keyword in material '%s'",
+					GetName() );
 				continue;
 			}
 			bool loop = false;
 			if ( !token.Icmp( "loop" ) ) {
 				loop = true;
 				if ( !src.ReadToken( &token ) ) {
-					common->Warning( "missing parameter for 'videoMap' keyword in material '%s'", GetName() );
+					common->Warning( "missing parameter for 'videoMap' keyword "
+									 "in material '%s'",
+						GetName() );
 					continue;
 				}
 			}
@@ -1202,7 +1237,9 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 
 		if ( !token.Icmp( "soundmap" ) ) {
 			if ( !src.ReadToken( &token ) ) {
-				common->Warning( "missing parameter for 'soundmap' keyword in material '%s'", GetName() );
+				common->Warning(
+					"missing parameter for 'soundmap' keyword in material '%s'",
+					GetName() );
 				continue;
 			}
 			ts->cinematic = new idSndWindow();
@@ -1302,7 +1339,8 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 				texGenRegisters[1] = ParseExpression( src );
 				texGenRegisters[2] = ParseExpression( src );
 			} else {
-				common->Warning( "bad texGen '%s' in material %s", token.c_str(), GetName() );
+				common->Warning( "bad texGen '%s' in material %s",
+					token.c_str(), GetName() );
 				SetMaterialFlag( MF_DEFAULTED );
 			}
 			continue;
@@ -1343,10 +1381,14 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 			// this subtracts 0.5, then scales, then adds 0.5
 			matrix[0][0] = a;
 			matrix[0][1] = GetExpressionConstant( 0 );
-			matrix[0][2] = EmitOp( GetExpressionConstant( 0.5 ), EmitOp( GetExpressionConstant( 0.5 ), a, OP_TYPE_MULTIPLY ), OP_TYPE_SUBTRACT );
+			matrix[0][2] = EmitOp( GetExpressionConstant( 0.5 ),
+				EmitOp( GetExpressionConstant( 0.5 ), a, OP_TYPE_MULTIPLY ),
+				OP_TYPE_SUBTRACT );
 			matrix[1][0] = GetExpressionConstant( 0 );
 			matrix[1][1] = b;
-			matrix[1][2] = EmitOp( GetExpressionConstant( 0.5 ), EmitOp( GetExpressionConstant( 0.5 ), b, OP_TYPE_MULTIPLY ), OP_TYPE_SUBTRACT );
+			matrix[1][2] = EmitOp( GetExpressionConstant( 0.5 ),
+				EmitOp( GetExpressionConstant( 0.5 ), b, OP_TYPE_MULTIPLY ),
+				OP_TYPE_SUBTRACT );
 
 			MultiplyTextureMatrix( ts, matrix );
 			continue;
@@ -1358,22 +1400,25 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 			// this subtracts 0.5, then shears, then adds 0.5
 			matrix[0][0] = GetExpressionConstant( 1 );
 			matrix[0][1] = a;
-			matrix[0][2] = EmitOp( GetExpressionConstant( -0.5 ), a, OP_TYPE_MULTIPLY );
+			matrix[0][2] =
+				EmitOp( GetExpressionConstant( -0.5 ), a, OP_TYPE_MULTIPLY );
 			matrix[1][0] = b;
 			matrix[1][1] = GetExpressionConstant( 1 );
-			matrix[1][2] = EmitOp( GetExpressionConstant( -0.5 ), b, OP_TYPE_MULTIPLY );
+			matrix[1][2] =
+				EmitOp( GetExpressionConstant( -0.5 ), b, OP_TYPE_MULTIPLY );
 
 			MultiplyTextureMatrix( ts, matrix );
 			continue;
 		}
 		if ( !token.Icmp( "rotate" ) ) {
 			const idDeclTable *table;
-			int		sinReg, cosReg;
+			int                sinReg, cosReg;
 
 			// in cycles
 			a = ParseExpression( src );
 
-			table = static_cast<const idDeclTable *>( declManager->FindType( DECL_TABLE, "sinTable", false ) );
+			table = static_cast<const idDeclTable *>(
+				declManager->FindType( DECL_TABLE, "sinTable", false ) );
 			if ( !table ) {
 				common->Warning( "no sinTable for rotate defined" );
 				SetMaterialFlag( MF_DEFAULTED );
@@ -1381,7 +1426,8 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 			}
 			sinReg = EmitOp( table->Index(), a, OP_TYPE_TABLE );
 
-			table = static_cast<const idDeclTable *>( declManager->FindType( DECL_TABLE, "cosTable", false ) );
+			table = static_cast<const idDeclTable *>(
+				declManager->FindType( DECL_TABLE, "cosTable", false ) );
 			if ( !table ) {
 				common->Warning( "no cosTable for rotate defined" );
 				SetMaterialFlag( MF_DEFAULTED );
@@ -1391,16 +1437,25 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 
 			// this subtracts 0.5, then rotates, then adds 0.5
 			matrix[0][0] = cosReg;
-			matrix[0][1] = EmitOp( GetExpressionConstant( 0 ), sinReg, OP_TYPE_SUBTRACT );
-			matrix[0][2] = EmitOp( EmitOp( EmitOp( GetExpressionConstant( -0.5 ), cosReg, OP_TYPE_MULTIPLY ), 
-										EmitOp( GetExpressionConstant( 0.5 ), sinReg, OP_TYPE_MULTIPLY ), OP_TYPE_ADD ),
-										GetExpressionConstant( 0.5 ), OP_TYPE_ADD );
+			matrix[0][1] =
+				EmitOp( GetExpressionConstant( 0 ), sinReg, OP_TYPE_SUBTRACT );
+			matrix[0][2] =
+				EmitOp( EmitOp( EmitOp( GetExpressionConstant( -0.5 ), cosReg,
+									OP_TYPE_MULTIPLY ),
+							EmitOp( GetExpressionConstant( 0.5 ), sinReg,
+								OP_TYPE_MULTIPLY ),
+							OP_TYPE_ADD ),
+					GetExpressionConstant( 0.5 ), OP_TYPE_ADD );
 
 			matrix[1][0] = sinReg;
 			matrix[1][1] = cosReg;
-			matrix[1][2] = EmitOp( EmitOp( EmitOp( GetExpressionConstant( -0.5 ), sinReg, OP_TYPE_MULTIPLY ), 
-										EmitOp( GetExpressionConstant( -0.5 ), cosReg, OP_TYPE_MULTIPLY ), OP_TYPE_ADD ),
-										GetExpressionConstant( 0.5 ), OP_TYPE_ADD );
+			matrix[1][2] =
+				EmitOp( EmitOp( EmitOp( GetExpressionConstant( -0.5 ), sinReg,
+									OP_TYPE_MULTIPLY ),
+							EmitOp( GetExpressionConstant( -0.5 ), cosReg,
+								OP_TYPE_MULTIPLY ),
+							OP_TYPE_ADD ),
+					GetExpressionConstant( 0.5 ), OP_TYPE_ADD );
 
 			MultiplyTextureMatrix( ts, matrix );
 			continue;
@@ -1410,33 +1465,33 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 		if ( !token.Icmp( "maskRed" ) ) {
 			ss->drawStateBits |= GLS_REDMASK;
 			continue;
-		}		
+		}
 		if ( !token.Icmp( "maskGreen" ) ) {
 			ss->drawStateBits |= GLS_GREENMASK;
 			continue;
-		}		
+		}
 		if ( !token.Icmp( "maskBlue" ) ) {
 			ss->drawStateBits |= GLS_BLUEMASK;
 			continue;
-		}		
+		}
 		if ( !token.Icmp( "maskAlpha" ) ) {
 			ss->drawStateBits |= GLS_ALPHAMASK;
 			continue;
-		}		
+		}
 		if ( !token.Icmp( "maskColor" ) ) {
 			ss->drawStateBits |= GLS_COLORMASK;
 			continue;
-		}		
+		}
 		if ( !token.Icmp( "maskDepth" ) ) {
 			ss->drawStateBits |= GLS_DEPTHMASK;
 			continue;
-		}		
+		}
 		if ( !token.Icmp( "alphaTest" ) ) {
 			ss->hasAlphaTest = true;
 			ss->alphaTestRegister = ParseExpression( src );
 			coverage = MC_PERFORATED;
 			continue;
-		}		
+		}
 
 		// shorthand for 2D modulated
 		if ( !token.Icmp( "colored" ) ) {
@@ -1475,13 +1530,14 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 			continue;
 		}
 		if ( !token.Icmp( "rgb" ) ) {
-			ss->color.registers[0] = ss->color.registers[1] = 
+			ss->color.registers[0] = ss->color.registers[1] =
 				ss->color.registers[2] = ParseExpression( src );
 			continue;
 		}
 		if ( !token.Icmp( "rgba" ) ) {
-			ss->color.registers[0] = ss->color.registers[1] = 
-				ss->color.registers[2] = ss->color.registers[3] = ParseExpression( src );
+			ss->color.registers[0] = ss->color.registers[1] =
+				ss->color.registers[2] = ss->color.registers[3] =
+					ParseExpression( src );
 			continue;
 		}
 
@@ -1491,20 +1547,24 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 		}
 		if ( !token.Icmp( "program" ) ) {
 			if ( src.ReadTokenOnLine( &token ) ) {
-				newStage.vertexProgram = R_FindARBProgram( programType_t::VERTEX, token.c_str() );
-				newStage.fragmentProgram = R_FindARBProgram( programType_t::FRAGMENT, token.c_str() );
+				newStage.vertexProgram =
+					R_FindARBProgram( programType_t::VERTEX, token.c_str() );
+				newStage.fragmentProgram =
+					R_FindARBProgram( programType_t::FRAGMENT, token.c_str() );
 			}
 			continue;
 		}
 		if ( !token.Icmp( "fragmentProgram" ) ) {
 			if ( src.ReadTokenOnLine( &token ) ) {
-				newStage.fragmentProgram = R_FindARBProgram( programType_t::FRAGMENT, token.c_str() );
+				newStage.fragmentProgram =
+					R_FindARBProgram( programType_t::FRAGMENT, token.c_str() );
 			}
 			continue;
 		}
 		if ( !token.Icmp( "vertexProgram" ) ) {
 			if ( src.ReadTokenOnLine( &token ) ) {
-				newStage.vertexProgram = R_FindARBProgram( programType_t::VERTEX, token.c_str() );
+				newStage.vertexProgram =
+					R_FindARBProgram( programType_t::VERTEX, token.c_str() );
 			}
 			continue;
 		}
@@ -1513,13 +1573,16 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 		if ( !token.Icmp( "megaTexture" ) ) {
 			if ( src.ReadTokenOnLine( &token ) ) {
 				newStage.megaTexture = new idMegaTexture;
-				if ( !newStage.megaTexture->InitFromMegaFile( token.c_str() ) ) {
+				if ( !newStage.megaTexture->InitFromMegaFile(
+						 token.c_str() ) ) {
 					delete newStage.megaTexture;
 					SetMaterialFlag( MF_DEFAULTED );
 					continue;
 				}
-				newStage.vertexProgram = R_FindARBProgram( programType_t::VERTEX, "megaTexture.vfp" );
-				newStage.fragmentProgram = R_FindARBProgram( programType_t::FRAGMENT, "megaTexture.vfp" );
+				newStage.vertexProgram = R_FindARBProgram(
+					programType_t::VERTEX, "megaTexture.vfp" );
+				newStage.fragmentProgram = R_FindARBProgram(
+					programType_t::FRAGMENT, "megaTexture.vfp" );
 				continue;
 			}
 		}
@@ -1530,22 +1593,21 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 			continue;
 		}
 
-		if (  !token.Icmp( "fragmentMap" ) ) {	
+		if ( !token.Icmp( "fragmentMap" ) ) {
 			ParseFragmentMap( src, &newStage );
 			continue;
 		}
 
-
-		common->Warning( "unknown token '%s' in material '%s'", token.c_str(), GetName() );
+		common->Warning(
+			"unknown token '%s' in material '%s'", token.c_str(), GetName() );
 		SetMaterialFlag( MF_DEFAULTED );
 		return;
 	}
 
-
 	// if we are using newStage, allocate a copy of it
 	if ( newStage.fragmentProgram || newStage.vertexProgram ) {
 		ss->newStage = (newShaderStage_t *)Mem_Alloc( sizeof( newStage ) );
-		*(ss->newStage) = newStage;
+		*( ss->newStage ) = newStage;
 	}
 
 	// successfully parsed a stage
@@ -1553,24 +1615,18 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 
 	// select a compressed depth based on what the stage is
 	if ( td == TD_DEFAULT ) {
-		switch( ss->lighting ) {
-		case SL_BUMP:
-			td = TD_BUMP;
-			break;
-		case SL_DIFFUSE:
-			td = TD_DIFFUSE;
-			break;
-		case SL_SPECULAR:
-			td = TD_SPECULAR;
-			break;
-		default:
-			break;
+		switch ( ss->lighting ) {
+			case SL_BUMP: td = TD_BUMP; break;
+			case SL_DIFFUSE: td = TD_DIFFUSE; break;
+			case SL_SPECULAR: td = TD_SPECULAR; break;
+			default: break;
 		}
 	}
 
 	// now load the image with all the parms we parsed
 	if ( imageName[0] ) {
-		ts->image = globalImages->ImageFromFile( imageName, tf, allowPicmip, trp, td, cubeMap );
+		ts->image = globalImages->ImageFromFile(
+			imageName, tf, allowPicmip, trp, td, cubeMap );
 		if ( !ts->image ) {
 			ts->image = globalImages->defaultImage;
 		}
@@ -1647,7 +1703,8 @@ void idMaterial::ParseDeform( idLexer &src ) {
 			SetMaterialFlag( MF_DEFAULTED );
 			return;
 		}
-		deformDecl = declManager->FindType( DECL_PARTICLE, token.c_str(), true );
+		deformDecl =
+			declManager->FindType( DECL_PARTICLE, token.c_str(), true );
 		return;
 	}
 	if ( !token.Icmp( "particle2" ) ) {
@@ -1657,13 +1714,13 @@ void idMaterial::ParseDeform( idLexer &src ) {
 			SetMaterialFlag( MF_DEFAULTED );
 			return;
 		}
-		deformDecl = declManager->FindType( DECL_PARTICLE, token.c_str(), true );
+		deformDecl =
+			declManager->FindType( DECL_PARTICLE, token.c_str(), true );
 		return;
 	}
 	src.Warning( "Bad deform type '%s'", token.c_str() );
 	SetMaterialFlag( MF_DEFAULTED );
 }
-
 
 /*
 ==============
@@ -1680,15 +1737,16 @@ It is valid to have either a diffuse or specular without the other.
 It is valid to have a reflection map and a bump map for bumpy reflection
 ==============
 */
-void idMaterial::AddImplicitStages( const textureRepeat_t trpDefault /* = TR_REPEAT  */ ) {
-	char	buffer[1024];
-	idLexer		newSrc;
-	bool hasDiffuse = false;
-	bool hasSpecular = false;
-	bool hasBump = false;
-	bool hasReflection = false;
+void idMaterial::AddImplicitStages(
+	const textureRepeat_t trpDefault /* = TR_REPEAT  */ ) {
+	char    buffer[1024];
+	idLexer newSrc;
+	bool    hasDiffuse = false;
+	bool    hasSpecular = false;
+	bool    hasBump = false;
+	bool    hasReflection = false;
 
-	for ( int i = 0 ; i < numStages ; i++ ) {
+	for ( int i = 0; i < numStages; i++ ) {
 		if ( pd->parseStages[i].lighting == SL_BUMP ) {
 			hasBump = true;
 		}
@@ -1713,21 +1771,24 @@ void idMaterial::AddImplicitStages( const textureRepeat_t trpDefault /* = TR_REP
 	}
 
 	if ( !hasBump ) {
-		idStr::snPrintf( buffer, sizeof( buffer ), "blend bumpmap\nmap _flat\n}\n" );
-		newSrc.LoadMemory( buffer, strlen(buffer), "bumpmap" );
-		newSrc.SetFlags( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_NOSTRINGESCAPECHARS | LEXFL_ALLOWPATHNAMES );
+		idStr::snPrintf(
+			buffer, sizeof( buffer ), "blend bumpmap\nmap _flat\n}\n" );
+		newSrc.LoadMemory( buffer, strlen( buffer ), "bumpmap" );
+		newSrc.SetFlags( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
+			| LEXFL_NOSTRINGESCAPECHARS | LEXFL_ALLOWPATHNAMES );
 		ParseStage( newSrc, trpDefault );
 		newSrc.FreeSource();
 	}
 
 	if ( !hasDiffuse && !hasSpecular && !hasReflection ) {
-		idStr::snPrintf( buffer, sizeof( buffer ), "blend diffusemap\nmap _white\n}\n" );
-		newSrc.LoadMemory( buffer, strlen(buffer), "diffusemap" );
-		newSrc.SetFlags( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_NOSTRINGESCAPECHARS | LEXFL_ALLOWPATHNAMES );
+		idStr::snPrintf(
+			buffer, sizeof( buffer ), "blend diffusemap\nmap _white\n}\n" );
+		newSrc.LoadMemory( buffer, strlen( buffer ), "diffusemap" );
+		newSrc.SetFlags( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
+			| LEXFL_NOSTRINGESCAPECHARS | LEXFL_ALLOWPATHNAMES );
 		ParseStage( newSrc, trpDefault );
 		newSrc.FreeSource();
 	}
-
 }
 
 /*
@@ -1744,11 +1805,11 @@ stages are ignored during ambient drawing.
 ===============
 */
 void idMaterial::SortInteractionStages() {
-	int		j;
+	int j;
 
-	for ( int i = 0 ; i < numStages ; i = j ) {
+	for ( int i = 0; i < numStages; i = j ) {
 		// find the next bump map
-		for ( j = i + 1 ; j < numStages ; j++ ) {
+		for ( j = i + 1; j < numStages; j++ ) {
 			if ( pd->parseStages[j].lighting == SL_BUMP ) {
 				// if the very first stage wasn't a bumpmap,
 				// this bumpmap is part of the first group
@@ -1760,14 +1821,15 @@ void idMaterial::SortInteractionStages() {
 		}
 
 		// bubble sort everything bump / diffuse / specular
-		for ( int l = 1 ; l < j-i ; l++ ) {
-			for ( int k = i ; k < j-l ; k++ ) {
-				if ( pd->parseStages[k].lighting > pd->parseStages[k+1].lighting ) {
-					shaderStage_t	temp;
+		for ( int l = 1; l < j - i; l++ ) {
+			for ( int k = i; k < j - l; k++ ) {
+				if ( pd->parseStages[k].lighting
+					> pd->parseStages[k + 1].lighting ) {
+					shaderStage_t temp;
 
 					temp = pd->parseStages[k];
-					pd->parseStages[k] = pd->parseStages[k+1];
-					pd->parseStages[k+1] = temp;
+					pd->parseStages[k] = pd->parseStages[k + 1];
+					pd->parseStages[k + 1] = temp;
 				}
 			}
 		}
@@ -1785,27 +1847,30 @@ If there is any error during parsing, defaultShader will be set.
 =================
 */
 void idMaterial::ParseMaterial( idLexer &src ) {
-	idToken		token;
-	int			s;
-	char		buffer[1024];
-	const char	*str;
-	idLexer		newSrc;
-	int			i;
+	idToken     token;
+	int         s;
+	char        buffer[1024];
+	const char *str;
+	idLexer     newSrc;
+	int         i;
 
 	s = 0;
 
 	numOps = 0;
-	numRegisters = EXP_REG_NUM_PREDEFINED;	// leave space for the parms to be copied in
-	for ( i = 0 ; i < numRegisters ; i++ ) {
-		pd->registerIsTemporary[i] = true;		// they aren't constants that can be folded
+
+	// leave space for the parms to be copied in
+	numRegisters = EXP_REG_NUM_PREDEFINED;
+	for ( i = 0; i < numRegisters; i++ ) {
+		// they aren't constants that can be folded
+		pd->registerIsTemporary[i] = true;
 	}
 
 	numStages = 0;
 
-	textureRepeat_t	trpDefault = TR_REPEAT;		// allow a global setting for repeat
+	textureRepeat_t trpDefault = TR_REPEAT; // allow a global setting for repeat
 
 	while ( 1 ) {
-		if ( TestMaterialFlag( MF_DEFAULTED ) ) {	// we have a parse error
+		if ( TestMaterialFlag( MF_DEFAULTED ) ) { // we have a parse error
 			return;
 		}
 		if ( !src.ExpectAnyToken( &token ) ) {
@@ -1816,15 +1881,14 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 		// end of material definition
 		if ( token == "}" ) {
 			break;
-		}
-		else if ( !token.Icmp( "qer_editorimage") ) {
+		} else if ( !token.Icmp( "qer_editorimage" ) ) {
 			src.ReadTokenOnLine( &token );
 			editorImageName = token.c_str();
 			src.SkipRestOfLine();
 			continue;
 		}
 		// description
-		else if ( !token.Icmp( "description") ) {
+		else if ( !token.Icmp( "description" ) ) {
 			src.ReadTokenOnLine( &token );
 			desc = token.c_str();
 			continue;
@@ -1833,7 +1897,6 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 		else if ( CheckSurfaceParm( &token ) ) {
 			continue;
 		}
-
 
 		// polygonOffset
 		else if ( !token.Icmp( "polygonOffset" ) ) {
@@ -1850,12 +1913,10 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 		else if ( !token.Icmp( "noShadows" ) ) {
 			SetMaterialFlag( MF_NOSHADOWS );
 			continue;
-		}
-		else if ( !token.Icmp( "suppressInSubview" ) ) {
+		} else if ( !token.Icmp( "suppressInSubview" ) ) {
 			suppressInSubview = true;
 			continue;
-		}
-		else if ( !token.Icmp( "portalSky" ) ) {
+		} else if ( !token.Icmp( "portalSky" ) ) {
 			portalSky = true;
 			continue;
 		}
@@ -1961,10 +2022,11 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 		// light volumes
 		else if ( !token.Icmp( "lightFalloffImage" ) ) {
 			str = R_ParsePastImageProgram( src );
-			idStr	copy;
+			idStr copy;
 
-			copy = str;	// so other things don't step on it
-			lightFalloffImage = globalImages->ImageFromFile( copy, TF_DEFAULT, false, TR_CLAMP /* TR_CLAMP_TO_ZERO */, TD_DEFAULT );
+			copy = str; // so other things don't step on it
+			lightFalloffImage = globalImages->ImageFromFile( copy, TF_DEFAULT,
+				false, TR_CLAMP /* TR_CLAMP_TO_ZERO */, TD_DEFAULT );
 			continue;
 		}
 		// guisurf <guifile> | guisurf entity
@@ -2005,16 +2067,18 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 			continue;
 		}
 		// renderbump <args...>
-		else if ( !token.Icmp( "renderbump") ) {
+		else if ( !token.Icmp( "renderbump" ) ) {
 			src.ParseRestOfLine( renderBump );
 			continue;
 		}
 		// diffusemap for stage shortcut
 		else if ( !token.Icmp( "diffusemap" ) ) {
 			str = R_ParsePastImageProgram( src );
-			idStr::snPrintf( buffer, sizeof( buffer ), "blend diffusemap\nmap %s\n}\n", str );
-			newSrc.LoadMemory( buffer, strlen(buffer), "diffusemap" );
-			newSrc.SetFlags( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_NOSTRINGESCAPECHARS | LEXFL_ALLOWPATHNAMES );
+			idStr::snPrintf( buffer, sizeof( buffer ),
+				"blend diffusemap\nmap %s\n}\n", str );
+			newSrc.LoadMemory( buffer, strlen( buffer ), "diffusemap" );
+			newSrc.SetFlags( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
+				| LEXFL_NOSTRINGESCAPECHARS | LEXFL_ALLOWPATHNAMES );
 			ParseStage( newSrc, trpDefault );
 			newSrc.FreeSource();
 			continue;
@@ -2022,9 +2086,11 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 		// specularmap for stage shortcut
 		else if ( !token.Icmp( "specularmap" ) ) {
 			str = R_ParsePastImageProgram( src );
-			idStr::snPrintf( buffer, sizeof( buffer ), "blend specularmap\nmap %s\n}\n", str );
-			newSrc.LoadMemory( buffer, strlen(buffer), "specularmap" );
-			newSrc.SetFlags( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_NOSTRINGESCAPECHARS | LEXFL_ALLOWPATHNAMES );
+			idStr::snPrintf( buffer, sizeof( buffer ),
+				"blend specularmap\nmap %s\n}\n", str );
+			newSrc.LoadMemory( buffer, strlen( buffer ), "specularmap" );
+			newSrc.SetFlags( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
+				| LEXFL_NOSTRINGESCAPECHARS | LEXFL_ALLOWPATHNAMES );
 			ParseStage( newSrc, trpDefault );
 			newSrc.FreeSource();
 			continue;
@@ -2032,9 +2098,11 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 		// normalmap for stage shortcut
 		else if ( !token.Icmp( "bumpmap" ) ) {
 			str = R_ParsePastImageProgram( src );
-			idStr::snPrintf( buffer, sizeof( buffer ), "blend bumpmap\nmap %s\n}\n", str );
-			newSrc.LoadMemory( buffer, strlen(buffer), "bumpmap" );
-			newSrc.SetFlags( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT | LEXFL_NOSTRINGESCAPECHARS | LEXFL_ALLOWPATHNAMES );
+			idStr::snPrintf(
+				buffer, sizeof( buffer ), "blend bumpmap\nmap %s\n}\n", str );
+			newSrc.LoadMemory( buffer, strlen( buffer ), "bumpmap" );
+			newSrc.SetFlags( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
+				| LEXFL_NOSTRINGESCAPECHARS | LEXFL_ALLOWPATHNAMES );
 			ParseStage( newSrc, trpDefault );
 			newSrc.FreeSource();
 			continue;
@@ -2055,14 +2123,13 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 			// noShadows
 			SetMaterialFlag( MF_NOSHADOWS );
 			continue;
-		}
-		else if ( token == "{" ) {
+		} else if ( token == "{" ) {
 			// create the new stage
 			ParseStage( src, trpDefault );
 			continue;
-		}
-		else {
-			common->Warning( "unknown general material parameter '%s' in '%s'", token.c_str(), GetName() );
+		} else {
+			common->Warning( "unknown general material parameter '%s' in '%s'",
+				token.c_str(), GetName() );
 			SetMaterialFlag( MF_DEFAULTED );
 			return;
 		}
@@ -2082,8 +2149,9 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 	// we can't just call ReceivesLighting(), because the stages are still
 	// in temporary form
 	if ( cullType == CT_TWO_SIDED ) {
-		for ( i = 0 ; i < numStages ; i++ ) {
-			if ( pd->parseStages[i].lighting != SL_AMBIENT || pd->parseStages[i].texture.texgen != TG_EXPLICIT ) {
+		for ( i = 0; i < numStages; i++ ) {
+			if ( pd->parseStages[i].lighting != SL_AMBIENT
+				|| pd->parseStages[i].texture.texgen != TG_EXPLICIT ) {
 				if ( cullType == CT_TWO_SIDED ) {
 					cullType = CT_FRONT_SIDED;
 					shouldCreateBackSides = true;
@@ -2093,14 +2161,17 @@ void idMaterial::ParseMaterial( idLexer &src ) {
 		}
 	}
 
-	// currently a surface can only have one unique texgen for all the stages on old hardware
+	// currently a surface can only have one unique texgen for all the stages on
+	// old hardware
 	texgen_t firstGen = TG_EXPLICIT;
 	for ( i = 0; i < numStages; i++ ) {
 		if ( pd->parseStages[i].texture.texgen != TG_EXPLICIT ) {
 			if ( firstGen == TG_EXPLICIT ) {
 				firstGen = pd->parseStages[i].texture.texgen;
 			} else if ( firstGen != pd->parseStages[i].texture.texgen ) {
-				common->Warning( "material '%s' has multiple stages with a texgen", GetName() );
+				common->Warning(
+					"material '%s' has multiple stages with a texgen",
+					GetName() );
 				break;
 			}
 		}
@@ -2124,8 +2195,8 @@ Parses the current material definition and finds all necessary images.
 =========================
 */
 bool idMaterial::Parse( const char *text, const int textLength ) {
-	idLexer	src;
-	idToken	token;
+	idLexer          src;
+	idToken          token;
 	mtrParsingData_t parsingData;
 
 	src.LoadMemory( text, textLength, GetFileName(), GetLineNum() );
@@ -2137,7 +2208,7 @@ bool idMaterial::Parse( const char *text, const int textLength ) {
 
 	memset( &parsingData, 0, sizeof( parsingData ) );
 
-	pd = &parsingData;	// this is only valid during parse
+	pd = &parsingData; // this is only valid during parse
 
 	// parse it
 	ParseMaterial( src );
@@ -2151,7 +2222,7 @@ bool idMaterial::Parse( const char *text, const int textLength ) {
 	// count non-lit stages
 	numAmbientStages = 0;
 	int i;
-	for ( i = 0 ; i < numStages ; i++ ) {
+	for ( i = 0; i < numStages; i++ ) {
 		if ( pd->parseStages[i].lighting == SL_AMBIENT ) {
 			numAmbientStages++;
 		}
@@ -2162,7 +2233,7 @@ bool idMaterial::Parse( const char *text, const int textLength ) {
 		hasSubview = true;
 	} else {
 		hasSubview = false;
-		for ( i = 0 ; i < numStages ; i++ ) {
+		for ( i = 0; i < numStages; i++ ) {
 			if ( pd->parseStages[i].texture.dynamic ) {
 				hasSubview = true;
 			}
@@ -2171,23 +2242,27 @@ bool idMaterial::Parse( const char *text, const int textLength ) {
 
 	// automatically determine coverage if not explicitly set
 	if ( coverage == MC_BAD ) {
-		// automatically set MC_TRANSLUCENT if we don't have any interaction stages and 
-		// the first stage is blended and not an alpha test mask or a subview
+		// automatically set MC_TRANSLUCENT if we don't have any interaction
+		// stages and the first stage is blended and not an alpha test mask or a
+		// subview
 		if ( !numStages ) {
 			// non-visible
 			coverage = MC_TRANSLUCENT;
 		} else if ( numStages != numAmbientStages ) {
 			// we have an interaction draw
 			coverage = MC_OPAQUE;
-		} else if ( 
-			( pd->parseStages[0].drawStateBits & GLS_DSTBLEND_BITS ) != GLS_DSTBLEND_ZERO ||
-			( pd->parseStages[0].drawStateBits & GLS_SRCBLEND_BITS ) == GLS_SRCBLEND_DST_COLOR ||
-			( pd->parseStages[0].drawStateBits & GLS_SRCBLEND_BITS ) == GLS_SRCBLEND_ONE_MINUS_DST_COLOR ||
-			( pd->parseStages[0].drawStateBits & GLS_SRCBLEND_BITS ) == GLS_SRCBLEND_DST_ALPHA ||
-			( pd->parseStages[0].drawStateBits & GLS_SRCBLEND_BITS ) == GLS_SRCBLEND_ONE_MINUS_DST_ALPHA
-			) {
+		} else if ( ( pd->parseStages[0].drawStateBits & GLS_DSTBLEND_BITS )
+				!= GLS_DSTBLEND_ZERO
+			|| ( pd->parseStages[0].drawStateBits & GLS_SRCBLEND_BITS )
+				== GLS_SRCBLEND_DST_COLOR
+			|| ( pd->parseStages[0].drawStateBits & GLS_SRCBLEND_BITS )
+				== GLS_SRCBLEND_ONE_MINUS_DST_COLOR
+			|| ( pd->parseStages[0].drawStateBits & GLS_SRCBLEND_BITS )
+				== GLS_SRCBLEND_DST_ALPHA
+			|| ( pd->parseStages[0].drawStateBits & GLS_SRCBLEND_BITS )
+				== GLS_SRCBLEND_ONE_MINUS_DST_ALPHA ) {
 			// blended with the destination
-				coverage = MC_TRANSLUCENT;
+			coverage = MC_TRANSLUCENT;
 		} else {
 			coverage = MC_OPAQUE;
 		}
@@ -2210,7 +2285,7 @@ bool idMaterial::Parse( const char *text, const int textLength ) {
 
 	// the sorts can make reasonable defaults
 	if ( sort == SS_BAD ) {
-		if ( TestMaterialFlag(MF_POLYGONOFFSET) ) {
+		if ( TestMaterialFlag( MF_POLYGONOFFSET ) ) {
 			sort = SS_DECAL;
 		} else if ( coverage == MC_TRANSLUCENT ) {
 			sort = SS_MEDIUM;
@@ -2219,11 +2294,11 @@ bool idMaterial::Parse( const char *text, const int textLength ) {
 		}
 	}
 
-	// anything that references _currentRender will automatically get sort = SS_POST_PROCESS
-	// and coverage = MC_TRANSLUCENT
+	// anything that references _currentRender will automatically get sort =
+	// SS_POST_PROCESS and coverage = MC_TRANSLUCENT
 
-	for ( i = 0 ; i < numStages ; i++ ) {
-		shaderStage_t	*pStage = &pd->parseStages[i];
+	for ( i = 0; i < numStages; i++ ) {
+		shaderStage_t *pStage = &pd->parseStages[i];
 		if ( pStage->texture.image == globalImages->currentRenderImage ) {
 			if ( sort != SS_PORTAL_SKY ) {
 				sort = SS_POST_PROCESS;
@@ -2232,8 +2307,10 @@ bool idMaterial::Parse( const char *text, const int textLength ) {
 			break;
 		}
 		if ( pStage->newStage ) {
-			for ( int j = 0 ; j < pStage->newStage->numFragmentProgramImages ; j++ ) {
-				if ( pStage->newStage->fragmentProgramImages[j] == globalImages->currentRenderImage ) {
+			for ( int j = 0; j < pStage->newStage->numFragmentProgramImages;
+				j++ ) {
+				if ( pStage->newStage->fragmentProgramImages[j]
+					== globalImages->currentRenderImage ) {
 					if ( sort != SS_PORTAL_SKY ) {
 						sort = SS_POST_PROCESS;
 						coverage = MC_TRANSLUCENT;
@@ -2246,18 +2323,19 @@ bool idMaterial::Parse( const char *text, const int textLength ) {
 	}
 
 	// set the drawStateBits depth flags
-	for ( i = 0 ; i < numStages ; i++ ) {
-		shaderStage_t	*pStage = &pd->parseStages[i];
+	for ( i = 0; i < numStages; i++ ) {
+		shaderStage_t *pStage = &pd->parseStages[i];
 		if ( sort == SS_POST_PROCESS ) {
-			// post-process effects fill the depth buffer as they draw, so only the
-			// topmost post-process effect is rendered
+			// post-process effects fill the depth buffer as they draw, so only
+			// the topmost post-process effect is rendered
 			pStage->drawStateBits |= GLS_DEPTHFUNC_LESS;
 		} else if ( coverage == MC_TRANSLUCENT || pStage->ignoreAlphaTest ) {
-			// translucent surfaces can extend past the exactly marked depth buffer
+			// translucent surfaces can extend past the exactly marked depth
+			// buffer
 			pStage->drawStateBits |= GLS_DEPTHFUNC_LESS | GLS_DEPTHMASK;
 		} else {
-			// opaque and perforated surfaces must exactly match the depth buffer,
-			// which gets alpha test correct
+			// opaque and perforated surfaces must exactly match the depth
+			// buffer, which gets alpha test correct
 			pStage->drawStateBits |= GLS_DEPTHFUNC_EQUAL | GLS_DEPTHMASK;
 		}
 	}
@@ -2282,21 +2360,22 @@ bool idMaterial::Parse( const char *text, const int textLength ) {
 	// add a tiny offset to the sort orders, so that different materials
 	// that have the same sort value will at least sort consistantly, instead
 	// of flickering back and forth
-/* this messed up in-game guis
-	if ( sort != SS_SUBVIEW ) {
-		int	hash, l;
+	/* this messed up in-game guis
+	    if ( sort != SS_SUBVIEW ) {
+	        int	hash, l;
 
-		l = name.Length();
-		hash = 0;
-		for ( int i = 0 ; i < l ; i++ ) {
-			hash ^= name[i];
-		}
-		sort += hash * 0.01;
-	}
-*/
+	        l = name.Length();
+	        hash = 0;
+	        for ( int i = 0 ; i < l ; i++ ) {
+	            hash ^= name[i];
+	        }
+	        sort += hash * 0.01;
+	    }
+	*/
 
-	if (numStages) {
-		stages = (shaderStage_t *)R_StaticAlloc( numStages * sizeof( stages[0] ) );
+	if ( numStages ) {
+		stages =
+			(shaderStage_t *)R_StaticAlloc( numStages * sizeof( stages[0] ) );
 		memcpy( stages, pd->parseStages, numStages * sizeof( stages[0] ) );
 	}
 
@@ -2306,15 +2385,17 @@ bool idMaterial::Parse( const char *text, const int textLength ) {
 	}
 
 	if ( numRegisters ) {
-		expressionRegisters = (float *)R_StaticAlloc( numRegisters * sizeof( expressionRegisters[0] ) );
-		memcpy( expressionRegisters, pd->shaderRegisters, numRegisters * sizeof( expressionRegisters[0] ) );
+		expressionRegisters = (float *)R_StaticAlloc(
+			numRegisters * sizeof( expressionRegisters[0] ) );
+		memcpy( expressionRegisters, pd->shaderRegisters,
+			numRegisters * sizeof( expressionRegisters[0] ) );
 	}
 
-	// see if the registers are completely constant, and don't need to be evaluated
-	// per-surface
+	// see if the registers are completely constant, and don't need to be
+	// evaluated per-surface
 	CheckForConstantRegisters();
 
-	pd = NULL;	// the pointer will be invalid after exiting this function
+	pd = NULL; // the pointer will be invalid after exiting this function
 
 	// finish things up
 	if ( TestMaterialFlag( MF_DEFAULTED ) ) {
@@ -2343,22 +2424,25 @@ static const char *opNames[] = {
 	"OP_TYPE_EQ",
 	"OP_TYPE_NE",
 	"OP_TYPE_AND",
-	"OP_TYPE_OR"
+	"OP_TYPE_OR",
 };
 
 void idMaterial::Print() const {
-	int			i;
+	int i;
 
-	for ( i = EXP_REG_NUM_PREDEFINED ; i < GetNumRegisters() ; i++ ) {
+	for ( i = EXP_REG_NUM_PREDEFINED; i < GetNumRegisters(); i++ ) {
 		common->Printf( "register %i: %f\n", i, expressionRegisters[i] );
 	}
 	common->Printf( "\n" );
-	for ( i = 0 ; i < numOps ; i++ ) {
+	for ( i = 0; i < numOps; i++ ) {
 		const expOp_t *op = &ops[i];
 		if ( op->opType == OP_TYPE_TABLE ) {
-			common->Printf( "%i = %s[ %i ]\n", op->c, declManager->DeclByIndex( DECL_TABLE, op->a )->GetName(), op->b );
+			common->Printf( "%i = %s[ %i ]\n", op->c,
+				declManager->DeclByIndex( DECL_TABLE, op->a )->GetName(),
+				op->b );
 		} else {
-			common->Printf( "%i = %i %s %i\n", op->c, op->a, opNames[ op->opType ], op->b );
+			common->Printf(
+				"%i = %i %s %i\n", op->c, op->a, opNames[op->opType], op->b );
 		}
 	}
 }
@@ -2398,13 +2482,14 @@ then all expressions are evaluated, leaving the material registers
 set to their apropriate values.
 ===============
 */
-void idMaterial::EvaluateRegisters( float *registers, const float shaderParms[MAX_ENTITY_SHADER_PARMS],
-									const viewDef_t *view, idSoundEmitter *soundEmitter ) const {
-	int		i, b;
-	expOp_t	*op;
+void idMaterial::EvaluateRegisters( float *registers,
+	const float shaderParms[MAX_ENTITY_SHADER_PARMS], const viewDef_t *view,
+	idSoundEmitter *soundEmitter ) const {
+	int      i, b;
+	expOp_t *op;
 
 	// copy the material constants
-	for ( i = EXP_REG_NUM_PREDEFINED ; i < numRegisters ; i++ ) {
+	for ( i = EXP_REG_NUM_PREDEFINED; i < numRegisters; i++ ) {
 		registers[i] = expressionRegisters[i];
 	}
 
@@ -2432,67 +2517,64 @@ void idMaterial::EvaluateRegisters( float *registers, const float shaderParms[MA
 	registers[EXP_REG_GLOBAL7] = view->renderView.shaderParms[7];
 
 	op = ops;
-	for ( i = 0 ; i < numOps ; i++, op++ ) {
-		switch( op->opType ) {
-		case OP_TYPE_ADD:
-			registers[op->c] = registers[op->a] + registers[op->b];
-			break;
-		case OP_TYPE_SUBTRACT:
-			registers[op->c] = registers[op->a] - registers[op->b];
-			break;
-		case OP_TYPE_MULTIPLY:
-			registers[op->c] = registers[op->a] * registers[op->b];
-			break;
-		case OP_TYPE_DIVIDE:
-			registers[op->c] = registers[op->a] / registers[op->b];
-			break;
-		case OP_TYPE_MOD:
-			b = (int)registers[op->b];
-			b = b != 0 ? b : 1;
-			registers[op->c] = (int)registers[op->a] % b;
-			break;
-		case OP_TYPE_TABLE:
-			{
-				const idDeclTable *table = static_cast<const idDeclTable *>( declManager->DeclByIndex( DECL_TABLE, op->a ) );
+	for ( i = 0; i < numOps; i++, op++ ) {
+		switch ( op->opType ) {
+			case OP_TYPE_ADD:
+				registers[op->c] = registers[op->a] + registers[op->b];
+				break;
+			case OP_TYPE_SUBTRACT:
+				registers[op->c] = registers[op->a] - registers[op->b];
+				break;
+			case OP_TYPE_MULTIPLY:
+				registers[op->c] = registers[op->a] * registers[op->b];
+				break;
+			case OP_TYPE_DIVIDE:
+				registers[op->c] = registers[op->a] / registers[op->b];
+				break;
+			case OP_TYPE_MOD:
+				b = (int)registers[op->b];
+				b = b != 0 ? b : 1;
+				registers[op->c] = (int)registers[op->a] % b;
+				break;
+			case OP_TYPE_TABLE: {
+				const idDeclTable *table = static_cast<const idDeclTable *>(
+					declManager->DeclByIndex( DECL_TABLE, op->a ) );
 				registers[op->c] = table->TableLookup( registers[op->b] );
-			}
-			break;
-		case OP_TYPE_SOUND:
-			if ( soundEmitter ) {
-				registers[op->c] = soundEmitter->CurrentAmplitude();
-			} else {
-				registers[op->c] = 0;
-			}
-			break;
-		case OP_TYPE_GT:
-			registers[op->c] = registers[ op->a ] > registers[op->b];
-			break;
-		case OP_TYPE_GE:
-			registers[op->c] = registers[ op->a ] >= registers[op->b];
-			break;
-		case OP_TYPE_LT:
-			registers[op->c] = registers[ op->a ] < registers[op->b];
-			break;
-		case OP_TYPE_LE:
-			registers[op->c] = registers[ op->a ] <= registers[op->b];
-			break;
-		case OP_TYPE_EQ:
-			registers[op->c] = registers[ op->a ] == registers[op->b];
-			break;
-		case OP_TYPE_NE:
-			registers[op->c] = registers[ op->a ] != registers[op->b];
-			break;
-		case OP_TYPE_AND:
-			registers[op->c] = registers[ op->a ] && registers[op->b];
-			break;
-		case OP_TYPE_OR:
-			registers[op->c] = registers[ op->a ] || registers[op->b];
-			break;
-		default:
-			common->FatalError( "R_EvaluateExpression: bad opcode" );
+			} break;
+			case OP_TYPE_SOUND:
+				if ( soundEmitter ) {
+					registers[op->c] = soundEmitter->CurrentAmplitude();
+				} else {
+					registers[op->c] = 0;
+				}
+				break;
+			case OP_TYPE_GT:
+				registers[op->c] = registers[op->a] > registers[op->b];
+				break;
+			case OP_TYPE_GE:
+				registers[op->c] = registers[op->a] >= registers[op->b];
+				break;
+			case OP_TYPE_LT:
+				registers[op->c] = registers[op->a] < registers[op->b];
+				break;
+			case OP_TYPE_LE:
+				registers[op->c] = registers[op->a] <= registers[op->b];
+				break;
+			case OP_TYPE_EQ:
+				registers[op->c] = registers[op->a] == registers[op->b];
+				break;
+			case OP_TYPE_NE:
+				registers[op->c] = registers[op->a] != registers[op->b];
+				break;
+			case OP_TYPE_AND:
+				registers[op->c] = registers[op->a] && registers[op->b];
+				break;
+			case OP_TYPE_OR:
+				registers[op->c] = registers[op->a] || registers[op->b];
+				break;
+			default: common->FatalError( "R_EvaluateExpression: bad opcode" );
 		}
 	}
-
 }
 
 /*
@@ -2503,12 +2585,12 @@ idMaterial::Texgen
 texgen_t idMaterial::Texgen() const {
 	if ( stages ) {
 		for ( int i = 0; i < numStages; i++ ) {
-			if ( stages[ i ].texture.texgen != TG_EXPLICIT ) {
-				return stages[ i ].texture.texgen;
+			if ( stages[i].texture.texgen != TG_EXPLICIT ) {
+				return stages[i].texture.texgen;
 			}
 		}
 	}
-	
+
 	return TG_EXPLICIT;
 }
 
@@ -2518,8 +2600,8 @@ idMaterial::GetImageWidth
 =============
 */
 int idMaterial::GetImageWidth( void ) const {
-	assert( GetStage(0) && GetStage(0)->texture.image );
-	return GetStage(0)->texture.image->uploadWidth;
+	assert( GetStage( 0 ) && GetStage( 0 )->texture.image );
+	return GetStage( 0 )->texture.image->uploadWidth;
 }
 
 /*
@@ -2528,8 +2610,8 @@ idMaterial::GetImageHeight
 =============
 */
 int idMaterial::GetImageHeight( void ) const {
-	assert( GetStage(0) && GetStage(0)->texture.image );
-	return GetStage(0)->texture.image->uploadHeight;
+	assert( GetStage( 0 ) && GetStage( 0 )->texture.image );
+	return GetStage( 0 )->texture.image->uploadHeight;
 }
 
 /*
@@ -2537,7 +2619,7 @@ int idMaterial::GetImageHeight( void ) const {
 idMaterial::CinematicLength
 =============
 */
-int	idMaterial::CinematicLength() const {
+int idMaterial::CinematicLength() const {
 	if ( !stages || !stages[0].texture.cinematic ) {
 		return 0;
 	}
@@ -2562,7 +2644,7 @@ idMaterial::CloseCinematic
 =============
 */
 void idMaterial::CloseCinematic( void ) const {
-	for( int i = 0; i < numStages; i++ ) {
+	for ( int i = 0; i < numStages; i++ ) {
 		if ( stages[i].texture.cinematic ) {
 			stages[i].texture.cinematic->Close();
 			delete stages[i].texture.cinematic;
@@ -2577,7 +2659,7 @@ idMaterial::ResetCinematicTime
 =============
 */
 void idMaterial::ResetCinematicTime( int time ) const {
-	for( int i = 0; i < numStages; i++ ) {
+	for ( int i = 0; i < numStages; i++ ) {
 		if ( stages[i].texture.cinematic ) {
 			stages[i].texture.cinematic->ResetTime( time );
 		}
@@ -2605,18 +2687,19 @@ maps are constant, but 2/3 of the surface references are.
 This is probably an optimization of dubious value.
 ==================
 */
-static int	c_constant, c_variable;
+static int c_constant, c_variable;
 void idMaterial::CheckForConstantRegisters() {
 	if ( !pd->registersAreConstant ) {
 		return;
 	}
 
-	// evaluate the registers once, and save them 
-	constantRegisters = (float *)R_ClearedStaticAlloc( GetNumRegisters() * sizeof( float ) );
+	// evaluate the registers once, and save them
+	constantRegisters =
+		(float *)R_ClearedStaticAlloc( GetNumRegisters() * sizeof( float ) );
 
 	float shaderParms[MAX_ENTITY_SHADER_PARMS];
 	memset( shaderParms, 0, sizeof( shaderParms ) );
-	viewDef_t	viewDef;
+	viewDef_t viewDef;
 	memset( &viewDef, 0, sizeof( viewDef ) );
 
 	EvaluateRegisters( constantRegisters, shaderParms, &viewDef, 0 );
@@ -2631,7 +2714,7 @@ const char *idMaterial::ImageName( void ) const {
 	if ( numStages == 0 ) {
 		return "_scratch";
 	}
-	idImage	*image = stages[0].texture.image;
+	idImage *image = stages[0].texture.image;
 	if ( image ) {
 		return image->imgName;
 	}
@@ -2646,8 +2729,8 @@ Just for image resource tracking.
 ===================
 */
 void idMaterial::SetImageClassifications( int tag ) const {
-	for ( int i = 0 ; i < numStages ; i++ ) {
-		idImage	*image = stages[i].texture.image;
+	for ( int i = 0; i < numStages; i++ ) {
+		idImage *image = stages[i].texture.image;
 		if ( image ) {
 			image->SetClassification( tag );
 		}
@@ -2670,18 +2753,19 @@ idMaterial::SetDefaultText
 */
 bool idMaterial::SetDefaultText( void ) {
 	// if there exists an image with the same name
-	if ( 1 ) { //fileSystem->ReadFile( GetName(), NULL ) != -1 ) {
+	if ( 1 ) { // fileSystem->ReadFile( GetName(), NULL ) != -1 ) {
 		char generated[2048];
-		idStr::snPrintf( generated, sizeof( generated ), 
-						"material %s // IMPLICITLY GENERATED\n"
-						"{\n"
-						"{\n"
-						"blend blend\n"
-						"colored\n"
-						"map \"%s\"\n"
-						"clamp\n"
-						"}\n"
-						"}\n", GetName(), GetName() );
+		idStr::snPrintf( generated, sizeof( generated ),
+			"material %s // IMPLICITLY GENERATED\n"
+			"{\n"
+			"{\n"
+			"blend blend\n"
+			"colored\n"
+			"map \"%s\"\n"
+			"clamp\n"
+			"}\n"
+			"}\n",
+			GetName(), GetName() );
 		SetText( generated );
 		return true;
 	} else {
@@ -2695,15 +2779,17 @@ idMaterial::DefaultDefinition
 ===================
 */
 const char *idMaterial::DefaultDefinition() const {
-	return
-		"{\n"
-	"\t"	"{\n"
-	"\t\t"		"blend\tblend\n"
-	"\t\t"		"map\t\t_default\n"
-	"\t"	"}\n"
-		"}";
+	return "{\n"
+		   "\t"
+		   "{\n"
+		   "\t\t"
+		   "blend\tblend\n"
+		   "\t\t"
+		   "map\t\t_default\n"
+		   "\t"
+		   "}\n"
+		   "}";
 }
-
 
 /*
 ===================
@@ -2711,7 +2797,7 @@ idMaterial::GetBumpStage
 ===================
 */
 const shaderStage_t *idMaterial::GetBumpStage( void ) const {
-	for ( int i = 0 ; i < numStages ; i++ ) {
+	for ( int i = 0; i < numStages; i++ ) {
 		if ( stages[i].lighting == SL_BUMP ) {
 			return &stages[i];
 		}
@@ -2724,13 +2810,14 @@ const shaderStage_t *idMaterial::GetBumpStage( void ) const {
 idMaterial::ReloadImages
 ===================
 */
-void idMaterial::ReloadImages( bool force ) const
-{
-	for ( int i = 0 ; i < numStages ; i++ ) {
+void idMaterial::ReloadImages( bool force ) const {
+	for ( int i = 0; i < numStages; i++ ) {
 		if ( stages[i].newStage ) {
-			for ( int j = 0 ; j < stages[i].newStage->numFragmentProgramImages ; j++ ) {
+			for ( int j = 0; j < stages[i].newStage->numFragmentProgramImages;
+				j++ ) {
 				if ( stages[i].newStage->fragmentProgramImages[j] ) {
-					stages[i].newStage->fragmentProgramImages[j]->Reload( false, force );
+					stages[i].newStage->fragmentProgramImages[j]->Reload(
+						false, force );
 				}
 			}
 		} else if ( stages[i].texture.image ) {

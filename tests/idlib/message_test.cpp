@@ -6,14 +6,14 @@
 #include <stdexcept>
 
 /*
-===============================================================================
+==============================================================================
 
-	Messages
+    Messages
 
-	The bytes are the network protocol and the demo format: both sides have
-	to agree on every bit.
+    The bytes are the network protocol and the demo format: both sides have
+    to agree on every bit.
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -33,10 +33,10 @@ static idStr Bytes( const idBitMsg &msg ) {
 }
 
 struct testMsg_t {
-	byte		buffer[2048];
-	idBitMsg	msg;
+	byte     buffer[2048];
+	idBitMsg msg;
 
-				testMsg_t() { msg.Init( buffer, sizeof( buffer ) ); }
+	testMsg_t() { msg.Init( buffer, sizeof( buffer ) ); }
 };
 
 TEST( message, BitOrder ) {
@@ -88,7 +88,7 @@ TEST( message, ValuesTooBig ) {
 TEST( message, State ) {
 	testMsg_t test;
 	idBitMsg &msg = test.msg;
-	int size, bit;
+	int       size, bit;
 
 	msg.WriteBits( 7, 5 );
 	msg.SaveWriteState( size, bit );
@@ -110,7 +110,7 @@ TEST( message, State ) {
 TEST( message, Strings ) {
 	testMsg_t test;
 	idBitMsg &msg = test.msg;
-	char buffer[8];
+	char      buffer[8];
 
 	msg.WriteString( "ab\xe9%" );
 	msg.WriteString( "abcdef", 4 );
@@ -137,8 +137,8 @@ TEST( message, Strings ) {
 
 TEST( message, Data ) {
 	testMsg_t test;
-	netadr_t address = {};
-	byte data[4] = {};
+	netadr_t  address = {};
+	byte      data[4] = {};
 
 	address.type = NA_IP;
 	address.ip[0] = 127;
@@ -186,28 +186,29 @@ TEST( message, Quantized ) {
 
 TEST( message, FloatBits ) {
 	idTestDigest digest;
-	idRandom random( 1 );
+	idRandom     random( 1 );
 
 	for ( int i = 0; i < 1000; i++ ) {
 		const float value = random.CRandomFloat() * 1000.0f;
 
 		for ( const int exponent : { 4, 5, 8 } ) {
 			for ( const int mantissa : { 3, 11, 23 } ) {
-				const int bits = idMath::FloatToBits( value, exponent,
-					mantissa );
+				const int bits =
+					idMath::FloatToBits( value, exponent, mantissa );
 				digest.Add( bits );
 				digest.Add( idMath::BitsToFloat( bits, exponent, mantissa ) );
 			}
 		}
-		CHECK_EQ( idMath::BitsToFloat( idMath::FloatToBits( value, 8, 23 ),
-			8, 23 ), value );
+		CHECK_EQ(
+			idMath::BitsToFloat( idMath::FloatToBits( value, 8, 23 ), 8, 23 ),
+			value );
 	}
 	CHECK_EQ( digest.Get(), 0x1ffb1793 );
 }
 
 TEST( message, Directions ) {
 	idTestDigest digest;
-	idRandom random( 2 );
+	idRandom     random( 2 );
 
 	for ( int i = 0; i < 1000; i++ ) {
 		idVec3 dir;
@@ -217,7 +218,7 @@ TEST( message, Directions ) {
 		dir.Normalize();
 
 		for ( const int numBits : { 9, 24 } ) {
-			const int bits = idBitMsg::DirToBits( dir, numBits );
+			const int    bits = idBitMsg::DirToBits( dir, numBits );
 			const idVec3 back = idBitMsg::BitsToDir( bits, numBits );
 
 			digest.Add( bits );
@@ -258,7 +259,7 @@ TEST( message, Delta ) {
 
 TEST( message, DeltaDict ) {
 	testMsg_t test;
-	idDict base, dict, read;
+	idDict    base, dict, read;
 
 	base.Set( "name", "Player" );
 	base.Set( "model", "marine" );
@@ -309,7 +310,7 @@ static void WriteState( idBitMsgDelta &msg, int frame ) {
 }
 
 static void ReadState( idBitMsgDelta &msg, int frame ) {
-	char text[16];
+	char   text[16];
 	idDict dict;
 
 	CHECK_EQ( msg.ReadBits( 3 ), 3 );
@@ -331,15 +332,15 @@ static void ReadState( idBitMsgDelta &msg, int frame ) {
 
 // a snapshot against the one before it, and the new base on both sides
 TEST( message, SnapshotDelta ) {
-	testMsg_t base, server, client, delta;
+	testMsg_t     base, server, client, delta;
 	idBitMsgDelta msg;
 
 	msg.Init( nullptr, &base.msg, &delta.msg );
 	WriteState( msg, 1 );
 	CHECK( msg.HasChanged() );
 	delta.msg.BeginReading();
-	msg.Init( nullptr, &client.msg,
-		const_cast<const idBitMsg *>( &delta.msg ) );
+	msg.Init(
+		nullptr, &client.msg, const_cast<const idBitMsg *>( &delta.msg ) );
 	ReadState( msg, 1 );
 	CHECK_EQ( Bytes( client.msg ), Bytes( base.msg ) );
 
@@ -356,50 +357,48 @@ TEST( message, SnapshotDelta ) {
 	msg.Init( &base.msg, &server.msg, &delta.msg );
 	WriteState( msg, 2 );
 	CHECK( msg.HasChanged() );
-	CHECK_EQ( Bytes( delta.msg ), "0a000000180000008877616c6b0000736b696e00"
+	CHECK_EQ( Bytes( delta.msg ),
+		"0a000000180000008877616c6b0000736b696e00"
 		"726564000000890b1e04" );
 
 	client.msg.BeginWriting();
 	base.msg.BeginReading();
 	delta.msg.BeginReading();
-	msg.Init( &base.msg, &client.msg,
-		const_cast<const idBitMsg *>( &delta.msg ) );
+	msg.Init(
+		&base.msg, &client.msg, const_cast<const idBitMsg *>( &delta.msg ) );
 	ReadState( msg, 2 );
 	CHECK_EQ( Bytes( client.msg ), Bytes( server.msg ) );
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Hashes
+    Hashes
 
-===============================================================================
+==============================================================================
 */
 
 // RFC 1320 and RFC 1321. The engine folds a digest into one word
 TEST( message, PublishedDigests ) {
 	static const struct {
-		const char *	text;
-		unsigned int	crc;
-		const char *	md4;
-		const char *	md5;
+		const char  *text;
+		unsigned int crc;
+		const char  *md4;
+		const char  *md5;
 	} vectors[] = {
-		{ "", 0x00000000,
-			"31d6cfe0d16ae931b73c59d7e0c089c0",
+		{ "", 0x00000000, "31d6cfe0d16ae931b73c59d7e0c089c0",
 			"d41d8cd98f00b204e9800998ecf8427e" },
-		{ "a", 0xe8b7be43,
-			"bde52cb31de33e46245e05fbdbd6fb24",
+		{ "a", 0xe8b7be43, "bde52cb31de33e46245e05fbdbd6fb24",
 			"0cc175b9c0f1b6a831c399e269772661" },
-		{ "message digest", 0x20159d7f,
-			"d9130a8164549fe818874806e1c7014b",
+		{ "message digest", 0x20159d7f, "d9130a8164549fe818874806e1c7014b",
 			"f96b697d7cb7938d525a2f31aaf161d0" },
 		{ "abcdefghijklmnopqrstuvwxyz", 0x4c2750bd,
 			"d79e1c308aa5bbcdeea8ed63df412da9",
 			"c3fcd3d76192e4007dfb496cca67e13b" },
 		{ "1234567890123456789012345678901234567890"
-			"1234567890123456789012345678901234567890", 0x7ca94a72,
-			"e33b4ddc9c38f2199c3e7b164fcc0536",
-			"57edf4a22be3c955ac49da2e2107b67a" }
+		  "1234567890123456789012345678901234567890",
+			0x7ca94a72, "e33b4ddc9c38f2199c3e7b164fcc0536",
+			"57edf4a22be3c955ac49da2e2107b67a" },
 	};
 	const auto fold = []( const char *hex ) {
 		unsigned int words[4];
@@ -415,10 +414,10 @@ TEST( message, PublishedDigests ) {
 		const int length = strlen( vector.text );
 
 		CHECK_EQ( CRC32_BlockChecksum( vector.text, length ), vector.crc );
-		CHECK_EQ( MD4_BlockChecksum( vector.text, length ),
-			fold( vector.md4 ) );
-		CHECK_EQ( MD5_BlockChecksum( vector.text, length ),
-			fold( vector.md5 ) );
+		CHECK_EQ(
+			MD4_BlockChecksum( vector.text, length ), fold( vector.md4 ) );
+		CHECK_EQ(
+			MD5_BlockChecksum( vector.text, length ), fold( vector.md5 ) );
 	}
 }
 

@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -68,7 +74,6 @@ idPhysics_Actor::Save
 ================
 */
 void idPhysics_Actor::Save( idSaveGame *savefile ) const {
-
 	savefile->WriteClipModel( clipModel );
 	savefile->WriteMat3( clipModelAxis );
 
@@ -88,7 +93,6 @@ idPhysics_Actor::Restore
 ================
 */
 void idPhysics_Actor::Restore( idRestoreGame *savefile ) {
-
 	savefile->ReadClipModel( clipModel );
 	savefile->ReadMat3( clipModelAxis );
 
@@ -111,15 +115,15 @@ void idPhysics_Actor::SetClipModelAxis( void ) {
 	// align clip model to gravity direction
 	if ( ( gravityNormal[2] == -1.0f ) || ( gravityNormal == vec3_zero ) ) {
 		clipModelAxis.Identity();
-	}
-	else {
+	} else {
 		clipModelAxis[2] = -gravityNormal;
 		clipModelAxis[2].NormalVectors( clipModelAxis[0], clipModelAxis[1] );
 		clipModelAxis[1] = -clipModelAxis[1];
 	}
 
 	if ( clipModel ) {
-		clipModel->Link( gameLocal.clip, self, 0, clipModel->GetOrigin(), clipModelAxis );
+		clipModel->Link(
+			gameLocal.clip, self, 0, clipModel->GetOrigin(), clipModelAxis );
 	}
 }
 
@@ -155,17 +159,19 @@ idEntity *idPhysics_Actor::GetGroundEntity( void ) const {
 idPhysics_Actor::SetClipModel
 ================
 */
-void idPhysics_Actor::SetClipModel( idClipModel *model, const float density, int id, bool freeOld ) {
+void idPhysics_Actor::SetClipModel(
+	idClipModel *model, const float density, int id, bool freeOld ) {
 	assert( self );
-	assert( model );					// a clip model is required
-	assert( model->IsTraceModel() );	// and it should be a trace model
-	assert( density > 0.0f );			// density should be valid
+	assert( model );                 // a clip model is required
+	assert( model->IsTraceModel() ); // and it should be a trace model
+	assert( density > 0.0f );        // density should be valid
 
 	if ( clipModel && clipModel != model && freeOld ) {
 		delete clipModel;
 	}
 	clipModel = model;
-	clipModel->Link( gameLocal.clip, self, 0, clipModel->GetOrigin(), clipModelAxis );
+	clipModel->Link(
+		gameLocal.clip, self, 0, clipModel->GetOrigin(), clipModelAxis );
 }
 
 /*
@@ -286,15 +292,17 @@ void idPhysics_Actor::SetGravity( const idVec3 &newGravity ) {
 idPhysics_Actor::ClipTranslation
 ================
 */
-void idPhysics_Actor::ClipTranslation( trace_t &results, const idVec3 &translation, const idClipModel *model ) const {
+void idPhysics_Actor::ClipTranslation( trace_t &results,
+	const idVec3 &translation, const idClipModel *model ) const {
 	if ( model ) {
-		gameLocal.clip.TranslationModel( results, clipModel->GetOrigin(), clipModel->GetOrigin() + translation,
-								clipModel, clipModel->GetAxis(), clipMask,
-								model->Handle(), model->GetOrigin(), model->GetAxis() );
-	}
-	else {
-		gameLocal.clip.Translation( results, clipModel->GetOrigin(), clipModel->GetOrigin() + translation,
-								clipModel, clipModel->GetAxis(), clipMask, self );
+		gameLocal.clip.TranslationModel( results, clipModel->GetOrigin(),
+			clipModel->GetOrigin() + translation, clipModel,
+			clipModel->GetAxis(), clipMask, model->Handle(), model->GetOrigin(),
+			model->GetAxis() );
+	} else {
+		gameLocal.clip.Translation( results, clipModel->GetOrigin(),
+			clipModel->GetOrigin() + translation, clipModel,
+			clipModel->GetAxis(), clipMask, self );
 	}
 }
 
@@ -303,15 +311,15 @@ void idPhysics_Actor::ClipTranslation( trace_t &results, const idVec3 &translati
 idPhysics_Actor::ClipRotation
 ================
 */
-void idPhysics_Actor::ClipRotation( trace_t &results, const idRotation &rotation, const idClipModel *model ) const {
+void idPhysics_Actor::ClipRotation( trace_t &results,
+	const idRotation &rotation, const idClipModel *model ) const {
 	if ( model ) {
 		gameLocal.clip.RotationModel( results, clipModel->GetOrigin(), rotation,
-								clipModel, clipModel->GetAxis(), clipMask,
-								model->Handle(), model->GetOrigin(), model->GetAxis() );
-	}
-	else {
+			clipModel, clipModel->GetAxis(), clipMask, model->Handle(),
+			model->GetOrigin(), model->GetAxis() );
+	} else {
 		gameLocal.clip.Rotation( results, clipModel->GetOrigin(), rotation,
-								clipModel, clipModel->GetAxis(), clipMask, self );
+			clipModel, clipModel->GetAxis(), clipMask, self );
 	}
 }
 
@@ -322,11 +330,12 @@ idPhysics_Actor::ClipContents
 */
 int idPhysics_Actor::ClipContents( const idClipModel *model ) const {
 	if ( model ) {
-		return gameLocal.clip.ContentsModel( clipModel->GetOrigin(), clipModel, clipModel->GetAxis(), -1,
-									model->Handle(), model->GetOrigin(), model->GetAxis() );
-	}
-	else {
-		return gameLocal.clip.Contents( clipModel->GetOrigin(), clipModel, clipModel->GetAxis(), -1, NULL );
+		return gameLocal.clip.ContentsModel( clipModel->GetOrigin(), clipModel,
+			clipModel->GetAxis(), -1, model->Handle(), model->GetOrigin(),
+			model->GetAxis() );
+	} else {
+		return gameLocal.clip.Contents(
+			clipModel->GetOrigin(), clipModel, clipModel->GetAxis(), -1, NULL );
 	}
 }
 
@@ -363,7 +372,8 @@ idPhysics_Actor::LinkClip
 ================
 */
 void idPhysics_Actor::LinkClip( void ) {
-	clipModel->Link( gameLocal.clip, self, 0, clipModel->GetOrigin(), clipModel->GetAxis() );
+	clipModel->Link(
+		gameLocal.clip, self, 0, clipModel->GetOrigin(), clipModel->GetAxis() );
 }
 
 /*
@@ -372,7 +382,6 @@ idPhysics_Actor::EvaluateContacts
 ================
 */
 bool idPhysics_Actor::EvaluateContacts( void ) {
-
 	// get all the ground contacts
 	ClearContacts();
 	AddGroundContacts( clipModel );

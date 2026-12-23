@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -33,21 +39,32 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "Session_local.h"
 
-idCVar	idSessionLocal::com_showAngles( "com_showAngles", "0", CVAR_SYSTEM | CVAR_BOOL, "" );
-idCVar	idSessionLocal::com_minTics( "com_minTics", "1", CVAR_SYSTEM, "" );
-idCVar	idSessionLocal::com_showTics( "com_showTics", "0", CVAR_SYSTEM | CVAR_BOOL, "" );
-idCVar	idSessionLocal::com_fixedTic( "com_fixedTic", "0", CVAR_SYSTEM | CVAR_INTEGER, "", 0, 10 );
-idCVar	idSessionLocal::com_showDemo( "com_showDemo", "0", CVAR_SYSTEM | CVAR_BOOL, "" );
-idCVar	idSessionLocal::com_skipGameDraw( "com_skipGameDraw", "0", CVAR_SYSTEM | CVAR_BOOL, "" );
-idCVar	idSessionLocal::com_aviDemoSamples( "com_aviDemoSamples", "16", CVAR_SYSTEM, "" );
-idCVar	idSessionLocal::com_aviDemoWidth( "com_aviDemoWidth", "256", CVAR_SYSTEM, "" );
-idCVar	idSessionLocal::com_aviDemoHeight( "com_aviDemoHeight", "256", CVAR_SYSTEM, "" );
-idCVar	idSessionLocal::com_aviDemoTics( "com_aviDemoTics", "2", CVAR_SYSTEM | CVAR_INTEGER, "", 1, 60 );
-idCVar	idSessionLocal::com_wipeSeconds( "com_wipeSeconds", "1", CVAR_SYSTEM, "" );
-idCVar	idSessionLocal::com_guid( "com_guid", "", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_ROM, "" );
+idCVar idSessionLocal::com_showAngles(
+	"com_showAngles", "0", CVAR_SYSTEM | CVAR_BOOL, "" );
+idCVar idSessionLocal::com_minTics( "com_minTics", "1", CVAR_SYSTEM, "" );
+idCVar idSessionLocal::com_showTics(
+	"com_showTics", "0", CVAR_SYSTEM | CVAR_BOOL, "" );
+idCVar idSessionLocal::com_fixedTic(
+	"com_fixedTic", "0", CVAR_SYSTEM | CVAR_INTEGER, "", 0, 10 );
+idCVar idSessionLocal::com_showDemo(
+	"com_showDemo", "0", CVAR_SYSTEM | CVAR_BOOL, "" );
+idCVar idSessionLocal::com_skipGameDraw(
+	"com_skipGameDraw", "0", CVAR_SYSTEM | CVAR_BOOL, "" );
+idCVar idSessionLocal::com_aviDemoSamples(
+	"com_aviDemoSamples", "16", CVAR_SYSTEM, "" );
+idCVar idSessionLocal::com_aviDemoWidth(
+	"com_aviDemoWidth", "256", CVAR_SYSTEM, "" );
+idCVar idSessionLocal::com_aviDemoHeight(
+	"com_aviDemoHeight", "256", CVAR_SYSTEM, "" );
+idCVar idSessionLocal::com_aviDemoTics(
+	"com_aviDemoTics", "2", CVAR_SYSTEM | CVAR_INTEGER, "", 1, 60 );
+idCVar idSessionLocal::com_wipeSeconds(
+	"com_wipeSeconds", "1", CVAR_SYSTEM, "" );
+idCVar idSessionLocal::com_guid(
+	"com_guid", "", CVAR_SYSTEM | CVAR_ARCHIVE | CVAR_ROM, "" );
 
-idSessionLocal		sessLocal;
-idSession			*session = &sessLocal;
+idSessionLocal sessLocal;
+idSession     *session = &sessLocal;
 
 // these must be kept up to date with window Levelshot in guis/mainmenu.gui
 const int PREVIEW_X = 211;
@@ -57,11 +74,11 @@ const int PREVIEW_HEIGHT = 298;
 
 void RandomizeStack( void ) {
 	// attempt to force uninitialized stack memory bugs
-	int		bytes = 4000000;
-	byte	*buf = (byte *)_alloca( bytes );
+	int   bytes = 4000000;
+	byte *buf = (byte *)_alloca( bytes );
 
-	int	fill = rand()&255;
-	for ( int i = 0 ; i < bytes ; i++ ) {
+	int fill = rand() & 255;
+	for ( int i = 0; i < bytes; i++ ) {
 		buf[i] = fill;
 	}
 }
@@ -72,7 +89,8 @@ Session_RescanSI_f
 =================
 */
 void Session_RescanSI_f( const idCmdArgs &args ) {
-	sessLocal.mapSpawnData.serverInfo = *cvarSystem->MoveCVarsToDict( CVAR_SERVERINFO );
+	sessLocal.mapSpawnData.serverInfo =
+		*cvarSystem->MoveCVarsToDict( CVAR_SERVERINFO );
 	if ( game && idAsyncNetwork::server.IsActive() ) {
 		game->SetServerInfo( sessLocal.mapSpawnData.serverInfo );
 	}
@@ -86,11 +104,11 @@ Restart the server on a different map
 ==================
 */
 static void Session_Map_f( const idCmdArgs &args ) {
-	idStr		map, string;
-	findFile_t	ff;
-	idCmdArgs	rl_args;
+	idStr      map, string;
+	findFile_t ff;
+	idCmdArgs  rl_args;
 
-	map = args.Argv(1);
+	map = args.Argv( 1 );
 	if ( !map.Length() ) {
 		return;
 	}
@@ -102,17 +120,17 @@ static void Session_Map_f( const idCmdArgs &args ) {
 	sprintf( string, "maps/%s.map", map.c_str() );
 	ff = fileSystem->FindFile( string, true );
 	switch ( ff ) {
-	case FIND_NO:
-		common->Printf( "Can't find map %s\n", string.c_str() );
-		return;
-	case FIND_ADDON:
-		common->Printf( "map %s is in an addon pak - reloading\n", string.c_str() );
-		rl_args.AppendArg( "map" );
-		rl_args.AppendArg( map );
-		cmdSystem->SetupReloadEngine( rl_args );
-		return;
-	default:
-		break;
+		case FIND_NO:
+			common->Printf( "Can't find map %s\n", string.c_str() );
+			return;
+		case FIND_ADDON:
+			common->Printf(
+				"map %s is in an addon pak - reloading\n", string.c_str() );
+			rl_args.AppendArg( "map" );
+			rl_args.AppendArg( map );
+			cmdSystem->SetupReloadEngine( rl_args );
+			return;
+		default: break;
 	}
 
 	cvarSystem->SetCVarBool( "developer", false );
@@ -127,11 +145,11 @@ Restart the server on a different map in developer mode
 ==================
 */
 static void Session_DevMap_f( const idCmdArgs &args ) {
-	idStr map, string;
-	findFile_t	ff;
-	idCmdArgs	rl_args;	
+	idStr      map, string;
+	findFile_t ff;
+	idCmdArgs  rl_args;
 
-	map = args.Argv(1);
+	map = args.Argv( 1 );
 	if ( !map.Length() ) {
 		return;
 	}
@@ -143,17 +161,17 @@ static void Session_DevMap_f( const idCmdArgs &args ) {
 	sprintf( string, "maps/%s.map", map.c_str() );
 	ff = fileSystem->FindFile( string, true );
 	switch ( ff ) {
-	case FIND_NO:
-		common->Printf( "Can't find map %s\n", string.c_str() );
-		return;
-	case FIND_ADDON:
-		common->Printf( "map %s is in an addon pak - reloading\n", string.c_str() );
-		rl_args.AppendArg( "devmap" );
-		rl_args.AppendArg( map );
-		cmdSystem->SetupReloadEngine( rl_args );
-		return;
-	default:
-		break;
+		case FIND_NO:
+			common->Printf( "Can't find map %s\n", string.c_str() );
+			return;
+		case FIND_ADDON:
+			common->Printf(
+				"map %s is in an addon pak - reloading\n", string.c_str() );
+			rl_args.AppendArg( "devmap" );
+			rl_args.AppendArg( map );
+			cmdSystem->SetupReloadEngine( rl_args );
+			return;
+		default: break;
 	}
 
 	cvarSystem->SetCVarBool( "developer", true );
@@ -168,7 +186,7 @@ Session_TestMap_f
 static void Session_TestMap_f( const idCmdArgs &args ) {
 	idStr map, string;
 
-	map = args.Argv(1);
+	map = args.Argv( 1 );
 	if ( !map.Length() ) {
 		return;
 	}
@@ -193,7 +211,7 @@ static void Sess_WritePrecache_f( const idCmdArgs &args ) {
 		common->Printf( "USAGE: writePrecache <execFile>\n" );
 		return;
 	}
-	idStr	str = args.Argv(1);
+	idStr str = args.Argv( 1 );
 	str.DefaultFileExtension( ".cfg" );
 	idFile *f = fileSystem->OpenFileWrite( str );
 	declManager->WritePrecacheCommands( f );
@@ -211,7 +229,9 @@ idSessionLocal::MaybeWaitOnCDKey
 bool idSessionLocal::MaybeWaitOnCDKey( void ) {
 	if ( authEmitTimeout > 0 ) {
 		authWaitBox = true;
-		sessLocal.MessageBox( MSG_WAIT, common->GetLanguageDict()->GetString( "#str_07191" ), NULL, true, NULL, NULL, true );
+		sessLocal.MessageBox( MSG_WAIT,
+			common->GetLanguageDict()->GetString( "#str_07191" ), NULL, true,
+			NULL, NULL, true );
 		return true;
 	}
 	return false;
@@ -223,8 +243,8 @@ Session_PromptKey_f
 ===================
 */
 static void Session_PromptKey_f( const idCmdArgs &args ) {
-	const char	*retkey;
-	bool		valid[ 2 ];
+	const char *retkey;
+	bool        valid[2];
 	static bool recursed = false;
 
 	if ( recursed ) {
@@ -234,47 +254,65 @@ static void Session_PromptKey_f( const idCmdArgs &args ) {
 	recursed = true;
 
 	do {
-		// in case we're already waiting for an auth to come back to us ( may happen exceptionally )
+		// in case we're already waiting for an auth to come back to us ( may
+		// happen exceptionally )
 		if ( sessLocal.MaybeWaitOnCDKey() ) {
 			if ( sessLocal.CDKeysAreValid( true ) ) {
 				recursed = false;
 				return;
 			}
 		}
-		// the auth server may have replied and set an error message, otherwise use a default
+		// the auth server may have replied and set an error message, otherwise
+		// use a default
 		const char *prompt_msg = sessLocal.GetAuthMsg();
-		if ( prompt_msg[ 0 ] == '\0' ) {
+		if ( prompt_msg[0] == '\0' ) {
 			prompt_msg = common->GetLanguageDict()->GetString( "#str_04308" );
 		}
-		retkey = sessLocal.MessageBox( MSG_CDKEY, prompt_msg, common->GetLanguageDict()->GetString( "#str_04305" ), true, NULL, NULL, true );
+		retkey = sessLocal.MessageBox( MSG_CDKEY, prompt_msg,
+			common->GetLanguageDict()->GetString( "#str_04305" ), true, NULL,
+			NULL, true );
 		if ( retkey ) {
 			if ( sessLocal.CheckKey( retkey, false, valid ) ) {
-				// if all went right, then we may have sent an auth request to the master ( unless the prompt is used during a net connect )
+				// if all went right, then we may have sent an auth request to
+				// the master ( unless the prompt is used during a net connect )
 				bool canExit = true;
 				if ( sessLocal.MaybeWaitOnCDKey() ) {
 					// wait on auth reply, and got denied, prompt again
 					if ( !sessLocal.CDKeysAreValid( true ) ) {
-						// server says key is invalid - MaybeWaitOnCDKey was interrupted by a CDKeysAuthReply call, which has set the right error message
-						// the invalid keys have also been cleared in the process
-						sessLocal.MessageBox( MSG_OK, sessLocal.GetAuthMsg(), common->GetLanguageDict()->GetString( "#str_04310" ), true, NULL, NULL, true );
+						// server says key is invalid - MaybeWaitOnCDKey was
+						// interrupted by a CDKeysAuthReply call, which has set
+						// the right error message the invalid keys have also
+						// been cleared in the process
+						sessLocal.MessageBox( MSG_OK, sessLocal.GetAuthMsg(),
+							common->GetLanguageDict()->GetString(
+								"#str_04310" ),
+							true, NULL, NULL, true );
 						canExit = false;
 					}
 				}
 				if ( canExit ) {
 					// make sure that's saved on file
 					sessLocal.WriteCDKey();
-					sessLocal.MessageBox( MSG_OK, common->GetLanguageDict()->GetString( "#str_04307" ), common->GetLanguageDict()->GetString( "#str_04305" ), true, NULL, NULL, true );
+					sessLocal.MessageBox( MSG_OK,
+						common->GetLanguageDict()->GetString( "#str_04307" ),
+						common->GetLanguageDict()->GetString( "#str_04305" ),
+						true, NULL, NULL, true );
 					break;
 				}
 			} else {
 				// offline check sees key invalid
-				// build a message about keys being wrong. do not attempt to change the current key state though
-				// ( the keys may be valid, but user would have clicked on the dialog anyway, that kind of thing )
+				// build a message about keys being wrong. do not attempt to
+				// change the current key state though ( the keys may be valid,
+				// but user would have clicked on the dialog anyway, that kind
+				// of thing )
 				idStr msg;
 				idAsyncNetwork::BuildInvalidKeyMsg( msg, valid );
-				sessLocal.MessageBox( MSG_OK, msg, common->GetLanguageDict()->GetString( "#str_04310" ), true, NULL, NULL, true );
+				sessLocal.MessageBox( MSG_OK, msg,
+					common->GetLanguageDict()->GetString( "#str_04310" ), true,
+					NULL, NULL, true );
 			}
-		} else if ( args.Argc() == 2 && idStr::Icmp( args.Argv(1), "force" ) == 0 ) {
+		} else if ( args.Argc() == 2
+			&& idStr::Icmp( args.Argv( 1 ), "force" ) == 0 ) {
 			// cancelled in force mode
 			cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "quit\n" );
 			cmdSystem->ExecuteCommandBuffer();
@@ -284,11 +322,11 @@ static void Session_PromptKey_f( const idCmdArgs &args ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
 SESSION LOCAL
-  
-===============================================================================
+
+==============================================================================
 */
 
 /*
@@ -297,7 +335,6 @@ idSessionLocal::Clear
 ===============
 */
 void idSessionLocal::Clear() {
-	
 	insideUpdateScreen = false;
 	insideExecuteMapChange = false;
 	reloadingSameMap = false;
@@ -310,8 +347,8 @@ void idSessionLocal::Clear() {
 
 	currentMapName.Clear();
 	aviDemoShortName.Clear();
-	msgFireBack[ 0 ].Clear();
-	msgFireBack[ 1 ].Clear();
+	msgFireBack[0].Clear();
+	msgFireBack[1].Clear();
 
 	timeHitch = 0;
 
@@ -330,7 +367,7 @@ void idSessionLocal::Clear() {
 	timeDemo = TD_NO;
 	waitingOnBind = false;
 	lastPacifierTime = 0;
-	
+
 	msgRunning = false;
 	guiMsgRestore = NULL;
 	msgIgnoreButtons = false;
@@ -357,10 +394,10 @@ idSessionLocal::idSessionLocal
 ===============
 */
 idSessionLocal::idSessionLocal() {
-	guiInGame = guiMainMenu = guiIntro \
-		= guiRestartMenu = guiLoading = guiGameOver = guiActive \
-		= guiTest = guiMsg = guiMsgRestore = guiTakeNotes = NULL;	
-	
+	guiInGame = guiMainMenu = guiIntro = guiRestartMenu = guiLoading =
+		guiGameOver = guiActive = guiTest = guiMsg = guiMsgRestore =
+			guiTakeNotes = NULL;
+
 	menuSoundWorld = NULL;
 
 	Clear();
@@ -371,8 +408,7 @@ idSessionLocal::idSessionLocal() {
 idSessionLocal::~idSessionLocal
 ===============
 */
-idSessionLocal::~idSessionLocal() {
-}
+idSessionLocal::~idSessionLocal() {}
 
 /*
 ===============
@@ -437,7 +473,7 @@ void idSessionLocal::Shutdown() {
 		delete menuSoundWorld;
 		menuSoundWorld = NULL;
 	}
-		
+
 	mapSpawnData.serverInfo.Clear();
 	mapSpawnData.syncedCVars.Clear();
 	for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
@@ -459,7 +495,7 @@ void idSessionLocal::Shutdown() {
 idSessionLocal::IsMultiplayer
 ===============
 */
-bool	idSessionLocal::IsMultiplayer() {
+bool idSessionLocal::IsMultiplayer() {
 	return idAsyncNetwork::IsActive();
 }
 
@@ -478,13 +514,14 @@ void idSessionLocal::StartWipe( const char *_wipeMaterial, bool hold ) {
 
 	Draw();
 
-	renderSystem->CaptureRenderToImage( "_scratch");
+	renderSystem->CaptureRenderToImage( "_scratch" );
 	renderSystem->UnCrop();
 
 	wipeMaterial = declManager->FindMaterial( _wipeMaterial, false );
 
 	wipeStartTic = com_ticNumber;
-	wipeStopTic = wipeStartTic + 1000.0f / USERCMD_MSEC * com_wipeSeconds.GetFloat();
+	wipeStopTic =
+		wipeStartTic + 1000.0f / USERCMD_MSEC * com_wipeSeconds.GetFloat();
 	wipeHold = hold;
 }
 
@@ -525,9 +562,11 @@ void idSessionLocal::ShowLoadingGui() {
 		return;
 	}
 
-	// introduced in D3XP code. don't think it actually fixes anything, but doesn't hurt either
+	// introduced in D3XP code. don't think it actually fixes anything, but
+	// doesn't hurt either
 #if 1
-	// Try and prevent the while loop from being skipped over (long hitch on the main thread?)
+	// Try and prevent the while loop from being skipped over (long hitch on the
+	// main thread?)
 	int stop = Sys_Milliseconds() + 1000;
 	int force = 10;
 	while ( Sys_Milliseconds() < stop || force-- > 0 ) {
@@ -544,8 +583,6 @@ void idSessionLocal::ShowLoadingGui() {
 	}
 #endif
 }
-
-
 
 /*
 ================
@@ -564,7 +601,7 @@ Session_TestGUI_f
 ================
 */
 static void Session_TestGUI_f( const idCmdArgs &args ) {
-	sessLocal.TestGUI( args.Argv(1) );
+	sessLocal.TestGUI( args.Argv( 1 ) );
 }
 
 /*
@@ -586,14 +623,14 @@ FindUnusedFileName
 ================
 */
 static idStr FindUnusedFileName( const char *format ) {
-	int i;
-	char	filename[1024];
+	int  i;
+	char filename[1024];
 
-	for ( i = 0 ; i < 999 ; i++ ) {
+	for ( i = 0; i < 999; i++ ) {
 		sprintf( filename, format, i );
 		int len = fileSystem->ReadFile( filename, NULL, NULL );
 		if ( len <= 0 ) {
-			return filename;	// file doesn't exist
+			return filename; // file doesn't exist
 		}
 	}
 
@@ -610,7 +647,7 @@ static void Session_DemoShot_f( const idCmdArgs &args ) {
 		idStr filename = FindUnusedFileName( "demos/shot%03i.demo" );
 		sessLocal.DemoShot( filename );
 	} else {
-		sessLocal.DemoShot( va( "demos/shot_%s.demo", args.Argv(1) ) );
+		sessLocal.DemoShot( va( "demos/shot_%s.demo", args.Argv( 1 ) ) );
 	}
 }
 
@@ -624,7 +661,8 @@ static void Session_RecordDemo_f( const idCmdArgs &args ) {
 		idStr filename = FindUnusedFileName( "demos/demo%03i.demo" );
 		sessLocal.StartRecordingRenderDemo( filename );
 	} else {
-		sessLocal.StartRecordingRenderDemo( va( "demos/%s.demo", args.Argv(1) ) );
+		sessLocal.StartRecordingRenderDemo(
+			va( "demos/%s.demo", args.Argv( 1 ) ) );
 	}
 }
 
@@ -635,11 +673,12 @@ Session_CompressDemo_f
 */
 static void Session_CompressDemo_f( const idCmdArgs &args ) {
 	if ( args.Argc() == 2 ) {
-		sessLocal.CompressDemoFile( "2", args.Argv(1) );
+		sessLocal.CompressDemoFile( "2", args.Argv( 1 ) );
 	} else if ( args.Argc() == 3 ) {
-		sessLocal.CompressDemoFile( args.Argv(2), args.Argv(1) );
+		sessLocal.CompressDemoFile( args.Argv( 2 ), args.Argv( 1 ) );
 	} else {
-		common->Printf("use: CompressDemo <file> [scheme]\nscheme is the same as com_compressDemo, defaults to 2" );
+		common->Printf( "use: CompressDemo <file> [scheme]\nscheme is the same "
+						"as com_compressDemo, defaults to 2" );
 	}
 }
 
@@ -659,7 +698,7 @@ Session_PlayDemo_f
 */
 static void Session_PlayDemo_f( const idCmdArgs &args ) {
 	if ( args.Argc() >= 2 ) {
-		sessLocal.StartPlayingRenderDemo( va( "demos/%s", args.Argv(1) ) );
+		sessLocal.StartPlayingRenderDemo( va( "demos/%s", args.Argv( 1 ) ) );
 	}
 }
 
@@ -670,7 +709,8 @@ Session_TimeDemo_f
 */
 static void Session_TimeDemo_f( const idCmdArgs &args ) {
 	if ( args.Argc() >= 2 ) {
-		sessLocal.TimeRenderDemo( va( "demos/%s", args.Argv(1) ), ( args.Argc() > 2 ) );
+		sessLocal.TimeRenderDemo(
+			va( "demos/%s", args.Argv( 1 ) ), ( args.Argc() > 2 ) );
 	}
 }
 
@@ -680,7 +720,7 @@ Session_TimeDemoQuit_f
 ================
 */
 static void Session_TimeDemoQuit_f( const idCmdArgs &args ) {
-	sessLocal.TimeRenderDemo( va( "demos/%s", args.Argv(1) ) );
+	sessLocal.TimeRenderDemo( va( "demos/%s", args.Argv( 1 ) ) );
 	if ( sessLocal.timeDemo == TD_YES ) {
 		// this allows hardware vendors to automate some testing
 		sessLocal.timeDemo = TD_YES_THEN_QUIT;
@@ -693,7 +733,7 @@ Session_AVIDemo_f
 ================
 */
 static void Session_AVIDemo_f( const idCmdArgs &args ) {
-	sessLocal.AVIRenderDemo( va( "demos/%s", args.Argv(1) ) );
+	sessLocal.AVIRenderDemo( va( "demos/%s", args.Argv( 1 ) ) );
 }
 
 /*
@@ -702,7 +742,7 @@ Session_AVIGame_f
 ================
 */
 static void Session_AVIGame_f( const idCmdArgs &args ) {
-	sessLocal.AVIGame( args.Argv(1) );
+	sessLocal.AVIGame( args.Argv( 1 ) );
 }
 
 /*
@@ -711,7 +751,7 @@ Session_AVICmdDemo_f
 ================
 */
 static void Session_AVICmdDemo_f( const idCmdArgs &args ) {
-	sessLocal.AVICmdDemo( args.Argv(1) );
+	sessLocal.AVICmdDemo( args.Argv( 1 ) );
 }
 
 /*
@@ -721,7 +761,7 @@ Session_WriteCmdDemo_f
 */
 static void Session_WriteCmdDemo_f( const idCmdArgs &args ) {
 	if ( args.Argc() == 1 ) {
-		idStr	filename = FindUnusedFileName( "demos/cmdDemo%03i.cdemo" );
+		idStr filename = FindUnusedFileName( "demos/cmdDemo%03i.cdemo" );
 		sessLocal.WriteCmdDemo( filename );
 	} else if ( args.Argc() == 2 ) {
 		sessLocal.WriteCmdDemo( va( "demos/%s.cdemo", args.Argv( 1 ) ) );
@@ -736,7 +776,7 @@ Session_PlayCmdDemo_f
 ================
 */
 static void Session_PlayCmdDemo_f( const idCmdArgs &args ) {
-	sessLocal.StartPlayingCmdDemo( args.Argv(1) );
+	sessLocal.StartPlayingCmdDemo( args.Argv( 1 ) );
 }
 
 /*
@@ -745,7 +785,7 @@ Session_TimeCmdDemo_f
 ================
 */
 static void Session_TimeCmdDemo_f( const idCmdArgs &args ) {
-	sessLocal.TimeCmdDemo( args.Argv(1) );
+	sessLocal.TimeCmdDemo( args.Argv( 1 ) );
 }
 
 /*
@@ -772,7 +812,8 @@ static void Session_ExitCmdDemo_f( const idCmdArgs &args ) {
 		return;
 	}
 	fileSystem->CloseFile( sessLocal.cmdDemoFile );
-	common->Printf( "Command demo exited at logIndex %i\n", sessLocal.logIndex );
+	common->Printf(
+		"Command demo exited at logIndex %i\n", sessLocal.logIndex );
 	sessLocal.cmdDemoFile = NULL;
 }
 
@@ -789,7 +830,8 @@ void idSessionLocal::StartRecordingRenderDemo( const char *demoName ) {
 	}
 
 	if ( !demoName[0] ) {
-		common->Printf( "idSessionLocal::StartRecordingRenderDemo: no name specified\n" );
+		common->Printf(
+			"idSessionLocal::StartRecordingRenderDemo: no name specified\n" );
 		return;
 	}
 
@@ -820,7 +862,8 @@ idSessionLocal::StopRecordingRenderDemo
 */
 void idSessionLocal::StopRecordingRenderDemo() {
 	if ( !writeDemo ) {
-		common->Printf( "idSessionLocal::StopRecordingRenderDemo: not recording\n" );
+		common->Printf(
+			"idSessionLocal::StopRecordingRenderDemo: not recording\n" );
 		return;
 	}
 	sw->StopWritingDemo();
@@ -845,7 +888,7 @@ void idSessionLocal::StopPlayingRenderDemo() {
 		return;
 	}
 
-	// Record the stop time before doing anything that could be time consuming 
+	// Record the stop time before doing anything that could be time consuming
 	int timeDemoStopTime = Sys_Milliseconds();
 
 	EndAVICapture();
@@ -861,9 +904,10 @@ void idSessionLocal::StopPlayingRenderDemo() {
 
 	if ( timeDemo ) {
 		// report the stats
-		float	demoSeconds = ( timeDemoStopTime - timeDemoStartTime ) * 0.001f;
-		float	demoFPS = numDemoFrames / demoSeconds;
-		idStr	message = va( "%i frames rendered in %3.1f seconds = %3.1f fps\n", numDemoFrames, demoSeconds, demoFPS );
+		float demoSeconds = ( timeDemoStopTime - timeDemoStartTime ) * 0.001f;
+		float demoFPS = numDemoFrames / demoSeconds;
+		idStr message = va( "%i frames rendered in %3.1f seconds = %3.1f fps\n",
+			numDemoFrames, demoSeconds, demoFPS );
 
 		common->Printf( "%s", message.c_str() );
 		if ( timeDemo == TD_YES_THEN_QUIT ) {
@@ -900,13 +944,14 @@ idSessionLocal::StartPlayingRenderDemo
 */
 void idSessionLocal::StartPlayingRenderDemo( idStr demoName ) {
 	if ( !demoName[0] ) {
-		common->Printf( "idSessionLocal::StartPlayingRenderDemo: no name specified\n" );
+		common->Printf(
+			"idSessionLocal::StartPlayingRenderDemo: no name specified\n" );
 		return;
 	}
 
 	// make sure localSound / GUI intro music shuts up
 	sw->StopAllSounds();
-	sw->PlayShaderDirectly( "", 0 );	
+	sw->PlayShaderDirectly( "", 0 );
 	menuSoundWorld->StopAllSounds();
 	menuSoundWorld->PlayShaderDirectly( "", 0 );
 
@@ -918,7 +963,8 @@ void idSessionLocal::StartPlayingRenderDemo( idStr demoName ) {
 
 	// bring up the loading screen manually, since demos won't
 	// call ExecuteMapChange()
-	guiLoading = uiManager->FindGui( "guis/map/loading.gui", true, false, true );
+	guiLoading =
+		uiManager->FindGui( "guis/map/loading.gui", true, false, true );
 	SetLoadingDemoText( common->GetLanguageDict()->GetString( "#str_02087" ) );
 	readDemo = new idDemoFile;
 	demoName.DefaultFileExtension( ".demo" );
@@ -960,15 +1006,16 @@ idSessionLocal::TimeRenderDemo
 */
 void idSessionLocal::TimeRenderDemo( const char *demoName, bool twice ) {
 	idStr demo = demoName;
-	
+
 	// no sound in time demos
 	soundSystem->SetMute( true );
 
 	StartPlayingRenderDemo( demo );
-	
+
 	if ( twice && readDemo ) {
 		// cycle through once to precache everything
-		SetLoadingDemoText( common->GetLanguageDict()->GetString( "#str_04852" ) );
+		SetLoadingDemoText(
+			common->GetLanguageDict()->GetString( "#str_04852" ) );
 		while ( readDemo ) {
 			insideExecuteMapChange = true;
 			UpdateScreen();
@@ -978,7 +1025,6 @@ void idSessionLocal::TimeRenderDemo( const char *demoName, bool twice ) {
 		SetLoadingDemoText( "" );
 		StartPlayingRenderDemo( demo );
 	}
-	
 
 	if ( !readDemo ) {
 		return;
@@ -986,7 +1032,6 @@ void idSessionLocal::TimeRenderDemo( const char *demoName, bool twice ) {
 
 	timeDemo = TD_YES;
 }
-
 
 /*
 ================
@@ -999,7 +1044,8 @@ void idSessionLocal::BeginAVICapture( const char *demoName ) {
 	aviCaptureMode = true;
 	aviDemoFrameCount = 0;
 	aviTicStart = 0;
-	sw->AVIOpen( va( "demos/%s/", aviDemoShortName.c_str() ), aviDemoShortName.c_str() );
+	sw->AVIOpen(
+		va( "demos/%s/", aviDemoShortName.c_str() ), aviDemoShortName.c_str() );
 }
 
 /*
@@ -1015,20 +1061,22 @@ void idSessionLocal::EndAVICapture() {
 	sw->AVIClose();
 
 	// write a .roqParam file so the demo can be converted to a roq file
-	idFile *f = fileSystem->OpenFileWrite( va( "demos/%s/%s.roqParam", 
+	idFile *f = fileSystem->OpenFileWrite( va( "demos/%s/%s.roqParam",
 		aviDemoShortName.c_str(), aviDemoShortName.c_str() ) );
 	f->Printf( "INPUT_DIR demos/%s\n", aviDemoShortName.c_str() );
-	f->Printf( "FILENAME demos/%s/%s.RoQ\n", aviDemoShortName.c_str(), aviDemoShortName.c_str() );
+	f->Printf( "FILENAME demos/%s/%s.RoQ\n", aviDemoShortName.c_str(),
+		aviDemoShortName.c_str() );
 	f->Printf( "\nINPUT\n" );
-	f->Printf( "%s_*.tga [00000-%05i]\n", aviDemoShortName.c_str(), (int)( aviDemoFrameCount-1 ) );
+	f->Printf( "%s_*.tga [00000-%05i]\n", aviDemoShortName.c_str(),
+		(int)( aviDemoFrameCount - 1 ) );
 	f->Printf( "END_INPUT\n" );
 	delete f;
 
-	common->Printf( "captured %i frames for %s.\n", ( int )aviDemoFrameCount, aviDemoShortName.c_str() );
+	common->Printf( "captured %i frames for %s.\n", (int)aviDemoFrameCount,
+		aviDemoShortName.c_str() );
 
 	aviCaptureMode = false;
 }
-
 
 /*
 ================
@@ -1036,14 +1084,14 @@ idSessionLocal::AVIRenderDemo
 ================
 */
 void idSessionLocal::AVIRenderDemo( const char *_demoName ) {
-	idStr	demoName = _demoName;	// copy off from va() buffer
+	idStr demoName = _demoName; // copy off from va() buffer
 
 	StartPlayingRenderDemo( demoName );
 	if ( !readDemo ) {
 		return;
 	}
 
-	BeginAVICapture( demoName.c_str() ) ;
+	BeginAVICapture( demoName.c_str() );
 
 	// I don't understand why I need to do this twice, something
 	// strange with the nvidia swapbuffers?
@@ -1061,7 +1109,7 @@ void idSessionLocal::AVICmdDemo( const char *demoName ) {
 		return;
 	}
 
-	BeginAVICapture( demoName ) ;
+	BeginAVICapture( demoName );
 }
 
 /*
@@ -1085,11 +1133,12 @@ void idSessionLocal::AVIGame( const char *demoName ) {
 		idStr filename = FindUnusedFileName( "demos/game%03i.game" );
 		demoName = filename.c_str();
 
-		// write a one byte stub .game file just so the FindUnusedFileName works,
+		// write a one byte stub .game file just so the FindUnusedFileName
+		// works,
 		fileSystem->WriteFile( demoName, demoName, 1 );
 	}
 
-	BeginAVICapture( demoName ) ;
+	BeginAVICapture( demoName );
 }
 
 /*
@@ -1097,38 +1146,42 @@ void idSessionLocal::AVIGame( const char *demoName ) {
 idSessionLocal::CompressDemoFile
 ================
 */
-void idSessionLocal::CompressDemoFile( const char *scheme, const char *demoName ) {
-	idStr	fullDemoName = "demos/";
+void idSessionLocal::CompressDemoFile(
+	const char *scheme, const char *demoName ) {
+	idStr fullDemoName = "demos/";
 	fullDemoName += demoName;
 	fullDemoName.DefaultFileExtension( ".demo" );
 	idStr compressedName = fullDemoName;
 	compressedName.StripFileExtension();
 	compressedName.Append( "_compressed.demo" );
 
-	int savedCompression = cvarSystem->GetCVarInteger("com_compressDemos");
-	bool savedPreload = cvarSystem->GetCVarBool("com_preloadDemos");
+	int  savedCompression = cvarSystem->GetCVarInteger( "com_compressDemos" );
+	bool savedPreload = cvarSystem->GetCVarBool( "com_preloadDemos" );
 	cvarSystem->SetCVarBool( "com_preloadDemos", false );
-	cvarSystem->SetCVarInteger("com_compressDemos", atoi(scheme) );
+	cvarSystem->SetCVarInteger( "com_compressDemos", atoi( scheme ) );
 
 	idDemoFile demoread, demowrite;
 	if ( !demoread.OpenForReading( fullDemoName ) ) {
-		common->Printf( "Could not open %s for reading\n", fullDemoName.c_str() );
+		common->Printf(
+			"Could not open %s for reading\n", fullDemoName.c_str() );
 		return;
 	}
 	if ( !demowrite.OpenForWriting( compressedName ) ) {
-		common->Printf( "Could not open %s for writing\n", compressedName.c_str() );
+		common->Printf(
+			"Could not open %s for writing\n", compressedName.c_str() );
 		demoread.Close();
 		cvarSystem->SetCVarBool( "com_preloadDemos", savedPreload );
-		cvarSystem->SetCVarInteger("com_compressDemos", savedCompression);
+		cvarSystem->SetCVarInteger( "com_compressDemos", savedCompression );
 		return;
 	}
 	common->SetRefreshOnPrint( true );
-	common->Printf( "Compressing %s to %s...\n", fullDemoName.c_str(), compressedName.c_str() );
+	common->Printf( "Compressing %s to %s...\n", fullDemoName.c_str(),
+		compressedName.c_str() );
 
 	static const int bufferSize = 65535;
-	char buffer[bufferSize];
-	int bytesRead;
-	while ( 0 != (bytesRead = demoread.Read( buffer, bufferSize ) ) ) {
+	char             buffer[bufferSize];
+	int              bytesRead;
+	while ( 0 != ( bytesRead = demoread.Read( buffer, bufferSize ) ) ) {
 		demowrite.Write( buffer, bytesRead );
 		common->Printf( "." );
 	}
@@ -1137,13 +1190,11 @@ void idSessionLocal::CompressDemoFile( const char *scheme, const char *demoName 
 	demowrite.Close();
 
 	cvarSystem->SetCVarBool( "com_preloadDemos", savedPreload );
-	cvarSystem->SetCVarInteger("com_compressDemos", savedCompression);
+	cvarSystem->SetCVarInteger( "com_compressDemos", savedCompression );
 
 	common->Printf( "Done\n" );
 	common->SetRefreshOnPrint( false );
-
 }
-
 
 /*
 ===============
@@ -1151,7 +1202,7 @@ idSessionLocal::StartNewGame
 ===============
 */
 void idSessionLocal::StartNewGame( const char *mapName, bool devmap ) {
-#ifdef	ID_DEDICATED
+#ifdef ID_DEDICATED
 	common->Printf( "Dedicated servers cannot start singleplayer games.\n" );
 	return;
 #else
@@ -1173,11 +1224,11 @@ void idSessionLocal::StartNewGame( const char *mapName, bool devmap ) {
 	}
 #endif
 	if ( idAsyncNetwork::server.IsActive() ) {
-		common->Printf("Server running, use si_map / serverMapRestart\n");
+		common->Printf( "Server running, use si_map / serverMapRestart\n" );
 		return;
 	}
 	if ( idAsyncNetwork::client.IsActive() ) {
-		common->Printf("Client running, disconnect from server first\n");
+		common->Printf( "Client running, disconnect from server first\n" );
 		return;
 	}
 
@@ -1192,7 +1243,7 @@ void idSessionLocal::StartNewGame( const char *mapName, bool devmap ) {
 
 	// set the devmap key so any play testing items will be given at
 	// spawn time to set approximately the right weapons and ammo
-	if(devmap) {
+	if ( devmap ) {
 		mapSpawnData.serverInfo.Set( "devmap", "1" );
 	}
 
@@ -1209,10 +1260,13 @@ idSessionLocal::GetAutoSaveName
 ===============
 */
 idStr idSessionLocal::GetAutoSaveName( const char *mapName ) const {
-	const idDecl *mapDecl = declManager->FindType( DECL_MAPDEF, mapName, false );
-	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( mapDecl );
+	const idDecl *mapDecl =
+		declManager->FindType( DECL_MAPDEF, mapName, false );
+	const idDeclEntityDef *mapDef =
+		static_cast<const idDeclEntityDef *>( mapDecl );
 	if ( mapDef ) {
-		mapName = common->GetLanguageDict()->GetString( mapDef->dict.GetString( "name", mapName ) );
+		mapName = common->GetLanguageDict()->GetString(
+			mapDef->dict.GetString( "name", mapName ) );
 	}
 	// Fixme: Localization
 	return va( "^3AutoSave:^0 %s", mapName );
@@ -1238,20 +1292,21 @@ SaveCmdDemoFromFile
 ==============
 */
 void idSessionLocal::SaveCmdDemoToFile( idFile *file ) {
-
 	mapSpawnData.serverInfo.WriteToFileHandle( file );
 
-	for ( int i = 0 ; i < MAX_ASYNC_CLIENTS ; i++ ) {
+	for ( int i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
 		mapSpawnData.userInfo[i].WriteToFileHandle( file );
 		mapSpawnData.persistentPlayerInfo[i].WriteToFileHandle( file );
 	}
 
-	file->Write( &mapSpawnData.mapSpawnUsercmd, sizeof( mapSpawnData.mapSpawnUsercmd ) );
+	file->Write(
+		&mapSpawnData.mapSpawnUsercmd, sizeof( mapSpawnData.mapSpawnUsercmd ) );
 
 	if ( numClients < 1 ) {
 		numClients = 1;
 	}
-	file->Write( loggedUsercmds, numClients * logIndex * sizeof( loggedUsercmds[0] ) );
+	file->Write(
+		loggedUsercmds, numClients * logIndex * sizeof( loggedUsercmds[0] ) );
 }
 
 /*
@@ -1260,14 +1315,14 @@ idSessionLocal::LoadCmdDemoFromFile
 ==============
 */
 void idSessionLocal::LoadCmdDemoFromFile( idFile *file ) {
-
 	mapSpawnData.serverInfo.ReadFromFileHandle( file );
 
-	for ( int i = 0 ; i < MAX_ASYNC_CLIENTS ; i++ ) {
+	for ( int i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
 		mapSpawnData.userInfo[i].ReadFromFileHandle( file );
 		mapSpawnData.persistentPlayerInfo[i].ReadFromFileHandle( file );
 	}
-	file->Read( &mapSpawnData.mapSpawnUsercmd, sizeof( mapSpawnData.mapSpawnUsercmd ) );
+	file->Read(
+		&mapSpawnData.mapSpawnUsercmd, sizeof( mapSpawnData.mapSpawnUsercmd ) );
 }
 
 /*
@@ -1279,17 +1334,16 @@ This should still work after disconnecting from a level
 ==============
 */
 void idSessionLocal::WriteCmdDemo( const char *demoName, bool save ) {
-	
 	if ( !demoName[0] ) {
 		common->Printf( "idSessionLocal::WriteCmdDemo: no name specified\n" );
 		return;
 	}
 
 	idStr statsName;
-	if (save) {
+	if ( save ) {
 		statsName = demoName;
 		statsName.StripFileExtension();
-		statsName.DefaultFileExtension(".stats");
+		statsName.DefaultFileExtension( ".stats" );
 	}
 
 	common->Printf( "writing save data to %s\n", demoName );
@@ -1303,14 +1357,15 @@ void idSessionLocal::WriteCmdDemo( const char *demoName, bool save ) {
 	if ( save ) {
 		cmdDemoFile->Write( &logIndex, sizeof( logIndex ) );
 	}
-	
+
 	SaveCmdDemoToFile( cmdDemoFile );
 
 	if ( save ) {
 		idFile *statsFile = fileSystem->OpenFileWrite( statsName );
 		if ( statsFile ) {
 			statsFile->Write( &statIndex, sizeof( statIndex ) );
-			statsFile->Write( loggedStats, numClients * statIndex * sizeof( loggedStats[0] ) );
+			statsFile->Write( loggedStats,
+				numClients * statIndex * sizeof( loggedStats[0] ) );
 			fileSystem->CloseFile( statsFile );
 		}
 	}
@@ -1323,40 +1378,40 @@ void idSessionLocal::WriteCmdDemo( const char *demoName, bool save ) {
 idSessionLocal::FinishCmdLoad
 ===============
 */
-void idSessionLocal::FinishCmdLoad() {
-}
+void idSessionLocal::FinishCmdLoad() {}
 
 /*
 ===============
 idSessionLocal::StartPlayingCmdDemo
 ===============
 */
-void idSessionLocal::StartPlayingCmdDemo(const char *demoName) {
+void idSessionLocal::StartPlayingCmdDemo( const char *demoName ) {
 	// exit any current game
 	Stop();
 
 	idStr fullDemoName = "demos/";
 	fullDemoName += demoName;
 	fullDemoName.DefaultFileExtension( ".cdemo" );
-	cmdDemoFile = fileSystem->OpenFileRead(fullDemoName);
+	cmdDemoFile = fileSystem->OpenFileRead( fullDemoName );
 
 	if ( cmdDemoFile == NULL ) {
 		common->Printf( "Couldn't open %s\n", fullDemoName.c_str() );
 		return;
 	}
 
-	guiLoading = uiManager->FindGui( "guis/map/loading.gui", true, false, true );
-	//cmdDemoFile->Read(&loadGameTime, sizeof(loadGameTime));
+	guiLoading =
+		uiManager->FindGui( "guis/map/loading.gui", true, false, true );
+	// cmdDemoFile->Read(&loadGameTime, sizeof(loadGameTime));
 
-	LoadCmdDemoFromFile(cmdDemoFile);
+	LoadCmdDemoFromFile( cmdDemoFile );
 
 	// start the map
 	ExecuteMapChange();
 
-	cmdDemoFile = fileSystem->OpenFileRead(fullDemoName);
+	cmdDemoFile = fileSystem->OpenFileRead( fullDemoName );
 
 	// have to do this twice as the execmapchange clears the cmddemofile
-	LoadCmdDemoFromFile(cmdDemoFile);
+	LoadCmdDemoFromFile( cmdDemoFile );
 
 	// run one frame to get the view angles correct
 	RunGameTic();
@@ -1372,15 +1427,15 @@ void idSessionLocal::TimeCmdDemo( const char *demoName ) {
 	ClearWipe();
 	UpdateScreen();
 
-	int		startTime = Sys_Milliseconds();
-	int		count = 0;
-	int		minuteStart, minuteEnd;
-	float	sec;
+	int   startTime = Sys_Milliseconds();
+	int   count = 0;
+	int   minuteStart, minuteEnd;
+	float sec;
 
 	// run all the frames in sequence
 	minuteStart = startTime;
 
-	while( cmdDemoFile ) {
+	while ( cmdDemoFile ) {
 		RunGameTic();
 		count++;
 
@@ -1388,14 +1443,16 @@ void idSessionLocal::TimeCmdDemo( const char *demoName ) {
 			minuteEnd = Sys_Milliseconds();
 			sec = ( minuteEnd - minuteStart ) / 1000.0;
 			minuteStart = minuteEnd;
-			common->Printf( "minute %i took %3.1f seconds\n", count / 3600, sec );
+			common->Printf(
+				"minute %i took %3.1f seconds\n", count / 3600, sec );
 			UpdateScreen();
 		}
 	}
 
-	int		endTime = Sys_Milliseconds();
+	int endTime = Sys_Milliseconds();
 	sec = ( endTime - startTime ) / 1000.0;
-	common->Printf( "%i seconds of game, replayed in %5.1f seconds\n", count / 60, sec );
+	common->Printf(
+		"%i seconds of game, replayed in %5.1f seconds\n", count / 60, sec );
 }
 
 /*
@@ -1438,15 +1495,17 @@ void idSessionLocal::LoadLoadingGui( const char *mapName ) {
 	stripped.StripFileExtension();
 	stripped.StripPath();
 
-	char guiMap[ MAX_STRING_CHARS ];
-	idStr::Copynz( guiMap, va( "guis/map/%s.gui", stripped.c_str() ), MAX_STRING_CHARS );
+	char guiMap[MAX_STRING_CHARS];
+	idStr::Copynz(
+		guiMap, va( "guis/map/%s.gui", stripped.c_str() ), MAX_STRING_CHARS );
 	// give the gamecode a chance to override
 	game->GetMapLoadingGUI( guiMap );
 
 	if ( uiManager->CheckGui( guiMap ) ) {
 		guiLoading = uiManager->FindGui( guiMap, true, false, true );
 	} else {
-		guiLoading = uiManager->FindGui( "guis/map/loading.gui", true, false, true );
+		guiLoading =
+			uiManager->FindGui( "guis/map/loading.gui", true, false, true );
 	}
 
 	// the Doom 3 demo has no loading.gui, only one for each of its maps
@@ -1475,10 +1534,13 @@ idSessionLocal::GetBytesNeededForMapLoad
 ===============
 */
 int idSessionLocal::GetBytesNeededForMapLoad( const char *mapName ) {
-	const idDecl *mapDecl = declManager->FindType( DECL_MAPDEF, mapName, false );
-	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>( mapDecl );
+	const idDecl *mapDecl =
+		declManager->FindType( DECL_MAPDEF, mapName, false );
+	const idDeclEntityDef *mapDef =
+		static_cast<const idDeclEntityDef *>( mapDecl );
 	if ( mapDef ) {
-		return mapDef->dict.GetInt( va("size%d", Max( 0, com_machineSpec.GetInteger() ) ) );
+		return mapDef->dict.GetInt(
+			va( "size%d", Max( 0, com_machineSpec.GetInteger() ) ) );
 	} else {
 		if ( com_machineSpec.GetInteger() < 2 ) {
 			return 200 * 1024 * 1024;
@@ -1493,22 +1555,27 @@ int idSessionLocal::GetBytesNeededForMapLoad( const char *mapName ) {
 idSessionLocal::SetBytesNeededForMapLoad
 ===============
 */
-void idSessionLocal::SetBytesNeededForMapLoad( const char *mapName, int bytesNeeded ) {
-	idDecl *mapDecl = const_cast<idDecl *>(declManager->FindType( DECL_MAPDEF, mapName, false ));
+void idSessionLocal::SetBytesNeededForMapLoad(
+	const char *mapName, int bytesNeeded ) {
+	idDecl *mapDecl = const_cast<idDecl *>(
+		declManager->FindType( DECL_MAPDEF, mapName, false ) );
 	idDeclEntityDef *mapDef = static_cast<idDeclEntityDef *>( mapDecl );
 
 	if ( com_updateLoadSize.GetBool() && mapDef ) {
-		// we assume that if com_updateLoadSize is true then the file is writable
+		// we assume that if com_updateLoadSize is true then the file is
+		// writable
 
-		mapDef->dict.SetInt( va("size%d", com_machineSpec.GetInteger()), bytesNeeded );
+		mapDef->dict.SetInt(
+			va( "size%d", com_machineSpec.GetInteger() ), bytesNeeded );
 
 		idStr declText = "\nmapDef ";
 		declText += mapDef->GetName();
 		declText += " {\n";
-		for (int i=0; i<mapDef->dict.GetNumKeyVals(); i++) {
+		for ( int i = 0; i < mapDef->dict.GetNumKeyVals(); i++ ) {
 			const idKeyValue *kv = mapDef->dict.GetKeyVal( i );
-			if ( kv && (kv->GetKey().Cmp("classname") != 0 ) ) {
-				declText += "\t\"" + kv->GetKey() + "\"\t\t\"" + kv->GetValue() + "\"\n";
+			if ( kv && ( kv->GetKey().Cmp( "classname" ) != 0 ) ) {
+				declText += "\t\"" + kv->GetKey() + "\"\t\t\"" + kv->GetValue()
+					+ "\"\n";
 			}
 		}
 		declText += "}";
@@ -1543,7 +1610,8 @@ void idSessionLocal::FinishMapChange() {
 
 	// ahead of the commands that came with the one that changed the map
 	if ( idLib::frameNumber < finishMapChangeFrame ) {
-		cmdSystem->BufferCommandText( CMD_EXEC_INSERT, "wait\nfinishMapChange" );
+		cmdSystem->BufferCommandText(
+			CMD_EXEC_INSERT, "wait\nfinishMapChange" );
 		return;
 	}
 
@@ -1556,7 +1624,9 @@ void idSessionLocal::FinishMapChange() {
 	}
 
 	if ( autoSaveNewMap ) {
-		SaveGame( GetAutoSaveName( mapSpawnData.serverInfo.GetString( "si_map" ) ), true );
+		SaveGame(
+			GetAutoSaveName( mapSpawnData.serverInfo.GetString( "si_map" ) ),
+			true );
 	}
 
 	SetGUI( NULL, NULL );
@@ -1566,10 +1636,9 @@ void idSessionLocal::FinishMapChange() {
 ===============
 idSessionLocal::ExecuteMapChange
 
-Performs the initialization of a game based on mapSpawnData, used for both single
-player and multiplayer, but not for renderDemos, which don't
-create a game at all.
-Exits with mapSpawned = true
+Performs the initialization of a game based on mapSpawnData, used for both
+single player and multiplayer, but not for renderDemos, which don't create a
+game at all. Exits with mapSpawned = true
 ===============
 */
 void idSessionLocal::ExecuteMapChange( bool noFadeWipe ) {
@@ -1650,10 +1719,11 @@ void idSessionLocal::BeginMapChange( bool noFadeWipe ) {
 	// and draw the loading gui instead of game draws
 	insideExecuteMapChange = true;
 
-	// if this works out we will probably want all the sizes in a def file although this solution will 
-	// work for new maps etc. after the first load. we can also drop the sizes into the default.cfg
+	// if this works out we will probably want all the sizes in a def file
+	// although this solution will work for new maps etc. after the first load.
+	// we can also drop the sizes into the default.cfg
 	fileSystem->ResetReadCount();
-	if ( !reloadingSameMap  ) {
+	if ( !reloadingSameMap ) {
 		bytesNeededForMapLoad = GetBytesNeededForMapLoad( mapString.c_str() );
 	} else {
 		bytesNeededForMapLoad = 30 * 1024 * 1024;
@@ -1680,15 +1750,15 @@ the slow part of a map change
 ===============
 */
 void idSessionLocal::LoadMap() {
-	int			i;
-	const idStr	mapString = mapSpawnData.serverInfo.GetString( "si_map" );
-	const idStr	fullMapName = currentMapName;
+	int         i;
+	const idStr mapString = mapSpawnData.serverInfo.GetString( "si_map" );
+	const idStr fullMapName = currentMapName;
 
 	// if net play, we get the number of clients during mapSpawnInfo processing
 	if ( !idAsyncNetwork::IsActive() ) {
 		numClients = 1;
-	} 
-	
+	}
+
 	int start = Sys_Milliseconds();
 
 	common->Printf( "--------- Map Initialization ---------\n" );
@@ -1702,28 +1772,38 @@ void idSessionLocal::LoadMap() {
 	// for the synchronous networking we needed to roll the angles over from
 	// level to level, but now we can just clear everything
 	usercmdGen->InitForNewMap();
-	memset( &mapSpawnData.mapSpawnUsercmd, 0, sizeof( mapSpawnData.mapSpawnUsercmd ) );
+	memset( &mapSpawnData.mapSpawnUsercmd, 0,
+		sizeof( mapSpawnData.mapSpawnUsercmd ) );
 
 	// set the user info
 	for ( i = 0; i < numClients; i++ ) {
-		game->SetUserInfo( i, mapSpawnData.userInfo[i], idAsyncNetwork::client.IsActive(), false );
-		game->SetPersistentPlayerInfo( i, mapSpawnData.persistentPlayerInfo[i] );
+		game->SetUserInfo( i, mapSpawnData.userInfo[i],
+			idAsyncNetwork::client.IsActive(), false );
+		game->SetPersistentPlayerInfo(
+			i, mapSpawnData.persistentPlayerInfo[i] );
 	}
 
 	// load and spawn all other entities ( from a savegame possibly )
 	if ( loadingSaveGame && savegameFile ) {
-		if ( game->InitFromSaveGame( fullMapName + ".map", rw, sw, savegameFile ) == false ) {
-			// If the loadgame failed, restart the map with the player persistent data
+		if ( game->InitFromSaveGame(
+				 fullMapName + ".map", rw, sw, savegameFile )
+			== false ) {
+			// If the loadgame failed, restart the map with the player
+			// persistent data
 			loadingSaveGame = false;
 			fileSystem->CloseFile( savegameFile );
 			savegameFile = NULL;
 
 			game->SetServerInfo( mapSpawnData.serverInfo );
-			game->InitFromNewMap( fullMapName + ".map", rw, sw, idAsyncNetwork::server.IsActive(), idAsyncNetwork::client.IsActive(), eventLoop->Milliseconds() );
+			game->InitFromNewMap( fullMapName + ".map", rw, sw,
+				idAsyncNetwork::server.IsActive(),
+				idAsyncNetwork::client.IsActive(), eventLoop->Milliseconds() );
 		}
 	} else {
 		game->SetServerInfo( mapSpawnData.serverInfo );
-		game->InitFromNewMap( fullMapName + ".map", rw, sw, idAsyncNetwork::server.IsActive(), idAsyncNetwork::client.IsActive(), eventLoop->Milliseconds() );
+		game->InitFromNewMap( fullMapName + ".map", rw, sw,
+			idAsyncNetwork::server.IsActive(),
+			idAsyncNetwork::client.IsActive(), eventLoop->Milliseconds() );
 	}
 
 	if ( !idAsyncNetwork::IsActive() && !loadingSaveGame ) {
@@ -1738,7 +1818,8 @@ void idSessionLocal::LoadMap() {
 		renderSystem->EndLevelLoad();
 		soundSystem->EndLevelLoad( mapString.c_str() );
 		declManager->EndLevelLoad();
-		SetBytesNeededForMapLoad( mapString.c_str(), fileSystem->GetReadCount() );
+		SetBytesNeededForMapLoad(
+			mapString.c_str(), fileSystem->GetReadCount() );
 	}
 	uiManager->EndLevelLoad();
 
@@ -1749,9 +1830,9 @@ void idSessionLocal::LoadMap() {
 		}
 	}
 
-	common->Printf ("-----------------------------------\n");
+	common->Printf( "-----------------------------------\n" );
 
-	int	msec = Sys_Milliseconds() - start;
+	int msec = Sys_Milliseconds() - start;
 	common->Printf( "%6d msec to load %s\n", msec, mapString.c_str() );
 
 	// let the renderSystem generate interactions now that everything is spawned
@@ -1818,11 +1899,11 @@ LoadGame_f
 */
 void LoadGame_f( const idCmdArgs &args ) {
 	console->Close();
-	if ( args.Argc() < 2 || idStr::Icmp(args.Argv(1), "quick" ) == 0 ) {
+	if ( args.Argc() < 2 || idStr::Icmp( args.Argv( 1 ), "quick" ) == 0 ) {
 		idStr saveName = common->GetLanguageDict()->GetString( "#str_07178" );
 		sessLocal.LoadGame( saveName );
 	} else {
-		sessLocal.LoadGame( args.Argv(1) );
+		sessLocal.LoadGame( args.Argv( 1 ) );
 	}
 }
 
@@ -1832,14 +1913,14 @@ SaveGame_f
 ===============
 */
 void SaveGame_f( const idCmdArgs &args ) {
-	if ( args.Argc() < 2 || idStr::Icmp( args.Argv(1), "quick" ) == 0 ) {
+	if ( args.Argc() < 2 || idStr::Icmp( args.Argv( 1 ), "quick" ) == 0 ) {
 		idStr saveName = common->GetLanguageDict()->GetString( "#str_07178" );
 		if ( sessLocal.SaveGame( saveName ) ) {
 			common->Printf( "%s\n", saveName.c_str() );
 		}
 	} else {
-		if ( sessLocal.SaveGame( args.Argv(1) ) ) {
-			common->Printf( "Saved %s\n", args.Argv(1) );
+		if ( sessLocal.SaveGame( args.Argv( 1 ) ) ) {
+			common->Printf( "Saved %s\n", args.Argv( 1 ) );
 		}
 	}
 }
@@ -1876,9 +1957,11 @@ void idSessionLocal::TakeNotes( const char *p, bool extended ) {
 	}
 
 	if ( extended ) {
-		guiTakeNotes = uiManager->FindGui( "guis/takeNotes2.gui", true, false, true );
+		guiTakeNotes =
+			uiManager->FindGui( "guis/takeNotes2.gui", true, false, true );
 	} else {
-		guiTakeNotes = uiManager->FindGui( "guis/takeNotes.gui", true, false, true );
+		guiTakeNotes =
+			uiManager->FindGui( "guis/takeNotes.gui", true, false, true );
 	}
 
 	// the demo's data has no extended notes
@@ -1891,19 +1974,38 @@ void idSessionLocal::TakeNotes( const char *p, bool extended ) {
 #if 0
 		const char *people[] = {
 			"Nobody", "Adam", "Brandon", "David", "PHook", "Jay", "Jake",
-				"PatJ", "Brett", "Ted", "Darin", "Brian", "Sean"
+				"PatJ", "Brett", "Ted", "Darin", "Brian", "Sean",
 		};
 #else
 		const char *people[] = {
-			"Tim", "Kenneth", "Robert", 
-			"Matt", "Mal", "Jerry", "Steve", "Pat",
-			"Xian", "Ed", "Fred", "James", "Eric", "Andy", "Seneca", "Patrick", "Kevin",
-			"MrElusive", "Jim", "Brian", "John", "Adrian", "Nobody"
+			"Tim",
+			"Kenneth",
+			"Robert",
+			"Matt",
+			"Mal",
+			"Jerry",
+			"Steve",
+			"Pat",
+			"Xian",
+			"Ed",
+			"Fred",
+			"James",
+			"Eric",
+			"Andy",
+			"Seneca",
+			"Patrick",
+			"Kevin",
+			"MrElusive",
+			"Jim",
+			"Brian",
+			"John",
+			"Adrian",
+			"Nobody",
 		};
 #endif
 		const int numPeople = sizeof( people ) / sizeof( people[0] );
 
-		idListGUI * guiList_people = uiManager->AllocListGUI();
+		idListGUI *guiList_people = uiManager->AllocListGUI();
 		guiList_people->Config( guiTakeNotes, "person" );
 		for ( int i = 0; i < numPeople; i++ ) {
 			guiList_people->Push( people[i] );
@@ -1935,19 +2037,19 @@ Session_Hitch_f
 void Session_Hitch_f( const idCmdArgs &args ) {
 	idSoundWorld *sw = soundSystem->GetPlayingSoundWorld();
 	if ( sw ) {
-		soundSystem->SetMute(true);
+		soundSystem->SetMute( true );
 		sw->Pause();
 		Sys_EnterCriticalSection();
 	}
 	if ( args.Argc() == 2 ) {
-		Sys_Sleep( atoi(args.Argv(1)) );
+		Sys_Sleep( atoi( args.Argv( 1 ) ) );
 	} else {
 		Sys_Sleep( 100 );
 	}
 	if ( sw ) {
 		Sys_LeaveCriticalSection();
 		sw->UnPause();
-		soundSystem->SetMute(false);
+		soundSystem->SetMute( false );
 	}
 }
 
@@ -1959,7 +2061,7 @@ Turns a bad file name into a good one or your money back
 ===============
 */
 void idSessionLocal::ScrubSaveGameFileName( idStr &saveFileName ) const {
-	int i;
+	int   i;
 	idStr inFileName;
 
 	inFileName = saveFileName;
@@ -1990,11 +2092,11 @@ idSessionLocal::SaveGame
 ===============
 */
 bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
-#ifdef	ID_DEDICATED
+#ifdef ID_DEDICATED
 	common->Printf( "Dedicated servers cannot save games.\n" );
 	return false;
 #else
-	int i;
+	int   i;
 	idStr gameFile, previewFile, descriptionFile, mapName;
 
 	if ( !mapSpawned ) {
@@ -2008,13 +2110,18 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 	}
 
 	if ( game->GetPersistentPlayerInfo( 0 ).GetInt( "health" ) <= 0 ) {
-		MessageBox( MSG_OK, common->GetLanguageDict()->GetString ( "#str_04311" ), common->GetLanguageDict()->GetString ( "#str_04312" ), true );
+		MessageBox( MSG_OK,
+			common->GetLanguageDict()->GetString( "#str_04311" ),
+			common->GetLanguageDict()->GetString( "#str_04312" ), true );
 		common->Printf( "You must be alive to save the game\n" );
 		return false;
 	}
 
-	if ( Sys_GetDriveFreeSpace( cvarSystem->GetCVarString( "fs_savepath" ) ) < 25 ) {
-		MessageBox( MSG_OK, common->GetLanguageDict()->GetString ( "#str_04313" ), common->GetLanguageDict()->GetString ( "#str_04314" ), true );
+	if ( Sys_GetDriveFreeSpace( cvarSystem->GetCVarString( "fs_savepath" ) )
+		< 25 ) {
+		MessageBox( MSG_OK,
+			common->GetLanguageDict()->GetString( "#str_04313" ),
+			common->GetLanguageDict()->GetString( "#str_04314" ), true );
 		common->Printf( "Not enough drive space to save the game\n" );
 		return false;
 	}
@@ -2049,7 +2156,7 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 		return false;
 	}
 
-	// Write SaveGame Header: 
+	// Write SaveGame Header:
 	// Game Name / Version / Map Name / Persistant Player Info
 
 	// game
@@ -2065,7 +2172,8 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 
 	// persistent player info
 	for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
-		mapSpawnData.persistentPlayerInfo[i] = game->GetPersistentPlayerInfo( i );
+		mapSpawnData.persistentPlayerInfo[i] =
+			game->GetPersistentPlayerInfo( i );
 		mapSpawnData.persistentPlayerInfo[i].WriteToFileHandle( fileOut );
 	}
 
@@ -2087,7 +2195,8 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 	// the unclean save name on line 1, map name on line 2, screenshot on line 3
 	idFile *fileDesc = fileSystem->OpenFileWrite( descriptionFile );
 	if ( fileDesc == NULL ) {
-		common->Warning( "Failed to open description file '%s'\n", descriptionFile.c_str() );
+		common->Warning(
+			"Failed to open description file '%s'\n", descriptionFile.c_str() );
 		if ( pauseWorld ) {
 			soundSystem->SetPlayingSoundWorld( pauseWorld );
 			pauseWorld->UnPause();
@@ -2099,13 +2208,15 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 	description.Replace( "\\", "\\\\" );
 	description.Replace( "\"", "\\\"" );
 
-	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>(declManager->FindType( DECL_MAPDEF, mapName, false ));
+	const idDeclEntityDef *mapDef = static_cast<const idDeclEntityDef *>(
+		declManager->FindType( DECL_MAPDEF, mapName, false ) );
 	if ( mapDef ) {
-		mapName = common->GetLanguageDict()->GetString( mapDef->dict.GetString( "name", mapName ) );
+		mapName = common->GetLanguageDict()->GetString(
+			mapDef->dict.GetString( "name", mapName ) );
 	}
 
 	fileDesc->Printf( "\"%s\"\n", description.c_str() );
-	fileDesc->Printf( "\"%s\"\n", mapName.c_str());
+	fileDesc->Printf( "\"%s\"\n", mapName.c_str() );
 
 	if ( autosave ) {
 		idStr sshot = mapSpawnData.serverInfo.GetString( "si_map" );
@@ -2125,7 +2236,6 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 
 	syncNextGameFrame = true;
 
-
 	return true;
 #endif
 }
@@ -2135,12 +2245,12 @@ bool idSessionLocal::SaveGame( const char *saveName, bool autosave ) {
 idSessionLocal::LoadGame
 ===============
 */
-bool idSessionLocal::LoadGame( const char *saveName ) { 
-#ifdef	ID_DEDICATED
+bool idSessionLocal::LoadGame( const char *saveName ) {
+#ifdef ID_DEDICATED
 	common->Printf( "Dedicated servers cannot load games.\n" );
 	return false;
 #else
-	int i;
+	int   i;
 	idStr in, loadFile, saveMap, gamename;
 
 	if ( IsMultiplayer() ) {
@@ -2148,7 +2258,7 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 		return false;
 	}
 
-	//Hide the dialog box if it is up.
+	// Hide the dialog box if it is up.
 	StopBox();
 
 	loadFile = saveName;
@@ -2159,9 +2269,11 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 	in += loadFile;
 
 	// Open savegame file
-	// only allow loads from the game directory because we don't want a base game to load
+	// only allow loads from the game directory because we don't want a base
+	// game to load
 	idStr game = cvarSystem->GetCVarString( "fs_game" );
-	savegameFile = fileSystem->OpenFileRead( in, true, game.Length() ? game : NULL );
+	savegameFile =
+		fileSystem->OpenFileRead( in, true, game.Length() ? game : NULL );
 
 	if ( savegameFile == NULL ) {
 		common->Warning( "Couldn't open savegame file %s", in.c_str() );
@@ -2178,7 +2290,8 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 
 	// if this isn't a savegame for the correct game, abort loadgame
 	if ( gamename != GAME_NAME ) {
-		common->Warning( "Attempted to load an invalid savegame: %s", in.c_str() );
+		common->Warning(
+			"Attempted to load an invalid savegame: %s", in.c_str() );
 
 		loadingSaveGame = false;
 		fileSystem->CloseFile( savegameFile );
@@ -2200,9 +2313,11 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 	// check the version, if it doesn't match, cancel the loadgame,
 	// but still load the map with the persistant playerInfo from the header
 	// so that the player doesn't lose too much progress.
-	if ( savegameVersion != SAVEGAME_VERSION &&
-		 !( savegameVersion == 16 && SAVEGAME_VERSION == 17 ) ) {	// handle savegame v16 in v17
-		common->Warning( "Savegame Version mismatch: aborting loadgame and starting level with persistent data" );
+	if ( savegameVersion != SAVEGAME_VERSION
+		&& !( savegameVersion == 16
+			&& SAVEGAME_VERSION == 17 ) ) { // handle savegame v16 in v17
+		common->Warning( "Savegame Version mismatch: aborting loadgame and "
+						 "starting level with persistent data" );
 		loadingSaveGame = false;
 		fileSystem->CloseFile( savegameFile );
 		savegameFile = NULL;
@@ -2211,19 +2326,21 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 	common->DPrintf( "loading a v%d savegame\n", savegameVersion );
 
 	if ( saveMap.Length() > 0 ) {
-
 		// Start loading map
 		mapSpawnData.serverInfo.Clear();
 
-		mapSpawnData.serverInfo = *cvarSystem->MoveCVarsToDict( CVAR_SERVERINFO );
+		mapSpawnData.serverInfo =
+			*cvarSystem->MoveCVarsToDict( CVAR_SERVERINFO );
 		mapSpawnData.serverInfo.Set( "si_gameType", "singleplayer" );
 
 		mapSpawnData.serverInfo.Set( "si_map", saveMap );
 
 		mapSpawnData.syncedCVars.Clear();
-		mapSpawnData.syncedCVars = *cvarSystem->MoveCVarsToDict( CVAR_NETWORKSYNC );
+		mapSpawnData.syncedCVars =
+			*cvarSystem->MoveCVarsToDict( CVAR_NETWORKSYNC );
 
-		mapSpawnData.mapSpawnUsercmd[0] = usercmdGen->TicCmd( latchedTicNumber );
+		mapSpawnData.mapSpawnUsercmd[0] =
+			usercmdGen->TicCmd( latchedTicNumber );
 		// make sure no buttons are pressed
 		mapSpawnData.mapSpawnUsercmd[0].buttons = 0;
 
@@ -2247,11 +2364,12 @@ idSessionLocal::ProcessEvent
 */
 bool idSessionLocal::ProcessEvent( const sysEvent_t *event ) {
 	// hitting escape anywhere brings up the menu
-	if ( !guiActive && event->evType == SE_KEY && event->evValue2 == 1 && event->evValue == K_ESCAPE ) {
+	if ( !guiActive && event->evType == SE_KEY && event->evValue2 == 1
+		&& event->evValue == K_ESCAPE ) {
 		console->Close();
 		if ( game ) {
-			idUserInterface	*gui = NULL;
-			escReply_t		op;
+			idUserInterface *gui = NULL;
+			escReply_t       op;
 			op = game->HandleESC( &gui );
 			if ( op == ESC_IGNORE ) {
 				return true;
@@ -2272,11 +2390,12 @@ bool idSessionLocal::ProcessEvent( const sysEvent_t *event ) {
 	// if we are testing a GUI, send all events to it
 	if ( guiTest ) {
 		// hitting escape exits the testgui
-		if ( event->evType == SE_KEY && event->evValue2 == 1 && event->evValue == K_ESCAPE ) {
+		if ( event->evType == SE_KEY && event->evValue2 == 1
+			&& event->evValue == K_ESCAPE ) {
 			guiTest = NULL;
 			return true;
 		}
-		
+
 		static const char *cmd;
 		cmd = guiTest->HandleEvent( event, com_frameTime );
 		if ( cmd && cmd[0] ) {
@@ -2313,10 +2432,10 @@ idSessionLocal::DrawWipeModel
 Draw the fade material over everything that has been drawn
 ===============
 */
-void	idSessionLocal::DrawWipeModel() {
-	int		latchedTic = com_ticNumber;
+void idSessionLocal::DrawWipeModel() {
+	int latchedTic = com_ticNumber;
 
-	if (  wipeStartTic >= wipeStopTic ) {
+	if ( wipeStartTic >= wipeStopTic ) {
 		return;
 	}
 
@@ -2324,7 +2443,8 @@ void	idSessionLocal::DrawWipeModel() {
 		return;
 	}
 
-	float fade = ( float )( latchedTic - wipeStartTic ) / ( wipeStopTic - wipeStartTic );
+	float fade =
+		(float)( latchedTic - wipeStartTic ) / ( wipeStopTic - wipeStartTic );
 	renderSystem->SetColor4( 1, 1, 1, fade );
 	renderSystem->DrawStretchPic( 0, 0, 640, 480, 0, 0, 1, 1, wipeMaterial );
 }
@@ -2342,32 +2462,35 @@ void idSessionLocal::AdvanceRenderDemo( bool singleFrameOnly ) {
 	int skipFrames = 0;
 
 	if ( !aviCaptureMode && !timeDemo && !singleFrameOnly ) {
-		skipFrames = ( (latchedTicNumber - lastDemoTic) / USERCMD_PER_DEMO_FRAME ) - 1;
+		skipFrames =
+			( ( latchedTicNumber - lastDemoTic ) / USERCMD_PER_DEMO_FRAME ) - 1;
 		// never skip too many frames, just let it go into slightly slow motion
 		if ( skipFrames > 4 ) {
 			skipFrames = 4;
 		}
-		lastDemoTic = latchedTicNumber - latchedTicNumber % USERCMD_PER_DEMO_FRAME;
+		lastDemoTic =
+			latchedTicNumber - latchedTicNumber % USERCMD_PER_DEMO_FRAME;
 	} else {
 		// always advance a single frame with avidemo and timedemo
-		lastDemoTic = latchedTicNumber; 
+		lastDemoTic = latchedTicNumber;
 	}
 
-	while( skipFrames > -1 ) {
-		int		ds = DS_FINISHED;
+	while ( skipFrames > -1 ) {
+		int ds = DS_FINISHED;
 
 		readDemo->ReadInt( ds );
 		if ( ds == DS_FINISHED ) {
 			if ( numDemoFrames != 1 ) {
-				// if the demo has a single frame (a demoShot), continuously replay
-				// the renderView that has already been read
+				// if the demo has a single frame (a demoShot), continuously
+				// replay the renderView that has already been read
 				Stop();
 				StartMenu();
 			}
 			break;
 		}
 		if ( ds == DS_RENDER ) {
-			if ( rw->ProcessDemoCommand( readDemo, &currentDemoRenderView, &demoTimeOffset ) ) {
+			if ( rw->ProcessDemoCommand(
+					 readDemo, &currentDemoRenderView, &demoTimeOffset ) ) {
 				// a view is ready to render
 				skipFrames--;
 				numDemoFrames++;
@@ -2382,7 +2505,8 @@ void idSessionLocal::AdvanceRenderDemo( bool singleFrameOnly ) {
 		if ( ds == DS_VERSION ) {
 			readDemo->ReadInt( renderdemoVersion );
 			common->Printf( "reading a v%d render demo\n", renderdemoVersion );
-			// set the savegameVersion to current for render demo paths that share the savegame paths
+			// set the savegameVersion to current for render demo paths that
+			// share the savegame paths
 			savegameVersion = SAVEGAME_VERSION;
 			continue;
 		}
@@ -2390,9 +2514,9 @@ void idSessionLocal::AdvanceRenderDemo( bool singleFrameOnly ) {
 	}
 
 	if ( com_showDemo.GetBool() ) {
-		common->Printf( "frame:%i DemoTic:%i latched:%i skip:%i\n", numDemoFrames, lastDemoTic, latchedTicNumber, skipFrames );
+		common->Printf( "frame:%i DemoTic:%i latched:%i skip:%i\n",
+			numDemoFrames, lastDemoTic, latchedTicNumber, skipFrames );
 	}
-
 }
 
 /*
@@ -2402,21 +2526,25 @@ idSessionLocal::DrawCmdGraph
 Graphs yaw angle for testing smoothness
 ===============
 */
-static const int	ANGLE_GRAPH_HEIGHT = 128;
-static const int	ANGLE_GRAPH_STRETCH = 3;
+static const int ANGLE_GRAPH_HEIGHT = 128;
+static const int ANGLE_GRAPH_STRETCH = 3;
 void idSessionLocal::DrawCmdGraph() {
 	if ( !com_showAngles.GetBool() ) {
 		return;
 	}
 	renderSystem->SetColor4( 0.1f, 0.1f, 0.1f, 1.0f );
-	renderSystem->DrawStretchPic( 0, 480-ANGLE_GRAPH_HEIGHT, MAX_BUFFERED_USERCMD*ANGLE_GRAPH_STRETCH, ANGLE_GRAPH_HEIGHT, 0, 0, 1, 1, whiteMaterial );
+	renderSystem->DrawStretchPic( 0, 480 - ANGLE_GRAPH_HEIGHT,
+		MAX_BUFFERED_USERCMD * ANGLE_GRAPH_STRETCH, ANGLE_GRAPH_HEIGHT, 0, 0, 1,
+		1, whiteMaterial );
 	renderSystem->SetColor4( 0.9f, 0.9f, 0.9f, 1.0f );
-	for ( int i = 0 ; i < MAX_BUFFERED_USERCMD-4 ; i++ ) {
-		usercmd_t	cmd = usercmdGen->TicCmd( latchedTicNumber - (MAX_BUFFERED_USERCMD-4) + i );
+	for ( int i = 0; i < MAX_BUFFERED_USERCMD - 4; i++ ) {
+		usercmd_t cmd = usercmdGen->TicCmd(
+			latchedTicNumber - ( MAX_BUFFERED_USERCMD - 4 ) + i );
 		int h = cmd.angles[1];
 		h >>= 8;
-		h &= (ANGLE_GRAPH_HEIGHT-1);
-		renderSystem->DrawStretchPic( i* ANGLE_GRAPH_STRETCH, 480-h, 1, h, 0, 0, 1, 1, whiteMaterial );
+		h &= ( ANGLE_GRAPH_HEIGHT - 1 );
+		renderSystem->DrawStretchPic(
+			i * ANGLE_GRAPH_STRETCH, 480 - h, 1, h, 0, 0, 1, 1, whiteMaterial );
 	}
 }
 
@@ -2437,7 +2565,7 @@ void idSessionLocal::PacifierUpdate() {
 		return;
 	}
 
-	int	time = eventLoop->Milliseconds();
+	int time = eventLoop->Milliseconds();
 
 	if ( time - lastPacifierTime < 100 ) {
 		return;
@@ -2474,21 +2602,22 @@ void idSessionLocal::Draw() {
 		}
 		if ( guiActive == guiMsg ) {
 			guiMsg->Redraw( com_frameTime );
-		} 
+		}
 	} else if ( guiTest ) {
 		// if testing a gui, clear the screen and draw it
 		// clear the background, in case the tested gui is transparent
-		// NOTE that you can't use this for aviGame recording, it will tick at real com_frameTime between screenshots..
+		// NOTE that you can't use this for aviGame recording, it will tick at
+		// real com_frameTime between screenshots..
 		renderSystem->SetColor( colorBlack );
-		renderSystem->DrawStretchPic( 0, 0, 640, 480, 0, 0, 1, 1, declManager->FindMaterial( "_white" ) );
+		renderSystem->DrawStretchPic(
+			0, 0, 640, 480, 0, 0, 1, 1, declManager->FindMaterial( "_white" ) );
 		guiTest->Redraw( com_frameTime );
 	} else if ( guiActive && !guiActive->State().GetBool( "gameDraw" ) ) {
-		
 		// draw the frozen gui in the background
 		if ( guiActive == guiMsg && guiMsgRestore ) {
 			guiMsgRestore->Redraw( com_frameTime );
 		}
-		
+
 		// draw the menus full screen
 		if ( guiActive == guiTakeNotes && !com_skipGameDraw.GetBool() ) {
 			game->Draw( GetLocalClientNum() );
@@ -2503,14 +2632,15 @@ void idSessionLocal::Draw() {
 		// normal drawing for both single and multi player
 		if ( !com_skipGameDraw.GetBool() && GetLocalClientNum() >= 0 ) {
 			// draw the game view
-			int	start = Sys_Milliseconds();
+			int start = Sys_Milliseconds();
 			gameDraw = game->Draw( GetLocalClientNum() );
 			int end = Sys_Milliseconds();
-			time_gameDraw += ( end - start );	// note time used for com_speeds
+			time_gameDraw += ( end - start ); // note time used for com_speeds
 		}
 		if ( !gameDraw ) {
 			renderSystem->SetColor( colorBlack );
-			renderSystem->DrawStretchPic( 0, 0, 640, 480, 0, 0, 1, 1, declManager->FindMaterial( "_white" ) );
+			renderSystem->DrawStretchPic( 0, 0, 640, 480, 0, 0, 1, 1,
+				declManager->FindMaterial( "_white" ) );
 		}
 
 		// save off the 2D drawing from the game
@@ -2524,17 +2654,20 @@ void idSessionLocal::Draw() {
 		} else {
 			emptyDrawCount++;
 			if ( emptyDrawCount > 5 ) {
-				// it's best if you can avoid triggering the watchgod by doing the right thing somewhere else
+				// it's best if you can avoid triggering the watchgod by doing
+				// the right thing somewhere else
 				assert( false );
 				common->Warning( "idSession: triggering mainmenu watchdog" );
 				emptyDrawCount = 0;
 				StartMenu();
 			}
 			renderSystem->SetColor4( 0, 0, 0, 1 );
-			renderSystem->DrawStretchPic( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0, 0, 1, 1, declManager->FindMaterial( "_white" ) );
+			renderSystem->DrawStretchPic( 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0,
+				0, 1, 1, declManager->FindMaterial( "_white" ) );
 		}
 #else
-		// draw the console full screen - this should only ever happen in developer builds
+		// draw the console full screen - this should only ever happen in
+		// developer builds
 		console->Draw( true );
 #endif
 		fullConsole = true;
@@ -2550,7 +2683,7 @@ void idSessionLocal::Draw() {
 
 	// draw the wipe material on top of this if it hasn't completed yet
 	DrawWipeModel();
-	
+
 	// draw debug graphs
 	DrawCmdGraph();
 
@@ -2566,10 +2699,10 @@ idSessionLocal::UpdateScreen
 ===============
 */
 void idSessionLocal::UpdateScreen( bool outOfSequence ) {
-
 	if ( insideUpdateScreen ) {
 		return;
-//		common->FatalError( "idSessionLocal::UpdateScreen: recursively called" );
+		//		common->FatalError( "idSessionLocal::UpdateScreen: recursively
+		// called" );
 	}
 
 	insideUpdateScreen = true;
@@ -2580,7 +2713,8 @@ void idSessionLocal::UpdateScreen( bool outOfSequence ) {
 		Sys_GrabMouseCursor( false );
 	}
 
-	renderSystem->BeginFrame( renderSystem->GetScreenWidth(), renderSystem->GetScreenHeight() );
+	renderSystem->BeginFrame(
+		renderSystem->GetScreenWidth(), renderSystem->GetScreenHeight() );
 
 	// draw everything
 	Draw();
@@ -2605,11 +2739,11 @@ int idSessionLocal::NextFrameTic() const {
 	// at startup, we may be backwards
 	int latchedTic = Min( latchedTicNumber, (int)com_ticNumber );
 
-	int	minTic = latchedTic + 1;
+	int minTic = latchedTic + 1;
 	if ( com_minTics.GetInteger() > 1 ) {
 		minTic = lastGameTic + com_minTics.GetInteger();
 	}
-	
+
 	// fixedTic lets us run a forced number of usercmd each frame without timing
 	if ( com_fixedTic.GetInteger() || com_fixedStep.GetBool() ) {
 		minTic = latchedTic;
@@ -2624,7 +2758,8 @@ int idSessionLocal::NextFrameTic() const {
 			minTic = latchedTic;
 		}
 	} else if ( writeDemo ) {
-		minTic = lastGameTic + USERCMD_PER_DEMO_FRAME;		// demos are recorded at 30 hz
+		// demos are recorded at 30 hz
+		minTic = lastGameTic + USERCMD_PER_DEMO_FRAME;
 	}
 
 	return minTic;
@@ -2655,9 +2790,9 @@ idSessionLocal::Frame
 ===============
 */
 void idSessionLocal::Frame() {
-
 	// Editors that completely take over the game
-	if ( com_editorActive && ( com_editors & ( EDITOR_RADIANT | EDITOR_GUI ) ) ) {
+	if ( com_editorActive
+		&& ( com_editors & ( EDITOR_RADIANT | EDITOR_GUI ) ) ) {
 		return;
 	}
 
@@ -2671,18 +2806,23 @@ void idSessionLocal::Frame() {
 
 	// save the screenshot and audio from the last draw if needed
 	if ( aviCaptureMode ) {
-		idStr	name;
+		idStr name;
 
-		name = va("demos/%s/%s_%05i.tga", aviDemoShortName.c_str(), aviDemoShortName.c_str(), aviTicStart );
+		name = va( "demos/%s/%s_%05i.tga", aviDemoShortName.c_str(),
+			aviDemoShortName.c_str(), aviTicStart );
 
-		float ratio = 30.0f / ( 1000.0f / USERCMD_MSEC / com_aviDemoTics.GetInteger() );
+		float ratio =
+			30.0f / ( 1000.0f / USERCMD_MSEC / com_aviDemoTics.GetInteger() );
 		aviDemoFrameCount += ratio;
-		if ( aviTicStart + 1 != ( int )aviDemoFrameCount ) {
+		if ( aviTicStart + 1 != (int)aviDemoFrameCount ) {
 			// skipped frames so write them out
 			int c = aviDemoFrameCount - aviTicStart;
 			while ( c-- ) {
-				renderSystem->TakeScreenshot( com_aviDemoWidth.GetInteger(), com_aviDemoHeight.GetInteger(), name, com_aviDemoSamples.GetInteger(), NULL );
-				name = va("demos/%s/%s_%05i.tga", aviDemoShortName.c_str(), aviDemoShortName.c_str(), ++aviTicStart );
+				renderSystem->TakeScreenshot( com_aviDemoWidth.GetInteger(),
+					com_aviDemoHeight.GetInteger(), name,
+					com_aviDemoSamples.GetInteger(), NULL );
+				name = va( "demos/%s/%s_%05i.tga", aviDemoShortName.c_str(),
+					aviDemoShortName.c_str(), ++aviTicStart );
 			}
 		}
 		aviTicStart = aviDemoFrameCount;
@@ -2690,8 +2830,11 @@ void idSessionLocal::Frame() {
 		// remove any printed lines at the top before taking the screenshot
 		console->ClearNotifyLines();
 
-		// this will call Draw, possibly multiple times if com_aviDemoSamples is > 1
-		renderSystem->TakeScreenshot( com_aviDemoWidth.GetInteger(), com_aviDemoHeight.GetInteger(), name, com_aviDemoSamples.GetInteger(), NULL );
+		// this will call Draw, possibly multiple times if com_aviDemoSamples is
+		// > 1
+		renderSystem->TakeScreenshot( com_aviDemoWidth.GetInteger(),
+			com_aviDemoHeight.GetInteger(), name,
+			com_aviDemoSamples.GetInteger(), NULL );
 	}
 
 	// at startup, we may be backwards
@@ -2702,7 +2845,7 @@ void idSessionLocal::Frame() {
 	int minTic = NextFrameTic();
 
 	// FIXME: deserves a cleanup and abstraction
-	while( 1 ) {
+	while ( 1 ) {
 		latchedTicNumber = com_ticNumber;
 		if ( latchedTicNumber >= minTic ) {
 			break;
@@ -2717,7 +2860,8 @@ void idSessionLocal::Frame() {
 		// waiting for a game auth
 		if ( Sys_Milliseconds() > authEmitTimeout ) {
 			// expired with no reply
-			// means that if a firewall is blocking the master, we will let through
+			// means that if a firewall is blocking the master, we will let
+			// through
 			common->DPrintf( "no reply from auth\n" );
 			if ( authWaitBox ) {
 				// close the wait box
@@ -2750,7 +2894,8 @@ void idSessionLocal::Frame() {
 
 	if ( !mapSpawned || guiActive ) {
 		if ( !com_asyncInput.GetBool() ) {
-			// early exit, won't do RunGameTic .. but still need to update mouse position for GUIs
+			// early exit, won't do RunGameTic .. but still need to update mouse
+			// position for GUIs
 			usercmdGen->GetDirectUsercmd();
 		}
 	}
@@ -2764,25 +2909,26 @@ void idSessionLocal::Frame() {
 		return;
 	}
 
-	// in message box / GUIFrame, idSessionLocal::Frame is used for GUI interactivity
-	// but we early exit to avoid running game frames
+	// in message box / GUIFrame, idSessionLocal::Frame is used for GUI
+	// interactivity but we early exit to avoid running game frames
 	if ( idAsyncNetwork::IsActive() ) {
 		return;
 	}
 
 	// check for user info changes
 	if ( cvarSystem->GetModifiedFlags() & CVAR_USERINFO ) {
-		mapSpawnData.userInfo[0] = *cvarSystem->MoveCVarsToDict( CVAR_USERINFO );
+		mapSpawnData.userInfo[0] =
+			*cvarSystem->MoveCVarsToDict( CVAR_USERINFO );
 		game->SetUserInfo( 0, mapSpawnData.userInfo[0], false, false );
 		cvarSystem->ClearModifiedFlags( CVAR_USERINFO );
 	}
 
 	// see how many usercmds we are going to run
-	int	numCmdsToRun = latchedTicNumber - lastGameTic;
+	int numCmdsToRun = latchedTicNumber - lastGameTic;
 
 	// don't let a long onDemand sound load unsync everything
 	if ( timeHitch ) {
-		int	skip = timeHitch / USERCMD_MSEC;
+		int skip = timeHitch / USERCMD_MSEC;
 		lastGameTic += skip;
 		numCmdsToRun -= skip;
 		timeHitch = 0;
@@ -2807,13 +2953,14 @@ void idSessionLocal::Frame() {
 		// this may cause commands run in a previous frame to
 		// be run again if we are going at above the real time rate
 		lastGameTic = latchedTicNumber - com_fixedTic.GetInteger();
-	} else if (	aviCaptureMode ) {
+	} else if ( aviCaptureMode ) {
 		lastGameTic = latchedTicNumber - com_aviDemoTics.GetInteger();
 	}
 
-	// force only one game frame update this frame.  the game code requests this after skipping cinematics
-	// so we come back immediately after the cinematic is done instead of a few frames later which can
-	// cause sounds played right after the cinematic to not play.
+	// force only one game frame update this frame.  the game code requests this
+	// after skipping cinematics so we come back immediately after the cinematic
+	// is done instead of a few frames later which can cause sounds played right
+	// after the cinematic to not play.
 	if ( syncNextGameFrame ) {
 		lastGameTic = latchedTicNumber - 1;
 		syncNextGameFrame = false;
@@ -2825,16 +2972,17 @@ void idSessionLocal::Frame() {
 		common->Printf( "%i ", latchedTicNumber - lastGameTic );
 	}
 
-	int	gameTicsToRun = latchedTicNumber - lastGameTic;
+	int gameTicsToRun = latchedTicNumber - lastGameTic;
 	int i;
-	for ( i = 0 ; i < gameTicsToRun ; i++ ) {
+	for ( i = 0; i < gameTicsToRun; i++ ) {
 		RunGameTic();
 		if ( !mapSpawned ) {
 			// exited game play
 			break;
 		}
 		if ( syncNextGameFrame ) {
-			// long game frame, so break out and continue executing as if there was no hitch
+			// long game frame, so break out and continue executing as if there
+			// was no hitch
 			break;
 		}
 	}
@@ -2846,13 +2994,14 @@ idSessionLocal::RunGameTic
 ================
 */
 void idSessionLocal::RunGameTic() {
-	logCmd_t	logCmd;
-	usercmd_t	cmd;
+	logCmd_t  logCmd;
+	usercmd_t cmd;
 
 	// if we are doing a command demo, read or write from the file
 	if ( cmdDemoFile ) {
 		if ( !cmdDemoFile->Read( &logCmd, sizeof( logCmd ) ) ) {
-			common->Printf( "Command demo completed at logIndex %i\n", logIndex );
+			common->Printf(
+				"Command demo completed at logIndex %i\n", logIndex );
 			fileSystem->CloseFile( cmdDemoFile );
 			cmdDemoFile = NULL;
 			if ( aviCaptureMode ) {
@@ -2860,15 +3009,15 @@ void idSessionLocal::RunGameTic() {
 				cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "quit\n" );
 			}
 			// we fall out of the demo to normal commands
-			// the impulse and chat character toggles may not be correct, and the view
-			// angle will definitely be wrong
+			// the impulse and chat character toggles may not be correct, and
+			// the view angle will definitely be wrong
 		} else {
 			cmd = logCmd.cmd;
 			cmd.ByteSwap();
 			logCmd.consistencyHash = LittleLong( logCmd.consistencyHash );
 		}
 	}
-	
+
 	// if we didn't get one from the file, get it locally
 	if ( !cmdDemoFile ) {
 		// get a locally created command
@@ -2883,11 +3032,11 @@ void idSessionLocal::RunGameTic() {
 	lastGameTic++;
 
 	// run the game logic every player move
-	int	start = Sys_Milliseconds();
-	gameReturn_t	ret = game->RunFrame( &cmd );
+	int          start = Sys_Milliseconds();
+	gameReturn_t ret = game->RunFrame( &cmd );
 
 	int end = Sys_Milliseconds();
-	time_gameFrame += end - start;	// note time used for com_speeds
+	time_gameFrame += end - start; // note time used for com_speeds
 
 	// check for constency failure from a recorded command
 	if ( cmdDemoFile ) {
@@ -2903,7 +3052,7 @@ void idSessionLocal::RunGameTic() {
 		loggedUsercmds[logIndex].cmd = cmd;
 		// save the consistencyHash for demo playback verification
 		loggedUsercmds[logIndex].consistencyHash = ret.consistencyHash;
-		if (logIndex % 30 == 0 && statIndex < MAX_LOGGED_STATS) {
+		if ( logIndex % 30 == 0 && statIndex < MAX_LOGGED_STATS ) {
 			loggedStats[statIndex].health = ret.health;
 			loggedStats[statIndex].heartRate = ret.heartRate;
 			loggedStats[statIndex].stamina = ret.stamina;
@@ -2920,27 +3069,29 @@ void idSessionLocal::RunGameTic() {
 
 		args.TokenizeString( ret.sessionCommand, false );
 
-		if ( !idStr::Icmp( args.Argv(0), "map" ) ) {
+		if ( !idStr::Icmp( args.Argv( 0 ), "map" ) ) {
 			// get current player states
-			for ( int i = 0 ; i < numClients ; i++ ) {
-				mapSpawnData.persistentPlayerInfo[i] = game->GetPersistentPlayerInfo( i );
+			for ( int i = 0; i < numClients; i++ ) {
+				mapSpawnData.persistentPlayerInfo[i] =
+					game->GetPersistentPlayerInfo( i );
 			}
 			// clear the devmap key on serverinfo, so player spawns
 			// won't get the map testing items
 			mapSpawnData.serverInfo.Delete( "devmap" );
 
 			// go to the next map
-			MoveToNewMap( args.Argv(1) );
-		} else if ( !idStr::Icmp( args.Argv(0), "devmap" ) ) {
+			MoveToNewMap( args.Argv( 1 ) );
+		} else if ( !idStr::Icmp( args.Argv( 0 ), "devmap" ) ) {
 			mapSpawnData.serverInfo.Set( "devmap", "1" );
-			MoveToNewMap( args.Argv(1) );
-		} else if ( !idStr::Icmp( args.Argv(0), "died" ) ) {
+			MoveToNewMap( args.Argv( 1 ) );
+		} else if ( !idStr::Icmp( args.Argv( 0 ), "died" ) ) {
 			// restart on the same map
 			UnloadMap();
-			SetGUI(guiRestartMenu, NULL);
-		} else if ( !idStr::Icmp( args.Argv(0), "disconnect" ) ) {
-			cmdSystem->BufferCommandText( CMD_EXEC_INSERT, "stoprecording ; disconnect" );
-		} else if ( !idStr::Icmp( args.Argv(0), "endOfDemo" ) ) {
+			SetGUI( guiRestartMenu, NULL );
+		} else if ( !idStr::Icmp( args.Argv( 0 ), "disconnect" ) ) {
+			cmdSystem->BufferCommandText(
+				CMD_EXEC_INSERT, "stoprecording ; disconnect" );
+		} else if ( !idStr::Icmp( args.Argv( 0 ), "endOfDemo" ) ) {
 			cmdSystem->BufferCommandText( CMD_EXEC_NOW, "endOfDemo" );
 		}
 	}
@@ -2955,52 +3106,82 @@ so commands, cvars, files, etc are all available
 ===============
 */
 void idSessionLocal::Init() {
-
 	common->Printf( "-------- Initializing Session --------\n" );
 
-	cmdSystem->AddCommand( "writePrecache", Sess_WritePrecache_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "writes precache commands" );
+	cmdSystem->AddCommand( "writePrecache", Sess_WritePrecache_f,
+		CMD_FL_SYSTEM | CMD_FL_CHEAT, "writes precache commands" );
 
-#ifndef	ID_DEDICATED
-	cmdSystem->AddCommand( "map", Session_Map_f, CMD_FL_SYSTEM, "loads a map", idCmdSystem::ArgCompletion_MapName );
-	cmdSystem->AddCommand( "devmap", Session_DevMap_f, CMD_FL_SYSTEM, "loads a map in developer mode", idCmdSystem::ArgCompletion_MapName );
-	cmdSystem->AddCommand( "testmap", Session_TestMap_f, CMD_FL_SYSTEM, "tests a map", idCmdSystem::ArgCompletion_MapName );
+#ifndef ID_DEDICATED
+	cmdSystem->AddCommand( "map", Session_Map_f, CMD_FL_SYSTEM, "loads a map",
+		idCmdSystem::ArgCompletion_MapName );
+	cmdSystem->AddCommand( "devmap", Session_DevMap_f, CMD_FL_SYSTEM,
+		"loads a map in developer mode", idCmdSystem::ArgCompletion_MapName );
+	cmdSystem->AddCommand( "testmap", Session_TestMap_f, CMD_FL_SYSTEM,
+		"tests a map", idCmdSystem::ArgCompletion_MapName );
 
-	cmdSystem->AddCommand( "writeCmdDemo", Session_WriteCmdDemo_f, CMD_FL_SYSTEM, "writes a command demo" );
-	cmdSystem->AddCommand( "playCmdDemo", Session_PlayCmdDemo_f, CMD_FL_SYSTEM, "plays back a command demo" );
-	cmdSystem->AddCommand( "timeCmdDemo", Session_TimeCmdDemo_f, CMD_FL_SYSTEM, "times a command demo" );
-	cmdSystem->AddCommand( "exitCmdDemo", Session_ExitCmdDemo_f, CMD_FL_SYSTEM, "exits a command demo" );
-	cmdSystem->AddCommand( "aviCmdDemo", Session_AVICmdDemo_f, CMD_FL_SYSTEM, "writes AVIs for a command demo" );
-	cmdSystem->AddCommand( "aviGame", Session_AVIGame_f, CMD_FL_SYSTEM, "writes AVIs for the current game" );
+	cmdSystem->AddCommand( "writeCmdDemo", Session_WriteCmdDemo_f,
+		CMD_FL_SYSTEM, "writes a command demo" );
+	cmdSystem->AddCommand( "playCmdDemo", Session_PlayCmdDemo_f, CMD_FL_SYSTEM,
+		"plays back a command demo" );
+	cmdSystem->AddCommand( "timeCmdDemo", Session_TimeCmdDemo_f, CMD_FL_SYSTEM,
+		"times a command demo" );
+	cmdSystem->AddCommand( "exitCmdDemo", Session_ExitCmdDemo_f, CMD_FL_SYSTEM,
+		"exits a command demo" );
+	cmdSystem->AddCommand( "aviCmdDemo", Session_AVICmdDemo_f, CMD_FL_SYSTEM,
+		"writes AVIs for a command demo" );
+	cmdSystem->AddCommand( "aviGame", Session_AVIGame_f, CMD_FL_SYSTEM,
+		"writes AVIs for the current game" );
 
-	cmdSystem->AddCommand( "recordDemo", Session_RecordDemo_f, CMD_FL_SYSTEM, "records a demo" );
-	cmdSystem->AddCommand( "stopRecording", Session_StopRecordingDemo_f, CMD_FL_SYSTEM, "stops demo recording" );
-	cmdSystem->AddCommand( "playDemo", Session_PlayDemo_f, CMD_FL_SYSTEM, "plays back a demo", idCmdSystem::ArgCompletion_DemoName );
-	cmdSystem->AddCommand( "timeDemo", Session_TimeDemo_f, CMD_FL_SYSTEM, "times a demo", idCmdSystem::ArgCompletion_DemoName );
-	cmdSystem->AddCommand( "timeDemoQuit", Session_TimeDemoQuit_f, CMD_FL_SYSTEM, "times a demo and quits", idCmdSystem::ArgCompletion_DemoName );
-	cmdSystem->AddCommand( "aviDemo", Session_AVIDemo_f, CMD_FL_SYSTEM, "writes AVIs for a demo", idCmdSystem::ArgCompletion_DemoName );
-	cmdSystem->AddCommand( "compressDemo", Session_CompressDemo_f, CMD_FL_SYSTEM, "compresses a demo file", idCmdSystem::ArgCompletion_DemoName );
+	cmdSystem->AddCommand(
+		"recordDemo", Session_RecordDemo_f, CMD_FL_SYSTEM, "records a demo" );
+	cmdSystem->AddCommand( "stopRecording", Session_StopRecordingDemo_f,
+		CMD_FL_SYSTEM, "stops demo recording" );
+	cmdSystem->AddCommand( "playDemo", Session_PlayDemo_f, CMD_FL_SYSTEM,
+		"plays back a demo", idCmdSystem::ArgCompletion_DemoName );
+	cmdSystem->AddCommand( "timeDemo", Session_TimeDemo_f, CMD_FL_SYSTEM,
+		"times a demo", idCmdSystem::ArgCompletion_DemoName );
+	cmdSystem->AddCommand( "timeDemoQuit", Session_TimeDemoQuit_f,
+		CMD_FL_SYSTEM, "times a demo and quits",
+		idCmdSystem::ArgCompletion_DemoName );
+	cmdSystem->AddCommand( "aviDemo", Session_AVIDemo_f, CMD_FL_SYSTEM,
+		"writes AVIs for a demo", idCmdSystem::ArgCompletion_DemoName );
+	cmdSystem->AddCommand( "compressDemo", Session_CompressDemo_f,
+		CMD_FL_SYSTEM, "compresses a demo file",
+		idCmdSystem::ArgCompletion_DemoName );
 #endif
 
-	cmdSystem->AddCommand( "disconnect", Session_Disconnect_f, CMD_FL_SYSTEM, "disconnects from a game" );
+	cmdSystem->AddCommand( "disconnect", Session_Disconnect_f, CMD_FL_SYSTEM,
+		"disconnects from a game" );
 
-	cmdSystem->AddCommand( "demoShot", Session_DemoShot_f, CMD_FL_SYSTEM, "writes a screenshot for a demo" );
-	cmdSystem->AddCommand( "testGUI", Session_TestGUI_f, CMD_FL_SYSTEM, "tests a gui" );
+	cmdSystem->AddCommand( "demoShot", Session_DemoShot_f, CMD_FL_SYSTEM,
+		"writes a screenshot for a demo" );
+	cmdSystem->AddCommand(
+		"testGUI", Session_TestGUI_f, CMD_FL_SYSTEM, "tests a gui" );
 
-#ifndef	ID_DEDICATED
-	cmdSystem->AddCommand( "saveGame", SaveGame_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "saves a game" );
-	cmdSystem->AddCommand( "loadGame", LoadGame_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "loads a game", idCmdSystem::ArgCompletion_SaveGame );
+#ifndef ID_DEDICATED
+	cmdSystem->AddCommand(
+		"saveGame", SaveGame_f, CMD_FL_SYSTEM | CMD_FL_CHEAT, "saves a game" );
+	cmdSystem->AddCommand( "loadGame", LoadGame_f, CMD_FL_SYSTEM | CMD_FL_CHEAT,
+		"loads a game", idCmdSystem::ArgCompletion_SaveGame );
 #endif
 
-	cmdSystem->AddCommand( "takeViewNotes", TakeViewNotes_f, CMD_FL_SYSTEM, "take notes about the current map from the current view" );
-	cmdSystem->AddCommand( "takeViewNotes2", TakeViewNotes2_f, CMD_FL_SYSTEM, "extended take view notes" );
+	cmdSystem->AddCommand( "takeViewNotes", TakeViewNotes_f, CMD_FL_SYSTEM,
+		"take notes about the current map from the current view" );
+	cmdSystem->AddCommand( "takeViewNotes2", TakeViewNotes2_f, CMD_FL_SYSTEM,
+		"extended take view notes" );
 
-	cmdSystem->AddCommand( "rescanSI", Session_RescanSI_f, CMD_FL_SYSTEM, "internal - rescan serverinfo cvars and tell game" );
+	cmdSystem->AddCommand( "rescanSI", Session_RescanSI_f, CMD_FL_SYSTEM,
+		"internal - rescan serverinfo cvars and tell game" );
 
-	cmdSystem->AddCommand( "promptKey", Session_PromptKey_f, CMD_FL_SYSTEM, "prompt and sets the CD Key" );
+	cmdSystem->AddCommand( "promptKey", Session_PromptKey_f, CMD_FL_SYSTEM,
+		"prompt and sets the CD Key" );
 
-	cmdSystem->AddCommand( "finishMapChange", Session_FinishMapChange_f, CMD_FL_SYSTEM, "internal - load the map when the loading screen is up" );
+	cmdSystem->AddCommand( "finishMapChange", Session_FinishMapChange_f,
+		CMD_FL_SYSTEM,
+		"internal - load the map when the loading screen is up" );
 
-	cmdSystem->AddCommand( "hitch", Session_Hitch_f, CMD_FL_SYSTEM|CMD_FL_CHEAT, "hitches the game" );
+	cmdSystem->AddCommand( "hitch", Session_Hitch_f,
+		CMD_FL_SYSTEM | CMD_FL_CHEAT, "hitches the game" );
 
 	// the same idRenderWorld will be used for all games
 	// and demos, insuring that level specific models
@@ -3012,16 +3193,19 @@ void idSessionLocal::Init() {
 
 	// we have a single instance of the main menu
 	guiMainMenu = uiManager->FindGui( "guis/mainmenu.gui", true, false, true );
-	if (!guiMainMenu) {
-		guiMainMenu = uiManager->FindGui( "guis/demo_mainmenu.gui", true, false, true );
+	if ( !guiMainMenu ) {
+		guiMainMenu =
+			uiManager->FindGui( "guis/demo_mainmenu.gui", true, false, true );
 	}
 	guiMainMenu_MapList = uiManager->AllocListGUI();
 	guiMainMenu_MapList->Config( guiMainMenu, "mapList" );
 	idAsyncNetwork::client.serverList.GUIConfig( guiMainMenu, "serverList" );
-	guiRestartMenu = uiManager->FindGui( "guis/restart.gui", true, false, true );
+	guiRestartMenu =
+		uiManager->FindGui( "guis/restart.gui", true, false, true );
 	guiGameOver = uiManager->FindGui( "guis/gameover.gui", true, false, true );
 	guiMsg = uiManager->FindGui( "guis/msg.gui", true, false, true );
-	guiTakeNotes = uiManager->FindGui( "guis/takeNotes.gui", true, false, true );
+	guiTakeNotes =
+		uiManager->FindGui( "guis/takeNotes.gui", true, false, true );
 	guiIntro = uiManager->FindGui( "guis/intro.gui", true, false, true );
 
 	whiteMaterial = declManager->FindMaterial( "_white" );
@@ -3049,7 +3233,8 @@ int idSessionLocal::GetLocalClientNum() {
 	} else if ( idAsyncNetwork::server.IsActive() ) {
 		if ( idAsyncNetwork::serverDedicated.GetInteger() == 0 ) {
 			return 0;
-		} else if ( idAsyncNetwork::server.IsClientInGame( idAsyncNetwork::serverDrawClient.GetInteger() ) ) {
+		} else if ( idAsyncNetwork::server.IsClientInGame(
+						idAsyncNetwork::serverDrawClient.GetInteger() ) ) {
 			return idAsyncNetwork::serverDrawClient.GetInteger();
 		} else {
 			return -1;
@@ -3065,7 +3250,10 @@ idSessionLocal::SetPlayingSoundWorld
 ===============
 */
 void idSessionLocal::SetPlayingSoundWorld() {
-	if ( guiActive && ( guiActive == guiMainMenu || guiActive == guiIntro || guiActive == guiLoading || ( guiActive == guiMsg && !mapSpawned ) ) ) {
+	if ( guiActive
+		&& ( guiActive == guiMainMenu || guiActive == guiIntro
+			|| guiActive == guiLoading
+			|| ( guiActive == guiMsg && !mapSpawned ) ) ) {
 		soundSystem->SetPlayingSoundWorld( menuSoundWorld );
 	} else {
 		soundSystem->SetPlayingSoundWorld( sw );
@@ -3076,8 +3264,8 @@ void idSessionLocal::SetPlayingSoundWorld() {
 ===============
 idSessionLocal::TimeHitch
 
-this is used by the sound system when an OnDemand sound is loaded, so the game action
-doesn't advance and get things out of sync
+this is used by the sound system when an OnDemand sound is loaded, so the game
+action doesn't advance and get things out of sync
 ===============
 */
 void idSessionLocal::TimeHitch( int msec ) {
@@ -3092,19 +3280,20 @@ idSessionLocal::ReadCDKey
 =================
 */
 void idSessionLocal::ReadCDKey( void ) {
-	idStr filename;
+	idStr   filename;
 	idFile *f;
-	char buffer[32];
+	char    buffer[32];
 
 	cdkey_state = CDKEY_UNKNOWN;
 
 	filename = "../" BASE_GAMEDIR "/" CDKEY_FILE;
-	f = fileSystem->OpenExplicitFileRead( fileSystem->RelativePathToOSPath( filename, "fs_savepath" ) );
+	f = fileSystem->OpenExplicitFileRead(
+		fileSystem->RelativePathToOSPath( filename, "fs_savepath" ) );
 	if ( !f ) {
 		common->Printf( "Couldn't read %s.\n", filename.c_str() );
-		cdkey[ 0 ] = '\0';
+		cdkey[0] = '\0';
 	} else {
-		memset( buffer, 0, sizeof(buffer) );
+		memset( buffer, 0, sizeof( buffer ) );
 		f->Read( buffer, CDKEY_BUF_LEN - 1 );
 		fileSystem->CloseFile( f );
 		idStr::Copynz( cdkey, buffer, CDKEY_BUF_LEN );
@@ -3113,12 +3302,13 @@ void idSessionLocal::ReadCDKey( void ) {
 	xpkey_state = CDKEY_UNKNOWN;
 
 	filename = "../" BASE_GAMEDIR "/" XPKEY_FILE;
-	f = fileSystem->OpenExplicitFileRead( fileSystem->RelativePathToOSPath( filename, "fs_savepath" ) );
+	f = fileSystem->OpenExplicitFileRead(
+		fileSystem->RelativePathToOSPath( filename, "fs_savepath" ) );
 	if ( !f ) {
 		common->Printf( "Couldn't read %s.\n", filename.c_str() );
-		xpkey[ 0 ] = '\0';
+		xpkey[0] = '\0';
 	} else {
-		memset( buffer, 0, sizeof(buffer) );
+		memset( buffer, 0, sizeof( buffer ) );
 		f->Read( buffer, CDKEY_BUF_LEN - 1 );
 		fileSystem->CloseFile( f );
 		idStr::Copynz( xpkey, buffer, CDKEY_BUF_LEN );
@@ -3131,14 +3321,16 @@ idSessionLocal::WriteCDKey
 ================
 */
 void idSessionLocal::WriteCDKey( void ) {
-	idStr filename;
-	idFile *f;
+	idStr       filename;
+	idFile     *f;
 	const char *OSPath;
 
 	filename = "../" BASE_GAMEDIR "/" CDKEY_FILE;
-	// OpenFileWrite advertises creating directories to the path if needed, but that won't work with a '..' in the path
-	// occasionally on windows, but mostly on Linux and OSX, the fs_savepath/base may not exist in full
-	OSPath = fileSystem->BuildOSPath( cvarSystem->GetCVarString( "fs_savepath" ), BASE_GAMEDIR, CDKEY_FILE );
+	// OpenFileWrite advertises creating directories to the path if needed, but
+	// that won't work with a '..' in the path occasionally on windows, but
+	// mostly on Linux and OSX, the fs_savepath/base may not exist in full
+	OSPath = fileSystem->BuildOSPath(
+		cvarSystem->GetCVarString( "fs_savepath" ), BASE_GAMEDIR, CDKEY_FILE );
 	fileSystem->CreateOSPath( OSPath );
 	f = fileSystem->OpenFileWrite( filename );
 	if ( !f ) {
@@ -3163,21 +3355,22 @@ void idSessionLocal::WriteCDKey( void ) {
 idSessionLocal::ClearKey
 ===============
 */
-void idSessionLocal::ClearCDKey( bool valid[ 2 ] ) {
-	if ( !valid[ 0 ] ) {
+void idSessionLocal::ClearCDKey( bool valid[2] ) {
+	if ( !valid[0] ) {
 		memset( cdkey, 0, CDKEY_BUF_LEN );
 		cdkey_state = CDKEY_UNKNOWN;
 	} else if ( cdkey_state == CDKEY_CHECKING ) {
-		// if a key was in checking and not explicitely asked for clearing, put it back to ok
+		// if a key was in checking and not explicitely asked for clearing, put
+		// it back to ok
 		cdkey_state = CDKEY_OK;
 	}
-	if ( !valid[ 1 ] ) {
+	if ( !valid[1] ) {
 		memset( xpkey, 0, CDKEY_BUF_LEN );
 		xpkey_state = CDKEY_UNKNOWN;
 	} else if ( xpkey_state == CDKEY_CHECKING ) {
 		xpkey_state = CDKEY_OK;
 	}
-	WriteCDKey( );
+	WriteCDKey();
 }
 
 /*
@@ -3201,13 +3394,16 @@ const char *idSessionLocal::GetCDKey( bool xp ) {
 /*
 ===============
 idSessionLocal::EmitGameAuth
-we toggled some key state to CDKEY_CHECKING. send a standalone auth packet to validate
+we toggled some key state to CDKEY_CHECKING. send a standalone auth packet to
+validate
 ===============
 */
 void idSessionLocal::EmitGameAuth( void ) {
 	// make sure the auth reply is empty, we use it to indicate an auth reply
 	authMsg.Empty();
-	if ( idAsyncNetwork::client.SendAuthCheck( cdkey_state == CDKEY_CHECKING ? cdkey : NULL, xpkey_state == CDKEY_CHECKING ? xpkey : NULL ) ) {		
+	if ( idAsyncNetwork::client.SendAuthCheck(
+			 cdkey_state == CDKEY_CHECKING ? cdkey : NULL,
+			 xpkey_state == CDKEY_CHECKING ? xpkey : NULL ) ) {
 		authEmitTimeout = Sys_Milliseconds() + CDKEY_AUTH_TIMEOUT;
 		common->DPrintf( "authing with the master..\n" );
 	} else {
@@ -3219,33 +3415,35 @@ void idSessionLocal::EmitGameAuth( void ) {
 		if ( xpkey_state == CDKEY_CHECKING ) {
 			xpkey_state = CDKEY_OK;
 		}
-	}	
+	}
 }
 
 /*
 ================
 idSessionLocal::CheckKey
-the function will only modify keys to _OK or _CHECKING if the offline checks are passed
-if the function returns false, the offline checks failed, and offline_valid holds which keys are bad
+the function will only modify keys to _OK or _CHECKING if the offline checks are
+passed if the function returns false, the offline checks failed, and
+offline_valid holds which keys are bad
 ================
 */
-bool idSessionLocal::CheckKey( const char *key, bool netConnect, bool offline_valid[ 2 ] ) {
-	char lkey[ 2 ][ CDKEY_BUF_LEN ];
-	char l_chk[ 2 ][ 3 ];
-	char s_chk[ 3 ];
-	int imax,i_key;
+bool idSessionLocal::CheckKey(
+	const char *key, bool netConnect, bool offline_valid[2] ) {
+	char         lkey[2][CDKEY_BUF_LEN];
+	char         l_chk[2][3];
+	char         s_chk[3];
+	int          imax, i_key;
 	unsigned int checksum, chk8;
-	bool edited_key[ 2 ];
+	bool         edited_key[2];
 
 	// make sure have a right input string
 	assert( strlen( key ) == ( CDKEY_BUF_LEN - 1 ) * 2 + 4 + 3 + 4 );
 
-	edited_key[ 0 ] = ( key[0] == '1' );
+	edited_key[0] = ( key[0] == '1' );
 	idStr::Copynz( lkey[0], key + 2, CDKEY_BUF_LEN );
 	idStr::ToUpper( lkey[0] );
 	idStr::Copynz( l_chk[0], key + CDKEY_BUF_LEN + 2, 3 );
 	idStr::ToUpper( l_chk[0] );
-	edited_key[ 1 ] = ( key[ CDKEY_BUF_LEN + 2 + 3 ] == '1' );
+	edited_key[1] = ( key[CDKEY_BUF_LEN + 2 + 3] == '1' );
 	idStr::Copynz( lkey[1], key + CDKEY_BUF_LEN + 7, CDKEY_BUF_LEN );
 	idStr::ToUpper( lkey[1] );
 	idStr::Copynz( l_chk[1], key + CDKEY_BUF_LEN * 2 + 7, 3 );
@@ -3256,35 +3454,39 @@ bool idSessionLocal::CheckKey( const char *key, bool netConnect, bool offline_va
 	} else {
 		imax = 1;
 	}
-	offline_valid[ 0 ] = offline_valid[ 1 ] = true;
-	for( i_key = 0; i_key < imax; i_key++ ) {
+	offline_valid[0] = offline_valid[1] = true;
+	for ( i_key = 0; i_key < imax; i_key++ ) {
 		// check that the characters are from the valid set
 		int i;
 		for ( i = 0; i < CDKEY_BUF_LEN - 1; i++ ) {
 			if ( !strchr( CDKEY_DIGITS, lkey[i_key][i] ) ) {
-				offline_valid[ i_key ] = false;
+				offline_valid[i_key] = false;
 				continue;
 			}
 		}
 
-		if ( edited_key[ i_key ] ) {
+		if ( edited_key[i_key] ) {
 			// verify the checksum for edited keys only
 			checksum = CRC32_BlockChecksum( lkey[i_key], CDKEY_BUF_LEN - 1 );
-			chk8 = ( checksum & 0xff ) ^ ( ( ( checksum & 0xff00 ) >> 8 ) ^ ( ( ( checksum & 0xff0000 ) >> 16 ) ^ ( ( checksum & 0xff000000 ) >> 24 ) ) );
+			chk8 = ( checksum & 0xff )
+				^ ( ( ( checksum & 0xff00 ) >> 8 )
+					^ ( ( ( checksum & 0xff0000 ) >> 16 )
+						^ ( ( checksum & 0xff000000 ) >> 24 ) ) );
 			idStr::snPrintf( s_chk, 3, "%02X", chk8 );
 			if ( idStr::Icmp( l_chk[i_key], s_chk ) != 0 ) {
-				offline_valid[ i_key ] = false;
+				offline_valid[i_key] = false;
 				continue;
 			}
 		}
 	}
-	
-	if ( !offline_valid[ 0 ] || !offline_valid[1] ) {
+
+	if ( !offline_valid[0] || !offline_valid[1] ) {
 		return false;
 	}
 
-	// offline checks passed, we'll return true and optionally emit key check requests
-	// the function should only modify the key states if the offline checks passed successfully
+	// offline checks passed, we'll return true and optionally emit key check
+	// requests the function should only modify the key states if the offline
+	// checks passed successfully
 
 	// set the keys, don't send a game auth if we are net connecting
 	idStr::Copynz( cdkey, lkey[0], CDKEY_BUF_LEN );
@@ -3312,20 +3514,20 @@ emit an auth packet to the master if possible and needed
 ===============
 */
 bool idSessionLocal::CDKeysAreValid( bool strict ) {
-	int i;
+	int  i;
 	bool emitAuth = false;
 
 	if ( cdkey_state == CDKEY_UNKNOWN ) {
 		if ( strlen( cdkey ) != CDKEY_BUF_LEN - 1 ) {
 			cdkey_state = CDKEY_INVALID;
 		} else {
-			for ( i = 0; i < CDKEY_BUF_LEN-1; i++ ) {
+			for ( i = 0; i < CDKEY_BUF_LEN - 1; i++ ) {
 				if ( !strchr( CDKEY_DIGITS, cdkey[i] ) ) {
 					cdkey_state = CDKEY_INVALID;
 					break;
 				}
 			}
-		}		
+		}
 		if ( cdkey_state == CDKEY_UNKNOWN ) {
 			cdkey_state = CDKEY_CHECKING;
 			emitAuth = true;
@@ -3333,10 +3535,10 @@ bool idSessionLocal::CDKeysAreValid( bool strict ) {
 	}
 	if ( xpkey_state == CDKEY_UNKNOWN ) {
 		if ( fileSystem->HasD3XP() ) {
-			if ( strlen( xpkey ) != CDKEY_BUF_LEN -1 ) {
+			if ( strlen( xpkey ) != CDKEY_BUF_LEN - 1 ) {
 				xpkey_state = CDKEY_INVALID;
 			} else {
-				for ( i = 0; i < CDKEY_BUF_LEN-1; i++ ) {
+				for ( i = 0; i < CDKEY_BUF_LEN - 1; i++ ) {
 					if ( !strchr( CDKEY_DIGITS, xpkey[i] ) ) {
 						xpkey_state = CDKEY_INVALID;
 					}
@@ -3353,12 +3555,16 @@ bool idSessionLocal::CDKeysAreValid( bool strict ) {
 	if ( emitAuth ) {
 		EmitGameAuth();
 	}
-	// make sure to keep the mainmenu gui up to date in case we made state changes
+	// make sure to keep the mainmenu gui up to date in case we made state
+	// changes
 	SetCDKeyGuiVars();
 	if ( strict ) {
-		return cdkey_state == CDKEY_OK && ( xpkey_state == CDKEY_OK || xpkey_state == CDKEY_NA );
+		return cdkey_state == CDKEY_OK
+			&& ( xpkey_state == CDKEY_OK || xpkey_state == CDKEY_NA );
 	} else {
-		return ( cdkey_state == CDKEY_OK || cdkey_state == CDKEY_CHECKING ) && ( xpkey_state == CDKEY_OK || xpkey_state == CDKEY_CHECKING || xpkey_state == CDKEY_NA );
+		return ( cdkey_state == CDKEY_OK || cdkey_state == CDKEY_CHECKING )
+			&& ( xpkey_state == CDKEY_OK || xpkey_state == CDKEY_CHECKING
+				|| xpkey_state == CDKEY_NA );
 	}
 }
 

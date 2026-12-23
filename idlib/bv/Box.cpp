@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -44,7 +50,7 @@ idBox box_zero( vec3_zero, vec3_zero, mat3_identity );
       |/        |/         +
       3---{2}---2
 
-	    - X +
+        - X +
 
   plane bits:
   0 = min x
@@ -58,63 +64,63 @@ idBox box_zero( vec3_zero, vec3_zero, mat3_identity );
 
 /*
 static int boxVertPlanes[8] = {
-	( (1<<0) | (1<<2) | (1<<4) ),
-	( (1<<1) | (1<<2) | (1<<4) ),
-	( (1<<1) | (1<<3) | (1<<4) ),
-	( (1<<0) | (1<<3) | (1<<4) ),
-	( (1<<0) | (1<<2) | (1<<5) ),
-	( (1<<1) | (1<<2) | (1<<5) ),
-	( (1<<1) | (1<<3) | (1<<5) ),
-	( (1<<0) | (1<<3) | (1<<5) )
+    ( (1<<0) | (1<<2) | (1<<4) ),
+    ( (1<<1) | (1<<2) | (1<<4) ),
+    ( (1<<1) | (1<<3) | (1<<4) ),
+    ( (1<<0) | (1<<3) | (1<<4) ),
+    ( (1<<0) | (1<<2) | (1<<5) ),
+    ( (1<<1) | (1<<2) | (1<<5) ),
+    ( (1<<1) | (1<<3) | (1<<5) ),
+    ( (1<<0) | (1<<3) | (1<<5) )
 };
 
 static int boxVertEdges[8][3] = {
-	// bottom
-	{ 3, 0, 8 },
-	{ 0, 1, 9 },
-	{ 1, 2, 10 },
-	{ 2, 3, 11 },
-	// top
-	{ 7, 4, 8 },
-	{ 4, 5, 9 },
-	{ 5, 6, 10 },
-	{ 6, 7, 11 }
+    // bottom
+    { 3, 0, 8 },
+    { 0, 1, 9 },
+    { 1, 2, 10 },
+    { 2, 3, 11 },
+    // top
+    { 7, 4, 8 },
+    { 4, 5, 9 },
+    { 5, 6, 10 },
+    { 6, 7, 11 }
 };
 
 static int boxEdgePlanes[12][2] = {
-	// bottom
-	{ 4, 2 },
-	{ 4, 1 },
-	{ 4, 3 },
-	{ 4, 0 },
-	// top
-	{ 5, 2 },
-	{ 5, 1 },
-	{ 5, 3 },
-	{ 5, 0 },
-	// sides
-	{ 0, 2 },
-	{ 2, 1 },
-	{ 1, 3 },
-	{ 3, 0 }
+    // bottom
+    { 4, 2 },
+    { 4, 1 },
+    { 4, 3 },
+    { 4, 0 },
+    // top
+    { 5, 2 },
+    { 5, 1 },
+    { 5, 3 },
+    { 5, 0 },
+    // sides
+    { 0, 2 },
+    { 2, 1 },
+    { 1, 3 },
+    { 3, 0 }
 };
 
 static int boxEdgeVerts[12][2] = {
-	// bottom
-	{ 0, 1 },
-	{ 1, 2 },
-	{ 2, 3 },
-	{ 3, 0 },
-	// top
-	{ 4, 5 },
-	{ 5, 6 },
-	{ 6, 7 },
-	{ 7, 4 },
-	// sides
-	{ 0, 4 },
-	{ 1, 5 },
-	{ 2, 6 },
-	{ 3, 7 }
+    // bottom
+    { 0, 1 },
+    { 1, 2 },
+    { 2, 3 },
+    { 3, 0 },
+    // top
+    { 4, 5 },
+    { 5, 6 },
+    { 6, 7 },
+    { 7, 4 },
+    // sides
+    { 0, 4 },
+    { 1, 5 },
+    { 2, 6 },
+    { 3, 7 }
 };
 */
 
@@ -185,14 +191,13 @@ static int boxPlaneBitsSilVerts[64][7] = {
 	{ 0, 0, 0, 0, 0, 0, 0 }, // 111111 = 63
 };
 
-
 /*
 ============
 idBox::AddPoint
 ============
 */
 bool idBox::AddPoint( const idVec3 &v ) {
-	idMat3 axis2;
+	idMat3   axis2;
 	idBounds bounds1, bounds2;
 
 	if ( extents[0] < 0.0f ) {
@@ -207,14 +212,16 @@ bool idBox::AddPoint( const idVec3 &v ) {
 	bounds1[0][2] = bounds1[1][2] = center * axis[2];
 	bounds1[0] -= extents;
 	bounds1[1] += extents;
-	if ( !bounds1.AddPoint( idVec3( v * axis[0], v * axis[1], v * axis[2] ) ) ) {
+	if ( !bounds1.AddPoint(
+			 idVec3( v * axis[0], v * axis[1], v * axis[2] ) ) ) {
 		// point is contained in the box
 		return false;
 	}
 
 	axis2[0] = v - center;
 	axis2[0].Normalize();
-	axis2[1] = axis[ Min3Index( axis2[0] * axis[0], axis2[0] * axis[1], axis2[0] * axis[2] ) ];
+	axis2[1] = axis[Min3Index(
+		axis2[0] * axis[0], axis2[0] * axis[1], axis2[0] * axis[2] )];
 	axis2[1] = axis2[1] - ( axis2[1] * axis2[0] ) * axis2[0];
 	axis2[1].Normalize();
 	axis2[2].Cross( axis2[0], axis2[1] );
@@ -227,8 +234,7 @@ bool idBox::AddPoint( const idVec3 &v ) {
 		center = ( bounds1[0] + bounds1[1] ) * 0.5f;
 		extents = bounds1[1] - center;
 		center *= axis;
-	}
-	else {
+	} else {
 		center = ( bounds2[0] + bounds2[1] ) * 0.5f;
 		extents = bounds2[1] - center;
 		center *= axis2;
@@ -243,10 +249,10 @@ idBox::AddBox
 ============
 */
 bool idBox::AddBox( const idBox &a ) {
-	int i, besti;
-	float v, bestv;
-	idVec3 dir;
-	idMat3 ax[4];
+	int      i, besti;
+	float    v, bestv;
+	idVec3   dir;
+	idMat3   ax[4];
 	idBounds bounds[4], b;
 
 	if ( a.extents[0] < 0.0f ) {
@@ -289,12 +295,14 @@ bool idBox::AddBox( const idBox &a ) {
 		return true;
 	}
 
-	// test axes aligned with the vector between the box centers and one of the box axis
+	// test axes aligned with the vector between the box centers and one of the
+	// box axis
 	dir = a.center - center;
 	dir.Normalize();
 	for ( i = 2; i < 4; i++ ) {
 		ax[i][0] = dir;
-		ax[i][1] = ax[i-2][ Min3Index( dir * ax[i-2][0], dir * ax[i-2][1], dir * ax[i-2][2] ) ];
+		ax[i][1] = ax[i - 2][Min3Index(
+			dir * ax[i - 2][0], dir * ax[i - 2][1], dir * ax[i - 2][2] )];
 		ax[i][1] = ax[i][1] - ( ax[i][1] * dir ) * dir;
 		ax[i][1].Normalize();
 		ax[i][2].Cross( dir, ax[i][1] );
@@ -333,9 +341,9 @@ float idBox::PlaneDistance( const idPlane &plane ) const {
 	float d1, d2;
 
 	d1 = plane.Distance( center );
-	d2 = idMath::Fabs( extents[0] * plane.Normal()[0] ) +
-			idMath::Fabs( extents[1] * plane.Normal()[1] ) +
-				idMath::Fabs( extents[2] * plane.Normal()[2] );
+	d2 = idMath::Fabs( extents[0] * plane.Normal()[0] )
+		+ idMath::Fabs( extents[1] * plane.Normal()[1] )
+		+ idMath::Fabs( extents[2] * plane.Normal()[2] );
 
 	if ( d1 - d2 > 0.0f ) {
 		return d1 - d2;
@@ -355,9 +363,9 @@ int idBox::PlaneSide( const idPlane &plane, const float epsilon ) const {
 	float d1, d2;
 
 	d1 = plane.Distance( center );
-	d2 = idMath::Fabs( extents[0] * plane.Normal()[0] ) +
-			idMath::Fabs( extents[1] * plane.Normal()[1] ) +
-				idMath::Fabs( extents[2] * plane.Normal()[2] );
+	d2 = idMath::Fabs( extents[0] * plane.Normal()[0] )
+		+ idMath::Fabs( extents[1] * plane.Normal()[1] )
+		+ idMath::Fabs( extents[2] * plane.Normal()[2] );
 
 	if ( d1 - d2 > epsilon ) {
 		return PLANESIDE_FRONT;
@@ -374,158 +382,161 @@ idBox::IntersectsBox
 ============
 */
 bool idBox::IntersectsBox( const idBox &a ) const {
-    idVec3 dir;			// vector between centers
-    float c[3][3];		// matrix c = axis.Transpose() * a.axis
-    float ac[3][3];		// absolute values of c
-    float axisdir[3];	// axis[i] * dir
-    float d, e0, e1;	// distance between centers and projected extents
+	idVec3 dir;        // vector between centers
+	float  c[3][3];    // matrix c = axis.Transpose() * a.axis
+	float  ac[3][3];   // absolute values of c
+	float  axisdir[3]; // axis[i] * dir
+	float  d, e0, e1;  // distance between centers and projected extents
 
 	dir = a.center - center;
-    
-    // axis C0 + t * A0
-    c[0][0] = axis[0] * a.axis[0];
-    c[0][1] = axis[0] * a.axis[1];
-    c[0][2] = axis[0] * a.axis[2];
-    axisdir[0] = axis[0] * dir;
-    ac[0][0] = idMath::Fabs( c[0][0] );
-    ac[0][1] = idMath::Fabs( c[0][1] );
-    ac[0][2] = idMath::Fabs( c[0][2] );
 
-    d = idMath::Fabs( axisdir[0] );
+	// axis C0 + t * A0
+	c[0][0] = axis[0] * a.axis[0];
+	c[0][1] = axis[0] * a.axis[1];
+	c[0][2] = axis[0] * a.axis[2];
+	axisdir[0] = axis[0] * dir;
+	ac[0][0] = idMath::Fabs( c[0][0] );
+	ac[0][1] = idMath::Fabs( c[0][1] );
+	ac[0][2] = idMath::Fabs( c[0][2] );
+
+	d = idMath::Fabs( axisdir[0] );
 	e0 = extents[0];
-    e1 = a.extents[0] * ac[0][0] + a.extents[1] * ac[0][1] + a.extents[2] * ac[0][2];
+	e1 = a.extents[0] * ac[0][0] + a.extents[1] * ac[0][1]
+		+ a.extents[2] * ac[0][2];
 	if ( d > e0 + e1 ) {
-        return false;
+		return false;
 	}
 
-    // axis C0 + t * A1
-    c[1][0] = axis[1] * a.axis[0];
-    c[1][1] = axis[1] * a.axis[1];
-    c[1][2] = axis[1] * a.axis[2];
-    axisdir[1] = axis[1] * dir;
-    ac[1][0] = idMath::Fabs( c[1][0] );
-    ac[1][1] = idMath::Fabs( c[1][1] );
-    ac[1][2] = idMath::Fabs( c[1][2] );
+	// axis C0 + t * A1
+	c[1][0] = axis[1] * a.axis[0];
+	c[1][1] = axis[1] * a.axis[1];
+	c[1][2] = axis[1] * a.axis[2];
+	axisdir[1] = axis[1] * dir;
+	ac[1][0] = idMath::Fabs( c[1][0] );
+	ac[1][1] = idMath::Fabs( c[1][1] );
+	ac[1][2] = idMath::Fabs( c[1][2] );
 
-    d = idMath::Fabs( axisdir[1] );
+	d = idMath::Fabs( axisdir[1] );
 	e0 = extents[1];
-    e1 = a.extents[0] * ac[1][0] + a.extents[1] * ac[1][1] + a.extents[2] * ac[1][2];
+	e1 = a.extents[0] * ac[1][0] + a.extents[1] * ac[1][1]
+		+ a.extents[2] * ac[1][2];
 	if ( d > e0 + e1 ) {
-        return false;
+		return false;
 	}
 
-    // axis C0 + t * A2
-    c[2][0] = axis[2] * a.axis[0];
-    c[2][1] = axis[2] * a.axis[1];
-    c[2][2] = axis[2] * a.axis[2];
-    axisdir[2] = axis[2] * dir;
-    ac[2][0] = idMath::Fabs( c[2][0] );
-    ac[2][1] = idMath::Fabs( c[2][1] );
-    ac[2][2] = idMath::Fabs( c[2][2] );
+	// axis C0 + t * A2
+	c[2][0] = axis[2] * a.axis[0];
+	c[2][1] = axis[2] * a.axis[1];
+	c[2][2] = axis[2] * a.axis[2];
+	axisdir[2] = axis[2] * dir;
+	ac[2][0] = idMath::Fabs( c[2][0] );
+	ac[2][1] = idMath::Fabs( c[2][1] );
+	ac[2][2] = idMath::Fabs( c[2][2] );
 
-    d = idMath::Fabs( axisdir[2] );
+	d = idMath::Fabs( axisdir[2] );
 	e0 = extents[2];
-    e1 = a.extents[0] * ac[2][0] + a.extents[1] * ac[2][1] + a.extents[2] * ac[2][2];
+	e1 = a.extents[0] * ac[2][0] + a.extents[1] * ac[2][1]
+		+ a.extents[2] * ac[2][2];
 	if ( d > e0 + e1 ) {
-        return false;
+		return false;
 	}
 
-    // axis C0 + t * B0
-    d = idMath::Fabs( a.axis[0] * dir );
-    e0 = extents[0] * ac[0][0] + extents[1] * ac[1][0] + extents[2] * ac[2][0];
+	// axis C0 + t * B0
+	d = idMath::Fabs( a.axis[0] * dir );
+	e0 = extents[0] * ac[0][0] + extents[1] * ac[1][0] + extents[2] * ac[2][0];
 	e1 = a.extents[0];
 	if ( d > e0 + e1 ) {
-        return false;
+		return false;
 	}
 
-    // axis C0 + t * B1
-    d = idMath::Fabs( a.axis[1] * dir );
-    e0 = extents[0] * ac[0][1] + extents[1] * ac[1][1] + extents[2] * ac[2][1];
+	// axis C0 + t * B1
+	d = idMath::Fabs( a.axis[1] * dir );
+	e0 = extents[0] * ac[0][1] + extents[1] * ac[1][1] + extents[2] * ac[2][1];
 	e1 = a.extents[1];
 	if ( d > e0 + e1 ) {
-        return false;
+		return false;
 	}
 
-    // axis C0 + t * B2
-    d = idMath::Fabs( a.axis[2] * dir );
-    e0 = extents[0] * ac[0][2] + extents[1] * ac[1][2] + extents[2] * ac[2][2];
+	// axis C0 + t * B2
+	d = idMath::Fabs( a.axis[2] * dir );
+	e0 = extents[0] * ac[0][2] + extents[1] * ac[1][2] + extents[2] * ac[2][2];
 	e1 = a.extents[2];
 	if ( d > e0 + e1 ) {
-        return false;
+		return false;
 	}
 
-    // axis C0 + t * A0xB0
-    d = idMath::Fabs( axisdir[2] * c[1][0] - axisdir[1] * c[2][0] );
-    e0 = extents[1] * ac[2][0] + extents[2] * ac[1][0];
-    e1 = a.extents[1] * ac[0][2] + a.extents[2] * ac[0][1];
+	// axis C0 + t * A0xB0
+	d = idMath::Fabs( axisdir[2] * c[1][0] - axisdir[1] * c[2][0] );
+	e0 = extents[1] * ac[2][0] + extents[2] * ac[1][0];
+	e1 = a.extents[1] * ac[0][2] + a.extents[2] * ac[0][1];
 	if ( d > e0 + e1 ) {
-        return false;
+		return false;
 	}
 
-    // axis C0 + t * A0xB1
-    d = idMath::Fabs( axisdir[2] * c[1][1] - axisdir[1] * c[2][1] );
-    e0 = extents[1] * ac[2][1] + extents[2] * ac[1][1];
-    e1 = a.extents[0] * ac[0][2] + a.extents[2] * ac[0][0];
+	// axis C0 + t * A0xB1
+	d = idMath::Fabs( axisdir[2] * c[1][1] - axisdir[1] * c[2][1] );
+	e0 = extents[1] * ac[2][1] + extents[2] * ac[1][1];
+	e1 = a.extents[0] * ac[0][2] + a.extents[2] * ac[0][0];
 	if ( d > e0 + e1 ) {
-        return false;
+		return false;
 	}
 
-    // axis C0 + t * A0xB2
-    d = idMath::Fabs( axisdir[2] * c[1][2] - axisdir[1] * c[2][2] );
-    e0 = extents[1] * ac[2][2] + extents[2] * ac[1][2];
-    e1 = a.extents[0] * ac[0][1] + a.extents[1] * ac[0][0];
-    if ( d > e0 + e1 ) {
-        return false;
-	}
-
-    // axis C0 + t * A1xB0
-    d = idMath::Fabs( axisdir[0] * c[2][0] - axisdir[2] * c[0][0] );
-    e0 = extents[0] * ac[2][0] + extents[2] * ac[0][0];
-    e1 = a.extents[1] * ac[1][2] + a.extents[2] * ac[1][1];
+	// axis C0 + t * A0xB2
+	d = idMath::Fabs( axisdir[2] * c[1][2] - axisdir[1] * c[2][2] );
+	e0 = extents[1] * ac[2][2] + extents[2] * ac[1][2];
+	e1 = a.extents[0] * ac[0][1] + a.extents[1] * ac[0][0];
 	if ( d > e0 + e1 ) {
-        return false;
+		return false;
 	}
 
-    // axis C0 + t * A1xB1
-    d = idMath::Fabs( axisdir[0] * c[2][1] - axisdir[2] * c[0][1] );
-    e0 = extents[0] * ac[2][1] + extents[2] * ac[0][1];
-    e1 = a.extents[0] * ac[1][2] + a.extents[2] * ac[1][0];
+	// axis C0 + t * A1xB0
+	d = idMath::Fabs( axisdir[0] * c[2][0] - axisdir[2] * c[0][0] );
+	e0 = extents[0] * ac[2][0] + extents[2] * ac[0][0];
+	e1 = a.extents[1] * ac[1][2] + a.extents[2] * ac[1][1];
 	if ( d > e0 + e1 ) {
-        return false;
+		return false;
 	}
 
-    // axis C0 + t * A1xB2
-    d = idMath::Fabs( axisdir[0] * c[2][2] - axisdir[2] * c[0][2] );
-    e0 = extents[0] * ac[2][2] + extents[2] * ac[0][2];
-    e1 = a.extents[0] * ac[1][1] + a.extents[1] * ac[1][0];
+	// axis C0 + t * A1xB1
+	d = idMath::Fabs( axisdir[0] * c[2][1] - axisdir[2] * c[0][1] );
+	e0 = extents[0] * ac[2][1] + extents[2] * ac[0][1];
+	e1 = a.extents[0] * ac[1][2] + a.extents[2] * ac[1][0];
 	if ( d > e0 + e1 ) {
-        return false;
+		return false;
 	}
 
-    // axis C0 + t * A2xB0
-    d = idMath::Fabs( axisdir[1] * c[0][0] - axisdir[0] * c[1][0] );
-    e0 = extents[0] * ac[1][0] + extents[1] * ac[0][0];
-    e1 = a.extents[1] * ac[2][2] + a.extents[2] * ac[2][1];
+	// axis C0 + t * A1xB2
+	d = idMath::Fabs( axisdir[0] * c[2][2] - axisdir[2] * c[0][2] );
+	e0 = extents[0] * ac[2][2] + extents[2] * ac[0][2];
+	e1 = a.extents[0] * ac[1][1] + a.extents[1] * ac[1][0];
 	if ( d > e0 + e1 ) {
-        return false;
+		return false;
 	}
 
-    // axis C0 + t * A2xB1
-    d = idMath::Fabs( axisdir[1] * c[0][1] - axisdir[0] * c[1][1] );
-    e0 = extents[0] * ac[1][1] + extents[1] * ac[0][1];
-    e1 = a.extents[0] * ac[2][2] + a.extents[2] * ac[2][0];
+	// axis C0 + t * A2xB0
+	d = idMath::Fabs( axisdir[1] * c[0][0] - axisdir[0] * c[1][0] );
+	e0 = extents[0] * ac[1][0] + extents[1] * ac[0][0];
+	e1 = a.extents[1] * ac[2][2] + a.extents[2] * ac[2][1];
 	if ( d > e0 + e1 ) {
-        return false;
+		return false;
 	}
 
-    // axis C0 + t * A2xB2
-    d = idMath::Fabs( axisdir[1] * c[0][2] - axisdir[0] * c[1][2] );
-    e0 = extents[0] * ac[1][2] + extents[1] * ac[0][2];
-    e1 = a.extents[0] * ac[2][1] + a.extents[1] * ac[2][0];
+	// axis C0 + t * A2xB1
+	d = idMath::Fabs( axisdir[1] * c[0][1] - axisdir[0] * c[1][1] );
+	e0 = extents[0] * ac[1][1] + extents[1] * ac[0][1];
+	e1 = a.extents[0] * ac[2][2] + a.extents[2] * ac[2][0];
 	if ( d > e0 + e1 ) {
-        return false;
+		return false;
 	}
-    return true;
+
+	// axis C0 + t * A2xB2
+	d = idMath::Fabs( axisdir[1] * c[0][2] - axisdir[0] * c[1][2] );
+	e0 = extents[0] * ac[1][2] + extents[1] * ac[0][2];
+	e1 = a.extents[0] * ac[2][1] + a.extents[1] * ac[2][0];
+	if ( d > e0 + e1 ) {
+		return false;
+	}
+	return true;
 }
 
 /*
@@ -536,41 +547,44 @@ idBox::LineIntersection
 ============
 */
 bool idBox::LineIntersection( const idVec3 &start, const idVec3 &end ) const {
-    float ld[3];
-    idVec3 lineDir = 0.5f * ( end - start );
-    idVec3 lineCenter = start + lineDir;
-    idVec3 dir = lineCenter - center;
+	float  ld[3];
+	idVec3 lineDir = 0.5f * ( end - start );
+	idVec3 lineCenter = start + lineDir;
+	idVec3 dir = lineCenter - center;
 
-    ld[0] = idMath::Fabs( lineDir * axis[0] );
+	ld[0] = idMath::Fabs( lineDir * axis[0] );
 	if ( idMath::Fabs( dir * axis[0] ) > extents[0] + ld[0] ) {
-        return false;
+		return false;
 	}
 
-    ld[1] = idMath::Fabs( lineDir * axis[1] );
+	ld[1] = idMath::Fabs( lineDir * axis[1] );
 	if ( idMath::Fabs( dir * axis[1] ) > extents[1] + ld[1] ) {
-        return false;
+		return false;
 	}
 
-    ld[2] = idMath::Fabs( lineDir * axis[2] );
+	ld[2] = idMath::Fabs( lineDir * axis[2] );
 	if ( idMath::Fabs( dir * axis[2] ) > extents[2] + ld[2] ) {
-        return false;
+		return false;
 	}
 
-    idVec3 cross = lineDir.Cross( dir );
+	idVec3 cross = lineDir.Cross( dir );
 
-	if ( idMath::Fabs( cross * axis[0] ) > extents[1] * ld[2] + extents[2] * ld[1] ) {
-        return false;
+	if ( idMath::Fabs( cross * axis[0] )
+		> extents[1] * ld[2] + extents[2] * ld[1] ) {
+		return false;
 	}
 
-	if ( idMath::Fabs( cross * axis[1] ) > extents[0] * ld[2] + extents[2] * ld[0] ) {
-        return false;
+	if ( idMath::Fabs( cross * axis[1] )
+		> extents[0] * ld[2] + extents[2] * ld[0] ) {
+		return false;
 	}
 
-	if ( idMath::Fabs( cross * axis[2] ) > extents[0] * ld[1] + extents[1] * ld[0] ) {
-        return false;
+	if ( idMath::Fabs( cross * axis[2] )
+		> extents[0] * ld[1] + extents[1] * ld[0] ) {
+		return false;
 	}
 
-    return true;
+	return true;
 }
 
 /*
@@ -578,7 +592,8 @@ bool idBox::LineIntersection( const idVec3 &start, const idVec3 &end ) const {
 BoxPlaneClip
 ============
 */
-static bool BoxPlaneClip( const float denom, const float numer, float &scale0, float &scale1 ) {
+static bool BoxPlaneClip(
+	const float denom, const float numer, float &scale0, float &scale1 ) {
 	if ( denom > 0.0f ) {
 		if ( numer > denom * scale1 ) {
 			return false;
@@ -587,8 +602,7 @@ static bool BoxPlaneClip( const float denom, const float numer, float &scale0, f
 			scale0 = numer / denom;
 		}
 		return true;
-	}
-	else if ( denom < 0.0f ) {
+	} else if ( denom < 0.0f ) {
 		if ( numer > denom * scale0 ) {
 			return false;
 		}
@@ -596,8 +610,7 @@ static bool BoxPlaneClip( const float denom, const float numer, float &scale0, f
 			scale1 = numer / denom;
 		}
 		return true;
-	}
-	else {
+	} else {
 		return ( numer <= 0.0f );
 	}
 }
@@ -611,7 +624,8 @@ idBox::RayIntersection
   If start is inside the box then scale1 < 0 and scale2 > 0.
 ============
 */
-bool idBox::RayIntersection( const idVec3 &start, const idVec3 &dir, float &scale1, float &scale2 ) const {
+bool idBox::RayIntersection( const idVec3 &start, const idVec3 &dir,
+	float &scale1, float &scale2 ) const {
 	idVec3 localStart, localDir;
 
 	localStart = ( start - center ) * axis.Transpose();
@@ -619,12 +633,18 @@ bool idBox::RayIntersection( const idVec3 &start, const idVec3 &dir, float &scal
 
 	scale1 = -idMath::INFINITY;
 	scale2 = idMath::INFINITY;
-    return	BoxPlaneClip(  localDir.x, -localStart.x - extents[0], scale1, scale2 ) &&
-			BoxPlaneClip( -localDir.x,  localStart.x - extents[0], scale1, scale2 ) &&
-			BoxPlaneClip(  localDir.y, -localStart.y - extents[1], scale1, scale2 ) &&
-			BoxPlaneClip( -localDir.y,  localStart.y - extents[1], scale1, scale2 ) &&
-			BoxPlaneClip(  localDir.z, -localStart.z - extents[2], scale1, scale2 ) &&
-			BoxPlaneClip( -localDir.z,  localStart.z - extents[2], scale1, scale2 );
+	return BoxPlaneClip(
+			   localDir.x, -localStart.x - extents[0], scale1, scale2 )
+		&& BoxPlaneClip(
+			-localDir.x, localStart.x - extents[0], scale1, scale2 )
+		&& BoxPlaneClip(
+			localDir.y, -localStart.y - extents[1], scale1, scale2 )
+		&& BoxPlaneClip(
+			-localDir.y, localStart.y - extents[1], scale1, scale2 )
+		&& BoxPlaneClip(
+			localDir.z, -localStart.z - extents[2], scale1, scale2 )
+		&& BoxPlaneClip(
+			-localDir.z, localStart.z - extents[2], scale1, scale2 );
 }
 
 /*
@@ -635,12 +655,12 @@ idBox::FromPoints
 ============
 */
 void idBox::FromPoints( const idVec3 *points, const int numPoints ) {
-	int i;
-	float invNumPoints, sumXX, sumXY, sumXZ, sumYY, sumYZ, sumZZ;
-	idVec3 dir;
+	int      i;
+	float    invNumPoints, sumXX, sumXY, sumXZ, sumYY, sumYZ, sumZZ;
+	idVec3   dir;
 	idBounds bounds;
-	idMatX eigenVectors;
-	idVecX eigenValues;
+	idMatX   eigenVectors;
+	idVecX   eigenValues;
 
 	// compute mean of points
 	center = points[0];
@@ -651,8 +671,12 @@ void idBox::FromPoints( const idVec3 *points, const int numPoints ) {
 	center *= invNumPoints;
 
 	// compute covariances of points
-	sumXX = 0.0f; sumXY = 0.0f; sumXZ = 0.0f;
-	sumYY = 0.0f; sumYZ = 0.0f; sumZZ = 0.0f;
+	sumXX = 0.0f;
+	sumXY = 0.0f;
+	sumXZ = 0.0f;
+	sumYY = 0.0f;
+	sumYZ = 0.0f;
+	sumZZ = 0.0f;
 	for ( i = 0; i < numPoints; i++ ) {
 		dir = points[i] - center;
 		sumXX += dir.x * dir.x;
@@ -699,11 +723,13 @@ void idBox::FromPoints( const idVec3 *points, const int numPoints ) {
 	extents[1] = eigenValues[0];
 	extents[2] = eigenValues[0];
 
-	// refine by calculating the bounds of the points projected onto the axis and adjusting the center and extents
+	// refine by calculating the bounds of the points projected onto the axis
+	// and adjusting the center and extents
 	bounds.Clear();
-    for ( i = 0; i < numPoints; i++ ) {
-		bounds.AddPoint( idVec3( points[i] * axis[0], points[i] * axis[1], points[i] * axis[2] ) );
-    }
+	for ( i = 0; i < numPoints; i++ ) {
+		bounds.AddPoint( idVec3(
+			points[i] * axis[0], points[i] * axis[1], points[i] * axis[2] ) );
+	}
 	center = ( bounds[0] + bounds[1] ) * 0.5f;
 	extents = bounds[1] - center;
 	center *= axis;
@@ -716,7 +742,8 @@ idBox::FromPointTranslation
   Most tight box for the translational movement of the given point.
 ============
 */
-void idBox::FromPointTranslation( const idVec3 &point, const idVec3 &translation ) {
+void idBox::FromPointTranslation(
+	const idVec3 &point, const idVec3 &translation ) {
 	// FIXME: implement
 }
 
@@ -738,7 +765,8 @@ idBox::FromPointRotation
   Most tight bounds for the rotational movement of the given point.
 ============
 */
-void idBox::FromPointRotation( const idVec3 &point, const idRotation &rotation ) {
+void idBox::FromPointRotation(
+	const idVec3 &point, const idRotation &rotation ) {
 	// FIXME: implement
 }
 
@@ -784,9 +812,10 @@ void idBox::ToPoints( idVec3 points[8] ) const {
 idBox::GetProjectionSilhouetteVerts
 ============
 */
-int idBox::GetProjectionSilhouetteVerts( const idVec3 &projectionOrigin, idVec3 silVerts[6] ) const {
-	float f;
-	int i, planeBits, *index;
+int idBox::GetProjectionSilhouetteVerts(
+	const idVec3 &projectionOrigin, idVec3 silVerts[6] ) const {
+	float  f;
+	int    i, planeBits, *index;
 	idVec3 points[8], dir1, dir2;
 
 	ToPoints( points );
@@ -808,7 +837,7 @@ int idBox::GetProjectionSilhouetteVerts( const idVec3 &projectionOrigin, idVec3 
 
 	index = boxPlaneBitsSilVerts[planeBits];
 	for ( i = 0; i < index[0]; i++ ) {
-		silVerts[i] = points[index[i+1]];
+		silVerts[i] = points[index[i + 1]];
 	}
 
 	return index[0];
@@ -819,9 +848,10 @@ int idBox::GetProjectionSilhouetteVerts( const idVec3 &projectionOrigin, idVec3 
 idBox::GetParallelProjectionSilhouetteVerts
 ============
 */
-int idBox::GetParallelProjectionSilhouetteVerts( const idVec3 &projectionDir, idVec3 silVerts[6] ) const {
-	float f;
-	int i, planeBits, *index;
+int idBox::GetParallelProjectionSilhouetteVerts(
+	const idVec3 &projectionDir, idVec3 silVerts[6] ) const {
+	float  f;
+	int    i, planeBits, *index;
 	idVec3 points[8];
 
 	ToPoints( points );
@@ -842,7 +872,7 @@ int idBox::GetParallelProjectionSilhouetteVerts( const idVec3 &projectionDir, id
 
 	index = boxPlaneBitsSilVerts[planeBits];
 	for ( i = 0; i < index[0]; i++ ) {
-		silVerts[i] = points[index[i+1]];
+		silVerts[i] = points[index[i + 1]];
 	}
 
 	return index[0];

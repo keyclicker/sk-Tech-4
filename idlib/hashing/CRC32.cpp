@@ -8,8 +8,8 @@
    Copyright (C) 1995-1998 Mark Adler
 */
 
-#define CRC32_INIT_VALUE	0xffffffff
-#define CRC32_XOR_VALUE		0xffffffff
+#define CRC32_INIT_VALUE 0xffffffff
+#define CRC32_XOR_VALUE  0xffffffff
 
 #ifdef CREATE_CRC_TABLE
 
@@ -41,10 +41,10 @@ static unsigned int crctable[256];
 */
 
 void make_crc_table( void ) {
-	int i, j;
-	unsigned int c, poly;
+	int               i, j;
+	unsigned int      c, poly;
 	/* terms of polynomial defining this crc (except x^32): */
-	static const byte p[] = {0,1,2,4,5,7,8,10,11,12,16,22,23,26};
+	static const byte p[] = { 0, 1, 2, 4, 5, 7, 8, 10, 11, 12, 16, 22, 23, 26 };
 
 	/* make exclusive-or pattern from polynomial (0xedb88320L) */
 	poly = 0L;
@@ -66,6 +66,7 @@ void make_crc_table( void ) {
 /*
   Table of CRC-32's of all single-byte values (made by make_crc_table)
 */
+// clang-format off
 static unsigned int crctable[256] = {
 	0x00000000L, 0x77073096L, 0xee0e612cL, 0x990951baL,
 	0x076dc419L, 0x706af48fL, 0xe963a535L, 0x9e6495a3L,
@@ -132,6 +133,7 @@ static unsigned int crctable[256] = {
 	0xb3667a2eL, 0xc4614ab8L, 0x5d681b02L, 0x2a6f2b94L,
 	0xb40bbe37L, 0xc30c8ea1L, 0x5a05df1bL, 0x2d02ef8dL
 };
+// clang-format on
 
 #endif
 
@@ -140,16 +142,17 @@ void CRC32_InitChecksum( unsigned int &crcvalue ) {
 }
 
 void CRC32_Update( unsigned int &crcvalue, const byte data ) {
-	crcvalue = crctable[ ( crcvalue ^ data ) & 0xff ] ^ ( crcvalue >> 8 );
+	crcvalue = crctable[( crcvalue ^ data ) & 0xff] ^ ( crcvalue >> 8 );
 }
 
-void CRC32_UpdateChecksum( unsigned int &crcvalue, const void *data, int length ) {
-	unsigned int crc;
-	const unsigned char *buf = (const unsigned char *) data;
+void CRC32_UpdateChecksum(
+	unsigned int &crcvalue, const void *data, int length ) {
+	unsigned int         crc;
+	const unsigned char *buf = (const unsigned char *)data;
 
 	crc = crcvalue;
-	while( length-- ) {
-		crc = crctable[ ( crc ^ ( *buf++ ) ) & 0xff ] ^ ( crc >> 8 );
+	while ( length-- ) {
+		crc = crctable[( crc ^ ( *buf++ ) ) & 0xff] ^ ( crc >> 8 );
 	}
 	crcvalue = crc;
 }

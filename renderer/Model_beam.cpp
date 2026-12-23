@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -47,7 +53,7 @@ idRenderModelBeam::IsDynamicModel
 ===============
 */
 dynamicModel_t idRenderModelBeam::IsDynamicModel() const {
-	return DM_CONTINUOUS;	// regenerate for every view
+	return DM_CONTINUOUS; // regenerate for every view
 }
 
 /*
@@ -56,7 +62,7 @@ idRenderModelBeam::IsLoaded
 ===============
 */
 bool idRenderModelBeam::IsLoaded() const {
-	return true;	// don't ever need to load
+	return true; // don't ever need to load
 }
 
 /*
@@ -64,10 +70,12 @@ bool idRenderModelBeam::IsLoaded() const {
 idRenderModelBeam::InstantiateDynamicModel
 ===============
 */
-idRenderModel *idRenderModelBeam::InstantiateDynamicModel( const struct renderEntity_s *renderEntity, const struct viewDef_s *viewDef, idRenderModel *cachedModel ) {
+idRenderModel *idRenderModelBeam::InstantiateDynamicModel(
+	const struct renderEntity_s *renderEntity, const struct viewDef_s *viewDef,
+	idRenderModel *cachedModel ) {
 	idRenderModelStatic *staticModel;
-	srfTriangles_t *tri;
-	modelSurface_t surf;
+	srfTriangles_t      *tri;
+	modelSurface_t       surf;
 
 	if ( cachedModel ) {
 		delete cachedModel;
@@ -80,7 +88,6 @@ idRenderModel *idRenderModelBeam::InstantiateDynamicModel( const struct renderEn
 	}
 
 	if ( cachedModel != NULL ) {
-
 		assert( dynamic_cast<idRenderModelStatic *>( cachedModel ) != NULL );
 		assert( idStr::Icmp( cachedModel->Name(), beam_SnapshotName ) == 0 );
 
@@ -89,7 +96,6 @@ idRenderModel *idRenderModelBeam::InstantiateDynamicModel( const struct renderEn
 		tri = surf.geometry;
 
 	} else {
-
 		staticModel = new idRenderModelStatic;
 		staticModel->InitEmpty( beam_SnapshotName );
 
@@ -129,31 +135,37 @@ idRenderModel *idRenderModelBeam::InstantiateDynamicModel( const struct renderEn
 		staticModel->AddSurface( surf );
 	}
 
-	idVec3	target = *reinterpret_cast<const idVec3 *>( &renderEntity->shaderParms[SHADERPARM_BEAM_END_X] );
+	idVec3 target = *reinterpret_cast<const idVec3 *>(
+		&renderEntity->shaderParms[SHADERPARM_BEAM_END_X] );
 
 	// we need the view direction to project the minor axis of the tube
 	// as the view changes
-	idVec3	localView, localTarget;
-	float	modelMatrix[16];
-	R_AxisToModelMatrix( renderEntity->axis, renderEntity->origin, modelMatrix );
-	R_GlobalPointToLocal( modelMatrix, viewDef->renderView.vieworg, localView ); 
-	R_GlobalPointToLocal( modelMatrix, target, localTarget ); 
+	idVec3 localView, localTarget;
+	float  modelMatrix[16];
+	R_AxisToModelMatrix(
+		renderEntity->axis, renderEntity->origin, modelMatrix );
+	R_GlobalPointToLocal( modelMatrix, viewDef->renderView.vieworg, localView );
+	R_GlobalPointToLocal( modelMatrix, target, localTarget );
 
-	idVec3	major = localTarget;
-	idVec3	minor;
+	idVec3 major = localTarget;
+	idVec3 minor;
 
-	idVec3	mid = 0.5f * localTarget;
-	idVec3	dir = mid - localView;
+	idVec3 mid = 0.5f * localTarget;
+	idVec3 dir = mid - localView;
 	minor.Cross( major, dir );
 	minor.Normalize();
 	if ( renderEntity->shaderParms[SHADERPARM_BEAM_WIDTH] != 0.0f ) {
 		minor *= renderEntity->shaderParms[SHADERPARM_BEAM_WIDTH] * 0.5f;
 	}
 
-	int red		= idMath::FtoiFast( renderEntity->shaderParms[SHADERPARM_RED] * 255.0f );
-	int green	= idMath::FtoiFast( renderEntity->shaderParms[SHADERPARM_GREEN] * 255.0f );
-	int blue	= idMath::FtoiFast( renderEntity->shaderParms[SHADERPARM_BLUE] * 255.0f );
-	int alpha	= idMath::FtoiFast( renderEntity->shaderParms[SHADERPARM_ALPHA] * 255.0f );
+	int red =
+		idMath::FtoiFast( renderEntity->shaderParms[SHADERPARM_RED] * 255.0f );
+	int green = idMath::FtoiFast(
+		renderEntity->shaderParms[SHADERPARM_GREEN] * 255.0f );
+	int blue =
+		idMath::FtoiFast( renderEntity->shaderParms[SHADERPARM_BLUE] * 255.0f );
+	int alpha = idMath::FtoiFast(
+		renderEntity->shaderParms[SHADERPARM_ALPHA] * 255.0f );
 
 	tri->verts[0].xyz = minor;
 	tri->verts[0].color[0] = red;
@@ -191,22 +203,26 @@ idRenderModel *idRenderModelBeam::InstantiateDynamicModel( const struct renderEn
 idRenderModelBeam::Bounds
 ===============
 */
-idBounds idRenderModelBeam::Bounds( const struct renderEntity_s *renderEntity ) const {
-	idBounds	b;
+idBounds idRenderModelBeam::Bounds(
+	const struct renderEntity_s *renderEntity ) const {
+	idBounds b;
 
 	b.Zero();
 	if ( !renderEntity ) {
 		b.ExpandSelf( 8.0f );
 	} else {
-		idVec3	target = *reinterpret_cast<const idVec3 *>( &renderEntity->shaderParms[SHADERPARM_BEAM_END_X] );
-		idVec3	localTarget;
-		float	modelMatrix[16];
-		R_AxisToModelMatrix( renderEntity->axis, renderEntity->origin, modelMatrix );
-		R_GlobalPointToLocal( modelMatrix, target, localTarget ); 
+		idVec3 target = *reinterpret_cast<const idVec3 *>(
+			&renderEntity->shaderParms[SHADERPARM_BEAM_END_X] );
+		idVec3 localTarget;
+		float  modelMatrix[16];
+		R_AxisToModelMatrix(
+			renderEntity->axis, renderEntity->origin, modelMatrix );
+		R_GlobalPointToLocal( modelMatrix, target, localTarget );
 
 		b.AddPoint( localTarget );
 		if ( renderEntity->shaderParms[SHADERPARM_BEAM_WIDTH] != 0.0f ) {
-			b.ExpandSelf( renderEntity->shaderParms[SHADERPARM_BEAM_WIDTH] * 0.5f );
+			b.ExpandSelf(
+				renderEntity->shaderParms[SHADERPARM_BEAM_WIDTH] * 0.5f );
 		}
 	}
 	return b;

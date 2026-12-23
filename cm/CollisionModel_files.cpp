@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,19 +19,25 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
 
 /*
-===============================================================================
+==============================================================================
 
-	Trace model vs. polygonal model collision detection.
+    Trace model vs. polygonal model collision detection.
 
-===============================================================================
+==============================================================================
 */
 
 #include "../idlib/precompiled.h"
@@ -39,22 +45,20 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "CollisionModel_local.h"
 
-#define CM_FILE_EXT			"cm"
-#define CM_FILEID			"CM"
-#define CM_FILEVERSION		"1.00"
-
+#define CM_FILE_EXT    "cm"
+#define CM_FILEID      "CM"
+#define CM_FILEVERSION "1.00"
 
 /*
-===============================================================================
+==============================================================================
 
 Writing of collision model file
 
-===============================================================================
+==============================================================================
 */
 
 void CM_GetNodeBounds( idBounds *bounds, cm_node_t *node );
 int CM_GetNodeContents( cm_node_t *node );
-
 
 /*
 ================
@@ -76,8 +80,8 @@ idCollisionModelManagerLocal::CountPolygonMemory
 */
 int idCollisionModelManagerLocal::CountPolygonMemory( cm_node_t *node ) const {
 	cm_polygonRef_t *pref;
-	cm_polygon_t *p;
-	int memory;
+	cm_polygon_t    *p;
+	int              memory;
 
 	memory = 0;
 	for ( pref = node->polygons; pref; pref = pref->next ) {
@@ -87,7 +91,8 @@ int idCollisionModelManagerLocal::CountPolygonMemory( cm_node_t *node ) const {
 		}
 		p->checkcount = checkCount;
 
-		memory += sizeof( cm_polygon_t ) + ( p->numEdges - 1 ) * sizeof( p->edges[0] );
+		memory += sizeof( cm_polygon_t )
+			+ ( p->numEdges - 1 ) * sizeof( p->edges[0] );
 	}
 	if ( node->planeType != -1 ) {
 		memory += CountPolygonMemory( node->children[0] );
@@ -101,10 +106,11 @@ int idCollisionModelManagerLocal::CountPolygonMemory( cm_node_t *node ) const {
 idCollisionModelManagerLocal::WritePolygons
 ================
 */
-void idCollisionModelManagerLocal::WritePolygons( idFile *fp, cm_node_t *node ) {
+void idCollisionModelManagerLocal::WritePolygons(
+	idFile *fp, cm_node_t *node ) {
 	cm_polygonRef_t *pref;
-	cm_polygon_t *p;
-	int i;
+	cm_polygon_t    *p;
+	int              i;
 
 	for ( pref = node->polygons; pref; pref = pref->next ) {
 		p = pref->p;
@@ -116,9 +122,12 @@ void idCollisionModelManagerLocal::WritePolygons( idFile *fp, cm_node_t *node ) 
 		for ( i = 0; i < p->numEdges; i++ ) {
 			fp->WriteFloatString( " %d", p->edges[i] );
 		}
-		fp->WriteFloatString( " ) ( %f %f %f ) %f", p->plane.Normal()[0], p->plane.Normal()[1], p->plane.Normal()[2], p->plane.Dist() );
-		fp->WriteFloatString( " ( %f %f %f )", p->bounds[0][0], p->bounds[0][1], p->bounds[0][2] );
-		fp->WriteFloatString( " ( %f %f %f )", p->bounds[1][0], p->bounds[1][1], p->bounds[1][2] );
+		fp->WriteFloatString( " ) ( %f %f %f ) %f", p->plane.Normal()[0],
+			p->plane.Normal()[1], p->plane.Normal()[2], p->plane.Dist() );
+		fp->WriteFloatString( " ( %f %f %f )", p->bounds[0][0], p->bounds[0][1],
+			p->bounds[0][2] );
+		fp->WriteFloatString( " ( %f %f %f )", p->bounds[1][0], p->bounds[1][1],
+			p->bounds[1][2] );
 		fp->WriteFloatString( " \"%s\"\n", p->material->GetName() );
 	}
 	if ( node->planeType != -1 ) {
@@ -134,8 +143,8 @@ idCollisionModelManagerLocal::CountBrushMemory
 */
 int idCollisionModelManagerLocal::CountBrushMemory( cm_node_t *node ) const {
 	cm_brushRef_t *bref;
-	cm_brush_t *b;
-	int memory;
+	cm_brush_t    *b;
+	int            memory;
 
 	memory = 0;
 	for ( bref = node->brushes; bref; bref = bref->next ) {
@@ -145,7 +154,8 @@ int idCollisionModelManagerLocal::CountBrushMemory( cm_node_t *node ) const {
 		}
 		b->checkcount = checkCount;
 
-		memory += sizeof( cm_brush_t ) + ( b->numPlanes - 1 ) * sizeof( b->planes[0] );
+		memory += sizeof( cm_brush_t )
+			+ ( b->numPlanes - 1 ) * sizeof( b->planes[0] );
 	}
 	if ( node->planeType != -1 ) {
 		memory += CountBrushMemory( node->children[0] );
@@ -161,8 +171,8 @@ idCollisionModelManagerLocal::WriteBrushes
 */
 void idCollisionModelManagerLocal::WriteBrushes( idFile *fp, cm_node_t *node ) {
 	cm_brushRef_t *bref;
-	cm_brush_t *b;
-	int i;
+	cm_brush_t    *b;
+	int            i;
 
 	for ( bref = node->brushes; bref; bref = bref->next ) {
 		b = bref->b;
@@ -172,10 +182,15 @@ void idCollisionModelManagerLocal::WriteBrushes( idFile *fp, cm_node_t *node ) {
 		b->checkcount = checkCount;
 		fp->WriteFloatString( "\t%d {\n", b->numPlanes );
 		for ( i = 0; i < b->numPlanes; i++ ) {
-			fp->WriteFloatString( "\t\t( %f %f %f ) %f\n", b->planes[i].Normal()[0], b->planes[i].Normal()[1], b->planes[i].Normal()[2], b->planes[i].Dist() );
+			fp->WriteFloatString( "\t\t( %f %f %f ) %f\n",
+				b->planes[i].Normal()[0], b->planes[i].Normal()[1],
+				b->planes[i].Normal()[2], b->planes[i].Dist() );
 		}
-		fp->WriteFloatString( "\t} ( %f %f %f )", b->bounds[0][0], b->bounds[0][1], b->bounds[0][2] );
-		fp->WriteFloatString( " ( %f %f %f ) \"%s\"\n", b->bounds[1][0], b->bounds[1][1], b->bounds[1][2], StringFromContents( b->contents ) );
+		fp->WriteFloatString( "\t} ( %f %f %f )", b->bounds[0][0],
+			b->bounds[0][1], b->bounds[0][2] );
+		fp->WriteFloatString( " ( %f %f %f ) \"%s\"\n", b->bounds[1][0],
+			b->bounds[1][1], b->bounds[1][2],
+			StringFromContents( b->contents ) );
 	}
 	if ( node->planeType != -1 ) {
 		WriteBrushes( fp, node->children[0] );
@@ -188,20 +203,26 @@ void idCollisionModelManagerLocal::WriteBrushes( idFile *fp, cm_node_t *node ) {
 idCollisionModelManagerLocal::WriteCollisionModel
 ================
 */
-void idCollisionModelManagerLocal::WriteCollisionModel( idFile *fp, cm_model_t *model ) {
+void idCollisionModelManagerLocal::WriteCollisionModel(
+	idFile *fp, cm_model_t *model ) {
 	int i, polygonMemory, brushMemory;
 
 	fp->WriteFloatString( "collisionModel \"%s\" {\n", model->name.c_str() );
 	// vertices
-	fp->WriteFloatString( "\tvertices { /* numVertices = */ %d\n", model->numVertices );
+	fp->WriteFloatString(
+		"\tvertices { /* numVertices = */ %d\n", model->numVertices );
 	for ( i = 0; i < model->numVertices; i++ ) {
-		fp->WriteFloatString( "\t/* %d */ ( %f %f %f )\n", i, model->vertices[i].p[0], model->vertices[i].p[1], model->vertices[i].p[2] );
+		fp->WriteFloatString( "\t/* %d */ ( %f %f %f )\n", i,
+			model->vertices[i].p[0], model->vertices[i].p[1],
+			model->vertices[i].p[2] );
 	}
 	fp->WriteFloatString( "\t}\n" );
 	// edges
 	fp->WriteFloatString( "\tedges { /* numEdges = */ %d\n", model->numEdges );
 	for ( i = 0; i < model->numEdges; i++ ) {
-		fp->WriteFloatString( "\t/* %d */ ( %d %d ) %d %d\n", i, model->edges[i].vertexNum[0], model->edges[i].vertexNum[1], model->edges[i].internal, model->edges[i].numUsers );
+		fp->WriteFloatString( "\t/* %d */ ( %d %d ) %d %d\n", i,
+			model->edges[i].vertexNum[0], model->edges[i].vertexNum[1],
+			model->edges[i].internal, model->edges[i].numUsers );
 	}
 	fp->WriteFloatString( "\t}\n" );
 	// nodes
@@ -211,7 +232,8 @@ void idCollisionModelManagerLocal::WriteCollisionModel( idFile *fp, cm_model_t *
 	// polygons
 	checkCount++;
 	polygonMemory = CountPolygonMemory( model->node );
-	fp->WriteFloatString( "\tpolygons /* polygonMemory = */ %d {\n", polygonMemory );
+	fp->WriteFloatString(
+		"\tpolygons /* polygonMemory = */ %d {\n", polygonMemory );
 	checkCount++;
 	WritePolygons( fp, model->node );
 	fp->WriteFloatString( "\t}\n" );
@@ -231,10 +253,12 @@ void idCollisionModelManagerLocal::WriteCollisionModel( idFile *fp, cm_model_t *
 idCollisionModelManagerLocal::WriteCollisionModelsToFile
 ================
 */
-void idCollisionModelManagerLocal::WriteCollisionModelsToFile( const char *filename, int firstModel, int lastModel, unsigned int mapFileCRC ) {
-	int i;
+void idCollisionModelManagerLocal::WriteCollisionModelsToFile(
+	const char *filename, int firstModel, int lastModel,
+	unsigned int mapFileCRC ) {
+	int     i;
 	idFile *fp;
-	idStr name;
+	idStr   name;
 
 	name = filename;
 	name.SetFileExtension( CM_FILE_EXT );
@@ -243,7 +267,9 @@ void idCollisionModelManagerLocal::WriteCollisionModelsToFile( const char *filen
 	// _D3XP was saving to fs_cdpath
 	fp = fileSystem->OpenFileWrite( name, "fs_devpath" );
 	if ( !fp ) {
-		common->Warning( "idCollisionModelManagerLocal::WriteCollisionModelsToFile: Error opening file %s\n", name.c_str() );
+		common->Warning( "idCollisionModelManagerLocal::"
+						 "WriteCollisionModelsToFile: Error opening file %s\n",
+			name.c_str() );
 		return;
 	}
 
@@ -254,7 +280,7 @@ void idCollisionModelManagerLocal::WriteCollisionModelsToFile( const char *filen
 
 	// write the collision models
 	for ( i = firstModel; i < lastModel; i++ ) {
-		WriteCollisionModel( fp, models[ i ] );
+		WriteCollisionModel( fp, models[i] );
 	}
 
 	fileSystem->CloseFile( fp );
@@ -265,9 +291,11 @@ void idCollisionModelManagerLocal::WriteCollisionModelsToFile( const char *filen
 idCollisionModelManagerLocal::WriteCollisionModelForMapEntity
 ================
 */
-bool idCollisionModelManagerLocal::WriteCollisionModelForMapEntity( const idMapEntity *mapEnt, const char *filename, const bool testTraceModel ) {
-	idFile *fp;
-	idStr name;
+bool idCollisionModelManagerLocal::WriteCollisionModelForMapEntity(
+	const idMapEntity *mapEnt, const char *filename,
+	const bool testTraceModel ) {
+	idFile     *fp;
+	idStr       name;
 	cm_model_t *model;
 
 	SetupHash();
@@ -280,7 +308,10 @@ bool idCollisionModelManagerLocal::WriteCollisionModelForMapEntity( const idMapE
 	common->Printf( "writing %s\n", name.c_str() );
 	fp = fileSystem->OpenFileWrite( name, "fs_devpath" );
 	if ( !fp ) {
-		common->Printf( "idCollisionModelManagerLocal::WriteCollisionModelForMapEntity: Error opening file %s\n", name.c_str() );
+		common->Printf(
+			"idCollisionModelManagerLocal::WriteCollisionModelForMapEntity: "
+			"Error opening file %s\n",
+			name.c_str() );
 		FreeModel( model );
 		return false;
 	}
@@ -305,13 +336,12 @@ bool idCollisionModelManagerLocal::WriteCollisionModelForMapEntity( const idMapE
 	return true;
 }
 
-
 /*
-===============================================================================
+==============================================================================
 
 Loading of collision model file
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -319,13 +349,15 @@ Loading of collision model file
 idCollisionModelManagerLocal::ParseVertices
 ================
 */
-void idCollisionModelManagerLocal::ParseVertices( idLexer *src, cm_model_t *model ) {
+void idCollisionModelManagerLocal::ParseVertices(
+	idLexer *src, cm_model_t *model ) {
 	int i;
 
 	src->ExpectTokenString( "{" );
 	model->numVertices = src->ParseInt();
 	model->maxVertices = model->numVertices;
-	model->vertices = (cm_vertex_t *) Mem_Alloc( model->maxVertices * sizeof( cm_vertex_t ) );
+	model->vertices =
+		(cm_vertex_t *)Mem_Alloc( model->maxVertices * sizeof( cm_vertex_t ) );
 	for ( i = 0; i < model->numVertices; i++ ) {
 		src->Parse1DMatrix( 3, model->vertices[i].p.ToFloatPtr() );
 		model->vertices[i].side = 0;
@@ -340,13 +372,15 @@ void idCollisionModelManagerLocal::ParseVertices( idLexer *src, cm_model_t *mode
 idCollisionModelManagerLocal::ParseEdges
 ================
 */
-void idCollisionModelManagerLocal::ParseEdges( idLexer *src, cm_model_t *model ) {
+void idCollisionModelManagerLocal::ParseEdges(
+	idLexer *src, cm_model_t *model ) {
 	int i;
 
 	src->ExpectTokenString( "{" );
 	model->numEdges = src->ParseInt();
 	model->maxEdges = model->numEdges;
-	model->edges = (cm_edge_t *) Mem_Alloc( model->maxEdges * sizeof( cm_edge_t ) );
+	model->edges =
+		(cm_edge_t *)Mem_Alloc( model->maxEdges * sizeof( cm_edge_t ) );
 	for ( i = 0; i < model->numEdges; i++ ) {
 		src->ExpectTokenString( "(" );
 		model->edges[i].vertexNum[0] = src->ParseInt();
@@ -368,11 +402,14 @@ void idCollisionModelManagerLocal::ParseEdges( idLexer *src, cm_model_t *model )
 idCollisionModelManagerLocal::ParseNodes
 ================
 */
-cm_node_t *idCollisionModelManagerLocal::ParseNodes( idLexer *src, cm_model_t *model, cm_node_t *parent ) {
+cm_node_t *idCollisionModelManagerLocal::ParseNodes(
+	idLexer *src, cm_model_t *model, cm_node_t *parent ) {
 	cm_node_t *node;
 
 	model->numNodes++;
-	node = AllocNode( model, model->numNodes < NODE_BLOCK_SIZE_SMALL ? NODE_BLOCK_SIZE_SMALL : NODE_BLOCK_SIZE_LARGE );
+	node = AllocNode( model,
+		model->numNodes < NODE_BLOCK_SIZE_SMALL ? NODE_BLOCK_SIZE_SMALL
+												: NODE_BLOCK_SIZE_LARGE );
 	node->brushes = NULL;
 	node->polygons = NULL;
 	node->parent = parent;
@@ -392,17 +429,21 @@ cm_node_t *idCollisionModelManagerLocal::ParseNodes( idLexer *src, cm_model_t *m
 idCollisionModelManagerLocal::ParsePolygons
 ================
 */
-void idCollisionModelManagerLocal::ParsePolygons( idLexer *src, cm_model_t *model ) {
+void idCollisionModelManagerLocal::ParsePolygons(
+	idLexer *src, cm_model_t *model ) {
 	cm_polygon_t *p;
-	int i, numEdges;
-	idVec3 normal;
-	idToken token;
+	int           i, numEdges;
+	idVec3        normal;
+	idToken       token;
 
 	if ( src->CheckTokenType( TT_NUMBER, 0, &token ) ) {
-		model->polygonBlock = (cm_polygonBlock_t *) Mem_Alloc( sizeof( cm_polygonBlock_t ) + token.GetIntValue() );
+		model->polygonBlock = (cm_polygonBlock_t *)Mem_Alloc(
+			sizeof( cm_polygonBlock_t ) + token.GetIntValue() );
 		model->polygonBlock->bytesRemaining = token.GetIntValue();
-		model->polygonBlock->next = ( (byte *) model->polygonBlock ) + sizeof( cm_polygonBlock_t );
-		model->polygonBlock->end = model->polygonBlock->next + model->polygonBlock->bytesRemaining;
+		model->polygonBlock->next =
+			( (byte *)model->polygonBlock ) + sizeof( cm_polygonBlock_t );
+		model->polygonBlock->end =
+			model->polygonBlock->next + model->polygonBlock->bytesRemaining;
 	}
 
 	src->ExpectTokenString( "{" );
@@ -436,17 +477,21 @@ void idCollisionModelManagerLocal::ParsePolygons( idLexer *src, cm_model_t *mode
 idCollisionModelManagerLocal::ParseBrushes
 ================
 */
-void idCollisionModelManagerLocal::ParseBrushes( idLexer *src, cm_model_t *model ) {
+void idCollisionModelManagerLocal::ParseBrushes(
+	idLexer *src, cm_model_t *model ) {
 	cm_brush_t *b;
-	int i, numPlanes;
-	idVec3 normal;
-	idToken token;
+	int         i, numPlanes;
+	idVec3      normal;
+	idToken     token;
 
 	if ( src->CheckTokenType( TT_NUMBER, 0, &token ) ) {
-		model->brushBlock = (cm_brushBlock_t *) Mem_Alloc( sizeof( cm_brushBlock_t ) + token.GetIntValue() );
+		model->brushBlock = (cm_brushBlock_t *)Mem_Alloc(
+			sizeof( cm_brushBlock_t ) + token.GetIntValue() );
 		model->brushBlock->bytesRemaining = token.GetIntValue();
-		model->brushBlock->next = ( (byte *) model->brushBlock ) + sizeof( cm_brushBlock_t );
-		model->brushBlock->end = model->brushBlock->next + model->brushBlock->bytesRemaining;
+		model->brushBlock->next =
+			( (byte *)model->brushBlock ) + sizeof( cm_brushBlock_t );
+		model->brushBlock->end =
+			model->brushBlock->next + model->brushBlock->bytesRemaining;
 	}
 
 	src->ExpectTokenString( "{" );
@@ -466,7 +511,8 @@ void idCollisionModelManagerLocal::ParseBrushes( idLexer *src, cm_model_t *model
 		src->Parse1DMatrix( 3, b->bounds[1].ToFloatPtr() );
 		src->ReadToken( &token );
 		if ( token.type == TT_NUMBER ) {
-			b->contents = token.GetIntValue();		// old .cm files use a single integer
+			// old .cm files use a single integer
+			b->contents = token.GetIntValue();
 		} else {
 			b->contents = ContentsFromString( token );
 		}
@@ -484,21 +530,20 @@ idCollisionModelManagerLocal::ParseCollisionModel
 */
 bool idCollisionModelManagerLocal::ParseCollisionModel( idLexer *src ) {
 	cm_model_t *model;
-	idToken token;
+	idToken     token;
 
 	if ( numModels >= MAX_SUBMODELS ) {
 		common->Error( "LoadModel: no free slots" );
 		return false;
 	}
 	model = AllocModel();
-	models[numModels ] = model;
+	models[numModels] = model;
 	numModels++;
 	// parse the file
 	src->ExpectTokenType( TT_STRING, 0, &token );
 	model->name = token;
 	src->ExpectTokenString( "{" );
 	while ( !src->CheckTokenString( "}" ) ) {
-
 		src->ReadToken( &token );
 
 		if ( token == "vertices" ) {
@@ -538,13 +583,11 @@ bool idCollisionModelManagerLocal::ParseCollisionModel( idLexer *src ) {
 	// get model contents
 	model->contents = CM_GetNodeContents( model->node );
 	// total memory used by this model
-	model->usedMemory = model->numVertices * sizeof(cm_vertex_t) +
-						model->numEdges * sizeof(cm_edge_t) +
-						model->polygonMemory +
-						model->brushMemory +
-						model->numNodes * sizeof(cm_node_t) +
-						model->numPolygonRefs * sizeof(cm_polygonRef_t) +
-						model->numBrushRefs * sizeof(cm_brushRef_t);
+	model->usedMemory = model->numVertices * sizeof( cm_vertex_t )
+		+ model->numEdges * sizeof( cm_edge_t ) + model->polygonMemory
+		+ model->brushMemory + model->numNodes * sizeof( cm_node_t )
+		+ model->numPolygonRefs * sizeof( cm_polygonRef_t )
+		+ model->numBrushRefs * sizeof( cm_brushRef_t );
 
 	return true;
 }
@@ -554,10 +597,11 @@ bool idCollisionModelManagerLocal::ParseCollisionModel( idLexer *src ) {
 idCollisionModelManagerLocal::LoadCollisionModelFile
 ================
 */
-bool idCollisionModelManagerLocal::LoadCollisionModelFile( const char *name, unsigned int mapFileCRC ) {
-	idStr fileName;
-	idToken token;
-	idLexer *src;
+bool idCollisionModelManagerLocal::LoadCollisionModelFile(
+	const char *name, unsigned int mapFileCRC ) {
+	idStr        fileName;
+	idToken      token;
+	idLexer     *src;
 	unsigned int crc;
 
 	// load it
@@ -577,7 +621,8 @@ bool idCollisionModelManagerLocal::LoadCollisionModelFile( const char *name, uns
 	}
 
 	if ( !src->ReadToken( &token ) || token != CM_FILEVERSION ) {
-		common->Warning( "%s has version %s instead of %s", fileName.c_str(), token.c_str(), CM_FILEVERSION );
+		common->Warning( "%s has version %s instead of %s", fileName.c_str(),
+			token.c_str(), CM_FILEVERSION );
 		delete src;
 		return false;
 	}
@@ -609,7 +654,9 @@ bool idCollisionModelManagerLocal::LoadCollisionModelFile( const char *name, uns
 			continue;
 		}
 
-		src->Error( "idCollisionModelManagerLocal::LoadCollisionModelFile: bad token \"%s\"", token.c_str() );
+		src->Error( "idCollisionModelManagerLocal::LoadCollisionModelFile: bad "
+					"token \"%s\"",
+			token.c_str() );
 	}
 
 	delete src;

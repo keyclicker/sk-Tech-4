@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,16 +19,21 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
 
 #include "../idlib/precompiled.h"
 #pragma hdrstop
-
 
 /*
 =================
@@ -55,13 +60,13 @@ idDeclEntityDef::Parse
 */
 bool idDeclEntityDef::Parse( const char *text, const int textLength ) {
 	idLexer src;
-	idToken	token, token2;
+	idToken token, token2;
 
 	src.LoadMemory( text, textLength, GetFileName(), GetLineNum() );
 	src.SetFlags( DECL_LEXER_FLAGS );
 	src.SkipUntilString( "{" );
 
-	while (1) {
+	while ( 1 ) {
 		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
@@ -70,7 +75,8 @@ bool idDeclEntityDef::Parse( const char *text, const int textLength ) {
 			break;
 		}
 		if ( token.type != TT_STRING ) {
-			src.Warning( "Expected quoted string, but found '%s'", token.c_str() );
+			src.Warning(
+				"Expected quoted string, but found '%s'", token.c_str() );
 			MakeDefault();
 			return false;
 		}
@@ -90,11 +96,12 @@ bool idDeclEntityDef::Parse( const char *text, const int textLength ) {
 	// we always automatically set a "classname" key to our name
 	dict.Set( "classname", GetName() );
 
-	// "inherit" keys will cause all values from another entityDef to be copied into this one
-	// if they don't conflict.  We can't have circular recursions, because each entityDef will
-	// never be parsed mroe than once
+	// "inherit" keys will cause all values from another entityDef to be copied
+	// into this one if they don't conflict.  We can't have circular recursions,
+	// because each entityDef will never be parsed mroe than once
 
-	// find all of the dicts first, because copying inherited values will modify the dict
+	// find all of the dicts first, because copying inherited values will modify
+	// the dict
 	idList<const idDeclEntityDef *> defList;
 
 	while ( 1 ) {
@@ -104,9 +111,11 @@ bool idDeclEntityDef::Parse( const char *text, const int textLength ) {
 			break;
 		}
 
-		const idDeclEntityDef *copy = static_cast<const idDeclEntityDef *>( declManager->FindType( DECL_ENTITYDEF, kv->GetValue(), false ) );
+		const idDeclEntityDef *copy = static_cast<const idDeclEntityDef *>(
+			declManager->FindType( DECL_ENTITYDEF, kv->GetValue(), false ) );
 		if ( !copy ) {
-			src.Warning( "Unknown entityDef '%s' inherited by '%s'", kv->GetValue().c_str(), GetName() );
+			src.Warning( "Unknown entityDef '%s' inherited by '%s'",
+				kv->GetValue().c_str(), GetName() );
 		} else {
 			defList.Append( copy );
 		}
@@ -116,13 +125,13 @@ bool idDeclEntityDef::Parse( const char *text, const int textLength ) {
 	}
 
 	// now copy over the inherited key / value pairs
-	for ( int i = 0 ; i < defList.Num() ; i++ ) {
-		dict.SetDefaults( &defList[ i ]->dict );
+	for ( int i = 0; i < defList.Num(); i++ ) {
+		dict.SetDefaults( &defList[i]->dict );
 	}
 
 	// precache all referenced media
 	// do this as long as we arent in modview
-	if ( !( com_editors & (EDITOR_RADIANT|EDITOR_AAS) ) ) {
+	if ( !( com_editors & ( EDITOR_RADIANT | EDITOR_AAS ) ) ) {
 		game->CacheDictionaryMedia( &dict );
 	}
 
@@ -135,10 +144,10 @@ idDeclEntityDef::DefaultDefinition
 ================
 */
 const char *idDeclEntityDef::DefaultDefinition( void ) const {
-	return
-		"{\n"
-	"\t"	"\"DEFAULTED\"\t\"1\"\n"
-		"}";
+	return "{\n"
+		   "\t"
+		   "\"DEFAULTED\"\t\"1\"\n"
+		   "}";
 }
 
 /*

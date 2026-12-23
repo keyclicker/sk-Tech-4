@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -38,11 +44,10 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "Game_local.h"
 
-
 /***********************************************************************
 
   idSecurityCamera
-	
+
 ***********************************************************************/
 
 const idEventDef EV_SecurityCam_ReverseSweep( "<reverseSweep>" );
@@ -52,11 +57,11 @@ const idEventDef EV_SecurityCam_Alert( "<alert>" );
 const idEventDef EV_SecurityCam_AddLight( "<addLight>" );
 
 CLASS_DECLARATION( idEntity, idSecurityCamera )
-	EVENT( EV_SecurityCam_ReverseSweep,		idSecurityCamera::Event_ReverseSweep )
-	EVENT( EV_SecurityCam_ContinueSweep,	idSecurityCamera::Event_ContinueSweep )
-	EVENT( EV_SecurityCam_Pause,			idSecurityCamera::Event_Pause )
-	EVENT( EV_SecurityCam_Alert,			idSecurityCamera::Event_Alert )
-	EVENT( EV_SecurityCam_AddLight,			idSecurityCamera::Event_AddLight )
+	EVENT( EV_SecurityCam_ReverseSweep, idSecurityCamera::Event_ReverseSweep )
+	EVENT( EV_SecurityCam_ContinueSweep, idSecurityCamera::Event_ContinueSweep )
+	EVENT( EV_SecurityCam_Pause, idSecurityCamera::Event_Pause )
+	EVENT( EV_SecurityCam_Alert, idSecurityCamera::Event_Alert )
+	EVENT( EV_SecurityCam_AddLight, idSecurityCamera::Event_AddLight )
 END_CLASS
 
 /*
@@ -71,7 +76,7 @@ void idSecurityCamera::Save( idSaveGame *savefile ) const {
 	savefile->WriteBool( flipAxis );
 	savefile->WriteFloat( scanDist );
 	savefile->WriteFloat( scanFov );
-							
+
 	savefile->WriteFloat( sweepStart );
 	savefile->WriteFloat( sweepEnd );
 	savefile->WriteBool( negativeSweep );
@@ -81,7 +86,7 @@ void idSecurityCamera::Save( idSaveGame *savefile ) const {
 	savefile->WriteFloat( scanFovCos );
 
 	savefile->WriteVec3( viewOffset );
-							
+
 	savefile->WriteInt( pvsArea );
 	savefile->WriteStaticObject( physicsObj );
 	savefile->WriteTraceModel( trm );
@@ -99,7 +104,7 @@ void idSecurityCamera::Restore( idRestoreGame *savefile ) {
 	savefile->ReadBool( flipAxis );
 	savefile->ReadFloat( scanDist );
 	savefile->ReadFloat( scanFov );
-							
+
 	savefile->ReadFloat( sweepStart );
 	savefile->ReadFloat( sweepEnd );
 	savefile->ReadBool( negativeSweep );
@@ -109,7 +114,7 @@ void idSecurityCamera::Restore( idRestoreGame *savefile ) {
 	savefile->ReadFloat( scanFovCos );
 
 	savefile->ReadVec3( viewOffset );
-							
+
 	savefile->ReadInt( pvsArea );
 	savefile->ReadStaticObject( physicsObj );
 	savefile->ReadTraceModel( trm );
@@ -121,15 +126,15 @@ idSecurityCamera::Spawn
 ================
 */
 void idSecurityCamera::Spawn( void ) {
-	idStr	str;
+	idStr str;
 
-	sweepAngle	= spawnArgs.GetFloat( "sweepAngle", "90" );
-	health		= spawnArgs.GetInt( "health", "100" );
-	scanFov		= spawnArgs.GetFloat( "scanFov", "90" );
-	scanDist	= spawnArgs.GetFloat( "scanDist", "200" );
-	flipAxis	= spawnArgs.GetBool( "flipAxis" );
+	sweepAngle = spawnArgs.GetFloat( "sweepAngle", "90" );
+	health = spawnArgs.GetInt( "health", "100" );
+	scanFov = spawnArgs.GetFloat( "scanFov", "90" );
+	scanDist = spawnArgs.GetFloat( "scanDist", "200" );
+	flipAxis = spawnArgs.GetBool( "flipAxis" );
 
-	modelAxis	= spawnArgs.GetInt( "modelAxis" );
+	modelAxis = spawnArgs.GetInt( "modelAxis" );
 	if ( modelAxis < 0 || modelAxis > 2 ) {
 		modelAxis = 0;
 	}
@@ -164,16 +169,19 @@ void idSecurityCamera::Spawn( void ) {
 	// check if a clip model is set
 	spawnArgs.GetString( "clipmodel", "", str );
 	if ( !str[0] ) {
-		str = spawnArgs.GetString( "model" );		// use the visual model
+		str = spawnArgs.GetString( "model" ); // use the visual model
 	}
 
 	if ( !collisionModelManager->TrmFromModel( str, trm ) ) {
-		gameLocal.Error( "idSecurityCamera '%s': cannot load collision model %s", name.c_str(), str.c_str() );
+		gameLocal.Error(
+			"idSecurityCamera '%s': cannot load collision model %s",
+			name.c_str(), str.c_str() );
 		return;
 	}
 
 	GetPhysics()->SetContents( CONTENTS_SOLID );
-	GetPhysics()->SetClipMask( MASK_SOLID | CONTENTS_BODY | CONTENTS_CORPSE | CONTENTS_MOVEABLECLIP );
+	GetPhysics()->SetClipMask(
+		MASK_SOLID | CONTENTS_BODY | CONTENTS_CORPSE | CONTENTS_MOVEABLECLIP );
 	// setup the physics
 	UpdateChangeableSpawnArgs( NULL );
 }
@@ -184,37 +192,39 @@ idSecurityCamera::Event_AddLight
 ================
 */
 void idSecurityCamera::Event_AddLight( void ) {
-	idDict	args;
-	idVec3	right, up, target, temp;
-	idVec3	dir;
-	float	radius;
-	idVec3	lightOffset;
-	idLight	*spotLight;
-	
+	idDict   args;
+	idVec3   right, up, target, temp;
+	idVec3   dir;
+	float    radius;
+	idVec3   lightOffset;
+	idLight *spotLight;
+
 	dir = GetAxis();
 	dir.NormalVectors( right, up );
 	target = GetPhysics()->GetOrigin() + dir * scanDist;
-		
+
 	radius = tan( scanFov * idMath::PI / 360.0f );
 	up = dir + up * radius;
 	up.Normalize();
 	up = GetPhysics()->GetOrigin() + up * scanDist;
 	up -= target;
-	
+
 	right = dir + right * radius;
 	right.Normalize();
 	right = GetPhysics()->GetOrigin() + right * scanDist;
 	right -= target;
 
 	spawnArgs.GetVector( "lightOffset", "0 0 0", lightOffset );
-	
-	args.Set( "origin", ( GetPhysics()->GetOrigin() + lightOffset ).ToString() );
+
+	args.Set(
+		"origin", ( GetPhysics()->GetOrigin() + lightOffset ).ToString() );
 	args.Set( "light_target", target.ToString() );
 	args.Set( "light_right", right.ToString() );
 	args.Set( "light_up", up.ToString() );
 	args.SetFloat( "angle", GetPhysics()->GetAxis()[0].ToYaw() );
 
-	spotLight = static_cast<idLight *>( gameLocal.SpawnEntityType( idLight::Type, &args ) );
+	spotLight = static_cast<idLight *>(
+		gameLocal.SpawnEntityType( idLight::Type, &args ) );
 	spotLight->Bind( this, true );
 	spotLight->UpdateVisuals();
 }
@@ -225,10 +235,10 @@ idSecurityCamera::DrawFov
 ================
 */
 void idSecurityCamera::DrawFov( void ) {
-	int i;
-	float radius, a, s, c, halfRadius;
+	int    i;
+	float  radius, a, s, c, halfRadius;
 	idVec3 right, up;
-	idVec4 color(1, 0, 0, 1), color2(0, 0, 1, 1);
+	idVec4 color( 1, 0, 0, 1 ), color2( 0, 0, 1, 1 );
 	idVec3 lastPoint, point, lastHalfPoint, halfPoint, center;
 
 	idVec3 dir = GetAxis();
@@ -284,24 +294,25 @@ idSecurityCamera::CanSeePlayer
 ================
 */
 bool idSecurityCamera::CanSeePlayer( void ) {
-	int i;
-	float dist;
-	idPlayer *ent;
-	trace_t tr;
-	idVec3 dir;
+	int         i;
+	float       dist;
+	idPlayer   *ent;
+	trace_t     tr;
+	idVec3      dir;
 	pvsHandle_t handle;
 
 	handle = gameLocal.pvs.SetupCurrentPVS( pvsArea );
 
 	for ( i = 0; i < gameLocal.numClients; i++ ) {
-		ent = static_cast<idPlayer*>(gameLocal.entities[ i ]);
+		ent = static_cast<idPlayer *>( gameLocal.entities[i] );
 
 		if ( !ent || ( ent->fl.notarget ) ) {
 			continue;
 		}
 
 		// if there is no way we can see this player
-		if ( !gameLocal.pvs.InCurrentPVS( handle, ent->GetPVSAreas(), ent->GetNumPVSAreas() ) ) {
+		if ( !gameLocal.pvs.InCurrentPVS(
+				 handle, ent->GetPVSAreas(), ent->GetNumPVSAreas() ) ) {
 			continue;
 		}
 
@@ -320,7 +331,8 @@ bool idSecurityCamera::CanSeePlayer( void ) {
 
 		eye = ent->EyeOffset();
 
-		gameLocal.clip.TracePoint( tr, GetPhysics()->GetOrigin(), ent->GetPhysics()->GetOrigin() + eye, MASK_OPAQUE, this );
+		gameLocal.clip.TracePoint( tr, GetPhysics()->GetOrigin(),
+			ent->GetPhysics()->GetOrigin() + eye, MASK_OPAQUE, this );
 		if ( tr.fraction == 1.0 || ( gameLocal.GetTraceEntity( tr ) == ent ) ) {
 			gameLocal.pvs.FreeCurrentPVS( handle );
 			return true;
@@ -338,10 +350,10 @@ idSecurityCamera::SetAlertMode
 ================
 */
 void idSecurityCamera::SetAlertMode( int alert ) {
-	if (alert >= SCANNING && alert <= ACTIVATED) {
+	if ( alert >= SCANNING && alert <= ACTIVATED ) {
 		alertMode = alert;
 	}
-	renderEntity.shaderParms[ SHADERPARM_MODE ] = alertMode;
+	renderEntity.shaderParms[SHADERPARM_MODE] = alertMode;
 	UpdateVisuals();
 }
 
@@ -359,7 +371,7 @@ void idSecurityCamera::Think( void ) {
 			DrawFov();
 		}
 
-		if (health <= 0) {
+		if ( health <= 0 ) {
 			BecomeInactive( TH_THINK );
 			return;
 		}
@@ -369,13 +381,13 @@ void idSecurityCamera::Think( void ) {
 	RunPhysics();
 
 	if ( thinkFlags & TH_THINK ) {
-		if (CanSeePlayer()) {
-			if (alertMode == SCANNING) {
-				float	sightTime;
+		if ( CanSeePlayer() ) {
+			if ( alertMode == SCANNING ) {
+				float sightTime;
 
-				SetAlertMode(ALERT);
+				SetAlertMode( ALERT );
 				stopSweeping = gameLocal.time;
-				if (sweeping) {
+				if ( sweeping ) {
 					CancelEvents( &EV_SecurityCam_Pause );
 				} else {
 					CancelEvents( &EV_SecurityCam_ReverseSweep );
@@ -385,15 +397,15 @@ void idSecurityCamera::Think( void ) {
 				StartSound( "snd_sight", SND_CHANNEL_BODY, 0, false, NULL );
 
 				sightTime = spawnArgs.GetFloat( "sightTime", "5" );
-				PostEventSec(&EV_SecurityCam_Alert, sightTime);
+				PostEventSec( &EV_SecurityCam_Alert, sightTime );
 			}
 		} else {
-			if (alertMode == ALERT) {
-				float	sightResume;
+			if ( alertMode == ALERT ) {
+				float sightResume;
 
-				SetAlertMode(LOSINGINTEREST);
+				SetAlertMode( LOSINGINTEREST );
 				CancelEvents( &EV_SecurityCam_Alert );
-				
+
 				sightResume = spawnArgs.GetFloat( "sightResume", "1.5" );
 				PostEventSec( &EV_SecurityCam_ContinueSweep, sightResume );
 			}
@@ -401,7 +413,8 @@ void idSecurityCamera::Think( void ) {
 			if ( sweeping ) {
 				idAngles a = GetPhysics()->GetAxis().ToAngles();
 
-				pct = ( gameLocal.time - sweepStart ) / ( sweepEnd - sweepStart );
+				pct =
+					( gameLocal.time - sweepStart ) / ( sweepEnd - sweepStart );
 				travel = pct * sweepAngle;
 				if ( negativeSweep ) {
 					a.yaw = angle + travel;
@@ -422,7 +435,8 @@ idSecurityCamera::GetAxis
 ================
 */
 const idVec3 idSecurityCamera::GetAxis( void ) const {
-	return (flipAxis) ? -GetPhysics()->GetAxis()[modelAxis] : GetPhysics()->GetAxis()[modelAxis];
+	return ( flipAxis ) ? -GetPhysics()->GetAxis()[modelAxis]
+						: GetPhysics()->GetAxis()[modelAxis];
 };
 
 /*
@@ -446,7 +460,7 @@ void idSecurityCamera::StartSweep( void ) {
 	sweepStart = gameLocal.time;
 	speed = SEC2MS( SweepSpeed() );
 	sweepEnd = sweepStart + speed;
-   	PostEventMS( &EV_SecurityCam_Pause, speed );
+	PostEventMS( &EV_SecurityCam_Pause, speed );
 	StartSound( "snd_moving", SND_CHANNEL_BODY, 0, false, NULL );
 }
 
@@ -456,16 +470,16 @@ idSecurityCamera::Event_ContinueSweep
 ================
 */
 void idSecurityCamera::Event_ContinueSweep( void ) {
-	float pct = (stopSweeping - sweepStart) / (sweepEnd - sweepStart);
-	float f = gameLocal.time - (sweepEnd - sweepStart) * pct;
-	int speed;
+	float pct = ( stopSweeping - sweepStart ) / ( sweepEnd - sweepStart );
+	float f = gameLocal.time - ( sweepEnd - sweepStart ) * pct;
+	int   speed;
 
 	sweepStart = f;
 	speed = MS2SEC( SweepSpeed() );
 	sweepEnd = sweepStart + speed;
-   	PostEventMS( &EV_SecurityCam_Pause, speed * (1.0 - pct));
+	PostEventMS( &EV_SecurityCam_Pause, speed * ( 1.0 - pct ) );
 	StartSound( "snd_moving", SND_CHANNEL_BODY, 0, false, NULL );
-	SetAlertMode(SCANNING);
+	SetAlertMode( SCANNING );
 	sweeping = true;
 }
 
@@ -475,12 +489,12 @@ idSecurityCamera::Event_Alert
 ================
 */
 void idSecurityCamera::Event_Alert( void ) {
-	float	wait;
+	float wait;
 
-	SetAlertMode(ACTIVATED);
+	SetAlertMode( ACTIVATED );
 	StopSound( SND_CHANNEL_ANY, false );
 	StartSound( "snd_activate", SND_CHANNEL_BODY, 0, false, NULL );
-	ActivateTargets(this);
+	ActivateTargets( this );
 	CancelEvents( &EV_SecurityCam_ContinueSweep );
 
 	wait = spawnArgs.GetFloat( "wait", "20" );
@@ -504,13 +518,13 @@ idSecurityCamera::Event_Pause
 ================
 */
 void idSecurityCamera::Event_Pause( void ) {
-	float	sweepWait;
+	float sweepWait;
 
 	sweepWait = spawnArgs.GetFloat( "sweepWait", "0.5" );
 	sweeping = false;
 	StopSound( SND_CHANNEL_ANY, false );
 	StartSound( "snd_stop", SND_CHANNEL_BODY, 0, false, NULL );
-   	PostEventSec( &EV_SecurityCam_ReverseSweep, sweepWait );
+	PostEventSec( &EV_SecurityCam_ReverseSweep, sweepWait );
 }
 
 /*
@@ -518,7 +532,8 @@ void idSecurityCamera::Event_Pause( void ) {
 idSecurityCamera::Killed
 ============
 */
-void idSecurityCamera::Killed( idEntity *inflictor, idEntity *attacker, int damage, const idVec3 &dir, int location ) {
+void idSecurityCamera::Killed( idEntity *inflictor, idEntity *attacker,
+	int damage, const idVec3 &dir, int location ) {
 	sweeping = false;
 	StopSound( SND_CHANNEL_ANY, false );
 	const char *fx = spawnArgs.GetString( "fx_destroyed" );
@@ -534,18 +549,19 @@ void idSecurityCamera::Killed( idEntity *inflictor, idEntity *attacker, int dama
 	physicsObj.SetFriction( 0.6f, 0.6f, 0.2f );
 	physicsObj.SetGravity( gameLocal.GetGravity() );
 	physicsObj.SetContents( CONTENTS_SOLID );
-	physicsObj.SetClipMask( MASK_SOLID | CONTENTS_BODY | CONTENTS_CORPSE | CONTENTS_MOVEABLECLIP );
+	physicsObj.SetClipMask(
+		MASK_SOLID | CONTENTS_BODY | CONTENTS_CORPSE | CONTENTS_MOVEABLECLIP );
 	SetPhysics( &physicsObj );
 	physicsObj.DropToFloor();
 }
-
 
 /*
 ============
 idSecurityCamera::Pain
 ============
 */
-bool idSecurityCamera::Pain( idEntity *inflictor, idEntity *attacker, int damage, const idVec3 &dir, int location ) {
+bool idSecurityCamera::Pain( idEntity *inflictor, idEntity *attacker,
+	int damage, const idVec3 &dir, int location ) {
 	const char *fx = spawnArgs.GetString( "fx_damage" );
 	if ( fx[0] != '\0' ) {
 		idEntityFx::StartFx( fx, NULL, NULL, this, true );
@@ -553,12 +569,12 @@ bool idSecurityCamera::Pain( idEntity *inflictor, idEntity *attacker, int damage
 	return true;
 }
 
-
 /*
 ================
 idSecurityCamera::Present
 
-Present is called to allow entities to generate refEntities, lights, etc for the renderer.
+Present is called to allow entities to generate refEntities, lights, etc for the
+renderer.
 ================
 */
 void idSecurityCamera::Present( void ) {

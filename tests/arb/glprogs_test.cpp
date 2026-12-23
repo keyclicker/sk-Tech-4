@@ -26,8 +26,8 @@ bool Translates( const std::string &name, const std::string &text ) {
 			return true;
 		}
 
-		std::println( "{}:{}: {}", name, result.error().line,
-			result.error().message );
+		std::println(
+			"{}:{}: {}", name, result.error().line, result.error().message );
 		return false;
 	};
 
@@ -35,12 +35,11 @@ bool Translates( const std::string &name, const std::string &text ) {
 		return check( arb::TranslatePair( text, text ) );
 	}
 
-	return hasVertex
-		? check( arb::TranslateVertex( text ) )
-		: check( arb::TranslateFragment( text ) );
+	return hasVertex ? check( arb::TranslateVertex( text ) )
+					 : check( arb::TranslateFragment( text ) );
 }
 
-}  // namespace
+} // namespace
 
 int main() {
 	const char *directory = std::getenv( "ARB_TEST_GLPROGS" );
@@ -54,8 +53,8 @@ int main() {
 	int failed = 0;
 
 	for ( const auto &entry :
-			std::filesystem::directory_iterator( directory ) ) {
-		std::ifstream file( entry.path(), std::ios::binary );
+		std::filesystem::directory_iterator( directory ) ) {
+		std::ifstream     file( entry.path(), std::ios::binary );
 		const std::string text( std::istreambuf_iterator<char>( file ), {} );
 
 		if ( !text.contains( "!!ARB" ) ) {

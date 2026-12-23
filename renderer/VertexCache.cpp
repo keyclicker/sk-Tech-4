@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -31,14 +37,15 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "tr_local.h"
 
+static const int FRAME_MEMORY_BYTES = 0x200000;
+static const int EXPAND_HEADERS = 1024;
 
-static const int	FRAME_MEMORY_BYTES = 0x200000;
-static const int	EXPAND_HEADERS = 1024;
+idCVar idVertexCache::r_showVertexCache(
+	"r_showVertexCache", "0", CVAR_INTEGER | CVAR_RENDERER, "" );
+idCVar idVertexCache::r_vertexBufferMegs(
+	"r_vertexBufferMegs", "32", CVAR_INTEGER | CVAR_RENDERER, "" );
 
-idCVar idVertexCache::r_showVertexCache( "r_showVertexCache", "0", CVAR_INTEGER|CVAR_RENDERER, "" );
-idCVar idVertexCache::r_vertexBufferMegs( "r_vertexBufferMegs", "32", CVAR_INTEGER|CVAR_RENDERER, "" );
-
-idVertexCache		vertexCache;
+idVertexCache vertexCache;
 
 /*
 ==============
@@ -55,7 +62,7 @@ idVertexCache::ActuallyFree
 ==============
 */
 void idVertexCache::ActuallyFree( vertCache_t *block ) {
-	if (!block) {
+	if ( !block ) {
 		common->Error( "idVertexCache Free: NULL pointer" );
 	}
 
@@ -73,7 +80,7 @@ void idVertexCache::ActuallyFree( vertCache_t *block ) {
 		backend->FreeBuffer( block->buffer );
 		block->buffer = NULL;
 	}
-	block->tag = TAG_FREE;		// mark as free
+	block->tag = TAG_FREE; // mark as free
 
 	// unlink stick it back on the free list
 	block->next->prev = block->prev;
@@ -84,7 +91,8 @@ void idVertexCache::ActuallyFree( vertCache_t *block ) {
 	block->next = freeStaticHeaders.next;
 	block->prev = &freeStaticHeaders;
 #else
-	// stick it on the back of the free list so it won't be reused soon (just for debugging)
+	// stick it on the back of the free list so it won't be reused soon (just
+	// for debugging)
 	block->next = &freeStaticHeaders;
 	block->prev = freeStaticHeaders.prev;
 #endif
@@ -105,13 +113,14 @@ int idVertexCache::Position( const vertCache_t *block ) {
 
 	if ( r_showVertexCache.GetInteger() == 2 ) {
 		common->Printf( "%s buffer + %i (%i bytes)\n",
-			block->tag == TAG_TEMP ? "frame" : "static", block->offset, block->size );
+			block->tag == TAG_TEMP ? "frame" : "static", block->offset,
+			block->size );
 	}
 
 	return block->offset;
 }
 
-//================================================================================
+//============================================================================
 
 /*
 ===========
@@ -119,7 +128,8 @@ idVertexCache::Init
 ===========
 */
 void idVertexCache::Init() {
-	cmdSystem->AddCommand( "listVertexCache", R_ListVertexCache_f, CMD_FL_RENDERER, "lists vertex cache" );
+	cmdSystem->AddCommand( "listVertexCache", R_ListVertexCache_f,
+		CMD_FL_RENDERER, "lists vertex cache" );
 
 	if ( r_vertexBufferMegs.GetInteger() < 8 ) {
 		r_vertexBufferMegs.SetInteger( 8 );
@@ -136,7 +146,7 @@ void idVertexCache::Init() {
 	frameBytes = FRAME_MEMORY_BYTES;
 	staticAllocTotal = 0;
 
-	for ( int i = 0 ; i < NUM_VERTEX_FRAMES ; i++ ) {
+	for ( int i = 0; i < NUM_VERTEX_FRAMES; i++ ) {
 		tempBuffers[i] = backend->AllocBuffer( NULL, frameBytes, false );
 	}
 
@@ -151,7 +161,7 @@ Frees what is allocated, the owners will allocate it again
 ===========
 */
 void idVertexCache::PurgeAll() {
-	while( staticHeaders.next != &staticHeaders ) {
+	while ( staticHeaders.next != &staticHeaders ) {
 		ActuallyFree( staticHeaders.next );
 	}
 }
@@ -171,11 +181,11 @@ void idVertexCache::Shutdown() {
 
 	PurgeAll();
 
-	while( deferredFreeList.next != &deferredFreeList ) {
+	while ( deferredFreeList.next != &deferredFreeList ) {
 		ActuallyFree( deferredFreeList.next );
 	}
 
-	for ( int i = 0 ; i < NUM_VERTEX_FRAMES ; i++ ) {
+	for ( int i = 0; i < NUM_VERTEX_FRAMES; i++ ) {
 		backend->FreeBuffer( tempBuffers[i] );
 		tempBuffers[i] = NULL;
 	}
@@ -189,8 +199,9 @@ void idVertexCache::Shutdown() {
 idVertexCache::Alloc
 ===========
 */
-void idVertexCache::Alloc( void *data, int size, vertCache_t **buffer, bool indexBuffer ) {
-	vertCache_t	*block;
+void idVertexCache::Alloc(
+	void *data, int size, vertCache_t **buffer, bool indexBuffer ) {
+	vertCache_t *block;
 
 	if ( size <= 0 ) {
 		common->Error( "idVertexCache::Alloc: size = %i\n", size );
@@ -201,7 +212,6 @@ void idVertexCache::Alloc( void *data, int size, vertCache_t **buffer, bool inde
 
 	// if we don't have any remaining unused headers, allocate some more
 	if ( freeStaticHeaders.next == &freeStaticHeaders ) {
-
 		for ( int i = 0; i < EXPAND_HEADERS; i++ ) {
 			block = headerAllocator.Alloc();
 			block->next = freeStaticHeaders.next;
@@ -277,7 +287,7 @@ idVertexCache::Free
 ===========
 */
 void idVertexCache::Free( vertCache_t *block ) {
-	if (!block) {
+	if ( !block ) {
 		return;
 	}
 
@@ -310,19 +320,19 @@ We can't simply sync with the GPU and overwrite what we have, because
 there may still be future references to dynamically created surfaces.
 ===========
 */
-vertCache_t	*idVertexCache::AllocFrameTemp( void *data, int size ) {
-	vertCache_t	*block;
+vertCache_t *idVertexCache::AllocFrameTemp( void *data, int size ) {
+	vertCache_t *block;
 
 	if ( size <= 0 ) {
 		common->Error( "idVertexCache::AllocFrameTemp: size = %i\n", size );
 	}
 
 	if ( dynamicAllocThisFrame + size > frameBytes ) {
-		// if we don't have enough room in the temp block, allocate a static block,
-		// but immediately free it so it will get freed at the next frame
+		// if we don't have enough room in the temp block, allocate a static
+		// block, but immediately free it so it will get freed at the next frame
 		tempOverflow = true;
 		Alloc( data, size, &block );
-		Free( block);
+		Free( block );
 		return block;
 	}
 
@@ -330,7 +340,6 @@ vertCache_t	*idVertexCache::AllocFrameTemp( void *data, int size ) {
 
 	// if we don't have any remaining unused headers, allocate some more
 	if ( freeDynamicHeaders.next == &freeDynamicHeaders ) {
-
 		for ( int i = 0; i < EXPAND_HEADERS; i++ ) {
 			block = headerAllocator.Alloc();
 			block->next = freeDynamicHeaders.next;
@@ -371,10 +380,11 @@ idVertexCache::EndFrame
 void idVertexCache::EndFrame() {
 	// display debug information
 	if ( r_showVertexCache.GetBool() ) {
-		int	staticUseCount = 0;
+		int staticUseCount = 0;
 		int staticUseSize = 0;
 
-		for ( vertCache_t *block = staticHeaders.next ; block != &staticHeaders ; block = block->next ) {
+		for ( vertCache_t *block = staticHeaders.next; block != &staticHeaders;
+			block = block->next ) {
 			if ( block->frameUsed == currentFrame ) {
 				staticUseCount++;
 				staticUseSize += block->size;
@@ -383,11 +393,11 @@ void idVertexCache::EndFrame() {
 
 		const char *frameOverflow = tempOverflow ? "(OVERFLOW)" : "";
 
-		common->Printf( "vertex dynamic:%i=%ik%s, static alloc:%i=%ik used:%i=%ik total:%i=%ik\n",
-			dynamicCountThisFrame, dynamicAllocThisFrame/1024, frameOverflow,
-			staticCountThisFrame, staticAllocThisFrame/1024,
-			staticUseCount, staticUseSize/1024,
-			staticCountTotal, staticAllocTotal/1024 );
+		common->Printf( "vertex dynamic:%i=%ik%s, static alloc:%i=%ik "
+						"used:%i=%ik total:%i=%ik\n",
+			dynamicCountThisFrame, dynamicAllocThisFrame / 1024, frameOverflow,
+			staticCountThisFrame, staticAllocThisFrame / 1024, staticUseCount,
+			staticUseSize / 1024, staticCountTotal, staticAllocTotal / 1024 );
 	}
 
 #if 0
@@ -407,12 +417,12 @@ void idVertexCache::EndFrame() {
 	tempOverflow = false;
 
 	// free all the deferred free headers
-	while( deferredFreeList.next != &deferredFreeList ) {
+	while ( deferredFreeList.next != &deferredFreeList ) {
 		ActuallyFree( deferredFreeList.next );
 	}
 
 	// free all the frame temp headers
-	vertCache_t	*block = dynamicHeaders.next;
+	vertCache_t *block = dynamicHeaders.next;
 	if ( block != &dynamicHeaders ) {
 		block->prev = &freeDynamicHeaders;
 		dynamicHeaders.prev->next = freeDynamicHeaders.next;
@@ -429,14 +439,15 @@ idVertexCache::List
 =============
 */
 void idVertexCache::List( void ) {
-	int	numActive = 0;
-	int	numDeferred = 0;
+	int numActive = 0;
+	int numDeferred = 0;
 	int frameStatic = 0;
-	int	totalStatic = 0;
-	int	deferredSpace = 0;
+	int totalStatic = 0;
+	int deferredSpace = 0;
 
 	vertCache_t *block;
-	for ( block = staticHeaders.next ; block != &staticHeaders ; block = block->next) {
+	for ( block = staticHeaders.next; block != &staticHeaders;
+		block = block->next ) {
 		numActive++;
 
 		totalStatic += block->size;
@@ -445,18 +456,21 @@ void idVertexCache::List( void ) {
 		}
 	}
 
-	int	numFreeStaticHeaders = 0;
-	for ( block = freeStaticHeaders.next ; block != &freeStaticHeaders ; block = block->next ) {
+	int numFreeStaticHeaders = 0;
+	for ( block = freeStaticHeaders.next; block != &freeStaticHeaders;
+		block = block->next ) {
 		numFreeStaticHeaders++;
 	}
 
-	int	numFreeDynamicHeaders = 0;
-	for ( block = freeDynamicHeaders.next ; block != &freeDynamicHeaders ; block = block->next ) {
+	int numFreeDynamicHeaders = 0;
+	for ( block = freeDynamicHeaders.next; block != &freeDynamicHeaders;
+		block = block->next ) {
 		numFreeDynamicHeaders++;
 	}
 
 	common->Printf( "%i megs working set\n", r_vertexBufferMegs.GetInteger() );
-	common->Printf( "%i dynamic temp buffers of %ik\n", NUM_VERTEX_FRAMES, frameBytes / 1024 );
+	common->Printf( "%i dynamic temp buffers of %ik\n", NUM_VERTEX_FRAMES,
+		frameBytes / 1024 );
 	common->Printf( "%5i active static headers\n", numActive );
 	common->Printf( "%5i free static headers\n", numFreeStaticHeaders );
 	common->Printf( "%5i free dynamic headers\n", numFreeDynamicHeaders );

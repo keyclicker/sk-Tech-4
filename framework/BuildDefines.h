@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,63 +19,72 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
 
 /*
-===============================================================================
+==============================================================================
 
-	Preprocessor settings for compiling different versions.
+    Preprocessor settings for compiling different versions.
 
-===============================================================================
+==============================================================================
 */
 
 // memory debugging
-//#define ID_REDIRECT_NEWDELETE
-//#define ID_DEBUG_MEMORY
-//#define ID_DEBUG_UNINITIALIZED_MEMORY
+// #define ID_REDIRECT_NEWDELETE
+// #define ID_DEBUG_MEMORY
+// #define ID_DEBUG_UNINITIALIZED_MEMORY
 
-// if enabled, the console won't toggle upon ~, unless you start the binary with +set com_allowConsole 1
-// Ctrl+Alt+~ will always toggle the console no matter what
+// if enabled, the console won't toggle upon ~, unless you start the binary with
+// +set com_allowConsole 1 Ctrl+Alt+~ will always toggle the console no matter
+// what
 #ifndef ID_CONSOLE_LOCK
-	#define ID_CONSOLE_LOCK 0
+#define ID_CONSOLE_LOCK 0
 #endif
 
-// useful for network debugging, turns off 'LAN' checks, all IPs are classified 'internet'
+// useful for network debugging, turns off 'LAN' checks, all IPs are classified
+// 'internet'
 #ifndef ID_NOLANADDRESS
-	#define ID_NOLANADDRESS 0
+#define ID_NOLANADDRESS 0
 #endif
 
-// let .dds be loaded from FS without altering pure state. only for developement.
+// let .dds be loaded from FS without altering pure state. only for
+// developement.
 #ifndef ID_PURE_ALLOWDDS
-	#define ID_PURE_ALLOWDDS 0
+#define ID_PURE_ALLOWDDS 0
 #endif
 
 // build an exe with no CVAR_CHEAT controls
 #ifndef ID_ALLOW_CHEATS
-	#define ID_ALLOW_CHEATS 0
+#define ID_ALLOW_CHEATS 0
 #endif
 
 // verify checksums in clientinfo traffic
 // NOTE: this makes the network protocol incompatible
 #ifndef ID_CLIENTINFO_TAGS
-	#define ID_CLIENTINFO_TAGS 0
+#define ID_CLIENTINFO_TAGS 0
 #endif
 
 // set by the build for the dedicated server executable
-//#define ID_DEDICATED
+// #define ID_DEDICATED
 
-// print backtraces in debug builds only, release builds have no symbols to show.
-// In a page the browser prints them
+// print backtraces in debug builds only, release builds have no symbols to
+// show. In a page the browser prints them
 #if !defined( _DEBUG ) || defined( __EMSCRIPTEN__ )
-	#define ID_BT_STUB
+#define ID_BT_STUB
 #endif
 
 // ask for a CD key before a game starts. The key servers are long gone
 #ifndef ID_ENFORCE_KEY
-	#define ID_ENFORCE_KEY 0
+#define ID_ENFORCE_KEY 0
 #endif

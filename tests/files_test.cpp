@@ -20,7 +20,7 @@ Text that compresses, but not to nothing
 */
 static std::string MakeText( int length ) {
 	std::string text;
-	idRandom random( 1 );
+	idRandom    random( 1 );
 
 	while ( static_cast<int>( text.size() ) < length ) {
 		text += va( "word%d ", random.RandomInt( 500 ) );
@@ -38,10 +38,11 @@ Read the open file of a pk4 in small steps, as the engine does
 */
 static std::string ReadCurrentFile( unzFile pk4 ) {
 	std::string text;
-	char buffer[777];
-	int length;
+	char        buffer[777];
+	int         length;
 
-	while ( ( length = unzReadCurrentFile( pk4, buffer, sizeof( buffer ) ) ) > 0 ) {
+	while (
+		( length = unzReadCurrentFile( pk4, buffer, sizeof( buffer ) ) ) > 0 ) {
 		text.append( buffer, length );
 	}
 	CHECK( length == 0 );
@@ -56,10 +57,10 @@ TEST( files, Pk4 ) {
 
 	mz_zip_archive writer = {};
 	CHECK( mz_zip_writer_init_file( &writer, path, 0 ) );
-	CHECK( mz_zip_writer_add_mem( &writer, "def/deflated.def",
-		text.data(), text.size(), MZ_BEST_COMPRESSION ) );
-	CHECK( mz_zip_writer_add_mem( &writer, "def/stored.def",
-		stored.data(), stored.size(), MZ_NO_COMPRESSION ) );
+	CHECK( mz_zip_writer_add_mem( &writer, "def/deflated.def", text.data(),
+		text.size(), MZ_BEST_COMPRESSION ) );
+	CHECK( mz_zip_writer_add_mem( &writer, "def/stored.def", stored.data(),
+		stored.size(), MZ_NO_COMPRESSION ) );
 	CHECK( mz_zip_writer_finalize_archive( &writer ) );
 	CHECK( mz_zip_writer_end( &writer ) );
 
@@ -75,10 +76,11 @@ TEST( files, Pk4 ) {
 
 	// the file system builds the pure checksum from this crc
 	unz_file_info info;
-	char name[64];
+	char          name[64];
 	CHECK( unzGoToFirstFile( pk4 ) == UNZ_OK );
-	CHECK( unzGetCurrentFileInfo( pk4, &info, name, sizeof( name ),
-		nullptr, 0, nullptr, 0 ) == UNZ_OK );
+	CHECK( unzGetCurrentFileInfo(
+			   pk4, &info, name, sizeof( name ), nullptr, 0, nullptr, 0 )
+		== UNZ_OK );
 	CHECK( idStr::Cmp( name, "def/deflated.def" ) == 0 );
 	CHECK( info.uncompressed_size == text.size() );
 	CHECK( info.compressed_size < text.size() );
@@ -106,7 +108,7 @@ TEST( files, Compressors ) {
 		idCompressor::AllocHuffman,
 		idCompressor::AllocArithmetic,
 		idCompressor::AllocLZSS,
-		idCompressor::AllocLZW
+		idCompressor::AllocLZW,
 	};
 	const std::string text = MakeText( 20000 );
 
@@ -120,7 +122,7 @@ TEST( files, Compressors ) {
 
 		file.MakeReadOnly();
 
-		std::string result( text.size(), '\0' );
+		std::string                   result( text.size(), '\0' );
 		std::unique_ptr<idCompressor> decompressor( allocate() );
 		decompressor->Init( &file, false, 8 );
 		decompressor->Read( result.data(), result.size() );
@@ -130,15 +132,15 @@ TEST( files, Compressors ) {
 
 TEST( files, FileValues ) {
 	idFile_Memory file( "values" );
-	const idVec3 vector( 1.0f, 2.0f, -3.0f );
+	const idVec3  vector( 1.0f, 2.0f, -3.0f );
 
 	file.WriteInt( -5 );
 	file.WriteString( "text" );
 	file.WriteVec3( vector );
 	file.MakeReadOnly();
 
-	int number;
-	idStr string;
+	int    number;
+	idStr  string;
 	idVec3 readVector;
 	file.ReadInt( number );
 	file.ReadString( string );
@@ -150,8 +152,8 @@ TEST( files, FileValues ) {
 }
 
 TEST( files, Jpeg ) {
-	constexpr int width = 32;
-	constexpr int height = 16;
+	constexpr int     width = 32;
+	constexpr int     height = 16;
 	static const byte color[3] = { 200, 100, 50 };
 
 	byte pixels[width * height * 3];
@@ -160,16 +162,17 @@ TEST( files, Jpeg ) {
 	}
 
 	std::string jpeg;
-	const auto append = []( void *context, void *data, int size ) {
-		static_cast<std::string *>( context )->append(
-			static_cast<const char *>( data ), size );
+	const auto  append = []( void *context, void *data, int size ) {
+        static_cast<std::string *>( context )->append(
+            static_cast<const char *>( data ), size );
 	};
-	CHECK( stbi_write_jpg_to_func( append, &jpeg, width, height, 3, pixels, 90 ) );
+	CHECK(
+		stbi_write_jpg_to_func( append, &jpeg, width, height, 3, pixels, 90 ) );
 
-	int readWidth, readHeight, components;
-	byte *read = stbi_load_from_memory(
-		reinterpret_cast<const byte *>( jpeg.data() ), jpeg.size(),
-		&readWidth, &readHeight, &components, 4 );
+	int   readWidth, readHeight, components;
+	byte *read =
+		stbi_load_from_memory( reinterpret_cast<const byte *>( jpeg.data() ),
+			jpeg.size(), &readWidth, &readHeight, &components, 4 );
 	CHECK( read != nullptr );
 	if ( !read ) {
 		return;

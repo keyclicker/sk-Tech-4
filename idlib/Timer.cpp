@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -31,7 +37,6 @@ If you have questions concerning this license or the applicable additional terms
 
 double idTimer::base = -1.0;
 
-
 /*
 =================
 idTimer::InitBaseClockTicks
@@ -39,8 +44,8 @@ idTimer::InitBaseClockTicks
 */
 void idTimer::InitBaseClockTicks( void ) const {
 	idTimer timer;
-	double ct, b;
-	int i;
+	double  ct, b;
+	int     i;
 
 	base = 0.0;
 	b = -1.0;
@@ -56,14 +61,12 @@ void idTimer::InitBaseClockTicks( void ) const {
 	base = b;
 }
 
-
 /*
 =================
 idTimerReport::idTimerReport
 =================
 */
-idTimerReport::idTimerReport() {
-}
+idTimerReport::idTimerReport() {}
 
 /*
 =================
@@ -113,7 +116,7 @@ idTimerReport::Reset
 =================
 */
 void idTimerReport::Reset() {
-	assert ( timers.Num() == names.Num() );
+	assert( timers.Num() == names.Num() );
 	for ( int i = 0; i < timers.Num(); i++ ) {
 		timers[i]->Clear();
 	}
@@ -125,7 +128,7 @@ idTimerReport::AddTime
 =================
 */
 void idTimerReport::AddTime( const char *name, idTimer *time ) {
-	assert ( timers.Num() == names.Num() );
+	assert( timers.Num() == names.Num() );
 	int i;
 	for ( i = 0; i < names.Num(); i++ ) {
 		if ( names[i].Icmp( name ) == 0 ) {
@@ -153,8 +156,10 @@ void idTimerReport::PrintReport() {
 	idLib::common->Printf( "-------------------------------\n" );
 	float total = 0.0f;
 	for ( int i = 0; i < names.Num(); i++ ) {
-		idLib::common->Printf( "%s consumed %5.2f seconds\n", names[i].c_str(), timers[i]->Milliseconds() * 0.001f );
+		idLib::common->Printf( "%s consumed %5.2f seconds\n", names[i].c_str(),
+			timers[i]->Milliseconds() * 0.001f );
 		total += timers[i]->Milliseconds();
 	}
-	idLib::common->Printf( "Total time for report %s was %5.2f\n\n", reportName.c_str(), total * 0.001f );
+	idLib::common->Printf( "Total time for report %s was %5.2f\n\n",
+		reportName.c_str(), total * 0.001f );
 }

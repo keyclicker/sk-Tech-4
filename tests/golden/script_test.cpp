@@ -3,11 +3,11 @@
 #include "Golden.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Script compiler and interpreter, with script/language.script
+    Script compiler and interpreter, with script/language.script
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -19,7 +19,7 @@ The lines of a disassembly that come from one script, without its name
 */
 static idStr OfFile( const idStr &disassembly, const char *script ) {
 	const idStr start = va( "%s(", script );
-	idStr text;
+	idStr       text;
 
 	for ( int from = 0, to; from < disassembly.Length(); from = to + 1 ) {
 		to = disassembly.Find( '\n', from );
@@ -44,8 +44,9 @@ TEST( script, bytecode ) {
 
 	idGolden::Command( "disasmScript\n" );
 
-	CHECK_GOLDEN( "bytecode.txt", OfFile(
-		idGolden::ReadFile( "script/disasm.txt" ), "script/language.script" ) );
+	CHECK_GOLDEN( "bytecode.txt",
+		OfFile( idGolden::ReadFile( "script/disasm.txt" ),
+			"script/language.script" ) );
 }
 
 TEST( script, run ) {

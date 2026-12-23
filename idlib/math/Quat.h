@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -30,13 +36,12 @@ If you have questions concerning this license or the applicable additional terms
 #define __MATH_QUAT_H__
 
 /*
-===============================================================================
+==============================================================================
 
-	Quaternion
+    Quaternion
 
-===============================================================================
+==============================================================================
 */
-
 
 class idVec3;
 class idAngles;
@@ -47,60 +52,61 @@ class idCQuat;
 
 class idQuat {
 public:
-	float			x;
-	float			y;
-	float			z;
-	float			w;
+	float x;
+	float y;
+	float z;
+	float w;
 
-					idQuat( void );
-					idQuat( float x, float y, float z, float w );
+	idQuat( void );
+	idQuat( float x, float y, float z, float w );
 
-	void 			Set( float x, float y, float z, float w );
+	void Set( float x, float y, float z, float w );
 
-	float			operator[]( int index ) const;
-	float &			operator[]( int index );
-	idQuat			operator-() const;
-	idQuat &		operator=( const idQuat &a );
-	idQuat			operator+( const idQuat &a ) const;
-	idQuat &		operator+=( const idQuat &a );
-	idQuat			operator-( const idQuat &a ) const;
-	idQuat &		operator-=( const idQuat &a );
-	idQuat			operator*( const idQuat &a ) const;
-	idVec3			operator*( const idVec3 &a ) const;
-	idQuat			operator*( float a ) const;
-	idQuat &		operator*=( const idQuat &a );
-	idQuat &		operator*=( float a );
+	float operator[]( int index ) const;
+	float &operator[]( int index );
+	idQuat operator-() const;
+	idQuat &operator=( const idQuat &a );
+	idQuat operator+( const idQuat &a ) const;
+	idQuat &operator+=( const idQuat &a );
+	idQuat operator-( const idQuat &a ) const;
+	idQuat &operator-=( const idQuat &a );
+	idQuat operator*( const idQuat &a ) const;
+	idVec3 operator*( const idVec3 &a ) const;
+	idQuat operator*( float a ) const;
+	idQuat &operator*=( const idQuat &a );
+	idQuat &operator*=( float a );
 
-	friend idQuat	operator*( const float a, const idQuat &b );
-	friend idVec3	operator*( const idVec3 &a, const idQuat &b );
+	friend idQuat operator*( const float a, const idQuat &b );
+	friend idVec3 operator*( const idVec3 &a, const idQuat &b );
 
-	bool			Compare( const idQuat &a ) const;						// exact compare, no epsilon
-	bool			Compare( const idQuat &a, const float epsilon ) const;	// compare with epsilon
-	bool			operator==(	const idQuat &a ) const;					// exact compare, no epsilon
-	bool			operator!=(	const idQuat &a ) const;					// exact compare, no epsilon
+	bool Compare( const idQuat &a ) const; // exact compare, no epsilon
 
-	idQuat			Inverse( void ) const;
-	float			Length( void ) const;
-	idQuat &		Normalize( void );
+	// compare with epsilon
+	bool Compare( const idQuat &a, const float epsilon ) const;
+	bool operator==( const idQuat &a ) const; // exact compare, no epsilon
+	bool operator!=( const idQuat &a ) const; // exact compare, no epsilon
 
-	float			CalcW( void ) const;
-	int				GetDimension( void ) const;
+	idQuat Inverse( void ) const;
+	float Length( void ) const;
+	idQuat &Normalize( void );
 
-	idAngles		ToAngles( void ) const;
-	idRotation		ToRotation( void ) const;
-	idMat3			ToMat3( void ) const;
-	idMat4			ToMat4( void ) const;
-	idCQuat			ToCQuat( void ) const;
-	idVec3			ToAngularVelocity( void ) const;
-	const float *	ToFloatPtr( void ) const;
-	float *			ToFloatPtr( void );
-	const char *	ToString( int precision = 2 ) const;
+	float CalcW( void ) const;
+	int GetDimension( void ) const;
 
-	idQuat &		Slerp( const idQuat &from, const idQuat &to, float t );
+	idAngles ToAngles( void ) const;
+	idRotation ToRotation( void ) const;
+	idMat3 ToMat3( void ) const;
+	idMat4 ToMat4( void ) const;
+	idCQuat ToCQuat( void ) const;
+	idVec3 ToAngularVelocity( void ) const;
+	const float *ToFloatPtr( void ) const;
+	float *ToFloatPtr( void );
+	const char *ToString( int precision = 2 ) const;
+
+	idQuat &Slerp( const idQuat &from, const idQuat &to, float t );
 };
 
-ID_INLINE idQuat::idQuat( void ) {
-}
+ID_INLINE idQuat::idQuat( void ) {}
 
 ID_INLINE idQuat::idQuat( float x, float y, float z, float w ) {
 	this->x = x;
@@ -111,12 +117,12 @@ ID_INLINE idQuat::idQuat( float x, float y, float z, float w ) {
 
 ID_INLINE float idQuat::operator[]( int index ) const {
 	assert( ( index >= 0 ) && ( index < 4 ) );
-	return ( &x )[ index ];
+	return ( &x )[index];
 }
 
-ID_INLINE float& idQuat::operator[]( int index ) {
+ID_INLINE float &idQuat::operator[]( int index ) {
 	assert( ( index >= 0 ) && ( index < 4 ) );
-	return ( &x )[ index ];
+	return ( &x )[index];
 }
 
 ID_INLINE idQuat idQuat::operator-() const {
@@ -136,7 +142,7 @@ ID_INLINE idQuat idQuat::operator+( const idQuat &a ) const {
 	return idQuat( x + a.x, y + a.y, z + a.z, w + a.w );
 }
 
-ID_INLINE idQuat& idQuat::operator+=( const idQuat &a ) {
+ID_INLINE idQuat &idQuat::operator+=( const idQuat &a ) {
 	x += a.x;
 	y += a.y;
 	z += a.z;
@@ -149,7 +155,7 @@ ID_INLINE idQuat idQuat::operator-( const idQuat &a ) const {
 	return idQuat( x - a.x, y - a.y, z - a.z, w - a.w );
 }
 
-ID_INLINE idQuat& idQuat::operator-=( const idQuat &a ) {
+ID_INLINE idQuat &idQuat::operator-=( const idQuat &a ) {
 	x -= a.x;
 	y -= a.y;
 	z -= a.z;
@@ -159,10 +165,10 @@ ID_INLINE idQuat& idQuat::operator-=( const idQuat &a ) {
 }
 
 ID_INLINE idQuat idQuat::operator*( const idQuat &a ) const {
-	return idQuat(	w*a.x + x*a.w + y*a.z - z*a.y,
-					w*a.y + y*a.w + z*a.x - x*a.z,
-					w*a.z + z*a.w + x*a.y - y*a.x,
-					w*a.w - x*a.x - y*a.y - z*a.z );
+	return idQuat( w * a.x + x * a.w + y * a.z - z * a.y,
+		w * a.y + y * a.w + z * a.x - x * a.z,
+		w * a.z + z * a.w + x * a.y - y * a.x,
+		w * a.w - x * a.x - y * a.y - z * a.z );
 }
 
 ID_INLINE idVec3 idQuat::operator*( const idVec3 &a ) const {
@@ -171,21 +177,21 @@ ID_INLINE idVec3 idQuat::operator*( const idVec3 &a ) const {
 	return ( ToMat3() * a );
 #else
 	// result = this->Inverse() * idQuat( a.x, a.y, a.z, 0.0f ) * (*this)
-	float xxzz = x*x - z*z;
-	float wwyy = w*w - y*y;
+	float xxzz = x * x - z * z;
+	float wwyy = w * w - y * y;
 
-	float xw2 = x*w*2.0f;
-	float xy2 = x*y*2.0f;
-	float xz2 = x*z*2.0f;
-	float yw2 = y*w*2.0f;
-	float yz2 = y*z*2.0f;
-	float zw2 = z*w*2.0f;
+	float xw2 = x * w * 2.0f;
+	float xy2 = x * y * 2.0f;
+	float xz2 = x * z * 2.0f;
+	float yw2 = y * w * 2.0f;
+	float yz2 = y * z * 2.0f;
+	float zw2 = z * w * 2.0f;
 
 	return idVec3(
-		(xxzz + wwyy)*a.x		+ (xy2 + zw2)*a.y		+ (xz2 - yw2)*a.z,
-		(xy2 - zw2)*a.x			+ (y*y+w*w-x*x-z*z)*a.y	+ (yz2 + xw2)*a.z,
-		(xz2 + yw2)*a.x			+ (yz2 - xw2)*a.y		+ (wwyy - xxzz)*a.z
-	);
+		( xxzz + wwyy ) * a.x + ( xy2 + zw2 ) * a.y + ( xz2 - yw2 ) * a.z,
+		( xy2 - zw2 ) * a.x + ( y * y + w * w - x * x - z * z ) * a.y
+			+ ( yz2 + xw2 ) * a.z,
+		( xz2 + yw2 ) * a.x + ( yz2 - xw2 ) * a.y + ( wwyy - xxzz ) * a.z );
 #endif
 }
 
@@ -201,13 +207,13 @@ ID_INLINE idVec3 operator*( const idVec3 &a, const idQuat &b ) {
 	return b * a;
 }
 
-ID_INLINE idQuat& idQuat::operator*=( const idQuat &a ) {
+ID_INLINE idQuat &idQuat::operator*=( const idQuat &a ) {
 	*this = *this * a;
 
 	return *this;
 }
 
-ID_INLINE idQuat& idQuat::operator*=( float a ) {
+ID_INLINE idQuat &idQuat::operator*=( float a ) {
 	x *= a;
 	y *= a;
 	z *= a;
@@ -262,7 +268,7 @@ ID_INLINE float idQuat::Length( void ) const {
 	return idMath::Sqrt( len );
 }
 
-ID_INLINE idQuat& idQuat::Normalize( void ) {
+ID_INLINE idQuat &idQuat::Normalize( void ) {
 	float len;
 	float ilength;
 
@@ -278,7 +284,8 @@ ID_INLINE idQuat& idQuat::Normalize( void ) {
 }
 
 ID_INLINE float idQuat::CalcW( void ) const {
-	// take the absolute value because floating point rounding may cause the dot of x,y,z to be larger than 1
+	// take the absolute value because floating point rounding may cause the dot
+	// of x,y,z to be larger than 1
 	return sqrt( fabs( 1.0f - ( x * x + y * y + z * z ) ) );
 }
 
@@ -294,48 +301,48 @@ ID_INLINE float *idQuat::ToFloatPtr( void ) {
 	return &x;
 }
 
-
 /*
-===============================================================================
+==============================================================================
 
-	Compressed quaternion
+    Compressed quaternion
 
-===============================================================================
+==============================================================================
 */
 
 class idCQuat {
 public:
-	float			x;
-	float			y;
-	float			z;
+	float x;
+	float y;
+	float z;
 
-					idCQuat( void );
-					idCQuat( float x, float y, float z );
+	idCQuat( void );
+	idCQuat( float x, float y, float z );
 
-	void 			Set( float x, float y, float z );
+	void Set( float x, float y, float z );
 
-	float			operator[]( int index ) const;
-	float &			operator[]( int index );
+	float operator[]( int index ) const;
+	float &operator[]( int index );
 
-	bool			Compare( const idCQuat &a ) const;						// exact compare, no epsilon
-	bool			Compare( const idCQuat &a, const float epsilon ) const;	// compare with epsilon
-	bool			operator==(	const idCQuat &a ) const;					// exact compare, no epsilon
-	bool			operator!=(	const idCQuat &a ) const;					// exact compare, no epsilon
+	bool Compare( const idCQuat &a ) const; // exact compare, no epsilon
 
-	int				GetDimension( void ) const;
+	// compare with epsilon
+	bool Compare( const idCQuat &a, const float epsilon ) const;
+	bool operator==( const idCQuat &a ) const; // exact compare, no epsilon
+	bool operator!=( const idCQuat &a ) const; // exact compare, no epsilon
 
-	idAngles		ToAngles( void ) const;
-	idRotation		ToRotation( void ) const;
-	idMat3			ToMat3( void ) const;
-	idMat4			ToMat4( void ) const;
-	idQuat			ToQuat( void ) const;
-	const float *	ToFloatPtr( void ) const;
-	float *			ToFloatPtr( void );
-	const char *	ToString( int precision = 2 ) const;
+	int GetDimension( void ) const;
+
+	idAngles ToAngles( void ) const;
+	idRotation ToRotation( void ) const;
+	idMat3 ToMat3( void ) const;
+	idMat4 ToMat4( void ) const;
+	idQuat ToQuat( void ) const;
+	const float *ToFloatPtr( void ) const;
+	float *ToFloatPtr( void );
+	const char *ToString( int precision = 2 ) const;
 };
 
-ID_INLINE idCQuat::idCQuat( void ) {
-}
+ID_INLINE idCQuat::idCQuat( void ) {}
 
 ID_INLINE idCQuat::idCQuat( float x, float y, float z ) {
 	this->x = x;
@@ -351,12 +358,12 @@ ID_INLINE void idCQuat::Set( float x, float y, float z ) {
 
 ID_INLINE float idCQuat::operator[]( int index ) const {
 	assert( ( index >= 0 ) && ( index < 3 ) );
-	return ( &x )[ index ];
+	return ( &x )[index];
 }
 
-ID_INLINE float& idCQuat::operator[]( int index ) {
+ID_INLINE float &idCQuat::operator[]( int index ) {
 	assert( ( index >= 0 ) && ( index < 3 ) );
-	return ( &x )[ index ];
+	return ( &x )[index];
 }
 
 ID_INLINE bool idCQuat::Compare( const idCQuat &a ) const {
@@ -389,7 +396,8 @@ ID_INLINE int idCQuat::GetDimension( void ) const {
 }
 
 ID_INLINE idQuat idCQuat::ToQuat( void ) const {
-	// take the absolute value because floating point rounding may cause the dot of x,y,z to be larger than 1
+	// take the absolute value because floating point rounding may cause the dot
+	// of x,y,z to be larger than 1
 	return idQuat( x, y, z, sqrt( fabs( 1.0f - ( x * x + y * y + z * z ) ) ) );
 }
 

@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -33,21 +39,20 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "Game_local.h"
 
-
 /*
-===============================================================================
+==============================================================================
 
   idTrigger
-	
-===============================================================================
+
+==============================================================================
 */
 
 const idEventDef EV_Enable( "enable", NULL );
 const idEventDef EV_Disable( "disable", NULL );
 
 CLASS_DECLARATION( idEntity, idTrigger )
-	EVENT( EV_Enable,	idTrigger::Event_Enable )
-	EVENT( EV_Disable,	idTrigger::Event_Disable )
+	EVENT( EV_Enable, idTrigger::Event_Enable )
+	EVENT( EV_Disable, idTrigger::Event_Disable )
 END_CLASS
 
 /*
@@ -56,26 +61,33 @@ idTrigger::DrawDebugInfo
 ================
 */
 void idTrigger::DrawDebugInfo( void ) {
-	idMat3		axis = gameLocal.GetLocalPlayer()->viewAngles.ToMat3();
-	idVec3		up = axis[ 2 ] * 5.0f;
-	idBounds	viewTextBounds( gameLocal.GetLocalPlayer()->GetPhysics()->GetOrigin() );
-	idBounds	viewBounds( gameLocal.GetLocalPlayer()->GetPhysics()->GetOrigin() );
-	idBounds	box( idVec3( -4.0f, -4.0f, -4.0f ), idVec3( 4.0f, 4.0f, 4.0f ) );
-	idEntity	*ent;
-	idEntity	*target;
-	int			i;
-	bool		show;
+	idMat3   axis = gameLocal.GetLocalPlayer()->viewAngles.ToMat3();
+	idVec3   up = axis[2] * 5.0f;
+	idBounds viewTextBounds(
+		gameLocal.GetLocalPlayer()->GetPhysics()->GetOrigin() );
+	idBounds viewBounds(
+		gameLocal.GetLocalPlayer()->GetPhysics()->GetOrigin() );
+	idBounds  box( idVec3( -4.0f, -4.0f, -4.0f ), idVec3( 4.0f, 4.0f, 4.0f ) );
+	idEntity *ent;
+	idEntity *target;
+	int       i;
+	bool      show;
 	const function_t *func;
 
 	viewTextBounds.ExpandSelf( 128.0f );
 	viewBounds.ExpandSelf( 512.0f );
-	for( ent = gameLocal.spawnedEntities.Next(); ent != NULL; ent = ent->spawnNode.Next() ) {
-		if ( ent->GetPhysics()->GetContents() & ( CONTENTS_TRIGGER | CONTENTS_FLASHLIGHT_TRIGGER ) ) {
-			show = viewBounds.IntersectsBounds( ent->GetPhysics()->GetAbsBounds() );
+	for ( ent = gameLocal.spawnedEntities.Next(); ent != NULL;
+		ent = ent->spawnNode.Next() ) {
+		if ( ent->GetPhysics()->GetContents()
+			& ( CONTENTS_TRIGGER | CONTENTS_FLASHLIGHT_TRIGGER ) ) {
+			show = viewBounds.IntersectsBounds(
+				ent->GetPhysics()->GetAbsBounds() );
 			if ( !show ) {
-				for( i = 0; i < ent->targets.Num(); i++ ) {
-					target = ent->targets[ i ].GetEntity();
-					if ( target && viewBounds.IntersectsBounds( target->GetPhysics()->GetAbsBounds() ) ) {
+				for ( i = 0; i < ent->targets.Num(); i++ ) {
+					target = ent->targets[i].GetEntity();
+					if ( target
+						&& viewBounds.IntersectsBounds(
+							target->GetPhysics()->GetAbsBounds() ) ) {
 						show = true;
 						break;
 					}
@@ -86,10 +98,16 @@ void idTrigger::DrawDebugInfo( void ) {
 				continue;
 			}
 
-			gameRenderWorld->DebugBounds( colorOrange, ent->GetPhysics()->GetAbsBounds() );
-			if ( viewTextBounds.IntersectsBounds( ent->GetPhysics()->GetAbsBounds() ) ) {
-				gameRenderWorld->DrawText( ent->name.c_str(), ent->GetPhysics()->GetAbsBounds().GetCenter(), 0.1f, colorWhite, axis, 1 );
-				gameRenderWorld->DrawText( ent->GetEntityDefName(), ent->GetPhysics()->GetAbsBounds().GetCenter() + up, 0.1f, colorWhite, axis, 1 );
+			gameRenderWorld->DebugBounds(
+				colorOrange, ent->GetPhysics()->GetAbsBounds() );
+			if ( viewTextBounds.IntersectsBounds(
+					 ent->GetPhysics()->GetAbsBounds() ) ) {
+				gameRenderWorld->DrawText( ent->name.c_str(),
+					ent->GetPhysics()->GetAbsBounds().GetCenter(), 0.1f,
+					colorWhite, axis, 1 );
+				gameRenderWorld->DrawText( ent->GetEntityDefName(),
+					ent->GetPhysics()->GetAbsBounds().GetCenter() + up, 0.1f,
+					colorWhite, axis, 1 );
 				if ( ent->IsType( idTrigger::Type ) ) {
 					func = static_cast<idTrigger *>( ent )->GetScriptFunction();
 				} else {
@@ -97,17 +115,26 @@ void idTrigger::DrawDebugInfo( void ) {
 				}
 
 				if ( func ) {
-					gameRenderWorld->DrawText( va( "call script '%s'", func->Name() ), ent->GetPhysics()->GetAbsBounds().GetCenter() - up, 0.1f, colorWhite, axis, 1 );
+					gameRenderWorld->DrawText(
+						va( "call script '%s'", func->Name() ),
+						ent->GetPhysics()->GetAbsBounds().GetCenter() - up,
+						0.1f, colorWhite, axis, 1 );
 				}
 			}
 
-			for( i = 0; i < ent->targets.Num(); i++ ) {
-				target = ent->targets[ i ].GetEntity();
+			for ( i = 0; i < ent->targets.Num(); i++ ) {
+				target = ent->targets[i].GetEntity();
 				if ( target ) {
-					gameRenderWorld->DebugArrow( colorYellow, ent->GetPhysics()->GetAbsBounds().GetCenter(), target->GetPhysics()->GetOrigin(), 10, 0 );
-					gameRenderWorld->DebugBounds( colorGreen, box, target->GetPhysics()->GetOrigin() );
-					if ( viewTextBounds.IntersectsBounds( target->GetPhysics()->GetAbsBounds() ) ) {
-						gameRenderWorld->DrawText( target->name.c_str(), target->GetPhysics()->GetAbsBounds().GetCenter(), 0.1f, colorWhite, axis, 1 );
+					gameRenderWorld->DebugArrow( colorYellow,
+						ent->GetPhysics()->GetAbsBounds().GetCenter(),
+						target->GetPhysics()->GetOrigin(), 10, 0 );
+					gameRenderWorld->DebugBounds(
+						colorGreen, box, target->GetPhysics()->GetOrigin() );
+					if ( viewTextBounds.IntersectsBounds(
+							 target->GetPhysics()->GetAbsBounds() ) ) {
+						gameRenderWorld->DrawText( target->name.c_str(),
+							target->GetPhysics()->GetAbsBounds().GetCenter(),
+							0.1f, colorWhite, axis, 1 );
 					}
 				}
 			}
@@ -131,7 +158,8 @@ idTrigger::Disable
 ================
 */
 void idTrigger::Disable( void ) {
-	// we may be relinked if we're bound to another object, so clear the contents as well
+	// we may be relinked if we're bound to another object, so clear the
+	// contents as well
 	GetPhysics()->SetContents( 0 );
 	GetPhysics()->DisableClip();
 }
@@ -183,7 +211,10 @@ void idTrigger::Restore( idRestoreGame *savefile ) {
 	if ( funcname.Length() ) {
 		scriptFunction = gameLocal.program.FindFunction( funcname );
 		if ( scriptFunction == NULL ) {
-			gameLocal.Warning( "idTrigger_Multi '%s' at (%s) calls unknown function '%s'", name.c_str(), GetPhysics()->GetOrigin().ToString(0), funcname.c_str() );
+			gameLocal.Warning(
+				"idTrigger_Multi '%s' at (%s) calls unknown function '%s'",
+				name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ),
+				funcname.c_str() );
 		}
 	} else {
 		scriptFunction = NULL;
@@ -229,30 +260,31 @@ void idTrigger::Spawn( void ) {
 	if ( funcname.Length() ) {
 		scriptFunction = gameLocal.program.FindFunction( funcname );
 		if ( scriptFunction == NULL ) {
-			gameLocal.Warning( "trigger '%s' at (%s) calls unknown function '%s'", name.c_str(), GetPhysics()->GetOrigin().ToString(0), funcname.c_str() );
+			gameLocal.Warning(
+				"trigger '%s' at (%s) calls unknown function '%s'",
+				name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ),
+				funcname.c_str() );
 		}
 	} else {
 		scriptFunction = NULL;
 	}
 }
 
-
 /*
-===============================================================================
+==============================================================================
 
   idTrigger_Multi
-	
-===============================================================================
+
+==============================================================================
 */
 
 const idEventDef EV_TriggerAction( "<triggerAction>", "e" );
 
 CLASS_DECLARATION( idTrigger, idTrigger_Multi )
-	EVENT( EV_Touch,			idTrigger_Multi::Event_Touch )
-	EVENT( EV_Activate,			idTrigger_Multi::Event_Trigger )
-	EVENT( EV_TriggerAction,	idTrigger_Multi::Event_TriggerAction )
+	EVENT( EV_Touch, idTrigger_Multi::Event_Touch )
+	EVENT( EV_Activate, idTrigger_Multi::Event_Trigger )
+	EVENT( EV_TriggerAction, idTrigger_Multi::Event_TriggerAction )
 END_CLASS
-
 
 /*
 ================
@@ -327,15 +359,18 @@ void idTrigger_Multi::Spawn( void ) {
 	spawnArgs.GetFloat( "random", "0", random );
 	spawnArgs.GetFloat( "delay", "0", delay );
 	spawnArgs.GetFloat( "random_delay", "0", random_delay );
-	
+
 	if ( random && ( random >= wait ) && ( wait >= 0 ) ) {
 		random = wait - 1;
-		gameLocal.Warning( "idTrigger_Multi '%s' at (%s) has random >= wait", name.c_str(), GetPhysics()->GetOrigin().ToString(0) );
+		gameLocal.Warning( "idTrigger_Multi '%s' at (%s) has random >= wait",
+			name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ) );
 	}
 
 	if ( random_delay && ( random_delay >= delay ) && ( delay >= 0 ) ) {
 		random_delay = delay - 1;
-		gameLocal.Warning( "idTrigger_Multi '%s' at (%s) has random_delay >= delay", name.c_str(), GetPhysics()->GetOrigin().ToString(0) );
+		gameLocal.Warning(
+			"idTrigger_Multi '%s' at (%s) has random_delay >= delay",
+			name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ) );
 	}
 
 	spawnArgs.GetString( "requires", "", requiredItem );
@@ -376,16 +411,15 @@ bool idTrigger_Multi::CheckFacing( idEntity *activator ) {
 		if ( !activator->IsType( idPlayer::Type ) ) {
 			return true;
 		}
-		idPlayer *player = static_cast< idPlayer* >( activator );
+		idPlayer *player = static_cast<idPlayer *>( activator );
 		float dot = player->viewAngles.ToForward() * GetPhysics()->GetAxis()[0];
 		float angle = RAD2DEG( idMath::ACos( dot ) );
-		if ( angle  > spawnArgs.GetFloat( "angleLimit", "30" ) ) {
+		if ( angle > spawnArgs.GetFloat( "angleLimit", "30" ) ) {
 			return false;
 		}
 	}
 	return true;
 }
-
 
 /*
 ================
@@ -397,13 +431,15 @@ void idTrigger_Multi::TriggerAction( idEntity *activator ) {
 	CallScript();
 
 	if ( wait >= 0 ) {
-		nextTriggerTime = gameLocal.time + SEC2MS( wait + random * gameLocal.random.CRandomFloat() );
+		nextTriggerTime = gameLocal.time
+			+ SEC2MS( wait + random * gameLocal.random.CRandomFloat() );
 	} else {
 		// we can't just remove (this) here, because this is a touch function
 		// called while looping through area links...
 #ifdef _D3XP
-		// If the player spawned inside the trigger, the player Spawn function called Think directly,
-		// allowing for multiple triggers on a trigger_once.  Increasing the nextTriggerTime prevents it.
+		// If the player spawned inside the trigger, the player Spawn function
+		// called Think directly, allowing for multiple triggers on a
+		// trigger_once.  Increasing the nextTriggerTime prevents it.
 		nextTriggerTime = gameLocal.time + 99999;
 #else
 		nextTriggerTime = gameLocal.time + 1;
@@ -426,9 +462,9 @@ void idTrigger_Multi::Event_TriggerAction( idEntity *activator ) {
 idTrigger_Multi::Event_Trigger
 
 the trigger was just activated
-activated should be the entity that originated the activation sequence (ie. the original target)
-activator should be set to the activator so it can be held through a delay
-so wait for the delay time before firing
+activated should be the entity that originated the activation sequence (ie. the
+original target) activator should be set to the activator so it can be held
+through a delay so wait for the delay time before firing
 ================
 */
 void idTrigger_Multi::Event_Trigger( idEntity *activator ) {
@@ -456,7 +492,8 @@ void idTrigger_Multi::Event_Trigger( idEntity *activator ) {
 
 	if ( delay > 0 ) {
 		// don't allow it to trigger again until our delay has passed
-		nextTriggerTime += SEC2MS( delay + random_delay * gameLocal.random.CRandomFloat() );
+		nextTriggerTime +=
+			SEC2MS( delay + random_delay * gameLocal.random.CRandomFloat() );
 		PostEventSec( &EV_TriggerAction, delay, activator );
 	} else {
 		TriggerAction( activator );
@@ -469,7 +506,7 @@ idTrigger_Multi::Event_Touch
 ================
 */
 void idTrigger_Multi::Event_Touch( idEntity *other, trace_t *trace ) {
-	if( triggerFirst ) {
+	if ( triggerFirst ) {
 		return;
 	}
 
@@ -478,7 +515,7 @@ void idTrigger_Multi::Event_Touch( idEntity *other, trace_t *trace ) {
 		if ( !touchClient ) {
 			return;
 		}
-		if ( static_cast< idPlayer * >( other )->spectating ) {
+		if ( static_cast<idPlayer *>( other )->spectating ) {
 			return;
 		}
 	} else if ( !touchOther ) {
@@ -506,7 +543,8 @@ void idTrigger_Multi::Event_Touch( idEntity *other, trace_t *trace ) {
 	nextTriggerTime = gameLocal.time + 1;
 	if ( delay > 0 ) {
 		// don't allow it to trigger again until our delay has passed
-		nextTriggerTime += SEC2MS( delay + random_delay * gameLocal.random.CRandomFloat() );
+		nextTriggerTime +=
+			SEC2MS( delay + random_delay * gameLocal.random.CRandomFloat() );
 		PostEventSec( &EV_TriggerAction, delay, other );
 	} else {
 		TriggerAction( other );
@@ -514,17 +552,17 @@ void idTrigger_Multi::Event_Touch( idEntity *other, trace_t *trace ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
   idTrigger_EntityName
-	
-===============================================================================
+
+==============================================================================
 */
 
 CLASS_DECLARATION( idTrigger, idTrigger_EntityName )
-	EVENT( EV_Touch,			idTrigger_EntityName::Event_Touch )
-	EVENT( EV_Activate,			idTrigger_EntityName::Event_Trigger )
-	EVENT( EV_TriggerAction,	idTrigger_EntityName::Event_TriggerAction )
+	EVENT( EV_Touch, idTrigger_EntityName::Event_Touch )
+	EVENT( EV_Activate, idTrigger_EntityName::Event_Trigger )
+	EVENT( EV_TriggerAction, idTrigger_EntityName::Event_TriggerAction )
 END_CLASS
 
 /*
@@ -581,22 +619,28 @@ void idTrigger_EntityName::Spawn( void ) {
 	spawnArgs.GetFloat( "random", "0", random );
 	spawnArgs.GetFloat( "delay", "0", delay );
 	spawnArgs.GetFloat( "random_delay", "0", random_delay );
-	
+
 	if ( random && ( random >= wait ) && ( wait >= 0 ) ) {
 		random = wait - 1;
-		gameLocal.Warning( "idTrigger_EntityName '%s' at (%s) has random >= wait", name.c_str(), GetPhysics()->GetOrigin().ToString(0) );
+		gameLocal.Warning(
+			"idTrigger_EntityName '%s' at (%s) has random >= wait",
+			name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ) );
 	}
 
 	if ( random_delay && ( random_delay >= delay ) && ( delay >= 0 ) ) {
 		random_delay = delay - 1;
-		gameLocal.Warning( "idTrigger_EntityName '%s' at (%s) has random_delay >= delay", name.c_str(), GetPhysics()->GetOrigin().ToString(0) );
+		gameLocal.Warning(
+			"idTrigger_EntityName '%s' at (%s) has random_delay >= delay",
+			name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ) );
 	}
 
 	spawnArgs.GetBool( "triggerFirst", "0", triggerFirst );
 
 	entityName = spawnArgs.GetString( "entityname" );
 	if ( !entityName.Length() ) {
-		gameLocal.Error( "idTrigger_EntityName '%s' at (%s) doesn't have 'entityname' key specified", name.c_str(), GetPhysics()->GetOrigin().ToString(0) );
+		gameLocal.Error( "idTrigger_EntityName '%s' at (%s) doesn't have "
+						 "'entityname' key specified",
+			name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ) );
 	}
 
 	nextTriggerTime = 0;
@@ -616,7 +660,8 @@ void idTrigger_EntityName::TriggerAction( idEntity *activator ) {
 	CallScript();
 
 	if ( wait >= 0 ) {
-		nextTriggerTime = gameLocal.time + SEC2MS( wait + random * gameLocal.random.CRandomFloat() );
+		nextTriggerTime = gameLocal.time
+			+ SEC2MS( wait + random * gameLocal.random.CRandomFloat() );
 	} else {
 		// we can't just remove (this) here, because this is a touch function
 		// called while looping through area links...
@@ -639,9 +684,9 @@ void idTrigger_EntityName::Event_TriggerAction( idEntity *activator ) {
 idTrigger_EntityName::Event_Trigger
 
 the trigger was just activated
-activated should be the entity that originated the activation sequence (ie. the original target)
-activator should be set to the activator so it can be held through a delay
-so wait for the delay time before firing
+activated should be the entity that originated the activation sequence (ie. the
+original target) activator should be set to the activator so it can be held
+through a delay so wait for the delay time before firing
 ================
 */
 void idTrigger_EntityName::Event_Trigger( idEntity *activator ) {
@@ -664,7 +709,8 @@ void idTrigger_EntityName::Event_Trigger( idEntity *activator ) {
 
 	if ( delay > 0 ) {
 		// don't allow it to trigger again until our delay has passed
-		nextTriggerTime += SEC2MS( delay + random_delay * gameLocal.random.CRandomFloat() );
+		nextTriggerTime +=
+			SEC2MS( delay + random_delay * gameLocal.random.CRandomFloat() );
 		PostEventSec( &EV_TriggerAction, delay, activator );
 	} else {
 		TriggerAction( activator );
@@ -677,7 +723,7 @@ idTrigger_EntityName::Event_Touch
 ================
 */
 void idTrigger_EntityName::Event_Touch( idEntity *other, trace_t *trace ) {
-	if( triggerFirst ) {
+	if ( triggerFirst ) {
 		return;
 	}
 
@@ -693,7 +739,8 @@ void idTrigger_EntityName::Event_Touch( idEntity *other, trace_t *trace ) {
 	nextTriggerTime = gameLocal.time + 1;
 	if ( delay > 0 ) {
 		// don't allow it to trigger again until our delay has passed
-		nextTriggerTime += SEC2MS( delay + random_delay * gameLocal.random.CRandomFloat() );
+		nextTriggerTime +=
+			SEC2MS( delay + random_delay * gameLocal.random.CRandomFloat() );
 		PostEventSec( &EV_TriggerAction, delay, other );
 	} else {
 		TriggerAction( other );
@@ -701,18 +748,18 @@ void idTrigger_EntityName::Event_Touch( idEntity *other, trace_t *trace ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
   idTrigger_Timer
-	
-===============================================================================
+
+==============================================================================
 */
 
 const idEventDef EV_Timer( "<timer>", NULL );
 
 CLASS_DECLARATION( idTrigger, idTrigger_Timer )
-	EVENT( EV_Timer,		idTrigger_Timer::Event_Timer )
-	EVENT( EV_Activate,		idTrigger_Timer::Event_Use )
+	EVENT( EV_Timer, idTrigger_Timer::Event_Timer )
+	EVENT( EV_Activate, idTrigger_Timer::Event_Use )
 END_CLASS
 
 /*
@@ -773,7 +820,8 @@ void idTrigger_Timer::Spawn( void ) {
 
 	if ( random >= wait && wait >= 0 ) {
 		random = wait - 0.001;
-		gameLocal.Warning( "idTrigger_Timer '%s' at (%s) has random >= wait", name.c_str(), GetPhysics()->GetOrigin().ToString(0) );
+		gameLocal.Warning( "idTrigger_Timer '%s' at (%s) has random >= wait",
+			name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ) );
 	}
 
 	if ( on ) {
@@ -817,7 +865,8 @@ void idTrigger_Timer::Event_Timer( void ) {
 
 	// set time before next firing
 	if ( wait >= 0.0f ) {
-		PostEventSec( &EV_Timer, wait + gameLocal.random.CRandomFloat() * random );
+		PostEventSec(
+			&EV_Timer, wait + gameLocal.random.CRandomFloat() * random );
 	}
 }
 
@@ -845,16 +894,16 @@ void idTrigger_Timer::Event_Use( idEntity *activator ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
   idTrigger_Count
-	
-===============================================================================
+
+==============================================================================
 */
 
 CLASS_DECLARATION( idTrigger, idTrigger_Count )
-	EVENT( EV_Activate,	idTrigger_Count::Event_Trigger )
-	EVENT( EV_TriggerAction,	idTrigger_Count::Event_TriggerAction )
+	EVENT( EV_Activate, idTrigger_Count::Event_Trigger )
+	EVENT( EV_TriggerAction, idTrigger_Count::Event_TriggerAction )
 END_CLASS
 
 /*
@@ -908,10 +957,10 @@ idTrigger_Count::Event_Trigger
 */
 void idTrigger_Count::Event_Trigger( idEntity *activator ) {
 	// goal of -1 means trigger has been exhausted
-	if (goal >= 0) {
+	if ( goal >= 0 ) {
 		count++;
 		if ( count >= goal ) {
-			if (spawnArgs.GetBool("repeat")) {
+			if ( spawnArgs.GetBool( "repeat" ) ) {
 				count = 0;
 			} else {
 				goal = -1;
@@ -935,18 +984,17 @@ void idTrigger_Count::Event_TriggerAction( idEntity *activator ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
   idTrigger_Hurt
-	
-===============================================================================
+
+==============================================================================
 */
 
 CLASS_DECLARATION( idTrigger, idTrigger_Hurt )
-	EVENT( EV_Touch,		idTrigger_Hurt::Event_Touch )
-	EVENT( EV_Activate,		idTrigger_Hurt::Event_Toggle )
+	EVENT( EV_Touch, idTrigger_Hurt::Event_Touch )
+	EVENT( EV_Activate, idTrigger_Hurt::Event_Toggle )
 END_CLASS
-
 
 /*
 ================
@@ -985,8 +1033,8 @@ void idTrigger_Hurt::Restore( idRestoreGame *savefile ) {
 ================
 idTrigger_Hurt::Spawn
 
-	Damages activator
-	Can be turned on or off by using.
+    Damages activator
+    Can be turned on or off by using.
 ================
 */
 void idTrigger_Hurt::Spawn( void ) {
@@ -1017,7 +1065,7 @@ void idTrigger_Hurt::Event_Touch( idEntity *other, trace_t *trace ) {
 
 #ifdef _D3XP
 		idVec3 dir = vec3_origin;
-		if(spawnArgs.GetBool("kick_from_center", "0")) {
+		if ( spawnArgs.GetBool( "kick_from_center", "0" ) ) {
 			dir = other->GetPhysics()->GetOrigin() - GetPhysics()->GetOrigin();
 			dir.Normalize();
 		}
@@ -1042,17 +1090,16 @@ void idTrigger_Hurt::Event_Toggle( idEntity *activator ) {
 	on = !on;
 }
 
-
 /*
-===============================================================================
+==============================================================================
 
   idTrigger_Fade
 
-===============================================================================
+==============================================================================
 */
 
 CLASS_DECLARATION( idTrigger, idTrigger_Fade )
-	EVENT( EV_Activate,		idTrigger_Fade::Event_Trigger )
+	EVENT( EV_Activate, idTrigger_Fade::Event_Trigger )
 END_CLASS
 
 /*
@@ -1061,9 +1108,9 @@ idTrigger_Fade::Event_Trigger
 ================
 */
 void idTrigger_Fade::Event_Trigger( idEntity *activator ) {
-	idVec4		fadeColor;
-	int			fadeTime;
-	idPlayer	*player;
+	idVec4    fadeColor;
+	int       fadeTime;
+	idPlayer *player;
 
 	player = gameLocal.GetLocalPlayer();
 	if ( player ) {
@@ -1075,17 +1122,16 @@ void idTrigger_Fade::Event_Trigger( idEntity *activator ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
   idTrigger_Touch
-	
-===============================================================================
+
+==============================================================================
 */
 
 CLASS_DECLARATION( idTrigger, idTrigger_Touch )
-	EVENT( EV_Activate,		idTrigger_Touch::Event_Trigger )
+	EVENT( EV_Activate, idTrigger_Touch::Event_Trigger )
 END_CLASS
-
 
 /*
 ================
@@ -1137,19 +1183,21 @@ idTrigger_Touch::TouchEntities
 ================
 */
 void idTrigger_Touch::TouchEntities( void ) {
-	int numClipModels, i;
-	idBounds bounds;
-	idClipModel *cm, *clipModelList[ MAX_GENTITIES ];
+	int          numClipModels, i;
+	idBounds     bounds;
+	idClipModel *cm, *clipModelList[MAX_GENTITIES];
 
 	if ( clipModel == NULL || scriptFunction == NULL ) {
 		return;
 	}
 
-	bounds.FromTransformedBounds( clipModel->GetBounds(), clipModel->GetOrigin(), clipModel->GetAxis() );
-	numClipModels = gameLocal.clip.ClipModelsTouchingBounds( bounds, -1, clipModelList, MAX_GENTITIES );
+	bounds.FromTransformedBounds(
+		clipModel->GetBounds(), clipModel->GetOrigin(), clipModel->GetAxis() );
+	numClipModels = gameLocal.clip.ClipModelsTouchingBounds(
+		bounds, -1, clipModelList, MAX_GENTITIES );
 
 	for ( i = 0; i < numClipModels; i++ ) {
-		cm = clipModelList[ i ];
+		cm = clipModelList[i];
 
 		if ( !cm->IsTraceModel() ) {
 			continue;
@@ -1160,9 +1208,10 @@ void idTrigger_Touch::TouchEntities( void ) {
 		if ( !entity ) {
 			continue;
 		}
-		
-		if ( !gameLocal.clip.ContentsModel( cm->GetOrigin(), cm, cm->GetAxis(), -1,
-									clipModel->Handle(), clipModel->GetOrigin(), clipModel->GetAxis() ) ) {
+
+		if ( !gameLocal.clip.ContentsModel( cm->GetOrigin(), cm, cm->GetAxis(),
+				 -1, clipModel->Handle(), clipModel->GetOrigin(),
+				 clipModel->GetAxis() ) ) {
 			continue;
 		}
 
@@ -1219,11 +1268,11 @@ void idTrigger_Touch::Disable( void ) {
 
 #ifdef _D3XP
 /*
-===============================================================================
+==============================================================================
 
   idTrigger_Flag
 
-===============================================================================
+==============================================================================
 */
 
 CLASS_DECLARATION( idTrigger_Multi, idTrigger_Flag )
@@ -1231,9 +1280,9 @@ CLASS_DECLARATION( idTrigger_Multi, idTrigger_Flag )
 END_CLASS
 
 idTrigger_Flag::idTrigger_Flag( void ) {
-	team		= -1;
-	player		= false;
-	eventFlag	= NULL;
+	team = -1;
+	player = false;
+	eventFlag = NULL;
 }
 
 void idTrigger_Flag::Spawn( void ) {
@@ -1242,9 +1291,12 @@ void idTrigger_Flag::Spawn( void ) {
 
 	idStr funcname = spawnArgs.GetString( "eventflag", "" );
 	if ( funcname.Length() ) {
-		eventFlag = idEventDef::FindEvent( funcname );// gameLocal.program.FindFunction( funcname );//, &idItemTeam::Type );
+		// gameLocal.program.FindFunction( funcname );//, &idItemTeam::Type );
+		eventFlag = idEventDef::FindEvent( funcname );
 		if ( eventFlag == NULL ) {
-			gameLocal.Warning( "trigger '%s' at (%s) event unknown '%s'", name.c_str(), GetPhysics()->GetOrigin().ToString(0), funcname.c_str() );
+			gameLocal.Warning( "trigger '%s' at (%s) event unknown '%s'",
+				name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ),
+				funcname.c_str() );
 		}
 	} else {
 		eventFlag = NULL;
@@ -1254,34 +1306,36 @@ void idTrigger_Flag::Spawn( void ) {
 }
 
 void idTrigger_Flag::Event_Touch( idEntity *other, trace_t *trace ) {
-
-	bool bTrigger = false;
-	idItemTeam * flag = NULL;
+	bool        bTrigger = false;
+	idItemTeam *flag = NULL;
 
 	if ( player ) {
 		if ( !other->IsType( idPlayer::Type ) )
 			return;
 
-		idPlayer * player = static_cast<idPlayer *>(other);
+		idPlayer *player = static_cast<idPlayer *>( other );
 		if ( player->carryingFlag == false )
 			return;
 
-		if ( team != -1 && ( player->team != team || (player->team != 0 && player->team != 1))  )
+		if ( team != -1
+			&& ( player->team != team
+				|| ( player->team != 0 && player->team != 1 ) ) )
 			return;
 
-		idItemTeam * flags[2];
+		idItemTeam *flags[2];
 
 		flags[0] = gameLocal.mpGame.GetTeamFlag( 0 );
 		flags[1] = gameLocal.mpGame.GetTeamFlag( 1 );
 
-		int iFriend = 1 - player->team;			// index to the flag player team wants
-		int iOpp	= player->team;				// index to the flag opp team wants
+		int iFriend = 1 - player->team; // index to the flag player team wants
+		int iOpp = player->team;        // index to the flag opp team wants
 
 		// flag is captured if :
 		// 1)flag is truely bound to the player
 		// 2)opponent flag has been return
-		if ( flags[iFriend]->carried && !flags[iFriend]->dropped && //flags[iFriend]->IsBoundTo( player ) &&
-			!flags[iOpp]->carried && !flags[iOpp]->dropped )
+		// flags[iFriend]->IsBoundTo( player ) &&
+		if ( flags[iFriend]->carried && !flags[iFriend]->dropped
+			&& !flags[iOpp]->carried && !flags[iOpp]->dropped )
 			flag = flags[iFriend];
 		else
 			return;
@@ -1289,39 +1343,32 @@ void idTrigger_Flag::Event_Touch( idEntity *other, trace_t *trace ) {
 		if ( !other->IsType( idItemTeam::Type ) )
 			return;
 
-		idItemTeam * item = static_cast<idItemTeam *>( other );
+		idItemTeam *item = static_cast<idItemTeam *>( other );
 
 		if ( item->team == team || team == -1 ) {
 			flag = item;
-		}
-		else
+		} else
 			return;
 	}
 
 	if ( flag ) {
 		switch ( eventFlag->GetNumArgs() ) {
-			default :
-			case 0 :
-				flag->PostEventMS( eventFlag, 0 );
-			break;
-			case 1 :
-				flag->PostEventMS( eventFlag, 0, 0 );
-			break;
-			case 2 :
-				flag->PostEventMS( eventFlag, 0, 0, 0 );
-			break;
+			default:
+			case 0: flag->PostEventMS( eventFlag, 0 ); break;
+			case 1: flag->PostEventMS( eventFlag, 0, 0 ); break;
+			case 2: flag->PostEventMS( eventFlag, 0, 0, 0 ); break;
 		}
 
-/*
-		ServerSendEvent( eventFlag->GetEventNum(), NULL, true, false );
+		/*
+		        ServerSendEvent( eventFlag->GetEventNum(), NULL, true, false );
 
-		idThread *thread;
-		if ( scriptFlag ) {
-			thread = new idThread();
-			thread->CallFunction( flag, scriptFlag, false );
-			thread->DelayedStart( 0 );
-		}
-*/
+		        idThread *thread;
+		        if ( scriptFlag ) {
+		            thread = new idThread();
+		            thread->CallFunction( flag, scriptFlag, false );
+		            thread->DelayedStart( 0 );
+		        }
+		*/
 		idTrigger_Multi::Event_Touch( other, trace );
 	}
 }

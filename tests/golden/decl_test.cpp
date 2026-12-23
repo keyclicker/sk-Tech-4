@@ -5,11 +5,11 @@
 #include "Golden.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Parsers of the declarations, with the files for them in tests/data
+    Parsers of the declarations, with the files for them in tests/data
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -37,8 +37,8 @@ static idStr Describe( const idDict &dict ) {
 
 	for ( int i = 0; i < dict.GetNumKeyVals(); i++ ) {
 		const idKeyValue *pair = dict.GetKeyVal( i );
-		text += va( "\t%s = %s\n", pair->GetKey().c_str(),
-			pair->GetValue().c_str() );
+		text += va(
+			"\t%s = %s\n", pair->GetKey().c_str(), pair->GetValue().c_str() );
 	}
 	return text;
 }
@@ -46,8 +46,8 @@ static idStr Describe( const idDict &dict ) {
 TEST( decl, entityDef ) {
 	idStr text;
 
-	for ( const char *name : { "test_base", "test_middle", "test_derived",
-			"test_orphan" } ) {
+	for ( const char *name :
+		{ "test_base", "test_middle", "test_derived", "test_orphan" } ) {
 		const idDeclEntityDef *def = static_cast<const idDeclEntityDef *>(
 			declManager->FindType( DECL_ENTITYDEF, name ) );
 
@@ -77,8 +77,8 @@ TEST( decl, material ) {
 	idStr text;
 
 	for ( const char *name : { "test/everything", "test/clip",
-			"test/syntax_error", "textures/test/wall",
-			"textures/editor/visportal", "test/not_there" } ) {
+			  "test/syntax_error", "textures/test/wall",
+			  "textures/editor/visportal", "test/not_there" } ) {
 		const idMaterial *material = declManager->FindMaterial( name );
 
 		text += va( "%s\n", name );
@@ -92,7 +92,7 @@ TEST( decl, material ) {
 			material->GetPolygonOffset(), material->Spectrum() );
 
 		// what the expressions come to
-		float entityParms[MAX_ENTITY_SHADER_PARMS] = { 1, 1, 1, 0.5f, 1 };
+		float     entityParms[MAX_ENTITY_SHADER_PARMS] = { 1, 1, 1, 0.5f, 1 };
 		viewDef_t view = {};
 		view.floatTime = 3;
 
@@ -102,14 +102,13 @@ TEST( decl, material ) {
 
 		for ( int i = 0; i < material->GetNumStages(); i++ ) {
 			const shaderStage_t *stage = material->GetStage( i );
-			const int *color = stage->color.registers;
+			const int           *color = stage->color.registers;
 
 			text += va( "\tstage %d lighting %d state 0x%x\n", i,
 				stage->lighting, stage->drawStateBits );
 			text += va( "\t\tcondition %g color %g %g %g %g\n",
 				registers[stage->conditionRegister], registers[color[0]],
-				registers[color[1]], registers[color[2]],
-				registers[color[3]] );
+				registers[color[1]], registers[color[2]], registers[color[3]] );
 
 			if ( stage->texture.hasMatrix ) {
 				const auto &matrix = stage->texture.matrix;
@@ -134,12 +133,11 @@ TEST( decl, skin ) {
 		declManager->FindMaterial( "textures/test/nodraw" );
 
 	CHECK_EQ( skin->RemapShaderBySkin( box )->GetName(), wall->GetName() );
-	CHECK_EQ( skin->RemapShaderBySkin( curve )->GetName(),
-		"textures/test/floor" );
+	CHECK_EQ(
+		skin->RemapShaderBySkin( curve )->GetName(), "textures/test/floor" );
 
 	// what is not drawn has no skin
-	CHECK_EQ( skin->RemapShaderBySkin( noDraw )->GetName(),
-		noDraw->GetName() );
+	CHECK_EQ( skin->RemapShaderBySkin( noDraw )->GetName(), noDraw->GetName() );
 	CHECK( !skin->RemapShaderBySkin( nullptr ) );
 
 	CHECK_EQ( skin->GetNumModelAssociations(), 1 );
@@ -147,7 +145,7 @@ TEST( decl, skin ) {
 }
 
 TEST( decl, sound ) {
-	const idSoundShader *shader = declManager->FindSound( "test_beep" );
+	const idSoundShader      *shader = declManager->FindSound( "test_beep" );
 	const soundShaderParms_t *parms = shader->GetParms();
 
 	CHECK_EQ( shader->GetDescription(), "never heard" );
@@ -171,8 +169,8 @@ TEST( decl, fx ) {
 		text += va( "event %d type %d name \"%s\" data \"%s\"\n", i,
 			action.type, action.name.c_str(), action.data.c_str() );
 		text += va( "\tdelay %g duration %g restart %g fade %g %g\n",
-			action.delay, action.duration, action.restart,
-			action.fadeInTime, action.fadeOutTime );
+			action.delay, action.duration, action.restart, action.fadeInTime,
+			action.fadeOutTime );
 		text += va( "\tcolor %s radius %g offset %s axis %s\n",
 			action.lightColor.ToString(), action.lightRadius,
 			action.offset.ToString(), action.axis.ToString() );
@@ -192,8 +190,8 @@ the same again
 TEST( decl, roundTrip ) {
 	idDeclAF *figure = const_cast<idDeclAF *>( static_cast<const idDeclAF *>(
 		declManager->FindType( DECL_AF, "figure" ) ) );
-	idDeclParticle *smoke = const_cast<idDeclParticle *>(
-		static_cast<const idDeclParticle *>(
+	idDeclParticle *smoke =
+		const_cast<idDeclParticle *>( static_cast<const idDeclParticle *>(
 			declManager->FindType( DECL_PARTICLE, "test_smoke" ) ) );
 
 	figure->Save();

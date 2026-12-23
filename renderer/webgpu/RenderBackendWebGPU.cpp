@@ -42,8 +42,8 @@ bool idRenderBackendWebGPU::Init( const glimpParms_t &parms ) {
 	OpenSurface( WebGPUWindow_GetNative() );
 	InitBuffers();
 
-	common->Printf( "...%s, %s\n", glConfig.version_string,
-		glConfig.renderer_string );
+	common->Printf(
+		"...%s, %s\n", glConfig.version_string, glConfig.renderer_string );
 	return CheckDeviceErrors();
 }
 
@@ -94,8 +94,9 @@ idRenderBackendWebGPU::PrintInfo
 ================
 */
 void idRenderBackendWebGPU::PrintInfo() const {
-	common->Printf( "%s\n", gpu.blockCompression ? "BC textures"
-		: "BC textures are decoded on the CPU" );
+	common->Printf( "%s\n",
+		gpu.blockCompression ? "BC textures"
+							 : "BC textures are decoded on the CPU" );
 	PrintPipelines();
 }
 
@@ -104,8 +105,8 @@ void idRenderBackendWebGPU::PrintInfo() const {
 idRenderBackendWebGPU::ReadPixels
 ================
 */
-void idRenderBackendWebGPU::ReadPixels( const pixelRect_t &rect,
-	readPixelsCallback_t callback ) {
+void idRenderBackendWebGPU::ReadPixels(
+	const pixelRect_t &rect, readPixelsCallback_t callback ) {
 	frame.ReadPixels( rect, std::move( callback ) );
 }
 
@@ -126,8 +127,9 @@ static void SetBuffer( const setBufferCommand_t *command ) {
 		idVec4 color( 0.4f, 0.0f, 0.25f, 1.0f );
 		idVec3 custom;
 
-		if ( sscanf( r_clear.GetString(), "%f %f %f",
-			&custom.x, &custom.y, &custom.z ) == 3 ) {
+		if ( sscanf( r_clear.GetString(), "%f %f %f", &custom.x, &custom.y,
+				 &custom.z )
+			== 3 ) {
 			color.Set( custom.x, custom.y, custom.z, 1.0f );
 		} else if ( r_clear.GetInteger() == 2 ) {
 			color.Set( 0.0f, 0.0f, 0.0f, 1.0f );
@@ -199,8 +201,7 @@ void idRenderBackendWebGPU::ExecuteCommands( const emptyCommand_t *commands ) {
 
 	while ( commands ) {
 		switch ( commands->commandId ) {
-			case RC_NOP:
-				break;
+			case RC_NOP: break;
 			case RC_DRAW_VIEW:
 				DrawView(
 					reinterpret_cast<const drawSurfsCommand_t *>( commands ) );
@@ -209,16 +210,12 @@ void idRenderBackendWebGPU::ExecuteCommands( const emptyCommand_t *commands ) {
 				SetBuffer(
 					reinterpret_cast<const setBufferCommand_t *>( commands ) );
 				break;
-			case RC_SWAP_BUFFERS:
-				SwapBuffers();
-				break;
+			case RC_SWAP_BUFFERS: SwapBuffers(); break;
 			case RC_COPY_RENDER:
 				CopyRender(
 					reinterpret_cast<const copyRenderCommand_t *>( commands ) );
 				break;
-			default:
-				common->Error( "ExecuteCommands: bad commandId" );
-				break;
+			default: common->Error( "ExecuteCommands: bad commandId" ); break;
 		}
 		commands = reinterpret_cast<const emptyCommand_t *>( commands->next );
 	}

@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -29,18 +35,29 @@ If you have questions concerning this license or the applicable additional terms
 #include "../precompiled.h"
 #pragma hdrstop
 
-const float EPSILON		= 1e-6f;
+const float EPSILON = 1e-6f;
 
 /*
 =============
 idPolynomial::Laguer
 =============
 */
-int idPolynomial::Laguer( const idComplex *coef, const int degree, idComplex &x ) const {
-	const int MT = 10, MAX_ITERATIONS = MT * 8;
-	static const float frac[] = { 0.0f, 0.5f, 0.25f, 0.75f, 0.13f, 0.38f, 0.62f, 0.88f, 1.0f };
-	int i, j;
-	float abx, abp, abm, err;
+int idPolynomial::Laguer(
+	const idComplex *coef, const int degree, idComplex &x ) const {
+	const int          MT = 10, MAX_ITERATIONS = MT * 8;
+	static const float frac[] = {
+		0.0f,
+		0.5f,
+		0.25f,
+		0.75f,
+		0.13f,
+		0.38f,
+		0.62f,
+		0.88f,
+		1.0f,
+	};
+	int       i, j;
+	float     abx, abp, abm, err;
 	idComplex dx, cx, b, d, f, g, s, gps, gms, g2;
 
 	for ( i = 1; i <= MAX_ITERATIONS; i++ ) {
@@ -71,7 +88,8 @@ int idPolynomial::Laguer( const idComplex *coef, const int degree, idComplex &x 
 		if ( Max( abp, abm ) > 0.0f ) {
 			dx = degree / gps;
 		} else {
-			dx = idMath::Exp( idMath::Log( 1.0f + abx ) ) * idComplex( idMath::Cos( i ), idMath::Sin( i ) );
+			dx = idMath::Exp( idMath::Log( 1.0f + abx ) )
+				* idComplex( idMath::Cos( i ), idMath::Sin( i ) );
 		}
 		cx = x - dx;
 		if ( x == cx ) {
@@ -80,7 +98,7 @@ int idPolynomial::Laguer( const idComplex *coef, const int degree, idComplex &x 
 		if ( i % MT == 0 ) {
 			x = cx;
 		} else {
-			x -= frac[i/MT] * dx;
+			x -= frac[i / MT] * dx;
 		}
 	}
 	return i;
@@ -92,10 +110,10 @@ idPolynomial::GetRoots
 =============
 */
 int idPolynomial::GetRoots( idComplex *roots ) const {
-	int i, j;
+	int       i, j;
 	idComplex x, b, c, *coef;
 
-	coef = (idComplex *) _alloca16( ( degree + 1 ) * sizeof( idComplex ) );
+	coef = (idComplex *)_alloca16( ( degree + 1 ) * sizeof( idComplex ) );
 	for ( i = 0; i <= degree; i++ ) {
 		coef[i].Set( coefficient[i], 0.0f );
 	}
@@ -107,7 +125,7 @@ int idPolynomial::GetRoots( idComplex *roots ) const {
 			x.i = 0.0f;
 		}
 		roots[i] = x;
-		b = coef[i+1];
+		b = coef[i + 1];
 		for ( j = i; j >= 0; j-- ) {
 			c = coef[j];
 			coef[j] = b;
@@ -128,9 +146,9 @@ int idPolynomial::GetRoots( idComplex *roots ) const {
 			if ( roots[j].r <= x.r ) {
 				break;
 			}
-			roots[j+1] = roots[j];
+			roots[j + 1] = roots[j];
 		}
-		roots[j+1] = x;
+		roots[j + 1] = x;
 	}
 
 	return degree;
@@ -142,15 +160,21 @@ idPolynomial::GetRoots
 =============
 */
 int idPolynomial::GetRoots( float *roots ) const {
-	int i, num;
+	int        i, num;
 	idComplex *complexRoots;
 
-	switch( degree ) {
+	switch ( degree ) {
 		case 0: return 0;
 		case 1: return GetRoots1( coefficient[1], coefficient[0], roots );
-		case 2: return GetRoots2( coefficient[2], coefficient[1], coefficient[0], roots );
-		case 3: return GetRoots3( coefficient[3], coefficient[2], coefficient[1], coefficient[0], roots );
-		case 4: return GetRoots4( coefficient[4], coefficient[3], coefficient[2], coefficient[1], coefficient[0], roots );
+		case 2:
+			return GetRoots2(
+				coefficient[2], coefficient[1], coefficient[0], roots );
+		case 3:
+			return GetRoots3( coefficient[3], coefficient[2], coefficient[1],
+				coefficient[0], roots );
+		case 4:
+			return GetRoots4( coefficient[4], coefficient[3], coefficient[2],
+				coefficient[1], coefficient[0], roots );
 	}
 
 	// The Abel-Ruffini theorem states that there is no general solution
@@ -158,7 +182,7 @@ int idPolynomial::GetRoots( float *roots ) const {
 	// A polynomial equation can be solved by radicals if and only if
 	// its Galois group is a solvable group.
 
-	complexRoots = (idComplex *) _alloca16( degree * sizeof( idComplex ) );
+	complexRoots = (idComplex *)_alloca16( degree * sizeof( idComplex ) );
 
 	GetRoots( complexRoots );
 
@@ -186,9 +210,9 @@ idPolynomial::Test
 =============
 */
 void idPolynomial::Test( void ) {
-	int i, num;
-	float roots[4], value;
-	idComplex complexRoots[4], complexValue;
+	int          i, num;
+	float        roots[4], value;
+	idComplex    complexRoots[4], complexValue;
 	idPolynomial p;
 
 	p = idPolynomial( -5.0f, 4.0f );
@@ -230,13 +254,15 @@ void idPolynomial::Test( void ) {
 	num = p.GetRoots( complexRoots );
 	for ( i = 0; i < num; i++ ) {
 		complexValue = p.GetValue( complexRoots[i] );
-		assert( idMath::Fabs( complexValue.r ) < 1e-4f && idMath::Fabs( complexValue.i ) < 1e-4f );
+		assert( idMath::Fabs( complexValue.r ) < 1e-4f
+			&& idMath::Fabs( complexValue.i ) < 1e-4f );
 	}
 
 	p = idPolynomial( 5.0f, 4.0f, 3.0f, -2.0f );
 	num = p.GetRoots( complexRoots );
 	for ( i = 0; i < num; i++ ) {
 		complexValue = p.GetValue( complexRoots[i] );
-		assert( idMath::Fabs( complexValue.r ) < 1e-4f && idMath::Fabs( complexValue.i ) < 1e-4f );
+		assert( idMath::Fabs( complexValue.r ) < 1e-4f
+			&& idMath::Fabs( complexValue.i ) < 1e-4f );
 	}
 }

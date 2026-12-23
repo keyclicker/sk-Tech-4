@@ -8,23 +8,23 @@
 #include <bit>
 
 /*
-===============================================================================
+==============================================================================
 
-	Buffers.
+    Buffers.
 
-	Everything that is written to a buffer arrives before the draws of the
-	next submit, however late the write came. So nothing may be written twice
-	between two submits, and a freed buffer waits for one before it is used
-	again.
+    Everything that is written to a buffer arrives before the draws of the
+    next submit, however late the write came. So nothing may be written twice
+    between two submits, and a freed buffer waits for one before it is used
+    again.
 
-===============================================================================
+==============================================================================
 */
 
 namespace webgpu {
 
-idStreamBuffer	uniformStream;
-idStreamBuffer	vertexStream;
-idStreamBuffer	indexStream;
+idStreamBuffer uniformStream;
+idStreamBuffer vertexStream;
+idStreamBuffer indexStream;
 
 /*
 ================
@@ -58,8 +58,8 @@ WriteBuffer
 WebGPU writes whole words, buffers have room for that
 ================
 */
-static void WriteBuffer( WGPUBuffer buffer, int offset, const void *data,
-	int bytes ) {
+static void WriteBuffer(
+	WGPUBuffer buffer, int offset, const void *data, int bytes ) {
 	const int words = bytes & ~3;
 
 	if ( words ) {
@@ -68,22 +68,22 @@ static void WriteBuffer( WGPUBuffer buffer, int offset, const void *data,
 
 	if ( words != bytes ) {
 		uint32_t last = 0;
-		memcpy( &last, static_cast<const byte *>( data ) + words,
-			bytes - words );
-		wgpuQueueWriteBuffer( gpu.queue, buffer, offset + words, &last,
-			sizeof( last ) );
+		memcpy(
+			&last, static_cast<const byte *>( data ) + words, bytes - words );
+		wgpuQueueWriteBuffer(
+			gpu.queue, buffer, offset + words, &last, sizeof( last ) );
 	}
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Pool
+    Pool
 
-	Dynamic lights take and drop dozens of small buffers a frame. Creating one
-	costs more than filling it, so they are kept for a while, by size.
+    Dynamic lights take and drop dozens of small buffers a frame. Creating one
+    costs more than filling it, so they are kept for a while, by size.
 
-===============================================================================
+==============================================================================
 */
 
 const int MIN_BUFFER_SIZE = 256;
@@ -93,17 +93,17 @@ const int NUM_SIZE_CLASSES = 4 * 24;
 const int MAX_IDLE_SUBMITS = 120;
 
 struct idleBuffer_t {
-	WGPUBuffer	buffer;
-	int			freedInFrame;
+	WGPUBuffer buffer;
+	int        freedInFrame;
 };
 
 // the oldest first
-static std::vector<idleBuffer_t>	idleBuffers[NUM_SIZE_CLASSES];
+static std::vector<idleBuffer_t> idleBuffers[NUM_SIZE_CLASSES];
 
 // freed while commands were open, by class
-static std::vector<std::pair<int, WGPUBuffer>>	retiredBuffers;
+static std::vector<std::pair<int, WGPUBuffer>> retiredBuffers;
 
-static std::vector<idBackendBufferWebGPU *>		pendingBuffers;
+static std::vector<idBackendBufferWebGPU *> pendingBuffers;
 
 /*
 ================
@@ -115,10 +115,10 @@ Four steps for each power of two. Rounds the size up to that of its class.
 static int SizeClass( int &size ) {
 	size = Max( size, MIN_BUFFER_SIZE );
 
-	const int exponent = std::bit_width( static_cast<unsigned int>( size - 1 ) )
-		- 1;
+	const int exponent =
+		std::bit_width( static_cast<unsigned int>( size - 1 ) ) - 1;
 	const int step = 1 << ( exponent - 2 );
-	const int steps = ( size + step - 1 ) / step;		// 5 to 8
+	const int steps = ( size + step - 1 ) / step; // 5 to 8
 
 	size = steps * step;
 
@@ -199,11 +199,11 @@ void ShutdownBuffers() {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	idStreamBuffer
+    idStreamBuffer
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -211,8 +211,8 @@ void ShutdownBuffers() {
 idStreamBuffer::Init
 ================
 */
-void idStreamBuffer::Init( WGPUBufferUsage usage, int pageSize,
-	int alignment ) {
+void idStreamBuffer::Init(
+	WGPUBufferUsage usage, int pageSize, int alignment ) {
 	this->usage = usage;
 	this->pageSize = pageSize;
 	this->alignment = alignment;
@@ -250,9 +250,11 @@ idStreamBuffer::page_t &idStreamBuffer::AddPage( int size ) {
 		// the last block is seen at its full size too
 		page.buffer = CreateBuffer( usage, page.size + MAX_UNIFORM_BLOCK );
 
-		WGPUBindGroupEntry entries[2] = { WGPU_BIND_GROUP_ENTRY_INIT,
-			WGPU_BIND_GROUP_ENTRY_INIT };
-		for ( int i = 0 ; i < 2 ; i++ ) {
+		WGPUBindGroupEntry entries[2] = {
+			WGPU_BIND_GROUP_ENTRY_INIT,
+			WGPU_BIND_GROUP_ENTRY_INIT,
+		};
+		for ( int i = 0; i < 2; i++ ) {
 			entries[i].binding = i;
 			entries[i].buffer = page.buffer;
 			entries[i].size = MAX_UNIFORM_BLOCK;
@@ -281,10 +283,13 @@ idStreamBuffer::slice_t idStreamBuffer::Append( const void *data, int bytes ) {
 		current++;
 	}
 
-	page_t &page = ( current < pages.size() )
-		? pages[current] : AddPage( bytes );
-	const slice_t slice = { page.buffer, page.uniforms,
-		static_cast<uint32_t>( page.used ) };
+	page_t &page =
+		( current < pages.size() ) ? pages[current] : AddPage( bytes );
+	const slice_t slice = {
+		page.buffer,
+		page.uniforms,
+		static_cast<uint32_t>( page.used ),
+	};
 
 	if ( bytes ) {
 		memcpy( page.data.get() + page.used, data, bytes );
@@ -302,8 +307,8 @@ idStreamBuffer::Upload
 void idStreamBuffer::Upload() {
 	for ( const page_t &page : pages ) {
 		if ( page.used ) {
-			WriteBuffer( page.buffer, 0, page.data.get(),
-				Min( page.used, page.size ) );
+			WriteBuffer(
+				page.buffer, 0, page.data.get(), Min( page.used, page.size ) );
 		}
 	}
 }
@@ -320,14 +325,14 @@ void idStreamBuffer::Reset() {
 	current = 0;
 }
 
-}  // namespace webgpu
+} // namespace webgpu
 
 /*
-===============================================================================
+==============================================================================
 
-	idRenderBackendWebGPU
+    idRenderBackendWebGPU
 
-===============================================================================
+==============================================================================
 */
 
 using namespace webgpu;
@@ -337,8 +342,8 @@ using namespace webgpu;
 idRenderBackendWebGPU::AllocBuffer
 ================
 */
-idBackendBuffer *idRenderBackendWebGPU::AllocBuffer( const void *data,
-	int bytes, bool indexBuffer ) {
+idBackendBuffer *idRenderBackendWebGPU::AllocBuffer(
+	const void *data, int bytes, bool indexBuffer ) {
 	idBackendBufferWebGPU *buffer = new idBackendBufferWebGPU;
 
 	buffer->size = bytes;
@@ -348,9 +353,8 @@ idBackendBuffer *idRenderBackendWebGPU::AllocBuffer( const void *data,
 		buffer->buffer = idle.back().buffer;
 		idle.pop_back();
 	} else {
-		buffer->buffer = CreateBuffer( WGPUBufferUsage_Vertex
-				| WGPUBufferUsage_Index,
-			buffer->size );
+		buffer->buffer = CreateBuffer(
+			WGPUBufferUsage_Vertex | WGPUBufferUsage_Index, buffer->size );
 	}
 
 	if ( data ) {
@@ -367,9 +371,9 @@ idBackendBuffer *idRenderBackendWebGPU::AllocBuffer( const void *data,
 idRenderBackendWebGPU::UpdateBuffer
 ================
 */
-void idRenderBackendWebGPU::UpdateBuffer( idBackendBuffer *buffer, int offset,
-	const void *data, int bytes ) {
-	auto *bufferGPU = static_cast<idBackendBufferWebGPU *>( buffer );
+void idRenderBackendWebGPU::UpdateBuffer(
+	idBackendBuffer *buffer, int offset, const void *data, int bytes ) {
+	auto     *bufferGPU = static_cast<idBackendBufferWebGPU *>( buffer );
 	const int end = offset + bytes;
 
 	assert( end <= static_cast<int>( bufferGPU->pending.size() ) );
@@ -393,8 +397,8 @@ idRenderBackendWebGPU::FreeBuffer
 void idRenderBackendWebGPU::FreeBuffer( idBackendBuffer *buffer ) {
 	auto *bufferGPU = static_cast<idBackendBufferWebGPU *>( buffer );
 
-	retiredBuffers.push_back( { SizeClass( bufferGPU->size ),
-		bufferGPU->buffer } );
+	retiredBuffers.push_back(
+		{ SizeClass( bufferGPU->size ), bufferGPU->buffer } );
 	std::erase( pendingBuffers, bufferGPU );
 
 	delete bufferGPU;

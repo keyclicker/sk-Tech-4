@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -31,28 +37,27 @@ If you have questions concerning this license or the applicable additional terms
 
 #include "tr_local.h"
 
-
 typedef struct {
-	idVec3		origin;
-	idMat3		axis;
+	idVec3 origin;
+	idMat3 axis;
 } orientation_t;
-
 
 /*
 =================
 R_MirrorPoint
 =================
 */
-static void R_MirrorPoint( const idVec3 in, orientation_t *surface, orientation_t *camera, idVec3 &out ) {
-	int		i;
-	idVec3	local;
-	idVec3	transformed;
-	float	d;
+static void R_MirrorPoint( const idVec3 in, orientation_t *surface,
+	orientation_t *camera, idVec3 &out ) {
+	int    i;
+	idVec3 local;
+	idVec3 transformed;
+	float  d;
 
 	local = in - surface->origin;
 
 	transformed = vec3_origin;
-	for ( i = 0 ; i < 3 ; i++ ) {
+	for ( i = 0; i < 3; i++ ) {
 		d = local * surface->axis[i];
 		transformed += d * camera->axis[i];
 	}
@@ -65,12 +70,13 @@ static void R_MirrorPoint( const idVec3 in, orientation_t *surface, orientation_
 R_MirrorVector
 =================
 */
-static void R_MirrorVector( const idVec3 in, orientation_t *surface, orientation_t *camera, idVec3 &out ) {
-	int		i;
-	float	d;
+static void R_MirrorVector( const idVec3 in, orientation_t *surface,
+	orientation_t *camera, idVec3 &out ) {
+	int   i;
+	float d;
 
 	out = vec3_origin;
-	for ( i = 0 ; i < 3 ; i++ ) {
+	for ( i = 0; i < 3; i++ ) {
 		d = in * surface->axis[i];
 		out += d * camera->axis[i];
 	}
@@ -85,7 +91,7 @@ FIXME: check for degenerate triangle?
 =============
 */
 static void R_PlaneForSurface( const srfTriangles_t *tri, idPlane &plane ) {
-	idDrawVert		*v1, *v2, *v3;
+	idDrawVert *v1, *v2, *v3;
 
 	v1 = tri->verts + tri->indexes[0];
 	v2 = tri->verts + tri->indexes[1];
@@ -100,7 +106,7 @@ R_PreciseCullSurface
 Check the surface for visibility on a per-triangle basis
 for cases when it is going to be VERY expensive to draw (subviews)
 
-If not culled, also returns the bounding box of the surface in 
+If not culled, also returns the bounding box of the surface in
 Normalized Device Coordinates, so it can be used to crop the scissor rect.
 
 OPTIMIZE: we could also take exact portal passing into consideration
@@ -108,13 +114,13 @@ OPTIMIZE: we could also take exact portal passing into consideration
 */
 bool R_PreciseCullSurface( const drawSurf_t *drawSurf, idBounds &ndcBounds ) {
 	const srfTriangles_t *tri;
-	int numTriangles;
-	idPlane clip, eye;
-	int i, j;
-	unsigned int pointOr;
-	unsigned int pointAnd;
-	idVec3 localView;
-	idFixedWinding w;
+	int                   numTriangles;
+	idPlane               clip, eye;
+	int                   i, j;
+	unsigned int          pointOr;
+	unsigned int          pointAnd;
+	idVec3                localView;
+	idFixedWinding        w;
 
 	tri = drawSurf->geo;
 
@@ -125,18 +131,19 @@ bool R_PreciseCullSurface( const drawSurf_t *drawSurf, idBounds &ndcBounds ) {
 	ndcBounds.Clear();
 
 	for ( i = 0; i < tri->numVerts; i++ ) {
-		int j;
+		int          j;
 		unsigned int pointFlags;
 
-		R_TransformModelToClip( tri->verts[i].xyz, drawSurf->space->modelViewMatrix,
-			tr.viewDef->projectionMatrix, eye, clip );
+		R_TransformModelToClip( tri->verts[i].xyz,
+			drawSurf->space->modelViewMatrix, tr.viewDef->projectionMatrix, eye,
+			clip );
 
 		pointFlags = 0;
 		for ( j = 0; j < 3; j++ ) {
 			if ( clip[j] >= clip[3] ) {
-				pointFlags |= (1 << (j*2));
+				pointFlags |= ( 1 << ( j * 2 ) );
 			} else if ( clip[j] <= -clip[3] ) {
-				pointFlags |= ( 1 << (j*2+1));
+				pointFlags |= ( 1 << ( j * 2 + 1 ) );
 			}
 		}
 
@@ -152,20 +159,22 @@ bool R_PreciseCullSurface( const drawSurf_t *drawSurf, idBounds &ndcBounds ) {
 	// backface and frustum cull
 	numTriangles = tri->numIndexes / 3;
 
-	R_GlobalPointToLocal( drawSurf->space->modelMatrix, tr.viewDef->renderView.vieworg, localView );
+	R_GlobalPointToLocal( drawSurf->space->modelMatrix,
+		tr.viewDef->renderView.vieworg, localView );
 
 	for ( i = 0; i < tri->numIndexes; i += 3 ) {
-		idVec3	dir, normal;
-		float	dot;
-		idVec3	d1, d2;
+		idVec3 dir, normal;
+		float  dot;
+		idVec3 d1, d2;
 
 		const idVec3 &v1 = tri->verts[tri->indexes[i]].xyz;
-		const idVec3 &v2 = tri->verts[tri->indexes[i+1]].xyz;
-		const idVec3 &v3 = tri->verts[tri->indexes[i+2]].xyz;
+		const idVec3 &v2 = tri->verts[tri->indexes[i + 1]].xyz;
+		const idVec3 &v3 = tri->verts[tri->indexes[i + 2]].xyz;
 
-		// this is a hack, because R_GlobalPointToLocal doesn't work with the non-normalized
-		// axis that we get from the gui view transform.  It doesn't hurt anything, because
-		// we know that all gui generated surfaces are front facing
+		// this is a hack, because R_GlobalPointToLocal doesn't work with the
+		// non-normalized axis that we get from the gui view transform.  It
+		// doesn't hurt anything, because we know that all gui generated
+		// surfaces are front facing
 		if ( tr.guiRecursionLevel == 0 ) {
 			// we don't care that it isn't normalized,
 			// all we want is the sign
@@ -194,7 +203,7 @@ bool R_PreciseCullSurface( const drawSurf_t *drawSurf, idBounds &ndcBounds ) {
 			}
 		}
 		for ( j = 0; j < w.GetNumPoints(); j++ ) {
-			idVec3	screen;
+			idVec3 screen;
 
 			R_GlobalToNormalizedDeviceCoordinates( w[j].ToVec3(), screen );
 			ndcBounds.AddPoint( screen );
@@ -215,14 +224,16 @@ R_MirrorViewBySurface
 ========================
 */
 static viewDef_t *R_MirrorViewBySurface( drawSurf_t *drawSurf ) {
-	viewDef_t		*parms;
-	orientation_t	surface, camera;
-	idPlane			originalPlane, plane;
+	viewDef_t    *parms;
+	orientation_t surface, camera;
+	idPlane       originalPlane, plane;
 
 	// copy the viewport size from the original
 	parms = (viewDef_t *)R_FrameAlloc( sizeof( *parms ) );
 	*parms = *tr.viewDef;
-	parms->renderView.viewID = 0;	// clear to allow player bodies to show up, and suppress view weapons
+
+	// clear to allow player bodies to show up, and suppress view weapons
+	parms->renderView.viewID = 0;
 
 	parms->isSubview = true;
 	parms->isMirror = true;
@@ -242,24 +253,31 @@ static viewDef_t *R_MirrorViewBySurface( drawSurf_t *drawSurf ) {
 	camera.axis[2] = surface.axis[2];
 
 	// set the mirrored origin and axis
-	R_MirrorPoint( tr.viewDef->renderView.vieworg, &surface, &camera, parms->renderView.vieworg );
+	R_MirrorPoint( tr.viewDef->renderView.vieworg, &surface, &camera,
+		parms->renderView.vieworg );
 
-	R_MirrorVector( tr.viewDef->renderView.viewaxis[0], &surface, &camera, parms->renderView.viewaxis[0] );
-	R_MirrorVector( tr.viewDef->renderView.viewaxis[1], &surface, &camera, parms->renderView.viewaxis[1] );
-	R_MirrorVector( tr.viewDef->renderView.viewaxis[2], &surface, &camera, parms->renderView.viewaxis[2] );
+	R_MirrorVector( tr.viewDef->renderView.viewaxis[0], &surface, &camera,
+		parms->renderView.viewaxis[0] );
+	R_MirrorVector( tr.viewDef->renderView.viewaxis[1], &surface, &camera,
+		parms->renderView.viewaxis[1] );
+	R_MirrorVector( tr.viewDef->renderView.viewaxis[2], &surface, &camera,
+		parms->renderView.viewaxis[2] );
 
 	// make the view origin 16 units away from the center of the surface
-	idVec3	viewOrigin = ( drawSurf->geo->bounds[0] + drawSurf->geo->bounds[1] ) * 0.5;
+	idVec3 viewOrigin =
+		( drawSurf->geo->bounds[0] + drawSurf->geo->bounds[1] ) * 0.5;
 	viewOrigin += ( originalPlane.Normal() * 16 );
 
-	R_LocalPointToGlobal( drawSurf->space->modelMatrix, viewOrigin, parms->initialViewAreaOrigin );
+	R_LocalPointToGlobal( drawSurf->space->modelMatrix, viewOrigin,
+		parms->initialViewAreaOrigin );
 
 	// set the mirror clip plane
 	parms->numClipPlanes = 1;
 	parms->clipPlanes[0] = -camera.axis[0];
 
-	parms->clipPlanes[0][3] = -( camera.origin * parms->clipPlanes[0].Normal() );
-	
+	parms->clipPlanes[0][3] =
+		-( camera.origin * parms->clipPlanes[0].Normal() );
+
 	return parms;
 }
 
@@ -269,14 +287,16 @@ R_XrayViewBySurface
 ========================
 */
 static viewDef_t *R_XrayViewBySurface( drawSurf_t *drawSurf ) {
-	viewDef_t		*parms;
-	orientation_t	surface, camera;
-	idPlane			originalPlane, plane;
+	viewDef_t    *parms;
+	orientation_t surface, camera;
+	idPlane       originalPlane, plane;
 
 	// copy the viewport size from the original
 	parms = (viewDef_t *)R_FrameAlloc( sizeof( *parms ) );
 	*parms = *tr.viewDef;
-	parms->renderView.viewID = 0;	// clear to allow player bodies to show up, and suppress view weapons
+
+	// clear to allow player bodies to show up, and suppress view weapons
+	parms->renderView.viewID = 0;
 
 	parms->isSubview = true;
 	parms->isXraySubview = true;
@@ -290,7 +310,7 @@ R_RemoteRender
 ===============
 */
 static void R_RemoteRender( drawSurf_t *surf, textureStage_t *stage ) {
-	viewDef_t		*parms;
+	viewDef_t *parms;
 
 	// remote views can be reused in a single frame
 	if ( stage->dynamicFrameCount == tr.frameCount ) {
@@ -310,7 +330,9 @@ static void R_RemoteRender( drawSurf_t *surf, textureStage_t *stage ) {
 	parms->isMirror = false;
 
 	parms->renderView = *surf->space->entityDef->parms.remoteRenderView;
-	parms->renderView.viewID = 0;	// clear to allow player bodies to show up, and suppress view weapons
+
+	// clear to allow player bodies to show up, and suppress view weapons
+	parms->renderView.viewID = 0;
 	parms->initialViewAreaOrigin = parms->renderView.vieworg;
 
 	tr.CropRenderSize( stage->width, stage->height, true );
@@ -331,11 +353,11 @@ static void R_RemoteRender( drawSurf_t *surf, textureStage_t *stage ) {
 	parms->subviewSurface = surf;
 
 	// generate render commands for it
-	R_RenderView(parms);
+	R_RenderView( parms );
 
 	// copy this rendering to the image
 	stage->dynamicFrameCount = tr.frameCount;
-	if (!stage->image) {
+	if ( !stage->image ) {
 		stage->image = globalImages->scratchImage;
 	}
 
@@ -348,8 +370,9 @@ static void R_RemoteRender( drawSurf_t *surf, textureStage_t *stage ) {
 R_MirrorRender
 =================
 */
-void R_MirrorRender( drawSurf_t *surf, textureStage_t *stage, idScreenRect scissor ) {
-	viewDef_t		*parms;
+void R_MirrorRender(
+	drawSurf_t *surf, textureStage_t *stage, idScreenRect scissor ) {
+	viewDef_t *parms;
 
 	// remote views can be reused in a single frame
 	if ( stage->dynamicFrameCount == tr.frameCount ) {
@@ -380,7 +403,8 @@ void R_MirrorRender( drawSurf_t *surf, textureStage_t *stage, idScreenRect sciss
 	parms->subviewSurface = surf;
 
 	// triangle culling order changes with mirroring
-	parms->isMirror = ( ( (int)parms->isMirror ^ (int)tr.viewDef->isMirror ) != 0 );
+	parms->isMirror =
+		( ( (int)parms->isMirror ^ (int)tr.viewDef->isMirror ) != 0 );
 
 	// generate render commands for it
 	R_RenderView( parms );
@@ -398,8 +422,9 @@ void R_MirrorRender( drawSurf_t *surf, textureStage_t *stage, idScreenRect sciss
 R_XrayRender
 =================
 */
-void R_XrayRender( drawSurf_t *surf, textureStage_t *stage, idScreenRect scissor ) {
-	viewDef_t		*parms;
+void R_XrayRender(
+	drawSurf_t *surf, textureStage_t *stage, idScreenRect scissor ) {
+	viewDef_t *parms;
 
 	// remote views can be reused in a single frame
 	if ( stage->dynamicFrameCount == tr.frameCount ) {
@@ -430,7 +455,8 @@ void R_XrayRender( drawSurf_t *surf, textureStage_t *stage, idScreenRect scissor
 	parms->subviewSurface = surf;
 
 	// triangle culling order changes with mirroring
-	parms->isMirror = ( ( (int)parms->isMirror ^ (int)tr.viewDef->isMirror ) != 0 );
+	parms->isMirror =
+		( ( (int)parms->isMirror ^ (int)tr.viewDef->isMirror ) != 0 );
 
 	// generate render commands for it
 	R_RenderView( parms );
@@ -448,10 +474,10 @@ void R_XrayRender( drawSurf_t *surf, textureStage_t *stage, idScreenRect scissor
 R_GenerateSurfaceSubview
 ==================
 */
-bool	R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
-	idBounds		ndcBounds;
-	viewDef_t		*parms;
-	const idMaterial		*shader;
+bool R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
+	idBounds          ndcBounds;
+	viewDef_t        *parms;
+	const idMaterial *shader;
 
 	// for testing the performance hit
 	if ( r_skipSubviews.GetBool() ) {
@@ -466,10 +492,11 @@ bool	R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
 
 	// never recurse through a subview surface that we are
 	// already seeing through
-	for ( parms = tr.viewDef ; parms ; parms = parms->superView ) {
+	for ( parms = tr.viewDef; parms; parms = parms->superView ) {
 		if ( parms->subviewSurface
 			&& parms->subviewSurface->geo == drawSurf->geo
-			&& parms->subviewSurface->space->entityDef == drawSurf->space->entityDef ) {
+			&& parms->subviewSurface->space->entityDef
+				== drawSurf->space->entityDef ) {
 			break;
 		}
 	}
@@ -478,13 +505,17 @@ bool	R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
 	}
 
 	// crop the scissor bounds based on the precise cull
-	idScreenRect	scissor;
+	idScreenRect scissor;
 
-	idScreenRect	*v = &tr.viewDef->viewport;
-	scissor.x1 = v->x1 + (int)( (v->x2 - v->x1 + 1 ) * 0.5f * ( ndcBounds[0][0] + 1.0f ));
-	scissor.y1 = v->y1 + (int)( (v->y2 - v->y1 + 1 ) * 0.5f * ( ndcBounds[0][1] + 1.0f ));
-	scissor.x2 = v->x1 + (int)( (v->x2 - v->x1 + 1 ) * 0.5f * ( ndcBounds[1][0] + 1.0f ));
-	scissor.y2 = v->y1 + (int)( (v->y2 - v->y1 + 1 ) * 0.5f * ( ndcBounds[1][1] + 1.0f ));
+	idScreenRect *v = &tr.viewDef->viewport;
+	scissor.x1 = v->x1
+		+ (int)( ( v->x2 - v->x1 + 1 ) * 0.5f * ( ndcBounds[0][0] + 1.0f ) );
+	scissor.y1 = v->y1
+		+ (int)( ( v->y2 - v->y1 + 1 ) * 0.5f * ( ndcBounds[0][1] + 1.0f ) );
+	scissor.x2 = v->x1
+		+ (int)( ( v->x2 - v->x1 + 1 ) * 0.5f * ( ndcBounds[1][0] + 1.0f ) );
+	scissor.y2 = v->y1
+		+ (int)( ( v->y2 - v->y1 + 1 ) * 0.5f * ( ndcBounds[1][1] + 1.0f ) );
 
 	// nudge a bit for safety
 	scissor.Expand();
@@ -498,18 +529,23 @@ bool	R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
 
 	// see what kind of subview we are making
 	if ( shader->GetSort() != SS_SUBVIEW ) {
-		for ( int i = 0 ; i < shader->GetNumStages() ; i++ ) {
-			const shaderStage_t	*stage = shader->GetStage( i );
+		for ( int i = 0; i < shader->GetNumStages(); i++ ) {
+			const shaderStage_t *stage = shader->GetStage( i );
 			switch ( stage->texture.dynamic ) {
-			case DI_REMOTE_RENDER:
-				R_RemoteRender( drawSurf, const_cast<textureStage_t *>(&stage->texture) );
-				break;
-			case DI_MIRROR_RENDER:
-				R_MirrorRender( drawSurf, const_cast<textureStage_t *>(&stage->texture), scissor );
-				break;
-			case DI_XRAY_RENDER:
-				R_XrayRender( drawSurf, const_cast<textureStage_t *>(&stage->texture), scissor );
-				break;
+				case DI_REMOTE_RENDER:
+					R_RemoteRender( drawSurf,
+						const_cast<textureStage_t *>( &stage->texture ) );
+					break;
+				case DI_MIRROR_RENDER:
+					R_MirrorRender( drawSurf,
+						const_cast<textureStage_t *>( &stage->texture ),
+						scissor );
+					break;
+				case DI_XRAY_RENDER:
+					R_XrayRender( drawSurf,
+						const_cast<textureStage_t *>( &stage->texture ),
+						scissor );
+					break;
 			}
 		}
 		return true;
@@ -526,7 +562,8 @@ bool	R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
 	parms->subviewSurface = drawSurf;
 
 	// triangle culling order changes with mirroring
-	parms->isMirror = ( ( (int)parms->isMirror ^ (int)tr.viewDef->isMirror ) != 0 );
+	parms->isMirror =
+		( ( (int)parms->isMirror ^ (int)tr.viewDef->isMirror ) != 0 );
 
 	// generate render commands for it
 	R_RenderView( parms );
@@ -547,10 +584,10 @@ would change tr.viewCount.
 ================
 */
 bool R_GenerateSubViews( void ) {
-	drawSurf_t		*drawSurf;
-	int				i;
-	bool			subviews;
-	const idMaterial		*shader;
+	drawSurf_t       *drawSurf;
+	int               i;
+	bool              subviews;
+	const idMaterial *shader;
 
 	// for testing the performance hit
 	if ( r_skipSubviews.GetBool() ) {
@@ -561,7 +598,7 @@ bool R_GenerateSubViews( void ) {
 
 	// scan the surfaces until we either find a subview, or determine
 	// there are no more subview surfaces.
-	for ( i = 0 ; i < tr.viewDef->numDrawSurfs ; i++ ) {
+	for ( i = 0; i < tr.viewDef->numDrawSurfs; i++ ) {
 		drawSurf = tr.viewDef->drawSurfs[i];
 		shader = drawSurf->material;
 

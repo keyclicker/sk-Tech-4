@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -32,11 +38,11 @@ If you have questions concerning this license or the applicable additional terms
 #include "Game_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
   idIK
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -58,8 +64,7 @@ idIK::idIK( void ) {
 idIK::~idIK
 ================
 */
-idIK::~idIK( void ) {
-}
+idIK::~idIK( void ) {}
 
 /*
 ================
@@ -70,7 +75,9 @@ void idIK::Save( idSaveGame *savefile ) const {
 	savefile->WriteBool( initialized );
 	savefile->WriteBool( ik_activate );
 	savefile->WriteObject( self );
-	savefile->WriteString( animator != NULL && animator->GetAnim( modifiedAnim ) ? animator->GetAnim( modifiedAnim )->Name() : "" );
+	savefile->WriteString( animator != NULL && animator->GetAnim( modifiedAnim )
+			? animator->GetAnim( modifiedAnim )->Name()
+			: "" );
 	savefile->WriteVec3( modelOffset );
 }
 
@@ -91,13 +98,17 @@ void idIK::Restore( idRestoreGame *savefile ) {
 	if ( self ) {
 		animator = self->GetAnimator();
 		if ( animator == NULL || animator->ModelDef() == NULL ) {
-			gameLocal.Warning( "idIK::Restore: IK for entity '%s' at (%s) has no model set.",
-								self->name.c_str(), self->GetPhysics()->GetOrigin().ToString(0) );
+			gameLocal.Warning(
+				"idIK::Restore: IK for entity '%s' at (%s) has no model set.",
+				self->name.c_str(),
+				self->GetPhysics()->GetOrigin().ToString( 0 ) );
 		}
 		modifiedAnim = animator->GetAnim( anim );
 		if ( modifiedAnim == 0 ) {
-			gameLocal.Warning( "idIK::Restore: IK for entity '%s' at (%s) has no modified animation.",
-									self->name.c_str(), self->GetPhysics()->GetOrigin().ToString(0) );
+			gameLocal.Warning( "idIK::Restore: IK for entity '%s' at (%s) has "
+							   "no modified animation.",
+				self->name.c_str(),
+				self->GetPhysics()->GetOrigin().ToString( 0 ) );
 		}
 	} else {
 		animator = NULL;
@@ -130,28 +141,32 @@ bool idIK::Init( idEntity *self, const char *anim, const idVec3 &modelOffset ) {
 
 	animator = self->GetAnimator();
 	if ( animator == NULL || animator->ModelDef() == NULL ) {
-		gameLocal.Warning( "idIK::Init: IK for entity '%s' at (%s) has no model set.",
-							self->name.c_str(), self->GetPhysics()->GetOrigin().ToString(0) );
+		gameLocal.Warning(
+			"idIK::Init: IK for entity '%s' at (%s) has no model set.",
+			self->name.c_str(), self->GetPhysics()->GetOrigin().ToString( 0 ) );
 		return false;
 	}
 	if ( animator->ModelDef()->ModelHandle() == NULL ) {
-		gameLocal.Warning( "idIK::Init: IK for entity '%s' at (%s) uses default model.",
-							self->name.c_str(), self->GetPhysics()->GetOrigin().ToString(0) );
+		gameLocal.Warning(
+			"idIK::Init: IK for entity '%s' at (%s) uses default model.",
+			self->name.c_str(), self->GetPhysics()->GetOrigin().ToString( 0 ) );
 		return false;
 	}
 	model = animator->ModelHandle();
 	if ( model == NULL ) {
-		gameLocal.Warning( "idIK::Init: IK for entity '%s' at (%s) has no model set.",
-							self->name.c_str(), self->GetPhysics()->GetOrigin().ToString(0) );
+		gameLocal.Warning(
+			"idIK::Init: IK for entity '%s' at (%s) has no model set.",
+			self->name.c_str(), self->GetPhysics()->GetOrigin().ToString( 0 ) );
 		return false;
 	}
 	modifiedAnim = animator->GetAnim( anim );
 	if ( modifiedAnim == 0 ) {
-		gameLocal.Warning( "idIK::Init: IK for entity '%s' at (%s) has no modified animation.",
-								self->name.c_str(), self->GetPhysics()->GetOrigin().ToString(0) );
+		gameLocal.Warning(
+			"idIK::Init: IK for entity '%s' at (%s) has no modified animation.",
+			self->name.c_str(), self->GetPhysics()->GetOrigin().ToString( 0 ) );
 		return false;
 	}
-	
+
 	this->modelOffset = modelOffset;
 
 	return true;
@@ -162,8 +177,7 @@ bool idIK::Init( idEntity *self, const char *anim, const idVec3 &modelOffset ) {
 idIK::Evaluate
 ================
 */
-void idIK::Evaluate( void ) {
-}
+void idIK::Evaluate( void ) {}
 
 /*
 ================
@@ -179,8 +193,9 @@ void idIK::ClearJointMods( void ) {
 idIK::SolveTwoBones
 ================
 */
-bool idIK::SolveTwoBones( const idVec3 &startPos, const idVec3 &endPos, const idVec3 &dir, float len0, float len1, idVec3 &jointPos ) {
-	float length, lengthSqr, lengthInv, x, y;
+bool idIK::SolveTwoBones( const idVec3 &startPos, const idVec3 &endPos,
+	const idVec3 &dir, float len0, float len1, idVec3 &jointPos ) {
+	float  length, lengthSqr, lengthInv, x, y;
 	idVec3 vec0, vec1;
 
 	vec0 = endPos - startPos;
@@ -211,7 +226,8 @@ bool idIK::SolveTwoBones( const idVec3 &startPos, const idVec3 &endPos, const id
 idIK::GetBoneAxis
 ================
 */
-float idIK::GetBoneAxis( const idVec3 &startPos, const idVec3 &endPos, const idVec3 &dir, idMat3 &axis ) {
+float idIK::GetBoneAxis( const idVec3 &startPos, const idVec3 &endPos,
+	const idVec3 &dir, idMat3 &axis ) {
 	float length;
 	axis[0] = endPos - startPos;
 	length = axis[0].Normalize();
@@ -221,13 +237,12 @@ float idIK::GetBoneAxis( const idVec3 &startPos, const idVec3 &endPos, const idV
 	return length;
 }
 
-
 /*
-===============================================================================
+==============================================================================
 
   idIK_Walk
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -296,40 +311,40 @@ idIK_Walk::Save
 */
 void idIK_Walk::Save( idSaveGame *savefile ) const {
 	int i;
-	
+
 	idIK::Save( savefile );
 
 	savefile->WriteClipModel( footModel );
 
 	savefile->WriteInt( numLegs );
 	savefile->WriteInt( enabledLegs );
-	for ( i = 0; i < MAX_LEGS; i++ ) 
+	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->WriteInt( footJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ ) 
+	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->WriteInt( ankleJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ ) 
+	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->WriteInt( kneeJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ ) 
+	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->WriteInt( hipJoints[i] );
-	for ( i = 0; i < MAX_LEGS; i++ ) 
+	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->WriteInt( dirJoints[i] );
 	savefile->WriteInt( waistJoint );
-	
+
 	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->WriteVec3( hipForward[i] );
 	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->WriteVec3( kneeForward[i] );
-	
+
 	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->WriteFloat( upperLegLength[i] );
 	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->WriteFloat( lowerLegLength[i] );
-	
+
 	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->WriteMat3( upperLegToHipJoint[i] );
 	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->WriteMat3( lowerLegToKneeJoint[i] );
-	
+
 	savefile->WriteFloat( smoothing );
 	savefile->WriteFloat( waistSmoothing );
 	savefile->WriteFloat( footShift );
@@ -359,7 +374,7 @@ idIK_Walk::Restore
 */
 void idIK_Walk::Restore( idRestoreGame *savefile ) {
 	int i;
-	
+
 	idIK::Restore( savefile );
 
 	savefile->ReadClipModel( footModel );
@@ -367,32 +382,32 @@ void idIK_Walk::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( numLegs );
 	savefile->ReadInt( enabledLegs );
 	for ( i = 0; i < MAX_LEGS; i++ )
-		savefile->ReadInt( (int&)footJoints[i] );
+		savefile->ReadInt( (int &)footJoints[i] );
 	for ( i = 0; i < MAX_LEGS; i++ )
-		savefile->ReadInt( (int&)ankleJoints[i] );
+		savefile->ReadInt( (int &)ankleJoints[i] );
 	for ( i = 0; i < MAX_LEGS; i++ )
-		savefile->ReadInt( (int&)kneeJoints[i] );
+		savefile->ReadInt( (int &)kneeJoints[i] );
 	for ( i = 0; i < MAX_LEGS; i++ )
-		savefile->ReadInt( (int&)hipJoints[i] );
+		savefile->ReadInt( (int &)hipJoints[i] );
 	for ( i = 0; i < MAX_LEGS; i++ )
-		savefile->ReadInt( (int&)dirJoints[i] );
-	savefile->ReadInt( (int&)waistJoint );
-	
+		savefile->ReadInt( (int &)dirJoints[i] );
+	savefile->ReadInt( (int &)waistJoint );
+
 	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->ReadVec3( hipForward[i] );
 	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->ReadVec3( kneeForward[i] );
-	
+
 	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->ReadFloat( upperLegLength[i] );
 	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->ReadFloat( lowerLegLength[i] );
-	
+
 	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->ReadMat3( upperLegToHipJoint[i] );
 	for ( i = 0; i < MAX_LEGS; i++ )
 		savefile->ReadMat3( lowerLegToKneeJoint[i] );
-	
+
 	savefile->ReadFloat( smoothing );
 	savefile->ReadFloat( waistSmoothing );
 	savefile->ReadFloat( footShift );
@@ -420,20 +435,21 @@ void idIK_Walk::Restore( idRestoreGame *savefile ) {
 idIK_Walk::Init
 ================
 */
-bool idIK_Walk::Init( idEntity *self, const char *anim, const idVec3 &modelOffset ) {
-	int i;
-	float footSize;
-	idVec3 verts[4];
+bool idIK_Walk::Init(
+	idEntity *self, const char *anim, const idVec3 &modelOffset ) {
+	int          i;
+	float        footSize;
+	idVec3       verts[4];
 	idTraceModel trm;
-	const char *jointName;
-	idVec3 dir, ankleOrigin, kneeOrigin, hipOrigin, dirOrigin;
-	idMat3 axis, ankleAxis, kneeAxis, hipAxis;
+	const char  *jointName;
+	idVec3       dir, ankleOrigin, kneeOrigin, hipOrigin, dirOrigin;
+	idMat3       axis, ankleAxis, kneeAxis, hipAxis;
 
 	static idVec3 footWinding[4] = {
-		idVec3(  1.0f,  1.0f, 0.0f ),
-		idVec3( -1.0f,  1.0f, 0.0f ),
+		idVec3( 1.0f, 1.0f, 0.0f ),
+		idVec3( -1.0f, 1.0f, 0.0f ),
 		idVec3( -1.0f, -1.0f, 0.0f ),
-		idVec3(  1.0f, -1.0f, 0.0f )
+		idVec3( 1.0f, -1.0f, 0.0f ),
 	};
 
 	if ( !self ) {
@@ -449,42 +465,49 @@ bool idIK_Walk::Init( idEntity *self, const char *anim, const idVec3 &modelOffse
 		return false;
 	}
 
-	int numJoints = animator->NumJoints();
-	idJointMat *joints = ( idJointMat * )_alloca16( numJoints * sizeof( joints[0] ) );
+	int         numJoints = animator->NumJoints();
+	idJointMat *joints =
+		(idJointMat *)_alloca16( numJoints * sizeof( joints[0] ) );
 
 	// create the animation frame used to setup the IK
-	gameEdit->ANIM_CreateAnimFrame( animator->ModelHandle(), animator->GetAnim( modifiedAnim )->MD5Anim( 0 ), numJoints, joints, 1, animator->ModelDef()->GetVisualOffset() + modelOffset, animator->RemoveOrigin() );
+	gameEdit->ANIM_CreateAnimFrame( animator->ModelHandle(),
+		animator->GetAnim( modifiedAnim )->MD5Anim( 0 ), numJoints, joints, 1,
+		animator->ModelDef()->GetVisualOffset() + modelOffset,
+		animator->RemoveOrigin() );
 
 	enabledLegs = 0;
 
 	// get all the joints
 	for ( i = 0; i < numLegs; i++ ) {
-
-		jointName = self->spawnArgs.GetString( va( "ik_foot%d", i+1 ) );
+		jointName = self->spawnArgs.GetString( va( "ik_foot%d", i + 1 ) );
 		footJoints[i] = animator->GetJointHandle( jointName );
 		if ( footJoints[i] == INVALID_JOINT ) {
-			gameLocal.Error( "idIK_Walk::Init: invalid foot joint '%s'", jointName );
+			gameLocal.Error(
+				"idIK_Walk::Init: invalid foot joint '%s'", jointName );
 		}
 
-		jointName = self->spawnArgs.GetString( va( "ik_ankle%d", i+1 ) );
+		jointName = self->spawnArgs.GetString( va( "ik_ankle%d", i + 1 ) );
 		ankleJoints[i] = animator->GetJointHandle( jointName );
 		if ( ankleJoints[i] == INVALID_JOINT ) {
-			gameLocal.Error( "idIK_Walk::Init: invalid ankle joint '%s'", jointName );
+			gameLocal.Error(
+				"idIK_Walk::Init: invalid ankle joint '%s'", jointName );
 		}
 
-		jointName = self->spawnArgs.GetString( va( "ik_knee%d", i+1 ) );
+		jointName = self->spawnArgs.GetString( va( "ik_knee%d", i + 1 ) );
 		kneeJoints[i] = animator->GetJointHandle( jointName );
 		if ( kneeJoints[i] == INVALID_JOINT ) {
-			gameLocal.Error( "idIK_Walk::Init: invalid knee joint '%s'\n", jointName );
+			gameLocal.Error(
+				"idIK_Walk::Init: invalid knee joint '%s'\n", jointName );
 		}
 
-		jointName = self->spawnArgs.GetString( va( "ik_hip%d", i+1 ) );
+		jointName = self->spawnArgs.GetString( va( "ik_hip%d", i + 1 ) );
 		hipJoints[i] = animator->GetJointHandle( jointName );
 		if ( hipJoints[i] == INVALID_JOINT ) {
-			gameLocal.Error( "idIK_Walk::Init: invalid hip joint '%s'\n", jointName );
+			gameLocal.Error(
+				"idIK_Walk::Init: invalid hip joint '%s'\n", jointName );
 		}
 
-		jointName = self->spawnArgs.GetString( va( "ik_dir%d", i+1 ) );
+		jointName = self->spawnArgs.GetString( va( "ik_dir%d", i + 1 ) );
 		dirJoints[i] = animator->GetJointHandle( jointName );
 
 		enabledLegs |= 1 << i;
@@ -493,25 +516,26 @@ bool idIK_Walk::Init( idEntity *self, const char *anim, const idVec3 &modelOffse
 	jointName = self->spawnArgs.GetString( "ik_waist" );
 	waistJoint = animator->GetJointHandle( jointName );
 	if ( waistJoint == INVALID_JOINT ) {
-		gameLocal.Error( "idIK_Walk::Init: invalid waist joint '%s'\n", jointName );
+		gameLocal.Error(
+			"idIK_Walk::Init: invalid waist joint '%s'\n", jointName );
 	}
 
 	// get the leg bone lengths and rotation matrices
 	for ( i = 0; i < numLegs; i++ ) {
 		oldAnkleHeights[i] = 0.0f;
 
-		ankleAxis = joints[ ankleJoints[ i ] ].ToMat3();
-		ankleOrigin = joints[ ankleJoints[ i ] ].ToVec3();
+		ankleAxis = joints[ankleJoints[i]].ToMat3();
+		ankleOrigin = joints[ankleJoints[i]].ToVec3();
 
-		kneeAxis = joints[ kneeJoints[ i ] ].ToMat3();
-		kneeOrigin = joints[ kneeJoints[ i ] ].ToVec3();
+		kneeAxis = joints[kneeJoints[i]].ToMat3();
+		kneeOrigin = joints[kneeJoints[i]].ToVec3();
 
-		hipAxis = joints[ hipJoints[ i ] ].ToMat3();
-		hipOrigin = joints[ hipJoints[ i ] ].ToVec3();
+		hipAxis = joints[hipJoints[i]].ToMat3();
+		hipOrigin = joints[hipJoints[i]].ToVec3();
 
 		// get the IK direction
 		if ( dirJoints[i] != INVALID_JOINT ) {
-			dirOrigin = joints[ dirJoints[ i ] ].ToVec3();
+			dirOrigin = joints[dirJoints[i]].ToVec3();
 			dir = dirOrigin - kneeOrigin;
 		} else {
 			dir.Set( 1.0f, 0.0f, 0.0f );
@@ -561,13 +585,15 @@ idIK_Walk::Evaluate
 ================
 */
 void idIK_Walk::Evaluate( void ) {
-	int i, newPivotFoot = 0;
+	int   i, newPivotFoot = 0;
 	float modelHeight, jointHeight, lowestHeight, floorHeights[MAX_LEGS];
-	float shift, smallestShift, newHeight, step, newPivotYaw, height, largestAnkleHeight;
-	idVec3 modelOrigin, normal, hipDir, kneeDir, start, end, jointOrigins[MAX_LEGS];
-	idVec3 footOrigin, ankleOrigin, kneeOrigin, hipOrigin, waistOrigin;
-	idMat3 modelAxis, waistAxis, axis;
-	idMat3 hipAxis[MAX_LEGS], kneeAxis[MAX_LEGS], ankleAxis[MAX_LEGS];
+	float shift, smallestShift, newHeight, step, newPivotYaw, height,
+		largestAnkleHeight;
+	idVec3 modelOrigin, normal, hipDir, kneeDir, start, end,
+		jointOrigins[MAX_LEGS];
+	idVec3  footOrigin, ankleOrigin, kneeOrigin, hipOrigin, waistOrigin;
+	idMat3  modelAxis, waistAxis, axis;
+	idMat3  hipAxis[MAX_LEGS], kneeAxis[MAX_LEGS], ankleAxis[MAX_LEGS];
 	trace_t results;
 
 	if ( !self || !gameLocal.isNewFrame ) {
@@ -579,7 +605,7 @@ void idIK_Walk::Evaluate( void ) {
 		return;
 	}
 
-	normal = - self->GetPhysics()->GetGravityNormal();
+	normal = -self->GetPhysics()->GetGravityNormal();
 	modelOrigin = self->GetPhysics()->GetOrigin();
 	modelAxis = self->GetRenderEntity()->axis;
 	modelHeight = modelOrigin * normal;
@@ -592,7 +618,8 @@ void idIK_Walk::Evaluate( void ) {
 	// get the joint positions for the feet
 	lowestHeight = idMath::INFINITY;
 	for ( i = 0; i < numLegs; i++ ) {
-		animator->GetJointTransform( footJoints[i], gameLocal.time, footOrigin, axis );
+		animator->GetJointTransform(
+			footJoints[i], gameLocal.time, footOrigin, axis );
 		jointOrigins[i] = modelOrigin + footOrigin * modelAxis;
 		jointHeight = jointOrigins[i] * normal;
 		if ( jointHeight < lowestHeight ) {
@@ -602,14 +629,17 @@ void idIK_Walk::Evaluate( void ) {
 	}
 
 	if ( usePivot ) {
-
 		newPivotYaw = modelAxis[0].ToYaw();
 
 		// change pivot foot
-		if ( newPivotFoot != pivotFoot || idMath::Fabs( idMath::AngleNormalize180( newPivotYaw - pivotYaw ) ) > 30.0f ) {
+		if ( newPivotFoot != pivotFoot
+			|| idMath::Fabs(
+				   idMath::AngleNormalize180( newPivotYaw - pivotYaw ) )
+				> 30.0f ) {
 			pivotFoot = newPivotFoot;
 			pivotYaw = newPivotYaw;
-			animator->GetJointTransform( footJoints[pivotFoot], gameLocal.time, footOrigin, axis );
+			animator->GetJointTransform(
+				footJoints[pivotFoot], gameLocal.time, footOrigin, axis );
 			pivotPos = modelOrigin + footOrigin * modelAxis;
 		}
 
@@ -619,14 +649,14 @@ void idIK_Walk::Evaluate( void ) {
 
 	// get the floor heights for the feet
 	for ( i = 0; i < numLegs; i++ ) {
-
 		if ( !( enabledLegs & ( 1 << i ) ) ) {
 			continue;
 		}
 
 		start = jointOrigins[i] + normal * footUpTrace;
 		end = jointOrigins[i] - normal * footDownTrace;
-		gameLocal.clip.Translation( results, start, end, footModel, mat3_identity, CONTENTS_SOLID|CONTENTS_IKCLIP, self );
+		gameLocal.clip.Translation( results, start, end, footModel,
+			mat3_identity, CONTENTS_SOLID | CONTENTS_IKCLIP, self );
 		floorHeights[i] = results.endpos * normal;
 
 		if ( ik_debug.GetBool() && footModel ) {
@@ -634,7 +664,8 @@ void idIK_Walk::Evaluate( void ) {
 			for ( int j = 0; j < footModel->GetTraceModel()->numVerts; j++ ) {
 				w += footModel->GetTraceModel()->verts[j];
 			}
-			gameRenderWorld->DebugWinding( colorRed, w, results.endpos, results.endAxis );
+			gameRenderWorld->DebugWinding(
+				colorRed, w, results.endpos, results.endAxis );
 		}
 	}
 
@@ -646,7 +677,7 @@ void idIK_Walk::Evaluate( void ) {
 	// test whether or not the character is standing on a plat
 	bool onPlat = false;
 	for ( i = 0; i < phys->GetNumContacts(); i++ ) {
-		idEntity *ent = gameLocal.entities[ phys->GetContact( i ).entityNum ];
+		idEntity *ent = gameLocal.entities[phys->GetContact( i ).entityNum];
 		if ( ent != NULL && ent->IsType( idPlat::Type ) ) {
 			onPlat = true;
 			break;
@@ -657,7 +688,6 @@ void idIK_Walk::Evaluate( void ) {
 	smallestShift = idMath::INFINITY;
 	largestAnkleHeight = -idMath::INFINITY;
 	for ( i = 0; i < numLegs; i++ ) {
-
 		if ( onGround && ( enabledLegs & ( 1 << i ) ) ) {
 			shift = floorHeights[i] - modelHeight + footShift;
 		} else {
@@ -668,7 +698,8 @@ void idIK_Walk::Evaluate( void ) {
 			smallestShift = shift;
 		}
 
-		animator->GetJointTransform( ankleJoints[i], gameLocal.time, ankleOrigin, ankleAxis[i] );
+		animator->GetJointTransform(
+			ankleJoints[i], gameLocal.time, ankleOrigin, ankleAxis[i] );
 		jointOrigins[i] = modelOrigin + ankleOrigin * modelAxis;
 
 		height = jointOrigins[i] * normal;
@@ -688,7 +719,8 @@ void idIK_Walk::Evaluate( void ) {
 		jointOrigins[i] += shift * normal;
 	}
 
-	animator->GetJointTransform( waistJoint, gameLocal.time, waistOrigin, waistAxis );
+	animator->GetJointTransform(
+		waistJoint, gameLocal.time, waistOrigin, waistAxis );
 	waistOrigin = modelOrigin + waistOrigin * modelAxis;
 
 	// adjust position of the waist
@@ -698,7 +730,8 @@ void idIK_Walk::Evaluate( void ) {
 	if ( minWaistFloorDist > 0.0f && waistOffset * normal < 0.0f ) {
 		start = waistOrigin;
 		end = waistOrigin + waistOffset - normal * minWaistFloorDist;
-		gameLocal.clip.Translation( results, start, end, footModel, modelAxis, CONTENTS_SOLID|CONTENTS_IKCLIP, self );
+		gameLocal.clip.Translation( results, start, end, footModel, modelAxis,
+			CONTENTS_SOLID | CONTENTS_IKCLIP, self );
 		height = ( waistOrigin + waistOffset - results.endpos ) * normal;
 		if ( height < minWaistFloorDist ) {
 			waistOffset += ( minWaistFloorDist - height ) * normal;
@@ -709,7 +742,9 @@ void idIK_Walk::Evaluate( void ) {
 	if ( minWaistAnkleDist > 0.0f ) {
 		height = ( waistOrigin + waistOffset ) * normal;
 		if ( height - largestAnkleHeight < minWaistAnkleDist ) {
-			waistOffset += ( minWaistAnkleDist - ( height - largestAnkleHeight ) ) * normal;
+			waistOffset +=
+				( minWaistAnkleDist - ( height - largestAnkleHeight ) )
+				* normal;
 		}
 	}
 
@@ -730,24 +765,28 @@ void idIK_Walk::Evaluate( void ) {
 
 	// solve IK
 	for ( i = 0; i < numLegs; i++ ) {
-
 		// get the position of the hip in world space
-		animator->GetJointTransform( hipJoints[i], gameLocal.time, hipOrigin, axis );
+		animator->GetJointTransform(
+			hipJoints[i], gameLocal.time, hipOrigin, axis );
 		hipOrigin = modelOrigin + waistOffset + hipOrigin * modelAxis;
 		hipDir = hipForward[i] * axis * modelAxis;
 
 		// get the IK bend direction
-		animator->GetJointTransform( kneeJoints[i], gameLocal.time, kneeOrigin, axis );
+		animator->GetJointTransform(
+			kneeJoints[i], gameLocal.time, kneeOrigin, axis );
 		kneeDir = kneeForward[i] * axis * modelAxis;
 
 		// solve IK and calculate knee position
-		SolveTwoBones( hipOrigin, jointOrigins[i], kneeDir, upperLegLength[i], lowerLegLength[i], kneeOrigin );
+		SolveTwoBones( hipOrigin, jointOrigins[i], kneeDir, upperLegLength[i],
+			lowerLegLength[i], kneeOrigin );
 
 		if ( ik_debug.GetBool() ) {
 			gameRenderWorld->DebugLine( colorCyan, hipOrigin, kneeOrigin );
 			gameRenderWorld->DebugLine( colorRed, kneeOrigin, jointOrigins[i] );
-			gameRenderWorld->DebugLine( colorYellow, kneeOrigin, kneeOrigin + hipDir );
-			gameRenderWorld->DebugLine( colorGreen, kneeOrigin, kneeOrigin + kneeDir );
+			gameRenderWorld->DebugLine(
+				colorYellow, kneeOrigin, kneeOrigin + hipDir );
+			gameRenderWorld->DebugLine(
+				colorGreen, kneeOrigin, kneeOrigin + kneeDir );
 		}
 
 		// get the axis for the hip joint
@@ -761,11 +800,15 @@ void idIK_Walk::Evaluate( void ) {
 
 	// set the joint mods
 	animator->SetJointAxis( waistJoint, JOINTMOD_WORLD_OVERRIDE, waistAxis );
-	animator->SetJointPos( waistJoint, JOINTMOD_WORLD_OVERRIDE, ( waistOrigin + waistOffset - modelOrigin ) * modelAxis.Transpose() );
+	animator->SetJointPos( waistJoint, JOINTMOD_WORLD_OVERRIDE,
+		( waistOrigin + waistOffset - modelOrigin ) * modelAxis.Transpose() );
 	for ( i = 0; i < numLegs; i++ ) {
-		animator->SetJointAxis( hipJoints[i], JOINTMOD_WORLD_OVERRIDE, hipAxis[i] );
-		animator->SetJointAxis( kneeJoints[i], JOINTMOD_WORLD_OVERRIDE, kneeAxis[i] );
-		animator->SetJointAxis( ankleJoints[i], JOINTMOD_WORLD_OVERRIDE, ankleAxis[i] );
+		animator->SetJointAxis(
+			hipJoints[i], JOINTMOD_WORLD_OVERRIDE, hipAxis[i] );
+		animator->SetJointAxis(
+			kneeJoints[i], JOINTMOD_WORLD_OVERRIDE, kneeAxis[i] );
+		animator->SetJointAxis(
+			ankleJoints[i], JOINTMOD_WORLD_OVERRIDE, ankleAxis[i] );
 	}
 
 	ik_activate = true;
@@ -832,13 +875,12 @@ void idIK_Walk::DisableLeg( int num ) {
 	enabledLegs &= ~( 1 << num );
 }
 
-
 /*
-===============================================================================
+==============================================================================
 
   idIK_Reach
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -871,8 +913,7 @@ idIK_Reach::idIK_Reach() {
 idIK_Reach::~idIK_Reach
 ================
 */
-idIK_Reach::~idIK_Reach() {
-}
+idIK_Reach::~idIK_Reach() {}
 
 /*
 ================
@@ -885,28 +926,28 @@ void idIK_Reach::Save( idSaveGame *savefile ) const {
 
 	savefile->WriteInt( numArms );
 	savefile->WriteInt( enabledArms );
-	for ( i = 0; i <  MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->WriteInt( handJoints[i] );
-	for ( i = 0; i <  MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->WriteInt( elbowJoints[i] );
-	for ( i = 0; i <  MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->WriteInt( shoulderJoints[i] );
-	for ( i = 0; i <  MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->WriteInt( dirJoints[i] );
-		
-	for ( i = 0; i <  MAX_ARMS; i++ )
+
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->WriteVec3( shoulderForward[i] );
-	for ( i = 0; i <  MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->WriteVec3( elbowForward[i] );
-		
-	for ( i = 0; i <  MAX_ARMS; i++ )
+
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->WriteFloat( upperArmLength[i] );
-	for ( i = 0; i <  MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->WriteFloat( lowerArmLength[i] );
-		
-	for ( i = 0; i <  MAX_ARMS; i++ )
+
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->WriteMat3( upperArmToShoulderJoint[i] );
-	for ( i = 0; i <  MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->WriteMat3( lowerArmToElbowJoint[i] );
 }
 
@@ -921,28 +962,28 @@ void idIK_Reach::Restore( idRestoreGame *savefile ) {
 
 	savefile->ReadInt( numArms );
 	savefile->ReadInt( enabledArms );
-	for ( i = 0; i <  MAX_ARMS; i++ )
-		savefile->ReadInt( (int&)handJoints[i] );
-	for ( i = 0; i <  MAX_ARMS; i++ )
-		savefile->ReadInt( (int&)elbowJoints[i] );
-	for ( i = 0; i <  MAX_ARMS; i++ )
-		savefile->ReadInt( (int&)shoulderJoints[i] );
-	for ( i = 0; i <  MAX_ARMS; i++ )
-		savefile->ReadInt( (int&)dirJoints[i] );
-		
-	for ( i = 0; i <  MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ )
+		savefile->ReadInt( (int &)handJoints[i] );
+	for ( i = 0; i < MAX_ARMS; i++ )
+		savefile->ReadInt( (int &)elbowJoints[i] );
+	for ( i = 0; i < MAX_ARMS; i++ )
+		savefile->ReadInt( (int &)shoulderJoints[i] );
+	for ( i = 0; i < MAX_ARMS; i++ )
+		savefile->ReadInt( (int &)dirJoints[i] );
+
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->ReadVec3( shoulderForward[i] );
-	for ( i = 0; i <  MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->ReadVec3( elbowForward[i] );
-		
-	for ( i = 0; i <  MAX_ARMS; i++ )
+
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->ReadFloat( upperArmLength[i] );
-	for ( i = 0; i <  MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->ReadFloat( lowerArmLength[i] );
-		
-	for ( i = 0; i <  MAX_ARMS; i++ )
+
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->ReadMat3( upperArmToShoulderJoint[i] );
-	for ( i = 0; i <  MAX_ARMS; i++ )
+	for ( i = 0; i < MAX_ARMS; i++ )
 		savefile->ReadMat3( lowerArmToElbowJoint[i] );
 }
 
@@ -951,12 +992,13 @@ void idIK_Reach::Restore( idRestoreGame *savefile ) {
 idIK_Reach::Init
 ================
 */
-bool idIK_Reach::Init( idEntity *self, const char *anim, const idVec3 &modelOffset ) {
-	int i;
-	const char *jointName;
+bool idIK_Reach::Init(
+	idEntity *self, const char *anim, const idVec3 &modelOffset ) {
+	int          i;
+	const char  *jointName;
 	idTraceModel trm;
-	idVec3 dir, handOrigin, elbowOrigin, shoulderOrigin, dirOrigin;
-	idMat3 axis, handAxis, elbowAxis, shoulderAxis;
+	idVec3       dir, handOrigin, elbowOrigin, shoulderOrigin, dirOrigin;
+	idMat3       axis, handAxis, elbowAxis, shoulderAxis;
 
 	if ( !self ) {
 		return false;
@@ -971,36 +1013,42 @@ bool idIK_Reach::Init( idEntity *self, const char *anim, const idVec3 &modelOffs
 		return false;
 	}
 
-	int numJoints = animator->NumJoints();
-	idJointMat *joints = ( idJointMat * )_alloca16( numJoints * sizeof( joints[0] ) );
+	int         numJoints = animator->NumJoints();
+	idJointMat *joints =
+		(idJointMat *)_alloca16( numJoints * sizeof( joints[0] ) );
 
 	// create the animation frame used to setup the IK
-	gameEdit->ANIM_CreateAnimFrame( animator->ModelHandle(), animator->GetAnim( modifiedAnim )->MD5Anim( 0 ), numJoints, joints, 1, animator->ModelDef()->GetVisualOffset() + modelOffset, animator->RemoveOrigin() );
+	gameEdit->ANIM_CreateAnimFrame( animator->ModelHandle(),
+		animator->GetAnim( modifiedAnim )->MD5Anim( 0 ), numJoints, joints, 1,
+		animator->ModelDef()->GetVisualOffset() + modelOffset,
+		animator->RemoveOrigin() );
 
 	enabledArms = 0;
 
 	// get all the joints
 	for ( i = 0; i < numArms; i++ ) {
-
-		jointName = self->spawnArgs.GetString( va( "ik_hand%d", i+1 ) );
+		jointName = self->spawnArgs.GetString( va( "ik_hand%d", i + 1 ) );
 		handJoints[i] = animator->GetJointHandle( jointName );
 		if ( handJoints[i] == INVALID_JOINT ) {
-			gameLocal.Error( "idIK_Reach::Init: invalid hand joint '%s'", jointName );
+			gameLocal.Error(
+				"idIK_Reach::Init: invalid hand joint '%s'", jointName );
 		}
 
-		jointName = self->spawnArgs.GetString( va( "ik_elbow%d", i+1 ) );
+		jointName = self->spawnArgs.GetString( va( "ik_elbow%d", i + 1 ) );
 		elbowJoints[i] = animator->GetJointHandle( jointName );
 		if ( elbowJoints[i] == INVALID_JOINT ) {
-			gameLocal.Error( "idIK_Reach::Init: invalid elbow joint '%s'\n", jointName );
+			gameLocal.Error(
+				"idIK_Reach::Init: invalid elbow joint '%s'\n", jointName );
 		}
 
-		jointName = self->spawnArgs.GetString( va( "ik_shoulder%d", i+1 ) );
+		jointName = self->spawnArgs.GetString( va( "ik_shoulder%d", i + 1 ) );
 		shoulderJoints[i] = animator->GetJointHandle( jointName );
 		if ( shoulderJoints[i] == INVALID_JOINT ) {
-			gameLocal.Error( "idIK_Reach::Init: invalid shoulder joint '%s'\n", jointName );
+			gameLocal.Error(
+				"idIK_Reach::Init: invalid shoulder joint '%s'\n", jointName );
 		}
 
-		jointName = self->spawnArgs.GetString( va( "ik_elbowDir%d", i+1 ) );
+		jointName = self->spawnArgs.GetString( va( "ik_elbowDir%d", i + 1 ) );
 		dirJoints[i] = animator->GetJointHandle( jointName );
 
 		enabledArms |= 1 << i;
@@ -1008,19 +1056,18 @@ bool idIK_Reach::Init( idEntity *self, const char *anim, const idVec3 &modelOffs
 
 	// get the arm bone lengths and rotation matrices
 	for ( i = 0; i < numArms; i++ ) {
+		handAxis = joints[handJoints[i]].ToMat3();
+		handOrigin = joints[handJoints[i]].ToVec3();
 
-		handAxis = joints[ handJoints[ i ] ].ToMat3();
-		handOrigin = joints[ handJoints[ i ] ].ToVec3();
+		elbowAxis = joints[elbowJoints[i]].ToMat3();
+		elbowOrigin = joints[elbowJoints[i]].ToVec3();
 
-		elbowAxis = joints[ elbowJoints[ i ] ].ToMat3();
-		elbowOrigin = joints[ elbowJoints[ i ] ].ToVec3();
-
-		shoulderAxis = joints[ shoulderJoints[ i ] ].ToMat3();
-		shoulderOrigin = joints[ shoulderJoints[ i ] ].ToVec3();
+		shoulderAxis = joints[shoulderJoints[i]].ToMat3();
+		shoulderOrigin = joints[shoulderJoints[i]].ToVec3();
 
 		// get the IK direction
 		if ( dirJoints[i] != INVALID_JOINT ) {
-			dirOrigin = joints[ dirJoints[ i ] ].ToVec3();
+			dirOrigin = joints[dirJoints[i]].ToVec3();
 			dir = dirOrigin - elbowOrigin;
 		} else {
 			dir.Set( -1.0f, 0.0f, 0.0f );
@@ -1030,7 +1077,8 @@ bool idIK_Reach::Init( idEntity *self, const char *anim, const idVec3 &modelOffs
 		elbowForward[i] = dir * elbowAxis.Transpose();
 
 		// conversion from upper arm bone axis to should joint axis
-		upperArmLength[i] = GetBoneAxis( shoulderOrigin, elbowOrigin, dir, axis );
+		upperArmLength[i] =
+			GetBoneAxis( shoulderOrigin, elbowOrigin, dir, axis );
 		upperArmToShoulderJoint[i] = shoulderAxis * axis.Transpose();
 
 		// conversion from lower arm bone axis to elbow joint axis
@@ -1049,10 +1097,11 @@ idIK_Reach::Evaluate
 ================
 */
 void idIK_Reach::Evaluate( void ) {
-	int i;
-	idVec3 modelOrigin, shoulderOrigin, elbowOrigin, handOrigin, shoulderDir, elbowDir;
-	idMat3 modelAxis, axis;
-	idMat3 shoulderAxis[MAX_ARMS], elbowAxis[MAX_ARMS];
+	int    i;
+	idVec3 modelOrigin, shoulderOrigin, elbowOrigin, handOrigin, shoulderDir,
+		elbowDir;
+	idMat3  modelAxis, axis;
+	idMat3  shoulderAxis[MAX_ARMS], elbowAxis[MAX_ARMS];
 	trace_t trace;
 
 	modelOrigin = self->GetRenderEntity()->origin;
@@ -1060,46 +1109,57 @@ void idIK_Reach::Evaluate( void ) {
 
 	// solve IK
 	for ( i = 0; i < numArms; i++ ) {
-
 		// get the position of the shoulder in world space
-		animator->GetJointTransform( shoulderJoints[i], gameLocal.time, shoulderOrigin, axis );
+		animator->GetJointTransform(
+			shoulderJoints[i], gameLocal.time, shoulderOrigin, axis );
 		shoulderOrigin = modelOrigin + shoulderOrigin * modelAxis;
 		shoulderDir = shoulderForward[i] * axis * modelAxis;
 
 		// get the position of the hand in world space
-		animator->GetJointTransform( handJoints[i], gameLocal.time, handOrigin, axis );
+		animator->GetJointTransform(
+			handJoints[i], gameLocal.time, handOrigin, axis );
 		handOrigin = modelOrigin + handOrigin * modelAxis;
 
 		// get first collision going from shoulder to hand
-		gameLocal.clip.TracePoint( trace, shoulderOrigin, handOrigin, CONTENTS_SOLID, self );
+		gameLocal.clip.TracePoint(
+			trace, shoulderOrigin, handOrigin, CONTENTS_SOLID, self );
 		handOrigin = trace.endpos;
 
 		// get the IK bend direction
-		animator->GetJointTransform( elbowJoints[i], gameLocal.time, elbowOrigin, axis );
+		animator->GetJointTransform(
+			elbowJoints[i], gameLocal.time, elbowOrigin, axis );
 		elbowDir = elbowForward[i] * axis * modelAxis;
 
 		// solve IK and calculate elbow position
-		SolveTwoBones( shoulderOrigin, handOrigin, elbowDir, upperArmLength[i], lowerArmLength[i], elbowOrigin );
+		SolveTwoBones( shoulderOrigin, handOrigin, elbowDir, upperArmLength[i],
+			lowerArmLength[i], elbowOrigin );
 
 		if ( ik_debug.GetBool() ) {
-			gameRenderWorld->DebugLine( colorCyan, shoulderOrigin, elbowOrigin );
+			gameRenderWorld->DebugLine(
+				colorCyan, shoulderOrigin, elbowOrigin );
 			gameRenderWorld->DebugLine( colorRed, elbowOrigin, handOrigin );
-			gameRenderWorld->DebugLine( colorYellow, elbowOrigin, elbowOrigin + elbowDir );
-			gameRenderWorld->DebugLine( colorGreen, elbowOrigin, elbowOrigin + shoulderDir );
+			gameRenderWorld->DebugLine(
+				colorYellow, elbowOrigin, elbowOrigin + elbowDir );
+			gameRenderWorld->DebugLine(
+				colorGreen, elbowOrigin, elbowOrigin + shoulderDir );
 		}
 
 		// get the axis for the shoulder joint
 		GetBoneAxis( shoulderOrigin, elbowOrigin, shoulderDir, axis );
-		shoulderAxis[i] = upperArmToShoulderJoint[i] * ( axis * modelAxis.Transpose() );
+		shoulderAxis[i] =
+			upperArmToShoulderJoint[i] * ( axis * modelAxis.Transpose() );
 
 		// get the axis for the elbow joint
 		GetBoneAxis( elbowOrigin, handOrigin, elbowDir, axis );
-		elbowAxis[i] = lowerArmToElbowJoint[i] * ( axis * modelAxis.Transpose() );
+		elbowAxis[i] =
+			lowerArmToElbowJoint[i] * ( axis * modelAxis.Transpose() );
 	}
 
 	for ( i = 0; i < numArms; i++ ) {
-		animator->SetJointAxis( shoulderJoints[i], JOINTMOD_WORLD_OVERRIDE, shoulderAxis[i] );
-		animator->SetJointAxis( elbowJoints[i], JOINTMOD_WORLD_OVERRIDE, elbowAxis[i] );
+		animator->SetJointAxis(
+			shoulderJoints[i], JOINTMOD_WORLD_OVERRIDE, shoulderAxis[i] );
+		animator->SetJointAxis(
+			elbowJoints[i], JOINTMOD_WORLD_OVERRIDE, elbowAxis[i] );
 	}
 
 	ik_activate = true;
@@ -1118,7 +1178,8 @@ void idIK_Reach::ClearJointMods( void ) {
 	}
 
 	for ( i = 0; i < numArms; i++ ) {
-		animator->SetJointAxis( shoulderJoints[i], JOINTMOD_NONE, mat3_identity );
+		animator->SetJointAxis(
+			shoulderJoints[i], JOINTMOD_NONE, mat3_identity );
 		animator->SetJointAxis( elbowJoints[i], JOINTMOD_NONE, mat3_identity );
 		animator->SetJointAxis( handJoints[i], JOINTMOD_NONE, mat3_identity );
 	}

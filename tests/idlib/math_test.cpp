@@ -6,22 +6,22 @@
 #include <cmath>
 
 /*
-===============================================================================
+==============================================================================
 
-	Scalars, vectors and rotations
+    Scalars, vectors and rotations
 
-	The C library's sin and friends are not the same to the last bit
-	everywhere, not even on two CPUs with one glibc: whatever goes through
-	them is compared with a tolerance. The rest is IEEE arithmetic, without
-	fused multiply-adds, and is pinned exactly: the simulation and the
-	network prediction are made of it.
+    The C library's sin and friends are not the same to the last bit
+    everywhere, not even on two CPUs with one glibc: whatever goes through
+    them is compared with a tolerance. The rest is IEEE arithmetic, without
+    fused multiply-adds, and is pinned exactly: the simulation and the
+    network prediction are made of it.
 
-===============================================================================
+==============================================================================
 */
 
 // monsters, particles and sounds play the same in a demo because of this
 TEST( math, RandomSequence ) {
-	idRandom random( 0 );
+	idRandom         random( 0 );
 	static const int first[] = { 1, 3534, 1015, 14284 };
 	for ( const int expected : first ) {
 		CHECK_EQ( random.RandomInt(), expected );
@@ -44,7 +44,7 @@ TEST( math, RandomSequence ) {
 }
 
 TEST( math, Random2Sequence ) {
-	idRandom2 random( 0 );
+	idRandom2        random( 0 );
 	static const int first[] = { 29535, 10546, 30441, 21300 };
 	for ( const int expected : first ) {
 		CHECK_EQ( random.RandomInt(), expected );
@@ -62,17 +62,17 @@ TEST( math, Random2Sequence ) {
 
 TEST( math, Integers ) {
 	static const struct {
-		int		x;
-		int		floor, ceil;
-		int		log2;
-		int		bits;
-		int		reversed;
+		int x;
+		int floor, ceil;
+		int log2;
+		int bits;
+		int reversed;
 	} table[] = {
 		{ 1, 1, 1, 0, 1, INT_MIN },
 		{ 2, 2, 2, 1, 1, 0x40000000 },
 		{ 3, 2, 4, 1, 2, static_cast<int>( 0xc0000000 ) },
 		{ 100, 64, 128, 6, 3, 0x26000000 },
-		{ 1024, 1024, 1024, 10, 1, 0x00200000 }
+		{ 1024, 1024, 1024, 10, 1, 0x00200000 },
 	};
 	for ( const auto &row : table ) {
 		CHECK_EQ( idMath::CeilPowerOfTwo( row.x ), row.ceil );
@@ -99,7 +99,7 @@ TEST( math, Integers ) {
 // all of them cut the fraction, the comments say FtoiFast rounds
 TEST( math, FloatToInt ) {
 	static const float values[] = { 0.5f, 1.5f, 2.5f, -0.5f, -1.7f, 1e9f };
-	static const int cut[] = { 0, 1, 2, 0, -1, 1000000000 };
+	static const int   cut[] = { 0, 1, 2, 0, -1, 1000000000 };
 
 	for ( int i = 0; i < 6; i++ ) {
 		CHECK_EQ( idMath::Ftoi( values[i] ), cut[i] );
@@ -122,15 +122,16 @@ TEST( math, Angles ) {
 	CHECK_EQ( idMath::AngleDelta( 10.0f, 350.0f ), 20.0f );
 
 	const idAngles angles( -30.0f, 400.0f, 180.0f );
-	idAngles a = angles;
+	idAngles       a = angles;
 	CHECK_EQ( a.Normalize360().ToString(), "330 40 180" );
 	CHECK_EQ( a.Normalize180().ToString(), "-30 40 180" );
 	a.Clamp( idAngles( -10.0f, 0.0f, 0.0f ), idAngles( 0.0f, 30.0f, 90.0f ) );
 	CHECK_EQ( a.ToString(), "-10 30 90" );
 
 	// a rotation turns the other way, see RotationSigns
-	CHECK( idAngles( 0.0f, 90.0f, 0.0f ).ToAngularVelocity().Compare(
-		idVec3( 0.0f, 0.0f, -idMath::HALF_PI ), 1e-5f ) );
+	CHECK( idAngles( 0.0f, 90.0f, 0.0f )
+			.ToAngularVelocity()
+			.Compare( idVec3( 0.0f, 0.0f, -idMath::HALF_PI ), 1e-5f ) );
 }
 
 // a table and two steps of Newton. Nearly all lengths come from this
@@ -199,13 +200,13 @@ static idVec3 RandomVec3( idRandom &random, float scale = 1.0f ) {
 }
 
 TEST( math, Vec3 ) {
-	idRandom random( 3 );
+	idRandom     random( 3 );
 	idTestDigest digest;
 
 	for ( int i = 0; i < 200; i++ ) {
 		const idVec3 a = RandomVec3( random, 100.0f );
 		const idVec3 b = RandomVec3( random );
-		idVec3 n = b;
+		idVec3       n = b;
 
 		const float length = n.Normalize();
 		CHECK_NEAR( n.Length(), 1.0f, 1e-5f );
@@ -265,8 +266,9 @@ TEST( math, Vec3Cases ) {
 	CHECK_NEAR( idVec3( 1.0f, 0.0f, 1.0f ).ToPitch(), 45.0f, 1e-3f );
 
 	// down is not 45, and the comparison of two angles has to know it
-	CHECK( idVec3( 0.0f, 1.0f, -1.0f ).ToAngles().Compare(
-		idAngles( -315.0f, 90.0f, 0.0f ), 1e-3f ) );
+	CHECK( idVec3( 0.0f, 1.0f, -1.0f )
+			.ToAngles()
+			.Compare( idAngles( -315.0f, 90.0f, 0.0f ), 1e-3f ) );
 
 	v.SLerp( idVec3( 1.0f, 0.0f, 0.0f ), idVec3( 0.0f, 1.0f, 0.0f ), 0.5f );
 	CHECK( v.Compare( idVec3( 0.70710f, 0.70710f, 0.0f ), 1e-4f ) );
@@ -305,30 +307,30 @@ TEST( math, OtherVectors ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Rotations. All of these go through sin and cos
+    Rotations. All of these go through sin and cos
 
-===============================================================================
+==============================================================================
 */
 
 TEST( math, RotationsAgree ) {
 	idRandom random( 4 );
 
 	for ( int i = 0; i < 100; i++ ) {
-		const idVec3 a = RandomVec3( random, 85.0f );
-		const idVec3 point = RandomVec3( random, 10.0f );
+		const idVec3   a = RandomVec3( random, 85.0f );
+		const idVec3   point = RandomVec3( random, 10.0f );
 		const idAngles angles( a.x, a.y * 2.0f, a.z * 2.0f );
-		const idMat3 axis = angles.ToMat3();
-		const idVec3 rotated = point * axis;
+		const idMat3   axis = angles.ToMat3();
+		const idVec3   rotated = point * axis;
 
 		// one rotation in all of its forms
 		CHECK( ( point * angles.ToQuat().ToMat3() ).Compare( rotated, 1e-3f ) );
 		CHECK( ( point * axis.ToQuat().ToMat3() ).Compare( rotated, 1e-3f ) );
 		CHECK( ( point * axis.ToCQuat().ToMat3() ).Compare( rotated, 1e-2f ) );
 		CHECK( ( point * axis.ToAngles().ToMat3() ).Compare( rotated, 1e-2f ) );
-		CHECK( ( point * axis.ToRotation().ToMat3() )
-			.Compare( rotated, 1e-2f ) );
+		CHECK(
+			( point * axis.ToRotation().ToMat3() ).Compare( rotated, 1e-2f ) );
 		CHECK( ( axis.ToMat4() * point ).Compare( axis * point, 1e-4f ) );
 		CHECK( ( axis.ToQuat() * point ).Compare( rotated, 1e-3f ) );
 
@@ -347,8 +349,8 @@ TEST( math, RotationSigns ) {
 	const idVec3 z( 0.0f, 0.0f, 1.0f );
 
 	CHECK( ( x * idAngles( 0.0f, 90.0f, 0.0f ).ToMat3() ).Compare( y, 1e-5f ) );
-	CHECK( ( x * idAngles( 90.0f, 0.0f, 0.0f ).ToMat3() )
-		.Compare( -z, 1e-5f ) );
+	CHECK(
+		( x * idAngles( 90.0f, 0.0f, 0.0f ).ToMat3() ).Compare( -z, 1e-5f ) );
 	CHECK( ( y * idAngles( 0.0f, 0.0f, 90.0f ).ToMat3() ).Compare( z, 1e-5f ) );
 
 	// a rotation turns the other way
@@ -368,7 +370,7 @@ TEST( math, RotationSigns ) {
 TEST( math, Quaternions ) {
 	const idQuat a( 0.0f, 0.0f, 0.0f, 1.0f );
 	const idQuat b( 0.0f, 0.0f, 0.70710678f, 0.70710678f );
-	idQuat q;
+	idQuat       q;
 
 	// the ends are exact, the middle is on the arc
 	CHECK( q.Slerp( a, b, 0.0f ) == a );
@@ -391,11 +393,11 @@ TEST( math, Quaternions ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Planes and lines
+    Planes and lines
 
-===============================================================================
+==============================================================================
 */
 
 TEST( math, Plane ) {
@@ -414,23 +416,25 @@ TEST( math, Plane ) {
 	CHECK_EQ( plane.Side( idVec3( 0.0f, 0.0f, 8.1f ), 0.2f ), PLANESIDE_ON );
 
 	float scale;
-	CHECK( plane.RayIntersection( vec3_origin, idVec3( 0.0f, 0.0f, 2.0f ),
-		scale ) );
+	CHECK( plane.RayIntersection(
+		vec3_origin, idVec3( 0.0f, 0.0f, 2.0f ), scale ) );
 	CHECK_EQ( scale, 4.0f );
-	CHECK( !plane.RayIntersection( vec3_origin, idVec3( 1.0f, 0.0f, 0.0f ),
-		scale ) );
+	CHECK( !plane.RayIntersection(
+		vec3_origin, idVec3( 1.0f, 0.0f, 0.0f ), scale ) );
 	CHECK( plane.LineIntersection( vec3_origin, idVec3( 0.0f, 0.0f, 9.0f ) ) );
 	CHECK( !plane.LineIntersection( vec3_origin, idVec3( 0.0f, 0.0f, 7.0f ) ) );
 
 	idVec3 start, dir;
-	CHECK( plane.PlaneIntersection( idPlane( 1.0f, 0.0f, 0.0f, -3.0f ),
-		start, dir ) );
+	CHECK( plane.PlaneIntersection(
+		idPlane( 1.0f, 0.0f, 0.0f, -3.0f ), start, dir ) );
 	CHECK( start.Compare( idVec3( 3.0f, 0.0f, 8.0f ), 1e-5f ) );
 	CHECK( dir == idVec3( 0.0f, 1.0f, 0.0f ) );
 
 	const idVec3 roof[] = {
-		idVec3( 0.0f, 0.0f, 1.0f ), idVec3( 4.0f, 0.0f, 3.0f ),
-		idVec3( 0.0f, 4.0f, 1.0f ), idVec3( 4.0f, 4.0f, 3.0f )
+		idVec3( 0.0f, 0.0f, 1.0f ),
+		idVec3( 4.0f, 0.0f, 3.0f ),
+		idVec3( 0.0f, 4.0f, 1.0f ),
+		idVec3( 4.0f, 4.0f, 3.0f ),
 	};
 	CHECK( plane.HeightFit( roof, 4 ) );
 	CHECK_NEAR( plane.Distance( roof[1] ), 0.0f, 1e-4f );
@@ -438,15 +442,15 @@ TEST( math, Plane ) {
 
 TEST( math, PlaneTypes ) {
 	static const struct {
-		idPlane		plane;
-		int			type;
+		idPlane plane;
+		int     type;
 	} types[] = {
 		{ idPlane( 1.0f, 0.0f, 0.0f, 0.0f ), PLANETYPE_X },
 		{ idPlane( 0.0f, -1.0f, 0.0f, 0.0f ), PLANETYPE_NEGY },
 		{ idPlane( 0.0f, 0.0f, 1.0f, 0.0f ), PLANETYPE_Z },
 		{ idPlane( 0.0f, 0.6f, 0.8f, 0.0f ), PLANETYPE_ZEROX },
 		{ idPlane( 0.6f, 0.8f, 0.0f, 0.0f ), PLANETYPE_ZEROZ },
-		{ idPlane( 0.6f, 0.6f, 0.5f, 0.0f ), PLANETYPE_NONAXIAL }
+		{ idPlane( 0.6f, 0.6f, 0.5f, 0.0f ), PLANETYPE_NONAXIAL },
 	};
 	for ( const auto &[plane, type] : types ) {
 		CHECK_EQ( plane.Type(), type );
@@ -459,12 +463,12 @@ TEST( math, PlaneTypes ) {
 }
 
 TEST( math, Pluecker ) {
-	const idVec3 a( 0.0f, 0.0f, 0.0f ), b( 0.0f, 0.0f, 8.0f );
+	const idVec3     a( 0.0f, 0.0f, 0.0f ), b( 0.0f, 0.0f, 8.0f );
 	const idPluecker line( a, b );
-	const idPluecker left( idVec3( -1.0f, -4.0f, 4.0f ),
-		idVec3( -1.0f, 4.0f, 4.0f ) );
-	const idPluecker right( idVec3( 1.0f, -4.0f, 4.0f ),
-		idVec3( 1.0f, 4.0f, 4.0f ) );
+	const idPluecker left(
+		idVec3( -1.0f, -4.0f, 4.0f ), idVec3( -1.0f, 4.0f, 4.0f ) );
+	const idPluecker right(
+		idVec3( 1.0f, -4.0f, 4.0f ), idVec3( 1.0f, 4.0f, 4.0f ) );
 
 	// the sign tells on which side a line passes an edge
 	CHECK_EQ( line.PermutedInnerProduct( left ), 64.0f );
@@ -483,11 +487,11 @@ TEST( math, Pluecker ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Polynomials and complex numbers
+    Polynomials and complex numbers
 
-===============================================================================
+==============================================================================
 */
 
 TEST( math, Complex ) {
@@ -503,7 +507,7 @@ TEST( math, Complex ) {
 TEST( math, Polynomial ) {
 	// ( x - 1 )( x + 2 )( x - 3 )
 	const idPolynomial p( 1.0f, -2.0f, -5.0f, 6.0f );
-	float roots[4];
+	float              roots[4];
 
 	CHECK_EQ( p.GetDegree(), 3 );
 	CHECK_EQ( p.GetValue( 0.0f ), 6.0f );

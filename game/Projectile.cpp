@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,30 +19,35 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
- 
+
 #include "../idlib/precompiled.h"
 #pragma hdrstop
 
 #include "Game_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	idProjectile
+    idProjectile
 
-===============================================================================
+==============================================================================
 */
 
-
-static const int BFG_DAMAGE_FREQUENCY			= 333;
-static const float BOUNCE_SOUND_MIN_VELOCITY	= 200.0f;
-static const float BOUNCE_SOUND_MAX_VELOCITY	= 400.0f;
+static const int   BFG_DAMAGE_FREQUENCY = 333;
+static const float BOUNCE_SOUND_MIN_VELOCITY = 200.0f;
+static const float BOUNCE_SOUND_MAX_VELOCITY = 400.0f;
 
 const idEventDef EV_Explode( "<explode>", NULL );
 const idEventDef EV_Fizzle( "<fizzle>", NULL );
@@ -56,15 +61,15 @@ const idEventDef EV_SetGravity( "setGravity", "f" );
 #endif
 
 CLASS_DECLARATION( idEntity, idProjectile )
-	EVENT( EV_Explode,				idProjectile::Event_Explode )
-	EVENT( EV_Fizzle,				idProjectile::Event_Fizzle )
-	EVENT( EV_Touch,				idProjectile::Event_Touch )
-	EVENT( EV_RadiusDamage,			idProjectile::Event_RadiusDamage )
-	EVENT( EV_GetProjectileState,	idProjectile::Event_GetProjectileState )
+	EVENT( EV_Explode, idProjectile::Event_Explode )
+	EVENT( EV_Fizzle, idProjectile::Event_Fizzle )
+	EVENT( EV_Touch, idProjectile::Event_Touch )
+	EVENT( EV_RadiusDamage, idProjectile::Event_RadiusDamage )
+	EVENT( EV_GetProjectileState, idProjectile::Event_GetProjectileState )
 #ifdef _D3XP
-	EVENT( EV_CreateProjectile,		idProjectile::Event_CreateProjectile )
-	EVENT( EV_LaunchProjectile,		idProjectile::Event_LaunchProjectile )
-	EVENT( EV_SetGravity,			idProjectile::Event_SetGravity )
+	EVENT( EV_CreateProjectile, idProjectile::Event_CreateProjectile )
+	EVENT( EV_LaunchProjectile, idProjectile::Event_LaunchProjectile )
+	EVENT( EV_SetGravity, idProjectile::Event_SetGravity )
 #endif
 END_CLASS
 
@@ -74,26 +79,27 @@ idProjectile::idProjectile
 ================
 */
 idProjectile::idProjectile( void ) {
-	owner				= NULL;
-	lightDefHandle		= -1;
-	thrust				= 0.0f;
-	thrust_end			= 0;
-	smokeFly			= NULL;
-	smokeFlyTime		= 0;
-	state				= SPAWNED;
-	lightOffset			= vec3_zero;
-	lightStartTime		= 0;
-	lightEndTime		= 0;
-	lightColor			= vec3_zero;
-	state				= SPAWNED;
-	damagePower			= 1.0f;
+	owner = NULL;
+	lightDefHandle = -1;
+	thrust = 0.0f;
+	thrust_end = 0;
+	smokeFly = NULL;
+	smokeFlyTime = 0;
+	state = SPAWNED;
+	lightOffset = vec3_zero;
+	lightStartTime = 0;
+	lightEndTime = 0;
+	lightColor = vec3_zero;
+	state = SPAWNED;
+	damagePower = 1.0f;
 	memset( &projectileFlags, 0, sizeof( projectileFlags ) );
 	memset( &renderLight, 0, sizeof( renderLight ) );
 
-	// note: for net_instanthit projectiles, we will force this back to false at spawn time
-	fl.networkSync		= true;
+	// note: for net_instanthit projectiles, we will force this back to false at
+	// spawn time
+	fl.networkSync = true;
 
-	netSyncPhysics		= false;
+	netSyncPhysics = false;
 }
 
 /*
@@ -103,7 +109,8 @@ idProjectile::Spawn
 */
 void idProjectile::Spawn( void ) {
 	physicsObj.SetSelf( this );
-	physicsObj.SetClipModel( new idClipModel( GetPhysics()->GetClipModel() ), 1.0f );
+	physicsObj.SetClipModel(
+		new idClipModel( GetPhysics()->GetClipModel() ), 1.0f );
 	physicsObj.SetContents( 0 );
 	physicsObj.SetClipMask( 0 );
 	physicsObj.PutToRest();
@@ -116,7 +123,6 @@ idProjectile::Save
 ================
 */
 void idProjectile::Save( idSaveGame *savefile ) const {
-
 	owner.Save( savefile );
 
 	projectileFlags_s flags = projectileFlags;
@@ -154,7 +160,6 @@ idProjectile::Restore
 ================
 */
 void idProjectile::Restore( idRestoreGame *savefile ) {
-
 	owner.Restore( savefile );
 
 	savefile->Read( &projectileFlags, sizeof( projectileFlags ) );
@@ -191,7 +196,9 @@ void idProjectile::Restore( idRestoreGame *savefile ) {
 		idVec3 dir;
 		dir = physicsObj.GetLinearVelocity();
 		dir.NormalizeFast();
-		gameLocal.smokeParticles->EmitSmoke( smokeFly, gameLocal.time, gameLocal.random.RandomFloat(), GetPhysics()->GetOrigin(), GetPhysics()->GetAxis(), GetTimeGroup() );
+		gameLocal.smokeParticles->EmitSmoke( smokeFly, gameLocal.time,
+			gameLocal.random.RandomFloat(), GetPhysics()->GetOrigin(),
+			GetPhysics()->GetAxis(), GetTimeGroup() );
 	}
 
 #ifdef _D3XP
@@ -215,13 +222,14 @@ idEntity *idProjectile::GetOwner( void ) const {
 idProjectile::Create
 ================
 */
-void idProjectile::Create( idEntity *owner, const idVec3 &start, const idVec3 &dir ) {
-	idDict		args;
-	idStr		shaderName;
-	idVec3		light_color;
-	idVec3		light_offset;
-	idVec3		tmp;
-	idMat3		axis;
+void idProjectile::Create(
+	idEntity *owner, const idVec3 &start, const idVec3 &dir ) {
+	idDict args;
+	idStr  shaderName;
+	idVec3 light_color;
+	idVec3 light_offset;
+	idVec3 tmp;
+	idMat3 axis;
 
 	Unbind();
 
@@ -243,9 +251,8 @@ void idProjectile::Create( idEntity *owner, const idVec3 &start, const idVec3 &d
 	if ( *(const char *)shaderName ) {
 		renderLight.shader = declManager->FindMaterial( shaderName, false );
 		renderLight.pointLight = true;
-		renderLight.lightRadius[0] =
-		renderLight.lightRadius[1] =
-		renderLight.lightRadius[2] = spawnArgs.GetFloat( "light_radius" );
+		renderLight.lightRadius[0] = renderLight.lightRadius[1] =
+			renderLight.lightRadius[2] = spawnArgs.GetFloat( "light_radius" );
 		spawnArgs.GetVector( "light_color", "1 1 1", light_color );
 		renderLight.shaderParms[0] = light_color[0];
 		renderLight.shaderParms[1] = light_color[1];
@@ -262,8 +269,9 @@ void idProjectile::Create( idEntity *owner, const idVec3 &start, const idVec3 &d
 	damagePower = 1.0f;
 
 #ifdef _D3XP
-	if(spawnArgs.GetBool("reset_time_offset", "0")) {
-		renderEntity.shaderParms[ SHADERPARM_TIMEOFFSET ] = -MS2SEC( gameLocal.time );
+	if ( spawnArgs.GetBool( "reset_time_offset", "0" ) ) {
+		renderEntity.shaderParms[SHADERPARM_TIMEOFFSET] =
+			-MS2SEC( gameLocal.time );
 	}
 #endif
 
@@ -303,56 +311,62 @@ void idProjectile::FreeLightDef( void ) {
 idProjectile::Launch
 =================
 */
-void idProjectile::Launch( const idVec3 &start, const idVec3 &dir, const idVec3 &pushVelocity, const float timeSinceFire, const float launchPower, const float dmgPower ) {
-	float			fuse;
-	float			startthrust;
-	float			endthrust;
-	idVec3			velocity;
-	idAngles		angular_velocity;
-	float			linear_friction;
-	float			angular_friction;
-	float			contact_friction;
-	float			bounce;
-	float			mass;
-	float			speed;
-	float			gravity;
-	idVec3			gravVec;
-	idVec3			tmp;
-	idMat3			axis;
-	int				thrust_start;
-	int				contents;
-	int				clipMask;
+void idProjectile::Launch( const idVec3 &start, const idVec3 &dir,
+	const idVec3 &pushVelocity, const float timeSinceFire,
+	const float launchPower, const float dmgPower ) {
+	float    fuse;
+	float    startthrust;
+	float    endthrust;
+	idVec3   velocity;
+	idAngles angular_velocity;
+	float    linear_friction;
+	float    angular_friction;
+	float    contact_friction;
+	float    bounce;
+	float    mass;
+	float    speed;
+	float    gravity;
+	idVec3   gravVec;
+	idVec3   tmp;
+	idMat3   axis;
+	int      thrust_start;
+	int      contents;
+	int      clipMask;
 
-	// allow characters to throw projectiles during cinematics, but not the player
+	// allow characters to throw projectiles during cinematics, but not the
+	// player
 	if ( owner.GetEntity() && !owner.GetEntity()->IsType( idPlayer::Type ) ) {
 		cinematic = owner.GetEntity()->cinematic;
 	} else {
 		cinematic = false;
 	}
 
-	thrust				= spawnArgs.GetFloat( "thrust" );
-	startthrust			= spawnArgs.GetFloat( "thrust_start" );
-	endthrust			= spawnArgs.GetFloat( "thrust_end" );
+	thrust = spawnArgs.GetFloat( "thrust" );
+	startthrust = spawnArgs.GetFloat( "thrust_start" );
+	endthrust = spawnArgs.GetFloat( "thrust_end" );
 
 	spawnArgs.GetVector( "velocity", "0 0 0", velocity );
-	
+
 	speed = velocity.Length() * launchPower;
 
 	damagePower = dmgPower;
 
 	spawnArgs.GetAngles( "angular_velocity", "0 0 0", angular_velocity );
 
-	linear_friction		= spawnArgs.GetFloat( "linear_friction" );
-	angular_friction	= spawnArgs.GetFloat( "angular_friction" );
-	contact_friction	= spawnArgs.GetFloat( "contact_friction" );
-	bounce				= spawnArgs.GetFloat( "bounce" );
-	mass				= spawnArgs.GetFloat( "mass" );
-	gravity				= spawnArgs.GetFloat( "gravity" );
-	fuse				= spawnArgs.GetFloat( "fuse" );
+	linear_friction = spawnArgs.GetFloat( "linear_friction" );
+	angular_friction = spawnArgs.GetFloat( "angular_friction" );
+	contact_friction = spawnArgs.GetFloat( "contact_friction" );
+	bounce = spawnArgs.GetFloat( "bounce" );
+	mass = spawnArgs.GetFloat( "mass" );
+	gravity = spawnArgs.GetFloat( "gravity" );
+	fuse = spawnArgs.GetFloat( "fuse" );
 
-	projectileFlags.detonate_on_world	= spawnArgs.GetBool( "detonate_on_world" );
-	projectileFlags.detonate_on_actor	= spawnArgs.GetBool( "detonate_on_actor" );
-	projectileFlags.randomShaderSpin	= spawnArgs.GetBool( "random_shader_spin" );
+	projectileFlags.detonate_on_world =
+		spawnArgs.GetBool( "detonate_on_world" );
+	projectileFlags.detonate_on_actor =
+		spawnArgs.GetBool( "detonate_on_actor" );
+	projectileFlags.randomShaderSpin =
+		spawnArgs.GetBool( "random_shader_spin" );
 
 	if ( mass <= 0 ) {
 		gameLocal.Error( "Invalid mass on '%s'\n", GetEntityDefName() );
@@ -391,20 +405,23 @@ void idProjectile::Launch( const idVec3 &start, const idVec3 &dir, const idVec3 
 	}
 
 #ifdef _D3XP
-	if ( !idStr::Cmp( this->GetEntityDefName(), "projectile_helltime_killer" ) ) {
+	if ( !idStr::Cmp(
+			 this->GetEntityDefName(), "projectile_helltime_killer" ) ) {
 		contents = CONTENTS_MOVEABLECLIP;
 		clipMask = CONTENTS_MOVEABLECLIP;
 	}
 #endif
 
 	// don't do tracers on client, we don't know origin and direction
-	if ( spawnArgs.GetBool( "tracers" ) && gameLocal.random.RandomFloat() > 0.5f ) {
+	if ( spawnArgs.GetBool( "tracers" )
+		&& gameLocal.random.RandomFloat() > 0.5f ) {
 		SetModel( spawnArgs.GetString( "model_tracer" ) );
 		projectileFlags.isTracer = true;
 	}
 
 	physicsObj.SetMass( mass );
-	physicsObj.SetFriction( linear_friction, angular_friction, contact_friction );
+	physicsObj.SetFriction(
+		linear_friction, angular_friction, contact_friction );
 	if ( contact_friction == 0.0f ) {
 		physicsObj.NoContact();
 	}
@@ -412,18 +429,21 @@ void idProjectile::Launch( const idVec3 &start, const idVec3 &dir, const idVec3 
 	physicsObj.SetGravity( gravVec * gravity );
 	physicsObj.SetContents( contents );
 	physicsObj.SetClipMask( clipMask );
-	physicsObj.SetLinearVelocity( axis[ 2 ] * speed + pushVelocity );
-	physicsObj.SetAngularVelocity( angular_velocity.ToAngularVelocity() * axis );
+	physicsObj.SetLinearVelocity( axis[2] * speed + pushVelocity );
+	physicsObj.SetAngularVelocity(
+		angular_velocity.ToAngularVelocity() * axis );
 	physicsObj.SetOrigin( start );
 	physicsObj.SetAxis( axis );
 
-	thruster.SetPosition( &physicsObj, 0, idVec3( GetPhysics()->GetBounds()[ 0 ].x, 0, 0 ) );
+	thruster.SetPosition(
+		&physicsObj, 0, idVec3( GetPhysics()->GetBounds()[0].x, 0, 0 ) );
 
 	if ( !gameLocal.isClient ) {
 		if ( fuse <= 0 ) {
 			// run physics for 1 second
 			RunPhysics();
-			PostEventMS( &EV_Remove, spawnArgs.GetInt( "remove_time", "1500" ) );
+			PostEventMS(
+				&EV_Remove, spawnArgs.GetInt( "remove_time", "1500" ) );
 		} else if ( spawnArgs.GetBool( "detonate_on_fuse" ) ) {
 			fuse -= timeSinceFire;
 			if ( fuse < 0.0f ) {
@@ -448,7 +468,8 @@ void idProjectile::Launch( const idVec3 &start, const idVec3 &dir, const idVec3 
 	smokeFlyTime = 0;
 	const char *smokeName = spawnArgs.GetString( "smoke_fly" );
 	if ( *smokeName != '\0' ) {
-		smokeFly = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, smokeName ) );
+		smokeFly = static_cast<const idDeclParticle *>(
+			declManager->FindType( DECL_PARTICLE, smokeName ) );
 		smokeFlyTime = gameLocal.time;
 	}
 
@@ -474,11 +495,10 @@ idProjectile::Think
 ================
 */
 void idProjectile::Think( void ) {
-
 	if ( thinkFlags & TH_THINK ) {
 		if ( thrust && ( gameLocal.time < thrust_end ) ) {
 			// evaluate force
-			thruster.SetForce( GetPhysics()->GetAxis()[ 0 ] * thrust );
+			thruster.SetForce( GetPhysics()->GetAxis()[0] * thrust );
 			thruster.Evaluate( gameLocal.time );
 		}
 	}
@@ -493,28 +513,33 @@ void idProjectile::Think( void ) {
 		idVec3 dir = -GetPhysics()->GetLinearVelocity();
 		dir.Normalize();
 #ifdef _D3XP
-		SetTimeState ts(originalTimeGroup);
+		SetTimeState ts( originalTimeGroup );
 #endif
-		if ( !gameLocal.smokeParticles->EmitSmoke( smokeFly, smokeFlyTime, gameLocal.random.RandomFloat(), GetPhysics()->GetOrigin(), dir.ToMat3(), GetTimeGroup() ) ) {
+		if ( !gameLocal.smokeParticles->EmitSmoke( smokeFly, smokeFlyTime,
+				 gameLocal.random.RandomFloat(), GetPhysics()->GetOrigin(),
+				 dir.ToMat3(), GetTimeGroup() ) ) {
 			smokeFlyTime = gameLocal.time;
 		}
 	}
 
 	// add the light
 	if ( renderLight.lightRadius.x > 0.0f && g_projectileLights.GetBool() ) {
-		renderLight.origin = GetPhysics()->GetOrigin() + GetPhysics()->GetAxis() * lightOffset;
+		renderLight.origin =
+			GetPhysics()->GetOrigin() + GetPhysics()->GetAxis() * lightOffset;
 		renderLight.axis = GetPhysics()->GetAxis();
 		if ( ( lightDefHandle != -1 ) ) {
-			if ( lightEndTime > 0 && gameLocal.time <= lightEndTime + gameLocal.GetMSec() ) {
+			if ( lightEndTime > 0
+				&& gameLocal.time <= lightEndTime + gameLocal.GetMSec() ) {
 				idVec3 color( 0, 0, 0 );
 				if ( gameLocal.time < lightEndTime ) {
-					float frac = ( float )( gameLocal.time - lightStartTime ) / ( float )( lightEndTime - lightStartTime );
+					float frac = (float)( gameLocal.time - lightStartTime )
+						/ (float)( lightEndTime - lightStartTime );
 					color.Lerp( lightColor, color, frac );
-				} 
+				}
 				renderLight.shaderParms[SHADERPARM_RED] = color.x;
 				renderLight.shaderParms[SHADERPARM_GREEN] = color.y;
 				renderLight.shaderParms[SHADERPARM_BLUE] = color.z;
-			} 
+			}
 			gameRenderWorld->UpdateLightDef( lightDefHandle, &renderLight );
 		} else {
 			lightDefHandle = gameRenderWorld->AddLightDef( &renderLight );
@@ -528,12 +553,12 @@ idProjectile::Collide
 =================
 */
 bool idProjectile::Collide( const trace_t &collision, const idVec3 &velocity ) {
-	idEntity	*ent;
-	idEntity	*ignore;
-	const char	*damageDefName;
-	idVec3		dir;
-	float		push;
-	float		damageScale;
+	idEntity   *ent;
+	idEntity   *ignore;
+	const char *damageDefName;
+	idVec3      dir;
+	float       push;
+	float       damageScale;
 
 	if ( state == EXPLODED || state == FIZZLED ) {
 		return true;
@@ -541,7 +566,8 @@ bool idProjectile::Collide( const trace_t &collision, const idVec3 &velocity ) {
 
 	// predict the explosion
 	if ( gameLocal.isClient ) {
-		if ( ClientPredictionCollide( this, spawnArgs, collision, velocity, !spawnArgs.GetBool( "net_instanthit" ) ) ) {
+		if ( ClientPredictionCollide( this, spawnArgs, collision, velocity,
+				 !spawnArgs.GetBool( "net_instanthit" ) ) ) {
 			Explode( collision, NULL );
 			return true;
 		}
@@ -549,21 +575,23 @@ bool idProjectile::Collide( const trace_t &collision, const idVec3 &velocity ) {
 	}
 
 	// remove projectile when a 'noimpact' surface is hit
-	if ( ( collision.c.material != NULL ) && ( collision.c.material->GetSurfaceFlags() & SURF_NOIMPACT ) ) {
+	if ( ( collision.c.material != NULL )
+		&& ( collision.c.material->GetSurfaceFlags() & SURF_NOIMPACT ) ) {
 		PostEventMS( &EV_Remove, 0 );
 		common->DPrintf( "Projectile collision no impact\n" );
 		return true;
 	}
 
 	// get the entity the projectile collided with
-	ent = gameLocal.entities[ collision.c.entityNum ];
+	ent = gameLocal.entities[collision.c.entityNum];
 	if ( ent == owner.GetEntity() ) {
 		assert( 0 );
 		return true;
 	}
 
 	// just get rid of the projectile when it hits a player in noclip
-	if ( ent->IsType( idPlayer::Type ) && static_cast<idPlayer *>( ent )->noclip ) {
+	if ( ent->IsType( idPlayer::Type )
+		&& static_cast<idPlayer *>( ent )->noclip ) {
 		PostEventMS( &EV_Remove, 0 );
 		return true;
 	}
@@ -572,26 +600,39 @@ bool idProjectile::Collide( const trace_t &collision, const idVec3 &velocity ) {
 	dir = velocity;
 	dir.Normalize();
 
-	// projectiles can apply an additional impulse next to the rigid body physics impulse
+	// projectiles can apply an additional impulse next to the rigid body
+	// physics impulse
 	if ( spawnArgs.GetFloat( "push", "0", push ) && push > 0.0f ) {
-		ent->ApplyImpulse( this, collision.c.id, collision.c.point, push * dir );
+		ent->ApplyImpulse(
+			this, collision.c.id, collision.c.point, push * dir );
 	}
 
 	// MP: projectiles open doors
-	if ( gameLocal.isMultiplayer && ent->IsType( idDoor::Type ) && !static_cast< idDoor * >(ent)->IsOpen() && !ent->spawnArgs.GetBool( "no_touch" ) ) {
-		ent->ProcessEvent( &EV_Activate , this );
+	if ( gameLocal.isMultiplayer && ent->IsType( idDoor::Type )
+		&& !static_cast<idDoor *>( ent )->IsOpen()
+		&& !ent->spawnArgs.GetBool( "no_touch" ) ) {
+		ent->ProcessEvent( &EV_Activate, this );
 	}
 
-	if ( ent->IsType( idActor::Type ) || ( ent->IsType( idAFAttachment::Type ) && static_cast<const idAFAttachment*>(ent)->GetBody()->IsType( idActor::Type ) ) ) {
+	if ( ent->IsType( idActor::Type )
+		|| ( ent->IsType( idAFAttachment::Type )
+			&& static_cast<const idAFAttachment *>( ent )->GetBody()->IsType(
+				idActor::Type ) ) ) {
 		if ( !projectileFlags.detonate_on_actor ) {
 			return false;
 		}
 	} else {
 		if ( !projectileFlags.detonate_on_world ) {
-			if ( !StartSound( "snd_ricochet", SND_CHANNEL_ITEM, 0, true, NULL ) ) {
+			if ( !StartSound(
+					 "snd_ricochet", SND_CHANNEL_ITEM, 0, true, NULL ) ) {
 				float len = velocity.Length();
 				if ( len > BOUNCE_SOUND_MIN_VELOCITY ) {
-					SetSoundVolume( len > BOUNCE_SOUND_MAX_VELOCITY ? 1.0f : idMath::Sqrt( len - BOUNCE_SOUND_MIN_VELOCITY ) * ( 1.0f / idMath::Sqrt( BOUNCE_SOUND_MAX_VELOCITY - BOUNCE_SOUND_MIN_VELOCITY ) ) );
+					SetSoundVolume( len > BOUNCE_SOUND_MAX_VELOCITY
+							? 1.0f
+							: idMath::Sqrt( len - BOUNCE_SOUND_MIN_VELOCITY )
+								* ( 1.0f
+									/ idMath::Sqrt( BOUNCE_SOUND_MAX_VELOCITY
+										- BOUNCE_SOUND_MIN_VELOCITY ) ) );
 					StartSound( "snd_bounce", SND_CHANNEL_ANY, 0, true, NULL );
 				}
 			}
@@ -618,7 +659,8 @@ bool idProjectile::Collide( const trace_t &collision, const idVec3 &velocity ) {
 		}
 
 		// if the projectile owner is a player
-		if ( owner.GetEntity() && owner.GetEntity()->IsType( idPlayer::Type ) ) {
+		if ( owner.GetEntity()
+			&& owner.GetEntity()->IsType( idPlayer::Type ) ) {
 			// if the projectile hit an actor
 			if ( ent->IsType( idActor::Type ) ) {
 				idPlayer *player = static_cast<idPlayer *>( owner.GetEntity() );
@@ -628,7 +670,8 @@ bool idProjectile::Collide( const trace_t &collision, const idVec3 &velocity ) {
 		}
 
 		if ( damageDefName[0] != '\0' ) {
-			ent->Damage( this, owner.GetEntity(), dir, damageDefName, damageScale, CLIPMODEL_ID_TO_JOINT_HANDLE( collision.c.id ) );
+			ent->Damage( this, owner.GetEntity(), dir, damageDefName,
+				damageScale, CLIPMODEL_ID_TO_JOINT_HANDLE( collision.c.id ) );
 			ignore = ent;
 		}
 	}
@@ -653,7 +696,9 @@ bool idProjectile::Collide( const trace_t &collision, const idVec3 &velocity ) {
 idProjectile::DefaultDamageEffect
 =================
 */
-void idProjectile::DefaultDamageEffect( idEntity *soundEnt, const idDict &projectileDef, const trace_t &collision, const idVec3 &velocity ) {
+void idProjectile::DefaultDamageEffect( idEntity *soundEnt,
+	const idDict &projectileDef, const trace_t &collision,
+	const idVec3 &velocity ) {
 	const char *decal, *sound, *typeName;
 	surfTypes_t materialType;
 
@@ -664,7 +709,7 @@ void idProjectile::DefaultDamageEffect( idEntity *soundEnt, const idDict &projec
 	}
 
 	// get material type name
-	typeName = gameLocal.sufaceTypeNames[ materialType ];
+	typeName = gameLocal.sufaceTypeNames[materialType];
 
 	// play impact sound
 	sound = projectileDef.GetString( va( "snd_%s", typeName ) );
@@ -675,7 +720,8 @@ void idProjectile::DefaultDamageEffect( idEntity *soundEnt, const idDict &projec
 		sound = projectileDef.GetString( "snd_impact" );
 	}
 	if ( *sound != '\0' ) {
-		soundEnt->StartSoundShader( declManager->FindSound( sound ), SND_CHANNEL_BODY, 0, false, NULL );
+		soundEnt->StartSoundShader(
+			declManager->FindSound( sound ), SND_CHANNEL_BODY, 0, false, NULL );
 	}
 
 	// project decal
@@ -684,7 +730,8 @@ void idProjectile::DefaultDamageEffect( idEntity *soundEnt, const idDict &projec
 		decal = projectileDef.GetString( "mtr_detonate" );
 	}
 	if ( *decal != '\0' ) {
-		gameLocal.ProjectDecal( collision.c.point, -collision.c.normal, 8.0f, true, projectileDef.GetFloat( "decal_size", "6.0" ), decal );
+		gameLocal.ProjectDecal( collision.c.point, -collision.c.normal, 8.0f,
+			true, projectileDef.GetFloat( "decal_size", "6.0" ), decal );
 	}
 }
 
@@ -693,14 +740,14 @@ void idProjectile::DefaultDamageEffect( idEntity *soundEnt, const idDict &projec
 idProjectile::AddDefaultDamageEffect
 =================
 */
-void idProjectile::AddDefaultDamageEffect( const trace_t &collision, const idVec3 &velocity ) {
-
+void idProjectile::AddDefaultDamageEffect(
+	const trace_t &collision, const idVec3 &velocity ) {
 	DefaultDamageEffect( this, spawnArgs, collision, velocity );
 
 	if ( gameLocal.isServer && fl.networkSync ) {
-		idBitMsg	msg;
-		byte		msgBuf[MAX_EVENT_PARAM_SIZE];
-		int			excludeClient;
+		idBitMsg msg;
+		byte     msgBuf[MAX_EVENT_PARAM_SIZE];
+		int      excludeClient;
 
 		if ( spawnArgs.GetBool( "net_instanthit" ) ) {
 			excludeClient = owner.GetEntityNum();
@@ -714,7 +761,10 @@ void idProjectile::AddDefaultDamageEffect( const trace_t &collision, const idVec
 		msg.WriteFloat( collision.c.point[1] );
 		msg.WriteFloat( collision.c.point[2] );
 		msg.WriteDir( collision.c.normal, 24 );
-		msg.WriteLong( ( collision.c.material != NULL ) ? gameLocal.ServerRemapDecl( -1, DECL_MATERIAL, collision.c.material->Index() ) : -1 );
+		msg.WriteLong( ( collision.c.material != NULL )
+				? gameLocal.ServerRemapDecl(
+					  -1, DECL_MATERIAL, collision.c.material->Index() )
+				: -1 );
 		msg.WriteFloat( velocity[0], 5, 10 );
 		msg.WriteFloat( velocity[1], 5, 10 );
 		msg.WriteFloat( velocity[2], 5, 10 );
@@ -727,7 +777,8 @@ void idProjectile::AddDefaultDamageEffect( const trace_t &collision, const idVec
 idProjectile::Killed
 ================
 */
-void idProjectile::Killed( idEntity *inflictor, idEntity *attacker, int damage, const idVec3 &dir, int location ) {
+void idProjectile::Killed( idEntity *inflictor, idEntity *attacker, int damage,
+	const idVec3 &dir, int location ) {
 	if ( spawnArgs.GetBool( "detonate_on_death" ) ) {
 		trace_t collision;
 
@@ -750,7 +801,6 @@ idProjectile::Fizzle
 ================
 */
 void idProjectile::Fizzle( void ) {
-
 	if ( state == EXPLODED || state == FIZZLED ) {
 		return;
 	}
@@ -761,11 +811,12 @@ void idProjectile::Fizzle( void ) {
 	// fizzle FX
 	const char *psystem = spawnArgs.GetString( "smoke_fuse" );
 	if ( psystem && *psystem ) {
-//FIXME:SMOKE		gameLocal.particles->SpawnParticles( GetPhysics()->GetOrigin(), vec3_origin, psystem );
+		// FIXME:SMOKE		gameLocal.particles->SpawnParticles(
+		// GetPhysics()->GetOrigin(), vec3_origin, psystem );
 	}
 
-	// we need to work out how long the effects last and then remove them at that time
-	// for example, bullets have no real effects
+	// we need to work out how long the effects last and then remove them at
+	// that time for example, bullets have no real effects
 	if ( smokeFly && smokeFlyTime ) {
 		smokeFlyTime = 0;
 	}
@@ -796,7 +847,8 @@ idProjectile::Event_RadiusDamage
 void idProjectile::Event_RadiusDamage( idEntity *ignore ) {
 	const char *splash_damage = spawnArgs.GetString( "def_splash_damage" );
 	if ( splash_damage[0] != '\0' ) {
-		gameLocal.RadiusDamage( physicsObj.GetOrigin(), this, owner.GetEntity(), ignore, this, splash_damage, damagePower );
+		gameLocal.RadiusDamage( physicsObj.GetOrigin(), this, owner.GetEntity(),
+			ignore, this, splash_damage, damagePower );
 	}
 }
 
@@ -816,9 +868,9 @@ idProjectile::Explode
 */
 void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 	const char *fxname, *light_shader, *sndExplode;
-	float		light_fadetime;
-	idVec3		normal;
-	int			removeTime;
+	float       light_fadetime;
+	idVec3      normal;
+	int         removeTime;
 
 	if ( state == EXPLODED || state == FIZZLED ) {
 		return;
@@ -828,7 +880,7 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 	StopSound( SND_CHANNEL_BODY2, false );
 
 	// play explode sound
-	switch ( ( int ) damagePower ) {
+	switch ( (int)damagePower ) {
 		case 2: sndExplode = "snd_explode2"; break;
 		case 3: sndExplode = "snd_explode3"; break;
 		case 4: sndExplode = "snd_explode4"; break;
@@ -836,8 +888,8 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 	}
 	StartSound( sndExplode, SND_CHANNEL_BODY, 0, true, NULL );
 
-	// we need to work out how long the effects last and then remove them at that time
-	// for example, bullets have no real effects
+	// we need to work out how long the effects last and then remove them at
+	// that time for example, bullets have no real effects
 	if ( smokeFly && smokeFlyTime ) {
 		smokeFlyTime = 0;
 	}
@@ -861,9 +913,13 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 		fxname = spawnArgs.GetString( "model_detonate" );
 	}
 
-	int surfaceType = collision.c.material != NULL ? collision.c.material->GetSurfaceType() : SURFTYPE_METAL;
+	int surfaceType = collision.c.material != NULL
+		? collision.c.material->GetSurfaceType()
+		: SURFTYPE_METAL;
 	if ( !( fxname && *fxname ) ) {
-		if ( ( surfaceType == SURFTYPE_NONE ) || ( surfaceType == SURFTYPE_METAL ) || ( surfaceType == SURFTYPE_STONE ) ) {
+		if ( ( surfaceType == SURFTYPE_NONE )
+			|| ( surfaceType == SURFTYPE_METAL )
+			|| ( surfaceType == SURFTYPE_STONE ) ) {
 			fxname = spawnArgs.GetString( "model_smokespark" );
 		} else if ( surfaceType == SURFTYPE_RICOCHET ) {
 			fxname = spawnArgs.GetString( "model_ricochet" );
@@ -875,21 +931,24 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 #ifdef _D3XP
 	// If the explosion is in liquid, spawn a particle splash
 	idVec3 testOrg = GetPhysics()->GetOrigin();
-	int testC = gameLocal.clip.Contents( testOrg, NULL, mat3_identity, CONTENTS_WATER, this );
+	int    testC = gameLocal.clip.Contents(
+        testOrg, NULL, mat3_identity, CONTENTS_WATER, this );
 	if ( testC & CONTENTS_WATER ) {
 		idFuncEmitter *splashEnt;
-		idDict splashArgs;
+		idDict         splashArgs;
 
 		splashArgs.Set( "model", "sludgebulletimpact.prt" );
 		splashArgs.Set( "start_off", "1" );
-		splashEnt = static_cast<idFuncEmitter *>( gameLocal.SpawnEntityType( idFuncEmitter::Type, &splashArgs ) );
+		splashEnt = static_cast<idFuncEmitter *>(
+			gameLocal.SpawnEntityType( idFuncEmitter::Type, &splashArgs ) );
 
 		splashEnt->GetPhysics()->SetOrigin( testOrg );
 		splashEnt->PostEventMS( &EV_Activate, 0, this );
 		splashEnt->PostEventMS( &EV_Remove, 1500 );
 
 		// HACK - if this is a chaingun bullet, don't do the normal effect
-		if ( !idStr::Cmp( spawnArgs.GetString( "def_damage" ), "damage_bullet_chaingun" ) ) {
+		if ( !idStr::Cmp( spawnArgs.GetString( "def_damage" ),
+				 "damage_bullet_chaingun" ) ) {
 			fxname = NULL;
 		}
 	}
@@ -897,12 +956,14 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 
 	if ( fxname && *fxname ) {
 		SetModel( fxname );
-		renderEntity.shaderParms[SHADERPARM_RED] = 
-		renderEntity.shaderParms[SHADERPARM_GREEN] = 
-		renderEntity.shaderParms[SHADERPARM_BLUE] = 
-		renderEntity.shaderParms[SHADERPARM_ALPHA] = 1.0f;
-		renderEntity.shaderParms[SHADERPARM_TIMEOFFSET] = -MS2SEC( gameLocal.time );
-		renderEntity.shaderParms[SHADERPARM_DIVERSITY] = gameLocal.random.CRandomFloat();
+		renderEntity.shaderParms[SHADERPARM_RED] =
+			renderEntity.shaderParms[SHADERPARM_GREEN] =
+				renderEntity.shaderParms[SHADERPARM_BLUE] =
+					renderEntity.shaderParms[SHADERPARM_ALPHA] = 1.0f;
+		renderEntity.shaderParms[SHADERPARM_TIMEOFFSET] =
+			-MS2SEC( gameLocal.time );
+		renderEntity.shaderParms[SHADERPARM_DIVERSITY] =
+			gameLocal.random.CRandomFloat();
 		Show();
 		removeTime = ( removeTime > 3000 ) ? removeTime : 3000;
 	}
@@ -910,47 +971,48 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 	// explosion light
 	light_shader = spawnArgs.GetString( "mtr_explode_light_shader" );
 
-#ifdef _D3XP    
-    if ( gameLocal.mpGame.IsGametypeFlagBased() && gameLocal.serverInfo.GetBool("si_midnight") )
-    {
-        light_shader = "lights/midnight_grenade";
-    }
-#endif        
-    
+#ifdef _D3XP
+	if ( gameLocal.mpGame.IsGametypeFlagBased()
+		&& gameLocal.serverInfo.GetBool( "si_midnight" ) ) {
+		light_shader = "lights/midnight_grenade";
+	}
+#endif
+
 	if ( *light_shader ) {
 		renderLight.shader = declManager->FindMaterial( light_shader, false );
 		renderLight.pointLight = true;
-		renderLight.lightRadius[0] =
-		renderLight.lightRadius[1] =
-		renderLight.lightRadius[2] = spawnArgs.GetFloat( "explode_light_radius" );
+		renderLight.lightRadius[0] = renderLight.lightRadius[1] =
+			renderLight.lightRadius[2] =
+				spawnArgs.GetFloat( "explode_light_radius" );
 
 #ifdef _D3XP
-        // Midnight ctf
-        if ( gameLocal.mpGame.IsGametypeFlagBased() && gameLocal.serverInfo.GetBool("si_midnight") )
-        {
-            renderLight.lightRadius[0] =
-            renderLight.lightRadius[1] =
-            renderLight.lightRadius[2] = spawnArgs.GetFloat( "explode_light_radius" ) * 2;
-        }
-        
-#endif        
-        
+		// Midnight ctf
+		if ( gameLocal.mpGame.IsGametypeFlagBased()
+			&& gameLocal.serverInfo.GetBool( "si_midnight" ) ) {
+			renderLight.lightRadius[0] = renderLight.lightRadius[1] =
+				renderLight.lightRadius[2] =
+					spawnArgs.GetFloat( "explode_light_radius" ) * 2;
+		}
+
+#endif
+
 		spawnArgs.GetVector( "explode_light_color", "1 1 1", lightColor );
 		renderLight.shaderParms[SHADERPARM_RED] = lightColor.x;
 		renderLight.shaderParms[SHADERPARM_GREEN] = lightColor.y;
 		renderLight.shaderParms[SHADERPARM_BLUE] = lightColor.z;
 		renderLight.shaderParms[SHADERPARM_ALPHA] = 1.0f;
-		renderLight.shaderParms[SHADERPARM_TIMEOFFSET] = -MS2SEC( gameLocal.time );
+		renderLight.shaderParms[SHADERPARM_TIMEOFFSET] =
+			-MS2SEC( gameLocal.time );
 
 #ifdef _D3XP
-        // Midnight ctf
-        if ( gameLocal.mpGame.IsGametypeFlagBased() && gameLocal.serverInfo.GetBool("si_midnight") )
-        {
-            light_fadetime = 3.0f;
-        }
-        else
-#endif        
-		light_fadetime = spawnArgs.GetFloat( "explode_light_fadetime", "0.5" );
+		// Midnight ctf
+		if ( gameLocal.mpGame.IsGametypeFlagBased()
+			&& gameLocal.serverInfo.GetBool( "si_midnight" ) ) {
+			light_fadetime = 3.0f;
+		} else
+#endif
+			light_fadetime =
+				spawnArgs.GetFloat( "explode_light_fadetime", "0.5" );
 		lightStartTime = gameLocal.time;
 		lightEndTime = gameLocal.time + SEC2MS( light_fadetime );
 		BecomeActive( TH_THINK );
@@ -970,7 +1032,8 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 	gameLocal.AlertAI( owner.GetEntity() );
 
 	// bind the projectile to the impact entity if necesary
-	if ( gameLocal.entities[collision.c.entityNum] && spawnArgs.GetBool( "bindOnImpact" ) ) {
+	if ( gameLocal.entities[collision.c.entityNum]
+		&& spawnArgs.GetBool( "bindOnImpact" ) ) {
 		Bind( gameLocal.entities[collision.c.entityNum], true );
 	}
 
@@ -990,12 +1053,13 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 	// spawn debris entities
 	int fxdebris = spawnArgs.GetInt( "debris_count" );
 	if ( fxdebris ) {
-		const idDict *debris = gameLocal.FindEntityDefDict( "projectile_debris", false );
+		const idDict *debris =
+			gameLocal.FindEntityDefDict( "projectile_debris", false );
 		if ( debris ) {
 			int amount = gameLocal.random.RandomInt( fxdebris );
 			for ( int i = 0; i < amount; i++ ) {
 				idEntity *ent;
-				idVec3 dir;
+				idVec3    dir;
 				dir.x = gameLocal.random.CRandomFloat() * 4.0f;
 				dir.y = gameLocal.random.CRandomFloat() * 4.0f;
 				dir.z = gameLocal.random.RandomFloat() * 8.0f;
@@ -1006,8 +1070,9 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 					gameLocal.Error( "'projectile_debris' is not an idDebris" );
 				}
 
-				idDebris *debris = static_cast<idDebris *>(ent);
-				debris->Create( owner.GetEntity(), physicsObj.GetOrigin(), dir.ToMat3() );
+				idDebris *debris = static_cast<idDebris *>( ent );
+				debris->Create(
+					owner.GetEntity(), physicsObj.GetOrigin(), dir.ToMat3() );
 				debris->Launch();
 			}
 		}
@@ -1016,7 +1081,7 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 			int amount = gameLocal.random.RandomInt( fxdebris );
 			for ( int i = 0; i < amount; i++ ) {
 				idEntity *ent;
-				idVec3 dir;
+				idVec3    dir;
 				dir.x = gameLocal.random.CRandomFloat() * 8.0f;
 				dir.y = gameLocal.random.CRandomFloat() * 8.0f;
 				dir.z = gameLocal.random.RandomFloat() * 8.0f + 8.0f;
@@ -1024,11 +1089,13 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 
 				gameLocal.SpawnEntityDef( *debris, &ent, false );
 				if ( !ent || !ent->IsType( idDebris::Type ) ) {
-					gameLocal.Error( "'projectile_shrapnel' is not an idDebris" );
+					gameLocal.Error(
+						"'projectile_shrapnel' is not an idDebris" );
 				}
 
-				idDebris *debris = static_cast<idDebris *>(ent);
-				debris->Create( owner.GetEntity(), physicsObj.GetOrigin(), dir.ToMat3() );
+				idDebris *debris = static_cast<idDebris *>( ent );
+				debris->Create(
+					owner.GetEntity(), physicsObj.GetOrigin(), dir.ToMat3() );
 				debris->Launch();
 			}
 		}
@@ -1094,12 +1161,11 @@ idProjectile::Event_Touch
 ================
 */
 void idProjectile::Event_Touch( idEntity *other, trace_t *trace ) {
-
 	if ( IsHidden() ) {
 		return;
 	}
 
-#ifdef _D3XP 
+#ifdef _D3XP
 	// Projectiles do not collide with flags
 	if ( other->IsType( idItemTeam::Type ) )
 		return;
@@ -1124,14 +1190,14 @@ void idProjectile::Event_Touch( idEntity *other, trace_t *trace ) {
 idProjectile::CatchProjectile
 ================
 */
-void idProjectile::CatchProjectile( idEntity* o, const char* reflectName ) {
+void idProjectile::CatchProjectile( idEntity *o, const char *reflectName ) {
 	idEntity *prevowner = owner.GetEntity();
 
 	owner = o;
 	physicsObj.GetClipModel()->SetOwner( o );
 
 	if ( this->IsType( idGuidedProjectile::Type ) ) {
-		idGuidedProjectile *proj = static_cast<idGuidedProjectile*>(this);
+		idGuidedProjectile *proj = static_cast<idGuidedProjectile *>( this );
 
 		proj->SetEnemy( prevowner );
 	}
@@ -1141,7 +1207,7 @@ void idProjectile::CatchProjectile( idEntity* o, const char* reflectName ) {
 
 	const idDict *damageDef = gameLocal.FindEntityDefDict( s, false );
 	if ( damageDef ) {
-		spawnArgs.Set( "def_damage", s );	
+		spawnArgs.Set( "def_damage", s );
 	}
 }
 
@@ -1151,7 +1217,6 @@ idProjectile::GetProjectileState
 ================
 */
 int idProjectile::GetProjectileState( void ) {
-
 	return (int)state;
 }
 
@@ -1160,8 +1225,9 @@ int idProjectile::GetProjectileState( void ) {
 idProjectile::Event_CreateProjectile
 ================
 */
-void idProjectile::Event_CreateProjectile( idEntity *owner, const idVec3 &start, const idVec3 &dir ) {
-	Create(owner, start, dir);
+void idProjectile::Event_CreateProjectile(
+	idEntity *owner, const idVec3 &start, const idVec3 &dir ) {
+	Create( owner, start, dir );
 }
 
 /*
@@ -1169,8 +1235,9 @@ void idProjectile::Event_CreateProjectile( idEntity *owner, const idVec3 &start,
 idProjectile::Event_LaunchProjectile
 ================
 */
-void idProjectile::Event_LaunchProjectile( const idVec3 &start, const idVec3 &dir, const idVec3 &pushVelocity ) {
-	Launch(start, dir, pushVelocity);
+void idProjectile::Event_LaunchProjectile(
+	const idVec3 &start, const idVec3 &dir, const idVec3 &pushVelocity ) {
+	Launch( start, dir, pushVelocity );
 }
 
 /*
@@ -1183,7 +1250,7 @@ void idProjectile::Event_SetGravity( float gravity ) {
 
 	gravVec = gameLocal.GetGravity();
 	gravVec.NormalizeFast();
-	physicsObj.SetGravity(gravVec * gravity);
+	physicsObj.SetGravity( gravVec * gravity );
 }
 #endif
 
@@ -1192,26 +1259,33 @@ void idProjectile::Event_SetGravity( float gravity ) {
 idProjectile::ClientPredictionCollide
 =================
 */
-bool idProjectile::ClientPredictionCollide( idEntity *soundEnt, const idDict &projectileDef, const trace_t &collision, const idVec3 &velocity, bool addDamageEffect ) {
+bool idProjectile::ClientPredictionCollide( idEntity *soundEnt,
+	const idDict &projectileDef, const trace_t &collision,
+	const idVec3 &velocity, bool addDamageEffect ) {
 	idEntity *ent;
 
 	// remove projectile when a 'noimpact' surface is hit
-	if ( collision.c.material && ( collision.c.material->GetSurfaceFlags() & SURF_NOIMPACT ) ) {
+	if ( collision.c.material
+		&& ( collision.c.material->GetSurfaceFlags() & SURF_NOIMPACT ) ) {
 		return false;
 	}
 
 	// get the entity the projectile collided with
-	ent = gameLocal.entities[ collision.c.entityNum ];
+	ent = gameLocal.entities[collision.c.entityNum];
 	if ( ent == NULL ) {
 		return false;
 	}
 
 	// don't do anything if hitting a noclip player
-	if ( ent->IsType( idPlayer::Type ) && static_cast<idPlayer *>( ent )->noclip ) {
+	if ( ent->IsType( idPlayer::Type )
+		&& static_cast<idPlayer *>( ent )->noclip ) {
 		return false;
 	}
 
-	if ( ent->IsType( idActor::Type ) || ( ent->IsType( idAFAttachment::Type ) && static_cast<const idAFAttachment*>(ent)->GetBody()->IsType( idActor::Type ) ) ) {
+	if ( ent->IsType( idActor::Type )
+		|| ( ent->IsType( idAFAttachment::Type )
+			&& static_cast<const idAFAttachment *>( ent )->GetBody()->IsType(
+				idActor::Type ) ) ) {
 		if ( !projectileDef.GetBool( "detonate_on_actor" ) ) {
 			return false;
 		}
@@ -1258,16 +1332,19 @@ void idProjectile::WriteToSnapshot( idBitMsgDelta &msg ) const {
 		physicsObj.WriteToSnapshot( msg );
 	} else {
 		msg.WriteBits( 0, 1 );
-		const idVec3 &origin	= physicsObj.GetOrigin();
-		const idVec3 &velocity	= physicsObj.GetLinearVelocity();
+		const idVec3 &origin = physicsObj.GetOrigin();
+		const idVec3 &velocity = physicsObj.GetLinearVelocity();
 
 		msg.WriteFloat( origin.x );
 		msg.WriteFloat( origin.y );
 		msg.WriteFloat( origin.z );
 
-		msg.WriteDeltaFloat( 0.0f, velocity[0], RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, velocity[1], RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
-		msg.WriteDeltaFloat( 0.0f, velocity[2], RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );		
+		msg.WriteDeltaFloat( 0.0f, velocity[0], RB_VELOCITY_EXPONENT_BITS,
+			RB_VELOCITY_MANTISSA_BITS );
+		msg.WriteDeltaFloat( 0.0f, velocity[1], RB_VELOCITY_EXPONENT_BITS,
+			RB_VELOCITY_MANTISSA_BITS );
+		msg.WriteDeltaFloat( 0.0f, velocity[2], RB_VELOCITY_EXPONENT_BITS,
+			RB_VELOCITY_MANTISSA_BITS );
 	}
 }
 
@@ -1280,21 +1357,22 @@ void idProjectile::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	projectileState_t newState;
 
 	owner.SetSpawnId( msg.ReadBits( 32 ) );
-	newState = (projectileState_t) msg.ReadBits( 3 );
+	newState = (projectileState_t)msg.ReadBits( 3 );
 	if ( msg.ReadBits( 1 ) ) {
 		Hide();
 	} else {
 		Show();
 	}
 
-	while( state != newState ) {
-		switch( state ) {
+	while ( state != newState ) {
+		switch ( state ) {
 			case SPAWNED: {
 				Create( owner.GetEntity(), vec3_origin, idVec3( 1, 0, 0 ) );
 				break;
 			}
 			case CREATED: {
-				// the right origin and direction are required if you want bullet traces
+				// the right origin and direction are required if you want
+				// bullet traces
 				Launch( vec3_origin, idVec3( 1, 0, 0 ), vec3_origin );
 				break;
 			}
@@ -1315,7 +1393,8 @@ void idProjectile::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 			case FIZZLED:
 			case EXPLODED: {
 				StopSound( SND_CHANNEL_BODY2, false );
-				gameEdit->ParseSpawnArgsToRenderEntity( &spawnArgs, &renderEntity );
+				gameEdit->ParseSpawnArgsToRenderEntity(
+					&spawnArgs, &renderEntity );
 				state = SPAWNED;
 				break;
 			}
@@ -1334,9 +1413,12 @@ void idProjectile::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 		origin.y = msg.ReadFloat();
 		origin.z = msg.ReadFloat();
 
-		velocity.x = msg.ReadDeltaFloat( 0.0f, RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
-		velocity.y = msg.ReadDeltaFloat( 0.0f, RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
-		velocity.z = msg.ReadDeltaFloat( 0.0f, RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
+		velocity.x = msg.ReadDeltaFloat(
+			0.0f, RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
+		velocity.y = msg.ReadDeltaFloat(
+			0.0f, RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
+		velocity.z = msg.ReadDeltaFloat(
+			0.0f, RB_VELOCITY_EXPONENT_BITS, RB_VELOCITY_MANTISSA_BITS );
 
 		physicsObj.SetOrigin( origin );
 		physicsObj.SetLinearVelocity( velocity );
@@ -1360,19 +1442,24 @@ void idProjectile::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 idProjectile::ClientReceiveEvent
 ================
 */
-bool idProjectile::ClientReceiveEvent( int event, int time, const idBitMsg &msg ) {
+bool idProjectile::ClientReceiveEvent(
+	int event, int time, const idBitMsg &msg ) {
 	trace_t collision;
-	idVec3 velocity;
+	idVec3  velocity;
 
-	switch( event ) {
+	switch ( event ) {
 		case EVENT_DAMAGE_EFFECT: {
 			memset( &collision, 0, sizeof( collision ) );
 			collision.c.point[0] = msg.ReadFloat();
 			collision.c.point[1] = msg.ReadFloat();
 			collision.c.point[2] = msg.ReadFloat();
 			collision.c.normal = msg.ReadDir( 24 );
-			int index = gameLocal.ClientRemapDecl( DECL_MATERIAL, msg.ReadLong() );
-			collision.c.material = ( index != -1 ) ? static_cast<const idMaterial *>( declManager->DeclByIndex( DECL_MATERIAL, index ) ) : NULL;
+			int index =
+				gameLocal.ClientRemapDecl( DECL_MATERIAL, msg.ReadLong() );
+			collision.c.material = ( index != -1 )
+				? static_cast<const idMaterial *>(
+					  declManager->DeclByIndex( DECL_MATERIAL, index ) )
+				: NULL;
 			velocity[0] = msg.ReadFloat( 5, 10 );
 			velocity[1] = msg.ReadFloat( 5, 10 );
 			velocity[2] = msg.ReadFloat( 5, 10 );
@@ -1387,11 +1474,11 @@ bool idProjectile::ClientReceiveEvent( int event, int time, const idBitMsg &msg 
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	idGuidedProjectile
+    idGuidedProjectile
 
-===============================================================================
+==============================================================================
 */
 
 #ifdef _D3XP
@@ -1400,7 +1487,7 @@ const idEventDef EV_SetEnemy( "setEnemy", "E" );
 
 CLASS_DECLARATION( idProjectile, idGuidedProjectile )
 #ifdef _D3XP
-	EVENT( EV_SetEnemy,		idGuidedProjectile::Event_SetEnemy )
+	EVENT( EV_SetEnemy, idGuidedProjectile::Event_SetEnemy )
 #endif
 END_CLASS
 
@@ -1410,18 +1497,18 @@ idGuidedProjectile::idGuidedProjectile
 ================
 */
 idGuidedProjectile::idGuidedProjectile( void ) {
-	enemy			= NULL;
-	speed			= 0.0f;
-	turn_max		= 0.0f;
-	clamp_dist		= 0.0f;
-	rndScale		= ang_zero;
-	rndAng			= ang_zero;
-	rndUpdateTime	= 0;
-	angles			= ang_zero;
-	burstMode		= false;
-	burstDist		= 0;
-	burstVelocity	= 0.0f;
-	unGuided		= false;
+	enemy = NULL;
+	speed = 0.0f;
+	turn_max = 0.0f;
+	clamp_dist = 0.0f;
+	rndScale = ang_zero;
+	rndAng = ang_zero;
+	rndUpdateTime = 0;
+	angles = ang_zero;
+	burstMode = false;
+	burstDist = 0;
+	burstVelocity = 0.0f;
+	unGuided = false;
 }
 
 /*
@@ -1429,16 +1516,14 @@ idGuidedProjectile::idGuidedProjectile( void ) {
 idGuidedProjectile::~idGuidedProjectile
 =================
 */
-idGuidedProjectile::~idGuidedProjectile( void ) {
-}
+idGuidedProjectile::~idGuidedProjectile( void ) {}
 
 /*
 ================
 idGuidedProjectile::Spawn
 ================
 */
-void idGuidedProjectile::Spawn( void ) {
-}
+void idGuidedProjectile::Spawn( void ) {}
 
 /*
 ================
@@ -1480,7 +1565,6 @@ void idGuidedProjectile::Restore( idRestoreGame *savefile ) {
 	savefile->ReadFloat( burstVelocity );
 }
 
-
 /*
 ================
 idGuidedProjectile::GetSeekPos
@@ -1490,7 +1574,7 @@ void idGuidedProjectile::GetSeekPos( idVec3 &out ) {
 	idEntity *enemyEnt = enemy.GetEntity();
 	if ( enemyEnt ) {
 		if ( enemyEnt->IsType( idActor::Type ) ) {
-			out = static_cast<idActor *>(enemyEnt)->GetEyePosition();
+			out = static_cast<idActor *>( enemyEnt )->GetEyePosition();
 			out.z -= 12.0f;
 		} else {
 			out = enemyEnt->GetPhysics()->GetOrigin();
@@ -1506,26 +1590,25 @@ idGuidedProjectile::Think
 ================
 */
 void idGuidedProjectile::Think( void ) {
-	idVec3		dir;
-	idVec3		seekPos;
-	idVec3		velocity;
-	idVec3		nose;
-	idVec3		tmp;
-	idMat3		axis;
-	idAngles	dirAng;
-	idAngles	diff;
-	float		dist;
-	float		frac;
-	int			i;
+	idVec3   dir;
+	idVec3   seekPos;
+	idVec3   velocity;
+	idVec3   nose;
+	idVec3   tmp;
+	idMat3   axis;
+	idAngles dirAng;
+	idAngles diff;
+	float    dist;
+	float    frac;
+	int      i;
 
 	if ( state == LAUNCHED && !unGuided ) {
-		
 		GetSeekPos( seekPos );
 
 		if ( rndUpdateTime < gameLocal.time ) {
-			rndAng[ 0 ] = rndScale[ 0 ] * gameLocal.random.CRandomFloat();
-			rndAng[ 1 ] = rndScale[ 1 ] * gameLocal.random.CRandomFloat();
-			rndAng[ 2 ] = rndScale[ 2 ] * gameLocal.random.CRandomFloat();
+			rndAng[0] = rndScale[0] * gameLocal.random.CRandomFloat();
+			rndAng[1] = rndScale[1] * gameLocal.random.CRandomFloat();
+			rndAng[2] = rndScale[2] * gameLocal.random.CRandomFloat();
 			rndUpdateTime = gameLocal.time + 200;
 		}
 
@@ -1545,11 +1628,11 @@ void idGuidedProjectile::Think( void ) {
 
 		// clamp the to the max turn rate
 		diff.Normalize180();
-		for( i = 0; i < 3; i++ ) {
-			if ( diff[ i ] > turn_max ) {
-				diff[ i ] = turn_max;
-			} else if ( diff[ i ] < -turn_max ) {
-				diff[ i ] = -turn_max;
+		for ( i = 0; i < 3; i++ ) {
+			if ( diff[i] > turn_max ) {
+				diff[i] = turn_max;
+			} else if ( diff[i] < -turn_max ) {
+				diff[i] = -turn_max;
 			}
 		}
 		angles += diff;
@@ -1582,22 +1665,29 @@ void idGuidedProjectile::Think( void ) {
 idGuidedProjectile::Launch
 =================
 */
-void idGuidedProjectile::Launch( const idVec3 &start, const idVec3 &dir, const idVec3 &pushVelocity, const float timeSinceFire, const float launchPower, float dmgPower ) {
-	idProjectile::Launch( start, dir, pushVelocity, timeSinceFire, launchPower, dmgPower );
+void idGuidedProjectile::Launch( const idVec3 &start, const idVec3 &dir,
+	const idVec3 &pushVelocity, const float timeSinceFire,
+	const float launchPower, float dmgPower ) {
+	idProjectile::Launch(
+		start, dir, pushVelocity, timeSinceFire, launchPower, dmgPower );
 	if ( owner.GetEntity() ) {
 		if ( owner.GetEntity()->IsType( idAI::Type ) ) {
 			enemy = static_cast<idAI *>( owner.GetEntity() )->GetEnemy();
 		} else if ( owner.GetEntity()->IsType( idPlayer::Type ) ) {
-			trace_t tr;
-			idPlayer *player = static_cast<idPlayer*>( owner.GetEntity() );
-			idVec3 start = player->GetEyePosition();
-			idVec3 end = start + player->viewAxis[0] * 1000.0f;
-			gameLocal.clip.TracePoint( tr, start, end, MASK_SHOT_RENDERMODEL | CONTENTS_BODY, owner.GetEntity() );
+			trace_t   tr;
+			idPlayer *player = static_cast<idPlayer *>( owner.GetEntity() );
+			idVec3    start = player->GetEyePosition();
+			idVec3    end = start + player->viewAxis[0] * 1000.0f;
+			gameLocal.clip.TracePoint( tr, start, end,
+				MASK_SHOT_RENDERMODEL | CONTENTS_BODY, owner.GetEntity() );
 			if ( tr.fraction < 1.0f ) {
 				enemy = gameLocal.GetTraceEntity( tr );
-			} 
+			}
 			// ignore actors on the player's team
-			if ( enemy.GetEntity() == NULL || !enemy.GetEntity()->IsType( idActor::Type ) || ( static_cast<idActor *>( enemy.GetEntity() )->team == player->team ) ) {
+			if ( enemy.GetEntity() == NULL
+				|| !enemy.GetEntity()->IsType( idActor::Type )
+				|| ( static_cast<idActor *>( enemy.GetEntity() )->team
+					== player->team ) ) {
 				enemy = player->EnemyWithMostHealth();
 			}
 		}
@@ -1606,7 +1696,7 @@ void idGuidedProjectile::Launch( const idVec3 &start, const idVec3 &dir, const i
 	angles = vel.ToAngles();
 	speed = vel.Length();
 	rndScale = spawnArgs.GetAngles( "random", "15 15 0" );
-	turn_max = spawnArgs.GetFloat( "turn_max", "180" ) / ( float )USERCMD_HZ;
+	turn_max = spawnArgs.GetFloat( "turn_max", "180" ) / (float)USERCMD_HZ;
 	clamp_dist = spawnArgs.GetFloat( "clamp_dist", "256" );
 	burstMode = spawnArgs.GetBool( "burstMode" );
 	unGuided = false;
@@ -1619,17 +1709,17 @@ void idGuidedProjectile::Launch( const idVec3 &start, const idVec3 &dir, const i
 void idGuidedProjectile::SetEnemy( idEntity *ent ) {
 	enemy = ent;
 }
-void idGuidedProjectile::Event_SetEnemy(idEntity *ent) {
-	SetEnemy(ent);
+void idGuidedProjectile::Event_SetEnemy( idEntity *ent ) {
+	SetEnemy( ent );
 }
 #endif
 
 /*
-===============================================================================
+==============================================================================
 
 idSoulCubeMissile
 
-===============================================================================
+==============================================================================
 */
 
 CLASS_DECLARATION( idGuidedProjectile, idSoulCubeMissile )
@@ -1656,8 +1746,7 @@ void idSoulCubeMissile::Spawn( void ) {
 idSoulCubeMissile::~idSoulCubeMissile
 =================
 */
-idSoulCubeMissile::~idSoulCubeMissile() {
-}
+idSoulCubeMissile::~idSoulCubeMissile() {}
 
 /*
 ================
@@ -1671,7 +1760,7 @@ void idSoulCubeMissile::Save( idSaveGame *savefile ) const {
 	savefile->WriteInt( launchTime );
 	savefile->WriteBool( killPhase );
 	savefile->WriteBool( returnPhase );
-	savefile->WriteVec3( destOrg);
+	savefile->WriteVec3( destOrg );
 	savefile->WriteInt( orbitTime );
 	savefile->WriteVec3( orbitOrg );
 	savefile->WriteInt( smokeKillTime );
@@ -1690,7 +1779,7 @@ void idSoulCubeMissile::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( launchTime );
 	savefile->ReadBool( killPhase );
 	savefile->ReadBool( returnPhase );
-	savefile->ReadVec3( destOrg);
+	savefile->ReadVec3( destOrg );
 	savefile->ReadInt( orbitTime );
 	savefile->ReadVec3( orbitOrg );
 	savefile->ReadInt( smokeKillTime );
@@ -1703,27 +1792,31 @@ idSoulCubeMissile::KillTarget
 ================
 */
 void idSoulCubeMissile::KillTarget( const idVec3 &dir ) {
-	idEntity	*ownerEnt;
-	const char	*smokeName;
-	idActor		*act;
+	idEntity   *ownerEnt;
+	const char *smokeName;
+	idActor    *act;
 
 	ReturnToOwner();
 	if ( enemy.GetEntity() && enemy.GetEntity()->IsType( idActor::Type ) ) {
-		act = static_cast<idActor*>( enemy.GetEntity() );
+		act = static_cast<idActor *>( enemy.GetEntity() );
 		killPhase = true;
 		orbitOrg = act->GetPhysics()->GetAbsBounds().GetCenter();
 		orbitTime = gameLocal.time;
 		smokeKillTime = 0;
 		smokeName = spawnArgs.GetString( "smoke_kill" );
 		if ( *smokeName != '\0' ) {
-			smokeKill = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, smokeName ) );
+			smokeKill = static_cast<const idDeclParticle *>(
+				declManager->FindType( DECL_PARTICLE, smokeName ) );
 			smokeKillTime = gameLocal.time;
 		}
 		ownerEnt = owner.GetEntity();
-		if ( ( act->health > 0 ) && ownerEnt && ownerEnt->IsType( idPlayer::Type ) && ( ownerEnt->health > 0 ) && !act->spawnArgs.GetBool( "boss" ) ) {
+		if ( ( act->health > 0 ) && ownerEnt
+			&& ownerEnt->IsType( idPlayer::Type ) && ( ownerEnt->health > 0 )
+			&& !act->spawnArgs.GetBool( "boss" ) ) {
 			static_cast<idPlayer *>( ownerEnt )->GiveHealthPool( act->health );
 		}
-		act->Damage( this, owner.GetEntity(), dir,  spawnArgs.GetString( "def_damage" ), 1.0f, INVALID_JOINT );
+		act->Damage( this, owner.GetEntity(), dir,
+			spawnArgs.GetString( "def_damage" ), 1.0f, INVALID_JOINT );
 		act->GetAFPhysics()->SetTimeScale( 0.25 );
 		StartSound( "snd_explode", SND_CHANNEL_BODY, 0, false, NULL );
 	}
@@ -1735,24 +1828,28 @@ idSoulCubeMissile::Think
 ================
 */
 void idSoulCubeMissile::Think( void ) {
-	float		pct;
-	idVec3		seekPos;
-	idEntity	*ownerEnt;
+	float     pct;
+	idVec3    seekPos;
+	idEntity *ownerEnt;
 
 	if ( state == LAUNCHED ) {
 		if ( killPhase ) {
 			// orbit the mob, cascading down
 			if ( gameLocal.time < orbitTime + 1500 ) {
-				if ( !gameLocal.smokeParticles->EmitSmoke( smokeKill, smokeKillTime, gameLocal.random.CRandomFloat(), orbitOrg, mat3_identity, GetTimeGroup() ) ) {
+				if ( !gameLocal.smokeParticles->EmitSmoke( smokeKill,
+						 smokeKillTime, gameLocal.random.CRandomFloat(),
+						 orbitOrg, mat3_identity, GetTimeGroup() ) ) {
 					smokeKillTime = gameLocal.time;
 				}
-			} 
-		} else  {
+			}
+		} else {
 			if ( accelTime && gameLocal.time < launchTime + accelTime * 1000 ) {
 				pct = ( gameLocal.time - launchTime ) / ( accelTime * 1000 );
-				speed = ( startingVelocity + ( startingVelocity + endingVelocity ) * pct ).Length();
-			} 
-		} 
+				speed = ( startingVelocity
+					+ ( startingVelocity + endingVelocity ) * pct )
+							.Length();
+			}
+		}
 		idGuidedProjectile::Think();
 		GetSeekPos( seekPos );
 		if ( ( seekPos - physicsObj.GetOrigin() ).Length() < 32.0f ) {
@@ -1764,11 +1861,12 @@ void idSoulCubeMissile::Think( void ) {
 
 				ownerEnt = owner.GetEntity();
 				if ( ownerEnt && ownerEnt->IsType( idPlayer::Type ) ) {
-					static_cast<idPlayer *>( ownerEnt )->SetSoulCubeProjectile( NULL );
+					static_cast<idPlayer *>( ownerEnt )
+						->SetSoulCubeProjectile( NULL );
 				}
 
 				state = FIZZLED;
-			} else if ( !killPhase ){
+			} else if ( !killPhase ) {
 				KillTarget( physicsObj.GetAxis()[0] );
 			}
 		}
@@ -1781,18 +1879,18 @@ idSoulCubeMissile::GetSeekPos
 ================
 */
 void idSoulCubeMissile::GetSeekPos( idVec3 &out ) {
-	if ( returnPhase && owner.GetEntity() && owner.GetEntity()->IsType( idActor::Type ) ) {
-		idActor *act = static_cast<idActor*>( owner.GetEntity() );
+	if ( returnPhase && owner.GetEntity()
+		&& owner.GetEntity()->IsType( idActor::Type ) ) {
+		idActor *act = static_cast<idActor *>( owner.GetEntity() );
 		out = act->GetEyePosition();
 		return;
 	}
 	if ( destOrg != vec3_zero ) {
 		out = destOrg;
 		return;
-	} 
+	}
 	idGuidedProjectile::GetSeekPos( out );
 }
-
 
 /*
 ================
@@ -1806,57 +1904,60 @@ void idSoulCubeMissile::ReturnToOwner() {
 	smokeFlyTime = 0;
 }
 
-
 /*
 =================
 idSoulCubeMissile::Launch
 =================
 */
-void idSoulCubeMissile::Launch( const idVec3 &start, const idVec3 &dir, const idVec3 &pushVelocity, const float timeSinceFire, const float launchPower, float dmgPower ) {
-	idVec3		newStart;
-	idVec3		offs;
-	idEntity	*ownerEnt;
+void idSoulCubeMissile::Launch( const idVec3 &start, const idVec3 &dir,
+	const idVec3 &pushVelocity, const float timeSinceFire,
+	const float launchPower, float dmgPower ) {
+	idVec3    newStart;
+	idVec3    offs;
+	idEntity *ownerEnt;
 
 	// push it out a little
 	newStart = start + dir * spawnArgs.GetFloat( "launchDist" );
 	offs = spawnArgs.GetVector( "launchOffset", "0 0 -4" );
 	newStart += offs;
-	idGuidedProjectile::Launch( newStart, dir, pushVelocity, timeSinceFire, launchPower, dmgPower );
-	if ( enemy.GetEntity() == NULL || !enemy.GetEntity()->IsType( idActor::Type ) ) {
+	idGuidedProjectile::Launch(
+		newStart, dir, pushVelocity, timeSinceFire, launchPower, dmgPower );
+	if ( enemy.GetEntity() == NULL
+		|| !enemy.GetEntity()->IsType( idActor::Type ) ) {
 		destOrg = start + dir * 256.0f;
 	} else {
 		destOrg.Zero();
 	}
-	physicsObj.SetClipMask( 0 ); // never collide.. think routine will decide when to detonate
+
+	// never collide.. think routine will decide when to detonate
+	physicsObj.SetClipMask( 0 );
 	startingVelocity = spawnArgs.GetVector( "startingVelocity", "15 0 0" );
 	endingVelocity = spawnArgs.GetVector( "endingVelocity", "1500 0 0" );
 	accelTime = spawnArgs.GetFloat( "accelTime", "5" );
-	physicsObj.SetLinearVelocity( startingVelocity.Length() * physicsObj.GetAxis()[2] );
+	physicsObj.SetLinearVelocity(
+		startingVelocity.Length() * physicsObj.GetAxis()[2] );
 	launchTime = gameLocal.time;
 	killPhase = false;
 	UpdateVisuals();
-	
+
 	ownerEnt = owner.GetEntity();
 	if ( ownerEnt && ownerEnt->IsType( idPlayer::Type ) ) {
 		static_cast<idPlayer *>( ownerEnt )->SetSoulCubeProjectile( this );
 	}
-
 }
 
-
 /*
-===============================================================================
+==============================================================================
 
 idBFGProjectile
 
-===============================================================================
+==============================================================================
 */
 const idEventDef EV_RemoveBeams( "<removeBeams>", NULL );
 
 CLASS_DECLARATION( idProjectile, idBFGProjectile )
-	EVENT( EV_RemoveBeams,		idBFGProjectile::Event_RemoveBeams )
+	EVENT( EV_RemoveBeams, idBFGProjectile::Event_RemoveBeams )
 END_CLASS
-
 
 /*
 =================
@@ -1896,10 +1997,10 @@ void idBFGProjectile::Spawn( void ) {
 	if ( temp && *temp ) {
 		secondModel.hModel = renderModelManager->FindModel( temp );
 		secondModel.bounds = secondModel.hModel->Bounds( &secondModel );
-		secondModel.shaderParms[ SHADERPARM_RED ] =
-		secondModel.shaderParms[ SHADERPARM_GREEN ] =
-		secondModel.shaderParms[ SHADERPARM_BLUE ] =
-		secondModel.shaderParms[ SHADERPARM_ALPHA ] = 1.0f;
+		secondModel.shaderParms[SHADERPARM_RED] =
+			secondModel.shaderParms[SHADERPARM_GREEN] =
+				secondModel.shaderParms[SHADERPARM_BLUE] =
+					secondModel.shaderParms[SHADERPARM_ALPHA] = 1.0f;
 		secondModel.noSelfShadow = true;
 		secondModel.noShadow = true;
 	}
@@ -1944,7 +2045,8 @@ void idBFGProjectile::Restore( idRestoreGame *savefile ) {
 		savefile->ReadInt( beamTargets[i].modelDefHandle );
 
 		if ( beamTargets[i].modelDefHandle >= 0 ) {
-			beamTargets[i].modelDefHandle = gameRenderWorld->AddEntityDef( &beamTargets[i].renderEntity );
+			beamTargets[i].modelDefHandle =
+				gameRenderWorld->AddEntityDef( &beamTargets[i].renderEntity );
 		}
 	}
 
@@ -1984,58 +2086,88 @@ idBFGProjectile::Think
 */
 void idBFGProjectile::Think( void ) {
 	if ( state == LAUNCHED ) {
-
 		// update beam targets
 		for ( int i = 0; i < beamTargets.Num(); i++ ) {
 			if ( beamTargets[i].target.GetEntity() == NULL ) {
 				continue;
 			}
-			idPlayer *player = ( beamTargets[i].target.GetEntity()->IsType( idPlayer::Type ) ) ? static_cast<idPlayer*>( beamTargets[i].target.GetEntity() ) : NULL;
+			idPlayer *player =
+				( beamTargets[i].target.GetEntity()->IsType( idPlayer::Type ) )
+				? static_cast<idPlayer *>( beamTargets[i].target.GetEntity() )
+				: NULL;
 #ifdef _D3XP
 			// Major hack for end boss.  :(
-			idAnimatedEntity	*beamEnt;
-			idVec3				org;
-			bool				forceDamage = false;
+			idAnimatedEntity *beamEnt;
+			idVec3            org;
+			bool              forceDamage = false;
 
-			beamEnt = static_cast<idAnimatedEntity*>(beamTargets[i].target.GetEntity());
-			if ( !idStr::Cmp( beamEnt->GetEntityDefName(), "monster_boss_d3xp_maledict" ) ) {
-				SetTimeState	ts( beamEnt->timeGroup );
-				idMat3			temp;
-				jointHandle_t	bodyJoint;
+			beamEnt = static_cast<idAnimatedEntity *>(
+				beamTargets[i].target.GetEntity() );
+			if ( !idStr::Cmp( beamEnt->GetEntityDefName(),
+					 "monster_boss_d3xp_maledict" ) ) {
+				SetTimeState  ts( beamEnt->timeGroup );
+				idMat3        temp;
+				jointHandle_t bodyJoint;
 
 				bodyJoint = beamEnt->GetAnimator()->GetJointHandle( "Chest1" );
-				beamEnt->GetJointWorldTransform( bodyJoint, gameLocal.time, org, temp );
+				beamEnt->GetJointWorldTransform(
+					bodyJoint, gameLocal.time, org, temp );
 
 				forceDamage = true;
 			} else {
 				org = beamEnt->GetPhysics()->GetAbsBounds().GetCenter();
 			}
 #else
-			idVec3 org = beamTargets[i].target.GetEntity()->GetPhysics()->GetAbsBounds().GetCenter();
+			idVec3 org = beamTargets[i]
+							 .target.GetEntity()
+							 ->GetPhysics()
+							 ->GetAbsBounds()
+							 .GetCenter();
 #endif
 			beamTargets[i].renderEntity.origin = GetPhysics()->GetOrigin();
-			beamTargets[i].renderEntity.shaderParms[ SHADERPARM_BEAM_END_X ] = org.x;
-			beamTargets[i].renderEntity.shaderParms[ SHADERPARM_BEAM_END_Y ] = org.y;
-			beamTargets[i].renderEntity.shaderParms[ SHADERPARM_BEAM_END_Z ] = org.z;
-			beamTargets[i].renderEntity.shaderParms[ SHADERPARM_RED ] = 
-			beamTargets[i].renderEntity.shaderParms[ SHADERPARM_GREEN ] = 
-			beamTargets[i].renderEntity.shaderParms[ SHADERPARM_BLUE ] = 
-			beamTargets[i].renderEntity.shaderParms[ SHADERPARM_ALPHA ] = 1.0f;
+			beamTargets[i].renderEntity.shaderParms[SHADERPARM_BEAM_END_X] =
+				org.x;
+			beamTargets[i].renderEntity.shaderParms[SHADERPARM_BEAM_END_Y] =
+				org.y;
+			beamTargets[i].renderEntity.shaderParms[SHADERPARM_BEAM_END_Z] =
+				org.z;
+			beamTargets[i].renderEntity.shaderParms[SHADERPARM_RED] =
+				beamTargets[i].renderEntity.shaderParms[SHADERPARM_GREEN] =
+					beamTargets[i].renderEntity.shaderParms[SHADERPARM_BLUE] =
+						beamTargets[i]
+							.renderEntity.shaderParms[SHADERPARM_ALPHA] = 1.0f;
 			if ( gameLocal.time > nextDamageTime ) {
 				bool bfgVision = true;
 #ifdef _D3XP
-				if ( damageFreq && *(const char *)damageFreq && beamTargets[i].target.GetEntity() && ( forceDamage || beamTargets[i].target.GetEntity()->CanDamage( GetPhysics()->GetOrigin(), org ) ) ) {
+				if ( damageFreq && *(const char *)damageFreq
+					&& beamTargets[i].target.GetEntity()
+					&& ( forceDamage
+						|| beamTargets[i].target.GetEntity()->CanDamage(
+							GetPhysics()->GetOrigin(), org ) ) ) {
 #else
-				if ( damageFreq && *(const char *)damageFreq && beamTargets[i].target.GetEntity() && beamTargets[i].target.GetEntity()->CanDamage( GetPhysics()->GetOrigin(), org ) ) {
+				if ( damageFreq && *(const char *)damageFreq
+					&& beamTargets[i].target.GetEntity()
+					&& beamTargets[i].target.GetEntity()->CanDamage(
+						GetPhysics()->GetOrigin(), org ) ) {
 #endif
-					org = beamTargets[i].target.GetEntity()->GetPhysics()->GetOrigin() - GetPhysics()->GetOrigin();
+					org = beamTargets[i]
+							  .target.GetEntity()
+							  ->GetPhysics()
+							  ->GetOrigin()
+						- GetPhysics()->GetOrigin();
 					org.Normalize();
-					beamTargets[i].target.GetEntity()->Damage( this, owner.GetEntity(), org, damageFreq, ( damagePower ) ? damagePower : 1.0f, INVALID_JOINT );
+					beamTargets[i].target.GetEntity()->Damage( this,
+						owner.GetEntity(), org, damageFreq,
+						( damagePower ) ? damagePower : 1.0f, INVALID_JOINT );
 				} else {
-					beamTargets[i].renderEntity.shaderParms[ SHADERPARM_RED ] = 
-					beamTargets[i].renderEntity.shaderParms[ SHADERPARM_GREEN ] = 
-					beamTargets[i].renderEntity.shaderParms[ SHADERPARM_BLUE ] = 
-					beamTargets[i].renderEntity.shaderParms[ SHADERPARM_ALPHA ] = 0.0f;
+					beamTargets[i].renderEntity.shaderParms[SHADERPARM_RED] =
+						beamTargets[i]
+							.renderEntity.shaderParms[SHADERPARM_GREEN] =
+							beamTargets[i]
+								.renderEntity.shaderParms[SHADERPARM_BLUE] =
+								beamTargets[i]
+									.renderEntity
+									.shaderParms[SHADERPARM_ALPHA] = 0.0f;
 					bfgVision = false;
 				}
 				if ( player ) {
@@ -2043,12 +2175,14 @@ void idBFGProjectile::Think( void ) {
 				}
 				nextDamageTime = gameLocal.time + BFG_DAMAGE_FREQUENCY;
 			}
-			gameRenderWorld->UpdateEntityDef( beamTargets[i].modelDefHandle, &beamTargets[i].renderEntity );
+			gameRenderWorld->UpdateEntityDef(
+				beamTargets[i].modelDefHandle, &beamTargets[i].renderEntity );
 		}
 
 		if ( secondModelDefHandle >= 0 ) {
 			secondModel.origin = GetPhysics()->GetOrigin();
-			gameRenderWorld->UpdateEntityDef( secondModelDefHandle, &secondModel );
+			gameRenderWorld->UpdateEntityDef(
+				secondModelDefHandle, &secondModel );
 		}
 
 		idAngles ang;
@@ -2074,26 +2208,28 @@ void idBFGProjectile::Think( void ) {
 idBFGProjectile::Launch
 =================
 */
-void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir, const idVec3 &pushVelocity, const float timeSinceFire, const float power, const float dmgPower ) {
+void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir,
+	const idVec3 &pushVelocity, const float timeSinceFire, const float power,
+	const float dmgPower ) {
 	idProjectile::Launch( start, dir, pushVelocity, 0.0f, power, dmgPower );
 
 	// dmgPower * radius is the target acquisition area
-	// acquisition should make sure that monsters are not dormant 
+	// acquisition should make sure that monsters are not dormant
 	// which will cut down on hitting monsters not actively fighting
 	// but saves on the traces making sure they are visible
 	// damage is not applied until the projectile explodes
 
-	idEntity *	ent;
-	idEntity *	entityList[ MAX_GENTITIES ];
-	int			numListedEntities;
-	idBounds	bounds;
-	idVec3		damagePoint;
+	idEntity *ent;
+	idEntity *entityList[MAX_GENTITIES];
+	int       numListedEntities;
+	idBounds  bounds;
+	idVec3    damagePoint;
 
 	float radius;
 	spawnArgs.GetFloat( "damageRadius", "512", radius );
 	bounds = idBounds( GetPhysics()->GetOrigin() ).Expand( radius );
 
-	float beamWidth = spawnArgs.GetFloat( "beam_WidthFly" );
+	float       beamWidth = spawnArgs.GetFloat( "beam_WidthFly" );
 	const char *skin = spawnArgs.GetString( "skin_beam" );
 
 	memset( &secondModel, 0, sizeof( secondModel ) );
@@ -2102,10 +2238,10 @@ void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir, const idVe
 	if ( temp && *temp ) {
 		secondModel.hModel = renderModelManager->FindModel( temp );
 		secondModel.bounds = secondModel.hModel->Bounds( &secondModel );
-		secondModel.shaderParms[ SHADERPARM_RED ] =
-		secondModel.shaderParms[ SHADERPARM_GREEN ] =
-		secondModel.shaderParms[ SHADERPARM_BLUE ] =
-		secondModel.shaderParms[ SHADERPARM_ALPHA ] = 1.0f;
+		secondModel.shaderParms[SHADERPARM_RED] =
+			secondModel.shaderParms[SHADERPARM_GREEN] =
+				secondModel.shaderParms[SHADERPARM_BLUE] =
+					secondModel.shaderParms[SHADERPARM_ALPHA] = 1.0f;
 		secondModel.noSelfShadow = true;
 		secondModel.noShadow = true;
 		secondModel.origin = GetPhysics()->GetOrigin();
@@ -2114,15 +2250,20 @@ void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir, const idVe
 	}
 
 	idVec3 delta( 15.0f, 15.0f, 15.0f );
-	//physicsObj.SetAngularExtrapolation( extrapolation_t(EXTRAPOLATION_LINEAR|EXTRAPOLATION_NOSTOP), gameLocal.time, 0, physicsObj.GetAxis().ToAngles(), delta, ang_zero );
+	// physicsObj.SetAngularExtrapolation(
+	// extrapolation_t(EXTRAPOLATION_LINEAR|EXTRAPOLATION_NOSTOP),
+	// gameLocal.time, 0, physicsObj.GetAxis().ToAngles(), delta, ang_zero );
 
 	// get all entities touching the bounds
-	numListedEntities = gameLocal.clip.EntitiesTouchingBounds( bounds, CONTENTS_BODY, entityList, MAX_GENTITIES );
+	numListedEntities = gameLocal.clip.EntitiesTouchingBounds(
+		bounds, CONTENTS_BODY, entityList, MAX_GENTITIES );
 	for ( int e = 0; e < numListedEntities; e++ ) {
-		ent = entityList[ e ];
+		ent = entityList[e];
 		assert( ent );
 
-		if ( ent == this || ent == owner.GetEntity() || ent->IsHidden() || !ent->IsActive() || !ent->fl.takedamage || ent->health <= 0 || !ent->IsType( idActor::Type ) ) {
+		if ( ent == this || ent == owner.GetEntity() || ent->IsHidden()
+			|| !ent->IsActive() || !ent->fl.takedamage || ent->health <= 0
+			|| !ent->IsType( idActor::Type ) ) {
 			continue;
 		}
 
@@ -2131,7 +2272,7 @@ void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir, const idVe
 		}
 
 		if ( ent->IsType( idPlayer::Type ) ) {
-			idPlayer *player = static_cast<idPlayer*>( ent );
+			idPlayer *player = static_cast<idPlayer *>( ent );
 			player->playerView.EnableBFGVision( true );
 		}
 
@@ -2139,12 +2280,13 @@ void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir, const idVe
 		memset( &bt.renderEntity, 0, sizeof( renderEntity_t ) );
 		bt.renderEntity.origin = GetPhysics()->GetOrigin();
 		bt.renderEntity.axis = GetPhysics()->GetAxis();
-		bt.renderEntity.shaderParms[ SHADERPARM_BEAM_WIDTH ] = beamWidth;
-		bt.renderEntity.shaderParms[ SHADERPARM_RED ] = 1.0f;
-		bt.renderEntity.shaderParms[ SHADERPARM_GREEN ] = 1.0f;
-		bt.renderEntity.shaderParms[ SHADERPARM_BLUE ] = 1.0f;
-		bt.renderEntity.shaderParms[ SHADERPARM_ALPHA ] = 1.0f;
-		bt.renderEntity.shaderParms[ SHADERPARM_DIVERSITY] = gameLocal.random.CRandomFloat() * 0.75;
+		bt.renderEntity.shaderParms[SHADERPARM_BEAM_WIDTH] = beamWidth;
+		bt.renderEntity.shaderParms[SHADERPARM_RED] = 1.0f;
+		bt.renderEntity.shaderParms[SHADERPARM_GREEN] = 1.0f;
+		bt.renderEntity.shaderParms[SHADERPARM_BLUE] = 1.0f;
+		bt.renderEntity.shaderParms[SHADERPARM_ALPHA] = 1.0f;
+		bt.renderEntity.shaderParms[SHADERPARM_DIVERSITY] =
+			gameLocal.random.CRandomFloat() * 0.75;
 		bt.renderEntity.hModel = renderModelManager->FindModel( "_beam" );
 		bt.renderEntity.callback = NULL;
 		bt.renderEntity.numJoints = 0;
@@ -2158,18 +2300,20 @@ void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir, const idVe
 
 #ifdef _D3XP
 	// Major hack for end boss.  :(
-	idAnimatedEntity *maledict = static_cast<idAnimatedEntity*>(gameLocal.FindEntity( "monster_boss_d3xp_maledict_1" ));
+	idAnimatedEntity *maledict = static_cast<idAnimatedEntity *>(
+		gameLocal.FindEntity( "monster_boss_d3xp_maledict_1" ) );
 
 	if ( maledict ) {
-		SetTimeState	ts( maledict->timeGroup );
+		SetTimeState ts( maledict->timeGroup );
 
-		idVec3			realPoint;
-		idMat3			temp;
-		float			dist;
-		jointHandle_t	bodyJoint;
+		idVec3        realPoint;
+		idMat3        temp;
+		float         dist;
+		jointHandle_t bodyJoint;
 
 		bodyJoint = maledict->GetAnimator()->GetJointHandle( "Chest1" );
-		maledict->GetJointWorldTransform( bodyJoint, gameLocal.time, realPoint, temp );
+		maledict->GetJointWorldTransform(
+			bodyJoint, gameLocal.time, realPoint, temp );
 
 		dist = idVec3( realPoint - GetPhysics()->GetOrigin() ).Length();
 
@@ -2178,12 +2322,13 @@ void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir, const idVe
 			memset( &bt.renderEntity, 0, sizeof( renderEntity_t ) );
 			bt.renderEntity.origin = GetPhysics()->GetOrigin();
 			bt.renderEntity.axis = GetPhysics()->GetAxis();
-			bt.renderEntity.shaderParms[ SHADERPARM_BEAM_WIDTH ] = beamWidth;
-			bt.renderEntity.shaderParms[ SHADERPARM_RED ] = 1.0f;
-			bt.renderEntity.shaderParms[ SHADERPARM_GREEN ] = 1.0f;
-			bt.renderEntity.shaderParms[ SHADERPARM_BLUE ] = 1.0f;
-			bt.renderEntity.shaderParms[ SHADERPARM_ALPHA ] = 1.0f;
-			bt.renderEntity.shaderParms[ SHADERPARM_DIVERSITY] = gameLocal.random.CRandomFloat() * 0.75;
+			bt.renderEntity.shaderParms[SHADERPARM_BEAM_WIDTH] = beamWidth;
+			bt.renderEntity.shaderParms[SHADERPARM_RED] = 1.0f;
+			bt.renderEntity.shaderParms[SHADERPARM_GREEN] = 1.0f;
+			bt.renderEntity.shaderParms[SHADERPARM_BLUE] = 1.0f;
+			bt.renderEntity.shaderParms[SHADERPARM_ALPHA] = 1.0f;
+			bt.renderEntity.shaderParms[SHADERPARM_DIVERSITY] =
+				gameLocal.random.CRandomFloat() * 0.75;
 			bt.renderEntity.hModel = renderModelManager->FindModel( "_beam" );
 			bt.renderEntity.callback = NULL;
 			bt.renderEntity.numJoints = 0;
@@ -2191,7 +2336,8 @@ void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir, const idVe
 			bt.renderEntity.bounds.Clear();
 			bt.renderEntity.customSkin = declManager->FindSkin( skin );
 			bt.target = maledict;
-			bt.modelDefHandle = gameRenderWorld->AddEntityDef( &bt.renderEntity );
+			bt.modelDefHandle =
+				gameRenderWorld->AddEntityDef( &bt.renderEntity );
 			beamTargets.Append( bt );
 
 			numListedEntities++;
@@ -2223,18 +2369,18 @@ idProjectile::Explode
 ================
 */
 void idBFGProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
-	int			i;
-	idVec3		dmgPoint;
-	idVec3		dir;
-	float		beamWidth;
-	float		damageScale;
+	int         i;
+	idVec3      dmgPoint;
+	idVec3      dir;
+	float       beamWidth;
+	float       damageScale;
 	const char *damage;
-	idPlayer *	player;
-	idEntity *	ownerEnt;
+	idPlayer   *player;
+	idEntity   *ownerEnt;
 
 	ownerEnt = owner.GetEntity();
 	if ( ownerEnt && ownerEnt->IsType( idPlayer::Type ) ) {
-		player = static_cast< idPlayer * >( ownerEnt );
+		player = static_cast<idPlayer *>( ownerEnt );
 	} else {
 		player = NULL;
 	}
@@ -2243,15 +2389,18 @@ void idBFGProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 	damage = spawnArgs.GetString( "def_damage" );
 
 	for ( i = 0; i < beamTargets.Num(); i++ ) {
-		if ( ( beamTargets[i].target.GetEntity() == NULL ) || ( ownerEnt == NULL ) ) {
+		if ( ( beamTargets[i].target.GetEntity() == NULL )
+			|| ( ownerEnt == NULL ) ) {
 			continue;
 		}
 
-		if ( !beamTargets[i].target.GetEntity()->CanDamage( GetPhysics()->GetOrigin(), dmgPoint ) ) {
+		if ( !beamTargets[i].target.GetEntity()->CanDamage(
+				 GetPhysics()->GetOrigin(), dmgPoint ) ) {
 			continue;
 		}
 
-		beamTargets[i].renderEntity.shaderParms[SHADERPARM_BEAM_WIDTH] = beamWidth;
+		beamTargets[i].renderEntity.shaderParms[SHADERPARM_BEAM_WIDTH] =
+			beamWidth;
 
 		// if the hit entity takes damage
 		if ( damagePower ) {
@@ -2270,10 +2419,17 @@ void idBFGProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 			}
 		}
 
-		if ( damage[0] && ( beamTargets[i].target.GetEntity()->entityNumber > gameLocal.numClients - 1 ) ) {
-			dir = beamTargets[i].target.GetEntity()->GetPhysics()->GetOrigin() - GetPhysics()->GetOrigin();
+		if ( damage[0]
+			&& ( beamTargets[i].target.GetEntity()->entityNumber
+				> gameLocal.numClients - 1 ) ) {
+			dir = beamTargets[i].target.GetEntity()->GetPhysics()->GetOrigin()
+				- GetPhysics()->GetOrigin();
 			dir.Normalize();
-			beamTargets[i].target.GetEntity()->Damage( this, ownerEnt, dir, damage, damageScale, ( collision.c.id < 0 ) ? CLIPMODEL_ID_TO_JOINT_HANDLE( collision.c.id ) : INVALID_JOINT );
+			beamTargets[i].target.GetEntity()->Damage( this, ownerEnt, dir,
+				damage, damageScale,
+				( collision.c.id < 0 )
+					? CLIPMODEL_ID_TO_JOINT_HANDLE( collision.c.id )
+					: INVALID_JOINT );
 		}
 	}
 
@@ -2297,18 +2453,17 @@ void idBFGProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 	return idProjectile::Explode( collision, ignore );
 }
 
-
 /*
-===============================================================================
+==============================================================================
 
-	idDebris
+    idDebris
 
-===============================================================================
+==============================================================================
 */
 
 CLASS_DECLARATION( idEntity, idDebris )
-EVENT( EV_Explode,			idDebris::Event_Explode )
-EVENT( EV_Fizzle,			idDebris::Event_Fizzle )
+	EVENT( EV_Explode, idDebris::Event_Explode )
+	EVENT( EV_Fizzle, idDebris::Event_Fizzle )
 END_CLASS
 
 /*
@@ -2327,7 +2482,8 @@ void idDebris::Spawn( void ) {
 idDebris::Create
 ================
 */
-void idDebris::Create( idEntity *owner, const idVec3 &start, const idMat3 &axis ) {
+void idDebris::Create(
+	idEntity *owner, const idVec3 &start, const idMat3 &axis ) {
 	Unbind();
 	GetPhysics()->SetOrigin( start );
 	GetPhysics()->SetAxis( axis );
@@ -2359,8 +2515,7 @@ idDebris::idDebris( void ) {
 idDebris::~idDebris
 =================
 */
-idDebris::~idDebris( void ) {
-}
+idDebris::~idDebris( void ) {}
 
 /*
 =================
@@ -2399,32 +2554,32 @@ idDebris::Launch
 =================
 */
 void idDebris::Launch( void ) {
-	float		fuse;
-	idVec3		velocity;
-	idAngles	angular_velocity;
-	float		linear_friction;
-	float		angular_friction;
-	float		contact_friction;
-	float		bounce;
-	float		mass;
-	float		gravity;
-	idVec3		gravVec;
-	bool		randomVelocity;
-	idMat3		axis;
+	float    fuse;
+	idVec3   velocity;
+	idAngles angular_velocity;
+	float    linear_friction;
+	float    angular_friction;
+	float    contact_friction;
+	float    bounce;
+	float    mass;
+	float    gravity;
+	idVec3   gravVec;
+	bool     randomVelocity;
+	idMat3   axis;
 
-	renderEntity.shaderParms[ SHADERPARM_TIMEOFFSET ] = -MS2SEC( gameLocal.time );
+	renderEntity.shaderParms[SHADERPARM_TIMEOFFSET] = -MS2SEC( gameLocal.time );
 
 	spawnArgs.GetVector( "velocity", "0 0 0", velocity );
 	spawnArgs.GetAngles( "angular_velocity", "0 0 0", angular_velocity );
-	
-	linear_friction		= spawnArgs.GetFloat( "linear_friction" );
-	angular_friction	= spawnArgs.GetFloat( "angular_friction" );
-	contact_friction	= spawnArgs.GetFloat( "contact_friction" );
-	bounce				= spawnArgs.GetFloat( "bounce" );
-	mass				= spawnArgs.GetFloat( "mass" );
-	gravity				= spawnArgs.GetFloat( "gravity" );
-	fuse				= spawnArgs.GetFloat( "fuse" );
-	randomVelocity		= spawnArgs.GetBool ( "random_velocity" );
+
+	linear_friction = spawnArgs.GetFloat( "linear_friction" );
+	angular_friction = spawnArgs.GetFloat( "angular_friction" );
+	contact_friction = spawnArgs.GetFloat( "contact_friction" );
+	bounce = spawnArgs.GetFloat( "bounce" );
+	mass = spawnArgs.GetFloat( "mass" );
+	gravity = spawnArgs.GetFloat( "gravity" );
+	fuse = spawnArgs.GetFloat( "fuse" );
+	randomVelocity = spawnArgs.GetBool( "random_velocity" );
 
 	if ( mass <= 0 ) {
 		gameLocal.Error( "Invalid mass on '%s'\n", GetEntityDefName() );
@@ -2449,11 +2604,11 @@ void idDebris::Launch( void ) {
 	physicsObj.SetSelf( this );
 
 	// check if a clip model is set
-	const char *clipModelName;
+	const char  *clipModelName;
 	idTraceModel trm;
 	spawnArgs.GetString( "clipmodel", "", &clipModelName );
 	if ( !clipModelName[0] ) {
-		clipModelName = spawnArgs.GetString( "model" );		// use the visual model
+		clipModelName = spawnArgs.GetString( "model" ); // use the visual model
 	}
 
 	// load the trace model
@@ -2466,7 +2621,8 @@ void idDebris::Launch( void ) {
 
 	physicsObj.GetClipModel()->SetOwner( owner.GetEntity() );
 	physicsObj.SetMass( mass );
-	physicsObj.SetFriction( linear_friction, angular_friction, contact_friction );
+	physicsObj.SetFriction(
+		linear_friction, angular_friction, contact_friction );
 	if ( contact_friction == 0.0f ) {
 		physicsObj.NoContact();
 	}
@@ -2474,8 +2630,10 @@ void idDebris::Launch( void ) {
 	physicsObj.SetGravity( gravVec * gravity );
 	physicsObj.SetContents( 0 );
 	physicsObj.SetClipMask( MASK_SOLID | CONTENTS_MOVEABLECLIP );
-	physicsObj.SetLinearVelocity( axis[ 0 ] * velocity[ 0 ] + axis[ 1 ] * velocity[ 1 ] + axis[ 2 ] * velocity[ 2 ] );
-	physicsObj.SetAngularVelocity( angular_velocity.ToAngularVelocity() * axis );
+	physicsObj.SetLinearVelocity(
+		axis[0] * velocity[0] + axis[1] * velocity[1] + axis[2] * velocity[2] );
+	physicsObj.SetAngularVelocity(
+		angular_velocity.ToAngularVelocity() * axis );
 	physicsObj.SetOrigin( GetPhysics()->GetOrigin() );
 	physicsObj.SetAxis( axis );
 	SetPhysics( &physicsObj );
@@ -2505,9 +2663,12 @@ void idDebris::Launch( void ) {
 	smokeFlyTime = 0;
 	const char *smokeName = spawnArgs.GetString( "smoke_fly" );
 	if ( *smokeName != '\0' ) {
-		smokeFly = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, smokeName ) );
+		smokeFly = static_cast<const idDeclParticle *>(
+			declManager->FindType( DECL_PARTICLE, smokeName ) );
 		smokeFlyTime = gameLocal.time;
-		gameLocal.smokeParticles->EmitSmoke( smokeFly, smokeFlyTime, gameLocal.random.CRandomFloat(), GetPhysics()->GetOrigin(), GetPhysics()->GetAxis(), GetTimeGroup() );
+		gameLocal.smokeParticles->EmitSmoke( smokeFly, smokeFlyTime,
+			gameLocal.random.CRandomFloat(), GetPhysics()->GetOrigin(),
+			GetPhysics()->GetAxis(), GetTimeGroup() );
 	}
 
 	const char *sndName = spawnArgs.GetString( "snd_bounce" );
@@ -2524,13 +2685,14 @@ idDebris::Think
 ================
 */
 void idDebris::Think( void ) {
-
 	// run physics
 	RunPhysics();
 	Present();
 
 	if ( smokeFly && smokeFlyTime ) {
-		if ( !gameLocal.smokeParticles->EmitSmoke( smokeFly, smokeFlyTime, gameLocal.random.CRandomFloat(), GetPhysics()->GetOrigin(), GetPhysics()->GetAxis(), GetTimeGroup() ) ) {
+		if ( !gameLocal.smokeParticles->EmitSmoke( smokeFly, smokeFlyTime,
+				 gameLocal.random.CRandomFloat(), GetPhysics()->GetOrigin(),
+				 GetPhysics()->GetAxis(), GetTimeGroup() ) ) {
 			smokeFlyTime = 0;
 		}
 	}
@@ -2541,7 +2703,8 @@ void idDebris::Think( void ) {
 idDebris::Killed
 ================
 */
-void idDebris::Killed( idEntity *inflictor, idEntity *attacker, int damage, const idVec3 &dir, int location ) {
+void idDebris::Killed( idEntity *inflictor, idEntity *attacker, int damage,
+	const idVec3 &dir, int location ) {
 	if ( spawnArgs.GetBool( "detonate_on_death" ) ) {
 		Explode();
 	} else {
@@ -2562,7 +2725,6 @@ bool idDebris::Collide( const trace_t &collision, const idVec3 &velocity ) {
 	return false;
 }
 
-
 /*
 ================
 idDebris::Fizzle
@@ -2580,9 +2742,12 @@ void idDebris::Fizzle( void ) {
 	// fizzle FX
 	const char *smokeName = spawnArgs.GetString( "smoke_fuse" );
 	if ( *smokeName != '\0' ) {
-		smokeFly = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, smokeName ) );
+		smokeFly = static_cast<const idDeclParticle *>(
+			declManager->FindType( DECL_PARTICLE, smokeName ) );
 		smokeFlyTime = gameLocal.time;
-		gameLocal.smokeParticles->EmitSmoke( smokeFly, smokeFlyTime, gameLocal.random.CRandomFloat(), GetPhysics()->GetOrigin(), GetPhysics()->GetAxis(), GetTimeGroup() );
+		gameLocal.smokeParticles->EmitSmoke( smokeFly, smokeFlyTime,
+			gameLocal.random.CRandomFloat(), GetPhysics()->GetOrigin(),
+			GetPhysics()->GetAxis(), GetTimeGroup() );
 	}
 
 	fl.takedamage = false;
@@ -2620,9 +2785,12 @@ void idDebris::Explode( void ) {
 	smokeFlyTime = 0;
 	const char *smokeName = spawnArgs.GetString( "smoke_detonate" );
 	if ( *smokeName != '\0' ) {
-		smokeFly = static_cast<const idDeclParticle *>( declManager->FindType( DECL_PARTICLE, smokeName ) );
+		smokeFly = static_cast<const idDeclParticle *>(
+			declManager->FindType( DECL_PARTICLE, smokeName ) );
 		smokeFlyTime = gameLocal.time;
-		gameLocal.smokeParticles->EmitSmoke( smokeFly, smokeFlyTime, gameLocal.random.CRandomFloat(), GetPhysics()->GetOrigin(), GetPhysics()->GetAxis(), GetTimeGroup() );
+		gameLocal.smokeParticles->EmitSmoke( smokeFly, smokeFlyTime,
+			gameLocal.random.CRandomFloat(), GetPhysics()->GetOrigin(),
+			GetPhysics()->GetAxis(), GetTimeGroup() );
 	}
 
 	fl.takedamage = false;

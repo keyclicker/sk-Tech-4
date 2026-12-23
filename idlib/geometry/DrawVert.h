@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -30,44 +36,44 @@ If you have questions concerning this license or the applicable additional terms
 #define __DRAWVERT_H__
 
 /*
-===============================================================================
+==============================================================================
 
-	Draw Vertex.
+    Draw Vertex.
 
-===============================================================================
+==============================================================================
 */
 
 class idDrawVert {
 public:
-	idVec3			xyz;
-	idVec2			st;
-	idVec3			normal;
-	idVec3			tangents[2];
-	byte			color[4];
+	idVec3 xyz;
+	idVec2 st;
+	idVec3 normal;
+	idVec3 tangents[2];
+	byte   color[4];
 #if 0 // was MACOS_X see comments concerning DRAWVERT_PADDED in Simd_Altivec.h 
 	float			padding;
 #endif
-	float			operator[]( const int index ) const;
-	float &			operator[]( const int index );
+	float operator[]( const int index ) const;
+	float &operator[]( const int index );
 
-	void			Clear( void );
+	void Clear( void );
 
-	void			Lerp( const idDrawVert &a, const idDrawVert &b, const float f );
-	void			LerpAll( const idDrawVert &a, const idDrawVert &b, const float f );
+	void Lerp( const idDrawVert &a, const idDrawVert &b, const float f );
+	void LerpAll( const idDrawVert &a, const idDrawVert &b, const float f );
 
-	void			Normalize( void );
+	void Normalize( void );
 
-	void			SetColor( dword color );
-	dword			GetColor( void ) const;
+	void SetColor( dword color );
+	dword GetColor( void ) const;
 };
 
 ID_INLINE float idDrawVert::operator[]( const int index ) const {
 	assert( index >= 0 && index < 5 );
-	return ((float *)(&xyz))[index];
+	return ( (float *)( &xyz ) )[index];
 }
-ID_INLINE float	&idDrawVert::operator[]( const int index ) {
+ID_INLINE float &idDrawVert::operator[]( const int index ) {
 	assert( index >= 0 && index < 5 );
-	return ((float *)(&xyz))[index];
+	return ( (float *)( &xyz ) )[index];
 }
 
 ID_INLINE void idDrawVert::Clear( void ) {
@@ -79,12 +85,14 @@ ID_INLINE void idDrawVert::Clear( void ) {
 	color[0] = color[1] = color[2] = color[3] = 0;
 }
 
-ID_INLINE void idDrawVert::Lerp( const idDrawVert &a, const idDrawVert &b, const float f ) {
+ID_INLINE void idDrawVert::Lerp(
+	const idDrawVert &a, const idDrawVert &b, const float f ) {
 	xyz = a.xyz + f * ( b.xyz - a.xyz );
 	st = a.st + f * ( b.st - a.st );
 }
 
-ID_INLINE void idDrawVert::LerpAll( const idDrawVert &a, const idDrawVert &b, const float f ) {
+ID_INLINE void idDrawVert::LerpAll(
+	const idDrawVert &a, const idDrawVert &b, const float f ) {
 	xyz = a.xyz + f * ( b.xyz - a.xyz );
 	st = a.st + f * ( b.st - a.st );
 	normal = a.normal + f * ( b.normal - a.normal );
@@ -97,11 +105,11 @@ ID_INLINE void idDrawVert::LerpAll( const idDrawVert &a, const idDrawVert &b, co
 }
 
 ID_INLINE void idDrawVert::SetColor( dword color ) {
-	*reinterpret_cast<dword *>(this->color) = color;
+	*reinterpret_cast<dword *>( this->color ) = color;
 }
 
 ID_INLINE dword idDrawVert::GetColor( void ) const {
-	return *reinterpret_cast<const dword *>(this->color);
+	return *reinterpret_cast<const dword *>( this->color );
 }
 
 #endif /* !__DRAWVERT_H__ */

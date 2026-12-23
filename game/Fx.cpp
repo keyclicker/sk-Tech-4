@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -32,21 +38,20 @@ If you have questions concerning this license or the applicable additional terms
 #include "Game_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	idEntityFx
+    idEntityFx
 
-===============================================================================
+==============================================================================
 */
 
 const idEventDef EV_Fx_KillFx( "_killfx" );
-const idEventDef EV_Fx_Action( "_fxAction", "e" );		// implemented by subclasses
+const idEventDef EV_Fx_Action( "_fxAction", "e" ); // implemented by subclasses
 
 CLASS_DECLARATION( idEntity, idEntityFx )
-EVENT( EV_Activate,	   	idEntityFx::Event_Trigger )
-EVENT( EV_Fx_KillFx,	idEntityFx::Event_ClearFx )
+	EVENT( EV_Activate, idEntityFx::Event_Trigger )
+	EVENT( EV_Fx_KillFx, idEntityFx::Event_ClearFx )
 END_CLASS
-
 
 /*
 ================
@@ -64,7 +69,6 @@ void idEntityFx::Save( idSaveGame *savefile ) const {
 	savefile->WriteInt( actions.Num() );
 
 	for ( i = 0; i < actions.Num(); i++ ) {
-
 		if ( actions[i].lightDefHandle >= 0 ) {
 			savefile->WriteBool( true );
 			savefile->WriteRenderLight( actions[i].renderLight );
@@ -94,8 +98,8 @@ idEntityFx::Restore
 ================
 */
 void idEntityFx::Restore( idRestoreGame *savefile ) {
-	int i;
-	int num;
+	int  i;
+	int  num;
 	bool hasObject;
 
 	savefile->ReadInt( started );
@@ -107,11 +111,11 @@ void idEntityFx::Restore( idRestoreGame *savefile ) {
 
 	actions.SetNum( num );
 	for ( i = 0; i < num; i++ ) {
-
 		savefile->ReadBool( hasObject );
 		if ( hasObject ) {
 			savefile->ReadRenderLight( actions[i].renderLight );
-			actions[i].lightDefHandle = gameRenderWorld->AddLightDef( &actions[i].renderLight );
+			actions[i].lightDefHandle =
+				gameRenderWorld->AddLightDef( &actions[i].renderLight );
 		} else {
 			memset( &actions[i].renderLight, 0, sizeof( renderLight_t ) );
 			actions[i].lightDefHandle = -1;
@@ -120,7 +124,8 @@ void idEntityFx::Restore( idRestoreGame *savefile ) {
 		savefile->ReadBool( hasObject );
 		if ( hasObject ) {
 			savefile->ReadRenderEntity( actions[i].renderEntity );
-			actions[i].modelDefHandle = gameRenderWorld->AddEntityDef( &actions[i].renderEntity );
+			actions[i].modelDefHandle =
+				gameRenderWorld->AddEntityDef( &actions[i].renderEntity );
 		} else {
 			memset( &actions[i].renderEntity, 0, sizeof( renderEntity_t ) );
 			actions[i].modelDefHandle = -1;
@@ -145,12 +150,12 @@ idEntityFx::Setup
 ================
 */
 void idEntityFx::Setup( const char *fx ) {
-
 	if ( started >= 0 ) {
-		return;					// already started
+		return; // already started
 	}
 
-	// early during MP Spawn() with no information. wait till we ReadFromSnapshot for more
+	// early during MP Spawn() with no information. wait till we
+	// ReadFromSnapshot for more
 	if ( gameLocal.isClient && ( !fx || fx[0] == '\0' ) ) {
 		return;
 	}
@@ -158,7 +163,8 @@ void idEntityFx::Setup( const char *fx ) {
 	systemName = fx;
 	started = 0;
 
-	fxEffect = static_cast<const idDeclFX *>( declManager->FindType( DECL_FX, systemName.c_str() ) );
+	fxEffect = static_cast<const idDeclFX *>(
+		declManager->FindType( DECL_FX, systemName.c_str() ) );
 
 	if ( fxEffect ) {
 		idFXLocalAction localAction;
@@ -167,12 +173,14 @@ void idEntityFx::Setup( const char *fx ) {
 
 		actions.AssureSize( fxEffect->events.Num(), localAction );
 
-		for( int i = 0; i<fxEffect->events.Num(); i++ ) {
-			const idFXSingleAction& fxaction = fxEffect->events[i];
+		for ( int i = 0; i < fxEffect->events.Num(); i++ ) {
+			const idFXSingleAction &fxaction = fxEffect->events[i];
 
-			idFXLocalAction& laction = actions[i];
+			idFXLocalAction &laction = actions[i];
 			if ( fxaction.random1 || fxaction.random2 ) {
-				laction.delay = fxaction.random1 + gameLocal.random.RandomFloat() * ( fxaction.random2 - fxaction.random1 );
+				laction.delay = fxaction.random1
+					+ gameLocal.random.RandomFloat()
+						* ( fxaction.random2 - fxaction.random1 );
 			} else {
 				laction.delay = fxaction.delay;
 			}
@@ -214,10 +222,10 @@ void idEntityFx::CleanUp( void ) {
 	if ( !fxEffect ) {
 		return;
 	}
-	for( int i = 0; i < fxEffect->events.Num(); i++ ) {
-		const idFXSingleAction& fxaction = fxEffect->events[i];
-		idFXLocalAction& laction = actions[i];
-		CleanUpSingleAction( fxaction, laction );		
+	for ( int i = 0; i < fxEffect->events.Num(); i++ ) {
+		const idFXSingleAction &fxaction = fxEffect->events[i];
+		idFXLocalAction        &laction = actions[i];
+		CleanUpSingleAction( fxaction, laction );
 	}
 }
 
@@ -226,12 +234,15 @@ void idEntityFx::CleanUp( void ) {
 idEntityFx::CleanUpSingleAction
 ================
 */
-void idEntityFx::CleanUpSingleAction( const idFXSingleAction& fxaction, idFXLocalAction& laction ) {
-	if ( laction.lightDefHandle != -1 && fxaction.sibling == -1 && fxaction.type != FX_ATTACHLIGHT ) {
+void idEntityFx::CleanUpSingleAction(
+	const idFXSingleAction &fxaction, idFXLocalAction &laction ) {
+	if ( laction.lightDefHandle != -1 && fxaction.sibling == -1
+		&& fxaction.type != FX_ATTACHLIGHT ) {
 		gameRenderWorld->FreeLightDef( laction.lightDefHandle );
 		laction.lightDefHandle = -1;
 	}
-	if ( laction.modelDefHandle != -1 && fxaction.sibling == -1 && fxaction.type != FX_ATTACHENTITY ) {
+	if ( laction.modelDefHandle != -1 && fxaction.sibling == -1
+		&& fxaction.type != FX_ATTACHENTITY ) {
 		gameRenderWorld->FreeEntityDef( laction.modelDefHandle );
 		laction.modelDefHandle = -1;
 	}
@@ -248,8 +259,8 @@ void idEntityFx::Start( int time ) {
 		return;
 	}
 	started = time;
-	for( int i = 0; i < fxEffect->events.Num(); i++ ) {
-		idFXLocalAction& laction = actions[i];
+	for ( int i = 0; i < fxEffect->events.Num(); i++ ) {
+		idFXLocalAction &laction = actions[i];
 		laction.start = time;
 		laction.soundStarted = false;
 		laction.shakeStarted = false;
@@ -280,8 +291,8 @@ const int idEntityFx::Duration( void ) {
 	if ( !fxEffect ) {
 		return max;
 	}
-	for( int i = 0; i < fxEffect->events.Num(); i++ ) {
-		const idFXSingleAction& fxaction = fxEffect->events[i];
+	for ( int i = 0; i < fxEffect->events.Num(); i++ ) {
+		const idFXSingleAction &fxaction = fxEffect->events[i];
 		int d = ( fxaction.delay + fxaction.duration ) * 1000.0f;
 		if ( d > max ) {
 			max = d;
@@ -291,14 +302,13 @@ const int idEntityFx::Duration( void ) {
 	return max;
 }
 
-
 /*
 ================
 idEntityFx::Done
 ================
 */
 const bool idEntityFx::Done() {
-	if (started > 0 && gameLocal.time > started + Duration()) {
+	if ( started > 0 && gameLocal.time > started + Duration() ) {
 		return true;
 	}
 	return false;
@@ -309,25 +319,40 @@ const bool idEntityFx::Done() {
 idEntityFx::ApplyFade
 ================
 */
-void idEntityFx::ApplyFade( const idFXSingleAction& fxaction, idFXLocalAction& laction, const int time, const int actualStart ) {
+void idEntityFx::ApplyFade( const idFXSingleAction &fxaction,
+	idFXLocalAction &laction, const int time, const int actualStart ) {
 	if ( fxaction.fadeInTime || fxaction.fadeOutTime ) {
-		float fadePct = (float)( time - actualStart ) / ( 1000.0f * ( ( fxaction.fadeInTime != 0 ) ? fxaction.fadeInTime : fxaction.fadeOutTime ) );
-		if (fadePct > 1.0) {
+		float fadePct = (float)( time - actualStart )
+			/ ( 1000.0f
+				* ( ( fxaction.fadeInTime != 0 ) ? fxaction.fadeInTime
+												 : fxaction.fadeOutTime ) );
+		if ( fadePct > 1.0 ) {
 			fadePct = 1.0;
 		}
 		if ( laction.modelDefHandle != -1 ) {
-			laction.renderEntity.shaderParms[SHADERPARM_RED] = (fxaction.fadeInTime) ? fadePct : 1.0f - fadePct;
-			laction.renderEntity.shaderParms[SHADERPARM_GREEN] = (fxaction.fadeInTime) ? fadePct : 1.0f - fadePct;
-			laction.renderEntity.shaderParms[SHADERPARM_BLUE] = (fxaction.fadeInTime) ? fadePct : 1.0f - fadePct;
-	
-			gameRenderWorld->UpdateEntityDef( laction.modelDefHandle, &laction.renderEntity );
+			laction.renderEntity.shaderParms[SHADERPARM_RED] =
+				( fxaction.fadeInTime ) ? fadePct : 1.0f - fadePct;
+			laction.renderEntity.shaderParms[SHADERPARM_GREEN] =
+				( fxaction.fadeInTime ) ? fadePct : 1.0f - fadePct;
+			laction.renderEntity.shaderParms[SHADERPARM_BLUE] =
+				( fxaction.fadeInTime ) ? fadePct : 1.0f - fadePct;
+
+			gameRenderWorld->UpdateEntityDef(
+				laction.modelDefHandle, &laction.renderEntity );
 		}
 		if ( laction.lightDefHandle != -1 ) {
-			laction.renderLight.shaderParms[SHADERPARM_RED] = fxaction.lightColor.x * ( (fxaction.fadeInTime) ? fadePct : 1.0f - fadePct );
-			laction.renderLight.shaderParms[SHADERPARM_GREEN] = fxaction.lightColor.y * ( (fxaction.fadeInTime) ? fadePct : 1.0f - fadePct );
-			laction.renderLight.shaderParms[SHADERPARM_BLUE] = fxaction.lightColor.z * ( (fxaction.fadeInTime) ? fadePct : 1.0f - fadePct );
+			laction.renderLight.shaderParms[SHADERPARM_RED] =
+				fxaction.lightColor.x
+				* ( ( fxaction.fadeInTime ) ? fadePct : 1.0f - fadePct );
+			laction.renderLight.shaderParms[SHADERPARM_GREEN] =
+				fxaction.lightColor.y
+				* ( ( fxaction.fadeInTime ) ? fadePct : 1.0f - fadePct );
+			laction.renderLight.shaderParms[SHADERPARM_BLUE] =
+				fxaction.lightColor.z
+				* ( ( fxaction.fadeInTime ) ? fadePct : 1.0f - fadePct );
 
-			gameRenderWorld->UpdateLightDef( laction.lightDefHandle, &laction.renderLight );
+			gameRenderWorld->UpdateLightDef(
+				laction.lightDefHandle, &laction.renderLight );
 		}
 	}
 }
@@ -338,8 +363,8 @@ idEntityFx::Run
 ================
 */
 void idEntityFx::Run( int time ) {
-	int ieff, j;
-	idEntity *ent = NULL;
+	int           ieff, j;
+	idEntity     *ent = NULL;
 	const idDict *projectileDef = NULL;
 	idProjectile *projectile = NULL;
 
@@ -347,9 +372,9 @@ void idEntityFx::Run( int time ) {
 		return;
 	}
 
-	for( ieff = 0; ieff < fxEffect->events.Num(); ieff++ ) {
-		const idFXSingleAction& fxaction = fxEffect->events[ieff];
-		idFXLocalAction& laction = actions[ieff];
+	for ( ieff = 0; ieff < fxEffect->events.Num(); ieff++ ) {
+		const idFXSingleAction &fxaction = fxEffect->events[ieff];
+		idFXLocalAction        &laction = actions[ieff];
 
 		//
 		// if we're currently done with this one
@@ -362,7 +387,8 @@ void idEntityFx::Run( int time ) {
 		// see if it's delayed
 		//
 		if ( laction.delay ) {
-			if ( laction.start + (time - laction.start) < laction.start + (laction.delay * 1000) ) {
+			if ( laction.start + ( time - laction.start )
+				< laction.start + ( laction.delay * 1000 ) ) {
 				continue;
 			}
 		}
@@ -370,25 +396,30 @@ void idEntityFx::Run( int time ) {
 		//
 		// each event can have it's own delay and restart
 		//
-		int actualStart = laction.delay ? laction.start + (int)( laction.delay * 1000 ) : laction.start;
-		float pct = (float)( time - actualStart ) / (1000 * fxaction.duration );
+		int   actualStart = laction.delay
+			  ? laction.start + (int)( laction.delay * 1000 )
+			  : laction.start;
+		float pct =
+			(float)( time - actualStart ) / ( 1000 * fxaction.duration );
 		if ( pct >= 1.0f ) {
 			laction.start = -1;
 			float totalDelay = 0.0f;
 			if ( fxaction.restart ) {
 				if ( fxaction.random1 || fxaction.random2 ) {
-					totalDelay = fxaction.random1 + gameLocal.random.RandomFloat() * (fxaction.random2 - fxaction.random1);
+					totalDelay = fxaction.random1
+						+ gameLocal.random.RandomFloat()
+							* ( fxaction.random2 - fxaction.random1 );
 				} else {
 					totalDelay = fxaction.delay;
 				}
 				laction.delay = totalDelay;
 				laction.start = time;
-			} 
+			}
 			continue;
 		}
 
 		if ( fxaction.fire.Length() ) {
-			for( j = 0; j < fxEffect->events.Num(); j++ ) {
+			for ( j = 0; j < fxEffect->events.Num(); j++ ) {
 				if ( fxEffect->events[j].name.Icmp( fxaction.fire ) == 0 ) {
 					actions[j].delay = 0;
 				}
@@ -403,33 +434,48 @@ void idEntityFx::Run( int time ) {
 		}
 		assert( useAction );
 
-		switch( fxaction.type ) {
+		switch ( fxaction.type ) {
 			case FX_ATTACHLIGHT:
 			case FX_LIGHT: {
 				if ( useAction->lightDefHandle == -1 ) {
 					if ( fxaction.type == FX_LIGHT ) {
-						memset( &useAction->renderLight, 0, sizeof( renderLight_t ) );
-						useAction->renderLight.origin = GetPhysics()->GetOrigin() + fxaction.offset;
+						memset( &useAction->renderLight, 0,
+							sizeof( renderLight_t ) );
+						useAction->renderLight.origin =
+							GetPhysics()->GetOrigin() + fxaction.offset;
 						useAction->renderLight.axis = GetPhysics()->GetAxis();
-						useAction->renderLight.lightRadius[0] = fxaction.lightRadius;
-						useAction->renderLight.lightRadius[1] = fxaction.lightRadius;
-						useAction->renderLight.lightRadius[2] = fxaction.lightRadius;
-						useAction->renderLight.shader = declManager->FindMaterial( fxaction.data, false );
-						useAction->renderLight.shaderParms[ SHADERPARM_RED ]	= fxaction.lightColor.x;
-						useAction->renderLight.shaderParms[ SHADERPARM_GREEN ]	= fxaction.lightColor.y;
-						useAction->renderLight.shaderParms[ SHADERPARM_BLUE ]	= fxaction.lightColor.z;
-						useAction->renderLight.shaderParms[ SHADERPARM_TIMESCALE ]	= 1.0f;
-						useAction->renderLight.shaderParms[ SHADERPARM_TIMEOFFSET ] = -MS2SEC( time );
-						useAction->renderLight.referenceSound = refSound.referenceSound;
+						useAction->renderLight.lightRadius[0] =
+							fxaction.lightRadius;
+						useAction->renderLight.lightRadius[1] =
+							fxaction.lightRadius;
+						useAction->renderLight.lightRadius[2] =
+							fxaction.lightRadius;
+						useAction->renderLight.shader =
+							declManager->FindMaterial( fxaction.data, false );
+						useAction->renderLight.shaderParms[SHADERPARM_RED] =
+							fxaction.lightColor.x;
+						useAction->renderLight.shaderParms[SHADERPARM_GREEN] =
+							fxaction.lightColor.y;
+						useAction->renderLight.shaderParms[SHADERPARM_BLUE] =
+							fxaction.lightColor.z;
+						useAction->renderLight
+							.shaderParms[SHADERPARM_TIMESCALE] = 1.0f;
+						useAction->renderLight
+							.shaderParms[SHADERPARM_TIMEOFFSET] =
+							-MS2SEC( time );
+						useAction->renderLight.referenceSound =
+							refSound.referenceSound;
 						useAction->renderLight.pointLight = true;
 						if ( fxaction.noshadows ) {
 							useAction->renderLight.noShadows = true;
 						}
-						useAction->lightDefHandle = gameRenderWorld->AddLightDef( &useAction->renderLight );
+						useAction->lightDefHandle =
+							gameRenderWorld->AddLightDef(
+								&useAction->renderLight );
 					}
 					if ( fxaction.noshadows ) {
-						for( j = 0; j < fxEffect->events.Num(); j++ ) {
-							idFXLocalAction& laction2 = actions[j];
+						for ( j = 0; j < fxEffect->events.Num(); j++ ) {
+							idFXLocalAction &laction2 = actions[j];
 							if ( laction2.modelDefHandle != -1 ) {
 								laction2.renderEntity.noShadow = true;
 							}
@@ -442,13 +488,17 @@ void idEntityFx::Run( int time ) {
 			case FX_SOUND: {
 				if ( !useAction->soundStarted ) {
 					useAction->soundStarted = true;
-					const idSoundShader *shader = declManager->FindSound(fxaction.data);
+					const idSoundShader *shader =
+						declManager->FindSound( fxaction.data );
 					StartSoundShader( shader, SND_CHANNEL_ANY, 0, false, NULL );
-					for( j = 0; j < fxEffect->events.Num(); j++ ) {
-						idFXLocalAction& laction2 = actions[j];
+					for ( j = 0; j < fxEffect->events.Num(); j++ ) {
+						idFXLocalAction &laction2 = actions[j];
 						if ( laction2.lightDefHandle != -1 ) {
-							laction2.renderLight.referenceSound = refSound.referenceSound;
-							gameRenderWorld->UpdateLightDef( laction2.lightDefHandle, &laction2.renderLight );
+							laction2.renderLight.referenceSound =
+								refSound.referenceSound;
+							gameRenderWorld->UpdateLightDef(
+								laction2.lightDefHandle,
+								&laction2.renderLight );
 						}
 					}
 				}
@@ -457,7 +507,9 @@ void idEntityFx::Run( int time ) {
 			case FX_DECAL: {
 				if ( !useAction->decalDropped ) {
 					useAction->decalDropped = true;
-					gameLocal.ProjectDecal( GetPhysics()->GetOrigin(), GetPhysics()->GetGravity(), 8.0f, true, fxaction.size, fxaction.data ); 
+					gameLocal.ProjectDecal( GetPhysics()->GetOrigin(),
+						GetPhysics()->GetGravity(), 8.0f, true, fxaction.size,
+						fxaction.data );
 				}
 				break;
 			}
@@ -469,13 +521,21 @@ void idEntityFx::Run( int time ) {
 					args.SetFloat( "kick_amplitude", fxaction.shakeAmplitude );
 					for ( j = 0; j < gameLocal.numClients; j++ ) {
 						idPlayer *player = gameLocal.GetClientByNum( j );
-						if ( player && ( player->GetPhysics()->GetOrigin() - GetPhysics()->GetOrigin() ).LengthSqr() < Square( fxaction.shakeDistance ) ) {
-							if ( !gameLocal.isMultiplayer || !fxaction.shakeIgnoreMaster || GetBindMaster() != player ) {
-								player->playerView.DamageImpulse( fxaction.offset, &args );
+						if ( player
+							&& ( player->GetPhysics()->GetOrigin()
+								   - GetPhysics()->GetOrigin() )
+									.LengthSqr()
+								< Square( fxaction.shakeDistance ) ) {
+							if ( !gameLocal.isMultiplayer
+								|| !fxaction.shakeIgnoreMaster
+								|| GetBindMaster() != player ) {
+								player->playerView.DamageImpulse(
+									fxaction.offset, &args );
 							}
 						}
 					}
-					if ( fxaction.shakeImpulse != 0.0f && fxaction.shakeDistance != 0.0f ) {
+					if ( fxaction.shakeImpulse != 0.0f
+						&& fxaction.shakeDistance != 0.0f ) {
 						idEntity *ignore_ent = NULL;
 						if ( gameLocal.isMultiplayer ) {
 							ignore_ent = this;
@@ -484,7 +544,9 @@ void idEntityFx::Run( int time ) {
 							}
 						}
 						// lookup the ent we are bound to?
-						gameLocal.RadiusPush( GetPhysics()->GetOrigin(), fxaction.shakeDistance, fxaction.shakeImpulse, this, ignore_ent, 1.0f, true );
+						gameLocal.RadiusPush( GetPhysics()->GetOrigin(),
+							fxaction.shakeDistance, fxaction.shakeImpulse, this,
+							ignore_ent, 1.0f, true );
 					}
 					useAction->shakeStarted = true;
 				}
@@ -494,25 +556,39 @@ void idEntityFx::Run( int time ) {
 			case FX_PARTICLE:
 			case FX_MODEL: {
 				if ( useAction->modelDefHandle == -1 ) {
-					memset( &useAction->renderEntity, 0, sizeof( renderEntity_t ) );
-					useAction->renderEntity.origin = GetPhysics()->GetOrigin() + fxaction.offset;
-					useAction->renderEntity.axis = (fxaction.explicitAxis) ? fxaction.axis : GetPhysics()->GetAxis();
-					useAction->renderEntity.hModel = renderModelManager->FindModel( fxaction.data );
-					useAction->renderEntity.shaderParms[ SHADERPARM_RED ]		= 1.0f;
-					useAction->renderEntity.shaderParms[ SHADERPARM_GREEN ]		= 1.0f;
-					useAction->renderEntity.shaderParms[ SHADERPARM_BLUE ]		= 1.0f;
-					useAction->renderEntity.shaderParms[ SHADERPARM_TIMEOFFSET ] = -MS2SEC( time );
+					memset(
+						&useAction->renderEntity, 0, sizeof( renderEntity_t ) );
+					useAction->renderEntity.origin =
+						GetPhysics()->GetOrigin() + fxaction.offset;
+					useAction->renderEntity.axis = ( fxaction.explicitAxis )
+						? fxaction.axis
+						: GetPhysics()->GetAxis();
+					useAction->renderEntity.hModel =
+						renderModelManager->FindModel( fxaction.data );
+					useAction->renderEntity.shaderParms[SHADERPARM_RED] = 1.0f;
+					useAction->renderEntity.shaderParms[SHADERPARM_GREEN] =
+						1.0f;
+					useAction->renderEntity.shaderParms[SHADERPARM_BLUE] = 1.0f;
+					useAction->renderEntity.shaderParms[SHADERPARM_TIMEOFFSET] =
+						-MS2SEC( time );
 					useAction->renderEntity.shaderParms[3] = 1.0f;
 					useAction->renderEntity.shaderParms[5] = 0.0f;
 					if ( useAction->renderEntity.hModel ) {
-						useAction->renderEntity.bounds = useAction->renderEntity.hModel->Bounds( &useAction->renderEntity );
+						useAction->renderEntity.bounds =
+							useAction->renderEntity.hModel->Bounds(
+								&useAction->renderEntity );
 					}
-					useAction->modelDefHandle = gameRenderWorld->AddEntityDef( &useAction->renderEntity );
+					useAction->modelDefHandle = gameRenderWorld->AddEntityDef(
+						&useAction->renderEntity );
 				} else if ( fxaction.trackOrigin ) {
-					useAction->renderEntity.origin = GetPhysics()->GetOrigin() + fxaction.offset;
-					useAction->renderEntity.axis = fxaction.explicitAxis ? fxaction.axis : GetPhysics()->GetAxis();
+					useAction->renderEntity.origin =
+						GetPhysics()->GetOrigin() + fxaction.offset;
+					useAction->renderEntity.axis = fxaction.explicitAxis
+						? fxaction.axis
+						: GetPhysics()->GetAxis();
 #ifdef _D3XP
-					gameRenderWorld->UpdateEntityDef( useAction->modelDefHandle, &useAction->renderEntity );
+					gameRenderWorld->UpdateEntityDef(
+						useAction->modelDefHandle, &useAction->renderEntity );
 #endif
 				}
 				ApplyFade( fxaction, *useAction, time, actualStart );
@@ -520,7 +596,8 @@ void idEntityFx::Run( int time ) {
 			}
 			case FX_LAUNCH: {
 				if ( gameLocal.isClient ) {
-					// client never spawns entities outside of ClientReadSnapshot
+					// client never spawns entities outside of
+					// ClientReadSnapshot
 					useAction->launched = true;
 					break;
 				}
@@ -528,15 +605,19 @@ void idEntityFx::Run( int time ) {
 					useAction->launched = true;
 					projectile = NULL;
 					// FIXME: may need to cache this if it is slow
-					projectileDef = gameLocal.FindEntityDefDict( fxaction.data, false );
+					projectileDef =
+						gameLocal.FindEntityDefDict( fxaction.data, false );
 					if ( !projectileDef ) {
-						gameLocal.Warning( "projectile \'%s\' not found", fxaction.data.c_str() );
+						gameLocal.Warning( "projectile \'%s\' not found",
+							fxaction.data.c_str() );
 					} else {
 						gameLocal.SpawnEntityDef( *projectileDef, &ent, false );
 						if ( ent && ent->IsType( idProjectile::Type ) ) {
-							projectile = ( idProjectile * )ent;
-							projectile->Create( this, GetPhysics()->GetOrigin(), GetPhysics()->GetAxis()[0] );
-							projectile->Launch( GetPhysics()->GetOrigin(), GetPhysics()->GetAxis()[0], vec3_origin );
+							projectile = (idProjectile *)ent;
+							projectile->Create( this, GetPhysics()->GetOrigin(),
+								GetPhysics()->GetAxis()[0] );
+							projectile->Launch( GetPhysics()->GetOrigin(),
+								GetPhysics()->GetAxis()[0], vec3_origin );
 						}
 					}
 				}
@@ -549,7 +630,7 @@ void idEntityFx::Run( int time ) {
 					break;
 				}
 				if ( !useAction->shakeStarted ) {
-					idStr	shockDefName;
+					idStr shockDefName;
 					useAction->shakeStarted = true;
 
 					shockDefName = fxaction.data;
@@ -557,13 +638,17 @@ void idEntityFx::Run( int time ) {
 						shockDefName = "func_shockwave";
 					}
 
-					projectileDef = gameLocal.FindEntityDefDict( shockDefName, false );
+					projectileDef =
+						gameLocal.FindEntityDefDict( shockDefName, false );
 					if ( !projectileDef ) {
-						gameLocal.Warning( "shockwave \'%s\' not found", shockDefName.c_str() );
+						gameLocal.Warning( "shockwave \'%s\' not found",
+							shockDefName.c_str() );
 					} else {
 						gameLocal.SpawnEntityDef( *projectileDef, &ent );
-						ent->SetOrigin( GetPhysics()->GetOrigin() + fxaction.offset );
-						ent->PostEventMS( &EV_Remove, ent->spawnArgs.GetInt( "duration" ) );
+						ent->SetOrigin(
+							GetPhysics()->GetOrigin() + fxaction.offset );
+						ent->PostEventMS(
+							&EV_Remove, ent->spawnArgs.GetInt( "duration" ) );
 					}
 				}
 				break;
@@ -601,7 +686,6 @@ idEntityFx::Spawn
 ================
 */
 void idEntityFx::Spawn( void ) {
-
 	if ( g_skipFX.GetBool() ) {
 		return;
 	}
@@ -614,7 +698,8 @@ void idEntityFx::Spawn( void ) {
 	}
 	if ( !spawnArgs.GetBool( "triggered" ) ) {
 		Setup( fx );
-		if ( spawnArgs.GetBool( "test" ) || spawnArgs.GetBool( "start" ) || spawnArgs.GetFloat ( "restart" ) ) {
+		if ( spawnArgs.GetBool( "test" ) || spawnArgs.GetBool( "start" )
+			|| spawnArgs.GetFloat( "restart" ) ) {
 			PostEventMS( &EV_Activate, 0, this );
 		}
 	}
@@ -648,7 +733,6 @@ idEntityFx::Event_ClearFx
 ================
 */
 void idEntityFx::Event_ClearFx( void ) {
-
 	if ( g_skipFX.GetBool() ) {
 		return;
 	}
@@ -657,10 +741,11 @@ void idEntityFx::Event_ClearFx( void ) {
 	CleanUp();
 	BecomeInactive( TH_THINK );
 
-	if ( spawnArgs.GetBool("test") ) {
+	if ( spawnArgs.GetBool( "test" ) ) {
 		PostEventMS( &EV_Activate, 0, this );
 	} else {
-		if ( spawnArgs.GetFloat( "restart" ) || !spawnArgs.GetBool( "triggered")) {
+		if ( spawnArgs.GetFloat( "restart" )
+			|| !spawnArgs.GetBool( "triggered" ) ) {
 			float rest = spawnArgs.GetFloat( "restart", "0" );
 			if ( rest == 0.0f ) {
 				PostEventSec( &EV_Remove, 0.1f );
@@ -678,19 +763,18 @@ idEntityFx::Event_Trigger
 ================
 */
 void idEntityFx::Event_Trigger( idEntity *activator ) {
-
 	if ( g_skipFX.GetBool() ) {
 		return;
 	}
 
-	float		fxActionDelay;
+	float       fxActionDelay;
 	const char *fx;
 
 	if ( gameLocal.time < nextTriggerTime ) {
 		return;
 	}
 
-	if ( spawnArgs.GetString( "fx", "", &fx) ) {
+	if ( spawnArgs.GetString( "fx", "", &fx ) ) {
 		Setup( fx );
 		Start( gameLocal.time );
 		PostEventMS( &EV_Fx_KillFx, Duration() );
@@ -707,14 +791,13 @@ void idEntityFx::Event_Trigger( idEntity *activator ) {
 	PostEventSec( &EV_Fx_Action, fxActionDelay, activator );
 }
 
-
 /*
 ================
 idEntityFx::StartFx
 ================
 */
-idEntityFx *idEntityFx::StartFx( const char *fx, const idVec3 *useOrigin, const idMat3 *useAxis, idEntity *ent, bool bind ) {
-
+idEntityFx *idEntityFx::StartFx( const char *fx, const idVec3 *useOrigin,
+	const idMat3 *useAxis, idEntity *ent, bool bind ) {
 	if ( g_skipFX.GetBool() || !fx || !*fx ) {
 		return NULL;
 	}
@@ -722,13 +805,15 @@ idEntityFx *idEntityFx::StartFx( const char *fx, const idVec3 *useOrigin, const 
 	idDict args;
 	args.SetBool( "start", true );
 	args.Set( "fx", fx );
-	idEntityFx *nfx = static_cast<idEntityFx *>( gameLocal.SpawnEntityType( idEntityFx::Type, &args ) );
+	idEntityFx *nfx = static_cast<idEntityFx *>(
+		gameLocal.SpawnEntityType( idEntityFx::Type, &args ) );
 	if ( nfx->Joint() && *nfx->Joint() ) {
 		nfx->BindToJoint( ent, nfx->Joint(), true );
 		nfx->SetOrigin( vec3_origin );
 	} else {
-		nfx->SetOrigin( (useOrigin) ? *useOrigin : ent->GetPhysics()->GetOrigin() );
-		nfx->SetAxis( (useAxis) ? *useAxis : ent->GetPhysics()->GetAxis() );
+		nfx->SetOrigin(
+			( useOrigin ) ? *useOrigin : ent->GetPhysics()->GetOrigin() );
+		nfx->SetAxis( ( useAxis ) ? *useAxis : ent->GetPhysics()->GetAxis() );
 	}
 
 	if ( bind ) {
@@ -749,7 +834,9 @@ idEntityFx::WriteToSnapshot
 void idEntityFx::WriteToSnapshot( idBitMsgDelta &msg ) const {
 	GetPhysics()->WriteToSnapshot( msg );
 	WriteBindToSnapshot( msg );
-	msg.WriteLong( ( fxEffect != NULL ) ? gameLocal.ServerRemapDecl( -1, DECL_FX, fxEffect->Index() ) : -1 );
+	msg.WriteLong( ( fxEffect != NULL )
+			? gameLocal.ServerRemapDecl( -1, DECL_FX, fxEffect->Index() )
+			: -1 );
 	msg.WriteLong( started );
 }
 
@@ -773,7 +860,8 @@ void idEntityFx::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 			started = 0;
 			return;
 		}
-		const idDeclFX *fx = static_cast<const idDeclFX *>( declManager->DeclByIndex( DECL_FX, fx_index ) );
+		const idDeclFX *fx = static_cast<const idDeclFX *>(
+			declManager->DeclByIndex( DECL_FX, fx_index ) );
 		if ( !fx ) {
 			gameLocal.Error( "FX at index %d not found", fx_index );
 		}
@@ -789,23 +877,23 @@ idEntityFx::ClientPredictionThink
 =================
 */
 void idEntityFx::ClientPredictionThink( void ) {
-	if ( gameLocal.isNewFrame ) { 
-		Run( gameLocal.time ); 
+	if ( gameLocal.isNewFrame ) {
+		Run( gameLocal.time );
 	}
 	RunPhysics();
 	Present();
 }
 
 /*
-===============================================================================
+==============================================================================
 
   idTeleporter
-	
-===============================================================================
+
+==============================================================================
 */
 
 CLASS_DECLARATION( idEntityFx, idTeleporter )
-	EVENT( EV_Fx_Action,	idTeleporter::Event_DoAction )
+	EVENT( EV_Fx_Action, idTeleporter::Event_DoAction )
 END_CLASS
 
 /*

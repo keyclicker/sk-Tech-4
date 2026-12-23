@@ -10,16 +10,24 @@
 #include <initializer_list>
 
 /*
-===============================================================================
+==============================================================================
 
-	GUI parser, expressions and scripts, with guis/test.gui
+    GUI parser, expressions and scripts, with guis/test.gui
 
-===============================================================================
+==============================================================================
 */
 
-static const char *	variables[] = {
-	"rect", "visible", "text", "rotate", "backcolor", "forecolor",
-	"matcolor", "counter", "scale", "tint",
+static const char *variables[] = {
+	"rect",
+	"visible",
+	"text",
+	"rotate",
+	"backcolor",
+	"forecolor",
+	"matcolor",
+	"counter",
+	"scale",
+	"tint",
 };
 
 /*
@@ -29,9 +37,10 @@ Describe
 The variables of some windows and the state of the gui
 ================
 */
-static idStr Describe( idUserInterface *gui,
-		std::initializer_list<const char *> windows ) {
-	idWindow *desktop = static_cast<idUserInterfaceLocal *>( gui )->GetDesktop();
+static idStr Describe(
+	idUserInterface *gui, std::initializer_list<const char *> windows ) {
+	idWindow *desktop =
+		static_cast<idUserInterfaceLocal *>( gui )->GetDesktop();
 	idStr text;
 
 	for ( const char *name : windows ) {
@@ -46,9 +55,9 @@ static idStr Describe( idUserInterface *gui,
 		text += va( "%s%s\n", name, window->win ? "" : " (simple)" );
 
 		for ( const char *variable : variables ) {
-			idWinVar *var = window->win ?
-				window->win->GetWinVarByName( variable ) :
-				window->simp->GetWinVarByName( variable );
+			idWinVar *var = window->win
+				? window->win->GetWinVarByName( variable )
+				: window->simp->GetWinVarByName( variable );
 
 			if ( var ) {
 				text += va( "\t%s = %s\n", variable, var->c_str() );
@@ -60,8 +69,8 @@ static idStr Describe( idUserInterface *gui,
 	text += "state\n";
 	for ( int i = 0; i < state.GetNumKeyVals(); i++ ) {
 		const idKeyValue *pair = state.GetKeyVal( i );
-		text += va( "\t%s = %s\n", pair->GetKey().c_str(),
-			pair->GetValue().c_str() );
+		text += va(
+			"\t%s = %s\n", pair->GetKey().c_str(), pair->GetValue().c_str() );
 	}
 
 	return text;
@@ -83,8 +92,17 @@ static idUserInterface *LoadGui() {
 }
 
 TEST( gui, expressions ) {
-	const auto all = { "Desktop", "Arithmetic", "State", "Logic", "Table",
-		"Label", "Slider", "Clock", "Button" };
+	const auto all = {
+		"Desktop",
+		"Arithmetic",
+		"State",
+		"Logic",
+		"Table",
+		"Label",
+		"Slider",
+		"Clock",
+		"Button",
+	};
 	idUserInterface *gui = LoadGui();
 
 	gui->Redraw( 0 );
@@ -102,16 +120,17 @@ TEST( gui, expressions ) {
 }
 
 TEST( gui, scripts ) {
-	const auto changing = { "Label", "Slider", "Clock" };
+	const auto       changing = { "Label", "Slider", "Clock" };
 	idUserInterface *gui = LoadGui();
-	idStr text;
+	idStr            text;
 
 	gui->Activate( true, 0 );
 	for ( int time = 0; time <= 1200; time += 100 ) {
 		gui->Redraw( time );
 
 		if ( time % 300 == 0 ) {
-			text += va( "time %d\n\n%s\n", time, Describe( gui, changing ).c_str() );
+			text += va(
+				"time %d\n\n%s\n", time, Describe( gui, changing ).c_str() );
 		}
 	}
 
@@ -126,7 +145,7 @@ TEST( gui, scripts ) {
 
 TEST( gui, mouse ) {
 	idUserInterface *gui = LoadGui();
-	idStr text;
+	idStr            text;
 
 	gui->Activate( true, 0 );
 	gui->Redraw( 0 );

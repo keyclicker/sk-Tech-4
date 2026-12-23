@@ -6,26 +6,27 @@
 #include "sdl_local.h"
 
 /*
-===============================================================================
+==============================================================================
 
-	Keyboard, mouse, text and clipboard.
+    Keyboard, mouse, text and clipboard.
 
-	id's key numbers are lowercase ASCII for the keys that type it, in the
-	user's layout, and K_* for the rest. The text system is Latin-1.
+    id's key numbers are lowercase ASCII for the keys that type it, in the
+    user's layout, and K_* for the rest. The text system is Latin-1.
 
-===============================================================================
+==============================================================================
 */
 
-idCVar in_nograb( "in_nograb", "0", CVAR_SYSTEM | CVAR_NOCHEAT | CVAR_BOOL, "don't capture the mouse, for debugging" );
+idCVar in_nograb( "in_nograb", "0", CVAR_SYSTEM | CVAR_NOCHEAT | CVAR_BOOL,
+	"don't capture the mouse, for debugging" );
 
 // what the engine asked for, which in_nograb overrides
-static bool		mouseWanted = false;
+static bool mouseWanted = false;
 
 // SDL moves the mouse in fractions, the engine wants whole steps
-static float	mouseRemainder[2];
+static float mouseRemainder[2];
 
 // the console key opens the console, what it types stays out of there
-static bool		skipText = false;
+static bool skipText = false;
 
 /*
 ================
@@ -41,71 +42,71 @@ static int KeyFromSDL( const SDL_KeyboardEvent &event ) {
 	}
 
 	switch ( event.key ) {
-		case SDLK_BACKSPACE:		return K_BACKSPACE;
-		case SDLK_DELETE:			return K_DEL;
-		case SDLK_INSERT:			return K_INS;
-		case SDLK_HOME:				return K_HOME;
-		case SDLK_END:				return K_END;
-		case SDLK_PAGEUP:			return K_PGUP;
-		case SDLK_PAGEDOWN:			return K_PGDN;
+		case SDLK_BACKSPACE: return K_BACKSPACE;
+		case SDLK_DELETE: return K_DEL;
+		case SDLK_INSERT: return K_INS;
+		case SDLK_HOME: return K_HOME;
+		case SDLK_END: return K_END;
+		case SDLK_PAGEUP: return K_PGUP;
+		case SDLK_PAGEDOWN: return K_PGDN;
 
-		case SDLK_UP:				return K_UPARROW;
-		case SDLK_DOWN:				return K_DOWNARROW;
-		case SDLK_LEFT:				return K_LEFTARROW;
-		case SDLK_RIGHT:			return K_RIGHTARROW;
+		case SDLK_UP: return K_UPARROW;
+		case SDLK_DOWN: return K_DOWNARROW;
+		case SDLK_LEFT: return K_LEFTARROW;
+		case SDLK_RIGHT: return K_RIGHTARROW;
 
-		case SDLK_LALT:				return K_ALT;
-		case SDLK_RALT:				return K_RIGHT_ALT;
-		case SDLK_MODE:				return K_RIGHT_ALT;
-		case SDLK_LCTRL:			return K_CTRL;
-		case SDLK_RCTRL:			return K_CTRL;
-		case SDLK_LSHIFT:			return K_SHIFT;
-		case SDLK_RSHIFT:			return K_SHIFT;
-		case SDLK_LGUI:				return K_LWIN;
-		case SDLK_RGUI:				return K_RWIN;
-		case SDLK_APPLICATION:		return K_MENU;
-		case SDLK_MENU:				return K_MENU;
+		case SDLK_LALT: return K_ALT;
+		case SDLK_RALT: return K_RIGHT_ALT;
+		case SDLK_MODE: return K_RIGHT_ALT;
+		case SDLK_LCTRL: return K_CTRL;
+		case SDLK_RCTRL: return K_CTRL;
+		case SDLK_LSHIFT: return K_SHIFT;
+		case SDLK_RSHIFT: return K_SHIFT;
+		case SDLK_LGUI: return K_LWIN;
+		case SDLK_RGUI: return K_RWIN;
+		case SDLK_APPLICATION: return K_MENU;
+		case SDLK_MENU: return K_MENU;
 
-		case SDLK_CAPSLOCK:			return K_CAPSLOCK;
-		case SDLK_SCROLLLOCK:		return K_SCROLL;
-		case SDLK_POWER:			return K_POWER;
-		case SDLK_PAUSE:			return K_PAUSE;
-		case SDLK_PRINTSCREEN:		return K_PRINT_SCR;
+		case SDLK_CAPSLOCK: return K_CAPSLOCK;
+		case SDLK_SCROLLLOCK: return K_SCROLL;
+		case SDLK_POWER: return K_POWER;
+		case SDLK_PAUSE: return K_PAUSE;
+		case SDLK_PRINTSCREEN: return K_PRINT_SCR;
 
-		case SDLK_F1:				return K_F1;
-		case SDLK_F2:				return K_F2;
-		case SDLK_F3:				return K_F3;
-		case SDLK_F4:				return K_F4;
-		case SDLK_F5:				return K_F5;
-		case SDLK_F6:				return K_F6;
-		case SDLK_F7:				return K_F7;
-		case SDLK_F8:				return K_F8;
-		case SDLK_F9:				return K_F9;
-		case SDLK_F10:				return K_F10;
-		case SDLK_F11:				return K_F11;
-		case SDLK_F12:				return K_F12;
-		case SDLK_F13:				return K_F13;
-		case SDLK_F14:				return K_F14;
-		case SDLK_F15:				return K_F15;
+		case SDLK_F1: return K_F1;
+		case SDLK_F2: return K_F2;
+		case SDLK_F3: return K_F3;
+		case SDLK_F4: return K_F4;
+		case SDLK_F5: return K_F5;
+		case SDLK_F6: return K_F6;
+		case SDLK_F7: return K_F7;
+		case SDLK_F8: return K_F8;
+		case SDLK_F9: return K_F9;
+		case SDLK_F10: return K_F10;
+		case SDLK_F11: return K_F11;
+		case SDLK_F12: return K_F12;
+		case SDLK_F13: return K_F13;
+		case SDLK_F14: return K_F14;
+		case SDLK_F15: return K_F15;
 
-		case SDLK_KP_7:				return K_KP_HOME;
-		case SDLK_KP_8:				return K_KP_UPARROW;
-		case SDLK_KP_9:				return K_KP_PGUP;
-		case SDLK_KP_4:				return K_KP_LEFTARROW;
-		case SDLK_KP_5:				return K_KP_5;
-		case SDLK_KP_6:				return K_KP_RIGHTARROW;
-		case SDLK_KP_1:				return K_KP_END;
-		case SDLK_KP_2:				return K_KP_DOWNARROW;
-		case SDLK_KP_3:				return K_KP_PGDN;
-		case SDLK_KP_0:				return K_KP_INS;
-		case SDLK_KP_PERIOD:		return K_KP_DEL;
-		case SDLK_KP_ENTER:			return K_KP_ENTER;
-		case SDLK_KP_DIVIDE:		return K_KP_SLASH;
-		case SDLK_KP_MULTIPLY:		return K_KP_STAR;
-		case SDLK_KP_MINUS:			return K_KP_MINUS;
-		case SDLK_KP_PLUS:			return K_KP_PLUS;
-		case SDLK_KP_EQUALS:		return K_KP_EQUALS;
-		case SDLK_NUMLOCKCLEAR:		return K_KP_NUMLOCK;
+		case SDLK_KP_7: return K_KP_HOME;
+		case SDLK_KP_8: return K_KP_UPARROW;
+		case SDLK_KP_9: return K_KP_PGUP;
+		case SDLK_KP_4: return K_KP_LEFTARROW;
+		case SDLK_KP_5: return K_KP_5;
+		case SDLK_KP_6: return K_KP_RIGHTARROW;
+		case SDLK_KP_1: return K_KP_END;
+		case SDLK_KP_2: return K_KP_DOWNARROW;
+		case SDLK_KP_3: return K_KP_PGDN;
+		case SDLK_KP_0: return K_KP_INS;
+		case SDLK_KP_PERIOD: return K_KP_DEL;
+		case SDLK_KP_ENTER: return K_KP_ENTER;
+		case SDLK_KP_DIVIDE: return K_KP_SLASH;
+		case SDLK_KP_MULTIPLY: return K_KP_STAR;
+		case SDLK_KP_MINUS: return K_KP_MINUS;
+		case SDLK_KP_PLUS: return K_KP_PLUS;
+		case SDLK_KP_EQUALS: return K_KP_EQUALS;
+		case SDLK_NUMLOCKCLEAR: return K_KP_NUMLOCK;
 
 		// keys of western european layouts, numbered as their Latin-1 character
 		case K_INVERTED_EXCLAMATION:
@@ -118,8 +119,7 @@ static int KeyFromSDL( const SDL_KeyboardEvent &event ) {
 		case K_GRAVE_I:
 		case K_TILDE_N:
 		case K_GRAVE_O:
-		case K_GRAVE_U:
-			return event.key;
+		case K_GRAVE_U: return event.key;
 	}
 
 	return event.key < 127 ? event.key : 0;
@@ -135,7 +135,8 @@ static void KeyEvent( const SDL_KeyboardEvent &event ) {
 	if ( event.key == SDLK_RETURN && ( event.mod & SDL_KMOD_ALT ) ) {
 		if ( event.down && !event.repeat ) {
 			r_fullscreen.SetBool( !glConfig.isFullscreen );
-			cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "vid_restart partial\n" );
+			cmdSystem->BufferCommandText(
+				CMD_EXEC_APPEND, "vid_restart partial\n" );
 		}
 		return;
 	}
@@ -186,7 +187,8 @@ MouseMotionEvent
 ================
 */
 static void MouseMotionEvent( const SDL_MouseMotionEvent &event ) {
-	if ( !SDL_GetWindowRelativeMouseMode( sdlWindow ) && !in_nograb.GetBool() ) {
+	if ( !SDL_GetWindowRelativeMouseMode( sdlWindow )
+		&& !in_nograb.GetBool() ) {
 		return;
 	}
 
@@ -215,10 +217,10 @@ static void MouseButtonEvent( const SDL_MouseButtonEvent &event ) {
 	int button;
 
 	switch ( event.button ) {
-		case SDL_BUTTON_LEFT:	button = 0; break;
-		case SDL_BUTTON_RIGHT:	button = 1; break;
-		case SDL_BUTTON_MIDDLE:	button = 2; break;
-		default:				button = event.button - 1; break;
+		case SDL_BUTTON_LEFT: button = 0; break;
+		case SDL_BUTTON_RIGHT: button = 1; break;
+		case SDL_BUTTON_MIDDLE: button = 2; break;
+		default: button = event.button - 1; break;
 	}
 	if ( button > K_MOUSE8 - K_MOUSE1 ) {
 		return;
@@ -277,12 +279,8 @@ void Sys_PumpInput( void ) {
 	while ( SDL_PollEvent( &event ) ) {
 		switch ( event.type ) {
 			case SDL_EVENT_KEY_DOWN:
-			case SDL_EVENT_KEY_UP:
-				KeyEvent( event.key );
-				break;
-			case SDL_EVENT_TEXT_INPUT:
-				TextEvent( event.text.text );
-				break;
+			case SDL_EVENT_KEY_UP: KeyEvent( event.key ); break;
+			case SDL_EVENT_TEXT_INPUT: TextEvent( event.text.text ); break;
 
 			case SDL_EVENT_MOUSE_MOTION:
 				MouseMotionEvent( event.motion );
@@ -291,9 +289,7 @@ void Sys_PumpInput( void ) {
 			case SDL_EVENT_MOUSE_BUTTON_UP:
 				MouseButtonEvent( event.button );
 				break;
-			case SDL_EVENT_MOUSE_WHEEL:
-				MouseWheelEvent( event.wheel );
-				break;
+			case SDL_EVENT_MOUSE_WHEEL: MouseWheelEvent( event.wheel ); break;
 
 			case SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED:
 			case SDL_EVENT_WINDOW_ENTER_FULLSCREEN:
@@ -342,7 +338,7 @@ void Sys_InitInput( void ) {
 Sys_ShutdownInput
 ================
 */
-void Sys_ShutdownInput( void ) { }
+void Sys_ShutdownInput( void ) {}
 
 /*
 ================
@@ -368,8 +364,8 @@ char *Sys_GetClipboardData( void ) {
 	}
 
 	char *utf8 = SDL_GetClipboardText();
-	char *latin = static_cast< char * >( Mem_Alloc( strlen( utf8 ) + 1 ) );
-	int length = 0;
+	char *latin = static_cast<char *>( Mem_Alloc( strlen( utf8 ) + 1 ) );
+	int   length = 0;
 
 	const char *text = utf8;
 	while ( const Uint32 ch = SDL_StepUTF8( &text, NULL ) ) {

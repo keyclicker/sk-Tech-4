@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -45,8 +51,7 @@ idAAS *idAAS::Alloc( void ) {
 idAAS::idAAS
 ============
 */
-idAAS::~idAAS( void ) {
-}
+idAAS::~idAAS( void ) {}
 
 /*
 ============
@@ -72,11 +77,11 @@ idAASLocal::Init
 ============
 */
 bool idAASLocal::Init( const idStr &mapName, unsigned int mapFileCRC ) {
-	if ( file && mapName.Icmp( file->GetName() ) == 0 && mapFileCRC == file->GetCRC() ) {
+	if ( file && mapName.Icmp( file->GetName() ) == 0
+		&& mapFileCRC == file->GetCRC() ) {
 		common->Printf( "Keeping %s\n", file->GetName() );
 		RemoveAllObstacles();
-	}
-	else {
+	} else {
 		Shutdown();
 
 		file = AASFileManager->LoadAAS( mapName, mapFileCRC );
@@ -146,12 +151,14 @@ int idAASLocal::PointAreaNum( const idVec3 &origin ) const {
 idAASLocal::PointReachableAreaNum
 ============
 */
-int idAASLocal::PointReachableAreaNum( const idVec3 &origin, const idBounds &searchBounds, const int areaFlags ) const {
+int idAASLocal::PointReachableAreaNum( const idVec3 &origin,
+	const idBounds &searchBounds, const int areaFlags ) const {
 	if ( !file ) {
 		return 0;
 	}
 
-	return file->PointReachableAreaNum( origin, searchBounds, areaFlags, TFL_INVALID );
+	return file->PointReachableAreaNum(
+		origin, searchBounds, areaFlags, TFL_INVALID );
 }
 
 /*
@@ -159,11 +166,12 @@ int idAASLocal::PointReachableAreaNum( const idVec3 &origin, const idBounds &sea
 idAASLocal::BoundsReachableAreaNum
 ============
 */
-int idAASLocal::BoundsReachableAreaNum( const idBounds &bounds, const int areaFlags ) const {
+int idAASLocal::BoundsReachableAreaNum(
+	const idBounds &bounds, const int areaFlags ) const {
 	if ( !file ) {
 		return 0;
 	}
-	
+
 	return file->BoundsReachableAreaNum( bounds, areaFlags, TFL_INVALID );
 }
 
@@ -220,7 +228,8 @@ int idAASLocal::AreaTravelFlags( int areaNum ) const {
 idAASLocal::Trace
 ============
 */
-bool idAASLocal::Trace( aasTrace_t &trace, const idVec3 &start, const idVec3 &end ) const {
+bool idAASLocal::Trace(
+	aasTrace_t &trace, const idVec3 &start, const idVec3 &end ) const {
 	if ( !file ) {
 		trace.fraction = 0.0f;
 		trace.lastAreaNum = 0;
@@ -253,9 +262,9 @@ void idAASLocal::GetEdgeVertexNumbers( int edgeNum, int verts[2] ) const {
 		verts[0] = verts[1] = 0;
 		return;
 	}
-	const int *v = file->GetEdge( abs(edgeNum) ).vertexNum;
-	verts[0] = v[INTSIGNBITSET(edgeNum)];
-	verts[1] = v[INTSIGNBITNOTSET(edgeNum)];
+	const int *v = file->GetEdge( abs( edgeNum ) ).vertexNum;
+	verts[0] = v[INTSIGNBITSET( edgeNum )];
+	verts[1] = v[INTSIGNBITNOTSET( edgeNum )];
 }
 
 /*
@@ -269,7 +278,7 @@ void idAASLocal::GetEdge( int edgeNum, idVec3 &start, idVec3 &end ) const {
 		end.Zero();
 		return;
 	}
-	const int *v = file->GetEdge( abs(edgeNum) ).vertexNum;
-	start = file->GetVertex( v[INTSIGNBITSET(edgeNum)] );
-	end = file->GetVertex( v[INTSIGNBITNOTSET(edgeNum)] );
+	const int *v = file->GetEdge( abs( edgeNum ) ).vertexNum;
+	start = file->GetVertex( v[INTSIGNBITSET( edgeNum )] );
+	end = file->GetVertex( v[INTSIGNBITNOTSET( edgeNum )] );
 }

@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -46,8 +52,8 @@ locks
 */
 
 // we use an extra lock for the local stuff
-const int MAX_LOCAL_CRITICAL_SECTIONS = MAX_CRITICAL_SECTIONS + 1;
-static pthread_mutex_t global_lock[ MAX_LOCAL_CRITICAL_SECTIONS ];
+const int              MAX_LOCAL_CRITICAL_SECTIONS = MAX_CRITICAL_SECTIONS + 1;
+static pthread_mutex_t global_lock[MAX_LOCAL_CRITICAL_SECTIONS];
 
 /*
 ==================
@@ -74,17 +80,19 @@ void Sys_LeaveCriticalSection( int index ) {
 wait and trigger events
 we use a single lock to manipulate the conditions, MAX_LOCAL_CRITICAL_SECTIONS-1
 
-the semantics match the win32 version. signals raised while no one is waiting stay raised until a wait happens (which then does a simple pass-through)
+the semantics match the win32 version. signals raised while no one is waiting
+stay raised until a wait happens (which then does a simple pass-through)
 
-NOTE: we use the same mutex for all the events. I don't think this would become much of a problem
-cond_wait unlocks atomically with setting the wait condition, and locks it back before exiting the function
-the potential for time wasting lock waits is very low
+NOTE: we use the same mutex for all the events. I don't think this would become
+much of a problem cond_wait unlocks atomically with setting the wait condition,
+and locks it back before exiting the function the potential for time wasting
+lock waits is very low
 ======================================================
 */
 
-pthread_cond_t	event_cond[ MAX_TRIGGER_EVENTS ];
-bool			signaled[ MAX_TRIGGER_EVENTS ];
-bool			waiting[ MAX_TRIGGER_EVENTS ];
+pthread_cond_t event_cond[MAX_TRIGGER_EVENTS];
+bool           signaled[MAX_TRIGGER_EVENTS];
+bool           waiting[MAX_TRIGGER_EVENTS];
 
 /*
 ==================
@@ -94,14 +102,18 @@ Sys_WaitForEvent
 void Sys_WaitForEvent( int index ) {
 	assert( index >= 0 && index < MAX_TRIGGER_EVENTS );
 	Sys_EnterCriticalSection( MAX_LOCAL_CRITICAL_SECTIONS - 1 );
-	assert( !waiting[ index ] );	// WaitForEvent from multiple threads? that wouldn't be good
-	if ( signaled[ index ] ) {
-		// emulate windows behaviour: signal has been raised already. clear and keep going
-		signaled[ index ] = false;
+
+	// WaitForEvent from multiple threads? that wouldn't be good
+	assert( !waiting[index] );
+	if ( signaled[index] ) {
+		// emulate windows behaviour: signal has been raised already. clear and
+		// keep going
+		signaled[index] = false;
 	} else {
-		waiting[ index ] = true;
-		pthread_cond_wait( &event_cond[ index ], &global_lock[ MAX_LOCAL_CRITICAL_SECTIONS - 1 ] );
-		waiting[ index ] = false;
+		waiting[index] = true;
+		pthread_cond_wait(
+			&event_cond[index], &global_lock[MAX_LOCAL_CRITICAL_SECTIONS - 1] );
+		waiting[index] = false;
 	}
 	Sys_LeaveCriticalSection( MAX_LOCAL_CRITICAL_SECTIONS - 1 );
 }
@@ -114,11 +126,12 @@ Sys_TriggerEvent
 void Sys_TriggerEvent( int index ) {
 	assert( index >= 0 && index < MAX_TRIGGER_EVENTS );
 	Sys_EnterCriticalSection( MAX_LOCAL_CRITICAL_SECTIONS - 1 );
-	if ( waiting[ index ] ) {		
-		pthread_cond_signal( &event_cond[ index ] );
+	if ( waiting[index] ) {
+		pthread_cond_signal( &event_cond[index] );
 	} else {
-		// emulate windows behaviour: if no thread is waiting, leave the signal on so next wait keeps going
-		signaled[ index ] = true;
+		// emulate windows behaviour: if no thread is waiting, leave the signal
+		// on so next wait keeps going
+		signaled[index] = true;
 	}
 	Sys_LeaveCriticalSection( MAX_LOCAL_CRITICAL_SECTIONS - 1 );
 }
@@ -132,8 +145,7 @@ void Sys_Sleep( int msec ) {
 	struct timespec left = { msec / 1000, ( msec % 1000 ) * 1000000L };
 
 	// keep sleeping when a signal interrupts
-	while ( nanosleep( &left, &left ) == -1 && errno == EINTR ) {
-	}
+	while ( nanosleep( &left, &left ) == -1 && errno == EINTR ) {}
 }
 
 /*
@@ -147,31 +159,35 @@ xthreadInfo *g_threads[MAX_THREADS];
 
 int g_thread_count = 0;
 
-typedef void *(*pthread_function_t) (void *);
+typedef void *( *pthread_function_t )( void * );
 
 /*
 ==================
 Sys_CreateThread
 ==================
 */
-void Sys_CreateThread( xthread_t function, void *parms, xthreadPriority priority, xthreadInfo& info, const char *name, xthreadInfo **threads, int *thread_count ) {
-	Sys_EnterCriticalSection( );		
+void Sys_CreateThread( xthread_t function, void *parms,
+	xthreadPriority priority, xthreadInfo &info, const char *name,
+	xthreadInfo **threads, int *thread_count ) {
+	Sys_EnterCriticalSection();
 	pthread_attr_t attr;
 	pthread_attr_init( &attr );
 	if ( pthread_attr_setdetachstate( &attr, PTHREAD_CREATE_JOINABLE ) != 0 ) {
 		common->Error( "ERROR: pthread_attr_setdetachstate %s failed\n", name );
 	}
-	if ( pthread_create( ( pthread_t* )&info.threadHandle, &attr, function, parms ) != 0 ) {
+	if ( pthread_create(
+			 (pthread_t *)&info.threadHandle, &attr, function, parms )
+		!= 0 ) {
 		common->Error( "ERROR: pthread_create %s failed\n", name );
 	}
 	pthread_attr_destroy( &attr );
 	info.name = name;
 	if ( *thread_count < MAX_THREADS ) {
-		threads[ ( *thread_count )++ ] = &info;
+		threads[( *thread_count )++] = &info;
 	} else {
 		common->DPrintf( "WARNING: MAX_THREADS reached\n" );
 	}
-	Sys_LeaveCriticalSection( );
+	Sys_LeaveCriticalSection();
 }
 
 /*
@@ -179,30 +195,31 @@ void Sys_CreateThread( xthread_t function, void *parms, xthreadPriority priority
 Sys_DestroyThread
 ==================
 */
-void Sys_DestroyThread( xthreadInfo& info ) {
-	// the target thread must have a cancelation point, otherwise pthread_cancel is useless
+void Sys_DestroyThread( xthreadInfo &info ) {
+	// the target thread must have a cancelation point, otherwise pthread_cancel
+	// is useless
 	assert( info.threadHandle );
-	if ( pthread_cancel( ( pthread_t )info.threadHandle ) != 0 ) {
+	if ( pthread_cancel( (pthread_t)info.threadHandle ) != 0 ) {
 		common->Error( "ERROR: pthread_cancel %s failed\n", info.name );
 	}
-	if ( pthread_join( ( pthread_t )info.threadHandle, NULL ) != 0 ) {
+	if ( pthread_join( (pthread_t)info.threadHandle, NULL ) != 0 ) {
 		common->Error( "ERROR: pthread_join %s failed\n", info.name );
 	}
 	info.threadHandle = 0;
-	Sys_EnterCriticalSection( );
-	for( int i = 0 ; i < g_thread_count ; i++ ) {
-		if ( &info == g_threads[ i ] ) {
-			g_threads[ i ] = NULL;
+	Sys_EnterCriticalSection();
+	for ( int i = 0; i < g_thread_count; i++ ) {
+		if ( &info == g_threads[i] ) {
+			g_threads[i] = NULL;
 			int j;
-			for( j = i+1 ; j < g_thread_count ; j++ ) {
-				g_threads[ j-1 ] = g_threads[ j ];
+			for ( j = i + 1; j < g_thread_count; j++ ) {
+				g_threads[j - 1] = g_threads[j];
 			}
-			g_threads[ j-1 ] = NULL;
+			g_threads[j - 1] = NULL;
 			g_thread_count--;
 			break;
 		}
 	}
-	Sys_LeaveCriticalSection( );
+	Sys_LeaveCriticalSection();
 }
 
 /*
@@ -211,22 +228,22 @@ Sys_GetThreadName
 find the name of the calling thread
 ==================
 */
-const char* Sys_GetThreadName( int *index ) {
-	Sys_EnterCriticalSection( );
+const char *Sys_GetThreadName( int *index ) {
+	Sys_EnterCriticalSection();
 	pthread_t thread = pthread_self();
-	for( int i = 0 ; i < g_thread_count ; i++ ) {
-		if ( thread == (pthread_t)g_threads[ i ]->threadHandle ) {
+	for ( int i = 0; i < g_thread_count; i++ ) {
+		if ( thread == (pthread_t)g_threads[i]->threadHandle ) {
 			if ( index ) {
 				*index = i;
 			}
-			Sys_LeaveCriticalSection( );
-			return g_threads[ i ]->name;
+			Sys_LeaveCriticalSection();
+			return g_threads[i]->name;
 		}
 	}
 	if ( index ) {
 		*index = -1;
 	}
-	Sys_LeaveCriticalSection( );
+	Sys_LeaveCriticalSection();
 	return "main";
 }
 
@@ -245,7 +262,8 @@ Posix_StartAsyncThread
 */
 void Posix_StartAsyncThread() {
 	if ( asyncThread.threadHandle == 0 ) {
-		Sys_CreateThread( Sys_AsyncThread, NULL, THREAD_NORMAL, asyncThread, "Async", g_threads, &g_thread_count );
+		Sys_CreateThread( Sys_AsyncThread, NULL, THREAD_NORMAL, asyncThread,
+			"Async", g_threads, &g_thread_count );
 	} else {
 		common->Printf( "Async thread already running\n" );
 	}
@@ -257,8 +275,8 @@ void Posix_StartAsyncThread() {
 Posix_InitPThreads
 ==================
 */
-void Posix_InitPThreads( ) {
-	int i;
+void Posix_InitPThreads() {
+	int                 i;
 	pthread_mutexattr_t attr;
 
 	// init critical sections
@@ -271,14 +289,13 @@ void Posix_InitPThreads( ) {
 
 	// init event sleep/triggers
 	for ( i = 0; i < MAX_TRIGGER_EVENTS; i++ ) {
-		pthread_cond_init( &event_cond[ i ], NULL );
+		pthread_cond_init( &event_cond[i], NULL );
 		signaled[i] = false;
 		waiting[i] = false;
 	}
 
 	// init threads table
 	for ( i = 0; i < MAX_THREADS; i++ ) {
-		g_threads[ i ] = NULL;
-	}	
+		g_threads[i] = NULL;
+	}
 }
-

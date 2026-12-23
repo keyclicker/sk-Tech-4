@@ -5,21 +5,21 @@
 #include <vector>
 
 /*
-===============================================================================
+==============================================================================
 
-	The C library of the desktop, for WebAssembly
+    The C library of the desktop, for WebAssembly
 
-	The golden files come from x86-64 with glibc. Emscripten has musl, whose
-	float functions round some results the other way, and whose qsort leaves
-	equal elements in another order. A map is compiled differently for it,
-	and after a few seconds so is a simulation. With these in place of
-	musl's what is left to compare is the engine: 32 bits against 64.
+    The golden files come from x86-64 with glibc. Emscripten has musl, whose
+    float functions round some results the other way, and whose qsort leaves
+    equal elements in another order. A map is compiled differently for it,
+    and after a few seconds so is a simulation. With these in place of
+    musl's what is left to compare is the engine: 32 bits against 64.
 
-	glibc rounds the exact result, and so does a detour through double. Only
-	its sin and cos are off by one bit, for 1 in 70 numbers. Look here first
-	if a new test fails on the web alone.
+    glibc rounds the exact result, and so does a detour through double. Only
+    its sin and cos are off by one bit, for 1 in 70 numbers. Look here first
+    if a new test fails on the web alone.
 
-===============================================================================
+==============================================================================
 */
 
 extern "C" {
@@ -49,8 +49,8 @@ float atanf( float a ) {
 }
 
 float atan2f( float y, float x ) {
-	return static_cast<float>( atan2( static_cast<double>( y ),
-		static_cast<double>( x ) ) );
+	return static_cast<float>(
+		atan2( static_cast<double>( y ), static_cast<double>( x ) ) );
 }
 
 /*
@@ -61,8 +61,8 @@ equal elements stay in order
 ================
 */
 void qsort( void *base, size_t num, size_t size,
-		int ( *compare )( const void *, const void * ) ) {
-	char *const elements = static_cast<char *>( base );
+	int ( *compare )( const void *, const void * ) ) {
+	char *const             elements = static_cast<char *>( base );
 	const std::vector<char> old( elements, elements + num * size );
 
 	std::vector<const char *> order( num );
@@ -70,8 +70,8 @@ void qsort( void *base, size_t num, size_t size,
 		order[i] = old.data() + i * size;
 	}
 
-	std::stable_sort( order.begin(), order.end(),
-		[compare]( const char *a, const char *b ) {
+	std::stable_sort(
+		order.begin(), order.end(), [compare]( const char *a, const char *b ) {
 			return compare( a, b ) < 0;
 		} );
 
@@ -79,5 +79,4 @@ void qsort( void *base, size_t num, size_t size,
 		memcpy( elements + i * size, order[i], size );
 	}
 }
-
 }

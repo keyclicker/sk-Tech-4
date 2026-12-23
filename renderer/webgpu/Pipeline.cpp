@@ -9,14 +9,14 @@
 #include <unordered_set>
 
 /*
-===============================================================================
+==============================================================================
 
-	Pipelines and bind groups.
+    Pipelines and bind groups.
 
-	A pipeline holds nearly all the state that OpenGL switches a piece at a
-	time. Each combination is made when it is first drawn with, and kept.
+    A pipeline holds nearly all the state that OpenGL switches a piece at a
+    time. Each combination is made when it is first drawn with, and kept.
 
-===============================================================================
+==============================================================================
 */
 
 namespace webgpu {
@@ -31,30 +31,30 @@ FNV-1a
 static size_t HashBytes( const void *data, size_t bytes ) {
 	uint64_t hash = 0xcbf29ce484222325ull;
 
-	for ( size_t i = 0 ; i < bytes ; i++ ) {
-		hash = ( hash ^ static_cast<const byte *>( data )[i] )
-			* 0x100000001b3ull;
+	for ( size_t i = 0; i < bytes; i++ ) {
+		hash =
+			( hash ^ static_cast<const byte *>( data )[i] ) * 0x100000001b3ull;
 	}
 	return hash;
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Layouts
+    Layouts
 
-===============================================================================
+==============================================================================
 */
 
-static WGPUBindGroupLayout	uniformLayout;
+static WGPUBindGroupLayout uniformLayout;
 
 struct textureLayout_t {
-	textureKinds_t			kinds;
-	WGPUBindGroupLayout		textures;
-	WGPUPipelineLayout		pipeline;
+	textureKinds_t      kinds;
+	WGPUBindGroupLayout textures;
+	WGPUPipelineLayout  pipeline;
 };
 
-static std::vector<textureLayout_t>	textureLayouts;
+static std::vector<textureLayout_t> textureLayouts;
 
 /*
 ================
@@ -66,10 +66,11 @@ Hand-written shaders have one block for both stages, the first
 WGPUBindGroupLayout UniformLayout() {
 	if ( !uniformLayout ) {
 		WGPUBindGroupLayoutEntry entries[2] = {
-			WGPU_BIND_GROUP_LAYOUT_ENTRY_INIT, WGPU_BIND_GROUP_LAYOUT_ENTRY_INIT
+			WGPU_BIND_GROUP_LAYOUT_ENTRY_INIT,
+			WGPU_BIND_GROUP_LAYOUT_ENTRY_INIT,
 		};
 
-		for ( int i = 0 ; i < 2 ; i++ ) {
+		for ( int i = 0; i < 2; i++ ) {
 			entries[i].binding = i;
 			entries[i].visibility = WGPUShaderStage_Fragment
 				| ( i ? WGPUShaderStage_None : WGPUShaderStage_Vertex );
@@ -83,8 +84,8 @@ WGPUBindGroupLayout UniformLayout() {
 		descriptor.entryCount = 2;
 		descriptor.entries = entries;
 
-		uniformLayout = wgpuDeviceCreateBindGroupLayout( gpu.device,
-			&descriptor );
+		uniformLayout =
+			wgpuDeviceCreateBindGroupLayout( gpu.device, &descriptor );
 	}
 	return uniformLayout;
 }
@@ -103,7 +104,7 @@ static const textureLayout_t &FindTextureLayout( const textureKinds_t &kinds ) {
 
 	std::vector<WGPUBindGroupLayoutEntry> entries;
 
-	for ( int unit = 0 ; unit < MAX_UNITS ; unit++ ) {
+	for ( int unit = 0; unit < MAX_UNITS; unit++ ) {
 		if ( kinds[unit] == textureKind_t::NONE ) {
 			continue;
 		}
@@ -161,23 +162,23 @@ static const textureLayout_t &FindTextureLayout( const textureKinds_t &kinds ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Vertex layouts
+    Vertex layouts
 
-===============================================================================
+==============================================================================
 */
 
 struct vertexAttribute_t {
-	int					slot;			// of ARB programs, the @location
-	int					buffer;
-	WGPUVertexFormat	format;
-	size_t				offset;
+	int              slot; // of ARB programs, the @location
+	int              buffer;
+	WGPUVertexFormat format;
+	size_t           offset;
 };
 
 struct vertexLayoutDef_t {
-	std::vector<int>				strides;
-	std::vector<vertexAttribute_t>	attributes;
+	std::vector<int>               strides;
+	std::vector<vertexAttribute_t> attributes;
 };
 
 /*
@@ -191,23 +192,51 @@ static const vertexLayoutDef_t &VertexLayout( vertexLayout_t layout ) {
 	const WGPUVertexFormat FLOAT4 = WGPUVertexFormat_Float32x4;
 	const WGPUVertexFormat COLOR = WGPUVertexFormat_Unorm8x4;
 
-	const vertexAttribute_t position = { 0, 0, FLOAT3,
-		offsetof( idDrawVert, xyz ) };
-	const vertexAttribute_t color = { 3, 0, COLOR,
-		offsetof( idDrawVert, color ) };
+	const vertexAttribute_t position = {
+		0,
+		0,
+		FLOAT3,
+		offsetof( idDrawVert, xyz ),
+	};
+	const vertexAttribute_t color = {
+		3,
+		0,
+		COLOR,
+		offsetof( idDrawVert, color ),
+	};
 	const vertexAttribute_t st = { 8, 0, FLOAT2, offsetof( idDrawVert, st ) };
-	const vertexAttribute_t normalCoord = { 8, 0, FLOAT3,
-		offsetof( idDrawVert, normal ) };
+	const vertexAttribute_t normalCoord = {
+		8,
+		0,
+		FLOAT3,
+		offsetof( idDrawVert, normal ),
+	};
 	const vertexAttribute_t skyCoord = { 8, 1, FLOAT3, 0 };
 
-	const vertexAttribute_t normal = { 2, 0, FLOAT3,
-		offsetof( idDrawVert, normal ) };
-	const vertexAttribute_t tangent0 = { 9, 0, FLOAT3,
-		offsetof( idDrawVert, tangents[0] ) };
-	const vertexAttribute_t tangent1 = { 10, 0, FLOAT3,
-		offsetof( idDrawVert, tangents[1] ) };
-	const vertexAttribute_t normal11 = { 11, 0, FLOAT3,
-		offsetof( idDrawVert, normal ) };
+	const vertexAttribute_t normal = {
+		2,
+		0,
+		FLOAT3,
+		offsetof( idDrawVert, normal ),
+	};
+	const vertexAttribute_t tangent0 = {
+		9,
+		0,
+		FLOAT3,
+		offsetof( idDrawVert, tangents[0] ),
+	};
+	const vertexAttribute_t tangent1 = {
+		10,
+		0,
+		FLOAT3,
+		offsetof( idDrawVert, tangents[1] ),
+	};
+	const vertexAttribute_t normal11 = {
+		11,
+		0,
+		FLOAT3,
+		offsetof( idDrawVert, normal ),
+	};
 
 	const int drawVert = sizeof( idDrawVert );
 
@@ -229,8 +258,7 @@ static const vertexLayoutDef_t &VertexLayout( vertexLayout_t layout ) {
 		},
 		{
 			{ drawVert, sizeof( idVec3 ) },
-			{ position, normal, color, skyCoord, tangent0, tangent1,
-				normal11 },
+			{ position, normal, color, skyCoord, tangent0, tangent1, normal11 },
 		},
 		{
 			{ sizeof( shadowCache_t ) },
@@ -280,11 +308,11 @@ bool NeedsConstants( const shader_t &shader, vertexLayout_t layout ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	State
+    State
 
-===============================================================================
+==============================================================================
 */
 
 /*
@@ -294,20 +322,15 @@ SourceFactor
 */
 static WGPUBlendFactor SourceFactor( int stateBits ) {
 	switch ( stateBits & GLS_SRCBLEND_BITS ) {
-		case GLS_SRCBLEND_ZERO:
-			return WGPUBlendFactor_Zero;
-		case GLS_SRCBLEND_ONE:
-			return WGPUBlendFactor_One;
-		case GLS_SRCBLEND_DST_COLOR:
-			return WGPUBlendFactor_Dst;
+		case GLS_SRCBLEND_ZERO: return WGPUBlendFactor_Zero;
+		case GLS_SRCBLEND_ONE: return WGPUBlendFactor_One;
+		case GLS_SRCBLEND_DST_COLOR: return WGPUBlendFactor_Dst;
 		case GLS_SRCBLEND_ONE_MINUS_DST_COLOR:
 			return WGPUBlendFactor_OneMinusDst;
-		case GLS_SRCBLEND_SRC_ALPHA:
-			return WGPUBlendFactor_SrcAlpha;
+		case GLS_SRCBLEND_SRC_ALPHA: return WGPUBlendFactor_SrcAlpha;
 		case GLS_SRCBLEND_ONE_MINUS_SRC_ALPHA:
 			return WGPUBlendFactor_OneMinusSrcAlpha;
-		case GLS_SRCBLEND_DST_ALPHA:
-			return WGPUBlendFactor_DstAlpha;
+		case GLS_SRCBLEND_DST_ALPHA: return WGPUBlendFactor_DstAlpha;
 		case GLS_SRCBLEND_ONE_MINUS_DST_ALPHA:
 			return WGPUBlendFactor_OneMinusDstAlpha;
 		case GLS_SRCBLEND_ALPHA_SATURATE:
@@ -325,20 +348,15 @@ DestinationFactor
 */
 static WGPUBlendFactor DestinationFactor( int stateBits ) {
 	switch ( stateBits & GLS_DSTBLEND_BITS ) {
-		case GLS_DSTBLEND_ZERO:
-			return WGPUBlendFactor_Zero;
-		case GLS_DSTBLEND_ONE:
-			return WGPUBlendFactor_One;
-		case GLS_DSTBLEND_SRC_COLOR:
-			return WGPUBlendFactor_Src;
+		case GLS_DSTBLEND_ZERO: return WGPUBlendFactor_Zero;
+		case GLS_DSTBLEND_ONE: return WGPUBlendFactor_One;
+		case GLS_DSTBLEND_SRC_COLOR: return WGPUBlendFactor_Src;
 		case GLS_DSTBLEND_ONE_MINUS_SRC_COLOR:
 			return WGPUBlendFactor_OneMinusSrc;
-		case GLS_DSTBLEND_SRC_ALPHA:
-			return WGPUBlendFactor_SrcAlpha;
+		case GLS_DSTBLEND_SRC_ALPHA: return WGPUBlendFactor_SrcAlpha;
 		case GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA:
 			return WGPUBlendFactor_OneMinusSrcAlpha;
-		case GLS_DSTBLEND_DST_ALPHA:
-			return WGPUBlendFactor_DstAlpha;
+		case GLS_DSTBLEND_DST_ALPHA: return WGPUBlendFactor_DstAlpha;
 		case GLS_DSTBLEND_ONE_MINUS_DST_ALPHA:
 			return WGPUBlendFactor_OneMinusDstAlpha;
 		default:
@@ -352,8 +370,8 @@ static WGPUBlendFactor DestinationFactor( int stateBits ) {
 SetDepthState
 ================
 */
-static void SetDepthState( WGPUDepthStencilState &depth,
-	const pipelineKey_t &key ) {
+static void SetDepthState(
+	WGPUDepthStencilState &depth, const pipelineKey_t &key ) {
 	depth.format = SCENE_DEPTH_FORMAT;
 	depth.depthBias = key.depthBias;
 	depth.depthBiasSlopeScale = key.depthSlope;
@@ -385,14 +403,13 @@ SetStencilState
 The front faces are those of OpenGL, the ones GL_Cull( CT_FRONT_SIDED ) drops
 ================
 */
-static void SetStencilState( WGPUDepthStencilState &depth,
-	const pipelineKey_t &key ) {
+static void SetStencilState(
+	WGPUDepthStencilState &depth, const pipelineKey_t &key ) {
 	WGPUStencilFaceState front = WGPU_STENCIL_FACE_STATE_INIT;
 	WGPUStencilFaceState back = WGPU_STENCIL_FACE_STATE_INIT;
 
 	switch ( key.stencil ) {
-		case stencilMode_t::OFF:
-			break;
+		case stencilMode_t::OFF: break;
 
 		case stencilMode_t::TEST:
 			front.compare = back.compare = WGPUCompareFunction_GreaterEqual;
@@ -434,53 +451,57 @@ static void SetStencilState( WGPUDepthStencilState &depth,
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Pipelines
+    Pipelines
 
-===============================================================================
+==============================================================================
 */
 
 struct pipelineHash_t {
 	size_t operator()( const pipelineKey_t &key ) const {
 		// member by member, there may be holes between them
-		const int members[] = { static_cast<int>( key.shader ), key.stateBits, key.depthBias,
-			std::bit_cast<int>( key.depthSlope ), static_cast<int>( key.cull ),
+		const int members[] = {
+			static_cast<int>( key.shader ),
+			key.stateBits,
+			key.depthBias,
+			std::bit_cast<int>( key.depthSlope ),
+			static_cast<int>( key.cull ),
 			key.depthTest | key.lines << 1 | key.mirror << 2
 				| static_cast<int>( key.stencil ) << 4
 				| static_cast<int>( key.layout ) << 8
-				| static_cast<int>( key.target ) << 12 };
+				| static_cast<int>( key.target ) << 12,
+		};
 		return HashBytes( members, sizeof( members ) );
 	}
 };
 
 struct pipeline_t {
-	uint32_t			id;
-	WGPURenderPipeline	pipeline;
+	uint32_t           id;
+	WGPURenderPipeline pipeline;
 };
 
-static std::unordered_map<pipelineKey_t, pipeline_t, pipelineHash_t>
-	pipelines;
+static std::unordered_map<pipelineKey_t, pipeline_t, pipelineHash_t> pipelines;
 
-static int	pipelineMsec;
+static int pipelineMsec;
 
 /*
 ================
 CreatePipeline
 ================
 */
-static WGPURenderPipeline CreatePipeline( const pipelineKey_t &key,
-	const shader_t &shader ) {
+static WGPURenderPipeline CreatePipeline(
+	const pipelineKey_t &key, const shader_t &shader ) {
 	WGPURenderPipelineDescriptor descriptor =
 		WGPU_RENDER_PIPELINE_DESCRIPTOR_INIT;
 	descriptor.layout = FindTextureLayout( shader.textures ).pipeline;
 
 	// vertexes
 	const vertexLayoutDef_t &layout = VertexLayout( key.layout );
-	const size_t constants = layout.strides.size();
+	const size_t             constants = layout.strides.size();
 
 	std::vector<std::vector<WGPUVertexAttribute>> attributes( constants + 1 );
-	arb::SlotMask missing = shader.attributes;
+	arb::SlotMask                                 missing = shader.attributes;
 
 	for ( const vertexAttribute_t &source : layout.attributes ) {
 		if ( !( shader.attributes & arb::SlotBit( source.slot ) ) ) {
@@ -497,7 +518,7 @@ static WGPURenderPipeline CreatePipeline( const pipelineKey_t &key,
 	}
 
 	// the buffer of constants has the color, then the default of the others
-	for ( int slot = 0 ; slot < arb::MAX_ATTRIBUTES ; slot++ ) {
+	for ( int slot = 0; slot < arb::MAX_ATTRIBUTES; slot++ ) {
 		if ( missing & arb::SlotBit( slot ) ) {
 			WGPUVertexAttribute attribute = WGPU_VERTEX_ATTRIBUTE_INIT;
 			attribute.format = WGPUVertexFormat_Float32x4;
@@ -508,7 +529,7 @@ static WGPURenderPipeline CreatePipeline( const pipelineKey_t &key,
 	}
 
 	std::vector<WGPUVertexBufferLayout> buffers;
-	for ( size_t i = 0 ; i < constants + ( missing ? 1 : 0 ) ; i++ ) {
+	for ( size_t i = 0; i < constants + ( missing ? 1 : 0 ); i++ ) {
 		WGPUVertexBufferLayout buffer = WGPU_VERTEX_BUFFER_LAYOUT_INIT;
 		buffer.stepMode = WGPUVertexStepMode_Vertex;
 		buffer.arrayStride = ( i < constants ) ? layout.strides[i] : 0;
@@ -544,8 +565,8 @@ static WGPURenderPipeline CreatePipeline( const pipelineKey_t &key,
 	blend.alpha = blend.color;
 
 	WGPUColorTargetState color = WGPU_COLOR_TARGET_STATE_INIT;
-	color.format = ( key.target == target_t::SURFACE )
-		? SurfaceFormat() : SCENE_COLOR_FORMAT;
+	color.format = ( key.target == target_t::SURFACE ) ? SurfaceFormat()
+													   : SCENE_COLOR_FORMAT;
 	color.writeMask = WGPUColorWriteMask_All;
 	if ( key.stateBits & GLS_REDMASK ) {
 		color.writeMask &= ~WGPUColorWriteMask_Red;
@@ -579,17 +600,19 @@ static WGPURenderPipeline CreatePipeline( const pipelineKey_t &key,
 FindPipeline
 ================
 */
-WGPURenderPipeline FindPipeline( const pipelineKey_t &key,
-	const shader_t &shader ) {
+WGPURenderPipeline FindPipeline(
+	const pipelineKey_t &key, const shader_t &shader ) {
 	auto found = pipelines.find( key );
 
 	if ( found == pipelines.end() ) {
-		const int start = Sys_Milliseconds();
+		const int      start = Sys_Milliseconds();
 		const uint32_t id = NewObjectId();
 
 		BeginObject();
-		found = pipelines.emplace( key,
-			pipeline_t { id, CreatePipeline( key, shader ) } ).first;
+		found =
+			pipelines
+				.emplace( key, pipeline_t{ id, CreatePipeline( key, shader ) } )
+				.first;
 		EndObject( id );
 
 		pipelineMsec += Sys_Milliseconds() - start;
@@ -616,16 +639,16 @@ void ForgetPipelines( uint32_t shader ) {
 }
 
 /*
-===============================================================================
+==============================================================================
 
-	Texture groups
+    Texture groups
 
-===============================================================================
+==============================================================================
 */
 
 struct textureGroupKey_t {
-	WGPUBindGroupLayout				layout;
-	std::array<uint64_t, MAX_UNITS>	units;		// texture and sampler id
+	WGPUBindGroupLayout             layout;
+	std::array<uint64_t, MAX_UNITS> units; // texture and sampler id
 
 	bool operator==( const textureGroupKey_t & ) const = default;
 };
@@ -646,12 +669,12 @@ static std::unordered_map<textureGroupKey_t, WGPUBindGroup, textureGroupHash_t>
 FindTextureGroup
 ================
 */
-WGPUBindGroup FindTextureGroup( const shader_t &shader,
-	const textureBindings_t &bindings ) {
+WGPUBindGroup FindTextureGroup(
+	const shader_t &shader, const textureBindings_t &bindings ) {
 	textureGroupKey_t key = {};
 	key.layout = FindTextureLayout( shader.textures ).textures;
 
-	for ( int unit = 0 ; unit < MAX_UNITS ; unit++ ) {
+	for ( int unit = 0; unit < MAX_UNITS; unit++ ) {
 		if ( shader.textures[unit] != textureKind_t::NONE ) {
 			key.units[unit] = uint64_t( bindings[unit].texture ) << 32
 				| bindings[unit].sampler;
@@ -664,7 +687,7 @@ WGPUBindGroup FindTextureGroup( const shader_t &shader,
 	}
 
 	std::vector<WGPUBindGroupEntry> entries;
-	for ( int unit = 0 ; unit < MAX_UNITS ; unit++ ) {
+	for ( int unit = 0; unit < MAX_UNITS; unit++ ) {
 		if ( shader.textures[unit] == textureKind_t::NONE ) {
 			continue;
 		}
@@ -687,8 +710,8 @@ WGPUBindGroup FindTextureGroup( const shader_t &shader,
 	descriptor.entryCount = entries.size();
 	descriptor.entries = entries.data();
 
-	const WGPUBindGroup group = wgpuDeviceCreateBindGroup( gpu.device,
-		&descriptor );
+	const WGPUBindGroup group =
+		wgpuDeviceCreateBindGroup( gpu.device, &descriptor );
 	textureGroups.emplace( key, group );
 	return group;
 }
@@ -701,8 +724,8 @@ The ids are never used again, but a group keeps its textures alive
 ================
 */
 void ForgetTextureGroups( const std::vector<uint32_t> &textures ) {
-	const std::unordered_set<uint32_t> freed( textures.begin(),
-		textures.end() );
+	const std::unordered_set<uint32_t> freed(
+		textures.begin(), textures.end() );
 
 	std::erase_if( textureGroups, [&]( const auto &entry ) {
 		for ( uint64_t unit : entry.first.units ) {
@@ -750,9 +773,9 @@ PrintPipelines
 ================
 */
 void PrintPipelines() {
-	common->Printf( "%zu pipelines, built in %i msec\n", pipelines.size(),
-		pipelineMsec );
+	common->Printf(
+		"%zu pipelines, built in %i msec\n", pipelines.size(), pipelineMsec );
 	common->Printf( "%zu groups of textures\n", textureGroups.size() );
 }
 
-}  // namespace webgpu
+} // namespace webgpu

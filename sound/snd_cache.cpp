@@ -2,9 +2,9 @@
 ===========================================================================
 
 Doom 3 GPL Source Code
-Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company. 
+Copyright (C) 1999-2011 id Software LLC, a ZeniMax Media company.
 
-This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).  
+This file is part of the Doom 3 GPL Source Code (?Doom 3 Source Code?).
 
 Doom 3 Source Code is free software: you can redistribute it and/or modify
 it under the terms of the GNU General Public License as published by
@@ -19,9 +19,15 @@ GNU General Public License for more details.
 You should have received a copy of the GNU General Public License
 along with Doom 3 Source Code.  If not, see <http://www.gnu.org/licenses/>.
 
-In addition, the Doom 3 Source Code is also subject to certain additional terms. You should have received a copy of these additional terms immediately following the terms and conditions of the GNU General Public License which accompanied the Doom 3 Source Code.  If not, please request a copy in writing from id Software at the address below.
+In addition, the Doom 3 Source Code is also subject to certain additional terms.
+You should have received a copy of these additional terms immediately following
+the terms and conditions of the GNU General Public License which accompanied the
+Doom 3 Source Code.  If not, please request a copy in writing from id Software
+at the address below.
 
-If you have questions concerning this license or the applicable additional terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite 120, Rockville, Maryland 20850 USA.
+If you have questions concerning this license or the applicable additional
+terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
+120, Rockville, Maryland 20850 USA.
 
 ===========================================================================
 */
@@ -33,11 +39,10 @@ If you have questions concerning this license or the applicable additional terms
 #define USE_SOUND_CACHE_ALLOCATOR
 
 #ifdef USE_SOUND_CACHE_ALLOCATOR
-static idDynamicBlockAlloc<byte, 1<<20, 1<<10>	soundCacheAllocator;
+static idDynamicBlockAlloc<byte, 1 << 20, 1 << 10> soundCacheAllocator;
 #else
-static idDynamicAlloc<byte, 1<<20, 1<<10>		soundCacheAllocator;
+static idDynamicAlloc<byte, 1 << 20, 1 << 10> soundCacheAllocator;
 #endif
-
 
 /*
 ===================
@@ -69,11 +74,11 @@ idSoundCache::::GetObject
 returns a single cached object pointer
 ===================
 */
-const idSoundSample* idSoundCache::GetObject( const int index ) const {
-	if (index<0 || index>listCache.Num()) {
+const idSoundSample *idSoundCache::GetObject( const int index ) const {
+	if ( index < 0 || index > listCache.Num() ) {
 		return NULL;
 	}
-	return listCache[index]; 
+	return listCache[index];
 }
 
 /*
@@ -83,7 +88,8 @@ idSoundCache::FindSound
 Adds a sound object to the cache and returns a handle for it.
 ===================
 */
-idSoundSample *idSoundCache::FindSound( const idStr& filename, bool loadOnDemandOnly ) {
+idSoundSample *idSoundCache::FindSound(
+	const idStr &filename, bool loadOnDemandOnly ) {
 	idStr fname;
 
 	fname = filename;
@@ -93,7 +99,7 @@ idSoundSample *idSoundCache::FindSound( const idStr& filename, bool loadOnDemand
 	declManager->MediaPrint( "%s\n", fname.c_str() );
 
 	// check to see if object is already in cache
-	for( int i = 0; i < listCache.Num(); i++ ) {
+	for ( int i = 0; i < listCache.Num(); i++ ) {
 		idSoundSample *def = listCache[i];
 		if ( def && def->name == fname ) {
 			def->levelLoadReferenced = true;
@@ -137,7 +143,7 @@ Completely nukes the current cache
 void idSoundCache::ReloadSounds( bool force ) {
 	int i;
 
-	for( i = 0; i < listCache.Num(); i++ ) {
+	for ( i = 0; i < listCache.Num(); i++ ) {
 		idSoundSample *def = listCache[i];
 		if ( def ) {
 			def->Reload( force );
@@ -158,8 +164,8 @@ loading the actual data.
 void idSoundCache::BeginLevelLoad() {
 	insideLevelLoad = true;
 
-	for ( int i = 0 ; i < listCache.Num() ; i++ ) {
-		idSoundSample *sample = listCache[ i ];
+	for ( int i = 0; i < listCache.Num(); i++ ) {
+		idSoundSample *sample = listCache[i];
 		if ( !sample ) {
 			continue;
 		}
@@ -182,7 +188,7 @@ Free all samples marked as unused
 ====================
 */
 void idSoundCache::EndLevelLoad() {
-	int	useCount, purgeCount;
+	int useCount, purgeCount;
 	common->Printf( "----- idSoundCache::EndLevelLoad -----\n" );
 
 	insideLevelLoad = false;
@@ -190,8 +196,8 @@ void idSoundCache::EndLevelLoad() {
 	// purge the ones we don't need
 	useCount = 0;
 	purgeCount = 0;
-	for ( int i = 0 ; i < listCache.Num() ; i++ ) {
-		idSoundSample	*sample = listCache[ i ];
+	for ( int i = 0; i < listCache.Num(); i++ ) {
+		idSoundSample *sample = listCache[i];
 		if ( !sample ) {
 			continue;
 		}
@@ -199,7 +205,7 @@ void idSoundCache::EndLevelLoad() {
 			continue;
 		}
 		if ( !sample->levelLoadReferenced ) {
-//			common->Printf( "Purging %s\n", sample->name.c_str() );
+			//			common->Printf( "Purging %s\n", sample->name.c_str() );
 			purgeCount += sample->objectMemSize;
 			sample->PurgeSoundSample();
 		} else {
@@ -220,8 +226,8 @@ idSoundCache::PrintMemInfo
 ===================
 */
 void idSoundCache::PrintMemInfo( MemInfo_t *mi ) {
-	int i, j, num = 0, total = 0;
-	int *sortIndex;
+	int     i, j, num = 0, total = 0;
+	int    *sortIndex;
 	idFile *f;
 
 	f = fileSystem->OpenFileWrite( mi->filebase + "_sounds.txt" );
@@ -245,7 +251,8 @@ void idSoundCache::PrintMemInfo( MemInfo_t *mi ) {
 
 	for ( i = 0; i < num - 1; i++ ) {
 		for ( j = i + 1; j < num; j++ ) {
-			if ( listCache[sortIndex[i]]->objectMemSize < listCache[sortIndex[j]]->objectMemSize ) {
+			if ( listCache[sortIndex[i]]->objectMemSize
+				< listCache[sortIndex[j]]->objectMemSize ) {
 				int temp = sortIndex[i];
 				sortIndex[i] = sortIndex[j];
 				sortIndex[j] = temp;
@@ -263,15 +270,17 @@ void idSoundCache::PrintMemInfo( MemInfo_t *mi ) {
 		}
 
 		total += sample->objectMemSize;
-		f->Printf( "%s %s\n", idStr::FormatNumber( sample->objectMemSize ).c_str(), sample->name.c_str() );
+		f->Printf( "%s %s\n",
+			idStr::FormatNumber( sample->objectMemSize ).c_str(),
+			sample->name.c_str() );
 	}
 
 	mi->soundAssetsTotal = total;
 
-	f->Printf( "\nTotal sound bytes allocated: %s\n", idStr::FormatNumber( total ).c_str() );
+	f->Printf( "\nTotal sound bytes allocated: %s\n",
+		idStr::FormatNumber( total ).c_str() );
 	fileSystem->CloseFile( f );
 }
-
 
 /*
 ==========================================================================
@@ -287,7 +296,7 @@ idSoundSample::idSoundSample
 ===================
 */
 idSoundSample::idSoundSample() {
-	memset( &objectInfo, 0, sizeof(waveformatex_t) );
+	memset( &objectInfo, 0, sizeof( waveformatex_t ) );
 	objectSize = 0;
 	objectMemSize = 0;
 	nonCacheData = NULL;
@@ -318,7 +327,7 @@ int idSoundSample::LengthIn44kHzSamples( void ) const {
 	} else if ( objectInfo.nSamplesPerSec == 22050 ) {
 		return objectSize << 1;
 	} else {
-		return objectSize << 0;			
+		return objectSize << 0;
 	}
 }
 
@@ -327,10 +336,10 @@ int idSoundSample::LengthIn44kHzSamples( void ) const {
 idSoundSample::MakeDefault
 ===================
 */
-void idSoundSample::MakeDefault( void ) {	
-	int		i;
-	float	v;
-	int		sample;
+void idSoundSample::MakeDefault( void ) {
+	int   i;
+	float v;
+	int   sample;
 
 	memset( &objectInfo, 0, sizeof( objectInfo ) );
 
@@ -345,11 +354,11 @@ void idSoundSample::MakeDefault( void ) {
 
 	short *ncd = (short *)nonCacheData;
 
-	for ( i = 0; i < MIXBUFFER_SAMPLES; i ++ ) {
+	for ( i = 0; i < MIXBUFFER_SAMPLES; i++ ) {
 		v = sin( idMath::PI * 2 * i / 64 );
 		sample = v * 0x4000;
-		ncd[i*2+0] = sample;
-		ncd[i*2+1] = sample;
+		ncd[i * 2 + 0] = sample;
+		ncd[i * 2 + 1] = sample;
 	}
 
 	defaultSound = true;
@@ -364,20 +373,22 @@ void idSoundSample::CheckForDownSample( void ) {
 	if ( !idSoundSystemLocal::s_force22kHz.GetBool() ) {
 		return;
 	}
-	if ( objectInfo.wFormatTag != WAVE_FORMAT_TAG_PCM || objectInfo.nSamplesPerSec != 44100 ) {
+	if ( objectInfo.wFormatTag != WAVE_FORMAT_TAG_PCM
+		|| objectInfo.nSamplesPerSec != 44100 ) {
 		return;
 	}
-	int shortSamples = objectSize >> 1;
-	short *converted = (short *)soundCacheAllocator.Alloc( shortSamples * sizeof( short ) );
+	int    shortSamples = objectSize >> 1;
+	short *converted =
+		(short *)soundCacheAllocator.Alloc( shortSamples * sizeof( short ) );
 
 	if ( objectInfo.nChannels == 1 ) {
 		for ( int i = 0; i < shortSamples; i++ ) {
-			converted[i] = ((short *)nonCacheData)[i*2];
+			converted[i] = ( (short *)nonCacheData )[i * 2];
 		}
 	} else {
 		for ( int i = 0; i < shortSamples; i += 2 ) {
-			converted[i+0] = ((short *)nonCacheData)[i*2+0];
-			converted[i+1] = ((short *)nonCacheData)[i*2+1];
+			converted[i + 0] = ( (short *)nonCacheData )[i * 2 + 0];
+			converted[i + 1] = ( (short *)nonCacheData )[i * 2 + 1];
 		}
 	}
 	soundCacheAllocator.Free( nonCacheData );
@@ -412,44 +423,52 @@ idSoundSample::Load
 Loads based on name, possibly doing a MakeDefault if necessary
 ===================
 */
-void idSoundSample::Load( void ) {	
+void idSoundSample::Load( void ) {
 	defaultSound = false;
 	purged = false;
 
 	timestamp = GetNewTimeStamp();
 
 	if ( timestamp == FILE_NOT_FOUND_TIMESTAMP ) {
-		common->Warning( "Couldn't load sound '%s' using default", name.c_str() );
+		common->Warning(
+			"Couldn't load sound '%s' using default", name.c_str() );
 		MakeDefault();
 		return;
 	}
 
 	// load it
-	idWaveFile	fh;
+	idWaveFile     fh;
 	waveformatex_t info;
 
 	if ( fh.Open( name, &info ) == -1 ) {
-		common->Warning( "Couldn't load sound '%s' using default", name.c_str() );
+		common->Warning(
+			"Couldn't load sound '%s' using default", name.c_str() );
 		MakeDefault();
 		return;
 	}
 
 	if ( info.nChannels != 1 && info.nChannels != 2 ) {
-		common->Warning( "idSoundSample: %s has %i channels, using default", name.c_str(), info.nChannels );
+		common->Warning( "idSoundSample: %s has %i channels, using default",
+			name.c_str(), info.nChannels );
 		fh.Close();
 		MakeDefault();
 		return;
 	}
 
 	if ( info.wBitsPerSample != 16 ) {
-		common->Warning( "idSoundSample: %s is %dbits, expected 16bits using default", name.c_str(), info.wBitsPerSample );
+		common->Warning(
+			"idSoundSample: %s is %dbits, expected 16bits using default",
+			name.c_str(), info.wBitsPerSample );
 		fh.Close();
 		MakeDefault();
 		return;
 	}
 
-	if ( info.nSamplesPerSec != 44100 && info.nSamplesPerSec != 22050 && info.nSamplesPerSec != 11025 ) {
-		common->Warning( "idSoundCache: %s is %dHz, expected 11025, 22050 or 44100 Hz. Using default", name.c_str(), info.nSamplesPerSec );
+	if ( info.nSamplesPerSec != 44100 && info.nSamplesPerSec != 22050
+		&& info.nSamplesPerSec != 11025 ) {
+		common->Warning( "idSoundCache: %s is %dHz, expected 11025, 22050 or "
+						 "44100 Hz. Using default",
+			name.c_str(), info.nSamplesPerSec );
 		fh.Close();
 		MakeDefault();
 		return;
@@ -496,13 +515,14 @@ void idSoundSample::Reload( bool force ) {
 
 		if ( newTimestamp == FILE_NOT_FOUND_TIMESTAMP ) {
 			if ( !defaultSound ) {
-				common->Warning( "Couldn't load sound '%s' using default", name.c_str() );
+				common->Warning(
+					"Couldn't load sound '%s' using default", name.c_str() );
 				MakeDefault();
 			}
 			return;
 		}
 		if ( newTimestamp == timestamp ) {
-			return;	// don't need to reload it
+			return; // don't need to reload it
 		}
 	}
 
@@ -518,10 +538,12 @@ idSoundSample::FetchFromCache
 Returns true on success.
 ===================
 */
-bool idSoundSample::FetchFromCache( int offset, const byte **output, int *position, int *size, const bool allowIO ) {
+bool idSoundSample::FetchFromCache( int offset, const byte **output,
+	int *position, int *size, const bool allowIO ) {
 	offset &= 0xfffffffe;
 
-	if ( objectSize == 0 || offset < 0 || offset > objectSize * (int)sizeof( short ) || !nonCacheData ) {
+	if ( objectSize == 0 || offset < 0
+		|| offset > objectSize * (int)sizeof( short ) || !nonCacheData ) {
 		return false;
 	}
 
