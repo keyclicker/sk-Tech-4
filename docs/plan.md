@@ -38,7 +38,8 @@ Native reference (the baseline everything is compared with)
 
 Web
 
-- [ ] 1.7 Emscripten build, engine boots headless in Node or a browser
+- [x] 1.7 Emscripten build, engine boots headless in Node or a browser
+      (#9)
 - [ ] 1.8 Browser platform layer: main loop, data loading, input,
       audio, persistent saves
 

@@ -49,7 +49,14 @@ void		Posix_SetExitSpawn( const char *exeName ); // set the process to be spawne
 void		Posix_StartAsyncThread( void );
 extern xthreadInfo asyncThread;
 
+// the console on the terminal, posix_terminal.cpp
 void		Posix_InitConsoleInput( void );
+void		Posix_ShutdownConsoleInput( void );
+void		Posix_ClearConsoleHistory( void );
+char *		Posix_ConsoleInput( void );		// NULL until there is a complete line
+void		tty_Hide( void );				// around anything that prints
+void		tty_Show( void );
+
 void		Posix_Shutdown( void );
 
 void		Sys_FPE_handler( int signum, siginfo_t *info, void *context );

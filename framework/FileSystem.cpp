@@ -3380,6 +3380,10 @@ idFileSystemLocal::StartBackgroundReadThread
 =================
 */
 void idFileSystemLocal::StartBackgroundDownloadThread() {
+	if ( !SYS_CAN_WAIT ) {
+		return;
+	}
+
 	if ( !backgroundThread.threadHandle ) {
 		Sys_CreateThread( BackgroundDownloadThread, NULL, THREAD_NORMAL, backgroundThread, "backgroundDownload", g_threads, &g_thread_count );
 		if ( !backgroundThread.threadHandle ) {
@@ -3397,7 +3401,7 @@ idFileSystemLocal::BackgroundDownload
 */
 void idFileSystemLocal::BackgroundDownload( backgroundDownload_t *bgl ) {
 	if ( bgl->opcode == DLTYPE_FILE ) {
-		if ( dynamic_cast<idFile_Permanent *>(bgl->f) ) {
+		if ( dynamic_cast<idFile_Permanent *>(bgl->f) && SYS_CAN_WAIT ) {
 			// add the bgl to the background download list
 			Sys_EnterCriticalSection();
 			bgl->next = backgroundDownloads;
@@ -3405,11 +3409,14 @@ void idFileSystemLocal::BackgroundDownload( backgroundDownload_t *bgl ) {
 			Sys_TriggerEvent();
 			Sys_LeaveCriticalSection();
 		} else {
-			// read zipped file directly
+			// read zipped files directly, and all of them without a thread
 			bgl->f->Seek( bgl->file.position, FS_SEEK_SET );
 			bgl->f->Read( bgl->file.buffer, bgl->file.length );
 			bgl->completed = true;
 		}
+	} else if ( !SYS_CAN_WAIT ) {
+		bgl->url.status = DL_FAILED;
+		bgl->completed = true;
 	} else {
 		Sys_EnterCriticalSection();
 		bgl->next = backgroundDownloads;

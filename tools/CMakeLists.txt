@@ -25,9 +25,13 @@ target_sources( engine-sources INTERFACE
 	compilers/dmap/tritools.cpp
 	compilers/dmap/ubrush.cpp
 	compilers/dmap/usurface.cpp
-	compilers/renderbump/renderbump.cpp
 	compilers/roqvq/codec.cpp
 	compilers/roqvq/NSBitmapImageRep.cpp
 	compilers/roqvq/roq.cpp
 	compilers/roqvq/roqParam.cpp
 )
+
+# draws in an OpenGL window
+if( NOT EMSCRIPTEN )
+	target_sources( engine-sources INTERFACE compilers/renderbump/renderbump.cpp )
+endif()

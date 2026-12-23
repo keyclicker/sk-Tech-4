@@ -147,7 +147,7 @@ static void R_ImageScale( byte *data, int width, int height, float scale[4] ) {
 	c = width * height * 4;
 
 	for ( i = 0 ; i < c ; i++ ) {
-		j = (byte)(data[i] * scale[i&3]);
+		j = (byte)(int)(data[i] * scale[i&3]);
 		if ( j < 0 ) {
 			j = 0;
 		} else if ( j > 255 ) {

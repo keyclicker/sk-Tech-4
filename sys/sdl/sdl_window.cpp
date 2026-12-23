@@ -166,6 +166,35 @@ void SDLWindow_UpdateSize( void ) {
 
 /*
 ================
+Sys_OpenWindow
+
+for every backend but OpenGL, whose window has to know about it
+================
+*/
+bool Sys_OpenWindow( const glimpParms_t &parms ) {
+	return SDLWindow_Create( parms, 0 );
+}
+
+/*
+================
+Sys_SetWindowParms
+================
+*/
+void Sys_SetWindowParms( const glimpParms_t &parms ) {
+	SDLWindow_SetParms( parms );
+}
+
+/*
+================
+Sys_CloseWindow
+================
+*/
+void Sys_CloseWindow( void ) {
+	SDLWindow_Destroy();
+}
+
+/*
+================
 Sys_GetVideoRam
 
 in megabytes. SDL can't tell, and every GPU that runs this has enough

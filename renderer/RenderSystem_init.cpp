@@ -41,7 +41,14 @@ idRenderBackend *	backend;
 
 static void GfxInfo_f( void );
 
-static const char *r_backendArgs[] = { "gl", NULL };
+// the first one is the default
+static const char *r_backendArgs[] = {
+#ifdef SKTECH4_GL
+	"gl",
+#endif
+	"null",
+	NULL
+};
 const char *r_rendererArgs[] = { "best", "arb2", NULL };
 
 idCVar r_useLightPortalFlow( "r_useLightPortalFlow", "1", CVAR_RENDERER | CVAR_BOOL, "use a more precise area reference determination" );
@@ -275,6 +282,23 @@ static bool R_GetModeInfo( int *width, int *height, int mode ) {
     return true;
 }
 
+
+/*
+==================
+R_FindBackend
+
+the one r_backend names
+==================
+*/
+static idRenderBackend *R_FindBackend( void ) {
+#ifdef SKTECH4_GL
+	if ( !idStr::Icmp( r_backend.GetString(), "gl" ) ) {
+		return R_GetBackendGL();
+	}
+#endif
+
+	return R_GetBackendNull();
+}
 
 /*
 ==================
@@ -1505,7 +1529,9 @@ R_InitCommands
 =================
 */
 void R_InitCommands( void ) {
+#ifdef SKTECH4_GL
 	cmdSystem->AddCommand( "MakeMegaTexture", idMegaTexture::MakeMegaTexture_f, CMD_FL_RENDERER|CMD_FL_CHEAT, "processes giant images" );
+#endif
 	cmdSystem->AddCommand( "sizeUp", R_SizeUp_f, CMD_FL_RENDERER, "makes the rendered view larger" );
 	cmdSystem->AddCommand( "sizeDown", R_SizeDown_f, CMD_FL_RENDERER, "makes the rendered view smaller" );
 	cmdSystem->AddCommand( "reloadGuis", R_ReloadGuis_f, CMD_FL_RENDERER, "reloads guis" );
@@ -1592,8 +1618,7 @@ void idRenderSystemLocal::Init( void ) {
 
 	memset( &backEnd, 0, sizeof( backEnd ) );
 
-	// every value of r_backend has its backend here
-	backend = R_GetBackendGL();
+	backend = R_FindBackend();
 
 	R_InitCvars();
 

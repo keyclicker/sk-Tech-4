@@ -732,7 +732,8 @@ for ( i = 0 ; i < 256 ; i++ ) {
 				+ (y - FOG_SIZE/2) * (y - FOG_SIZE / 2) );
 			d /= FOG_SIZE/2-1;
 
-			b = (byte)(d * 255);
+			// through int, as a byte alone can't hold the corners. They wrap
+			b = (byte)(int)(d * 255);
 			if ( b <= 0 ) {
 				b = 0;
 			} else if ( b > 255 ) {
@@ -843,7 +844,8 @@ void R_FogEnterImage( idImage *image ) {
 
 			d = FogFraction( x - (FOG_ENTER_SIZE / 2), y - (FOG_ENTER_SIZE / 2) );
 
-			b = (byte)(d * 255);
+			// through int, as a byte alone can't hold the corners. They wrap
+			b = (byte)(int)(d * 255);
 			if ( b <= 0 ) {
 				b = 0;
 			} else if ( b > 255 ) {
@@ -889,7 +891,8 @@ void R_QuadraticImage( idImage *image ) {
 			d = 1.0 - d;
 			d = d * d;
 
-			b = (byte)(d * 255);
+			// through int, as a byte alone can't hold the corners. They wrap
+			b = (byte)(int)(d * 255);
 			if ( b <= 0 ) {
 				b = 0;
 			} else if ( b > 255 ) {

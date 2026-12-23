@@ -124,6 +124,19 @@ void Sys_TriggerEvent( int index ) {
 }
 
 /*
+================
+Sys_Sleep
+================
+*/
+void Sys_Sleep( int msec ) {
+	struct timespec left = { msec / 1000, ( msec % 1000 ) * 1000000L };
+
+	// keep sleeping when a signal interrupts
+	while ( nanosleep( &left, &left ) == -1 && errno == EINTR ) {
+	}
+}
+
+/*
 ======================================================
 thread create and destroy
 ======================================================

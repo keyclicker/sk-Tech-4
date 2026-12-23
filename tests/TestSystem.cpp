@@ -1,6 +1,7 @@
-#include "../idlib/precompiled.h"
-
+// before idlib, which redefines functions of the C library as macros
 #include <stdexcept>
+
+#include "../idlib/precompiled.h"
 
 /*
 ===============================================================================

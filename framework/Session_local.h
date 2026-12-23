@@ -97,6 +97,7 @@ public:
 	virtual void		PacifierUpdate();
 
 	virtual void		Frame();
+	virtual bool		IsFrameReady();
 
 	virtual bool		IsMultiplayer();
 
@@ -144,6 +145,7 @@ public:
 	// called by Draw when the scene to scene wipe is still running
 	void				DrawWipeModel();
 	void				StartWipe( const char *materialName, bool hold = false);
+	int					NextFrameTic() const;
 	void				CompleteWipe();
 	void				ClearWipe();
 

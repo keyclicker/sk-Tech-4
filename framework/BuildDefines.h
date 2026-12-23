@@ -69,8 +69,9 @@ If you have questions concerning this license or the applicable additional terms
 // set by the build for the dedicated server executable
 //#define ID_DEDICATED
 
-// print backtraces in debug builds only, release builds have no symbols to show
-#if !defined( _DEBUG )
+// print backtraces in debug builds only, release builds have no symbols to show.
+// In a page the browser prints them
+#if !defined( _DEBUG ) || defined( __EMSCRIPTEN__ )
 	#define ID_BT_STUB
 #endif
 

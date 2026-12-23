@@ -119,3 +119,20 @@ does. The game, the sound mixer and the front end are the real ones, at
 the speed the machine can do, and two runs give the same pixels.
 Passed over: `com_fixedTic`, which leaves GUIs, sound and the random seed
 on the wall clock.
+
+## 19. Events call their handlers through typed thunks
+
+`EVENT()` makes a small function per handler that unpacks an event's
+arguments into the types the handler really has. id cast every handler
+to `void ()` and back to a guess made from the event's format, which
+WebAssembly traps on and 64-bit calls get wrong in silence. Starting the
+game now fails if a handler and its event disagree.
+Passed over: keeping the generated switch of 510 casts and fixing
+handlers as they trap.
+
+## 20. Code asks `SYS_CAN_WAIT` before it waits
+
+The page's thread belongs to the browser. A constant, false on the web,
+guards each of the few places that wait, and the web's `Sys_Sleep` and
+`Sys_WaitForEvent` report whatever was missed. No Asyncify.
+Passed over: `#ifdef __EMSCRIPTEN__` in the framework.

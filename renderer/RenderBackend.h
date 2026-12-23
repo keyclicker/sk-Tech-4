@@ -162,6 +162,14 @@ public:
 extern idRenderBackend *	backend;
 
 // implemented by the backends
-idRenderBackend *	R_GetBackendGL();
+idRenderBackend *	R_GetBackendGL();		// only with SKTECH4_GL
+idRenderBackend *	R_GetBackendNull();
+
+// The window, for Init, SetScreenParms and Shutdown of every backend but
+// OpenGL, which gets its own from GLimp_*. Implemented by the platform.
+// Opening it fills the size and fullscreen state in glConfig.
+bool				Sys_OpenWindow( const glimpParms_t &parms );
+void				Sys_SetWindowParms( const glimpParms_t &parms );
+void				Sys_CloseWindow( void );
 
 #endif /* !__RENDERBACKEND_H__ */

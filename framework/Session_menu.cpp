@@ -1212,7 +1212,13 @@ idSessionLocal::MessageBox
 const char* idSessionLocal::MessageBox( msgBoxType_t type, const char *message, const char *title, bool wait, const char *fire_yes, const char *fire_no, bool network ) {
 	
 	common->DPrintf( "MessageBox: %s - %s\n", title ? title : "", message ? message : "" );
-	
+
+	// the answer can only come after the caller has returned
+	if ( wait && !SYS_CAN_WAIT ) {
+		common->Printf( "%s: %s\n", title ? title : "", message ? message : "" );
+		return NULL;
+	}
+
 	if ( !BoxDialogSanityCheck() ) {
 		return NULL;
 	}

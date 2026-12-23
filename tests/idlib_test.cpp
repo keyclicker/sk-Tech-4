@@ -1,9 +1,10 @@
+// before idlib, which redefines functions of the C library as macros
+#include <iterator>
+#include <stdexcept>
+
 #include "../idlib/precompiled.h"
 
 #include "Test.h"
-
-#include <iterator>
-#include <stdexcept>
 
 /*
 ===============================================================================

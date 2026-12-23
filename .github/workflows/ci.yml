@@ -80,3 +80,55 @@ jobs:
           npm install --prefix '${{ runner.temp }}' --ignore-scripts \
             --no-audit --no-fund playwright-core@1.66.0
           node tests/arb/webgpu_test.mjs build/linux-release/arb2wgsl
+
+  web:
+    name: web-release
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_COMPILERCHECK: content
+      CCACHE_MAXSIZE: 500M
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends ccache
+
+      # The script pins the version, so a new one gets a new cache
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .emsdk
+          key: emsdk-${{ hashFiles( 'scripts/setup-emsdk.sh' ) }}
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .ccache
+          key: ccache-web-release-${{ github.sha }}
+          restore-keys: ccache-web-release-
+
+      - name: Set up Emscripten
+        run: |
+          scripts/setup-emsdk.sh
+          source .emsdk/emsdk_env.sh
+          echo "$EMSDK/upstream/emscripten" >> "$GITHUB_PATH"
+          echo "EMSDK=$EMSDK" >> "$GITHUB_ENV"
+
+      - name: Configure
+        run: cmake --preset web-release
+
+      - name: Build
+        run: |
+          ccache --zero-stats
+          cmake --build --preset web-release
+          ccache --show-stats
+
+      # What needs game data is skipped
+      - name: Test
+        run: ctest --preset web-release

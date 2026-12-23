@@ -48,13 +48,43 @@
 			"cacheVariables": {
 				"SKTECH4_STATIC_GAME": "base"
 			}
+		},
+		{
+			"name": "web",
+			"hidden": true,
+			"inherits": [ "base", "ccache" ],
+			"toolchainFile": "$env{EMSDK}/upstream/emscripten/cmake/Modules/Platform/Emscripten.cmake",
+			"cacheVariables": {
+				"SKTECH4_CLIENT": "OFF",
+				"SKTECH4_STATIC_GAME": "base"
+			}
+		},
+		{
+			"name": "web-debug",
+			"displayName": "Web, debug, with asserts and heap checks",
+			"inherits": "web",
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "Debug",
+				"CMAKE_CXX_FLAGS_DEBUG": "-g -O1",
+				"CMAKE_C_FLAGS_DEBUG": "-g -O1"
+			}
+		},
+		{
+			"name": "web-release",
+			"displayName": "Web, optimized",
+			"inherits": "web",
+			"cacheVariables": {
+				"CMAKE_BUILD_TYPE": "Release"
+			}
 		}
 	],
 	"buildPresets": [
 		{ "name": "linux-debug", "configurePreset": "linux-debug" },
 		{ "name": "linux-release", "configurePreset": "linux-release" },
 		{ "name": "linux-asan", "configurePreset": "linux-asan" },
-		{ "name": "linux-static-game", "configurePreset": "linux-static-game" }
+		{ "name": "linux-static-game", "configurePreset": "linux-static-game" },
+		{ "name": "web-debug", "configurePreset": "web-debug" },
+		{ "name": "web-release", "configurePreset": "web-release" }
 	],
 	"testPresets": [
 		{
@@ -84,6 +114,16 @@
 			"name": "linux-static-game",
 			"inherits": "base",
 			"configurePreset": "linux-static-game"
+		},
+		{
+			"name": "web-debug",
+			"inherits": "base",
+			"configurePreset": "web-debug"
+		},
+		{
+			"name": "web-release",
+			"inherits": "base",
+			"configurePreset": "web-release"
 		}
 	]
 }

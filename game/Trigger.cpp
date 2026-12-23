@@ -1092,7 +1092,7 @@ void idTrigger_Touch::Spawn( void ) {
 idTrigger_Touch::Save
 ================
 */
-void idTrigger_Touch::Save( idSaveGame *savefile ) {
+void idTrigger_Touch::Save( idSaveGame *savefile ) const {
 	savefile->WriteClipModel( clipModel );
 }
 
