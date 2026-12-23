@@ -221,43 +221,6 @@ ID_INLINE void CM_AddContact( cm_traceWork_t *tw ) {
 
 /*
 ================
-CM_SetVertexSidedness
-
-  stores for the given model vertex at which side of one of the trm edges it
-  passes
-================
-*/
-ID_INLINE void CM_SetVertexSidedness( cm_vertex_t *v, const idPluecker &vpl,
-	const idPluecker &epl, const int bitNum ) {
-	if ( !( v->sideSet & ( 1 << bitNum ) ) ) {
-		float fl;
-		fl = vpl.PermutedInnerProduct( epl );
-		v->side = ( v->side & ~( 1 << bitNum ) )
-			| ( FLOATSIGNBITSET( fl ) << bitNum );
-		v->sideSet |= ( 1 << bitNum );
-	}
-}
-
-/*
-================
-CM_SetEdgeSidedness
-
-  stores for the given model edge at which side one of the trm vertices
-================
-*/
-ID_INLINE void CM_SetEdgeSidedness( cm_edge_t *edge, const idPluecker &vpl,
-	const idPluecker &epl, const int bitNum ) {
-	if ( !( edge->sideSet & ( 1 << bitNum ) ) ) {
-		float fl;
-		fl = vpl.PermutedInnerProduct( epl );
-		edge->side = ( edge->side & ~( 1 << bitNum ) )
-			| ( FLOATSIGNBITSET( fl ) << bitNum );
-		edge->sideSet |= ( 1 << bitNum );
-	}
-}
-
-/*
-================
 idCollisionModelManagerLocal::TranslateTrmEdgeThroughPolygon
 ================
 */
@@ -269,6 +232,12 @@ void idCollisionModelManagerLocal::TranslateTrmEdgeThroughPolygon(
 	cm_edge_t   *edge;
 	cm_vertex_t *v1, *v2;
 	idPluecker  *pl, epsPl;
+
+	const unsigned int trmEdgeBit = CM_SidednessBit( trmEdge->bitNum );
+	const unsigned int trmVertexBits[2] = {
+		CM_SidednessBit( trmEdge->vertexNum[0] ),
+		CM_SidednessBit( trmEdge->vertexNum[1] ),
+	};
 
 	// check edges for a collision
 	for ( i = 0; i < poly->numEdges; i++ ) {
@@ -284,27 +253,26 @@ void idCollisionModelManagerLocal::TranslateTrmEdgeThroughPolygon(
 		}
 		pl = &tw->polygonEdgePlueckerCache[i];
 		// get the sides at which the trm edge vertices pass the polygon edge
-		CM_SetEdgeSidedness( edge, *pl, tw->vertices[trmEdge->vertexNum[0]].pl,
-			trmEdge->vertexNum[0] );
-		CM_SetEdgeSidedness( edge, *pl, tw->vertices[trmEdge->vertexNum[1]].pl,
-			trmEdge->vertexNum[1] );
+		CM_SetSidedness( edge, *pl, tw->vertices[trmEdge->vertexNum[0]].pl,
+			trmVertexBits[0] );
+		CM_SetSidedness( edge, *pl, tw->vertices[trmEdge->vertexNum[1]].pl,
+			trmVertexBits[1] );
 		// if the trm edge start and end vertex do not pass the polygon edge at
 		// different sides
-		if ( !( ( ( edge->side >> trmEdge->vertexNum[0] )
-					^ ( edge->side >> trmEdge->vertexNum[1] ) )
-				 & 1 ) ) {
+		if ( !( edge->side & trmVertexBits[0] )
+			== !( edge->side & trmVertexBits[1] ) ) {
 			continue;
 		}
 		// get the sides at which the polygon edge vertices pass the trm edge
 		v1 = tw->model->vertices + edge->vertexNum[INTSIGNBITSET( edgeNum )];
-		CM_SetVertexSidedness( v1, tw->polygonVertexPlueckerCache[i],
-			trmEdge->pl, trmEdge->bitNum );
+		CM_SetSidedness(
+			v1, tw->polygonVertexPlueckerCache[i], trmEdge->pl, trmEdgeBit );
 		v2 = tw->model->vertices + edge->vertexNum[INTSIGNBITNOTSET( edgeNum )];
-		CM_SetVertexSidedness( v2, tw->polygonVertexPlueckerCache[i + 1],
-			trmEdge->pl, trmEdge->bitNum );
+		CM_SetSidedness( v2, tw->polygonVertexPlueckerCache[i + 1], trmEdge->pl,
+			trmEdgeBit );
 		// if the polygon edge start and end vertex do not pass the trm edge at
 		// different sides
-		if ( !( ( v1->side ^ v2->side ) & ( 1 << trmEdge->bitNum ) ) ) {
+		if ( !( ( v1->side ^ v2->side ) & trmEdgeBit ) ) {
 			continue;
 		}
 		// if there is no possible collision between the trm edge and the
@@ -420,14 +388,16 @@ void idCollisionModelManagerLocal::TranslateTrmVertexThroughPolygon(
 	float      f;
 	cm_edge_t *edge;
 
+	const unsigned int bit = CM_SidednessBit( bitNum );
+
 	f = CM_TranslationPlaneFraction( poly->plane, v->p, v->endp );
 	if ( f < tw->trace.fraction ) {
 		for ( i = 0; i < poly->numEdges; i++ ) {
 			edgeNum = poly->edges[i];
 			edge = tw->model->edges + abs( edgeNum );
-			CM_SetEdgeSidedness(
-				edge, tw->polygonEdgePlueckerCache[i], v->pl, bitNum );
-			if ( INTSIGNBITSET( edgeNum ) ^ ( ( edge->side >> bitNum ) & 1 ) ) {
+			CM_SetSidedness(
+				edge, tw->polygonEdgePlueckerCache[i], v->pl, bit );
+			if ( ( edgeNum < 0 ) != ( ( edge->side & bit ) != 0 ) ) {
 				return;
 			}
 		}
@@ -441,7 +411,7 @@ void idCollisionModelManagerLocal::TranslateTrmVertexThroughPolygon(
 		tw->trace.c.contents = poly->contents;
 		tw->trace.c.material = poly->material;
 		tw->trace.c.type = CONTACT_TRMVERTEX;
-		tw->trace.c.modelFeature = *reinterpret_cast<int *>( &poly );
+		tw->trace.c.modelFeature = poly->polygonNum;
 		tw->trace.c.trmFeature = v - tw->vertices;
 		tw->trace.c.point = v->p + tw->trace.fraction * ( v->endp - v->p );
 		// if retrieving contacts
@@ -496,7 +466,7 @@ void idCollisionModelManagerLocal::TranslatePointThroughPolygon(
 		tw->trace.c.contents = poly->contents;
 		tw->trace.c.material = poly->material;
 		tw->trace.c.type = CONTACT_TRMVERTEX;
-		tw->trace.c.modelFeature = *reinterpret_cast<int *>( &poly );
+		tw->trace.c.modelFeature = poly->polygonNum;
 		tw->trace.c.trmFeature = v - tw->vertices;
 		tw->trace.c.point = v->p + tw->trace.fraction * ( v->endp - v->p );
 		// if retrieving contacts
@@ -526,9 +496,10 @@ void idCollisionModelManagerLocal::TranslateVertexThroughTrmPolygon(
 			edgeNum = trmpoly->edges[i];
 			edge = tw->edges + abs( edgeNum );
 
-			CM_SetVertexSidedness( v, pl, edge->pl, edge->bitNum );
-			if ( INTSIGNBITSET( edgeNum )
-				^ ( ( v->side >> edge->bitNum ) & 1 ) ) {
+			const unsigned int bit = CM_SidednessBit( edge->bitNum );
+
+			CM_SetSidedness( v, pl, edge->pl, bit );
+			if ( ( edgeNum < 0 ) != ( ( v->side & bit ) != 0 ) ) {
 				return;
 			}
 		}
@@ -808,7 +779,7 @@ void idCollisionModelManagerLocal::Translation( trace_t *results,
 	int              i, j;
 	float            dist;
 	bool             model_rotated, trm_rotated;
-	idVec3           dir1, dir2, dir;
+	idVec3           dir;
 	idMat3           invModelAxis, tmpAxis;
 	cm_trmPolygon_t *poly;
 	cm_trmEdge_t    *edge;
@@ -823,17 +794,9 @@ void idCollisionModelManagerLocal::Translation( trace_t *results,
 		|| ( (byte *)&trmAxis )
 			>= ( ( (byte *)results ) + sizeof( trace_t ) ) );
 
-	memset( results, 0, sizeof( *results ) );
+	CM_ClearTrace( results );
 
-	if ( model < 0 || model > MAX_SUBMODELS
-		|| model > idCollisionModelManagerLocal::maxModels ) {
-		common->Printf( "idCollisionModelManagerLocal::Translation: invalid "
-						"model handle\n" );
-		return;
-	}
-	if ( !idCollisionModelManagerLocal::models[model] ) {
-		common->Printf(
-			"idCollisionModelManagerLocal::Translation: invalid model\n" );
+	if ( !ModelForHandle( model, "Translation" ) ) {
 		return;
 	}
 
@@ -843,23 +806,6 @@ void idCollisionModelManagerLocal::Translation( trace_t *results,
 			contentMask, model, modelOrigin, modelAxis );
 		return;
 	}
-
-#ifdef _DEBUG
-	bool startsolid = false;
-	// test whether or not stuck to begin with
-	if ( cm_debugCollision.GetBool() ) {
-		if ( !entered && !idCollisionModelManagerLocal::getContacts ) {
-			entered = 1;
-			// if already messed up to begin with
-			if ( idCollisionModelManagerLocal::Contents(
-					 start, trm, trmAxis, -1, model, modelOrigin, modelAxis )
-				& contentMask ) {
-				startsolid = true;
-			}
-			entered = 0;
-		}
-	}
-#endif
 
 	idCollisionModelManagerLocal::checkCount++;
 

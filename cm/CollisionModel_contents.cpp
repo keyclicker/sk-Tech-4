@@ -119,40 +119,23 @@ bool idCollisionModelManagerLocal::TestTrmVertsInBrush(
 
 /*
 ================
-CM_SetTrmEdgeSidedness
-================
-*/
-#define CM_SetTrmEdgeSidedness( edge, bpl, epl, bitNum )   \
-	{                                                      \
-		if ( !( edge->sideSet & ( 1 << bitNum ) ) ) {      \
-			float fl;                                      \
-			fl = ( bpl ).PermutedInnerProduct( epl );      \
-			edge->side = ( edge->side & ~( 1 << bitNum ) ) \
-				| ( FLOATSIGNBITSET( fl ) << bitNum );     \
-			edge->sideSet |= ( 1 << bitNum );              \
-		}                                                  \
-	}
-
-/*
-================
 CM_SetTrmPolygonSidedness
+
+  stores for the model vertex at which side of a trace model polygon it is
 ================
 */
-#define CM_SetTrmPolygonSidedness( v, plane, bitNum )                          \
-	{                                                                          \
-		if ( !( ( v )->sideSet & ( 1 << bitNum ) ) ) {                         \
-			float fl;                                                          \
-			fl = plane.Distance( ( v )->p );                                   \
-			/* cannot use float sign bit because it is undetermined when fl == \
-			 * 0.0f */                                                         \
-			if ( fl < 0.0f ) {                                                 \
-				( v )->side |= ( 1 << bitNum );                                \
-			} else {                                                           \
-				( v )->side &= ~( 1 << bitNum );                               \
-			}                                                                  \
-			( v )->sideSet |= ( 1 << bitNum );                                 \
-		}                                                                      \
+static void CM_SetTrmPolygonSidedness(
+	cm_vertex_t *v, const idPlane &plane, const unsigned int bit ) {
+	if ( !( v->sideSet & bit ) ) {
+		// the sign bit would not do, a distance of zero can have either
+		if ( plane.Distance( v->p ) < 0.0f ) {
+			v->side |= bit;
+		} else {
+			v->side &= ~bit;
+		}
+		v->sideSet |= bit;
 	}
+}
 
 /*
 ================
@@ -163,7 +146,7 @@ idCollisionModelManagerLocal::TestTrmInPolygon
 */
 bool idCollisionModelManagerLocal::TestTrmInPolygon(
 	cm_traceWork_t *tw, cm_polygon_t *p ) {
-	int           i, j, k, edgeNum, flip, trmEdgeNum, bitNum, bestPlane;
+	int           i, j, k, edgeNum, flip, trmEdgeNum, bestPlane;
 	int           sides[MAX_TRACEMODEL_VERTS];
 	float         d, bestd;
 	cm_trmEdge_t *trmEdge;
@@ -279,15 +262,17 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon(
 			== sides[tw->edges[i].vertexNum[1]] ) {
 			continue;
 		}
+		const unsigned int bit = CM_SidednessBit( i );
+
 		// check from which side to which side the trm edge goes
 		flip = INTSIGNBITSET( sides[tw->edges[i].vertexNum[0]] );
 		// test if trm edge goes through the polygon between the polygon edges
 		for ( j = 0; j < p->numEdges; j++ ) {
 			edgeNum = p->edges[j];
 			edge = tw->model->edges + abs( edgeNum );
-			CM_SetTrmEdgeSidedness(
-				edge, tw->edges[i].pl, tw->polygonEdgePlueckerCache[j], i );
-			if ( INTSIGNBITSET( edgeNum ) ^ ( ( edge->side >> i ) & 1 )
+			CM_SetSidedness(
+				edge, tw->edges[i].pl, tw->polygonEdgePlueckerCache[j], bit );
+			if ( INTSIGNBITSET( edgeNum ) ^ ( ( edge->side & bit ) ? 1 : 0 )
 				^ flip ) {
 				break;
 			}
@@ -300,7 +285,7 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon(
 			tw->trace.c.contents = p->contents;
 			tw->trace.c.material = p->material;
 			tw->trace.c.point = tw->vertices[tw->edges[i].vertexNum[!flip]].p;
-			tw->trace.c.modelFeature = *reinterpret_cast<int *>( &p );
+			tw->trace.c.modelFeature = p->polygonNum;
 			tw->trace.c.trmFeature = i;
 			return true;
 		}
@@ -316,25 +301,29 @@ bool idCollisionModelManagerLocal::TestTrmInPolygon(
 		edge->checkcount = idCollisionModelManagerLocal::checkCount;
 
 		for ( j = 0; j < tw->numPolys; j++ ) {
+			const unsigned int polyBit = CM_SidednessBit( j );
+
 			v1 = tw->model->vertices + edge->vertexNum[0];
-			CM_SetTrmPolygonSidedness( v1, tw->polys[j].plane, j );
+			CM_SetTrmPolygonSidedness( v1, tw->polys[j].plane, polyBit );
 			v2 = tw->model->vertices + edge->vertexNum[1];
-			CM_SetTrmPolygonSidedness( v2, tw->polys[j].plane, j );
+			CM_SetTrmPolygonSidedness( v2, tw->polys[j].plane, polyBit );
 			// if the polygon edge does not cross the trm polygon plane
-			if ( !( ( ( v1->side ^ v2->side ) >> j ) & 1 ) ) {
+			if ( !( ( v1->side ^ v2->side ) & polyBit ) ) {
 				continue;
 			}
-			flip = ( v1->side >> j ) & 1;
+			flip = ( v1->side & polyBit ) ? 1 : 0;
 			// test if polygon edge goes through the trm polygon between the trm
 			// polygon edges
 			for ( k = 0; k < tw->polys[j].numEdges; k++ ) {
 				trmEdgeNum = tw->polys[j].edges[k];
 				trmEdge = tw->edges + abs( trmEdgeNum );
-				bitNum = abs( trmEdgeNum );
-				CM_SetTrmEdgeSidedness( edge, trmEdge->pl,
-					tw->polygonEdgePlueckerCache[i], bitNum );
+
+				const unsigned int bit = CM_SidednessBit( abs( trmEdgeNum ) );
+
+				CM_SetSidedness(
+					edge, trmEdge->pl, tw->polygonEdgePlueckerCache[i], bit );
 				if ( INTSIGNBITSET( trmEdgeNum )
-					^ ( ( edge->side >> bitNum ) & 1 ) ^ flip ) {
+					^ ( ( edge->side & bit ) ? 1 : 0 ) ^ flip ) {
 					break;
 				}
 			}
@@ -601,16 +590,7 @@ int idCollisionModelManagerLocal::Contents( const idVec3 &start,
 	cmHandle_t model, const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
 	trace_t results;
 
-	if ( model < 0 || model > idCollisionModelManagerLocal::maxModels
-		|| model > MAX_SUBMODELS ) {
-		common->Printf(
-			"idCollisionModelManagerLocal::Contents: invalid model handle\n" );
-		return 0;
-	}
-	if ( !idCollisionModelManagerLocal::models
-		|| !idCollisionModelManagerLocal::models[model] ) {
-		common->Printf(
-			"idCollisionModelManagerLocal::Contents: invalid model\n" );
+	if ( !ModelForHandle( model, "Contents" ) ) {
 		return 0;
 	}
 
