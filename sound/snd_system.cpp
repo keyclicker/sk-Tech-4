@@ -505,7 +505,7 @@ cinData_t idSoundSystemLocal::ImageForTime( const int milliseconds, const bool w
 	}
 	memset( graph, 0, 256*128 * 4 );
 	float *accum = finalMixBuffer;	// unfortunately, these are already clamped
-	int time = Sys_Milliseconds();
+	int time = eventLoop->Milliseconds();
 
 	int numSpeakers = snd_audio_hw->GetNumberOfSpeakers();
 

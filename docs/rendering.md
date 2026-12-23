@@ -833,15 +833,19 @@ Tests use that.
 GL is the reference. Both backends draw the same frame, and
 `ReadPixels` returns the scene before brightness and gamma.
 
-Make a frame repeatable:
+`scripts/screenshots.py` draws the views of `tests/screenshots/views.toml`
+and compares two runs, see AGENTS.md. What makes a frame repeatable:
 
 | Setting | Why |
 |---|---|
-| `com_fixedTic 1`, `g_stopTime 1`, fixed camera with `setviewpos` | time and place |
+| `com_fixedStep 1` | a frame is one tic for the game, the GUIs, the shaders and the mixer. The random seed follows the clock |
+| `g_stopTime 1`, `setviewpos` | fixed moment and place |
 | `image_useCompression 0` | drivers compress TGAs differently. DDS files still load as they are |
 | `image_anisotropy 1`, `r_multiSamples 0` | not specified exactly by either API |
-| `r_useDepthBoundsTest 0` | same work in both |
 | `r_mode -1`, 1280x720 | same size |
+
+Between two APIs also set `r_useDepthBoundsTest 0`, for the same work.
+Release and sanitizer builds draw the same pixels.
 
 | Comparison | Pass |
 |---|---|

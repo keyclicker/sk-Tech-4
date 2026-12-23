@@ -486,8 +486,8 @@ idSessionLocal::CompleteWipe
 ================
 */
 void idSessionLocal::CompleteWipe() {
-	if ( com_ticNumber == 0 ) {
-		// if the async thread hasn't started, we would hang here
+	if ( com_ticNumber == 0 || com_fixedStep.GetBool() ) {
+		// if no async thread runs the tics, we would hang here
 		wipeStopTic = 0;
 		UpdateScreen( true );
 		return;
@@ -506,7 +506,7 @@ idSessionLocal::ShowLoadingGui
 ================
 */
 void idSessionLocal::ShowLoadingGui() {
-	if ( com_ticNumber == 0 ) {
+	if ( com_ticNumber == 0 || com_fixedStep.GetBool() ) {
 		return;
 	}
 	console->Close();
@@ -1621,11 +1621,11 @@ void idSessionLocal::ExecuteMapChange( bool noFadeWipe ) {
 			savegameFile = NULL;
 
 			game->SetServerInfo( mapSpawnData.serverInfo );
-			game->InitFromNewMap( fullMapName + ".map", rw, sw, idAsyncNetwork::server.IsActive(), idAsyncNetwork::client.IsActive(), Sys_Milliseconds() );
+			game->InitFromNewMap( fullMapName + ".map", rw, sw, idAsyncNetwork::server.IsActive(), idAsyncNetwork::client.IsActive(), eventLoop->Milliseconds() );
 		}
 	} else {
 		game->SetServerInfo( mapSpawnData.serverInfo );
-		game->InitFromNewMap( fullMapName + ".map", rw, sw, idAsyncNetwork::server.IsActive(), idAsyncNetwork::client.IsActive(), Sys_Milliseconds() );
+		game->InitFromNewMap( fullMapName + ".map", rw, sw, idAsyncNetwork::server.IsActive(), idAsyncNetwork::client.IsActive(), eventLoop->Milliseconds() );
 	}
 
 	if ( !idAsyncNetwork::IsActive() && !loadingSaveGame ) {
@@ -2550,7 +2550,7 @@ void idSessionLocal::Frame() {
 	}
 	
 	// fixedTic lets us run a forced number of usercmd each frame without timing
-	if ( com_fixedTic.GetInteger() ) {
+	if ( com_fixedTic.GetInteger() || com_fixedStep.GetBool() ) {
 		minTic = latchedTicNumber;
 	}
 
@@ -2927,7 +2927,9 @@ doesn't advance and get things out of sync
 ===============
 */
 void idSessionLocal::TimeHitch( int msec ) {
-	timeHitch += msec;
+	if ( !com_fixedStep.GetBool() ) {
+		timeHitch += msec;
+	}
 }
 
 /*

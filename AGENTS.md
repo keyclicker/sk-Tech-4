@@ -56,6 +56,19 @@ ASAN_OPTIONS=handle_segv=2 build/linux-asan/sktech4-headless \
 - `sktech4` needs no desktop: `SDL_VIDEO_DRIVER=offscreen` renders on the
   GPU, `SDL_AUDIO_DRIVER=dummy` keeps it quiet, and `disk` writes the
   mix to `SDL_AUDIO_DISK_OUTPUT_FILE`.
+- A change to the renderer must not change a pixel, unless it means to:
+
+  ```sh
+  scripts/screenshots.py run /tmp/before      # build of origin/master
+  scripts/screenshots.py run /tmp/after --against /tmp/before
+  ```
+
+  63 views in 20 s, `--binary` and `--backend` pick what draws,
+  `--max-delta` and `--max-percent` allow a difference. Look at the
+  pictures in `/tmp/after/diff`: before, after, difference. They are game
+  data, keep them out of git. New views go into
+  `tests/screenshots/views.toml`, at the end of a session. Brightness and
+  gamma are not in a screenshot.
 - New source files go into the `CMakeLists.txt` of their directory.
 - `base.so` and `d3xp.so` have their own copy of `idlib` and its state.
 - A dedicated server announces itself on the internet unless

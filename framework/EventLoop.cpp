@@ -246,6 +246,10 @@ Can be used for profiling, but will be journaled accurately
 ================
 */
 int idEventLoop::Milliseconds( void ) {
+	if ( com_fixedStep.GetBool() ) {
+		return com_ticNumber * USERCMD_MSEC;
+	}
+
 #if 1	// FIXME!
 	return Sys_Milliseconds() - initialTimeOffset;
 #else
