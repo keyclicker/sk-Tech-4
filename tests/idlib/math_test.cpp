@@ -2,6 +2,7 @@
 
 #include "../Test.h"
 
+#include <climits>
 #include <cmath>
 
 /*

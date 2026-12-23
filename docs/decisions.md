@@ -158,7 +158,7 @@ Passed over: a renderer of its own design, which nothing could check.
 
 The tests of `idlib` expect today's results, bugs included where a save,
 a demo, the network or a map may depend on them. IEEE arithmetic and
-square roots give the same bits in GCC release and Clang sanitizer
-builds, so those are a checksum. What goes through `sin` or `pow` belongs
+square roots give the same bits in GCC release, Clang sanitizer and
+wasm32 builds, so those are a checksum. What goes through `sin` or `pow` belongs
 to the C library and is compared with a tolerance.
 Passed over: tolerances everywhere, which let the simulation drift.
