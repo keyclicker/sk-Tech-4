@@ -187,13 +187,12 @@ void idDragEntity::Update( idPlayer *player ) {
 				newEnt = gameLocal.entities[trace.c.entityNum];
 				if ( newEnt ) {
 					if ( newEnt->GetBindMaster() ) {
-						// true for no joint too, see docs/known-bugs.md
-						// NOLINTNEXTLINE(*-non-zero-enum-to-bool-conversion)
-						if ( newEnt->GetBindJoint() ) {
+						if ( newEnt->GetBindJoint() != INVALID_JOINT ) {
 							trace.c.id = JOINT_HANDLE_TO_CLIPMODEL_ID(
 								newEnt->GetBindJoint() );
 						} else {
-							trace.c.id = newEnt->GetBindBody();
+							// bound to the entity as a whole: the first body
+							trace.c.id = Max( newEnt->GetBindBody(), 0 );
 						}
 						newEnt = newEnt->GetBindMaster();
 					}
