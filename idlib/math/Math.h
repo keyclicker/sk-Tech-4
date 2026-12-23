@@ -65,20 +65,22 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define ANGLE2BYTE( x ) ( idMath::FtoiFast( ( x ) * 256.0f / 360.0f ) & 255 )
 #define BYTE2ANGLE( x ) ( ( x ) * ( 360.0f / 256.0f ) )
 
-#define FLOATSIGNBITSET( f )    ( ( *(const unsigned int *)&( f ) ) >> 31 )
-#define FLOATSIGNBITNOTSET( f ) ( ( ~( *(const unsigned int *)&( f ) ) ) >> 31 )
-#define FLOATNOTZERO( f )       ( ( *(const unsigned int *)&( f ) ) & ~( 1 << 31 ) )
-#define INTSIGNBITSET( i )      ( ( (const unsigned int)( i ) ) >> 31 )
-#define INTSIGNBITNOTSET( i )   ( ( ~( (const unsigned int)( i ) ) ) >> 31 )
+// the bits of a float. Of anything that is not 32 bits wide this won't compile
+#define FLOAT_BITS( f ) ( std::bit_cast<unsigned int>( f ) )
 
-#define FLOAT_IS_NAN( x ) \
-	( ( ( *(const unsigned int *)&x ) & 0x7f800000 ) == 0x7f800000 )
-#define FLOAT_IS_INF( x ) \
-	( ( ( *(const unsigned int *)&x ) & 0x7fffffff ) == 0x7f800000 )
-#define FLOAT_IS_IND( x ) ( ( *(const unsigned int *)&x ) == 0xffc00000 )
-#define FLOAT_IS_DENORMAL( x )                                     \
-	( ( ( *(const unsigned int *)&x ) & 0x7f800000 ) == 0x00000000 \
-		&& ( ( *(const unsigned int *)&x ) & 0x007fffff ) != 0x00000000 )
+#define FLOATSIGNBITSET( f )    ( FLOAT_BITS( f ) >> 31 )
+#define FLOATSIGNBITNOTSET( f ) ( ~FLOAT_BITS( f ) >> 31 )
+#define FLOATNOTZERO( f )       ( FLOAT_BITS( f ) & 0x7fffffffu )
+#define INTSIGNBITSET( i )      ( (unsigned int)( i ) >> 31 )
+#define INTSIGNBITNOTSET( i )   ( ~(unsigned int)( i ) >> 31 )
+
+// also true for infinity
+#define FLOAT_IS_NAN( x ) ( ( FLOAT_BITS( x ) & 0x7f800000 ) == 0x7f800000 )
+#define FLOAT_IS_INF( x ) ( ( FLOAT_BITS( x ) & 0x7fffffff ) == 0x7f800000 )
+#define FLOAT_IS_IND( x ) ( FLOAT_BITS( x ) == 0xffc00000 )
+#define FLOAT_IS_DENORMAL( x )              \
+	( ( FLOAT_BITS( x ) & 0x7f800000 ) == 0 \
+		&& ( FLOAT_BITS( x ) & 0x007fffff ) != 0 )
 
 #define IEEE_FLT_MANTISSA_BITS 23
 #define IEEE_FLT_EXPONENT_BITS 8
@@ -238,33 +240,37 @@ public:
 	static float Log16( float f );  // natural logarithm with 16 bits precision
 	static double Log64( float f ); // natural logarithm with 64 bits precision
 
-	static int IPow( int x, int y ); // integral x raised to the power y
+	static constexpr int IPow(
+		int x, int y ); // integral x raised to the power y
 
 	// integral base-2 logarithm of the floating point value
-	static int ILog2( float f );
-	static int ILog2( int i ); // integral base-2 logarithm of the integer value
+	static constexpr int ILog2( float f );
+	static constexpr int ILog2(
+		int i ); // integral base-2 logarithm of the integer value
 
-	// minumum number of bits required to represent ceil( f )
-	static int BitsForFloat( float f );
+	// minimum number of bits required to represent ceil( f )
+	static constexpr int BitsForFloat( float f );
 
-	// minumum number of bits required to represent i
-	static int BitsForInteger( int i );
+	// minimum number of bits required to represent i, none for 0
+	static constexpr int BitsForInteger( int i );
 
 	// returns 0x00000000 if x >= 0.0f and returns 0xFFFFFFFF if x <= -0.0f
-	static int MaskForFloatSign( float f );
+	static constexpr int MaskForFloatSign( float f );
 
 	// returns 0x00000000 if x >= 0 and returns 0xFFFFFFFF if x < 0
-	static int MaskForIntegerSign( int i );
+	static constexpr int MaskForIntegerSign( int i );
 
 	// round x down to the nearest power of 2
-	static int FloorPowerOfTwo( int x );
-	static int CeilPowerOfTwo( int x ); // round x up to the nearest power of 2
-	static bool IsPowerOfTwo( int x );  // returns true if x is a power of 2
-	static int BitCount( int x );       // returns the number of 1 bits in x
-	static int BitReverse( int x );     // returns the bit reverse of x
+	static constexpr int FloorPowerOfTwo( int x );
+	static constexpr int CeilPowerOfTwo(
+		int x ); // round x up to the nearest power of 2
+	static constexpr bool IsPowerOfTwo(
+		int x );                            // returns true if x is a power of 2
+	static constexpr int BitCount( int x ); // returns the number of 1 bits in x
+	static constexpr int BitReverse( int x ); // returns the bit reverse of x
 
 	// returns the absolute value of the integer value (for reference only)
-	static int Abs( int x );
+	static constexpr int Abs( int x );
 
 	// returns the absolute value of the floating point value
 	static float Fabs( float f );
@@ -287,10 +293,10 @@ public:
 	// round nearest)
 	static unsigned int FtolFast( float );
 
-	static signed char ClampChar( int i );
-	static signed short ClampShort( int i );
-	static int ClampInt( int min, int max, int value );
-	static float ClampFloat( float min, float max, float value );
+	static constexpr signed char ClampChar( int i );
+	static constexpr signed short ClampShort( int i );
+	static constexpr int ClampInt( int min, int max, int value );
+	static constexpr float ClampFloat( float min, float max, float value );
 
 	static float AngleNormalize360( float angle );
 	static float AngleNormalize180( float angle );
@@ -301,25 +307,26 @@ public:
 
 	static int FloatHash( const float *array, const int numFloats );
 
-	static const float PI;           // pi
-	static const float TWO_PI;       // pi * 2
-	static const float HALF_PI;      // pi / 2
-	static const float ONEFOURTH_PI; // pi / 4
-	static const float E;            // e
-	static const float SQRT_TWO;     // sqrt( 2 )
-	static const float SQRT_THREE;   // sqrt( 3 )
-	static const float SQRT_1OVER2;  // sqrt( 1 / 2 )
-	static const float SQRT_1OVER3;  // sqrt( 1 / 3 )
-	static const float M_DEG2RAD;    // degrees to radians multiplier
-	static const float M_RAD2DEG;    // radians to degrees multiplier
-	static const float M_SEC2MS;     // seconds to milliseconds multiplier
-	static const float M_MS2SEC;     // milliseconds to seconds multiplier
+	static constexpr float PI = 3.14159265358979323846f;
+	static constexpr float TWO_PI = 2.0f * PI;
+	static constexpr float HALF_PI = 0.5f * PI;
+	static constexpr float ONEFOURTH_PI = 0.25f * PI;
+	static constexpr float E = 2.71828182845904523536f;
+	static constexpr float SQRT_TWO = 1.41421356237309504880f;
+	static constexpr float SQRT_THREE = 1.73205080756887729352f;
+	static constexpr float SQRT_1OVER2 = 0.70710678118654752440f;
+	static constexpr float SQRT_1OVER3 = 0.57735026918962576450f;
+
+	static constexpr float M_DEG2RAD = PI / 180.0f; // degrees to radians
+	static constexpr float M_RAD2DEG = 180.0f / PI; // radians to degrees
+	static constexpr float M_SEC2MS = 1000.0f;      // seconds to milliseconds
+	static constexpr float M_MS2SEC = 0.001f;       // milliseconds to seconds
 
 	// huge number which should be larger than any valid number used
-	static const float INFINITY;
+	static constexpr float INFINITY = 1e30f;
 
 	// smallest positive number such that 1.0+FLT_EPSILON != 1.0
-	static const float FLT_EPSILON;
+	static constexpr float FLT_EPSILON = 1.192092896e-07f;
 
 private:
 	enum {
@@ -332,69 +339,54 @@ private:
 		LOOKUP_MASK = ( SQRT_TABLE_SIZE - 1 )
 	};
 
-	union _flint {
-		dword i;
-		float f;
-	};
+	// first guess of 1 / sqrt( x ), good for 8 bits
+	static float InvSqrtSeed( float x );
 
 	static dword iSqrt[SQRT_TABLE_SIZE];
 	static bool  initialized;
 };
 
 ID_INLINE float idMath::RSqrt( float x ) {
-	int   i;
-	float y, r;
+	const float y = x * 0.5f;
+	const int   i = 0x5f3759df - ( std::bit_cast<int>( x ) >> 1 );
+	const float r = std::bit_cast<float>( i );
 
-	y = x * 0.5f;
-	i = *reinterpret_cast<int *>( &x );
-	i = 0x5f3759df - ( i >> 1 );
-	r = *reinterpret_cast<float *>( &i );
-	r = r * ( 1.5f - r * r * y );
-	return r;
+	return r * ( 1.5f - r * r * y );
 }
 
-ID_INLINE float idMath::InvSqrt16( float x ) {
-	dword        a = ( (union _flint *)( &x ) )->i;
-	union _flint seed;
-
+ID_INLINE float idMath::InvSqrtSeed( float x ) {
 	assert( initialized );
 
-	double y = x * 0.5f;
-	seed.i = ( ( ( ( 3 * EXP_BIAS - 1 ) - ( ( a >> EXP_POS ) & 0xFF ) ) >> 1 )
-				 << EXP_POS )
-		| iSqrt[( a >> ( EXP_POS - LOOKUP_BITS ) ) & LOOKUP_MASK];
-	double r = seed.f;
+	const dword bits = std::bit_cast<dword>( x );
+	const dword exponent = ( bits >> EXP_POS ) & 0xFF;
+	const dword halved = ( ( 3 * EXP_BIAS - 1 ) - exponent ) >> 1;
+
+	return std::bit_cast<float>(
+		( halved << EXP_POS ) | iSqrt[( bits >> LOOKUP_POS ) & LOOKUP_MASK] );
+}
+
+// each step of Newton's doubles the number of correct bits
+ID_INLINE float idMath::InvSqrt16( float x ) {
+	const double y = x * 0.5f;
+	double       r = InvSqrtSeed( x );
+
 	r = r * ( 1.5f - r * r * y );
 	return (float)r;
 }
 
 ID_INLINE float idMath::InvSqrt( float x ) {
-	dword        a = ( (union _flint *)( &x ) )->i;
-	union _flint seed;
+	const double y = x * 0.5f;
+	double       r = InvSqrtSeed( x );
 
-	assert( initialized );
-
-	double y = x * 0.5f;
-	seed.i = ( ( ( ( 3 * EXP_BIAS - 1 ) - ( ( a >> EXP_POS ) & 0xFF ) ) >> 1 )
-				 << EXP_POS )
-		| iSqrt[( a >> ( EXP_POS - LOOKUP_BITS ) ) & LOOKUP_MASK];
-	double r = seed.f;
 	r = r * ( 1.5f - r * r * y );
 	r = r * ( 1.5f - r * r * y );
 	return (float)r;
 }
 
 ID_INLINE double idMath::InvSqrt64( float x ) {
-	dword        a = ( (union _flint *)( &x ) )->i;
-	union _flint seed;
+	const double y = x * 0.5f;
+	double       r = InvSqrtSeed( x );
 
-	assert( initialized );
-
-	double y = x * 0.5f;
-	seed.i = ( ( ( ( 3 * EXP_BIAS - 1 ) - ( ( a >> EXP_POS ) & 0xFF ) ) >> 1 )
-				 << EXP_POS )
-		| iSqrt[( a >> ( EXP_POS - LOOKUP_BITS ) ) & LOOKUP_MASK];
-	double r = seed.f;
 	r = r * ( 1.5f - r * r * y );
 	r = r * ( 1.5f - r * r * y );
 	r = r * ( 1.5f - r * r * y );
@@ -794,30 +786,31 @@ ID_INLINE float idMath::Exp( float f ) {
 }
 
 ID_INLINE float idMath::Exp16( float f ) {
-	int   i, s, e, m, exponent;
-	float x, x2, y, p, q;
+	float x = f * 1.44269504088896340f; // multiply with ( 1 / log( 2 ) )
 
-	x = f * 1.44269504088896340f; // multiply with ( 1 / log( 2 ) )
-	i = *reinterpret_cast<int *>( &x );
-	s = ( i >> IEEE_FLT_SIGN_BIT );
-	e = ( ( i >> IEEE_FLT_MANTISSA_BITS )
-			& ( ( 1 << IEEE_FLT_EXPONENT_BITS ) - 1 ) )
-		- IEEE_FLT_EXPONENT_BIAS;
-	m = ( i & ( ( 1 << IEEE_FLT_MANTISSA_BITS ) - 1 ) )
+	// round x down
+	const int bits = std::bit_cast<int>( x );
+	const int sign = bits >> IEEE_FLT_SIGN_BIT;
+	const int exponent = ILog2( x );
+	const int mantissa = ( bits & ( ( 1 << IEEE_FLT_MANTISSA_BITS ) - 1 ) )
 		| ( 1 << IEEE_FLT_MANTISSA_BITS );
-	i = ( ( m >> ( IEEE_FLT_MANTISSA_BITS - e ) ) & ~( e >> 31 ) ) ^ s;
-	exponent = ( i + IEEE_FLT_EXPONENT_BIAS ) << IEEE_FLT_MANTISSA_BITS;
-	y = *reinterpret_cast<float *>( &exponent );
+	const int i = sign
+		^ ( exponent < 0 ? 0
+						 : mantissa >> ( IEEE_FLT_MANTISSA_BITS - exponent ) );
+
+	// 2 to the power of that
+	float y = std::bit_cast<float>(
+		( i + IEEE_FLT_EXPONENT_BIAS ) << IEEE_FLT_MANTISSA_BITS );
+
 	x -= (float)i;
 	if ( x >= 0.5f ) {
 		x -= 0.5f;
 		y *= 1.4142135623730950488f; // multiply with sqrt( 2 )
 	}
-	x2 = x * x;
-	p = x * ( 7.2152891511493f + x2 * 0.0576900723731f );
-	q = 20.8189237930062f + x2;
-	x = y * ( q + p ) / ( q - p );
-	return x;
+	const float x2 = x * x;
+	const float p = x * ( 7.2152891511493f + x2 * 0.0576900723731f );
+	const float q = 20.8189237930062f + x2;
+	return y * ( q + p ) / ( q - p );
 }
 
 ID_INLINE double idMath::Exp64( float f ) {
@@ -829,20 +822,15 @@ ID_INLINE float idMath::Log( float f ) {
 }
 
 ID_INLINE float idMath::Log16( float f ) {
-	int   i, exponent;
-	float y, y2;
-
-	i = *reinterpret_cast<int *>( &f );
-	exponent = ( ( i >> IEEE_FLT_MANTISSA_BITS )
-				   & ( ( 1 << IEEE_FLT_EXPONENT_BITS ) - 1 ) )
-		- IEEE_FLT_EXPONENT_BIAS;
+	const int exponent = ILog2( f );
 
 	// get value in the range [.5, 1>
-	i -= ( exponent + 1 ) << IEEE_FLT_MANTISSA_BITS;
-	y = *reinterpret_cast<float *>( &i );
+	float y = std::bit_cast<float>( std::bit_cast<int>( f )
+		- ( exponent + 1 ) * ( 1 << IEEE_FLT_MANTISSA_BITS ) );
 	y *= 1.4142135623730950488f; // multiply with sqrt( 2 )
 	y = ( y - 1.0f ) / ( y + 1.0f );
-	y2 = y * y;
+
+	const float y2 = y * y;
 	y = y
 		* ( 2.000000000046727f
 			+ y2
@@ -859,45 +847,45 @@ ID_INLINE double idMath::Log64( float f ) {
 	return log( f );
 }
 
-ID_INLINE int idMath::IPow( int x, int y ) {
-	int r;
-	for ( r = x; y > 1; y-- ) {
+constexpr int idMath::IPow( int x, int y ) {
+	int r = 1;
+	for ( ; y > 0; y-- ) {
 		r *= x;
 	}
 	return r;
 }
 
-ID_INLINE int idMath::ILog2( float f ) {
-	return ( ( ( *reinterpret_cast<int *>( &f ) ) >> IEEE_FLT_MANTISSA_BITS )
+constexpr int idMath::ILog2( float f ) {
+	return ( ( std::bit_cast<int>( f ) >> IEEE_FLT_MANTISSA_BITS )
 			   & ( ( 1 << IEEE_FLT_EXPONENT_BITS ) - 1 ) )
 		- IEEE_FLT_EXPONENT_BIAS;
 }
 
-ID_INLINE int idMath::ILog2( int i ) {
-	return ILog2( (float)i );
+constexpr int idMath::ILog2( int i ) {
+	return BitsForInteger( i ) - 1;
 }
 
-ID_INLINE int idMath::BitsForFloat( float f ) {
+constexpr int idMath::BitsForFloat( float f ) {
 	return ILog2( f ) + 1;
 }
 
-ID_INLINE int idMath::BitsForInteger( int i ) {
-	return ILog2( (float)i ) + 1;
+constexpr int idMath::BitsForInteger( int i ) {
+	return std::bit_width( (unsigned int)i );
 }
 
-ID_INLINE int idMath::MaskForFloatSign( float f ) {
-	return ( ( *reinterpret_cast<int *>( &f ) ) >> 31 );
+constexpr int idMath::MaskForFloatSign( float f ) {
+	return std::bit_cast<int>( f ) >> 31;
 }
 
-ID_INLINE int idMath::MaskForIntegerSign( int i ) {
+constexpr int idMath::MaskForIntegerSign( int i ) {
 	return ( i >> 31 );
 }
 
-ID_INLINE int idMath::FloorPowerOfTwo( int x ) {
+constexpr int idMath::FloorPowerOfTwo( int x ) {
 	return CeilPowerOfTwo( x ) >> 1;
 }
 
-ID_INLINE int idMath::CeilPowerOfTwo( int x ) {
+constexpr int idMath::CeilPowerOfTwo( int x ) {
 	x--;
 	x |= x >> 1;
 	x |= x >> 2;
@@ -908,19 +896,15 @@ ID_INLINE int idMath::CeilPowerOfTwo( int x ) {
 	return x;
 }
 
-ID_INLINE bool idMath::IsPowerOfTwo( int x ) {
+constexpr bool idMath::IsPowerOfTwo( int x ) {
 	return ( x & ( x - 1 ) ) == 0 && x > 0;
 }
 
-ID_INLINE int idMath::BitCount( int x ) {
-	x -= ( ( x >> 1 ) & 0x55555555 );
-	x = ( ( ( x >> 2 ) & 0x33333333 ) + ( x & 0x33333333 ) );
-	x = ( ( ( x >> 4 ) + x ) & 0x0f0f0f0f );
-	x += ( x >> 8 );
-	return ( ( x + ( x >> 16 ) ) & 0x0000003f );
+constexpr int idMath::BitCount( int x ) {
+	return std::popcount( (unsigned int)x );
 }
 
-ID_INLINE int idMath::BitReverse( int x ) {
+constexpr int idMath::BitReverse( int x ) {
 	x = ( ( ( x >> 1 ) & 0x55555555 ) | ( ( x & 0x55555555 ) << 1 ) );
 	x = ( ( ( x >> 2 ) & 0x33333333 ) | ( ( x & 0x33333333 ) << 2 ) );
 	x = ( ( ( x >> 4 ) & 0x0f0f0f0f ) | ( ( x & 0x0f0f0f0f ) << 4 ) );
@@ -928,15 +912,12 @@ ID_INLINE int idMath::BitReverse( int x ) {
 	return ( ( x >> 16 ) | ( x << 16 ) );
 }
 
-ID_INLINE int idMath::Abs( int x ) {
-	int y = x >> 31;
-	return ( ( x ^ y ) - y );
+constexpr int idMath::Abs( int x ) {
+	return x < 0 ? -x : x;
 }
 
 ID_INLINE float idMath::Fabs( float f ) {
-	int tmp = *reinterpret_cast<int *>( &f );
-	tmp &= 0x7FFFFFFF;
-	return *reinterpret_cast<float *>( &tmp );
+	return fabsf( f );
 }
 
 ID_INLINE float idMath::Floor( float f ) {
@@ -967,7 +948,7 @@ ID_INLINE unsigned int idMath::FtolFast( float f ) {
 	return (unsigned int)f;
 }
 
-ID_INLINE signed char idMath::ClampChar( int i ) {
+constexpr signed char idMath::ClampChar( int i ) {
 	if ( i < -128 ) {
 		return -128;
 	}
@@ -977,7 +958,7 @@ ID_INLINE signed char idMath::ClampChar( int i ) {
 	return i;
 }
 
-ID_INLINE signed short idMath::ClampShort( int i ) {
+constexpr signed short idMath::ClampShort( int i ) {
 	if ( i < -32768 ) {
 		return -32768;
 	}
@@ -987,7 +968,7 @@ ID_INLINE signed short idMath::ClampShort( int i ) {
 	return i;
 }
 
-ID_INLINE int idMath::ClampInt( int min, int max, int value ) {
+constexpr int idMath::ClampInt( int min, int max, int value ) {
 	if ( value < min ) {
 		return min;
 	}
@@ -997,7 +978,7 @@ ID_INLINE int idMath::ClampInt( int min, int max, int value ) {
 	return value;
 }
 
-ID_INLINE float idMath::ClampFloat( float min, float max, float value ) {
+constexpr float idMath::ClampFloat( float min, float max, float value ) {
 	if ( value < min ) {
 		return min;
 	}
@@ -1027,12 +1008,10 @@ ID_INLINE float idMath::AngleDelta( float angle1, float angle2 ) {
 }
 
 ID_INLINE int idMath::FloatHash( const float *array, const int numFloats ) {
-	int        i, hash = 0;
-	const int *ptr;
+	int hash = 0;
 
-	ptr = reinterpret_cast<const int *>( array );
-	for ( i = 0; i < numFloats; i++ ) {
-		hash ^= ptr[i];
+	for ( int i = 0; i < numFloats; i++ ) {
+		hash ^= std::bit_cast<int>( array[i] );
 	}
 	return hash;
 }
