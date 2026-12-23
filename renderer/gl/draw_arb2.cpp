@@ -28,10 +28,10 @@ If you have questions concerning this license or the applicable additional terms
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
-#include "../idlib/precompiled.h"
+#include "../../idlib/precompiled.h"
 #pragma hdrstop
 
-#include "tr_local.h"
+#include "../tr_local.h"
 
 /*
 =========================================================================================

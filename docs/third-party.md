@@ -189,7 +189,7 @@ Copyright (C) 1995-1998 Mark Adler
 
 ```
 lines	file(s)
-5920	renderer/glext.h
+5920	renderer/gl/glext.h
 
 /*
 ** License Applicability. Except to the extent portions of this file are
