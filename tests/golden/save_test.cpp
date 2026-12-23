@@ -176,3 +176,22 @@ TEST( save, oldFormatCutOff ) {
 	// and the next map is not taken for the rest of it
 	idGolden::PlayMap( "rooms" );
 }
+
+TEST( save, whileDead ) {
+	// the box that says no is of the engine, no level may free it
+	idGolden::PlayMap( "rooms" );
+	idGolden::PlayMap( "rooms" );
+	idGolden::Command( "kill\n" );
+	idGolden::Frames( 10 );
+
+	// it is open until the game behind it ends
+	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "wait 5; disconnect\n" );
+
+	idGolden::BeginLog();
+	idGolden::Command( "saveGame dead\n" );
+	const idStr log = idGolden::EndLog();
+
+	CHECK( log.Find( "You must be alive to save the game" ) >= 0 );
+	CHECK( fileSystem->ReadFile( "savegames/dead.save", nullptr ) < 0 );
+	idGolden::Frames( 10 );
+}

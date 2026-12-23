@@ -98,6 +98,9 @@ public:
 	int GetTime() const { return time; }
 	void SetTime( int _time ) { time = _time; }
 
+	void KeepLoaded() { keepLoaded = true; }
+	bool IsKeptLoaded() const { return keepLoaded; }
+
 	void ClearRefs() { refs = 0; }
 	void AddRef() { refs++; }
 	int GetRefs() { return refs; }
@@ -127,7 +130,8 @@ private:
 
 	int time;
 
-	int refs;
+	int  refs;
+	bool keepLoaded = false;
 };
 
 class idUserInterfaceManagerLocal : public idUserInterfaceManager {
@@ -148,6 +152,7 @@ public:
 	void DeAlloc( idUserInterface *gui ) override;
 	idUserInterface *FindGui( const char *qpath, bool autoLoad = false,
 		bool needInteractive = false, bool forceUnique = false ) override;
+	void KeepLoaded( idUserInterface *gui ) override;
 	idUserInterface *FindDemoGui( const char *qpath ) override;
 	idListGUI *AllocListGUI() const override;
 	void FreeListGUI( idListGUI *listgui ) override;

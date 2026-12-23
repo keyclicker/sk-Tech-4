@@ -401,13 +401,6 @@ void idSessionLocal::Stop() {
 	insideUpdateScreen = false;
 	insideExecuteMapChange = false;
 
-	// a save whose loading ended in an error is not for the next map
-	loadingSaveGame = false;
-	if ( savegameFile ) {
-		fileSystem->CloseFile( savegameFile );
-		savegameFile = nullptr;
-	}
-
 	// drop all guis
 	SetGUI( nullptr, nullptr );
 }
@@ -3094,6 +3087,11 @@ void idSessionLocal::Init() {
 	guiTakeNotes =
 		uiManager->FindGui( "guis/takeNotes.gui", true, false, true );
 	guiIntro = uiManager->FindGui( "guis/intro.gui", true, false, true );
+
+	for ( idUserInterface *gui :
+		{ guiMainMenu, guiRestartMenu, guiMsg, guiTakeNotes, guiIntro } ) {
+		uiManager->KeepLoaded( gui );
+	}
 
 	whiteMaterial = declManager->FindMaterial( "_white" );
 

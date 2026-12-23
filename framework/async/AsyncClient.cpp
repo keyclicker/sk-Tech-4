@@ -127,6 +127,7 @@ bool idAsyncClient::InitPort() {
 	}
 	// maintain it valid between connects and ui manager reloads
 	guiNetMenu = uiManager->FindGui( "guis/netmenu.gui", true, false, true );
+	uiManager->KeepLoaded( guiNetMenu );
 
 	return true;
 }
