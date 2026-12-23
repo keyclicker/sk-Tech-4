@@ -51,6 +51,8 @@ These have callers in the game or the engine.
   byte, undefined.
 - `framework/Session.cpp:907`, `:1335`, `:2362`: a missing
   `guis/map/loading.gui` or `guis/msg.gui` is a null pointer.
+- `framework/Session_menu.cpp` `idSessionLocal::MessageBox`: saving while
+  the player is dead reads freed memory, seen by AddressSanitizer.
 - `renderer/gl/draw_arb2.cpp:103` `RB_ARB2_DrawInteraction`: a light material
   without a falloff image crashes when it is bound.
 - `renderer/Image_process.cpp` `R_SetAlphaNormalDivergence`: integer

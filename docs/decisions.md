@@ -275,3 +275,11 @@ one.
 parallel lights are built with it. A fix (#67) moved ragdolls by up to two
 units: the content was tuned with the error, so before the
 `stage-2-modernized-idtech4` tag it stays, pinned by a test.
+
+## 36. Render structs are cleared as bytes
+
+`renderEntity_t` and its kind go through `ClearStruct()`, a `memset` with a
+check that the struct survives it. The renderer looks for changes in them
+with `memcmp`, so padding counts, and `= {}` may leave what was in it.
+Passed over: comparing member by member, which every new member can be
+forgotten in.

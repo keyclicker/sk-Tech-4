@@ -97,7 +97,11 @@ comments. `idlib` goes first, the rest in parallel
 - [ ] 2.7 `cm`, `tools`
 - [ ] 2.8 `renderer`
 - [ ] 2.9 `sound`, `ui`
-- [ ] 2.10 `game`: entities, player, weapons, multiplayer
+- [x] 2.10 `game`: entities, player, weapons, multiplayer (#34, #41, #43,
+      #50, #52, #55, #57). Left: `new` and `delete` by hand in most
+      entities; the long functions of `MultiplayerGame.cpp`, `Projectile.cpp`,
+      `Fx.cpp` and `IK.cpp`; saves of multiplayer items; the `game` entries
+      in [known-bugs.md](known-bugs.md), which change the simulation
 - [x] 2.11 `game`: `ai`, `anim`, `script`, `physics`, `gamesys` (#35, #36,
       #38, #46). Left: `memset` on structs with vectors, until `idlib`'s
       are trivially copyable; raw `new` and `delete` in `Anim_Blend.cpp`,
