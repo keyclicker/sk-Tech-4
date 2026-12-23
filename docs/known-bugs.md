@@ -12,9 +12,6 @@ first. The rest nobody can depend on, or nobody calls.
 
 These have callers in the game or the engine.
 
-- `idlib/math/Vector.h:744` `idVec3::OrthogonalBasis`: for a vector
-  steeper than 0.7 in z, `left` has the wrong sign in y and z and is not
-  orthogonal. Joints of ragdolls and parallel lights use it. **Pinned**
 - `idlib/geometry/TraceModel.cpp` `SetupCone`: the tip is at x = y = 0,
   not above the center of the bounds. It stays until somebody checks the
   ragdolls and items of real content: their cones would change shape.

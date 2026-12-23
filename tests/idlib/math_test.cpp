@@ -236,13 +236,11 @@ TEST( math, Vec3 ) {
 		digest.Add( n ).Add( length ).Add( a / length ).Add( a * b );
 		digest.Add( a.Cross( b ) ).Add( a.LengthFast() );
 
-		// not a basis for a steep vector. The joints of ragdolls use it
+		// right-handed: this, left, up
 		idVec3 left, up;
 		n.OrthogonalBasis( left, up );
-		if ( idMath::Fabs( n.z ) <= 0.7f ) {
-			CHECK_NEAR( left * n, 0.0f, 1e-5f );
-			CHECK_NEAR( left * up, 0.0f, 1e-5f );
-		}
+		CHECK( n.Cross( left ).Compare( up, 1e-5f ) );
+		CHECK_NEAR( left.Length(), 1.0f, 1e-5f );
 		digest.Add( left ).Add( up );
 
 		n.NormalVectors( left, up );
@@ -259,7 +257,7 @@ TEST( math, Vec3 ) {
 		p.Lerp( a, b, 0.3f );
 		digest.Add( p );
 	}
-	CHECK_EQ( digest.Get(), 0xe706f8ef );
+	CHECK_EQ( digest.Get(), 0x7a721248 );
 }
 
 TEST( math, Vec3Cases ) {
