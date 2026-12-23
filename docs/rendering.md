@@ -190,7 +190,7 @@ GL calls outside the files that are purely back end:
 | `Material.cpp` | `R_FindARBProgram( GL_... )`, `glConfig.ARBFragmentProgramAvailable` | `programType_t`; always true |
 | `MegaTexture.cpp` | binds, local parameters, `qglTexSubImage2D` | GL only, see [4.9](#49-not-supported-at-first) |
 | `tools/compilers/dmap/optimize.cpp` | debug drawing | deleted, with the `draw` option of `dmap` |
-| `tools/compilers/renderbump` | opens a GL window | GL only; not in the web build |
+| `tools/compilers/renderbump` | showed its progress, drew flat maps | draws without an API |
 
 `scripts/check_seam.py` finds uses of either API outside its backend.
 `ctest` runs it, so CI does too.

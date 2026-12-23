@@ -370,6 +370,7 @@ static void ASE_KeyCFACE_LIST( const char *token ) {
 				pMesh->cvertexes[a][1] * 255;
 			pMesh->faces[ase.currentFace].vertexColors[remap[i]][2] =
 				pMesh->cvertexes[a][2] * 255;
+			pMesh->faces[ase.currentFace].vertexColors[remap[i]][3] = 255;
 		}
 
 		ase.currentFace++;

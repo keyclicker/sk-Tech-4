@@ -1938,12 +1938,10 @@ void idCommonLocal::InitCommands() {
 	// compilers
 	cmdSystem->AddCommand( "dmap", Dmap_f, CMD_FL_TOOL, "compiles a map",
 		idCmdSystem::ArgCompletion_MapName );
-#ifdef SKTECH4_GL
 	cmdSystem->AddCommand( "renderbump", RenderBump_f, CMD_FL_TOOL,
 		"renders a bump map", idCmdSystem::ArgCompletion_ModelName );
 	cmdSystem->AddCommand( "renderbumpFlat", RenderBumpFlat_f, CMD_FL_TOOL,
 		"renders a flat bump map", idCmdSystem::ArgCompletion_ModelName );
-#endif
 	cmdSystem->AddCommand( "runAAS", RunAAS_f, CMD_FL_TOOL,
 		"compiles an AAS file for a map", idCmdSystem::ArgCompletion_MapName );
 	cmdSystem->AddCommand( "runAASDir", RunAASDir_f, CMD_FL_TOOL,
