@@ -1,0 +1,127 @@
+// Script objects of the player and the monsters. The boolean variables are
+// those the C++ classes write to.
+
+object actor {
+	float	numSteps;
+
+	void	footstep();
+	void	idle();
+};
+
+void actor::footstep() {
+	numSteps++;
+}
+
+void actor::idle() {
+	playCycle( ANIMCHANNEL_LEGS, "idle" );
+
+	while ( 1 ) {
+		sys.waitFrame();
+	}
+}
+
+object player : actor {
+	boolean	AI_FORWARD;
+	boolean	AI_BACKWARD;
+	boolean	AI_STRAFE_LEFT;
+	boolean	AI_STRAFE_RIGHT;
+	boolean	AI_ATTACK_HELD;
+	boolean	AI_WEAPON_FIRED;
+	boolean	AI_JUMP;
+	boolean	AI_DEAD;
+	boolean	AI_CROUCH;
+	boolean	AI_ONGROUND;
+	boolean	AI_ONLADDER;
+	boolean	AI_HARDLANDING;
+	boolean	AI_SOFTLANDING;
+	boolean	AI_RUN;
+	boolean	AI_PAIN;
+	boolean	AI_RELOAD;
+	boolean	AI_TELEPORT;
+	boolean	AI_TURN_LEFT;
+	boolean	AI_TURN_RIGHT;
+
+	void	init();
+
+	// states idPlayer asks for
+	void	RaiseWeapon();
+	void	LowerWeapon();
+	void	ReloadWeapon();
+	void	Legs_Death();
+	void	Torso_Death();
+};
+
+void player::init() {
+	setState( "idle" );
+}
+
+void player::RaiseWeapon() {
+	setState( "idle" );
+}
+
+void player::LowerWeapon() {
+	setState( "idle" );
+}
+
+void player::ReloadWeapon() {
+	setState( "idle" );
+}
+
+void player::Legs_Death() {
+}
+
+void player::Torso_Death() {
+}
+
+object walker : actor {
+	boolean	AI_TALK;
+	boolean	AI_DAMAGE;
+	boolean	AI_PAIN;
+	float	AI_SPECIAL_DAMAGE;
+	boolean	AI_DEAD;
+	boolean	AI_ENEMY_VISIBLE;
+	boolean	AI_ENEMY_IN_FOV;
+	boolean	AI_ENEMY_DEAD;
+	boolean	AI_MOVE_DONE;
+	boolean	AI_ONGROUND;
+	boolean	AI_ACTIVATED;
+	boolean	AI_FORWARD;
+	boolean	AI_JUMP;
+	boolean	AI_BLOCKED;
+	boolean	AI_DEST_UNREACHABLE;
+	boolean	AI_HIT_ENEMY;
+	boolean	AI_OBSTACLE_IN_PATH;
+	boolean	AI_PUSHED;
+
+	void	init();
+	void	walk();
+	void	state_Killed();
+};
+
+void walker::init() {
+	setState( "walk" );
+}
+
+// to the entity in the key "goal", and stay there
+void walker::walk() {
+	entity goal = sys.getEntity( getKey( "goal" ) );
+
+	playCycle( ANIMCHANNEL_LEGS, "walk" );
+	moveToEntity( goal );
+
+	while ( !AI_MOVE_DONE ) {
+		sys.waitFrame();
+	}
+
+	sys.println( getName() + " arrived after " + numSteps + " steps" );
+	setState( "idle" );
+}
+
+void walker::state_Killed() {
+	sys.println( getName() + " was killed" );
+	stopMove();
+
+	while ( 1 ) {
+		sys.waitFrame();
+	}
+}

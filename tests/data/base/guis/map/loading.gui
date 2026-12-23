@@ -1,0 +1,5 @@
+// the engine shows this while it loads a map
+
+windowDef Desktop {
+	rect	0, 0, 640, 480
+}

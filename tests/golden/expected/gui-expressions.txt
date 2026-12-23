@@ -1,0 +1,164 @@
+Desktop
+	rect = 0 0 640 480
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 1
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+	counter = 2.000000
+	scale = 0.500000
+	tint = 1 0.5 0.25 1
+Arithmetic
+	rect = 7 9 12.5 2
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0.5 0.5 0.5 1
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+State
+	rect = 10 12.5 25 5
+	visible = 1
+	text = a name
+	rotate = 90.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Logic
+	rect = 1 0 0 1
+	visible = 0
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 0 1 0
+Table
+	rect = 100 300 50 1
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Label (simple)
+	rect = 10 10 200 20
+	visible = 1
+	text = a label
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Slider (simple)
+	rect = 0 0 10 10
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Clock
+	rect = 0 0 1 1
+	visible = 1
+	text = start
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Button
+	rect = 300 200 100 50
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0.5 0.5 0.5 1
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+state
+	text = Test Text!
+	name = a name
+	x = 10
+	y = 2.500000
+
+after a change of the state
+
+Desktop
+	rect = 0 0 640 480
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 1
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+	counter = 2.000000
+	scale = 0.500000
+	tint = 1 0.5 0.25 1
+Arithmetic
+	rect = 7 9 12.5 2
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0.5 0.5 0.5 1
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+State
+	rect = 4 15 20 5
+	visible = 0
+	text = a name
+	rotate = 45.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Logic
+	rect = 1 0 0 1
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 0 1 0
+Table
+	rect = 100 300 20 1
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Label (simple)
+	rect = 10 10 200 20
+	visible = 1
+	text = a label
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Slider (simple)
+	rect = 0 0 10 10
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Clock
+	rect = 0 0 1 1
+	visible = 1
+	text = tick 0
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Button
+	rect = 300 200 100 50
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0.5 0.5 0.5 1
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+state
+	text = Test Text!
+	name = a name
+	x = 4
+	y = 5.000000
+	missing = 1

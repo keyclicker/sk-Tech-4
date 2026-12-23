@@ -1,0 +1,135 @@
+MD5Version 10
+commandline "a figure of four boxes, our own work"
+
+numJoints 5
+numMeshes 1
+
+joints {
+	"origin" -1 ( 0 0 0 ) ( 0 0 0 )
+	"hips" 0 ( 0 0 40 ) ( 0 0 0 )
+	"leg" 1 ( 0 0 36 ) ( 0 0 0 )
+	"chest" 1 ( 0 0 46 ) ( 0 0 0 )
+	"head" 3 ( 0 0 60 ) ( 0 0 0 )
+}
+
+mesh {
+	shader "models/test/figure"
+
+	numverts 32
+	vert 0 ( 0 0 ) 0 1
+	vert 1 ( 1 0 ) 1 1
+	vert 2 ( 0 1 ) 2 1
+	vert 3 ( 1 1 ) 3 1
+	vert 4 ( 0 0 ) 4 1
+	vert 5 ( 1 0 ) 5 1
+	vert 6 ( 0 1 ) 6 1
+	vert 7 ( 1 1 ) 7 1
+	vert 8 ( 0 0 ) 8 1
+	vert 9 ( 1 0 ) 9 1
+	vert 10 ( 0 1 ) 10 1
+	vert 11 ( 1 1 ) 11 1
+	vert 12 ( 0 0 ) 12 1
+	vert 13 ( 1 0 ) 13 1
+	vert 14 ( 0 1 ) 14 1
+	vert 15 ( 1 1 ) 15 1
+	vert 16 ( 0 0 ) 16 1
+	vert 17 ( 1 0 ) 17 1
+	vert 18 ( 0 1 ) 18 1
+	vert 19 ( 1 1 ) 19 1
+	vert 20 ( 0 0 ) 20 1
+	vert 21 ( 1 0 ) 21 1
+	vert 22 ( 0 1 ) 22 1
+	vert 23 ( 1 1 ) 23 1
+	vert 24 ( 0 0 ) 24 1
+	vert 25 ( 1 0 ) 25 1
+	vert 26 ( 0 1 ) 26 1
+	vert 27 ( 1 1 ) 27 1
+	vert 28 ( 0 0 ) 28 1
+	vert 29 ( 1 0 ) 29 1
+	vert 30 ( 0 1 ) 30 1
+	vert 31 ( 1 1 ) 31 1
+
+	numtris 48
+	tri 0 0 6 4
+	tri 1 0 2 6
+	tri 2 1 7 3
+	tri 3 1 5 7
+	tri 4 0 5 1
+	tri 5 0 4 5
+	tri 6 2 7 6
+	tri 7 2 3 7
+	tri 8 0 3 2
+	tri 9 0 1 3
+	tri 10 4 7 5
+	tri 11 4 6 7
+	tri 12 8 14 12
+	tri 13 8 10 14
+	tri 14 9 15 11
+	tri 15 9 13 15
+	tri 16 8 13 9
+	tri 17 8 12 13
+	tri 18 10 15 14
+	tri 19 10 11 15
+	tri 20 8 11 10
+	tri 21 8 9 11
+	tri 22 12 15 13
+	tri 23 12 14 15
+	tri 24 16 22 20
+	tri 25 16 18 22
+	tri 26 17 23 19
+	tri 27 17 21 23
+	tri 28 16 21 17
+	tri 29 16 20 21
+	tri 30 18 23 22
+	tri 31 18 19 23
+	tri 32 16 19 18
+	tri 33 16 17 19
+	tri 34 20 23 21
+	tri 35 20 22 23
+	tri 36 24 30 28
+	tri 37 24 26 30
+	tri 38 25 31 27
+	tri 39 25 29 31
+	tri 40 24 29 25
+	tri 41 24 28 29
+	tri 42 26 31 30
+	tri 43 26 27 31
+	tri 44 24 27 26
+	tri 45 24 25 27
+	tri 46 28 31 29
+	tri 47 28 30 31
+
+	numweights 32
+	weight 0 2 1 ( -5 -7 -36 )
+	weight 1 2 1 ( 5 -7 -36 )
+	weight 2 2 1 ( -5 7 -36 )
+	weight 3 2 1 ( 5 7 -36 )
+	weight 4 2 1 ( -5 -7 -1 )
+	weight 5 2 1 ( 5 -7 -1 )
+	weight 6 2 1 ( -5 7 -1 )
+	weight 7 2 1 ( 5 7 -1 )
+	weight 8 1 1 ( -6 -9 -4 )
+	weight 9 1 1 ( 6 -9 -4 )
+	weight 10 1 1 ( -6 9 -4 )
+	weight 11 1 1 ( 6 9 -4 )
+	weight 12 1 1 ( -6 -9 5 )
+	weight 13 1 1 ( 6 -9 5 )
+	weight 14 1 1 ( -6 9 5 )
+	weight 15 1 1 ( 6 9 5 )
+	weight 16 3 1 ( -6 -10 0 )
+	weight 17 3 1 ( 6 -10 0 )
+	weight 18 3 1 ( -6 10 0 )
+	weight 19 3 1 ( 6 10 0 )
+	weight 20 3 1 ( -6 -10 13 )
+	weight 21 3 1 ( 6 -10 13 )
+	weight 22 3 1 ( -6 10 13 )
+	weight 23 3 1 ( 6 10 13 )
+	weight 24 4 1 ( -5 -5 1 )
+	weight 25 4 1 ( 5 -5 1 )
+	weight 26 4 1 ( -5 5 1 )
+	weight 27 4 1 ( 5 5 1 )
+	weight 28 4 1 ( -5 -5 14 )
+	weight 29 4 1 ( 5 -5 14 )
+	weight 30 4 1 ( -5 5 14 )
+	weight 31 4 1 ( 5 5 14 )
+}

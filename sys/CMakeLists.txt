@@ -10,12 +10,14 @@ target_sources( engine-sources INTERFACE
 
 if( EMSCRIPTEN )
 	target_sources( engine-sources INTERFACE
+		web/web_entry.cpp
 		web/web_main.cpp
 		web/web_net.cpp
 		web/web_threads.cpp
 	)
 else()
 	target_sources( engine-sources INTERFACE
+		linux/entry.cpp
 		linux/main.cpp
 
 		posix/posix_net.cpp

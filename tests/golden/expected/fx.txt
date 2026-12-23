@@ -1,0 +1,7 @@
+join "origin"
+event 0 type 0 name "flash" data "_white"
+	delay 0.5 duration 2 restart 0 fade 0.1 0.2
+	color 1 0.5 0.25 radius 100 offset 1 2 3 axis 1 0 0 0 1 0 0 0 1
+event 1 type 1 name "<none>" data "test_smoke.prt"
+	delay 0 duration 0 restart 1 fade 0 0
+	color 0 0 0 radius 0 offset 0 0 0 axis 0 0 1 1 0 0 0 1 0

@@ -1,0 +1,10 @@
+sound test_beep {
+	description		"never heard"
+	minDistance		2
+	maxDistance		20
+	volume			-6
+	looping
+	no_occlusion
+	soundClass		1
+	sound/test/beep.wav
+}

@@ -2,6 +2,7 @@
 
 add_executable( sktech4-tests
 	Test.cpp
+	TestMain.cpp
 	TestSystem.cpp
 	files_test.cpp
 	idlib_test.cpp
@@ -37,6 +38,8 @@ if( NOT SKTECH4_STATIC_GAME )
 			COMMAND sktech4-module-test $<TARGET_FILE:${game}> )
 	endforeach()
 endif()
+
+add_subdirectory( golden )
 
 find_package( Python3 COMPONENTS Interpreter )
 

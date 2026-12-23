@@ -1,0 +1,114 @@
+// Declarations for all scripts. The compiler puts this file in front of
+// every other one.
+
+#define true	1
+#define false	0
+
+#define ANIMCHANNEL_ALL		0
+#define ANIMCHANNEL_TORSO	1
+#define ANIMCHANNEL_LEGS	2
+
+// events of the thread
+scriptEvent void	wait( float time );
+scriptEvent void	waitFrame();
+scriptEvent void	waitFor( entity mover );
+scriptEvent void	waitForThread( float threadNumber );
+scriptEvent void	terminate( float threadNumber );
+scriptEvent void	pause();
+scriptEvent void	killthread( string threadName );
+scriptEvent void	threadname( string name );
+scriptEvent void	println( string text );
+scriptEvent void	print( string text );
+scriptEvent float	getTime();
+scriptEvent float	random( float range );
+scriptEvent entity	getEntity( string name );
+scriptEvent entity	spawn( string classname );
+scriptEvent void	setSpawnArg( string key, string value );
+scriptEvent void	trigger( entity target );
+scriptEvent void	setcvar( string name, string value );
+scriptEvent string	getcvar( string name );
+scriptEvent float	sin( float degrees );
+scriptEvent float	cos( float degrees );
+scriptEvent float	sqrt( float square );
+scriptEvent vector	vecNormalize( vector vec );
+scriptEvent float	vecLength( vector vec );
+scriptEvent float	DotProduct( vector vec1, vector vec2 );
+scriptEvent vector	CrossProduct( vector vec1, vector vec2 );
+scriptEvent vector	VecToAngles( vector vec );
+scriptEvent vector	angToForward( vector angles );
+scriptEvent float	strLength( string text );
+scriptEvent string	strLeft( string text, float num );
+scriptEvent string	strRight( string text, float num );
+scriptEvent string	strSkip( string text, float num );
+scriptEvent string	strMid( string text, float start, float num );
+scriptEvent float	strToFloat( string text );
+scriptEvent void	radiusDamage( vector origin, entity inflictor,
+						entity attacker, entity ignore, string damageDefName,
+						float dmgPower );
+scriptEvent float	tracePoint( vector start, vector end,
+						float contents_mask, entity passEntity );
+scriptEvent vector	getTraceEndPos();
+scriptEvent vector	getTraceNormal();
+scriptEvent entity	getTraceEntity();
+scriptEvent void	setPersistantArg( string key, string value );
+scriptEvent string	getPersistantString( string key );
+
+// events of all entities
+scriptEvent string	getName();
+scriptEvent void	remove();
+scriptEvent void	activate( entity activator );
+scriptEvent void	bind( entity master );
+scriptEvent void	unbind();
+scriptEvent void	hide();
+scriptEvent void	show();
+scriptEvent vector	getOrigin();
+scriptEvent void	setOrigin( vector origin );
+scriptEvent vector	getWorldOrigin();
+scriptEvent vector	getAngles();
+scriptEvent void	setAngles( vector angles );
+scriptEvent vector	getLinearVelocity();
+scriptEvent void	setLinearVelocity( vector velocity );
+scriptEvent void	setAngularVelocity( vector velocity );
+scriptEvent vector	getSize();
+scriptEvent string	getKey( string key );
+scriptEvent float	getFloatKey( string key );
+scriptEvent vector	getVectorKey( string key );
+scriptEvent void	setKey( string key, string value );
+scriptEvent float	distanceTo( entity other );
+scriptEvent float	touches( entity other );
+
+// events of movers
+scriptEvent void	time( float time );
+scriptEvent void	accelTime( float time );
+scriptEvent void	decelTime( float time );
+scriptEvent void	moveToPos( vector pos );
+scriptEvent void	rotateOnce( vector angles );
+scriptEvent float	isMoving();
+
+// events of actors and monsters
+scriptEvent void	setState( string name );
+scriptEvent void	animState( float channel, string name, float blendFrames );
+scriptEvent float	playCycle( float channel, string name );
+scriptEvent void	stopMove();
+scriptEvent void	moveToEntity( entity target );
+scriptEvent void	moveToPosition( vector pos );
+scriptEvent float	moveStatus();
+scriptEvent void	turnToEntity( entity target );
+scriptEvent void	setHealth( float health );
+scriptEvent float	getHealth();
+scriptEvent float	canSee( entity target );
+scriptEvent float	travelDistanceToEntity( entity target );
+
+// events of weapons
+scriptEvent void	weaponState( string name, float blendFrames );
+scriptEvent void	weaponReady();
+scriptEvent void	weaponRising();
+scriptEvent void	weaponLowering();
+scriptEvent void	weaponHolstered();
+scriptEvent void	weaponReloading();
+scriptEvent void	launchProjectiles( float count, float spread,
+						float fuseOffset, float launchPower, float dmgPower );
+scriptEvent float	ammoInClip();
+scriptEvent float	ammoAvailable();
+scriptEvent float	clipSize();
+scriptEvent void	addToClip( float amount );

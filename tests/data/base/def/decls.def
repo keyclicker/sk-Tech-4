@@ -1,0 +1,27 @@
+// Definitions for the tests of the parsers
+
+entityDef test_base {
+	"spawnclass"		"idStaticEntity"
+	"color"				"1 0 0"
+	"size"				"8 8 8"
+	"editor_usage"		"not for the game"
+}
+
+entityDef test_middle {
+	"inherit"			"test_base"
+	"color"				"0 1 0"
+	"health"			"10"
+}
+
+// its own values win, then those of the first parent
+entityDef test_derived {
+	"inherit"			"test_middle"
+	"inherit2"			"test_box"
+	"health"			"20"
+	"name"				"derived"
+}
+
+entityDef test_orphan {
+	"inherit"			"there_is_no_such_def"
+	"key"				"value"
+}

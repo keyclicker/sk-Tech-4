@@ -1,0 +1,51 @@
+MD5Version 10
+commandline "our own work"
+
+numFrames 5
+numJoints 5
+frameRate 8
+numAnimatedComponents 3
+
+hierarchy {
+	"origin" -1 1 0
+	"hips" 0 0 0
+	"leg" 1 16 1
+	"chest" 1 16 2
+	"head" 3 0 0
+}
+
+bounds {
+	( -16 -16 0 ) ( 16 16 74 )
+	( -16 -16 0 ) ( 16 16 74 )
+	( -16 -16 0 ) ( 16 16 74 )
+	( -16 -16 0 ) ( 16 16 74 )
+	( -16 -16 0 ) ( 16 16 74 )
+}
+
+baseframe {
+	( 0 0 0 ) ( 0 0 0 )
+	( 0 0 40 ) ( 0 0 0 )
+	( 0 0 -4 ) ( 0 0 0 )
+	( 0 0 6 ) ( 0 0 0 )
+	( 0 0 14 ) ( 0 0 0 )
+}
+
+frame 0 {
+	0 0 0
+}
+
+frame 1 {
+	10 -0.25 0.125
+}
+
+frame 2 {
+	20 0 0
+}
+
+frame 3 {
+	30 0.25 -0.125
+}
+
+frame 4 {
+	40 0 0
+}

@@ -1,0 +1,28 @@
+test_base
+	spawnclass = idStaticEntity
+	color = 1 0 0
+	size = 8 8 8
+	editor_usage = not for the game
+	classname = test_base
+test_middle
+	color = 0 1 0
+	health = 10
+	classname = test_middle
+	spawnclass = idStaticEntity
+	size = 8 8 8
+	editor_usage = not for the game
+test_derived
+	health = 20
+	name = derived
+	classname = test_derived
+	color = 0 1 0
+	spawnclass = idStaticEntity
+	size = 8 8 8
+	editor_usage = not for the game
+	density = 0.1
+	friction = 0.2
+	bouncyness = 0.4
+	mass = 40
+test_orphan
+	key = value
+	classname = test_orphan

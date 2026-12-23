@@ -1,0 +1,6 @@
+// Every script of the game. The script of a map comes on top of these and
+// brings main().
+
+#include "script/language.script"
+#include "script/actors.script"
+#include "script/weapon.script"

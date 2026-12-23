@@ -45,6 +45,7 @@ sktech4_add_game( base
 	gamesys/DebugGraph.cpp
 	gamesys/Event.cpp
 	gamesys/SaveGame.cpp
+	gamesys/StateDump.cpp
 	gamesys/SysCmds.cpp
 	gamesys/SysCvar.cpp
 	gamesys/TypeInfo.cpp

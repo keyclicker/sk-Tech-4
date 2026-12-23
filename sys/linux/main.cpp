@@ -429,24 +429,3 @@ Sys_FPU_SetFTZ
 */
 void Sys_FPU_SetFTZ( bool enable ) {
 }
-
-/*
-===============
-main
-===============
-*/
-int main( int argc, char **argv ) {
-	Posix_EarlyInit( );
-
-	if ( argc > 1 ) {
-		common->Init( argc-1, const_cast<const char **>( &argv[1] ), NULL );
-	} else {
-		common->Init( 0, NULL, NULL );
-	}
-
-	Posix_LateInit( );
-
-	while (1) {
-		common->Frame();
-	}
-}

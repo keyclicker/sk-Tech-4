@@ -1,0 +1,274 @@
+time 0
+
+Label (simple)
+	rect = 10 10 200 20
+	visible = 1
+	text = a label
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Slider (simple)
+	rect = 0 0 10 10
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Clock
+	rect = 0 0 1 1
+	visible = 1
+	text = start
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+state
+	text = Test Text!
+	name = a name
+	x = 10
+	y = 2.500000
+	log = activated
+
+time 300
+
+Label (simple)
+	rect = 10 10 200 20
+	visible = 1
+	text = a label
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Slider (simple)
+	rect = 30 60 16 19
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Clock
+	rect = 0 0 1 1
+	visible = 1
+	text = tick 200
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+state
+	text = Test Text!
+	name = a name
+	x = 10
+	y = 2.500000
+	log = activated
+	ticks = 1
+
+time 600
+
+Label (simple)
+	rect = 10 10 200 20
+	visible = 1
+	text = a label
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Slider (simple)
+	rect = 60 120 22 28
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Clock
+	rect = 0 0 1 1
+	visible = 1
+	text = tick 200
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+state
+	text = Test Text!
+	name = a name
+	x = 10
+	y = 2.500000
+	log = activated
+	ticks = 1
+
+time 900
+
+Label (simple)
+	rect = 10 10 200 20
+	visible = 1
+	text = a label
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Slider (simple)
+	rect = 90 180 28 37
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Clock
+	rect = 0 0 1 1
+	visible = 1
+	text = tick 0
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+state
+	text = Test Text!
+	name = a name
+	x = 10
+	y = 2.500000
+	log = activated
+	ticks = 1
+
+time 1200
+
+Label (simple)
+	rect = 10 10 200 20
+	visible = 1
+	text = a label
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Slider (simple)
+	rect = 100 200 30 40
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Clock
+	rect = 0 0 1 1
+	visible = 1
+	text = tick 400
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+state
+	text = Test Text!
+	name = a name
+	x = 10
+	y = 2.500000
+	log = activated
+	ticks = 1
+
+swap 0
+
+Label (simple)
+	rect = 10 10 200 20
+	visible = 1
+	text = swapped
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 0 1 0 1
+	matcolor = 1 1 1 1
+Slider (simple)
+	rect = 100 200 30 40
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Clock
+	rect = 0 0 1 1
+	visible = 1
+	text = tick 0
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+state
+	text = Test Text!
+	name = a name
+	x = 10
+	y = 2.500000
+	log = activated
+	ticks = 1
+	swapped = 1
+
+swap 1
+
+Label (simple)
+	rect = 10 10 200 20
+	visible = 1
+	text = a name
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 0 1 0 1
+	matcolor = 1 1 1 1
+Slider (simple)
+	rect = 100 200 30 40
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Clock
+	rect = 0 0 1 1
+	visible = 1
+	text = tick 200
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+state
+	text = Test Text!
+	name = a name
+	x = 10
+	y = 2.500000
+	log = activated
+	ticks = 1
+	swapped = 2
+
+swap 2
+
+Label (simple)
+	rect = 10 10 200 20
+	visible = 0
+	text = a name
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 0 1 0 1
+	matcolor = 1 1 1 1
+Slider (simple)
+	rect = 100 200 30 40
+	visible = 1
+	text = 
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+Clock
+	rect = 0 0 1 1
+	visible = 1
+	text = tick 200
+	rotate = 0.000000
+	backcolor = 0 0 0 0
+	forecolor = 1 1 1 1
+	matcolor = 1 1 1 1
+state
+	text = Test Text!
+	name = a name
+	x = 10
+	y = 2.500000
+	log = activated
+	ticks = 1
+	swapped = 2
+

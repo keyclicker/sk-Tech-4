@@ -31,4 +31,6 @@ If you have questions concerning this license or the applicable additional terms
 
 void	D_DrawDebugLines( void );
 
+void	Cmd_DumpGameState_f( const idCmdArgs &args );
+
 #endif /* !__SYS_CMDS_H__ */

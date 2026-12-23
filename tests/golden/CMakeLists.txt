@@ -1,0 +1,62 @@
+# Tests of the whole engine, with the game and maps of tests/data
+#
+# They run in the headless client. Its objects are linked again rather than
+# compiled again, without the main() of the engine.
+
+add_executable( sktech4-golden
+	Golden.cpp
+	decl_test.cpp
+	game_test.cpp
+	gui_test.cpp
+	map_test.cpp
+	script_test.cpp
+	../Test.cpp
+)
+target_sources( sktech4-golden PRIVATE $<FILTER:
+	$<TARGET_OBJECTS:sktech4-headless>,EXCLUDE,/(web_)?entry.cpp> )
+target_link_libraries( sktech4-golden PRIVATE idlib stb miniz ${CMAKE_DL_LIBS} )
+target_compile_definitions( sktech4-golden PRIVATE
+	GOLDEN_DATA="${PROJECT_SOURCE_DIR}/tests/data"
+	GOLDEN_EXPECTED="${CMAKE_CURRENT_SOURCE_DIR}/expected" )
+
+# the game: linked in, or modules next to the executable
+if( SKTECH4_STATIC_GAME )
+	set( games ${SKTECH4_STATIC_GAME} )
+	target_sources( sktech4-golden PRIVATE $<TARGET_OBJECTS:${games}> )
+else()
+	set( games base d3xp )
+	add_dependencies( sktech4-golden ${games} )
+endif()
+
+# in Node, with the files of the machine
+if( EMSCRIPTEN )
+	sktech4_web_engine( sktech4-golden )
+	target_link_options( sktech4-golden PRIVATE
+		-sENVIRONMENT=node
+		-sNODERAWFS
+	)
+endif()
+
+# sktech4_add_golden_test( <group> <game> )
+function( sktech4_add_golden_test group game )
+	add_test( NAME golden-${group}-${game}
+		COMMAND sktech4-golden ${group}. ${game} )
+
+	# The engine does things the sanitizer rightly reports, docs/known-bugs.md
+	# has them. It prints them and goes on. Leaks at exit are not what this
+	# is about.
+	set_tests_properties( golden-${group}-${game} PROPERTIES ENVIRONMENT
+		"UBSAN_OPTIONS=halt_on_error=0:print_stacktrace=0;ASAN_OPTIONS=detect_leaks=0" )
+endfunction()
+
+list( GET games 0 first_game )
+foreach( group decl gui map )
+	sktech4_add_golden_test( ${group} ${first_game} )
+endforeach()
+
+# what the game modules have a copy of each
+foreach( group script game )
+	foreach( game ${games} )
+		sktech4_add_golden_test( ${group} ${game} )
+	endforeach()
+endforeach()

@@ -5,25 +5,14 @@
 add_compile_options( -fwasm-exceptions )
 add_link_options( -fwasm-exceptions )
 
-# sktech4_web_executable( <target> <filesystem> )
+# sktech4_web_engine( <target> )
 #
-# Turn an executable into an ES module that exports a function to start it.
-# The filesystem keeps files between runs: IDBFS for a page, NODEFS for Node.
-function( sktech4_web_executable target filesystem )
-	string( TOLOWER ${filesystem} filesystem_library )
-
-	set_target_properties( ${target} PROPERTIES SUFFIX .mjs )
-
+# What every executable with the engine in it needs.
+function( sktech4_web_engine target )
 	# main returns to the browser and the engine runs on from callbacks,
 	# until exit() ends it.
 	# The heap starts with what the menu needs, a map doubles it
 	target_link_options( ${target} PRIVATE
-		-sMODULARIZE
-		-sEXPORT_ES6
-		-sEXPORT_NAME=createEngine
-		-sEXPORTED_RUNTIME_METHODS=FS,HEAPU8,callMain,${filesystem}
-		-sFORCE_FILESYSTEM
-		-l${filesystem_library}.js
 		-sEXIT_RUNTIME
 
 		-sALLOW_MEMORY_GROWTH
@@ -37,6 +26,26 @@ function( sktech4_web_executable target filesystem )
 		$<$<CONFIG:Debug>:-sASSERTIONS=2>
 		$<$<CONFIG:Debug>:-sSTACK_OVERFLOW_CHECK=2>
 		$<$<CONFIG:Debug>:-sSAFE_HEAP=1>
+	)
+endfunction()
+
+# sktech4_web_executable( <target> <filesystem> )
+#
+# Turn an executable into an ES module that exports a function to start it.
+# The filesystem keeps files between runs: IDBFS for a page, NODEFS for Node.
+function( sktech4_web_executable target filesystem )
+	string( TOLOWER ${filesystem} filesystem_library )
+
+	set_target_properties( ${target} PROPERTIES SUFFIX .mjs )
+
+	sktech4_web_engine( ${target} )
+	target_link_options( ${target} PRIVATE
+		-sMODULARIZE
+		-sEXPORT_ES6
+		-sEXPORT_NAME=createEngine
+		-sEXPORTED_RUNTIME_METHODS=FS,HEAPU8,callMain,${filesystem}
+		-sFORCE_FILESYSTEM
+		-l${filesystem_library}.js
 	)
 endfunction()
 

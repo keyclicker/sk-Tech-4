@@ -100,11 +100,3 @@ idTestDigest::Get
 unsigned int idTestDigest::Get() const {
 	return CRC32_BlockChecksum( data.Ptr(), data.Num() );
 }
-
-int main( int argc, char **argv ) {
-	idLib::Init();
-	const int numFailed = idTest::Run( argc > 1 ? argv[1] : "" );
-	idLib::ShutDown();
-
-	return numFailed == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
-}
