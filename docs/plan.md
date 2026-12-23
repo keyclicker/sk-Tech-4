@@ -46,7 +46,7 @@ WebGPU
 - [ ] 1.10 WebGPU backend: device, images, buffers, GUI drawing
 - [ ] 1.11 WebGPU backend: depth, interactions, stencil shadows, fog,
       post-process
-- [ ] 1.12 ARB program to WGSL translator, for mods' own shaders
+- [x] 1.12 ARB program to WGSL translator, for mods' own shaders (#3)
 - [ ] **First milestone:** a Doom 3 map renders in a browser
 - [ ] 1.13 Native WebGPU through wgpu
 - [ ] Tag `stage-1-foundation`
