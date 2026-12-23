@@ -14,7 +14,9 @@
 	Shader.cpp				the shaders of shaders/, the ARB programs
 	Pipeline.cpp			pipelines and bind groups, by what they are made of
 	Frame.cpp				targets, passes, draw calls, submit and present
-	Draw.cpp				the commands, views, material stages
+	Draw.cpp				the commands, views, depth fill, material stages,
+							fog
+	DrawInteraction.cpp		lights and stencil shadows
 
 	The scene is drawn upside down into a texture, so that rows, scissors and
 	texture coordinates are those of OpenGL. Presenting it turns it over.
@@ -265,8 +267,14 @@ const int MAX_UNITS = arb::MAX_TEXTURE_UNITS;
 using textureKinds_t = std::array<textureKind_t, MAX_UNITS>;
 
 enum class builtin_t {
+	DEPTH,				// depth fill of solid surfaces
+	DEPTH_TESTED,		// ... and of those with an alpha test
 	STAGE,
 	STAGE_CUBE,
+	FOG,
+	BLEND_LIGHT,
+	FLAT,				// one color
+	FILL,				// a color over the whole viewport
 	COPY,
 	PRESENT,
 
@@ -294,6 +302,10 @@ const shader_t &		BuiltinShader( builtin_t shader );
 // The shader for two slots of the program table, NULL if either program is
 // missing or broken.
 const shader_t *		ProgramShader( int vertexProgram, int fragmentProgram );
+
+// The shader for a vertex program that draws one color, uniform of the
+// fragment stage. NULL if the program is missing or broken.
+const shader_t *		FlatProgramShader( int vertexProgram );
 
 void					ShutdownShaders();
 
@@ -615,6 +627,10 @@ void					DrawSurfaceElements( const shader_t &shader,
 							const srfTriangles_t *tri );
 
 void					DrawView( const drawSurfsCommand_t *command );
+void					DrawInteractions();
+
+// The three edges of each triangle, as polygon mode has no counterpart
+std::vector<glIndex_t>	GetEdges( const glIndex_t *indexes, int numIndexes );
 
 
 }  // namespace webgpu

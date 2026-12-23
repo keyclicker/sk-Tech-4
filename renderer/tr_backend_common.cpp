@@ -246,6 +246,83 @@ void RB_GetProgramEnvironmentSpace( idVec4 vertexEnv[4] ) {
 
 /*
 ==================
+RB_GetShadowIndexes
+
+How many indexes of a shadow volume to draw. We always draw the sil planes,
+but we may not need to draw the front or rear caps.
+
+External volumes are counted in front of what the view sees, the other ones
+behind it, as the near plane may cut them.
+==================
+*/
+int RB_GetShadowIndexes( const drawSurf_t *surf, bool &external ) {
+	const srfTriangles_t *tri = surf->geo;
+
+	external = false;
+
+	if ( !r_useExternalShadows.GetInteger() ) {
+		return tri->numIndexes;
+	}
+
+	if ( r_useExternalShadows.GetInteger() == 2 ) {
+		// force to no caps for testing
+		return tri->numShadowIndexesNoCaps;
+	}
+
+	if ( !( surf->dsFlags & DSF_VIEW_INSIDE_SHADOW ) ) {
+		// if we aren't inside the shadow projection, no caps are ever needed
+		external = true;
+		return tri->numShadowIndexesNoCaps;
+	}
+
+	if ( !backEnd.vLight->viewInsideLight && !( tri->shadowCapPlaneBits & SHADOW_CAP_INFINITE ) ) {
+		// if we are inside the shadow projection, but outside the light, and drawing
+		// a non-infinite shadow, we can skip some caps
+		external = true;
+
+		if ( backEnd.vLight->viewSeesShadowPlaneBits & tri->shadowCapPlaneBits ) {
+			// we can see through a rear cap, so we need to draw it, but we can skip the
+			// caps on the actual surface
+			return tri->numShadowIndexesNoFrontCaps;
+		}
+
+		// we don't need to draw any caps
+		return tri->numShadowIndexesNoCaps;
+	}
+
+	// must draw everything
+	return tri->numIndexes;
+}
+
+/*
+==================
+RB_GetShadowColor
+
+of a shadow volume, for r_showShadows
+==================
+*/
+idVec3 RB_GetShadowColor( const srfTriangles_t *tri, int numIndexes, bool external ) {
+	idVec3	color;
+
+	if ( r_showShadows.GetInteger() == 3 ) {
+		// the red ones are the surfaces that require the reverse
+		color = external ? idVec3( 0.1f, 1.0f, 0.1f ) : idVec3( 1.0f, 0.1f, 0.1f );
+	} else if ( tri->shadowCapPlaneBits & SHADOW_CAP_INFINITE ) {
+		// draw different color for turboshadows
+		color = ( numIndexes == tri->numIndexes ) ? idVec3( 1.0f, 0.1f, 0.1f ) : idVec3( 1.0f, 0.4f, 0.1f );
+	} else if ( numIndexes == tri->numIndexes ) {
+		color.Set( 0.1f, 1.0f, 0.1f );
+	} else if ( numIndexes == tri->numShadowIndexesNoFrontCaps ) {
+		color.Set( 0.1f, 1.0f, 0.6f );
+	} else {
+		color.Set( 0.6f, 1.0f, 0.1f );
+	}
+
+	return color / backEnd.overBright;
+}
+
+/*
+==================
 R_SetDrawInteraction
 ==================
 */

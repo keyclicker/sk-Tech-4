@@ -71,10 +71,22 @@ static const builtinDef_t &BuiltinDef( builtin_t shader ) {
 	using enum textureKind_t;
 
 	static const builtinDef_t defs[] = {
+		{ "depth", { commonWgsl, depthWgsl },
+			{ 0, 8 }, {}, "solidMain" },
+		{ "depth, alpha tested", { commonWgsl, depthWgsl },
+			{ 0, 8 }, { COLOR_2D }, "testedMain" },
 		{ "stage", { commonWgsl, stage2dWgsl, stageWgsl },
 			{ 0, 3, 8 }, { COLOR_2D } },
 		{ "stage, cube map", { commonWgsl, stagecubeWgsl, stageWgsl },
 			{ 0, 3, 8 }, { COLOR_CUBE } },
+		{ "fog", { commonWgsl, fogWgsl },
+			{ 0 }, { COLOR_2D, COLOR_2D } },
+		{ "blend light", { commonWgsl, blendlightWgsl },
+			{ 0 }, { COLOR_2D, COLOR_2D } },
+		{ "flat", { commonWgsl, flatWgsl },
+			{ 0 }, {} },
+		{ "fill", { screenWgsl, fillWgsl },
+			{}, {} },
 		{ "copy", { screenWgsl, copyWgsl },
 			{}, { COLOR_2D } },
 		{ "present", { screenWgsl, presentWgsl },
@@ -141,8 +153,20 @@ struct programPair_t {
 // by slot, which are vertex or fragment programs by themselves
 static std::unordered_map<int, program_t>		programs;
 
-// by the slots of both
+// by the slots of both, or of the vertex program and FLAT_FRAGMENT
 static std::unordered_map<uint64_t, programPair_t>	programPairs;
+
+// in the place of a fragment program
+const int FLAT_FRAGMENT = -1;
+
+static const char *flatFragmentWgsl =
+	"@group(0) @binding(1)\n"
+	"var<uniform> color: vec4f;\n"
+	"\n"
+	"@fragment\n"
+	"fn main() -> @location(0) vec4f {\n"
+	"	return color;\n"
+	"}\n";
 
 /*
 ================
@@ -238,21 +262,68 @@ static programPair_t BuildPair( int vertexProgram, int fragmentProgram ) {
 
 /*
 ================
-ProgramShader
+BuildFlatPair
 ================
 */
-const shader_t *ProgramShader( int vertexProgram, int fragmentProgram ) {
+static programPair_t BuildFlatPair( int vertexProgram ) {
+	programPair_t pair;
+
+	const auto vertex = programs.find( vertexProgram );
+	if ( vertex == programs.end() || !vertex->second.valid ) {
+		return pair;
+	}
+
+	// it has no varyings to pass on
+	auto result = arb::TranslateVertex( vertex->second.text, ProgramOptions(),
+		0 );
+	if ( !result ) {
+		return pair;
+	}
+
+	arb::Shader fragment;
+	fragment.wgsl = flatFragmentWgsl;
+	FillPair( pair, *result, fragment );
+
+	return pair;
+}
+
+/*
+================
+FindPair
+================
+*/
+static const shader_t *FindPair( int vertexProgram, int fragmentProgram ) {
 	const uint64_t key = ( static_cast<uint64_t>( vertexProgram ) << 32 )
 		| static_cast<uint32_t>( fragmentProgram );
 
 	auto found = programPairs.find( key );
 	if ( found == programPairs.end() ) {
 		found = programPairs.emplace( key,
-			BuildPair( vertexProgram, fragmentProgram ) ).first;
+			fragmentProgram == FLAT_FRAGMENT
+				? BuildFlatPair( vertexProgram )
+				: BuildPair( vertexProgram, fragmentProgram ) ).first;
 	}
 
 	const programPair_t &pair = found->second;
 	return pair.valid && !IsBroken( pair.shader.id ) ? &pair.shader : NULL;
+}
+
+/*
+================
+ProgramShader
+================
+*/
+const shader_t *ProgramShader( int vertexProgram, int fragmentProgram ) {
+	return FindPair( vertexProgram, fragmentProgram );
+}
+
+/*
+================
+FlatProgramShader
+================
+*/
+const shader_t *FlatProgramShader( int vertexProgram ) {
+	return FindPair( vertexProgram, FLAT_FRAGMENT );
 }
 
 /*

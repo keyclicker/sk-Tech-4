@@ -1148,6 +1148,9 @@ void RB_DetermineLightScale( void );
 void RB_GetProgramEnvironment( idVec4 vertexEnv[2], idVec4 fragmentEnv[2] );
 void RB_GetProgramEnvironmentSpace( idVec4 vertexEnv[4] );
 
+int RB_GetShadowIndexes( const drawSurf_t *surf, bool &external );
+idVec3 RB_GetShadowColor( const srfTriangles_t *tri, int numIndexes, bool external );
+
 void RB_GetShaderTextureMatrix( const float *shaderRegisters, const textureStage_t *texture, float matrix[16] );
 void RB_BakeTextureMatrixIntoTexgen( idPlane lightProject[3], const float textureMatrix[16] );
 

@@ -298,11 +298,195 @@ void DrawSurfaceElements( const shader_t &shader, const srfTriangles_t *tri ) {
 
 /*
 ================
+GetEdges
+================
+*/
+std::vector<glIndex_t> GetEdges( const glIndex_t *indexes, int numIndexes ) {
+	std::vector<glIndex_t> edges;
+	edges.reserve( numIndexes * 2 );
+
+	for ( int i = 0 ; i + 2 < numIndexes ; i += 3 ) {
+		const glIndex_t a = indexes[i];
+		const glIndex_t b = indexes[i + 1];
+		const glIndex_t c = indexes[i + 2];
+
+		edges.insert( edges.end(), { a, b, b, c, c, a } );
+	}
+	return edges;
+}
+
+/*
+================
 IsScreenTexgen
 ================
 */
 static bool IsScreenTexgen( texgen_t texgen ) {
 	return texgen == TG_SCREEN || texgen == TG_SCREEN2;
+}
+
+/*
+===============================================================================
+
+	Depth fill
+
+===============================================================================
+*/
+
+struct depthUniforms_t {
+	idVec4		mvp[4];
+	idVec4		textureMatrix[2];
+	idVec4		color;
+	idVec4		clipPlane;
+	float		alphaReference;
+	float		screen;
+	float		padding[2];
+};
+
+/*
+================
+FillSurfaceDepth
+================
+*/
+static void FillSurfaceDepth( const drawSurf_t *surf ) {
+	const srfTriangles_t *tri = surf->geo;
+	const idMaterial *shader = surf->material;
+	const float *regs = surf->shaderRegisters;
+
+	SetSpace( surf->space );
+	SetViewScissor( surf->scissorRect );
+
+	// some deforms may disable themselves by setting numIndexes = 0
+	if ( !shader->IsDrawn() || !tri->numIndexes ) {
+		return;
+	}
+
+	// translucent surfaces don't put anything in the depth buffer and don't
+	// test against it, which makes them fail the mirror clip plane operation
+	if ( shader->Coverage() == MC_TRANSLUCENT ) {
+		return;
+	}
+
+	if ( !tri->ambientCache ) {
+		common->Printf( "FillSurfaceDepth: !tri->ambientCache\n" );
+		return;
+	}
+
+	// if all stages of a material have been conditioned off, don't do anything
+	bool enabled = false;
+	for ( int i = 0 ; i < shader->GetNumStages() && !enabled ; i++ ) {
+		enabled = regs[shader->GetStage( i )->conditionRegister] != 0;
+	}
+	if ( !enabled ) {
+		return;
+	}
+
+	if ( shader->TestMaterialFlag( MF_POLYGONOFFSET ) ) {
+		SetPolygonOffset( shader->GetPolygonOffset() );
+	}
+
+	depthUniforms_t uniforms = {};
+	memcpy( uniforms.mvp, matrices.mvp, sizeof( uniforms.mvp ) );
+	uniforms.color.Set( 0.0f, 0.0f, 0.0f, 1.0f );
+	uniforms.clipPlane.Set( 0.0f, 0.0f, 0.0f, 1.0f );
+
+	// subviews will just down-modulate the color buffer by overbright,
+	// others just draw black
+	if ( shader->GetSort() == SS_SUBVIEW ) {
+		frame.state.stateBits = GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO
+			| GLS_DEPTHFUNC_LESS;
+		uniforms.color.ToVec3().Set( 1.0f / backEnd.overBright,
+			1.0f / backEnd.overBright, 1.0f / backEnd.overBright );
+	}
+
+	// alpha is zero behind the plane of a mirror
+	if ( backEnd.viewDef->numClipPlanes ) {
+		idPlane plane;
+		R_GlobalPlaneToLocal( surf->space->modelMatrix,
+			backEnd.viewDef->clipPlanes[0], plane );
+		uniforms.clipPlane.Set( plane[0], plane[1], plane[2], plane[3] + 0.5f );
+	}
+
+	frame.SetVertexes( vertexLayout_t::DRAWVERT, tri->ambientCache );
+
+	bool drawSolid = ( shader->Coverage() == MC_OPAQUE );
+
+	// perforated surfaces may have multiple alpha tested stages
+	if ( shader->Coverage() == MC_PERFORATED ) {
+		// if the only alpha tested stages are condition register omitted,
+		// draw a normal opaque surface
+		bool didDraw = false;
+
+		for ( int i = 0 ; i < shader->GetNumStages() ; i++ ) {
+			const shaderStage_t *stage = shader->GetStage( i );
+
+			if ( !stage->hasAlphaTest || regs[stage->conditionRegister] == 0 ) {
+				continue;
+			}
+
+			// if we at least tried to draw an alpha tested stage,
+			// we won't draw the opaque surface
+			didDraw = true;
+
+			// skip the entire stage if alpha would be black
+			const float alpha = regs[stage->color.registers[3]];
+			if ( alpha <= 0.0f ) {
+				continue;
+			}
+
+			uniforms.color.w = Min( alpha, 1.0f );
+			uniforms.alphaReference = idMath::ClampFloat( 0.0f, 1.0f,
+				regs[stage->alphaTestRegister] );
+			uniforms.screen = IsScreenTexgen( stage->texture.texgen );
+			GetTextureMatrix( stage->texture, regs, uniforms.textureMatrix );
+
+			if ( stage->privatePolygonOffset ) {
+				SetPolygonOffset( stage->privatePolygonOffset );
+			}
+
+			frame.BindImage( 0, stage->texture.image );
+			frame.SetUniforms( uniforms );
+			DrawSurfaceElements( BuiltinShader( builtin_t::DEPTH_TESTED ),
+				tri );
+
+			if ( stage->privatePolygonOffset
+				&& !shader->TestMaterialFlag( MF_POLYGONOFFSET ) ) {
+				ClearPolygonOffset();
+			}
+		}
+
+		drawSolid = !didDraw;
+	}
+
+	if ( drawSolid ) {
+		GetTextureMatrix( {}, regs, uniforms.textureMatrix );
+
+		frame.SetUniforms( uniforms );
+		DrawSurfaceElements( BuiltinShader( builtin_t::DEPTH ), tri );
+	}
+
+	ClearPolygonOffset();
+	frame.state.stateBits = GLS_DEPTHFUNC_LESS;
+}
+
+/*
+================
+FillDepthBuffer
+================
+*/
+static void FillDepthBuffer( drawSurf_t **drawSurfs, int numDrawSurfs ) {
+	// if we are just doing 2D rendering, no need to fill the depth buffer
+	if ( !backEnd.viewDef->viewEntitys ) {
+		return;
+	}
+
+	RB_LogComment( "---------- FillDepthBuffer ----------\n" );
+
+	frame.state.stateBits = GLS_DEPTHFUNC_LESS;
+	backEnd.currentSpace = NULL;
+
+	for ( int i = 0 ; i < numDrawSurfs ; i++ ) {
+		FillSurfaceDepth( drawSurfs[i] );
+	}
 }
 
 /*
@@ -692,10 +876,287 @@ static int DrawAllShaderPasses( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 /*
 ===============================================================================
 
+	Fog and blend lights
+
+===============================================================================
+*/
+
+struct blendLightUniforms_t {
+	idVec4		mvp[4];
+	idVec4		textureMatrix[2];
+	idPlane		project[3];
+	idPlane		falloff;
+	idVec4		color;
+};
+
+/*
+================
+DrawBlendLightSurfaces
+================
+*/
+static void DrawBlendLightSurfaces( const drawSurf_t *surf,
+	blendLightUniforms_t &uniforms ) {
+	backEnd.currentSpace = NULL;
+
+	for ( ; surf ; surf = surf->nextOnLight ) {
+		const srfTriangles_t *tri = surf->geo;
+
+		if ( surf->space != backEnd.currentSpace ) {
+			SetSpace( surf->space );
+
+			for ( int i = 0 ; i < 3 ; i++ ) {
+				R_GlobalPlaneToLocal( surf->space->modelMatrix,
+					backEnd.vLight->lightProject[i], uniforms.project[i] );
+			}
+			R_GlobalPlaneToLocal( surf->space->modelMatrix,
+				backEnd.vLight->lightProject[3], uniforms.falloff );
+
+			memcpy( uniforms.mvp, matrices.mvp, sizeof( uniforms.mvp ) );
+		}
+		SetViewScissor( surf->scissorRect );
+
+		// this gets used for both blend lights and shadow draws
+		if ( tri->ambientCache ) {
+			frame.SetVertexes( vertexLayout_t::DRAWVERT, tri->ambientCache );
+		} else if ( tri->shadowCache ) {
+			frame.SetVertexes( vertexLayout_t::SHADOW_XYZ, tri->shadowCache );
+		} else {
+			continue;
+		}
+
+		frame.SetUniforms( uniforms );
+		DrawSurfaceElements( BuiltinShader( builtin_t::BLEND_LIGHT ), tri );
+	}
+}
+
+/*
+================
+DrawBlendLight
+
+Dual texture together the falloff and projection texture with a blend
+mode to the framebuffer, instead of interacting with the surface texture
+================
+*/
+static void DrawBlendLight( const viewLight_t *light ) {
+	const idMaterial *lightShader = light->lightShader;
+	const float *regs = light->shaderRegisters;
+
+	if ( !light->globalInteractions || r_skipBlendLights.GetBool() ) {
+		return;
+	}
+
+	RB_LogComment( "---------- DrawBlendLight ----------\n" );
+
+	frame.BindImage( 1, light->falloffImage );
+
+	for ( int i = 0 ; i < lightShader->GetNumStages() ; i++ ) {
+		const shaderStage_t *stage = lightShader->GetStage( i );
+
+		if ( !regs[stage->conditionRegister] ) {
+			continue;
+		}
+
+		frame.state.stateBits = GLS_DEPTHMASK | stage->drawStateBits
+			| GLS_DEPTHFUNC_EQUAL;
+		frame.BindImage( 0, stage->texture.image );
+
+		blendLightUniforms_t uniforms;
+
+		// get the modulate values from the light, including alpha, unlike
+		// normal lights
+		const idVec4 color = GetStageColor( stage, regs );
+		uniforms.color = ClampColor( color.ToFloatPtr() );
+
+		GetTextureMatrix( stage->texture, regs, uniforms.textureMatrix );
+
+		DrawBlendLightSurfaces( light->globalInteractions, uniforms );
+		DrawBlendLightSurfaces( light->localInteractions, uniforms );
+	}
+}
+
+struct fogUniforms_t {
+	idVec4		mvp[4];
+	idVec4		color;
+	idPlane		distance;
+	idPlane		enter;
+	float		viewEnter;
+	float		padding[3];
+};
+
+/*
+================
+DrawFogSurface
+================
+*/
+static void DrawFogSurface( const drawSurf_t *surf, const idPlane &distance,
+	const idPlane &enter, fogUniforms_t &uniforms ) {
+	if ( surf->space != backEnd.currentSpace ) {
+		SetSpace( surf->space );
+
+		R_GlobalPlaneToLocal( surf->space->modelMatrix, distance,
+			uniforms.distance );
+		uniforms.distance[3] += 0.5f;
+
+		R_GlobalPlaneToLocal( surf->space->modelMatrix, enter, uniforms.enter );
+		uniforms.enter[3] += FOG_ENTER;
+
+		memcpy( uniforms.mvp, matrices.mvp, sizeof( uniforms.mvp ) );
+	}
+	SetViewScissor( surf->scissorRect );
+
+	if ( !surf->geo->ambientCache ) {
+		return;
+	}
+
+	frame.SetVertexes( vertexLayout_t::DRAWVERT, surf->geo->ambientCache );
+	frame.SetUniforms( uniforms );
+	DrawSurfaceElements( BuiltinShader( builtin_t::FOG ), surf->geo );
+}
+
+/*
+================
+DrawFog
+================
+*/
+static void DrawFog( const viewLight_t *light ) {
+	const viewDef_t *view = backEnd.viewDef;
+
+	RB_LogComment( "---------- DrawFog ----------\n" );
+
+	// if we ran out of vertex cache memory, skip it
+	if ( !light->frustumTris->ambientCache ) {
+		return;
+	}
+
+	// find the current color and density of the fog
+	// assume fog shaders have only a single stage
+	const idVec4 color = GetStageColor( light->lightShader->GetStage( 0 ),
+		light->shaderRegisters );
+
+	fogUniforms_t uniforms = {};
+	uniforms.color = ClampColor( color.ToFloatPtr() );
+	uniforms.color.w = 1.0f;
+
+	// if they left the default value on, set a fog distance of 500,
+	// otherwise, distance = alpha color
+	const float scale = -0.5f
+		/ ( color.w <= 1.0f ? DEFAULT_FOG_DISTANCE : color.w );
+
+	const float *modelView = view->worldSpace.modelViewMatrix;
+	const idPlane distance( scale * modelView[2], scale * modelView[6],
+		scale * modelView[10], scale * modelView[14] );
+
+	// the fade plane, which is always the "top" plane on unrotated lights
+	idPlane enter;
+	for ( int i = 0 ; i < 4 ; i++ ) {
+		enter[i] = 0.001f * light->fogPlane[i];
+	}
+
+	uniforms.viewEnter = FOG_ENTER + view->renderView.vieworg * enter.Normal()
+		+ enter[3];
+
+	frame.BindImage( 0, globalImages->fogImage );
+	// the entering plane fade correction
+	frame.BindImage( 1, globalImages->fogEnterImage );
+
+	frame.state.stateBits = GLS_DEPTHMASK | GLS_SRCBLEND_SRC_ALPHA
+		| GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHFUNC_EQUAL;
+
+	for ( const drawSurf_t *chain :
+		{ light->globalInteractions, light->localInteractions } ) {
+		backEnd.currentSpace = NULL;
+
+		for ( const drawSurf_t *surf = chain ; surf ;
+			surf = surf->nextOnLight ) {
+			DrawFogSurface( surf, distance, enter, uniforms );
+		}
+	}
+
+	// the light frustum bounding planes aren't in the depth buffer, so use
+	// depthfunc_less instead of depthfunc_equal
+	drawSurf_t frustum = {};
+	frustum.space = &view->worldSpace;
+	frustum.geo = light->frustumTris;
+	frustum.scissorRect = view->scissor;
+
+	frame.state.stateBits = GLS_DEPTHMASK | GLS_SRCBLEND_SRC_ALPHA
+		| GLS_DSTBLEND_ONE_MINUS_SRC_ALPHA | GLS_DEPTHFUNC_LESS;
+	frame.state.cull = CT_BACK_SIDED;
+	backEnd.currentSpace = NULL;
+	DrawFogSurface( &frustum, distance, enter, uniforms );
+	frame.state.cull = CT_FRONT_SIDED;
+}
+
+/*
+================
+DrawFogLights
+================
+*/
+static void DrawFogLights() {
+	if ( r_skipFogLights.GetBool() || r_showOverDraw.GetInteger() != 0
+		|| backEnd.viewDef->isXraySubview ) {		// dont fog in xray mode
+		return;
+	}
+
+	RB_LogComment( "---------- DrawFogLights ----------\n" );
+
+	for ( viewLight_t *light = backEnd.viewDef->viewLights ; light ;
+		light = light->next ) {
+		backEnd.vLight = light;
+
+		if ( light->lightShader->IsFogLight() ) {
+			DrawFog( light );
+		} else if ( light->lightShader->IsBlendLight() ) {
+			DrawBlendLight( light );
+		}
+	}
+}
+
+/*
+===============================================================================
+
 	Views
 
 ===============================================================================
 */
+
+/*
+================
+ScaleLight
+
+Perform extra blending passes to multiply the entire buffer by
+a floating point value
+================
+*/
+static void ScaleLight() {
+	if ( backEnd.overBright == 1.0f || r_skipLightScale.GetBool() ) {
+		return;
+	}
+
+	RB_LogComment( "---------- ScaleLight ----------\n" );
+
+	// the scissor may be smaller than the viewport for subviews
+	SetViewScissor( backEnd.viewDef->scissor );
+
+	const drawState_t oldState = frame.state;
+	frame.state = {};
+	frame.state.stateBits = GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_SRC_COLOR;
+	frame.state.cull = CT_TWO_SIDED;	// so mirror views also get it
+	frame.state.depthTest = false;
+	frame.SetVertexes( vertexLayout_t::NONE, NULL );
+
+	float value = 1.0f;
+	// a little extra slop
+	while ( idMath::Fabs( value - backEnd.overBright ) > 0.01f ) {
+		const float factor = Min( backEnd.overBright / value / 2.0f, 1.0f );
+		value *= factor * 2.0f;
+
+		frame.SetUniforms( idVec4( factor, factor, factor, 1.0f ) );
+		frame.Draw( BuiltinShader( builtin_t::FILL ), 3 );
+	}
+
+	frame.state = oldState;
+}
 
 /*
 ================
@@ -770,8 +1231,22 @@ void DrawView( const drawSurfsCommand_t *command ) {
 
 	BeginView();
 
+	// decide how much overbrighting we are going to do
+	RB_DetermineLightScale();
+
+	// fill the depth buffer and clear color buffer to black except on
+	// subviews
+	FillDepthBuffer( drawSurfs, numDrawSurfs );
+
+	DrawInteractions();
+
+	// uplight the entire screen to crutch up not having better blending range
+	ScaleLight();
+
 	// now draw any non-light dependent shading passes
 	const int processed = DrawAllShaderPasses( drawSurfs, numDrawSurfs );
+
+	DrawFogLights();
 
 	// now draw any post-processing effects using _currentRender
 	if ( processed < numDrawSurfs ) {
