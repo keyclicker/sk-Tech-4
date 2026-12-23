@@ -1225,6 +1225,8 @@ void DrawView( const drawSurfsCommand_t *command ) {
 
 	backEnd.pc.c_surfaces += numDrawSurfs;
 
+	RB_ShowOverdraw();
+
 	RB_LogComment( "---------- DrawView ----------\n" );
 
 	backEnd.depthFunc = GLS_DEPTHFUNC_EQUAL;
@@ -1252,6 +1254,8 @@ void DrawView( const drawSurfsCommand_t *command ) {
 	if ( processed < numDrawSurfs ) {
 		DrawAllShaderPasses( drawSurfs + processed, numDrawSurfs - processed );
 	}
+
+	ShowDebugTools( drawSurfs, numDrawSurfs );
 }
 
 }  // namespace webgpu

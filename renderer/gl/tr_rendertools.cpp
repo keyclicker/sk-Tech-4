@@ -32,7 +32,6 @@ If you have questions concerning this license or the applicable additional terms
 #pragma hdrstop
 
 #include "gl_local.h"
-#include "../simplex.h"	// line font definition
 
 static void RB_DrawText( const char *text, const idVec3 &origin, float scale, const idVec4 &color, const idMat3 &viewAxis, const int align );
 
@@ -251,80 +250,6 @@ static void R_ColorByStencilBuffer( void ) {
 }
 
 //======================================================================
-
-/*
-==================
-RB_ShowOverdraw
-==================
-*/
-void RB_ShowOverdraw( void ) {
-	const idMaterial *	material;
-	int					i;
-	drawSurf_t * *		drawSurfs;
-	const drawSurf_t *	surf;
-	int					numDrawSurfs;
-	viewLight_t *		vLight;
-
-	if ( r_showOverDraw.GetInteger() == 0 ) {
-		return;
-	}
-
-	material = declManager->FindMaterial( "textures/common/overdrawtest", false );
-	if ( material == NULL ) {
-		return;
-	}
-
-	drawSurfs = backEnd.viewDef->drawSurfs;
-	numDrawSurfs = backEnd.viewDef->numDrawSurfs;
-
-	int interactions = 0;
-	for ( vLight = backEnd.viewDef->viewLights; vLight; vLight = vLight->next ) {
-		for ( surf = vLight->localInteractions; surf; surf = surf->nextOnLight ) {
-			interactions++;
-		}
-		for ( surf = vLight->globalInteractions; surf; surf = surf->nextOnLight ) {
-			interactions++;
-		}
-	}
-
-	drawSurf_t **newDrawSurfs = (drawSurf_t **)R_FrameAlloc( numDrawSurfs + interactions * sizeof( newDrawSurfs[0] ) );
-
-	for ( i = 0; i < numDrawSurfs; i++ ) {
-		surf = drawSurfs[i];
-		if ( surf->material ) {
-			const_cast<drawSurf_t *>(surf)->material = material;
-		}
-		newDrawSurfs[i] = const_cast<drawSurf_t *>(surf);
-	}
-
-	for ( vLight = backEnd.viewDef->viewLights; vLight; vLight = vLight->next ) {
-		for ( surf = vLight->localInteractions; surf; surf = surf->nextOnLight ) {
-			const_cast<drawSurf_t *>(surf)->material = material;
-			newDrawSurfs[i++] = const_cast<drawSurf_t *>(surf);
-		}
-		for ( surf = vLight->globalInteractions; surf; surf = surf->nextOnLight ) {
-			const_cast<drawSurf_t *>(surf)->material = material;
-			newDrawSurfs[i++] = const_cast<drawSurf_t *>(surf);
-		}
-		vLight->localInteractions = NULL;
-		vLight->globalInteractions = NULL;
-	}
-
-	switch( r_showOverDraw.GetInteger() ) {
-		case 1: // geometry overdraw
-			const_cast<viewDef_t *>(backEnd.viewDef)->drawSurfs = newDrawSurfs;
-			const_cast<viewDef_t *>(backEnd.viewDef)->numDrawSurfs = numDrawSurfs;
-			break;
-		case 2: // light interaction overdraw
-			const_cast<viewDef_t *>(backEnd.viewDef)->drawSurfs = &newDrawSurfs[numDrawSurfs];
-			const_cast<viewDef_t *>(backEnd.viewDef)->numDrawSurfs = interactions;
-			break;
-		case 3: // geometry + light interaction overdraw
-			const_cast<viewDef_t *>(backEnd.viewDef)->drawSurfs = newDrawSurfs;
-			const_cast<viewDef_t *>(backEnd.viewDef)->numDrawSurfs += interactions;
-			break;
-	}
-}
 
 /*
 ===================
@@ -1628,79 +1553,18 @@ void RB_ShowPortals( void ) {
 /*
 ================
 RB_DrawText
-
-  oriented on the viewaxis
-  align can be 0-left, 1-center (default), 2-right
 ================
 */
 static void RB_DrawText( const char *text, const idVec3 &origin, float scale, const idVec4 &color, const idMat3 &viewAxis, const int align ) {
-	int i, j, len, num, index, charIndex, line;
-	float textLen = 0.0f, spacing;
-	idVec3 org, p1, p2;
+	idList<idVec3> points;
+	RB_GetTextLines( text, origin, scale, viewAxis, align, points );
 
-	if ( text && *text ) {
-		qglBegin( GL_LINES );
-		qglColor3fv( color.ToFloatPtr() );
-
-		if ( text[0] == '\n' ) {
-			line = 1;
-		} else {
-			line = 0;
-		}
-
-		org.Zero();
-		len = strlen( text );
-		for ( i = 0; i < len; i++ ) {
-
-			if ( i == 0 || text[i] == '\n' ) {
-				org = origin - viewAxis[2] * ( line * 36.0f * scale );
-				if ( align != 0 ) {
-					for ( j = 1; i+j <= len; j++ ) {
-						if ( i+j == len || text[i+j] == '\n' ) {
-							textLen = RB_DrawTextLength( text+i, scale, j );
-							break;
-						}
-					}
-					if ( align == 2 ) {
-						// right
-						org += viewAxis[1] * textLen;
-					} else {
-						// center
-						org += viewAxis[1] * ( textLen * 0.5f );
-					}
-				}
-				line++;
-			}
-
-			charIndex = text[i] - 32;
-			if ( charIndex < 0 || charIndex > NUM_SIMPLEX_CHARS ) {
-				continue;
-			}
-			num = simplex[charIndex][0] * 2;
-			spacing = simplex[charIndex][1];
-			index = 2;
-
-			while( index - 2 < num ) {
-				if ( simplex[charIndex][index] < 0) {  
-					index++;
-					continue; 
-				}
-				p1 = org + scale * simplex[charIndex][index] * -viewAxis[1] + scale * simplex[charIndex][index+1] * viewAxis[2];
-				index += 2;
-				if ( simplex[charIndex][index] < 0) {
-					index++;
-					continue;
-				}
-				p2 = org + scale * simplex[charIndex][index] * -viewAxis[1] + scale * simplex[charIndex][index+1] * viewAxis[2];
-
-				qglVertex3fv( p1.ToFloatPtr() );
-				qglVertex3fv( p2.ToFloatPtr() );
-			}
-			org -= viewAxis[1] * ( spacing * scale );
-		}
-
-		qglEnd();
+	qglBegin( GL_LINES );
+	qglColor3fv( color.ToFloatPtr() );
+	for ( int i = 0 ; i < points.Num() ; i++ ) {
+		qglVertex3fv( points[i].ToFloatPtr() );
 	}
+	qglEnd();
 }
 
 /*

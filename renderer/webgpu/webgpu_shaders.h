@@ -16,9 +16,12 @@ extern const char * const	flatWgsl;
 extern const char * const	fogWgsl;
 extern const char * const	presentWgsl;
 extern const char * const	screenWgsl;
+extern const char * const	showdepthWgsl;
+extern const char * const	showintensityWgsl;
 extern const char * const	stageWgsl;
 extern const char * const	stage2dWgsl;
 extern const char * const	stagecubeWgsl;
+extern const char * const	toolWgsl;
 
 }  // namespace webgpu
 

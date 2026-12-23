@@ -153,6 +153,80 @@ float RB_DrawTextLength( const char *text, float scale, int len ) {
 
 /*
 ================
+RB_GetTextLines
+
+  two points for each stroke of the text
+  oriented on the viewaxis
+  align can be 0-left, 1-center (default), 2-right
+================
+*/
+void RB_GetTextLines( const char *text, const idVec3 &origin, float scale, const idMat3 &viewAxis, const int align, idList<idVec3> &points ) {
+	int i, j, len, num, index, charIndex, line;
+	float textLen = 0.0f, spacing;
+	idVec3 org, p1, p2;
+
+	if ( text && *text ) {
+		if ( text[0] == '\n' ) {
+			line = 1;
+		} else {
+			line = 0;
+		}
+
+		org.Zero();
+		len = strlen( text );
+		for ( i = 0; i < len; i++ ) {
+
+			if ( i == 0 || text[i] == '\n' ) {
+				org = origin - viewAxis[2] * ( line * 36.0f * scale );
+				if ( align != 0 ) {
+					for ( j = 1; i+j <= len; j++ ) {
+						if ( i+j == len || text[i+j] == '\n' ) {
+							textLen = RB_DrawTextLength( text+i, scale, j );
+							break;
+						}
+					}
+					if ( align == 2 ) {
+						// right
+						org += viewAxis[1] * textLen;
+					} else {
+						// center
+						org += viewAxis[1] * ( textLen * 0.5f );
+					}
+				}
+				line++;
+			}
+
+			charIndex = text[i] - 32;
+			if ( charIndex < 0 || charIndex >= NUM_SIMPLEX_CHARS ) {
+				continue;
+			}
+			num = simplex[charIndex][0] * 2;
+			spacing = simplex[charIndex][1];
+			index = 2;
+
+			while( index - 2 < num ) {
+				if ( simplex[charIndex][index] < 0) {  
+					index++;
+					continue; 
+				}
+				p1 = org + scale * simplex[charIndex][index] * -viewAxis[1] + scale * simplex[charIndex][index+1] * viewAxis[2];
+				index += 2;
+				if ( simplex[charIndex][index] < 0) {
+					index++;
+					continue;
+				}
+				p2 = org + scale * simplex[charIndex][index] * -viewAxis[1] + scale * simplex[charIndex][index+1] * viewAxis[2];
+
+				points.Append( p1 );
+				points.Append( p2 );
+			}
+			org -= viewAxis[1] * ( spacing * scale );
+		}
+	}
+}
+
+/*
+================
 RB_ClearDebugLines
 ================
 */

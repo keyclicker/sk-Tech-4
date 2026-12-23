@@ -14,6 +14,7 @@ target_sources( renderer-webgpu INTERFACE
 	Pipeline.cpp
 	RenderBackendWebGPU.cpp
 	Shader.cpp
+	Tools.cpp
 
 	${CMAKE_CURRENT_BINARY_DIR}/shaders.cpp
 )
@@ -32,9 +33,12 @@ foreach( name IN ITEMS
 	fog
 	present
 	screen
+	showdepth
+	showintensity
 	stage
 	stage2d
 	stagecube
+	tool
 )
 	set( file ${CMAKE_CURRENT_SOURCE_DIR}/shaders/${name}.wgsl )
 	set_property( DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${file} )

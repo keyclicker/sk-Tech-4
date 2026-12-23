@@ -162,6 +162,11 @@ SwapBuffers
 ================
 */
 static void SwapBuffers() {
+	// texture swapping test
+	if ( r_showImages.GetInteger() != 0 ) {
+		ShowImages();
+	}
+
 	RB_LogComment( "***************** SwapBuffers *****************\n\n\n" );
 
 	// screenshots read the scene, and the gamma is the monitor's
