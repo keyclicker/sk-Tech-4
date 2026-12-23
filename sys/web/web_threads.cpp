@@ -48,11 +48,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-xthreadInfo asyncThread;
-
-xthreadInfo *g_threads[MAX_THREADS];
-int          g_thread_count = 0;
-
 void Posix_InitPThreads() {}
 
 void Sys_EnterCriticalSection( int index ) {}
@@ -85,20 +80,7 @@ void Sys_Sleep( int msec ) {
 Sys_CreateThread
 ==================
 */
-void Sys_CreateThread( xthread_t function, void *parms,
-	xthreadPriority priority, xthreadInfo &info, const char *name,
-	xthreadInfo **threads, int *thread_count ) {
+void Sys_CreateThread(
+	xthread_t function, void *parms, xthreadInfo &info, const char *name ) {
 	common->Error( "Sys_CreateThread: there are no threads for '%s'", name );
-}
-
-/*
-==================
-Sys_GetThreadName
-==================
-*/
-const char *Sys_GetThreadName( int *index ) {
-	if ( index ) {
-		*index = -1;
-	}
-	return "main";
 }

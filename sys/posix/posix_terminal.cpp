@@ -32,13 +32,13 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 #include "../../idlib/precompiled.h"
 #include "../sys_local.h"
 
 #include <cerrno>
-#include <fcntl.h>
-#include <sys/select.h>
+#include <deque>
+#include <poll.h>
+#include <string>
 #include <termios.h>
 #include <unistd.h>
 
@@ -50,28 +50,28 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
     The console on the terminal the engine was started from, with tab
     completion and a history.
 
+    The terminal speaks UTF-8, the engine Latin-1. Standard input may be a
+    pipe instead: then lines are read as they come, without any editing.
+
 ==============================================================================
 */
 
-#define COMMAND_HISTORY 64
-
-static int input_hide = 0;
-
-idEditField input_field;
-static char input_ret[256];
-
-static idStr history[COMMAND_HISTORY]; // cycle buffer
-static int   history_count = 0;        // buffer fill up
-static int   history_start = 0;        // current history start
-static int   history_current = 0;      // goes back in history
-idEditField  history_backup;           // the base edit line
-
-// terminal support
 idCVar in_tty( "in_tty", "1", CVAR_BOOL | CVAR_INIT | CVAR_SYSTEM,
 	"terminal tab-completion and history" );
 
-static bool           tty_enabled = false;
-static struct termios tty_tc;
+static const int COMMAND_HISTORY = 64;
+
+static bool    ttyEnabled = false;
+static termios ttyAttributes; // as they were before us
+
+static idEditField inputField;
+static int         inputHidden = 0; // how many tty_Hide want it gone
+
+// The newest line is at the back. historyIndex counts back from there, 0 is
+// the line that is edited, which draft keeps meanwhile.
+static std::deque<std::string> history;
+static int                     historyIndex = 0;
+static idEditField             draft;
 
 /*
 ===============
@@ -79,68 +79,33 @@ Posix_InitConsoleInput
 ===============
 */
 void Posix_InitConsoleInput() {
-	struct termios tc;
-
-	if ( in_tty.GetBool() ) {
-		if ( isatty( STDIN_FILENO ) != 1 ) {
-			Sys_Printf( "terminal support disabled: stdin is not a tty\n" );
-			in_tty.SetBool( false );
-			return;
-		}
-		if ( tcgetattr( 0, &tty_tc ) == -1 ) {
-			Sys_Printf( "tcgetattr failed. disabling terminal support: %s\n",
-				strerror( errno ) );
-			in_tty.SetBool( false );
-			return;
-		}
-		// make the input non blocking
-		if ( fcntl( STDIN_FILENO, F_SETFL,
-				 fcntl( STDIN_FILENO, F_GETFL, 0 ) | O_NONBLOCK )
-			== -1 ) {
-			Sys_Printf( "fcntl STDIN non blocking failed.  disabling terminal "
-						"support: %s\n",
-				strerror( errno ) );
-			in_tty.SetBool( false );
-			return;
-		}
-		tc = tty_tc;
-		/*
-		  ECHO: don't echo input characters
-		  ICANON: enable canonical mode.  This  enables  the  special
-		    characters  EOF,  EOL,  EOL2, ERASE, KILL, REPRINT,
-		    STATUS, and WERASE, and buffers by lines.
-		  ISIG: when any of the characters  INTR,  QUIT,  SUSP,  or
-		    DSUSP are received, generate the corresponding signal
-		*/
-		tc.c_lflag &= ~( ECHO | ICANON );
-		/*
-		  ISTRIP strip off bit 8
-		  INPCK enable input parity checking
-		*/
-		tc.c_iflag &= ~( ISTRIP | INPCK );
-		tc.c_cc[VMIN] = 1;
-		tc.c_cc[VTIME] = 0;
-		if ( tcsetattr( 0, TCSADRAIN, &tc ) == -1 ) {
-			Sys_Printf( "tcsetattr failed: %s\n", strerror( errno ) );
-			Sys_Printf( "terminal support may not work correctly. Use +set "
-						"in_tty 0 to disable it\n" );
-		}
-		tty_enabled = true;
-		// check the terminal type for the supported ones
-		char *term = getenv( "TERM" );
-		if ( term ) {
-			if ( strcmp( term, "linux" ) && strcmp( term, "xterm" )
-				&& strcmp( term, "xterm-color" ) && strcmp( term, "screen" ) ) {
-				Sys_Printf( "WARNING: terminal type '%s' is unknown. terminal "
-							"support may not work correctly\n",
-					term );
-			}
-		}
-		Sys_Printf(
-			"terminal support enabled ( use +set in_tty 0 to disabled )\n" );
-	} else {
+	if ( !in_tty.GetBool() ) {
 		Sys_Printf( "terminal support disabled\n" );
+		return;
 	}
+
+	if ( !isatty( STDIN_FILENO )
+		|| tcgetattr( STDIN_FILENO, &ttyAttributes ) == -1 ) {
+		Sys_Printf( "terminal support disabled: stdin is not a tty\n" );
+		in_tty.SetBool( false );
+		return;
+	}
+
+	// bytes one by one, all eight bits of them, and we do the echo
+	termios raw = ttyAttributes;
+	raw.c_lflag &= ~( ECHO | ICANON );
+	raw.c_iflag &= ~( ISTRIP | INPCK );
+	raw.c_cc[VMIN] = 1;
+	raw.c_cc[VTIME] = 0;
+
+	if ( tcsetattr( STDIN_FILENO, TCSADRAIN, &raw ) == -1 ) {
+		Sys_Printf( "terminal support disabled: %s\n", strerror( errno ) );
+		in_tty.SetBool( false );
+		return;
+	}
+
+	ttyEnabled = true;
+	Sys_Printf( "terminal support enabled ( use +set in_tty 0 to disable )\n" );
 }
 
 /*
@@ -149,386 +114,308 @@ Posix_ShutdownConsoleInput
 ===============
 */
 void Posix_ShutdownConsoleInput() {
-	if ( !tty_enabled ) {
+	if ( !ttyEnabled ) {
 		return;
 	}
 
-	Sys_Printf( "shutdown terminal support\n" );
-	if ( tcsetattr( 0, TCSADRAIN, &tty_tc ) == -1 ) {
-		Sys_Printf( "tcsetattr failed: %s\n", strerror( errno ) );
-	}
+	tty_Hide();
+	ttyEnabled = false;
+	fflush( stdout );
+	tcsetattr( STDIN_FILENO, TCSADRAIN, &ttyAttributes );
 }
 
 /*
-===============
-Posix_ClearConsoleHistory
-===============
+==============================================================================
+
+    Output
+
+==============================================================================
 */
-void Posix_ClearConsoleHistory() {
-	for ( int i = 0; i < COMMAND_HISTORY; i++ ) {
-		history[i].Clear();
-	}
-}
 
 /*
 ================
-terminal support utilities
+tty_Hide
+
+Erases what is edited, so that something else can be printed. The line may
+begin with text that was printed without a line end.
 ================
 */
-
-void tty_Del() {
-	putchar( '\b' );
-	putchar( ' ' );
-	putchar( '\b' );
-}
-
-void tty_Left() {
-	putchar( '\b' );
-}
-
-void tty_Right() {
-	putchar( 27 );
-	putchar( '[' );
-	putchar( 'C' );
-}
-
-// clear the display of the line currently edited
-// bring cursor back to beginning of line
 void tty_Hide() {
-	int len, buf_len;
-	if ( !tty_enabled ) {
+	if ( !ttyEnabled || inputHidden++ > 0 ) {
 		return;
 	}
-	if ( input_hide ) {
-		input_hide++;
-		return;
+
+	if ( const int cursor = inputField.GetCursor() ) {
+		printf( "\033[%dD", cursor );
 	}
-	// clear after cursor
-	len = strlen( input_field.GetBuffer() ) - input_field.GetCursor();
-	while ( len > 0 ) {
-		tty_Right();
-		len--;
+	if ( inputField.GetBuffer()[0] ) {
+		// to the end of the line
+		fputs( "\033[K", stdout );
 	}
-	buf_len = strlen( input_field.GetBuffer() );
-	while ( buf_len > 0 ) {
-		tty_Del();
-		buf_len--;
-	}
-	input_hide++;
 }
 
-// show the current line
+/*
+================
+tty_Show
+================
+*/
 void tty_Show() {
-	//	int i;
-	if ( !tty_enabled ) {
+	if ( !ttyEnabled ) {
 		return;
 	}
-	assert( input_hide > 0 );
-	input_hide--;
-	if ( input_hide == 0 ) {
-		char  *buf = input_field.GetBuffer();
-		size_t len = strlen( buf );
-		if ( len < 1 ) {
-			return;
-		}
 
-		len = write( STDOUT_FILENO, buf, len );
-		if ( len < 1 ) {
-			return;
-		}
+	assert( inputHidden > 0 );
+	if ( --inputHidden > 0 ) {
+		return;
+	}
 
-		len -= input_field.GetCursor();
-		while ( len > 0 ) {
-			tty_Left();
-			len--;
-		}
+	const char *text = inputField.GetBuffer();
+	Posix_PutText( text );
+
+	const int back = strlen( text ) - inputField.GetCursor();
+	if ( back > 0 ) {
+		printf( "\033[%dD", back );
+	}
+	fflush( stdout );
+}
+
+/*
+==============================================================================
+
+    Input
+
+==============================================================================
+*/
+
+/*
+================
+ReadByte
+
+-1 if there is nothing to read. Waits a moment inside of a sequence, which
+may come in pieces over a slow line.
+================
+*/
+static int ReadByte( int waitMsec = 0 ) {
+	pollfd        input = { STDIN_FILENO, POLLIN, 0 };
+	unsigned char byte;
+
+	if ( poll( &input, 1, waitMsec ) != 1
+		|| read( STDIN_FILENO, &byte, 1 ) != 1 ) {
+		return -1;
+	}
+	return byte;
+}
+
+/*
+================
+RecallHistory
+
+one line back in time with 1, forward with -1, around at the ends
+================
+*/
+static void RecallHistory( int step ) {
+	if ( historyIndex == 0 ) {
+		draft = inputField;
+	}
+
+	const int numLines = history.size() + 1;
+	historyIndex = ( historyIndex + step + numLines ) % numLines;
+
+	if ( historyIndex == 0 ) {
+		inputField = draft;
+	} else {
+		inputField.SetBuffer( history[history.size() - historyIndex].c_str() );
 	}
 }
 
-void tty_FlushIn() {
-	int key;
-	while ( ( key = getchar() ) != EOF ) {
-		Sys_Printf( "'%d' ", key );
+/*
+================
+EscapeSequence
+
+What a terminal sends for keys without a character: ESC [ number ~, or
+ESC [ letter, or ESC O letter
+================
+*/
+static void EscapeSequence() {
+	const int WAIT = 20;
+
+	const int kind = ReadByte( WAIT );
+	if ( kind != '[' && kind != 'O' ) {
+		return;
 	}
-	Sys_Printf( "\n" );
+
+	// numbers, with modifiers after a semicolon
+	int number = 0;
+	int c = ReadByte( WAIT );
+	while ( c >= '0' && c <= '?' ) {
+		if ( c <= '9' ) {
+			number = ( number * 10 + c - '0' ) % 1000;
+		}
+		c = ReadByte( WAIT );
+	}
+
+	const int end = strlen( inputField.GetBuffer() );
+
+	switch ( c ) {
+		case 'A': RecallHistory( 1 ); break;
+		case 'B': RecallHistory( -1 ); break;
+		case 'C': inputField.KeyDownEvent( K_RIGHTARROW ); break;
+		case 'D': inputField.KeyDownEvent( K_LEFTARROW ); break;
+		case 'H': inputField.SetCursor( 0 ); break;
+		case 'F': inputField.SetCursor( end ); break;
+
+		case '~':
+			switch ( number ) {
+				case 1:
+				case 7: inputField.SetCursor( 0 ); break;
+				case 2: inputField.KeyDownEvent( K_INS ); break;
+				case 3: inputField.KeyDownEvent( K_DEL ); break;
+				case 4:
+				case 8: inputField.SetCursor( end ); break;
+			}
+			break;
+	}
+}
+
+/*
+================
+TextByte
+
+Characters that Latin-1 lacks are dropped
+================
+*/
+static void TextByte( int byte ) {
+	if ( byte < 0x80 ) {
+		inputField.CharEvent( byte );
+		return;
+	}
+
+	// the first byte of a sequence says how many follow, six bits in each
+	int follow = byte >= 0xf0 ? 3 : byte >= 0xe0 ? 2 : byte >= 0xc0 ? 1 : 0;
+	int ch = byte & ( 0x3f >> follow );
+
+	for ( ; follow > 0; follow-- ) {
+		const int next = ReadByte( 20 );
+		if ( next == -1 || ( next & 0xc0 ) != 0x80 ) {
+			return;
+		}
+		ch = ch << 6 | ( next & 0x3f );
+	}
+
+	if ( byte >= 0xc0 && ch >= 0xa0 && ch <= 0xff ) {
+		inputField.CharEvent( ch );
+	}
+}
+
+/*
+================
+EditLine
+
+Handles the keys pressed since the last call, true if the last one was enter
+================
+*/
+static bool EditLine() {
+	int key = ReadByte();
+	if ( key == -1 ) {
+		return false;
+	}
+
+	tty_Hide();
+
+	bool entered = false;
+	for ( ; key != -1; key = ReadByte() ) {
+		if ( key == '\n' ) {
+			entered = true;
+			break;
+		}
+
+		switch ( key ) {
+			case 1: inputField.SetCursor( 0 ); break; // ctrl-a
+			case 5:                                   // ctrl-e
+				inputField.SetCursor( strlen( inputField.GetBuffer() ) );
+				break;
+			case 127:
+			case '\b': inputField.CharEvent( K_BACKSPACE ); break;
+			case '\t': inputField.AutoComplete(); break;
+			case 27: EscapeSequence(); break;
+			default:
+				if ( key >= ' ' ) {
+					TextByte( key );
+				}
+				break;
+		}
+	}
+
+	tty_Show();
+	return entered;
+}
+
+/*
+================
+ReadPipe
+
+one line, without a wait for the rest of it
+================
+*/
+static bool ReadPipe( std::string &line ) {
+	static std::string pending;
+	static bool        closed = false;
+
+	while ( !closed ) {
+		if ( const size_t end = pending.find( '\n' );
+			end != std::string::npos ) {
+			line = pending.substr( 0, end );
+			pending.erase( 0, end + 1 );
+			return true;
+		}
+
+		pollfd input = { STDIN_FILENO, POLLIN, 0 };
+		if ( poll( &input, 1, 0 ) != 1 ) {
+			return false;
+		}
+
+		char          text[1024];
+		const ssize_t length = read( STDIN_FILENO, text, sizeof( text ) );
+		if ( length <= 0 ) {
+			closed = true;
+			line = pending;
+			return !pending.empty();
+		}
+		pending.append( text, length );
+	}
+	return false;
 }
 
 /*
 ================
 Posix_ConsoleInput
-Checks for a complete line of text typed in at the console.
-Return NULL if a complete line is not ready.
+
+A complete line that was typed or piped in, NULL if there is none yet. Valid
+until the next call.
 ================
 */
-char *Posix_ConsoleInput() {
-	if ( tty_enabled ) {
-		int  key;
-		bool hidden = false;
-		while ( ( key = getchar() ) != EOF ) {
-			if ( !hidden ) {
-				tty_Hide();
-				hidden = true;
-			}
-			switch ( key ) {
-				case 1: input_field.SetCursor( 0 ); break;
-				case 5:
-					input_field.SetCursor( strlen( input_field.GetBuffer() ) );
-					break;
-				case 127:
-				case 8: input_field.CharEvent( K_BACKSPACE ); break;
-				case '\n':
-					idStr::Copynz( input_ret, input_field.GetBuffer(),
-						sizeof( input_ret ) );
-					assert( hidden );
-					tty_Show();
-					putchar( key );
-					input_field.Clear();
-					if ( history_count < COMMAND_HISTORY ) {
-						history[history_count] = input_ret;
-						history_count++;
-					} else {
-						history[history_start] = input_ret;
-						history_start++;
-						history_start %= COMMAND_HISTORY;
-					}
-					history_current = 0;
-					return input_ret;
-				case '\t': input_field.AutoComplete(); break;
-				case 27: {
-					// enter escape sequence mode
-					if ( ( key = getchar() ) == EOF ) {
-						Sys_Printf( "dropping sequence: '27' " );
-						tty_FlushIn();
-						assert( hidden );
-						tty_Show();
-						return nullptr;
-					}
-					switch ( key ) {
-						case 79:
-							if ( ( key = getchar() ) == EOF ) {
-								Sys_Printf( "dropping sequence: '27' '79' " );
-								tty_FlushIn();
-								assert( hidden );
-								tty_Show();
-								return nullptr;
-							}
-							switch ( key ) {
-								case 72:
-									// xterm only
-									input_field.SetCursor( 0 );
-									break;
-								case 70:
-									// xterm only
-									input_field.SetCursor(
-										strlen( input_field.GetBuffer() ) );
-									break;
-								default:
-									Sys_Printf(
-										"dropping sequence: '27' '79' '%d' ",
-										key );
-									tty_FlushIn();
-									assert( hidden );
-									tty_Show();
-									return nullptr;
-							}
-							break;
-						case 91: {
-							if ( ( key = getchar() ) == EOF ) {
-								Sys_Printf( "dropping sequence: '27' '91' " );
-								tty_FlushIn();
-								assert( hidden );
-								tty_Show();
-								return nullptr;
-							}
-							switch ( key ) {
-								case 49: {
-									if ( ( key = getchar() ) == EOF
-										|| key != 126 ) {
-										Sys_Printf( "dropping sequence: '27' "
-													"'91' '49' '%d' ",
-											key );
-										tty_FlushIn();
-										assert( hidden );
-										tty_Show();
-										return nullptr;
-									}
-									// only screen and linux terms
-									input_field.SetCursor( 0 );
-									break;
-								}
-								case 50: {
-									if ( ( key = getchar() ) == EOF
-										|| key != 126 ) {
-										Sys_Printf( "dropping sequence: '27' "
-													"'91' '50' '%d' ",
-											key );
-										tty_FlushIn();
-										assert( hidden );
-										tty_Show();
-										return nullptr;
-									}
-									// all terms
-									input_field.KeyDownEvent( K_INS );
-									break;
-								}
-								case 52: {
-									if ( ( key = getchar() ) == EOF
-										|| key != 126 ) {
-										Sys_Printf( "dropping sequence: '27' "
-													"'91' '52' '%d' ",
-											key );
-										tty_FlushIn();
-										assert( hidden );
-										tty_Show();
-										return nullptr;
-									}
-									// only screen and linux terms
-									input_field.SetCursor(
-										strlen( input_field.GetBuffer() ) );
-									break;
-								}
-								case 51: {
-									if ( ( key = getchar() ) == EOF ) {
-										Sys_Printf( "dropping sequence: '27' "
-													"'91' '51' " );
-										tty_FlushIn();
-										assert( hidden );
-										tty_Show();
-										return nullptr;
-									}
-									if ( key == 126 ) {
-										input_field.KeyDownEvent( K_DEL );
-										break;
-									}
-									Sys_Printf( "dropping sequence: '27' '91' "
-												"'51' '%d'",
-										key );
-									tty_FlushIn();
-									assert( hidden );
-									tty_Show();
-									return nullptr;
-								}
-								case 65:
-								case 66: {
-									// history
-									if ( history_current == 0 ) {
-										history_backup = input_field;
-									}
-									if ( key == 65 ) {
-										// up
-										history_current++;
-									} else {
-										// down
-										history_current--;
-									}
-									// history_current cycle:
-									// 0: current edit
-									// 1 .. Min( COMMAND_HISTORY, history_count
-									// ): back in history
-									if ( history_current < 0 ) {
-										history_current = Min(
-											COMMAND_HISTORY, history_count );
-									} else {
-										history_current %= Min( COMMAND_HISTORY,
-															   history_count )
-											+ 1;
-									}
-									int index = -1;
-									if ( history_current == 0 ) {
-										input_field = history_backup;
-									} else {
-										index = history_start
-											+ Min(
-												COMMAND_HISTORY, history_count )
-											- history_current;
-										index %= COMMAND_HISTORY;
-										assert( index >= 0
-											&& index < COMMAND_HISTORY );
-										input_field.SetBuffer( history[index] );
-									}
-									assert( hidden );
-									tty_Show();
-									return nullptr;
-								}
-								case 67:
-									input_field.KeyDownEvent( K_RIGHTARROW );
-									break;
-								case 68:
-									input_field.KeyDownEvent( K_LEFTARROW );
-									break;
-								default:
-									Sys_Printf(
-										"dropping sequence: '27' '91' '%d' ",
-										key );
-									tty_FlushIn();
-									assert( hidden );
-									tty_Show();
-									return nullptr;
-							}
-							break;
-						}
-						default:
-							Sys_Printf( "dropping sequence: '27' '%d' ", key );
-							tty_FlushIn();
-							assert( hidden );
-							tty_Show();
-							return nullptr;
-					}
-					break;
-				}
-				default:
-					if ( key >= ' ' ) {
-						input_field.CharEvent( key );
-						break;
-					}
-					Sys_Printf( "dropping sequence: '%d' ", key );
-					tty_FlushIn();
-					assert( hidden );
-					tty_Show();
-					return nullptr;
-			}
-		}
-		if ( hidden ) {
-			tty_Show();
-		}
-		return nullptr;
-	} else {
-		// disabled on OSX. works fine from a terminal, but launching from
-		// Finder is causing trouble I'm pretty sure it could be re-enabled if
-		// needed, and just handling the Finder failure case right (TTimo) no
-		// terminal support - read only complete lines
-		int            len;
-		fd_set         fdset;
-		struct timeval timeout;
+const char *Posix_ConsoleInput() {
+	static std::string line;
 
-		FD_ZERO( &fdset );
-		FD_SET( STDIN_FILENO, &fdset );
-		timeout.tv_sec = 0;
-		timeout.tv_usec = 0;
-		if ( select( 1, &fdset, nullptr, nullptr, &timeout ) == -1
-			|| !FD_ISSET( 0, &fdset ) ) {
-			return nullptr;
-		}
-
-		len = read( 0, input_ret, sizeof( input_ret ) );
-		if ( len == 0 ) {
-			// EOF
-			return nullptr;
-		}
-
-		if ( len < 1 ) {
-			// something bad happened, cancel this line and print an error
-			Sys_Printf( "read failed: %s\n", strerror( errno ) );
-			return nullptr;
-		}
-
-		if ( len == sizeof( input_ret ) ) {
-			// things are likely to break, as input will be cut into pieces
-			Sys_Printf( "read overflow\n" );
-		}
-
-		input_ret[len - 1] = '\0'; // rip off the \n and terminate
-		return input_ret;
+	if ( !ttyEnabled ) {
+		return ReadPipe( line ) ? line.c_str() : nullptr;
 	}
-	return nullptr;
+
+	if ( !EditLine() ) {
+		return nullptr;
+	}
+	putchar( '\n' );
+
+	line = inputField.GetBuffer();
+	inputField.Clear();
+
+	if ( !line.empty() ) {
+		history.push_back( line );
+	}
+	if ( history.size() > COMMAND_HISTORY ) {
+		history.pop_front();
+	}
+	historyIndex = 0;
+
+	return line.c_str();
 }

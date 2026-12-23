@@ -34,41 +34,40 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #pragma once
 
-#include <signal.h>
+/*
+==============================================================================
 
-const char *Posix_Cwd();
+    Linux, and the web, whose C library offers the same calls.
 
-// called first thing. does InitSigs and various things
+    entry.cpp or web_entry.cpp call EarlyInit first thing, then start the
+    engine, then LateInit.
+
+==============================================================================
+*/
+
 void Posix_EarlyInit();
-// called after common has been initialized
 void Posix_LateInit();
 
-void Posix_InitPThreads();
+void Posix_SetExit( int code ); // what the process returns when it quits
+
+const char *Posix_Cwd();
+void Posix_PutText( const char *text ); // to stdout, which wants UTF-8
+
+// signals, posix_signal.cpp
 void Posix_InitSigs();
-void Posix_ClearSigs();
+void Posix_CheckQuitSignal(); // quits if a signal asked for it
 
-[[noreturn]] void Posix_Exit( int ret );
-void Posix_SetExit( int ret ); // override the exit code
-
-// set the process to be spawned when we quit
-void Posix_SetExitSpawn( const char *exeName );
-
+// threads, posix_threads.cpp or the browser's main loop, web_main.cpp
+void Posix_InitPThreads();
 void Posix_StartAsyncThread();
-extern xthreadInfo asyncThread;
+void Posix_StopAsyncThread();
 
 // the console on the terminal, posix_terminal.cpp
 void Posix_InitConsoleInput();
 void Posix_ShutdownConsoleInput();
-void Posix_ClearConsoleHistory();
-char *Posix_ConsoleInput(); // NULL until there is a complete line
-void tty_Hide();            // around anything that prints
+const char *Posix_ConsoleInput(); // NULL until there is a complete line
+void tty_Hide();                  // around anything that prints
 void tty_Show();
 
-void Posix_Shutdown();
-
-void Sys_FPE_handler( int signum, siginfo_t *info, void *context );
-
 // if not forking, current process gets replaced
-void Sys_DoStartProcess( const char *exeName, bool dofork = true );
-
-THREAD_RETURN_TYPE Sys_AsyncThread( void * );
+void Posix_StartProcess( const char *command, bool dofork = true );

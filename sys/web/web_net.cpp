@@ -45,11 +45,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-idPort clientPort, serverPort;
-
 void Sys_InitNetworking() {}
-
-void Sys_ShutdownNetworking() {}
 
 bool Sys_StringToNetAdr( const char *s, netadr_t *a, bool doDNSResolve ) {
 	memset( a, 0, sizeof( *a ) );
@@ -99,32 +95,3 @@ bool idPort::GetPacketBlocking(
 }
 
 void idPort::SendPacket( const netadr_t to, const void *data, int size ) {}
-
-/*
-==============================================================================
-
-    idTCP
-
-==============================================================================
-*/
-
-idTCP::idTCP() {
-	fd = 0;
-	memset( &address, 0, sizeof( address ) );
-}
-
-idTCP::~idTCP() {}
-
-bool idTCP::Init( const char *host, short port ) {
-	return false;
-}
-
-void idTCP::Close() {}
-
-int idTCP::Read( void *data, int size ) {
-	return -1;
-}
-
-int idTCP::Write( void *data, int size ) {
-	return -1;
-}

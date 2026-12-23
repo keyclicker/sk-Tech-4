@@ -31,86 +31,70 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
+
 #include "../../idlib/precompiled.h"
+#include "../sys_local.h"
+
+#include <cerrno>
+#include <csignal>
+#include <ctime>
+#include <unistd.h>
+
 #include "posix_public.h"
 
-#include <cstring>
-#include <cerrno>
+/*
+==============================================================================
 
-const int siglist[] = {
-	SIGHUP,
-	SIGQUIT,
-	SIGILL,
-	SIGTRAP,
-	SIGIOT,
-	SIGBUS,
-	SIGFPE,
-	SIGSEGV,
-	SIGPIPE,
-	SIGABRT,
-	//	SIGTTIN,
-	//	SIGTTOU,
-	-1,
-};
+    Signals.
 
-const char *signames[] = {
-	"SIGHUP",
-	"SIGQUIT",
-	"SIGILL",
-	"SIGTRAP",
-	"SIGIOT",
-	"SIGBUS",
-	"SIGFPE",
-	"SIGSEGV",
-	"SIGPIPE",
-	"SIGABRT",
-	//	"SIGTTIN",
-	//	"SIGTTOUT"
-};
+    Somebody asks the engine to end: the handler takes a note, and the main
+    thread quits when it looks for events, wherever the signal came in.
+
+    The engine crashed: the handler says where, then the signal does what it
+    does without a handler. Nothing is shut down, as nothing can be trusted.
+
+==============================================================================
+*/
+
+static const int quitSignals[] = { SIGHUP, SIGINT, SIGTERM };
+static const int crashSignals[] = { SIGILL, SIGTRAP, SIGABRT, SIGBUS, SIGFPE,
+	SIGSEGV };
+
+static volatile sig_atomic_t quitSignal = 0;
 
 static char fatalError[1024];
 
 /*
 ================
-Posix_ClearSigs
+QuitHandler
+
+Asked again after a while: the main thread hangs. Right after the first one
+it is the same request, `timeout` sends two.
 ================
 */
-void Posix_ClearSigs() {
-	struct sigaction action;
-	int              i;
+static void QuitHandler( int signum ) {
+	static volatile time_t asked;
 
-	/* Set up the structure */
-	action.sa_handler = SIG_DFL;
-	sigemptyset( &action.sa_mask );
-	action.sa_flags = 0;
-
-	i = 0;
-	while ( siglist[i] != -1 ) {
-		if ( sigaction( siglist[i], &action, nullptr ) != 0 ) {
-			Sys_Printf( "Failed to reset %s handler: %s\n", signames[i],
-				strerror( errno ) );
-		}
-		i++;
+	if ( !quitSignal ) {
+		quitSignal = signum;
+		asked = time( nullptr );
+	} else if ( time( nullptr ) - asked > 2 ) {
+		_exit( 128 + signum );
 	}
 }
 
 /*
 ================
-sig_handler
+CrashHandler
+
+SA_RESETHAND brought the default action back: a crash in here ends the
+process, and so does the signal after the return
 ================
 */
-static void sig_handler( int signum, siginfo_t *info, void *context ) {
-	static bool double_fault = false;
+static void CrashHandler( int signum, siginfo_t *info, void *context ) {
+	// the crash may have left a lock behind that the printing needs
+	alarm( 5 );
 
-	if ( double_fault ) {
-		Sys_Printf( "double fault %s, bailing out\n", strsignal( signum ) );
-		Posix_Exit( signum );
-	}
-
-	double_fault = true;
-
-	// NOTE: see sigaction man page, could verbose the whole siginfo_t and print
-	// human readable si_code
 	Sys_Printf(
 		"signal caught: %s\nsi_code %d\n", strsignal( signum ), info->si_code );
 
@@ -122,11 +106,31 @@ static void sig_handler( int signum, siginfo_t *info, void *context ) {
 		Sys_Printf( "Was in fatal error shutdown: %s\n", fatalError );
 	}
 
-	Sys_Printf( "Trying to exit gracefully..\n" );
+	Posix_ShutdownConsoleInput();
+	fflush( stdout );
 
-	Posix_SetExit( signum );
+	raise( signum );
+}
 
-	common->Quit();
+/*
+================
+SetHandler
+
+Leaves a handler alone that is there already: it belongs to a sanitizer,
+which knows more about a crash
+================
+*/
+static void SetHandler( int signum, const struct sigaction &action ) {
+	struct sigaction old;
+
+	if ( sigaction( signum, nullptr, &old ) == -1
+		|| ( old.sa_flags & SA_SIGINFO ) || old.sa_handler != SIG_DFL ) {
+		return;
+	}
+	if ( sigaction( signum, &action, nullptr ) == -1 ) {
+		Sys_Printf( "Failed to set the handler of %s: %s\n",
+			strsignal( signum ), strerror( errno ) );
+	}
 }
 
 /*
@@ -135,37 +139,46 @@ Posix_InitSigs
 ================
 */
 void Posix_InitSigs() {
-	struct sigaction action;
-	int              i;
+	struct sigaction quit = {};
+	quit.sa_handler = QuitHandler;
+	quit.sa_flags = SA_RESTART;
+	sigemptyset( &quit.sa_mask );
 
-	fatalError[0] = '\0';
-
-	/* Set up the structure */
-	action.sa_sigaction = sig_handler;
-	sigemptyset( &action.sa_mask );
-	action.sa_flags = SA_SIGINFO | SA_NODEFER;
-
-	i = 0;
-	while ( siglist[i] != -1 ) {
-		if ( siglist[i] == SIGFPE ) {
-			action.sa_sigaction = Sys_FPE_handler;
-			if ( sigaction( siglist[i], &action, nullptr ) != 0 ) {
-				Sys_Printf(
-					"Failed to set SIGFPE handler: %s\n", strerror( errno ) );
-			}
-			action.sa_sigaction = sig_handler;
-		} else if ( sigaction( siglist[i], &action, nullptr ) != 0 ) {
-			Sys_Printf( "Failed to set %s handler: %s\n", signames[i],
-				strerror( errno ) );
-		}
-		i++;
+	for ( const int signum : quitSignals ) {
+		SetHandler( signum, quit );
 	}
 
-	// if the process is backgrounded (running non interactively)
-	// then SIGTTIN or SIGTOU could be emitted, if not caught, turns into a
-	// SIGSTP
+	struct sigaction crash = {};
+	crash.sa_sigaction = CrashHandler;
+	crash.sa_flags = SA_SIGINFO | SA_RESETHAND;
+	sigemptyset( &crash.sa_mask );
+
+	for ( const int signum : crashSignals ) {
+		SetHandler( signum, crash );
+	}
+
+	// a write to a closed pipe returns an error
+	signal( SIGPIPE, SIG_IGN );
+
+	// The terminal stops a process in the background that uses it. The engine
+	// goes on without.
 	signal( SIGTTIN, SIG_IGN );
 	signal( SIGTTOU, SIG_IGN );
+}
+
+/*
+================
+Posix_CheckQuitSignal
+================
+*/
+void Posix_CheckQuitSignal() {
+	static bool quitting = false;
+
+	if ( quitSignal && !quitting ) {
+		quitting = true;
+		common->Printf( "%s, quitting\n", strsignal( quitSignal ) );
+		cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "quit\n" );
+	}
 }
 
 /*

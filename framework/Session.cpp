@@ -1787,8 +1787,6 @@ void idSessionLocal::LoadMap() {
 	// stop drawing the laoding screen
 	insideExecuteMapChange = false;
 
-	Sys_SetPhysicalWorkMemory( -1, -1 );
-
 	// set the game sound world for playback
 	soundSystem->SetPlayingSoundWorld( sw );
 

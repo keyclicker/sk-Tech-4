@@ -2656,9 +2656,6 @@ void idFileSystemLocal::Init() {
 	if ( fs_savepath.GetString()[0] == '\0' ) {
 		fs_savepath.SetString( Sys_DefaultSavePath() );
 	}
-	if ( fs_cdpath.GetString()[0] == '\0' ) {
-		fs_cdpath.SetString( Sys_DefaultCDPath() );
-	}
 
 	if ( fs_devpath.GetString()[0] == '\0' ) {
 		fs_devpath.SetString( fs_savepath.GetString() );
@@ -3281,13 +3278,8 @@ void idFileSystemLocal::StartBackgroundDownloadThread() {
 	}
 
 	if ( !backgroundThread.threadHandle ) {
-		Sys_CreateThread( BackgroundDownloadThread, nullptr, THREAD_NORMAL,
-			backgroundThread, "backgroundDownload", g_threads,
-			&g_thread_count );
-		if ( !backgroundThread.threadHandle ) {
-			common->Warning(
-				"idFileSystemLocal::StartBackgroundDownloadThread: failed" );
-		}
+		Sys_CreateThread( BackgroundDownloadThread, nullptr, backgroundThread,
+			"backgroundDownload" );
 	} else {
 		common->Printf( "background thread already running\n" );
 	}

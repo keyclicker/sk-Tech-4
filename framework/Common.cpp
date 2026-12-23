@@ -1298,14 +1298,8 @@ void Com_ReloadEngine_f( const idCmdArgs &args ) {
 	}
 
 	common->Printf( "============= ReloadEngine start =============\n" );
-	if ( !menu ) {
-		Sys_ShowConsole( 1, false );
-	}
 	commonLocal.ShutdownGame( true );
 	commonLocal.InitGame();
-	if ( !menu && !idAsyncNetwork::serverDedicated.GetBool() ) {
-		Sys_ShowConsole( 0, false );
-	}
 	common->Printf( "============= ReloadEngine end ===============\n" );
 
 	if ( !cmdSystem->PostReloadEngine() ) {
@@ -1382,8 +1376,6 @@ void idCommonLocal::InitLanguageDict() {
 	}
 
 	fileSystem->FreeFileList( langFiles );
-
-	Sys_InitScanTable();
 }
 
 /*
@@ -2079,14 +2071,6 @@ void idCommonLocal::Frame() {
 
 		// set idLib frame number for frame based memory dumps
 		idLib::frameNumber = com_frameNumber;
-
-		// the FPU stack better be empty at this point or some bad code or
-		// compiler bug left values on the stack
-		if ( !Sys_FPU_StackIsEmpty() ) {
-			Printf( "%s", Sys_FPU_GetState() );
-			FatalError( "idCommon::Frame: the FPU stack is not empty at the "
-						"end of the frame\n" );
-		}
 	}
 
 	catch ( idException & ) {
@@ -2420,19 +2404,11 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 		// init the console so we can take prints
 		console->Init();
 
-		// get architecture info
-		Sys_Init();
-
 		// initialize networking
 		Sys_InitNetworking();
 
 		// override cvars from command line
 		StartupVariable( nullptr, false );
-
-		if ( !idAsyncNetwork::serverDedicated.GetInteger()
-			&& Sys_AlreadyRunning() ) {
-			Sys_Quit();
-		}
 
 		// init commands
 		InitCommands();
@@ -2481,9 +2457,6 @@ void idCommonLocal::Shutdown() {
 
 	// game specific shut down
 	ShutdownGame( false );
-
-	// shut down non-portable system services
-	Sys_Shutdown();
 
 	// shut down the console
 	console->Shutdown();
@@ -2582,10 +2555,6 @@ void idCommonLocal::InitGame() {
 	// if any archived cvars are modified after this, we will trigger a writing
 	// of the config file
 	cvarSystem->ClearModifiedFlags( CVAR_ARCHIVE );
-
-	// cvars are initialized, but not the rendering system. Allow preference
-	// startup dialog
-	Sys_DoPreferences();
 
 	// init the user command input code
 	usercmdGen->Init();

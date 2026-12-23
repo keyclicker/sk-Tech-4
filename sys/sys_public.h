@@ -39,7 +39,28 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 /*
 ==============================================================================
 
-    Non-portable system services.
+    The platform: everything the engine asks of the system it runs on.
+
+    A port implements the Sys_ functions, idPort and idAudioHardware
+    (sound/snd_local.h), the window functions (renderer/tr_local.h) and
+    main. What Linux and the web do:
+
+    sys/posix   signals, threads, sockets, files and the terminal
+    sys/linux   main, paths, processes and call stacks
+    sys/web     the same for a page, which has no threads and no network
+    sys/sdl     window, input, clipboard and sound, for both of them
+    sys/null    nothing at all, for the dedicated server and for tests
+
+    main calls common->Init once and then common->Frame for ever. Besides
+    that, something has to call common->Async every 16 msec: a thread, or
+    the main loop where the platform has none (SYS_CAN_WAIT).
+
+    Text is Latin-1 and the platform translates it. Paths are what the
+    system uses, and '/' has to work in them. Unless it says otherwise, a
+    function is called by the main thread only, and a returned string is
+    valid until the next call.
+
+    idSys hands some of this to the game modules.
 
 ==============================================================================
 */
@@ -116,28 +137,6 @@ enum cpuid_t {
 	CPUID_DAZ = 0x08000
 };
 
-enum fpuExceptions_t {
-	FPU_EXCEPTION_INVALID_OPERATION = 1,
-	FPU_EXCEPTION_DENORMALIZED_OPERAND = 2,
-	FPU_EXCEPTION_DIVIDE_BY_ZERO = 4,
-	FPU_EXCEPTION_NUMERIC_OVERFLOW = 8,
-	FPU_EXCEPTION_NUMERIC_UNDERFLOW = 16,
-	FPU_EXCEPTION_INEXACT_RESULT = 32
-};
-
-enum fpuPrecision_t {
-	FPU_PRECISION_SINGLE = 0,
-	FPU_PRECISION_DOUBLE = 1,
-	FPU_PRECISION_DOUBLE_EXTENDED = 2
-};
-
-enum fpuRounding_t {
-	FPU_ROUNDING_TO_NEAREST = 0,
-	FPU_ROUNDING_DOWN = 1,
-	FPU_ROUNDING_UP = 2,
-	FPU_ROUNDING_TO_ZERO = 3
-};
-
 enum joystickAxis_t {
 	AXIS_SIDE,
 	AXIS_FORWARD,
@@ -151,7 +150,7 @@ enum joystickAxis_t {
 enum sysEventType_t {
 	SE_NONE,  // evTime is still valid
 	SE_KEY,   // evValue is a key code, evValue2 is the down flag
-	SE_CHAR,  // evValue is an ascii char
+	SE_CHAR,  // evValue is a Latin-1 character
 	SE_MOUSE, // evValue and evValue2 are reletive signed x / y moves
 
 	// evValue is an axis number and evValue2 is the current state (-127 to 127)
@@ -182,48 +181,54 @@ struct sysEvent_t {
 	void *evPtr;       // this must be manually freed if not NULL
 };
 
-struct sysMemoryStats_t {
-	int memoryLoad;
-	int totalPhysical;
-	int availPhysical;
-	int totalPageFile;
-	int availPageFile;
-	int totalVirtual;
-	int availVirtual;
-	int availExtendedVirtual;
-};
-
 using address_t = uintptr_t;
 
 // for Sys_ListFiles
 template<class type>
 class idList;
 
-void Sys_Init();
-void Sys_Shutdown();
+/*
+==============================================================
+
+    The process
+
+==============================================================
+*/
 
 // Leave the process, Sys_Error with a message. Nothing is shut down here.
 [[noreturn]] void Sys_Error( const char *error, ... );
 [[noreturn]] void Sys_Quit();
 
-bool Sys_AlreadyRunning();
+// know early if we are performing a fatal error shutdown so the error message
+// doesn't get lost
+void Sys_SetFatalError( const char *error );
 
-// note that this isn't journaled...
-char *Sys_GetClipboardData();
-void Sys_SetClipboardData( const char *string );
-
-// will go to the various text consoles
-// NOT thread safe - never use in the async paths
+// Print to the terminal or its like. Any thread may do it.
 void Sys_Printf( const char *msg, ... )
 	id_attribute( ( format( printf, 1, 2 ) ) );
-
-// guaranteed to be thread-safe
 void Sys_DebugPrintf( const char *fmt, ... )
 	id_attribute( ( format( printf, 1, 2 ) ) );
 void Sys_DebugVPrintf( const char *fmt, va_list arg );
 
-// a decent minimum sleep time to avoid going below the process scheduler speeds
-#define SYS_MINSLEEP 20
+// for crash and leak reports, empty where the C library has no backtrace
+void Sys_GetCallStack( address_t *callStack, const int callStackSize );
+const char *Sys_GetCallStackStr(
+	const address_t *callStack, const int callStackSize );
+const char *Sys_GetCallStackCurStr( int depth );
+
+// DLL loading, the path should be a fully qualified OS path to the DLL file to
+// be loaded
+uintptr_t Sys_DLL_Load( const char *dllName );
+void *Sys_DLL_GetProcAddress( uintptr_t dllHandle, const char *procName );
+void Sys_DLL_Unload( uintptr_t dllHandle );
+
+/*
+==============================================================
+
+    Time and the machine
+
+==============================================================
+*/
 
 // false where the caller's thread belongs to the browser: time only passes
 // between frames, so Sys_Sleep, Sys_WaitForEvent and loops on the clock are
@@ -234,13 +239,11 @@ constexpr bool SYS_CAN_WAIT = false;
 constexpr bool SYS_CAN_WAIT = true;
 #endif
 
-// allow game to yield CPU time
-// NOTE: due to SYS_MINSLEEP this is very bad portability karma, and should be
-// completely removed
+// gives the CPU to others for that long
 void Sys_Sleep( int msec );
 
-// Sys_Milliseconds should only be used for profiling purposes,
-// any game related timing information should come from event timestamps
+// Of a clock that never jumps, from any thread. Only for profiling: any game
+// related timing information should come from event timestamps.
 int Sys_Milliseconds();
 
 // for accurate performance testing
@@ -251,65 +254,47 @@ double Sys_ClockTicksPerSecond();
 cpuid_t Sys_GetProcessorId();
 const char *Sys_GetProcessorString();
 
-// returns true if the FPU stack is empty
-bool Sys_FPU_StackIsEmpty();
-
-// empties the FPU stack
-void Sys_FPU_ClearStack();
-
-// returns the FPU state as a string
-const char *Sys_FPU_GetState();
-
-// enables the given FPU exceptions
-void Sys_FPU_EnableExceptions( int exceptions );
-
-// sets the FPU precision
-void Sys_FPU_SetPrecision( int precision );
-
-// sets the FPU rounding mode
-void Sys_FPU_SetRounding( int rounding );
-
-// sets Flush-To-Zero mode (only available when CPUID_FTZ is set)
-void Sys_FPU_SetFTZ( bool enable );
-
-// sets Denormals-Are-Zero mode (only available when CPUID_DAZ is set)
-void Sys_FPU_SetDAZ( bool enable );
-
-// returns amount of system ram
+// in megabytes, the presets of com_machineSpec depend on them
 int Sys_GetSystemRam();
-
-// returns amount of video ram
 int Sys_GetVideoRam();
 
-// returns amount of drive space in path
+/*
+==============================================================
+
+    Files
+
+==============================================================
+*/
+
+// creates one directory, it may exist
+void Sys_Mkdir( const char *path );
+
+// The names in a directory. The extension has a dot, "/" lists directories
+// and "" files with any. Returns how many, -1 if there is no such directory.
+int Sys_ListFiles(
+	const char *directory, const char *extension, idList<class idStr> &list );
+
+ID_TIME_T Sys_FileTimeStamp( FILE *fp );
+const char *Sys_TimeStampToStr( ID_TIME_T timeStamp );
+
+// in megabytes, what a user may still write there
 int Sys_GetDriveFreeSpace( const char *path );
 
-// returns memory stats
-void Sys_GetCurrentMemoryStatus( sysMemoryStats_t &stats );
-void Sys_GetExeLaunchMemoryStatus( sysMemoryStats_t &stats );
+// what fs_basepath and fs_savepath are if nobody sets them
+const char *Sys_DefaultBasePath();
+const char *Sys_DefaultSavePath();
+const char *Sys_EXEPath();
 
-// lock and unlock memory
-bool Sys_LockMemory( void *ptr, int bytes );
-bool Sys_UnlockMemory( void *ptr, int bytes );
+/*
+==============================================================
 
-// set amount of physical work memory
-void Sys_SetPhysicalWorkMemory( int minBytes, int maxBytes );
+    Input
 
-// allows retrieving the call stack at execution points
-void Sys_GetCallStack( address_t *callStack, const int callStackSize );
-const char *Sys_GetCallStackStr(
-	const address_t *callStack, const int callStackSize );
-const char *Sys_GetCallStackCurStr( int depth );
-const char *Sys_GetCallStackCurAddressStr( int depth );
-void Sys_ShutdownSymbols();
+==============================================================
+*/
 
-// DLL loading, the path should be a fully qualified OS path to the DLL file to
-// be loaded
-uintptr_t Sys_DLL_Load( const char *dllName );
-void *Sys_DLL_GetProcAddress( uintptr_t dllHandle, const char *procName );
-void Sys_DLL_Unload( uintptr_t dllHandle );
-
-// event generation
+// Queues what happened since the last call, and lines typed in the terminal.
+// The queue feeds the console, the menus and the binds.
 void Sys_GenerateEvents();
 sysEvent_t Sys_GetEvent();
 void Sys_ClearEvents();
@@ -318,20 +303,18 @@ void Sys_ClearEvents();
 // the main window is recreated
 void Sys_InitInput();
 void Sys_ShutdownInput();
-void Sys_InitScanTable();
-const unsigned char *Sys_GetScanTable();
+
 unsigned char Sys_GetConsoleKey( bool shifted );
 // map a scancode key to a char
-// does nothing on win32, as SE_KEY == SE_CHAR there
-// on other OSes, consider the keyboard mapping
 unsigned char Sys_MapCharForKey( int key );
 
-// keyboard input polling
+// The same for the player's usercmd, which counts presses instead of reading
+// events. Poll returns how many there are, Return the n-th, End forgets them.
+// The mouse is polled first. With com_asyncInput the async thread does it.
 int Sys_PollKeyboardInputEvents();
 int Sys_ReturnKeyboardInputEvent( const int n, int &ch, bool &state );
 void Sys_EndKeyboardInputEvents();
 
-// mouse input polling
 int Sys_PollMouseInputEvents();
 int Sys_ReturnMouseInputEvent( const int n, int &action, int &value );
 void Sys_EndMouseInputEvents();
@@ -341,30 +324,9 @@ void Sys_EndMouseInputEvents();
 // when in windowed mode
 void Sys_GrabMouseCursor( bool grabIt );
 
-void Sys_ShowWindow( bool show );
-bool Sys_IsWindowVisible();
-void Sys_ShowConsole( int visLevel, bool quitOnClose );
-
-void Sys_Mkdir( const char *path );
-ID_TIME_T Sys_FileTimeStamp( FILE *fp );
-// NOTE: do we need to guarantee the same output on all platforms?
-const char *Sys_TimeStampToStr( ID_TIME_T timeStamp );
-const char *Sys_DefaultCDPath();
-const char *Sys_DefaultBasePath();
-const char *Sys_DefaultSavePath();
-const char *Sys_EXEPath();
-
-// use fs_debug to verbose Sys_ListFiles
-// returns -1 if directory was not found (the list is cleared)
-int Sys_ListFiles(
-	const char *directory, const char *extension, idList<class idStr> &list );
-
-// know early if we are performing a fatal error shutdown so the error message
-// doesn't get lost
-void Sys_SetFatalError( const char *error );
-
-// display perference dialog
-void Sys_DoPreferences();
+// The caller frees what it gets with Mem_Free, NULL if there is no text
+char *Sys_GetClipboardData();
+void Sys_SetClipboardData( const char *string );
 
 /*
 ==============================================================
@@ -389,10 +351,15 @@ struct netadr_t {
 
 #define PORT_ANY -1
 
+// A UDP socket. Sending never waits for the network, and an error is only
+// printed: the protocol expects packets to get lost.
 class idPort {
 public:
 	idPort(); // this just zeros netSocket and port
-	virtual ~idPort();
+	~idPort();
+
+	idPort( const idPort & ) = delete;
+	idPort &operator=( const idPort & ) = delete;
 
 	// if the InitForPort fails, the idPort.port field will remain 0
 	bool InitForPort( int portNumber );
@@ -400,44 +367,18 @@ public:
 	netadr_t GetAdr() const { return bound_to; }
 	void Close();
 
+	// false if none is there, or none came within timeout milliseconds
 	bool GetPacket( netadr_t &from, void *data, int &size, int maxSize );
 	bool GetPacketBlocking(
 		netadr_t &from, void *data, int &size, int maxSize, int timeout );
 	void SendPacket( const netadr_t to, const void *data, int size );
-
-	int packetsRead;
-	int bytesRead;
-
-	int packetsWritten;
-	int bytesWritten;
 
 private:
 	netadr_t bound_to;  // interface and port
 	int      netSocket; // OS specific socket
 };
 
-class idTCP {
-public:
-	idTCP();
-	virtual ~idTCP();
-
-	// if host is host:port, the value of port is ignored
-	bool Init( const char *host, short port );
-	void Close();
-
-	// returns -1 on failure (and closes socket)
-	// those are non blocking, can be used for polling
-	// there is no buffering, you are not guaranteed to Read or Write everything
-	// in a single call (specially on win32, see recv and send documentation)
-	int Read( void *data, int size );
-	int Write( void *data, int size );
-
-private:
-	netadr_t address; // remote address
-	int      fd;      // OS specific socket
-};
-
-// parses the port number
+// Takes host or host:port, false leaves a bad address.
 // can also do DNS resolve if you ask for it.
 // NOTE: DNS resolve is a slow/blocking call, think before you use
 // ( could be exploited for server DoS )
@@ -446,8 +387,8 @@ const char *Sys_NetAdrToString( const netadr_t a );
 bool Sys_IsLANAddress( const netadr_t a );
 bool Sys_CompareNetAdrBase( const netadr_t a, const netadr_t b );
 
+// finds the networks that Sys_IsLANAddress goes by
 void Sys_InitNetworking();
-void Sys_ShutdownNetworking();
 
 /*
 ==============================================================
@@ -459,31 +400,17 @@ void Sys_ShutdownNetworking();
 
 using xthread_t = THREAD_RETURN_TYPE ( * )( void * );
 
-enum xthreadPriority {
-	THREAD_NORMAL,
-	THREAD_ABOVE_NORMAL,
-	THREAD_HIGHEST
-};
-
 struct xthreadInfo {
 	const char *name;
-	intptr_t    threadHandle;
-	size_t      threadId;
+	intptr_t    threadHandle; // 0 if there is none
 };
 
-const int           MAX_THREADS = 10;
-extern xthreadInfo *g_threads[MAX_THREADS];
-extern int          g_thread_count;
+// The thread runs until its function returns, or the process ends
+void Sys_CreateThread(
+	xthread_t function, void *parms, xthreadInfo &info, const char *name );
 
-void Sys_CreateThread( xthread_t function, void *parms,
-	xthreadPriority priority, xthreadInfo &info, const char *name,
-	xthreadInfo *threads[MAX_THREADS], int *thread_count );
-void Sys_DestroyThread( xthreadInfo &info ); // sets threadHandle back to 0
-
-// find the name of the calling thread
-// if index != NULL, set the index in g_threads array (use -1 for "main" thread)
-const char *Sys_GetThreadName( int *index = nullptr );
-
+// Locks, the caller must not have the same one already. Zero is for
+// everybody, the sound decoder has One.
 const int MAX_CRITICAL_SECTIONS = 4;
 
 enum {
@@ -505,6 +432,7 @@ enum {
 	TRIGGER_EVENT_THREE
 };
 
+// An event stays raised until somebody waited for it. One thread may wait.
 void Sys_WaitForEvent( int index = TRIGGER_EVENT_ZERO );
 void Sys_TriggerEvent( int index = TRIGGER_EVENT_ZERO );
 
