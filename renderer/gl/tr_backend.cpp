@@ -28,7 +28,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "../../idlib/precompiled.h"
 #pragma hdrstop
 
-#include "../tr_local.h"
+#include "gl_local.h"
 
 
 frameData_t		*frameData;
@@ -83,7 +83,7 @@ void RB_SetDefaultGLState( void ) {
 		qglScissor( 0, 0, glConfig.vidWidth, glConfig.vidHeight );
 	}
 
-	for ( i = glConfig.maxTextureUnits - 1 ; i >= 0 ; i-- ) {
+	for ( i = glCaps.maxTextureUnits - 1 ; i >= 0 ; i-- ) {
 		GL_SelectTexture( i );
 
 		// object linear texgen is our default
@@ -94,12 +94,10 @@ void RB_SetDefaultGLState( void ) {
 
 		GL_TexEnv( GL_MODULATE );
 		qglDisable( GL_TEXTURE_2D );
-		if ( glConfig.texture3DAvailable ) {
+		if ( glCaps.texture3DAvailable ) {
 			qglDisable( GL_TEXTURE_3D );
 		}
-		if ( glConfig.cubeMapAvailable ) {
-			qglDisable( GL_TEXTURE_CUBE_MAP_EXT );
-		}
+		qglDisable( GL_TEXTURE_CUBE_MAP_EXT );
 	}
 }
 
@@ -137,7 +135,7 @@ void GL_SelectTexture( int unit ) {
 		return;
 	}
 
-	if ( unit < 0 || (unit >= glConfig.maxTextureUnits && unit >= glConfig.maxTextureImageUnits) ) {
+	if ( unit < 0 || (unit >= glCaps.maxTextureUnits && unit >= glCaps.maxTextureImageUnits) ) {
 		common->Warning( "GL_SelectTexture: unit = %i", unit );
 		return;
 	}
@@ -597,14 +595,14 @@ const void	RB_CopyRender( const void *data ) {
 
 /*
 ====================
-RB_ExecuteBackEndCommands
+idRenderBackendGL::ExecuteCommands
 
 This function will be called syncronously if running without
 smp extensions, or asyncronously by another thread.
 ====================
 */
 int		backEndStartTime, backEndFinishTime;
-void RB_ExecuteBackEndCommands( const emptyCommand_t *cmds ) {
+void idRenderBackendGL::ExecuteCommands( const emptyCommand_t *cmds ) {
 	// r_debugRenderToTexture
 	int	c_draw3d = 0, c_draw2d = 0, c_setBuffers = 0, c_swapBuffers = 0, c_copyRenders = 0;
 
@@ -646,7 +644,7 @@ void RB_ExecuteBackEndCommands( const emptyCommand_t *cmds ) {
 			c_copyRenders++;
 			break;
 		default:
-			common->Error( "RB_ExecuteBackEndCommands: bad commandId" );
+			common->Error( "ExecuteCommands: bad commandId" );
 			break;
 		}
 	}
@@ -654,6 +652,8 @@ void RB_ExecuteBackEndCommands( const emptyCommand_t *cmds ) {
 	// go back to the default texture so the editor doesn't mess up a bound image
 	qglBindTexture( GL_TEXTURE_2D, 0 );
 	backEnd.glState.tmu[0].current2DMap = -1;
+
+	GL_CheckErrors();
 
 	// stop rendering on this thread
 	backEndFinishTime = Sys_Milliseconds();

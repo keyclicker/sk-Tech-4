@@ -142,7 +142,7 @@ static void R_IssueRenderCommands( void ) {
 	// r_skipRender is usually more usefull, because it will still
 	// draw 2D graphics
 	if ( !r_skipBackEnd.GetBool() ) {
-		RB_ExecuteBackEndCommands( frameData->cmdHead );
+		backend->ExecuteCommands( frameData->cmdHead );
 	}
 
 	R_ClearCommandChain();
@@ -649,9 +649,6 @@ void idRenderSystemLocal::EndFrame( int *frontEndMsec, int *backEndMsec ) {
 
 	// check for dynamic changes that require some initialization
 	R_CheckCvars();
-
-    // check for errors
-	GL_CheckErrors();
 
 	// add the swapbuffers command
 	cmd = (emptyCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );

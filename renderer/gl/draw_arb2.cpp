@@ -31,7 +31,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "../../idlib/precompiled.h"
 #pragma hdrstop
 
-#include "../tr_local.h"
+#include "gl_local.h"
 
 /*
 =========================================================================================
@@ -390,17 +390,9 @@ void R_LoadARBProgram( int progIndex ) {
 	// scan for the proper header to be the start point, and stamp a 0 in after the end
 
 	if ( progs[progIndex].target == GL_VERTEX_PROGRAM_ARB ) {
-		if ( !glConfig.ARBVertexProgramAvailable ) {
-			common->Printf( ": GL_VERTEX_PROGRAM_ARB not available\n" );
-			return;
-		}
 		start = strstr( buffer, "!!ARBvp" );
 	}
 	if ( progs[progIndex].target == GL_FRAGMENT_PROGRAM_ARB ) {
-		if ( !glConfig.ARBFragmentProgramAvailable ) {
-			common->Printf( ": GL_FRAGMENT_PROGRAM_ARB not available\n" );
-			return;
-		}
 		start = strstr( buffer, "!!ARBfp" );
 	}
 	if ( !start ) {
@@ -534,7 +526,7 @@ R_InitGammaCorrection
 every new context needs its own objects
 ==================
 */
-static void R_InitGammaCorrection( void ) {
+void R_InitGammaCorrection( void ) {
 	qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_GAMMA );
 	qglProgramStringARB( GL_FRAGMENT_PROGRAM_ARB, GL_PROGRAM_FORMAT_ASCII_ARB,
 		idStr::Length( gammaProgramText ), gammaProgramText );
@@ -603,24 +595,3 @@ void RB_ARB2_CorrectGamma( void ) {
 
 	qglDisable( GL_FRAGMENT_PROGRAM_ARB );
 }
-
-/*
-==================
-R_ARB2_Init
-
-==================
-*/
-void R_ARB2_Init( void ) {
-	common->Printf( "---------- R_ARB2_Init ----------\n" );
-
-	if ( !glConfig.ARBVertexProgramAvailable || !glConfig.ARBFragmentProgramAvailable ) {
-		common->FatalError( "The video card has no ARB vertex and fragment programs" );
-	}
-
-	common->Printf( "Available.\n" );
-
-	R_InitGammaCorrection();
-
-	common->Printf( "---------------------------------\n" );
-}
-

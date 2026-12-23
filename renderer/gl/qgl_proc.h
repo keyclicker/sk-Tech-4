@@ -128,7 +128,7 @@ QGLPROC( glVertex3fv, void, ( const GLfloat *v ) )
 QGLPROC( glVertexPointer, void, ( GLint size, GLenum type, GLsizei stride, const GLvoid *pointer ) )
 QGLPROC( glViewport, void, ( GLint x, GLint y, GLsizei width, GLsizei height ) )
 
-// extensions, looked up by R_CheckPortableExtensions
+// extensions, looked up by RenderBackendGL.cpp
 QGLPROC_EXT( glActiveTextureARB, void, ( GLenum texture ) )
 QGLPROC_EXT( glBindBufferARB, void, ( GLenum target, GLuint buffer ) )
 QGLPROC_EXT( glBindProgramARB, void, ( GLenum target, GLuint program ) )

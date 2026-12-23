@@ -28,7 +28,7 @@ If you have questions concerning this license or the applicable additional terms
 #include "../../idlib/precompiled.h"
 #pragma hdrstop
 
-#include "../tr_local.h"
+#include "gl_local.h"
 
 /*
 =====================
@@ -580,10 +580,6 @@ void RB_SetProgramEnvironment( void ) {
 	float	parm[4];
 	int		pot;
 
-	if ( !glConfig.ARBVertexProgramAvailable ) {
-		return;
-	}
-
 #if 0
 	// screen power of two correction factor, one pixel in so we don't get a bilerp
 	// of an uncopied pixel
@@ -651,10 +647,6 @@ Sets variables related to the current space that can be used by all vertex progr
 ==================
 */
 void RB_SetProgramEnvironmentSpace( void ) {
-	if ( !glConfig.ARBVertexProgramAvailable ) {
-		return;
-	}
-
 	const struct viewEntity_s *space = backEnd.currentSpace;
 	float	parm[4];
 
@@ -1101,7 +1093,7 @@ static void RB_T_Shadow( const drawSurf_t *surf ) {
 	}
 
 	// set depth bounds
-	if( glConfig.depthBoundsTestAvailable && r_useDepthBoundsTest.GetBool() ) {
+	if( glCaps.depthBoundsTestAvailable && r_useDepthBoundsTest.GetBool() ) {
 		qglDepthBoundsEXT( surf->scissorRect.zmin, surf->scissorRect.zmax );
 	}
 
@@ -1205,7 +1197,7 @@ void RB_StencilShadowPass( const drawSurf_t *drawSurfs ) {
 
 	qglStencilFunc( GL_ALWAYS, 1, 255 );
 
-	if ( glConfig.depthBoundsTestAvailable && r_useDepthBoundsTest.GetBool() ) {
+	if ( glCaps.depthBoundsTestAvailable && r_useDepthBoundsTest.GetBool() ) {
 		qglEnable( GL_DEPTH_BOUNDS_TEST_EXT );
 	}
 
@@ -1217,7 +1209,7 @@ void RB_StencilShadowPass( const drawSurf_t *drawSurfs ) {
 		qglDisable( GL_POLYGON_OFFSET_FILL );
 	}
 
-	if ( glConfig.depthBoundsTestAvailable && r_useDepthBoundsTest.GetBool() ) {
+	if ( glCaps.depthBoundsTestAvailable && r_useDepthBoundsTest.GetBool() ) {
 		qglDisable( GL_DEPTH_BOUNDS_TEST_EXT );
 	}
 

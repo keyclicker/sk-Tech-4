@@ -39,48 +39,25 @@ If you have questions concerning this license or the applicable additional terms
 */
 
 
-// Contains variables specific to the OpenGL configuration being run right now.
-// These are constant once the OpenGL subsystem is initialized.
+// Contains variables specific to the graphics device being run right now.
+// These are constant once the backend is initialized.
 typedef struct glconfig_s {
 	const char			*renderer_string;
 	const char			*vendor_string;
 	const char			*version_string;
-	const char			*extensions_string;
-	const char			*wgl_extensions_string;
 
-	float				glVersion;				// atof( version_string )
-
-
-	int					maxTextureSize;			// queried from GL
-	int					maxTextureUnits;
-	int					maxTextureCoords;
-	int					maxTextureImageUnits;
-	float				maxTextureAnisotropy;
+	int					maxTextureSize;
+	float				maxTextureAnisotropy;	// 1.0 if not supported
 
 	int					colorBits, depthBits, stencilBits;
 
-	bool				multitextureAvailable;
 	bool				textureCompressionAvailable;
-	bool				anisotropicAvailable;
-	bool				textureLODBiasAvailable;
-	bool				textureEnvAddAvailable;
-	bool				textureEnvCombineAvailable;
-	bool				cubeMapAvailable;
-	bool				envDot3Available;
-	bool				texture3DAvailable;
-	bool				sharedTexturePaletteAvailable;
-	bool				ARBVertexBufferObjectAvailable;
-	bool				ARBVertexProgramAvailable;
-	bool				ARBFragmentProgramAvailable;
-	bool				textureNonPowerOfTwoAvailable;
-	bool				depthBoundsTestAvailable;
 
 	int					vidWidth, vidHeight;	// passed to R_BeginFrame
 
 	int					displayFrequency;
 
 	bool				isFullscreen;
-
 
 	bool				isInitialized;
 } glconfig_t;
