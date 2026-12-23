@@ -415,6 +415,9 @@ void idGameLocal::Shutdown( void ) {
 	aasList.DeleteContents( true );
 	aasNames.Clear();
 
+	// only DumpOggSounds clears it, and string memory is gone after this
+	shakeSounds.Clear();
+
 	idAI::FreeObstacleAvoidanceNodes();
 
 	idEvent::Shutdown();

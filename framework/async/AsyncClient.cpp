@@ -216,7 +216,7 @@ void idAsyncClient::ConnectToServer( const netadr_t adr ) {
 	if ( !guiNetMenu ) {
 		common->Error( "Can't connect: the game data has no multiplayer menus" );
 	}
-	guiNetMenu->SetStateString( "status", va( common->GetLanguageDict()->GetString( "#str_06749" ), Sys_NetAdrToString( adr ) ) );
+	SetNetMenuStatus( va( common->GetLanguageDict()->GetString( "#str_06749" ), Sys_NetAdrToString( adr ) ) );
 	session->SetGUI( guiNetMenu, HandleGuiCommand );
 }
 
@@ -1207,6 +1207,20 @@ void idAsyncClient::ProcessInfoResponseMessage( const netadr_t from, const idBit
 
 /*
 ==================
+idAsyncClient::SetNetMenuStatus
+
+A server also prints to clients that only sent it a remote console command,
+and those may have no multiplayer menus.
+==================
+*/
+void idAsyncClient::SetNetMenuStatus( const char *status ) {
+	if ( guiNetMenu ) {
+		guiNetMenu->SetStateString( "status", status );
+	}
+}
+
+/*
+==================
 idAsyncClient::ProcessPrintMessage
 ==================
 */
@@ -1222,12 +1236,12 @@ void idAsyncClient::ProcessPrintMessage( const netadr_t from, const idBitMsg &ms
 	}
 	ReadLocalizedServerString( msg, string, MAX_STRING_CHARS );
 	common->Printf( "%s\n", string );
-	guiNetMenu->SetStateString( "status", string );
+	SetNetMenuStatus( string );
 	if ( opcode == SERVER_PRINT_GAMEDENY ) {
 		if ( game_opcode == ALLOW_BADPASS ) {
 			retpass = session->MessageBox( MSG_PROMPT, common->GetLanguageDict()->GetString ( "#str_04321" ), string, true, "passprompt_ok" );
 			ClearPendingPackets();
-			guiNetMenu->SetStateString( "status",  common->GetLanguageDict()->GetString ( "#str_04322" ));
+			SetNetMenuStatus( common->GetLanguageDict()->GetString( "#str_04322" ) );
 			if ( retpass ) {
 				// #790
 				cvarSystem->SetCVarString( "password", "" );

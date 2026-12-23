@@ -219,7 +219,6 @@ extern idCVar	g_testPostProcess;
 extern idCVar	g_testModelRotate;
 extern idCVar	g_testModelAnimate;
 extern idCVar	g_testModelBlend;
-extern idCVar	g_exportMask;
 extern idCVar	g_flushSave;
 
 extern idCVar	aas_test;

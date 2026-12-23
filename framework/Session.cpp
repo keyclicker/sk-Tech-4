@@ -1877,7 +1877,17 @@ void idSessionLocal::TakeNotes( const char *p, bool extended ) {
 
 	if ( extended ) {
 		guiTakeNotes = uiManager->FindGui( "guis/takeNotes2.gui", true, false, true );
+	} else {
+		guiTakeNotes = uiManager->FindGui( "guis/takeNotes.gui", true, false, true );
+	}
 
+	// the demo's data has no extended notes
+	if ( !guiTakeNotes ) {
+		common->Printf( "No GUI to take notes with\n" );
+		return;
+	}
+
+	if ( extended ) {
 #if 0
 		const char *people[] = {
 			"Nobody", "Adam", "Brandon", "David", "PHook", "Jay", "Jake",
@@ -1899,9 +1909,6 @@ void idSessionLocal::TakeNotes( const char *p, bool extended ) {
 			guiList_people->Push( people[i] );
 		}
 		uiManager->FreeListGUI( guiList_people );
-
-	} else {
-		guiTakeNotes = uiManager->FindGui( "guis/takeNotes.gui", true, false, true );
 	}
 
 	SetGUI( guiTakeNotes, NULL );
