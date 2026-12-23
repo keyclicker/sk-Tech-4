@@ -651,8 +651,8 @@ static void ASE_KeyGEOMOBJECT( const char *token ) {
 	}
 	// ignore regular meshes that aren't part of animation
 	else if ( !strcmp( token, "*MESH" ) ) {
+		// cleared with its object, *NODE_TM has set the transform by now
 		ase.currentMesh = &ase.currentObject->mesh;
-		memset( ase.currentMesh, 0, sizeof( aseMesh_t ) );
 
 		ASE_ParseBracedBlock( ASE_KeyMESH );
 	}
