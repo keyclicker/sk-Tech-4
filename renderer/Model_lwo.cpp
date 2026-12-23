@@ -55,8 +55,8 @@ Free memory used by an lwClip.
 
 void lwFreeClip( lwClip *clip ) {
 	if ( clip ) {
-		lwListFree( clip->ifilter, (void( __cdecl * )( void * ))lwFreePlugin );
-		lwListFree( clip->pfilter, (void( __cdecl * )( void * ))lwFreePlugin );
+		lwListFree( clip->ifilter, lwFreePlugin );
+		lwListFree( clip->pfilter, lwFreePlugin );
 		switch ( clip->type ) {
 			case ID_STIL: {
 				if ( clip->source.still.name ) {
@@ -339,8 +339,8 @@ lwFreeEnvelope()
 Free the memory used by an lwEnvelope.
 ====================================================================== */
 
-void lwFree( void *ptr ) {
-	Mem_Free( ptr );
+static void lwFreeKey( lwKey *key ) {
+	Mem_Free( key );
 }
 
 void lwFreeEnvelope( lwEnvelope *env ) {
@@ -348,8 +348,8 @@ void lwFreeEnvelope( lwEnvelope *env ) {
 		if ( env->name ) {
 			Mem_Free( env->name );
 		}
-		lwListFree( env->key, lwFree );
-		lwListFree( env->cfilter, (void( __cdecl * )( void * ))lwFreePlugin );
+		lwListFree( env->key, lwFreeKey );
+		lwListFree( env->cfilter, lwFreePlugin );
 		Mem_Free( env );
 	}
 }
@@ -420,8 +420,7 @@ lwEnvelope *lwGetEnvelope( idFile *fp, int cksize ) {
 				}
 				key->time = getF4( fp );
 				key->value = getF4( fp );
-				lwListInsert( (void **)&env->key, key,
-					(int( __cdecl * )( void *, void * ))compare_keys );
+				lwListInsert( &env->key, key, compare_keys );
 				env->nkeys++;
 				break;
 
@@ -929,24 +928,6 @@ float evalEnvelope( lwEnvelope *env, float time ) {
 
 /*
 ======================================================================
-lwListFree()
-
-Free the items in a list.
-====================================================================== */
-
-void lwListFree( void *list, void ( *freeNode )( void * ) ) {
-	lwNode *node, *next;
-
-	node = (lwNode *)list;
-	while ( node ) {
-		next = node->next;
-		freeNode( node );
-		node = next;
-	}
-}
-
-/*
-======================================================================
 lwListAdd()
 
 Append a node to a list.
@@ -966,50 +947,6 @@ void lwListAdd( void **list, void *node ) {
 	}
 	tail->next = (lwNode *)node;
 	( (lwNode *)node )->prev = tail;
-}
-
-/*
-======================================================================
-lwListInsert()
-
-Insert a node into a list in sorted order.
-====================================================================== */
-
-void lwListInsert(
-	void **vlist, void *vitem, int ( *compare )( void *, void * ) ) {
-	lwNode **list, *item, *node, *prev;
-
-	if ( !*vlist ) {
-		*vlist = vitem;
-		return;
-	}
-
-	list = (lwNode **)vlist;
-	item = (lwNode *)vitem;
-	node = *list;
-	prev = nullptr;
-
-	while ( node ) {
-		if ( 0 < compare( node, item ) ) {
-			break;
-		}
-		prev = node;
-		node = node->next;
-	}
-
-	if ( !prev ) {
-		*list = item;
-		node->prev = item;
-		item->next = node;
-	} else if ( !node ) {
-		prev->next = item;
-		item->prev = prev;
-	} else {
-		item->next = node;
-		item->prev = prev;
-		prev->next = item;
-		node->prev = item;
-	}
 }
 
 /*
@@ -1435,7 +1372,7 @@ void lwFreeLayer( lwLayer *layer ) {
 		}
 		lwFreePoints( &layer->point );
 		lwFreePolygons( &layer->polygon );
-		lwListFree( layer->vmap, (void( __cdecl * )( void * ))lwFreeVMap );
+		lwListFree( layer->vmap, lwFreeVMap );
 		Mem_Free( layer );
 	}
 }
@@ -1449,10 +1386,10 @@ Free memory used by an lwObject.
 
 void lwFreeObject( lwObject *object ) {
 	if ( object ) {
-		lwListFree( object->layer, (void( __cdecl * )( void * ))lwFreeLayer );
-		lwListFree( object->env, (void( __cdecl * )( void * ))lwFreeEnvelope );
-		lwListFree( object->clip, (void( __cdecl * )( void * ))lwFreeClip );
-		lwListFree( object->surf, (void( __cdecl * )( void * ))lwFreeSurface );
+		lwListFree( object->layer, lwFreeLayer );
+		lwListFree( object->env, lwFreeEnvelope );
+		lwListFree( object->clip, lwFreeClip );
+		lwListFree( object->surf, lwFreeSurface );
 		lwFreeTags( &object->taglist );
 		Mem_Free( object );
 	}
@@ -3165,27 +3102,18 @@ void lwFreeSurface( lwSurface *surf ) {
 			Mem_Free( surf->srcname );
 		}
 
-		lwListFree( surf->shader, (void( __cdecl * )( void * ))lwFreePlugin );
+		lwListFree( surf->shader, lwFreePlugin );
 
-		lwListFree(
-			surf->color.tex, (void( __cdecl * )( void * ))lwFreeTexture );
-		lwListFree(
-			surf->luminosity.tex, (void( __cdecl * )( void * ))lwFreeTexture );
-		lwListFree(
-			surf->diffuse.tex, (void( __cdecl * )( void * ))lwFreeTexture );
-		lwListFree(
-			surf->specularity.tex, (void( __cdecl * )( void * ))lwFreeTexture );
-		lwListFree(
-			surf->glossiness.tex, (void( __cdecl * )( void * ))lwFreeTexture );
-		lwListFree( surf->reflection.val.tex,
-			(void( __cdecl * )( void * ))lwFreeTexture );
-		lwListFree( surf->transparency.val.tex,
-			(void( __cdecl * )( void * ))lwFreeTexture );
-		lwListFree( surf->eta.tex, (void( __cdecl * )( void * ))lwFreeTexture );
-		lwListFree( surf->translucency.tex,
-			(void( __cdecl * )( void * ))lwFreeTexture );
-		lwListFree(
-			surf->bump.tex, (void( __cdecl * )( void * ))lwFreeTexture );
+		lwListFree( surf->color.tex, lwFreeTexture );
+		lwListFree( surf->luminosity.tex, lwFreeTexture );
+		lwListFree( surf->diffuse.tex, lwFreeTexture );
+		lwListFree( surf->specularity.tex, lwFreeTexture );
+		lwListFree( surf->glossiness.tex, lwFreeTexture );
+		lwListFree( surf->reflection.val.tex, lwFreeTexture );
+		lwListFree( surf->transparency.val.tex, lwFreeTexture );
+		lwListFree( surf->eta.tex, lwFreeTexture );
+		lwListFree( surf->translucency.tex, lwFreeTexture );
+		lwListFree( surf->bump.tex, lwFreeTexture );
 
 		Mem_Free( surf );
 	}
@@ -3852,8 +3780,7 @@ static int add_texture( lwSurface *surf, lwTexture *tex ) {
 		default: return 0;
 	}
 
-	lwListInsert( (void **)list, tex,
-		(int( __cdecl * )( void *, void * ))compare_textures );
+	lwListInsert( list, tex, compare_textures );
 	return 1;
 }
 
@@ -4074,9 +4001,7 @@ lwSurface *lwGetSurface( idFile *fp, int cksize ) {
 						if ( !shdr ) {
 							goto Fail;
 						}
-						lwListInsert( (void **)&surf->shader, shdr,
-							(int( __cdecl * )(
-								void *, void * ))compare_shaders );
+						lwListInsert( &surf->shader, shdr, compare_shaders );
 						++surf->nshaders;
 						set_flen( 4 + get_flen() );
 						break;

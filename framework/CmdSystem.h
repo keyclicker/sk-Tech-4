@@ -161,7 +161,7 @@ ID_INLINE void idCmdSystem::ArgCompletion_Boolean(
 }
 
 template<int min, int max>
-ID_STATIC_TEMPLATE ID_INLINE void idCmdSystem::ArgCompletion_Integer(
+ID_INLINE void idCmdSystem::ArgCompletion_Integer(
 	const idCmdArgs &args, void ( *callback )( const char *s ) ) {
 	for ( int i = min; i <= max; i++ ) {
 		callback( va( "%s %d", args.Argv( 0 ), i ) );
@@ -169,7 +169,7 @@ ID_STATIC_TEMPLATE ID_INLINE void idCmdSystem::ArgCompletion_Integer(
 }
 
 template<const char **strings>
-ID_STATIC_TEMPLATE ID_INLINE void idCmdSystem::ArgCompletion_String(
+ID_INLINE void idCmdSystem::ArgCompletion_String(
 	const idCmdArgs &args, void ( *callback )( const char *s ) ) {
 	for ( int i = 0; strings[i]; i++ ) {
 		callback( va( "%s %s", args.Argv( 0 ), strings[i] ) );
@@ -177,7 +177,7 @@ ID_STATIC_TEMPLATE ID_INLINE void idCmdSystem::ArgCompletion_String(
 }
 
 template<int type>
-ID_STATIC_TEMPLATE ID_INLINE void idCmdSystem::ArgCompletion_Decl(
+ID_INLINE void idCmdSystem::ArgCompletion_Decl(
 	const idCmdArgs &args, void ( *callback )( const char *s ) ) {
 	cmdSystem->ArgCompletion_DeclName( args, callback, type );
 }

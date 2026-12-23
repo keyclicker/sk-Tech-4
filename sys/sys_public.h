@@ -73,13 +73,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define PATHSEPERATOR_STR  "/"
 #define PATHSEPERATOR_CHAR '/'
 
-#define __cdecl
-#define ASSERT assert
-
 #define ID_INLINE inline
-#define ID_STATIC_TEMPLATE
-
-#define assertmem( x, y )
 
 #define THREAD_RETURN_TYPE void *
 

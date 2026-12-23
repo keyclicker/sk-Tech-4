@@ -631,10 +631,43 @@ lwObject *lwGetObject5(
 
 /* list.c */
 
-void lwListFree( void *list, void ( *freeNode )( void * ) );
 void lwListAdd( void **list, void *node );
+
+// Free the items in a list
+template<class type>
+void lwListFree( type *list, void ( *freeNode )( type * ) ) {
+	while ( list ) {
+		type *next = list->next;
+
+		freeNode( list );
+		list = next;
+	}
+}
+
+// Insert an item into a list in sorted order, after its equals
+template<class type>
 void lwListInsert(
-	void **vlist, void *vitem, int ( *compare )( void *, void * ) );
+	type **list, type *item, int ( *compare )( type *, type * ) ) {
+	type *node = *list;
+	type *prev = nullptr;
+
+	while ( node && compare( node, item ) <= 0 ) {
+		prev = node;
+		node = node->next;
+	}
+
+	if ( prev ) {
+		prev->next = item;
+		item->prev = prev;
+	} else {
+		*list = item;
+	}
+
+	if ( node ) {
+		item->next = node;
+		node->prev = item;
+	}
+}
 
 /* vecmath.c */
 
