@@ -1364,6 +1364,61 @@ void idGameLocal::InitFromNewMap( const char *mapName,
 }
 
 /*
+================
+idGameLocal::CacheMapMedia
+
+Precaches any media specified in the map.
+================
+*/
+void idGameLocal::CacheMapMedia() {
+	int i;
+
+	for ( i = 0; i < mapFile->GetNumEntities(); i++ ) {
+		idMapEntity *mapEnt = mapFile->GetEntity( i );
+
+		if ( !InhibitEntitySpawn( mapEnt->epairs ) ) {
+			CacheDictionaryMedia( &mapEnt->epairs );
+			const char *classname = mapEnt->epairs.GetString( "classname" );
+			if ( classname[0] != '\0' ) {
+				FindEntityDef( classname, false );
+			}
+		}
+	}
+}
+
+#ifdef _D3XP
+/*
+================
+idGameLocal::RestoreSlowTime
+================
+*/
+void idGameLocal::RestoreSlowTime( idRestoreGame &savegame ) {
+	fast.Restore( &savegame );
+	slow.Restore( &savegame );
+
+	int blah;
+	savegame.ReadInt( blah );
+	slowmoState = (slowmoState_t)blah;
+
+	savegame.ReadFloat( slowmoMsec );
+	savegame.ReadBool( quickSlowmoReset );
+
+	if ( slowmoState == SLOWMO_STATE_OFF ) {
+		if ( gameSoundWorld ) {
+			gameSoundWorld->SetSlowmo( false );
+		}
+	} else {
+		if ( gameSoundWorld ) {
+			gameSoundWorld->SetSlowmo( true );
+		}
+	}
+	if ( gameSoundWorld ) {
+		gameSoundWorld->SetSlowmoSpeed( slowmoMsec / (float)USERCMD_MSEC );
+	}
+}
+#endif
+
+/*
 =================
 idGameLocal::InitFromSaveGame
 =================
@@ -1416,18 +1471,7 @@ bool idGameLocal::InitFromSaveGame( const char *mapName,
 	// precache the player
 	FindEntityDef( "player_doommarine", false );
 
-	// precache any media specified in the map
-	for ( i = 0; i < mapFile->GetNumEntities(); i++ ) {
-		idMapEntity *mapEnt = mapFile->GetEntity( i );
-
-		if ( !InhibitEntitySpawn( mapEnt->epairs ) ) {
-			CacheDictionaryMedia( &mapEnt->epairs );
-			const char *classname = mapEnt->epairs.GetString( "classname" );
-			if ( classname[0] != '\0' ) {
-				FindEntityDef( classname, false );
-			}
-		}
-	}
+	CacheMapMedia();
 
 	savegame.ReadDict( &si );
 	SetServerInfo( si );
@@ -1535,28 +1579,7 @@ bool idGameLocal::InitFromSaveGame( const char *mapName,
 	portalSkyEnt.Restore( &savegame );
 	savegame.ReadBool( portalSkyActive );
 
-	fast.Restore( &savegame );
-	slow.Restore( &savegame );
-
-	int blah;
-	savegame.ReadInt( blah );
-	slowmoState = (slowmoState_t)blah;
-
-	savegame.ReadFloat( slowmoMsec );
-	savegame.ReadBool( quickSlowmoReset );
-
-	if ( slowmoState == SLOWMO_STATE_OFF ) {
-		if ( gameSoundWorld ) {
-			gameSoundWorld->SetSlowmo( false );
-		}
-	} else {
-		if ( gameSoundWorld ) {
-			gameSoundWorld->SetSlowmo( true );
-		}
-	}
-	if ( gameSoundWorld ) {
-		gameSoundWorld->SetSlowmoSpeed( slowmoMsec / (float)USERCMD_MSEC );
-	}
+	RestoreSlowTime( savegame );
 #endif
 
 	savegame.ReadBool( mapCycleLoaded );
@@ -2506,15 +2529,94 @@ void idGameLocal::RemoveInactiveEntities() {
 
 /*
 ================
+idGameLocal::ThinkEntities
+
+Lets the active entities think, returns how many did.
+================
+*/
+int idGameLocal::ThinkEntities() {
+	idEntity *ent;
+	int       num = 0;
+
+	if ( g_timeentities.GetFloat() ) {
+		idTimer timer_singlethink;
+		float   ms;
+
+		for ( ent = activeEntities.Next(); ent != nullptr;
+			ent = ent->activeNode.Next() ) {
+			if ( g_cinematic.GetBool() && inCinematic && !ent->cinematic ) {
+				ent->GetPhysics()->UpdateTime( time );
+				continue;
+			}
+			timer_singlethink.Clear();
+			timer_singlethink.Start();
+			ent->Think();
+			timer_singlethink.Stop();
+			ms = timer_singlethink.Milliseconds();
+			if ( ms >= g_timeentities.GetFloat() ) {
+				Printf(
+					"%d: entity '%s': %.1f ms\n", time, ent->name.c_str(), ms );
+			}
+			num++;
+		}
+	} else if ( inCinematic ) {
+		for ( ent = activeEntities.Next(); ent != nullptr;
+			ent = ent->activeNode.Next() ) {
+			if ( g_cinematic.GetBool() && !ent->cinematic ) {
+				ent->GetPhysics()->UpdateTime( time );
+				continue;
+			}
+			ent->Think();
+			num++;
+		}
+	} else {
+		for ( ent = activeEntities.Next(); ent != nullptr;
+			ent = ent->activeNode.Next() ) {
+#ifdef _D3XP
+			if ( ent->timeGroup != TIME_GROUP1 ) {
+				continue;
+			}
+#endif
+			ent->Think();
+			num++;
+		}
+	}
+
+	return num;
+}
+
+/*
+================
+idGameLocal::FillGameReturn
+
+Tells the session about the player.
+================
+*/
+void idGameLocal::FillGameReturn(
+	gameReturn_t &ret, const idPlayer *player ) const {
+	ret.health = player->health;
+	ret.heartRate = player->heartRate;
+	ret.stamina = idMath::FtoiFast( player->stamina );
+	// combat is a 0-100 value based on lastHitTime and lastDmgTime
+	// each make up 50% of the time spread over 10 seconds
+	ret.combat = 0;
+	if ( player->lastDmgTime > 0 && time < player->lastDmgTime + 10000 ) {
+		ret.combat += 50.0f * (float)( time - player->lastDmgTime ) / 10000;
+	}
+	if ( player->lastHitTime > 0 && time < player->lastHitTime + 10000 ) {
+		ret.combat += 50.0f * (float)( time - player->lastHitTime ) / 10000;
+	}
+}
+
+/*
+================
 idGameLocal::RunFrame
 ================
 */
 gameReturn_t idGameLocal::RunFrame( const usercmd_t *clientCmds ) {
-	idEntity           *ent;
 	int                 num;
-	float               ms;
-	idTimer             timer_think, timer_events, timer_singlethink;
-	gameReturn_t        ret;
+	idTimer             timer_think, timer_events;
+	gameReturn_t        ret = {};
 	idPlayer           *player;
 	const renderView_t *view;
 
@@ -2596,52 +2698,7 @@ gameReturn_t idGameLocal::RunFrame( const usercmd_t *clientCmds ) {
 			timer_think.Start();
 
 			// let entities think
-			if ( g_timeentities.GetFloat() ) {
-				num = 0;
-				for ( ent = activeEntities.Next(); ent != nullptr;
-					ent = ent->activeNode.Next() ) {
-					if ( g_cinematic.GetBool() && inCinematic
-						&& !ent->cinematic ) {
-						ent->GetPhysics()->UpdateTime( time );
-						continue;
-					}
-					timer_singlethink.Clear();
-					timer_singlethink.Start();
-					ent->Think();
-					timer_singlethink.Stop();
-					ms = timer_singlethink.Milliseconds();
-					if ( ms >= g_timeentities.GetFloat() ) {
-						Printf( "%d: entity '%s': %.1f ms\n", time,
-							ent->name.c_str(), ms );
-					}
-					num++;
-				}
-			} else {
-				if ( inCinematic ) {
-					num = 0;
-					for ( ent = activeEntities.Next(); ent != nullptr;
-						ent = ent->activeNode.Next() ) {
-						if ( g_cinematic.GetBool() && !ent->cinematic ) {
-							ent->GetPhysics()->UpdateTime( time );
-							continue;
-						}
-						ent->Think();
-						num++;
-					}
-				} else {
-					num = 0;
-					for ( ent = activeEntities.Next(); ent != nullptr;
-						ent = ent->activeNode.Next() ) {
-#ifdef _D3XP
-						if ( ent->timeGroup != TIME_GROUP1 ) {
-							continue;
-						}
-#endif
-						ent->Think();
-						num++;
-					}
-				}
-			}
+			num = ThinkEntities();
 
 #ifdef _D3XP
 			RunTimeGroup2();
@@ -2682,26 +2739,8 @@ gameReturn_t idGameLocal::RunFrame( const usercmd_t *clientCmds ) {
 			}
 
 			// build the return value
-			ret.consistencyHash = 0;
-			ret.sessionCommand[0] = 0;
-
 			if ( !isMultiplayer && player ) {
-				ret.health = player->health;
-				ret.heartRate = player->heartRate;
-				ret.stamina = idMath::FtoiFast( player->stamina );
-				// combat is a 0-100 value based on lastHitTime and lastDmgTime
-				// each make up 50% of the time spread over 10 seconds
-				ret.combat = 0;
-				if ( player->lastDmgTime > 0
-					&& time < player->lastDmgTime + 10000 ) {
-					ret.combat +=
-						50.0f * (float)( time - player->lastDmgTime ) / 10000;
-				}
-				if ( player->lastHitTime > 0
-					&& time < player->lastHitTime + 10000 ) {
-					ret.combat +=
-						50.0f * (float)( time - player->lastHitTime ) / 10000;
-				}
+				FillGameReturn( ret, player );
 			}
 
 			// see if a target_sessionCommand has forced a changelevel
@@ -3039,11 +3078,135 @@ void idGameLocal::ShowTargets() {
 
 /*
 ================
+idGameLocal::ShowEntityInfo
+
+Draws the bounds, names and numbers of what is close to the player.
+================
+*/
+void idGameLocal::ShowEntityInfo( const idPlayer *player ) const {
+	idEntity     *ent;
+	const idVec3 &origin = player->GetPhysics()->GetOrigin();
+
+	idMat3   axis = player->viewAngles.ToMat3();
+	idVec3   up = axis[2] * 5.0f;
+	idBounds viewTextBounds( origin );
+	idBounds viewBounds( origin );
+
+	viewTextBounds.ExpandSelf( 128.0f );
+	viewBounds.ExpandSelf( 512.0f );
+	for ( ent = spawnedEntities.Next(); ent != nullptr;
+		ent = ent->spawnNode.Next() ) {
+		// don't draw the worldspawn
+		if ( ent == world ) {
+			continue;
+		}
+
+		// skip if the entity is very far away
+		if ( !viewBounds.IntersectsBounds(
+				 ent->GetPhysics()->GetAbsBounds() ) ) {
+			continue;
+		}
+
+		const idBounds &entBounds = ent->GetPhysics()->GetAbsBounds();
+		int             contents = ent->GetPhysics()->GetContents();
+		if ( contents & CONTENTS_BODY ) {
+			gameRenderWorld->DebugBounds( colorCyan, entBounds );
+		} else if ( contents & CONTENTS_TRIGGER ) {
+			gameRenderWorld->DebugBounds( colorOrange, entBounds );
+		} else if ( contents & CONTENTS_SOLID ) {
+			gameRenderWorld->DebugBounds( colorGreen, entBounds );
+		} else {
+			if ( !entBounds.GetVolume() ) {
+				gameRenderWorld->DebugBounds(
+					colorMdGrey, entBounds.Expand( 8.0f ) );
+			} else {
+				gameRenderWorld->DebugBounds( colorMdGrey, entBounds );
+			}
+		}
+		if ( viewTextBounds.IntersectsBounds( entBounds ) ) {
+			gameRenderWorld->DrawText( ent->name.c_str(), entBounds.GetCenter(),
+				0.1f, colorWhite, axis, 1 );
+			gameRenderWorld->DrawText( va( "#%d", ent->entityNumber ),
+				entBounds.GetCenter() + up, 0.1f, colorWhite, axis, 1 );
+		}
+	}
+}
+
+/*
+================
+idGameLocal::ShowActiveEntities
+
+Draws bounding boxes around active entities.
+================
+*/
+void idGameLocal::ShowActiveEntities() const {
+	idEntity *ent;
+
+	for ( ent = activeEntities.Next(); ent != nullptr;
+		ent = ent->activeNode.Next() ) {
+		idBounds b = ent->GetPhysics()->GetBounds();
+		if ( b.GetVolume() <= 0 ) {
+			b[0][0] = b[0][1] = b[0][2] = -8;
+			b[1][0] = b[1][1] = b[1][2] = 8;
+		}
+		if ( ent->fl.isDormant ) {
+			gameRenderWorld->DebugBounds(
+				colorYellow, b, ent->GetPhysics()->GetOrigin() );
+		} else {
+			gameRenderWorld->DebugBounds(
+				colorGreen, b, ent->GetPhysics()->GetOrigin() );
+		}
+	}
+}
+
+/*
+================
+idGameLocal::TestAAS
+
+Shows what the monsters make of the place the player is at.
+================
+*/
+void idGameLocal::TestAAS( const idPlayer *player ) const {
+	const idVec3 &origin = player->GetPhysics()->GetOrigin();
+
+	if ( aas_test.GetInteger() >= 0 ) {
+		idAAS *aas = GetAAS( aas_test.GetInteger() );
+		if ( aas ) {
+			aas->Test( origin );
+			if ( ai_testPredictPath.GetBool() ) {
+				idVec3          velocity;
+				predictedPath_t path;
+
+				velocity.x = cos( DEG2RAD( player->viewAngles.yaw ) ) * 100.0f;
+				velocity.y = sin( DEG2RAD( player->viewAngles.yaw ) ) * 100.0f;
+				velocity.z = 0.0f;
+				idAI::PredictPath( player, aas, origin, velocity, 1000, 100,
+					SE_ENTER_OBSTACLE | SE_BLOCKED | SE_ENTER_LEDGE_AREA,
+					path );
+			}
+		}
+	}
+
+	if ( ai_showObstacleAvoidance.GetInteger() == 2 ) {
+		idAAS *aas = GetAAS( 0 );
+		if ( aas ) {
+			idVec3         seekPos;
+			obstaclePath_t path;
+
+			seekPos = player->GetPhysics()->GetOrigin()
+				+ player->viewAxis[0] * 200.0f;
+			idAI::FindPathAroundObstacles( player->GetPhysics(), aas, nullptr,
+				player->GetPhysics()->GetOrigin(), seekPos, path );
+		}
+	}
+}
+
+/*
+================
 idGameLocal::RunDebugInfo
 ================
 */
 void idGameLocal::RunDebugInfo() {
-	idEntity *ent;
 	idPlayer *player;
 
 	player = GetLocalPlayer();
@@ -3054,68 +3217,11 @@ void idGameLocal::RunDebugInfo() {
 	const idVec3 &origin = player->GetPhysics()->GetOrigin();
 
 	if ( g_showEntityInfo.GetBool() ) {
-		idMat3   axis = player->viewAngles.ToMat3();
-		idVec3   up = axis[2] * 5.0f;
-		idBounds viewTextBounds( origin );
-		idBounds viewBounds( origin );
-
-		viewTextBounds.ExpandSelf( 128.0f );
-		viewBounds.ExpandSelf( 512.0f );
-		for ( ent = spawnedEntities.Next(); ent != nullptr;
-			ent = ent->spawnNode.Next() ) {
-			// don't draw the worldspawn
-			if ( ent == world ) {
-				continue;
-			}
-
-			// skip if the entity is very far away
-			if ( !viewBounds.IntersectsBounds(
-					 ent->GetPhysics()->GetAbsBounds() ) ) {
-				continue;
-			}
-
-			const idBounds &entBounds = ent->GetPhysics()->GetAbsBounds();
-			int             contents = ent->GetPhysics()->GetContents();
-			if ( contents & CONTENTS_BODY ) {
-				gameRenderWorld->DebugBounds( colorCyan, entBounds );
-			} else if ( contents & CONTENTS_TRIGGER ) {
-				gameRenderWorld->DebugBounds( colorOrange, entBounds );
-			} else if ( contents & CONTENTS_SOLID ) {
-				gameRenderWorld->DebugBounds( colorGreen, entBounds );
-			} else {
-				if ( !entBounds.GetVolume() ) {
-					gameRenderWorld->DebugBounds(
-						colorMdGrey, entBounds.Expand( 8.0f ) );
-				} else {
-					gameRenderWorld->DebugBounds( colorMdGrey, entBounds );
-				}
-			}
-			if ( viewTextBounds.IntersectsBounds( entBounds ) ) {
-				gameRenderWorld->DrawText( ent->name.c_str(),
-					entBounds.GetCenter(), 0.1f, colorWhite, axis, 1 );
-				gameRenderWorld->DrawText( va( "#%d", ent->entityNumber ),
-					entBounds.GetCenter() + up, 0.1f, colorWhite, axis, 1 );
-			}
-		}
+		ShowEntityInfo( player );
 	}
 
-	// debug tool to draw bounding boxes around active entities
 	if ( g_showActiveEntities.GetBool() ) {
-		for ( ent = activeEntities.Next(); ent != nullptr;
-			ent = ent->activeNode.Next() ) {
-			idBounds b = ent->GetPhysics()->GetBounds();
-			if ( b.GetVolume() <= 0 ) {
-				b[0][0] = b[0][1] = b[0][2] = -8;
-				b[1][0] = b[1][1] = b[1][2] = 8;
-			}
-			if ( ent->fl.isDormant ) {
-				gameRenderWorld->DebugBounds(
-					colorYellow, b, ent->GetPhysics()->GetOrigin() );
-			} else {
-				gameRenderWorld->DebugBounds(
-					colorGreen, b, ent->GetPhysics()->GetOrigin() );
-			}
-		}
+		ShowActiveEntities();
 	}
 
 	if ( g_showTargets.GetBool() ) {
@@ -3159,36 +3265,7 @@ void idGameLocal::RunDebugInfo() {
 											: PVS_NORMAL );
 	}
 
-	if ( aas_test.GetInteger() >= 0 ) {
-		idAAS *aas = GetAAS( aas_test.GetInteger() );
-		if ( aas ) {
-			aas->Test( origin );
-			if ( ai_testPredictPath.GetBool() ) {
-				idVec3          velocity;
-				predictedPath_t path;
-
-				velocity.x = cos( DEG2RAD( player->viewAngles.yaw ) ) * 100.0f;
-				velocity.y = sin( DEG2RAD( player->viewAngles.yaw ) ) * 100.0f;
-				velocity.z = 0.0f;
-				idAI::PredictPath( player, aas, origin, velocity, 1000, 100,
-					SE_ENTER_OBSTACLE | SE_BLOCKED | SE_ENTER_LEDGE_AREA,
-					path );
-			}
-		}
-	}
-
-	if ( ai_showObstacleAvoidance.GetInteger() == 2 ) {
-		idAAS *aas = GetAAS( 0 );
-		if ( aas ) {
-			idVec3         seekPos;
-			obstaclePath_t path;
-
-			seekPos = player->GetPhysics()->GetOrigin()
-				+ player->viewAxis[0] * 200.0f;
-			idAI::FindPathAroundObstacles( player->GetPhysics(), aas, nullptr,
-				player->GetPhysics()->GetOrigin(), seekPos, path );
-		}
-	}
+	TestAAS( player );
 
 	// collision map debug output
 	collisionModelManager->DebugOutput( player->GetEyePosition() );
@@ -4715,6 +4792,71 @@ void idGameLocal::RandomizeInitialSpawns() {
 }
 
 /*
+================
+idGameLocal::SpawnSpotsFor
+
+The flag games have a list per team.
+================
+*/
+idStaticList<spawnSpot_t, MAX_GENTITIES> &idGameLocal::SpawnSpotsFor(
+	const idPlayer *player ) {
+#ifdef _D3XP
+	if ( mpGame.IsGametypeFlagBased() ) {
+		assert( player->team == 0 || player->team == 1 );
+		return teamSpawnSpots[player->team];
+	}
+#endif
+	return spawnSpots;
+}
+
+/*
+================
+idGameLocal::FarSpawnSpot
+
+Picks a random spot of the half that is farther from other players.
+================
+*/
+idEntity *idGameLocal::FarSpawnSpot(
+	const idPlayer *player, idStaticList<spawnSpot_t, MAX_GENTITIES> &spots ) {
+	int    i, j;
+	idVec3 pos;
+	float  dist;
+
+	// find the distance to the closest active player for each spawn spot
+	for ( i = 0; i < spots.Num(); i++ ) {
+		pos = spots[i].ent->GetPhysics()->GetOrigin();
+
+		// skip initial spawn points for CTF
+		if ( mpGame.IsGametypeFlagBased()
+			&& spots[i].ent->spawnArgs.GetBool( "initial" ) ) {
+			spots[i].dist = 0x0;
+			continue;
+		}
+
+		spots[i].dist = 0x7fffffff;
+		for ( j = 0; j < MAX_CLIENTS; j++ ) {
+			if ( !entities[j] || !entities[j]->IsType( idPlayer::Type )
+				|| entities[j] == player
+				|| static_cast<idPlayer *>( entities[j] )->spectating ) {
+				continue;
+			}
+
+			dist = ( pos - entities[j]->GetPhysics()->GetOrigin() ).LengthSqr();
+			if ( dist < spots[i].dist ) {
+				spots[i].dist = dist;
+			}
+		}
+	}
+
+	// sort the list
+	qsort( (void *)spots.Ptr(), spots.Num(), sizeof( spawnSpot_t ),
+		sortSpawnPoints );
+
+	// choose a random one in the top half
+	return spots[random.RandomInt( spots.Num() / 2 )].ent;
+}
+
+/*
 ===========
 idGameLocal::SelectInitialSpawnPoint
 spectators are spawned randomly anywhere
@@ -4725,11 +4867,9 @@ overflow to regular spawning
 ============
 */
 idEntity *idGameLocal::SelectInitialSpawnPoint( idPlayer *player ) {
-	int         i, j, which;
-	spawnSpot_t spot;
-	idVec3      pos;
-	float       dist;
-	bool        alone;
+	idEntity *ent;
+	int       i;
+	bool      alone;
 
 #ifdef _D3XP
 	if ( !isMultiplayer || !spawnSpots.Num()
@@ -4738,143 +4878,51 @@ idEntity *idGameLocal::SelectInitialSpawnPoint( idPlayer *player ) {
 #else
 	if ( !isMultiplayer || !spawnSpots.Num() ) {
 #endif
-		spot.ent = FindEntityUsingDef( nullptr, "info_player_start" );
-		if ( !spot.ent ) {
+		ent = FindEntityUsingDef( nullptr, "info_player_start" );
+		if ( !ent ) {
 			Error( "No info_player_start on map.\n" );
 		}
-		return spot.ent;
+		return ent;
 	}
-
-#ifdef _D3XP
-	bool useInitialSpots = false;
-	if ( mpGame.IsGametypeFlagBased() ) {
-		assert( player->team == 0 || player->team == 1 );
-		useInitialSpots = player->useInitialSpawns
-			&& teamCurrentInitialSpot[player->team]
-				< teamInitialSpots[player->team].Num();
-	} else {
-		useInitialSpots =
-			player->useInitialSpawns && currentInitialSpot < initialSpots.Num();
-	}
-#endif
 
 	if ( player->spectating ) {
 		// plain random spot, don't bother
 		return spawnSpots[random.RandomInt( spawnSpots.Num() )].ent;
+	}
+
 #ifdef _D3XP
-	} else if ( useInitialSpots ) {
-		if ( mpGame.IsGametypeFlagBased() ) {
-			assert( player->team == 0 || player->team == 1 );
+	if ( mpGame.IsGametypeFlagBased() ) {
+		const int team = player->team;
+		assert( team == 0 || team == 1 );
+
+		if ( player->useInitialSpawns
+			&& teamCurrentInitialSpot[team] < teamInitialSpots[team].Num() ) {
 			player->useInitialSpawns = false; // only use the initial spawn once
-			return teamInitialSpots[player->team]
-								   [teamCurrentInitialSpot[player->team]++];
+			return teamInitialSpots[team][teamCurrentInitialSpot[team]++];
 		}
-		return initialSpots[currentInitialSpot++];
-#else
-	} else if ( player->useInitialSpawns
+	}
+#endif
+	if ( !mpGame.IsGametypeFlagBased() && player->useInitialSpawns
 		&& currentInitialSpot < initialSpots.Num() ) {
 		return initialSpots[currentInitialSpot++];
-#endif
-	} else {
-		// check if we are alone in map
-		alone = true;
-		for ( j = 0; j < MAX_CLIENTS; j++ ) {
-			if ( entities[j] && entities[j] != player ) {
-				alone = false;
-				break;
-			}
-		}
-		if ( alone ) {
-#ifdef _D3XP
-			if ( mpGame.IsGametypeFlagBased() ) {
-				assert( player->team == 0 || player->team == 1 );
-				return teamSpawnSpots[player->team]
-									 [random.RandomInt(
-										  teamSpawnSpots[player->team].Num() )]
-										 .ent;
-			}
-#endif
-			// don't do distance-based
-			return spawnSpots[random.RandomInt( spawnSpots.Num() )].ent;
-		}
-
-#ifdef _D3XP
-		if ( mpGame.IsGametypeFlagBased() ) {
-			// TODO : make as reusable method, same code as below
-			int team = player->team;
-			assert( team == 0 || team == 1 );
-
-			// find the distance to the closest active player for each spawn
-			// spot
-			for ( i = 0; i < teamSpawnSpots[team].Num(); i++ ) {
-				pos = teamSpawnSpots[team][i].ent->GetPhysics()->GetOrigin();
-
-				// skip initial spawn points for CTF
-				if ( teamSpawnSpots[team][i].ent->spawnArgs.GetBool(
-						 "initial" ) ) {
-					teamSpawnSpots[team][i].dist = 0x0;
-					continue;
-				}
-
-				teamSpawnSpots[team][i].dist = 0x7fffffff;
-
-				for ( j = 0; j < MAX_CLIENTS; j++ ) {
-					if ( !entities[j] || !entities[j]->IsType( idPlayer::Type )
-						|| entities[j] == player
-						|| static_cast<idPlayer *>( entities[j] )
-							->spectating ) {
-						continue;
-					}
-
-					dist = ( pos - entities[j]->GetPhysics()->GetOrigin() )
-							   .LengthSqr();
-					if ( dist < teamSpawnSpots[team][i].dist ) {
-						teamSpawnSpots[team][i].dist = dist;
-					}
-				}
-			}
-
-			// sort the list
-			qsort( (void *)teamSpawnSpots[team].Ptr(),
-				teamSpawnSpots[team].Num(), sizeof( spawnSpot_t ),
-				sortSpawnPoints );
-
-			// choose a random one in the top half
-			which = random.RandomInt( teamSpawnSpots[team].Num() / 2 );
-			spot = teamSpawnSpots[team][which];
-
-			return spot.ent;
-		}
-#endif
-
-		// find the distance to the closest active player for each spawn spot
-		for ( i = 0; i < spawnSpots.Num(); i++ ) {
-			pos = spawnSpots[i].ent->GetPhysics()->GetOrigin();
-			spawnSpots[i].dist = 0x7fffffff;
-			for ( j = 0; j < MAX_CLIENTS; j++ ) {
-				if ( !entities[j] || !entities[j]->IsType( idPlayer::Type )
-					|| entities[j] == player
-					|| static_cast<idPlayer *>( entities[j] )->spectating ) {
-					continue;
-				}
-
-				dist = ( pos - entities[j]->GetPhysics()->GetOrigin() )
-						   .LengthSqr();
-				if ( dist < spawnSpots[i].dist ) {
-					spawnSpots[i].dist = dist;
-				}
-			}
-		}
-
-		// sort the list
-		qsort( (void *)spawnSpots.Ptr(), spawnSpots.Num(),
-			sizeof( spawnSpot_t ), sortSpawnPoints );
-
-		// choose a random one in the top half
-		which = random.RandomInt( spawnSpots.Num() / 2 );
-		spot = spawnSpots[which];
 	}
-	return spot.ent;
+
+	auto &spots = SpawnSpotsFor( player );
+
+	// check if we are alone in map
+	alone = true;
+	for ( i = 0; i < MAX_CLIENTS; i++ ) {
+		if ( entities[i] && entities[i] != player ) {
+			alone = false;
+			break;
+		}
+	}
+	if ( alone ) {
+		// don't do distance-based
+		return spots[random.RandomInt( spots.Num() )].ent;
+	}
+
+	return FarSpawnSpot( player, spots );
 }
 
 /*
