@@ -37,6 +37,14 @@
 				</p>
 			</section>
 
+			<section data-screen="unsupported">
+				<h2>The game can't draw here</h2>
+				<p id="unsupported-detail"></p>
+				<div class="actions">
+					<button class="primary" data-reload>Try again</button>
+				</div>
+			</section>
+
 			<section data-screen="busy">
 				<h2 id="busy-title"></h2>
 				<progress id="busy-progress" max="1" aria-labelledby="busy-title"></progress>
@@ -50,10 +58,6 @@
 					<button class="primary" id="play">Play</button>
 					<button id="remove">Remove game data</button>
 				</div>
-				<p class="hint">
-					There is sound and input, but no picture yet: the WebGPU
-					renderer is still to come. You see the engine's log instead.
-				</p>
 			</section>
 
 			<section data-screen="ended">

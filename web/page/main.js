@@ -68,6 +68,13 @@ function showFailed( title, detail ) {
 	show( "failed" );
 }
 
+function showUnsupported( problem ) {
+	$( "unsupported-detail" ).textContent = problem;
+
+	lamp.setPower( 0.3 );
+	show( "unsupported" );
+}
+
 const megabytes = ( bytes ) => `${ Math.round( bytes / 1e6 ) } MB`;
 
 // the engine's log
@@ -90,6 +97,24 @@ function print( line ) {
 			$( "log" ).textContent = log.slice( -60 ).join( "\n" );
 		} );
 	}
+}
+
+// Why the engine couldn't draw, in words for the player, or null. Better to
+// know it before half a gigabyte is copied.
+async function webgpuProblem() {
+	if ( !isSecureContext ) {
+		return "Browsers only let a page use the graphics card if its address " +
+			"starts with https://. Open it that way.";
+	}
+	if ( !navigator.gpu ) {
+		return "This browser has no WebGPU. Current versions of Chrome, Edge, " +
+			"Safari and Firefox do, on most systems.";
+	}
+
+	const adapter = await navigator.gpu.requestAdapter().catch( () => null );
+	return adapter ? null : "The browser found no graphics card that it can " +
+		"use for WebGPU. Turn hardware acceleration on in its settings, or " +
+		"update the graphics driver.";
 }
 
 // game data
@@ -188,7 +213,6 @@ $( "play" ).addEventListener( "click", async () => {
 
 		// SDL measures the canvas, so it must be there
 		running = engine;
-		stage.classList.add( "show-log" );
 		show( "running" );
 		engine.run();
 		shareMouse();
@@ -217,10 +241,17 @@ function onCrash( error ) {
 		`Your saved games are kept. The browser says: ${ error?.message ?? error }` );
 }
 
-// an exception in a frame has nobody else to catch it
+// An exception in a frame has nobody else to catch it, nor has one in an
+// answer of WebGPU, which comes from a promise
 addEventListener( "error", ( event ) => {
 	if ( running ) {
 		onCrash( event.error ?? event.message );
+	}
+} );
+
+addEventListener( "unhandledrejection", ( event ) => {
+	if ( running ) {
+		onCrash( event.reason );
 	}
 } );
 
@@ -295,11 +326,17 @@ $( "toggle-log" ).addEventListener( "click", () =>
 
 // begin
 
-try {
-	packs = await loadPacks();
-	packs.length ? showReady() : showEmpty();
-} catch ( error ) {
-	// private windows of some browsers have no storage
-	console.warn( error );
-	showEmpty();
+const problem = await webgpuProblem();
+
+if ( problem ) {
+	showUnsupported( problem );
+} else {
+	try {
+		packs = await loadPacks();
+		packs.length ? showReady() : showEmpty();
+	} catch ( error ) {
+		// private windows of some browsers have no storage
+		console.warn( error );
+		showEmpty();
+	}
 }

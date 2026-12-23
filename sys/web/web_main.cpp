@@ -33,6 +33,13 @@ If you have questions concerning this license or the applicable additional terms
 #include "../posix/posix_public.h"
 #include "web_public.h"
 
+#ifdef SKTECH4_WEBGPU
+#include "../../renderer/webgpu/webgpu_public.h"
+#endif
+
+#include <string>
+#include <vector>
+
 #include <emscripten.h>
 #include <emscripten/heap.h>
 
@@ -207,12 +214,36 @@ void Sys_DestroyThread( xthreadInfo &info ) {
 	emscripten_cancel_main_loop();
 }
 
+// those of main are gone when it has returned
+static std::vector<std::string>	commandLine;
+
+/*
+================
+Web_Start
+================
+*/
+static void Web_Start( void ) {
+	std::vector<const char *> args;
+
+	for ( const std::string &arg : commandLine ) {
+		args.push_back( arg.c_str() );
+	}
+
+	common->Init( args.size(), args.data(), NULL );
+
+	Posix_LateInit();
+}
+
 int main( int argc, char **argv ) {
 	Posix_EarlyInit();
 
-	common->Init( argc - 1, const_cast<const char **>( argv + 1 ), NULL );
+	commandLine.assign( argv + 1, argv + argc );
 
-	Posix_LateInit();
-
-	// returns to the browser, which keeps the engine alive
+	// Both return to the browser, which keeps the engine alive. It hands out
+	// a graphics device only after that.
+#ifdef SKTECH4_WEBGPU
+	WebGPU_RequestDevice( Web_Start );
+#else
+	Web_Start();
+#endif
 }

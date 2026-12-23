@@ -12,8 +12,7 @@ string( TOLOWER "${CMAKE_SYSTEM_NAME}-${CMAKE_SYSTEM_PROCESSOR}" WGPU_PLATFORM )
 string( REPLACE "-" "_" hash WGPU_SHA256_${WGPU_PLATFORM} )
 set( WGPU_SHA256 ${${hash}} )
 
-# on the web the page has to ask for a device first, which it doesn't yet
-if( WGPU_SHA256 AND NOT EMSCRIPTEN )
+if( EMSCRIPTEN OR WGPU_SHA256 )
 	set( default ON )
 else()
 	set( default OFF )

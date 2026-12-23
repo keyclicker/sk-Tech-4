@@ -1,12 +1,13 @@
 // Plays the demo in the page, in a real browser: picks the data, walks, looks
-// around, saves, comes back in a second visit and loads the save.
+// around, saves, loses the graphics device, comes back in a second visit and
+// loads the save.
 //
 //   npm install --prefix tests/web
 //   SKTECH4_DATA=<folder with demo/demo00.pk4> \
 //       node tests/web/page_test.mjs <www folder>
 //
 // SKTECH4_CHROMIUM names a browser to use instead of Playwright's own.
-// Skipped without the data or Playwright.
+// Skipped without the data, Playwright or a graphics card for WebGPU.
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -16,6 +17,12 @@ import { serve } from "../../web/serve.mjs";
 const SKIPPED = 77;
 const TIMEOUT = 60_000;
 const MAP = "game/demo_mars_city1";
+
+// Chromium has WebGPU off without a window, and on Linux
+const WEBGPU = [
+	"--enable-unsafe-webgpu", "--enable-features=Vulkan",
+	"--use-angle=vulkan", "--ignore-gpu-blocklist",
+];
 
 const www = process.argv[ 2 ];
 const data = process.env.SKTECH4_DATA;
@@ -71,7 +78,7 @@ function check( condition, what ) {
 const server = await serve( www, 0 );
 const browser = await chromium.launch( {
 	executablePath,
-	args: [ "--mute-audio" ],
+	args: [ "--mute-audio", ...WEBGPU ],
 } );
 const page = await browser.newPage();
 
@@ -108,12 +115,46 @@ async function viewPosition() {
 	return { x, y, yaw };
 }
 
+// How much there is to see: the mean brightness, of 255, and the number of
+// different colors
+async function picture() {
+	const png = ( await page.screenshot() ).toString( "base64" );
+
+	return page.evaluate( async ( png ) => {
+		const image = new Image();
+		image.src = `data:image/png;base64,${ png }`;
+		await image.decode();
+
+		const context = new OffscreenCanvas( image.width, image.height )
+			.getContext( "2d" );
+		context.drawImage( image, 0, 0 );
+		const { data } = context.getImageData( 0, 0, image.width, image.height );
+
+		const colors = new Set();
+		let sum = 0;
+		for ( let i = 0; i < data.length; i += 4 ) {
+			sum += data[ i ] + data[ i + 1 ] + data[ i + 2 ];
+			colors.add( data[ i ] << 16 | data[ i + 1 ] << 8 | data[ i + 2 ] );
+		}
+		return { brightness: sum / data.length * 4 / 3, colors: colors.size };
+	}, png );
+}
+
+async function checkPicture( what ) {
+	const { brightness, colors } = await picture();
+
+	console.log( `${ what }: brightness ${ brightness.toFixed( 1 ) }, ` +
+		`${ colors } colors` );
+	check( brightness > 2 && colors > 1000, `${ what } is drawn` );
+}
+
 const distance = ( a, b ) => Math.hypot( a.x - b.x, a.y - b.y );
 
 async function play() {
 	// the first visit: no data, so the page asks
 	await visit( `+devmap ${ MAP }` );
-	await state( "empty" );
+	await state( "empty" ).catch( () => state( "unsupported" )
+		.then( () => skip( "no WebGPU" ) ) );
 	await page.setInputFiles( "#files-input", join( data, "demo/demo00.pk4" ) );
 	await state( "ready" );
 
@@ -142,8 +183,16 @@ async function play() {
 	const turned = await viewPosition();
 	check( Math.abs( turned.yaw - walked.yaw ) > 5, "the mouse turns" );
 
+	await checkPicture( "the map" );
+
 	await command( "savegame smoke" );
 	await line( /Saved smoke/ );
+
+	await command( "loseDevice" );
+	await line( /device was lost/ );
+	await line( /WebGPU, / );
+	await page.waitForTimeout( 3000 );
+	await checkPicture( "the map on a new device" );
 
 	// what Esc does: the browser takes the mouse, the menu opens
 	await page.evaluate( () => document.exitPointerLock() );
@@ -160,11 +209,15 @@ async function play() {
 	await line( /msec to load game/ );
 	const loaded = await viewPosition();
 	check( distance( loaded, turned ) < 5, "the save has the player's place" );
+	await checkPicture( "the loaded map" );
 
 	await command( "quit" );
 	await state( "ended" );
 	check( !log.some( ( text ) => text.startsWith( "page error" ) ),
 		"no errors in the page" );
+	check( !log.some( ( text ) =>
+		/WebGPU, 1 of|WebGPU can't use|GPUValidationError/.test( text ) ),
+		"no errors of WebGPU" );
 }
 
 let failed = false;
