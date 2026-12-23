@@ -25,6 +25,8 @@ If you have questions concerning this license or the applicable additional terms
 
 ===========================================================================
 */
+
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 /*
 
 Base class for all game objects.  Provides fast run-time type checking and run-time

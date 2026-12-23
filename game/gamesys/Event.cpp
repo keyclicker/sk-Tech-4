@@ -25,6 +25,8 @@ If you have questions concerning this license or the applicable additional terms
 
 ===========================================================================
 */
+
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 /*
 sys_event.cpp
 

@@ -1,3 +1,4 @@
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../precompiled.h"
 #pragma hdrstop

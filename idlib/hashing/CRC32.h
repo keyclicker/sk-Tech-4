@@ -1,3 +1,5 @@
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
 #ifndef __CRC32_H__
 #define __CRC32_H__
 
