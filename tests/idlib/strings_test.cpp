@@ -454,6 +454,17 @@ TEST( strings, DictOrder ) {
 	CHECK_EQ( picked, "bcbcbcbc" );
 }
 
+// found without case, written as this dictionary spells it
+TEST( strings, DictSpelling ) {
+	idDict lower, upper;
+
+	lower.Set( "model", "a" );
+	upper.Set( "MODEL", "a" );
+	CHECK_EQ( upper.GetString( "model" ), "a" );
+	CHECK_EQ( lower.GetKeyVal( 0 )->GetKey(), "model" );
+	CHECK_EQ( upper.GetKeyVal( 0 )->GetKey(), "MODEL" );
+}
+
 TEST( strings, DictValues ) {
 	idDict dict;
 	idMat3 axis;
