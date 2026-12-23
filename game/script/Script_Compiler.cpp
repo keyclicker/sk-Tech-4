@@ -39,7 +39,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "../Game_local.h"
 
 #define FUNCTION_PRIORITY 2
-#define INT_PRIORITY      2
 #define NOT_PRIORITY      5
 #define TILDE_PRIORITY    5
 #define TOP_PRIORITY      7
@@ -294,7 +293,7 @@ void idCompiler::Error( const char *message, ... ) const {
 	char    string[1024];
 
 	va_start( argptr, message );
-	vsprintf( string, message, argptr );
+	idStr::vsnPrintf( string, sizeof( string ), message, argptr );
 	va_end( argptr );
 
 	throw idCompileError( string );
@@ -312,7 +311,7 @@ void idCompiler::Warning( const char *message, ... ) const {
 	char    string[1024];
 
 	va_start( argptr, message );
-	vsprintf( string, message, argptr );
+	idStr::vsnPrintf( string, sizeof( string ), message, argptr );
 	va_end( argptr );
 
 	parserPtr->Warning( "%s", string );
@@ -414,6 +413,20 @@ ID_INLINE float idCompiler::Divide( float numerator, float denominator ) {
 	}
 
 	return numerator / denominator;
+}
+
+/*
+============
+idCompiler::Modulo
+============
+*/
+ID_INLINE float idCompiler::Modulo( float a, float b ) {
+	if ( idProgram::FloatToInt( b ) == 0 ) {
+		Error( "Divide by zero" );
+		return 0;
+	}
+
+	return idProgram::Modulo( a, b );
 }
 
 /*
@@ -533,6 +546,7 @@ try to optimize when the operator works on constants only
 idVarDef *idCompiler::OptimizeOpcode(
 	const opcode_t *op, idVarDef *var_a, idVarDef *var_b ) {
 	eval_t     c;
+	idVec3     vec_c = vec3_origin;
 	idTypeDef *type;
 
 	if ( var_a && var_a->initialized != idVarDef::initializedConstant ) {
@@ -541,8 +555,6 @@ idVarDef *idCompiler::OptimizeOpcode(
 	if ( var_b && var_b->initialized != idVarDef::initializedConstant ) {
 		return nullptr;
 	}
-
-	idVec3 &vec_c = *reinterpret_cast<idVec3 *>( &c.vector[0] );
 
 	memset( &c, 0, sizeof( c ) );
 	switch ( op - opcodes ) {
@@ -583,18 +595,17 @@ idVarDef *idCompiler::OptimizeOpcode(
 			type = &type_float;
 			break;
 		case OP_MOD_F:
-			c._float =
-				(int)*var_a->value.floatPtr % (int)*var_b->value.floatPtr;
+			c._float = Modulo( *var_a->value.floatPtr, *var_b->value.floatPtr );
 			type = &type_float;
 			break;
 		case OP_BITAND:
-			c._float =
-				(int)*var_a->value.floatPtr & (int)*var_b->value.floatPtr;
+			c._float = idProgram::FloatToInt( *var_a->value.floatPtr )
+				& idProgram::FloatToInt( *var_b->value.floatPtr );
 			type = &type_float;
 			break;
 		case OP_BITOR:
-			c._float =
-				(int)*var_a->value.floatPtr | (int)*var_b->value.floatPtr;
+			c._float = idProgram::FloatToInt( *var_a->value.floatPtr )
+				| idProgram::FloatToInt( *var_b->value.floatPtr );
 			type = &type_float;
 			break;
 		case OP_GE:
@@ -643,7 +654,7 @@ idVarDef *idCompiler::OptimizeOpcode(
 			type = &type_vector;
 			break;
 		case OP_INT_F:
-			c._float = (int)*var_a->value.floatPtr;
+			c._float = idProgram::FloatToInt( *var_a->value.floatPtr );
 			type = &type_float;
 			break;
 		case OP_EQ_F:
@@ -689,18 +700,17 @@ idVarDef *idCompiler::OptimizeOpcode(
 			type = &type_float;
 			break;
 		case OP_UMOD_F:
-			c._float =
-				(int)*var_b->value.floatPtr % (int)*var_a->value.floatPtr;
+			c._float = Modulo( *var_b->value.floatPtr, *var_a->value.floatPtr );
 			type = &type_float;
 			break;
 		case OP_UOR_F:
-			c._float =
-				(int)*var_b->value.floatPtr | (int)*var_a->value.floatPtr;
+			c._float = idProgram::FloatToInt( *var_b->value.floatPtr )
+				| idProgram::FloatToInt( *var_a->value.floatPtr );
 			type = &type_float;
 			break;
 		case OP_UAND_F:
-			c._float =
-				(int)*var_b->value.floatPtr & (int)*var_a->value.floatPtr;
+			c._float = idProgram::FloatToInt( *var_b->value.floatPtr )
+				& idProgram::FloatToInt( *var_a->value.floatPtr );
 			type = &type_float;
 			break;
 		case OP_UINC_F:
@@ -712,7 +722,7 @@ idVarDef *idCompiler::OptimizeOpcode(
 			type = &type_float;
 			break;
 		case OP_COMP_F:
-			c._float = (float)~(int)*var_a->value.floatPtr;
+			c._float = (float)~idProgram::FloatToInt( *var_a->value.floatPtr );
 			type = &type_float;
 			break;
 		default: type = nullptr; break;
@@ -720,6 +730,9 @@ idVarDef *idCompiler::OptimizeOpcode(
 
 	if ( !type ) {
 		return nullptr;
+	}
+	if ( type == &type_vector ) {
+		memcpy( c.vector, vec_c.ToFloatPtr(), sizeof( c.vector ) );
 	}
 
 	if ( var_a ) {
@@ -1048,6 +1061,11 @@ Parses a variable type, including functions types
 */
 idTypeDef *idCompiler::CheckType() {
 	idTypeDef *type;
+
+	// an entity or a string may have the name of a type
+	if ( immediateType ) {
+		return nullptr;
+	}
 
 	if ( token == "float" ) {
 		type = &type_float;
@@ -1602,7 +1620,7 @@ idVarDef *idCompiler::GetTerm() {
 	if ( CheckToken( "int" ) ) {
 		ExpectToken( "(" );
 
-		e = GetExpression( INT_PRIORITY );
+		e = GetExpression( TOP_PRIORITY );
 		if ( e->Type() != ev_float ) {
 			Error( "type mismatch for int()" );
 		}
@@ -2588,6 +2606,13 @@ void idCompiler::ParseVariableDef( idTypeDef *type, const char *name ) {
 				}
 			}
 
+			// true and false are numbers
+			if ( type == &type_boolean && immediateType == &type_float ) {
+				immediate._int = immediate._float != 0.0f;
+				immediateType = &type_boolean;
+				negate = false;
+			}
+
 			if ( immediateType != type ) {
 				Error( "wrong immediate type for '%s'", name );
 			}
@@ -2607,10 +2632,6 @@ void idCompiler::ParseVariableDef( idTypeDef *type, const char *name ) {
 		// local strings on the stack are initialized in the interpreter
 		if ( scope->Type() != ev_function ) {
 			def->SetString( "", false );
-		}
-	} else if ( type->Inherits( &type_object ) ) {
-		if ( scope->Type() != ev_function ) {
-			def->SetObject( nullptr );
 		}
 	}
 }

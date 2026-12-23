@@ -115,6 +115,9 @@ void idInterpreter::Restore( idRestoreGame *savefile ) {
 	int   func_index;
 
 	savefile->ReadInt( callStackDepth );
+	if ( callStackDepth < 0 || callStackDepth > MAX_STACK_DEPTH ) {
+		savefile->Error( "idInterpreter::Restore: bad call stack" );
+	}
 	for ( i = 0; i < callStackDepth; i++ ) {
 		savefile->ReadInt( callStack[i].s );
 
@@ -130,6 +133,9 @@ void idInterpreter::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( maxStackDepth );
 
 	savefile->ReadInt( localstackUsed );
+	if ( localstackUsed < 0 || localstackUsed > LOCALSTACK_SIZE ) {
+		savefile->Error( "idInterpreter::Restore: bad locals stack" );
+	}
 	savefile->Read( &localstack, localstackUsed );
 
 	savefile->ReadInt( localstackBase );
@@ -181,185 +187,6 @@ void idInterpreter::Reset() {
 
 	threadDying = false;
 	doneProcessing = true;
-}
-
-/*
-================
-idInterpreter::GetRegisterValue
-
-Returns a string representation of the value of the register.  This is
-used primarily for the debugger and debugging
-
-//FIXME:  This is pretty much wrong.  won't access data in most situations.
-================
-*/
-bool idInterpreter::GetRegisterValue(
-	const char *name, idStr &out, int scopeDepth ) {
-	varEval_t             reg;
-	idVarDef             *d;
-	char                  funcObject[1024];
-	char                 *funcName;
-	const idVarDef       *scope;
-	const idTypeDef      *field;
-	const idScriptObject *obj;
-	const function_t     *func;
-
-	out.Empty();
-
-	if ( scopeDepth == -1 ) {
-		scopeDepth = callStackDepth;
-	}
-
-	if ( scopeDepth == callStackDepth ) {
-		func = currentFunction;
-	} else {
-		func = callStack[scopeDepth].f;
-	}
-	if ( !func ) {
-		return false;
-	}
-
-	idStr::Copynz( funcObject, func->Name(), sizeof( funcObject ) );
-	funcName = strstr( funcObject, "::" );
-	if ( funcName ) {
-		*funcName = '\0';
-		scope = gameLocal.program.GetDef( nullptr, funcObject, &def_namespace );
-		funcName += 2;
-	} else {
-		funcName = funcObject;
-		scope = &def_namespace;
-	}
-
-	// Get the function from the object
-	d = gameLocal.program.GetDef( nullptr, funcName, scope );
-	if ( !d ) {
-		return false;
-	}
-
-	// Get the variable itself and check various namespaces
-	d = gameLocal.program.GetDef( nullptr, name, d );
-	if ( !d ) {
-		if ( scope == &def_namespace ) {
-			return false;
-		}
-
-		d = gameLocal.program.GetDef( nullptr, name, scope );
-		if ( !d ) {
-			d = gameLocal.program.GetDef( nullptr, name, &def_namespace );
-			if ( !d ) {
-				return false;
-			}
-		}
-	}
-
-	reg = GetVariable( d );
-	switch ( d->Type() ) {
-		case ev_float:
-			if ( reg.floatPtr ) {
-				out = va( "%g", *reg.floatPtr );
-			} else {
-				out = "0";
-			}
-			return true;
-			break;
-
-		case ev_vector:
-			if ( reg.vectorPtr ) {
-				out = va( "%g,%g,%g", reg.vectorPtr->x, reg.vectorPtr->y,
-					reg.vectorPtr->z );
-			} else {
-				out = "0,0,0";
-			}
-			return true;
-			break;
-
-		case ev_boolean:
-			if ( reg.intPtr ) {
-				out = va( "%d", *reg.intPtr );
-			} else {
-				out = "0";
-			}
-			return true;
-			break;
-
-		case ev_field:
-			if ( scope == &def_namespace ) {
-				// should never happen, but handle it safely anyway
-				return false;
-			}
-
-			field = scope->TypeDef()->GetParmType( reg.ptrOffset )->FieldType();
-			obj = *reinterpret_cast<const idScriptObject **>(
-				&localstack[callStack[callStackDepth].stackbase] );
-			if ( !field || !obj ) {
-				return false;
-			}
-
-			switch ( field->Type() ) {
-				case ev_boolean:
-					out = va( "%d",
-						*( reinterpret_cast<int *>(
-							&obj->data[reg.ptrOffset] ) ) );
-					return true;
-
-				case ev_float:
-					out = va( "%g",
-						*( reinterpret_cast<float *>(
-							&obj->data[reg.ptrOffset] ) ) );
-					return true;
-
-				default: return false;
-			}
-			break;
-
-		case ev_string:
-			if ( reg.stringPtr ) {
-				out = "\"";
-				out += reg.stringPtr;
-				out += "\"";
-			} else {
-				out = "\"\"";
-			}
-			return true;
-
-		default: return false;
-	}
-}
-
-/*
-================
-idInterpreter::GetCallstackDepth
-================
-*/
-int idInterpreter::GetCallstackDepth() const {
-	return callStackDepth;
-}
-
-/*
-================
-idInterpreter::GetCallstack
-================
-*/
-const prstack_t *idInterpreter::GetCallstack() const {
-	return &callStack[0];
-}
-
-/*
-================
-idInterpreter::GetCurrentFunction
-================
-*/
-const function_t *idInterpreter::GetCurrentFunction() const {
-	return currentFunction;
-}
-
-/*
-================
-idInterpreter::GetThread
-================
-*/
-idThread *idInterpreter::GetThread() const {
-	return thread;
 }
 
 /*
@@ -446,7 +273,7 @@ void idInterpreter::Error( const char *fmt, ... ) const {
 	char    text[1024];
 
 	va_start( argptr, fmt );
-	vsprintf( text, fmt, argptr );
+	idStr::vsnPrintf( text, sizeof( text ), fmt, argptr );
 	va_end( argptr );
 
 	StackTrace();
@@ -475,7 +302,7 @@ void idInterpreter::Warning( const char *fmt, ... ) const {
 	char    text[1024];
 
 	va_start( argptr, fmt );
-	vsprintf( text, fmt, argptr );
+	idStr::vsnPrintf( text, sizeof( text ), fmt, argptr );
 	va_end( argptr );
 
 	if ( ( instructionPointer >= 0 )
@@ -660,7 +487,6 @@ idInterpreter::LeaveFunction
 */
 void idInterpreter::LeaveFunction( idVarDef *returnDef ) {
 	prstack_t *stack;
-	varEval_t  ret;
 
 	if ( callStackDepth <= 0 ) {
 		Error( "prog stack underflow" );
@@ -674,13 +500,10 @@ void idInterpreter::LeaveFunction( idVarDef *returnDef ) {
 				break;
 
 			case ev_vector:
-				ret = GetVariable( returnDef );
-				gameLocal.program.ReturnVector( *ret.vectorPtr );
+				gameLocal.program.ReturnVector( Get<idVec3>( returnDef ) );
 				break;
 
-			default:
-				ret = GetVariable( returnDef );
-				gameLocal.program.ReturnInteger( *ret.intPtr );
+			default: gameLocal.program.ReturnInteger( Get<int>( returnDef ) );
 		}
 	}
 
@@ -722,29 +545,121 @@ void idInterpreter::LeaveFunction( idVarDef *returnDef ) {
 
 /*
 ================
+idInterpreter::FloatToString
+================
+*/
+idStr idInterpreter::FloatToString( float value ) {
+	// long enough for all digits of the largest float
+	char      text[64];
+	const int integer = idProgram::FloatToInt( value );
+
+	if ( value == (float)integer ) {
+		idStr::snPrintf( text, sizeof( text ), "%d", integer );
+	} else {
+		idStr::snPrintf( text, sizeof( text ), "%f", value );
+	}
+	return text;
+}
+
+/*
+================
+idInterpreter::ReturnNothing
+
+A safe value for an event that nobody handles
+================
+*/
+void idInterpreter::ReturnNothing( const idEventDef *evdef ) {
+	switch ( evdef->GetReturnType() ) {
+		case D_EVENT_INTEGER: gameLocal.program.ReturnInteger( 0 ); break;
+
+		case D_EVENT_FLOAT: gameLocal.program.ReturnFloat( 0 ); break;
+
+		case D_EVENT_VECTOR: gameLocal.program.ReturnVector( vec3_zero ); break;
+
+		case D_EVENT_STRING: gameLocal.program.ReturnString( "" ); break;
+
+		case D_EVENT_ENTITY:
+		case D_EVENT_ENTITY_NULL:
+			gameLocal.program.ReturnEntity( nullptr );
+			break;
+
+		default: break;
+	}
+}
+
+/*
+================
+idInterpreter::GetEventArgs
+
+The arguments on the stack as the handler of an event takes them, without
+the first bytes. Returns false if there is no entity where one must be, and
+the thread ends
+================
+*/
+bool idInterpreter::GetEventArgs( const function_t *func, int argsize, int skip,
+	intptr_t data[D_EVENT_MAXARGS] ) {
+	const idEventDef *evdef = func->eventdef;
+	const char       *format = evdef->GetArgFormat();
+	const byte       *arg = &localstack[localstackUsed - argsize + skip];
+
+	for ( int i = 0; i < evdef->GetNumArgs(); i++ ) {
+		switch ( format[i] ) {
+			// scripts have no integers
+			case D_EVENT_INTEGER:
+				data[i] = idProgram::FloatToInt( ReadValue<float>( arg ) );
+				break;
+
+			case D_EVENT_FLOAT: data[i] = ReadValue<int>( arg ); break;
+
+			case D_EVENT_VECTOR:
+			case D_EVENT_STRING:
+				data[i] = reinterpret_cast<intptr_t>( arg );
+				break;
+
+			case D_EVENT_ENTITY:
+			case D_EVENT_ENTITY_NULL:
+				data[i] = reinterpret_cast<intptr_t>(
+					GetEntity( ReadValue<int>( arg ) ) );
+
+				if ( !data[i] && format[i] == D_EVENT_ENTITY ) {
+					Warning(
+						"Entity not found for event '%s'. Terminating thread.",
+						evdef->GetName() );
+					threadDying = true;
+					PopParms( argsize );
+					return false;
+				}
+				break;
+
+			default:
+				Error( "trace type not supported from script for '%s' event.",
+					evdef->GetName() );
+				break;
+		}
+
+		arg += func->parmSize[i];
+	}
+
+	return true;
+}
+
+/*
+================
 idInterpreter::CallEvent
 ================
 */
 void idInterpreter::CallEvent( const function_t *func, int argsize ) {
-	int               i;
-	int               j;
-	varEval_t         var;
-	int               pos;
-	int               start;
-	intptr_t          data[D_EVENT_MAXARGS];
-	const idEventDef *evdef;
-	const char       *format;
+	intptr_t data[D_EVENT_MAXARGS];
 
 	if ( !func ) {
 		Error( "NULL function" );
 	}
 
 	assert( func->eventdef );
-	evdef = func->eventdef;
+	const idEventDef *evdef = func->eventdef;
 
-	start = localstackUsed - argsize;
-	var.intPtr = (int *)&localstack[start];
-	eventEntity = GetEntity( *var.entityNumberPtr );
+	eventEntity =
+		GetEntity( ReadValue<int>( &localstack[localstackUsed - argsize] ) );
 
 	if ( !eventEntity || !eventEntity->RespondsTo( *evdef ) ) {
 		if ( eventEntity && developer.GetBool() ) {
@@ -752,102 +667,16 @@ void idInterpreter::CallEvent( const function_t *func, int argsize ) {
 			Warning( "Function '%s' not supported on entity '%s'",
 				evdef->GetName(), eventEntity->name.c_str() );
 		}
+
 		// always return a safe value when an object doesn't exist
-		switch ( evdef->GetReturnType() ) {
-			case D_EVENT_INTEGER: gameLocal.program.ReturnInteger( 0 ); break;
-
-			case D_EVENT_FLOAT: gameLocal.program.ReturnFloat( 0 ); break;
-
-			case D_EVENT_VECTOR:
-				gameLocal.program.ReturnVector( vec3_zero );
-				break;
-
-			case D_EVENT_STRING: gameLocal.program.ReturnString( "" ); break;
-
-			case D_EVENT_ENTITY:
-			case D_EVENT_ENTITY_NULL:
-				gameLocal.program.ReturnEntity( (idEntity *)nullptr );
-				break;
-
-			case D_EVENT_TRACE:
-			default:
-				// unsupported data type
-				break;
-		}
-
+		ReturnNothing( evdef );
 		PopParms( argsize );
 		eventEntity = nullptr;
 		return;
 	}
 
-	format = evdef->GetArgFormat();
-	for ( j = 0, i = 0, pos = type_object.Size();
-		( pos < argsize ) || ( format[i] != 0 ); i++ ) {
-		switch ( format[i] ) {
-			case D_EVENT_INTEGER:
-				var.intPtr = (int *)&localstack[start + pos];
-				//( *( int * )&data[ i ] ) = int( *var.floatPtr );
-				// DG: for int/intrptr_t arguments, idEventArgCast passes
-				//     data[i] directly, not *(int*)&data[i] or some nonsense
-				//     like that so the integer must be assigned to the intptr_t
-				//     for the value to be passed correctly, esp. on 64bit Big
-				//     Endian machines.
-				data[i] = int( *var.floatPtr );
-				break;
-
-			case D_EVENT_FLOAT:
-				var.intPtr = (int *)&localstack[start + pos];
-				// NOTE: floats are the only type not passed as int or pointer
-				// in intptr_t,
-				//       but as float-data in the first 4 bytes of data[i].
-				//       So (unlike in the other cases), here this awkward code
-				//       casting &data[i] to another pointer type is actually
-				//       necessary (same in CallSysEvent()). In the other cases
-				//       one could also use `data[i] = (intptr_t)var.blaPtr;`
-				//       (not doing those changes here now to minimize potential
-				//       merge conflicts)
-				( *(float *)&data[i] ) = *var.floatPtr;
-				break;
-
-			case D_EVENT_VECTOR:
-				var.intPtr = (int *)&localstack[start + pos];
-				( *(idVec3 **)&data[i] ) = var.vectorPtr;
-				break;
-
-			case D_EVENT_STRING:
-				( *(const char **)&data[i] ) = (char *)&localstack[start + pos];
-				break;
-
-			case D_EVENT_ENTITY:
-				var.intPtr = (int *)&localstack[start + pos];
-				( *(idEntity **)&data[i] ) = GetEntity( *var.entityNumberPtr );
-				if ( !( *(idEntity **)&data[i] ) ) {
-					Warning(
-						"Entity not found for event '%s'. Terminating thread.",
-						evdef->GetName() );
-					threadDying = true;
-					PopParms( argsize );
-					return;
-				}
-				break;
-
-			case D_EVENT_ENTITY_NULL:
-				var.intPtr = (int *)&localstack[start + pos];
-				( *(idEntity **)&data[i] ) = GetEntity( *var.entityNumberPtr );
-				break;
-
-			case D_EVENT_TRACE:
-				Error( "trace type not supported from script for '%s' event.",
-					evdef->GetName() );
-				break;
-
-			default:
-				Error( "Invalid arg format string for '%s' event.",
-					evdef->GetName() );
-				break;
-		}
-
-		pos += func->parmSize[j++];
+	if ( !GetEventArgs( func, argsize, type_object.Size(), data ) ) {
+		return;
 	}
 
 	popParms = argsize;
@@ -915,83 +744,17 @@ idInterpreter::CallSysEvent
 ================
 */
 void idInterpreter::CallSysEvent( const function_t *func, int argsize ) {
-	int               i;
-	int               j;
-	varEval_t         source;
-	int               pos;
-	int               start;
-	intptr_t          data[D_EVENT_MAXARGS];
-	const idEventDef *evdef;
-	const char       *format;
+	intptr_t data[D_EVENT_MAXARGS];
 
 	if ( !func ) {
 		Error( "NULL function" );
 	}
 
 	assert( func->eventdef );
-	evdef = func->eventdef;
+	const idEventDef *evdef = func->eventdef;
 
-	start = localstackUsed - argsize;
-
-	format = evdef->GetArgFormat();
-	for ( j = 0, i = 0, pos = 0; ( pos < argsize ) || ( format[i] != 0 );
-		i++ ) {
-		switch ( format[i] ) {
-			case D_EVENT_INTEGER:
-				source.intPtr = (int *)&localstack[start + pos];
-				//*( int * )&data[ i ] = int( *source.floatPtr );
-				// DG: for int/intrptr_t arguments, idEventArgCast passes
-				//     data[i] directly, not *(int*)&data[i] or some nonsense
-				//     like that so the integer must be assigned to the intptr_t
-				//     for the value to be passed correctly, esp. on 64bit Big
-				//     Endian machines.
-				data[i] = int( *source.floatPtr );
-				break;
-
-			case D_EVENT_FLOAT:
-				source.intPtr = (int *)&localstack[start + pos];
-				*(float *)&data[i] = *source.floatPtr;
-				break;
-
-			case D_EVENT_VECTOR:
-				source.intPtr = (int *)&localstack[start + pos];
-				*(idVec3 **)&data[i] = source.vectorPtr;
-				break;
-
-			case D_EVENT_STRING:
-				*(const char **)&data[i] = (char *)&localstack[start + pos];
-				break;
-
-			case D_EVENT_ENTITY:
-				source.intPtr = (int *)&localstack[start + pos];
-				*(idEntity **)&data[i] = GetEntity( *source.entityNumberPtr );
-				if ( !*(idEntity **)&data[i] ) {
-					Warning(
-						"Entity not found for event '%s'. Terminating thread.",
-						evdef->GetName() );
-					threadDying = true;
-					PopParms( argsize );
-					return;
-				}
-				break;
-
-			case D_EVENT_ENTITY_NULL:
-				source.intPtr = (int *)&localstack[start + pos];
-				*(idEntity **)&data[i] = GetEntity( *source.entityNumberPtr );
-				break;
-
-			case D_EVENT_TRACE:
-				Error( "trace type not supported from script for '%s' event.",
-					evdef->GetName() );
-				break;
-
-			default:
-				Error( "Invalid arg format string for '%s' event.",
-					evdef->GetName() );
-				break;
-		}
-
-		pos += func->parmSize[j++];
+	if ( !GetEventArgs( func, argsize, 0, data ) ) {
+		return;
 	}
 
 	popParms = argsize;
@@ -1004,20 +767,58 @@ void idInterpreter::CallSysEvent( const function_t *func, int argsize ) {
 
 /*
 ====================
+idInterpreter::Divide
+====================
+*/
+float idInterpreter::Divide( float a, float b ) const {
+	if ( b == 0.0f ) {
+		Warning( "Divide by zero" );
+		return idMath::INFINITY;
+	}
+	return a / b;
+}
+
+/*
+====================
+idInterpreter::Modulo
+
+The remainder of the whole parts, or another value if that of b is zero
+====================
+*/
+float idInterpreter::Modulo( float a, float b, float byZero ) const {
+	if ( idProgram::FloatToInt( b ) == 0 ) {
+		Warning( "Divide by zero" );
+		return byZero;
+	}
+	return idProgram::Modulo( a, b );
+}
+
+/*
+====================
+idInterpreter::CastObject
+
+The number of the entity if its script object is of that type, else none
+====================
+*/
+int idInterpreter::CastObject( int entnum, const idTypeDef *type ) const {
+	const idScriptObject *obj = GetScriptObject( entnum );
+
+	return obj && obj->GetTypeDef()->Inherits( type ) ? entnum : 0;
+}
+
+/*
+====================
 idInterpreter::Execute
 ====================
 */
 bool idInterpreter::Execute() {
-	varEval_t         var_a;
-	varEval_t         var_b;
-	varEval_t         var_c;
-	varEval_t         var;
 	statement_t      *st;
 	int               runaway;
 	idThread         *newThread;
-	float             floatVal;
 	idScriptObject   *obj;
 	const function_t *func;
+	byte             *field;
+	float             a;
 
 	if ( threadDying || !currentFunction ) {
 		return true;
@@ -1055,15 +856,13 @@ bool idInterpreter::Execute() {
 				break;
 
 			case OP_OBJTHREAD:
-				var_a = GetVariable( st->a );
-				obj = GetScriptObject( *var_a.entityNumberPtr );
+				obj = GetScriptObject( Get<int>( st->a ) );
 				if ( obj ) {
 					func = obj->GetTypeDef()->GetFunction(
 						st->b->value.virtualFunction );
 					assert( st->c->value.argSize == func->parmTotal );
-					newThread =
-						new idThread( this, GetEntity( *var_a.entityNumberPtr ),
-							func, func->parmTotal );
+					newThread = new idThread( this,
+						GetEntity( Get<int>( st->a ) ), func, func->parmTotal );
 					newThread->Start();
 
 					// return the thread number to the script
@@ -1084,8 +883,7 @@ bool idInterpreter::Execute() {
 				break;
 
 			case OP_OBJECTCALL:
-				var_a = GetVariable( st->a );
-				obj = GetScriptObject( *var_a.entityNumberPtr );
+				obj = GetScriptObject( Get<int>( st->a ) );
 				if ( obj ) {
 					func = obj->GetTypeDef()->GetFunction(
 						st->b->value.virtualFunction );
@@ -1102,17 +900,16 @@ bool idInterpreter::Execute() {
 				CallSysEvent( st->a->value.functionPtr, st->b->value.argSize );
 				break;
 
+			// a float or a boolean, zero is the same in both. -0 is true
 			case OP_IFNOT:
-				var_a = GetVariable( st->a );
-				if ( *var_a.intPtr == 0 ) {
+				if ( Get<int>( st->a ) == 0 ) {
 					NextInstruction(
 						instructionPointer + st->b->value.jumpOffset );
 				}
 				break;
 
 			case OP_IF:
-				var_a = GetVariable( st->a );
-				if ( *var_a.intPtr != 0 ) {
+				if ( Get<int>( st->a ) != 0 ) {
 					NextInstruction(
 						instructionPointer + st->b->value.jumpOffset );
 				}
@@ -1122,18 +919,15 @@ bool idInterpreter::Execute() {
 				NextInstruction( instructionPointer + st->a->value.jumpOffset );
 				break;
 
+			//
+			// arithmetic
+			//
 			case OP_ADD_F:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = *var_a.floatPtr + *var_b.floatPtr;
+				Set( st->c, Get<float>( st->a ) + Get<float>( st->b ) );
 				break;
 
 			case OP_ADD_V:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.vectorPtr = *var_a.vectorPtr + *var_b.vectorPtr;
+				Set( st->c, Get<idVec3>( st->a ) + Get<idVec3>( st->b ) );
 				break;
 
 			case OP_ADD_S:
@@ -1142,794 +936,471 @@ bool idInterpreter::Execute() {
 				break;
 
 			case OP_ADD_FS:
-				var_a = GetVariable( st->a );
-				SetString( st->c, FloatToString( *var_a.floatPtr ) );
+				SetString( st->c, FloatToString( Get<float>( st->a ) ) );
 				AppendString( st->c, GetString( st->b ) );
 				break;
 
 			case OP_ADD_SF:
-				var_b = GetVariable( st->b );
 				SetString( st->c, GetString( st->a ) );
-				AppendString( st->c, FloatToString( *var_b.floatPtr ) );
+				AppendString( st->c, FloatToString( Get<float>( st->b ) ) );
 				break;
 
 			case OP_ADD_VS:
-				var_a = GetVariable( st->a );
-				SetString( st->c, var_a.vectorPtr->ToString() );
+				SetString( st->c, Get<idVec3>( st->a ).ToString() );
 				AppendString( st->c, GetString( st->b ) );
 				break;
 
 			case OP_ADD_SV:
-				var_b = GetVariable( st->b );
 				SetString( st->c, GetString( st->a ) );
-				AppendString( st->c, var_b.vectorPtr->ToString() );
+				AppendString( st->c, Get<idVec3>( st->b ).ToString() );
 				break;
 
 			case OP_SUB_F:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = *var_a.floatPtr - *var_b.floatPtr;
+				Set( st->c, Get<float>( st->a ) - Get<float>( st->b ) );
 				break;
 
 			case OP_SUB_V:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.vectorPtr = *var_a.vectorPtr - *var_b.vectorPtr;
+				Set( st->c, Get<idVec3>( st->a ) - Get<idVec3>( st->b ) );
 				break;
 
 			case OP_MUL_F:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = *var_a.floatPtr * *var_b.floatPtr;
+				Set( st->c, Get<float>( st->a ) * Get<float>( st->b ) );
 				break;
 
 			case OP_MUL_V:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = *var_a.vectorPtr * *var_b.vectorPtr;
+				Set<float>(
+					st->c, Get<idVec3>( st->a ) * Get<idVec3>( st->b ) );
 				break;
 
 			case OP_MUL_FV:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.vectorPtr = *var_a.floatPtr * *var_b.vectorPtr;
+				Set<idVec3>(
+					st->c, Get<float>( st->a ) * Get<idVec3>( st->b ) );
 				break;
 
 			case OP_MUL_VF:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.vectorPtr = *var_a.vectorPtr * *var_b.floatPtr;
+				Set( st->c, Get<idVec3>( st->a ) * Get<float>( st->b ) );
 				break;
 
 			case OP_DIV_F:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-
-				if ( *var_b.floatPtr == 0.0f ) {
-					Warning( "Divide by zero" );
-					*var_c.floatPtr = idMath::INFINITY;
-				} else {
-					*var_c.floatPtr = *var_a.floatPtr / *var_b.floatPtr;
-				}
+				Set(
+					st->c, Divide( Get<float>( st->a ), Get<float>( st->b ) ) );
 				break;
 
 			case OP_MOD_F:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-
-				if ( *var_b.floatPtr == 0.0f ) {
-					Warning( "Divide by zero" );
-					*var_c.floatPtr = *var_a.floatPtr;
-				} else {
-					*var_c.floatPtr = static_cast<int>( *var_a.floatPtr )
-						% static_cast<int>( *var_b.floatPtr );
-				}
+				a = Get<float>( st->a );
+				Set( st->c, Modulo( a, Get<float>( st->b ), a ) );
 				break;
 
 			case OP_BITAND:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = static_cast<int>( *var_a.floatPtr )
-					& static_cast<int>( *var_b.floatPtr );
+				Set<float>( st->c,
+					idProgram::FloatToInt( Get<float>( st->a ) )
+						& idProgram::FloatToInt( Get<float>( st->b ) ) );
 				break;
 
 			case OP_BITOR:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = static_cast<int>( *var_a.floatPtr )
-					| static_cast<int>( *var_b.floatPtr );
+				Set<float>( st->c,
+					idProgram::FloatToInt( Get<float>( st->a ) )
+						| idProgram::FloatToInt( Get<float>( st->b ) ) );
 				break;
 
-			case OP_GE:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = ( *var_a.floatPtr >= *var_b.floatPtr );
-				break;
-
-			case OP_LE:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = ( *var_a.floatPtr <= *var_b.floatPtr );
-				break;
-
-			case OP_GT:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = ( *var_a.floatPtr > *var_b.floatPtr );
-				break;
-
-			case OP_LT:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = ( *var_a.floatPtr < *var_b.floatPtr );
-				break;
-
-			case OP_AND:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr =
-					( *var_a.floatPtr != 0.0f ) && ( *var_b.floatPtr != 0.0f );
-				break;
-
-			case OP_AND_BOOLF:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr =
-					( *var_a.intPtr != 0 ) && ( *var_b.floatPtr != 0.0f );
-				break;
-
-			case OP_AND_FBOOL:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr =
-					( *var_a.floatPtr != 0.0f ) && ( *var_b.intPtr != 0 );
-				break;
-
-			case OP_AND_BOOLBOOL:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr =
-					( *var_a.intPtr != 0 ) && ( *var_b.intPtr != 0 );
-				break;
-
-			case OP_OR:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr =
-					( *var_a.floatPtr != 0.0f ) || ( *var_b.floatPtr != 0.0f );
-				break;
-
-			case OP_OR_BOOLF:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr =
-					( *var_a.intPtr != 0 ) || ( *var_b.floatPtr != 0.0f );
-				break;
-
-			case OP_OR_FBOOL:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr =
-					( *var_a.floatPtr != 0.0f ) || ( *var_b.intPtr != 0 );
-				break;
-
-			case OP_OR_BOOLBOOL:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr =
-					( *var_a.intPtr != 0 ) || ( *var_b.intPtr != 0 );
-				break;
-
-			case OP_NOT_BOOL:
-				var_a = GetVariable( st->a );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = ( *var_a.intPtr == 0 );
-				break;
-
-			case OP_NOT_F:
-				var_a = GetVariable( st->a );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = ( *var_a.floatPtr == 0.0f );
-				break;
-
-			case OP_NOT_V:
-				var_a = GetVariable( st->a );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = ( *var_a.vectorPtr == vec3_zero );
-				break;
-
-			case OP_NOT_S:
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = ( strlen( GetString( st->a ) ) == 0 );
-				break;
-
-			case OP_NOT_ENT:
-				var_a = GetVariable( st->a );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr =
-					( GetEntity( *var_a.entityNumberPtr ) == nullptr );
-				break;
-
-			case OP_NEG_F:
-				var_a = GetVariable( st->a );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = -*var_a.floatPtr;
-				break;
-
-			case OP_NEG_V:
-				var_a = GetVariable( st->a );
-				var_c = GetVariable( st->c );
-				*var_c.vectorPtr = -*var_a.vectorPtr;
+			case OP_COMP_F:
+				Set<float>(
+					st->c, ~idProgram::FloatToInt( Get<float>( st->a ) ) );
 				break;
 
 			case OP_INT_F:
-				var_a = GetVariable( st->a );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = static_cast<int>( *var_a.floatPtr );
+				Set<float>(
+					st->c, idProgram::FloatToInt( Get<float>( st->a ) ) );
+				break;
+
+			case OP_NEG_F: Set( st->c, -Get<float>( st->a ) ); break;
+
+			case OP_NEG_V: Set( st->c, -Get<idVec3>( st->a ) ); break;
+
+			//
+			// comparison and logic, the result is a float
+			//
+			case OP_GE:
+				Set<float>( st->c, Get<float>( st->a ) >= Get<float>( st->b ) );
+				break;
+
+			case OP_LE:
+				Set<float>( st->c, Get<float>( st->a ) <= Get<float>( st->b ) );
+				break;
+
+			case OP_GT:
+				Set<float>( st->c, Get<float>( st->a ) > Get<float>( st->b ) );
+				break;
+
+			case OP_LT:
+				Set<float>( st->c, Get<float>( st->a ) < Get<float>( st->b ) );
 				break;
 
 			case OP_EQ_F:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = ( *var_a.floatPtr == *var_b.floatPtr );
+				Set<float>( st->c, Get<float>( st->a ) == Get<float>( st->b ) );
 				break;
 
 			case OP_EQ_V:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = ( *var_a.vectorPtr == *var_b.vectorPtr );
+				Set<float>(
+					st->c, Get<idVec3>( st->a ) == Get<idVec3>( st->b ) );
 				break;
 
 			case OP_EQ_S:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr =
-					( idStr::Cmp( GetString( st->a ), GetString( st->b ) )
-						== 0 );
+				Set<float>( st->c,
+					idStr::Cmp( GetString( st->a ), GetString( st->b ) ) == 0 );
 				break;
 
 			case OP_EQ_E:
 			case OP_EQ_EO:
 			case OP_EQ_OE:
 			case OP_EQ_OO:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr =
-					( *var_a.entityNumberPtr == *var_b.entityNumberPtr );
+				Set<float>( st->c, Get<int>( st->a ) == Get<int>( st->b ) );
 				break;
 
 			case OP_NE_F:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = ( *var_a.floatPtr != *var_b.floatPtr );
+				Set<float>( st->c, Get<float>( st->a ) != Get<float>( st->b ) );
 				break;
 
 			case OP_NE_V:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = ( *var_a.vectorPtr != *var_b.vectorPtr );
+				Set<float>(
+					st->c, Get<idVec3>( st->a ) != Get<idVec3>( st->b ) );
 				break;
 
 			case OP_NE_S:
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr =
-					( idStr::Cmp( GetString( st->a ), GetString( st->b ) )
-						!= 0 );
+				Set<float>( st->c,
+					idStr::Cmp( GetString( st->a ), GetString( st->b ) ) != 0 );
 				break;
 
 			case OP_NE_E:
 			case OP_NE_EO:
 			case OP_NE_OE:
 			case OP_NE_OO:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr =
-					( *var_a.entityNumberPtr != *var_b.entityNumberPtr );
+				Set<float>( st->c, Get<int>( st->a ) != Get<int>( st->b ) );
 				break;
 
+			case OP_AND:
+				Set<float>( st->c,
+					( Get<float>( st->a ) != 0.0f )
+						&& ( Get<float>( st->b ) != 0.0f ) );
+				break;
+
+			case OP_AND_BOOLF:
+				Set<float>( st->c,
+					( Get<int>( st->a ) != 0 )
+						&& ( Get<float>( st->b ) != 0.0f ) );
+				break;
+
+			case OP_AND_FBOOL:
+				Set<float>( st->c,
+					( Get<float>( st->a ) != 0.0f )
+						&& ( Get<int>( st->b ) != 0 ) );
+				break;
+
+			case OP_AND_BOOLBOOL:
+				Set<float>( st->c,
+					( Get<int>( st->a ) != 0 ) && ( Get<int>( st->b ) != 0 ) );
+				break;
+
+			case OP_OR:
+				Set<float>( st->c,
+					( Get<float>( st->a ) != 0.0f )
+						|| ( Get<float>( st->b ) != 0.0f ) );
+				break;
+
+			case OP_OR_BOOLF:
+				Set<float>( st->c,
+					( Get<int>( st->a ) != 0 )
+						|| ( Get<float>( st->b ) != 0.0f ) );
+				break;
+
+			case OP_OR_FBOOL:
+				Set<float>( st->c,
+					( Get<float>( st->a ) != 0.0f )
+						|| ( Get<int>( st->b ) != 0 ) );
+				break;
+
+			case OP_OR_BOOLBOOL:
+				Set<float>( st->c,
+					( Get<int>( st->a ) != 0 ) || ( Get<int>( st->b ) != 0 ) );
+				break;
+
+			case OP_NOT_BOOL:
+				Set<float>( st->c, Get<int>( st->a ) == 0 );
+				break;
+
+			case OP_NOT_F:
+				Set<float>( st->c, Get<float>( st->a ) == 0.0f );
+				break;
+
+			case OP_NOT_V:
+				Set<float>( st->c, Get<idVec3>( st->a ) == vec3_zero );
+				break;
+
+			case OP_NOT_S:
+				Set<float>( st->c, GetString( st->a )[0] == '\0' );
+				break;
+
+			case OP_NOT_ENT:
+				Set<float>( st->c, GetEntity( Get<int>( st->a ) ) == nullptr );
+				break;
+
+			//
+			// assignments with an operator, b is changed
+			//
 			case OP_UADD_F:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				*var_b.floatPtr += *var_a.floatPtr;
+				Set( st->b, Get<float>( st->b ) + Get<float>( st->a ) );
 				break;
 
 			case OP_UADD_V:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				*var_b.vectorPtr += *var_a.vectorPtr;
+				Set( st->b, Get<idVec3>( st->b ) + Get<idVec3>( st->a ) );
 				break;
 
 			case OP_USUB_F:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				*var_b.floatPtr -= *var_a.floatPtr;
+				Set( st->b, Get<float>( st->b ) - Get<float>( st->a ) );
 				break;
 
 			case OP_USUB_V:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				*var_b.vectorPtr -= *var_a.vectorPtr;
+				Set( st->b, Get<idVec3>( st->b ) - Get<idVec3>( st->a ) );
 				break;
 
 			case OP_UMUL_F:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				*var_b.floatPtr *= *var_a.floatPtr;
+				Set( st->b, Get<float>( st->b ) * Get<float>( st->a ) );
 				break;
 
 			case OP_UMUL_V:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				*var_b.vectorPtr *= *var_a.floatPtr;
+				Set( st->b, Get<idVec3>( st->b ) * Get<float>( st->a ) );
 				break;
 
 			case OP_UDIV_F:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-
-				if ( *var_a.floatPtr == 0.0f ) {
-					Warning( "Divide by zero" );
-					*var_b.floatPtr = idMath::INFINITY;
-				} else {
-					*var_b.floatPtr = *var_b.floatPtr / *var_a.floatPtr;
-				}
+				Set(
+					st->b, Divide( Get<float>( st->b ), Get<float>( st->a ) ) );
 				break;
 
 			case OP_UDIV_V:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-
-				if ( *var_a.floatPtr == 0.0f ) {
+				a = Get<float>( st->a );
+				if ( a == 0.0f ) {
 					Warning( "Divide by zero" );
-					var_b.vectorPtr->Set(
-						idMath::INFINITY, idMath::INFINITY, idMath::INFINITY );
+					Set( st->b,
+						idVec3( idMath::INFINITY, idMath::INFINITY,
+							idMath::INFINITY ) );
 				} else {
-					*var_b.vectorPtr = *var_b.vectorPtr / *var_a.floatPtr;
+					Set( st->b, Get<idVec3>( st->b ) / a );
 				}
 				break;
 
 			case OP_UMOD_F:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-
-				if ( *var_a.floatPtr == 0.0f ) {
-					Warning( "Divide by zero" );
-					*var_b.floatPtr = *var_a.floatPtr;
-				} else {
-					*var_b.floatPtr = static_cast<int>( *var_b.floatPtr )
-						% static_cast<int>( *var_a.floatPtr );
-				}
+				// unlike a % 0, this gives the divisor
+				a = Get<float>( st->a );
+				Set( st->b, Modulo( Get<float>( st->b ), a, a ) );
 				break;
 
 			case OP_UOR_F:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				*var_b.floatPtr = static_cast<int>( *var_b.floatPtr )
-					| static_cast<int>( *var_a.floatPtr );
+				Set<float>( st->b,
+					idProgram::FloatToInt( Get<float>( st->b ) )
+						| idProgram::FloatToInt( Get<float>( st->a ) ) );
 				break;
 
 			case OP_UAND_F:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				*var_b.floatPtr = static_cast<int>( *var_b.floatPtr )
-					& static_cast<int>( *var_a.floatPtr );
+				Set<float>( st->b,
+					idProgram::FloatToInt( Get<float>( st->b ) )
+						& idProgram::FloatToInt( Get<float>( st->a ) ) );
 				break;
 
-			case OP_UINC_F:
-				var_a = GetVariable( st->a );
-				( *var_a.floatPtr )++;
-				break;
+			case OP_UINC_F: Set( st->a, Get<float>( st->a ) + 1.0f ); break;
+
+			case OP_UDEC_F: Set( st->a, Get<float>( st->a ) - 1.0f ); break;
 
 			case OP_UINCP_F:
-				var_a = GetVariable( st->a );
-				obj = GetScriptObject( *var_a.entityNumberPtr );
-				if ( obj ) {
-					var.bytePtr = &obj->data[st->b->value.ptrOffset];
-					( *var.floatPtr )++;
+				field = GetField( st->a, st->b );
+				if ( field ) {
+					WriteValue( field, ReadValue<float>( field ) + 1.0f );
 				}
-				break;
-
-			case OP_UDEC_F:
-				var_a = GetVariable( st->a );
-				( *var_a.floatPtr )--;
 				break;
 
 			case OP_UDECP_F:
-				var_a = GetVariable( st->a );
-				obj = GetScriptObject( *var_a.entityNumberPtr );
-				if ( obj ) {
-					var.bytePtr = &obj->data[st->b->value.ptrOffset];
-					( *var.floatPtr )--;
+				field = GetField( st->a, st->b );
+				if ( field ) {
+					WriteValue( field, ReadValue<float>( field ) - 1.0f );
 				}
 				break;
 
-			case OP_COMP_F:
-				var_a = GetVariable( st->a );
-				var_c = GetVariable( st->c );
-				*var_c.floatPtr = ~static_cast<int>( *var_a.floatPtr );
-				break;
-
-			case OP_STORE_F:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				*var_b.floatPtr = *var_a.floatPtr;
-				break;
+			//
+			// assignments, from a to b
+			//
+			case OP_STORE_F: Set( st->b, Get<float>( st->a ) ); break;
 
 			case OP_STORE_ENT:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				*var_b.entityNumberPtr = *var_a.entityNumberPtr;
-				break;
-
-			case OP_STORE_BOOL:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				*var_b.intPtr = *var_a.intPtr;
-				break;
-
-			case OP_STORE_OBJENT:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				obj = GetScriptObject( *var_a.entityNumberPtr );
-				if ( !obj ) {
-					*var_b.entityNumberPtr = 0;
-				} else if ( !obj->GetTypeDef()->Inherits( st->b->TypeDef() ) ) {
-					// Warning( "object '%s' cannot be converted to '%s'",
-					// obj->GetTypeName(), st->b->TypeDef()->Name() );
-					*var_b.entityNumberPtr = 0;
-				} else {
-					*var_b.entityNumberPtr = *var_a.entityNumberPtr;
-				}
-				break;
-
 			case OP_STORE_OBJ:
 			case OP_STORE_ENTOBJ:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				*var_b.entityNumberPtr = *var_a.entityNumberPtr;
+			case OP_STORE_BOOL: Set( st->b, Get<int>( st->a ) ); break;
+
+			case OP_STORE_OBJENT:
+				Set( st->b, CastObject( Get<int>( st->a ), st->b->TypeDef() ) );
 				break;
 
 			case OP_STORE_S: SetString( st->b, GetString( st->a ) ); break;
 
-			case OP_STORE_V:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				*var_b.vectorPtr = *var_a.vectorPtr;
-				break;
+			case OP_STORE_V: Set( st->b, Get<idVec3>( st->a ) ); break;
 
 			case OP_STORE_FTOS:
-				var_a = GetVariable( st->a );
-				SetString( st->b, FloatToString( *var_a.floatPtr ) );
+				SetString( st->b, FloatToString( Get<float>( st->a ) ) );
 				break;
 
 			case OP_STORE_BTOS:
-				var_a = GetVariable( st->a );
-				SetString( st->b, *var_a.intPtr ? "true" : "false" );
+				SetString( st->b, Get<int>( st->a ) ? "true" : "false" );
 				break;
 
 			case OP_STORE_VTOS:
-				var_a = GetVariable( st->a );
-				SetString( st->b, var_a.vectorPtr->ToString() );
+				SetString( st->b, Get<idVec3>( st->a ).ToString() );
 				break;
 
 			case OP_STORE_FTOBOOL:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				if ( *var_a.floatPtr != 0.0f ) {
-					*var_b.intPtr = 1;
-				} else {
-					*var_b.intPtr = 0;
-				}
+				Set<int>( st->b, Get<float>( st->a ) != 0.0f );
 				break;
 
 			case OP_STORE_BOOLTOF:
-				var_a = GetVariable( st->a );
-				var_b = GetVariable( st->b );
-				*var_b.floatPtr = static_cast<float>( *var_a.intPtr );
+				Set<float>( st->b, Get<int>( st->a ) );
 				break;
 
+			//
+			// assignments to a variable of a script object. Its address is in
+			// b, null if there is no object
+			//
+			case OP_ADDRESS: Set( st->c, GetField( st->a, st->b ) ); break;
+
 			case OP_STOREP_F:
-				var_b = GetVariable( st->b );
-				if ( var_b.evalPtr && var_b.evalPtr->floatPtr ) {
-					var_a = GetVariable( st->a );
-					*var_b.evalPtr->floatPtr = *var_a.floatPtr;
+				field = Get<byte *>( st->b );
+				if ( field ) {
+					WriteValue( field, Get<float>( st->a ) );
 				}
 				break;
 
 			case OP_STOREP_ENT:
-				var_b = GetVariable( st->b );
-				if ( var_b.evalPtr && var_b.evalPtr->entityNumberPtr ) {
-					var_a = GetVariable( st->a );
-					*var_b.evalPtr->entityNumberPtr = *var_a.entityNumberPtr;
-				}
-				break;
-
-			case OP_STOREP_FLD:
-				var_b = GetVariable( st->b );
-				if ( var_b.evalPtr && var_b.evalPtr->intPtr ) {
-					var_a = GetVariable( st->a );
-					*var_b.evalPtr->intPtr = *var_a.intPtr;
-				}
-				break;
-
-			case OP_STOREP_BOOL:
-				var_b = GetVariable( st->b );
-				if ( var_b.evalPtr && var_b.evalPtr->intPtr ) {
-					var_a = GetVariable( st->a );
-					*var_b.evalPtr->intPtr = *var_a.intPtr;
-				}
-				break;
-
-			case OP_STOREP_S:
-				var_b = GetVariable( st->b );
-				if ( var_b.evalPtr && var_b.evalPtr->stringPtr ) {
-					idStr::Copynz( var_b.evalPtr->stringPtr, GetString( st->a ),
-						MAX_STRING_LEN );
-				}
-				break;
-
-			case OP_STOREP_V:
-				var_b = GetVariable( st->b );
-				if ( var_b.evalPtr && var_b.evalPtr->vectorPtr ) {
-					var_a = GetVariable( st->a );
-					*var_b.evalPtr->vectorPtr = *var_a.vectorPtr;
-				}
-				break;
-
-			case OP_STOREP_FTOS:
-				var_b = GetVariable( st->b );
-				if ( var_b.evalPtr && var_b.evalPtr->stringPtr ) {
-					var_a = GetVariable( st->a );
-					idStr::Copynz( var_b.evalPtr->stringPtr,
-						FloatToString( *var_a.floatPtr ), MAX_STRING_LEN );
-				}
-				break;
-
-			case OP_STOREP_BTOS:
-				var_b = GetVariable( st->b );
-				if ( var_b.evalPtr && var_b.evalPtr->stringPtr ) {
-					var_a = GetVariable( st->a );
-					if ( *var_a.floatPtr != 0.0f ) {
-						idStr::Copynz(
-							var_b.evalPtr->stringPtr, "true", MAX_STRING_LEN );
-					} else {
-						idStr::Copynz(
-							var_b.evalPtr->stringPtr, "false", MAX_STRING_LEN );
-					}
-				}
-				break;
-
-			case OP_STOREP_VTOS:
-				var_b = GetVariable( st->b );
-				if ( var_b.evalPtr && var_b.evalPtr->stringPtr ) {
-					var_a = GetVariable( st->a );
-					idStr::Copynz( var_b.evalPtr->stringPtr,
-						var_a.vectorPtr->ToString(), MAX_STRING_LEN );
-				}
-				break;
-
-			case OP_STOREP_FTOBOOL:
-				var_b = GetVariable( st->b );
-				if ( var_b.evalPtr && var_b.evalPtr->intPtr ) {
-					var_a = GetVariable( st->a );
-					if ( *var_a.floatPtr != 0.0f ) {
-						*var_b.evalPtr->intPtr = 1;
-					} else {
-						*var_b.evalPtr->intPtr = 0;
-					}
-				}
-				break;
-
-			case OP_STOREP_BOOLTOF:
-				var_b = GetVariable( st->b );
-				if ( var_b.evalPtr && var_b.evalPtr->floatPtr ) {
-					var_a = GetVariable( st->a );
-					*var_b.evalPtr->floatPtr =
-						static_cast<float>( *var_a.intPtr );
-				}
-				break;
-
 			case OP_STOREP_OBJ:
-				var_b = GetVariable( st->b );
-				if ( var_b.evalPtr && var_b.evalPtr->entityNumberPtr ) {
-					var_a = GetVariable( st->a );
-					*var_b.evalPtr->entityNumberPtr = *var_a.entityNumberPtr;
+			case OP_STOREP_FLD:
+			case OP_STOREP_BOOL:
+				field = Get<byte *>( st->b );
+				if ( field ) {
+					WriteValue( field, Get<int>( st->a ) );
 				}
 				break;
 
 			case OP_STOREP_OBJENT:
-				var_b = GetVariable( st->b );
-				if ( var_b.evalPtr && var_b.evalPtr->entityNumberPtr ) {
-					var_a = GetVariable( st->a );
-					obj = GetScriptObject( *var_a.entityNumberPtr );
-					if ( !obj ) {
-						*var_b.evalPtr->entityNumberPtr = 0;
-
-						// st->b points to type_pointer, which is just a
-						// temporary that gets its type reassigned, so we store
-						// the real type in st->c so that we can do a type check
-						// during run time since we don't know what type the
-						// script object is at compile time because it comes
-						// from an entity
-					} else if ( !obj->GetTypeDef()->Inherits(
-									st->c->TypeDef() ) ) {
-						// Warning( "object '%s' cannot be converted to '%s'",
-						// obj->GetTypeName(), st->c->TypeDef()->Name() );
-						*var_b.evalPtr->entityNumberPtr = 0;
-					} else {
-						*var_b.evalPtr->entityNumberPtr =
-							*var_a.entityNumberPtr;
-					}
+				field = Get<byte *>( st->b );
+				if ( field ) {
+					// b is a temporary that gets its type reassigned, so the
+					// real type is in c
+					WriteValue( field,
+						CastObject( Get<int>( st->a ), st->c->TypeDef() ) );
 				}
 				break;
 
-			case OP_ADDRESS:
-				var_a = GetVariable( st->a );
-				var_c = GetVariable( st->c );
-				obj = GetScriptObject( *var_a.entityNumberPtr );
-				if ( obj ) {
-					var_c.evalPtr->bytePtr = &obj->data[st->b->value.ptrOffset];
-				} else {
-					var_c.evalPtr->bytePtr = nullptr;
+			case OP_STOREP_S:
+				field = Get<byte *>( st->b );
+				if ( field ) {
+					idStr::Copynz( reinterpret_cast<char *>( field ),
+						GetString( st->a ), MAX_STRING_LEN );
 				}
 				break;
 
+			case OP_STOREP_V:
+				field = Get<byte *>( st->b );
+				if ( field ) {
+					WriteValue( field, Get<idVec3>( st->a ) );
+				}
+				break;
+
+			case OP_STOREP_FTOS:
+				field = Get<byte *>( st->b );
+				if ( field ) {
+					idStr::Copynz( reinterpret_cast<char *>( field ),
+						FloatToString( Get<float>( st->a ) ), MAX_STRING_LEN );
+				}
+				break;
+
+			case OP_STOREP_BTOS:
+				field = Get<byte *>( st->b );
+				if ( field ) {
+					idStr::Copynz( reinterpret_cast<char *>( field ),
+						Get<int>( st->a ) ? "true" : "false", MAX_STRING_LEN );
+				}
+				break;
+
+			case OP_STOREP_VTOS:
+				field = Get<byte *>( st->b );
+				if ( field ) {
+					idStr::Copynz( reinterpret_cast<char *>( field ),
+						Get<idVec3>( st->a ).ToString(), MAX_STRING_LEN );
+				}
+				break;
+
+			case OP_STOREP_FTOBOOL:
+				field = Get<byte *>( st->b );
+				if ( field ) {
+					WriteValue<int>( field, Get<float>( st->a ) != 0.0f );
+				}
+				break;
+
+			case OP_STOREP_BOOLTOF:
+				field = Get<byte *>( st->b );
+				if ( field ) {
+					WriteValue<float>( field, Get<int>( st->a ) );
+				}
+				break;
+
+			//
+			// variables of script objects, zero if there is no object
+			//
 			case OP_INDIRECT_F:
-				var_a = GetVariable( st->a );
-				var_c = GetVariable( st->c );
-				obj = GetScriptObject( *var_a.entityNumberPtr );
-				if ( obj ) {
-					var.bytePtr = &obj->data[st->b->value.ptrOffset];
-					*var_c.floatPtr = *var.floatPtr;
-				} else {
-					*var_c.floatPtr = 0.0f;
-				}
+				Set( st->c, GetField<float>( st->a, st->b ) );
 				break;
 
 			case OP_INDIRECT_ENT:
-				var_a = GetVariable( st->a );
-				var_c = GetVariable( st->c );
-				obj = GetScriptObject( *var_a.entityNumberPtr );
-				if ( obj ) {
-					var.bytePtr = &obj->data[st->b->value.ptrOffset];
-					*var_c.entityNumberPtr = *var.entityNumberPtr;
-				} else {
-					*var_c.entityNumberPtr = 0;
-				}
-				break;
-
+			case OP_INDIRECT_OBJ:
 			case OP_INDIRECT_BOOL:
-				var_a = GetVariable( st->a );
-				var_c = GetVariable( st->c );
-				obj = GetScriptObject( *var_a.entityNumberPtr );
-				if ( obj ) {
-					var.bytePtr = &obj->data[st->b->value.ptrOffset];
-					*var_c.intPtr = *var.intPtr;
-				} else {
-					*var_c.intPtr = 0;
-				}
+				Set( st->c, GetField<int>( st->a, st->b ) );
 				break;
 
 			case OP_INDIRECT_S:
-				var_a = GetVariable( st->a );
-				obj = GetScriptObject( *var_a.entityNumberPtr );
-				if ( obj ) {
-					var.bytePtr = &obj->data[st->b->value.ptrOffset];
-					SetString( st->c, var.stringPtr );
-				} else {
-					SetString( st->c, "" );
-				}
+				field = GetField( st->a, st->b );
+				SetString( st->c,
+					field ? reinterpret_cast<const char *>( field ) : "" );
 				break;
 
 			case OP_INDIRECT_V:
-				var_a = GetVariable( st->a );
-				var_c = GetVariable( st->c );
-				obj = GetScriptObject( *var_a.entityNumberPtr );
-				if ( obj ) {
-					var.bytePtr = &obj->data[st->b->value.ptrOffset];
-					*var_c.vectorPtr = *var.vectorPtr;
-				} else {
-					var_c.vectorPtr->Zero();
-				}
+				field = GetField( st->a, st->b );
+				Set( st->c, field ? ReadValue<idVec3>( field ) : vec3_zero );
 				break;
 
-			case OP_INDIRECT_OBJ:
-				var_a = GetVariable( st->a );
-				var_c = GetVariable( st->c );
-				obj = GetScriptObject( *var_a.entityNumberPtr );
-				if ( !obj ) {
-					*var_c.entityNumberPtr = 0;
-				} else {
-					var.bytePtr = &obj->data[st->b->value.ptrOffset];
-					*var_c.entityNumberPtr = *var.entityNumberPtr;
-				}
-				break;
-
+			//
+			// arguments of the next call
+			//
 			case OP_PUSH_F:
-				var_a = GetVariable( st->a );
-				Push( *var_a.intPtr );
-				break;
+			case OP_PUSH_ENT:
+			case OP_PUSH_OBJ:
+			case OP_PUSH_OBJENT: Push( Get<int>( st->a ) ); break;
 
 			case OP_PUSH_FTOS:
-				var_a = GetVariable( st->a );
-				PushString( FloatToString( *var_a.floatPtr ) );
+				PushString( FloatToString( Get<float>( st->a ) ) );
 				break;
 
 			case OP_PUSH_BTOF:
-				var_a = GetVariable( st->a );
-				floatVal = *var_a.intPtr;
-				Push( *reinterpret_cast<int *>( &floatVal ) );
+				Push( std::bit_cast<int>( (float)Get<int>( st->a ) ) );
 				break;
 
-			case OP_PUSH_FTOB:
-				var_a = GetVariable( st->a );
-				if ( *var_a.floatPtr != 0.0f ) {
-					Push( 1 );
-				} else {
-					Push( 0 );
-				}
-				break;
+			case OP_PUSH_FTOB: Push( Get<float>( st->a ) != 0.0f ); break;
 
 			case OP_PUSH_VTOS:
-				var_a = GetVariable( st->a );
-				PushString( var_a.vectorPtr->ToString() );
+				PushString( Get<idVec3>( st->a ).ToString() );
 				break;
 
 			case OP_PUSH_BTOS:
-				var_a = GetVariable( st->a );
-				PushString( *var_a.intPtr ? "true" : "false" );
-				break;
-
-			case OP_PUSH_ENT:
-				var_a = GetVariable( st->a );
-				Push( *var_a.entityNumberPtr );
+				PushString( Get<int>( st->a ) ? "true" : "false" );
 				break;
 
 			case OP_PUSH_S: PushString( GetString( st->a ) ); break;
 
-			case OP_PUSH_V:
-				var_a = GetVariable( st->a );
-				PushVector( *var_a.vectorPtr );
-				break;
-
-			case OP_PUSH_OBJ:
-				var_a = GetVariable( st->a );
-				Push( *var_a.entityNumberPtr );
-				break;
-
-			case OP_PUSH_OBJENT:
-				var_a = GetVariable( st->a );
-				Push( *var_a.entityNumberPtr );
-				break;
+			case OP_PUSH_V: PushVector( Get<idVec3>( st->a ) ); break;
 
 			case OP_BREAK:
 			case OP_CONTINUE:

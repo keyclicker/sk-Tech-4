@@ -519,14 +519,16 @@
 262):	   519:          PUSH_S		a: string stack[24]
 262):	   520:         SYSCALL		a: const event println	b: const args 128
 263):	   521:          RETURN	
-266):	   522:   STORE_FTOBOOL		a: const float 1.000000	b: boolean global[103]
-267):	   523:         STORE_F		a: const float 0.000000	b: float global[347]
-269):	   524:            CALL		a: const function language_float
-270):	   525:            CALL		a: const function language_vector
-271):	   526:            CALL		a: const function language_string
-272):	   527:            CALL		a: const function language_flow
-273):	   528:            CALL		a: const function language_objects
-274):	   529:            CALL		a: const function language_threads
-275):	   530:          PUSH_S		a: const string "language_test done"
-275):	   531:         SYSCALL		a: const event println	b: const args 128
-276):	   532:          RETURN	
+266):	   522:          PUSH_S		a: const string "language_test"
+266):	   523:         SYSCALL		a: const event threadname	b: const args 128
+267):	   524:   STORE_FTOBOOL		a: const float 1.000000	b: boolean global[103]
+268):	   525:         STORE_F		a: const float 0.000000	b: float global[347]
+270):	   526:            CALL		a: const function language_float
+271):	   527:            CALL		a: const function language_vector
+272):	   528:            CALL		a: const function language_string
+273):	   529:            CALL		a: const function language_flow
+274):	   530:            CALL		a: const function language_objects
+275):	   531:            CALL		a: const function language_threads
+276):	   532:          PUSH_S		a: const string "language_test done"
+276):	   533:         SYSCALL		a: const event println	b: const args 128
+277):	   534:          RETURN	

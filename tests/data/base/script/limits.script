@@ -1,0 +1,140 @@
+// The edges of the script language: numbers no integer can hold, strings that
+// don't fit, objects that aren't there. The test compares what is printed.
+
+object limits_empty {
+	void	hello();
+};
+
+void limits_empty::hello() {
+	sys.println( "hello" );
+}
+
+object limits_holder {
+	float	number;
+	string	text;
+	vector	place;
+	boolean	flag;
+	entity	who;
+
+	float	twice();
+};
+
+float limits_holder::twice() {
+	return number * 2;
+}
+
+// an object without variables takes room in a global as well
+limits_empty	limits_before;
+float			limits_after = 5;
+
+boolean	limits_true = true;
+boolean	limits_false = false;
+boolean	limits_negative = -1;
+
+void limits_numbers() {
+	float huge = 1000000;
+	float small = 0.5;
+	float x = 7;
+
+	huge = huge * huge * huge * huge * huge;
+	sys.println( "huge " + huge );
+	sys.println( "minus huge " + ( -huge ) );
+	sys.println( "divide by zero " + ( x / 0 ) );
+
+	// what does not fit an integer is the smallest one
+	sys.println( "integer " + int( huge ) + " " + int( -huge ) );
+	sys.println( "bits " + ( huge & 1 ) + " " + ( huge | 1 ) + " "
+		+ ( ~huge ) );
+	sys.println( "in range " + int( 2147483520 ) + " " + int( -2147483648 ) );
+
+	// % works on the whole parts
+	sys.println( "modulo " + ( 7.9 % 4.9 ) + " " + ( -x % 4 ) + " "
+		+ ( -huge % -1 ) );
+	sys.println( "modulo zero " + ( x % small ) );
+	x %= small;
+	sys.println( "assigned " + x );
+	x = 7;
+	x %= 0;
+	sys.println( "assigned zero " + x );
+
+	// one pair of parentheses is enough
+	x = 7;
+	sys.println( "int of a division " + int( x / 2 ) );
+
+	// the bits decide, and -0 has one set
+	x = 0;
+	if ( x * -1 ) {
+		sys.println( "minus zero is true" );
+	}
+}
+
+void limits_strings() {
+	string s = "0123456789";
+	float i;
+
+	for ( i = 0; i < 5; i++ ) {
+		s = s + s;
+	}
+	sys.println( "length " + sys.strLength( s ) );
+	s = 1.5 + s;
+	sys.println( "in front " + sys.strLength( s ) + " "
+		+ sys.strLeft( s, 10 ) );
+
+	sys.println( "parts '" + sys.strLeft( s, -1 ) + sys.strRight( s, -1 )
+		+ sys.strSkip( "ab", 5 ) + sys.strMid( "ab", 5, 1 )
+		+ sys.strMid( "abc", -2, 2 ) + sys.strMid( "abc", 1, 2147483520 )
+		+ "'" );
+	sys.println( "not a number " + sys.strToFloat( "text" ) );
+}
+
+void limits_objects() {
+	limits_holder none;
+
+	none = $null_entity;
+	none.number = 3;
+	none.text = "text";
+	none.place = '1 2 3';
+	none.flag = true;
+	none.who = $platform;
+	none.number++;
+	sys.println( "no object " + none.number + " '" + none.text + "' "
+		+ none.place + " " + ( !none.flag ) + ( !none.who ) );
+	sys.println( "no function " + none.twice() );
+
+	// an entity whose object has no variables passes for one without object
+	limits_before = $limits_empty;
+	limits_before.hello();
+	sys.println( "empty object " + ( !limits_before ) + " " + limits_after );
+}
+
+float limits_depth( float depth ) {
+	if ( depth > 1 ) {
+		return 1 + limits_depth( depth - 1 );
+	}
+	return 1;
+}
+
+void limits_test() {
+	sys.threadname( "limits_test" );
+	sys.setSpawnArg( "scriptobject", "limits_empty" );
+	sys.setSpawnArg( "name", "limits_empty" );
+	sys.spawn( "test_scripted" );
+
+	limits_numbers();
+	limits_strings();
+	limits_objects();
+
+	// a statement can start with an entity that has the name of a type
+	$limits_empty.remove();
+
+	sys.println( "booleans " + ( !limits_true ) + ( !limits_false )
+		+ ( !limits_negative ) );
+	sys.println( "calls " + limits_depth( 60 ) );
+	sys.println( "limits_test done" );
+}
+
+// more calls than there is room for
+void limits_overflow() {
+	sys.waitFrame();
+	limits_depth( 100 );
+}

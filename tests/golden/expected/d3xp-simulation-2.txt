@@ -132,4 +132,4 @@ entity 4094 idWorldspawn_worldspawn_4094 idWorldspawn
 	health 0 hidden 0 think 0x0 args 0x348aebc9
 	physics rest 1 contacts 0 contents 0x0
 random 0xbefa9bdb
-globals 0xccd271c1
+globals 0xfffbc5ad

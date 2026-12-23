@@ -94,3 +94,40 @@ TEST( script, waitingEventsAreSaved ) {
 	idGolden::Frames( 90 );
 	CHECK_SAME_TEXT( idGolden::EndLog(), played );
 }
+
+TEST( script, limits ) {
+	idGolden::PlayMap( "rooms" );
+
+	idGolden::BeginLog();
+	idGolden::Command( "script limits_test()\n" );
+	idGolden::Frames( 2 );
+	const idStr log = idGolden::EndLog();
+
+	CHECK( log.Find( "limits_test done" ) >= 0 );
+	CHECK_GOLDEN( "limits.txt", log );
+}
+
+TEST( script, overflowEndsTheGame ) {
+	idGolden::PlayMap( "rooms" );
+	idGolden::Command( "script limits_overflow()\n" );
+
+	idGolden::BeginLog();
+	idGolden::Frames( 5 );
+	CHECK( idGolden::EndLog().Find( "call stack overflow" ) >= 0 );
+}
+
+// a function from the console is not in the scripts of the next game
+TEST( script, saveWithConsoleScript ) {
+	idGolden::PlayMap( "rooms" );
+	idGolden::Command( "script sys.wait( 100 )\n" );
+	idGolden::Frames( 5 );
+	idGolden::Command( "saveGame console\n" );
+
+	// the level starts over
+	idGolden::BeginLog();
+	idGolden::ChangeMap( "loadGame console\n" );
+	idGolden::Frames( 1 );
+	const idStr log = idGolden::EndLog();
+	CHECK( log.Find( "script 'console' of the saved game" ) >= 0 );
+	CHECK( log.Find( "Game Map Init ---" ) >= 0 );
+}
