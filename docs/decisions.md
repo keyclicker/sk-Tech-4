@@ -308,3 +308,18 @@ downloads and runs one. It sets only cvars that are user info or synced
 over the network.
 Passed over: a master server of our own, which somebody has to run;
 dropping the protocol, which a mod's community may still use.
+
+## 33. Text is Latin-1 inside, UTF-8 outside
+
+A character is one byte everywhere in the engine: in idStr, the fonts, the
+console, the edit fields and id's data. SDL and the clipboard speak UTF-8,
+`sys/` translates at that border and a character that Latin-1 lacks is
+dropped. A terminal is such a border too.
+Passed over: UTF-8 inside, which needs other fonts, and breaks every
+`str[i]` and every string file of the original game.
+
+## 34. A process ends without its static destructors
+
+`Quit` and `Error` shut the engine down in its own order, then leave with
+`_Exit` after flushing the files. The destructors of static objects ran
+after that, in an order nobody chose, on allocators that were gone.

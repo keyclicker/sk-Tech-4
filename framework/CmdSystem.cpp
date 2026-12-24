@@ -34,6 +34,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../idlib/precompiled.h"
 
+#include <algorithm>
+#include <list>
+#include <vector>
+
 /*
 ==============================================================================
 
@@ -43,13 +47,14 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 struct commandDef_t {
-	commandDef_t   *next;
-	char           *name;
+	idStr           name;
 	cmdFunction_t   function;
 	argCompletion_t argCompletion;
 	int             flags;
-	char           *description;
+	idStr           description;
 };
+
+using commandList_t = std::list<commandDef_t>;
 
 class idCmdSystemLocal : public idCmdSystem {
 public:
@@ -81,17 +86,18 @@ public:
 	void SetupReloadEngine( const idCmdArgs &args ) override;
 	bool PostReloadEngine() override;
 
-	void SetWait( int numFrames ) { wait = numFrames; }
-	commandDef_t *GetCommands() const { return commands; }
+	void SetWait( int numFrames ) { wait = std::max( numFrames, 0 ); }
+	const commandList_t &GetCommands() const { return commands; }
 
 private:
 	static const int MAX_CMD_BUFFER = 0x10000;
 
-	commandDef_t *commands;
+	// the command that ran last comes first
+	commandList_t commands;
 
-	int  wait;
-	int  textLength;
-	byte textBuf[MAX_CMD_BUFFER];
+	int  wait;                    // frames to leave the buffer alone
+	int  textLength;              // always below MAX_CMD_BUFFER
+	char textBuf[MAX_CMD_BUFFER]; // not terminated
 
 	idStr     completionString;
 	idStrList completionParms;
@@ -103,6 +109,8 @@ private:
 	// commands have been processed
 	idCmdArgs postReload;
 
+	bool CommandIsAllowed( const commandDef_t &cmd ) const;
+	int LineLength() const;
 	void ExecuteTokenizedString( const idCmdArgs &args );
 	void ExecuteCommandText( const char *text );
 	void InsertCommandText( const char *text );
@@ -120,7 +128,6 @@ private:
 	static void Echo_f( const idCmdArgs &args );
 	static void Parse_f( const idCmdArgs &args );
 	static void Wait_f( const idCmdArgs &args );
-	static void PrintMemInfo_f( const idCmdArgs &args );
 };
 
 idCmdSystemLocal cmdSystemLocal;
@@ -131,47 +138,31 @@ idCmdSystem     *cmdSystem = &cmdSystemLocal;
 idCmdSystemLocal::ListByFlags
 ============
 */
-// NOTE: the const wonkyness is required to make msvc happy
-template<>
-ID_INLINE int idListSortCompare(
-	const commandDef_t *const *a, const commandDef_t *const *b ) {
-	return idStr::Icmp( ( *a )->name, ( *b )->name );
-}
-
 void idCmdSystemLocal::ListByFlags( const idCmdArgs &args, cmdFlags_t flags ) {
-	int                          i;
-	idStr                        match;
-	const commandDef_t          *cmd;
-	idList<const commandDef_t *> cmdList;
+	idStr match = args.Args( 1, -1 );
+	match.Replace( " ", "" );
 
-	if ( args.Argc() > 1 ) {
-		match = args.Args( 1, -1 );
-		match.Replace( " ", "" );
-	} else {
-		match = "";
-	}
-
-	for ( cmd = cmdSystemLocal.GetCommands(); cmd; cmd = cmd->next ) {
-		if ( !( cmd->flags & flags ) ) {
+	std::vector<const commandDef_t *> matches;
+	for ( const commandDef_t &cmd : cmdSystemLocal.GetCommands() ) {
+		if ( !( cmd.flags & flags ) ) {
 			continue;
 		}
-		if ( match.Length()
-			&& idStr( cmd->name ).Filter( match, false ) == 0 ) {
-			continue;
+		if ( match.IsEmpty() || cmd.name.Filter( match, false ) ) {
+			matches.push_back( &cmd );
 		}
-
-		cmdList.Append( cmd );
 	}
 
-	cmdList.Sort();
+	std::ranges::sort(
+		matches, []( const commandDef_t *a, const commandDef_t *b ) {
+			return a->name.Icmp( b->name ) < 0;
+		} );
 
-	for ( i = 0; i < cmdList.Num(); i++ ) {
-		cmd = cmdList[i];
-
-		common->Printf( "  %-21s %s\n", cmd->name, cmd->description );
+	for ( const commandDef_t *cmd : matches ) {
+		common->Printf(
+			"  %-21s %s\n", cmd->name.c_str(), cmd->description.c_str() );
 	}
 
-	common->Printf( "%i commands\n", cmdList.Num() );
+	common->Printf( "%zu commands\n", matches.size() );
 }
 
 /*
@@ -362,14 +353,7 @@ idCmdSystemLocal::Shutdown
 ============
 */
 void idCmdSystemLocal::Shutdown() {
-	commandDef_t *cmd;
-
-	for ( cmd = commands; cmd; cmd = commands ) {
-		commands = commands->next;
-		Mem_Free( cmd->name );
-		Mem_Free( cmd->description );
-		delete cmd;
-	}
+	commands.clear();
 
 	completionString.Clear();
 	completionParms.Clear();
@@ -384,28 +368,24 @@ idCmdSystemLocal::AddCommand
 */
 void idCmdSystemLocal::AddCommand( const char *cmdName, cmdFunction_t function,
 	int flags, const char *description, argCompletion_t argCompletion ) {
-	commandDef_t *cmd;
-
 	// fail if the command already exists
-	for ( cmd = commands; cmd; cmd = cmd->next ) {
-		if ( idStr::Cmp( cmdName, cmd->name ) == 0 ) {
-			if ( function != cmd->function ) {
-				common->Printf(
-					"idCmdSystemLocal::AddCommand: %s already defined\n",
-					cmdName );
-			}
-			return;
+	for ( const commandDef_t &cmd : commands ) {
+		if ( cmd.name.Cmp( cmdName ) != 0 ) {
+			continue;
 		}
+
+		if ( function != cmd.function ) {
+			common->Printf(
+				"idCmdSystemLocal::AddCommand: %s already defined\n", cmdName );
+		}
+		return;
 	}
 
-	cmd = new commandDef_t;
-	cmd->name = Mem_CopyString( cmdName );
-	cmd->function = function;
-	cmd->argCompletion = argCompletion;
-	cmd->flags = flags;
-	cmd->description = Mem_CopyString( description );
-	cmd->next = commands;
-	commands = cmd;
+	commands.push_front( { .name = cmdName,
+		.function = function,
+		.argCompletion = argCompletion,
+		.flags = flags,
+		.description = description } );
 }
 
 /*
@@ -414,18 +394,9 @@ idCmdSystemLocal::RemoveCommand
 ============
 */
 void idCmdSystemLocal::RemoveCommand( const char *cmdName ) {
-	commandDef_t *cmd, **last;
-
-	for ( last = &commands, cmd = *last; cmd; cmd = *last ) {
-		if ( idStr::Cmp( cmdName, cmd->name ) == 0 ) {
-			*last = cmd->next;
-			Mem_Free( cmd->name );
-			Mem_Free( cmd->description );
-			delete cmd;
-			return;
-		}
-		last = &cmd->next;
-	}
+	std::erase_if( commands, [cmdName]( const commandDef_t &cmd ) {
+		return cmd.name.Cmp( cmdName ) == 0;
+	} );
 }
 
 /*
@@ -434,18 +405,8 @@ idCmdSystemLocal::RemoveFlaggedCommands
 ============
 */
 void idCmdSystemLocal::RemoveFlaggedCommands( int flags ) {
-	commandDef_t *cmd, **last;
-
-	for ( last = &commands, cmd = *last; cmd; cmd = *last ) {
-		if ( cmd->flags & flags ) {
-			*last = cmd->next;
-			Mem_Free( cmd->name );
-			Mem_Free( cmd->description );
-			delete cmd;
-			continue;
-		}
-		last = &cmd->next;
-	}
+	std::erase_if( commands,
+		[flags]( const commandDef_t &cmd ) { return cmd.flags & flags; } );
 }
 
 /*
@@ -455,10 +416,8 @@ idCmdSystemLocal::CommandCompletion
 */
 void idCmdSystemLocal::CommandCompletion(
 	void ( *callback )( const char *s ) ) {
-	commandDef_t *cmd;
-
-	for ( cmd = commands; cmd; cmd = cmd->next ) {
-		callback( cmd->name );
+	for ( const commandDef_t &cmd : commands ) {
+		callback( cmd.name );
 	}
 }
 
@@ -469,20 +428,31 @@ idCmdSystemLocal::ArgCompletion
 */
 void idCmdSystemLocal::ArgCompletion(
 	const char *cmdString, void ( *callback )( const char *s ) ) {
-	commandDef_t *cmd;
-	idCmdArgs     args;
-
+	idCmdArgs args;
 	args.TokenizeString( cmdString, false );
 
-	for ( cmd = commands; cmd; cmd = cmd->next ) {
-		if ( !cmd->argCompletion ) {
-			continue;
-		}
-		if ( idStr::Icmp( args.Argv( 0 ), cmd->name ) == 0 ) {
-			cmd->argCompletion( args, callback );
+	for ( const commandDef_t &cmd : commands ) {
+		if ( cmd.argCompletion && cmd.name.Icmp( args.Argv( 0 ) ) == 0 ) {
+			cmd.argCompletion( args, callback );
 			break;
 		}
 	}
+}
+
+/*
+============
+idCmdSystemLocal::CommandIsAllowed
+
+Cheats and tools are off in a multiplayer game that doesn't allow them.
+============
+*/
+bool idCmdSystemLocal::CommandIsAllowed( const commandDef_t &cmd ) const {
+	if ( !( cmd.flags & ( CMD_FL_CHEAT | CMD_FL_TOOL ) ) ) {
+		return true;
+	}
+
+	return !session || !session->IsMultiplayer()
+		|| cvarSystem->GetCVarBool( "net_allowCheats" );
 }
 
 /*
@@ -491,36 +461,30 @@ idCmdSystemLocal::ExecuteTokenizedString
 ============
 */
 void idCmdSystemLocal::ExecuteTokenizedString( const idCmdArgs &args ) {
-	commandDef_t *cmd, **prev;
-
 	// execute the command line
 	if ( !args.Argc() ) {
 		return; // no tokens
 	}
 
 	// check registered command functions
-	for ( prev = &commands; *prev; prev = &cmd->next ) {
-		cmd = *prev;
-		if ( idStr::Icmp( args.Argv( 0 ), cmd->name ) == 0 ) {
-			// rearrange the links so that the command will be
-			// near the head of the list next time it is used
-			*prev = cmd->next;
-			cmd->next = commands;
-			commands = cmd;
+	const auto cmd =
+		std::ranges::find_if( commands, [&args]( const commandDef_t &c ) {
+			return c.name.Icmp( args.Argv( 0 ) ) == 0;
+		} );
 
-			if ( ( cmd->flags & ( CMD_FL_CHEAT | CMD_FL_TOOL ) ) && session
-				&& session->IsMultiplayer()
-				&& !cvarSystem->GetCVarBool( "net_allowCheats" ) ) {
-				common->Printf( "Command '%s' not valid in multiplayer mode.\n",
-					cmd->name );
-				return;
-			}
-			// perform the action
-			if ( !cmd->function ) {
-				break;
-			} else {
-				cmd->function( args );
-			}
+	if ( cmd != commands.end() ) {
+		// the command will be found faster the next time it is used
+		commands.splice( commands.begin(), commands, cmd );
+
+		if ( !CommandIsAllowed( *cmd ) ) {
+			common->Printf( "Command '%s' not valid in multiplayer mode.\n",
+				cmd->name.c_str() );
+			return;
+		}
+
+		// perform the action, which may remove the command
+		if ( cmd->function ) {
+			cmd->function( args );
 			return;
 		}
 	}
@@ -553,24 +517,17 @@ Adds a \n to the text
 ============
 */
 void idCmdSystemLocal::InsertCommandText( const char *text ) {
-	int len;
-	int i;
-
-	len = strlen( text ) + 1;
-	if ( len + textLength > (int)sizeof( textBuf ) ) {
+	const int len = strlen( text ) + 1;
+	if ( textLength + len >= MAX_CMD_BUFFER ) {
 		common->Printf( "idCmdSystemLocal::InsertText: buffer overflow\n" );
 		return;
 	}
 
 	// move the existing command text
-	for ( i = textLength - 1; i >= 0; i-- ) {
-		textBuf[i + len] = textBuf[i];
-	}
+	memmove( textBuf + len, textBuf, textLength );
 
-	// copy the new text in
+	// copy the new text in, and add a \n
 	memcpy( textBuf, text, len - 1 );
-
-	// add a \n
 	textBuf[len - 1] = '\n';
 
 	textLength += len;
@@ -584,16 +541,14 @@ Adds command text at the end of the buffer, does NOT add a final \n
 ============
 */
 void idCmdSystemLocal::AppendCommandText( const char *text ) {
-	int l;
-
-	l = strlen( text );
-
-	if ( textLength + l >= (int)sizeof( textBuf ) ) {
+	const int len = strlen( text );
+	if ( textLength + len >= MAX_CMD_BUFFER ) {
 		common->Printf( "idCmdSystemLocal::AppendText: buffer overflow\n" );
 		return;
 	}
-	memcpy( textBuf + textLength, text, l );
-	textLength += l;
+
+	memcpy( textBuf + textLength, text, len );
+	textLength += len;
 }
 
 /*
@@ -649,15 +604,35 @@ void idCmdSystemLocal::BufferCommandArgs(
 
 /*
 ============
+idCmdSystemLocal::LineLength
+
+Length of the first command in the buffer. Commands end at a line break or at a
+semicolon outside quotes.
+============
+*/
+int idCmdSystemLocal::LineLength() const {
+	bool quoted = false;
+
+	for ( int i = 0; i < textLength; i++ ) {
+		const char c = textBuf[i];
+
+		if ( c == '"' ) {
+			quoted = !quoted;
+		}
+		if ( c == '\n' || c == '\r' || ( c == ';' && !quoted ) ) {
+			return i;
+		}
+	}
+
+	return textLength;
+}
+
+/*
+============
 idCmdSystemLocal::ExecuteCommandBuffer
 ============
 */
 void idCmdSystemLocal::ExecuteCommandBuffer() {
-	int       i;
-	char     *text;
-	int       quotes;
-	idCmdArgs args;
-
 	while ( textLength ) {
 		if ( wait ) {
 			// skip out while text still remains in buffer, leaving it for next
@@ -666,42 +641,24 @@ void idCmdSystemLocal::ExecuteCommandBuffer() {
 			break;
 		}
 
-		// find a \n or ; line break
-		text = (char *)textBuf;
+		const int length = LineLength();
+		textBuf[length] = '\0';
 
-		quotes = 0;
-		for ( i = 0; i < textLength; i++ ) {
-			if ( text[i] == '"' ) {
-				quotes++;
-			}
-			if ( !( quotes & 1 ) && text[i] == ';' ) {
-				break; // don't break if inside a quoted string
-			}
-			if ( text[i] == '\n' || text[i] == '\r' ) {
-				break;
-			}
-		}
-
-		text[i] = 0;
-
-		if ( !idStr::Cmp( text, "_execTokenized" ) ) {
+		// the marker is only text, so anyone can type it
+		idCmdArgs args;
+		if ( idStr::Cmp( textBuf, "_execTokenized" ) != 0 ) {
+			args.TokenizeString( textBuf, false );
+		} else if ( tokenizedCmds.Num() ) {
 			args = tokenizedCmds[0];
 			tokenizedCmds.RemoveIndex( 0 );
-		} else {
-			args.TokenizeString( text, false );
 		}
 
 		// delete the text from the command buffer and move remaining commands
-		// down this is necessary because commands (exec) can insert data at the
-		// beginning of the text buffer
-
-		if ( i == textLength ) {
-			textLength = 0;
-		} else {
-			i++;
-			textLength -= i;
-			memmove( text, text + i, textLength );
-		}
+		// down. this is necessary because commands (exec) can insert data at
+		// the beginning of the text buffer
+		const int used = std::min( length + 1, textLength );
+		textLength -= used;
+		memmove( textBuf, textBuf + used, textLength );
 
 		// execute the command line that we have already tokenized
 		ExecuteTokenizedString( args );

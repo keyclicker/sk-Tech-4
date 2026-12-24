@@ -299,10 +299,8 @@ void buttonState_t::SetKeyState( int keystate, bool toggle ) {
 	}
 }
 
-const int NUM_USER_COMMANDS =
-	sizeof( userCmdStrings ) / sizeof( userCmdString_t );
-
-const int MAX_CHAT_BUFFER = 127;
+// without the end of the list
+const int NUM_USER_COMMANDS = std::size( userCmdStrings ) - 1;
 
 class idUsercmdGenLocal : public idUsercmdGen {
 public:
@@ -967,6 +965,10 @@ Handles async mouse/keyboard button actions
 ===================
 */
 void idUsercmdGenLocal::Key( int keyNum, bool down ) {
+	if ( keyNum < 0 || keyNum >= K_LAST_KEY ) {
+		return;
+	}
+
 	// Sanity check, sometimes we get double message :(
 	if ( keyState[keyNum] == down ) {
 		return;

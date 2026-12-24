@@ -34,6 +34,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../idlib/precompiled.h"
 
+#include <algorithm>
+
 static autoComplete_t globalAutoComplete;
 
 /*
@@ -58,9 +60,8 @@ static void FindMatches( const char *s ) {
 
 	// cut currentMatch to the amount common with s
 	for ( i = 0; s[i]; i++ ) {
-		if ( tolower( globalAutoComplete.currentMatch[i] )
-			!= tolower( s[i] ) ) {
-			globalAutoComplete.currentMatch[i] = 0;
+		if ( idStr::ToLower( globalAutoComplete.currentMatch[i] )
+			!= idStr::ToLower( s[i] ) ) {
 			break;
 		}
 	}
@@ -126,12 +127,6 @@ idEditField::idEditField() {
 
 /*
 ===============
-idEditField::~idEditField
-===============
-*/
-
-/*
-===============
 idEditField::Clear
 ===============
 */
@@ -159,8 +154,21 @@ idEditField::SetCursor
 ===============
 */
 void idEditField::SetCursor( int c ) {
-	assert( c <= MAX_EDIT_LINE );
+	assert( c < MAX_EDIT_LINE );
 	cursor = c;
+}
+
+/*
+===============
+idEditField::ScrollToCursor
+===============
+*/
+void idEditField::ScrollToCursor() {
+	if ( cursor < scroll ) {
+		scroll = cursor;
+	} else if ( cursor >= scroll + widthInChars ) {
+		scroll = cursor - widthInChars + 1;
+	}
 }
 
 /*
@@ -338,9 +346,7 @@ void idEditField::CharEvent( int ch ) {
 		if ( cursor > 0 ) {
 			memmove( buffer + cursor - 1, buffer + cursor, len + 1 - cursor );
 			cursor--;
-			if ( cursor < scroll ) {
-				scroll--;
-			}
+			ScrollToCursor();
 		}
 		return;
 	}
@@ -353,14 +359,12 @@ void idEditField::CharEvent( int ch ) {
 
 	if ( ch == 'e' - 'a' + 1 ) { // ctrl-e is end
 		cursor = len;
-		scroll = cursor - widthInChars;
+		ScrollToCursor();
 		return;
 	}
 
-	//
-	// ignore any other non printable chars
-	//
-	if ( ch < 32 ) {
+	// ignore any other non printable chars, and what isn't Latin-1
+	if ( ch < 32 || ch > 255 ) {
 		return;
 	}
 
@@ -379,9 +383,7 @@ void idEditField::CharEvent( int ch ) {
 		cursor++;
 	}
 
-	if ( cursor >= widthInChars ) {
-		scroll++;
-	}
+	ScrollToCursor();
 
 	if ( cursor == len + 1 ) {
 		buffer[cursor] = 0;
@@ -433,9 +435,7 @@ void idEditField::KeyDownEvent( int key ) {
 			cursor = len;
 		}
 
-		if ( cursor >= scroll + widthInChars ) {
-			scroll = cursor - widthInChars + 1;
-		}
+		ScrollToCursor();
 
 		if ( autoComplete.length > 0 ) {
 			autoComplete.length = cursor;
@@ -460,9 +460,7 @@ void idEditField::KeyDownEvent( int key ) {
 		if ( cursor < 0 ) {
 			cursor = 0;
 		}
-		if ( cursor < scroll ) {
-			scroll = cursor;
-		}
+		ScrollToCursor();
 
 		if ( autoComplete.length ) {
 			autoComplete.length = cursor;
@@ -484,9 +482,7 @@ void idEditField::KeyDownEvent( int key ) {
 	if ( key == K_END
 		|| ( tolower( key ) == 'e' && idKeyInput::IsDown( K_CTRL ) ) ) {
 		cursor = len;
-		if ( cursor >= scroll + widthInChars ) {
-			scroll = cursor - widthInChars + 1;
-		}
+		ScrollToCursor();
 		if ( autoComplete.length ) {
 			autoComplete.length = cursor;
 			autoComplete.valid = false;
@@ -557,28 +553,12 @@ idEditField::Draw
 */
 void idEditField::Draw(
 	int x, int y, int width, bool showCursor, const idMaterial *shader ) {
-	int  len;
-	int  drawLen;
-	int  prestep;
-	int  cursorChar;
-	char str[MAX_EDIT_LINE];
-	int  size;
+	const int len = strlen( buffer );
 
-	size = SMALLCHAR_WIDTH;
-
-	drawLen = widthInChars;
-	len = strlen( buffer ) + 1;
-
-	// guarantee that cursor will be visible
-	if ( len <= drawLen ) {
-		prestep = 0;
-	} else {
-		if ( scroll + drawLen > len ) {
-			scroll = len - drawLen;
-			if ( scroll < 0 ) {
-				scroll = 0;
-			}
-		}
+	// guarantee that cursor will be visible, with room for it after the text
+	int prestep = 0;
+	if ( len >= widthInChars ) {
+		scroll = std::clamp( scroll, 0, len + 1 - widthInChars );
 		prestep = scroll;
 
 		// Skip color code
@@ -590,20 +570,11 @@ void idEditField::Draw(
 		}
 	}
 
-	if ( prestep + drawLen > len ) {
-		drawLen = len - prestep;
-	}
-
-	// extract <drawLen> characters from the field at <prestep>
-	if ( drawLen >= MAX_EDIT_LINE ) {
-		common->Error( "drawLen >= MAX_EDIT_LINE" );
-	}
-
-	memcpy( str, buffer + prestep, drawLen );
-	str[drawLen] = 0;
+	const idStr text(
+		buffer, prestep, std::min( prestep + widthInChars, len ) );
 
 	// draw it
-	renderSystem->DrawSmallStringExt( x, y, str, colorWhite, false, shader );
+	renderSystem->DrawSmallStringExt( x, y, text, colorWhite, false, shader );
 
 	// draw the cursor
 	if ( !showCursor ) {
@@ -614,20 +585,18 @@ void idEditField::Draw(
 		return; // off blink
 	}
 
-	if ( idKeyInput::GetOverstrikeMode() ) {
-		cursorChar = 11;
-	} else {
-		cursorChar = 10;
-	}
+	const int cursorChar = idKeyInput::GetOverstrikeMode() ? 11 : 10;
 
-	// Move the cursor back to account for color codes
-	for ( int i = 0; i < cursor; i++ ) {
-		if ( idStr::IsColor( &str[i] ) ) {
+	// color codes take no room on the screen
+	int column = 0;
+	for ( int i = prestep; i < cursor; i++ ) {
+		if ( idStr::IsColor( buffer + i ) ) {
 			i++;
-			prestep += 2;
+		} else {
+			column++;
 		}
 	}
 
 	renderSystem->DrawSmallChar(
-		x + ( cursor - prestep ) * size, y, cursorChar, shader );
+		x + column * SMALLCHAR_WIDTH, y, cursorChar, shader );
 }

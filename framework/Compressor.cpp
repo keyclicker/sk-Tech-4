@@ -242,9 +242,6 @@ public:
 	void FinishCompress() override;
 	float GetCompressionRatio() const override;
 
-	int Write( const void *inData, int inLength ) override;
-	int Read( void *outData, int outLength ) override;
-
 protected:
 	byte buffer[65536];
 	int  wordLength;
@@ -532,26 +529,6 @@ int idCompressor_BitStream::Compare( const byte *src1, int bitPtr1,
 
 /*
 ================
-idCompressor_BitStream::Write
-================
-*/
-int idCompressor_BitStream::Write( const void *inData, int inLength ) {
-	int i;
-
-	if ( compress == false || inLength <= 0 ) {
-		return 0;
-	}
-
-	InitCompress( inData, inLength );
-
-	for ( i = 0; i < inLength; i++ ) {
-		WriteBits( ReadBits( 8 ), 8 );
-	}
-	return i;
-}
-
-/*
-================
 idCompressor_BitStream::FinishCompress
 ================
 */
@@ -570,26 +547,6 @@ void idCompressor_BitStream::FinishCompress() {
 
 /*
 ================
-idCompressor_BitStream::Read
-================
-*/
-int idCompressor_BitStream::Read( void *outData, int outLength ) {
-	int i;
-
-	if ( compress == true || outLength <= 0 ) {
-		return 0;
-	}
-
-	InitDecompress( outData, outLength );
-
-	for ( i = 0; i < outLength && readLength >= 0; i++ ) {
-		WriteBits( ReadBits( 8 ), 8 );
-	}
-	return i;
-}
-
-/*
-================
 idCompressor_BitStream::GetCompressionRatio
 ================
 */
@@ -599,120 +556,6 @@ float idCompressor_BitStream::GetCompressionRatio() const {
 	} else {
 		return ( writeTotalBytes - readTotalBytes ) * 100.0f / writeTotalBytes;
 	}
-}
-
-/*
-==============================================================================
-
-    idCompressor_RunLength
-
-    The following algorithm implements run length compression with an arbitrary
-    word size.
-
-==============================================================================
-*/
-
-class idCompressor_RunLength : public idCompressor_BitStream {
-public:
-	idCompressor_RunLength() = default;
-
-	void Init( idFile *f, bool compress, int wordLength ) override;
-
-	int Write( const void *inData, int inLength ) override;
-	int Read( void *outData, int outLength ) override;
-
-private:
-	int runLengthCode;
-};
-
-/*
-================
-idCompressor_RunLength::Init
-================
-*/
-void idCompressor_RunLength::Init( idFile *f, bool compress, int wordLength ) {
-	idCompressor_BitStream::Init( f, compress, wordLength );
-	runLengthCode = ( 1 << wordLength ) - 1;
-}
-
-/*
-================
-idCompressor_RunLength::Write
-================
-*/
-int idCompressor_RunLength::Write( const void *inData, int inLength ) {
-	int bits, nextBits, count;
-
-	if ( compress == false || inLength <= 0 ) {
-		return 0;
-	}
-
-	InitCompress( inData, inLength );
-
-	while ( readByte <= readLength ) {
-		count = 1;
-		bits = ReadBits( wordLength );
-		for ( nextBits = ReadBits( wordLength ); nextBits == bits;
-			nextBits = ReadBits( wordLength ) ) {
-			count++;
-			if ( count >= ( 1 << wordLength ) ) {
-				if ( count >= ( 1 << wordLength ) + 3
-					|| bits == runLengthCode ) {
-					break;
-				}
-			}
-		}
-		if ( nextBits != bits ) {
-			UnreadBits( wordLength );
-		}
-		if ( count > 3 || bits == runLengthCode ) {
-			WriteBits( runLengthCode, wordLength );
-			WriteBits( bits, wordLength );
-			if ( bits != runLengthCode ) {
-				count -= 3;
-			}
-			WriteBits( count - 1, wordLength );
-		} else {
-			while ( count-- ) {
-				WriteBits( bits, wordLength );
-			}
-		}
-	}
-
-	return inLength;
-}
-
-/*
-================
-idCompressor_RunLength::Read
-================
-*/
-int idCompressor_RunLength::Read( void *outData, int outLength ) {
-	int bits, count;
-
-	if ( compress == true || outLength <= 0 ) {
-		return 0;
-	}
-
-	InitDecompress( outData, outLength );
-
-	while ( writeByte <= writeLength && readLength >= 0 ) {
-		bits = ReadBits( wordLength );
-		if ( bits == runLengthCode ) {
-			bits = ReadBits( wordLength );
-			count = ReadBits( wordLength ) + 1;
-			if ( bits != runLengthCode ) {
-				count += 3;
-			}
-			while ( count-- ) {
-				WriteBits( bits, wordLength );
-			}
-		} else {
-			WriteBits( bits, wordLength );
-		}
-	}
-
-	return writeByte;
 }
 
 /*
@@ -1366,404 +1209,6 @@ float idCompressor_Huffman::GetCompressionRatio() const {
 /*
 ==============================================================================
 
-    idCompressor_Arithmetic
-
-    The following algorithm is based on the Arithmetic Coding methods described
-    by Mark Nelson. The probability table is implicitly stored.
-
-==============================================================================
-*/
-
-const int AC_WORD_LENGTH = 8;
-const int AC_NUM_BITS = 16;
-const int AC_MSB_SHIFT = 15;
-const int AC_MSB2_SHIFT = 14;
-const int AC_MSB_MASK = 0x8000;
-const int AC_MSB2_MASK = 0x4000;
-const int AC_HIGH_INIT = 0xffff;
-const int AC_LOW_INIT = 0x0000;
-
-class idCompressor_Arithmetic : public idCompressor_BitStream {
-public:
-	idCompressor_Arithmetic() = default;
-
-	void Init( idFile *f, bool compress, int wordLength ) override;
-	void FinishCompress() override;
-
-	int Write( const void *inData, int inLength ) override;
-	int Read( void *outData, int outLength ) override;
-
-private:
-	struct acProbs_t {
-		unsigned int low;
-		unsigned int high;
-	};
-
-	struct acSymbol_t {
-		unsigned int low;
-		unsigned int high;
-		int          position;
-	};
-
-	acProbs_t probabilities[1 << AC_WORD_LENGTH];
-
-	int symbolBuffer;
-	int symbolBit;
-
-	unsigned short low;
-	unsigned short high;
-	unsigned short code;
-	unsigned int   underflowBits;
-	unsigned int   scale;
-
-	void InitProbabilities();
-	void UpdateProbabilities( acSymbol_t *symbol );
-	int ProbabilityForCount( unsigned int count );
-
-	void CharToSymbol( byte c, acSymbol_t *symbol );
-	void EncodeSymbol( acSymbol_t *symbol );
-
-	int SymbolFromCount( unsigned int count, acSymbol_t *symbol );
-	int GetCurrentCount();
-	void RemoveSymbolFromStream( acSymbol_t *symbol );
-
-	void PutBit( int bit );
-	int GetBit();
-
-	void WriteOverflowBits();
-};
-
-/*
-================
-idCompressor_Arithmetic::Init
-================
-*/
-void idCompressor_Arithmetic::Init( idFile *f, bool compress, int wordLength ) {
-	idCompressor_BitStream::Init( f, compress, wordLength );
-
-	symbolBuffer = 0;
-	symbolBit = 0;
-}
-
-/*
-================
-idCompressor_Arithmetic::InitProbabilities
-================
-*/
-void idCompressor_Arithmetic::InitProbabilities() {
-	high = AC_HIGH_INIT;
-	low = AC_LOW_INIT;
-	underflowBits = 0;
-	code = 0;
-
-	for ( int i = 0; i < ( 1 << AC_WORD_LENGTH ); i++ ) {
-		probabilities[i].low = i;
-		probabilities[i].high = i + 1;
-	}
-
-	scale = ( 1 << AC_WORD_LENGTH );
-}
-
-/*
-================
-idCompressor_Arithmetic::UpdateProbabilities
-================
-*/
-void idCompressor_Arithmetic::UpdateProbabilities( acSymbol_t *symbol ) {
-	int i, x;
-
-	x = symbol->position;
-
-	probabilities[x].high++;
-
-	for ( i = x + 1; i < ( 1 << AC_WORD_LENGTH ); i++ ) {
-		probabilities[i].low++;
-		probabilities[i].high++;
-	}
-
-	scale++;
-}
-
-/*
-================
-idCompressor_Arithmetic::GetCurrentCount
-================
-*/
-int idCompressor_Arithmetic::GetCurrentCount() {
-	return (unsigned int)( ( ( ( (int)code - low ) + 1 ) * scale - 1 )
-		/ ( ( (int)high - low ) + 1 ) );
-}
-
-/*
-================
-idCompressor_Arithmetic::ProbabilityForCount
-================
-*/
-int idCompressor_Arithmetic::ProbabilityForCount( unsigned int count ) {
-	int len, mid, offset, res;
-
-	len = ( 1 << AC_WORD_LENGTH );
-	mid = len;
-	offset = 0;
-	res = 0;
-	while ( mid > 0 ) {
-		mid = len >> 1;
-		if ( count >= probabilities[offset + mid].high ) {
-			offset += mid;
-			len -= mid;
-			res = 1;
-		} else if ( count < probabilities[offset + mid].low ) {
-			len -= mid;
-			res = 0;
-		} else {
-			return offset + mid;
-		}
-	}
-	return offset + res;
-}
-
-/*
-================
-idCompressor_Arithmetic::SymbolFromCount
-================
-*/
-int idCompressor_Arithmetic::SymbolFromCount(
-	unsigned int count, acSymbol_t *symbol ) {
-	int p = ProbabilityForCount( count );
-	symbol->low = probabilities[p].low;
-	symbol->high = probabilities[p].high;
-	symbol->position = p;
-	return p;
-}
-
-/*
-================
-idCompressor_Arithmetic::RemoveSymbolFromStream
-================
-*/
-void idCompressor_Arithmetic::RemoveSymbolFromStream( acSymbol_t *symbol ) {
-	int range;
-
-	range = (int)( high - low ) + 1;
-	high = low + (unsigned short)( ( range * symbol->high ) / scale - 1 );
-	low = low + (unsigned short)( ( range * symbol->low ) / scale );
-
-	while ( true ) {
-		if ( ( high & AC_MSB_MASK ) == ( low & AC_MSB_MASK ) ) {
-		} else if ( ( low & AC_MSB2_MASK ) == AC_MSB2_MASK
-			&& ( high & AC_MSB2_MASK ) == 0 ) {
-			code ^= AC_MSB2_MASK;
-			low &= AC_MSB2_MASK - 1;
-			high |= AC_MSB2_MASK;
-		} else {
-			UpdateProbabilities( symbol );
-			return;
-		}
-
-		low <<= 1;
-		high <<= 1;
-		high |= 1;
-		code <<= 1;
-		code |= ReadBits( 1 );
-	}
-}
-
-/*
-================
-idCompressor_Arithmetic::GetBit
-================
-*/
-int idCompressor_Arithmetic::GetBit() {
-	int getbit;
-
-	if ( symbolBit <= 0 ) {
-		// read a new symbol out
-		acSymbol_t symbol;
-		symbolBuffer = SymbolFromCount( GetCurrentCount(), &symbol );
-		RemoveSymbolFromStream( &symbol );
-		symbolBit = AC_WORD_LENGTH;
-	}
-
-	getbit = ( symbolBuffer >> ( AC_WORD_LENGTH - symbolBit ) ) & 1;
-	symbolBit--;
-
-	return getbit;
-}
-
-/*
-================
-idCompressor_Arithmetic::EncodeSymbol
-================
-*/
-void idCompressor_Arithmetic::EncodeSymbol( acSymbol_t *symbol ) {
-	unsigned int range;
-
-	// rescale high and low for the new symbol.
-	range = ( high - low ) + 1;
-	high = low + (unsigned short)( ( range * symbol->high ) / scale - 1 );
-	low = low + (unsigned short)( ( range * symbol->low ) / scale );
-
-	while ( true ) {
-		if ( ( high & AC_MSB_MASK ) == ( low & AC_MSB_MASK ) ) {
-			// the high digits of low and high have converged, and can be
-			// written to the stream
-			WriteBits( high >> AC_MSB_SHIFT, 1 );
-
-			while ( underflowBits > 0 ) {
-				WriteBits( ~high >> AC_MSB_SHIFT, 1 );
-
-				underflowBits--;
-			}
-		} else if ( ( low & AC_MSB2_MASK ) && !( high & AC_MSB2_MASK ) ) {
-			// underflow is in danger of happening, 2nd digits are converging
-			// but 1st digits don't match
-			underflowBits += 1;
-			low &= AC_MSB2_MASK - 1;
-			high |= AC_MSB2_MASK;
-		} else {
-			UpdateProbabilities( symbol );
-			return;
-		}
-
-		low <<= 1;
-		high <<= 1;
-		high |= 1;
-	}
-}
-
-/*
-================
-idCompressor_Arithmetic::CharToSymbol
-================
-*/
-void idCompressor_Arithmetic::CharToSymbol( byte c, acSymbol_t *symbol ) {
-	symbol->low = probabilities[c].low;
-	symbol->high = probabilities[c].high;
-	symbol->position = c;
-}
-
-/*
-================
-idCompressor_Arithmetic::PutBit
-================
-*/
-void idCompressor_Arithmetic::PutBit( int putbit ) {
-	symbolBuffer |= ( putbit & 1 ) << symbolBit;
-	symbolBit++;
-
-	if ( symbolBit >= AC_WORD_LENGTH ) {
-		acSymbol_t symbol;
-
-		CharToSymbol( symbolBuffer, &symbol );
-		EncodeSymbol( &symbol );
-
-		symbolBit = 0;
-		symbolBuffer = 0;
-	}
-}
-
-/*
-================
-idCompressor_Arithmetic::WriteOverflowBits
-================
-*/
-void idCompressor_Arithmetic::WriteOverflowBits() {
-	WriteBits( low >> AC_MSB2_SHIFT, 1 );
-
-	underflowBits++;
-	while ( underflowBits-- > 0 ) {
-		WriteBits( ~low >> AC_MSB2_SHIFT, 1 );
-	}
-}
-
-/*
-================
-idCompressor_Arithmetic::Write
-================
-*/
-int idCompressor_Arithmetic::Write( const void *inData, int inLength ) {
-	int i, j;
-
-	if ( compress == false || inLength <= 0 ) {
-		return 0;
-	}
-
-	InitCompress( inData, inLength );
-
-	for ( i = 0; i < inLength; i++ ) {
-		if ( ( readTotalBytes & ( ( 1 << 14 ) - 1 ) ) == 0 ) {
-			if ( readTotalBytes ) {
-				WriteOverflowBits();
-				WriteBits( 0, 15 );
-				while ( writeBit ) {
-					WriteBits( 0, 1 );
-				}
-				WriteBits( 255, 8 );
-			}
-			InitProbabilities();
-		}
-		for ( j = 0; j < 8; j++ ) {
-			PutBit( ReadBits( 1 ) );
-		}
-	}
-
-	return inLength;
-}
-
-/*
-================
-idCompressor_Arithmetic::FinishCompress
-================
-*/
-void idCompressor_Arithmetic::FinishCompress() {
-	if ( compress == false ) {
-		return;
-	}
-
-	WriteOverflowBits();
-
-	idCompressor_BitStream::FinishCompress();
-}
-
-/*
-================
-idCompressor_Arithmetic::Read
-================
-*/
-int idCompressor_Arithmetic::Read( void *outData, int outLength ) {
-	int i, j;
-
-	if ( compress == true || outLength <= 0 ) {
-		return 0;
-	}
-
-	InitDecompress( outData, outLength );
-
-	for ( i = 0; i < outLength && readLength >= 0; i++ ) {
-		if ( ( writeTotalBytes & ( ( 1 << 14 ) - 1 ) ) == 0 ) {
-			if ( writeTotalBytes ) {
-				while ( readBit ) {
-					ReadBits( 1 );
-				}
-				while ( ReadBits( 8 ) == 0 && readLength > 0 ) {}
-			}
-			InitProbabilities();
-			for ( j = 0; j < AC_NUM_BITS; j++ ) {
-				code <<= 1;
-				code |= ReadBits( 1 );
-			}
-		}
-		for ( j = 0; j < 8; j++ ) {
-			WriteBits( GetBit(), 1 );
-		}
-	}
-
-	return i;
-}
-
-/*
-==============================================================================
-
     idCompressor_LZSS
 
     In 1977 Abraham Lempel and Jacob Ziv presented a dictionary based scheme for
@@ -1817,8 +1262,8 @@ protected:
 		int startWord, int startValue, int &wordOffset, int &numWords );
 	void AddToHash( int index, int hash );
 	int GetWordFromBlock( int wordOffset ) const;
-	virtual void CompressBlock();
-	virtual void DecompressBlock();
+	void CompressBlock();
+	void DecompressBlock();
 };
 
 /*
@@ -1886,6 +1331,11 @@ idCompressor_LZSS::GetWordFromBlock
 */
 int idCompressor_LZSS::GetWordFromBlock( int wordOffset ) const {
 	int blockBit, blockByte, value, valueBits, get, fraction;
+
+	// only a damaged file refers to words before the block
+	if ( wordOffset < 0 ) {
+		return 0;
+	}
 
 	blockBit = ( wordOffset * wordLength ) & 7;
 	blockByte = ( wordOffset * wordLength ) >> 3;
@@ -2062,109 +1512,6 @@ int idCompressor_LZSS::Read( void *outData, int outLength ) {
 	}
 
 	return outLength;
-}
-
-/*
-==============================================================================
-
-    idCompressor_LZSS_WordAligned
-
-    Outputs word aligned compressed data.
-
-==============================================================================
-*/
-
-class idCompressor_LZSS_WordAligned : public idCompressor_LZSS {
-public:
-	idCompressor_LZSS_WordAligned() = default;
-
-	void Init( idFile *f, bool compress, int wordLength ) override;
-
-private:
-	void CompressBlock() override;
-	void DecompressBlock() override;
-};
-
-/*
-================
-idCompressor_LZSS_WordAligned::Init
-================
-*/
-void idCompressor_LZSS_WordAligned::Init(
-	idFile *f, bool compress, int wordLength ) {
-	idCompressor_LZSS::Init( f, compress, wordLength );
-
-	offsetBits = 2 * wordLength;
-	lengthBits = wordLength;
-
-	minMatchWords = ( offsetBits + lengthBits + wordLength ) / wordLength;
-	blockSize = 0;
-	blockIndex = 0;
-}
-
-/*
-================
-idCompressor_LZSS_WordAligned::CompressBlock
-================
-*/
-void idCompressor_LZSS_WordAligned::CompressBlock() {
-	int i, startWord, startValue, wordOffset, numWords;
-
-	InitCompress( block, blockSize );
-
-	memset( hashTable, -1, sizeof( hashTable ) );
-	memset( hashNext, -1, sizeof( hashNext ) );
-
-	startWord = 0;
-	while ( readByte < readLength ) {
-		startValue = ReadBits( wordLength );
-		if ( FindMatch( startWord, startValue, wordOffset, numWords ) ) {
-			WriteBits( numWords - ( minMatchWords - 1 ), lengthBits );
-			WriteBits( startWord - wordOffset, offsetBits );
-			UnreadBits( wordLength );
-			for ( i = 0; i < numWords; i++ ) {
-				startValue = ReadBits( wordLength );
-				AddToHash( startWord, startValue & LZSS_HASH_MASK );
-				startWord++;
-			}
-		} else {
-			WriteBits( 0, lengthBits );
-			WriteBits( startValue, wordLength );
-			AddToHash( startWord, startValue & LZSS_HASH_MASK );
-			startWord++;
-		}
-	}
-
-	blockSize = 0;
-}
-
-/*
-================
-idCompressor_LZSS_WordAligned::DecompressBlock
-================
-*/
-void idCompressor_LZSS_WordAligned::DecompressBlock() {
-	int i, offset, startWord, numWords;
-
-	InitDecompress( block, LZSS_BLOCK_SIZE );
-
-	startWord = 0;
-	while ( writeByte < writeLength && readLength >= 0 ) {
-		numWords = ReadBits( lengthBits );
-		if ( numWords ) {
-			numWords += ( minMatchWords - 1 );
-			offset = startWord - ReadBits( offsetBits );
-			for ( i = 0; i < numWords; i++ ) {
-				WriteBits( GetWordFromBlock( offset + i ), wordLength );
-				startWord++;
-			}
-		} else {
-			WriteBits( ReadBits( wordLength ), wordLength );
-			startWord++;
-		}
-	}
-
-	blockSize = Min( writeByte, LZSS_BLOCK_SIZE );
 }
 
 /*
@@ -2423,14 +1770,13 @@ the buffer in reverse
 */
 int idCompressor_LZW::WriteChain( int code ) {
 	byte chain[LZW_DICT_SIZE];
-	int  firstChar = 0;
 	int  i = 0;
 	do {
 		assert( i < LZW_DICT_SIZE - 1 && code >= 0 );
 		chain[i++] = dictionary[code].k;
 		code = dictionary[code].w;
 	} while ( code >= 0 );
-	firstChar = chain[--i];
+	const int firstChar = chain[--i];
 	for ( ; i >= 0; i-- ) {
 		WriteBits( chain[i], 8 );
 	}
@@ -2455,8 +1801,12 @@ void idCompressor_LZW::DecompressBlock() {
 			break;
 		}
 
+		// a code the dictionary can't have yet: the file is damaged
+		if ( code > ( oldCode == -1 ? LZW_FIRST_CODE - 1 : nextCode ) ) {
+			break;
+		}
+
 		if ( oldCode == -1 ) {
-			assert( code < 256 );
 			WriteBits( code, 8 );
 			oldCode = code;
 			firstChar = code;
@@ -2464,7 +1814,6 @@ void idCompressor_LZW::DecompressBlock() {
 		}
 
 		if ( code >= nextCode ) {
-			assert( code == nextCode );
 			firstChar = WriteChain( oldCode );
 			WriteBits( firstChar, 8 );
 		} else {
@@ -2500,24 +1849,6 @@ idCompressor *idCompressor::AllocNoCompression() {
 
 /*
 ================
-idCompressor::AllocBitStream
-================
-*/
-idCompressor *idCompressor::AllocBitStream() {
-	return new idCompressor_BitStream();
-}
-
-/*
-================
-idCompressor::AllocRunLength
-================
-*/
-idCompressor *idCompressor::AllocRunLength() {
-	return new idCompressor_RunLength();
-}
-
-/*
-================
 idCompressor::AllocRunLength_ZeroBased
 ================
 */
@@ -2536,29 +1867,11 @@ idCompressor *idCompressor::AllocHuffman() {
 
 /*
 ================
-idCompressor::AllocArithmetic
-================
-*/
-idCompressor *idCompressor::AllocArithmetic() {
-	return new idCompressor_Arithmetic();
-}
-
-/*
-================
 idCompressor::AllocLZSS
 ================
 */
 idCompressor *idCompressor::AllocLZSS() {
 	return new idCompressor_LZSS();
-}
-
-/*
-================
-idCompressor::AllocLZSS_WordAligned
-================
-*/
-idCompressor *idCompressor::AllocLZSS_WordAligned() {
-	return new idCompressor_LZSS_WordAligned();
 }
 
 /*

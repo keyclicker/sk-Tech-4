@@ -34,6 +34,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #pragma once
 
+#include <deque>
+#include <memory>
+#include <utility>
+#include <vector>
+
 /*
 ==============================================================================
 
@@ -51,7 +56,7 @@ enum demoSystem_t {
 
 class idDemoFile : public idFile {
 public:
-	idDemoFile();
+	idDemoFile() = default;
 	~idDemoFile() override;
 
 	const char *GetName() override { return ( f ? f->GetName() : "" ); }
@@ -73,17 +78,21 @@ public:
 	int Write( const void *buffer, int len ) override;
 
 private:
-	static idCompressor *AllocCompressor( int type );
+	static std::unique_ptr<idCompressor> AllocCompressor( int type );
 
-	bool          writing;
-	byte         *fileImage;
-	idFile       *f;
-	idCompressor *compressor;
+	bool    writing = false;
+	idFile *f = nullptr;
 
-	idList<idStr *> demoStrings;
-	idFile         *fLog;
-	bool            log;
-	idStr           logStr;
+	std::vector<char>             fileImage; // the whole file if preloaded
+	std::unique_ptr<idCompressor> compressor;
+
+	// every string is stored once, the file names it by its index later.
+	// a deque, so the strings stay where the callers got them
+	std::deque<idStr> demoStrings;
+
+	idFile *fLog = nullptr;
+	bool    log = false;
+	idStr   logStr;
 
 	static idCVar com_logDemos;
 	static idCVar com_compressDemos;

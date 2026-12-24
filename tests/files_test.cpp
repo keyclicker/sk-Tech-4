@@ -1,7 +1,9 @@
 // before idlib, which redefines functions of the C library as macros
 #include <climits>
 #include <memory>
+#include <random>
 #include <string>
+#include <utility>
 
 #include "../idlib/precompiled.h"
 
@@ -268,7 +270,6 @@ TEST( files, Compressors ) {
 		idCompressor::AllocNoCompression,
 		idCompressor::AllocRunLength_ZeroBased,
 		idCompressor::AllocHuffman,
-		idCompressor::AllocArithmetic,
 		idCompressor::AllocLZSS,
 		idCompressor::AllocLZW,
 	};
@@ -289,6 +290,28 @@ TEST( files, Compressors ) {
 		decompressor->Init( &file, false, 8 );
 		decompressor->Read( result.data(), result.size() );
 		CHECK( result == text );
+	}
+}
+
+// a demo comes from anywhere
+TEST( files, DamagedCompression ) {
+	std::mt19937 random( 1 );
+	std::string  noise( 100000, '\0' );
+	for ( char &c : noise ) {
+		c = random();
+	}
+
+	for ( const auto allocate :
+		{ idCompressor::AllocRunLength_ZeroBased, idCompressor::AllocHuffman,
+			idCompressor::AllocLZSS, idCompressor::AllocLZW } ) {
+		idFile_Memory file( "noise", std::as_const( noise ).data(),
+			static_cast<int>( noise.size() ) );
+		std::string   result( 200000, '\0' );
+
+		std::unique_ptr<idCompressor> decompressor( allocate() );
+		decompressor->Init( &file, false, 8 );
+		const int size = decompressor->Read( result.data(), result.size() );
+		CHECK( size >= 0 );
 	}
 }
 

@@ -51,20 +51,6 @@ idCVar idDemoFile::com_preloadDemos( "com_preloadDemos", "0",
 
 /*
 ================
-idDemoFile::idDemoFile
-================
-*/
-idDemoFile::idDemoFile() {
-	f = nullptr;
-	fLog = nullptr;
-	log = false;
-	fileImage = nullptr;
-	compressor = nullptr;
-	writing = false;
-}
-
-/*
-================
 idDemoFile::~idDemoFile
 ================
 */
@@ -77,13 +63,19 @@ idDemoFile::~idDemoFile() {
 idDemoFile::AllocCompressor
 ================
 */
-idCompressor *idDemoFile::AllocCompressor( int type ) {
+std::unique_ptr<idCompressor> idDemoFile::AllocCompressor( int type ) {
 	switch ( type ) {
-		case 0: return idCompressor::AllocNoCompression();
+		case 0:
+			return std::unique_ptr<idCompressor>(
+				idCompressor::AllocNoCompression() );
 		default:
-		case 1: return idCompressor::AllocLZW();
-		case 2: return idCompressor::AllocLZSS();
-		case 3: return idCompressor::AllocHuffman();
+		case 1:
+			return std::unique_ptr<idCompressor>( idCompressor::AllocLZW() );
+		case 2:
+			return std::unique_ptr<idCompressor>( idCompressor::AllocLZSS() );
+		case 3:
+			return std::unique_ptr<idCompressor>(
+				idCompressor::AllocHuffman() );
 	}
 }
 
@@ -96,7 +88,6 @@ bool idDemoFile::OpenForReading( const char *fileName ) {
 	static const int magicLen = sizeof( DEMO_MAGIC ) / sizeof( DEMO_MAGIC[0] );
 	char             magicBuffer[magicLen];
 	int              compression;
-	int              fileLength;
 
 	Close();
 
@@ -105,14 +96,12 @@ bool idDemoFile::OpenForReading( const char *fileName ) {
 		return false;
 	}
 
-	fileLength = f->Length();
-
 	if ( com_preloadDemos.GetBool() ) {
-		fileImage = (byte *)Mem_Alloc( fileLength );
-		f->Read( fileImage, fileLength );
+		fileImage.resize( f->Length() );
+		f->Read( fileImage.data(), fileImage.size() );
 		fileSystem->CloseFile( f );
 		f = new idFile_Memory( va( "preloaded(%s)", fileName ),
-			(const char *)fileImage, fileLength );
+			std::as_const( fileImage ).data(), fileImage.size() );
 	}
 
 	if ( com_logDemos.GetBool() ) {
@@ -121,8 +110,8 @@ bool idDemoFile::OpenForReading( const char *fileName ) {
 
 	writing = false;
 
-	f->Read( magicBuffer, magicLen );
-	if ( memcmp( magicBuffer, DEMO_MAGIC, magicLen ) == 0 ) {
+	if ( f->Read( magicBuffer, magicLen ) == magicLen
+		&& memcmp( magicBuffer, DEMO_MAGIC, magicLen ) == 0 ) {
 		f->ReadInt( compression );
 	} else {
 		// Ideally we would error out if the magic string isn't there,
@@ -208,16 +197,10 @@ void idDemoFile::Close() {
 		fileSystem->CloseFile( fLog );
 		fLog = nullptr;
 	}
-	if ( fileImage ) {
-		Mem_Free( fileImage );
-		fileImage = nullptr;
-	}
-	if ( compressor ) {
-		delete compressor;
-		compressor = nullptr;
-	}
 
-	demoStrings.DeleteContents( true );
+	fileImage.clear();
+	compressor.reset();
+	demoStrings.clear();
 }
 
 /*
@@ -237,23 +220,16 @@ const char *idDemoFile::ReadHashString() {
 
 	if ( index == -1 ) {
 		// read a new string for the table
-		idStr *str = new idStr;
-
-		idStr data;
-		ReadString( data );
-		*str = data;
-
-		demoStrings.Append( str );
-
-		return *str;
+		ReadString( demoStrings.emplace_back() );
+		return demoStrings.back();
 	}
 
-	if ( index < -1 || index >= demoStrings.Num() ) {
+	if ( index < -1 || index >= std::ssize( demoStrings ) ) {
 		Close();
 		common->Error( "demo hash index out of range" );
 	}
 
-	return demoStrings[index]->c_str();
+	return demoStrings[index];
 }
 
 /*
@@ -267,19 +243,16 @@ void idDemoFile::WriteHashString( const char *str ) {
 		fLog->Write( text, strlen( text ) );
 	}
 	// see if it is already in the has table
-	for ( int i = 0; i < demoStrings.Num(); i++ ) {
-		if ( !strcmp( demoStrings[i]->c_str(), str ) ) {
+	for ( size_t i = 0; i < demoStrings.size(); i++ ) {
+		if ( demoStrings[i].Cmp( str ) == 0 ) {
 			WriteInt( i );
 			return;
 		}
 	}
 
 	// add it to our table and the demo table
-	idStr *copy = new idStr( str );
-	// common->Printf( "hash:%i = %s\n", demoStrings.Num(), str );
-	demoStrings.Append( copy );
-	int cmd = -1;
-	WriteInt( cmd );
+	demoStrings.emplace_back( str );
+	WriteInt( -1 );
 	WriteString( str );
 }
 

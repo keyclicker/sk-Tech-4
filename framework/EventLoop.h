@@ -44,8 +44,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-const int MAX_PUSHED_EVENTS = 64;
-
 class idEventLoop {
 public:
 	idEventLoop();
@@ -55,10 +53,6 @@ public:
 
 	// Closes the journal file if needed.
 	void Shutdown();
-
-	// It is possible to get an event at the beginning of a frame that
-	// has a time stamp lower than the last event from the previous frame.
-	sysEvent_t GetEvent();
 
 	// Dispatches all pending events and returns the current time.
 	int RunEventLoop( bool commandExecution = true );
@@ -78,14 +72,10 @@ private:
 	// all events will have this subtracted from their time
 	int initialTimeOffset;
 
-	int        com_pushedEventsHead, com_pushedEventsTail;
-	sysEvent_t com_pushedEvents[MAX_PUSHED_EVENTS];
-
 	static idCVar com_journal;
 
 	sysEvent_t GetRealEvent();
 	void ProcessEvent( sysEvent_t ev );
-	void PushEvent( sysEvent_t *event );
 };
 
 extern idEventLoop *eventLoop;
