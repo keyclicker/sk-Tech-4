@@ -311,7 +311,9 @@ kitSignal_t idKit::Behave( idKitItem &item, uint32_t flags ) {
 	const kitId_t id = item.Id();
 	signal.focused = focus == id;
 	signal.hovered = hovered == id;
-	signal.held = held == id && heldButton == kitButton_t::LEFT;
+	signal.button = heldButton;
+	signal.held = held == id
+		&& ( heldButton == kitButton_t::LEFT || ( flags & KIT_ANY_BUTTON ) );
 	signal.dragged = signal.held && dragging;
 
 	item->Set( KIT_FOCUSED, signal.focused );

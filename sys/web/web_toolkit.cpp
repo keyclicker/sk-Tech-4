@@ -109,6 +109,7 @@ void idToolkitWindowWeb::Run( idClient &newClient ) {
 	emscripten_set_mouseleave_callback( SELECTOR, this, false, OnMouse );
 	emscripten_set_wheel_callback( SELECTOR, this, false, OnWheel );
 	emscripten_set_keydown_callback( window, this, false, OnKey );
+	emscripten_set_keyup_callback( window, this, false, OnKey );
 	emscripten_set_blur_callback( window, this, false, OnBlur );
 
 	Web_WatchSize(); // calls back at once, for the first frame
@@ -363,11 +364,18 @@ static uint16_t TranslateKey( const EmscriptenKeyboardEvent &event ) {
 }
 
 EM_BOOL idToolkitWindowWeb::OnKey(
-	int, const EmscriptenKeyboardEvent *event, void *data ) {
+	int type, const EmscriptenKeyboardEvent *event, void *data ) {
 	auto         *self = static_cast<idToolkitWindowWeb *>( data );
 	const uint8_t modifiers = self->Modifiers(
 		event->ctrlKey, event->shiftKey, event->altKey, event->metaKey );
 	const uint16_t key = TranslateKey( *event );
+
+	if ( type == EMSCRIPTEN_EVENT_KEYUP ) {
+		self->Send( { .type = kitEventType_t::KEY_UP,
+			.key = key,
+			.modifiers = modifiers } );
+		return false;
+	}
 
 	// The browser's own: reload, its tools, its tabs. And a paste, which it
 	// answers with an event of its own

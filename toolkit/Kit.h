@@ -74,7 +74,8 @@ private:
 	int    index;
 };
 
-// What the user did with a node, by mouse or by keyboard
+// What the user did with a node, by mouse or by keyboard. It is about the left
+// button, with KIT_ANY_BUTTON about the one that `button` says
 struct kitSignal_t {
 	bool hovered = false;
 	bool focused = false;
@@ -84,6 +85,8 @@ struct kitSignal_t {
 	bool clicked = false;  // up again over it, or enter, or space
 	bool dragged = false;  // moved while held, for more than a little
 	bool menu = false;     // the right button went down over it
+
+	kitButton_t button = kitButton_t::LEFT; // while held, and as it is let go
 
 	int      clicks = 0; // of the press, 2 for a double click
 	uint8_t  modifiers = 0;
@@ -212,6 +215,9 @@ public:
 	// that has it wants it
 	bool Shortcut( uint16_t key, uint8_t modifiers = 0 );
 
+	// Whether a key is held now, for what goes on as long as it is
+	bool IsKeyDown( uint16_t key ) const;
+
 	// The right button or the menu key, on a node or in it. The point is
 	// where a menu opens
 	std::optional<kitVec_t> WantsMenu( const idKitItem &item );
@@ -309,6 +315,8 @@ private:
 	bool    focusShown = false;
 	bool    focusMoved = false;
 	kitId_t reveal = KIT_NO_ID;
+
+	std::vector<uint16_t> keysDown;
 
 	std::vector<popup_t> popups;
 

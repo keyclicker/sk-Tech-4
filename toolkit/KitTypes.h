@@ -25,6 +25,9 @@ struct kitVec_t {
 	kitVec_t operator+( kitVec_t other ) const {
 		return { x + other.x, y + other.y };
 	}
+	kitVec_t operator*( float factor ) const {
+		return { x * factor, y * factor };
+	}
 	kitVec_t operator-( kitVec_t other ) const {
 		return { x - other.x, y - other.y };
 	}

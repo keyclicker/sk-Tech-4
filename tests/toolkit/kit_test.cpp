@@ -420,3 +420,42 @@ TEST( theme, contrast ) {
 		check( theme->chosenInk, theme->chosen, 4.5f, "chosen" );
 	}
 }
+
+// A view of a scene: each button does something else, keys go on while held
+TEST( input, anyButton ) {
+	kitSignal_t last;
+	int         clicks = 0;
+
+	uiTest_t test( [&]( idKit &ui ) {
+		idKitItem view = ui.Open( kitRole_t::IMAGE, "View" );
+		view->layout = { .width = KitFixed( 100.0f ),
+			.height = KitFixed( 50.0f ) };
+
+		last = ui.Behave( view, KIT_FOCUSABLE | KIT_ANY_BUTTON );
+		clicks += last.clicked;
+	} );
+
+	test.Do( "press right View @ 0.5 0.5" );
+	CHECK( last.held );
+	CHECK( last.button == kitButton_t::RIGHT );
+
+	test.Do( "shift+move View @ 0.75 0.5" );
+	CHECK( last.dragged );
+	CHECK_EQ( last.drag.x, 25.0f );
+	CHECK_EQ( last.modifiers, KIT_SHIFT );
+
+	test.Do( "hold W" );
+	CHECK( test.ui.IsKeyDown( 'W' ) );
+	test.Do( "let W" );
+	CHECK( !test.ui.IsKeyDown( 'W' ) );
+
+	test.Do( "release" );
+	CHECK( !last.held );
+	CHECK_EQ( clicks, 1 );
+
+	// another window has the keyboard, and the key goes up there
+	test.Do( "hold W" );
+	test.ui.Event( { .type = kitEventType_t::LEAVE } );
+	test.Frame();
+	CHECK( !test.ui.IsKeyDown( 'W' ) );
+}

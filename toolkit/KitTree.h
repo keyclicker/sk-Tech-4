@@ -97,7 +97,9 @@ enum kitFlag_t : uint32_t {
 	KIT_ELIDE = 1 << 17, // its text may be cut short
 
 	KIT_SHOWS_VALUE = 1 << 18, // at the end, behind its text
-	KIT_NAMED = 1 << 19        // its first child is the name of the others
+	KIT_NAMED = 1 << 19,       // its first child is the name of the others
+
+	KIT_ANY_BUTTON = 1 << 20 // of the mouse does something with it
 };
 
 /*

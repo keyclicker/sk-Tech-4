@@ -103,13 +103,13 @@ kitEdit_t KitTextField( idKit &ui, std::string_view label, std::string &value,
 		if ( ( ends || text.live ) && value != typed ) {
 			value = typed;
 			result = KIT_EDIT_CHANGING;
-			ui.Used();
+			ui.Invalidate();
 		}
 		if ( ends && edit->Text() != edit->Original() ) {
 			result = typing == kitTyping_t::TAKE ? KIT_EDIT_DONE
 				: text.live                      ? KIT_EDIT_CHANGING
 												 : KIT_EDIT_NONE;
-			ui.Used();
+			ui.Invalidate(); // a click beside it is still for what is there
 		}
 
 		if ( ends ) {
@@ -196,7 +196,7 @@ void idNumberField::Change( double to, kitEdit_t how ) {
 	if ( to != value ) {
 		value = to;
 		result = how;
-		ui.Used();
+		ui.Invalidate();
 	}
 }
 
@@ -328,7 +328,7 @@ void idNumberField::Type( const idKitItem &item, const kitSignal_t &signal ) {
 	if ( typing == kitTyping_t::TAKE || typing == kitTyping_t::GIVE_UP
 		|| ui.TakeKey( id, KIT_KEY_ESCAPE ) ) {
 		ui.StopEditing();
-		ui.Used();
+		ui.Invalidate();
 	}
 }
 

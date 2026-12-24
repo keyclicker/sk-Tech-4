@@ -80,6 +80,9 @@ Lists and trees describe only the rows that can be seen. The gallery has one of
 | escape | give up typing, close a menu |
 | menu | the context menu of what has the focus |
 
+A widget with `KIT_ANY_BUTTON`, like a view of a scene, hears of every button of
+the mouse, and `IsKeyDown` says what is held meanwhile.
+
 A shortcut of the program works wherever the keyboard is, unless the widget
 there wants the key.
 
