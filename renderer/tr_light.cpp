@@ -163,9 +163,9 @@ void R_WobbleskyTexGen( drawSurf_t *surf, const idVec3 &viewOrg ) {
 	// very ad-hoc "wobble" transform
 	float transform[16];
 	float a = tr.viewDef->floatTime * wobbleSpeed;
-	float s = sin( a ) * sin( wobbleDegrees );
-	float c = cos( a ) * sin( wobbleDegrees );
-	float z = cos( wobbleDegrees );
+	float s = idMath::Sin( a ) * idMath::Sin( wobbleDegrees );
+	float c = idMath::Cos( a ) * idMath::Sin( wobbleDegrees );
+	float z = idMath::Cos( wobbleDegrees );
 
 	idVec3 axis[3];
 
@@ -173,8 +173,8 @@ void R_WobbleskyTexGen( drawSurf_t *surf, const idVec3 &viewOrg ) {
 	axis[2][1] = s;
 	axis[2][2] = z;
 
-	axis[1][0] = -sin( a * 2 ) * sin( wobbleDegrees );
-	axis[1][2] = -s * sin( wobbleDegrees );
+	axis[1][0] = -idMath::Sin( a * 2 ) * idMath::Sin( wobbleDegrees );
+	axis[1][2] = -s * idMath::Sin( wobbleDegrees );
 	axis[1][1] =
 		sqrt( 1.0f - ( axis[1][0] * axis[1][0] + axis[1][2] * axis[1][2] ) );
 
@@ -186,8 +186,8 @@ void R_WobbleskyTexGen( drawSurf_t *surf, const idVec3 &viewOrg ) {
 	axis[0].Cross( axis[1], axis[2] );
 
 	// add the rotate
-	s = sin( rotateSpeed * tr.viewDef->floatTime );
-	c = cos( rotateSpeed * tr.viewDef->floatTime );
+	s = idMath::Sin( rotateSpeed * tr.viewDef->floatTime );
+	c = idMath::Cos( rotateSpeed * tr.viewDef->floatTime );
 
 	transform[0] = axis[0][0] * c + axis[1][0] * s;
 	transform[4] = axis[0][1] * c + axis[1][1] * s;

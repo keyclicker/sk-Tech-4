@@ -878,10 +878,12 @@ void R_SetupProjection() {
 		zNear *= 0.25;
 	}
 
-	ymax = zNear * tan( tr.viewDef->renderView.fov_y * idMath::PI / 360.0f );
+	ymax = zNear
+		* idMath::Tan( tr.viewDef->renderView.fov_y * idMath::PI / 360.0f );
 	ymin = -ymax;
 
-	xmax = zNear * tan( tr.viewDef->renderView.fov_x * idMath::PI / 360.0f );
+	xmax = zNear
+		* idMath::Tan( tr.viewDef->renderView.fov_x * idMath::PI / 360.0f );
 	xmin = -xmax;
 
 	width = xmax - xmin;
@@ -971,8 +973,9 @@ static void R_SetupViewFrustum() {
 	}
 
 	dFar = MAX_WORLD_SIZE;
-	dLeft = dFar * tan( DEG2RAD( tr.viewDef->renderView.fov_x * 0.5f ) );
-	dUp = dFar * tan( DEG2RAD( tr.viewDef->renderView.fov_y * 0.5f ) );
+	dLeft =
+		dFar * idMath::Tan( DEG2RAD( tr.viewDef->renderView.fov_x * 0.5f ) );
+	dUp = dFar * idMath::Tan( DEG2RAD( tr.viewDef->renderView.fov_y * 0.5f ) );
 	tr.viewDef->viewFrustum.SetOrigin( tr.viewDef->renderView.vieworg );
 	tr.viewDef->viewFrustum.SetAxis( tr.viewDef->renderView.viewaxis );
 	tr.viewDef->viewFrustum.SetSize( dNear, dFar, dLeft, dUp );
@@ -1015,20 +1018,15 @@ DRAWSURF SORTING
 
 /*
 =======================
-R_QsortSurfaces
+R_CompareSurfaces
 
 =======================
 */
-static int R_QsortSurfaces( const void *a, const void *b ) {
-	const drawSurf_t *ea, *eb;
-
-	ea = *(drawSurf_t **)a;
-	eb = *(drawSurf_t **)b;
-
-	if ( ea->sort < eb->sort ) {
+static int R_CompareSurfaces( drawSurf_t *const *a, drawSurf_t *const *b ) {
+	if ( ( *a )->sort < ( *b )->sort ) {
 		return -1;
 	}
-	if ( ea->sort > eb->sort ) {
+	if ( ( *a )->sort > ( *b )->sort ) {
 		return 1;
 	}
 	return 0;
@@ -1041,8 +1039,8 @@ R_SortDrawSurfs
 */
 static void R_SortDrawSurfs() {
 	// sort the drawsurfs by sort type, then orientation, then shader
-	qsort( tr.viewDef->drawSurfs, tr.viewDef->numDrawSurfs,
-		sizeof( tr.viewDef->drawSurfs[0] ), R_QsortSurfaces );
+	idSort(
+		tr.viewDef->drawSurfs, tr.viewDef->numDrawSurfs, R_CompareSurfaces );
 }
 
 //========================================================================

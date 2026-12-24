@@ -721,31 +721,18 @@ void R_TestVideo_f( const idCmdArgs &args ) {
 	session->sw->PlayShaderDirectly( wavString.c_str() );
 }
 
-static int R_QsortSurfaceAreas( const void *a, const void *b ) {
-	const idMaterial *ea, *eb;
-	int               ac, bc;
+static int R_CompareSurfaceAreas(
+	const idMaterial *const *a, const idMaterial *const *b ) {
+	const auto area = []( const idMaterial *material ) {
+		return material->EverReferenced() ? material->GetSurfaceArea() : 0;
+	};
+	const int areaA = area( *a );
+	const int areaB = area( *b );
 
-	ea = *(idMaterial **)a;
-	if ( !ea->EverReferenced() ) {
-		ac = 0;
-	} else {
-		ac = ea->GetSurfaceArea();
+	if ( areaA != areaB ) {
+		return areaA < areaB ? -1 : 1;
 	}
-	eb = *(idMaterial **)b;
-	if ( !eb->EverReferenced() ) {
-		bc = 0;
-	} else {
-		bc = eb->GetSurfaceArea();
-	}
-
-	if ( ac < bc ) {
-		return -1;
-	}
-	if ( ac > bc ) {
-		return 1;
-	}
-
-	return idStr::Icmp( ea->GetName(), eb->GetName() );
+	return idStr::Icmp( ( *a )->GetName(), ( *b )->GetName() );
 }
 
 /*
@@ -767,7 +754,7 @@ void R_ReportSurfaceAreas_f( const idCmdArgs &args ) {
 			(idMaterial *)declManager->DeclByIndex( DECL_MATERIAL, i, false );
 	}
 
-	qsort( list, count, sizeof( list[0] ), R_QsortSurfaceAreas );
+	idSort( list, count, R_CompareSurfaceAreas );
 
 	// skip over ones with 0 area
 	for ( i = 0; i < count; i++ ) {
