@@ -36,6 +36,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #pragma once
 
+#include <atomic>
+#include <memory>
+#include <span>
+#include <vector>
+
 // demo sound commands
 enum soundDemoCommand_t {
 	SCMD_STATE, // followed by a load game state
@@ -60,134 +65,107 @@ const int PRIMARYFREQ = 44100; // samples per second
 // if volume is below this, it will always multiply to zero
 const float SND_EPSILON = 1.0f / 32768.0f;
 
-class idAudioHardware;
-class idAudioBuffer;
-class idWaveFile;
 class idSoundCache;
 class idSoundSample;
-class idSampleDecoder;
 class idSoundWorldLocal;
 
 /*
 ==============================================================================
 
-    General extended waveform format structure.
-    Use this for all NON PCM formats.
+    Threads
+
+    The main thread starts, changes and stops sounds. The async thread mixes
+    a block of them every 93 msec. It holds the first critical section of the
+    system for the whole tic, so the main thread takes the same one around
+    everything the mixer must not see half done.
 
 ==============================================================================
 */
 
-struct waveformatex_t {
-	word  wFormatTag;      /* format type */
-	word  nChannels;       /* number of channels (i.e. mono, stereo...) */
-	dword nSamplesPerSec;  /* sample rate */
-	dword nAvgBytesPerSec; /* for buffer estimation */
-	word  nBlockAlign;     /* block size of data */
-	word  wBitsPerSample;  /* Number of bits per sample of mono data */
-	word  cbSize;          /* The count in bytes of the size of
-	                            extra information (after cbSize) */
-} PACKED;
+// The critical sections are not recursive: never call something that locks
+class idSoundLock {
+public:
+	explicit idSoundLock( int index = CRITICAL_SECTION_ZERO ) : index( index ) {
+		Sys_EnterCriticalSection( index );
+	}
+	~idSoundLock() { Sys_LeaveCriticalSection( index ); }
 
-/* OLD general waveform format structure (information common to all formats) */
-struct waveformat_t {
-	word  wFormatTag;      /* format type */
-	word  nChannels;       /* number of channels (i.e. mono, stereo, etc.) */
-	dword nSamplesPerSec;  /* sample rate */
-	dword nAvgBytesPerSec; /* for buffer estimation */
-	word  nBlockAlign;     /* block size of data */
-} PACKED;
+	idSoundLock( const idSoundLock & ) = delete;
+	idSoundLock &operator=( const idSoundLock & ) = delete;
 
-/* flags for wFormatTag field of WAVEFORMAT */
-enum {
-	WAVE_FORMAT_TAG_PCM = 1,
-	WAVE_FORMAT_TAG_OGG = 2
+private:
+	int index;
 };
 
-/* specific waveform format structure for PCM data */
-struct pcmwaveformat_t {
-	waveformat_t wf;
-	word         wBitsPerSample;
-} PACKED;
+/*
+==============================================================================
 
-#ifndef mmioFOURCC
-#define mmioFOURCC( ch0, ch1, ch2, ch3 )                   \
-	( (dword)(byte)( ch0 ) | ( (dword)(byte)( ch1 ) << 8 ) \
-		| ( (dword)(byte)( ch2 ) << 16 ) | ( (dword)(byte)( ch3 ) << 24 ) )
-#endif
+    What is in a sound file
 
-#define fourcc_riff mmioFOURCC( 'R', 'I', 'F', 'F' )
+==============================================================================
+*/
 
-struct waveformatextensible_t {
-	waveformatex_t Format;
-	union {
-		word wValidBitsPerSample; /* bits of precision  */
-		word wSamplesPerBlock;    /* valid if wBitsPerSample==0*/
-		word wReserved;           /* If neither applies, set to zero*/
-	} Samples;
-	dword dwChannelMask; /* which channels are */
-						 /* present in stream  */
-	int   SubFormat;
-} PACKED;
+enum soundFormat_t {
+	SOUND_FORMAT_PCM,
+	SOUND_FORMAT_OGG // decoded while it plays
+};
 
-using fourcc = dword;
+struct waveFormat_t {
+	soundFormat_t format = SOUND_FORMAT_PCM;
+	int           nChannels = 0;
+	int           nSamplesPerSec = 0;
+	int           wBitsPerSample = 0;
+};
 
-/* RIFF chunk information data structure */
-struct mminfo_t {
-	fourcc ckid;         /* chunk ID */
-	dword  cksize;       /* chunk size */
-	fourcc fccType;      /* form type or list type */
-	dword  dwDataOffset; /* offset of data portion of chunk */
-} PACKED;
+// one of the two, as the format says
+struct soundData_t {
+	std::vector<short> samples; // of all channels, interleaved
+	std::vector<byte>  encoded; // a whole .ogg file
+
+	int Size() const {
+		return samples.size() * sizeof( short ) + encoded.size();
+	}
+};
+
+// A decoder keeps what it plays, even if the cache drops the sample
+using soundDataPtr_t = std::shared_ptr<const soundData_t>;
 
 /*
 ==============================================================================
 
 idWaveFile
 
+    Reads a whole .wav or .ogg file. The file can be anything, so nothing in
+    it is trusted.
+
 ==============================================================================
 */
 
 class idWaveFile {
 public:
-	idWaveFile();
-	~idWaveFile();
+	// an .ogg is preferred to the .wav of that name, which is all the shaders
+	// know. False if there is neither, or it is not a sound
+	bool Load( const char *fileName );
 
-	int Open( const char *strFileName, waveformatex_t *pwfx = nullptr );
-	int OpenFromMemory(
-		short *pbData, int ulDataSize, waveformatextensible_t *pwfx );
-	int Read( byte *pBuffer, int dwSizeToRead, int *pdwSizeRead );
-	int Seek( int offset );
-	int Close();
-	int ResetFile();
+	const waveFormat_t &GetFormat() const { return format; }
 
-	int GetOutputSize() { return mdwSize; }
-	int GetMemorySize() { return mMemSize; }
+	// of all channels together
+	int GetNumSamples() const { return numSamples; }
 
-	waveformatextensible_t mpwfx; // Pointer to waveformatex structure
+	soundDataPtr_t TakeData() {
+		return std::make_shared<const soundData_t>( std::move( data ) );
+	}
+
+	// the file that Load reads
+	static idStr FindFile( const char *fileName );
 
 private:
-	idFile   *mhmmio;   // I/O handle for the WAVE
-	mminfo_t  mck;      // Multimedia RIFF chunk
-	mminfo_t  mckRiff;  // used when opening a WAVE file
-	dword     mdwSize;  // size in samples
-	dword     mMemSize; // size of the wave data in memory
-	dword     mseekBase;
-	ID_TIME_T mfileTime;
+	waveFormat_t format;
+	int          numSamples = 0;
+	soundData_t  data;
 
-	bool   mbIsReadingFromMemory;
-	short *mpbData;
-	short *mpbDataCur;
-	dword  mulDataSize;
-
-	struct stb_vorbis *ogg;     // only !NULL when !s_realTimeDecoding
-	byte              *oggData; // the encoded file ogg reads from
-	bool               isOgg;
-
-	int ReadMMIO();
-
-	int OpenOGG( const char *strFileName, waveformatex_t *pwfx = nullptr );
-	int ReadOGG( byte *pBuffer, int dwSizeToRead, int *pdwSizeRead );
-	int CloseOGG();
+	bool ParseWave( std::span<const byte> file );
+	bool ParseOgg( std::vector<byte> file );
 };
 
 /*
@@ -218,18 +196,89 @@ public:
 /*
 ==============================================================================
 
-Encapsulates functionality of a DirectSound buffer.
+  This class holds the actual wavefile bitmap, size, and info.
 
 ==============================================================================
 */
 
-class idAudioBuffer {
+class idSoundSample {
 public:
-	virtual int Play( dword dwPriority = 0, dword dwFlags = 0 ) = 0;
-	virtual int Stop() = 0;
-	virtual int Reset() = 0;
-	virtual bool IsSoundPlaying() = 0;
-	virtual void SetVolume( float x ) = 0;
+	idStr name; // name of the sample file
+
+	// the most recent of all images used in creation, for reloadImages command
+	ID_TIME_T timestamp = 0;
+
+	waveFormat_t   objectInfo;
+	int            objectSize = 0; // in samples of all channels
+	int            objectMemSize = 0;
+	soundDataPtr_t data; // NULL when purged
+
+	bool defaultSound = false;
+	bool purged = true;
+
+	// so we can tell which samples aren't needed any more
+	bool levelLoadReferenced = false;
+
+	// how often a sample is halved from 44kHz
+	int DownSampleShift() const;
+	int LengthIn44kHzSamples() const;
+
+	ID_TIME_T GetNewTimeStamp() const;
+	void Load(); // loads the current sound based on name
+
+	// reloads if timestamp has changed, or always if force
+	void Reload( bool force );
+	void PurgeSoundSample(); // frees all data
+
+private:
+	void MakeDefault(); // turns it into a beep
+	void SetData( const waveFormat_t &format, int numSamples,
+		soundDataPtr_t newData, bool isDefault );
+};
+
+/*
+==============================================================================
+
+  Sound sample decoder.
+
+  One for each channel that plays. It remembers where it is in an .ogg file
+  and goes on from there. Used by both threads: lights flicker with the
+  sound that is heard.
+
+==============================================================================
+*/
+
+struct stb_vorbis;
+
+class idSampleDecoder {
+public:
+	idSampleDecoder() = default;
+	~idSampleDecoder();
+
+	idSampleDecoder( const idSampleDecoder & ) = delete;
+	idSampleDecoder &operator=( const idSampleDecoder & ) = delete;
+
+	// writes sampleCount44k samples, silence where there are none
+	void Decode( const idSoundSample *sample, int sampleOffset44k,
+		int sampleCount44k, float *dest );
+	void ClearDecoder();
+
+	const idSoundSample *GetSample() const { return lastSample; }
+	int GetLastDecodeTime() const { return lastDecodeTime; }
+
+private:
+	bool                 failed = false; // stays silent
+	const idSoundSample *lastSample = nullptr;
+	soundDataPtr_t       lastData; // what ogg reads from
+	int                  lastSampleOffset = 0;
+	std::atomic<int>     lastDecodeTime = 0;
+	stb_vorbis          *ogg = nullptr;
+
+	void Clear();
+	int DecodePCM( const idSoundSample *sample, int sampleOffset,
+		int sampleCount, float *dest );
+	int DecodeOGG( const idSoundSample *sample, int sampleOffset,
+		int sampleCount, float *dest );
 };
 
 /*
@@ -255,88 +304,55 @@ public:
 	float fadeEndVolume;   // in dB
 
 	void Clear();
-	float FadeDbAt44kHz( int current44kHz );
+	float FadeDbAt44kHz( int current44kHz ) const;
 };
 
-class SoundFX {
-protected:
-	bool initialized;
+/*
+==============================================================================
 
-	int channel;
-	int maxlen;
+    Effects. They keep the end of a block for the next one.
 
-	float *buffer;
-	float  continuitySamples[4];
+==============================================================================
+*/
 
-	float param;
-
+// lets through what is below a frequency
+class SoundFX_Lowpass {
 public:
-	SoundFX() {
-		channel = 0;
-		buffer = nullptr;
-		initialized = false;
-		maxlen = 0;
-		memset( continuitySamples, 0, sizeof( float ) * 4 );
-	};
-	virtual ~SoundFX() { delete buffer; };
+	void Clear() { *this = {}; }
+	void SetParms( float frequency, float resonance );
+	void Process( float *samples, int numSamples );
 
-	virtual void Initialize() {};
-	virtual void ProcessSample( float *in, float *out ) = 0;
+private:
+	float a1 = 0.0f, a2 = 0.0f, a3 = 0.0f;
+	float b1 = 0.0f, b2 = 0.0f;
 
-	void SetChannel( int chan ) { channel = chan; };
-	int GetChannel() { return channel; };
-
-	void SetContinuitySamples( float in1, float in2, float out1, float out2 ) {
-		continuitySamples[0] = in1;
-		continuitySamples[1] = in2;
-		continuitySamples[2] = out1;
-		continuitySamples[3] = out2;
-	}; // FIXME?
-	void GetContinuitySamples(
-		float &in1, float &in2, float &out1, float &out2 ) {
-		in1 = continuitySamples[0];
-		in2 = continuitySamples[1];
-		out1 = continuitySamples[2];
-		out2 = continuitySamples[3];
-	};
-
-	void SetParameter( float val ) { param = val; };
+	// the last two samples, before and after
+	float in1 = 0.0f, in2 = 0.0f;
+	float out1 = 0.0f, out2 = 0.0f;
 };
 
-class SoundFX_Lowpass : public SoundFX {
+// an echo that gets quieter every time
+class SoundFX_Comb {
 public:
-	void ProcessSample( float *in, float *out ) override;
+	void Process( float *samples, int numSamples, int delay, float feedback );
+
+private:
+	static constexpr int MAX_DELAY = 50000;
+
+	std::vector<float> buffer; // the last MAX_DELAY samples at most
+	int                current = 0;
 };
 
-class SoundFX_LowpassFast : public SoundFX {
-	float freq;
-	float res;
-	float a1, a2, a3;
-	float b1, b2;
-
-public:
-	void ProcessSample( float *in, float *out ) override;
-	void SetParms( float p1 = 0, float p2 = 0, float p3 = 0 );
-
-	void Clear() {
-		freq = res = 0.0f;
-		a1 = a2 = a3 = 0.0f;
-		b1 = b2 = 0.0f;
-	}
-};
-
-class SoundFX_Comb : public SoundFX {
-	int currentTime;
-
-public:
-	void Initialize() override;
-	void ProcessSample( float *in, float *out ) override;
+// what the enviro suit does to one speaker
+struct enviroSuitFX_t {
+	SoundFX_Lowpass lowpass;
+	SoundFX_Comb    combs[2];
 };
 
 class FracTime {
 public:
-	int   time;
-	float frac;
+	int   time = 0;
+	float frac = 0.0f;
 
 	void Set( int val ) {
 		time = val;
@@ -351,49 +367,31 @@ public:
 	};
 };
 
-enum {
-	PLAYBACK_RESET,
-	PLAYBACK_ADVANCING
-};
-
 class idSoundChannel;
 
+// plays a channel slower than it was recorded, for the hell time of d3xp
 class idSlowChannel {
-	bool                  active;
-	const idSoundChannel *chan;
-
-	int playbackState;
-	int triggerOffset;
-
-	FracTime newPosition;
-	int      newSampleOffset;
-
-	FracTime curPosition;
-	int      curSampleOffset;
-
-	SoundFX_LowpassFast lowpass;
-
-	// functions
-	void GenerateSlowChannel(
-		FracTime &playPos, int sampleCount44k, float *finalBuffer );
-
-	float GetSlowmoSpeed();
-
 public:
-	void AttachSoundChannel( const idSoundChannel *chan );
-	void Reset();
+	void Reset() { *this = {}; }
 
-	void GatherChannelSamples(
+	void GatherChannelSamples( const idSoundChannel &chan, float speed,
 		int sampleOffset44k, int sampleCount44k, float *dest );
 
-	bool IsActive() { return active; };
-	FracTime GetCurrentPosition() { return curPosition; };
+	bool IsActive() const { return active; }
+
+	// in samples of 22 kHz
+	FracTime GetCurrentPosition() const { return curPosition; }
+
+private:
+	bool            active = false;
+	FracTime        curPosition;
+	int             curSampleOffset = -10000;
+	SoundFX_Lowpass lowpass;
 };
 
 class idSoundChannel {
 public:
 	idSoundChannel();
-	~idSoundChannel();
 
 	void Clear();
 	void Start();
@@ -411,9 +409,9 @@ public:
 	idSoundSample       *leadinSample; // if not looped, this is the only sample
 	s_channelType        triggerChannel;
 	const idSoundShader *soundShader;
-	idSampleDecoder     *decoder;
-	float                diversity;
-	float                lastVolume; // last calculated volume based on distance
+	std::unique_ptr<idSampleDecoder> decoder; // while it plays
+	float                            diversity;
+	float lastVolume; // last calculated volume based on distance
 
 	// last calculated volume for each speaker, so we can smoothly fade
 	float       lastV[6];
@@ -424,7 +422,6 @@ public:
 class idSoundEmitterLocal : public idSoundEmitter {
 public:
 	idSoundEmitterLocal();
-	~idSoundEmitterLocal() override;
 
 	//----------------------------------------------
 
@@ -503,9 +500,14 @@ public:
 
 	idSlowChannel slowChannels[SOUND_MAX_CHANNELS];
 
-	idSlowChannel GetSlowChannel( const idSoundChannel *chan );
-	void SetSlowChannel( const idSoundChannel *chan, idSlowChannel slow );
-	void ResetSlowChannel( const idSoundChannel *chan );
+	// where a channel is heard from, and how far that is in meters: through the
+	// portals, or straight if the sound doesn't care about them
+	const idVec3 &ChannelOrigin( const idSoundChannel *chan ) const;
+	float ChannelDistance( const idSoundChannel *chan ) const;
+
+	idSlowChannel &GetSlowChannel( const idSoundChannel *chan ) {
+		return slowChannels[chan - channels];
+	}
 
 	// this is just used for feedback to the game or rendering system:
 	// flashing lights and screen shakes.  Because the material expression
@@ -522,24 +524,6 @@ idSoundWorldLocal
 
 ==============================================================================
 */
-
-class s_stats {
-public:
-	s_stats() {
-		rinuse = 0;
-		runs = 1;
-		timeinprocess = 0;
-		missedWindow = 0;
-		missedUpdateWindow = 0;
-		activeSounds = 0;
-	}
-	int rinuse;
-	int runs;
-	int timeinprocess;
-	int missedWindow;
-	int missedUpdateWindow;
-	int activeSounds;
-};
 
 struct soundPortalTrace_t {
 	int                       portalArea;
@@ -598,14 +582,15 @@ public:
 	void WriteToSaveGame( idFile *savefile ) override;
 	void ReadFromSaveGame( idFile *savefile ) override;
 
-	virtual void ReadFromSaveGameSoundChannel(
+	static void ReadFromSaveGameSoundChannel(
 		idFile *saveGame, idSoundChannel *ch );
-	virtual void ReadFromSaveGameSoundShaderParams(
-		idFile *saveGame, soundShaderParms_t *params );
-	virtual void WriteToSaveGameSoundChannel(
-		idFile *saveGame, idSoundChannel *ch );
-	virtual void WriteToSaveGameSoundShaderParams(
-		idFile *saveGame, soundShaderParms_t *params );
+	static void WriteToSaveGameSoundChannel(
+		idFile *saveGame, const idSoundChannel *ch );
+
+	// demos have them too
+	static void ReadSoundShaderParms( idFile *file, soundShaderParms_t *parms );
+	static void WriteSoundShaderParms(
+		idFile *file, const soundShaderParms_t *parms );
 
 	void SetSlowmo( bool active ) override;
 	void SetSlowmoSpeed( float speed ) override;
@@ -617,20 +602,30 @@ public:
 
 	void Shutdown();
 	void Init( idRenderWorld *rw );
-	void ClearBuffer();
 
 	// update
 	void ForegroundUpdate( int currentTime );
+	void UpdateEmitters( int currentTime );
+	void DrawEmitter( const idSoundEmitterLocal *def ) const;
 	void OffsetSoundTime( int offset44kHz );
 
 	idSoundEmitterLocal *AllocLocalSoundEmitter();
-	void CalcEars( int numSpeakers, idVec3 realOrigin, idVec3 listenerPos,
-		idMat3 listenerAxis, float ears[6], float spatialize );
+	idSoundEmitterLocal *EmitterFromDemo( idDemoFile *readDemo );
+
+	// the steps of AddChannelContribution
+	float ChannelVolume( const idSoundEmitterLocal *sound,
+		const idSoundChannel *chan, int current44kHz ) const;
+	void SpeakerVolumes( const idSoundEmitterLocal *sound,
+		const idSoundChannel *chan, int numSpeakers, float volume,
+		float ears[6] ) const;
+	void CalcEars( int numSpeakers, const idVec3 &origin, float spatialize,
+		float ears[6] ) const;
 	void AddChannelContribution( idSoundEmitterLocal *sound,
 		idSoundChannel *chan, int current44kHz, int numSpeakers,
 		float *finalMixBuffer );
 	void MixLoop( int current44kHz, int numSpeakers, float *finalMixBuffer );
 	void AVIUpdate();
+	void AVIWriteWave();
 	void ResolveOrigin( const int stackDepth,
 		const soundPortalTrace_t *prevStack, const int soundArea,
 		const float dist, const idVec3 &soundOrigin, idSoundEmitterLocal *def );
@@ -725,41 +720,39 @@ public:
 
 	int GetCurrent44kHzTime() const;
 	float dB2Scale( const float val ) const;
+	int NumSpeakers() const;
 	int SamplesToMilliseconds( int samples ) const;
 	int MillisecondsToSamples( int ms ) const;
 
 	void DoEnviroSuit( float *samples, int numSamples, int numSpeakers );
 
-	idAudioHardware *snd_audio_hw;
-	idSoundCache    *soundCache;
+	// NULL without a device
+	std::unique_ptr<idAudioHardware> snd_audio_hw;
+
+	// NULL with s_noSound
+	std::unique_ptr<idSoundCache> soundCache;
 
 	idSoundWorldLocal *currentSoundWorld; // the one to mix each async tic
 
-	// set by the async thread and only used by the main thread
-	int CurrentSoundTime;
+	// set by the async thread, the clock of all the sounds
+	std::atomic<int> CurrentSoundTime;
 
-	unsigned int nextWriteBlock;
+	// the block of the clock that is mixed next, -1 before the first one
+	int nextWriteBlock;
 
-	float realAccum[6 * MIXBUFFER_SAMPLES + 16];
+	alignas( 16 ) float finalMixBuffer[6 * MIXBUFFER_SAMPLES];
 
-	// points inside realAccum at a 16 byte aligned boundary
-	float *finalMixBuffer;
-
-	bool isInitialized;
-	bool muted;
-	bool shutdown;
-
-	// NOTE: updated throughout the code, not displayed anywhere
-	s_stats soundStats;
+	bool              isInitialized;
+	std::atomic<bool> muted;
 
 	int meterTops[256];
 	int meterTopsTime[256];
 
-	dword *graph;
+	std::vector<dword> graph; // the image of the level meter
 
 	float volumesDB[1200]; // dB to float volume conversion
 
-	idList<SoundFX *> fxList;
+	enviroSuitFX_t enviroSuitFX[6]; // for each speaker
 
 	static idCVar s_noSound;
 	static idCVar s_quadraticFalloff;
@@ -791,8 +784,6 @@ public:
 
 	static idCVar s_enviroSuitCutoffFreq;
 	static idCVar s_enviroSuitCutoffQ;
-	static idCVar s_enviroSuitSkipLowpass;
-	static idCVar s_enviroSuitSkipReverb;
 
 	static idCVar s_reverbTime;
 	static idCVar s_reverbFeedback;
@@ -805,86 +796,21 @@ extern idSoundSystemLocal soundSystemLocal;
 /*
 ==============================================================================
 
-  This class holds the actual wavefile bitmap, size, and info.
-
-==============================================================================
-*/
-
-const int SCACHE_SIZE = MIXBUFFER_SAMPLES * 20; // 1/2 of a second (aroundabout)
-
-class idSoundSample {
-public:
-	idSoundSample();
-	~idSoundSample();
-
-	idStr name; // name of the sample file
-
-	// the most recent of all images used in creation, for reloadImages command
-	ID_TIME_T timestamp;
-
-	waveformatex_t objectInfo; // what are we caching
-	int   objectSize;    // size of waveform in samples, excludes the header
-	int   objectMemSize; // object size in memory
-	byte *nonCacheData;  // if it's not cached
-	bool  defaultSound;
-	bool  onDemand;
-	bool  purged;
-
-	// so we can tell which samples aren't needed any more
-	bool levelLoadReferenced;
-
-	int LengthIn44kHzSamples() const;
-	ID_TIME_T GetNewTimeStamp() const;
-	void MakeDefault(); // turns it into a beep
-	void Load();        // loads the current sound based on name
-
-	// reloads if timestamp has changed, or always if force
-	void Reload( bool force );
-	void PurgeSoundSample();   // frees all data
-	void CheckForDownSample(); // down sample if required
-	bool FetchFromCache( int offset, const byte **output, int *position,
-		int *size, const bool allowIO );
-};
-
-/*
-==============================================================================
-
-  Sound sample decoder.
-
-==============================================================================
-*/
-
-class idSampleDecoder {
-public:
-	static void Shutdown();
-	static idSampleDecoder *Alloc();
-	static void Free( idSampleDecoder *decoder );
-
-	virtual ~idSampleDecoder() = default;
-	virtual void Decode( idSoundSample *sample, int sampleOffset44k,
-		int sampleCount44k, float *dest ) = 0;
-	virtual void ClearDecoder() = 0;
-	virtual idSoundSample *GetSample() const = 0;
-	virtual int GetLastDecodeTime() const = 0;
-};
-
-/*
-==============================================================================
-
   The actual sound cache.
+
+  A sample stays until the program ends, sound shaders point to it. Only what
+  is in it is purged when no level needs it.
 
 ==============================================================================
 */
 
 class idSoundCache {
 public:
-	idSoundCache();
-	~idSoundCache();
+	idSoundSample *FindSound( const idStr &fname );
 
-	idSoundSample *FindSound( const idStr &fname, bool loadOnDemandOnly );
-
-	int GetNumObjects() { return listCache.Num(); }
-	const idSoundSample *GetObject( const int index ) const;
+	const std::vector<std::unique_ptr<idSoundSample>> &GetSamples() const {
+		return samples;
+	}
 
 	void ReloadSounds( bool force );
 
@@ -894,6 +820,6 @@ public:
 	void PrintMemInfo( MemInfo_t *mi );
 
 private:
-	bool                    insideLevelLoad;
-	idList<idSoundSample *> listCache;
+	std::vector<std::unique_ptr<idSoundSample>> samples;
+	idHashIndex                                 hash; // by name
 };

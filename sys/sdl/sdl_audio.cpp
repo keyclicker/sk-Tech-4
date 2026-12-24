@@ -11,8 +11,9 @@
 
     The mixer adds a block of MIXBUFFER_SAMPLES every 93 msec of the system
     clock. The device plays them at its own rate, from another thread. A
-    cushion of sound in between hides that the tic is late now and then, and a
-    slight change of speed keeps it at its size when the clocks drift apart.
+    cushion of sound in between hides that the tic is late now and then. The
+    clocks drift apart, and an empty cushion is a gap that everybody hears, so
+    a slight change of speed keeps it at its size.
 
 ==============================================================================
 */
@@ -34,6 +35,9 @@ private:
 	SDL_AudioStream *stream = nullptr;
 	int              numSpeakers = 2;
 	short            mixBuffer[MIXBUFFER_SAMPLES * MAX_SPEAKERS];
+
+	// how much is left of the cushion when a block comes, in samples
+	float averageLeft = CUSHION_SAMPLES;
 
 	int BytesFor( int samples ) const {
 		return samples * numSpeakers * sizeof( short );
@@ -122,16 +126,19 @@ void idAudioHardwareSDL::Write() {
 		static const short silence[CUSHION_SAMPLES * MAX_SPEAKERS] = {};
 
 		queued = BytesFor( CUSHION_SAMPLES );
+		averageLeft = CUSHION_SAMPLES;
 		SDL_PutAudioStreamData( stream, silence, queued );
 	}
 
-	// +-0.5% at most, which nobody hears. Tics jitter, so leave small errors
-	const float error = float( queued - BytesFor( CUSHION_SAMPLES ) )
-		/ BytesFor( CUSHION_SAMPLES );
-	const float correction = idMath::Fabs( error ) > 0.5f
-		? idMath::ClampFloat( -1.0f, 1.0f, error )
-		: 0.0f;
-	SDL_SetAudioStreamFrequencyRatio( stream, 1.0f + 0.005f * correction );
+	// The device takes big pieces and tics jitter, the drift is in the average
+	const float left = queued / BytesFor( 1 );
+	averageLeft += ( left - averageLeft ) / 16.0f;
+
+	// +-0.5% at most, which nobody hears
+	const float error = ( averageLeft - CUSHION_SAMPLES ) / CUSHION_SAMPLES;
+	const float correction =
+		idMath::ClampFloat( -0.005f, 0.005f, 0.02f * error );
+	SDL_SetAudioStreamFrequencyRatio( stream, 1.0f + correction );
 
 	SDL_PutAudioStreamData( stream, mixBuffer, BytesFor( MIXBUFFER_SAMPLES ) );
 }

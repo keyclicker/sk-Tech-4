@@ -143,7 +143,6 @@ Optional parameter to only list sounds containing that string
 ===============
 */
 void ListSounds_f( const idCmdArgs &args ) {
-	int         i;
 	const char *snd = args.Argv( 1 );
 
 	if ( !soundSystemLocal.soundCache ) {
@@ -154,22 +153,16 @@ void ListSounds_f( const idCmdArgs &args ) {
 	int totalSounds = 0;
 	int totalSamples = 0;
 	int totalMemory = 0;
-	int totalPCMMemory = 0;
-	for ( i = 0; i < soundSystemLocal.soundCache->GetNumObjects(); i++ ) {
-		const idSoundSample *sample =
-			soundSystemLocal.soundCache->GetObject( i );
-		if ( !sample ) {
-			continue;
-		}
+	for ( const auto &sample : soundSystemLocal.soundCache->GetSamples() ) {
 		if ( snd && sample->name.Find( snd, false ) < 0 ) {
 			continue;
 		}
 
-		const waveformatex_t &info = sample->objectInfo;
+		const waveFormat_t &info = sample->objectInfo;
 
 		const char *stereo = ( info.nChannels == 2 ? "ST" : "  " );
 		const char *format =
-			( info.wFormatTag == WAVE_FORMAT_TAG_OGG ) ? "OGG" : "WAV";
+			( info.format == SOUND_FORMAT_OGG ) ? "OGG" : "WAV";
 		const char *defaulted = ( sample->defaultSound ? "(DEFAULTED)"
 				: sample->purged                       ? "(PURGED)"
 													   : "" );
@@ -183,9 +176,6 @@ void ListSounds_f( const idCmdArgs &args ) {
 
 		if ( !sample->purged ) {
 			totalSamples += sample->objectSize;
-			if ( info.wFormatTag != WAVE_FORMAT_TAG_OGG ) {
-				totalPCMMemory += sample->objectMemSize;
-			}
 			totalMemory += sample->objectMemSize;
 		}
 		totalSounds++;
@@ -201,8 +191,13 @@ ListSoundDecoders_f
 ===============
 */
 void ListSoundDecoders_f( const idCmdArgs &args ) {
-	int                i, j, numActiveDecoders, numWaitingDecoders;
-	idSoundWorldLocal *sw = soundSystemLocal.currentSoundWorld;
+	int                      i, j, numActiveDecoders, numWaitingDecoders;
+	const idSoundWorldLocal *sw = soundSystemLocal.currentSoundWorld;
+
+	if ( !sw ) {
+		common->Printf( "No sound world is playing.\n" );
+		return;
+	}
 
 	numActiveDecoders = numWaitingDecoders = 0;
 
@@ -221,14 +216,14 @@ void ListSoundDecoders_f( const idCmdArgs &args ) {
 				continue;
 			}
 
-			idSoundSample *sample = chan->decoder->GetSample();
+			const idSoundSample *sample = chan->decoder->GetSample();
 
 			if ( sample != nullptr ) {
 				continue;
 			}
 
-			const char *format = ( chan->leadinSample->objectInfo.wFormatTag
-									 == WAVE_FORMAT_TAG_OGG )
+			const char *format =
+				( chan->leadinSample->objectInfo.format == SOUND_FORMAT_OGG )
 				? "OGG"
 				: "WAV";
 			common->Printf( "%3d waiting %s: %s\n", numWaitingDecoders, format,
@@ -253,23 +248,24 @@ void ListSoundDecoders_f( const idCmdArgs &args ) {
 				continue;
 			}
 
-			idSoundSample *sample = chan->decoder->GetSample();
+			const idSoundSample *sample = chan->decoder->GetSample();
 
 			if ( sample == nullptr ) {
 				continue;
 			}
 
 			const char *format =
-				( sample->objectInfo.wFormatTag == WAVE_FORMAT_TAG_OGG )
-				? "OGG"
-				: "WAV";
+				( sample->objectInfo.format == SOUND_FORMAT_OGG ) ? "OGG"
+																  : "WAV";
 
 			int localTime =
 				soundSystemLocal.GetCurrent44kHzTime() - chan->trigger44kHzTime;
 			int sampleTime =
 				sample->LengthIn44kHzSamples() * sample->objectInfo.nChannels;
 			int percent;
-			if ( localTime > sampleTime ) {
+			if ( sampleTime <= 0 ) {
+				percent = 100;
+			} else if ( localTime > sampleTime ) {
 				if ( chan->parms.soundShaderFlags & SSF_LOOPING ) {
 					percent = ( localTime % sampleTime ) * 100 / sampleTime;
 				} else {
@@ -337,14 +333,13 @@ void idSoundSystemLocal::Init() {
 
 	isInitialized = false;
 	muted = false;
-	shutdown = false;
 
 	currentSoundWorld = nullptr;
 	soundCache = nullptr;
 
 	CurrentSoundTime = 0;
 
-	nextWriteBlock = 0xffffffff;
+	nextWriteBlock = -1;
 
 	memset( meterTops, 0, sizeof( meterTops ) );
 	memset( meterTopsTime, 0, sizeof( meterTopsTime ) );
@@ -354,13 +349,8 @@ void idSoundSystemLocal::Init() {
 		volumesDB[i + 600] = pow( 2.0f, ( pt * ( 1.0f / 6.0f ) ) );
 	}
 
-	// make a 16 byte aligned finalMixBuffer
-	finalMixBuffer = (float *)( ( ( (intptr_t)realAccum ) + 15 ) & ~15 );
-
-	graph = nullptr;
-
 	if ( !s_noSound.GetBool() ) {
-		soundCache = new idSoundCache();
+		soundCache = std::make_unique<idSoundCache>();
 	}
 
 	cmdSystem->AddCommand(
@@ -388,10 +378,7 @@ void idSoundSystemLocal::Shutdown() {
 	ShutdownHW();
 
 	// destroy all the sounds
-	delete soundCache;
 	soundCache = nullptr;
-
-	idSampleDecoder::Shutdown();
 }
 
 /*
@@ -400,31 +387,27 @@ idSoundSystemLocal::InitHW
 ===============
 */
 bool idSoundSystemLocal::InitHW() {
-	if ( s_noSound.GetBool() ) {
+	// without a cache the sound shaders have nothing to play
+	if ( s_noSound.GetBool() || !soundCache ) {
 		return false;
 	}
 
-	delete snd_audio_hw;
-	snd_audio_hw = idAudioHardware::Alloc();
+	ShutdownHW();
 
-	if ( snd_audio_hw == nullptr ) {
+	auto hardware =
+		std::unique_ptr<idAudioHardware>( idAudioHardware::Alloc() );
+	if ( !hardware || !hardware->Initialize()
+		|| hardware->GetNumberOfSpeakers() == 0 ) {
 		return false;
 	}
 
-	if ( !snd_audio_hw->Initialize() ) {
-		delete snd_audio_hw;
-		snd_audio_hw = nullptr;
-		return false;
-	}
-
-	if ( snd_audio_hw->GetNumberOfSpeakers() == 0 ) {
-		return false;
-	}
 	// put the real number in there
-	s_numberOfSpeakers.SetInteger( snd_audio_hw->GetNumberOfSpeakers() );
+	s_numberOfSpeakers.SetInteger( hardware->GetNumberOfSpeakers() );
 
+	// the mixer runs from here on
+	const idSoundLock lock;
+	snd_audio_hw = std::move( hardware );
 	isInitialized = true;
-	shutdown = false;
 
 	return true;
 }
@@ -439,23 +422,14 @@ bool idSoundSystemLocal::ShutdownHW() {
 		return false;
 	}
 
-	shutdown = true; // don't do anything at AsyncUpdate() time
-	if ( SYS_CAN_WAIT ) {
-		// sleep long enough to make sure any async sound talking to hardware
-		// has returned
-		Sys_Sleep( 100 );
-	}
-
 	common->Printf( "Shutting down sound hardware\n" );
 
-	delete snd_audio_hw;
-	snd_audio_hw = nullptr;
-
-	isInitialized = false;
-
-	if ( graph ) {
-		Mem_Free( graph );
-		graph = nullptr;
+	// take it away from the mixer, then close it
+	std::unique_ptr<idAudioHardware> hardware;
+	{
+		const idSoundLock lock;
+		hardware = std::move( snd_audio_hw );
+		isInitialized = false;
 	}
 
 	return true;
@@ -469,12 +443,21 @@ idSoundSystemLocal::GetCurrent44kHzTime
 int idSoundSystemLocal::GetCurrent44kHzTime() const {
 	if ( snd_audio_hw ) {
 		return CurrentSoundTime;
-	} else {
-		// NOTE: this would overflow 31bits within about 1h20 ( not that
-		// important since we get a snd_audio_hw right away pbly )
-		// return ( ( Sys_Milliseconds()*441 ) / 10 ) * 4;
-		return idMath::FtoiFast( (float)Sys_Milliseconds() * 176.4f );
 	}
+
+	// nothing is mixed, but sounds still take their time
+	return int( int64_t( Sys_Milliseconds() ) * PRIMARYFREQ / 1000 );
+}
+
+/*
+===================
+idSoundSystemLocal::NumSpeakers
+
+how many the mixer mixes for, also without a device
+===================
+*/
+int idSoundSystemLocal::NumSpeakers() const {
+	return snd_audio_hw ? snd_audio_hw->GetNumberOfSpeakers() : 2;
 }
 
 /*
@@ -483,30 +466,32 @@ idSoundSystemLocal::AsyncUpdate
 
 all the scheduling is based on time, a block of MIXBUFFER_SAMPLES at a time
 the audio device follows, see idAudioHardware::Write
+
+the caller is in the critical section that idSoundLock takes
 ===================
 */
 int idSoundSystemLocal::AsyncUpdate( int inTime ) {
-	if ( !isInitialized || shutdown || !snd_audio_hw ) {
+	if ( !isInitialized ) {
 		return 0;
 	}
 
-	unsigned int dwCurrentBlock =
-		(unsigned int)( inTime * 44.1f / MIXBUFFER_SAMPLES );
+	const int currentBlock =
+		int( int64_t( inTime ) * PRIMARYFREQ / 1000 / MIXBUFFER_SAMPLES );
 
-	if ( nextWriteBlock == 0xffffffff ) {
-		nextWriteBlock = dwCurrentBlock;
+	if ( nextWriteBlock == -1 ) {
+		nextWriteBlock = currentBlock;
 	}
 
-	if ( dwCurrentBlock < nextWriteBlock ) {
+	if ( currentBlock < nextWriteBlock ) {
 		return 0;
 	}
 
-	if ( nextWriteBlock != dwCurrentBlock ) {
+	if ( nextWriteBlock != currentBlock ) {
 		Sys_Printf(
-			"missed %d sound updates\n", dwCurrentBlock - nextWriteBlock );
+			"missed %d sound updates\n", currentBlock - nextWriteBlock );
 	}
 
-	int sampleTime = dwCurrentBlock * MIXBUFFER_SAMPLES;
+	int sampleTime = currentBlock * MIXBUFFER_SAMPLES;
 	int numSpeakers = snd_audio_hw->GetNumberOfSpeakers();
 
 	// clear the buffer for all the mixing output
@@ -527,16 +512,13 @@ int idSoundSystemLocal::AsyncUpdate( int inTime ) {
 	// allow swapping the left / right speaker channels for people with miswired
 	// systems
 	if ( numSpeakers == 2 && s_reverse.GetBool() ) {
-		int j;
-		for ( j = 0; j < MIXBUFFER_SAMPLES; j++ ) {
-			short temp = dest[j * 2];
-			dest[j * 2] = dest[j * 2 + 1];
-			dest[j * 2 + 1] = temp;
+		for ( int j = 0; j < MIXBUFFER_SAMPLES; j++ ) {
+			std::swap( dest[j * 2], dest[j * 2 + 1] );
 		}
 	}
 	snd_audio_hw->Write();
 
-	nextWriteBlock = dwCurrentBlock + 1;
+	nextWriteBlock = currentBlock + 1;
 	CurrentSoundTime = sampleTime;
 
 	return Sys_Milliseconds() - inTime;
@@ -566,22 +548,19 @@ idSoundSystemLocal::ImageForTime
 */
 cinData_t idSoundSystemLocal::ImageForTime(
 	const int milliseconds, const bool waveform ) {
-	cinData_t ret;
+	cinData_t ret = {};
 	int       i, j;
 
-	if ( !isInitialized || !snd_audio_hw ) {
-		memset( &ret, 0, sizeof( ret ) );
+	if ( !isInitialized ) {
 		return ret;
 	}
 
-	Sys_EnterCriticalSection();
+	const idSoundLock lock;
 
-	if ( !graph ) {
-		graph = (dword *)Mem_Alloc( 256 * 128 * 4 );
-	}
-	memset( graph, 0, 256 * 128 * 4 );
-	float *accum = finalMixBuffer; // unfortunately, these are already clamped
-	int    time = eventLoop->Milliseconds();
+	graph.assign( 256 * 128, 0 );
+	const float *accum =
+		finalMixBuffer; // unfortunately, these are already clamped
+	int time = eventLoop->Milliseconds();
 
 	int numSpeakers = snd_audio_hw->GetNumberOfSpeakers();
 
@@ -705,15 +684,13 @@ cinData_t idSoundSystemLocal::ImageForTime(
 		for ( i = 0; i < 256; i++ ) {
 			int meter = meterTops[i];
 			for ( int y = -meter; y < meter; y++ ) {
-				graph[( y + 64 ) * 256 + i] = colors[j];
+				graph[( y + 64 ) * 256 + i] = colors[numSpeakers % 6];
 			}
 		}
 	}
 	ret.imageHeight = 128;
 	ret.imageWidth = 256;
-	ret.image = (unsigned char *)graph;
-
-	Sys_LeaveCriticalSection();
+	ret.image = reinterpret_cast<const byte *>( graph.data() );
 
 	return ret;
 }
@@ -725,8 +702,12 @@ idSoundSystemLocal::GetSoundDecoderInfo
 */
 int idSoundSystemLocal::GetSoundDecoderInfo(
 	int index, soundDecoderInfo_t &decoderInfo ) {
-	int                i, j, firstEmitter, firstChannel;
-	idSoundWorldLocal *sw = soundSystemLocal.currentSoundWorld;
+	int                      i, j, firstEmitter, firstChannel;
+	const idSoundWorldLocal *sw = soundSystemLocal.currentSoundWorld;
+
+	if ( !sw ) {
+		return -1;
+	}
 
 	if ( index < 0 ) {
 		firstEmitter = 0;
@@ -751,7 +732,7 @@ int idSoundSystemLocal::GetSoundDecoderInfo(
 				continue;
 			}
 
-			idSoundSample *sample = chan->decoder->GetSample();
+			const idSoundSample *sample = chan->decoder->GetSample();
 
 			if ( sample == nullptr ) {
 				continue;
@@ -759,9 +740,8 @@ int idSoundSystemLocal::GetSoundDecoderInfo(
 
 			decoderInfo.name = sample->name;
 			decoderInfo.format =
-				( sample->objectInfo.wFormatTag == WAVE_FORMAT_TAG_OGG )
-				? "OGG"
-				: "WAV";
+				( sample->objectInfo.format == SOUND_FORMAT_OGG ) ? "OGG"
+																  : "WAV";
 			decoderInfo.numChannels = sample->objectInfo.nChannels;
 			decoderInfo.numSamplesPerSecond = sample->objectInfo.nSamplesPerSec;
 			decoderInfo.num44kHzSamples = sample->LengthIn44kHzSamples();
@@ -829,6 +809,7 @@ specifying NULL will cause silence to be played
 ===================
 */
 void idSoundSystemLocal::SetPlayingSoundWorld( idSoundWorld *soundWorld ) {
+	const idSoundLock lock;
 	currentSoundWorld = static_cast<idSoundWorldLocal *>( soundWorld );
 }
 
@@ -874,154 +855,104 @@ SoundFX and misc effects
 
 /*
 ===================
-idSoundSystemLocal::ProcessSample
+SoundFX_Lowpass::SetParms
+
+A Butterworth filter of the second order, more resonance is less of a peak
 ===================
 */
-void SoundFX_Lowpass::ProcessSample( float *in, float *out ) {
-	float c, a1, a2, a3, b1, b2;
-	float resonance = idSoundSystemLocal::s_enviroSuitCutoffQ.GetFloat();
-	float cutoffFrequency =
-		idSoundSystemLocal::s_enviroSuitCutoffFreq.GetFloat();
+void SoundFX_Lowpass::SetParms( float frequency, float resonance ) {
+	frequency = Max( frequency, 1.0f );
+	const float c = 1.0f / idMath::Tan( idMath::PI * frequency / PRIMARYFREQ );
 
-	Initialize();
-
-	c = 1.0 / idMath::Tan16( idMath::PI * cutoffFrequency / 44100 );
-
-	// compute coefs
-	a1 = 1.0 / ( 1.0 + resonance * c + c * c );
-	a2 = 2 * a1;
+	a1 = 1.0f / ( 1.0f + resonance * c + c * c );
+	a2 = 2.0f * a1;
 	a3 = a1;
-	b1 = 2.0 * ( 1.0 - c * c ) * a1;
-	b2 = ( 1.0 - resonance * c + c * c ) * a1;
-
-	// compute output value
-	out[0] =
-		a1 * in[0] + a2 * in[-1] + a3 * in[-2] - b1 * out[-1] - b2 * out[-2];
+	b1 = 2.0f * ( 1.0f - c * c ) * a1;
+	b2 = ( 1.0f - resonance * c + c * c ) * a1;
 }
 
-void SoundFX_LowpassFast::ProcessSample( float *in, float *out ) {
-	// compute output value
-	out[0] =
-		a1 * in[0] + a2 * in[-1] + a3 * in[-2] - b1 * out[-1] - b2 * out[-2];
-}
+/*
+===================
+SoundFX_Lowpass::Process
+===================
+*/
+void SoundFX_Lowpass::Process( float *samples, int numSamples ) {
+	for ( int i = 0; i < numSamples; i++ ) {
+		const float in = samples[i];
+		const float out = a1 * in + a2 * in1 + a3 * in2 - b1 * out1 - b2 * out2;
 
-void SoundFX_LowpassFast::SetParms( float p1, float p2, float p3 ) {
-	float c;
-
-	// set the vars
-	freq = p1;
-	res = p2;
-
-	// precompute the coefs
-	c = 1.0 / idMath::Tan( idMath::PI * freq / 44100 );
-
-	// compute coefs
-	a1 = 1.0 / ( 1.0 + res * c + c * c );
-	a2 = 2 * a1;
-	a3 = a1;
-
-	b1 = 2.0 * ( 1.0 - c * c ) * a1;
-	b2 = ( 1.0 - res * c + c * c ) * a1;
-}
-
-void SoundFX_Comb::Initialize() {
-	if ( initialized ) {
-		return;
+		in2 = in1;
+		in1 = in;
+		out2 = out1;
+		out1 = out;
+		samples[i] = out;
 	}
-
-	initialized = true;
-	maxlen = 50000;
-	buffer = new float[maxlen];
-	currentTime = 0;
 }
 
-void SoundFX_Comb::ProcessSample( float *in, float *out ) {
-	float gain = idSoundSystemLocal::s_reverbFeedback.GetFloat();
-	int   len = idSoundSystemLocal::s_reverbTime.GetFloat() + param;
+/*
+===================
+SoundFX_Comb::Process
+===================
+*/
+void SoundFX_Comb::Process(
+	float *samples, int numSamples, int delay, float feedback ) {
+	buffer.resize( MAX_DELAY );
+	delay = idMath::ClampInt( 1, MAX_DELAY, delay );
 
-	Initialize();
+	for ( int i = 0; i < numSamples; i++ ) {
+		if ( current >= delay ) {
+			current = 0;
+		}
 
-	// sum up and output
-	out[0] = buffer[currentTime];
-	buffer[currentTime] = buffer[currentTime] * gain + in[0];
-
-	// increment current time
-	currentTime++;
-	if ( currentTime >= len ) {
-		currentTime -= len;
+		const float out = buffer[current];
+		buffer[current] = out * feedback + samples[i];
+		samples[i] = out;
+		current++;
 	}
 }
 
 /*
 ===================
 idSoundSystemLocal::DoEnviroSuit
+
+each effect is quieter by s_enviroSuitVolumeScale
 ===================
 */
 void idSoundSystemLocal::DoEnviroSuit(
 	float *samples, int numSamples, int numSpeakers ) {
-	float out[10000], *out_p = out + 2;
-	float in[10000], *in_p = in + 2;
-
-	if ( !fxList.Num() ) {
-		for ( int i = 0; i < 6; i++ ) {
-			SoundFX *fx;
-
-			// lowpass filter
-			fx = new SoundFX_Lowpass();
-			fx->SetChannel( i );
-			fxList.Append( fx );
-
-			// comb
-			fx = new SoundFX_Comb();
-			fx->SetChannel( i );
-			fx->SetParameter( i * 100 );
-			fxList.Append( fx );
-
-			// comb
-			fx = new SoundFX_Comb();
-			fx->SetChannel( i );
-			fx->SetParameter( i * 100 + 5 );
-			fxList.Append( fx );
-		}
-	}
+	const float volume = s_enviroSuitVolumeScale.GetFloat();
+	const float feedback = s_reverbFeedback.GetFloat();
 
 	for ( int i = 0; i < numSpeakers; i++ ) {
-		int j;
+		enviroSuitFX_t &fx = enviroSuitFX[i];
 
-		// restore previous samples
-		memset( in, 0, 10000 * sizeof( float ) );
-		memset( out, 0, 10000 * sizeof( float ) );
-
-		// fx loop
-		for ( int k = 0; k < fxList.Num(); k++ ) {
-			SoundFX *fx = fxList[k];
-
-			// skip if we're not the right channel
-			if ( fx->GetChannel() != i ) {
-				continue;
+		// what this speaker plays
+		float      speaker[MIXBUFFER_SAMPLES];
+		const auto scale = [&] {
+			for ( int j = 0; j < numSamples; j++ ) {
+				speaker[j] *= volume;
 			}
+		};
+		assert( numSamples <= MIXBUFFER_SAMPLES );
+		for ( int j = 0; j < numSamples; j++ ) {
+			speaker[j] = samples[j * numSpeakers + i];
+		}
 
-			// get samples and continuity
-			fx->GetContinuitySamples(
-				in_p[-1], in_p[-2], out_p[-1], out_p[-2] );
-			for ( j = 0; j < numSamples; j++ ) {
-				in_p[j] = samples[j * numSpeakers + i]
-					* s_enviroSuitVolumeScale.GetFloat();
-			}
+		scale();
+		fx.lowpass.SetParms(
+			s_enviroSuitCutoffFreq.GetFloat(), s_enviroSuitCutoffQ.GetFloat() );
+		fx.lowpass.Process( speaker, numSamples );
 
-			// process fx loop
-			for ( j = 0; j < numSamples; j++ ) {
-				fx->ProcessSample( in_p + j, out_p + j );
-			}
+		// two echoes, a bit different for every speaker
+		for ( int k = 0; k < 2; k++ ) {
+			const int delay = int( s_reverbTime.GetFloat() ) + i * 100 + k * 5;
 
-			// store samples and continuity
-			fx->SetContinuitySamples( in_p[numSamples - 2],
-				in_p[numSamples - 3], out_p[numSamples - 2],
-				out_p[numSamples - 3] );
+			scale();
+			fx.combs[k].Process( speaker, numSamples, delay, feedback );
+		}
 
-			for ( j = 0; j < numSamples; j++ ) {
-				samples[j * numSpeakers + i] = out_p[j];
-			}
+		for ( int j = 0; j < numSamples; j++ ) {
+			samples[j * numSpeakers + i] = speaker[j];
 		}
 	}
 }
@@ -1032,5 +963,7 @@ idSoundSystemLocal::PrintMemInfo
 =================
 */
 void idSoundSystemLocal::PrintMemInfo( MemInfo_t *mi ) {
-	soundCache->PrintMemInfo( mi );
+	if ( soundCache ) {
+		soundCache->PrintMemInfo( mi );
+	}
 }
