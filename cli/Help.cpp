@@ -102,6 +102,7 @@ static std::string ValueText( const editParm_t &parm, editParmType_t type ) {
 		case EDIT_INTEGER: return "<number>";
 		case EDIT_BOOL: return "";
 		case EDIT_VECTOR: return "\"<x> <y> <z>\"";
+		case EDIT_VALUE: return "<value>";
 		case EDIT_LIST: return ValueText( parm, parm.elements );
 		case EDIT_KEYS: return "<key>=<value>";
 		case EDIT_ENUM: break;

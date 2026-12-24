@@ -24,9 +24,13 @@ static constexpr errorCodeInfo_t errorCodes[] = {
 	{ "no-data", "the operation needs game data, and nobody said where it is" },
 	{ "no-project", "the operation needs a project, and there is none" },
 	{ "not-supported", "this build can't do it" },
-	{ "game-failed", "the game ended with an error" },
+	{ "no-game", "the operation needs a running game, and there is none" },
+	{ "no-gpu", "the game can't draw on this machine" },
+	{ "game-failed", "the game reported an error, crashed or ended" },
 	{ "map-leaks", "the outside of the map can get in, see `details`" },
 	{ "timeout", "it took longer than it may" },
+	{ "check-failed", "the game is not in the state that was asked for" },
+	{ "tests-failed", "a test of the project failed" },
 	{ "changed-on-disk", "somebody else wrote the file since it was read" },
 	{ "nothing-to-undo", "there is no step to undo or redo" },
 	{ "step-blocked", "a step can't be undone or redone before another one" },
@@ -131,4 +135,34 @@ idJson EditError_ToJson( const editError_t &error ) {
 		json.Set( "details", error.details );
 	}
 	return json;
+}
+
+/*
+================
+EditError_FromJson
+================
+*/
+editError_t EditError_FromJson(
+	const idJson &json, editErrorCode_t otherwise ) {
+	const auto text = [&]( const char *name ) {
+		const idJson *member = json.Find( name );
+		return member && member->IsString() ? member->GetUTF8() : std::string();
+	};
+
+	// a message of the engine may begin with a place
+	editError_t error = EditError_FromEngine( otherwise, text( "message" ) );
+
+	const auto *info =
+		std::ranges::find_if( errorCodes, [&]( const errorCodeInfo_t &code ) {
+			return code.name == text( "code" );
+		} );
+	if ( info != std::end( errorCodes ) ) {
+		error.code = static_cast<editErrorCode_t>( info - errorCodes );
+	}
+
+	error.hint = text( "hint" );
+	if ( const idJson *details = json.Find( "details" ) ) {
+		error.details = *details;
+	}
+	return error;
 }

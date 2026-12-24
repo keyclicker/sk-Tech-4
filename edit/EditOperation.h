@@ -35,6 +35,7 @@ enum editParmType_t {
 	EDIT_INTEGER,
 	EDIT_BOOL,
 	EDIT_VECTOR, // three numbers
+	EDIT_VALUE,  // a string, a number, true or false
 	EDIT_ENUM,   // one of the strings in `values`
 	EDIT_LIST,   // of what `elements` says
 	EDIT_KEYS    // keys of an entity with their values, an object of strings
@@ -72,6 +73,7 @@ public:
 	idVec3 GetVector( std::string_view name ) const;
 	editKeys_t GetKeys( std::string_view name ) const;
 	const idJson &Get( std::string_view name ) const;
+	const idJson &All() const { return parms; }
 
 	// lists
 	std::vector<std::string> GetStrings( std::string_view name ) const;
@@ -87,8 +89,7 @@ private:
 enum editNeeds_t {
 	EDIT_NEEDS_NOTHING,
 	EDIT_NEEDS_FILES,
-	EDIT_NEEDS_DECLS,
-	EDIT_NEEDS_GAME
+	EDIT_NEEDS_DECLS
 };
 
 // Gives an object

@@ -27,6 +27,7 @@ static std::string TypeText( const editParm_t &parm, editParmType_t type ) {
 		case EDIT_INTEGER: return "a whole number";
 		case EDIT_BOOL: return "true or false";
 		case EDIT_VECTOR: return "three numbers";
+		case EDIT_VALUE: return "a string, a number, true or false";
 		case EDIT_LIST: return "a list";
 		case EDIT_KEYS: return "an object";
 		case EDIT_ENUM: break;
@@ -55,6 +56,9 @@ static bool IsOfType(
 		case EDIT_BOOL: return value.IsBool();
 		case EDIT_LIST: return value.IsArray();
 		case EDIT_KEYS: return value.IsObject();
+
+		case EDIT_VALUE:
+			return value.IsString() || value.IsNumber() || value.IsBool();
 
 		case EDIT_INTEGER:
 			return value.IsNumber()
@@ -146,6 +150,11 @@ static idJson TypeSchema( const editParm_t &parm, editParmType_t type ) {
 				{ "items", idJson::Object( { { "type", "number" } } ) },
 				{ "minItems", 3 },
 				{ "maxItems", 3 },
+			} );
+
+		case EDIT_VALUE:
+			return idJson::Object( {
+				{ "type", idJson::Array( { "string", "number", "boolean" } ) },
 			} );
 
 		case EDIT_LIST:
@@ -345,7 +354,7 @@ idEditOperation::Describe
 ================
 */
 idJson idEditOperation::Describe() const {
-	const char *needsNames[] = { "nothing", "files", "decls", "game" };
+	const char *needsNames[] = { "nothing", "files", "decls" };
 
 	idJson properties = idJson::Object();
 	idJson required = idJson::Array();

@@ -10,6 +10,7 @@
 
 #include "EditDecls.h"
 #include "EditDocuments.h"
+#include "EditLiveGame.h"
 #include "EditOperation.h"
 #include "EditProject.h"
 
@@ -100,6 +101,7 @@ public:
 	editAnswer_t Finish();
 
 	const editSettings_t &GetSettings() const { return settings; }
+	const idEditOperationTable &Operations() const { return table; }
 
 	idEditDocuments &Documents() { return documents; }
 	idEditHistory &History() { return history; }
@@ -126,6 +128,23 @@ public:
 	// it is. It won't be in the warnings of the answer
 	std::vector<editWarning_t> TakeEngineWarnings();
 
+	// Start a game. There is one at a time, and it ends with the session
+	editResult_t<idEditLiveGame *> StartGame( const editLiveGame_t &setup );
+
+	// The one that runs. An error if none does
+	editResult_t<idEditLiveGame *> Game();
+	editResult_t<void> StopGame();
+	// the same if nobody cares how it ends
+	void DropGame() { game.reset(); }
+
+	// what the game answers to an operation
+	editResult_t<idJson> AskGame(
+		std::string_view operation, const idJson &parms );
+
+	// Another session with nothing open, that writes no files: for operations
+	// that have to begin from what is on disk
+	idEditSession Separate() const;
+
 	// whether a file on disk belongs to the content of the project
 	bool IsInProject( const editOrigin_t &origin );
 
@@ -143,6 +162,8 @@ private:
 	std::vector<editFileChange_t> files;             // of the operation
 	std::vector<editFileChange_t> unsaved;           // for Finish
 	bool                          hasFailed = false; // an operation has
+
+	std::unique_ptr<idEditLiveGame> game;
 
 	template<class function_t>
 	editAnswer_t Answer( const function_t &function );

@@ -36,9 +36,13 @@ enum editErrorCode_t {
 	EDIT_NO_DATA,
 	EDIT_NO_PROJECT,
 	EDIT_NOT_SUPPORTED,
+	EDIT_NO_GAME,
+	EDIT_NO_GPU,
 	EDIT_GAME_FAILED,
 	EDIT_MAP_LEAKS,
 	EDIT_TIMEOUT,
+	EDIT_CHECK_FAILED,
+	EDIT_TESTS_FAILED,
 	EDIT_CHANGED_ON_DISK,
 	EDIT_NOTHING_TO_UNDO,
 	EDIT_STEP_BLOCKED,
@@ -87,3 +91,7 @@ editError_t EditError_FromEngine( editErrorCode_t code, std::string_view text );
 // as an answer has them, without what is empty
 idJson EditWarning_ToJson( const editWarning_t &warning );
 idJson EditError_ToJson( const editError_t &error );
+
+// From another process, which says it in the same way. An unknown code is
+// `otherwise`
+editError_t EditError_FromJson( const idJson &json, editErrorCode_t otherwise );
