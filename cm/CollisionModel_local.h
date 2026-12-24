@@ -44,6 +44,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
+#include <algorithm>
+#include <memory>
+
 #include "CollisionModel.h"
 
 #define MIN_NODE_SIZE               64.0f
@@ -132,6 +135,7 @@ struct cm_polygon_t {
 	int               contents;   // contents behind polygon
 	const idMaterial *material;   // material
 	idPlane           plane;      // polygon plane
+	int               polygonNum; // number of the polygon in the model
 	int               numEdges;   // number of edges
 	int               edges[1];   // variable sized, indexes into cm_edge_t list
 };
@@ -187,40 +191,43 @@ struct cm_nodeBlock_t {
 };
 
 struct cm_model_t {
-	idStr           name;     // model name
-	idBounds        bounds;   // model bounds
-	int             contents; // all contents of the model ored together
-	bool            isConvex; // set if model is convex
+	idStr        name;             // model name
+	idBounds     bounds;           // model bounds
+	int          contents = 0;     // all contents of the model ored together
+	bool         isConvex = false; // set if model is convex
 	// model geometry
-	int             maxVertices; // size of vertex array
-	int             numVertices; // number of vertices
-	cm_vertex_t    *vertices;    // array with all vertices used by the model
-	int             maxEdges;    // size of edge array
-	int             numEdges;    // number of edges
-	cm_edge_t      *edges;       // array with all edges used by the model
-	cm_node_t      *node;        // first node of spatial subdivision
+	int          maxVertices = 0; // size of vertex array
+	int          numVertices = 0; // number of vertices
+	cm_vertex_t *vertices =
+		nullptr;                  // array with all vertices used by the model
+	int             maxEdges = 0; // size of edge array
+	int             numEdges = 0; // number of edges
+	cm_edge_t      *edges = nullptr; // array with all edges used by the model
+	cm_node_t      *node = nullptr;  // first node of spatial subdivision
 	// blocks with allocated memory
-	cm_nodeBlock_t *nodeBlocks; // list with blocks of nodes
+	cm_nodeBlock_t *nodeBlocks = nullptr; // list with blocks of nodes
 
 	// list with blocks of polygon references
-	cm_polygonRefBlock_t *polygonRefBlocks;
+	cm_polygonRefBlock_t *polygonRefBlocks = nullptr;
 
-	cm_brushRefBlock_t *brushRefBlocks; // list with blocks of brush references
-	cm_polygonBlock_t  *polygonBlock;   // memory block with all polygons
-	cm_brushBlock_t    *brushBlock;     // memory block with all brushes
+	cm_brushRefBlock_t *brushRefBlocks =
+		nullptr; // list with blocks of brush references
+	cm_polygonBlock_t *polygonBlock = nullptr; // memory block with all polygons
+	cm_brushBlock_t   *brushBlock = nullptr;   // memory block with all brushes
+	int                nextPolygonNum = 0;     // of the next allocated polygon
 	// statistics
-	int                 numPolygons;
-	int                 polygonMemory;
-	int                 numBrushes;
-	int                 brushMemory;
-	int                 numNodes;
-	int                 numBrushRefs;
-	int                 numPolygonRefs;
-	int                 numInternalEdges;
-	int                 numSharpEdges;
-	int                 numRemovedPolys;
-	int                 numMergedPolys;
-	int                 usedMemory;
+	int                numPolygons = 0;
+	int                polygonMemory = 0;
+	int                numBrushes = 0;
+	int                brushMemory = 0;
+	int                numNodes = 0;
+	int                numBrushRefs = 0;
+	int                numPolygonRefs = 0;
+	int                numInternalEdges = 0;
+	int                numSharpEdges = 0;
+	int                numRemovedPolys = 0;
+	int                numMergedPolys = 0;
+	int                usedMemory = 0;
 };
 
 /*
@@ -314,8 +321,9 @@ struct cm_traceWork_t {
 	idPlane    heartPlane2;
 	float      maxDistFromHeartPlane2;
 	idPluecker polygonEdgePlueckerCache[CM_MAX_POLYGON_EDGES];
-	idPluecker polygonVertexPlueckerCache[CM_MAX_POLYGON_EDGES];
-	idVec3     polygonRotationOriginCache[CM_MAX_POLYGON_EDGES];
+	// the first is there again after the last
+	idPluecker polygonVertexPlueckerCache[CM_MAX_POLYGON_EDGES + 1];
+	idVec3     polygonRotationOriginCache[CM_MAX_POLYGON_EDGES + 1];
 };
 
 /*
@@ -396,7 +404,7 @@ public:
 	bool WriteCollisionModelForMapEntity( const idMapEntity *mapEnt,
 		const char *filename, const bool testTraceModel = true ) override;
 
-private: // CollisionMap_translate.cpp
+private: // CollisionModel_translate.cpp
 	int TranslateEdgeThroughEdge(
 		idVec3 &cross, idPluecker &l1, idPluecker &l2, float *fraction );
 	void TranslateTrmEdgeThroughPolygon(
@@ -412,7 +420,7 @@ private: // CollisionMap_translate.cpp
 	void SetupTranslationHeartPlanes( cm_traceWork_t *tw );
 	void SetupTrm( cm_traceWork_t *tw, const idTraceModel *trm );
 
-	// CollisionMap_rotate.cpp
+	// CollisionModel_rotate.cpp
 	int CollisionBetweenEdgeBounds( cm_traceWork_t *tw, const idVec3 &va,
 		const idVec3 &vb, const idVec3 &vc, const idVec3 &vd,
 		float tanHalfAngle, idVec3 &collisionPoint, idVec3 &collisionNormal );
@@ -433,8 +441,8 @@ private: // CollisionMap_translate.cpp
 		const idVec3 &point, const idVec3 &endPoint, const idPlane &plane,
 		const float angle, const idVec3 &origin, float &tanHalfAngle,
 		idVec3 &collisionPoint, idVec3 &endDir );
-	void RotateTrmVertexThroughPolygon( cm_traceWork_t *tw, cm_polygon_t *poly,
-		cm_trmVertex_t *v, int vertexNum );
+	void RotateTrmVertexThroughPolygon(
+		cm_traceWork_t *tw, cm_polygon_t *poly, cm_trmVertex_t *v );
 	void RotateVertexThroughTrmPolygon( cm_traceWork_t *tw,
 		cm_trmPolygon_t *trmpoly, cm_polygon_t *poly, cm_vertex_t *v,
 		idVec3 &rotationOrigin );
@@ -446,7 +454,7 @@ private: // CollisionMap_translate.cpp
 		const idTraceModel *trm, const idMat3 &trmAxis, int contentMask,
 		cmHandle_t model, const idVec3 &origin, const idMat3 &modelAxis );
 
-	// CollisionMap_contents.cpp
+	// CollisionModel_contents.cpp
 	bool TestTrmVertsInBrush( cm_traceWork_t *tw, cm_brush_t *b );
 	bool TestTrmInPolygon( cm_traceWork_t *tw, cm_polygon_t *p );
 	cm_node_t *PointNode( const idVec3 &p, cm_model_t *model );
@@ -457,7 +465,7 @@ private: // CollisionMap_translate.cpp
 		const idTraceModel *trm, const idMat3 &trmAxis, int contentMask,
 		cmHandle_t model, const idVec3 &modelOrigin, const idMat3 &modelAxis );
 
-	// CollisionMap_trace.cpp
+	// CollisionModel_trace.cpp
 	void TraceTrmThroughNode( cm_traceWork_t *tw, cm_node_t *node );
 	void TraceThroughAxialBSPTree_r( cm_traceWork_t *tw, cm_node_t *node,
 		float p1f, float p2f, idVec3 &p1, idVec3 &p2 );
@@ -465,19 +473,18 @@ private: // CollisionMap_translate.cpp
 	void RecurseProcBSP_r( trace_t *results, int parentNodeNum, int nodeNum,
 		float p1f, float p2f, const idVec3 &p1, const idVec3 &p2 );
 
-	// CollisionMap_load.cpp
+	// CollisionModel_load.cpp
 	void Clear();
+	cm_model_t *ModelForHandle( cmHandle_t handle, const char *caller ) const;
 	void FreeTrmModelStructure();
 	// model deallocation
-	void RemovePolygonReferences_r( cm_node_t *node, cm_polygon_t *p );
-	void RemoveBrushReferences_r( cm_node_t *node, cm_brush_t *b );
-	void FreeNode( cm_node_t *node );
-	void FreePolygonReference( cm_polygonRef_t *pref );
-	void FreeBrushReference( cm_brushRef_t *bref );
-	void FreePolygon( cm_model_t *model, cm_polygon_t *poly );
-	void FreeBrush( cm_model_t *model, cm_brush_t *brush );
-	void FreeTree_r( cm_model_t *model, cm_node_t *headNode, cm_node_t *node );
-	void FreeModel( cm_model_t *model );
+	static void RemovePolygonReferences_r( cm_node_t *node, cm_polygon_t *p );
+	static void RemoveBrushReferences_r( cm_node_t *node, cm_brush_t *b );
+	static void FreePolygon( cm_model_t *model, cm_polygon_t *poly );
+	static void FreeBrush( cm_model_t *model, cm_brush_t *brush );
+	static void FreeTree_r(
+		cm_model_t *model, cm_node_t *headNode, cm_node_t *node );
+	static void FreeModel( cm_model_t *model );
 	// merging polygons
 	void ReplacePolygons( cm_model_t *model, cm_node_t *node, cm_polygon_t *p1,
 		cm_polygon_t *p2, cm_polygon_t *newp );
@@ -493,7 +500,6 @@ private: // CollisionMap_translate.cpp
 	void FindInternalPolygonEdges(
 		cm_model_t *model, cm_node_t *node, cm_polygon_t *polygon );
 	void FindInternalEdges( cm_model_t *model, cm_node_t *node );
-	void FindContainedEdges( cm_model_t *model, cm_polygon_t *p );
 	// loading of proc BSP tree
 	void ParseProcNodes( idLexer *src );
 	void LoadProcBSP( const char *name );
@@ -528,7 +534,7 @@ private: // CollisionMap_translate.cpp
 	// creation of raw polygons
 	void SetupHash();
 	void ShutdownHash();
-	void ClearHash( idBounds &bounds );
+	void ClearHash( const idBounds &bounds );
 	int HashVec( const idVec3 &vec );
 	int GetVertex( cm_model_t *model, const idVec3 &v, int *vertexNum );
 	int GetEdge( cm_model_t *model, const idVec3 &v1, const idVec3 &v2,
@@ -561,7 +567,7 @@ private: // CollisionMap_translate.cpp
 	bool TrmFromModel_r( idTraceModel &trm, cm_node_t *node );
 	bool TrmFromModel( const cm_model_t *model, idTraceModel &trm );
 
-	// CollisionMap_files.cpp
+	// CollisionModel_files.cpp
 	// writing
 	void WriteNodes( idFile *fp, cm_node_t *node );
 	int CountPolygonMemory( cm_node_t *node ) const;
@@ -580,7 +586,7 @@ private: // CollisionMap_translate.cpp
 	bool ParseCollisionModel( idLexer *src );
 	bool LoadCollisionModelFile( const char *name, unsigned int mapFileCRC );
 
-	// CollisionMap_debug
+	// CollisionModel_debug.cpp
 	int ContentsFromString( const char *string ) const;
 	const char *StringFromContents( const int contents ) const;
 	void DrawEdge( cm_model_t *model, int edgeNum, const idVec3 &origin,
@@ -617,3 +623,61 @@ private: // CollisionMap_translate.cpp
 
 // for debugging
 extern idCVar cm_debugCollision;
+
+void CM_GetNodeBounds( idBounds *bounds, cm_node_t *node );
+int CM_GetNodeContents( cm_node_t *node );
+
+/*
+================
+CM_ClearTrace
+================
+*/
+ID_INLINE void CM_ClearTrace( trace_t *trace ) {
+	trace->fraction = 0.0f;
+	trace->endpos.Zero();
+	trace->endAxis.Zero();
+	trace->c.type = CONTACT_NONE;
+	trace->c.point.Zero();
+	trace->c.normal.Zero();
+	trace->c.dist = 0.0f;
+	trace->c.contents = 0;
+	trace->c.material = nullptr;
+	trace->c.modelFeature = 0;
+	trace->c.trmFeature = 0;
+	trace->c.entityNum = 0;
+	trace->c.id = 0;
+}
+
+/*
+================
+CM_SidednessBit
+
+  bit of a trace model vertex or edge in the sidedness caches
+  edges count from 1 to 32, the last one gets the bit that 0 leaves
+================
+*/
+ID_INLINE unsigned int CM_SidednessBit( int num ) {
+	static_assert( MAX_TRACEMODEL_VERTS <= 32 && MAX_TRACEMODEL_EDGES <= 32 );
+	return 1u << ( num & 31 );
+}
+
+/*
+================
+CM_SetSidedness
+
+  stores for a model vertex at which side of a trace model edge it passes, or
+  for a model edge at which side of it a trace model vertex or edge passes
+================
+*/
+template<class feature_t>
+ID_INLINE void CM_SetSidedness( feature_t *feature, const idPluecker &pl1,
+	const idPluecker &pl2, const unsigned int bit ) {
+	if ( !( feature->sideSet & bit ) ) {
+		const float        fl = pl1.PermutedInnerProduct( pl2 );
+		const unsigned int side = 0u - FLOATSIGNBITSET( fl );
+
+		// without a branch, nobody could predict it
+		feature->side = ( feature->side & ~bit ) | ( side & bit );
+		feature->sideSet |= bit;
+	}
+}

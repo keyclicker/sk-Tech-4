@@ -60,15 +60,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 idCollisionModelManagerLocal collisionModelManagerLocal;
 idCollisionModelManager *collisionModelManager = &collisionModelManagerLocal;
 
-cm_windingList_t *cm_windingList;
-cm_windingList_t *cm_outList;
-cm_windingList_t *cm_tmpList;
+// only while models are built
+static std::unique_ptr<cm_windingList_t> cm_windingList;
+static std::unique_ptr<cm_windingList_t> cm_outList;
+static std::unique_ptr<cm_windingList_t> cm_tmpList;
 
-idHashIndex *cm_vertexHash;
-idHashIndex *cm_edgeHash;
+static std::unique_ptr<idHashIndex> cm_vertexHash;
+static std::unique_ptr<idHashIndex> cm_edgeHash;
 
-idBounds cm_modelBounds;
-int      cm_vertexShift;
+static idBounds cm_modelBounds;
 
 /*
 ==============================================================================
@@ -101,8 +101,14 @@ void idCollisionModelManagerLocal::ParseProcNodes( idLexer *src ) {
 		node = &procNodes[i];
 
 		src->Parse1DMatrix( 4, node->plane.ToFloatPtr() );
-		node->children[0] = src->ParseInt();
-		node->children[1] = src->ParseInt();
+
+		for ( int &child : node->children ) {
+			child = src->ParseInt();
+			// a node is always written before its children
+			if ( child >= numProcNodes || ( child > 0 && child <= i ) ) {
+				src->Error( "ParseProcNodes: bad child %d", child );
+			}
+		}
 	}
 
 	src->ExpectTokenString( "}" );
@@ -117,63 +123,57 @@ idCollisionModelManagerLocal::LoadProcBSP
 ================
 */
 void idCollisionModelManagerLocal::LoadProcBSP( const char *name ) {
-	idStr    filename;
-	idToken  token;
-	idLexer *src;
+	idStr   filename;
+	idToken token;
 
 	// load it
 	filename = name;
 	filename.SetFileExtension( PROC_FILE_EXT );
-	src = new idLexer(
-		filename, LEXFL_NOSTRINGCONCAT | LEXFL_NODOLLARPRECOMPILE );
-	if ( !src->IsLoaded() ) {
+	idLexer src( filename, LEXFL_NOSTRINGCONCAT | LEXFL_NODOLLARPRECOMPILE );
+	if ( !src.IsLoaded() ) {
 		common->Warning(
 			"idCollisionModelManagerLocal::LoadProcBSP: couldn't load %s",
 			filename.c_str() );
-		delete src;
 		return;
 	}
 
-	if ( !src->ReadToken( &token ) || token.Icmp( PROC_FILE_ID ) ) {
+	if ( !src.ReadToken( &token ) || token.Icmp( PROC_FILE_ID ) ) {
 		common->Warning( "idCollisionModelManagerLocal::LoadProcBSP: bad id "
 						 "'%s' instead of '%s'",
 			token.c_str(), PROC_FILE_ID );
-		delete src;
 		return;
 	}
 
 	// parse the file
 	while ( true ) {
-		if ( !src->ReadToken( &token ) ) {
+		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
 
 		if ( token == "model" ) {
-			src->SkipBracedSection();
+			src.SkipBracedSection();
 			continue;
 		}
 
 		if ( token == "shadowModel" ) {
-			src->SkipBracedSection();
+			src.SkipBracedSection();
 			continue;
 		}
 
 		if ( token == "interAreaPortals" ) {
-			src->SkipBracedSection();
+			src.SkipBracedSection();
 			continue;
 		}
 
 		if ( token == "nodes" ) {
-			ParseProcNodes( src );
+			ParseProcNodes( &src );
 			break;
 		}
 
-		src->Error(
+		src.Error(
 			"idCollisionModelManagerLocal::LoadProcBSP: bad token \"%s\"",
 			token.c_str() );
 	}
-
-	delete src;
 }
 
 /*
@@ -206,6 +206,25 @@ void idCollisionModelManagerLocal::Clear() {
 	contacts = nullptr;
 	maxContacts = 0;
 	numContacts = 0;
+}
+
+/*
+================
+idCollisionModelManagerLocal::ModelForHandle
+
+  prints a message and returns NULL if there is no such model
+================
+*/
+cm_model_t *idCollisionModelManagerLocal::ModelForHandle(
+	cmHandle_t handle, const char *caller ) const {
+	// the slot after the last one is for the trace model
+	if ( !models || handle < 0 || handle > maxModels || !models[handle] ) {
+		common->Printf(
+			"idCollisionModelManagerLocal::%s: invalid model handle\n",
+			caller );
+		return nullptr;
+	}
+	return models[handle];
 }
 
 /*
@@ -274,39 +293,6 @@ void idCollisionModelManagerLocal::RemoveBrushReferences_r(
 
 /*
 ================
-idCollisionModelManagerLocal::FreeNode
-================
-*/
-void idCollisionModelManagerLocal::FreeNode( cm_node_t *node ) {
-	// don't free the node here
-	// the nodes are allocated in blocks which are freed when the model is freed
-}
-
-/*
-================
-idCollisionModelManagerLocal::FreePolygonReference
-================
-*/
-void idCollisionModelManagerLocal::FreePolygonReference(
-	cm_polygonRef_t *pref ) {
-	// don't free the polygon reference here
-	// the polygon references are allocated in blocks which are freed when the
-	// model is freed
-}
-
-/*
-================
-idCollisionModelManagerLocal::FreeBrushReference
-================
-*/
-void idCollisionModelManagerLocal::FreeBrushReference( cm_brushRef_t *bref ) {
-	// don't free the brush reference here
-	// the brush references are allocated in blocks which are freed when the
-	// model is freed
-}
-
-/*
-================
 InBlock
 
 was this polygon or brush allocated from the block?
@@ -364,6 +350,8 @@ void idCollisionModelManagerLocal::FreeBrush(
 /*
 ================
 idCollisionModelManagerLocal::FreeTree_r
+
+  the nodes and the references are in blocks, which FreeModel frees
 ================
 */
 void idCollisionModelManagerLocal::FreeTree_r(
@@ -382,7 +370,6 @@ void idCollisionModelManagerLocal::FreeTree_r(
 			FreePolygon( model, p );
 		}
 		node->polygons = pref->next;
-		FreePolygonReference( pref );
 	}
 	// free all brushes at this node
 	for ( bref = node->brushes; bref; bref = node->brushes ) {
@@ -393,7 +380,6 @@ void idCollisionModelManagerLocal::FreeTree_r(
 			FreeBrush( model, b );
 		}
 		node->brushes = bref->next;
-		FreeBrushReference( bref );
 	}
 	// recurse down the tree
 	if ( node->planeType != -1 ) {
@@ -402,7 +388,6 @@ void idCollisionModelManagerLocal::FreeTree_r(
 		FreeTree_r( model, headNode, node->children[1] );
 		node->children[1] = nullptr;
 	}
-	FreeNode( node );
 }
 
 /*
@@ -457,21 +442,19 @@ idCollisionModelManagerLocal::FreeMap
 void idCollisionModelManagerLocal::FreeMap() {
 	int i;
 
-	if ( !loaded ) {
-		Clear();
-		return;
-	}
-
-	for ( i = 0; i < maxModels; i++ ) {
-		if ( !models[i] ) {
-			continue;
+	// also after an error in the middle of LoadMap
+	if ( models ) {
+		for ( i = 0; i < maxModels; i++ ) {
+			if ( models[i] ) {
+				FreeModel( models[i] );
+			}
 		}
-		FreeModel( models[i] );
+
+		FreeTrmModelStructure();
+
+		Mem_Free( models );
 	}
-
-	FreeTrmModelStructure();
-
-	Mem_Free( models );
+	Mem_Free( procNodes );
 
 	Clear();
 
@@ -592,30 +575,7 @@ idCollisionModelManagerLocal::AllocModel
 ================
 */
 cm_model_t *idCollisionModelManagerLocal::AllocModel() {
-	cm_model_t *model;
-
-	model = new cm_model_t;
-	model->contents = 0;
-	model->isConvex = false;
-	model->maxVertices = 0;
-	model->numVertices = 0;
-	model->vertices = nullptr;
-	model->maxEdges = 0;
-	model->numEdges = 0;
-	model->edges = nullptr;
-	model->node = nullptr;
-	model->nodeBlocks = nullptr;
-	model->polygonRefBlocks = nullptr;
-	model->brushRefBlocks = nullptr;
-	model->polygonBlock = nullptr;
-	model->brushBlock = nullptr;
-	model->numPolygons = model->polygonMemory = model->numBrushes =
-		model->brushMemory = model->numNodes = model->numBrushRefs =
-			model->numPolygonRefs = model->numInternalEdges =
-				model->numSharpEdges = model->numRemovedPolys =
-					model->numMergedPolys = model->usedMemory = 0;
-
-	return model;
+	return new cm_model_t;
 }
 
 /*
@@ -738,6 +698,7 @@ cm_polygon_t *idCollisionModelManagerLocal::AllocPolygon(
 	} else {
 		poly = (cm_polygon_t *)Mem_Alloc( size );
 	}
+	poly->polygonNum = model->nextPolygonNum++;
 	return poly;
 }
 
@@ -1291,7 +1252,7 @@ idFixedWinding *idCollisionModelManagerLocal::WindingOutsideBrushes(
 	cm_windingList->primitiveNum = primitiveNum;
 	//
 	checkCount++;
-	R_ChopWindingListWithTreeBrushes( cm_windingList, headNode );
+	R_ChopWindingListWithTreeBrushes( cm_windingList.get(), headNode );
 	//
 	if ( !cm_windingList->numWindings ) {
 		return nullptr;
@@ -1356,7 +1317,6 @@ void idCollisionModelManagerLocal::ReplacePolygons( cm_model_t *model,
 					} else {
 						node->polygons = nextpref;
 					}
-					FreePolygonReference( pref );
 					model->numPolygonRefs--;
 				} else {
 					pref->p = newp;
@@ -1396,7 +1356,7 @@ cm_polygon_t *idCollisionModelManagerLocal::TryMergePolygons(
 	cm_model_t *model, cm_polygon_t *p1, cm_polygon_t *p2 ) {
 	int           i, j, nexti, prevj;
 	int           p1BeforeShare, p1AfterShare, p2BeforeShare, p2AfterShare;
-	int           newEdges[CM_MAX_POLYGON_EDGES], newNumEdges;
+	int           newEdges[2 * CM_MAX_POLYGON_EDGES], newNumEdges;
 	int           edgeNum, edgeNum1, edgeNum2, newEdgeNum1, newEdgeNum2;
 	cm_edge_t    *edge;
 	cm_polygon_t *newp;
@@ -1570,11 +1530,18 @@ cm_polygon_t *idCollisionModelManagerLocal::TryMergePolygons(
 		}
 	}
 
+	// the traces have room for this many
+	if ( newNumEdges > CM_MAX_POLYGON_EDGES ) {
+		return nullptr;
+	}
+
 	newp = AllocPolygon( model, newNumEdges );
-	memcpy( newp, p1, sizeof( cm_polygon_t ) );
-	memcpy( newp->edges, newEdges, newNumEdges * sizeof( int ) );
+	newp->contents = p1->contents;
+	newp->material = p1->material;
+	newp->plane = p1->plane;
 	newp->numEdges = newNumEdges;
 	newp->checkcount = 0;
+	std::copy_n( newEdges, newNumEdges, newp->edges );
 	// increase usage count for the edges of this polygon
 	for ( i = 0; i < newp->numEdges; i++ ) {
 		if ( !keep1 && newp->edges[i] == newEdgeNum1 ) {
@@ -1895,32 +1862,6 @@ void idCollisionModelManagerLocal::FindInternalPolygonEdges(
 
 /*
 =============
-idCollisionModelManagerLocal::FindContainedEdges
-=============
-*/
-void idCollisionModelManagerLocal::FindContainedEdges(
-	cm_model_t *model, cm_polygon_t *p ) {
-	int            i, edgeNum;
-	cm_edge_t     *edge;
-	idFixedWinding w;
-
-	for ( i = 0; i < p->numEdges; i++ ) {
-		edgeNum = p->edges[i];
-		edge = model->edges + abs( edgeNum );
-		if ( edge->internal ) {
-			continue;
-		}
-		w.Clear();
-		w += model->vertices[edge->vertexNum[INTSIGNBITSET( edgeNum )]].p;
-		w += model->vertices[edge->vertexNum[INTSIGNBITNOTSET( edgeNum )]].p;
-		if ( ChoppedAwayByProcBSP( w, p->plane, p->contents ) ) {
-			edge->internal = true;
-		}
-	}
-}
-
-/*
-=============
 idCollisionModelManagerLocal::FindInternalEdges
 =============
 */
@@ -1939,8 +1880,6 @@ void idCollisionModelManagerLocal::FindInternalEdges(
 			p->checkcount = checkCount;
 
 			FindInternalPolygonEdges( model, model->node, p );
-
-			// FindContainedEdges( model, p );
 		}
 		// if leaf node
 		if ( node->planeType == -1 ) {
@@ -2171,12 +2110,10 @@ cm_node_t *idCollisionModelManagerLocal::R_CreateAxialBSPTree(
 	}
 	// create two child nodes
 	frontNode = AllocNode( model, NODE_BLOCK_SIZE_LARGE );
-	memset( frontNode, 0, sizeof( cm_node_t ) );
 	frontNode->parent = node;
 	frontNode->planeType = -1;
 	//
 	backNode = AllocNode( model, NODE_BLOCK_SIZE_LARGE );
-	memset( backNode, 0, sizeof( cm_node_t ) );
 	backNode->parent = node;
 	backNode->planeType = -1;
 	//
@@ -2233,44 +2170,6 @@ cm_node_t *idCollisionModelManagerLocal::R_CreateAxialBSPTree(
 }
 
 /*
-int cm_numSavedPolygonLinks;
-int cm_numSavedBrushLinks;
-
-int CM_R_CountChildren( cm_node_t *node ) {
-    if ( node->planeType == -1 ) {
-        return 0;
-    }
-    return 2 + CM_R_CountChildren(node->children[0]) +
-        CM_R_CountChildren(node->children[1]);
-}
-
-void CM_R_TestOptimisation( cm_node_t *node ) {
-    int polyCount, brushCount, numChildren;
-    cm_polygonRef_t *pref;
-    cm_brushRef_t *bref;
-
-    if ( node->planeType == -1 ) {
-        return;
-    }
-    polyCount = 0;
-    for ( pref = node->polygons; pref; pref = pref->next) {
-        polyCount++;
-    }
-    brushCount = 0;
-    for ( bref = node->brushes; bref; bref = bref->next) {
-        brushCount++;
-    }
-    if ( polyCount || brushCount ) {
-        numChildren = CM_R_CountChildren( node );
-        cm_numSavedPolygonLinks += (numChildren - 1) * polyCount;
-        cm_numSavedBrushLinks += (numChildren - 1) * brushCount;
-    }
-    CM_R_TestOptimisation( node->children[0] );
-    CM_R_TestOptimisation( node->children[1] );
-}
-*/
-
-/*
 ================
 idCollisionModelManagerLocal::CreateAxialBSPTree
 ================
@@ -2311,20 +2210,20 @@ idCollisionModelManagerLocal::SetupHash
 */
 void idCollisionModelManagerLocal::SetupHash() {
 	if ( !cm_vertexHash ) {
-		cm_vertexHash = new idHashIndex( VERTEX_HASH_SIZE, 1024 );
+		cm_vertexHash = std::make_unique<idHashIndex>( VERTEX_HASH_SIZE, 1024 );
 	}
 	if ( !cm_edgeHash ) {
-		cm_edgeHash = new idHashIndex( EDGE_HASH_SIZE, 1024 );
+		cm_edgeHash = std::make_unique<idHashIndex>( EDGE_HASH_SIZE, 1024 );
 	}
 	// init variables used during loading and optimization
 	if ( !cm_windingList ) {
-		cm_windingList = new cm_windingList_t;
+		cm_windingList = std::make_unique<cm_windingList_t>();
 	}
 	if ( !cm_outList ) {
-		cm_outList = new cm_windingList_t;
+		cm_outList = std::make_unique<cm_windingList_t>();
 	}
 	if ( !cm_tmpList ) {
-		cm_tmpList = new cm_windingList_t;
+		cm_tmpList = std::make_unique<cm_windingList_t>();
 	}
 }
 
@@ -2334,16 +2233,11 @@ idCollisionModelManagerLocal::ShutdownHash
 ================
 */
 void idCollisionModelManagerLocal::ShutdownHash() {
-	delete cm_vertexHash;
-	cm_vertexHash = nullptr;
-	delete cm_edgeHash;
-	cm_edgeHash = nullptr;
-	delete cm_tmpList;
-	cm_tmpList = nullptr;
-	delete cm_outList;
-	cm_outList = nullptr;
-	delete cm_windingList;
-	cm_windingList = nullptr;
+	cm_vertexHash.reset();
+	cm_edgeHash.reset();
+	cm_tmpList.reset();
+	cm_outList.reset();
+	cm_windingList.reset();
 }
 
 /*
@@ -2351,26 +2245,11 @@ void idCollisionModelManagerLocal::ShutdownHash() {
 idCollisionModelManagerLocal::ClearHash
 ================
 */
-void idCollisionModelManagerLocal::ClearHash( idBounds &bounds ) {
-	int   i;
-	float f, max;
-
+void idCollisionModelManagerLocal::ClearHash( const idBounds &bounds ) {
 	cm_vertexHash->Clear();
 	cm_edgeHash->Clear();
 
 	cm_modelBounds = bounds;
-	max = bounds[1].x - bounds[0].x;
-	f = bounds[1].y - bounds[0].y;
-	if ( f > max ) {
-		max = f;
-	}
-	cm_vertexShift = max / VERTEX_HASH_BOXSIZE;
-	for ( i = 0; ( 1 << i ) < cm_vertexShift; i++ ) {}
-	if ( i == 0 ) {
-		cm_vertexShift = 1;
-	} else {
-		cm_vertexShift = i;
-	}
 }
 
 /*
@@ -2379,25 +2258,29 @@ idCollisionModelManagerLocal::HashVec
 ================
 */
 ID_INLINE int idCollisionModelManagerLocal::HashVec( const idVec3 &vec ) {
-	/*
-	int x, y;
-
-	x = (((int)(vec[0] - cm_modelBounds[0].x + 0.5 )) >> cm_vertexShift) &
-	    (VERTEX_HASH_BOXSIZE-1);
-	y = (((int)(vec[1] - cm_modelBounds[0].y + 0.5 )) >> cm_vertexShift) &
-	    (VERTEX_HASH_BOXSIZE-1);
-
-	assert (x >= 0 && x < VERTEX_HASH_BOXSIZE && y >= 0 && y <
-	    VERTEX_HASH_BOXSIZE);
-
-	return y * VERTEX_HASH_BOXSIZE + x;
-	*/
 	int x, y, z;
 
 	x = ( ( (int)( vec[0] - cm_modelBounds[0].x + 0.5 ) ) + 2 ) >> 2;
 	y = ( ( (int)( vec[1] - cm_modelBounds[0].y + 0.5 ) ) + 2 ) >> 2;
 	z = ( ( (int)( vec[2] - cm_modelBounds[0].z + 0.5 ) ) + 2 ) >> 2;
 	return ( x + y * VERTEX_HASH_BOXSIZE + z ) & ( VERTEX_HASH_SIZE - 1 );
+}
+
+/*
+================
+CM_ResizeArray
+
+  takes the old array and returns the new one, the new elements are zero
+================
+*/
+template<class type>
+static type *CM_ResizeArray( type *oldArray, int numUsed, int newSize ) {
+	type *newArray = (type *)Mem_ClearedAlloc( newSize * sizeof( type ) );
+
+	std::copy_n( oldArray, numUsed, newArray );
+	Mem_Free( oldArray );
+
+	return newArray;
 }
 
 /*
@@ -2433,16 +2316,10 @@ int idCollisionModelManagerLocal::GetVertex(
 	}
 
 	if ( model->numVertices >= model->maxVertices ) {
-		cm_vertex_t *oldVertices;
-
 		// resize vertex array
 		model->maxVertices = (float)model->maxVertices * 1.5f + 1;
-		oldVertices = model->vertices;
-		model->vertices = (cm_vertex_t *)Mem_ClearedAlloc(
-			model->maxVertices * sizeof( cm_vertex_t ) );
-		memcpy( model->vertices, oldVertices,
-			model->numVertices * sizeof( cm_vertex_t ) );
-		Mem_Free( oldVertices );
+		model->vertices = CM_ResizeArray(
+			model->vertices, model->numVertices, model->maxVertices );
 
 		cm_vertexHash->ResizeIndex( model->maxVertices );
 	}
@@ -2501,14 +2378,6 @@ int idCollisionModelManagerLocal::GetEdge( cm_model_t *model, const idVec3 &v1,
 					break;
 				}
 			}
-			/*
-			else if ( vertexNum[0] == v1num ) {
-			    if ( vertexNum[1] == v2num ) {
-			        *edgeNum = e;
-			        break;
-			    }
-			}
-			*/
 		}
 		// if edge found in hash
 		if ( e >= 0 ) {
@@ -2517,15 +2386,10 @@ int idCollisionModelManagerLocal::GetEdge( cm_model_t *model, const idVec3 &v1,
 		}
 	}
 	if ( model->numEdges >= model->maxEdges ) {
-		cm_edge_t *oldEdges;
-
 		// resize edge array
 		model->maxEdges = (float)model->maxEdges * 1.5f + 1;
-		oldEdges = model->edges;
-		model->edges = (cm_edge_t *)Mem_ClearedAlloc(
-			model->maxEdges * sizeof( cm_edge_t ) );
-		memcpy( model->edges, oldEdges, model->numEdges * sizeof( cm_edge_t ) );
-		Mem_Free( oldEdges );
+		model->edges =
+			CM_ResizeArray( model->edges, model->numEdges, model->maxEdges );
 
 		cm_edgeHash->ResizeIndex( model->maxEdges );
 	}
@@ -2592,7 +2456,7 @@ void idCollisionModelManagerLocal::CreatePolygon( cm_model_t *model,
 	if ( numPolyEdges > CM_MAX_POLYGON_EDGES ) {
 		common->Warning( "idCollisionModelManagerLocal::CreatePolygon: polygon "
 						 "has more than %d edges",
-			numPolyEdges );
+			CM_MAX_POLYGON_EDGES );
 		numPolyEdges = CM_MAX_POLYGON_EDGES;
 	}
 
@@ -2767,7 +2631,7 @@ static void CM_EstimateVertsAndEdges(
 
 /*
 =================
-idCollisionModelManagerLocal::ConverPatch
+idCollisionModelManagerLocal::ConvertPatch
 =================
 */
 void idCollisionModelManagerLocal::ConvertPatch(
@@ -3029,10 +2893,8 @@ idCollisionModelManagerLocal::OptimizeArrays
 ==================
 */
 void idCollisionModelManagerLocal::OptimizeArrays( cm_model_t *model ) {
-	int          i, newNumVertices, newNumEdges, *v;
-	int         *remap;
-	cm_edge_t   *oldEdges;
-	cm_vertex_t *oldVertices;
+	int  i, newNumVertices, newNumEdges, *v;
+	int *remap;
 
 	remap = (int *)Mem_ClearedAlloc(
 		Max( model->numVertices, model->numEdges ) * sizeof( int ) );
@@ -3076,22 +2938,15 @@ void idCollisionModelManagerLocal::OptimizeArrays( cm_model_t *model ) {
 	Mem_Free( remap );
 
 	// realloc vertices
-	oldVertices = model->vertices;
-	if ( oldVertices && model->numVertices ) {
-		model->vertices = (cm_vertex_t *)Mem_ClearedAlloc(
-			model->numVertices * sizeof( cm_vertex_t ) );
-		memcpy( model->vertices, oldVertices,
-			model->numVertices * sizeof( cm_vertex_t ) );
-		Mem_Free( oldVertices );
+	if ( model->vertices && model->numVertices ) {
+		model->vertices = CM_ResizeArray(
+			model->vertices, model->numVertices, model->numVertices );
 	}
 
 	// realloc edges
-	oldEdges = model->edges;
-	if ( oldEdges && model->numEdges ) {
-		model->edges = (cm_edge_t *)Mem_ClearedAlloc(
-			model->numEdges * sizeof( cm_edge_t ) );
-		memcpy( model->edges, oldEdges, model->numEdges * sizeof( cm_edge_t ) );
-		Mem_Free( oldEdges );
+	if ( model->edges && model->numEdges ) {
+		model->edges =
+			CM_ResizeArray( model->edges, model->numEdges, model->numEdges );
 	}
 }
 
@@ -3110,10 +2965,6 @@ void idCollisionModelManagerLocal::FinishModel( cm_model_t *model ) {
 	// calculate edge normals
 	checkCount++;
 	CalculateEdgeNormals( model, model->node );
-
-	// common->Printf( "%s vertex hash spread is %d\n", model->name.c_str(),
-	// cm_vertexHash->GetSpread() ); common->Printf( "%s edge hash spread is
-	// %d\n", model->name.c_str(), cm_edgeHash->GetSpread() );
 
 	// remove all unused vertices and edges
 	OptimizeArrays( model );
@@ -3407,7 +3258,6 @@ idCollisionModelManagerLocal::AccumulateModelInfo
 void idCollisionModelManagerLocal::AccumulateModelInfo( cm_model_t *model ) {
 	int i;
 
-	memset( model, 0, sizeof( *model ) );
 	// accumulate statistics of all loaded models
 	for ( i = 0; i < numModels; i++ ) {
 		model->numVertices += models[i]->numVertices;
@@ -3440,18 +3290,10 @@ void idCollisionModelManagerLocal::ModelInfo( cmHandle_t model ) {
 		PrintModelInfo( &modelInfo );
 		return;
 	}
-	if ( model < 0 || model > MAX_SUBMODELS || model > maxModels ) {
-		common->Printf(
-			"idCollisionModelManagerLocal::ModelInfo: invalid model handle\n" );
-		return;
-	}
-	if ( !models[model] ) {
-		common->Printf(
-			"idCollisionModelManagerLocal::ModelInfo: invalid model\n" );
-		return;
-	}
 
-	PrintModelInfo( models[model] );
+	if ( const cm_model_t *info = ModelForHandle( model, "ModelInfo" ) ) {
+		PrintModelInfo( info );
+	}
 }
 
 /*
@@ -3549,11 +3391,10 @@ void idCollisionModelManagerLocal::LoadMap( const idMapFile *mapFile ) {
 			}
 			common->DPrintf( "Reloading modified map\n" );
 		}
-		FreeMap();
 	}
 
-	// clear the collision map
-	Clear();
+	// free the last map, or what an error left of it
+	FreeMap();
 
 	// models
 	maxModels = MAX_SUBMODELS;
@@ -3586,13 +3427,11 @@ idCollisionModelManagerLocal::GetModelName
 */
 const char *idCollisionModelManagerLocal::GetModelName(
 	cmHandle_t model ) const {
-	if ( model < 0 || model > MAX_SUBMODELS || model >= numModels
-		|| !models[model] ) {
-		common->Printf( "idCollisionModelManagerLocal::GetModelBounds: invalid "
-						"model handle\n" );
+	const cm_model_t *m = ModelForHandle( model, "GetModelName" );
+	if ( !m ) {
 		return "";
 	}
-	return models[model]->name.c_str();
+	return m->name.c_str();
 }
 
 /*
@@ -3602,14 +3441,12 @@ idCollisionModelManagerLocal::GetModelBounds
 */
 bool idCollisionModelManagerLocal::GetModelBounds(
 	cmHandle_t model, idBounds &bounds ) const {
-	if ( model < 0 || model > MAX_SUBMODELS || model >= numModels
-		|| !models[model] ) {
-		common->Printf( "idCollisionModelManagerLocal::GetModelBounds: invalid "
-						"model handle\n" );
+	const cm_model_t *m = ModelForHandle( model, "GetModelBounds" );
+	if ( !m ) {
 		return false;
 	}
 
-	bounds = models[model]->bounds;
+	bounds = m->bounds;
 	return true;
 }
 
@@ -3620,14 +3457,12 @@ idCollisionModelManagerLocal::GetModelContents
 */
 bool idCollisionModelManagerLocal::GetModelContents(
 	cmHandle_t model, int &contents ) const {
-	if ( model < 0 || model > MAX_SUBMODELS || model >= numModels
-		|| !models[model] ) {
-		common->Printf( "idCollisionModelManagerLocal::GetModelContents: "
-						"invalid model handle\n" );
+	const cm_model_t *m = ModelForHandle( model, "GetModelContents" );
+	if ( !m ) {
 		return false;
 	}
 
-	contents = models[model]->contents;
+	contents = m->contents;
 
 	return true;
 }
@@ -3639,20 +3474,18 @@ idCollisionModelManagerLocal::GetModelVertex
 */
 bool idCollisionModelManagerLocal::GetModelVertex(
 	cmHandle_t model, int vertexNum, idVec3 &vertex ) const {
-	if ( model < 0 || model > MAX_SUBMODELS || model >= numModels
-		|| !models[model] ) {
-		common->Printf( "idCollisionModelManagerLocal::GetModelVertex: invalid "
-						"model handle\n" );
+	const cm_model_t *m = ModelForHandle( model, "GetModelVertex" );
+	if ( !m ) {
 		return false;
 	}
 
-	if ( vertexNum < 0 || vertexNum >= models[model]->numVertices ) {
+	if ( vertexNum < 0 || vertexNum >= m->numVertices ) {
 		common->Printf( "idCollisionModelManagerLocal::GetModelVertex: invalid "
 						"vertex number\n" );
 		return false;
 	}
 
-	vertex = models[model]->vertices[vertexNum].p;
+	vertex = m->vertices[vertexNum].p;
 
 	return true;
 }
@@ -3664,25 +3497,47 @@ idCollisionModelManagerLocal::GetModelEdge
 */
 bool idCollisionModelManagerLocal::GetModelEdge(
 	cmHandle_t model, int edgeNum, idVec3 &start, idVec3 &end ) const {
-	if ( model < 0 || model > MAX_SUBMODELS || model >= numModels
-		|| !models[model] ) {
-		common->Printf( "idCollisionModelManagerLocal::GetModelEdge: invalid "
-						"model handle\n" );
+	const cm_model_t *m = ModelForHandle( model, "GetModelEdge" );
+	if ( !m ) {
 		return false;
 	}
 
 	edgeNum = abs( edgeNum );
-	if ( edgeNum >= models[model]->numEdges ) {
+	if ( edgeNum >= m->numEdges ) {
 		common->Printf( "idCollisionModelManagerLocal::GetModelEdge: invalid "
 						"edge number\n" );
 		return false;
 	}
 
-	start =
-		models[model]->vertices[models[model]->edges[edgeNum].vertexNum[0]].p;
-	end = models[model]->vertices[models[model]->edges[edgeNum].vertexNum[1]].p;
+	start = m->vertices[m->edges[edgeNum].vertexNum[0]].p;
+	end = m->vertices[m->edges[edgeNum].vertexNum[1]].p;
 
 	return true;
+}
+
+/*
+===================
+CM_FindPolygon_r
+===================
+*/
+static const cm_polygon_t *CM_FindPolygon_r(
+	const cm_node_t *node, int polygonNum ) {
+	while ( true ) {
+		for ( const cm_polygonRef_t *pref = node->polygons; pref;
+			pref = pref->next ) {
+			if ( pref->p->polygonNum == polygonNum ) {
+				return pref->p;
+			}
+		}
+		if ( node->planeType == -1 ) {
+			return nullptr;
+		}
+		if ( const cm_polygon_t *p =
+				 CM_FindPolygon_r( node->children[1], polygonNum ) ) {
+			return p;
+		}
+		node = node->children[0];
+	}
 }
 
 /*
@@ -3692,9 +3547,27 @@ idCollisionModelManagerLocal::GetModelPolygon
 */
 bool idCollisionModelManagerLocal::GetModelPolygon(
 	cmHandle_t model, int polygonNum, idFixedWinding &winding ) const {
-	// DG: see below
-	assert( 0 && "if this is ever called, it must be fixed first!" );
-	return false;
+	cm_model_t *m = ModelForHandle( model, "GetModelPolygon" );
+	if ( !m ) {
+		return false;
+	}
+
+	const cm_polygon_t *p = CM_FindPolygon_r( m->node, polygonNum );
+	if ( !p ) {
+		common->Printf( "idCollisionModelManagerLocal::GetModelPolygon: "
+						"invalid polygon number\n" );
+		return false;
+	}
+
+	winding.Clear();
+	for ( int i = 0; i < p->numEdges; i++ ) {
+		const int        edgeNum = p->edges[i];
+		const cm_edge_t &edge = m->edges[abs( edgeNum )];
+
+		winding += m->vertices[edge.vertexNum[INTSIGNBITSET( edgeNum )]].p;
+	}
+
+	return true;
 }
 
 /*
@@ -3765,7 +3638,8 @@ bool idCollisionModelManagerLocal::TrmFromModel_r(
 
 			p->checkcount = checkCount;
 
-			if ( trm.numPolys >= MAX_TRACEMODEL_POLYS ) {
+			if ( trm.numPolys >= MAX_TRACEMODEL_POLYS
+				|| p->numEdges > MAX_TRACEMODEL_POLYEDGES ) {
 				return false;
 			}
 			// copy polygon properties
@@ -3830,7 +3704,7 @@ bool idCollisionModelManagerLocal::TrmFromModel(
 	checkCount++;
 	if ( !TrmFromModel_r( trm, model->node ) ) {
 		common->Printf( "idCollisionModelManagerLocal::TrmFromModel: model %s "
-						"has too many polygons.\n",
+						"has too many polygons, or polygon edges.\n",
 			model->name.c_str() );
 		PrintModelInfo( model );
 		return false;

@@ -56,9 +56,6 @@ Writing of collision model file
 ==============================================================================
 */
 
-void CM_GetNodeBounds( idBounds *bounds, cm_node_t *node );
-int CM_GetNodeContents( cm_node_t *node );
-
 /*
 ================
 idCollisionModelManagerLocal::WriteNodes
@@ -299,6 +296,15 @@ bool idCollisionModelManagerLocal::WriteCollisionModelForMapEntity(
 
 	SetupHash();
 	model = CollisionModelForMapEntity( mapEnt );
+	ShutdownHash();
+
+	if ( !model ) {
+		common->Printf(
+			"idCollisionModelManagerLocal::WriteCollisionModelForMapEntity: "
+			"no brushes or patches for %s\n",
+			filename );
+		return false;
+	}
 	model->name = filename;
 
 	name = filename;
@@ -345,6 +351,60 @@ Loading of collision model file
 
 /*
 ================
+CM_ParseCount
+
+  number of elements that follow
+================
+*/
+static int CM_ParseCount( idLexer *src, const char *what, size_t elementSize ) {
+	const int count = src->ParseInt();
+
+	if ( count < 0 || count > INT_MAX / static_cast<int>( elementSize ) ) {
+		src->Error( "bad number of %s: %d", what, count );
+	}
+	return count;
+}
+
+/*
+================
+CM_ParsePlane
+================
+*/
+static void CM_ParsePlane( idLexer *src, idPlane &plane ) {
+	idVec3 normal;
+
+	src->Parse1DMatrix( 3, normal.ToFloatPtr() );
+	plane.SetNormal( normal );
+	plane.SetDist( src->ParseFloat() );
+}
+
+/*
+================
+CM_ParseBlock
+
+  allocates the block for all polygons or brushes, if the file has its size
+  the size is a hint, what doesn't fit is allocated on its own
+================
+*/
+template<class block_t>
+static void CM_ParseBlock( idLexer *src, block_t *&block ) {
+	idToken token;
+
+	if ( block || !src->CheckTokenType( TT_NUMBER, 0, &token ) ) {
+		return;
+	}
+
+	const int size = idMath::ClampInt(
+		0, INT_MAX - (int)sizeof( block_t ), token.GetIntValue() );
+
+	block = (block_t *)Mem_Alloc( sizeof( block_t ) + size );
+	block->bytesRemaining = size;
+	block->next = ( (byte *)block ) + sizeof( block_t );
+	block->end = block->next + size;
+}
+
+/*
+================
 idCollisionModelManagerLocal::ParseVertices
 ================
 */
@@ -352,8 +412,13 @@ void idCollisionModelManagerLocal::ParseVertices(
 	idLexer *src, cm_model_t *model ) {
 	int i;
 
+	if ( model->vertices ) {
+		src->Error( "model %s has vertices twice", model->name.c_str() );
+	}
+
 	src->ExpectTokenString( "{" );
-	model->numVertices = src->ParseInt();
+	model->numVertices =
+		CM_ParseCount( src, "vertices", sizeof( cm_vertex_t ) );
 	model->maxVertices = model->numVertices;
 	model->vertices =
 		(cm_vertex_t *)Mem_Alloc( model->maxVertices * sizeof( cm_vertex_t ) );
@@ -375,15 +440,25 @@ void idCollisionModelManagerLocal::ParseEdges(
 	idLexer *src, cm_model_t *model ) {
 	int i;
 
+	if ( model->edges ) {
+		src->Error( "model %s has edges twice", model->name.c_str() );
+	}
+
 	src->ExpectTokenString( "{" );
-	model->numEdges = src->ParseInt();
+	model->numEdges = CM_ParseCount( src, "edges", sizeof( cm_edge_t ) );
 	model->maxEdges = model->numEdges;
 	model->edges =
 		(cm_edge_t *)Mem_Alloc( model->maxEdges * sizeof( cm_edge_t ) );
 	for ( i = 0; i < model->numEdges; i++ ) {
 		src->ExpectTokenString( "(" );
-		model->edges[i].vertexNum[0] = src->ParseInt();
-		model->edges[i].vertexNum[1] = src->ParseInt();
+		for ( int &vertexNum : model->edges[i].vertexNum ) {
+			vertexNum = src->ParseInt();
+			// the first edge is a dummy
+			if ( i > 0
+				&& ( vertexNum < 0 || vertexNum >= model->numVertices ) ) {
+				src->Error( "edge %d has bad vertex %d", i, vertexNum );
+			}
+		}
 		src->ExpectTokenString( ")" );
 		model->edges[i].side = 0;
 		model->edges[i].sideSet = 0;
@@ -414,6 +489,9 @@ cm_node_t *idCollisionModelManagerLocal::ParseNodes(
 	node->parent = parent;
 	src->ExpectTokenString( "(" );
 	node->planeType = src->ParseInt();
+	if ( node->planeType < -1 || node->planeType > 2 ) {
+		src->Error( "node has bad plane type %d", node->planeType );
+	}
 	node->planeDist = src->ParseFloat();
 	src->ExpectTokenString( ")" );
 	if ( node->planeType != -1 ) {
@@ -431,37 +509,44 @@ idCollisionModelManagerLocal::ParsePolygons
 void idCollisionModelManagerLocal::ParsePolygons(
 	idLexer *src, cm_model_t *model ) {
 	cm_polygon_t *p;
-	int           i, numEdges;
-	idVec3        normal;
+	int           i, numEdges, edges[CM_MAX_POLYGON_EDGES];
+	idPlane       plane;
+	idBounds      bounds;
 	idToken       token;
 
-	if ( src->CheckTokenType( TT_NUMBER, 0, &token ) ) {
-		model->polygonBlock = (cm_polygonBlock_t *)Mem_Alloc(
-			sizeof( cm_polygonBlock_t ) + token.GetIntValue() );
-		model->polygonBlock->bytesRemaining = token.GetIntValue();
-		model->polygonBlock->next =
-			( (byte *)model->polygonBlock ) + sizeof( cm_polygonBlock_t );
-		model->polygonBlock->end =
-			model->polygonBlock->next + model->polygonBlock->bytesRemaining;
+	if ( !model->node ) {
+		src->Error( "model %s has polygons before nodes", model->name.c_str() );
 	}
+
+	CM_ParseBlock( src, model->polygonBlock );
 
 	src->ExpectTokenString( "{" );
 	while ( !src->CheckTokenString( "}" ) ) {
 		// parse polygon
 		numEdges = src->ParseInt();
-		p = AllocPolygon( model, numEdges );
-		p->numEdges = numEdges;
+		if ( numEdges < 1 || numEdges > CM_MAX_POLYGON_EDGES ) {
+			src->Error( "polygon has bad number of edges %d", numEdges );
+		}
 		src->ExpectTokenString( "(" );
-		for ( i = 0; i < p->numEdges; i++ ) {
-			p->edges[i] = src->ParseInt();
+		for ( i = 0; i < numEdges; i++ ) {
+			edges[i] = src->ParseInt();
+			// negative for a reversed edge
+			if ( edges[i] == 0 || edges[i] <= -model->numEdges
+				|| edges[i] >= model->numEdges ) {
+				src->Error( "polygon has bad edge %d", edges[i] );
+			}
 		}
 		src->ExpectTokenString( ")" );
-		src->Parse1DMatrix( 3, normal.ToFloatPtr() );
-		p->plane.SetNormal( normal );
-		p->plane.SetDist( src->ParseFloat() );
-		src->Parse1DMatrix( 3, p->bounds[0].ToFloatPtr() );
-		src->Parse1DMatrix( 3, p->bounds[1].ToFloatPtr() );
+		CM_ParsePlane( src, plane );
+		src->Parse1DMatrix( 3, bounds[0].ToFloatPtr() );
+		src->Parse1DMatrix( 3, bounds[1].ToFloatPtr() );
 		src->ExpectTokenType( TT_STRING, 0, &token );
+
+		p = AllocPolygon( model, numEdges );
+		p->numEdges = numEdges;
+		std::copy_n( edges, numEdges, p->edges );
+		p->plane = plane;
+		p->bounds = bounds;
 		// get material
 		p->material = declManager->FindMaterial( token );
 		p->contents = p->material->GetContentFlags();
@@ -478,43 +563,47 @@ idCollisionModelManagerLocal::ParseBrushes
 */
 void idCollisionModelManagerLocal::ParseBrushes(
 	idLexer *src, cm_model_t *model ) {
-	cm_brush_t *b;
-	int         i, numPlanes;
-	idVec3      normal;
-	idToken     token;
+	cm_brush_t     *b;
+	int             i, contents;
+	idList<idPlane> planes;
+	idBounds        bounds;
+	idToken         token;
 
-	if ( src->CheckTokenType( TT_NUMBER, 0, &token ) ) {
-		model->brushBlock = (cm_brushBlock_t *)Mem_Alloc(
-			sizeof( cm_brushBlock_t ) + token.GetIntValue() );
-		model->brushBlock->bytesRemaining = token.GetIntValue();
-		model->brushBlock->next =
-			( (byte *)model->brushBlock ) + sizeof( cm_brushBlock_t );
-		model->brushBlock->end =
-			model->brushBlock->next + model->brushBlock->bytesRemaining;
+	if ( !model->node ) {
+		src->Error( "model %s has brushes before nodes", model->name.c_str() );
 	}
+
+	CM_ParseBlock( src, model->brushBlock );
 
 	src->ExpectTokenString( "{" );
 	while ( !src->CheckTokenString( "}" ) ) {
 		// parse brush
-		numPlanes = src->ParseInt();
-		b = AllocBrush( model, numPlanes );
-		b->numPlanes = numPlanes;
+		planes.SetNum(
+			CM_ParseCount( src, "brush planes", sizeof( idPlane ) ), false );
+		if ( !planes.Num() ) {
+			src->Error( "brush without planes" );
+		}
 		src->ExpectTokenString( "{" );
-		for ( i = 0; i < b->numPlanes; i++ ) {
-			src->Parse1DMatrix( 3, normal.ToFloatPtr() );
-			b->planes[i].SetNormal( normal );
-			b->planes[i].SetDist( src->ParseFloat() );
+		for ( i = 0; i < planes.Num(); i++ ) {
+			CM_ParsePlane( src, planes[i] );
 		}
 		src->ExpectTokenString( "}" );
-		src->Parse1DMatrix( 3, b->bounds[0].ToFloatPtr() );
-		src->Parse1DMatrix( 3, b->bounds[1].ToFloatPtr() );
+		src->Parse1DMatrix( 3, bounds[0].ToFloatPtr() );
+		src->Parse1DMatrix( 3, bounds[1].ToFloatPtr() );
 		src->ReadToken( &token );
 		if ( token.type == TT_NUMBER ) {
 			// old .cm files use a single integer
-			b->contents = token.GetIntValue();
+			contents = token.GetIntValue();
 		} else {
-			b->contents = ContentsFromString( token );
+			contents = ContentsFromString( token );
 		}
+
+		b = AllocBrush( model, planes.Num() );
+		b->numPlanes = planes.Num();
+		std::copy_n( planes.Ptr(), planes.Num(), b->planes );
+		b->bounds = bounds;
+		b->contents = contents;
+		b->material = nullptr;
 		b->checkcount = 0;
 		b->primitiveNum = 0;
 		// filter brush into tree
@@ -528,16 +617,18 @@ idCollisionModelManagerLocal::ParseCollisionModel
 ================
 */
 bool idCollisionModelManagerLocal::ParseCollisionModel( idLexer *src ) {
-	cm_model_t *model;
-	idToken     token;
+	idToken token;
 
 	if ( numModels >= MAX_SUBMODELS ) {
 		common->Error( "LoadModel: no free slots" );
 		return false;
 	}
-	model = AllocModel();
-	models[numModels] = model;
-	numModels++;
+
+	// frees the model when an error leaves this function
+	std::unique_ptr<cm_model_t, void ( * )( cm_model_t * )> owner(
+		AllocModel(), FreeModel );
+	cm_model_t *model = owner.get();
+
 	// parse the file
 	src->ExpectTokenType( TT_STRING, 0, &token );
 	model->name = token;
@@ -556,6 +647,9 @@ bool idCollisionModelManagerLocal::ParseCollisionModel( idLexer *src ) {
 		}
 
 		if ( token == "nodes" ) {
+			if ( model->node ) {
+				src->Error( "model %s has nodes twice", model->name.c_str() );
+			}
 			src->ExpectTokenString( "{" );
 			model->node = ParseNodes( src, model, nullptr );
 			src->ExpectTokenString( "}" );
@@ -574,6 +668,10 @@ bool idCollisionModelManagerLocal::ParseCollisionModel( idLexer *src ) {
 
 		src->Error( "ParseCollisionModel: bad token \"%s\"", token.c_str() );
 	}
+	if ( !model->node ) {
+		src->Error( "model %s has no nodes", model->name.c_str() );
+	}
+
 	// calculate edge normals
 	checkCount++;
 	CalculateEdgeNormals( model, model->node );
@@ -588,6 +686,9 @@ bool idCollisionModelManagerLocal::ParseCollisionModel( idLexer *src ) {
 		+ model->numPolygonRefs * sizeof( cm_polygonRef_t )
 		+ model->numBrushRefs * sizeof( cm_brushRef_t );
 
+	models[numModels] = owner.release();
+	numModels++;
+
 	return true;
 }
 
@@ -600,65 +701,56 @@ bool idCollisionModelManagerLocal::LoadCollisionModelFile(
 	const char *name, unsigned int mapFileCRC ) {
 	idStr        fileName;
 	idToken      token;
-	idLexer     *src;
 	unsigned int crc;
 
 	// load it
 	fileName = name;
 	fileName.SetFileExtension( CM_FILE_EXT );
-	src = new idLexer( fileName );
-	src->SetFlags( LEXFL_NOSTRINGCONCAT | LEXFL_NODOLLARPRECOMPILE );
-	if ( !src->IsLoaded() ) {
-		delete src;
+	idLexer src( fileName );
+	src.SetFlags( LEXFL_NOSTRINGCONCAT | LEXFL_NODOLLARPRECOMPILE );
+	if ( !src.IsLoaded() ) {
 		return false;
 	}
 
-	if ( !src->ExpectTokenString( CM_FILEID ) ) {
+	if ( !src.ExpectTokenString( CM_FILEID ) ) {
 		common->Warning( "%s is not an CM file.", fileName.c_str() );
-		delete src;
 		return false;
 	}
 
-	if ( !src->ReadToken( &token ) || token != CM_FILEVERSION ) {
+	if ( !src.ReadToken( &token ) || token != CM_FILEVERSION ) {
 		common->Warning( "%s has version %s instead of %s", fileName.c_str(),
 			token.c_str(), CM_FILEVERSION );
-		delete src;
 		return false;
 	}
 
-	if ( !src->ExpectTokenType( TT_NUMBER, TT_INTEGER, &token ) ) {
+	if ( !src.ExpectTokenType( TT_NUMBER, TT_INTEGER, &token ) ) {
 		common->Warning( "%s has no map file CRC", fileName.c_str() );
-		delete src;
 		return false;
 	}
 
 	crc = token.GetUnsignedIntValue();
 	if ( mapFileCRC && crc != mapFileCRC ) {
 		common->Printf( "%s is out of date\n", fileName.c_str() );
-		delete src;
 		return false;
 	}
 
 	// parse the file
 	while ( true ) {
-		if ( !src->ReadToken( &token ) ) {
+		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
 
 		if ( token == "collisionModel" ) {
-			if ( !ParseCollisionModel( src ) ) {
-				delete src;
+			if ( !ParseCollisionModel( &src ) ) {
 				return false;
 			}
 			continue;
 		}
 
-		src->Error( "idCollisionModelManagerLocal::LoadCollisionModelFile: bad "
-					"token \"%s\"",
+		src.Error( "idCollisionModelManagerLocal::LoadCollisionModelFile: bad "
+				   "token \"%s\"",
 			token.c_str() );
 	}
-
-	delete src;
 
 	return true;
 }

@@ -951,7 +951,7 @@ idCollisionModelManagerLocal::RotateTrmVertexThroughPolygon
 ================
 */
 void idCollisionModelManagerLocal::RotateTrmVertexThroughPolygon(
-	cm_traceWork_t *tw, cm_polygon_t *poly, cm_trmVertex_t *v, int vertexNum ) {
+	cm_traceWork_t *tw, cm_polygon_t *poly, cm_trmVertex_t *v ) {
 	int        i;
 	float      tanHalfAngle;
 	idVec3     endDir, collisionPoint;
@@ -1005,7 +1005,7 @@ void idCollisionModelManagerLocal::RotateTrmVertexThroughPolygon(
 		tw->trace.c.contents = poly->contents;
 		tw->trace.c.material = poly->material;
 		tw->trace.c.type = CONTACT_TRMVERTEX;
-		tw->trace.c.modelFeature = *reinterpret_cast<int *>( &poly );
+		tw->trace.c.modelFeature = poly->polygonNum;
 		tw->trace.c.trmFeature = v - tw->vertices;
 		tw->trace.c.point = collisionPoint;
 	}
@@ -1125,12 +1125,6 @@ bool idCollisionModelManagerLocal::RotateTrmThroughPolygon(
 			// if the rotation axis intersects the trace model
 			if ( tw->axisIntersectsTrm ) {
 				return false;
-			} else {
-				// if the direction of motion at the start and end position of
-				// the center of the trm both go towards or away from the
-				// polygon plane or if the intersections of the rotation axis
-				// with the expanded heart planes are both in front of the
-				// polygon plane
 			}
 		}
 	}
@@ -1180,13 +1174,13 @@ bool idCollisionModelManagerLocal::RotateTrmThroughPolygon(
 
 	// fast point rotation
 	if ( tw->pointTrace ) {
-		RotateTrmVertexThroughPolygon( tw, p, &tw->vertices[0], 0 );
+		RotateTrmVertexThroughPolygon( tw, p, &tw->vertices[0] );
 	} else {
 		// rotate trm vertices through polygon
 		for ( i = 0; i < tw->numVerts; i++ ) {
 			bv = tw->vertices + i;
 			if ( bv->used ) {
-				RotateTrmVertexThroughPolygon( tw, p, bv, i );
+				RotateTrmVertexThroughPolygon( tw, p, bv );
 			}
 		}
 
@@ -1304,7 +1298,7 @@ void idCollisionModelManagerLocal::Rotation180( trace_t *results,
 	int              i, j, edgeNum;
 	float            d, maxErr, initialTan;
 	bool             model_rotated, trm_rotated;
-	idVec3           dir, dir1, dir2, tmp, vr, vup, org, at, bt;
+	idVec3           dir, vr, vup, org, at, bt;
 	idMat3           invModelAxis, endAxis, tmpAxis;
 	idRotation       startRotation, endRotation;
 	idPluecker       plaxis;
@@ -1312,18 +1306,6 @@ void idCollisionModelManagerLocal::Rotation180( trace_t *results,
 	cm_trmEdge_t    *edge;
 	cm_trmVertex_t  *vert;
 	ALIGN16( static cm_traceWork_t tw );
-
-	if ( model < 0 || model > MAX_SUBMODELS
-		|| model > idCollisionModelManagerLocal::maxModels ) {
-		common->Printf( "idCollisionModelManagerLocal::Rotation180: invalid "
-						"model handle\n" );
-		return;
-	}
-	if ( !idCollisionModelManagerLocal::models[model] ) {
-		common->Printf(
-			"idCollisionModelManagerLocal::Rotation180: invalid model\n" );
-		return;
-	}
 
 	idCollisionModelManagerLocal::checkCount++;
 
@@ -1694,15 +1676,18 @@ void idCollisionModelManagerLocal::Rotation( trace_t *results,
 	const idVec3 &start, const idRotation &rotation, const idTraceModel *trm,
 	const idMat3 &trmAxis, int contentMask, cmHandle_t model,
 	const idVec3 &modelOrigin, const idMat3 &modelAxis ) {
-	idVec3 tmp;
-	float  maxa, stepa, a, lasta;
+	float maxa, stepa, a, lasta;
 
 	assert( ( (byte *)&start ) < ( (byte *)results )
 		|| ( (byte *)&start ) > ( ( (byte *)results ) + sizeof( trace_t ) ) );
 	assert( ( (byte *)&trmAxis ) < ( (byte *)results )
 		|| ( (byte *)&trmAxis ) > ( ( (byte *)results ) + sizeof( trace_t ) ) );
 
-	memset( results, 0, sizeof( *results ) );
+	CM_ClearTrace( results );
+
+	if ( !ModelForHandle( model, "Rotation" ) ) {
+		return;
+	}
 
 	// if special position test
 	if ( rotation.GetAngle() == 0.0f ) {
@@ -1710,23 +1695,6 @@ void idCollisionModelManagerLocal::Rotation( trace_t *results,
 			contentMask, model, modelOrigin, modelAxis );
 		return;
 	}
-
-#ifdef _DEBUG
-	bool startsolid = false;
-	// test whether or not stuck to begin with
-	if ( cm_debugCollision.GetBool() ) {
-		if ( !entered ) {
-			entered = 1;
-			// if already messed up to begin with
-			if ( idCollisionModelManagerLocal::Contents(
-					 start, trm, trmAxis, -1, model, modelOrigin, modelAxis )
-				& contentMask ) {
-				startsolid = true;
-			}
-			entered = 0;
-		}
-	}
-#endif
 
 	if ( rotation.GetAngle() >= 180.0f || rotation.GetAngle() <= -180.0f ) {
 		if ( rotation.GetAngle() >= 360.0f ) {

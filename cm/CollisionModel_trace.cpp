@@ -234,6 +234,7 @@ void idCollisionModelManagerLocal::TraceThroughModel( cm_traceWork_t *tw ) {
 		// if more than one step
 		if ( d > CIRCLE_APPROXIMATION_LENGTH ) {
 			// number of steps for the approximation
+			// NOTE: upside down, this is always 0: docs/known-bugs.md
 			numSteps = (int)( CIRCLE_APPROXIMATION_LENGTH / d );
 			// start of approximation
 			start = tw->start;

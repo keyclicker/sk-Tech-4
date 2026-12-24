@@ -340,7 +340,8 @@ void idCollisionModelManagerLocal::DrawModel( cmHandle_t handle,
 	cm_model_t *model;
 	idVec3      viewPos;
 
-	if ( handle < 0 && handle >= numModels ) {
+	model = ModelForHandle( handle, "DrawModel" );
+	if ( !model ) {
 		return;
 	}
 
@@ -350,7 +351,6 @@ void idCollisionModelManagerLocal::DrawModel( cmHandle_t handle,
 		cm_drawColor.ClearModified();
 	}
 
-	model = models[handle];
 	viewPos = ( viewOrigin - modelOrigin ) * modelAxis.Transpose();
 	checkCount++;
 	DrawNodePolygons(
@@ -386,19 +386,23 @@ static idCVar cm_testRadius(
 	"cm_testRadius", "64", CVAR_GAME | CVAR_FLOAT, "" );
 static idCVar cm_testAngle( "cm_testAngle", "60", CVAR_GAME | CVAR_FLOAT, "" );
 
-static int     total_translation;
-static int     min_translation = 999999;
-static int     max_translation = -999999;
-static int     num_translation = 0;
-static int     total_rotation;
-static int     min_rotation = 999999;
-static int     max_rotation = -999999;
-static int     num_rotation = 0;
-static idVec3  start;
-static idVec3 *testend;
+static int    total_translation;
+static int    min_translation = 999999;
+static int    max_translation = -999999;
+static int    num_translation = 0;
+static int    total_rotation;
+static int    min_rotation = 999999;
+static int    max_rotation = -999999;
+static int    num_rotation = 0;
+static idVec3 start;
 
-#include "../sys/sys_public.h"
+/*
+================
+idCollisionModelManagerLocal::DebugOutput
 
+  times traces of a box from the origin
+================
+*/
 void idCollisionModelManagerLocal::DebugOutput( const idVec3 &origin ) {
 	int      i, k, t;
 	char     buf[128];
@@ -412,11 +416,11 @@ void idCollisionModelManagerLocal::DebugOutput( const idVec3 &origin ) {
 		return;
 	}
 
-	testend =
-		(idVec3 *)Mem_Alloc( cm_testTimes.GetInteger() * sizeof( idVec3 ) );
+	idList<idVec3> testend;
+	testend.SetNum( Max( 1, cm_testTimes.GetInteger() ) );
 
 	if ( cm_testReset.GetBool()
-		|| ( cm_testWalk.GetBool() && !start.Compare( start ) ) ) {
+		|| ( cm_testWalk.GetBool() && !start.Compare( origin ) ) ) {
 		total_translation = total_rotation = 0;
 		min_translation = min_rotation = 999999;
 		max_translation = max_rotation = -999999;
@@ -546,7 +550,4 @@ void idCollisionModelManagerLocal::DebugOutput( const idVec3 &origin ) {
 			buf, t, min_rotation, max_rotation,
 			(float)total_rotation / num_rotation );
 	}
-
-	Mem_Free( testend );
-	testend = nullptr;
 }
