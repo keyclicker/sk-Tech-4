@@ -17,6 +17,7 @@ target_sources( engine-sources INTERFACE
 	EventLoop.cpp
 	File.cpp
 	FileSystem.cpp
+	GameModule.cpp
 	KeyInput.cpp
 	RemoteControl.cpp
 	Session.cpp

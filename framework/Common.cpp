@@ -38,6 +38,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "RemoteControl.h"
 
 #include "../renderer/Image.h"
+#include "GameModule.h"
 
 #include <deque>
 
@@ -234,8 +235,6 @@ private:
 	idStrList warningList;
 	idStrList errorList;
 
-	uintptr_t gameDLL;
-
 	idLangDict languageDict;
 };
 
@@ -260,8 +259,6 @@ idCommonLocal::idCommonLocal() {
 	rd_buffer = nullptr;
 	rd_buffersize = 0;
 	rd_flush = nullptr;
-
-	gameDLL = 0;
 }
 
 /*
@@ -2179,70 +2176,7 @@ idCommonLocal::LoadGameDLL
 =================
 */
 void idCommonLocal::LoadGameDLL() {
-#ifdef __DOOM_DLL__
-	char dllPath[MAX_OSPATH];
-
-	gameImport_t gameImport;
-	gameExport_t gameExport;
-	GetGameAPI_t GetGameAPI;
-
-	// a mod without code of its own runs the base game's
-	const char *modules[] = {
-		cvarSystem->GetCVarString( "fs_game" ),
-		cvarSystem->GetCVarString( "fs_game_base" ),
-		BASE_GAMEDIR,
-	};
-
-	dllPath[0] = '\0';
-	for ( const char *name : modules ) {
-		if ( name[0] && !dllPath[0] ) {
-			fileSystem->FindDLL( name, dllPath );
-		}
-	}
-
-	if ( !dllPath[0] ) {
-		common->FatalError( "couldn't find game dynamic library" );
-	}
-	common->DPrintf( "Loading game DLL: '%s'\n", dllPath );
-	gameDLL = sys->DLL_Load( dllPath );
-	if ( !gameDLL ) {
-		common->FatalError( "couldn't load game dynamic library" );
-	}
-
-	GetGameAPI = (GetGameAPI_t)Sys_DLL_GetProcAddress( gameDLL, "GetGameAPI" );
-	if ( !GetGameAPI ) {
-		Sys_DLL_Unload( gameDLL );
-		gameDLL = 0;
-		common->FatalError( "couldn't find game DLL API" );
-	}
-
-	gameImport.version = GAME_API_VERSION;
-	gameImport.sys = ::sys;
-	gameImport.common = ::common;
-	gameImport.cmdSystem = ::cmdSystem;
-	gameImport.cvarSystem = ::cvarSystem;
-	gameImport.fileSystem = ::fileSystem;
-	gameImport.networkSystem = ::networkSystem;
-	gameImport.renderSystem = ::renderSystem;
-	gameImport.soundSystem = ::soundSystem;
-	gameImport.renderModelManager = ::renderModelManager;
-	gameImport.uiManager = ::uiManager;
-	gameImport.declManager = ::declManager;
-	gameImport.AASFileManager = ::AASFileManager;
-	gameImport.collisionModelManager = ::collisionModelManager;
-
-	gameExport = *GetGameAPI( &gameImport );
-
-	if ( gameExport.version != GAME_API_VERSION ) {
-		Sys_DLL_Unload( gameDLL );
-		gameDLL = 0;
-		common->FatalError( "wrong game DLL API version" );
-	}
-
-	game = gameExport.game;
-	gameEdit = gameExport.gameEdit;
-
-#endif
+	GameModule_Load();
 
 	// initialize the game object
 	if ( game != nullptr ) {
@@ -2261,16 +2195,7 @@ void idCommonLocal::UnloadGameDLL() {
 		game->Shutdown();
 	}
 
-#ifdef __DOOM_DLL__
-
-	if ( gameDLL ) {
-		Sys_DLL_Unload( gameDLL );
-		gameDLL = 0;
-	}
-	game = nullptr;
-	gameEdit = nullptr;
-
-#endif
+	GameModule_Unload();
 }
 
 /*
