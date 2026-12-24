@@ -19,6 +19,7 @@ void Decl_AddOperations( idEditOperationTable &table );
 void Engine_AddOperations( idEditOperationTable &table );
 void Entity_AddOperations( idEditOperationTable &table );
 void File_AddOperations( idEditOperationTable &table );
+void Game_AddOperations( idEditOperationTable &table );
 void Image_AddOperations( idEditOperationTable &table );
 void Map_AddOperations( idEditOperationTable &table );
 void Model_AddOperations( idEditOperationTable &table );
@@ -41,6 +42,7 @@ ID_INLINE idEditOperationTable EditOperations_All() {
 	Entity_AddOperations( table );
 	Brush_AddOperations( table );
 	Patch_AddOperations( table );
+	Game_AddOperations( table );
 	Engine_AddOperations( table );
 	return table;
 }

@@ -16,6 +16,7 @@ add_library( edit STATIC
 	EditError.cpp
 	EditFiles.cpp
 	EditGame.cpp
+	EditGameCheck.cpp
 	EditGameOutput.cpp
 	EditHistory.cpp
 	EditLiveGame.cpp
@@ -40,6 +41,7 @@ add_library( edit STATIC
 	EngineOperations.cpp
 	EntityOperations.cpp
 	FileOperations.cpp
+	GameOperations.cpp
 	ImageOperations.cpp
 	MapOperations.cpp
 	MapParms.cpp

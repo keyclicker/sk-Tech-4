@@ -2,6 +2,7 @@
 
 #include "../../edit/precompiled.h"
 
+#include "../../edit/EditGameCheck.h"
 #include "../../edit/EditSession.h"
 #include "../../edit/Operations.h"
 #include "../Test.h"
@@ -307,5 +308,20 @@ TEST( operation, table ) {
 			}
 		}
 		CHECK( operation.Check( defaults ).has_value() );
+	}
+}
+
+TEST( operation, property ) {
+	const idJson json = *idJson::Parse(
+		R"({"door": {"state": "open"}, "a.b": 1, "origin": [1, 2, 3]})" );
+
+	CHECK_EQ( FindProperty( json, "door.state" )->GetUTF8().c_str(), "open" );
+	CHECK_EQ( FindProperty( json, "a.b" )->GetNumber(), 1.0 );
+	CHECK_EQ( FindProperty( json, "origin.z" )->GetNumber(), 3.0 );
+	CHECK_EQ( FindProperty( json, "origin.0" )->GetNumber(), 1.0 );
+
+	for ( const char *path : { "", "door.", "door.stat", "door.state.x",
+			  "origin.3", "origin.w", "origin.-1", "origin.0x" } ) {
+		CHECK( FindProperty( json, path ) == nullptr );
 	}
 }
