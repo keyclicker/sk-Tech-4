@@ -130,7 +130,7 @@ void idBrittleFracture::Save( idSaveGame *savefile ) const {
 	savefile->WriteBool( disableFracture );
 
 	savefile->WriteInt( lastRenderEntityUpdate );
-	savefile->WriteBool( changed );
+	savefile->WriteBool( true ); // changed, the model is built again
 
 	savefile->WriteStaticObject( physicsObj );
 

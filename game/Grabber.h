@@ -80,8 +80,8 @@ private:
 	int                   savedContents;
 	int                   savedClipmask;
 
-	idBeam *beam;
-	idBeam *beamTarget;
+	idEntityPtr<idBeam> beam;
+	idEntityPtr<idBeam> beamTarget;
 
 	int warpId;
 

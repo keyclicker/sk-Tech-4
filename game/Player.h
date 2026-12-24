@@ -595,6 +595,7 @@ public:
 	idCamera *GetPrivateCameraView() const { return privateCameraView; }
 	void StartFxFov( float duration );
 	void UpdateHudWeapon( bool flashWeapon = true );
+	int StaminaPercentage() const;
 	void UpdateHudStats( idUserInterface *hud );
 	void UpdateHudAmmo( idUserInterface *hud );
 	void Event_StopAudioLog();

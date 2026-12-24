@@ -330,19 +330,19 @@ void idWeapon::Save( idSaveGame *savefile ) const {
 
 	savefile->WriteVec3( pushVelocity );
 
-	savefile->WriteString( weaponDef->GetName() );
+	savefile->WriteString( weaponDef ? weaponDef->GetName() : "" );
 	savefile->WriteFloat( meleeDistance );
 	savefile->WriteString( meleeDefName );
 	savefile->WriteInt( brassDelay );
 	savefile->WriteString( icon );
 
-	savefile->WriteInt( guiLightHandle );
+	savefile->WriteDefHandle( guiLightHandle );
 	savefile->WriteRenderLight( guiLight );
 
-	savefile->WriteInt( muzzleFlashHandle );
+	savefile->WriteDefHandle( muzzleFlashHandle );
 	savefile->WriteRenderLight( muzzleFlash );
 
-	savefile->WriteInt( worldMuzzleFlashHandle );
+	savefile->WriteDefHandle( worldMuzzleFlashHandle );
 	savefile->WriteRenderLight( worldMuzzleFlash );
 
 	savefile->WriteVec3( flashColor );
@@ -398,7 +398,7 @@ void idWeapon::Save( idSaveGame *savefile ) const {
 
 	savefile->WriteInt( lastAttack );
 
-	savefile->WriteInt( nozzleGlowHandle );
+	savefile->WriteDefHandle( nozzleGlowHandle );
 	savefile->WriteRenderLight( nozzleGlow );
 
 	savefile->WriteVec3( nozzleGlowColor );
@@ -440,7 +440,7 @@ void idWeapon::Save( idSaveGame *savefile ) const {
 		savefile->WriteBool( light->active );
 		savefile->WriteInt( light->startTime );
 		savefile->WriteJoint( light->joint );
-		savefile->WriteInt( light->lightHandle );
+		savefile->WriteDefHandle( light->lightHandle );
 		savefile->WriteRenderLight( light->light );
 	}
 #endif
@@ -499,12 +499,16 @@ void idWeapon::Restore( idRestoreGame *savefile ) {
 
 	idStr objectname;
 	savefile->ReadString( objectname );
-	weaponDef = gameLocal.FindEntityDef( objectname );
-	meleeDef = gameLocal.FindEntityDef(
-		weaponDef->dict.GetString( "def_melee" ), false );
+	weaponDef =
+		objectname.Length() ? gameLocal.FindEntityDef( objectname ) : nullptr;
+
+	// an owner that never had a weapon has an empty one
+	const idDict &weaponDict = weaponDef ? weaponDef->dict : spawnArgs;
+	meleeDef =
+		gameLocal.FindEntityDef( weaponDict.GetString( "def_melee" ), false );
 
 	const idDeclEntityDef *projectileDef = gameLocal.FindEntityDef(
-		weaponDef->dict.GetString( "def_projectile" ), false );
+		weaponDict.GetString( "def_projectile" ), false );
 	if ( projectileDef ) {
 		projectileDict = projectileDef->dict;
 	} else {
@@ -512,7 +516,7 @@ void idWeapon::Restore( idRestoreGame *savefile ) {
 	}
 
 	const idDeclEntityDef *brassDef = gameLocal.FindEntityDef(
-		weaponDef->dict.GetString( "def_ejectBrass" ), false );
+		weaponDict.GetString( "def_ejectBrass" ), false );
 	if ( brassDef ) {
 		brassDict = brassDef->dict;
 	} else {
@@ -526,28 +530,22 @@ void idWeapon::Restore( idRestoreGame *savefile ) {
 
 	savefile->ReadInt( guiLightHandle );
 	savefile->ReadRenderLight( guiLight );
-#ifdef _D3XP
 	if ( guiLightHandle >= 0 ) {
 		guiLightHandle = gameRenderWorld->AddLightDef( &guiLight );
 	}
-#endif
 
 	savefile->ReadInt( muzzleFlashHandle );
 	savefile->ReadRenderLight( muzzleFlash );
-#ifdef _D3XP
 	if ( muzzleFlashHandle >= 0 ) {
 		muzzleFlashHandle = gameRenderWorld->AddLightDef( &muzzleFlash );
 	}
-#endif
 
 	savefile->ReadInt( worldMuzzleFlashHandle );
 	savefile->ReadRenderLight( worldMuzzleFlash );
-#ifdef _D3XP
 	if ( worldMuzzleFlashHandle >= 0 ) {
 		worldMuzzleFlashHandle =
 			gameRenderWorld->AddLightDef( &worldMuzzleFlash );
 	}
-#endif
 
 	savefile->ReadVec3( flashColor );
 	savefile->ReadInt( muzzleFlashEnd );
@@ -605,11 +603,9 @@ void idWeapon::Restore( idRestoreGame *savefile ) {
 
 	savefile->ReadInt( nozzleGlowHandle );
 	savefile->ReadRenderLight( nozzleGlow );
-#ifdef _D3XP
 	if ( nozzleGlowHandle >= 0 ) {
 		nozzleGlowHandle = gameRenderWorld->AddLightDef( &nozzleGlow );
 	}
-#endif
 
 	savefile->ReadVec3( nozzleGlowColor );
 	savefile->ReadMaterial( nozzleGlowShader );

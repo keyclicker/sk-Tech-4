@@ -6816,7 +6816,7 @@ void idPhysics_AF::Save( idSaveGame *saveFile ) const {
 		constraints[i]->Save( saveFile );
 	}
 
-	saveFile->WriteBool( changedAF );
+	saveFile->WriteBool( true ); // changedAF, the trees are built again
 
 	saveFile->WriteFloat( linearFriction );
 	saveFile->WriteFloat( angularFriction );

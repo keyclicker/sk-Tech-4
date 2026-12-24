@@ -132,7 +132,7 @@ void idProjectile::Save( idSaveGame *savefile ) const {
 	savefile->WriteInt( thrust_end );
 
 	savefile->WriteRenderLight( renderLight );
-	savefile->WriteInt( (int)lightDefHandle );
+	savefile->WriteDefHandle( lightDefHandle );
 	savefile->WriteVec3( lightOffset );
 	savefile->WriteInt( lightStartTime );
 	savefile->WriteInt( lightEndTime );
@@ -200,11 +200,9 @@ void idProjectile::Restore( idRestoreGame *savefile ) {
 			GetPhysics()->GetAxis(), GetTimeGroup() );
 	}
 
-#ifdef _D3XP
 	if ( lightDefHandle >= 0 ) {
 		lightDefHandle = gameRenderWorld->AddLightDef( &renderLight );
 	}
-#endif
 }
 
 /*
@@ -2021,11 +2019,11 @@ void idBFGProjectile::Save( idSaveGame *savefile ) const {
 	for ( i = 0; i < beamTargets.Num(); i++ ) {
 		beamTargets[i].target.Save( savefile );
 		savefile->WriteRenderEntity( beamTargets[i].renderEntity );
-		savefile->WriteInt( beamTargets[i].modelDefHandle );
+		savefile->WriteDefHandle( beamTargets[i].modelDefHandle );
 	}
 
 	savefile->WriteRenderEntity( secondModel );
-	savefile->WriteInt( secondModelDefHandle );
+	savefile->WriteDefHandle( secondModelDefHandle );
 	savefile->WriteInt( nextDamageTime );
 	savefile->WriteString( damageFreq );
 }

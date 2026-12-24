@@ -684,35 +684,69 @@ END_CLASS
 
 /*
 ================
+idSpring::idSpring
+================
+*/
+idSpring::idSpring() {
+	id1 = 0;
+	id2 = 0;
+	p1.Zero();
+	p2.Zero();
+}
+
+/*
+================
+idSpring::Save
+================
+*/
+void idSpring::Save( idSaveGame *savefile ) const {
+	ent1.Save( savefile );
+	ent2.Save( savefile );
+	savefile->WriteInt( id1 );
+	savefile->WriteInt( id2 );
+	savefile->WriteVec3( p1 );
+	savefile->WriteVec3( p2 );
+}
+
+/*
+================
+idSpring::Restore
+================
+*/
+void idSpring::Restore( idRestoreGame *savefile ) {
+	ent1.Restore( savefile );
+	ent2.Restore( savefile );
+	savefile->ReadInt( id1 );
+	savefile->ReadInt( id2 );
+	savefile->ReadVec3( p1 );
+	savefile->ReadVec3( p2 );
+
+	InitSpring();
+}
+
+/*
+================
 idSpring::Think
 ================
 */
 void idSpring::Think() {
-	idVec3 start, end, origin;
-	idMat3 axis;
-
 	// run physics
 	RunPhysics();
 
-	if ( thinkFlags & TH_THINK ) {
+	idEntity *start = ent1.GetEntity();
+	idEntity *end = ent2.GetEntity();
+
+	if ( ( thinkFlags & TH_THINK ) && start && end ) {
+		idPhysics *phys1 = start->GetPhysics();
+		idPhysics *phys2 = end->GetPhysics();
+
 		// evaluate force
+		spring.SetPosition( phys1, id1, p1, phys2, id2, p2 );
 		spring.Evaluate( gameLocal.time );
 
-		start = p1;
-		if ( ent1->GetPhysics() ) {
-			axis = ent1->GetPhysics()->GetAxis();
-			origin = ent1->GetPhysics()->GetOrigin();
-			start = origin + start * axis;
-		}
-
-		end = p2;
-		if ( ent2->GetPhysics() ) {
-			axis = ent2->GetPhysics()->GetAxis();
-			origin = ent2->GetPhysics()->GetOrigin();
-			end = origin + p2 * axis;
-		}
-
-		gameRenderWorld->DebugLine( idVec4( 1, 1, 0, 1 ), start, end, 0, true );
+		gameRenderWorld->DebugLine( idVec4( 1, 1, 0, 1 ),
+			phys1->GetOrigin() + p1 * phys1->GetAxis(),
+			phys2->GetOrigin() + p2 * phys2->GetAxis(), 0, true );
 	}
 
 	Present();
@@ -731,7 +765,7 @@ void idSpring::Event_LinkSpring() {
 
 	if ( name1.Length() ) {
 		ent1 = gameLocal.FindEntity( name1 );
-		if ( !ent1 ) {
+		if ( !ent1.IsValid() ) {
 			gameLocal.Error(
 				"idSpring '%s' at (%s): cannot find first entity '%s'",
 				name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ),
@@ -743,7 +777,7 @@ void idSpring::Event_LinkSpring() {
 
 	if ( name2.Length() ) {
 		ent2 = gameLocal.FindEntity( name2 );
-		if ( !ent2 ) {
+		if ( !ent2.IsValid() ) {
 			gameLocal.Error(
 				"idSpring '%s' at (%s): cannot find second entity '%s'",
 				name.c_str(), GetPhysics()->GetOrigin().ToString( 0 ),
@@ -752,9 +786,23 @@ void idSpring::Event_LinkSpring() {
 	} else {
 		ent2 = gameLocal.entities[ENTITYNUM_WORLD];
 	}
-	spring.SetPosition(
-		ent1->GetPhysics(), id1, p1, ent2->GetPhysics(), id2, p2 );
+
 	BecomeActive( TH_THINK );
+}
+
+/*
+================
+idSpring::InitSpring
+================
+*/
+void idSpring::InitSpring() {
+	float Kstretch, damping, restLength;
+
+	spawnArgs.GetFloat( "constant", "100.0f", Kstretch );
+	spawnArgs.GetFloat( "damping", "10.0f", damping );
+	spawnArgs.GetFloat( "restlength", "0.0f", restLength );
+
+	spring.InitSpring( Kstretch, 0.0f, damping, restLength );
 }
 
 /*
@@ -763,19 +811,12 @@ idSpring::Spawn
 ================
 */
 void idSpring::Spawn() {
-	float Kstretch, damping, restLength;
-
 	spawnArgs.GetInt( "id1", "0", id1 );
 	spawnArgs.GetInt( "id2", "0", id2 );
 	spawnArgs.GetVector( "point1", "0 0 0", p1 );
 	spawnArgs.GetVector( "point2", "0 0 0", p2 );
-	spawnArgs.GetFloat( "constant", "100.0f", Kstretch );
-	spawnArgs.GetFloat( "damping", "10.0f", damping );
-	spawnArgs.GetFloat( "restlength", "0.0f", restLength );
 
-	spring.InitSpring( Kstretch, 0.0f, damping, restLength );
-
-	ent1 = ent2 = nullptr;
+	InitSpring();
 
 	PostEventMS( &EV_PostSpawn, 0 );
 }
@@ -2430,25 +2471,6 @@ END_CLASS
 
 /*
 ================
-idLiquid::Save
-================
-*/
-void idLiquid::Save( idSaveGame *savefile ) const {
-	// Nothing to save
-}
-
-/*
-================
-idLiquid::Restore
-================
-*/
-void idLiquid::Restore( idRestoreGame *savefile ) {
-	// FIXME: NO!
-	Spawn();
-}
-
-/*
-================
 idLiquid::Spawn
 ================
 */
@@ -3598,6 +3620,38 @@ idFuncMountedObject::idFuncMountedObject
 idFuncMountedObject::~idFuncMountedObject() = default;
 
 /*
+================
+idFuncMountedObject::Save
+================
+*/
+void idFuncMountedObject::Save( idSaveGame *savefile ) const {
+	savefile->WriteInt( harc );
+	savefile->WriteInt( varc );
+	savefile->WriteBool( isMounted );
+	savefile->WriteString( scriptFunction ? scriptFunction->Name() : "" );
+	savefile->WriteObject( mountedPlayer );
+}
+
+/*
+================
+idFuncMountedObject::Restore
+================
+*/
+void idFuncMountedObject::Restore( idRestoreGame *savefile ) {
+	savefile->ReadInt( harc );
+	savefile->ReadInt( varc );
+	savefile->ReadBool( isMounted );
+
+	idStr funcName;
+	savefile->ReadString( funcName );
+	scriptFunction = funcName.Length()
+		? gameLocal.program.FindFunction( funcName )
+		: nullptr;
+
+	savefile->ReadObject( reinterpret_cast<idClass *&>( mountedPlayer ) );
+}
+
+/*
 ===============
 idFuncMountedObject::Spawn
 ===============
@@ -3716,13 +3770,46 @@ CLASS_DECLARATION( idFuncMountedObject, idFuncMountedWeapon )
 END_CLASS
 
 idFuncMountedWeapon::idFuncMountedWeapon() {
-	turret = nullptr;
+	muzzleOrigin.Zero();
+	muzzleAxis.Identity();
 	weaponLastFireTime = 0;
 	weaponFireDelay = 0;
 	projectile = nullptr;
+	soundFireWeapon = nullptr;
 }
 
 idFuncMountedWeapon::~idFuncMountedWeapon() = default;
+
+/*
+================
+idFuncMountedWeapon::Save
+================
+*/
+void idFuncMountedWeapon::Save( idSaveGame *savefile ) const {
+	turret.Save( savefile );
+	savefile->WriteVec3( muzzleOrigin );
+	savefile->WriteMat3( muzzleAxis );
+	savefile->WriteFloat( weaponLastFireTime );
+	savefile->WriteFloat( weaponFireDelay );
+	savefile->WriteSoundShader( soundFireWeapon );
+}
+
+/*
+================
+idFuncMountedWeapon::Restore
+================
+*/
+void idFuncMountedWeapon::Restore( idRestoreGame *savefile ) {
+	turret.Restore( savefile );
+	savefile->ReadVec3( muzzleOrigin );
+	savefile->ReadMat3( muzzleAxis );
+	savefile->ReadFloat( weaponLastFireTime );
+	savefile->ReadFloat( weaponFireDelay );
+	savefile->ReadSoundShader( soundFireWeapon );
+
+	projectile = gameLocal.FindEntityDefDict(
+		spawnArgs.GetString( "def_projectile" ), false );
+}
 
 void idFuncMountedWeapon::Spawn() {
 	// Get projectile info
@@ -3745,15 +3832,15 @@ void idFuncMountedWeapon::Spawn() {
 }
 
 void idFuncMountedWeapon::Think() {
-	if ( isMounted && turret ) {
+	if ( isMounted && turret.IsValid() ) {
 		idVec3   vec = mountedPlayer->viewAngles.ToForward();
 		idAngles ang = mountedPlayer->GetLocalVector( vec ).ToAngles();
 
-		turret->GetPhysics()->SetAxis( ang.ToMat3() );
-		turret->UpdateVisuals();
+		turret.GetEntity()->GetPhysics()->SetAxis( ang.ToMat3() );
+		turret.GetEntity()->UpdateVisuals();
 
 		// Check for firing
-		if ( mountedPlayer->usercmd.buttons & BUTTON_ATTACK
+		if ( projectile && mountedPlayer->usercmd.buttons & BUTTON_ATTACK
 			&& ( gameLocal.time > weaponLastFireTime + weaponFireDelay ) ) {
 			// FIRE!
 			idEntity     *ent;
@@ -3796,8 +3883,9 @@ void idFuncMountedWeapon::Think() {
 void idFuncMountedWeapon::Event_PostSpawn() {
 	if ( targets.Num() >= 1 ) {
 		for ( int i = 0; i < targets.Num(); i++ ) {
-			if ( targets[i].GetEntity()->IsType( idStaticEntity::Type ) ) {
-				turret = targets[i].GetEntity();
+			idEntity *target = targets[i].GetEntity();
+			if ( target && target->IsType( idStaticEntity::Type ) ) {
+				turret = target;
 				break;
 			}
 		}

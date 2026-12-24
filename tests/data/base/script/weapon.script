@@ -17,6 +17,8 @@ object weapon_thrower {
 	void	Fire();
 	void	Reload();
 	void	OwnerDied();
+	void	EnterCinematic();
+	void	ExitCinematic();
 	void	UpdateSkin();
 };
 
@@ -74,6 +76,16 @@ void weapon_thrower::Reload() {
 
 void weapon_thrower::OwnerDied() {
 	weaponHolstered();
+}
+
+void weapon_thrower::EnterCinematic() {
+	while ( 1 ) {
+		sys.waitFrame();
+	}
+}
+
+void weapon_thrower::ExitCinematic() {
+	weaponState( "Idle", 0 );
 }
 
 void weapon_thrower::UpdateSkin() {

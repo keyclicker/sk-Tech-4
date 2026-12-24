@@ -81,9 +81,13 @@ class idChain : public idMultiModelAF {
 public:
 	CLASS_PROTOTYPE( idChain );
 
+	void Save( idSaveGame *savefile ) const;
+	void Restore( idRestoreGame *savefile );
+
 	void Spawn();
 
 protected:
+	void InitChain();
 	void BuildChain( const idStr &name, const idVec3 &origin, float linkLength,
 		float linkWidth, float density, int numLinks, bool bindToWorld = true );
 };
@@ -352,6 +356,9 @@ public:
 
 	idAFEntity_Vehicle();
 
+	void Save( idSaveGame *savefile ) const;
+	void Restore( idRestoreGame *savefile );
+
 	void Spawn();
 	void Use( idPlayer *player );
 
@@ -406,10 +413,15 @@ public:
 
 	idAFEntity_VehicleFourWheels();
 
+	void Save( idSaveGame *savefile ) const;
+	void Restore( idRestoreGame *savefile );
+
 	void Spawn();
 	void Think() override;
 
 protected:
+	void FindWheels();
+
 	idAFBody             *wheels[4];
 	idAFConstraint_Hinge *steering[2];
 	jointHandle_t         wheelJoints[4];
@@ -430,6 +442,9 @@ public:
 
 	idAFEntity_VehicleSixWheels();
 
+	void Save( idSaveGame *savefile ) const;
+	void Restore( idRestoreGame *savefile );
+
 	void Spawn();
 	void Think() override;
 
@@ -440,6 +455,8 @@ public:
 #endif
 
 private:
+	void FindWheels();
+
 	idAFBody             *wheels[6];
 	idAFConstraint_Hinge *steering[4];
 	jointHandle_t         wheelJoints[6];
@@ -459,16 +476,21 @@ class idAFEntity_VehicleAutomated : public idAFEntity_VehicleSixWheels {
 public:
 	CLASS_PROTOTYPE( idAFEntity_VehicleAutomated );
 
+	idAFEntity_VehicleAutomated();
+
+	void Save( idSaveGame *savefile ) const;
+	void Restore( idRestoreGame *savefile );
+
 	void Spawn();
 	void PostSpawn();
 	void Think() override;
 
 private:
-	idEntity *waypoint;
-	float     steeringSpeed;
-	float     currentSteering;
-	float     idealSteering;
-	float     originHeight;
+	idEntityPtr<idEntity> waypoint;
+	float                 steeringSpeed;
+	float                 currentSteering;
+	float                 idealSteering;
+	float                 originHeight;
 
 	void Event_SetVelocity( float _velocity );
 	void Event_SetTorque( float _torque );

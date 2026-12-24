@@ -929,8 +929,8 @@ void idExplodingBarrel::Save( idSaveGame *savefile ) const {
 	savefile->WriteMat3( spawnAxis );
 
 	savefile->WriteInt( state );
-	savefile->WriteInt( particleModelDefHandle );
-	savefile->WriteInt( lightDefHandle );
+	savefile->WriteDefHandle( particleModelDefHandle );
+	savefile->WriteDefHandle( lightDefHandle );
 
 	savefile->WriteRenderEntity( particleRenderEntity );
 	savefile->WriteRenderLight( light );
@@ -966,6 +966,7 @@ void idExplodingBarrel::Restore( idRestoreGame *savefile ) {
 
 #ifdef _D3XP
 	savefile->ReadBool( isStable );
+#endif
 
 	if ( lightDefHandle != -1 ) {
 		lightDefHandle = gameRenderWorld->AddLightDef( &light );
@@ -974,7 +975,6 @@ void idExplodingBarrel::Restore( idRestoreGame *savefile ) {
 		particleModelDefHandle =
 			gameRenderWorld->AddEntityDef( &particleRenderEntity );
 	}
-#endif
 }
 
 /*

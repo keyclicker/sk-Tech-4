@@ -91,6 +91,7 @@ public:
 	void WriteTrace( const trace_t &trace );
 	void WriteTraceModel( const idTraceModel &trace );
 	void WriteClipModel( const class idClipModel *clipModel );
+	void WriteDefHandle( qhandle_t handle );
 	void WriteSoundCommands();
 
 private:
@@ -159,6 +160,8 @@ public:
 	int GetBuildNumber();
 
 private:
+	bool CheckOldObjects();
+
 	int buildNumber;
 
 	idFile *file;

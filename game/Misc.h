@@ -209,19 +209,25 @@ class idSpring : public idEntity {
 public:
 	CLASS_PROTOTYPE( idSpring );
 
+	idSpring();
+
+	void Save( idSaveGame *savefile ) const;
+	void Restore( idRestoreGame *savefile );
+
 	void Spawn();
 
 	void Think() override;
 
 private:
-	idEntity      *ent1;
-	idEntity      *ent2;
-	int            id1;
-	int            id2;
-	idVec3         p1;
-	idVec3         p2;
-	idForce_Spring spring;
+	idEntityPtr<idEntity> ent1;
+	idEntityPtr<idEntity> ent2;
+	int                   id1;
+	int                   id2;
+	idVec3                p1;
+	idVec3                p2;
+	idForce_Spring        spring;
 
+	void InitSpring();
 	void Event_LinkSpring();
 };
 
@@ -550,9 +556,6 @@ public:
 
 	void Spawn();
 
-	void Save( idSaveGame *savefile ) const;
-	void Restore( idRestoreGame *savefile );
-
 private:
 	void Event_Touch( idEntity *other, trace_t *trace );
 
@@ -812,6 +815,9 @@ public:
 	idFuncMountedObject();
 	~idFuncMountedObject() override;
 
+	void Save( idSaveGame *savefile ) const;
+	void Restore( idRestoreGame *savefile );
+
 	void Spawn();
 	void Think() override;
 
@@ -837,12 +843,15 @@ public:
 	idFuncMountedWeapon();
 	~idFuncMountedWeapon() override;
 
+	void Save( idSaveGame *savefile ) const;
+	void Restore( idRestoreGame *savefile );
+
 	void Spawn();
 	void Think() override;
 
 private:
 	// The actual turret that moves with the player's view
-	idEntity *turret;
+	idEntityPtr<idEntity> turret;
 
 	// the muzzle bone's position, used for launching projectiles and trailing
 	// smoke

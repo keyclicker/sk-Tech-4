@@ -1285,6 +1285,32 @@ idTrigger_Flag::idTrigger_Flag() {
 	eventFlag = nullptr;
 }
 
+/*
+================
+idTrigger_Flag::Save
+================
+*/
+void idTrigger_Flag::Save( idSaveGame *savefile ) const {
+	savefile->WriteInt( team );
+	savefile->WriteBool( player );
+	savefile->WriteString( eventFlag ? eventFlag->GetName() : "" );
+}
+
+/*
+================
+idTrigger_Flag::Restore
+================
+*/
+void idTrigger_Flag::Restore( idRestoreGame *savefile ) {
+	savefile->ReadInt( team );
+	savefile->ReadBool( player );
+
+	idStr eventName;
+	savefile->ReadString( eventName );
+	eventFlag =
+		eventName.Length() ? idEventDef::FindEvent( eventName ) : nullptr;
+}
+
 void idTrigger_Flag::Spawn() {
 	team = spawnArgs.GetInt( "team", "0" );
 	player = spawnArgs.GetBool( "player", "0" );

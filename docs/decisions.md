@@ -227,8 +227,9 @@ breaks files that did not change.
 The save says which format, build, game module and pointer size it is of,
 and ends with a mark. If one is wrong the game says so and starts the level
 over, as the original does for other scripts, before it has touched
-anything. Saves from before the header still load. Newer changes that break
-old saves raise `SAVE_FORMAT_VERSION` in `game/gamesys/SaveGame.cpp`.
+anything. Saves from before the header still load, unless they have an
+entity of a class that has saved more since. Newer changes that break old
+saves raise `SAVE_FORMAT_VERSION` in `game/gamesys/SaveGame.cpp`.
 Passed over: raising the session's `SAVEGAME_VERSION`, which would refuse
 every older save; a format without pointer sizes, as script variables are
 saved as raw memory.

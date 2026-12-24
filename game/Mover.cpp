@@ -60,7 +60,6 @@ const idEventDef EV_TeamBlocked( "<teamblocked>", "ee" );
 const idEventDef EV_PartBlocked( "<partblocked>", "e" );
 const idEventDef EV_ReachedPos( "<reachedpos>", nullptr );
 const idEventDef EV_ReachedAng( "<reachedang>", nullptr );
-const idEventDef EV_PostRestore( "<postrestore>", "ddddd" );
 const idEventDef EV_StopMoving( "stopMoving", nullptr );
 const idEventDef EV_StopRotating( "stopRotating", nullptr );
 const idEventDef EV_Speed( "speed", "f" );
@@ -101,7 +100,6 @@ CLASS_DECLARATION( idEntity, idMover )
 	EVENT( EV_PartBlocked, idMover::Event_PartBlocked )
 	EVENT( EV_ReachedPos, idMover::Event_UpdateMove )
 	EVENT( EV_ReachedAng, idMover::Event_UpdateRotation )
-	EVENT( EV_PostRestore, idMover::Event_PostRestore )
 	EVENT( EV_StopMoving, idMover::Event_StopMoving )
 	EVENT( EV_StopRotating, idMover::Event_StopRotating )
 	EVENT( EV_Speed, idMover::Event_SetMoveSpeed )
@@ -214,14 +212,11 @@ void idMover::Save( idSaveGame *savefile ) const {
 		guiTargets[i].Save( savefile );
 	}
 
-	if ( splineEnt.GetEntity() && splineEnt.GetEntity()->GetSpline() ) {
-		idCurve_Spline<idVec3> *spline = physicsObj.GetSpline();
-
+	if ( splineEnt.GetEntity() ) {
 		savefile->WriteBool( true );
 		splineEnt.Save( savefile );
-		savefile->WriteInt( spline->GetTime( 0 ) );
-		savefile->WriteInt( spline->GetTime( spline->GetNumValues() - 1 )
-			- spline->GetTime( 0 ) );
+		savefile->WriteInt( physicsObj.GetSplineStartTime() );
+		savefile->WriteInt( physicsObj.GetSplineDuration() );
 		savefile->WriteInt( physicsObj.GetSplineAcceleration() );
 		savefile->WriteInt( physicsObj.GetSplineDeceleration() );
 		savefile->WriteInt( (int)physicsObj.UsingSplineAngles() );
@@ -290,48 +285,42 @@ void idMover::Restore( idRestoreGame *savefile ) {
 
 	savefile->ReadBool( hasSpline );
 	if ( hasSpline ) {
-		int starttime;
-		int totaltime;
-		int accel;
-		int decel;
-		int useAngles;
+		int unused;
 
+		// the rest was restored with the physics, see RestoreSpline
 		splineEnt.Restore( savefile );
-		savefile->ReadInt( starttime );
-		savefile->ReadInt( totaltime );
-		savefile->ReadInt( accel );
-		savefile->ReadInt( decel );
-		savefile->ReadInt( useAngles );
-
-		PostEventMS(
-			&EV_PostRestore, 0, starttime, totaltime, accel, decel, useAngles );
+		savefile->ReadInt( unused ); // start time
+		savefile->ReadInt( unused ); // total time
+		savefile->ReadInt( unused ); // acceleration
+		savefile->ReadInt( unused ); // deceleration
+		savefile->ReadInt( unused ); // use spline angles
 	}
 }
 
 /*
 ================
-idMover::Event_PostRestore
+idMover::RestoreSpline
+
+The spline belongs to another entity: it can only be made again when all the
+entities are restored
 ================
 */
-void idMover::Event_PostRestore(
-	int start, int total, int accel, int decel, int useSplineAng ) {
-	idCurve_Spline<idVec3> *spline;
-
-	idEntity *splineEntity = splineEnt.GetEntity();
+void idMover::RestoreSpline() {
+	const idEntity *splineEntity = splineEnt.GetEntity();
 	if ( !splineEntity ) {
-		// We should never get this event if splineEnt is invalid
-		common->Warning( "Invalid spline entity during restore\n" );
 		return;
 	}
 
-	spline = splineEntity->GetSpline();
+	idCurve_Spline<idVec3> *spline = splineEntity->GetSpline();
+	if ( !spline ) {
+		return;
+	}
 
-	spline->MakeUniform( total );
-	spline->ShiftTime( start - spline->GetTime( 0 ) );
+	spline->MakeUniform( physicsObj.GetSplineDuration() );
+	spline->ShiftTime( physicsObj.GetSplineStartTime() - spline->GetTime( 0 ) );
 
-	physicsObj.SetSpline( spline, accel, decel, ( useSplineAng != 0 ) );
-	physicsObj.SetLinearExtrapolation(
-		EXTRAPOLATION_NONE, 0, 0, dest_position, vec3_origin, vec3_origin );
+	physicsObj.SetSpline( spline, physicsObj.GetSplineAcceleration(),
+		physicsObj.GetSplineDeceleration(), physicsObj.UsingSplineAngles() );
 }
 
 /*
@@ -1472,13 +1461,13 @@ void idMover::Event_StartSpline( idEntity *splineEntity ) {
 		return;
 	}
 
-	// Needed for savegames
-	splineEnt = splineEntity;
-
 	spline = splineEntity->GetSpline();
 	if ( !spline ) {
 		return;
 	}
+
+	// Needed for savegames
+	splineEnt = splineEntity;
 
 	lastCommand = MOVER_SPLINE;
 	move_thread = 0;

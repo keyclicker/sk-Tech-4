@@ -25,8 +25,9 @@ static constexpr const char *SAVE_FILE = "savegames/test.save";
 MakeSave
 ================
 */
-static bytes_t MakeSave() {
+static bytes_t MakeSave( const char *command = "" ) {
 	idGolden::PlayMap( "rooms" );
+	idGolden::Command( command );
 	idGolden::Frames( 30 );
 	idGolden::Command( "saveGame test\n" );
 
@@ -96,6 +97,13 @@ TEST( save, otherVersion ) {
 	CheckLevelRestarts( save, "Save game has format version" );
 }
 
+TEST( save, olderVersion ) {
+	bytes_t save = MakeSave();
+
+	save[GameHeader( save ) + 4] = 1;
+	CheckLevelRestarts( save, "Save game has format version 1" );
+}
+
 TEST( save, otherModule ) {
 	bytes_t save = MakeSave();
 
@@ -143,13 +151,16 @@ TEST( save, oldFormat ) {
 	CHECK( log.Find( "ERROR" ) < 0 );
 }
 
+// steam pipes save more than they did before the header
+TEST( save, oldFormatOfClass ) {
+	const bytes_t save = MakeSave( "spawn class_afentity_steampipe\n" );
+
+	CheckLevelRestarts( WithoutHeader( save ),
+		"Save game has a 'idAFEntity_SteamPipe' of an older format" );
+}
+
 // nothing tells that it is cut off until the game has read that far
 TEST( save, oldFormatCutOff ) {
-	// d3xp can't delete a grabber that is half restored, docs/known-bugs.md
-	if ( !idStr::Cmp( idGolden::Game(), "d3xp" ) ) {
-		return;
-	}
-
 	const bytes_t save = WithoutHeader( MakeSave() );
 
 	constexpr int STEPS = 12;

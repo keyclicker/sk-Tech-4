@@ -700,6 +700,8 @@ private:
 	byte lagometer[LAGO_IMG_HEIGHT][LAGO_IMG_WIDTH][4];
 
 	void Clear();
+	void RemoveInactiveEntities();
+
 	// returns true if the entity shouldn't be spawned at all in this game type
 	// or difficulty level
 	bool InhibitEntitySpawn( idDict &spawnArgs );

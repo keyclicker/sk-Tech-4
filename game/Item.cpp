@@ -1715,6 +1715,7 @@ void idMoveableItem::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( smokeTime );
 #ifdef _D3XP
 	savefile->ReadInt( nextSoundTime );
+	repeatSmoke = spawnArgs.GetBool( "repeatSmoke", "0" );
 #endif
 }
 

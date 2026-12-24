@@ -1,0 +1,63 @@
+// Puts the entities of the map to work: some state that is worth saving
+
+scriptEvent void	startSpline( entity path );
+scriptEvent void	gotoFloor( float floor );
+
+float numTouched;
+
+void touched() {
+	numTouched++;
+}
+
+void main() {
+	entity activator;
+
+	sys.wait( 0.3 );
+	activator = sys.getEntity( "player1" );
+
+	$mover.time( 3 );
+	$mover.moveToPos( '-560 -560 100' );
+	$splined.time( 4 );
+	$splined.startSpline( $spline );
+	$elevator.gotoFloor( 2 );
+
+	$explodingbarrel.activate( activator );
+	$explodable.activate( activator );
+	$damagable.activate( activator );
+	$phantomobjects.activate( activator );
+	$securitycamera.activate( activator );
+	$riser.activate( activator );
+	$door.activate( activator );
+	$teleporter.activate( activator );
+	$funcsplat.activate( activator );
+	$flicker.activate( activator );
+	$moveable_spline.activate( activator );
+
+	$target_remove.activate( activator );
+	$target_show.activate( activator );
+	$target_damage.activate( activator );
+	$target_sessioncommand.activate( activator );
+	$target_waitforbutton.activate( activator );
+	$target_setglobalshadertime.activate( activator );
+	$target_setshaderparm.activate( activator );
+	$target_setshadertime.activate( activator );
+	$target_fadeentity.activate( activator );
+	$target_lightfadein.activate( activator );
+	$target_lightfadeout.activate( activator );
+	$target_give.activate( activator );
+	$target_giveemail.activate( activator );
+	$target_setmodel.activate( activator );
+	$target_setinfluence.activate( activator );
+	$target_setkeyval.activate( activator );
+	$target_setfov.activate( activator );
+	$target_setprimaryobjective.activate( activator );
+	$target_lockdoor.activate( activator );
+	$target_callobjectfunction.activate( activator );
+	$target_enablelevelweapons.activate( activator );
+	$target_tip.activate( activator );
+	$target_givesecurity.activate( activator );
+	$target_removeweapons.activate( activator );
+	$target_leveltrigger.activate( activator );
+	$target_enablestamina.activate( activator );
+	$target_fadesoundclass.activate( activator );
+}

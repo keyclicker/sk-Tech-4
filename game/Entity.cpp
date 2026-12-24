@@ -692,7 +692,8 @@ void idEntity::Save( idSaveGame *savefile ) const {
 	savefile->WriteString( name );
 	scriptObject.Save( savefile );
 
-	savefile->WriteInt( thinkFlags );
+	// every entity is presented again after a load
+	savefile->WriteInt( thinkFlags & ~TH_UPDATEVISUALS );
 	savefile->WriteInt( dormantStart );
 	savefile->WriteBool( cinematic );
 
@@ -713,12 +714,12 @@ void idEntity::Save( idSaveGame *savefile ) const {
 	savefile->WriteInt( timeGroup );
 	savefile->WriteBool( noGrab );
 	savefile->WriteRenderEntity( xrayEntity );
-	savefile->WriteInt( xrayEntityHandle );
+	savefile->WriteDefHandle( xrayEntityHandle );
 	savefile->WriteSkin( xraySkin );
 #endif
 
 	savefile->WriteRenderEntity( renderEntity );
-	savefile->WriteInt( modelDefHandle );
+	savefile->WriteDefHandle( modelDefHandle );
 	savefile->WriteRefSound( refSound );
 
 	savefile->WriteObject( bindMaster );
@@ -729,7 +730,8 @@ void idEntity::Save( idSaveGame *savefile ) const {
 
 	savefile->WriteStaticObject( defaultPhysicsObj );
 
-	savefile->WriteInt( numPVSAreas );
+	// the areas are found again after a load
+	savefile->WriteInt( -1 );
 	for ( i = 0; i < MAX_PVS_AREAS; i++ ) {
 		savefile->WriteInt( PVSAreas[i] );
 	}

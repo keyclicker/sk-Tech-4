@@ -87,9 +87,8 @@ idGrabber::~idGrabber
 idGrabber::~idGrabber() {
 	StopDrag( true );
 
-	delete beam;
-
-	delete beamTarget;
+	delete beam.GetEntity();
+	delete beamTarget.GetEntity();
 }
 
 /*
@@ -119,8 +118,8 @@ void idGrabber::Save( idSaveGame *savefile ) const {
 	savefile->WriteInt( savedContents );
 	savefile->WriteInt( savedClipmask );
 
-	savefile->WriteObject( beam );
-	savefile->WriteObject( beamTarget );
+	savefile->WriteObject( beam.GetEntity() );
+	savefile->WriteObject( beamTarget.GetEntity() );
 
 	savefile->WriteInt( warpId );
 }
@@ -131,9 +130,6 @@ idGrabber::Restore
 ==============
 */
 void idGrabber::Restore( idRestoreGame *savefile ) {
-	// Spawn the beams
-	Initialize();
-
 	dragEnt.Restore( savefile );
 	savefile->ReadStaticObject( drag );
 
@@ -161,8 +157,11 @@ void idGrabber::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( savedContents );
 	savefile->ReadInt( savedClipmask );
 
-	savefile->ReadObject( reinterpret_cast<idClass *&>( beam ) );
-	savefile->ReadObject( reinterpret_cast<idClass *&>( beamTarget ) );
+	idBeam *savedBeam;
+	savefile->ReadObject( reinterpret_cast<idClass *&>( savedBeam ) );
+	beam = savedBeam;
+	savefile->ReadObject( reinterpret_cast<idClass *&>( savedBeam ) );
+	beamTarget = savedBeam;
 
 	savefile->ReadInt( warpId );
 }
@@ -176,33 +175,32 @@ void idGrabber::Initialize() {
 	if ( !gameLocal.isMultiplayer ) {
 		idDict args;
 
-		if ( !beamTarget ) {
+		if ( !beamTarget.IsValid() ) {
 			args.SetVector( "origin", vec3_origin );
 			args.SetBool( "start_off", true );
-			beamTarget =
-				(idBeam *)gameLocal.SpawnEntityType( idBeam::Type, &args );
+			beamTarget = static_cast<idBeam *>(
+				gameLocal.SpawnEntityType( idBeam::Type, &args ) );
 		}
 
-		if ( !beam ) {
+		if ( !beam.IsValid() ) {
 			args.Clear();
-			args.Set( "target", beamTarget->name.c_str() );
+			args.Set( "target", beamTarget.GetEntity()->name.c_str() );
 			args.SetVector( "origin", vec3_origin );
 			args.SetBool( "start_off", true );
 			args.Set( "width", "6" );
 			args.Set( "skin", "textures/smf/flareSizeable" );
 			args.Set( "_color", "0.0235 0.843 0.969 0.2" );
-			beam = (idBeam *)gameLocal.SpawnEntityType( idBeam::Type, &args );
-			beam->SetShaderParm( 6, 1.0f );
+			beam = static_cast<idBeam *>(
+				gameLocal.SpawnEntityType( idBeam::Type, &args ) );
+			beam.GetEntity()->SetShaderParm( 6, 1.0f );
 		}
-
-		endTime = 0;
-		dragTraceDist = MAX_DRAG_TRACE_DISTANCE;
 	} else {
 		beam = nullptr;
 		beamTarget = nullptr;
-		endTime = 0;
-		dragTraceDist = MAX_DRAG_TRACE_DISTANCE;
-	};
+	}
+
+	endTime = 0;
+	dragTraceDist = MAX_DRAG_TRACE_DISTANCE;
 }
 
 /*
@@ -237,11 +235,11 @@ void idGrabber::StartDrag( idEntity *grabEnt, int id ) {
 
 	// Show the beams!
 	UpdateBeams();
-	if ( beam ) {
-		beam->Show();
+	if ( beam.IsValid() ) {
+		beam.GetEntity()->Show();
 	}
-	if ( beamTarget ) {
-		beamTarget->Show();
+	if ( beamTarget.IsValid() ) {
+		beamTarget.GetEntity()->Show();
 	}
 
 	// Move the object to the fast group (helltime)
@@ -318,11 +316,11 @@ idGrabber::StopDrag
 void idGrabber::StopDrag( bool dropOnly ) {
 	idPlayer *thePlayer = owner.GetEntity();
 
-	if ( beam ) {
-		beam->Hide();
+	if ( beam.IsValid() ) {
+		beam.GetEntity()->Hide();
 	}
-	if ( beamTarget ) {
-		beamTarget->Hide();
+	if ( beamTarget.IsValid() ) {
+		beamTarget.GetEntity()->Hide();
 	}
 
 	if ( dragEnt.IsValid() ) {
@@ -684,15 +682,15 @@ void idGrabber::UpdateBeams() {
 	idMat3          muzzle_axis;
 	renderEntity_t *re;
 
-	if ( !beam ) {
+	if ( !beam.IsValid() ) {
 		return;
 	}
 
 	if ( dragEnt.IsValid() ) {
 		idPlayer *thePlayer = owner.GetEntity();
 
-		if ( beamTarget ) {
-			beamTarget->SetOrigin(
+		if ( beamTarget.IsValid() ) {
+			beamTarget.GetEntity()->SetOrigin(
 				dragEnt.GetEntity()->GetPhysics()->GetAbsBounds().GetCenter() );
 		}
 
@@ -706,12 +704,12 @@ void idGrabber::UpdateBeams() {
 			muzzle_origin = thePlayer->GetPhysics()->GetOrigin();
 		}
 
-		beam->SetOrigin( muzzle_origin );
-		re = beam->GetRenderEntity();
+		beam.GetEntity()->SetOrigin( muzzle_origin );
+		re = beam.GetEntity()->GetRenderEntity();
 		re->origin = muzzle_origin;
 
-		beam->UpdateVisuals();
-		beam->Present();
+		beam.GetEntity()->UpdateVisuals();
+		beam.GetEntity()->Present();
 	}
 }
 
