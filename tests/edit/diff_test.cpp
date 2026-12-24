@@ -20,7 +20,7 @@ TEST( diff, unified ) {
 
 	CHECK_EQ( Diff( text, { { 8, "5", "five" } } ).c_str(),
 		"--- a/a\n+++ b/a\n@@ -2,7 +2,7 @@\n 2\n 3\n 4\n-5\n+five\n 6\n 7\n "
-	    "8\n" );
+		"8\n" );
 
 	// whole lines come and go without their neighbours
 	CHECK_EQ( Diff( text, { { 0, "", "0\n" }, { 16, "9\n", "" } } ).c_str(),
