@@ -3,6 +3,7 @@
 add_library( stb STATIC
 	stb/stb_image.c
 	stb/stb_image_write.c
+	stb/stb_truetype.c
 	stb/stb_vorbis.c
 )
 

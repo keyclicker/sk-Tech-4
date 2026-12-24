@@ -5,8 +5,13 @@
 
 add_library( toolkit STATIC
 	Kit.cpp
+	KitAtlas.cpp
+	KitDrawList.cpp
+	KitFonts.cpp
+	KitIcons.cpp
 	KitInput.cpp
 	KitLayout.cpp
+	KitPainter.cpp
 	KitRobot.cpp
 	KitText.cpp
 	KitTextEdit.cpp
@@ -14,7 +19,14 @@ add_library( toolkit STATIC
 	KitTree.cpp
 	KitUtf8.cpp
 	KitWidgets.cpp
+	fonts/fonts.c
 )
-target_link_libraries( toolkit PUBLIC sktech4-options )
+target_link_libraries( toolkit PUBLIC sktech4-options PRIVATE stb )
 
+# #embed
+set_target_properties( toolkit PROPERTIES C_STANDARD 23 )
 target_include_directories( toolkit INTERFACE ${PROJECT_SOURCE_DIR} )
+
+if( SKTECH4_CLIENT AND SKTECH4_WEBGPU )
+	add_subdirectory( webgpu )
+endif()

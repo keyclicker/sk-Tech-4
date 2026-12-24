@@ -22,8 +22,8 @@ In this repository the additional terms follow the GPL in `COPYING.txt`.
 ## stb
 
 `stb_image` reads JPEG images, `stb_image_write` writes PNG images,
-`stb_vorbis` reads Ogg Vorbis sounds. Used under the MIT
-licence, the first of the two they offer.
+`stb_vorbis` reads Ogg Vorbis sounds, `stb_truetype` reads fonts. Used
+under the MIT licence, the first of the two they offer.
 
 ```
 external/stb/*
@@ -76,6 +76,19 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
+```
+
+## Fira
+
+The fonts of the UI toolkit: Fira Sans Condensed, regular and medium, and
+Fira Mono, unchanged. SIL Open Font License 1.1, in
+[toolkit/fonts/OFL.txt](../toolkit/fonts/OFL.txt).
+
+```
+toolkit/fonts/*.ttf
+
+Digitized data copyright (c) 2012-2015, The Mozilla Foundation and
+Telefonica S.A.
 ```
 
 ## SDL3

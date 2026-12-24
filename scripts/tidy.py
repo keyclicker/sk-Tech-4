@@ -48,7 +48,7 @@ def commands(build, patterns):
             continue
 
         name = str(file.relative_to(ROOT))
-        if name.startswith("external/"):
+        if name.startswith("external/") or file.suffix == ".c":
             continue
         if patterns and not any(re.search(p, name) for p in patterns):
             continue
