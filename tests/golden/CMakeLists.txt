@@ -27,7 +27,8 @@ add_executable( sktech4-golden
 )
 target_sources( sktech4-golden PRIVATE $<FILTER:
 	$<TARGET_OBJECTS:sktech4-headless>,EXCLUDE,entry.cpp> )
-target_link_libraries( sktech4-golden PRIVATE idlib stb miniz ${CMAKE_DL_LIBS} )
+target_link_libraries( sktech4-golden PRIVATE idlib sys-channel stb miniz
+	${CMAKE_DL_LIBS} )
 target_compile_definitions( sktech4-golden PRIVATE
 	GOLDEN_DATA="${PROJECT_SOURCE_DIR}/tests/data"
 	GOLDEN_EXPECTED="${CMAKE_CURRENT_SOURCE_DIR}/expected" )

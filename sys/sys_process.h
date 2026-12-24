@@ -2,10 +2,15 @@
 
 #pragma once
 
+#include <expected>
 #include <functional>
+#include <memory>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
+
+#include "sys_channel.h"
 
 /*
 ==============================================================================
@@ -34,3 +39,76 @@ struct sysProcessResult_t {
 sysProcessResult_t Sys_RunProcess( const std::vector<std::string> &command,
 	double                                                         timeout,
 	const std::function<void( std::string_view line )>            &output );
+
+/*
+==============================================================================
+
+    Another program that runs beside us and obeys
+
+    There is a channel to it, see sys_channel.h. What it prints goes into a
+    file, so nobody has to read it meanwhile.
+
+==============================================================================
+*/
+
+struct sysProcessSetup_t {
+	std::vector<std::string> command;
+	std::vector<std::string> environment; // `NAME=value`, beside our own
+	std::string              log;
+};
+
+class idSysProcess {
+public:
+	// an error of the system if it can't
+	static std::expected<std::unique_ptr<idSysProcess>, std::string> Start(
+		const sysProcessSetup_t &setup );
+
+	// kills it if it is still there
+	~idSysProcess();
+
+	idSysProcess( const idSysProcess & ) = delete;
+	idSysProcess &operator=( const idSysProcess & ) = delete;
+
+	idSysChannel &Channel() { return channel; }
+
+	// How it ended, nothing if it runs for longer than so many seconds
+	std::optional<sysProcessResult_t> Wait( double timeout );
+
+	// End it as a crash does: an engine tells where it was
+	void Abort();
+	void Kill();
+
+private:
+	intptr_t     id;
+	idSysChannel channel;
+
+	// how it ended, once somebody has asked
+	std::optional<sysProcessResult_t> result;
+
+	idSysProcess( intptr_t id, int channel ) : id( id ), channel( channel ) {}
+};
+
+/*
+==============================================================================
+
+    A file that belongs to one program at a time
+
+    It is free again when the program ends, however it ends.
+
+==============================================================================
+*/
+
+class idSysLock {
+public:
+	// nullptr if another one has it, or it can't be made
+	static std::unique_ptr<idSysLock> Take( const std::string &path );
+	~idSysLock();
+
+	idSysLock( const idSysLock & ) = delete;
+	idSysLock &operator=( const idSysLock & ) = delete;
+
+private:
+	int file;
+
+	explicit idSysLock( int file ) : file( file ) {}
+};

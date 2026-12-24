@@ -30,7 +30,15 @@ if( NOT SKTECH4_STATIC_GAME )
 	target_compile_definitions( engine-sources INTERFACE __DOOM_DLL__ )
 endif()
 
-target_link_libraries( engine-sources INTERFACE ${CMAKE_DL_LIBS} )
+# between a program and the one that it started, on both sides
+if( EMSCRIPTEN )
+	add_library( sys-channel STATIC web/web_channel.cpp )
+else()
+	add_library( sys-channel STATIC posix/posix_channel.cpp )
+endif()
+target_link_libraries( sys-channel PRIVATE sktech4-options )
+
+target_link_libraries( engine-sources INTERFACE sys-channel ${CMAKE_DL_LIBS} )
 
 # dedicated server, which needs a network
 if( NOT EMSCRIPTEN )

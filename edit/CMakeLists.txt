@@ -46,7 +46,7 @@ add_library( edit STATIC
 	ProjectOperations.cpp
 	SoundOperations.cpp
 )
-target_link_libraries( edit PUBLIC idlib )
+target_link_libraries( edit PUBLIC idlib sys-channel )
 
 if( EMSCRIPTEN )
 	target_sources( edit PRIVATE ../sys/web/web_process.cpp )

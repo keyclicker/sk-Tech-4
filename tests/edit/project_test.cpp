@@ -128,4 +128,57 @@ TEST( process, run ) {
 	CHECK( !result.error.empty() );
 }
 
+// a program with a line to us at file 3, as the engine has it
+TEST( process, channel ) {
+	const idTestFolder folder( "channel" );
+	const auto         start = [&]( const char *script ) {
+        return idSysProcess::Start( {
+					.command = { "/bin/sh", "-c", script },
+					.environment = { "GREETING=hello" },
+					.log = ( folder.path / "log" ).string(),
+        } );
+	};
+
+	auto process = start(
+		R"(echo logged; read -r a <&3; echo $GREETING $a >&3; cat <&3)" );
+	CHECK( process.has_value() );
+
+	std::string   line;
+	idSysChannel &channel = ( *process )->Channel();
+	CHECK_EQ( channel.Receive( line, 0.05 ), CHANNEL_TIMED_OUT );
+	CHECK( channel.Send( "you" ) );
+	CHECK_EQ( channel.Receive( line, 10.0 ), CHANNEL_LINE );
+	CHECK_EQ( line.c_str(), "hello you" );
+
+	CHECK( !( *process )->Wait( 0.0 ) );
+	channel.Finish();
+	const auto result = ( *process )->Wait( 10.0 );
+	CHECK( result.has_value() );
+	CHECK_EQ( result->end, PROCESS_EXITED );
+	CHECK_EQ( channel.Receive( line, 10.0 ), CHANNEL_CLOSED );
+
+	std::ifstream log( folder.path / "log" );
+	std::getline( log, line );
+	CHECK_EQ( line.c_str(), "logged" );
+
+	// one that doesn't listen
+	process = start( "exec sleep 60" );
+	( *process )->Abort();
+	CHECK_EQ( ( *process )->Wait( 10.0 )->end, PROCESS_CRASHED );
+
+	CHECK( !idSysProcess::Start(
+		{ .command = { "/no/such/program" }, .log = "/dev/null" } ) );
+}
+
+TEST( process, lock ) {
+	const idTestFolder folder( "lock" );
+	const std::string  path = ( folder.path / "lock" ).string();
+
+	auto first = idSysLock::Take( path );
+	CHECK( first != nullptr );
+	CHECK( idSysLock::Take( path ) == nullptr );
+	first.reset();
+	CHECK( idSysLock::Take( path ) != nullptr );
+}
+
 #endif
