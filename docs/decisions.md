@@ -386,3 +386,10 @@ address: the executable exports its typeinfo, a module takes it from there.
 `idGameEdit` became an interface with an `idGameEditLocal`, as `idGame` is,
 so that the engine has its typeinfo. A build with GCC goes without `vptr`:
 it can't export types and keep the rest of a module's `idlib` hidden.
+
+## 51. No download thread without downloads
+
+`BackgroundDownload` had a thread that read files for the partial image
+cache, which is gone (41), and refused every URL, as there is no HTTP
+client. It refuses them at once now. The interface stays for a client that
+can download.

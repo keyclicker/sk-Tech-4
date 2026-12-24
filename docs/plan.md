@@ -7,9 +7,9 @@ Status: `[ ]` open, `[~]` in progress, `[x]` merged (with the PR).
 
 ## Now
 
-Stage 1 is done: Doom 3's demo plays in a browser on WebGPU, and natively
-on OpenGL and WebGPU with the same picture. Next is stage 2, starting
-with one game tree and one formatting pass.
+Stage 2 is done but for its tag: one game tree in one style, every module
+gone through by hand, every warning and sanitizer check on, and still the
+same picture and simulation. One criterion is open, see 2.13.
 
 ## Stage 1: engine foundation
 
@@ -94,12 +94,10 @@ comments. `idlib` goes first, the rest in parallel
 
 - [x] 2.5 `idlib` (#40, #45, #51, #54, #58, #62, #63, #65, #66). Left:
       `OrthogonalBasis` keeps its bug (decision 35), `SetupCone` until
-      somebody checks real content, defines that stand for each other never
-      end; `Matrix.cpp`, `Parser.cpp` and `Frustum.cpp` still have functions
-      of hundreds of lines
+      somebody checks real content; `Matrix.cpp`, `Parser.cpp` and
+      `Frustum.cpp` still have functions of hundreds of lines
 - [x] 2.6 `framework`, `sys` (#37, #39, #53, #56, #59). Left:
-      `idSys` keeps the FPU and memory calls that `idlib` and `game` use;
-      the warnings that `cmake/options.cmake` turns off
+      `idSys` keeps the FPU and memory calls that `idlib` and `game` use
 - [x] 2.7 `cm`, `tools` (#44, #47, #48, #61). Left: the entries in
       [known-bugs.md](known-bugs.md) that change maps; most state of `dmap`
       and the state of the AAS compiler are still globals
@@ -109,16 +107,14 @@ comments. `idlib` goes first, the rest in parallel
       `ParseStage` and `ParseMaterial` have hundreds of lines
 - [x] 2.9 `sound`, `ui` (#71, #74, #78). Left: a save restores the focus
       of a child window only one level deep; `markerDef` and `renderDef`
-      have no test; the sound clock overflows after 13.5 hours; the same
-      warnings
+      have no test; the sound clock overflows after 13.5 hours
 - [x] 2.10 `game`: entities, player, weapons, multiplayer (#34, #41, #43,
       #50, #52, #55, #57). Left: `new` and `delete` by hand in most
       entities; the long functions of `MultiplayerGame.cpp`, `Projectile.cpp`,
       `Fx.cpp` and `IK.cpp`; saves of multiplayer items; the `game` entries
       in [known-bugs.md](known-bugs.md), which change the simulation
 - [x] 2.11 `game`: `ai`, `anim`, `script`, `physics`, `gamesys` (#35, #36,
-      #38, #46). Left: `memset` on structs with vectors, until `idlib`'s
-      are trivially copyable; raw `new` and `delete` in `Anim_Blend.cpp`,
+      #38, #46). Left: raw `new` and `delete` in `Anim_Blend.cpp`,
       `Script_Program.cpp` and `AAS_routing.cpp`; the long functions of
       `AI.cpp` and `Physics_AF.cpp`
 
@@ -127,7 +123,9 @@ Closing
 - [x] 2.12 The same simulation in the browser and natively: `idMath` must
       not depend on the C library's rounding (#68, #81). Left: `exp()`,
       `log()` and `pow()`, which no simulation code calls
-- [ ] 2.13 Strict aliasing on, no sanitizer exceptions
+- [x] 2.13 Strict aliasing on, no sanitizer exceptions (#83, #86, #87, #88).
+      Left: a third of the headers, mostly of `game`, `ui` and the AAS
+      compiler, name their class but don't say what it is for
 - [ ] Tag `stage-2-modernized-idtech4`
 
 ## Stage 3: developer tooling and editor

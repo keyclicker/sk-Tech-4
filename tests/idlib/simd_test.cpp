@@ -716,59 +716,11 @@ TEST( simd, Tangents ) {
 	CHECK_EQ( digest.Get(), 0xe3012373 );
 }
 
-TEST( simd, LightVectors ) {
-	const std::vector<idDrawVert> verts = RandomVerts( 8, 1 );
-	const int                     indexes[] = { 0, 2, 3, 3, 2, 7 };
-	const idVec3        light( 10.0f, 20.0f, 30.0f ), view( -5.0f, 0.0f, 3.0f );
-	std::vector<idVec3> vectors( 8, vec3_origin );
-	std::vector<idVec4> texCoords( 8, idVec4( 0.0f, 0.0f, 0.0f, 0.0f ) );
-
-	SIMDProcessor->CreateTextureSpaceLightVectors(
-		vectors.data(), light, verts.data(), 8, indexes, 6 );
-	SIMDProcessor->CreateSpecularTextureCoords(
-		texCoords.data(), light, view, verts.data(), 8, indexes, 6 );
-
-	for ( int i = 0; i < 8; i++ ) {
-		// vertices that no triangle has are left alone
-		if ( std::ranges::find( indexes, i ) == std::end( indexes ) ) {
-			CHECK( vectors[i] == vec3_origin );
-			CHECK_EQ( texCoords[i].w, 0.0f );
-			continue;
-		}
-
-		const idDrawVert &vert = verts[i];
-		idVec3            toLight = light - vert.xyz, toView = view - vert.xyz;
-		CHECK( vectors[i]
-			== idVec3( toLight * vert.tangents[0], toLight * vert.tangents[1],
-				toLight * vert.normal ) );
-
-		toLight.Normalize();
-		toView.Normalize();
-		const idVec3 half = toLight + toView;
-		CHECK_NEAR( texCoords[i].x, half * vert.tangents[0], 0.05f );
-		CHECK_NEAR( texCoords[i].z, half * vert.normal, 0.05f );
-		CHECK_EQ( texCoords[i].w, 1.0f );
-	}
-}
-
 TEST( simd, ShadowCache ) {
 	const std::vector<idDrawVert> verts = RandomVerts( 5, 1 );
-	const idVec3                  light( 10.0f, 20.0f, 30.0f );
 	std::vector<idVec4>           cache( 10 );
-	int                           remap[5] = { 0, 1, 0, 0, 1 };
 
 	// a vertex at the place it is, and one at infinity
-	CHECK_EQ( SIMDProcessor->CreateShadowCache(
-				  cache.data(), remap, light, verts.data(), 5 ),
-		6 );
-	CHECK_EQ( remap[1], 1 );
-	CHECK_EQ( remap[2], 2 );
-	CHECK_EQ( remap[3], 4 );
-	CHECK( cache[4].ToVec3() == verts[3].xyz );
-	CHECK_EQ( cache[4].w, 1.0f );
-	CHECK( cache[5].ToVec3() == verts[3].xyz - light );
-	CHECK_EQ( cache[5].w, 0.0f );
-
 	CHECK_EQ( SIMDProcessor->CreateVertexProgramShadowCache(
 				  cache.data(), verts.data(), 5 ),
 		10 );

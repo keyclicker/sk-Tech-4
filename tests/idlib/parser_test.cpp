@@ -306,6 +306,20 @@ TEST( parser, Defines ) {
 	CHECK_EQ( Preprocess( "#define B 2\n#define A B B\nA" ), "n:2 n:2" );
 	CHECK_EQ( Preprocess( "#define A A x\nA" ), "w:A w:x" );
 
+	// defines that stand for each other are an error
+	CHECK_EQ(
+		Preprocess( "#define A B\n#define B A\nA", LEXFL_NOFATALERRORS ), "" );
+	CHECK_EQ( Preprocess( "#define A B B\n#define B A A\n#if A\nx\n#endif",
+				  LEXFL_NOFATALERRORS ),
+		"" );
+
+	// many of them in a row are not
+	idStr row = "#define D0 5\n";
+	for ( int i = 1; i < 100; i++ ) {
+		row += va( "#define D%d D%d\n", i, i - 1 );
+	}
+	CHECK_EQ( Preprocess( row + "D99 D99" ), "n:5 n:5" );
+
 	idParser::AddGlobalDefine( "GLOBAL 7" );
 	CHECK_EQ( Preprocess( "GLOBAL" ), "n:7" );
 	idParser::AddGlobalDefine( "ANOTHER( a ) a a" );

@@ -217,16 +217,6 @@ public:
 	void DeriveUnsmoothedTangents( idDrawVert *verts,
 		const dominantTri_t *dominantTris, const int numVerts );
 	void NormalizeTangents( idDrawVert *verts, const int numVerts );
-	void CreateTextureSpaceLightVectors( idVec3 *lightVectors,
-		const idVec3 &lightOrigin, const idDrawVert *verts, const int numVerts,
-		const int *indexes, const int numIndexes );
-	void CreateSpecularTextureCoords( idVec4 *texCoords,
-		const idVec3 &lightOrigin, const idVec3 &viewOrigin,
-		const idDrawVert *verts, const int numVerts, const int *indexes,
-		const int numIndexes );
-	int CreateShadowCache( idVec4 *vertexCache, int *vertRemap,
-		const idVec3 &lightOrigin, const idDrawVert *verts,
-		const int numVerts );
 	int CreateVertexProgramShadowCache(
 		idVec4 *vertexCache, const idDrawVert *verts, const int numVerts );
 

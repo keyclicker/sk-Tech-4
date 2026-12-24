@@ -222,9 +222,6 @@ public:
 	void Flush() override;
 	int Seek( long offset, fsOrigin_t origin ) override;
 
-	// returns file pointer
-	FILE *GetFilePtr() { return o; }
-
 private:
 	idStr name;       // relative path of the file - relative path
 	idStr fullPath;   // full file path - OS path

@@ -347,7 +347,7 @@ TEST( network, serverGameMessages ) {
 	const int clientNum = client.in.ReadLong();
 	const int gameInitId = client.in.ReadLong();
 
-	const auto send = [&]( auto write ) {
+	const auto queue = [&]( auto write ) {
 		byte     buffer[MAX_MESSAGE_SIZE];
 		idBitMsg msg;
 
@@ -355,7 +355,8 @@ TEST( network, serverGameMessages ) {
 		msg.WriteByte( CLIENT_RELIABLE_MESSAGE_GAME );
 		write( msg );
 		client.channel.SendReliableMessage( msg );
-
+	};
+	const auto sendQueued = [&] {
 		client.Begin( "" );
 		client.out.BeginWriting();
 		client.out.WriteLong( 0 );
@@ -365,6 +366,10 @@ TEST( network, serverGameMessages ) {
 		SendInChannel( client );
 		idGolden::Frames( 1 );
 		client.ReceiveInChannel();
+	};
+	const auto send = [&]( auto write ) {
+		queue( write );
+		sendQueued();
 	};
 
 	// into the game, only then the game gets messages
@@ -402,14 +407,17 @@ TEST( network, serverGameMessages ) {
 		}
 	}
 
-	// noise in every message
+	// noise in every message, some at a time: a server waits for every tic
 	for ( int i = 0; i < 20 * GAME_MESSAGE_COUNT; i++ ) {
-		send( [&]( idBitMsg &msg ) {
+		queue( [&]( idBitMsg &msg ) {
 			msg.WriteByte( i % ( GAME_MESSAGE_COUNT + 1 ) );
 			for ( int j = client.random.RandomInt( 60 ); j > 0; j-- ) {
 				msg.WriteByte( client.random.RandomInt( 256 ) );
 			}
 		} );
+		if ( i % 20 == 19 ) {
+			sendQueued();
+		}
 	}
 	CHECK( AnswersGetInfo( client ) );
 
@@ -664,16 +672,22 @@ TEST( network, clientInGame ) {
 TEST( network, clientGameMessages ) {
 	idGolden::CompileMap( "rooms" );
 	idRemoteHost server( 0 );
+	int          numConnections = 0;
+
+	// more than three errors with less than 100 ms in between are a fatal one
+	const auto connect = [&]() {
+		if ( numConnections++ % 3 == 0 ) {
+			Sys_Sleep( 100 );
+		}
+		CHECK( AcceptClient( server, 1 ) );
+	};
 
 	// each message gets a new connection, as it may end the old one
 	const auto send = [&]( auto write ) {
 		byte     buffer[MAX_MESSAGE_SIZE];
 		idBitMsg msg;
 
-		// one error after the other is a fatal one
-		Sys_Sleep( 100 );
-
-		CHECK( AcceptClient( server, 1 ) );
+		connect();
 		msg.Init( buffer, sizeof( buffer ) );
 		msg.WriteByte( SERVER_RELIABLE_MESSAGE_GAME );
 		write( msg );
@@ -724,8 +738,7 @@ TEST( network, clientGameMessages ) {
 
 	// noise in a snapshot
 	for ( int i = 0; i < 12; i++ ) {
-		Sys_Sleep( 100 );
-		CHECK( AcceptClient( server, 1 ) );
+		connect();
 
 		server.Begin( "" );
 		server.out.BeginWriting();

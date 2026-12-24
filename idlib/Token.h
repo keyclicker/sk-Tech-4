@@ -117,6 +117,9 @@ private:
 
 	idToken *next = nullptr; // next token in chain, only used by idParser
 
+	// the defines that were expanded to get here, only used by idParser
+	int numExpansions = 0;
+
 	// append character without adding trailing zero
 	void AppendDirty( const char a );
 };

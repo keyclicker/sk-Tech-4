@@ -79,11 +79,6 @@ enum fsPureReply_t {
 	PURE_NODLL    // no DLL could be extracted
 };
 
-enum dlType_t {
-	DLTYPE_URL,
-	DLTYPE_FILE
-};
-
 enum dlStatus_t {
 	DL_WAIT,       // waiting in the list for beginning of the download
 	DL_INPROGRESS, // in progress
@@ -108,19 +103,10 @@ struct urlDownload_t {
 	dlStatus_t status;
 };
 
-struct fileDownload_t {
-	int   position;
-	int   length;
-	void *buffer;
-};
-
 struct backgroundDownload_t {
-	backgroundDownload_t *next; // set by the fileSystem
-	dlType_t              opcode;
-	idFile               *f;
-	fileDownload_t        file;
-	urlDownload_t         url;
-	std::atomic<bool>     completed; // the buffer is ours again
+	idFile       *f; // takes what is downloaded
+	urlDownload_t url;
+	bool          completed;
 };
 
 // file list for directory listings
@@ -274,7 +260,7 @@ public:
 	virtual idFile *OpenExplicitFileWrite( const char *OSPath ) = 0;
 	// Closes a file.
 	virtual void CloseFile( idFile *f ) = 0;
-	// Returns immediately, performing the read from a background thread.
+	// Downloads a file, bgl->completed says when it is done.
 	virtual void BackgroundDownload( backgroundDownload_t *bgl ) = 0;
 	// resets the bytes read counter
 	virtual void ResetReadCount() = 0;

@@ -843,6 +843,7 @@ int idLexer::ReadToken( idToken *token ) {
 	token->linesCrossed = line - lastline;
 	// clear token flags
 	token->flags = 0;
+	token->numExpansions = 0;
 
 	c = *idLexer::script_p;
 
