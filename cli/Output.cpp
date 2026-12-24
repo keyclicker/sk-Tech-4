@@ -21,6 +21,9 @@ toolExit_t ExitCode( const editAnswer_t &answer ) {
 /*
 ================
 AppendText
+
+A list has a line for each element, but numbers go together: most of them are
+a place
 ================
 */
 static void AppendText( std::string &out, const idJson &value, int depth ) {
@@ -33,7 +36,21 @@ static void AppendText( std::string &out, const idJson &value, int depth ) {
 		return json.IsString() ? json.GetUTF8() : json.Write();
 	};
 
-	if ( value.IsArray() ) {
+	const auto isNumbers = []( const idJson &json ) {
+		return json.IsArray() && !json.GetArray().empty()
+			&& std::ranges::all_of( json.GetArray(), &idJson::IsNumber );
+	};
+	const auto numbersText = []( const idJson &json ) {
+		std::string text;
+		for ( const idJson &number : json.GetArray() ) {
+			text += ( text.empty() ? "" : " " ) + number.Write();
+		}
+		return text;
+	};
+
+	if ( isNumbers( value ) ) {
+		out += indent + numbersText( value ) + "\n";
+	} else if ( value.IsArray() ) {
 		for ( const idJson &element : value.GetArray() ) {
 			if ( isPlain( element ) ) {
 				out += indent + plainText( element ) + "\n";
@@ -45,6 +62,8 @@ static void AppendText( std::string &out, const idJson &value, int depth ) {
 		for ( const auto &[name, member] : value.GetObject() ) {
 			if ( isPlain( member ) ) {
 				out += indent + name + ": " + plainText( member ) + "\n";
+			} else if ( isNumbers( member ) ) {
+				out += indent + name + ": " + numbersText( member ) + "\n";
 			} else {
 				out += indent + name + ":\n";
 				AppendText( out, member, depth + 1 );

@@ -111,6 +111,176 @@ no type. Needs the files of the engine.
 
 - `name` (string, required): the classname, like `light`
 
+## `map.create`
+
+Make a map with nothing in it but the world, the entity #0. Needs the files of
+the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+
+## `map.info`
+
+Count what is in a map: entities by class, brushes and patches, those that use a
+material. `bounds` is where they are. Needs the files of the engine.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+
+## `map.check`
+
+Look for mistakes in a map. An error is what the compiler or the game can't cope
+with, a warning can be meant so: a key that names a missing entity is one, and
+maps that shipped have dozens. Finding some is no failure. Whether materials
+exist is not checked, and neither are leaks. Needs the files of the engine.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+
+## `entity.find`
+
+List entities of a map, those that everything given fits to. `brushes` counts
+patches as well. In a pattern `*` is any text and `?` any character. Needs the
+files of the engine.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `--class` (string): a pattern, like `light*`
+- `--name` (string): a pattern
+- `--key` (string): a key that they have, like `target0`
+- `--value` (string): a pattern for the value of `key`, or of any key if there
+  is none
+- `--min` (vector): the lowest corner of a box that they touch, in the world
+- `--max` (vector): the highest corner of the box
+- `--limit` (integer, default `100`): no more results than this, 0 for all.
+  `total` counts them all
+
+## `entity.get`
+
+Show an entity: its keys, where its brushes and patches are, which entities it
+names and which ones name it. `bounds` is only its origin if it has no brushes,
+the size of a model is not known. Needs the files of the engine.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+
+## `entity.create`
+
+Add an entity to a map. Without a `name` it gets a free one, which is in the
+result. Needs the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `class` (string, required): the name of an entityDef, like `light`. `sk4 class
+  show` has the keys of one
+- `keys` (`key=value`, default `{}`): keys and their values, like `"origin=0 0
+  64" target=door_1`
+
+## `entity.set`
+
+Set keys of an entity, new ones or those it has. `name` does what
+`entity.rename` does. `origin` moves an entity, but leaves its brushes where
+they are: `entity.move` takes them along. Needs the files of the engine. Changes
+files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `keys` (`key=value`, required): keys and their values, like `"origin=0 0 64"
+  target=door_1`
+
+## `entity.unset`
+
+Remove keys of an entity, so that those of its class count. Its brushes stay
+where they are if `origin` goes. Needs the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `keys` (list of string, required): the names of the keys
+
+## `entity.rename`
+
+Rename an entity, and the keys of others that name it. `references` counts
+those. `kept` has keys with the old name that may mean something else, look at
+them. Scripts are not changed: search them for the old name. Needs the files of
+the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `name` (string, required): the new name, which no other entity has
+
+## `entity.delete`
+
+Delete entities with their brushes. `deadTargets` has the keys that still name
+them. The numbers of entities behind them change. Needs the files of the engine.
+Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entities` (list of string, required): their names, or `#<number>` in quotes
+  as results have it for those without a name of their own
+
+## `entity.duplicate`
+
+Copy entities with their brushes. Copies get free names, and those that name
+each other do so among the copies. Needs the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entities` (list of string, required): their names, or `#<number>` in quotes
+  as results have it for those without a name of their own
+- `--by` (vector, required): how far, in the world
+- `--lockTextures` (boolean, default `true`): textures of brushes go with them,
+  or with false they stay where they are in the world. Brushes in the format of
+  Quake can't lock them
+
+## `entity.move`
+
+Move entities with their brushes, curves and centers of light. Needs the files
+of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entities` (list of string, required): their names, or `#<number>` in quotes
+  as results have it for those without a name of their own
+- `--by` (vector, required): how far, in the world
+- `--lockTextures` (boolean, default `true`): textures of brushes go with them,
+  or with false they stay where they are in the world. Brushes in the format of
+  Quake can't lock them
+
+## `entity.rotate`
+
+Turn entities with their brushes, one without brushes by its `angle` or
+`rotation`. Needs the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entities` (list of string, required): their names, or `#<number>` in quotes
+  as results have it for those without a name of their own
+- `--degrees` (number, required): counterclockwise if the axis points at you, so
+  about the default axis it turns from x to y
+- `--axis` (vector, default `[0, 0, 1]`): a direction in the world
+- `--about` (vector): the point in the world that stays where it is, the middle
+  of them all if there is none
+- `--lockTextures` (boolean, default `true`): textures of brushes go with them,
+  or with false they stay where they are in the world. Brushes in the format of
+  Quake can't lock them
+
+## `entity.scale`
+
+Scale or mirror entities with their brushes. One without brushes only gets
+another place: a light keeps its radius and a model its size. Needs the files of
+the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entities` (list of string, required): their names, or `#<number>` in quotes
+  as results have it for those without a name of their own
+- `--factors` (vector, required): one for each axis of the world. -1 mirrors, 0
+  is an error
+- `--about` (vector): the point in the world that stays where it is, the middle
+  of them all if there is none
+- `--lockTextures` (boolean, default `true`): textures of brushes go with them,
+  or with false they stay where they are in the world. Brushes in the format of
+  Quake can't lock them
+
 ## `engine.info`
 
 The version of the engine, and which game data and project are in use.

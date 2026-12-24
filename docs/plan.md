@@ -158,7 +158,8 @@ Outline:
             - [x] The library: documents and history (#96), maps (#97),
                   geometry (#98)
             - [x] Documents of a session, dry runs, atomic batches (#100)
-            - [ ] The operations on top of it
+            - [x] Operations on maps and entities (#102, #103)
+            - [ ] Operations on brushes and patches
       - [ ] 3.1.3 Assets
             - [x] Find, show and check decls, show classes (#101)
             - [ ] Change decls, references

@@ -54,7 +54,7 @@ static idJson ToJson( editParmType_t type, const std::string &text ) {
 	if ( type == EDIT_BOOL && ( text == "true" || text == "false" ) ) {
 		return text == "true";
 	}
-	if ( type == EDIT_NUMBER || type == EDIT_VECTOR ) {
+	if ( type == EDIT_NUMBER || type == EDIT_INTEGER || type == EDIT_VECTOR ) {
 		const auto numbers = ParseNumbers( text );
 		if ( numbers && type == EDIT_VECTOR ) {
 			return idJson::Array( *numbers );
@@ -99,6 +99,22 @@ std::expected<void, editError_t> idCommandLineParser::AddParm(
 		line.parms.Set( parm.name, std::move( list ) );
 		return {};
 	}
+	if ( parm.type == EDIT_KEYS ) {
+		const size_t equals = text.find( '=' );
+		if ( equals == std::string::npos ) {
+			return WrongUse( "\"" + text + "\" is no <key>=<value>",
+				"quotes go around both: \"origin=0 0 64\"" );
+		}
+
+		const std::string key = text.substr( 0, equals );
+		idJson            keys = old ? *old : idJson::Object();
+		if ( keys.Find( key ) ) {
+			return WrongUse( "the key \"" + key + "\" is there twice" );
+		}
+		keys.Set( key, idJson::FromUTF8( text.substr( equals + 1 ) ) );
+		line.parms.Set( parm.name, std::move( keys ) );
+		return {};
+	}
 	if ( old ) {
 		return WrongUse(
 			std::string( "\"" ) + parm.name + "\" is there twice" );
@@ -115,8 +131,8 @@ idCommandLineParser::AddPositional
 std::expected<void, editError_t> idCommandLineParser::AddPositional(
 	const std::string &word ) {
 	for ( const editParm_t &parm : line.operation->parms ) {
-		const bool isFree =
-			parm.type == EDIT_LIST || !line.parms.Find( parm.name );
+		const bool isFree = parm.type == EDIT_LIST || parm.type == EDIT_KEYS
+			|| !line.parms.Find( parm.name );
 		if ( parm.positional && isFree ) {
 			return AddParm( parm, word );
 		}

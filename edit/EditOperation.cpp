@@ -24,9 +24,11 @@ static std::string TypeText( const editParm_t &parm, editParmType_t type ) {
 		case EDIT_STRING: return "a string";
 		case EDIT_PATH: return "a path";
 		case EDIT_NUMBER: return "a number";
+		case EDIT_INTEGER: return "a whole number";
 		case EDIT_BOOL: return "true or false";
 		case EDIT_VECTOR: return "three numbers";
 		case EDIT_LIST: return "a list";
+		case EDIT_KEYS: return "an object";
 		case EDIT_ENUM: break;
 	}
 
@@ -52,6 +54,13 @@ static bool IsOfType(
 		case EDIT_NUMBER: return value.IsNumber();
 		case EDIT_BOOL: return value.IsBool();
 		case EDIT_LIST: return value.IsArray();
+		case EDIT_KEYS: return value.IsObject();
+
+		case EDIT_INTEGER:
+			return value.IsNumber()
+				&& value.GetNumber() == std::trunc( value.GetNumber() )
+				&& std::fabs( value.GetNumber() )
+				<= std::numeric_limits<int>::max();
 
 		case EDIT_VECTOR:
 			return value.IsArray() && value.GetArray().size() == 3
@@ -76,8 +85,9 @@ static std::string CheckValue(
 	const editParm_t &parm, editParmType_t type, const idJson &value ) {
 	if ( !IsOfType( parm, type, value ) ) {
 		// a wrong string says more than its type
+		const bool        isHalf = type == EDIT_INTEGER && value.IsNumber();
 		const std::string found =
-			value.IsString() ? value.Write() : value.TypeName();
+			value.IsString() || isHalf ? value.Write() : value.TypeName();
 		return "has to be " + TypeText( parm, type ) + ", not " + found;
 	}
 
@@ -98,6 +108,19 @@ static std::string CheckValue(
 			}
 		}
 	}
+
+	if ( type == EDIT_KEYS ) {
+		for ( const auto &[key, text] : value.GetObject() ) {
+			std::string wrong = CheckValue( parm, EDIT_STRING, text );
+			if ( wrong.empty() ) {
+				wrong =
+					CheckValue( parm, EDIT_STRING, idJson::FromUTF8( key ) );
+			}
+			if ( !wrong.empty() ) {
+				return ( "has a key \"" + key + "\" that " ).append( wrong );
+			}
+		}
+	}
 	return "";
 }
 
@@ -110,6 +133,7 @@ static idJson TypeSchema( const editParm_t &parm, editParmType_t type ) {
 	switch ( type ) {
 		case EDIT_STRING: return idJson::Object( { { "type", "string" } } );
 		case EDIT_NUMBER: return idJson::Object( { { "type", "number" } } );
+		case EDIT_INTEGER: return idJson::Object( { { "type", "integer" } } );
 		case EDIT_BOOL: return idJson::Object( { { "type", "boolean" } } );
 
 		case EDIT_PATH:
@@ -128,6 +152,13 @@ static idJson TypeSchema( const editParm_t &parm, editParmType_t type ) {
 			return idJson::Object( {
 				{ "type", "array" },
 				{ "items", TypeSchema( parm, parm.elements ) },
+			} );
+
+		case EDIT_KEYS:
+			return idJson::Object( {
+				{ "type", "object" },
+				{ "additionalProperties",
+					idJson::Object( { { "type", "string" } } ) },
 			} );
 
 		case EDIT_ENUM: break;
@@ -169,16 +200,34 @@ double idEditParms::GetNumber( std::string_view name ) const {
 	return Get( name ).GetNumber();
 }
 
+int idEditParms::GetInteger( std::string_view name ) const {
+	return static_cast<int>( Get( name ).GetNumber() );
+}
+
 bool idEditParms::GetBool( std::string_view name ) const {
 	return Get( name ).GetBool();
 }
 
-idVec3 idEditParms::GetVector( std::string_view name ) const {
-	const idJson::array_t &numbers = Get( name ).GetArray();
+static idVec3 ToVector( const idJson &json ) {
+	const idJson::array_t &numbers = json.GetArray();
 
 	return idVec3( static_cast<float>( numbers[0].GetNumber() ),
 		static_cast<float>( numbers[1].GetNumber() ),
 		static_cast<float>( numbers[2].GetNumber() ) );
+}
+
+idVec3 idEditParms::GetVector( std::string_view name ) const {
+	return ToVector( Get( name ) );
+}
+
+editKeys_t idEditParms::GetKeys( std::string_view name ) const {
+	editKeys_t keys;
+
+	for ( const auto &[key, value] : Get( name ).GetObject() ) {
+		keys.emplace_back(
+			*idJson::FromUTF8( key ).GetText(), value.GetText().value() );
+	}
+	return keys;
 }
 
 std::vector<std::string> idEditParms::GetStrings(
@@ -189,6 +238,33 @@ std::vector<std::string> idEditParms::GetStrings(
 		strings.push_back( element.GetText().value() );
 	}
 	return strings;
+}
+
+std::vector<double> idEditParms::GetNumbers( std::string_view name ) const {
+	std::vector<double> numbers;
+
+	for ( const idJson &element : Get( name ).GetArray() ) {
+		numbers.push_back( element.GetNumber() );
+	}
+	return numbers;
+}
+
+std::vector<int> idEditParms::GetIntegers( std::string_view name ) const {
+	std::vector<int> numbers;
+
+	for ( const idJson &element : Get( name ).GetArray() ) {
+		numbers.push_back( static_cast<int>( element.GetNumber() ) );
+	}
+	return numbers;
+}
+
+std::vector<idVec3> idEditParms::GetVectors( std::string_view name ) const {
+	std::vector<idVec3> vectors;
+
+	for ( const idJson &element : Get( name ).GetArray() ) {
+		vectors.push_back( ToVector( element ) );
+	}
+	return vectors;
 }
 
 /*

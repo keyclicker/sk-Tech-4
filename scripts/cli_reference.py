@@ -36,6 +36,8 @@ def type_name(schema):
         if schema.get("maxItems") == 3:
             return "vector"
         return "list of " + type_name(schema["items"])
+    if schema["type"] == "object":
+        return "`key=value`"
     return schema.get("format", schema["type"])
 
 

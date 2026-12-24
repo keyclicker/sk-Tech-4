@@ -30,8 +30,11 @@ add_library( edit STATIC
 	ClassOperations.cpp
 	DeclOperations.cpp
 	EngineOperations.cpp
+	EntityOperations.cpp
 	FileOperations.cpp
 	Json.cpp
+	MapOperations.cpp
+	MapParms.cpp
 	ProjectOperations.cpp
 )
 target_link_libraries( edit PUBLIC idlib )
