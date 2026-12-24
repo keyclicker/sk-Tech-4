@@ -52,9 +52,16 @@ editResult_t<void> idEditDocument::Change( editHunks_t hunks ) {
 		return {};
 	}
 
+	const editIds_t    before = Ids() ? *Ids() : editIds_t();
 	editResult_t<void> applied = Apply( hunks );
+
 	if ( applied && history ) {
-		history->Record( *this, std::move( hunks ) );
+		editChange_t change = { this, std::move( hunks ) };
+
+		if ( Ids() && *Ids() != before ) {
+			change.ids = { before, *Ids() };
+		}
+		history->Record( std::move( change ) );
 	}
 	return applied;
 }

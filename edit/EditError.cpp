@@ -18,6 +18,7 @@ static constexpr errorCodeInfo_t errorCodes[] = {
 
 	{ "not-found", "what the operation works on is not there" },
 	{ "already-exists", "what the operation makes is there already" },
+	{ "ambiguous", "the name belongs to more than one" },
 	{ "invalid-file", "the content of a file is damaged" },
 	{ "file-error", "the system can't read or write a file" },
 	{ "no-data", "the operation needs game data, and nobody said where it is" },

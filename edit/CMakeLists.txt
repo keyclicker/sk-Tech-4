@@ -8,8 +8,13 @@ add_library( edit STATIC
 	EditDocument.cpp
 	EditError.cpp
 	EditHistory.cpp
+	EditMap.cpp
+	EditMapCheck.cpp
+	EditMapParser.cpp
 	EditOperation.cpp
+	EditPrimitive.cpp
 	EditProject.cpp
+	EditReferences.cpp
 	EditSession.cpp
 	EditText.cpp
 	EngineOperations.cpp

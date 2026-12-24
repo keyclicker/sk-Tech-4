@@ -2,7 +2,9 @@
 
 #pragma once
 
+#include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "EditText.h"
@@ -35,6 +37,9 @@ class idEditDocument;
 struct editChange_t {
 	idEditDocument *document;
 	editHunks_t     hunks;
+
+	// of its parts, before and after. Only if there are other parts now
+	std::optional<std::pair<std::vector<int>, std::vector<int>>> ids;
 };
 
 struct editStep_t {
@@ -99,7 +104,8 @@ private:
 	std::vector<idEditDocument *> documents;
 	std::vector<idEditListener *> listeners;
 
-	void Record( idEditDocument &document, editHunks_t hunks );
+	void Record( editChange_t change );
+	editResult_t<void> Apply( const editChange_t &change, bool back );
 	void Tell( const idEditDocument &document, const editHunks_t &hunks );
 	void Append( editStep_t step );
 	void ForgetUndone( const editStep_t &step );

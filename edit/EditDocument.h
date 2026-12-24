@@ -15,8 +15,15 @@ class idEditHistory;
     document ends in Change, and Change tells the history: no operation can
     forget to be undone.
 
+    Parts of a document, the entities of a map, can have ids. An id belongs to
+    a part as long as the document is open: what was deleted comes back with
+    the id it had. Text can't say that, so the history keeps them as well.
+
 ==============================================================================
 */
+
+// the ids of the parts, in the order of the text
+using editIds_t = std::vector<int>;
 
 class idEditDocument {
 	friend class idEditHistory;
@@ -48,6 +55,9 @@ protected:
 	// The text has changed, hunks say where, or it is new and there are none.
 	// If this fails it has to leave everything as it was before
 	virtual editResult_t<void> Parse( const editHunks_t &hunks ) = 0;
+
+	virtual const editIds_t *Ids() const { return nullptr; }
+	virtual void RestoreIds( const editIds_t & ) {}
 
 	// an error at a place of the text
 	std::unexpected<editError_t> ErrorAt(
