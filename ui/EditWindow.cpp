@@ -78,7 +78,7 @@ bool idEditWindow::ParseInternalVar( const char *_name, idParser *src ) {
 }
 
 idWinVar *idEditWindow::GetWinVarByName(
-	const char *_name, bool fixup, drawWin_t **owner ) {
+	const char *_name, bool fixup, drawWin_t *owner ) {
 	if ( idStr::Icmp( _name, "cvar" ) == 0 ) {
 		return &cvarStr;
 	}
@@ -117,13 +117,6 @@ void idEditWindow::CommonInit() {
 
 idEditWindow::idEditWindow( idDeviceContext *d, idUserInterfaceLocal *g )
 	: idWindow( d, g ) {
-	dc = d;
-	gui = g;
-	CommonInit();
-}
-
-idEditWindow::idEditWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
-	gui = g;
 	CommonInit();
 }
 
@@ -503,7 +496,7 @@ void idEditWindow::InitScroller( bool horizontal ) {
 
 	scroller->InitWithDefaults( scrollerName, scrollRect, foreColor, matColor,
 		mat->GetName(), thumbImage, !horizontal, true );
-	InsertChild( scroller, nullptr );
+	InsertChild( scroller );
 	scroller->SetBuddy( this );
 }
 

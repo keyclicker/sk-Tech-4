@@ -33,20 +33,32 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 #pragma once
 
-#include "Window.h"
 #include "Winvar.h"
 
-struct idGSWinVar {
-	idGSWinVar() {
-		var = nullptr;
-		own = false;
-	}
-	idWinVar *var;
-	bool      own;
-};
+#include <memory>
+#include <vector>
 
 class idGuiScriptList;
 
+// A parameter: a value of its own, or a variable of a window
+struct idGSWinVar {
+	idWinVar                 *var = nullptr;
+	std::unique_ptr<idWinVar> own;
+
+	void Own( std::unique_ptr<idWinVar> value ) {
+		own = std::move( value );
+		var = own.get();
+	}
+	void Refer( idWinVar *other ) {
+		var = other;
+		own = nullptr;
+	}
+};
+
+using guiParms_t = std::vector<idGSWinVar>;
+using guiHandler_t = void ( * )( idWindow *window, guiParms_t &parms );
+
+// A command with its parameters, or a condition with a script for each case
 class idGuiScript {
 	friend class idGuiScriptList;
 	friend class idWindow;
@@ -58,14 +70,14 @@ public:
 	bool Parse( idParser *src );
 	void Execute( idWindow *win ) {
 		if ( handler ) {
-			handler( win, &parms );
+			handler( win, parms );
 		}
 	}
 	void FixupParms( idWindow *win );
 	size_t Size() {
-		int sz = sizeof( *this );
-		for ( int i = 0; i < parms.Num(); i++ ) {
-			sz += parms[i].var->Size();
+		size_t sz = sizeof( *this );
+		for ( const idGSWinVar &parm : parms ) {
+			sz += parm.var->Size();
 		}
 		return sz;
 	}
@@ -73,33 +85,35 @@ public:
 	void WriteToSaveGame( idFile *savefile );
 	void ReadFromSaveGame( idFile *savefile );
 
-protected:
-	int                conditionReg;
-	idGuiScriptList   *ifList;
-	idGuiScriptList   *elseList;
-	idList<idGSWinVar> parms;
-	void ( *handler )( idWindow *window, idList<idGSWinVar> *src );
+private:
+	void FixupSet( idWindow *win );
+	void FixupTransition( idWindow *win );
+
+	int                              conditionReg = -1;
+	std::unique_ptr<idGuiScriptList> ifList;
+	std::unique_ptr<idGuiScriptList> elseList;
+	guiParms_t                       parms;
+	guiHandler_t                     handler = nullptr;
 };
 
 class idGuiScriptList {
-	idList<idGuiScript *> list;
-
 public:
-	idGuiScriptList() { list.SetGranularity( 4 ); };
-	~idGuiScriptList() { list.DeleteContents( true ); };
 	void Execute( idWindow *win );
-	void Append( idGuiScript *gs ) { list.Append( gs ); }
+	void Append( std::unique_ptr<idGuiScript> gs ) {
+		list.push_back( std::move( gs ) );
+	}
 	size_t Size() {
-		int sz = sizeof( *this );
-		for ( int i = 0; i < list.Num(); i++ ) {
-			sz += list[i]->Size();
+		size_t sz = sizeof( *this );
+		for ( const auto &script : list ) {
+			sz += script->Size();
 		}
 		return sz;
 	}
 	void FixupParms( idWindow *win );
-	void ReadFromDemoFile( class idDemoFile *f ) {};
-	void WriteToDemoFile( class idDemoFile *f ) {};
 
 	void WriteToSaveGame( idFile *savefile );
 	void ReadFromSaveGame( idFile *savefile );
+
+private:
+	std::vector<std::unique_ptr<idGuiScript>> list;
 };

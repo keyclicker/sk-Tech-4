@@ -36,37 +36,39 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "Rectangle.h"
 
-static const char *VAR_GUIPREFIX = "gui::";
-static const int   VAR_GUIPREFIX_LEN = strlen( VAR_GUIPREFIX );
+// A variable with this prefix is a key in the state of the gui.
+constexpr char VAR_GUIPREFIX[] = "gui::";
+constexpr int  VAR_GUIPREFIX_LEN = sizeof( VAR_GUIPREFIX ) - 1;
 
 class idWindow;
+
+/*
+================
+idWinVar
+
+A variable of a window, which expressions and scripts read and set by name. If
+it is bound to the state of the gui, it follows that and writes to it.
+================
+*/
 class idWinVar {
 public:
-	idWinVar();
-	virtual ~idWinVar();
+	idWinVar() = default;
+	idWinVar( const idWinVar &other ) = delete;
+	virtual ~idWinVar() = default;
 
 	void SetGuiInfo( idDict *gd, const char *_name );
 	const char *GetName() const {
-		if ( name ) {
-			if ( guiDict && *name == '*' ) {
-				return guiDict->GetString( &name[1] );
-			}
-			return name;
+		// "*key" is bound to the key which that key names
+		if ( guiDict && name[0] == '*' ) {
+			return guiDict->GetString( name.c_str() + 1 );
 		}
-		return "";
+		return name;
 	}
-	void SetName( const char *_name ) {
-		delete[] name;
-		name = nullptr;
-		if ( _name ) {
-			name = new char[strlen( _name ) + 1];
-			strcpy( name, _name );
-		}
-	}
+	void SetName( const char *_name ) { name = _name; }
 
 	idWinVar &operator=( const idWinVar &other ) {
 		guiDict = other.guiDict;
-		SetName( other.name );
+		name = other.name;
 		return *this;
 	}
 
@@ -77,23 +79,22 @@ public:
 	virtual void Set( const char *val ) = 0;
 	virtual void Update() = 0;
 	virtual const char *c_str() const = 0;
-	virtual size_t Size() {
-		size_t sz = ( name ) ? strlen( name ) : 0;
-		return sz + sizeof( *this );
-	}
+	virtual size_t Size() { return sizeof( *this ) + name.Allocated(); }
 
 	virtual void WriteToSaveGame( idFile *savefile ) = 0;
 	virtual void ReadFromSaveGame( idFile *savefile ) = 0;
 
+	// what the variable is worth as a number in an expression
 	virtual float x() const = 0;
 
+	// a variable that a script has set no longer follows its expression
 	void SetEval( bool b ) { eval = b; }
 	bool GetEval() { return eval; }
 
 protected:
-	idDict *guiDict;
-	char   *name;
-	bool    eval;
+	idDict *guiDict = nullptr;
+	idStr   name;
+	bool    eval = true;
 };
 
 class idWinBool : public idWinVar {
@@ -136,18 +137,18 @@ public:
 
 	// SaveGames
 	void WriteToSaveGame( idFile *savefile ) override {
-		savefile->Write( &eval, sizeof( eval ) );
-		savefile->Write( &data, sizeof( data ) );
+		savefile->WriteBool( eval );
+		savefile->WriteBool( data );
 	}
 	void ReadFromSaveGame( idFile *savefile ) override {
-		savefile->Read( &eval, sizeof( eval ) );
-		savefile->Read( &data, sizeof( data ) );
+		savefile->ReadBool( eval );
+		savefile->ReadBool( data );
 	}
 
 	float x() const override { return data ? 1.0f : 0.0f; };
 
 protected:
-	bool data;
+	bool data = false;
 };
 
 class idWinStr : public idWinVar {
@@ -173,19 +174,19 @@ public:
 	operator const char *() const { return data.c_str(); }
 	operator const idStr &() const { return data; }
 	int LengthWithoutColors() {
-		if ( guiDict && name && *name ) {
+		if ( guiDict && name.Length() ) {
 			data = guiDict->GetString( GetName() );
 		}
 		return data.LengthWithoutColors();
 	}
 	int Length() {
-		if ( guiDict && name && *name ) {
+		if ( guiDict && name.Length() ) {
 			data = guiDict->GetString( GetName() );
 		}
 		return data.Length();
 	}
 	void RemoveColors() {
-		if ( guiDict && name && *name ) {
+		if ( guiDict && name.Length() ) {
 			data = guiDict->GetString( GetName() );
 		}
 		data.RemoveColors();
@@ -213,27 +214,16 @@ public:
 
 	// SaveGames
 	void WriteToSaveGame( idFile *savefile ) override {
-		savefile->Write( &eval, sizeof( eval ) );
-
-		int len = data.Length();
-		savefile->Write( &len, sizeof( len ) );
-		if ( len > 0 ) {
-			savefile->Write( data.c_str(), len );
-		}
+		savefile->WriteBool( eval );
+		savefile->WriteString( data );
 	}
 	void ReadFromSaveGame( idFile *savefile ) override {
-		savefile->Read( &eval, sizeof( eval ) );
-
-		int len;
-		savefile->Read( &len, sizeof( len ) );
-		if ( len > 0 ) {
-			data.Fill( ' ', len );
-			savefile->Read( &data[0], len );
-		}
+		savefile->ReadBool( eval );
+		savefile->ReadString( data );
 	}
 
-	// return wether string is emtpy
-	float x() const override { return data[0] ? 1.0f : 0.0f; };
+	// whether there is any text
+	float x() const override { return data.Length() ? 1.0f : 0.0f; };
 
 protected:
 	idStr data;
@@ -260,7 +250,6 @@ public:
 	operator int() const { return data; }
 	void Set( const char *val ) override {
 		data = atoi( val );
-		;
 		if ( guiDict ) {
 			guiDict->SetInt( GetName(), data );
 		}
@@ -276,22 +265,18 @@ public:
 
 	// SaveGames
 	void WriteToSaveGame( idFile *savefile ) override {
-		savefile->Write( &eval, sizeof( eval ) );
+		savefile->WriteBool( eval );
 		savefile->Write( &data, sizeof( data ) );
 	}
 	void ReadFromSaveGame( idFile *savefile ) override {
-		savefile->Read( &eval, sizeof( eval ) );
+		savefile->ReadBool( eval );
 		savefile->Read( &data, sizeof( data ) );
 	}
 
-	// no suitable conversion
-	float x() const override {
-		assert( false );
-		return 0.0f;
-	};
+	float x() const override { return data; };
 
 protected:
-	int data;
+	int data = 0;
 };
 
 class idWinFloat : public idWinVar {
@@ -328,18 +313,18 @@ public:
 	const char *c_str() const override { return va( "%f", data ); }
 
 	void WriteToSaveGame( idFile *savefile ) override {
-		savefile->Write( &eval, sizeof( eval ) );
+		savefile->WriteBool( eval );
 		savefile->Write( &data, sizeof( data ) );
 	}
 	void ReadFromSaveGame( idFile *savefile ) override {
-		savefile->Read( &eval, sizeof( eval ) );
+		savefile->ReadBool( eval );
 		savefile->Read( &data, sizeof( data ) );
 	}
 
 	float x() const override { return data; };
 
 protected:
-	float data;
+	float data = 0.0f;
 };
 
 class idWinRectangle : public idWinVar {
@@ -350,10 +335,7 @@ public:
 		idWinVar::Init( _name, win );
 		if ( guiDict ) {
 			idVec4 v = guiDict->GetVec4( GetName() );
-			data.x = v.x;
-			data.y = v.y;
-			data.w = v.z;
-			data.h = v.w;
+			data = v;
 		}
 	}
 
@@ -387,11 +369,6 @@ public:
 	float h() const { return data.h; }
 	float Right() const { return data.Right(); }
 	float Bottom() const { return data.Bottom(); }
-	idVec4 &ToVec4() {
-		static idVec4 ret;
-		ret = data.ToVec4();
-		return ret;
-	}
 	void Set( const char *val ) override {
 		if ( strchr( val, ',' ) ) {
 			sscanf( val, "%f,%f,%f,%f", &data.x, &data.y, &data.w, &data.h );
@@ -407,21 +384,18 @@ public:
 		const char *s = GetName();
 		if ( guiDict && s[0] != '\0' ) {
 			idVec4 v = guiDict->GetVec4( s );
-			data.x = v.x;
-			data.y = v.y;
-			data.w = v.z;
-			data.h = v.w;
+			data = v;
 		}
 	}
 
 	const char *c_str() const override { return data.ToVec4().ToString(); }
 
 	void WriteToSaveGame( idFile *savefile ) override {
-		savefile->Write( &eval, sizeof( eval ) );
+		savefile->WriteBool( eval );
 		savefile->Write( &data, sizeof( data ) );
 	}
 	void ReadFromSaveGame( idFile *savefile ) override {
-		savefile->Read( &eval, sizeof( eval ) );
+		savefile->ReadBool( eval );
 		savefile->Read( &data, sizeof( data ) );
 	}
 
@@ -472,16 +446,16 @@ public:
 	void Zero() { data.Zero(); }
 
 	void WriteToSaveGame( idFile *savefile ) override {
-		savefile->Write( &eval, sizeof( eval ) );
+		savefile->WriteBool( eval );
 		savefile->Write( &data, sizeof( data ) );
 	}
 	void ReadFromSaveGame( idFile *savefile ) override {
-		savefile->Read( &eval, sizeof( eval ) );
+		savefile->ReadBool( eval );
 		savefile->Read( &data, sizeof( data ) );
 	}
 
 protected:
-	idVec2 data;
+	idVec2 data = vec2_origin;
 };
 
 class idWinVec4 : public idWinVar {
@@ -540,16 +514,16 @@ public:
 	const idVec3 &ToVec3() const { return data.ToVec3(); }
 
 	void WriteToSaveGame( idFile *savefile ) override {
-		savefile->Write( &eval, sizeof( eval ) );
+		savefile->WriteBool( eval );
 		savefile->Write( &data, sizeof( data ) );
 	}
 	void ReadFromSaveGame( idFile *savefile ) override {
-		savefile->Read( &eval, sizeof( eval ) );
+		savefile->ReadBool( eval );
 		savefile->Read( &data, sizeof( data ) );
 	}
 
 protected:
-	idVec4 data;
+	idVec4 data = vec4_origin;
 };
 
 class idWinVec3 : public idWinVar {
@@ -601,132 +575,63 @@ public:
 	}
 
 	void WriteToSaveGame( idFile *savefile ) override {
-		savefile->Write( &eval, sizeof( eval ) );
+		savefile->WriteBool( eval );
 		savefile->Write( &data, sizeof( data ) );
 	}
 	void ReadFromSaveGame( idFile *savefile ) override {
-		savefile->Read( &eval, sizeof( eval ) );
+		savefile->ReadBool( eval );
 		savefile->Read( &data, sizeof( data ) );
 	}
 
 protected:
-	idVec3 data;
+	idVec3 data = vec3_origin;
 };
 
+// The name of a material, and the material of a window that follows it
 class idWinBackground : public idWinStr {
 public:
-	idWinBackground() { mat = nullptr; };
+	idWinBackground() = default;
 	~idWinBackground() override = default;
-	void Init( const char *_name, idWindow *win ) override {
-		idWinStr::Init( _name, win );
-		if ( guiDict ) {
-			data = guiDict->GetString( GetName() );
-		}
-	}
-	int operator==( const idStr &other ) const { return ( other == data ); }
-	int operator==( const char *other ) const { return ( data == other ); }
+
 	idStr &operator=( const idStr &other ) {
-		data = other;
-		if ( guiDict ) {
-			guiDict->Set( GetName(), data );
-		}
-		if ( mat ) {
-			if ( data == "" ) {
-				( *mat ) = nullptr;
-			} else {
-				( *mat ) = declManager->FindMaterial( data );
-			}
-		}
+		idWinStr::operator=( other );
+		UpdateMaterial();
 		return data;
 	}
 	idWinBackground &operator=( const idWinBackground &other ) {
-		idWinVar::operator=( other );
-		data = other.data;
+		idWinStr::operator=( other );
 		mat = other.mat;
-		if ( mat ) {
-			if ( data == "" ) {
-				( *mat ) = nullptr;
-			} else {
-				( *mat ) = declManager->FindMaterial( data );
-			}
-		}
+		UpdateMaterial();
 		return *this;
 	}
-	operator const char *() const { return data.c_str(); }
-	operator const idStr &() const { return data; }
-	int Length() {
-		if ( guiDict ) {
-			data = guiDict->GetString( GetName() );
-		}
-		return data.Length();
-	}
-	const char *c_str() const override { return data.c_str(); }
 
 	void Set( const char *val ) override {
-		data = val;
-		if ( guiDict ) {
-			guiDict->Set( GetName(), data );
-		}
-		if ( mat ) {
-			if ( data == "" ) {
-				( *mat ) = nullptr;
-			} else {
-				( *mat ) = declManager->FindMaterial( data );
-			}
-		}
+		idWinStr::Set( val );
+		UpdateMaterial();
 	}
 
 	void Update() override {
-		const char *s = GetName();
-		if ( guiDict && s[0] != '\0' ) {
-			data = guiDict->GetString( s );
-			if ( mat ) {
-				if ( data == "" ) {
-					( *mat ) = nullptr;
-				} else {
-					( *mat ) = declManager->FindMaterial( data );
-				}
-			}
+		if ( guiDict && GetName()[0] != '\0' ) {
+			idWinStr::Update();
+			UpdateMaterial();
 		}
-	}
-
-	size_t Size() override {
-		size_t sz = idWinVar::Size();
-		return sz + data.Allocated();
 	}
 
 	void SetMaterialPtr( const idMaterial **m ) { mat = m; }
 
-	void WriteToSaveGame( idFile *savefile ) override {
-		savefile->Write( &eval, sizeof( eval ) );
-
-		int len = data.Length();
-		savefile->Write( &len, sizeof( len ) );
-		if ( len > 0 ) {
-			savefile->Write( data.c_str(), len );
-		}
-	}
 	void ReadFromSaveGame( idFile *savefile ) override {
-		savefile->Read( &eval, sizeof( eval ) );
+		idWinStr::ReadFromSaveGame( savefile );
+		UpdateMaterial();
+	}
 
-		int len;
-		savefile->Read( &len, sizeof( len ) );
-		if ( len > 0 ) {
-			data.Fill( ' ', len );
-			savefile->Read( &data[0], len );
-		}
+private:
+	void UpdateMaterial() {
 		if ( mat ) {
-			if ( len > 0 ) {
-				( *mat ) = declManager->FindMaterial( data );
-			} else {
-				( *mat ) = nullptr;
-			}
+			*mat = data.Length() ? declManager->FindMaterial( data ) : nullptr;
 		}
 	}
 
-protected:
-	idStr              data;
-	const idMaterial **mat;
+	const idMaterial **mat = nullptr;
 };
 
 /*

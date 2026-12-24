@@ -72,7 +72,6 @@ private:
 
 class idGameBearShootWindow : public idWindow {
 public:
-	idGameBearShootWindow( idUserInterfaceLocal *gui );
 	idGameBearShootWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
 	~idGameBearShootWindow() override;
 
@@ -84,7 +83,7 @@ public:
 	void PostParse() override;
 	void Draw( int time, float x, float y ) override;
 	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
-		drawWin_t **owner = nullptr ) override;
+		drawWin_t *owner = nullptr ) override;
 
 private:
 	void CommonInit();

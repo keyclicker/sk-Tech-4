@@ -43,7 +43,6 @@ class idSliderWindow;
 
 class idEditWindow : public idWindow {
 public:
-	idEditWindow( idUserInterfaceLocal *gui );
 	idEditWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
 	~idEditWindow() override;
 
@@ -55,7 +54,7 @@ public:
 	size_t Allocated() override { return idWindow::Allocated(); };
 
 	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
-		drawWin_t **owner = nullptr ) override;
+		drawWin_t *owner = nullptr ) override;
 
 	void HandleBuddyUpdate( idWindow *buddy ) override;
 	void Activate( bool activate, idStr &act ) override;

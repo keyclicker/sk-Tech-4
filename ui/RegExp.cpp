@@ -39,66 +39,95 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "Window.h"
 #include "UserInterfaceLocal.h"
 
-int idRegister::REGCOUNT[NUMTYPES] = { 4, 1, 1, 1, 0, 2, 3, 4 };
+/*
+================
+HasType
+
+Whether a variable can hold what a register of the type has
+================
+*/
+static bool HasType( const idWinVar *var, idRegister::REGTYPE type ) {
+	switch ( type ) {
+		case idRegister::VEC4: return dynamic_cast<const idWinVec4 *>( var );
+		case idRegister::FLOAT: return dynamic_cast<const idWinFloat *>( var );
+		case idRegister::BOOL: return dynamic_cast<const idWinBool *>( var );
+		case idRegister::INT: return dynamic_cast<const idWinInt *>( var );
+		case idRegister::STRING: return dynamic_cast<const idWinStr *>( var );
+		case idRegister::VEC2: return dynamic_cast<const idWinVec2 *>( var );
+		case idRegister::VEC3: return dynamic_cast<const idWinVec3 *>( var );
+		case idRegister::RECTANGLE:
+			return dynamic_cast<const idWinRectangle *>( var );
+		default: return false;
+	}
+}
+
+/*
+================
+idRegister::NumRegs
+================
+*/
+int idRegister::NumRegs( REGTYPE type ) {
+	static constexpr int counts[NUMTYPES] = { 4, 1, 1, 1, 0, 2, 3, 4 };
+	return counts[type];
+}
+
+/*
+================
+idRegister::idRegister
+================
+*/
+idRegister::idRegister( const char *name, REGTYPE type, idWinVar *var )
+	: name( name ), enabled( type != STRING ), type( type ), var( var ) {}
+
+/*
+================
+idRegister::IsActive
+
+A variable that is bound to the state of the gui follows that, one that a
+script has set stays as it is.
+================
+*/
+bool idRegister::IsActive() const {
+	return enabled && !var->GetDict() && var->GetEval();
+}
 
 /*
 ====================
 idRegister::SetToRegs
 ====================
 */
-void idRegister::SetToRegs( float *registers ) {
-	int         i;
-	idVec4      v;
-	idVec2      v2;
-	idVec3      v3;
-	idRectangle rect;
-
-	if ( !enabled || var == nullptr
-		|| ( var && ( var->GetDict() || !var->GetEval() ) ) ) {
+void idRegister::SetToRegs( float *registers ) const {
+	if ( !IsActive() ) {
 		return;
 	}
 
+	idVec4 v = vec4_origin;
+
 	switch ( type ) {
-		case VEC4: {
-			v = *static_cast<idWinVec4 *>( var );
-			break;
-		}
+		case VEC4: v = *static_cast<const idWinVec4 *>( var ); break;
 		case RECTANGLE: {
-			rect = *static_cast<idWinRectangle *>( var );
+			const idRectangle &rect =
+				*static_cast<const idWinRectangle *>( var );
 			v = rect.ToVec4();
 			break;
 		}
 		case VEC2: {
-			v2 = *static_cast<idWinVec2 *>( var );
-			v[0] = v2[0];
-			v[1] = v2[1];
+			const idVec2 &v2 = *static_cast<const idWinVec2 *>( var );
+			v.Set( v2.x, v2.y, 0.0f, 0.0f );
 			break;
 		}
 		case VEC3: {
-			v3 = *static_cast<idWinVec3 *>( var );
-			v[0] = v3[0];
-			v[1] = v3[1];
-			v[2] = v3[2];
+			const idVec3 &v3 = *static_cast<const idWinVec3 *>( var );
+			v.Set( v3.x, v3.y, v3.z, 0.0f );
 			break;
 		}
-		case FLOAT: {
-			v[0] = *static_cast<idWinFloat *>( var );
-			break;
-		}
-		case INT: {
-			v[0] = *static_cast<idWinInt *>( var );
-			break;
-		}
-		case BOOL: {
-			v[0] = *static_cast<idWinBool *>( var );
-			break;
-		}
-		default: {
-			common->FatalError( "idRegister::SetToRegs: bad reg type" );
-			break;
-		}
+		case FLOAT:
+		case INT:
+		case BOOL: v.x = var->x(); break;
+		default: common->FatalError( "idRegister::SetToRegs: bad reg type" );
 	}
-	for ( i = 0; i < regCount; i++ ) {
+
+	for ( int i = 0; i < NumRegs( type ); i++ ) {
 		registers[regs[i]] = v[i];
 	}
 }
@@ -108,87 +137,27 @@ void idRegister::SetToRegs( float *registers ) {
 idRegister::GetFromRegs
 =================
 */
-void idRegister::GetFromRegs( float *registers ) {
-	idVec4      v;
-	idRectangle rect;
-
-	if ( !enabled || var == nullptr
-		|| ( var && ( var->GetDict() || !var->GetEval() ) ) ) {
+void idRegister::GetFromRegs( const float *registers ) const {
+	if ( !IsActive() ) {
 		return;
 	}
 
-	for ( int i = 0; i < regCount; i++ ) {
+	idVec4 v = vec4_origin;
+
+	for ( int i = 0; i < NumRegs( type ); i++ ) {
 		v[i] = registers[regs[i]];
 	}
 
 	switch ( type ) {
-		case VEC4: {
-			*dynamic_cast<idWinVec4 *>( var ) = v;
-			break;
-		}
-		case RECTANGLE: {
-			rect.x = v.x;
-			rect.y = v.y;
-			rect.w = v.z;
-			rect.h = v.w;
-			*static_cast<idWinRectangle *>( var ) = rect;
-			break;
-		}
-		case VEC2: {
-			*static_cast<idWinVec2 *>( var ) = v.ToVec2();
-			break;
-		}
-		case VEC3: {
-			*static_cast<idWinVec3 *>( var ) = v.ToVec3();
-			break;
-		}
-		case FLOAT: {
-			*static_cast<idWinFloat *>( var ) = v[0];
-			break;
-		}
-		case INT: {
-			*static_cast<idWinInt *>( var ) = v[0];
-			break;
-		}
-		case BOOL: {
-			*static_cast<idWinBool *>( var ) = ( v[0] != 0.0f );
-			break;
-		}
-		default: {
-			common->FatalError( "idRegister::GetFromRegs: bad reg type" );
-			break;
-		}
+		case VEC4: *static_cast<idWinVec4 *>( var ) = v; break;
+		case RECTANGLE: *static_cast<idWinRectangle *>( var ) = v; break;
+		case VEC2: *static_cast<idWinVec2 *>( var ) = v.ToVec2(); break;
+		case VEC3: *static_cast<idWinVec3 *>( var ) = v.ToVec3(); break;
+		case FLOAT: *static_cast<idWinFloat *>( var ) = v.x; break;
+		case INT: *static_cast<idWinInt *>( var ) = (int)v.x; break;
+		case BOOL: *static_cast<idWinBool *>( var ) = ( v.x != 0.0f ); break;
+		default: common->FatalError( "idRegister::GetFromRegs: bad reg type" );
 	}
-}
-
-/*
-=================
-idRegister::ReadFromDemoFile
-=================
-*/
-void idRegister::ReadFromDemoFile( idDemoFile *f ) {
-	f->ReadBool( enabled );
-	f->ReadShort( type );
-	f->ReadInt( regCount );
-	for ( int i = 0; i < 4; i++ ) {
-		f->ReadUnsignedShort( regs[i] );
-	}
-	name = f->ReadHashString();
-}
-
-/*
-=================
-idRegister::WriteToDemoFile
-=================
-*/
-void idRegister::WriteToDemoFile( idDemoFile *f ) {
-	f->WriteBool( enabled );
-	f->WriteShort( type );
-	f->WriteInt( regCount );
-	for ( int i = 0; i < 4; i++ ) {
-		f->WriteUnsignedShort( regs[i] );
-	}
-	f->WriteHashString( name );
 }
 
 /*
@@ -196,17 +165,14 @@ void idRegister::WriteToDemoFile( idDemoFile *f ) {
 idRegister::WriteToSaveGame
 =================
 */
-void idRegister::WriteToSaveGame( idFile *savefile ) {
-	int len;
-
-	savefile->Write( &enabled, sizeof( enabled ) );
-	savefile->Write( &type, sizeof( type ) );
-	savefile->Write( &regCount, sizeof( regCount ) );
-	savefile->Write( &regs[0], sizeof( regs ) );
-
-	len = name.Length();
-	savefile->Write( &len, sizeof( len ) );
-	savefile->Write( name.c_str(), len );
+void idRegister::WriteToSaveGame( idFile *savefile ) const {
+	savefile->WriteBool( enabled );
+	savefile->WriteShort( type );
+	savefile->WriteInt( NumRegs( type ) );
+	for ( const unsigned short reg : regs ) {
+		savefile->WriteUnsignedShort( reg );
+	}
+	savefile->WriteString( name );
 
 	var->WriteToSaveGame( savefile );
 }
@@ -214,41 +180,51 @@ void idRegister::WriteToSaveGame( idFile *savefile ) {
 /*
 ================
 idRegister::ReadFromSaveGame
+
+The gui has been parsed already, so all but the values is only there to see
+that it is still the same one.
 ================
 */
 void idRegister::ReadFromSaveGame( idFile *savefile ) {
-	int len;
+	short          savedType;
+	int            savedCount;
+	unsigned short savedReg;
+	idStr          savedName;
 
-	savefile->Read( &enabled, sizeof( enabled ) );
-	savefile->Read( &type, sizeof( type ) );
-	savefile->Read( &regCount, sizeof( regCount ) );
-	savefile->Read( &regs[0], sizeof( regs ) );
+	savefile->ReadBool( enabled );
+	savefile->ReadShort( savedType );
+	savefile->ReadInt( savedCount );
+	for ( int i = 0; i < 4; i++ ) {
+		savefile->ReadUnsignedShort( savedReg );
+	}
+	savefile->ReadString( savedName );
 
-	savefile->Read( &len, sizeof( len ) );
-	name.Fill( ' ', len );
-	savefile->Read( &name[0], len );
+	if ( savedType != type || savedName.Icmp( name ) != 0 ) {
+		common->Error( "The save has the variable '%s' where the gui has '%s'",
+			savedName.c_str(), name.c_str() );
+	}
 
 	var->ReadFromSaveGame( savefile );
 }
 
 /*
 ====================
-idRegisterList::AddReg
+idRegisterList::idRegisterList
 ====================
 */
-void idRegisterList::AddReg(
-	const char *name, int type, idVec4 data, idWindow *win, idWinVar *var ) {
-	if ( FindReg( name ) == nullptr ) {
-		assert( type >= 0 && type < idRegister::NUMTYPES );
-		int         numRegs = idRegister::REGCOUNT[type];
-		idRegister *reg = new idRegister( name, type );
-		reg->var = var;
-		for ( int i = 0; i < numRegs; i++ ) {
-			reg->regs[i] = win->ExpressionConstant( data[i] );
-		}
-		int hash = regHash.GenerateKey( name, false );
-		regHash.Add( hash, regs.Append( reg ) );
-	}
+idRegisterList::idRegisterList() {
+	regs.SetGranularity( 4 );
+	regHash.SetGranularity( 4 );
+	regHash.Clear( 32, 4 );
+}
+
+/*
+====================
+idRegisterList::~idRegisterList
+====================
+*/
+idRegisterList::~idRegisterList() {
+	regs.DeleteContents( true );
 }
 
 /*
@@ -256,48 +232,37 @@ void idRegisterList::AddReg(
 idRegisterList::AddReg
 ====================
 */
-void idRegisterList::AddReg(
-	const char *name, int type, idParser *src, idWindow *win, idWinVar *var ) {
-	idRegister *reg;
+void idRegisterList::AddReg( const char *name, idRegister::REGTYPE type,
+	idParser *src, idWindow *win, idWinVar *var ) {
+	idRegister *reg = FindReg( name );
 
-	reg = FindReg( name );
-
-	if ( reg == nullptr ) {
-		assert( type >= 0 && type < idRegister::NUMTYPES );
-		int numRegs = idRegister::REGCOUNT[type];
-		reg = new idRegister( name, type );
-		reg->var = var;
-		if ( type == idRegister::STRING ) {
-			idToken tok;
-			if ( src->ReadToken( &tok ) ) {
-				tok = common->GetLanguageDict()->GetString( tok );
-				var->Init( tok, win );
-			}
-		} else {
-			for ( int i = 0; i < numRegs; i++ ) {
-				reg->regs[i] = win->ParseExpression( src, nullptr );
-				if ( i < numRegs - 1 ) {
-					src->ExpectTokenString( "," );
-				}
-			}
-		}
-		int hash = regHash.GenerateKey( name, false );
-		regHash.Add( hash, regs.Append( reg ) );
+	// the last definition counts
+	if ( reg ) {
+		*reg = idRegister( name, type, var );
 	} else {
-		int numRegs = idRegister::REGCOUNT[type];
-		reg->var = var;
-		if ( type == idRegister::STRING ) {
-			idToken tok;
-			if ( src->ReadToken( &tok ) ) {
-				var->Init( tok, win );
-			}
-		} else {
-			for ( int i = 0; i < numRegs; i++ ) {
-				reg->regs[i] = win->ParseExpression( src, nullptr );
-				if ( i < numRegs - 1 ) {
-					src->ExpectTokenString( "," );
-				}
-			}
+		reg = new idRegister( name, type, var );
+		regHash.Add( regHash.GenerateKey( name, false ), regs.Append( reg ) );
+	}
+
+	if ( !HasType( var, type ) ) {
+		src->Warning( "'%s' has been defined with another type", name );
+		reg->Enable( false );
+	}
+
+	if ( type == idRegister::STRING ) {
+		idToken token;
+
+		if ( src->ReadToken( &token ) ) {
+			var->Init( common->GetLanguageDict()->GetString( token ), win );
+		}
+		return;
+	}
+
+	const int numRegs = idRegister::NumRegs( type );
+	for ( int i = 0; i < numRegs; i++ ) {
+		reg->regs[i] = win->ParseExpression( src );
+		if ( i < numRegs - 1 ) {
+			src->ExpectTokenString( "," );
 		}
 	}
 }
@@ -307,7 +272,7 @@ void idRegisterList::AddReg(
 idRegisterList::GetFromRegs
 ====================
 */
-void idRegisterList::GetFromRegs( float *registers ) {
+void idRegisterList::GetFromRegs( const float *registers ) {
 	for ( int i = 0; i < regs.Num(); i++ ) {
 		regs[i]->GetFromRegs( registers );
 	}
@@ -318,10 +283,8 @@ void idRegisterList::GetFromRegs( float *registers ) {
 idRegisterList::SetToRegs
 ====================
 */
-
 void idRegisterList::SetToRegs( float *registers ) {
-	int i;
-	for ( i = 0; i < regs.Num(); i++ ) {
+	for ( int i = 0; i < regs.Num(); i++ ) {
 		regs[i]->SetToRegs( registers );
 	}
 }
@@ -352,48 +315,14 @@ void idRegisterList::Reset() {
 }
 
 /*
-====================
-idRegisterList::ReadFromSaveGame
-====================
-*/
-void idRegisterList::ReadFromDemoFile( idDemoFile *f ) {
-	int c;
-
-	f->ReadInt( c );
-	regs.DeleteContents( true );
-	for ( int i = 0; i < c; i++ ) {
-		idRegister *reg = new idRegister;
-		reg->ReadFromDemoFile( f );
-		regs.Append( reg );
-	}
-}
-
-/*
-====================
-idRegisterList::ReadFromSaveGame
-====================
-*/
-void idRegisterList::WriteToDemoFile( idDemoFile *f ) {
-	int c = regs.Num();
-
-	f->WriteInt( c );
-	for ( int i = 0; i < c; i++ ) {
-		regs[i]->WriteToDemoFile( f );
-	}
-}
-
-/*
 =====================
 idRegisterList::WriteToSaveGame
 =====================
 */
 void idRegisterList::WriteToSaveGame( idFile *savefile ) {
-	int i, num;
+	savefile->WriteInt( regs.Num() );
 
-	num = regs.Num();
-	savefile->Write( &num, sizeof( num ) );
-
-	for ( i = 0; i < num; i++ ) {
+	for ( int i = 0; i < regs.Num(); i++ ) {
 		regs[i]->WriteToSaveGame( savefile );
 	}
 }
@@ -404,10 +333,15 @@ idRegisterList::ReadFromSaveGame
 ====================
 */
 void idRegisterList::ReadFromSaveGame( idFile *savefile ) {
-	int i, num;
+	int num;
 
-	savefile->Read( &num, sizeof( num ) );
-	for ( i = 0; i < num; i++ ) {
+	savefile->ReadInt( num );
+	if ( num != regs.Num() ) {
+		common->Error(
+			"The save has %i variables where the gui has %i", num, regs.Num() );
+	}
+
+	for ( int i = 0; i < num; i++ ) {
 		regs[i]->ReadFromSaveGame( savefile );
 	}
 }

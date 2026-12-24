@@ -115,7 +115,6 @@ private:
 
 class idGameBustOutWindow : public idWindow {
 public:
-	idGameBustOutWindow( idUserInterfaceLocal *gui );
 	idGameBustOutWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
 	~idGameBustOutWindow() override;
 
@@ -127,7 +126,7 @@ public:
 	void PostParse() override;
 	void Draw( int time, float x, float y ) override;
 	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
-		drawWin_t **owner = nullptr ) override;
+		drawWin_t *owner = nullptr ) override;
 
 	idList<BOEntity *> entities;
 

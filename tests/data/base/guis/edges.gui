@@ -1,0 +1,47 @@
+// Expressions and scripts at the edges of what the GUI parser takes
+
+windowDef Desktop {
+	rect		0, 0, 640, 480
+
+	float		counter		0
+	definevec4	"tint"		1, 0.5, 0.25, 1
+
+	onActivate {
+		transition "Mover::rect" "0 0 10 10" "100 200 30 40" "1000" ;
+		transition "Mover::backcolor" "0 0 0 0" "1 1 1 1" "1000" "0.5" ;
+		transition "counter" "0 0 0 0" "10 0 0 0" "1000" ;
+		set "Label::text" "" ;
+	}
+
+	onNamedEvent short {
+		resetTime ;
+		transition "Mover::rect" "0 0 10 10" ;
+		set "Label::text" ;
+	}
+
+	// one of them comes after the window
+	windowDef Components {
+		rect		"Desktop::tint"[ 1 ] * 100, "Desktop::tint"[ 1 + 1 ] * 100, "Desktop::late"[ 3 ] * 100, "Desktop::tint" * 10
+	}
+	definevec4	"late"		0, 0, 0, 0.75
+
+	// the else goes on for more operations than there is room for at first
+	windowDef Conditions {
+		rect		1 ? 2 : 3, 0 ? 2 : "gui::x" + 1, 0 ? 1 : 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1, ( 0 ? 1 : 2 ) * 3
+	}
+
+	// no constant before the first operation
+	windowDef Time {
+		rotate		"gui::x"
+		rect		time, 0, 0, 0
+	}
+
+	windowDef Mover {
+		rect		0, 0, 10, 10
+	}
+
+	windowDef Label {
+		rect		10, 10, 200, 20
+		text		"a label"
+	}
+}

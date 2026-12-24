@@ -43,7 +43,6 @@ struct markerData_t {
 
 class idMarkerWindow : public idWindow {
 public:
-	idMarkerWindow( idUserInterfaceLocal *gui );
 	idMarkerWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
 	~idMarkerWindow() override;
 	size_t Allocated() override { return idWindow::Allocated(); };

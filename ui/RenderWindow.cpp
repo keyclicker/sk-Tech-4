@@ -41,13 +41,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 idRenderWindow::idRenderWindow( idDeviceContext *d, idUserInterfaceLocal *g )
 	: idWindow( d, g ) {
-	dc = d;
-	gui = g;
-	CommonInit();
-}
-
-idRenderWindow::idRenderWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
-	gui = g;
 	CommonInit();
 }
 
@@ -178,7 +171,7 @@ void idRenderWindow::PostParse() {
 //
 //
 idWinVar *idRenderWindow::GetWinVarByName(
-	const char *_name, bool fixup, drawWin_t **owner ) {
+	const char *_name, bool fixup, drawWin_t *owner ) {
 	//
 	if ( idStr::Icmp( _name, "model" ) == 0 ) {
 		return &modelName;

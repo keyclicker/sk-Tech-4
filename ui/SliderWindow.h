@@ -38,7 +38,6 @@ class idUserInterfaceLocal;
 
 class idSliderWindow : public idWindow {
 public:
-	idSliderWindow( idUserInterfaceLocal *gui );
 	idSliderWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
 	~idSliderWindow() override;
 
@@ -56,7 +55,7 @@ public:
 
 	size_t Allocated() override { return idWindow::Allocated(); };
 	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
-		drawWin_t **owner = nullptr ) override;
+		drawWin_t *owner = nullptr ) override;
 	const char *HandleEvent(
 		const sysEvent_t *event, bool *updateVisuals ) override;
 	void PostParse() override;

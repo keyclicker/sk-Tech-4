@@ -108,7 +108,7 @@ SSDEntity::~SSDEntity() = default;
 
 void SSDEntity::WriteToSaveGame( idFile *savefile ) {
 	savefile->Write( &type, sizeof( type ) );
-	game->WriteSaveGameString( materialName, savefile );
+	savefile->WriteString( materialName );
 	savefile->Write( &position, sizeof( position ) );
 	savefile->Write( &size, sizeof( size ) );
 	savefile->Write( &radius, sizeof( radius ) );
@@ -117,7 +117,7 @@ void SSDEntity::WriteToSaveGame( idFile *savefile ) {
 
 	savefile->Write( &matColor, sizeof( matColor ) );
 
-	game->WriteSaveGameString( text, savefile );
+	savefile->WriteString( text );
 	savefile->Write( &textScale, sizeof( textScale ) );
 	savefile->Write( &foreColor, sizeof( foreColor ) );
 
@@ -134,7 +134,7 @@ void SSDEntity::WriteToSaveGame( idFile *savefile ) {
 
 void SSDEntity::ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game ) {
 	savefile->Read( &type, sizeof( type ) );
-	game->ReadSaveGameString( materialName, savefile );
+	savefile->ReadString( materialName );
 	SetMaterial( materialName );
 	savefile->Read( &position, sizeof( position ) );
 	savefile->Read( &size, sizeof( size ) );
@@ -144,7 +144,7 @@ void SSDEntity::ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game ) {
 
 	savefile->Read( &matColor, sizeof( matColor ) );
 
-	game->ReadSaveGameString( text, savefile );
+	savefile->ReadString( text );
 	savefile->Read( &textScale, sizeof( textScale ) );
 	savefile->Read( &foreColor, sizeof( foreColor ) );
 
@@ -1172,13 +1172,6 @@ idRandom idGameSSDWindow::random;
 
 idGameSSDWindow::idGameSSDWindow( idDeviceContext *d, idUserInterfaceLocal *g )
 	: idWindow( d, g ) {
-	dc = d;
-	gui = g;
-	CommonInit();
-}
-
-idGameSSDWindow::idGameSSDWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
-	gui = g;
 	CommonInit();
 }
 
@@ -1325,7 +1318,7 @@ const char *idGameSSDWindow::HandleEvent(
 }
 
 idWinVar *idGameSSDWindow::GetWinVarByName(
-	const char *_name, bool winLookup, drawWin_t **owner ) {
+	const char *_name, bool winLookup, drawWin_t *owner ) {
 	idWinVar *retVar = nullptr;
 
 	if ( idStr::Icmp( _name, "beginLevel" ) == 0 ) {

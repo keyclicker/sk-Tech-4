@@ -37,7 +37,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idFieldWindow : public idWindow {
 public:
-	idFieldWindow( idUserInterfaceLocal *gui );
 	idFieldWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
 	~idFieldWindow() override;
 

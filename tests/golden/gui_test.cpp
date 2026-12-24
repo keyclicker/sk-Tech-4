@@ -1,6 +1,8 @@
 #include "../../idlib/precompiled.h"
 
 #include "../../framework/KeyInput.h"
+#include "../../framework/Licensee.h"
+#include "../../framework/Session_local.h"
 #include "../../ui/DeviceContext.h"
 #include "../../ui/Window.h"
 #include "../../ui/UserInterfaceLocal.h"
@@ -12,7 +14,8 @@
 /*
 ==============================================================================
 
-    GUI parser, expressions and scripts, with guis/test.gui
+    GUI parser, expressions and scripts, with guis/test.gui. The odd
+    cases are in guis/edges.gui.
 
 ==============================================================================
 */
@@ -44,7 +47,7 @@ static idStr Describe(
 	idStr text;
 
 	for ( const char *name : windows ) {
-		drawWin_t *window = desktop->FindChildByName( name );
+		drawWin_t window = desktop->FindChildByName( name );
 
 		if ( !window ) {
 			text += va( "%s is missing\n", name );
@@ -52,12 +55,10 @@ static idStr Describe(
 		}
 
 		// windows that do nothing become simple ones
-		text += va( "%s%s\n", name, window->win ? "" : " (simple)" );
+		text += va( "%s%s\n", name, window.win ? "" : " (simple)" );
 
 		for ( const char *variable : variables ) {
-			idWinVar *var = window->win
-				? window->win->GetWinVarByName( variable )
-				: window->simp->GetWinVarByName( variable );
+			idWinVar *var = window.GetWinVarByName( variable );
 
 			if ( var ) {
 				text += va( "\t%s = %s\n", variable, var->c_str() );
@@ -176,4 +177,86 @@ TEST( gui, mouse ) {
 	text += Describe( gui, { "Button" } );
 
 	CHECK_GOLDEN( "gui-mouse.txt", text );
+}
+
+/*
+================
+LoadEdges
+================
+*/
+static idUserInterface *LoadEdges() {
+	idUserInterface *gui = uiManager->FindGui( "guis/edges.gui", true, true );
+
+	gui->SetStateInt( "x", 10 );
+	gui->StateChanged( 0 );
+	return gui;
+}
+
+/*
+================
+Variable
+================
+*/
+static idStr Variable(
+	idUserInterface *gui, const char *window, const char *variable ) {
+	idWindow *desktop =
+		static_cast<idUserInterfaceLocal *>( gui )->GetDesktop();
+
+	return desktop->FindChildByName( window )
+		.GetWinVarByName( variable )
+		->c_str();
+}
+
+TEST( gui, edgesOfExpressions ) {
+	idUserInterface *gui = LoadEdges();
+
+	gui->Redraw( 100 );
+
+	CHECK_EQ( Variable( gui, "Components", "rect" ), "50 25 75 10" );
+	CHECK_EQ( Variable( gui, "Conditions", "rect" ), "2 11 20 6" );
+	CHECK_EQ( Variable( gui, "Time", "rect" ), "100 0 0 0" );
+}
+
+TEST( gui, tooFewParameters ) {
+	idUserInterface *gui = LoadEdges();
+
+	gui->Redraw( 100 );
+	gui->HandleNamedEvent( "short" );
+	gui->Redraw( 200 );
+
+	CHECK_EQ( Variable( gui, "Mover", "rect" ), "0 0 10 10" );
+	CHECK_EQ( Variable( gui, "Label", "text" ), "a label" );
+}
+
+TEST( gui, saveInTransition ) {
+	idUserInterface *gui = LoadEdges();
+
+	gui->Activate( true, 100 );
+	gui->Redraw( 600 );
+
+	idFile_Memory saved( "gui" );
+	gui->WriteToSaveGame( &saved );
+
+	idFile_Memory    file( "gui", saved.GetDataPtr(), saved.Length() );
+	idUserInterface *loaded = LoadEdges();
+
+	sessLocal.savegameVersion = SAVEGAME_VERSION;
+	loaded->ReadFromSaveGame( &file );
+
+	// the script has emptied it
+	CHECK_EQ( Variable( loaded, "Label", "text" ), "" );
+
+	for ( int time = 850; time <= 1100; time += 250 ) {
+		gui->Redraw( time );
+		loaded->Redraw( time );
+
+		for ( const char *variable : { "rect", "backcolor" } ) {
+			CHECK_EQ( Variable( loaded, "Mover", variable ),
+				Variable( gui, "Mover", variable ) );
+		}
+		CHECK_EQ( Variable( loaded, "Desktop", "counter" ),
+			Variable( gui, "Desktop", "counter" ) );
+	}
+	CHECK_EQ( Variable( loaded, "Mover", "rect" ), "100 200 30 40" );
+	CHECK_EQ( Variable( loaded, "Desktop", "counter" ), "10.000000" );
 }
