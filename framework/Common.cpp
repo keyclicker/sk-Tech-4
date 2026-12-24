@@ -2228,12 +2228,6 @@ void idCommonLocal::InitCommands() {
 		"prints memory debugging data" );
 
 	// idLib commands
-	cmdSystem->AddCommand( "memoryDump", Mem_Dump_f,
-		CMD_FL_SYSTEM | CMD_FL_CHEAT, "creates a memory dump" );
-	cmdSystem->AddCommand( "memoryDumpCompressed", Mem_DumpCompressed_f,
-		CMD_FL_SYSTEM | CMD_FL_CHEAT, "creates a compressed memory dump" );
-	cmdSystem->AddCommand( "showStringMemory", idStr::ShowMemoryUsage_f,
-		CMD_FL_SYSTEM, "shows memory used by strings" );
 	cmdSystem->AddCommand( "showDictMemory", idDict::ShowMemoryUsage_f,
 		CMD_FL_SYSTEM, "shows memory used by dictionaries" );
 	cmdSystem->AddCommand( "listDictKeys", idDict::ListKeys_f,
@@ -2782,9 +2776,6 @@ void idCommonLocal::Shutdown() {
 
 	// free language dictionary
 	languageDict.Clear();
-
-	// enable leak test
-	Mem_EnableLeakTest( "doom" );
 
 	// shutdown idLib
 	idLib::ShutDown();

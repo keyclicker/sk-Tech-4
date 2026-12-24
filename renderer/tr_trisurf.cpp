@@ -128,17 +128,15 @@ static int         numPlanes;
 
 static idBlockAlloc<srfTriangles_t, 1 << 8> srfTrianglesAllocator;
 
-static idDynamicBlockAlloc<idDrawVert, 1 << 20, 1 << 10> triVertexAllocator;
-static idDynamicBlockAlloc<glIndex_t, 1 << 18, 1 << 10>  triIndexAllocator;
-static idDynamicBlockAlloc<shadowCache_t, 1 << 18, 1 << 10>
-													  triShadowVertexAllocator;
-static idDynamicBlockAlloc<idPlane, 1 << 17, 1 << 10> triPlaneAllocator;
-static idDynamicBlockAlloc<glIndex_t, 1 << 17, 1 << 10> triSilIndexAllocator;
-static idDynamicBlockAlloc<silEdge_t, 1 << 17, 1 << 10> triSilEdgeAllocator;
-static idDynamicBlockAlloc<dominantTri_t, 1 << 16, 1 << 10>
-												  triDominantTrisAllocator;
-static idDynamicBlockAlloc<int, 1 << 16, 1 << 10> triMirroredVertAllocator;
-static idDynamicBlockAlloc<int, 1 << 16, 1 << 10> triDupVertAllocator;
+static idDynamicAlloc<idDrawVert>    triVertexAllocator;
+static idDynamicAlloc<glIndex_t>     triIndexAllocator;
+static idDynamicAlloc<shadowCache_t> triShadowVertexAllocator;
+static idDynamicAlloc<idPlane>       triPlaneAllocator;
+static idDynamicAlloc<glIndex_t>     triSilIndexAllocator;
+static idDynamicAlloc<silEdge_t>     triSilEdgeAllocator;
+static idDynamicAlloc<dominantTri_t> triDominantTrisAllocator;
+static idDynamicAlloc<int>           triMirroredVertAllocator;
+static idDynamicAlloc<int>           triDupVertAllocator;
 
 /*
 ===============
@@ -148,28 +146,6 @@ R_InitTriSurfData
 void R_InitTriSurfData() {
 	silEdges =
 		(silEdge_t *)R_StaticAlloc( MAX_SIL_EDGES * sizeof( silEdges[0] ) );
-
-	// initialize allocators for triangle surfaces
-	triVertexAllocator.Init();
-	triIndexAllocator.Init();
-	triShadowVertexAllocator.Init();
-	triPlaneAllocator.Init();
-	triSilIndexAllocator.Init();
-	triSilEdgeAllocator.Init();
-	triDominantTrisAllocator.Init();
-	triMirroredVertAllocator.Init();
-	triDupVertAllocator.Init();
-
-	// never swap out triangle surfaces
-	triVertexAllocator.SetLockMemory( true );
-	triIndexAllocator.SetLockMemory( true );
-	triShadowVertexAllocator.SetLockMemory( true );
-	triPlaneAllocator.SetLockMemory( true );
-	triSilIndexAllocator.SetLockMemory( true );
-	triSilEdgeAllocator.SetLockMemory( true );
-	triDominantTrisAllocator.SetLockMemory( true );
-	triMirroredVertAllocator.SetLockMemory( true );
-	triDupVertAllocator.SetLockMemory( true );
 }
 
 /*
@@ -181,15 +157,6 @@ void R_ShutdownTriSurfData() {
 	R_StaticFree( silEdges );
 	silEdgeHash.Free();
 	srfTrianglesAllocator.Shutdown();
-	triVertexAllocator.Shutdown();
-	triIndexAllocator.Shutdown();
-	triShadowVertexAllocator.Shutdown();
-	triPlaneAllocator.Shutdown();
-	triSilIndexAllocator.Shutdown();
-	triSilEdgeAllocator.Shutdown();
-	triDominantTrisAllocator.Shutdown();
-	triMirroredVertAllocator.Shutdown();
-	triDupVertAllocator.Shutdown();
 }
 
 /*
@@ -200,17 +167,6 @@ R_PurgeTriSurfData
 void R_PurgeTriSurfData( frameData_t *frame ) {
 	// free deferred triangle surfaces
 	R_FreeDeferredTriSurfs( frame );
-
-	// free empty base blocks
-	triVertexAllocator.FreeEmptyBaseBlocks();
-	triIndexAllocator.FreeEmptyBaseBlocks();
-	triShadowVertexAllocator.FreeEmptyBaseBlocks();
-	triPlaneAllocator.FreeEmptyBaseBlocks();
-	triSilIndexAllocator.FreeEmptyBaseBlocks();
-	triSilEdgeAllocator.FreeEmptyBaseBlocks();
-	triDominantTrisAllocator.FreeEmptyBaseBlocks();
-	triMirroredVertAllocator.FreeEmptyBaseBlocks();
-	triDupVertAllocator.FreeEmptyBaseBlocks();
 }
 
 /*
@@ -224,81 +180,27 @@ void R_ShowTriSurfMemory_f( const idCmdArgs &args ) {
 			>> 10,
 		srfTrianglesAllocator.GetAllocCount() );
 
-	common->Printf( "%6d kB vertex memory (%d kB free in %d blocks, %d empty "
-					"base blocks)\n",
-		triVertexAllocator.GetBaseBlockMemory() >> 10,
-		triVertexAllocator.GetFreeBlockMemory() >> 10,
-		triVertexAllocator.GetNumFreeBlocks(),
-		triVertexAllocator.GetNumEmptyBaseBlocks() );
+	size_t total =
+		srfTrianglesAllocator.GetAllocCount() * sizeof( srfTriangles_t );
 
-	common->Printf(
-		"%6d kB index memory (%d kB free in %d blocks, %d empty base blocks)\n",
-		triIndexAllocator.GetBaseBlockMemory() >> 10,
-		triIndexAllocator.GetFreeBlockMemory() >> 10,
-		triIndexAllocator.GetNumFreeBlocks(),
-		triIndexAllocator.GetNumEmptyBaseBlocks() );
+	const auto show = [&total]( const char *name, const auto &allocator ) {
+		common->Printf( "%6zu kB %s memory in %d blocks\n",
+			allocator.GetUsedBlockMemory() >> 10, name,
+			allocator.GetNumUsedBlocks() );
+		total += allocator.GetUsedBlockMemory();
+	};
 
-	common->Printf( "%6d kB shadow vert memory (%d kB free in %d blocks, %d "
-					"empty base blocks)\n",
-		triShadowVertexAllocator.GetBaseBlockMemory() >> 10,
-		triShadowVertexAllocator.GetFreeBlockMemory() >> 10,
-		triShadowVertexAllocator.GetNumFreeBlocks(),
-		triShadowVertexAllocator.GetNumEmptyBaseBlocks() );
+	show( "vertex", triVertexAllocator );
+	show( "index", triIndexAllocator );
+	show( "shadow vert", triShadowVertexAllocator );
+	show( "tri plane", triPlaneAllocator );
+	show( "sil index", triSilIndexAllocator );
+	show( "sil edge", triSilEdgeAllocator );
+	show( "dominant tri", triDominantTrisAllocator );
+	show( "mirror vert", triMirroredVertAllocator );
+	show( "dup vert", triDupVertAllocator );
 
-	common->Printf( "%6d kB tri plane memory (%d kB free in %d blocks, %d "
-					"empty base blocks)\n",
-		triPlaneAllocator.GetBaseBlockMemory() >> 10,
-		triPlaneAllocator.GetFreeBlockMemory() >> 10,
-		triPlaneAllocator.GetNumFreeBlocks(),
-		triPlaneAllocator.GetNumEmptyBaseBlocks() );
-
-	common->Printf( "%6d kB sil index memory (%d kB free in %d blocks, %d "
-					"empty base blocks)\n",
-		triSilIndexAllocator.GetBaseBlockMemory() >> 10,
-		triSilIndexAllocator.GetFreeBlockMemory() >> 10,
-		triSilIndexAllocator.GetNumFreeBlocks(),
-		triSilIndexAllocator.GetNumEmptyBaseBlocks() );
-
-	common->Printf( "%6d kB sil edge memory (%d kB free in %d blocks, %d empty "
-					"base blocks)\n",
-		triSilEdgeAllocator.GetBaseBlockMemory() >> 10,
-		triSilEdgeAllocator.GetFreeBlockMemory() >> 10,
-		triSilEdgeAllocator.GetNumFreeBlocks(),
-		triSilEdgeAllocator.GetNumEmptyBaseBlocks() );
-
-	common->Printf( "%6d kB dominant tri memory (%d kB free in %d blocks, %d "
-					"empty base blocks)\n",
-		triDominantTrisAllocator.GetBaseBlockMemory() >> 10,
-		triDominantTrisAllocator.GetFreeBlockMemory() >> 10,
-		triDominantTrisAllocator.GetNumFreeBlocks(),
-		triDominantTrisAllocator.GetNumEmptyBaseBlocks() );
-
-	common->Printf( "%6d kB mirror vert memory (%d kB free in %d blocks, %d "
-					"empty base blocks)\n",
-		triMirroredVertAllocator.GetBaseBlockMemory() >> 10,
-		triMirroredVertAllocator.GetFreeBlockMemory() >> 10,
-		triMirroredVertAllocator.GetNumFreeBlocks(),
-		triMirroredVertAllocator.GetNumEmptyBaseBlocks() );
-
-	common->Printf( "%6d kB dup vert memory (%d kB free in %d blocks, %d empty "
-					"base blocks)\n",
-		triDupVertAllocator.GetBaseBlockMemory() >> 10,
-		triDupVertAllocator.GetFreeBlockMemory() >> 10,
-		triDupVertAllocator.GetNumFreeBlocks(),
-		triDupVertAllocator.GetNumEmptyBaseBlocks() );
-
-	common->Printf( "%6zu kB total triangle memory\n",
-		( srfTrianglesAllocator.GetAllocCount() * sizeof( srfTriangles_t )
-			+ triVertexAllocator.GetBaseBlockMemory()
-			+ triIndexAllocator.GetBaseBlockMemory()
-			+ triShadowVertexAllocator.GetBaseBlockMemory()
-			+ triPlaneAllocator.GetBaseBlockMemory()
-			+ triSilIndexAllocator.GetBaseBlockMemory()
-			+ triSilEdgeAllocator.GetBaseBlockMemory()
-			+ triDominantTrisAllocator.GetBaseBlockMemory()
-			+ triMirroredVertAllocator.GetBaseBlockMemory()
-			+ triDupVertAllocator.GetBaseBlockMemory() )
-			>> 10 );
+	common->Printf( "%6zu kB total triangle memory\n", total >> 10 );
 }
 
 /*
@@ -451,47 +353,6 @@ void R_ReallyFreeStaticTriSurf( srfTriangles_t *tri ) {
 #endif
 
 	srfTrianglesAllocator.Free( tri );
-}
-
-/*
-==============
-R_CheckStaticTriSurfMemory
-==============
-*/
-void R_CheckStaticTriSurfMemory( const srfTriangles_t *tri ) {
-	if ( !tri ) {
-		return;
-	}
-
-	if ( tri->verts != nullptr ) {
-		// R_CreateLightTris points tri->verts at the verts of the ambient
-		// surface
-		if ( tri->ambientSurface == nullptr
-			|| tri->verts != tri->ambientSurface->verts ) {
-			const char *error = triVertexAllocator.CheckMemory( tri->verts );
-			assert( error == nullptr );
-		}
-	}
-
-	if ( !tri->deformedSurface ) {
-		if ( tri->indexes != nullptr ) {
-			// if a surface is completely inside a light volume
-			// R_CreateLightTris points tri->indexes at the indexes of the
-			// ambient surface
-			if ( tri->ambientSurface == nullptr
-				|| tri->indexes != tri->ambientSurface->indexes ) {
-				const char *error =
-					triIndexAllocator.CheckMemory( tri->indexes );
-				assert( error == nullptr );
-			}
-		}
-	}
-
-	if ( tri->shadowVertexes != nullptr ) {
-		const char *error =
-			triShadowVertexAllocator.CheckMemory( tri->shadowVertexes );
-		assert( error == nullptr );
-	}
 }
 
 /*

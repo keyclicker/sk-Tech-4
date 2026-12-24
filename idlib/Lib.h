@@ -217,7 +217,6 @@ ID_INLINE T Min( T x, T y ) {
 #include "CmdArgs.h"
 
 // containers
-#include "containers/BTree.h"
 #include "containers/BinSearch.h"
 #include "containers/HashIndex.h"
 #include "containers/HashTable.h"

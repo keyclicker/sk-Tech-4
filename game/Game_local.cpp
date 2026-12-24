@@ -472,9 +472,6 @@ void idGameLocal::Shutdown() {
 	// remove auto-completion function pointers pointing into this DLL
 	cvarSystem->RemoveFlaggedAutoCompletion( CVAR_GAME );
 
-	// enable leak test
-	Mem_EnableLeakTest( "game" );
-
 	// shutdown idLib
 	idLib::ShutDown();
 

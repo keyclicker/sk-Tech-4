@@ -372,11 +372,6 @@ public:
 	void SetUnit(
 		const char *format, float value, int unit, Measure_t measure );
 
-	static void InitMemory();
-	static void ShutdownMemory();
-	static void PurgeMemory();
-	static void ShowMemoryUsage_f( const idCmdArgs &args );
-
 	int DynamicMemoryUsed() const;
 	static idStr FormatNumber( int number );
 
