@@ -39,6 +39,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     BrushBSP
 
+    A BSP tree of brushes whose leaf nodes are convex volumes with portals
+    between them. The areas of an AAS file are its leaf nodes.
+
 ==============================================================================
 */
 
@@ -48,7 +51,8 @@ class idBrushBSPPortal;
 
 //===============================================================
 //
-//	idBrushBSPPortal
+//	idBrushBSPPortal - the polygon two leaf nodes share. It is in the list
+//	of both, and Next needs the side of the node whose list is walked.
 //
 //===============================================================
 
@@ -86,7 +90,7 @@ private:
 
 //===============================================================
 //
-//	idBrushBSPNode
+//	idBrushBSPNode - half of the space of its parent, or a leaf node
 //
 //===============================================================
 
@@ -141,7 +145,7 @@ private:
 
 //===============================================================
 //
-//	idBrushBSP
+//	idBrushBSP - the tree, which owns the nodes and portals
 //
 //===============================================================
 

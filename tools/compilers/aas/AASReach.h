@@ -39,6 +39,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Reachabilities
 
+    Finds the reachabilities between the areas of a file: walk, step, jump, swim
+    and fly.
+
 ==============================================================================
 */
 

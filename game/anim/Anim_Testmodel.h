@@ -37,7 +37,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 /*
 ==============================================================================
 
-    idTestModel
+    Model testing.
+
+    The model that the testModel command puts in front of the player, to look at
+    its animations. The commands of the game work on gameLocal.testmodel. It
+    isn't saved.
 
 ==============================================================================
 */

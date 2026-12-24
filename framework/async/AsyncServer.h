@@ -41,6 +41,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
   Network Server for asynchronous networking.
 
+  Runs the game at its own pace, whatever the clients send, and sends
+  them snapshots.
+
 ==============================================================================
 */
 
@@ -115,6 +118,8 @@ enum serverClientState_t {
 	SCS_INGAME     // client is in the game
 };
 
+// What the server knows of one client. The time stamps are of the server's
+// clock, the numbers of frames and snapshots tell what the client has received.
 struct serverClient_t {
 	int                 clientId;
 	serverClientState_t clientState;

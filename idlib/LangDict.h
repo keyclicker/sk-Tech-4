@@ -37,7 +37,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 /*
 ==============================================================================
 
-    Simple dictionary specifically for the localized string tables.
+    Simple dictionary specifically for the localized string tables: maps a
+    key like "#str_01234" to the text in the current language.
 
 ==============================================================================
 */

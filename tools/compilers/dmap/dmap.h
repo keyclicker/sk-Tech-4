@@ -64,6 +64,8 @@ struct uArea_t {
 	// we might want to add other fields later
 };
 
+// An entity of the map with its brushes and triangles, and the BSP tree made of
+// them.
 struct uEntity_t {
 	idMapEntity *mapEntity; // points into mapFile_t data
 
@@ -90,6 +92,7 @@ struct mapTri_t {
 
 #define PLANENUM_LEAF -1
 
+// A polygon that the BSP tree may be split along.
 struct bspface_t {
 	bspface_t *next;
 	int        planenum;
@@ -106,6 +109,7 @@ struct textureVectors_t {
 	idVec4 v[2] = { vec4_origin, vec4_origin };
 };
 
+// A plane of a brush, with its material and the parts of it that matter.
 struct side_t {
 	int planenum;
 
@@ -116,6 +120,8 @@ struct side_t {
 	idWinding *visibleHull; // also clipped to the solid parts of the world
 };
 
+// A convex volume of the map. The tree cuts brushes up, a fragment knows its
+// original.
 struct uBrush_t {
 	uBrush_t *next;
 
@@ -135,6 +141,8 @@ struct uBrush_t {
 	idList<side_t> sides;
 };
 
+// A node of the BSP tree, or a leaf: a convex piece of space that is solid or
+// belongs to an area.
 struct node_t {
 	// both leafs and nodes
 	int      planenum; // -1 = leaf node
@@ -160,6 +168,8 @@ struct node_t {
 	struct uPortal_t *portals; // also on nodes during construction
 };
 
+// The polygon between two leaf nodes. It is in the portal list of both, next
+// goes by the side of the node.
 struct uPortal_t {
 	idPlane    plane{ 0.0f, 0.0f, 0.0f, 0.0f };
 	node_t    *onnode;   // NULL = outside box
@@ -175,6 +185,7 @@ struct tree_t {
 	idBounds bounds = CLEARED_BOUNDS;
 };
 
+// A light of the map, with the shadows that are computed in advance.
 struct mapLight_t {
 	idRenderLightLocal def;
 
@@ -185,6 +196,8 @@ struct mapLight_t {
 
 #define MAX_GROUP_LIGHTS 16
 
+// Triangles on one plane that may be merged, as they look the same and the same
+// lights reach them.
 struct optimizeGroup_t {
 	optimizeGroup_t *nextGroup;
 
@@ -232,6 +245,7 @@ enum shadowOptLevel_t {
 	SO_SIL_OPTIMIZE    // 5
 };
 
+// The options of the command line and the map that is compiled.
 struct dmapGlobals_t {
 	// mapFileBase will contain the qpath without any extension: "maps/test_box"
 	char mapFileBase[1024] = {};
@@ -305,6 +319,7 @@ void FreeDMapFile();
 
 // portals.cpp
 
+// An area portal that goes to the .proc file.
 struct interAreaPortal_t {
 	int     area0, area1;
 	side_t *side;

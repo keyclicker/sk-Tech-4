@@ -43,6 +43,7 @@ enum powerupType_t {
 	POWERUP_MULTIBALL
 };
 
+// A picture that moves: a ball, a powerup, or what is drawn for a brick.
 class BOEntity {
 public:
 	bool visible;
@@ -87,6 +88,7 @@ enum collideDir_t {
 	COLLIDE_RIGHT
 };
 
+// A box that balls bounce off, the paddle is one as well.
 class BOBrick {
 public:
 	float         x;
@@ -116,6 +118,7 @@ private:
 #define BOARD_ROWS    12
 #define BOARD_COLUMNS 9
 
+// A game in a gui: break the bricks with a ball and a paddle.
 class idGameBustOutWindow : public idWindow {
 public:
 	idGameBustOutWindow( idDeviceContext *d, idUserInterfaceLocal *gui );

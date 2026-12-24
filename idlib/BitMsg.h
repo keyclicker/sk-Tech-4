@@ -457,6 +457,11 @@ ID_INLINE float idBitMsg::ReadDeltaFloat(
 
   idBitMsgDelta
 
+  Writes and reads a message as the difference to a base message, for the
+  snapshots. Each value costs one bit if it is what the base has at the same
+  place, so both sides have to write and read the same values in the same order.
+  The new message is put together on the way, to be the next base.
+
 ==============================================================================
 */
 

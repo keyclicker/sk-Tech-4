@@ -58,6 +58,9 @@ struct vertCache_t {
 	int frameUsed; // it can't be purged if near the current frame
 };
 
+// Puts vertices and indexes in GPU memory. Static blocks stay until they are
+// freed or purged, when the pointer of the user is set to NULL: always Touch or
+// allocate again. Frame temps are gone when the frame has been drawn.
 class idVertexCache {
 public:
 	void Init();

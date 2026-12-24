@@ -12,6 +12,7 @@ enum class windowSystem_t {
 	CANVAS // of a web page
 };
 
+// The window to present to. Which members are set depends on the system.
 struct nativeWindow_t {
 	windowSystem_t system = windowSystem_t::NONE;
 

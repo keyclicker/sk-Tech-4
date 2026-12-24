@@ -39,12 +39,18 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define MAX_STACK_DEPTH 64
 #define LOCALSTACK_SIZE ( 6144 * 2 )
 
+// Where to go on after a function returns.
 struct prstack_t {
 	int               s;
 	const function_t *f;
 	int               stackbase;
 };
 
+// Executes the statements of a script for one idThread. It has its own stack,
+// for the calls and for the parameters and local variables.
+//
+// Execute stops at an event that takes time, like a wait. It goes on from there
+// the next time.
 class idInterpreter {
 private:
 	prstack_t callStack[MAX_STACK_DEPTH];

@@ -37,6 +37,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "AAS.h"
 #include "../Pvs.h"
 
+// Travel times and first reachabilities from all areas of a cluster, or all
+// portals, to one goal area. Computed when somebody first needs it. The oldest
+// are thrown away when the caches take too much memory, and those that are
+// touched by an area that opens or closes.
 class idRoutingCache {
 	friend class idAASLocal;
 
@@ -61,6 +65,7 @@ private:
 	unsigned short *travelTimes;     // travel time for every area
 };
 
+// An entry in the queue of the search that fills an idRoutingCache.
 class idRoutingUpdate {
 	friend class idAASLocal;
 
@@ -75,6 +80,8 @@ private:
 	bool             isInList;        // true if the update is in the list
 };
 
+// A box that closes the areas it touches for routing. Its handle is the index
+// in the obstacleList.
 class idRoutingObstacle {
 	friend class idAASLocal;
 	idRoutingObstacle() = default;
@@ -84,6 +91,9 @@ private:
 	idList<int> areas;  // areas the bounds are in
 };
 
+// The one implementation of idAAS. The areas of the file never change, only
+// flags and travel flags do when doors and obstacles block the way. Routing
+// goes over clusters, and over the portals between them.
 class idAASLocal : public idAAS {
 public:
 	idAASLocal();

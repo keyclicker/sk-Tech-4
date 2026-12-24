@@ -39,6 +39,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Security camera
 
+    A camera on the wall that sweeps and looks for the player. It triggers its
+    targets if the player stays in its view for a while, and can be shot down.
+    Nothing can be seen through it, that is an idCameraView.
+
 ==============================================================================
 */
 

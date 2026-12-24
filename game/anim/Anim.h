@@ -72,6 +72,8 @@ struct frameBlend_t {
 	float backlerp;
 };
 
+// Which components of a joint change in an animation, and where they start in
+// the data of a frame.
 struct jointAnimInfo_t {
 	int nameIndex;
 	int parentNum;
@@ -79,6 +81,7 @@ struct jointAnimInfo_t {
 	int firstComponent;
 };
 
+// A joint of a model, and the channel that animates it.
 struct jointInfo_t {
 	jointHandle_t num;
 	jointHandle_t parentNum;
@@ -170,11 +173,13 @@ enum frameCommandType_t {
 #endif
 };
 
+// The commands of a frame: how many, and the first of them.
 struct frameLookup_t {
 	int num;
 	int firstCommand;
 };
 
+// Something an animation does on a frame, like a sound or an attack.
 struct frameCommand_t {
 	frameCommandType_t type;
 	idStr             *string;
@@ -198,6 +203,9 @@ struct animFlags_t {
 ==============================================================================
 
     idMD5Anim
+
+    An animation as loaded from a .md5anim file. There is one of each, shared by
+    all models and owned by the idAnimManager.
 
 ==============================================================================
 */
@@ -257,6 +265,9 @@ public:
 
     idAnim
 
+    An animation as a model declares it: up to ANIM_MaxSyncedAnims idMD5Anims
+    that are blended and play in step, with commands on frames, and flags.
+
 ==============================================================================
 */
 
@@ -310,6 +321,10 @@ public:
 ==============================================================================
 
     idDeclModelDef
+
+    The declaration of an animated model: mesh, skin, animations and which
+    joints belong to which channel. Animations have numbers from 1, 0 is no
+    animation.
 
 ==============================================================================
 */
@@ -369,6 +384,9 @@ private:
 ==============================================================================
 
     idAnimBlend
+
+    An animation that is playing: its start, rate and cycles, and a weight that
+    fades in or out. It lives in a channel of an idAnimator.
 
 ==============================================================================
 */
@@ -461,6 +479,7 @@ enum AFJointModType_t {
 	AF_JOINTMOD_BOTH
 };
 
+// Where a body of an articulated figure moves a joint.
 class idAFPoseJointMod {
 public:
 	idAFPoseJointMod();
@@ -480,6 +499,14 @@ ID_INLINE idAFPoseJointMod::idAFPoseJointMod() {
 ==============================================================================
 
     idAnimator
+
+    Plays the animations of one entity. Each channel moves a part of the body
+    and blends up to ANIM_MaxAnimsPerChannel animations, joint mods and the pose
+    of a ragdoll come on top.
+
+    CreateFrame makes the joints, the only moment when they change. Their
+    positions are in model space. The array is handed to the renderer, which
+    doesn't copy it.
 
 ==============================================================================
 */
@@ -612,6 +639,9 @@ private:
 ==============================================================================
 
     idAnimManager
+
+    Loads each animation once and hands it out again to everybody who asks. Also
+    turns joint names into numbers that hold for all animations.
 
 ==============================================================================
 */

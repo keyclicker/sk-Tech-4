@@ -35,6 +35,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idGameSSDWindow;
 
+// The crosshair, with another picture for the super blaster.
 class SSDCrossHair {
 public:
 	enum {
@@ -85,6 +86,8 @@ private:
 	type entities[size];
 };
 
+// Something in space. Objects come from the pools of the game and are used
+// again, "inUse" tells if this one is there. A z shrinks what is far away.
 class SSDEntity {
 public:
 	// SSDEntity Information
@@ -148,7 +151,7 @@ public:
 
 /*
 *****************************************************************************
-* SSDMover
+* SSDMover - an entity that flies and turns
 ****************************************************************************
 */
 
@@ -197,7 +200,7 @@ public:
 
 /*
 *****************************************************************************
-* SSDAstronaut
+* SSDAstronaut - costs points when it is shot
 ****************************************************************************
 */
 #define MAX_ASTRONAUT 8
@@ -221,7 +224,7 @@ public:
 
 /*
 *****************************************************************************
-* SSDExplosion
+* SSDExplosion - may stay with another entity, and end it
 ****************************************************************************
 */
 #define MAX_EXPLOSIONS 64
@@ -262,6 +265,7 @@ public:
 
 #define MAX_POINTS 16
 
+// A score that rises from what was hit and fades.
 class SSDPoints : public SSDEntity {
 	int length;
 	int distance;
@@ -291,6 +295,7 @@ public:
 
 #define MAX_PROJECTILES 64
 
+// A shot. It only shows: the hit was found when it was fired.
 class SSDProjectile : public SSDEntity {
 	idVec3 dir;
 	idVec3 speed;
@@ -367,6 +372,7 @@ public:
 		idGameSSDWindow *_game, float _speed, float _rotation );
 };
 
+// What a level is made of. These come from the text of the gui.
 struct SSDLevelData_t {
 	float spawnBuffer;
 	int   needToWin;
@@ -446,6 +452,8 @@ struct SSDGameStats_t {
 	SSDLevelStats_t levelStats;
 };
 
+// A game in a gui: shoot the asteroids before they hit the ship, and leave the
+// astronauts alone. The gui starts it and reads the score through variables.
 class idGameSSDWindow : public idWindow {
 public:
 	idGameSSDWindow( idDeviceContext *d, idUserInterfaceLocal *gui );

@@ -156,6 +156,7 @@ struct expOp_t {
 	int         a, b, c;
 };
 
+// The registers that hold red, green, blue and alpha of a stage.
 struct colorStage_t {
 	int registers[4];
 };
@@ -171,6 +172,8 @@ enum texgen_t {
 	TG_GLASSWARP
 };
 
+// The image of a stage, or what makes it, and how texture coordinates are
+// found.
 struct textureStage_t {
 	idCinematic *cinematic;
 	idImage     *image;
@@ -216,6 +219,8 @@ struct newShaderStage_t {
 	idMegaTexture *megaTexture; // handles all the binding and parameter setting
 };
 
+// One pass over the surface. Numbers in it are registers: the values come from
+// EvaluateRegisters, for each entity and time.
 struct shaderStage_t {
 	int conditionRegister; // if registers[conditionRegister] == 0, skip stage
 	stageLighting_t    lighting; // determines which passes interact with lights
@@ -371,6 +376,9 @@ enum surfaceFlags_t {
 
 class idSoundEmitter;
 
+// A surface as the renderer, the collision detection and dmap see it. Numbers
+// in a material are expressions, they are worked out for each entity that is
+// drawn. All users share one const object.
 class idMaterial : public idDecl {
 public:
 	idMaterial();

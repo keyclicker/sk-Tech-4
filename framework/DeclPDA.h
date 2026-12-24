@@ -37,11 +37,12 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 /*
 ==============================================================================
 
-    idDeclPDA
+    What the player reads, sees and hears on the PDA
 
 ==============================================================================
 */
 
+// An email. A PDA names those it has.
 class idDeclEmail : public idDecl {
 public:
 	idDeclEmail() = default;
@@ -69,6 +70,7 @@ private:
 	idStr image;
 };
 
+// A video disk that can be picked up, played on the PDA.
 class idDeclVideo : public idDecl {
 public:
 	idDeclVideo() = default;
@@ -94,6 +96,7 @@ private:
 	idStr audio;
 };
 
+// An audio log of a PDA.
 class idDeclAudio : public idDecl {
 public:
 	idDeclAudio() = default;
@@ -117,6 +120,10 @@ private:
 	idStr preview;
 };
 
+// The PDA of one person, with its emails and logs. The game adds emails and
+// videos and changes the security while it runs, although it has only a const
+// pointer. A decl lives longer than a game, so each new one starts with
+// RemoveAddedEmailsAndVideos.
 class idDeclPDA : public idDecl {
 public:
 	idDeclPDA() { originalEmails = originalVideos = 0; };

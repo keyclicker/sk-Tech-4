@@ -87,6 +87,11 @@ struct cm_windingList_t {
 
 Collision model
 
+The geometry of the map and of each model in it: polygons, which a moving
+trace model hits, and brushes, which tell what a point is in. An axial
+tree sorts both. One that spans several nodes is in the list of each of
+them, "checkcount" keeps a trace from testing it twice.
+
 ==============================================================================
 */
 
@@ -268,6 +273,9 @@ struct cm_trmPolygon_t {
 	idBounds rotationBounds;                 // rotation bounds for this polygon
 };
 
+// All that one query knows on its way through the tree. The trace model is
+// moved into the space of the collision model for it, the results are moved
+// back.
 struct cm_traceWork_t {
 	int             numVerts;
 	cm_trmVertex_t  vertices[MAX_TRACEMODEL_VERTS]; // trm vertices
@@ -334,11 +342,16 @@ Collision Map
 ==============================================================================
 */
 
+// A node of the BSP tree of the .proc file. Polygons that no area of the map
+// can see are left out with it.
 struct cm_procNode_t {
 	idPlane plane;
 	int     children[2]; // negative numbers are (-1 - areaNumber), 0 = solid
 };
 
+// Owns the collision models. A handle is an index into them, handle 0 is the
+// world, and TRACE_MODEL_HANDLE is the one model that SetupTrmModel fills anew
+// on each call.
 class idCollisionModelManagerLocal : public idCollisionModelManager {
 public:
 	// load collision models from a map file

@@ -46,13 +46,21 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 //
 //	idAASBuild
 //
+//	The compiler of "runAAS". It expands the brushes of the map by the
+//	bounding box of a monster, so that the space left over is where its
+//	origin can be, and cuts that into areas.
+//
 //===============================================================
 
+// A node of the BSP tree of the .proc file. Brush sides that no area of the map
+// sees are left out with it.
 struct aasProcNode_t {
 	idPlane plane;
 	int     children[2]; // negative numbers are (-1 - areaNumber), 0 = solid
 };
 
+// An edge that a floor ends at. Areas are split along it, and as far away from
+// it as the bounding box reaches.
 class idLedge {
 public:
 	idVec3          start;
@@ -73,6 +81,8 @@ public:
 	bool PointBetweenBounds( const idVec3 &v ) const;
 };
 
+// Builds one .aas file, for one idAASSettings, from the .map and the .proc
+// file.
 class idAASBuild {
 public:
 	idAASBuild();

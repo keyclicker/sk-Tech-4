@@ -49,6 +49,8 @@ class idMat3;
 class idMat4;
 class idCQuat;
 
+// A rotation if its length is one. Used where rotations are blended, a rotation
+// is kept as an idMat3 elsewhere.
 class idQuat {
 public:
 	float x;
@@ -289,6 +291,9 @@ ID_INLINE float *idQuat::ToFloatPtr() {
 ==============================================================================
 
     Compressed quaternion
+
+    A unit quaternion without its w, which is computed from the others and is
+    never negative. For files and packets.
 
 ==============================================================================
 */

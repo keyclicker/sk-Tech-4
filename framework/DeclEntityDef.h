@@ -39,6 +39,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     idDeclEntityDef
 
+    The spawnArgs that all entities of one "classname" start with, those of the
+    map are laid over them. What "inherit" names is copied in when the text is
+    parsed.
+
 ==============================================================================
 */
 

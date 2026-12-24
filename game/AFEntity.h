@@ -97,6 +97,9 @@ protected:
 
 idAFAttachment
 
+A head that is bound to a joint of a character. It has a model and animations of
+its own, but damage and impacts go to the body.
+
 ==============================================================================
 */
 
@@ -153,6 +156,10 @@ protected:
 ==============================================================================
 
 idAFEntity_Base
+
+The base of entities with an articulated figure. The model is animated until the
+figure is started, from then on the physics moves it. Bullets hit the combat
+model, which is the animated model itself.
 
 ==============================================================================
 */
@@ -228,6 +235,8 @@ idAFEntity_Gibbable
 extern const idEventDef EV_Gib;
 extern const idEventDef EV_Gibbed;
 
+// Can be blown to pieces: enough damage swaps the model for a skeleton and
+// throws gibs around. "health" goes below zero before that happens.
 class idAFEntity_Gibbable : public idAFEntity_Base {
 public:
 	CLASS_PROTOTYPE( idAFEntity_Gibbable );
@@ -272,6 +281,9 @@ protected:
 
     idAFEntity_Generic
 
+    A ragdoll without a mind, like a corpse in a map. It rests until it is hit
+    or, with "nodrop", triggered.
+
 ==============================================================================
 */
 
@@ -300,6 +312,9 @@ private:
 ==============================================================================
 
 idAFEntity_WithAttachedHead
+
+The same for a body whose head is another model. The entity spawns the head and
+removes it again.
 
 ==============================================================================
 */
@@ -347,6 +362,9 @@ public:
 
 idAFEntity_Vehicle
 
+The base of vehicles that a player drives. The driver is bound to the vehicle
+while it is in use, and Use also is how to get out.
+
 ==============================================================================
 */
 
@@ -379,6 +397,9 @@ protected:
 
 idAFEntity_VehicleSimple
 
+A car whose wheels are not bodies: four suspensions trace to the ground and push
+the chassis. The wheels are only drawn there.
+
 ==============================================================================
 */
 
@@ -403,6 +424,9 @@ protected:
 ==============================================================================
 
 idAFEntity_VehicleFourWheels
+
+A car whose four wheels are bodies of the articulated figure, turned by motors
+in their contacts with the ground.
 
 ==============================================================================
 */
@@ -432,6 +456,9 @@ protected:
 ==============================================================================
 
 idAFEntity_VehicleSixWheels
+
+The same with six wheels, all of them driven. Without a player in it, the
+derived class sets force, velocity and steerAngle.
 
 ==============================================================================
 */
@@ -469,6 +496,8 @@ private:
 
 idAFEntity_VehicleAutomated
 
+A six wheeled vehicle that drives along waypoints without a driver.
+
 ==============================================================================
 */
 
@@ -504,6 +533,9 @@ private:
 
 idAFEntity_SteamPipe
 
+A broken pipe that hangs from the wall, and is thrown around by the steam that
+it lets out.
+
 ==============================================================================
 */
 
@@ -535,6 +567,8 @@ private:
 ==============================================================================
 
 idAFEntity_ClawFourFingers
+
+A crane's claw. Scripts open and close its fingers.
 
 ==============================================================================
 */
@@ -609,6 +643,9 @@ protected:
 ==============================================================================
 
 idAFEntity_Harvest
+
+A corpse that something can be harvested from. The idHarvestable that it spawns
+does the work, and removes the corpse afterwards.
 
 ==============================================================================
 */

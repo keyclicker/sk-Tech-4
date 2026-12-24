@@ -146,6 +146,8 @@ struct master_t {
 	bool     resolved;
 };
 
+// The network of the engine: owns the one server and the one client, their
+// variables and the master servers. Everything in it is static.
 class idAsyncNetwork {
 public:
 	idAsyncNetwork();

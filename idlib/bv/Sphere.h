@@ -39,6 +39,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Sphere
 
+    A cleared one has a negative radius, and the first point added becomes the
+    sphere.
+
 ==============================================================================
 */
 
@@ -65,7 +68,7 @@ public:
 	void Clear();                      // inside out sphere
 	void Zero();                       // single point at origin
 	void SetOrigin( const idVec3 &o ); // set origin of sphere
-	void SetRadius( const float r );   // set square radius
+	void SetRadius( const float r );   // set radius
 
 	const idVec3 &GetOrigin() const; // returns origin of sphere
 	float GetRadius() const;         // returns sphere radius

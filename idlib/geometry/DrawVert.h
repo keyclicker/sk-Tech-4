@@ -39,6 +39,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Draw Vertex.
 
+    The vertex of everything that is drawn, in the layout the vertex buffers and
+    the shaders expect: a position, a texture coordinate, the axes of the
+    tangent space and a color.
+
 ==============================================================================
 */
 

@@ -39,6 +39,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     idHierarchy
 
+    A node of a tree. Like those of idLinkList the nodes are members of the
+    objects they put in order, and SetOwner has to be called before use. A node
+    that is destroyed hands its children to its parent.
+
 ==============================================================================
 */
 

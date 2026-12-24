@@ -96,6 +96,7 @@ private:
 	guiHandler_t                     handler = nullptr;
 };
 
+// The commands of one event, run in order.
 class idGuiScriptList {
 public:
 	void Execute( idWindow *win );

@@ -49,6 +49,7 @@ struct pvsHandle_t {
 	unsigned int h; // handle for current pvs
 };
 
+// A slot for a PVS in use.
 struct pvsCurrent_t {
 	pvsHandle_t handle; // current pvs handle
 	byte       *pvs;    // current pvs bit string
@@ -66,6 +67,11 @@ enum pvsType_t {
 	PVS_CONNECTED_AREAS = 2
 };
 
+// Which areas of the map can be seen from which, computed when a map loads.
+//
+// SetupCurrentPVS makes a set of areas for a source, with the doors as they are
+// at that moment. The handle takes one of MAX_CURRENT_PVS slots until it is
+// given back with FreeCurrentPVS.
 class idPVS {
 public:
 	idPVS();

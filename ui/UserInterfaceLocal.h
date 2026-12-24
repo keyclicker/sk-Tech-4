@@ -36,6 +36,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idWindow;
 
+// A gui file: the tree of windows below the desktop, and the state, which is
+// how game and windows talk to each other. Counted by users, but only freed
+// when a map has been loaded without it.
 class idUserInterfaceLocal : public idUserInterface {
 	friend class idUserInterfaceManagerLocal;
 
@@ -134,6 +137,7 @@ private:
 	bool keepLoaded = false;
 };
 
+// Implements idUserInterfaceManager. All guis draw with its one device context.
 class idUserInterfaceManagerLocal : public idUserInterfaceManager {
 	friend class idUserInterfaceLocal;
 

@@ -34,6 +34,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #pragma once
 
 class idUserInterfaceLocal;
+
+// Shows the key a command is bound to. A click makes it wait for a key and bind
+// that one, escape clears the binding.
 class idBindWindow : public idWindow {
 public:
 	idBindWindow( idDeviceContext *d, idUserInterfaceLocal *gui );

@@ -39,6 +39,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
   World entity.
 
+  The first entity of every map, entity number ENTITYNUM_WORLD. It stands for
+  the geometry of the map where an entity is needed, carries the settings of the
+  level in its spawn args, and starts the script of the map. It can't be
+  removed.
+
 ==============================================================================
 */
 

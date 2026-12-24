@@ -106,11 +106,21 @@ struct signal_t {
 	const function_t *function;
 };
 
+// The script functions to call when something happens to an entity. Allocated
+// for the few entities that have any.
 class signalList_t {
 public:
 	idList<signal_t> signal[NUM_SIGNALS];
 };
 
+// Everything that is in the level: it has a name, spawn args, a model, sound,
+// physics and maybe a script object. Entities are in slots of
+// gameLocal.entities, and a slot is used again after its entity is removed.
+// Keep an idEntityPtr, not a pointer, to an entity that may go away.
+//
+// Think runs once a frame, only while a thinkFlag is set, see BecomeActive.
+// Position and motion belong to the physics object, the renderer sees them
+// after UpdateVisuals and Present.
 class idEntity : public idClass {
 public:
 	static const int MAX_PVS_AREAS = 4;
@@ -569,6 +579,7 @@ ID_INLINE int idEntity::GetTimeGroup() const {
 ==============================================================================
 */
 
+// Smoke or blood that comes out of a wound, it follows the joint.
 struct damageEffect_t {
 	jointHandle_t         jointNum;
 	idVec3                localOrigin;
@@ -578,6 +589,9 @@ struct damageEffect_t {
 	damageEffect_t       *next;
 };
 
+// An entity with a skeletal model. Its animator is what moves the joints. It
+// can be drawn with nothing to think about, the renderer then asks for the
+// joints when the model comes into view.
 class idAnimatedEntity : public idEntity {
 public:
 	CLASS_PROTOTYPE( idAnimatedEntity );

@@ -112,6 +112,9 @@ enum cvarFlags_t {
 
     idCVar
 
+    One declaration of a variable. All declarations with the same name share one
+    value, that of internalVar, which is there once the variable is registered.
+
 ==============================================================================
 */
 
@@ -219,6 +222,9 @@ ID_INLINE idCVar::idCVar( const char *name, const char *value, int flags,
 ==============================================================================
 
     idCVarSystem
+
+    Holds the variables of the engine and the game by name. Code that has the
+    idCVar should use that, a name is looked up on every call.
 
 ==============================================================================
 */

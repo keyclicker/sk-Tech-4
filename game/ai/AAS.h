@@ -37,7 +37,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 /*
 ==============================================================================
 
-    Area Awareness System
+    Area Awareness System, how monsters find their way.
 
 ==============================================================================
 */
@@ -49,6 +49,7 @@ enum {
 	PATHTYPE_JUMP
 };
 
+// The next step of a path, not the whole of it. Ask again when it is reached.
 struct aasPath_t {
 	int    type;          // path type
 	idVec3 moveGoal;      // point the AI should move towards
@@ -57,16 +58,19 @@ struct aasPath_t {
 	const idReachability *reachability; // reachability used for navigation
 };
 
+// What FindNearestGoal found.
 struct aasGoal_t {
 	int    areaNum; // area the goal is in
 	idVec3 origin;  // position of goal
 };
 
+// A box to stay out of while FindNearestGoal searches.
 struct aasObstacle_t {
 	idBounds absBounds;    // absolute bounds of obstacle
 	idBounds expAbsBounds; // expanded absolute bounds of obstacle
 };
 
+// Tells FindNearestGoal which area is good enough.
 class idAASCallback {
 public:
 	virtual ~idAASCallback() = default;
@@ -75,6 +79,12 @@ public:
 
 using aasHandle_t = int;
 
+// Routing through the convex areas that the AAS compiler made of a map. The
+// areas fit one size of monster, so a map has one idAAS for each size, in
+// gameLocal.aasList.
+//
+// Area 0 is no area: outside, or in a wall. A route is given one reachability
+// at a time. Travel times are in 1/100 of a second.
 class idAAS {
 public:
 	static idAAS *Alloc();

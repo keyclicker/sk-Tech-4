@@ -39,6 +39,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Area Clustering
 
+    Puts the areas of a file into clusters, with portals between them: areas
+    that belong to the cluster on both sides. The game finds routes inside of a
+    cluster and between portals, which is much less than between all areas.
+
 ==============================================================================
 */
 

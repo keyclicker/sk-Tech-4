@@ -44,6 +44,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idStrPool;
 
+// Keeps one copy of each string and counts its users. Whoever got a string has
+// to give it back with FreeString. idDict keeps its keys and values this way.
 class idPoolStr : public idStr {
 	friend class idStrPool;
 

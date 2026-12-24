@@ -39,6 +39,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     idDeclSkin
 
+    A skin swaps the materials of a model. The first mapping that fits is taken.
+
 ==============================================================================
 */
 

@@ -41,6 +41,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Random number generator
 
+    A linear congruential generator, the same seed gives the same numbers on
+    every machine. The game counts on it: gameLocal.random is saved and is part
+    of the simulation, don't take numbers from it for effects of one client.
+
 ==============================================================================
 */
 
@@ -101,6 +105,9 @@ ID_INLINE float idRandom::CRandomFloat() {
 ==============================================================================
 
     Random number generator
+
+    As idRandom, with another sequence and all the bits of the seed in
+    RandomFloat.
 
 ==============================================================================
 */

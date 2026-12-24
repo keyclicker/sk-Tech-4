@@ -39,6 +39,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Axis Aligned Bounding Box
 
+    Two corners, the smallest and the largest coordinates. Clear turns the box
+    inside out, so that the first point added becomes the box. A cleared one has
+    no center or radius of any use.
+
 ==============================================================================
 */
 

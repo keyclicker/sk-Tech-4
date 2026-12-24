@@ -54,6 +54,8 @@ enum forceFieldApplyType {
 	FORCEFIELD_APPLY_IMPULSE
 };
 
+// Pushes everything inside a clip model, which SetClipModel hands over. By
+// default it sets the velocity, so the mass doesn't matter.
 class idForce_Field : public idForce {
 public:
 	CLASS_PROTOTYPE( idForce_Field );

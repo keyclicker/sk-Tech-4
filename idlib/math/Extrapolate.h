@@ -68,6 +68,9 @@ enum extrapolation_t {
 	EXTRAPOLATION_NOSTOP = 0x40 // do not stop at startTime + duration
 };
 
+// A value that moves on from a start value with a given speed, computed for any
+// time instead of moved each frame. Times are in milliseconds, speeds are per
+// second. idPhysics_Parametric moves entities with these.
 template<class type>
 class idExtrapolate {
 public:

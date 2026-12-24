@@ -39,6 +39,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Brushes
 
+    The convex volumes that the AAS compiler works on.
+
 ==============================================================================
 */
 
@@ -55,7 +57,7 @@ void DisplayRealTimeString( const char *string, ... )
 
 //===============================================================
 //
-//	idBrushSide
+//	idBrushSide - a plane of a brush and the polygon it has there
 //
 //===============================================================
 
@@ -92,7 +94,8 @@ private:
 
 //===============================================================
 //
-//	idBrush
+//	idBrush - a convex volume. Its sides are its own, in a list only the
+//	list links to it.
 //
 //===============================================================
 
@@ -155,7 +158,8 @@ private:
 
 //===============================================================
 //
-//	idBrushList
+//	idBrushList - brushes linked by their next pointers, so each is in one
+//	list only. A list that goes away doesn't delete them, Free does.
 //
 //===============================================================
 
@@ -213,7 +217,7 @@ private:
 
 //===============================================================
 //
-//	idBrushMap
+//	idBrushMap - writes brushes to a .map file, to look at in an editor
 //
 //===============================================================
 

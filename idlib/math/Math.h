@@ -136,6 +136,9 @@ ID_INLINE T Cube( T x ) {
 	return x * x * x;
 }
 
+// Constants and scalar functions, nothing here is ever created. The functions
+// with a 16 or a 64 in the name trade precision for speed: they are good to 16
+// or to 64 bits.
 class idMath {
 public:
 	static void Init();

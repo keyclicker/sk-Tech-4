@@ -143,12 +143,14 @@ enum lexerFlags_t {
 #define P_PRECOMP 51
 #define P_DOLLAR  52
 
-// punctuation
+// One entry of a table of punctuations. A table ends with a NULL.
 struct punctuation_t {
 	const char *p; // punctuation character(s)
 	int         n; // punctuation id
 };
 
+// Splits a text into idTokens. One lexer reads one script, front to back. It
+// knows no directives: for #include and #define use an idParser.
 class idLexer {
 	friend class idParser;
 

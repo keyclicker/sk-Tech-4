@@ -50,6 +50,7 @@ namespace webgpu {
 ==============================================================================
 */
 
+// The device, and what the engine asks it for.
 struct gpu_t {
 	WGPUDevice device;
 	WGPUQueue  queue;
@@ -190,6 +191,8 @@ void CollectBuffers(); // after a submit
 ==============================================================================
 */
 
+// A texture with the view that shaders read. The id tells it from others in the
+// keys of bind groups, an address could be used again.
 struct texture_t {
 	WGPUTexture     texture = nullptr;
 	WGPUTextureView view = nullptr;
@@ -282,6 +285,7 @@ enum class builtin_t {
 	COUNT
 };
 
+// The two stages of a pipeline, and what they want to be bound.
 struct shader_t {
 	uint32_t id;
 
@@ -348,12 +352,15 @@ enum class stencilMode_t : byte {
 	COUNT_ALL      // ... and each that is behind the scene
 };
 
+// What a render pass draws to, a pipeline fits only one.
 enum class target_t : byte {
 	SCENE, // color and depth
 	COLOR,
 	SURFACE
 };
 
+// All that WebGPU wants to know when a pipeline is made. There is one pipeline
+// for each key that was ever drawn with.
 struct pipelineKey_t {
 	uint32_t shader = 0;
 	int      stateBits = 0; // GLS_*

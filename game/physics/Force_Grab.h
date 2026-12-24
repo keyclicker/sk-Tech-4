@@ -39,7 +39,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 /*
 ==============================================================================
 
-    Drag force
+    Grab force
+
+    Holds a body at a position for the idGrabber of the expansion. A real force,
+    which grows with the distance and the mass. It keeps the speed down close to
+    the goal.
 
 ==============================================================================
 */

@@ -370,6 +370,10 @@ private:
 
 ***********************************************************************/
 
+// What the game knows about a class at run time: its name, its superclass, how
+// to make an object of it and which events it handles. CLASS_DECLARATION makes
+// a global one for each class. They have to be there before idClass::Init,
+// which numbers them so that IsType is two comparisons.
 class idTypeInfo {
 public:
 	const char *classname;

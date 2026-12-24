@@ -39,6 +39,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 idTarget
 
+Invisible entities that do one thing when they are triggered, mostly to the
+entities that their "target" keys name. This base class does nothing by itself.
+Most subclasses can be triggered again and again.
+
 ==============================================================================
 */
 
@@ -51,6 +55,8 @@ public:
 ==============================================================================
 
 idTarget_Remove
+
+Removes its targets from the game, and then itself.
 
 ==============================================================================
 */
@@ -68,6 +74,8 @@ private:
 
 idTarget_Show
 
+Shows its hidden targets, and then removes itself.
+
 ==============================================================================
 */
 
@@ -83,6 +91,9 @@ private:
 ==============================================================================
 
 idTarget_Damage
+
+Damages its targets with the damage decl "def_damage", at full strength wherever
+they are.
 
 ==============================================================================
 */
@@ -100,6 +111,8 @@ private:
 
 idTarget_SessionCommand
 
+Hands "command" to the session, which executes it after this game frame.
+
 ==============================================================================
 */
 
@@ -116,6 +129,9 @@ private:
 
 idTarget_EndLevel
 
+Ends the level: the session loads "nextMap" after this game frame. With
+"endOfGame" it unlocks the nightmare skill and leaves the game instead.
+
 ==============================================================================
 */
 
@@ -131,6 +147,9 @@ private:
 ==============================================================================
 
 idTarget_WaitForButton
+
+Waits for the player to press attack, takes that press away from the weapon, and
+then triggers its targets. Triggered while it waits, it stops waiting.
 
 ==============================================================================
 */
@@ -150,6 +169,9 @@ private:
 
 idTarget_SetGlobalShaderTime
 
+Restarts the clock in the global shader parm "globalParm", so material
+animations that count from that parm start now.
+
 ==============================================================================
 */
 
@@ -165,6 +187,9 @@ private:
 ==============================================================================
 
 idTarget_SetShaderParm
+
+Sets the color and the shader parms of its targets. With "toggle", values of 0
+and 1 swap each time.
 
 ==============================================================================
 */
@@ -182,6 +207,9 @@ private:
 
 idTarget_SetShaderTime
 
+Sets the time offset of its targets to now, which starts the animations of their
+materials over. Works on lights, too.
+
 ==============================================================================
 */
 
@@ -197,6 +225,9 @@ private:
 ==============================================================================
 
 idTarget_FadeEntity
+
+Fades its targets to its own color, in "fadetime" seconds. All of them start
+from the color that the first one has.
 
 ==============================================================================
 */
@@ -225,6 +256,8 @@ private:
 
 idTarget_LightFadeIn
 
+Fades the lights it targets in, in "fadetime" seconds.
+
 ==============================================================================
 */
 
@@ -241,6 +274,8 @@ private:
 
 idTarget_LightFadeOut
 
+Fades the lights it targets out, in "fadetime" seconds.
+
 ==============================================================================
 */
 
@@ -256,6 +291,9 @@ private:
 ==============================================================================
 
 idTarget_Give
+
+Gives the player the items named by its "item" keys. They are spawned for that,
+the map doesn't contain them.
 
 ==============================================================================
 */
@@ -275,6 +313,9 @@ private:
 
 idTarget_GiveEmail
 
+Puts an e-mail into the player's PDA. A player without a PDA is only told that
+one is needed.
+
 ==============================================================================
 */
 
@@ -292,6 +333,8 @@ private:
 ==============================================================================
 
 idTarget_SetModel
+
+Changes the model of its targets to "newmodel".
 
 ==============================================================================
 */
@@ -323,6 +366,13 @@ struct SavedGui_t {
 };
 #endif
 
+// Turns a part of the level into its hellish version for a while: lights,
+// sounds, guis and static entities with "demonic" keys switch over, the view of
+// the player can change, too. Affects its targets or everything within
+// "radius", as found once at the start of the level.
+//
+// Restores all of it after "time" seconds, or the next time it is triggered if
+// "triggerActivate" is set.
 class idTarget_SetInfluence : public idTarget {
 public:
 	CLASS_PROTOTYPE( idTarget_SetInfluence );
@@ -366,6 +416,9 @@ private:
 
 idTarget_SetKeyVal
 
+Changes spawn args of its targets while the game runs, from "keyval" keys of the
+form "key;value". Only what an entity reads again later has an effect.
+
 ==============================================================================
 */
 
@@ -381,6 +434,9 @@ private:
 ==============================================================================
 
 idTarget_SetFov
+
+Moves the player's field of view to "fov" in "time" seconds. It jumps back to
+normal when it gets there.
 
 ==============================================================================
 */
@@ -405,6 +461,8 @@ private:
 
 idTarget_SetPrimaryObjective
 
+Sets the mission objective that the PDA shows.
+
 ==============================================================================
 */
 
@@ -420,6 +478,9 @@ private:
 ==============================================================================
 
 idTarget_LockDoor
+
+Toggles the lock of the doors it targets. An open lock becomes "locked", 1 if
+there is no such key.
 
 ==============================================================================
 */
@@ -437,6 +498,9 @@ private:
 
 idTarget_CallObjectFunction
 
+Calls the function "call" of its targets' script objects, each in a script
+thread of its own.
+
 ==============================================================================
 */
 
@@ -451,7 +515,10 @@ private:
 /*
 ==============================================================================
 
-idTarget_LockDoor
+idTarget_EnableLevelWeapons
+
+Allows or, with "disable", forbids weapons in the whole level. "weapon" is
+selected when they come back.
 
 ==============================================================================
 */
@@ -468,6 +535,9 @@ private:
 ==============================================================================
 
 idTarget_Tip
+
+Shows the player a tip. It stays for two seconds at least, and until the player
+has walked away from it.
 
 ==============================================================================
 */
@@ -496,6 +566,8 @@ private:
 
 idTarget_GiveSecurity
 
+Gives the player's PDA a security clearance.
+
 ==============================================================================
 */
 class idTarget_GiveSecurity : public idTarget {
@@ -510,6 +582,9 @@ private:
 ==============================================================================
 
 idTarget_RemoveWeapons
+
+Takes the weapons in its "weapon" keys from all players, and leaves them with
+their fists.
 
 ==============================================================================
 */
@@ -526,6 +601,9 @@ private:
 
 idTarget_LevelTrigger
 
+Remembers a trigger for another level: when the player gets to "levelName",
+"triggerName" is triggered there.
+
 ==============================================================================
 */
 class idTarget_LevelTrigger : public idTarget {
@@ -541,6 +619,8 @@ private:
 
 idTarget_EnableStamina
 
+Turns the stamina of the player on or off, by changing the cvar pm_stamina.
+
 ==============================================================================
 */
 class idTarget_EnableStamina : public idTarget {
@@ -555,6 +635,9 @@ private:
 ==============================================================================
 
 idTarget_FadeSoundClass
+
+Turns the sounds of the class "fadeClass" down by "fadeDB", or up with "fadeIn".
+After "fadeDuration" seconds it turns class 0 up, whatever class it was.
 
 ==============================================================================
 */

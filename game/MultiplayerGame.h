@@ -79,6 +79,7 @@ enum playerVote_t {
 	PLAYER_VOTE_WAIT // mark a player allowed to vote
 };
 
+// A row of the scoreboard. A client gets it from the server.
 struct mpPlayerState_t {
 	int          ping;          // player ping
 	int          fragCount;     // kills
@@ -109,6 +110,7 @@ const int MP_PLAYER_MAXPING = 999;
 const int MP_CTF_MAXPOINTS = 25;
 #endif
 
+// A line of chat on the HUD.
 struct mpChatLine_t {
 	idStr line;
 	short fade; // starts high and decreases, line is removed once reached 0
@@ -137,6 +139,12 @@ enum snd_evt_t {
 	SND_COUNT
 };
 
+// The rules of a multiplayer match: the phases from warmup to the end of the
+// game, scores, votes, chat, and the guis for them. A member of gameLocal, it
+// exists in single player as well but isn't run there.
+//
+// Clients and the server share this class. The server decides, clients get the
+// state in snapshots and only draw.
 class idMultiplayerGame {
 public:
 	idMultiplayerGame();

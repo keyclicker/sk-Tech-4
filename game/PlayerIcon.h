@@ -44,6 +44,9 @@ enum playerIconType_t {
 	ICON_NONE
 };
 
+// The sprite over a player's head that says the player lags, chats or is of the
+// own team. It shows one of them at a time, the lag first. The client makes it
+// from the player's state, it isn't an entity.
 class idPlayerIcon {
 public:
 	idPlayerIcon();

@@ -49,6 +49,8 @@ struct overlayVertex_t {
 	float st[2];
 };
 
+// The triangles of one surface of the model that are covered. Vertices are
+// numbers into that surface, so the overlay follows it when it deforms.
 struct overlaySurface_t {
 	int              surfaceNum;
 	int              surfaceId;
@@ -58,11 +60,15 @@ struct overlaySurface_t {
 	overlayVertex_t *verts;
 };
 
+// All overlays with one material. It becomes one more surface of the model.
 struct overlayMaterial_t {
 	const idMaterial          *material;
 	idList<overlaySurface_t *> surfaces;
 };
 
+// The marks on one entity. It has no geometry of its own:
+// AddOverlaySurfacesToModel takes the positions from the model, each time that
+// is made.
 class idRenderModelOverlay {
 public:
 	idRenderModelOverlay();

@@ -41,6 +41,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Static model
 
+    A list of surfaces: a map area, a model file that doesn't move, or what a
+    dynamic model makes for one entity and view. The other models derive from it
+    for its name and bounds, most of them have no surfaces.
+
 ==============================================================================
 */
 
@@ -142,6 +146,9 @@ protected:
 
     MD5 animated model
 
+    A mesh of an MD5 model: each vertex is a sum of weighted points in the space
+    of joints. UpdateSurface makes the triangles for a pose.
+
 ==============================================================================
 */
 
@@ -180,6 +187,8 @@ private:
 		idDrawVert *verts, const idJointMat *joints, float scale );
 };
 
+// A model with joints. It is shared by all entities that use it: the pose comes
+// from the joints of the renderEntity_t.
 class idRenderModelMD5 : public idRenderModelStatic {
 public:
 	void InitFromFile( const char *fileName ) override;
@@ -224,6 +233,8 @@ private:
 struct md3Header_t;
 struct md3Surface_t;
 
+// Vertices for each frame, the format of Quake 3. The frame comes from the
+// shader parms of the entity.
 class idRenderModelMD3 : public idRenderModelStatic {
 public:
 	~idRenderModelMD3() override;
@@ -250,6 +261,10 @@ private:
 ==============================================================================
 
     Liquid model
+
+    A grid of water with waves, from a .liquid file. The waves are in the model,
+    so all entities with it show the same, and only a view that draws it moves
+    them on.
 
 ==============================================================================
 */
@@ -308,6 +323,9 @@ private:
 
     PRT model
 
+    Draws an idDeclParticle. The time of the view and the shader parms of the
+    entity say what is seen, nothing is kept from frame to frame.
+
 ==============================================================================
 */
 
@@ -333,6 +351,9 @@ private:
 
     Beam model
 
+    The model "_BEAM": a quad from the origin of the entity to the point in its
+    shader parms, turned to the view.
+
 ==============================================================================
 */
 
@@ -354,6 +375,7 @@ public:
 */
 #define MAX_TRAIL_PTS 20
 
+// A line of points that a trail is drawn along.
 struct Trail_t {
 	int lastUpdateTime;
 	int duration;
@@ -362,6 +384,7 @@ struct Trail_t {
 	int    numPoints;
 };
 
+// Not implemented, id left only the declaration.
 class idRenderModelTrail : public idRenderModelStatic {
 	idList<Trail_t> trails;
 	int             numActive;
@@ -387,6 +410,8 @@ public:
 
     Lightning model
 
+    Not implemented, id left only the declaration.
+
 ==============================================================================
 */
 
@@ -402,7 +427,10 @@ public:
 /*
 ==============================================================================
 
-    idRenderModelSprite
+    Sprite model
+
+    The model "_SPRITE": a quad turned to the view, its size is in the shader
+    parms of the entity.
 
 ==============================================================================
 */

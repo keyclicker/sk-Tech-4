@@ -39,6 +39,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Pluecker coordinate
 
+    A directed line in 3D as six numbers. The sign of the permuted inner product
+    of two lines tells on which side they pass each other, which is how the
+    collision detection finds out if a moving point goes through a polygon.
+
 ==============================================================================
 */
 

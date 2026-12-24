@@ -112,6 +112,8 @@ const int DECL_LEXER_FLAGS = LEXFL_NOSTRINGCONCAT |
 	// just set a flag instead of fatal erroring
 	LEXFL_NOFATALERRORS;
 
+// What the manager knows of a decl: name, text, state. Every idDecl points to
+// one.
 class idDeclBase {
 public:
 	virtual ~idDeclBase() = default;
@@ -142,6 +144,8 @@ public:
 	virtual void Print() const = 0;
 };
 
+// The base of the parsed form of a decl. It is made once and stays at the same
+// address: a reload frees its data and parses again.
 class idDecl {
 public:
 	// The constructor should initialize variables such that
