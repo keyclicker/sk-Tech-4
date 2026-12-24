@@ -5601,6 +5601,11 @@ bool idAnimatedEntity::ClientReceiveEvent(
 				gameLocal.ClientRemapDecl( DECL_ENTITYDEF, msg.ReadLong() );
 			materialIndex =
 				gameLocal.ClientRemapDecl( DECL_MATERIAL, msg.ReadLong() );
+			if ( jointNum < 0 || jointNum >= renderEntity.numJoints
+				|| !renderEntity.joints ) {
+				return true;
+			}
+
 			const idDeclEntityDef *damageDef =
 				static_cast<const idDeclEntityDef *>( declManager->DeclByIndex(
 					DECL_ENTITYDEF, damageDefIndex ) );

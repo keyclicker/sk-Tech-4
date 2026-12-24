@@ -2884,6 +2884,18 @@ void idMultiplayerGame::WriteToSnapshot( idBitMsgDelta &msg ) const {
 
 /*
 ================
+idMultiplayerGame::ReadGameState
+================
+*/
+idMultiplayerGame::gameState_t idMultiplayerGame::ReadGameState( int value ) {
+	if ( value < 0 || value >= STATE_COUNT ) {
+		gameLocal.Error( "Bad game state %d from the server", value );
+	}
+	return (gameState_t)value;
+}
+
+/*
+================
 idMultiplayerGame::ReadFromSnapshot
 ================
 */
@@ -2891,7 +2903,7 @@ void idMultiplayerGame::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 	int         i;
 	gameState_t newState;
 
-	newState = (idMultiplayerGame::gameState_t)msg.ReadByte();
+	newState = ReadGameState( msg.ReadByte() );
 	if ( newState != gameState ) {
 		gameLocal.DPrintf( "%s -> %s\n", GameStateStrings[gameState],
 			GameStateStrings[newState] );
@@ -2997,34 +3009,33 @@ idMultiplayerGame::PrintMessageEvent
 */
 void idMultiplayerGame::PrintMessageEvent(
 	int to, msg_evt_t evt, int parm1, int parm2 ) {
+	// most messages name players, and those of a server may be wrong
+	const auto name = []( int clientNum ) {
+		return clientNum >= 0 && clientNum < MAX_CLIENTS
+			? gameLocal.userInfo[clientNum].GetString( "ui_name" )
+			: "";
+	};
+
 	switch ( evt ) {
 		case MSG_SUICIDE:
-			assert( parm1 >= 0 );
 			AddChatLine( common->GetLanguageDict()->GetString( "#str_04293" ),
-				gameLocal.userInfo[parm1].GetString( "ui_name" ) );
+				name( parm1 ) );
 			break;
 		case MSG_KILLED:
-			assert( parm1 >= 0 && parm2 >= 0 );
 			AddChatLine( common->GetLanguageDict()->GetString( "#str_04292" ),
-				gameLocal.userInfo[parm1].GetString( "ui_name" ),
-				gameLocal.userInfo[parm2].GetString( "ui_name" ) );
+				name( parm1 ), name( parm2 ) );
 			break;
 		case MSG_KILLEDTEAM:
-			assert( parm1 >= 0 && parm2 >= 0 );
 			AddChatLine( common->GetLanguageDict()->GetString( "#str_04291" ),
-				gameLocal.userInfo[parm1].GetString( "ui_name" ),
-				gameLocal.userInfo[parm2].GetString( "ui_name" ) );
+				name( parm1 ), name( parm2 ) );
 			break;
 		case MSG_TELEFRAGGED:
-			assert( parm1 >= 0 && parm2 >= 0 );
 			AddChatLine( common->GetLanguageDict()->GetString( "#str_04290" ),
-				gameLocal.userInfo[parm1].GetString( "ui_name" ),
-				gameLocal.userInfo[parm2].GetString( "ui_name" ) );
+				name( parm1 ), name( parm2 ) );
 			break;
 		case MSG_DIED:
-			assert( parm1 >= 0 );
 			AddChatLine( common->GetLanguageDict()->GetString( "#str_04289" ),
-				gameLocal.userInfo[parm1].GetString( "ui_name" ) );
+				name( parm1 ) );
 			break;
 		case MSG_VOTE:
 			AddChatLine(
@@ -3036,8 +3047,8 @@ void idMultiplayerGame::PrintMessageEvent(
 			break;
 		case MSG_FORCEREADY:
 			AddChatLine( common->GetLanguageDict()->GetString( "#str_04286" ),
-				gameLocal.userInfo[parm1].GetString( "ui_name" ) );
-			if ( gameLocal.entities[parm1]
+				name( parm1 ) );
+			if ( parm1 >= 0 && parm1 < MAX_CLIENTS && gameLocal.entities[parm1]
 				&& gameLocal.entities[parm1]->IsType( idPlayer::Type ) ) {
 				static_cast<idPlayer *>( gameLocal.entities[parm1] )
 					->forcedReady = true;
@@ -3045,7 +3056,7 @@ void idMultiplayerGame::PrintMessageEvent(
 			break;
 		case MSG_JOINEDSPEC:
 			AddChatLine( common->GetLanguageDict()->GetString( "#str_04285" ),
-				gameLocal.userInfo[parm1].GetString( "ui_name" ) );
+				name( parm1 ) );
 			break;
 		case MSG_TIMELIMIT:
 			AddChatLine(
@@ -3055,20 +3066,22 @@ void idMultiplayerGame::PrintMessageEvent(
 			if ( gameLocal.gameType == GAME_LASTMAN ) {
 				AddChatLine(
 					common->GetLanguageDict()->GetString( "#str_04283" ),
-					gameLocal.userInfo[parm1].GetString( "ui_name" ) );
+					name( parm1 ) );
 			} else if ( IsGametypeTeamBased() ) {
 				AddChatLine(
 					common->GetLanguageDict()->GetString( "#str_04282" ),
-					gameLocal.userInfo[parm1].GetString( "ui_team" ) );
+					parm1 >= 0 && parm1 < MAX_CLIENTS
+						? gameLocal.userInfo[parm1].GetString( "ui_team" )
+						: "" );
 			} else {
 				AddChatLine(
 					common->GetLanguageDict()->GetString( "#str_04281" ),
-					gameLocal.userInfo[parm1].GetString( "ui_name" ) );
+					name( parm1 ) );
 			}
 			break;
 		case MSG_JOINTEAM:
 			AddChatLine( common->GetLanguageDict()->GetString( "#str_04280" ),
-				gameLocal.userInfo[parm1].GetString( "ui_name" ),
+				name( parm1 ),
 				parm2 ? common->GetLanguageDict()->GetString( "#str_02500" )
 					  : common->GetLanguageDict()->GetString( "#str_02499" ) );
 			break;
@@ -3095,12 +3108,11 @@ void idMultiplayerGame::PrintMessageEvent(
 			if ( gameLocal.GetLocalPlayer()->team != parm1 ) {
 				AddChatLine(
 					common->GetLanguageDict()->GetString( "#str_11101" ),
-					gameLocal.userInfo[parm2].GetString(
-						"ui_name" ) ); // your team
+					name( parm2 ) ); // your team
 			} else {
 				AddChatLine(
 					common->GetLanguageDict()->GetString( "#str_11102" ),
-					gameLocal.userInfo[parm2].GetString( "ui_name" ) ); // enemy
+					name( parm2 ) ); // enemy
 			}
 			break;
 
@@ -3129,13 +3141,11 @@ void idMultiplayerGame::PrintMessageEvent(
 				if ( gameLocal.GetLocalPlayer()->team != parm1 ) {
 					AddChatLine(
 						common->GetLanguageDict()->GetString( "#str_11120" ),
-						gameLocal.userInfo[parm2].GetString(
-							"ui_name" ) ); // your team
+						name( parm2 ) ); // your team
 				} else {
 					AddChatLine(
 						common->GetLanguageDict()->GetString( "#str_11121" ),
-						gameLocal.userInfo[parm2].GetString(
-							"ui_name" ) ); // enemy
+						name( parm2 ) ); // enemy
 				}
 			} else {
 				AddChatLine(
@@ -3158,12 +3168,11 @@ void idMultiplayerGame::PrintMessageEvent(
 			if ( gameLocal.GetLocalPlayer()->team != parm1 ) {
 				AddChatLine(
 					common->GetLanguageDict()->GetString( "#str_11122" ),
-					gameLocal.userInfo[parm2].GetString(
-						"ui_name" ) ); // your team
+					name( parm2 ) ); // your team
 			} else {
 				AddChatLine(
 					common->GetLanguageDict()->GetString( "#str_11123" ),
-					gameLocal.userInfo[parm2].GetString( "ui_name" ) ); // enemy
+					name( parm2 ) ); // enemy
 			}
 
 			break;
@@ -3524,7 +3533,9 @@ void idMultiplayerGame::ClientStartVote(
 	voteString = _voteString;
 	AddChatLine( common->GetLanguageDict()->GetString( "#str_04279" ),
 		gameLocal.userInfo[clientNum].GetString( "ui_name" ) );
-	gameSoundWorld->PlayShaderDirectly( GlobalSoundStrings[SND_VOTE] );
+	if ( gameSoundWorld ) {
+		gameSoundWorld->PlayShaderDirectly( GlobalSoundStrings[SND_VOTE] );
+	}
 	if ( clientNum == gameLocal.localClientNum ) {
 		voted = true;
 	} else {
@@ -3567,8 +3578,10 @@ void idMultiplayerGame::ClientUpdateVote(
 		case VOTE_FAILED:
 			AddChatLine(
 				"%s", common->GetLanguageDict()->GetString( "#str_04278" ) );
-			gameSoundWorld->PlayShaderDirectly(
-				GlobalSoundStrings[SND_VOTE_FAILED] );
+			if ( gameSoundWorld ) {
+				gameSoundWorld->PlayShaderDirectly(
+					GlobalSoundStrings[SND_VOTE_FAILED] );
+			}
 			if ( gameLocal.isClient ) {
 				vote = VOTE_NONE;
 			}
@@ -3576,8 +3589,10 @@ void idMultiplayerGame::ClientUpdateVote(
 		case VOTE_PASSED:
 			AddChatLine(
 				"%s", common->GetLanguageDict()->GetString( "#str_04277" ) );
-			gameSoundWorld->PlayShaderDirectly(
-				GlobalSoundStrings[SND_VOTE_PASSED] );
+			if ( gameSoundWorld ) {
+				gameSoundWorld->PlayShaderDirectly(
+					GlobalSoundStrings[SND_VOTE_PASSED] );
+			}
 			break;
 		case VOTE_RESET:
 			if ( gameLocal.isClient ) {
@@ -3755,10 +3770,20 @@ void idMultiplayerGame::ServerCallVote( int clientNum, const idBitMsg &msg ) {
 			break;
 		case VOTE_GAMETYPE: vote_gameTypeIndex = strtol( value, nullptr, 10 );
 #ifdef _D3XP
-			assert( vote_gameTypeIndex > 0 && vote_gameTypeIndex < GAME_COUNT );
-			strcpy( value, si_gameTypeArgs[vote_gameTypeIndex] );
+			// 0 is singleplayer
+			if ( vote_gameTypeIndex <= 0 || vote_gameTypeIndex >= GAME_COUNT ) {
+				common->DPrintf( "client %d: unknown game type %d\n", clientNum,
+					vote_gameTypeIndex );
+				return;
+			}
+			idStr::Copynz(
+				value, si_gameTypeArgs[vote_gameTypeIndex], sizeof( value ) );
 #else
-			assert( vote_gameTypeIndex >= 0 && vote_gameTypeIndex <= 3 );
+			if ( vote_gameTypeIndex < 0 || vote_gameTypeIndex > 3 ) {
+				common->DPrintf( "client %d: unknown game type %d\n", clientNum,
+					vote_gameTypeIndex );
+				return;
+			}
 			switch ( vote_gameTypeIndex ) {
 				case 0: strcpy( value, "Deathmatch" ); break;
 				case 1: strcpy( value, "Tourney" ); break;
@@ -3786,6 +3811,12 @@ void idMultiplayerGame::ServerCallVote( int clientNum, const idBitMsg &msg ) {
 					common->GetLanguageDict()->GetString( "#str_04257" ) );
 				common->DPrintf(
 					"client %d: called kick for the server host\n", clientNum );
+				return;
+			}
+			if ( vote_clientNum < 0 || vote_clientNum >= MAX_CLIENTS ) {
+				common->DPrintf(
+					"client %d: called kick for unknown client %d\n", clientNum,
+					vote_clientNum );
 				return;
 			}
 			ServerStartVote( clientNum, voteIndex, va( "%d", vote_clientNum ) );
@@ -4052,7 +4083,7 @@ idMultiplayerGame::ProcessChatMessage
 void idMultiplayerGame::ProcessChatMessage( int clientNum, bool team,
 	const char *name, const char *text, const char *sound ) {
 	idBitMsg    outMsg;
-	byte        msgBuf[256];
+	byte        msgBuf[MAX_GAME_MESSAGE_SIZE];
 	const char *prefix = nullptr;
 	int         send_to; // 0 - all, 1 - specs, 2 - team
 	int         i;
@@ -4411,6 +4442,9 @@ void idMultiplayerGame::ProcessVoiceChat(
 
 	// lookup the sound def
 	spawnArgs = gameLocal.FindEntityDefDict( "player_doommarine", false );
+	if ( !spawnArgs ) {
+		return;
+	}
 	keyval = spawnArgs->MatchPrefix( "snd_voc_", nullptr );
 	while ( index > 0 && keyval ) {
 		keyval = spawnArgs->MatchPrefix( "snd_voc_", keyval );
@@ -4490,12 +4524,14 @@ void idMultiplayerGame::ClientReadStartState( const idBitMsg &msg ) {
 	int i, client, powerup;
 
 	// read the state in preparation for reading snapshot updates
-	gameState = (idMultiplayerGame::gameState_t)msg.ReadByte();
+	gameState = ReadGameState( msg.ReadByte() );
 	matchStartedTime = msg.ReadLong();
 	startFragLimit = msg.ReadShort();
 	while ( ( client = msg.ReadShort() ) != MAX_CLIENTS ) {
-		assert( gameLocal.entities[client]
-			&& gameLocal.entities[client]->IsType( idPlayer::Type ) );
+		if ( client < 0 || client >= MAX_CLIENTS || !gameLocal.entities[client]
+			|| !gameLocal.entities[client]->IsType( idPlayer::Type ) ) {
+			gameLocal.Error( "Bad client number %d from the server", client );
+		}
 		powerup = msg.ReadShort();
 		for ( i = 0; i < MAX_POWERUPS; i++ ) {
 			if ( powerup & ( 1 << i ) ) {

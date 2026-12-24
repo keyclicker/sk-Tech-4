@@ -188,6 +188,10 @@ public:
 		STATE_COUNT
 	};
 	static const char *GameStateStrings[STATE_COUNT];
+
+	// check a state that came from the network
+	static gameState_t ReadGameState( int value );
+
 	idMultiplayerGame::gameState_t GetGameState() const;
 
 	static const char *GlobalSoundStrings[SND_COUNT];

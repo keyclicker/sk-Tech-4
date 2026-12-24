@@ -633,6 +633,7 @@ public:
 	idEntity *SelectInitialSpawnPoint( idPlayer *player );
 
 	void SetPortalState( qhandle_t portal, int blockingBits );
+	entityNetEvent_t *ReadEntityNetworkEvent( const idBitMsg &msg );
 	void SaveEntityNetworkEvent(
 		const idEntity *ent, int event, const idBitMsg *msg );
 	void ServerSendChatMessage( int to, const char *name, const char *text );
@@ -817,22 +818,6 @@ ID_INLINE idEntityPtr<type> &idEntityPtr<type>::operator=( type *ent ) {
 			| ent->entityNumber;
 	}
 	return *this;
-}
-
-template<class type>
-ID_INLINE bool idEntityPtr<type>::SetSpawnId( int id ) {
-	// the reason for this first check is unclear:
-	// the function returning false may mean the spawnId is already set right,
-	// or the entity is missing
-	if ( id == spawnId ) {
-		return false;
-	}
-	if ( ( id >> GENTITYNUM_BITS )
-		== gameLocal.spawnIds[id & ( ( 1 << GENTITYNUM_BITS ) - 1 )] ) {
-		spawnId = id;
-		return true;
-	}
-	return false;
 }
 
 template<class type>
