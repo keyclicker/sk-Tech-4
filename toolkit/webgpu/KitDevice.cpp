@@ -101,7 +101,20 @@ void idKitDevice::AdapterArrived( WGPURequestAdapterStatus status,
 	}
 	request->device->adapter = adapter;
 
+	// what the engine can use if it is there, so that both can have one device
+	WGPULimits limits = WGPU_LIMITS_INIT;
+	WGPULimits available = WGPU_LIMITS_INIT;
+	wgpuAdapterGetLimits( adapter, &available );
+	limits.maxTextureDimension2D = available.maxTextureDimension2D;
+
+	const WGPUFeatureName blockCompression =
+		WGPUFeatureName_TextureCompressionBC;
+
 	WGPUDeviceDescriptor descriptor = WGPU_DEVICE_DESCRIPTOR_INIT;
+	descriptor.requiredLimits = &limits;
+	descriptor.requiredFeatureCount =
+		wgpuAdapterHasFeature( adapter, blockCompression ) ? 1 : 0;
+	descriptor.requiredFeatures = &blockCompression;
 	descriptor.uncapturedErrorCallbackInfo.userdata1 = request->device.get();
 	descriptor.uncapturedErrorCallbackInfo.callback =
 		[]( const WGPUDevice *, WGPUErrorType, WGPUStringView message,

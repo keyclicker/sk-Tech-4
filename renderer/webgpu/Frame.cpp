@@ -52,8 +52,13 @@ void idFrame::Begin() {
 		uniformData[i].clear();
 	}
 
-	SetViewport( 0, 0, sceneColor.width, sceneColor.height, true );
-	SetScissor( 0, 0, sceneColor.width, sceneColor.height );
+	// a host may want its overlay without a view of the engine below it
+	if ( HostTarget() ) {
+		ClearDepth();
+	}
+
+	SetViewport( 0, 0, scene.color.width, scene.color.height, true );
+	SetScissor( 0, 0, scene.color.width, scene.color.height );
 	SetDepthRange( 1.0f );
 }
 
@@ -125,7 +130,11 @@ void idFrame::Shutdown() {
 	}
 
 	ReleasePresented();
-	FreeTargets();
+	FreeTargets( scene );
+	for ( targets_t &spare : spares ) {
+		FreeTargets( spare );
+	}
+	spares.clear();
 	clearColor = clearDepth = false;
 }
 
@@ -134,15 +143,15 @@ void idFrame::Shutdown() {
 idFrame::FreeTargets
 ================
 */
-void idFrame::FreeTargets() {
-	FreeTexture( sceneColor );
-	FreeTexture( sceneDepth );
-	FreeTexture( filtered );
+void idFrame::FreeTargets( targets_t &targets ) {
+	FreeTexture( targets.color );
+	FreeTexture( targets.depth );
+	FreeTexture( targets.filtered );
 
-	if ( sceneDepthOnly ) {
-		wgpuTextureViewRelease( sceneDepthOnly );
-		sceneDepthOnly = nullptr;
+	if ( targets.depthOnly ) {
+		wgpuTextureViewRelease( targets.depthOnly );
 	}
+	targets = {};
 }
 
 /*
@@ -150,7 +159,10 @@ void idFrame::FreeTargets() {
 idFrame::ResizeTargets
 
 The GPU can compress depth better if no shader may read it, so that is only
-allowed while a tool does
+allowed while a tool does.
+
+A host has several views of different sizes, so those of the last few are kept.
+A window has one size.
 ================
 */
 void idFrame::ResizeTargets() {
@@ -158,12 +170,31 @@ void idFrame::ResizeTargets() {
 	const int  height = glConfig.vidHeight;
 	const bool filter = r_showDepth.GetBool() || r_showIntensity.GetBool();
 
-	if ( sceneColor.width == width && sceneColor.height == height
-		&& filter == filterable ) {
+	const auto fits = [&]( const targets_t &targets ) {
+		return targets.color.width == width && targets.color.height == height
+			&& targets.filterable == filter;
+	};
+	if ( fits( scene ) ) {
 		return;
 	}
 
-	FreeTargets();
+	const size_t maxSpares = HostTarget() ? 4 : 0;
+	if ( scene.color.texture ) {
+		spares.push_back( std::exchange( scene, {} ) );
+	}
+
+	const auto spare = std::ranges::find_if( spares, fits );
+	if ( spare != spares.end() ) {
+		scene = *spare;
+		spares.erase( spare );
+	}
+	while ( spares.size() > maxSpares ) {
+		FreeTargets( spares.front() );
+		spares.erase( spares.begin() );
+	}
+	if ( scene.color.texture ) {
+		return;
+	}
 
 	WGPUTextureUsage colorUsage = WGPUTextureUsage_RenderAttachment
 		| WGPUTextureUsage_TextureBinding | WGPUTextureUsage_CopySrc;
@@ -173,15 +204,17 @@ void idFrame::ResizeTargets() {
 		depthUsage |= WGPUTextureUsage_TextureBinding;
 	}
 
-	sceneColor = CreateTexture( width, height, SCENE_COLOR_FORMAT, colorUsage );
-	sceneDepth = CreateTexture( width, height, SCENE_DEPTH_FORMAT, depthUsage );
-	filterable = filter;
+	scene.color =
+		CreateTexture( width, height, SCENE_COLOR_FORMAT, colorUsage );
+	scene.depth =
+		CreateTexture( width, height, SCENE_DEPTH_FORMAT, depthUsage );
+	scene.filterable = filter;
 
 	if ( filter ) {
 		WGPUTextureViewDescriptor depthOnly = WGPU_TEXTURE_VIEW_DESCRIPTOR_INIT;
 		depthOnly.aspect = WGPUTextureAspect_DepthOnly;
-		sceneDepthOnly =
-			wgpuTextureCreateView( sceneDepth.texture, &depthOnly );
+		scene.depthOnly =
+			wgpuTextureCreateView( scene.depth.texture, &depthOnly );
 	}
 }
 
@@ -224,7 +257,7 @@ idFrame::BeginScenePass
 void idFrame::BeginScenePass() {
 	WGPURenderPassColorAttachment color =
 		WGPU_RENDER_PASS_COLOR_ATTACHMENT_INIT;
-	color.view = sceneColor.view;
+	color.view = scene.color.view;
 	color.loadOp = clearColor ? WGPULoadOp_Clear : WGPULoadOp_Load;
 	color.storeOp = WGPUStoreOp_Store;
 	color.clearValue = {
@@ -236,7 +269,7 @@ void idFrame::BeginScenePass() {
 
 	WGPURenderPassDepthStencilAttachment depth =
 		WGPU_RENDER_PASS_DEPTH_STENCIL_ATTACHMENT_INIT;
-	depth.view = sceneDepth.view;
+	depth.view = scene.depth.view;
 	depth.depthLoadOp = clearDepth ? WGPULoadOp_Clear : WGPULoadOp_Load;
 	depth.stencilLoadOp = depth.depthLoadOp;
 	depth.depthStoreOp = depth.stencilStoreOp = WGPUStoreOp_Store;
@@ -437,8 +470,8 @@ WebGPU refuses what OpenGL clips to the target. Returns false if nothing is left
 bool idFrame::ClipScissor( rect_t &clipped ) const {
 	const int x1 = Max( scissor.x, 0 );
 	const int y1 = Max( scissor.y, 0 );
-	const int x2 = Min( scissor.x + scissor.width, sceneColor.width );
-	const int y2 = Min( scissor.y + scissor.height, sceneColor.height );
+	const int x2 = Min( scissor.x + scissor.width, scene.color.width );
+	const int y2 = Min( scissor.y + scissor.height, scene.color.height );
 
 	clipped = { x1, y1, x2 - x1, y2 - y1 };
 	return x1 < x2 && y1 < y2;
@@ -802,7 +835,7 @@ void idFrame::CopyScene( idImage *image, int x, int y, int width, int height,
 
 	BeginColorPass( texture.view, created );
 	SetUniforms( copy );
-	BindTexture( 0, sceneColor );
+	BindTexture( 0, scene.color );
 
 	if ( PrepareDraw( BuiltinShader( builtin_t::COPY ), target_t::COLOR ) ) {
 		// one more row and column for the filter, which looks at the next
@@ -831,19 +864,19 @@ void idFrame::FilterScene( const shader_t &shader ) {
 	rect_t rect;
 
 	// the cvar may have changed after the frame began
-	if ( !filterable || !ClipScissor( rect ) ) {
+	if ( !scene.filterable || !ClipScissor( rect ) ) {
 		return;
 	}
-	if ( !filtered.texture ) {
-		filtered = CreateTexture( sceneColor.width, sceneColor.height,
+	if ( !scene.filtered.texture ) {
+		scene.filtered = CreateTexture( scene.color.width, scene.color.height,
 			SCENE_COLOR_FORMAT,
 			WGPUTextureUsage_RenderAttachment | WGPUTextureUsage_CopySrc );
 	}
 
-	texture_t source = sceneColor;
+	texture_t source = scene.color;
 	if ( shader.textures[0] == textureKind_t::DEPTH ) {
-		source = sceneDepth;
-		source.view = sceneDepthOnly;
+		source = scene.depth;
+		source.view = scene.depthOnly;
 	}
 
 	const drawState_t oldState = state;
@@ -851,7 +884,7 @@ void idFrame::FilterScene( const shader_t &shader ) {
 	layout = vertexLayout_t::NONE;
 
 	EndPass();
-	BeginColorPass( filtered.view, true );
+	BeginColorPass( scene.filtered.view, true );
 	SetUniforms( vec4_zero );
 	BindTexture( 0, source );
 	const bool drawn = PrepareDraw( shader, target_t::COLOR );
@@ -868,7 +901,7 @@ void idFrame::FilterScene( const shader_t &shader ) {
 	}
 
 	WGPUTexelCopyTextureInfo from = WGPU_TEXEL_COPY_TEXTURE_INFO_INIT;
-	from.texture = filtered.texture;
+	from.texture = scene.filtered.texture;
 	from.origin = {
 		static_cast<uint32_t>( rect.x ),
 		static_cast<uint32_t>( rect.y ),
@@ -876,7 +909,7 @@ void idFrame::FilterScene( const shader_t &shader ) {
 	};
 
 	WGPUTexelCopyTextureInfo to = from;
-	to.texture = sceneColor.texture;
+	to.texture = scene.color.texture;
 
 	const WGPUExtent3D size = {
 		static_cast<uint32_t>( rect.width ),
@@ -895,11 +928,54 @@ for the monitor had
 ================
 */
 void idFrame::Present() {
+	if ( const webgpuTarget_t *target = HostTarget() ) {
+		PresentToHost( *target );
+		return;
+	}
+
 	const WGPUTexture target = AcquireSurfaceTexture();
 	if ( !target ) {
 		return;
 	}
 
+	const WGPUTextureView view = wgpuTextureCreateView( target, nullptr );
+	PresentTo( view, static_cast<int>( wgpuTextureGetWidth( target ) ),
+		static_cast<int>( wgpuTextureGetHeight( target ) ) );
+	wgpuTextureViewRelease( view );
+
+	presented = target;
+}
+
+/*
+================
+idFrame::PresentToHost
+================
+*/
+void idFrame::PresentToHost( const webgpuTarget_t &target ) {
+	if ( !target.view ) {
+		return;
+	}
+
+	if ( target.overlay ) {
+		if ( !pass ) {
+			BeginScenePass();
+		}
+		wgpuRenderPassEncoderSetViewport(
+			pass, 0, 0, scene.color.width, scene.color.height, 0.0f, 1.0f );
+		wgpuRenderPassEncoderSetScissorRect(
+			pass, 0, 0, scene.color.width, scene.color.height );
+		target.overlay( pass );
+		EndPass();
+	}
+	PresentTo( target.view, scene.color.width, scene.color.height );
+}
+
+/*
+================
+idFrame::PresentTo
+================
+*/
+void idFrame::PresentTo( WGPUTextureView view, int width, int height ) {
 	EndPass();
 	if ( clearColor ) {
 		BeginScenePass();
@@ -911,20 +987,17 @@ void idFrame::Present() {
 		float brightness;
 		float power;
 	} present = {
-		{ static_cast<float>( wgpuTextureGetWidth( target ) ),
-			static_cast<float>( wgpuTextureGetHeight( target ) ) },
+		{ static_cast<float>( width ), static_cast<float>( height ) },
 		r_brightness.GetFloat(),
 		1.0f / r_gamma.GetFloat(),
 	};
-
-	const WGPUTextureView view = wgpuTextureCreateView( target, nullptr );
 
 	state = {};
 	layout = vertexLayout_t::NONE;
 
 	BeginColorPass( view, true );
 	SetUniforms( present );
-	BindTexture( 0, sceneColor );
+	BindTexture( 0, scene.color );
 	if ( PrepareDraw(
 			 BuiltinShader( builtin_t::PRESENT ), target_t::SURFACE ) ) {
 		wgpuRenderPassEncoderDraw( pass, 3, 1, 0, 0 );
@@ -932,9 +1005,6 @@ void idFrame::Present() {
 	EndPass();
 
 	bindings[0] = {};
-
-	wgpuTextureViewRelease( view );
-	presented = target;
 }
 
 /*
@@ -959,8 +1029,8 @@ void idFrame::ReadPixels(
 
 	const int x1 = Max( rect.x, 0 );
 	const int y1 = Max( rect.y, 0 );
-	const int x2 = Min( rect.x + rect.width, sceneColor.width );
-	const int y2 = Min( rect.y + rect.height, sceneColor.height );
+	const int x2 = Min( rect.x + rect.width, scene.color.width );
+	const int y2 = Min( rect.y + rect.height, scene.color.height );
 
 	if ( x1 >= x2 || y1 >= y2 || DeviceLost() ) {
 		const std::vector<byte> black( rect.width * rect.height * 4 );
@@ -981,7 +1051,7 @@ void idFrame::ReadPixels(
 	request->buffer = wgpuDeviceCreateBuffer( gpu.device, &descriptor );
 
 	WGPUTexelCopyTextureInfo source = WGPU_TEXEL_COPY_TEXTURE_INFO_INIT;
-	source.texture = sceneColor.texture;
+	source.texture = scene.color.texture;
 	source.origin = {
 		static_cast<uint32_t>( x1 ),
 		static_cast<uint32_t>( y1 ),

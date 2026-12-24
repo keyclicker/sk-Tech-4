@@ -26,7 +26,7 @@ APIS = {
     "WebGPU": (
         r"\b(wgpu[A-Z]|WGPU)",
         ("renderer/webgpu/", "toolkit/webgpu/", "toolkit/gallery/",
-            "tests/toolkit/pictures.cpp"),
+            "editor/webgpu/", "tests/toolkit/pictures.cpp"),
     ),
 }
 
