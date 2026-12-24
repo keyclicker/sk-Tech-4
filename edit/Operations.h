@@ -12,12 +12,14 @@
 ==============================================================================
 */
 
+void Brush_AddOperations( idEditOperationTable &table );
 void Class_AddOperations( idEditOperationTable &table );
 void Decl_AddOperations( idEditOperationTable &table );
 void Engine_AddOperations( idEditOperationTable &table );
 void Entity_AddOperations( idEditOperationTable &table );
 void File_AddOperations( idEditOperationTable &table );
 void Map_AddOperations( idEditOperationTable &table );
+void Patch_AddOperations( idEditOperationTable &table );
 void Project_AddOperations( idEditOperationTable &table );
 
 ID_INLINE idEditOperationTable EditOperations_All() {
@@ -29,6 +31,8 @@ ID_INLINE idEditOperationTable EditOperations_All() {
 	Class_AddOperations( table );
 	Map_AddOperations( table );
 	Entity_AddOperations( table );
+	Brush_AddOperations( table );
+	Patch_AddOperations( table );
 	Engine_AddOperations( table );
 	return table;
 }

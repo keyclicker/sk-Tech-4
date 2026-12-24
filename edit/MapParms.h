@@ -24,6 +24,8 @@
 editParm_t MapParm();
 editParm_t EntityParm();
 editParm_t EntitiesParm();
+// the `entity` that gets a new brush or patch, the world by default
+editParm_t OwnerParm();
 editParm_t LimitParm();
 // `min` and `max` of a search
 editParm_t BoxMinParm();

@@ -154,12 +154,12 @@ Outline:
       [cli.md](cli.md)
       - [x] 3.1.1 `edit/`, `sk4`, operations, batch, projects, run (#92,
             #94, #95, #99)
-      - [ ] 3.1.2 Lossless maps, history, entities, brushes, patches
+      - [x] 3.1.2 Lossless maps, history, entities, brushes, patches
             - [x] The library: documents and history (#96), maps (#97),
                   geometry (#98)
             - [x] Documents of a session, dry runs, atomic batches (#100)
-            - [x] Operations on maps and entities (#102, #103)
-            - [ ] Operations on brushes and patches
+            - [x] The operations on top of it: maps and entities, brushes and
+                  patches (#102, #103, #104)
       - [ ] 3.1.3 Assets
             - [x] Find, show and check decls, show classes (#101)
             - [ ] Change decls, references

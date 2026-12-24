@@ -40,6 +40,12 @@ editParm_t EntitiesParm() {
 		.positional = true };
 }
 
+editParm_t OwnerParm() {
+	return { .name = "entity",
+		.help = "the entity that it is for, the world if there is none",
+		.defaultValue = "#0" };
+}
+
 editParm_t LimitParm() {
 	return { .name = "limit",
 		.help = "no more results than this, 0 for all. `total` counts them all",

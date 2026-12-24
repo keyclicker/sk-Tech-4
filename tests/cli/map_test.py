@@ -7,7 +7,7 @@
 import json
 import unittest
 
-from harness import CALLED_WRONG, FAILED, Sk4Test
+from harness import CALLED_WRONG, DONE, FAILED, Sk4Test
 
 
 class MapTest(Sk4Test):
@@ -138,6 +138,155 @@ class MapTest(Sk4Test):
                     cwd=project)
         self.assertEqual(self.map_file(project, "rooms.map").read_bytes(),
                          before)
+
+    def test_brushes(self):
+        project = self.create()
+        wall = "textures/test/wall"
+
+        def call(noun, verb, *arguments):
+            return self.result(noun, verb, "a", *arguments, cwd=project)
+
+        def bounds(result):
+            return result["bounds"]["min"], result["bounds"]["max"]
+
+        call("map", "create")
+        call("entity", "create", "test_mover", "name=door", "origin=100 0 0")
+        call("brush", "create", wall, "--min", "0 0 0", "--max", "64 64 8")
+
+        # places are in the world, whatever the entity
+        door = call("brush", "create", wall, "--entity", "door",
+                    "--min", "100 0 0", "--max", "108 64 64")
+        self.assertEqual((door["entity"], door["brush"]), ("door", 0))
+        self.assertEqual(bounds(door), ([100, 0, 0], [108, 64, 64]))
+        top = call("brush", "get", "door", "0")["sides"][1]
+        self.assertEqual((top["normal"], top["distance"]), ([0, 0, 1], 64))
+        self.assertEqual(sorted(top["points"])[0], [100, 0, 64])
+
+        ramp = call("brush", "create", wall, *(
+            argument for point in ("0 0 0", "64 0 0", "0 64 0", "64 64 0",
+                                   "64 0 32", "64 64 32")
+            for argument in ("--points", point)))
+        self.assertEqual(bounds(ramp), ([0, 0, 0], [64, 64, 32]))
+
+        moved, = call("brush", "move", "door", "0", "--by", "0 0 8")["brushes"]
+        self.assertEqual(bounds(moved), ([100, 0, 8], [108, 64, 72]))
+        call("brush", "rotate", "#0", "0", "1", "--degrees", "90")
+        call("brush", "scale", "#0", "1", "--factors", "1 1 2",
+             "--lockTextures=false")
+
+        call("brush", "set", "#0", "1", "--material", "textures/test/floor",
+             "--texture", "1 0 0", "--texture", "0 1 0", "--side", "0")
+        side = call("brush", "get", "#0", "1")["sides"][0]
+        self.assertEqual((side["material"], side["texture"]),
+                         ("textures/test/floor", [[1, 0, 0], [0, 1, 0]]))
+        found = call("brush", "find", "--material", "*floor")
+        self.assertEqual([(one["entity"], one["brush"])
+                          for one in found["brushes"]], [("#0", 1)])
+
+        # a patch is one of them, and what is shown makes another
+        points = [[8 * (i // 3), 0, 8 * (i % 3)] for i in range(9)]
+        json_call = json.dumps({
+            "map": "a", "material": wall, "columns": 3, "points": points})
+        patch = self.result("patch", "create", "--json", json_call,
+                            cwd=project)
+        self.assertEqual(patch["patch"], 2)
+        shown = call("patch", "get", "#0", "2")
+        self.assertEqual((shown["points"], shown["rows"]), (points, 3))
+        self.assertEqual(shown["texture"][-2:], [0.25, 0.25])
+
+        given = call("brush", "assign", "#0", "1", "2", "--to", "door")
+        self.assertEqual([one["brush"] for one in given["brushes"]], [1, 2])
+        self.assertEqual(given["brushes"][1]["bounds"], patch["bounds"])
+        self.assertEqual(call("brush", "delete", "door", "0", "1")["left"], 1)
+
+        for code, *arguments in (
+            ("invalid-parameter", "brush", "create", "a", wall),
+            ("invalid-parameter", "brush", "create", "a", wall,
+             "--min", "0 0 0", "--max", "0 1 1"),
+            ("invalid-parameter", "brush", "create", "a", wall,
+             "--points", "0 0 0", "--points", "1 1 1"),
+            ("invalid-parameter", "brush", "get", "a", "door", "0"),
+            ("invalid-parameter", "brush", "set", "a", "#0", "0"),
+            ("invalid-parameter", "brush", "scale", "a", "#0", "0",
+             "--factors", "0 1 1"),
+            ("invalid-parameter", "brush", "rotate", "a", "#0", "0",
+             "--degrees", "1", "--axis", "0 0 0"),
+            ("invalid-parameter", "patch", "get", "a", "#0", "0"),
+            ("invalid-parameter", "patch", "create", "a", wall, "--columns",
+             "2", "--points", "0 0 0"),
+        ):
+            with self.subTest(arguments):
+                error = self.error(CALLED_WRONG, *arguments, cwd=project)
+                self.assertEqual(error["code"], code)
+        self.error(FAILED, "brush", "move", "a", "#0", "9", "--by", "1 1 1",
+                   cwd=project)
+
+        info = call("map", "info")
+        self.assertEqual((info["entities"], info["brushes"], info["patches"]),
+                         (2, 1, 1))
+        self.assertEqual(call("map", "check")["findings"], [])
+
+    def test_level(self):
+        """A level from nothing, which compiles and plays."""
+        project = self.create("--startMap", "level")
+        size, wall = 256, 16
+        room = [((-size, -size, -wall), (size, size, 0)),
+                ((-size, -size, 192), (size, size, 192 + wall))]
+        for axis in 0, 1:
+            for sign in -1, 1:
+                low, high = [-size - wall] * 2, [size + wall] * 2
+                low[axis], high[axis] = sorted(
+                    (sign * size, sign * (size + wall)))
+                room.append(((*low, 0), (*high, 192)))
+
+        def operation(name, **parameters):
+            return json.dumps({"operation": name,
+                               "parameters": {"map": "level", **parameters}})
+
+        def entity(classname, **keys):
+            return operation("entity.create", **{"class": classname},
+                             keys=keys)
+
+        box = {"material": "textures/test/wall"}
+        lines = [
+            operation("map.create"),
+            *(operation("brush.create", **box, min=low, max=high)
+              for low, high in room),
+            operation("patch.create", material="textures/test/curve",
+                      columns=3,
+                      points=[[(-250, -250, -150)[column],
+                               (100, 200, 200)[column], row * 64]
+                              for column in range(3) for row in range(3)]),
+            entity("light", origin="0 0 128", light_radius="400 400 400"),
+            entity("info_player_start", origin="-128 0 8", angle="0"),
+            entity("test_mover", name="lift", origin="0 0 32"),
+            operation("brush.create", **box, entity="lift", min=[-32, -32, 0],
+                      max=[32, 32, 16]),
+            entity("test_trigger", name="trigger", target0="lift"),
+            operation("brush.create", entity="trigger", min=[-160, -32, 0],
+                      material="textures/test/trigger", max=[-96, 32, 64]),
+            operation("map.check"),
+        ]
+        run = self.start("batch", "--atomic", text="\n".join(lines),
+                         cwd=project)
+        self.assertEqual(run.returncode, DONE, run.stdout)
+        check = json.loads(run.stdout.splitlines()[-2])["result"]
+        self.assertEqual(check["findings"], [])
+
+        # a hole in the walls would leave a .lin with the way out
+        maps = project / "my_project/maps"
+        self.result("project", "run", "--headless", "--timeout", "50", "--map",
+                    "", "--", "+dmap", "level", "+quit", cwd=project)
+        self.assertTrue((maps / "level.proc").exists())
+        self.assertTrue((maps / "level.cm").exists())
+        self.assertFalse((maps / "level.lin").exists())
+
+        # the world is one of them
+        run = self.start("project", "run", "--headless", "--timeout", "50",
+                         "--verbose", "--", "+wait", "30", "+quit",
+                         cwd=project)
+        self.assertEqual(run.returncode, DONE, run.stdout)
+        self.assertRegex(run.stderr, r"[.]5 entities spawned")
 
 
 if __name__ == "__main__":

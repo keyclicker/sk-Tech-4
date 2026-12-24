@@ -165,7 +165,8 @@ the size of a model is not known. Needs the files of the engine.
 ## `entity.create`
 
 Add an entity to a map. Without a `name` it gets a free one, which is in the
-result. Needs the files of the engine. Changes files.
+result. For a door or another entity with a shape, make its brushes with
+`brush.create --entity`. Needs the files of the engine. Changes files.
 
 - `map` (string, required): like `game/a`, which is `maps/game/a.map`
 - `class` (string, required): the name of an entityDef, like `light`. `sk4 class
@@ -280,6 +281,185 @@ the engine. Changes files.
 - `--lockTextures` (boolean, default `true`): textures of brushes go with them,
   or with false they stay where they are in the world. Brushes in the format of
   Quake can't lock them
+
+## `brush.find`
+
+List brushes and patches of a map, those that everything given fits to. `brush`
+is the number in the entity, which holds until one of the entity is deleted.
+`bounds` is in the world. Needs the files of the engine.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `--entity` (string): only those of this entity, `#0` is the world
+- `--material` (string): a pattern for the material of a side, `*` is any text
+  and `?` any character
+- `--min` (vector): the lowest corner of a box that they touch, in the world
+- `--max` (vector): the highest corner of the box
+- `--limit` (integer, default `100`): no more results than this, 0 for all.
+  `total` counts them all
+
+## `brush.get`
+
+Show a brush with its sides. `normal`, `distance` and `points`, the corners of a
+side, are in the world. `texture` is the matrix that `brush.set` takes. Needs
+the files of the engine.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brush` (integer, required): its number in the entity, from 0
+
+## `brush.create`
+
+Add a brush: a box from `min` to `max`, or any convex shape by its corners.
+Places are in the world, whatever entity it is for. The world has to be closed
+for a level to compile: walls of a room touch or overlap. Needs the files of the
+engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `material` (string, required): for all sides, like `textures/common/caulk`
+- `--min` (vector): the lowest corner of the box
+- `--max` (vector): the highest corner of the box
+- `--points` (list of vector): the corners instead of a box, 4 to 64 in any
+  order. On a command line one `--points "x y z"` for each
+- `--entity` (string, default `"#0"`): the entity that it is for, the world if
+  there is none
+
+## `brush.set`
+
+Change the material or the texture of brushes, and the material of patches.
+Needs the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+- `--material` (string): the new one
+- `--texture` (list of vector): the matrix from places on a side to the texture,
+  two rows of three numbers: a scale and a shear, and a shift. `"0.015625 0 0"
+  "0 0.015625 0"` repeats it every 64 units. An option for each row on a command
+  line
+- `--side` (integer): only this side of a brush, as `brush.get` numbers them.
+  All of them if there is none
+
+## `brush.assign`
+
+Give brushes and patches to another entity. They stay where they are in the
+world, and get new numbers. Needs the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+- `--to` (string, required): the entity that gets them, `#0` for the world
+
+## `brush.delete`
+
+Delete brushes and patches of an entity. Those behind them get new numbers.
+`left` is how many it still has. Needs the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+
+## `brush.move`
+
+Move brushes and patches of an entity. Needs the files of the engine. Changes
+files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+- `--by` (vector, required): how far, in the world
+- `--lockTextures` (boolean, default `true`): textures of brushes go with them,
+  or with false they stay where they are in the world. Brushes in the format of
+  Quake can't lock them
+
+## `brush.rotate`
+
+Turn brushes and patches of an entity. Needs the files of the engine. Changes
+files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+- `--degrees` (number, required): counterclockwise if the axis points at you, so
+  about the default axis it turns from x to y
+- `--axis` (vector, default `[0, 0, 1]`): a direction in the world
+- `--about` (vector): the point in the world that stays where it is, the middle
+  of them all if there is none
+- `--lockTextures` (boolean, default `true`): textures of brushes go with them,
+  or with false they stay where they are in the world. Brushes in the format of
+  Quake can't lock them
+
+## `brush.scale`
+
+Scale or mirror brushes and patches of an entity. Needs the files of the engine.
+Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `brushes` (list of integer, required): their numbers in the entity, from 0.
+  Patches count as well
+- `--factors` (vector, required): one for each axis of the world. -1 mirrors, 0
+  is an error
+- `--about` (vector): the point in the world that stays where it is, the middle
+  of them all if there is none
+- `--lockTextures` (boolean, default `true`): textures of brushes go with them,
+  or with false they stay where they are in the world. Brushes in the format of
+  Quake can't lock them
+
+## `patch.get`
+
+Show a patch, a curved surface, as `patch.create` takes it. `points` are in the
+world. Needs the files of the engine.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `entity` (string, required): its name, or `#<number>` as results have it for
+  one without a name of its own. `#0` is the world. A shell takes # for a
+  comment, so put it in quotes
+- `patch` (integer, required): its number in the entity, from 0. Brushes count
+  as well
+
+## `patch.create`
+
+Add a patch, a curved surface. It is seen from one side: if columns go to the
+right and rows go up, from where you look at it. A patch doesn't close the
+world, it needs a brush behind it. `brush.find`, `brush.set`, `brush.move`,
+`brush.rotate`, `brush.scale`, `brush.assign` and `brush.delete` work on
+patches, too. Needs the files of the engine. Changes files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `material` (string, required): like `textures/common/caulk`
+- `--columns` (integer, required): how many columns of points it has. Columns
+  and rows are odd numbers from 3
+- `--points` (list of vector, required): all points in the world, column by
+  column. The curve goes through every other one, those between pull it. On a
+  command line one `--points "x y z"` for each
+- `--texture` (list of number): texture coordinates, two numbers for each point.
+  Without them the texture follows the length of the surface and repeats every
+  64 units
+- `--horizontalSubdivisions` (integer, default `0`): how finely it is divided, 0
+  leaves it to the engine
+- `--verticalSubdivisions` (integer, default `0`): how finely it is divided, 0
+  leaves it to the engine
+- `--entity` (string, default `"#0"`): the entity that it is for, the world if
+  there is none
 
 ## `engine.info`
 

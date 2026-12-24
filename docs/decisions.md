@@ -491,3 +491,10 @@ file, `EditMapQuery` and `EditMapChanges` translate for the operations and the
 editor.
 Passed over: coordinates of the entity, which a person or an agent has to
 convert, and gets wrong for an entity with a `rotation`.
+
+## 71. A brush that is no box is given by its corners
+
+The smallest convex shape around them, so there is no wrong order and nothing
+that is open. Planes, as the file has them, are easy to get wrong by a sign.
+Passed over: the text of the map format as a parameter, which every caller
+would have to learn; `file.write` can do that already.
