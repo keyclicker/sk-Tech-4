@@ -56,8 +56,6 @@ These have callers in the game or the engine.
   without a falloff image crashes when it is bound.
 - `renderer/Image_process.cpp` `R_SetAlphaNormalDivergence`: integer
   division, a normal has only -1, 0 and 1 in it. Nobody calls it.
-- `framework/async/ServerScan.cpp` `InfoResponse`: addresses are compared
-  with `memcmp`, padding included, so a server may be listed twice.
 - `renderer/Model.cpp` `ConvertASEToModelSurfaces`: `web-debug` traps with
   an alignment fault in the demo map (`web-map`).
 

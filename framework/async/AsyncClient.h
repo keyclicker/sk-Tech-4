@@ -67,7 +67,6 @@ enum clientUpdateState_t {
 	UPDATE_NONE,
 	UPDATE_SENT,
 	UPDATE_READY,
-	UPDATE_DLING,
 	UPDATE_DONE
 };
 
@@ -114,7 +113,7 @@ public:
 
 	void SendVersionCheck( bool fromMenu = false );
 	// pass NULL for the keys you don't care to auth for
-	// returns false if internet link doesn't appear to be available
+	// returns false if there is no master server to ask
 	bool SendAuthCheck( const char *cdkey, const char *xpkey );
 
 	void PacifierUpdate();
@@ -165,15 +164,9 @@ private:
 	int                 updateSentTime;
 	idStr               updateMSG;
 	idStr               updateURL;
-	bool                updateDirectDownload;
-	idStr               updateFile;
-	dlMime_t            updateMime;
-	idStr               updateFallback;
 	bool                showUpdateMessage;
 
 	backgroundDownload_t backgroundDownload;
-	int                  dltotal;
-	int                  dlnow;
 
 	int lastFrameDelta;
 
@@ -215,7 +208,6 @@ private:
 	void ProcessReliableMessagePure( const idBitMsg &msg );
 	static const char *HandleGuiCommand( const char *cmd );
 	const char *HandleGuiCommandInternal( const char *cmd );
-	void SendVersionDLUpdate( int state );
 	void HandleDownloads();
 	void Idle();
 	int UpdateTime( int clamp );

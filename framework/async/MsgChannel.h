@@ -51,12 +51,17 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // max length of a message, which may
 // be fragmented into multiple packets
-#define MAX_MESSAGE_SIZE          16384
-#define CONNECTIONLESS_MESSAGE_ID -1 // id for connectionless messages
-#define CONNECTIONLESS_MESSAGE_ID_MASK \
-	0x7FFF // value to mask away connectionless message id
+constexpr int MAX_MESSAGE_SIZE = 16384;
 
-#define MAX_MSG_QUEUE_SIZE 16384 // must be a power of 2
+// id for connectionless messages, and the mask that keeps other ids off it
+constexpr int CONNECTIONLESS_MESSAGE_ID = -1;
+constexpr int CONNECTIONLESS_MESSAGE_ID_MASK = 0x7FFF;
+
+constexpr int MAX_MSG_QUEUE_SIZE = 16384; // must be a power of 2
+
+// On the wire a message has a header and is compressed. What does not
+// compress grows, by half at worst: a lone zero word becomes two words
+constexpr int MAX_PACKED_MESSAGE_SIZE = MAX_MESSAGE_SIZE * 3 / 2 + 16;
 
 class idMsgQueue {
 public:
@@ -95,6 +100,7 @@ public:
 
 	void Init( const netadr_t adr, const int id );
 	void Shutdown();
+	bool IsOpen() const { return compressor != nullptr; }
 	void ResetRate();
 
 	// Sets the maximum outgoing rate.
@@ -138,7 +144,7 @@ public:
 	// Processes the incoming message. Returns true when a complete message
 	// is ready for further processing. In that case the read pointer of msg
 	// points to the first byte ready for reading, and sequence is set to
-	// the sequence number of the message.
+	// the sequence number of the message. Nothing in the packet is trusted.
 	bool Process( const netadr_t from, int time, idBitMsg &msg, int &sequence );
 
 	// Sends a reliable message, in order and without duplicates.
@@ -152,10 +158,12 @@ public:
 	void ClearReliableMessages();
 
 private:
-	netadr_t      remoteAddress; // address of remote host
-	int           id;      // our identification used instead of port number
-	int           maxRate; // maximum number of bytes that may go out per second
-	idCompressor *compressor; // compressor used for data compression
+	netadr_t remoteAddress; // address of remote host
+	int      id;            // our identification used instead of port number
+	int      maxRate; // maximum number of bytes that may go out per second
+
+	// used for data compression, there is none while the channel is closed
+	std::unique_ptr<idCompressor> compressor;
 
 	// variables to control the outgoing rate
 	int lastSendTime;  // last time data was sent out
@@ -183,13 +191,13 @@ private:
 	// outgoing fragment buffer
 	bool     unsentFragments;
 	int      unsentFragmentStart;
-	byte     unsentBuffer[MAX_MESSAGE_SIZE];
+	byte     unsentBuffer[MAX_PACKED_MESSAGE_SIZE];
 	idBitMsg unsentMsg;
 
 	// incoming fragment assembly buffer
 	int  fragmentSequence;
 	int  fragmentLength;
-	byte fragmentBuffer[MAX_MESSAGE_SIZE];
+	byte fragmentBuffer[MAX_PACKED_MESSAGE_SIZE];
 
 	// reliable messages
 	idMsgQueue reliableSend;

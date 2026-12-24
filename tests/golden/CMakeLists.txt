@@ -29,6 +29,11 @@ else()
 	add_dependencies( sktech4-golden ${games} )
 endif()
 
+# it plays both ends of a connection
+if( NOT EMSCRIPTEN )
+	target_sources( sktech4-golden PRIVATE network_test.cpp )
+endif()
+
 # in Node, with the files of the machine
 if( EMSCRIPTEN )
 	sktech4_web_engine( sktech4-golden )
@@ -59,6 +64,10 @@ list( GET games 0 first_game )
 foreach( group decl gui map )
 	sktech4_add_golden_test( ${group} ${first_game} )
 endforeach()
+
+if( NOT EMSCRIPTEN )
+	sktech4_add_golden_test( network ${first_game} )
+endif()
 
 # what the game modules have a copy of each
 foreach( group script save game )

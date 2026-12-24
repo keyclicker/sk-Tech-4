@@ -87,17 +87,18 @@ enum authReplyMsg_t {
 };
 
 struct challenge_t {
-	netadr_t       address;   // client address
-	int            clientId;  // client identification
-	int            challenge; // challenge code
-	int            time;      // time the challenge was created
-	int            pingTime;  // time the challenge response was sent to client
-	bool           connected; // true if the client is connected
-	authState_t    authState; // local state regarding the client
-	authReply_t    authReply; // cd key check replies
-	authReplyMsg_t authReplyMsg;   // default auth messages
-	idStr          authReplyPrint; // custom msg
-	char           guid[12];       // guid
+	netadr_t address = {};  // client address
+	int      clientId = 0;  // client identification
+	int      challenge = 0; // challenge code
+	int      time = 0;      // time the challenge was created
+	int      pingTime = 0;  // time the challenge response was sent to client
+	bool     connected = false; // true if the client is connected
+
+	authState_t    authState = CDK_WAIT;  // local state regarding the client
+	authReply_t    authReply = AUTH_NONE; // cd key check replies
+	authReplyMsg_t authReplyMsg = AUTH_REPLY_WAITING; // default auth messages
+	idStr          authReplyPrint;                    // custom msg
+	char           guid[12] = {};                     // guid
 };
 
 enum serverClientState_t {
@@ -256,7 +257,7 @@ private:
 	void ProcessReliableClientMessages( int clientNum );
 	void ProcessChallengeMessage( const netadr_t from, const idBitMsg &msg );
 	void ProcessConnectMessage( const netadr_t from, const idBitMsg &msg );
-	void ProcessRemoteConsoleMessage(
+	bool ProcessRemoteConsoleMessage(
 		const netadr_t from, const idBitMsg &msg );
 	void ProcessGetInfoMessage( const netadr_t from, const idBitMsg &msg );
 	bool ConnectionlessMessage( const netadr_t from, const idBitMsg &msg );

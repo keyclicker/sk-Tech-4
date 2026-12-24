@@ -36,6 +36,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../../idlib/precompiled.h"
 
+#include <climits>
+
 #include "AsyncNetwork.h"
 
 #include "../Session_local.h"
@@ -106,8 +108,6 @@ void idAsyncClient::Shutdown() {
 	guiNetMenu = nullptr;
 	updateMSG.Clear();
 	updateURL.Clear();
-	updateFile.Clear();
-	updateFallback.Clear();
 	backgroundDownload.url.url.Clear();
 	dlList.Clear();
 }
@@ -420,9 +420,8 @@ void idAsyncClient::GetNETServers() {
 	msg.WriteBits( cvarSystem->GetCVarInteger( "gui_filter_players" ), 2 );
 	msg.WriteBits( cvarSystem->GetCVarInteger( "gui_filter_gameType" ), 2 );
 
-	netadr_t adr;
-	if ( idAsyncNetwork::GetMasterAddress( 0, adr ) ) {
-		clientPort.SendPacket( adr, msg.GetData(), msg.GetSize() );
+	if ( !idAsyncNetwork::SendToMaster( clientPort, msg ) ) {
+		common->Printf( "No master server to ask, set net_master0\n" );
 	}
 }
 
@@ -798,6 +797,12 @@ void idAsyncClient::ProcessUnreliableServerMessage( const idBitMsg &msg ) {
 			msg.ReadDeltaDict( serverSI, nullptr );
 			pureWait = serverSI.GetBool( "si_pure" );
 
+			if ( !idAsyncNetwork::IsValidGameClock(
+					 serverGameFrame, serverGameTime ) ) {
+				common->Printf( "ignoring gameinit with a bad game time\n" );
+				break;
+			}
+
 			InitGame(
 				serverGameInitId, serverGameFrame, serverGameTime, serverSI );
 
@@ -846,6 +851,12 @@ void idAsyncClient::ProcessUnreliableServerMessage( const idBitMsg &msg ) {
 			numDuplicatedUsercmds = msg.ReadByte();
 			aheadOfServer = msg.ReadShort();
 
+			if ( !idAsyncNetwork::IsValidGameClock(
+					 snapshotGameFrame, snapshotGameTime ) ) {
+				common->Error(
+					"snapshot %d has a bad game time", snapshotSequence );
+			}
+
 			// read the game snapshot
 			game->ClientReadSnapshot( clientNum, snapshotSequence,
 				snapshotGameFrame, snapshotGameTime, numDuplicatedUsercmds,
@@ -855,11 +866,13 @@ void idAsyncClient::ProcessUnreliableServerMessage( const idBitMsg &msg ) {
 			for ( last = nullptr, i = msg.ReadByte(); i < MAX_ASYNC_CLIENTS;
 				i = msg.ReadByte() ) {
 				numUsercmds = msg.ReadByte();
-				if ( numUsercmds > MAX_USERCMD_RELAY ) {
-					common->Error( "snapshot %d contains too many user "
-								   "commands for client %d",
+
+				// what is read past the end of a message is -1
+				if ( i < 0 || numUsercmds < 0
+					|| numUsercmds > MAX_USERCMD_RELAY ) {
+					common->Error( "snapshot %d contains bad user commands "
+								   "for client %d",
 						snapshotSequence, i );
-					break;
 				}
 				for ( j = 0; j < numUsercmds; j++ ) {
 					index =
@@ -893,9 +906,11 @@ void idAsyncClient::ProcessUnreliableServerMessage( const idBitMsg &msg ) {
 			}
 
 			// if the snapshot is newer than the clients current game time
+			// or so far behind it that the user commands do not reach back
 			if ( gameTime < snapshotGameTime
 				|| gameTime > snapshotGameTime
-						+ idAsyncNetwork::clientMaxPrediction.GetInteger() ) {
+						+ idAsyncNetwork::clientMaxPrediction.GetInteger()
+				|| gameFrame - snapshotGameFrame > MAX_USERCMD_BACKUP ) {
 				gameFrame = snapshotGameFrame;
 				gameTime = snapshotGameTime;
 				gameTimeResidual = idMath::ClampInt(
@@ -1006,15 +1021,41 @@ idAsyncClient::ReadLocalizedServerString
 void idAsyncClient::ReadLocalizedServerString(
 	const idBitMsg &msg, char *out, int maxLen ) {
 	msg.ReadString( out, maxLen );
+
 	// look up localized string. if the message is not an #str_ format, we'll
 	// just get it back unchanged
-	idStr::snPrintf(
-		out, maxLen - 1, "%s", common->GetLanguageDict()->GetString( out ) );
+	const char *localized = common->GetLanguageDict()->GetString( out );
+	if ( localized != out ) {
+		idStr::Copynz( out, localized, maxLen );
+	}
+}
+
+/*
+==================
+SetCVarsFromServer
+
+A server decides about the cvars of one kind, not about all of the client's
+==================
+*/
+static void SetCVarsFromServer( const idDict &info, int flag ) {
+	idDict allowed;
+
+	for ( int i = 0; i < info.GetNumKeyVals(); i++ ) {
+		const idKeyValue *kv = info.GetKeyVal( i );
+		const idCVar     *cvar = cvarSystem->Find( kv->GetKey() );
+
+		if ( cvar && ( cvar->GetFlags() & flag ) ) {
+			allowed.Set( kv->GetKey(), kv->GetValue() );
+		}
+	}
+	cvarSystem->SetCVarsFromDict( allowed );
 }
 
 /*
 ==================
 idAsyncClient::ProcessReliableServerMessages
+
+Any of them can end the connection, the rest is of no interest then
 ==================
 */
 void idAsyncClient::ProcessReliableServerMessages() {
@@ -1024,12 +1065,17 @@ void idAsyncClient::ProcessReliableServerMessages() {
 
 	msg.Init( msgBuf, sizeof( msgBuf ) );
 
-	while ( channel.GetReliableMessage( msg ) ) {
+	while ( clientState >= CS_CONNECTED && channel.GetReliableMessage( msg ) ) {
 		id = msg.ReadByte();
 		switch ( id ) {
 			case SERVER_RELIABLE_MESSAGE_CLIENTINFO: {
 				int clientNum;
 				clientNum = msg.ReadByte();
+
+				if ( clientNum < 0 || clientNum >= MAX_ASYNC_CLIENTS ) {
+					common->Printf( "user info of bad client %d\n", clientNum );
+					break;
+				}
 
 				idDict &info = sessLocal.mapSpawnData.userInfo[clientNum];
 				bool    haveBase = ( msg.ReadBits( 1 ) != 0 );
@@ -1043,7 +1089,7 @@ void idAsyncClient::ProcessReliableServerMessages() {
 				// server forces us to a different userinfo
 				if ( clientNum == idAsyncClient::clientNum ) {
 					common->DPrintf( "local user info modified by server\n" );
-					cvarSystem->SetCVarsFromDict( info );
+					SetCVarsFromServer( info, CVAR_USERINFO );
 
 					// don't emit back
 					cvarSystem->ClearModifiedFlags( CVAR_USERINFO );
@@ -1054,7 +1100,7 @@ void idAsyncClient::ProcessReliableServerMessages() {
 			case SERVER_RELIABLE_MESSAGE_SYNCEDCVARS: {
 				idDict &info = sessLocal.mapSpawnData.syncedCVars;
 				msg.ReadDeltaDict( info, &info );
-				cvarSystem->SetCVarsFromDict( info );
+				SetCVarsFromServer( info, CVAR_NETWORKSYNC );
 				if ( !idAsyncNetwork::allowCheats.GetBool() ) {
 					cvarSystem->ResetFlaggedVariables( CVAR_CHEAT );
 				}
@@ -1077,6 +1123,9 @@ void idAsyncClient::ProcessReliableServerMessages() {
 						common->GetLanguageDict()->GetString( "#str_04319" ),
 						true );
 					session->StartMenu();
+				} else if ( clientNum < 0 || clientNum >= MAX_ASYNC_CLIENTS ) {
+					common->Printf(
+						"disconnect of bad client %d\n", clientNum );
 				} else {
 					common->Printf( "client %d %s\n", clientNum, string );
 					cmdSystem->BufferCommandText( CMD_EXEC_NOW,
@@ -1145,6 +1194,15 @@ void idAsyncClient::ProcessChallengeResponseMessage(
 	msg.ReadString( serverGameBase, MAX_STRING_CHARS );
 	msg.ReadString( serverGame, MAX_STRING_CHARS );
 
+	if ( !idAsyncNetwork::IsValidGameDirectory( serverGameBase )
+		|| !idAsyncNetwork::IsValidGameDirectory( serverGame ) ) {
+		common->Printf( "The server has a bad mod directory (%s-%s). Aborting "
+						"the connection..\n",
+			serverGameBase, serverGame );
+		cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "disconnect\n" );
+		return;
+	}
+
 	// the server is running a different game... we need to reload in the
 	// correct fs_game even pure pak checks would fail if we didn't, as there
 	// are files we may not even see atm NOTE: we could read the pure list from
@@ -1194,7 +1252,7 @@ idAsyncClient::ProcessConnectResponseMessage
 */
 void idAsyncClient::ProcessConnectResponseMessage(
 	const netadr_t from, const idBitMsg &msg ) {
-	int    serverGameInitId, serverGameFrame, serverGameTime;
+	int    serverClientNum, serverGameInitId, serverGameFrame, serverGameTime;
 	idDict serverSI;
 
 	if ( clientState >= CS_CONNECTED ) {
@@ -1215,15 +1273,23 @@ void idAsyncClient::ProcessConnectResponseMessage(
 	common->Printf(
 		"received connect response from %s\n", Sys_NetAdrToString( from ) );
 
-	channel.Init( from, clientId );
-	clientNum = msg.ReadLong();
-	clientState = CS_CONNECTED;
-	lastPacketTime = -9999;
-
+	serverClientNum = msg.ReadLong();
 	serverGameInitId = msg.ReadLong();
 	serverGameFrame = msg.ReadLong();
 	serverGameTime = msg.ReadLong();
 	msg.ReadDeltaDict( serverSI, nullptr );
+
+	if ( serverClientNum < 0 || serverClientNum >= MAX_ASYNC_CLIENTS
+		|| !idAsyncNetwork::IsValidGameClock(
+			serverGameFrame, serverGameTime ) ) {
+		common->Printf( "Bad connect response ignored.\n" );
+		return;
+	}
+
+	channel.Init( from, clientId );
+	clientNum = serverClientNum;
+	clientState = CS_CONNECTED;
+	lastPacketTime = -9999;
 
 	InitGame( serverGameInitId, serverGameFrame, serverGameTime, serverSI );
 
@@ -1289,7 +1355,9 @@ void idAsyncClient::ProcessInfoResponseMessage(
 			"server IP = %s\n", Sys_NetAdrToString( serverInfo.adr ) );
 		serverInfo.serverInfo.Print();
 	}
-	for ( i = msg.ReadByte(); i < MAX_ASYNC_CLIENTS; i = msg.ReadByte() ) {
+	for ( i = msg.ReadByte(); i >= 0 && i < MAX_ASYNC_CLIENTS
+		&& serverInfo.clients < MAX_ASYNC_CLIENTS;
+		i = msg.ReadByte() ) {
 		serverInfo.pings[serverInfo.clients] = msg.ReadShort();
 		serverInfo.rate[serverInfo.clients] = msg.ReadLong();
 		msg.ReadString( serverInfo.nickname[serverInfo.clients], MAX_NICKLEN );
@@ -1376,20 +1444,16 @@ idAsyncClient::ProcessServersListMessage
 */
 void idAsyncClient::ProcessServersListMessage(
 	const netadr_t from, const idBitMsg &msg ) {
-	if ( !Sys_CompareNetAdrBase( idAsyncNetwork::GetMasterAddress(), from ) ) {
+	if ( !idAsyncNetwork::IsMasterAddress( from ) ) {
 		common->DPrintf(
 			"received a server list from %s - not a valid master\n",
 			Sys_NetAdrToString( from ) );
 		return;
 	}
-	while ( msg.GetRemaingData() ) {
-		int a, b, c, d;
-		a = msg.ReadByte();
-		b = msg.ReadByte();
-		c = msg.ReadByte();
-		d = msg.ReadByte();
-		serverList.AddServer( serverList.Num(),
-			va( "%i.%i.%i.%i:%i", a, b, c, d, msg.ReadShort() ) );
+	while ( msg.GetRemaingData() >= 6 ) {
+		netadr_t adr;
+		msg.ReadNetadr( &adr );
+		serverList.AddServer( serverList.Num(), Sys_NetAdrToString( adr ) );
 	}
 }
 
@@ -1404,7 +1468,7 @@ void idAsyncClient::ProcessAuthKeyMessage(
 	char               read_string[MAX_STRING_CHARS];
 	const char        *retkey;
 	authBadKeyStatus_t authBadStatus;
-	int                key_index;
+	int                key_index; // 0 is Doom 3, 1 the expansion
 	bool               valid[2];
 	idStr              auth_msg;
 
@@ -1426,7 +1490,7 @@ void idAsyncClient::ProcessAuthKeyMessage(
 				idAsyncNetwork::BuildInvalidKeyMsg( auth_msg, valid );
 				break;
 			case AUTHKEY_BAD_BANNED:
-				key_index = msg.ReadByte();
+				key_index = ( msg.ReadByte() == 1 ) ? 1 : 0;
 				auth_msg = common->GetLanguageDict()->GetString(
 					va( "#str_0719%1d", 6 + key_index ) );
 				auth_msg += "\n";
@@ -1435,7 +1499,7 @@ void idAsyncClient::ProcessAuthKeyMessage(
 				valid[key_index] = false;
 				break;
 			case AUTHKEY_BAD_INUSE:
-				key_index = msg.ReadByte();
+				key_index = ( msg.ReadByte() == 1 ) ? 1 : 0;
 				auth_msg = common->GetLanguageDict()->GetString(
 					va( "#str_0719%1d", 8 + key_index ) );
 				auth_msg += "\n";
@@ -1512,12 +1576,9 @@ void idAsyncClient::ProcessVersionMessage(
 	common->Printf( "A new version is available\n" );
 	msg.ReadString( string, MAX_STRING_CHARS );
 	updateMSG = string;
-	updateDirectDownload = ( msg.ReadByte() != 0 );
+	msg.ReadByte(); // if the engine should download and run it: never
 	msg.ReadString( string, MAX_STRING_CHARS );
 	updateURL = string;
-	updateMime = (dlMime_t)msg.ReadByte();
-	msg.ReadString( string, MAX_STRING_CHARS );
-	updateFallback = string;
 	updateState = UPDATE_READY;
 }
 
@@ -1681,7 +1742,7 @@ void idAsyncClient::ConnectionlessMessage(
 	}
 
 	// from master server:
-	if ( Sys_CompareNetAdrBase( from, idAsyncNetwork::GetMasterAddress() ) ) {
+	if ( idAsyncNetwork::IsMasterAddress( from ) ) {
 		// server list
 		if ( idStr::Icmp( string, "servers" ) == 0 ) {
 			ProcessServersListMessage( from, msg );
@@ -1741,6 +1802,7 @@ void idAsyncClient::ConnectionlessMessage(
 
 	if ( idStr::Icmp( string, "downloadInfo" ) == 0 ) {
 		ProcessDownloadInfoMessage( from, msg );
+		return;
 	}
 
 	if ( idStr::Icmp( string, "authrequired" ) == 0 ) {
@@ -1797,7 +1859,11 @@ void idAsyncClient::ProcessMessage( const netadr_t from, idBitMsg &msg ) {
 
 	lastPacketTime = clientTime;
 	ProcessReliableServerMessages();
-	ProcessUnreliableServerMessage( msg );
+
+	// one of them may have been the last
+	if ( clientState >= CS_CONNECTED ) {
+		ProcessUnreliableServerMessage( msg );
+	}
 }
 
 /*
@@ -1858,8 +1924,7 @@ void idAsyncClient::SetupConnection() {
 			if ( xpkey ) {
 				msg.WriteString( xpkey );
 			}
-			clientPort.SendPacket( idAsyncNetwork::GetMasterAddress(),
-				msg.GetData(), msg.GetSize() );
+			idAsyncNetwork::SendToMaster( clientPort, msg );
 		}
 	} else {
 		return;
@@ -2082,36 +2147,13 @@ void idAsyncClient::SendVersionCheck( bool fromMenu ) {
 	msg.WriteLong( ASYNC_PROTOCOL_VERSION );
 	msg.WriteString( cvarSystem->GetCVarString( "si_version" ) );
 	msg.WriteString( cvarSystem->GetCVarString( "com_guid" ) );
-	clientPort.SendPacket(
-		idAsyncNetwork::GetMasterAddress(), msg.GetData(), msg.GetSize() );
-
-	common->DPrintf( "sent a version check request\n" );
+	if ( idAsyncNetwork::SendToMaster( clientPort, msg ) ) {
+		common->DPrintf( "sent a version check request\n" );
+	}
 
 	updateState = UPDATE_SENT;
 	updateSentTime = clientTime;
 	showUpdateMessage = fromMenu;
-}
-
-/*
-==================
-idAsyncClient::SendVersionDLUpdate
-
-sending those packets is not strictly necessary. just a way to tell the update
-server about what is going on. allows the update server to have a more precise
-view of the overall network load for the updates
-==================
-*/
-void idAsyncClient::SendVersionDLUpdate( int state ) {
-	idBitMsg msg;
-	byte     msgBuf[MAX_MESSAGE_SIZE];
-
-	msg.Init( msgBuf, sizeof( msgBuf ) );
-	msg.WriteShort( CONNECTIONLESS_MESSAGE_ID );
-	msg.WriteString( "versionDL" );
-	msg.WriteLong( ASYNC_PROTOCOL_VERSION );
-	msg.WriteShort( state );
-	clientPort.SendPacket(
-		idAsyncNetwork::GetMasterAddress(), msg.GetData(), msg.GetSize() );
 }
 
 /*
@@ -2133,86 +2175,11 @@ void idAsyncClient::HandleDownloads() {
 	} else if ( backgroundDownload.completed ) {
 		// only enter these if the download slot is free
 		if ( updateState == UPDATE_READY ) {
-			//
+			updateState = UPDATE_DONE;
 			if ( session->MessageBox( MSG_YESNO, updateMSG,
 					 common->GetLanguageDict()->GetString( "#str_04330" ), true,
 					 "yes" )[0] ) {
-				if ( !updateDirectDownload ) {
-					sys->OpenURL( updateURL, true );
-					updateState = UPDATE_DONE;
-				} else {
-					// we're just creating the file at toplevel inside
-					// fs_savepath
-					updateURL.ExtractFileName( updateFile );
-					idFile_Permanent *f = static_cast<idFile_Permanent *>(
-						fileSystem->OpenFileWrite( updateFile ) );
-					dltotal = 0;
-					dlnow = 0;
-
-					backgroundDownload.completed = false;
-					backgroundDownload.opcode = DLTYPE_URL;
-					backgroundDownload.f = f;
-					backgroundDownload.url.status = DL_WAIT;
-					backgroundDownload.url.dlnow = 0;
-					backgroundDownload.url.dltotal = 0;
-					backgroundDownload.url.url = updateURL;
-					fileSystem->BackgroundDownload( &backgroundDownload );
-
-					updateState = UPDATE_DLING;
-					SendVersionDLUpdate( 0 );
-					session->DownloadProgressBox( &backgroundDownload,
-						va( "Downloading %s\n", updateFile.c_str() ) );
-					updateState = UPDATE_DONE;
-					if ( backgroundDownload.url.status == DL_DONE ) {
-						SendVersionDLUpdate( 1 );
-						idStr fullPath = f->GetFullPath();
-						fileSystem->CloseFile( f );
-						if ( session->MessageBox( MSG_YESNO,
-								 common->GetLanguageDict()->GetString(
-									 "#str_04331" ),
-								 common->GetLanguageDict()->GetString(
-									 "#str_04332" ),
-								 true, "yes" )[0] ) {
-							if ( updateMime == FILE_EXEC ) {
-								sys->StartProcess( fullPath, true );
-							} else {
-								sys->OpenURL(
-									va( "file://%s", fullPath.c_str() ), true );
-							}
-						} else {
-							session->MessageBox( MSG_OK,
-								va( common->GetLanguageDict()->GetString(
-										"#str_04333" ),
-									fullPath.c_str() ),
-								common->GetLanguageDict()->GetString(
-									"#str_04334" ),
-								true );
-						}
-					} else {
-						if ( backgroundDownload.url.dlerror[0] ) {
-							common->Warning(
-								"update download failed. curl error: %s",
-								backgroundDownload.url.dlerror );
-						}
-						SendVersionDLUpdate( 2 );
-						idStr name = f->GetName();
-						fileSystem->CloseFile( f );
-						fileSystem->RemoveFile( name );
-						session->MessageBox( MSG_OK,
-							common->GetLanguageDict()->GetString(
-								"#str_04335" ),
-							common->GetLanguageDict()->GetString(
-								"#str_04336" ),
-							true );
-						if ( updateFallback.Length() ) {
-							sys->OpenURL( updateFallback.c_str(), true );
-						} else {
-							common->Printf( "no fallback URL\n" );
-						}
-					}
-				}
-			} else {
-				updateState = UPDATE_DONE;
+				sys->OpenURL( updateURL, true );
 			}
 		} else if ( dlList.Num() ) {
 			int numPaks = dlList.Num();
@@ -2370,9 +2337,7 @@ bool idAsyncClient::SendAuthCheck( const char *cdkey, const char *xpkey ) {
 	msg.WriteByte( xpkey ? 1 : 0 );
 	msg.WriteString( xpkey ? xpkey : "" );
 	InitPort();
-	clientPort.SendPacket(
-		idAsyncNetwork::GetMasterAddress(), msg.GetData(), msg.GetSize() );
-	return true;
+	return idAsyncNetwork::SendToMaster( clientPort, msg );
 }
 
 /*
@@ -2445,12 +2410,31 @@ void idAsyncClient::ProcessDownloadInfoMessage(
 		do {
 			pakIndex++;
 			pakDl = msg.ReadByte();
+
+			// the end of the message is the end of the list too
+			if ( pakDl < 0 || pakIndex >= dlCount ) {
+				pakDl = SERVER_PAK_END;
+			}
+
 			if ( pakDl == SERVER_PAK_YES ) {
 				msg.ReadString( buf, MAX_STRING_CHARS );
 				entry.filename = buf;
 				msg.ReadString( buf, MAX_STRING_CHARS );
 				entry.url = buf;
 				entry.size = msg.ReadLong();
+
+				// it becomes a pack below the save path, and nothing else
+				if ( entry.size < 0 || entry.size > INT_MAX - totalDlSize
+					|| !entry.filename.CheckExtension( ".pk4" )
+					|| strstr( entry.filename, ".." )
+					|| strpbrk( entry.filename, "\\:" ) ) {
+					common->Warning(
+						"bad download '%s' from the server, ignored",
+						entry.filename.c_str() );
+					gotAllFiles = false;
+					continue;
+				}
+
 				// checksums are not transmitted, we read them from the dl
 				// request we sent
 				entry.checksum = dlChecksums[pakIndex];
@@ -2468,8 +2452,6 @@ void idAsyncClient::ProcessDownloadInfoMessage(
 				common->Printf( "no download offered for %s ( 0x%x )\n",
 					entry.filename.c_str(), dlChecksums[pakIndex] );
 				gotAllFiles = false;
-			} else {
-				assert( pakDl == SERVER_PAK_END );
 			}
 		} while ( pakDl != SERVER_PAK_END );
 		if ( dlList.Num() < dlCount ) {

@@ -139,5 +139,5 @@ node web/serve.mjs build/web-debug/www
 
 - New source files go into the `CMakeLists.txt` of their directory.
 - `base.so` and `d3xp.so` have their own copy of `idlib` and its state.
-- A dedicated server announces itself on the internet unless
-  `net_LANServer` is 1.
+- Servers are announced to and looked up at a master server only if
+  `net_master0` names one. `net_LANServer 1` limits a server to the LAN.

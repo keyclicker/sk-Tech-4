@@ -99,8 +99,9 @@ idCVar idAsyncNetwork::clientRemoteConsoleAddress(
 idCVar idAsyncNetwork::clientRemoteConsolePassword(
 	"net_clientRemoteConsolePassword", "", CVAR_SYSTEM | CVAR_NOCHEAT,
 	"remote console password" );
-idCVar idAsyncNetwork::master0( "net_master0", IDNET_HOST ":" IDNET_MASTER_PORT,
-	CVAR_SYSTEM | CVAR_ROM, "idnet master server address" );
+idCVar idAsyncNetwork::master0( "net_master0", "", CVAR_SYSTEM | CVAR_ARCHIVE,
+	"main master server address. Servers announce themselves there and clients "
+	"ask it for servers. id's own one is gone, so there is none by default" );
 idCVar idAsyncNetwork::master1( "net_master1", "", CVAR_SYSTEM | CVAR_ARCHIVE,
 	"1st master server address" );
 idCVar idAsyncNetwork::master2( "net_master2", "", CVAR_SYSTEM | CVAR_ARCHIVE,
@@ -123,7 +124,6 @@ idCVar idAsyncNetwork::clientDownload( "net_clientDownload", "1",
 	CVAR_SYSTEM | CVAR_INTEGER | CVAR_ARCHIVE,
 	"client pk4 downloads policy: 0 - never, 1 - ask, 2 - always" );
 
-int      idAsyncNetwork::realTime;
 master_t idAsyncNetwork::masters[MAX_MASTER_SERVERS];
 
 /*
@@ -139,8 +139,6 @@ idAsyncNetwork::Init
 ==================
 */
 void idAsyncNetwork::Init() {
-	realTime = 0;
-
 	memset( masters, 0, sizeof( masters ) );
 	masters[0].var = &master0;
 	masters[1].var = &master1;
@@ -179,17 +177,6 @@ void idAsyncNetwork::Init() {
 idAsyncNetwork::GetMasterAddress
 ==================
 */
-netadr_t idAsyncNetwork::GetMasterAddress() {
-	netadr_t ret;
-	GetMasterAddress( 0, ret );
-	return masters[0].address;
-}
-
-/*
-==================
-idAsyncNetwork::GetMasterAddress
-==================
-*/
 bool idAsyncNetwork::GetMasterAddress( int index, netadr_t &adr ) {
 	if ( !masters[index].var ) {
 		return false;
@@ -208,12 +195,58 @@ bool idAsyncNetwork::GetMasterAddress( int index, netadr_t &adr ) {
 			return false;
 		}
 		if ( masters[index].address.port == 0 ) {
-			masters[index].address.port = atoi( IDNET_MASTER_PORT );
+			masters[index].address.port = PORT_MASTER;
 		}
 		masters[index].resolved = true;
 	}
 	adr = masters[index].address;
+	return adr.type != NA_BAD;
+}
+
+/*
+==================
+idAsyncNetwork::IsMasterAddress
+==================
+*/
+bool idAsyncNetwork::IsMasterAddress( const netadr_t &adr ) {
+	netadr_t master;
+
+	return GetMasterAddress( 0, master )
+		&& Sys_CompareNetAdrBase( adr, master );
+}
+
+/*
+==================
+idAsyncNetwork::SendToMaster
+==================
+*/
+bool idAsyncNetwork::SendToMaster( idPort &port, const idBitMsg &msg ) {
+	netadr_t master;
+
+	if ( !GetMasterAddress( 0, master ) ) {
+		return false;
+	}
+	port.SendPacket( master, msg.GetData(), msg.GetSize() );
 	return true;
+}
+
+/*
+==================
+idAsyncNetwork::IsValidGameClock
+==================
+*/
+bool idAsyncNetwork::IsValidGameClock( int frame, int time ) {
+	return frame >= 0 && frame <= MAX_SERVER_TIME && time >= 0
+		&& time <= MAX_SERVER_TIME;
+}
+
+/*
+==================
+idAsyncNetwork::IsValidGameDirectory
+==================
+*/
+bool idAsyncNetwork::IsValidGameDirectory( const char *name ) {
+	return name[0] != '.' && !strpbrk( name, "/\\:" );
 }
 
 /*
@@ -512,6 +545,11 @@ void idAsyncNetwork::Kick_f( const idCmdArgs &args ) {
 	}
 	iclient = atoi( clientId );
 
+	if ( iclient < 0 || iclient >= MAX_ASYNC_CLIENTS ) {
+		common->Printf( "no client %d\n", iclient );
+		return;
+	}
+
 	if ( server.GetLocalClientNum() == iclient ) {
 		common->Printf( "can't kick the host\n" );
 		return;
@@ -565,7 +603,12 @@ void idAsyncNetwork::UpdateUI_f( const idCmdArgs &args ) {
 		common->Warning( "idAsyncNetwork::UpdateUI_f: server is not active\n" );
 		return;
 	}
-	int clientNum = atoi( args.Args( 1 ) );
+	int clientNum = atoi( args.Argv( 1 ) );
+	if ( clientNum < 0 || clientNum >= MAX_ASYNC_CLIENTS ) {
+		common->Warning(
+			"idAsyncNetwork::UpdateUI_f: no client %d", clientNum );
+		return;
+	}
 	server.UpdateUI( clientNum );
 }
 

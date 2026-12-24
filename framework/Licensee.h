@@ -60,14 +60,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // base folder where the source code lives
 #define SOURCE_CODE_BASE_FOLDER "neo"
 
-// default idnet host address
-#ifndef IDNET_HOST
-#define IDNET_HOST "idnet.ua-corp.com"
-#endif
-
-// default idnet master port
-#ifndef IDNET_MASTER_PORT
-#define IDNET_MASTER_PORT "27650"
+// default master server port
+#ifndef PORT_MASTER
+#define PORT_MASTER 27650
 #endif
 
 // default network server port

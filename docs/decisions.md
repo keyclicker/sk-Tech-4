@@ -294,3 +294,17 @@ which keeps equal elements in order.
 Passed over: the double functions of the C library, which differ less, but
 differ; a libm of our own for `exp` and `pow` too, as no simulation code
 calls those.
+
+## 38. No master server unless a player names one
+
+id's master server is gone, but every dedicated server still announced
+itself to its host name, and every client asked it for servers, keys and
+updates. Whoever owns that name next would get to answer. `net_master0` is
+empty now and can be set: with an address in it all of id's protocol works
+as before, without one servers are found on the LAN or by address, and
+nobody waits for a key check.
+A server may offer a web page for an update, the engine no longer
+downloads and runs one. It sets only cvars that are user info or synced
+over the network.
+Passed over: a master server of our own, which somebody has to run;
+dropping the protocol, which a mod's community may still use.

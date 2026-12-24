@@ -47,8 +47,12 @@ const int NOINPUT_IDLE_TIME = 30000;
 
 const int HEARTBEAT_MSEC = 5 * 60 * 1000;
 
+// All the user info of a client, names and values. It goes to every other
+// client in one message, so it has to fit with room to spare
+const int MAX_USERINFO_SIZE = 4096;
+
 // must be kept in sync with authReplyMsg_t
-const char *authReplyMsg[] = {
+static const char *authReplyMsg[] = {
 	//	"Waiting for authorization",
 	"#str_07204",
 	//	"Client unknown to auth",
@@ -62,7 +66,7 @@ const char *authReplyMsg[] = {
 	"#str_07208",
 };
 
-const char *authReplyStr[] = {
+static const char *authReplyStr[] = {
 	"AUTH_NONE",
 	"AUTH_OK",
 	"AUTH_WAIT",
@@ -87,7 +91,6 @@ idAsyncServer::idAsyncServer() {
 	gameFrame = 0;
 	gameTime = 0;
 	gameTimeResidual = 0;
-	memset( challenges, 0, sizeof( challenges ) );
 	memset( userCmds, 0, sizeof( userCmds ) );
 	for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
 		ClearClient( i );
@@ -146,11 +149,9 @@ idAsyncServer::ClosePort
 ==================
 */
 void idAsyncServer::ClosePort() {
-	int i;
-
 	serverPort.Close();
-	for ( i = 0; i < MAX_CHALLENGES; i++ ) {
-		challenges[i].authReplyPrint.Clear();
+	for ( challenge_t &challenge : challenges ) {
+		challenge.authReplyPrint.Clear();
 	}
 }
 
@@ -183,7 +184,7 @@ void idAsyncServer::Spawn() {
 		cvarSystem->ResetFlaggedVariables( CVAR_CHEAT );
 	}
 
-	memset( challenges, 0, sizeof( challenges ) );
+	std::fill_n( challenges, MAX_CHALLENGES, challenge_t() );
 	memset( userCmds, 0, sizeof( userCmds ) );
 	for ( i = 0; i < MAX_ASYNC_CLIENTS; i++ ) {
 		ClearClient( i );
@@ -725,12 +726,10 @@ idAsyncServer::InitLocalClient
 ==================
 */
 void idAsyncServer::InitLocalClient( int clientNum ) {
-	netadr_t badAddress;
+	const netadr_t badAddress = {}; // NA_BAD
 
 	localClientNum = clientNum;
 	InitClient( clientNum, 0, 0 );
-	memset( &badAddress, 0, sizeof( badAddress ) );
-	badAddress.type = NA_BAD;
 	clients[clientNum].channel.Init( badAddress, serverId );
 	clients[clientNum].clientState = SCS_INGAME;
 	sessLocal.mapSpawnData.userInfo[clientNum] =
@@ -1357,7 +1356,10 @@ void idAsyncServer::ProcessUnreliableClientMessage(
 			break;
 		}
 		case CLIENT_UNRELIABLE_MESSAGE_PINGRESPONSE: {
-			client.clientPing = realTime - msg.ReadLong();
+			const int pingTime = msg.ReadLong();
+			if ( pingTime >= 0 && pingTime <= realTime ) {
+				client.clientPing = realTime - pingTime;
+			}
 			break;
 		}
 		case CLIENT_UNRELIABLE_MESSAGE_USERCMD: {
@@ -1366,6 +1368,11 @@ void idAsyncServer::ProcessUnreliableClientMessage(
 			// read user commands
 			clientGameFrame = msg.ReadLong();
 			numUsercmds = msg.ReadByte();
+			if ( numUsercmds < 0
+				|| !idAsyncNetwork::IsValidGameClock( clientGameFrame, 0 ) ) {
+				common->DPrintf( "client %d: bad user commands\n", clientNum );
+				break;
+			}
 			for ( last = nullptr, i = clientGameFrame - numUsercmds + 1;
 				i <= clientGameFrame; i++ ) {
 				index = i & ( MAX_USERCMD_BACKUP - 1 );
@@ -1382,7 +1389,9 @@ void idAsyncServer::ProcessUnreliableClientMessage(
 				last = &userCmds[index][clientNum];
 			}
 
-			if ( last ) {
+			if ( last
+				&& idAsyncNetwork::IsValidGameClock(
+					last->gameFrame, last->gameTime ) ) {
 				client.gameFrame = last->gameFrame;
 				client.gameTime = last->gameTime;
 			}
@@ -1405,7 +1414,24 @@ void idAsyncServer::ProcessUnreliableClientMessage(
 
 /*
 ==================
+UserInfoSize
+==================
+*/
+static int UserInfoSize( const idDict &info ) {
+	int size = 0;
+
+	for ( int i = 0; i < info.GetNumKeyVals(); i++ ) {
+		const idKeyValue *kv = info.GetKeyVal( i );
+		size += kv->GetKey().Length() + kv->GetValue().Length() + 2;
+	}
+	return size;
+}
+
+/*
+==================
 idAsyncServer::ProcessReliableClientMessages
+
+Any of them can drop the client, the rest is of no interest then
 ==================
 */
 void idAsyncServer::ProcessReliableClientMessages( int clientNum ) {
@@ -1417,13 +1443,18 @@ void idAsyncServer::ProcessReliableClientMessages( int clientNum ) {
 
 	msg.Init( msgBuf, sizeof( msgBuf ) );
 
-	while ( client.channel.GetReliableMessage( msg ) ) {
+	while ( client.clientState > SCS_ZOMBIE
+		&& client.channel.GetReliableMessage( msg ) ) {
 		id = msg.ReadByte();
 		switch ( id ) {
 			case CLIENT_RELIABLE_MESSAGE_CLIENTINFO: {
 				idDict info;
 				msg.ReadDeltaDict(
 					info, &sessLocal.mapSpawnData.userInfo[clientNum] );
+				if ( UserInfoSize( info ) > MAX_USERINFO_SIZE ) {
+					DropClient( clientNum, "sent too much user info" );
+					break;
+				}
 				SendUserInfoBroadcast( clientNum, info );
 				break;
 			}
@@ -1444,8 +1475,11 @@ void idAsyncServer::ProcessReliableClientMessages( int clientNum ) {
 				break;
 			}
 			default: {
-				// pass reliable message on to game code
-				game->ServerProcessReliableMessage( clientNum, msg );
+				// pass reliable message on to game code, which has no player
+				// before the client is in the game
+				if ( client.clientState == SCS_INGAME ) {
+					game->ServerProcessReliableMessage( clientNum, msg );
+				}
 				break;
 			}
 		}
@@ -1632,8 +1666,10 @@ void idAsyncServer::ProcessChallengeMessage(
 			outMsg.WriteLong( -1 );
 			// protocol 1.37 addition
 			outMsg.WriteByte( fileSystem->RunningD3XP() );
-			serverPort.SendPacket( idAsyncNetwork::GetMasterAddress(),
-				outMsg.GetData(), outMsg.GetSize() );
+			if ( !idAsyncNetwork::SendToMaster( serverPort, outMsg ) ) {
+				// nobody to ask, everybody is welcome
+				challenges[i].authState = CDK_OK;
+			}
 		}
 	}
 }
@@ -1856,8 +1892,7 @@ void idAsyncServer::ProcessConnectMessage(
 				outMsg.WriteString( guid );
 				// protocol 1.37 addition
 				outMsg.WriteByte( fileSystem->RunningD3XP() );
-				serverPort.SendPacket( idAsyncNetwork::GetMasterAddress(),
-					outMsg.GetData(), outMsg.GetSize() );
+				idAsyncNetwork::SendToMaster( serverPort, outMsg );
 			}
 			return;
 		default:
@@ -1877,7 +1912,7 @@ void idAsyncServer::ProcessConnectMessage(
 	// if authState == CDK_PUREOK, the check was already performed once before
 	// entering pure checks but meanwhile, the max players may have been reached
 	msg.ReadString( password, sizeof( password ) );
-	char         reason[MAX_STRING_CHARS];
+	char         reason[MAX_STRING_CHARS] = "";
 	allowReply_t reply = game->ServerAllowClient(
 		numClients, Sys_NetAdrToString( from ), guid, password, reason );
 	if ( reply != ALLOW_YES ) {
@@ -1987,7 +2022,7 @@ void idAsyncServer::ProcessConnectMessage(
 
 	// clear the challenge struct so a reconnect from this client IP starts
 	// clean
-	memset( &challenges[ichallenge], 0, sizeof( challenge_t ) );
+	challenges[ichallenge] = challenge_t();
 }
 
 /*
@@ -2102,7 +2137,7 @@ void idAsyncServer::ProcessReliablePure( int clientNum, const idBitMsg &msg ) {
 			clientNum );
 		outMsg.Init( msgBuf, sizeof( msgBuf ) );
 		outMsg.WriteByte( SERVER_RELIABLE_MESSAGE_RELOAD );
-		SendReliableMessage( clientNum, msg );
+		SendReliableMessage( clientNum, outMsg );
 		// go back to SCS_CONNECTED to sleep on the client until it goes away
 		// for a reconnect
 		clients[clientNum].clientState = SCS_CONNECTED;
@@ -2140,9 +2175,12 @@ void RConRedirect( const char *string ) {
 /*
 ==================
 idAsyncServer::ProcessRemoteConsoleMessage
+
+Returns true if a command ran, it may have changed the map. A wrong password
+must not cost the server its frame.
 ==================
 */
-void idAsyncServer::ProcessRemoteConsoleMessage(
+bool idAsyncServer::ProcessRemoteConsoleMessage(
 	const netadr_t from, const idBitMsg &msg ) {
 	idBitMsg outMsg;
 	byte     msgBuf[952];
@@ -2150,7 +2188,7 @@ void idAsyncServer::ProcessRemoteConsoleMessage(
 
 	if ( idAsyncNetwork::serverRemoteConsolePassword.GetString()[0] == '\0' ) {
 		PrintOOB( from, SERVER_PRINT_MISC, "#str_04846" );
-		return;
+		return false;
 	}
 
 	msg.ReadString( string, sizeof( string ) );
@@ -2159,7 +2197,7 @@ void idAsyncServer::ProcessRemoteConsoleMessage(
 			 string, idAsyncNetwork::serverRemoteConsolePassword.GetString() )
 		!= 0 ) {
 		PrintOOB( from, SERVER_PRINT_MISC, "#str_04847" );
-		return;
+		return false;
 	}
 
 	msg.ReadString( string, sizeof( string ) );
@@ -2177,6 +2215,7 @@ void idAsyncServer::ProcessRemoteConsoleMessage(
 	if ( noRconOutput ) {
 		PrintOOB( rconAddress, SERVER_PRINT_RCON, "#str_04848" );
 	}
+	return true;
 }
 
 /*
@@ -2216,8 +2255,9 @@ void idAsyncServer::ProcessGetInfoMessage(
 		outMsg.WriteByte( i );
 		outMsg.WriteShort( client.clientPing );
 		outMsg.WriteLong( client.channel.GetMaxOutgoingRate() );
-		outMsg.WriteString( sessLocal.mapSpawnData.userInfo[i].GetString(
-			"ui_name", "Player" ) );
+		outMsg.WriteString(
+			sessLocal.mapSpawnData.userInfo[i].GetString( "ui_name", "Player" ),
+			MAX_NICKLEN );
 	}
 	outMsg.WriteByte( MAX_ASYNC_CLIENTS );
 
@@ -2270,8 +2310,7 @@ bool idAsyncServer::ConnectionlessMessage(
 
 	// remote console
 	if ( idStr::Icmp( string, "rcon" ) == 0 ) {
-		ProcessRemoteConsoleMessage( from, msg );
-		return true;
+		return ProcessRemoteConsoleMessage( from, msg );
 	}
 
 	if ( !active ) {
@@ -2300,12 +2339,12 @@ bool idAsyncServer::ConnectionlessMessage(
 	// download request
 	if ( idStr::Icmp( string, "downloadRequest" ) == 0 ) {
 		ProcessDownloadRequestMessage( from, msg );
+		return false;
 	}
 
 	// auth server
 	if ( idStr::Icmp( string, "auth" ) == 0 ) {
-		if ( !Sys_CompareNetAdrBase(
-				 from, idAsyncNetwork::GetMasterAddress() ) ) {
+		if ( !idAsyncNetwork::IsMasterAddress( from ) ) {
 			common->Printf(
 				"auth: bad source %s\n", Sys_NetAdrToString( from ) );
 			return false;
@@ -2567,7 +2606,7 @@ void idAsyncServer::RunFrame() {
 	}
 
 	// make sure the time doesn't wrap
-	if ( serverTime > 0x70000000 ) {
+	if ( serverTime > MAX_SERVER_TIME ) {
 		ExecuteMapChange();
 		return;
 	}
@@ -2935,7 +2974,10 @@ void idAsyncServer::ProcessDownloadRequestMessage(
 
 		tmpMsg.Init( tmpBuf, MAX_MESSAGE_SIZE );
 
-		for ( i = 0; i < pakURLs.Num(); i++ ) {
+		// the game answers with an URL for each pak, in the same order
+		const int numURLs = Min( pakURLs.Num(), pakNames.Num() );
+
+		for ( i = 0; i < numURLs; i++ ) {
 			tmpMsg.BeginWriting();
 			if ( !dlSize[i] || !pakURLs[i].Length() ) {
 				// still send the relative path so the client knows what it
@@ -2960,7 +3002,7 @@ void idAsyncServer::ProcessDownloadRequestMessage(
 				break;
 			}
 		}
-		if ( i == pakURLs.Num() ) {
+		if ( i == numURLs ) {
 			// put a closure even if size not exceeded
 			outMsg.WriteByte( SERVER_PAK_END );
 		}
