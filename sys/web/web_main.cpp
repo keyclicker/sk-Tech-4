@@ -96,14 +96,6 @@ int Sys_GetSystemRam() {
 	return (int)( emscripten_get_heap_max() >> 20 );
 }
 
-void Sys_FPU_EnableExceptions( int exceptions ) {}
-
-void Sys_FPU_SetDAZ( bool enable ) {}
-
-void Sys_FPU_SetFTZ( bool enable ) {}
-
-void Sys_FPE_handler( int signum, siginfo_t *info, void *context ) {}
-
 /*
 ==============================================================================
 
@@ -112,22 +104,16 @@ void Sys_FPE_handler( int signum, siginfo_t *info, void *context ) {}
 ==============================================================================
 */
 
-void Sys_InitScanTable() {}
-
 unsigned char Sys_GetConsoleKey( bool shifted ) {
 	return shifted ? '~' : '`';
 }
-
-void Sys_DoPreferences() {}
 
 // a page has no terminal
 void Posix_InitConsoleInput() {}
 
 void Posix_ShutdownConsoleInput() {}
 
-void Posix_ClearConsoleHistory() {}
-
-char *Posix_ConsoleInput() {
+const char *Posix_ConsoleInput() {
 	return nullptr;
 }
 
@@ -143,12 +129,8 @@ void tty_Show() {}
 ==============================================================================
 */
 
-void Sys_Shutdown() {
-	Posix_Shutdown();
-}
-
-void Sys_DoStartProcess( const char *exeName, bool dofork ) {
-	Sys_Printf( "can't start '%s' from a page\n", exeName );
+void Posix_StartProcess( const char *command, bool dofork ) {
+	Sys_Printf( "can't start '%s' from a page\n", command );
 }
 
 EM_JS( void, Web_OpenURL, ( const char *url ),
@@ -192,21 +174,14 @@ engine runs.
 ================
 */
 void Posix_StartAsyncThread() {
-	asyncThread.name = "main loop";
-	asyncThread.threadHandle = 1;
-
 	emscripten_set_main_loop( Web_Frame, 0, false );
 }
 
 /*
 ================
-Sys_DestroyThread
-
-the main loop is the only thread there can be
+Posix_StopAsyncThread
 ================
 */
-void Sys_DestroyThread( xthreadInfo &info ) {
-	info.threadHandle = 0;
-
+void Posix_StopAsyncThread() {
 	emscripten_cancel_main_loop();
 }

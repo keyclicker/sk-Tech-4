@@ -37,97 +37,43 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "../posix/posix_public.h"
 #include "../sys_local.h"
 
-#include <initializer_list>
-#include <pthread.h>
 #include <cerrno>
-#include <unistd.h>
+#include <initializer_list>
+#include <csignal>
 #include <sys/stat.h>
-#include <sys/types.h>
-#include <fcntl.h>
+#include <unistd.h>
 
 static idStr basepath;
 static idStr savepath;
 
 /*
-===========
-Sys_InitScanTable
-===========
+==============
+Sys_DefaultSavePath
+==============
 */
-void Sys_InitScanTable() {
-	common->DPrintf( "TODO: Sys_InitScanTable\n" );
-}
-
-/*
-=================
-Sys_AsyncThread
-=================
-*/
-THREAD_RETURN_TYPE Sys_AsyncThread( void * ) {
-	int now;
-	int next;
-	int want_sleep;
-
-	// multi tick compensate for poor schedulers (Linux 2.4)
-	int ticked, to_ticked;
-	now = Sys_Milliseconds();
-	ticked = now >> 4;
-	while ( true ) {
-		// sleep
-		now = Sys_Milliseconds();
-		next = ( now & 0xFFFFFFF0 ) + 0x10;
-		want_sleep = ( next - now - 1 ) * 1000;
-		if ( want_sleep > 0 ) {
-			usleep( want_sleep ); // sleep 1ms less than true target
-		}
-
-		// compensate if we slept too long
-		now = Sys_Milliseconds();
-		to_ticked = now >> 4;
-
-		// show ticking statistics - every 100 ticks, print a summary
-
-		while ( ticked < to_ticked ) {
-			common->Async();
-			ticked++;
-			Sys_TriggerEvent( TRIGGER_EVENT_ONE );
-		}
-		// thread exit
-		pthread_testcancel();
-	}
-
-	return ( THREAD_RETURN_TYPE ) nullptr;
-}
-
-/*
- ==============
- Sys_DefaultSavePath
- ==============
- */
 const char *Sys_DefaultSavePath() {
 	const char *home = getenv( "HOME" );
 
 	savepath = va( "%s/.doom3", home ? home : "." );
 	return savepath.c_str();
 }
+
 /*
 ==============
 Sys_EXEPath
 ==============
 */
 const char *Sys_EXEPath() {
-	static char buf[1024];
-	idStr       linkpath;
-	int         len;
+	static char   path[MAX_OSPATH];
+	const ssize_t length =
+		readlink( "/proc/self/exe", path, sizeof( path ) - 1 );
 
-	sprintf( linkpath, "/proc/%d/exe", getpid() );
-	len = readlink( linkpath.c_str(), buf, sizeof( buf ) - 1 );
-	if ( len == -1 ) {
-		Sys_Printf( "couldn't stat exe path link %s\n", linkpath.c_str() );
-		len = 0;
+	if ( length == -1 ) {
+		Sys_Printf( "couldn't read /proc/self/exe: %s\n", strerror( errno ) );
 	}
 	// readlink doesn't terminate
-	buf[len] = '\0';
-	return buf;
+	path[Max<ssize_t>( length, 0 )] = '\0';
+	return path;
 }
 
 /*
@@ -193,17 +139,6 @@ unsigned char Sys_GetConsoleKey( bool shifted ) {
 
 /*
 ===============
-Sys_Shutdown
-===============
-*/
-void Sys_Shutdown() {
-	basepath.Clear();
-	savepath.Clear();
-	Posix_Shutdown();
-}
-
-/*
-===============
 Sys_GetProcessorId
 ===============
 */
@@ -222,30 +157,13 @@ const char *Sys_GetProcessorString() {
 
 /*
 ===============
-Sys_FPU_EnableExceptions
-===============
-*/
-void Sys_FPU_EnableExceptions( int exceptions ) {}
-
-/*
-===============
-Sys_FPE_handler
-===============
-*/
-void Sys_FPE_handler( int signum, siginfo_t *info, void *context ) {
-	assert( signum == SIGFPE );
-	Sys_Printf( "FPE\n" );
-}
-
-/*
-===============
 Sys_GetClockTicks
 
 nanoseconds, the same on every CPU
 ===============
 */
 double Sys_GetClockTicks() {
-	struct timespec now;
+	timespec now;
 
 	clock_gettime( CLOCK_MONOTONIC, &now );
 	return now.tv_sec * 1000000000.0 + now.tv_nsec;
@@ -263,91 +181,62 @@ double Sys_ClockTicksPerSecond() {
 /*
 ================
 Sys_GetSystemRam
+
 returns in megabytes
 ================
 */
 int Sys_GetSystemRam() {
-	long count, page_size;
-	int  mb;
+	const long count = sysconf( _SC_PHYS_PAGES );
+	const long pageSize = sysconf( _SC_PAGE_SIZE );
 
-	count = sysconf( _SC_PHYS_PAGES );
-	if ( count == -1 ) {
-		common->Printf( "GetSystemRam: sysconf _SC_PHYS_PAGES failed\n" );
+	if ( count == -1 || pageSize == -1 ) {
+		common->Printf( "Sys_GetSystemRam: sysconf failed\n" );
 		return 512;
 	}
-	page_size = sysconf( _SC_PAGE_SIZE );
-	if ( page_size == -1 ) {
-		common->Printf( "GetSystemRam: sysconf _SC_PAGE_SIZE failed\n" );
-		return 512;
-	}
-	mb = (int)( (double)count * (double)page_size / ( 1024 * 1024 ) );
+
 	// round to the nearest 16Mb
-	mb = ( mb + 8 ) & ~15;
-	return mb;
+	const int mb = (int64_t)count * pageSize / ( 1024 * 1024 );
+	return ( mb + 8 ) & ~15;
 }
 
 /*
 ==================
-Sys_DoStartProcess
-if we don't fork, this function never returns
-the no-fork lets you keep the terminal when you're about to spawn an installer
+Posix_StartProcess
 
-if the command contains spaces, system() is used. Otherwise the more
-straightforward execl ( system() blows though )
+A command with spaces goes through the shell, one without is a file to run.
+If not forking it takes the place of the engine, and keeps its terminal.
 ==================
 */
-void Sys_DoStartProcess( const char *exeName, bool dofork ) {
-	bool use_system = false;
-	if ( strchr( exeName, ' ' ) ) {
-		use_system = true;
-	} else {
-		// set exec rights when it's about a single file to execute
-		struct stat buf;
-		if ( stat( exeName, &buf ) == -1 ) {
-			printf( "stat %s failed: %s\n", exeName, strerror( errno ) );
-		} else {
-			if ( chmod( exeName, buf.st_mode | S_IXUSR ) == -1 ) {
-				printf( "cmod +x %s failed: %s\n", exeName, strerror( errno ) );
-			}
-		}
-	}
+void Posix_StartProcess( const char *command, bool dofork ) {
 	if ( dofork ) {
-		switch ( fork() ) {
-			case -1: printf( "fork failed: %s\n", strerror( errno ) ); break;
-			case 0:
-				if ( use_system ) {
-					printf( "system %s\n", exeName );
-					if ( system( exeName ) == -1 ) {
-						printf( "system failed: %s\n", strerror( errno ) );
-					}
-					_exit( 0 );
-				} else {
-					printf( "execl %s\n", exeName );
-					execl( exeName, exeName, nullptr );
-					printf( "execl failed: %s\n", strerror( errno ) );
-					_exit( -1 );
-				}
-				break;
-			default: break;
+		const pid_t child = fork();
+		if ( child == -1 ) {
+			Sys_Printf( "fork failed: %s\n", strerror( errno ) );
 		}
-	} else {
-		if ( use_system ) {
-			printf( "system %s\n", exeName );
-			if ( system( exeName ) == -1 ) {
-				printf( "system failed: %s\n", strerror( errno ) );
-			} else {
-				// on some systems I've seen that starting the new process and
-				// exiting this one should not be too close
-				sleep( 1 );
-			}
-		} else {
-			printf( "execl %s\n", exeName );
-			execl( exeName, exeName, nullptr );
-			printf( "execl failed: %s\n", strerror( errno ) );
+		if ( child != 0 ) {
+			return;
 		}
-		// terminate
-		_exit( 0 );
 	}
+
+	// the terminal may stop what comes next, unlike the engine
+	for ( const int signum : { SIGPIPE, SIGTTIN, SIGTTOU } ) {
+		signal( signum, SIG_DFL );
+	}
+
+	if ( strchr( command, ' ' ) ) {
+		execl( "/bin/sh", "sh", "-c", command, nullptr );
+	} else {
+		// a downloaded file has no exec right yet
+		struct stat st;
+		if ( stat( command, &st ) == 0 ) {
+			chmod( command, st.st_mode | S_IXUSR );
+		}
+		execl( command, command, nullptr );
+	}
+
+	printf( "can't start %s: %s\n", command, strerror( errno ) );
+	fflush( stdout );
+	_exit( EXIT_FAILURE );
 }
 
 /*
@@ -426,24 +315,3 @@ void idSysLocal::OpenURL( const char *url, bool quit ) {
 	idStr::snPrintf( cmdline, 1024, "%s '%s' &", script_path, url );
 	sys->StartProcess( cmdline, quit );
 }
-
-/*
- ==================
- Sys_DoPreferences
- ==================
- */
-void Sys_DoPreferences() {}
-
-/*
-================
-Sys_FPU_SetDAZ
-================
-*/
-void Sys_FPU_SetDAZ( bool enable ) {}
-
-/*
-================
-Sys_FPU_SetFTZ
-================
-*/
-void Sys_FPU_SetFTZ( bool enable ) {}

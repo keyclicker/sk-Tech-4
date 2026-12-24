@@ -466,10 +466,11 @@ void idAsyncClient::RemoteConsole( const char *command ) {
 
 	if ( active ) {
 		adr = serverAddress;
-	} else {
-		Sys_StringToNetAdr(
-			idAsyncNetwork::clientRemoteConsoleAddress.GetString(), &adr,
-			true );
+	} else if ( !Sys_StringToNetAdr(
+					idAsyncNetwork::clientRemoteConsoleAddress.GetString(),
+					&adr, true ) ) {
+		common->Printf( "Set net_clientRemoteConsoleAddress to the server\n" );
+		return;
 	}
 
 	if ( !adr.port ) {

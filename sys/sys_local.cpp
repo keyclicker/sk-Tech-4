@@ -57,6 +57,15 @@ idCVar sys_lang( "sys_lang", "english", CVAR_SYSTEM | CVAR_ARCHIVE, "",
 idSysLocal sysLocal;
 idSys     *sys = &sysLocal;
 
+/*
+==============================================================================
+
+    idSysLocal: the platform functions for the game modules, which are
+    libraries of their own
+
+==============================================================================
+*/
+
 void idSysLocal::DebugPrintf( const char *fmt, ... ) {
 	va_list argptr;
 
@@ -85,30 +94,6 @@ const char *idSysLocal::GetProcessorString() {
 	return Sys_GetProcessorString();
 }
 
-const char *idSysLocal::FPU_GetState() {
-	return Sys_FPU_GetState();
-}
-
-bool idSysLocal::FPU_StackIsEmpty() {
-	return Sys_FPU_StackIsEmpty();
-}
-
-void idSysLocal::FPU_SetFTZ( bool enable ) {
-	Sys_FPU_SetFTZ( enable );
-}
-
-void idSysLocal::FPU_SetDAZ( bool enable ) {
-	Sys_FPU_SetDAZ( enable );
-}
-
-bool idSysLocal::LockMemory( void *ptr, int bytes ) {
-	return Sys_LockMemory( ptr, bytes );
-}
-
-bool idSysLocal::UnlockMemory( void *ptr, int bytes ) {
-	return Sys_UnlockMemory( ptr, bytes );
-}
-
 void idSysLocal::GetCallStack( address_t *callStack, const int callStackSize ) {
 	Sys_GetCallStack( callStack, callStackSize );
 }
@@ -120,10 +105,6 @@ const char *idSysLocal::GetCallStackStr(
 
 const char *idSysLocal::GetCallStackCurStr( int depth ) {
 	return Sys_GetCallStackCurStr( depth );
-}
-
-void idSysLocal::ShutdownSymbols() {
-	Sys_ShutdownSymbols();
 }
 
 uintptr_t idSysLocal::DLL_Load( const char *dllName ) {
@@ -145,77 +126,46 @@ void idSysLocal::DLL_GetFileName(
 }
 
 sysEvent_t idSysLocal::GenerateMouseButtonEvent( int button, bool down ) {
-	sysEvent_t ev;
-	ev.evType = SE_KEY;
-	ev.evValue = K_MOUSE1 + button - 1;
-	ev.evValue2 = down;
-	ev.evPtrLength = 0;
-	ev.evPtr = nullptr;
-	return ev;
+	return { SE_KEY, K_MOUSE1 + button - 1, down, 0, nullptr };
 }
 
 sysEvent_t idSysLocal::GenerateMouseMoveEvent( int deltax, int deltay ) {
-	sysEvent_t ev;
-	ev.evType = SE_MOUSE;
-	ev.evValue = deltax;
-	ev.evValue2 = deltay;
-	ev.evPtrLength = 0;
-	ev.evPtr = nullptr;
-	return ev;
-}
-
-void idSysLocal::FPU_EnableExceptions( int exceptions ) {
-	Sys_FPU_EnableExceptions( exceptions );
+	return { SE_MOUSE, deltax, deltay, 0, nullptr };
 }
 
 /*
 =================
 Sys_TimeStampToStr
+
+date and time of day, with a tab in between
 =================
 */
 const char *Sys_TimeStampToStr( ID_TIME_T timeStamp ) {
-	static char timeString[MAX_STRING_CHARS];
-	timeString[0] = '\0';
+	static char timeString[64];
 
-	tm   *time = localtime( &timeStamp );
-	idStr out;
+	const tm *time = localtime( &timeStamp );
+	if ( !time ) {
+		return "\t";
+	}
 
-	idStr lang = cvarSystem->GetCVarString( "sys_lang" );
-	if ( lang.Icmp( "english" ) == 0 ) {
+	const int day = time->tm_mday;
+	const int month = time->tm_mon + 1;
+	const int year = time->tm_year + 1900;
+	const int hour = time->tm_hour;
+	const int minute = time->tm_min;
+
+	if ( !idStr::Icmp( sys_lang.GetString(), "english" ) ) {
 		// english gets "month/day/year  hour:min" + "am" or "pm"
-		out = va( "%02d", time->tm_mon + 1 );
-		out += "/";
-		out += va( "%02d", time->tm_mday );
-		out += "/";
-		out += va( "%d", time->tm_year + 1900 );
-		out += "\t";
-		if ( time->tm_hour > 12 ) {
-			out += va( "%02d", time->tm_hour - 12 );
-		} else if ( time->tm_hour == 0 ) {
-			out += "12";
-		} else {
-			out += va( "%02d", time->tm_hour );
-		}
-		out += ":";
-		out += va( "%02d", time->tm_min );
-		if ( time->tm_hour >= 12 ) {
-			out += "pm";
-		} else {
-			out += "am";
-		}
+		idStr::snPrintf( timeString, sizeof( timeString ),
+			"%02d/%02d/%d\t%02d:%02d%s", month, day, year,
+			hour > 12       ? hour - 12
+				: hour == 0 ? 12
+							: hour,
+			minute, hour >= 12 ? "pm" : "am" );
 	} else {
 		// europeans get "day/month/year  24hour:min"
-		out = va( "%02d", time->tm_mday );
-		out += "/";
-		out += va( "%02d", time->tm_mon + 1 );
-		out += "/";
-		out += va( "%d", time->tm_year + 1900 );
-		out += "\t";
-		out += va( "%02d", time->tm_hour );
-		out += ":";
-		out += va( "%02d", time->tm_min );
+		idStr::snPrintf( timeString, sizeof( timeString ),
+			"%02d/%02d/%d\t%02d:%02d", day, month, year, hour, minute );
 	}
-	idStr::Copynz( timeString, out, sizeof( timeString ) );
-
 	return timeString;
 }

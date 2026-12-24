@@ -36,18 +36,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "../../idlib/precompiled.h"
 #include "../sys_local.h"
 
-#include <sys/types.h>
-#include <sys/stat.h>
 #include <cerrno>
+#include <climits>
+#include <ctime>
 #include <dirent.h>
-#include <unistd.h>
-#include <sys/mman.h>
-#include <sys/time.h>
-#include <pwd.h>
-#include <pthread.h>
 #include <dlfcn.h>
-#include <csignal>
-#include <fcntl.h>
+#include <string>
+#include <sys/stat.h>
+#include <sys/statvfs.h>
+#include <unistd.h>
 
 #include "posix_public.h"
 
@@ -57,34 +54,28 @@ idCVar com_pid(
 
 // exit - quit - error --------------------------------------------------------
 
-static int  set_exit = 0;
-static char exit_spawn[1024];
+static int quitCode = EXIT_SUCCESS;
+
+// a process to start once everything has shut down
+static std::string exitCommand;
 
 /*
 ================
 Posix_Exit
+
+The engine is shut down, or too broken for it. The destructors of its
+globals run in no good order and use memory that is gone, so skip them.
 ================
 */
-void Posix_Exit( int ret ) {
+[[noreturn]] static void Posix_Exit( int code ) {
 	Posix_ShutdownConsoleInput();
-	// at this point, too late to catch signals
-	Posix_ClearSigs();
-	if ( asyncThread.threadHandle ) {
-		Sys_DestroyThread( asyncThread );
-	}
-	// process spawning. it's best when it happens after everything has shut
-	// down
-	if ( exit_spawn[0] ) {
-		Sys_DoStartProcess( exit_spawn, false );
-	}
-
-	// The engine is shut down, or too broken for it. The destructors of its
-	// globals run in no good order and use memory that is gone, so skip them.
+	Posix_StopAsyncThread();
 	fflush( nullptr );
 
-	// in case of signal, handler tries a common->Quit
-	// we use set_exit to maintain a correct exit code
-	_Exit( set_exit ? set_exit : ret );
+	if ( !exitCommand.empty() ) {
+		Posix_StartProcess( exitCommand.c_str(), false );
+	}
+	_Exit( code );
 }
 
 /*
@@ -92,40 +83,30 @@ void Posix_Exit( int ret ) {
 Posix_SetExit
 ================
 */
-void Posix_SetExit( int ret ) {
-	set_exit = ret;
-}
-
-/*
-===============
-Posix_SetExitSpawn
-set the process to be spawned when we quit
-===============
-*/
-void Posix_SetExitSpawn( const char *exeName ) {
-	idStr::Copynz( exit_spawn, exeName, 1024 );
+void Posix_SetExit( int code ) {
+	quitCode = code;
 }
 
 /*
 ==================
 idSysLocal::StartProcess
+
 if !quit, start the process asap
 otherwise, push it for execution at exit
 (i.e. let complete shutdown of the game and freeing of resources happen)
-NOTE: might even want to add a small delay?
 ==================
 */
-void idSysLocal::StartProcess( const char *exeName, bool quit ) {
+void idSysLocal::StartProcess( const char *command, bool quit ) {
 	if ( quit ) {
 		common->DPrintf(
-			"Sys_StartProcess %s (delaying until final exit)\n", exeName );
-		Posix_SetExitSpawn( exeName );
+			"Sys_StartProcess %s (delaying until final exit)\n", command );
+		exitCommand = command;
 		cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "quit\n" );
 		return;
 	}
 
-	common->DPrintf( "Sys_StartProcess %s\n", exeName );
-	Sys_DoStartProcess( exeName );
+	common->DPrintf( "Sys_StartProcess %s\n", command );
+	Posix_StartProcess( command );
 }
 
 /*
@@ -134,40 +115,28 @@ Sys_Quit
 ================
 */
 void Sys_Quit() {
-	Posix_Exit( EXIT_SUCCESS );
+	Posix_Exit( quitCode );
 }
 
 /*
 ================
 Sys_Milliseconds
+
+A clock nobody sets. It begins somewhere in the first second, as games seed
+their random numbers with it.
 ================
 */
-/* base time in seconds, that's our origin
-   timeval:tv_sec is an int:
-   assuming this wraps every 0x7fffffff - ~68 years since the Epoch (1970) -
-   we're safe till 2038
-   using unsigned long data type to work right with Sys_XTimeToSysTime */
-unsigned long sys_timeBase = 0;
-/* current time in ms, using sys_timeBase as origin
-   NOTE: sys_timeBase*1000 + curtime -> ms since the Epoch
-     0x7fffffff ms - ~24 days
-         or is it 48 days? the specs say int, but maybe it's casted from
-         unsigned int?
-*/
 int Sys_Milliseconds() {
-	int            curtime;
-	struct timeval tp;
+	auto now = []( clockid_t clock ) -> int64_t {
+		timespec t;
+		clock_gettime( clock, &t );
+		return t.tv_sec * 1000LL + t.tv_nsec / 1000000;
+	};
 
-	gettimeofday( &tp, nullptr );
+	static const int64_t base =
+		now( CLOCK_MONOTONIC ) - now( CLOCK_REALTIME ) % 1000;
 
-	if ( !sys_timeBase ) {
-		sys_timeBase = tp.tv_sec;
-		return tp.tv_usec / 1000;
-	}
-
-	curtime = ( tp.tv_sec - sys_timeBase ) * 1000 + tp.tv_usec / 1000;
-
-	return curtime;
+	return (int)( now( CLOCK_MONOTONIC ) - base );
 }
 
 /*
@@ -186,55 +155,42 @@ Sys_ListFiles
 */
 int Sys_ListFiles(
 	const char *directory, const char *extension, idStrList &list ) {
-	struct dirent *d;
-	DIR           *fdir;
-	bool           dironly = false;
-	char           search[MAX_OSPATH];
-	struct stat    st;
-	bool           debug;
+	const bool debug = cvarSystem->GetCVarBool( "fs_debug" );
 
 	list.Clear();
-
-	debug = cvarSystem->GetCVarBool( "fs_debug" );
 
 	if ( !extension ) {
 		extension = "";
 	}
 
 	// passing a slash as extension will find directories
-	if ( extension[0] == '/' && extension[1] == 0 ) {
-		extension = "";
-		dironly = true;
-	}
+	const bool dironly = !strcmp( extension, "/" );
+	const bool anyExtension = dironly || !extension[0];
 
-	// search
 	// NOTE: case sensitivity of directory path can screw us up here
-	if ( ( fdir = opendir( directory ) ) == nullptr ) {
+	DIR *fdir = opendir( directory );
+	if ( !fdir ) {
 		if ( debug ) {
 			common->Printf( "Sys_ListFiles: opendir %s failed\n", directory );
 		}
 		return -1;
 	}
 
-	while ( ( d = readdir( fdir ) ) != nullptr ) {
-		idStr::snPrintf(
-			search, sizeof( search ), "%s/%s", directory, d->d_name );
-		if ( stat( search, &st ) == -1 ) {
-			continue;
-		}
-		if ( !dironly ) {
-			idStr look( search );
-			idStr ext;
-			look.ExtractFileExtension( ext );
-			if ( extension[0] != '\0' && ext.Icmp( &extension[1] ) != 0 ) {
+	while ( const dirent *d = readdir( fdir ) ) {
+		if ( !anyExtension ) {
+			idStr found;
+			idStr( d->d_name ).ExtractFileExtension( found );
+			if ( found.Icmp( extension + 1 ) != 0 ) {
 				continue;
 			}
 		}
-		if ( ( dironly && !( st.st_mode & S_IFDIR ) )
-			|| ( !dironly && ( st.st_mode & S_IFDIR ) ) ) {
+
+		// follows links, unlike what readdir tells
+		struct stat st;
+		if ( fstatat( dirfd( fdir ), d->d_name, &st, 0 ) == -1
+			|| S_ISDIR( st.st_mode ) != dironly ) {
 			continue;
 		}
-
 		list.Append( d->d_name );
 	}
 
@@ -256,53 +212,15 @@ Posix_Cwd
 const char *Posix_Cwd() {
 	static char cwd[MAX_OSPATH];
 
-	if ( getcwd( cwd, sizeof( cwd ) - 1 ) ) {
-		cwd[MAX_OSPATH - 1] = 0;
-	} else {
+	if ( !getcwd( cwd, sizeof( cwd ) ) ) {
 		cwd[0] = 0;
 	}
-
 	return cwd;
 }
 
 /*
 =================
-Sys_GetMemoryStatus
-=================
-*/
-void Sys_GetMemoryStatus( sysMemoryStats_t &stats ) {
-	common->Printf( "FIXME: Sys_GetMemoryStatus stub\n" );
-}
-
-void Sys_GetCurrentMemoryStatus( sysMemoryStats_t &stats ) {
-	common->Printf( "FIXME: Sys_GetCurrentMemoryStatus\n" );
-}
-
-void Sys_GetExeLaunchMemoryStatus( sysMemoryStats_t &stats ) {
-	common->Printf( "FIXME: Sys_GetExeLaunchMemoryStatus\n" );
-}
-
-/*
-=================
-Sys_Init
-Posix_EarlyInit/Posix_LateInit is better
-=================
-*/
-void Sys_Init() {}
-
-/*
-=================
-Posix_Shutdown
-=================
-*/
-void Posix_Shutdown() {
-	Posix_ClearConsoleHistory();
-}
-
-/*
-=================
 Sys_DLL_Load
-TODO: OSX - use the native API instead? NSModule
 =================
 */
 uintptr_t Sys_DLL_Load( const char *path ) {
@@ -319,12 +237,11 @@ Sys_DLL_GetProcAddress
 =================
 */
 void *Sys_DLL_GetProcAddress( uintptr_t handle, const char *sym ) {
-	const char *error;
-	void       *ret = dlsym( (void *)handle, sym );
-	if ( ( error = dlerror() ) != nullptr ) {
-		Sys_Printf( "dlsym '%s' failed: %s\n", sym, error );
+	void *address = dlsym( (void *)handle, sym );
+	if ( !address ) {
+		Sys_Printf( "dlsym '%s' failed: %s\n", sym, dlerror() );
 	}
-	return ret;
+	return address;
 }
 
 /*
@@ -338,87 +255,31 @@ void Sys_DLL_Unload( uintptr_t handle ) {
 
 /*
 ================
-Sys_ShowConsole
+Sys_FileTimeStamp
 ================
 */
-void Sys_ShowConsole( int visLevel, bool quitOnClose ) {}
-
-// ---------------------------------------------------------------------------
-
-// only relevant when specified on command line
-const char *Sys_DefaultCDPath() {
-	return "";
-}
-
 ID_TIME_T Sys_FileTimeStamp( FILE *fp ) {
 	struct stat st;
 	fstat( fileno( fp ), &st );
 	return st.st_mtime;
 }
 
-// stub pretty much everywhere - heavy calling
-void Sys_FlushCacheMemory( void *base, int bytes ) {
-	//  Sys_Printf("Sys_FlushCacheMemory stub\n");
-}
-
-bool Sys_FPU_StackIsEmpty() {
-	return true;
-}
-
-void Sys_FPU_ClearStack() {}
-
-const char *Sys_FPU_GetState() {
-	return "";
-}
-
-void Sys_FPU_SetPrecision( int precision ) {}
-
-/*
-================
-Sys_LockMemory
-================
-*/
-bool Sys_LockMemory( void *ptr, int bytes ) {
-	return true;
-}
-
-/*
-================
-Sys_UnlockMemory
-================
-*/
-bool Sys_UnlockMemory( void *ptr, int bytes ) {
-	return true;
-}
-
-/*
-================
-Sys_SetPhysicalWorkMemory
-================
-*/
-void Sys_SetPhysicalWorkMemory( int minBytes, int maxBytes ) {
-	common->DPrintf( "TODO: Sys_SetPhysicalWorkMemory\n" );
-}
-
 /*
 ===========
 Sys_GetDriveFreeSpace
-return in MegaBytes
+
+in megabytes, plenty for a directory that isn't there yet
 ===========
 */
 int Sys_GetDriveFreeSpace( const char *path ) {
-	common->DPrintf( "TODO: Sys_GetDriveFreeSpace\n" );
-	return 1000 * 1024;
-}
+	struct statvfs st;
 
-/*
-================
-Sys_AlreadyRunning
-return true if there is a copy of D3 running already
-================
-*/
-bool Sys_AlreadyRunning() {
-	return false;
+	if ( statvfs( path, &st ) == -1 ) {
+		return INT_MAX;
+	}
+
+	const uint64_t megabytes = (uint64_t)st.f_bavail * st.f_frsize >> 20;
+	return (int)Min<uint64_t>( megabytes, INT_MAX );
 }
 
 /*
@@ -427,8 +288,6 @@ Posix_EarlyInit
 ===============
 */
 void Posix_EarlyInit() {
-	memset( &asyncThread, 0, sizeof( asyncThread ) );
-	exit_spawn[0] = '\0';
 	Posix_InitSigs();
 	// set the base time
 	Sys_Milliseconds();
@@ -459,15 +318,14 @@ called during frame loops, pacifier updates etc.
 ================
 */
 void Sys_GenerateEvents() {
-	char *s;
-	if ( ( s = Posix_ConsoleInput() ) ) {
-		char *b;
-		int   len;
+	Posix_CheckQuitSignal();
 
-		len = strlen( s ) + 1;
-		b = (char *)Mem_Alloc( len );
-		strcpy( b, s );
-		Sys_QueEvent( SE_CONSOLE, 0, 0, len, b );
+	if ( const char *line = Posix_ConsoleInput() ) {
+		const int size = strlen( line ) + 1;
+		void     *copy = Mem_Alloc( size );
+
+		memcpy( copy, line, size );
+		Sys_QueEvent( SE_CONSOLE, 0, 0, size, copy );
 	}
 
 	Sys_PumpInput();
@@ -479,36 +337,81 @@ low level output
 ===============
 */
 
-void Sys_DebugPrintf( const char *fmt, ... ) {
-	va_list argptr;
+/*
+================
+UTF8Length
+
+The bytes of the UTF-8 character at the start of text, 0 if there is none
+================
+*/
+static int UTF8Length( const char *text ) {
+	const unsigned char first = text[0];
+	const int           length = first < 0xc2 ? 0
+				  : first < 0xe0              ? 2
+				  : first < 0xf0              ? 3
+				  : first < 0xf5              ? 4
+											  : 0;
+
+	for ( int i = 1; i < length; i++ ) {
+		if ( ( text[i] & 0xc0 ) != 0x80 ) {
+			return 0;
+		}
+	}
+	return length;
+}
+
+/*
+================
+Posix_PutText
+
+The engine's text is Latin-1, but a path in it may be UTF-8 already
+================
+*/
+void Posix_PutText( const char *text ) {
+	while ( const unsigned char c = *text ) {
+		if ( c < 0x80 ) {
+			putchar( c );
+			text++;
+		} else if ( const int length = UTF8Length( text ) ) {
+			fwrite( text, 1, length, stdout );
+			text += length;
+		} else {
+			putchar( 0xc0 | c >> 6 );
+			putchar( 0x80 | ( c & 0x3f ) );
+			text++;
+		}
+	}
+}
+
+/*
+================
+Sys_DebugVPrintf
+================
+*/
+void Sys_DebugVPrintf( const char *fmt, va_list arg ) {
+	// no memory from the heap, which may be what is broken
+	char text[MAX_STRING_CHARS * 8];
+	idStr::vsnPrintf( text, sizeof( text ), fmt, arg );
 
 	tty_Hide();
-	va_start( argptr, fmt );
-	vprintf( fmt, argptr );
-	va_end( argptr );
+	Posix_PutText( text );
 	tty_Show();
 }
 
-void Sys_DebugVPrintf( const char *fmt, va_list arg ) {
-	tty_Hide();
-	vprintf( fmt, arg );
-	tty_Show();
+void Sys_DebugPrintf( const char *fmt, ... ) {
+	va_list argptr;
+
+	va_start( argptr, fmt );
+	Sys_DebugVPrintf( fmt, argptr );
+	va_end( argptr );
 }
 
 void Sys_Printf( const char *msg, ... ) {
 	va_list argptr;
 
-	tty_Hide();
 	va_start( argptr, msg );
-	vprintf( msg, argptr );
+	Sys_DebugVPrintf( msg, argptr );
 	va_end( argptr );
-	tty_Show();
-}
-
-void Sys_VPrintf( const char *msg, va_list arg ) {
-	tty_Hide();
-	vprintf( msg, arg );
-	tty_Show();
 }
 
 /*

@@ -323,3 +323,12 @@ Passed over: UTF-8 inside, which needs other fonts, and breaks every
 `Quit` and `Error` shut the engine down in its own order, then leave with
 `_Exit` after flushing the files. The destructors of static objects ran
 after that, in an order nobody chose, on allocators that were gone.
+
+## 35. A signal quits from the main loop, a crash shuts down nothing
+
+`SIGTERM`, `SIGINT` and `SIGHUP` leave a note that `Sys_GenerateEvents`
+turns into `quit`. A crash prints the call stack and dies of its signal, so
+there is a core dump and an honest exit code.
+Passed over: id's way, `common->Quit()` out of the handler, which ran the
+whole shutdown on broken memory and, for a signal in the middle of SDL's
+event loop, inside SDL.

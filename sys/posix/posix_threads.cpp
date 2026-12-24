@@ -33,13 +33,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <atomic>
 #include <cerrno>
-#include <cstdio>
-#include <dirent.h>
-#include <unistd.h>
-#include <sys/mman.h>
-#include <sys/time.h>
-#include <pwd.h>
+#include <ctime>
 #include <pthread.h>
 
 #include "../../idlib/precompiled.h"
@@ -90,9 +86,8 @@ lock waits is very low
 ======================================================
 */
 
-pthread_cond_t event_cond[MAX_TRIGGER_EVENTS];
-bool           signaled[MAX_TRIGGER_EVENTS];
-bool           waiting[MAX_TRIGGER_EVENTS];
+static pthread_cond_t event_cond[MAX_TRIGGER_EVENTS];
+static bool           signaled[MAX_TRIGGER_EVENTS];
 
 /*
 ==================
@@ -103,18 +98,12 @@ void Sys_WaitForEvent( int index ) {
 	assert( index >= 0 && index < MAX_TRIGGER_EVENTS );
 	Sys_EnterCriticalSection( MAX_LOCAL_CRITICAL_SECTIONS - 1 );
 
-	// WaitForEvent from multiple threads? that wouldn't be good
-	assert( !waiting[index] );
-	if ( signaled[index] ) {
-		// emulate windows behaviour: signal has been raised already. clear and
-		// keep going
-		signaled[index] = false;
-	} else {
-		waiting[index] = true;
+	// it may wake up without a signal
+	while ( !signaled[index] ) {
 		pthread_cond_wait(
 			&event_cond[index], &global_lock[MAX_LOCAL_CRITICAL_SECTIONS - 1] );
-		waiting[index] = false;
 	}
+	signaled[index] = false;
 	Sys_LeaveCriticalSection( MAX_LOCAL_CRITICAL_SECTIONS - 1 );
 }
 
@@ -126,13 +115,8 @@ Sys_TriggerEvent
 void Sys_TriggerEvent( int index ) {
 	assert( index >= 0 && index < MAX_TRIGGER_EVENTS );
 	Sys_EnterCriticalSection( MAX_LOCAL_CRITICAL_SECTIONS - 1 );
-	if ( waiting[index] ) {
-		pthread_cond_signal( &event_cond[index] );
-	} else {
-		// emulate windows behaviour: if no thread is waiting, leave the signal
-		// on so next wait keeps going
-		signaled[index] = true;
-	}
+	signaled[index] = true;
+	pthread_cond_signal( &event_cond[index] );
 	Sys_LeaveCriticalSection( MAX_LOCAL_CRITICAL_SECTIONS - 1 );
 }
 
@@ -150,110 +134,60 @@ void Sys_Sleep( int msec ) {
 
 /*
 ======================================================
-thread create and destroy
+threads
 ======================================================
 */
-
-// not a hard limit, just what we keep track of for debugging
-xthreadInfo *g_threads[MAX_THREADS];
-
-int g_thread_count = 0;
-
-using pthread_function_t = void *(*)( void * );
 
 /*
 ==================
 Sys_CreateThread
 ==================
 */
-void Sys_CreateThread( xthread_t function, void *parms,
-	xthreadPriority priority, xthreadInfo &info, const char *name,
-	xthreadInfo **threads, int *thread_count ) {
-	Sys_EnterCriticalSection();
-	pthread_attr_t attr;
-	pthread_attr_init( &attr );
-	if ( pthread_attr_setdetachstate( &attr, PTHREAD_CREATE_JOINABLE ) != 0 ) {
-		common->Error( "ERROR: pthread_attr_setdetachstate %s failed\n", name );
+void Sys_CreateThread(
+	xthread_t function, void *parms, xthreadInfo &info, const char *name ) {
+	pthread_t thread;
+
+	if ( const int error =
+			 pthread_create( &thread, nullptr, function, parms ) ) {
+		common->Error(
+			"Sys_CreateThread: no thread %s: %s", name, strerror( error ) );
 	}
-	if ( pthread_create(
-			 (pthread_t *)&info.threadHandle, &attr, function, parms )
-		!= 0 ) {
-		common->Error( "ERROR: pthread_create %s failed\n", name );
-	}
-	pthread_attr_destroy( &attr );
+	pthread_detach( thread );
+
 	info.name = name;
-	if ( *thread_count < MAX_THREADS ) {
-		threads[( *thread_count )++] = &info;
-	} else {
-		common->DPrintf( "WARNING: MAX_THREADS reached\n" );
-	}
-	Sys_LeaveCriticalSection();
+	info.threadHandle = (intptr_t)thread;
 }
 
+static xthreadInfo       asyncThread;
+static std::atomic<bool> asyncStopped;
+
 /*
-==================
-Sys_DestroyThread
-==================
+=================
+AsyncThread
+
+Runs a tic every 16 msec, late ones in a row
+=================
 */
-void Sys_DestroyThread( xthreadInfo &info ) {
-	// the target thread must have a cancelation point, otherwise pthread_cancel
-	// is useless
-	assert( info.threadHandle );
-	if ( pthread_cancel( (pthread_t)info.threadHandle ) != 0 ) {
-		common->Error( "ERROR: pthread_cancel %s failed\n", info.name );
-	}
-	if ( pthread_join( (pthread_t)info.threadHandle, nullptr ) != 0 ) {
-		common->Error( "ERROR: pthread_join %s failed\n", info.name );
-	}
-	info.threadHandle = 0;
-	Sys_EnterCriticalSection();
-	for ( int i = 0; i < g_thread_count; i++ ) {
-		if ( &info == g_threads[i] ) {
-			g_threads[i] = nullptr;
-			int j;
-			for ( j = i + 1; j < g_thread_count; j++ ) {
-				g_threads[j - 1] = g_threads[j];
-			}
-			g_threads[j - 1] = nullptr;
-			g_thread_count--;
-			break;
+static THREAD_RETURN_TYPE AsyncThread( void * ) {
+	int ticked = Sys_Milliseconds() >> 4;
+
+	while ( !asyncStopped ) {
+		// until 1 msec before the next tic
+		const int untilTic = 15 - ( Sys_Milliseconds() & 15 );
+		if ( untilTic > 0 ) {
+			Sys_Sleep( untilTic );
+		}
+
+		const int toTicked = Sys_Milliseconds() >> 4;
+		while ( ticked < toTicked && !asyncStopped ) {
+			common->Async();
+			ticked++;
+			Sys_TriggerEvent( TRIGGER_EVENT_ONE );
 		}
 	}
-	Sys_LeaveCriticalSection();
+
+	return nullptr;
 }
-
-/*
-==================
-Sys_GetThreadName
-find the name of the calling thread
-==================
-*/
-const char *Sys_GetThreadName( int *index ) {
-	Sys_EnterCriticalSection();
-	pthread_t thread = pthread_self();
-	for ( int i = 0; i < g_thread_count; i++ ) {
-		if ( thread == (pthread_t)g_threads[i]->threadHandle ) {
-			if ( index ) {
-				*index = i;
-			}
-			Sys_LeaveCriticalSection();
-			return g_threads[i]->name;
-		}
-	}
-	if ( index ) {
-		*index = -1;
-	}
-	Sys_LeaveCriticalSection();
-	return "main";
-}
-
-/*
-=========================================================
-Async Thread
-=========================================================
-*/
-
-xthreadInfo asyncThread;
 
 /*
 =================
@@ -261,13 +195,22 @@ Posix_StartAsyncThread
 =================
 */
 void Posix_StartAsyncThread() {
-	if ( asyncThread.threadHandle == 0 ) {
-		Sys_CreateThread( Sys_AsyncThread, nullptr, THREAD_NORMAL, asyncThread,
-			"Async", g_threads, &g_thread_count );
-	} else {
-		common->Printf( "Async thread already running\n" );
+	if ( !asyncThread.threadHandle ) {
+		Sys_CreateThread( AsyncThread, nullptr, asyncThread, "Async" );
 	}
 	common->Printf( "Async thread started\n" );
+}
+
+/*
+=================
+Posix_StopAsyncThread
+
+Doesn't wait for the last tic: after an error it may need a lock that nobody
+gives back
+=================
+*/
+void Posix_StopAsyncThread() {
+	asyncStopped = true;
 }
 
 /*
@@ -276,26 +219,16 @@ Posix_InitPThreads
 ==================
 */
 void Posix_InitPThreads() {
-	int                 i;
 	pthread_mutexattr_t attr;
 
-	// init critical sections
-	for ( i = 0; i < MAX_LOCAL_CRITICAL_SECTIONS; i++ ) {
-		pthread_mutexattr_init( &attr );
-		pthread_mutexattr_settype( &attr, PTHREAD_MUTEX_ERRORCHECK );
-		pthread_mutex_init( &global_lock[i], &attr );
-		pthread_mutexattr_destroy( &attr );
+	pthread_mutexattr_init( &attr );
+	pthread_mutexattr_settype( &attr, PTHREAD_MUTEX_ERRORCHECK );
+	for ( pthread_mutex_t &lock : global_lock ) {
+		pthread_mutex_init( &lock, &attr );
 	}
+	pthread_mutexattr_destroy( &attr );
 
-	// init event sleep/triggers
-	for ( i = 0; i < MAX_TRIGGER_EVENTS; i++ ) {
-		pthread_cond_init( &event_cond[i], nullptr );
-		signaled[i] = false;
-		waiting[i] = false;
-	}
-
-	// init threads table
-	for ( i = 0; i < MAX_THREADS; i++ ) {
-		g_threads[i] = nullptr;
+	for ( pthread_cond_t &cond : event_cond ) {
+		pthread_cond_init( &cond, nullptr );
 	}
 }

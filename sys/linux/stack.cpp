@@ -33,13 +33,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 #include "../../idlib/precompiled.h"
 
-/*
-==================
-Sys_ShutdownSymbols
-==================
-*/
-void Sys_ShutdownSymbols() {}
-
 #ifdef ID_BT_STUB
 
 /*
@@ -65,19 +58,10 @@ const char *Sys_GetCallStackStr(
 
 /*
 ==================
-Sys_GetCallStackStr
+Sys_GetCallStackCurStr
 ==================
 */
 const char *Sys_GetCallStackCurStr( int depth ) {
-	return "";
-}
-
-/*
-==================
-Sys_GetCallStackCurAddressStr
-==================
-*/
-const char *Sys_GetCallStackCurAddressStr( int depth ) {
 	return "";
 }
 
@@ -91,8 +75,7 @@ Sys_GetCallStack
 ==================
 */
 void Sys_GetCallStack( address_t *callStack, const int callStackSize ) {
-	int i;
-	i = backtrace( (void **)callStack, callStackSize );
+	int i = backtrace( (void **)callStack, callStackSize );
 	while ( i < callStackSize ) {
 		callStack[i++] = 0;
 	}
@@ -105,40 +88,32 @@ Sys_GetCallStackStr
 */
 const char *Sys_GetCallStackStr(
 	const address_t *callStack, int callStackSize ) {
-	static char string[MAX_STRING_CHARS * 2];
-	char      **strings;
-	int         i;
+	static char string[MAX_STRING_CHARS * 8];
 
-	strings = backtrace_symbols( (void **)callStack, callStackSize );
-	string[0] = '\0';
-	for ( i = 0; i < callStackSize; i++ ) {
-		idStr::snPrintf( string + strlen( string ),
-			MAX_STRING_CHARS * 2 - strlen( string ) - 1, "%s\n", strings[i] );
+	char **names = backtrace_symbols( (void **)callStack, callStackSize );
+	if ( !names ) {
+		return "";
 	}
-	free( strings );
+
+	string[0] = '\0';
+	for ( int i = 0; i < callStackSize; i++ ) {
+		idStr::Append( string, sizeof( string ), names[i] );
+		idStr::Append( string, sizeof( string ), "\n" );
+	}
+	free( names );
 	return string;
 }
 
 /*
 ==================
-Sys_GetCallStackStr
+Sys_GetCallStackCurStr
 ==================
 */
 const char *Sys_GetCallStackCurStr( int depth ) {
-	address_t array[32];
-	size_t    size;
+	address_t callStack[32];
 
-	size = backtrace( (void **)array, Min( 32, depth ) );
-	return Sys_GetCallStackStr( array, (int)size );
-}
-
-/*
-==================
-Sys_GetCallStackCurAddressStr
-==================
-*/
-const char *Sys_GetCallStackCurAddressStr( int depth ) {
-	return Sys_GetCallStackCurStr( depth );
+	const int size = backtrace( (void **)callStack, Min( 32, depth ) );
+	return Sys_GetCallStackStr( callStack, size );
 }
 
 #endif

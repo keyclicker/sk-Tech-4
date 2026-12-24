@@ -54,21 +54,22 @@ public:
 	double ClockTicksPerSecond() override;
 	cpuid_t GetProcessorId() override;
 	const char *GetProcessorString() override;
-	const char *FPU_GetState() override;
-	bool FPU_StackIsEmpty() override;
-	void FPU_SetFTZ( bool enable ) override;
-	void FPU_SetDAZ( bool enable ) override;
 
-	void FPU_EnableExceptions( int exceptions ) override;
+	// what is left of the x87 and of Windows, the game and idlib still ask
+	const char *FPU_GetState() override { return ""; }
+	bool FPU_StackIsEmpty() override { return true; }
+	void FPU_SetFTZ( bool enable ) override {}
+	void FPU_SetDAZ( bool enable ) override {}
+	void FPU_EnableExceptions( int exceptions ) override {}
+
+	bool LockMemory( void *ptr, int bytes ) override { return true; }
+	bool UnlockMemory( void *ptr, int bytes ) override { return true; }
 
 	void GetCallStack( address_t *callStack, const int callStackSize ) override;
 	const char *GetCallStackStr(
 		const address_t *callStack, const int callStackSize ) override;
 	const char *GetCallStackCurStr( int depth ) override;
-	void ShutdownSymbols() override;
-
-	bool LockMemory( void *ptr, int bytes ) override;
-	bool UnlockMemory( void *ptr, int bytes ) override;
+	void ShutdownSymbols() override {}
 
 	uintptr_t DLL_Load( const char *dllName ) override;
 	void *DLL_GetProcAddress(

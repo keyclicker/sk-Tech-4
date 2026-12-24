@@ -424,7 +424,6 @@ void idAsyncNetwork::SpawnServer_f( const idCmdArgs &args ) {
 			break;
 		case 1:
 			if ( renderSystem->IsOpenGLRunning() ) {
-				Sys_ShowConsole( 1, false );
 				renderSystem->ShutdownOpenGL();
 			}
 			soundSystem->SetMute( true );
