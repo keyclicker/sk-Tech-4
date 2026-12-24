@@ -1,7 +1,6 @@
 // before idlib, which redefines functions of the C library as macros
 #include <filesystem>
 #include <fstream>
-#include <random>
 #include <sstream>
 
 #include "../../idlib/precompiled.h"
@@ -265,10 +264,13 @@ int main( int argc, char **argv ) {
 	// what the last frame printed is what one needs after a crash
 	setvbuf( stdout, nullptr, _IOLBF, 0 );
 
-	// every test starts with an empty save path of its own, in lower case or
-	// the file system complains
+	// Every group of every build starts with an empty save path of its own, in
+	// lower case or the file system complains. The next run finds and removes
+	// what a crash left behind
+	const std::string group =
+		std::filesystem::absolute( argv[0] ).string() + " " + prefix + gameName;
 	const std::string savePath = std::filesystem::temp_directory_path()
-		/ va( "sktech4-golden-%08x", std::random_device{}() );
+		/ va( "sktech4-golden-%016zx", std::hash<std::string>{}( group ) );
 	std::filesystem::remove_all( savePath );
 
 	const char *arguments[] = {

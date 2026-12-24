@@ -336,7 +336,6 @@ private:
 class idFileSystemLocal : public idFileSystem {
 public:
 	void Init() override;
-	virtual void StartBackgroundDownloadThread();
 	void Restart() override;
 	void Shutdown( bool reloading ) override;
 	bool IsInitialized() const override;
@@ -408,8 +407,6 @@ public:
 	static void TouchFileList_f( const idCmdArgs &args );
 
 private:
-	friend THREAD_RETURN_TYPE BackgroundDownloadThread( void *parms );
-
 	std::vector<searchpath_t> searchPaths;
 	std::vector<searchpath_t> addonPaks; // not loaded up, but we saw them
 
@@ -429,9 +426,6 @@ private:
 	static idCVar fs_game_base;
 	static idCVar fs_caseSensitiveOS;
 	static idCVar fs_searchAddons;
-
-	backgroundDownload_t *backgroundDownloads = nullptr;
-	xthreadInfo           backgroundThread = {};
 
 	idList<pack_t *> serverPaks;
 
@@ -2664,9 +2658,6 @@ void idFileSystemLocal::Init() {
 	// try to start up normally
 	Startup();
 
-	// spawn a thread to handle background file reads
-	StartBackgroundDownloadThread();
-
 	// if we can't find default.cfg, assume that the paths are
 	// busted and error out now, rather than getting an unreadable
 	// graphics screen when the font fails to load
@@ -3217,102 +3208,15 @@ void idFileSystemLocal::CloseFile( idFile *f ) {
 }
 
 /*
-==============================================================================
-
-back ground loading
-
-==============================================================================
-*/
-
-/*
-===================
-BackgroundDownload
-
-Reads part of a file from a background thread.
-===================
-*/
-THREAD_RETURN_TYPE BackgroundDownloadThread( void *parms ) {
-	while ( true ) {
-		Sys_EnterCriticalSection();
-		backgroundDownload_t *bgl = fileSystemLocal.backgroundDownloads;
-		if ( !bgl ) {
-			Sys_LeaveCriticalSection();
-			Sys_WaitForEvent();
-			continue;
-		}
-		// remove this from the list
-		fileSystemLocal.backgroundDownloads = bgl->next;
-		Sys_LeaveCriticalSection();
-
-		bgl->next = nullptr;
-
-		if ( bgl->opcode == DLTYPE_FILE ) {
-			// not through idFile, which counts what the main thread reads
-			FILE *file =
-				static_cast<idFile_Permanent *>( bgl->f )->GetFilePtr();
-
-			if ( fseek( file, bgl->file.position, SEEK_SET ) != 0
-				|| fread( bgl->file.buffer, bgl->file.length, 1, file ) != 1 ) {
-				memset( bgl->file.buffer, 0, bgl->file.length );
-			}
-			bgl->completed = true;
-		} else {
-			// DLTYPE_URL, there is no HTTP client
-			bgl->url.status = DL_FAILED;
-			bgl->completed = true;
-		}
-	}
-	return ( THREAD_RETURN_TYPE ) nullptr;
-}
-
-/*
-=================
-idFileSystemLocal::StartBackgroundReadThread
-=================
-*/
-void idFileSystemLocal::StartBackgroundDownloadThread() {
-	if ( !SYS_CAN_WAIT ) {
-		return;
-	}
-
-	if ( !backgroundThread.threadHandle ) {
-		Sys_CreateThread( BackgroundDownloadThread, nullptr, backgroundThread,
-			"backgroundDownload" );
-	} else {
-		common->Printf( "background thread already running\n" );
-	}
-}
-
-/*
 =================
 idFileSystemLocal::BackgroundDownload
+
+There is no HTTP client, so every download fails at once
 =================
 */
 void idFileSystemLocal::BackgroundDownload( backgroundDownload_t *bgl ) {
-	if ( bgl->opcode == DLTYPE_FILE ) {
-		if ( dynamic_cast<idFile_Permanent *>( bgl->f ) && SYS_CAN_WAIT ) {
-			// add the bgl to the background download list
-			Sys_EnterCriticalSection();
-			bgl->next = backgroundDownloads;
-			backgroundDownloads = bgl;
-			Sys_TriggerEvent();
-			Sys_LeaveCriticalSection();
-		} else {
-			// read zipped files directly, and all of them without a thread
-			bgl->f->Seek( bgl->file.position, FS_SEEK_SET );
-			bgl->f->Read( bgl->file.buffer, bgl->file.length );
-			bgl->completed = true;
-		}
-	} else if ( !SYS_CAN_WAIT ) {
-		bgl->url.status = DL_FAILED;
-		bgl->completed = true;
-	} else {
-		Sys_EnterCriticalSection();
-		bgl->next = backgroundDownloads;
-		backgroundDownloads = bgl;
-		Sys_TriggerEvent();
-		Sys_LeaveCriticalSection();
-	}
+	bgl->url.status = DL_FAILED;
+	bgl->completed = true;
 }
 
 /*

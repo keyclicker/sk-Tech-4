@@ -37,7 +37,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "precompiled.h"
 
 #define MAX_DEFINEPARMS 128
-#define DEFINEHASHSIZE  2048
+
+// how deep a define may be inside of others, id's files need a few levels
+constexpr int MAX_DEFINE_EXPANSIONS = 256;
+#define DEFINEHASHSIZE 2048
 
 #define TOKEN_FL_RECURSIVE_DEFINE 1
 
@@ -722,6 +725,11 @@ int idParser::ExpandDefine( idToken *deftoken, define_t *define,
 	idToken    *dt, *pt, *t, *t1, *t2, token;
 	int         parmnum;
 
+	// the defines stand for each other
+	if ( deftoken->numExpansions >= MAX_DEFINE_EXPANSIONS ) {
+		idParser::Error( "define '%s' never ends", define->name );
+		return false;
+	}
 	// if it is a builtin define
 	if ( define->builtin ) {
 		return idParser::ExpandBuiltinDefine(
@@ -803,6 +811,9 @@ int idParser::ExpandDefine( idToken *deftoken, define_t *define,
 			}
 		}
 		t = t->next;
+	}
+	for ( t = expanded.first; t; t = t->next ) {
+		t->numExpansions = Max( t->numExpansions, deftoken->numExpansions + 1 );
 	}
 	// store the first and last token of the list
 	*firsttoken = std::exchange( expanded.first, nullptr );

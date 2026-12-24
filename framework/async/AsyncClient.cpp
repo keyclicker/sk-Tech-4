@@ -2207,7 +2207,6 @@ void idAsyncClient::HandleDownloads() {
 				}
 
 				backgroundDownload.completed = false;
-				backgroundDownload.opcode = DLTYPE_URL;
 				backgroundDownload.f = f;
 				backgroundDownload.url.status = DL_WAIT;
 				backgroundDownload.url.dlnow = 0;

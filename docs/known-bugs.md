@@ -1,8 +1,9 @@
 # Known bugs
 
-Found while the tests of plan item 2.3 were written, and left alone:
-the original behaviour wins until stage 2 gets to a module. Fix one, take
-it off this list. Lines are of commit `76a694f`.
+Found while the tests of plan item 2.3 were written. What is still here at
+the end of stage 2 stays for the reason it gives: a fix would change what
+existing content, saves or mods do. Fix one, take it off this list. Lines
+are of commit `76a694f`.
 
 **Pinned**: a test expects the behaviour of today, because saves, demos,
 the network, maps or mods may depend on it. A fix has to look at that
@@ -36,7 +37,6 @@ These have callers in the game or the engine.
   `*****//`.
 - `idlib/Parser.cpp` `$evalfloat`: the text of the token has two digits. It
   stays, GUIs show it. The value of the token has all of them.
-- `idlib/Parser.cpp`: two defines that stand for each other never end.
 - `idlib/MapFile.cpp` `ParseQ3`: shift, rotation and scale of Quake 3
   brushes are dropped. It stays: they are in texels, and idlib does not know
   the size of a texture.
@@ -46,7 +46,8 @@ These have callers in the game or the engine.
 - `cm/CollisionModel_trace.cpp` `TraceThroughModel`: a rotation is meant to
   go through the BSP tree in short straight steps, but the division for
   their number is upside down: it is always one step from start to end, and
-  a wide rotation misses what is off that line. **Pinned**
+  a wide rotation misses what is off that line. It stays: doors and ragdolls
+  of existing maps would hit what they turn through today. **Pinned**
 - `tools/compilers/dmap/tritjunction.cpp` `HashStaticModels`: the world is
   joined with every third vertex of a static model, not with all.
   **Pinned**: maps would come out different.
@@ -70,27 +71,31 @@ These have callers in the game or the engine.
   ragdoll in motion goes on slightly differently after a load. The save
   format has to change for it.
 - `game/AFEntity.cpp` `idAFEntity_VehicleSimple` adds its suspension to the
-  physics only when it spawns, so a save with one does not load. Nothing
-  uses the class.
+  physics only when it spawns, so a save with one does not load. It stays:
+  nothing uses the class, so there is no content to check a fix with.
 - `game/ai/AAS_routing.cpp` `RemoveObstacle`: a handle is an index, and
   removing an obstacle moves the later ones down. With several
   `func_aas_obstacle` in a map the next one switched off can be the wrong
   one. A fix changes where monsters walk.
 - `game/physics/Clip.cpp` `TestHugeTranslation`, expansion: a move that is too
-  long hits entity 0, a player, instead of the world. **Pinned**
+  long hits entity 0, a player, instead of the world. It stays, what is hit
+  is a part of the simulation. **Pinned**
 - `game/AF.cpp` `idAF::Load` compares the types of two enums that are not
   the same, so it deletes every slider and spring of an articulated figure
   that it has just made. A fix changes how figures with those move.
 - `game/Target.cpp` `idTarget_FadeSoundClass`, expansion: the volume is
-  restored for class 0, not for the `fadeClass` that was faded.
+  restored for class 0, not for the `fadeClass` that was faded. It stays:
+  maps of the expansion would sound different.
 - Expansion: ammo leaves the inventory when it goes into the clip, two
   places still count it twice. `idPlayer::DropWeapon` keeps the grenades
   when as many are left as are in the clip, and `idWeapon::Event_UseAmmo`
-  takes from both.
+  takes from both. It stays: a fix changes how much ammo a player has.
 - `game/Entity.cpp` `UpdatePVSAreas`, expansion: a model in too many areas is
-  put at its origin, the base game takes the center of its bounds.
+  put at its origin, the base game takes the center of its bounds. It stays:
+  a fix changes which monsters are awake.
 - `game/script/Script_Interpreter.cpp` `OP_UMOD_F`: `a %= 0` gives the
-  divisor, `a % 0` gives `a`. **Pinned**
+  divisor, `a % 0` gives `a`. It stays, scripts of mods may count on it.
+  **Pinned**
 - `game/script/Script_Interpreter.h` `GetScriptObject`: an entity whose
   script object has no variables passes for one without an object, calls of
-  its functions do nothing. **Pinned**
+  its functions do nothing. It stays: they would start to run. **Pinned**
