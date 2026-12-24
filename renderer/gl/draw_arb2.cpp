@@ -401,9 +401,13 @@ bool idRenderBackendGL::LoadProgram(
 	const GLenum target = ( type == programType_t::VERTEX )
 		? GL_VERTEX_PROGRAM_ARB
 		: GL_FRAGMENT_PROGRAM_ARB;
+	const GLuint name = program;
 	const int    length = idStr::Length( text );
 
-	qglBindProgramARB( target, program );
+	// Mesa 26.2 frees a program twice at exit when its text was replaced, so
+	// a reload starts over. A name that is not in use yet is ignored
+	qglDeleteProgramsARB( 1, &name );
+	qglBindProgramARB( target, name );
 	qglGetError();
 
 	qglProgramStringARB( target, GL_PROGRAM_FORMAT_ASCII_ARB, length, text );
