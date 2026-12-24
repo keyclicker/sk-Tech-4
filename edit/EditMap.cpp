@@ -196,16 +196,6 @@ mapPrimitiveBody_t idEditMap::Body( std::string_view primitiveText ) const {
 
 /*
 ================
-Unquoted
-================
-*/
-static std::string_view Unquoted( std::string_view token ) {
-	return token.starts_with( '"' ) ? token.substr( 1, token.size() - 2 )
-									: token;
-}
-
-/*
-================
 Trimmed
 
 What idStr::StripTrailingWhitespace leaves
@@ -265,14 +255,14 @@ const mapKey_t *idEditMap::FindKey( int entity, std::string_view key ) const {
 	const auto                   last =
 		std::find_if( keys.rbegin(), keys.rend(), [&]( const mapKey_t &known ) {
 			return EditText_Equal(
-				Trimmed( Unquoted( In( entity, known.key ) ) ), key );
+				Trimmed( EditText_Unquoted( In( entity, known.key ) ) ), key );
 		} );
 	return last != keys.rend() ? &*last : nullptr;
 }
 
 std::string_view idEditMap::Value( int entity, std::string_view key ) const {
 	const mapKey_t *found = FindKey( entity, key );
-	return found ? Trimmed( Unquoted( In( entity, found->value ) ) )
+	return found ? Trimmed( EditText_Unquoted( In( entity, found->value ) ) )
 				 : std::string_view();
 }
 
@@ -285,8 +275,9 @@ editKeys_t idEditMap::Keys( int entity ) const {
 
 	if ( CheckEntity( entity ) ) {
 		for ( const mapKey_t &key : entities[entity].keys ) {
-			keys.emplace_back( Trimmed( Unquoted( In( entity, key.key ) ) ),
-				Trimmed( Unquoted( In( entity, key.value ) ) ) );
+			keys.emplace_back(
+				Trimmed( EditText_Unquoted( In( entity, key.key ) ) ),
+				Trimmed( EditText_Unquoted( In( entity, key.value ) ) ) );
 		}
 	}
 	return keys;
@@ -430,7 +421,7 @@ std::pair<int, int> idEditMap::EntitiesIn( size_t begin, size_t end ) const {
 
 std::string idEditMap::MaterialName( std::string_view token ) const {
 	return ( version < 2.0f ? "textures/" : "" )
-		+ std::string( Unquoted( token ) );
+		+ std::string( EditText_Unquoted( token ) );
 }
 
 /*
@@ -443,8 +434,8 @@ static editKeys_t KeysOf(
 	editKeys_t values;
 
 	for ( const mapKey_t &key : keys ) {
-		values.emplace_back(
-			Unquoted( key.key.In( text ) ), Unquoted( key.value.In( text ) ) );
+		values.emplace_back( EditText_Unquoted( key.key.In( text ) ),
+			EditText_Unquoted( key.value.In( text ) ) );
 	}
 	return values;
 }
@@ -725,7 +716,7 @@ editHunk_t idEditMap::SetTokenHunk(
 	const size_t begin = entities[entity].range.begin;
 
 	// a value that is the same as before keeps its spaces
-	if ( Trimmed( Unquoted( In( entity, token ) ) ) == value ) {
+	if ( Trimmed( EditText_Unquoted( In( entity, token ) ) ) == value ) {
 		return Hunk( begin + token.begin, begin + token.begin, {} );
 	}
 	return Hunk( begin + token.begin, begin + token.end,
@@ -778,22 +769,27 @@ editResult_t<void> idEditMap::SetKey(
 		}
 	}
 
-	const mapKey_t *known = FindKey( entity, key );
-	return Change( { known ? SetTokenHunk( entity, known->value, value )
-						   : AddKeyHunk( entity, key, value ) } );
+	editHunks_t hunks;
+	SetKeyHunk( entity, key, value, hunks );
+	return Change( std::move( hunks ) );
 }
 
-editResult_t<void> idEditMap::RemoveKey( int entity, std::string_view key ) {
-	if ( editResult_t<void> found = CheckEntity( entity ); !found ) {
-		return found;
-	}
+void idEditMap::SetKeyHunk( int entity, std::string_view key,
+	std::string_view value, editHunks_t &hunks ) const {
+	const mapKey_t *known = FindKey( entity, key );
 
-	editHunks_t  hunks;
+	hunks.push_back( known ? SetTokenHunk( entity, known->value, value )
+						   : AddKeyHunk( entity, key, value ) );
+}
+
+void idEditMap::RemoveKeyHunks(
+	int entity, std::string_view key, editHunks_t &hunks ) const {
 	const size_t begin = entities[entity].range.begin;
 
 	for ( const mapKey_t &known : entities[entity].keys ) {
 		if ( !EditText_Equal(
-				 Trimmed( Unquoted( In( entity, known.key ) ) ), key ) ) {
+				 Trimmed( EditText_Unquoted( In( entity, known.key ) ) ),
+				 key ) ) {
 			continue;
 		}
 
@@ -810,11 +806,19 @@ editResult_t<void> idEditMap::RemoveKey( int entity, std::string_view key ) {
 		}
 		hunks.push_back( Hunk( from, to, {} ) );
 	}
+}
 
-	if ( hunks.empty() ) {
+editResult_t<void> idEditMap::RemoveKey( int entity, std::string_view key ) {
+	if ( editResult_t<void> found = CheckEntity( entity ); !found ) {
+		return found;
+	}
+	if ( !HasKey( entity, key ) ) {
 		return EditFail( EDIT_NOT_FOUND,
 			"the entity has no key \"" + std::string( key ) + "\"", name );
 	}
+
+	editHunks_t hunks;
+	RemoveKeyHunks( entity, key, hunks );
 	return Change( std::move( hunks ) );
 }
 
@@ -835,7 +839,8 @@ editResult_t<void> idEditMap::RenameKey(
 	editHunks_t hunks;
 	for ( const mapKey_t &known : entities[entity].keys ) {
 		if ( EditText_Equal(
-				 Trimmed( Unquoted( In( entity, known.key ) ) ), from ) ) {
+				 Trimmed( EditText_Unquoted( In( entity, known.key ) ) ),
+				 from ) ) {
 			hunks.push_back( SetTokenHunk( entity, known.key, to ) );
 		}
 	}
@@ -1022,9 +1027,9 @@ editResult_t<int> idEditMap::DuplicateEntities( std::span<const int> which ) {
 
 		for ( const mapKey_t &key : entities[entity].keys ) {
 			const std::string_view keyName =
-				Trimmed( Unquoted( In( entity, key.key ) ) );
+				Trimmed( EditText_Unquoted( In( entity, key.key ) ) );
 			const std::string_view value =
-				Trimmed( Unquoted( In( entity, key.value ) ) );
+				Trimmed( EditText_Unquoted( In( entity, key.value ) ) );
 
 			if ( EditText_Equal( keyName, "name" )
 				|| ( EditText_Equal( keyName, "model" ) && !oldName.empty()
@@ -1111,7 +1116,7 @@ editResult_t<editRename_t> idEditMap::RenameEntity(
 	for ( int i = 0; i < NumEntities(); i++ ) {
 		for ( const mapKey_t &key : entities[i].keys ) {
 			const std::string_view keyName =
-				Trimmed( Unquoted( In( i, key.key ) ) );
+				Trimmed( EditText_Unquoted( In( i, key.key ) ) );
 
 			if ( i == entity && EditText_Equal( keyName, "name" ) ) {
 				hunks.push_back( SetTokenHunk( i, key.value, newName ) );
@@ -1119,7 +1124,8 @@ editResult_t<editRename_t> idEditMap::RenameEntity(
 			}
 			if ( oldName.empty()
 				|| !EditText_Equal(
-					Trimmed( Unquoted( In( i, key.value ) ) ), oldName ) ) {
+					Trimmed( EditText_Unquoted( In( i, key.value ) ) ),
+					oldName ) ) {
 				continue;
 			}
 
@@ -1186,42 +1192,71 @@ static std::string_view WithoutSpace( std::string_view text ) {
 	return text.substr( begin, end + 1 - begin );
 }
 
+void idEditMap::AddPrimitiveHunks(
+	int entity, std::span<const std::string> texts, editHunks_t &hunks ) const {
+	int         next = NumPrimitives( entity );
+	std::string lines;
+
+	if ( texts.empty() ) {
+		return;
+	}
+	if ( next == 0 && entity != 0 && !HasKey( entity, "model" )
+		&& !NameOf( entity ).empty() ) {
+		hunks.push_back( AddKeyHunk( entity, "model", NameOf( entity ) ) );
+	}
+
+	for ( const std::string &primitive : texts ) {
+		lines += PrimitiveComment( next++ );
+		lines += WithoutSpace( primitive );
+		lines += "\n";
+	}
+	hunks.push_back( InsertLinesBefore(
+		entities[entity].range.end - 1, WithLineEnds( lines ) ) );
+}
+
+/*
+================
+idEditMap::ChangeUnsorted
+
+Hunks in any order. Two that insert at one place do it in their order
+================
+*/
+editResult_t<void> idEditMap::ChangeUnsorted( editHunks_t hunks ) {
+	std::ranges::stable_sort( hunks, {}, []( const editHunk_t &hunk ) {
+		return std::pair( hunk.offset, !hunk.removed.empty() );
+	} );
+
+	editHunks_t sorted;
+	for ( editHunk_t &hunk : hunks ) {
+		if ( !sorted.empty() && sorted.back().offset == hunk.offset
+			&& sorted.back().removed.empty() ) {
+			sorted.back().removed = std::move( hunk.removed );
+			sorted.back().inserted += hunk.inserted;
+		} else {
+			sorted.push_back( std::move( hunk ) );
+		}
+	}
+	return Change( std::move( sorted ) );
+}
+
 editResult_t<int> idEditMap::AddPrimitives(
 	int entity, std::span<const std::string> texts ) {
 	if ( editResult_t<void> found = CheckEntity( entity ); !found ) {
 		return std::unexpected( std::move( found.error() ) );
 	}
-
-	const int   first = NumPrimitives( entity );
-	int         next = first;
-	std::string lines;
-
 	for ( const std::string &primitive : texts ) {
 		if ( editResult_t<void> checked = CheckPrimitiveText( primitive );
 			!checked ) {
 			return std::unexpected( std::move( checked.error() ) );
 		}
-		lines += PrimitiveComment( next++ );
-		lines += WithoutSpace( primitive );
-		lines += "\n";
 	}
 
+	const int   first = NumPrimitives( entity );
 	editHunks_t hunks;
-	if ( first == 0 && !texts.empty() && entity != 0
-		&& !HasKey( entity, "model" ) && !NameOf( entity ).empty() ) {
-		hunks.push_back( AddKeyHunk( entity, "model", NameOf( entity ) ) );
-	}
+	AddPrimitiveHunks( entity, texts, hunks );
 
-	// both at one place if there is nothing after the keys
-	editHunk_t brushes = InsertLinesBefore(
-		entities[entity].range.end - 1, WithLineEnds( lines ) );
-	if ( !hunks.empty() && hunks[0].offset >= brushes.offset ) {
-		hunks[0].inserted += brushes.inserted;
-	} else {
-		hunks.push_back( std::move( brushes ) );
-	}
-
-	if ( editResult_t<void> changed = Change( std::move( hunks ) ); !changed ) {
+	if ( editResult_t<void> changed = ChangeUnsorted( std::move( hunks ) );
+		!changed ) {
 		return std::unexpected( std::move( changed.error() ) );
 	}
 	return first;

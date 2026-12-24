@@ -10,6 +10,7 @@ add_library( edit STATIC
 	EditHistory.cpp
 	EditMap.cpp
 	EditMapCheck.cpp
+	EditMapGeometry.cpp
 	EditMapParser.cpp
 	EditOperation.cpp
 	EditPrimitive.cpp
@@ -17,6 +18,7 @@ add_library( edit STATIC
 	EditReferences.cpp
 	EditSession.cpp
 	EditText.cpp
+	EditTransform.cpp
 	EngineOperations.cpp
 	FileOperations.cpp
 	Json.cpp

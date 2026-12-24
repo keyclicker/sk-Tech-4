@@ -49,6 +49,16 @@ bool idEditMapParser::FailAtToken( const char *expected ) {
 
 /*
 ================
+EditText_Unquoted
+================
+*/
+std::string_view EditText_Unquoted( std::string_view token ) {
+	return token.starts_with( '"' ) ? token.substr( 1, token.size() - 2 )
+									: token;
+}
+
+/*
+================
 idEditMapParser::SkipSpace
 
 White space and comments. Remembers if a line has ended

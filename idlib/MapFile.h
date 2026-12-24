@@ -97,6 +97,11 @@ public:
 	}
 	void GetTextureVectors( idVec4 v[2] ) const;
 
+	// The two axes on a side that its texture matrix starts from. The editing
+	// API has to use the same ones, or textures jump
+	static void ComputeAxisBase(
+		const idVec3 &normal, idVec3 &texS, idVec3 &texT );
+
 protected:
 	idStr   material;
 	idPlane plane;

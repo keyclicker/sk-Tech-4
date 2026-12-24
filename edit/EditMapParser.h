@@ -34,6 +34,9 @@ struct mapRange_t {
 	}
 };
 
+// a token without the quotes it may have
+std::string_view EditText_Unquoted( std::string_view token );
+
 // a key and its value, both with the quotes they usually have
 struct mapKey_t {
 	mapRange_t key;

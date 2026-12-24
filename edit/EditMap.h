@@ -9,6 +9,7 @@
 #include "EditDocument.h"
 #include "EditMapParser.h"
 #include "EditPrimitive.h"
+#include "EditTransform.h"
 
 /*
 ==============================================================================
@@ -158,6 +159,46 @@ public:
 	editResult_t<void> RemovePrimitives(
 		int entity, std::span<const int> which );
 
+	//
+	// Geometry. Transformations are in the world, brushes and patches given
+	// as values are relative to the origin, as Brush and Patch return them
+	//
+
+	// Fails if the brush isn't closed or the patch has a wrong size
+	editResult_t<int> AddBrush( int entity, const editBrush_t &brush );
+	editResult_t<int> AddPatch( int entity, const editPatch_t &patch );
+
+	// They stay where they are in the world. They come behind the others, the
+	// index of the first is returned
+	editResult_t<int> MovePrimitives(
+		int from, std::span<const int> which, int to );
+
+	// Textures are locked, so they go with the brush, or they stay where they
+	// are in the world. Patches always take theirs along. The brushes from
+	// before Doom 3 have no texture matrix and can't be locked: this fails
+	// with EDIT_NOT_SUPPORTED
+	editResult_t<void> TransformPrimitives( int entity,
+		std::span<const int> which, const idEditTransform &transform,
+		bool lockTextures = true );
+
+	// Whole entities. The origin moves, and so do light_origin and curves. An
+	// entity without brushes, or with a "rotation", is turned by its keys,
+	// one with brushes turns those, and "angle" and "movedir" as the
+	// direction it moves in. What has no brushes is not made larger or
+	// mirrored, it only gets another place
+	editResult_t<void> TransformEntities( std::span<const int> which,
+		const idEditTransform &transform, bool lockTextures = true );
+
+	// The point it turns around. Brushes stay where they are in the world
+	editResult_t<void> SetOrigin( int entity, const idVec3 &origin );
+
+	// Side -1 is all of them, for a patch it is the only choice
+	editResult_t<void> SetMaterial(
+		int entity, int primitive, int side, std::string_view material );
+	// see idMapBrushSide::GetTextureVectors
+	editResult_t<void> SetTexture(
+		int entity, int primitive, int side, const idVec3 texture[2] );
+
 protected:
 	editResult_t<void> Parse( const editHunks_t &hunks ) override;
 	const editIds_t *Ids() const override { return &ids; }
@@ -173,6 +214,10 @@ private:
 	const mapKey_t *FindKey( int entity, std::string_view key ) const;
 	// a range inside of an entity
 	std::string_view In( int entity, const mapRange_t &range ) const;
+	size_t PrimitiveOffset( int entity, int primitive ) const {
+		return entities[entity].range.begin
+			+ entities[entity].primitives[primitive].range.begin;
+	}
 	std::string MaterialName( std::string_view token ) const;
 
 	editResult_t<void> CheckEntity( int entity ) const;
@@ -187,6 +232,23 @@ private:
 	editHunk_t InsertLinesAfter( size_t offset, std::string lines ) const;
 	editHunk_t InsertLinesBefore( size_t offset, std::string lines ) const;
 	editHunk_t RemoveBlock( const mapRange_t &range ) const;
+	// where the brushes of an entity are, without the origin
+	idMat3 Axis( int entity ) const;
+	editResult_t<std::string> MaterialToken( std::string_view material ) const;
+
+	// The pieces of a larger change
+	editResult_t<void> TransformHunks( int entity, int primitive,
+		const editPlacement_t &placement, editHunks_t &hunks ) const;
+	void AddPrimitiveHunks( int entity, std::span<const std::string> texts,
+		editHunks_t &hunks ) const;
+	void SetKeyHunk( int entity, std::string_view key, std::string_view value,
+		editHunks_t &hunks ) const;
+	void RemoveKeyHunks(
+		int entity, std::string_view key, editHunks_t &hunks ) const;
+	void TurnHunks( int entity, const idEditTransform &transform,
+		editHunks_t &hunks ) const;
+	editResult_t<void> ChangeUnsorted( editHunks_t hunks );
+
 	editHunk_t AddKeyHunk(
 		int entity, std::string_view key, std::string_view value ) const;
 	editHunk_t SetTokenHunk(

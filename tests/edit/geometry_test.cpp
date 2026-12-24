@@ -1,0 +1,707 @@
+#include <algorithm>
+#include <map>
+
+#include "../../edit/precompiled.h"
+
+#include "../../edit/EditHistory.h"
+#include "../../edit/EditMap.h"
+#include "../../edit/EditMapCheck.h"
+#include "../Test.h"
+#include "MapCompare.h"
+
+/*
+==============================================================================
+
+    Brushes and patches in the world: moves, turns, textures, new ones
+
+==============================================================================
+*/
+
+// A corner of a side, or a point of a patch, and its place in the texture
+struct corner_t {
+	int          side;
+	editVector_t xyz;
+	double       st[2];
+};
+
+/*
+================
+CornersOf
+
+Where the engine draws a primitive, in the world
+================
+*/
+static std::vector<corner_t> CornersOf(
+	const idEditMap &map, int entity, int primitive ) {
+	std::vector<corner_t> corners;
+	const idVec3          origin = map.Origin( entity );
+
+	idDict dict;
+	if ( map.HasKey( entity, "rotation" ) ) {
+		dict.Set( "rotation",
+			std::string( map.Value( entity, "rotation" ) ).c_str() );
+	}
+	const idEditTransform toWorld =
+		idEditTransform::FromAxis( dict.GetMatrix( "rotation" ), origin );
+
+	if ( map.IsPatch( entity, primitive ) ) {
+		const editPatch_t patch = *map.Patch( entity, primitive );
+		for ( const editPoint_t &point : patch.points ) {
+			corners.push_back( { 0, toWorld.Point( EditVector( point.xyz ) ),
+				{ point.st.x, point.st.y } } );
+		}
+		return corners;
+	}
+
+	const editBrush_t brush = *map.Brush( entity, primitive );
+	const auto        windings = EditBrush_Windings( brush );
+
+	for ( size_t i = 0; i < windings.size(); i++ ) {
+		const editSide_t &side = brush.sides[i];
+		idVec3            axes[2];
+		idMapBrushSide::ComputeAxisBase(
+			side.plane.Normal(), axes[0], axes[1] );
+
+		for ( int j = 0; j < windings[i].GetNumPoints(); j++ ) {
+			const idVec3 local = windings[i][j].ToVec3();
+			corner_t    &corner = corners.emplace_back();
+
+			corner.side = static_cast<int>( i );
+			corner.xyz = toWorld.Point( EditVector( local ) );
+			for ( int k = 0; k < 2; k++ ) {
+				// as idMapBrushSide::GetTextureVectors
+				corner.st[k] =
+					side.texture[k][0] * ( axes[0] * ( local + origin ) )
+					+ side.texture[k][1] * ( axes[1] * ( local + origin ) )
+					+ side.texture[k][2];
+			}
+		}
+	}
+	return corners;
+}
+
+/*
+================
+SameCorners
+
+Whether they are those from before, transformed. In any order: a winding starts
+anywhere, and a mirror turns it around. They are cut from a polygon as large as
+the world in floats, so they are off by a tenth
+================
+*/
+static bool SameCorners( const std::vector<corner_t> &before,
+	const idEditTransform &transform, const std::vector<corner_t> &after,
+	bool sameTexture ) {
+	const auto isNear = [&]( const corner_t &a, const corner_t &b ) {
+		const editVector_t moved = transform.Point( a.xyz );
+
+		for ( int i = 0; i < 3; i++ ) {
+			if ( std::fabs( moved[i] - b.xyz[i] ) > 0.25 ) {
+				return false;
+			}
+		}
+		return a.side == b.side
+			&& ( !sameTexture
+				|| ( std::fabs( a.st[0] - b.st[0] ) < 0.01
+					&& std::fabs( a.st[1] - b.st[1] ) < 0.01 ) );
+	};
+
+	return !before.empty() && before.size() == after.size()
+		&& std::ranges::all_of( before, [&]( const corner_t &corner ) {
+			   return std::ranges::any_of( after, [&]( const corner_t &other ) {
+				   return isNear( corner, other );
+			   } );
+		   } );
+}
+
+// a wedge, whose sides look into odd directions
+static editBrush_t Wedge() {
+	editBrush_t brush = EditBrush_Box(
+		idBounds( idVec3( -32, -16, 0 ), idVec3( 32, 48, 40 ) ), "textures/a" );
+	idPlane slope;
+
+	slope.SetNormal( idVec3( 0.6f, 0.48f, 0.64f ) );
+	slope.FitThroughPoint( idVec3( 4, 5, 20 ) );
+	brush.sides.push_back( EditSide( slope, "textures/slope" ) );
+
+	for ( editSide_t &side : brush.sides ) {
+		side.texture[0].Set( 0.02f, 0.003f, 0.25f );
+		side.texture[1].Set( -0.004f, 0.01f, -1.5f );
+	}
+	return brush;
+}
+
+static editPatch_t Sheet() {
+	editPatch_t patch = { .material = "textures/p", .width = 3, .height = 5 };
+
+	for ( int i = 0; i < patch.width; i++ ) {
+		for ( int j = 0; j < patch.height; j++ ) {
+			patch.points.push_back( { idVec3( i * 16, j * 8, i * j ),
+				idVec2( i * 0.5f, j * 0.25f ) } );
+		}
+	}
+	return patch;
+}
+
+// the world, a door with an origin and one that is turned, a light
+static std::unique_ptr<idEditMap> MakeRoom() {
+	auto map = MakeMap(
+		"Version 2\n{\n\"classname\" \"worldspawn\"\n}\n"
+		"{\n\"classname\" \"func_door\"\n\"name\" \"door\"\n"
+		"\"origin\" \"100 200 300\"\n\"angle\" \"90\"\n}\n"
+		"{\n\"classname\" \"func_static\"\n\"name\" \"turned\"\n"
+		"\"origin\" \"-64 0 32\"\n\"rotation\" \"0 1 0 -1 0 0 0 0 1\"\n}\n"
+		"{\n\"classname\" \"light\"\n\"name\" \"light\"\n"
+		"\"origin\" \"1 2 3\"\n\"light_origin\" \"4 5 6\"\n}\n" );
+
+	for ( int i = 0; i < 3; i++ ) {
+		CHECK( map->AddBrush( i, Wedge() ) == 0 );
+		CHECK( map->AddPatch( i, Sheet() ) == 1 );
+	}
+	return map;
+}
+
+static std::vector<idEditTransform> Transforms() {
+	const idVec3 about( 8, -24, 100 );
+
+	return {
+		idEditTransform::Move( idVec3( 16, -8, 0.5f ) ),
+		idEditTransform::Rotate( idVec3( 0, 0, 1 ), 90, about ),
+		idEditTransform::Rotate( idVec3( 1, 0, 0 ), -90, about ),
+		idEditTransform::Rotate( idVec3( 1, 2, 3 ), 33, about ),
+		idEditTransform::Mirror( 0, about ),
+		idEditTransform::Mirror( 2, about ),
+		idEditTransform::Scale( idVec3( 2, 0.5f, 1.25f ), about ),
+		idEditTransform::Scale( idVec3( 2, 0.5f, 1 ), about )
+			.Then( idEditTransform::Rotate( idVec3( 1, 1, 0 ), 45, about ) ),
+	};
+}
+
+TEST( geometry, Transform ) {
+	const auto turn =
+		idEditTransform::Rotate( idVec3( 0, 0, 1 ), 90, idVec3( 1, 0, 0 ) );
+	CHECK( turn.Point( { 2, 0, 5 } ) == ( editVector_t{ 1, 1, 5 } ) );
+	CHECK( turn.IsRotation() && !turn.IsMove() && !turn.IsMirror() );
+	CHECK( turn.Then( turn.Inverse() ).IsIdentity() );
+	CHECK( idEditTransform::Mirror( 1, vec3_origin ).IsMirror() );
+	CHECK( !idEditTransform::Mirror( 1, vec3_origin ).IsRotation() );
+	CHECK(
+		!idEditTransform::Scale( idVec3( 1, 0, 1 ), vec3_origin ).CanInvert() );
+
+	// as the engine turns with the same angle
+	const editVector_t ours =
+		idEditTransform::Rotate( idVec3( 0, 0, 1 ), 30, vec3_origin )
+			.Point( { 1, 2, 3 } );
+	const idVec3 engine =
+		idVec3( 1, 2, 3 ) * idAngles( 0.0f, 30.0f, 0.0f ).ToMat3();
+	for ( int i = 0; i < 3; i++ ) {
+		CHECK_NEAR( ours[i], engine[i], 1e-5 );
+	}
+}
+
+TEST( geometry, Primitives ) {
+	for ( const idEditTransform &transform : Transforms() ) {
+		for ( int entity = 0; entity < 3; entity++ ) {
+			const auto map = MakeRoom();
+			const auto brush = CornersOf( *map, entity, 0 );
+			const auto patch = CornersOf( *map, entity, 1 );
+			const auto texture = map->Brush( entity, 0 )->sides[6].texture[0];
+
+			CHECK( map->TransformPrimitives(
+				entity, std::vector{ 0, 1 }, transform ) );
+			CHECK( SameCorners(
+				brush, transform, CornersOf( *map, entity, 0 ), true ) );
+			CHECK( SameCorners(
+				patch, transform, CornersOf( *map, entity, 1 ), true ) );
+			CHECK( EditMap_Check( *map ).empty() );
+			CheckSameAsMapFile( *map );
+
+			// back again, and the textures stay in the world
+			CHECK( map->TransformPrimitives(
+				entity, std::vector{ 0, 1 }, transform.Inverse() ) );
+			CHECK( SameCorners( brush, idEditTransform(),
+				CornersOf( *map, entity, 0 ), true ) );
+			const auto kept = map->Brush( entity, 0 )->sides[6].texture[0];
+			CHECK( map->TransformPrimitives(
+				entity, std::vector{ 0 }, transform, false ) );
+			CHECK( SameCorners(
+				brush, transform, CornersOf( *map, entity, 0 ), false ) );
+			CHECK( map->Brush( entity, 0 )->sides[6].texture[0] == kept );
+			CHECK( kept.Compare( texture, 0.001f ) );
+		}
+	}
+}
+
+TEST( geometry, Entities ) {
+	for ( const idEditTransform &transform : Transforms() ) {
+		const auto map = MakeRoom();
+		const auto numKeys = map->Keys( 1 ).size();
+
+		std::vector<corner_t> before[3][2];
+		for ( int i = 0; i < 3; i++ ) {
+			before[i][0] = CornersOf( *map, i, 0 );
+			before[i][1] = CornersOf( *map, i, 1 );
+		}
+
+		CHECK(
+			map->TransformEntities( std::vector{ 0, 1, 2, 3, 1 }, transform ) );
+		for ( int i = 0; i < 3; i++ ) {
+			// The texture of an entity that turns goes with the model, but
+			// the origin, which the texture starts from, is not turned
+			CHECK( SameCorners(
+				before[i][0], transform, CornersOf( *map, i, 0 ), true ) );
+			CHECK( SameCorners(
+				before[i][1], transform, CornersOf( *map, i, 1 ), true ) );
+		}
+		CHECK_EQ( map->Keys( 1 ).size(), numKeys );
+		CHECK( EditMap_Check( *map ).empty() );
+		CheckSameAsFresh( *map );
+		CheckSameAsMapFile( *map );
+	}
+}
+
+TEST( geometry, Keys ) {
+	const auto turn = []( float degrees, const idVec3 &axis ) {
+		return idEditTransform::Rotate( axis, degrees, vec3_origin );
+	};
+	const idVec3 up( 0, 0, 1 );
+	const idVec3 side( 1, 0, 0 );
+
+	const auto map = MakeRoom();
+
+	// a door goes the other way, and up when it is laid on its side
+	CHECK( map->TransformEntities( std::vector{ 1 }, turn( 45, up ) ) );
+	CHECK( map->Value( 1, "angle" ) == "135" );
+	CHECK( map->TransformEntities( std::vector{ 1 }, turn( -45, up ) ) );
+	CHECK( map->Value( 1, "angle" ) == "90" );
+	CHECK( map->TransformEntities( std::vector{ 1 }, turn( 90, side ) ) );
+	CHECK( map->Value( 1, "angle" ) == "-1" );
+	CHECK( !map->HasKey( 1, "rotation" ) );
+	CHECK( map->TransformEntities(
+		std::vector{ 1 }, idEditTransform::Mirror( 2, vec3_origin ) ) );
+	CHECK( map->Value( 1, "angle" ) == "-2" );
+
+	// a light has no brushes
+	CHECK( map->TransformEntities( std::vector{ 3 }, turn( 90, up ) ) );
+	CHECK( map->Value( 3, "origin" ) == "-2 1 3" );
+	CHECK( map->Value( 3, "light_origin" ) == "-5 4 6" );
+	CHECK( map->Value( 3, "angle" ) == "90" );
+	CHECK( map->TransformEntities( std::vector{ 3 }, turn( 90, side ) ) );
+	CHECK( !map->HasKey( 3, "angle" ) );
+	CHECK( map->Value( 3, "rotation" ) == "0 0 1 -1 0 0 0 -1 0" );
+
+	// what is turned already
+	CHECK( map->TransformEntities( std::vector{ 2 }, turn( 90, up ) ) );
+	CHECK( map->Value( 2, "rotation" ) == "-1 0 0 0 -1 0 0 0 1" );
+
+	// a curve, and an entity without a place
+	CHECK( map->SetKey( 3, "curve_NURBS", "2 ( 0 0 0  1 2 3 )" ) );
+	CHECK( map->RemoveKey( 3, "origin" ) );
+	CHECK( map->TransformEntities(
+		std::vector{ 3 }, idEditTransform::Move( idVec3( 1, 0.5f, -1 ) ) ) );
+	CHECK( map->Value( 3, "curve_NURBS" ) == "2 ( 1 0.5 -1 2 2.5 2 )" );
+	CHECK( map->Value( 3, "origin" ) == "1 0.5 -1" );
+
+	// flat
+	const std::string bytes = map->Text().Bytes();
+	const auto        flat = map->TransformEntities( std::vector{ 1 },
+			   idEditTransform::Scale( idVec3( 1, 1, 0 ), vec3_origin ) );
+	CHECK( !flat && flat.error().code == EDIT_INVALID_PARAMETER );
+	CHECK( map->Text().Bytes() == bytes );
+}
+
+TEST( geometry, Origin ) {
+	const auto map = MakeRoom();
+
+	for ( const int entity : { 1, 2 } ) {
+		const auto brush = CornersOf( *map, entity, 0 );
+		const auto patch = CornersOf( *map, entity, 1 );
+		const auto patchText = std::string( map->PrimitiveText( entity, 1 ) );
+
+		CHECK( map->SetOrigin( entity, idVec3( 7, 8.5f, -9 ) ) );
+		CHECK( map->Value( entity, "origin" ) == "7 8.5 -9" );
+		CHECK( SameCorners(
+			brush, idEditTransform(), CornersOf( *map, entity, 0 ), true ) );
+		CHECK( SameCorners(
+			patch, idEditTransform(), CornersOf( *map, entity, 1 ), true ) );
+
+		// points are in the world already
+		CHECK( entity == 2 || map->PrimitiveText( entity, 1 ) == patchText );
+	}
+	CHECK( !map->SetOrigin( 0, idVec3( 1, 1, 1 ) ) );
+	CheckSameAsMapFile( *map );
+}
+
+TEST( geometry, MoveBetween ) {
+	const auto map = MakeRoom();
+	const auto start = map->Text().Bytes();
+
+	idEditHistory history;
+	history.Attach( *map );
+
+	int from = 0;
+	for ( const int to : { 1, 2, 0 } ) {
+		const auto brush = CornersOf( *map, from, 0 );
+		const auto patch = CornersOf( *map, from, 1 );
+		const int  first = map->NumPrimitives( to );
+
+		CHECK( map->MovePrimitives( from, std::vector{ 0, 1 }, to ) == first );
+		CHECK( SameCorners(
+			brush, idEditTransform(), CornersOf( *map, to, first ), true ) );
+		CHECK( SameCorners( patch, idEditTransform(),
+			CornersOf( *map, to, first + 1 ), true ) );
+		CheckSameAsFresh( *map );
+		CheckSameAsMapFile( *map );
+		from = to;
+	}
+	CHECK( !map->MovePrimitives( 0, std::vector{ 0 }, 0 ) );
+	CHECK( !map->MovePrimitives( 0, std::vector{ 9 }, 1 ) );
+
+	while ( history.Undo() ) {}
+	CHECK( map->Text().Bytes() == start );
+}
+
+TEST( geometry, Spelling ) {
+	const std::string box =
+		"{\n brushDef3\n {\n"
+		"  ( 0 0 1 -64.00 ) ( ( 0.0156250 0 0 ) ( 0 .015625 0 ) ) \"a\" 0 0 0\n"
+		"  ( 1 -0 0 -8.0 ) ( ( 0.0156250 0 0 ) ( 0 .015625 0 ) ) \"a\" 0 0 0\n"
+		" }\n}";
+	const auto map = MakeMap( "Version 2\n{\n" + box + "\n}\n" );
+
+	CHECK( map->TransformPrimitives( 0, std::vector{ 0 },
+		idEditTransform::Move( idVec3( 0, 0, 16 ) ), false ) );
+
+	std::string expected = box;
+	expected.replace( expected.find( "-64.00" ), 6, "-80" );
+	CHECK( map->PrimitiveText( 0, 0 ) == expected );
+
+	CHECK( map->TransformPrimitives(
+		0, std::vector{ 0 }, idEditTransform(), true ) );
+	CHECK( map->PrimitiveText( 0, 0 ) == expected );
+}
+
+TEST( geometry, OldFormats ) {
+	const auto map = MakeMap(
+		"Version 1\n{\n\"classname\" \"worldspawn\"\n}\n"
+		"{\n\"origin\" \"64 0 0\"\n{\nbrushDef\n{\n"
+		"( 0 0 8 ) ( 0 8 8 ) ( 8 0 8 ) ( ( .02 0 0 ) ( 0 .02 0 ) ) a 0 0 0\n"
+		"( 0 0 0 ) ( 8 0 0 ) ( 0 8 0 ) ( ( .02 0 0 ) ( 0 .02 0 ) ) a 0 0 0\n"
+		"( 0 0 0 ) ( 0 8 0 ) ( 0 0 8 ) ( ( .02 0 0 ) ( 0 .02 0 ) ) a 0 0 0\n"
+		"( 8 0 0 ) ( 8 0 8 ) ( 8 8 0 ) ( ( .02 0 0 ) ( 0 .02 0 ) ) a 0 0 0\n"
+		"( 0 0 0 ) ( 0 0 8 ) ( 8 0 0 ) ( ( .02 0 0 ) ( 0 .02 0 ) ) a 0 0 0\n"
+		"( 0 8 0 ) ( 8 8 0 ) ( 0 8 8 ) ( ( .02 0 0 ) ( 0 .02 0 ) ) a 0 0 0\n"
+		"}\n}\n{\n( 0 0 8 ) ( 0 8 8 ) ( 8 0 8 ) a 0 0 0 1 1 0 0 0\n}\n}\n" );
+
+	for ( const idEditTransform &transform : Transforms() ) {
+		const auto before = CornersOf( *map, 1, 0 );
+
+		CHECK( map->TransformPrimitives( 1, std::vector{ 0 }, transform ) );
+		CHECK(
+			SameCorners( before, transform, CornersOf( *map, 1, 0 ), true ) );
+		CHECK( map->TransformEntities( std::vector{ 0 }, transform ) );
+		CheckSameAsMapFile( *map );
+	}
+
+	// no matrix that could keep the texture
+	const auto quake = map->TransformPrimitives(
+		1, std::vector{ 1 }, idEditTransform::Move( idVec3( 1, 0, 0 ) ) );
+	CHECK( !quake && quake.error().code == EDIT_NOT_SUPPORTED );
+	CHECK( map->TransformPrimitives( 1, std::vector{ 1 },
+		idEditTransform::Move( idVec3( 1, 0, 0 ) ), false ) );
+
+	// materials have no "textures/" here
+	CHECK( map->Brush( 1, 0 )->sides[0].material == "textures/a" );
+	CHECK( map->SetMaterial( 1, 0, 0, "textures/b" ) );
+	CHECK( map->Brush( 1, 0 )->sides[0].material == "textures/b" );
+	CHECK( map->PrimitiveText( 1, 0 ).contains( "\"b\"" ) );
+	CHECK( !map->SetMaterial( 1, 0, 0, "models/b" ) );
+}
+
+TEST( geometry, Sides ) {
+	const auto map = MakeRoom();
+
+	CHECK( map->SetMaterial( 0, 0, 2, "textures/new" ) );
+	CHECK( map->Brush( 0, 0 )->sides[2].material == "textures/new" );
+	CHECK( map->Brush( 0, 0 )->sides[1].material == "textures/a" );
+	CHECK( map->SetMaterial( 0, 0, -1, "textures/all" ) );
+	CHECK( map->Brush( 0, 0 )->sides[6].material == "textures/all" );
+	CHECK( map->SetMaterial( 0, 1, -1, "textures/patch" ) );
+	CHECK( map->Patch( 0, 1 )->material == "textures/patch" );
+
+	const idVec3 texture[2] = { idVec3( 1, 2, 3 ), idVec3( 4, 5, 6.5f ) };
+	CHECK( map->SetTexture( 0, 0, 6, texture ) );
+	CHECK( map->Brush( 0, 0 )->sides[6].texture[1] == texture[1] );
+	CHECK( map->Brush( 0, 0 )->sides[5].texture[1] != texture[1] );
+	CheckSameAsMapFile( *map );
+
+	CHECK( !map->SetMaterial( 0, 0, 7, "textures/new" ) );
+	CHECK( !map->SetMaterial( 0, 0, 0, "a\"b" ) );
+	CHECK( !map->SetTexture( 0, 1, 0, texture ) );
+}
+
+TEST( geometry, Defects ) {
+	const auto codeOf = []( const editBrush_t &brush ) {
+		std::string codes;
+		for ( const editDefect_t &defect : EditBrush_Check( brush ) ) {
+			codes += defect.code + " " + std::to_string( defect.side ) + " ";
+		}
+		return codes;
+	};
+	CHECK_EQ( codeOf( Wedge() ).c_str(), "" );
+
+	editBrush_t brush = Wedge();
+	brush.sides.erase( brush.sides.begin() + 5 );
+	CHECK_EQ( codeOf( brush ).c_str(), "open-brush -1 " );
+
+	brush = Wedge();
+	brush.sides.push_back( brush.sides[2] );
+	CHECK_EQ( codeOf( brush ).c_str(), "duplicate-side 2 " );
+
+	brush = Wedge();
+	brush.sides[6].plane[3] = -1000.0f;
+	CHECK_EQ( codeOf( brush ).c_str(), "unused-side 6 " );
+
+	brush = Wedge();
+	brush.sides[6].plane.Zero();
+	CHECK_EQ( codeOf( brush ).c_str(), "bad-plane 6 " );
+
+	brush = Wedge();
+	brush.sides[6].plane[3] = 1000.0f;
+	CHECK( codeOf( brush ).ends_with( "empty-brush -1 " ) );
+
+	// none of them gets into a map
+	const auto map = MakeRoom();
+	CHECK( !map->AddBrush( 0, brush ) );
+	CHECK( !map->AddBrush( 0, {} ) );
+	editPatch_t patch = Sheet();
+	patch.points.pop_back();
+	CHECK( !map->AddPatch( 0, patch ) );
+	patch.width = 2;
+	CHECK( !map->AddPatch( 0, patch ) );
+	patch = Sheet();
+	patch.points[3].xyz.x = idMath::INFINITY;
+	CHECK( !map->AddPatch( 0, patch ) == std::isinf( idMath::INFINITY ) );
+}
+
+/*
+==============================================================================
+
+    Random changes
+
+    Always the same ones. After each the document is what a fresh one would
+    read, and undo gives the bytes back.
+
+==============================================================================
+*/
+
+class idRandomEditor {
+public:
+	explicit idRandomEditor( idEditMap &map ) : map( map ), random( 4 ) {}
+
+	void Change();
+
+	int numDone = 0;
+
+private:
+	idEditMap &map;
+	idRandom   random;
+
+	int Entity() { return random.RandomInt( map.NumEntities() ); }
+	int EntityWithPrimitives();
+	std::vector<int> Some( int count );
+	idVec3 Place();
+	idEditTransform Transform();
+};
+
+int idRandomEditor::EntityWithPrimitives() {
+	const int start = Entity();
+
+	for ( int i = 0; i < map.NumEntities(); i++ ) {
+		const int entity = ( start + i ) % map.NumEntities();
+		if ( map.NumPrimitives( entity ) > 0 ) {
+			return entity;
+		}
+	}
+	return start;
+}
+
+// a few of so many, one maybe twice
+std::vector<int> idRandomEditor::Some( int count ) {
+	std::vector<int> some;
+
+	for ( int i = random.RandomInt( 3 ); i >= 0 && count > 0; i-- ) {
+		some.push_back( random.RandomInt( count ) );
+	}
+	return some;
+}
+
+idVec3 idRandomEditor::Place() {
+	idVec3 place;
+	for ( int i = 0; i < 3; i++ ) {
+		place[i] = static_cast<float>( random.RandomInt( 512 ) - 256 );
+	}
+	return place;
+}
+
+idEditTransform idRandomEditor::Transform() {
+	switch ( random.RandomInt( 5 ) ) {
+		case 0:
+			return idEditTransform::Mirror( random.RandomInt( 3 ), Place() );
+		case 1:
+			return idEditTransform::Rotate(
+				idVec3( 0, 0, 1 ), 90.0 * random.RandomInt( 4 ), Place() );
+		case 2:
+			return idEditTransform::Rotate( Place() + idVec3( 0.5f, 0, 0 ),
+				random.RandomInt( 360 ), Place() );
+		case 3:
+			return idEditTransform::Scale(
+				idVec3( 1.5f, 0.75f, 1.0f ), Place() );
+		default: return idEditTransform::Move( Place() );
+	}
+}
+
+/*
+================
+idRandomEditor::Change
+
+One that is refused is fine, if it changes nothing
+================
+*/
+void idRandomEditor::Change() {
+	const std::string before = map.Text().Bytes();
+	const int         entity = Entity();
+	const int         solid = EntityWithPrimitives();
+	const auto        which = Some( map.NumPrimitives( solid ) );
+	const std::string number = std::to_string( random.RandomInt( 20 ) );
+	const auto        done = [&]( const auto &result ) {
+        numDone += result.has_value();
+        CHECK( result || map.Text().Bytes() == before );
+	};
+
+	switch ( random.RandomInt( 17 ) ) {
+		case 0: done( map.SetKey( entity, "key" + number, number ) ); break;
+		case 1:
+			if ( !map.Keys( entity ).empty() ) {
+				const auto  keys = map.Keys( entity );
+				const auto &key =
+					keys[random.RandomInt( static_cast<int>( keys.size() ) )];
+				if ( key.first != "rotation" ) {
+					done( map.RemoveKey( entity, key.first ) );
+				}
+			}
+			break;
+		case 2:
+			done( map.RenameKey( entity, "key" + number, "other" + number ) );
+			break;
+		case 3:
+			done( map.CreateEntity( "light", { { "origin", "1 2 3" } } ) );
+			break;
+		case 4:
+			if ( entity != 0 ) {
+				done( map.DeleteEntities( std::vector{ entity } ) );
+			}
+			break;
+		case 5:
+			if ( entity != 0 ) {
+				done( map.DuplicateEntities( std::vector{ entity } ) );
+			}
+			break;
+		case 6: done( map.RenameEntity( entity, "name" + number ) ); break;
+		case 7: done( map.AddBrush( entity, Wedge() ) ); break;
+		case 8: done( map.AddPatch( entity, Sheet() ) ); break;
+		case 9: done( map.RemovePrimitives( solid, which ) ); break;
+		case 10:
+		case 11: done( map.MovePrimitives( solid, which, entity ) ); break;
+		case 12:
+			done( map.TransformPrimitives(
+				solid, which, Transform(), random.RandomInt( 2 ) == 0 ) );
+			break;
+		case 13:
+		case 14:
+			done( map.TransformEntities( Some( map.NumEntities() ), Transform(),
+				random.RandomInt( 2 ) == 0 ) );
+			break;
+		case 15: done( map.SetOrigin( entity, Place() ) ); break;
+		case 16:
+			if ( !which.empty() ) {
+				done( map.SetMaterial(
+					solid, which[0], -1, "textures/random" + number ) );
+			}
+			break;
+	}
+}
+
+static std::vector<int> IdsOf( const idEditMap &map ) {
+	std::vector<int> ids;
+	ids.reserve( map.NumEntities() );
+	for ( int i = 0; i < map.NumEntities(); i++ ) {
+		ids.push_back( map.IdOf( i ) );
+	}
+	return ids;
+}
+
+static void ChangeAtRandom(
+	const std::string &bytes, int count, int checkEvery ) {
+	const auto    map = MakeMap( bytes );
+	idEditHistory history;
+	history.Attach( *map );
+
+	const std::vector<int> ids = IdsOf( *map );
+	idRandomEditor         editor( *map );
+
+	for ( int i = 0; i < count; i++ ) {
+		editor.Change();
+
+		if ( i % checkEvery == 0 || i == count - 1 ) {
+			CheckSameAsFresh( *map );
+			CheckSameAsMapFile( *map );
+		}
+	}
+	CHECK( editor.numDone > count / 2 );
+
+	const std::string      changed = map->Text().Bytes();
+	const std::vector<int> changedIds = IdsOf( *map );
+	while ( history.Undo() ) {}
+	CHECK( map->Text().Bytes() == bytes );
+	CHECK( IdsOf( *map ) == ids );
+	CheckSameAsFresh( *map );
+
+	while ( history.Redo() ) {}
+	CHECK( map->Text().Bytes() == changed );
+	CHECK( IdsOf( *map ) == changedIds );
+	CheckSameAsFresh( *map );
+}
+
+TEST( geometry, Random ) {
+	const std::string rooms = ReadTestData( "maps/rooms.map" );
+	ChangeAtRandom( rooms, 1000, 1 );
+
+	std::string windows;
+	for ( const char sign : rooms ) {
+		windows += sign == '\n' ? "\r\n" : std::string( 1, sign );
+	}
+	ChangeAtRandom( windows, 300, 10 );
+}
+
+TEST( demo, Random ) {
+	for ( const std::string &bytes : ReadDemoMaps() ) {
+		ChangeAtRandom( bytes, 200, 50 );
+	}
+}
+
+// Maps that shipped were compiled, so a check that finds much is wrong
+TEST( demo, Check ) {
+	for ( const std::string &bytes : ReadDemoMaps() ) {
+		const auto                 map = MakeMap( bytes );
+		std::map<std::string, int> counts;
+
+		for ( const editFinding_t &finding : EditMap_Check( *map ) ) {
+			counts[finding.code]++;
+		}
+		for ( const auto &[code, count] : counts ) {
+			printf( "%d %s\n", count, code.c_str() );
+		}
+		CHECK_EQ( counts["open-brush"], 0 );
+	}
+}

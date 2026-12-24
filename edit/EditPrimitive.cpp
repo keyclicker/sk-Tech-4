@@ -38,6 +38,122 @@ editBrush_t EditBrush_Box(
 /*
 ==============================================================================
 
+    Defects
+
+==============================================================================
+*/
+
+/*
+================
+SamePlane
+
+As id's editor sees it
+================
+*/
+static bool SamePlane( const idPlane &a, const idPlane &b ) {
+	return a.Normal() * b.Normal() > 0.999f
+		&& idMath::Fabs( a[3] - b[3] ) < 0.01f;
+}
+
+std::vector<idFixedWinding> EditBrush_Windings( const editBrush_t &brush ) {
+	std::vector<idFixedWinding> windings;
+
+	for ( size_t i = 0; i < brush.sides.size(); i++ ) {
+		const idPlane  &plane = brush.sides[i].plane;
+		idFixedWinding &winding = windings.emplace_back();
+
+		if ( plane.Normal().LengthSqr() == 0.0f ) {
+			continue;
+		}
+		winding.BaseForPlane( plane );
+
+		for ( size_t j = 0; j < brush.sides.size(); j++ ) {
+			const idPlane &other = brush.sides[j].plane;
+
+			if ( i == j || other.Normal().LengthSqr() == 0.0f ) {
+				continue;
+			}
+
+			// of two equal ones the last counts
+			if ( SamePlane( plane, other ) ) {
+				if ( j > i ) {
+					winding.Clear();
+					break;
+				}
+				continue;
+			}
+			if ( !winding.ClipInPlace( -other, ON_EPSILON, true ) ) {
+				winding.Clear();
+				break;
+			}
+		}
+	}
+	return windings;
+}
+
+std::vector<editDefect_t> EditBrush_Check( const editBrush_t &brush ) {
+	const std::vector<idFixedWinding> windings = EditBrush_Windings( brush );
+	std::vector<editDefect_t>         defects;
+	int                               numSides = 0;
+	bool                              isOpen = false;
+
+	for ( size_t i = 0; i < brush.sides.size(); i++ ) {
+		const idPlane &plane = brush.sides[i].plane;
+		const int      side = static_cast<int>( i );
+
+		if ( idMath::Fabs( plane.Normal().Length() - 1.0f ) > 0.01f ) {
+			defects.push_back( { "bad-plane",
+				"the normal of the side doesn't have the length 1", side } );
+			continue;
+		}
+
+		const bool isDouble = std::any_of( brush.sides.begin() + side + 1,
+			brush.sides.end(), [&]( const editSide_t &other ) {
+				return SamePlane( plane, other.plane );
+			} );
+		if ( isDouble ) {
+			defects.push_back(
+				{ "duplicate-side", "another side has the same plane", side } );
+			continue;
+		}
+
+		const idFixedWinding &winding = windings[i];
+		if ( winding.GetNumPoints() < 3 ) {
+			defects.push_back( { "unused-side",
+				"nothing is left of the side, others cut it off", side } );
+			continue;
+		}
+		numSides++;
+
+		for ( int j = 0; j < winding.GetNumPoints(); j++ ) {
+			for ( int k = 0; k < 3; k++ ) {
+				isOpen |= idMath::Fabs( winding[j][k] ) > MAX_WORLD_COORD;
+			}
+		}
+	}
+
+	if ( isOpen ) {
+		defects.push_back( { "open-brush",
+			"the sides don't close the brush, one is missing" } );
+	} else if ( numSides < 4 ) {
+		defects.push_back(
+			{ "empty-brush", "the sides leave nothing between them" } );
+	}
+	return defects;
+}
+
+std::vector<editDefect_t> EditPatch_Check( const editPatch_t &patch ) {
+	if ( patch.width < 3 || patch.height < 3 || patch.width % 2 == 0
+		|| patch.height % 2 == 0 ) {
+		return { { "bad-patch",
+			"a patch needs an odd number of rows and columns, 3 or more" } };
+	}
+	return {};
+}
+
+/*
+==============================================================================
+
     Text
 
 ==============================================================================
