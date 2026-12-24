@@ -241,8 +241,18 @@ a mismatch does not compile. A class's `EVENT( ... )` line sees only an
 startup, for all of them at once. Moving the 500 declarations to the headers
 would buy little for a change in every class.
 
+<<<<<<< HEAD
 ## 32. No GitHub CI
 
 The user turned it off. The same checks run locally, before a pull
 request and on the merged tree, where the game data and a GPU are too.
 The workflow file stays, disabled: `gh workflow enable CI` brings it back.
+=======
+## 32. The compiler vectorizes the inner loops
+
+`idSIMDProcessor` has one implementation, plain loops, so there is no
+dispatch by processor. Its file alone is built with `-O3`, and for wasm with
+`-msimd128`, which every browser with WebGPU has. Results stay the same to
+the bit: no `-ffast-math`, sums keep their order.
+Passed over: intrinsics, a second version to keep equal to this one.
+>>>>>>> bc8c9b5 (refactor(idlib): make vector loops up to 4x faster, drop the dispatch)

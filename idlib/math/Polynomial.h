@@ -110,8 +110,6 @@ public:
 	float *ToFloatPtr();
 	const char *ToString( int precision = 2 ) const;
 
-	static void Test();
-
 private:
 	int    degree;
 	int    allocated;
