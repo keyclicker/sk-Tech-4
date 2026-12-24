@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Check that no graphics API is used outside its backend, and that the
-toolkit stays on its own.
+"""Check that no graphics API is used outside its backend, that the toolkit
+stays on its own, and that nothing needs the editor.
 
 Everything but the backends has to work without OpenGL and without WebGPU,
 see docs/rendering.md. Comments and strings don't count.
@@ -48,6 +48,20 @@ TOOLKIT_INCLUDES = re.compile(
 )
 
 
+# Nobody but its own tests knows the editor
+EDITOR_INCLUDE = re.compile(r"""\s*#\s*include\s*"(?:[^"]*/)?editor/""")
+EDITOR = ("editor/", "tests/editor/")
+
+
+def editor_includes(name, text):
+    """Lines of other modules that include the editor."""
+    if name.startswith(EDITOR):
+        return
+    for number, line in enumerate(text.splitlines(), 1):
+        if EDITOR_INCLUDE.match(line):
+            yield number, line.strip()
+
+
 def foreign_includes(name, text):
     """Lines of the toolkit that include what it has to do without."""
     if not name.startswith(TOOLKIT):
@@ -84,6 +98,10 @@ def main():
 
         for number, line in foreign_includes(name, text):
             print(f"{name}:{number}: not for the toolkit: {line}")
+            found += 1
+
+        for number, line in editor_includes(name, text):
+            print(f"{name}:{number}: needs the editor: {line}")
             found += 1
 
         for api, (pattern, allowed) in APIS.items():

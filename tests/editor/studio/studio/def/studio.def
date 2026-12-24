@@ -1,0 +1,20 @@
+// Classes as those of the game, with what an editor wants to know of them
+
+entityDef studio_door {
+	"spawnclass"			"idDoor"
+	"speed"					"100"
+	"wait"					"2"
+
+	"editor_color"			"0 .5 .8"
+	"editor_mins"			"?"
+	"editor_maxs"			"?"
+	"editor_usage"			"A door that slides aside."
+	"editor_float speed"	"how fast it moves, in units a second"
+	"editor_float wait"		"seconds until it closes, -1 is never"
+	"editor_bool locked"	"whether it stays shut"
+}
+
+entityDef studio_door_slow {
+	"inherit"				"studio_door"
+	"speed"					"40"
+}

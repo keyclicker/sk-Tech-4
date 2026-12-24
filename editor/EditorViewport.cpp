@@ -1,0 +1,327 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "precompiled.h"
+
+#include "EditorPicking.h"
+#include "EditorViewport.h"
+
+/*
+==============================================================================
+
+    What lies over the level
+
+==============================================================================
+*/
+
+// A lamp: eight sides, as large as a box of that half size
+static void AddLamp( idEditorLines &lines, const editorLook_t &look ) {
+	constexpr float SIZE = 8.0f;
+
+	idVec3 ends[2][3];
+	for ( int i = 0; i < 3; i++ ) {
+		idVec3 out = vec3_origin;
+		out[i] = SIZE;
+		ends[0][i] = look.origin - out;
+		ends[1][i] = look.origin + out;
+	}
+	for ( int i = 0; i < 8; i++ ) {
+		lines.Triangle( ends[i & 1][0], ends[( i >> 1 ) & 1][1],
+			ends[( i >> 2 ) & 1][2], look.color.WithAlpha( 160 ) );
+	}
+	for ( int i = 0; i < 4; i++ ) {
+		for ( int axis = 0; axis < 3; axis++ ) {
+			lines.Line( ends[i & 1][axis],
+				ends[( i >> 1 ) & 1][( axis + 1 ) % 3], look.color );
+		}
+	}
+}
+
+static void AddEntity( idEditorLines &lines, const editorLook_t &look ) {
+	if ( look.isLight ) {
+		AddLamp( lines, look );
+	} else {
+		lines.Box( look.bounds, look.origin, look.axis, look.color );
+	}
+}
+
+static void AddShapes(
+	idEditorLines &lines, const editorEntity_t &entity, kitColor_t color ) {
+	for ( const editorShapePtr_t &shape : entity.shapes ) {
+		for ( size_t i = 0; i < shape->edges.size(); i += 2 ) {
+			lines.Line( entity.ToWorld( shape->edges[i] ),
+				entity.ToWorld( shape->edges[i + 1] ), color );
+		}
+	}
+}
+
+void idEditorOverlay::Update(
+	const idEditorLevel &level, const kitTheme_t &newTheme ) {
+	if ( revision == level.Revision() && theme == &newTheme ) {
+		return;
+	}
+	constexpr uint8_t WORLD_ALPHA = 130; // there is so much of it
+
+	revision = level.Revision();
+	theme = &newTheme;
+
+	idEditorLines all;
+	idEditorLines unseen;
+	for ( const editorEntity_t &entity : level.Geometry().Entities() ) {
+		const editorLook_t *look = level.Scene().Look( entity.id );
+
+		AddShapes( all, entity,
+			look ? look->color : theme->muted.WithAlpha( WORLD_ALPHA ) );
+		if ( look && look->isGhost ) {
+			AddShapes( unseen, entity, look->color );
+		}
+		if ( look && ( entity.shapes.empty() || look->isLight ) ) {
+			AddEntity( all, *look );
+			if ( look->isPoint || look->isLight ) {
+				AddEntity( unseen, *look );
+			}
+		}
+	}
+	wire.Set( all );
+	marks.Set( unseen );
+}
+
+/*
+==============================================================================
+
+    Mouse and keyboard
+
+==============================================================================
+*/
+
+idEditorViewport::idEditorViewport(
+	const idKitDevice &device, kitImage_t image, editorViewKind_t kind )
+	: camera( kind ),
+	  shading(
+		  camera.IsFlat() ? editorShading_t::WIRE : editorShading_t::EVEN ),
+	  device( device ),
+	  image( image ),
+	  gridLines( device ) {}
+
+// what is at a pixel, or in the middle of the way if there is nothing
+idVec3 idEditorViewport::PointAt(
+	kitVec_t pixel, const idEditorLevel &level ) const {
+	constexpr float NOTHING = 512.0f;
+
+	const editorRay_t ray = camera.RayAt( pixel );
+	if ( camera.IsFlat() ) {
+		return ray.start;
+	}
+	const idEditorGeometry        &geometry = level.Geometry();
+	const std::vector<editorHit_t> hits =
+		EditorPicking_Hits( geometry, ray, [&]( int material ) {
+			return idEditorScene::IsDrawn( geometry.Material( material ) );
+		} );
+	return ray.At( hits.empty() ? NOTHING : hits.front().distance );
+}
+
+/*
+================
+idEditorViewport::Fly
+
+As long as the right button is held
+================
+*/
+void idEditorViewport::Fly( idKit &ui ) {
+	constexpr double LONGEST = 0.1; // of a frame, or it is a jump
+
+	const double now = ui.Platform().Time();
+	const auto   seconds =
+		static_cast<float>( std::min( now - flownUntil, LONGEST ) );
+	flownUntil = now;
+
+	const auto along = [&]( uint16_t forward, uint16_t back ) {
+		return static_cast<float>(
+			ui.IsKeyDown( forward ) - ui.IsKeyDown( back ) );
+	};
+	const idVec3 direction(
+		along( 'W', 'S' ), along( 'A', 'D' ), along( 'E', 'Q' ) );
+	camera.Fly( direction * speed * seconds );
+}
+
+void idEditorViewport::Move(
+	idKit &ui, const kitSignal_t &signal, const idEditorLevel &level ) {
+	if ( signal.pressed ) {
+		// for a mouse without a middle button
+		isSteering = signal.button != kitButton_t::LEFT
+			|| ( signal.modifiers & KIT_ALT );
+		lastDrag = {};
+		pivot = PointAt( signal.mouse, level );
+		flownUntil = ui.Platform().Time();
+	}
+
+	isFlying =
+		signal.held && !camera.IsFlat() && signal.button == kitButton_t::RIGHT;
+	if ( isFlying ) {
+		Fly( ui );
+	}
+
+	const kitVec_t moved = signal.drag - lastDrag;
+	if ( signal.held && isSteering && moved != kitVec_t{} ) {
+		lastDrag = signal.drag;
+		if ( isFlying ) {
+			camera.Look( moved );
+		} else if ( camera.IsFlat() || ( signal.modifiers & KIT_SHIFT ) ) {
+			camera.Pan( moved, pivot );
+		} else {
+			camera.Orbit( moved, pivot );
+		}
+	}
+
+	if ( signal.wheel.y != 0.0f ) {
+		if ( isFlying ) {
+			speed = idMath::ClampFloat(
+				25.0f, 6400.0f, speed * powf( 1.25f, -signal.wheel.y ) );
+		} else {
+			const idVec3 there = PointAt( signal.mouse, level );
+			camera.Dolly( -signal.wheel.y, signal.mouse,
+				( there - camera.Origin() ).Length() );
+		}
+		ui.Used();
+	}
+}
+
+void idEditorViewport::Describe( idKit &ui, const idEditorLevel &level ) {
+	idKitItem item =
+		ui.Open( kitRole_t::IMAGE, EditorView_Name( camera.Kind() ), "view" );
+	item->look = kitLook_t::IMAGE;
+	item->image = image;
+	item->layout.width = item->layout.height = KitGrow();
+	node = item.Id();
+
+	if ( const kitNode_t *last = ui.Last( node );
+		last && !last->rect.IsEmpty() ) {
+		camera.SetSize( last->rect.w, last->rect.h );
+	}
+	const kitSignal_t signal =
+		ui.Behave( item, KIT_FOCUSABLE | KIT_TRACKS | KIT_ANY_BUTTON );
+	Move( ui, signal, level );
+}
+
+/*
+==============================================================================
+
+    Drawing
+
+==============================================================================
+*/
+
+/*
+================
+idEditorViewport::MakeGrid
+
+Lines are never too dense: those of the next larger size stay. Every eighth is
+stronger, and those through the middle of the world have the color of an axis
+================
+*/
+void idEditorViewport::MakeGrid(
+	const scene_t &scene, idEditorLines &lines ) const {
+	constexpr int   STRONGER = 8;
+	constexpr float FLOOR_LINES = 64.0f; // to each side in the camera
+
+	const bool isFlat = camera.IsFlat();
+	float      step = scene.grid.size;
+	while ( isFlat && step < 6.0f * camera.Zoom() * scene.scale ) {
+		step *= 2.0f;
+	}
+
+	// the two axes of the plane, and how much of it to cover
+	const idMat3 axis = camera.Axis();
+	const int    right = camera.Kind() == editorViewKind_t::SIDE ? 1 : 0;
+	const int    up = camera.Kind() == editorViewKind_t::CAMERA
+            || camera.Kind() == editorViewKind_t::TOP
+		   ? 1
+		   : 2;
+	const float  reach[2] = {
+        isFlat ? camera.Width() * camera.Zoom() * 0.5f : FLOOR_LINES * step,
+		isFlat ? camera.Height() * camera.Zoom() * 0.5f : FLOOR_LINES * step,
+	};
+	const idVec3 middle = camera.Origin();
+
+	// behind everything
+	idVec3 plane = isFlat ? axis[0] * 60000.0f : vec3_origin;
+
+	const int  axes[2] = { right, up };
+	const auto addLines = [&]( int along, float distance, uint8_t alpha ) {
+		const int   a = axes[along];
+		const int   b = axes[1 - along];
+		const float begin =
+			ceilf( ( middle[a] - reach[along] ) / distance ) * distance;
+		for ( float at = begin; at <= middle[a] + reach[along];
+			at += distance ) {
+			idVec3 from = plane;
+			idVec3 to = plane;
+			from[a] = to[a] = at;
+			from[b] = middle[b] - reach[1 - along];
+			to[b] = middle[b] + reach[1 - along];
+
+			kitColor_t color = scene.theme.muted.WithAlpha( alpha );
+			if ( at == 0.0f ) {
+				color = b == 0 ? kitColor_t{ 200, 80, 80, 200 }
+					: b == 1   ? kitColor_t{ 90, 170, 80, 200 }
+							   : kitColor_t{ 80, 120, 220, 200 };
+			}
+			lines.Line( from, to, color );
+		}
+	};
+	for ( int along = 0; along < 2; along++ ) {
+		addLines( along, step, 36 );
+		addLines( along, step * STRONGER, 60 );
+	}
+}
+
+void idEditorViewport::Resize( int width, int height ) {
+	if ( picture && picture->Width() == width && picture->Height() == height ) {
+		return;
+	}
+	picture = std::make_unique<idKitPicture>( device, width, height );
+	camera.SetSize( static_cast<float>( width ), static_cast<float>( height ) );
+	isStale = true;
+}
+
+bool idEditorViewport::Draw( idEditorDrawing &drawing, const scene_t &scene ) {
+	const drawn_t wanted = {
+		.revision = scene.level.Revision(),
+		.milliseconds = scene.milliseconds,
+		.shading = shading,
+		.origin = camera.Origin(),
+		.angles = camera.Angles(),
+		.zoom = camera.Zoom(),
+		.gridSize = scene.grid.isShown ? scene.grid.size : 0.0f,
+		.hasMarks = scene.hasMarks,
+		.theme = &scene.theme,
+	};
+	if ( !isStale && drawn == wanted ) {
+		return false;
+	}
+	drawn = wanted;
+	isStale = false;
+
+	idEditorLines grid;
+	if ( scene.grid.isShown ) {
+		MakeGrid( scene, grid );
+	}
+	gridLines.Set( grid );
+
+	const bool isWire = shading == editorShading_t::WIRE;
+	const std::array<editorLayer_t, 2> layers = { {
+		{ .lines = &gridLines },
+		{ .lines = isWire ? &scene.overlay.Wire() : &scene.overlay.Marks(),
+			.onTop = isWire },
+	} };
+	const size_t numLayers = isWire || scene.hasMarks ? 2 : 1;
+	const auto   render = [&]() {
+        scene.level.Scene().Render( camera,
+            shading == editorShading_t::LIT ? editorLighting_t::LEVEL
+											  : editorLighting_t::EVEN,
+			  scene.milliseconds );
+	};
+	drawing.Draw( *picture, camera, scene.theme.field,
+		isWire ? std::function<void()>() : render,
+		std::span( layers ).first( numLayers ) );
+	return true;
+}

@@ -42,6 +42,7 @@ if( NOT SKTECH4_STATIC_GAME AND NOT SKTECH4_SANITIZE )
 endif()
 
 add_subdirectory( edit )
+add_subdirectory( editor )
 add_subdirectory( golden )
 add_subdirectory( toolkit )
 

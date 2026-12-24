@@ -25,6 +25,10 @@ include( cmake/webgpu.cmake )
 set( SKTECH4_SANITIZE "" CACHE STRING
 	"Sanitizers to build with, for example address,undefined" )
 
+include( CMakeDependentOption )
+cmake_dependent_option( SKTECH4_EDITOR "Build sktech4-editor" ON
+	"SKTECH4_CLIENT;SKTECH4_WEBGPU;NOT EMSCRIPTEN" OFF )
+
 if( EMSCRIPTEN )
 	include( cmake/web.cmake )
 endif()
@@ -50,6 +54,7 @@ add_subdirectory( edit )
 add_subdirectory( toolkit )
 add_subdirectory( game )
 add_subdirectory( sys )
+add_subdirectory( editor )
 
 # a program for the command line, which a page has no use for
 if( NOT EMSCRIPTEN )

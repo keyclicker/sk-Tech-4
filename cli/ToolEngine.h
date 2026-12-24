@@ -24,6 +24,9 @@ public:
 
 	std::vector<std::string> TakeWarnings();
 
+	// The English texts of the game, once there are files
+	void LoadLanguage();
+
 	void Printf( const char *fmt, ... ) override
 		id_attribute( ( format( printf, 2, 3 ) ) );
 	void VPrintf( const char *fmt, va_list arg ) override;
@@ -69,7 +72,7 @@ private:
 	idLangDict               languageDict;
 };
 
-class idToolEngine final : public idEditEngine {
+class idToolEngine : public idEditEngine {
 public:
 	// Start what everything else is built on: idlib, commands and cvars. The
 	// engine has one `common`, so there can be only one of these
@@ -79,10 +82,13 @@ public:
 		editNeeds_t needs, const editVariables_t &variables ) override;
 	std::vector<std::string> TakeWarnings() override;
 
-private:
+protected:
 	idToolCommon toolCommon;
-	bool         hasDecls = false;
 
 	void StartFiles( const editVariables_t &variables );
+
+private:
+	bool hasDecls = false;
+
 	void StartDecls();
 };

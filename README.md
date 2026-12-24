@@ -67,8 +67,11 @@ the desktop's (-2), `r_customWidth` by `r_customHeight` (-1), or one of
 `dmap` writes to `fs_savepath`, which is `~/.doom3` by default. The demo
 has no multiplayer assets, so nobody can join its server.
 
-`sktech4-toolkit` shows the [UI toolkit](docs/toolkit.md) of the editor to
-come. It needs no game data.
+`sktech4-toolkit` shows the [UI toolkit](docs/toolkit.md) of the editor. It
+needs no game data.
+
+`sktech4-editor game/demo_mars_city1 --data <data>` shows a level, lit, evenly
+lit or as a wireframe. It is [at its beginning](docs/editor.md).
 
 ## Work on a project
 

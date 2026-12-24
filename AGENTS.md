@@ -179,6 +179,20 @@ node web/serve.mjs build/web-debug/www
   scripts/game_state.py run /tmp/after --against /tmp/before
   ```
 
+- `editor/` is the level editor: [docs/editor.md](docs/editor.md). Nothing
+  includes it. A robot uses it without a window, the commands are in
+  `editor/main.cpp`. Pictures for a PR come from `tests/editor/studio`, a level
+  of our own:
+
+  ```sh
+  build/linux-release/sktech4-editor studio --data tests/data \
+  	--project tests/editor/studio --script - <<-end
+  	click Lit
+  	picture /tmp/a.png
+  end
+  build/linux-release/sktech4-editor game/demo_mc_underground --measure
+  ```
+
 - New source files go into the `CMakeLists.txt` of their directory.
 - `base.so` and `d3xp.so` have their own copy of `idlib` and its state.
 - Servers are announced to and looked up at a master server only if
