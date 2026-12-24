@@ -670,6 +670,37 @@ public:
 /*
 ==============================================================================
 
+  The actual sound cache.
+
+  A sample stays until the program ends, sound shaders point to it. Only what
+  is in it is purged when no level needs it.
+
+==============================================================================
+*/
+
+class idSoundCache {
+public:
+	idSoundSample *FindSound( const idStr &fname );
+
+	const std::vector<std::unique_ptr<idSoundSample>> &GetSamples() const {
+		return samples;
+	}
+
+	void ReloadSounds( bool force );
+
+	void BeginLevelLoad();
+	void EndLevelLoad();
+
+	void PrintMemInfo( MemInfo_t *mi );
+
+private:
+	std::vector<std::unique_ptr<idSoundSample>> samples;
+	idHashIndex                                 hash; // by name
+};
+
+/*
+==============================================================================
+
 idSoundSystemLocal
 
 ==============================================================================
@@ -792,34 +823,3 @@ public:
 };
 
 extern idSoundSystemLocal soundSystemLocal;
-
-/*
-==============================================================================
-
-  The actual sound cache.
-
-  A sample stays until the program ends, sound shaders point to it. Only what
-  is in it is purged when no level needs it.
-
-==============================================================================
-*/
-
-class idSoundCache {
-public:
-	idSoundSample *FindSound( const idStr &fname );
-
-	const std::vector<std::unique_ptr<idSoundSample>> &GetSamples() const {
-		return samples;
-	}
-
-	void ReloadSounds( bool force );
-
-	void BeginLevelLoad();
-	void EndLevelLoad();
-
-	void PrintMemInfo( MemInfo_t *mi );
-
-private:
-	std::vector<std::unique_ptr<idSoundSample>> samples;
-	idHashIndex                                 hash; // by name
-};

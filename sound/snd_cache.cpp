@@ -41,39 +41,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "snd_local.h"
 
-idSoundCache::idSoundCache()
-===================
-*/
-idSoundCache::idSoundCache() {
-	listCache.AssureSize( 1024, nullptr );
-	listCache.SetGranularity( 256 );
-	insideLevelLoad = false;
-}
-
-/*
-===================
-idSoundCache::~idSoundCache()
-===================
-*/
-idSoundCache::~idSoundCache() {
-	listCache.DeleteContents( true );
-}
-
-/*
-===================
-idSoundCache::::GetObject
-
-returns a single cached object pointer
-===================
-*/
-const idSoundSample *idSoundCache::GetObject( const int index ) const {
-	if ( index < 0 || index > listCache.Num() ) {
-		return nullptr;
-	}
-	return listCache[index];
-}
-
-=======
 /*
 ===================
 idSoundCache::FindSound
@@ -186,6 +153,7 @@ void idSoundCache::PrintMemInfo( MemInfo_t *mi ) {
 
 	// the biggest first
 	std::vector<const idSoundSample *> sorted;
+	sorted.reserve( samples.size() );
 	for ( const auto &sample : samples ) {
 		sorted.push_back( sample.get() );
 	}
