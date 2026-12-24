@@ -169,32 +169,13 @@ void DmapHelp() {
 /*
 ============
 ResetDmapGlobals
+
+Also frees what a dmap that ended with an error left behind
 ============
 */
 void ResetDmapGlobals() {
-	dmapGlobals.mapFileBase[0] = '\0';
-	dmapGlobals.dmapFile = nullptr;
-	dmapGlobals.mapPlanes.Clear();
-	dmapGlobals.num_entities = 0;
-	dmapGlobals.uEntities = nullptr;
-	dmapGlobals.entityNum = 0;
-	dmapGlobals.mapLights.Clear();
-	dmapGlobals.verbose = false;
-	dmapGlobals.glview = false;
-	dmapGlobals.noOptimize = false;
-	dmapGlobals.verboseentities = false;
-	dmapGlobals.noCurves = false;
-	dmapGlobals.fullCarve = false;
-	dmapGlobals.noModelBrushes = false;
-	dmapGlobals.noTJunc = false;
-	dmapGlobals.nomerge = false;
-	dmapGlobals.noFlood = false;
-	dmapGlobals.noClipSides = false;
-	dmapGlobals.noLightCarve = false;
-	dmapGlobals.noShadow = false;
-	dmapGlobals.shadowOptLevel = SO_NONE;
-	dmapGlobals.totalShadowTriangles = 0;
-	dmapGlobals.totalShadowVerts = 0;
+	delete dmapGlobals.dmapFile;
+	dmapGlobals = dmapGlobals_t();
 }
 
 /*
@@ -220,16 +201,6 @@ void Dmap( const idCmdArgs &args ) {
 
 	common->Printf( "---- dmap ----\n" );
 
-	dmapGlobals.fullCarve = true;
-
-	// create shadows by merging all surfaces, but no super optimization
-	dmapGlobals.shadowOptLevel = SO_MERGE_SURFACES;
-	//	dmapGlobals.shadowOptLevel = SO_CLIP_OCCLUDERS;		// remove occluders
-	// that are completely covered 	dmapGlobals.shadowOptLevel =
-	// SO_SIL_OPTIMIZE; 	dmapGlobals.shadowOptLevel = SO_CULL_OCCLUDED;
-
-	dmapGlobals.noLightCarve = true;
-
 	for ( i = 1; i < args.Argc(); i++ ) {
 		const char *s;
 
@@ -241,9 +212,7 @@ void Dmap( const idCmdArgs &args ) {
 			}
 		}
 
-		if ( !idStr::Icmp( s, "glview" ) ) {
-			dmapGlobals.glview = true;
-		} else if ( !idStr::Icmp( s, "v" ) ) {
+		if ( !idStr::Icmp( s, "v" ) ) {
 			common->Printf( "verbose = true\n" );
 			dmapGlobals.verbose = true;
 		} else if ( !idStr::Icmp( s, "noFlood" ) ) {
@@ -264,9 +233,6 @@ void Dmap( const idCmdArgs &args ) {
 		} else if ( !idStr::Icmp( s, "noCurves" ) ) {
 			common->Printf( "noCurves = true\n" );
 			dmapGlobals.noCurves = true;
-		} else if ( !idStr::Icmp( s, "noModels" ) ) {
-			common->Printf( "noModels = true\n" );
-			dmapGlobals.noModelBrushes = true;
 		} else if ( !idStr::Icmp( s, "noClipSides" ) ) {
 			common->Printf( "noClipSides = true\n" );
 			dmapGlobals.noClipSides = true;
@@ -291,7 +257,9 @@ void Dmap( const idCmdArgs &args ) {
 		} else if ( !idStr::Icmp( s, "noAAS" ) ) {
 			noAAS = true;
 			common->Printf( "noAAS = true\n" );
-		} else if ( !idStr::Icmp( s, "editorOutput" ) ) {
+		} else if ( !idStr::Icmp( s, "editorOutput" )
+			|| !idStr::Icmp( s, "glview" ) || !idStr::Icmp( s, "noModels" ) ) {
+			// options of the old tools that do nothing
 		} else {
 			break;
 		}
@@ -334,6 +302,7 @@ void Dmap( const idCmdArgs &args ) {
 	start = Sys_Milliseconds();
 
 	if ( !LoadDMapFile( passedName ) ) {
+		ResetDmapGlobals();
 		return;
 	}
 
@@ -376,11 +345,7 @@ void Dmap( const idCmdArgs &args ) {
 		}
 	}
 
-	// free the common .map representation
-	delete dmapGlobals.dmapFile;
-
-	// clear the map plane list
-	dmapGlobals.mapPlanes.Clear();
+	ResetDmapGlobals();
 }
 
 /*

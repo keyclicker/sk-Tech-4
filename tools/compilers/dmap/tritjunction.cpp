@@ -101,8 +101,9 @@ struct hashVert_t {
 static idBounds    hashBounds;
 static idVec3      hashScale;
 static hashVert_t *hashVerts[HASH_BINS][HASH_BINS][HASH_BINS];
-static int         numHashVerts, numTotalVerts;
 static int         hashIntMins[3], hashIntScale[3];
+
+static idBlockAlloc<hashVert_t, 1024> hashVertAllocator;
 
 /*
 ===============
@@ -111,13 +112,11 @@ GetHashVert
 Also modifies the original vert to the snapped value
 ===============
 */
-struct hashVert_t *GetHashVert( idVec3 &v ) {
+static hashVert_t *GetHashVert( idVec3 &v ) {
 	int         iv[3];
 	int         block[3];
 	int         i;
 	hashVert_t *hv;
-
-	numTotalVerts++;
 
 	// snap the vert to integral values
 	for ( i = 0; i < 3; i++ ) {
@@ -148,7 +147,7 @@ struct hashVert_t *GetHashVert( idVec3 &v ) {
 	}
 
 	// create a new one
-	hv = (hashVert_t *)Mem_Alloc( sizeof( *hv ) );
+	hv = hashVertAllocator.Alloc();
 
 	hv->next = hashVerts[block[0]][block[1]][block[2]];
 	hashVerts[block[0]][block[1]][block[2]] = hv;
@@ -162,8 +161,6 @@ struct hashVert_t *GetHashVert( idVec3 &v ) {
 	hv->v[2] = (float)iv[2] / SNAP_FRACTIONS;
 
 	VectorCopy( hv->v, v );
-
-	numHashVerts++;
 
 	return hv;
 }
@@ -205,25 +202,13 @@ static void HashBlocksForTri( const mapTri_t *tri, int blocks[2][3] ) {
 
 /*
 =================
-HashTriangles
-
-Removes triangles that are degenerated or flipped backwards
+AddGroupsToHashBounds
 =================
 */
-void HashTriangles( optimizeGroup_t *groupList ) {
-	mapTri_t        *a;
-	int              vert;
-	int              i;
-	optimizeGroup_t *group;
+static void AddGroupsToHashBounds( const optimizeGroup_t *groupList ) {
+	const optimizeGroup_t *group;
+	const mapTri_t        *a;
 
-	// clear the hash tables
-	memset( hashVerts, 0, sizeof( hashVerts ) );
-
-	numHashVerts = 0;
-	numTotalVerts = 0;
-
-	// bound all the triangles to determine the bucket size
-	hashBounds.Clear();
 	for ( group = groupList; group; group = group->nextGroup ) {
 		for ( a = group->triList; a; a = a->next ) {
 			hashBounds.AddPoint( a->v[0].xyz );
@@ -231,9 +216,20 @@ void HashTriangles( optimizeGroup_t *groupList ) {
 			hashBounds.AddPoint( a->v[2].xyz );
 		}
 	}
+}
+
+/*
+=================
+SetupHash
+
+Determines the bucket size from hashBounds, which has to have a point
+=================
+*/
+static void SetupHash() {
+	memset( hashVerts, 0, sizeof( hashVerts ) );
 
 	// spread the bounds so it will never have a zero size
-	for ( i = 0; i < 3; i++ ) {
+	for ( int i = 0; i < 3; i++ ) {
 		hashBounds[0][i] = floor( hashBounds[0][i] - 1 );
 		hashBounds[1][i] = ceil( hashBounds[1][i] + 1 );
 		hashIntMins[i] = hashBounds[0][i] * SNAP_FRACTIONS;
@@ -244,15 +240,37 @@ void HashTriangles( optimizeGroup_t *groupList ) {
 			hashIntScale[i] = 1;
 		}
 	}
+}
 
-	// add all the points to the hash buckets
+/*
+=================
+IsDiscreteGroup
+
+There are no tjunctions with discrete surfaces (blood decals, etc)
+=================
+*/
+static bool IsDiscreteGroup( const optimizeGroup_t *group ) {
+	return group->material != nullptr && group->material->IsDiscrete();
+}
+
+/*
+=================
+HashGroups
+
+Adds all the points to the hash buckets
+=================
+*/
+static void HashGroups( optimizeGroup_t *groupList ) {
+	optimizeGroup_t *group;
+	mapTri_t        *a;
+
 	for ( group = groupList; group; group = group->nextGroup ) {
-		// don't create tjunctions against discrete surfaces (blood decals, etc)
-		if ( group->material != nullptr && group->material->IsDiscrete() ) {
+		if ( IsDiscreteGroup( group ) ) {
 			continue;
 		}
+
 		for ( a = group->triList; a; a = a->next ) {
-			for ( vert = 0; vert < 3; vert++ ) {
+			for ( int vert = 0; vert < 3; vert++ ) {
 				a->hashVert[vert] = GetHashVert( a->v[vert].xyz );
 			}
 		}
@@ -268,20 +286,30 @@ after t junction processing
 =================
 */
 void FreeTJunctionHash() {
-	int         i, j, k;
-	hashVert_t *hv, *next;
+	hashVertAllocator.Shutdown();
+	memset( hashVerts, 0, sizeof( hashVerts ) );
+}
 
-	for ( i = 0; i < HASH_BINS; i++ ) {
-		for ( j = 0; j < HASH_BINS; j++ ) {
-			for ( k = 0; k < HASH_BINS; k++ ) {
-				for ( hv = hashVerts[i][j][k]; hv; hv = next ) {
-					next = hv->next;
-					Mem_Free( hv );
-				}
-			}
+/*
+==================
+TriBoundsContain
+
+With a margin of a unit, which is more than a hashVert can be off an edge
+==================
+*/
+static bool TriBoundsContain( const mapTri_t *tri, const idVec3 &p ) {
+	for ( int i = 0; i < 3; i++ ) {
+		const float a = tri->v[0].xyz[i];
+		const float b = tri->v[1].xyz[i];
+		const float c = tri->v[2].xyz[i];
+
+		if ( p[i] < Min( Min( a, b ), c ) - 1.0f
+			|| p[i] > Max( Max( a, b ), c ) + 1.0f ) {
+			return false;
 		}
 	}
-	memset( hashVerts, 0, sizeof( hashVerts ) );
+
+	return true;
 }
 
 /*
@@ -295,7 +323,7 @@ on an edge of the given mapTri, otherwise returns NULL.
 static mapTri_t *FixTriangleAgainstHashVert(
 	const mapTri_t *a, const hashVert_t *hv ) {
 	int               i;
-	const idDrawVert *v1, *v2, *v3;
+	const idDrawVert *v1, *v2;
 	idDrawVert        split;
 	idVec3            dir;
 	float             len;
@@ -315,6 +343,11 @@ static mapTri_t *FixTriangleAgainstHashVert(
 		return nullptr;
 	}
 
+	// most of the verts are nowhere near
+	if ( !TriBoundsContain( a, *v ) ) {
+		return nullptr;
+	}
+
 	split.Clear();
 
 	// we probably should find the edge that the vertex is closest to.
@@ -323,7 +356,6 @@ static mapTri_t *FixTriangleAgainstHashVert(
 	for ( i = 0; i < 3; i++ ) {
 		v1 = &a->v[i];
 		v2 = &a->v[( i + 1 ) % 3];
-		v3 = &a->v[( i + 2 ) % 3];
 		VectorSubtract( v2->xyz, v1->xyz, dir );
 		len = dir.Normalize();
 
@@ -461,51 +493,59 @@ int CountGroupListTris( const optimizeGroup_t *groupList ) {
 
 /*
 ==================
+FixGroups
+
+Splits the triangles against everything in the hash
+==================
+*/
+static void FixGroups( optimizeGroup_t *groupList ) {
+	optimizeGroup_t *group;
+	const mapTri_t  *tri;
+
+	for ( group = groupList; group; group = group->nextGroup ) {
+		if ( IsDiscreteGroup( group ) ) {
+			continue;
+		}
+
+		mapTri_t  *newList = nullptr;
+		mapTri_t **tail = &newList;
+		for ( tri = group->triList; tri; tri = tri->next ) {
+			tail = AppendTriList( tail, FixTriangleAgainstHash( tri ) );
+		}
+
+		FreeTriList( group->triList );
+		group->triList = newList;
+	}
+}
+
+/*
+==================
 FixAreaGroupsTjunctions
 ==================
 */
 void FixAreaGroupsTjunctions( optimizeGroup_t *groupList ) {
-	const mapTri_t  *tri;
-	mapTri_t        *newList;
-	mapTri_t        *fixed;
-	int              startCount, endCount;
-	optimizeGroup_t *group;
-
 	if ( dmapGlobals.noTJunc ) {
 		return;
 	}
 
-	if ( !groupList ) {
-		return;
-	}
-
-	startCount = CountGroupListTris( groupList );
-
 	if ( dmapGlobals.verbose ) {
 		common->Printf( "----- FixAreaGroupsTjunctions -----\n" );
-		common->Printf( "%6i triangles in\n", startCount );
+		common->Printf( "%6i triangles in\n", CountGroupListTris( groupList ) );
 	}
 
-	HashTriangles( groupList );
+	hashBounds.Clear();
+	AddGroupsToHashBounds( groupList );
 
-	for ( group = groupList; group; group = group->nextGroup ) {
-		// don't touch discrete surfaces
-		if ( group->material != nullptr && group->material->IsDiscrete() ) {
-			continue;
-		}
-
-		newList = nullptr;
-		for ( tri = group->triList; tri; tri = tri->next ) {
-			fixed = FixTriangleAgainstHash( tri );
-			newList = MergeTriLists( newList, fixed );
-		}
-		FreeTriList( group->triList );
-		group->triList = newList;
+	// an area can be empty
+	if ( !hashBounds.IsCleared() ) {
+		SetupHash();
+		HashGroups( groupList );
+		FixGroups( groupList );
 	}
 
-	endCount = CountGroupListTris( groupList );
 	if ( dmapGlobals.verbose ) {
-		common->Printf( "%6i triangles out\n", endCount );
+		common->Printf(
+			"%6i triangles out\n", CountGroupListTris( groupList ) );
 	}
 }
 
@@ -515,11 +555,59 @@ FixEntityTjunctions
 ==================
 */
 void FixEntityTjunctions( uEntity_t *e ) {
-	int i;
-
-	for ( i = 0; i < e->numAreas; i++ ) {
-		FixAreaGroupsTjunctions( e->areas[i].groups );
+	for ( uArea_t &area : e->areas ) {
+		FixAreaGroupsTjunctions( area.groups );
 		FreeTJunctionHash();
+	}
+}
+
+/*
+==================
+HashStaticModels
+
+Adds the func_static model vertexes to the hash buckets, so the world gets
+no tjunctions with them
+==================
+*/
+static void HashStaticModels() {
+	for ( int eNum = 1; eNum < dmapGlobals.num_entities; eNum++ ) {
+		const idDict &epairs = dmapGlobals.uEntities[eNum].mapEntity->epairs;
+
+		if ( idStr::Icmp( epairs.GetString( "classname" ), "func_static" ) ) {
+			continue;
+		}
+
+		const char *modelName = epairs.GetString( "model" );
+		if ( !strstr( modelName, ".lwo" ) && !strstr( modelName, ".ase" )
+			&& !strstr( modelName, ".ma" ) ) {
+			continue;
+		}
+
+		const idRenderModel *model = renderModelManager->FindModel( modelName );
+
+		// get the rotation matrix in either full form, or single angle form
+		idMat3 axis;
+		if ( !epairs.GetMatrix( "rotation", "1 0 0 0 1 0 0 0 1", axis ) ) {
+			float angle = epairs.GetFloat( "angle" );
+			if ( angle != 0.0f ) {
+				axis = idAngles( 0.0f, angle, 0.0f ).ToMat3();
+			} else {
+				axis.Identity();
+			}
+		}
+
+		const idVec3 origin = epairs.GetVector( "origin" );
+
+		// FIXME: this takes only every third vertex. With all of them maps
+		// would come out different
+		for ( int i = 0; i < model->NumSurfaces(); i++ ) {
+			const srfTriangles_t *tri = model->Surface( i )->geometry;
+
+			for ( int j = 0; j < tri->numVerts; j += 3 ) {
+				idVec3 v = tri->verts[j].xyz * axis + origin;
+				GetHashVert( v );
+			}
+		}
 	}
 }
 
@@ -529,145 +617,31 @@ FixGlobalTjunctions
 ==================
 */
 void FixGlobalTjunctions( uEntity_t *e ) {
-	mapTri_t        *a;
-	int              vert;
-	int              i;
-	optimizeGroup_t *group;
-	int              areaNum;
-
 	common->Printf( "----- FixGlobalTjunctions -----\n" );
 
-	// clear the hash tables
-	memset( hashVerts, 0, sizeof( hashVerts ) );
-
-	numHashVerts = 0;
-	numTotalVerts = 0;
-
-	// bound all the triangles to determine the bucket size
 	hashBounds.Clear();
-	for ( areaNum = 0; areaNum < e->numAreas; areaNum++ ) {
-		for ( group = e->areas[areaNum].groups; group;
-			group = group->nextGroup ) {
-			for ( a = group->triList; a; a = a->next ) {
-				hashBounds.AddPoint( a->v[0].xyz );
-				hashBounds.AddPoint( a->v[1].xyz );
-				hashBounds.AddPoint( a->v[2].xyz );
-			}
-		}
+	for ( const uArea_t &area : e->areas ) {
+		AddGroupsToHashBounds( area.groups );
 	}
 
-	// nothing drawn, like a trigger
+	// an entity can have nothing visible
 	if ( hashBounds.IsCleared() ) {
 		return;
 	}
 
-	// spread the bounds so it will never have a zero size
-	for ( i = 0; i < 3; i++ ) {
-		hashBounds[0][i] = floor( hashBounds[0][i] - 1 );
-		hashBounds[1][i] = ceil( hashBounds[1][i] + 1 );
-		hashIntMins[i] = hashBounds[0][i] * SNAP_FRACTIONS;
+	SetupHash();
 
-		hashScale[i] = ( hashBounds[1][i] - hashBounds[0][i] ) / HASH_BINS;
-		hashIntScale[i] = hashScale[i] * SNAP_FRACTIONS;
-		if ( hashIntScale[i] < 1 ) {
-			hashIntScale[i] = 1;
-		}
+	for ( const uArea_t &area : e->areas ) {
+		HashGroups( area.groups );
 	}
 
-	// add all the points to the hash buckets
-	for ( areaNum = 0; areaNum < e->numAreas; areaNum++ ) {
-		for ( group = e->areas[areaNum].groups; group;
-			group = group->nextGroup ) {
-			// don't touch discrete surfaces
-			if ( group->material != nullptr && group->material->IsDiscrete() ) {
-				continue;
-			}
-
-			for ( a = group->triList; a; a = a->next ) {
-				for ( vert = 0; vert < 3; vert++ ) {
-					a->hashVert[vert] = GetHashVert( a->v[vert].xyz );
-				}
-			}
-		}
-	}
-
-	// add all the func_static model vertexes to the hash buckets
-	// optionally inline some of the func_static models
 	if ( dmapGlobals.entityNum == 0 ) {
-		for ( int eNum = 1; eNum < dmapGlobals.num_entities; eNum++ ) {
-			uEntity_t  *entity = &dmapGlobals.uEntities[eNum];
-			const char *className =
-				entity->mapEntity->epairs.GetString( "classname" );
-			if ( idStr::Icmp( className, "func_static" ) ) {
-				continue;
-			}
-			const char *modelName =
-				entity->mapEntity->epairs.GetString( "model" );
-			if ( !modelName ) {
-				continue;
-			}
-			if ( !strstr( modelName, ".lwo" ) && !strstr( modelName, ".ase" )
-				&& !strstr( modelName, ".ma" ) ) {
-				continue;
-			}
-
-			idRenderModel *model = renderModelManager->FindModel( modelName );
-
-			//			common->Printf( "adding T junction verts for %s.\n",
-			// entity->mapEntity->epairs.GetString( "name" ) );
-
-			idMat3 axis;
-			// get the rotation matrix in either full form, or single angle form
-			if ( !entity->mapEntity->epairs.GetMatrix(
-					 "rotation", "1 0 0 0 1 0 0 0 1", axis ) ) {
-				float angle = entity->mapEntity->epairs.GetFloat( "angle" );
-				if ( angle != 0.0f ) {
-					axis = idAngles( 0.0f, angle, 0.0f ).ToMat3();
-				} else {
-					axis.Identity();
-				}
-			}
-
-			idVec3 origin = entity->mapEntity->epairs.GetVector( "origin" );
-
-			for ( i = 0; i < model->NumSurfaces(); i++ ) {
-				const modelSurface_t *surface = model->Surface( i );
-				const srfTriangles_t *tri = surface->geometry;
-
-				mapTri_t mapTri;
-				memset( &mapTri, 0, sizeof( mapTri ) );
-				mapTri.material = surface->shader;
-				// don't let discretes (autosprites, etc) merge together
-				if ( mapTri.material->IsDiscrete() ) {
-					mapTri.mergeGroup = (void *)surface;
-				}
-				for ( int j = 0; j < tri->numVerts; j += 3 ) {
-					idVec3 v = tri->verts[j].xyz * axis + origin;
-					GetHashVert( v );
-				}
-			}
-		}
+		HashStaticModels();
 	}
 
-	// now fix each area
-	for ( areaNum = 0; areaNum < e->numAreas; areaNum++ ) {
-		for ( group = e->areas[areaNum].groups; group;
-			group = group->nextGroup ) {
-			// don't touch discrete surfaces
-			if ( group->material != nullptr && group->material->IsDiscrete() ) {
-				continue;
-			}
-
-			mapTri_t *newList = nullptr;
-			for ( mapTri_t *tri = group->triList; tri; tri = tri->next ) {
-				mapTri_t *fixed = FixTriangleAgainstHash( tri );
-				newList = MergeTriLists( newList, fixed );
-			}
-			FreeTriList( group->triList );
-			group->triList = newList;
-		}
+	for ( const uArea_t &area : e->areas ) {
+		FixGroups( area.groups );
 	}
 
-	// done
 	FreeTJunctionHash();
 }

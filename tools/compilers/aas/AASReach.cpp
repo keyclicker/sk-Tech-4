@@ -302,13 +302,10 @@ idAASReach::Reachability_Step_Barrier_WaterJump_WalkOffLedge
 */
 bool idAASReach::Reachability_Step_Barrier_WaterJump_WalkOffLedge(
 	int area1num, int area2num ) {
-	int i, j, k, l, edge1Num, edge2Num, areas[10];
-	int floor_bestArea1FloorEdgeNum, floor_bestArea2FloorEdgeNum,
-		floor_foundReach;
-	int water_bestArea1FloorEdgeNum, water_bestArea2FloorEdgeNum,
-		water_foundReach;
+	int   i, j, k, l, edge1Num, edge2Num, areas[10];
+	int   floor_bestArea1FloorEdgeNum, floor_foundReach, water_foundReach;
 	int   side1, faceSide1, floorFace1Num;
-	float dist, dist1, dist2, diff, invGravityDot, orthogonalDot;
+	float dist, dist1, dist2, diff, orthogonalDot;
 	float x1, x2, x3, x4, y1, y2, y3, y4, tmp, y;
 	float length, floor_bestLength, water_bestLength, floor_bestDist,
 		water_bestDist;
@@ -319,7 +316,7 @@ bool idAASReach::Reachability_Step_Barrier_WaterJump_WalkOffLedge(
 	idVec3     testPoint;
 	idPlane   *plane;
 	aasArea_t *area1, *area2;
-	aasFace_t *floorFace1, *floorFace2, *floor_bestFace1, *water_bestFace1;
+	aasFace_t *floorFace1, *floorFace2;
 	aasEdge_t *edge1, *edge2;
 	idReachability_Walk         *walkReach;
 	idReachability_BarrierJump  *barrierJumpReach;
@@ -361,12 +358,10 @@ bool idAASReach::Reachability_Step_Barrier_WaterJump_WalkOffLedge(
 	floor_foundReach = false;
 	floor_bestDist = 99999;
 	floor_bestLength = 0;
-	floor_bestArea2FloorEdgeNum = 0;
 
 	water_foundReach = false;
 	water_bestDist = 99999;
 	water_bestLength = 0;
-	water_bestArea2FloorEdgeNum = 0;
 
 	for ( i = 0; i < area1->numFaces; i++ ) {
 		floorFace1Num = file->faceIndex[area1->firstFace + i];
@@ -443,24 +438,14 @@ bool idAASReach::Reachability_Step_Barrier_WaterJump_WalkOffLedge(
 					// edges if they overlap in the direction orthogonal to
 					// the gravity direction
 					orthogonal = file->settings.invGravityDir.Cross( normal );
-					invGravityDot = file->settings.invGravityDir
-						* file->settings.invGravityDir;
 					orthogonalDot = orthogonal * orthogonal;
 					// projection into the step plane
 					// NOTE: since gravity is vertical this is just the z
 					// coordinate
-					//(v1 * file->settings.invGravity) / invGravityDot;
 					y1 = v1[2];
-
-					//(v2 * file->settings.invGravity) / invGravityDot;
 					y2 = v2[2];
-
-					//(v3 * file->settings.invGravity) / invGravityDot;
 					y3 = v3[2];
-
-					//(v4 * file->settings.invGravity) / invGravityDot;
 					y4 = v4[2];
-
 					x1 = ( v1 * orthogonal ) / orthogonalDot;
 					x2 = ( v2 * orthogonal ) / orthogonalDot;
 					x3 = ( v3 * orthogonal ) / orthogonalDot;
@@ -571,8 +556,6 @@ bool idAASReach::Reachability_Step_Barrier_WaterJump_WalkOffLedge(
 							floor_bestLength = length;
 							floor_foundReach = true;
 							floor_bestArea1FloorEdgeNum = edge1Num;
-							floor_bestArea2FloorEdgeNum = edge2Num;
-							floor_bestFace1 = floorFace1;
 							floor_bestStart = start;
 							floor_bestNormal = normal;
 							floor_bestEnd = end;
@@ -587,9 +570,6 @@ bool idAASReach::Reachability_Step_Barrier_WaterJump_WalkOffLedge(
 							water_bestDist = dist;
 							water_bestLength = length;
 							water_foundReach = true;
-							water_bestArea1FloorEdgeNum = edge1Num;
-							water_bestArea2FloorEdgeNum = edge2Num;
-							water_bestFace1 = floorFace1;
 
 							// best start point in area1
 							water_bestStart = start;
@@ -688,6 +668,7 @@ bool idAASReach::Reachability_Step_Barrier_WaterJump_WalkOffLedge(
 					waterJumpReach->start = water_bestStart;
 					waterJumpReach->end = water_bestEnd
 						+ INSIDEUNITS_WATERJUMP * water_bestNormal;
+					// FIXME: this is the edge to the floor, not to the water
 					waterJumpReach->edgeNum =
 						abs( floor_bestArea1FloorEdgeNum );
 					waterJumpReach->travelTime = file->settings.tt_waterJump;

@@ -36,8 +36,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../../../idlib/precompiled.h"
 
-// #pragma optimize( "", off )
-
 #include "dmap.h"
 
 /*
@@ -46,15 +44,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
   optimization requires an accurate t junction fixer.
 
-
-
 */
 
-idBounds optBounds;
-
 #define MAX_OPT_VERTEXES 0x10000
-int         numOptVerts;
-optVertex_t optVerts[MAX_OPT_VERTEXES];
+static int         numOptVerts;
+static optVertex_t optVerts[MAX_OPT_VERTEXES];
 
 #define MAX_OPT_EDGES 0x40000
 static int       numOptEdges;
@@ -68,17 +62,17 @@ static bool IsTriangleDegenerate(
 /*
 ==============
 ValidateEdgeCounts
+
+Only checks the links: diamond intersections can still leave a vertex with
+other than two edges
 ==============
 */
-static void ValidateEdgeCounts( optIsland_t *island ) {
-	optVertex_t *vert;
-	optEdge_t   *e;
-	int          c;
+static void ValidateEdgeCounts( const optIsland_t *island ) {
+	const optVertex_t *vert;
+	const optEdge_t   *e;
 
 	for ( vert = island->verts; vert; vert = vert->islandLink ) {
-		c = 0;
 		for ( e = vert->edges; e; ) {
-			c++;
 			if ( e->v1 == vert ) {
 				e = e->v1link;
 			} else if ( e->v2 == vert ) {
@@ -86,10 +80,6 @@ static void ValidateEdgeCounts( optIsland_t *island ) {
 			} else {
 				common->Error( "ValidateEdgeCounts: mislinked" );
 			}
-		}
-		if ( c != 2 && c != 0 ) {
-			// this can still happen at diamond intersections
-			//			common->Printf( "ValidateEdgeCounts: %i edges\n", c );
 		}
 	}
 }
@@ -107,7 +97,7 @@ static optEdge_t *AllocEdge() {
 	}
 	e = &optEdges[numOptEdges];
 	numOptEdges++;
-	memset( e, 0, sizeof( *e ) );
+	*e = optEdge_t();
 
 	return e;
 }
@@ -211,13 +201,11 @@ static optVertex_t *FindOptVertex( idDrawVert *v, optimizeGroup_t *opt ) {
 	numOptVerts++;
 
 	vert = &optVerts[i];
-	memset( vert, 0, sizeof( *vert ) );
+	*vert = optVertex_t();
 	vert->v = *v;
 	vert->pv[0] = x;
 	vert->pv[1] = y;
 	vert->pv[2] = 0;
-
-	optBounds.AddPoint( vert->pv );
 
 	return vert;
 }
@@ -256,9 +244,9 @@ Will return NULL if the lines are colinear
 static optVertex_t *EdgeIntersection( const optVertex_t *p1,
 	const optVertex_t *p2, const optVertex_t *l1, const optVertex_t *l2,
 	optimizeGroup_t *opt ) {
-	float       f;
-	idDrawVert *v;
-	idVec3      dir1, dir2, cross1, cross2;
+	float      f;
+	idDrawVert v;
+	idVec3     dir1, dir2, cross1, cross2;
 
 	dir1 = p1->pv - l1->pv;
 	dir2 = p1->pv - l2->pv;
@@ -274,17 +262,14 @@ static optVertex_t *EdgeIntersection( const optVertex_t *p1,
 
 	f = cross1[2] / ( cross1[2] - cross2[2] );
 
-	// FIXME: how are we freeing this, since it doesn't belong to a tri?
-	v = (idDrawVert *)Mem_Alloc( sizeof( *v ) );
-	memset( v, 0, sizeof( *v ) );
+	v.Clear();
+	v.xyz = p1->v.xyz * ( 1.0 - f ) + p2->v.xyz * f;
+	v.normal = p1->v.normal * ( 1.0 - f ) + p2->v.normal * f;
+	v.normal.Normalize();
+	v.st[0] = p1->v.st[0] * ( 1.0 - f ) + p2->v.st[0] * f;
+	v.st[1] = p1->v.st[1] * ( 1.0 - f ) + p2->v.st[1] * f;
 
-	v->xyz = p1->v.xyz * ( 1.0 - f ) + p2->v.xyz * f;
-	v->normal = p1->v.normal * ( 1.0 - f ) + p2->v.normal * f;
-	v->normal.Normalize();
-	v->st[0] = p1->v.st[0] * ( 1.0 - f ) + p2->v.st[0] * f;
-	v->st[1] = p1->v.st[1] * ( 1.0 - f ) + p2->v.st[1] * f;
-
-	return FindOptVertex( v, opt );
+	return FindOptVertex( &v, opt );
 }
 
 /*
@@ -413,11 +398,7 @@ struct edgeLength_t {
 	float        length;
 };
 
-static int LengthSort( const void *a, const void *b ) {
-	const edgeLength_t *ea, *eb;
-
-	ea = (const edgeLength_t *)a;
-	eb = (const edgeLength_t *)b;
+static int LengthSort( const edgeLength_t *ea, const edgeLength_t *eb ) {
 	if ( ea->length < eb->length ) {
 		return -1;
 	}
@@ -435,12 +416,9 @@ Add all possible edges between the verts
 ==================
 */
 static void AddInteriorEdges( optIsland_t *island ) {
-	int           c_addedEdges;
-	optVertex_t  *vert, *vert2;
-	int           c_verts;
-	edgeLength_t *lengths;
-	int           numLengths;
-	int           i;
+	int          c_addedEdges;
+	optVertex_t *vert, *vert2;
+	int          c_verts;
 
 	// count the verts
 	c_verts = 0;
@@ -452,44 +430,38 @@ static void AddInteriorEdges( optIsland_t *island ) {
 	}
 
 	// allocate space for all the lengths
-	lengths =
-		(edgeLength_t *)Mem_Alloc( sizeof( *lengths ) * c_verts * c_verts / 2 );
-	numLengths = 0;
+	idList<edgeLength_t> lengths;
+	lengths.Resize( c_verts * ( c_verts - 1 ) / 2 );
+
 	for ( vert = island->verts; vert; vert = vert->islandLink ) {
 		if ( !vert->edges ) {
 			continue;
 		}
 		for ( vert2 = vert->islandLink; vert2; vert2 = vert2->islandLink ) {
-			idVec3 dir;
-
 			if ( !vert2->edges ) {
 				continue;
 			}
-			lengths[numLengths].v1 = vert;
-			lengths[numLengths].v2 = vert2;
-			dir = ( vert->pv - vert2->pv );
-			lengths[numLengths].length = dir.Length();
-			numLengths++;
+
+			lengths.Append(
+				{ vert, vert2, ( vert->pv - vert2->pv ).Length() } );
 		}
 	}
 
-	// sort by length, shortest first
-	idSort( lengths, numLengths, LengthSort );
+	// shortest first. The order of equal ones decides which of them get in
+	lengths.Sort( LengthSort );
 
 	// try to create them in that order
 	c_addedEdges = 0;
-	for ( i = 0; i < numLengths; i++ ) {
-		if ( TryAddNewEdge( lengths[i].v1, lengths[i].v2, island ) ) {
+	for ( const edgeLength_t &length : lengths ) {
+		if ( TryAddNewEdge( length.v1, length.v2, island ) ) {
 			c_addedEdges++;
 		}
 	}
 
 	if ( dmapGlobals.verbose ) {
-		common->Printf( "%6i tested segments\n", numLengths );
+		common->Printf( "%6i tested segments\n", lengths.Num() );
 		common->Printf( "%6i added interior edges\n", c_addedEdges );
 	}
-
-	Mem_Free( lengths );
 }
 
 //==================================================================
@@ -505,7 +477,7 @@ static void RemoveIfColinear( optVertex_t *ov, optIsland_t *island ) {
 	optEdge_t   *e, *e1, *e2;
 	optVertex_t *v1, *v2, *v3;
 	idVec3       dir1, dir2;
-	float        len, dist;
+	float        dist;
 	idVec3       point;
 	idVec3       offset;
 	float        off;
@@ -575,7 +547,7 @@ static void RemoveIfColinear( optVertex_t *ov, optIsland_t *island ) {
 
 	// see if they are colinear
 	VectorSubtract( v3->v.xyz, v1->v.xyz, dir1 );
-	len = dir1.Normalize();
+	dir1.Normalize();
 	VectorSubtract( v2->v.xyz, v1->v.xyz, dir2 );
 	dist = DotProduct( dir2, dir1 );
 	VectorMA( v1->v.xyz, dist, dir1, point );
@@ -673,7 +645,7 @@ static void FreeOptTriangles( optIsland_t *island ) {
 
 	for ( opt = island->tris; opt; opt = next ) {
 		next = opt->next;
-		Mem_Free( opt );
+		delete opt;
 	}
 
 	island->tris = nullptr;
@@ -744,8 +716,7 @@ PointInTri
 Tests if a 2D point is inside an original triangle
 ==================
 */
-static bool PointInTri(
-	const idVec3 &p, const mapTri_t *tri, optIsland_t *island ) {
+static bool PointInTri( const idVec3 &p, const mapTri_t *tri ) {
 	idVec3 d1, d2, normal;
 
 	// the normal[2] == 0 case is not uncommon when a square is triangulated in
@@ -864,7 +835,7 @@ static void CreateOptTri(
 	}
 
 	// create new triangle
-	optTri = (optTri_t *)Mem_Alloc( sizeof( *optTri ) );
+	optTri = new optTri_t();
 	optTri->v[0] = first;
 	optTri->v[1] = second;
 	optTri->v[2] = third;
@@ -877,7 +848,7 @@ static void CreateOptTri(
 	// find the midpoint, and scan through all the original triangles to
 	// see if it is inside any of them
 	for ( tri = island->group->triList; tri; tri = tri->next ) {
-		if ( PointInTri( optTri->midpoint, tri, island ) ) {
+		if ( PointInTri( optTri->midpoint, tri ) ) {
 			break;
 		}
 	}
@@ -891,28 +862,6 @@ static void CreateOptTri(
 	LinkTriToEdge( optTri, e1 );
 	LinkTriToEdge( optTri, e2 );
 	LinkTriToEdge( optTri, opposite );
-}
-
-// debugging tool
-static void ReportNearbyVertexes(
-	const optVertex_t *v, const optIsland_t *island ) {
-	const optVertex_t *ov;
-	float              d;
-	idVec3             vec;
-
-	common->Printf( "verts near 0x%p (%f, %f)\n", v, v->pv[0], v->pv[1] );
-	for ( ov = island->verts; ov; ov = ov->islandLink ) {
-		if ( ov == v ) {
-			continue;
-		}
-
-		vec = ov->pv - v->pv;
-
-		d = vec.Length();
-		if ( d < 1 ) {
-			common->Printf( "0x%p = (%f, %f)\n", ov, ov->pv[0], ov->pv[1] );
-		}
-	}
 }
 
 /*
@@ -1169,13 +1118,7 @@ void AddEdgeIfNotAlready( optVertex_t *v1, optVertex_t *v2 ) {
 	LinkEdge( e );
 }
 
-struct edgeCrossing_t {
-	edgeCrossing_t *next;
-	optVertex_t    *ov;
-};
-
-static originalEdges_t *originalEdges;
-static int              numOriginalEdges;
+static idList<originalEdges_t> originalEdges;
 
 /*
 =================
@@ -1201,9 +1144,10 @@ static void AddOriginalTriangle( optVertex_t *v[3] ) {
 			// tri would be degenerate
 			continue;
 		}
-		int j;
+
 		// see if there is an existing one
-		for ( j = 0; j < numOriginalEdges; j++ ) {
+		int j;
+		for ( j = 0; j < originalEdges.Num(); j++ ) {
 			if ( originalEdges[j].v1 == v1 && originalEdges[j].v2 == v2 ) {
 				break;
 			}
@@ -1212,11 +1156,8 @@ static void AddOriginalTriangle( optVertex_t *v[3] ) {
 			}
 		}
 
-		if ( j == numOriginalEdges ) {
-			// add it
-			originalEdges[j].v1 = v1;
-			originalEdges[j].v2 = v2;
-			numOriginalEdges++;
+		if ( j == originalEdges.Num() ) {
+			originalEdges.Append( { v1, v2 } );
 		}
 	}
 }
@@ -1229,20 +1170,15 @@ AddOriginalEdges
 static void AddOriginalEdges( optimizeGroup_t *opt ) {
 	mapTri_t    *tri;
 	optVertex_t *v[3];
-	int          numTris;
 
 	if ( dmapGlobals.verbose ) {
 		common->Printf( "----\n" );
 		common->Printf( "%6i original tris\n", CountTriList( opt->triList ) );
 	}
 
-	optBounds.Clear();
-
 	// allocate space for max possible edges
-	numTris = CountTriList( opt->triList );
-	originalEdges =
-		(originalEdges_t *)Mem_Alloc( numTris * 3 * sizeof( *originalEdges ) );
-	numOriginalEdges = 0;
+	originalEdges.SetNum( 0, false );
+	originalEdges.Resize( CountTriList( opt->triList ) * 3 );
 
 	// add all unique triangle edges
 	numOptVerts = 0;
@@ -1262,23 +1198,21 @@ SplitOriginalEdgesAtCrossings
 =====================
 */
 void SplitOriginalEdgesAtCrossings( optimizeGroup_t *opt ) {
-	int              i, j, k, l;
-	int              numOriginalVerts;
-	edgeCrossing_t **crossings;
+	int i, j, k, l;
+	int numOriginalVerts;
 
 	numOriginalVerts = numOptVerts;
 	// now split any crossing edges and create optEdges
 	// linked to the vertexes
 
 	// generate crossing points between all the original edges
-	crossings = (edgeCrossing_t **)Mem_ClearedAlloc(
-		numOriginalEdges * sizeof( *crossings ) );
+	idList<idList<optVertex_t *>> crossings;
+	crossings.SetNum( originalEdges.Num() );
 
-	for ( i = 0; i < numOriginalEdges; i++ ) {
-		for ( j = i + 1; j < numOriginalEdges; j++ ) {
-			optVertex_t    *v1, *v2, *v3, *v4;
-			optVertex_t    *newVert;
-			edgeCrossing_t *cross;
+	for ( i = 0; i < originalEdges.Num(); i++ ) {
+		for ( j = i + 1; j < originalEdges.Num(); j++ ) {
+			optVertex_t *v1, *v2, *v3, *v4;
+			optVertex_t *newVert;
 
 			v1 = originalEdges[i].v1;
 			v2 = originalEdges[i].v2;
@@ -1296,57 +1230,31 @@ void SplitOriginalEdgesAtCrossings( optimizeGroup_t *opt ) {
 			newVert = EdgeIntersection( v1, v2, v3, v4, opt );
 
 			if ( !newVert ) {
-				// common->Printf( "lines %i (%i to %i) and %i (%i to %i) are
-				// colinear\n", i, v1 - optVerts, v2 - optVerts, 		   j, v3
-				// -
-				// optVerts, v4 - optVerts );	// !@#
-				//  colinear, so add both verts of each edge to opposite
+				// colinear, so add both verts of each edge to opposite
 				if ( VertexBetween( v3, v1, v2 ) ) {
-					cross =
-						(edgeCrossing_t *)Mem_ClearedAlloc( sizeof( *cross ) );
-					cross->ov = v3;
-					cross->next = crossings[i];
-					crossings[i] = cross;
+					crossings[i].Append( v3 );
 				}
 
 				if ( VertexBetween( v4, v1, v2 ) ) {
-					cross =
-						(edgeCrossing_t *)Mem_ClearedAlloc( sizeof( *cross ) );
-					cross->ov = v4;
-					cross->next = crossings[i];
-					crossings[i] = cross;
+					crossings[i].Append( v4 );
 				}
 
 				if ( VertexBetween( v1, v3, v4 ) ) {
-					cross =
-						(edgeCrossing_t *)Mem_ClearedAlloc( sizeof( *cross ) );
-					cross->ov = v1;
-					cross->next = crossings[j];
-					crossings[j] = cross;
+					crossings[j].Append( v1 );
 				}
 
 				if ( VertexBetween( v2, v3, v4 ) ) {
-					cross =
-						(edgeCrossing_t *)Mem_ClearedAlloc( sizeof( *cross ) );
-					cross->ov = v2;
-					cross->next = crossings[j];
-					crossings[j] = cross;
+					crossings[j].Append( v2 );
 				}
 
 				continue;
 			}
 			if ( newVert != v1 && newVert != v2 ) {
-				cross = (edgeCrossing_t *)Mem_ClearedAlloc( sizeof( *cross ) );
-				cross->ov = newVert;
-				cross->next = crossings[i];
-				crossings[i] = cross;
+				crossings[i].Append( newVert );
 			}
 
 			if ( newVert != v3 && newVert != v4 ) {
-				cross = (edgeCrossing_t *)Mem_ClearedAlloc( sizeof( *cross ) );
-				cross->ov = newVert;
-				cross->next = crossings[j];
-				crossings[j] = cross;
+				crossings[j].Append( newVert );
 			}
 		}
 	}
@@ -1354,32 +1262,23 @@ void SplitOriginalEdgesAtCrossings( optimizeGroup_t *opt ) {
 	// now split each edge by its crossing points
 	// colinear edges will have duplicated edges added, but it won't hurt
 	// anything
-	for ( i = 0; i < numOriginalEdges; i++ ) {
-		edgeCrossing_t *cross, *nextCross;
-		int             numCross;
-		optVertex_t   **sorted;
+	for ( i = 0; i < originalEdges.Num(); i++ ) {
+		// the points on this edge, starting with its own
+		idList<optVertex_t *> sorted;
+		sorted.Append( originalEdges[i].v1 );
+		sorted.Append( originalEdges[i].v2 );
 
-		numCross = 0;
-		for ( cross = crossings[i]; cross; cross = cross->next ) {
-			numCross++;
+		for ( j = crossings[i].Num() - 1; j >= 0; j-- ) {
+			sorted.Append( crossings[i][j] );
 		}
-		numCross += 2; // account for originals
-		sorted = (optVertex_t **)Mem_Alloc( numCross * sizeof( *sorted ) );
-		sorted[0] = originalEdges[i].v1;
-		sorted[1] = originalEdges[i].v2;
-		j = 2;
-		for ( cross = crossings[i]; cross; cross = nextCross ) {
-			nextCross = cross->next;
-			sorted[j] = cross->ov;
-			Mem_Free( cross );
-			j++;
-		}
+
+		const int numPoints = sorted.Num();
 
 		// add all possible fragment combinations that aren't divided
 		// by another point
-		for ( j = 0; j < numCross; j++ ) {
-			for ( k = j + 1; k < numCross; k++ ) {
-				for ( l = 0; l < numCross; l++ ) {
+		for ( j = 0; j < numPoints; j++ ) {
+			for ( k = j + 1; k < numPoints; k++ ) {
+				for ( l = 0; l < numPoints; l++ ) {
 					if ( sorted[l] == sorted[j] || sorted[l] == sorted[k] ) {
 						continue;
 					}
@@ -1390,19 +1289,12 @@ void SplitOriginalEdgesAtCrossings( optimizeGroup_t *opt ) {
 						break;
 					}
 				}
-				if ( l == numCross ) {
-					// common->Printf( "line %i fragment from point %i to %i\n",
-					// i, sorted[j] - optVerts, sorted[k] - optVerts );
+				if ( l == numPoints ) {
 					AddEdgeIfNotAlready( sorted[j], sorted[k] );
 				}
 			}
 		}
-
-		Mem_Free( sorted );
 	}
-
-	Mem_Free( crossings );
-	Mem_Free( originalEdges );
 
 	// check for duplicated edges
 	for ( i = 0; i < numOptEdges; i++ ) {
@@ -1417,7 +1309,7 @@ void SplitOriginalEdgesAtCrossings( optimizeGroup_t *opt ) {
 	}
 
 	if ( dmapGlobals.verbose ) {
-		common->Printf( "%6i original edges\n", numOriginalEdges );
+		common->Printf( "%6i original edges\n", originalEdges.Num() );
 		common->Printf( "%6i edges after splits\n", numOptEdges );
 		common->Printf( "%6i original vertexes\n", numOriginalVerts );
 		common->Printf( "%6i vertexes after splits\n", numOptVerts );
@@ -1516,84 +1408,18 @@ static void OptimizeIsland( optIsland_t *island ) {
 }
 
 /*
-================
-AddVertexToIsland_r
-================
-*/
-static void AddVertexToIsland_r( optVertex_t *vert, optIsland_t *island ) {
-	optEdge_t *e;
-
-	// we can't just check islandLink, because the
-	// last vert will have a NULL
-	if ( vert->addedToIsland ) {
-		return;
-	}
-	vert->addedToIsland = true;
-	vert->islandLink = island->verts;
-	island->verts = vert;
-
-	for ( e = vert->edges; e; ) {
-		if ( !e->addedToIsland ) {
-			e->addedToIsland = true;
-
-			e->islandLink = island->edges;
-			island->edges = e;
-		}
-
-		if ( e->v1 == vert ) {
-			AddVertexToIsland_r( e->v2, island );
-			e = e->v1link;
-			continue;
-		}
-		if ( e->v2 == vert ) {
-			AddVertexToIsland_r( e->v1, island );
-			e = e->v2link;
-			continue;
-		}
-		common->Error( "AddVertexToIsland_r: mislinked vert" );
-	}
-}
-
-/*
 ====================
-SeparateIslands
+OptimizeAsOneIsland
 
-While the algorithm should theoretically handle any collection
-of triangles, there are speed and stability benefits to making
-it work on as small a list as possible, so separate disconnected
-collections of edges and process separately.
-
-FIXME: we need to separate the source triangles before
-doing this, because PointInSourceTris() can give a bad answer if
-the source list has triangles not used in the optimization
+The algorithm would be faster and more stable on every disconnected collection
+of edges by itself, but that needs the source triangles separated as well:
+the test for the filled triangles goes through all of them.
 ====================
 */
-static void SeparateIslands( optimizeGroup_t *opt ) {
+static void OptimizeAsOneIsland( optimizeGroup_t *opt ) {
 	int         i;
-	optIsland_t island;
-	int         numIslands;
+	optIsland_t island = {};
 
-	numIslands = 0;
-	for ( i = 0; i < numOptVerts; i++ ) {
-		if ( optVerts[i].addedToIsland ) {
-			continue;
-		}
-		numIslands++;
-		memset( &island, 0, sizeof( island ) );
-		island.group = opt;
-		AddVertexToIsland_r( &optVerts[i], &island );
-		OptimizeIsland( &island );
-	}
-	if ( dmapGlobals.verbose ) {
-		common->Printf( "%6i islands\n", numIslands );
-	}
-}
-
-static void DontSeparateIslands( optimizeGroup_t *opt ) {
-	int         i;
-	optIsland_t island;
-
-	memset( &island, 0, sizeof( island ) );
 	island.group = opt;
 
 	// link everything together
@@ -1608,39 +1434,6 @@ static void DontSeparateIslands( optimizeGroup_t *opt ) {
 	}
 
 	OptimizeIsland( &island );
-}
-
-/*
-====================
-PointInSourceTris
-
-This is a sloppy bounding box check
-====================
-*/
-static bool PointInSourceTris(
-	float x, float y, float z, optimizeGroup_t *opt ) {
-	mapTri_t *tri;
-	idBounds  b;
-	idVec3    p;
-
-	if ( !opt->material->IsDrawn() ) {
-		return false;
-	}
-
-	p[0] = x;
-	p[1] = y;
-	p[2] = z;
-	for ( tri = opt->triList; tri; tri = tri->next ) {
-		b.Clear();
-		b.AddPoint( tri->v[0].xyz );
-		b.AddPoint( tri->v[1].xyz );
-		b.AddPoint( tri->v[2].xyz );
-
-		if ( b.ContainsPoint( p ) ) {
-			return true;
-		}
-	}
-	return false;
 }
 
 /*
@@ -1666,7 +1459,7 @@ static void OptimizeOptList( optimizeGroup_t *opt ) {
 	AddOriginalEdges( opt );
 	SplitOriginalEdgesAtCrossings( opt );
 
-	DontSeparateIslands( opt );
+	OptimizeAsOneIsland( opt );
 
 	// now free the hash verts
 	FreeTJunctionHash();
@@ -1742,7 +1535,7 @@ void OptimizeEntity( uEntity_t *e ) {
 	int i;
 
 	common->Printf( "----- OptimizeEntity -----\n" );
-	for ( i = 0; i < e->numAreas; i++ ) {
+	for ( i = 0; i < e->areas.Num(); i++ ) {
 		OptimizeGroupList( e->areas[i].groups );
 	}
 }

@@ -80,16 +80,12 @@ static void AddTriListToArea( uEntity_t *e, mapTri_t *triList, int planeNum,
 			}
 			if ( i == 2 ) {
 				break; // exact match
-			} else {
-				// different texture offsets
-				i = 1; // just for debugger breakpoint
 			}
 		}
 	}
 
 	if ( !group ) {
-		group = (optimizeGroup_t *)Mem_Alloc( sizeof( *group ) );
-		memset( group, 0, sizeof( *group ) );
+		group = new optimizeGroup_t();
 		group->planeNum = planeNum;
 		group->mergeGroup = triList->mergeGroup;
 		group->material = triList->material;
@@ -151,10 +147,6 @@ static void TexVecForTri( textureVectors_t *texVec, mapTri_t *tri ) {
 TriListForSide
 =================
 */
-// #define	SNAP_FLOAT_TO_INT	8
-#define SNAP_FLOAT_TO_INT 256
-#define SNAP_INT_TO_FLOAT ( 1.0 / SNAP_FLOAT_TO_INT )
-
 mapTri_t *TriListForSide( const side_t *s, const idWinding *w ) {
 	int               i, j;
 	idDrawVert       *dv;
@@ -174,80 +166,38 @@ mapTri_t *TriListForSide( const side_t *s, const idWinding *w ) {
 		return nullptr;
 	}
 
-	if ( true ) {
-		// triangle fan using only the outer verts
-		// this gives the minimum triangle count,
-		// but may have some very distended triangles
-		triList = nullptr;
-		for ( i = 2; i < w->GetNumPoints(); i++ ) {
-			tri = AllocTri();
-			tri->material = si;
-			tri->next = triList;
-			triList = tri;
+	// triangle fan using only the outer verts
+	// this gives the minimum triangle count,
+	// but may have some very distended triangles
+	triList = nullptr;
+	for ( i = 2; i < w->GetNumPoints(); i++ ) {
+		tri = AllocTri();
+		tri->material = si;
+		tri->next = triList;
+		triList = tri;
 
-			for ( j = 0; j < 3; j++ ) {
-				if ( j == 0 ) {
-					vec = &( ( *w )[0] ).ToVec3();
-				} else if ( j == 1 ) {
-					vec = &( ( *w )[i - 1] ).ToVec3();
-				} else {
-					vec = &( ( *w )[i] ).ToVec3();
-				}
-
-				dv = tri->v + j;
-				VectorCopy( *vec, dv->xyz );
-
-				// calculate texture s/t from brush primitive texture matrix
-				dv->st[0] =
-					DotProduct( dv->xyz, s->texVec.v[0] ) + s->texVec.v[0][3];
-				dv->st[1] =
-					DotProduct( dv->xyz, s->texVec.v[1] ) + s->texVec.v[1][3];
-
-				// copy normal
-				dv->normal = dmapGlobals.mapPlanes[s->planenum].Normal();
-				if ( dv->normal.Length() < 0.9 || dv->normal.Length() > 1.1 ) {
-					common->Error( "Bad normal in TriListForSide" );
-				}
+		for ( j = 0; j < 3; j++ ) {
+			if ( j == 0 ) {
+				vec = &( ( *w )[0] ).ToVec3();
+			} else if ( j == 1 ) {
+				vec = &( ( *w )[i - 1] ).ToVec3();
+			} else {
+				vec = &( ( *w )[i] ).ToVec3();
 			}
-		}
-	} else {
-		// triangle fan from central point, more verts and tris, but less
-		// distended I use this when debugging some tjunction problems
-		triList = nullptr;
-		for ( i = 0; i < w->GetNumPoints(); i++ ) {
-			idVec3 midPoint;
 
-			tri = AllocTri();
-			tri->material = si;
-			tri->next = triList;
-			triList = tri;
+			dv = tri->v + j;
+			VectorCopy( *vec, dv->xyz );
 
-			for ( j = 0; j < 3; j++ ) {
-				if ( j == 0 ) {
-					vec = &midPoint;
-					midPoint = w->GetCenter();
-				} else if ( j == 1 ) {
-					vec = &( ( *w )[i] ).ToVec3();
-				} else {
-					vec = &( ( *w )[( i + 1 ) % w->GetNumPoints()] ).ToVec3();
-				}
+			// calculate texture s/t from brush primitive texture matrix
+			dv->st[0] =
+				DotProduct( dv->xyz, s->texVec.v[0] ) + s->texVec.v[0][3];
+			dv->st[1] =
+				DotProduct( dv->xyz, s->texVec.v[1] ) + s->texVec.v[1][3];
 
-				dv = tri->v + j;
-
-				VectorCopy( *vec, dv->xyz );
-
-				// calculate texture s/t from brush primitive texture matrix
-				dv->st[0] =
-					DotProduct( dv->xyz, s->texVec.v[0] ) + s->texVec.v[0][3];
-				dv->st[1] =
-					DotProduct( dv->xyz, s->texVec.v[1] ) + s->texVec.v[1][3];
-
-				// copy normal
-				dv->normal = dmapGlobals.mapPlanes[s->planenum].Normal();
-				if ( dv->normal.Length() < 0.9f
-					|| dv->normal.Length() > 1.1f ) {
-					common->Error( "Bad normal in TriListForSide" );
-				}
+			// copy normal
+			dv->normal = dmapGlobals.mapPlanes[s->planenum].Normal();
+			if ( dv->normal.Length() < 0.9 || dv->normal.Length() > 1.1 ) {
+				common->Error( "Bad normal in TriListForSide" );
 			}
 		}
 	}
@@ -339,7 +289,7 @@ void ClipSidesByTree( uEntity_t *e ) {
 			// FIXME: other primitives!
 			continue;
 		}
-		for ( i = 0; i < b->numsides; i++ ) {
+		for ( i = 0; i < b->sides.Num(); i++ ) {
 			side = &b->sides[i];
 			if ( !side->winding ) {
 				continue;
@@ -586,10 +536,6 @@ void PutPrimitivesInAreas( uEntity_t *e ) {
 
 	common->Printf( "----- PutPrimitivesInAreas -----\n" );
 
-	// allocate space for surface chains for each area
-	e->areas = (uArea_t *)Mem_Alloc( e->numAreas * sizeof( e->areas[0] ) );
-	memset( e->areas, 0, e->numAreas * sizeof( e->areas[0] ) );
-
 	// for each primitive, clip it to the non-solid leafs
 	// and divide it into different areas
 	for ( prim = e->primitives; prim; prim = prim->next ) {
@@ -604,7 +550,7 @@ void PutPrimitivesInAreas( uEntity_t *e ) {
 		}
 
 		// clip in brush sides
-		for ( i = 0; i < b->numsides; i++ ) {
+		for ( i = 0; i < b->sides.Num(); i++ ) {
 			side = &b->sides[i];
 			if ( !side->visibleHull ) {
 				continue;
@@ -658,8 +604,10 @@ void PutPrimitivesInAreas( uEntity_t *e ) {
 				const modelSurface_t *surface = model->Surface( i );
 				const srfTriangles_t *tri = surface->geometry;
 
-				mapTri_t mapTri;
-				memset( &mapTri, 0, sizeof( mapTri ) );
+				mapTri_t mapTri = mapTri_t();
+				for ( idDrawVert &v : mapTri.v ) {
+					v.Clear();
+				}
 				mapTri.material = surface->shader;
 				// don't let discretes (autosprites, etc) merge together
 				if ( mapTri.material->IsDiscrete() ) {
@@ -813,7 +761,7 @@ static void BuildLightShadows( uEntity_t *e, mapLight_t *light ) {
 	// to the beam tree at all
 	if ( !light->def.parms.noShadows
 		&& light->def.lightShader->LightCastsShadows() ) {
-		for ( i = 0; i < e->numAreas; i++ ) {
+		for ( i = 0; i < e->areas.Num(); i++ ) {
 			for ( group = e->areas[i].groups; group;
 				group = group->nextGroup ) {
 				// if the surface doesn't cast shadows, skip it
@@ -839,13 +787,15 @@ static void BuildLightShadows( uEntity_t *e, mapLight_t *light ) {
 				// build up a list of the triangle fragments inside the
 				// light frustum
 				shadowers = nullptr;
+				mapTri_t **tail = &shadowers;
+
 				for ( tri = group->triList; tri; tri = tri->next ) {
 					mapTri_t *in, *out;
 
 					// clip it to the light frustum
 					ClipTriByLight( light, tri, &in, &out );
 					FreeTriList( out );
-					shadowers = MergeTriLists( shadowers, in );
+					tail = AppendTriList( tail, in );
 				}
 
 				// if we didn't get any out of this group, we don't
@@ -866,8 +816,7 @@ static void BuildLightShadows( uEntity_t *e, mapLight_t *light ) {
 					}
 				}
 				if ( !check ) {
-					check = (optimizeGroup_t *)Mem_Alloc( sizeof( *check ) );
-					*check = *group;
+					check = new optimizeGroup_t( *group );
 					check->triList = nullptr;
 					check->nextGroup = shadowerGroups;
 					shadowerGroups = check;
@@ -914,7 +863,7 @@ static void CarveGroupsByLight( uEntity_t *e, mapLight_t *light ) {
 	mapTri_t        *tri, *inside, *outside;
 	uArea_t         *area;
 
-	for ( i = 0; i < e->numAreas; i++ ) {
+	for ( i = 0; i < e->areas.Num(); i++ ) {
 		area = &e->areas[i];
 		carvedGroups = nullptr;
 
@@ -954,18 +903,19 @@ static void CarveGroupsByLight( uEntity_t *e, mapLight_t *light ) {
 			// split into lists for hit-by-light, and not-hit-by-light
 			inside = nullptr;
 			outside = nullptr;
+			mapTri_t **insideTail = &inside;
+			mapTri_t **outsideTail = &outside;
 
 			for ( tri = group->triList; tri; tri = tri->next ) {
 				mapTri_t *in, *out;
 
 				ClipTriByLight( light, tri, &in, &out );
-				inside = MergeTriLists( inside, in );
-				outside = MergeTriLists( outside, out );
+				insideTail = AppendTriList( insideTail, in );
+				outsideTail = AppendTriList( outsideTail, out );
 			}
 
 			if ( inside ) {
-				newGroup = (optimizeGroup_t *)Mem_Alloc( sizeof( *newGroup ) );
-				*newGroup = *group;
+				newGroup = new optimizeGroup_t( *group );
 				newGroup->groupLights[newGroup->numGroupLights] = light;
 				newGroup->numGroupLights++;
 				newGroup->triList = inside;
@@ -974,8 +924,7 @@ static void CarveGroupsByLight( uEntity_t *e, mapLight_t *light ) {
 			}
 
 			if ( outside ) {
-				newGroup = (optimizeGroup_t *)Mem_Alloc( sizeof( *newGroup ) );
-				*newGroup = *group;
+				newGroup = new optimizeGroup_t( *group );
 				newGroup->triList = outside;
 				newGroup->nextGroup = carvedGroups;
 				carvedGroups = newGroup;
@@ -1014,7 +963,7 @@ void Prelight( uEntity_t *e ) {
 		start = Sys_Milliseconds();
 
 		// calc bounds for all the groups to speed things up
-		for ( i = 0; i < e->numAreas; i++ ) {
+		for ( i = 0; i < e->areas.Num(); i++ ) {
 			uArea_t *area = &e->areas[i];
 
 			for ( optimizeGroup_t *group = area->groups; group;

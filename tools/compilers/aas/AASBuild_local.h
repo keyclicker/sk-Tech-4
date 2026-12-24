@@ -93,6 +93,11 @@ private:
 	idList<idLedge>      ledgeList;
 	idBrushMap          *ledgeMap;
 
+	// finds the vertices and edges that are in the file already
+	idHashIndex vertexHash;
+	idHashIndex edgeHash;
+	idBounds    vertexBounds;
+
 	// map loading
 	void ParseProcNodes( idLexer *src );
 	bool LoadProcBSP( const char *name, ID_TIME_T minFileTime );
@@ -143,8 +148,6 @@ private:
 	void MergeLeafNodes( idBrushBSP &bsp );
 
 	// storing file
-	void SetupHash();
-	void ShutdownHash();
 	void ClearHash( const idBounds &bounds );
 	int HashVec( const idVec3 &vec );
 	bool GetVertex( const idVec3 &v, int *vertexNum );

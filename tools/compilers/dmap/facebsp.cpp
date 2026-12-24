@@ -36,27 +36,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "dmap.h"
 
-int c_faceLeafs;
-
-extern int c_nodes;
-
-void RemovePortalFromNode( uPortal_t *portal, node_t *l );
-
-node_t *NodeForPoint( node_t *node, idVec3 origin ) {
-	float d;
-
-	while ( node->planenum != PLANENUM_LEAF ) {
-		idPlane &plane = dmapGlobals.mapPlanes[node->planenum];
-		d = plane.Distance( origin );
-		if ( d >= 0 ) {
-			node = node->children[0];
-		} else {
-			node = node->children[1];
-		}
-	}
-
-	return node;
-}
+static int c_faceLeafs;
 
 /*
 =============
@@ -100,8 +80,7 @@ void FreeTree_r( node_t *node ) {
 	FreeBrushList( node->brushlist );
 
 	// free the node
-	c_nodes--;
-	Mem_Free( node );
+	delete node;
 }
 
 /*
@@ -115,36 +94,10 @@ void FreeTree( tree_t *tree ) {
 	}
 	FreeTreePortals_r( tree->headnode );
 	FreeTree_r( tree->headnode );
-	Mem_Free( tree );
+	delete tree;
 }
 
 //===============================================================
-
-void PrintTree_r( node_t *node, int depth ) {
-	int       i;
-	uBrush_t *bb;
-
-	for ( i = 0; i < depth; i++ ) {
-		common->Printf( "  " );
-	}
-	if ( node->planenum == PLANENUM_LEAF ) {
-		if ( !node->brushlist ) {
-			common->Printf( "NULL\n" );
-		} else {
-			for ( bb = node->brushlist; bb; bb = bb->next ) {
-				common->Printf( "%i ", bb->original->brushnum );
-			}
-			common->Printf( "\n" );
-		}
-		return;
-	}
-
-	idPlane &plane = dmapGlobals.mapPlanes[node->planenum];
-	common->Printf( "#%i (%5.2f %5.2f %5.2f %5.2f)\n", node->planenum, plane[0],
-		plane[1], plane[2], plane[3] );
-	PrintTree_r( node->children[0], depth + 1 );
-	PrintTree_r( node->children[1], depth + 1 );
-}
 
 /*
 ================
@@ -152,12 +105,7 @@ AllocBspFace
 ================
 */
 bspface_t *AllocBspFace() {
-	bspface_t *f;
-
-	f = (bspface_t *)Mem_Alloc( sizeof( *f ) );
-	memset( f, 0, sizeof( *f ) );
-
-	return f;
+	return new bspface_t();
 }
 
 /*
@@ -167,8 +115,7 @@ FreeBspFace
 */
 void FreeBspFace( bspface_t *f ) {
 	delete f->w;
-
-	Mem_Free( f );
+	delete f;
 }
 
 /*
@@ -181,7 +128,7 @@ int SelectSplitPlaneNum( node_t *node, bspface_t *list ) {
 	bspface_t *split;
 	bspface_t *check;
 	bspface_t *bestSplit;
-	int        splits, facing, front, back;
+	int        splits, facing;
 	int        side;
 	idPlane   *mapPlane;
 	int        value, bestValue;
@@ -241,8 +188,6 @@ int SelectSplitPlaneNum( node_t *node, bspface_t *list ) {
 		mapPlane = &dmapGlobals.mapPlanes[split->planenum];
 		splits = 0;
 		facing = 0;
-		front = 0;
-		back = 0;
 		for ( check = list; check; check = check->next ) {
 			if ( check->planenum == split->planenum ) {
 				facing++;
@@ -252,13 +197,9 @@ int SelectSplitPlaneNum( node_t *node, bspface_t *list ) {
 			side = check->w->PlaneSide( *mapPlane );
 			if ( side == SIDE_CROSS ) {
 				splits++;
-			} else if ( side == SIDE_FRONT ) {
-				front++;
-			} else if ( side == SIDE_BACK ) {
-				back++;
 			}
 		}
-		value = 5 * facing - 5 * splits; // - abs(front-back);
+		value = 5 * facing - 5 * splits;
 		if ( mapPlane->Type() < PLANETYPE_TRUEAXIAL ) {
 			value += 5; // axial is better
 		}
@@ -338,6 +279,9 @@ void BuildFaceTree_r( node_t *node, bspface_t *list ) {
 		} else if ( side == SIDE_BACK ) {
 			split->next = childLists[1];
 			childLists[1] = split;
+		} else {
+			// on the plane, but with another number
+			FreeBspFace( split );
 		}
 	}
 
@@ -416,7 +360,6 @@ MakeStructuralBspFaceList
 */
 bspface_t *MakeStructuralBspFaceList( primitive_t *list ) {
 	uBrush_t  *b;
-	int        i;
 	side_t    *s;
 	idWinding *w;
 	bspface_t *f, *flist;
@@ -430,55 +373,14 @@ bspface_t *MakeStructuralBspFaceList( primitive_t *list ) {
 		if ( !b->opaque && !( b->contents & CONTENTS_AREAPORTAL ) ) {
 			continue;
 		}
-		for ( i = 0; i < b->numsides; i++ ) {
-			s = &b->sides[i];
+		for ( side_t &side : b->sides ) {
+			s = &side;
 			w = s->winding;
 			if ( !w ) {
 				continue;
 			}
 			if ( ( b->contents & CONTENTS_AREAPORTAL )
 				&& !( s->material->GetContentFlags() & CONTENTS_AREAPORTAL ) ) {
-				continue;
-			}
-			f = AllocBspFace();
-			if ( s->material->GetContentFlags() & CONTENTS_AREAPORTAL ) {
-				f->portal = true;
-			}
-			f->w = w->Copy();
-			f->planenum = s->planenum & ~1;
-			f->next = flist;
-			flist = f;
-		}
-	}
-
-	return flist;
-}
-
-/*
-=================
-MakeVisibleBspFaceList
-=================
-*/
-bspface_t *MakeVisibleBspFaceList( primitive_t *list ) {
-	uBrush_t  *b;
-	int        i;
-	side_t    *s;
-	idWinding *w;
-	bspface_t *f, *flist;
-
-	flist = nullptr;
-	for ( ; list; list = list->next ) {
-		b = list->brush;
-		if ( !b ) {
-			continue;
-		}
-		if ( !b->opaque && !( b->contents & CONTENTS_AREAPORTAL ) ) {
-			continue;
-		}
-		for ( i = 0; i < b->numsides; i++ ) {
-			s = &b->sides[i];
-			w = s->visibleHull;
-			if ( !w ) {
 				continue;
 			}
 			f = AllocBspFace();

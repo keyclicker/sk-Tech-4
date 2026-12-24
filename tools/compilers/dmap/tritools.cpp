@@ -48,10 +48,11 @@ AllocTri
 ===============
 */
 mapTri_t *AllocTri() {
-	mapTri_t *tri;
+	mapTri_t *tri = new mapTri_t();
 
-	tri = (mapTri_t *)Mem_Alloc( sizeof( *tri ) );
-	memset( tri, 0, sizeof( *tri ) );
+	for ( idDrawVert &v : tri->v ) {
+		v.Clear();
+	}
 	return tri;
 }
 
@@ -61,7 +62,7 @@ FreeTri
 ===============
 */
 void FreeTri( mapTri_t *tri ) {
-	Mem_Free( tri );
+	delete tri;
 }
 
 /*
@@ -72,16 +73,32 @@ This does not copy any tris, it just relinks them
 ===============
 */
 mapTri_t *MergeTriLists( mapTri_t *a, mapTri_t *b ) {
-	mapTri_t **prev;
-
-	prev = &a;
-	while ( *prev ) {
-		prev = &( *prev )->next;
-	}
-
-	*prev = b;
+	AppendTriList( &a, b );
 
 	return a;
+}
+
+/*
+===============
+AppendTriList
+
+Links the tris to the end of a list and returns its new end, so that a list
+can be built without walking all of it for every addition. The end of an empty
+list is the address of its first pointer.
+===============
+*/
+mapTri_t **AppendTriList( mapTri_t **tail, mapTri_t *tris ) {
+	while ( *tail ) {
+		tail = &( *tail )->next;
+	}
+
+	*tail = tris;
+
+	while ( *tail ) {
+		tail = &( *tail )->next;
+	}
+
+	return tail;
 }
 
 /*
@@ -94,7 +111,7 @@ void FreeTriList( mapTri_t *a ) {
 
 	for ( ; a; a = next ) {
 		next = a->next;
-		Mem_Free( a );
+		delete a;
 	}
 }
 
@@ -142,12 +159,7 @@ CopyMapTri
 ===============
 */
 mapTri_t *CopyMapTri( const mapTri_t *tri ) {
-	mapTri_t *t;
-
-	t = (mapTri_t *)Mem_Alloc( sizeof( *t ) );
-	*t = *tri;
-
-	return t;
+	return new mapTri_t( *tri );
 }
 
 /*
@@ -158,74 +170,6 @@ MapTriArea
 float MapTriArea( const mapTri_t *tri ) {
 	return idWinding::TriangleArea(
 		tri->v[0].xyz, tri->v[1].xyz, tri->v[2].xyz );
-}
-
-/*
-===============
-RemoveBadTris
-
-Return a new list with any zero or negative area triangles removed
-===============
-*/
-mapTri_t *RemoveBadTris( const mapTri_t *list ) {
-	mapTri_t       *newList;
-	mapTri_t       *copy;
-	const mapTri_t *tri;
-
-	newList = nullptr;
-
-	for ( tri = list; tri; tri = tri->next ) {
-		if ( MapTriArea( tri ) > 0 ) {
-			copy = CopyMapTri( tri );
-			copy->next = newList;
-			newList = copy;
-		}
-	}
-
-	return newList;
-}
-
-/*
-================
-BoundTriList
-================
-*/
-void BoundTriList( const mapTri_t *list, idBounds &b ) {
-	b.Clear();
-	for ( ; list; list = list->next ) {
-		b.AddPoint( list->v[0].xyz );
-		b.AddPoint( list->v[1].xyz );
-		b.AddPoint( list->v[2].xyz );
-	}
-}
-
-/*
-================
-FlipTriList
-
-Swaps the vertex order
-================
-*/
-void FlipTriList( mapTri_t *tris ) {
-	mapTri_t *tri;
-
-	for ( tri = tris; tri; tri = tri->next ) {
-		idDrawVert               v;
-		const struct hashVert_t *hv;
-		struct optVertex_t      *ov;
-
-		v = tri->v[0];
-		tri->v[0] = tri->v[2];
-		tri->v[2] = v;
-
-		hv = tri->hashVert[0];
-		tri->hashVert[0] = tri->hashVert[2];
-		tri->hashVert[2] = hv;
-
-		ov = tri->optVert[0];
-		tri->optVert[0] = tri->optVert[2];
-		tri->optVert[2] = ov;
-	}
 }
 
 /*
@@ -312,12 +256,7 @@ mapTri_t *WindingToTriList( const idWinding *w, const mapTri_t *originalTri ) {
 
 	triList = nullptr;
 	for ( i = 2; i < w->GetNumPoints(); i++ ) {
-		tri = AllocTri();
-		if ( !originalTri ) {
-			memset( tri, 0, sizeof( *tri ) );
-		} else {
-			*tri = *originalTri;
-		}
+		tri = originalTri ? CopyMapTri( originalTri ) : AllocTri();
 		tri->next = triList;
 		triList = tri;
 
@@ -338,34 +277,6 @@ mapTri_t *WindingToTriList( const idWinding *w, const mapTri_t *originalTri ) {
 	}
 
 	return triList;
-}
-
-/*
-==================
-ClipTriList
-==================
-*/
-void ClipTriList( const mapTri_t *list, const idPlane &plane, float epsilon,
-	mapTri_t **front, mapTri_t **back ) {
-	const mapTri_t *tri;
-	mapTri_t       *newList;
-	idWinding      *w, *frontW, *backW;
-
-	*front = nullptr;
-	*back = nullptr;
-
-	for ( tri = list; tri; tri = tri->next ) {
-		w = WindingForTri( tri );
-		w->Split( plane, epsilon, &frontW, &backW );
-
-		newList = WindingToTriList( frontW, tri );
-		*front = MergeTriLists( *front, newList );
-
-		newList = WindingToTriList( backW, tri );
-		*back = MergeTriLists( *back, newList );
-
-		delete w;
-	}
 }
 
 /*

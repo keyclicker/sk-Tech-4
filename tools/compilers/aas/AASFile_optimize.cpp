@@ -69,11 +69,13 @@ void idAASFileLocal::Optimize() {
 
 	newVertices.Resize( vertices.Num() );
 	newEdges.Resize( edges.Num() );
-	newEdges.SetNum( 1, false );
 	newEdgeIndex.Resize( edgeIndex.Num() );
 	newFaces.Resize( faces.Num() );
-	newFaces.SetNum( 1, false );
 	newFaceIndex.Resize( faceIndex.Num() );
+
+	// the first ones are dummies
+	newEdges.Append( edges[0] );
+	newFaces.Append( faces[0] );
 
 	for ( i = 0; i < areas.Num(); i++ ) {
 		area = &areas[i];
@@ -154,9 +156,9 @@ void idAASFileLocal::Optimize() {
 	}
 
 	// store new list
-	vertices = newVertices;
-	edges = newEdges;
-	edgeIndex = newEdgeIndex;
-	faces = newFaces;
-	faceIndex = newFaceIndex;
+	vertices.Swap( newVertices );
+	edges.Swap( newEdges );
+	edgeIndex.Swap( newEdgeIndex );
+	faces.Swap( newFaces );
+	faceIndex.Swap( newFaceIndex );
 }
