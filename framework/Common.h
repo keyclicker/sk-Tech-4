@@ -50,7 +50,8 @@ enum toolFlag_t {
 	EDITOR_SOUND = BIT( 6 ),
 	EDITOR_AF = BIT( 8 ),
 	EDITOR_PARTICLE = BIT( 9 ),
-	EDITOR_AAS = BIT( 11 )
+	EDITOR_AAS = BIT( 11 ),
+	EDITOR_TOOL = BIT( 12 ) // sk4, there is no game
 };
 
 #define STRTABLE_ID        "#str_"

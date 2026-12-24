@@ -246,8 +246,10 @@ TEST( operation, table ) {
 			isListTaken |= parm.positional && parm.type == EDIT_LIST;
 
 			if ( parm.required ) {
-				CHECK( parm.type == EDIT_STRING || parm.type == EDIT_PATH );
-				defaults.Set( parm.name, "x" );
+				CHECK( parm.type == EDIT_STRING || parm.type == EDIT_PATH
+					|| parm.type == EDIT_ENUM );
+				defaults.Set( parm.name,
+					parm.type == EDIT_ENUM ? parm.values.front() : "x" );
 			} else if ( !parm.defaultValue.IsNull() ) {
 				defaults.Set( parm.name, parm.defaultValue );
 			}

@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "EditDecls.h"
 #include "EditDocuments.h"
 #include "EditOperation.h"
 #include "EditProject.h"
@@ -103,6 +104,9 @@ public:
 	idEditDocuments &Documents() { return documents; }
 	idEditHistory &History() { return history; }
 
+	// The decls as they are now. Places from an earlier call are gone
+	editResult_t<const idEditDecls *> Decls();
+
 	// For an operation that writes files by itself: write none if it is true,
 	// and tell of each with AddFile either way
 	bool IsDryRun() const { return settings.saving == EDIT_SAVE_NEVER; }
@@ -118,6 +122,13 @@ public:
 	// a warning that did not come from common->Warning
 	void AddWarning( std::string_view text );
 
+	// What the engine warned about until now, for an operation whose result
+	// it is. It won't be in the warnings of the answer
+	std::vector<editWarning_t> TakeEngineWarnings();
+
+	// whether a file on disk belongs to the content of the project
+	bool IsInProject( const editOrigin_t &origin );
+
 private:
 	const idEditOperationTable  &table;
 	idEditEngine                &engine;
@@ -128,6 +139,7 @@ private:
 	// documents tell the history when they go, so it goes last
 	idEditHistory                 history;
 	idEditDocuments               documents{ history };
+	idEditDecls                   decls{ documents };
 	std::vector<editFileChange_t> files;             // of the operation
 	std::vector<editFileChange_t> unsaved;           // for Finish
 	bool                          hasFailed = false; // an operation has

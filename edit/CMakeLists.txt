@@ -8,7 +8,11 @@ add_library( edit STATIC
 	EditDiff.cpp
 	EditDocument.cpp
 	EditDocuments.cpp
+	EditDeclCheck.cpp
+	EditDeclFile.cpp
+	EditDecls.cpp
 	EditError.cpp
+	EditFiles.cpp
 	EditHistory.cpp
 	EditMap.cpp
 	EditMapCheck.cpp
@@ -21,6 +25,8 @@ add_library( edit STATIC
 	EditSession.cpp
 	EditText.cpp
 	EditTransform.cpp
+	ClassOperations.cpp
+	DeclOperations.cpp
 	EngineOperations.cpp
 	FileOperations.cpp
 	Json.cpp

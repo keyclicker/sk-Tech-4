@@ -175,6 +175,27 @@ TEST( documents, failure ) {
 	}
 }
 
+// The last file can't be written, which nobody knows before the others are
+TEST( documents, halfway ) {
+	idTestSession test( EDIT_SAVE_EACH );
+	test.folder.Write( "test/blocked", "no folder\n" );
+
+	const editAnswer_t answer = test.Append(
+		"x\n", { "own.txt", "game.txt", "new.txt", "blocked/a.txt" } );
+	CHECK_EQ( CodeOf( answer ), EDIT_FILE_ERROR );
+	CHECK( !answer.result.error().message.contains( "keeps its change" ) );
+
+	CHECK_EQ( test.folder.Read( "test/own.txt" ).c_str(), "own\n" );
+	CHECK( !fs::exists( test.folder.path / "test/game.txt" ) );
+	CHECK( !fs::exists( test.folder.path / "test/new.txt" ) );
+	CHECK_EQ( test.folder.Read( "test/blocked" ).c_str(), "no folder\n" );
+
+	// and the session goes on from what is on disk
+	CHECK( test.Append( "y\n", { "own.txt", "new.txt" } ).result.has_value() );
+	CHECK_EQ( test.folder.Read( "test/own.txt" ).c_str(), "own\ny\n" );
+	CHECK_EQ( test.folder.Read( "test/new.txt" ).c_str(), "y\n" );
+}
+
 // somebody else works on the files, too
 TEST( documents, changedOnDisk ) {
 	idTestSession test( EDIT_SAVE_AT_END );

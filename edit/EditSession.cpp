@@ -93,6 +93,39 @@ void idEditSession::AddWarning( std::string_view text ) {
 	warnings.push_back( EditWarning_FromEngine( text ) );
 }
 
+std::vector<editWarning_t> idEditSession::TakeEngineWarnings() {
+	std::vector<editWarning_t> taken;
+
+	for ( const std::string &warning : engine.TakeWarnings() ) {
+		taken.push_back( EditWarning_FromEngine( warning ) );
+	}
+	return taken;
+}
+
+editResult_t<const idEditDecls *> idEditSession::Decls() {
+	return decls.Refresh().transform(
+		[&]() -> const idEditDecls * { return &decls; } );
+}
+
+/*
+================
+idEditSession::IsInProject
+================
+*/
+bool idEditSession::IsInProject( const editOrigin_t &origin ) {
+	const auto opened = GetProject();
+	if ( !opened ) {
+		return false;
+	}
+
+	const std::filesystem::path content =
+		( *opened )->folder / ( *opened )->content / "";
+	return std::filesystem::path( origin.path )
+		.lexically_normal()
+		.string()
+		.starts_with( content.lexically_normal().string() );
+}
+
 /*
 ================
 idEditSession::RunOperation
@@ -251,9 +284,7 @@ editAnswer_t idEditSession::Answer( const function_t &function ) {
 	warnings.clear();
 	editAnswer_t answer = { run(), {} };
 
-	for ( const std::string &warning : engine.TakeWarnings() ) {
-		AddWarning( warning );
-	}
+	warnings.append_range( TakeEngineWarnings() );
 	answer.warnings = std::move( warnings );
 
 	hasFailed |= !answer.result;

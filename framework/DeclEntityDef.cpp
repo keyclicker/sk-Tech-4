@@ -129,8 +129,8 @@ bool idDeclEntityDef::Parse( const char *text, const int textLength ) {
 	}
 
 	// precache all referenced media
-	// but not for the AAS compiler, that only reads keys
-	if ( !( com_editors & EDITOR_AAS ) ) {
+	// but not for the AAS compiler and sk4, those only read keys
+	if ( !( com_editors & ( EDITOR_AAS | EDITOR_TOOL ) ) ) {
 		game->CacheDictionaryMedia( &dict );
 	}
 

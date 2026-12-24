@@ -5,7 +5,9 @@
 #include <algorithm>
 #include <functional>
 
+#include "EditDeclFile.h"
 #include "EditDocuments.h"
+#include "EditFiles.h"
 #include "EditMap.h"
 
 namespace fs = std::filesystem;
@@ -27,6 +29,9 @@ protected:
 std::unique_ptr<idEditDocument> EditDocument_ForPath( std::string_view path ) {
 	if ( path.ends_with( ".map" ) ) {
 		return std::make_unique<idEditMap>();
+	}
+	if ( EditDecl_FolderForPath( path ) ) {
+		return std::make_unique<idEditDeclFile>();
 	}
 	return std::make_unique<idEditPlainText>();
 }
@@ -150,8 +155,7 @@ fs::path idEditDocuments::ProjectFile( const std::string &path ) const {
 		return contentFolder / path;
 	}
 
-	const std::unique_ptr<idFile> file(
-		fileSystem->OpenFileRead( path.c_str() ) );
+	const std::unique_ptr<idFile> file = EditFiles_Open( path );
 	if ( !file || dynamic_cast<idFile_InZip *>( file.get() ) ) {
 		return {};
 	}
@@ -185,19 +189,17 @@ editResult_t<idEditDocuments::entry_t> idEditDocuments::Read(
 		}
 		text = std::move( *loaded );
 	} else {
-		const std::unique_ptr<idFile> file(
-			fileSystem->OpenFileRead( path.c_str() ) );
+		const std::unique_ptr<idFile> file = EditFiles_Open( path );
 		if ( !file ) {
 			return EditFail( EDIT_NOT_FOUND, "there is no file " + path );
 		}
 
-		std::string bytes( file->Length(), '\0' );
-		if ( file->Read( bytes.data(), bytes.size() ) != (int)bytes.size() ) {
-			return EditFail(
-				EDIT_INVALID_FILE, "the file can't be read to its end", path );
+		editResult_t<std::string> bytes = EditFiles_Read( *file );
+		if ( !bytes ) {
+			return std::unexpected( bytes.error() );
 		}
-		entry.sourceHash = HashOf( bytes );
-		text = idEditText( std::move( bytes ) );
+		entry.sourceHash = HashOf( *bytes );
+		text = idEditText( std::move( *bytes ) );
 	}
 
 	if ( text.Bytes().contains( '\0' ) ) {
@@ -249,8 +251,7 @@ editResult_t<idEditDocument *> idEditDocuments::Create(
 		return std::unexpected( normal.error() );
 	}
 
-	const std::unique_ptr<idFile> file(
-		fileSystem->OpenFileRead( normal->c_str() ) );
+	const std::unique_ptr<idFile> file = EditFiles_Open( *normal );
 	if ( Find( *normal ) || file || !ProjectFile( *normal ).empty() ) {
 		return EditFail(
 			EDIT_ALREADY_EXISTS, "there is such a file already", *normal );
