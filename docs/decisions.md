@@ -569,6 +569,48 @@ that is open. Planes, as the file has them, are easy to get wrong by a sign.
 Passed over: the text of the map format as a parameter, which every caller
 would have to learn; `file.write` can do that already.
 
+## 90. A game that `sk4` plays is a process of its own
+
+It crashes and hangs as games do, and `sk4` or an editor has to tell what
+happened. It also boots like a player's, with nothing left out.
+Passed over: the game inside of `sk4`, which has an `idCommon` that knows no
+frames, and would need a renderer; an engine that is asked by a batch file of
+the console, which can't look at the state and decide.
+
+## 91. The channel to the game is an inherited socket
+
+One end of a `socketpair` is file 3 of the engine. It is private without a
+password, works in both directions, and ends when one side dies, so no game is
+left behind. The engine takes no part of it without `com_remote`, which only a
+command line can set.
+Passed over: a network port, which others can reach; stdin and stdout, which
+belong to the console of the engine and to whatever a driver prints.
+
+## 92. Time in a remote game is a number of tics
+
+`com_fixedStep` (decision 18) makes a frame a tic, and the engine waits for a
+request before the next. So a test takes as long as it takes and always gives
+the same result. `game.start` plays the 25 tics that the engine and the first
+centering of the view need, so the first input counts.
+Passed over: seconds and a game that goes on meanwhile. A slow machine would
+see another game.
+
+## 93. A test is a batch with a name
+
+What was tried in a batch is pasted into a file, and the table of operations
+checks and documents it. A program can write one, too.
+Passed over: a language for tests, or Lua, which would be a second way to call
+everything; scripts of Doom, which are part of the content that they test and
+can't press a button; a wait for something without a limit.
+
+## 94. Conditions are checked outside of the engine
+
+`game.wait` asks for the entity after every tic. That is a round trip, a
+fraction of a millisecond, and the engine stays with a few requests that are
+simple.
+Passed over: conditions in the engine, faster, but a second place that has to
+know paths, comparisons and messages.
+
 ## 100. The editor changes documents, the scene follows
 
 A tool runs an operation, and what is drawn is made of the document again. So an

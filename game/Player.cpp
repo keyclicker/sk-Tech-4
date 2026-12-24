@@ -4456,6 +4456,15 @@ void idPlayer::GiveItem( const char *itemname ) {
 
 /*
 ==================
+idPlayer::GetWeaponInSlot
+==================
+*/
+const char *idPlayer::GetWeaponInSlot( int slot ) const {
+	return slot >= 0 ? spawnArgs.GetString( va( "def_weapon%d", slot ) ) : "";
+}
+
+/*
+==================
 idPlayer::SlotForWeapon
 ==================
 */
@@ -9633,14 +9642,7 @@ idPlayer::Event_GetCurrentWeapon
 ==================
 */
 void idPlayer::Event_GetCurrentWeapon() {
-	const char *weapon;
-
-	if ( currentWeapon >= 0 ) {
-		weapon = spawnArgs.GetString( va( "def_weapon%d", currentWeapon ) );
-		idThread::ReturnString( weapon );
-	} else {
-		idThread::ReturnString( "" );
-	}
+	idThread::ReturnString( GetCurrentWeapon() );
 }
 
 /*

@@ -22,9 +22,9 @@ four ways to call it.
 - `cli/`: the executable `sk4`. Turns arguments into operations and results
   into text. No logic that the editor would miss.
 - `sk4` starts only the parts of the engine that an operation says it needs:
-  nothing (5 ms), files (10 ms with the demo), decls or a running game. It has
-  an `idCommon` of its own for that (decision 52). The game comes with step 4,
-  until then an operation that needs it answers `not-supported`.
+  nothing (5 ms), files (10 ms with the demo) or decls. It has an `idCommon` of
+  its own for that (decision 52). The game always runs in another process
+  (decision 90).
 
 ## Operations
 
@@ -34,11 +34,11 @@ JSON to a result or an error. They are in one table.
 
 - The command line comes from the table: `entity.set` is `sk4 entity set`. So
   do `--help` and `sk4 describe`, which prints all operations as JSON Schema.
-- A parameter is a string, a path, a number, a bool, a vector, one of a few
-  names, a list, or keys with values: an object of strings in JSON, `key=value`
-  words on a command line. The table says which are required, what the others are by
-  default, and which need no name on a command line. The check comes from the
-  table: a function gets only valid parameters.
+- A parameter is a string, a path, a number, a bool, any of these, a vector, one
+  of a few names, a list, or keys with values: an object of strings in JSON,
+  `key=value` words on a command line. The table says which are required, what
+  the others are by default, and which need no name on a command line. The check
+  comes from the table: a function gets only valid parameters.
 - An operation reads and changes documents, never a file behind their back. The
   session has them (`idEditDocuments`) and saves them. The few that write files
   by themselves, `project.create` and compilers, say so in the table.
@@ -195,6 +195,87 @@ not in it: the path comes from `--data`, `SKTECH4_DATA`, or `"data"` in
   nor written.
 - `project.run` fails if the game reports an error or doesn't find the map,
   though the game exits with 0 then.
+
+## The running game
+
+`game.start` starts the engine as a player's does, and the lines of the batch
+after it play:
+
+```
+ sk4                                   the engine, with com_remote
+   game.wait ──► idEditSession           idCommonLocal::Frame
+                      │                       │
+                 idEditLiveGame ──socket──► idRemoteControl ──► idGameEdit
+                 a process, its log,         tics, input,        entities,
+                 a time limit                commands, pictures  events
+```
+
+- The channel is one end of a `socketpair` that the engine inherits. It has no
+  name and no port, so nobody else can reach it (decision 91). `com_remote` can
+  only be set on the command line, and without it nothing is different.
+- A line is a request or its answer, in JSON, like those of a batch:
+
+  ```json
+  { "operation": "game.step", "parameters": { "tics": 60 } }
+  { "ok": true, "result": { "map": "level", "tic": 85 }, "warnings": [] }
+  ```
+
+- The game stands still between requests. A step is a number of tics, 60 are a
+  second, and no clock has a part in it: the same lines give the same state and
+  the same pictures (decision 92). A test holds that, three runs and drawing or
+  not.
+- `game.input` is what the player holds until the next one: movement, buttons
+  and the direction of the view. It goes into the user commands beside keyboard
+  and mouse, so the player moves by his own physics.
+- `game.get` shows an entity in JSON. `dumpState`, which `game_state.py` uses,
+  prints the same JSON as text. `game.picture` is the `screenshot` of the
+  console, which `screenshots.py` uses.
+- `game.check` and `game.wait` take a condition on a property, a path into the
+  JSON of `game.get`: `door.state` equals `open`. `sk4` looks after every tic,
+  the engine knows nothing of conditions.
+- With `draw` the engine is `sktech4` on SDL's offscreen driver: a GPU, no
+  window, no sound. No GPU is the error `no-gpu`. Without `draw` it is
+  `sktech4-headless`, which needs none.
+- What the engine warns about is in the answer, and an error is the answer:
+  `game-failed`. After an error that drops to the menu the game still runs. A
+  crash has the signal and the stack in `details`. A game that doesn't answer
+  within `timeout` seconds is made to crash, so that it tells where it hangs.
+  `sk4` goes on after all of these.
+- Each game begins with an empty folder for its saves, in `.sk4/games` of the
+  project. Its log stays there until the next game.
+- One game runs at a time, and it ends with the batch.
+
+### Tests
+
+A test is what one would type into a batch, with a name in front
+(decision 93). They are in `tests/*.jsonl` of the project, `sk4 test run` plays
+them, each in a game of its own:
+
+```json
+// the only way out
+{ "test": "the door opens", "map": "level" }
+{ "operation": "game.input", "parameters": { "forward": 1 } }
+{ "operation": "game.wait", "parameters": { "entity": "door",
+  "property": "door.state", "equals": "open", "tics": 300 } }
+```
+
+(One object on each line.) The first line holds what `game.start` takes.
+Operations and parameters are checked before the first game starts, and those
+that change files are refused. The first line that fails ends its test, not
+the others. The exit code is 1 then, and `.sk4/tests` has a folder with the log,
+the state of all entities and a picture. If the test draws nothing, it is
+played again with a renderer for the picture.
+
+### Later
+
+- The preview of the editor (decision 48) is another caller of the same
+  requests, on the same channel.
+- In the page nothing of it runs so far. `idRemoteControl` doesn't know where its
+  lines come from, so `idSysChannel` for the web is what is missing. In a page
+  that is a function that JavaScript calls, and the engine answers in its next
+  frame. In Node it is a pipe. `WaitForFrame` must not block there, but return
+  to the browser. Tests of a project would need `sk4` or its session in the page
+  too, which belongs to 3.4.
 
 ## Steps
 

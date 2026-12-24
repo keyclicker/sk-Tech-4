@@ -3436,11 +3436,7 @@ idActor::Event_GetState
 =====================
 */
 void idActor::Event_GetState() {
-	if ( state ) {
-		idThread::ReturnString( state->Name() );
-	} else {
-		idThread::ReturnString( "" );
-	}
+	idThread::ReturnString( GetScriptState() );
 }
 
 /*

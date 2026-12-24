@@ -331,6 +331,7 @@ public:
 	void SetBlocked( bool b );
 	bool IsBlocked();
 	idEntity *GetActivator() const;
+	moverState_t GetMoverState() const { return moverState; }
 
 	void WriteToSnapshot( idBitMsgDelta &msg ) const override;
 	void ReadFromSnapshot( const idBitMsgDelta &msg ) override;
@@ -373,7 +374,6 @@ protected:
 
 	void UpdateMoverSound( moverState_t state );
 	void SetMoverState( moverState_t newstate, int time );
-	moverState_t GetMoverState() const { return moverState; }
 	void FindGuiTargets();
 	void SetGuiState( const char *key, const char *val ) const;
 

@@ -90,6 +90,10 @@ public:
 		const idVec3 &dir, int location ) override;
 	void BecomeBroken( idEntity *activator );
 	qhandle_t GetLightDefHandle() const { return lightDefHandle; }
+	const renderLight_t &GetRenderLight() const { return renderLight; }
+
+	// 0 is off, a light may take several hits or triggers until then
+	int GetLevel() const { return currentLevel; }
 	void SetLightParent( idEntity *lparent ) { lightParent = lparent; }
 	void SetLightLevel();
 
