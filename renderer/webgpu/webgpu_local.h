@@ -38,6 +38,7 @@
 
 #include "../tr_local.h"
 #include "../arb/ArbTranslator.h"
+#include "webgpu_host.h"
 #include "webgpu_public.h"
 
 namespace webgpu {
@@ -110,6 +111,9 @@ WGPUTextureFormat SurfaceFormat();
 // isn't ready. To be released.
 WGPUTexture AcquireSurfaceTexture();
 void PresentSurface();
+
+// Where frames end if the device belongs to a host, NULL if it is ours.
+const webgpuTarget_t *HostTarget();
 
 inline WGPUStringView MakeString( const char *text ) {
 	return { text, WGPU_STRLEN };
@@ -496,6 +500,7 @@ public:
 	// reads the colors or the depth.
 	void FilterScene( const shader_t &shader );
 
+	// Into the window, or to where the host wants it
 	void Present();
 
 	void ReadPixels( const pixelRect_t &rect, readPixelsCallback_t callback );
@@ -509,8 +514,19 @@ private:
 		bool operator==( const rect_t & ) const = default;
 	};
 
-	void FreeTargets();
+	// What a frame is drawn to
+	struct targets_t {
+		texture_t       color;
+		texture_t       depth;
+		WGPUTextureView depthOnly = nullptr; // without the stencil
+		texture_t       filtered;            // made when it is needed
+		bool            filterable = false;  // allows FilterScene
+	};
+
+	static void FreeTargets( targets_t &targets );
 	void ResizeTargets();
+	void PresentTo( WGPUTextureView view, int width, int height );
+	void PresentToHost( const webgpuTarget_t &target );
 	void BeginScenePass();
 	void BeginColorPass( WGPUTextureView view, bool clear );
 	bool PrepareDraw( const shader_t &shader, target_t target );
@@ -526,11 +542,8 @@ private:
 	WGPUCommandEncoder    encoder = nullptr;
 	WGPURenderPassEncoder pass = nullptr;
 
-	texture_t       sceneColor;
-	texture_t       sceneDepth;
-	bool            filterable = false;       // allows FilterScene
-	WGPUTextureView sceneDepthOnly = nullptr; // without the stencil
-	texture_t       filtered;                 // made when it is needed
+	targets_t              scene;
+	std::vector<targets_t> spares; // of other sizes, the last used at the end
 
 	bool        clearColor = false;
 	bool        clearDepth = false;

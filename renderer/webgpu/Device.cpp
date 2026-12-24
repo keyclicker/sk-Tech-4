@@ -2,6 +2,8 @@
 
 #include "../../idlib/precompiled.h"
 
+#include <optional>
+
 #include "webgpu_local.h"
 
 #ifndef __EMSCRIPTEN__
@@ -50,6 +52,10 @@ static int  numRequests;
 static int  openRequest; // of gpu.device
 static int  lostRequest; // of the last device that got lost
 static bool recovering;
+
+// a device that belongs to somebody else, see webgpu_host.h
+static std::optional<webgpuHost_t> host;
+static webgpuTarget_t              hostTarget;
 
 // A browser paces the frames by itself
 #ifndef __EMSCRIPTEN__
@@ -256,6 +262,25 @@ static void CloseDevice() {
 
 /*
 ================
+AdoptDevice
+
+Take the device of the host instead of asking for one
+================
+*/
+static void AdoptDevice() {
+	instance = host->instance;
+	request.adapter = host->adapter;
+	request.device = host->device;
+	numRequests++;
+
+	// CloseDevice releases them, once each
+	wgpuInstanceAddRef( instance );
+	wgpuAdapterAddRef( request.adapter );
+	wgpuDeviceAddRef( request.device );
+}
+
+/*
+================
 OpenDevice
 ================
 */
@@ -265,11 +290,17 @@ bool OpenDevice() {
 	}
 	CloseDevice();
 
-#ifndef __EMSCRIPTEN__
-	WebGPU_RequestDevice( nullptr );
+	if ( host ) {
+		AdoptDevice();
+	}
 
-	while ( !request.done ) {
-		wgpuInstanceProcessEvents( instance );
+#ifndef __EMSCRIPTEN__
+	if ( !host ) {
+		WebGPU_RequestDevice( nullptr );
+
+		while ( !request.done ) {
+			wgpuInstanceProcessEvents( instance );
+		}
 	}
 #endif
 
@@ -662,7 +693,11 @@ SurfaceFormat
 ================
 */
 WGPUTextureFormat SurfaceFormat() {
-	return output.format;
+	return host ? webgpuTarget_t::FORMAT : output.format;
+}
+
+const webgpuTarget_t *HostTarget() {
+	return host ? &hostTarget : nullptr;
 }
 
 /*
@@ -737,6 +772,19 @@ void PresentSurface() {
 }
 
 } // namespace webgpu
+
+/*
+================
+WebGPU_SetHost
+================
+*/
+void WebGPU_SetHost( const webgpuHost_t &host ) {
+	webgpu::host = host;
+}
+
+void WebGPU_SetTarget( webgpuTarget_t target ) {
+	webgpu::hostTarget = std::move( target );
+}
 
 /*
 ================
