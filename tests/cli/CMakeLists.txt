@@ -1,6 +1,6 @@
 # sk4 as a process, on the content of tests/data
 
-foreach( test cli decl map )
+foreach( test asset cli decl map )
 	add_test( NAME cli-${test}
 		COMMAND ${Python3_EXECUTABLE}
 			${CMAKE_CURRENT_SOURCE_DIR}/${test}_test.py $<TARGET_FILE:sk4> )

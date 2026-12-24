@@ -526,20 +526,6 @@ editResult_t<editPatch_t> idEditMap::Patch( int entity, int primitive ) const {
 ==============================================================================
 */
 
-std::string idEditMap::WithLineEnds( std::string_view lines ) const {
-	std::string converted;
-
-	for ( size_t i = 0; i < lines.size(); i++ ) {
-		if ( lines[i] == '\n' ) {
-			converted += text.LineEnd();
-		} else if ( lines[i] != '\r' || i + 1 == lines.size()
-			|| lines[i + 1] != '\n' ) {
-			converted += lines[i];
-		}
-	}
-	return converted;
-}
-
 editHunk_t idEditMap::Hunk(
 	size_t begin, size_t end, std::string inserted ) const {
 	return { begin, std::string( Bytes().substr( begin, end - begin ) ),
@@ -551,26 +537,6 @@ editHunk_t idEditMap::Hunk(
 IsBlank
 ================
 */
-static bool IsBlank( std::string_view text ) {
-	return text.find_first_not_of( " \t\r" ) == std::string_view::npos;
-}
-
-/*
-================
-LineStart, LineEnd
-
-The end is after the \n, if there is one
-================
-*/
-static size_t LineStart( std::string_view text, size_t offset ) {
-	return offset == 0 ? 0 : text.rfind( '\n', offset - 1 ) + 1;
-}
-
-static size_t LineEnd( std::string_view text, size_t offset ) {
-	const size_t end = text.find( '\n', offset );
-	return end == std::string_view::npos ? text.size() : end + 1;
-}
-
 /*
 ================
 idEditMap::InsertLinesAfter
@@ -581,7 +547,7 @@ comment, it goes behind the new lines
 */
 editHunk_t idEditMap::InsertLinesAfter(
 	size_t offset, std::string lines ) const {
-	const size_t           end = LineEnd( Bytes(), offset );
+	const size_t           end = EditText_LineEnd( Bytes(), offset );
 	const std::string_view rest = Bytes().substr( offset, end - offset );
 	const size_t           begins = rest.find_first_not_of( " \t\r\n" );
 
@@ -603,9 +569,9 @@ is on the line
 */
 editHunk_t idEditMap::InsertLinesBefore(
 	size_t offset, std::string lines ) const {
-	const size_t start = LineStart( Bytes(), offset );
+	const size_t start = EditText_LineStart( Bytes(), offset );
 
-	if ( IsBlank( Bytes().substr( start, offset - start ) ) ) {
+	if ( EditText_IsBlank( Bytes().substr( start, offset - start ) ) ) {
 		return Hunk( start, start, std::move( lines ) );
 	}
 	return Hunk( offset, offset, std::string( text.LineEnd() ) + lines );
@@ -649,16 +615,17 @@ editHunk_t idEditMap::RemoveBlock( const mapRange_t &range ) const {
 	size_t begin = range.begin;
 	size_t end = range.end;
 
-	const size_t start = LineStart( Bytes(), begin );
-	const size_t stop = LineEnd( Bytes(), end );
+	const size_t start = EditText_LineStart( Bytes(), begin );
+	const size_t stop = EditText_LineEnd( Bytes(), end );
 
-	if ( IsBlank( Bytes().substr( start, begin - start ) )
+	if ( EditText_IsBlank( Bytes().substr( start, begin - start ) )
 		&& Bytes().substr( end, stop - end ).find_first_not_of( " \t\r\n" )
 			== std::string_view::npos ) {
 		begin = start;
 		end = stop;
 
-		const size_t above = begin == 0 ? 0 : LineStart( Bytes(), begin - 1 );
+		const size_t above =
+			begin == 0 ? 0 : EditText_LineStart( Bytes(), begin - 1 );
 		if ( IsNumberComment( Bytes().substr( above, begin - above ) ) ) {
 			begin = above;
 		}
@@ -678,29 +645,12 @@ std::string idEditMap::PrimitiveComment( int primitive ) const {
 ==============================================================================
 */
 
-/*
-================
-CheckToken
-
-The format has no way to write a quote or a line end in a string
-================
-*/
-static editResult_t<void> CheckToken(
-	std::string_view token, const char *what ) {
-	if ( token.find_first_of( std::string_view( "\"\n\r\0", 4 ) )
-		!= std::string_view::npos ) {
-		return EditFail( EDIT_INVALID_PARAMETER,
-			std::string( what ) + " can't have quotes or line ends in it" );
-	}
-	return {};
-}
-
 static editResult_t<void> CheckKey( std::string_view key ) {
 	if ( key.empty() || Trimmed( key ) != key ) {
 		return EditFail( EDIT_INVALID_PARAMETER,
 			"a key can't be empty or end with a space" );
 	}
-	return CheckToken( key, "a key" );
+	return EditText_CheckString( key, "a key" );
 }
 
 editHunk_t idEditMap::SetTokenHunk(
@@ -742,20 +692,20 @@ editHunk_t idEditMap::AddKeyHunk(
 
 		// aligned like its neighbour
 		const size_t           at = begin + known.key.begin;
-		const size_t           start = LineStart( Bytes(), at );
+		const size_t           start = EditText_LineStart( Bytes(), at );
 		const std::string_view before = Bytes().substr( start, at - start );
-		indent = IsBlank( before ) ? before : std::string_view();
+		indent = EditText_IsBlank( before ) ? before : std::string_view();
 	}
 
 	std::string line;
 	EditText_AppendKey( line, key, value, indent );
-	return InsertLinesAfter( after, WithLineEnds( line ) );
+	return InsertLinesAfter( after, text.WithLineEnds( line ) );
 }
 
 editResult_t<void> idEditMap::SetKey(
 	int entity, std::string_view key, std::string_view value ) {
 	for ( const editResult_t<void> &checked : { CheckEntity( entity ),
-			  CheckKey( key ), CheckToken( value, "a value" ) } ) {
+			  CheckKey( key ), EditText_CheckString( value, "a value" ) } ) {
 		if ( !checked ) {
 			return checked;
 		}
@@ -787,10 +737,10 @@ void idEditMap::RemoveKeyHunks(
 
 		size_t       from = begin + known.key.begin;
 		size_t       to = begin + known.value.end;
-		const size_t start = LineStart( Bytes(), from );
-		const size_t end = LineEnd( Bytes(), to );
+		const size_t start = EditText_LineStart( Bytes(), from );
+		const size_t end = EditText_LineEnd( Bytes(), to );
 
-		if ( IsBlank( Bytes().substr( start, from - start ) )
+		if ( EditText_IsBlank( Bytes().substr( start, from - start ) )
 			&& Bytes().substr( to, end - to ).find_first_not_of( " \t\r\n" )
 				== std::string_view::npos ) {
 			from = start;
@@ -908,7 +858,7 @@ std::string idEditMap::FreeName( std::string_view className ) const {
 
 editResult_t<int> idEditMap::CreateEntity(
 	std::string_view className, const editKeys_t &keys ) {
-	editResult_t<void> checked = CheckToken( className, "a class" );
+	editResult_t<void> checked = EditText_CheckString( className, "a class" );
 	if ( checked && className.empty() ) {
 		checked = EditFail( EDIT_INVALID_PARAMETER, "a class needs a name" );
 	}
@@ -917,7 +867,7 @@ editResult_t<int> idEditMap::CreateEntity(
 			checked = CheckKey( key );
 		}
 		if ( checked ) {
-			checked = CheckToken( value, "a value" );
+			checked = EditText_CheckString( value, "a value" );
 		}
 	}
 	if ( !checked ) {
@@ -951,7 +901,7 @@ editResult_t<int> idEditMap::CreateEntity(
 		lines.insert( 0, "\n" );
 	}
 	if ( editResult_t<void> changed =
-			 Change( { Hunk( end, end, WithLineEnds( lines ) ) } );
+			 Change( { Hunk( end, end, text.WithLineEnds( lines ) ) } );
 		!changed ) {
 		return std::unexpected( std::move( changed.error() ) );
 	}
@@ -1053,7 +1003,7 @@ editResult_t<int> idEditMap::DuplicateEntities( std::span<const int> which ) {
 		idEditText copy{ std::string( EntityText( entity ) ) };
 		copy.Replace( hunks );
 
-		added += WithLineEnds( "// entity "
+		added += text.WithLineEnds( "// entity "
 			+ std::to_string( first + static_cast<int>( i ) ) + "\n" );
 		added += copy.Bytes();
 		added += text.LineEnd();
@@ -1074,7 +1024,7 @@ editResult_t<editRename_t> idEditMap::RenameEntity(
 	int entity, std::string_view newName ) {
 	editResult_t<void> checked = CheckEntity( entity );
 	if ( checked ) {
-		checked = CheckToken( newName, "a name" );
+		checked = EditText_CheckString( newName, "a name" );
 	}
 	if ( checked && Trimmed( newName ).empty() ) {
 		checked = EditFail( EDIT_INVALID_PARAMETER, "a name can't be empty" );
@@ -1203,7 +1153,7 @@ void idEditMap::AddPrimitiveHunks(
 		lines += "\n";
 	}
 	hunks.push_back( InsertLinesBefore(
-		entities[entity].range.end - 1, WithLineEnds( lines ) ) );
+		entities[entity].range.end - 1, text.WithLineEnds( lines ) ) );
 }
 
 /*
@@ -1267,7 +1217,7 @@ editResult_t<void> idEditMap::ReplacePrimitive(
 	const size_t     begin = entities[entity].range.begin;
 	const mapRange_t range = entities[entity].primitives[primitive].range;
 	return Change( { Hunk( begin + range.begin, begin + range.end,
-		WithLineEnds( WithoutSpace( primitiveText ) ) ) } );
+		text.WithLineEnds( WithoutSpace( primitiveText ) ) ) } );
 }
 
 editResult_t<void> idEditMap::RemovePrimitives(

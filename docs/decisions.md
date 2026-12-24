@@ -482,6 +482,16 @@ Passed over: `idDeclManager` for everything, which keeps no places, forgets
 comments and doesn't see what isn't saved; loading the game module for the
 three folders that it registers, and with it entities, scripts and physics.
 
+## 58. A reference is certain, or it is only shown
+
+Nothing in the files says that `"snd_open" "beep"` names a sound shader, the
+code that reads it does. So there is a table for each kind of file, taken from
+those parsers, and a rename changes what the tables know. Everything else that
+is the same name, a string in a script for one, is shown and stays as it is.
+Passed over: to replace the name wherever it is, as search and replace does.
+Decls of different types share names: `monster_demon_imp` is a class, a model,
+a ragdoll and a script object.
+
 ## 70. Operations on maps speak of places in the world
 
 The file has the planes of a brush relative to the origin of its entity, and

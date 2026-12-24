@@ -51,6 +51,8 @@ public:
 	editPlace_t PlaceOf( size_t offset ) const;
 	// "\r\n" if the first line ends so
 	std::string_view LineEnd() const;
+	// lines from elsewhere with line ends like those of this text
+	std::string WithLineEnds( std::string_view lines ) const;
 
 	void Replace( const editHunks_t &hunks );
 
@@ -92,3 +94,13 @@ private:
 	static stamp_t StampOf( const std::string &bytes );
 	editResult_t<void> Write( const std::string &file );
 };
+
+// Where the line of an offset begins, and where the next one does
+size_t EditText_LineStart( std::string_view text, size_t offset );
+size_t EditText_LineEnd( std::string_view text, size_t offset );
+bool EditText_IsBlank( std::string_view text );
+
+// Neither a map nor a decl can have quotes or line ends in a string. The error
+// begins with what the string is, "a key"
+editResult_t<void> EditText_CheckString(
+	std::string_view string, const char *what );

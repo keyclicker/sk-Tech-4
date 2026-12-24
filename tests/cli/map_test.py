@@ -113,6 +113,18 @@ class MapTest(Sk4Test):
         self.assertEqual([one["code"] for one in check["findings"]],
                          ["unknown-class"])
 
+        # so can a material
+        self.result("brush", "create", "a", "--min", "0 0 0", "--max", "8 8 8",
+                    "--material", "mine/wall", cwd=project)
+        missing = self.result("map", "check", "a", cwd=project)["findings"][0]
+        self.assertEqual((missing["code"], missing["severity"]),
+                         ("no-material", "warning"))
+        self.result("decl", "create", "material", "mine/wall", "{ }",
+                    cwd=project)
+        check = self.result("map", "check", "a", cwd=project)
+        self.assertEqual([one["code"] for one in check["findings"]],
+                         ["unknown-class"])
+
         # an address is a number if the name is there twice
         twice = "".join('{\n"classname" "light"\n"name" "twin"\n}\n'
                         for _ in range(2))

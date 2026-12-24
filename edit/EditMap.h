@@ -229,8 +229,6 @@ private:
 	// read what is known to be fine
 	mapPrimitiveBody_t Body( std::string_view text ) const;
 
-	// Texts of ours have \n at the end of a line, the map may have \r\n
-	std::string WithLineEnds( std::string_view lines ) const;
 	editHunk_t Hunk( size_t begin, size_t end, std::string inserted ) const;
 	editHunk_t InsertLinesAfter( size_t offset, std::string lines ) const;
 	editHunk_t InsertLinesBefore( size_t offset, std::string lines ) const;

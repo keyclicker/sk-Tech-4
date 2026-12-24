@@ -7,7 +7,7 @@
 import json
 import unittest
 
-from harness import CALLED_WRONG, DONE, FAILED, DemoTest, Sk4Test
+from harness import CALLED_WRONG, DATA, DONE, FAILED, DemoTest, Sk4Test
 
 
 class DeclTest(Sk4Test):
@@ -25,7 +25,7 @@ class DeclTest(Sk4Test):
                  self.result("decl", "types", data=False)["types"]}
         self.assertEqual(types["material"]["folder"], "materials")
         self.assertEqual(types["entityDef"]["extension"], ".def")
-        self.assertNotIn("folder", types["table"])
+        self.assertEqual(types["table"]["folder"], "materials")
 
     def test_list(self):
         self.assertEqual(self.names("TEST_*", "--type", "table"),
@@ -231,6 +231,139 @@ mine/broken
                          [6, 3])
 
 
+    # ------------------------------------------------------------ changes
+
+    def test_create(self):
+        project = self.create()
+        file = project / "my_project/materials/my_project.mtr"
+        create = ["decl", "create", "material", "mine/Wall"]
+
+        dry = self.result(*create, "{ }", "--dry-run", cwd=project)
+        self.assertEqual(dry["files"][0]["path"], "materials/my_project.mtr")
+        self.assertFalse(file.exists())
+
+        made = self.result(*create, "{\n\ttwosided\n}", cwd=project)
+        self.assertEqual((made["name"], made["file"], made["line"]),
+                         ("mine/wall", "materials/my_project.mtr", 1))
+        self.result("decl", "create", "table", "mine_t", "{ { 0, 1 } }",
+                    cwd=project)
+        self.assertEqual(file.read_text(), "mine/Wall\n{\n\ttwosided\n}\n\n"
+                                           "table mine_t { { 0, 1 } }\n")
+
+        self.result("decl", "create", "entityDef", "mine", "{ }", "--file",
+                    "def/other.def", cwd=project)
+        self.assertTrue((project / "my_project/def/other.def").exists())
+
+        for code, *arguments in (
+                ("already-exists", "material", "MINE/wall", "{ }"),
+                ("already-exists", "material", "test/clip", "{ }"),
+                ("invalid-parameter", "material", "a b", "{ }"),
+                ("invalid-parameter", "material", "a", "{ } b { }"),
+                ("invalid-parameter", "material", "a", "{ }", "--file",
+                 "a.mtr")):
+            error = self.error(
+                CALLED_WRONG if code == "invalid-parameter" else FAILED,
+                "decl", "create", *arguments, cwd=project)
+            self.assertEqual(error["code"], code)
+        self.assertEqual(
+            self.error(FAILED, "decl", "create", "skin", "a", "{ }")["code"],
+            "no-project")
+
+    def test_set(self):
+        """A file of the game gets a copy in the project, and stays."""
+        project = self.create()
+        before = (DATA / "base/def/test.def").read_text()
+        file = project / "my_project/def/test.def"
+        box = ["decl", "set", "entityDef", "test_box"]
+        unset = ["decl", "unset", *box[2:]]
+
+        self.result(*box, "mass=50", cwd=project)
+        self.assertEqual(file.read_text(),
+                         before.replace('"mass"\t\t\t\t"40"',
+                                        '"mass"\t\t\t\t"50"', 1))
+        self.assertEqual((self.data / "base/def/test.def").read_text(), before)
+
+        self.result(*box, "new=x", "size=8 8 8", cwd=project)
+        self.assertIn('"mass"\t\t\t\t"50"\n\t"new"\t\t\t\t"x"\n\t"size"\t\t\t\t"8 8 8"\n}',
+                      file.read_text())
+        self.result(*unset, "NEW", "size", cwd=project)
+        self.result(*box, "mass=40", cwd=project)
+        self.assertEqual(file.read_text(), before)
+
+        # what `show` says can be given back
+        text = self.result("decl", "show", "sound", "test_beep")["text"]
+        self.result("decl", "set", "sound", "test_beep", "--text",
+                    text.replace("-6", "-3"), cwd=project)
+        self.assertIn("-3", self.result("decl", "show", "sound", "test_beep",
+                                        cwd=project)["text"])
+
+        for arguments in (["a"], ["--text", "{ }", "a=b"], [],
+                          ["--text", "{"]):
+            self.error(CALLED_WRONG, *box, *arguments, cwd=project)
+        self.error(CALLED_WRONG, "decl", "set", "skin", "test/box", "a=b",
+                   cwd=project)
+        self.error(FAILED, *unset, "nix", cwd=project)
+
+    def test_rename(self):
+        project = self.create()
+        content = project / "my_project"
+
+        def rename(kind, name, new, *options):
+            return self.result("decl", "rename", kind, name, new, *options,
+                               cwd=project)
+
+        # in decls, in maps and in itself
+        dry = rename("entityDef", "test_box", "crate", "--dry-run")
+        files = {file["path"] for file in dry["files"]}
+        self.assertLessEqual({"def/test.def", "def/decls.def",
+                              "maps/rooms.map"}, files)
+        self.assertEqual(dry["usedBy"], [])
+        self.assertFalse((content / "def").exists())
+
+        renamed = rename("entityDef", "test_box", "crate")
+        self.assertEqual(renamed["name"], "crate")
+        self.assertGreater(renamed["references"], 1)
+        self.assertEqual(self.result("asset", "references", "entityDef",
+                                     "crate", cwd=project)["maybe"], [])
+        self.error(FAILED, "decl", "show", "entityDef", "test_box",
+                   cwd=project)
+
+        # and back, to the byte
+        rename("entityDef", "crate", "test_box")
+        for path in files:
+            self.assertEqual((content / path).read_bytes(),
+                             (DATA / "base" / path).read_bytes())
+
+        # an extension is no part of the name
+        rename("particle", "test_smoke", "test_steam")
+        self.assertIn('"test_steam.prt"',
+                      (content / "fx/test.fx").read_text())
+
+        answer = self.answer("decl", "rename", "material",
+                             "textures/test/wall", "textures/test/new",
+                             cwd=project)
+        self.assertIn("compiled again", answer["warnings"][0]["message"])
+
+        self.assertEqual(
+            self.error(FAILED, "decl", "rename", "table", "test_ramp",
+                       "test_steps", cwd=project)["code"], "already-exists")
+
+    def test_delete(self):
+        project = self.create()
+        self.write(project, "def/zz.def", "entityDef test_middle { }\n")
+
+        answer = self.answer("decl", "delete", "entityDef", "test_middle",
+                             cwd=project)
+        user, = answer["result"]["usedBy"]
+        self.assertEqual((user["in"], user["key"]),
+                         ("entityDef test_derived", "inherit"))
+        self.assertEqual(answer["warnings"][0]["file"], "def/zz.def")
+
+        text = (project / "my_project/def/decls.def").read_text()
+        self.assertNotIn("test_middle {", text)
+        self.assertIn('}\n\n// its own values win', text)
+
+
 class DemoDeclTest(DemoTest):
     def test_all(self):
         """The numbers are those that the engine lists."""
@@ -250,6 +383,21 @@ class DemoDeclTest(DemoTest):
 
         self.assertTrue(self.result("decl", "check", "--file",
                                     "def/monster_demon_imp.def")["valid"])
+
+    def test_rename(self):
+        """In a map of 10 MB, and nothing gets lost on the way."""
+        project = self.create()
+        wall = "textures/base_wall/lfwall13f3"
+        path = "maps/game/demo_mars_city1.map"
+
+        self.result("decl", "rename", "material", wall, "textures/my/wall",
+                    cwd=project)
+        renamed = (project / "my_project" / path).read_text("latin-1")
+        original = self.result("file", "read", path)["text"]
+        self.assertEqual(renamed.replace("textures/my/wall", wall)
+                         .replace("\r\n", "\n"),
+                         original.replace("\r\n", "\n"))
+        self.assertGreater(renamed.count("textures/my/wall"), 50)
 
 
 if __name__ == "__main__":

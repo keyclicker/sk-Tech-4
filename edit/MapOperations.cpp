@@ -5,6 +5,7 @@
 
 #include "precompiled.h"
 
+#include "EditAssets.h"
 #include "EditMapCheck.h"
 #include "EditMapQuery.h"
 #include "MapParms.h"
@@ -124,9 +125,20 @@ static editResult_t<idJson> MapCheck(
 		return std::unexpected( isClass.error() );
 	}
 
+	const auto decls = session.Decls();
+	if ( !decls ) {
+		return std::unexpected( decls.error() );
+	}
+	const idEditAssets assets( session.Documents(), **decls );
+	const auto         isMaterial = [&]( const std::string &name ) {
+        return assets.Exists(
+            assets.Resolve( EditAsset_Make( "material", name ) ) );
+	};
+
 	return OpenMap( session, parms ).transform( [&]( const idEditMap *map ) {
-		std::vector<editFinding_t> findings = EditMap_Check( *map, *isClass );
-		const auto                 numErrors =
+		std::vector<editFinding_t> findings =
+			EditMap_Check( *map, *isClass, isMaterial );
+		const auto numErrors =
 			std::ranges::count_if( findings, EditFinding_IsError );
 
 		// what matters first
@@ -174,8 +186,8 @@ void Map_AddOperations( idEditOperationTable &table ) {
 		.help = "Look for mistakes in a map. An error is what the compiler or "
 				"the game can't cope with, a warning can be meant so: a key "
 				"that names a missing entity is one, and maps that shipped "
-				"have dozens. Finding some is no failure. Whether materials "
-				"exist is not checked, and neither are leaks.",
+				"have dozens. Finding some is no failure. Leaks are "
+				"for the compiler to find.",
 		.parms = { MapParm() },
 		.needs = EDIT_NEEDS_FILES,
 		.function = MapCheck,

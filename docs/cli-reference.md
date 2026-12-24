@@ -103,6 +103,66 @@ decls of the engine.
 - `--name` (string): of one decl, with its `type`
 - `--file` (string): like `materials/my_mod.mtr`
 
+## `decl.create`
+
+Add a decl to a file of the project. Needs the files of the engine. Changes
+files.
+
+- `type` (`table` or `material` or `skin` or `sound` or `entityDef` or `mapDef`
+  or `fx` or `particle` or `articulatedFigure` or `pda` or `email` or `video` or
+  `audio` or `model`, required): `sk4 decl types` tells what they are
+- `name` (string, required): like `textures/base_wall/lfwall13f3`
+- `text` (string, required): the braces and what is in them, or all of the decl
+- `--file` (string, default `""`): like `materials/my_mod.mtr`, which is what it
+  is without it. A new file is made
+
+## `decl.set`
+
+Set keys of an entityDef, new ones or those it has, or change the text of any
+decl. Needs the files of the engine. Changes files.
+
+- `type` (`table` or `material` or `skin` or `sound` or `entityDef` or `mapDef`
+  or `fx` or `particle` or `articulatedFigure` or `pda` or `email` or `video` or
+  `audio` or `model`, required): `sk4 decl types` tells what they are
+- `name` (string, required): like `textures/base_wall/lfwall13f3`
+- `keys` (`key=value`): keys of an entityDef or a mapDef and their values, like
+  `mass=50 "size=8 8 8"`
+- `--text` (string): the braces and what is in them, or all of the decl as
+  `decl.show` has it
+
+## `decl.unset`
+
+Remove keys of an entityDef, so that those it inherits count. Needs the files of
+the engine. Changes files.
+
+- `type` (`table` or `material` or `skin` or `sound` or `entityDef` or `mapDef`
+  or `fx` or `particle` or `articulatedFigure` or `pda` or `email` or `video` or
+  `audio` or `model`, required): `sk4 decl types` tells what they are
+- `name` (string, required): like `textures/base_wall/lfwall13f3`
+- `keys` (list of string, required): the names of the keys
+
+## `decl.rename`
+
+Rename a decl and what refers to it. Names that may refer to it stay and are in
+`maybe`, `usedBy` has what can't be changed, like models. Needs the files of the
+engine. Changes files.
+
+- `type` (`table` or `material` or `skin` or `sound` or `entityDef` or `mapDef`
+  or `fx` or `particle` or `articulatedFigure` or `pda` or `email` or `video` or
+  `audio` or `model`, required): `sk4 decl types` tells what they are
+- `name` (string, required): like `textures/base_wall/lfwall13f3`
+- `newName` (string, required): there must be no decl with it
+
+## `decl.delete`
+
+Delete a decl, and tell what still refers to it. Needs the files of the engine.
+Changes files.
+
+- `type` (`table` or `material` or `skin` or `sound` or `entityDef` or `mapDef`
+  or `fx` or `particle` or `articulatedFigure` or `pda` or `email` or `video` or
+  `audio` or `model`, required): `sk4 decl types` tells what they are
+- `name` (string, required): like `textures/base_wall/lfwall13f3`
+
 ## `class.show`
 
 What can be set on an entity of a class: the keys of its entityDef and of those
@@ -110,6 +170,18 @@ it inherits from, with their types and help. A key that nobody has described has
 no type. Needs the files of the engine.
 
 - `name` (string, required): the classname, like `light`
+
+## `asset.references`
+
+What refers to a decl, an image, a model, a sound or another file, and what it
+uses itself. Maps, decls, GUIs, scripts and models are searched, `limits` says
+what can't be found there. Needs the files of the engine.
+
+- `type` (`table` or `material` or `skin` or `sound` or `entityDef` or `mapDef`
+  or `fx` or `particle` or `articulatedFigure` or `pda` or `email` or `video` or
+  `audio` or `model` or `image` or `file`, required): the type of a decl,
+  `image`, or `file` for models, sounds, GUIs and maps
+- `name` (string, required): of the decl, or the path of the file
 
 ## `map.create`
 
@@ -129,8 +201,8 @@ material. `bounds` is where they are. Needs the files of the engine.
 
 Look for mistakes in a map. An error is what the compiler or the game can't cope
 with, a warning can be meant so: a key that names a missing entity is one, and
-maps that shipped have dozens. Finding some is no failure. Whether materials
-exist is not checked, and neither are leaks. Needs the files of the engine.
+maps that shipped have dozens. Finding some is no failure. Leaks are for the
+compiler to find. Needs the files of the engine.
 
 - `map` (string, required): like `game/a`, which is `maps/game/a.map`
 

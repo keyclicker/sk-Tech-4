@@ -33,6 +33,57 @@ std::string_view idEditText::LineEnd() const {
 		: "\n";
 }
 
+std::string idEditText::WithLineEnds( std::string_view lines ) const {
+	std::string converted;
+
+	for ( size_t i = 0; i < lines.size(); i++ ) {
+		if ( lines[i] == '\n' ) {
+			converted += LineEnd();
+		} else if ( lines[i] != '\r' || i + 1 == lines.size()
+			|| lines[i + 1] != '\n' ) {
+			converted += lines[i];
+		}
+	}
+	return converted;
+}
+
+bool EditText_IsBlank( std::string_view text ) {
+	return text.find_first_not_of( " \t\r" ) == std::string_view::npos;
+}
+
+/*
+================
+EditText_LineStart, EditText_LineEnd
+
+The end is after the \n, if there is one
+================
+*/
+size_t EditText_LineStart( std::string_view text, size_t offset ) {
+	return offset == 0 ? 0 : text.rfind( '\n', offset - 1 ) + 1;
+}
+
+size_t EditText_LineEnd( std::string_view text, size_t offset ) {
+	const size_t end = text.find( '\n', offset );
+	return end == std::string_view::npos ? text.size() : end + 1;
+}
+
+/*
+================
+EditText_CheckString
+
+The format has no way to write a quote or a line end in a string
+================
+*/
+editResult_t<void> EditText_CheckString(
+	std::string_view string, const char *what ) {
+	if ( string.find_first_of( std::string_view( "\"\n\r\0", 4 ) )
+		!= std::string_view::npos ) {
+		return EditFail( EDIT_INVALID_PARAMETER,
+			std::string( what ) + " can't have quotes or line ends in it" );
+	}
+	return {};
+}
+
 /*
 ==============================================================================
 
