@@ -568,3 +568,65 @@ The smallest convex shape around them, so there is no wrong order and nothing
 that is open. Planes, as the file has them, are easy to get wrong by a sign.
 Passed over: the text of the map format as a parameter, which every caller
 would have to learn; `file.write` can do that already.
+
+## 100. The editor changes documents, the scene follows
+
+A tool runs an operation, and what is drawn is made of the document again. So an
+undo, an agent and a drag look the same to the scene, and it can't differ from
+what is saved. It has to be fast enough for each move of the mouse.
+Passed over: to move the model and tell the document at the end, which is a
+second way to change a level, with its own errors.
+
+## 101. What changed is found by comparing
+
+The scene keeps the text of each brush as a hash, and an id for each entity. After
+a change it makes again what differs. 11 000 hashes take less than a millisecond.
+Passed over: to follow the hunks that the history tells of, which gives the same
+with much more to get wrong: indices move, steps are undone in parts.
+
+## 102. The window and the device are the toolkit's, the engine is a guest
+
+The toolkit has input methods, the clipboard and scales of screens, in a page as
+well (65). So the engine gets a device and never opens a window. Its frames end in
+a texture that somebody names.
+Passed over: the window of the engine with the interface over it, as a game does
+it, and with it SDL in the page.
+
+## 103. Each viewport is a frame of the engine
+
+The renderer has one size for a frame, and the targets of the last few sizes are
+kept. So several viewports need no change of the front end.
+Passed over: all viewports in one frame as large as the window, which the renderer
+could do with its rectangles of 640 x 480 units, and not to the pixel.
+
+## 104. The editor draws its own lines
+
+Grid, wireframe, outlines and handles are lines with a width, smooth, up to
+100 000 of them, and most are the same in the next frame. They go into the frame
+of the engine, with its depth.
+Passed over: `DebugLine` of the engine, which is one pixel wide, has room for
+16 384, and takes each of them again in every frame; an orthographic camera in
+the renderer for the views from top and side, which only have lines.
+
+## 105. A drag does the operation again from the start
+
+`idEditGesture` takes back what the last move of the mouse did and runs the
+operation with the whole distance. So a drag ends with what the same numbers on a
+command line give, to the last bit.
+Passed over: many small steps that become one, which add up their rounding, and
+turn a brush on the grid into one that is almost on it.
+
+## 106. No compiled files in the editor
+
+A level is drawn from the map alone, in one area. It is the same before the first
+compile and after a wall has moved. The price is that nothing is hidden behind a
+wall, so more is drawn than in the game.
+Passed over: `.proc` for what has not changed, which shows walls that are gone and
+needs a way to know them.
+
+## 107. The editor compiles with sk4
+
+As a process, not by a call: the operation waits for the compiler, and in a page
+there is a server at its place. What `sk4` answers is what the panel shows.
+Passed over: to make `map.compile` one that goes on in the background, which a
+command line doesn't need.
