@@ -42,6 +42,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
+// An item to pick up by walking over it. Its spawn args say what it gives, the
+// player reads them. In multiplayer it comes back after a while.
 class idItem : public idEntity {
 public:
 	CLASS_PROTOTYPE( idItem );
@@ -108,6 +110,7 @@ private:
 	void Event_RespawnFx();
 };
 
+// Gives a powerup for a number of seconds.
 class idItemPowerup : public idItem {
 public:
 	CLASS_PROTOTYPE( idItemPowerup );
@@ -125,6 +128,9 @@ private:
 	int type;
 };
 
+// Tells the player about a new objective, with a picture that was taken by
+// running the map with com_makingBuild. It is an item for its spawn args only,
+// it is hidden and works by a trigger.
 class idObjective : public idItem {
 public:
 	CLASS_PROTOTYPE( idObjective );
@@ -145,6 +151,7 @@ private:
 	void Event_CamShot();
 };
 
+// Puts a video into the player's PDA.
 class idVideoCDItem : public idItem {
 public:
 	CLASS_PROTOTYPE( idVideoCDItem );
@@ -153,6 +160,7 @@ public:
 	bool GiveToPlayer( idPlayer *player ) override;
 };
 
+// A PDA, with the e-mails, logs and clearance of the person who had it.
 class idPDAItem : public idItem {
 public:
 	CLASS_PROTOTYPE( idPDAItem );
@@ -160,6 +168,8 @@ public:
 	bool GiveToPlayer( idPlayer *player ) override;
 };
 
+// An item with rigid body physics. Things that monsters and players drop are
+// made here. They are removed after five minutes, unless told otherwise.
 class idMoveableItem : public idItem {
 public:
 	CLASS_PROTOTYPE( idMoveableItem );
@@ -267,6 +277,7 @@ private:
 
 #endif
 
+// A PDA with physics.
 class idMoveablePDAItem : public idMoveableItem {
 public:
 	CLASS_PROTOTYPE( idMoveablePDAItem );
@@ -282,6 +293,7 @@ public:
 ==============================================================================
 */
 
+// Takes an item from the inventory of the player who triggers it.
 class idItemRemover : public idEntity {
 public:
 	CLASS_PROTOTYPE( idItemRemover );
@@ -293,6 +305,8 @@ private:
 	void Event_Trigger( idEntity *activator );
 };
 
+// Marks an objective as done. It does nothing before the idObjective with the
+// same title was triggered.
 class idObjectiveComplete : public idItemRemover {
 public:
 	CLASS_PROTOTYPE( idObjectiveComplete );

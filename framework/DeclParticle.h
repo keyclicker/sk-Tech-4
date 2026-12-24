@@ -37,11 +37,17 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 /*
 ==============================================================================
 
-    idDeclParticle
+    Particle systems
+
+    Nothing is simulated: where a particle is follows from its number, its
+    age and a random seed, so any moment can be drawn without the ones
+    before.
 
 ==============================================================================
 */
 
+// A value that changes over the life of a particle, from one number to another
+// or along a table.
 class idParticleParm {
 public:
 	idParticleParm() {
@@ -91,6 +97,7 @@ enum prtOrientation_t {
 struct renderEntity_t;
 struct renderView_t;
 
+// What is known of one particle while its quads are made.
 struct particleGen_t {
 	const renderEntity_t *renderEnt; // for shaderParms, etc
 	const renderView_t   *renderView;
@@ -112,9 +119,8 @@ struct particleGen_t {
 	float animationFrameFrac;
 };
 
-//
-// single particle stage
-//
+// A stream of particles of one kind. Those of a cycle are spawned one after the
+// other, and again when particleLife and deadTime are over.
 class idParticleStage {
 public:
 	idParticleStage();
@@ -228,9 +234,8 @@ public:
 	idBounds bounds; // derived
 };
 
-//
-// group of particle stages
-//
+// A particle system, which is a list of stages. It is used as a model,
+// "name.prt".
 class idDeclParticle : public idDecl {
 public:
 	size_t Size() const override;

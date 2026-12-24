@@ -57,6 +57,10 @@ public:
 
 idCameraView
 
+A camera that stands still, or follows an entity or keeps it in view. Shows what
+guis and monitors with a remote view display, or takes over the whole screen
+when it is triggered.
+
 ==============================================================================
 */
 

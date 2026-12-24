@@ -37,7 +37,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 /*
 ==============================================================================
 
-    idActor
+    Characters: the base of the player and the monsters.
 
 ==============================================================================
 */
@@ -64,6 +64,9 @@ extern const idEventDef AI_SetState;
 
 class idDeclParticle;
 
+// What a part of an actor's body, an animation channel, is doing: a function of
+// the actor's script object, run in a script thread of its own once a frame by
+// the actor. The channel can be disabled while something else animates it.
 class idAnimState {
 public:
 	bool  idleAnim;
@@ -102,18 +105,27 @@ private:
 	bool        disabled;
 };
 
+// An entity that is bound to a joint of the actor, like the head, and the
+// animation channel of that joint. It is removed together with the actor.
 class idAttachInfo {
 public:
 	idEntityPtr<idEntity> ent;
 	int                   channel;
 };
 
+// A joint of the head that follows a joint of the body.
 struct copyJoints_t {
 	jointModTransform_t mod;
 	jointHandle_t       from;
 	jointHandle_t       to;
 };
 
+// What the player and the monsters have in common: a team, eyes and a field of
+// view, damage per part of the body, an attached head, a ragdoll for death, and
+// a script object whose functions are the states of the character.
+//
+// The script thread runs "state". A script asks for another one by setting
+// "idealState", UpdateScript then switches.
 class idActor : public idAFEntity_Gibbable {
 public:
 	CLASS_PROTOTYPE( idActor );

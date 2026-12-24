@@ -89,12 +89,15 @@ struct glyphInfo_t {
 	char              shaderName[32];
 };
 
+// A font at one size: where each letter is in the images, and how far to move
+// on after it.
 struct fontInfo_t {
 	glyphInfo_t glyphs[GLYPHS_PER_FONT];
 	float       glyphScale;
 	char        name[64];
 };
 
+// A font at its three sizes, the 2D code takes one by the scale of the text.
 struct fontInfoEx_t {
 	fontInfo_t fontInfoSmall;
 	fontInfo_t fontInfoMedium;

@@ -44,6 +44,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Demo file
 
+    A recording of what was drawn and heard, with the calls of the renderer
+    and the sound system one after the other. It plays without a game.
+    Strings are stored once and then by number, so a file can only be read
+    from the start.
+
 ==============================================================================
 */
 

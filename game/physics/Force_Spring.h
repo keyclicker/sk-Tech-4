@@ -39,6 +39,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Spring force
 
+    Pulls two bodies together, or apart if it is compressed. An end without a
+    physics object is a point in the world. The force grows with the square of
+    the stretch, a real spring's with the stretch itself.
+
 ==============================================================================
 */
 

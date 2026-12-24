@@ -39,6 +39,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     AAS File Local
 
+    Implements idAASFile, reads and writes it. The parts of the compiler are
+    friends and fill it.
+
 ==============================================================================
 */
 

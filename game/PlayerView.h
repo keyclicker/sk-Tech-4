@@ -55,6 +55,7 @@ struct screenBlob_t {
 #define MAX_SCREEN_BLOBS 8
 
 #ifdef _D3XP
+// A slice of a warp: two points on the rim, and the center.
 class WarpPolygon_t {
 public:
 	idVec4 outer1;
@@ -84,6 +85,9 @@ class FullscreenFXManager;
 /*
 ==================
 FxFader
+
+Fades an effect in and out. The alpha goes from 0 to 1 and back in "msec", as
+long as SetTriggerState is called each frame.
 ==================
 */
 class FxFader {
@@ -119,6 +123,10 @@ public:
 /*
 ==================
 FullscreenFX
+
+An effect over the whole view. It draws while it is Active, and until its fader
+is done. AccumPass is for effects that add up over frames, in the image
+"_accum".
 ==================
 */
 class FullscreenFX {
@@ -156,6 +164,9 @@ public:
 /*
 ==================
 FullscreenFX_Helltime
+
+Trails behind everything that moves, while a power of the artifact is on. The
+level picks their look, by the strongest power.
 ==================
 */
 class FullscreenFX_Helltime : public FullscreenFX {
@@ -181,6 +192,8 @@ public:
 /*
 ==================
 FullscreenFX_Multiplayer
+
+The same trails for powerups in multiplayer.
 ==================
 */
 class FullscreenFX_Multiplayer : public FullscreenFX {
@@ -206,6 +219,8 @@ public:
 /*
 ==================
 FullscreenFX_Warp
+
+Bends the picture while the grabber holds something.
 ==================
 */
 class FullscreenFX_Warp : public FullscreenFX {
@@ -232,6 +247,8 @@ public:
 /*
 ==================
 FullscreenFX_EnviroSuit
+
+The visor of the environment suit.
 ==================
 */
 class FullscreenFX_EnviroSuit : public FullscreenFX {
@@ -246,6 +263,8 @@ public:
 /*
 ==================
 FullscreenFX_DoubleVision
+
+Draws the view twice, sliding apart, after a hit.
 ==================
 */
 class FullscreenFX_DoubleVision : public FullscreenFX {
@@ -260,6 +279,9 @@ public:
 /*
 ==================
 FullscreenFX_InfluenceVision
+
+Lays the material of a hellish influence over the view, stronger the nearer its
+source is.
 ==================
 */
 class FullscreenFX_InfluenceVision : public FullscreenFX {
@@ -272,6 +294,8 @@ public:
 /*
 ==================
 FullscreenFX_Bloom
+
+A glow around bright parts of the view.
 ==================
 */
 class FullscreenFX_Bloom : public FullscreenFX {
@@ -294,6 +318,9 @@ public:
 /*
 ==================
 FullscreenFXManager
+
+Owns the effects of a player's view. Process draws the view itself, too, and
+then each active effect on top of it.
 ==================
 */
 class FullscreenFXManager {
@@ -330,6 +357,9 @@ public:
 
 #endif
 
+// How a player sees the world: draws the view with the effects of damage, power
+// and influence on top, then the HUD. It also owns the kicks and shakes of the
+// view. A member of idPlayer, used for the player whose view is drawn.
 class idPlayerView {
 public:
 	idPlayerView();

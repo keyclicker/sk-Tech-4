@@ -77,6 +77,8 @@ struct traceModelEdge_t {
 	idVec3 normal;
 };
 
+// An edge is a number into the edges of the model, negative if the polygon uses
+// it from its second vertex to the first. That is why edge 0 is never used.
 struct traceModelPoly_t {
 	idVec3   normal;
 	float    dist;

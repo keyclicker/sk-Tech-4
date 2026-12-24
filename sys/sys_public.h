@@ -446,6 +446,9 @@ void Sys_TriggerEvent( int index = TRIGGER_EVENT_ZERO );
 
     idSys
 
+    What the game modules and idlib get of the system: they can't link with
+    the Sys_ functions, which the engine calls itself.
+
 ==============================================================
 */
 

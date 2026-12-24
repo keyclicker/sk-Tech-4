@@ -34,6 +34,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #pragma once
 
+// A run of quads with the same material and color.
 struct guiModelSurface_t {
 	const idMaterial *material;
 	float             color[4];
@@ -43,6 +44,9 @@ struct guiModelSurface_t {
 	int               numIndexes;
 };
 
+// Collects what is drawn in 2D since the last Clear, in units of the 640 x 480
+// screen. It becomes a view of its own for the whole screen, or surfaces of the
+// current view for a GUI in the world. There is one that all GUIs share.
 class idGuiModel {
 public:
 	idGuiModel();

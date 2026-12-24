@@ -42,6 +42,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
+// What a running effect knows about one action of its idDeclFX: the light and
+// the model it shows, and what it did already.
 struct idFXLocalAction {
 	renderLight_t  renderLight;    // light presented to the renderer
 	qhandle_t      lightDefHandle; // handle to renderer light def
@@ -56,6 +58,10 @@ struct idFXLocalAction {
 	bool           launched;
 };
 
+// Plays an idDeclFX in the world: lights, models, particles, sounds, decals and
+// shakes, each at its time. Placed in a map, or started with StartFx by other
+// entities, which don't keep it: unless it restarts, it removes itself when it
+// is over.
 class idEntityFx : public idEntity {
 public:
 	CLASS_PROTOTYPE( idEntityFx );
@@ -102,6 +108,8 @@ protected:
 	idStr                   systemName;
 };
 
+// An effect that also teleports whoever triggers it, to the place where this
+// entity is.
 class idTeleporter : public idEntityFx {
 public:
 	CLASS_PROTOTYPE( idTeleporter );

@@ -36,6 +36,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "Window.h"
 
 class idUserInterfaceLocal;
+
+// A list of texts of which one is shown, each click moves to the next. The
+// choice goes to a cvar or to the state of the gui: its number, or with
+// "choicetype 1" its text or "values" entry.
 class idChoiceWindow : public idWindow {
 public:
 	idChoiceWindow( idDeviceContext *d, idUserInterfaceLocal *gui );

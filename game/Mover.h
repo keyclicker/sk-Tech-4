@@ -47,6 +47,9 @@ extern const idEventDef EV_ReachedAng;
 ==============================================================================
 */
 
+// Moves and turns as scripts tell it to: moveTo, rotate, along a spline and the
+// like. The calls return at once, a script waits for the end of the motion with
+// waitFor. It pushes what is in its way.
 class idMover : public idEntity {
 public:
 	CLASS_PROTOTYPE( idMover );
@@ -202,6 +205,7 @@ private:
 	void Event_IsRotating();
 };
 
+// A curve in the map for an idMover to follow. It has no behaviour.
 class idSplinePath : public idEntity {
 public:
 	CLASS_PROTOTYPE( idSplinePath );
@@ -211,12 +215,15 @@ public:
 	void Spawn();
 };
 
+// A stop of an elevator, and the door there.
 struct floorInfo_s {
 	idVec3 pos;
 	idStr  door;
 	int    floor;
 };
 
+// An idMover with numbered floors. It closes its own door and those of the
+// floors before it leaves, and opens those of the floor where it arrives.
 class idElevator : public idMover {
 public:
 	CLASS_PROTOTYPE( idElevator );
@@ -288,6 +295,11 @@ enum moverState_t {
 	MOVER_2TO1
 };
 
+// The base of what moves between two positions, like doors and platforms. The
+// first position is "closed" for a door and "down" for a platform.
+//
+// Movers with the same "team" move as one. The first of them, the moveMaster,
+// decides; the others are chained through activateChain.
 class idMover_Binary : public idEntity {
 public:
 	CLASS_PROTOTYPE( idMover_Binary );
@@ -380,6 +392,9 @@ protected:
 	static void GetMovedir( float dir, idVec3 &movedir );
 };
 
+// Opens when something touches its trigger, is used or triggered, and closes
+// the area portal between the rooms when it is shut. It can be locked, need an
+// item, and wait for another door.
 class idDoor : public idMover_Binary {
 public:
 	CLASS_PROTOTYPE( idDoor );
@@ -450,6 +465,7 @@ private:
 	void Event_ClosePortal();
 };
 
+// A lift that goes up when a player steps on it, and comes back down.
 class idPlat : public idMover_Binary {
 public:
 	CLASS_PROTOTYPE( idPlat );
@@ -487,6 +503,8 @@ private:
 ==============================================================================
 */
 
+// The base of what moves by a formula, forever and without decisions. Blocked,
+// they don't turn back but hurt what is in the way.
 class idMover_Periodic : public idEntity {
 public:
 	CLASS_PROTOTYPE( idMover_Periodic );
@@ -511,6 +529,7 @@ protected:
 	void Event_PartBlocked( idEntity *blockingEntity );
 };
 
+// Turns with a constant speed. Triggers start and stop it.
 class idRotater : public idMover_Periodic {
 public:
 	CLASS_PROTOTYPE( idRotater );
@@ -528,6 +547,8 @@ private:
 	void Event_Activate( idEntity *activator );
 };
 
+// Moves back and forth along an axis, on a sine. "speed" is the time of a cycle
+// in seconds.
 class idBobber : public idMover_Periodic {
 public:
 	CLASS_PROTOTYPE( idBobber );
@@ -539,6 +560,8 @@ public:
 private:
 };
 
+// Swings around its origin. Without a "freq" the length of the model and the
+// gravity decide how fast.
 class idPendulum : public idMover_Periodic {
 public:
 	CLASS_PROTOTYPE( idPendulum );
@@ -550,6 +573,8 @@ public:
 private:
 };
 
+// Goes up when it is triggered, for "time" seconds. "height" is what it moves
+// in one second, not in all.
 class idRiser : public idMover_Periodic {
 public:
 	CLASS_PROTOTYPE( idRiser );

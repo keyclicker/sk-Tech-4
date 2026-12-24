@@ -202,6 +202,9 @@ private:
 
   idSpring
 
+  Pulls two entities together with a spring, "ent1" and "ent2". One that is not
+  named is the world. Neither is the spring itself, it has no body.
+
 ==============================================================================
 */
 
@@ -236,6 +239,10 @@ private:
 
   idForceField
 
+  Pushes what is inside its brush: along a direction, away from the center or
+  towards it. If it has a target, it pushes towards that. Triggers turn it on
+  and off.
+
 ==============================================================================
 */
 
@@ -264,6 +271,10 @@ private:
 ==============================================================================
 
   idAnimated
+
+  A model that plays the animations of its spawn args when it is triggered, for
+  scripted scenes. It can turn into a ragdoll and launch missiles, but has no
+  AI: a character that thinks is an idAI.
 
 ==============================================================================
 */
@@ -315,6 +326,12 @@ private:
 
   idStaticEntity
 
+  A model that stays where it is, or moves with what it is bound to. Triggers
+  switch it on and off, it can fade its color.
+
+  With "inline" it is a part of the world's geometry already, and the entity
+  hides and does nothing.
+
 ==============================================================================
 */
 
@@ -354,6 +371,9 @@ private:
 
 idFuncEmitter
 
+A particle system that triggers start and stop. The particles that are out
+finish their life after a stop, "hidden" only means that no more come.
+
 ==============================================================================
 */
 
@@ -380,6 +400,9 @@ private:
 ==============================================================================
 
 idFuncSmoke
+
+Emits smoke into gameLocal.smokeParticles until it is triggered again. Unlike an
+idFuncEmitter, particles stay where they came out when it moves.
 
 ==============================================================================
 */
@@ -409,6 +432,9 @@ private:
 
 idFuncSplat
 
+An emitter that also splatters decals on what is in front of it, shortly after
+each trigger.
+
 ==============================================================================
 */
 
@@ -429,6 +455,9 @@ private:
 ==============================================================================
 
 idTextEntity
+
+Draws its text into the level, for notes of the level designers. Visible in
+developer mode only, unless "force" is set.
 
 ==============================================================================
 */
@@ -454,6 +483,10 @@ private:
 
 idLocationEntity
 
+Names the area it is in, for the HUD and the scoreboard. The name holds for all
+areas that can be reached from there without passing an
+idLocationSeparatorEntity or an idVacuumSeparatorEntity.
+
 ==============================================================================
 */
 
@@ -468,6 +501,7 @@ public:
 private:
 };
 
+// Ends a location at the portal it touches.
 class idLocationSeparatorEntity : public idEntity {
 public:
 	CLASS_PROTOTYPE( idLocationSeparatorEntity );
@@ -477,6 +511,8 @@ public:
 private:
 };
 
+// Keeps air in: the portal it touches blocks the vacuum and separates
+// locations. Triggering it opens the leak, nothing closes it again.
 class idVacuumSeparatorEntity : public idEntity {
 public:
 	CLASS_PROTOTYPE( idVacuumSeparatorEntity );
@@ -494,6 +530,8 @@ private:
 	qhandle_t portal;
 };
 
+// Marks the outside: everything that is connected to its area has no air. There
+// can be only one in a level.
 class idVacuumEntity : public idEntity {
 public:
 	CLASS_PROTOTYPE( idVacuumEntity );
@@ -507,6 +545,9 @@ private:
 ==============================================================================
 
   idBeam
+
+  One end of a beam. It draws the beam from itself to the first idBeam that it
+  targets, and follows it when that end moves.
 
 ==============================================================================
 */
@@ -550,6 +591,8 @@ private:
 
 class idRenderModelLiquid;
 
+// A liquid surface. Its waves are the work of its model, an
+// idRenderModelLiquid, the entity adds nothing: touching it has no effect.
 class idLiquid : public idEntity {
 public:
 	CLASS_PROTOTYPE( idLiquid );
@@ -564,6 +607,9 @@ private:
 ==============================================================================
 
   idShaking
+
+  Shakes its model a little around the place where it stands. Triggers switch it
+  on and off.
 
 ==============================================================================
 */
@@ -591,6 +637,9 @@ private:
 ==============================================================================
 
   idEarthQuake
+
+  Shakes the view of the players and the things that lie around, with a sound,
+  now and then or when it is triggered.
 
 ==============================================================================
 */
@@ -626,6 +675,9 @@ private:
 
   idFuncPortal
 
+  Closes the portal it touches: sight, sound, air and all. Triggers open and
+  close it. Doors do that by themselves.
+
 ==============================================================================
 */
 
@@ -652,6 +704,9 @@ private:
 
   idFuncAASPortal
 
+  Closes the way for monsters through its bounds, and opens it again, each time
+  it is triggered. It only does that for cluster portals of the AAS.
+
 ==============================================================================
 */
 
@@ -676,6 +731,9 @@ private:
 ==============================================================================
 
   idFuncAASObstacle
+
+  Marks its bounds as blocked for the routing of monsters, and as free again,
+  each time it is triggered. Nothing is there to collide with.
 
 ==============================================================================
 */
@@ -702,6 +760,9 @@ private:
 
 idFuncRadioChatter
 
+Plays a message on the player's radio, and shows on the HUD that somebody is
+talking.
+
 ==============================================================================
 */
 
@@ -726,6 +787,9 @@ private:
 ==============================================================================
 
   idPhantomObjects
+
+  Lifts the objects it targets and throws them at whoever triggered it, one
+  after another. It stops when it is triggered again.
 
 ==============================================================================
 */
@@ -766,6 +830,9 @@ private:
 
 idShockwave
 
+A wave that grows from "startsize" to "endsize" when it is triggered, and hits
+things as its front passes them. The player is hurt once at most.
+
 ==============================================================================
 */
 class idShockwave : public idEntity {
@@ -804,6 +871,9 @@ private:
 
 idFuncMountedObject
 
+Something the player mounts by touching it. The player is bound to it and can
+only look around within an arc.
+
 ==============================================================================
 */
 class idFuncMountedObject : public idEntity {
@@ -834,6 +904,8 @@ public:
 	idPlayer   *mountedPlayer;
 };
 
+// A mounted gun: it aims the turret it targets where the player looks, and
+// fires while the attack button is down.
 class idFuncMountedWeapon : public idFuncMountedObject {
 public:
 	CLASS_PROTOTYPE( idFuncMountedWeapon );
@@ -870,6 +942,9 @@ private:
 ==============================================================================
 
 idPortalSky
+
+The point of view for a sky that is drawn from another place of the map. The
+last one that is spawned or triggered counts.
 
 ==============================================================================
 */

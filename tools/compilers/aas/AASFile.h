@@ -39,6 +39,12 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     AAS File
 
+    Area Awareness System: where monsters of one size can go. Space is cut
+    into convex areas, a BSP tree finds the area of a point, and
+    reachabilities lead from area to area. Positions are those of the origin
+    of a monster, the walls have moved by its size. Edge, face, area and node
+    0 are dummies.
+
 ==============================================================================
 */
 
@@ -98,7 +104,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #define MAX_AAS_BOUNDING_BOXES 4
 
-// reachability to another area
+// A way from one area to the next, and what a monster has to do for it. Times
+// are in hundredths of a second.
 class idReachability {
 public:
 	int            travelType;  // type of travel required to get to the area
@@ -135,6 +142,7 @@ class idReachability_Swim : public idReachability {};
 
 class idReachability_Fly : public idReachability {};
 
+// One that a mapper made with an entity, with the keys of that.
 class idReachability_Special : public idReachability {
 public:
 	idDict dict;
@@ -230,7 +238,8 @@ struct aasTrace_t {
 	}
 };
 
-// settings
+// What a .aas file is built with, from an entityDef "aas_types" names: the size
+// of the monster and how it moves. The file has it as well, so the game knows.
 class idAASSettings {
 public:
 	// collision settings

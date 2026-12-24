@@ -133,18 +133,24 @@ enum {
 };
 
 #ifdef _D3XP
+// A kind of ammo that fills up by itself. "ammo" is not an amount but the time
+// in ms that one more takes, "rechargeTime" is when the last one came.
 struct RechargeAmmo_t {
 	int   ammo = 0;
 	int   rechargeTime = 0;
 	idStr ammoName;
 };
 
+// Weapons that share a key, the key goes through them.
 struct WeaponToggle_t {
 	idStr       name;
 	idList<int> toggleList;
 };
 #endif
 
+// What a player carries: ammo, weapons as bits, powerups, items, and the
+// contents of the PDA. It goes to the next level with the player, as a part of
+// gameLocal.persistentPlayerInfo.
 class idInventory {
 public:
 	int maxHealth;
@@ -243,16 +249,24 @@ public:
 #endif
 };
 
+// A jolt from walking or landing, which makes the weapon lag behind the view.
 struct loggedAccel_t {
 	int    time;
 	idVec3 dir; // scaled larger for running
 };
 
+// Where the player last was in one of the AAS files, for monsters to find.
 struct aasLocation_t {
 	int    areaNum;
 	idVec3 pos;
 };
 
+// A player: input, movement, view, weapon, HUD and PDA. Its entity number is
+// the client number.
+//
+// In a network game it runs on the server and on each client, which predicts
+// the own player ahead of the server and is corrected by snapshots. HUD and
+// guis exist only for the local player.
 class idPlayer : public idActor {
 public:
 	enum {

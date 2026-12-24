@@ -39,6 +39,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     AAS File Manager
 
+    How the game loads .aas files. Each load makes a new file that goes back
+    with FreeAAS.
+
 ==============================================================================
 */
 

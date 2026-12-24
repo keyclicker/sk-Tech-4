@@ -39,6 +39,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
   Generic sound emitter.
 
+  A speaker in the map. Triggers start and stop it, or it plays again and again
+  with a pause of "wait" seconds.
+
 ==============================================================================
 */
 

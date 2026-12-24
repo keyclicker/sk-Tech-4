@@ -39,6 +39,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Linear interpolation.
 
+    A value on its way from one value to another, computed for any time
+    instead of moved each frame. Times are whatever the caller uses, mostly
+    milliseconds. Before the start and after the end the value stands still.
+
 ==============================================================================
 */
 

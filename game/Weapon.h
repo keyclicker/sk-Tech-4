@@ -66,6 +66,7 @@ static const int LIGHTID_VIEW_MUZZLE_FLASH = 100;
 class idMoveableItem;
 
 #ifdef _D3XP
+// A particle effect on the weapon that its script turns on and off by name.
 struct WeaponParticle_t {
 	idStr         name;
 	idStr         particlename;
@@ -78,6 +79,7 @@ struct WeaponParticle_t {
 	idFuncEmitter        *emitter = nullptr;  // Used for non-smoke particles
 };
 
+// A light on the weapon that its script turns on and off by name.
 struct WeaponLight_t {
 	WeaponLight_t() { ClearStruct( light ); }
 

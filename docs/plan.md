@@ -9,7 +9,7 @@ Status: `[ ]` open, `[~]` in progress, `[x]` merged (with the PR).
 
 Stage 2 is done but for its tag: one game tree in one style, every module
 gone through by hand, every warning and sanitizer check on, and still the
-same picture and simulation. One criterion is open, see 2.13.
+same picture and simulation.
 
 ## Stage 1: engine foundation
 
@@ -123,9 +123,8 @@ Closing
 - [x] 2.12 The same simulation in the browser and natively: `idMath` must
       not depend on the C library's rounding (#68, #81). Left: `exp()`,
       `log()` and `pow()`, which no simulation code calls
-- [x] 2.13 Strict aliasing on, no sanitizer exceptions (#83, #86, #87, #88).
-      Left: a third of the headers, mostly of `game`, `ui` and the AAS
-      compiler, name their class but don't say what it is for
+- [x] 2.13 Strict aliasing on, no sanitizer exceptions (#83, #86, #87, #88,
+      #89)
 - [ ] Tag `stage-2-modernized-idtech4`
 
 ## Stage 3: developer tooling and editor

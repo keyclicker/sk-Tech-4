@@ -44,6 +44,12 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 extern const idEventDef EV_Explode;
 
+// Something that is shot and hurts what it hits, or explodes near it. Create
+// puts it in the shooter's hands and Launch sends it off, they are separate so
+// that a monster can hold one first.
+//
+// It doesn't collide with its owner. Clients predict where it hits, the damage
+// is done by the server.
 class idProjectile : public idEntity {
 public:
 	CLASS_PROTOTYPE( idProjectile );
@@ -156,6 +162,8 @@ private:
 	void Event_GetProjectileState();
 };
 
+// A projectile that turns towards its enemy, no faster than "turn_max", and
+// wobbles on the way.
 class idGuidedProjectile : public idProjectile {
 public:
 	CLASS_PROTOTYPE( idGuidedProjectile );
@@ -194,6 +202,8 @@ private:
 	float    burstVelocity;
 };
 
+// The soul cube: it flies to an enemy, kills it and gives its health to the
+// player, and flies back. It never collides, Think decides when it is there.
 class idSoulCubeMissile : public idGuidedProjectile {
 public:
 	CLASS_PROTOTYPE( idSoulCubeMissile );
@@ -226,12 +236,16 @@ private:
 	const idDeclParticle *smokeKill;
 };
 
+// An enemy in reach of the BFG's ball, with the beam that connects the two.
 struct beamTarget_t {
 	idEntityPtr<idEntity> target;
 	renderEntity_t        renderEntity;
 	qhandle_t             modelDefHandle;
 };
 
+// The ball of the BFG. It picks its targets when it is launched, all that are
+// near and in sight, and strikes them on its way. All beams share one timer, so
+// only the first of them does damage until the ball explodes.
 class idBFGProjectile : public idProjectile {
 public:
 	CLASS_PROTOTYPE( idBFGProjectile );
@@ -265,6 +279,9 @@ private:
 ==============================================================================
 
   idDebris
+
+  What flies off and does no harm, like shell casings. It bounces, with a sound
+  the first time only, and removes itself after its fuse time.
 
 ==============================================================================
 */

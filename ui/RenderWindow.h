@@ -34,6 +34,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #pragma once
 
 class idUserInterfaceLocal;
+
+// A window with a model and a light in it. It has a render world of its own,
+// set up again when "needsRender" is set.
 class idRenderWindow : public idWindow {
 public:
 	idRenderWindow( idDeviceContext *d, idUserInterfaceLocal *gui );

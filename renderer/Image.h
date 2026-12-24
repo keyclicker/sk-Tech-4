@@ -158,6 +158,9 @@ struct imageLevel_t;
 
 #define MAX_IMAGE_NAME 256
 
+// A texture by name, shared by all materials with it and owned by globalImages.
+// It may have no backendImage: images are loaded when they are used, and those
+// that a new map doesn't need are purged.
 class idImage {
 public:
 	idImage();

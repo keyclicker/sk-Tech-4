@@ -34,6 +34,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #pragma once
 
+// Which tile of the level a slot of the image has.
 class idTextureTile {
 public:
 	int x, y;
@@ -47,6 +48,9 @@ static const int TILE_SIZE = MAX_LEVEL_WIDTH / TILE_PER_LEVEL;
 
 class idMegaTexture;
 
+// One mip level of the whole texture. Its image has only the TILE_PER_LEVEL x
+// TILE_PER_LEVEL tiles around the view, a tile that comes into it takes the
+// slot of one that left.
 class idTextureLevel {
 public:
 	idMegaTexture *mega;
@@ -65,12 +69,17 @@ public:
 	void Invalidate();
 };
 
+// The start of a .mega file. It takes the room of one tile, then come the tiles
+// of all levels, largest level first.
 struct megaTextureHeader_t {
 	int tileSize;
 	int tilesWide;
 	int tilesHigh;
 };
 
+// One huge texture for a terrain, which stays on disk but for the tiles near
+// the view. A material names it with "megaTexture". Only the OpenGL backend
+// draws it.
 class idMegaTexture {
 public:
 	bool InitFromMegaFile( const char *fileBase );

@@ -79,6 +79,13 @@ extern const idEventDef EV_Thread_FadeOut;
 extern const idEventDef EV_Thread_FadeTo;
 extern const idEventDef EV_Thread_Restart;
 
+// A script that is running, for as long as its function does. Not a thread of
+// the system: they take turns, and run in the game frame until they wait, end
+// or are paused.
+//
+// A thread normally starts itself again by an event and removes itself at the
+// end. With ManualControl or ManualDelete its owner has to do that, like the
+// state threads of actors.
 class idThread : public idClass {
 private:
 	static idThread *currentThread;

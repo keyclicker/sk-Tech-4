@@ -122,6 +122,8 @@ const int MAX_ENTITY_STATE_SIZE = 512;
 const int ENTITY_PVS_SIZE = ( ( MAX_GENTITIES + 31 ) >> 5 );
 const int NUM_RENDER_PORTAL_BITS = idMath::BitsForInteger( PS_BLOCK_ALL );
 
+// What an entity wrote into a snapshot. The next one holds only what changed
+// against this.
 struct entityState_t {
 	int            entityNumber;
 	idBitMsg       state;
@@ -129,6 +131,8 @@ struct entityState_t {
 	entityState_t *next;
 };
 
+// A snapshot that was sent to a client, or received by it: the states of the
+// entities it contains, and which entities the client knows.
 struct snapshot_t {
 	int            sequence;
 	entityState_t *firstEntityState;
@@ -138,6 +142,8 @@ struct snapshot_t {
 
 const int MAX_EVENT_PARAM_SIZE = 128;
 
+// An event of an entity on its way over the network. The spawn id says if the
+// entity still is the one that was meant.
 struct entityNetEvent_t {
 	int               spawnId;
 	int               event;
@@ -194,6 +200,8 @@ struct spawnSpot_t {
 
 //============================================================================
 
+// Network events in the order of their game time. The server and a client both
+// have one, to run each event in its frame.
 class idEventQueue {
 public:
 	enum outOfOrderBehaviour_t {
@@ -223,6 +231,9 @@ private:
 
 //============================================================================
 
+// A safe reference to an entity: it reads as NULL when the entity was removed,
+// even if its slot has a new one. It stores no pointer but the number of the
+// slot and a spawn count, so it can be sent over the network.
 template<class type>
 class idEntityPtr {
 public:
@@ -251,6 +262,8 @@ private:
 };
 
 #ifdef _D3XP
+// One of the two clocks of the expansion. They differ while Hell Time slows the
+// world down and not the player.
 struct timeState_t {
 	int time;
 	int previousTime;
@@ -304,6 +317,12 @@ enum slowmoState_t {
 
 //============================================================================
 
+// The game itself, there is one: gameLocal. It owns the entities of the level,
+// the script program, collision detection, PVS and AAS, runs the frames and
+// loads and saves.
+//
+// The clock is in milliseconds. "time" is when the current frame takes place,
+// and a frame always is "msec" long, no matter how long it took to compute.
 class idGameLocal : public idGame {
 public:
 	idDict      serverInfo; // all the tunable parameters, like numclients, etc
@@ -873,6 +892,8 @@ extern idAnimManager animationLib;
 
 //============================================================================
 
+// An error of the game. Nothing throws it: gameLocal.Error goes to
+// common->Error, which throws the engine's idException.
 class idGameError : public idException {
 public:
 	idGameError( const char *text ) : idException( text ) {}

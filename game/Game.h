@@ -47,6 +47,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define SCRIPT_DEFAULT     "script/doom_main.script"
 #define SCRIPT_DEFAULTFUNC "doom_main"
 
+// What a game frame tells the session.
 struct gameReturn_t {
 	// "map", "disconnect", "victory", etc
 	char sessionCommand[MAX_STRING_CHARS];
@@ -77,6 +78,11 @@ enum escReply_t {
 #define TIME_GROUP1 0
 #define TIME_GROUP2 1
 
+// The game as the engine sees it, the engine calls and the game answers. In the
+// engine "game" is NULL while the module isn't loaded.
+//
+// RunFrame advances the world, on the machine that decides: single player or
+// the server. A client of a network game calls ClientPrediction instead.
 class idGame {
 public:
 	virtual ~idGame() = default;
@@ -376,6 +382,7 @@ extern idGameEdit *gameEdit;
 
 const int GAME_API_VERSION = 8;
 
+// What the engine gives to the game module, when it loads it.
 struct gameImport_t {
 	int                      version;            // API version
 	idSys                   *sys;                // non-portable system services
@@ -393,6 +400,7 @@ struct gameImport_t {
 	idCollisionModelManager *collisionModelManager; // collision model manager
 };
 
+// What the game module gives back.
 struct gameExport_t {
 	int         version;  // API version
 	idGame     *game;     // interface to run the game

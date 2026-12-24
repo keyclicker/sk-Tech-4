@@ -39,6 +39,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Bezier patch surface.
 
+    The vertices are a grid of control points for quadratic curves, width and
+    height are odd. Subdivide replaces them with points on the surface and makes
+    the triangles, there are none before.
+
 ==============================================================================
 */
 

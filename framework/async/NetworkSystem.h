@@ -39,6 +39,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
   Network System.
 
+  What the game module sees of the network. Clients are known by their number,
+  -1 sends to all of them. Snapshots are not sent here, the engine asks the game
+  for them.
+
 ==============================================================================
 */
 

@@ -68,11 +68,14 @@ struct singleSmoke_t {
 #endif
 };
 
+// The living particles of one stage of any smoke.
 struct activeSmokeStage_t {
 	const idParticleStage *stage;
 	singleSmoke_t         *smokes;
 };
 
+// All smoke of the level, there is one in gameLocal. The particles are drawn as
+// one entity that covers the world, and are gone after a load.
 class idSmokeParticles {
 public:
 	idSmokeParticles();

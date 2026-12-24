@@ -95,6 +95,8 @@ public:
 
     Sound meter.
 
+    A "video" of what is heard, for materials with "soundmap".
+
 ===============================================
 */
 

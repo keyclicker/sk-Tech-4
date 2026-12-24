@@ -173,6 +173,9 @@ private:
 
 idAudioHardware
 
+    The output device. The sound system fills its mix buffer and writes that,
+    one block after the other. Each platform has its own.
+
 ==============================================================================
 */
 
@@ -296,6 +299,7 @@ enum removeStatus_t {
 	REMOVE_STATUS_SAMPLEFINISHED = 2
 };
 
+// A volume on its way to another one, in dB and in samples of 44 kHz.
 class idSoundFade {
 public:
 	int   fadeStart44kHz;
@@ -349,6 +353,7 @@ struct enviroSuitFX_t {
 	SoundFX_Comb    combs[2];
 };
 
+// A position between two samples: a whole one and a fraction of it.
 class FracTime {
 public:
 	int   time = 0;
@@ -389,6 +394,8 @@ private:
 	SoundFX_Lowpass lowpass;
 };
 
+// One sound that an emitter plays. A slot in the emitter: it is in use while
+// triggerState is set. The mixer reads it in another thread.
 class idSoundChannel {
 public:
 	idSoundChannel();
@@ -419,6 +426,9 @@ public:
 	bool        disallowSlow;
 };
 
+// A place that sounds come from, with a slot for each sound it plays at a time.
+// The sound world owns it and uses it again: after Free the pointer is not to
+// be touched, it may belong to somebody else.
 class idSoundEmitterLocal : public idSoundEmitter {
 public:
 	idSoundEmitterLocal();
@@ -525,11 +535,15 @@ idSoundWorldLocal
 ==============================================================================
 */
 
+// The areas a sound came through on its way to the listener, as a list on the
+// stack.
 struct soundPortalTrace_t {
 	int                       portalArea;
 	const soundPortalTrace_t *prevStack;
 };
 
+// The emitters of one world and the listener. The game calls it from the main
+// thread, while the mixer reads it in the thread of the sound.
 class idSoundWorldLocal : public idSoundWorld {
 public:
 	~idSoundWorldLocal() override;
@@ -706,6 +720,7 @@ idSoundSystemLocal
 ==============================================================================
 */
 
+// Implements idSoundSystem. There is one, soundSystemLocal.
 class idSoundSystemLocal : public idSoundSystem {
 public:
 	idSoundSystemLocal() { isInitialized = false; }

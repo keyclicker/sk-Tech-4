@@ -56,6 +56,8 @@ const float DEFAULT_CURVE_MAX_ERROR_CD = 24.0f;
 const float DEFAULT_CURVE_MAX_LENGTH = -1.0f;
 const float DEFAULT_CURVE_MAX_LENGTH_CD = -1.0f;
 
+// What the geometry of an entity is made of: a brush or a patch. GetType tells
+// which one it is.
 class idMapPrimitive {
 public:
 	enum {
@@ -74,6 +76,7 @@ protected:
 	int type;
 };
 
+// A plane of a brush, and how its material is laid on it.
 class idMapBrushSide {
 	friend class idMapBrush;
 
@@ -108,6 +111,8 @@ ID_INLINE idMapBrushSide::idMapBrushSide() {
 	origin.Zero();
 }
 
+// A convex volume, given by the planes around it. The sides are owned by the
+// brush.
 class idMapBrush : public idMapPrimitive {
 public:
 	idMapBrush() {
@@ -128,6 +133,8 @@ protected:
 	idList<idMapBrushSide *> sides;
 };
 
+// A curved surface. The vertices are the control points as they are in the
+// file, nothing is subdivided yet.
 class idMapPatch : public idMapPrimitive, public idSurface_Patch {
 public:
 	idMapPatch();
@@ -173,6 +180,8 @@ ID_INLINE idMapPatch::idMapPatch( int maxPatchWidth, int maxPatchHeight ) {
 	expanded = false;
 }
 
+// The key/value pairs of an entity and its primitives, which it owns. Points
+// are relative to the "origin" of the entity.
 class idMapEntity {
 	friend class idMapFile;
 
@@ -194,6 +203,8 @@ protected:
 	idList<idMapPrimitive *> primitives;
 };
 
+// A whole map. Entity 0 is the worldspawn. The game doesn't need the
+// primitives, it frees them once the collision models are made.
 class idMapFile {
 public:
 	idMapFile();

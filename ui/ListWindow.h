@@ -40,6 +40,7 @@ enum {
 	TAB_TYPE_ICON = 1
 };
 
+// A column of the list, in pixels from the left edge of the window.
 struct idTabRect {
 	int    x;
 	int    w;
@@ -50,6 +51,9 @@ struct idTabRect {
 	float  iconVOffset;
 };
 
+// A list to choose from. The lines are in the state of the gui as
+// "<listname>_item_0" and so on, and so is the selection. idListGUI fills it
+// from code.
 class idListWindow : public idWindow {
 public:
 	idListWindow( idDeviceContext *d, idUserInterfaceLocal *gui );

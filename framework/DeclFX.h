@@ -55,9 +55,9 @@ enum {
 	FX_SHOCKWAVE
 };
 
-//
-// single fx structure
-//
+// One thing an effect does: show a light, a model or particles, play a sound,
+// shake the view. Delay and duration are in seconds. The start flags belong to
+// the running effect and are unused here.
 struct idFXSingleAction {
 	int type;
 	int sibling;
@@ -96,9 +96,7 @@ struct idFXSingleAction {
 	bool trackOrigin;
 };
 
-//
-// grouped fx structures
-//
+// An effect: a list of actions that an idEntityFx plays when it is triggered.
 class idDeclFX : public idDecl {
 public:
 	size_t Size() const override;

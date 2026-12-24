@@ -35,6 +35,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "Window.h"
 
+// Shows the end of a text that is too long for the window. The cursor position
+// is in the state of the gui: something else edits the text.
 class idFieldWindow : public idWindow {
 public:
 	idFieldWindow( idDeviceContext *d, idUserInterfaceLocal *gui );

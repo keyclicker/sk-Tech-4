@@ -68,6 +68,8 @@ struct dominantTri_t {
 	float     normalizationScale[3];
 };
 
+// A vertex of a shadow volume. One with w = 0 is moved away from the light, to
+// infinity.
 struct shadowCache_t {
 	idVec4 xyz; // we use homogenous coordinate tricks
 };
@@ -152,6 +154,7 @@ struct srfTriangles_t {
 
 using idTriList = idList<srfTriangles_t *>;
 
+// A piece of a model with one material.
 struct modelSurface_t {
 	int               id;
 	const idMaterial *shader;
@@ -174,6 +177,8 @@ enum jointHandle_t : int {
 	INVALID_JOINT = -1
 };
 
+// A joint of the skeleton. The parent is always before it in the list of the
+// model, NULL for the root.
 class idMD5Joint {
 public:
 	idMD5Joint() { parent = nullptr; }

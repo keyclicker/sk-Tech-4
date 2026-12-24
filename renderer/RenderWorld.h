@@ -87,6 +87,9 @@ const int MAX_RENDERENTITY_GUI = 3;
 using deferredEntityCallback_t = bool ( * )(
 	renderEntity_t *, const renderView_t * );
 
+// A model in the world, as the game describes it. AddEntityDef and
+// UpdateEntityDef copy it: a change shows only after an update. What the
+// pointers in it point to isn't copied and has to stay, the joints too.
 struct renderEntity_t {
 	idRenderModel *hModel; // this can only be null if callback is set
 
@@ -179,6 +182,9 @@ struct renderEntity_t {
 	int xrayIndex;
 };
 
+// A light in the world, copied like a renderEntity_t. A point light is a box
+// with lightRadius around the origin, a projected one is given by target, right
+// and up.
 struct renderLight_t {
 	idMat3 axis; // rotation vectors, must be unit length
 	idVec3 origin;
@@ -239,6 +245,7 @@ struct renderLight_t {
 	idSoundEmitter *referenceSound;
 };
 
+// A camera: from where, what part of the screen, and when.
 struct renderView_t {
 	// player views will set this to a non-zero integer for model suppress /
 	// allow subviews (mirrors, cameras, etc) will always clear it to zero
@@ -304,6 +311,9 @@ enum portalConnection_t {
 	PS_BLOCK_ALL = ( 1 << NUM_PORTAL_ATTRIBUTES ) - 1
 };
 
+// What can be drawn: a map with its areas and portals, and the entities and
+// lights in it. The handles are of one world only, and are gone after
+// InitFromMap.
 class idRenderWorld {
 public:
 	virtual ~idRenderWorld() = default;

@@ -39,6 +39,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Plane Set
 
+    A list of different planes, for the compilers. A plane and its opposite are
+    always added as a pair, so index ^ 1 is the other side of the same plane.
+
 ==============================================================================
 */
 

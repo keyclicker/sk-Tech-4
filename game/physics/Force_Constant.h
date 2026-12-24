@@ -39,6 +39,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Constant force
 
+    Pushes a body at one point, the same way until it is changed.
+
 ==============================================================================
 */
 

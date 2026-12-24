@@ -56,6 +56,11 @@ class idEntity;
 //
 //===============================================================
 
+// A shape in the world that things collide with: a trace model (a simple convex
+// one), a model of the collision map, or a render model for bullets.
+//
+// It only is found by traces after Link, at the place where it was linked. Move
+// it by linking it again. "id" tells apart the models of one entity.
 class idClipModel {
 	friend class idClip;
 
@@ -261,6 +266,9 @@ ID_INLINE const idTraceModel *idClipModel::GetTraceModel() const {
 //
 //===============================================================
 
+// Finds what a moving shape hits, among the world and all linked clip models.
+// The entity that moves is left out, and so is its owner. The world itself is
+// answered by the collisionModelManager.
 class idClip {
 	friend class idClipModel;
 

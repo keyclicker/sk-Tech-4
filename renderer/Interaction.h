@@ -64,6 +64,7 @@ struct srfCullInfo_t {
 	idPlane localClipPlanes[6];
 };
 
+// What one light does to one surface of the entity.
 struct surfaceInteraction_t {
 	// if lightTris == LIGHT_TRIS_DEFERRED, then the calculation of the
 	// lightTris has been deferred, and must be done if ambientTris is visible
@@ -83,6 +84,7 @@ struct surfaceInteraction_t {
 	srfCullInfo_t cullInfo;
 };
 
+// A list of numbers of areas.
 struct areaNumRef_t {
 	areaNumRef_t *next;
 	int           areaNum;

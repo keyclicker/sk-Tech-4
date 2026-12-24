@@ -64,6 +64,8 @@ struct decalProjectionInfo_t {
 	bool              force;
 };
 
+// The decals of one map area or entity. A chain: each link has room for a few
+// triangles of one material.
 class idRenderModelDecal {
 public:
 	idRenderModelDecal();

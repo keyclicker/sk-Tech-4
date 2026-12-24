@@ -123,6 +123,8 @@ public:
 	virtual float CursorY() = 0;
 };
 
+// Loads the guis and owns them. A gui that takes input is loaded for each user,
+// as it has a state of its own. Others are shared by all that ask for the file.
 class idUserInterfaceManager {
 public:
 	virtual ~idUserInterfaceManager() = default;

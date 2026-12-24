@@ -36,6 +36,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idUserInterfaceLocal;
 
+// A slider for a cvar. A list or edit window makes one as its scrollbar: then
+// there is no cvar, and the other window is the buddy that hears of each move.
 class idSliderWindow : public idWindow {
 public:
 	idSliderWindow( idDeviceContext *d, idUserInterfaceLocal *gui );

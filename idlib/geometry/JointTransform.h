@@ -39,6 +39,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
   Joint Quaternion
 
+  A joint as a rotation and a translation. The form for blending animations, for
+  moving vertices it is turned into an idJointMat.
+
 ==============================================================================
 */
 

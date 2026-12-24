@@ -83,6 +83,7 @@ enum etype_t {
 	ev_boolean
 };
 
+// A function of a script, or an event that scripts can call.
 class function_t {
 public:
 	function_t();
@@ -400,6 +401,7 @@ private:
 
 ***********************************************************************/
 
+// A name in the scripts, with the list of all defs that have it in some scope.
 class idVarDefName {
 public:
 	idVarDefName() { defs = nullptr; }
@@ -457,6 +459,7 @@ extern idVarDef def_jumpoffset; // only used for jump opcodes
 extern idVarDef def_argsize; // only used for function call and thread opcodes
 extern idVarDef def_boolean;
 
+// An instruction of the interpreter, with its place in the source.
 struct statement_t {
 	unsigned short op;
 	idVarDef      *a;

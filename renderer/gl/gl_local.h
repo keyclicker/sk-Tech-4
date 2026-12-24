@@ -64,6 +64,7 @@ extern glCaps_t glCaps;
 
 const int MAX_MULTITEXTURE_UNITS = 8;
 
+// What one texture unit is set to.
 struct tmu_t {
 	GLuint        current2DMap;
 	GLuint        currentCubeMap;
@@ -99,6 +100,7 @@ public:
 	GLenum target;
 };
 
+// Draws with OpenGL and the ARB programs.
 class idRenderBackendGL : public idRenderBackend {
 public:
 	bool Init( const glimpParms_t &parms ) override;

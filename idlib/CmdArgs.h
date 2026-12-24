@@ -39,6 +39,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Command arguments.
 
+    The tokens of one command line. Argument 0 is the command itself, an
+    argument that isn't there reads as an empty string. The text is copied into
+    the object: what doesn't fit is cut off.
+
 ==============================================================================
 */
 

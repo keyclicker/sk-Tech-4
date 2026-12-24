@@ -42,6 +42,9 @@ Save game related helper classes.
 
 const int INITIAL_RELEASE_BUILD_NUMBER = 1262;
 
+// Writes the objects of a level. All of them are listed first, with AddObject.
+// A pointer to an object is then saved as its place in the list, and is NULL
+// after loading if it wasn't listed.
 class idSaveGame {
 public:
 	idSaveGame( idFile *savefile );
@@ -102,6 +105,9 @@ private:
 	void CallSave_r( const idTypeInfo *cls, const idClass *obj );
 };
 
+// Reads them back, in the same order. All objects exist before the first of
+// them is restored, so a pointer read in Restore is valid but what it points to
+// may still be empty.
 class idRestoreGame {
 public:
 	idRestoreGame( idFile *savefile );

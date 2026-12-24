@@ -88,6 +88,7 @@ private:
 	idWinVar *var;
 };
 
+// The registers of one window.
 class idRegisterList {
 public:
 	idRegisterList();

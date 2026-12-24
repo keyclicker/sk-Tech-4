@@ -599,7 +599,8 @@ protected:
 	void ApplyFriction( float invTimeStep ) override;
 };
 
-// vehicle suspension
+// vehicle suspension: a wheel that isn't a body, but a trace from body1 down to
+// the ground. Holds up the chassis with a spring, and drives and steers it.
 class idAFConstraint_Suspension : public idAFConstraint {
 public:
 	idAFConstraint_Suspension();
@@ -647,6 +648,7 @@ protected:
 //
 //===============================================================
 
+// What changes when a body moves.
 struct AFBodyPState_t {
 	idVec3 worldOrigin;     // position in world space
 	idMat3 worldAxis;       // axis at worldOrigin
@@ -654,6 +656,9 @@ struct AFBodyPState_t {
 	idVec6 externalForce;   // external force and torque applied to body
 };
 
+// A rigid part of the figure, like a lower arm. idPhysics_AF owns it after
+// AddBody. The id is its place in the list of bodies and changes when a body
+// before it is deleted.
 class idAFBody {
 	friend class idPhysics_AF;
 	friend class idAFTree;
@@ -811,6 +816,8 @@ private:
 //
 //===============================================================
 
+// Bodies that are connected by primary constraints, without loops. The forces
+// in a tree are found in linear time, other constraints need the LCP solver.
 class idAFTree {
 	friend class idPhysics_AF;
 
@@ -835,6 +842,7 @@ private:
 //
 //===============================================================
 
+// The state of the whole figure: at rest, and since when it moves.
 struct AFPState_t {
 	int    atRest;       // >= 0 if articulated figure is at rest
 	float  noMoveTime;   // time the articulated figure is hardly moving
@@ -843,11 +851,17 @@ struct AFPState_t {
 	idVec6 pushVelocity; // velocity with which the af is pushed
 };
 
+// A body that hit something in this step.
 struct AFCollision_t {
 	trace_t   trace;
 	idAFBody *body;
 };
 
+// An articulated figure: bodies held together by constraints, for ragdolls,
+// vehicles and the like. It owns both.
+//
+// AddBody and AddConstraint don't take effect at once, the trees are rebuilt at
+// the next step. After it hardly moved for a while, it rests and costs nothing.
 class idPhysics_AF : public idPhysics_Base {
 public:
 	CLASS_PROTOTYPE( idPhysics_AF );

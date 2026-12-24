@@ -43,6 +43,7 @@ of the render model which can fracture.
 ==============================================================================
 */
 
+// A piece of the glass, with physics of its own once it drops.
 struct shard_t {
 	idClipModel             *clipModel;
 	idFixedWinding           winding;

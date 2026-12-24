@@ -41,6 +41,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     C/C++ compatible pre-compiler
 
+    Reads tokens like an idLexer, but follows the #include, #define and #if
+    directives on the way. Used where a text may have them: scripts and GUIs.
+
 ==============================================================================
 */
 

@@ -39,6 +39,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Numerical solvers for ordinary differential equations.
 
+    Moves a state, which is an array of floats, from t0 to t1 with the
+    function that tells its derivatives. The rigid body physics uses it.
+
 ==============================================================================
 */
 
@@ -66,7 +69,7 @@ protected:
 
 //===============================================================
 //
-//	idODE_Euler
+//	idODE_Euler - one step with the derivatives at t0
 //
 //===============================================================
 
@@ -84,7 +87,7 @@ protected:
 
 //===============================================================
 //
-//	idODE_Midpoint
+//	idODE_Midpoint - one step with the derivatives in the middle
 //
 //===============================================================
 
@@ -103,7 +106,7 @@ protected:
 
 //===============================================================
 //
-//	idODE_RK4
+//	idODE_RK4 - fourth order Runge-Kutta
 //
 //===============================================================
 
@@ -125,7 +128,8 @@ protected:
 
 //===============================================================
 //
-//	idODE_RK4Adaptive
+//	idODE_RK4Adaptive - fourth order Runge-Kutta with a step size that
+//	adapts to the error. It may stop before t1.
 //
 //===============================================================
 

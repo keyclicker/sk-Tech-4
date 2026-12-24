@@ -35,12 +35,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idUserInterfaceLocal;
 
+// A marker on the time line.
 struct markerData_t {
 	int               time;
 	const idMaterial *mat;
 	idRectangle       rect;
 };
 
+// The time line of a recorded game: health, stamina and so on as a graph from a
+// file, with markers to jump to.
 class idMarkerWindow : public idWindow {
 public:
 	idMarkerWindow( idDeviceContext *d, idUserInterfaceLocal *gui );

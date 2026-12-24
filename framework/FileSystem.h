@@ -103,6 +103,8 @@ struct urlDownload_t {
 	dlStatus_t status;
 };
 
+// A download that its caller polls for "completed". There is no HTTP client,
+// each one fails at once.
 struct backgroundDownload_t {
 	idFile       *f; // takes what is downloaded
 	urlDownload_t url;

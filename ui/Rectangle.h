@@ -34,7 +34,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #pragma once
 
 //
-// simple rectangle
+// simple rectangle, in the 640 x 480 pixels of the virtual screen
 //
 extern void RotateVector( idVec3 &v, idVec3 origin, float a, float c, float s );
 class idRectangle {
@@ -186,6 +186,8 @@ ID_INLINE float &idRectangle::operator[]( int index ) {
 	return numbers[index];
 }
 
+// A list of rectangles. Only idDeviceContext::GetTextRegion speaks of it, which
+// returns none.
 class idRegion {
 public:
 	idRegion() = default;

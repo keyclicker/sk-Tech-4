@@ -37,7 +37,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 /*
 ==============================================================================
 
-    Ingame cursor.
+    The mark at the point where a dragged entity is held.
 
 ==============================================================================
 */
@@ -98,11 +98,14 @@ private:
 
 ==============================================================================
 */
+
+// A class that can be selected, and the spawn arg to show next to it.
 struct selectedTypeInfo_t {
 	idTypeInfo *typeInfo;
 	idStr       textKey;
 };
 
+// Selects entities in the running game, for g_editEntityMode and the editors.
 class idEditEntities {
 public:
 	idEditEntities();

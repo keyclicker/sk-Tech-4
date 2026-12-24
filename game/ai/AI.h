@@ -113,7 +113,7 @@ enum moveStatus_t {
 
 #define DI_NODIR -1
 
-// obstacle avoidance
+// Which way to go around the obstacles right in front of a monster.
 struct obstaclePath_t {
 	idVec3    seekPos;       // seek position avoiding obstacles
 	idEntity *firstObstacle; // if != NULL the first obstacle along the path
@@ -136,6 +136,7 @@ enum stopEvent_t {
 	SE_LAND = BIT( 4 )
 };
 
+// Where a move ends, and the event that stops it.
 struct predictedPath_t {
 	idVec3          endPos;         // final position
 	idVec3          endVelocity;    // velocity at end position
@@ -172,6 +173,7 @@ extern const idEventDef AI_RandomPath;
 
 class idPathCorner;
 
+// Smoke that comes out of a joint, from the spawn args or an animation.
 struct particleEmitter_t {
 	particleEmitter_t() {
 		particle = nullptr;
@@ -184,6 +186,7 @@ struct particleEmitter_t {
 };
 
 #ifdef _D3XP
+// A particle system on a joint, which scripts and animations turn on by name.
 struct funcEmitter_t {
 	char           name[64];
 	idFuncEmitter *particle;
@@ -191,6 +194,8 @@ struct funcEmitter_t {
 };
 #endif
 
+// The move that a monster is making: the command, the goal and how it goes. A
+// part of idAI that can be saved and put back, to do something else in between.
 class idMoveState {
 public:
 	idMoveState();
@@ -221,6 +226,7 @@ public:
 	int                   anim;
 };
 
+// Finds an area that can't be seen from a position. Holds a PVS while it lives.
 class idAASFindCover : public idAASCallback {
 public:
 	idAASFindCover( const idVec3 &hideFromPos );
@@ -233,6 +239,7 @@ private:
 	int         PVSAreas[idEntity::MAX_PVS_AREAS];
 };
 
+// Finds an area that is far enough from a position, and still in its sight.
 class idAASFindAreaOutOfRange : public idAASCallback {
 public:
 	idAASFindAreaOutOfRange( const idVec3 &targetPos, float maxDist );
@@ -244,6 +251,8 @@ private:
 	float  maxDistSqr;
 };
 
+// Finds an area from which the monster can shoot its target. Holds a PVS while
+// it lives.
 class idAASFindAttackPosition : public idAASCallback {
 public:
 	idAASFindAttackPosition( const idAI *self, const idMat3 &gravityAxis,
@@ -263,6 +272,12 @@ private:
 	int         PVSAreas[idEntity::MAX_PVS_AREAS];
 };
 
+// A monster or a character that thinks. What it wants to do is written in its
+// script object, see script/ai_*.script; this class gives the scripts senses,
+// moves and attacks as events, and carries out the current move each frame.
+//
+// Its motion comes from the animations, for a walking monster. The AAS only
+// says where to turn.
 class idAI : public idActor {
 public:
 	CLASS_PROTOTYPE( idAI );
@@ -761,6 +776,8 @@ protected:
 #endif
 };
 
+// A place and a cone in front of it. A monster stands there and attacks who is
+// in the cone. Triggers switch it on and off.
 class idCombatNode : public idEntity {
 public:
 	CLASS_PROTOTYPE( idCombatNode );

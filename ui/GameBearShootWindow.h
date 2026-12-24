@@ -35,6 +35,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 class idGameBearShootWindow;
 
+// A picture that moves and turns, with a position on the window.
 class BSEntity {
 public:
 	const idMaterial *material;
@@ -70,6 +71,8 @@ public:
 private:
 };
 
+// A game in a gui: shoot a bear with a turret so that it lands on the goal, in
+// changing wind. The gui starts it and gives the input through variables.
 class idGameBearShootWindow : public idWindow {
 public:
 	idGameBearShootWindow( idDeviceContext *d, idUserInterfaceLocal *gui );

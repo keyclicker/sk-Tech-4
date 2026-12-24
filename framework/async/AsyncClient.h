@@ -39,6 +39,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
   Network Client for asynchronous networking.
 
+  Sends user commands and takes snapshots. In between it predicts the
+  game, ahead of the last snapshot.
+
 ==============================================================================
 */
 

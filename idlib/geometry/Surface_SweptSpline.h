@@ -39,6 +39,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Swept Spline surface.
 
+    The tube that comes out when one spline is moved along another. The w of a
+    knot is its texture coordinate. Takes over both splines and deletes them.
+    There are no triangles before Tessellate.
+
 ==============================================================================
 */
 

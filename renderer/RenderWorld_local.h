@@ -47,6 +47,8 @@ struct portal_t {
 	struct doublePortal_t *doublePortal;
 };
 
+// A portal between two areas, seen from both of them. The game and scripts know
+// it by its handle, which is its index plus one.
 struct doublePortal_t {
 	struct portal_t *portals[2];
 
@@ -60,6 +62,8 @@ struct doublePortal_t {
 	doublePortal_t     *nextFoggedPortal;
 };
 
+// A part of the map that can only be seen through portals. Its geometry is the
+// static model "_area<number>".
 struct portalArea_t {
 	int areaNum;
 
@@ -74,6 +78,8 @@ struct portalArea_t {
 
 static const int CHILDREN_HAVE_MULTIPLE_AREAS = -2;
 static const int AREANUM_SOLID = -1;
+
+// A node of the BSP tree that finds the area of a point.
 struct areaNode_t {
 	idPlane plane;
 	int     children[2]; // negative numbers are (-1 - areaNumber), 0 = solid
@@ -82,6 +88,8 @@ struct areaNode_t {
 	                            // CHILDREN_HAVE_MULTIPLE_AREAS
 };
 
+// Implements idRenderWorld. Entities and lights are linked to all areas they
+// touch, and to each other by idInteraction.
 class idRenderWorldLocal : public idRenderWorld {
 public:
 	idRenderWorldLocal();

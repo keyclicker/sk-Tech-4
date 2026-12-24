@@ -39,6 +39,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Orthogonal Frustum
 
+    A pyramid with its top at the origin, looking down the first axis and cut by
+    the near and the far plane. "Orthogonal" are its sides: left and right
+    mirror each other, and so do up and down. Used to cull lights, shadows and
+    interactions.
+
 ==============================================================================
 */
 

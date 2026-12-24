@@ -42,6 +42,9 @@ extern const idEventDef EV_Disable;
 
   Trigger base.
 
+  The base of the volumes that do something when an entity touches them. They
+  trigger their targets and can call a script function.
+
 ==============================================================================
 */
 

@@ -127,6 +127,8 @@ struct drawSurf_t {
 	// specular directions for non vertex program cards, skybox texcoords, etc
 };
 
+// A pyramid from the light, that shadow volumes are made in. A point light has
+// one for each side.
 struct shadowFrustum_t {
 	int     numPlanes; // this is always 6 for now
 	idPlane planes[6];
@@ -188,6 +190,8 @@ public:
 	virtual void RemoveDecals() = 0;
 };
 
+// A light def: what the game gave and what follows from it. That is made again
+// when the light changes, and with it all its interactions go.
 class idRenderLightLocal : public idRenderLight {
 public:
 	idRenderLightLocal();
@@ -251,6 +255,8 @@ public:
 	struct doublePortal_t *foggedPortals;
 };
 
+// An entity def: what the game gave, the areas it is in and its interactions.
+// If the model is dynamic the one made for the last view is kept here.
 class idRenderEntityLocal : public idRenderEntity {
 public:
 	idRenderEntityLocal();
@@ -1722,6 +1728,7 @@ TR_TRACE
 =============================================================
 */
 
+// What a ray hit of one surface, in the space of the surface.
 struct localTrace_t {
 	float  fraction;
 	// only valid if fraction < 1.0

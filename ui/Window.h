@@ -116,6 +116,7 @@ struct wexpName_t {
 	idStr name;
 };
 
+// A variable that every window has, and its type.
 struct idRegEntry {
 	const char         *name;
 	idRegister::REGTYPE type;
@@ -123,6 +124,7 @@ struct idRegEntry {
 
 class idWindow;
 
+// A script that runs a number of milliseconds after the time line started.
 struct idTimeLineEvent {
 	int             time = 0;
 	idGuiScriptList event;
@@ -131,6 +133,7 @@ struct idTimeLineEvent {
 	size_t Size() { return sizeof( *this ) + event.Size(); }
 };
 
+// A script that the game or another script runs by its name.
 class rvNamedEvent {
 public:
 	explicit rvNamedEvent( const char *name ) : mName( name ) {}
@@ -148,6 +151,11 @@ struct idTransitionData {
 
 class idSliderWindow;
 class idUserInterfaceLocal;
+
+// A rectangle of a gui with everything it can have: look, scripts, children.
+// The other window types derive from it. Children are placed relative to it and
+// drawn over it. One without scripts and children becomes an idSimpleWindow,
+// which is smaller.
 class idWindow {
 public:
 	idWindow( idDeviceContext *d, idUserInterfaceLocal *gui );

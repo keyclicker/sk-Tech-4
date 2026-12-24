@@ -53,6 +53,8 @@ class idRotation;
 class idMat3;
 class idMat4;
 
+// Three turns in degrees. A positive pitch looks down. Angles are what maps,
+// view angles and scripts use, for chaining rotations take idMat3 or idQuat.
 class idAngles {
 public:
 	float pitch;

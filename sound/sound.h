@@ -303,9 +303,13 @@ public:
 
     SOUND SYSTEM
 
+    Owns the audio device and the samples. Many sound worlds can exist, but
+    only the one set with SetPlayingSoundWorld is heard.
+
 ==============================================================================
 */
 
+// What a channel plays, for com_showSoundDecoders.
 struct soundDecoderInfo_t {
 	idStr name;
 	idStr format;

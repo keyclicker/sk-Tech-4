@@ -37,7 +37,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 /*
 ==============================================================================
 
-  Generic light.
+  A light, with the lamp that it comes from if it has a model.
 
 ==============================================================================
 */
@@ -46,6 +46,9 @@ extern const idEventDef EV_Light_GetLightParm;
 extern const idEventDef EV_Light_SetLightParm;
 extern const idEventDef EV_Light_SetLightParms;
 
+// Triggers dim it by one level and turn it on again after the last one. A lamp
+// that takes damage breaks: it changes its model and goes out or flickers. The
+// renderer has its own copy of the light, which Present updates.
 class idLight : public idEntity {
 public:
 	CLASS_PROTOTYPE( idLight );

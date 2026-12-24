@@ -39,6 +39,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Drag force
 
+    Pulls a point of a body to a position, for dragging things in the game with
+    g_dragEntity. It sets the velocities directly and is not a real force.
+
 ==============================================================================
 */
 

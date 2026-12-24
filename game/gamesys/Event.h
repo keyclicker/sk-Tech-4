@@ -34,9 +34,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 /*
-sys_event.h
+Events
 
-Event are used for scheduling tasks and for linking script commands.
+Used for scheduling tasks and for linking script commands.
 */
 #pragma once
 

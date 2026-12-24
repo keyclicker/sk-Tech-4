@@ -39,6 +39,10 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Articulated Figure
 
+    The text form of a ragdoll: bodies, the constraints between them, and
+    the joints of the model that each body moves. The game makes an
+    idPhysics_AF of it, and the editor writes it back.
+
 ==============================================================================
 */
 
@@ -63,6 +67,9 @@ enum declAFJointMod_t {
 using getJointTransform_t = bool ( * )( void *model, const idJointMat *frame,
 	const char *jointName, idVec3 &origin, idMat3 &axis );
 
+// A point or direction of the figure, given as coordinates, by a joint, or by
+// the line between two joints. ToVec3 has no answer for the last two before
+// Finish was called with a pose of the model.
 class idAFVector {
 public:
 	enum {
@@ -90,6 +97,7 @@ private:
 	bool           negate;
 };
 
+// A rigid body: its shape, its place, and which joints it takes along.
 class idDeclAF_Body {
 public:
 	idStr            name;
@@ -116,6 +124,8 @@ public:
 	void SetDefault( const idDeclAF *file );
 };
 
+// What holds two bodies together. Which members mean something depends on the
+// type.
 class idDeclAF_Constraint {
 public:
 	idStr                  name;
@@ -144,6 +154,7 @@ public:
 	void SetDefault( const idDeclAF *file );
 };
 
+// The whole figure, with the values that its bodies share.
 class idDeclAF : public idDecl {
 	friend class idAFFileManager;
 

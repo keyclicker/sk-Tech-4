@@ -42,6 +42,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
+// Ties a joint of the animated model to a body of the articulated figure.
 struct jointConversion_t {
 	int              bodyId;          // id of the body
 	jointHandle_t    jointHandle;     // handle of joint this body modifies
@@ -50,12 +51,19 @@ struct jointConversion_t {
 	idMat3           jointBodyAxis;   // axis of body relative to joint
 };
 
+// A body of the figure touches this entity.
 struct afTouch_t {
 	idEntity    *touchedEnt;
 	idClipModel *touchedClipModel;
 	idAFBody    *touchedByBody;
 };
 
+// Connects the articulated figure of an entity, its ragdoll, with the entity's
+// animated model. A member of the entity that owns both.
+//
+// Load alone doesn't make a ragdoll. Until Start, ChangePose can only move the
+// bodies along with the animation. After it, the figure is the physics of the
+// entity and moves the joints of the model.
 class idAF {
 public:
 	idAF();

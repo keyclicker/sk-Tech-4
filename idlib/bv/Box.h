@@ -39,6 +39,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Oriented Bounding Box
 
+    A center, a rotation and the extents, which are half of the size along each
+    axis of the rotation.
+
 ==============================================================================
 */
 
