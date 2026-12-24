@@ -165,7 +165,6 @@ int idWinding2D::Split( const idVec3 &plane, const float epsilon,
 	idVec2        mid;
 	idWinding2D  *f;
 	idWinding2D  *b;
-	int           maxpts;
 
 	counts[0] = counts[1] = counts[2] = 0;
 
@@ -197,8 +196,10 @@ int idWinding2D::Split( const idVec3 &plane, const float epsilon,
 		return SIDE_FRONT;
 	}
 
-	// cant use counts[0]+2 because of fp grouping errors
-	maxpts = numPoints + 4;
+	if ( Max( counts[SIDE_FRONT], counts[SIDE_BACK] ) + counts[SIDE_ON] + 2
+		> MAX_POINTS_ON_WINDING_2D ) {
+		idLib::common->FatalError( "idWinding2D::Split: too many points" );
+	}
 
 	*front = f = new idWinding2D;
 	*back = b = new idWinding2D;

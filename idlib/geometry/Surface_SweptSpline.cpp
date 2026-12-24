@@ -166,7 +166,7 @@ void idSurface_SweptSpline::Tessellate(
 	totalTime = sweptSpline->GetTime( sweptSpline->GetNumValues() - 1 )
 		- sweptSpline->GetTime( 0 ) + sweptSpline->GetCloseTime();
 	sweptSplineDiv =
-		sweptSpline->GetBoundaryType() == idCurve_Spline<idVec3>::BT_CLOSED
+		sweptSpline->GetBoundaryType() == idCurve_Spline<idVec4>::BT_CLOSED
 		? sweptSplineSubdivisions
 		: sweptSplineSubdivisions - 1;
 	baseOffset = ( splineSubdivisions - 1 ) * sweptSplineSubdivisions;
@@ -182,7 +182,7 @@ void idSurface_SweptSpline::Tessellate(
 	// sweep the spline
 	totalTime = spline->GetTime( spline->GetNumValues() - 1 )
 		- spline->GetTime( 0 ) + spline->GetCloseTime();
-	splineDiv = spline->GetBoundaryType() == idCurve_Spline<idVec3>::BT_CLOSED
+	splineDiv = spline->GetBoundaryType() == idCurve_Spline<idVec4>::BT_CLOSED
 		? splineSubdivisions
 		: splineSubdivisions - 1;
 	splineMat.Identity();

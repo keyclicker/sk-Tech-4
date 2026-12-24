@@ -4646,7 +4646,7 @@ idMatX::Cholesky_UpdateRowColumn
 bool idMatX::Cholesky_UpdateRowColumn( const idVecX &v, int r ) {
 	int    i, j;
 	double sum;
-	float *original, *y;
+	float *original;
 	idVecX addSub;
 
 	assert( numRows == numColumns );
@@ -4674,7 +4674,6 @@ bool idMatX::Cholesky_UpdateRowColumn( const idVecX &v, int r ) {
 
 	} else {
 		original = (float *)_alloca16( numColumns * sizeof( float ) );
-		y = (float *)_alloca16( numColumns * sizeof( float ) );
 
 		// calculate original row/column of matrix
 		for ( i = 0; i < numRows; i++ ) {
@@ -4685,7 +4684,7 @@ bool idMatX::Cholesky_UpdateRowColumn( const idVecX &v, int r ) {
 			original[i] = sum;
 		}
 
-		// solve for y in L * y = original + v
+		// solve for the new row y in L * y = original + v
 		for ( i = 0; i < r; i++ ) {
 			sum = original[i] + v[i];
 			for ( j = 0; j < i; j++ ) {
