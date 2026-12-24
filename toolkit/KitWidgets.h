@@ -57,12 +57,59 @@ bool KitCheckbox( idKit &ui, std::string_view label, bool &value,
 bool KitChoice( idKit &ui, std::string_view label, int &chosen,
 	std::span<const std::string_view> names, const kitOptions_t &options = {} );
 
+// One of many, in a list that opens
+bool KitDropdown( idKit &ui, std::string_view label, int &chosen,
+	std::span<const std::string_view> names, const kitOptions_t &options = {} );
+
 // A line between two parts of a column or a row
 void KitSeparator( idKit &ui );
 
 // As large as the layout says, stretched
 void KitImage(
 	idKit &ui, std::string_view label, kitImage_t image, kitLayout_t layout );
+
+/*
+==============================================================================
+
+    Values that change bit by bit
+
+    A drag changes one many times, and is one step for an undo.
+
+==============================================================================
+*/
+
+enum kitEdit_t : uint8_t {
+	KIT_EDIT_NONE = 0,
+	KIT_EDIT_CHANGING, // it is another one now, and may change again
+	KIT_EDIT_DONE      // the user has let it go, with a value that is new
+};
+
+struct kitNumber_t {
+	double min = -1e30;
+	double max = 1e30; // with both, the field shows how far it is
+	double step = 0.1; // of an arrow key and of a pixel of a drag
+	int    decimals = 3;
+
+	std::string_view unit; // behind the number, "°" or " m"
+};
+
+// Drag it, type into it, step it with the arrows. Shift is finer, ctrl goes
+// to round numbers
+kitEdit_t KitNumber( idKit &ui, std::string_view label, double &value,
+	const kitNumber_t &number = {}, const kitOptions_t &options = {} );
+
+struct kitText_t {
+	std::string_view hint;         // shown while it is empty
+	bool             live = false; // the value follows every letter
+};
+
+// Enter and leaving the field take the text over, escape gives it up
+kitEdit_t KitTextField( idKit &ui, std::string_view label, std::string &value,
+	const kitText_t &text = {}, const kitOptions_t &options = {} );
+
+// A color, and the numbers that it is made of when it is pressed
+kitEdit_t KitSwatch( idKit &ui, std::string_view label, kitColor_t &color,
+	const kitOptions_t &options = {} );
 
 /*
 ==============================================================================
