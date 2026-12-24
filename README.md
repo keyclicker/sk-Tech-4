@@ -80,6 +80,7 @@ has no multiplayer assets, so nobody can join its server.
 | `game`      | Doom 3 and, with `_D3XP`, Resurrection of Evil       |
 | `sys`       | Platform layer                                       |
 | `tools`     | Map compilers                                        |
+| `edit`      | Editing API: operations on projects and content      |
 | `external`  | Vendored codecs                                      |
 | `cmake`     | Compiler options and the game module function         |
 | `tests`     | Tests that need no game data                         |

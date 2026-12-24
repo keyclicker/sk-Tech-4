@@ -46,6 +46,7 @@ add_subdirectory( renderer )
 add_subdirectory( sound )
 add_subdirectory( ui )
 add_subdirectory( tools )
+add_subdirectory( edit )
 add_subdirectory( game )
 add_subdirectory( sys )
 
