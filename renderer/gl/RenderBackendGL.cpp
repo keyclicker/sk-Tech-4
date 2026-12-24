@@ -97,7 +97,6 @@ static void R_CheckRequiredExtensions() {
 
 	// GL_ARB_multitexture
 	QGL_LoadExtension( qglMultiTexCoord2fARB, "glMultiTexCoord2fARB" );
-	QGL_LoadExtension( qglMultiTexCoord2fvARB, "glMultiTexCoord2fvARB" );
 	QGL_LoadExtension( qglActiveTextureARB, "glActiveTextureARB" );
 	QGL_LoadExtension( qglClientActiveTextureARB, "glClientActiveTextureARB" );
 
@@ -111,7 +110,6 @@ static void R_CheckRequiredExtensions() {
 
 	// GL_ARB_vertex_buffer_object
 	QGL_LoadExtension( qglBindBufferARB, "glBindBufferARB" );
-	QGL_LoadExtension( qglDeleteBuffersARB, "glDeleteBuffersARB" );
 	QGL_LoadExtension( qglGenBuffersARB, "glGenBuffersARB" );
 	QGL_LoadExtension( qglBufferDataARB, "glBufferDataARB" );
 	QGL_LoadExtension( qglBufferSubDataARB, "glBufferSubDataARB" );
@@ -125,7 +123,6 @@ static void R_CheckRequiredExtensions() {
 	QGL_LoadExtension( qglProgramStringARB, "glProgramStringARB" );
 	QGL_LoadExtension( qglBindProgramARB, "glBindProgramARB" );
 	QGL_LoadExtension( qglDeleteProgramsARB, "glDeleteProgramsARB" );
-	QGL_LoadExtension( qglGenProgramsARB, "glGenProgramsARB" );
 	QGL_LoadExtension(
 		qglProgramEnvParameter4fvARB, "glProgramEnvParameter4fvARB" );
 	QGL_LoadExtension(
@@ -174,12 +171,6 @@ static void R_CheckOptionalExtensions() {
 		common->Printf( "...using %s\n", "GL_1.4_texture_lod_bias" );
 	} else {
 		common->Printf( "X..%s not found\n", "GL_1.4_texture_lod_bias" );
-	}
-
-	// GL_EXT_texture3D (not currently used for anything)
-	glCaps.texture3DAvailable = R_CheckExtension( "GL_EXT_texture3D" );
-	if ( glCaps.texture3DAvailable ) {
-		QGL_LoadExtension( qglTexImage3D, "glTexImage3D" );
 	}
 
 	// GL_EXT_depth_bounds_test

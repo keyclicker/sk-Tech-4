@@ -126,8 +126,6 @@ GLExtension_t GLimp_ExtensionPointer( const char *name ) {
 		{ "glGenTextures", reinterpret_cast<GLExtension_t>( Null_GenObjects ) },
 		{ "glGenBuffersARB",
 			reinterpret_cast<GLExtension_t>( Null_GenObjects ) },
-		{ "glGenProgramsARB",
-			reinterpret_cast<GLExtension_t>( Null_GenObjects ) },
 	};
 
 	for ( const auto &answer : answers ) {

@@ -57,7 +57,6 @@ struct glCaps_t {
 
 	bool anisotropicAvailable;
 	bool textureLODBiasAvailable;
-	bool texture3DAvailable;
 	bool depthBoundsTestAvailable;
 };
 

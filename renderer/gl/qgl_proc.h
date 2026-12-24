@@ -112,9 +112,7 @@ QGLPROC( glNormalPointer, void,
 QGLPROC( glOrtho, void,
 	( GLdouble left, GLdouble right, GLdouble bottom, GLdouble top,
 		GLdouble zNear, GLdouble zFar ) )
-QGLPROC( glPixelStorei, void, ( GLenum pname, GLint param ) )
 QGLPROC( glPixelZoom, void, ( GLfloat xfactor, GLfloat yfactor ) )
-QGLPROC( glPointSize, void, ( GLfloat size ) )
 QGLPROC( glPolygonMode, void, ( GLenum face, GLenum mode ) )
 QGLPROC( glPolygonOffset, void, ( GLfloat factor, GLfloat units ) )
 QGLPROC( glPopAttrib, void, () )
@@ -150,9 +148,6 @@ QGLPROC( glTexImage2D, void,
 		GLsizei height, GLint border, GLenum format, GLenum type,
 		const GLvoid *pixels ) )
 QGLPROC( glTexParameterf, void, ( GLenum target, GLenum pname, GLfloat param ) )
-QGLPROC( glTexParameterfv, void,
-	( GLenum target, GLenum pname, const GLfloat *params ) )
-QGLPROC( glTexParameteri, void, ( GLenum target, GLenum pname, GLint param ) )
 QGLPROC( glTexSubImage2D, void,
 	( GLenum target, GLint level, GLint xoffset, GLint yoffset, GLsizei width,
 		GLsizei height, GLenum format, GLenum type, const GLvoid *pixels ) )
@@ -176,28 +171,21 @@ QGLPROC_EXT( glClientActiveTextureARB, void, ( GLenum texture ) )
 QGLPROC_EXT( glCompressedTexImage2DARB, void,
 	( GLenum target, GLint level, GLenum internalformat, GLsizei width,
 		GLsizei height, GLint border, GLsizei imageSize, const GLvoid *data ) )
-QGLPROC_EXT( glDeleteBuffersARB, void, ( GLsizei n, const GLuint *buffers ) )
 QGLPROC_EXT( glDeleteProgramsARB, void, ( GLsizei n, const GLuint *programs ) )
 QGLPROC_EXT( glDepthBoundsEXT, void, ( GLclampd zmin, GLclampd zmax ) )
 QGLPROC_EXT( glDisableVertexAttribArrayARB, void, ( GLuint index ) )
 QGLPROC_EXT( glEnableVertexAttribArrayARB, void, ( GLuint index ) )
 QGLPROC_EXT( glGenBuffersARB, void, ( GLsizei n, GLuint *buffers ) )
-QGLPROC_EXT( glGenProgramsARB, void, ( GLsizei n, GLuint *programs ) )
 QGLPROC_EXT( glGetCompressedTexImageARB, void,
 	( GLenum target, GLint level, GLvoid *img ) )
 QGLPROC_EXT(
 	glMultiTexCoord2fARB, void, ( GLenum target, GLfloat s, GLfloat t ) )
-QGLPROC_EXT( glMultiTexCoord2fvARB, void, ( GLenum target, const GLfloat *v ) )
 QGLPROC_EXT( glProgramEnvParameter4fvARB, void,
 	( GLenum target, GLuint index, const GLfloat *params ) )
 QGLPROC_EXT( glProgramLocalParameter4fvARB, void,
 	( GLenum target, GLuint index, const GLfloat *params ) )
 QGLPROC_EXT( glProgramStringARB, void,
 	( GLenum target, GLenum format, GLsizei len, const GLvoid *string ) )
-QGLPROC_EXT( glTexImage3D, void,
-	( GLenum target, GLint level, GLint internalformat, GLsizei width,
-		GLsizei height, GLsizei depth, GLint border, GLenum format, GLenum type,
-		const GLvoid *pixels ) )
 QGLPROC_EXT( glVertexAttribPointerARB, void,
 	( GLuint index, GLint size, GLenum type, GLboolean normalized,
 		GLsizei stride, const GLvoid *pointer ) )
