@@ -157,6 +157,7 @@ Outline:
       - [ ] 3.1.2 Lossless maps, history, entities, brushes, patches
             - [x] The library: documents and history (#96), maps (#97),
                   geometry (#98)
+            - [x] Documents of a session, dry runs, atomic batches (#100)
             - [ ] The operations on top of it
       - [ ] 3.1.3 Assets: decls, references, images, compilers
       - [ ] 3.1.4 The running game: state, input, pictures, tests

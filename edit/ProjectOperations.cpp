@@ -11,7 +11,7 @@
 ProjectCreate
 ================
 */
-static editResult_t ProjectCreate(
+static editResult_t<idJson> ProjectCreate(
 	idEditSession &session, const idEditParms &parms ) {
 	idEditProject project;
 
@@ -42,7 +42,13 @@ static editResult_t ProjectCreate(
 		project.content = parms.GetString( "content" );
 	}
 
-	return project.Create().transform( [&] { return project.ToJson(); } );
+	return project.Create( session.IsDryRun() )
+		.transform( [&]( const std::vector<editFileChange_t> &files ) {
+			for ( const editFileChange_t &file : files ) {
+				session.AddFile( file );
+			}
+			return project.ToJson();
+		} );
 }
 
 /*
@@ -50,7 +56,7 @@ static editResult_t ProjectCreate(
 ProjectInfo
 ================
 */
-static editResult_t ProjectInfo(
+static editResult_t<idJson> ProjectInfo(
 	idEditSession &session, const idEditParms &parms ) {
 	return session.GetProject().transform(
 		[]( const idEditProject *project ) { return project->ToJson(); } );
@@ -93,7 +99,7 @@ An exit code alone proves nothing: a map that ends in an error drops the
 player to the menu, and the game goes on
 ================
 */
-static editResult_t ProjectRun(
+static editResult_t<idJson> ProjectRun(
 	idEditSession &session, const idEditParms &parms ) {
 	const auto project = session.GetProject();
 	if ( !project ) {
@@ -205,6 +211,7 @@ void Project_AddOperations( idEditOperationTable &table ) {
 				.defaultValue = "" },
 		},
 		.changes = true,
+		.writesFiles = true,
 		.function = ProjectCreate,
 	} );
 

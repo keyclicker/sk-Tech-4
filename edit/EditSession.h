@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "EditDocuments.h"
 #include "EditOperation.h"
 #include "EditProject.h"
 
@@ -44,10 +45,17 @@ public:
 
 // what an operation has to say
 struct editAnswer_t {
-	editResult_t               result;
+	editResult_t<idJson>       result;
 	std::vector<editWarning_t> warnings;
 
 	idJson ToJson() const;
+};
+
+// when the changes of an operation get into the files
+enum editSaving_t {
+	EDIT_SAVE_EACH,   // after every operation
+	EDIT_SAVE_AT_END, // all of them in Finish, if none has failed
+	EDIT_SAVE_NEVER   // a dry run: answers have the changes as diffs
 };
 
 // What the person or the program at the other end has chosen
@@ -56,6 +64,9 @@ struct editSettings_t {
 	std::string           dataSource; // who said so
 	std::filesystem::path project;    // its folder, or empty
 	std::filesystem::path programs;   // the folder that has sktech4 in it
+
+	editSaving_t saving = EDIT_SAVE_EACH;
+	std::string  author; // of the steps in the history
 };
 
 /*
@@ -64,7 +75,12 @@ struct editSettings_t {
     A session
 
     Runs operations one after another and keeps what they share: the project,
-    the engine and, from step 3.1.2 on, open documents and their history.
+    the engine, the open documents and their history.
+
+    An operation that changes something is one step of the history. If it
+    fails, or its files can't be written, nothing has changed. Its result is
+    an object, and gets `files` from here: what was written, or with `dryRun`
+    what would have been, with diffs.
 
 ==============================================================================
 */
@@ -78,7 +94,19 @@ public:
 	// are answers like any other
 	editAnswer_t Run( std::string_view name, const idJson &parms );
 
+	// The end of a session with EDIT_SAVE_AT_END: write everything or nothing.
+	// The files are in the answer
+	editAnswer_t Finish();
+
 	const editSettings_t &GetSettings() const { return settings; }
+
+	idEditDocuments &Documents() { return documents; }
+	idEditHistory &History() { return history; }
+
+	// For an operation that writes files by itself: write none if it is true,
+	// and tell of each with AddFile either way
+	bool IsDryRun() const { return settings.saving == EDIT_SAVE_NEVER; }
+	void AddFile( editFileChange_t file );
 
 	// the project, which is read when the first operation asks for it
 	std::expected<const idEditProject *, editError_t> GetProject();
@@ -97,5 +125,19 @@ private:
 	std::optional<idEditProject> project;
 	std::vector<editWarning_t>   warnings;
 
-	editResult_t RunOperation( std::string_view name, const idJson &parms );
+	// documents tell the history when they go, so it goes last
+	idEditHistory                 history;
+	idEditDocuments               documents{ history };
+	std::vector<editFileChange_t> files;             // of the operation
+	std::vector<editFileChange_t> unsaved;           // for Finish
+	bool                          hasFailed = false; // an operation has
+
+	template<class function_t>
+	editAnswer_t Answer( const function_t &function );
+
+	editResult_t<idJson> RunOperation(
+		std::string_view name, const idJson &parms );
+	editResult_t<idJson> RunChange(
+		const idEditOperation &operation, const idEditParms &parms );
+	idJson FilesToJson( const std::vector<editFileChange_t> &list ) const;
 };

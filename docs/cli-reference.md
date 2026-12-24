@@ -57,6 +57,14 @@ Needs the files of the engine.
 
 - `path` (string, required): like `maps/game/a.map`
 
+## `file.write`
+
+Write a text file of the project. One of the game is not touched, the project
+gets a file that takes its place. Needs the files of the engine. Changes files.
+
+- `path` (string, required): like `script/my_mod.script`
+- `text` (string, required): all of the file, in characters of Latin-1
+
 ## `engine.info`
 
 The version of the engine, and which game data and project are in use.
@@ -81,5 +89,6 @@ The version of the engine, and which game data and project are in use.
 | `changed-on-disk` | 1 | somebody else wrote the file since it was read |
 | `nothing-to-undo` | 1 | there is no step to undo or redo |
 | `step-blocked` | 1 | a step can't be undone or redone before another one |
+| `batch-failed` | 1 | a line of an atomic batch failed, so nothing was written |
 | `engine-error` | 3 | the engine gave up on the operation, others may work |
 | `engine-broken` | 3 | the engine crashed or can't go on, sk4 ends |

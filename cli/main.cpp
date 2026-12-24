@@ -31,7 +31,8 @@ private:
 	FILE                      *out;
 	const idEditOperationTable table = EditOperations_All();
 
-	editResult_t Describe( const std::vector<std::string> &words ) const;
+	editResult_t<idJson> Describe(
+		const std::vector<std::string> &words ) const;
 	toolExit_t RunBatch( idEditSession &session, idToolOutput &output ) const;
 
 	static editAnswer_t RunLine(
@@ -59,7 +60,8 @@ static std::expected<idJson, editError_t> ParseJson( std::string_view text ) {
 idTool::Describe
 ================
 */
-editResult_t idTool::Describe( const std::vector<std::string> &words ) const {
+editResult_t<idJson> idTool::Describe(
+	const std::vector<std::string> &words ) const {
 	if ( words.size() > 1 ) {
 		const idEditOperation *operation = table.Find( words[1] );
 		if ( !operation ) {
@@ -161,6 +163,13 @@ toolExit_t idTool::RunBatch(
 		const toolExit_t exit = ExitCode( answer );
 		worst =
 			std::max( worst, exit == TOOL_ENGINE_BROKE ? exit : TOOL_FAILED );
+	}
+
+	if ( session.GetSettings().saving == EDIT_SAVE_AT_END ) {
+		const editAnswer_t answer = session.Finish();
+
+		output.Write( answer );
+		worst = std::max( worst, ExitCode( answer ) );
 	}
 	return worst;
 }

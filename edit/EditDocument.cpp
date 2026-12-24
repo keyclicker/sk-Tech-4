@@ -11,11 +11,19 @@ idEditDocument::~idEditDocument() {
 	}
 }
 
+editResult_t<void> idEditDocument::Open(
+	idEditText start, std::string startName ) {
+	text = std::move( start );
+	name = std::move( startName );
+	return Parse( {} );
+}
+
 editResult_t<void> idEditDocument::SaveAs(
 	const std::string &path, bool overwrite ) {
+	const bool               isNamedAfterFile = name == text.Path();
 	const editResult_t<void> saved = text.SaveAs( path, overwrite );
 
-	if ( saved ) {
+	if ( saved && isNamedAfterFile ) {
 		name = path;
 	}
 	return saved;

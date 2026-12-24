@@ -147,25 +147,17 @@ editResult_t<std::unique_ptr<idEditMap>> idEditMap::Load(
 	}
 
 	auto map = std::make_unique<idEditMap>();
-	map->name = path;
-	map->text = std::move( *text );
-
-	if ( editResult_t<void> parsed = map->Parse( {} ); !parsed ) {
-		return std::unexpected( std::move( parsed.error() ) );
-	}
-	return map;
+	return map->Open( std::move( *text ), path ).transform( [&] {
+		return std::move( map );
+	} );
 }
 
 editResult_t<std::unique_ptr<idEditMap>> idEditMap::FromBytes(
 	std::string bytes, const std::string &name ) {
 	auto map = std::make_unique<idEditMap>();
-	map->name = name;
-	map->text = idEditText( std::move( bytes ) );
-
-	if ( editResult_t<void> parsed = map->Parse( {} ); !parsed ) {
-		return std::unexpected( std::move( parsed.error() ) );
-	}
-	return map;
+	return map->Open( idEditText( std::move( bytes ) ), name ).transform( [&] {
+		return std::move( map );
+	} );
 }
 
 std::unique_ptr<idEditMap> idEditMap::New() {

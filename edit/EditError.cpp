@@ -29,6 +29,8 @@ static constexpr errorCodeInfo_t errorCodes[] = {
 	{ "changed-on-disk", "somebody else wrote the file since it was read" },
 	{ "nothing-to-undo", "there is no step to undo or redo" },
 	{ "step-blocked", "a step can't be undone or redone before another one" },
+	{ "batch-failed",
+		"a line of an atomic batch failed, so nothing was written" },
 
 	{ "engine-error", "the engine gave up on the operation, others may work" },
 	{ "engine-broken", "the engine crashed or can't go on, sk4 ends" },

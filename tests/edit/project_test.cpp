@@ -17,21 +17,32 @@ TEST( project, create ) {
 	project.name = "Caf\xe9 & Bar 2";
 	project.game = "d3xp";
 	project.startMap = "game/a";
-	CHECK( project.Create().has_value() );
+	CHECK( project.Create( false ).has_value() );
 	CHECK_EQ( project.content.c_str(), "caf____bar_2" );
 	CHECK( fs::is_directory( project.folder / project.content ) );
+
+	// only told of in a dry run
+	idEditProject dry = project;
+	dry.folder = folder.path / "dry";
+	const auto files = dry.Create( true );
+	CHECK( files.has_value() );
+	CHECK_EQ( files->size(), 2 );
+	CHECK_EQ( files->back().diff.c_str(),
+		"--- /dev/null\n+++ b/.gitignore\n@@ -0,0 +1,1 @@\n+.sk4/\n" );
+	CHECK( !fs::exists( dry.folder ) );
 
 	const auto opened = idEditProject::Open( project.folder );
 	CHECK( opened.has_value() );
 	CHECK( opened && opened->ToJson() == project.ToJson() );
 
 	// nothing is overwritten
-	CHECK_EQ( project.Create().error().code, EDIT_ALREADY_EXISTS );
+	CHECK_EQ( project.Create( false ).error().code, EDIT_ALREADY_EXISTS );
 
 	for ( const char *content : { "base", "demo", "a/b", "..", "Upper" } ) {
 		project.folder = folder.path / "other";
 		project.content = content;
-		CHECK_EQ( project.Create().error().code, EDIT_INVALID_PARAMETER );
+		CHECK_EQ(
+			project.Create( false ).error().code, EDIT_INVALID_PARAMETER );
 		CHECK( !fs::exists( project.folder ) );
 	}
 }

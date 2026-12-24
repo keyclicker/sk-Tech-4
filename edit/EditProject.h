@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 
-#include "EditError.h"
+#include "EditDiff.h"
 
 /*
 ==============================================================================
@@ -45,9 +45,10 @@ public:
 		const std::filesystem::path &folder );
 
 	// Make the folder with its project.json, the folder for the content, and a
-	// .gitignore, or add to the one that is there.
-	// Without a name for the content it is made from the name of the project
-	std::expected<void, editError_t> Create();
+	// .gitignore, or add to the one that is there. Without a name for the
+	// content it is made from the name of the project Gives the files that it
+	// writes, or would write in a dry run
+	editResult_t<std::vector<editFileChange_t>> Create( bool isDryRun );
 
 	// Where the game has its saves and its configuration when it plays the
 	// project. Those of the user belong to another game
@@ -59,7 +60,7 @@ public:
 
 private:
 	std::expected<void, editError_t> CheckContent() const;
-	std::expected<void, editError_t> IgnoreLocalFolder() const;
+	editFileChange_t IgnoreLocalFolder( std::string &text ) const;
 };
 
 // Is there a game in this folder?

@@ -126,6 +126,12 @@ void idToolOutput::Write(
 
 	if ( !answer.result ) {
 		fputs( ErrorText( answer.result.error() ).c_str(), stderr );
+	} else if ( answer.result->Find( "dryRun" ) ) {
+		// a diff that `patch` and Git take
+		for ( const idJson &file :
+			answer.result->Find( "files" )->GetArray() ) {
+			fputs( file.Find( "diff" )->GetUTF8().c_str(), out );
+		}
 	} else {
 		const idJson *part =
 			member.empty() ? nullptr : answer.result->Find( member );

@@ -199,9 +199,20 @@ std::expected<void, editError_t> idCommandLineParser::ParseOption(
 		wantsHelp = true;
 		return {};
 	}
-	if ( name == "verbose" ) {
-		line.isVerbose = true;
-		return {};
+
+	const struct {
+		const char *name;
+		bool       &isSet;
+	} flags[] = {
+		{ "verbose", line.isVerbose },
+		{ "dry-run", line.isDryRun },
+		{ "atomic", line.isAtomic },
+	};
+	for ( const auto &flag : flags ) {
+		if ( name == flag.name && !given ) {
+			flag.isSet = true;
+			return {};
+		}
 	}
 
 	// true needs no value
@@ -273,6 +284,16 @@ std::expected<commandLine_t, editError_t> idCommandLineParser::Parse(
 
 	if ( wantsHelp ) {
 		line.command = TOOL_HELP;
+	}
+	if ( line.isAtomic && !wantsHelp
+		&& ( line.command != TOOL_BATCH || line.isDryRun ) ) {
+		return WrongUse( line.isDryRun ? "--dry-run is atomic by itself"
+									   : "--atomic is for a batch" );
+	}
+	if ( line.isDryRun && line.command == TOOL_RUN
+		&& !line.operation->changes ) {
+		return WrongUse( std::string( line.operation->name )
+			+ " changes no files, so it has no --dry-run" );
 	}
 	if ( line.json && line.command == TOOL_RUN
 		&& !line.parms.GetObject().empty() ) {

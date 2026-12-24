@@ -4,6 +4,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 
 // a folder that goes away with the test
@@ -23,6 +24,12 @@ public:
 	void Write( const std::filesystem::path &name, const char *text ) const {
 		std::filesystem::create_directories( ( path / name ).parent_path() );
 		std::ofstream( path / name ) << text;
+	}
+
+	// empty if there is no such file
+	std::string Read( const std::filesystem::path &name ) const {
+		std::ifstream file( path / name, std::ios::binary );
+		return { std::istreambuf_iterator<char>( file ), {} };
 	}
 
 	std::string File( const char *name ) const {

@@ -234,6 +234,12 @@ bool idEditText::IsModified() const {
 	return onDisk != StampOf( bytes );
 }
 
+bool idEditText::IsStale() const {
+	const editResult_t<std::string> now = ReadBytes( path );
+
+	return !now || onDisk != StampOf( *now );
+}
+
 /*
 ================
 idEditText::Write

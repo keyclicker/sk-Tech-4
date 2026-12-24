@@ -96,7 +96,7 @@ static idJson ToJson( const fileList_t &files ) {
 FileList
 ================
 */
-static editResult_t FileList(
+static editResult_t<idJson> FileList(
 	idEditSession &session, const idEditParms &parms ) {
 	std::string folder = parms.GetString( "folder" );
 	folder.erase( folder.find_last_not_of( '/' ) + 1 );
@@ -164,7 +164,7 @@ static bool MatchesPattern( std::string_view name, std::string_view pattern ) {
 FileFind
 ================
 */
-static editResult_t FileFind(
+static editResult_t<idJson> FileFind(
 	idEditSession &session, const idEditParms &parms ) {
 	const std::string pattern = parms.GetString( "pattern" );
 	const bool        hasFolder = pattern.contains( '/' );
@@ -205,9 +205,23 @@ static idJson FileSource( idFile &file ) {
 FileRead
 ================
 */
-static editResult_t FileRead(
+static editResult_t<idJson> FileRead(
 	idEditSession &session, const idEditParms &parms ) {
-	const std::string             path = parms.GetString( "path" );
+	const std::string path = parms.GetString( "path" );
+
+	if ( const idEditDocument *document =
+			 session.Documents().FindChanged( path ) ) {
+		const std::string &text = document->Text().Bytes();
+
+		return idJson::Object( {
+			{ "path", path },
+			{ "source", idJson::Object( { { "type", "unsaved" } } ) },
+			{ "size", text.size() },
+			{ "binary", false },
+			{ "text", text },
+		} );
+	}
+
 	const std::unique_ptr<idFile> file(
 		fileSystem->OpenFileRead( path.c_str() ) );
 
@@ -235,6 +249,36 @@ static editResult_t FileRead(
 		result.Set( "text", text );
 	}
 	return result;
+}
+
+/*
+================
+FileWrite
+
+A file that is there gets its new text as one change, so its document says if
+the text is damaged
+================
+*/
+static editResult_t<idJson> FileWrite(
+	idEditSession &session, const idEditParms &parms ) {
+	const std::string path = parms.GetString( "path" );
+	const std::string text = parms.GetString( "text" );
+	idEditDocuments  &documents = session.Documents();
+
+	const auto document = documents.Open( path );
+	if ( document ) {
+		const std::string before = ( *document )->Text().Bytes();
+
+		return ( *document )->Change( { { 0, before, text } } ).transform( [] {
+			return idJson::Object();
+		} );
+	}
+	if ( document.error().code != EDIT_NOT_FOUND ) {
+		return std::unexpected( document.error() );
+	}
+	return documents.Create( path, text ).transform( []( auto * ) {
+		return idJson::Object();
+	} );
 }
 
 /*
@@ -292,5 +336,24 @@ void File_AddOperations( idEditOperationTable &table ) {
 		.needs = EDIT_NEEDS_FILES,
 		.function = FileRead,
 		.text = "text",
+	} );
+
+	table.Add( {
+		.name = "file.write",
+		.help = "Write a text file of the project. One of the game is not "
+				"touched, the project gets a file that takes its place.",
+		.parms = {
+			{ .name = "path",
+				.help = "like `script/my_mod.script`",
+				.required = true,
+				.positional = true },
+			{ .name = "text",
+				.help = "all of the file, in characters of Latin-1",
+				.required = true,
+				.positional = true },
+		},
+		.needs = EDIT_NEEDS_FILES,
+		.changes = true,
+		.function = FileWrite,
 	} );
 }
