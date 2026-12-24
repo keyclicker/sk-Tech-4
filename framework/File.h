@@ -34,6 +34,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #pragma once
 
+#include <memory>
+
 /*
 ==============================================================
 
@@ -50,7 +52,10 @@ enum fsOrigin_t {
 };
 
 class idFileSystemLocal;
+class idZipStream;
 
+// A stream of bytes. All values are little endian in the file. Returned
+// counts are bytes, a value that the file does not have any more reads as 0.
 class idFile {
 public:
 	virtual ~idFile() = default;
@@ -72,7 +77,7 @@ public:
 	virtual void ForceFlush();
 	// Causes any buffered data to be written to the file.
 	virtual void Flush();
-	// Seek on a file.
+	// Seek on a file. From the end, the offset counts backwards.
 	virtual int Seek( long offset, fsOrigin_t origin );
 	// Go back to the beginning of the file.
 	virtual void Rewind();
@@ -118,6 +123,7 @@ public:
 	virtual int WriteMat3( const idMat3 &mat );
 };
 
+// A file in memory: one that grows, or a buffer of the caller.
 class idFile_Memory : public idFile {
 	friend class idFileSystemLocal;
 
@@ -171,6 +177,7 @@ private:
 	char *curPtr;      // current read/write pointer
 };
 
+// A network message as a file.
 class idFile_BitMsg : public idFile {
 	friend class idFileSystemLocal;
 
@@ -196,6 +203,7 @@ private:
 	idBitMsg *msg;
 };
 
+// A file on disk.
 class idFile_Permanent : public idFile {
 	friend class idFileSystemLocal;
 
@@ -226,11 +234,12 @@ private:
 	bool  handleSync; // true if written data is immediately flushed
 };
 
+// A file in a pk4, it is unpacked while it is read. Going back means
+// unpacking it again from the start.
 class idFile_InZip : public idFile {
-	friend class idFileSystemLocal;
-
 public:
-	idFile_InZip();
+	idFile_InZip( const char *name, const char *fullPath, int fileSize,
+		std::unique_ptr<idZipStream> stream );
 	~idFile_InZip() override;
 
 	const char *GetName() override { return name.c_str(); }
@@ -245,9 +254,9 @@ public:
 	int Seek( long offset, fsOrigin_t origin ) override;
 
 private:
-	idStr name;       // name of the file in the pak
-	idStr fullPath;   // full file path including pak file name
-	int   zipFilePos; // zip file info position in pak
-	int   fileSize;   // size of the file
-	void *z;          // unzip info
+	idStr name;     // name of the file in the pak
+	idStr fullPath; // full file path including pak file name
+	int   fileSize; // size of the file
+
+	std::unique_ptr<idZipStream> stream;
 };

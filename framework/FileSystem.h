@@ -36,6 +36,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #pragma once
 
+#include <atomic>
+
 /*
 ==============================================================================
 
@@ -91,11 +93,6 @@ enum dlStatus_t {
 	DL_FAILED
 };
 
-enum dlMime_t {
-	FILE_EXEC,
-	FILE_OPEN
-};
-
 enum findFile_t {
 	FIND_NO,
 	FIND_YES,
@@ -123,7 +120,7 @@ struct backgroundDownload_t {
 	idFile               *f;
 	fileDownload_t        file;
 	urlDownload_t         url;
-	volatile bool         completed;
+	std::atomic<bool>     completed; // the buffer is ours again
 };
 
 // file list for directory listings
@@ -245,6 +242,7 @@ public:
 	// Returns the length of the file, or -1 on failure.
 	virtual int WriteFile( const char *relativePath, const void *buffer,
 		int size, const char *basePath = "fs_savepath" ) = 0;
+	// Like all that write, it takes no path that leads out of the directory.
 	// Removes the given file.
 	virtual void RemoveFile( const char *relativePath ) = 0;
 	// Opens a file for reading.
