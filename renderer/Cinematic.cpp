@@ -32,23 +32,40 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
-
 #include "../idlib/precompiled.h"
 
 #include "tr_local.h"
 
 #include <stb_image.h>
 
-#define CIN_system 1
-#define CIN_loop   2
-#define CIN_hold   4
-#define CIN_silent 8
-#define CIN_shader 16
+#include <algorithm>
+#include <array>
+#include <vector>
+
+/*
+==============================================================================
+
+    RoQ videos
+
+    A file is chunks: the size of the picture, then code books and frames.
+    A code book has cells of 2x2 pixels, and cells of 4x4 made of those. A
+    frame says for each 8x8 pixels where they come from: from the frame before
+    the last one, from another place in the last one, from a cell drawn at
+    twice its size, or from four 4x4 parts that can do the same.
+
+    Nothing in the file is trusted, a damaged one ends early.
+
+==============================================================================
+*/
+
+using rgba_t = std::array<byte, 4>;
+
+struct yuv_t {
+	byte y, u, v;
+};
 
 class idCinematicLocal : public idCinematic {
 public:
-	idCinematicLocal();
 	~idCinematicLocal() override;
 
 	bool InitFromFile( const char *qpath, bool looping ) override;
@@ -58,232 +75,106 @@ public:
 	void ResetTime( int time ) override;
 
 private:
-	size_t       mcomp[256];
-	byte       **qStatus[2];
-	idStr        fileName;
-	int          CIN_WIDTH, CIN_HEIGHT;
-	idFile      *iFile;
-	cinStatus_t  status;
-	int          tfps;
-	int          RoQPlayed;
-	int          ROQSize;
-	unsigned int RoQFrameSize;
-	int          onQuad;
-	int          numQuads;
-	int          samplesPerLine;
-	unsigned int roq_id;
-	int          screenDelta;
-	byte        *buf;
-	int          samplesPerPixel; // defaults to 2
-	unsigned int xsize, ysize, maxsize, minsize;
-	int          normalBuffer0;
-	int          roq_flags;
-	int          roqF0;
-	int          roqF1;
-	int          t[2];
-	int          roqFPS;
-	int          drawX, drawY;
+	static constexpr int FILE_HEADER_SIZE = 8;
+	static constexpr int CHUNK_HEADER_SIZE = 8;
+	static constexpr int MAX_DIMENSION = 4096;
 
-	int   animationLength;
-	int   startTime;
-	float frameRate;
+	enum chunk_t {
+		ROQ_FILE = 0x1084,
+		ROQ_QUAD_INFO = 0x1001,
+		ROQ_CODEBOOK = 0x1002,
+		ROQ_QUAD_VQ = 0x1011,
+		ROQ_QUAD_JPEG = 0x1012,
+		ROQ_QUAD_HANG = 0x1013,
+		ROQ_PACKET = 0x1030,
+		ZA_SOUND_MONO = 0x1020,
+		ZA_SOUND_STEREO = 0x1021
+	};
 
-	byte *image;
+	// the pixels of the code book, cells drawn at twice their size too
+	struct codeBook_t {
+		rgba_t cells2[256][2 * 2];
+		rgba_t cells4[256][4 * 4];
+		rgba_t cells8[256][8 * 8];
+	};
 
-	bool looping;
-	bool dirty;
-	bool half;
-	bool smootheddouble;
-	bool inMemory;
+	// reads the bytes of a chunk, zeros after its end
+	struct reader_t {
+		const byte *pos;
+		const byte *end;
 
-	void RoQ_init();
-	void blitVQQuad32fs( byte **status, unsigned char *data );
-	void RoQShutdown();
-	void RoQInterrupt();
+		int Byte() { return pos < end ? *pos++ : 0; }
+		int Word() {
+			const int low = Byte();
+			return low | Byte() << 8;
+		}
+	};
 
-	void move8_32( byte *src, byte *dst, int spl );
-	void move4_32( byte *src, byte *dst, int spl );
-	void blit8_32( byte *src, byte *dst, int spl );
-	void blit4_32( byte *src, byte *dst, int spl );
-	void blit2_32( byte *src, byte *dst, int spl );
+	idFile     *iFile = nullptr;
+	cinStatus_t status = FMV_EOF;
+	bool        looping = false;
+	float       frameRate = 0.0f;
+	int         startTime = 0;
+	int         numQuads = -1; // frames so far, -1 before the size is known
 
-	unsigned short yuv_to_rgb( int y, int u, int v );
-	unsigned int yuv_to_rgb24( int y, int u, int v );
+	// Two pictures one after the other, the last frame and the one before.
+	// Even frames are in the first one
+	std::vector<rgba_t> image;
+	const rgba_t       *shown = nullptr; // null before the first frame
+	int                 width = 0;
+	int                 height = 0;
 
-	void decodeCodeBook( byte *input, unsigned short roq_flags );
-	void recurseQuad(
-		int startX, int startY, int quadSize, int xOff, int yOff );
-	void setupQuad( int xOff, int yOff );
-	void readQuadInfo( byte *qData );
-	void RoQPrepMcomp( int xoff, int yoff );
-	void RoQReset();
+	std::vector<codeBook_t> codeBook; // a single one, it is large
+	std::vector<byte>       data;     // of the current chunk
+
+	int NumPixels() const { return width * height; }
+
+	bool ReadChunk();
+	void ParseChunk( int type, int flags );
+	void Rewind();
+	void PlayUntilFrame();
+
+	void ParseQuadInfo();
+	void ParseCodeBook( int flags );
+	void ParseFrame( int flags );
+	void ParseJpeg();
+	void RepeatFrame();
+
+	void CopyMoved( int start, int size, int vector, int flags );
+	void CopyCell( int start, int size, const rgba_t *cell );
 };
 
-const int DEFAULT_CIN_WIDTH = 512;
-const int DEFAULT_CIN_HEIGHT = 512;
-const int MAXSIZE = 8;
-const int MINSIZE = 4;
-
-const int ROQ_FILE = 0x1084;
-const int ROQ_QUAD = 0x1000;
-const int ROQ_QUAD_INFO = 0x1001;
-const int ROQ_CODEBOOK = 0x1002;
-const int ROQ_QUAD_VQ = 0x1011;
-const int ROQ_QUAD_JPEG = 0x1012;
-const int ROQ_QUAD_HANG = 0x1013;
-const int ROQ_PACKET = 0x1030;
-const int ZA_SOUND_MONO = 0x1020;
-const int ZA_SOUND_STEREO = 0x1021;
-
-// temporary buffers used by all cinematics
-static int             ROQ_YY_tab[256];
-static int             ROQ_UB_tab[256];
-static int             ROQ_UG_tab[256];
-static int             ROQ_VG_tab[256];
-static int             ROQ_VR_tab[256];
-static byte           *file = nullptr;
-static unsigned short *vq2 = nullptr;
-static unsigned short *vq4 = nullptr;
-static unsigned short *vq8 = nullptr;
-
-//===========================================
-
 /*
 ==============
-idCinematicLocal::InitCinematic
-==============
-*/
-void idCinematic::InitCinematic() {
-	float t_ub, t_vr, t_ug, t_vg;
-	int   i;
-
-	// generate YUV tables
-	t_ub = ( 1.77200f / 2.0f ) * (float)( 1 << 6 ) + 0.5f;
-	t_vr = ( 1.40200f / 2.0f ) * (float)( 1 << 6 ) + 0.5f;
-	t_ug = ( 0.34414f / 2.0f ) * (float)( 1 << 6 ) + 0.5f;
-	t_vg = ( 0.71414f / 2.0f ) * (float)( 1 << 6 ) + 0.5f;
-	for ( i = 0; i < 256; i++ ) {
-		float x = (float)( 2 * i - 255 );
-
-		ROQ_UB_tab[i] = (int)( ( t_ub * x ) + ( 1 << 5 ) );
-		ROQ_VR_tab[i] = (int)( ( t_vr * x ) + ( 1 << 5 ) );
-		ROQ_UG_tab[i] = (int)( ( -t_ug * x ) );
-		ROQ_VG_tab[i] = (int)( ( -t_vg * x ) + ( 1 << 5 ) );
-		ROQ_YY_tab[i] = ( i << 6 ) | ( i >> 2 );
-	}
-
-	file = (byte *)Mem_Alloc( 65536 );
-	vq2 = (word *)Mem_Alloc( 256 * 16 * 4 * sizeof( word ) );
-	vq4 = (word *)Mem_Alloc( 256 * 64 * 4 * sizeof( word ) );
-	vq8 = (word *)Mem_Alloc( 256 * 256 * 4 * sizeof( word ) );
-}
-
-/*
-==============
-idCinematicLocal::ShutdownCinematic
-==============
-*/
-void idCinematic::ShutdownCinematic() {
-	Mem_Free( file );
-	file = nullptr;
-	Mem_Free( vq2 );
-	vq2 = nullptr;
-	Mem_Free( vq4 );
-	vq4 = nullptr;
-	Mem_Free( vq8 );
-	vq8 = nullptr;
-}
-
-/*
-==============
-idCinematicLocal::Alloc
+idCinematic
 ==============
 */
 idCinematic *idCinematic::Alloc() {
 	return new idCinematicLocal;
 }
 
-/*
-==============
-idCinematicLocal::~idCinematic
-==============
-*/
-idCinematic::~idCinematic() {
-	Close();
-}
+idCinematic::~idCinematic() = default;
 
-/*
-==============
-idCinematicLocal::InitFromFile
-==============
-*/
 bool idCinematic::InitFromFile( const char *qpath, bool looping ) {
 	return false;
 }
 
-/*
-==============
-idCinematicLocal::AnimationLength
-==============
-*/
 int idCinematic::AnimationLength() {
 	return 0;
 }
 
-/*
-==============
-idCinematicLocal::ResetTime
-==============
-*/
 void idCinematic::ResetTime( int milliseconds ) {}
 
-/*
-==============
-idCinematicLocal::ImageForTime
-==============
-*/
 cinData_t idCinematic::ImageForTime( int milliseconds ) {
-	cinData_t c;
-	memset( &c, 0, sizeof( c ) );
-	return c;
+	return cinData_t();
 }
 
-/*
-==============
-idCinematicLocal::Close
-==============
-*/
 void idCinematic::Close() {}
 
 //===========================================
 
-/*
-==============
-idCinematicLocal::idCinematicLocal
-==============
-*/
-idCinematicLocal::idCinematicLocal() {
-	image = nullptr;
-	status = FMV_EOF;
-	buf = nullptr;
-	iFile = nullptr;
-
-	qStatus[0] = (byte **)Mem_Alloc( 32768 * sizeof( byte * ) );
-	qStatus[1] = (byte **)Mem_Alloc( 32768 * sizeof( byte * ) );
-}
-
-/*
-==============
-idCinematicLocal::~idCinematicLocal
-==============
-*/
 idCinematicLocal::~idCinematicLocal() {
 	Close();
-
-	Mem_Free( qStatus[0] );
-	qStatus[0] = nullptr;
-	Mem_Free( qStatus[1] );
-	qStatus[1] = nullptr;
 }
 
 /*
@@ -292,54 +183,42 @@ idCinematicLocal::InitFromFile
 ==============
 */
 bool idCinematicLocal::InitFromFile( const char *qpath, bool amilooping ) {
-	unsigned short RoQID;
-
 	Close();
 
-	inMemory = false;
-	animationLength = 100000;
-
-	if ( strstr( qpath, "/" ) == nullptr && strstr( qpath, "\\" ) == nullptr ) {
-		sprintf( fileName, "video/%s", qpath );
-	} else {
-		sprintf( fileName, "%s", qpath );
+	idStr fileName = qpath;
+	if ( fileName.Find( '/' ) == -1 && fileName.Find( '\\' ) == -1 ) {
+		fileName = va( "video/%s", qpath );
 	}
 
 	iFile = fileSystem->OpenFileRead( fileName );
-
 	if ( !iFile ) {
 		return false;
 	}
 
-	ROQSize = iFile->Length();
+	byte header[FILE_HEADER_SIZE] = {};
+	iFile->Read( header, sizeof( header ) );
+	if ( ( header[0] | header[1] << 8 ) != ROQ_FILE ) {
+		Close();
+		return false;
+	}
 
-	looping = amilooping;
-
-	CIN_HEIGHT = DEFAULT_CIN_HEIGHT;
-	CIN_WIDTH = DEFAULT_CIN_WIDTH;
-	samplesPerPixel = 4;
-	startTime = 0; // Sys_Milliseconds();
-	buf = nullptr;
-
-	iFile->Read( file, 16 );
-
-	RoQID = (unsigned short)( file[0] ) + (unsigned short)( file[1] ) * 256;
-
-	frameRate = file[6];
+	frameRate = header[6];
 	if ( frameRate == 32.0f ) {
 		frameRate = 1000.0f / 32.0f;
+	} else if ( frameRate == 0.0f ) {
+		frameRate = 30.0f;
 	}
 
-	if ( RoQID == ROQ_FILE ) {
-		RoQ_init();
-		status = FMV_PLAY;
-		ImageForTime( 0 );
-		status = ( looping ) ? FMV_PLAY : FMV_IDLE;
-		return true;
-	}
+	looping = amilooping;
+	startTime = 0;
+	numQuads = -1;
+	codeBook.resize( 1 );
 
-	RoQShutdown();
-	return false;
+	// have the first frame
+	status = FMV_PLAY;
+	ImageForTime( 0 );
+	status = looping ? FMV_PLAY : FMV_IDLE;
+	return true;
 }
 
 /*
@@ -348,22 +227,30 @@ idCinematicLocal::Close
 ==============
 */
 void idCinematicLocal::Close() {
-	if ( image ) {
-		Mem_Free( (void *)image );
-		image = nullptr;
-		buf = nullptr;
-		status = FMV_EOF;
+	if ( iFile ) {
+		fileSystem->CloseFile( iFile );
+		iFile = nullptr;
 	}
-	RoQShutdown();
+
+	status = FMV_EOF;
+	shown = nullptr;
+	width = height = 0;
+
+	// give the memory back
+	image = {};
+	codeBook = {};
+	data = {};
 }
 
 /*
 ==============
 idCinematicLocal::AnimationLength
+
+Only the end of the file tells
 ==============
 */
 int idCinematicLocal::AnimationLength() {
-	return animationLength;
+	return 100000;
 }
 
 /*
@@ -372,8 +259,34 @@ idCinematicLocal::ResetTime
 ==============
 */
 void idCinematicLocal::ResetTime( int time ) {
-	startTime = ( backEnd.viewDef ) ? 1000 * backEnd.viewDef->floatTime : -1;
-	status = FMV_PLAY;
+	startTime = backEnd.viewDef ? 1000 * backEnd.viewDef->floatTime : -1;
+	status = iFile ? FMV_PLAY : FMV_EOF;
+}
+
+/*
+==============
+idCinematicLocal::Rewind
+==============
+*/
+void idCinematicLocal::Rewind() {
+	iFile->Seek( FILE_HEADER_SIZE, FS_SEEK_SET );
+	numQuads = -1;
+	status = FMV_LOOPED;
+}
+
+/*
+==============
+idCinematicLocal::PlayUntilFrame
+
+Until there is something to show, or the file ends without
+==============
+*/
+void idCinematicLocal::PlayUntilFrame() {
+	while ( !shown && status == FMV_PLAY ) {
+		if ( !ReadChunk() ) {
+			status = FMV_EOF;
+		}
+	}
 }
 
 /*
@@ -382,1060 +295,407 @@ idCinematicLocal::ImageForTime
 ==============
 */
 cinData_t idCinematicLocal::ImageForTime( int thisTime ) {
-	cinData_t cinData;
+	cinData_t cinData = {};
 
-	if ( thisTime < 0 ) {
-		thisTime = 0;
-	}
+	thisTime = Max( thisTime, 0 );
 
-	memset( &cinData, 0, sizeof( cinData ) );
-
-	if ( r_skipROQ.GetBool() ) {
+	if ( r_skipROQ.GetBool() || status == FMV_EOF || status == FMV_IDLE ) {
 		return cinData;
 	}
 
-	if ( status == FMV_EOF || status == FMV_IDLE ) {
-		return cinData;
-	}
-
-	if ( buf == nullptr || startTime == -1 ) {
+	if ( !shown || startTime == -1 ) {
 		if ( startTime == -1 ) {
-			RoQReset();
+			Rewind();
 		}
 		startTime = thisTime;
 	}
 
-	tfps = ( ( thisTime - startTime ) * frameRate ) / 1000;
+	const int frame = Max(
+		0, static_cast<int>( ( thisTime - startTime ) * frameRate / 1000.0f ) );
 
-	if ( tfps < 0 ) {
-		tfps = 0;
+	if ( frame < numQuads ) {
+		Rewind();
+		shown = nullptr;
 	}
 
-	if ( tfps < numQuads ) {
-		RoQReset();
-		buf = nullptr;
-		status = FMV_PLAY;
-	}
-
-	if ( buf == nullptr ) {
-		while ( buf == nullptr ) {
-			RoQInterrupt();
-		}
+	status = FMV_PLAY;
+	if ( !shown ) {
+		PlayUntilFrame();
 	} else {
-		while ( ( tfps != numQuads && status == FMV_PLAY ) ) {
-			RoQInterrupt();
+		while ( frame != numQuads && status == FMV_PLAY ) {
+			if ( !ReadChunk() ) {
+				status = FMV_EOF;
+			}
 		}
-	}
-
-	if ( status == FMV_LOOPED ) {
-		status = FMV_PLAY;
-		while ( buf == nullptr && status == FMV_PLAY ) {
-			RoQInterrupt();
-		}
-		startTime = thisTime;
 	}
 
 	if ( status == FMV_EOF ) {
 		if ( looping ) {
-			RoQReset();
-			buf = nullptr;
-			if ( status == FMV_LOOPED ) {
-				status = FMV_PLAY;
-			}
-			while ( buf == nullptr && status == FMV_PLAY ) {
-				RoQInterrupt();
-			}
+			// the last frame stays for one more
+			Rewind();
+			status = FMV_PLAY;
+			PlayUntilFrame();
 			startTime = thisTime;
 		} else {
 			status = FMV_IDLE;
-			RoQShutdown();
 		}
 	}
 
-	cinData.imageWidth = CIN_WIDTH;
-	cinData.imageHeight = CIN_HEIGHT;
+	cinData.imageWidth = width;
+	cinData.imageHeight = height;
 	cinData.status = status;
-	cinData.image = buf;
-
+	cinData.image = shown ? shown->data() : nullptr;
 	return cinData;
 }
 
 /*
 ==============
-idCinematicLocal::move8_32
+idCinematicLocal::ReadChunk
+
+Returns false when nothing comes after it
 ==============
 */
-void idCinematicLocal::move8_32( byte *src, byte *dst, int spl ) {
-	int *dsrc, *ddst;
-	int  dspl;
+bool idCinematicLocal::ReadChunk() {
+	byte header[CHUNK_HEADER_SIZE];
+	if ( iFile->Read( header, sizeof( header ) ) != sizeof( header ) ) {
+		return false;
+	}
 
-	dsrc = (int *)src;
-	ddst = (int *)dst;
-	dspl = spl >> 2;
+	const int type = header[0] | header[1] << 8;
+	const int size = header[2] | header[3] << 8 | header[4] << 16;
+	const int flags = header[6] | header[7] << 8;
 
-	ddst[0 * dspl + 0] = dsrc[0 * dspl + 0];
-	ddst[0 * dspl + 1] = dsrc[0 * dspl + 1];
-	ddst[0 * dspl + 2] = dsrc[0 * dspl + 2];
-	ddst[0 * dspl + 3] = dsrc[0 * dspl + 3];
-	ddst[0 * dspl + 4] = dsrc[0 * dspl + 4];
-	ddst[0 * dspl + 5] = dsrc[0 * dspl + 5];
-	ddst[0 * dspl + 6] = dsrc[0 * dspl + 6];
-	ddst[0 * dspl + 7] = dsrc[0 * dspl + 7];
+	// has more chunks in it, and they are the next ones
+	if ( type == ROQ_PACKET ) {
+		return true;
+	}
 
-	ddst[1 * dspl + 0] = dsrc[1 * dspl + 0];
-	ddst[1 * dspl + 1] = dsrc[1 * dspl + 1];
-	ddst[1 * dspl + 2] = dsrc[1 * dspl + 2];
-	ddst[1 * dspl + 3] = dsrc[1 * dspl + 3];
-	ddst[1 * dspl + 4] = dsrc[1 * dspl + 4];
-	ddst[1 * dspl + 5] = dsrc[1 * dspl + 5];
-	ddst[1 * dspl + 6] = dsrc[1 * dspl + 6];
-	ddst[1 * dspl + 7] = dsrc[1 * dspl + 7];
+	if ( iFile->Tell() + size > iFile->Length() ) {
+		return false;
+	}
 
-	ddst[2 * dspl + 0] = dsrc[2 * dspl + 0];
-	ddst[2 * dspl + 1] = dsrc[2 * dspl + 1];
-	ddst[2 * dspl + 2] = dsrc[2 * dspl + 2];
-	ddst[2 * dspl + 3] = dsrc[2 * dspl + 3];
-	ddst[2 * dspl + 4] = dsrc[2 * dspl + 4];
-	ddst[2 * dspl + 5] = dsrc[2 * dspl + 5];
-	ddst[2 * dspl + 6] = dsrc[2 * dspl + 6];
-	ddst[2 * dspl + 7] = dsrc[2 * dspl + 7];
+	data.resize( size );
+	if ( iFile->Read( data.data(), size ) != size ) {
+		return false;
+	}
 
-	ddst[3 * dspl + 0] = dsrc[3 * dspl + 0];
-	ddst[3 * dspl + 1] = dsrc[3 * dspl + 1];
-	ddst[3 * dspl + 2] = dsrc[3 * dspl + 2];
-	ddst[3 * dspl + 3] = dsrc[3 * dspl + 3];
-	ddst[3 * dspl + 4] = dsrc[3 * dspl + 4];
-	ddst[3 * dspl + 5] = dsrc[3 * dspl + 5];
-	ddst[3 * dspl + 6] = dsrc[3 * dspl + 6];
-	ddst[3 * dspl + 7] = dsrc[3 * dspl + 7];
+	ParseChunk( type, flags );
 
-	ddst[4 * dspl + 0] = dsrc[4 * dspl + 0];
-	ddst[4 * dspl + 1] = dsrc[4 * dspl + 1];
-	ddst[4 * dspl + 2] = dsrc[4 * dspl + 2];
-	ddst[4 * dspl + 3] = dsrc[4 * dspl + 3];
-	ddst[4 * dspl + 4] = dsrc[4 * dspl + 4];
-	ddst[4 * dspl + 5] = dsrc[4 * dspl + 5];
-	ddst[4 * dspl + 6] = dsrc[4 * dspl + 6];
-	ddst[4 * dspl + 7] = dsrc[4 * dspl + 7];
-
-	ddst[5 * dspl + 0] = dsrc[5 * dspl + 0];
-	ddst[5 * dspl + 1] = dsrc[5 * dspl + 1];
-	ddst[5 * dspl + 2] = dsrc[5 * dspl + 2];
-	ddst[5 * dspl + 3] = dsrc[5 * dspl + 3];
-	ddst[5 * dspl + 4] = dsrc[5 * dspl + 4];
-	ddst[5 * dspl + 5] = dsrc[5 * dspl + 5];
-	ddst[5 * dspl + 6] = dsrc[5 * dspl + 6];
-	ddst[5 * dspl + 7] = dsrc[5 * dspl + 7];
-
-	ddst[6 * dspl + 0] = dsrc[6 * dspl + 0];
-	ddst[6 * dspl + 1] = dsrc[6 * dspl + 1];
-	ddst[6 * dspl + 2] = dsrc[6 * dspl + 2];
-	ddst[6 * dspl + 3] = dsrc[6 * dspl + 3];
-	ddst[6 * dspl + 4] = dsrc[6 * dspl + 4];
-	ddst[6 * dspl + 5] = dsrc[6 * dspl + 5];
-	ddst[6 * dspl + 6] = dsrc[6 * dspl + 6];
-	ddst[6 * dspl + 7] = dsrc[6 * dspl + 7];
-
-	ddst[7 * dspl + 0] = dsrc[7 * dspl + 0];
-	ddst[7 * dspl + 1] = dsrc[7 * dspl + 1];
-	ddst[7 * dspl + 2] = dsrc[7 * dspl + 2];
-	ddst[7 * dspl + 3] = dsrc[7 * dspl + 3];
-	ddst[7 * dspl + 4] = dsrc[7 * dspl + 4];
-	ddst[7 * dspl + 5] = dsrc[7 * dspl + 5];
-	ddst[7 * dspl + 6] = dsrc[7 * dspl + 6];
-	ddst[7 * dspl + 7] = dsrc[7 * dspl + 7];
+	// the last frame is shown once, the next time starts over
+	return status != FMV_EOF && iFile->Tell() < iFile->Length();
 }
 
 /*
 ==============
-idCinematicLocal::move4_32
+idCinematicLocal::ParseChunk
 ==============
 */
-void idCinematicLocal::move4_32( byte *src, byte *dst, int spl ) {
-	int *dsrc, *ddst;
-	int  dspl;
-
-	dsrc = (int *)src;
-	ddst = (int *)dst;
-	dspl = spl >> 2;
-
-	ddst[0 * dspl + 0] = dsrc[0 * dspl + 0];
-	ddst[0 * dspl + 1] = dsrc[0 * dspl + 1];
-	ddst[0 * dspl + 2] = dsrc[0 * dspl + 2];
-	ddst[0 * dspl + 3] = dsrc[0 * dspl + 3];
-
-	ddst[1 * dspl + 0] = dsrc[1 * dspl + 0];
-	ddst[1 * dspl + 1] = dsrc[1 * dspl + 1];
-	ddst[1 * dspl + 2] = dsrc[1 * dspl + 2];
-	ddst[1 * dspl + 3] = dsrc[1 * dspl + 3];
-
-	ddst[2 * dspl + 0] = dsrc[2 * dspl + 0];
-	ddst[2 * dspl + 1] = dsrc[2 * dspl + 1];
-	ddst[2 * dspl + 2] = dsrc[2 * dspl + 2];
-	ddst[2 * dspl + 3] = dsrc[2 * dspl + 3];
-
-	ddst[3 * dspl + 0] = dsrc[3 * dspl + 0];
-	ddst[3 * dspl + 1] = dsrc[3 * dspl + 1];
-	ddst[3 * dspl + 2] = dsrc[3 * dspl + 2];
-	ddst[3 * dspl + 3] = dsrc[3 * dspl + 3];
-}
-
-/*
-==============
-idCinematicLocal::blit8_32
-==============
-*/
-void idCinematicLocal::blit8_32( byte *src, byte *dst, int spl ) {
-	int *dsrc, *ddst;
-	int  dspl;
-
-	dsrc = (int *)src;
-	ddst = (int *)dst;
-	dspl = spl >> 2;
-
-	ddst[0 * dspl + 0] = dsrc[0];
-	ddst[0 * dspl + 1] = dsrc[1];
-	ddst[0 * dspl + 2] = dsrc[2];
-	ddst[0 * dspl + 3] = dsrc[3];
-	ddst[0 * dspl + 4] = dsrc[4];
-	ddst[0 * dspl + 5] = dsrc[5];
-	ddst[0 * dspl + 6] = dsrc[6];
-	ddst[0 * dspl + 7] = dsrc[7];
-
-	ddst[1 * dspl + 0] = dsrc[8];
-	ddst[1 * dspl + 1] = dsrc[9];
-	ddst[1 * dspl + 2] = dsrc[10];
-	ddst[1 * dspl + 3] = dsrc[11];
-	ddst[1 * dspl + 4] = dsrc[12];
-	ddst[1 * dspl + 5] = dsrc[13];
-	ddst[1 * dspl + 6] = dsrc[14];
-	ddst[1 * dspl + 7] = dsrc[15];
-
-	ddst[2 * dspl + 0] = dsrc[16];
-	ddst[2 * dspl + 1] = dsrc[17];
-	ddst[2 * dspl + 2] = dsrc[18];
-	ddst[2 * dspl + 3] = dsrc[19];
-	ddst[2 * dspl + 4] = dsrc[20];
-	ddst[2 * dspl + 5] = dsrc[21];
-	ddst[2 * dspl + 6] = dsrc[22];
-	ddst[2 * dspl + 7] = dsrc[23];
-
-	ddst[3 * dspl + 0] = dsrc[24];
-	ddst[3 * dspl + 1] = dsrc[25];
-	ddst[3 * dspl + 2] = dsrc[26];
-	ddst[3 * dspl + 3] = dsrc[27];
-	ddst[3 * dspl + 4] = dsrc[28];
-	ddst[3 * dspl + 5] = dsrc[29];
-	ddst[3 * dspl + 6] = dsrc[30];
-	ddst[3 * dspl + 7] = dsrc[31];
-
-	ddst[4 * dspl + 0] = dsrc[32];
-	ddst[4 * dspl + 1] = dsrc[33];
-	ddst[4 * dspl + 2] = dsrc[34];
-	ddst[4 * dspl + 3] = dsrc[35];
-	ddst[4 * dspl + 4] = dsrc[36];
-	ddst[4 * dspl + 5] = dsrc[37];
-	ddst[4 * dspl + 6] = dsrc[38];
-	ddst[4 * dspl + 7] = dsrc[39];
-
-	ddst[5 * dspl + 0] = dsrc[40];
-	ddst[5 * dspl + 1] = dsrc[41];
-	ddst[5 * dspl + 2] = dsrc[42];
-	ddst[5 * dspl + 3] = dsrc[43];
-	ddst[5 * dspl + 4] = dsrc[44];
-	ddst[5 * dspl + 5] = dsrc[45];
-	ddst[5 * dspl + 6] = dsrc[46];
-	ddst[5 * dspl + 7] = dsrc[47];
-
-	ddst[6 * dspl + 0] = dsrc[48];
-	ddst[6 * dspl + 1] = dsrc[49];
-	ddst[6 * dspl + 2] = dsrc[50];
-	ddst[6 * dspl + 3] = dsrc[51];
-	ddst[6 * dspl + 4] = dsrc[52];
-	ddst[6 * dspl + 5] = dsrc[53];
-	ddst[6 * dspl + 6] = dsrc[54];
-	ddst[6 * dspl + 7] = dsrc[55];
-
-	ddst[7 * dspl + 0] = dsrc[56];
-	ddst[7 * dspl + 1] = dsrc[57];
-	ddst[7 * dspl + 2] = dsrc[58];
-	ddst[7 * dspl + 3] = dsrc[59];
-	ddst[7 * dspl + 4] = dsrc[60];
-	ddst[7 * dspl + 5] = dsrc[61];
-	ddst[7 * dspl + 6] = dsrc[62];
-	ddst[7 * dspl + 7] = dsrc[63];
-}
-
-/*
-==============
-idCinematicLocal::blit4_32
-==============
-*/
-void idCinematicLocal::blit4_32( byte *src, byte *dst, int spl ) {
-	int *dsrc, *ddst;
-	int  dspl;
-
-	dsrc = (int *)src;
-	ddst = (int *)dst;
-	dspl = spl >> 2;
-
-	ddst[0 * dspl + 0] = dsrc[0];
-	ddst[0 * dspl + 1] = dsrc[1];
-	ddst[0 * dspl + 2] = dsrc[2];
-	ddst[0 * dspl + 3] = dsrc[3];
-	ddst[1 * dspl + 0] = dsrc[4];
-	ddst[1 * dspl + 1] = dsrc[5];
-	ddst[1 * dspl + 2] = dsrc[6];
-	ddst[1 * dspl + 3] = dsrc[7];
-	ddst[2 * dspl + 0] = dsrc[8];
-	ddst[2 * dspl + 1] = dsrc[9];
-	ddst[2 * dspl + 2] = dsrc[10];
-	ddst[2 * dspl + 3] = dsrc[11];
-	ddst[3 * dspl + 0] = dsrc[12];
-	ddst[3 * dspl + 1] = dsrc[13];
-	ddst[3 * dspl + 2] = dsrc[14];
-	ddst[3 * dspl + 3] = dsrc[15];
-}
-
-/*
-==============
-idCinematicLocal::blit2_32
-==============
-*/
-void idCinematicLocal::blit2_32( byte *src, byte *dst, int spl ) {
-	int *dsrc, *ddst;
-	int  dspl;
-
-	dsrc = (int *)src;
-	ddst = (int *)dst;
-	dspl = spl >> 2;
-
-	ddst[0 * dspl + 0] = dsrc[0];
-	ddst[0 * dspl + 1] = dsrc[1];
-	ddst[1 * dspl + 0] = dsrc[2];
-	ddst[1 * dspl + 1] = dsrc[3];
-}
-
-/*
-==============
-idCinematicLocal::blitVQQuad32fs
-==============
-*/
-void idCinematicLocal::blitVQQuad32fs( byte **status, unsigned char *data ) {
-	unsigned short newd, celdata, code;
-	unsigned int   index, i;
-
-	newd = 0;
-	celdata = 0;
-	index = 0;
-
-	do {
-		if ( !newd ) {
-			newd = 7;
-			celdata = data[0] + data[1] * 256;
-			data += 2;
-		} else {
-			newd--;
-		}
-
-		code = (unsigned short)( celdata & 0xc000 );
-		celdata <<= 2;
-
-		switch ( code ) {
-			case 0x8000: // vq code
-				blit8_32( (byte *)&vq8[( *data ) * 128], status[index],
-					samplesPerLine );
-				data++;
-				index += 5;
-				break;
-			case 0xc000: // drop
-				index++; // skip 8x8
-				for ( i = 0; i < 4; i++ ) {
-					if ( !newd ) {
-						newd = 7;
-						celdata = data[0] + data[1] * 256;
-						data += 2;
-					} else {
-						newd--;
-					}
-
-					code = (unsigned short)( celdata & 0xc000 );
-					celdata <<= 2;
-
-					switch ( code ) { // code in top two bits of code
-						case 0x8000:  // 4x4 vq code
-							blit4_32( (byte *)&vq4[( *data ) * 32],
-								status[index], samplesPerLine );
-							data++;
-							break;
-						case 0xc000: // 2x2 vq code
-							blit2_32( (byte *)&vq2[( *data ) * 8],
-								status[index], samplesPerLine );
-							data++;
-							blit2_32( (byte *)&vq2[( *data ) * 8],
-								status[index] + 8, samplesPerLine );
-							data++;
-							blit2_32( (byte *)&vq2[( *data ) * 8],
-								status[index] + samplesPerLine * 2,
-								samplesPerLine );
-							data++;
-							blit2_32( (byte *)&vq2[( *data ) * 8],
-								status[index] + samplesPerLine * 2 + 8,
-								samplesPerLine );
-							data++;
-							break;
-						case 0x4000: // motion compensation
-							move4_32( status[index] + mcomp[( *data )],
-								status[index], samplesPerLine );
-							data++;
-							break;
-					}
-					index++;
-				}
-				break;
-			case 0x4000: // motion compensation
-				move8_32( status[index] + mcomp[( *data )], status[index],
-					samplesPerLine );
-				data++;
-				index += 5;
-				break;
-			case 0x0000: index += 5; break;
-		}
-	} while ( status[index] != nullptr );
-}
-
-#define VQ2TO4( a, b, c, d ) \
-	{                        \
-		*c++ = a[0];         \
-		*d++ = a[0];         \
-		*d++ = a[0];         \
-		*c++ = a[1];         \
-		*d++ = a[1];         \
-		*d++ = a[1];         \
-		*c++ = b[0];         \
-		*d++ = b[0];         \
-		*d++ = b[0];         \
-		*c++ = b[1];         \
-		*d++ = b[1];         \
-		*d++ = b[1];         \
-		*d++ = a[0];         \
-		*d++ = a[0];         \
-		*d++ = a[1];         \
-		*d++ = a[1];         \
-		*d++ = b[0];         \
-		*d++ = b[0];         \
-		*d++ = b[1];         \
-		*d++ = b[1];         \
-		a += 2;              \
-		b += 2;              \
-	}
-
-#define VQ2TO2( a, b, c, d ) \
-	{                        \
-		*c++ = *a;           \
-		*d++ = *a;           \
-		*d++ = *a;           \
-		*c++ = *b;           \
-		*d++ = *b;           \
-		*d++ = *b;           \
-		*d++ = *a;           \
-		*d++ = *a;           \
-		*d++ = *b;           \
-		*d++ = *b;           \
-		a++;                 \
-		b++;                 \
-	}
-
-/*
-==============
-idCinematicLocal::yuv_to_rgb
-==============
-*/
-unsigned short idCinematicLocal::yuv_to_rgb( int y, int u, int v ) {
-	int r, g, b, YY = ROQ_YY_tab[y];
-
-	r = ( YY + ROQ_VR_tab[v] ) >> 9;
-	g = ( YY + ROQ_UG_tab[u] + ROQ_VG_tab[v] ) >> 8;
-	b = ( YY + ROQ_UB_tab[u] ) >> 9;
-
-	if ( r < 0 ) {
-		r = 0;
-	}
-	if ( g < 0 ) {
-		g = 0;
-	}
-	if ( b < 0 ) {
-		b = 0;
-	}
-	if ( r > 31 ) {
-		r = 31;
-	}
-	if ( g > 63 ) {
-		g = 63;
-	}
-	if ( b > 31 ) {
-		b = 31;
-	}
-
-	return (unsigned short)( ( r << 11 ) + ( g << 5 ) + ( b ) );
-}
-
-/*
-==============
-idCinematicLocal::yuv_to_rgb24
-==============
-*/
-unsigned int idCinematicLocal::yuv_to_rgb24( int y, int u, int v ) {
-	int r, g, b, YY = ROQ_YY_tab[y];
-
-	r = ( YY + ROQ_VR_tab[v] ) >> 6;
-	g = ( YY + ROQ_UG_tab[u] + ROQ_VG_tab[v] ) >> 6;
-	b = ( YY + ROQ_UB_tab[u] ) >> 6;
-
-	if ( r < 0 ) {
-		r = 0;
-	}
-	if ( g < 0 ) {
-		g = 0;
-	}
-	if ( b < 0 ) {
-		b = 0;
-	}
-	if ( r > 255 ) {
-		r = 255;
-	}
-	if ( g > 255 ) {
-		g = 255;
-	}
-	if ( b > 255 ) {
-		b = 255;
-	}
-
-	return LittleLong( ( r ) + ( g << 8 ) + ( b << 16 ) );
-}
-
-/*
-==============
-idCinematicLocal::decodeCodeBook
-==============
-*/
-void idCinematicLocal::decodeCodeBook( byte *input, unsigned short roq_flags ) {
-	int             i, j, two, four;
-	unsigned short *aptr, *bptr, *cptr, *dptr;
-	int             y0, y1, y2, y3, cr, cb;
-	unsigned int   *iaptr, *ibptr, *icptr, *idptr;
-
-	if ( !roq_flags ) {
-		two = four = 256;
-	} else {
-		two = roq_flags >> 8;
-		if ( !two ) {
-			two = 256;
-		}
-		four = roq_flags & 0xff;
-	}
-
-	four *= 2;
-
-	bptr = vq2;
-
-	if ( !half ) {
-		if ( !smootheddouble ) {
-			//
-			// normal height
-			//
-			if ( samplesPerPixel == 2 ) {
-				for ( i = 0; i < two; i++ ) {
-					y0 = (int)*input++;
-					y1 = (int)*input++;
-					y2 = (int)*input++;
-					y3 = (int)*input++;
-					cr = (int)*input++;
-					cb = (int)*input++;
-					*bptr++ = yuv_to_rgb( y0, cr, cb );
-					*bptr++ = yuv_to_rgb( y1, cr, cb );
-					*bptr++ = yuv_to_rgb( y2, cr, cb );
-					*bptr++ = yuv_to_rgb( y3, cr, cb );
-				}
-
-				cptr = vq4;
-				dptr = vq8;
-
-				for ( i = 0; i < four; i++ ) {
-					aptr = vq2 + ( *input++ ) * 4;
-					bptr = vq2 + ( *input++ ) * 4;
-					for ( j = 0; j < 2; j++ )
-						VQ2TO4( aptr, bptr, cptr, dptr );
-				}
-			} else if ( samplesPerPixel == 4 ) {
-				ibptr = (unsigned int *)bptr;
-				for ( i = 0; i < two; i++ ) {
-					y0 = (int)*input++;
-					y1 = (int)*input++;
-					y2 = (int)*input++;
-					y3 = (int)*input++;
-					cr = (int)*input++;
-					cb = (int)*input++;
-					*ibptr++ = yuv_to_rgb24( y0, cr, cb );
-					*ibptr++ = yuv_to_rgb24( y1, cr, cb );
-					*ibptr++ = yuv_to_rgb24( y2, cr, cb );
-					*ibptr++ = yuv_to_rgb24( y3, cr, cb );
-				}
-
-				icptr = (unsigned int *)vq4;
-				idptr = (unsigned int *)vq8;
-
-				for ( i = 0; i < four; i++ ) {
-					iaptr = (unsigned int *)vq2 + ( *input++ ) * 4;
-					ibptr = (unsigned int *)vq2 + ( *input++ ) * 4;
-					for ( j = 0; j < 2; j++ )
-						VQ2TO4( iaptr, ibptr, icptr, idptr );
-				}
-			}
-		} else {
-			//
-			// double height, smoothed
-			//
-			if ( samplesPerPixel == 2 ) {
-				for ( i = 0; i < two; i++ ) {
-					y0 = (int)*input++;
-					y1 = (int)*input++;
-					y2 = (int)*input++;
-					y3 = (int)*input++;
-					cr = (int)*input++;
-					cb = (int)*input++;
-					*bptr++ = yuv_to_rgb( y0, cr, cb );
-					*bptr++ = yuv_to_rgb( y1, cr, cb );
-					*bptr++ = yuv_to_rgb( ( ( y0 * 3 ) + y2 ) / 4, cr, cb );
-					*bptr++ = yuv_to_rgb( ( ( y1 * 3 ) + y3 ) / 4, cr, cb );
-					*bptr++ = yuv_to_rgb( ( y0 + ( y2 * 3 ) ) / 4, cr, cb );
-					*bptr++ = yuv_to_rgb( ( y1 + ( y3 * 3 ) ) / 4, cr, cb );
-					*bptr++ = yuv_to_rgb( y2, cr, cb );
-					*bptr++ = yuv_to_rgb( y3, cr, cb );
-				}
-
-				cptr = vq4;
-				dptr = vq8;
-
-				for ( i = 0; i < four; i++ ) {
-					aptr = vq2 + ( *input++ ) * 8;
-					bptr = vq2 + ( *input++ ) * 8;
-					for ( j = 0; j < 2; j++ ) {
-						VQ2TO4( aptr, bptr, cptr, dptr );
-						VQ2TO4( aptr, bptr, cptr, dptr );
-					}
-				}
-			} else if ( samplesPerPixel == 4 ) {
-				ibptr = (unsigned int *)bptr;
-				for ( i = 0; i < two; i++ ) {
-					y0 = (int)*input++;
-					y1 = (int)*input++;
-					y2 = (int)*input++;
-					y3 = (int)*input++;
-					cr = (int)*input++;
-					cb = (int)*input++;
-					*ibptr++ = yuv_to_rgb24( y0, cr, cb );
-					*ibptr++ = yuv_to_rgb24( y1, cr, cb );
-					*ibptr++ = yuv_to_rgb24( ( ( y0 * 3 ) + y2 ) / 4, cr, cb );
-					*ibptr++ = yuv_to_rgb24( ( ( y1 * 3 ) + y3 ) / 4, cr, cb );
-					*ibptr++ = yuv_to_rgb24( ( y0 + ( y2 * 3 ) ) / 4, cr, cb );
-					*ibptr++ = yuv_to_rgb24( ( y1 + ( y3 * 3 ) ) / 4, cr, cb );
-					*ibptr++ = yuv_to_rgb24( y2, cr, cb );
-					*ibptr++ = yuv_to_rgb24( y3, cr, cb );
-				}
-
-				icptr = (unsigned int *)vq4;
-				idptr = (unsigned int *)vq8;
-
-				for ( i = 0; i < four; i++ ) {
-					iaptr = (unsigned int *)vq2 + ( *input++ ) * 8;
-					ibptr = (unsigned int *)vq2 + ( *input++ ) * 8;
-					for ( j = 0; j < 2; j++ ) {
-						VQ2TO4( iaptr, ibptr, icptr, idptr );
-						VQ2TO4( iaptr, ibptr, icptr, idptr );
-					}
-				}
-			}
-		}
-	} else {
-		//
-		// 1/4 screen
-		//
-		if ( samplesPerPixel == 2 ) {
-			for ( i = 0; i < two; i++ ) {
-				y0 = (int)*input;
-				input += 2;
-				y2 = (int)*input;
-				input += 2;
-				cr = (int)*input++;
-				cb = (int)*input++;
-				*bptr++ = yuv_to_rgb( y0, cr, cb );
-				*bptr++ = yuv_to_rgb( y2, cr, cb );
-			}
-
-			cptr = vq4;
-			dptr = vq8;
-
-			for ( i = 0; i < four; i++ ) {
-				aptr = vq2 + ( *input++ ) * 2;
-				bptr = vq2 + ( *input++ ) * 2;
-				for ( j = 0; j < 2; j++ ) {
-					VQ2TO2( aptr, bptr, cptr, dptr );
-				}
-			}
-		} else if ( samplesPerPixel == 4 ) {
-			ibptr = (unsigned int *)bptr;
-			for ( i = 0; i < two; i++ ) {
-				y0 = (int)*input;
-				input += 2;
-				y2 = (int)*input;
-				input += 2;
-				cr = (int)*input++;
-				cb = (int)*input++;
-				*ibptr++ = yuv_to_rgb24( y0, cr, cb );
-				*ibptr++ = yuv_to_rgb24( y2, cr, cb );
-			}
-
-			icptr = (unsigned int *)vq4;
-			idptr = (unsigned int *)vq8;
-
-			for ( i = 0; i < four; i++ ) {
-				iaptr = (unsigned int *)vq2 + ( *input++ ) * 2;
-				ibptr = (unsigned int *)vq2 + ( *input++ ) * 2;
-				for ( j = 0; j < 2; j++ ) {
-					VQ2TO2( iaptr, ibptr, icptr, idptr );
-				}
-			}
-		}
-	}
-}
-
-/*
-==============
-idCinematicLocal::recurseQuad
-==============
-*/
-void idCinematicLocal::recurseQuad(
-	int startX, int startY, int quadSize, int xOff, int yOff ) {
-	byte *scroff;
-	int   bigx, bigy, lowx, lowy, useY;
-	int   offset;
-
-	offset = screenDelta;
-
-	lowx = lowy = 0;
-	bigx = xsize;
-	bigy = ysize;
-
-	if ( bigx > CIN_WIDTH ) {
-		bigx = CIN_WIDTH;
-	}
-	if ( bigy > CIN_HEIGHT ) {
-		bigy = CIN_HEIGHT;
-	}
-
-	if ( ( startX >= lowx ) && ( startX + quadSize ) <= ( bigx )
-		&& ( startY + quadSize ) <= ( bigy ) && ( startY >= lowy )
-		&& quadSize <= MAXSIZE ) {
-		useY = startY;
-		scroff = image
-			+ ( useY + ( ( CIN_HEIGHT - bigy ) >> 1 ) + yOff )
-				* ( samplesPerLine )
-			+ ( ( ( startX + xOff ) ) * samplesPerPixel );
-
-		qStatus[0][onQuad] = scroff;
-		qStatus[1][onQuad++] = scroff + offset;
-	}
-
-	if ( quadSize != MINSIZE ) {
-		quadSize >>= 1;
-		recurseQuad( startX, startY, quadSize, xOff, yOff );
-		recurseQuad( startX + quadSize, startY, quadSize, xOff, yOff );
-		recurseQuad( startX, startY + quadSize, quadSize, xOff, yOff );
-		recurseQuad(
-			startX + quadSize, startY + quadSize, quadSize, xOff, yOff );
-	}
-}
-
-/*
-==============
-idCinematicLocal::setupQuad
-==============
-*/
-void idCinematicLocal::setupQuad( int xOff, int yOff ) {
-	int   numQuadCels, i, x, y;
-	byte *temp;
-
-	numQuadCels = ( CIN_WIDTH * CIN_HEIGHT ) / ( 16 );
-	numQuadCels += numQuadCels / 4 + numQuadCels / 16;
-	numQuadCels += 64; // for overflow
-
-	numQuadCels = ( xsize * ysize ) / ( 16 );
-	numQuadCels += numQuadCels / 4;
-	numQuadCels += 64; // for overflow
-
-	onQuad = 0;
-
-	for ( y = 0; y < (int)ysize; y += 16 ) {
-		for ( x = 0; x < (int)xsize; x += 16 ) {
-			recurseQuad( x, y, 16, xOff, yOff );
-		}
-	}
-
-	temp = nullptr;
-
-	for ( i = ( numQuadCels - 64 ); i < numQuadCels; i++ ) {
-		qStatus[0][i] = temp; // eoq
-		qStatus[1][i] = temp; // eoq
-	}
-}
-
-/*
-==============
-idCinematicLocal::readQuadInfo
-==============
-*/
-void idCinematicLocal::readQuadInfo( byte *qData ) {
-	xsize = qData[0] + qData[1] * 256;
-	ysize = qData[2] + qData[3] * 256;
-	maxsize = qData[4] + qData[5] * 256;
-	minsize = qData[6] + qData[7] * 256;
-
-	CIN_HEIGHT = ysize;
-	CIN_WIDTH = xsize;
-
-	samplesPerLine = CIN_WIDTH * samplesPerPixel;
-	screenDelta = CIN_HEIGHT * samplesPerLine;
-
-	if ( !image ) {
-		image =
-			(byte *)Mem_Alloc( CIN_WIDTH * CIN_HEIGHT * samplesPerPixel * 2 );
-	}
-
-	half = false;
-	smootheddouble = false;
-
-	t[0] = ( 0 - (ptrdiff_t)image ) + (ptrdiff_t)image + screenDelta;
-	t[1] = ( 0 - ( (ptrdiff_t)image + screenDelta ) ) + (ptrdiff_t)image;
-
-	drawX = CIN_WIDTH;
-	drawY = CIN_HEIGHT;
-}
-
-/*
-==============
-idCinematicLocal::RoQPrepMcomp
-==============
-*/
-void idCinematicLocal::RoQPrepMcomp( int xoff, int yoff ) {
-	int i, j, x, y, temp, temp2;
-
-	i = samplesPerLine;
-	j = samplesPerPixel;
-	if ( xsize == ( ysize * 4 ) && !half ) {
-		j = j + j;
-		i = i + i;
-	}
-
-	for ( y = 0; y < 16; y++ ) {
-		temp2 = ( y + yoff - 8 ) * i;
-		for ( x = 0; x < 16; x++ ) {
-			temp = ( x + xoff - 8 ) * j;
-			mcomp[( x * 16 ) + y] = normalBuffer0 - ( temp2 + temp );
-		}
-	}
-}
-
-/*
-==============
-idCinematicLocal::RoQReset
-==============
-*/
-void idCinematicLocal::RoQReset() {
-	iFile->Seek( 0, FS_SEEK_SET );
-	iFile->Read( file, 16 );
-	RoQ_init();
-	status = FMV_LOOPED;
-}
-
-/*
-==============
-JPEGBlit
-
-decode a jpeg packet into a bottom up RGBA image
-==============
-*/
-static void JPEGBlit(
-	byte *image, int width, int height, const byte *data, int dataSize ) {
-	int       w, h, components;
-	const int rowSize = width * 4;
-
-	byte *decoded =
-		stbi_load_from_memory( data, dataSize, &w, &h, &components, 4 );
-	if ( !decoded || w != width || h != height ) {
-		common->Warning( "JPEGBlit: bad jpeg packet" );
-		stbi_image_free( decoded );
-		return;
-	}
-
-	for ( int y = 0; y < height; y++ ) {
-		memcpy( image + ( height - 1 - y ) * rowSize, decoded + y * rowSize,
-			rowSize );
-	}
-
-	stbi_image_free( decoded );
-}
-
-/*
-==============
-idCinematicLocal::RoQInterrupt
-==============
-*/
-void idCinematicLocal::RoQInterrupt() {
-	byte *framedata;
-
-	iFile->Read( file, RoQFrameSize + 8 );
-	if ( RoQPlayed >= ROQSize ) {
-		if ( looping ) {
-			RoQReset();
-		} else {
-			status = FMV_EOF;
-		}
-		return;
-	}
-
-	framedata = file;
-//
-// new frame is ready
-//
-redump:
-	switch ( roq_id ) {
-		case ROQ_QUAD_VQ:
-			if ( ( numQuads & 1 ) ) {
-				normalBuffer0 = t[1];
-				RoQPrepMcomp( roqF0, roqF1 );
-				blitVQQuad32fs( qStatus[1], framedata );
-				buf = image + screenDelta;
-			} else {
-				normalBuffer0 = t[0];
-				RoQPrepMcomp( roqF0, roqF1 );
-				blitVQQuad32fs( qStatus[0], framedata );
-				buf = image;
-			}
-			if ( numQuads == 0 ) { // first frame
-				memcpy( image + screenDelta, image, samplesPerLine * ysize );
-			}
-			numQuads++;
-			dirty = true;
-			break;
-		case ROQ_CODEBOOK:
-			decodeCodeBook( framedata, (unsigned short)roq_flags );
-			break;
-		case ZA_SOUND_MONO: break;
+void idCinematicLocal::ParseChunk( int type, int flags ) {
+	switch ( type ) {
+		case ROQ_QUAD_INFO: ParseQuadInfo(); break;
+		case ROQ_CODEBOOK: ParseCodeBook( flags ); break;
+		case ROQ_QUAD_VQ: ParseFrame( flags ); break;
+		case ROQ_QUAD_JPEG: ParseJpeg(); break;
+		case ROQ_QUAD_HANG: RepeatFrame(); break;
+
+		// the sound is in a file of its own
+		case ZA_SOUND_MONO:
 		case ZA_SOUND_STEREO: break;
-		case ROQ_QUAD_INFO:
-			if ( numQuads == -1 ) {
-				readQuadInfo( framedata );
-				setupQuad( 0, 0 );
-			}
-			if ( numQuads != 1 ) {
-				numQuads = 0;
-			}
-			break;
-		case ROQ_PACKET:
-			inMemory = ( roq_flags != 0 );
-			RoQFrameSize = 0; // for header
-			break;
-		case ROQ_QUAD_HANG: RoQFrameSize = 0; break;
-		case ROQ_QUAD_JPEG:
-			if ( !numQuads ) {
-				normalBuffer0 = t[0];
-				JPEGBlit( image, xsize, ysize, framedata, RoQFrameSize );
-				memcpy( image + screenDelta, image, samplesPerLine * ysize );
-				numQuads++;
-			}
-			break;
+
 		default: status = FMV_EOF; break;
 	}
-	//
-	// read in next frame data
-	//
-	if ( RoQPlayed >= ROQSize ) {
-		if ( looping ) {
-			RoQReset();
-		} else {
+}
+
+/*
+==============
+idCinematicLocal::ParseQuadInfo
+==============
+*/
+void idCinematicLocal::ParseQuadInfo() {
+	if ( numQuads == -1 ) {
+		reader_t  info = { data.data(), data.data() + data.size() };
+		const int newWidth = info.Word();
+		const int newHeight = info.Word();
+
+		if ( newWidth < 1 || newWidth > MAX_DIMENSION || newHeight < 1
+			|| newHeight > MAX_DIMENSION ) {
+			common->Warning( "'%s' is %i x %i pixels", iFile->GetName(),
+				newWidth, newHeight );
 			status = FMV_EOF;
+			return;
 		}
-		return;
+
+		if ( newWidth != width || newHeight != height ) {
+			width = newWidth;
+			height = newHeight;
+			shown = nullptr;
+			image.assign( NumPixels() * 2, rgba_t() );
+		}
 	}
 
-	framedata += RoQFrameSize;
-	roq_id = framedata[0] + framedata[1] * 256;
-	RoQFrameSize = framedata[2] + framedata[3] * 256 + framedata[4] * 65536;
-	roq_flags = framedata[6] + framedata[7] * 256;
-	roqF0 = (char)framedata[7];
-	roqF1 = (char)framedata[6];
-
-	if ( RoQFrameSize > 65536 || roq_id == 0x1084 ) {
-		common->DPrintf( "roq_size>65536||roq_id==0x1084\n" );
-		status = FMV_EOF;
-		if ( looping ) {
-			RoQReset();
-		}
-		return;
+	if ( numQuads != 1 ) {
+		numQuads = 0;
 	}
-	if ( inMemory && ( status != FMV_EOF ) ) {
-		inMemory = false;
-		framedata += 8;
-		goto redump;
-	}
-	//
-	// one more frame hits the dust
-	//
-	//	assert(RoQFrameSize <= 65536);
-	//	r = Sys_StreamedRead( file, RoQFrameSize+8, 1, iFile );
-	RoQPlayed += RoQFrameSize + 8;
 }
 
 /*
 ==============
-idCinematicLocal::RoQ_init
+RoQ_ToRGBA
 ==============
 */
-void idCinematicLocal::RoQ_init() {
-	RoQPlayed = 24;
+static rgba_t RoQ_ToRGBA( const yuv_t &color ) {
+	// 26.6 fixed point
+	constexpr float UB = ( 1.77200f / 2.0f ) * 64.0f + 0.5f;
+	constexpr float VR = ( 1.40200f / 2.0f ) * 64.0f + 0.5f;
+	constexpr float UG = ( 0.34414f / 2.0f ) * 64.0f + 0.5f;
+	constexpr float VG = ( 0.71414f / 2.0f ) * 64.0f + 0.5f;
+	constexpr int   HALF = 1 << 5;
 
-	/*	get frame rate */
-	roqFPS = file[6] + file[7] * 256;
+	const float u = static_cast<float>( 2 * color.u - 255 );
+	const float v = static_cast<float>( 2 * color.v - 255 );
+	const int   y = color.y << 6 | color.y >> 2;
 
-	if ( !roqFPS ) {
-		roqFPS = 30;
-	}
+	const int r = y + static_cast<int>( VR * v + HALF );
+	const int g =
+		y + static_cast<int>( -UG * u ) + static_cast<int>( -VG * v + HALF );
+	const int b = y + static_cast<int>( UB * u + HALF );
 
-	numQuads = -1;
-
-	roq_id = file[8] + file[9] * 256;
-	RoQFrameSize = file[10] + file[11] * 256 + file[12] * 65536;
-	roq_flags = file[14] + file[15] * 256;
+	auto toByte = []( int value ) {
+		return static_cast<byte>( idMath::ClampInt( 0, 255, value >> 6 ) );
+	};
+	return { toByte( r ), toByte( g ), toByte( b ), 0 };
 }
 
 /*
 ==============
-idCinematicLocal::RoQShutdown
+idCinematicLocal::ParseCodeBook
+
+What it doesn't have stays from the one before
 ==============
 */
-void idCinematicLocal::RoQShutdown() {
-	if ( status == FMV_IDLE ) {
+void idCinematicLocal::ParseCodeBook( int flags ) {
+	int num2 = 256;
+	int num4 = 256;
+
+	if ( flags ) {
+		num2 = flags >> 8;
+		num4 = flags & 0xFF;
+		if ( !num2 ) {
+			num2 = 256;
+		}
+	}
+
+	codeBook_t &book = codeBook[0];
+	reader_t    in = { data.data(), data.data() + data.size() };
+
+	for ( int i = 0; i < num2; i++ ) {
+		byte luma[4];
+		for ( byte &y : luma ) {
+			y = in.Byte();
+		}
+		const byte u = in.Byte();
+		const byte v = in.Byte();
+
+		for ( int j = 0; j < 4; j++ ) {
+			book.cells2[i][j] = RoQ_ToRGBA( { luma[j], u, v } );
+		}
+	}
+
+	for ( int i = 0; i < num4; i++ ) {
+		const rgba_t *parts[4];
+		for ( const rgba_t *&part : parts ) {
+			part = book.cells2[in.Byte()];
+		}
+
+		for ( int y = 0; y < 4; y++ ) {
+			for ( int x = 0; x < 4; x++ ) {
+				book.cells4[i][y * 4 + x] =
+					parts[( y & 2 ) + ( x >> 1 )][( y & 1 ) * 2 + ( x & 1 )];
+			}
+		}
+		for ( int y = 0; y < 8; y++ ) {
+			for ( int x = 0; x < 8; x++ ) {
+				book.cells8[i][y * 8 + x] =
+					book.cells4[i][( y >> 1 ) * 4 + ( x >> 1 )];
+			}
+		}
+	}
+}
+
+/*
+==============
+idCinematicLocal::CopyCell
+==============
+*/
+void idCinematicLocal::CopyCell( int start, int size, const rgba_t *cell ) {
+	for ( int y = 0; y < size; y++ ) {
+		std::copy_n( cell + y * size, size, &image[start + y * width] );
+	}
+}
+
+/*
+==============
+idCinematicLocal::CopyMoved
+
+From the last frame. The vector is relative to the mean one of the frame, which
+is in the flags
+==============
+*/
+void idCinematicLocal::CopyMoved( int start, int size, int vector, int flags ) {
+	const int meanX = static_cast<signed char>( flags >> 8 );
+	const int meanY = static_cast<signed char>( flags & 0xFF );
+
+	int x = ( vector >> 4 ) + meanX - 8;
+	int y = ( vector & 15 ) + meanY - 8;
+	if ( width == height * 4 ) {
+		x *= 2;
+		y *= 2;
+	}
+
+	// the other picture
+	const int from = start + ( start < NumPixels() ? 1 : -1 ) * NumPixels()
+		- ( y * width + x );
+	const int last = from + ( size - 1 ) * width + size;
+	if ( from < 0 || last > static_cast<int>( image.size() ) ) {
 		return;
 	}
-	status = FMV_IDLE;
 
-	if ( iFile ) {
-		fileSystem->CloseFile( iFile );
-		iFile = nullptr;
+	for ( int row = 0; row < size; row++ ) {
+		// in a damaged file the two can overlap
+		memmove( &image[start + row * width], &image[from + row * width],
+			size * sizeof( rgba_t ) );
+	}
+}
+
+/*
+==============
+idCinematicLocal::ParseFrame
+==============
+*/
+void idCinematicLocal::ParseFrame( int flags ) {
+	if ( numQuads < 0 ) {
+		status = FMV_EOF; // it has no size
+		return;
 	}
 
-	fileName = "";
+	enum code_t {
+		CODE_KEEP,
+		CODE_MOVE,
+		CODE_CELL,
+		CODE_SPLIT
+	};
+
+	const codeBook_t &book = codeBook[0];
+	const int         target = ( numQuads & 1 ) ? NumPixels() : 0;
+	reader_t          in = { data.data(), data.data() + data.size() };
+
+	// the codes come in words of eight, high bits first
+	int  codes = 0;
+	int  numCodes = 0;
+	auto nextCode = [&]() {
+		if ( numCodes == 0 ) {
+			codes = in.Word();
+			numCodes = 8;
+		}
+		numCodes--;
+		return static_cast<code_t>( codes >> numCodes * 2 & 3 );
+	};
+
+	auto drawBlock4 = [&]( int start ) {
+		switch ( nextCode() ) {
+			case CODE_KEEP: break;
+			case CODE_MOVE: CopyMoved( start, 4, in.Byte(), flags ); break;
+			case CODE_CELL: CopyCell( start, 4, book.cells4[in.Byte()] ); break;
+			case CODE_SPLIT:
+				for ( int part : { 0, 2, width * 2, width * 2 + 2 } ) {
+					CopyCell( start + part, 2, book.cells2[in.Byte()] );
+				}
+				break;
+		}
+	};
+
+	auto drawBlock8 = [&]( int start ) {
+		switch ( nextCode() ) {
+			case CODE_KEEP: break;
+			case CODE_MOVE: CopyMoved( start, 8, in.Byte(), flags ); break;
+			case CODE_CELL: CopyCell( start, 8, book.cells8[in.Byte()] ); break;
+			case CODE_SPLIT:
+				for ( int part : { 0, 4, width * 4, width * 4 + 4 } ) {
+					drawBlock4( start + part );
+				}
+				break;
+		}
+	};
+
+	// four blocks of 8x8 after each other are one of 16x16
+	for ( int y = 0; y < height; y += 16 ) {
+		for ( int x = 0; x < width; x += 16 ) {
+			for ( int i = 0; i < 4; i++ ) {
+				const int x8 = x + ( i & 1 ) * 8;
+				const int y8 = y + ( i >> 1 ) * 8;
+
+				if ( x8 + 8 <= width && y8 + 8 <= height ) {
+					drawBlock8( target + y8 * width + x8 );
+				}
+			}
+		}
+	}
+
+	shown = &image[target];
+
+	// the second frame is relative to the first one
+	if ( numQuads == 0 ) {
+		std::copy_n( &image[0], NumPixels(), &image[NumPixels()] );
+	}
+	numQuads++;
+}
+
+/*
+==============
+idCinematicLocal::RepeatFrame
+==============
+*/
+void idCinematicLocal::RepeatFrame() {
+	if ( numQuads < 1 ) {
+		return;
+	}
+
+	const int target = ( numQuads & 1 ) ? NumPixels() : 0;
+	std::copy_n( &image[NumPixels() - target], NumPixels(), &image[target] );
+
+	shown = &image[target];
+	numQuads++;
+}
+
+/*
+==============
+idCinematicLocal::ParseJpeg
+
+The first frame can be a picture, upside down
+==============
+*/
+void idCinematicLocal::ParseJpeg() {
+	if ( numQuads != 0 ) {
+		return;
+	}
+
+	int   jpegWidth, jpegHeight, components;
+	byte *decoded =
+		stbi_load_from_memory( data.data(), static_cast<int>( data.size() ),
+			&jpegWidth, &jpegHeight, &components, 4 );
+
+	if ( decoded && jpegWidth == width && jpegHeight == height ) {
+		for ( int y = 0; y < height; y++ ) {
+			memcpy( &image[( height - 1 - y ) * width], decoded + y * width * 4,
+				width * 4 );
+		}
+	} else {
+		common->Warning( "bad jpeg packet in '%s'", iFile->GetName() );
+	}
+	stbi_image_free( decoded );
+
+	std::copy_n( &image[0], NumPixels(), &image[NumPixels()] );
+	numQuads++;
 }
 
 //===========================================
