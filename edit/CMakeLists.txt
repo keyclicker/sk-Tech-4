@@ -15,9 +15,11 @@ add_library( edit STATIC
 	EditFiles.cpp
 	EditHistory.cpp
 	EditMap.cpp
+	EditMapChanges.cpp
 	EditMapCheck.cpp
 	EditMapGeometry.cpp
 	EditMapParser.cpp
+	EditMapQuery.cpp
 	EditOperation.cpp
 	EditPrimitive.cpp
 	EditProject.cpp

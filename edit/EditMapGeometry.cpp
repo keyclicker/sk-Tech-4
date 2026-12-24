@@ -34,6 +34,10 @@ idMat3 idEditMap::Axis( int entity ) const {
 	return dict.GetMatrix( "rotation" );
 }
 
+idEditTransform idEditMap::ToWorld( int entity ) const {
+	return idEditTransform::FromAxis( Axis( entity ), Origin( entity ) );
+}
+
 /*
 ================
 idEditMap::MaterialToken
@@ -218,19 +222,16 @@ editResult_t<int> idEditMap::MovePrimitives(
 		return std::unexpected( std::move( found.error() ) );
 	}
 
-	const idEditTransform fromWorld =
-		idEditTransform::FromAxis( Axis( to ), Origin( to ) );
-	if ( !fromWorld.CanInvert() ) {
+	const idEditTransform newSpace = ToWorld( to );
+	if ( !newSpace.CanInvert() ) {
 		return EditFail( EDIT_INVALID_PARAMETER,
 			"the \"rotation\" of the entity is no rotation", name );
 	}
 	const bool sameSpace =
 		Axis( from ) == Axis( to ) && Origin( from ) == Origin( to );
 	const editPlacement_t placement = {
-		.local = sameSpace
-			? idEditTransform()
-			: idEditTransform::FromAxis( Axis( from ), Origin( from ) )
-				  .Then( fromWorld.Inverse() ),
+		.local = sameSpace ? idEditTransform()
+						   : ToWorld( from ).Then( newSpace.Inverse() ),
 		.origin = Origin( from ),
 		.newOrigin = Origin( to ),
 		// nothing to lock if only the origin is another one
@@ -275,8 +276,7 @@ editResult_t<void> idEditMap::TransformPrimitives( int entity,
 	if ( editResult_t<void> found = CheckEntity( entity ); !found ) {
 		return found;
 	}
-	const idEditTransform toWorld =
-		idEditTransform::FromAxis( Axis( entity ), Origin( entity ) );
+	const idEditTransform toWorld = ToWorld( entity );
 	if ( !transform.CanInvert() || !toWorld.CanInvert() ) {
 		return FlatError();
 	}
@@ -602,8 +602,7 @@ editResult_t<void> idEditMap::SetOrigin( int entity, const idVec3 &origin ) {
 		return EditFail( EDIT_INVALID_PARAMETER, "the origin is infinite" );
 	}
 
-	const idEditTransform oldSpace =
-		idEditTransform::FromAxis( Axis( entity ), Origin( entity ) );
+	const idEditTransform oldSpace = ToWorld( entity );
 	const idEditTransform newSpace =
 		idEditTransform::FromAxis( Axis( entity ), origin );
 	if ( !newSpace.CanInvert() ) {

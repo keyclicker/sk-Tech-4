@@ -11,6 +11,7 @@ add_executable( sktech4-edit-tests
 	MapCompare.cpp
 	operation_test.cpp
 	project_test.cpp
+	query_test.cpp
 	text_test.cpp
 	../Test.cpp
 	../TestMain.cpp
@@ -22,7 +23,8 @@ target_link_libraries( sktech4-edit-tests PRIVATE edit miniz )
 target_compile_definitions( sktech4-edit-tests PRIVATE
 	EDIT_TEST_DATA="${PROJECT_SOURCE_DIR}/tests/data" )
 
-set( groups decl diff documents geometry history json map operation project text )
+set( groups decl diff documents geometry history json map operation project query
+	text )
 if( EMSCRIPTEN )
 	# in Node, with the files of the machine
 	target_link_options( sktech4-edit-tests PRIVATE

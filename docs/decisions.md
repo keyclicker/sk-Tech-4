@@ -481,3 +481,13 @@ AAS compiler has one like it.
 Passed over: `idDeclManager` for everything, which keeps no places, forgets
 comments and doesn't see what isn't saved; loading the game module for the
 three folders that it registers, and with it entities, scripts and physics.
+
+## 70. Operations on maps speak of places in the world
+
+The file has the planes of a brush relative to the origin of its entity, and
+the points of a patch in the world. A caller of `sk4` sees neither: a brush for
+a door is created where the door is. `idEditMap` keeps the coordinates of the
+file, `EditMapQuery` and `EditMapChanges` translate for the operations and the
+editor.
+Passed over: coordinates of the entity, which a person or an agent has to
+convert, and gets wrong for an entity with a `rotation`.
