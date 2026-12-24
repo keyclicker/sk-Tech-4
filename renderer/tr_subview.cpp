@@ -113,17 +113,14 @@ OPTIMIZE: we could also take exact portal passing into consideration
 */
 bool R_PreciseCullSurface( const drawSurf_t *drawSurf, idBounds &ndcBounds ) {
 	const srfTriangles_t *tri;
-	int                   numTriangles;
 	idPlane               clip, eye;
 	int                   i, j;
-	unsigned int          pointOr;
 	unsigned int          pointAnd;
 	idVec3                localView;
 	idFixedWinding        w;
 
 	tri = drawSurf->geo;
 
-	pointOr = 0;
 	pointAnd = (unsigned int)~0;
 
 	// get an exact bounds of the triangles for scissor cropping
@@ -147,7 +144,6 @@ bool R_PreciseCullSurface( const drawSurf_t *drawSurf, idBounds &ndcBounds ) {
 		}
 
 		pointAnd &= pointFlags;
-		pointOr |= pointFlags;
 	}
 
 	// trivially reject
@@ -156,7 +152,6 @@ bool R_PreciseCullSurface( const drawSurf_t *drawSurf, idBounds &ndcBounds ) {
 	}
 
 	// backface and frustum cull
-	numTriangles = tri->numIndexes / 3;
 
 	R_GlobalPointToLocal( drawSurf->space->modelMatrix,
 		tr.viewDef->renderView.vieworg, localView );
@@ -286,9 +281,7 @@ R_XrayViewBySurface
 ========================
 */
 static viewDef_t *R_XrayViewBySurface( drawSurf_t *drawSurf ) {
-	viewDef_t    *parms;
-	orientation_t surface, camera;
-	idPlane       originalPlane, plane;
+	viewDef_t *parms;
 
 	// copy the viewport size from the original
 	parms = (viewDef_t *)R_FrameAlloc( sizeof( *parms ) );
@@ -545,6 +538,7 @@ bool R_GenerateSurfaceSubview( drawSurf_t *drawSurf ) {
 						const_cast<textureStage_t *>( &stage->texture ),
 						scissor );
 					break;
+				default: break;
 			}
 		}
 		return true;

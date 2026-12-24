@@ -41,11 +41,9 @@ R_MeshCost
 ===============
 */
 #define CACHE_SIZE 24
-#define STALL_SIZE 8
 int R_MeshCost( int numIndexes, glIndex_t *indexes ) {
 	int inCache[CACHE_SIZE];
 	int i, j, v;
-	int c_stalls;
 	int c_loads;
 	int fifo;
 
@@ -54,7 +52,6 @@ int R_MeshCost( int numIndexes, glIndex_t *indexes ) {
 	}
 
 	c_loads = 0;
-	c_stalls = 0;
 	fifo = 0;
 
 	for ( i = 0; i < numIndexes; i++ ) {
@@ -68,8 +65,6 @@ int R_MeshCost( int numIndexes, glIndex_t *indexes ) {
 			c_loads++;
 			inCache[fifo % CACHE_SIZE] = v;
 			fifo++;
-		} else if ( j < STALL_SIZE ) {
-			c_stalls++;
 		}
 	}
 
@@ -100,8 +95,6 @@ void R_OrderIndexes( int numIndexes, glIndex_t *indexes ) {
 	vertRef_t *vref, **vrefs, *vrefTable;
 	int        numVerts;
 	int        v1, v2;
-	int        c_starts;
-	int        c_cost;
 
 	if ( !r_orderIndexes.GetBool() ) {
 		return;
@@ -141,7 +134,6 @@ void R_OrderIndexes( int numIndexes, glIndex_t *indexes ) {
 
 	// generate new indexes
 	numIndexes = 0;
-	c_starts = 0;
 	while ( numIndexes != numOldIndexes ) {
 		// find a triangle that hasn't been used
 		for ( tri = 0; tri < numTris; tri++ ) {
@@ -152,8 +144,6 @@ void R_OrderIndexes( int numIndexes, glIndex_t *indexes ) {
 		if ( tri == numTris ) {
 			common->Error( "R_OrderIndexes: ran out of unused tris" );
 		}
-
-		c_starts++;
 
 		do {
 			// emit this tri
@@ -194,8 +184,6 @@ void R_OrderIndexes( int numIndexes, glIndex_t *indexes ) {
 			}
 		} while ( true );
 	}
-
-	c_cost = R_MeshCost( numIndexes, indexes );
 }
 
 /*

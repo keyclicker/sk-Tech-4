@@ -72,3 +72,10 @@ if( EMSCRIPTEN )
 else()
 	target_sources( sktech4-headless PRIVATE null/null_gl.cpp )
 endif()
+
+# The executables of this directory compile the engine. These modules are
+# clean of what cmake/options.cmake turns off, new warnings show up
+get_target_property( clean_sources engine-sources INTERFACE_SOURCES )
+list( FILTER clean_sources INCLUDE REGEX "/(cm|renderer|tools)/" )
+set_source_files_properties( ${clean_sources} PROPERTIES
+	COMPILE_OPTIONS "${all_warnings}" )

@@ -50,7 +50,6 @@ localTrace_t R_LocalTrace( const idVec3 &start, const idVec3 &end,
 	byte        *cullBits;
 	idPlane      planes[4];
 	localTrace_t hit;
-	int          c_testEdges, c_testPlanes, c_intersect;
 	idVec3       startDir;
 	byte         totalOr;
 	float        radiusSqr;
@@ -88,14 +87,10 @@ localTrace_t R_LocalTrace( const idVec3 &start, const idVec3 &end,
 		return hit;
 	}
 
-	// scan for triangles that cross both planes
-	c_testPlanes = 0;
-	c_testEdges = 0;
-	c_intersect = 0;
-
 	radiusSqr = Square( radius );
 	startDir = end - start;
 
+	// scan for triangles that cross both planes
 	if ( !tri->facePlanes || !tri->facePlanesCalculated ) {
 		R_DeriveFacePlanes( const_cast<srfTriangles_t *>( tri ) );
 	}
@@ -126,8 +121,6 @@ localTrace_t R_LocalTrace( const idVec3 &start, const idVec3 &end,
 			continue;
 		}
 
-		c_testPlanes++;
-
 		plane = &tri->facePlanes[j];
 		d1 = plane->Distance( start );
 		d2 = plane->Distance( end );
@@ -153,8 +146,6 @@ localTrace_t R_LocalTrace( const idVec3 &start, const idVec3 &end,
 		if ( f >= hit.fraction ) {
 			continue; // have already hit something closer
 		}
-
-		c_testEdges++;
 
 		// find the exact point of impact with the plane
 		point = start + f * startDir;
@@ -271,8 +262,6 @@ localTrace_t R_LocalTrace( const idVec3 &start, const idVec3 &end,
 		}
 
 		// we hit it
-		c_intersect++;
-
 		hit.fraction = f;
 		hit.normal = plane->Normal();
 		hit.point = point;

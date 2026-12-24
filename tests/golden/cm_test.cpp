@@ -48,8 +48,7 @@ collisionModel "%s" {
 // A solid stream of errors is a fatal one. A page can't sleep
 static void WaitAfterError() {
 	const int start = Sys_Milliseconds();
-	while ( Sys_Milliseconds() - start < 110 ) {
-	}
+	while ( Sys_Milliseconds() - start < 110 ) {}
 }
 
 /*

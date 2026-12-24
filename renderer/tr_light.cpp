@@ -284,8 +284,7 @@ static const float INSIDE_LIGHT_FRUSTUM_SLOP = 32;
 // plane
 static bool R_TestPointInViewLight(
 	const idVec3 &org, const idRenderLightLocal *light ) {
-	int    i;
-	idVec3 local;
+	int i;
 
 	for ( i = 0; i < 6; i++ ) {
 		float d = light->frustum[i].Distance( org );
@@ -1239,6 +1238,7 @@ void R_AddDrawSurf( const srfTriangles_t *tri, const viewEntity_t *space,
 		case TG_WOBBLESKY_CUBE:
 			R_WobbleskyTexGen( drawSurf, tr.viewDef->renderView.vieworg );
 			break;
+		default: break;
 	}
 
 	// check for gui surfaces

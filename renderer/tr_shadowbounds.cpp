@@ -489,12 +489,9 @@ void world_to_hclip(
 idScreenRect R_CalcIntersectionScissor( const idRenderLightLocal *lightDef,
 	const idRenderEntityLocal *entityDef, const viewDef_t *viewDef ) {
 	idMat4 omodel = make_idMat4( entityDef->modelMatrix );
-	idMat4 lmodel = make_idMat4( lightDef->modelMatrix );
 
 	// compute light polyhedron
 	polyhedron lvol = PolyhedronFromBounds( lightDef->frustumTris->bounds );
-	// transform it into world space
-	// lvol.transform( lmodel );
 
 	// debug //
 	if ( r_useInteractionScissors.GetInteger() == -2 ) {

@@ -264,7 +264,6 @@ and clipping it by all of parents of this node
 static void MakeNodePortal( node_t *node ) {
 	uPortal_t *new_portal, *p;
 	idWinding *w;
-	idVec3     normal;
 	int        side;
 
 	w = BaseWindingForNode( node );

@@ -244,26 +244,21 @@ enum materialCoverage_t {
 	MC_TRANSLUCENT // blended with background
 };
 
-enum materialSort_t {
-	SS_SUBVIEW = -3, // mirrors, viewscreens, etc
-	SS_GUI = -2,     // guis
-	SS_BAD = -1,
-	SS_OPAQUE, // opaque
-
-	SS_PORTAL_SKY,
-
-	SS_DECAL, // scorch marks, etc.
-
-	SS_FAR,
-	SS_MEDIUM, // normal translucent
-	SS_CLOSE,
-
-	SS_ALMOST_NEAREST, // gun smoke puffs
-
-	SS_NEAREST, // screen blood blobs
-
-	SS_POST_PROCESS = 100 // after a screen copy to texture
-};
+// a material may name any number between these
+using materialSort_t = float;
+constexpr materialSort_t SS_SUBVIEW = -3; // mirrors, viewscreens, etc
+constexpr materialSort_t SS_GUI = -2;     // guis
+constexpr materialSort_t SS_BAD = -1;
+constexpr materialSort_t SS_OPAQUE = 0; // opaque
+constexpr materialSort_t SS_PORTAL_SKY = 1;
+constexpr materialSort_t SS_DECAL = 2; // scorch marks, etc.
+constexpr materialSort_t SS_FAR = 3;
+constexpr materialSort_t SS_MEDIUM = 4; // normal translucent
+constexpr materialSort_t SS_CLOSE = 5;
+constexpr materialSort_t SS_ALMOST_NEAREST = 6; // gun smoke puffs
+constexpr materialSort_t SS_NEAREST = 7;        // screen blood blobs
+constexpr materialSort_t SS_POST_PROCESS =
+	100; // after a screen copy to texture
 
 enum cullType_t {
 	CT_FRONT_SIDED,

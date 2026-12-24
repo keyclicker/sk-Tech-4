@@ -43,6 +43,9 @@ set( old_habits
 target_compile_options( sktech4-options INTERFACE
 	"$<$<NOT:$<BOOL:$<TARGET_PROPERTY:SKTECH4_ALL_WARNINGS>>>:${old_habits}>" )
 
+# Gives them back to the sources of a clean directory, see sys/CMakeLists.txt
+string( REPLACE "-Wno-" "-W" all_warnings "${old_habits}" )
+
 set_property( TARGET sktech4-options
 	PROPERTY INTERFACE_POSITION_INDEPENDENT_CODE ON )
 

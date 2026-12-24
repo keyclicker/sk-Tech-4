@@ -118,7 +118,7 @@ imageFormat_t idImage::SelectFormat( const byte **dataPtrs, int numDataPtrs,
 	int width, int height, textureDepth_t minimumDepth ) const {
 	int         i, c;
 	const byte *scan;
-	int         rgbOr, rgbAnd, aOr, aAnd;
+	int         aOr, aAnd;
 	int         rgbDiffer, rgbaDiffer;
 
 	// determine if the rgb channels are all the same
@@ -126,8 +126,6 @@ imageFormat_t idImage::SelectFormat( const byte **dataPtrs, int numDataPtrs,
 	c = width * height;
 	rgbDiffer = 0;
 	rgbaDiffer = 0;
-	rgbOr = 0;
-	rgbAnd = -1;
 	aOr = 0;
 	aAnd = -1;
 
@@ -144,9 +142,6 @@ imageFormat_t idImage::SelectFormat( const byte **dataPtrs, int numDataPtrs,
 
 			// if rgb are all the same, the or and and will match
 			rgbDiffer |= ( cor ^ cand );
-
-			rgbOr |= cor;
-			rgbAnd &= cand;
 
 			cor |= scan[3];
 			cand &= scan[3];
@@ -216,7 +211,6 @@ imageFormat_t idImage::SelectFormat( const byte **dataPtrs, int numDataPtrs,
 		// prevents any of the more compact forms
 		rgbDiffer = 1;
 		rgbaDiffer = 1;
-		rgbAnd = 0;
 	}
 
 	// cases without alpha
