@@ -169,16 +169,54 @@ idRenderWorldLocal::~idRenderWorldLocal() {
 
 /*
 ===================
+BuildInteractionTable
+
+With all interactions that there are, and room for more entities and lights
+===================
+*/
+void idRenderWorldLocal::BuildInteractionTable( int width, int height ) {
+	if ( interactionTable ) {
+		R_StaticFree( interactionTable );
+	}
+
+	interactionTableWidth = width;
+	interactionTableHeight = height;
+	int size = interactionTableWidth * interactionTableHeight
+		* sizeof( *interactionTable );
+	interactionTable = (idInteraction **)R_ClearedStaticAlloc( size );
+
+	int count = 0;
+	for ( int i = 0; i < this->lightDefs.Num(); i++ ) {
+		idRenderLightLocal *ldef = this->lightDefs[i];
+		if ( !ldef ) {
+			continue;
+		}
+		idInteraction *inter;
+		for ( inter = ldef->firstInteraction; inter != nullptr;
+			inter = inter->lightNext ) {
+			idRenderEntityLocal *edef = inter->entityDef;
+			int index = ldef->index * interactionTableWidth + edef->index;
+
+			interactionTable[index] = inter;
+			count++;
+		}
+	}
+
+	common->Printf( "interactionTable size: %i bytes\n", size );
+	common->Printf( "%d interaction take %zd bytes\n", count,
+		count * sizeof( idInteraction ) );
+}
+
+/*
+===================
 ResizeInteractionTable
+
+Without it every interaction is looked for in a list
 ===================
 */
 void idRenderWorldLocal::ResizeInteractionTable() {
-	// we overflowed the interaction table, so dump it
-	// we may want to resize this in the future if it turns out to be common
-	common->Printf( "idRenderWorldLocal::ResizeInteractionTable: overflowed "
-					"interactionTableWidth, dumping\n" );
-	R_StaticFree( interactionTable );
-	interactionTable = nullptr;
+	BuildInteractionTable( Max( interactionTableWidth, entityDefs.Num() * 2 ),
+		Max( interactionTableHeight, lightDefs.Num() * 2 ) );
 }
 
 /*
@@ -1544,32 +1582,7 @@ void idRenderWorldLocal::GenerateAllInteractions() {
 
 	// build the interaction table
 	if ( r_useInteractionTable.GetBool() ) {
-		interactionTableWidth = entityDefs.Num() + 100;
-		interactionTableHeight = lightDefs.Num() + 100;
-		int size = interactionTableWidth * interactionTableHeight
-			* sizeof( *interactionTable );
-		interactionTable = (idInteraction **)R_ClearedStaticAlloc( size );
-
-		int count = 0;
-		for ( int i = 0; i < this->lightDefs.Num(); i++ ) {
-			idRenderLightLocal *ldef = this->lightDefs[i];
-			if ( !ldef ) {
-				continue;
-			}
-			idInteraction *inter;
-			for ( inter = ldef->firstInteraction; inter != nullptr;
-				inter = inter->lightNext ) {
-				idRenderEntityLocal *edef = inter->entityDef;
-				int index = ldef->index * interactionTableWidth + edef->index;
-
-				interactionTable[index] = inter;
-				count++;
-			}
-		}
-
-		common->Printf( "interactionTable size: %i bytes\n", size );
-		common->Printf( "%d interaction take %zd bytes\n", count,
-			count * sizeof( idInteraction ) );
+		BuildInteractionTable( entityDefs.Num() + 100, lightDefs.Num() + 100 );
 	}
 
 	// entities flagged as noDynamicInteractions will no longer make any
