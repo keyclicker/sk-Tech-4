@@ -4,10 +4,12 @@
 
 #include "../../edit/EditDeclFile.h"
 #include "../../edit/EditHistory.h"
+#include "../../renderer/ModelManager.h"
 #include "../Test.h"
 
-// operations ask for it, but none of them runs here
-idDeclManager *declManager = nullptr;
+// operations ask for them, but none of those runs here
+idDeclManager        *declManager = nullptr;
+idRenderModelManager *renderModelManager = nullptr;
 
 static void Open(
 	idEditDeclFile &file, const char *bytes, const char *path = "def/a.def" ) {

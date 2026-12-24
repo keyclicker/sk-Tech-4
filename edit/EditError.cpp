@@ -25,6 +25,7 @@ static constexpr errorCodeInfo_t errorCodes[] = {
 	{ "no-project", "the operation needs a project, and there is none" },
 	{ "not-supported", "this build can't do it" },
 	{ "game-failed", "the game ended with an error" },
+	{ "map-leaks", "the outside of the map can get in, see `details`" },
 	{ "timeout", "it took longer than it may" },
 	{ "changed-on-disk", "somebody else wrote the file since it was read" },
 	{ "nothing-to-undo", "there is no step to undo or redo" },

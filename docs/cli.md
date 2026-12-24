@@ -16,8 +16,8 @@ four ways to call it.
 
 ## Modules
 
-- `edit/`: the editing API, a library of the engine. No window, no renderer
-  calls, no terminal, no global selection. It may use `idlib`, `framework`,
+- `edit/`: the editing API, a library of the engine. No window, no drawing, no
+  terminal, no global selection. It may use `idlib`, `framework`,
   `cm` and `tools`. The engine and the game don't know it, and build without.
 - `cli/`: the executable `sk4`. Turns arguments into operations and results
   into text. No logic that the editor would miss.
@@ -137,6 +137,22 @@ JSON to a result or an error. They are in one table.
 - `class.show` is an `entityDef` for whoever sets keys of an entity: `editor_*`
   keys are the help and the types of others.
 
+## Images, models, sounds and compilers
+
+- `image.info` and `sound.info` read only the headers of files, so they need
+  neither a GPU nor a sound device. All files that the engine could take are in
+  the answer, and a `problem` for one that it can't use.
+- `model.info` loads the model as the engine does, without drawing it. It takes
+  the name of a `model` decl, too.
+- `map.compile` runs `dmap` and the AAS compiler in a process of its own, as
+  `project.run` does (decision 59). What it writes goes into the project, also
+  for a map in a pk4.
+- `problems` of `map.compile` have the entity, the brush and the line in the
+  map. A leak is the error `map-leaks`: `details` has the points from the
+  outside to an entity, and no `.lin` file stays behind.
+- The compilers read the file on disk. A map with changes that aren't saved
+  isn't compiled, so it can't be in an atomic batch.
+
 ## Example: a level from nothing
 
 A room, with a light and a place to start in, on the data of the demo:
@@ -154,7 +170,7 @@ sk4 brush create room $wall --min "-256 256 0" --max "256 272 192"
 sk4 entity create room light "origin=0 0 128" "light_radius=400 400 400"
 sk4 entity create room info_player_start "origin=-128 0 8" angle=0
 sk4 map check room
-sk4 project run --map "" --headless -- +dmap room +quit
+sk4 map compile room
 sk4 project run
 ```
 

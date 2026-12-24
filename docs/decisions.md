@@ -492,6 +492,17 @@ Passed over: to replace the name wherever it is, as search and replace does.
 Decls of different types share names: `monster_demon_imp` is a class, a model,
 a ragdoll and a script object.
 
+## 59. Compilers run in a process of their own
+
+`map.compile` starts `sktech4-headless` with `+dmap` and reads what it prints.
+`dmap` needs the game for the entities, keeps its state in globals, and ends
+with an error in the middle of it. In a process of its own it can do that, or
+be stopped by a time limit, and `sk4` or an editor goes on. Starting costs less
+than a second. A test holds the texts that are read together with the compiler.
+Passed over: to call `dmap` inside of `sk4`, which first has to start the game;
+to give the compilers an output for programs, which changes the engine for what
+a few patterns do.
+
 ## 70. Operations on maps speak of places in the world
 
 The file has the planes of a brush relative to the origin of its entity, and

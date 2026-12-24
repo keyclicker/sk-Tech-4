@@ -53,7 +53,49 @@ class AssetTest(Sk4Test):
         maybe = self.references("entityDef", "test_box", cwd=project)["maybe"]
         self.assertIn({"file": "script/mine.script", "line": 1}, maybe)
 
+    def test_image(self):
+        image = self.result("image", "info", "guis/assets/bustout/level1.tga")
+        self.assertEqual(image["name"], "guis/assets/bustout/level1")
+        self.assertEqual(
+            [(file["path"], file["format"], file["origin"]["type"])
+             for file in image["files"]],
+            [("guis/assets/bustout/level1.tga", "TGA", "loose")])
+        self.assertNotIn("problem", image["files"][0])
+
+    def test_sound(self):
+        shader = self.result("sound", "info", "test_beep")
+        self.assertEqual([file["path"] for file in shader["files"]],
+                         ["sound/test/beep.wav"])
+
+        # an .ogg takes the place of a .wav
+        tone = self.result("sound", "info", "sound/test/tone.wav")["files"][0]
+        self.assertEqual((tone["path"], tone["format"]),
+                         ("sound/test/tone.ogg", "OGG"))
+        self.assertGreater(tone["seconds"], 0)
+
+    def test_model(self):
+        figure = self.result("model", "info", "models/figure/figure.md5mesh")
+        self.assertIsNone(figure["joints"][0]["parent"])
+        self.assertEqual(figure["joints"][1]["parent"],
+                         figure["joints"][0]["name"])
+        self.assertGreater(figure["surfaces"][0]["triangles"], 0)
+
+        box = self.result("model", "info", "models/normals.ase")
+        self.assertNotIn("joints", box)
+        self.assertGreater(box["surfaces"][0]["vertices"], 0)
+        self.assertLess(box["bounds"]["min"][0], box["bounds"]["max"][0])
+
+    def test_broken_model(self):
+        project = self.create()
+        self.result("file", "write", "models/bad.lwo", "nix", cwd=project)
+        self.assertEqual(
+            self.error(FAILED, "model", "info", "models/bad.lwo",
+                       cwd=project)["code"], "invalid-file")
+
     def test_errors(self):
+        for kind in "image", "sound", "model":
+            self.assertEqual(self.error(FAILED, kind, "info", "nix")["code"],
+                             "not-found")
         for kind in "material", "image", "file":
             self.assertEqual(
                 self.error(FAILED, "asset", "references", kind, "nix")["code"],
@@ -70,6 +112,14 @@ class DemoAssetTest(DemoTest):
         self.assertEqual(imp["uses"], [
             {"type": "material", "name": "models/monsters/imp/imp",
              "exists": True, "count": 1}])
+
+    def test_model_decl(self):
+        """By the name of the decl that has the mesh, or inherits it."""
+        imp = self.result("model", "info", "monster_demon_imp")
+        self.assertEqual(imp["path"], "models/md5/monsters/imp/imp.md5mesh")
+        self.assertEqual([surface["material"] for surface in imp["surfaces"]],
+                         ["models/monsters/imp/imp"])
+        self.assertIn({"name": "Body", "parent": "origin"}, imp["joints"])
 
 
 if __name__ == "__main__":
