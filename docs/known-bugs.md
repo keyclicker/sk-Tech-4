@@ -15,18 +15,9 @@ These have callers in the game or the engine.
 - `idlib/math/Vector.h:744` `idVec3::OrthogonalBasis`: for a vector
   steeper than 0.7 in z, `left` has the wrong sign in y and z and is not
   orthogonal. Joints of ragdolls and parallel lights use it. **Pinned**
-- `idlib/BitMsg.cpp:247`, `:268`, `:289` `WriteDelta*Counter`: a change of
-  only bit 0 is not sent, and a change of the top bit writes a length
-  that does not fit, so the reader is out of step. The long one shifts by
-  32 as well.
-- `idlib/BitMsg.cpp:320` `WriteDeltaDict`: values are compared without
-  case, `Foo` to `foo` is not sent.
 - `idlib/geometry/TraceModel.cpp` `SetupCone`: the tip is at x = y = 0,
   not above the center of the bounds. It stays until somebody checks the
   ragdolls and items of real content: their cones would change shape.
-- `idlib/Dict.cpp:277`: keys live in one pool without case, the first
-  spelling in the process wins. Written files and `Checksum` depend on
-  what ran before.
 
 ## Text
 

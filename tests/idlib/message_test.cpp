@@ -277,7 +277,7 @@ TEST( message, Delta ) {
 	msg.WriteDeltaShortCounter( 1000, 1003 );
 	msg.WriteDeltaLongCounter( 70000, 70100 );
 	msg.WriteDeltaLongCounter( 9, 9 );
-	CHECK_EQ( Bytes( msg ), "1afcff0f000000a465440d00" );
+	CHECK_EQ( Bytes( msg ), "1afcff0f000000248b116a00" );
 
 	msg.BeginReading();
 	CHECK_EQ( msg.ReadDeltaLong( 5 ), 5 );
@@ -290,6 +290,39 @@ TEST( message, Delta ) {
 	CHECK_EQ( msg.ReadDeltaLongCounter( 9 ), 9 );
 }
 
+// each bit alone, and all of them
+TEST( message, DeltaCounters ) {
+	for ( int bit = 0; bit <= 32; bit++ ) {
+		testMsg_t test;
+		idBitMsg &msg = test.msg;
+		const int oldValue = 0x5a5a5a5a;
+		const int newValue = oldValue ^ ( bit < 32 ? 1u << bit : ~0u );
+
+		msg.WriteDeltaByteCounter( oldValue & 0xff, newValue & 0xff );
+		msg.WriteDeltaShortCounter( oldValue & 0xffff, newValue & 0xffff );
+		msg.WriteDeltaLongCounter( oldValue, newValue );
+
+		msg.BeginReading();
+		CHECK_EQ(
+			msg.ReadDeltaByteCounter( oldValue & 0xff ), newValue & 0xff );
+		CHECK_EQ(
+			msg.ReadDeltaShortCounter( oldValue & 0xffff ), newValue & 0xffff );
+		CHECK_EQ( msg.ReadDeltaLongCounter( oldValue ), newValue );
+	}
+}
+
+// a length that no writer sends must not stop the engine
+TEST( message, DeltaCounterDamaged ) {
+	testMsg_t test;
+
+	test.msg.WriteLong( -1 );
+	test.msg.WriteLong( -1 );
+	test.msg.BeginReading();
+	CHECK_EQ( test.msg.ReadDeltaByteCounter( 5 ), 5 );
+	CHECK_EQ( test.msg.ReadDeltaShortCounter( 6 ), 6 );
+	CHECK_EQ( test.msg.ReadDeltaLongCounter( 7 ), 7 );
+}
+
 TEST( message, DeltaDict ) {
 	testMsg_t test;
 	idDict    base, dict, read;
@@ -297,13 +330,13 @@ TEST( message, DeltaDict ) {
 	base.Set( "name", "Player" );
 	base.Set( "model", "marine" );
 	base.Set( "team", "0" );
-	dict.Set( "name", "Player" );
+	dict.Set( "name", "PLAYER" );
 	dict.Set( "team", "1" );
 	dict.Set( "new", "x" );
 
 	// changed keys, an empty string, removed keys, an empty string
 	CHECK( test.msg.WriteDeltaDict( dict, &base ) );
-	static const char expected[] = "team\0001\0new\0x\0\0model\0";
+	static const char expected[] = "name\0PLAYER\0team\0001\0new\0x\0\0model\0";
 	CHECK_EQ( test.msg.GetSize(), sizeof( expected ) );
 	CHECK( memcmp( test.buffer, expected, sizeof( expected ) ) == 0 );
 	CHECK( !test.msg.WriteDeltaDict( dict, &dict ) );
@@ -392,7 +425,7 @@ TEST( message, SnapshotDelta ) {
 	CHECK( msg.HasChanged() );
 	CHECK_EQ( Bytes( delta.msg ),
 		"0a000000180000008877616c6b0000736b696e00"
-		"726564000000890b1e04" );
+		"72656400000009177820" );
 
 	client.msg.BeginWriting();
 	base.msg.BeginReading();

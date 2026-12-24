@@ -167,6 +167,8 @@ private:
 	byte *GetByteSpace( int length );
 	void WriteDelta( int oldValue, int newValue, int numBits );
 	int ReadDelta( int oldValue, int numBits ) const;
+	void WriteDeltaCounter( int oldValue, int newValue, int numBits );
+	int ReadDeltaCounter( int oldValue, int numBits ) const;
 };
 
 ID_INLINE void idBitMsg::Init( byte *data, int length ) {
