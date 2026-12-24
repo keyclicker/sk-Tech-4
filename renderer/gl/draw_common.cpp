@@ -41,7 +41,7 @@ RB_PrepareStageTexturing
 ================
 */
 void RB_PrepareStageTexturing(
-	const shaderStage_t *pStage, const drawSurf_t *surf, idDrawVert *ac ) {
+	const shaderStage_t *pStage, const drawSurf_t *surf, intptr_t ac ) {
 	// set privatePolygonOffset if necessary
 	if ( pStage->privatePolygonOffset ) {
 		qglEnable( GL_POLYGON_OFFSET_FILL );
@@ -56,13 +56,13 @@ void RB_PrepareStageTexturing(
 
 	// texgens
 	if ( pStage->texture.texgen == TG_DIFFUSE_CUBE ) {
-		qglTexCoordPointer(
-			3, GL_FLOAT, sizeof( idDrawVert ), ac->normal.ToFloatPtr() );
+		qglTexCoordPointer( 3, GL_FLOAT, sizeof( idDrawVert ),
+			GL_BufferOffset( ac, offsetof( idDrawVert, normal ) ) );
 	}
 	if ( pStage->texture.texgen == TG_SKYBOX_CUBE
 		|| pStage->texture.texgen == TG_WOBBLESKY_CUBE ) {
-		qglTexCoordPointer(
-			3, GL_FLOAT, 0, GL_BindVertexCache( surf->dynamicTexCoords ) );
+		qglTexCoordPointer( 3, GL_FLOAT, 0,
+			GL_BufferOffset( GL_BindVertexCache( surf->dynamicTexCoords ) ) );
 	}
 	if ( pStage->texture.texgen == TG_SCREEN ) {
 		qglEnable( GL_TEXTURE_GEN_S );
@@ -168,12 +168,14 @@ void RB_PrepareStageTexturing(
 			GL_BindImage( bumpStage->texture.image );
 			GL_SelectTexture( 0 );
 
-			qglNormalPointer(
-				GL_FLOAT, sizeof( idDrawVert ), ac->normal.ToFloatPtr() );
+			qglNormalPointer( GL_FLOAT, sizeof( idDrawVert ),
+				GL_BufferOffset( ac, offsetof( idDrawVert, normal ) ) );
 			qglVertexAttribPointerARB( 10, 3, GL_FLOAT, false,
-				sizeof( idDrawVert ), ac->tangents[1].ToFloatPtr() );
+				sizeof( idDrawVert ),
+				GL_BufferOffset( ac, offsetof( idDrawVert, tangents[1] ) ) );
 			qglVertexAttribPointerARB( 9, 3, GL_FLOAT, false,
-				sizeof( idDrawVert ), ac->tangents[0].ToFloatPtr() );
+				sizeof( idDrawVert ),
+				GL_BufferOffset( ac, offsetof( idDrawVert, tangents[0] ) ) );
 
 			qglEnableVertexAttribArrayARB( 9 );
 			qglEnableVertexAttribArrayARB( 10 );
@@ -189,8 +191,8 @@ void RB_PrepareStageTexturing(
 			qglEnable( GL_VERTEX_PROGRAM_ARB );
 		} else {
 			// per-pixel reflection mapping without a normal map
-			qglNormalPointer(
-				GL_FLOAT, sizeof( idDrawVert ), ac->normal.ToFloatPtr() );
+			qglNormalPointer( GL_FLOAT, sizeof( idDrawVert ),
+				GL_BufferOffset( ac, offsetof( idDrawVert, normal ) ) );
 			qglEnableClientState( GL_NORMAL_ARRAY );
 
 			qglBindProgramARB( GL_FRAGMENT_PROGRAM_ARB, FPROG_ENVIRONMENT );
@@ -207,7 +209,7 @@ RB_FinishStageTexturing
 ================
 */
 void RB_FinishStageTexturing(
-	const shaderStage_t *pStage, const drawSurf_t *surf, idDrawVert *ac ) {
+	const shaderStage_t *pStage, const drawSurf_t *surf, intptr_t ac ) {
 	// unset privatePolygonOffset if necessary
 	if ( pStage->privatePolygonOffset
 		&& !surf->material->TestMaterialFlag( MF_POLYGONOFFSET ) ) {
@@ -217,8 +219,8 @@ void RB_FinishStageTexturing(
 	if ( pStage->texture.texgen == TG_DIFFUSE_CUBE
 		|| pStage->texture.texgen == TG_SKYBOX_CUBE
 		|| pStage->texture.texgen == TG_WOBBLESKY_CUBE ) {
-		qglTexCoordPointer(
-			2, GL_FLOAT, sizeof( idDrawVert ), (void *)&ac->st );
+		qglTexCoordPointer( 2, GL_FLOAT, sizeof( idDrawVert ),
+			GL_BufferOffset( ac, offsetof( idDrawVert, st ) ) );
 	}
 
 	if ( pStage->texture.texgen == TG_SCREEN ) {
@@ -373,10 +375,11 @@ void RB_T_FillDepthBuffer( const drawSurf_t *surf ) {
 		color[3] = 1;
 	}
 
-	idDrawVert *ac = (idDrawVert *)GL_BindVertexCache( tri->ambientCache );
-	qglVertexPointer( 3, GL_FLOAT, sizeof( idDrawVert ), ac->xyz.ToFloatPtr() );
+	const intptr_t ac = GL_BindVertexCache( tri->ambientCache );
+	qglVertexPointer( 3, GL_FLOAT, sizeof( idDrawVert ),
+		GL_BufferOffset( ac, offsetof( idDrawVert, xyz ) ) );
 	qglTexCoordPointer( 2, GL_FLOAT, sizeof( idDrawVert ),
-		reinterpret_cast<void *>( &ac->st ) );
+		GL_BufferOffset( ac, offsetof( idDrawVert, st ) ) );
 
 	bool drawSolid = false;
 
@@ -629,10 +632,11 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 		RB_EnterModelDepthHack( surf->space->modelDepthHack );
 	}
 
-	idDrawVert *ac = (idDrawVert *)GL_BindVertexCache( tri->ambientCache );
-	qglVertexPointer( 3, GL_FLOAT, sizeof( idDrawVert ), ac->xyz.ToFloatPtr() );
+	const intptr_t ac = GL_BindVertexCache( tri->ambientCache );
+	qglVertexPointer( 3, GL_FLOAT, sizeof( idDrawVert ),
+		GL_BufferOffset( ac, offsetof( idDrawVert, xyz ) ) );
 	qglTexCoordPointer( 2, GL_FLOAT, sizeof( idDrawVert ),
-		reinterpret_cast<void *>( &ac->st ) );
+		GL_BufferOffset( ac, offsetof( idDrawVert, st ) ) );
 
 	for ( stage = 0; stage < shader->GetNumStages(); stage++ ) {
 		pStage = shader->GetStage( stage );
@@ -667,14 +671,16 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 			if ( r_skipNewAmbient.GetBool() ) {
 				continue;
 			}
-			qglColorPointer(
-				4, GL_UNSIGNED_BYTE, sizeof( idDrawVert ), (void *)&ac->color );
+			qglColorPointer( 4, GL_UNSIGNED_BYTE, sizeof( idDrawVert ),
+				GL_BufferOffset( ac, offsetof( idDrawVert, color ) ) );
 			qglVertexAttribPointerARB( 9, 3, GL_FLOAT, false,
-				sizeof( idDrawVert ), ac->tangents[0].ToFloatPtr() );
+				sizeof( idDrawVert ),
+				GL_BufferOffset( ac, offsetof( idDrawVert, tangents[0] ) ) );
 			qglVertexAttribPointerARB( 10, 3, GL_FLOAT, false,
-				sizeof( idDrawVert ), ac->tangents[1].ToFloatPtr() );
-			qglNormalPointer(
-				GL_FLOAT, sizeof( idDrawVert ), ac->normal.ToFloatPtr() );
+				sizeof( idDrawVert ),
+				GL_BufferOffset( ac, offsetof( idDrawVert, tangents[1] ) ) );
+			qglNormalPointer( GL_FLOAT, sizeof( idDrawVert ),
+				GL_BufferOffset( ac, offsetof( idDrawVert, normal ) ) );
 
 			qglEnableClientState( GL_COLOR_ARRAY );
 			qglEnableVertexAttribArrayARB( 9 );
@@ -775,8 +781,8 @@ void RB_STD_T_RenderShaderPasses( const drawSurf_t *surf ) {
 		if ( pStage->vertexColor == SVC_IGNORE ) {
 			qglColor4fv( color );
 		} else {
-			qglColorPointer(
-				4, GL_UNSIGNED_BYTE, sizeof( idDrawVert ), (void *)&ac->color );
+			qglColorPointer( 4, GL_UNSIGNED_BYTE, sizeof( idDrawVert ),
+				GL_BufferOffset( ac, offsetof( idDrawVert, color ) ) );
 			qglEnableClientState( GL_COLOR_ARRAY );
 
 			if ( pStage->vertexColor == SVC_INVERSE_MODULATE ) {
@@ -970,7 +976,7 @@ static void RB_T_Shadow( const drawSurf_t *surf ) {
 	}
 
 	qglVertexPointer( 4, GL_FLOAT, sizeof( shadowCache_t ),
-		GL_BindVertexCache( tri->shadowCache ) );
+		GL_BufferOffset( GL_BindVertexCache( tri->shadowCache ) ) );
 
 	bool      external;
 	const int numIndexes = RB_GetShadowIndexes( surf, external );
@@ -1124,14 +1130,13 @@ static void RB_T_BlendLight( const drawSurf_t *surf ) {
 
 	// this gets used for both blend lights and shadow draws
 	if ( tri->ambientCache ) {
-		idDrawVert *ac = (idDrawVert *)GL_BindVertexCache( tri->ambientCache );
-		qglVertexPointer(
-			3, GL_FLOAT, sizeof( idDrawVert ), ac->xyz.ToFloatPtr() );
+		const intptr_t ac = GL_BindVertexCache( tri->ambientCache );
+		qglVertexPointer( 3, GL_FLOAT, sizeof( idDrawVert ),
+			GL_BufferOffset( ac, offsetof( idDrawVert, xyz ) ) );
 	} else if ( tri->shadowCache ) {
-		shadowCache_t *sc =
-			(shadowCache_t *)GL_BindVertexCache( tri->shadowCache );
-		qglVertexPointer(
-			3, GL_FLOAT, sizeof( shadowCache_t ), sc->xyz.ToFloatPtr() );
+		const intptr_t sc = GL_BindVertexCache( tri->shadowCache );
+		qglVertexPointer( 3, GL_FLOAT, sizeof( shadowCache_t ),
+			GL_BufferOffset( sc, offsetof( shadowCache_t, xyz ) ) );
 	}
 
 	RB_DrawElementsWithCounters( tri );

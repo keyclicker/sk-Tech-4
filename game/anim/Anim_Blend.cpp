@@ -5026,10 +5026,11 @@ const idDeclModelDef *ANIM_GetModelDefFromEntityDef( const idDict *args ) {
 
 /*
 =====================
-idGameEdit::ANIM_GetModelFromEntityDef
+idGameEditLocal::ANIM_GetModelFromEntityDef
 =====================
 */
-idRenderModel *idGameEdit::ANIM_GetModelFromEntityDef( const idDict *args ) {
+idRenderModel *idGameEditLocal::ANIM_GetModelFromEntityDef(
+	const idDict *args ) {
 	idRenderModel        *model;
 	const idDeclModelDef *modelDef;
 
@@ -5055,10 +5056,11 @@ idRenderModel *idGameEdit::ANIM_GetModelFromEntityDef( const idDict *args ) {
 
 /*
 =====================
-idGameEdit::ANIM_GetModelFromEntityDef
+idGameEditLocal::ANIM_GetModelFromEntityDef
 =====================
 */
-idRenderModel *idGameEdit::ANIM_GetModelFromEntityDef( const char *classname ) {
+idRenderModel *idGameEditLocal::ANIM_GetModelFromEntityDef(
+	const char *classname ) {
 	const idDict *args;
 
 	args = gameLocal.FindEntityDefDict( classname, false );
@@ -5071,10 +5073,10 @@ idRenderModel *idGameEdit::ANIM_GetModelFromEntityDef( const char *classname ) {
 
 /*
 =====================
-idGameEdit::ANIM_GetModelOffsetFromEntityDef
+idGameEditLocal::ANIM_GetModelOffsetFromEntityDef
 =====================
 */
-const idVec3 &idGameEdit::ANIM_GetModelOffsetFromEntityDef(
+const idVec3 &idGameEditLocal::ANIM_GetModelOffsetFromEntityDef(
 	const char *classname ) {
 	const idDict         *args;
 	const idDeclModelDef *modelDef;
@@ -5094,10 +5096,10 @@ const idVec3 &idGameEdit::ANIM_GetModelOffsetFromEntityDef(
 
 /*
 =====================
-idGameEdit::ANIM_GetModelFromName
+idGameEditLocal::ANIM_GetModelFromName
 =====================
 */
-idRenderModel *idGameEdit::ANIM_GetModelFromName( const char *modelName ) {
+idRenderModel *idGameEditLocal::ANIM_GetModelFromName( const char *modelName ) {
 	const idDeclModelDef *modelDef;
 	idRenderModel        *model;
 
@@ -5115,10 +5117,10 @@ idRenderModel *idGameEdit::ANIM_GetModelFromName( const char *modelName ) {
 
 /*
 =====================
-idGameEdit::ANIM_GetAnimFromEntityDef
+idGameEditLocal::ANIM_GetAnimFromEntityDef
 =====================
 */
-const idMD5Anim *idGameEdit::ANIM_GetAnimFromEntityDef(
+const idMD5Anim *idGameEditLocal::ANIM_GetAnimFromEntityDef(
 	const char *classname, const char *animname ) {
 	const idDict         *args;
 	const idMD5Anim      *md5anim;
@@ -5150,10 +5152,10 @@ const idMD5Anim *idGameEdit::ANIM_GetAnimFromEntityDef(
 
 /*
 =====================
-idGameEdit::ANIM_GetNumAnimsFromEntityDef
+idGameEditLocal::ANIM_GetNumAnimsFromEntityDef
 =====================
 */
-int idGameEdit::ANIM_GetNumAnimsFromEntityDef( const idDict *args ) {
+int idGameEditLocal::ANIM_GetNumAnimsFromEntityDef( const idDict *args ) {
 	const char           *modelname;
 	const idDeclModelDef *modelDef;
 
@@ -5168,10 +5170,10 @@ int idGameEdit::ANIM_GetNumAnimsFromEntityDef( const idDict *args ) {
 
 /*
 =====================
-idGameEdit::ANIM_GetAnimNameFromEntityDef
+idGameEditLocal::ANIM_GetAnimNameFromEntityDef
 =====================
 */
-const char *idGameEdit::ANIM_GetAnimNameFromEntityDef(
+const char *idGameEditLocal::ANIM_GetAnimNameFromEntityDef(
 	const idDict *args, int animNum ) {
 	const char           *modelname;
 	const idDeclModelDef *modelDef;
@@ -5190,19 +5192,19 @@ const char *idGameEdit::ANIM_GetAnimNameFromEntityDef(
 
 /*
 =====================
-idGameEdit::ANIM_GetAnim
+idGameEditLocal::ANIM_GetAnim
 =====================
 */
-const idMD5Anim *idGameEdit::ANIM_GetAnim( const char *fileName ) {
+const idMD5Anim *idGameEditLocal::ANIM_GetAnim( const char *fileName ) {
 	return animationLib.GetAnim( fileName );
 }
 
 /*
 =====================
-idGameEdit::ANIM_GetLength
+idGameEditLocal::ANIM_GetLength
 =====================
 */
-int idGameEdit::ANIM_GetLength( const idMD5Anim *anim ) {
+int idGameEditLocal::ANIM_GetLength( const idMD5Anim *anim ) {
 	if ( !anim ) {
 		return 0;
 	}
@@ -5211,10 +5213,10 @@ int idGameEdit::ANIM_GetLength( const idMD5Anim *anim ) {
 
 /*
 =====================
-idGameEdit::ANIM_GetNumFrames
+idGameEditLocal::ANIM_GetNumFrames
 =====================
 */
-int idGameEdit::ANIM_GetNumFrames( const idMD5Anim *anim ) {
+int idGameEditLocal::ANIM_GetNumFrames( const idMD5Anim *anim ) {
 	if ( !anim ) {
 		return 0;
 	}
@@ -5223,10 +5225,10 @@ int idGameEdit::ANIM_GetNumFrames( const idMD5Anim *anim ) {
 
 /*
 =====================
-idGameEdit::ANIM_CreateAnimFrame
+idGameEditLocal::ANIM_CreateAnimFrame
 =====================
 */
-void idGameEdit::ANIM_CreateAnimFrame( const idRenderModel *model,
+void idGameEditLocal::ANIM_CreateAnimFrame( const idRenderModel *model,
 	const idMD5Anim *anim, int numJoints, idJointMat *joints, int time,
 	const idVec3 &offset, bool remove_origin_offset ) {
 	int               i;
@@ -5298,10 +5300,10 @@ void idGameEdit::ANIM_CreateAnimFrame( const idRenderModel *model,
 
 /*
 =====================
-idGameEdit::ANIM_CreateMeshForAnim
+idGameEditLocal::ANIM_CreateMeshForAnim
 =====================
 */
-idRenderModel *idGameEdit::ANIM_CreateMeshForAnim( idRenderModel *model,
+idRenderModel *idGameEditLocal::ANIM_CreateMeshForAnim( idRenderModel *model,
 	const char *classname, const char *animname, int frame,
 	bool remove_origin_offset ) {
 	renderEntity_t        ent;

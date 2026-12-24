@@ -148,9 +148,14 @@ void GL_BindNull();
 void GL_CopyFramebuffer( idImage *image, int x, int y, int width, int height,
 	bool useOversizedBuffer );
 
-// Binds the buffer of the block. Returns the offset of the block in it, as
-// the pointer that gl*Pointer and glDrawElements want.
-void *GL_BindVertexCache( const vertCache_t *block );
+// Binds the buffer of the block. Returns the position of the block in it.
+intptr_t GL_BindVertexCache( const vertCache_t *block );
+
+// An offset in the bound buffer, as the pointer that gl*Pointer and
+// glDrawElements want
+ID_INLINE const void *GL_BufferOffset( intptr_t position, size_t field = 0 ) {
+	return reinterpret_cast<const void *>( position + field );
+}
 
 /*
 ====================================================================

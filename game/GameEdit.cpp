@@ -694,20 +694,20 @@ void idEditEntities::DisplayEntities() {
 /*
 ==============================================================================
 
-    idGameEdit
+    idGameEditLocal
 
 ==============================================================================
 */
 
-idGameEdit  gameEditLocal;
-idGameEdit *gameEdit = &gameEditLocal;
+static idGameEditLocal gameEditLocal;
+idGameEdit            *gameEdit = &gameEditLocal;
 
 /*
 =============
-idGameEdit::GetSelectedEntities
+idGameEditLocal::GetSelectedEntities
 =============
 */
-int idGameEdit::GetSelectedEntities( idEntity *list[], int max ) {
+int idGameEditLocal::GetSelectedEntities( idEntity *list[], int max ) {
 	int       num = 0;
 	idEntity *ent;
 
@@ -725,10 +725,10 @@ int idGameEdit::GetSelectedEntities( idEntity *list[], int max ) {
 
 /*
 =============
-idGameEdit::TriggerSelected
+idGameEditLocal::TriggerSelected
 =============
 */
-void idGameEdit::TriggerSelected() {
+void idGameEditLocal::TriggerSelected() {
 	idEntity *ent;
 	for ( ent = gameLocal.spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
@@ -740,10 +740,10 @@ void idGameEdit::TriggerSelected() {
 
 /*
 ================
-idGameEdit::ClearEntitySelection
+idGameEditLocal::ClearEntitySelection
 ================
 */
-void idGameEdit::ClearEntitySelection() {
+void idGameEditLocal::ClearEntitySelection() {
 	idEntity *ent;
 
 	for ( ent = gameLocal.spawnedEntities.Next(); ent != nullptr;
@@ -755,10 +755,10 @@ void idGameEdit::ClearEntitySelection() {
 
 /*
 ================
-idGameEdit::AddSelectedEntity
+idGameEditLocal::AddSelectedEntity
 ================
 */
-void idGameEdit::AddSelectedEntity( idEntity *ent ) {
+void idGameEditLocal::AddSelectedEntity( idEntity *ent ) {
 	if ( ent ) {
 		gameLocal.editEntities->AddSelectedEntity( ent );
 	}
@@ -766,40 +766,41 @@ void idGameEdit::AddSelectedEntity( idEntity *ent ) {
 
 /*
 ================
-idGameEdit::FindEntityDefDict
+idGameEditLocal::FindEntityDefDict
 ================
 */
-const idDict *idGameEdit::FindEntityDefDict(
+const idDict *idGameEditLocal::FindEntityDefDict(
 	const char *name, bool makeDefault ) const {
 	return gameLocal.FindEntityDefDict( name, makeDefault );
 }
 
 /*
 ================
-idGameEdit::SpawnEntityDef
+idGameEditLocal::SpawnEntityDef
 ================
 */
-void idGameEdit::SpawnEntityDef( const idDict &args, idEntity **ent ) {
+void idGameEditLocal::SpawnEntityDef( const idDict &args, idEntity **ent ) {
 	gameLocal.SpawnEntityDef( args, ent );
 }
 
 /*
 ================
-idGameEdit::FindEntity
+idGameEditLocal::FindEntity
 ================
 */
-idEntity *idGameEdit::FindEntity( const char *name ) const {
+idEntity *idGameEditLocal::FindEntity( const char *name ) const {
 	return gameLocal.FindEntity( name );
 }
 
 /*
 =============
-idGameEdit::GetUniqueEntityName
+idGameEditLocal::GetUniqueEntityName
 
 generates a unique name for a given classname
 =============
 */
-const char *idGameEdit::GetUniqueEntityName( const char *classname ) const {
+const char *idGameEditLocal::GetUniqueEntityName(
+	const char *classname ) const {
 	int         id;
 	static char name[1024];
 
@@ -819,10 +820,10 @@ const char *idGameEdit::GetUniqueEntityName( const char *classname ) const {
 
 /*
 ================
-idGameEdit::EntityGetOrigin
+idGameEditLocal::EntityGetOrigin
 ================
 */
-void idGameEdit::EntityGetOrigin( idEntity *ent, idVec3 &org ) const {
+void idGameEditLocal::EntityGetOrigin( idEntity *ent, idVec3 &org ) const {
 	if ( ent ) {
 		org = ent->GetPhysics()->GetOrigin();
 	}
@@ -830,10 +831,10 @@ void idGameEdit::EntityGetOrigin( idEntity *ent, idVec3 &org ) const {
 
 /*
 ================
-idGameEdit::EntityGetAxis
+idGameEditLocal::EntityGetAxis
 ================
 */
-void idGameEdit::EntityGetAxis( idEntity *ent, idMat3 &axis ) const {
+void idGameEditLocal::EntityGetAxis( idEntity *ent, idMat3 &axis ) const {
 	if ( ent ) {
 		axis = ent->GetPhysics()->GetAxis();
 	}
@@ -841,10 +842,10 @@ void idGameEdit::EntityGetAxis( idEntity *ent, idMat3 &axis ) const {
 
 /*
 ================
-idGameEdit::EntitySetOrigin
+idGameEditLocal::EntitySetOrigin
 ================
 */
-void idGameEdit::EntitySetOrigin( idEntity *ent, const idVec3 &org ) {
+void idGameEditLocal::EntitySetOrigin( idEntity *ent, const idVec3 &org ) {
 	if ( ent ) {
 		ent->SetOrigin( org );
 	}
@@ -852,10 +853,10 @@ void idGameEdit::EntitySetOrigin( idEntity *ent, const idVec3 &org ) {
 
 /*
 ================
-idGameEdit::EntitySetAxis
+idGameEditLocal::EntitySetAxis
 ================
 */
-void idGameEdit::EntitySetAxis( idEntity *ent, const idMat3 &axis ) {
+void idGameEditLocal::EntitySetAxis( idEntity *ent, const idMat3 &axis ) {
 	if ( ent ) {
 		ent->SetAxis( axis );
 	}
@@ -863,10 +864,10 @@ void idGameEdit::EntitySetAxis( idEntity *ent, const idMat3 &axis ) {
 
 /*
 ================
-idGameEdit::EntitySetColor
+idGameEditLocal::EntitySetColor
 ================
 */
-void idGameEdit::EntitySetColor( idEntity *ent, const idVec3 color ) {
+void idGameEditLocal::EntitySetColor( idEntity *ent, const idVec3 color ) {
 	if ( ent ) {
 		ent->SetColor( color );
 	}
@@ -874,10 +875,10 @@ void idGameEdit::EntitySetColor( idEntity *ent, const idVec3 color ) {
 
 /*
 ================
-idGameEdit::EntityTranslate
+idGameEditLocal::EntityTranslate
 ================
 */
-void idGameEdit::EntityTranslate( idEntity *ent, const idVec3 &org ) {
+void idGameEditLocal::EntityTranslate( idEntity *ent, const idVec3 &org ) {
 	if ( ent ) {
 		ent->GetPhysics()->Translate( org );
 	}
@@ -885,10 +886,10 @@ void idGameEdit::EntityTranslate( idEntity *ent, const idVec3 &org ) {
 
 /*
 ================
-idGameEdit::EntityGetSpawnArgs
+idGameEditLocal::EntityGetSpawnArgs
 ================
 */
-const idDict *idGameEdit::EntityGetSpawnArgs( idEntity *ent ) const {
+const idDict *idGameEditLocal::EntityGetSpawnArgs( idEntity *ent ) const {
 	if ( ent ) {
 		return &ent->spawnArgs;
 	}
@@ -897,10 +898,10 @@ const idDict *idGameEdit::EntityGetSpawnArgs( idEntity *ent ) const {
 
 /*
 ================
-idGameEdit::EntityUpdateChangeableSpawnArgs
+idGameEditLocal::EntityUpdateChangeableSpawnArgs
 ================
 */
-void idGameEdit::EntityUpdateChangeableSpawnArgs(
+void idGameEditLocal::EntityUpdateChangeableSpawnArgs(
 	idEntity *ent, const idDict *dict ) {
 	if ( ent ) {
 		ent->UpdateChangeableSpawnArgs( dict );
@@ -909,10 +910,11 @@ void idGameEdit::EntityUpdateChangeableSpawnArgs(
 
 /*
 ================
-idGameEdit::EntityChangeSpawnArgs
+idGameEditLocal::EntityChangeSpawnArgs
 ================
 */
-void idGameEdit::EntityChangeSpawnArgs( idEntity *ent, const idDict *newArgs ) {
+void idGameEditLocal::EntityChangeSpawnArgs(
+	idEntity *ent, const idDict *newArgs ) {
 	if ( ent ) {
 		for ( int i = 0; i < newArgs->GetNumKeyVals(); i++ ) {
 			const idKeyValue *kv = newArgs->GetKeyVal( i );
@@ -928,10 +930,10 @@ void idGameEdit::EntityChangeSpawnArgs( idEntity *ent, const idDict *newArgs ) {
 
 /*
 ================
-idGameEdit::EntityUpdateVisuals
+idGameEditLocal::EntityUpdateVisuals
 ================
 */
-void idGameEdit::EntityUpdateVisuals( idEntity *ent ) {
+void idGameEditLocal::EntityUpdateVisuals( idEntity *ent ) {
 	if ( ent ) {
 		ent->UpdateVisuals();
 	}
@@ -939,10 +941,10 @@ void idGameEdit::EntityUpdateVisuals( idEntity *ent ) {
 
 /*
 ================
-idGameEdit::EntitySetModel
+idGameEditLocal::EntitySetModel
 ================
 */
-void idGameEdit::EntitySetModel( idEntity *ent, const char *val ) {
+void idGameEditLocal::EntitySetModel( idEntity *ent, const char *val ) {
 	if ( ent ) {
 		ent->spawnArgs.Set( "model", val );
 		ent->SetModel( val );
@@ -951,10 +953,10 @@ void idGameEdit::EntitySetModel( idEntity *ent, const char *val ) {
 
 /*
 ================
-idGameEdit::EntityStopSound
+idGameEditLocal::EntityStopSound
 ================
 */
-void idGameEdit::EntityStopSound( idEntity *ent ) {
+void idGameEditLocal::EntityStopSound( idEntity *ent ) {
 	if ( ent ) {
 		ent->StopSound( SND_CHANNEL_ANY, false );
 	}
@@ -962,64 +964,64 @@ void idGameEdit::EntityStopSound( idEntity *ent ) {
 
 /*
 ================
-idGameEdit::EntityDelete
+idGameEditLocal::EntityDelete
 ================
 */
-void idGameEdit::EntityDelete( idEntity *ent ) {
+void idGameEditLocal::EntityDelete( idEntity *ent ) {
 	delete ent;
 }
 
 /*
 ================
-idGameEdit::PlayerIsValid
+idGameEditLocal::PlayerIsValid
 ================
 */
-bool idGameEdit::PlayerIsValid() const {
+bool idGameEditLocal::PlayerIsValid() const {
 	return ( gameLocal.GetLocalPlayer() != nullptr );
 }
 
 /*
 ================
-idGameEdit::PlayerGetOrigin
+idGameEditLocal::PlayerGetOrigin
 ================
 */
-void idGameEdit::PlayerGetOrigin( idVec3 &org ) const {
+void idGameEditLocal::PlayerGetOrigin( idVec3 &org ) const {
 	org = gameLocal.GetLocalPlayer()->GetPhysics()->GetOrigin();
 }
 
 /*
 ================
-idGameEdit::PlayerGetAxis
+idGameEditLocal::PlayerGetAxis
 ================
 */
-void idGameEdit::PlayerGetAxis( idMat3 &axis ) const {
+void idGameEditLocal::PlayerGetAxis( idMat3 &axis ) const {
 	axis = gameLocal.GetLocalPlayer()->GetPhysics()->GetAxis();
 }
 
 /*
 ================
-idGameEdit::PlayerGetViewAngles
+idGameEditLocal::PlayerGetViewAngles
 ================
 */
-void idGameEdit::PlayerGetViewAngles( idAngles &angles ) const {
+void idGameEditLocal::PlayerGetViewAngles( idAngles &angles ) const {
 	angles = gameLocal.GetLocalPlayer()->viewAngles;
 }
 
 /*
 ================
-idGameEdit::PlayerGetEyePosition
+idGameEditLocal::PlayerGetEyePosition
 ================
 */
-void idGameEdit::PlayerGetEyePosition( idVec3 &org ) const {
+void idGameEditLocal::PlayerGetEyePosition( idVec3 &org ) const {
 	org = gameLocal.GetLocalPlayer()->GetEyePosition();
 }
 
 /*
 ================
-idGameEdit::MapGetEntityDict
+idGameEditLocal::MapGetEntityDict
 ================
 */
-const idDict *idGameEdit::MapGetEntityDict( const char *name ) const {
+const idDict *idGameEditLocal::MapGetEntityDict( const char *name ) const {
 	idMapFile *mapFile = gameLocal.GetLevelMap();
 	if ( mapFile && name && *name ) {
 		idMapEntity *mapent = mapFile->FindEntity( name );
@@ -1032,10 +1034,10 @@ const idDict *idGameEdit::MapGetEntityDict( const char *name ) const {
 
 /*
 ================
-idGameEdit::MapSave
+idGameEditLocal::MapSave
 ================
 */
-void idGameEdit::MapSave( const char *path ) const {
+void idGameEditLocal::MapSave( const char *path ) const {
 	idMapFile *mapFile = gameLocal.GetLevelMap();
 	if ( mapFile ) {
 		mapFile->Write( ( path ) ? path : mapFile->GetName(), ".map" );
@@ -1044,10 +1046,10 @@ void idGameEdit::MapSave( const char *path ) const {
 
 /*
 ================
-idGameEdit::MapSetEntityKeyVal
+idGameEditLocal::MapSetEntityKeyVal
 ================
 */
-void idGameEdit::MapSetEntityKeyVal(
+void idGameEditLocal::MapSetEntityKeyVal(
 	const char *name, const char *key, const char *val ) const {
 	idMapFile *mapFile = gameLocal.GetLevelMap();
 	if ( mapFile && name && *name ) {
@@ -1060,10 +1062,10 @@ void idGameEdit::MapSetEntityKeyVal(
 
 /*
 ================
-idGameEdit::MapCopyDictToEntity
+idGameEditLocal::MapCopyDictToEntity
 ================
 */
-void idGameEdit::MapCopyDictToEntity(
+void idGameEditLocal::MapCopyDictToEntity(
 	const char *name, const idDict *dict ) const {
 	idMapFile *mapFile = gameLocal.GetLevelMap();
 	if ( mapFile && name && *name ) {
@@ -1081,10 +1083,10 @@ void idGameEdit::MapCopyDictToEntity(
 
 /*
 ================
-idGameEdit::MapGetUniqueMatchingKeyVals
+idGameEditLocal::MapGetUniqueMatchingKeyVals
 ================
 */
-int idGameEdit::MapGetUniqueMatchingKeyVals(
+int idGameEditLocal::MapGetUniqueMatchingKeyVals(
 	const char *key, const char *list[], int max ) const {
 	idMapFile *mapFile = gameLocal.GetLevelMap();
 	int        count = 0;
@@ -1104,10 +1106,10 @@ int idGameEdit::MapGetUniqueMatchingKeyVals(
 
 /*
 ================
-idGameEdit::MapAddEntity
+idGameEditLocal::MapAddEntity
 ================
 */
-void idGameEdit::MapAddEntity( const idDict *dict ) const {
+void idGameEditLocal::MapAddEntity( const idDict *dict ) const {
 	idMapFile *mapFile = gameLocal.GetLevelMap();
 	if ( mapFile ) {
 		idMapEntity *ent = new idMapEntity();
@@ -1118,10 +1120,10 @@ void idGameEdit::MapAddEntity( const idDict *dict ) const {
 
 /*
 ================
-idGameEdit::MapRemoveEntity
+idGameEditLocal::MapRemoveEntity
 ================
 */
-void idGameEdit::MapRemoveEntity( const char *name ) const {
+void idGameEditLocal::MapRemoveEntity( const char *name ) const {
 	idMapFile *mapFile = gameLocal.GetLevelMap();
 	if ( mapFile ) {
 		idMapEntity *ent = mapFile->FindEntity( name );
@@ -1133,11 +1135,12 @@ void idGameEdit::MapRemoveEntity( const char *name ) const {
 
 /*
 ================
-idGameEdit::MapGetEntitiesMatchignClassWithString
+idGameEditLocal::MapGetEntitiesMatchignClassWithString
 ================
 */
-int idGameEdit::MapGetEntitiesMatchingClassWithString( const char *classname,
-	const char *match, const char *list[], const int max ) const {
+int idGameEditLocal::MapGetEntitiesMatchingClassWithString(
+	const char *classname, const char *match, const char *list[],
+	const int max ) const {
 	idMapFile *mapFile = gameLocal.GetLevelMap();
 	int        count = 0;
 	if ( mapFile ) {
@@ -1164,10 +1167,11 @@ int idGameEdit::MapGetEntitiesMatchingClassWithString( const char *classname,
 
 /*
 ================
-idGameEdit::MapEntityTranslate
+idGameEditLocal::MapEntityTranslate
 ================
 */
-void idGameEdit::MapEntityTranslate( const char *name, const idVec3 &v ) const {
+void idGameEditLocal::MapEntityTranslate(
+	const char *name, const idVec3 &v ) const {
 	idMapFile *mapFile = gameLocal.GetLevelMap();
 	if ( mapFile && name && *name ) {
 		idMapEntity *mapent = mapFile->FindEntity( name );

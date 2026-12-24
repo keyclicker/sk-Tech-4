@@ -379,12 +379,12 @@ void idRenderBackendGL::FreeBuffer( idBackendBuffer *buffer ) {
 GL_BindVertexCache
 ==================
 */
-void *GL_BindVertexCache( const vertCache_t *block ) {
+intptr_t GL_BindVertexCache( const vertCache_t *block ) {
 	const int                offset = vertexCache.Position( block );
 	const idBackendBufferGL *buffer =
 		static_cast<idBackendBufferGL *>( block->buffer );
 
 	qglBindBufferARB( buffer->target, buffer->vbo );
 
-	return reinterpret_cast<void *>( static_cast<intptr_t>( offset ) );
+	return offset;
 }

@@ -96,7 +96,7 @@ void RB_DrawElementsWithCounters( const srfTriangles_t *tri ) {
 	if ( tri->indexCache && r_useIndexBuffers.GetBool() ) {
 		qglDrawElements( GL_TRIANGLES,
 			r_singleTriangle.GetBool() ? 3 : tri->numIndexes, GL_INDEX_TYPE,
-			(int *)GL_BindVertexCache( tri->indexCache ) );
+			GL_BufferOffset( GL_BindVertexCache( tri->indexCache ) ) );
 		backEnd.pc.c_vboIndexes += tri->numIndexes;
 	} else {
 		qglBindBufferARB( GL_ELEMENT_ARRAY_BUFFER_ARB, 0 );
@@ -122,7 +122,7 @@ void RB_DrawShadowElementsWithCounters(
 	if ( tri->indexCache && r_useIndexBuffers.GetBool() ) {
 		qglDrawElements( GL_TRIANGLES,
 			r_singleTriangle.GetBool() ? 3 : numIndexes, GL_INDEX_TYPE,
-			(int *)GL_BindVertexCache( tri->indexCache ) );
+			GL_BufferOffset( GL_BindVertexCache( tri->indexCache ) ) );
 		backEnd.pc.c_vboIndexes += numIndexes;
 	} else {
 		qglBindBufferARB( GL_ELEMENT_ARRAY_BUFFER_ARB, 0 );
@@ -145,10 +145,11 @@ void RB_RenderTriangleSurface( const srfTriangles_t *tri ) {
 		return;
 	}
 
-	idDrawVert *ac = (idDrawVert *)GL_BindVertexCache( tri->ambientCache );
-	qglVertexPointer( 3, GL_FLOAT, sizeof( idDrawVert ), ac->xyz.ToFloatPtr() );
-	qglTexCoordPointer(
-		2, GL_FLOAT, sizeof( idDrawVert ), ac->st.ToFloatPtr() );
+	const intptr_t ac = GL_BindVertexCache( tri->ambientCache );
+	qglVertexPointer( 3, GL_FLOAT, sizeof( idDrawVert ),
+		GL_BufferOffset( ac, offsetof( idDrawVert, xyz ) ) );
+	qglTexCoordPointer( 2, GL_FLOAT, sizeof( idDrawVert ),
+		GL_BufferOffset( ac, offsetof( idDrawVert, st ) ) );
 
 	RB_DrawElementsWithCounters( tri );
 }
