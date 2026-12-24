@@ -555,6 +555,10 @@ public:
 	float PowerUpModifier( int type );
 
 	int SlotForWeapon( const char *weaponName );
+	const char *GetWeaponInSlot( int slot ) const; // "" for none
+	const char *GetCurrentWeapon() const {
+		return GetWeaponInSlot( currentWeapon );
+	}
 	void Reload();
 	void NextWeapon();
 	void NextBestWeapon();

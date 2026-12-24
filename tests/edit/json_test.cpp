@@ -5,7 +5,7 @@
 
 #include "../../edit/precompiled.h"
 
-#include "../../edit/Json.h"
+#include "../../idlib/Json.h"
 #include "../Test.h"
 
 // a JSON that has to be valid

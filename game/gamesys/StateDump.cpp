@@ -1,6 +1,7 @@
 #include "../../idlib/precompiled.h"
 
 #include "../Game_local.h"
+#include "EntityState.h"
 
 /*
 ==============================================================================
@@ -14,13 +15,27 @@
 ==============================================================================
 */
 
+// JSON has the shortest decimal that reads as the float
+static float ToFloat( const idJson &number ) {
+	return static_cast<float>( number.GetNumber() );
+}
+
 /*
 ================
-WriteVector
+WriteFloats
+
+A list of numbers was a vector of floats
 ================
 */
-static void WriteVector( idFile *file, const char *name, const idVec3 &v ) {
-	file->Printf( " %s %.9g %.9g %.9g", name, v.x, v.y, v.z );
+static void WriteFloats( idFile *file, const idJson &list ) {
+	for ( const idJson &number : list.GetArray() ) {
+		file->Printf( " %.9g", ToFloat( number ) );
+	}
+}
+
+static void WriteVector( idFile *file, const char *name, const idJson &list ) {
+	file->Printf( " %s", name );
+	WriteFloats( file, list );
 }
 
 /*
@@ -31,20 +46,23 @@ A line per body, an articulated figure has many
 ================
 */
 static void WritePhysics( idFile *file, const idPhysics *physics ) {
+	const idJson json = EntityState_Physics( physics );
+
 	file->Printf( "\tphysics rest %d contacts %d contents 0x%x\n",
 		physics->IsAtRest(), physics->GetNumContacts(),
 		physics->GetContents() );
 
-	for ( int i = 0; i < physics->GetNumClipModels(); i++ ) {
-		const idMat3 &axis = physics->GetAxis( i );
+	int number = 0;
+	for ( const idJson &body : json.Find( "bodies" )->GetArray() ) {
+		const idJson::array_t &axis = body.Find( "axis" )->GetArray();
 
-		file->Printf( "\tbody %d", i );
-		WriteVector( file, "origin", physics->GetOrigin( i ) );
+		file->Printf( "\tbody %d", number++ );
+		WriteVector( file, "origin", *body.Find( "origin" ) );
 		WriteVector( file, "axis", axis[0] );
 		WriteVector( file, "", axis[1] );
 		WriteVector( file, "", axis[2] );
-		WriteVector( file, "linear", physics->GetLinearVelocity( i ) );
-		WriteVector( file, "angular", physics->GetAngularVelocity( i ) );
+		WriteVector( file, "linear", *body.Find( "velocity" ) );
+		WriteVector( file, "angular", *body.Find( "angularVelocity" ) );
 		file->Printf( "\n" );
 	}
 }
@@ -54,64 +72,41 @@ static void WritePhysics( idFile *file, const idPhysics *physics ) {
 WriteAnimations
 ================
 */
-static void WriteAnimations( idFile *file, idAnimator *animator ) {
-	for ( int i = 0; i < ANIM_NumAnimChannels; i++ ) {
-		const idAnimBlend *blend = animator->CurrentAnim( i );
-
-		if ( blend->AnimFullName()[0] ) {
-			file->Printf( "\tanim %d %s since %d\n", i, blend->AnimFullName(),
-				blend->GetStartTime() );
-		}
+static void WriteAnimations( idFile *file, const idJson &animations ) {
+	for ( const idJson &animation : animations.GetArray() ) {
+		file->Printf( "\tanim %d %s since %d\n",
+			(int)animation.Find( "channel" )->GetNumber(),
+			animation.Find( "name" )->GetText().value().c_str(),
+			(int)animation.Find( "since" )->GetNumber() );
 	}
 }
 
 /*
 ================
-WriteScriptObject
+WriteVariables
 
-The variables of the object and of its base classes
+Of the script object
 ================
 */
-static void WriteScriptObject( idFile *file, const idScriptObject &object ) {
-	if ( !object.HasObject() ) {
-		return;
-	}
+static void WriteVariables( idFile *file, const idJson &variables ) {
+	for ( const auto &[name, value] : variables.GetObject() ) {
+		file->Printf( "\t\t%s", name.c_str() );
 
-	file->Printf( "\tscriptobject %s\n", object.GetTypeName() );
-
-	const idTypeDef *type = object.GetTypeDef();
-	for ( ; type && type != &type_object; type = type->SuperClass() ) {
-		for ( int i = 0; i < type->NumParameters(); i++ ) {
-			const char   *name = type->GetParmName( i );
-			const etype_t fieldType =
-				type->GetParmType( i )->FieldType()->Type();
-			const byte *data = object.GetVariable( name, fieldType );
-
-			if ( !data ) {
-				continue;
-			}
-
-			switch ( fieldType ) {
-				case ev_string:
-					file->Printf( "\t\t%s \"%s\"\n", name,
-						reinterpret_cast<const char *>( data ) );
-					break;
-				case ev_float:
-					file->Printf( "\t\t%s %.9g\n", name,
-						*reinterpret_cast<const float *>( data ) );
-					break;
-				case ev_vector:
-					file->Printf( "\t\t%s", name );
-					WriteVector(
-						file, "", *reinterpret_cast<const idVec3 *>( data ) );
-					file->Printf( "\n" );
-					break;
-				default:
-					file->Printf( "\t\t%s %d\n", name,
-						*reinterpret_cast<const int *>( data ) );
-					break;
-			}
+		if ( value.IsString() ) {
+			file->Printf( " \"%s\"", value.GetText().value().c_str() );
+		} else if ( value.IsArray() ) {
+			WriteVector( file, "", value );
+		} else if ( value.IsNumber() ) {
+			file->Printf( " %.9g", ToFloat( value ) );
+		} else if ( value.IsBool() ) {
+			file->Printf( " %d", value.GetBool() ? 1 : 0 );
+		} else {
+			// as scripts have it, 0 is no entity
+			const idJson *entity =
+				value.IsObject() ? value.Find( "number" ) : nullptr;
+			file->Printf( " %d", entity ? (int)entity->GetNumber() + 1 : 0 );
 		}
+		file->Printf( "\n" );
 	}
 }
 
@@ -121,38 +116,44 @@ WriteEntity
 ================
 */
 static void WriteEntity( idFile *file, idEntity *entity ) {
+	const idJson json = EntityState_ToJson( entity );
+
 	file->Printf( "entity %d %s %s\n", entity->entityNumber,
 		entity->name.c_str(), entity->GetClassname() );
 	file->Printf( "\thealth %d hidden %d think 0x%x args 0x%08x\n",
 		entity->health, entity->IsHidden(), entity->thinkFlags,
 		entity->spawnArgs.Checksum() );
 
-	if ( const idEntity *master = entity->GetBindMaster() ) {
-		file->Printf( "\tbound to %s\n", master->name.c_str() );
+	if ( const idJson *master = json.Find( "boundTo" ) ) {
+		file->Printf( "\tbound to %s\n", master->GetText().value().c_str() );
 	}
 
 	WritePhysics( file, entity->GetPhysics() );
 
-	if ( entity->IsType( idAnimatedEntity::Type ) ) {
-		WriteAnimations( file, entity->GetAnimator() );
+	if ( const idJson *animations = json.Find( "animations" ) ) {
+		WriteAnimations( file, *animations );
 	}
 
-	if ( entity->IsType( idPlayer::Type ) ) {
-		const idPlayer *player = static_cast<const idPlayer *>( entity );
-		const idAngles &angles = player->viewAngles;
+	if ( const idJson *state = json.Find( "player" ) ) {
+		const idInventory &inventory =
+			static_cast<const idPlayer *>( entity )->inventory;
 
-		file->Printf(
-			"\tview %.9g %.9g %.9g\n", angles.pitch, angles.yaw, angles.roll );
-		file->Printf( "\tarmor %d weapons 0x%x ammo", player->inventory.armor,
-			player->inventory.weapons );
+		file->Printf( "\tview" );
+		WriteFloats( file, *state->Find( "view" ) );
+		file->Printf( "\n\tarmor %d weapons 0x%x ammo", inventory.armor,
+			inventory.weapons );
 
-		for ( const int ammo : player->inventory.ammo ) {
+		for ( const int ammo : inventory.ammo ) {
 			file->Printf( " %d", ammo );
 		}
 		file->Printf( "\n" );
 	}
 
-	WriteScriptObject( file, entity->scriptObject );
+	if ( const idJson *object = json.Find( "scriptObject" ) ) {
+		file->Printf(
+			"\tscriptobject %s\n", object->GetText().value().c_str() );
+		WriteVariables( file, *json.Find( "script" ) );
+	}
 }
 
 /*

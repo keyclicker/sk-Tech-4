@@ -44,6 +44,7 @@ set( game_sources
 	anim/Anim_Testmodel.cpp
 	gamesys/Class.cpp
 	gamesys/DebugGraph.cpp
+	gamesys/EntityState.cpp
 	gamesys/Event.cpp
 	gamesys/SaveGame.cpp
 	gamesys/StateDump.cpp

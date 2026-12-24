@@ -10,7 +10,7 @@
 
 #include "EditPrimitive.h"
 #include "EditResult.h"
-#include "Json.h"
+#include "../idlib/Json.h"
 
 class idEditSession;
 

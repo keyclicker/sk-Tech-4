@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+// before the macros of Str.h
+#include <charconv>
+#include <cmath>
+
 #include "precompiled.h"
 
 #include "Json.h"

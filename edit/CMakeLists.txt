@@ -39,7 +39,6 @@ add_library( edit STATIC
 	EntityOperations.cpp
 	FileOperations.cpp
 	ImageOperations.cpp
-	Json.cpp
 	MapOperations.cpp
 	MapParms.cpp
 	ModelOperations.cpp

@@ -6,6 +6,7 @@ add_library( idlib STATIC
 	CmdArgs.cpp
 	Dict.cpp
 	Heap.cpp
+	Json.cpp
 	LangDict.cpp
 	Lexer.cpp
 	Lib.cpp

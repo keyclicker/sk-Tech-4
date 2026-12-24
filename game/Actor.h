@@ -173,6 +173,7 @@ public:
 	const function_t *GetScriptFunction( const char *funcname );
 	void SetState( const function_t *newState );
 	void SetState( const char *statename );
+	const char *GetScriptState() const { return state ? state->Name() : ""; }
 
 	// vision testing
 	void SetEyeHeight( float height );
