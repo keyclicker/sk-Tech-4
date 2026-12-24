@@ -1,0 +1,189 @@
+# The editor
+
+How plan item 3.3 is built. Background: [editor-research.md](editor-research.md),
+[cli.md](cli.md), [toolkit.md](toolkit.md), decisions 45-48 and 100-107.
+
+A level as the game shows it, to look at and to change, with everything that
+`sk4` can do under it.
+
+```
+ outliner, inspector, viewports, tools        editor/
+      |              |              |
+      | operations   | the scene    | lines, handles
+      v              v              v
+ session, documents  render world   editor/webgpu/
+      edit/          engine, game        |
+                          \              |
+                           one device, one window: toolkit/
+```
+
+## Modules
+
+- `editor/`: a library and the program `sktech4-editor`. It uses `edit/`, the
+  toolkit and the engine, and none of them knows it: `scripts/check_seam.py`
+  checks that. The engine builds and runs without it (`SKTECH4_EDITOR`).
+- `editor/webgpu/`: the only place that knows WebGPU. It hands the device of the
+  toolkit to the engine, keeps a texture for each viewport and draws lines.
+- The engine starts as in `sk4`, with an `idCommon` that throws, and in addition
+  the renderer and the game module. No session, no sound, no console, no
+  configuration of the player.
+
+## Who owns what
+
+| | Owner |
+| --- | --- |
+| The level | the document, `idEditMap` |
+| Undo, who did what | the history of the session |
+| What is selected, cameras, the grid, the layout of the window | the editor |
+| Polygons, bounds, what a ray hits | made of the document |
+| Render world: models, lights | made of the document |
+
+**Nothing goes back.** A drag doesn't move a model and then the document: it
+changes the document, and the model follows. So undo, an operation of an agent
+and a drag are the same thing for the scene.
+
+- After a change the scene compares: entities by id, brushes and patches by their
+  text. What is the same stays. World brushes are put together in cubes of 512
+  units, and only a cube with a change is made again.
+- `idGameEdit` of the game turns keys into lights and models, with the defaults
+  of the class. So a mod's entity looks as in the mod.
+- No `.proc` is read, so a map that was never compiled opens like any other. All
+  is in one area: there is no visibility, everything in the view is drawn.
+
+## Changing
+
+Every change is an operation, by name, through `idEditSession::Run`. What the
+editor needs beyond `sk4` is in `edit/`:
+
+- `EDIT_SAVE_BY_HAND`: changes stay in the documents until the user saves.
+- `idEditGesture`: a drag. Each move of the mouse takes the last try back and does
+  the operation again with the whole distance. The result has no rounding of a
+  hundred small steps, and is one step of undo. Escape takes it back.
+
+A selection has entities by id, and brushes and patches of the world by index.
+When brushes are added or removed the indices move with them.
+
+## The window
+
+Areas of the toolkit, each shows what its user wants there. At the start:
+
+```
+ File  Edit  View  Add  Level                    game/room *
++--------------+-----------------------------+------------------+
+| Outliner     | Camera          Lit  Grid 8 | Inspector        |
+| search       |                             | light_3          |
+|  light    12 |                             |  Transform       |
+|   light_1    |                             |  light           |
+|   light_2    +--------------+--------------+  inherited       |
+|  func_door 3 | Top          | Front        |                  |
++--------------+--------------+--------------+------------------+
+ 2 selected  Moved 2 things                    12 warnings  Saved
+```
+
+- **Viewport**: camera, top, front or side. Lit with the lights of the level,
+  evenly lit, or wireframe.
+- **Outliner**: entities by class, with a search in names and classes. Brushes of
+  the world are not in it: nobody looks for number 2311 in a list.
+- **Inspector**: the keys that the entity has, then those of its class by
+  `class.show`, with type and help. An inherited value is grey and says where it
+  comes from. Changing one sets it, a button takes it back. With several
+  selected, a value is shown if they agree, and set for all.
+- **Problems**: `map.check` and what the compiler said. A click goes there.
+- **Keys**: every shortcut. The menus show them, too.
+
+## Mouse and keyboard
+
+Nothing is only on a key, and nothing needs a mouse with more than two buttons.
+
+| | |
+| --- | --- |
+| left | select. Again at the same place: what is behind |
+| shift + left | add or take away |
+| left drag | a box. On a handle: the tool |
+| right drag | look around, with W A S D Q E fly (camera), pan (top, front, side) |
+| middle drag, alt + left drag | orbit the selection (camera), pan |
+| wheel | closer, farther. While flying: speed |
+| G R S | move, rotate, scale at the mouse. Then X Y Z for an axis, digits for a distance, enter or click, escape |
+| 1 2 3 4 | tool: select, move, rotate, scale |
+| [ ] | grid smaller, larger |
+| F | look at the selection |
+| shift + D, delete | duplicate, delete |
+| shift + A | add an entity or a box |
+| ctrl + Z, ctrl + shift + Z, ctrl + S | undo, redo, save |
+| arrows, page up, page down | nudge by the grid |
+
+G R S, X Y Z, shift + A and shift + D are Blender's, the right button and the
+arrows are Radiant's, 1-4 follow neither.
+
+## Drawing a viewport
+
+1. The engine draws its render world in a frame of its own, as large as the
+   viewport, on the device of the toolkit.
+2. Before the frame is over the editor draws into it, with its depth: grid,
+   outlines, boxes of entities without a model, handles.
+3. The frame is presented into a texture instead of a window, which the toolkit
+   shows as an image.
+
+A wireframe view has only step 2. A viewport is drawn again when the document,
+its camera or the selection has changed, or time passes in it: "Animate" in the
+view menu. An editor that nobody touches does nothing.
+
+## Compile and run
+
+`sk4 map compile` and `sk4 project run` in a process of their own, with JSON as
+the answer. The window goes on, shows that something runs and puts the problems
+into their panel. The compiler reads files, so the map is saved before.
+
+## How fast
+
+On the largest map of the demo (2551 entities, 11 000 brushes and patches), in a
+view of 1920 x 1080, on the integrated GPU of the reference machine:
+
+| | Goal |
+| --- | --- |
+| From start to a picture | 5 s, as long as the game takes |
+| A frame while flying, evenly lit | 16 ms |
+| A frame while flying, lit | 33 ms |
+| From a move of the mouse to the picture while dragging a brush or a light | 33 ms |
+| Describing the window | 1 ms |
+
+`sktech4-editor --measure <map>` measures them.
+
+## Tests
+
+- `tests/editor`: geometry, picking, cameras, gestures, selection, without a GPU.
+- Scripts of `idKitRobot` for the whole program: `sktech4-editor --script`, on
+  levels of our own, with the same commands as the gallery and `expect`.
+- Pictures only of our own content.
+
+## Parts
+
+1. The scene in viewports: textured, lit, wireframe. Cameras and the grid.
+2. Selection, outliner, inspector.
+3. Tools: move, rotate, scale, create, delete, duplicate, undo, save, what
+   changed.
+4. Problems, compile, run.
+
+Later, in this order unless something else is needed first: faces and textures of
+a brush, points of a patch, clipper; a browser for materials, models and sounds;
+a link to the running game (3.1.4).
+
+## What a page needs (3.4)
+
+The code is the same. There, `main` ends before the device comes, which is why
+everything starts from a callback, and nothing waits.
+
+- Files: the engine and `edit/` read and write the file system of the page. A
+  server has the project, sends its files and takes the saved ones, with the
+  check of `idEditText` that nobody else has changed them.
+- Compile and run: the server starts them. `idEditorJobs` is the interface, here
+  it starts `sk4`.
+- The game is linked in, as in the page of the engine.
+- Flying needs the pointer lock of the browser. Until then the mouse ends at the
+  edge of the canvas.
+
+## Never
+
+- A second copy of the level that has to be kept the same.
+- A change that only the editor can make.
+- The window of another toolkit, for a file dialog for one.
