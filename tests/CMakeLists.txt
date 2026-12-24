@@ -78,3 +78,11 @@ if( EMSCRIPTEN AND SKTECH4_CLIENT )
 			$<TARGET_FILE_DIR:sktech4> )
 	set_tests_properties( web-page PROPERTIES SKIP_RETURN_CODE 77 )
 endif()
+
+if( EMSCRIPTEN AND TARGET sktech4-toolkit )
+	add_test( NAME web-toolkit
+		COMMAND ${CMAKE_CROSSCOMPILING_EMULATOR}
+			${CMAKE_CURRENT_SOURCE_DIR}/web/toolkit_test.mjs
+			$<TARGET_FILE_DIR:sktech4-toolkit> )
+	set_tests_properties( web-toolkit PROPERTIES SKIP_RETURN_CODE 77 )
+endif()

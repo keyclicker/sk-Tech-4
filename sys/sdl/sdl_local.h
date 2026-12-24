@@ -13,6 +13,8 @@
 
 #include <SDL3/SDL.h>
 
+#include "sdl_native.h"
+
 // NULL until SDLWindow_Create
 extern SDL_Window *sdlWindow;
 

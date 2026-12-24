@@ -1,0 +1,26 @@
+/* The toolkit draws everything, these are the colors until it does */
+
+html, body {
+	height: 100%;
+	margin: 0;
+	overflow: hidden;
+	background: #121615;
+	color: #e4e7e2;
+}
+
+canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	outline: none;
+	touch-action: none;
+}
+
+#problem {
+	position: fixed;
+	inset: 0;
+	margin: auto;
+	width: min(28rem, 90%);
+	height: fit-content;
+	font: 1rem/1.5 system-ui, sans-serif;
+}

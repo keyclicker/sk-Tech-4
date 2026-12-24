@@ -24,7 +24,7 @@ intact, stages 3-5 grow a successor.
   `scripts/tidy.py --fix` (`clang-tidy` 21, reads the flags of a configured
   `linux-asan`, 2 min at first and then seconds), then `scripts/format.py`.
 - Keep it portable: platform calls only in `sys/`, graphics API calls
-  only in that API's backend.
+  only in that API's backend and in `toolkit/webgpu`.
 - No feature of a later stage, no speculative abstraction, no quick
   hack left for later.
 - Keep id's copyright headers. Code taken from another GPL port says so
@@ -143,6 +143,24 @@ node web/serve.mjs build/web-debug/www
 - A new operation goes into the table of its noun in `edit/*Operations.cpp`,
   with a test in `tests/cli/cli_test.py`. Then run `scripts/cli_reference.py`.
   Sources of `edit/` and `cli/` begin with `edit/precompiled.h`.
+- `toolkit/` knows nothing of the engine: [docs/toolkit.md](docs/toolkit.md). Look
+  at what you change there, the gallery draws without a window. The commands are
+  in `toolkit/gallery/main.cpp`:
+
+  ```sh
+  build/linux-release/sktech4-toolkit --script - <<-end
+  	click dropdown:Quality
+  	picture /tmp/a.png
+  end
+  build/linux-release/sktech4-toolkit --measure
+
+  # after a change that is meant, then look at tests/toolkit/expected
+  PICTURES_UPDATE=1 ctest --preset linux-release -R toolkit-pictures
+
+  # the page, on http://localhost:8080
+  node web/serve.mjs build/web-release/toolkit-www
+  ```
+
 - `tests/idlib` expects today's behaviour. A checksum that fails after a
   refactoring means the behaviour changed: fix the code, not the number.
   Bugs that stay for now are in `docs/known-bugs.md`.

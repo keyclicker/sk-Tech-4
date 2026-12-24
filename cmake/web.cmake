@@ -29,6 +29,31 @@ function( sktech4_web_engine target )
 	)
 endfunction()
 
+# sktech4_web_module( <target> )
+#
+# Make an executable an ES module.
+function( sktech4_web_module target )
+	set_target_properties( ${target} PROPERTIES SUFFIX .mjs )
+	target_link_options( ${target} PRIVATE -sMODULARIZE -sEXPORT_ES6 )
+endfunction()
+
+# sktech4_web_folder( <target> <page> <www> )
+#
+# Put an executable and the files of a page into a folder, ready to be served.
+function( sktech4_web_folder target page www )
+	set_target_properties( ${target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${www} )
+
+	set( stamp ${CMAKE_BINARY_DIR}/${target}-page.stamp )
+	file( GLOB files CONFIGURE_DEPENDS ${page}/* )
+	add_custom_command( OUTPUT ${stamp}
+		COMMAND ${CMAKE_COMMAND} -E copy_if_different ${files} ${www}
+		COMMAND ${CMAKE_COMMAND} -E touch ${stamp}
+		DEPENDS ${files}
+	)
+	add_custom_target( ${target}-page ALL DEPENDS ${stamp} )
+	add_dependencies( ${target} ${target}-page )
+endfunction()
+
 # sktech4_web_executable( <target> <filesystem> )
 #
 # Turn an executable into an ES module that exports a function to start it.
@@ -36,12 +61,9 @@ endfunction()
 function( sktech4_web_executable target filesystem )
 	string( TOLOWER ${filesystem} filesystem_library )
 
-	set_target_properties( ${target} PROPERTIES SUFFIX .mjs )
-
+	sktech4_web_module( ${target} )
 	sktech4_web_engine( ${target} )
 	target_link_options( ${target} PRIVATE
-		-sMODULARIZE
-		-sEXPORT_ES6
 		-sEXPORT_NAME=createEngine
 		-sEXPORTED_RUNTIME_METHODS=FS,HEAPU8,callMain,${filesystem}
 		-sFORCE_FILESYSTEM
@@ -51,22 +73,11 @@ endfunction()
 
 # sktech4_web_page( <target> )
 #
-# Put an executable and the page that runs it into www/ of the build folder,
-# ready to be served.
+# The engine and its page, in www/ of the build folder.
 function( sktech4_web_page target )
-	set( page ${PROJECT_SOURCE_DIR}/web/page )
-	set( www ${CMAKE_BINARY_DIR}/www )
-
 	sktech4_web_executable( ${target} IDBFS )
 	target_link_options( ${target} PRIVATE -sENVIRONMENT=web )
-	set_target_properties( ${target} PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${www} )
-
-	file( GLOB files CONFIGURE_DEPENDS ${page}/* )
-	add_custom_command( OUTPUT ${CMAKE_BINARY_DIR}/page.stamp
-		COMMAND ${CMAKE_COMMAND} -E copy_if_different ${files} ${www}
-		COMMAND ${CMAKE_COMMAND} -E touch ${CMAKE_BINARY_DIR}/page.stamp
-		DEPENDS ${files}
-	)
-	add_custom_target( ${target}-page ALL DEPENDS ${CMAKE_BINARY_DIR}/page.stamp )
-	add_dependencies( ${target} ${target}-page )
+	sktech4_web_folder( ${target}
+		${PROJECT_SOURCE_DIR}/web/page
+		${CMAKE_BINARY_DIR}/www )
 endfunction()

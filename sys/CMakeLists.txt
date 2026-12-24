@@ -57,7 +57,10 @@ if( SKTECH4_CLIENT )
 	endif()
 
 	if( SKTECH4_WEBGPU )
-		target_sources( sktech4 PRIVATE sdl/sdl_webgpu.cpp )
+		target_sources( sktech4 PRIVATE
+			sdl/sdl_native.cpp
+			sdl/sdl_webgpu.cpp
+		)
 		target_link_libraries( sktech4 PRIVATE renderer-webgpu )
 	endif()
 endif()
