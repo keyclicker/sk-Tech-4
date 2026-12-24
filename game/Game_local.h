@@ -728,6 +728,25 @@ private:
 	void SortActiveEntityList();
 	void ShowTargets();
 	void RunDebugInfo();
+	void ShowEntityInfo( const idPlayer *player ) const;
+	void ShowActiveEntities() const;
+	void TestAAS( const idPlayer *player ) const;
+
+	// steps of RunFrame
+	int ThinkEntities();
+	void FillGameReturn( gameReturn_t &ret, const idPlayer *player ) const;
+
+	// steps of InitFromSaveGame
+	void CacheMapMedia();
+#ifdef _D3XP
+	void RestoreSlowTime( idRestoreGame &savegame );
+#endif
+
+	// where a player of a multiplayer game appears
+	idStaticList<spawnSpot_t, MAX_GENTITIES> &SpawnSpotsFor(
+		const idPlayer *player );
+	idEntity *FarSpawnSpot( const idPlayer       *player,
+		idStaticList<spawnSpot_t, MAX_GENTITIES> &spots );
 
 	void InitScriptForMap();
 
