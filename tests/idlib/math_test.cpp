@@ -517,7 +517,7 @@ TEST( math, Plane ) {
 	CHECK_EQ( plane.Side( idVec3( 0.0f, 0.0f, 7.0f ), 0.1f ), PLANESIDE_BACK );
 	CHECK_EQ( plane.Side( idVec3( 0.0f, 0.0f, 8.1f ), 0.2f ), PLANESIDE_ON );
 
-	float scale;
+	float scale = 0.0f;
 	CHECK( plane.RayIntersection(
 		vec3_origin, idVec3( 0.0f, 0.0f, 2.0f ), scale ) );
 	CHECK_EQ( scale, 4.0f );
@@ -576,7 +576,7 @@ TEST( math, Pluecker ) {
 	CHECK_EQ( line.PermutedInnerProduct( left ), 64.0f );
 	CHECK_EQ( line.PermutedInnerProduct( right ), -64.0f );
 
-	idVec3 start, dir;
+	idVec3 start = vec3_origin, dir = vec3_origin;
 	CHECK( right.ToRay( start, dir ) );
 	CHECK( start.Compare( idVec3( 1.0f, 0.0f, 4.0f ), 1e-4f ) );
 

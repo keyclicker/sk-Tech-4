@@ -307,6 +307,7 @@ idDeclManager     *declManager = &declManagerLocal;
 */
 
 const int MAX_HUFFMAN_SYMBOLS = 256;
+const int MAX_HUFFMAN_BITS = 8 * 32;
 
 struct huffmanNode_t {
 	int            symbol;
@@ -316,7 +317,7 @@ struct huffmanNode_t {
 };
 
 struct huffmanCode_t {
-	unsigned long bits[8];
+	unsigned long bits[MAX_HUFFMAN_BITS / 32];
 	int           numBits;
 };
 
@@ -423,7 +424,7 @@ void BuildHuffmanCode_r( huffmanNode_t *node, huffmanCode_t code,
 	huffmanCode_t codes[MAX_HUFFMAN_SYMBOLS] ) {
 	if ( node->symbol == -1 ) {
 		huffmanCode_t newCode = code;
-		assert( code.numBits < sizeof( codes[0].bits ) * 8 );
+		assert( code.numBits < MAX_HUFFMAN_BITS );
 		newCode.numBits++;
 		if ( code.numBits > maxHuffmanBits ) {
 			maxHuffmanBits = newCode.numBits;
@@ -432,7 +433,7 @@ void BuildHuffmanCode_r( huffmanNode_t *node, huffmanCode_t code,
 		newCode.bits[code.numBits >> 5] |= 1 << ( code.numBits & 31 );
 		BuildHuffmanCode_r( node->children[1], newCode, codes );
 	} else {
-		assert( code.numBits <= sizeof( codes[0].bits ) * 8 );
+		assert( code.numBits <= MAX_HUFFMAN_BITS );
 		codes[node->symbol] = code;
 	}
 }
@@ -473,7 +474,7 @@ SetupHuffman
 ================
 */
 void SetupHuffman() {
-	int            i, height;
+	int            i;
 	huffmanNode_t *firstNode, *node;
 	huffmanCode_t  code;
 
@@ -504,8 +505,7 @@ void SetupHuffman() {
 
 	huffmanTree = firstNode;
 
-	height = HuffmanHeight_r( firstNode );
-	assert( maxHuffmanBits == height );
+	assert( maxHuffmanBits == HuffmanHeight_r( firstNode ) );
 }
 
 /*
@@ -1921,7 +1921,7 @@ bool idDeclLocal::ReplaceSourceFileText() {
 
 		if ( length != sourceFile->fileSize
 			|| timestamp != sourceFile->timestamp
-			|| MD5_BlockChecksum( text.data(), length )
+			|| static_cast<int>( MD5_BlockChecksum( text.data(), length ) )
 				!= sourceFile->checksum ) {
 			common->Warning(
 				"The file %s has been modified outside of the engine.",

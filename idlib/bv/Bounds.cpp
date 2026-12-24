@@ -393,10 +393,9 @@ idBounds::FromBoundsRotation
 */
 void idBounds::FromBoundsRotation( const idBounds &bounds, const idVec3 &origin,
 	const idMat3 &axis, const idRotation &rotation ) {
-	int      i;
-	float    radius;
-	idVec3   point;
-	idBounds rBounds;
+	int    i;
+	float  radius;
+	idVec3 point;
 
 	if ( idMath::Fabs( rotation.GetAngle() ) < 180.0f ) {
 		( *this ) =

@@ -3049,7 +3049,7 @@ idAFConstraint_Contact::ApplyFriction
 ================
 */
 void idAFConstraint_Contact::ApplyFriction( float invTimeStep ) {
-	idVec3 r, velocity, normal, dir1, dir2;
+	idVec3 r, velocity, normal;
 	float  friction, magnitude, forceNumerator, forceDenominator;
 	idVecX impulse, dv;
 
@@ -5395,7 +5395,6 @@ void idPhysics_AF::Evolve( float timeStep ) {
 	float      angle;
 	idVec3     vec;
 	idAFBody  *body;
-	idVec6     force;
 	idRotation rotation;
 	float      vSqr, maxLinearVelocity, maxAngularVelocity;
 

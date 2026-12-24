@@ -1052,9 +1052,8 @@ This prints out memory debugging data
 ============
 */
 static void PrintMemInfo_f( const idCmdArgs &args ) {
-	MemInfo_t mi;
+	MemInfo_t mi = {};
 
-	memset( &mi, 0, sizeof( mi ) );
 	mi.filebase = session->GetCurrentMapName();
 
 	renderSystem->PrintMemInfo( &mi ); // textures and models

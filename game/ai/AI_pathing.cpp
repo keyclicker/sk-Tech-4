@@ -350,7 +350,6 @@ int GetObstacles( const idPhysics *physics, const idAAS *aas,
 	idVec3 seekDelta, silVerts[32], start, end, nextStart, nextEnd;
 	idVec2 expBounds[2], edgeDir, edgeNormal, nextEdgeDir, nextEdgeNormal,
 		lastEdgeNormal;
-	idVec2       obDelta;
 	idPhysics   *obPhys;
 	idBox        box;
 	idEntity    *obEnt;
@@ -590,7 +589,7 @@ bool GetPathNodeDelta( pathNode_t *node, const obstacle_t *obstacles,
 	const idVec2 &seekPos, bool blocked ) {
 	int         numPoints, edgeNum;
 	bool        facing;
-	idVec2      seekDelta, dir;
+	idVec2      seekDelta;
 	pathNode_t *n;
 
 	numPoints = obstacles[node->obstacle].winding.GetNumPoints();

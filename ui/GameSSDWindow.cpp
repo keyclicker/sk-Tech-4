@@ -347,8 +347,6 @@ void SSDEntity::Draw( idDeviceContext *dc ) {
 	persize.x = idMath::Fabs( screenBounds[1].x - screenBounds[0].x );
 	persize.y = idMath::Fabs( screenBounds[1].y - screenBounds[0].y );
 
-	idVec3 center = screenBounds.GetCenter();
-
 	x = screenBounds[0].x;
 	y = screenBounds[1].y;
 	dc->DrawMaterialRotated( x, y, persize.x, persize.y, material, matColor,

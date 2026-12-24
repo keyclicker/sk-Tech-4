@@ -49,7 +49,6 @@ add_library( idlib STATIC
 )
 
 target_link_libraries( idlib PUBLIC sktech4-options )
-set_target_properties( idlib PROPERTIES SKTECH4_ALL_WARNINGS ON )
 
 # GCC leaves loops of unknown length alone below -O3, and what it makes of
 # straight code (SLP) is slower than before. Every browser with WebGPU has the

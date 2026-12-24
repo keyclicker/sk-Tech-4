@@ -82,7 +82,6 @@ private:
 	float             thumbWidth;
 	float             thumbHeight;
 	float             stepSize;
-	float             lastValue;
 	idRectangle       thumbRect;
 	const idMaterial *thumbMat;
 	bool              vertical;

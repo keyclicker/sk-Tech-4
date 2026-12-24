@@ -331,7 +331,6 @@ int idPush::TryTranslatePushEntity( trace_t &results, idEntity *check,
 	const idVec3 &move ) {
 	trace_t    trace;
 	idVec3     checkMove;
-	idVec3     oldOrigin;
 	idPhysics *physics;
 
 	physics = check->GetPhysics();

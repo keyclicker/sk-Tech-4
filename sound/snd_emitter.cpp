@@ -374,8 +374,7 @@ idSoundWorldLocal::PlaceOrigin
 */
 void idSoundEmitterLocal::Spatialize(
 	idVec3 listenerPos, int listenerArea, idRenderWorld *rw ) {
-	int  i;
-	bool hasActive = false;
+	int i;
 
 	//
 	// work out the maximum distance of all the playing channels

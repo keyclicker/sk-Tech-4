@@ -108,9 +108,8 @@ bool idMsgQueue::Get( byte *data, int &size ) {
 		size = 0;
 		return false;
 	}
-	int sequence;
 	size = ReadShort();
-	sequence = ReadLong();
+	[[maybe_unused]] const int sequence = ReadLong();
 	ReadData( data, size );
 	assert( sequence == first );
 	first++;
