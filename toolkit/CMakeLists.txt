@@ -33,4 +33,5 @@ target_include_directories( toolkit INTERFACE ${PROJECT_SOURCE_DIR} )
 
 if( SKTECH4_CLIENT AND SKTECH4_WEBGPU )
 	add_subdirectory( webgpu )
+	add_subdirectory( gallery )
 endif()

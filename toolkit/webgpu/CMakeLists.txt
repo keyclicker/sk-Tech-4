@@ -12,6 +12,7 @@ const char *const kitWgsl = R\"wgsl(@text@)wgsl\";
 add_library( toolkit-webgpu STATIC
 	KitDevice.cpp
 	KitRenderer.cpp
+	KitSurface.cpp
 	${CMAKE_CURRENT_BINARY_DIR}/KitShader.cpp
 )
 target_include_directories( toolkit-webgpu PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} )

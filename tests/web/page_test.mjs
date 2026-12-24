@@ -9,41 +9,19 @@
 // SKTECH4_CHROMIUM names a browser to use instead of Playwright's own.
 // Skipped without the data, Playwright or a graphics card for WebGPU.
 
-import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import { serve } from "../../web/serve.mjs";
+import { check, launch, skip } from "./browser.mjs";
 
-const SKIPPED = 77;
 const TIMEOUT = 60_000;
 const MAP = "game/demo_mars_city1";
-
-// Chromium has WebGPU off without a window, and on Linux
-const WEBGPU = [
-	"--enable-unsafe-webgpu", "--enable-features=Vulkan",
-	"--use-angle=vulkan", "--ignore-gpu-blocklist",
-];
 
 const www = process.argv[ 2 ];
 const data = process.env.SKTECH4_DATA;
 
-function skip( why ) {
-	console.log( `${ why }, skipped` );
-	process.exit( SKIPPED );
-}
-
 if ( !data ) {
 	skip( "SKTECH4_DATA is not set" );
-}
-
-const { chromium } = await import( "playwright-core" )
-	.catch( () => skip( "no playwright-core in tests/web" ) );
-
-const executablePath =
-	process.env.SKTECH4_CHROMIUM ?? chromium.executablePath();
-
-if ( !existsSync( executablePath ) ) {
-	skip( "no browser" );
 }
 
 // the page's console, which is the engine's
@@ -68,18 +46,8 @@ async function line( pattern ) {
 	throw new Error( `no ${ pattern } in the log` );
 }
 
-function check( condition, what ) {
-	if ( !condition ) {
-		throw new Error( `not true: ${ what }` );
-	}
-	console.log( `ok: ${ what }` );
-}
-
 const server = await serve( www, 0 );
-const browser = await chromium.launch( {
-	executablePath,
-	args: [ "--mute-audio", ...WEBGPU ],
-} );
+const browser = await launch();
 const page = await browser.newPage();
 
 page.on( "console", ( message ) => log.push( ...message.text().split( "\n" ) ) );

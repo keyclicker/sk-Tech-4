@@ -37,7 +37,8 @@ if( TARGET toolkit-webgpu AND NOT EMSCRIPTEN )
 		add_test( NAME toolkit-pictures
 			COMMAND ${Python3_EXECUTABLE}
 				${CMAKE_CURRENT_SOURCE_DIR}/pictures_test.py
-				$<TARGET_FILE:sktech4-toolkit-pictures> )
+				$<TARGET_FILE:sktech4-toolkit-pictures>
+				$<TARGET_FILE:sktech4-toolkit> )
 
 		# drivers of a GPU leave memory behind
 		set_tests_properties( toolkit-pictures PROPERTIES

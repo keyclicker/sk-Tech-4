@@ -67,6 +67,9 @@ the desktop's (-2), `r_customWidth` by `r_customHeight` (-1), or one of
 `dmap` writes to `fs_savepath`, which is `~/.doom3` by default. The demo
 has no multiplayer assets, so nobody can join its server.
 
+`sktech4-toolkit` shows the [UI toolkit](docs/toolkit.md) of the editor to
+come. It needs no game data.
+
 ## Work on a project
 
 `sk4` does on the command line what the editor will do: it makes projects,

@@ -165,12 +165,12 @@ Outline:
             - [x] Change and rename decls, references (#105)
             - [x] Images, models, sounds, compilers (#106)
       - [ ] 3.1.4 The running game: state, input, pictures, tests
-- [ ] 3.2 UI toolkit on WebGPU, standalone: [toolkit.md](toolkit.md)
+- [x] 3.2 UI toolkit on WebGPU, standalone: [toolkit.md](toolkit.md)
       - [x] 3.2.1 Design (#107)
       - [x] 3.2.2 Core: tree, layout, input, focus (#108)
       - [x] 3.2.3 Drawing: renderer, text, pictures to compare with (#109)
       - [x] 3.2.4 Widgets: fields, menus, lists, areas (#110)
-      - [ ] 3.2.5 Gallery, in a window and a page
+      - [x] 3.2.5 Gallery, in a window and a page (#111)
 - [ ] 3.3 Editor: viewports, outliner, inspector, asset browser
 - [ ] 3.4 Self-hosted web editor
 - [ ] Tag `stage-3-editor`
