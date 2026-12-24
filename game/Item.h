@@ -214,7 +214,6 @@ public:
 	CLASS_PROTOTYPE( idItemTeam );
 
 	idItemTeam();
-	~idItemTeam() override;
 
 	void Spawn();
 	bool Pickup( idPlayer *player ) override;
@@ -226,7 +225,6 @@ public:
 	void Return( idPlayer *player = nullptr );
 	void Capture();
 
-	void FreeLightDef() override;
 	void Present() override;
 
 	// networking
@@ -251,9 +249,6 @@ private:
 	const function_t *scriptDropped;
 	const function_t *scriptReturned;
 	const function_t *scriptCaptured;
-
-	renderLight_t itemGlow; // Used by flags when they are picked up
-	int           itemGlowHandle;
 
 	int         lastNuggetDrop;
 	const char *nuggetName;

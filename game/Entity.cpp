@@ -241,7 +241,7 @@ void idGameEdit::ParseSpawnArgsToRenderEntity(
 	float                 angle;
 	const idDeclModelDef *modelDef;
 
-	memset( renderEntity, 0, sizeof( *renderEntity ) );
+	ClearStruct( *renderEntity );
 
 	temp = args->GetString( "model" );
 
@@ -336,7 +336,7 @@ void idGameEdit::ParseSpawnArgsToRefSound(
 	const idDict *args, refSound_t *refSound ) {
 	const char *temp;
 
-	memset( refSound, 0, sizeof( *refSound ) );
+	ClearStruct( *refSound );
 
 	refSound->parms.minDistance = args->GetFloat( "s_mindistance" );
 	refSound->parms.maxDistance = args->GetFloat( "s_maxdistance" );
@@ -443,14 +443,14 @@ idEntity::idEntity() {
 	memset( &fl, 0, sizeof( fl ) );
 	fl.neverDormant = true; // most entities never go dormant
 
-	memset( &renderEntity, 0, sizeof( renderEntity ) );
+	ClearStruct( renderEntity );
 	modelDefHandle = -1;
-	memset( &refSound, 0, sizeof( refSound ) );
+	ClearStruct( refSound );
 
 	mpGUIState = -1;
 
 #ifdef _D3XP
-	memset( &xrayEntity, 0, sizeof( xrayEntity ) );
+	ClearStruct( xrayEntity );
 
 	timeGroup = TIME_GROUP1;
 	xrayEntityHandle = -1;
@@ -1627,7 +1627,7 @@ renderView_t *idEntity::GetRenderView() {
 	if ( !renderView ) {
 		renderView = new renderView_t;
 	}
-	memset( renderView, 0, sizeof( *renderView ) );
+	ClearStruct( *renderView );
 
 	renderView->vieworg = GetPhysics()->GetOrigin();
 	renderView->fov_x = 120;
@@ -2369,8 +2369,6 @@ idEntity::GetMasterPosition
 */
 bool idEntity::GetMasterPosition(
 	idVec3 &masterOrigin, idMat3 &masterAxis ) const {
-	idVec3      localOrigin;
-	idMat3      localAxis;
 	idAnimator *masterAnimator;
 
 	if ( bindMaster ) {
@@ -2400,35 +2398,6 @@ bool idEntity::GetMasterPosition(
 		masterOrigin = vec3_origin;
 		masterAxis = mat3_identity;
 		return false;
-	}
-}
-
-/*
-================
-idEntity::GetWorldVelocities
-================
-*/
-void idEntity::GetWorldVelocities(
-	idVec3 &linearVelocity, idVec3 &angularVelocity ) const {
-	linearVelocity = physics->GetLinearVelocity();
-	angularVelocity = physics->GetAngularVelocity();
-
-	if ( bindMaster ) {
-		idVec3 masterOrigin, masterLinearVelocity, masterAngularVelocity;
-		idMat3 masterAxis;
-
-		// get position of master
-		GetMasterPosition( masterOrigin, masterAxis );
-
-		// get master velocities
-		bindMaster->GetWorldVelocities(
-			masterLinearVelocity, masterAngularVelocity );
-
-		// linear velocity relative to master plus master linear and angular
-		// velocity
-		linearVelocity = linearVelocity * masterAxis + masterLinearVelocity
-			+ masterAngularVelocity.Cross(
-				GetPhysics()->GetOrigin() - masterOrigin );
 	}
 }
 
@@ -2685,7 +2654,6 @@ idEntity::RunPhysics
 bool idEntity::RunPhysics() {
 	int       i, reachedTime, startTime, endTime;
 	idEntity *part, *blockedPart, *blockingEntity;
-	trace_t   results;
 	bool      moved;
 
 	// don't run physics if not enabled
@@ -3378,24 +3346,6 @@ void idEntity::SetSignal(
 
 /*
 ================
-idEntity::ClearSignal
-================
-*/
-void idEntity::ClearSignal( idThread *thread, signalNum_t signalnum ) {
-	assert( thread );
-	if ( ( signalnum < 0 ) || ( signalnum >= NUM_SIGNALS ) ) {
-		gameLocal.Error( "Signal out of range" );
-	}
-
-	if ( !signals ) {
-		return;
-	}
-
-	signals->signal[signalnum].Clear();
-}
-
-/*
-================
 idEntity::ClearSignalThread
 ================
 */
@@ -3802,7 +3752,7 @@ bool idEntity::TouchTriggers() const {
 	idEntity    *ent;
 	trace_t      trace;
 
-	memset( &trace, 0, sizeof( trace ) );
+	ClearStruct( trace );
 	trace.endpos = GetPhysics()->GetOrigin();
 	trace.endAxis = GetPhysics()->GetAxis();
 

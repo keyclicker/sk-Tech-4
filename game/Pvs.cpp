@@ -143,7 +143,9 @@ void idPVS::CreatePVSData() {
 
 	pvsPortals = new pvsPortal_t[numPortals];
 	pvsAreas = new pvsArea_t[numAreas];
-	memset( pvsAreas, 0, numAreas * sizeof( *pvsAreas ) );
+	for ( i = 0; i < numAreas; i++ ) {
+		ClearStruct( pvsAreas[i] );
+	}
 
 	cp = 0;
 	portalPtrs = new pvsPortal_t *[numPortals];
@@ -1379,60 +1381,6 @@ void idPVS::DrawPVS( const idBounds &source, const pvsType_t type ) const {
 	}
 
 	FreeCurrentPVS( handle );
-}
-
-/*
-================
-idPVS::DrawPVS
-================
-*/
-void idPVS::DrawCurrentPVS(
-	const pvsHandle_t handle, const idVec3 &source ) const {
-	int          i, j, k, numPoints, n, sourceArea;
-	exitPortal_t portal;
-	idPlane      plane;
-	idVec3       offset;
-	idVec4      *color;
-
-	if ( handle.i < 0 || handle.i >= MAX_CURRENT_PVS
-		|| handle.h != currentPVS[handle.i].handle.h ) {
-		gameLocal.Error( "idPVS::DrawCurrentPVS: invalid handle" );
-	}
-
-	sourceArea = gameRenderWorld->PointInArea( source );
-
-	if ( sourceArea == -1 ) {
-		return;
-	}
-
-	for ( j = 0; j < numAreas; j++ ) {
-		if ( !( currentPVS[handle.i].pvs[j >> 3] & ( 1 << ( j & 7 ) ) ) ) {
-			continue;
-		}
-
-		if ( j == sourceArea ) {
-			color = &colorRed;
-		} else {
-			color = &colorCyan;
-		}
-
-		n = gameRenderWorld->NumPortalsInArea( j );
-
-		// draw all the portals of the area
-		for ( i = 0; i < n; i++ ) {
-			portal = gameRenderWorld->GetPortal( j, i );
-
-			numPoints = portal.w->GetNumPoints();
-
-			portal.w->GetPlane( plane );
-			offset = plane.Normal() * 4.0f;
-			for ( k = 0; k < numPoints; k++ ) {
-				gameRenderWorld->DebugLine( *color,
-					( *portal.w )[k].ToVec3() + offset,
-					( *portal.w )[( k + 1 ) % numPoints].ToVec3() + offset );
-			}
-		}
-	}
 }
 
 #ifdef _D3XP

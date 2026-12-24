@@ -805,7 +805,7 @@ void idGameLocal::ServerProcessEntityNetworkEventQueue() {
 			}
 		}
 
-		entityNetEvent_t *freedEvent = eventQueue.Dequeue();
+		[[maybe_unused]] entityNetEvent_t *freedEvent = eventQueue.Dequeue();
 		assert( freedEvent == event );
 		eventQueue.Free( event );
 	}
@@ -1374,7 +1374,7 @@ void idGameLocal::ClientProcessEntityNetworkEventQueue() {
 			}
 		}
 
-		entityNetEvent_t *freedEvent = eventQueue.Dequeue();
+		[[maybe_unused]] entityNetEvent_t *freedEvent = eventQueue.Dequeue();
 		assert( freedEvent == event );
 		eventQueue.Free( event );
 	}

@@ -87,7 +87,7 @@ void idGameEdit::ParseSpawnArgsToRenderLight(
 	const char *texture;
 	idVec3      color;
 
-	memset( renderLight, 0, sizeof( *renderLight ) );
+	ClearStruct( *renderLight );
 
 	if ( !args->GetVector( "light_origin", "", renderLight->origin ) ) {
 		args->GetVector( "origin", "", renderLight->origin );
@@ -204,7 +204,7 @@ idLight::idLight
 ================
 */
 idLight::idLight() {
-	memset( &renderLight, 0, sizeof( renderLight ) );
+	ClearStruct( renderLight );
 	localLightOrigin = vec3_zero;
 	localLightAxis = mat3_identity;
 	lightDefHandle = -1;
@@ -1087,14 +1087,6 @@ void idLight::WriteToSnapshot( idBitMsgDelta &msg ) const {
 
 	msg.WriteByte( currentLevel );
 	msg.WriteLong( PackColor( baseColor ) );
-	// msg.WriteBits( lightParent.GetEntityNum(), GENTITYNUM_BITS );
-
-	/*	// only helps prediction
-	    msg.WriteLong( PackColor( fadeFrom ) );
-	    msg.WriteLong( PackColor( fadeTo ) );
-	    msg.WriteLong( fadeStart );
-	    msg.WriteLong( fadeEnd );
-	*/
 
 	// FIXME: send renderLight.shader
 	msg.WriteFloat( renderLight.lightRadius[0], 5, 10 );
@@ -1108,7 +1100,6 @@ void idLight::WriteToSnapshot( idBitMsgDelta &msg ) const {
 
 	msg.WriteFloat( renderLight.shaderParms[SHADERPARM_TIMESCALE], 5, 10 );
 	msg.WriteLong( renderLight.shaderParms[SHADERPARM_TIMEOFFSET] );
-	// msg.WriteByte( renderLight.shaderParms[SHADERPARM_DIVERSITY] );
 	msg.WriteShort( renderLight.shaderParms[SHADERPARM_MODE] );
 
 	WriteColorToSnapshot( msg );
@@ -1140,14 +1131,6 @@ void idLight::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 		}
 	}
 	UnpackColor( msg.ReadLong(), baseColor );
-	// lightParentEntityNum = msg.ReadBits( GENTITYNUM_BITS );
-
-	/*	// only helps prediction
-	    UnpackColor( msg.ReadLong(), fadeFrom );
-	    UnpackColor( msg.ReadLong(), fadeTo );
-	    fadeStart = msg.ReadLong();
-	    fadeEnd = msg.ReadLong();
-	*/
 
 	// FIXME: read renderLight.shader
 	renderLight.lightRadius[0] = msg.ReadFloat( 5, 10 );
@@ -1162,7 +1145,6 @@ void idLight::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 
 	renderLight.shaderParms[SHADERPARM_TIMESCALE] = msg.ReadFloat( 5, 10 );
 	renderLight.shaderParms[SHADERPARM_TIMEOFFSET] = msg.ReadLong();
-	// renderLight.shaderParms[SHADERPARM_DIVERSITY] = msg.ReadFloat();
 	renderLight.shaderParms[SHADERPARM_MODE] = msg.ReadShort();
 
 	ReadColorFromSnapshot( msg );

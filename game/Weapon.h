@@ -67,22 +67,25 @@ class idMoveableItem;
 
 #ifdef _D3XP
 struct WeaponParticle_t {
-	char                  name[64];
-	char                  particlename[128];
-	bool                  active;
-	int                   startTime;
-	jointHandle_t         joint;    // The joint on which to attach the particle
-	bool                  smoke;    // Is this a smoke particle
-	const idDeclParticle *particle; // Used for smoke particles
-	idFuncEmitter        *emitter;  // Used for non-smoke particles
+	idStr         name;
+	idStr         particlename;
+	bool          active = false;
+	int           startTime = 0;
+	jointHandle_t joint = {};    // The joint on which to attach the particle
+	bool          smoke = false; // Is this a smoke particle
+
+	const idDeclParticle *particle = nullptr; // Used for smoke particles
+	idFuncEmitter        *emitter = nullptr;  // Used for non-smoke particles
 };
 
 struct WeaponLight_t {
-	char          name[64];
-	bool          active;
-	int           startTime;
-	jointHandle_t joint;
-	int           lightHandle;
+	WeaponLight_t() { ClearStruct( light ); }
+
+	idStr         name;
+	bool          active = false;
+	int           startTime = 0;
+	jointHandle_t joint = {};
+	int           lightHandle = -1;
 	renderLight_t light;
 };
 #endif
@@ -133,7 +136,6 @@ public:
 	void LowerWeapon();
 	void RaiseWeapon();
 	void HideWeapon();
-	void ShowWeapon();
 	void HideWorldModel();
 	void ShowWorldModel();
 	void OwnerDied();
@@ -179,7 +181,6 @@ public:
 	void ResetAmmoClip();
 	int ClipSize() const;
 	int LowAmmo() const;
-	int AmmoRequired() const;
 #ifdef _D3XP
 	int AmmoCount() const;
 	int GetGrabberState() const;

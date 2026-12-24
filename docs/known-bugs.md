@@ -87,6 +87,11 @@ These have callers in the game or the engine.
   long hits entity 0, a player, instead of the world. **Pinned**
 - `game/PlayerIcon.cpp`, base game: a spectator has a chat or lag icon in the
   air. The expansion has it fixed.
+- `game/AF.cpp` `idAF::Load` compares the types of two enums that are not
+  the same, so it deletes every slider and spring of an articulated figure
+  that it has just made. A fix changes how figures with those move.
+- `game/Target.cpp` `idTarget_FadeSoundClass`, expansion: the volume is
+  restored for class 0, not for the `fadeClass` that was faded.
 - `game/Player.cpp:4025`: a player without any weapon hits the assert.
 - `game/script/Script_Interpreter.cpp` `OP_UMOD_F`: `a %= 0` gives the
   divisor, `a % 0` gives `a`. **Pinned**

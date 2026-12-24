@@ -316,8 +316,6 @@ void idItem::Spawn() {
 	}
 #endif
 
-	// pulse = !spawnArgs.GetBool( "nopulse" );
-	// temp hack for tim
 	pulse = false;
 	orgOrigin = GetPhysics()->GetOrigin();
 
@@ -687,8 +685,6 @@ idItemTeam::idItemTeam() {
 	dropped = false;
 	lastDrop = 0;
 
-	itemGlowHandle = -1;
-
 	skinDefault = nullptr;
 	skinCarried = nullptr;
 
@@ -701,14 +697,6 @@ idItemTeam::idItemTeam() {
 	nuggetName = nullptr;
 }
 
-/*
-===============
-idItemTeam::~idItemTeam
-===============
-*/
-idItemTeam::~idItemTeam() {
-	FreeLightDef();
-}
 /*
 ===============
 idItemTeam::Spawn
@@ -741,30 +729,6 @@ void idItemTeam::Spawn() {
 	scriptDropped = LoadScript( "script_dropped" );
 	scriptReturned = LoadScript( "script_returned" );
 	scriptCaptured = LoadScript( "script_captured" );
-
-	/* Spawn attached dlight */
-	/*
-	idDict args;
-	idVec3 lightOffset( 0.0f, 20.0f, 0.0f );
-
-	// Set up the flag's dynamic light
-	memset( &itemGlow, 0, sizeof( itemGlow ) );
-	itemGlow.axis = mat3_identity;
-	itemGlow.lightRadius.x = 128.0f;
-	itemGlow.lightRadius.y = itemGlow.lightRadius.z = itemGlow.lightRadius.x;
-	itemGlow.noShadows  = true;
-	itemGlow.pointLight = true;
-	itemGlow.shaderParms[ SHADERPARM_RED ] = 0.0f;
-	itemGlow.shaderParms[ SHADERPARM_GREEN ] = 0.0f;
-	itemGlow.shaderParms[ SHADERPARM_BLUE ] = 0.0f;
-	itemGlow.shaderParms[ SHADERPARM_ALPHA ] = 0.0f;
-
-	// Select a shader based on the team
-	if ( team == 0 )
-	    itemGlow.shader = declManager->FindMaterial( "lights/redflag" );
-	else
-	    itemGlow.shader = declManager->FindMaterial( "lights/blueflag" );
-	*/
 
 	idMoveableItem::Spawn();
 
@@ -805,15 +769,6 @@ void idItemTeam::Think() {
 	idMoveableItem::Think();
 
 	TouchTriggers();
-
-	// TODO : only update on updatevisuals
-	/*idVec3 offset( 0.0f, 0.0f, 20.0f );
-	itemGlow.origin = GetPhysics()->GetOrigin() + offset;
-	if ( itemGlowHandle == -1 ) {
-	    itemGlowHandle = gameRenderWorld->AddLightDef( &itemGlow );
-	} else {
-	    gameRenderWorld->UpdateLightDef( itemGlowHandle, &itemGlow );
-	}*/
 
 	// should only the server do this?
 	if ( gameLocal.isServer && nuggetName && carried
@@ -904,7 +859,6 @@ bool idItemTeam::ClientReceiveEvent(
 			Hide();
 
 			FreeModelDef();
-			FreeLightDef();
 
 			Event_FlagReturn();
 		}
@@ -914,7 +868,6 @@ bool idItemTeam::ClientReceiveEvent(
 			Hide();
 
 			FreeModelDef();
-			FreeLightDef();
 
 			Event_FlagCapture();
 		}
@@ -930,7 +883,6 @@ idItemTeam::Drop
 ================
 */
 void idItemTeam::Drop( bool death ) {
-	//	PostEventMS( &EV_DropFlag, 0, int(death == true) );
 	// had to remove the delayed drop because of drop flag on disconnect
 	Event_DropFlag( death );
 }
@@ -945,7 +897,6 @@ void idItemTeam::Return( idPlayer *player ) {
 		return;
 	}
 
-	//	PostEventMS( &EV_FlagReturn, 0 );
 	Event_FlagReturn();
 }
 
@@ -993,15 +944,6 @@ void idItemTeam::PrivateReturn() {
 
 	SetSkin( skinDefault );
 
-	// Turn off the light
-	/*itemGlow.shaderParms[ SHADERPARM_RED ] = 0.0f;
-	itemGlow.shaderParms[ SHADERPARM_GREEN ] = 0.0f;
-	itemGlow.shaderParms[ SHADERPARM_BLUE ] = 0.0f;
-	itemGlow.shaderParms[ SHADERPARM_ALPHA ] = 0.0f;
-
-	if ( itemGlowHandle != -1 )
-	    gameRenderWorld->UpdateLightDef( itemGlowHandle, &itemGlow );*/
-
 	GetPhysics()->SetLinearVelocity( idVec3( 0, 0, 0 ) );
 	GetPhysics()->SetAngularVelocity( idVec3( 0, 0, 0 ) );
 }
@@ -1040,15 +982,6 @@ void idItemTeam::Event_TakeFlag( idPlayer *player ) {
 		g_flagAttachAngleY.GetFloat(), g_flagAttachAngleZ.GetFloat() );
 	SetAngles( angle );
 	SetOrigin( origin );
-
-	// Turn the light on
-	/*itemGlow.shaderParms[ SHADERPARM_RED ] = 1.0f;
-	itemGlow.shaderParms[ SHADERPARM_GREEN ] = 1.0f;
-	itemGlow.shaderParms[ SHADERPARM_BLUE ] = 1.0f;
-	itemGlow.shaderParms[ SHADERPARM_ALPHA ] = 1.0f;
-
-	if ( itemGlowHandle != -1 )
-	    gameRenderWorld->UpdateLightDef( itemGlowHandle, &itemGlow );*/
 
 	if ( scriptTaken ) {
 		idThread *thread = new idThread();
@@ -1112,10 +1045,6 @@ void idItemTeam::Event_DropFlag( bool death ) {
 	}
 
 	GetPhysics()->SetAngularVelocity( idVec3( 0, 0, 0 ) );
-
-	//	GetPhysics()->SetLinearVelocity( ( GetPhysics()->GetLinearVelocity() *
-	// GetBindMaster()->GetPhysics()->GetAxis() ) +
-	// GetBindMaster()->GetPhysics()->GetLinearVelocity() );
 
 	if ( GetBindMaster() ) {
 		const idBounds bounds = GetPhysics()->GetBounds();
@@ -1192,7 +1121,6 @@ void idItemTeam::Event_FlagReturn( idPlayer *player ) {
 
 	UpdateVisuals();
 	UpdateGuis();
-	//	Present();
 
 	if ( gameLocal.isServer ) {
 		if ( team == 0 ) {
@@ -1250,18 +1178,6 @@ void idItemTeam::Event_FlagCapture() {
 		} else {
 			gameLocal.mpGame.player_blue_flag = -1;
 		}
-	}
-}
-
-/*
-================
-idItemTeam::FreeLightDef
-================
-*/
-void idItemTeam::FreeLightDef() {
-	if ( itemGlowHandle != -1 ) {
-		gameRenderWorld->FreeLightDef( itemGlowHandle );
-		itemGlowHandle = -1;
 	}
 }
 
@@ -1518,8 +1434,6 @@ idObjective::Event_Trigger
 void idObjective::Event_Trigger( idEntity *activator ) {
 	idPlayer *player = gameLocal.GetLocalPlayer();
 	if ( player ) {
-		// Pickup( player );
-
 		if ( spawnArgs.GetString( "inv_objective", nullptr ) ) {
 			if ( player && player->hud ) {
 				idStr shotName = gameLocal.GetMapName();
@@ -1728,7 +1642,6 @@ void idMoveableItem::Spawn() {
 	idTraceModel trm;
 	float        density, friction, bouncyness, tsize;
 	idStr        clipModelName;
-	idBounds     bounds;
 #ifdef _D3XP
 	SetTimeState ts( timeGroup );
 #endif

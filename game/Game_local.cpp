@@ -1201,12 +1201,6 @@ void idGameLocal::MapRestart() {
 #ifdef _D3XP
 	if ( isMultiplayer ) {
 		gameLocal.mpGame.ReloadScoreboard();
-		//		gameLocal.mpGame.Reset();	// force reconstruct the GUIs when
-		// reloading maps, different gametypes have different GUIs
-		//		gameLocal.mpGame.UpdateMainGui();
-		//		gameLocal.mpGame.StartMenu();
-		//		gameLocal.mpGame.DisableMenu();
-		//		gameLocal.mpGame.Precache();
 	}
 #endif
 }
@@ -2471,7 +2465,6 @@ idGameLocal::RunTimeGroup2
 */
 void idGameLocal::RunTimeGroup2() {
 	idEntity *ent;
-	int       num = 0;
 
 	fast.Increment();
 	fast.Get( time, previousTime, msec, framenum, realClientTime );
@@ -2483,7 +2476,6 @@ void idGameLocal::RunTimeGroup2() {
 		}
 
 		ent->Think();
-		num++;
 	}
 
 	slow.Get( time, previousTime, msec, framenum, realClientTime );
@@ -3256,55 +3248,6 @@ void idGameLocal::SetAASAreaState(
 
 	for ( i = 0; i < aasList.Num(); i++ ) {
 		aasList[i]->SetAreaState( bounds, areaContents, closed );
-	}
-}
-
-/*
-==================
-idGameLocal::AddAASObstacle
-==================
-*/
-aasHandle_t idGameLocal::AddAASObstacle( const idBounds &bounds ) {
-	int         i;
-	aasHandle_t obstacle;
-	aasHandle_t check;
-
-	if ( !aasList.Num() ) {
-		return -1;
-	}
-
-	obstacle = aasList[0]->AddObstacle( bounds );
-	for ( i = 1; i < aasList.Num(); i++ ) {
-		check = aasList[i]->AddObstacle( bounds );
-		assert( check == obstacle );
-	}
-
-	return obstacle;
-}
-
-/*
-==================
-idGameLocal::RemoveAASObstacle
-==================
-*/
-void idGameLocal::RemoveAASObstacle( const aasHandle_t handle ) {
-	int i;
-
-	for ( i = 0; i < aasList.Num(); i++ ) {
-		aasList[i]->RemoveObstacle( handle );
-	}
-}
-
-/*
-==================
-idGameLocal::RemoveAllAASObstacles
-==================
-*/
-void idGameLocal::RemoveAllAASObstacles() {
-	int i;
-
-	for ( i = 0; i < aasList.Num(); i++ ) {
-		aasList[i]->RemoveAllObstacles();
 	}
 }
 
@@ -4899,7 +4842,6 @@ idEntity *idGameLocal::SelectInitialSpawnPoint( idPlayer *player ) {
 			// choose a random one in the top half
 			which = random.RandomInt( teamSpawnSpots[team].Num() / 2 );
 			spot = teamSpawnSpots[team][which];
-			//			assert( teamSpawnSpots[ team ][ which ].dist != 0 );
 
 			return spot.ent;
 		}
@@ -5039,8 +4981,6 @@ idGameLocal::SelectTimeGroup
 ============
 */
 void idGameLocal::SelectTimeGroup( int timeGroup ) {
-	int i = 0;
-
 	if ( timeGroup ) {
 		fast.Get( time, previousTime, msec, framenum, realClientTime );
 	} else {

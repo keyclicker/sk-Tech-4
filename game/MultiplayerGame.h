@@ -155,9 +155,6 @@ public:
 	// draws mp hud, scoredboard, etc..
 	bool Draw( int clientNum );
 
-	// updates a player vote
-	void PlayerVote( int clientNum, playerVote_t vote );
-
 	// updates frag counts and potentially ends the match in sudden death
 	void PlayerDeath( idPlayer *dead, idPlayer *killer, bool telefrag );
 
@@ -444,7 +441,6 @@ private:
 	// scores in TDM
 	void TeamScore( int entityNumber, int team, int delta );
 	void VoiceChat( const idCmdArgs &args, bool team );
-	void DumpTourneyLine();
 	void SuddenRespawn();
 
 #ifdef _D3XP

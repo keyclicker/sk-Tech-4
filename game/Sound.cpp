@@ -190,8 +190,6 @@ idSound::Think
 ================
 */
 void idSound::Think() {
-	idAngles ang;
-
 	// run physics
 	RunPhysics();
 

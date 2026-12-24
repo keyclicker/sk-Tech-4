@@ -92,7 +92,7 @@ idProjectile::idProjectile() {
 	state = SPAWNED;
 	damagePower = 1.0f;
 	memset( &projectileFlags, 0, sizeof( projectileFlags ) );
-	memset( &renderLight, 0, sizeof( renderLight ) );
+	ClearStruct( renderLight );
 
 	// note: for net_instanthit projectiles, we will force this back to false at
 	// spawn time
@@ -224,7 +224,6 @@ void idProjectile::Create(
 	idDict args;
 	idStr  shaderName;
 	idVec3 light_color;
-	idVec3 light_offset;
 	idVec3 tmp;
 	idMat3 axis;
 
@@ -243,7 +242,7 @@ void idProjectile::Create(
 
 	this->owner = owner;
 
-	memset( &renderLight, 0, sizeof( renderLight ) );
+	ClearStruct( renderLight );
 	shaderName = spawnArgs.GetString( "mtr_light_shader" );
 	if ( *(const char *)shaderName ) {
 		renderLight.shader = declManager->FindMaterial( shaderName, false );
@@ -312,7 +311,6 @@ void idProjectile::Launch( const idVec3 &start, const idVec3 &dir,
 	const idVec3 &pushVelocity, const float timeSinceFire,
 	const float launchPower, const float dmgPower ) {
 	float    fuse;
-	float    startthrust;
 	float    endthrust;
 	idVec3   velocity;
 	idAngles angular_velocity;
@@ -326,7 +324,6 @@ void idProjectile::Launch( const idVec3 &start, const idVec3 &dir,
 	idVec3   gravVec;
 	idVec3   tmp;
 	idMat3   axis;
-	int      thrust_start;
 	int      contents;
 	int      clipMask;
 
@@ -339,7 +336,6 @@ void idProjectile::Launch( const idVec3 &start, const idVec3 &dir,
 	}
 
 	thrust = spawnArgs.GetFloat( "thrust" );
-	startthrust = spawnArgs.GetFloat( "thrust_start" );
 	endthrust = spawnArgs.GetFloat( "thrust_end" );
 
 	spawnArgs.GetVector( "velocity", "0 0 0", velocity );
@@ -370,7 +366,6 @@ void idProjectile::Launch( const idVec3 &start, const idVec3 &dir,
 	}
 
 	thrust *= mass;
-	thrust_start = SEC2MS( startthrust ) + gameLocal.time;
 	thrust_end = SEC2MS( endthrust ) + gameLocal.time;
 
 	lightStartTime = 0;
@@ -780,7 +775,7 @@ void idProjectile::Killed( idEntity *inflictor, idEntity *attacker, int damage,
 	if ( spawnArgs.GetBool( "detonate_on_death" ) ) {
 		trace_t collision;
 
-		memset( &collision, 0, sizeof( collision ) );
+		ClearStruct( collision );
 		collision.endAxis = GetPhysics()->GetAxis();
 		collision.endpos = GetPhysics()->GetOrigin();
 		collision.c.point = GetPhysics()->GetOrigin();
@@ -808,10 +803,7 @@ void idProjectile::Fizzle() {
 
 	// fizzle FX
 	const char *psystem = spawnArgs.GetString( "smoke_fuse" );
-	if ( psystem && *psystem ) {
-		// FIXME:SMOKE		gameLocal.particles->SpawnParticles(
-		// GetPhysics()->GetOrigin(), vec3_origin, psystem );
-	}
+	if ( psystem && *psystem ) {}
 
 	// we need to work out how long the effects last and then remove them at
 	// that time for example, bullets have no real effects
@@ -1134,7 +1126,7 @@ idProjectile::Event_Explode
 void idProjectile::Event_Explode() {
 	trace_t collision;
 
-	memset( &collision, 0, sizeof( collision ) );
+	ClearStruct( collision );
 	collision.endAxis = GetPhysics()->GetAxis();
 	collision.endpos = GetPhysics()->GetOrigin();
 	collision.c.point = GetPhysics()->GetOrigin();
@@ -1172,7 +1164,7 @@ void idProjectile::Event_Touch( idEntity *other, trace_t *trace ) {
 	if ( other != owner.GetEntity() ) {
 		trace_t collision;
 
-		memset( &collision, 0, sizeof( collision ) );
+		ClearStruct( collision );
 		collision.endAxis = GetPhysics()->GetAxis();
 		collision.endpos = GetPhysics()->GetOrigin();
 		collision.c.point = GetPhysics()->GetOrigin();
@@ -1379,7 +1371,7 @@ void idProjectile::ReadFromSnapshot( const idBitMsgDelta &msg ) {
 					Fizzle();
 				} else {
 					trace_t collision;
-					memset( &collision, 0, sizeof( collision ) );
+					ClearStruct( collision );
 					collision.endAxis = GetPhysics()->GetAxis();
 					collision.endpos = GetPhysics()->GetOrigin();
 					collision.c.point = GetPhysics()->GetOrigin();
@@ -1447,7 +1439,7 @@ bool idProjectile::ClientReceiveEvent(
 
 	switch ( event ) {
 		case EVENT_DAMAGE_EFFECT: {
-			memset( &collision, 0, sizeof( collision ) );
+			ClearStruct( collision );
 			collision.c.point[0] = msg.ReadFloat();
 			collision.c.point[1] = msg.ReadFloat();
 			collision.c.point[2] = msg.ReadFloat();
@@ -1964,7 +1956,7 @@ idBFGProjectile::idBFGProjectile
 =================
 */
 idBFGProjectile::idBFGProjectile() {
-	memset( &secondModel, 0, sizeof( secondModel ) );
+	ClearStruct( secondModel );
 	secondModelDefHandle = -1;
 	nextDamageTime = 0;
 }
@@ -1990,7 +1982,7 @@ idBFGProjectile::Spawn
 */
 void idBFGProjectile::Spawn() {
 	beamTargets.Clear();
-	memset( &secondModel, 0, sizeof( secondModel ) );
+	ClearStruct( secondModel );
 	secondModelDefHandle = -1;
 	const char *temp = spawnArgs.GetString( "model_two" );
 	if ( temp && *temp ) {
@@ -2231,7 +2223,7 @@ void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir,
 	float       beamWidth = spawnArgs.GetFloat( "beam_WidthFly" );
 	const char *skin = spawnArgs.GetString( "skin_beam" );
 
-	memset( &secondModel, 0, sizeof( secondModel ) );
+	ClearStruct( secondModel );
 	secondModelDefHandle = -1;
 	const char *temp = spawnArgs.GetString( "model_two" );
 	if ( temp && *temp ) {
@@ -2249,9 +2241,6 @@ void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir,
 	}
 
 	idVec3 delta( 15.0f, 15.0f, 15.0f );
-	// physicsObj.SetAngularExtrapolation(
-	// extrapolation_t(EXTRAPOLATION_LINEAR|EXTRAPOLATION_NOSTOP),
-	// gameLocal.time, 0, physicsObj.GetAxis().ToAngles(), delta, ang_zero );
 
 	// get all entities touching the bounds
 	numListedEntities = gameLocal.clip.EntitiesTouchingBounds(
@@ -2276,7 +2265,7 @@ void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir,
 		}
 
 		beamTarget_t bt;
-		memset( &bt.renderEntity, 0, sizeof( renderEntity_t ) );
+		ClearStruct( bt.renderEntity );
 		bt.renderEntity.origin = GetPhysics()->GetOrigin();
 		bt.renderEntity.axis = GetPhysics()->GetAxis();
 		bt.renderEntity.shaderParms[SHADERPARM_BEAM_WIDTH] = beamWidth;
@@ -2318,7 +2307,7 @@ void idBFGProjectile::Launch( const idVec3 &start, const idVec3 &dir,
 
 		if ( dist < radius ) {
 			beamTarget_t bt;
-			memset( &bt.renderEntity, 0, sizeof( renderEntity_t ) );
+			ClearStruct( bt.renderEntity );
 			bt.renderEntity.origin = GetPhysics()->GetOrigin();
 			bt.renderEntity.axis = GetPhysics()->GetAxis();
 			bt.renderEntity.shaderParms[SHADERPARM_BEAM_WIDTH] = beamWidth;

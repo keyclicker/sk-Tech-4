@@ -100,8 +100,6 @@ public:
 		const idVec3 &source, const pvsType_t type = PVS_NORMAL ) const;
 	void DrawPVS(
 		const idBounds &source, const pvsType_t type = PVS_NORMAL ) const;
-	// visualize the PVS the handle points to
-	void DrawCurrentPVS( const pvsHandle_t handle, const idVec3 &source ) const;
 
 #ifdef _D3XP
 	bool CheckAreasForPortalSky(

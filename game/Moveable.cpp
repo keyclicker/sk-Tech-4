@@ -433,15 +433,6 @@ void idMoveable::Killed( idEntity *inflictor, idEntity *attacker, int damage,
 
 /*
 ================
-idMoveable::AllowStep
-================
-*/
-bool idMoveable::AllowStep() const {
-	return allowStep;
-}
-
-/*
-================
 idMoveable::BecomeNonSolid
 ================
 */
@@ -735,7 +726,7 @@ void idBarrel::BarrelThink() {
 	bool   wasAtRest, onGround;
 	float  movedDistance, rotatedDistance, angle;
 	idVec3 curOrigin, gravityNormal, dir;
-	idMat3 curAxis, axis;
+	idMat3 curAxis;
 
 	wasAtRest = IsAtRest();
 
@@ -898,8 +889,8 @@ idExplodingBarrel::idExplodingBarrel() {
 #endif
 	particleModelDefHandle = -1;
 	lightDefHandle = -1;
-	memset( &particleRenderEntity, 0, sizeof( particleRenderEntity ) );
-	memset( &light, 0, sizeof( light ) );
+	ClearStruct( particleRenderEntity );
+	ClearStruct( light );
 	particleTime = 0;
 	lightTime = 0;
 	time = 0.0f;
@@ -997,8 +988,8 @@ void idExplodingBarrel::Spawn() {
 	lightTime = 0;
 	particleTime = 0;
 	time = spawnArgs.GetFloat( "time" );
-	memset( &particleRenderEntity, 0, sizeof( particleRenderEntity ) );
-	memset( &light, 0, sizeof( light ) );
+	ClearStruct( particleRenderEntity );
+	ClearStruct( light );
 }
 
 /*
@@ -1087,7 +1078,7 @@ void idExplodingBarrel::StopBurning() {
 		particleModelDefHandle = -1;
 
 		particleTime = 0;
-		memset( &particleRenderEntity, 0, sizeof( particleRenderEntity ) );
+		ClearStruct( particleRenderEntity );
 	}
 }
 #endif
@@ -1106,7 +1097,7 @@ void idExplodingBarrel::AddParticles( const char *name, bool burn ) {
 		if ( particleModelDefHandle >= 0 ) {
 			gameRenderWorld->FreeEntityDef( particleModelDefHandle );
 		}
-		memset( &particleRenderEntity, 0, sizeof( particleRenderEntity ) );
+		ClearStruct( particleRenderEntity );
 		const idDeclModelDef *modelDef = static_cast<const idDeclModelDef *>(
 			declManager->FindType( DECL_MODELDEF, name ) );
 		if ( modelDef ) {
@@ -1148,7 +1139,7 @@ void idExplodingBarrel::AddLight( const char *name, bool burn ) {
 	if ( lightDefHandle >= 0 ) {
 		gameRenderWorld->FreeLightDef( lightDefHandle );
 	}
-	memset( &light, 0, sizeof( light ) );
+	ClearStruct( light );
 	light.axis = mat3_identity;
 	light.lightRadius.x = spawnArgs.GetFloat( "light_radius" );
 	light.lightRadius.y = light.lightRadius.z = light.lightRadius.x;
@@ -1244,7 +1235,6 @@ void idExplodingBarrel::Killed( idEntity *inflictor, idEntity *attacker,
 
 	// FIXME: need to precache all the debris stuff here and in the projectiles
 	const idKeyValue *kv = spawnArgs.MatchPrefix( "def_debris" );
-	// bool first = true;
 	while ( kv ) {
 		const idDict *debris_args =
 			gameLocal.FindEntityDefDict( kv->GetValue(), false );
@@ -1252,14 +1242,9 @@ void idExplodingBarrel::Killed( idEntity *inflictor, idEntity *attacker,
 			idEntity *ent;
 			idVec3    dir;
 			idDebris *debris;
-			// if ( first ) {
 			dir = physicsObj.GetAxis()[1];
-			//	first = false;
-			//} else {
 			dir.x += gameLocal.random.CRandomFloat() * 4.0f;
 			dir.y += gameLocal.random.CRandomFloat() * 4.0f;
-			// dir.z = gameLocal.random.RandomFloat() * 8.0f;
-			//}
 			dir.Normalize();
 
 			gameLocal.SpawnEntityDef( *debris_args, &ent, false );

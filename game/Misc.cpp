@@ -2474,17 +2474,7 @@ END_CLASS
 idLiquid::Spawn
 ================
 */
-void idLiquid::Spawn() {
-	/*
-	    model = dynamic_cast<idRenderModelLiquid *>( renderEntity.hModel );
-	    if ( !model ) {
-	        gameLocal.Error( "Entity '%s' must have liquid model", name.c_str()
-	   );
-	    }
-	    model->Reset();
-	    GetPhysics()->SetContents( CONTENTS_TRIGGER );
-	*/
-}
+void idLiquid::Spawn() {}
 
 /*
 ================
@@ -2493,13 +2483,6 @@ idLiquid::Event_Touch
 */
 void idLiquid::Event_Touch( idEntity *other, trace_t *trace ) {
 	// FIXME: for QuakeCon
-	/*
-	idVec3 pos;
-
-	pos = other->GetPhysics()->GetOrigin() - GetPhysics()->GetOrigin();
-	model->IntersectBounds( other->GetPhysics()->GetBounds().Translate( pos
-	    ), -10.0f );
-*/
 }
 
 /*
@@ -3726,23 +3709,6 @@ void idFuncMountedObject::Event_Activate( idEntity *activator ) {
 		idPlayer *client = (idPlayer *)activator;
 
 		mountedPlayer = client;
-
-		/*
-		// Place player at path_corner targeted by mounted object
-		int i;
-		idPathCorner	*spot;
-
-		for ( i = 0; i < targets.Num(); i++ ) {
-		if ( targets[i]->IsType( idPathCorner::Type ) ) {
-		spot = (idPathCorner*)targets[i];
-		break;
-		}
-		}
-
-		mountedPlayer->GetPhysics()->SetOrigin(
-		    spot->GetPhysics()->GetOrigin() );
-		mountedPlayer->GetPhysics()->SetAxis( spot->GetPhysics()->GetAxis() );
-		*/
 
 		mountedPlayer->Bind( this, true );
 		mountedPlayer->mountedObject = this;

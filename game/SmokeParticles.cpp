@@ -47,9 +47,9 @@ idSmokeParticles::idSmokeParticles
 */
 idSmokeParticles::idSmokeParticles() {
 	initialized = false;
-	memset( &renderEntity, 0, sizeof( renderEntity ) );
+	ClearStruct( renderEntity );
 	renderEntityHandle = -1;
-	memset( smokes, 0, sizeof( smokes ) );
+	ClearStruct( smokes );
 	freeSmokes = nullptr;
 	numActiveSmokes = 0;
 	currentParticleTime = -1;
@@ -75,7 +75,7 @@ void idSmokeParticles::Init() {
 
 	activeStages.Clear();
 
-	memset( &renderEntity, 0, sizeof( renderEntity ) );
+	ClearStruct( renderEntity );
 
 	renderEntity.bounds.Clear();
 	renderEntity.axis = mat3_identity;

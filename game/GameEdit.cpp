@@ -170,7 +170,6 @@ void idDragEntity::Update( idPlayer *player ) {
 	idMat3        viewAxis, axis;
 	trace_t       trace;
 	idEntity     *newEnt;
-	idAngles      angles;
 	jointHandle_t newJoint;
 	idStr         newBodyName;
 

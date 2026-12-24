@@ -187,14 +187,10 @@ void idChain::BuildChain( const idStr &name, const idVec3 &origin,
 				uj = new idAFConstraint_UniversalJoint(
 					name + idStr( i ), body, lastBody );
 				uj->SetShafts( idVec3( 0, 0, -1 ), idVec3( 0, 0, 1 ) );
-				// uj->SetConeLimit( idVec3( 0, 0, -1 ), 30.0f );
-				// uj->SetPyramidLimit( idVec3( 0, 0, -1 ), idVec3( 1, 0, 0
-				// ), 90.0f, 30.0f );
 			} else {
 				uj = new idAFConstraint_UniversalJoint(
 					name + idStr( i ), lastBody, body );
 				uj->SetShafts( idVec3( 0, 0, 1 ), idVec3( 0, 0, -1 ) );
-				// uj->SetConeLimit( idVec3( 0, 0, 1 ), 30.0f );
 			}
 			uj->SetAnchor( org + idVec3( 0, 0, halfLinkLength ) );
 			uj->SetFriction( 0.9f );
@@ -1993,7 +1989,6 @@ void idAFEntity_VehicleSimple::Think() {
 	int        i;
 	float      force = 0.0f, velocity = 0.0f, steerAngle = 0.0f;
 	idVec3     origin;
-	idMat3     axis;
 	idRotation wheelRotation, steerRotation;
 
 	if ( thinkFlags & TH_THINK ) {
@@ -2076,23 +2071,6 @@ void idAFEntity_VehicleSimple::Think() {
 			GetAnimator()->SetJointPos(
 				wheelJoints[i], JOINTMOD_WORLD_OVERRIDE, origin );
 		}
-		/*
-		// spawn dust particle effects
-		if ( force != 0.0f && !( gameLocal.framenum & 7 ) ) {
-		    int numContacts;
-		    idAFConstraint_Contact *contacts[2];
-		    for ( i = 0; i < 4; i++ ) {
-		        numContacts = af.GetPhysics()->GetBodyContactConstraints(
-		            wheels[i]->GetClipModel()->GetId(), contacts, 2 );
-		        for ( int j = 0; j < numContacts; j++ ) {
-		            gameLocal.smokeParticles->EmitSmoke( dustSmoke,
-		                gameLocal.time, gameLocal.random.RandomFloat(),
-		                contacts[j]->GetContact().point,
-		                contacts[j]->GetContact().normal.ToMat3() );
-		        }
-		    }
-		}
-*/
 	}
 
 	UpdateAnimation();
@@ -2867,7 +2845,7 @@ idAFEntity_SteamPipe::idAFEntity_SteamPipe() {
 	steamForce = 0.0f;
 	steamUpForce = 0.0f;
 	steamModelDefHandle = -1;
-	memset( &steamRenderEntity, 0, sizeof( steamRenderEntity ) );
+	ClearStruct( steamRenderEntity );
 }
 
 /*
@@ -2949,7 +2927,7 @@ void idAFEntity_SteamPipe::InitSteamRenderEntity() {
 	const char           *temp;
 	const idDeclModelDef *modelDef;
 
-	memset( &steamRenderEntity, 0, sizeof( steamRenderEntity ) );
+	ClearStruct( steamRenderEntity );
 	steamRenderEntity.shaderParms[SHADERPARM_RED] = 1.0f;
 	steamRenderEntity.shaderParms[SHADERPARM_GREEN] = 1.0f;
 	steamRenderEntity.shaderParms[SHADERPARM_BLUE] = 1.0f;
@@ -2995,9 +2973,6 @@ void idAFEntity_SteamPipe::Think() {
 		steamDir.z = steamUpForce;
 		force.SetForce( steamDir );
 		force.Evaluate( gameLocal.time );
-		// gameRenderWorld->DebugArrow( colorWhite, af.GetPhysics()->GetOrigin(
-		// steamBody ), af.GetPhysics()->GetOrigin( steamBody ) - 10.0f *
-		// steamDir, 4 );
 	}
 
 	if ( steamModelDefHandle >= 0 ) {
@@ -3378,7 +3353,7 @@ idRenderModel *idGameEdit::AF_CreateMesh( const idDict &args,
 	numMD5joints = md5->NumJoints();
 
 	// setup a render entity
-	memset( &ent, 0, sizeof( ent ) );
+	ClearStruct( ent );
 	ent.customSkin = modelDef->GetSkin();
 	ent.bounds.Clear();
 	ent.numJoints = numMD5joints;
@@ -3456,9 +3431,11 @@ idRenderModel *idGameEdit::AF_CreateMesh( const idDict &args,
 		numMD5joints * sizeof( declAFJointMod_t ) );
 	memset( jointMod, -1, numMD5joints * sizeof( declAFJointMod_t ) );
 	modifiedOrigin = (idVec3 *)_alloca16( numMD5joints * sizeof( idVec3 ) );
-	memset( modifiedOrigin, 0, numMD5joints * sizeof( idVec3 ) );
 	modifiedAxis = (idMat3 *)_alloca16( numMD5joints * sizeof( idMat3 ) );
-	memset( modifiedAxis, 0, numMD5joints * sizeof( idMat3 ) );
+	for ( i = 0; i < numMD5joints; i++ ) {
+		modifiedOrigin[i].Zero();
+		modifiedAxis[i].Zero();
+	}
 
 	// get all the joint modifications
 	for ( i = 0; i < af->bodies.Num(); i++ ) {
@@ -3680,8 +3657,6 @@ void idHarvestable::Think() {
 		if ( fxEnt ) {
 			idMat3 orientAxisLocal;
 			if ( GetFxOrientationAxis( orientAxisLocal ) ) {
-				// gameRenderWorld->DebugAxis(fxEnt->GetPhysics()->GetOrigin(),
-				// orientAxisLocal);
 				fxEnt->GetPhysics()->SetAxis( orientAxisLocal );
 			}
 		}
@@ -3849,10 +3824,6 @@ bool idHarvestable::GetFxOrientationAxis( idMat3 &mat ) {
 		left = toPlayer.Cross( up );
 		up = left.Cross( toPlayer );
 
-		// common->Printf("%.2f %.2f %.2f - %.2f %.2f %.2f - %.2f %.2f %.2f\n",
-		// toPlayer.x, toPlayer.y, toPlayer.z, left.x, left.y, left.z, up.x,
-		// up.y, up.z );
-
 		idMat3 temp( left.x, left.y, left.z, up.x, up.y, up.z, toPlayer.x,
 			toPlayer.y, toPlayer.z );
 
@@ -3938,7 +3909,6 @@ void idHarvestable::Event_Touch( idEntity *other, trace_t *trace ) {
 
 				idWeapon *weap = (idWeapon *)thePlayer->weapon.GetEntity();
 				if ( weap ) {
-					// weap->PostEventMS(&EV_Weapon_State, 0, "Charge", 8);
 					weap->ProcessEvent( &EV_Weapon_State, "Charge", 8 );
 				}
 
@@ -4014,9 +3984,6 @@ idAFEntity_Harvest::Restore
 */
 void idAFEntity_Harvest::Restore( idRestoreGame *savefile ) {
 	harvestEnt.Restore( savefile );
-	// if(harvestEnt.GetEntity()) {
-	//	harvestEnt.GetEntity()->SetParent(this);
-	// }
 }
 
 /*

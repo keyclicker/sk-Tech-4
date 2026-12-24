@@ -162,10 +162,10 @@ idWeapon::idWeapon() {
 	weaponDef = nullptr;
 	thread = nullptr;
 
-	memset( &guiLight, 0, sizeof( guiLight ) );
-	memset( &muzzleFlash, 0, sizeof( muzzleFlash ) );
-	memset( &worldMuzzleFlash, 0, sizeof( worldMuzzleFlash ) );
-	memset( &nozzleGlow, 0, sizeof( nozzleGlow ) );
+	ClearStruct( guiLight );
+	ClearStruct( muzzleFlash );
+	ClearStruct( worldMuzzleFlash );
+	ClearStruct( nozzleGlow );
 
 	muzzleFlashEnd = 0;
 	flashColor = vec3_origin;
@@ -630,22 +630,16 @@ void idWeapon::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( particleCount );
 	for ( int i = 0; i < particleCount; i++ ) {
 		WeaponParticle_t newParticle;
-		memset( &newParticle, 0, sizeof( newParticle ) );
-
-		idStr name, particlename;
-		savefile->ReadString( name );
-		savefile->ReadString( particlename );
-
-		strcpy( newParticle.name, name.c_str() );
-		strcpy( newParticle.particlename, particlename.c_str() );
-
+		savefile->ReadString( newParticle.name );
+		savefile->ReadString( newParticle.particlename );
 		savefile->ReadBool( newParticle.active );
 		savefile->ReadInt( newParticle.startTime );
 		savefile->ReadJoint( newParticle.joint );
 		savefile->ReadBool( newParticle.smoke );
 		if ( newParticle.smoke ) {
-			newParticle.particle = static_cast<const idDeclParticle *>(
-				declManager->FindType( DECL_PARTICLE, particlename, false ) );
+			newParticle.particle =
+				static_cast<const idDeclParticle *>( declManager->FindType(
+					DECL_PARTICLE, newParticle.particlename, false ) );
 		} else {
 			savefile->ReadObject(
 				reinterpret_cast<idClass *&>( newParticle.emitter ) );
@@ -658,12 +652,7 @@ void idWeapon::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( lightCount );
 	for ( int i = 0; i < lightCount; i++ ) {
 		WeaponLight_t newLight;
-		memset( &newLight, 0, sizeof( newLight ) );
-
-		idStr name;
-		savefile->ReadString( name );
-		strcpy( newLight.name, name.c_str() );
-
+		savefile->ReadString( newLight.name );
 		savefile->ReadBool( newLight.active );
 		savefile->ReadInt( newLight.startTime );
 		savefile->ReadJoint( newLight.joint );
@@ -724,7 +713,7 @@ void idWeapon::Clear() {
 		nozzleGlowHandle = -1;
 	}
 
-	memset( &renderEntity, 0, sizeof( renderEntity ) );
+	ClearStruct( renderEntity );
 	renderEntity.entityNum = entityNumber;
 
 	renderEntity.noShadow = true;
@@ -744,7 +733,7 @@ void idWeapon::Clear() {
 	if ( refSound.referenceSound ) {
 		refSound.referenceSound->Free( true );
 	}
-	memset( &refSound, 0, sizeof( refSound_t ) );
+	ClearStruct( refSound );
 
 	// setting diversity to 0 results in no random sound.  -1 indicates random.
 	refSound.diversity = -1.0f;
@@ -1004,7 +993,7 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 	nextStrikeFx = 0;
 
 	// setup gui light
-	memset( &guiLight, 0, sizeof( guiLight ) );
+	ClearStruct( guiLight );
 	const char *guiLightShader =
 		weaponDef->dict.GetString( "mtr_guiLightShader" );
 	if ( *guiLightShader != '\0' ) {
@@ -1088,7 +1077,7 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 	flashUp = weaponDef->dict.GetVector( "flashUp" );
 	flashRight = weaponDef->dict.GetVector( "flashRight" );
 
-	memset( &muzzleFlash, 0, sizeof( muzzleFlash ) );
+	ClearStruct( muzzleFlash );
 	muzzleFlash.lightId = LIGHTID_VIEW_MUZZLE_FLASH + owner->entityNumber;
 	muzzleFlash.allowLightInViewID = owner->entityNumber + 1;
 
@@ -1244,23 +1233,19 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 			weaponDef->dict.MatchPrefix( "weapon_particle", nullptr );
 		while ( pkv ) {
 			WeaponParticle_t newParticle;
-			memset( &newParticle, 0, sizeof( newParticle ) );
+			idStr            name = pkv->GetValue();
 
-			idStr name = pkv->GetValue();
-
-			strcpy( newParticle.name, name.c_str() );
+			newParticle.name = name;
 
 			idStr jointName =
 				weaponDef->dict.GetString( va( "%s_joint", name.c_str() ) );
 			newParticle.joint = animator.GetJointHandle( jointName.c_str() );
 			newParticle.smoke =
 				weaponDef->dict.GetBool( va( "%s_smoke", name.c_str() ) );
-			newParticle.active = false;
-			newParticle.startTime = 0;
 
 			idStr particle =
 				weaponDef->dict.GetString( va( "%s_particle", name.c_str() ) );
-			strcpy( newParticle.particlename, particle.c_str() );
+			newParticle.particlename = particle;
 
 			if ( newParticle.smoke ) {
 				newParticle.particle = static_cast<const idDeclParticle *>(
@@ -1290,14 +1275,9 @@ void idWeapon::GetWeaponDef( const char *objectname, int ammoinclip ) {
 			weaponDef->dict.MatchPrefix( "weapon_light", nullptr );
 		while ( lkv ) {
 			WeaponLight_t newLight;
-			memset( &newLight, 0, sizeof( newLight ) );
+			idStr         name = lkv->GetValue();
 
-			newLight.lightHandle = -1;
-			newLight.active = false;
-			newLight.startTime = 0;
-
-			idStr name = lkv->GetValue();
-			strcpy( newLight.name, name.c_str() );
+			newLight.name = name;
 
 			idStr jointName =
 				weaponDef->dict.GetString( va( "%s_joint", name.c_str() ) );
@@ -1695,21 +1675,6 @@ void idWeapon::HideWeapon() {
 
 /*
 ================
-idWeapon::ShowWeapon
-================
-*/
-void idWeapon::ShowWeapon() {
-	Show();
-	if ( worldModel.GetEntity() ) {
-		worldModel.GetEntity()->Show();
-	}
-	if ( lightOn ) {
-		MuzzleFlashLight();
-	}
-}
-
-/*
-================
 idWeapon::HideWorldModel
 ================
 */
@@ -1983,7 +1948,7 @@ void idWeapon::UpdateNozzleFx() {
 	// vent light
 	//
 	if ( nozzleGlowHandle == -1 ) {
-		memset( &nozzleGlow, 0, sizeof( nozzleGlow ) );
+		ClearStruct( nozzleGlow );
 		if ( owner ) {
 			nozzleGlow.allowLightInViewID = owner->entityNumber + 1;
 		}
@@ -2786,15 +2751,6 @@ int idWeapon::LowAmmo() const {
 	return lowAmmo;
 }
 
-/*
-================
-idWeapon::AmmoRequired
-================
-*/
-int idWeapon::AmmoRequired() const {
-	return ammoRequired;
-}
-
 #ifdef _D3XP
 /*
 ================
@@ -3463,8 +3419,6 @@ void idWeapon::Event_LaunchProjectiles( int num_projectiles, float spread,
 	// avoid all ammo considerations on an MP client
 	if ( !gameLocal.isClient ) {
 #ifdef _D3XP
-
-		int ammoAvail = owner->inventory.HasAmmo( ammoType, ammoRequired );
 		if ( ( clipSize != 0 ) && ( ammoClip <= 0 ) ) {
 			return;
 		}
@@ -3688,7 +3642,6 @@ void idWeapon::Event_LaunchProjectilesEllipse( int num_projectiles,
 
 	// avoid all ammo considerations on a client
 	if ( !gameLocal.isClient ) {
-		int ammoAvail = owner->inventory.HasAmmo( ammoType, ammoRequired );
 		if ( ( clipSize != 0 ) && ( ammoClip <= 0 ) ) {
 			return;
 		}

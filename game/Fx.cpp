@@ -116,7 +116,7 @@ void idEntityFx::Restore( idRestoreGame *savefile ) {
 			actions[i].lightDefHandle =
 				gameRenderWorld->AddLightDef( &actions[i].renderLight );
 		} else {
-			memset( &actions[i].renderLight, 0, sizeof( renderLight_t ) );
+			ClearStruct( actions[i].renderLight );
 			actions[i].lightDefHandle = -1;
 		}
 
@@ -126,7 +126,7 @@ void idEntityFx::Restore( idRestoreGame *savefile ) {
 			actions[i].modelDefHandle =
 				gameRenderWorld->AddEntityDef( &actions[i].renderEntity );
 		} else {
-			memset( &actions[i].renderEntity, 0, sizeof( renderEntity_t ) );
+			ClearStruct( actions[i].renderEntity );
 			actions[i].modelDefHandle = -1;
 		}
 
@@ -168,7 +168,7 @@ void idEntityFx::Setup( const char *fx ) {
 	if ( fxEffect ) {
 		idFXLocalAction localAction;
 
-		memset( &localAction, 0, sizeof( idFXLocalAction ) );
+		ClearStruct( localAction );
 
 		actions.AssureSize( fxEffect->events.Num(), localAction );
 
@@ -192,15 +192,6 @@ void idEntityFx::Setup( const char *fx ) {
 			laction.launched = false;
 		}
 	}
-}
-
-/*
-================
-idEntityFx::EffectName
-================
-*/
-const char *idEntityFx::EffectName() {
-	return fxEffect ? fxEffect->GetName() : nullptr;
 }
 
 /*
@@ -299,18 +290,6 @@ int idEntityFx::Duration() {
 	}
 
 	return max;
-}
-
-/*
-================
-idEntityFx::Done
-================
-*/
-bool idEntityFx::Done() {
-	if ( started > 0 && gameLocal.time > started + Duration() ) {
-		return true;
-	}
-	return false;
 }
 
 /*
@@ -438,8 +417,7 @@ void idEntityFx::Run( int time ) {
 			case FX_LIGHT: {
 				if ( useAction->lightDefHandle == -1 ) {
 					if ( fxaction.type == FX_LIGHT ) {
-						memset( &useAction->renderLight, 0,
-							sizeof( renderLight_t ) );
+						ClearStruct( useAction->renderLight );
 						useAction->renderLight.origin =
 							GetPhysics()->GetOrigin() + fxaction.offset;
 						useAction->renderLight.axis = GetPhysics()->GetAxis();
@@ -556,8 +534,7 @@ void idEntityFx::Run( int time ) {
 			case FX_PARTICLE:
 			case FX_MODEL: {
 				if ( useAction->modelDefHandle == -1 ) {
-					memset(
-						&useAction->renderEntity, 0, sizeof( renderEntity_t ) );
+					ClearStruct( useAction->renderEntity );
 					useAction->renderEntity.origin =
 						GetPhysics()->GetOrigin() + fxaction.offset;
 					useAction->renderEntity.axis = ( fxaction.explicitAxis )
@@ -902,13 +879,10 @@ idTeleporter::Event_DoAction
 ================
 */
 void idTeleporter::Event_DoAction( idEntity *activator ) {
-	float angle;
-
 	if ( !activator ) {
 		return;
 	}
 
-	angle = spawnArgs.GetFloat( "angle" );
 	idAngles a( 0, spawnArgs.GetFloat( "angle" ), 0 );
 	activator->Teleport( GetPhysics()->GetOrigin(), a, nullptr );
 }

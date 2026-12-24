@@ -315,8 +315,6 @@ public:
 	idVec3 GetWorldVector( const idVec3 &vec ) const;
 	idVec3 GetWorldCoordinates( const idVec3 &vec ) const;
 	bool GetMasterPosition( idVec3 &masterOrigin, idMat3 &masterAxis ) const;
-	void GetWorldVelocities(
-		idVec3 &linearVelocity, idVec3 &angularVelocity ) const;
 
 	// physics
 	// set a new physics object to be used by this entity
@@ -393,7 +391,6 @@ public:
 	virtual void DeconstructScriptObject();
 	void SetSignal(
 		signalNum_t signalnum, idThread *thread, const function_t *function );
-	void ClearSignal( idThread *thread, signalNum_t signalnum );
 	void ClearSignalThread( signalNum_t signalnum, idThread *thread );
 	bool HasSignal( signalNum_t signalnum ) const;
 	void Signal( signalNum_t signalnum );
