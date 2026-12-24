@@ -43,6 +43,7 @@ endif()
 
 add_subdirectory( edit )
 add_subdirectory( golden )
+add_subdirectory( toolkit )
 
 find_package( Python3 COMPONENTS Interpreter )
 

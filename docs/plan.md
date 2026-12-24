@@ -167,7 +167,7 @@ Outline:
       - [ ] 3.1.4 The running game: state, input, pictures, tests
 - [ ] 3.2 UI toolkit on WebGPU, standalone: [toolkit.md](toolkit.md)
       - [x] 3.2.1 Design (#107)
-      - [ ] 3.2.2 Core: tree, layout, input, focus
+      - [x] 3.2.2 Core: tree, layout, input, focus (#108)
       - [ ] 3.2.3 Drawing: renderer, text, pictures to compare with
       - [ ] 3.2.4 Widgets: fields, menus, lists, areas
       - [ ] 3.2.5 Gallery, in a window and a page

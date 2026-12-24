@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Check that no graphics API is used outside its backend.
+"""Check that no graphics API is used outside its backend, and that the
+toolkit stays on its own.
 
 Everything but the backends has to work without OpenGL and without WebGPU,
 see docs/rendering.md. Comments and strings don't count.
@@ -24,13 +25,37 @@ APIS = {
     ),
     "WebGPU": (
         r"\b(wgpu[A-Z]|WGPU)",
-        ("renderer/webgpu/",),
+        ("renderer/webgpu/", "toolkit/webgpu/", "toolkit/gallery/",
+            "tests/toolkit/pictures.cpp"),
     ),
 }
 
 NOT_CODE = re.compile(
     r"""//[^\n]* | /\*.*?\*/ | "(?:\\.|[^"\\\n])*" """, re.DOTALL | re.VERBOSE
 )
+
+
+# The toolkit is for programs without the engine too. What it may include,
+# besides the C++ library: itself, and what a graphics API draws on
+TOOLKIT = "toolkit/"
+TOOLKIT_INCLUDES = re.compile(
+    r"""^\s*\#\s*include\s*(?:
+        <(?:[a-z_0-9]+|webgpu/\w+\.h|emscripten\.h|stb_\w+\.h)>
+        | "(?:\.\./)?(?:webgpu/)?Kit\w*\.h"
+        | "\.\./\.\./sys/(?:native_window|sys_toolkit)\.h"
+        | "Gallery\w*\.h"
+    )""", re.VERBOSE
+)
+
+
+def foreign_includes(name, text):
+    """Lines of the toolkit that include what it has to do without."""
+    if not name.startswith(TOOLKIT):
+        return
+    for number, line in enumerate(text.splitlines(), 1):
+        if re.match(r"\s*#\s*include", line) \
+                and not TOOLKIT_INCLUDES.match(line):
+            yield number, line.strip()
 
 
 def strip(text):
@@ -54,7 +79,12 @@ def main():
     found = 0
 
     for name in files:
-        code = strip((ROOT / name).read_text(encoding="latin-1"))
+        text = (ROOT / name).read_text(encoding="latin-1")
+        code = strip(text)
+
+        for number, line in foreign_includes(name, text):
+            print(f"{name}:{number}: not for the toolkit: {line}")
+            found += 1
 
         for api, (pattern, allowed) in APIS.items():
             if name.startswith(allowed):
