@@ -100,20 +100,12 @@ void idPlayerIcon::Draw( idPlayer *player, const idVec3 &origin ) {
 
 	idMat3 axis = localPlayer->GetRenderView()->viewaxis;
 
-#ifdef _D3XP
 	if ( player->isLagged && !player->spectating ) {
-#else
-	if ( player->isLagged ) {
-#endif
 		// create the icon if necessary, or update if already created
 		if ( !CreateIcon( player, ICON_LAG, origin, axis ) ) {
 			UpdateIcon( player, origin, axis );
 		}
-#ifdef _D3XP
 	} else if ( player->isChatting && !player->spectating ) {
-#else
-	} else if ( player->isChatting ) {
-#endif
 		if ( !CreateIcon( player, ICON_CHAT, origin, axis ) ) {
 			UpdateIcon( player, origin, axis );
 		}

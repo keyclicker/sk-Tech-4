@@ -179,6 +179,19 @@ void idMultiplayerGame::SetMenuSkin() {
 
 /*
 ================
+idMultiplayerGame::LoadGui
+================
+*/
+idUserInterface *idMultiplayerGame::LoadGui( const char *name ) {
+	idUserInterface *gui = uiManager->FindGui( name, true, false, true );
+	if ( !gui ) {
+		gameLocal.Error( "Couldn't load gui '%s'", name );
+	}
+	return gui;
+}
+
+/*
+================
 idMultiplayerGame::Reset
 ================
 */
@@ -188,15 +201,13 @@ void idMultiplayerGame::Reset() {
 
 	// CTF uses its own scoreboard
 	if ( IsGametypeFlagBased() ) {
-		scoreBoard =
-			uiManager->FindGui( "guis/ctfscoreboard.gui", true, false, true );
+		scoreBoard = LoadGui( "guis/ctfscoreboard.gui" );
 	} else {
-		scoreBoard =
-			uiManager->FindGui( "guis/scoreboard.gui", true, false, true );
+		scoreBoard = LoadGui( "guis/scoreboard.gui" );
 	}
-	spectateGui = uiManager->FindGui( "guis/spectate.gui", true, false, true );
-	guiChat = uiManager->FindGui( "guis/chat.gui", true, false, true );
-	mainGui = uiManager->FindGui( "guis/mpmain.gui", true, false, true );
+	spectateGui = LoadGui( "guis/spectate.gui" );
+	guiChat = LoadGui( "guis/chat.gui" );
+	mainGui = LoadGui( "guis/mpmain.gui" );
 	mapList = uiManager->AllocListGUI();
 	mapList->Config( mainGui, "mapList" );
 	// set this GUI so that our Draw function is still called when it becomes
@@ -206,7 +217,7 @@ void idMultiplayerGame::Reset() {
 	mainGui->SetStateInt(
 		"com_machineSpec", cvarSystem->GetCVarInteger( "com_machineSpec" ) );
 	SetMenuSkin();
-	msgmodeGui = uiManager->FindGui( "guis/mpmsgmode.gui", true, false, true );
+	msgmodeGui = LoadGui( "guis/mpmsgmode.gui" );
 	msgmodeGui->SetStateBool( "gameDraw", true );
 	ClearGuis();
 	ClearChatData();

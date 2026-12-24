@@ -354,3 +354,118 @@ TEST( game, vehicle ) {
 
 	CHECK( idGolden::GameState().Find( "idAFEntity_VehicleFourWheels" ) >= 0 );
 }
+
+/*
+================
+CanDamage
+
+If a moveable hurts what it hits. A save is the only one to tell: it is the
+fourth bool after the name of the damage.
+================
+*/
+static bool CanDamage( const char *moveable ) {
+	const std::string save = RecordSave().c_str();
+
+	// its spawn arguments have the name of the damage too
+	const std::string name = va( "\n\"%s\"\n", moveable );
+	size_t            at = save.find( name );
+	CHECK( at != std::string::npos );
+	at = save.rfind( "\"damage_test\"", save.find( "\n\"", at + name.size() ) );
+	CHECK( at != std::string::npos );
+
+	const std::string key = "\tbool ";
+	for ( int i = 0; i < 4; i++ ) {
+		at = save.find( key, at ) + key.size();
+	}
+	return save[at] == '1';
+}
+
+/*
+================
+game.thrownObject
+
+What hurts only when it is thrown stops hurting after a while
+================
+*/
+TEST( game, thrownObject ) {
+	idGolden::PlayMap( "rooms" );
+	idGolden::Command( "god" );
+	idGolden::Command( "spawn class_moveable name thrown model box_1"
+					   " origin \"-128 48 48\" def_damage damage_test"
+					   " damageWhenActive 1\n" );
+	idGolden::Command( "spawn class_phantomobjects name ghosts"
+					   " target0 thrown end_time 0.55\n" );
+	idGolden::Frames( 5 );
+	CHECK( !CanDamage( "thrown" ) );
+
+	idGolden::Command( "trigger ghosts\n" );
+	for ( int i = 0; i < 180 && !CanDamage( "thrown" ); i++ ) {
+		idGolden::Frames( 1 );
+	}
+	CHECK( CanDamage( "thrown" ) );
+
+	// it lasts 2.5 seconds
+	idGolden::Frames( 120 );
+	CHECK( CanDamage( "thrown" ) );
+	idGolden::Frames( 60 );
+	CHECK( !CanDamage( "thrown" ) );
+}
+
+/*
+================
+game.noWeapon
+
+A player whose definition has no weapon at all
+================
+*/
+TEST( game, noWeapon ) {
+	idDecl *player = const_cast<idDecl *>(
+		declManager->FindType( DECL_ENTITYDEF, "player_doommarine", false ) );
+	CHECK( player );
+
+	idStr text;
+	text.Fill( ' ', player->GetTextLength() );
+	player->GetText( &text[0] );
+
+	idStr unarmed = text;
+	unarmed.Replace( "\"weapon\"", "\"no_weapon\"" );
+	unarmed.Replace( "\"def_weapon0\"", "\"no_weapon0\"" );
+	CHECK( unarmed != text );
+
+	player->SetText( unarmed );
+	player->Invalidate();
+	idGolden::PlayMap( "rooms" );
+	Hold( K_CTRL, 30 );
+	CHECK( idGolden::GameState().Find( "idPlayer" ) >= 0 );
+
+	player->SetText( text );
+	player->Invalidate();
+	idGolden::PlayMap( "rooms" );
+}
+
+/*
+================
+game.missingGui
+
+The test data has no scoreboard for the flag games of the expansion
+================
+*/
+TEST( game, missingGui ) {
+	if ( idStr::Cmp( idGolden::Game(), "d3xp" ) ) {
+		return;
+	}
+
+	idGolden::CompileMap( "rooms" );
+	idGolden::Command( "set net_LANServer 1\n" );
+	idGolden::Command( "set si_pure 0\n" );
+	idGolden::Command( "set si_gameType CTF\n" );
+	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "spawnServer rooms\n" );
+
+	idGolden::BeginLog();
+	idGolden::Frames( 5 );
+	const idStr log = idGolden::EndLog();
+	CHECK( log.Find( "Couldn't load gui 'guis/ctfscoreboard.gui'" ) >= 0 );
+
+	idGolden::Command( "set si_gameType singleplayer\n" );
+	idGolden::PlayMap( "rooms" );
+}

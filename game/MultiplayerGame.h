@@ -166,6 +166,9 @@ public:
 	const char *HandleGuiCommands( const char *menuCommand );
 	void SetMenuSkin();
 
+	// a GUI the multiplayer game can't do without
+	static idUserInterface *LoadGui( const char *name );
+
 	void WriteToSnapshot( idBitMsgDelta &msg ) const;
 	void ReadFromSnapshot( const idBitMsgDelta &msg );
 
