@@ -414,6 +414,28 @@ TEST( menu, context ) {
 ==============================================================================
 */
 
+// the click ends the typing, and is for the list as well
+TEST( list, clickAfterTyping ) {
+	std::string text;
+	int         chosen = -1;
+	uiTest_t    test( [&]( idKit &ui ) {
+        KitTextField( ui, "Search", text, { .live = true } );
+        const kitListEvent_t event =
+            KitList( ui, "List", 3, [&]( int row, idKitItem &item ) {
+                item->text = ui.Keep( "row " + std::to_string( row ) );
+            } );
+        if ( event.type == kitListEvent_t::CHOOSE ) {
+            chosen = event.row;
+        }
+    } );
+
+	test.Do( "click Search" );
+	test.Do( "type row" );
+	test.Do( "click row 1" );
+	CHECK( text == "row" );
+	CHECK_EQ( chosen, 1 );
+}
+
 TEST( list, menuIsAboutTheRowBelow ) {
 	int      chosen = 0;
 	uiTest_t test( [&]( idKit &ui ) {
