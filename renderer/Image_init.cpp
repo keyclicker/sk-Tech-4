@@ -875,23 +875,16 @@ struct sortedImage_t {
 
 /*
 =======================
-R_QsortImageSizes
+R_CompareImageSizes
 
 =======================
 */
-static int R_QsortImageSizes( const void *a, const void *b ) {
-	const sortedImage_t *ea, *eb;
-
-	ea = (sortedImage_t *)a;
-	eb = (sortedImage_t *)b;
-
-	if ( ea->size > eb->size ) {
-		return -1;
+static int R_CompareImageSizes(
+	const sortedImage_t *a, const sortedImage_t *b ) {
+	if ( a->size != b->size ) {
+		return a->size > b->size ? -1 : 1;
 	}
-	if ( ea->size < eb->size ) {
-		return 1;
-	}
-	return idStr::Icmp( ea->image->imgName, eb->image->imgName );
+	return idStr::Icmp( a->image->imgName, b->image->imgName );
 }
 
 /*
@@ -1009,7 +1002,7 @@ void R_ListImages_f( const idCmdArgs &args ) {
 	}
 
 	if ( sorted ) {
-		qsort( sortedArray, count, sizeof( sortedImage_t ), R_QsortImageSizes );
+		idSort( sortedArray, count, R_CompareImageSizes );
 		partialSize = 0;
 		for ( i = 0; i < count; i++ ) {
 			common->Printf( "%4i:", i );

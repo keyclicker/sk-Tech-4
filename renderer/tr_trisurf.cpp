@@ -809,18 +809,12 @@ static void R_DefineEdge( int v1, int v2, int planeNum ) {
 SilEdgeSort
 =================
 */
-static int SilEdgeSort( const void *a, const void *b ) {
-	if ( ( (silEdge_t *)a )->p1 < ( (silEdge_t *)b )->p1 ) {
-		return -1;
+static int SilEdgeSort( const silEdge_t *a, const silEdge_t *b ) {
+	if ( a->p1 != b->p1 ) {
+		return a->p1 < b->p1 ? -1 : 1;
 	}
-	if ( ( (silEdge_t *)a )->p1 > ( (silEdge_t *)b )->p1 ) {
-		return 1;
-	}
-	if ( ( (silEdge_t *)a )->p2 < ( (silEdge_t *)b )->p2 ) {
-		return -1;
-	}
-	if ( ( (silEdge_t *)a )->p2 > ( (silEdge_t *)b )->p2 ) {
-		return 1;
+	if ( a->p2 != b->p2 ) {
+		return a->p2 < b->p2 ? -1 : 1;
 	}
 	return 0;
 }
@@ -929,7 +923,7 @@ void R_IdentifySilEdges( srfTriangles_t *tri, bool omitCoplanarEdges ) {
 	c_totalSilEdges += numSilEdges;
 
 	// sort the sil edges based on plane number
-	qsort( silEdges, numSilEdges, sizeof( silEdges[0] ), SilEdgeSort );
+	idSort( silEdges, numSilEdges, SilEdgeSort );
 
 	// count up the distribution.
 	// a perfectly built model should only have shared
@@ -1262,12 +1256,9 @@ struct indexSort_t {
 	int faceNum;
 };
 
-static int IndexSort( const void *a, const void *b ) {
-	if ( ( (indexSort_t *)a )->vertexNum < ( (indexSort_t *)b )->vertexNum ) {
-		return -1;
-	}
-	if ( ( (indexSort_t *)a )->vertexNum > ( (indexSort_t *)b )->vertexNum ) {
-		return 1;
+static int IndexSort( const indexSort_t *a, const indexSort_t *b ) {
+	if ( a->vertexNum != b->vertexNum ) {
+		return a->vertexNum < b->vertexNum ? -1 : 1;
 	}
 	return 0;
 }
@@ -1282,7 +1273,7 @@ void R_BuildDominantTris( srfTriangles_t *tri ) {
 		ind[i].vertexNum = tri->indexes[i];
 		ind[i].faceNum = i / 3;
 	}
-	qsort( ind, tri->numIndexes, sizeof( *ind ), IndexSort );
+	idSort( ind, tri->numIndexes, IndexSort );
 
 	tri->dominantTris = dt = triDominantTrisAllocator.Alloc( tri->numVerts );
 	memset( dt, 0, tri->numVerts * sizeof( dt[0] ) );
