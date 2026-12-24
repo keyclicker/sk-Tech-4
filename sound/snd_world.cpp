@@ -104,20 +104,14 @@ idSoundWorldLocal::Shutdown
 ===============
 */
 void idSoundWorldLocal::Shutdown() {
-	int i;
-
 	if ( soundSystemLocal.currentSoundWorld == this ) {
-		soundSystemLocal.currentSoundWorld = nullptr;
+		// the mixer is done with it when this returns
+		soundSystemLocal.SetPlayingSoundWorld( nullptr );
 	}
 
 	AVIClose();
 
-	for ( i = 0; i < emitters.Num(); i++ ) {
-		if ( emitters[i] ) {
-			delete emitters[i];
-			emitters[i] = nullptr;
-		}
-	}
+	emitters.DeleteContents( true );
 	localSound = nullptr;
 }
 
@@ -127,19 +121,14 @@ idSoundWorldLocal::ClearAllSoundEmitters
 ===================
 */
 void idSoundWorldLocal::ClearAllSoundEmitters() {
-	int i;
-
-	Sys_EnterCriticalSection();
-
 	AVIClose();
 
-	for ( i = 0; i < emitters.Num(); i++ ) {
-		idSoundEmitterLocal *sound = emitters[i];
-		sound->Clear();
+	const idSoundLock lock;
+
+	for ( int i = 0; i < emitters.Num(); i++ ) {
+		emitters[i]->Clear();
 	}
 	localSound = nullptr;
-
-	Sys_LeaveCriticalSection();
 }
 
 /*
@@ -168,14 +157,13 @@ idSoundEmitterLocal *idSoundWorldLocal::AllocLocalSoundEmitter() {
 		}
 	}
 
+	// we need to protect this from the async thread
+	const idSoundLock lock;
+
 	if ( index == -1 ) {
 		// append a brand new one
 		def = new idSoundEmitterLocal;
-
-		// we need to protect this from the async thread
-		Sys_EnterCriticalSection();
 		index = emitters.Append( def );
-		Sys_LeaveCriticalSection();
 
 		if ( idSoundSystemLocal::s_showStartSound.GetInteger() ) {
 			common->Printf( "sound: appended new sound def %d\n", index );
@@ -242,6 +230,25 @@ void idSoundWorldLocal::StopWritingDemo() {
 
 /*
 ===================
+idSoundWorldLocal::EmitterFromDemo
+
+  the file can be damaged
+===================
+*/
+idSoundEmitterLocal *idSoundWorldLocal::EmitterFromDemo(
+	idDemoFile *readDemo ) {
+	int index = 0;
+
+	readDemo->ReadInt( index );
+	if ( index < 1 || index >= emitters.Num() ) {
+		common->Error( "idSoundWorldLocal::ProcessDemoCommand: bad "
+					   "emitter number" );
+	}
+	return emitters[index];
+}
+
+/*
+===================
 idSoundWorldLocal::ProcessDemoCommand
 
   this is called from the main thread
@@ -263,14 +270,7 @@ void idSoundWorldLocal::ProcessDemoCommand( idDemoFile *readDemo ) {
 
 	switch ( (soundDemoCommand_t)dc ) {
 		case SCMD_STATE:
-			// we need to protect this from the async thread
-			// other instances of calling idSoundWorldLocal::ReadFromSaveGame do
-			// this while the sound code is muted setting muted and going right
-			// in may not be good enough here, as we async thread may already be
-			// in an async tick (in which case we could still race to it)
-			Sys_EnterCriticalSection();
 			ReadFromSaveGame( readDemo );
-			Sys_LeaveCriticalSection();
 			UnPause();
 			break;
 		case SCMD_PLACE_LISTENER: {
@@ -286,46 +286,43 @@ void idSoundWorldLocal::ProcessDemoCommand( idDemoFile *readDemo ) {
 
 			PlaceListener( origin, axis, listenerId, gameTime, "" );
 		}; break;
-		case SCMD_ALLOC_EMITTER:
+		case SCMD_ALLOC_EMITTER: {
+			index = 0;
 			readDemo->ReadInt( index );
 			if ( index < 1 || index > emitters.Num() ) {
 				common->Error( "idSoundWorldLocal::ProcessDemoCommand: bad "
 							   "emitter number" );
 			}
+
+			const idSoundLock lock;
+
 			if ( index == emitters.Num() ) {
 				// append a brand new one
-				def = new idSoundEmitterLocal;
-				emitters.Append( def );
+				emitters.Append( new idSoundEmitterLocal );
 			}
 			def = emitters[index];
 			def->Clear();
 			def->index = index;
 			def->removeStatus = REMOVE_STATUS_ALIVE;
 			def->soundWorld = this;
-			break;
+		} break;
 		case SCMD_FREE: {
 			int immediate;
 
-			readDemo->ReadInt( index );
+			def = EmitterFromDemo( readDemo );
 			readDemo->ReadInt( immediate );
-			EmitterForIndex( index )->Free( immediate != 0 );
+			def->Free( immediate != 0 );
 		} break;
 		case SCMD_UPDATE: {
 			idVec3             origin;
 			int                listenerId;
 			soundShaderParms_t parms;
 
-			readDemo->ReadInt( index );
+			def = EmitterFromDemo( readDemo );
 			readDemo->ReadVec3( origin );
 			readDemo->ReadInt( listenerId );
-			readDemo->ReadFloat( parms.minDistance );
-			readDemo->ReadFloat( parms.maxDistance );
-			readDemo->ReadFloat( parms.volume );
-			readDemo->ReadFloat( parms.shakes );
-			readDemo->ReadInt( parms.soundShaderFlags );
-			readDemo->ReadInt( parms.soundClass );
-			EmitterForIndex( index )->UpdateEmitter(
-				origin, listenerId, &parms );
+			ReadSoundShaderParms( readDemo, &parms );
+			def->UpdateEmitter( origin, listenerId, &parms );
 		} break;
 		case SCMD_START: {
 			const idSoundShader *shader;
@@ -333,46 +330,39 @@ void idSoundWorldLocal::ProcessDemoCommand( idDemoFile *readDemo ) {
 			float                diversity;
 			int                  shaderFlags;
 
-			readDemo->ReadInt( index );
+			def = EmitterFromDemo( readDemo );
 			shader = declManager->FindSound( readDemo->ReadHashString() );
 			readDemo->ReadInt( channel );
 			readDemo->ReadFloat( diversity );
 			readDemo->ReadInt( shaderFlags );
-			EmitterForIndex( index )->StartSound(
+			def->StartSound(
 				shader, (s_channelType)channel, diversity, shaderFlags );
 		} break;
 		case SCMD_MODIFY: {
 			int                channel;
 			soundShaderParms_t parms;
 
-			readDemo->ReadInt( index );
+			def = EmitterFromDemo( readDemo );
 			readDemo->ReadInt( channel );
-			readDemo->ReadFloat( parms.minDistance );
-			readDemo->ReadFloat( parms.maxDistance );
-			readDemo->ReadFloat( parms.volume );
-			readDemo->ReadFloat( parms.shakes );
-			readDemo->ReadInt( parms.soundShaderFlags );
-			readDemo->ReadInt( parms.soundClass );
-			EmitterForIndex( index )->ModifySound(
-				(s_channelType)channel, &parms );
+			ReadSoundShaderParms( readDemo, &parms );
+			def->ModifySound( (s_channelType)channel, &parms );
 		} break;
 		case SCMD_STOP: {
 			int channel;
 
-			readDemo->ReadInt( index );
+			def = EmitterFromDemo( readDemo );
 			readDemo->ReadInt( channel );
-			EmitterForIndex( index )->StopSound( (s_channelType)channel );
+			def->StopSound( (s_channelType)channel );
 		} break;
 		case SCMD_FADE: {
 			int   channel;
 			float to, over;
 
-			readDemo->ReadInt( index );
+			def = EmitterFromDemo( readDemo );
 			readDemo->ReadInt( channel );
 			readDemo->ReadFloat( to );
 			readDemo->ReadFloat( over );
-			EmitterForIndex( index )->FadeSound(
-				(s_channelType)channel, to, over );
+			def->FadeSound( (s_channelType)channel, to, over );
 		} break;
 	}
 }
@@ -495,7 +485,10 @@ void idSoundWorldLocal::AVIOpen( const char *path, const char *name ) {
 
 	lastAVI44kHz = game44kHz - game44kHz % MIXBUFFER_SAMPLES;
 
-	if ( soundSystemLocal.snd_audio_hw->GetNumberOfSpeakers() == 6 ) {
+	// with a file open the async thread leaves the mixing to AVIUpdate
+	const idSoundLock lock;
+
+	if ( soundSystemLocal.NumSpeakers() == 6 ) {
 		fpa[0] =
 			fileSystem->OpenFileWrite( aviDemoPath + "channel_51_left.raw" );
 		fpa[1] =
@@ -526,31 +519,23 @@ This can be used to write wave files even if no sound hardware exists
 ===================
 */
 void idSoundWorldLocal::AVIUpdate() {
-	int numSpeakers;
-
 	if ( game44kHz - lastAVI44kHz < MIXBUFFER_SAMPLES ) {
 		return;
 	}
 
-	if ( !soundSystemLocal.snd_audio_hw ) {
-		numSpeakers = 2;
-	} else {
-		numSpeakers = soundSystemLocal.snd_audio_hw->GetNumberOfSpeakers();
-	}
-
-	float  mix[MIXBUFFER_SAMPLES * 6 + 16];
-	float *mix_p = (float *)( ( (intptr_t)mix + 15 ) & ~15 ); // SIMD align
+	const int           numSpeakers = soundSystemLocal.NumSpeakers();
+	alignas( 16 ) float mix[MIXBUFFER_SAMPLES * 6];
 
 	SIMDProcessor->Memset(
-		mix_p, 0, MIXBUFFER_SAMPLES * sizeof( float ) * numSpeakers );
+		mix, 0, MIXBUFFER_SAMPLES * sizeof( float ) * numSpeakers );
 
-	MixLoop( lastAVI44kHz, numSpeakers, mix_p );
+	MixLoop( lastAVI44kHz, numSpeakers, mix );
 
 	for ( int i = 0; i < numSpeakers; i++ ) {
 		short outD[MIXBUFFER_SAMPLES];
 
 		for ( int j = 0; j < MIXBUFFER_SAMPLES; j++ ) {
-			float s = mix_p[j * numSpeakers + i];
+			float s = mix[j * numSpeakers + i];
 			if ( s < -32768.0f ) {
 				outD[j] = -32768;
 			} else if ( s > 32767.0f ) {
@@ -560,7 +545,9 @@ void idSoundWorldLocal::AVIUpdate() {
 			}
 		}
 		// write to file
-		fpa[i]->Write( outD, MIXBUFFER_SAMPLES * sizeof( short ) );
+		if ( fpa[i] ) {
+			fpa[i]->Write( outD, MIXBUFFER_SAMPLES * sizeof( short ) );
+		}
 	}
 
 	lastAVI44kHz += MIXBUFFER_SAMPLES;
@@ -572,8 +559,6 @@ idSoundWorldLocal::AVIClose
 ===================
 */
 void idSoundWorldLocal::AVIClose() {
-	int i;
-
 	if ( !fpa[0] ) {
 		return;
 	}
@@ -583,82 +568,77 @@ void idSoundWorldLocal::AVIClose() {
 	AVIUpdate();
 	game44kHz -= MIXBUFFER_SAMPLES;
 
-	for ( i = 0; i < 6; i++ ) {
-		if ( fpa[i] != nullptr ) {
-			fileSystem->CloseFile( fpa[i] );
-			fpa[i] = nullptr;
+	{
+		const idSoundLock lock;
+		for ( idFile *&file : fpa ) {
+			fileSystem->CloseFile( file );
+			file = nullptr;
 		}
 	}
-	if ( soundSystemLocal.snd_audio_hw->GetNumberOfSpeakers() == 2 ) {
-		// convert it to a wave file
-		idFile *rL, *lL, *wO;
-		idStr   name;
 
-		name = aviDemoPath + aviDemoName + ".wav";
-		wO = fileSystem->OpenFileWrite( name );
-		if ( !wO ) {
-			common->Error( "Couldn't write %s", name.c_str() );
-		}
-
-		name = aviDemoPath + "channel_right.raw";
-		rL = fileSystem->OpenFileRead( name );
-		if ( !rL ) {
-			common->Error( "Couldn't open %s", name.c_str() );
-		}
-
-		name = aviDemoPath + "channel_left.raw";
-		lL = fileSystem->OpenFileRead( name );
-		if ( !lL ) {
-			common->Error( "Couldn't open %s", name.c_str() );
-		}
-
-		int             numSamples = rL->Length() / 2;
-		mminfo_t        info;
-		pcmwaveformat_t format;
-
-		info.ckid = fourcc_riff;
-		info.fccType = mmioFOURCC( 'W', 'A', 'V', 'E' );
-		info.cksize = ( rL->Length() * 2 ) - 8 + 4 + 16 + 8 + 8;
-		info.dwDataOffset = 12;
-
-		wO->Write( &info, 12 );
-
-		info.ckid = mmioFOURCC( 'f', 'm', 't', ' ' );
-		info.cksize = 16;
-
-		wO->Write( &info, 8 );
-
-		format.wBitsPerSample = 16;
-		format.wf.nAvgBytesPerSec = 44100 * 4; // sample rate * block align
-		format.wf.nChannels = 2;
-		format.wf.nSamplesPerSec = 44100;
-		format.wf.wFormatTag = WAVE_FORMAT_TAG_PCM;
-		format.wf.nBlockAlign = 4; // channels * bits/sample / 8
-
-		wO->Write( &format, 16 );
-
-		info.ckid = mmioFOURCC( 'd', 'a', 't', 'a' );
-		info.cksize = rL->Length() * 2;
-
-		wO->Write( &info, 8 );
-
-		short s0, s1;
-		for ( i = 0; i < numSamples; i++ ) {
-			lL->Read( &s0, 2 );
-			rL->Read( &s1, 2 );
-			wO->Write( &s0, 2 );
-			wO->Write( &s1, 2 );
-		}
-
-		fileSystem->CloseFile( wO );
-		fileSystem->CloseFile( lL );
-		fileSystem->CloseFile( rL );
-
-		fileSystem->RemoveFile( aviDemoPath + "channel_right.raw" );
-		fileSystem->RemoveFile( aviDemoPath + "channel_left.raw" );
+	if ( soundSystemLocal.NumSpeakers() == 2 ) {
+		AVIWriteWave();
 	}
-
 	soundSystemLocal.SetMute( false );
+}
+
+/*
+===================
+idSoundWorldLocal::AVIWriteWave
+
+makes one .wav of the files of both channels
+===================
+*/
+void idSoundWorldLocal::AVIWriteWave() {
+	std::vector<short> channels[2];
+	const idStr        names[2] = { aviDemoPath + "channel_left.raw",
+			   aviDemoPath + "channel_right.raw" };
+
+	for ( int i = 0; i < 2; i++ ) {
+		idFile *f = fileSystem->OpenFileRead( names[i] );
+		if ( !f ) {
+			common->Warning( "Couldn't open %s", names[i].c_str() );
+			return;
+		}
+		channels[i].resize( f->Length() / sizeof( short ) );
+		f->Read( channels[i].data(), channels[i].size() * sizeof( short ) );
+		fileSystem->CloseFile( f );
+	}
+
+	const idStr name = aviDemoPath + aviDemoName + ".wav";
+	idFile     *f = fileSystem->OpenFileWrite( name );
+	if ( !f ) {
+		common->Warning( "Couldn't write %s", name.c_str() );
+		return;
+	}
+
+	const int numFrames = Min( channels[0].size(), channels[1].size() );
+	const int FRAME_SIZE = 2 * sizeof( short );
+	const int dataSize = numFrames * FRAME_SIZE;
+
+	f->Write( "RIFF", 4 );
+	f->WriteInt( 36 + dataSize );
+	f->Write( "WAVE", 4 );
+
+	f->Write( "fmt ", 4 );
+	f->WriteInt( 16 );
+	f->WriteShort( 1 ); // PCM
+	f->WriteShort( 2 ); // channels
+	f->WriteInt( PRIMARYFREQ );
+	f->WriteInt( PRIMARYFREQ * FRAME_SIZE );
+	f->WriteShort( FRAME_SIZE );
+	f->WriteShort( 16 ); // bits per sample
+
+	f->Write( "data", 4 );
+	f->WriteInt( dataSize );
+	for ( int i = 0; i < numFrames; i++ ) {
+		f->WriteShort( channels[0][i] );
+		f->WriteShort( channels[1][i] );
+	}
+	fileSystem->CloseFile( f );
+
+	fileSystem->RemoveFile( names[0] );
+	fileSystem->RemoveFile( names[1] );
 }
 
 //============================================================================
@@ -853,23 +833,58 @@ void idSoundWorldLocal::PlaceListener( const idVec3 &origin, const idMat3 &axis,
 
 /*
 ==================
-idSoundWorldLocal::ForegroundUpdate
+idSoundWorldLocal::DrawEmitter
+
+  shows where a sound comes from and what it plays
 ==================
 */
-void idSoundWorldLocal::ForegroundUpdate( int current44kHzTime ) {
-	int                  j, k;
-	idSoundEmitterLocal *def;
+void idSoundWorldLocal::DrawEmitter( const idSoundEmitterLocal *def ) const {
+	const float vis = ( 1.0f - ( def->distance / def->maxDistance ) );
 
-	if ( !soundSystemLocal.isInitialized ) {
-		return;
+	// draw a box
+	rw->DebugBounds( idVec4( vis, 0.25f, vis, vis ),
+		idBounds( vec3_origin ).Expand( 10.0f ), def->origin );
+
+	// draw an arrow to the audible position, possible a portal center
+	if ( def->origin != def->spatializedOrigin ) {
+		rw->DebugArrow( colorRed, def->origin, def->spatializedOrigin, 4 );
 	}
 
-	Sys_EnterCriticalSection();
+	// draw the index
+	idVec3 textPos = def->origin;
+	textPos[2] -= 8;
+	rw->DrawText( va( "%i", def->index ), textPos, 0.1f, idVec4( 1, 0, 0, 1 ),
+		listenerAxis );
+	textPos[2] += 8;
 
-	// if we are recording an AVI demo, don't use hardware time
-	if ( fpa[0] ) {
-		current44kHzTime = lastAVI44kHz;
+	// and each channel that has a sound triggered
+	for ( const idSoundChannel &chan : def->channels ) {
+		if ( !chan.triggerState || !chan.soundShader || !chan.leadinSample ) {
+			continue;
+		}
+
+		rw->DrawText(
+			va( "%s (%i/%i %i/%i)%s", chan.soundShader->GetName(),
+				(int)def->distance, (int)def->realDistance,
+				(int)chan.parms.minDistance, (int)chan.parms.maxDistance,
+				chan.leadinSample->defaultSound ? "(DEFAULTED)" : "" ),
+			textPos, 0.1f, idVec4( 1, 0, 0, 1 ), listenerAxis );
+		textPos[2] += 8;
 	}
+}
+
+/*
+==================
+idSoundWorldLocal::UpdateEmitters
+
+  finishes the sounds that are over, and finds out where the others are heard
+  from
+==================
+*/
+void idSoundWorldLocal::UpdateEmitters( int current44kHzTime ) {
+	const int drawSounds = idSoundSystemLocal::s_drawSounds.GetInteger();
+
+	const idSoundLock lock;
 
 	//
 	// check to see if each sound is visible or not
@@ -877,8 +892,8 @@ void idSoundWorldLocal::ForegroundUpdate( int current44kHzTime ) {
 	// although the sound may still need to play if it has
 	// just become occluded so it can ramp down to 0
 	//
-	for ( j = 1; j < emitters.Num(); j++ ) {
-		def = emitters[j];
+	for ( int i = 1; i < emitters.Num(); i++ ) {
+		idSoundEmitterLocal *def = emitters[i];
 
 		if ( def->removeStatus >= REMOVE_STATUS_SAMPLEFINISHED ) {
 			continue;
@@ -895,59 +910,25 @@ void idSoundWorldLocal::ForegroundUpdate( int current44kHzTime ) {
 		def->Spatialize( listenerPos, listenerArea, rw );
 
 		// per-sound debug options
-		if ( idSoundSystemLocal::s_drawSounds.GetInteger() && rw ) {
-			if ( def->distance < def->maxDistance
-				|| idSoundSystemLocal::s_drawSounds.GetInteger() > 1 ) {
-				idBounds ref;
-				ref.Clear();
-				ref.AddPoint( idVec3( -10, -10, -10 ) );
-				ref.AddPoint( idVec3( 10, 10, 10 ) );
-				float vis = ( 1.0f - ( def->distance / def->maxDistance ) );
-
-				// draw a box
-				rw->DebugBounds(
-					idVec4( vis, 0.25f, vis, vis ), ref, def->origin );
-
-				// draw an arrow to the audible position, possible a portal
-				// center
-				if ( def->origin != def->spatializedOrigin ) {
-					rw->DebugArrow(
-						colorRed, def->origin, def->spatializedOrigin, 4 );
-				}
-
-				// draw the index
-				idVec3 textPos = def->origin;
-				textPos[2] -= 8;
-				rw->DrawText( va( "%i", def->index ), textPos, 0.1f,
-					idVec4( 1, 0, 0, 1 ), listenerAxis );
-				textPos[2] += 8;
-
-				// run through all the channels
-				for ( k = 0; k < SOUND_MAX_CHANNELS; k++ ) {
-					idSoundChannel *chan = &def->channels[k];
-
-					// see if we have a sound triggered on this channel
-					if ( !chan->triggerState ) {
-						continue;
-					}
-
-					char        text[1024];
-					float       min = chan->parms.minDistance;
-					float       max = chan->parms.maxDistance;
-					const char *defaulted =
-						chan->leadinSample->defaultSound ? "(DEFAULTED)" : "";
-					sprintf( text, "%s (%i/%i %i/%i)%s",
-						chan->soundShader->GetName(), (int)def->distance,
-						(int)def->realDistance, (int)min, (int)max, defaulted );
-					rw->DrawText( text, textPos, 0.1f, idVec4( 1, 0, 0, 1 ),
-						listenerAxis );
-					textPos[2] += 8;
-				}
-			}
+		if ( rw && drawSounds
+			&& ( drawSounds > 1 || def->distance < def->maxDistance ) ) {
+			DrawEmitter( def );
 		}
 	}
+}
 
-	Sys_LeaveCriticalSection();
+/*
+==================
+idSoundWorldLocal::ForegroundUpdate
+==================
+*/
+void idSoundWorldLocal::ForegroundUpdate( int current44kHzTime ) {
+	if ( !soundSystemLocal.isInitialized ) {
+		return;
+	}
+
+	// if we are recording an AVI demo, don't use hardware time
+	UpdateEmitters( fpa[0] ? lastAVI44kHz : current44kHzTime );
 
 	//
 	// the sound meter
@@ -1036,7 +1017,7 @@ void idSoundWorldLocal::WriteToSaveGame( idFile *savefile ) {
 		// Write the emitter data
 		savefile->WriteVec3( def->origin );
 		savefile->WriteInt( def->listenerId );
-		WriteToSaveGameSoundShaderParams( savefile, &def->parms );
+		WriteSoundShaderParms( savefile, &def->parms );
 		savefile->WriteFloat( def->amplitude );
 		savefile->WriteInt( def->ampTime );
 		for ( int k = 0; k < SOUND_MAX_CHANNELS; k++ ) {
@@ -1082,17 +1063,17 @@ void idSoundWorldLocal::WriteToSaveGame( idFile *savefile ) {
 
 /*
  ===================
- idSoundWorldLocal::WriteToSaveGameSoundShaderParams
+ idSoundWorldLocal::WriteSoundShaderParms
  ===================
  */
-void idSoundWorldLocal::WriteToSaveGameSoundShaderParams(
-	idFile *saveGame, soundShaderParms_t *params ) {
-	saveGame->WriteFloat( params->minDistance );
-	saveGame->WriteFloat( params->maxDistance );
-	saveGame->WriteFloat( params->volume );
-	saveGame->WriteFloat( params->shakes );
-	saveGame->WriteInt( params->soundShaderFlags );
-	saveGame->WriteInt( params->soundClass );
+void idSoundWorldLocal::WriteSoundShaderParms(
+	idFile *file, const soundShaderParms_t *parms ) {
+	file->WriteFloat( parms->minDistance );
+	file->WriteFloat( parms->maxDistance );
+	file->WriteFloat( parms->volume );
+	file->WriteFloat( parms->shakes );
+	file->WriteInt( parms->soundShaderFlags );
+	file->WriteInt( parms->soundClass );
 }
 
 /*
@@ -1101,14 +1082,14 @@ void idSoundWorldLocal::WriteToSaveGameSoundShaderParams(
  ===================
  */
 void idSoundWorldLocal::WriteToSaveGameSoundChannel(
-	idFile *saveGame, idSoundChannel *ch ) {
+	idFile *saveGame, const idSoundChannel *ch ) {
 	saveGame->WriteBool( ch->triggerState );
 	saveGame->WriteUnsignedChar( 0 );
 	saveGame->WriteUnsignedChar( 0 );
 	saveGame->WriteUnsignedChar( 0 );
 	saveGame->WriteInt( ch->trigger44kHzTime );
 	saveGame->WriteInt( ch->triggerGame44kHzTime );
-	WriteToSaveGameSoundShaderParams( saveGame, &ch->parms );
+	WriteSoundShaderParms( saveGame, &ch->parms );
 	saveGame->WriteInt( 0 /* ch->leadinSample */ );
 	saveGame->WriteInt( ch->triggerChannel );
 	saveGame->WriteInt( 0 /* ch->soundShader */ );
@@ -1136,6 +1117,7 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 	idVec3               origin;
 	idMat3               axis;
 	idStr                soundShader;
+	bool                 playing = false;
 
 	ClearAllSoundEmitters();
 
@@ -1163,6 +1145,8 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 	savefile->ReadInt( num );
 
 	while ( emitters.Num() < num ) {
+		const idSoundLock lock;
+
 		def = new idSoundEmitterLocal;
 		def->index = emitters.Append( def );
 		def->soundWorld = this;
@@ -1181,11 +1165,10 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 		def = emitters[i];
 
 		def->removeStatus = REMOVE_STATUS_ALIVE;
-		def->playing = true; // may be reset by the first UpdateListener
 
 		savefile->ReadVec3( def->origin );
 		savefile->ReadInt( def->listenerId );
-		ReadFromSaveGameSoundShaderParams( savefile, &def->parms );
+		ReadSoundShaderParms( savefile, &def->parms );
 		savefile->ReadFloat( def->amplitude );
 		savefile->ReadInt( def->ampTime );
 		for ( int k = 0; k < SOUND_MAX_CHANNELS; k++ ) {
@@ -1195,7 +1178,7 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 		savefile->ReadBool( def->hasShakes );
 		savefile->ReadInt( def->lastValidPortalArea );
 		savefile->ReadFloat( def->maxDistance );
-		savefile->ReadBool( def->playing );
+		savefile->ReadBool( playing );
 		savefile->ReadFloat( def->realDistance );
 		savefile->ReadInt( (int &)def->removeStatus );
 		savefile->ReadVec3( def->spatializedOrigin );
@@ -1204,9 +1187,9 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 		savefile->ReadInt( channel );
 
 		while ( channel >= 0 ) {
-			if ( channel > SOUND_MAX_CHANNELS ) {
-				common->Error( "idSoundWorldLocal::ReadFromSaveGame: channel > "
-							   "SOUND_MAX_CHANNELS" );
+			if ( channel >= SOUND_MAX_CHANNELS ) {
+				common->Error( "idSoundWorldLocal::ReadFromSaveGame: channel "
+							   ">= SOUND_MAX_CHANNELS" );
 			}
 
 			idSoundChannel *chan = &def->channels[channel];
@@ -1214,7 +1197,7 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 			if ( !chan->decoder ) {
 				// The pointer in the save file is not valid, so we grab a new
 				// one
-				chan->decoder = idSampleDecoder::Alloc();
+				chan->decoder = std::make_unique<idSampleDecoder>();
 			}
 
 			savefile->ReadString( soundShader );
@@ -1223,16 +1206,14 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 			savefile->ReadString( soundShader );
 			// load savegames with s_noSound 1
 			if ( soundSystemLocal.soundCache ) {
-				chan->leadinSample = soundSystemLocal.soundCache->FindSound(
-					soundShader, false );
+				chan->leadinSample =
+					soundSystemLocal.soundCache->FindSound( soundShader );
 			} else {
 				chan->leadinSample = nullptr;
 			}
 
 			// adjust the hardware start time
 			chan->trigger44kHzTime += soundTimeOffset;
-
-			// make sure we start up the hardware voice if needed
 
 			// adjust the hardware fade time
 			if ( chan->channelFade.fadeStart44kHz != 0 ) {
@@ -1243,6 +1224,10 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 			// next command
 			savefile->ReadInt( channel );
 		}
+
+		// the mixer looks at it from here on
+		const idSoundLock lock;
+		def->playing = playing;
 	}
 
 	if ( session->GetSaveGameVersion() >= 17 ) {
@@ -1258,17 +1243,21 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 
 /*
  ===================
- idSoundWorldLocal::ReadFromSaveGameSoundShaderParams
+ idSoundWorldLocal::ReadSoundShaderParms
  ===================
  */
-void idSoundWorldLocal::ReadFromSaveGameSoundShaderParams(
-	idFile *saveGame, soundShaderParms_t *params ) {
-	saveGame->ReadFloat( params->minDistance );
-	saveGame->ReadFloat( params->maxDistance );
-	saveGame->ReadFloat( params->volume );
-	saveGame->ReadFloat( params->shakes );
-	saveGame->ReadInt( params->soundShaderFlags );
-	saveGame->ReadInt( params->soundClass );
+void idSoundWorldLocal::ReadSoundShaderParms(
+	idFile *file, soundShaderParms_t *parms ) {
+	file->ReadFloat( parms->minDistance );
+	file->ReadFloat( parms->maxDistance );
+	file->ReadFloat( parms->volume );
+	file->ReadFloat( parms->shakes );
+	file->ReadInt( parms->soundShaderFlags );
+	file->ReadInt( parms->soundClass );
+
+	// indexes the fades of the classes
+	parms->soundClass =
+		idMath::ClampInt( 0, SOUND_MAX_CLASSES - 1, parms->soundClass );
 }
 
 /*
@@ -1286,7 +1275,7 @@ void idSoundWorldLocal::ReadFromSaveGameSoundChannel(
 	saveGame->ReadChar( tmp );
 	saveGame->ReadInt( ch->trigger44kHzTime );
 	saveGame->ReadInt( ch->triggerGame44kHzTime );
-	ReadFromSaveGameSoundShaderParams( saveGame, &ch->parms );
+	ReadSoundShaderParms( saveGame, &ch->parms );
 	saveGame->ReadInt( i );
 	ch->leadinSample = nullptr;
 	saveGame->ReadInt( ch->triggerChannel );
@@ -1314,8 +1303,8 @@ idSoundEmitter *idSoundWorldLocal::EmitterForIndex( int index ) {
 	if ( index == 0 ) {
 		return nullptr;
 	}
-	if ( index >= emitters.Num() ) {
-		common->Error( "idSoundWorldLocal::EmitterForIndex: %i > %i", index,
+	if ( index < 0 || index >= emitters.Num() ) {
+		common->Error( "idSoundWorldLocal::EmitterForIndex: %i of %i", index,
 			emitters.Num() );
 	}
 	return emitters[index];
@@ -1423,11 +1412,13 @@ void idSoundWorldLocal::PlayShaderDirectly(
 idSoundWorldLocal::CalcEars
 
 Determine the volumes from each speaker for a given sound emitter
+
+spatialize goes down to 0 as the listener gets into it
 ===============
 */
-void idSoundWorldLocal::CalcEars( int numSpeakers, idVec3 spatializedOrigin,
-	idVec3 listenerPos, idMat3 listenerAxis, float ears[6], float spatialize ) {
-	idVec3 svec = spatializedOrigin - listenerPos;
+void idSoundWorldLocal::CalcEars( int numSpeakers, const idVec3 &origin,
+	float spatialize, float ears[6] ) const {
+	idVec3 svec = origin * DOOM_TO_METERS - listenerPos;
 	idVec3 ovec;
 
 	ovec[0] = svec * listenerAxis[0];
@@ -1489,6 +1480,126 @@ void idSoundWorldLocal::CalcEars( int numSpeakers, idVec3 spatializedOrigin,
 
 /*
 ===============
+idSoundWorldLocal::ChannelVolume
+
+How loud a channel is in the mix, without the distance to it
+===============
+*/
+float idSoundWorldLocal::ChannelVolume( const idSoundEmitterLocal *sound,
+	const idSoundChannel *chan, int current44kHz ) const {
+	const soundShaderParms_t &parms = chan->parms;
+
+	// a private sound is only for its listener, an anti private one for all
+	// the others
+	const bool isListener = ( sound->listenerId == listenerPrivateId );
+	if ( ( ( parms.soundShaderFlags & SSF_PRIVATE_SOUND ) && !isListener )
+		|| ( ( parms.soundShaderFlags & SSF_ANTI_PRIVATE_SOUND )
+			&& isListener ) ) {
+		return 0.0f;
+	}
+
+	// leadin volume scale for shattering lights
+	// this isn't exactly correct, because the modified volume will get applied
+	// to some initial chunk of the loop as well, because the volume is scaled
+	// for the entire mix buffer
+	const float leadinVolume = chan->soundShader->leadinVolume;
+	const bool  isLeadin = current44kHz - chan->trigger44kHzTime
+		< chan->leadinSample->LengthIn44kHzSamples();
+
+	// convert volumes from decibels to float scale
+	const idSoundSystemLocal &system = soundSystemLocal;
+	const idSoundFade        &classFade = soundClassFade[parms.soundClass];
+
+	return system.dB2Scale(
+			   leadinVolume && isLeadin ? leadinVolume : parms.volume )
+		* system.dB2Scale( idSoundSystemLocal::s_volume.GetFloat() )
+		* system.dB2Scale( chan->channelFade.FadeDbAt44kHz( current44kHz ) )
+		* system.dB2Scale( classFade.FadeDbAt44kHz( current44kHz ) );
+}
+
+/*
+===============
+idSoundWorldLocal::SpeakerVolumes
+
+How much of a channel with that volume goes to each speaker
+===============
+*/
+void idSoundWorldLocal::SpeakerVolumes( const idSoundEmitterLocal *sound,
+	const idSoundChannel *chan, int numSpeakers, float volume,
+	float ears[6] ) const {
+	const int flags = chan->parms.soundShaderFlags;
+
+	// stereo samples are always omni, and if the sound is playing from the
+	// current listener, it will not be spatialized at all
+	const bool everywhere = ( flags & ( SSF_GLOBAL | SSF_OMNIDIRECTIONAL ) )
+		|| chan->leadinSample->objectInfo.nChannels == 2
+		|| sound->listenerId == listenerPrivateId;
+
+	if ( everywhere ) {
+		for ( int i = 0; i < 6; i++ ) {
+			ears[i] = idSoundSystemLocal::s_globalFraction.GetFloat();
+		}
+
+		// subwoofer
+		ears[3] = idSoundSystemLocal::s_subFraction.GetFloat();
+	} else {
+		const float distance = sound->ChannelDistance( chan );
+		const float minDistance = chan->parms.minDistance;
+
+		// we tweak the spatialization bias when you are inside the minDistance
+		const float spatialize = distance <= minDistance && minDistance > 0.0f
+			? distance / minDistance
+			: 1.0f;
+
+		CalcEars( numSpeakers, sound->ChannelOrigin( chan ), spatialize, ears );
+	}
+
+	// if the mask is 0, it really means do every channel
+	const int mask = chan->soundShader->speakerMask;
+
+	// if sounds are generally normalized, using a mixing volume over 1.0 will
+	// almost always cause clipping noise.  If samples aren't normalized, there
+	// is a good call to allow overvolumes
+	const bool clip = idSoundSystemLocal::s_clipVolumes.GetBool()
+		&& !( flags & SSF_UNCLAMPED );
+
+	for ( int i = 0; i < 6; i++ ) {
+		ears[i] *= volume;
+
+		if ( mask && !( mask & ( 1 << i ) ) ) {
+			ears[i] = 0.0f;
+		}
+		if ( clip && ears[i] > 1.0f ) {
+			ears[i] = 1.0f;
+		}
+	}
+}
+
+/*
+===============
+DistanceFalloff
+
+What is left of a sound at a distance in meters
+===============
+*/
+static float DistanceFalloff(
+	float distance, float minDistance, float maxDistance ) {
+	if ( distance >= maxDistance ) {
+		return 0.0f;
+	}
+	if ( distance <= minDistance ) {
+		return 1.0f;
+	}
+
+	const float fraction = idMath::ClampFloat( 0.0f, 1.0f,
+		1.0f - ( distance - minDistance ) / ( maxDistance - minDistance ) );
+	return idSoundSystemLocal::s_quadraticFalloff.GetBool()
+		? fraction * fraction
+		: fraction;
+}
+
+/*
+===============
 idSoundWorldLocal::AddChannelContribution
 
 Adds the contribution of a single sound channel to finalMixBuffer
@@ -1501,20 +1612,12 @@ finalMixBuffer
 void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound,
 	idSoundChannel *chan, int current44kHz, int numSpeakers,
 	float *finalMixBuffer ) {
-	int   j;
-	float volume;
-
-	//
-	// get the sound definition and parameters from the entity
-	//
-	soundShaderParms_t *parms = &chan->parms;
-
 	// assume we have a sound triggered on this channel
 	assert( chan->triggerState );
 
-	// fetch the actual wave file and see if it's valid
-	idSoundSample *sample = chan->leadinSample;
-	if ( sample == nullptr ) {
+	// a save may have been made with sounds that are not there any more
+	const idSoundSample *sample = chan->leadinSample;
+	if ( !sample || !chan->soundShader ) {
 		return;
 	}
 
@@ -1524,125 +1627,26 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound,
 		return;
 	}
 
-	// get the actual shader
-	const idSoundShader *shader = chan->soundShader;
-
-	// this might happen if the foreground thread just deleted the sound emitter
-	if ( !shader ) {
-		return;
-	}
-
-	float maxd = parms->maxDistance;
-	float mind = parms->minDistance;
-
-	int  mask = shader->speakerMask;
-	bool omni = ( parms->soundShaderFlags & SSF_OMNIDIRECTIONAL ) != 0;
-	bool looping = ( parms->soundShaderFlags & SSF_LOOPING ) != 0;
-	bool global = ( parms->soundShaderFlags & SSF_GLOBAL ) != 0;
-	bool noOcclusion = ( parms->soundShaderFlags & SSF_NO_OCCLUSION )
-		|| !idSoundSystemLocal::s_useOcclusion.GetBool();
-
-	// speed goes from 1 to 0.2
-	if ( idSoundSystemLocal::s_slowAttenuate.GetBool() && slowmoActive
-		&& !chan->disallowSlow ) {
-		maxd *= slowmoSpeed;
-	}
-
-	// stereo samples are always omni
-	if ( sample->objectInfo.nChannels == 2 ) {
-		omni = true;
-	}
-
-	// if the sound is playing from the current listener, it will not be
-	// spatialized at all
-	if ( sound->listenerId == listenerPrivateId ) {
-		global = true;
-	}
+	const bool slow = slowmoActive && !chan->disallowSlow;
 
 	//
 	// see if it's in range
 	//
+	float volume = ChannelVolume( sound, chan, current44kHz );
 
-	// convert volumes from decibels to float scale
+	if ( !( chan->parms.soundShaderFlags & SSF_GLOBAL )
+		&& sound->listenerId != listenerPrivateId ) {
+		float maxDistance = chan->parms.maxDistance;
 
-	// leadin volume scale for shattering lights
-	// this isn't exactly correct, because the modified volume will get applied
-	// to some initial chunk of the loop as well, because the volume is scaled
-	// for the entire mix buffer
-	if ( shader->leadinVolume
-		&& current44kHz - chan->trigger44kHzTime
-			< sample->LengthIn44kHzSamples() ) {
-		volume = soundSystemLocal.dB2Scale( shader->leadinVolume );
-	} else {
-		volume = soundSystemLocal.dB2Scale( parms->volume );
+		// speed goes from 1 to 0.2
+		if ( slow && idSoundSystemLocal::s_slowAttenuate.GetBool() ) {
+			maxDistance *= slowmoSpeed;
+		}
+		volume *= DistanceFalloff( sound->ChannelDistance( chan ),
+			chan->parms.minDistance, maxDistance );
 	}
 
-	// global volume scale
-	volume *=
-		soundSystemLocal.dB2Scale( idSoundSystemLocal::s_volume.GetFloat() );
-
-	// volume fading
-	float fadeDb = chan->channelFade.FadeDbAt44kHz( current44kHz );
-	volume *= soundSystemLocal.dB2Scale( fadeDb );
-
-	fadeDb = soundClassFade[parms->soundClass].FadeDbAt44kHz( current44kHz );
-	volume *= soundSystemLocal.dB2Scale( fadeDb );
-
-	//
-	// if it's a global sound then
-	// it's not affected by distance or occlusion
-	//
-	float  spatialize = 1;
-	idVec3 spatializedOriginInMeters;
-	if ( !global ) {
-		float dlen;
-
-		if ( noOcclusion ) {
-			// use the real origin and distance
-			spatializedOriginInMeters = sound->origin * DOOM_TO_METERS;
-			dlen = sound->realDistance;
-		} else {
-			// use the possibly portal-occluded origin and distance
-			spatializedOriginInMeters =
-				sound->spatializedOrigin * DOOM_TO_METERS;
-			dlen = sound->distance;
-		}
-
-		// reduce volume based on distance
-		if ( dlen >= maxd ) {
-			volume = 0.0f;
-		} else if ( dlen > mind ) {
-			float frac = idMath::ClampFloat(
-				0.0f, 1.0f, 1.0f - ( ( dlen - mind ) / ( maxd - mind ) ) );
-			if ( idSoundSystemLocal::s_quadraticFalloff.GetBool() ) {
-				frac *= frac;
-			}
-			volume *= frac;
-		} else if ( mind > 0.0f ) {
-			// we tweak the spatialization bias when you are inside the
-			// minDistance
-			spatialize = dlen / mind;
-		}
-	}
-
-	//
-	// if it is a private sound, set the volume to zero
-	// unless we match the listenerId
-	//
-	if ( parms->soundShaderFlags & SSF_PRIVATE_SOUND ) {
-		if ( sound->listenerId != listenerPrivateId ) {
-			volume = 0;
-		}
-	}
-	if ( parms->soundShaderFlags & SSF_ANTI_PRIVATE_SOUND ) {
-		if ( sound->listenerId == listenerPrivateId ) {
-			volume = 0;
-		}
-	}
-
-	//
 	// do we have anything to add?
-	//
 	if ( volume < SND_EPSILON && chan->lastVolume < SND_EPSILON ) {
 		return;
 	}
@@ -1651,117 +1655,53 @@ void idSoundWorldLocal::AddChannelContribution( idSoundEmitterLocal *sound,
 	//
 	// fetch the sound from the cache as 44kHz, 16 bit samples
 	//
-	int    offset = current44kHz - chan->trigger44kHzTime;
-	float  inputSamples[MIXBUFFER_SAMPLES * 2 + 16];
-	float *alignedInputSamples =
-		(float *)( ( ( (intptr_t)inputSamples ) + 15 ) & ~15 );
+	const int           channels = sample->objectInfo.nChannels;
+	const int           offset = current44kHz - chan->trigger44kHzTime;
+	idSlowChannel      &slowChannel = sound->GetSlowChannel( chan );
+	alignas( 16 ) float samples[MIXBUFFER_SAMPLES * 2];
 
-	if ( slowmoActive && !chan->disallowSlow ) {
-		idSlowChannel slow = sound->GetSlowChannel( chan );
+	if ( !slow ) {
+		slowChannel.Reset();
 
-		slow.AttachSoundChannel( chan );
-
-		if ( sample->objectInfo.nChannels == 2 ) {
-			// need to add a stereo path, but very few samples go through this
-			memset( alignedInputSamples, 0,
-				sizeof( alignedInputSamples[0] ) * MIXBUFFER_SAMPLES * 2 );
-		} else {
-			slow.GatherChannelSamples(
-				offset, MIXBUFFER_SAMPLES, alignedInputSamples );
-		}
-
-		sound->SetSlowChannel( chan, slow );
+		// we should probably check to make sure any looping is also to a
+		// sample with as many channels...
+		chan->GatherChannelSamples(
+			offset * channels, MIXBUFFER_SAMPLES * channels, samples );
+	} else if ( channels == 1 ) {
+		slowChannel.GatherChannelSamples(
+			*chan, slowmoSpeed, offset, MIXBUFFER_SAMPLES, samples );
 	} else {
-		sound->ResetSlowChannel( chan );
-
-		// if we are getting a stereo sample adjust accordingly
-		if ( sample->objectInfo.nChannels == 2 ) {
-			// we should probably check to make sure any looping is also to a
-			// stereo sample...
-			chan->GatherChannelSamples(
-				offset * 2, MIXBUFFER_SAMPLES * 2, alignedInputSamples );
-		} else {
-			chan->GatherChannelSamples(
-				offset, MIXBUFFER_SAMPLES, alignedInputSamples );
-		}
+		// need to add a stereo path, but very few samples go through this
+		memset( samples, 0, sizeof( samples ) );
 	}
 
 	//
-	// work out the left / right ear values
+	// mix it in, from the volumes of the last block to the ones of this
 	//
 	float ears[6];
-	if ( global || omni ) {
-		// same for all speakers
-		for ( int i = 0; i < 6; i++ ) {
-			ears[i] = idSoundSystemLocal::s_globalFraction.GetFloat() * volume;
-		}
-
-		// subwoofer
-		ears[3] = idSoundSystemLocal::s_subFraction.GetFloat() * volume;
-
-	} else {
-		CalcEars( numSpeakers, spatializedOriginInMeters, listenerPos,
-			listenerAxis, ears, spatialize );
-
-		for ( int i = 0; i < 6; i++ ) {
-			ears[i] *= volume;
-		}
-	}
-
-	// if the mask is 0, it really means do every channel
-	if ( !mask ) {
-		mask = 255;
-	}
-	// cleared mask bits set the mix volume to zero
-	for ( int i = 0; i < 6; i++ ) {
-		if ( !( mask & ( 1 << i ) ) ) {
-			ears[i] = 0;
-		}
-	}
-
-	// if sounds are generally normalized, using a mixing volume over 1.0 will
-	// almost always cause clipping noise.  If samples aren't normalized, there
-	// is a good call to allow overvolumes
-	if ( idSoundSystemLocal::s_clipVolumes.GetBool()
-		&& !( parms->soundShaderFlags & SSF_UNCLAMPED ) ) {
-		for ( int i = 0; i < 6; i++ ) {
-			if ( ears[i] > 1.0f ) {
-				ears[i] = 1.0f;
-			}
-		}
-	}
+	SpeakerVolumes( sound, chan, numSpeakers, volume, ears );
 
 	// if this is the very first mixing block, set the lastV
 	// to the current volume
 	if ( current44kHz == chan->trigger44kHzTime ) {
-		for ( j = 0; j < 6; j++ ) {
-			chan->lastV[j] = ears[j];
-		}
+		memcpy( chan->lastV, ears, sizeof( ears ) );
 	}
 
-	if ( numSpeakers == 6 ) {
-		if ( sample->objectInfo.nChannels == 1 ) {
-			SIMDProcessor->MixSoundSixSpeakerMono( finalMixBuffer,
-				alignedInputSamples, MIXBUFFER_SAMPLES, chan->lastV, ears );
-		} else {
-			SIMDProcessor->MixSoundSixSpeakerStereo( finalMixBuffer,
-				alignedInputSamples, MIXBUFFER_SAMPLES, chan->lastV, ears );
-		}
+	if ( numSpeakers == 6 && channels == 1 ) {
+		SIMDProcessor->MixSoundSixSpeakerMono(
+			finalMixBuffer, samples, MIXBUFFER_SAMPLES, chan->lastV, ears );
+	} else if ( numSpeakers == 6 ) {
+		SIMDProcessor->MixSoundSixSpeakerStereo(
+			finalMixBuffer, samples, MIXBUFFER_SAMPLES, chan->lastV, ears );
+	} else if ( channels == 1 ) {
+		SIMDProcessor->MixSoundTwoSpeakerMono(
+			finalMixBuffer, samples, MIXBUFFER_SAMPLES, chan->lastV, ears );
 	} else {
-		if ( sample->objectInfo.nChannels == 1 ) {
-			SIMDProcessor->MixSoundTwoSpeakerMono( finalMixBuffer,
-				alignedInputSamples, MIXBUFFER_SAMPLES, chan->lastV, ears );
-		} else {
-			SIMDProcessor->MixSoundTwoSpeakerStereo( finalMixBuffer,
-				alignedInputSamples, MIXBUFFER_SAMPLES, chan->lastV, ears );
-		}
+		SIMDProcessor->MixSoundTwoSpeakerStereo(
+			finalMixBuffer, samples, MIXBUFFER_SAMPLES, chan->lastV, ears );
 	}
 
-	for ( j = 0; j < 6; j++ ) {
-		chan->lastV[j] = ears[j];
-	}
-
-	soundSystemLocal.soundStats.activeSounds++;
+	memcpy( chan->lastV, ears, sizeof( ears ) );
 }
 
 /*
@@ -1821,8 +1761,6 @@ float idSoundWorldLocal::FindAmplitude( idSoundEmitterLocal *sound,
 
 		int localTriggerTimes = chan->trigger44kHzTime;
 
-		bool looping = ( parms->soundShaderFlags & SSF_LOOPING ) != 0;
-
 		// check for screen shakes
 		float shakes = parms->shakes;
 		if ( shakesOnly && shakes <= 0.0f ) {
@@ -1845,19 +1783,8 @@ float idSoundWorldLocal::FindAmplitude( idSoundEmitterLocal *sound,
 			if ( listenerPosition
 				&& !( parms->soundShaderFlags & SSF_GLOBAL ) ) {
 				// check for overrides
-				float maxd = parms->maxDistance;
-				float mind = parms->minDistance;
-
-				if ( dlen >= maxd ) {
-					volume = 0.0f;
-				} else if ( dlen > mind ) {
-					float frac = idMath::ClampFloat(
-						0, 1, 1.0f - ( ( dlen - mind ) / ( maxd - mind ) ) );
-					if ( idSoundSystemLocal::s_quadraticFalloff.GetBool() ) {
-						frac *= frac;
-					}
-					volume *= frac;
-				}
+				volume *= DistanceFalloff(
+					dlen, parms->minDistance, parms->maxDistance );
 			}
 		}
 
@@ -1876,6 +1803,9 @@ float idSoundWorldLocal::FindAmplitude( idSoundEmitterLocal *sound,
 			for ( j = 0; j < ( AMPLITUDE_SAMPLES ); j++ ) {
 				sourceBuffer[j] = j & 1 ? 32767.0f : -32767.0f;
 			}
+		} else if ( chan->leadinSample && chan->leadinSample->defaultSound ) {
+			// the beep of a missing sound is not for the lights
+			memset( sourceBuffer, 0, sizeof( sourceBuffer ) );
 		} else {
 			int offset = ( localTime - localTriggerTimes ); // offset in samples
 

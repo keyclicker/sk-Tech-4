@@ -31,45 +31,15 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
+
+// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+
+#include <algorithm>
+#include <cmath>
+
 #include "../idlib/precompiled.h"
 
 #include "snd_local.h"
-
-static idDynamicAlloc<byte> soundCacheAllocator;
-
-/*
-===================
-idSoundCache::idSoundCache()
-===================
-*/
-idSoundCache::idSoundCache() {
-	listCache.AssureSize( 1024, nullptr );
-	listCache.SetGranularity( 256 );
-	insideLevelLoad = false;
-}
-
-/*
-===================
-idSoundCache::~idSoundCache()
-===================
-*/
-idSoundCache::~idSoundCache() {
-	listCache.DeleteContents( true );
-}
-
-/*
-===================
-idSoundCache::::GetObject
-
-returns a single cached object pointer
-===================
-*/
-const idSoundSample *idSoundCache::GetObject( const int index ) const {
-	if ( index < 0 || index > listCache.Num() ) {
-		return nullptr;
-	}
-	return listCache[index];
-}
 
 /*
 ===================
@@ -78,122 +48,86 @@ idSoundCache::FindSound
 Adds a sound object to the cache and returns a handle for it.
 ===================
 */
-idSoundSample *idSoundCache::FindSound(
-	const idStr &filename, bool loadOnDemandOnly ) {
-	idStr fname;
-
-	fname = filename;
+idSoundSample *idSoundCache::FindSound( const idStr &filename ) {
+	idStr fname = filename;
 	fname.BackSlashesToSlashes();
 	fname.ToLower();
 
 	declManager->MediaPrint( "%s\n", fname.c_str() );
 
 	// check to see if object is already in cache
-	for ( int i = 0; i < listCache.Num(); i++ ) {
-		idSoundSample *def = listCache[i];
-		if ( def && def->name == fname ) {
-			def->levelLoadReferenced = true;
-			if ( def->purged && !loadOnDemandOnly ) {
-				def->Load();
+	const int key = hash.GenerateKey( fname );
+	for ( int i = hash.First( key ); i != -1; i = hash.Next( i ) ) {
+		idSoundSample *sample = samples[i].get();
+		if ( sample->name == fname ) {
+			sample->levelLoadReferenced = true;
+			if ( sample->purged ) {
+				sample->Load();
 			}
-			return def;
+			return sample;
 		}
 	}
 
 	// create a new entry
-	idSoundSample *def = new idSoundSample;
+	hash.Add( key, samples.size() );
+	samples.push_back( std::make_unique<idSoundSample>() );
+	idSoundSample *sample = samples.back().get();
 
-	int shandle = listCache.FindNull();
-	if ( shandle != -1 ) {
-		listCache[shandle] = def;
-	} else {
-		shandle = listCache.Append( def );
-	}
+	sample->name = fname;
+	sample->levelLoadReferenced = true;
 
-	def->name = fname;
-	def->levelLoadReferenced = true;
-	def->onDemand = loadOnDemandOnly;
-	def->purged = true;
+	// this may make it a default sound if it can't be loaded
+	sample->Load();
 
-	if ( !loadOnDemandOnly ) {
-		// this may make it a default sound if it can't be loaded
-		def->Load();
-	}
-
-	return def;
+	return sample;
 }
 
 /*
 ===================
 idSoundCache::ReloadSounds
-
-Completely nukes the current cache
 ===================
 */
 void idSoundCache::ReloadSounds( bool force ) {
-	int i;
-
-	for ( i = 0; i < listCache.Num(); i++ ) {
-		idSoundSample *def = listCache[i];
-		if ( def ) {
-			def->Reload( force );
-		}
+	for ( const auto &sample : samples ) {
+		sample->Reload( force );
 	}
 }
 
 /*
 ====================
-BeginLevelLoad
+idSoundCache::BeginLevelLoad
 
-Mark all file based images as currently unused,
-but don't free anything.  Calls to ImageFromFile() will
-either mark the image as used, or create a new image without
-loading the actual data.
+Mark all samples as currently unused, but don't free anything. FindSound marks
+the ones that the level uses.
 ====================
 */
 void idSoundCache::BeginLevelLoad() {
-	insideLevelLoad = true;
-
-	for ( int i = 0; i < listCache.Num(); i++ ) {
-		idSoundSample *sample = listCache[i];
-		if ( !sample ) {
-			continue;
-		}
-
+	for ( const auto &sample : samples ) {
 		if ( com_purgeAll.GetBool() ) {
 			sample->PurgeSoundSample();
 		}
-
 		sample->levelLoadReferenced = false;
 	}
 }
 
 /*
 ====================
-EndLevelLoad
+idSoundCache::EndLevelLoad
 
 Free all samples marked as unused
 ====================
 */
 void idSoundCache::EndLevelLoad() {
-	int useCount, purgeCount;
 	common->Printf( "----- idSoundCache::EndLevelLoad -----\n" );
 
-	insideLevelLoad = false;
+	int useCount = 0;
+	int purgeCount = 0;
 
-	// purge the ones we don't need
-	useCount = 0;
-	purgeCount = 0;
-	for ( int i = 0; i < listCache.Num(); i++ ) {
-		idSoundSample *sample = listCache[i];
-		if ( !sample ) {
-			continue;
-		}
+	for ( const auto &sample : samples ) {
 		if ( sample->purged ) {
 			continue;
 		}
 		if ( !sample->levelLoadReferenced ) {
-			//			common->Printf( "Purging %s\n", sample->name.c_str() );
 			purgeCount += sample->objectMemSize;
 			sample->PurgeSoundSample();
 		} else {
@@ -212,49 +146,22 @@ idSoundCache::PrintMemInfo
 ===================
 */
 void idSoundCache::PrintMemInfo( MemInfo_t *mi ) {
-	int     i, j, num = 0, total = 0;
-	int    *sortIndex;
-	idFile *f;
-
-	f = fileSystem->OpenFileWrite( mi->filebase + "_sounds.txt" );
+	idFile *f = fileSystem->OpenFileWrite( mi->filebase + "_sounds.txt" );
 	if ( !f ) {
 		return;
 	}
 
-	// count
-	for ( i = 0; i < listCache.Num(); i++, num++ ) {
-		if ( !listCache[i] ) {
-			break;
-		}
+	// the biggest first
+	std::vector<const idSoundSample *> sorted;
+	sorted.reserve( samples.size() );
+	for ( const auto &sample : samples ) {
+		sorted.push_back( sample.get() );
 	}
+	std::ranges::stable_sort(
+		sorted, std::greater{}, &idSoundSample::objectMemSize );
 
-	// sort first
-	sortIndex = new int[num];
-
-	for ( i = 0; i < num; i++ ) {
-		sortIndex[i] = i;
-	}
-
-	for ( i = 0; i < num - 1; i++ ) {
-		for ( j = i + 1; j < num; j++ ) {
-			if ( listCache[sortIndex[i]]->objectMemSize
-				< listCache[sortIndex[j]]->objectMemSize ) {
-				int temp = sortIndex[i];
-				sortIndex[i] = sortIndex[j];
-				sortIndex[j] = temp;
-			}
-		}
-	}
-
-	// print next
-	for ( i = 0; i < num; i++ ) {
-		idSoundSample *sample = listCache[sortIndex[i]];
-
-		// this is strange
-		if ( !sample ) {
-			continue;
-		}
-
+	int total = 0;
+	for ( const idSoundSample *sample : sorted ) {
 		total += sample->objectMemSize;
 		f->Printf( "%s %s\n",
 			idStr::FormatNumber( sample->objectMemSize ).c_str(),
@@ -278,27 +185,15 @@ idSoundSample
 
 /*
 ===================
-idSoundSample::idSoundSample
+idSoundSample::DownSampleShift
 ===================
 */
-idSoundSample::idSoundSample() {
-	memset( &objectInfo, 0, sizeof( waveformatex_t ) );
-	objectSize = 0;
-	objectMemSize = 0;
-	nonCacheData = nullptr;
-	defaultSound = false;
-	onDemand = false;
-	purged = false;
-	levelLoadReferenced = false;
-}
-
-/*
-===================
-idSoundSample::~idSoundSample
-===================
-*/
-idSoundSample::~idSoundSample() {
-	PurgeSoundSample();
+int idSoundSample::DownSampleShift() const {
+	switch ( objectInfo.nSamplesPerSec ) {
+		case 11025: return 2;
+		case 22050: return 1;
+		default: return 0;
+	}
 }
 
 /*
@@ -307,14 +202,26 @@ idSoundSample::LengthIn44kHzSamples
 ===================
 */
 int idSoundSample::LengthIn44kHzSamples() const {
-	// objectSize is samples
-	if ( objectInfo.nSamplesPerSec == 11025 ) {
-		return objectSize << 2;
-	} else if ( objectInfo.nSamplesPerSec == 22050 ) {
-		return objectSize << 1;
-	} else {
-		return objectSize << 0;
-	}
+	return objectSize << DownSampleShift();
+}
+
+/*
+===================
+idSoundSample::SetData
+
+The mixer sees all of the old sound or all of the new one
+===================
+*/
+void idSoundSample::SetData( const waveFormat_t &format, int numSamples,
+	soundDataPtr_t newData, bool isDefault ) {
+	const idSoundLock lock;
+
+	objectInfo = format;
+	objectSize = numSamples;
+	objectMemSize = newData->Size();
+	data = std::move( newData );
+	defaultSound = isDefault;
+	purged = false;
 }
 
 /*
@@ -323,66 +230,35 @@ idSoundSample::MakeDefault
 ===================
 */
 void idSoundSample::MakeDefault() {
-	int   i;
-	float v;
-	int   sample;
+	const int   NUM_SAMPLES = MIXBUFFER_SAMPLES * 2;
+	soundData_t beep;
 
-	memset( &objectInfo, 0, sizeof( objectInfo ) );
-
-	objectInfo.nChannels = 1;
-	objectInfo.wBitsPerSample = 16;
-	objectInfo.nSamplesPerSec = 44100;
-
-	objectSize = MIXBUFFER_SAMPLES * 2;
-	objectMemSize = objectSize * sizeof( short );
-
-	nonCacheData = (byte *)soundCacheAllocator.Alloc( objectMemSize );
-
-	short *ncd = (short *)nonCacheData;
-
-	for ( i = 0; i < MIXBUFFER_SAMPLES; i++ ) {
-		v = sin( idMath::PI * 2 * i / 64 );
-		sample = v * 0x4000;
-		ncd[i * 2 + 0] = sample;
-		ncd[i * 2 + 1] = sample;
+	beep.samples.resize( NUM_SAMPLES );
+	for ( int i = 0; i < NUM_SAMPLES; i++ ) {
+		beep.samples[i] =
+			short( sin( idMath::PI * 2 * ( i / 2 ) / 64 ) * 0x4000 );
 	}
 
-	defaultSound = true;
+	SetData( { SOUND_FORMAT_PCM, 1, PRIMARYFREQ, 16 }, NUM_SAMPLES,
+		std::make_shared<const soundData_t>( std::move( beep ) ), true );
 }
 
 /*
 ===================
-idSoundSample::CheckForDownSample
+DownSample
+
+Drops every second sample of each channel, to save memory
 ===================
 */
-void idSoundSample::CheckForDownSample() {
-	if ( !idSoundSystemLocal::s_force22kHz.GetBool() ) {
-		return;
-	}
-	if ( objectInfo.wFormatTag != WAVE_FORMAT_TAG_PCM
-		|| objectInfo.nSamplesPerSec != 44100 ) {
-		return;
-	}
-	int    shortSamples = objectSize >> 1;
-	short *converted =
-		(short *)soundCacheAllocator.Alloc( shortSamples * sizeof( short ) );
+static soundDataPtr_t DownSample( const soundData_t &data, int channels ) {
+	soundData_t half;
 
-	if ( objectInfo.nChannels == 1 ) {
-		for ( int i = 0; i < shortSamples; i++ ) {
-			converted[i] = ( (short *)nonCacheData )[i * 2];
-		}
-	} else {
-		for ( int i = 0; i < shortSamples; i += 2 ) {
-			converted[i + 0] = ( (short *)nonCacheData )[i * 2 + 0];
-			converted[i + 1] = ( (short *)nonCacheData )[i * 2 + 1];
-		}
+	half.samples.resize( data.samples.size() / 2 / channels * channels );
+	for ( size_t i = 0; i < half.samples.size(); i++ ) {
+		const size_t frame = i / channels, channel = i % channels;
+		half.samples[i] = data.samples[frame * 2 * channels + channel];
 	}
-	soundCacheAllocator.Free( nonCacheData );
-	nonCacheData = (byte *)converted;
-	objectSize >>= 1;
-	objectMemSize >>= 1;
-	objectInfo.nAvgBytesPerSec >>= 1;
-	objectInfo.nSamplesPerSec >>= 1;
+	return std::make_shared<const soundData_t>( std::move( half ) );
 }
 
 /*
@@ -391,15 +267,11 @@ idSoundSample::GetNewTimeStamp
 ===================
 */
 ID_TIME_T idSoundSample::GetNewTimeStamp() const {
-	ID_TIME_T timestamp;
+	ID_TIME_T newTimestamp;
 
-	fileSystem->ReadFile( name, nullptr, &timestamp );
-	if ( timestamp == FILE_NOT_FOUND_TIMESTAMP ) {
-		idStr oggName = name;
-		oggName.SetFileExtension( ".ogg" );
-		fileSystem->ReadFile( oggName, nullptr, &timestamp );
-	}
-	return timestamp;
+	fileSystem->ReadFile(
+		idWaveFile::FindFile( name ), nullptr, &newTimestamp );
+	return newTimestamp;
 }
 
 /*
@@ -410,81 +282,69 @@ Loads based on name, possibly doing a MakeDefault if necessary
 ===================
 */
 void idSoundSample::Load() {
-	defaultSound = false;
-	purged = false;
-
 	timestamp = GetNewTimeStamp();
 
-	if ( timestamp == FILE_NOT_FOUND_TIMESTAMP ) {
+	idWaveFile file;
+	if ( timestamp == FILE_NOT_FOUND_TIMESTAMP || !file.Load( name ) ) {
 		common->Warning(
 			"Couldn't load sound '%s' using default", name.c_str() );
 		MakeDefault();
 		return;
 	}
 
-	// load it
-	idWaveFile     fh;
-	waveformatex_t info;
+	waveFormat_t format = file.GetFormat();
 
-	if ( fh.Open( name, &info ) == -1 ) {
-		common->Warning(
-			"Couldn't load sound '%s' using default", name.c_str() );
-		MakeDefault();
-		return;
-	}
-
-	if ( info.nChannels != 1 && info.nChannels != 2 ) {
+	if ( format.nChannels != 1 && format.nChannels != 2 ) {
 		common->Warning( "idSoundSample: %s has %i channels, using default",
-			name.c_str(), info.nChannels );
-		fh.Close();
+			name.c_str(), format.nChannels );
 		MakeDefault();
 		return;
 	}
 
-	if ( info.wBitsPerSample != 16 ) {
+	if ( format.wBitsPerSample != 16 ) {
 		common->Warning(
 			"idSoundSample: %s is %dbits, expected 16bits using default",
-			name.c_str(), info.wBitsPerSample );
-		fh.Close();
+			name.c_str(), format.wBitsPerSample );
 		MakeDefault();
 		return;
 	}
 
-	if ( info.nSamplesPerSec != 44100 && info.nSamplesPerSec != 22050
-		&& info.nSamplesPerSec != 11025 ) {
+	if ( format.nSamplesPerSec != 44100 && format.nSamplesPerSec != 22050
+		&& format.nSamplesPerSec != 11025 ) {
 		common->Warning( "idSoundCache: %s is %dHz, expected 11025, 22050 or "
 						 "44100 Hz. Using default",
-			name.c_str(), info.nSamplesPerSec );
-		fh.Close();
+			name.c_str(), format.nSamplesPerSec );
 		MakeDefault();
 		return;
 	}
 
-	objectInfo = info;
-	objectSize = fh.GetOutputSize();
-	objectMemSize = fh.GetMemorySize();
-
-	nonCacheData = (byte *)soundCacheAllocator.Alloc( objectMemSize );
-	fh.Read( nonCacheData, objectMemSize, nullptr );
+	int            numSamples = file.GetNumSamples();
+	soundDataPtr_t newData = file.TakeData();
 
 	// optionally convert it to 22kHz to save memory
-	CheckForDownSample();
+	if ( idSoundSystemLocal::s_force22kHz.GetBool()
+		&& format.format == SOUND_FORMAT_PCM
+		&& format.nSamplesPerSec == 44100 ) {
+		newData = DownSample( *newData, format.nChannels );
+		numSamples = newData->samples.size();
+		format.nSamplesPerSec /= 2;
+	}
 
-	fh.Close();
+	SetData( format, numSamples, std::move( newData ), false );
 }
 
 /*
 ===================
 idSoundSample::PurgeSoundSample
+
+A decoder that is playing it keeps its data until it is done
 ===================
 */
 void idSoundSample::PurgeSoundSample() {
-	purged = true;
+	const idSoundLock lock;
 
-	if ( nonCacheData ) {
-		soundCacheAllocator.Free( nonCacheData );
-		nonCacheData = nullptr;
-	}
+	data = nullptr;
+	purged = true;
 }
 
 /*
@@ -493,57 +353,12 @@ idSoundSample::Reload
 ===================
 */
 void idSoundSample::Reload( bool force ) {
-	if ( !force ) {
-		ID_TIME_T newTimestamp;
+	const ID_TIME_T newTimestamp = GetNewTimeStamp();
 
-		// check the timestamp
-		newTimestamp = GetNewTimeStamp();
-
-		if ( newTimestamp == FILE_NOT_FOUND_TIMESTAMP ) {
-			if ( !defaultSound ) {
-				common->Warning(
-					"Couldn't load sound '%s' using default", name.c_str() );
-				MakeDefault();
-			}
-			return;
-		}
-		if ( newTimestamp == timestamp ) {
-			return; // don't need to reload it
-		}
+	if ( newTimestamp == timestamp && !force ) {
+		return; // don't need to reload it
 	}
 
 	common->Printf( "reloading %s\n", name.c_str() );
-	PurgeSoundSample();
 	Load();
-}
-
-/*
-===================
-idSoundSample::FetchFromCache
-
-Returns true on success.
-===================
-*/
-bool idSoundSample::FetchFromCache( int offset, const byte **output,
-	int *position, int *size, const bool allowIO ) {
-	offset &= 0xfffffffe;
-
-	if ( objectSize == 0 || offset < 0
-		|| offset > objectSize * (int)sizeof( short ) || !nonCacheData ) {
-		return false;
-	}
-
-	if ( output ) {
-		*output = nonCacheData + offset;
-	}
-	if ( position ) {
-		*position = 0;
-	}
-	if ( size ) {
-		*size = objectSize * sizeof( short ) - offset;
-		if ( *size > SCACHE_SIZE ) {
-			*size = SCACHE_SIZE;
-		}
-	}
-	return true;
 }

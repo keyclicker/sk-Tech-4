@@ -42,391 +42,139 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include <stb_vorbis.c> // NOLINT(bugprone-suspicious-include)
 
 /*
-==============================================================================
-
-  OggVorbis file loading/decoding with stb_vorbis.
-
-==============================================================================
-*/
-
-/*
 ====================
-idWaveFile::OpenOGG
+idSampleDecoder::~idSampleDecoder
 ====================
 */
-int idWaveFile::OpenOGG( const char *strFileName, waveformatex_t *pwfx ) {
-	int error;
-
-	memset( pwfx, 0, sizeof( waveformatex_t ) );
-
-	mhmmio = fileSystem->OpenFileRead( strFileName );
-	if ( !mhmmio ) {
-		return -1;
-	}
-
-	const int fileSize = mhmmio->Length();
-	oggData = (byte *)Mem_Alloc( fileSize );
-	mhmmio->Read( oggData, fileSize );
-
-	ogg = stb_vorbis_open_memory( oggData, fileSize, &error, nullptr );
-	if ( !ogg ) {
-		common->Warning( "'%s': stb_vorbis error %d", strFileName, error );
-		CloseOGG();
-		return -1;
-	}
-
-	mfileTime = mhmmio->Timestamp();
-
-	const stb_vorbis_info info = stb_vorbis_get_info( ogg );
-
-	mpwfx.Format.nSamplesPerSec = info.sample_rate;
-	mpwfx.Format.nChannels = info.channels;
-	mpwfx.Format.wBitsPerSample = sizeof( short ) * 8;
-
-	// pcm samples * num channels
-	mdwSize = stb_vorbis_stream_length_in_samples( ogg ) * info.channels;
-	mbIsReadingFromMemory = false;
-
-	if ( idSoundSystemLocal::s_realTimeDecoding.GetBool() ) {
-		// hand out the encoded file
-		CloseOGG();
-
-		mpwfx.Format.wFormatTag = WAVE_FORMAT_TAG_OGG;
-		mhmmio = fileSystem->OpenFileRead( strFileName );
-		mMemSize = fileSize;
-
-	} else {
-		mpwfx.Format.wFormatTag = WAVE_FORMAT_TAG_PCM;
-		mMemSize = mdwSize * sizeof( short );
-	}
-
-	memcpy( pwfx, &mpwfx, sizeof( waveformatex_t ) );
-
-	isOgg = true;
-
-	return 0;
+idSampleDecoder::~idSampleDecoder() {
+	Clear();
 }
 
 /*
 ====================
-idWaveFile::ReadOGG
+idSampleDecoder::Clear
 ====================
 */
-int idWaveFile::ReadOGG( byte *pBuffer, int dwSizeToRead, int *pdwSizeRead ) {
-	const int channels = mpwfx.Format.nChannels;
-	short    *bufferPtr = (short *)pBuffer;
-	int       total = dwSizeToRead / sizeof( short );
-
-	while ( total >= channels ) {
-		// takes a number of shorts and returns a number of samples per channel
-		int ret = stb_vorbis_get_samples_short_interleaved(
-			ogg, channels, bufferPtr, total );
-		if ( ret == 0 ) {
-			break;
-		}
-		bufferPtr += ret * channels;
-		total -= ret * channels;
-	}
-
-	dwSizeToRead = (byte *)bufferPtr - pBuffer;
-
-	if ( pdwSizeRead != nullptr ) {
-		*pdwSizeRead = dwSizeToRead;
-	}
-
-	return dwSizeToRead;
-}
-
-/*
-====================
-idWaveFile::CloseOGG
-====================
-*/
-int idWaveFile::CloseOGG() {
-	if ( oggData == nullptr ) {
-		return -1;
-	}
-
+void idSampleDecoder::Clear() {
 	stb_vorbis_close( ogg );
 	ogg = nullptr;
 
-	Mem_Free( oggData );
-	oggData = nullptr;
-
-	fileSystem->CloseFile( mhmmio );
-	mhmmio = nullptr;
-
-	return 0;
-}
-
-/*
-==============================================================================
-
-  idSampleDecoderLocal
-
-==============================================================================
-*/
-
-class idSampleDecoderLocal : public idSampleDecoder {
-public:
-	void Decode( idSoundSample *sample, int sampleOffset44k, int sampleCount44k,
-		float *dest ) override;
-	void ClearDecoder() override;
-	idSoundSample *GetSample() const override;
-	int GetLastDecodeTime() const override;
-
-	void Clear();
-	int DecodePCM( idSoundSample *sample, int sampleOffset44k,
-		int sampleCount44k, float *dest );
-	int DecodeOGG( idSoundSample *sample, int sampleOffset44k,
-		int sampleCount44k, float *dest );
-
-private:
-	bool           failed;           // set if decoding failed
-	int            lastFormat;       // last format being decoded
-	idSoundSample *lastSample;       // last sample being decoded
-	int            lastSampleOffset; // last offset into the decoded sample
-	int            lastDecodeTime;   // last time decoding sound
-
-	stb_vorbis *ogg; // decodes the nonCacheData of the lastSample
-};
-
-idBlockAlloc<idSampleDecoderLocal, 64> sampleDecoderAllocator;
-
-/*
-====================
-idSampleDecoder::Shutdown
-====================
-*/
-void idSampleDecoder::Shutdown() {
-	sampleDecoderAllocator.Shutdown();
-}
-
-/*
-====================
-idSampleDecoder::Alloc
-====================
-*/
-idSampleDecoder *idSampleDecoder::Alloc() {
-	idSampleDecoderLocal *decoder = sampleDecoderAllocator.Alloc();
-	decoder->Clear();
-	return decoder;
-}
-
-/*
-====================
-idSampleDecoder::Free
-====================
-*/
-void idSampleDecoder::Free( idSampleDecoder *decoder ) {
-	idSampleDecoderLocal *localDecoder =
-		static_cast<idSampleDecoderLocal *>( decoder );
-	localDecoder->ClearDecoder();
-	sampleDecoderAllocator.Free( localDecoder );
-}
-
-/*
-====================
-idSampleDecoderLocal::Clear
-====================
-*/
-void idSampleDecoderLocal::Clear() {
 	failed = false;
-	lastFormat = WAVE_FORMAT_TAG_PCM;
 	lastSample = nullptr;
+	lastData = nullptr;
 	lastSampleOffset = 0;
 	lastDecodeTime = 0;
-	ogg = nullptr;
 }
 
 /*
 ====================
-idSampleDecoderLocal::ClearDecoder
+idSampleDecoder::ClearDecoder
 ====================
 */
-void idSampleDecoderLocal::ClearDecoder() {
-	Sys_EnterCriticalSection( CRITICAL_SECTION_ONE );
-
-	switch ( lastFormat ) {
-		case WAVE_FORMAT_TAG_PCM: {
-			break;
-		}
-		case WAVE_FORMAT_TAG_OGG: {
-			stb_vorbis_close( ogg );
-			break;
-		}
-	}
-
+void idSampleDecoder::ClearDecoder() {
+	const idSoundLock lock( CRITICAL_SECTION_ONE );
 	Clear();
-
-	Sys_LeaveCriticalSection( CRITICAL_SECTION_ONE );
 }
 
 /*
 ====================
-idSampleDecoderLocal::GetSample
+idSampleDecoder::Decode
 ====================
 */
-idSoundSample *idSampleDecoderLocal::GetSample() const {
-	return lastSample;
-}
-
-/*
-====================
-idSampleDecoderLocal::GetLastDecodeTime
-====================
-*/
-int idSampleDecoderLocal::GetLastDecodeTime() const {
-	return lastDecodeTime;
-}
-
-/*
-====================
-idSampleDecoderLocal::Decode
-====================
-*/
-void idSampleDecoderLocal::Decode( idSoundSample *sample, int sampleOffset44k,
+void idSampleDecoder::Decode( const idSoundSample *sample, int sampleOffset44k,
 	int sampleCount44k, float *dest ) {
-	int readSamples44k;
-
-	if ( sample->objectInfo.wFormatTag != lastFormat || sample != lastSample ) {
-		ClearDecoder();
-	}
-
-	lastDecodeTime = soundSystemLocal.CurrentSoundTime;
-
-	if ( failed ) {
-		memset( dest, 0, sampleCount44k * sizeof( dest[0] ) );
-		return;
-	}
-
 	// samples can be decoded both from the sound thread and the main thread for
 	// shakes
-	Sys_EnterCriticalSection( CRITICAL_SECTION_ONE );
+	const idSoundLock lock( CRITICAL_SECTION_ONE );
 
-	switch ( sample->objectInfo.wFormatTag ) {
-		case WAVE_FORMAT_TAG_PCM: {
-			readSamples44k =
-				DecodePCM( sample, sampleOffset44k, sampleCount44k, dest );
-			break;
-		}
-		case WAVE_FORMAT_TAG_OGG: {
-			readSamples44k =
-				DecodeOGG( sample, sampleOffset44k, sampleCount44k, dest );
-			break;
-		}
-		default: {
-			readSamples44k = 0;
-			break;
-		}
+	// Another sample, or it was reloaded. One that was purged plays to its end
+	if ( sample != lastSample
+		|| ( sample->data && sample->data != lastData ) ) {
+		Clear();
+		lastSample = sample;
+		lastData = sample->data;
 	}
 
-	Sys_LeaveCriticalSection( CRITICAL_SECTION_ONE );
+	lastDecodeTime = soundSystemLocal.CurrentSoundTime.load();
 
-	if ( readSamples44k < sampleCount44k ) {
-		memset( dest + readSamples44k, 0,
-			( sampleCount44k - readSamples44k ) * sizeof( dest[0] ) );
+	int readSamples44k = 0;
+	if ( !failed && lastData ) {
+		const int shift = sample->DownSampleShift();
+		const int sampleOffset = sampleOffset44k >> shift;
+		const int sampleCount = sampleCount44k >> shift;
+
+		const int readSamples = sample->objectInfo.format == SOUND_FORMAT_OGG
+			? DecodeOGG( sample, sampleOffset, sampleCount, dest )
+			: DecodePCM( sample, sampleOffset, sampleCount, dest );
+		readSamples44k = readSamples << shift;
 	}
+
+	memset( dest + readSamples44k, 0,
+		( sampleCount44k - readSamples44k ) * sizeof( dest[0] ) );
 }
 
 /*
 ====================
-idSampleDecoderLocal::DecodePCM
+idSampleDecoder::DecodePCM
+
+Returns the number of samples read.
 ====================
 */
-int idSampleDecoderLocal::DecodePCM( idSoundSample *sample, int sampleOffset44k,
-	int sampleCount44k, float *dest ) {
-	const byte *first;
-	int         pos, size, readSamples;
-
-	lastFormat = WAVE_FORMAT_TAG_PCM;
-	lastSample = sample;
-
-	int shift = 22050 / sample->objectInfo.nSamplesPerSec;
-	int sampleOffset = sampleOffset44k >> shift;
-	int sampleCount = sampleCount44k >> shift;
-
-	if ( sample->nonCacheData == nullptr ) {
-		// this should never happen ( note: I've seen that happen with the main
-		// thread down in idGameLocal::MapClear clearing entities - TTimo )
-		assert( false );
-		failed = true;
+int idSampleDecoder::DecodePCM( const idSoundSample *sample, int sampleOffset,
+	int sampleCount, float *dest ) {
+	const int available = int( lastData->samples.size() ) - sampleOffset;
+	const int readSamples = Min( sampleCount, available );
+	if ( readSamples <= 0 ) {
 		return 0;
-	}
-
-	if ( !sample->FetchFromCache(
-			 sampleOffset * sizeof( short ), &first, &pos, &size, false ) ) {
-		failed = true;
-		return 0;
-	}
-
-	if ( size - pos < sampleCount * sizeof( short ) ) {
-		readSamples = ( size - pos ) / sizeof( short );
-	} else {
-		readSamples = sampleCount;
 	}
 
 	// duplicate samples for 44kHz output
-	SIMDProcessor->UpSamplePCMTo44kHz( dest, (const short *)( first + pos ),
-		readSamples, sample->objectInfo.nSamplesPerSec,
-		sample->objectInfo.nChannels );
+	SIMDProcessor->UpSamplePCMTo44kHz( dest,
+		lastData->samples.data() + sampleOffset, readSamples,
+		sample->objectInfo.nSamplesPerSec, sample->objectInfo.nChannels );
 
-	return ( readSamples << shift );
+	return readSamples;
 }
 
 /*
 ====================
-idSampleDecoderLocal::DecodeOGG
+idSampleDecoder::DecodeOGG
+
+Returns the number of samples read.
 ====================
 */
-int idSampleDecoderLocal::DecodeOGG( idSoundSample *sample, int sampleOffset44k,
-	int sampleCount44k, float *dest ) {
-	int readSamples, totalSamples;
-
-	int shift = 22050 / sample->objectInfo.nSamplesPerSec;
-	int sampleOffset = sampleOffset44k >> shift;
-	int sampleCount = sampleCount44k >> shift;
+int idSampleDecoder::DecodeOGG( const idSoundSample *sample, int sampleOffset,
+	int sampleCount, float *dest ) {
+	const int channels = sample->objectInfo.nChannels;
+	const int shift = sample->DownSampleShift();
 
 	// open OGG file if not yet opened
-	if ( lastSample == nullptr ) {
-		if ( sample->nonCacheData == nullptr ) {
-			// this should never happen
-			assert( false );
-			failed = true;
-			return 0;
-		}
+	if ( !ogg ) {
 		int error;
-		ogg = stb_vorbis_open_memory(
-			sample->nonCacheData, sample->objectMemSize, &error, nullptr );
-		if ( ogg == nullptr ) {
+		ogg = stb_vorbis_open_memory( lastData->encoded.data(),
+			lastData->encoded.size(), &error, nullptr );
+		if ( !ogg ) {
 			failed = true;
 			return 0;
 		}
-		lastFormat = WAVE_FORMAT_TAG_OGG;
-		lastSample = sample;
 	}
 
 	// seek to the right offset if necessary
 	if ( sampleOffset != lastSampleOffset ) {
-		if ( !stb_vorbis_seek(
-				 ogg, sampleOffset / sample->objectInfo.nChannels ) ) {
+		if ( !stb_vorbis_seek( ogg, sampleOffset / channels ) ) {
 			failed = true;
 			return 0;
 		}
 	}
 
-	lastSampleOffset = sampleOffset;
-
-	// decode OGG samples
-	const int channels = sample->objectInfo.nChannels;
-	totalSamples = sampleCount;
-	readSamples = 0;
-	while ( totalSamples >= channels ) {
+	int readSamples = 0;
+	while ( sampleCount - readSamples >= channels ) {
 		float  decoded[2][MIXBUFFER_SAMPLES];
 		float *samples[2] = { decoded[0], decoded[1] };
 
 		int ret = stb_vorbis_get_samples_float( ogg, channels, samples,
-			Min( totalSamples / channels, MIXBUFFER_SAMPLES ) );
+			Min(
+				( sampleCount - readSamples ) / channels, MIXBUFFER_SAMPLES ) );
 		if ( ret == 0 ) {
 			// the caller clears what is missing at the end of the stream
 			failed = ( stb_vorbis_get_error( ogg ) != VORBIS__no_error );
@@ -438,10 +186,9 @@ int idSampleDecoderLocal::DecodeOGG( idSoundSample *sample, int sampleOffset44k,
 			samples, ret, sample->objectInfo.nSamplesPerSec, channels );
 
 		readSamples += ret;
-		totalSamples -= ret;
 	}
 
-	lastSampleOffset += readSamples;
+	lastSampleOffset = sampleOffset + readSamples;
 
-	return ( readSamples << shift );
+	return readSamples;
 }

@@ -32,315 +32,179 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
+#include <algorithm>
+#include <limits>
+
 #include "../idlib/precompiled.h"
 
 #include "snd_local.h"
 
-//-----------------------------------------------------------------------------
-// Name: idWaveFile::idWaveFile()
-// Desc: Constructs the class.  Call Open() to open a wave file for reading.
-//       Then call Read() as needed.  Calling the destructor or Close()
-//       will close the file.
-//-----------------------------------------------------------------------------
-idWaveFile::idWaveFile() {
-	memset( &mpwfx, 0, sizeof( waveformatextensible_t ) );
-	mhmmio = nullptr;
-	mdwSize = 0;
-	mseekBase = 0;
-	mbIsReadingFromMemory = false;
-	mpbData = nullptr;
-	ogg = nullptr;
-	oggData = nullptr;
-	isOgg = false;
+#define STB_VORBIS_HEADER_ONLY
+#include <stb_vorbis.c> // NOLINT(bugprone-suspicious-include)
+
+/*
+================
+ReadFile
+================
+*/
+static std::vector<byte> ReadFile( const char *fileName ) {
+	std::vector<byte> file;
+
+	if ( idFile *f = fileSystem->OpenFileRead( fileName ) ) {
+		file.resize( Max( f->Length(), 0 ) );
+		file.resize( Max( f->Read( file.data(), file.size() ), 0 ) );
+		fileSystem->CloseFile( f );
+	}
+	return file;
 }
 
-//-----------------------------------------------------------------------------
-// Name: idWaveFile::~idWaveFile()
-// Desc: Destructs the class
-//-----------------------------------------------------------------------------
-idWaveFile::~idWaveFile() {
-	Close();
+/*
+================
+ReadLittle
 
-	if ( mbIsReadingFromMemory && mpbData ) {
-		Mem_Free( mpbData );
-	}
+A number of 2 or 4 bytes, whose place is known to be inside the file
+================
+*/
+template<typename T>
+static T ReadLittle( std::span<const byte> file, size_t offset ) {
+	T value;
 
-	memset( &mpwfx, 0, sizeof( waveformatextensible_t ) );
-}
-
-//-----------------------------------------------------------------------------
-// Name: idWaveFile::Open()
-// Desc: Opens a wave file for reading
-//-----------------------------------------------------------------------------
-int idWaveFile::Open( const char *strFileName, waveformatex_t *pwfx ) {
-	mbIsReadingFromMemory = false;
-
-	mpbData = nullptr;
-	mpbDataCur = mpbData;
-
-	if ( strFileName == nullptr ) {
-		return -1;
-	}
-
-	idStr name = strFileName;
-
-	// note: used to only check for .wav when making a build
-	name.SetFileExtension( ".ogg" );
-	if ( fileSystem->ReadFile( name, nullptr, nullptr ) != -1 ) {
-		return OpenOGG( name, pwfx );
-	}
-
-	memset( &mpwfx, 0, sizeof( waveformatextensible_t ) );
-
-	mhmmio = fileSystem->OpenFileRead( strFileName );
-	if ( !mhmmio ) {
-		mdwSize = 0;
-		return -1;
-	}
-	if ( mhmmio->Length() <= 0 ) {
-		mhmmio = nullptr;
-		return -1;
-	}
-	if ( ReadMMIO() != 0 ) {
-		// ReadMMIO will fail if its an not a wave file
-		Close();
-		return -1;
-	}
-
-	mfileTime = mhmmio->Timestamp();
-
-	if ( ResetFile() != 0 ) {
-		Close();
-		return -1;
-	}
-
-	// After the reset, the size of the wav file is mck.cksize so store it now
-	mdwSize = mck.cksize / sizeof( short );
-	mMemSize = mck.cksize;
-
-	if ( mck.cksize != 0xffffffff ) {
-		if ( pwfx ) {
-			memcpy( pwfx, (waveformatex_t *)&mpwfx, sizeof( waveformatex_t ) );
-		}
-		return 0;
-	}
-	return -1;
-}
-
-//-----------------------------------------------------------------------------
-// Name: idWaveFile::OpenFromMemory()
-// Desc: copy data to idWaveFile member variable from memory
-//-----------------------------------------------------------------------------
-int idWaveFile::OpenFromMemory(
-	short *pbData, int ulDataSize, waveformatextensible_t *pwfx ) {
-	mpwfx = *pwfx;
-	mulDataSize = ulDataSize;
-	mpbData = pbData;
-	mpbDataCur = mpbData;
-	mdwSize = ulDataSize / sizeof( short );
-	mMemSize = ulDataSize;
-	mbIsReadingFromMemory = true;
-
-	return 0;
-}
-
-//-----------------------------------------------------------------------------
-// Name: idWaveFile::ReadMMIO()
-// Desc: Support function for reading from a multimedia I/O stream.
-//       mhmmio must be valid before calling.  This function uses it to
-//       update mckRiff, and mpwfx.
-//-----------------------------------------------------------------------------
-int idWaveFile::ReadMMIO() {
-	mminfo_t        ckIn;          // chunk info. for general use.
-	pcmwaveformat_t pcmWaveFormat; // Temp PCM structure to load in.
-
-	memset( &mpwfx, 0, sizeof( waveformatextensible_t ) );
-
-	mhmmio->Read( &mckRiff, 12 );
-	assert( !isOgg );
-	mckRiff.ckid = LittleLong( mckRiff.ckid );
-	mckRiff.cksize = LittleLong( mckRiff.cksize );
-	mckRiff.fccType = LittleLong( mckRiff.fccType );
-	mckRiff.dwDataOffset = 12;
-
-	// Check to make sure this is a valid wave file
-	if ( ( mckRiff.ckid != fourcc_riff )
-		|| ( mckRiff.fccType != mmioFOURCC( 'W', 'A', 'V', 'E' ) ) ) {
-		return -1;
-	}
-
-	// Search the input file for for the 'fmt ' chunk.
-	ckIn.dwDataOffset = 12;
-	do {
-		if ( 8 != mhmmio->Read( &ckIn, 8 ) ) {
-			return -1;
-		}
-		assert( !isOgg );
-		ckIn.ckid = LittleLong( ckIn.ckid );
-		ckIn.cksize = LittleLong( ckIn.cksize );
-		ckIn.dwDataOffset += ckIn.cksize - 8;
-	} while ( ckIn.ckid != mmioFOURCC( 'f', 'm', 't', ' ' ) );
-
-	// Expect the 'fmt' chunk to be at least as large as <PCMWAVEFORMAT>;
-	// if there are extra parameters at the end, we'll ignore them
-	if ( ckIn.cksize < sizeof( pcmwaveformat_t ) ) {
-		return -1;
-	}
-
-	// Read the 'fmt ' chunk into <pcmWaveFormat>.
-	if ( mhmmio->Read( &pcmWaveFormat, sizeof( pcmWaveFormat ) )
-		!= sizeof( pcmWaveFormat ) ) {
-		return -1;
-	}
-	assert( !isOgg );
-	pcmWaveFormat.wf.wFormatTag = LittleShort( pcmWaveFormat.wf.wFormatTag );
-	pcmWaveFormat.wf.nChannels = LittleShort( pcmWaveFormat.wf.nChannels );
-	pcmWaveFormat.wf.nSamplesPerSec =
-		LittleLong( pcmWaveFormat.wf.nSamplesPerSec );
-	pcmWaveFormat.wf.nAvgBytesPerSec =
-		LittleLong( pcmWaveFormat.wf.nAvgBytesPerSec );
-	pcmWaveFormat.wf.nBlockAlign = LittleShort( pcmWaveFormat.wf.nBlockAlign );
-	pcmWaveFormat.wBitsPerSample = LittleShort( pcmWaveFormat.wBitsPerSample );
-
-	// Copy the bytes from the pcm structure to the waveformatex_t structure
-	memcpy( &mpwfx, &pcmWaveFormat, sizeof( pcmWaveFormat ) );
-
-	// Allocate the waveformatex_t, but if its not pcm format, read the next
-	// word, and thats how many extra bytes to allocate.
-	if ( pcmWaveFormat.wf.wFormatTag == WAVE_FORMAT_TAG_PCM ) {
-		mpwfx.Format.cbSize = 0;
+	memcpy( &value, &file[offset], sizeof( value ) );
+	if constexpr ( sizeof( T ) == 2 ) {
+		return LittleShort( value );
 	} else {
-		return -1; // we don't handle these (32 bit wavefiles, etc)
-	}
-
-	return 0;
-}
-
-//-----------------------------------------------------------------------------
-// Name: idWaveFile::ResetFile()
-// Desc: Resets the internal mck pointer so reading starts from the
-//       beginning of the file again
-//-----------------------------------------------------------------------------
-int idWaveFile::ResetFile() {
-	if ( mbIsReadingFromMemory ) {
-		mpbDataCur = mpbData;
-	} else {
-		if ( mhmmio == nullptr ) {
-			return -1;
-		}
-
-		// Seek to the data
-		if ( -1
-			== mhmmio->Seek(
-				mckRiff.dwDataOffset + sizeof( fourcc ), FS_SEEK_SET ) ) {
-			return -1;
-		}
-
-		// Search the input file for for the 'fmt ' chunk.
-		mck.ckid = 0;
-		do {
-			byte ioin;
-			if ( !mhmmio->Read( &ioin, 1 ) ) {
-				return -1;
-			}
-			mck.ckid = ( mck.ckid >> 8 ) | ( ioin << 24 );
-		} while ( mck.ckid != mmioFOURCC( 'd', 'a', 't', 'a' ) );
-
-		mhmmio->Read( &mck.cksize, 4 );
-		assert( !isOgg );
-		mck.cksize = LittleLong( mck.cksize );
-		mseekBase = mhmmio->Tell();
-	}
-
-	return 0;
-}
-
-//-----------------------------------------------------------------------------
-// Name: idWaveFile::Read()
-// Desc: Reads section of data from a wave file into pBuffer and returns
-//       how much read in pdwSizeRead, reading not more than dwSizeToRead.
-//       This uses mck to determine where to start reading from.  So
-//       subsequent calls will be continue where the last left off unless
-//       Reset() is called.
-//-----------------------------------------------------------------------------
-int idWaveFile::Read( byte *pBuffer, int dwSizeToRead, int *pdwSizeRead ) {
-	if ( ogg != nullptr ) {
-		return ReadOGG( pBuffer, dwSizeToRead, pdwSizeRead );
-
-	} else if ( mbIsReadingFromMemory ) {
-		if ( mpbDataCur == nullptr ) {
-			return -1;
-		}
-		if ( (byte *)( mpbDataCur + dwSizeToRead )
-			> (byte *)( mpbData + mulDataSize ) ) {
-			dwSizeToRead = mulDataSize - (int)( mpbDataCur - mpbData );
-		}
-		SIMDProcessor->Memcpy( pBuffer, mpbDataCur, dwSizeToRead );
-		mpbDataCur += dwSizeToRead;
-
-		if ( pdwSizeRead != nullptr ) {
-			*pdwSizeRead = dwSizeToRead;
-		}
-
-		return dwSizeToRead;
-
-	} else {
-		if ( mhmmio == nullptr ) {
-			return -1;
-		}
-		if ( pBuffer == nullptr ) {
-			return -1;
-		}
-
-		dwSizeToRead = mhmmio->Read( pBuffer, dwSizeToRead );
-		// this is hit by ogg code, which does it's own byte swapping internally
-		if ( !isOgg ) {
-			LittleRevBytes( pBuffer, 2, dwSizeToRead / 2 );
-		}
-
-		if ( pdwSizeRead != nullptr ) {
-			*pdwSizeRead = dwSizeToRead;
-		}
-
-		return dwSizeToRead;
+		return LittleLong( value );
 	}
 }
 
-//-----------------------------------------------------------------------------
-// Name: idWaveFile::Close()
-// Desc: Closes the wave file
-//-----------------------------------------------------------------------------
-int idWaveFile::Close() {
-	if ( ogg != nullptr ) {
-		return CloseOGG();
+/*
+================
+FindChunk
+
+Returns what is in the first RIFF chunk of that name, cut off where the file
+ends. Looks at every byte, as some tools pad their chunks and others don't.
+================
+*/
+static std::span<const byte> FindChunk(
+	std::span<const byte> file, const char *name ) {
+	const size_t RIFF_HEADER = 12, CHUNK_HEADER = 8;
+
+	for ( size_t i = RIFF_HEADER; i + CHUNK_HEADER <= file.size(); i++ ) {
+		if ( memcmp( &file[i], name, 4 ) != 0 ) {
+			continue;
+		}
+
+		const auto   content = file.subspan( i + CHUNK_HEADER );
+		const size_t size = ReadLittle<unsigned int>( file, i + 4 );
+		return content.first( std::min( size, content.size() ) );
 	}
-	if ( mhmmio != nullptr ) {
-		fileSystem->CloseFile( mhmmio );
-		mhmmio = nullptr;
-	}
-	return 0;
+	return {};
 }
 
-//-----------------------------------------------------------------------------
-// Name: idWaveFile::Seek()
-//-----------------------------------------------------------------------------
-int idWaveFile::Seek( int offset ) {
-	if ( ogg != nullptr ) {
-		common->FatalError( "idWaveFile::Seek: cannot seek on an OGG file\n" );
+/*
+================
+idWaveFile::FindFile
+================
+*/
+idStr idWaveFile::FindFile( const char *fileName ) {
+	idStr oggName = fileName;
+	oggName.SetFileExtension( ".ogg" );
 
-	} else if ( mbIsReadingFromMemory ) {
-		mpbDataCur = mpbData + offset;
+	const bool haveOgg = fileSystem->ReadFile( oggName, nullptr ) != -1;
+	return haveOgg ? oggName : idStr( fileName );
+}
 
-	} else {
-		if ( mhmmio == nullptr ) {
-			return -1;
-		}
+/*
+================
+idWaveFile::Load
+================
+*/
+bool idWaveFile::Load( const char *fileName ) {
+	idStr             name = FindFile( fileName );
+	std::vector<byte> file = ReadFile( name );
 
-		if ( (int)( offset + mseekBase ) == mhmmio->Tell() ) {
-			return 0;
-		}
-		mhmmio->Seek( offset + mseekBase, FS_SEEK_SET );
-		return 0;
+	const bool isOgg = name.CheckExtension( ".ogg" );
+	if ( !( isOgg ? ParseOgg( std::move( file ) ) : ParseWave( file ) ) ) {
+		return false;
 	}
-	return -1;
+
+	// the clock of the mixer couldn't count more, that is 3 hours of stereo
+	return numSamples <= std::numeric_limits<int>::max() / 4;
+}
+
+/*
+================
+idWaveFile::ParseWave
+================
+*/
+bool idWaveFile::ParseWave( std::span<const byte> file ) {
+	if ( file.size() < 12 || memcmp( &file[0], "RIFF", 4 ) != 0
+		|| memcmp( &file[8], "WAVE", 4 ) != 0 ) {
+		return false;
+	}
+
+	const std::span<const byte> description = FindChunk( file, "fmt " );
+	const int                   PCM = 1;
+	if ( description.size() < 16
+		|| ReadLittle<short>( description, 0 ) != PCM ) {
+		return false;
+	}
+
+	format.format = SOUND_FORMAT_PCM;
+	format.nChannels = ReadLittle<short>( description, 2 );
+	format.nSamplesPerSec = ReadLittle<int>( description, 4 );
+	format.wBitsPerSample = ReadLittle<short>( description, 14 );
+
+	const std::span<const byte> content = FindChunk( file, "data" );
+	numSamples = content.size() / sizeof( short );
+
+	if ( numSamples > 0 ) {
+		data.samples.resize( numSamples );
+		memcpy(
+			data.samples.data(), content.data(), numSamples * sizeof( short ) );
+		LittleRevBytes( data.samples.data(), sizeof( short ), numSamples );
+	}
+	return true;
+}
+
+/*
+================
+idWaveFile::ParseOgg
+================
+*/
+bool idWaveFile::ParseOgg( std::vector<byte> file ) {
+	int  error = 0;
+	auto ogg = std::unique_ptr<stb_vorbis, decltype( &stb_vorbis_close )>(
+		stb_vorbis_open_memory( file.data(), file.size(), &error, nullptr ),
+		stb_vorbis_close );
+	if ( !ogg ) {
+		common->Warning( "stb_vorbis error %d", error );
+		return false;
+	}
+
+	const stb_vorbis_info info = stb_vorbis_get_info( ogg.get() );
+	const uint64_t        length =
+		uint64_t( stb_vorbis_stream_length_in_samples( ogg.get() ) )
+		* info.channels;
+	if ( length > std::numeric_limits<int>::max() ) {
+		return false;
+	}
+
+	format.nChannels = info.channels;
+	format.nSamplesPerSec = info.sample_rate;
+	format.wBitsPerSample = 16;
+	numSamples = length;
+
+	if ( idSoundSystemLocal::s_realTimeDecoding.GetBool() ) {
+		format.format = SOUND_FORMAT_OGG;
+		data.encoded = std::move( file );
+		return true;
+	}
+
+	// what is missing at the end stays silent
+	format.format = SOUND_FORMAT_PCM;
+	data.samples.resize( numSamples );
+	stb_vorbis_get_samples_short_interleaved(
+		ogg.get(), info.channels, data.samples.data(), numSamples );
+	return true;
 }

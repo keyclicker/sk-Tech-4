@@ -13,6 +13,7 @@ add_executable( sktech4-golden
 	map_test.cpp
 	save_test.cpp
 	script_test.cpp
+	sound_test.cpp
 	../Test.cpp
 )
 target_sources( sktech4-golden PRIVATE $<FILTER:
@@ -53,7 +54,7 @@ function( sktech4_add_golden_test group game )
 	# The compilers do things the sanitizer rightly reports, docs/known-bugs.md
 	# has them. It prints them and goes on. The game and its scripts have to
 	# be clean. Leaks at exit are not what this is about.
-	if( group MATCHES "script|save|game" )
+	if( group MATCHES "script|save|game|sound" )
 		set( ubsan "halt_on_error=1:print_stacktrace=1" )
 	else()
 		set( ubsan "halt_on_error=0:print_stacktrace=0" )
@@ -63,7 +64,7 @@ function( sktech4_add_golden_test group game )
 endfunction()
 
 list( GET games 0 first_game )
-foreach( group console decl files gui map )
+foreach( group console decl files gui map sound )
 	sktech4_add_golden_test( ${group} ${first_game} )
 endforeach()
 

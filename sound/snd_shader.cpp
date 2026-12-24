@@ -44,7 +44,6 @@ idSoundShader::Init
 void idSoundShader::Init() {
 	desc = "<no description>";
 	errorDuringParse = false;
-	onDemand = false;
 	numEntries = 0;
 	numLeadins = 0;
 	leadinVolume = 0;
@@ -99,20 +98,16 @@ bool idSoundShader::SetDefaultText() {
 	// if the name has .ogg in it, that will stay
 	wavname.DefaultFileExtension( ".wav" );
 
-	// if there exists a wav file with the same name
-	if ( true ) { // fileSystem->ReadFile( wavname, NULL ) != -1 ) {
-		char generated[2048];
-		idStr::snPrintf( generated, sizeof( generated ),
-			"sound %s // IMPLICITLY GENERATED\n"
-			"{\n"
-			"%s\n"
-			"}\n",
-			GetName(), wavname.c_str() );
-		SetText( generated );
-		return true;
-	} else {
-		return false;
-	}
+	// there may be no such file, then it beeps
+	char generated[2048];
+	idStr::snPrintf( generated, sizeof( generated ),
+		"sound %s // IMPLICITLY GENERATED\n"
+		"{\n"
+		"%s\n"
+		"}\n",
+		GetName(), wavname.c_str() );
+	SetText( generated );
+	return true;
 }
 
 /*
@@ -169,6 +164,7 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 	parms.soundClass = 0;
 
 	speakerMask = 0;
+	leadinVolume = 0;
 	altSound = nullptr;
 
 	for ( i = 0; i < SOUND_MAX_LIST_WAVS; i++ ) {
@@ -222,13 +218,13 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 		}
 		// reverb
 		else if ( !token.Icmp( "reverb" ) ) {
-			int reg0 = src.ParseFloat();
+			// no longer supported
+			src.ParseFloat();
 			if ( !src.ExpectTokenString( "," ) ) {
 				src.FreeSource();
 				return false;
 			}
-			int reg1 = src.ParseFloat();
-			// no longer supported
+			src.ParseFloat();
 		}
 		// volume
 		else if ( !token.Icmp( "volume" ) ) {
@@ -326,12 +322,8 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 		// omnidirectional
 		else if ( !token.Icmp( "omnidirectional" ) ) {
 			parms.soundShaderFlags |= SSF_OMNIDIRECTIONAL;
-		}
-		// onDemand can't be a parms, because we must track all references and
-		// overrides would confuse it
-		else if ( !token.Icmp( "onDemand" ) ) {
-			// no longer loading sounds on demand
-			// onDemand = true;
+		} else if ( !token.Icmp( "onDemand" ) ) {
+			// no longer supported
 		}
 
 		// the wave files
@@ -342,8 +334,8 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 				return false;
 			}
 			if ( soundSystemLocal.soundCache && numLeadins < maxSamples ) {
-				leadins[numLeadins] = soundSystemLocal.soundCache->FindSound(
-					token.c_str(), onDemand );
+				leadins[numLeadins] =
+					soundSystemLocal.soundCache->FindSound( token.c_str() );
 				numLeadins++;
 			}
 		} else if ( token.Find( ".wav", false ) != -1
@@ -369,8 +361,8 @@ bool idSoundShader::ParseShader( idLexer &src ) {
 						}
 					}
 				}
-				entries[numEntries] = soundSystemLocal.soundCache->FindSound(
-					token.c_str(), onDemand );
+				entries[numEntries] =
+					soundSystemLocal.soundCache->FindSound( token.c_str() );
 				numEntries++;
 			}
 		} else {
@@ -396,7 +388,7 @@ bool idSoundShader::CheckShakesAndOgg() const {
 	bool ret = false;
 
 	for ( i = 0; i < numLeadins; i++ ) {
-		if ( leadins[i]->objectInfo.wFormatTag == WAVE_FORMAT_TAG_OGG ) {
+		if ( leadins[i]->objectInfo.format == SOUND_FORMAT_OGG ) {
 			common->Warning(
 				"sound shader '%s' has shakes and uses OGG file '%s'",
 				GetName(), leadins[i]->name.c_str() );
@@ -404,7 +396,7 @@ bool idSoundShader::CheckShakesAndOgg() const {
 		}
 	}
 	for ( i = 0; i < numEntries; i++ ) {
-		if ( entries[i]->objectInfo.wFormatTag == WAVE_FORMAT_TAG_OGG ) {
+		if ( entries[i]->objectInfo.format == SOUND_FORMAT_OGG ) {
 			common->Warning(
 				"sound shader '%s' has shakes and uses OGG file '%s'",
 				GetName(), entries[i]->name.c_str() );

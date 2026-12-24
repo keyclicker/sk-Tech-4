@@ -34,8 +34,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
-#include <utility>
-
 #include "../idlib/precompiled.h"
 
 #include "snd_local.h"
@@ -57,7 +55,7 @@ void idSoundFade::Clear() {
 idSoundFade::FadeDbAt44kHz
 ===================
 */
-float idSoundFade::FadeDbAt44kHz( int current44kHz ) {
+float idSoundFade::FadeDbAt44kHz( int current44kHz ) const {
 	float fadeDb;
 
 	if ( current44kHz >= fadeEnd44kHz ) {
@@ -76,99 +74,11 @@ float idSoundFade::FadeDbAt44kHz( int current44kHz ) {
 //========================================================================
 
 /*
-=======================
-GeneratePermutedList
-
-Fills in elements[0] .. elements[numElements-1] with a permutation of
-0 .. numElements-1 based on the permute parameter
-
-numElements == 3
-maxPermute = 6
-permute 0 = 012
-permute 1 = 021
-permute 2 = 102
-permute 3 = 120
-permute 4 = 201
-permute 5 = 210
-=======================
-*/
-void PermuteList_r( int *list, int listLength, int permute, int maxPermute ) {
-	if ( listLength < 2 ) {
-		return;
-	}
-	permute %= maxPermute;
-	int swap = permute * listLength / maxPermute;
-	int old = list[swap];
-	list[swap] = list[0];
-	list[0] = old;
-
-	maxPermute /= listLength;
-	PermuteList_r( list + 1, listLength - 1, permute, maxPermute );
-}
-
-int Factorial( int val ) {
-	int fact = val;
-	while ( val > 1 ) {
-		val--;
-		fact *= val;
-	}
-	return fact;
-}
-
-void GeneratePermutedList( int *list, int listLength, int permute ) {
-	for ( int i = 0; i < listLength; i++ ) {
-		list[i] = i;
-	}
-
-	// we can't calculate > 12 factorial, so we can't easily build a permuted
-	// list
-	if ( listLength > 12 ) {
-		return;
-	}
-
-	// calculate listLength factorial
-	int maxPermute = Factorial( listLength );
-
-	// recursively permute
-	PermuteList_r( list, listLength, permute, maxPermute );
-}
-
-void TestPermutations() {
-	int list[SOUND_MAX_LIST_WAVS];
-
-	for ( int len = 1; len < 5; len++ ) {
-		common->Printf( "list length: %i\n", len );
-
-		int max = Factorial( len );
-		for ( int j = 0; j < max * 2; j++ ) {
-			GeneratePermutedList( list, len, j );
-			common->Printf( "%4i : ", j );
-			for ( int k = 0; k < len; k++ ) {
-				common->Printf( "%i", list[k] );
-			}
-			common->Printf( "\n" );
-		}
-	}
-}
-
-//============================================================================
-
-/*
 ===================
 idSoundChannel::idSoundChannel
 ===================
 */
 idSoundChannel::idSoundChannel() {
-	decoder = nullptr;
-	Clear();
-}
-
-/*
-===================
-idSoundChannel::~idSoundChannel
-===================
-*/
-idSoundChannel::~idSoundChannel() {
 	Clear();
 }
 
@@ -178,8 +88,6 @@ idSoundChannel::Clear
 ===================
 */
 void idSoundChannel::Clear() {
-	int j;
-
 	Stop();
 	soundShader = nullptr;
 	lastVolume = 0.0f;
@@ -188,9 +96,9 @@ void idSoundChannel::Clear() {
 	diversity = 0.0f;
 	leadinSample = nullptr;
 	trigger44kHzTime = 0;
-	for ( j = 0; j < 6; j++ ) {
-		lastV[j] = 0.0f;
-	}
+	triggerGame44kHzTime = 0;
+	disallowSlow = false;
+	memset( lastV, 0, sizeof( lastV ) );
 	memset( &parms, 0, sizeof( parms ) );
 }
 
@@ -201,8 +109,8 @@ idSoundChannel::Start
 */
 void idSoundChannel::Start() {
 	triggerState = true;
-	if ( decoder == nullptr ) {
-		decoder = idSampleDecoder::Alloc();
+	if ( !decoder ) {
+		decoder = std::make_unique<idSampleDecoder>();
 	}
 }
 
@@ -213,10 +121,7 @@ idSoundChannel::Stop
 */
 void idSoundChannel::Stop() {
 	triggerState = false;
-	if ( decoder != nullptr ) {
-		idSampleDecoder::Free( decoder );
-		decoder = nullptr;
-	}
+	decoder = nullptr;
 }
 
 /*
@@ -233,10 +138,6 @@ void idSoundChannel::GatherChannelSamples(
 	float *dest_p = dest;
 	int    len;
 
-	// Sys_DebugPrintf( "msec:%i sample:%i : %i : %i\n", Sys_Milliseconds(),
-	// soundSystemLocal.GetCurrent44kHzTime(), sampleOffset44k, sampleCount44k
-	// );	//!@#
-
 	// negative offset times will just zero fill
 	if ( sampleOffset44k < 0 ) {
 		len = -sampleOffset44k;
@@ -250,8 +151,8 @@ void idSoundChannel::GatherChannelSamples(
 	}
 
 	// grab part of the leadin sample
-	idSoundSample *leadin = leadinSample;
-	if ( !leadin || sampleOffset44k < 0 || sampleCount44k <= 0 ) {
+	const idSoundSample *leadin = leadinSample;
+	if ( !leadin || !decoder || sampleCount44k <= 0 ) {
 		memset( dest_p, 0, sampleCount44k * sizeof( dest_p[0] ) );
 		return;
 	}
@@ -277,9 +178,9 @@ void idSoundChannel::GatherChannelSamples(
 	}
 
 	// fill the remainder with looped samples
-	idSoundSample *loop = soundShader->entries[0];
+	const idSoundSample *loop = soundShader->entries[0];
 
-	if ( !loop ) {
+	if ( !loop || loop->LengthIn44kHzSamples() <= 0 ) {
 		memset( dest_p, 0, sampleCount44k * sizeof( dest_p[0] ) );
 		return;
 	}
@@ -315,28 +216,23 @@ idSoundEmitterLocal::idSoundEmitterLocal
 */
 idSoundEmitterLocal::idSoundEmitterLocal() {
 	soundWorld = nullptr;
-	Clear();
-}
-
-/*
-===============
-idSoundEmitterLocal::~idSoundEmitterLocal
-===============
-*/
-idSoundEmitterLocal::~idSoundEmitterLocal() {
+	index = 0;
+	listenerId = 0;
+	origin.Zero();
+	realDistance = 0.0f;
 	Clear();
 }
 
 /*
 ===============
 idSoundEmitterLocal::Clear
+
+  the mixer must not be running
 ===============
 */
 void idSoundEmitterLocal::Clear() {
-	int i;
-
-	for ( i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
-		channels[i].Clear();
+	for ( idSoundChannel &chan : channels ) {
+		chan.Clear();
 	}
 
 	removeStatus = REMOVE_STATUS_SAMPLEFINISHED;
@@ -391,6 +287,10 @@ void idSoundEmitterLocal::OverrideParms( const soundShaderParms_t *base,
 		out->soundClass = base->soundClass;
 	}
 	out->soundShaderFlags = base->soundShaderFlags | over->soundShaderFlags;
+
+	// maps and demos can have anything
+	out->soundClass =
+		idMath::ClampInt( 0, SOUND_MAX_CLASSES - 1, out->soundClass );
 }
 
 /*
@@ -416,33 +316,24 @@ void idSoundEmitterLocal::CheckForCompletion( int current44kHzTime ) {
 				continue;
 			}
 			const idSoundShader *shader = chan->soundShader;
-			if ( !shader ) {
+			if ( !shader || !chan->leadinSample ) {
 				continue;
 			}
 
 			// see if this channel has completed
 			if ( !( chan->parms.soundShaderFlags & SSF_LOOPING ) ) {
-				idSlowChannel slow = GetSlowChannel( chan );
+				const idSlowChannel &slow = GetSlowChannel( chan );
 
 				if ( soundWorld->slowmoActive && slow.IsActive() ) {
 					if ( slow.GetCurrentPosition().time
 						>= chan->leadinSample->LengthIn44kHzSamples() / 2 ) {
 						chan->Stop();
-						// if this was an onDemand sound, purge the sample now
-						if ( chan->leadinSample->onDemand ) {
-							chan->leadinSample->PurgeSoundSample();
-						}
 						continue;
 					}
 				} else if ( chan->trigger44kHzTime
 						+ chan->leadinSample->LengthIn44kHzSamples()
 					< current44kHzTime ) {
 					chan->Stop();
-
-					// if this was an onDemand sound, purge the sample now
-					if ( chan->leadinSample->onDemand ) {
-						chan->leadinSample->PurgeSoundSample();
-					}
 					continue;
 				}
 			}
@@ -552,6 +443,35 @@ void idSoundEmitterLocal::Spatialize(
 }
 
 /*
+===================
+IgnoresPortals
+===================
+*/
+static bool IgnoresPortals( const idSoundChannel *chan ) {
+	return ( chan->parms.soundShaderFlags & SSF_NO_OCCLUSION )
+		|| !idSoundSystemLocal::s_useOcclusion.GetBool();
+}
+
+/*
+===================
+idSoundEmitterLocal::ChannelOrigin
+===================
+*/
+const idVec3 &idSoundEmitterLocal::ChannelOrigin(
+	const idSoundChannel *chan ) const {
+	return IgnoresPortals( chan ) ? origin : spatializedOrigin;
+}
+
+/*
+===================
+idSoundEmitterLocal::ChannelDistance
+===================
+*/
+float idSoundEmitterLocal::ChannelDistance( const idSoundChannel *chan ) const {
+	return IgnoresPortals( chan ) ? realDistance : distance;
+}
+
+/*
 ==============================================================================
 
 PUBLIC FUNCTIONS
@@ -575,12 +495,8 @@ void idSoundEmitterLocal::UpdateEmitter(
 		soundWorld->writeDemo->WriteInt( index );
 		soundWorld->writeDemo->WriteVec3( origin );
 		soundWorld->writeDemo->WriteInt( listenerId );
-		soundWorld->writeDemo->WriteFloat( parms->minDistance );
-		soundWorld->writeDemo->WriteFloat( parms->maxDistance );
-		soundWorld->writeDemo->WriteFloat( parms->volume );
-		soundWorld->writeDemo->WriteFloat( parms->shakes );
-		soundWorld->writeDemo->WriteInt( parms->soundShaderFlags );
-		soundWorld->writeDemo->WriteInt( parms->soundClass );
+		idSoundWorldLocal::WriteSoundShaderParms(
+			soundWorld->writeDemo, parms );
 	}
 
 	this->origin = origin;
@@ -615,6 +531,7 @@ void idSoundEmitterLocal::Free( bool immediate ) {
 	if ( !immediate ) {
 		removeStatus = REMOVE_STATUS_WAITSAMPLEFINISHED;
 	} else {
+		const idSoundLock lock;
 		Clear();
 	}
 }
@@ -693,15 +610,12 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader,
 
 	// bump the choice if the exact sound was just played and we are NO_DUPS
 	if ( chanParms.soundShaderFlags & SSF_NO_DUPS ) {
-		idSoundSample *sample;
-		if ( shader->leadins[choice] ) {
-			sample = shader->leadins[choice];
-		} else {
-			sample = shader->entries[choice];
-		}
+		const idSoundSample *next = shader->leadins[choice]
+			? shader->leadins[choice]
+			: shader->entries[choice];
 		for ( i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
 			idSoundChannel *chan = &channels[i];
-			if ( chan->leadinSample == sample ) {
+			if ( chan->leadinSample == next ) {
 				choice = ( choice + 1 ) % shader->numEntries;
 				break;
 			}
@@ -734,7 +648,25 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader,
 		}
 	}
 
-	Sys_EnterCriticalSection();
+	idSoundSample *sample = shader->leadins[choice] ? shader->leadins[choice]
+													: shader->entries[choice];
+
+	// A level that doesn't use the sample has purged it. Load it before the
+	// mixer has to wait for us, or there is a gap in what is heard
+	if ( sample->purged ) {
+		const int start = Sys_Milliseconds();
+		sample->Load();
+		session->TimeHitch( Sys_Milliseconds() - start );
+
+		// recalculate start44kHz, because loading may have taken a fair amount
+		// of time
+		if ( !soundWorld->fpa[0] ) {
+			start44kHz =
+				soundSystemLocal.GetCurrent44kHzTime() + MIXBUFFER_SAMPLES;
+		}
+	}
+
+	const idSoundLock lock;
 
 	// kill any sound that is currently playing on this channel
 	if ( channel != SCHANNEL_ANY ) {
@@ -748,55 +680,28 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader,
 				}
 
 				chan->Stop();
-
-				// if this was an onDemand sound, purge the sample now
-				if ( chan->leadinSample->onDemand ) {
-					chan->leadinSample->PurgeSoundSample();
-				}
 				break;
 			}
 		}
 	}
 
 	// find a free channel to play the sound on
-	idSoundChannel *chan;
 	for ( i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
-		chan = &channels[i];
-		if ( !chan->triggerState ) {
+		if ( !channels[i].triggerState ) {
 			break;
 		}
 	}
 
 	if ( i == SOUND_MAX_CHANNELS ) {
 		// we couldn't find a channel for it
-		Sys_LeaveCriticalSection();
 		if ( idSoundSystemLocal::s_showStartSound.GetInteger() ) {
 			common->Printf( "no channels available\n" );
 		}
 		return 0;
 	}
 
-	chan = &channels[i];
-
-	if ( shader->leadins[choice] ) {
-		chan->leadinSample = shader->leadins[choice];
-	} else {
-		chan->leadinSample = shader->entries[choice];
-	}
-
-	// if the sample is onDemand (voice mails, etc), load it now
-	if ( chan->leadinSample->purged ) {
-		int start = Sys_Milliseconds();
-		chan->leadinSample->Load();
-		int end = Sys_Milliseconds();
-		session->TimeHitch( end - start );
-		// recalculate start44kHz, because loading may have taken a fair amount
-		// of time
-		if ( !soundWorld->fpa[0] ) {
-			start44kHz =
-				soundSystemLocal.GetCurrent44kHzTime() + MIXBUFFER_SAMPLES;
-		}
-	}
+	idSoundChannel *chan = &channels[i];
+	chan->leadinSample = sample;
 
 	if ( idSoundSystemLocal::s_showStartSound.GetInteger() ) {
 		common->Printf( "'%s'\n", chan->leadinSample->name.c_str() );
@@ -808,7 +713,7 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader,
 		chan->disallowSlow = !allowSlow;
 	}
 
-	ResetSlowChannel( chan );
+	GetSlowChannel( chan ).Reset();
 
 	// the sound will start mixing in the next async mix block
 	chan->trigger44kHzTime = start44kHz;
@@ -833,24 +738,7 @@ int idSoundEmitterLocal::StartSound( const idSoundShader *shader,
 		length /= 2; // stereo samples
 	}
 
-	// adjust the start time based on diversity for looping sounds, so they
-	// don't all start at the same point
-	if ( chan->parms.soundShaderFlags & SSF_LOOPING
-		&& !chan->leadinSample->LengthIn44kHzSamples() ) {
-		chan->trigger44kHzTime -= diversity * length;
-
-		// so we don't have to worry about the 22kHz and 11kHz expansions
-		// starting in fractional samples
-		chan->trigger44kHzTime &= ~7;
-		chan->triggerGame44kHzTime -= diversity * length;
-		chan->triggerGame44kHzTime &= ~7;
-	}
-
-	length *= 1000 / (float)PRIMARYFREQ;
-
-	Sys_LeaveCriticalSection();
-
-	return length;
+	return length * ( 1000 / (float)PRIMARYFREQ );
 }
 
 /*
@@ -871,12 +759,8 @@ void idSoundEmitterLocal::ModifySound(
 		soundWorld->writeDemo->WriteInt( SCMD_MODIFY );
 		soundWorld->writeDemo->WriteInt( index );
 		soundWorld->writeDemo->WriteInt( channel );
-		soundWorld->writeDemo->WriteFloat( parms->minDistance );
-		soundWorld->writeDemo->WriteFloat( parms->maxDistance );
-		soundWorld->writeDemo->WriteFloat( parms->volume );
-		soundWorld->writeDemo->WriteFloat( parms->shakes );
-		soundWorld->writeDemo->WriteInt( parms->soundShaderFlags );
-		soundWorld->writeDemo->WriteInt( parms->soundClass );
+		idSoundWorldLocal::WriteSoundShaderParms(
+			soundWorld->writeDemo, parms );
 	}
 
 	for ( int i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
@@ -905,8 +789,6 @@ can pass SCHANNEL_ANY
 ===================
 */
 void idSoundEmitterLocal::StopSound( const s_channelType channel ) {
-	int i;
-
 	if ( idSoundSystemLocal::s_showStartSound.GetInteger() ) {
 		common->Printf( "StopSound(%i,%i)\n", index, channel );
 	}
@@ -918,9 +800,9 @@ void idSoundEmitterLocal::StopSound( const s_channelType channel ) {
 		soundWorld->writeDemo->WriteInt( channel );
 	}
 
-	Sys_EnterCriticalSection();
+	const idSoundLock lock;
 
-	for ( i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
+	for ( int i = 0; i < SOUND_MAX_CHANNELS; i++ ) {
 		idSoundChannel *chan = &channels[i];
 
 		if ( !chan->triggerState ) {
@@ -933,16 +815,9 @@ void idSoundEmitterLocal::StopSound( const s_channelType channel ) {
 		// stop it
 		chan->Stop();
 
-		// if this was an onDemand sound, purge the sample now
-		if ( chan->leadinSample->onDemand ) {
-			chan->leadinSample->PurgeSoundSample();
-		}
-
 		chan->leadinSample = nullptr;
 		chan->soundShader = nullptr;
 	}
-
-	Sys_LeaveCriticalSection();
 }
 
 /*
@@ -1058,173 +933,54 @@ float idSoundEmitterLocal::CurrentAmplitude() {
 
 /*
 ===================
-idSoundEmitterLocal::GetSlowChannel
-===================
-*/
-idSlowChannel idSoundEmitterLocal::GetSlowChannel(
-	const idSoundChannel *chan ) {
-	return slowChannels[chan - channels];
-}
-
-/*
-===================
-idSoundEmitterLocal::SetSlowChannel
-===================
-*/
-void idSoundEmitterLocal::SetSlowChannel(
-	const idSoundChannel *chan, idSlowChannel slow ) {
-	slowChannels[chan - channels] = std::move( slow );
-}
-
-/*
-===================
-idSoundEmitterLocal::ResetSlowChannel
-===================
-*/
-void idSoundEmitterLocal::ResetSlowChannel( const idSoundChannel *chan ) {
-	int index = chan - channels;
-	slowChannels[index].Reset();
-}
-
-/*
-===================
-idSlowChannel::Reset
-===================
-*/
-void idSlowChannel::Reset() {
-	// DG: memset() on this is problematic, because lowpass
-	// (SoundFX_LowpassFast) has a vtable
-	// memset( this, 0, sizeof( *this ) );
-	active = false;
-	chan = nullptr;
-	playbackState = triggerOffset = 0;
-	lowpass.Clear();
-
-	curPosition.Set( 0 );
-	newPosition.Set( 0 );
-
-	curSampleOffset = -10000;
-	newSampleOffset = -10000;
-}
-
-/*
-===================
-idSlowChannel::AttachSoundChannel
-===================
-*/
-void idSlowChannel::AttachSoundChannel( const idSoundChannel *chan ) {
-	this->chan = chan;
-}
-
-/*
-===================
-idSlowChannel::GetSlowmoSpeed
-===================
-*/
-float idSlowChannel::GetSlowmoSpeed() {
-	idSoundWorldLocal *sw = static_cast<idSoundWorldLocal *>(
-		soundSystemLocal.GetPlayingSoundWorld() );
-
-	if ( sw ) {
-		return sw->slowmoSpeed;
-	} else {
-		return 0;
-	}
-}
-
-/*
-===================
-idSlowChannel::GenerateSlowChannel
-===================
-*/
-void idSlowChannel::GenerateSlowChannel(
-	FracTime &playPos, int sampleCount44k, float *finalBuffer ) {
-	idSoundWorldLocal *sw = static_cast<idSoundWorldLocal *>(
-		soundSystemLocal.GetPlayingSoundWorld() );
-	float in[MIXBUFFER_SAMPLES + 3], out[MIXBUFFER_SAMPLES + 3], *src, *spline,
-		slowmoSpeed;
-	int i, neededSamples, orgTime, zeroedPos, count = 0;
-
-	src = in + 2;
-	spline = out + 2;
-
-	if ( sw ) {
-		slowmoSpeed = sw->slowmoSpeed;
-	} else {
-		slowmoSpeed = 1;
-	}
-
-	neededSamples = sampleCount44k * slowmoSpeed + 4;
-	orgTime = playPos.time;
-
-	// get the channel's samples
-	chan->GatherChannelSamples( playPos.time * 2, neededSamples, src );
-	for ( i = 0; i < neededSamples >> 1; i++ ) {
-		spline[i] = src[i * 2];
-	}
-
-	// interpolate channel
-	zeroedPos = playPos.time;
-	playPos.time = 0;
-
-	for ( i = 0; i < sampleCount44k >> 1; i++, count += 2 ) {
-		float val;
-		val = spline[playPos.time];
-		src[i] = val;
-		playPos.Increment( slowmoSpeed );
-	}
-
-	// lowpass filter
-	float *in_p = in + 2, *out_p = out + 2;
-	int    numSamples = sampleCount44k >> 1;
-
-	lowpass.GetContinuitySamples( in_p[-1], in_p[-2], out_p[-1], out_p[-2] );
-	lowpass.SetParms( slowmoSpeed * 15000, 1.2f );
-
-	for ( int i = 0, count = 0; i < numSamples; i++, count += 2 ) {
-		lowpass.ProcessSample( in_p + i, out_p + i );
-		finalBuffer[count] = finalBuffer[count + 1] = out[i];
-	}
-
-	lowpass.SetContinuitySamples( in_p[numSamples - 2], in_p[numSamples - 3],
-		out_p[numSamples - 2], out_p[numSamples - 3] );
-
-	playPos.time += zeroedPos;
-}
-
-/*
-===================
 idSlowChannel::GatherChannelSamples
+
+Reads the channel at 22 kHz as fast as `speed` says, and takes away the
+frequencies above what is left of it
 ===================
 */
-void idSlowChannel::GatherChannelSamples(
-	int sampleOffset44k, int sampleCount44k, float *dest ) {
-	int state = 0;
+void idSlowChannel::GatherChannelSamples( const idSoundChannel &chan,
+	float speed, int sampleOffset44k, int sampleCount44k, float *dest ) {
+	const int sampleOffset = sampleOffset44k >> 1;
+	const int sampleCount = sampleCount44k >> 1;
 
-	// setup chan
+	speed = idMath::ClampFloat( 0.0f, 1.0f, speed );
 	active = true;
-	newSampleOffset = sampleOffset44k >> 1;
 
-	// set state
-	if ( newSampleOffset < curSampleOffset ) {
-		state = PLAYBACK_RESET;
-	} else if ( newSampleOffset > curSampleOffset ) {
-		state = PLAYBACK_ADVANCING;
+	// start again
+	if ( sampleOffset < curSampleOffset ) {
+		curPosition.Set( sampleOffset );
+	}
+	const bool advancing = sampleOffset > curSampleOffset;
+	curSampleOffset = sampleOffset;
+
+	// one more for the fraction of the position, and one for its rounding
+	const int neededSamples = int( sampleCount * speed ) + 2;
+	float     samples[MIXBUFFER_SAMPLES + 4];
+	assert( neededSamples * 2 <= MIXBUFFER_SAMPLES + 4 );
+
+	chan.GatherChannelSamples(
+		curPosition.time * 2, neededSamples * 2, samples );
+
+	// slow it down
+	float    slow[MIXBUFFER_SAMPLES / 2];
+	FracTime position;
+	position.frac = curPosition.frac;
+
+	for ( int i = 0; i < sampleCount; i++ ) {
+		slow[i] = samples[position.time * 2];
+		position.Increment( speed );
 	}
 
-	if ( state == PLAYBACK_RESET ) {
-		curPosition.Set( newSampleOffset );
+	lowpass.SetParms( speed * 15000.0f, 1.2f );
+	lowpass.Process( slow, sampleCount );
+
+	for ( int i = 0; i < sampleCount; i++ ) {
+		dest[i * 2] = dest[i * 2 + 1] = slow[i];
 	}
 
-	// set current vars
-	curSampleOffset = newSampleOffset;
-	newPosition = curPosition;
-
-	// do the slow processing
-	GenerateSlowChannel( newPosition, sampleCount44k, dest );
-
-	// finish off
-	if ( state == PLAYBACK_ADVANCING ) {
-		curPosition = newPosition;
+	if ( advancing ) {
+		position.time += curPosition.time;
+		curPosition = position;
 	}
 }
