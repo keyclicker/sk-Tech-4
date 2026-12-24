@@ -452,7 +452,6 @@ areas.
 void idRenderWorldLocal::FlowLightThroughPortals( idRenderLightLocal *light ) {
 	portalStack_t ps;
 	int           i;
-	const idVec3  origin = light->globalLightOrigin;
 
 	// if the light origin areaNum is not in a valid area,
 	// the light won't have any area refs
@@ -605,7 +604,6 @@ void idRenderWorldLocal::AddAreaEntityRefs(
 	idRenderEntityLocal *entity;
 	portalArea_t        *area;
 	viewEntity_t        *vEnt;
-	idBounds             b;
 
 	area = &portalAreas[areaNum];
 

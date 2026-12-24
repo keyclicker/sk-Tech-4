@@ -401,7 +401,6 @@ void idTextureLevel::UpdateTile(
 			break;
 		}
 
-		int byteSize = size * 4;
 		// mip-map in place
 		for ( int y = 0; y < size; y++ ) {
 			byte *in, *in2, *out;
@@ -700,7 +699,7 @@ format
 ====================
 */
 void idMegaTexture::MakeMegaTexture_f( const idCmdArgs &args ) {
-	int         columns, rows, fileSize, numBytes;
+	int         columns, fileSize, numBytes;
 	byte       *pixbuf;
 	int         row, column;
 	TargaHeader targa_header;
@@ -770,7 +769,6 @@ void idMegaTexture::MakeMegaTexture_f( const idCmdArgs &args ) {
 	}
 
 	columns = targa_header.width;
-	rows = targa_header.height;
 
 	// skip TARGA image comment
 	if ( targa_header.id_length != 0 ) {

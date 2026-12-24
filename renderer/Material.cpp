@@ -1847,13 +1847,10 @@ If there is any error during parsing, defaultShader will be set.
 */
 void idMaterial::ParseMaterial( idLexer &src ) {
 	idToken     token;
-	int         s;
 	char        buffer[1024];
 	const char *str;
 	idLexer     newSrc;
 	int         i;
-
-	s = 0;
 
 	numOps = 0;
 
@@ -2686,7 +2683,6 @@ maps are constant, but 2/3 of the surface references are.
 This is probably an optimization of dubious value.
 ==================
 */
-static int c_constant, c_variable;
 void idMaterial::CheckForConstantRegisters() {
 	if ( !pd->registersAreConstant ) {
 		return;
@@ -2698,8 +2694,7 @@ void idMaterial::CheckForConstantRegisters() {
 
 	float shaderParms[MAX_ENTITY_SHADER_PARMS];
 	memset( shaderParms, 0, sizeof( shaderParms ) );
-	viewDef_t viewDef;
-	memset( &viewDef, 0, sizeof( viewDef ) );
+	const viewDef_t viewDef = {};
 
 	EvaluateRegisters( constantRegisters, shaderParms, &viewDef, nullptr );
 }

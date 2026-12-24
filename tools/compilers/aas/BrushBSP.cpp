@@ -1341,7 +1341,7 @@ leads from the outside leaf to a specific occupied leaf.
 =============
 */
 void idBrushBSP::LeakFile( const idStr &fileName ) {
-	int               count, next, s;
+	int               next, s;
 	idVec3            mid;
 	idFile           *lineFile;
 	idBrushBSPNode   *node, *nextNode = nullptr;
@@ -1363,7 +1363,6 @@ void idBrushBSP::LeakFile( const idStr &fileName ) {
 		return;
 	}
 
-	count = 0;
 	node = outside;
 	while ( node->occupied > 1 ) {
 		// find the best portal exit
@@ -1379,7 +1378,6 @@ void idBrushBSP::LeakFile( const idStr &fileName ) {
 		node = nextNode;
 		mid = nextPortal->winding->GetCenter();
 		lineFile->Printf( "%f %f %f\n", mid[0], mid[1], mid[2] );
-		count++;
 	}
 
 	// add the origin of the entity from which the leak was found

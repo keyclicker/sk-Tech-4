@@ -97,8 +97,6 @@ void R_ListRenderEntityDefs_f( const idCmdArgs &args ) {
 		return;
 	}
 	int active = 0;
-	int totalRef = 0;
-	int totalIntr = 0;
 
 	for ( i = 0; i < tr.primaryWorld->entityDefs.Num(); i++ ) {
 		mdef = tr.primaryWorld->entityDefs[i];
@@ -113,7 +111,6 @@ void R_ListRenderEntityDefs_f( const idCmdArgs &args ) {
 			inter = inter->entityNext ) {
 			iCount++;
 		}
-		totalIntr += iCount;
 
 		// count up the references
 		int rCount = 0;
@@ -121,7 +118,6 @@ void R_ListRenderEntityDefs_f( const idCmdArgs &args ) {
 			ref = ref->ownerNext ) {
 			rCount++;
 		}
-		totalRef += rCount;
 
 		common->Printf( "%4i: %3i intr %2i refs %s\n", i, iCount, rCount,
 			mdef->parms.hModel->Name() );
@@ -1020,7 +1016,7 @@ start / end are in global world coordinates.
 guiPoint_t idRenderWorldLocal::GuiTrace(
 	qhandle_t entityHandle, const idVec3 start, const idVec3 end ) const {
 	localTrace_t      local;
-	idVec3            localStart, localEnd, bestPoint;
+	idVec3            localStart, localEnd;
 	int               j;
 	idRenderModel    *model;
 	srfTriangles_t   *tri;
@@ -1052,9 +1048,6 @@ guiPoint_t idRenderWorldLocal::GuiTrace(
 	// transform the points into local space
 	R_GlobalPointToLocal( def->modelMatrix, start, localStart );
 	R_GlobalPointToLocal( def->modelMatrix, end, localEnd );
-
-	float                 best = 99999.0;
-	const modelSurface_t *bestSurf = nullptr;
 
 	for ( j = 0; j < model->NumSurfaces(); j++ ) {
 		const modelSurface_t *surf = model->Surface( j );
@@ -1221,7 +1214,7 @@ bool idRenderWorldLocal::Trace( modelTrace_t &trace, const idVec3 &start,
 	idRenderModel       *model;
 	srfTriangles_t      *tri;
 	localTrace_t         localTrace;
-	int                  areas[128], numAreas, i, j, numSurfaces;
+	int                  areas[128], numAreas, i, j;
 	idBounds             traceBounds, bounds;
 	float                modelMatrix[16];
 	idVec3               localStart, localEnd;
@@ -1237,8 +1230,6 @@ bool idRenderWorldLocal::Trace( modelTrace_t &trace, const idVec3 &start,
 
 	// get the world areas the trace is in
 	numAreas = BoundsInAreas( traceBounds, areas, 128 );
-
-	numSurfaces = 0;
 
 	// check all areas for models
 	for ( i = 0; i < numAreas; i++ ) {
@@ -1332,8 +1323,6 @@ bool idRenderWorldLocal::Trace( modelTrace_t &trace, const idVec3 &start,
 					|| !bounds.LineIntersection( start, trace.point ) ) {
 					continue;
 				}
-
-				numSurfaces++;
 
 				// transform the points into local space
 				R_AxisToModelMatrix(

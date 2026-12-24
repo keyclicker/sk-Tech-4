@@ -1204,8 +1204,6 @@ void R_ScreenShot_f( const idCmdArgs &args ) {
 
 	int width = glConfig.vidWidth;
 	int height = glConfig.vidHeight;
-	int x = 0;
-	int y = 0;
 	int blends = 0;
 
 	switch ( args.Argc() ) {
@@ -1405,19 +1403,17 @@ Saves out env/<basename>_amb_ft.tga, etc
 ==================
 */
 void R_MakeAmbientMap_f( const idCmdArgs &args ) {
-	idStr        fullname;
-	const char  *baseName;
-	int          i;
-	renderView_t ref;
-	viewDef_t    primary;
-	int          downSample;
-	const char  *extensions[6] = {
-        "_px.tga",
-        "_nx.tga",
-        "_py.tga",
-        "_ny.tga",
-        "_pz.tga",
-        "_nz.tga",
+	idStr       fullname;
+	const char *baseName;
+	int         i;
+	viewDef_t   primary;
+	const char *extensions[6] = {
+		"_px.tga",
+		"_nx.tga",
+		"_py.tga",
+		"_ny.tga",
+		"_pz.tga",
+		"_nz.tga",
 	};
 	int   outSize;
 	byte *buffers[6];
@@ -1429,7 +1425,6 @@ void R_MakeAmbientMap_f( const idCmdArgs &args ) {
 	}
 	baseName = args.Argv( 1 );
 
-	downSample = 0;
 	if ( args.Argc() == 3 ) {
 		outSize = atoi( args.Argv( 2 ) );
 	} else {

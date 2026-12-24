@@ -1298,8 +1298,8 @@ void idCollisionModelManagerLocal::Rotation180( trace_t *results,
 	int              i, j, edgeNum;
 	float            d, maxErr, initialTan;
 	bool             model_rotated, trm_rotated;
-	idVec3           dir, vr, vup, org, at, bt;
-	idMat3           invModelAxis, endAxis, tmpAxis;
+	idVec3           vr, vup, at, bt;
+	idMat3           invModelAxis, tmpAxis;
 	idRotation       startRotation, endRotation;
 	idPluecker       plaxis;
 	cm_trmPolygon_t *poly;
