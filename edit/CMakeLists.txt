@@ -5,6 +5,7 @@
 # the engine, a test what stands in for it.
 
 add_library( edit STATIC
+	BrushOperations.cpp
 	EditDiff.cpp
 	EditDocument.cpp
 	EditDocuments.cpp
@@ -35,6 +36,7 @@ add_library( edit STATIC
 	Json.cpp
 	MapOperations.cpp
 	MapParms.cpp
+	PatchOperations.cpp
 	ProjectOperations.cpp
 )
 target_link_libraries( edit PUBLIC idlib )

@@ -398,7 +398,8 @@ void Entity_AddOperations( idEditOperationTable &table ) {
 	table.Add( {
 		.name = "entity.create",
 		.help = "Add an entity to a map. Without a `name` it gets a free one, "
-				"which is in the result.",
+				"which is in the result. For a door or another entity with a "
+				"shape, make its brushes with `brush.create --entity`.",
 		.parms = { MapParm(),
 			{ .name = "class",
 				.help = "the name of an entityDef, like `light`. "

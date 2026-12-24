@@ -53,7 +53,7 @@ JSON to a result or an error. They are in one table.
   (`idEditMap::IdOf`). It survives every change, undo and redo, and is never in
   a file.
 - A brush is an index in its entity, valid until one of the entity is deleted.
-  Patches are numbered with them.
+  Patches are numbered with them, so `brush.move` and others work on both.
 - Places and directions are in the world, in parameters and in results, whatever
   the origin of the entity is. Only in the file brushes are relative to it.
 - A map is `game/a` or `maps/game/a.map`.
@@ -128,6 +128,27 @@ JSON to a result or an error. They are in one table.
   `model` is in the game: of these only the braces are checked.
 - `class.show` is an `entityDef` for whoever sets keys of an entity: `editor_*`
   keys are the help and the types of others.
+
+## Example: a level from nothing
+
+A room, with a light and a place to start in, on the data of the demo:
+
+```sh
+sk4 project create ~/my_mod --startMap room && cd ~/my_mod
+sk4 map create room
+wall=textures/base_wall/lfwall4
+sk4 brush create room $wall --min "-256 -256 -16" --max "256 256 0"
+sk4 brush create room $wall --min "-256 -256 192" --max "256 256 208"
+sk4 brush create room $wall --min "-272 -256 0" --max "-256 256 192"
+sk4 brush create room $wall --min "256 -256 0" --max "272 256 192"
+sk4 brush create room $wall --min "-256 -272 0" --max "256 -256 192"
+sk4 brush create room $wall --min "-256 256 0" --max "256 272 192"
+sk4 entity create room light "origin=0 0 128" "light_radius=400 400 400"
+sk4 entity create room info_player_start "origin=-128 0 8" angle=0
+sk4 map check room
+sk4 project run --map "" --headless -- +dmap room +quit
+sk4 project run
+```
 
 ## Projects
 
