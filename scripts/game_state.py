@@ -80,11 +80,17 @@ def play(name, args):
             (Path(save) / game).mkdir()
             (Path(save) / game / "state.cfg").write_text(script(RUNS[name]))
 
-        command = [args.binary]
-        for key, value in {
-            "com_fixedStep": 1, "in_tty": 0,
-            "fs_basepath": args.data, "fs_savepath": save,
-        }.items():
+        settings = {"com_fixedStep": 1, "in_tty": 0}
+
+        # node.mjs mounts the folders where the web build looks for them
+        if args.binary.suffix == ".mjs":
+            command = [
+                "node", ROOT / "web/node.mjs", args.binary, args.data, save]
+        else:
+            command = [args.binary]
+            settings |= {"fs_basepath": args.data, "fs_savepath": save}
+
+        for key, value in settings.items():
             command += ["+set", key, str(value)]
         command += ["+exec", "state.cfg"]
 
@@ -193,7 +199,8 @@ def main():
     command.add_argument("out", type=Path)
     command.add_argument("--against", type=Path, metavar="REF")
     command.add_argument("--binary", type=Path,
-        default=ROOT / "build/linux-release/sktech4-headless")
+        default=ROOT / "build/linux-release/sktech4-headless",
+        help="or sktech4-headless.mjs of a web build")
     command.add_argument("--data", type=Path,
         default=Path("~/assets/doom3-demo").expanduser(),
         help="fs_basepath, the Doom 3 demo (%(default)s)")

@@ -92,7 +92,11 @@ Safety net
 By hand, module by module: warnings on, C++23, bugs, dead code, names,
 comments. `idlib` goes first, the rest in parallel
 
-- [ ] 2.5 `idlib`
+- [x] 2.5 `idlib` (#40, #45, #51, #54, #58, #62, #63, #65, #66). Left:
+      `OrthogonalBasis` keeps its bug (decision 35), `SetupCone` until
+      somebody checks real content, defines that stand for each other never
+      end; `Matrix.cpp`, `Parser.cpp` and `Frustum.cpp` still have functions
+      of hundreds of lines
 - [ ] 2.6 `framework`, `sys`
 - [ ] 2.7 `cm`, `tools`
 - [ ] 2.8 `renderer`
@@ -110,8 +114,10 @@ comments. `idlib` goes first, the rest in parallel
 
 Closing
 
-- [ ] 2.12 The same simulation in the browser and natively: `idMath` must
-      not depend on the C library's rounding
+- [x] 2.12 The same simulation in the browser and natively: `idMath` must
+      not depend on the C library's rounding (#68). Left: `sin()`, `tan()`
+      and `qsort()` in `renderer`, which only change pictures; `exp()`,
+      `log()` and `pow()`, which no simulation code calls
 - [ ] 2.13 Strict aliasing on, no sanitizer exceptions
 - [ ] Tag `stage-2-modernized-idtech4`
 

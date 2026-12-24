@@ -44,6 +44,7 @@ add_library( idlib STATIC
 	math/Quat.cpp
 	math/Rotation.cpp
 	math/Simd.cpp
+	math/Trig.cpp
 	math/Vector.cpp
 )
 

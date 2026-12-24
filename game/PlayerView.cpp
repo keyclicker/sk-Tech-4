@@ -604,7 +604,8 @@ void idPlayerView::DoubleVision(
 	if ( scale > 0.5f ) {
 		scale = 0.5f;
 	}
-	float shift = scale * sin( sqrtf( offset ) * g_dvFrequency.GetFloat() );
+	float shift =
+		scale * idMath::Sin( sqrtf( offset ) * g_dvFrequency.GetFloat() );
 	shift = fabs( shift );
 
 	// if double vision, render to a texture
@@ -755,7 +756,7 @@ void idPlayerView::InfluenceVision(
 		SingleView( hud, view );
 		return;
 	} else {
-		int offset = 25 + sinf( gameLocal.time );
+		int offset = 25 + idMath::Sin( gameLocal.time );
 		DoubleVision( hud, view, pct * offset );
 	}
 }
@@ -1472,8 +1473,8 @@ void FullscreenFX_DoubleVision::HighQuality() {
 	if ( scale > 0.5f ) {
 		scale = 0.5f;
 	}
-	float shift =
-		scale * sin( sqrtf( (float)offset ) * g_dvFrequency.GetFloat() );
+	float shift = scale
+		* idMath::Sin( sqrtf( (float)offset ) * g_dvFrequency.GetFloat() );
 	shift = fabs( shift );
 
 	// carry red tint if in berserk mode

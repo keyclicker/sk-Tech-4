@@ -31,7 +31,6 @@ endif()
 
 # in Node, with the files of the machine
 if( EMSCRIPTEN )
-	target_sources( sktech4-golden PRIVATE web_libc.cpp )
 	sktech4_web_engine( sktech4-golden )
 	target_link_options( sktech4-golden PRIVATE
 		-sENVIRONMENT=node

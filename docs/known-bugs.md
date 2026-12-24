@@ -14,7 +14,9 @@ These have callers in the game or the engine.
 
 - `idlib/math/Vector.h:744` `idVec3::OrthogonalBasis`: for a vector
   steeper than 0.7 in z, `left` has the wrong sign in y and z and is not
-  orthogonal. Joints of ragdolls and parallel lights use it. **Pinned**
+  orthogonal. Joints of ragdolls and parallel lights use it. It stays until
+  the stage 2 tag: a fix moves ragdolls, and the content was tuned with the
+  bug (decision 35). **Pinned**
 - `idlib/geometry/TraceModel.cpp` `SetupCone`: the tip is at x = y = 0,
   not above the center of the bounds. It stays until somebody checks the
   ragdolls and items of real content: their cones would change shape.
@@ -44,9 +46,6 @@ These have callers in the game or the engine.
 - `tools/compilers/aas/AASFile_optimize.cpp:68`, `:71`: the first edge and
   the first face of an `.aas` are whatever was in memory. The golden test
   leaves those two lines out.
-- `tools/compilers/dmap/optimize.cpp:474`: edges of the same length are
-  tried in the order `qsort` leaves them in, which is up to the C library.
-  The web compiles a map to another `.proc`. `shadowopt3.cpp:495` is alike.
 - `renderer/Image_init.cpp:735`: the fog image converts up to 366 to a
   byte, undefined.
 - `framework/Session.cpp:907`, `:1335`, `:2362`: a missing
@@ -73,11 +72,6 @@ These have callers in the game or the engine.
 - `game/AFEntity.cpp` `idAFEntity_VehicleSimple` adds its suspension to the
   physics only when it spawns, so a save with one does not load. Nothing
   uses the class.
-- The simulation is not the same with another C library. `idlib/math/Math.h`
-  calls its `atan2f` and the like, musl rounds 16% of those differently
-  than glibc. `game/ai/AI.cpp:4812` compares such angles exactly and draws
-  a random number if they differ, from there on everything drifts. A page
-  and a native server predict differently, so may two versions of glibc.
 - `game/ai/AAS_routing.cpp` `RemoveObstacle`: a handle is an index, and
   removing an obstacle moves the later ones down. With several
   `func_aas_obstacle` in a map the next one switched off can be the wrong

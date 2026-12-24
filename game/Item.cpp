@@ -231,7 +231,8 @@ void idItem::Think() {
 			float scale = 0.005f + entityNumber * 0.00001f;
 
 			org = orgOrigin;
-			org.z += 4.0f + cos( ( gameLocal.time + 2000 ) * scale ) * 4.0f;
+			org.z +=
+				4.0f + idMath::Cos( ( gameLocal.time + 2000 ) * scale ) * 4.0f;
 			SetOrigin( org );
 		}
 	}

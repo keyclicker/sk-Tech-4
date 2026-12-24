@@ -171,7 +171,6 @@ Passed over: tolerances everywhere, which let the simulation drift.
 needs no game data. GCC release and Clang sanitizer builds agree on every
 bit, simulation included, so there are no tolerances.
 The web build compares with the same files in Node, 32 bits against 64.
-Its tests bring glibc's rounding and `qsort` order along, as musl's differ.
 Passed over: hashes, which say that something changed but not what; a
 second set of files for the web; tolerances, as a last bit that differs
 moves a box by half a room.
@@ -283,3 +282,15 @@ check that the struct survives it. The renderer looks for changes in them
 with `memcmp`, so padding counts, and `= {}` may leave what was in it.
 Passed over: comparing member by member, which every new member can be
 forgotten in.
+
+## 37. `idMath` has its own sine
+
+The simulation compares angles exactly, and each C library rounds them in
+its own way, so a page and a native server drifted apart. `idMath` computes
+its trigonometry in double, with the polynomials of fdlibm, out of
+operations that IEEE 754 defines to the last bit, and rounds the result.
+Game code calls `idMath::Sin()`, never `sin()`, and sorts with `idSort()`,
+which keeps equal elements in order.
+Passed over: the double functions of the C library, which differ less, but
+differ; a libm of our own for `exp` and `pow` too, as no simulation code
+calls those.
