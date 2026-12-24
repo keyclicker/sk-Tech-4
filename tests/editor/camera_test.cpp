@@ -88,8 +88,8 @@ TEST( camera, pan_follows_the_mouse ) {
 		const idVec3 held = camera.RayAt( { 300.0f, 200.0f } ).At( 256.0f );
 
 		camera.Pan( { 50.0f, 30.0f }, held );
-		CheckPixel( camera.Project( held ).value_or( kitVec_t{} ),
-			{ 350.0f, 230.0f } );
+		CheckPixel(
+			camera.Project( held ).value_or( kitVec_t{} ), { 350.0f, 230.0f } );
 	}
 }
 
@@ -123,8 +123,8 @@ TEST( camera, frame_shows_all_of_it ) {
 		camera.Frame( box );
 
 		for ( int i = 0; i < 8; i++ ) {
-			const auto pixel = camera.Project( idVec3( box[i & 1].x,
-				box[( i >> 1 ) & 1].y, box[( i >> 2 ) & 1].z ) );
+			const auto pixel = camera.Project( idVec3(
+				box[i & 1].x, box[( i >> 1 ) & 1].y, box[( i >> 2 ) & 1].z ) );
 			CHECK( pixel && pixel->x >= 0.0f && pixel->x <= 800.0f
 				&& pixel->y >= 0.0f && pixel->y <= 600.0f );
 		}
@@ -134,8 +134,8 @@ TEST( camera, frame_shows_all_of_it ) {
 TEST( camera, ray_hits_a_plane ) {
 	const editorRay_t ray = { idVec3( 0, 0, 10 ), idVec3( 0, 0, -1 ) };
 
-	CHECK_NEAR( ray.Hit( idPlane( 0, 0, 1, 0 ) ).value_or( -1.0f ), 10.0f,
-		0.001f );
-	CHECK( !ray.Hit( idPlane( 0, 0, 1, -20 ) ) );  // behind
-	CHECK( !ray.Hit( idPlane( 1, 0, 0, -20 ) ) );  // alongside
+	CHECK_NEAR(
+		ray.Hit( idPlane( 0, 0, 1, 0 ) ).value_or( -1.0f ), 10.0f, 0.001f );
+	CHECK( !ray.Hit( idPlane( 0, 0, 1, -20 ) ) ); // behind
+	CHECK( !ray.Hit( idPlane( 1, 0, 0, -20 ) ) ); // alongside
 }

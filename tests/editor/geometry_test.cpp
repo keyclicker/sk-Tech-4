@@ -129,8 +129,8 @@ TEST( picking, nearest_first ) {
 
 	// from the middle of the left room down, and out through the floor
 	const editorRay_t ray = { idVec3( -200, 100, 64 ), idVec3( 0, 0, -1 ) };
-	const auto        all = EditorPicking_Hits(
-		geometry, ray, []( int ) { return true; } );
+	const auto        all =
+		EditorPicking_Hits( geometry, ray, []( int ) { return true; } );
 
 	CHECK( !all.empty() );
 	CHECK( all[0].place == ( editorPlace_t{ 0, 0 } ) );
@@ -140,8 +140,9 @@ TEST( picking, nearest_first ) {
 		CHECK( all[i - 1].distance <= all[i].distance );
 	}
 
-	CHECK( EditorPicking_Hits(
-		geometry, ray, []( int ) { return false; } ).empty() );
+	CHECK( EditorPicking_Hits( geometry, ray, []( int ) {
+		return false;
+	} ).empty() );
 }
 
 TEST( picking, boxes ) {
@@ -149,8 +150,8 @@ TEST( picking, boxes ) {
 	const idVec3   origin( 100, 0, 0 );
 	const idMat3   turned = idAngles( 0, 45, 0 ).ToMat3();
 	const auto     hit = [&]( const idVec3 &start, const idVec3 &direction ) {
-		return EditorPicking_HitBox(
-			box, origin, turned, { start, direction } );
+        return EditorPicking_HitBox(
+            box, origin, turned, { start, direction } );
 	};
 
 	// a corner comes first
