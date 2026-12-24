@@ -6,6 +6,7 @@
 
 add_library( edit STATIC
 	BrushOperations.cpp
+	EditBatch.cpp
 	EditDiff.cpp
 	EditDocument.cpp
 	EditDocuments.cpp
@@ -33,6 +34,7 @@ add_library( edit STATIC
 	EditProject.cpp
 	EditReferences.cpp
 	EditSession.cpp
+	EditTest.cpp
 	EditText.cpp
 	EditTransform.cpp
 	AssetOperations.cpp
@@ -49,6 +51,7 @@ add_library( edit STATIC
 	PatchOperations.cpp
 	ProjectOperations.cpp
 	SoundOperations.cpp
+	TestOperations.cpp
 )
 target_link_libraries( edit PUBLIC idlib sys-channel )
 

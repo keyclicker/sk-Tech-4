@@ -575,6 +575,162 @@ patches, too. Needs the files of the engine. Changes files.
 - `--entity` (string, default `"#0"`): the entity that it is for, the world if
   there is none
 
+## `game.start`
+
+Start a game of the project that waits for orders. It is for `sk4 batch`: the
+lines that follow play it, and it ends with the batch. No clock runs in it, 60
+tics are a second. The same lines give the same game.
+
+- `--map` (string): the map to begin with, `startMap` of the project if there is
+  none, the menu if it is empty
+- `--cvars` (`key=value`, default `{}`): cvars of the engine with their values
+- `--draw` (`none` or `gl` or `webgpu`, default `"none"`): what draws the
+  pictures. They need a GPU, but no window
+- `--width` (integer, default `1280`): of the pictures
+- `--height` (integer, default `720`): of the pictures
+- `--timeout` (number, default `120`): end the game if an answer takes more
+  seconds, 0 is never
+
+## `game.stop`
+
+End the game. It fails if the game can't end in order.
+
+## `game.state`
+
+Show the map, the tic and the player. The game stands still if `playing` is
+false.
+
+## `game.step`
+
+Let the game run for some tics, 60 are a second.
+
+- `tics` (integer, default `1`): how many
+
+## `game.input`
+
+Set what the player holds and where he looks, from the next tic on. What isn't
+named is let go, the view stays.
+
+- `--forward` (number, default `0`): from -1, back, to 1
+- `--right` (number, default `0`): from -1, left, to 1
+- `--up` (number, default `0`): jump with 1, crouch with -1
+- `--at` (string): look at the middle of this entity, once
+- `--yaw` (number): look in this direction, 0 is along x and 90 along y
+- `--pitch` (number): look up, below 0, or down, above it
+- `--attack` (boolean, default `false`): fire, or press what is in front on a
+  screen
+- `--run` (boolean, default `false`): run instead of walking
+- `--zoom` (boolean, default `false`): look through the weapon
+- `--impulse` (integer): press once: 0 to 12 is a weapon, 13 reload, 14 and 15
+  the next and the last weapon, 19 the PDA
+
+## `game.find`
+
+List the entities of the game, those that a script made too. All filters have to
+fit.
+
+- `--class` (string): a pattern with * and ? for the entityDef or the class in
+  C++, like `monster_*` or `idDoor`
+- `--name` (string): a pattern for the name
+- `--near` (vector): only those whose origin is within `radius` of this place,
+  the closest first
+- `--radius` (number, default `256`): the distance for `near`
+- `--limit` (integer, default `100`): show only so many, 0 for all. `total`
+  counts them
+
+## `game.get`
+
+Show the state of an entity: place, health, what a door, a light, a mover or the
+player does, animations, variables of its script, spawn arguments.
+
+- `entity` (string, required): the name of an entity, or `player`
+- `--physics` (boolean, default `false`): its bodies too
+
+## `game.trigger`
+
+Trigger an entity, as if the player had set it off.
+
+- `entity` (string, required): the name of an entity, or `player`
+
+## `game.call`
+
+Call an event of an entity, like `open` of a door or `getOrigin`. Scripts call
+the same ones.
+
+- `entity` (string, required): the name of an entity, or `player`
+- `event` (string, required): its name. The error for a wrong one lists all that
+  the entity has
+- `arguments` (list of string, default `[]`): numbers, `<x> <y> <z>`, texts and
+  names of entities, all of them as strings
+
+## `game.command`
+
+Run a command of the console, like `god` or `setviewpos 0 0 64 90`, and show
+what it prints.
+
+- `command` (string, required): the command with its arguments
+
+## `game.picture`
+
+Write what the player sees into a PNG. The game has to be started with `draw`.
+
+- `path` (path): the file, in the folder of the game in `.sk4` if there is none
+
+## `game.check`
+
+Fail with `check-failed` if a condition doesn't hold. All that are given have
+to.
+
+- `--entity` (string): the name of an entity, or `player`. Without it the
+  condition is about `game.state`
+- `--property` (string): a path into the JSON of `game.get`, or of `game.state`:
+  `health`, `door.state`, `origin.z`, `script.AI_DEAD`, `player.weapon`
+- `--equals` (string or number or boolean): the property has this value
+- `--min` (number): the property is a number and not below this
+- `--max` (number): the property is a number and not above this
+- `--near` (vector): the property, `origin` if none is named, is a place within
+  `within` of this one
+- `--within` (number, default `16`): the distance for `near`
+- `--exists` (boolean): whether there is such an entity or property at all
+
+## `game.wait`
+
+Let the game run until a condition holds, as `game.check` takes it. It fails
+with `check-failed` if that takes too long.
+
+- `--tics` (integer, default `600`): wait no longer than this, 60 are a second
+- `--entity` (string): the name of an entity, or `player`. Without it the
+  condition is about `game.state`
+- `--property` (string): a path into the JSON of `game.get`, or of `game.state`:
+  `health`, `door.state`, `origin.z`, `script.AI_DEAD`, `player.weapon`
+- `--equals` (string or number or boolean): the property has this value
+- `--min` (number): the property is a number and not below this
+- `--max` (number): the property is a number and not above this
+- `--near` (vector): the property, `origin` if none is named, is a place within
+  `within` of this one
+- `--within` (number, default `16`): the distance for `near`
+- `--exists` (boolean): whether there is such an entity or property at all
+
+## `test.run`
+
+Run the tests of the project, each in a game of its own. {"test": "<name>"} on a
+line begins one, with the parameters of `game.start` beside it, like "map". The
+lines that follow are those of `sk4 batch`, and the first that fails ends the
+test. Its log, the state of the game and a picture are in `.sk4/tests` of the
+project then.
+
+- `files` (list of path, default `[]`): the files with the tests, all
+  `tests/**/*.jsonl` of the project by default
+- `--name` (string): only tests with a name like this, with * and ?
+
+## `test.list`
+
+List the tests of the project.
+
+- `files` (list of path, default `[]`): the files with the tests, all
+  `tests/**/*.jsonl` of the project by default
+- `--name` (string): only tests with a name like this, with * and ?
+
 ## `engine.info`
 
 The version of the engine, and which game data and project are in use.
