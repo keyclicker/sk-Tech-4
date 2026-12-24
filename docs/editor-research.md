@@ -965,6 +965,9 @@ can start from the same structure.
 
 ## Open questions
 
+Decided since: 2 (decision 45), 3 (48), 4 (46) and 7 (47). The rest is for the
+design of 3.1-3.4.
+
 1. **One document for a map, or two?** `idMapFile` serves the compilers and the
    game, and is lossy on purpose in places. Either it becomes lossless, or the
    editor gets a document that the compilers don't know.
