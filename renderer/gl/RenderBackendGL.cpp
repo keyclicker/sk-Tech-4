@@ -124,6 +124,7 @@ static void R_CheckRequiredExtensions() {
 		qglDisableVertexAttribArrayARB, "glDisableVertexAttribArrayARB" );
 	QGL_LoadExtension( qglProgramStringARB, "glProgramStringARB" );
 	QGL_LoadExtension( qglBindProgramARB, "glBindProgramARB" );
+	QGL_LoadExtension( qglDeleteProgramsARB, "glDeleteProgramsARB" );
 	QGL_LoadExtension( qglGenProgramsARB, "glGenProgramsARB" );
 	QGL_LoadExtension(
 		qglProgramEnvParameter4fvARB, "glProgramEnvParameter4fvARB" );

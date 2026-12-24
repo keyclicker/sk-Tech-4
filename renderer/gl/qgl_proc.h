@@ -177,6 +177,7 @@ QGLPROC_EXT( glCompressedTexImage2DARB, void,
 	( GLenum target, GLint level, GLenum internalformat, GLsizei width,
 		GLsizei height, GLint border, GLsizei imageSize, const GLvoid *data ) )
 QGLPROC_EXT( glDeleteBuffersARB, void, ( GLsizei n, const GLuint *buffers ) )
+QGLPROC_EXT( glDeleteProgramsARB, void, ( GLsizei n, const GLuint *programs ) )
 QGLPROC_EXT( glDepthBoundsEXT, void, ( GLclampd zmin, GLclampd zmax ) )
 QGLPROC_EXT( glDisableVertexAttribArrayARB, void, ( GLuint index ) )
 QGLPROC_EXT( glEnableVertexAttribArrayARB, void, ( GLuint index ) )
