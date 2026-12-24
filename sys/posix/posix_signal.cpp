@@ -64,6 +64,13 @@ static volatile sig_atomic_t quitSignal = 0;
 
 static char fatalError[1024];
 
+static struct {
+	int         file = -1;
+	const char *text = nullptr;
+	size_t      length = 0;
+	int         exitCode = 0;
+} crashAnswer;
+
 /*
 ================
 QuitHandler
@@ -109,6 +116,11 @@ static void CrashHandler( int signum, siginfo_t *info, void *context ) {
 	Posix_ShutdownConsoleInput();
 	fflush( stdout );
 
+	if ( crashAnswer.text ) {
+		[[maybe_unused]] const ssize_t written =
+			write( crashAnswer.file, crashAnswer.text, crashAnswer.length );
+		_exit( crashAnswer.exitCode );
+	}
 	raise( signum );
 }
 
@@ -135,6 +147,31 @@ static void SetHandler( int signum, const struct sigaction &action ) {
 
 /*
 ================
+Posix_SetCrashAnswer
+================
+*/
+void Posix_SetCrashAnswer( int file, std::string_view text, int exitCode ) {
+	crashAnswer = { file, text.data(), text.size(), exitCode };
+}
+
+/*
+================
+Posix_InitCrashSigs
+================
+*/
+void Posix_InitCrashSigs() {
+	struct sigaction crash = {};
+	crash.sa_sigaction = CrashHandler;
+	crash.sa_flags = SA_SIGINFO | SA_RESETHAND;
+	sigemptyset( &crash.sa_mask );
+
+	for ( const int signum : crashSignals ) {
+		SetHandler( signum, crash );
+	}
+}
+
+/*
+================
 Posix_InitSigs
 ================
 */
@@ -148,14 +185,7 @@ void Posix_InitSigs() {
 		SetHandler( signum, quit );
 	}
 
-	struct sigaction crash = {};
-	crash.sa_sigaction = CrashHandler;
-	crash.sa_flags = SA_SIGINFO | SA_RESETHAND;
-	sigemptyset( &crash.sa_mask );
-
-	for ( const int signum : crashSignals ) {
-		SetHandler( signum, crash );
-	}
+	Posix_InitCrashSigs();
 
 	// a write to a closed pipe returns an error
 	signal( SIGPIPE, SIG_IGN );

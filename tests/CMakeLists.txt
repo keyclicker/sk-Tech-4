@@ -49,6 +49,10 @@ find_package( Python3 COMPONENTS Interpreter )
 if( Python3_FOUND )
 	add_test( NAME seam
 		COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/check_seam.py )
+
+	if( NOT EMSCRIPTEN )
+		add_subdirectory( cli )
+	endif()
 endif()
 
 # builds tools for this machine, and tests that start them

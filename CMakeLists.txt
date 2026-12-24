@@ -50,6 +50,11 @@ add_subdirectory( edit )
 add_subdirectory( game )
 add_subdirectory( sys )
 
+# a program for the command line, which a page has no use for
+if( NOT EMSCRIPTEN )
+	add_subdirectory( cli )
+endif()
+
 include( CTest )
 if( BUILD_TESTING )
 	add_subdirectory( tests )

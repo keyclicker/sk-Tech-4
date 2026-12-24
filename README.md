@@ -67,6 +67,33 @@ the desktop's (-2), `r_customWidth` by `r_customHeight` (-1), or one of
 `dmap` writes to `fs_savepath`, which is `~/.doom3` by default. The demo
 has no multiplayer assets, so nobody can join its server.
 
+## Work on a project
+
+`sk4` does on the command line what the editor will do: it makes projects,
+looks into the content of the game, and plays. `sk4 --help` and
+[the reference](docs/cli-reference.md) list what it can.
+
+```sh
+export SKTECH4_DATA=<data>
+
+# a folder with a project.json, and one for the content
+sk4 project create my-mod --startMap game/demo_mars_city1
+
+# which maps are there, and what is in a file, from a pk4 or loose
+sk4 file find "maps/*.map"
+sk4 file read default.cfg
+
+# play it without a window, and fail if the game reports an error
+cd my-mod && sk4 project run --headless +wait 300 +quit
+```
+
+On a terminal it answers with text, in a pipe with one JSON object:
+
+```sh
+$ sk4 file find "*.map" 2>/dev/null | cat
+{"ok":true,"result":{"files":["maps/game/demo_mars_city1.map",...]},"warnings":[]}
+```
+
 ## Layout
 
 | Directory   | What it is                                           |
@@ -81,6 +108,7 @@ has no multiplayer assets, so nobody can join its server.
 | `sys`       | Platform layer                                       |
 | `tools`     | Map compilers                                        |
 | `edit`      | Editing API: operations on projects and content      |
+| `cli`       | `sk4`, the editing API on the command line           |
 | `external`  | Vendored codecs                                      |
 | `cmake`     | Compiler options and the game module function         |
 | `tests`     | Tests that need no game data                         |

@@ -1,0 +1,129 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+#include "../edit/precompiled.h"
+
+#include "../sys/sys_tool.h"
+#include "Output.h"
+
+toolExit_t ExitCode( const editAnswer_t &answer ) {
+	if ( answer.result ) {
+		return TOOL_DONE;
+	}
+
+	switch ( EditError_Kind( answer.result.error().code ) ) {
+		case EDIT_CALLED_WRONG: return TOOL_CALLED_WRONG;
+		case EDIT_FAILED: return TOOL_FAILED;
+		case EDIT_ENGINE_BROKE: break;
+	}
+	return TOOL_ENGINE_BROKE;
+}
+
+/*
+================
+AppendText
+================
+*/
+static void AppendText( std::string &out, const idJson &value, int depth ) {
+	const std::string indent( depth * 2, ' ' );
+
+	const auto isPlain = []( const idJson &json ) {
+		return !json.IsArray() && !json.IsObject();
+	};
+	const auto plainText = []( const idJson &json ) {
+		return json.IsString() ? json.GetUTF8() : json.Write();
+	};
+
+	if ( value.IsArray() ) {
+		for ( const idJson &element : value.GetArray() ) {
+			if ( isPlain( element ) ) {
+				out += indent + plainText( element ) + "\n";
+			} else {
+				AppendText( out, element, depth );
+			}
+		}
+	} else if ( value.IsObject() ) {
+		for ( const auto &[name, member] : value.GetObject() ) {
+			if ( isPlain( member ) ) {
+				out += indent + name + ": " + plainText( member ) + "\n";
+			} else {
+				out += indent + name + ":\n";
+				AppendText( out, member, depth + 1 );
+			}
+		}
+	} else {
+		out += plainText( value );
+	}
+}
+
+std::string ToText( const idJson &value ) {
+	std::string out;
+
+	AppendText( out, value, 0 );
+	if ( !out.empty() && !out.ends_with( '\n' ) ) {
+		out += '\n';
+	}
+	return out;
+}
+
+/*
+================
+ErrorText
+================
+*/
+static std::string ErrorText( const editError_t &error ) {
+	const idJson json = EditError_ToJson( error );
+	std::string  text = "sk4: ";
+
+	if ( const idJson *file = json.Find( "file" ) ) {
+		text += file->GetUTF8() + ":";
+		text += error.line ? std::to_string( error.line ) + ": " : " ";
+	}
+	text += json.Find( "message" )->GetUTF8() + "\n";
+
+	if ( const idJson *hint = json.Find( "hint" ) ) {
+		text += "     " + hint->GetUTF8() + "\n";
+	}
+	return text;
+}
+
+/*
+================
+idToolOutput::Write
+================
+*/
+void idToolOutput::Write(
+	const editAnswer_t &answer, std::string_view member ) {
+	if ( isJson ) {
+		fputs( ( answer.ToJson().Write() + "\n" ).c_str(), out );
+	} else if ( !answer.result ) {
+		// after what the engine has to say about it
+		fflush( stdout );
+		fputs( ErrorText( answer.result.error() ).c_str(), stderr );
+	} else {
+		const idJson *part =
+			member.empty() ? nullptr : answer.result->Find( member );
+		fputs( ToText( part ? *part : *answer.result ).c_str(), out );
+	}
+
+	// a program at the other end may wait for it
+	fflush( out );
+}
+
+/*
+================
+idToolOutput::PrepareForCrash
+================
+*/
+void idToolOutput::PrepareForCrash() {
+	const editError_t error = { .code = EDIT_ENGINE_BROKEN,
+		.message = "the engine crashed, its last words are in stderr" };
+
+	if ( isJson ) {
+		crashAnswer =
+			editAnswer_t{ std::unexpected( error ), {} }.ToJson().Write()
+			+ "\n";
+	} else {
+		crashAnswer = ErrorText( error );
+	}
+	Sys_SetCrashAnswer( isJson ? out : stderr, crashAnswer, TOOL_ENGINE_BROKE );
+}

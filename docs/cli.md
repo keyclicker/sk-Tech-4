@@ -21,9 +21,11 @@ four ways to call it.
   `cm` and `tools`. The engine and the game don't know it, and build without.
 - `cli/`: the executable `sk4`. Turns arguments into operations and results
   into text. No logic that the editor would miss.
-- `sk4` boots the engine without video and sound, like `sktech4-headless`. That
-  takes half a second. An operation says what it needs, files, decls or a
-  running game, and no more than that is started.
+- `sk4` starts only the parts of the engine that an operation says it needs:
+  nothing (5 ms), files (10 ms with the demo), decls or a running game. It has
+  an `idCommon` of its own for that (decision 52). Decls come with step 3 and
+  the game with step 4, until then an operation that needs them answers
+  `not-supported`.
 
 ## Operations
 
@@ -33,6 +35,10 @@ JSON to a result or an error. They are in one table.
 
 - The command line comes from the table: `entity.set` is `sk4 entity set`. So
   do `--help` and `sk4 describe`, which prints all operations as JSON Schema.
+- A parameter is a string, a path, a number, a bool, a vector, one of a few
+  names, or a list. The table says which are required, what the others are by
+  default, and which need no name on a command line. The check comes from the
+  table: a function gets only valid parameters.
 - An operation reads and changes documents, never a file behind their back.
 - What it works on is a parameter. A selection is a query or a list of names,
   passed in.
@@ -49,18 +55,29 @@ JSON to a result or an error. They are in one table.
   ```json
   { "ok": true, "result": { } , "warnings": [] }
   { "ok": false, "error": { "code": "not-found", "message": "...",
-    "file": "maps/a.map", "line": 12, "hint": "..." } }
+    "file": "maps/a.map", "line": 12, "hint": "...", "details": { } },
+    "warnings": [] }
   ```
 
-- A code of an error is stable, its message is not. Warnings of the engine
-  that belong to the operation are in `warnings`, with file and line.
+- A code of an error is stable, its message is not. `details` is for programs,
+  like the exit code of a game. Warnings of the engine that belong to the
+  operation are in `warnings`, with file and line.
 - Exit codes: 0 done, 1 the operation failed, 2 it was called wrong, 3 the
-  engine broke.
+  engine broke. A crash answers with JSON and 3 as well.
 - `sk4 batch` reads operations from stdin, one JSON object per line, and
-  answers with one line each. Documents stay open between them, `--atomic`
-  saves all or nothing. It is how a program should do many things.
+  answers with one line each, always in JSON:
+
+  ```json
+  { "operation": "file.read", "parameters": { "path": "default.cfg" } }
+  ```
+
+  A line that is wrong or fails doesn't stop the others, and the exit code is 1
+  then. Only `engine-broken` ends a batch. Documents stay open between the
+  lines, `--atomic` saves all or nothing. It is how a program should do many
+  things.
 - `--dry-run` for everything that changes something: the answer and the diff,
-  and no file is written.
+  and no file is written. This and `--atomic` come with the documents, in step
+  2.
 
 ## Documents
 
@@ -80,8 +97,20 @@ JSON to a result or an error. They are in one table.
 
 A project is a folder with `project.json`: the name, the game it builds on
 (`base`, `d3xp`), the folder of its content, where maps start. Game data is
-not in it: the path comes from `--data`, `SKTECH4_DATA`, or a file in the
-user's configuration, and is never written into the project.
+not in it: the path comes from `--data`, `SKTECH4_DATA`, or `"data"` in
+`~/.config/sktech4/sk4.json`, and is never written into the project.
+
+```json
+{ "name": "My Mod", "game": "base", "content": "my_mod", "startMap": "game/a" }
+```
+
+- The project is the one that the current folder is in, or `--project`.
+- The folder of the content is what the engine calls `fs_game`, in the project
+  as its `fs_devpath`. `sk4` leaves `fs_savepath` of the user out: what lies
+  around there is not the project.
+- A project for `base` plays on the demo if there is only that.
+- `project.run` fails if the game reports an error or doesn't find the map,
+  though the game exits with 0 then.
 
 ## Steps
 
@@ -91,4 +120,6 @@ user's configuration, and is never written into the project.
 3. Assets: decls, references, images, sounds, the compilers.
 4. The running game: state, input, pictures, tests of a game.
 
-Each step has an example in `docs/`, and its tests run on `tests/data`.
+Each step has an example in `docs/`, and its tests run on `tests/data`. All
+operations are in [cli-reference.md](cli-reference.md), made from the table by
+`scripts/cli_reference.py`.
