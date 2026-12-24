@@ -40,7 +40,7 @@ enum editErrorCode_t {
 
 	// the engine broke
 	EDIT_ENGINE_ERROR,
-	EDIT_ENGINE_CRASH,
+	EDIT_ENGINE_BROKEN,
 
 	EDIT_NUM_ERROR_CODES
 };
@@ -48,10 +48,17 @@ enum editErrorCode_t {
 struct editError_t {
 	editErrorCode_t code;
 	std::string     message;
-	std::string     file = {}; // where, if it is about a place in a file
+	std::string     file; // where, if it is about a place in a file
 	int             line = 0;
-	std::string     hint = {};    // what to do about it
-	idJson          details = {}; // more for programs, an object or null
+	std::string     hint;    // what to do about it
+	idJson          details; // more for programs, an object or null
+};
+
+// what the engine warned about while an operation ran
+struct editWarning_t {
+	std::string message;
+	std::string file;
+	int         line = 0;
 };
 
 // what a caller has to do about an error
@@ -65,5 +72,11 @@ const char *EditError_Name( editErrorCode_t code );
 const char *EditError_Help( editErrorCode_t code );
 editErrorKind_t EditError_Kind( editErrorCode_t code );
 
-// as an answer has it, without what is empty
+// Take the place out of a message of the engine: `file %s, line %d: %s` is how
+// idLexer begins one
+editWarning_t EditWarning_FromEngine( std::string_view text );
+editError_t EditError_FromEngine( editErrorCode_t code, std::string_view text );
+
+// as an answer has them, without what is empty
+idJson EditWarning_ToJson( const editWarning_t &warning );
 idJson EditError_ToJson( const editError_t &error );

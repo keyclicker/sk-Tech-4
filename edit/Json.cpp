@@ -1,9 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include <charconv>
-#include <cmath>
-
-#include "../idlib/precompiled.h"
+#include "precompiled.h"
 
 #include "Json.h"
 
@@ -547,8 +544,9 @@ idJsonParser::parsed_t<char32_t> idJsonParser::ParseHex() {
 	const std::string_view digits = text.substr( position, 4 );
 	unsigned int           value = 0;
 
-	const auto end = digits.data() + digits.size();
-	const auto read = std::from_chars( digits.data(), end, value, 16 );
+	const char *first = digits.data();
+	const char *end = first + digits.size();
+	const auto  read = std::from_chars( first, end, value, 16 );
 	if ( digits.size() != 4 || read.ptr != end || read.ec != std::errc() ) {
 		return Error( "four hexadecimal digits have to follow \\u" );
 	}

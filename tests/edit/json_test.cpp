@@ -3,7 +3,7 @@
 #include <limits>
 #include <random>
 
-#include "../../idlib/precompiled.h"
+#include "../../edit/precompiled.h"
 
 #include "../../edit/Json.h"
 #include "../Test.h"

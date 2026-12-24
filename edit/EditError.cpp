@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "../idlib/precompiled.h"
+#include "precompiled.h"
 
 #include "EditError.h"
 
@@ -26,8 +26,8 @@ static constexpr errorCodeInfo_t errorCodes[] = {
 	{ "game-failed", "the game ended with an error" },
 	{ "timeout", "it took longer than it may" },
 
-	{ "engine-error", "the engine gave up on the operation" },
-	{ "engine-crash", "the engine crashed" },
+	{ "engine-error", "the engine gave up on the operation, others may work" },
+	{ "engine-broken", "the engine crashed or can't go on, sk4 ends" },
 };
 static_assert( std::size( errorCodes ) == EDIT_NUM_ERROR_CODES );
 
@@ -47,23 +47,73 @@ editErrorKind_t EditError_Kind( editErrorCode_t code ) {
 
 /*
 ================
-EditError_ToJson
-
-An engine text may have a path in it, and that is UTF-8
+EditWarning_FromEngine
 ================
 */
+editWarning_t EditWarning_FromEngine( std::string_view text ) {
+	std::string message( text );
+	message.resize( strlen( idStr::RemoveColors( message.data() ) ) );
+	message.erase( message.find_last_not_of( '\n' ) + 1 );
+
+	const std::string_view begin = "file ";
+	const std::string_view middle = ", line ";
+	const size_t           comma = message.find( middle );
+	if ( !message.starts_with( begin ) || comma == std::string::npos ) {
+		return { message };
+	}
+
+	int         line = 0;
+	const char *number = message.data() + comma + middle.size();
+	const char *end = message.data() + message.size();
+	const auto  read = std::from_chars( number, end, line );
+
+	const std::string_view rest( read.ptr, end );
+	if ( read.ptr == number || !rest.starts_with( ": " ) ) {
+		return { message };
+	}
+	return { std::string( rest.substr( 2 ) ),
+		message.substr( begin.size(), comma - begin.size() ), line };
+}
+
+editError_t EditError_FromEngine(
+	editErrorCode_t code, std::string_view text ) {
+	const editWarning_t warning = EditWarning_FromEngine( text );
+
+	return { code, warning.message, warning.file, warning.line };
+}
+
+/*
+================
+AddPlace
+================
+*/
+static void AddPlace( idJson &json, const std::string &file, int line ) {
+	if ( !file.empty() ) {
+		json.Set( "file", idJson::FromUTF8( file ) );
+	}
+	if ( line ) {
+		json.Set( "line", line );
+	}
+}
+
+// Engine text may have a path in it, and that is UTF-8. FromUTF8 takes both
+
+idJson EditWarning_ToJson( const editWarning_t &warning ) {
+	idJson json = idJson::Object( {
+		{ "message", idJson::FromUTF8( warning.message ) },
+	} );
+
+	AddPlace( json, warning.file, warning.line );
+	return json;
+}
+
 idJson EditError_ToJson( const editError_t &error ) {
 	idJson json = idJson::Object( {
 		{ "code", EditError_Name( error.code ) },
 		{ "message", idJson::FromUTF8( error.message ) },
 	} );
 
-	if ( !error.file.empty() ) {
-		json.Set( "file", idJson::FromUTF8( error.file ) );
-	}
-	if ( error.line ) {
-		json.Set( "line", error.line );
-	}
+	AddPlace( json, error.file, error.line );
 	if ( !error.hint.empty() ) {
 		json.Set( "hint", idJson::FromUTF8( error.hint ) );
 	}

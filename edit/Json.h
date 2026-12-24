@@ -33,10 +33,19 @@ struct jsonError_t {
 	int         line = 0;
 };
 
+// A member of an object. A template can wait until idJson is complete
+template<class json_t>
+struct jsonMember_t {
+	std::string name; // UTF-8
+	json_t      value;
+
+	friend bool operator==(
+		const jsonMember_t &, const jsonMember_t & ) = default;
+};
+
 class idJson {
 public:
-	struct member_t;
-
+	using member_t = jsonMember_t<idJson>;
 	using array_t = std::vector<idJson>;
 	using object_t = std::vector<member_t>; // in the order of the text
 
@@ -106,13 +115,6 @@ private:
 	}
 
 	void WriteTo( std::string &out, bool indented, int depth ) const;
-};
-
-struct idJson::member_t {
-	std::string name; // UTF-8
-	idJson      value;
-
-	friend bool operator==( const member_t &, const member_t & ) = default;
 };
 
 // The bytes of a Latin-1 text as UTF-8, and the other way: nothing if it has
