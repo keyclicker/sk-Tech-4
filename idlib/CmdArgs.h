@@ -51,7 +51,7 @@ public:
 
 	// argv points into the object, so a copy needs its own
 	idCmdArgs( const idCmdArgs &args ) { *this = args; }
-	void operator=( const idCmdArgs &args );
+	idCmdArgs &operator=( const idCmdArgs &args );
 
 	// The functions that execute commands get their parameters with these
 	// functions.
@@ -60,7 +60,8 @@ public:
 	const char *Argv( int arg ) const {
 		return ( arg >= 0 && arg < argc ) ? argv[arg] : "";
 	}
-	// Returns a single string containing argv(start) to argv(end)
+	// Returns a single string containing argv(start) to argv(end), valid until
+	// the next call
 	// escapeArgs is a fugly way to put the string back into a state ready to
 	// tokenize again
 	const char *Args(
@@ -72,6 +73,7 @@ public:
 	// comments, ignoring punctuation
 	void TokenizeString( const char *text, bool keepAsStrings );
 
+	// Does nothing if there is no room for one more
 	void AppendArg( const char *text );
 	void Clear() { argc = 0; }
 	const char **GetArgs( int *argc );

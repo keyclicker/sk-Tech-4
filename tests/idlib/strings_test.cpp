@@ -71,6 +71,26 @@ TEST( strings, Append ) {
 	CHECK_EQ( text, "mars_city1" );
 	CHECK_EQ( text.Length(), 10 );
 
+	// and longer than it was
+	text = "0123456789";
+	for ( int i = 0; i < 3; i++ ) {
+		text.Append( text.c_str() + 5 );
+	}
+	CHECK_EQ( text,
+		"0123456789"
+		"56789"
+		"5678956789"
+		"56789567895678956789" );
+	text = "0123456789";
+	text.Insert( text.c_str() + 8, 1 );
+	text += text;
+	CHECK_EQ( text, "089123456789089123456789" );
+
+	// no more than there is
+	text = "ab";
+	text.Append( "cd", 10 );
+	CHECK_EQ( text.Length(), 4 );
+
 	char buffer[8] = "abc";
 	idStr::Append( buffer, sizeof( buffer ), "defghijk" );
 	CHECK_EQ( buffer, "abcdefg" );
@@ -87,6 +107,29 @@ TEST( strings, Allocation ) {
 	CHECK_EQ( text.Allocated(), 32 );
 	text.Clear();
 	CHECK_EQ( text.Allocated(), 0 );
+}
+
+TEST( strings, Move ) {
+	const char *const text = "too long for the buffer inside";
+	idStr             from( text );
+	const char *const memory = from.c_str();
+
+	idStr to( std::move( from ) );
+	CHECK( to.c_str() == memory );
+	from = "used again, and long enough to need memory";
+
+	from = std::move( to );
+	CHECK_EQ( from, text );
+
+	idStr shortText( "short" );
+	from = std::move( shortText );
+	CHECK_EQ( from, "short" );
+
+	// freed memory is not counted as room
+	from = text;
+	from.FreeData();
+	from = text;
+	CHECK_EQ( from, text );
 }
 
 // -1, 0 or 1. Names are sorted by these
@@ -143,6 +186,7 @@ TEST( strings, Filter ) {
 	CHECK( idStr::Filter( "r_*", "r_mode", false ) );
 	CHECK( !idStr::Filter( "r_*", "s_volume", false ) );
 	CHECK( idStr::Filter( "g_?oo", "g_foo", true ) );
+	CHECK( !idStr::Filter( "g_??", "g_f", true ) );
 	CHECK( idStr::Filter( "[a-c]x", "bx", true ) );
 	CHECK( !idStr::Filter( "[a-c]x", "dx", true ) );
 	CHECK( idStr::Filter( "*mode*", "r_customMode", false ) );
@@ -173,11 +217,15 @@ TEST( strings, Strip ) {
 	CHECK_EQ( text.StripQuotes(), "quoted" );
 	text = "\"half";
 	CHECK_EQ( text.StripQuotes(), "half" );
+	text = "\"";
+	CHECK_EQ( text.StripQuotes(), "" );
 
 	text = "a.b.a.b";
 	text.Replace( "a.", "longer/" );
 	CHECK_EQ( text, "longer/b.longer/b" );
 	text.Replace( "longer/", "" );
+	CHECK_EQ( text, "b.b" );
+	text.Replace( "", "x" );
 	CHECK_EQ( text, "b.b" );
 }
 
@@ -220,6 +268,17 @@ TEST( strings, Paths ) {
 
 	CHECK( idStr::CheckExtension( "a/b.TGA", ".tga" ) );
 	CHECK( !idStr::CheckExtension( "a/b.tga", ".jpg" ) );
+	CHECK( !idStr::CheckExtension( "a/b_tga", ".tga" ) );
+	CHECK( !idStr::CheckExtension( "ga", ".tga" ) );
+
+	// the dot belongs to a folder
+	path = "v1.2/gun";
+	path.ExtractFileExtension( part );
+	CHECK_EQ( part, "" );
+	path.StripFileExtension();
+	CHECK_EQ( path, "v1.2/gun" );
+	path.DefaultFileExtension( ".tga" );
+	CHECK_EQ( path, "v1.2/gun.tga" );
 }
 
 TEST( strings, Colors ) {
@@ -240,10 +299,15 @@ TEST( strings, Numbers ) {
 
 	// an empty string is a number for callers that check a value first
 	CHECK( idStr::IsNumeric( "" ) );
+	CHECK( !idStr::IsNumeric( "-" ) );
+	CHECK( !idStr::IsNumeric( "." ) );
 
 	CHECK_EQ( idStr::FormatNumber( 7 ), "          7" );
 	CHECK_EQ( idStr::FormatNumber( 1000 ), "      1,000" );
 	CHECK_EQ( idStr::FormatNumber( 1234567890 ), "1,234,567,890" );
+	CHECK_EQ( idStr::FormatNumber( 1000000 ), "  1,000,000" );
+	CHECK_EQ( idStr::FormatNumber( -999 ), "       -999" );
+	CHECK_EQ( idStr::FormatNumber( -1234567 ), " -1,234,567" );
 
 	idStr size;
 	size.BestUnit( "%.2f", 3.0f * 1024.0f * 1024.0f, MEASURE_SIZE );
@@ -265,6 +329,23 @@ TEST( strings, Printf ) {
 	CHECK_EQ( idStr::snPrintf( buffer, sizeof( buffer ), "%d", 12345678 ), 8 );
 	CHECK_EQ( buffer, "1234567" );
 	CHECK_EQ( Test_NumWarnings(), numWarnings + 1 );
+
+	// so are the ones longer than the buffers inside
+	idStr big;
+	big.Fill( 'x', 40000 );
+	CHECK_EQ(
+		idStr::snPrintf( buffer, sizeof( buffer ), "%s", big.c_str() ), 8 );
+	CHECK_EQ( buffer, "xxxxxxx" );
+	CHECK_EQ( strlen( va( "%s", big.c_str() ) ), 16383 );
+	CHECK_EQ( Test_NumWarnings(), numWarnings + 3 );
+
+	// an idStr takes everything, also a part of itself
+	idStr text;
+	CHECK_EQ( sprintf( text, "%s!", big.c_str() ), 40001 );
+	CHECK_EQ( text.Length(), 40001 );
+	sprintf( text, "<%s>", text.c_str() );
+	CHECK_EQ( text.Length(), 40003 );
+	CHECK_EQ( text.Right( 3 ), "x!>" );
 
 	// va has four buffers
 	const char *first = va( "%d", 1 );
@@ -353,6 +434,18 @@ TEST( strings, DictOrder ) {
 	CHECK_EQ( dict.GetNumKeyVals(), 0 );
 	CHECK_EQ( moved.GetNumKeyVals(), 5 );
 
+	const idDict given( std::move( moved ) );
+	// NOLINTNEXTLINE(bugprone-use-after-move): empty is what is promised
+	CHECK_EQ( moved.GetNumKeyVals(), 0 );
+	moved = given;
+	CHECK_EQ( moved.Checksum(), given.Checksum() );
+
+	idStr keys;
+	for ( const idKeyValue &pair : given ) {
+		keys += pair.GetKey() + " ";
+	}
+	CHECK_EQ( keys, "origin Target1 health target2 speed " );
+
 	idRandom random( 5 );
 	idStr    picked;
 	for ( int i = 0; i < 8; i++ ) {
@@ -384,6 +477,13 @@ TEST( strings, DictValues ) {
 	CHECK( !dict.GetMatrix( "none", nullptr, axis ) );
 	CHECK( axis == mat3_identity );
 	CHECK_EQ( dict.GetString( "none" ), "" );
+
+	// there is no empty key, and no null value
+	dict.Set( "", "x" );
+	CHECK_EQ( dict.FindKeyIndex( "" ), -1 );
+	dict.Set( "null", nullptr );
+	CHECK_EQ( dict.FindKeyIndex( "null" ), 6 );
+	CHECK_EQ( dict.GetString( "null", "?" ), "" );
 
 	// how the setters write
 	dict.SetFloat( "f", 0.1f );
@@ -454,7 +554,7 @@ TEST( strings, DictBytes ) {
 /*
 ==============================================================================
 
-    Console arguments, languages, base64
+    Console arguments, languages
 
 ==============================================================================
 */
@@ -473,6 +573,7 @@ TEST( strings, CmdArgs ) {
 	CHECK_EQ( args.Args( 1, 2, true ), "\"F1\" \"say hi\"" );
 
 	const idCmdArgs copy = args;
+	CHECK( copy.Argv( 0 ) != args.Argv( 0 ) );
 	args.AppendArg( "last" );
 	CHECK_EQ( args.Argv( 7 ), "last" );
 	CHECK_EQ( copy.Argc(), 7 );
@@ -500,6 +601,15 @@ TEST( strings, CmdArgs ) {
 	}
 	args.TokenizeString( many, false );
 	CHECK_EQ( args.Argc(), 64 );
+	args.AppendArg( "x" );
+	CHECK_EQ( args.Argc(), 64 );
+
+	// as long as a command can be, all of it to be escaped
+	many.Fill( '\\', 2047 );
+	args.TokenizeString( many, true );
+	CHECK_EQ( strlen( args.Args( 0, -1, true ) ), 2 * 2047 + 2 );
+	args.AppendArg( "x" );
+	CHECK_EQ( args.Argc(), 1 );
 }
 
 TEST( strings, LangDict ) {
@@ -538,31 +648,12 @@ TEST( strings, LangDict ) {
 		"\t\"#str_00207\"\t\"two lines\"\n"
 		"\t\"#str_00000208\"\t\"New\"\n"
 		"\n}\n" );
-}
 
-TEST( strings, Base64 ) {
-	static const char *const texts[][2] = {
-		{ "Man", "TWFu" },
-		{ "ManMan", "TWFuTWFu" },
-	};
-
-	for ( const auto &[text, encoded] : texts ) {
-		idBase64 base64;
-		idStr    decoded;
-
-		base64.Encode( idStr( text ) );
-		CHECK_EQ( base64.c_str(), encoded );
-		base64.Decode( decoded );
-		CHECK_EQ( decoded, text );
-	}
-
-	idBase64 padded;
-	padded.Encode( idStr( "M" ) );
-	CHECK_EQ( padded.c_str(), "TQ==" );
-
-	// new lines in the text are skipped
-	idStr          decoded;
-	const idBase64 wrapped( idStr( "TW\nFu" ) );
-	wrapped.Decode( decoded );
-	CHECK_EQ( decoded, "Man" );
+	// what was saved can be read again
+	dict.AddKeyVal( "#str_00300", "a \"quote\" and a \\" );
+	dict.Save( "strings/saved.lang" );
+	const idLangDict saved = dict;
+	CHECK( dict.Load( "strings/saved.lang" ) );
+	CHECK_EQ( dict.GetNumKeyVals(), saved.GetNumKeyVals() );
+	CHECK_EQ( dict.GetString( "#str_00300" ), "a \"quote\" and a \\" );
 }

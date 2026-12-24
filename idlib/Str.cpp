@@ -55,7 +55,7 @@ idVec4 g_color_table[16] = {
 	idVec4( 0.0f, 0.0f, 0.0f, 1.0f ),
 };
 
-const char *units[2][4] = {
+static const char *const units[2][4] = {
 	{ "B", "KB", "MB", "GB" },
 	{ "B/s", "KB/s", "MB/s", "GB/s" },
 };
@@ -111,7 +111,7 @@ idStr::FreeData
 void idStr::FreeData() {
 	if ( data && data != baseBuffer ) {
 		stringDataAllocator.Free( data );
-		data = baseBuffer;
+		Init();
 	}
 }
 
@@ -205,7 +205,7 @@ int idStr::FindText( const char *str, const char *text, bool casesensitive,
 			}
 		} else {
 			for ( j = 0; text[j]; j++ ) {
-				if ( ::toupper( str[i + j] ) != ::toupper( text[j] ) ) {
+				if ( ToUpper( str[i + j] ) != ToUpper( text[j] ) ) {
 					break;
 				}
 			}
@@ -228,6 +228,9 @@ Several metacharacter may be used in the filter.
 ?          match any single character
 [abc...]   match any of the enclosed characters; a hyphen can
            be used to specify a range (e.g. a-z, A-Z, 0-9)
+
+The end is open: "r_mode" also finds "r_modeSwitch". That is how listCvars
+and listCmds complete a name.
 
 ============
 */
@@ -258,6 +261,9 @@ bool idStr::Filter( const char *filter, const char *name, bool casesensitive ) {
 				name += index + strlen( buf );
 			}
 		} else if ( *filter == '?' ) {
+			if ( *name == '\0' ) {
+				return false;
+			}
 			filter++;
 			name++;
 		} else if ( *filter == '[' ) {
@@ -283,9 +289,9 @@ bool idStr::Filter( const char *filter, const char *name, bool casesensitive ) {
 								found = true;
 							}
 						} else {
-							if ( ::toupper( *name ) >= ::toupper( *filter )
-								&& ::toupper( *name )
-									<= ::toupper( *( filter + 2 ) ) ) {
+							if ( ToUpper( *name ) >= ToUpper( *filter )
+								&& ToUpper( *name )
+									<= ToUpper( *( filter + 2 ) ) ) {
 								found = true;
 							}
 						}
@@ -296,7 +302,7 @@ bool idStr::Filter( const char *filter, const char *name, bool casesensitive ) {
 								found = true;
 							}
 						} else {
-							if ( ::toupper( *filter ) == ::toupper( *name ) ) {
+							if ( ToUpper( *filter ) == ToUpper( *name ) ) {
 								found = true;
 							}
 						}
@@ -321,7 +327,7 @@ bool idStr::Filter( const char *filter, const char *name, bool casesensitive ) {
 					return false;
 				}
 			} else {
-				if ( ::toupper( *filter ) != ::toupper( *name ) ) {
+				if ( ToUpper( *filter ) != ToUpper( *name ) ) {
 					return false;
 				}
 			}
@@ -365,33 +371,9 @@ idStr::CheckExtension
 =============
 */
 bool idStr::CheckExtension( const char *name, const char *ext ) {
-	const char *s1 = name + Length( name ) - 1;
-	const char *s2 = ext + Length( ext ) - 1;
-	int         c1, c2, d;
+	const int start = Length( name ) - Length( ext );
 
-	do {
-		c1 = *s1--;
-		c2 = *s2--;
-
-		d = c1 - c2;
-		while ( d ) {
-			if ( c1 <= 'Z' && c1 >= 'A' ) {
-				d += ( 'a' - 'A' );
-				if ( !d ) {
-					break;
-				}
-			}
-			if ( c2 <= 'Z' && c2 >= 'A' ) {
-				d -= ( 'a' - 'A' );
-				if ( !d ) {
-					break;
-				}
-			}
-			return false;
-		}
-	} while ( s1 > name && s2 > ext );
-
-	return ( s1 >= name );
+	return start >= 0 && Icmp( name + start, ext ) == 0;
 }
 
 /*
@@ -560,6 +542,10 @@ void idStr::Replace( const char *old, const char *nw ) {
 	oldLen = strlen( old );
 	newLen = strlen( nw );
 
+	if ( !oldLen ) {
+		return;
+	}
+
 	// Work out how big the new string will be
 	count = 0;
 	for ( i = 0; i < oldString.Length(); i++ ) {
@@ -660,16 +646,8 @@ idStr &idStr::StripQuotes() {
 		return *this;
 	}
 
-	// Remove the trailing quote first
-	if ( data[len - 1] == '\"' ) {
-		data[len - 1] = '\0';
-		len--;
-	}
-
-	// Strip the leading quote now
-	len--;
-	memmove( &data[0], &data[1], len );
-	data[len] = '\0';
+	StripLeadingOnce( "\"" );
+	StripTrailingOnce( "\"" );
 
 	return *this;
 }
@@ -688,25 +666,14 @@ idStr::FileNameHash
 ============
 */
 int idStr::FileNameHash() const {
-	int  i;
-	int  hash;
-	char letter;
+	unsigned int hash = 0;
 
-	hash = 0;
-	i = 0;
-	while ( data[i] != '\0' ) {
-		letter = idStr::ToLower( data[i] );
-		if ( letter == '.' ) {
-			break; // don't include extension
-		}
-		if ( letter == '\\' ) {
-			letter = '/';
-		}
-		hash += (int)( letter ) * ( i + 119 );
-		i++;
+	for ( int i = 0; data[i] != '\0' && data[i] != '.'; i++ ) {
+		const char letter = data[i] == '\\' ? '/' : ToLower( data[i] );
+
+		hash += letter * ( i + 119 );
 	}
-	hash &= ( FILE_HASH_SIZE - 1 );
-	return hash;
+	return hash & ( FILE_HASH_SIZE - 1 );
 }
 
 /*
@@ -723,6 +690,23 @@ idStr &idStr::BackSlashesToSlashes() {
 		}
 	}
 	return *this;
+}
+
+/*
+============
+idStr::ExtensionDot
+
+Returns the index of the dot of the file extension, or -1. A dot in the name
+of a folder is not one.
+============
+*/
+int idStr::ExtensionDot() const {
+	for ( int i = len - 1; i >= 0 && data[i] != '/' && data[i] != '\\'; i-- ) {
+		if ( data[i] == '.' ) {
+			return i;
+		}
+	}
+	return -1;
 }
 
 /*
@@ -745,14 +729,10 @@ idStr::StripFileExtension
 ============
 */
 idStr &idStr::StripFileExtension() {
-	int i;
+	const int dot = ExtensionDot();
 
-	for ( i = len - 1; i >= 0; i-- ) {
-		if ( data[i] == '.' ) {
-			data[i] = '\0';
-			len = i;
-			break;
-		}
+	if ( dot >= 0 ) {
+		CapLength( dot );
 	}
 	return *this;
 }
@@ -782,13 +762,8 @@ idStr::DefaultFileExtension
 ==================
 */
 idStr &idStr::DefaultFileExtension( const char *extension ) {
-	int i;
-
-	// do nothing if the string already has an extension
-	for ( i = len - 1; i >= 0; i-- ) {
-		if ( data[i] == '.' ) {
-			return *this;
-		}
+	if ( ExtensionDot() >= 0 ) {
+		return *this;
 	}
 	if ( *extension != '.' ) {
 		Append( '.' );
@@ -958,21 +933,12 @@ idStr::ExtractFileExtension
 ====================
 */
 void idStr::ExtractFileExtension( idStr &dest ) const {
-	int pos;
+	const int dot = ExtensionDot();
 
-	//
-	// back up until a . or the start
-	//
-	pos = Length() - 1;
-	while ( ( pos > 0 ) && ( ( *this )[pos - 1] != '.' ) ) {
-		pos--;
-	}
-
-	if ( !pos ) {
-		// no extension
+	if ( dot < 0 ) {
 		dest.Empty();
 	} else {
-		Right( Length() - pos, dest );
+		Right( len - dot - 1, dest );
 	}
 }
 
@@ -988,29 +954,33 @@ void idStr::ExtractFileExtension( idStr &dest ) const {
 ============
 idStr::IsNumeric
 
-Checks a string to see if it contains only numerical values.
+Checks a string to see if it is a decimal number, or empty.
 ============
 */
 bool idStr::IsNumeric( const char *s ) {
-	int  i;
-	bool dot;
+	// callers check a value before they know if there is one
+	if ( *s == '\0' ) {
+		return true;
+	}
 
 	if ( *s == '-' ) {
 		s++;
 	}
 
-	dot = false;
-	for ( i = 0; s[i]; i++ ) {
-		if ( !isdigit( s[i] ) ) {
-			if ( ( s[i] == '.' ) && !dot ) {
-				dot = true;
-				continue;
-			}
+	bool dot = false;
+	bool digit = false;
+
+	for ( ; *s; s++ ) {
+		if ( CharIsNumeric( *s ) ) {
+			digit = true;
+		} else if ( *s == '.' && !dot ) {
+			dot = true;
+		} else {
 			return false;
 		}
 	}
 
-	return true;
+	return digit;
 }
 
 /*
@@ -1443,6 +1413,11 @@ char *idStr::RemoveColors( char *string ) {
 /*
 ================
 idStr::snPrintf
+
+Always ends the string with a zero. Returns the number of characters written,
+or size if there were more: they are dropped with a warning.
+
+The arguments may point into dest.
 ================
 */
 int idStr::snPrintf( char *dest, int size, const char *fmt, ... ) {
@@ -1451,10 +1426,12 @@ int idStr::snPrintf( char *dest, int size, const char *fmt, ... ) {
 	char    buffer[32000]; // big, but small enough to fit in PPC stack
 
 	va_start( argptr, fmt );
-	len = vsprintf( buffer, fmt, argptr );
+	len = vsnPrintf( buffer, sizeof( buffer ), fmt, argptr );
 	va_end( argptr );
-	if ( len >= sizeof( buffer ) ) {
-		idLib::common->Error( "idStr::snPrintf: overflowed buffer" );
+
+	if ( len < 0 ) {
+		// longer than the buffer
+		len = sizeof( buffer );
 	}
 	if ( len >= size ) {
 		idLib::common->Warning(
@@ -1489,6 +1466,10 @@ would be overflowed.
 int idStr::vsnPrintf( char *dest, int size, const char *fmt, va_list argptr ) {
 	int ret;
 
+	if ( size < 1 ) {
+		return -1;
+	}
+
 #undef vsnprintf
 	ret = vsnprintf( dest, size, fmt, argptr );
 #define vsnprintf use_idStr_vsnPrintf
@@ -1509,14 +1490,11 @@ Sets the value of the string using a printf interface.
 int sprintf( idStr &string, const char *fmt, ... ) {
 	int     l;
 	va_list argptr;
-	char    buffer[32000];
 
 	va_start( argptr, fmt );
-	l = idStr::vsnPrintf( buffer, sizeof( buffer ) - 1, fmt, argptr );
+	l = vsprintf( string, fmt, argptr );
 	va_end( argptr );
-	buffer[sizeof( buffer ) - 1] = '\0';
 
-	string = buffer;
 	return l;
 }
 
@@ -1524,17 +1502,30 @@ int sprintf( idStr &string, const char *fmt, ... ) {
 ============
 vsprintf
 
-Sets the value of the string using a vprintf interface.
+Sets the value of the string using a vprintf interface. There is no limit, and
+the arguments may point into the string.
 ============
 */
 int vsprintf( idStr &string, const char *fmt, va_list argptr ) {
-	int  l;
-	char buffer[32000];
+	va_list again;
+	char    buffer[1024];
 
-	l = idStr::vsnPrintf( buffer, sizeof( buffer ) - 1, fmt, argptr );
-	buffer[sizeof( buffer ) - 1] = '\0';
+	va_copy( again, argptr );
+#undef vsnprintf
+	const int l = vsnprintf( buffer, sizeof( buffer ), fmt, argptr );
+#define vsnprintf use_idStr_vsnPrintf
 
-	string = buffer;
+	if ( l < static_cast<int>( sizeof( buffer ) ) ) {
+		string = buffer;
+	} else {
+		idStr text;
+
+		text.Fill( ' ', l );
+		idStr::vsnPrintf( text.data, l + 1, fmt, again );
+		string = std::move( text );
+	}
+	va_end( again );
+
 	return l;
 }
 
@@ -1542,7 +1533,8 @@ int vsprintf( idStr &string, const char *fmt, va_list argptr ) {
 ============
 va
 
-does a varargs printf into a temp buffer
+does a varargs printf into a temp buffer. What does not fit is dropped with a
+warning.
 NOTE: not thread safe
 ============
 */
@@ -1556,8 +1548,13 @@ char *va( const char *fmt, ... ) {
 	index = ( index + 1 ) & 3;
 
 	va_start( argptr, fmt );
-	vsprintf( buf, fmt, argptr );
+	const int len = idStr::vsnPrintf( buf, sizeof( string[0] ), fmt, argptr );
 	va_end( argptr );
+
+	if ( len < 0 ) {
+		idLib::common->Warning( "va: overflow of %i characters",
+			static_cast<int>( sizeof( string[0] ) ) );
+	}
 
 	return buf;
 }
@@ -1637,73 +1634,20 @@ void idStr::ShowMemoryUsage_f( const idCmdArgs &args ) {
 /*
 ================
 idStr::FormatNumber
+
+Groups the digits by thousands and pads the number to 11 characters
 ================
 */
-struct formatList_t {
-	int gran;
-	int count;
-};
-
-// elements of list need to decend in size
-formatList_t formatList[] = { { 1000000000, 0 }, { 1000000, 0 }, { 1000, 0 } };
-
-int numFormatList = sizeof( formatList ) / sizeof( formatList[0] );
-
 idStr idStr::FormatNumber( int number ) {
-	idStr string;
-	bool  hit;
+	idStr string( number );
 
-	// reset
-	for ( int i = 0; i < numFormatList; i++ ) {
-		formatList_t *li = formatList + i;
-		li->count = 0;
+	const int firstDigit = number < 0 ? 1 : 0;
+	for ( int i = string.Length() - 3; i > firstDigit; i -= 3 ) {
+		string.Insert( ',', i );
 	}
 
-	// main loop
-	do {
-		hit = false;
-
-		for ( int i = 0; i < numFormatList; i++ ) {
-			formatList_t *li = formatList + i;
-
-			if ( number >= li->gran ) {
-				li->count++;
-				number -= li->gran;
-				hit = true;
-				break;
-			}
-		}
-	} while ( hit );
-
-	// print out
-	bool found = false;
-
-	for ( int i = 0; i < numFormatList; i++ ) {
-		formatList_t *li = formatList + i;
-
-		if ( li->count ) {
-			if ( !found ) {
-				string += va( "%i,", li->count );
-			} else {
-				string += va( "%3.3i,", li->count );
-			}
-			found = true;
-		} else if ( found ) {
-			string += va( "%3.3i,", li->count );
-		}
-	}
-
-	if ( found ) {
-		string += va( "%3.3i", number );
-	} else {
-		string += va( "%i", number );
-	}
-
-	// pad to proper size
-	int count = 11 - string.Length();
-
-	for ( int i = 0; i < count; i++ ) {
-		string.Insert( " ", 0 );
+	while ( string.Length() < 11 ) {
+		string.Insert( ' ', 0 );
 	}
 
 	return string;
