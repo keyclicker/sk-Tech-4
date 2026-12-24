@@ -12,6 +12,7 @@ add_executable( sktech4-golden
 	gui_test.cpp
 	gui_windows_test.cpp
 	map_test.cpp
+	model_test.cpp
 	save_test.cpp
 	script_test.cpp
 	sound_test.cpp
@@ -65,7 +66,7 @@ function( sktech4_add_golden_test group game )
 endfunction()
 
 list( GET games 0 first_game )
-foreach( group console decl files gui map sound )
+foreach( group console decl files gui map model sound )
 	sktech4_add_golden_test( ${group} ${first_game} )
 endforeach()
 
