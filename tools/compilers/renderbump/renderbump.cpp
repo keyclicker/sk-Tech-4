@@ -36,209 +36,415 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../../../idlib/precompiled.h"
 
-#include "../../../renderer/gl/gl_local.h"
+#include "../../../renderer/tr_local.h"
+
+#include <vector>
 
 /*
+==============================================================================
 
-  render a normalmap tga file from an ase model for bump mapping
+    renderbump
 
-  To make ray-tracing into the high poly mesh efficient, we preconstruct
-  a 3D hash table of the triangles that need to be tested for a given source
-  point.
+    Renders the normal map of a low poly model from a high poly one. The
+    material of a surface has a renderbump command that names both.
 
-  This task is easier than a general ray tracing optimization, because we
-  known that all of the triangles are going to be "near" the source point.
+    To make ray-tracing into the high poly mesh efficient, we preconstruct
+    a 3D hash table of the triangles that need to be tested for a given source
+    point.
 
-  TraceFraction determines the maximum distance in any direction that
-  a trace will go.  It is expressed as a fraction of the largest axis of
-  the bounding box, so it doesn't matter what units are used for modeling.
+    This task is easier than a general ray tracing optimization, because we
+    known that all of the triangles are going to be "near" the source point.
 
+    traceFrac determines the maximum distance in any direction that a trace
+    will go. It is expressed as a fraction of the largest axis of the bounding
+    box, so it doesn't matter what units are used for modeling.
 
+==============================================================================
 */
 
-#define MAX_QPATH 256
+#define HASH_AXIS_BINS 100
 
-#define DEFAULT_TRACE_FRACTION 0.05
-
-#define INITIAL_TRI_TO_LINK_EXPANSION 16 // can grow as needed
-#define HASH_AXIS_BINS                100
-
-struct triLink_t {
-	int faceNum;
-	int nextLink;
-};
-
-struct binLink_t {
-	int triLink;
-	int rayNumber; // don't need to test again if still on same ray
-};
-
-#define MAX_LINKS_PER_BLOCK 0x100000
-#define MAX_LINK_BLOCKS     0x100
-struct triHash_t {
-	idBounds   bounds;
-	float      binSize[3];
-	int        numLinkBlocks;
-	triLink_t *linkBlocks[MAX_LINK_BLOCKS];
-	binLink_t  binLinks[HASH_AXIS_BINS][HASH_AXIS_BINS][HASH_AXIS_BINS];
-};
-
-struct renderBump_t {
-	char  outputName[MAX_QPATH];
-	char  highName[MAX_QPATH];
-	byte *localPic;
-	byte *globalPic;
-	byte *colorPic;
-
-	// starts out -1 for untraced, for each texel, 0 = true interior, >0 =
-	// off-edge rasterization
-	float          *edgeDistances;
-	int             width, height;
-	int             antiAlias;
-	int             outline;
-	bool            saveGlobalMap;
-	bool            saveColorMap;
-	float           traceFrac;
-	float           traceDist;
-	srfTriangles_t *mesh; // high poly mesh
-	idRenderModel  *highModel;
-	triHash_t      *hash;
-};
-
-static float traceFraction;
-static int   rayNumber; // for avoiding retests of bins and faces
-
-static int oldWidth, oldHeight;
-
-/*
-===============
-SaveWindow
-===============
-*/
-static void SaveWindow() {
-	oldWidth = glConfig.vidWidth;
-	oldHeight = glConfig.vidHeight;
-}
-
-/*
-===============
-ResizeWindow
-===============
-*/
-static void ResizeWindow( int width, int height ) {}
-
-/*
-===============
-RestoreWindow
-===============
-*/
-static void RestoreWindow() {}
+// what is left between the triangles
+const byte EMPTY = 128;
 
 /*
 ================
-OutlineNormalMap
+highMesh_t
 
-Puts a single pixel border around all non-empty pixels
-Does NOT copy the alpha channel, so it can be used as
-an alpha test map.
+All the triangles of a high poly model
 ================
 */
-static void OutlineNormalMap(
-	byte *data, int width, int height, int emptyR, int emptyG, int emptyB ) {
-	byte  *orig;
-	int    i, j, k, l;
-	idVec3 normal;
-	byte  *out;
+struct highMesh_t {
+	struct triangle_t {
+		int  indexes[3];
+		bool nullNormal; // no light should reflect from it
+	};
 
-	orig = (byte *)Mem_Alloc( width * height * 4 );
-	memcpy( orig, data, width * height * 4 );
+	idList<idDrawVert> verts;
+	idList<triangle_t> triangles;
+	idList<idPlane>    planes;
+	idBounds           bounds;
 
-	for ( i = 0; i < width; i++ ) {
-		for ( j = 0; j < height; j++ ) {
-			out = data + ( j * width + i ) * 4;
-			if ( out[0] != emptyR || out[1] != emptyG || out[2] != emptyB ) {
-				continue;
-			}
+	explicit highMesh_t( const char *name );
+};
 
-			normal = vec3_origin;
-			for ( k = -1; k < 2; k++ ) {
-				for ( l = -1; l < 2; l++ ) {
-					byte *in;
+/*
+================
+highMesh_t::highMesh_t
+================
+*/
+highMesh_t::highMesh_t( const char *name ) {
+	common->Printf( "loading %s...\n", name );
 
-					in = orig
-						+ ( ( ( j + l ) & ( height - 1 ) ) * width
-							  + ( ( i + k ) & ( width - 1 ) ) )
-							* 4;
+	// load the source in "fastload" mode, because we don't
+	// need tangent and shadow information
+	const auto freeModel = []( idRenderModel *model ) {
+		renderModelManager->FreeModel( model );
+	};
+	const std::unique_ptr<idRenderModel, decltype( freeModel )> model(
+		renderModelManager->AllocModel(), freeModel );
 
-					if ( in[0] == emptyR && in[1] == emptyG
-						&& in[2] == emptyB ) {
-						continue;
-					}
+	model->PartialInitFromFile( name );
+	if ( model->IsDefaultModel() ) {
+		common->Error( "failed to load %s", name );
+	}
 
-					normal[0] += ( in[0] - 128 );
-					normal[1] += ( in[1] - 128 );
-					normal[2] += ( in[2] - 128 );
-				}
-			}
+	bounds.Clear();
 
-			if ( normal.Normalize() < 0.5 ) {
-				continue; // no valid samples
-			}
+	for ( int i = 0; i < model->NumSurfaces(); i++ ) {
+		const modelSurface_t *const surf = model->Surface( i );
+		srfTriangles_t *const       tri = surf->geometry;
+		const int                   firstVert = verts.Num();
+		const bool                  nullNormal =
+			( surf->shader->GetSurfaceFlags() & SURF_NULLNORMAL ) != 0;
 
-			out[0] = 128 + 127 * normal[0];
-			out[1] = 128 + 127 * normal[1];
-			out[2] = 128 + 127 * normal[2];
+		R_DeriveFacePlanes( tri );
+		if ( tri->generateNormals ) {
+			R_CreateVertexNormals( tri );
+		}
+
+		verts.Resize( firstVert + tri->numVerts );
+		for ( int j = 0; j < tri->numVerts; j++ ) {
+			verts.Append( tri->verts[j] );
+			bounds.AddPoint( tri->verts[j].xyz );
+		}
+
+		triangles.Resize( triangles.Num() + tri->numIndexes / 3 );
+		planes.Resize( triangles.Num() + tri->numIndexes / 3 );
+		for ( int j = 0; j < tri->numIndexes; j += 3 ) {
+			triangles.Append( { { int( firstVert + tri->indexes[j + 0] ),
+									int( firstVert + tri->indexes[j + 1] ),
+									int( firstVert + tri->indexes[j + 2] ) },
+				nullNormal } );
+			planes.Append( tri->facePlanes[j / 3] );
 		}
 	}
 
-	Mem_Free( orig );
+	if ( triangles.Num() == 0 ) {
+		common->Error( "%s has no triangles", name );
+	}
+}
+
+/*
+==============================================================================
+
+    Tracing
+
+==============================================================================
+*/
+
+/*
+================
+idTriHash
+
+Sorts the triangles of a mesh into bins by where they are
+================
+*/
+class idTriHash {
+public:
+	explicit idTriHash( const highMesh_t &mesh );
+
+	// finds the best surface normal in the high poly mesh for a ray coming from
+	// the surface of the low poly mesh, up to maxDist in front of it or behind.
+	// Returns false if the trace doesn't hit anything
+	bool Sample( const idVec3 &point, const idVec3 &direction, float maxDist,
+		idVec3 &sampledNormal, byte sampledColor[4] );
+
+private:
+	struct triLink_t {
+		int faceNum;
+		int nextLink;
+	};
+
+	struct binLink_t {
+		int triLink = -1;
+		int rayNumber = -1; // don't need to test again if still on same ray
+	};
+
+	const highMesh_t &mesh;
+	idVec3            binSize;
+	int               rayNumber = 0;
+	idList<triLink_t> links;
+	idList<binLink_t> bins;
+
+	binLink_t &Bin( int x, int y, int z ) {
+		return bins[( x * HASH_AXIS_BINS + y ) * HASH_AXIS_BINS + z];
+	}
+
+	bool TraceToMeshFace( int faceNum, float minDist, float maxDist,
+		const idVec3 &point, const idVec3 &normal, float &dist,
+		idVec3 &sampledNormal, byte sampledColor[4] ) const;
+};
+
+/*
+================
+idTriHash::idTriHash
+================
+*/
+idTriHash::idTriHash( const highMesh_t &mesh ) : mesh( mesh ) {
+	const idBounds &bounds = mesh.bounds;
+
+	// divide each axis as needed
+	for ( int i = 0; i < 3; i++ ) {
+		binSize[i] = ( bounds[1][i] - bounds[0][i] ) / HASH_AXIS_BINS;
+		if ( binSize[i] <= 0 ) {
+			common->Error( "renderbump: bad bounds: (%s) to (%s)",
+				bounds[0].ToString(), bounds[1].ToString() );
+		}
+	}
+
+	bins.SetNum( HASH_AXIS_BINS * HASH_AXIS_BINS * HASH_AXIS_BINS );
+	links.SetGranularity( 0x40000 );
+
+	// for each triangle, place a triLink in each bin that might reference it
+	for ( int i = 0; i < mesh.triangles.Num(); i++ ) {
+		idBounds triBounds;
+		int      iBounds[2][3];
+
+		triBounds.Clear();
+		for ( const int index : mesh.triangles[i].indexes ) {
+			triBounds.AddPoint( mesh.verts[index].xyz );
+		}
+
+		for ( int j = 0; j < 3; j++ ) {
+			// one more on the low side, in case of a rounding error
+			const int low = ( triBounds[0][j] - bounds[0][j] ) / binSize[j];
+			const int high = ( triBounds[1][j] - bounds[0][j] ) / binSize[j];
+
+			iBounds[0][j] = idMath::ClampInt( 0, HASH_AXIS_BINS - 1, low - 1 );
+			iBounds[1][j] = idMath::ClampInt( 0, HASH_AXIS_BINS - 1, high );
+		}
+
+		for ( int x = iBounds[0][0]; x <= iBounds[1][0]; x++ ) {
+			for ( int y = iBounds[0][1]; y <= iBounds[1][1]; y++ ) {
+				for ( int z = iBounds[0][2]; z <= iBounds[1][2]; z++ ) {
+					binLink_t &bin = Bin( x, y, z );
+					bin.triLink = links.Append( { i, bin.triLink } );
+				}
+			}
+		}
+	}
+
+	common->Printf(
+		"%i triangles made %i links\n", mesh.triangles.Num(), links.Num() );
+}
+
+/*
+=================
+idTriHash::TraceToMeshFace
+
+Returns true and the distance from the point to the intersection if it is
+between the two
+=================
+*/
+bool idTriHash::TraceToMeshFace( int faceNum, float minDist, float maxDist,
+	const idVec3 &point, const idVec3 &normal, float &dist,
+	idVec3 &sampledNormal, byte sampledColor[4] ) const {
+	const int *const  indexes = mesh.triangles[faceNum].indexes;
+	const idDrawVert &a = mesh.verts[indexes[0]];
+	const idDrawVert &b = mesh.verts[indexes[1]];
+	const idDrawVert &c = mesh.verts[indexes[2]];
+	const idPlane    &plane = mesh.planes[faceNum];
+
+	// only test against planes facing the same direction as our normal
+	const float d = plane.Normal() * normal;
+	if ( d <= 0.0001f ) {
+		return false;
+	}
+
+	// find the point of impact on the plane
+	const float planeDist = plane.Distance( point ) / -d;
+
+	// if this would be beyond our requested trace distance,
+	// don't even check it
+	if ( planeDist > maxDist || planeDist < minDist ) {
+		return false;
+	}
+
+	// if normal is inside all edge planes, this face is hit
+	const idVec3 dirA = a.xyz - point;
+	const idVec3 dirB = b.xyz - point;
+	const idVec3 dirC = c.xyz - point;
+
+	if ( normal * dirA.Cross( dirB ) > 0.0f
+		|| normal * dirB.Cross( dirC ) > 0.0f
+		|| normal * dirC.Cross( dirA ) > 0.0f ) {
+		return false;
+	}
+
+	// calculate barycentric coordinates of the impact point
+	// on the high poly triangle
+	const idVec3 testVert = point + planeDist * normal;
+	const float  baseArea = idWinding::TriangleArea( a.xyz, b.xyz, c.xyz );
+	const float  bary[3] = {
+        idWinding::TriangleArea( testVert, b.xyz, c.xyz ) / baseArea,
+        idWinding::TriangleArea( a.xyz, testVert, c.xyz ) / baseArea,
+        idWinding::TriangleArea( a.xyz, b.xyz, testVert ) / baseArea,
+	};
+
+	if ( bary[0] + bary[1] + bary[2] > 1.1 ) {
+		return false;
+	}
+
+	// triangularly interpolate the normals to the sample point
+	sampledNormal =
+		bary[0] * a.normal + bary[1] * b.normal + bary[2] * c.normal;
+	sampledNormal.Normalize();
+
+	for ( int i = 0; i < 4; i++ ) {
+		sampledColor[i] =
+			bary[0] * a.color[i] + bary[1] * b.color[i] + bary[2] * c.color[i];
+	}
+
+	dist = planeDist;
+	return true;
 }
 
 /*
 ================
-OutlineColorMap
+idTriHash::Sample
+================
+*/
+bool idTriHash::Sample( const idVec3 &point, const idVec3 &direction,
+	float maxDist, idVec3 &sampledNormal, byte sampledColor[4] ) {
+	// we allow non-normalized directions on input
+	idVec3 normal = direction;
+	normal.Normalize();
+
+	// step no further than the size of a bin
+	int numSteps = 100;
+	for ( int i = 0; i < 3; i++ ) {
+		numSteps = Max<int>( numSteps,
+			ceil( idMath::Fabs( normal[i] ) * 2.0f * maxDist / binSize[i] ) );
+	}
+
+	// increment our uniqueness counter
+	rayNumber++;
+
+	float bestDist = -maxDist;
+	bool  hit = false;
+
+	sampledNormal = vec3_origin;
+
+	// this is a pretty damn lazy way to walk through a 3D grid, and has a (very
+	// slight) chance of missing a triangle in a corner crossing case
+	for ( int i = 0; i < numSteps; i++ ) {
+		const idVec3 p = point - mesh.bounds[0]
+			+ normal * ( -1.0 + 2.0 * i / numSteps ) * maxDist;
+		const float x = floor( p[0] / binSize[0] );
+		const float y = floor( p[1] / binSize[1] );
+		const float z = floor( p[2] / binSize[2] );
+
+		if ( x < 0 || x >= HASH_AXIS_BINS || y < 0 || y >= HASH_AXIS_BINS
+			|| z < 0 || z >= HASH_AXIS_BINS ) {
+			continue;
+		}
+
+		binLink_t &bin = Bin( x, y, z );
+		if ( bin.rayNumber == rayNumber ) {
+			continue; // already tested this block
+		}
+		bin.rayNumber = rayNumber;
+
+		// the one that is the furthest out counts
+		for ( int j = bin.triLink; j != -1; j = links[j].nextLink ) {
+			if ( TraceToMeshFace( links[j].faceNum, bestDist, maxDist, point,
+					 normal, bestDist, sampledNormal, sampledColor ) ) {
+				hit = true;
+			}
+		}
+	}
+
+	return hit;
+}
+
+/*
+==============================================================================
+
+    Images, RGBA
+
+==============================================================================
+*/
+
+/*
+================
+WrapTexel
+
+Texture coordinates repeat
+================
+*/
+static int WrapTexel( int texel, int size ) {
+	texel %= size;
+	return texel < 0 ? texel + size : texel;
+}
+
+/*
+================
+IsEmpty
+================
+*/
+static bool IsEmpty( const byte *texel ) {
+	return texel[0] == EMPTY && texel[1] == EMPTY && texel[2] == EMPTY;
+}
+
+/*
+================
+OutlineMap
 
 Puts a single pixel border around all non-empty pixels
 Does NOT copy the alpha channel, so it can be used as
 an alpha test map.
 ================
 */
-static void OutlineColorMap(
-	byte *data, int width, int height, int emptyR, int emptyG, int emptyB ) {
-	byte  *orig;
-	int    i, j, k, l;
-	idVec3 normal;
-	byte  *out;
+static void OutlineMap(
+	idList<byte> &data, int width, int height, bool isNormalMap ) {
+	const idList<byte> orig = data;
 
-	orig = (byte *)Mem_Alloc( width * height * 4 );
-	memcpy( orig, data, width * height * 4 );
-
-	for ( i = 0; i < width; i++ ) {
-		for ( j = 0; j < height; j++ ) {
-			out = data + ( j * width + i ) * 4;
-			if ( out[0] != emptyR || out[1] != emptyG || out[2] != emptyB ) {
+	for ( int x = 0; x < width; x++ ) {
+		for ( int y = 0; y < height; y++ ) {
+			byte *const out = &data[( y * width + x ) * 4];
+			if ( !IsEmpty( out ) ) {
 				continue;
 			}
 
-			normal = vec3_origin;
-			int count = 0;
-			for ( k = -1; k < 2; k++ ) {
-				for ( l = -1; l < 2; l++ ) {
-					byte *in;
+			// add up the neighbors
+			idVec3 sum = vec3_origin;
+			int    count = 0;
 
-					in = orig
-						+ ( ( ( j + l ) & ( height - 1 ) ) * width
-							  + ( ( i + k ) & ( width - 1 ) ) )
-							* 4;
+			for ( int k = -1; k < 2; k++ ) {
+				for ( int l = -1; l < 2; l++ ) {
+					const int   row = WrapTexel( y + l, height );
+					const int   column = WrapTexel( x + k, width );
+					const byte *in = &orig[( row * width + column ) * 4];
 
-					if ( in[0] == emptyR && in[1] == emptyG
-						&& in[2] == emptyB ) {
+					if ( IsEmpty( in ) ) {
 						continue;
 					}
 
-					normal[0] += in[0];
-					normal[1] += in[1];
-					normal[2] += in[2];
+					const int zero = isNormalMap ? 128 : 0;
+					sum[0] += in[0] - zero;
+					sum[1] += in[1] - zero;
+					sum[2] += in[2] - zero;
 					count++;
 				}
 			}
@@ -246,416 +452,238 @@ static void OutlineColorMap(
 			if ( !count ) {
 				continue;
 			}
-			normal *= ( 1.0 / count );
 
-			out[0] = normal[0];
-			out[1] = normal[1];
-			out[2] = normal[2];
-		}
-	}
-
-	Mem_Free( orig );
-}
-
-/*
-================
-FreeTriHash
-================
-*/
-static void FreeTriHash( triHash_t *hash ) {
-	for ( int i = 0; i < hash->numLinkBlocks; i++ ) {
-		Mem_Free( hash->linkBlocks[i] );
-	}
-	Mem_Free( hash );
-}
-
-/*
-================
-CreateTriHash
-================
-*/
-static triHash_t *CreateTriHash( const srfTriangles_t *highMesh ) {
-	triHash_t *hash;
-	int        i, j, k, l;
-	idBounds   bounds, triBounds;
-	int        iBounds[2][3];
-	int        maxLinks, numLinks;
-
-	hash = (triHash_t *)Mem_Alloc( sizeof( *hash ) );
-	memset( hash, 0, sizeof( *hash ) );
-
-	// find the bounding volume for the mesh
-	bounds.Clear();
-	for ( i = 0; i < highMesh->numVerts; i++ ) {
-		bounds.AddPoint( highMesh->verts[i].xyz );
-	}
-
-	hash->bounds = bounds;
-
-	// divide each axis as needed
-	for ( i = 0; i < 3; i++ ) {
-		hash->binSize[i] = ( bounds[1][i] - bounds[0][i] ) / HASH_AXIS_BINS;
-		if ( hash->binSize[i] <= 0 ) {
-			common->FatalError(
-				"CreateTriHash: bad bounds: (%f %f %f) to (%f %f %f)",
-				bounds[0][0], bounds[0][1], bounds[0][2], bounds[1][0],
-				bounds[1][1], bounds[1][2] );
-		}
-	}
-
-	// a -1 link number terminated the link chain
-	memset( hash->binLinks, -1, sizeof( hash->binLinks ) );
-
-	numLinks = 0;
-
-	hash->linkBlocks[hash->numLinkBlocks] =
-		(triLink_t *)Mem_Alloc( MAX_LINKS_PER_BLOCK * sizeof( triLink_t ) );
-	hash->numLinkBlocks++;
-	maxLinks = hash->numLinkBlocks * MAX_LINKS_PER_BLOCK;
-
-	// for each triangle, place a triLink in each bin that might reference it
-	for ( i = 0; i < highMesh->numIndexes; i += 3 ) {
-		// determine which hash bins the triangle will need to be in
-		triBounds.Clear();
-		for ( j = 0; j < 3; j++ ) {
-			triBounds.AddPoint( highMesh->verts[highMesh->indexes[i + j]].xyz );
-		}
-		for ( j = 0; j < 3; j++ ) {
-			iBounds[0][j] =
-				( triBounds[0][j] - hash->bounds[0][j] ) / hash->binSize[j];
-			iBounds[0][j] -= 0.001; // epsilon
-			if ( iBounds[0][j] < 0 ) {
-				iBounds[0][j] = 0;
-			} else if ( iBounds[0][j] >= HASH_AXIS_BINS ) {
-				iBounds[0][j] = HASH_AXIS_BINS - 1;
-			}
-
-			iBounds[1][j] =
-				( triBounds[1][j] - hash->bounds[0][j] ) / hash->binSize[j];
-			iBounds[0][j] += 0.001; // epsilon
-			if ( iBounds[1][j] < 0 ) {
-				iBounds[1][j] = 0;
-			} else if ( iBounds[1][j] >= HASH_AXIS_BINS ) {
-				iBounds[1][j] = HASH_AXIS_BINS - 1;
-			}
-		}
-
-		// add the links
-		for ( j = iBounds[0][0]; j <= iBounds[1][0]; j++ ) {
-			for ( k = iBounds[0][1]; k <= iBounds[1][1]; k++ ) {
-				for ( l = iBounds[0][2]; l <= iBounds[1][2]; l++ ) {
-					if ( numLinks == maxLinks ) {
-						hash->linkBlocks[hash->numLinkBlocks] =
-							(triLink_t *)Mem_Alloc(
-								MAX_LINKS_PER_BLOCK * sizeof( triLink_t ) );
-						hash->numLinkBlocks++;
-						maxLinks = hash->numLinkBlocks * MAX_LINKS_PER_BLOCK;
-					}
-
-					triLink_t *link = &hash->linkBlocks[numLinks
-						/ MAX_LINKS_PER_BLOCK][numLinks % MAX_LINKS_PER_BLOCK];
-					link->faceNum = i / 3;
-					link->nextLink = hash->binLinks[j][k][l].triLink;
-					hash->binLinks[j][k][l].triLink = numLinks;
-					numLinks++;
+			if ( isNormalMap ) {
+				if ( sum.Normalize() < 0.5 ) {
+					continue; // no valid samples
 				}
+				sum = idVec3( 128, 128, 128 ) + 127 * sum;
+			} else {
+				sum *= 1.0 / count;
 			}
+
+			out[0] = sum[0];
+			out[1] = sum[1];
+			out[2] = sum[2];
 		}
 	}
-
-	common->Printf(
-		"%i triangles made %i links\n", highMesh->numIndexes / 3, numLinks );
-
-	return hash;
-}
-
-/*
-=================
-TraceToMeshFace
-
-Returns the distance from the point to the intersection, or DIST_NO_INTERSECTION
-=================
-*/
-#define DIST_NO_INTERSECTION -999999999.0f
-static float TraceToMeshFace( const srfTriangles_t *highMesh, int faceNum,
-	float minDist, float maxDist, const idVec3 &point, const idVec3 &normal,
-	idVec3 &sampledNormal, byte sampledColor[4] ) {
-	int            j;
-	float          dist;
-	const idVec3  *v[3];
-	const idPlane *plane;
-	idVec3         edge;
-	float          d;
-	idVec3         dir[3];
-	float          baseArea;
-	float          bary[3];
-	idVec3         testVert;
-
-	v[0] = &highMesh->verts[highMesh->indexes[faceNum * 3 + 0]].xyz;
-	v[1] = &highMesh->verts[highMesh->indexes[faceNum * 3 + 1]].xyz;
-	v[2] = &highMesh->verts[highMesh->indexes[faceNum * 3 + 2]].xyz;
-
-	plane = highMesh->facePlanes + faceNum;
-
-	// only test against planes facing the same direction as our normal
-	d = plane->Normal() * normal;
-	if ( d <= 0.0001f ) {
-		return DIST_NO_INTERSECTION;
-	}
-
-	// find the point of impact on the plane
-	dist = plane->Distance( point );
-	dist /= -d;
-
-	testVert = point + dist * normal;
-
-	// if this would be beyond our requested trace distance,
-	// don't even check it
-	if ( dist > maxDist ) {
-		return DIST_NO_INTERSECTION;
-	}
-
-	if ( dist < minDist ) {
-		return DIST_NO_INTERSECTION;
-	}
-
-	// if normal is inside all edge planes, this face is hit
-	VectorSubtract( *v[0], point, dir[0] );
-	VectorSubtract( *v[1], point, dir[1] );
-	edge = dir[0].Cross( dir[1] );
-	d = DotProduct( normal, edge );
-	if ( d > 0.0f ) {
-		return DIST_NO_INTERSECTION;
-	}
-	VectorSubtract( *v[2], point, dir[2] );
-	edge = dir[1].Cross( dir[2] );
-	d = DotProduct( normal, edge );
-	if ( d > 0.0f ) {
-		return DIST_NO_INTERSECTION;
-	}
-	edge = dir[2].Cross( dir[0] );
-	d = DotProduct( normal, edge );
-	if ( d > 0.0f ) {
-		return DIST_NO_INTERSECTION;
-	}
-
-	// calculate barycentric coordinates of the impact point
-	// on the high poly triangle
-	bary[0] = idWinding::TriangleArea( testVert, *v[1], *v[2] );
-	bary[1] = idWinding::TriangleArea( *v[0], testVert, *v[2] );
-	bary[2] = idWinding::TriangleArea( *v[0], *v[1], testVert );
-
-	baseArea = idWinding::TriangleArea( *v[0], *v[1], *v[2] );
-	bary[0] /= baseArea;
-	bary[1] /= baseArea;
-	bary[2] /= baseArea;
-
-	if ( bary[0] + bary[1] + bary[2] > 1.1 ) {
-		bary[0] = bary[0];
-		return DIST_NO_INTERSECTION;
-	}
-
-	// triangularly interpolate the normals to the sample point
-	sampledNormal = vec3_origin;
-	for ( j = 0; j < 3; j++ ) {
-		sampledNormal += bary[j]
-			* highMesh->verts[highMesh->indexes[faceNum * 3 + j]].normal;
-	}
-	sampledNormal.Normalize();
-
-	sampledColor[0] = sampledColor[1] = sampledColor[2] = sampledColor[3] = 0;
-	for ( int i = 0; i < 4; i++ ) {
-		float color = 0.0f;
-		for ( j = 0; j < 3; j++ ) {
-			color += bary[j]
-				* highMesh->verts[highMesh->indexes[faceNum * 3 + j]].color[i];
-		}
-		sampledColor[i] = color;
-	}
-	return dist;
 }
 
 /*
 ================
-SampleHighMesh
-
-Find the best surface normal in the high poly mesh
-for a ray coming from the surface of the low poly mesh
-
-Returns false if the trace doesn't hit anything
+StoreNormal
 ================
 */
-static bool SampleHighMesh( const renderBump_t *rb, const idVec3 &point,
-	const idVec3 &direction, idVec3 &sampledNormal, byte sampledColor[4] ) {
-	idVec3     p;
-	binLink_t *bl;
-	int        linkNum;
-	int        faceNum;
-	float      dist, bestDist;
-	int        block[3];
-	float      maxDist;
-	int        c_hits;
-	int        i;
-	idVec3     normal;
+static void StoreNormal( byte *texel, const idVec3 &normal ) {
+	texel[0] = 128 + 127 * normal[0];
+	texel[1] = 128 + 127 * normal[1];
+	texel[2] = 128 + 127 * normal[2];
+	texel[3] = 255;
+}
 
-	// we allow non-normalized directions on input
-	normal = direction;
-	normal.Normalize();
+/*
+================
+WriteMap
 
-	// increment our uniqueness counter (FIXME: make thread safe?)
-	rayNumber++;
+The name is that of another file with something at the end
+================
+*/
+static void WriteMap( const char *name, const char *suffix,
+	const idList<byte> &data, int width, int height ) {
+	idStr filename = name;
+	filename.StripFileExtension();
+	filename += suffix;
 
-	// the max distance will be the traceFrac times the longest axis of the high
-	// poly model
-	bestDist = -rb->traceDist;
-	maxDist = rb->traceDist;
+	common->Printf( "writing %s (%i,%i)\n", filename.c_str(), width, height );
+	R_WriteTGA( filename, data.Ptr(), width, height );
+}
 
-	sampledNormal = vec3_origin;
+/*
+==============================================================================
 
-	c_hits = 0;
+    renderBump_t
 
-	// this is a pretty damn lazy way to walk through a 3D grid, and has a (very
-	// slight) chance of missing a triangle in a corner crossing case
-#define RAY_STEPS 100
-	for ( i = 0; i < RAY_STEPS; i++ ) {
-		p = point - rb->hash->bounds[0]
-			+ normal * ( -1.0 + 2.0 * i / RAY_STEPS ) * rb->traceDist;
+    An image that one or more surfaces of the low poly model use
 
-		block[0] = floor( p[0] / rb->hash->binSize[0] );
-		block[1] = floor( p[1] / rb->hash->binSize[1] );
-		block[2] = floor( p[2] / rb->hash->binSize[2] );
+==============================================================================
+*/
 
-		if ( block[0] < 0 || block[0] >= HASH_AXIS_BINS ) {
-			continue;
-		}
-		if ( block[1] < 0 || block[1] >= HASH_AXIS_BINS ) {
-			continue;
-		}
-		if ( block[2] < 0 || block[2] >= HASH_AXIS_BINS ) {
-			continue;
-		}
+struct renderBump_t {
+	idStr outputName;
+	idStr highName;
+	int   width = 512;
+	int   height = 512;
+	int   antiAlias = 1;
+	int   outline = 8;
+	bool  saveGlobalMap = false;
+	bool  saveColorMap = false;
+	float traceFrac = 0.05f;
+	float traceDist = 0.0f;
 
-		// FIXME: casting away const
-		bl = &rb->hash->binLinks[block[0]][block[1]][block[2]];
-		if ( bl->rayNumber == rayNumber ) {
-			continue; // already tested this block
-		}
-		bl->rayNumber = rayNumber;
-		linkNum = bl->triLink;
-		triLink_t *link;
-		for ( ; linkNum != -1; linkNum = link->nextLink ) {
-			link = &rb->hash->linkBlocks[linkNum / MAX_LINKS_PER_BLOCK]
-										[linkNum % MAX_LINKS_PER_BLOCK];
+	std::unique_ptr<highMesh_t> mesh; // high poly mesh
+	std::unique_ptr<idTriHash>  hash;
 
-			faceNum = link->faceNum;
-			dist = TraceToMeshFace( rb->mesh, faceNum, bestDist, maxDist, point,
-				normal, sampledNormal, sampledColor );
-			if ( dist == DIST_NO_INTERSECTION ) {
+	idList<byte> localPic;  // the normal map
+	idList<byte> globalPic; // object space, not surface space
+	idList<byte> colorPic;  // for artist reference
+
+	// starts out -1 for untraced, for each texel, 0 = true interior, >0 =
+	// off-edge rasterization
+	idList<float> edgeDistances;
+
+	bool Parse( const char *cmdLine );
+	void Init();
+	void RasterizeTriangle( const srfTriangles_t *lowMesh,
+		const idList<idVec3> &lowMeshNormals, int lowFaceNum );
+	void RenderTriangles( srfTriangles_t *lowMesh );
+	void Write();
+};
+
+/*
+===============
+renderBump_t::Parse
+
+Returns false if there is nothing to do
+===============
+*/
+bool renderBump_t::Parse( const char *cmdLine ) {
+	idCmdArgs args;
+	args.TokenizeString( cmdLine, false );
+
+	if ( args.Argc() < 2 ) {
+		return false;
+	}
+
+	int i;
+	for ( i = 0; i < args.Argc() - 2; i++ ) {
+		// the dash may stand alone
+		const char *s = args.Argv( i );
+		if ( s[0] == '-' ) {
+			i++;
+			s = args.Argv( i );
+			if ( s[0] == '\0' ) {
 				continue;
 			}
+		}
 
-			c_hits++;
-			// continue looking for a better match
-			bestDist = dist;
+		if ( !idStr::Icmp( s, "size" ) ) {
+			width = atoi( args.Argv( i + 1 ) );
+			height = atoi( args.Argv( i + 2 ) );
+			i += 2;
+		} else if ( !idStr::Icmp( s, "trace" ) ) {
+			traceFrac = atof( args.Argv( i + 1 ) );
+			i += 1;
+		} else if ( !idStr::Icmp( s, "globalMap" ) ) {
+			saveGlobalMap = true;
+		} else if ( !idStr::Icmp( s, "colorMap" ) ) {
+			saveColorMap = true;
+		} else if ( !idStr::Icmp( s, "outline" ) ) {
+			outline = atoi( args.Argv( i + 1 ) );
+			i += 1;
+		} else if ( !idStr::Icmp( s, "aa" ) ) {
+			antiAlias = atoi( args.Argv( i + 1 ) );
+			i += 1;
+		} else {
+			common->Printf( "WARNING: Unknown option \"%s\"\n", s );
+			break;
 		}
 	}
 
-	return (bool)( bestDist > -rb->traceDist );
+	const int MAX_SIZE = 8192;
+	if ( i != args.Argc() - 2 || width < 1 || width > MAX_SIZE || height < 1
+		|| height > MAX_SIZE || antiAlias < 0 || antiAlias > 2 ) {
+		common->Error( "usage: renderBump [-size width height] [-aa <0-2>] "
+					   "[globalMap] [colorMap] [-trace <0.01 - 1.0>] "
+					   "[-outline <pixels>] normalMapImageFile "
+					   "highPolyAseFile" );
+	}
+
+	outputName = args.Argv( i );
+	highName = args.Argv( i + 1 );
+
+	// adjust size for anti-aliasing
+	width <<= antiAlias;
+	height <<= antiAlias;
+
+	return true;
+}
+
+/*
+===============
+renderBump_t::Init
+===============
+*/
+void renderBump_t::Init() {
+	mesh = std::make_unique<highMesh_t>( highName );
+
+	// create a face hash table to accelerate the tracing
+	hash = std::make_unique<idTriHash>( *mesh );
+
+	// the traceDist will be the traceFrac times the larges bounds axis
+	for ( int i = 0; i < 3; i++ ) {
+		traceDist = Max( traceDist,
+			traceFrac * ( mesh->bounds[1][i] - mesh->bounds[0][i] ) );
+	}
+	common->Printf(
+		"trace fraction %4.2f = %6.2f model units\n", traceFrac, traceDist );
+
+	// the artists use the alpha for masking traced pixels sometimes
+	const int numTexels = width * height;
+	localPic.Resize( numTexels * 4 );
+	for ( int i = 0; i < numTexels; i++ ) {
+		localPic.Append( EMPTY );
+		localPic.Append( EMPTY );
+		localPic.Append( EMPTY );
+		localPic.Append( 0 );
+	}
+	globalPic = localPic;
+	colorPic = localPic;
+
+	edgeDistances.AssureSize( numTexels, -1.0f ); // not traced yet
 }
 
 /*
 =============
 TriTextureArea
 
-This may be negatove
+This may be negative
 =============
 */
 static float TriTextureArea(
-	const float a[2], const float b[2], const float c[2] ) {
-	idVec3 d1, d2;
-	idVec3 cross;
-	float  area;
+	const idVec2 &a, const idVec2 &b, const idVec2 &c ) {
+	const idVec3 d1( b[0] - a[0], b[1] - a[1], 0 );
+	const idVec3 d2( c[0] - a[0], c[1] - a[1], 0 );
+	const idVec3 cross = d1.Cross( d2 );
+	const float  area = 0.5 * cross.Length();
 
-	d1[0] = b[0] - a[0];
-	d1[1] = b[1] - a[1];
-	d1[2] = 0;
-
-	d2[0] = c[0] - a[0];
-	d2[1] = c[1] - a[1];
-	d2[2] = 0;
-
-	cross = d1.Cross( d2 );
-	area = 0.5 * cross.Length();
-
-	if ( cross[2] < 0 ) {
-		return -area;
-	} else {
-		return area;
-	}
+	return cross[2] < 0 ? -area : area;
 }
 
 /*
 ================
-RasterizeTriangle
+renderBump_t::RasterizeTriangle
 
 It is ok for the texcoords to wrap around, the rasterization
 will deal with it properly.
 ================
 */
-static void RasterizeTriangle( const srfTriangles_t *lowMesh,
-	const idVec3 *lowMeshNormals, int lowFaceNum, renderBump_t *rb ) {
-	int    i, j, k;
-	float  bounds[2][2];
-	float  ibounds[2][2];
-	float  verts[3][2];
-	float  testVert[2];
-	float  bary[3];
-	byte  *localDest, *globalDest, *colorDest;
-	float  edge[3][3];
-	idVec3 sampledNormal;
-	byte   sampledColor[4] = {};
-	idVec3 point, normal, traceNormal, tangents[2];
-	float  baseArea, totalArea;
-	int    r, g, b;
-	idVec3 localNormal;
+void renderBump_t::RasterizeTriangle( const srfTriangles_t *lowMesh,
+	const idList<idVec3> &lowMeshNormals, int lowFaceNum ) {
+	const glIndex_t *const indexes = lowMesh->indexes + lowFaceNum * 3;
 
 	// this is a brain-dead rasterizer, but compared to the ray trace,
 	// nothing we do here is going to matter performance-wise
 
 	// adjust for resolution and texel centers
-	verts[0][0] =
-		lowMesh->verts[lowMesh->indexes[lowFaceNum * 3 + 0]].st[0] * rb->width
-		- 0.5;
-	verts[1][0] =
-		lowMesh->verts[lowMesh->indexes[lowFaceNum * 3 + 1]].st[0] * rb->width
-		- 0.5;
-	verts[2][0] =
-		lowMesh->verts[lowMesh->indexes[lowFaceNum * 3 + 2]].st[0] * rb->width
-		- 0.5;
-	verts[0][1] =
-		lowMesh->verts[lowMesh->indexes[lowFaceNum * 3 + 0]].st[1] * rb->height
-		- 0.5;
-	verts[1][1] =
-		lowMesh->verts[lowMesh->indexes[lowFaceNum * 3 + 1]].st[1] * rb->height
-		- 0.5;
-	verts[2][1] =
-		lowMesh->verts[lowMesh->indexes[lowFaceNum * 3 + 2]].st[1] * rb->height
-		- 0.5;
+	idVec2 verts[3];
+	for ( int i = 0; i < 3; i++ ) {
+		const idVec2 &st = lowMesh->verts[indexes[i]].st;
+		verts[i].Set( st[0] * width - 0.5, st[1] * height - 0.5 );
+	}
 
-	// find the texcoord bounding box
-	bounds[0][0] = 99999;
-	bounds[0][1] = 99999;
-	bounds[1][0] = -99999;
-	bounds[1][1] = -99999;
-	for ( i = 0; i < 2; i++ ) {
-		for ( j = 0; j < 3; j++ ) {
-			if ( verts[j][i] < bounds[0][i] ) {
-				bounds[0][i] = verts[j][i];
-			}
-			if ( verts[j][i] > bounds[1][i] ) {
-				bounds[1][i] = verts[j][i];
-			}
-		}
+	const float baseArea = TriTextureArea( verts[0], verts[1], verts[2] );
+	if ( baseArea == 0 ) {
+		return;
 	}
 
 	// we intentionally rasterize somewhat outside the triangles, so
@@ -663,487 +691,215 @@ static void RasterizeTriangle( const srfTriangles_t *lowMesh,
 	// are not just duplications of what is on the interior
 	const float edgeOverlap = 4.0;
 
-	ibounds[0][0] = floor( bounds[0][0] - edgeOverlap );
-	ibounds[1][0] = ceil( bounds[1][0] + edgeOverlap );
-	ibounds[0][1] = floor( bounds[0][1] - edgeOverlap );
-	ibounds[1][1] = ceil( bounds[1][1] + edgeOverlap );
+	int ibounds[2][2];
+	for ( int i = 0; i < 2; i++ ) {
+		ibounds[0][i] = floor(
+			Min3( verts[0][i], verts[1][i], verts[2][i] ) - edgeOverlap );
+		ibounds[1][i] =
+			ceil( Max3( verts[0][i], verts[1][i], verts[2][i] ) + edgeOverlap );
+	}
 
 	// calculate edge vectors
-	for ( i = 0; i < 3; i++ ) {
-		float *v1, *v2;
-
-		v1 = verts[i];
-		v2 = verts[( i + 1 ) % 3];
+	float edge[3][3];
+	for ( int i = 0; i < 3; i++ ) {
+		const idVec2 &v1 = verts[i];
+		const idVec2 &v2 = verts[( i + 1 ) % 3];
 
 		edge[i][0] = v2[1] - v1[1];
 		edge[i][1] = v1[0] - v2[0];
-		float len = sqrt( edge[i][0] * edge[i][0] + edge[i][1] * edge[i][1] );
+		const float len =
+			sqrt( edge[i][0] * edge[i][0] + edge[i][1] * edge[i][1] );
 		edge[i][0] /= len;
 		edge[i][1] /= len;
 		edge[i][2] = -( v1[0] * edge[i][0] + v1[1] * edge[i][1] );
 	}
 
-	// itterate over the bounding box, testing against edge vectors
-	for ( i = ibounds[0][1]; i < ibounds[1][1]; i++ ) {
-		for ( j = ibounds[0][0]; j < ibounds[1][0]; j++ ) {
-			float dists[3];
+	// iterate over the bounding box, testing against edge vectors
+	for ( int i = ibounds[0][1]; i < ibounds[1][1]; i++ ) {
+		for ( int j = ibounds[0][0]; j < ibounds[1][0]; j++ ) {
+			const int texel =
+				WrapTexel( i, height ) * width + WrapTexel( j, width );
+			float &edgeDistance = edgeDistances[texel];
 
-			k = ( ( i & ( rb->height - 1 ) ) * rb->width
-					+ ( j & ( rb->width - 1 ) ) )
-				* 4;
-			colorDest = &rb->colorPic[k];
-			localDest = &rb->localPic[k];
-			globalDest = &rb->globalPic[k];
-
-			float *edgeDistance = &rb->edgeDistances[k / 4];
 			// if this texel has already been filled by a true interior pixel,
 			// don't overwrite it
-			if ( *edgeDistance == 0 ) {
+			if ( edgeDistance == 0 ) {
 				continue;
 			}
 
 			// check against the three edges to see if the pixel is inside the
 			// triangle
-			for ( k = 0; k < 3; k++ ) {
-				float v;
-
-				v = i * edge[k][1] + j * edge[k][0] + edge[k][2];
-				dists[k] = v;
+			float dists[3];
+			for ( int k = 0; k < 3; k++ ) {
+				dists[k] = i * edge[k][1] + j * edge[k][0] + edge[k][2];
 			}
 
 			// the edge polarities might be either way
-			if ( !( ( dists[0] >= -edgeOverlap && dists[1] >= -edgeOverlap
-						&& dists[2] >= -edgeOverlap )
-					 || ( dists[0] <= edgeOverlap && dists[1] <= edgeOverlap
-						 && dists[2] <= edgeOverlap ) ) ) {
+			const float minDist = Min3( dists[0], dists[1], dists[2] );
+			const float maxDist = Max3( dists[0], dists[1], dists[2] );
+			if ( minDist < -edgeOverlap && maxDist > edgeOverlap ) {
 				continue;
 			}
 
-			bool edgeTexel;
-
-			if ( ( dists[0] >= 0 && dists[1] >= 0 && dists[2] >= 0 )
-				|| ( dists[0] <= 0 && dists[1] <= 0 && dists[2] <= 0 ) ) {
-				edgeTexel = false;
-			} else {
-				edgeTexel = true;
-				// if this texel has already been filled by another edge pixel,
-				// don't overwrite it
-				if ( *edgeDistance == 1 ) {
-					continue;
-				}
+			// if this texel has already been filled by another edge pixel,
+			// don't overwrite it
+			const bool edgeTexel = minDist < 0 && maxDist > 0;
+			if ( edgeTexel && edgeDistance == 1 ) {
+				continue;
 			}
 
 			// calculate the barycentric coordinates in the triangle for this
 			// sample
-			testVert[0] = j;
-			testVert[1] = i;
+			const idVec2 testVert( j, i );
+			const float  bary[3] = {
+                TriTextureArea( testVert, verts[1], verts[2] ) / baseArea,
+                TriTextureArea( verts[0], testVert, verts[2] ) / baseArea,
+                TriTextureArea( verts[0], verts[1], testVert ) / baseArea,
+			};
 
-			baseArea = TriTextureArea( verts[0], verts[1], verts[2] );
-			bary[0] = TriTextureArea( testVert, verts[1], verts[2] ) / baseArea;
-			bary[1] = TriTextureArea( verts[0], testVert, verts[2] ) / baseArea;
-			bary[2] = TriTextureArea( verts[0], verts[1], testVert ) / baseArea;
-
-			totalArea = bary[0] + bary[1] + bary[2];
+			const float totalArea = bary[0] + bary[1] + bary[2];
 			if ( totalArea < 0.99 || totalArea > 1.01 ) {
 				continue; // should never happen
 			}
 
 			// calculate the interpolated xyz, normal, and tangents of this
 			// sample
-			point = vec3_origin;
-			traceNormal = vec3_origin;
-			normal = vec3_origin;
-			tangents[0] = vec3_origin;
-			tangents[1] = vec3_origin;
-			for ( k = 0; k < 3; k++ ) {
-				int index;
+			idVec3 point = vec3_origin;
+			idVec3 traceNormal = vec3_origin;
+			idMat3 tangentSpace = mat3_zero;
 
-				index = lowMesh->indexes[lowFaceNum * 3 + k];
-				point += bary[k] * lowMesh->verts[index].xyz;
+			for ( int k = 0; k < 3; k++ ) {
+				const idDrawVert &vert = lowMesh->verts[indexes[k]];
+
+				point += bary[k] * vert.xyz;
 
 				// traceNormal will differ from normal if the surface uses
 				// unsmoothedTangents
-				traceNormal += bary[k] * lowMeshNormals[index];
+				traceNormal += bary[k] * lowMeshNormals[indexes[k]];
 
-				normal += bary[k] * lowMesh->verts[index].normal;
-				tangents[0] += bary[k] * lowMesh->verts[index].tangents[0];
-				tangents[1] += bary[k] * lowMesh->verts[index].tangents[1];
+				tangentSpace[0] += bary[k] * vert.tangents[0];
+				tangentSpace[1] += bary[k] * vert.tangents[1];
+				tangentSpace[2] += bary[k] * vert.normal;
 			}
 
 			// find the best triangle in the high poly model for this
-			// sampledNormal will  normalized
-			if ( !SampleHighMesh(
-					 rb, point, traceNormal, sampledNormal, sampledColor ) ) {
+			// sampledNormal will be normalized
+			idVec3 sampledNormal;
+			byte   sampledColor[4];
+			if ( !hash->Sample( point, traceNormal, traceDist, sampledNormal,
+					 sampledColor ) ) {
 				continue;
 			}
 
 			// mark whether this is an interior or edge texel
-			*edgeDistance = ( edgeTexel ? 1.0 : 0 );
+			edgeDistance = edgeTexel ? 1.0 : 0;
 
 			// fill the object space normal map spot
-			r = 128 + 127 * sampledNormal[0];
-			g = 128 + 127 * sampledNormal[1];
-			b = 128 + 127 * sampledNormal[2];
-
-			globalDest[0] = r;
-			globalDest[1] = g;
-			globalDest[2] = b;
-			globalDest[3] = 255;
+			StoreNormal( &globalPic[texel * 4], sampledNormal );
 
 			// transform to local tangent space
-			idMat3 mat;
-			mat[0] = tangents[0];
-			mat[1] = tangents[1];
-			mat[2] = normal;
-			mat.InverseSelf();
-			localNormal = mat * sampledNormal;
-
+			tangentSpace.InverseSelf();
+			idVec3 localNormal = tangentSpace * sampledNormal;
 			localNormal.Normalize();
+			StoreNormal( &localPic[texel * 4], localNormal );
 
-			r = 128 + 127 * localNormal[0];
-			g = 128 + 127 * localNormal[1];
-			b = 128 + 127 * localNormal[2];
-
-			localDest[0] = r;
-			localDest[1] = g;
-			localDest[2] = b;
-			localDest[3] = 255;
-
-			colorDest[0] = sampledColor[0];
-			colorDest[1] = sampledColor[1];
-			colorDest[2] = sampledColor[2];
-			colorDest[3] = sampledColor[3];
+			memcpy( &colorPic[texel * 4], sampledColor, 4 );
 		}
 	}
 }
 
 /*
-================
-CombineModelSurfaces
-
-Frees the model and returns a new model with all triangles combined
-into one surface
-================
-*/
-static idRenderModel *CombineModelSurfaces( idRenderModel *model ) {
-	int totalVerts;
-	int totalIndexes;
-	int numIndexes;
-	int numVerts;
-	int i, j;
-
-	totalVerts = 0;
-	totalIndexes = 0;
-
-	for ( i = 0; i < model->NumSurfaces(); i++ ) {
-		const modelSurface_t *surf = model->Surface( i );
-
-		totalVerts += surf->geometry->numVerts;
-		totalIndexes += surf->geometry->numIndexes;
-	}
-
-	srfTriangles_t *newTri = R_AllocStaticTriSurf();
-	R_AllocStaticTriSurfVerts( newTri, totalVerts );
-	R_AllocStaticTriSurfIndexes( newTri, totalIndexes );
-
-	newTri->numVerts = totalVerts;
-	newTri->numIndexes = totalIndexes;
-
-	newTri->bounds.Clear();
-
-	idDrawVert *verts = newTri->verts;
-	glIndex_t  *indexes = newTri->indexes;
-	numIndexes = 0;
-	numVerts = 0;
-	for ( i = 0; i < model->NumSurfaces(); i++ ) {
-		const modelSurface_t *surf = model->Surface( i );
-		const srfTriangles_t *tri = surf->geometry;
-
-		memcpy( verts + numVerts, tri->verts,
-			tri->numVerts * sizeof( tri->verts[0] ) );
-		for ( j = 0; j < tri->numIndexes; j++ ) {
-			indexes[numIndexes + j] = numVerts + tri->indexes[j];
-		}
-		newTri->bounds.AddBounds( tri->bounds );
-		numIndexes += tri->numIndexes;
-		numVerts += tri->numVerts;
-	}
-
-	modelSurface_t surf;
-
-	surf.id = 0;
-	surf.geometry = newTri;
-	surf.shader = tr.defaultMaterial;
-
-	idRenderModel *newModel = renderModelManager->AllocModel();
-	newModel->AddSurface( surf );
-
-	renderModelManager->FreeModel( model );
-
-	return newModel;
-}
-
-/*
 ==============
-RenderBumpTriangles
-
+renderBump_t::RenderTriangles
 ==============
 */
-static void RenderBumpTriangles( srfTriangles_t *lowMesh, renderBump_t *rb ) {
-	int i, j;
-
-	RB_SetGL2D();
-
-	qglDisable( GL_CULL_FACE );
-
-	qglColor3f( 1, 1, 1 );
-
-	qglMatrixMode( GL_PROJECTION );
-	qglLoadIdentity();
-	qglOrtho( 0, 1, 1, 0, -1, 1 );
-	qglDisable( GL_BLEND );
-	qglMatrixMode( GL_MODELVIEW );
-	qglLoadIdentity();
-
-	qglDisable( GL_DEPTH_TEST );
-
-	qglClearColor( 1, 0, 0, 1 );
-	qglClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
-
-	qglColor3f( 1, 1, 1 );
-
+void renderBump_t::RenderTriangles( srfTriangles_t *lowMesh ) {
 	// create smoothed normals for the surface, which might be
 	// different than the normals at the vertexes if the
 	// surface uses unsmoothedNormals, which only takes the
 	// normal from a single triangle.  We need properly smoothed
 	// normals to make sure that the traces always go off normal
 	// to the true surface.
-	idVec3 *lowMeshNormals = (idVec3 *)Mem_ClearedAlloc(
-		lowMesh->numVerts * sizeof( *lowMeshNormals ) );
+	idList<idVec3> lowMeshNormals;
+	lowMeshNormals.AssureSize( lowMesh->numVerts, vec3_origin );
+
 	R_DeriveFacePlanes( lowMesh );
 
 	// recreate, merging the mirrored verts back together
 	R_CreateSilIndexes( lowMesh );
-	const idPlane *planes = lowMesh->facePlanes;
-	for ( i = 0; i < lowMesh->numIndexes; i += 3, planes++ ) {
-		for ( j = 0; j < 3; j++ ) {
-			int index;
-
-			index = lowMesh->silIndexes[i + j];
-			lowMeshNormals[index] += ( *planes ).Normal();
-		}
+	for ( int i = 0; i < lowMesh->numIndexes; i++ ) {
+		lowMeshNormals[lowMesh->silIndexes[i]] +=
+			lowMesh->facePlanes[i / 3].Normal();
 	}
+
 	// normalize and replicate from silIndexes to all indexes
-	for ( i = 0; i < lowMesh->numIndexes; i++ ) {
-		lowMeshNormals[lowMesh->indexes[i]] =
-			lowMeshNormals[lowMesh->silIndexes[i]];
-		lowMeshNormals[lowMesh->indexes[i]].Normalize();
+	for ( int i = 0; i < lowMesh->numIndexes; i++ ) {
+		idVec3 &normal = lowMeshNormals[lowMesh->indexes[i]];
+		normal = lowMeshNormals[lowMesh->silIndexes[i]];
+		normal.Normalize();
 	}
 
 	// rasterize each low poly face
-	for ( j = 0; j < lowMesh->numIndexes; j += 3 ) {
+	for ( int i = 0; i < lowMesh->numIndexes / 3; i++ ) {
 		// pump the event loop so the window can be dragged around
 		Sys_GenerateEvents();
 
-		RasterizeTriangle( lowMesh, lowMeshNormals, j / 3, rb );
-
-		qglClearColor( 1, 0, 0, 1 );
-		qglClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
-		qglRasterPos2f( 0, 1 );
-		qglPixelZoom( glConfig.vidWidth / (float)rb->width,
-			glConfig.vidHeight / (float)rb->height );
-		qglDrawPixels(
-			rb->width, rb->height, GL_RGBA, GL_UNSIGNED_BYTE, rb->localPic );
-		qglPixelZoom( 1, 1 );
-		qglFlush();
-		GLimp_SwapBuffers();
+		RasterizeTriangle( lowMesh, lowMeshNormals, i );
 	}
-
-	Mem_Free( lowMeshNormals );
 }
 
 /*
 ==============
-WriteRenderBump
-
+renderBump_t::Write
 ==============
 */
-static void WriteRenderBump( renderBump_t *rb, int outLinePixels ) {
-	int   width, height;
-	int   i;
-	idStr filename;
+void renderBump_t::Write() {
+	int finalWidth = width;
+	int finalHeight = height;
 
-	renderModelManager->FreeModel( rb->highModel );
-
-	FreeTriHash( rb->hash );
-
-	width = rb->width;
-	height = rb->height;
-
-	// outline the image several times to help bilinear filtering across
-	// disconnected edges, and mip-mapping
-	for ( i = 0; i < outLinePixels; i++ ) {
-		OutlineNormalMap( rb->localPic, width, height, 128, 128, 128 );
-		OutlineNormalMap( rb->globalPic, width, height, 128, 128, 128 );
-		OutlineColorMap( rb->colorPic, width, height, 128, 128, 128 );
-	}
-
-	// filter down if we are anti-aliasing
-	for ( i = 0; i < rb->antiAlias; i++ ) {
-		byte *old;
-
-		old = rb->localPic;
-		rb->localPic = R_MipMap( rb->localPic, width, height, false );
-		Mem_Free( old );
-
-		old = rb->globalPic;
-		rb->globalPic = R_MipMap( rb->globalPic, width, height, false );
-		Mem_Free( old );
-
-		old = rb->colorPic;
-		rb->colorPic = R_MipMap( rb->colorPic, width, height, false );
-		Mem_Free( old );
-
-		width >>= 1;
-		height >>= 1;
-	}
-
-	// write out the local map
-	filename = rb->outputName;
-	filename.SetFileExtension( ".tga" );
-	common->Printf( "writing %s (%i,%i)\n", filename.c_str(), width, height );
-	R_WriteTGA( filename, rb->localPic, width, height );
-
-	if ( rb->saveGlobalMap ) {
-		filename = rb->outputName;
-		filename.StripFileExtension();
-		filename.Append( "_global.tga" );
-		common->Printf(
-			"writing %s (%i,%i)\n", filename.c_str(), width, height );
-		R_WriteTGA( filename, rb->globalPic, width, height );
-	}
-
-	if ( rb->saveColorMap ) {
-		filename = rb->outputName;
-		filename.StripFileExtension();
-		filename.Append( "_color.tga" );
-		common->Printf(
-			"writing %s (%i,%i)\n", filename.c_str(), width, height );
-		R_WriteTGA( filename, rb->colorPic, width, height );
-	}
-
-	Mem_Free( rb->localPic );
-	Mem_Free( rb->globalPic );
-	Mem_Free( rb->colorPic );
-	Mem_Free( rb->edgeDistances );
-}
-
-/*
-===============
-InitRenderBump
-===============
-*/
-static void InitRenderBump( renderBump_t *rb ) {
-	srfTriangles_t *mesh;
-	idBounds        bounds;
-	int             i, c;
-
-	// load the ase file
-	common->Printf( "loading %s...\n", rb->highName );
-
-	rb->highModel = renderModelManager->AllocModel();
-	rb->highModel->PartialInitFromFile( rb->highName );
-	if ( !rb->highModel ) {
-		common->Error( "failed to load %s", rb->highName );
-	}
-
-	// combine the high poly model into a single polyset
-	if ( rb->highModel->NumSurfaces() != 1 ) {
-		rb->highModel = CombineModelSurfaces( rb->highModel );
-	}
-
-	const modelSurface_t *surf = rb->highModel->Surface( 0 );
-	mesh = surf->geometry;
-
-	rb->mesh = mesh;
-
-	R_DeriveFacePlanes( mesh );
-
-	// create a face hash table to accelerate the tracing
-	rb->hash = CreateTriHash( mesh );
-
-	// bound the entire file
-	R_BoundTriSurf( mesh );
-	bounds = mesh->bounds;
-
-	// the traceDist will be the traceFrac times the larges bounds axis
-	rb->traceDist = 0;
-	for ( i = 0; i < 3; i++ ) {
-		float d;
-
-		d = rb->traceFrac * ( bounds[1][i] - bounds[0][i] );
-		if ( d > rb->traceDist ) {
-			rb->traceDist = d;
+	const auto finish = [&]( idList<byte> &pic, bool isNormalMap ) {
+		// outline the image several times to help bilinear filtering across
+		// disconnected edges, and mip-mapping
+		for ( int i = 0; i < outline << antiAlias; i++ ) {
+			OutlineMap( pic, width, height, isNormalMap );
 		}
+
+		// filter down if we are anti-aliasing
+		finalWidth = width;
+		finalHeight = height;
+		for ( int i = 0; i < antiAlias; i++ ) {
+			byte *const half =
+				R_MipMap( pic.Ptr(), finalWidth, finalHeight, false );
+			finalWidth >>= 1;
+			finalHeight >>= 1;
+
+			pic.SetNum( finalWidth * finalHeight * 4 );
+			memcpy( pic.Ptr(), half, pic.Num() );
+			R_StaticFree( half );
+		}
+	};
+
+	finish( localPic, true );
+	WriteMap( outputName, ".tga", localPic, finalWidth, finalHeight );
+
+	if ( saveGlobalMap ) {
+		finish( globalPic, true );
+		WriteMap(
+			outputName, "_global.tga", globalPic, finalWidth, finalHeight );
 	}
-	common->Printf( "trace fraction %4.2f = %6.2f model units\n", rb->traceFrac,
-		rb->traceDist );
 
-	c = rb->width * rb->height * 4;
-
-	// local normal map
-	rb->localPic = (byte *)Mem_Alloc( c );
-
-	// global (object space, not surface space) normal map
-	rb->globalPic = (byte *)Mem_Alloc( c );
-
-	// color pic for artist reference
-	rb->colorPic = (byte *)Mem_Alloc( c );
-
-	// edgeDistance for marking outside-the-triangle traces
-	rb->edgeDistances = (float *)Mem_Alloc( c );
-
-	for ( i = 0; i < c; i += 4 ) {
-		rb->localPic[i + 0] = 128;
-		rb->localPic[i + 1] = 128;
-		rb->localPic[i + 2] = 128;
-
-		// the artists use this for masking traced pixels sometimes
-		rb->localPic[i + 3] = 0;
-
-		rb->globalPic[i + 0] = 128;
-		rb->globalPic[i + 1] = 128;
-		rb->globalPic[i + 2] = 128;
-		rb->globalPic[i + 3] = 0;
-
-		rb->colorPic[i + 0] = 128;
-		rb->colorPic[i + 1] = 128;
-		rb->colorPic[i + 2] = 128;
-		rb->colorPic[i + 3] = 0;
-
-		rb->edgeDistances[i / 4] = -1; // not traced yet
+	if ( saveColorMap ) {
+		finish( colorPic, false );
+		WriteMap( outputName, "_color.tga", colorPic, finalWidth, finalHeight );
 	}
 }
 
 /*
 ==============
 RenderBump_f
-
 ==============
 */
 void RenderBump_f( const idCmdArgs &args ) {
-	idRenderModel *lowPoly;
-	idStr          source;
-	int            i, j;
-	const char    *cmdLine;
-	int            numRenderBumps;
-	renderBump_t  *renderBumps, *rb = nullptr;
-	renderBump_t   opt;
-	int            startTime, endTime;
-
-	// update the screen as we print
-	common->SetRefreshOnPrint( true );
-
 	// there should be a single parameter, the filename for a game loadable
 	// low-poly model
 	if ( args.Argc() != 2 ) {
@@ -1152,31 +908,19 @@ void RenderBump_f( const idCmdArgs &args ) {
 
 	common->Printf( "----- Renderbump %s -----\n", args.Argv( 1 ) );
 
-	startTime = Sys_Milliseconds();
+	const int startTime = Sys_Milliseconds();
 
 	// get the lowPoly model
-	source = args.Argv( 1 );
-	lowPoly = renderModelManager->CheckModel( source );
+	idRenderModel *lowPoly = renderModelManager->CheckModel( args.Argv( 1 ) );
 	if ( !lowPoly ) {
-		common->Error( "Can't load model %s", source.c_str() );
+		common->Error( "Can't load model %s", args.Argv( 1 ) );
 	}
 
-	renderBumps = (renderBump_t *)R_StaticAlloc(
-		lowPoly->NumSurfaces() * sizeof( *renderBumps ) );
-	numRenderBumps = 0;
-	for ( i = 0; i < lowPoly->NumSurfaces(); i++ ) {
-		const modelSurface_t *ms = lowPoly->Surface( i );
+	std::vector<renderBump_t> renderBumps;
 
-		// default options
-		memset( &opt, 0, sizeof( opt ) );
-		opt.width = 512;
-		opt.height = 512;
-		opt.antiAlias = 1;
-		opt.outline = 8;
-		opt.traceFrac = 0.05f;
-
-		// parse the renderbump parameters for this surface
-		cmdLine = ms->shader->GetRenderBump();
+	for ( int i = 0; i < lowPoly->NumSurfaces(); i++ ) {
+		const modelSurface_t *const ms = lowPoly->Surface( i );
+		const char *const           cmdLine = ms->shader->GetRenderBump();
 
 		common->Printf( "surface %i, shader %s\nrenderBump = %s ", i,
 			ms->shader->GetName(), cmdLine );
@@ -1186,444 +930,289 @@ void RenderBump_f( const idCmdArgs &args ) {
 			continue;
 		}
 
-		idCmdArgs localArgs;
-		localArgs.TokenizeString( cmdLine, false );
-
-		if ( localArgs.Argc() < 2 ) {
+		renderBump_t opt;
+		if ( !opt.Parse( cmdLine ) ) {
 			common->Printf( "(no action)\n" );
 			continue;
 		}
 
 		common->Printf( "(rendering)\n" );
 
-		for ( j = 0; j < localArgs.Argc() - 2; j++ ) {
-			const char *s;
-
-			s = localArgs.Argv( j );
-			if ( s[0] == '-' ) {
-				j++;
-				s = localArgs.Argv( j );
-				if ( s[0] == '\0' ) {
-					continue;
-				}
-			}
-
-			if ( !idStr::Icmp( s, "size" ) ) {
-				if ( j + 2 >= localArgs.Argc() ) {
-					j = localArgs.Argc();
-					break;
-				}
-				opt.width = atoi( localArgs.Argv( j + 1 ) );
-				opt.height = atoi( localArgs.Argv( j + 2 ) );
-				j += 2;
-			} else if ( !idStr::Icmp( s, "trace" ) ) {
-				opt.traceFrac = atof( localArgs.Argv( j + 1 ) );
-				j += 1;
-			} else if ( !idStr::Icmp( s, "globalMap" ) ) {
-				opt.saveGlobalMap = true;
-			} else if ( !idStr::Icmp( s, "colorMap" ) ) {
-				opt.saveColorMap = true;
-			} else if ( !idStr::Icmp( s, "outline" ) ) {
-				opt.outline = atoi( localArgs.Argv( j + 1 ) );
-				j += 1;
-			} else if ( !idStr::Icmp( s, "aa" ) ) {
-				opt.antiAlias = atoi( localArgs.Argv( j + 1 ) );
-				j += 1;
-			} else {
-				common->Printf( "WARNING: Unknown option \"%s\"\n", s );
-				break;
-			}
-		}
-
-		if ( j != ( localArgs.Argc() - 2 ) ) {
-			common->Error( "usage: renderBump [-size width height] [-aa <1-2>] "
-						   "[globalMap] [colorMap] [-trace <0.01 - 1.0>] "
-						   "normalMapImageFile highPolyAseFile" );
-		}
-		idStr::Copynz(
-			opt.outputName, localArgs.Argv( j ), sizeof( opt.outputName ) );
-		idStr::Copynz(
-			opt.highName, localArgs.Argv( j + 1 ), sizeof( opt.highName ) );
-
-		// adjust size for anti-aliasing
-		opt.width <<= opt.antiAlias;
-		opt.height <<= opt.antiAlias;
-
 		// see if we already have a renderbump going for another surface that
 		// this should use
-		for ( j = 0; j < numRenderBumps; j++ ) {
-			rb = &renderBumps[j];
+		auto rb = std::ranges::find_if(
+			renderBumps, [&]( const renderBump_t &other ) {
+				return !other.outputName.Icmp( opt.outputName );
+			} );
 
-			if ( idStr::Icmp( rb->outputName, opt.outputName ) ) {
-				continue;
-			}
+		if ( rb == renderBumps.end() ) {
+			opt.Init();
+			renderBumps.push_back( std::move( opt ) );
+			rb = renderBumps.end() - 1;
+		} else {
 			// all the other parameters must match, or it is an error
-			if ( idStr::Icmp( rb->highName, opt.highName )
-				|| rb->width != opt.width || rb->height != opt.height
-				|| rb->antiAlias != opt.antiAlias
+			if ( rb->highName.Icmp( opt.highName ) || rb->width != opt.width
+				|| rb->height != opt.height || rb->antiAlias != opt.antiAlias
 				|| rb->traceFrac != opt.traceFrac ) {
 				common->Error( "mismatched renderbump parameters on image %s",
-					rb->outputName );
-				continue;
+					rb->outputName.c_str() );
 			}
 
-			// saveGlobalMap will be a sticky option
-			rb->saveGlobalMap = rb->saveGlobalMap | opt.saveGlobalMap;
-			break;
-		}
-
-		// create a new renderbump if needed
-		if ( j == numRenderBumps ) {
-			numRenderBumps++;
-			rb = &renderBumps[j];
-			*rb = opt;
-
-			InitRenderBump( rb );
+			// one surface that wants them is enough
+			rb->saveGlobalMap |= opt.saveGlobalMap;
+			rb->saveColorMap |= opt.saveColorMap;
+			rb->outline = Max( rb->outline, opt.outline );
 		}
 
 		// render the triangles for this surface
-		RenderBumpTriangles( ms->geometry, rb );
+		rb->RenderTriangles( ms->geometry );
 	}
 
 	//
 	// anti-alias and write out all renderbumps that we have completed
 	//
-	for ( i = 0; i < numRenderBumps; i++ ) {
-		WriteRenderBump( &renderBumps[i], opt.outline << opt.antiAlias );
+	for ( renderBump_t &rb : renderBumps ) {
+		rb.Write();
 	}
 
-	R_StaticFree( renderBumps );
-
-	endTime = Sys_Milliseconds();
-	common->Printf(
-		"%5.2f seconds for renderBump\n", ( endTime - startTime ) / 1000.0 );
+	common->Printf( "%5.2f seconds for renderBump\n",
+		( Sys_Milliseconds() - startTime ) / 1000.0 );
 	common->Printf( "---------- RenderBump Completed ----------\n" );
-
-	// stop updating the screen as we print
-	common->SetRefreshOnPrint( false );
 }
 
 /*
 ==============================================================================
 
-FLAT
+    renderbumpFlat
 
-The flat case is trivial, and accomplished with hardware rendering
+    The normal map of a high poly model that is flat, on the XZ plane. It is
+    drawn the way it looks from the front.
 
 ==============================================================================
 */
 
 /*
+================
+idFlatImage
+
+Draws triangles, a sample for each pixel
+================
+*/
+class idFlatImage {
+public:
+	idFlatImage( int width, int height ) : width( width ), height( height ) {}
+
+	void Clear();
+	void DrawTriangle( const idVec3 verts[3], const idVec3 colors[3] );
+
+	idList<byte> pixels; // RGBA, the alpha is 255 where something is drawn
+
+private:
+	const int     width;
+	const int     height;
+	idList<float> depth;
+};
+
+/*
+================
+idFlatImage::Clear
+================
+*/
+void idFlatImage::Clear() {
+	pixels.SetNum( width * height * 4 );
+	for ( int i = 0; i < pixels.Num(); i++ ) {
+		pixels[i] = ( i & 3 ) == 3 ? 0 : EMPTY;
+	}
+
+	depth.SetNum( width * height );
+	std::fill( depth.begin(), depth.end(), idMath::INFINITY );
+}
+
+/*
+================
+idFlatImage::DrawTriangle
+
+The vertexes are in pixels from the upper left corner, and the depth. Colors
+are 0 to 1. Only draws the triangles that face the viewer.
+================
+*/
+void idFlatImage::DrawTriangle(
+	const idVec3 verts[3], const idVec3 colors[3] ) {
+	const float area = TriTextureArea(
+		verts[0].ToVec2(), verts[1].ToVec2(), verts[2].ToVec2() );
+	if ( area <= 0 ) {
+		return;
+	}
+
+	idBounds bounds;
+	bounds.Clear();
+	for ( int i = 0; i < 3; i++ ) {
+		bounds.AddPoint( verts[i] );
+	}
+
+	const int minX = Max<int>( floor( bounds[0].x ), 0 );
+	const int minY = Max<int>( floor( bounds[0].y ), 0 );
+	const int maxX = Min<int>( ceil( bounds[1].x ), width );
+	const int maxY = Min<int>( ceil( bounds[1].y ), height );
+
+	for ( int y = minY; y < maxY; y++ ) {
+		for ( int x = minX; x < maxX; x++ ) {
+			const idVec2 center( x + 0.5f, y + 0.5f );
+			float        bary[3];
+
+			for ( int i = 0; i < 3; i++ ) {
+				bary[i] = TriTextureArea( center, verts[( i + 1 ) % 3].ToVec2(),
+							  verts[( i + 2 ) % 3].ToVec2() )
+					/ area;
+			}
+			if ( bary[0] < 0 || bary[1] < 0 || bary[2] < 0 ) {
+				continue;
+			}
+
+			const float z = bary[0] * verts[0].z + bary[1] * verts[1].z
+				+ bary[2] * verts[2].z;
+			if ( z > depth[y * width + x] ) {
+				continue;
+			}
+			depth[y * width + x] = z;
+
+			const idVec3 color =
+				bary[0] * colors[0] + bary[1] * colors[1] + bary[2] * colors[2];
+			byte *const pixel = &pixels[( y * width + x ) * 4];
+			for ( int i = 0; i < 3; i++ ) {
+				pixel[i] = idMath::ClampFloat( 0, 1, color[i] ) * 255 + 0.5f;
+			}
+			pixel[3] = 255;
+		}
+	}
+}
+
+/*
 ==============
 RenderBumpFlat_f
-
 ==============
 */
 void RenderBumpFlat_f( const idCmdArgs &args ) {
-	int             width, height;
-	idStr           source;
-	int             i;
-	idBounds        bounds;
-	srfTriangles_t *mesh;
-	float           boundsScale;
+	int width = 256;
+	int height = 256;
+	int onArg = 1;
 
-	// update the screen as we print
-	common->SetRefreshOnPrint( true );
-
-	width = height = 256;
-	boundsScale = 0;
-
-	// check options
-	for ( i = 1; i < args.Argc() - 1; i++ ) {
-		const char *s;
-
-		s = args.Argv( i );
-		if ( s[0] == '-' ) {
-			i++;
-			s = args.Argv( i );
+	if ( args.Argc() == 5 || args.Argc() == 6 ) {
+		// the dash may stand alone
+		if ( args.Argc() == 6 && !idStr::Cmp( args.Argv( 1 ), "-" ) ) {
+			onArg++;
 		}
-
-		if ( !idStr::Icmp( s, "size" ) ) {
-			if ( i + 2 >= args.Argc() ) {
-				i = args.Argc();
-				break;
-			}
-			width = atoi( args.Argv( i + 1 ) );
-			height = atoi( args.Argv( i + 2 ) );
-			i += 2;
-		} else {
-			common->Printf( "WARNING: Unknown option \"%s\"\n", s );
-			break;
+		if ( !idStr::Icmp( args.Argv( onArg ), "size" )
+			|| !idStr::Icmp( args.Argv( onArg ), "-size" ) ) {
+			width = atoi( args.Argv( onArg + 1 ) );
+			height = atoi( args.Argv( onArg + 2 ) );
+			onArg += 3;
 		}
 	}
 
-	if ( i != ( args.Argc() - 1 ) ) {
+	if ( onArg != args.Argc() - 1 || width < 1 || height < 1 ) {
 		common->Error( "usage: renderBumpFlat [-size width height] asefile" );
-		return;
 	}
 
 	common->Printf( "Final image size: %i, %i\n", width, height );
 
-	// load the source in "fastload" mode, because we don't
-	// need tangent and shadow information
-	source = args.Argv( i );
+	const idStr      source = args.Argv( onArg );
+	const highMesh_t mesh( source );
 
-	idRenderModel *highPolyModel = renderModelManager->AllocModel();
-
-	highPolyModel->PartialInitFromFile( source );
-
-	if ( highPolyModel->IsDefaultModel() ) {
-		common->Error( "failed to load %s", source.c_str() );
-	}
-
-	// combine the high poly model into a single polyset
-	if ( highPolyModel->NumSurfaces() != 1 ) {
-		highPolyModel = CombineModelSurfaces( highPolyModel );
-	}
-
-	// create normals if not present in file
-	const modelSurface_t *surf = highPolyModel->Surface( 0 );
-	mesh = surf->geometry;
-
-	// bound the entire file
-	R_BoundTriSurf( mesh );
-	bounds = mesh->bounds;
-
-	SaveWindow();
-	ResizeWindow( width, height );
-
-	// for small images, the viewport may be less than the minimum window
-	qglViewport( 0, 0, width, height );
-
-	qglEnable( GL_CULL_FACE );
-	qglCullFace( GL_FRONT );
-	qglDisable( GL_STENCIL_TEST );
-	qglDisable( GL_SCISSOR_TEST );
-	qglDisable( GL_ALPHA_TEST );
-	qglDisable( GL_BLEND );
-	qglEnable( GL_DEPTH_TEST );
-	qglDisable( GL_TEXTURE_2D );
-	qglDepthMask( GL_TRUE );
-	qglDepthFunc( GL_LEQUAL );
-
-	qglColor3f( 1, 1, 1 );
-
-	qglMatrixMode( GL_PROJECTION );
-	qglLoadIdentity();
-	qglOrtho( bounds[0][0], bounds[1][0], bounds[0][2], bounds[1][2],
-		-( bounds[0][1] - 1 ), -( bounds[1][1] + 1 ) );
-
-	qglMatrixMode( GL_MODELVIEW );
-	qglLoadIdentity();
+	const float scaleX = width / ( mesh.bounds[1].x - mesh.bounds[0].x );
+	const float scaleZ = height / ( mesh.bounds[1].z - mesh.bounds[0].z );
 
 	// flat maps are automatically anti-aliased
+	const int NUM_SAMPLES = 16;
 
-	idStr filename;
-	int   j, k, c;
-	byte *buffer;
-	int  *sumBuffer, *colorSumBuffer;
-	bool  flat;
-	int   sample;
+	idFlatImage image( width, height );
+	idList<int> normalSum;
+	idList<int> colorSum;
 
-	sumBuffer = (int *)Mem_Alloc( width * height * 4 * 4 );
-	memset( sumBuffer, 0, width * height * 4 * 4 );
-	buffer = (byte *)Mem_Alloc( width * height * 4 );
+	normalSum.AssureSize( width * height * 4, 0 );
+	colorSum.AssureSize( width * height * 4, 0 );
 
-	colorSumBuffer = (int *)Mem_Alloc( width * height * 4 * 4 );
-	memset( sumBuffer, 0, width * height * 4 * 4 );
+	for ( int sample = 0; sample < NUM_SAMPLES; sample++ ) {
+		const float xOff = ( sample & 3 ) / 4.0f;
+		const float yOff = ( sample / 4 ) / 4.0f;
 
-	flat = false;
-	// flat = true;
+		const auto draw = [&]( const auto &getColor ) {
+			image.Clear();
+			for ( const highMesh_t::triangle_t &tri : mesh.triangles ) {
+				idVec3 verts[3];
+				idVec3 colors[3];
 
-	for ( sample = 0; sample < 16; sample++ ) {
-		float xOff, yOff;
+				for ( int i = 0; i < 3; i++ ) {
+					const idDrawVert &vert = mesh.verts[tri.indexes[i]];
 
-		xOff =
-			( ( sample & 3 ) / 4.0 ) * ( bounds[1][0] - bounds[0][0] ) / width;
-		yOff =
-			( ( sample / 4 ) / 4.0 ) * ( bounds[1][2] - bounds[0][2] ) / height;
-
-		for ( int colorPass = 0; colorPass < 2; colorPass++ ) {
-			qglClearColor( 0.5, 0.5, 0.5, 0 );
-			qglClear( GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT );
-
-			qglBegin( GL_TRIANGLES );
-			for ( i = 0; i < highPolyModel->NumSurfaces(); i++ ) {
-				const modelSurface_t *surf = highPolyModel->Surface( i );
-
-				mesh = surf->geometry;
-
-				if ( colorPass ) {
-					// just render the surface color for artist visualization
-					for ( j = 0; j < mesh->numIndexes; j += 3 ) {
-						for ( k = 0; k < 3; k++ ) {
-							int    v;
-							float *a;
-
-							v = mesh->indexes[j + k];
-							qglColor3ubv( mesh->verts[v].color );
-							a = mesh->verts[v].xyz.ToFloatPtr();
-							qglVertex3f( a[0] + xOff, a[2] + yOff, a[1] );
-						}
-					}
-				} else {
-					// render as normal map
-					// we can either flat shade from the plane,
-					// or smooth shade from the vertex normals
-					for ( j = 0; j < mesh->numIndexes; j += 3 ) {
-						if ( flat ) {
-							idPlane plane;
-							idVec3 *a, *b, *c;
-							int     v1, v2, v3;
-
-							v1 = mesh->indexes[j + 0];
-							v2 = mesh->indexes[j + 1];
-							v3 = mesh->indexes[j + 2];
-
-							a = &mesh->verts[v1].xyz;
-							b = &mesh->verts[v2].xyz;
-							c = &mesh->verts[v3].xyz;
-
-							plane.FromPoints( *a, *b, *c );
-
-							// NULLNORMAL is used by the artists to force an
-							// area to reflect no light at all
-							if ( surf->shader->GetSurfaceFlags()
-								& SURF_NULLNORMAL ) {
-								qglColor3f( 0.5, 0.5, 0.5 );
-							} else {
-								qglColor3f( 0.5 + 0.5 * plane[0],
-									0.5 - 0.5 * plane[2],
-									0.5 - 0.5 * plane[1] );
-							}
-
-							qglVertex3f(
-								( *a )[0] + xOff, ( *a )[2] + yOff, ( *a )[1] );
-							qglVertex3f(
-								( *b )[0] + xOff, ( *b )[2] + yOff, ( *b )[1] );
-							qglVertex3f(
-								( *c )[0] + xOff, ( *c )[2] + yOff, ( *c )[1] );
-						} else {
-							for ( k = 0; k < 3; k++ ) {
-								int    v;
-								float *n;
-								float *a;
-
-								v = mesh->indexes[j + k];
-								n = mesh->verts[v].normal.ToFloatPtr();
-
-								// NULLNORMAL is used by the artists to force an
-								// area to reflect no light at all
-								if ( surf->shader->GetSurfaceFlags()
-									& SURF_NULLNORMAL ) {
-									qglColor3f( 0.5, 0.5, 0.5 );
-								} else {
-									// we are going to flip the normal Z
-									// direction
-									qglColor3f( 0.5 + 0.5 * n[0],
-										0.5 - 0.5 * n[2], 0.5 - 0.5 * n[1] );
-								}
-
-								a = mesh->verts[v].xyz.ToFloatPtr();
-								qglVertex3f( a[0] + xOff, a[2] + yOff, a[1] );
-							}
-						}
-					}
+					verts[i].x =
+						( vert.xyz.x - mesh.bounds[0].x ) * scaleX + xOff;
+					verts[i].y =
+						( mesh.bounds[1].z - vert.xyz.z ) * scaleZ - yOff;
+					verts[i].z = vert.xyz.y;
+					colors[i] = getColor( tri, vert );
 				}
+				image.DrawTriangle( verts, colors );
+			}
+		};
+
+		//
+		// the normal map, smooth shaded from the vertex normals
+		//
+		draw( []( const highMesh_t::triangle_t &tri, const idDrawVert &vert ) {
+			// NULLNORMAL is used by the artists to force an
+			// area to reflect no light at all
+			if ( tri.nullNormal ) {
+				return idVec3( 0.5f, 0.5f, 0.5f );
 			}
 
-			qglEnd();
-			qglFlush();
-			GLimp_SwapBuffers();
-			qglReadPixels(
-				0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, buffer );
+			// we are going to flip the normal Z direction
+			return idVec3( 0.5f + 0.5f * vert.normal.x,
+				0.5f - 0.5f * vert.normal.z, 0.5f - 0.5f * vert.normal.y );
+		} );
 
-			c = width * height;
-
-			if ( colorPass ) {
-				// add to the sum buffer
-				for ( i = 0; i < c; i++ ) {
-					colorSumBuffer[i * 4 + 0] += buffer[i * 4 + 0];
-					colorSumBuffer[i * 4 + 1] += buffer[i * 4 + 1];
-					colorSumBuffer[i * 4 + 2] += buffer[i * 4 + 2];
-					colorSumBuffer[i * 4 + 3] += buffer[i * 4 + 3];
-				}
-			} else {
-				// normalize
-				for ( i = 0; i < c; i++ ) {
-					idVec3 v;
-
-					v[0] = ( buffer[i * 4 + 0] - 128 ) / 127.0;
-					v[1] = ( buffer[i * 4 + 1] - 128 ) / 127.0;
-					v[2] = ( buffer[i * 4 + 2] - 128 ) / 127.0;
-
-					v.Normalize();
-
-					buffer[i * 4 + 0] = 128 + 127 * v[0];
-					buffer[i * 4 + 1] = 128 + 127 * v[1];
-					buffer[i * 4 + 2] = 128 + 127 * v[2];
-				}
-
-				// outline into non-drawn areas
-				for ( i = 0; i < 8; i++ ) {
-					OutlineNormalMap( buffer, width, height, 128, 128, 128 );
-				}
-
-				// add to the sum buffer
-				for ( i = 0; i < c; i++ ) {
-					sumBuffer[i * 4 + 0] += buffer[i * 4 + 0];
-					sumBuffer[i * 4 + 1] += buffer[i * 4 + 1];
-					sumBuffer[i * 4 + 2] += buffer[i * 4 + 2];
-					sumBuffer[i * 4 + 3] += buffer[i * 4 + 3];
-				}
+		for ( int i = 0; i < image.pixels.Num(); i += 4 ) {
+			byte *const pixel = &image.pixels[i];
+			if ( IsEmpty( pixel ) ) {
+				continue;
 			}
+
+			idVec3 normal( pixel[0] - 128, pixel[1] - 128, pixel[2] - 128 );
+			normal.Normalize();
+			StoreNormal( pixel, normal );
+		}
+
+		// outline into non-drawn areas
+		for ( int i = 0; i < 8; i++ ) {
+			OutlineMap( image.pixels, width, height, true );
+		}
+
+		for ( int i = 0; i < normalSum.Num(); i++ ) {
+			normalSum[i] += image.pixels[i];
+		}
+
+		//
+		// just render the surface color for artist visualization
+		//
+		draw( []( const highMesh_t::triangle_t &tri, const idDrawVert &vert ) {
+			return idVec3( vert.color[0], vert.color[1], vert.color[2] )
+				/ 255.0f;
+		} );
+
+		for ( int i = 0; i < colorSum.Num(); i++ ) {
+			colorSum[i] += image.pixels[i];
 		}
 	}
 
-	c = width * height;
-
-	// save out the color map
-	for ( i = 0; i < c; i++ ) {
-		buffer[i * 4 + 0] = colorSumBuffer[i * 4 + 0] / 16;
-		buffer[i * 4 + 1] = colorSumBuffer[i * 4 + 1] / 16;
-		buffer[i * 4 + 2] = colorSumBuffer[i * 4 + 2] / 16;
-		buffer[i * 4 + 3] = colorSumBuffer[i * 4 + 3] / 16;
-	}
-	filename = source;
-	filename.StripFileExtension();
-	filename.Append( "_color.tga" );
-	R_VerticalFlip( buffer, width, height );
-	R_WriteTGA( filename, buffer, width, height );
-
-	// save out the local map
-	// scale the sum buffer back down to the sample buffer
+	// scale the sum buffers back down to the sample buffer
 	// we allow this to denormalize
-	for ( i = 0; i < c; i++ ) {
-		buffer[i * 4 + 0] = sumBuffer[i * 4 + 0] / 16;
-		buffer[i * 4 + 1] = sumBuffer[i * 4 + 1] / 16;
-		buffer[i * 4 + 2] = sumBuffer[i * 4 + 2] / 16;
-		buffer[i * 4 + 3] = sumBuffer[i * 4 + 3] / 16;
-	}
+	const auto write = [&]( const idList<int> &sum, const char *suffix ) {
+		for ( int i = 0; i < sum.Num(); i++ ) {
+			image.pixels[i] = sum[i] / NUM_SAMPLES;
+		}
+		WriteMap( source, suffix, image.pixels, width, height );
+	};
 
-	filename = source;
-	filename.StripFileExtension();
-	filename.Append( "_local.tga" );
-	common->Printf( "writing %s (%i,%i)\n", filename.c_str(), width, height );
-	R_VerticalFlip( buffer, width, height );
-	R_WriteTGA( filename, buffer, width, height );
-
-	// free the model
-	renderModelManager->FreeModel( highPolyModel );
-
-	// free our work buffer
-	Mem_Free( buffer );
-	Mem_Free( sumBuffer );
-	Mem_Free( colorSumBuffer );
-
-	RestoreWindow();
-
-	// stop updating the screen as we print
-	common->SetRefreshOnPrint( false );
-
-	common->Error( "Completed." );
+	write( colorSum, "_color.tga" );
+	write( normalSum, "_local.tga" );
 }

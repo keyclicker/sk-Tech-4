@@ -59,3 +59,13 @@ textures/test/trigger {
 	trigger
 	noshadows
 }
+
+// tests/golden/renderbump_test.cpp makes the models
+test/renderbump
+{
+	renderbump	-size 24 24 -trace 0.2 -globalMap -colorMap textures/test/bump_local.tga models/high.ase
+	{
+		blend		diffusemap
+		map			_white
+	}
+}

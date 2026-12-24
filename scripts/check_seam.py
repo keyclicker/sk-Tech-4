@@ -20,7 +20,6 @@ APIS = {
             "renderer/gl/",
             "sys/null/null_gl.cpp",             # a driver that draws nothing
             "sys/sdl/sdl_gl.cpp",
-            "tools/compilers/renderbump/",      # draws in its own window
         ),
     ),
     "WebGPU": (
