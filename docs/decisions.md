@@ -345,3 +345,14 @@ Passed over: bounds checks for all of the sample.
 A static model that is damaged is a warning and the default model, in every
 format. `.flt` height maps are gone, an experiment that only drew the
 default material.
+
+## 41. A damaged image is a missing image
+
+TGA, BMP, PCX and JPEG are decoded with bounds checks. A file that is cut
+off or lies about its size is a warning and the default image. id's decoders
+ended the level, or read and wrote past their buffers.
+
+Gone with the rewrite, as nothing used them: the partial image cache with its
+background loading (off by default), the batch for an offline DDS compressor,
+3D textures, and the generators of NV20 cards. DDS files still load, and
+`image_writePrecompressedTextures` still writes them.

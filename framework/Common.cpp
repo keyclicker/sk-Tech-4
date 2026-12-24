@@ -1854,15 +1854,6 @@ void Com_LocalizeGuis_f( const idCmdArgs &args ) {
 
 /*
 =================
-Com_StartBuild_f
-=================
-*/
-void Com_StartBuild_f( const idCmdArgs &args ) {
-	globalImages->StartBuild();
-}
-
-/*
-=================
 Com_FinishBuild_f
 =================
 */
@@ -1870,7 +1861,6 @@ void Com_FinishBuild_f( const idCmdArgs &args ) {
 	if ( game ) {
 		game->CacheDictionaryMedia( nullptr );
 	}
-	globalImages->FinishBuild( ( args.Argc() > 1 ) );
 }
 
 /*
@@ -1974,8 +1964,6 @@ void idCommonLocal::InitCommands() {
 		CMD_FL_SYSTEM, "reload language dict" );
 
 	// build helpers
-	cmdSystem->AddCommand( "startBuild", Com_StartBuild_f,
-		CMD_FL_SYSTEM | CMD_FL_CHEAT, "prepares to make a build" );
 	cmdSystem->AddCommand( "finishBuild", Com_FinishBuild_f,
 		CMD_FL_SYSTEM | CMD_FL_CHEAT, "finishes the build process" );
 

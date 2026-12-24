@@ -13,6 +13,7 @@ add_executable( sktech4-golden
 	game_test.cpp
 	gui_test.cpp
 	gui_windows_test.cpp
+	image_test.cpp
 	map_test.cpp
 	model_test.cpp
 	renderbump_test.cpp
@@ -70,7 +71,7 @@ function( sktech4_add_golden_test group game )
 endfunction()
 
 list( GET games 0 first_game )
-foreach( group cinematic cm console decl files gui map model renderbump roq sound )
+foreach( group cinematic cm console decl files gui image map model renderbump roq sound )
 	sktech4_add_golden_test( ${group} ${first_game} )
 
 	# with no map loaded, nothing leaks

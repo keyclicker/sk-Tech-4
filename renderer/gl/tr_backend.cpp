@@ -461,7 +461,7 @@ static void RB_ShowImages() {
 	for ( i = 0; i < globalImages->images.Num(); i++ ) {
 		image = globalImages->images[i];
 
-		if ( !image->backendImage && !image->partialImage ) {
+		if ( !image->backendImage ) {
 			continue;
 		}
 
@@ -573,9 +573,6 @@ void idRenderBackendGL::ExecuteCommands( const emptyCommand_t *cmds ) {
 
 	// needed for editor rendering
 	RB_SetDefaultGLState();
-
-	// upload any image loads that have completed
-	globalImages->CompleteBackgroundImageLoads();
 
 	for ( ; cmds; cmds = (const emptyCommand_t *)cmds->next ) {
 		switch ( cmds->commandId ) {

@@ -496,7 +496,7 @@ PrepareImage
 ================
 */
 idBackendImageWebGPU *PrepareImage( idImage *image ) {
-	image = image->PrepareForDraw();
+	image->PrepareForDraw();
 
 	return static_cast<idBackendImageWebGPU *>( image->backendImage );
 }
@@ -610,7 +610,7 @@ idBackendImage *idRenderBackendWebGPU::AllocImage(
 	descriptor.size = {
 		static_cast<uint32_t>( desc.width ),
 		static_cast<uint32_t>( desc.height ),
-		static_cast<uint32_t>( desc.type == TT_3D ? desc.depth : numSides ),
+		static_cast<uint32_t>( numSides ),
 	};
 	descriptor.mipLevelCount = desc.numLevels;
 	descriptor.usage =
@@ -630,10 +630,7 @@ idBackendImage *idRenderBackendWebGPU::AllocImage(
 	}
 
 	WGPUTextureViewDimension dimension = WGPUTextureViewDimension_2D;
-	if ( desc.type == TT_3D ) {
-		descriptor.dimension = WGPUTextureDimension_3D;
-		dimension = WGPUTextureViewDimension_3D;
-	} else if ( desc.type == TT_CUBIC ) {
+	if ( desc.type == TT_CUBIC ) {
 		dimension = WGPUTextureViewDimension_Cube;
 	}
 
@@ -647,7 +644,6 @@ idBackendImage *idRenderBackendWebGPU::AllocImage(
 		for ( int mip = 0; mip < desc.numLevels; mip++, levels++ ) {
 			const uint32_t     width = Max( desc.width >> mip, 1 );
 			const uint32_t     height = Max( desc.height >> mip, 1 );
-			const uint32_t     depth = Max( desc.depth >> mip, 1 );
 			const WGPUOrigin3D origin = { 0, 0, static_cast<uint32_t>( side ) };
 
 			if ( blocks ) {
@@ -668,11 +664,11 @@ idBackendImage *idRenderBackendWebGPU::AllocImage(
 					DecodeLevel( desc.format, levels->data, width, height );
 			} else {
 				texels.assign(
-					levels->data, levels->data + width * height * depth * 4 );
+					levels->data, levels->data + width * height * 4 );
 				ExpandFormat( desc.format, texels.data(), texels.size() );
 			}
 
-			WriteTexture( image->current, mip, origin, { width, height, depth },
+			WriteTexture( image->current, mip, origin, { width, height, 1 },
 				texels.data(), texels.size(), width * 4, height );
 		}
 	}

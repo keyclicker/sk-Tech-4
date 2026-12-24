@@ -193,9 +193,6 @@ void idRenderBackendWebGPU::ExecuteCommands( const emptyCommand_t *commands ) {
 
 	const int startTime = Sys_Milliseconds();
 
-	// upload any image loads that have completed
-	globalImages->CompleteBackgroundImageLoads();
-
 	frame.Begin();
 
 	while ( commands ) {

@@ -42,6 +42,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include <array>
 #include <vector>
 
+#include "ByteReader.h"
+
 /*
 ==============================================================================
 
@@ -96,18 +98,6 @@ private:
 		rgba_t cells2[256][2 * 2];
 		rgba_t cells4[256][4 * 4];
 		rgba_t cells8[256][8 * 8];
-	};
-
-	// reads the bytes of a chunk, zeros after its end
-	struct reader_t {
-		const byte *pos;
-		const byte *end;
-
-		int Byte() { return pos < end ? *pos++ : 0; }
-		int Word() {
-			const int low = Byte();
-			return low | Byte() << 8;
-		}
 	};
 
 	idFile     *iFile = nullptr;
@@ -413,9 +403,9 @@ idCinematicLocal::ParseQuadInfo
 */
 void idCinematicLocal::ParseQuadInfo() {
 	if ( numQuads == -1 ) {
-		reader_t  info = { data.data(), data.data() + data.size() };
-		const int newWidth = info.Word();
-		const int newHeight = info.Word();
+		idByteReader info( data );
+		const int    newWidth = info.Word();
+		const int    newHeight = info.Word();
 
 		if ( newWidth < 1 || newWidth > MAX_DIMENSION || newHeight < 1
 			|| newHeight > MAX_DIMENSION ) {
@@ -485,8 +475,8 @@ void idCinematicLocal::ParseCodeBook( int flags ) {
 		}
 	}
 
-	codeBook_t &book = codeBook[0];
-	reader_t    in = { data.data(), data.data() + data.size() };
+	codeBook_t  &book = codeBook[0];
+	idByteReader in( data );
 
 	for ( int i = 0; i < num2; i++ ) {
 		byte luma[4];
@@ -587,7 +577,7 @@ void idCinematicLocal::ParseFrame( int flags ) {
 
 	const codeBook_t &book = codeBook[0];
 	const int         target = ( numQuads & 1 ) ? NumPixels() : 0;
-	reader_t          in = { data.data(), data.data() + data.size() };
+	idByteReader      in( data );
 
 	// the codes come in words of eight, high bits first
 	int  codes = 0;

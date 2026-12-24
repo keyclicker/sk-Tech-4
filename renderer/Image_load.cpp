@@ -115,8 +115,7 @@ This may need to scan six cube map images
 ===============
 */
 imageFormat_t idImage::SelectFormat( const byte **dataPtrs, int numDataPtrs,
-	int width, int height, textureDepth_t minimumDepth,
-	bool *monochromeResult ) const {
+	int width, int height, textureDepth_t minimumDepth ) const {
 	int         i, c;
 	const byte *scan;
 	int         rgbOr, rgbAnd, aOr, aAnd;
@@ -132,8 +131,6 @@ imageFormat_t idImage::SelectFormat( const byte **dataPtrs, int numDataPtrs,
 	aOr = 0;
 	aAnd = -1;
 
-	*monochromeResult = true; // until shown otherwise
-
 	for ( int side = 0; side < numDataPtrs; side++ ) {
 		scan = dataPtrs[side];
 		for ( i = 0; i < c; i++, scan += 4 ) {
@@ -147,16 +144,6 @@ imageFormat_t idImage::SelectFormat( const byte **dataPtrs, int numDataPtrs,
 
 			// if rgb are all the same, the or and and will match
 			rgbDiffer |= ( cor ^ cand );
-
-			// our "isMonochrome" test is more lax than rgbDiffer,
-			// allowing the values to be off by several units and
-			// still use the NV20 mono path
-			if ( *monochromeResult ) {
-				if ( abs( scan[0] - scan[1] ) > 16
-					|| abs( scan[0] - scan[2] ) > 16 ) {
-					*monochromeResult = false;
-				}
-			}
 
 			rgbOr |= cor;
 			rgbAnd &= cand;
@@ -281,7 +268,6 @@ void idImage::CreateBackendImage(
 	desc.precompressed = precompressed;
 	desc.width = uploadWidth;
 	desc.height = uploadHeight;
-	desc.depth = ( type == TT_3D ) ? uploadDepth : 1;
 	desc.numLevels = numLevels;
 	desc.filter = filter;
 	desc.repeat = repeat;
@@ -424,7 +410,7 @@ void idImage::GenerateImage( const byte *pic, int width, int height,
 	scaledBuffer = nullptr;
 
 	// select proper format before we resample
-	format = SelectFormat( &pic, 1, width, height, depth, &isMonochrome );
+	format = SelectFormat( &pic, 1, width, height, depth );
 
 	// copy or resample data as appropriate for first MIP level
 	if ( ( scaled_width == width ) && ( scaled_height == height ) ) {
@@ -494,35 +480,9 @@ void idImage::GenerateImage( const byte *pic, int width, int height,
 			|| ( depth != TD_BUMP
 				&& idImageManager::image_writeTGA.GetBool() ) ) ) {
 		// Optionally write out the texture to a .tga
-		char filename[MAX_IMAGE_NAME];
-		ImageProgramStringToCompressedFileName( imgName, filename );
-		char *ext = strrchr( filename, '.' );
-		if ( ext ) {
-			strcpy( ext, ".tga" );
-			// swap the red/alpha for the write
-			/*
-			if ( depth == TD_BUMP ) {
-			    for ( int i = 0; i < scaled_width * scaled_height * 4; i +=
-			        4 ) {
-			        scaledBuffer[ i ] = scaledBuffer[ i + 3 ];
-			        scaledBuffer[ i + 3 ] = 0;
-			    }
-			}
-			*/
-			R_WriteTGA(
-				filename, scaledBuffer, scaled_width, scaled_height, false );
-
-			// put it back
-			/*
-			if ( depth == TD_BUMP ) {
-			    for ( int i = 0; i < scaled_width * scaled_height * 4; i +=
-			        4 ) {
-			        scaledBuffer[ i + 3 ] = scaledBuffer[ i ];
-			        scaledBuffer[ i ] = 0;
-			    }
-			}
-			*/
-		}
+		idStr fileName = PrecompressedFileName();
+		fileName.SetFileExtension( ".tga" );
+		R_WriteTGA( fileName, scaledBuffer, scaled_width, scaled_height );
 	}
 
 	// swap the red and alpha for rxgb support
@@ -582,79 +542,6 @@ void idImage::GenerateImage( const byte *pic, int width, int height,
 }
 
 /*
-==================
-Generate3DImage
-==================
-*/
-void idImage::Generate3DImage( const byte *pic, int width, int height,
-	int picDepth, textureFilter_t filterParm, bool allowDownSizeParm,
-	textureRepeat_t repeatParm, textureDepth_t minDepthParm ) {
-	int scaled_width, scaled_height, scaled_depth;
-
-	PurgeImage();
-
-	filter = filterParm;
-	allowDownSize = allowDownSizeParm;
-	repeat = repeatParm;
-	depth = minDepthParm;
-
-	// if we don't have a rendering context, just return after we
-	// have filled in the parms.  We must have the values set, or
-	// an image match from a shader before the backend starts would miss
-	// the generated texture
-	if ( !glConfig.isInitialized ) {
-		return;
-	}
-
-	// make sure it is a power of 2
-	scaled_width = MakePowerOfTwo( width );
-	scaled_height = MakePowerOfTwo( height );
-	scaled_depth = MakePowerOfTwo( picDepth );
-	if ( scaled_width != width || scaled_height != height
-		|| scaled_depth != picDepth ) {
-		common->Error( "R_Create3DImage: not a power of 2 image" );
-	}
-
-	// FIXME: allow picmip here
-
-	// select proper format before we resample
-	// this function doesn't need to know it is 3D, so just make it very "tall"
-	format = SelectFormat(
-		&pic, 1, width, height * picDepth, minDepthParm, &isMonochrome );
-
-	uploadHeight = scaled_height;
-	uploadWidth = scaled_width;
-	uploadDepth = scaled_depth;
-
-	type = TT_3D;
-
-	idList<imageLevel_t> levels;
-	levels.Append( { pic, scaled_width * scaled_height * scaled_depth * 4 } );
-
-	// create the mip map levels
-	while ( scaled_width > 1 || scaled_height > 1 || scaled_depth > 1 ) {
-		// preserve the border after mip map unless repeating
-		const byte *shrunk =
-			R_MipMap3D( levels[levels.Num() - 1].data, scaled_width,
-				scaled_height, scaled_depth, (bool)( repeat != TR_REPEAT ) );
-
-		scaled_width = Max( scaled_width >> 1, 1 );
-		scaled_height = Max( scaled_height >> 1, 1 );
-		scaled_depth = Max( scaled_depth >> 1, 1 );
-
-		levels.Append(
-			{ shrunk, scaled_width * scaled_height * scaled_depth * 4 } );
-	}
-
-	CreateBackendImage( levels.Ptr(), levels.Num(), false );
-
-	// the first one is the caller's
-	for ( int i = 1; i < levels.Num(); i++ ) {
-		R_StaticFree( (void *)levels[i].data );
-	}
-}
-
-/*
 ====================
 GenerateCubeImage
 
@@ -681,7 +568,7 @@ void idImage::GenerateCubeImage( const byte *pic[6], int size,
 	}
 
 	// select proper format before we resample
-	format = SelectFormat( pic, 6, size, size, depth, &isMonochrome );
+	format = SelectFormat( pic, 6, size, size, depth );
 
 	// don't bother with downsample for now
 	uploadHeight = size;
@@ -714,45 +601,54 @@ void idImage::GenerateCubeImage( const byte *pic[6], int size,
 
 /*
 ================
-ImageProgramStringToFileCompressedFileName
+PrecompressedFileName
+
+The image program, as the name of a .dds file
 ================
 */
-void idImage::ImageProgramStringToCompressedFileName(
-	const char *imageProg, char *fileName ) const {
-	const char *s;
-	char       *f;
+idStr idImage::PrecompressedFileName() const {
+	constexpr int MAX_FOLDERS = 4;
 
-	strcpy( fileName, "dds/" );
-	f = fileName + strlen( fileName );
-
-	int depth = 0;
+	idStr fileName = "dds/";
+	int   depth = 0;
 
 	// convert all illegal characters to underscores
 	// this could conceivably produce a duplicated mapping, but we aren't going
 	// to worry about it
-	for ( s = imageProg; *s; s++ ) {
-		if ( *s == '/' || *s == '\\' || *s == '(' ) {
-			if ( depth < 4 ) {
-				*f = '/';
-				depth++;
-			} else {
-				*f = ' ';
-			}
-			f++;
-		} else if ( *s == '<' || *s == '>' || *s == ':' || *s == '|'
-			|| *s == '"' || *s == '.' ) {
-			*f = '_';
-			f++;
-		} else if ( *s == ' ' && *( f - 1 ) == '/' ) {
-			// ignore a space right after a slash
-		} else if ( *s == ')' || *s == ',' ) { // always ignore these
-		} else {
-			*f = *s;
-			f++;
+	for ( const char *s = imgName; *s; s++ ) {
+		switch ( *s ) {
+			case '/':
+			case '\\':
+			case '(':
+				if ( depth < MAX_FOLDERS ) {
+					fileName += '/';
+					depth++;
+				} else {
+					fileName += ' ';
+				}
+				break;
+
+			case '<':
+			case '>':
+			case ':':
+			case '|':
+			case '"':
+			case '.': fileName += '_'; break;
+
+			// always ignore these
+			case ')':
+			case ',': break;
+
+			default:
+				// ignore a space right after a slash
+				if ( *s != ' ' || fileName[fileName.Length() - 1] != '/' ) {
+					fileName += *s;
+				}
+				break;
 		}
 	}
-	*f++ = 0;
-	strcat( fileName, ".dds" );
+
+	return fileName + ".dds";
 }
 
 /*
@@ -793,14 +689,13 @@ void idImage::WritePrecompressedImage() {
 		return;
 	}
 
-	char filename[MAX_IMAGE_NAME];
-	ImageProgramStringToCompressedFileName( imgName, filename );
+	const idStr filename = PrecompressedFileName();
 
 	int numLevels = NumLevelsForImageSize( uploadWidth, uploadHeight );
 	if ( numLevels > MAX_TEXTURE_LEVELS ) {
 		common->Warning( "R_WritePrecompressedImage: level > "
 						 "MAX_TEXTURE_LEVELS for image %s",
-			filename );
+			filename.c_str() );
 		return;
 	}
 
@@ -816,36 +711,9 @@ void idImage::WritePrecompressedImage() {
 		default:
 			if ( !compressed ) {
 				common->Warning(
-					"Unknown or unsupported format for %s", filename );
+					"Unknown or unsupported format for %s", filename.c_str() );
 				return;
 			}
-	}
-
-	if ( idImageManager::image_useOffLineCompression.GetBool() && compressed ) {
-		idStr outFile =
-			fileSystem->RelativePathToOSPath( filename, "fs_basepath" );
-		idStr inFile = outFile;
-		inFile.StripFileExtension();
-		inFile.SetFileExtension( "tga" );
-		idStr options;
-		if ( depth == TD_BUMP ) {
-			options = "RXGB +red 0.0 +green 0.5 +blue 0.5";
-		} else {
-			switch ( format ) {
-				case imageFormat_t::BC1: options = "DXT1"; break;
-				case imageFormat_t::BC1A:
-					options = "DXT1 -alpha_threshold";
-					break;
-				case imageFormat_t::BC2: options = "DXT3"; break;
-				case imageFormat_t::BC3: options = "DXT5"; break;
-				default: break;
-			}
-		}
-		globalImages->AddDDSCommand(
-			va( "z:/d3xp/compressonator/thecompressonator -convert \"%s\" "
-				"\"%s\" %s -mipmaps\n",
-				inFile.c_str(), outFile.c_str(), options.c_str() ) );
-		return;
 	}
 
 	ddsFileHeader_t header;
@@ -854,11 +722,6 @@ void idImage::WritePrecompressedImage() {
 	header.dwFlags = DDSF_CAPS | DDSF_PIXELFORMAT | DDSF_WIDTH | DDSF_HEIGHT;
 	header.dwHeight = uploadHeight;
 	header.dwWidth = uploadWidth;
-
-	// hack in our monochrome flag for the NV20 optimization
-	if ( isMonochrome ) {
-		header.dwFlags |= DDSF_ID_MONOCHROME;
-	}
 
 	if ( compressed ) {
 		// size (in bytes) of the compressed base image
@@ -917,10 +780,11 @@ void idImage::WritePrecompressedImage() {
 	idFile *f = fileSystem->OpenFileWrite( filename );
 	if ( f == nullptr ) {
 		common->Warning(
-			"Could not open %s trying to write precompressed image", filename );
+			"Could not open %s trying to write precompressed image",
+			filename.c_str() );
 		return;
 	}
-	common->Printf( "Writing precompressed image: %s\n", filename );
+	common->Printf( "Writing precompressed image: %s\n", filename.c_str() );
 
 	f->Write( "DDS ", 4 );
 	f->Write( &header, sizeof( header ) );
@@ -935,7 +799,7 @@ void idImage::WritePrecompressedImage() {
 		byte *data = (byte *)R_StaticAlloc( size );
 
 		if ( !backend->ReadImage( backendImage, level, data ) ) {
-			common->Warning( "Can't read back %s", filename );
+			common->Warning( "Can't read back %s", filename.c_str() );
 			R_StaticFree( data );
 			break;
 		}
@@ -979,72 +843,10 @@ void idImage::WritePrecompressedImage() {
 
 /*
 ================
-ShouldImageBePartialCached
-
-Returns true if there is a precompressed image, and it is large enough
-to be worth caching
-================
-*/
-bool idImage::ShouldImageBePartialCached() {
-	if ( !glConfig.textureCompressionAvailable ) {
-		return false;
-	}
-
-	if ( !idImageManager::image_useCache.GetBool() ) {
-		return false;
-	}
-
-	// the allowDownSize flag does double-duty as don't-partial-load
-	if ( !allowDownSize ) {
-		return false;
-	}
-
-	if ( idImageManager::image_cacheMinK.GetInteger() <= 0 ) {
-		return false;
-	}
-
-	// if we are doing a copyFiles, make sure the original images are referenced
-	if ( fileSystem->PerformingCopyFiles() ) {
-		return false;
-	}
-
-	char filename[MAX_IMAGE_NAME];
-	ImageProgramStringToCompressedFileName( imgName, filename );
-
-	// get the file timestamp
-	fileSystem->ReadFile( filename, nullptr, &timestamp );
-
-	if ( timestamp == FILE_NOT_FOUND_TIMESTAMP ) {
-		return false;
-	}
-
-	// open it and get the file size
-	idFile *f;
-
-	f = fileSystem->OpenFileRead( filename );
-	if ( !f ) {
-		return false;
-	}
-
-	int len = f->Length();
-	fileSystem->CloseFile( f );
-
-	if ( len <= idImageManager::image_cacheMinK.GetInteger() * 1024 ) {
-		return false;
-	}
-
-	// we do want to do a partial load
-	return true;
-}
-
-/*
-================
 CheckPrecompressedImage
-
-If fullLoad is false, only the small mip levels of the image will be loaded
 ================
 */
-bool idImage::CheckPrecompressedImage( bool fullLoad ) {
+bool idImage::CheckPrecompressedImage() {
 	if ( !glConfig.isInitialized || !glConfig.textureCompressionAvailable ) {
 		return false;
 	}
@@ -1067,8 +869,7 @@ bool idImage::CheckPrecompressedImage( bool fullLoad ) {
 		return false;
 	}
 
-	char filename[MAX_IMAGE_NAME];
-	ImageProgramStringToCompressedFileName( imgName, filename );
+	const idStr filename = PrecompressedFileName();
 
 	// get the file timestamp
 	ID_TIME_T precompTimestamp;
@@ -1096,13 +897,10 @@ bool idImage::CheckPrecompressedImage( bool fullLoad ) {
 	}
 
 	int len = f->Length();
-	if ( len < sizeof( ddsFileHeader_t ) ) {
+	if ( len < 4 + static_cast<int>( sizeof( ddsFileHeader_t ) ) ) {
 		fileSystem->CloseFile( f );
 		return false;
 	}
-
-	// DG: no idea what this was exactly meant to achieve, but it's definitely a
-	// bad idea:
 
 	byte *data = (byte *)R_StaticAlloc( len );
 
@@ -1167,14 +965,13 @@ static byte *R_ExpandTexels( const byte *in, int count, int texelBytes ) {
 ===================
 UploadPrecompressedImage
 
-This can be called by the front end during nromal loading,
-or by the backend after a background read of the file
-has completed
-
 Returns false if the file is of no use
 ===================
 */
 bool idImage::UploadPrecompressedImage( byte *data, int len ) {
+	// the size of a level in bytes has to fit an int
+	constexpr int MAX_DDS_DIMENSION = 16384;
+
 	ddsFileHeader_t *header = (ddsFileHeader_t *)( data + 4 );
 
 	// ( not byte swapping dwReserved1 dwReserved2 )
@@ -1231,11 +1028,6 @@ bool idImage::UploadPrecompressedImage( byte *data, int len ) {
 
 	precompressedFile = true;
 
-	// we need the monochrome flag for the NV20 optimized path
-	if ( header->dwFlags & DDSF_ID_MONOCHROME ) {
-		isMonochrome = true;
-	}
-
 	// FIXME: we may want to support pre-compressed cube maps in the future
 	type = TT_2D;
 
@@ -1247,8 +1039,9 @@ bool idImage::UploadPrecompressedImage( byte *data, int len ) {
 	int uw = header->dwWidth;
 	int uh = header->dwHeight;
 
-	if ( uw < 1 || uh < 1 ) {
-		common->Warning( "%s has no size", imgName.c_str() );
+	if ( uw < 1 || uw > MAX_DDS_DIMENSION || uh < 1
+		|| uh > MAX_DDS_DIMENSION ) {
+		common->Warning( "%s is %i x %i pixels", imgName.c_str(), uw, uh );
 		return false;
 	}
 
@@ -1264,7 +1057,7 @@ bool idImage::UploadPrecompressedImage( byte *data, int len ) {
 		const int size = compressed ? R_CompressedLevelBytes( format, uw, uh )
 									: uw * uh * texelBytes;
 
-		if ( imagedata + size > data + len ) {
+		if ( size > data + len - imagedata ) {
 			common->Warning( "%s is cut short", imgName.c_str() );
 			break;
 		}
@@ -1314,25 +1107,13 @@ Absolutely every image goes through this path
 On exit, the idImage will have a backend image that can be drawn
 ===============
 */
-void idImage::ActuallyLoadImage(
-	bool checkForPrecompressed, bool fromBackEnd ) {
+void idImage::ActuallyLoadImage( bool checkForPrecompressed ) {
 	int   width, height;
 	byte *pic;
 
 	// this is the ONLY place generatorFunction will ever be called
 	if ( generatorFunction ) {
 		generatorFunction( this );
-		return;
-	}
-
-	// if we are a partial image, we are only going to load from a compressed
-	// file
-	if ( isPartialImage ) {
-		if ( CheckPrecompressedImage( false ) ) {
-			return;
-		}
-		// this is an error -- the partial image failed to load
-		MakeDefault();
 		return;
 	}
 
@@ -1343,9 +1124,8 @@ void idImage::ActuallyLoadImage(
 		byte *pics[6];
 
 		// we don't check for pre-compressed cube images currently
-		R_LoadCubeImages( imgName, cubeFiles, pics, &width, &timestamp );
-
-		if ( pics[0] == nullptr ) {
+		if ( !R_LoadCubeImages(
+				 imgName, cubeFiles, pics, &width, &timestamp ) ) {
 			common->Warning( "Couldn't load cube image: %s", imgName.c_str() );
 			MakeDefault();
 			return;
@@ -1355,17 +1135,15 @@ void idImage::ActuallyLoadImage(
 			(const byte **)pics, width, filter, allowDownSize, depth );
 		precompressedFile = false;
 
-		for ( int i = 0; i < 6; i++ ) {
-			if ( pics[i] ) {
-				R_StaticFree( pics[i] );
-			}
+		for ( byte *pic : pics ) {
+			R_StaticFree( pic );
 		}
 	} else {
 		// see if we have a pre-generated image file that is
 		// already image processed and compressed
 		if ( checkForPrecompressed
 			&& idImageManager::image_usePrecompressedTextures.GetBool() ) {
-			if ( CheckPrecompressedImage( true ) ) {
+			if ( CheckPrecompressedImage() ) {
 				// we got the precompressed image
 				return;
 			}
@@ -1380,21 +1158,6 @@ void idImage::ActuallyLoadImage(
 			MakeDefault();
 			return;
 		}
-		/*
-		// swap the red and alpha for rxgb support
-		// do this even on tga normal maps so we only have to use
-		// one fragment program
-		// if the image is precompressed ( either in palletized mode or true
-		    rxgb mode )
-		// then it is loaded above and the swap never happens here
-		if ( depth == TD_BUMP &&
-		    globalImages->image_useNormalCompression.GetInteger() != 1 ) {
-		    for ( int i = 0; i < width * height * 4; i += 4 ) {
-		        pic[ i + 3 ] = pic[ i ];
-		        pic[ i ] = 0;
-		    }
-		}
-*/
 		// build a hash for checking duplicate image files
 		// NOTE: takes about 10% of image load times (SD)
 		// may not be strictly necessary, but some code uses it, so let's leave
@@ -1431,49 +1194,19 @@ void idImage::PurgeImage() {
 ==============
 PrepareForDraw
 
-Returns the image to draw with, which is another one while this one loads
+Loads the image, if that has not happened yet
 ==============
 */
-idImage *idImage::PrepareForDraw() {
-	// if this is an image that we are caching, move it to the front of the LRU
-	// chain
-	if ( partialImage ) {
-		if ( cacheUsageNext ) {
-			// unlink from old position
-			cacheUsageNext->cacheUsagePrev = cacheUsagePrev;
-			cacheUsagePrev->cacheUsageNext = cacheUsageNext;
-		}
-		// link in at the head of the list
-		cacheUsageNext = globalImages->cacheLRU.cacheUsageNext;
-		cacheUsagePrev = &globalImages->cacheLRU;
-
-		cacheUsageNext->cacheUsagePrev = this;
-		cacheUsagePrev->cacheUsageNext = this;
-	}
-
-	// load the image if necessary (FIXME: not SMP safe!)
+void idImage::PrepareForDraw() {
 	if ( !backendImage ) {
-		if ( partialImage ) {
-			// start a background load of the full thing if it isn't already in
-			// the queue
-			if ( !backgroundLoadInProgress ) {
-				StartBackgroundImageLoad();
-			}
-
-			// if we have a partial image, go ahead and use that
-			return partialImage->PrepareForDraw();
-		}
-
 		// load the image on demand here, which isn't our normal game operating
-		// mode check for precompressed, load is from back end
-		ActuallyLoadImage( true, true );
+		// mode
+		ActuallyLoadImage( true );
 	}
 
 	// bump our statistic counters
 	frameUsed = backEnd.frameCount;
 	bindCount++;
-
-	return this;
 }
 
 /*
@@ -1506,7 +1239,6 @@ int idImage::StorageSize() const {
 	switch ( type ) {
 		default:
 		case TT_2D: baseSize = uploadWidth * uploadHeight; break;
-		case TT_3D: baseSize = uploadWidth * uploadHeight * uploadDepth; break;
 		case TT_CUBIC: baseSize = 6 * uploadWidth * uploadHeight; break;
 	}
 
@@ -1536,9 +1268,7 @@ void idImage::Print() const {
 
 	switch ( type ) {
 		case TT_2D: common->Printf( " " ); break;
-		case TT_3D: common->Printf( "3" ); break;
 		case TT_CUBIC: common->Printf( "C" ); break;
-		case TT_RECT: common->Printf( "R" ); break;
 		default: common->Printf( "<BAD TYPE:%i>", type ); break;
 	}
 
