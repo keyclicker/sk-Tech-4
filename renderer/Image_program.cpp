@@ -603,7 +603,7 @@ static bool R_ParseImageProgram_r( idLexer &src, byte **pic, int *width,
 	// load it as an image
 	R_LoadImage( token.c_str(), pic, width, height, &timestamp, true );
 
-	if ( timestamp == FILE_NOT_FOUND_TIMESTAMP ) {
+	if ( timestamp == FILE_NOT_FOUND_TIMESTAMP || ( pic && !*pic ) ) {
 		return false;
 	}
 

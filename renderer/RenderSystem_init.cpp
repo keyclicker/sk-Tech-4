@@ -830,10 +830,6 @@ void R_ReportImageDuplication_f( const idCmdArgs &args ) {
 	for ( i = 0; i < globalImages->images.Num(); i++ ) {
 		idImage *image1 = globalImages->images[i];
 
-		if ( image1->isPartialImage ) {
-			// ignore background loading stubs
-			continue;
-		}
 		if ( image1->generatorFunction ) {
 			// ignore procedural images
 			continue;
@@ -853,9 +849,6 @@ void R_ReportImageDuplication_f( const idCmdArgs &args ) {
 		for ( j = 0; j < i; j++ ) {
 			idImage *image2 = globalImages->images[j];
 
-			if ( image2->isPartialImage ) {
-				continue;
-			}
 			if ( image2->generatorFunction ) {
 				continue;
 			}

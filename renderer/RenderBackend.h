@@ -70,10 +70,10 @@ struct imageLevel_t {
 
 struct imageDesc_t {
 	const char     *name; // for messages
-	textureType_t   type; // TT_2D, TT_3D or TT_CUBIC
+	textureType_t   type; // TT_2D or TT_CUBIC
 	imageFormat_t   format;
 	bool            precompressed; // the levels have this format, else RGBA8
-	int             width, height, depth;
+	int             width, height;
 	int             numLevels; // of each side
 	textureFilter_t filter;
 	textureRepeat_t repeat;

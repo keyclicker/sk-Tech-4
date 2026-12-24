@@ -65,7 +65,7 @@ struct imageLevel_t {
 };
 
 struct imageDesc_t {
-	textureType_t	type;				// TT_2D, TT_3D, TT_CUBIC
+	textureType_t	type;				// TT_2D, TT_CUBIC
 	imageFormat_t	format;
 	bool			precompressed;		// the levels have it, else RGBA8
 	int				width, height, depth;
@@ -614,7 +614,6 @@ WebGPU, so `Tools.cpp` differs from GL in the means:
 | MegaTexture | The demo does not use it. The stage is skipped with a warning |
 | `TG_GLASSWARP` | Needs `arbFP_glasswarp`, a file id did not ship in the demo. Skipped with a warning |
 | `r_multiSamples` | Mid-frame copies would need resolves. Default is 0 |
-| Partial image cache | `image_useCache` is 0 by default and needs a thread |
 
 ### 4.10 Brightness and gamma
 

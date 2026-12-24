@@ -346,7 +346,6 @@ void idFrame::BindImage( int unit, idImage *image ) {
 
 	switch ( imageGPU->type ) {
 		case TT_CUBIC: binding.kind = textureKind_t::COLOR_CUBE; break;
-		case TT_3D: binding.kind = textureKind_t::COLOR_3D; break;
 		default: binding.kind = textureKind_t::COLOR_2D; break;
 	}
 	binding.texture = imageGPU->current.id;

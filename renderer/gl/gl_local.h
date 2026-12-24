@@ -67,7 +67,6 @@ const int MAX_MULTITEXTURE_UNITS = 8;
 
 struct tmu_t {
 	GLuint        current2DMap;
-	GLuint        current3DMap;
 	GLuint        currentCubeMap;
 	int           texEnv;
 	textureType_t textureType; // the target that is enabled

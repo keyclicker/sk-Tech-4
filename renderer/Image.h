@@ -48,12 +48,6 @@ No texture is ever used that does not have a corresponding idImage.
 ====================================================================
 */
 
-enum imageState_t {
-	IS_UNLOADED, // no backend image
-	IS_PARTIAL,  // has a backend image and the low mip levels loaded
-	IS_LOADED    // has a backend image and the full mip hierarchy
-};
-
 static const int MAX_TEXTURE_LEVELS = 14;
 
 // surface description flags
@@ -72,9 +66,8 @@ const unsigned int DDSF_FOURCC = 0x00000004l;
 const unsigned int DDSF_RGB = 0x00000040l;
 const unsigned int DDSF_RGBA = 0x00000041l;
 
-// our extended flags
+// our extended flag
 const unsigned int DDSF_ID_INDEXCOLOR = 0x10000000l;
-const unsigned int DDSF_ID_MONOCHROME = 0x20000000l;
 
 // dwCaps1 flags
 const unsigned int DDSF_COMPLEX = 0x00000008l;
@@ -122,9 +115,7 @@ enum textureDepth_t {
 enum textureType_t {
 	TT_DISABLED,
 	TT_2D,
-	TT_3D,
-	TT_CUBIC,
-	TT_RECT
+	TT_CUBIC
 };
 
 enum cubeFiles_t {
@@ -171,11 +162,9 @@ class idImage {
 public:
 	idImage();
 
-	// The backend calls this before it draws with the image, and draws with
-	// the image that this returns.
+	// The backend calls this before it draws with the image.
 	// May perform file loading if the image was not preloaded.
-	// May start a background image read.
-	idImage *PrepareForDraw();
+	void PrepareForDraw();
 
 	// deletes the texture object, but leaves the structure so it can be
 	// reloaded
@@ -189,9 +178,6 @@ public:
 	void GenerateImage( const byte *pic, int width, int height,
 		textureFilter_t filter, bool allowDownSize, textureRepeat_t repeat,
 		textureDepth_t depth );
-	void Generate3DImage( const byte *pic, int width, int height, int depth,
-		textureFilter_t filter, bool allowDownSize, textureRepeat_t repeat,
-		textureDepth_t minDepth );
 	void GenerateCubeImage( const byte *pic[6], int size,
 		textureFilter_t filter, bool allowDownSize, textureDepth_t depth );
 
@@ -216,19 +202,15 @@ public:
 
 	void GetDownsize( int &scaled_width, int &scaled_height ) const;
 	void MakeDefault(); // fill with a grid pattern
-	bool ShouldImageBePartialCached();
 	void WritePrecompressedImage();
-	bool CheckPrecompressedImage( bool fullLoad );
+	bool CheckPrecompressedImage();
 	bool UploadPrecompressedImage( byte *data, int len );
-	void ActuallyLoadImage( bool checkForPrecompressed, bool fromBackEnd );
-	void StartBackgroundImageLoad();
+	void ActuallyLoadImage( bool checkForPrecompressed );
 	imageFormat_t SelectFormat( const byte **dataPtrs, int numDataPtrs,
-		int width, int height, textureDepth_t minimumDepth,
-		bool *monochromeResult ) const;
+		int width, int height, textureDepth_t minimumDepth ) const;
 	void CreateBackendImage(
 		const imageLevel_t *levels, int numLevels, bool precompressed );
-	void ImageProgramStringToCompressedFileName(
-		const char *imageProg, char *fileName ) const;
+	idStr PrecompressedFileName() const;
 	int NumLevelsForImageSize( int width, int height ) const;
 
 	// data commonly accessed is grouped here
@@ -237,21 +219,12 @@ public:
 	int             frameUsed; // for texture usage in frame statistics
 	int             bindCount; // incremented each bind
 
-	// background loading information
-	idImage *partialImage;   // shrunken, space-saving version
-	bool     isPartialImage; // true if this is pointed to by another image
-
-	// true if another thread is reading the complete d3t file
-	bool                 backgroundLoadInProgress;
-	backgroundDownload_t bgl;
-	idImage             *bglNext; // linked from tr.backgroundImageLoads
-
 	// parameters that define this image
 	// game path, including extension (except for cube maps), may be an image
 	// program
 	idStr imgName;
 	void ( *generatorFunction )( idImage *image ); // NULL for files
-	bool allowDownSize; // this also doubles as a don't-partially-load flag
+	bool            allowDownSize;
 	textureFilter_t filter;
 	textureRepeat_t repeat;
 	textureDepth_t  depth;
@@ -265,7 +238,6 @@ public:
 
 	// true if the default image was generated because a file couldn't be loaded
 	bool defaulted;
-	bool isMonochrome; // so the NV20 path can use a reduced pass count
 
 	// the most recent of all images used in creation, for reloadImages command
 	ID_TIME_T timestamp;
@@ -275,12 +247,9 @@ public:
 	int classification; // just for resource profiling
 
 	// data for listImages
-	int uploadWidth, uploadHeight,
-		uploadDepth; // after power of two, downsample, and MAX_TEXTURE_SIZE
+	// after power of two, downsample, and MAX_TEXTURE_SIZE
+	int           uploadWidth, uploadHeight;
 	imageFormat_t format;
-
-	idImage *cacheUsagePrev,
-		*cacheUsageNext; // for dynamic cache purging of old images
 
 	idImage *hashNext; // for hash chains to speed lookup
 
@@ -289,15 +258,9 @@ public:
 
 ID_INLINE idImage::idImage() {
 	backendImage = nullptr;
-	partialImage = nullptr;
 	type = TT_DISABLED;
-	isPartialImage = false;
 	frameUsed = 0;
 	classification = 0;
-	backgroundLoadInProgress = false;
-	bgl.opcode = DLTYPE_FILE;
-	bgl.f = nullptr;
-	bglNext = nullptr;
 	imgName[0] = '\0';
 	generatorFunction = nullptr;
 	allowDownSize = false;
@@ -311,11 +274,10 @@ ID_INLINE idImage::idImage() {
 	defaulted = false;
 	timestamp = 0;
 	bindCount = 0;
-	uploadWidth = uploadHeight = uploadDepth = 0;
+	uploadWidth = uploadHeight = 0;
+	imageHash = 0;
 	format = imageFormat_t::NONE;
-	cacheUsagePrev = cacheUsageNext = nullptr;
 	hashNext = nullptr;
-	isMonochrome = false;
 	refCount = 0;
 }
 
@@ -352,10 +314,6 @@ public:
 	idImage *ImageFromFunction(
 		const char *name, void ( *generatorFunction )( idImage *image ) );
 
-	// called once a frame to allow any background loads that have been
-	// completed to turn into textures.
-	void CompleteBackgroundImageLoads();
-
 	// returns the number of bytes of image data bound in the previous frame
 	int SumOfUsedImages();
 
@@ -380,11 +338,6 @@ public:
 	// worth of data present at one time.
 	// Called only by renderSystem::EndLevelLoad
 	void EndLevelLoad();
-
-	// used to clear and then write the dds conversion batch file
-	void StartBuild();
-	void FinishBuild( bool removeDups = false );
-	void AddDDSCommand( const char *cmd );
 
 	void PrintMemInfo( MemInfo_t *mi );
 
@@ -418,20 +371,8 @@ public:
 	// 0 = none, else use rxgb compression
 	static idCVar image_useNormalCompression;
 
-	// will write a batch file with commands for the offline compression
-	static idCVar image_useOffLineCompression;
 	static idCVar image_preload; // if 0, dynamically load all images
 
-	// maximum K of precompressed files to read at specification time,
-	// the remainder will be dynamically cached
-	static idCVar image_cacheMinK;
-	// maximum bytes set aside for temporary loading of full-sized precompressed
-	// images
-	static idCVar image_cacheMegs;
-	static idCVar image_useCache; // 1 = do background load image caching
-
-	// 1 = print number of outstanding background loads
-	static idCVar image_showBackgroundLoads;
 	static idCVar image_forceDownSize; // allows the ability to force a downsize
 	static idCVar image_downSizeSpecular;      // downsize specular
 	static idCVar image_downSizeSpecularLimit; // downsize specular limit
@@ -475,8 +416,6 @@ public:
 	void ChangeTextureFilter();
 
 	idList<idImage *> images;
-	idStrList         ddsList;
-	idHashIndex       ddsHash;
 
 	bool insideLevelLoad; // don't actually load images now
 
@@ -487,14 +426,6 @@ public:
 	float       textureLODBias;
 
 	idImage *imageHashTable[FILE_HASH_SIZE];
-
-	// chain of images that have background file loads active
-	idImage *backgroundImageLoads;
-	idImage  cacheLRU;        // head/tail of doubly linked list
-	int totalCachedImageSize; // for determining when something should be purged
-
-	int              numActiveBackgroundImageLoads;
-	const static int MAX_BACKGROUND_IMAGE_LOADS = 8;
 };
 
 // pointer to global list for the rest of the system
@@ -515,16 +446,11 @@ byte *R_Dropsample(
 	const byte *in, int inwidth, int inheight, int outwidth, int outheight );
 byte *R_ResampleTexture(
 	const byte *in, int inwidth, int inheight, int outwidth, int outheight );
-byte *R_MipMapWithAlphaSpecularity( const byte *in, int width, int height );
 byte *R_MipMap( const byte *in, int width, int height, bool preserveBorder );
-byte *R_MipMap3D(
-	const byte *in, int width, int height, int depth, bool preserveBorder );
 
 // these operate in-place on the provided pixels
 void R_SetBorderTexels(
 	byte *inBase, int width, int height, const byte border[4] );
-void R_SetBorderTexels3D(
-	byte *inBase, int width, int height, int depth, const byte border[4] );
 void R_BlendOverTexture( byte *data, int pixelCount, const byte blend[4] );
 void R_HorizontalFlip( byte *data, int width, int height );
 void R_VerticalFlip( byte *data, int width, int height );
@@ -543,6 +469,7 @@ void R_LoadImage( const char *name, byte **pic, int *width, int *height,
 // pic is in top to bottom raster format
 bool R_LoadCubeImages( const char *cname, cubeFiles_t extensions, byte *pic[6],
 	int *size, ID_TIME_T *timestamp );
+void R_CameraToCubeSide( byte *pic, int size, int side );
 
 /*
 ====================================================================

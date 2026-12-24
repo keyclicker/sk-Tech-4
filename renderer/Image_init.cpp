@@ -38,6 +38,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "tr_local.h"
 
+#include <vector>
+
 const char *imageFilter[] = {
 	"GL_LINEAR_MIPMAP_NEAREST",
 	"GL_LINEAR_MIPMAP_LINEAR",
@@ -90,22 +92,6 @@ idCVar idImageManager::image_writeNormalTGA( "image_writeNormalTGA", "0",
 idCVar idImageManager::image_writeTGA( "image_writeTGA", "0",
 	CVAR_RENDERER | CVAR_BOOL,
 	"write .tgas of the non normal maps for debugging" );
-idCVar idImageManager::image_useOffLineCompression(
-	"image_useOfflineCompression", "0", CVAR_RENDERER | CVAR_BOOL,
-	"write a batch file for offline compression of DDS files" );
-idCVar idImageManager::image_cacheMinK( "image_cacheMinK", "200",
-	CVAR_RENDERER | CVAR_ARCHIVE | CVAR_INTEGER,
-	"maximum KB of precompressed files to read at specification time" );
-idCVar idImageManager::image_cacheMegs( "image_cacheMegs", "20",
-	CVAR_RENDERER | CVAR_ARCHIVE,
-	"maximum MB set aside for temporary loading of full-sized precompressed "
-	"images" );
-idCVar idImageManager::image_useCache( "image_useCache", "0",
-	CVAR_RENDERER | CVAR_ARCHIVE | CVAR_BOOL,
-	"1 = do background load image caching" );
-idCVar idImageManager::image_showBackgroundLoads( "image_showBackgroundLoads",
-	"0", CVAR_RENDERER | CVAR_BOOL,
-	"1 = print number of outstanding background loads" );
 idCVar idImageManager::image_downSizeSpecular( "image_downSizeSpecular", "0",
 	CVAR_RENDERER | CVAR_ARCHIVE, "controls specular downsampling" );
 idCVar idImageManager::image_downSizeBump( "image_downSizeBump", "0",
@@ -250,26 +236,6 @@ static void R_Specular2DTableImage( idImage *image ) {
 }
 
 /*
-================
-R_AlphaRampImage
-
-Creates a 0-255 ramp image
-================
-*/
-static void R_AlphaRampImage( idImage *image ) {
-	int  x;
-	byte data[256][4];
-
-	for ( x = 0; x < 256; x++ ) {
-		data[x][0] = data[x][1] = data[x][2] = 255;
-		data[x][3] = x;
-	}
-
-	image->GenerateImage(
-		(byte *)data, 256, 1, TF_NEAREST, false, TR_CLAMP, TD_HIGH_QUALITY );
-}
-
-/*
 ==================
 R_CreateDefaultImage
 
@@ -386,19 +352,6 @@ static void R_RGBA8Image( idImage *image ) {
 		false, TR_REPEAT, TD_HIGH_QUALITY );
 }
 
-static void R_RGB8Image( idImage *image ) {
-	byte data[DEFAULT_SIZE][DEFAULT_SIZE][4];
-
-	memset( data, 0, sizeof( data ) );
-	data[0][0][0] = 16;
-	data[0][0][1] = 32;
-	data[0][0][2] = 48;
-	data[0][0][3] = 255;
-
-	image->GenerateImage( (byte *)data, DEFAULT_SIZE, DEFAULT_SIZE, TF_DEFAULT,
-		false, TR_REPEAT, TD_HIGH_QUALITY );
-}
-
 static void R_AlphaNotchImage( idImage *image ) {
 	byte data[2][4];
 
@@ -454,133 +407,6 @@ static void R_AmbientNormalImage( idImage *image ) {
 	// this must be a cube map for fragment programs to simply substitute for
 	// the normalization cube map
 	image->GenerateCubeImage( pics, 2, TF_DEFAULT, true, TD_HIGH_QUALITY );
-}
-
-static void CreateSquareLight() {
-	byte *buffer;
-	int   x, y;
-	int   dx, dy;
-	int   d;
-	int   width, height;
-
-	width = height = 128;
-
-	buffer = (byte *)R_StaticAlloc( 128 * 128 * 4 );
-
-	for ( x = 0; x < 128; x++ ) {
-		if ( x < 32 ) {
-			dx = 32 - x;
-		} else if ( x > 96 ) {
-			dx = x - 96;
-		} else {
-			dx = 0;
-		}
-		for ( y = 0; y < 128; y++ ) {
-			if ( y < 32 ) {
-				dy = 32 - y;
-			} else if ( y > 96 ) {
-				dy = y - 96;
-			} else {
-				dy = 0;
-			}
-			d = (byte)idMath::Sqrt( dx * dx + dy * dy );
-			if ( d > 32 ) {
-				d = 32;
-			}
-			d = 255 - d * 8;
-			if ( d < 0 ) {
-				d = 0;
-			}
-			buffer[( y * 128 + x ) * 4 + 0] = buffer[( y * 128 + x ) * 4 + 1] =
-				buffer[( y * 128 + x ) * 4 + 2] = d;
-			buffer[( y * 128 + x ) * 4 + 3] = 255;
-		}
-	}
-
-	R_WriteTGA( "lights/squarelight.tga", buffer, width, height );
-
-	R_StaticFree( buffer );
-}
-
-static void CreateFlashOff() {
-	byte *buffer;
-	int   x, y;
-	int   d;
-	int   width, height;
-
-	width = 256;
-	height = 4;
-
-	buffer = (byte *)R_StaticAlloc( width * height * 4 );
-
-	for ( x = 0; x < width; x++ ) {
-		for ( y = 0; y < height; y++ ) {
-			d = 255 - ( x * 256 / width );
-			buffer[( y * width + x ) * 4 + 0] =
-				buffer[( y * width + x ) * 4 + 1] =
-					buffer[( y * width + x ) * 4 + 2] = d;
-			buffer[( y * width + x ) * 4 + 3] = 255;
-		}
-	}
-
-	R_WriteTGA( "lights/flashoff.tga", buffer, width, height );
-
-	R_StaticFree( buffer );
-}
-
-/*
-===============
-CreatePitFogImage
-===============
-*/
-void CreatePitFogImage() {
-	byte data[16][16][4];
-	int  i, j;
-
-	memset( data, 0, sizeof( data ) );
-	for ( i = 0; i < 16; i++ ) {
-		int a;
-
-		{
-			a = i * 255 / 15;
-			if ( a > 255 ) {
-				a = 255;
-			}
-		}
-
-		for ( j = 0; j < 16; j++ ) {
-			data[j][i][0] = data[j][i][1] = data[j][i][2] = 255;
-			data[j][i][3] = a;
-		}
-	}
-
-	R_WriteTGA( "shapes/pitFalloff.tga", data[0][0], 16, 16 );
-}
-
-/*
-===============
-CreatealphaSquareImage
-===============
-*/
-void CreatealphaSquareImage() {
-	byte data[16][16][4];
-	int  i, j;
-
-	for ( i = 0; i < 16; i++ ) {
-		int a;
-
-		for ( j = 0; j < 16; j++ ) {
-			if ( i == 0 || i == 15 || j == 0 || j == 15 ) {
-				a = 0;
-			} else {
-				a = 255;
-			}
-			data[j][i][0] = data[j][i][1] = data[j][i][2] = 255;
-			data[j][i][3] = a;
-		}
-	}
-
-	R_WriteTGA( "shapes/alphaSquare.tga", data[0][0], 16, 16 );
 }
 
 #define NORMAL_MAP_SIZE 32
@@ -733,13 +559,9 @@ void R_FogImage( idImage *image ) {
 				+ ( y - FOG_SIZE / 2 ) * ( y - FOG_SIZE / 2 ) );
 			d /= FOG_SIZE / 2 - 1;
 
-			// through int, as a byte alone can't hold the corners. They wrap
+			// through int, as a byte can't hold the corners. They wrap, in id's
+			// pictures as well
 			b = (byte)(int)( d * 255 );
-			if ( b <= 0 ) {
-				b = 0;
-			} else if ( b > 255 ) {
-				b = 255;
-			}
 			b = (byte)( 255 * ( 1.0 - step[b] ) );
 			if ( x == 0 || x == FOG_SIZE - 1 || y == 0 || y == FOG_SIZE - 1 ) {
 				b = 255; // avoid clamping issues
@@ -845,13 +667,9 @@ void R_FogEnterImage( idImage *image ) {
 			d = FogFraction(
 				x - ( FOG_ENTER_SIZE / 2 ), y - ( FOG_ENTER_SIZE / 2 ) );
 
-			// through int, as a byte alone can't hold the corners. They wrap
+			// through int, as a byte can't hold the corners. They wrap, in id's
+			// pictures as well
 			b = (byte)(int)( d * 255 );
-			if ( b <= 0 ) {
-				b = 0;
-			} else if ( b > 255 ) {
-				b = 255;
-			}
 			data[y][x][0] = data[y][x][1] = data[y][x][2] = 255;
 			data[y][x][3] = b;
 		}
@@ -888,13 +706,9 @@ void R_QuadraticImage( idImage *image ) {
 			d = 1.0 - d;
 			d = d * d;
 
-			// through int, as a byte alone can't hold the corners. They wrap
+			// through int, as a byte can't hold the corners. They wrap, in id's
+			// pictures as well
 			b = (byte)(int)( d * 255 );
-			if ( b <= 0 ) {
-				b = 0;
-			} else if ( b > 255 ) {
-				b = 255;
-			}
 			data[y][x][0] = data[y][x][1] = data[y][x][2] = b;
 			data[y][x][3] = 255;
 		}
@@ -1007,7 +821,7 @@ void idImage::Reload( bool checkPrecompressed, bool force ) {
 	// force no precompressed image check, which will cause it to be reloaded
 	// from source, and another precompressed file generated.
 	// Load is from the front end, so the back end must be synced
-	ActuallyLoadImage( checkPrecompressed, false );
+	ActuallyLoadImage( checkPrecompressed );
 }
 
 /*
@@ -1093,9 +907,6 @@ void R_ListImages_f( const idCmdArgs &args ) {
 	int      matchTag = 0;
 	bool     uncompressedOnly = false;
 	bool     unloaded = false;
-	bool     partial = false;
-	bool     cached = false;
-	bool     uncached = false;
 	bool     failed = false;
 	bool     touched = false;
 	bool     sorted = false;
@@ -1109,14 +920,8 @@ void R_ListImages_f( const idCmdArgs &args ) {
 			uncompressedOnly = true;
 		} else if ( idStr::Icmp( args.Argv( 1 ), "sorted" ) == 0 ) {
 			sorted = true;
-		} else if ( idStr::Icmp( args.Argv( 1 ), "partial" ) == 0 ) {
-			partial = true;
 		} else if ( idStr::Icmp( args.Argv( 1 ), "unloaded" ) == 0 ) {
 			unloaded = true;
-		} else if ( idStr::Icmp( args.Argv( 1 ), "cached" ) == 0 ) {
-			cached = true;
-		} else if ( idStr::Icmp( args.Argv( 1 ), "uncached" ) == 0 ) {
-			uncached = true;
 		} else if ( idStr::Icmp( args.Argv( 1 ), "tagged" ) == 0 ) {
 			matchTag = 1;
 		} else if ( idStr::Icmp( args.Argv( 1 ), "duplicated" ) == 0 ) {
@@ -1138,9 +943,9 @@ void R_ListImages_f( const idCmdArgs &args ) {
 	}
 
 	if ( failed ) {
-		common->Printf( "usage: listImages [ sorted | partial | unloaded | "
-						"cached | uncached | tagged | duplicated | touched | "
-						"classify | showOverSized ]\n" );
+		common->Printf( "usage: listImages [ sorted | unloaded | tagged | "
+						"duplicated | touched | classify | "
+						"showOverSized ]\n" );
 		return;
 	}
 
@@ -1168,16 +973,6 @@ void R_ListImages_f( const idCmdArgs &args ) {
 		if ( unloaded && image->backendImage ) {
 			continue;
 		}
-		if ( partial && !image->isPartialImage ) {
-			continue;
-		}
-		if ( cached && ( !image->partialImage || !image->backendImage ) ) {
-			continue;
-		}
-		if ( uncached && ( !image->partialImage || image->backendImage ) ) {
-			continue;
-		}
-
 		// only print duplicates (from mismatched wrap / clamp, etc)
 		if ( duplicated ) {
 			int j;
@@ -1319,7 +1114,7 @@ idImage *idImageManager::ImageFromFunction(
 	idImage *image;
 	int      hash;
 
-	if ( !name ) {
+	if ( !_name ) {
 		common->FatalError( "idImageManager::ImageFromFunction: NULL name" );
 	}
 
@@ -1349,7 +1144,7 @@ idImage *idImageManager::ImageFromFunction(
 	if ( image_preload.GetBool() ) {
 		// check for precompressed, load is from the front end
 		image->referencedOutsideLevelLoad = true;
-		image->ActuallyLoadImage( true, false );
+		image->ActuallyLoadImage( true );
 	}
 
 	return image;
@@ -1410,9 +1205,6 @@ idImage *idImageManager::ImageFromFile( const char *_name,
 				&& image->depth == depth ) {
 				// note that it is used this level load
 				image->levelLoadReferenced = true;
-				if ( image->partialImage != nullptr ) {
-					image->partialImage->levelLoadReferenced = true;
-				}
 				return image;
 			}
 
@@ -1429,23 +1221,17 @@ idImage *idImageManager::ImageFromFile( const char *_name,
 				&& image->depth == depth ) {
 				// the already created one is already the highest quality
 				image->levelLoadReferenced = true;
-				if ( image->partialImage != nullptr ) {
-					image->partialImage->levelLoadReferenced = true;
-				}
 				return image;
 			}
 
 			image->allowDownSize = allowDownSize;
 			image->depth = depth;
 			image->levelLoadReferenced = true;
-			if ( image->partialImage != nullptr ) {
-				image->partialImage->levelLoadReferenced = true;
-			}
 			if ( image_preload.GetBool() && !insideLevelLoad ) {
 				image->referencedOutsideLevelLoad = true;
 
 				// check for precompressed, load is from front end
-				image->ActuallyLoadImage( true, false );
+				image->ActuallyLoadImage( true );
 				declManager->MediaPrint(
 					"%ix%i %s (reload for mixed referneces)\n",
 					image->uploadWidth, image->uploadHeight,
@@ -1476,49 +1262,12 @@ idImage *idImageManager::ImageFromFile( const char *_name,
 
 	image->levelLoadReferenced = true;
 
-	// also create a shrunken version if we are going to dynamically cache the
-	// full size image
-	if ( image->ShouldImageBePartialCached() ) {
-		// if we only loaded part of the file, create a new idImage for the
-		// shrunken version
-		image->partialImage = new idImage;
-
-		image->partialImage->allowDownSize = allowDownSize;
-		image->partialImage->repeat = repeat;
-		image->partialImage->depth = depth;
-		image->partialImage->type = TT_2D;
-		image->partialImage->cubeFiles = cubeMap;
-		image->partialImage->filter = filter;
-
-		image->partialImage->levelLoadReferenced = true;
-
-		// we don't bother hooking this into the hash table for lookup, but we
-		// do add it to the manager list for listImages
-		globalImages->images.Append( image->partialImage );
-		image->partialImage->imgName = image->imgName;
-		image->partialImage->isPartialImage = true;
-
-		// let the background file loader know that we can load
-		image->precompressedFile = true;
-
-		if ( image_preload.GetBool() && !insideLevelLoad ) {
-			// check for precompressed, load is from front end
-			image->partialImage->ActuallyLoadImage( true, false );
-			declManager->MediaPrint( "%ix%i %s\n",
-				image->partialImage->uploadWidth,
-				image->partialImage->uploadHeight, image->imgName.c_str() );
-		} else {
-			declManager->MediaPrint( "%s\n", image->imgName.c_str() );
-		}
-		return image;
-	}
-
 	// load it if we aren't in a level preload
 	if ( image_preload.GetBool() && !insideLevelLoad ) {
 		image->referencedOutsideLevelLoad = true;
 
 		// check for precompressed, load is from front end
-		image->ActuallyLoadImage( true, false );
+		image->ActuallyLoadImage( true );
 		declManager->MediaPrint( "%ix%i %s\n", image->uploadWidth,
 			image->uploadHeight, image->imgName.c_str() );
 	} else {
@@ -1609,197 +1358,49 @@ void R_CombineCubeImages_f( const idCmdArgs &args ) {
 		return;
 	}
 
-	idStr baseName = args.Argv( 1 );
+	const char   *baseName = args.Argv( 1 );
+	constexpr int orderRemap[6] = { 1, 3, 4, 2, 5, 6 };
+
 	common->SetRefreshOnPrint( true );
 
 	for ( int frameNum = 1; frameNum < 10000; frameNum++ ) {
-		char  filename[MAX_IMAGE_NAME];
-		byte *pics[6];
-		int   width, height;
-		int   side;
-		int   orderRemap[6] = { 1, 3, 4, 2, 5, 6 };
-		for ( side = 0; side < 6; side++ ) {
-			sprintf( filename, "%s%i%04i.tga", baseName.c_str(),
-				orderRemap[side], frameNum );
+		std::vector<byte> combined;
+		int               size = 0;
+		bool              isComplete = true;
 
-			common->Printf( "reading %s\n", filename );
-			R_LoadImage(
-				filename, &pics[side], &width, &height, nullptr, true );
+		for ( int side = 0; side < 6 && isComplete; side++ ) {
+			const idStr filename =
+				va( "%s%i%04i.tga", baseName, orderRemap[side], frameNum );
 
-			if ( !pics[side] ) {
+			byte *pic;
+			int   width, height;
+			common->Printf( "reading %s\n", filename.c_str() );
+			R_LoadImage( filename, &pic, &width, &height, nullptr, true );
+
+			if ( !pic ) {
 				common->Printf( "not found.\n" );
-				break;
+				isComplete = false;
+			} else if ( width != height || ( side > 0 && width != size ) ) {
+				common->Printf( "not square, or not like the others.\n" );
+				isComplete = false;
+			} else {
+				size = width;
+				R_CameraToCubeSide( pic, size, side );
+				combined.insert( combined.end(), pic, pic + size * size * 4 );
 			}
-
-			// convert from "camera" images to native cube map images
-			switch ( side ) {
-				case 0: // forward
-					R_RotatePic( pics[side], width );
-					break;
-				case 1: // back
-					R_RotatePic( pics[side], width );
-					R_HorizontalFlip( pics[side], width, height );
-					R_VerticalFlip( pics[side], width, height );
-					break;
-				case 2: // left
-					R_VerticalFlip( pics[side], width, height );
-					break;
-				case 3: // right
-					R_HorizontalFlip( pics[side], width, height );
-					break;
-				case 4: // up
-					R_RotatePic( pics[side], width );
-					break;
-				case 5: // down
-					R_RotatePic( pics[side], width );
-					break;
-			}
+			R_StaticFree( pic );
 		}
 
-		if ( side != 6 ) {
-			for ( int i = 0; i < side; side++ ) {
-				Mem_Free( pics[side] );
-			}
+		if ( !isComplete ) {
 			break;
 		}
 
-		byte *combined = (byte *)Mem_Alloc( width * height * 6 * 4 );
-		for ( side = 0; side < 6; side++ ) {
-			memcpy( combined + width * height * 4 * side, pics[side],
-				width * height * 4 );
-			Mem_Free( pics[side] );
-		}
-		sprintf( filename, "%sCM%04i.tga", baseName.c_str(), frameNum );
-
-		common->Printf( "writing %s\n", filename );
-		R_WriteTGA( filename, combined, width, height * 6 );
-
-		Mem_Free( combined );
+		const idStr filename = va( "%sCM%04i.tga", baseName, frameNum );
+		common->Printf( "writing %s\n", filename.c_str() );
+		R_WriteTGA( filename, combined.data(), size, size * 6 );
 	}
+
 	common->SetRefreshOnPrint( false );
-}
-
-/*
-==================
-idImage::StartBackgroundImageLoad
-==================
-*/
-void idImage::StartBackgroundImageLoad() {
-	if ( imageManager.numActiveBackgroundImageLoads
-		>= idImageManager::MAX_BACKGROUND_IMAGE_LOADS ) {
-		return;
-	}
-	if ( idImageManager::image_showBackgroundLoads.GetBool() ) {
-		common->Printf(
-			"idImage::StartBackgroundImageLoad: %s\n", imgName.c_str() );
-	}
-	backgroundLoadInProgress = true;
-
-	if ( !precompressedFile ) {
-		common->Warning( "idImageManager::StartBackgroundImageLoad: %s wasn't "
-						 "a precompressed file",
-			imgName.c_str() );
-		return;
-	}
-
-	bglNext = globalImages->backgroundImageLoads;
-	globalImages->backgroundImageLoads = this;
-
-	char filename[MAX_IMAGE_NAME];
-	ImageProgramStringToCompressedFileName( imgName, filename );
-
-	bgl.completed = false;
-	bgl.f = fileSystem->OpenFileRead( filename );
-	if ( !bgl.f ) {
-		common->Warning(
-			"idImageManager::StartBackgroundImageLoad: Couldn't load %s",
-			imgName.c_str() );
-		return;
-	}
-	bgl.file.position = 0;
-	bgl.file.length = bgl.f->Length();
-	if ( bgl.file.length < sizeof( ddsFileHeader_t ) ) {
-		common->Warning( "idImageManager::StartBackgroundImageLoad: %s had a "
-						 "bad file length",
-			imgName.c_str() );
-		return;
-	}
-
-	bgl.file.buffer = R_StaticAlloc( bgl.file.length );
-
-	fileSystem->BackgroundDownload( &bgl );
-
-	imageManager.numActiveBackgroundImageLoads++;
-
-	// purge some images if necessary
-	int totalSize = 0;
-	for ( idImage *check = globalImages->cacheLRU.cacheUsageNext;
-		check != &globalImages->cacheLRU; check = check->cacheUsageNext ) {
-		totalSize += check->StorageSize();
-	}
-	int needed = this->StorageSize();
-
-	while ( ( totalSize + needed )
-		> idImageManager::image_cacheMegs.GetFloat() * 1024 * 1024 ) {
-		// purge the least recently used
-		idImage *check = globalImages->cacheLRU.cacheUsagePrev;
-		if ( check->backendImage ) {
-			totalSize -= check->StorageSize();
-			if ( idImageManager::image_showBackgroundLoads.GetBool() ) {
-				common->Printf( "purging %s\n", check->imgName.c_str() );
-			}
-			check->PurgeImage();
-		}
-		// remove it from the cached list
-		check->cacheUsageNext->cacheUsagePrev = check->cacheUsagePrev;
-		check->cacheUsagePrev->cacheUsageNext = check->cacheUsageNext;
-		check->cacheUsageNext = nullptr;
-		check->cacheUsagePrev = nullptr;
-	}
-}
-
-/*
-==================
-R_CompleteBackgroundImageLoads
-
-Do we need to worry about vid_restarts here?
-==================
-*/
-void idImageManager::CompleteBackgroundImageLoads() {
-	idImage *remainingList = nullptr;
-	idImage *next;
-
-	for ( idImage *image = backgroundImageLoads; image; image = next ) {
-		next = image->bglNext;
-		if ( image->bgl.completed ) {
-			numActiveBackgroundImageLoads--;
-			fileSystem->CloseFile( image->bgl.f );
-			// upload the image
-			if ( !image->UploadPrecompressedImage(
-					 (byte *)image->bgl.file.buffer,
-					 image->bgl.file.length ) ) {
-				image->MakeDefault();
-			}
-			R_StaticFree( image->bgl.file.buffer );
-			if ( image_showBackgroundLoads.GetBool() ) {
-				common->Printf( "R_CompleteBackgroundImageLoad: %s\n",
-					image->imgName.c_str() );
-			}
-		} else {
-			image->bglNext = remainingList;
-			remainingList = image;
-		}
-	}
-	if ( image_showBackgroundLoads.GetBool() ) {
-		static int prev;
-		if ( numActiveBackgroundImageLoads != prev ) {
-			prev = numActiveBackgroundImageLoads;
-			common->Printf(
-				"background Loads: %i\n", numActiveBackgroundImageLoads );
-		}
-	}
-
-	backgroundImageLoads = remainingList;
 }
 
 /*
@@ -1848,10 +1449,6 @@ void idImageManager::Init() {
 	memset( imageHashTable, 0, sizeof( imageHashTable ) );
 
 	images.Resize( 1024, 1024 );
-
-	// clear the cached LRU
-	cacheLRU.cacheUsageNext = &cacheLRU;
-	cacheLRU.cacheUsagePrev = &cacheLRU;
 
 	// set default texture filter modes
 	ChangeTextureFilter();
@@ -1946,7 +1543,6 @@ worth of data present at one time.
 preload everything, never free
 preload everything, free unused after level load
 blocking load on demand
-preload low mip levels, background load remainder on demand
 ====================
 */
 void idImageManager::EndLevelLoad() {
@@ -1990,12 +1586,11 @@ void idImageManager::EndLevelLoad() {
 			continue;
 		}
 
-		if ( image->levelLoadReferenced && !image->backendImage
-			&& !image->partialImage ) {
+		if ( image->levelLoadReferenced && !image->backendImage ) {
 			//			common->Printf( "Loading %s\n", image->imgName.c_str()
 			//);
 			loadCount++;
-			image->ActuallyLoadImage( true, false );
+			image->ActuallyLoadImage( true );
 
 			if ( ( loadCount & 15 ) == 0 ) {
 				session->PacifierUpdate();
@@ -2010,85 +1605,6 @@ void idImageManager::EndLevelLoad() {
 	common->Printf(
 		"all images loaded in %5.1f seconds\n", ( end - start ) * 0.001 );
 	common->Printf( "----------------------------------------\n" );
-}
-
-/*
-===============
-idImageManager::StartBuild
-===============
-*/
-void idImageManager::StartBuild() {
-	ddsList.Clear();
-	ddsHash.Free();
-}
-
-/*
-===============
-idImageManager::FinishBuild
-===============
-*/
-void idImageManager::FinishBuild( bool removeDups ) {
-	idFile *batchFile;
-	if ( removeDups ) {
-		ddsList.Clear();
-		char *buffer = nullptr;
-		fileSystem->ReadFile( "makedds.bat", (void **)&buffer );
-		if ( buffer ) {
-			idStr str = buffer;
-			while ( str.Length() ) {
-				int n = str.Find( '\n' );
-				if ( n > 0 ) {
-					idStr line = str.Left( n + 1 );
-					idStr right;
-					str.Right( str.Length() - n - 1, right );
-					str = right;
-					ddsList.AddUnique( line );
-				} else {
-					break;
-				}
-			}
-		}
-	}
-	batchFile = fileSystem->OpenFileWrite(
-		( removeDups ) ? "makedds2.bat" : "makedds.bat" );
-	if ( batchFile ) {
-		int i;
-		int ddsNum = ddsList.Num();
-
-		for ( i = 0; i < ddsNum; i++ ) {
-			batchFile->WriteFloatString( "%s", ddsList[i].c_str() );
-			batchFile->Printf(
-				"@echo Finished compressing %d of %d.  %.1f percent done.\n",
-				i + 1, ddsNum, ( (float)( i + 1 ) / (float)ddsNum ) * 100.f );
-		}
-		fileSystem->CloseFile( batchFile );
-	}
-	ddsList.Clear();
-	ddsHash.Free();
-}
-
-/*
-===============
-idImageManager::AddDDSCommand
-===============
-*/
-void idImageManager::AddDDSCommand( const char *cmd ) {
-	int i, key;
-
-	if ( !( cmd && *cmd ) ) {
-		return;
-	}
-
-	key = ddsHash.GenerateKey( cmd, false );
-	for ( i = ddsHash.First( key ); i != -1; i = ddsHash.Next( i ) ) {
-		if ( ddsList[i].Icmp( cmd ) == 0 ) {
-			break;
-		}
-	}
-
-	if ( i == -1 ) {
-		ddsList.Append( cmd );
-	}
 }
 
 /*

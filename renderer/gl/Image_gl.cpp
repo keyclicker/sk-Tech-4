@@ -78,8 +78,6 @@ static void GL_BindTexture( const idBackendImageGL *image ) {
 	GLuint *current;
 	if ( image->target == GL_TEXTURE_CUBE_MAP_EXT ) {
 		current = &tmu.currentCubeMap;
-	} else if ( image->target == GL_TEXTURE_3D ) {
-		current = &tmu.current3DMap;
 	} else {
 		current = &tmu.current2DMap;
 	}
@@ -107,14 +105,12 @@ static void GL_EnableTextureType( textureType_t type ) {
 
 	switch ( tmu.textureType ) {
 		case TT_CUBIC: qglDisable( GL_TEXTURE_CUBE_MAP_EXT ); break;
-		case TT_3D: qglDisable( GL_TEXTURE_3D ); break;
 		case TT_2D: qglDisable( GL_TEXTURE_2D ); break;
 		default: break;
 	}
 
 	switch ( type ) {
 		case TT_CUBIC: qglEnable( GL_TEXTURE_CUBE_MAP_EXT ); break;
-		case TT_3D: qglEnable( GL_TEXTURE_3D ); break;
 		case TT_2D: qglEnable( GL_TEXTURE_2D ); break;
 		default: break;
 	}
@@ -130,7 +126,7 @@ GL_BindImage
 void GL_BindImage( idImage *image ) {
 	RB_LogComment( "GL_BindImage( %s )\n", image->imgName.c_str() );
 
-	image = image->PrepareForDraw();
+	image->PrepareForDraw();
 
 	const idBackendImageGL *imageGL =
 		static_cast<idBackendImageGL *>( image->backendImage );
@@ -171,7 +167,6 @@ idBackendImage *idRenderBackendGL::AllocImage(
 
 	switch ( desc.type ) {
 		case TT_CUBIC: image->target = GL_TEXTURE_CUBE_MAP_EXT; break;
-		case TT_3D: image->target = GL_TEXTURE_3D; break;
 		default: image->target = GL_TEXTURE_2D; break;
 	}
 
@@ -188,14 +183,10 @@ idBackendImage *idRenderBackendGL::AllocImage(
 		for ( int mip = 0; mip < desc.numLevels; mip++, levels++ ) {
 			const int width = Max( desc.width >> mip, 1 );
 			const int height = Max( desc.height >> mip, 1 );
-			const int depth = Max( desc.depth >> mip, 1 );
 
 			if ( desc.precompressed ) {
 				qglCompressedTexImage2DARB( target, mip, internalFormat, width,
 					height, 0, levels->bytes, levels->data );
-			} else if ( desc.type == TT_3D ) {
-				qglTexImage3D( target, mip, internalFormat, width, height,
-					depth, 0, GL_RGBA, GL_UNSIGNED_BYTE, levels->data );
 			} else {
 				qglTexImage2D( target, mip, internalFormat, width, height, 0,
 					GL_RGBA, GL_UNSIGNED_BYTE, levels->data );
@@ -225,7 +216,6 @@ void idRenderBackendGL::FreeImage( idBackendImage *image ) {
 	// clear all the current binding caches, so the next bind will do a real one
 	for ( tmu_t &tmu : glState.tmu ) {
 		tmu.current2DMap = 0;
-		tmu.current3DMap = 0;
 		tmu.currentCubeMap = 0;
 	}
 }

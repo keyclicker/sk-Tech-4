@@ -1445,7 +1445,7 @@ void ShowImages() {
 	for ( int i = 0; i < globalImages->images.Num(); i++ ) {
 		idImage *image = globalImages->images[i];
 
-		if ( !image->backendImage && !image->partialImage ) {
+		if ( !image->backendImage ) {
 			continue;
 		}
 
