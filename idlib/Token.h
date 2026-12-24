@@ -81,11 +81,11 @@ class idToken : public idStr {
 	friend class idLexer;
 
 public:
-	int type;         // token type
-	int subtype;      // token sub type
-	int line;         // line in script the token was on
-	int linesCrossed; // number of lines crossed in white space before token
-	int flags;        // token flags, used for recursive defines
+	int type = 0;         // token type
+	int subtype = 0;      // token sub type
+	int line = 0;         // line in script the token was on
+	int linesCrossed = 0; // number of lines crossed in white space before token
+	int flags = 0;        // token flags, used for recursive defines
 
 	idToken();
 	idToken( const idToken *token );
@@ -106,16 +106,16 @@ public:
 	void NumberValue(); // calculate values for a TT_NUMBER
 
 private:
-	unsigned int intvalue;   // integer value
-	double       floatvalue; // floating point value
+	unsigned int intvalue = 0;   // integer value
+	double       floatvalue = 0; // floating point value
 
 	// start of white space before token, only used by idLexer
-	const char *whiteSpaceStart_p;
+	const char *whiteSpaceStart_p = nullptr;
 
 	// end of white space before token, only used by idLexer
-	const char *whiteSpaceEnd_p;
+	const char *whiteSpaceEnd_p = nullptr;
 
-	idToken *next; // next token in chain, only used by idParser
+	idToken *next = nullptr; // next token in chain, only used by idParser
 
 	// append character without adding trailing zero
 	void AppendDirty( const char a );
