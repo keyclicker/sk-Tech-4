@@ -199,21 +199,20 @@ void idRenderBackendWebGPU::ExecuteCommands( const emptyCommand_t *commands ) {
 		switch ( commands->commandId ) {
 			case RC_NOP: break;
 			case RC_DRAW_VIEW:
-				DrawView(
-					reinterpret_cast<const drawSurfsCommand_t *>( commands ) );
+				DrawView( static_cast<const drawSurfsCommand_t *>( commands ) );
 				break;
 			case RC_SET_BUFFER:
 				SetBuffer(
-					reinterpret_cast<const setBufferCommand_t *>( commands ) );
+					static_cast<const setBufferCommand_t *>( commands ) );
 				break;
 			case RC_SWAP_BUFFERS: SwapBuffers(); break;
 			case RC_COPY_RENDER:
 				CopyRender(
-					reinterpret_cast<const copyRenderCommand_t *>( commands ) );
+					static_cast<const copyRenderCommand_t *>( commands ) );
 				break;
 			default: common->Error( "ExecuteCommands: bad commandId" ); break;
 		}
-		commands = reinterpret_cast<const emptyCommand_t *>( commands->next );
+		commands = commands->next;
 	}
 
 	frame.Submit();

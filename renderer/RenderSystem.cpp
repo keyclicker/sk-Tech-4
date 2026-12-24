@@ -148,22 +148,15 @@ static void R_IssueRenderCommands() {
 
 /*
 ============
-R_GetCommandBuffer
+R_LinkCommand
 
-Returns memory for a command buffer (stretchPicCommand_t,
-drawSurfsCommand_t, etc) and links it to the end of the
-current command chain.
+Links a command to the end of the current command chain.
 ============
 */
-void *R_GetCommandBuffer( int bytes ) {
-	emptyCommand_t *cmd;
-
-	cmd = (emptyCommand_t *)R_FrameAlloc( bytes );
+void R_LinkCommand( emptyCommand_t *cmd ) {
 	cmd->next = nullptr;
-	frameData->cmdTail->next = &cmd->commandId;
+	frameData->cmdTail->next = cmd;
 	frameData->cmdTail = cmd;
-
-	return (void *)cmd;
 }
 
 /*
@@ -206,7 +199,7 @@ have multiple views if a mirror, portal, or dynamic texture is present.
 void R_AddDrawViewCmd( viewDef_t *parms ) {
 	drawSurfsCommand_t *cmd;
 
-	cmd = (drawSurfsCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
+	cmd = R_GetCommandBuffer<drawSurfsCommand_t>();
 	cmd->commandId = RC_DRAW_VIEW;
 
 	cmd->viewDef = parms;
@@ -256,7 +249,7 @@ void R_LockSurfaceScene( viewDef_t *parms ) {
 	}
 
 	// add the stored off surface commands again
-	cmd = (drawSurfsCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
+	cmd = R_GetCommandBuffer<drawSurfsCommand_t>();
 	*cmd = tr.lockSurfacesCmd;
 }
 
@@ -569,7 +562,7 @@ void idRenderSystemLocal::BeginFrame( int windowWidth, int windowHeight ) {
 	//
 	// draw buffer stuff
 	//
-	cmd = (setBufferCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
+	cmd = R_GetCommandBuffer<setBufferCommand_t>();
 	cmd->commandId = RC_SET_BUFFER;
 	cmd->frameCount = frameCount;
 
@@ -673,7 +666,7 @@ void idRenderSystemLocal::EndFrame( int *frontEndMsec, int *backEndMsec ) {
 	R_CheckCvars();
 
 	// add the swapbuffers command
-	cmd = (emptyCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
+	cmd = R_GetCommandBuffer<emptyCommand_t>();
 	cmd->commandId = RC_SWAP_BUFFERS;
 
 	// start the back end up again with the new command list
@@ -883,8 +876,7 @@ void idRenderSystemLocal::CaptureRenderToImage( const char *imageName ) {
 
 	renderCrop_t *rc = &renderCrops[currentRenderCrop];
 
-	copyRenderCommand_t *cmd =
-		(copyRenderCommand_t *)R_GetCommandBuffer( sizeof( *cmd ) );
+	copyRenderCommand_t *cmd = R_GetCommandBuffer<copyRenderCommand_t>();
 	cmd->commandId = RC_COPY_RENDER;
 	cmd->x = rc->x;
 	cmd->y = rc->y;

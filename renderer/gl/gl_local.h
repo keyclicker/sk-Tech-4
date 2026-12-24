@@ -225,7 +225,7 @@ void RB_RenderDrawSurfChainWithFunction(
 void RB_LoadShaderTextureMatrix(
 	const float *shaderRegisters, const textureStage_t *texture );
 
-void RB_DrawView( const void *data );
+void RB_DrawView( const emptyCommand_t *data );
 
 void RB_BeginDrawingView();
 

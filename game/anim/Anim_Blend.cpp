@@ -3322,8 +3322,8 @@ void idAnimator::Save( idSaveGame *savefile ) const {
 		savefile->WriteInt( jointMods[i]->jointnum );
 		savefile->WriteMat3( jointMods[i]->mat );
 		savefile->WriteVec3( jointMods[i]->pos );
-		savefile->WriteInt( (int &)jointMods[i]->transform_pos );
-		savefile->WriteInt( (int &)jointMods[i]->transform_axis );
+		savefile->WriteInt( jointMods[i]->transform_pos );
+		savefile->WriteInt( jointMods[i]->transform_axis );
 	}
 
 	savefile->WriteInt( numJoints );
@@ -3348,7 +3348,7 @@ void idAnimator::Save( idSaveGame *savefile ) const {
 
 	savefile->WriteInt( AFPoseJointMods.Num() );
 	for ( i = 0; i < AFPoseJointMods.Num(); i++ ) {
-		savefile->WriteInt( (int &)AFPoseJointMods[i].mod );
+		savefile->WriteInt( AFPoseJointMods[i].mod );
 		savefile->WriteMat3( AFPoseJointMods[i].axis );
 		savefile->WriteVec3( AFPoseJointMods[i].origin );
 	}
@@ -3387,17 +3387,17 @@ void idAnimator::Restore( idRestoreGame *savefile ) {
 	int num;
 
 	savefile->ReadModelDef( modelDef );
-	savefile->ReadObject( reinterpret_cast<idClass *&>( entity ) );
+	savefile->ReadObject( entity );
 
 	savefile->ReadInt( num );
 	for ( i = 0; i < num; i++ ) {
 		// appended one by one, a damaged save leaves no wild pointers
 		jointMods.Append( new jointMod_t );
-		savefile->ReadInt( (int &)jointMods[i]->jointnum );
+		savefile->ReadInt( jointMods[i]->jointnum );
 		savefile->ReadMat3( jointMods[i]->mat );
 		savefile->ReadVec3( jointMods[i]->pos );
-		savefile->ReadInt( (int &)jointMods[i]->transform_pos );
-		savefile->ReadInt( (int &)jointMods[i]->transform_axis );
+		savefile->ReadInt( jointMods[i]->transform_pos );
+		savefile->ReadInt( jointMods[i]->transform_axis );
 	}
 
 	savefile->ReadInt( num );
@@ -3433,7 +3433,7 @@ void idAnimator::Restore( idRestoreGame *savefile ) {
 	AFPoseJointMods.SetGranularity( 1 );
 	AFPoseJointMods.SetNum( num );
 	for ( i = 0; i < AFPoseJointMods.Num(); i++ ) {
-		savefile->ReadInt( (int &)AFPoseJointMods[i].mod );
+		savefile->ReadInt( AFPoseJointMods[i].mod );
 		savefile->ReadMat3( AFPoseJointMods[i].axis );
 		savefile->ReadVec3( AFPoseJointMods[i].origin );
 	}

@@ -429,10 +429,10 @@ void RB_BeginDrawingView() {
 RB_DrawView
 =============
 */
-void RB_DrawView( const void *data ) {
+void RB_DrawView( const emptyCommand_t *data ) {
 	const drawSurfsCommand_t *cmd;
 
-	cmd = (const drawSurfsCommand_t *)data;
+	cmd = static_cast<const drawSurfsCommand_t *>( data );
 
 	backEnd.viewDef = cmd->viewDef;
 

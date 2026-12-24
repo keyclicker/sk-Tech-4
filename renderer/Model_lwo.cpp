@@ -666,8 +666,7 @@ LWO_Load
 std::unique_ptr<lwoModel_t> LWO_Load( const char *fileName ) {
 	byte     *buf;
 	ID_TIME_T timeStamp;
-	const int length =
-		fileSystem->ReadFile( fileName, (void **)&buf, &timeStamp );
+	const int length = fileSystem->ReadFile( fileName, &buf, &timeStamp );
 	if ( !buf ) {
 		return nullptr;
 	}

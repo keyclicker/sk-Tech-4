@@ -409,6 +409,90 @@ TEST( math, OtherVectors ) {
 }
 
 /*
+================
+WriteThroughView
+
+Optimized with strict aliasing, these return a stale number if a vector may
+not look at the memory of another one
+================
+*/
+template<class vector_t, class view_t>
+[[gnu::noinline]] static float WriteThroughView(
+	vector_t &vector, view_t &view ) {
+	vector.x = 1.0f;
+	view.x = 2.0f;
+	return vector.x;
+}
+
+/*
+================
+CopyThroughView
+================
+*/
+template<class vector_t, class view_t>
+[[gnu::noinline]] static float CopyThroughView(
+	vector_t &vector, view_t &view ) {
+	const view_t before = view;
+
+	vector = vector_t( 5.0f, 5.0f, 5.0f, 5.0f );
+
+	const view_t after = view;
+	return before[0] + after[0];
+}
+
+/*
+================
+SumOfSecond
+
+Writes 0, 1, 2 and 3 to the second number, and reads it by an index
+================
+*/
+template<class vector_t>
+[[gnu::noinline]] static float SumOfSecond(
+	vector_t &vector, float vector_t::*second, int index ) {
+	const vector_t &readOnly = vector;
+	float           sum = 0.0f;
+
+	for ( int i = 0; i < 4; i++ ) {
+		vector.*second = i;
+		sum += readOnly[index];
+	}
+	return sum;
+}
+
+TEST( math, IndexedNumbers ) {
+	idVec5    five( vec3_origin, vec2_origin );
+	idAngles  angles( 0.0f, 0.0f, 0.0f );
+	idQuat    quat( 0.0f, 0.0f, 0.0f, 1.0f );
+	idCQuat   cquat( 0.0f, 0.0f, 0.0f );
+	idComplex complex( 0.0f, 0.0f );
+	idPolar3  polar( 1.0f, 0.0f, 0.0f );
+
+	CHECK_EQ( SumOfSecond( five, &idVec5::y, 1 ), 6.0f );
+	CHECK_EQ( SumOfSecond( angles, &idAngles::yaw, 1 ), 6.0f );
+	CHECK_EQ( SumOfSecond( quat, &idQuat::y, 1 ), 6.0f );
+	CHECK_EQ( SumOfSecond( cquat, &idCQuat::y, 1 ), 6.0f );
+	CHECK_EQ( SumOfSecond( complex, &idComplex::i, 1 ), 6.0f );
+	CHECK_EQ( SumOfSecond( polar, &idPolar3::theta, 1 ), 6.0f );
+}
+
+TEST( math, VectorViews ) {
+	idVec3  three( 0.0f, 0.0f, 0.0f );
+	idVec4  four( 1.0f, 0.0f, 0.0f, 0.0f );
+	idVec5  five( vec3_origin, vec2_origin );
+	idPlane plane( 1.0f, 0.0f, 0.0f, 0.0f );
+
+	CHECK_EQ( CopyThroughView( four, four.ToVec3() ), 6.0f );
+	CHECK_EQ( CopyThroughView( plane, plane.Normal() ), 6.0f );
+	CHECK_EQ( CopyThroughView( plane, plane.ToVec4() ), 10.0f );
+
+	CHECK_EQ( WriteThroughView( three, three.ToVec2() ), 2.0f );
+	CHECK_EQ( WriteThroughView( four, four.ToVec2() ), 2.0f );
+	CHECK_EQ( WriteThroughView( four, four.ToVec3() ), 2.0f );
+	CHECK_EQ( WriteThroughView( five, five.ToVec3() ), 2.0f );
+}
+
+/*
 ==============================================================================
 
     Rotations. All of these go through sin and cos

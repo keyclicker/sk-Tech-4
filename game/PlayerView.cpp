@@ -190,7 +190,7 @@ void idPlayerView::Restore( idRestoreGame *savefile ) {
 
 	savefile->ReadAngles( shakeAng );
 
-	savefile->ReadObject( reinterpret_cast<idClass *&>( player ) );
+	savefile->ReadObject( player );
 	savefile->ReadRenderView( view );
 
 #ifdef _D3XP

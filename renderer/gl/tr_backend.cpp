@@ -388,12 +388,12 @@ RB_SetBuffer
 
 =============
 */
-static void RB_SetBuffer( const void *data ) {
+static void RB_SetBuffer( const emptyCommand_t *data ) {
 	const setBufferCommand_t *cmd;
 
 	// see which draw buffer we want to render the frame to
 
-	cmd = (const setBufferCommand_t *)data;
+	cmd = static_cast<const setBufferCommand_t *>( data );
 
 	backEnd.frameCount = cmd->frameCount;
 
@@ -519,10 +519,10 @@ RB_CopyRender
 Copy part of the current framebuffer to an image
 =============
 */
-void RB_CopyRender( const void *data ) {
+static void RB_CopyRender( const emptyCommand_t *data ) {
 	const copyRenderCommand_t *cmd;
 
-	cmd = (const copyRenderCommand_t *)data;
+	cmd = static_cast<const copyRenderCommand_t *>( data );
 
 	if ( r_skipCopyTexture.GetBool() ) {
 		return;
@@ -559,12 +559,12 @@ void idRenderBackendGL::ExecuteCommands( const emptyCommand_t *cmds ) {
 	// needed for editor rendering
 	RB_SetDefaultGLState();
 
-	for ( ; cmds; cmds = (const emptyCommand_t *)cmds->next ) {
+	for ( ; cmds; cmds = cmds->next ) {
 		switch ( cmds->commandId ) {
 			case RC_NOP: break;
 			case RC_DRAW_VIEW:
 				RB_DrawView( cmds );
-				if ( ( (const drawSurfsCommand_t *)cmds )
+				if ( static_cast<const drawSurfsCommand_t *>( cmds )
 						 ->viewDef->viewEntitys ) {
 					c_draw3d++;
 				} else {

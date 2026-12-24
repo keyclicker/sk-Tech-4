@@ -92,7 +92,7 @@ static idStr EncodeRoQ() {
 	idGolden::Command( "roq video/test.param\n" );
 
 	byte     *data;
-	const int size = fileSystem->ReadFile( "video/test.roq", (void **)&data );
+	const int size = fileSystem->ReadFile( "video/test.roq", &data );
 	if ( size < 0 ) {
 		return "no file\n";
 	}

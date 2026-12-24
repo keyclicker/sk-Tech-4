@@ -158,9 +158,9 @@ void idGrabber::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( savedClipmask );
 
 	idBeam *savedBeam;
-	savefile->ReadObject( reinterpret_cast<idClass *&>( savedBeam ) );
+	savefile->ReadObject( savedBeam );
 	beam = savedBeam;
-	savefile->ReadObject( reinterpret_cast<idClass *&>( savedBeam ) );
+	savefile->ReadObject( savedBeam );
 	beamTarget = savedBeam;
 
 	savefile->ReadInt( warpId );

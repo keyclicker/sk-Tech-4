@@ -235,7 +235,7 @@ void idCmdSystemLocal::Exec_f( const idCmdArgs &args ) {
 
 	filename = args.Argv( 1 );
 	filename.DefaultFileExtension( ".cfg" );
-	fileSystem->ReadFile( filename, reinterpret_cast<void **>( &f ), nullptr );
+	fileSystem->ReadFile( filename, &f, nullptr );
 	if ( !f ) {
 		common->Printf( "couldn't exec %s\n", args.Argv( 1 ) );
 		return;

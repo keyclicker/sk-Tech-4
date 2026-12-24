@@ -365,3 +365,14 @@ specular coordinates made on the CPU, shadow volumes projected on the CPU
 (`r_useShadowVertexProgram 0`), and passes that brightened the screen after
 lights beyond 1.0. id's ARB2 path set that limit to 999, where no light goes.
 The cvars went with it, an old config that sets them does no harm.
+
+## 49. Strict aliasing is on, vectors may alias
+
+`-fno-strict-aliasing` is gone, decision 13 has ended. Bits are read with
+`std::bit_cast` or `memcpy`, objects that were cast into each other have a
+common base or a template. One view stays legal by declaration: `idVec2`,
+`idVec3`, `idVec4` and `idVec6` are `ID_MAY_ALIAS`, because vertexes,
+planes, matrices and the numbers of mods are read as vectors everywhere,
+through `ToVec3()` and its kind.
+Passed over: copies in place of the views, in all of the math and in the
+interface that mods use.

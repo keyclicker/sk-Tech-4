@@ -96,7 +96,7 @@ idPhysics_Base::Restore
 void idPhysics_Base::Restore( idRestoreGame *savefile ) {
 	int i, num;
 
-	savefile->ReadObject( reinterpret_cast<idClass *&>( self ) );
+	savefile->ReadObject( self );
 	savefile->ReadInt( clipMask );
 	savefile->ReadVec3( gravityVector );
 	savefile->ReadVec3( gravityNormal );

@@ -1966,9 +1966,7 @@ void idFileSystemLocal::TouchFileList_f( const idCmdArgs &args ) {
 	}
 
 	char *buffer;
-	if ( fileSystem->ReadFile(
-			 args.Argv( 1 ), reinterpret_cast<void **>( &buffer ), nullptr )
-		< 0 ) {
+	if ( fileSystem->ReadFile( args.Argv( 1 ), &buffer, nullptr ) < 0 ) {
 		common->Printf( "Couldn't read %s\n", args.Argv( 1 ) );
 		return;
 	}

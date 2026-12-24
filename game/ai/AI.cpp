@@ -112,9 +112,9 @@ idMoveState::Restore
 =====================
 */
 void idMoveState::Restore( idRestoreGame *savefile ) {
-	savefile->ReadInt( (int &)moveType );
-	savefile->ReadInt( (int &)moveCommand );
-	savefile->ReadInt( (int &)moveStatus );
+	savefile->ReadInt( moveType );
+	savefile->ReadInt( moveCommand );
+	savefile->ReadInt( moveStatus );
 	savefile->ReadVec3( moveDest );
 	savefile->ReadVec3( moveDir );
 	goalEntity.Restore( savefile );
@@ -760,8 +760,7 @@ void idAI::Restore( idRestoreGame *savefile ) {
 		idStr::Copynz( newEmitter.name, name, sizeof( newEmitter.name ) );
 
 		savefile->ReadJoint( newEmitter.joint );
-		savefile->ReadObject(
-			reinterpret_cast<idClass *&>( newEmitter.particle ) );
+		savefile->ReadObject( newEmitter.particle );
 
 		funcEmitters.Set( newEmitter.name, newEmitter );
 	}

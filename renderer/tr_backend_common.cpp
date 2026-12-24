@@ -427,16 +427,18 @@ void RB_CreateSingleDrawInteractions(
 
 		inter.lightImage = lightStage->texture.image;
 
-		memcpy( inter.lightProjection, lightProject,
-			sizeof( inter.lightProjection ) );
+		idPlane projection[4];
+		std::ranges::copy( lightProject, projection );
+
 		// now multiply the texgen by the light texture matrix
 		if ( lightStage->texture.hasMatrix ) {
 			RB_GetShaderTextureMatrix(
 				lightRegs, &lightStage->texture, backEnd.lightTextureMatrix );
 			RB_BakeTextureMatrixIntoTexgen(
-				reinterpret_cast<class idPlane *>( inter.lightProjection ),
-				backEnd.lightTextureMatrix );
+				projection, backEnd.lightTextureMatrix );
 		}
+		memcpy( inter.lightProjection, projection,
+			sizeof( inter.lightProjection ) );
 
 		inter.bumpImage = nullptr;
 		inter.specularImage = nullptr;

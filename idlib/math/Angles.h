@@ -138,12 +138,12 @@ ID_INLINE idAngles &idAngles::Zero() {
 
 ID_INLINE float idAngles::operator[]( int index ) const {
 	assert( ( index >= 0 ) && ( index < 3 ) );
-	return ( &pitch )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE float &idAngles::operator[]( int index ) {
 	assert( ( index >= 0 ) && ( index < 3 ) );
-	return ( &pitch )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE idAngles idAngles::operator-() const {

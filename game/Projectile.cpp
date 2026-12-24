@@ -168,7 +168,7 @@ void idProjectile::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( thrust_end );
 
 	savefile->ReadRenderLight( renderLight );
-	savefile->ReadInt( (int &)lightDefHandle );
+	savefile->ReadInt( lightDefHandle );
 	savefile->ReadVec3( lightOffset );
 	savefile->ReadInt( lightStartTime );
 	savefile->ReadInt( lightEndTime );
@@ -181,7 +181,7 @@ void idProjectile::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( originalTimeGroup );
 #endif
 
-	savefile->ReadInt( (int &)state );
+	savefile->ReadInt( state );
 
 	savefile->ReadFloat( damagePower );
 

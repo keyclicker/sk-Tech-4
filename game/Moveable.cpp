@@ -244,7 +244,7 @@ void idMoveable::Restore( idRestoreGame *savefile ) {
 	savefile->ReadString( damage );
 #ifdef _D3XP
 	savefile->ReadString( monsterDamage );
-	savefile->ReadObject( reinterpret_cast<idClass *&>( attacker ) );
+	savefile->ReadObject( attacker );
 #endif
 	savefile->ReadString( fxCollide );
 	savefile->ReadInt( nextCollideFxTime );
@@ -937,9 +937,9 @@ void idExplodingBarrel::Restore( idRestoreGame *savefile ) {
 	savefile->ReadVec3( spawnOrigin );
 	savefile->ReadMat3( spawnAxis );
 
-	savefile->ReadInt( (int &)state );
-	savefile->ReadInt( (int &)particleModelDefHandle );
-	savefile->ReadInt( (int &)lightDefHandle );
+	savefile->ReadInt( state );
+	savefile->ReadInt( particleModelDefHandle );
+	savefile->ReadInt( lightDefHandle );
 
 	savefile->ReadRenderEntity( particleRenderEntity );
 	savefile->ReadRenderLight( light );

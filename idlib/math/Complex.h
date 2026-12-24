@@ -122,12 +122,12 @@ ID_INLINE void idComplex::Zero() {
 
 ID_INLINE float idComplex::operator[]( int index ) const {
 	assert( index >= 0 && index < 2 );
-	return ( &r )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE float &idComplex::operator[]( int index ) {
 	assert( index >= 0 && index < 2 );
-	return ( &r )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE idComplex idComplex::operator-() const {

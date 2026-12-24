@@ -182,7 +182,8 @@ ID_INLINE int idRectangle::operator==( const idRectangle &a ) const {
 }
 
 ID_INLINE float &idRectangle::operator[]( int index ) {
-	return ( &x )[index];
+	float *numbers = &x;
+	return numbers[index];
 }
 
 class idRegion {

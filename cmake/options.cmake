@@ -9,11 +9,8 @@ target_compile_definitions( sktech4-options INTERFACE
 	$<$<CONFIG:Debug>:_DEBUG>
 )
 
-# -fno-strict-aliasing: the code reads floats as ints and casts between
-# unrelated structs all over the place
 # -ffp-contract=off: no fused multiply-add, the same results on every CPU
 target_compile_options( sktech4-options INTERFACE
-	-fno-strict-aliasing
 	-ffp-contract=off
 	-fvisibility=hidden
 )

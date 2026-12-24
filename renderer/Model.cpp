@@ -1429,7 +1429,7 @@ void idRenderModelStatic::ReadFromDemoFile( class idDemoFile *f ) {
 		tri->numIndexes = R_ReadDemoCount( f );
 		R_AllocStaticTriSurfIndexes( tri, tri->numIndexes );
 		for ( int j = 0; j < tri->numIndexes; ++j ) {
-			f->ReadInt( (int &)tri->indexes[j] );
+			f->ReadInt( tri->indexes[j] );
 		}
 
 		tri->numVerts = R_ReadDemoCount( f );
@@ -1481,7 +1481,7 @@ void idRenderModelStatic::WriteToDemoFile( class idDemoFile *f ) {
 		srfTriangles_t *tri = surf->geometry;
 		f->WriteInt( tri->numIndexes );
 		for ( j = 0; j < tri->numIndexes; ++j ) {
-			f->WriteInt( (int &)tri->indexes[j] );
+			f->WriteInt( tri->indexes[j] );
 		}
 		f->WriteInt( tri->numVerts );
 		for ( j = 0; j < tri->numVerts; ++j ) {

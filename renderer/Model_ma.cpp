@@ -891,8 +891,7 @@ MA_Load
 std::unique_ptr<maModel_t> MA_Load( const char *fileName ) {
 	char     *buf;
 	ID_TIME_T timeStamp;
-	const int length =
-		fileSystem->ReadFile( fileName, (void **)&buf, &timeStamp );
+	const int length = fileSystem->ReadFile( fileName, &buf, &timeStamp );
 	if ( !buf ) {
 		return nullptr;
 	}

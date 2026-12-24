@@ -1011,8 +1011,7 @@ pvsHandle_t idPVS::SetupCurrentPVS(
 	int         i;
 	pvsHandle_t handle;
 
-	handle = AllocCurrentPVS(
-		*reinterpret_cast<const unsigned int *>( &sourceArea ) );
+	handle = AllocCurrentPVS( static_cast<unsigned int>( sourceArea ) );
 
 	if ( sourceArea < 0 || sourceArea >= numAreas ) {
 		memset( currentPVS[handle.i].pvs, 0, areaVisBytes );
@@ -1057,7 +1056,7 @@ pvsHandle_t idPVS::SetupCurrentPVS( const int *sourceAreas,
 
 	h = 0;
 	for ( i = 0; i < numSourceAreas; i++ ) {
-		h ^= *reinterpret_cast<const unsigned int *>( &sourceAreas[i] );
+		h ^= static_cast<unsigned int>( sourceAreas[i] );
 	}
 	handle = AllocCurrentPVS( h );
 

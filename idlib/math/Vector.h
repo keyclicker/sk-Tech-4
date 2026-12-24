@@ -54,7 +54,7 @@ class idMat3;
 //
 //===============================================================
 
-class idVec2 {
+class ID_MAY_ALIAS idVec2 {
 public:
 	float x;
 	float y;
@@ -149,11 +149,11 @@ ID_INLINE bool idVec2::operator!=( const idVec2 &a ) const {
 }
 
 ID_INLINE float idVec2::operator[]( int index ) const {
-	return ( &x )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE float &idVec2::operator[]( int index ) {
-	return ( &x )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE float idVec2::Length() const {
@@ -315,7 +315,7 @@ ID_INLINE float *idVec2::ToFloatPtr() {
 //
 //===============================================================
 
-class idVec3 {
+class ID_MAY_ALIAS idVec3 {
 public:
 	float x;
 	float y;
@@ -408,11 +408,11 @@ ID_INLINE idVec3::idVec3( const float x, const float y, const float z ) {
 }
 
 ID_INLINE float idVec3::operator[]( const int index ) const {
-	return ( &x )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE float &idVec3::operator[]( const int index ) {
-	return ( &x )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE void idVec3::Set( const float x, const float y, const float z ) {
@@ -806,7 +806,7 @@ ID_INLINE bool idVec3::ProjectAlongPlane(
 //
 //===============================================================
 
-class idVec4 {
+class ID_MAY_ALIAS idVec4 {
 public:
 	float x;
 	float y;
@@ -885,11 +885,11 @@ ID_INLINE void idVec4::Zero() {
 }
 
 ID_INLINE float idVec4::operator[]( int index ) const {
-	return ( &x )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE float &idVec4::operator[]( int index ) {
-	return ( &x )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE idVec4 idVec4::operator-() const {
@@ -1114,11 +1114,11 @@ ID_INLINE idVec5::idVec5( const float x, const float y, const float z,
 }
 
 ID_INLINE float idVec5::operator[]( int index ) const {
-	return ( &x )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE float &idVec5::operator[]( int index ) {
-	return ( &x )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE idVec5 &idVec5::operator=( const idVec3 &a ) {
@@ -1155,7 +1155,7 @@ ID_INLINE float *idVec5::ToFloatPtr() {
 //
 //===============================================================
 
-class idVec6 {
+class ID_MAY_ALIAS idVec6 {
 public:
 	idVec6() = default;
 	explicit idVec6( const float *a );
@@ -1931,11 +1931,13 @@ ID_INLINE void idPolar3::Set(
 }
 
 ID_INLINE float idPolar3::operator[]( const int index ) const {
-	return ( &radius )[index];
+	const float *numbers = &radius;
+	return numbers[index];
 }
 
 ID_INLINE float &idPolar3::operator[]( const int index ) {
-	return ( &radius )[index];
+	float *numbers = &radius;
+	return numbers[index];
 }
 
 ID_INLINE idPolar3 idPolar3::operator-() const {

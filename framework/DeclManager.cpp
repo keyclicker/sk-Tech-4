@@ -747,8 +747,7 @@ void idDeclFile::LoadAndParse() {
 
 	char     *buffer;
 	ID_TIME_T newTimestamp;
-	const int length =
-		fileSystem->ReadFile( fileName, (void **)&buffer, &newTimestamp );
+	const int length = fileSystem->ReadFile( fileName, &buffer, &newTimestamp );
 
 	if ( length == -1 ) {
 		if ( timestamp == 0 ) {
@@ -1910,7 +1909,7 @@ bool idDeclLocal::ReplaceSourceFileText() {
 		char     *buffer;
 		ID_TIME_T timestamp;
 		const int length =
-			fileSystem->ReadFile( GetFileName(), (void **)&buffer, &timestamp );
+			fileSystem->ReadFile( GetFileName(), &buffer, &timestamp );
 		if ( length < 0 ) {
 			common->Warning( "Couldn't open %s for reading.", GetFileName() );
 			return false;

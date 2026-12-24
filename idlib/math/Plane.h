@@ -165,12 +165,14 @@ ID_INLINE idPlane::idPlane( const idVec3 &normal, const float dist ) {
 	this->d = -dist;
 }
 
+// Not ( &a )[index]: clang takes that for `a` whatever the index is, and keeps
+// the old number of a `b` that was written in between
 ID_INLINE float idPlane::operator[]( int index ) const {
-	return ( &a )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE float &idPlane::operator[]( int index ) {
-	return ( &a )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE idPlane idPlane::operator-() const {

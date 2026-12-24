@@ -48,6 +48,18 @@ static const char *beam_SnapshotName = "_beam_Snapshot_";
 
 /*
 ===============
+BeamEnd
+===============
+*/
+static idVec3 BeamEnd( const renderEntity_t &renderEntity ) {
+	const float *parms = renderEntity.shaderParms;
+
+	return idVec3( parms[SHADERPARM_BEAM_END_X], parms[SHADERPARM_BEAM_END_Y],
+		parms[SHADERPARM_BEAM_END_Z] );
+}
+
+/*
+===============
 idRenderModelBeam::IsDynamicModel
 ===============
 */
@@ -134,8 +146,7 @@ idRenderModel *idRenderModelBeam::InstantiateDynamicModel(
 		staticModel->AddSurface( surf );
 	}
 
-	idVec3 target = *reinterpret_cast<const idVec3 *>(
-		&renderEntity->shaderParms[SHADERPARM_BEAM_END_X] );
+	idVec3 target = BeamEnd( *renderEntity );
 
 	// we need the view direction to project the minor axis of the tube
 	// as the view changes
@@ -210,8 +221,7 @@ idBounds idRenderModelBeam::Bounds(
 	if ( !renderEntity ) {
 		b.ExpandSelf( 8.0f );
 	} else {
-		idVec3 target = *reinterpret_cast<const idVec3 *>(
-			&renderEntity->shaderParms[SHADERPARM_BEAM_END_X] );
+		idVec3 target = BeamEnd( *renderEntity );
 		idVec3 localTarget;
 		float  modelMatrix[16];
 		R_AxisToModelMatrix(

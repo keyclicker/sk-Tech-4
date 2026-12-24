@@ -91,7 +91,7 @@ static void R_LoadARBProgram( int progIndex ) {
 	// load the program even if we don't support it, so
 	// fs_copyfiles can generate cross-platform data dumps
 	char *buffer;
-	fileSystem->ReadFile( fullPath.c_str(), (void **)&buffer, nullptr );
+	fileSystem->ReadFile( fullPath.c_str(), &buffer, nullptr );
 	if ( !buffer ) {
 		common->Printf( ": File not found\n" );
 		return;

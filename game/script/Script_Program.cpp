@@ -1943,7 +1943,7 @@ void idProgram::CompileFile( const char *filename ) {
 	char *src;
 	bool  result;
 
-	if ( fileSystem->ReadFile( filename, (void **)&src, nullptr ) < 0 ) {
+	if ( fileSystem->ReadFile( filename, &src, nullptr ) < 0 ) {
 		gameLocal.Error( "Couldn't load %s\n", filename );
 	}
 

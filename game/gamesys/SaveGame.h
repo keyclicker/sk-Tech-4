@@ -118,6 +118,17 @@ public:
 
 	void Read( void *buffer, int len );
 	void ReadInt( int &value );
+
+	// an enum, written as its number
+	template<class type>
+		requires std::is_enum_v<type>
+	void ReadInt( type &value ) {
+		int number;
+
+		ReadInt( number );
+		value = static_cast<type>( number );
+	}
+
 	void ReadJoint( jointHandle_t &value );
 	void ReadShort( short &value );
 	void ReadByte( byte &value );
@@ -134,6 +145,16 @@ public:
 	void ReadMat3( idMat3 &mat );
 	void ReadAngles( idAngles &angles );
 	void ReadObject( idClass *&obj );
+
+	// an object of a class derived from idClass
+	template<class type>
+	void ReadObject( type *&obj ) {
+		idClass *base;
+
+		ReadObject( base );
+		obj = static_cast<type *>( base );
+	}
+
 	void ReadStaticObject( idClass &obj );
 	void ReadDict( idDict *dict );
 	void ReadMaterial( const idMaterial *&material );

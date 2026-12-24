@@ -452,8 +452,8 @@ idWeapon::Restore
 ================
 */
 void idWeapon::Restore( idRestoreGame *savefile ) {
-	savefile->ReadInt( (int &)status );
-	savefile->ReadObject( reinterpret_cast<idClass *&>( thread ) );
+	savefile->ReadInt( status );
+	savefile->ReadObject( thread );
 	savefile->ReadString( state );
 	savefile->ReadString( idealState );
 	savefile->ReadInt( animBlendFrames );
@@ -472,7 +472,7 @@ void idWeapon::Restore( idRestoreGame *savefile ) {
 	WEAPON_RAISEWEAPON.LinkTo( scriptObject, "WEAPON_RAISEWEAPON" );
 	WEAPON_LOWERWEAPON.LinkTo( scriptObject, "WEAPON_LOWERWEAPON" );
 
-	savefile->ReadObject( reinterpret_cast<idClass *&>( owner ) );
+	savefile->ReadObject( owner );
 	worldModel.Restore( savefile );
 
 	savefile->ReadInt( hideTime );
@@ -560,7 +560,7 @@ void idWeapon::Restore( idRestoreGame *savefile ) {
 	savefile->ReadAngles( muzzle_kick_angles );
 	savefile->ReadVec3( muzzle_kick_offset );
 
-	savefile->ReadInt( (int &)ammoType );
+	savefile->ReadInt( ammoType );
 	savefile->ReadInt( ammoRequired );
 	savefile->ReadInt( clipSize );
 	savefile->ReadInt( ammoClip );
@@ -618,7 +618,7 @@ void idWeapon::Restore( idRestoreGame *savefile ) {
 	savefile->ReadFloat( weaponOffsetScale );
 
 	savefile->ReadBool( allowDrop );
-	savefile->ReadObject( reinterpret_cast<idClass *&>( projectileEnt ) );
+	savefile->ReadObject( projectileEnt );
 
 #ifdef _D3XP
 	savefile->ReadStaticObject( grabber );
@@ -641,8 +641,7 @@ void idWeapon::Restore( idRestoreGame *savefile ) {
 				static_cast<const idDeclParticle *>( declManager->FindType(
 					DECL_PARTICLE, newParticle.particlename, false ) );
 		} else {
-			savefile->ReadObject(
-				reinterpret_cast<idClass *&>( newParticle.emitter ) );
+			savefile->ReadObject( newParticle.emitter );
 		}
 
 		weaponParticles.Set( newParticle.name, newParticle );

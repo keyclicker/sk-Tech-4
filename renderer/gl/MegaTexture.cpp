@@ -58,10 +58,7 @@ int RoundDownToPowerOfTwo( int num ) {
 	return pot;
 }
 
-static union {
-	int  intVal;
-	byte color[4];
-} fillColor;
+static byte fillColor[4];
 
 static byte colors[8][4] = {
 	{ 0, 0, 0, 255 },
@@ -79,7 +76,7 @@ static void R_EmptyLevelImage( idImage *image ) {
 	byte *data = (byte *)_alloca( c * 4 );
 
 	for ( int i = 0; i < c; i++ ) {
-		( (int *)data )[i] = fillColor.intVal;
+		memcpy( data + i * 4, fillColor, 4 );
 	}
 
 	// FIXME: this won't live past vid mode changes
@@ -142,7 +139,7 @@ bool idMegaTexture::InitFromMegaFile( const char *fileBase ) {
 
 		// give each level a default fill color
 		for ( int i = 0; i < 4; i++ ) {
-			fillColor.color[i] = colors[numLevels + 1][i];
+			fillColor[i] = colors[numLevels + 1][i];
 		}
 
 		levels[numLevels].image =
@@ -381,9 +378,10 @@ void idTextureLevel::UpdateTile(
 		};
 		for ( int x = 0; x < 8; x++ ) {
 			for ( int y = 0; y < 8; y++ ) {
-				*(int *)&data[( ( y + TILE_SIZE / 2 - 4 ) * TILE_SIZE + x
-								  + TILE_SIZE / 2 - 4 )
-					* 4] = *(int *)color;
+				const int texel = ( y + TILE_SIZE / 2 - 4 ) * TILE_SIZE + x
+					+ TILE_SIZE / 2 - 4;
+
+				memcpy( &data[texel * 4], color, sizeof( color ) );
 			}
 		}
 	}

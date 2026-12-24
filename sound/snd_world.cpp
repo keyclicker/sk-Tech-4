@@ -1180,7 +1180,11 @@ void idSoundWorldLocal::ReadFromSaveGame( idFile *savefile ) {
 		savefile->ReadFloat( def->maxDistance );
 		savefile->ReadBool( playing );
 		savefile->ReadFloat( def->realDistance );
-		savefile->ReadInt( (int &)def->removeStatus );
+
+		int removeStatus;
+		savefile->ReadInt( removeStatus );
+		def->removeStatus = static_cast<removeStatus_t>( removeStatus );
+
 		savefile->ReadVec3( def->spatializedOrigin );
 
 		// read the individual channels
