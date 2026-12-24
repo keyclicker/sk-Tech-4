@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
-#include "../../edit/precompiled.h"
-
 #include <random>
+
+#include "../../edit/precompiled.h"
 
 #include "../../edit/EditDiff.h"
 #include "../Test.h"
