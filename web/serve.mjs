@@ -22,10 +22,16 @@ const TYPES = {
 // Resolves to the server when it listens. Port 0 picks a free one.
 export function serve( folder, port ) {
 	const server = createServer( async ( request, response ) => {
-		const { pathname } = new URL( request.url, "http://localhost" );
+		let name;
+		try {
+			const { pathname } = new URL( request.url, "http://localhost" );
 
-		// normalize keeps it inside the folder
-		const name = normalize( decodeURIComponent( pathname ) );
+			// normalize keeps it inside the folder
+			name = normalize( decodeURIComponent( pathname ) );
+		} catch {
+			response.writeHead( 400 ).end( "bad address" );
+			return;
+		}
 		const path = join( folder, name === "/" ? "index.html" : name );
 
 		const info = await stat( path ).catch( () => null );
