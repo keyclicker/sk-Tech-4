@@ -186,10 +186,8 @@ Called by game code to drop another particle into the list
 bool idSmokeParticles::EmitSmoke( const idDeclParticle *smoke,
 	const int systemStartTime, const float diversity, const idVec3 &origin,
 	const idMat3 &axis, int timeGroup ) {
-	bool continues = false;
-#ifdef _D3XP
+	bool         continues = false;
 	SetTimeState ts( timeGroup );
-#endif
 
 	if ( !smoke ) {
 		return false;

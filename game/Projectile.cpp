@@ -961,12 +961,10 @@ void idProjectile::Explode( const trace_t &collision, idEntity *ignore ) {
 	// explosion light
 	light_shader = spawnArgs.GetString( "mtr_explode_light_shader" );
 
-#ifdef _D3XP
 	if ( gameLocal.mpGame.IsGametypeFlagBased()
 		&& gameLocal.serverInfo.GetBool( "si_midnight" ) ) {
 		light_shader = "lights/midnight_grenade";
 	}
-#endif
 
 	if ( *light_shader ) {
 		renderLight.shader = declManager->FindMaterial( light_shader, false );

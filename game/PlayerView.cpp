@@ -666,9 +666,7 @@ assumes: color.w is 0 or 1
 =================
 */
 void idPlayerView::Fade( idVec4 color, int time ) {
-#ifdef _D3XP
-	SetTimeState ts( player->timeGroup );
-#endif
+	SetTimeState ts( player->GetTimeGroup() );
 
 	if ( !fadeTime ) {
 		fadeFromColor.Set( 0.0f, 0.0f, 0.0f, 1.0f - color[3] );
@@ -705,9 +703,7 @@ void idPlayerView::ScreenFade() {
 		return;
 	}
 
-#ifdef _D3XP
-	SetTimeState ts( player->timeGroup );
-#endif
+	SetTimeState ts( player->GetTimeGroup() );
 
 	msec = fadeTime - gameLocal.realClientTime;
 

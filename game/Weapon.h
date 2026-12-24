@@ -90,6 +90,14 @@ struct WeaponLight_t {
 };
 #endif
 
+// The weapons of the expansion can share ammo, so it leaves the inventory when
+// it goes into a clip. In the base game it does with the shot.
+#ifdef _D3XP
+inline constexpr bool CLIP_AMMO_IS_SPENT = true;
+#else
+inline constexpr bool CLIP_AMMO_IS_SPENT = false;
+#endif
+
 class idWeapon : public idAnimatedEntity {
 public:
 	CLASS_PROTOTYPE( idWeapon );
@@ -170,6 +178,7 @@ public:
 	void GetWeaponAngleOffsets( int *average, float *scale, float *max );
 	void GetWeaponTimeOffsets( float *time, float *scale );
 	bool BloodSplat( float size );
+	bool IsGrabber() const;
 
 	// Ammo
 	static ammo_t GetAmmoNumForName( const char *ammoname );
@@ -178,6 +187,8 @@ public:
 	ammo_t GetAmmoType() const;
 	int AmmoAvailable() const;
 	int AmmoInClip() const;
+	int TotalAmmo() const;
+	int SpareAmmo() const;
 	void ResetAmmoClip();
 	int ClipSize() const;
 	int LowAmmo() const;

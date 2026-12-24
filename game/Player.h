@@ -220,15 +220,11 @@ public:
 
 	int HasAmmo( ammo_t type, int amount );
 	bool UseAmmo( ammo_t type, int amount );
-#ifdef _D3XP
 	// looks up the ammo information for the weapon class first
-	int HasAmmo( const char *weapon_classname, bool includeClip = false,
-		idPlayer *owner = nullptr );
+	int HasAmmo( const char *weapon_classname, idPlayer *owner );
+#ifdef _D3XP
 	bool HasEmptyClipCannotRefill(
 		const char *weapon_classname, idPlayer *owner );
-#else
-	// looks up the ammo information for the weapon class first
-	int HasAmmo( const char *weapon_classname );
 #endif
 
 	void UpdateArmor();
@@ -840,9 +836,14 @@ private:
 	void ExtractEmailInfo( const idStr &email, const char *scan, idStr &out );
 	void UpdateObjectiveInfo();
 
+	bool IsBloodstone( int weaponNum ) const;
 #ifdef _D3XP
 	bool WeaponAvailable( const char *name );
 #endif
+
+	// dynamic protection: how much of the damage gets through
+	float DamageScale() const;
+	void SetDamageScale( float scale );
 
 	void UseVehicle();
 
