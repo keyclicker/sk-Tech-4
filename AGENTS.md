@@ -13,9 +13,11 @@ intact, stages 3-5 grow a successor.
 
 ## Rules
 
-- Before the `stage-2-modernized-idtech4` tag, fidelity to the original
-  wins: same behaviour, same architecture, existing Doom 3 content and
-  mods keep working.
+- Existing Doom 3 content and mods keep working, and look and play the
+  same. Stage 3 adds tools next to the engine and changes the engine only
+  where a tool needs it.
+- An operation of the editor or the CLI is written once, in `edit/`:
+  [docs/cli.md](docs/cli.md).
 - New code is C++23, in the spirit of Scott Meyers. Match the module you
   are in: `idFoo` classes.
 - Tools decide the style. Before a commit run
