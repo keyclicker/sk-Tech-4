@@ -34,6 +34,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #pragma once
 
+#include <string_view>
+
 /*
 ==============================================================================
 
@@ -55,7 +57,12 @@ void Posix_PutText( const char *text ); // to stdout, which wants UTF-8
 
 // signals, posix_signal.cpp
 void Posix_InitSigs();
+void Posix_InitCrashSigs();   // only those of a crash, InitSigs has them too
 void Posix_CheckQuitSignal(); // quits if a signal asked for it
+
+// A crash writes this to a file and ends the process with the code, instead
+// of dying of its signal. The text has to stay
+void Posix_SetCrashAnswer( int file, std::string_view text, int exitCode );
 
 // threads, posix_threads.cpp or the browser's main loop, web_main.cpp
 void Posix_InitPThreads();

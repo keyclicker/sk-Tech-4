@@ -424,3 +424,20 @@ it can't export types and keep the rest of a module's `idlib` hidden.
 cache, which is gone (43), and refused every URL, as there is no HTTP
 client. It refuses them at once now. The interface stays for a client that
 can download.
+
+## 52. sk4 has an `idCommon` of its own
+
+`idCommonLocal` starts the whole engine and shuts it down after an error. In
+`sk4` another `idCommon` starts only what an operation needs, writes to stderr,
+collects warnings and throws for `Error` and `FatalError`. So `sk4` answers in
+milliseconds, and an error of the engine is an answer.
+Passed over: parts of `idCommonLocal::Init` behind flags, which the engine and
+the game don't need; parsing what `sktech4-headless` prints.
+
+## 53. JSON strings are UTF-8, engine text is translated on the way
+
+`idJson` keeps UTF-8 and is the border of decision 39: made from engine text it
+translates, and a parameter with a character that Latin-1 lacks is an error
+instead of losing it. Paths of the OS are not engine text and stay as they are,
+so a project can be in a folder with any name.
+Passed over: Latin-1 in `idJson`, which can't hold such a path.

@@ -125,6 +125,24 @@ node web/serve.mjs build/web-debug/www
 - To compare the page with a native build, set `s_constantAmplitude 0.5`
   in both. How loud a sound is shakes the camera and dims lights, and the
   two hear it at different moments.
+- `build/linux-release/sk4` looks into game data without a script of your own.
+  It answers in milliseconds, with JSON in a pipe, and an error has a code and
+  a hint. What the engine prints is in stderr. `sk4 --help`, `sk4 describe`:
+
+  ```sh
+  export SKTECH4_DATA=~/assets/doom3-demo
+  sk4 file find "maps/*.map" 2>/dev/null
+  sk4 file read def/player.def --output text 2>/dev/null
+  sk4 project create /tmp/try --startMap game/demo_mars_city1
+  sk4 --project /tmp/try project run --headless --timeout 60 \
+  	+set fs_savepath /tmp/try/save +wait 300 +quit
+  ```
+
+  Unlike the exit code of the engine, that of `project run` tells if a map
+  didn't load.
+- A new operation goes into the table of its noun in `edit/*Operations.cpp`,
+  with a test in `tests/cli/cli_test.py`. Then run `scripts/cli_reference.py`.
+  Sources of `edit/` and `cli/` begin with `edit/precompiled.h`.
 - `tests/idlib` expects today's behaviour. A checksum that fails after a
   refactoring means the behaviour changed: fix the code, not the number.
   Bugs that stay for now are in `docs/known-bugs.md`.
