@@ -123,7 +123,8 @@ Closing
 - [x] 2.12 The same simulation in the browser and natively: `idMath` must
       not depend on the C library's rounding (#68, #81). Left: `exp()`,
       `log()` and `pow()`, which no simulation code calls
-- [x] 2.13 Strict aliasing on, no sanitizer exceptions (#83, #86, #87, #88)
+- [x] 2.13 Strict aliasing on, no sanitizer exceptions (#83, #86, #87, #88,
+      #89)
 - [ ] Tag `stage-2-modernized-idtech4`
 
 ## Stage 3: developer tooling and editor
