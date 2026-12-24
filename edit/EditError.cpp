@@ -25,6 +25,9 @@ static constexpr errorCodeInfo_t errorCodes[] = {
 	{ "not-supported", "this build can't do it" },
 	{ "game-failed", "the game ended with an error" },
 	{ "timeout", "it took longer than it may" },
+	{ "changed-on-disk", "somebody else wrote the file since it was read" },
+	{ "nothing-to-undo", "there is no step to undo or redo" },
+	{ "step-blocked", "a step can't be undone or redone before another one" },
 
 	{ "engine-error", "the engine gave up on the operation, others may work" },
 	{ "engine-broken", "the engine crashed or can't go on, sk4 ends" },
@@ -114,6 +117,9 @@ idJson EditError_ToJson( const editError_t &error ) {
 	} );
 
 	AddPlace( json, error.file, error.line );
+	if ( error.column ) {
+		json.Set( "column", error.column );
+	}
 	if ( !error.hint.empty() ) {
 		json.Set( "hint", idJson::FromUTF8( error.hint ) );
 	}

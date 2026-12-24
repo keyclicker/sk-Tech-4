@@ -1,9 +1,11 @@
 # Tests of the editing API, without the engine and its files
 
 add_executable( sktech4-edit-tests
+	history_test.cpp
 	json_test.cpp
 	operation_test.cpp
 	project_test.cpp
+	text_test.cpp
 	../Test.cpp
 	../TestMain.cpp
 	../TestSystem.cpp
@@ -12,7 +14,7 @@ add_executable( sktech4-edit-tests
 )
 target_link_libraries( sktech4-edit-tests PRIVATE edit miniz )
 
-set( groups json operation project )
+set( groups history json operation project text )
 if( EMSCRIPTEN )
 	# in Node, with the files of the machine
 	target_link_options( sktech4-edit-tests PRIVATE
