@@ -129,34 +129,30 @@ idHashIndex::GetSpread
 ================
 */
 int idHashIndex::GetSpread() const {
-	int i, index, totalItems, *numHashItems, average, error, e;
-
 	if ( hash == INVALID_INDEX ) {
 		return 100;
 	}
 
-	totalItems = 0;
-	numHashItems = new int[hashSize];
-	for ( i = 0; i < hashSize; i++ ) {
-		numHashItems[i] = 0;
-		for ( index = hash[i]; index >= 0; index = indexChain[index] ) {
+	int         totalItems = 0;
+	idList<int> numHashItems;
+
+	numHashItems.SetNum( hashSize );
+	for ( int i = 0; i < hashSize; i++ ) {
+		for ( int index = hash[i]; index >= 0; index = indexChain[index] ) {
 			numHashItems[i]++;
 		}
 		totalItems += numHashItems[i];
 	}
-	// if no items in hash
+
 	if ( totalItems <= 1 ) {
-		delete[] numHashItems;
 		return 100;
 	}
-	average = totalItems / hashSize;
-	error = 0;
-	for ( i = 0; i < hashSize; i++ ) {
-		e = abs( numHashItems[i] - average );
-		if ( e > 1 ) {
-			error += e - 1;
-		}
+
+	const int average = totalItems / hashSize;
+	int       error = 0;
+
+	for ( const int numItems : numHashItems ) {
+		error += Max( abs( numItems - average ) - 1, 0 );
 	}
-	delete[] numHashItems;
 	return 100 - ( error * 100 / totalItems );
 }

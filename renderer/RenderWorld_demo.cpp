@@ -662,6 +662,9 @@ void idRenderWorldLocal::ReadRenderEntity() {
 	int            index, i, tmp, hModel, customShader, referenceShader;
 	int            customSkin, referenceSound, gui[MAX_RENDERENTITY_GUI];
 
+	// UpdateEntityDef compares all bytes, padding too
+	memset( (void *)&ent, 0, sizeof( ent ) );
+
 	session->readDemo->ReadInt( index );
 	if ( index < 0 ) {
 		common->Error( "ReadRenderEntity: index < 0" );

@@ -36,30 +36,6 @@ These have callers in the game or the engine.
   evaluated again, and both branches are read. The same for the `#else`
   after it.
 
-## Containers
-
-- `idlib/containers/List.h:445` `AssureSize( n )`: new elements of plain
-  types are not initialized.
-- `idlib/containers/List.h:533`: a list assigned to itself is empty.
-- `idlib/containers/List.h:646`, `:679` `Append` and `Insert` of an
-  element of the list itself read freed memory when the list grows.
-- `idlib/containers/HashIndex.h:44` `idHashIndex` has `operator=` but no
-  copy constructor: a copy frees the same memory twice. So do copies of
-  `idStrPool`, `idLangDict` and `idPlaneSet`.
-- `idlib/containers/HashTable.h:248` `GetIndex` accepts `index == Num()`.
-- `idlib/containers/HashTable.h:376` `GetSpread` does not compile.
-- `idlib/containers/StaticList.h:136` `DeleteContents` deletes every slot,
-  also those never set.
-- `idlib/containers/StaticList.h:191` `Size` counts the elements twice.
-- `idlib/containers/VectorSet.h:69`: the default constructor leaves the
-  bounds and the scale unset.
-- `idlib/containers/VectorSet.h:224` `idVectorSubset::Clear`, and
-  `Allocated` and `Size` at `:173`, do not compile.
-- `idlib/containers/Queue.h:40`, `Stack.h:40`: the macros cast a pointer to
-  `int`, no 64-bit compiler takes them. The templates work.
-- `idlib/containers/BTree.h:308` `FindLargestSmallerEqual` gives null or
-  the wrong element.
-
 ## Text
 
 - `idlib/Str.cpp:249` `Filter`: what follows the last match is not looked

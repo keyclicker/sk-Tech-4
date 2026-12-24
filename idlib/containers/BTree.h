@@ -61,6 +61,9 @@ public:
 	idBTree();
 	~idBTree();
 
+	idBTree( const idBTree & ) = delete;
+	idBTree &operator=( const idBTree & ) = delete;
+
 	void Init();
 	void Shutdown();
 
@@ -74,9 +77,6 @@ public:
 
 	// find an object with the smallest key larger equal the given key
 	objType *FindSmallestLargerEqual( keyType key ) const;
-
-	// find an object with the largest key smaller equal the given key
-	objType *FindLargestSmallerEqual( keyType key ) const;
 
 	// returns the root node of the tree
 	idBTreeNode<objType, keyType> *GetRoot() const;
@@ -305,29 +305,6 @@ ID_INLINE objType *idBTree<objType, keyType,
 		}
 		if ( node->object ) {
 			if ( node->key >= key ) {
-				return node->object;
-			} else {
-				return nullptr;
-			}
-		}
-	}
-	return nullptr;
-}
-
-template<class objType, class keyType, int maxChildrenPerNode>
-ID_INLINE objType *idBTree<objType, keyType,
-	maxChildrenPerNode>::FindLargestSmallerEqual( keyType key ) const {
-	idBTreeNode<objType, keyType> *node;
-
-	for ( node = root->lastChild; node != nullptr; node = node->lastChild ) {
-		while ( node->prev ) {
-			if ( node->key <= key ) {
-				break;
-			}
-			node = node->prev;
-		}
-		if ( node->object ) {
-			if ( node->key <= key ) {
 				return node->object;
 			} else {
 				return nullptr;

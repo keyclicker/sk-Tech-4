@@ -48,7 +48,7 @@ class idPoolStr : public idStr {
 	friend class idStrPool;
 
 public:
-	idPoolStr() { numUsers = 0; }
+	idPoolStr() : pool( nullptr ), numUsers( 0 ) {}
 	~idPoolStr() { assert( numUsers == 0 ); }
 
 	// returns total size of allocated memory
@@ -66,6 +66,10 @@ private:
 class idStrPool {
 public:
 	idStrPool() { caseSensitive = true; }
+
+	// the strings know their pool, and count their users
+	idStrPool( const idStrPool & ) = delete;
+	idStrPool &operator=( const idStrPool & ) = delete;
 
 	void SetCaseSensitive( bool caseSensitive );
 

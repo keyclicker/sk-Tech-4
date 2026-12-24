@@ -50,6 +50,8 @@ public:
 	idHashTable( const idHashTable<Type> &map );
 	~idHashTable();
 
+	idHashTable<Type> &operator=( const idHashTable<Type> &map );
+
 	// returns total size of allocated memory
 	size_t Allocated() const;
 	// returns total size of allocated memory including size of hash table type
@@ -67,8 +69,6 @@ public:
 	int Num() const;
 	Type *GetIndex( int index ) const;
 
-	int GetSpread() const;
-
 private:
 	struct hashnode_s {
 		idStr       key;
@@ -76,9 +76,9 @@ private:
 		hashnode_s *next;
 
 		hashnode_s( const idStr &k, Type v, hashnode_s *n )
-			: key( k ), value( v ), next( n ) {};
+			: key( k ), value( std::move( v ) ), next( n ) {}
 		hashnode_s( const char *k, const Type &v, hashnode_s *n )
-			: key( k ), value( v ), next( n ) {};
+			: key( k ), value( v ), next( n ) {}
 	};
 
 	hashnode_s **heads;
@@ -155,12 +155,30 @@ ID_INLINE idHashTable<Type>::~idHashTable() {
 
 /*
 ================
+idHashTable<Type>::operator=
+================
+*/
+template<class Type>
+ID_INLINE idHashTable<Type> &idHashTable<Type>::operator=(
+	const idHashTable<Type> &map ) {
+	idHashTable<Type> copy( map );
+
+	idSwap( heads, copy.heads );
+	idSwap( tablesize, copy.tablesize );
+	idSwap( numentries, copy.numentries );
+	idSwap( tablesizemask, copy.tablesizemask );
+
+	return *this;
+}
+
+/*
+================
 idHashTable<Type>::Allocated
 ================
 */
 template<class Type>
 ID_INLINE size_t idHashTable<Type>::Allocated() const {
-	return sizeof( heads ) * tablesize + sizeof( *heads ) * numentries;
+	return sizeof( *heads ) * tablesize + sizeof( hashnode_s ) * numentries;
 }
 
 /*
@@ -170,8 +188,7 @@ idHashTable<Type>::Size
 */
 template<class Type>
 ID_INLINE size_t idHashTable<Type>::Size() const {
-	return sizeof( idHashTable<Type> ) + sizeof( heads ) * tablesize
-		+ sizeof( *heads ) * numentries;
+	return sizeof( idHashTable<Type> ) + Allocated();
 }
 
 /*
@@ -258,7 +275,7 @@ ID_INLINE Type *idHashTable<Type>::GetIndex( int index ) const {
 	int         count;
 	int         i;
 
-	if ( ( index < 0 ) || ( index > numentries ) ) {
+	if ( ( index < 0 ) || ( index >= numentries ) ) {
 		assert( 0 );
 		return nullptr;
 	}

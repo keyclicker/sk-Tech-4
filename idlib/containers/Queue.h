@@ -39,55 +39,46 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Queue template
 
+    First in, first out. The elements are not copied, one of their members
+    links them to the next one: idQueue( node_t, next ) queue;
+
 ==============================================================================
 */
 
-#define idQueue( type, next ) \
-	idQueueTemplate<type, (int)&( ( (type *)nullptr )->next )>
+#define idQueue( type, next ) idQueueTemplate<type, &type::next>
 
-template<class type, int nextOffset>
+template<class type, type *type::*next>
 class idQueueTemplate {
 public:
-	idQueueTemplate();
-
 	void Add( type *element );
-	type *Get();
+	type *Get(); // null if the queue is empty
 
 private:
-	type *first;
-	type *last;
+	type *first = nullptr;
+	type *last = nullptr;
 };
 
-#define QUEUE_NEXT_PTR( element ) \
-	( *( (type **)( ( (byte *)element ) + nextOffset ) ) )
-
-template<class type, int nextOffset>
-idQueueTemplate<type, nextOffset>::idQueueTemplate() {
-	first = last = nullptr;
-}
-
-template<class type, int nextOffset>
-void idQueueTemplate<type, nextOffset>::Add( type *element ) {
-	QUEUE_NEXT_PTR( element ) = nullptr;
+template<class type, type *type::*next>
+void idQueueTemplate<type, next>::Add( type *element ) {
+	element->*next = nullptr;
 	if ( last ) {
-		QUEUE_NEXT_PTR( last ) = element;
+		last->*next = element;
 	} else {
 		first = element;
 	}
 	last = element;
 }
 
-template<class type, int nextOffset>
-type *idQueueTemplate<type, nextOffset>::Get() {
-	type *element;
+template<class type, type *type::*next>
+type *idQueueTemplate<type, next>::Get() {
+	type *element = first;
 
-	element = first;
 	if ( element ) {
-		first = QUEUE_NEXT_PTR( first );
+		first = element->*next;
 		if ( last == element ) {
 			last = nullptr;
 		}
-		QUEUE_NEXT_PTR( element ) = nullptr;
+		element->*next = nullptr;
 	}
 	return element;
 }

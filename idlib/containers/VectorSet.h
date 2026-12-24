@@ -39,7 +39,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
     Vector Set
 
-    Creates a set of vectors without duplicates.
+    Creates a set of vectors without duplicates. Init has to give it the
+    bounds of the vectors before the first one is added.
 
 ==============================================================================
 */
@@ -67,19 +68,16 @@ public:
 
 private:
 	idHashIndex hash;
-	type        mins;
-	type        maxs;
-	int         boxHashSize;
-	float       boxInvSize[dimension];
-	float       boxHalfSize[dimension];
+	type        mins{};
+	type        maxs{};
+	int         boxHashSize = 16;
+	float       boxInvSize[dimension] = {};
+	float       boxHalfSize[dimension] = {};
 };
 
 template<class type, int dimension>
 ID_INLINE idVectorSet<type, dimension>::idVectorSet() {
-	boxHashSize = 16;
 	hash.Clear( idMath::IPow( boxHashSize, dimension ), 128 );
-	memset( boxInvSize, 0, dimension * sizeof( boxInvSize[0] ) );
-	memset( boxHalfSize, 0, dimension * sizeof( boxHalfSize[0] ) );
 }
 
 template<class type, int dimension>
@@ -182,9 +180,7 @@ public:
 		const int initialSize );
 
 	// returns total size of allocated memory
-	size_t Allocated() const {
-		return idList<type>::Allocated() + hash.Allocated();
-	}
+	size_t Allocated() const { return hash.Allocated(); }
 	// returns total size of allocated memory including size of type
 	size_t Size() const { return sizeof( *this ) + Allocated(); }
 
@@ -198,19 +194,16 @@ public:
 
 private:
 	idHashIndex hash;
-	type        mins;
-	type        maxs;
-	int         boxHashSize;
-	float       boxInvSize[dimension];
-	float       boxHalfSize[dimension];
+	type        mins{};
+	type        maxs{};
+	int         boxHashSize = 16;
+	float       boxInvSize[dimension] = {};
+	float       boxHalfSize[dimension] = {};
 };
 
 template<class type, int dimension>
 ID_INLINE idVectorSubset<type, dimension>::idVectorSubset() {
-	boxHashSize = 16;
 	hash.Clear( idMath::IPow( boxHashSize, dimension ), 128 );
-	memset( boxInvSize, 0, dimension * sizeof( boxInvSize[0] ) );
-	memset( boxHalfSize, 0, dimension * sizeof( boxHalfSize[0] ) );
 }
 
 template<class type, int dimension>
@@ -240,7 +233,6 @@ ID_INLINE void idVectorSubset<type, dimension>::Init( const type &mins,
 
 template<class type, int dimension>
 ID_INLINE void idVectorSubset<type, dimension>::Clear() {
-	idList<type>::Clear();
 	hash.Clear();
 }
 
