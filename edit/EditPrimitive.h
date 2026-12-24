@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -56,6 +57,13 @@ constexpr float EDIT_DEFAULT_TEXTURE_SCALE = 1.0f / 64.0f;
 editSide_t EditSide( const idPlane &plane, const std::string &material );
 editBrush_t EditBrush_Box(
 	const idBounds &bounds, const std::string &material );
+// The smallest brush around some corners. Without a volume it has defects
+editBrush_t EditBrush_Hull(
+	std::span<const idVec3> corners, const std::string &material );
+
+// Texture coordinates by the length of the patch along its rows and columns,
+// so a texture is not stretched. The points have to be all there
+void EditPatch_SetNaturalTexture( editPatch_t &patch );
 
 // what is wrong with a brush or a patch. Codes are those of EditMap_Check
 struct editDefect_t {

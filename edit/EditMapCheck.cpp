@@ -190,3 +190,14 @@ std::vector<editFinding_t> EditMap_Check(
 	const idEditMap &map, const editClassTest_t &isClass ) {
 	return idEditMapChecker( map, isClass ).Run();
 }
+
+bool EditFinding_IsError( const editFinding_t &finding ) {
+	static constexpr std::string_view warnings[] = {
+		"dead-target",
+		"duplicate-key",
+		"duplicate-side",
+		"unknown-class",
+		"unused-side",
+	};
+	return !std::ranges::contains( warnings, finding.code );
+}

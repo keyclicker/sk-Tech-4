@@ -99,6 +99,9 @@ public:
 
 	// What the points of patches are relative to. Zero for the world
 	idVec3 Origin( int entity ) const;
+	// From the space of its brushes and patches into the world: the origin,
+	// and the "rotation" of an entity that has one
+	idEditTransform ToWorld( int entity ) const;
 
 	// as the engine reads them, relative to the origin of the entity
 	editResult_t<editBrush_t> Brush( int entity, int primitive ) const;

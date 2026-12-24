@@ -3,6 +3,7 @@
 #include "precompiled.h"
 
 #include "EditPrimitive.h"
+#include "EditTransform.h"
 
 editSide_t EditSide( const idPlane &plane, const std::string &material ) {
 	return {
@@ -149,6 +150,123 @@ std::vector<editDefect_t> EditPatch_Check( const editPatch_t &patch ) {
 			"a patch needs an odd number of rows and columns, 3 or more" } };
 	}
 	return {};
+}
+
+/*
+==============================================================================
+
+    New shapes
+
+==============================================================================
+*/
+
+/*
+================
+EditBrush_Hull
+
+A plane through three corners is a side if no corner is in front of it. In
+double precision, the corners of a map can be far from each other
+================
+*/
+editBrush_t EditBrush_Hull(
+	std::span<const idVec3> corners, const std::string &material ) {
+	constexpr double EPSILON = 0.01;
+
+	editBrush_t brush;
+
+	const auto addPlane = [&]( const editVector_t &normal, double dist ) {
+		const bool isSide =
+			std::ranges::all_of( corners, [&]( const idVec3 &corner ) {
+				return EditVector_Dot( normal, EditVector( corner ) )
+					<= dist + EPSILON;
+			} );
+		if ( !isSide ) {
+			return;
+		}
+
+		const idPlane plane( static_cast<float>( normal[0] ),
+			static_cast<float>( normal[1] ), static_cast<float>( normal[2] ),
+			static_cast<float>( -dist ) );
+		if ( !std::ranges::any_of( brush.sides, [&]( const editSide_t &side ) {
+				 return SamePlane( side.plane, plane );
+			 } ) ) {
+			brush.sides.push_back( EditSide( plane, material ) );
+		}
+	};
+
+	for ( size_t i = 0; i < corners.size(); i++ ) {
+		for ( size_t j = i + 1; j < corners.size(); j++ ) {
+			for ( size_t k = j + 1; k < corners.size(); k++ ) {
+				const editVector_t a = EditVector( corners[i] );
+				editVector_t       u = EditVector( corners[j] );
+				editVector_t       v = EditVector( corners[k] );
+				for ( int axis = 0; axis < 3; axis++ ) {
+					u[axis] -= a[axis];
+					v[axis] -= a[axis];
+				}
+
+				editVector_t normal = {
+					u[1] * v[2] - u[2] * v[1],
+					u[2] * v[0] - u[0] * v[2],
+					u[0] * v[1] - u[1] * v[0],
+				};
+				const double length =
+					std::sqrt( EditVector_Dot( normal, normal ) );
+				if ( length < EPSILON ) {
+					continue; // on one line
+				}
+
+				for ( const double sign : { 1.0, -1.0 } ) {
+					editVector_t outwards;
+					for ( int axis = 0; axis < 3; axis++ ) {
+						outwards[axis] = sign * normal[axis] / length;
+					}
+					addPlane( outwards, EditVector_Dot( outwards, a ) );
+				}
+			}
+		}
+	}
+	return brush;
+}
+
+/*
+================
+EditPatch_SetNaturalTexture
+
+The longest of the parallel ways counts, so rows and columns of the texture
+stay straight
+================
+*/
+void EditPatch_SetNaturalTexture( editPatch_t &patch ) {
+	const auto point = [&]( int column, int row ) -> editPoint_t & {
+		return patch.points[column * patch.height + row];
+	};
+
+	float s = 0.0f;
+	for ( int i = 0; i < patch.width; i++ ) {
+		float step = 0.0f;
+		for ( int j = 0; j < patch.height && i > 0; j++ ) {
+			step = std::max(
+				step, ( point( i, j ).xyz - point( i - 1, j ).xyz ).Length() );
+		}
+		s += step * EDIT_DEFAULT_TEXTURE_SCALE;
+		for ( int j = 0; j < patch.height; j++ ) {
+			point( i, j ).st.x = s;
+		}
+	}
+
+	float t = 0.0f;
+	for ( int j = 0; j < patch.height; j++ ) {
+		float step = 0.0f;
+		for ( int i = 0; i < patch.width && j > 0; i++ ) {
+			step = std::max(
+				step, ( point( i, j ).xyz - point( i, j - 1 ).xyz ).Length() );
+		}
+		t += step * EDIT_DEFAULT_TEXTURE_SCALE;
+		for ( int i = 0; i < patch.width; i++ ) {
+			point( i, j ).st.y = t;
+		}
+	}
 }
 
 /*

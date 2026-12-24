@@ -32,6 +32,10 @@ struct editFinding_t {
 	int line = 0; // where the entity or the primitive starts
 };
 
+// The game or a compiler can't do what the map says, or stops with an error.
+// The others are only suspicious: maps that shipped have dozens of them
+bool EditFinding_IsError( const editFinding_t &finding );
+
 // true if there is an entityDef with the name
 using editClassTest_t = std::function<bool( std::string_view )>;
 
