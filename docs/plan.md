@@ -9,7 +9,7 @@ Status: `[ ]` open, `[~]` in progress, `[x]` merged (with the PR).
 
 Stage 2 is done: one game tree in one style, every module gone through by
 hand, every warning and sanitizer check on, and still the same picture and
-simulation. Stage 3 starts with the editors that id had.
+simulation. Stage 3 has begun, with the CLI (3.1).
 
 ## Stage 1: engine foundation
 
@@ -150,8 +150,12 @@ Decided from the study: decisions 45-48.
 
 Outline:
 
-- [ ] 3.1 CLI, JSON in and out: projects, build and run, assets,
-      scenes, tests
+- [ ] 3.1 CLI, JSON in and out, and the editing API below it. Design:
+      [cli.md](cli.md)
+      - [ ] 3.1.1 `edit/`, `sk4`, operations, batch, projects, run
+      - [ ] 3.1.2 Lossless maps, history, entities, brushes, patches
+      - [ ] 3.1.3 Assets: decls, references, images, compilers
+      - [ ] 3.1.4 The running game: state, input, pictures, tests
 - [ ] 3.2 UI toolkit on WebGPU, standalone
 - [ ] 3.3 Editor: viewports, outliner, inspector, asset browser
 - [ ] 3.4 Self-hosted web editor
