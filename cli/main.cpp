@@ -222,7 +222,7 @@ toolExit_t idTool::Run( std::vector<std::string> arguments ) {
 	}
 
 	output.PrepareForCrash();
-	idToolEngine  engine;
+	idToolEngine  engine( line->isVerbose );
 	idEditSession session( table, engine, *settings );
 
 	if ( isBatch ) {

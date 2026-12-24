@@ -56,8 +56,9 @@ JSON to a result or an error. They are in one table.
 
 - `sk4 <noun> <verb> [arguments] [--option value]`. `--json '{...}'` or
   `--json -` gives all the parameters at once.
-- The result goes to stdout, what the engine prints to stderr. On a terminal
-  it is text, in a pipe or with `--output json` one JSON object:
+- The result goes to stdout. On a terminal it is text, with warnings on stderr,
+  in a pipe or with `--output json` one JSON object. What the engine or a game
+  prints on the way is not shown, `--verbose` sends it to stderr:
 
   ```json
   { "ok": true, "result": { } , "warnings": [] }
@@ -116,6 +117,9 @@ not in it: the path comes from `--data`, `SKTECH4_DATA`, or `"data"` in
   as its `fs_devpath`. `sk4` leaves `fs_savepath` of the user out: what lies
   around there is not the project.
 - A project for `base` plays on the demo if there is only that.
+- `project.run` keeps saves and configuration in `.sk4/save` of the project,
+  which `project.create` tells Git to ignore. Those of the user are neither read
+  nor written.
 - `project.run` fails if the game reports an error or doesn't find the map,
   though the game exits with 0 then.
 

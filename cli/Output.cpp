@@ -67,18 +67,35 @@ std::string ToText( const idJson &value ) {
 
 /*
 ================
+MessageText
+
+An error or a warning as JSON, in the form of compilers: `file:line: message`
+================
+*/
+static std::string MessageText( const idJson &json ) {
+	std::string text;
+
+	if ( const idJson *file = json.Find( "file" ) ) {
+		const idJson *line = json.Find( "line" );
+
+		text += file->GetUTF8() + ":";
+		text += line ? line->Write() + ": " : " ";
+	}
+	return text + json.Find( "message" )->GetUTF8() + "\n";
+}
+
+static std::string WarningText( const editWarning_t &warning ) {
+	return "sk4: warning: " + MessageText( EditWarning_ToJson( warning ) );
+}
+
+/*
+================
 ErrorText
 ================
 */
 static std::string ErrorText( const editError_t &error ) {
 	const idJson json = EditError_ToJson( error );
-	std::string  text = "sk4: ";
-
-	if ( const idJson *file = json.Find( "file" ) ) {
-		text += file->GetUTF8() + ":";
-		text += error.line ? std::to_string( error.line ) + ": " : " ";
-	}
-	text += json.Find( "message" )->GetUTF8() + "\n";
+	std::string  text = "sk4: " + MessageText( json );
 
 	if ( const idJson *hint = json.Find( "hint" ) ) {
 		text += "     " + hint->GetUTF8() + "\n";
@@ -95,17 +112,25 @@ void idToolOutput::Write(
 	const editAnswer_t &answer, std::string_view member ) {
 	if ( isJson ) {
 		fputs( ( answer.ToJson().Write() + "\n" ).c_str(), out );
-	} else if ( !answer.result ) {
-		// after what the engine has to say about it
-		fflush( stdout );
+
+		// a program at the other end may wait for it
+		fflush( out );
+		return;
+	}
+
+	// after what the engine has to say about it
+	fflush( stdout );
+	for ( const editWarning_t &warning : answer.warnings ) {
+		fputs( WarningText( warning ).c_str(), stderr );
+	}
+
+	if ( !answer.result ) {
 		fputs( ErrorText( answer.result.error() ).c_str(), stderr );
 	} else {
 		const idJson *part =
 			member.empty() ? nullptr : answer.result->Find( member );
 		fputs( ToText( part ? *part : *answer.result ).c_str(), out );
 	}
-
-	// a program at the other end may wait for it
 	fflush( out );
 }
 
@@ -116,7 +141,8 @@ idToolOutput::PrepareForCrash
 */
 void idToolOutput::PrepareForCrash() {
 	const editError_t error = { .code = EDIT_ENGINE_BROKEN,
-		.message = "the engine crashed, its last words are in stderr" };
+		.message = "the engine crashed, stderr says where",
+		.hint = "--verbose shows what it did before" };
 
 	if ( isJson ) {
 		crashAnswer =

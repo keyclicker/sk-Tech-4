@@ -24,7 +24,7 @@ Show the project.
 ## `project.run`
 
 Play the project and wait until the game ends. It fails if the game reports an
-error, too.
+error, too. Saves and configuration are in `.sk4/save` of the project.
 
 - `arguments` (list of string, default `[]`): more arguments for the game, like
   `+wait 300 +quit`

@@ -137,7 +137,9 @@ class CliTest(unittest.TestCase):
 
         run = self.start("file", "read", "nix", "--output=text")
         self.assertEqual((run.returncode, run.stdout), (FAILED, ""))
-        self.assertIn("sk4: there is no file nix", run.stderr)
+        self.assertEqual(run.stderr,
+                         "sk4: there is no file nix\n"
+                         "     `sk4 file find <pattern>` looks for one\n")
 
     def test_terminal(self):
         """On a terminal it is text."""
@@ -153,10 +155,27 @@ class CliTest(unittest.TestCase):
     # ------------------------------------------------------------ calls
 
     def test_streams(self):
-        """What the engine prints is in stderr."""
+        """What the engine prints is in stderr, for those who ask for it."""
         run = self.start("file", "find", "rooms.map")
+        self.assertEqual(run.stderr, "")
+
+        run = self.start("file", "find", "rooms.map", "--verbose")
         self.assertIn("Initializing File System", run.stderr)
         self.assertNotIn("Initializing", run.stdout)
+
+    def test_warnings(self):
+        """They are in the answer, and beside a text."""
+        data = self.folder / "data"
+        (data / "base").mkdir(parents=True)
+        (data / "base/default.cfg").write_text("// empty")
+        (data / "base/broken.pk4").write_text("no zip")
+        call = ["file", "find", "default.cfg", "--data", data]
+
+        warning, = self.answer(*call, data=False)["warnings"]
+        run = self.start(*call, "--output", "text", data=False)
+        self.assertEqual(run.stdout, "default.cfg\n")
+        self.assertEqual(run.stderr,
+                         f"sk4: warning: {warning['message']}\n")
 
     def test_called_wrong(self):
         for code, *arguments in (
@@ -280,6 +299,9 @@ class CliTest(unittest.TestCase):
                          expected)
         self.assertNotIn(str(self.data), (project / "project.json").read_text())
 
+        ignored = project / ".gitignore"
+        self.assertEqual(ignored.read_text(), ".sk4/\n")
+
         # found from a folder in it, or named
         content = project / "my_project"
         for options in ({"cwd": content}, {}):
@@ -299,6 +321,20 @@ class CliTest(unittest.TestCase):
         rooms = self.result("file", "read", "maps/rooms.map", cwd=project)
         self.assertEqual(rooms["text"], "mine")
 
+    def test_gitignore(self):
+        """A project in a repository keeps what is ignored there."""
+        project = self.folder / "My Project"
+        project.mkdir()
+
+        for before, after in (("*.o", "*.o\n.sk4/\n"),
+                              ("a\n/.sk4/\r\n", "a\n/.sk4/\r\n")):
+            (project / ".gitignore").write_bytes(before.encode())
+            self.create()
+            self.assertEqual((project / ".gitignore").read_bytes(),
+                             after.encode())
+            shutil.rmtree(project)
+            project.mkdir()
+
     def test_unicode_path(self):
         """A path may have characters that the engine doesn't know."""
         folder = self.folder / "\u0457\u0436\u0430\u043a"
@@ -316,10 +352,8 @@ class CliTest(unittest.TestCase):
         options = ["--headless", "--timeout", "50"]
         if map is not None:
             options += ["--map", map]
-        return self.answer(
-            "project", "run", *options, "--",
-            "+set", "fs_savepath", self.folder / "save", *arguments,
-            cwd=self.project, code=code)
+        return self.answer("project", "run", *options, "--", *arguments,
+                           cwd=self.project, code=code)
 
     def test_run(self):
         self.project = self.create("--startMap", "rooms")
@@ -338,14 +372,22 @@ class CliTest(unittest.TestCase):
 
         answer = self.run_game("+wait", "5", "+quit")
         self.assertEqual(answer["result"], {"exitCode": 0})
-        self.assertIn("Couldn't load gui: 'guis/mainmenu.gui'",
-                      [warning["message"] for warning in answer["warnings"]])
+        warnings = [warning["message"] for warning in answer["warnings"]]
+        self.assertIn("Couldn't load gui: 'guis/mainmenu.gui'", warnings)
+
+        # the folder of the project has capital letters, its content doesn't
+        self.assertEqual(
+            [text for text in warnings if "Non-portable" in text], [])
+
+        # saves and configuration are its own, and the user has no more now
+        save = self.project / ".sk4/save/my_project"
+        self.assertTrue((save / "config.spec").exists())
+        self.assertFalse((self.folder / "home").exists())
 
     def test_timeout(self):
         self.project = self.create()
         error = self.error(FAILED, "project", "run", "--headless", "--timeout",
-                           "0.5", "+set", "fs_savepath", self.folder / "save",
-                           cwd=self.project)
+                           "0.5", cwd=self.project)
         self.assertEqual(error["code"], "timeout")
 
     # ------------------------------------------------------------ the engine

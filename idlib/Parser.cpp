@@ -889,12 +889,15 @@ int idParser::Directive_include() {
 	}
 	if ( token.type == TT_STRING ) {
 		script = new idLexer;
-		// try relative to the current file
+		// try relative to the current file. A file that was loaded has a whole
+		// path of the OS for a name, and the game's file system finds nothing
+		// by one: it would only complain about capital letters in it
 		path = scriptstack->GetFileName();
+		const bool isFindable = OSPath || path[0] != '/';
 		path.StripFilename();
 		path += "/";
 		path += token;
-		if ( !script->LoadFile( path, OSPath ) ) {
+		if ( !isFindable || !script->LoadFile( path, OSPath ) ) {
 			// try absolute path
 			path = token;
 			if ( !script->LoadFile( path, OSPath ) ) {

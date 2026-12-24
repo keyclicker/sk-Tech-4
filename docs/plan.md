@@ -153,7 +153,7 @@ Outline:
 - [ ] 3.1 CLI, JSON in and out, and the editing API below it. Design:
       [cli.md](cli.md)
       - [x] 3.1.1 `edit/`, `sk4`, operations, batch, projects, run (#92,
-            #94, #95)
+            #94, #95, #99)
       - [ ] 3.1.2 Lossless maps, history, entities, brushes, patches
             - [x] The library: documents and history (#96), maps (#97),
                   geometry (#98)

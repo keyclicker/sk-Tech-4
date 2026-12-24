@@ -11,14 +11,17 @@
 
     idCommonLocal starts everything or nothing, and shuts it all down after
     an error. Here an idCommon of its own takes the place of it: only the
-    parts that an operation needs are started, messages go to stderr, and an
-    error is an exception that ends the operation.
+    parts that an operation needs are started, and an error is an exception
+    that ends the operation. Warnings are kept for the answer, everything else
+    goes to stderr, for those who asked for it.
 
 ==============================================================================
 */
 
 class idToolCommon final : public idCommon {
 public:
+	explicit idToolCommon( bool isVerbose ) : isVerbose( isVerbose ) {}
+
 	std::vector<std::string> TakeWarnings();
 
 	void Printf( const char *fmt, ... ) override
@@ -61,6 +64,7 @@ public:
 	void WaitForTic() override {}
 
 private:
+	bool                     isVerbose;
 	std::vector<std::string> warnings;
 	idLangDict               languageDict;
 };
@@ -69,7 +73,7 @@ class idToolEngine final : public idEditEngine {
 public:
 	// Start what everything else is built on: idlib, commands and cvars. The
 	// engine has one `common`, so there can be only one of these
-	idToolEngine();
+	explicit idToolEngine( bool isVerbose );
 
 	std::expected<void, editError_t> Start(
 		editNeeds_t needs, const editVariables_t &variables ) override;
