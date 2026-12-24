@@ -120,6 +120,18 @@ idStr idGolden::EndLog() {
 
 /*
 ================
+idGolden::WaitAfterError
+
+  busy, a page can't sleep
+================
+*/
+void idGolden::WaitAfterError() {
+	const int start = Sys_Milliseconds();
+	while ( Sys_Milliseconds() - start < 110 ) {}
+}
+
+/*
+================
 idGolden::ReadFile
 ================
 */

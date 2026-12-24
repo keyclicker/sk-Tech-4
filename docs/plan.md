@@ -100,8 +100,13 @@ comments. `idlib` goes first, the rest in parallel
 - [x] 2.6 `framework`, `sys` (#37, #39, #53, #56, #59). Left:
       `idSys` keeps the FPU and memory calls that `idlib` and `game` use;
       the warnings that `cmake/options.cmake` turns off
-- [ ] 2.7 `cm`, `tools`
-- [ ] 2.8 `renderer`
+- [x] 2.7 `cm`, `tools` (#44, #47, #48, #61). Left: the entries in
+      [known-bugs.md](known-bugs.md) that change maps; most state of `dmap`
+      and the state of the AAS compiler are still globals
+- [x] 2.8 `renderer` (#42, #70, #72, #75, #76, #77, #80, #81, #82). Left:
+      state of the shadow volumes and of `shadowopt3` in globals;
+      `tr_guisurf`, `tr_subview` and `MegaTexture` were only skimmed;
+      `ParseStage` and `ParseMaterial` have hundreds of lines
 - [x] 2.9 `sound`, `ui` (#71, #74, #78). Left: a save restores the focus
       of a child window only one level deep; `markerDef` and `renderDef`
       have no test; the sound clock overflows after 13.5 hours; the same
@@ -120,8 +125,7 @@ comments. `idlib` goes first, the rest in parallel
 Closing
 
 - [x] 2.12 The same simulation in the browser and natively: `idMath` must
-      not depend on the C library's rounding (#68). Left: `sin()`, `tan()`
-      and `qsort()` in `renderer`, which only change pictures; `exp()`,
+      not depend on the C library's rounding (#68, #81). Left: `exp()`,
       `log()` and `pow()`, which no simulation code calls
 - [ ] 2.13 Strict aliasing on, no sanitizer exceptions
 - [ ] Tag `stage-2-modernized-idtech4`

@@ -91,6 +91,7 @@ void idMaterial::CommonInit() {
 	coverage = MC_BAD;
 	cullType = CT_FRONT_SIDED;
 	deform = DFRM_NONE;
+	deformDecl = nullptr;
 	numOps = 0;
 	ops = nullptr;
 	numRegisters = 0;
@@ -167,6 +168,9 @@ void idMaterial::FreeData() {
 				stages[i].texture.cinematic = nullptr;
 			}
 			if ( stages[i].newStage != nullptr ) {
+#ifdef SKTECH4_GL
+				delete stages[i].newStage->megaTexture;
+#endif
 				Mem_Free( stages[i].newStage );
 				stages[i].newStage = nullptr;
 			}
@@ -530,6 +534,32 @@ int idMaterial::ParseEmitOp(
 	return EmitOp( a, b, opType );
 }
 
+// in the order of expRegister_t
+static constexpr const char *PREDEFINED_NAMES[] = {
+	"time",
+	"parm0",
+	"parm1",
+	"parm2",
+	"parm3",
+	"parm4",
+	"parm5",
+	"parm6",
+	"parm7",
+	"parm8",
+	"parm9",
+	"parm10",
+	"parm11",
+	"global0",
+	"global1",
+	"global2",
+	"global3",
+	"global4",
+	"global5",
+	"global6",
+	"global7",
+};
+static_assert( std::size( PREDEFINED_NAMES ) == EXP_REG_NUM_PREDEFINED );
+
 /*
 =================
 idMaterial::ParseTerm
@@ -549,90 +579,14 @@ int idMaterial::ParseTerm( idLexer &src ) {
 		return a;
 	}
 
-	if ( !token.Icmp( "time" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_TIME;
+	// what differs from surface to surface has a register of its own
+	for ( int i = 0; i < EXP_REG_NUM_PREDEFINED; i++ ) {
+		if ( !token.Icmp( PREDEFINED_NAMES[i] ) ) {
+			pd->registersAreConstant = false;
+			return i;
+		}
 	}
-	if ( !token.Icmp( "parm0" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_PARM0;
-	}
-	if ( !token.Icmp( "parm1" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_PARM1;
-	}
-	if ( !token.Icmp( "parm2" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_PARM2;
-	}
-	if ( !token.Icmp( "parm3" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_PARM3;
-	}
-	if ( !token.Icmp( "parm4" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_PARM4;
-	}
-	if ( !token.Icmp( "parm5" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_PARM5;
-	}
-	if ( !token.Icmp( "parm6" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_PARM6;
-	}
-	if ( !token.Icmp( "parm7" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_PARM7;
-	}
-	if ( !token.Icmp( "parm8" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_PARM8;
-	}
-	if ( !token.Icmp( "parm9" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_PARM9;
-	}
-	if ( !token.Icmp( "parm10" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_PARM10;
-	}
-	if ( !token.Icmp( "parm11" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_PARM11;
-	}
-	if ( !token.Icmp( "global0" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_GLOBAL0;
-	}
-	if ( !token.Icmp( "global1" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_GLOBAL1;
-	}
-	if ( !token.Icmp( "global2" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_GLOBAL2;
-	}
-	if ( !token.Icmp( "global3" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_GLOBAL3;
-	}
-	if ( !token.Icmp( "global4" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_GLOBAL4;
-	}
-	if ( !token.Icmp( "global5" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_GLOBAL5;
-	}
-	if ( !token.Icmp( "global6" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_GLOBAL6;
-	}
-	if ( !token.Icmp( "global7" ) ) {
-		pd->registersAreConstant = false;
-		return EXP_REG_GLOBAL7;
-	}
+
 	if ( !token.Icmp( "fragmentPrograms" ) ) {
 		return GetExpressionConstant( 1.0f );
 	}
@@ -1122,10 +1076,15 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 	int              matrix[2][3];
 	newShaderStage_t newStage;
 
+#ifdef SKTECH4_GL
+	std::unique_ptr<idMegaTexture> megaTexture;
+#endif
+
 	if ( numStages >= MAX_SHADER_STAGES ) {
 		SetMaterialFlag( MF_DEFAULTED );
 		common->Warning(
 			"material '%s' exceeded %i stages", GetName(), MAX_SHADER_STAGES );
+		return;
 	}
 
 	tf = TF_DEFAULT;
@@ -1142,6 +1101,9 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 	ts = &ss->texture;
 
 	ClearStage( ss );
+
+	// count it before it is parsed: FreeData frees what an error leaves in it
+	numStages++;
 
 	while ( true ) {
 		if ( TestMaterialFlag( MF_DEFAULTED ) ) { // we have a parse error
@@ -1229,6 +1191,7 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 					continue;
 				}
 			}
+			delete ts->cinematic;
 			ts->cinematic = idCinematic::Alloc();
 			ts->cinematic->InitFromFile( token.c_str(), loop );
 			continue;
@@ -1241,6 +1204,7 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 					GetName() );
 				continue;
 			}
+			delete ts->cinematic;
 			ts->cinematic = new idSndWindow();
 			ts->cinematic->InitFromFile( token.c_str(), true );
 			continue;
@@ -1571,10 +1535,8 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 #ifdef SKTECH4_GL
 		if ( !token.Icmp( "megaTexture" ) ) {
 			if ( src.ReadTokenOnLine( &token ) ) {
-				newStage.megaTexture = new idMegaTexture;
-				if ( !newStage.megaTexture->InitFromMegaFile(
-						 token.c_str() ) ) {
-					delete newStage.megaTexture;
+				megaTexture = std::make_unique<idMegaTexture>();
+				if ( !megaTexture->InitFromMegaFile( token.c_str() ) ) {
 					SetMaterialFlag( MF_DEFAULTED );
 					continue;
 				}
@@ -1607,10 +1569,10 @@ void idMaterial::ParseStage( idLexer &src, const textureRepeat_t trpDefault ) {
 	if ( newStage.fragmentProgram || newStage.vertexProgram ) {
 		ss->newStage = (newShaderStage_t *)Mem_Alloc( sizeof( newStage ) );
 		*( ss->newStage ) = newStage;
+#ifdef SKTECH4_GL
+		ss->newStage->megaTexture = megaTexture.release();
+#endif
 	}
-
-	// successfully parsed a stage
-	numStages++;
 
 	// select a compressed depth based on what the stage is
 	if ( td == TD_DEFAULT ) {
@@ -2421,7 +2383,9 @@ static const char *opNames[] = {
 	"OP_TYPE_NE",
 	"OP_TYPE_AND",
 	"OP_TYPE_OR",
+	"OP_TYPE_SOUND",
 };
+static_assert( std::size( opNames ) == OP_TYPE_SOUND + 1 );
 
 void idMaterial::Print() const {
 	int i;

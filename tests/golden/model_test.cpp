@@ -3,7 +3,6 @@
 #include "../../renderer/tr_local.h"
 #include "../../renderer/Model_local.h"
 #include "../../renderer/Model_md3.h"
-#include "../../sys/sys_public.h"
 
 #include "Golden.h"
 
@@ -73,12 +72,6 @@ static std::string Replaced(
 	const size_t start = text.find( what );
 	CHECK( start != std::string::npos );
 	return text.replace( start, what.size(), with );
-}
-
-// A solid stream of errors is a fatal one. A page can't sleep
-static void WaitAfterError() {
-	const int start = Sys_Milliseconds();
-	while ( Sys_Milliseconds() - start < 110 ) {}
 }
 
 // The big endian data of LightWave
@@ -281,7 +274,7 @@ TEST( model, mayaDamaged ) {
 
 	// a parser that finds the end of the file is an error
 	auto damaged = [&]( const char *what, const char *with ) {
-		WaitAfterError();
+		idGolden::WaitAfterError();
 		return !LoadsModel( name, Replaced( file, what, with ) );
 	};
 
@@ -393,7 +386,7 @@ TEST( model, md5Damaged ) {
 
 	// the engine drops out of the level
 	auto damaged = [&]( const char *what, const char *with ) {
-		WaitAfterError();
+		idGolden::WaitAfterError();
 		try {
 			LoadsModel<idRenderModelMD5>( name, Replaced( file, what, with ) );
 		} catch ( const idException & ) {

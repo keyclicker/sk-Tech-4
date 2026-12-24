@@ -45,6 +45,9 @@ public:
 	static void BeginLog();
 	static idStr EndLog();
 
+	// a solid stream of errors is a fatal one
+	static void WaitAfterError();
+
 	// a file from the save path or the game data
 	static idStr ReadFile( const char *name );
 

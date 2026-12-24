@@ -1,7 +1,6 @@
 #include "../../idlib/precompiled.h"
 
 #include "../../cm/CollisionModel.h"
-#include "../../sys/sys_public.h"
 #include "Golden.h"
 
 /*
@@ -45,12 +44,6 @@ collisionModel "%s" {
 }
 )";
 
-// A solid stream of errors is a fatal one. A page can't sleep
-static void WaitAfterError() {
-	const int start = Sys_Milliseconds();
-	while ( Sys_Milliseconds() - start < 110 ) {}
-}
-
 /*
 ================
 LoadCollisionModel
@@ -63,7 +56,7 @@ static cmHandle_t LoadCollisionModel( const char *name, const idStr &text ) {
 	file.SetFileExtension( "cm" );
 	fileSystem->WriteFile( file, text.c_str(), text.Length() );
 
-	WaitAfterError();
+	idGolden::WaitAfterError();
 
 	try {
 		return collisionModelManager->LoadModel( name, true );
