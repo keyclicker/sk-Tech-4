@@ -5,12 +5,16 @@
 
 add_library( toolkit STATIC
 	Kit.cpp
+	KitAreas.cpp
 	KitAtlas.cpp
 	KitDrawList.cpp
+	KitFields.cpp
 	KitFonts.cpp
 	KitIcons.cpp
 	KitInput.cpp
 	KitLayout.cpp
+	KitLists.cpp
+	KitMenus.cpp
 	KitPainter.cpp
 	KitRobot.cpp
 	KitText.cpp

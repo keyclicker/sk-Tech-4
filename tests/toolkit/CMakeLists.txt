@@ -5,6 +5,7 @@ add_executable( sktech4-toolkit-tests
 	kit_test.cpp
 	layout_test.cpp
 	text_test.cpp
+	widget_test.cpp
 	../Test.cpp
 	../TestMain.cpp
 	../TestSystem.cpp
@@ -21,7 +22,8 @@ if( EMSCRIPTEN )
 	)
 endif()
 
-foreach( group edit focus input layout text theme tree utf8 )
+foreach( group areas edit focus input layout list menu text theme tree utf8
+		widget )
 	add_test( NAME toolkit-${group}
 		COMMAND sktech4-toolkit-tests ${group}. )
 endforeach()
