@@ -103,9 +103,8 @@ static editResult_t<idJson> ClassShow(
 	std::vector<classKey_t> keys;
 
 	const auto keyNamed = [&]( std::string_view key ) -> classKey_t & {
-		const auto known = std::ranges::find_if( keys, [&]( const auto &old ) {
-			return EditText_Equal( old.key, key );
-		} );
+		const auto known = std::ranges::find_if( keys,
+			[&]( const auto &old ) { return EditText_Equal( old.key, key ); } );
 		return known != keys.end()
 			? *known
 			: keys.emplace_back( classKey_t{ .key = std::string( key ) } );

@@ -15,7 +15,8 @@ static void Open(
 }
 
 TEST( decl, folders ) {
-	CHECK_EQ( EditDecl_FolderForPath( "materials/a.mtr" )->type, DECL_MATERIAL );
+	CHECK_EQ(
+		EditDecl_FolderForPath( "materials/a.mtr" )->type, DECL_MATERIAL );
 	CHECK_EQ( EditDecl_FolderForPath( "DEF/A.DEF" )->type, DECL_ENTITYDEF );
 
 	for ( const char *path :
