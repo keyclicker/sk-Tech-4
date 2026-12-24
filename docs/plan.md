@@ -7,9 +7,9 @@ Status: `[ ]` open, `[~]` in progress, `[x]` merged (with the PR).
 
 ## Now
 
-Stage 2 is done but for its tag: one game tree in one style, every module
-gone through by hand, every warning and sanitizer check on, and still the
-same picture and simulation.
+Stage 2 is done: one game tree in one style, every module gone through by
+hand, every warning and sanitizer check on, and still the same picture and
+simulation. Stage 3 starts with the editors that id had.
 
 ## Stage 1: engine foundation
 
@@ -125,7 +125,12 @@ Closing
       `log()` and `pow()`, which no simulation code calls
 - [x] 2.13 Strict aliasing on, no sanitizer exceptions (#83, #86, #87, #88,
       #89)
-- [ ] Tag `stage-2-modernized-idtech4`
+- [x] An independent review of what no test covers: multiplayer, saves, the
+      expansion, sound, GUIs, mods, odd files. Three slips, fixed (#90)
+- [x] Tag `stage-2-modernized-idtech4`
+
+Not checked, for lack of data or machines: the same as in stage 1.
+Multiplayer was played with two clients over loopback, in both games.
 
 ## Stage 3: developer tooling and editor
 
