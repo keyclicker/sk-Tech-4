@@ -1018,6 +1018,15 @@ void idGameEditLocal::PlayerGetViewAngles( idAngles &angles ) const {
 
 /*
 ================
+idGameEditLocal::PlayerGetDeltaViewAngles
+================
+*/
+void idGameEditLocal::PlayerGetDeltaViewAngles( idAngles &angles ) const {
+	angles = gameLocal.GetLocalPlayer()->GetDeltaViewAngles();
+}
+
+/*
+================
 idGameEditLocal::PlayerGetEyePosition
 ================
 */

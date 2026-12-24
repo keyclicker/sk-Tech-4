@@ -119,6 +119,16 @@ enum inhibit_t {
 
 const int MAX_BUFFERED_USERCMD = 64;
 
+// What a program holds that plays in the place of a person
+struct usercmdInput_t {
+	signed char forwardmove = 0; // as in a usercmd_t
+	signed char rightmove = 0;
+	signed char upmove = 0;
+	int         buttons = 0;
+	int         impulse = -1; // pressed once, -1 for none
+	idAngles    angles = ang_zero;
+};
+
 class idUsercmdGen {
 public:
 	virtual ~idUsercmdGen() = default;
@@ -148,6 +158,10 @@ public:
 
 	// Called async at regular intervals.
 	virtual void UsercmdInterrupt() = 0;
+
+	// Hold these beside the devices, from the next tic on until there are
+	// others or a new map.
+	virtual void HoldInput( const usercmdInput_t &input ) = 0;
 
 	// Set a value that can safely be referenced by UsercmdInterrupt() for each
 	// key binding.

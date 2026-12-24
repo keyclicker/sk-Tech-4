@@ -2236,6 +2236,19 @@ idProgram::~idProgram() {
 
 /*
 ================
+idProgram::GetReturnedEntity
+================
+*/
+idEntity *idProgram::GetReturnedEntity() const {
+	const int number = ReadValue<int>( returnDef->value.bytePtr );
+
+	return number > 0 && number <= MAX_GENTITIES
+		? gameLocal.entities[number - 1]
+		: nullptr;
+}
+
+/*
+================
 idProgram::ReturnEntity
 ================
 */

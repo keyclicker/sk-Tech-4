@@ -36,4 +36,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 void D_DrawDebugLines();
 
+// Activate an entity, as a trigger does that somebody walks into
+void TriggerEntity( idEntity *entity, idEntity *activator );
+
 void Cmd_DumpGameState_f( const idCmdArgs &args );

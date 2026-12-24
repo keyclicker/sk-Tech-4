@@ -18,6 +18,7 @@ target_sources( engine-sources INTERFACE
 	File.cpp
 	FileSystem.cpp
 	KeyInput.cpp
+	RemoteControl.cpp
 	Session.cpp
 	Session_menu.cpp
 	Unzip.cpp
