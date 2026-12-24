@@ -35,6 +35,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
 #include "../idlib/precompiled.h"
+#include "RemoteControl.h"
 
 #include "../renderer/Image.h"
 
@@ -373,6 +374,7 @@ void idCommonLocal::VPrintf( const char *fmt, va_list args ) {
 
 	// remove any color codes
 	idStr::RemoveColors( msg );
+	remoteControl.NotePrint( msg );
 
 	// echo to dedicated console and early console
 	Sys_Printf( "%s", msg );
@@ -516,6 +518,7 @@ void idCommonLocal::Warning( const char *fmt, ... ) {
 	msg[sizeof( msg ) - 1] = 0;
 
 	Printf( S_COLOR_YELLOW "WARNING: " S_COLOR_RED "%s\n", msg );
+	remoteControl.NoteWarning( msg );
 
 	if ( warningList.Num() < MAX_WARNING_LIST ) {
 		warningList.AddUnique( msg );
@@ -667,6 +670,7 @@ void idCommonLocal::Error( const char *fmt, ... ) {
 
 	// add the message to the error list
 	errorList.AddUnique( errorMessage );
+	remoteControl.NoteError( errorMessage );
 
 	session->Stop();
 
@@ -1974,6 +1978,8 @@ idCommonLocal::Frame
 */
 void idCommonLocal::Frame() {
 	try {
+		remoteControl.WaitForFrame();
+
 		if ( com_fixedStep.GetBool() ) {
 			SingleAsyncTic();
 		}
@@ -2356,6 +2362,8 @@ void idCommonLocal::Init( int argc, const char **argv, const char *cmdline ) {
 
 		// override cvars from command line
 		StartupVariable( nullptr, false );
+
+		remoteControl.Init();
 
 		// init commands
 		InitCommands();

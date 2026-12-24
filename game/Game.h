@@ -351,6 +351,8 @@ public:
 	virtual void PlayerGetOrigin( idVec3 &org ) const = 0;
 	virtual void PlayerGetAxis( idMat3 &axis ) const = 0;
 	virtual void PlayerGetViewAngles( idAngles &angles ) const = 0;
+	// What turns the angles of a usercmd into those of the view.
+	virtual void PlayerGetDeltaViewAngles( idAngles &angles ) const = 0;
 	virtual void PlayerGetEyePosition( idVec3 &org ) const = 0;
 
 	// In game map editing support.
@@ -368,6 +370,12 @@ public:
 	virtual void MapRemoveEntity( const char *name ) const = 0;
 	virtual void MapEntityTranslate(
 		const char *name, const idVec3 &v ) const = 0;
+
+	// Answers a program that looks at the running game or changes it, see
+	// docs/cli.md. The parameters are a JSON object, the answer is one with a
+	// "result" or an "error" in it.
+	virtual void HandleRequest(
+		const char *operation, const char *parms, idStr &answer ) = 0;
 };
 
 extern idGameEdit *gameEdit;
@@ -380,7 +388,7 @@ extern idGameEdit *gameEdit;
 ==============================================================================
 */
 
-const int GAME_API_VERSION = 8;
+const int GAME_API_VERSION = 9;
 
 // What the engine gives to the game module, when it loads it.
 struct gameImport_t {

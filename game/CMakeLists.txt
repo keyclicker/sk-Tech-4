@@ -46,6 +46,7 @@ set( game_sources
 	gamesys/DebugGraph.cpp
 	gamesys/EntityState.cpp
 	gamesys/Event.cpp
+	gamesys/GameRequest.cpp
 	gamesys/SaveGame.cpp
 	gamesys/StateDump.cpp
 	gamesys/SysCmds.cpp

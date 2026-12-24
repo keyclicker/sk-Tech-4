@@ -322,6 +322,8 @@ public:
 
 	void UsercmdInterrupt() override;
 
+	void HoldInput( const usercmdInput_t &input ) override;
+
 	int CommandStringUsercmdData( const char *cmdString ) override;
 
 	int GetNumUserCommands() override;
@@ -345,6 +347,7 @@ private:
 	void JoystickMove();
 	void MouseMove();
 	void CmdButtons();
+	void HeldInput();
 
 	void Mouse();
 	void Keyboard();
@@ -375,6 +378,8 @@ private:
 		continuousMouseY; // for gui event generatioin, never zerod
 	int  mouseButton;     // for gui event generatioin
 	bool mouseDown;
+
+	usercmdInput_t held;
 
 	int mouseDx, mouseDy;                // added to by mouse events
 	int joystickAxis[MAX_JOYSTICK_AXIS]; // set by joystick events
@@ -776,6 +781,18 @@ void idUsercmdGenLocal::CmdButtons() {
 
 /*
 ================
+idUsercmdGenLocal::HeldInput
+================
+*/
+void idUsercmdGenLocal::HeldInput() {
+	cmd.forwardmove = idMath::ClampChar( cmd.forwardmove + held.forwardmove );
+	cmd.rightmove = idMath::ClampChar( cmd.rightmove + held.rightmove );
+	cmd.upmove = idMath::ClampChar( cmd.upmove + held.upmove );
+	cmd.buttons |= held.buttons;
+}
+
+/*
+================
 idUsercmdGenLocal::InitCurrent
 
 inits the current command for this frame
@@ -827,6 +844,8 @@ void idUsercmdGenLocal::MakeCurrent() {
 
 		// get basic movement from joystick
 		JoystickMove();
+
+		HeldInput();
 
 		// check to make sure the angles haven't wrapped
 		if ( viewangles[PITCH] - oldAngles[PITCH] > 90 ) {
@@ -915,6 +934,7 @@ void idUsercmdGenLocal::Clear() {
 	memset( keyState, false, sizeof( keyState ) );
 
 	inhibitCommands = false;
+	held = {};
 
 	mouseDx = mouseDy = 0;
 	mouseButton = 0;
@@ -1110,6 +1130,27 @@ void idUsercmdGenLocal::UsercmdInterrupt() {
 	cmd.sequence = com_ticNumber + 1;
 
 	buffered[( com_ticNumber + 1 ) & ( MAX_BUFFERED_USERCMD - 1 )] = cmd;
+}
+
+/*
+================
+idUsercmdGenLocal::HoldInput
+
+The command for the next tic is made already, so make it again
+================
+*/
+void idUsercmdGenLocal::HoldInput( const usercmdInput_t &input ) {
+	held = input;
+	viewangles = idVec3( input.angles.pitch, input.angles.yaw, 0.0f );
+	if ( input.impulse >= 0 ) {
+		impulse = input.impulse;
+		flags ^= UCF_IMPULSE_SEQUENCE;
+	}
+
+	InitCurrent();
+	MakeCurrent();
+	cmd.sequence = com_ticNumber;
+	buffered[com_ticNumber & ( MAX_BUFFERED_USERCMD - 1 )] = cmd;
 }
 
 /*

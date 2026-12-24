@@ -840,6 +840,17 @@ void Cmd_Teleport_f( const idCmdArgs &args ) {
 
 /*
 =================
+TriggerEntity
+=================
+*/
+void TriggerEntity( idEntity *entity, idEntity *activator ) {
+	entity->Signal( SIG_TRIGGER );
+	entity->ProcessEvent( &EV_Activate, activator );
+	entity->TriggerGuis();
+}
+
+/*
+=================
 Cmd_Trigger_f
 =================
 */
@@ -863,9 +874,7 @@ void Cmd_Trigger_f( const idCmdArgs &args ) {
 		return;
 	}
 
-	ent->Signal( SIG_TRIGGER );
-	ent->ProcessEvent( &EV_Activate, player );
-	ent->TriggerGuis();
+	TriggerEntity( ent, player );
 }
 
 /*

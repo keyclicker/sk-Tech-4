@@ -579,6 +579,10 @@ public:
 	static float Modulo( float a, float b );
 
 	int GetReturnedInteger();
+	float GetReturnedFloat() const;
+	idVec3 GetReturnedVector() const;
+	const char *GetReturnedString() const;
+	idEntity *GetReturnedEntity() const; // nullptr for none
 
 	void ReturnFloat( float value );
 	void ReturnInteger( int value );
@@ -656,6 +660,18 @@ idProgram::GetReturnedInteger
 */
 ID_INLINE int idProgram::GetReturnedInteger() {
 	return ReadValue<int>( returnDef->value.bytePtr );
+}
+
+ID_INLINE float idProgram::GetReturnedFloat() const {
+	return ReadValue<float>( returnDef->value.bytePtr );
+}
+
+ID_INLINE idVec3 idProgram::GetReturnedVector() const {
+	return ReadValue<idVec3>( returnDef->value.bytePtr );
+}
+
+ID_INLINE const char *idProgram::GetReturnedString() const {
+	return returnStringDef->value.stringPtr;
 }
 
 /*

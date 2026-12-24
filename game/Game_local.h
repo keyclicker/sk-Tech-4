@@ -871,6 +871,7 @@ public:
 	void PlayerGetOrigin( idVec3 &org ) const override;
 	void PlayerGetAxis( idMat3 &axis ) const override;
 	void PlayerGetViewAngles( idAngles &angles ) const override;
+	void PlayerGetDeltaViewAngles( idAngles &angles ) const override;
 	void PlayerGetEyePosition( idVec3 &org ) const override;
 
 	const idDict *MapGetEntityDict( const char *name ) const override;
@@ -886,6 +887,9 @@ public:
 		const char *match, const char *list[], const int max ) const override;
 	void MapRemoveEntity( const char *name ) const override;
 	void MapEntityTranslate( const char *name, const idVec3 &v ) const override;
+
+	void HandleRequest(
+		const char *operation, const char *parms, idStr &answer ) override;
 };
 
 //============================================================================
