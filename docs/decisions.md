@@ -441,3 +441,22 @@ translates, and a parameter with a character that Latin-1 lacks is an error
 instead of losing it. Paths of the OS are not engine text and stay as they are,
 so a project can be in a folder with any name.
 Passed over: Latin-1 in `idJson`, which can't hold such a path.
+
+## 54. A map is edited as text, by a parser of its own
+
+`idEditMap` knows where each entity, key and number is in the bytes, and
+replaces only those. `idMapFile` keeps values and drops comments, spelling
+and the order of equal keys, `idLexer` has no offsets. Both stay as they are,
+a test holds what `idEditMap` reads against `idMapFile`.
+Nothing in the data says which keys name an entity: the game's code and
+scripts look them up. So a rename follows a table of those keys, and reports
+the other values that are the same name.
+Passed over: to write maps again with `idMapFile`, which changes every line;
+to rename whatever value is equal, `"model"` of another entity too.
+
+## 55. One list of steps, undone per document
+
+A rename in ten files is one step (47), but two maps that have nothing in
+common need not wait for each other. Undo in a document takes back its last
+step, unless a later step in another document of that step builds on it.
+Passed over: a stack per document, which would tear such a step apart.

@@ -57,6 +57,19 @@ editSide_t EditSide( const idPlane &plane, const std::string &material );
 editBrush_t EditBrush_Box(
 	const idBounds &bounds, const std::string &material );
 
+// what is wrong with a brush or a patch. Codes are those of EditMap_Check
+struct editDefect_t {
+	std::string code;
+	std::string message;
+	int         side = -1;
+};
+
+// The polygon of each side, clipped by the others: empty if nothing is left of
+// it. Brush_MakeFaceWinding of id's editor, on idWinding
+std::vector<idFixedWinding> EditBrush_Windings( const editBrush_t &brush );
+std::vector<editDefect_t> EditBrush_Check( const editBrush_t &brush );
+std::vector<editDefect_t> EditPatch_Check( const editPatch_t &patch );
+
 /*
 ==============================================================================
 
@@ -71,4 +84,5 @@ void EditText_AppendKey( std::string &text, std::string_view key,
 
 // from brace to brace, with a line end after it
 std::string EditBrush_ToText( const editBrush_t &brush );
+// a map has points of patches in the world, so add the origin before
 std::string EditPatch_ToText( const editPatch_t &patch );

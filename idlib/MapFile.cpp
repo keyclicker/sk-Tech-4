@@ -60,13 +60,13 @@ ID_INLINE unsigned int StringCRC( const char *str ) {
 
 /*
 =================
-ComputeAxisBase
+idMapBrushSide::ComputeAxisBase
 
 WARNING : special case behaviour of atan2(y,x) <-> atan(y/x) might not be the
 same everywhere when x == 0 rotation by (0,RotY,RotZ) assigns X to normal
 =================
 */
-static void ComputeAxisBase(
+void idMapBrushSide::ComputeAxisBase(
 	const idVec3 &normal, idVec3 &texS, idVec3 &texT ) {
 	float  RotY, RotZ;
 	idVec3 n;

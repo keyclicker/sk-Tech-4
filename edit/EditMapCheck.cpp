@@ -34,6 +34,7 @@ private:
 	void Add( const char *code, std::string message, int entity );
 	void CheckClass( int entity );
 	void CheckKeys( int entity );
+	void CheckPrimitives( int entity );
 	void FindLines();
 };
 
@@ -104,6 +105,24 @@ void idEditMapChecker::CheckKeys( int entity ) {
 	}
 }
 
+void idEditMapChecker::CheckPrimitives( int entity ) {
+	for ( int i = 0; i < map.NumPrimitives( entity ); i++ ) {
+		const std::vector<editDefect_t> defects = map.IsPatch( entity, i )
+			? EditPatch_Check( *map.Patch( entity, i ) )
+			: EditBrush_Check( *map.Brush( entity, i ) );
+
+		for ( const editDefect_t &defect : defects ) {
+			findings.push_back( {
+				.code = defect.code,
+				.message = defect.message,
+				.entity = entity,
+				.primitive = i,
+				.side = defect.side,
+			} );
+		}
+	}
+}
+
 /*
 ================
 idEditMapChecker::FindLines
@@ -157,6 +176,7 @@ std::vector<editFinding_t> idEditMapChecker::Run() {
 	for ( int i = 0; i < map.NumEntities(); i++ ) {
 		CheckClass( i );
 		CheckKeys( i );
+		CheckPrimitives( i );
 	}
 
 	std::ranges::stable_sort( findings, {}, []( const editFinding_t &finding ) {

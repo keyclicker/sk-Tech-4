@@ -42,5 +42,11 @@ using editClassTest_t = std::function<bool( std::string_view )>;
 //   duplicate-name  the game stops with an error
 //   duplicate-key   the last one counts
 //   dead-target     a key names an entity that isn't there
+//   bad-plane       a plane without a normal
+//   duplicate-side  two sides on one plane
+//   unused-side     a side that the others cut off completely
+//   open-brush      a side is missing
+//   empty-brush     nothing is inside
+//   bad-patch       an even number of rows or columns, or less than 3
 std::vector<editFinding_t> EditMap_Check(
 	const idEditMap &map, const editClassTest_t &isClass = {} );

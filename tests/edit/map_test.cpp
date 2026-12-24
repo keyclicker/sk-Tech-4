@@ -1,7 +1,4 @@
-// before idlib, which redefines functions of the C library as macros
 #include <chrono>
-#include <cstdlib>
-#include <stdexcept>
 
 #include "../../edit/precompiled.h"
 
@@ -9,7 +6,6 @@
 #include "../../edit/EditMap.h"
 #include "../../edit/EditMapCheck.h"
 #include "../../edit/EditReferences.h"
-#include "../../framework/Unzip.h"
 #include "../Test.h"
 #include "MapCompare.h"
 
@@ -20,16 +16,6 @@
 
 ==============================================================================
 */
-
-static std::unique_ptr<idEditMap> MakeMap( std::string bytes ) {
-	auto map = idEditMap::FromBytes( std::move( bytes ), "test.map" );
-
-	if ( !map ) {
-		CHECK_EQ( map.error().message.c_str(), "" );
-		return idEditMap::New();
-	}
-	return std::move( *map );
-}
 
 // whatever a person or a program may have written
 static const char oddMap[] =
@@ -576,10 +562,13 @@ TEST( map, Check ) {
 		CHECK( findings[3].code == "no-world" && findings[3].entity == 4 );
 	}
 
-	const auto odd = EditMap_Check( *MakeMap( oddMap ) );
-	CHECK_EQ( odd.size(), 4 );
-	CHECK( odd[0].code == "duplicate-key" );
-	CHECK( odd[1].code == "no-class" );
+	std::string codes;
+	for ( const editFinding_t &finding : EditMap_Check( *MakeMap( oddMap ) ) ) {
+		codes += finding.code + " ";
+	}
+	CHECK_EQ( codes.c_str(),
+		"duplicate-key open-brush bad-patch no-class no-class no-class "
+		"open-brush " );
 	CHECK( EditMap_Check( *MakeMap( "" ) )[0].code == "no-world" );
 }
 
@@ -590,44 +579,6 @@ TEST( map, Check ) {
 
 ==============================================================================
 */
-
-/*
-================
-ReadDemoMaps
-================
-*/
-static std::vector<std::string> ReadDemoMaps() {
-	std::vector<std::string> maps;
-
-	const char *data = getenv( "SKTECH4_DATA" );
-	if ( !data ) {
-		printf( "SKTECH4_DATA is not set\n" );
-		return maps;
-	}
-
-	const std::string pk4 = std::string( data ) + "/demo/demo00.pk4";
-	const auto        entries = ReadZipDirectory( pk4.c_str() );
-	CHECK( entries.has_value() );
-	if ( !entries ) {
-		return maps;
-	}
-
-	for ( const zipEntry_t &entry : *entries ) {
-		idStr extension;
-		entry.name.ExtractFileExtension( extension );
-		if ( extension.Icmp( "map" ) != 0 ) {
-			continue;
-		}
-
-		std::string &bytes = maps.emplace_back( entry.size, '\0' );
-		const auto   stream = idZipStream::Open( pk4.c_str(), entry );
-		CHECK( stream
-			&& stream->Read( bytes.data(), static_cast<int>( entry.size ) )
-				== static_cast<int>( entry.size ) );
-	}
-	CHECK( !maps.empty() );
-	return maps;
-}
 
 TEST( demo, Maps ) {
 	for ( const std::string &bytes : ReadDemoMaps() ) {
