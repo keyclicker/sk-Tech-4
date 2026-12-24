@@ -6,6 +6,18 @@
 
 add_library( edit STATIC
 	EditError.cpp
+	EditOperation.cpp
+	EditProject.cpp
+	EditSession.cpp
+	EngineOperations.cpp
+	FileOperations.cpp
 	Json.cpp
+	ProjectOperations.cpp
 )
 target_link_libraries( edit PUBLIC idlib )
+
+if( EMSCRIPTEN )
+	target_sources( edit PRIVATE ../sys/web/web_process.cpp )
+else()
+	target_sources( edit PRIVATE ../sys/linux/process.cpp )
+endif()

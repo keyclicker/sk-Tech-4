@@ -1474,7 +1474,8 @@ int idFileSystemLocal::GetFileList( const char *relativePath,
 
 				// ensure we have a path, and not just a filename containing the
 				// path
-				if ( name[pathLength] == '\0' || name[pathLength - 1] != '/' ) {
+				if ( name[pathLength] == '\0'
+					|| ( pathLength && name[pathLength - 1] != '/' ) ) {
 					continue;
 				}
 
