@@ -41,6 +41,7 @@ if( NOT SKTECH4_STATIC_GAME AND NOT SKTECH4_SANITIZE )
 	endforeach()
 endif()
 
+add_subdirectory( edit )
 add_subdirectory( golden )
 
 find_package( Python3 COMPONENTS Interpreter )

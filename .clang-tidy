@@ -69,5 +69,5 @@ Checks: >
   -bugprone-virtual-near-miss,
 
 WarningsAsErrors: '*'
-HeaderFilterRegex: '/(cm|framework|game|idlib|renderer|sound|sys|tests|tools|ui)/'
+HeaderFilterRegex: '/(cli|cm|edit|framework|game|idlib|renderer|sound|sys|tests|tools|ui)/'
 ExcludeHeaderFilterRegex: '/(external/.*|glext\.h|simplex\.h)$'
