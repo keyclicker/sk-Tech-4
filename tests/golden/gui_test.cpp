@@ -228,6 +228,18 @@ TEST( gui, tooFewParameters ) {
 	CHECK_EQ( Variable( gui, "Label", "text" ), "a label" );
 }
 
+// The command works, what follows it is lost
+TEST( gui, tooManyParameters ) {
+	idUserInterface *gui = LoadEdges();
+
+	gui->Redraw( 100 );
+	gui->HandleNamedEvent( "long" );
+	gui->Redraw( 200 );
+
+	CHECK_EQ( Variable( gui, "Mover", "rect" ), "50 0 10 10" );
+	CHECK_EQ( Variable( gui, "Label", "text" ), "a label" );
+}
+
 TEST( gui, saveInTransition ) {
 	idUserInterface *gui = LoadEdges();
 

@@ -364,15 +364,17 @@ bool idGuiScript::Parse( idParser *src ) {
 		return true;
 	}
 
-	// the handlers count on their parameters
 	if ( parms.size() < command->minParms
 		|| parms.size() > command->maxParms ) {
 		src->Error(
 			"incorrect number of parameters for script %s", command->name );
-		return true;
 	}
 
-	handler = command->handler;
+	// The handlers count on their parameters, and ignore what is too much: the
+	// next command, where a gui forgot the semicolon
+	if ( parms.size() >= command->minParms ) {
+		handler = command->handler;
+	}
 	return true;
 }
 

@@ -107,6 +107,8 @@ bool idMegaTexture::InitFromMegaFile( const char *fileBase ) {
 	if ( header.tileSize < 64 || header.tilesWide < 1
 		|| header.tilesHigh < 1 ) {
 		common->Printf( "idMegaTexture: bad header on %s\n", name.c_str() );
+		fileSystem->CloseFile( fileHandle );
+		fileHandle = nullptr;
 		return false;
 	}
 
@@ -120,6 +122,14 @@ bool idMegaTexture::InitFromMegaFile( const char *fileBase ) {
 
 	memset( levels, 0, sizeof( levels ) );
 	while ( true ) {
+		if ( numLevels == MAX_LEVELS ) {
+			common->Printf(
+				"idMegaTexture: %s has too many tiles\n", name.c_str() );
+			fileSystem->CloseFile( fileHandle );
+			fileHandle = nullptr;
+			return false;
+		}
+
 		idTextureLevel *level = &levels[numLevels];
 
 		level->mega = this;
@@ -139,7 +149,7 @@ bool idMegaTexture::InitFromMegaFile( const char *fileBase ) {
 
 		// give each level a default fill color
 		for ( int i = 0; i < 4; i++ ) {
-			fillColor[i] = colors[numLevels + 1][i];
+			fillColor[i] = colors[( numLevels + 1 ) % std::size( colors )][i];
 		}
 
 		levels[numLevels].image =
@@ -528,6 +538,11 @@ void idMegaTexture::GenerateMegaMipMaps(
 
 	// out fileSystem doesn't allow read / write access...
 	idFile *inFile = fileSystem->OpenFileRead( outFile->GetName() );
+	if ( !inFile ) {
+		common->Printf(
+			"idMegaTexture: failed to open %s\n", outFile->GetName() );
+		return;
+	}
 
 	int tileOffset = 1;
 	int width = header->tilesWide;
@@ -641,6 +656,7 @@ void idMegaTexture::GenerateMegaPreview( const char *fileName ) {
 	if ( header.tileSize < 64 || header.tilesWide < 1
 		|| header.tilesHigh < 1 ) {
 		common->Printf( "idMegaTexture: bad header on %s\n", fileName );
+		delete fileHandle;
 		return;
 	}
 

@@ -384,7 +384,8 @@ static bool CanDamage( const char *moveable ) {
 ================
 game.thrownObject
 
-What hurts only when it is thrown stops hurting after a while
+What hurts only when it is thrown stops hurting after a while. In the base game
+it never does, id fixed that in the expansion.
 ================
 */
 TEST( game, thrownObject ) {
@@ -408,7 +409,8 @@ TEST( game, thrownObject ) {
 	idGolden::Frames( 120 );
 	CHECK( CanDamage( "thrown" ) );
 	idGolden::Frames( 60 );
-	CHECK( !CanDamage( "thrown" ) );
+	CHECK_EQ(
+		CanDamage( "thrown" ), idStr::Cmp( idGolden::Game(), "d3xp" ) != 0 );
 }
 
 /*

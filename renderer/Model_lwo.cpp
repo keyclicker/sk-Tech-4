@@ -80,6 +80,7 @@ public:
 
 	bool AtEnd() const { return pos == end; }
 
+	size_t NumLeft() const { return end - pos; }
 	const byte *Read( size_t size );
 	idLWOData ReadChunk( size_t size );
 	int ReadU1() { return *Read( 1 ); }
@@ -204,8 +205,9 @@ private:
 		return static_cast<int>( model->polygons.size() );
 	}
 
-	void ParseObject( idLWOData &file );
-	void ParseObject5( idLWOData &file );
+	// until so many bytes are left
+	void ParseObject( idLWOData &file, size_t numAfter );
+	void ParseObject5( idLWOData &file, size_t numAfter );
 
 	void ParsePoints( idLWOData chunk );
 	void ParseTags( idLWOData chunk );
@@ -571,10 +573,10 @@ idLWOParser::ParseObject
 A file of LightWave 6 or later
 =================
 */
-void idLWOParser::ParseObject( idLWOData &file ) {
+void idLWOParser::ParseObject( idLWOData &file, size_t numAfter ) {
 	int numLayers = 0;
 
-	while ( !file.AtEnd() ) {
+	while ( file.NumLeft() > numAfter ) {
 		const unsigned int type = file.ReadU4();
 		const idLWOData    chunk = file.ReadChunk( file.ReadU4() );
 
@@ -611,8 +613,8 @@ idLWOParser::ParseObject5
 A file of LightWave 5 or earlier
 =================
 */
-void idLWOParser::ParseObject5( idLWOData &file ) {
-	while ( !file.AtEnd() ) {
+void idLWOParser::ParseObject5( idLWOData &file, size_t numAfter ) {
+	while ( file.NumLeft() > numAfter ) {
 		const unsigned int type = file.ReadU4();
 		const idLWOData    chunk = file.ReadChunk( file.ReadU4() );
 
@@ -641,12 +643,18 @@ std::unique_ptr<lwoModel_t> idLWOParser::Parse(
 		LWO_Error( "not a LightWave file" );
 	}
 
-	idLWOData          form = file.ReadChunk( file.ReadU4() );
-	const unsigned int type = form.ReadU4();
+	// Only says where the last chunk begins. Some exporters write it too small,
+	// so a chunk may end after it, but not after the file
+	const size_t formSize = file.ReadU4();
+	if ( formSize > file.NumLeft() ) {
+		LWO_Error( "the file is cut off" );
+	}
+	const size_t       numAfter = file.NumLeft() - formSize;
+	const unsigned int type = file.ReadU4();
 	if ( type == LWO_ID( "LWO2" ) ) {
-		ParseObject( form );
+		ParseObject( file, numAfter );
 	} else if ( type == LWO_ID( "LWOB" ) ) {
-		ParseObject5( form );
+		ParseObject5( file, numAfter );
 	} else {
 		LWO_Error( "not a LightWave object" );
 	}

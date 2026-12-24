@@ -3249,7 +3249,11 @@ void idPhantomObjects::Think() {
 	}
 
 	targetEnt = target.GetEntity();
-	if ( !targetEnt || ( targetEnt->health <= 0 )
+	if ( !targetEnt ) {
+		BecomeInactive( TH_THINK );
+		return;
+	}
+	if ( ( targetEnt->health <= 0 )
 		|| ( end_time && ( gameLocal.time > end_time ) )
 		|| gameLocal.inCinematic ) {
 		BecomeInactive( TH_THINK );

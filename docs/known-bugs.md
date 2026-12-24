@@ -61,6 +61,14 @@ These have callers in the game or the engine.
 - `renderer/tr_deform.cpp` `R_TubeDeform`: a surface of more than one quad
   reads the indexes of the wrong quad, `deform tube` draws the first one right
   only. It stays: such a surface in real content would look different.
+- `renderer/tr_subview.cpp`: seen in a mirror, an x-ray surface is culled the
+  wrong way, and a remote camera is cut by the mirror's plane. One triangle
+  that faces away hides a whole curved mirror. They stay: id's content was
+  made to look right with them.
+- `renderer/tr_guisurf.cpp`: a gui in a gui ends the drawing of the outer one.
+  It stays, content that has one was built around it.
+- `renderer/gl/MegaTexture.cpp` `GenerateMegaMipMaps`: the last column and row
+  of an odd size take a wrong tile. It stays: no known content has one.
 
 ## Game
 
@@ -80,6 +88,12 @@ These have callers in the game or the engine.
 - `game/physics/Clip.cpp` `TestHugeTranslation`, expansion: a move that is too
   long hits entity 0, a player, instead of the world. It stays, what is hit
   is a part of the simulation. **Pinned**
+- `game/Projectile.cpp` `idBFGProjectile::Think`: all beams share one timer, so
+  only the first target is hurt until the ball explodes. It stays, it is how
+  strong the weapon is.
+- `game/Moveable.cpp` `idMoveable::EnableDamage`, base game: an object that was
+  thrown never stops doing damage, it should after 2.5 s. The expansion has it
+  fixed. It stays, what hurts a player is a part of the game. **Pinned**
 - `game/AF.cpp` `idAF::Load` compares the types of two enums that are not
   the same, so it deletes every slider and spring of an articulated figure
   that it has just made. A fix changes how figures with those move.

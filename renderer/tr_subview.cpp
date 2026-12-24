@@ -309,8 +309,10 @@ static void R_RemoteRender( drawSurf_t *surf, textureStage_t *stage ) {
 		return;
 	}
 
-	// if the entity doesn't have a remoteRenderView, do nothing
-	if ( !surf->space->entityDef->parms.remoteRenderView ) {
+	// if the entity doesn't have a remoteRenderView, do nothing. What a gui
+	// draws has no entity
+	if ( !surf->space->entityDef
+		|| !surf->space->entityDef->parms.remoteRenderView ) {
 		return;
 	}
 

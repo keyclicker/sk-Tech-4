@@ -449,13 +449,19 @@ idMoveable::EnableDamage
 ================
 */
 void idMoveable::EnableDamage( bool enable, float duration ) {
+#ifdef _D3XP
 	if ( canDamage == enable ) {
 		return;
 	}
+	const bool after = !enable;
+#else
+	// the wrong way around, but how the base game plays
+	const bool after = enable;
+#endif
 
 	canDamage = enable;
 	if ( duration ) {
-		PostEventSec( &EV_EnableDamage, duration, enable ? 0.0f : 1.0f );
+		PostEventSec( &EV_EnableDamage, duration, after ? 1.0f : 0.0f );
 	}
 }
 
