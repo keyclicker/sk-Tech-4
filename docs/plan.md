@@ -97,10 +97,15 @@ comments. `idlib` goes first, the rest in parallel
       somebody checks real content, defines that stand for each other never
       end; `Matrix.cpp`, `Parser.cpp` and `Frustum.cpp` still have functions
       of hundreds of lines
-- [~] 2.6 `framework`, `sys`
+- [x] 2.6 `framework`, `sys` (#37, #39, #53, #56, #59). Left:
+      `idSys` keeps the FPU and memory calls that `idlib` and `game` use;
+      the warnings that `cmake/options.cmake` turns off
 - [ ] 2.7 `cm`, `tools`
 - [ ] 2.8 `renderer`
-- [ ] 2.9 `sound`, `ui`
+- [x] 2.9 `sound`, `ui` (#71, #74, #78). Left: a save restores the focus
+      of a child window only one level deep; `markerDef` and `renderDef`
+      have no test; the sound clock overflows after 13.5 hours; the same
+      warnings
 - [x] 2.10 `game`: entities, player, weapons, multiplayer (#34, #41, #43,
       #50, #52, #55, #57). Left: `new` and `delete` by hand in most
       entities; the long functions of `MultiplayerGame.cpp`, `Projectile.cpp`,

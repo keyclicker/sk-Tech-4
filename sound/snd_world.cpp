@@ -1846,7 +1846,7 @@ float idSoundWorldLocal::FindAmplitude( idSoundEmitterLocal *sound,
 	}
 
 	float sout;
-	sout = atan( ( high - low ) / 32767.0f ) / DEG2RAD( 45 );
+	sout = idMath::ATan( ( high - low ) / 32767.0f ) / DEG2RAD( 45 );
 
 	return sout;
 }

@@ -138,6 +138,9 @@ async function takeFiles( files ) {
 	} catch ( error ) {
 		console.warn( error );
 
+		// half a game would look like a whole one on the next visit
+		await removePacks().catch( console.warn );
+
 		// it can still be played from the picked files
 		packs = picked;
 		showReady( "The browser has no room to keep it, so you will have to " +
