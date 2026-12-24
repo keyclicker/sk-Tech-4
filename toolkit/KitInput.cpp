@@ -37,14 +37,21 @@ bool idKit::Route( const kitEvent_t &next ) {
 		case kitEventType_t::WHEEL: return RouteWheel( next );
 
 		case kitEventType_t::KEY_DOWN:
+			if ( !IsKeyDown( next.key ) ) {
+				keysDown.push_back( next.key );
+			}
 			tipAllowed = tipShown = false;
 			return true;
+		case kitEventType_t::KEY_UP:
+			std::erase( keysDown, next.key );
+			return false;
 
 		case kitEventType_t::TEXT:
 		case kitEventType_t::COMPOSE:
 		case kitEventType_t::PASTE: return focus != KIT_NO_ID;
 
 		case kitEventType_t::LEAVE:
+			keysDown.clear(); // nobody tells us when they go up
 			held = KIT_NO_ID;
 			dragging = false;
 			stale = true;
@@ -209,6 +216,10 @@ bool idKit::RouteWheel( const kitEvent_t &next ) {
 
 ==============================================================================
 */
+
+bool idKit::IsKeyDown( uint16_t key ) const {
+	return std::ranges::contains( keysDown, key );
+}
 
 void idKit::SetFocus( kitId_t id ) {
 	if ( focus != id ) {

@@ -24,6 +24,14 @@
         hover Save                  drag Strength 40 0   (pixels)
         key ctrl+shift+Z            type Привіт
         scroll Outliner 10
+        shift+click Row 3           ctrl+drag Strength 40 0
+
+    What is in a picture has no label, only a place, as a part of its size. A
+    drag can stop on its way, and with another button:
+
+        click Camera @ 0.5 0.5      press right Camera @ 0.5 0.5
+        move Camera @ 0.6 0.5       release
+        hold W                      let W
 
 ==============================================================================
 */
@@ -43,6 +51,12 @@ public:
 	result_t Key( std::string_view name ); // "ctrl+shift+Z", "enter", "F6"
 	result_t Type( std::string_view text );
 
+	// The parts of a drag. Move goes there while the button is held
+	result_t PressOn( std::string_view path, kitButton_t button );
+	result_t MoveTo( std::string_view path );
+	result_t Release();
+	result_t Hold( std::string_view key, bool down );
+
 	// One line of a script
 	result_t Do( std::string_view line );
 
@@ -52,6 +66,9 @@ public:
 private:
 	idKit           &ui;
 	idKit::program_t program;
+	kitVec_t         mouse;
+	uint8_t          modifiers = 0; // for what the mouse does
+	kitButton_t      pressed = kitButton_t::LEFT;
 
 	std::expected<kitVec_t, std::string> PointOf( std::string_view path );
 	void Send( kitEvent_t event );

@@ -27,6 +27,7 @@ enum class kitEventType_t : uint8_t {
 	MOUSE_UP,
 	WHEEL,
 	KEY_DOWN, // again and again while it is held
+	KEY_UP,
 	TEXT,     // what a key, or the end of a composition, has typed
 	COMPOSE,  // what an input method has so far, empty when it is done
 	PASTE,    // the answer to RequestPaste, or the user pasted by a menu

@@ -269,6 +269,12 @@ void idToolkitWindowSDL::Translate( const SDL_Event &event ) {
 				.modifiers = TranslateModifiers( event.key.mod ) } );
 			break;
 
+		case SDL_EVENT_KEY_UP:
+			client->Event( { .type = kitEventType_t::KEY_UP,
+				.key = TranslateKey( event.key ),
+				.modifiers = TranslateModifiers( event.key.mod ) } );
+			break;
+
 		case SDL_EVENT_TEXT_INPUT:
 			client->Event(
 				{ .type = kitEventType_t::TEXT, .text = event.text.text } );

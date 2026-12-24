@@ -13,13 +13,34 @@ const kitNode_t *idKitRobot::Find( std::string_view path ) const {
 }
 
 void idKitRobot::Send( kitEvent_t event ) {
+	if ( event.type >= kitEventType_t::MOUSE_MOVE
+		&& event.type <= kitEventType_t::WHEEL ) {
+		event.modifiers |= modifiers;
+		mouse = event.position;
+	}
 	ui.Event( std::move( event ) );
 	ui.Frame( program );
+}
+
+// "Camera @ 0.5 0.25" is a path and a place in it, as a part of its size
+static std::string_view TakePlace( std::string_view path, kitVec_t &place ) {
+	const size_t at = path.rfind( " @ " );
+	if ( at == std::string_view::npos ) {
+		return path;
+	}
+	const std::string words( path.substr( at + 3 ) );
+	char             *end = nullptr;
+	place.x = strtof( words.c_str(), &end );
+	place.y = strtof( end, nullptr );
+	return path.substr( 0, at );
 }
 
 // where to press a widget, after scrolling to it
 std::expected<kitVec_t, std::string> idKitRobot::PointOf(
 	std::string_view path ) {
+	kitVec_t place = { 0.5f, 0.5f };
+	path = TakePlace( path, place );
+
 	ui.Frame( program );
 	const kitNode_t *node = Find( path );
 	if ( !node ) {
@@ -35,7 +56,7 @@ std::expected<kitVec_t, std::string> idKitRobot::PointOf(
 		return std::unexpected( "\"" + std::string( path ) + "\" is gone" );
 	}
 
-	// the middle of what can be seen of it
+	// in what can be seen of it, the middle usually
 	kitRect_t seen = node->rect;
 	if ( node->parent != KIT_NO_NODE && !node->Has( KIT_FLOAT ) ) {
 		seen = seen.Intersect( ui.Tree()[node->parent].clip );
@@ -44,8 +65,8 @@ std::expected<kitVec_t, std::string> idKitRobot::PointOf(
 		return std::unexpected(
 			"\"" + std::string( path ) + "\" can't be seen" );
 	}
-	const kitVec_t center = seen.Center();
-	return kitVec_t{ std::floor( center.x ), std::floor( center.y ) };
+	return kitVec_t{ std::floor( seen.x + seen.w * place.x ),
+		std::floor( seen.y + seen.h * place.y ) };
 }
 
 /*
@@ -96,6 +117,28 @@ idKitRobot::result_t idKitRobot::Drag( std::string_view path, kitVec_t by ) {
 	} );
 }
 
+idKitRobot::result_t idKitRobot::PressOn(
+	std::string_view path, kitButton_t button ) {
+	return PointOf( path ).transform( [&]( kitVec_t point ) {
+		pressed = button;
+		Send( { .type = kitEventType_t::MOUSE_MOVE, .position = point } );
+		Send( { .type = kitEventType_t::MOUSE_DOWN,
+			.position = point,
+			.button = button } );
+	} );
+}
+
+idKitRobot::result_t idKitRobot::MoveTo( std::string_view path ) {
+	return Hover( path );
+}
+
+idKitRobot::result_t idKitRobot::Release() {
+	Send( { .type = kitEventType_t::MOUSE_UP,
+		.position = mouse,
+		.button = pressed } );
+	return DONE;
+}
+
 idKitRobot::result_t idKitRobot::Scroll( std::string_view path, float lines ) {
 	return PointOf( path ).transform( [&]( kitVec_t point ) {
 		Send( { .type = kitEventType_t::WHEEL,
@@ -109,7 +152,30 @@ idKitRobot::result_t idKitRobot::Type( std::string_view text ) {
 	return DONE;
 }
 
-idKitRobot::result_t idKitRobot::Key( std::string_view name ) {
+// takes "ctrl+" and others off the start
+static uint8_t TakeModifiers( std::string_view &words ) {
+	static constexpr std::pair<std::string_view, uint8_t> MODIFIERS[] = {
+		{ "ctrl+", KIT_CTRL },
+		{ "shift+", KIT_SHIFT },
+		{ "alt+", KIT_ALT },
+	};
+
+	uint8_t modifiers = 0;
+	for ( bool found = true; found; ) {
+		found = false;
+		for ( const auto &[prefix, modifier] : MODIFIERS ) {
+			if ( words.starts_with( prefix ) ) {
+				words.remove_prefix( prefix.size() );
+				modifiers |= modifier;
+				found = true;
+			}
+		}
+	}
+	return modifiers;
+}
+
+// "ctrl+shift+Z" as an event, without a key if there is none
+static kitEvent_t KeyNamed( std::string_view name ) {
 	static constexpr std::pair<std::string_view, uint16_t> KEYS[] = {
 		{ "space", KIT_KEY_SPACE },
 		{ "enter", KIT_KEY_ENTER },
@@ -127,45 +193,52 @@ idKitRobot::result_t idKitRobot::Key( std::string_view name ) {
 		{ "pagedown", KIT_KEY_PAGE_DOWN },
 		{ "menu", KIT_KEY_MENU },
 	};
-	static constexpr std::pair<std::string_view, uint8_t> MODIFIERS[] = {
-		{ "ctrl+", KIT_CTRL },
-		{ "shift+", KIT_SHIFT },
-		{ "alt+", KIT_ALT },
-	};
 
-	std::string_view key = name;
-	kitEvent_t       event = { .type = kitEventType_t::KEY_DOWN };
-
-	for ( bool found = true; found; ) {
-		found = false;
-		for ( const auto &[prefix, modifier] : MODIFIERS ) {
-			if ( key.starts_with( prefix ) ) {
-				key.remove_prefix( prefix.size() );
-				event.modifiers |= modifier;
-				found = true;
-			}
-		}
-	}
+	kitEvent_t event = { .type = kitEventType_t::KEY_DOWN,
+		.modifiers = TakeModifiers( name ) };
 
 	for ( const auto &[known, code] : KEYS ) {
-		if ( key == known ) {
+		if ( name == known ) {
 			event.key = code;
 		}
 	}
-	if ( key.size() == 1 ) {
-		const char c = key[0];
+	if ( name.size() == 1 ) {
+		const char c = name[0];
 		event.key = static_cast<uint16_t>( c >= 'a' && c <= 'z' ? c - 32 : c );
-	} else if ( key.starts_with( 'F' ) ) {
-		const int number = atoi( std::string( key.substr( 1 ) ).c_str() );
+	} else if ( name.starts_with( 'F' ) ) {
+		const int number = atoi( std::string( name.substr( 1 ) ).c_str() );
 		if ( number >= 1 && number <= 12 ) {
 			event.key = static_cast<uint16_t>( KIT_KEY_F1 + number - 1 );
 		}
 	}
 
+	return event;
+}
+
+static std::unexpected<std::string> NoKey( std::string_view name ) {
+	return std::unexpected( "there is no key \"" + std::string( name ) + "\"" );
+}
+
+idKitRobot::result_t idKitRobot::Key( std::string_view name ) {
+	kitEvent_t event = KeyNamed( name );
 	if ( event.key == KIT_KEY_NONE ) {
-		return std::unexpected(
-			"there is no key \"" + std::string( name ) + "\"" );
+		return NoKey( name );
 	}
+
+	kitEvent_t up = event;
+	up.type = kitEventType_t::KEY_UP;
+	Send( std::move( event ) );
+	Send( std::move( up ) );
+	return DONE;
+}
+
+idKitRobot::result_t idKitRobot::Hold( std::string_view name, bool down ) {
+	kitEvent_t event = KeyNamed( name );
+	if ( event.key == KIT_KEY_NONE ) {
+		return NoKey( name );
+	}
+
+	event.type = down ? kitEventType_t::KEY_DOWN : kitEventType_t::KEY_UP;
 	Send( std::move( event ) );
 	return DONE;
 }
@@ -190,6 +263,8 @@ static float TakeNumber( std::string_view &line ) {
 }
 
 idKitRobot::result_t idKitRobot::Do( std::string_view line ) {
+	modifiers = TakeModifiers( line );
+
 	const auto takes = [&]( std::string_view command ) {
 		if ( !line.starts_with( command )
 			|| !line.substr( command.size() ).starts_with( ' ' ) ) {
@@ -215,6 +290,27 @@ idKitRobot::result_t idKitRobot::Do( std::string_view line ) {
 		const float y = TakeNumber( line );
 		const float x = TakeNumber( line );
 		return Drag( line, { x, y } );
+	}
+	if ( takes( "press right" ) ) {
+		return PressOn( line, kitButton_t::RIGHT );
+	}
+	if ( takes( "press middle" ) ) {
+		return PressOn( line, kitButton_t::MIDDLE );
+	}
+	if ( takes( "press" ) ) {
+		return PressOn( line, kitButton_t::LEFT );
+	}
+	if ( takes( "move" ) ) {
+		return MoveTo( line );
+	}
+	if ( line == "release" ) {
+		return Release();
+	}
+	if ( takes( "hold" ) ) {
+		return Hold( line, true );
+	}
+	if ( takes( "let" ) ) {
+		return Hold( line, false );
 	}
 	if ( takes( "scroll" ) ) {
 		const float lines = TakeNumber( line );
