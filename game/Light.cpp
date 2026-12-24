@@ -74,14 +74,14 @@ END_CLASS
 
 /*
 ================
-idGameEdit::ParseSpawnArgsToRenderLight
+idGameEditLocal::ParseSpawnArgsToRenderLight
 
 parse the light parameters
 this is the canonical renderLight parm parsing,
 which should be used by dmap and the editor
 ================
 */
-void idGameEdit::ParseSpawnArgsToRenderLight(
+void idGameEditLocal::ParseSpawnArgsToRenderLight(
 	const idDict *args, renderLight_t *renderLight ) {
 	bool        gotTarget, gotUp, gotRight;
 	const char *texture;

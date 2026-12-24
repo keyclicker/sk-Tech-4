@@ -643,7 +643,10 @@ idSIMDProcessor::Memcpy
 ================
 */
 void idSIMDProcessor::Memcpy( void *dst, const void *src, const int count ) {
-	memcpy( dst, src, count );
+	// nothing may come as a null pointer, which memcpy() doesn't take
+	if ( count > 0 ) {
+		memcpy( dst, src, count );
+	}
 }
 
 /*
@@ -652,7 +655,9 @@ idSIMDProcessor::Memset
 ================
 */
 void idSIMDProcessor::Memset( void *dst, const int val, const int count ) {
-	memset( dst, val, count );
+	if ( count > 0 ) {
+		memset( dst, val, count );
+	}
 }
 
 /*

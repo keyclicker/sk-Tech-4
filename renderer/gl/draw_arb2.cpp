@@ -254,19 +254,19 @@ void RB_ARB2_CreateDrawInteractions( const drawSurf_t *surf ) {
 		// passes
 
 		// set the vertex pointers
-		idDrawVert *ac =
-			(idDrawVert *)GL_BindVertexCache( surf->geo->ambientCache );
-		qglColorPointer( 4, GL_UNSIGNED_BYTE, sizeof( idDrawVert ), ac->color );
+		const intptr_t ac = GL_BindVertexCache( surf->geo->ambientCache );
+		qglColorPointer( 4, GL_UNSIGNED_BYTE, sizeof( idDrawVert ),
+			GL_BufferOffset( ac, offsetof( idDrawVert, color ) ) );
 		qglVertexAttribPointerARB( 11, 3, GL_FLOAT, false, sizeof( idDrawVert ),
-			ac->normal.ToFloatPtr() );
+			GL_BufferOffset( ac, offsetof( idDrawVert, normal ) ) );
 		qglVertexAttribPointerARB( 10, 3, GL_FLOAT, false, sizeof( idDrawVert ),
-			ac->tangents[1].ToFloatPtr() );
+			GL_BufferOffset( ac, offsetof( idDrawVert, tangents[1] ) ) );
 		qglVertexAttribPointerARB( 9, 3, GL_FLOAT, false, sizeof( idDrawVert ),
-			ac->tangents[0].ToFloatPtr() );
-		qglVertexAttribPointerARB(
-			8, 2, GL_FLOAT, false, sizeof( idDrawVert ), ac->st.ToFloatPtr() );
-		qglVertexPointer(
-			3, GL_FLOAT, sizeof( idDrawVert ), ac->xyz.ToFloatPtr() );
+			GL_BufferOffset( ac, offsetof( idDrawVert, tangents[0] ) ) );
+		qglVertexAttribPointerARB( 8, 2, GL_FLOAT, false, sizeof( idDrawVert ),
+			GL_BufferOffset( ac, offsetof( idDrawVert, st ) ) );
+		qglVertexPointer( 3, GL_FLOAT, sizeof( idDrawVert ),
+			GL_BufferOffset( ac, offsetof( idDrawVert, xyz ) ) );
 
 		// this may cause RB_ARB2_DrawInteraction to be exacuted multiple
 		// times with different colors and images if the surface or light have

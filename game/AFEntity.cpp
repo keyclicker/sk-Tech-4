@@ -3118,10 +3118,10 @@ void idAFEntity_ClawFourFingers::Event_StopFingers() {
 
 /*
 ================
-idGameEdit::AF_SpawnEntity
+idGameEditLocal::AF_SpawnEntity
 ================
 */
-bool idGameEdit::AF_SpawnEntity( const char *fileName ) {
+bool idGameEditLocal::AF_SpawnEntity( const char *fileName ) {
 	idDict              args;
 	idPlayer           *player;
 	idAFEntity_Generic *ent;
@@ -3171,10 +3171,10 @@ bool idGameEdit::AF_SpawnEntity( const char *fileName ) {
 
 /*
 ================
-idGameEdit::AF_UpdateEntities
+idGameEditLocal::AF_UpdateEntities
 ================
 */
-void idGameEdit::AF_UpdateEntities( const char *fileName ) {
+void idGameEditLocal::AF_UpdateEntities( const char *fileName ) {
 	idEntity        *ent;
 	idAFEntity_Base *af;
 	idStr            name;
@@ -3198,10 +3198,10 @@ void idGameEdit::AF_UpdateEntities( const char *fileName ) {
 
 /*
 ================
-idGameEdit::AF_UndoChanges
+idGameEditLocal::AF_UndoChanges
 ================
 */
-void idGameEdit::AF_UndoChanges() {
+void idGameEditLocal::AF_UndoChanges() {
 	int              i, c;
 	idEntity        *ent;
 	idAFEntity_Base *af;
@@ -3278,10 +3278,10 @@ static const char *GetArgString(
 
 /*
 ================
-idGameEdit::AF_CreateMesh
+idGameEditLocal::AF_CreateMesh
 ================
 */
-idRenderModel *idGameEdit::AF_CreateMesh( const idDict &args,
+idRenderModel *idGameEditLocal::AF_CreateMesh( const idDict &args,
 	idVec3 &meshOrigin, idMat3 &meshAxis, bool &poseIsSet ) {
 	int                   i, jointNum;
 	const idDeclAF       *af;

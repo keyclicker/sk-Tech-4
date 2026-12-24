@@ -203,7 +203,8 @@ public:
 #endif
 
 	// more compact than a chat line
-	enum msg_evt_t {
+	// an int, the server may send one that is not in here
+	enum msg_evt_t : int {
 		MSG_SUICIDE = 0,
 		MSG_KILLED,
 		MSG_KILLEDTEAM,

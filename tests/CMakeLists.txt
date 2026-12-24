@@ -28,7 +28,9 @@ foreach( group heap containers strings parser mapfile message math matrix
 	add_test( NAME ${group} COMMAND sktech4-tests ${group}. )
 endforeach()
 
-if( NOT SKTECH4_STATIC_GAME )
+# With sanitizers a module takes typeinfo from the engine and doesn't load
+# alone. The golden tests load both there.
+if( NOT SKTECH4_STATIC_GAME AND NOT SKTECH4_SANITIZE )
 	add_executable( sktech4-module-test module_test.cpp )
 	target_link_libraries( sktech4-module-test PRIVATE
 		sktech4-options ${CMAKE_DL_LIBS} )

@@ -782,6 +782,92 @@ private:
 
 //============================================================================
 
+// The functions are next to the entities they are about
+class idGameEditLocal : public idGameEdit {
+public:
+	void ParseSpawnArgsToRenderLight(
+		const idDict *args, renderLight_t *renderLight ) override;
+	void ParseSpawnArgsToRenderEntity(
+		const idDict *args, renderEntity_t *renderEntity ) override;
+	void ParseSpawnArgsToRefSound(
+		const idDict *args, refSound_t *refSound ) override;
+
+	idRenderModel *ANIM_GetModelFromEntityDef( const char *classname ) override;
+	const idVec3 &ANIM_GetModelOffsetFromEntityDef(
+		const char *classname ) override;
+	idRenderModel *ANIM_GetModelFromEntityDef( const idDict *args ) override;
+	idRenderModel *ANIM_GetModelFromName( const char *modelName ) override;
+	const idMD5Anim *ANIM_GetAnimFromEntityDef(
+		const char *classname, const char *animname ) override;
+	int ANIM_GetNumAnimsFromEntityDef( const idDict *args ) override;
+	const char *ANIM_GetAnimNameFromEntityDef(
+		const idDict *args, int animNum ) override;
+	const idMD5Anim *ANIM_GetAnim( const char *fileName ) override;
+	int ANIM_GetLength( const idMD5Anim *anim ) override;
+	int ANIM_GetNumFrames( const idMD5Anim *anim ) override;
+	void ANIM_CreateAnimFrame( const idRenderModel *model,
+		const idMD5Anim *anim, int numJoints, idJointMat *frame, int time,
+		const idVec3 &offset, bool remove_origin_offset ) override;
+	idRenderModel *ANIM_CreateMeshForAnim( idRenderModel *model,
+		const char *classname, const char *animname, int frame,
+		bool remove_origin_offset ) override;
+
+	bool AF_SpawnEntity( const char *fileName ) override;
+	void AF_UpdateEntities( const char *fileName ) override;
+	void AF_UndoChanges() override;
+	idRenderModel *AF_CreateMesh( const idDict &args, idVec3 &meshOrigin,
+		idMat3 &meshAxis, bool &poseIsSet ) override;
+
+	void ClearEntitySelection() override;
+	int GetSelectedEntities( idEntity *list[], int max ) override;
+	void AddSelectedEntity( idEntity *ent ) override;
+
+	void TriggerSelected() override;
+
+	const idDict *FindEntityDefDict(
+		const char *name, bool makeDefault ) const override;
+	void SpawnEntityDef( const idDict &args, idEntity **ent ) override;
+	idEntity *FindEntity( const char *name ) const override;
+	const char *GetUniqueEntityName( const char *classname ) const override;
+
+	void EntityGetOrigin( idEntity *ent, idVec3 &org ) const override;
+	void EntityGetAxis( idEntity *ent, idMat3 &axis ) const override;
+	void EntitySetOrigin( idEntity *ent, const idVec3 &org ) override;
+	void EntitySetAxis( idEntity *ent, const idMat3 &axis ) override;
+	void EntityTranslate( idEntity *ent, const idVec3 &org ) override;
+	const idDict *EntityGetSpawnArgs( idEntity *ent ) const override;
+	void EntityUpdateChangeableSpawnArgs(
+		idEntity *ent, const idDict *dict ) override;
+	void EntityChangeSpawnArgs( idEntity *ent, const idDict *newArgs ) override;
+	void EntityUpdateVisuals( idEntity *ent ) override;
+	void EntitySetModel( idEntity *ent, const char *val ) override;
+	void EntityStopSound( idEntity *ent ) override;
+	void EntityDelete( idEntity *ent ) override;
+	void EntitySetColor( idEntity *ent, const idVec3 color ) override;
+
+	bool PlayerIsValid() const override;
+	void PlayerGetOrigin( idVec3 &org ) const override;
+	void PlayerGetAxis( idMat3 &axis ) const override;
+	void PlayerGetViewAngles( idAngles &angles ) const override;
+	void PlayerGetEyePosition( idVec3 &org ) const override;
+
+	const idDict *MapGetEntityDict( const char *name ) const override;
+	void MapSave( const char *path ) const override;
+	void MapSetEntityKeyVal(
+		const char *name, const char *key, const char *val ) const override;
+	void MapCopyDictToEntity(
+		const char *name, const idDict *dict ) const override;
+	int MapGetUniqueMatchingKeyVals(
+		const char *key, const char *list[], const int max ) const override;
+	void MapAddEntity( const idDict *dict ) const override;
+	int MapGetEntitiesMatchingClassWithString( const char *classname,
+		const char *match, const char *list[], const int max ) const override;
+	void MapRemoveEntity( const char *name ) const override;
+	void MapEntityTranslate( const char *name, const idVec3 &v ) const override;
+};
+
+//============================================================================
+
 extern idGameLocal   gameLocal;
 extern idAnimManager animationLib;
 

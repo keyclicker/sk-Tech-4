@@ -25,14 +25,30 @@ target_compile_options( sktech4-options INTERFACE
 set_property( TARGET sktech4-options
 	PROPERTY INTERFACE_POSITION_INDEPENDENT_CODE ON )
 
-# Applied to the third-party code as well. The vptr check can't see through
-# the module boundary: the engine has no typeinfo for the game's classes.
-# The null check trips on every vertex buffer offset in the OpenGL backend
+# Applied to the third-party code as well
 if( SKTECH4_SANITIZE )
 	add_compile_options(
 		-fsanitize=${SKTECH4_SANITIZE}
-		-fno-sanitize=vptr,null
 		-fno-omit-frame-pointer
 	)
-	add_link_options( -fsanitize=${SKTECH4_SANITIZE} -fno-sanitize=vptr,null )
+	add_link_options( -fsanitize=${SKTECH4_SANITIZE} )
+
+	# The vptr check compares the typeinfo of a class by its address, so the
+	# engine and a game module have to share one. An executable exports its
+	# typeinfo, but not its vtables: a module has its own idlib behind those.
+	# GCC can't make types visible alone.
+	if( SKTECH4_SANITIZE MATCHES "undefined" )
+		if( CMAKE_CXX_COMPILER_ID STREQUAL "Clang" )
+			add_compile_options(
+				-fsanitize=vptr
+				"$<$<COMPILE_LANGUAGE:CXX>:SHELL:-Xclang -ftype-visibility=default>"
+			)
+			add_link_options(
+				-fsanitize=vptr
+				LINKER:--dynamic-list=${CMAKE_CURRENT_LIST_DIR}/typeinfo.syms
+			)
+		else()
+			add_compile_options( -fno-sanitize=vptr )
+		endif()
+	endif()
 endif()

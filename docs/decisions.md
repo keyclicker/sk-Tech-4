@@ -376,3 +376,13 @@ planes, matrices and the numbers of mods are read as vectors everywhere,
 through `ToVec3()` and its kind.
 Passed over: copies in place of the views, in all of the math and in the
 interface that mods use.
+
+## 50. Sanitizers check everything, across the module boundary too
+
+No check is off, and every test halts at the first report. Buffer offsets of
+OpenGL are numbers until the call that wants a pointer. Clang 21 took `vptr`
+out of `undefined`, so `linux-asan` names it. It compares typeinfo by
+address: the executable exports its typeinfo, a module takes it from there.
+`idGameEdit` became an interface with an `idGameEditLocal`, as `idGame` is,
+so that the engine has its typeinfo. A build with GCC goes without `vptr`:
+it can't export types and keep the rest of a module's `idlib` hidden.

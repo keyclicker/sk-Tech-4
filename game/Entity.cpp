@@ -226,14 +226,14 @@ void AddRenderGui(
 
 /*
 ================
-idGameEdit::ParseSpawnArgsToRenderEntity
+idGameEditLocal::ParseSpawnArgsToRenderEntity
 
 parse the static model parameters
 this is the canonical renderEntity parm parsing,
 which should be used by dmap and the editor
 ================
 */
-void idGameEdit::ParseSpawnArgsToRenderEntity(
+void idGameEditLocal::ParseSpawnArgsToRenderEntity(
 	const idDict *args, renderEntity_t *renderEntity ) {
 	int                   i;
 	const char           *temp;
@@ -325,14 +325,14 @@ void idGameEdit::ParseSpawnArgsToRenderEntity(
 
 /*
 ================
-idGameEdit::ParseSpawnArgsToRefSound
+idGameEditLocal::ParseSpawnArgsToRefSound
 
 parse the sound parameters
 this is the canonical refSound parm parsing,
 which should be used by dmap and the editor
 ================
 */
-void idGameEdit::ParseSpawnArgsToRefSound(
+void idGameEditLocal::ParseSpawnArgsToRefSound(
 	const idDict *args, refSound_t *refSound ) {
 	const char *temp;
 
