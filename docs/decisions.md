@@ -503,6 +503,55 @@ Passed over: to call `dmap` inside of `sk4`, which first has to start the game;
 to give the compilers an output for programs, which changes the engine for what
 a few patterns do.
 
+## 60. The toolkit is a library without the engine
+
+`toolkit/` has no `idStr`, no `common` and no cvars. The editor uses it with the
+engine, the gallery and a web page of 1.6 MB without. It has UTF-8 and
+`std::string` where the engine has bytes and `idStr`.
+Passed over: a module on `idlib`, which would bring its heap, its `Error` and its
+encoding into every program; to extend `ui/`, whose format belongs to the game.
+
+## 61. An interface is described again, one event at a time
+
+There is no second copy of the program's data to keep in step, and undo, a
+script or another editor can change the data without telling the interface.
+Known trouble of this style is a picture that is one step behind, and events
+lost between two. So every event has a description of its own, and what it
+changed is described again before anything is drawn. It costs 0.3 ms.
+Passed over: objects with callbacks; one description per picture, as Dear ImGui
+has it.
+
+## 62. The described tree is kept, painting comes after
+
+Widgets write into a tree, not into a list of triangles. So the layout sees all
+before it places anything, the painter alone decides the look, and tests and
+agents read the interface instead of pictures of it.
+Passed over: to draw while describing, which needs sizes before they are known.
+
+## 63. Layout in units, results in whole pixels
+
+At 125 % a row is 27.5 pixels. Rounding in the shader or the painter gives gaps
+and lines of two grey pixels, so the layout hands out whole ones, and what one
+node loses the next one gets.
+Passed over: floating positions with smoothed edges; whole scales only.
+
+## 64. Letters in an atlas by size, fitted vertically
+
+Interface text is small, and an atlas of distance fields is blurred there. A
+picture for each size in use is sharp, and there are few sizes. The outlines are
+moved to the pixel rows by our own few lines, as the hints of a font are more
+than `stb_truetype` reads.
+Passed over: distance fields (MSDF); FreeType and HarfBuzz, which are more code
+than the toolkit, for scripts we don't promise.
+
+## 65. In a page the toolkit takes events from the browser itself
+
+Without SDL. The clipboard and input methods of a browser work with a text field
+that has the focus. SDL has none on a canvas, so neither would work. The engine's
+page keeps SDL. A page has one of the two, so the editor in a page (3.4) will
+have to feed the engine from here.
+Passed over: SDL for both.
+
 ## 70. Operations on maps speak of places in the world
 
 The file has the planes of a brush relative to the origin of its entity, and
