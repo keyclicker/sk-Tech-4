@@ -49,6 +49,11 @@ public:
 	editResult_t<void> Save() { return text.Save(); }
 	editResult_t<void> SaveAs( const std::string &path, bool overwrite );
 
+	// See idEditText::Rebase
+	editResult_t<std::string> Rebase( const std::string &path ) {
+		return text.Rebase( path );
+	}
+
 	// Replace text. Hunks go up and don't overlap. If the text is damaged by
 	// it nothing changes, and the error says where
 	editResult_t<void> Change( editHunks_t hunks );

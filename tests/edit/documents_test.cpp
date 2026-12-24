@@ -2,6 +2,8 @@
 
 #include "../../edit/precompiled.h"
 
+#include "../../edit/EditGesture.h"
+#include "../../edit/EditRecovery.h"
 #include "../../edit/EditSession.h"
 #include "../Test.h"
 #include "TestFolder.h"
@@ -104,6 +106,10 @@ public:
 		}
 		return session.Run( "test.append",
 			idJson::Object( { { "text", text }, { "paths", list } } ) );
+	}
+
+	const std::string &Text( const char *path ) {
+		return ( *session.Documents().Open( path ) )->Text().Bytes();
 	}
 
 	idNoEngine    engine;
@@ -250,4 +256,169 @@ TEST( documents, atomicFailure ) {
 		EDIT_NOT_SUPPORTED );
 	CHECK_EQ( CodeOf( test.session.Finish() ), EDIT_BATCH_FAILED );
 	CHECK_EQ( test.folder.Read( "test/own.txt" ).c_str(), "own\n" );
+}
+
+/*
+==============================================================================
+
+    A session that saves by hand, as an editor does
+
+==============================================================================
+*/
+
+static editCall_t AppendCall( const char *text, const char *path ) {
+	return { "test.append",
+		idJson::Object( { { "text", text },
+			{ "paths", idJson::Array( { idJson( path ) } ) } } ) };
+}
+
+TEST( documents, byHand ) {
+	idTestSession test( EDIT_SAVE_BY_HAND );
+
+	CHECK( test.Append( "a\n", { "own.txt" } ).result.has_value() );
+	CHECK( test.Append( "b\n", { "own.txt" } ).result.has_value() );
+	CHECK_EQ( test.folder.Read( "test/own.txt" ).c_str(), "own\n" );
+
+	const editAnswer_t saved = test.session.Save();
+	CHECK_EQ( saved.result->Find( "files" )->GetArray().size(), 1 );
+	CHECK_EQ( test.folder.Read( "test/own.txt" ).c_str(), "own\na\nb\n" );
+
+	// undo goes back behind a save
+	CHECK( test.session.History().Undo().has_value() );
+	CHECK_EQ( test.session.Documents().ChangedPaths().size(), 1 );
+	CHECK( test.session.Save().result.has_value() );
+	CHECK_EQ( test.folder.Read( "test/own.txt" ).c_str(), "own\na\n" );
+}
+
+TEST( documents, severalAreOneStep ) {
+	idTestSession test( EDIT_SAVE_EACH );
+
+	const std::vector<editCall_t> calls = { AppendCall( "a\n", "own.txt" ),
+		AppendCall( "b\n", "own.txt" ) };
+	const editAnswer_t            answer = test.session.RunAll( "both", calls );
+	CHECK_EQ( answer.result->Find( "results" )->GetArray().size(), 2 );
+	CHECK_EQ( answer.result->Find( "files" )->GetArray().size(), 1 );
+	CHECK_EQ( test.folder.Read( "test/own.txt" ).c_str(), "own\na\nb\n" );
+	CHECK_EQ( test.session.History().Steps().size(), 1 );
+	CHECK_EQ( test.session.History().Steps()[0].name.c_str(), "both" );
+
+	// all or nothing
+	const std::vector<editCall_t> bad = { AppendCall( "c\n", "own.txt" ),
+		AppendCall( "fail", "own.txt" ) };
+	CHECK_EQ( CodeOf( test.session.RunAll( "both", bad ) ), EDIT_NOT_FOUND );
+	CHECK_EQ( test.Text( "own.txt" ).c_str(), "own\na\nb\n" );
+	CHECK_EQ( test.folder.Read( "test/own.txt" ).c_str(), "own\na\nb\n" );
+}
+
+TEST( documents, gesture ) {
+	idTestSession test( EDIT_SAVE_BY_HAND );
+	const auto    call = []( const char *text ) {
+        return std::vector<editCall_t>{ AppendCall( text, "own.txt" ) };
+	};
+
+	{
+		idEditGesture drag( test.session, "drag" );
+		CHECK( drag.Try( call( "1\n" ) ).result.has_value() );
+		CHECK( drag.Try( call( "2\n" ) ).result.has_value() );
+		CHECK_EQ( test.Text( "own.txt" ).c_str(), "own\n2\n" );
+		drag.Commit();
+	}
+	CHECK_EQ( test.session.History().Steps().size(), 1 );
+	CHECK_EQ( test.session.History().Steps()[0].name.c_str(), "drag" );
+
+	// one that fails, and one that is given up
+	{
+		idEditGesture drag( test.session, "drag" );
+		CHECK( drag.Try( call( "3\n" ) ).result.has_value() );
+		CHECK( !drag.Try( call( "fail" ) ).result.has_value() );
+		CHECK_EQ( test.Text( "own.txt" ).c_str(), "own\n2\n" );
+		CHECK( drag.Try( call( "4\n" ) ).result.has_value() );
+	}
+	CHECK_EQ( test.Text( "own.txt" ).c_str(), "own\n2\n" );
+	CHECK_EQ( test.session.History().Steps().size(), 1 );
+}
+
+TEST( documents, theirsAndOurs ) {
+	idTestSession    test( EDIT_SAVE_BY_HAND );
+	idEditDocuments &documents = test.session.Documents();
+
+	CHECK( test.Append( "mine\n", { "own.txt" } ).result.has_value() );
+	documents.Hold( "own.txt" );
+	const idEditDocument *held = *documents.Open( "own.txt" );
+	CHECK( !documents.IsStale( "own.txt" ) );
+
+	test.folder.Write( "test/own.txt", "own\ntheirs\n" );
+	CHECK( documents.IsStale( "own.txt" ) );
+	CHECK_EQ( CodeOf( test.session.Save() ), EDIT_CHANGED_ON_DISK );
+
+	CHECK( documents.TakeTheirs( "own.txt" ).has_value() );
+	CHECK_EQ( held->Text().Bytes().c_str(), "own\ntheirs\n" );
+	CHECK( !documents.IsStale( "own.txt" ) );
+	CHECK( documents.ChangedPaths().empty() );
+
+	// ours is one undo away, and may be saved now
+	CHECK( test.session.History().Undo().has_value() );
+	CHECK_EQ( held->Text().Bytes().c_str(), "own\nmine\n" );
+	CHECK( test.session.Save().result.has_value() );
+	CHECK_EQ( test.folder.Read( "test/own.txt" ).c_str(), "own\nmine\n" );
+
+	// the other way: ours goes over theirs
+	CHECK( test.Append( "more\n", { "own.txt" } ).result.has_value() );
+	test.folder.Write( "test/own.txt", "theirs\n" );
+	CHECK( documents.KeepOurs( "own.txt" ).has_value() );
+	CHECK( test.session.Save().result.has_value() );
+	CHECK_EQ( test.folder.Read( "test/own.txt" ).c_str(), "own\nmine\nmore\n" );
+
+	// one that is held stays the same object
+	test.folder.Write( "test/own.txt", "theirs\n" );
+	CHECK( *documents.Open( "own.txt" ) == held );
+	documents.Release( "own.txt" );
+	CHECK_EQ( test.Text( "own.txt" ).c_str(), "theirs\n" );
+}
+
+TEST( documents, recovery ) {
+	idTestSession  test( EDIT_SAVE_BY_HAND );
+	idEditRecovery ours( test.session );
+	const char    *COPY = ".sk4/unsaved/own.txt";
+
+	CHECK( ours.Found().empty() );
+	CHECK( test.Append( "x\n", { "own.txt", "new.txt" } ).result.has_value() );
+	CHECK( ours.Write().has_value() );
+	CHECK_EQ( test.folder.Read( COPY ).c_str(), "own\nx\n" );
+	CHECK_EQ( test.folder.Read( "test/own.txt" ).c_str(), "own\n" );
+
+	// the next session, after a crash
+	const auto next = [&]( const auto &function ) {
+		idEditSession session(
+			Table(), test.engine, test.session.GetSettings() );
+		idEditRecovery recovery( session );
+		CHECK_EQ( recovery.Found().size(), 2 );
+		function( session, recovery );
+	};
+	next( [&]( idEditSession &session, idEditRecovery &recovery ) {
+		for ( const editUnsaved_t &unsaved : recovery.Found() ) {
+			CHECK( recovery.Fits( unsaved ).value_or( false ) );
+		}
+		// nothing goes until somebody has decided
+		CHECK( recovery.Write().has_value() );
+		CHECK( !test.folder.Read( COPY ).empty() );
+
+		CHECK( recovery.Restore().has_value() );
+		CHECK_EQ( session.Documents().ChangedPaths().size(), 2 );
+		CHECK_EQ( session.History().Steps().size(), 1 );
+	} );
+
+	// somebody has changed the file since
+	test.folder.Write( "test/own.txt", "theirs\n" );
+	next( [&]( idEditSession &, idEditRecovery &recovery ) {
+		CHECK( !recovery.Fits( recovery.Found()[0] ).value_or( true ) );
+		CHECK( recovery.Fits( recovery.Found()[1] ).value_or( false ) );
+	} );
+
+	// what is saved needs no copy
+	test.folder.Write( "test/own.txt", "own\n" );
+	CHECK( test.session.Save().result.has_value() );
+	CHECK( ours.Write().has_value() );
+	CHECK( test.folder.Read( COPY ).empty() );
+	CHECK( idEditRecovery( test.session ).Found().empty() );
 }

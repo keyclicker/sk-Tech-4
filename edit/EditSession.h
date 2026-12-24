@@ -5,9 +5,11 @@
 #include <expected>
 #include <filesystem>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
+#include "EditBatch.h"
 #include "EditDecls.h"
 #include "EditDocuments.h"
 #include "EditLiveGame.h"
@@ -55,9 +57,10 @@ struct editAnswer_t {
 
 // when the changes of an operation get into the files
 enum editSaving_t {
-	EDIT_SAVE_EACH,   // after every operation
-	EDIT_SAVE_AT_END, // all of them in Finish, if none has failed
-	EDIT_SAVE_NEVER   // a dry run: answers have the changes as diffs
+	EDIT_SAVE_EACH,    // after every operation
+	EDIT_SAVE_AT_END,  // all of them in Finish, if none has failed
+	EDIT_SAVE_BY_HAND, // when somebody calls Save
+	EDIT_SAVE_NEVER    // a dry run: answers have the changes as diffs
 };
 
 // What the person or the program at the other end has chosen
@@ -95,6 +98,16 @@ public:
 	// Never throws. Unknown names, wrong parameters and errors of the engine
 	// are answers like any other
 	editAnswer_t Run( std::string_view name, const idJson &parms );
+
+	// Several operations as one step of the history, with a name of its own. If
+	// one fails nothing has changed. The result has `results` with one for
+	// each, and all `files`
+	editAnswer_t RunAll(
+		std::string_view step, std::span<const editCall_t> calls );
+
+	// With EDIT_SAVE_BY_HAND: write what has changed since the last time. The
+	// files are in the answer
+	editAnswer_t Save();
 
 	// The end of a session with EDIT_SAVE_AT_END: write everything or nothing.
 	// The files are in the answer
@@ -172,5 +185,7 @@ private:
 		std::string_view name, const idJson &parms );
 	editResult_t<idJson> RunChange(
 		const idEditOperation &operation, const idEditParms &parms );
+	editResult_t<void> OpenContent();
+	idJson TakeUnsaved();
 	idJson FilesToJson( const std::vector<editFileChange_t> &list ) const;
 };

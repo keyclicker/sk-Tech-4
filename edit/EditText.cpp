@@ -291,6 +291,20 @@ bool idEditText::IsStale() const {
 	return !now || onDisk != StampOf( *now );
 }
 
+editResult_t<std::string> idEditText::Rebase( const std::string &file ) {
+	return ReadBytes( file ).transform( [&]( std::string now ) {
+		path = file;
+		onDisk = StampOf( now );
+		return now;
+	} );
+}
+
+std::string idEditText::DiskStamp() const {
+	return onDisk
+		? std::to_string( onDisk->size ) + "-" + std::to_string( onDisk->hash )
+		: std::string();
+}
+
 /*
 ================
 idEditText::Write

@@ -85,6 +85,31 @@ public:
 	// Give up what isn't saved
 	void CloseChanged();
 
+	//
+	// For a program that has a document open for hours
+	//
+
+	// Somebody has a pointer to the document. Open gives it as it is until
+	// then, whatever is on disk
+	void Hold( std::string_view path );
+	void Release( std::string_view path );
+
+	// Whether somebody else has written the file since it was read. This reads
+	// all of it
+	bool IsStale( std::string_view path ) const;
+	// Take what is on disk now, as a step of the history. Ours can be undone
+	editResult_t<void> TakeTheirs( std::string_view path );
+	// The next save overwrites what is on disk now
+	editResult_t<void> KeepOurs( std::string_view path );
+
+	// Another text for an open document, by one change
+	editResult_t<void> ChangeAll(
+		std::string_view path, std::string_view bytes );
+
+	// What a document was made from, whatever has been changed since. Two
+	// sessions have the same if they began with the same file
+	std::string BaseOf( std::string_view path ) const;
+
 private:
 	struct entry_t {
 		std::string                     path;
@@ -94,6 +119,7 @@ private:
 		bool   isOutside = false;
 		size_t sourceHash = 0;
 
+		bool isHeld = false;    // by a pointer
 		bool isNew = false;     // the engine has no such file
 		bool isCreated = false; // since the last TakeChanges
 

@@ -222,7 +222,7 @@ editResult_t<idEditDocument *> idEditDocuments::Open( std::string_view path ) {
 	}
 
 	if ( const entry_t *entry = Find( *normal ) ) {
-		if ( entry->isOutside || IsChanged( *entry )
+		if ( entry->isHeld || entry->isOutside || IsChanged( *entry )
 			|| !entry->document->Text().IsStale() ) {
 			return entry->document.get();
 		}
@@ -303,6 +303,126 @@ void idEditDocuments::DropCreated() {
 
 void idEditDocuments::CloseChanged() {
 	std::erase_if( entries, IsChanged );
+}
+
+/*
+==============================================================================
+
+    Together with others
+
+==============================================================================
+*/
+
+void idEditDocuments::Hold( std::string_view path ) {
+	if ( entry_t *entry = Find( path ) ) {
+		entry->isHeld = true;
+	}
+}
+
+void idEditDocuments::Release( std::string_view path ) {
+	if ( entry_t *entry = Find( path ) ) {
+		entry->isHeld = false;
+	}
+}
+
+bool idEditDocuments::IsStale( std::string_view path ) const {
+	const entry_t *entry = Find( path );
+	if ( !entry ) {
+		return false;
+	}
+
+	std::error_code error;
+	return entry->isOutside
+		? !contentFolder.empty() && fs::exists( Target( *entry ), error )
+		: entry->document->Text().IsStale();
+}
+
+/*
+================
+WholeChange
+
+From one text to another. What is the same at both ends stays, and with it the
+ids of what is there
+================
+*/
+static editHunk_t WholeChange(
+	std::string_view before, std::string_view after ) {
+	const size_t shorter = std::min( before.size(), after.size() );
+	size_t       first = 0;
+	while ( first < shorter && before[first] == after[first] ) {
+		first++;
+	}
+	size_t last = 0;
+	while ( last < shorter - first
+		&& before[before.size() - 1 - last]
+			== after[after.size() - 1 - last] ) {
+		last++;
+	}
+	return { first,
+		std::string( before.substr( first, before.size() - first - last ) ),
+		std::string( after.substr( first, after.size() - first - last ) ) };
+}
+
+editResult_t<void> idEditDocuments::ChangeAll(
+	std::string_view path, std::string_view bytes ) {
+	entry_t *entry = Find( path );
+	if ( !entry ) {
+		return EditFail(
+			EDIT_NOT_FOUND, "it is not open", std::string( path ) );
+	}
+	return entry->document->Change(
+		{ WholeChange( entry->document->Text().Bytes(), bytes ) } );
+}
+
+editResult_t<void> idEditDocuments::TakeTheirs( std::string_view path ) {
+	entry_t *entry = Find( path );
+	if ( !entry ) {
+		return EditFail(
+			EDIT_NOT_FOUND, "it is not open", std::string( path ) );
+	}
+
+	const fs::path file = Target( *entry );
+	return idEditText::Load( file.string() )
+		.and_then( [&]( const idEditText &theirs ) {
+			return ChangeAll( path, theirs.Bytes() );
+		} )
+		.and_then( [&] { return KeepOurs( path ); } );
+}
+
+/*
+================
+idEditDocuments::KeepOurs
+
+If somebody has deleted the file there is nothing to compare with later, so it
+is written again now
+================
+*/
+editResult_t<void> idEditDocuments::KeepOurs( std::string_view path ) {
+	entry_t *entry = Find( path );
+	if ( !entry ) {
+		return EditFail(
+			EDIT_NOT_FOUND, "it is not open", std::string( path ) );
+	}
+
+	const std::string file = Target( *entry ).string();
+	std::error_code   error;
+	const auto        kept = fs::exists( file, error )
+			   ? entry->document->Rebase( file ).transform( []( const auto & ) {} )
+			   : entry->document->SaveAs( file, true );
+	if ( kept ) {
+		entry->isOutside = false;
+		entry->isNew = false;
+	}
+	return kept;
+}
+
+std::string idEditDocuments::BaseOf( std::string_view path ) const {
+	const entry_t *entry = Find( path );
+	if ( !entry || entry->isNew ) {
+		return {};
+	}
+	return entry->isOutside ? "game-" + std::to_string( entry->sourceHash )
+							: entry->document->Text().DiskStamp();
 }
 
 /*
