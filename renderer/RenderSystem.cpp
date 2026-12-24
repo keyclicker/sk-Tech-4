@@ -112,9 +112,6 @@ static void R_PerformanceCounters() {
 		int m1 = frameData ? frameData->memoryHighwater : 0;
 		common->Printf( "frameData: %i (%i)\n", R_CountFrameData(), m1 );
 	}
-	if ( r_showLightScale.GetBool() ) {
-		common->Printf( "lightScale: %f\n", backEnd.pc.maxLightValue );
-	}
 
 	memset( &tr.pc, 0, sizeof( tr.pc ) );
 	memset( &backEnd.pc, 0, sizeof( backEnd.pc ) );
@@ -234,7 +231,6 @@ r_lockSurfaces allows a developer to move around
 without changing the composition of the scene, including
 culling.  The only thing that is modified is the
 view position and axis, no front end work is done at all
-
 
 Add the stored off command again, so the new rendering will use EXACTLY
 the same surfaces, including all the culling, even though the transformation
@@ -520,27 +516,6 @@ void idRenderSystemLocal::DrawBigStringExt( int x, int y, const char *string,
 //============================================================================
 
 /*
-==================
-SetBackEndRenderer
-
-Check for changes in the back end renderSystem, possibly invalidating cached
-data
-==================
-*/
-void idRenderSystemLocal::SetBackEndRenderer() {
-	if ( !r_renderer.IsModified() ) {
-		return;
-	}
-
-	// ARB2 is the only path left, whatever an old config asks for
-	backEndRenderer = BE_ARB2;
-	backEndRendererHasVertexPrograms = true;
-	backEndRendererMaxLight = 999;
-
-	r_renderer.ClearModified();
-}
-
-/*
 ====================
 BeginFrame
 ====================
@@ -551,9 +526,6 @@ void idRenderSystemLocal::BeginFrame( int windowWidth, int windowHeight ) {
 	if ( !glConfig.isInitialized ) {
 		return;
 	}
-
-	// determine which back end we will use
-	SetBackEndRenderer();
 
 	guiModel->Clear();
 

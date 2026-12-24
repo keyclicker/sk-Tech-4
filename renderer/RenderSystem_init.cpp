@@ -44,8 +44,6 @@ glconfig_t glConfig;
 
 idRenderBackend *backend;
 
-static void GfxInfo_f();
-
 // the first one is the default
 static const char *r_backendArgs[] = {
 #ifdef SKTECH4_GL
@@ -57,7 +55,6 @@ static const char *r_backendArgs[] = {
 	"null",
 	nullptr,
 };
-const char *r_rendererArgs[] = { "best", "arb2", nullptr };
 
 idCVar r_useLightPortalFlow( "r_useLightPortalFlow", "1",
 	CVAR_RENDERER | CVAR_BOOL,
@@ -95,9 +92,6 @@ idCVar r_useNodeCommonChildren( "r_useNodeCommonChildren", "1",
 idCVar r_useShadowProjectedCull( "r_useShadowProjectedCull", "1",
 	CVAR_RENDERER | CVAR_BOOL,
 	"discard triangles outside light volume before shadowing" );
-idCVar r_useShadowVertexProgram( "r_useShadowVertexProgram", "1",
-	CVAR_RENDERER | CVAR_BOOL,
-	"do the shadow projection in the vertex program on capable cards" );
 idCVar r_useShadowSurfaceScissor( "r_useShadowSurfaceScissor", "1",
 	CVAR_RENDERER | CVAR_BOOL,
 	"scissor shadows by the scissor rect of the interaction surfaces" );
@@ -118,8 +112,6 @@ idCVar r_useIndexBuffers( "r_useIndexBuffers", "1",
 
 idCVar r_useStateCaching( "r_useStateCaching", "1", CVAR_RENDERER | CVAR_BOOL,
 	"avoid redundant state changes in GL_*() calls" );
-idCVar r_useInfiniteFarZ( "r_useInfiniteFarZ", "1", CVAR_RENDERER | CVAR_BOOL,
-	"use the no-far-clip-plane trick" );
 
 idCVar r_znear( "r_znear", "3", CVAR_RENDERER | CVAR_FLOAT,
 	"near Z clip plane distance", 0.001f, 200.0f );
@@ -141,9 +133,6 @@ idCVar r_brightness( "r_brightness", "1",
 idCVar r_backend( "r_backend", r_backendArgs[0], CVAR_RENDERER | CVAR_INIT,
 	"graphics API", r_backendArgs,
 	idCmdSystem::ArgCompletion_String<r_backendArgs> );
-idCVar r_renderer( "r_renderer", "best", CVAR_RENDERER | CVAR_ARCHIVE,
-	"hardware specific renderer path to use", r_rendererArgs,
-	idCmdSystem::ArgCompletion_String<r_rendererArgs> );
 
 idCVar r_jitter( "r_jitter", "0", CVAR_RENDERER | CVAR_BOOL,
 	"randomly subpixel jitter the projection matrix" );
@@ -152,9 +141,6 @@ idCVar r_skipSuppress( "r_skipSuppress", "0", CVAR_RENDERER | CVAR_BOOL,
 	"ignore the per-view suppressions" );
 idCVar r_skipPostProcess( "r_skipPostProcess", "0", CVAR_RENDERER | CVAR_BOOL,
 	"skip all post-process renderings" );
-idCVar r_skipLightScale( "r_skipLightScale", "0", CVAR_RENDERER | CVAR_BOOL,
-	"don't do any post-interaction light scaling, makes things dim on "
-	"low-dynamic range cards" );
 idCVar r_skipInteractions( "r_skipInteractions", "0", CVAR_RENDERER | CVAR_BOOL,
 	"skip all light/surface interaction drawing" );
 idCVar r_skipDynamicTextures( "r_skipDynamicTextures", "0",
@@ -197,10 +183,6 @@ idCVar r_skipDiffuse(
 idCVar r_skipROQ(
 	"r_skipROQ", "0", CVAR_RENDERER | CVAR_BOOL, "skip ROQ decoding" );
 
-idCVar r_ignore( "r_ignore", "0", CVAR_RENDERER,
-	"used for random debugging without defining new vars" );
-idCVar r_ignore2( "r_ignore2", "0", CVAR_RENDERER,
-	"used for random debugging without defining new vars" );
 idCVar r_usePreciseTriangleInteractions( "r_usePreciseTriangleInteractions",
 	"0", CVAR_RENDERER | CVAR_BOOL,
 	"1 = do winding clipping to determine if each ambiguous tri should be "
@@ -271,8 +253,6 @@ idCVar r_testGamma( "r_testGamma", "0", CVAR_RENDERER | CVAR_FLOAT,
 	"if > 0 draw a grid pattern to test gamma levels", 0, 195 );
 idCVar r_testGammaBias( "r_testGammaBias", "0", CVAR_RENDERER | CVAR_FLOAT,
 	"if > 0 draw a grid pattern to test gamma levels" );
-idCVar r_testStepGamma( "r_testStepGamma", "0", CVAR_RENDERER | CVAR_FLOAT,
-	"if > 0 draw a grid pattern to test gamma levels" );
 idCVar r_lightScale( "r_lightScale", "2", CVAR_RENDERER | CVAR_FLOAT,
 	"all light intensities are multiplied by this" );
 idCVar r_lightSourceRadius( "r_lightSourceRadius", "0",
@@ -296,8 +276,6 @@ idCVar r_screenFraction( "r_screenFraction", "100",
 	CVAR_RENDERER | CVAR_INTEGER,
 	"for testing fill rate, the resolution of the entire screen can be "
 	"changed" );
-idCVar r_demonstrateBug( "r_demonstrateBug", "0", CVAR_RENDERER | CVAR_BOOL,
-	"used during development to show IHV's their problems" );
 idCVar r_usePortals( "r_usePortals", "1", CVAR_RENDERER | CVAR_BOOL,
 	" 1 = use portals to perform area culling, otherwise draw everything" );
 idCVar r_singleLight( "r_singleLight", "-1", CVAR_RENDERER | CVAR_INTEGER,
@@ -330,8 +308,6 @@ idCVar r_showDemo( "r_showDemo", "0", CVAR_RENDERER | CVAR_BOOL,
 	"report reads and writes to the demo file" );
 idCVar r_showDynamic( "r_showDynamic", "0", CVAR_RENDERER | CVAR_BOOL,
 	"report stats on dynamic surface generation" );
-idCVar r_showLightScale( "r_showLightScale", "0", CVAR_RENDERER | CVAR_BOOL,
-	"report the scale factor applied to drawing for overbrights" );
 idCVar r_showDefs( "r_showDefs", "0", CVAR_RENDERER | CVAR_BOOL,
 	"report the number of modeDefs and lightDefs in view" );
 idCVar r_showTrace( "r_showTrace", "0", CVAR_RENDERER | CVAR_INTEGER,
@@ -343,8 +319,6 @@ idCVar r_showIntensity( "r_showIntensity", "0", CVAR_RENDERER | CVAR_BOOL,
 idCVar r_showImages( "r_showImages", "0", CVAR_RENDERER | CVAR_INTEGER,
 	"1 = show all images instead of rendering, 2 = show in proportional size",
 	0, 2, idCmdSystem::ArgCompletion_Integer<0, 2> );
-idCVar r_showSmp( "r_showSmp", "0", CVAR_RENDERER | CVAR_BOOL,
-	"show which end (front or back) is blocking" );
 idCVar r_showLights( "r_showLights", "0", CVAR_RENDERER | CVAR_INTEGER,
 	"1 = just print volumes numbers, highlighting ones covering the view, 2 = "
 	"also draw planes of each volume, 3 = also draw edges of each volume",
@@ -606,10 +580,6 @@ static void R_InitBackend() {
 
 	// allocate the vertex buffers
 	vertexCache.Init();
-
-	// select which renderSystem we are going to use
-	r_renderer.SetModified();
-	tr.SetBackEndRenderer();
 
 	// allocate the frame data, which may be more if smp is enabled
 	R_InitFrameData();
@@ -1850,9 +1820,6 @@ void idRenderSystemLocal::Clear() {
 	viewportOffset[1] = 0;
 	tiledViewport[0] = 0;
 	tiledViewport[1] = 0;
-	backEndRenderer = BE_BAD;
-	backEndRendererHasVertexPrograms = false;
-	backEndRendererMaxLight = 1.0f;
 	ambientLightVector.Zero();
 	sortOffset = 0;
 	worlds.Clear();
@@ -1920,11 +1887,6 @@ void idRenderSystemLocal::Init() {
 	identitySpace.modelMatrix[1 * 4 + 1] = 1.0f;
 	identitySpace.modelMatrix[2 * 4 + 2] = 1.0f;
 
-	// determine which back end we will use
-	// ??? this is invalid here as there is not enough information to set it up
-	// correctly
-	SetBackEndRenderer();
-
 	common->Printf( "renderSystem initialized.\n" );
 	common->Printf( "--------------------------------------\n" );
 }
@@ -1939,8 +1901,6 @@ void idRenderSystemLocal::Shutdown() {
 
 	// without a renderer there's nothing to refresh
 	common->SetRefreshOnPrint( false );
-
-	R_DoneFreeType();
 
 	if ( glConfig.isInitialized ) {
 		globalImages->PurgeAllImages();

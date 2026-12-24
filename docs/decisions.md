@@ -356,3 +356,12 @@ Gone with the rewrite, as nothing used them: the partial image cache with its
 background loading (off by default), the batch for an offline DDS compressor,
 3D textures, and the generators of NV20 cards. DDS files still load, and
 `image_writePrecompressedTextures` still writes them.
+
+## 42. One path for lighting: no light scale, no CPU shadow projection
+
+ARB2 was the only path left, but `r_renderer` still chose it, and code for
+cards without vertex programs was still behind it: lighting vectors and
+specular coordinates made on the CPU, shadow volumes projected on the CPU
+(`r_useShadowVertexProgram 0`), and passes that brightened the screen after
+lights beyond 1.0. id's ARB2 path set that limit to 999, where no light goes.
+The cvars went with it, an old config that sets them does no harm.

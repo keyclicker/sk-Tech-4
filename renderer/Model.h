@@ -68,12 +68,6 @@ struct dominantTri_t {
 	float     normalizationScale[3];
 };
 
-struct lightingCache_t {
-	// this is the statically computed vector to the light
-	// in texture space for cards without vertex programs
-	idVec3 localLightVector;
-};
-
 struct shadowCache_t {
 	idVec4 xyz; // we use homogenous coordinate tricks
 };
@@ -151,10 +145,9 @@ struct srfTriangles_t {
 	srfTriangles_t *nextDeferredFree; // chain of tris to free next frame
 
 	// data in vertex object space, not directly readable by the CPU
-	struct vertCache_t *indexCache;    // int
-	struct vertCache_t *ambientCache;  // idDrawVert
-	struct vertCache_t *lightingCache; // lightingCache_t
-	struct vertCache_t *shadowCache;   // shadowCache_t
+	struct vertCache_t *indexCache;   // int
+	struct vertCache_t *ambientCache; // idDrawVert
+	struct vertCache_t *shadowCache;  // shadowCache_t
 };
 
 using idTriList = idList<srfTriangles_t *>;

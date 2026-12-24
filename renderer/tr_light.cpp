@@ -75,46 +75,6 @@ bool R_CreateAmbientCache( srfTriangles_t *tri, bool needsLighting ) {
 
 /*
 ==================
-R_CreateLightingCache
-
-Returns false if the cache couldn't be allocated, in which case the surface
-should be skipped.
-==================
-*/
-bool R_CreateLightingCache( const idRenderEntityLocal *ent,
-	const idRenderLightLocal *light, srfTriangles_t *tri ) {
-	idVec3 localLightOrigin;
-
-	// fogs and blends don't need light vectors
-	if ( light->lightShader->IsFogLight()
-		|| light->lightShader->IsBlendLight() ) {
-		return true;
-	}
-
-	// not needed if we have vertex programs
-	if ( tr.backEndRendererHasVertexPrograms ) {
-		return true;
-	}
-
-	R_GlobalPointToLocal(
-		ent->modelMatrix, light->globalLightOrigin, localLightOrigin );
-
-	int size = tri->ambientSurface->numVerts * sizeof( lightingCache_t );
-	lightingCache_t *cache = (lightingCache_t *)_alloca16( size );
-
-	SIMDProcessor->CreateTextureSpaceLightVectors( &cache[0].localLightVector,
-		localLightOrigin, tri->ambientSurface->verts,
-		tri->ambientSurface->numVerts, tri->indexes, tri->numIndexes );
-
-	vertexCache.Alloc( cache, size, &tri->lightingCache );
-	if ( !tri->lightingCache ) {
-		return false;
-	}
-	return true;
-}
-
-/*
-==================
 R_CreatePrivateShadowCache
 
 This is used only for a specific light
@@ -260,36 +220,6 @@ void R_WobbleskyTexGen( drawSurf_t *surf, const idVec3 &viewOrg ) {
 
 		R_LocalPointToGlobal( transform, v, texCoords[i] );
 	}
-
-	surf->dynamicTexCoords = vertexCache.AllocFrameTemp( texCoords, size );
-}
-
-/*
-=================
-R_SpecularTexGen
-
-Calculates the specular coordinates for cards without vertex programs.
-=================
-*/
-static void R_SpecularTexGen(
-	drawSurf_t *surf, const idVec3 &globalLightOrigin, const idVec3 &viewOrg ) {
-	const srfTriangles_t *tri;
-	idVec3                localLightOrigin;
-	idVec3                localViewOrigin;
-
-	R_GlobalPointToLocal(
-		surf->space->modelMatrix, globalLightOrigin, localLightOrigin );
-	R_GlobalPointToLocal( surf->space->modelMatrix, viewOrg, localViewOrigin );
-
-	tri = surf->geo;
-
-	// FIXME: change to 3 component?
-	int     size = tri->numVerts * sizeof( idVec4 );
-	idVec4 *texCoords = (idVec4 *)_alloca16( size );
-
-	SIMDProcessor->CreateSpecularTextureCoords( texCoords, localLightOrigin,
-		localViewOrigin, tri->verts, tri->numVerts, tri->indexes,
-		tri->numIndexes );
 
 	surf->dynamicTexCoords = vertexCache.AllocFrameTemp( texCoords, size );
 }
@@ -662,18 +592,6 @@ void R_LinkLightSurf( const drawSurf_t **link, const srfTriangles_t *tri,
 			shader->EvaluateRegisters( regs,
 				space->entityDef->parms.shaderParms, tr.viewDef,
 				space->entityDef->parms.referenceSound );
-		}
-
-		// calculate the specular coordinates if we aren't using vertex programs
-		if ( !tr.backEndRendererHasVertexPrograms
-			&& !r_skipSpecular.GetBool() ) {
-			R_SpecularTexGen( drawSurf, light->globalLightOrigin,
-				tr.viewDef->renderView.vieworg );
-			// if we failed to allocate space for the specular calculations,
-			// drop the surface
-			if ( !drawSurf->dynamicTexCoords ) {
-				return;
-			}
 		}
 	}
 

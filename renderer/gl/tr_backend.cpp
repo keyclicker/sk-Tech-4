@@ -197,18 +197,6 @@ void GL_TexEnv( int env ) {
 }
 
 /*
-=================
-GL_ClearStateDelta
-
-Clears the state delta bits, so the next GL_State
-will set every item
-=================
-*/
-void GL_ClearStateDelta() {
-	glState.forceGlState = true;
-}
-
-/*
 ====================
 GL_State
 

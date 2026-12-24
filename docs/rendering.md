@@ -142,8 +142,8 @@ Rules:
 |---|---|
 | `tr_backend.cpp`, `draw_common.cpp`, `draw_arb2.cpp`, `tr_rendertools.cpp`, `MegaTexture.cpp`, `qgl*.h`, `glext.h` | `gl/`, same names |
 | `tr_render.cpp`: draw helpers, matrix and depth hacks | `gl/tr_render.cpp` |
-| `tr_render.cpp`: `RB_CreateSingleDrawInteractions`, `R_SetDrawInteraction`, `RB_GetShaderTextureMatrix`; `RB_DetermineLightScale`, `RB_BakeTextureMatrixIntoTexgen` | shared `tr_backend_common.cpp` |
-| `backEndState_t` | shared part: `viewDef`, `currentSpace`, `pc`, light scale. `glState_t` goes to `gl/` |
+| `tr_render.cpp`: `RB_CreateSingleDrawInteractions`, `R_SetDrawInteraction`, `RB_GetShaderTextureMatrix`, `RB_BakeTextureMatrixIntoTexgen` | shared `tr_backend_common.cpp` |
+| `backEndState_t` | shared part: `viewDef`, `currentSpace`, `pc`. `glState_t` goes to `gl/` |
 | `R_InitOpenGL`, extension checks, `R_CheckPortableExtensions` | `gl/RenderBackendGL.cpp` |
 | `idImage` loading, `R_MipMap`, downsizing, hashing, DDS parsing | stays |
 | `idImage` upload, sampler, `Bind`, `CopyFramebuffer`, `UploadScratch` | `gl/Image_gl.cpp` |

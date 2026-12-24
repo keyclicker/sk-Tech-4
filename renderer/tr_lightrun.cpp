@@ -376,19 +376,16 @@ void R_DeriveLightData( idRenderLightLocal *light ) {
 	// get the falloff image
 	light->falloffImage = light->lightShader->LightFalloffImage();
 	if ( !light->falloffImage ) {
-		// use the falloff from the default shader of the correct type
-		const idMaterial *defaultShader;
-
-		if ( light->parms.pointLight ) {
-			defaultShader =
-				declManager->FindMaterial( "lights/defaultPointLight" );
-			light->falloffImage = defaultShader->LightFalloffImage();
-		} else {
-			// projected lights by default don't diminish with distance
-			defaultShader =
-				declManager->FindMaterial( "lights/defaultProjectedLight" );
-			light->falloffImage = defaultShader->LightFalloffImage();
-		}
+		// use the falloff from the default shader of the correct type,
+		// projected lights by default don't diminish with distance
+		const idMaterial *defaultShader = declManager->FindMaterial(
+			light->parms.pointLight ? "lights/defaultPointLight"
+									: "lights/defaultProjectedLight" );
+		light->falloffImage = defaultShader->LightFalloffImage();
+	}
+	if ( !light->falloffImage ) {
+		// content without id's default lights
+		light->falloffImage = globalImages->noFalloffImage;
 	}
 
 	// set the projection
@@ -513,28 +510,6 @@ void R_CreateLightRefs( idRenderLightLocal *light ) {
 		// push these points down the BSP tree into areas
 		light->world->PushVolumeIntoTree(
 			nullptr, light, tri->numVerts, points );
-	}
-}
-
-/*
-===============
-R_RenderLightFrustum
-
-Called by the editor and dmap to operate on light volumes
-===============
-*/
-void R_RenderLightFrustum(
-	const renderLight_t &renderLight, idPlane lightFrustum[6] ) {
-	idRenderLightLocal fakeLight;
-
-	fakeLight.parms = renderLight;
-
-	R_DeriveLightData( &fakeLight );
-
-	R_FreeStaticTriSurf( fakeLight.frustumTris );
-
-	for ( int i = 0; i < 6; i++ ) {
-		lightFrustum[i] = fakeLight.frustum[i];
 	}
 }
 

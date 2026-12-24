@@ -55,8 +55,6 @@ These have callers in the game or the engine.
   be one group are two. **Pinned** as above.
 - `tools/compilers/aas/AASReach.cpp`: a jump out of the water has the edge of
   the floor below. **Pinned** as above.
-- `renderer/gl/draw_arb2.cpp:103` `RB_ARB2_DrawInteraction`: a light material
-  without a falloff image crashes when it is bound.
 - `renderer/Image_init.cpp` `R_FogImage`: the corners of the fog image wrap
   from opaque to clear. Stays, it is the picture id shipped.
 

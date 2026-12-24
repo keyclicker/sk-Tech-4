@@ -36,43 +36,77 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../idlib/precompiled.h"
 
+#include <bit>
+
+#include "ByteReader.h"
 #include "tr_local.h"
 
-#define FILESIZE_fontInfo_t ( 20548 )
-
-static int   fdOffset;
-static byte *fdFile;
+// a fontImage_*.dat is a fontInfo_t with 32 bit pointers
+const int FONT_FILE_SIZE = 20548;
 
 /*
 ============
-readInt
+R_LoadFont
+
+The images of a font are named fonts/<image>, they live in its own directory
 ============
 */
-int readInt() {
-	int i = fdFile[fdOffset] + ( fdFile[fdOffset + 1] << 8 )
-		+ ( fdFile[fdOffset + 2] << 16 ) + ( fdFile[fdOffset + 3] << 24 );
-	fdOffset += 4;
-	return i;
-}
+static bool R_LoadFont( const char *fontName, int pointSize, fontInfo_t &font,
+	int &maxWidth, int &maxHeight ) {
+	const idStr name = va( "%s/fontImage_%i.dat", fontName, pointSize );
+	idStr::Copynz( font.name, name, sizeof( font.name ) );
 
-union poor {
-	byte  fred[4];
-	float ffred;
-};
+	void     *file = nullptr;
+	const int length = fileSystem->ReadFile( name, &file, nullptr );
+	if ( length != FONT_FILE_SIZE ) {
+		common->Warning(
+			"RegisterFont: couldn't find font: '%s'", name.c_str() );
+		if ( file ) {
+			fileSystem->FreeFile( file );
+		}
+		return false;
+	}
 
-/*
-============
-readFloat
-============
-*/
-float readFloat() {
-	poor me;
-	me.fred[0] = fdFile[fdOffset + 0];
-	me.fred[1] = fdFile[fdOffset + 1];
-	me.fred[2] = fdFile[fdOffset + 2];
-	me.fred[3] = fdFile[fdOffset + 3];
-	fdOffset += 4;
-	return me.ffred;
+	idByteReader in( { static_cast<const byte *>( file ), FONT_FILE_SIZE } );
+	const auto readFloat = [&in] { return std::bit_cast<float>( in.Long() ); };
+
+	for ( glyphInfo_t &glyph : font.glyphs ) {
+		glyph.height = in.Long();
+		glyph.top = in.Long();
+		glyph.bottom = in.Long();
+		glyph.pitch = in.Long();
+		glyph.xSkip = in.Long();
+		glyph.imageWidth = in.Long();
+		glyph.imageHeight = in.Long();
+		glyph.s = readFloat();
+		glyph.t = readFloat();
+		glyph.s2 = readFloat();
+		glyph.t2 = readFloat();
+		in.Skip( 4 ); // the pointer to the material
+
+		const int prefix = idStr::Length( "fonts/" );
+		const int nameLength = sizeof( glyph.shaderName ) - prefix;
+		in.Skip( prefix );
+		memcpy( glyph.shaderName, in.Left().data(), nameLength );
+		glyph.shaderName[nameLength] = '\0';
+		in.Skip( nameLength );
+	}
+	font.glyphScale = readFloat();
+
+	fileSystem->FreeFile( file );
+
+	for ( int i = GLYPH_START; i < GLYPH_END; i++ ) {
+		glyphInfo_t &glyph = font.glyphs[i];
+
+		glyph.glyph = declManager->FindMaterial(
+			va( "%s/%s", fontName, glyph.shaderName ) );
+		glyph.glyph->SetSort( SS_GUI );
+
+		maxWidth = Max( maxWidth, glyph.xSkip );
+		maxHeight = Max( maxHeight, glyph.height );
+	}
+
+	return true;
 }
 
 /*
@@ -84,139 +118,12 @@ Loads 3 point sizes, 12, 24, and 48
 */
 bool idRenderSystemLocal::RegisterFont(
 	const char *fontName, fontInfoEx_t &font ) {
-	void     *faceData;
-	ID_TIME_T ftime;
-	int       i, len, fontCount;
-	char      name[1024];
-
-	int pointSize = 12;
-	/*
-	if ( registeredFontCount >= MAX_FONTS ) {
-	    common->Warning( "RegisterFont: Too many fonts registered already." );
-	    return false;
-	}
-
-	int pointSize = 12;
-	idStr::snPrintf( name, sizeof(name), "%s/fontImage_%i.dat", fontName,
-	    pointSize );
-	for ( i = 0; i < registeredFontCount; i++ ) {
-	    if ( idStr::Icmp(name, registeredFont[i].fontInfoSmall.name) == 0 ) {
-	        memcpy( &font, &registeredFont[i], sizeof( fontInfoEx_t ) );
-	        return true;
-	    }
-	}
-*/
-
 	memset( &font, 0, sizeof( font ) );
 
-	for ( fontCount = 0; fontCount < 3; fontCount++ ) {
-		if ( fontCount == 0 ) {
-			pointSize = 12;
-		} else if ( fontCount == 1 ) {
-			pointSize = 24;
-		} else {
-			pointSize = 48;
-		}
-		// we also need to adjust the scale based on point size relative to 48
-		// points as the ui scaling is based on a 48 point font change the scale
-		// to be relative to 1 based on 72 dpi ( so dpi of 144 means a scale of
-		// .5 )
-		float glyphScale = 1.0f;
-		glyphScale *= 48.0f / pointSize;
-
-		idStr::snPrintf(
-			name, sizeof( name ), "%s/fontImage_%i.dat", fontName, pointSize );
-
-		fontInfo_t *outFont;
-		if ( fontCount == 0 ) {
-			outFont = &font.fontInfoSmall;
-		} else if ( fontCount == 1 ) {
-			outFont = &font.fontInfoMedium;
-		} else {
-			outFont = &font.fontInfoLarge;
-		}
-
-		idStr::Copynz( outFont->name, name, sizeof( outFont->name ) );
-
-		len = fileSystem->ReadFile( name, nullptr, &ftime );
-		if ( len != FILESIZE_fontInfo_t ) {
-			common->Warning( "RegisterFont: couldn't find font: '%s'", name );
-			return false;
-		}
-
-		fileSystem->ReadFile( name, &faceData, &ftime );
-		fdOffset = 0;
-		fdFile = reinterpret_cast<unsigned char *>( faceData );
-		for ( i = 0; i < GLYPHS_PER_FONT; i++ ) {
-			outFont->glyphs[i].height = readInt();
-			outFont->glyphs[i].top = readInt();
-			outFont->glyphs[i].bottom = readInt();
-			outFont->glyphs[i].pitch = readInt();
-			outFont->glyphs[i].xSkip = readInt();
-			outFont->glyphs[i].imageWidth = readInt();
-			outFont->glyphs[i].imageHeight = readInt();
-			outFont->glyphs[i].s = readFloat();
-			outFont->glyphs[i].t = readFloat();
-			outFont->glyphs[i].s2 = readFloat();
-			outFont->glyphs[i].t2 = readFloat();
-			int junk /* font.glyphs[i].glyph */ = readInt();
-			// FIXME: the +6, -6 skips the embedded fonts/
-			memcpy(
-				outFont->glyphs[i].shaderName, &fdFile[fdOffset + 6], 32 - 6 );
-			fdOffset += 32;
-		}
-		outFont->glyphScale = readFloat();
-
-		int mw = 0;
-		int mh = 0;
-		for ( i = GLYPH_START; i < GLYPH_END; i++ ) {
-			idStr::snPrintf( name, sizeof( name ), "%s/%s", fontName,
-				outFont->glyphs[i].shaderName );
-			outFont->glyphs[i].glyph = declManager->FindMaterial( name );
-			outFont->glyphs[i].glyph->SetSort( SS_GUI );
-			if ( mh < outFont->glyphs[i].height ) {
-				mh = outFont->glyphs[i].height;
-			}
-			if ( mw < outFont->glyphs[i].xSkip ) {
-				mw = outFont->glyphs[i].xSkip;
-			}
-		}
-		if ( fontCount == 0 ) {
-			font.maxWidthSmall = mw;
-			font.maxHeightSmall = mh;
-		} else if ( fontCount == 1 ) {
-			font.maxWidthMedium = mw;
-			font.maxHeightMedium = mh;
-		} else {
-			font.maxWidthLarge = mw;
-			font.maxHeightLarge = mh;
-		}
-		fileSystem->FreeFile( faceData );
-	}
-
-	// memcpy( &registeredFont[registeredFontCount++], &font, sizeof(
-	// fontInfoEx_t ) );
-
-	return true;
-
-	common->Warning( "RegisterFont: couldn't load FreeType code %s", name );
-	return true;
-}
-
-/*
-============
-R_InitFreeType
-============
-*/
-void R_InitFreeType() {
-	//	registeredFontCount = 0;
-}
-
-/*
-============
-R_DoneFreeType
-============
-*/
-void R_DoneFreeType() {
-	//	registeredFontCount = 0;
+	return R_LoadFont( fontName, 12, font.fontInfoSmall, font.maxWidthSmall,
+			   font.maxHeightSmall )
+		&& R_LoadFont( fontName, 24, font.fontInfoMedium, font.maxWidthMedium,
+			font.maxHeightMedium )
+		&& R_LoadFont( fontName, 48, font.fontInfoLarge, font.maxWidthLarge,
+			font.maxHeightLarge );
 }
