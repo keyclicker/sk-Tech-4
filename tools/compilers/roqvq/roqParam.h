@@ -31,75 +31,67 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
+
 #pragma once
 
-#include "gdefs.h"
+/*
+==============================================================================
+
+    The parameter file of the roq command
+
+    input_dir <dir>             the images are there
+    filename <file>             the roq file
+    input
+    <image>                     an image, or many with numbers instead of `*`,
+    <image*> [<from>-<to>+<by>]  as long as <from> if that starts with a zero
+    end_input
+
+    fullsearch                  frames take half as much again
+    firstframesize <bytes>
+    normalframesize <bytes>
+    sound, has_sound            leave room for a sound track
+    timecode                    ranges are hhmmssff at 30 frames a second
+    24_fps_in_30_fps_out        every fourth image twice
+
+    `^` in the name of an image is a space. Everything else is passed over,
+    old files have more in them.
+
+==============================================================================
+*/
 
 class roqParam {
 public:
-	const char *RoqFilename();
-	const char *RoqTempFilename();
-	const char *GetNextImageFilename();
-	const char *SoundFilename();
-	void InitFromFile( const char *fileName );
-	void GetNthInputFileName( idStr &fileName, int n );
-	bool MoreFrames();
-	bool OutputVectors();
-	bool Timecode();
-	bool DeltaFrames();
-	bool NoAlpha();
-	bool SearchType();
-	bool TwentyFourToThirty();
-	bool HasSound();
-	int NumberOfFrames();
-	int NormalFrameSize();
-	int FirstFrameSize();
-	int JpegQuality();
-	bool IsScaleable();
+	bool InitFromFile( const char *fileName );
 
-	idStr outputFilename;
-	int   numInputFiles;
+	const char *RoqFilename() const { return outputFilename; }
+	int NumberOfFrames() const { return numInputFiles; }
+	idStr InputFileName( int n ) const;
+
+	bool HasSound() const { return hasSound; }
+	int FirstFrameSize() const { return firstframesize; }
+	int NormalFrameSize() const { return normalframesize; }
 
 private:
-	int      *range;
-	bool     *padding, *padding2;
-	idStrList file;
-	idStrList file2;
-	idStr     soundfile;
-	idStr     currentPath;
-	idStr     tempFilename;
-	idStr     startPal;
-	idStr     endPal;
-	idStr     currentFile;
-	int      *skipnum, *skipnum2;
-	int      *startnum, *startnum2;
-	int      *endnum, *endnum2;
-	int      *numpadding, *numpadding2;
-	int      *numfiles;
-	byte      keyR, keyG, keyB;
-	int       field;
-	int       realnum;
-	int       onFrame;
-	int       firstframesize;
-	int       normalframesize;
-	int       jpegDefault;
+	struct inputRange_t {
+		idStr name; // with a `*` for the number, if there are more than one
+		int   numFiles = 1;
+		int   start = 0;
+		int   step = 0;    // negative for a range that counts down
+		int   padding = 0; // digits, 0 for as many as it takes
+	};
 
-	bool scaleDown;
-	bool twentyFourToThirty;
-	bool encodeVideo;
-	bool useTimecodeForRange;
-	bool addPath;
-	bool screenShots;
-	bool startPalette;
-	bool endPalette;
-	bool fixedPalette;
-	bool keyColor;
-	bool justDelta;
-	bool make3DO;
-	bool makeVectors;
-	bool justDeltaFlag;
-	bool noAlphaAtAll;
-	bool fullSearch;
-	bool hasSound;
-	bool isScaleable;
+	void ParseInput( idParser &src );
+	void ParseRange( const char *text, inputRange_t &range ) const;
+	int ParseRangeNumber( const char *&text, int &numDigits ) const;
+
+	idStr outputFilename;
+	idStr currentPath;
+	int   numInputFiles = 0;
+	int   firstframesize = 56 * 1024;
+	int   normalframesize = 20000;
+	bool  useTimecodeForRange = false;
+	bool  twentyFourToThirty = false;
+	bool  hasSound = false;
+
+	idList<inputRange_t> input;
 };

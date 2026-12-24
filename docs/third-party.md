@@ -21,8 +21,8 @@ In this repository the additional terms follow the GPL in `COPYING.txt`.
 
 ## stb
 
-`stb_image` reads JPEG images, `stb_image_write` writes them for the RoQ
-encoder, `stb_vorbis` reads Ogg Vorbis sounds. Used under the MIT
+`stb_image` reads JPEG images, `stb_image_write` writes PNG images,
+`stb_vorbis` reads Ogg Vorbis sounds. Used under the MIT
 licence, the first of the two they offer.
 
 ```

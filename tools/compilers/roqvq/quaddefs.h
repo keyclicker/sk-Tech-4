@@ -31,102 +31,65 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
+
 #pragma once
 
-#define DEP  0
-#define FCC  1
-#define CCC  2
-#define SLD  3
-#define PAT  4
-#define MOT  5
-#define DEAD 6
+/*
+==============================================================================
 
-#define COLA       0
-#define COLB       1
-#define COLC       2
-#define COLS       3
-#define COLPATA    4
-#define COLPATB    5
-#define COLPATS    6
-#define GENERATION 7
+    The RoQ format
 
-#define CCCBITMAP 0
-#define FCCDOMAIN 1
-#define PATNUMBER 2
-#define PATNUMBE2 3
-#define PATNUMBE3 4
-#define PATNUMBE4 5
-#define PATNUMBE5 6
+    A frame is cut into quads of 8x8 pixels, and those into four of 4x4 where
+    that pays off. A quad comes from one of two codebooks, of 256 cels each,
+    or from another place of the frame before, or it stays as it was.
+
+==============================================================================
+*/
+
+// how a quad is encoded. The player knows only four codes: DEP and CCC share
+// one, as do SLD and PAT, and the size of the quad tells them apart
+enum quadStatus_t {
+	DEP, // split into four of half the size
+	FCC, // copied from around its place in the last frame
+	CCC, // four cels of 2x2
+	SLD, // a cel of 4x4 at twice its size
+	PAT, // a cel of 4x4
+	MOT, // nothing moved
+	NUM_QUAD_STATUS
+};
 
 #define MAXSIZE 16
 #define MINSIZE 4
 
 #define RoQ_ID            0x1084
-#define RoQ_QUAD          0x1000
-#define RoQ_PUZZLE_QUAD   0x1003
-#define RoQ_QUAD_HANG     0x1013
-#define RoQ_QUAD_SMALL    0x1010
 #define RoQ_QUAD_INFO     0x1001
-#define RoQ_QUAD_VQ       0x1011
-#define RoQ_QUAD_JPEG     0x1012
 #define RoQ_QUAD_CODEBOOK 0x1002
+#define RoQ_QUAD_VQ       0x1011
+#define RoQ_QUAD_HANG     0x1013
 
-struct shortQuadCel {
-	byte size; //	32, 16, 8, or 4
-	word xat;  // where is it at on the screen
-	word yat;  //
-};
+// what a cel takes, in RGB
+const int CEL2_SIZE = 2 * 2 * 3;
+const int CEL4_SIZE = 4 * 4 * 3;
+
+const int CODEBOOK_SIZE = 256;
+
+// a 2x2 cel in the file is four brightnesses and two colors, a 4x4 cel is
+// four numbers of 2x2 cels
+const int FILE_CEL2_SIZE = 6;
+const int FILE_CEL4_SIZE = 4;
+const int FILE_CEL4_START = CODEBOOK_SIZE * FILE_CEL2_SIZE;
+const int FILE_CODEBOOK_SIZE = FILE_CEL4_START + CODEBOOK_SIZE * FILE_CEL4_SIZE;
 
 struct quadcel {
-	byte size; //	32, 16, 8, or 4
+	byte size; // 16, 8 or 4, 0 if it isn't used
 	word xat;  // where is it at on the screen
-	word yat;  //
+	word yat;
 
-	float cccsnr; // ccc bitmap snr to actual image
-	float fccsnr; // fcc bitmap snr to actual image
-	float motsnr; // delta snr to previous image
-	float sldsnr; // solid color snr
-	float patsnr;
-	float dctsnr;
-	float rsnr; // what's the current snr
-
-	unsigned int cola;   // color a for ccc
-	unsigned int colb;   // color b for ccc
-	unsigned int colc;   // color b for ccc
-	unsigned int sldcol; // sold color
-	unsigned int colpata;
-	unsigned int colpatb;
-	unsigned int colpats;
-	unsigned int bitmap; // ccc bitmap
-
-	word domain;    // where to copy from for fcc
-	word patten[5]; // which pattern
+	word domain;    // where to copy from for FCC
+	byte patten[5]; // which cel: the first is of 4x4, the others of 2x2
 
 	int   status;
-	bool  mark;
-	float snr[DEAD + 1]; // snrssss
-};
-
-struct dataQuadCel {
-	float        snr[DEAD + 1]; // snrssss
-	unsigned int cols[8];
-	unsigned int bitmaps[7]; // ccc bitmap
-};
-
-struct norm {
-	float              normal;
-	unsigned short int index;
-};
-
-struct dtlCel {
-	unsigned char dtlMap[256];
-	int           r[4];
-	int           g[4];
-	int           b[4];
-	int           a[4];
-	float         ymean;
-};
-
-struct pPixel {
-	byte r, g, b, a;
+	bool  mark;                 // nothing moved, don't try any harder
+	float rsnr;                 // the error of status
+	float snr[NUM_QUAD_STATUS]; // the error of each way
 };

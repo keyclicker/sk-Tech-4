@@ -31,87 +31,83 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
+
 #pragma once
 
-#define MAXERRORMAX 200
-#define IPSIZE      int
-const float MOTION_MIN = 1.0f;
-const float MIN_SNR = 3.0f;
-
-#define FULLFRAME  0
-#define JUSTMOTION 1
-
-#define VQDATA double
-
-#include "gdefs.h"
-#include "roq.h"
 #include "quaddefs.h"
+#include "roq.h"
+
+/*
+==============================================================================
+
+    codec
+
+    Finds for every quad of a frame the way that costs least and looks best,
+    within the size a frame may have. Remembers the last two frames like the
+    player does, which draws into them by turns: a quad that didn't move is
+    what it was two frames ago, a copied one comes from the last frame.
+
+==============================================================================
+*/
 
 class codec {
 public:
-	codec();
-	~codec();
+	codec( roq &file );
 
-	void SparseEncode();
-	void EncodeNothing();
-	void IRGBtab();
-	void InitImages();
-	void QuadX( int startX, int startY, int quadSize );
-	void InitQStatus();
-	float Snr( byte *old, byte *bnew, int size );
-	void FvqData( byte *bitmap, int size, int realx, int realy, quadcel *pquad,
-		bool clamp );
-	void GetData( unsigned char *iData, int qSize, int startX, int startY,
-		NSBitmapImageRep *bitmap );
-	int ComputeMotionBlock( byte *old, byte *bnew, int size );
-	void VqData8( byte *cel, quadcel *pquad );
-	void VqData4( byte *cel, quadcel *pquad );
-	void VqData2( byte *cel, quadcel *pquad );
-	int MotMeanY();
-	int MotMeanX();
-	void SetPreviousImage( const char *filename, NSBitmapImageRep *timage );
-	int BestCodeword(
-		unsigned char *tempvector, int dimension, VQDATA **codebook );
+	void SparseEncode( const NSBitmapImageRep &frame );
 
 private:
-	void VQ( const int numEntries, const int dimension,
-		const unsigned char *vectors, float *snr, VQDATA **codebook,
-		const bool optimize );
-	void Sort( float *list, int *intIndex, int numElements );
-	void Segment( int *alist, float *flist, int numElements, float rmse );
-	void LowestQuad( quadcel *qtemp, int *status, float *snr, int bweigh );
-	void MakePreviousImage( quadcel *pquad );
-	float GetCurrentRMSE( quadcel *pquad );
-	int GetCurrentQuadOutputSize( quadcel *pquad );
-	int AddQuad( quadcel *pquad, int lownum );
+	void InitImages( const NSBitmapImageRep &frame );
+	void QuadX( int startX, int startY, int quadSize );
+	void MakePreviousImage();
 
-	NSBitmapImageRep *image;
-	NSBitmapImageRep *newImage;
+	// the codebooks
+	void Segment();
+	void VQ( int numEntries, int dimension, const byte *vectors, float *snr,
+		double *codebook, bool optimize );
+	int BestCodeword(
+		const byte *vector, int dimension, const double *codebook ) const;
 
-	// the ones in video ram and offscreen ram
-	NSBitmapImageRep *previousImage[2];
-	int               numQuadCels;
-	int               whichFrame;
-	int               slop;
-	bool              detail;
-	int               onQuad;
-	int               initRGBtab;
-	quadcel          *qStatus;
-	int               dxMean;
-	int               dyMean;
-	int               codebooksize;
-	int               index2[256];
-	int               overAmount;
-	int               pixelsWide;
-	int               pixelsHigh;
-	int               codebookmade;
-	bool              used2[256];
-	bool              used4[256];
-	int               dimension2;
-	int               dimension4;
+	// encode a cel one way each, and note the error
+	void FvqData( const byte *cel, quadcel *pquad ) const;
+	void VqData8( const byte *cel, quadcel *pquad ) const;
+	void VqData4( const byte *cel, quadcel *pquad ) const;
+	void VqData2( const byte *cel, quadcel *pquad ) const;
 
-	byte     luty[256];
-	byte    *luti;
-	VQDATA **codebook2;
-	VQDATA **codebook4;
+	void GetData(
+		byte *cel, const quadcel &quad, const NSBitmapImageRep &bitmap ) const;
+	bool MotData( const byte *cel, quadcel *pquad ) const;
+	void LowestQuad( quadcel *pquad ) const;
+	void AddQuad( quadcel *pquad );
+
+	int FrameSizeLimit() const;
+	float GetCurrentRMSE() const;
+	int GetCurrentQuadOutputSize() const;
+	void PrintStatistics( int quadSize ) const;
+
+	// the frame of the player that this one is drawn into, and the last one
+	NSBitmapImageRep &BackImage() const { return *images[whichFrame & 1]; }
+	const NSBitmapImageRep &LastImage() const {
+		return *images[( whichFrame + 1 ) & 1];
+	}
+
+	roq                              &file;
+	const NSBitmapImageRep           *image = nullptr;
+	std::unique_ptr<NSBitmapImageRep> images[2]; // none for the first frame
+
+	int  whichFrame = 0;
+	int  slop = 0;       // bytes that the frames before saved
+	bool detail = false; // encode quads as well that didn't move
+
+	// of the image, down to whole quads
+	int pixelsWide = 0;
+	int pixelsHigh = 0;
+	int motionStep = 1;
+
+	idList<quadcel> qStatus;
+
+	// in RGB. The cels of codebook4 are made of those of codebook2
+	double codebook2[CODEBOOK_SIZE][CEL2_SIZE];
+	double codebook4[CODEBOOK_SIZE][CEL4_SIZE];
+	byte   fileCodebook[FILE_CODEBOOK_SIZE];
 };

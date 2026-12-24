@@ -31,91 +31,62 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 ===========================================================================
 */
+
 #pragma once
 
-#include "gdefs.h"
-#include "roqParam.h"
 #include "quaddefs.h"
+#include "roqParam.h"
 
 class codec;
-class roqParam;
 
+// four bytes for each pixel
 class NSBitmapImageRep {
 public:
-	NSBitmapImageRep();
 	NSBitmapImageRep( const char *filename );
 	NSBitmapImageRep( int wide, int high );
-	~NSBitmapImageRep();
 
-	NSBitmapImageRep &operator=( const NSBitmapImageRep &a );
-
-	int samplesPerPixel();
-	int pixelsWide();
-	int pixelsHigh();
-	byte *bitmapData();
-	bool hasAlpha();
-	bool isPlanar();
+	int pixelsWide() const { return width; }
+	int pixelsHigh() const { return height; }
+	const byte *Pixel( int x, int y ) const;
+	byte *Pixel( int x, int y );
 
 private:
-	byte     *bmap;
-	int       width;
-	int       height;
-	ID_TIME_T timestamp;
+	idList<byte> bitmap;
+	int          width;
+	int          height;
 };
+
+/*
+==============================================================================
+
+    roq
+
+    Writes a .roq file, the video format of the game. What is in a frame is
+    up to the codec.
+
+==============================================================================
+*/
 
 class roq {
 public:
 	roq();
 	~roq();
 
-	void WriteLossless();
-	void LoadAndDisplayImage( const char *filename );
-	void CloseRoQFile( bool which );
-	void InitRoQFile( const char *roqFilename );
-	void InitRoQPatterns();
 	void EncodeStream( const char *paramInputFile );
-	void EncodeQuietly( bool which );
-	bool IsQuiet();
-	bool IsLastFrame();
-	NSBitmapImageRep *CurrentImage();
-	void MarkQuadx( int xat, int yat, int size, float cerror, int choice );
-	void WritePuzzleFrame( quadcel *pquad );
-	void WriteFrame( quadcel *pquad );
-	void WriteCodeBook( byte *codebook );
-	void WwriteCodeBookToStream( byte *codes, int csize, word cflags );
-	int PreviousFrameSize();
-	bool MakingVideo();
-	bool ParamNoAlpha();
-	bool SearchType();
-	bool HasSound();
-	const char *CurrentFilename();
-	int NormalFrameSize();
-	int FirstFrameSize();
-	bool Scaleable();
-	void WriteHangFrame();
-	int NumberOfFrames();
+
+	const roqParam &Param() const { return param; }
+
+	// codebook is as it is in the file, FILE_CODEBOOK_SIZE bytes
+	void WriteFrame(
+		const quadcel *pquad, int numQuadCels, const byte *codebook );
 
 private:
-	void Write16Word( word *aWord, idFile *stream );
-	void Write32Word( unsigned int *aWord, idFile *stream );
-	int SizeFile( idFile *ftosize );
-	void CloseRoQFile();
-	void WriteCodeBookToStream( byte *codebook, int csize, word cflags );
+	void InitRoQFile( const NSBitmapImageRep &image );
+	void WriteChunk( word id, const byte *data, int size, word flags );
+	void WriteHangFrame();
 
-	codec    *encoder;
-	roqParam *paramFile;
-
-	idFile           *RoQFile;
-	NSBitmapImageRep *image;
-	int               numQuadCels;
-	bool              quietMode;
-	bool              lastFrame;
-	idStr             roqOutfile;
-	idStr             currentFile;
-	int               numberOfFrames;
-	int               previousSize;
-	byte              codes[4096];
-	bool              dataStuff;
+	roqParam               param;
+	std::unique_ptr<codec> encoder;
+	idFile                *RoQFile = nullptr;
+	bool                   firstFrame = true;
 };
-
-extern roq *theRoQ; // current roq
