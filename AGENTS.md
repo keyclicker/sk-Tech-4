@@ -43,7 +43,8 @@ intact, stages 3-5 grow a successor.
   the changed files. The lead runs them on the merged tree.
 - The machine is shared. Builds and long checks go through
   `scripts/heavy.sh <command>`: one at a time over all worktrees, on half
-  of the CPUs, with a `ccache` they share. No `-j`, no clean builds.
+  of the CPUs and 60% of the memory, with a `ccache` they share. No `-j`,
+  no clean builds. TypeSanitizer takes 5-7 GB per file: `SKTECH4_JOBS=2`.
 - While working, build `linux-release` and test what the change touches.
   The full set runs once, on the tip of a stack.
 - One worktree per agent. Remove it, and your files in `/tmp`, when the

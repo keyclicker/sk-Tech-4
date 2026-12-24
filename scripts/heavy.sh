@@ -5,6 +5,7 @@
 #
 # Worktrees share one queue, so many of them don't add up to many builds.
 # A job gets half of the CPUs, at a low priority: SKTECH4_JOBS changes that.
+# It gets 60% of the memory, SKTECH4_MEMORY changes that.
 set -euo pipefail
 
 lock=${XDG_RUNTIME_DIR:-/tmp}/sktech4-heavy.lock
@@ -23,6 +24,14 @@ if ! flock --nonblock "$lock" true; then
 	echo "heavy.sh: waiting for another job" >&2
 fi
 
+# A job that runs out of memory dies alone. Without a limit the kernel ends
+# what started it as well: an agent, a terminal
+limit=()
+if systemd-run --user --scope --quiet true 2>/dev/null; then
+	limit=( systemd-run --user --scope --quiet --collect
+		-p "MemoryMax=${SKTECH4_MEMORY:-60%}" -p MemorySwapMax=1G )
+fi
+
 # taskset holds for tools that count the CPUs by themselves, too
-exec flock --close "$lock" \
+exec flock --close "$lock" "${limit[@]}" \
 	nice -n 10 taskset --cpu-list "0-$(( jobs - 1 ))" "$@"
