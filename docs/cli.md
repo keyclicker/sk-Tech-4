@@ -35,7 +35,8 @@ JSON to a result or an error. They are in one table.
 - The command line comes from the table: `entity.set` is `sk4 entity set`. So
   do `--help` and `sk4 describe`, which prints all operations as JSON Schema.
 - A parameter is a string, a path, a number, a bool, a vector, one of a few
-  names, or a list. The table says which are required, what the others are by
+  names, a list, or keys with values: an object of strings in JSON, `key=value`
+  words on a command line. The table says which are required, what the others are by
   default, and which need no name on a command line. The check comes from the
   table: a function gets only valid parameters.
 - An operation reads and changes documents, never a file behind their back. The
@@ -51,7 +52,11 @@ JSON to a result or an error. They are in one table.
   the document open, as the editor does, remembers the id of an entity
   (`idEditMap::IdOf`). It survives every change, undo and redo, and is never in
   a file.
-- A brush is an index in its entity, valid until the next change of that entity.
+- A brush is an index in its entity, valid until one of the entity is deleted.
+  Patches are numbered with them.
+- Places and directions are in the world, in parameters and in results, whatever
+  the origin of the entity is. Only in the file brushes are relative to it.
+- A map is `game/a` or `maps/game/a.map`.
 
 ## Input and output
 

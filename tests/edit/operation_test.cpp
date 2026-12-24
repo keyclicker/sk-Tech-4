@@ -32,6 +32,14 @@ static editResult_t<idJson> Echo( idEditSession &, const idEditParms &parms ) {
 		result.Set(
 			"path", idJson::FromUTF8( parms.GetPath( "path" ).string() ) );
 	}
+	if ( parms.Has( "whole" ) ) {
+		result.Set( "whole", parms.GetInteger( "whole" ) );
+	}
+	if ( parms.Has( "keys" ) ) {
+		for ( const auto &[key, value] : parms.GetKeys( "keys" ) ) {
+			result.Set( "key " + key, value );
+		}
+	}
 	if ( parms.Has( "names" ) ) {
 		result.Set( "count", parms.GetStrings( "names" ).size() );
 	}
@@ -79,6 +87,8 @@ static idEditOperationTable TestTable() {
 			{ .name = "side", .help = "", .type = EDIT_ENUM,
 				.defaultValue = "left", .values = { "left", "right" } },
 			{ .name = "names", .help = "", .type = EDIT_LIST },
+			{ .name = "whole", .help = "", .type = EDIT_INTEGER },
+			{ .name = "keys", .help = "", .type = EDIT_KEYS },
 		},
 		.function = Echo,
 	} );
@@ -145,6 +155,35 @@ TEST( operation, parameters ) {
 		"{\"ok\":true,\"result\":{\"text\":\"caf\xc3\xa9\",\"number\":1.5,"
 		"\"side\":\"right\",\"flag\":false,\"origin\":[0.1,2,-3],"
 		"\"path\":\"/\xd1\x97\",\"count\":2},\"warnings\":[]}" );
+}
+
+TEST( operation, keys ) {
+	CHECK_EQ( Run( "test.echo", R"({ "text": "a", "whole": -3,
+			"keys": { "origin": "0 0 64", "b": "" } })" )
+				  .c_str(),
+		R"({"ok":true,"result":{"text":"a","number":7,"side":"left",)"
+		R"("whole":-3,"key origin":"0 0 64","key b":""},"warnings":[]})" );
+
+	CHECK_EQ( Refused( R"({ "text": "a", "keys": ["b"] })" ).c_str(),
+		"\"keys\" has to be an object, not array" );
+	CHECK_EQ( Refused( R"({ "text": "a", "keys": { "health": 5 } })" ).c_str(),
+		"\"keys\" has a key \"health\" that has to be a string, not number" );
+	CHECK( Refused( R"({ "text": "a", "keys": { "\u0457": "" } })" )
+			.contains( "Latin-1" ) );
+
+	for ( const char *number : { "1.5", "1e10", "\"1\"" } ) {
+		CHECK( Refused( va( R"({ "text": "a", "whole": %s })", number ) )
+				.contains( "has to be a whole number, not " ) );
+	}
+
+	const idJson json = TestTable().Find( "test.echo" )->Describe();
+	CHECK_EQ( json.Find( "parameters" )
+				  ->Find( "properties" )
+				  ->Find( "keys" )
+				  ->Write()
+				  .c_str(),
+		R"({"type":"object","additionalProperties":{"type":"string"},)"
+		R"("description":""})" );
 }
 
 TEST( operation, wrongParameters ) {
@@ -214,6 +253,19 @@ TEST( operation, describe ) {
 		R"("maxItems":3,"description":""})" );
 }
 
+// a value that passes the check
+static idJson Example( const editParm_t &parm ) {
+	switch ( parm.type ) {
+		case EDIT_ENUM: return parm.values.front();
+		case EDIT_NUMBER:
+		case EDIT_INTEGER: return 1;
+		case EDIT_VECTOR: return vec3_origin;
+		case EDIT_LIST: return idJson::Array();
+		case EDIT_KEYS: return idJson::Object();
+		default: return "x";
+	}
+}
+
 /*
 ================
 What the real table has to keep to: names for a command line that don't
@@ -239,17 +291,17 @@ TEST( operation, table ) {
 			}
 			CHECK( parm.help[0] );
 			CHECK( !parm.required || parm.defaultValue.IsNull() );
-			CHECK( parm.type != EDIT_LIST || parm.elements != EDIT_LIST );
+			CHECK( parm.type != EDIT_LIST
+				|| ( parm.elements != EDIT_LIST
+					&& parm.elements != EDIT_KEYS ) );
 
 			// nothing comes after a list on a command line
 			CHECK( !parm.positional || !isListTaken );
-			isListTaken |= parm.positional && parm.type == EDIT_LIST;
+			isListTaken |= parm.positional
+				&& ( parm.type == EDIT_LIST || parm.type == EDIT_KEYS );
 
 			if ( parm.required ) {
-				CHECK( parm.type == EDIT_STRING || parm.type == EDIT_PATH
-					|| parm.type == EDIT_ENUM );
-				defaults.Set( parm.name,
-					parm.type == EDIT_ENUM ? parm.values.front() : "x" );
+				defaults.Set( parm.name, Example( parm ) );
 			} else if ( !parm.defaultValue.IsNull() ) {
 				defaults.Set( parm.name, parm.defaultValue );
 			}

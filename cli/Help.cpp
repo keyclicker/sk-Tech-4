@@ -98,10 +98,12 @@ static std::string ValueText( const editParm_t &parm, editParmType_t type ) {
 	switch ( type ) {
 		case EDIT_STRING: return "<text>";
 		case EDIT_PATH: return "<path>";
-		case EDIT_NUMBER: return "<number>";
+		case EDIT_NUMBER:
+		case EDIT_INTEGER: return "<number>";
 		case EDIT_BOOL: return "";
 		case EDIT_VECTOR: return "\"<x> <y> <z>\"";
 		case EDIT_LIST: return ValueText( parm, parm.elements );
+		case EDIT_KEYS: return "<key>=<value>";
 		case EDIT_ENUM: break;
 	}
 
@@ -144,8 +146,9 @@ static std::string OperationHelp( const idEditOperation &operation ) {
 
 	for ( const editParm_t &parm : operation.parms ) {
 		if ( parm.positional ) {
-			const std::string name = std::string( "<" ) + parm.name + ">"
-				+ ( parm.type == EDIT_LIST ? "..." : "" );
+			const std::string name = parm.type == EDIT_KEYS ? "<key>=<value>..."
+															: std::string( "<" )
+					+ parm.name + ">" + ( parm.type == EDIT_LIST ? "..." : "" );
 			usage += parm.required ? " " + name : " [" + name + "]";
 			positional.emplace_back( name, ParmHelp( parm ) );
 			continue;

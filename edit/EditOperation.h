@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "EditPrimitive.h"
 #include "EditResult.h"
 #include "Json.h"
 
@@ -31,10 +32,12 @@ enum editParmType_t {
 	EDIT_STRING, // engine text
 	EDIT_PATH,   // a path of the OS
 	EDIT_NUMBER,
+	EDIT_INTEGER,
 	EDIT_BOOL,
 	EDIT_VECTOR, // three numbers
 	EDIT_ENUM,   // one of the strings in `values`
-	EDIT_LIST    // of what `elements` says
+	EDIT_LIST,   // of what `elements` says
+	EDIT_KEYS    // keys of an entity with their values, an object of strings
 };
 
 struct editParm_t {
@@ -46,7 +49,7 @@ struct editParm_t {
 	idJson defaultValue; // null if there is none
 
 	// On a command line it needs no name, in the order of the table. A list
-	// takes the rest of the line
+	// takes the rest of the line, and so do keys: `name=value`
 	bool positional = false;
 
 	std::vector<const char *> values;
@@ -64,10 +67,17 @@ public:
 	std::string GetString( std::string_view name ) const;
 	std::filesystem::path GetPath( std::string_view name ) const;
 	double GetNumber( std::string_view name ) const;
+	int GetInteger( std::string_view name ) const;
 	bool GetBool( std::string_view name ) const;
 	idVec3 GetVector( std::string_view name ) const;
-	std::vector<std::string> GetStrings( std::string_view name ) const;
+	editKeys_t GetKeys( std::string_view name ) const;
 	const idJson &Get( std::string_view name ) const;
+
+	// lists
+	std::vector<std::string> GetStrings( std::string_view name ) const;
+	std::vector<double> GetNumbers( std::string_view name ) const;
+	std::vector<int> GetIntegers( std::string_view name ) const;
+	std::vector<idVec3> GetVectors( std::string_view name ) const;
 
 private:
 	idJson parms;
