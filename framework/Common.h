@@ -46,18 +46,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 enum toolFlag_t {
 	EDITOR_NONE = 0,
-	EDITOR_RADIANT = BIT( 1 ),
-	EDITOR_GUI = BIT( 2 ),
-	EDITOR_DEBUGGER = BIT( 3 ),
-	EDITOR_SCRIPT = BIT( 4 ),
 	EDITOR_LIGHT = BIT( 5 ),
 	EDITOR_SOUND = BIT( 6 ),
-	EDITOR_DECL = BIT( 7 ),
 	EDITOR_AF = BIT( 8 ),
 	EDITOR_PARTICLE = BIT( 9 ),
-	EDITOR_PDA = BIT( 10 ),
-	EDITOR_AAS = BIT( 11 ),
-	EDITOR_MATERIAL = BIT( 12 )
+	EDITOR_AAS = BIT( 11 )
 };
 
 #define STRTABLE_ID        "#str_"
@@ -88,8 +81,7 @@ extern int time_backend;   // renderer backend time
 extern int com_frameTime; // time for the current frame in milliseconds
 // 60 hz tics, incremented by the async thread
 extern std::atomic<int> com_ticNumber;
-extern int              com_editors;      // current active editor(s)
-extern bool             com_editorActive; // true if an editor has focus
+extern int              com_editors; // current active editor(s)
 
 struct MemInfo_t {
 	idStr filebase;
@@ -147,9 +139,6 @@ public:
 
 	// Initializes a tool with the given dictionary.
 	virtual void InitTool( const toolFlag_t tool, const idDict *dict ) = 0;
-
-	// Activates or deactivates a tool.
-	virtual void ActivateTool( bool active ) = 0;
 
 	// Writes the user's configuration to a file
 	virtual void WriteConfigToFile( const char *filename ) = 0;

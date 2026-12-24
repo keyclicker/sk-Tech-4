@@ -110,7 +110,7 @@ class idEditEntities {
 public:
 	idEditEntities();
 	bool SelectEntity(
-		const idVec3 &origin, const idVec3 &dir, const idEntity *skip );
+		const idVec3 &origin, const idVec3 &dir, const idPlayer *skip );
 	void AddSelectedEntity( idEntity *ent );
 	void RemoveSelectedEntity( idEntity *ent );
 	void ClearSelectedEntities();

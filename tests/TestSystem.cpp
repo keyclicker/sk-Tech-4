@@ -27,7 +27,6 @@ public:
 	void Async() override {}
 	void StartupVariable( const char *, bool ) override {}
 	void InitTool( const toolFlag_t, const idDict * ) override {}
-	void ActivateTool( bool ) override {}
 	void WriteConfigToFile( const char * ) override {}
 	void WriteFlaggedCVarsToFile( const char *, int, const char * ) override {}
 	void BeginRedirect( char *, int, void ( * )( const char * ) ) override {}

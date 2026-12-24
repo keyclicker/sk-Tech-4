@@ -96,13 +96,13 @@ there, such as the undo of the GUI editor's properties.
 | `idDragEntity`, `g_dragEntity` | in place | `game/GameEdit.cpp` |
 | Replacing a decl in its file | in place, `Session.cpp` uses it | `framework/DeclManager.cpp` |
 | `idDeclAF::Save`, `idDeclParticle::Save` | in place, nobody calls them | `framework/DeclAF.cpp`, `DeclParticle.cpp` |
-| `com_editors` | only `EDITOR_AAS` is ever cleared | `framework/Common.cpp` |
-| `+editor`, `+guieditor`, `+debugger`, `+materialEditor` | set a flag for tools that are gone | `Common.cpp:CheckToolMode` |
-| Hooks of the GUI editor in the GUI parser | gone, but for `IsSimple` | `ui/Window.cpp` |
+| `com_editors` | only `EDITOR_AAS` is left (#93) | `framework/Common.cpp` |
+| `+editor`, `+guieditor`, `+debugger`, `+materialEditor` | set a flag for tools that are gone, fixed in #93 | `Common.cpp:CheckToolMode` |
+| Hooks of the GUI editor in the GUI parser | gone | `ui/Window.cpp` |
 | Commands that open an editor | gone | - |
 
-The last flags are a small trap: `+editor` turns off the precaching of media for
-the whole run, and `+guieditor` turns every error into an exception that leaves
+Those flags were a small trap: `+editor` turned off the precaching of media for
+the whole run, and `+guieditor` turned every error into an exception that left
 the session running (`idCommonLocal::Error`).
 
 ### `idGameEdit`
@@ -128,20 +128,20 @@ What is wrong with it:
   whatever the caller means by its string.
 - `idEditEntities` keeps raw pointers to entities. Deleting a selected entity
   leaves one behind. `RemoveSelectedEntity` leaves `fl.selected` set.
-- `EntityIsSelectable` compares the exact type, while the trace before it
-  accepts derived types. In mode 3 only objects of `idAFEntity_Base` itself can
-  be picked, no ragdoll of a class derived from it. Modes 6 and 7 show plain
-  `idEntity` objects only.
+- `EntityIsSelectable` compared the exact type, while the trace before it
+  accepts derived types. In mode 3 no ragdoll of a class derived from
+  `idAFEntity_Base` could be picked. Fixed in #93.
 - There is no undo, no result (an unknown name is ignored) and no notification
   of a change.
 
 ### A region can overwrite the map
 
-This one is still in our tree and destroys work. `idMapFile::Parse` prefers
+Fixed in #93: `GetLevelMap` returns the whole map, the region stays what is
+played. As it was: `idMapFile::Parse` prefers
 `<map>.reg` to `<map>.map` unless told otherwise, and `idGameLocal::LoadMap` and
-`GetLevelMap` do not tell it. `saveLights`, `saveSelected` and `MapSave` then
-write what was loaded to `<map>.map`. With a forgotten region file next to the
-map, saving one light replaces the full level with the region.
+`GetLevelMap` did not tell it. `saveLights`, `saveSelected` and `MapSave` then
+wrote what was loaded to `<map>.map`. With a forgotten region file next to the
+map, saving one light replaced the full level with the region.
 
 ### Commands and cvars that are tools already
 
@@ -995,4 +995,4 @@ design of 3.1-3.4.
 10. **Do we fix the live bugs found here now?** The region that overwrites a
     map, `saveLights` with its defaults, the exact type in `g_editEntityMode`,
     the flags of `CheckToolMode`. They are small, and agents will use these
-    commands first.
+    commands first. Answer: yes, in #93.

@@ -231,6 +231,9 @@ public:
 	unsigned int GetGeometryCRC() const { return geometryCRC; }
 	// returns true if the file on disk changed
 	bool NeedsReload();
+	// true if this is a .reg file, only a part of the map. Don't save it as
+	// the .map
+	bool IsRegion() const { return idStr::CheckExtension( fileName, ".reg" ); }
 
 	int AddEntity( idMapEntity *mapentity );
 	idMapEntity *FindEntity( const char *name );

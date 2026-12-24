@@ -142,9 +142,9 @@ is designed:
       tool, and the open questions that 3.1-3.4 have to answer (#84).
       The MFC layer is not carried over. Our own UI on WebGPU takes its
       place and shares the engine's graphics context
-- [ ] Fix the bugs the study found in what is still here: a `.reg` file
+- [x] Fix the bugs the study found in what is still here: a `.reg` file
       that overwrites its whole map, `saveLights` writing defaults, exact
-      types in `g_editEntityMode`, flags of tools that are gone
+      types in `g_editEntityMode`, flags of tools that are gone (#93)
 
 Decided from the study: decisions 45-48.
 

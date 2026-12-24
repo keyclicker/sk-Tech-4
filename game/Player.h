@@ -588,6 +588,10 @@ public:
 	bool HandleSingleGuiCommand( idEntity *entityGui, idLexer *src ) override;
 	bool GuiActive() { return focusGUIent != nullptr; }
 
+	// true for the player, the weapon in front of the view and what is bound
+	// to the player
+	bool Wears( const idEntity *ent ) const;
+
 	void PerformImpulse( int impulse );
 	void Spectate( bool spectate );
 	void TogglePDA();

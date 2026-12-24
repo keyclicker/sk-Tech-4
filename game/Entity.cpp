@@ -2184,7 +2184,7 @@ bool idEntity::IsBound() const {
 idEntity::IsBoundTo
 ================
 */
-bool idEntity::IsBoundTo( idEntity *master ) const {
+bool idEntity::IsBoundTo( const idEntity *master ) const {
 	idEntity *ent;
 
 	if ( !bindMaster ) {

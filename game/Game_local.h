@@ -34,6 +34,7 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #pragma once
 
+#include <memory>
 #include <type_traits>
 
 /*
@@ -607,7 +608,7 @@ public:
 	static void ArgCompletion_EntityName(
 		const idCmdArgs &args, void ( *callback )( const char *s ) );
 	idEntity *FindTraceEntity( idVec3 start, idVec3 end, const idTypeInfo &c,
-		const idEntity *skip ) const;
+		const idPlayer *skip ) const;
 	idEntity *FindEntity( const char *name ) const;
 	idEntity *FindEntityUsingDef( idEntity *from, const char *match ) const;
 	int EntitiesWithinRadius( const idVec3 org, float radius,
@@ -671,8 +672,10 @@ private:
 	idStr mapFileName; // name of the map, empty string if no map loaded
 
 	// will be NULL during the game unless in-game editing is used
-	idMapFile *mapFile;
-	bool       mapCycleLoaded;
+	idMapFile                 *mapFile;
+	// the whole map for in-game editing, if mapFile is only a region of it
+	std::unique_ptr<idMapFile> wholeMapFile;
+	bool                       mapCycleLoaded;
 
 	int spawnCount;
 	int mapSpawnCount; // it's handy to know which entities are part of the map

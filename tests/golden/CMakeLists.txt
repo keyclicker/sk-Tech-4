@@ -9,6 +9,7 @@ add_executable( sktech4-golden
 	cm_test.cpp
 	console_test.cpp
 	decl_test.cpp
+	edit_test.cpp
 	files_test.cpp
 	game_test.cpp
 	gui_test.cpp
@@ -80,7 +81,7 @@ foreach( group
 endforeach()
 
 # what the game modules have a copy of each
-set( game_groups script save game )
+set( game_groups script save game edit )
 if( NOT EMSCRIPTEN )
 	list( APPEND game_groups network )
 endif()

@@ -445,7 +445,7 @@ idEditEntities::SelectEntity
 =============
 */
 bool idEditEntities::SelectEntity(
-	const idVec3 &origin, const idVec3 &dir, const idEntity *skip ) {
+	const idVec3 &origin, const idVec3 &dir, const idPlayer *skip ) {
 	idVec3    end;
 	idEntity *ent;
 
@@ -526,23 +526,34 @@ idEditEntities::EntityIsSelectable
 bool idEditEntities::EntityIsSelectable(
 	idEntity *ent, idVec4 *color, idStr *text ) {
 	for ( int i = 0; i < selectableEntityClasses.Num(); i++ ) {
-		if ( ent->GetType() == selectableEntityClasses[i].typeInfo ) {
-			if ( text ) {
-				*text = selectableEntityClasses[i].textKey;
-			}
-			if ( color ) {
-				if ( ent->fl.selected ) {
-					*color = colorRed;
-				} else {
-					switch ( i ) {
-						case 1: *color = colorYellow; break;
-						case 2: *color = colorBlue; break;
-						default: *color = colorGreen;
-					}
+		const idTypeInfo &type = *selectableEntityClasses[i].typeInfo;
+
+		if ( !ent->IsType( type ) ) {
+			continue;
+		}
+
+		// an animation moves the figure of a living monster, there is no pose
+		// to edit
+		if ( &type == &idAFEntity_Base::Type
+			&& !static_cast<idAFEntity_Base *>( ent )->IsActiveAF() ) {
+			continue;
+		}
+
+		if ( text ) {
+			*text = selectableEntityClasses[i].textKey;
+		}
+		if ( color ) {
+			if ( ent->fl.selected ) {
+				*color = colorRed;
+			} else {
+				switch ( i ) {
+					case 1: *color = colorYellow; break;
+					case 2: *color = colorBlue; break;
+					default: *color = colorGreen;
 				}
 			}
-			return true;
 		}
+		return true;
 	}
 	return false;
 }
@@ -562,7 +573,8 @@ void idEditEntities::DisplayEntities() {
 	selectableEntityClasses.Clear();
 	selectedTypeInfo_t sit;
 
-	switch ( g_editEntityMode.GetInteger() ) {
+	const int mode = g_editEntityMode.GetInteger();
+	switch ( mode ) {
 		case 1:
 			sit.typeInfo = &idLight::Type;
 			sit.textKey = "texture";
@@ -620,16 +632,13 @@ void idEditEntities::DisplayEntities() {
 		idVec4 color;
 
 		textKey = "";
-		if ( !EntityIsSelectable( ent, &color, &textKey ) ) {
+		if ( gameLocal.GetLocalPlayer()->Wears( ent )
+			|| !EntityIsSelectable( ent, &color, &textKey ) ) {
 			continue;
 		}
 
 		bool drawArrows = false;
-		if ( ent->GetType() == &idAFEntity_Base::Type ) {
-			if ( !static_cast<idAFEntity_Base *>( ent )->IsActiveAF() ) {
-				continue;
-			}
-		} else if ( ent->GetType() == &idSound::Type ) {
+		if ( mode == 2 && ent->IsType( idSound::Type ) ) {
 			if ( ent->fl.selected ) {
 				drawArrows = true;
 			}
@@ -639,7 +648,7 @@ void idEditEntities::DisplayEntities() {
 				|| ss->base->GetState() == DS_DEFAULTED ) {
 				color.Set( 1.0f, 0.0f, 1.0f, 1.0f );
 			}
-		} else if ( ent->GetType() == &idFuncEmitter::Type ) {
+		} else if ( mode == 4 ) {
 			if ( ent->fl.selected ) {
 				drawArrows = true;
 			}

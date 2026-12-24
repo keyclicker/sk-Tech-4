@@ -2723,19 +2723,9 @@ idSessionLocal::Frame
 ===============
 */
 void idSessionLocal::Frame() {
-	// Editors that completely take over the game
-	if ( com_editorActive
-		&& ( com_editors & ( EDITOR_RADIANT | EDITOR_GUI ) ) ) {
-		return;
-	}
-
 	// if the console is down, we don't need to hold
 	// the mouse cursor
-	if ( console->Active() || com_editorActive ) {
-		Sys_GrabMouseCursor( false );
-	} else {
-		Sys_GrabMouseCursor( true );
-	}
+	Sys_GrabMouseCursor( !console->Active() );
 
 	if ( aviCaptureMode ) {
 		CaptureAVIFrame();

@@ -133,10 +133,9 @@ int time_gameDraw;
 int time_frontend; // renderSystem frontend time
 int time_backend;  // renderSystem backend time
 
-int  com_frameTime;    // time for the current frame in milliseconds
-int  com_frameNumber;  // variable frame number
-int  com_editors;      // currently opened editor(s)
-bool com_editorActive; // true if an editor has focus
+int com_frameTime;   // time for the current frame in milliseconds
+int com_frameNumber; // variable frame number
+int com_editors;     // currently opened editor(s)
 
 std::atomic<int> com_ticNumber; // 60 hz tics
 
@@ -158,7 +157,6 @@ public:
 	void Async() override;
 	void StartupVariable( const char *match, bool once ) override;
 	void InitTool( const toolFlag_t tool, const idDict *dict ) override;
-	void ActivateTool( bool active ) override;
 	void WriteConfigToFile( const char *filename ) override;
 	void WriteFlaggedCVarsToFile(
 		const char *filename, int flags, const char *setCmd ) override;
@@ -670,17 +668,9 @@ void idCommonLocal::Error( const char *fmt, ... ) {
 	// add the message to the error list
 	errorList.AddUnique( errorMessage );
 
-	// Dont shut down the session for gui editor or debugger
-	if ( !( com_editors & ( EDITOR_GUI | EDITOR_DEBUGGER ) ) ) {
-		session->Stop();
-	}
+	session->Stop();
 
 	if ( code == ERP_DISCONNECT ) {
-		com_errorEntered = 0;
-		throw idException( errorMessage );
-		// The gui editor doesnt want thing to com_error so it handles
-		// exceptions instead
-	} else if ( com_editors & ( EDITOR_GUI | EDITOR_DEBUGGER ) ) {
 		com_errorEntered = 0;
 		throw idException( errorMessage );
 	} else if ( code == ERP_DROP ) {
@@ -828,32 +818,16 @@ bool idCommonLocal::SafeMode() {
 ==================
 idCommonLocal::CheckToolMode
 
-Check for "renderbump", "dmap", or "editor" on the command line,
-and force fullscreen off in those cases
+Check for "renderbump" or "dmap" on the command line, and force fullscreen off
+in those cases
 ==================
 */
 void idCommonLocal::CheckToolMode() {
-	struct toolCommand_t {
-		const char *name;
-		int         editor;
-	};
-
-	static constexpr toolCommand_t toolCommands[] = {
-		{ "guieditor", EDITOR_GUI },
-		{ "debugger", EDITOR_DEBUGGER },
-		{ "editor", EDITOR_RADIANT },
-		{ "materialEditor", EDITOR_MATERIAL },
-		{ "renderbump", 0 },
-		{ "dmap", 0 },
-	};
-
 	for ( const idCmdArgs &line : com_consoleLines ) {
-		for ( const toolCommand_t &command : toolCommands ) {
-			if ( idStr::Icmp( line.Argv( 0 ), command.name ) == 0 ) {
-				com_editors |= command.editor;
-				cvarSystem->SetCVarBool( "r_fullscreen", false );
-				return;
-			}
+		if ( idStr::Icmp( line.Argv( 0 ), "renderbump" ) == 0
+			|| idStr::Icmp( line.Argv( 0 ), "dmap" ) == 0 ) {
+			cvarSystem->SetCVarBool( "r_fullscreen", false );
+			return;
 		}
 	}
 }
@@ -922,18 +896,6 @@ idCommonLocal::InitTool
 =================
 */
 void idCommonLocal::InitTool( const toolFlag_t tool, const idDict *dict ) {}
-
-/*
-==================
-idCommonLocal::ActivateTool
-
-Activates or Deactivates a tool
-==================
-*/
-void idCommonLocal::ActivateTool( bool active ) {
-	com_editorActive = active;
-	Sys_GrabMouseCursor( !active );
-}
 
 /*
 ==================
@@ -1387,7 +1349,7 @@ void idCommonLocal::LocalizeSpecificMapData( const char *fileName,
 	idStr out, ws, work;
 
 	idMapFile map;
-	if ( map.Parse( fileName, false, false ) ) {
+	if ( map.Parse( fileName, true ) ) {
 		int count = map.GetNumEntities();
 		for ( int i = 0; i < count; i++ ) {
 			idMapEntity *ent = map.GetEntity( i );
@@ -1655,7 +1617,7 @@ int LocalizeMap( const char *mapName, idLangDict &langDict, ListHash &listHash,
 	int strCount = 0;
 
 	idMapFile map;
-	if ( map.Parse( mapName, false, false ) ) {
+	if ( map.Parse( mapName, true ) ) {
 		int count = map.GetNumEntities();
 		for ( int j = 0; j < count; j++ ) {
 			idMapEntity *ent = map.GetEntity( j );
