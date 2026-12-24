@@ -30,6 +30,7 @@ enum editErrorCode_t {
 	// the operation failed
 	EDIT_NOT_FOUND,
 	EDIT_ALREADY_EXISTS,
+	EDIT_AMBIGUOUS,
 	EDIT_INVALID_FILE,
 	EDIT_FILE_ERROR,
 	EDIT_NO_DATA,

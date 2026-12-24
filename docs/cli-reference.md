@@ -70,6 +70,7 @@ The version of the engine, and which game data and project are in use.
 | `invalid-parameter` | 2 | a parameter is missing, unknown or has a wrong value |
 | `not-found` | 1 | what the operation works on is not there |
 | `already-exists` | 1 | what the operation makes is there already |
+| `ambiguous` | 1 | the name belongs to more than one |
 | `invalid-file` | 1 | the content of a file is damaged |
 | `file-error` | 1 | the system can't read or write a file |
 | `no-data` | 1 | the operation needs game data, and nobody said where it is |

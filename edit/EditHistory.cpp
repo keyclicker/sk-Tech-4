@@ -102,6 +102,10 @@ void idEditHistory::Combine( editStep_t &into, const editStep_t &from ) {
 			into.changes.push_back( change );
 		} else {
 			same->hunks = idEditText::Combine( same->hunks, change.hunks );
+			if ( change.ids ) {
+				same->ids = { same->ids ? same->ids->first : change.ids->first,
+					change.ids->second };
+			}
 		}
 	}
 
@@ -110,18 +114,18 @@ void idEditHistory::Combine( editStep_t &into, const editStep_t &from ) {
 		[]( const editChange_t &change ) { return change.hunks.empty(); } );
 }
 
-void idEditHistory::Record( idEditDocument &document, editHunks_t hunks ) {
-	Tell( document, hunks );
+void idEditHistory::Record( editChange_t change ) {
+	Tell( *change.document, change.hunks );
 
-	editStep_t change = { .name = "change",
+	editStep_t step = { .name = "change",
 		.author = {},
 		.mergeKey = {},
-		.changes = { { &document, std::move( hunks ) } } };
+		.changes = { std::move( change ) } };
 
 	if ( open.empty() ) {
-		Append( std::move( change ) );
+		Append( std::move( step ) );
 	} else {
-		Combine( open.back(), change );
+		Combine( open.back(), step );
 	}
 }
 
@@ -202,28 +206,36 @@ void idEditHistory::Append( editStep_t step ) {
 ==============================================================================
 */
 
+editResult_t<void> idEditHistory::Apply(
+	const editChange_t &change, bool back ) {
+	const editHunks_t hunks =
+		back ? idEditText::Inverse( change.hunks ) : change.hunks;
+
+	editResult_t<void> applied = change.document->Apply( hunks );
+	if ( applied ) {
+		if ( change.ids ) {
+			change.document->RestoreIds(
+				back ? change.ids->first : change.ids->second );
+		}
+		Tell( *change.document, hunks );
+	}
+	return applied;
+}
+
 editResult_t<void> idEditHistory::Apply( const editStep_t &step, bool back ) {
 	for ( size_t i = 0; i < step.changes.size(); i++ ) {
-		const editChange_t &change = step.changes[i];
-		const editHunks_t   hunks =
-            back ? idEditText::Inverse( change.hunks ) : change.hunks;
+		editResult_t<void> applied = Apply( step.changes[i], back );
 
-		if ( editResult_t<void> applied = change.document->Apply( hunks );
-			!applied ) {
+		if ( !applied ) {
 			// all documents or none
 			while ( i-- > 0 ) {
-				const editChange_t &done = step.changes[i];
-				const editHunks_t   undo =
-                    back ? done.hunks : idEditText::Inverse( done.hunks );
-
-				const editResult_t<void> undone = done.document->Apply( undo );
+				const editResult_t<void> undone =
+					Apply( step.changes[i], !back );
 				assert( undone );
 				static_cast<void>( undone );
-				Tell( *done.document, undo );
 			}
 			return applied;
 		}
-		Tell( *change.document, hunks );
 	}
 	return {};
 }

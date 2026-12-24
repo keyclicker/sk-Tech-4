@@ -42,8 +42,15 @@ JSON to a result or an error. They are in one table.
 - An operation reads and changes documents, never a file behind their back.
 - What it works on is a parameter. A selection is a query or a list of names,
   passed in.
-- An entity is named by its `name`. A brush is an index in its entity, valid
-  until the next change of that entity.
+- An entity is addressed by its `name` if that is unique, else as `#<number>`,
+  its place in the file from 0, the world. Real maps have entities without a
+  name, lights for one, and names used twice: a name that several have is the
+  error `ambiguous`, with their numbers. An answer uses the same addresses.
+- A number is valid until an entity is added or removed. A program that keeps
+  the document open, as the editor does, remembers the id of an entity
+  (`idEditMap::IdOf`). It survives every change, undo and redo, and is never in
+  a file.
+- A brush is an index in its entity, valid until the next change of that entity.
 
 ## Input and output
 
