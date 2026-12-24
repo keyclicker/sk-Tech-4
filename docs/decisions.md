@@ -346,7 +346,7 @@ A static model that is damaged is a warning and the default model, in every
 format. `.flt` height maps are gone, an experiment that only drew the
 default material.
 
-## 41. A damaged image is a missing image
+## 43. A damaged image is a missing image
 
 TGA, BMP, PCX and JPEG are decoded with bounds checks. A file that is cut
 off or lies about its size is a warning and the default image. id's decoders
@@ -357,7 +357,7 @@ background loading (off by default), the batch for an offline DDS compressor,
 3D textures, and the generators of NV20 cards. DDS files still load, and
 `image_writePrecompressedTextures` still writes them.
 
-## 42. One path for lighting: no light scale, no CPU shadow projection
+## 44. One path for lighting: no light scale, no CPU shadow projection
 
 ARB2 was the only path left, but `r_renderer` still chose it, and code for
 cards without vertex programs was still behind it: lighting vectors and
@@ -365,6 +365,37 @@ specular coordinates made on the CPU, shadow volumes projected on the CPU
 (`r_useShadowVertexProgram 0`), and passes that brightened the screen after
 lights beyond 1.0. id's ARB2 path set that limit to 999, where no light goes.
 The cvars went with it, an old config that sets them does no harm.
+
+## 45. The map document owns the level that is edited
+
+The running game is a view of it: it gets every change and gives none back
+on its own. id's in-game tools changed the live entity and the map file in
+separate calls, and the two drifted apart.
+Passed over: a copy in the editor only, as in Radiant, which can't show the
+game; the live entities as the truth, which lose what the game doesn't read.
+
+## 46. The editing API needs no running game
+
+It is a library of the engine. The CLI, the editor and agents all use it, so
+nothing can be done in one that the others can't do. `idGameEdit` stays as
+the bridge to a live game.
+Passed over: the API in the game module, which a mod can replace, and which
+needs a level that runs.
+
+## 47. One undo history per document, with an author on each step
+
+A person and an agent work on the same document. Every operation records its
+own undo, the caller can't forget it as in Radiant. A selection belongs to
+one client.
+Passed over: a history per user, where undoing an old step can break what
+somebody else built on it.
+
+## 48. The preview is live for what needs no compiler
+
+Lights, entities and brushes show at once. Visibility, collision and the
+navigation of monsters follow from a compile in the background.
+Passed over: compiling after every change, which takes seconds on a real map;
+a preview without the game's own code, which would not match the game.
 
 ## 49. Strict aliasing is on, vectors may alias
 
@@ -390,6 +421,6 @@ it can't export types and keep the rest of a module's `idlib` hidden.
 ## 51. No download thread without downloads
 
 `BackgroundDownload` had a thread that read files for the partial image
-cache, which is gone (41), and refused every URL, as there is no HTTP
+cache, which is gone (43), and refused every URL, as there is no HTTP
 client. It refuses them at once now. The interface stays for a client that
 can download.
