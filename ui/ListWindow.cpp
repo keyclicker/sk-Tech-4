@@ -61,7 +61,7 @@ void idListWindow::CommonInit() {
 	top = 0;
 	sizeBias = 0;
 	horizontal = false;
-	scroller = new idSliderWindow( dc, gui );
+	scroller = nullptr;
 	multipleSel = false;
 }
 
@@ -90,6 +90,13 @@ int idListWindow::GetCurrentSel() {
 	return ( currentSel.Num() ) ? currentSel[0] : 0;
 }
 
+int idListWindow::NumVisibleLines() {
+	const float height = GetMaxCharHeight();
+
+	// a font that is missing has no height
+	return height > 0.0f ? static_cast<int>( textRect.h / height ) : 0;
+}
+
 bool idListWindow::IsSelected( int index ) {
 	return ( currentSel.FindIndex( index ) >= 0 );
 }
@@ -101,7 +108,7 @@ const char *idListWindow::HandleEvent(
 	const char *ret = idWindow::HandleEvent( event, updateVisuals );
 
 	float vert = GetMaxCharHeight();
-	int   numVisibleLines = textRect.h / vert;
+	int   numVisibleLines = NumVisibleLines();
 
 	int key = event->evValue;
 
@@ -309,171 +316,77 @@ idWinVar *idListWindow::GetWinVarByName(
 	return idWindow::GetWinVarByName( _name, fixup, owner );
 }
 
-void idListWindow::PostParse() {
-	idWindow::PostParse();
+/*
+================
+ParseNumbers
 
-	InitScroller( horizontal );
+The numbers of a list like "0, 100, 240"
+================
+*/
+static idList<float> ParseNumbers( const idStr &text, const char *what ) {
+	idList<float> numbers;
 
-	idList<int> tabStops;
-	idList<int> tabAligns;
-	if ( tabStopStr.Length() ) {
-		idParser src( tabStopStr, tabStopStr.Length(), "tabstops",
-			LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
-				| LEXFL_NOSTRINGESCAPECHARS );
-		idToken  tok;
-		while ( src.ReadToken( &tok ) ) {
-			if ( tok == "," ) {
-				continue;
-			}
-			tabStops.Append( atoi( tok ) );
-		}
-	}
-	if ( tabAlignStr.Length() ) {
-		idParser src( tabAlignStr, tabAlignStr.Length(), "tabaligns",
-			LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
-				| LEXFL_NOSTRINGESCAPECHARS );
-		idToken  tok;
-		while ( src.ReadToken( &tok ) ) {
-			if ( tok == "," ) {
-				continue;
-			}
-			tabAligns.Append( atoi( tok ) );
-		}
-	}
-	idList<int> tabVAligns;
-	if ( tabVAlignStr.Length() ) {
-		idParser src( tabVAlignStr, tabVAlignStr.Length(), "tabvaligns",
-			LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
-				| LEXFL_NOSTRINGESCAPECHARS );
-		idToken  tok;
-		while ( src.ReadToken( &tok ) ) {
-			if ( tok == "," ) {
-				continue;
-			}
-			tabVAligns.Append( atoi( tok ) );
-		}
+	if ( text.IsEmpty() ) {
+		return numbers;
 	}
 
-	idList<int> tabTypes;
-	if ( tabTypeStr.Length() ) {
-		idParser src( tabTypeStr, tabTypeStr.Length(), "tabtypes",
-			LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
-				| LEXFL_NOSTRINGESCAPECHARS );
-		idToken  tok;
-		while ( src.ReadToken( &tok ) ) {
-			if ( tok == "," ) {
-				continue;
-			}
-			tabTypes.Append( atoi( tok ) );
+	idParser src( text, text.Length(), what,
+		LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
+			| LEXFL_NOSTRINGESCAPECHARS );
+	idToken  token;
+
+	while ( src.ReadToken( &token ) ) {
+		if ( token != "," ) {
+			numbers.Append( atof( token ) );
 		}
 	}
-	idList<idVec2> tabSizes;
-	if ( tabIconSizeStr.Length() ) {
-		idParser src( tabIconSizeStr, tabIconSizeStr.Length(), "tabiconsizes",
-			LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
-				| LEXFL_NOSTRINGESCAPECHARS );
-		idToken  tok;
-		while ( src.ReadToken( &tok ) ) {
-			if ( tok == "," ) {
-				continue;
-			}
-			idVec2 size;
-			size.x = atoi( tok );
-
-			src.ReadToken( &tok ); //","
-			src.ReadToken( &tok );
-
-			size.y = atoi( tok );
-			tabSizes.Append( size );
-		}
-	}
-
-	idList<float> tabIconVOffsets;
-	if ( tabIconVOffsetStr.Length() ) {
-		idParser src( tabIconVOffsetStr, tabIconVOffsetStr.Length(),
-			"tabiconvoffsets",
-			LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
-				| LEXFL_NOSTRINGESCAPECHARS );
-		idToken  tok;
-		while ( src.ReadToken( &tok ) ) {
-			if ( tok == "," ) {
-				continue;
-			}
-			tabIconVOffsets.Append( atof( tok ) );
-		}
-	}
-
-	int  c = tabStops.Num();
-	bool doAligns = ( tabAligns.Num() == tabStops.Num() );
-	for ( int i = 0; i < c; i++ ) {
-		idTabRect r;
-		r.x = tabStops[i];
-		r.w = ( i < c - 1 ) ? tabStops[i + 1] - r.x - tabBorder : -1;
-		r.align = ( doAligns ) ? tabAligns[i] : 0;
-		if ( tabVAligns.Num() > 0 && i < tabVAligns.Num() ) {
-			r.valign = tabVAligns[i];
-		} else {
-			r.valign = 0;
-		}
-		if ( tabTypes.Num() > 0 && i < tabTypes.Num() ) {
-			r.type = tabTypes[i];
-		} else {
-			r.type = TAB_TYPE_TEXT;
-		}
-		if ( tabSizes.Num() > 0 && i < tabSizes.Num() ) {
-			r.iconSize = tabSizes[i];
-		} else {
-			r.iconSize.Zero();
-		}
-		if ( tabIconVOffsets.Num() > 0 && i < tabIconVOffsets.Num() ) {
-			r.iconVOffset = tabIconVOffsets[i];
-		} else {
-			r.iconVOffset = 0;
-		}
-		tabInfo.Append( r );
-	}
-	flags |= WIN_CANFOCUS;
+	return numbers;
 }
 
 /*
 ================
-idListWindow::InitScroller
-
-This is the same as in idEditWindow
+idListWindow::PostParse
 ================
 */
-void idListWindow::InitScroller( bool horizontal ) {
-	const char *thumbImage = "guis/assets/scrollbar_thumb.tga";
-	const char *barImage = "guis/assets/scrollbarv.tga";
-	const char *scrollerName = "_scrollerWinV";
+void idListWindow::PostParse() {
+	idWindow::PostParse();
 
-	if ( horizontal ) {
-		barImage = "guis/assets/scrollbarh.tga";
-		scrollerName = "_scrollerWinH";
+	scroller = AddScroller( horizontal, sizeBias );
+
+	const idList<float> stops = ParseNumbers( tabStopStr, "tabstops" );
+	const idList<float> aligns = ParseNumbers( tabAlignStr, "tabaligns" );
+	const idList<float> vAligns = ParseNumbers( tabVAlignStr, "tabvaligns" );
+	const idList<float> types = ParseNumbers( tabTypeStr, "tabtypes" );
+	const idList<float> sizes = ParseNumbers( tabIconSizeStr, "tabiconsizes" );
+	const idList<float> vOffsets =
+		ParseNumbers( tabIconVOffsetStr, "tabiconvoffsets" );
+
+	const auto numberAt = []( const idList<float> &numbers, int index ) {
+		return index < numbers.Num() ? numbers[index] : 0.0f;
+	};
+
+	const int  numTabs = stops.Num();
+	const bool hasAligns = aligns.Num() == numTabs;
+
+	tabInfo.Clear();
+	for ( int i = 0; i < numTabs; i++ ) {
+		idTabRect tab;
+
+		tab.x = static_cast<int>( stops[i] );
+		tab.w = i < numTabs - 1
+			? static_cast<int>( stops[i + 1] ) - tab.x - tabBorder
+			: -1;
+		tab.align = hasAligns ? static_cast<int>( aligns[i] ) : 0;
+		tab.valign = static_cast<int>( numberAt( vAligns, i ) );
+		tab.type = static_cast<int>( numberAt( types, i ) );
+		tab.iconSize.x = static_cast<int>( numberAt( sizes, i * 2 ) );
+		tab.iconSize.y = static_cast<int>( numberAt( sizes, i * 2 + 1 ) );
+		tab.iconVOffset = numberAt( vOffsets, i );
+
+		tabInfo.Append( tab );
 	}
 
-	const idMaterial *mat = declManager->FindMaterial( barImage );
-	mat->SetSort( SS_GUI );
-	sizeBias = mat->GetImageWidth();
-
-	idRectangle scrollRect;
-	if ( horizontal ) {
-		sizeBias = mat->GetImageHeight();
-		scrollRect.x = 0;
-		scrollRect.y = ( clientRect.h - sizeBias );
-		scrollRect.w = clientRect.w;
-		scrollRect.h = sizeBias;
-	} else {
-		scrollRect.x = ( clientRect.w - sizeBias );
-		scrollRect.y = 0;
-		scrollRect.w = sizeBias;
-		scrollRect.h = clientRect.h;
-	}
-
-	scroller->InitWithDefaults( scrollerName, scrollRect, foreColor, matColor,
-		mat->GetName(), thumbImage, !horizontal, true );
-	InsertChild( scroller );
-	scroller->SetBuddy( this );
+	flags |= WIN_CANFOCUS;
 }
 
 void idListWindow::Draw( int time, float x, float y ) {
@@ -556,7 +469,7 @@ void idListWindow::Draw( int time, float x, float y ) {
 							iconMat = *hashMat;
 						}
 
-						idRectangle iconRect;
+						idRectangle iconRect( rect.x, rect.y, 0, 0 );
 						iconRect.w = tabInfo[tab].iconSize.x;
 						iconRect.h = tabInfo[tab].iconSize.y;
 
@@ -634,8 +547,8 @@ void idListWindow::UpdateList() {
 			break;
 		}
 	}
-	float vert = GetMaxCharHeight();
-	int   fit = textRect.h / vert;
+
+	const int fit = NumVisibleLines();
 	if ( listItems.Num() < fit ) {
 		scroller->SetRange( 0.0f, 0.0f, 1.0f );
 	} else {

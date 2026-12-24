@@ -32,6 +32,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
+#include <vector>
+
 #include "../idlib/precompiled.h"
 
 // included for image uploading for player stat graph
@@ -42,13 +44,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "UserInterfaceLocal.h"
 #include "MarkerWindow.h"
 
-class idImage;
 void idMarkerWindow::CommonInit() {
 	numStats = 0;
 	currentTime = -1;
 	currentMarker = -1;
 	stopTime = -1;
-	imageBuff = nullptr;
 	markerMat = nullptr;
 	markerStop = nullptr;
 }
@@ -154,6 +154,11 @@ static const int HEALTH_MAX = 100;
 static const int COMBAT_MAX = 100;
 static const int RATE_MAX = 125;
 static const int STAMINA_MAX = 12;
+
+// the graph in pixels
+static const int GRAPH_WIDTH = 512;
+static const int GRAPH_HEIGHT = 64;
+
 void idMarkerWindow::Draw( int time, float x, float y ) {
 	float       pct;
 	idRectangle r = clientRect;
@@ -212,7 +217,7 @@ const char *idMarkerWindow::RouteMouseCoords( float xd, float yd ) {
 	}
 	for ( i = 0; i < c; i++ ) {
 		markerData_t &md = markerTimes[i];
-		if ( md.rect.Contains( gui->CursorY(), gui->CursorX() ) ) {
+		if ( md.rect.Contains( gui->CursorX(), gui->CursorY() ) ) {
 			gui->GetDesktop()->SetChildWinVarVal(
 				"markerBackground", "background", md.mat->GetName() );
 			gui->GetDesktop()->SetChildWinVarVal(
@@ -242,28 +247,38 @@ const char *idMarkerWindow::RouteMouseCoords( float xd, float yd ) {
 	return ret;
 }
 
-void idMarkerWindow::Point( int x, int y, dword *out, dword color ) {
-	int index = ( 63 - y ) * 512 + x;
-	if ( index >= 0 && index < 512 * 64 ) {
-		out[index] = color;
-	} else {
+/*
+================
+Point
+================
+*/
+static void Point( int x, int y, std::vector<dword> &image, dword color ) {
+	if ( x < 0 || x >= GRAPH_WIDTH || y < 0 || y >= GRAPH_HEIGHT ) {
 		common->Warning( "Out of bounds on point %i : %i", x, y );
+		return;
 	}
+	image[( GRAPH_HEIGHT - 1 - y ) * GRAPH_WIDTH + x] = color;
 }
 
-void idMarkerWindow::Line(
-	int x1, int y1, int x2, int y2, dword *out, dword color ) {
+/*
+================
+Line
+================
+*/
+static void Line(
+	int x1, int y1, int x2, int y2, std::vector<dword> &image, dword color ) {
 	int deltax = abs( x2 - x1 );
 	int deltay = abs( y2 - y1 );
 	int incx = ( x1 > x2 ) ? -1 : 1;
 	int incy = ( y1 > y2 ) ? -1 : 1;
 	int right, up, dir;
+
 	if ( deltax > deltay ) {
 		right = deltay * 2;
 		up = right - deltax * 2;
 		dir = right - deltax;
 		while ( deltax-- >= 0 ) {
-			Point( x1, y1, out, color );
+			Point( x1, y1, image, color );
 			x1 += incx;
 			y1 += ( dir > 0 ) ? incy : 0;
 			dir += ( dir > 0 ) ? up : right;
@@ -273,7 +288,7 @@ void idMarkerWindow::Line(
 		up = right - deltay * 2;
 		dir = right - deltay;
 		while ( deltay-- >= 0 ) {
-			Point( x1, y1, out, color );
+			Point( x1, y1, image, color );
 			x1 += ( dir > 0 ) ? incx : 0;
 			y1 += incy;
 			dir += ( dir > 0 ) ? up : right;
@@ -281,88 +296,122 @@ void idMarkerWindow::Line(
 	}
 }
 
+/*
+================
+idMarkerWindow::ReadStats
+================
+*/
+void idMarkerWindow::ReadStats() {
+	numStats = 0;
+
+	idFile *file = fileSystem->OpenFileRead( statData );
+	if ( !file ) {
+		return;
+	}
+
+	int numSaved = 0;
+	file->ReadInt( numSaved );
+	numSaved = idMath::ClampInt( 0, MAX_LOGGED_STATS, numSaved );
+
+	// a file may be cut off
+	const int size = static_cast<int>( sizeof( loggedStats[0] ) );
+	numStats = file->Read( loggedStats, numSaved * size ) / size;
+	fileSystem->CloseFile( file );
+
+	const auto clamp = []( short &value, int highest ) {
+		value = static_cast<short>( idMath::ClampInt( 0, highest, value ) );
+	};
+
+	for ( int i = 0; i < numStats; i++ ) {
+		clamp( loggedStats[i].health, HEALTH_MAX );
+		clamp( loggedStats[i].heartRate, RATE_MAX );
+		clamp( loggedStats[i].stamina, STAMINA_MAX );
+		clamp( loggedStats[i].combat, COMBAT_MAX );
+	}
+}
+
+/*
+================
+idMarkerWindow::DrawGraph
+================
+*/
+void idMarkerWindow::DrawGraph() {
+	const shaderStage_t *stage = background->GetStage( 0 );
+	if ( !stage || !stage->texture.image ) {
+		return;
+	}
+
+	std::vector<dword> image( GRAPH_WIDTH * GRAPH_HEIGHT );
+
+	const float step = ( GRAPH_WIDTH - 1.0f ) / ( numStats - 1 );
+	const float top = GRAPH_HEIGHT - 1;
+
+	for ( int i = 0; i < numStats - 1; i++ ) {
+		const logStats_t &from = loggedStats[i];
+		const logStats_t &to = loggedStats[i + 1];
+
+		const auto line = [&]( int y1, int y2, float scale, dword color ) {
+			Line( i * step, y1 * scale, ( i + 1 ) * step, y2 * scale, image,
+				color );
+		};
+
+		line( from.health, to.health, top / HEALTH_MAX, 0xff0000ff );
+		line( from.heartRate, to.heartRate, top / RATE_MAX, 0xff00ff00 );
+
+		// stamina not quite as high on graph so health does not get obscured
+		// with both at 100%
+		line( from.stamina, to.stamina, ( top - 1 ) / STAMINA_MAX, 0xffff0000 );
+		line( from.combat, to.combat, top / COMBAT_MAX, 0xff00ffff );
+	}
+
+	stage->texture.image->UploadScratch(
+		reinterpret_cast<byte *>( image.data() ), GRAPH_WIDTH, GRAPH_HEIGHT );
+}
+
+/*
+================
+idMarkerWindow::Activate
+================
+*/
 void idMarkerWindow::Activate( bool activate, idStr &act ) {
 	idWindow::Activate( activate, act );
-	if ( activate ) {
-		int i;
-		gui->GetDesktop()->SetChildWinVarVal( "markerText", "text", "" );
-		imageBuff = (dword *)Mem_Alloc( 512 * 64 * 4 );
-		markerTimes.Clear();
-		currentMarker = -1;
-		currentTime = -1;
-		stopTime = -1;
-		statData = gui->State().GetString( "statData" );
-		numStats = 0;
-		if ( statData.Length() ) {
-			idFile *file = fileSystem->OpenFileRead( statData );
-			if ( file ) {
-				file->Read( &numStats, sizeof( numStats ) );
-				file->Read( loggedStats, numStats * sizeof( loggedStats[0] ) );
-				for ( i = 0; i < numStats; i++ ) {
-					if ( loggedStats[i].health < 0 ) {
-						loggedStats[i].health = 0;
-					}
-					if ( loggedStats[i].stamina < 0 ) {
-						loggedStats[i].stamina = 0;
-					}
-					if ( loggedStats[i].heartRate < 0 ) {
-						loggedStats[i].heartRate = 0;
-					}
-					if ( loggedStats[i].combat < 0 ) {
-						loggedStats[i].combat = 0;
-					}
-				}
-				fileSystem->CloseFile( file );
-			}
-		}
+	if ( !activate ) {
+		return;
+	}
 
-		if ( numStats > 1 && background ) {
-			idStr markerPath = statData;
-			markerPath.StripFilename();
-			idFileList *markers;
-			markers = fileSystem->ListFiles( markerPath, ".tga", false, true );
-			idStr name;
-			for ( i = 0; i < markers->GetNumFiles(); i++ ) {
-				name = markers->GetFile( i );
-				markerData_t md;
-				md.mat = declManager->FindMaterial( name );
-				md.mat->SetSort( SS_GUI );
-				name.StripPath();
-				name.StripFileExtension();
-				md.time = atoi( name );
-				markerTimes.Append( md );
-			}
-			fileSystem->FreeFileList( markers );
-			memset( imageBuff, 0, 512 * 64 * 4 );
-			float step = 511.0f / ( numStats - 1 );
-			float startX = 0;
-			float x1, y1, x2, y2;
-			x1 = 0 - step;
-			for ( i = 0; i < numStats - 1; i++ ) {
-				x1 += step;
-				x2 = x1 + step;
-				y1 = 63 * ( (float)loggedStats[i].health / HEALTH_MAX );
-				y2 = 63 * ( (float)loggedStats[i + 1].health / HEALTH_MAX );
-				Line( x1, y1, x2, y2, imageBuff, 0xff0000ff );
-				y1 = 63 * ( (float)loggedStats[i].heartRate / RATE_MAX );
-				y2 = 63 * ( (float)loggedStats[i + 1].heartRate / RATE_MAX );
-				Line( x1, y1, x2, y2, imageBuff, 0xff00ff00 );
-				// stamina not quite as high on graph so health does not get
-				// obscured with both at 100%
-				y1 = 62 * ( (float)loggedStats[i].stamina / STAMINA_MAX );
-				y2 = 62 * ( (float)loggedStats[i + 1].stamina / STAMINA_MAX );
-				Line( x1, y1, x2, y2, imageBuff, 0xffff0000 );
-				y1 = 63 * ( (float)loggedStats[i].combat / COMBAT_MAX );
-				y2 = 63 * ( (float)loggedStats[i + 1].combat / COMBAT_MAX );
-				Line( x1, y1, x2, y2, imageBuff, 0xff00ffff );
-			}
-			const shaderStage_t *stage = background->GetStage( 0 );
-			if ( stage ) {
-				stage->texture.image->UploadScratch(
-					(byte *)imageBuff, 512, 64 );
-			}
-			Mem_Free( imageBuff );
+	gui->GetDesktop()->SetChildWinVarVal( "markerText", "text", "" );
+	markerTimes.Clear();
+	currentMarker = -1;
+	currentTime = -1;
+	stopTime = -1;
+	numStats = 0;
+
+	statData = gui->State().GetString( "statData" );
+	if ( statData.Length() ) {
+		ReadStats();
+	}
+
+	if ( numStats > 1 && background ) {
+		idStr markerPath = statData;
+		markerPath.StripFilename();
+
+		idFileList *markers =
+			fileSystem->ListFiles( markerPath, ".tga", false, true );
+
+		for ( int i = 0; i < markers->GetNumFiles(); i++ ) {
+			idStr        name = markers->GetFile( i );
+			markerData_t marker;
+
+			marker.mat = declManager->FindMaterial( name );
+			marker.mat->SetSort( SS_GUI );
+			name.StripPath();
+			name.StripFileExtension();
+			marker.time = atoi( name );
+			markerTimes.Append( marker );
 		}
+		fileSystem->FreeFileList( markers );
+
+		DrawGraph();
 	}
 }
 

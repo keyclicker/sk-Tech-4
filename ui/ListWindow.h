@@ -70,10 +70,10 @@ public:
 private:
 	bool ParseInternalVar( const char *name, idParser *src ) override;
 	void CommonInit();
-	void InitScroller( bool horizontal );
 	void SetCurrentSel( int sel );
 	void AddCurrentSel( int sel );
 	int GetCurrentSel();
+	int NumVisibleLines();
 	bool IsSelected( int index );
 	void ClearSelection( int sel );
 
@@ -91,7 +91,7 @@ private:
 	bool                            multipleSel;
 
 	idStrList       listItems;
-	idSliderWindow *scroller;
+	idSliderWindow *scroller; // one of the children
 	idList<int>     currentSel;
 	idStr           listName;
 

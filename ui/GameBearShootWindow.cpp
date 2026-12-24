@@ -311,19 +311,30 @@ void idGameBearShootWindow::ReadFromSaveGame( idFile *savefile ) {
 		entities.Append( ent );
 	}
 
-	int index;
-	savefile->Read( &index, sizeof( index ) );
-	turret = entities[index];
-	savefile->Read( &index, sizeof( index ) );
-	bear = entities[index];
-	savefile->Read( &index, sizeof( index ) );
-	helicopter = entities[index];
-	savefile->Read( &index, sizeof( index ) );
-	goal = entities[index];
-	savefile->Read( &index, sizeof( index ) );
-	wind = entities[index];
-	savefile->Read( &index, sizeof( index ) );
-	gunblast = entities[index];
+	turret = ReadEntity( savefile );
+	bear = ReadEntity( savefile );
+	helicopter = ReadEntity( savefile );
+	goal = ReadEntity( savefile );
+	wind = ReadEntity( savefile );
+	gunblast = ReadEntity( savefile );
+}
+
+/*
+=============================
+idGameBearShootWindow::ReadEntity
+
+One of the entities, saved as its place in the list
+=============================
+*/
+BSEntity *idGameBearShootWindow::ReadEntity( idFile *savefile ) {
+	int index = -1;
+	savefile->ReadInt( index );
+
+	if ( index < 0 || index >= entities.Num() ) {
+		common->Error(
+			"The save has an entity %i of %i", index, entities.Num() );
+	}
+	return entities[index];
 }
 
 /*
@@ -539,34 +550,6 @@ void idGameBearShootWindow::Draw( int time, float x, float y ) {
 
 /*
 =============================
-idGameBearShootWindow::UpdateTurret
-=============================
-*/
-void idGameBearShootWindow::UpdateTurret() {
-	idVec2 pt;
-	idVec2 turretOrig;
-	idVec2 right;
-	float  dot, angle;
-
-	pt.x = gui->CursorX();
-	pt.y = gui->CursorY();
-	turretOrig.Set( 80.f, 348.f );
-
-	pt = pt - turretOrig;
-	pt.NormalizeFast();
-
-	right.x = 1.f;
-	right.y = 0.f;
-
-	dot = pt * right;
-
-	angle = RAD2DEG( acosf( dot ) );
-
-	turretAngle = idMath::ClampFloat( 0.f, 90.f, angle );
-}
-
-/*
-=============================
 idGameBearShootWindow::UpdateBear
 =============================
 */
@@ -641,7 +624,7 @@ void idGameBearShootWindow::UpdateBear() {
 	dir = bear->velocity;
 	dir.NormalizeFast();
 
-	angle = RAD2DEG( atan2( dir.x, dir.y ) );
+	angle = RAD2DEG( idMath::ATan( dir.x, dir.y ) );
 	bear->rotation = angle - 90;
 
 	// Update Bear scale

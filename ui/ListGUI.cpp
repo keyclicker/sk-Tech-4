@@ -79,17 +79,13 @@ int idListGUILocal::GetSelection( char *s, int size, int _sel ) const {
 	}
 	int sel =
 		m_pGUI->State().GetInt( va( "%s_sel_%i", m_name.c_str(), _sel ), "-1" );
-	if ( sel == -1 || sel >= m_ids.Num() ) {
+	if ( sel < 0 || sel >= m_ids.Num() ) {
 		return -1;
 	}
 	if ( s ) {
 		idStr::snPrintf( s, size, "%s",
 			m_pGUI->State().GetString(
 				va( "%s_item_%i", m_name.c_str(), sel ), "" ) );
-	}
-	// don't let overflow
-	if ( sel >= m_ids.Num() ) {
-		sel = 0;
 	}
 	m_pGUI->SetStateInt( va( "%s_selid_0", m_name.c_str() ), m_ids[sel] );
 	return m_ids[sel];

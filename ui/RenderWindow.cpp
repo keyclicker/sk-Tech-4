@@ -46,6 +46,18 @@ idRenderWindow::idRenderWindow( idDeviceContext *d, idUserInterfaceLocal *g )
 
 idRenderWindow::~idRenderWindow() {
 	renderSystem->FreeRenderWorld( world );
+	FreeJoints();
+}
+
+/*
+================
+idRenderWindow::FreeJoints
+================
+*/
+void idRenderWindow::FreeJoints() {
+	Mem_Free16( worldEntity.joints );
+	worldEntity.joints = nullptr;
+	worldEntity.numJoints = 0;
 }
 
 void idRenderWindow::CommonInit() {
@@ -58,6 +70,7 @@ void idRenderWindow::CommonInit() {
 	modelAnim = nullptr;
 	animLength = 0;
 	animEndTime = -1;
+	lightDef = -1;
 	modelDef = -1;
 	updateAnimation = true;
 }
@@ -68,11 +81,14 @@ void idRenderWindow::BuildAnimation( int time ) {
 	}
 
 	if ( animName.Length() && animClass.Length() ) {
-		worldEntity.numJoints = worldEntity.hModel->NumJoints();
-		worldEntity.joints = (idJointMat *)Mem_Alloc16(
-			worldEntity.numJoints * sizeof( *worldEntity.joints ) );
+		FreeJoints();
+
 		modelAnim = gameEdit->ANIM_GetAnimFromEntityDef( animClass, animName );
 		if ( modelAnim ) {
+			worldEntity.numJoints = worldEntity.hModel->NumJoints();
+			worldEntity.joints = static_cast<idJointMat *>( Mem_Alloc16(
+				worldEntity.numJoints * sizeof( *worldEntity.joints ) ) );
+
 			animLength = gameEdit->ANIM_GetLength( modelAnim );
 			animEndTime = time + animLength;
 		}
@@ -94,7 +110,13 @@ void idRenderWindow::PreRender() {
 			common->Warning( "Window '%s' in gui '%s': no model set", GetName(),
 				GetGui()->GetSourceFile() );
 		}
-		memset( &worldEntity, 0, sizeof( worldEntity ) );
+
+		// the animation comes with the next frame
+		FreeJoints();
+		worldEntity = {};
+		modelAnim = nullptr;
+		updateAnimation = true;
+
 		spawnArgs.Clear();
 		spawnArgs.Set( "classname", "func_static" );
 		spawnArgs.Set( "model", modelName );
@@ -142,11 +164,9 @@ void idRenderWindow::Draw( int time, float x, float y ) {
 	PreRender();
 	Render( time );
 
-	memset( &refdef, 0, sizeof( refdef ) );
-	refdef.vieworg = viewOffset.ToVec3();
-	;
-	// refdef.vieworg.Set(-128, 0, 0);
+	renderView_t refdef{};
 
+	refdef.vieworg = viewOffset.ToVec3();
 	refdef.viewaxis.Identity();
 	refdef.shaderParms[0] = 1;
 	refdef.shaderParms[1] = 1;
@@ -158,7 +178,7 @@ void idRenderWindow::Draw( int time, float x, float y ) {
 	refdef.width = drawRect.w;
 	refdef.height = drawRect.h;
 	refdef.fov_x = 90;
-	refdef.fov_y = 2 * atan( drawRect.h / drawRect.w ) * idMath::M_RAD2DEG;
+	refdef.fov_y = RAD2DEG( 2 * idMath::ATan( drawRect.h / drawRect.w ) );
 
 	refdef.time = time;
 	world->RenderScene( &refdef );

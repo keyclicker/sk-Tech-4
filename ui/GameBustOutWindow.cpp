@@ -262,9 +262,7 @@ void BOBrick::ReadFromSaveGame( idFile *savefile, idGameBustOutWindow *game ) {
 	savefile->Read( &powerup, sizeof( powerup ) );
 	savefile->Read( &isBroken, sizeof( isBroken ) );
 
-	int index;
-	savefile->Read( &index, sizeof( index ) );
-	ent = game->entities[index];
+	ent = game->ReadEntity( savefile );
 }
 
 /*
@@ -421,9 +419,9 @@ idGameBustOutWindow::idGameBustOutWindow(
 }
 
 idGameBustOutWindow::~idGameBustOutWindow() {
+	ClearBoard();
+	delete paddle;
 	entities.DeleteContents( true );
-
-	Mem_Free( levelBoardData );
 }
 
 /*
@@ -508,6 +506,8 @@ void idGameBustOutWindow::ReadFromSaveGame( idFile *savefile ) {
 	idWindow::ReadFromSaveGame( savefile );
 
 	// Clear out existing paddle and entities from GUI load
+	ClearBoard();
+	ClearBalls();
 	delete paddle;
 	entities.DeleteContents( true );
 
@@ -519,9 +519,10 @@ void idGameBustOutWindow::ReadFromSaveGame( idFile *savefile ) {
 
 	savefile->Read( &timeSlice, sizeof( timeSlice ) );
 	savefile->Read( &gameOver, sizeof( gameOver ) );
-	savefile->Read( &numLevels, sizeof( numLevels ) );
 
 	// Board Data is loaded when GUI is loaded, don't need to save
+	int savedLevels = 0;
+	savefile->ReadInt( savedLevels );
 
 	savefile->Read( &numBricks, sizeof( numBricks ) );
 	savefile->Read( &currentLevel, sizeof( currentLevel ) );
@@ -554,17 +555,13 @@ void idGameBustOutWindow::ReadFromSaveGame( idFile *savefile ) {
 	// Read balls
 	savefile->Read( &numberOfEnts, sizeof( numberOfEnts ) );
 	for ( i = 0; i < numberOfEnts; i++ ) {
-		int ballIndex;
-		savefile->Read( &ballIndex, sizeof( ballIndex ) );
-		balls.Append( entities[ballIndex] );
+		balls.Append( ReadEntity( savefile ) );
 	}
 
 	// Read powerups
 	savefile->Read( &numberOfEnts, sizeof( numberOfEnts ) );
 	for ( i = 0; i < numberOfEnts; i++ ) {
-		int powerIndex;
-		savefile->Read( &powerIndex, sizeof( powerIndex ) );
-		balls.Append( entities[powerIndex] );
+		powerUps.Append( ReadEntity( savefile ) );
 	}
 
 	// Read paddle
@@ -581,6 +578,22 @@ void idGameBustOutWindow::ReadFromSaveGame( idFile *savefile ) {
 			board[row].Append( brick );
 		}
 	}
+}
+
+/*
+=============================
+idGameBustOutWindow::ReadEntity
+=============================
+*/
+BOEntity *idGameBustOutWindow::ReadEntity( idFile *savefile ) {
+	int index = -1;
+	savefile->ReadInt( index );
+
+	if ( index < 0 || index >= entities.Num() ) {
+		common->Error(
+			"The save has an entity %i of %i", index, entities.Num() );
+	}
+	return entities[index];
 }
 
 /*
@@ -637,8 +650,6 @@ void idGameBustOutWindow::CommonInit() {
 	ResetGameState();
 
 	numLevels = 0;
-	boardDataLoaded = false;
-	levelBoardData = nullptr;
 
 	// Create Paddle
 	ent = new BOEntity( this );
@@ -712,7 +723,7 @@ bool idGameBustOutWindow::ParseInternalVar( const char *_name, idParser *src ) {
 		return true;
 	}
 	if ( idStr::Icmp( _name, "numLevels" ) == 0 ) {
-		numLevels = src->ParseInt();
+		numLevels = Max( src->ParseInt(), 0 );
 
 		// Load all the level images
 		LoadBoardFiles();
@@ -864,44 +875,33 @@ idGameBustOutWindow::LoadBoardFiles
 =============================
 */
 void idGameBustOutWindow::LoadBoardFiles() {
-	int       i;
-	int       w, h;
-	ID_TIME_T time;
-	int       boardSize;
-	byte     *currentBoard;
+	const size_t boardSize = BOARD_COLUMNS * BOARD_ROWS * 4;
 
-	if ( boardDataLoaded ) {
-		return;
-	}
+	// a level without an image has no bricks
+	levelBoardData.assign( boardSize * numLevels, 0 );
 
-	boardSize = 9 * 12 * 4;
-	levelBoardData = (byte *)Mem_Alloc( boardSize * numLevels );
+	for ( int i = 0; i < numLevels; i++ ) {
+		byte     *pic = nullptr;
+		int       w = 0;
+		int       h = 0;
+		ID_TIME_T time;
 
-	currentBoard = levelBoardData;
-
-	for ( i = 0; i < numLevels; i++ ) {
-		byte *pic;
-		idStr name = "guis/assets/bustout/level";
-		name += ( i + 1 );
-		name += ".tga";
-
-		R_LoadImage( name, &pic, &w, &h, &time, false );
-
-		if ( pic != nullptr ) {
-			if ( w != 9 || h != 12 ) {
-				common->DWarning( "Hell Bust-Out level image not correct "
-								  "dimensions! (%d x %d)",
-					w, h );
-			}
-
-			memcpy( currentBoard, pic, boardSize );
-			Mem_Free( pic );
+		R_LoadImage( va( "guis/assets/bustout/level%i.tga", i + 1 ), &pic, &w,
+			&h, &time, false );
+		if ( !pic ) {
+			continue;
 		}
 
-		currentBoard += boardSize;
+		if ( w != BOARD_COLUMNS || h != BOARD_ROWS ) {
+			common->DWarning( "Hell Bust-Out level image not correct "
+							  "dimensions! (%d x %d)",
+				w, h );
+		}
+		if ( w * h >= BOARD_COLUMNS * BOARD_ROWS ) {
+			memcpy( &levelBoardData[boardSize * i], pic, boardSize );
+		}
+		Mem_Free( pic );
 	}
-
-	boardDataLoaded = true;
 }
 
 /*
@@ -910,23 +910,25 @@ idGameBustOutWindow::SetCurrentBoard
 =============================
 */
 void idGameBustOutWindow::SetCurrentBoard() {
+	if ( numLevels == 0 ) {
+		return;
+	}
+
 	int   i, j;
-	int   realLevel = ( ( currentLevel - 1 ) % numLevels );
-	int   boardSize;
-	byte *currentBoard;
+	int   realLevel = ( Max( currentLevel, 1 ) - 1 ) % numLevels;
 	float bx = 11.f;
 	float by = 24.f;
 	float stepx = 619.f / 9.f;
 	float stepy = ( 256 / 12.f );
 
-	boardSize = 9 * 12 * 4;
-	currentBoard = levelBoardData + ( realLevel * boardSize );
+	const byte *currentBoard =
+		&levelBoardData[realLevel * BOARD_COLUMNS * BOARD_ROWS * 4];
 
 	for ( j = 0; j < BOARD_ROWS; j++ ) {
 		bx = 11.f;
 
-		for ( i = 0; i < 9; i++ ) {
-			int pixelindex = ( j * 9 * 4 ) + ( i * 4 );
+		for ( i = 0; i < BOARD_COLUMNS; i++ ) {
+			int pixelindex = ( j * BOARD_COLUMNS + i ) * 4;
 
 			if ( currentBoard[pixelindex + 3] ) {
 				idVec4 bcolor;
@@ -1202,7 +1204,7 @@ void idGameBustOutWindow::UpdateBall() {
 					brick->ent->fadeOut = true;
 
 					if ( brick->powerup > POWERUP_NONE ) {
-						BOEntity *pUp = CreatePowerup( brick );
+						CreatePowerup( brick );
 					}
 
 					numBricks--;
@@ -1214,6 +1216,7 @@ void idGameBustOutWindow::UpdateBall() {
 						brick->ent->removed = true;
 					}
 					board[i].Remove( brick );
+					delete brick;
 					break;
 				}
 			}
@@ -1246,7 +1249,7 @@ void idGameBustOutWindow::UpdateBall() {
 	}
 
 	// Check to see if any balls were removed from play
-	for ( ballnum = 0; ballnum < balls.Num(); ballnum++ ) {
+	for ( ballnum = balls.Num() - 1; ballnum >= 0; ballnum-- ) {
 		if ( balls[ballnum]->removed ) {
 			ballsInPlay--;
 			balls.RemoveIndex( ballnum );

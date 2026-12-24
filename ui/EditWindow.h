@@ -41,6 +41,7 @@ const int MAX_EDITFIELD = 4096;
 class idUserInterfaceLocal;
 class idSliderWindow;
 
+// A line or a box of text to edit, in Latin-1 like all text of the engine
 class idEditWindow : public idWindow {
 public:
 	idEditWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
@@ -72,7 +73,6 @@ private:
 
 	void CommonInit();
 	void EnsureCursorVisible();
-	void InitScroller( bool horizontal );
 
 	int             maxChars;
 	int             paintOffset;
@@ -83,7 +83,7 @@ private:
 	bool            readonly;
 	bool            numeric;
 	idStr           sourceFile;
-	idSliderWindow *scroller;
+	idSliderWindow *scroller; // one of the children
 	idList<int>     breaks;
 	float           sizeBias;
 	int             textIndex;

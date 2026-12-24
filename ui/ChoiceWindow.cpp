@@ -45,6 +45,8 @@ idChoiceWindow::InitVars
 ============
 */
 void idChoiceWindow::InitVars() {
+	updateStr.Clear();
+
 	if ( cvarStr.Length() ) {
 		cvar = cvarSystem->Find( cvarStr );
 		if ( !cvar ) {
@@ -188,9 +190,11 @@ const char *idChoiceWindow::HandleEvent(
 		RunScript( ON_ACTION );
 	}
 
+	ValidateChoice();
+
 	if ( choiceType == 0 ) {
 		cvarStr.Set( va( "%i", currentChoice ) );
-	} else if ( values.Num() ) {
+	} else if ( currentChoice < values.Num() ) {
 		cvarStr.Set( values[currentChoice] );
 	} else {
 		cvarStr.Set( choices[currentChoice] );
@@ -216,6 +220,7 @@ void idChoiceWindow::ValidateChoice() {
 
 void idChoiceWindow::UpdateChoice() {
 	if ( !updateStr.Num() ) {
+		ValidateChoice();
 		return;
 	}
 	UpdateVars( true );

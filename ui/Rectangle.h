@@ -93,8 +93,8 @@ public:
 		p2.Set( Right(), y, 0 );
 		p4.Set( x, Bottom(), 0 );
 		if ( a ) {
-			s = sin( DEG2RAD( a ) );
-			c = cos( DEG2RAD( a ) );
+			s = idMath::Sin( DEG2RAD( a ) );
+			c = idMath::Cos( DEG2RAD( a ) );
 		} else {
 			s = c = 0;
 		}

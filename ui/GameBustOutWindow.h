@@ -33,6 +33,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 #pragma once
 
+#include <vector>
+
 class idGameBustOutWindow;
 
 enum powerupType_t {
@@ -95,7 +97,7 @@ public:
 
 	bool isBroken;
 
-	BOEntity *ent;
+	BOEntity *ent; // one of the entities of the game
 
 	BOBrick();
 	BOBrick( BOEntity *_ent, float _x, float _y, float _width, float _height );
@@ -111,7 +113,8 @@ public:
 private:
 };
 
-#define BOARD_ROWS 12
+#define BOARD_ROWS    12
+#define BOARD_COLUMNS 9
 
 class idGameBustOutWindow : public idWindow {
 public:
@@ -127,6 +130,9 @@ public:
 	void Draw( int time, float x, float y ) override;
 	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
 		drawWin_t *owner = nullptr ) override;
+
+	// one of the entities, saved as its place in the list
+	BOEntity *ReadEntity( idFile *savefile );
 
 	idList<BOEntity *> entities;
 
@@ -160,9 +166,8 @@ private:
 	float timeSlice;
 	bool  gameOver;
 
-	int   numLevels;
-	byte *levelBoardData;
-	bool  boardDataLoaded;
+	int               numLevels;
+	std::vector<byte> levelBoardData; // RGBA, a pixel is a brick
 
 	int numBricks;
 	int currentLevel;

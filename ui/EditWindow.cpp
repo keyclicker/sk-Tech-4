@@ -111,8 +111,6 @@ void idEditWindow::CommonInit() {
 	cvar = nullptr;
 	liveUpdate = true;
 	readonly = false;
-
-	scroller = new idSliderWindow( dc, gui );
 }
 
 idEditWindow::idEditWindow( idDeviceContext *d, idUserInterfaceLocal *g )
@@ -206,7 +204,12 @@ const char *idEditWindow::HandleEvent(
 
 	idStr::Copynz( buffer, text.c_str(), sizeof( buffer ) );
 	int key = event->evValue;
-	int len = text.Length();
+	int len = idMath::ClampInt( 0, MAX_EDITFIELD - 1, text.Length() );
+
+	// a cvar or a script may have made the text shorter
+	if ( cursorPos > len ) {
+		cursorPos = len;
+	}
 
 	if ( event->evType == SE_CHAR ) {
 		if ( event->evValue == Sys_GetConsoleKey( false )
@@ -272,7 +275,8 @@ const char *idEditWindow::HandleEvent(
 		}
 
 		if ( dc->GetOverStrike() ) {
-			if ( maxChars && cursorPos >= maxChars ) {
+			if ( ( cursorPos >= MAX_EDITFIELD - 1 )
+				|| ( maxChars && cursorPos >= maxChars ) ) {
 				return "";
 			}
 		} else {
@@ -315,7 +319,7 @@ const char *idEditWindow::HandleEvent(
 		}
 
 		if ( key == K_RIGHTARROW ) {
-			if ( cursorPos < len ) {
+			if ( !readonly && cursorPos < len ) {
 				if ( idKeyInput::IsDown( K_CTRL ) ) {
 					// skip to next word
 					while (
@@ -441,63 +445,27 @@ const char *idEditWindow::HandleEvent(
 void idEditWindow::PostParse() {
 	idWindow::PostParse();
 
-	if ( maxChars == 0 ) {
+	if ( maxChars <= 0 ) {
 		maxChars = 10;
 	}
 	if ( sourceFile.Length() ) {
-		void *buffer;
-		fileSystem->ReadFile( sourceFile, &buffer );
-		text = (char *)buffer;
-		fileSystem->FreeFile( buffer );
+		void *buffer = nullptr;
+
+		if ( fileSystem->ReadFile( sourceFile, &buffer ) >= 0 && buffer ) {
+			text = static_cast<const char *>( buffer );
+			fileSystem->FreeFile( buffer );
+		} else {
+			common->Warning( "gui '%s' window '%s': couldn't read '%s'",
+				gui->GetSourceFile(), name.c_str(), sourceFile.c_str() );
+		}
 	}
 
 	InitCvar();
-	InitScroller( false );
+	scroller = AddScroller( false, sizeBias );
 
 	EnsureCursorVisible();
 
 	flags |= WIN_CANFOCUS;
-}
-
-/*
-================
-idEditWindow::InitScroller
-
-This is the same as in idListWindow
-================
-*/
-void idEditWindow::InitScroller( bool horizontal ) {
-	const char *thumbImage = "guis/assets/scrollbar_thumb.tga";
-	const char *barImage = "guis/assets/scrollbarv.tga";
-	const char *scrollerName = "_scrollerWinV";
-
-	if ( horizontal ) {
-		barImage = "guis/assets/scrollbarh.tga";
-		scrollerName = "_scrollerWinH";
-	}
-
-	const idMaterial *mat = declManager->FindMaterial( barImage );
-	mat->SetSort( SS_GUI );
-	sizeBias = mat->GetImageWidth();
-
-	idRectangle scrollRect;
-	if ( horizontal ) {
-		sizeBias = mat->GetImageHeight();
-		scrollRect.x = 0;
-		scrollRect.y = ( clientRect.h - sizeBias );
-		scrollRect.w = clientRect.w;
-		scrollRect.h = sizeBias;
-	} else {
-		scrollRect.x = ( clientRect.w - sizeBias );
-		scrollRect.y = 0;
-		scrollRect.w = sizeBias;
-		scrollRect.h = clientRect.h;
-	}
-
-	scroller->InitWithDefaults( scrollerName, scrollRect, foreColor, matColor,
-		mat->GetName(), thumbImage, !horizontal, true );
-	InsertChild( scroller );
-	scroller->SetBuddy( this );
 }
 
 void idEditWindow::HandleBuddyUpdate( idWindow *buddy ) {}

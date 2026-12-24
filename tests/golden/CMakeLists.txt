@@ -10,6 +10,7 @@ add_executable( sktech4-golden
 	files_test.cpp
 	game_test.cpp
 	gui_test.cpp
+	gui_windows_test.cpp
 	map_test.cpp
 	save_test.cpp
 	script_test.cpp

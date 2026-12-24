@@ -146,6 +146,7 @@ struct idTransitionData {
 	idInterpolateAccelDecelLinear<idVec4> interp;
 };
 
+class idSliderWindow;
 class idUserInterfaceLocal;
 class idWindow {
 public:
@@ -278,6 +279,9 @@ public:
 	int GetChildCount();
 	idWindow *GetChild( int index );
 	void InsertChild( idWindow *win );
+
+	// add the scroll bar of a text or a list, sizeBias is the space it takes
+	idSliderWindow *AddScroller( bool horizontal, float &sizeBias );
 
 	void ScreenToClient( idRectangle *rect );
 	void ClientToScreen( idRectangle *rect );
