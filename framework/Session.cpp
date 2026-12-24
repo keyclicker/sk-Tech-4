@@ -34,6 +34,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
 
+#include <vector>
+
 #include "../idlib/precompiled.h"
 
 #include "Session_local.h"
@@ -65,23 +67,6 @@ idCVar idSessionLocal::com_guid(
 idSessionLocal sessLocal;
 idSession     *session = &sessLocal;
 
-// these must be kept up to date with window Levelshot in guis/mainmenu.gui
-const int PREVIEW_X = 211;
-const int PREVIEW_Y = 31;
-const int PREVIEW_WIDTH = 398;
-const int PREVIEW_HEIGHT = 298;
-
-void RandomizeStack() {
-	// attempt to force uninitialized stack memory bugs
-	int   bytes = 4000000;
-	byte *buf = (byte *)_alloca( bytes );
-
-	int fill = rand() & 255;
-	for ( int i = 0; i < bytes; i++ ) {
-		buf[i] = fill;
-	}
-}
-
 /*
 =================
 Session_RescanSI_f
@@ -97,43 +82,52 @@ void Session_RescanSI_f( const idCmdArgs &args ) {
 
 /*
 ==================
+StartMap
+
+Makes sure the level exists before trying to change, so that a typo at the
+console won't end the game
+==================
+*/
+static void StartMap( const idCmdArgs &args, bool developer ) {
+	idStr map = args.Argv( 1 );
+	if ( !map.Length() ) {
+		return;
+	}
+	map.StripFileExtension();
+
+	const idStr fileName = "maps/" + map + ".map";
+	switch ( fileSystem->FindFile( fileName, true ) ) {
+		case FIND_NO:
+			common->Printf( "Can't find map %s\n", fileName.c_str() );
+			return;
+
+		case FIND_ADDON: {
+			common->Printf(
+				"map %s is in an addon pak - reloading\n", fileName.c_str() );
+
+			idCmdArgs again;
+			again.AppendArg( developer ? "devmap" : "map" );
+			again.AppendArg( map );
+			cmdSystem->SetupReloadEngine( again );
+			return;
+		}
+
+		default: break;
+	}
+
+	cvarSystem->SetCVarBool( "developer", developer );
+	sessLocal.StartNewGame( map, true );
+}
+
+/*
+==================
 Session_Map_f
 
 Restart the server on a different map
 ==================
 */
 static void Session_Map_f( const idCmdArgs &args ) {
-	idStr      map, string;
-	findFile_t ff;
-	idCmdArgs  rl_args;
-
-	map = args.Argv( 1 );
-	if ( !map.Length() ) {
-		return;
-	}
-	map.StripFileExtension();
-
-	// make sure the level exists before trying to change, so that
-	// a typo at the server console won't end the game
-	// handle addon packs through reloadEngine
-	sprintf( string, "maps/%s.map", map.c_str() );
-	ff = fileSystem->FindFile( string, true );
-	switch ( ff ) {
-		case FIND_NO:
-			common->Printf( "Can't find map %s\n", string.c_str() );
-			return;
-		case FIND_ADDON:
-			common->Printf(
-				"map %s is in an addon pak - reloading\n", string.c_str() );
-			rl_args.AppendArg( "map" );
-			rl_args.AppendArg( map );
-			cmdSystem->SetupReloadEngine( rl_args );
-			return;
-		default: break;
-	}
-
-	cvarSystem->SetCVarBool( "developer", false );
-	sessLocal.StartNewGame( map, true );
+	StartMap( args, false );
 }
 
 /*
@@ -144,37 +138,7 @@ Restart the server on a different map in developer mode
 ==================
 */
 static void Session_DevMap_f( const idCmdArgs &args ) {
-	idStr      map, string;
-	findFile_t ff;
-	idCmdArgs  rl_args;
-
-	map = args.Argv( 1 );
-	if ( !map.Length() ) {
-		return;
-	}
-	map.StripFileExtension();
-
-	// make sure the level exists before trying to change, so that
-	// a typo at the server console won't end the game
-	// handle addon packs through reloadEngine
-	sprintf( string, "maps/%s.map", map.c_str() );
-	ff = fileSystem->FindFile( string, true );
-	switch ( ff ) {
-		case FIND_NO:
-			common->Printf( "Can't find map %s\n", string.c_str() );
-			return;
-		case FIND_ADDON:
-			common->Printf(
-				"map %s is in an addon pak - reloading\n", string.c_str() );
-			rl_args.AppendArg( "devmap" );
-			rl_args.AppendArg( map );
-			cmdSystem->SetupReloadEngine( rl_args );
-			return;
-		default: break;
-	}
-
-	cvarSystem->SetCVarBool( "developer", true );
-	sessLocal.StartNewGame( map, true );
+	StartMap( args, true );
 }
 
 /*
@@ -213,6 +177,10 @@ static void Sess_WritePrecache_f( const idCmdArgs &args ) {
 	idStr str = args.Argv( 1 );
 	str.DefaultFileExtension( ".cfg" );
 	idFile *f = fileSystem->OpenFileWrite( str );
+	if ( !f ) {
+		common->Printf( "Couldn't write %s\n", str.c_str() );
+		return;
+	}
 	declManager->WritePrecacheCommands( f );
 	renderModelManager->WritePrecacheCommands( f );
 	uiManager->WritePrecacheCommands( f );
@@ -340,7 +308,6 @@ void idSessionLocal::Clear() {
 	autoSaveNewMap = false;
 	finishMapChangeFrame = 0;
 
-	loadingSaveGame = false;
 	savegameFile = nullptr;
 	savegameVersion = 0;
 
@@ -390,9 +357,8 @@ idSessionLocal::idSessionLocal
 ===============
 */
 idSessionLocal::idSessionLocal() {
-	guiInGame = guiMainMenu = guiIntro = guiRestartMenu = guiLoading =
-		guiGameOver = guiActive = guiTest = guiMsg = guiMsgRestore =
-			guiTakeNotes = nullptr;
+	guiMainMenu = guiIntro = guiRestartMenu = guiLoading = guiActive = guiTest =
+		guiMsg = guiMsgRestore = guiTakeNotes = nullptr;
 
 	menuSoundWorld = nullptr;
 
@@ -419,6 +385,9 @@ void idSessionLocal::Stop() {
 	// clear mapSpawned and demo playing flags
 	UnloadMap();
 
+	// an error may have ended the load of a game
+	CloseSaveGame();
+
 	// disconnect async client
 	idAsyncNetwork::client.DisconnectFromServer();
 
@@ -431,13 +400,6 @@ void idSessionLocal::Stop() {
 
 	insideUpdateScreen = false;
 	insideExecuteMapChange = false;
-
-	// a save whose loading ended in an error is not for the next map
-	loadingSaveGame = false;
-	if ( savegameFile ) {
-		fileSystem->CloseFile( savegameFile );
-		savegameFile = nullptr;
-	}
 
 	// drop all guis
 	SetGUI( nullptr, nullptr );
@@ -611,21 +573,21 @@ void idSessionLocal::TestGUI( const char *guiName ) {
 /*
 ================
 FindUnusedFileName
+
+The first file of a numbered row like "demos/demo000.demo" that isn't there
 ================
 */
-static idStr FindUnusedFileName( const char *format ) {
-	int  i;
-	char filename[1024];
+static idStr FindUnusedFileName( const char *prefix, const char *extension ) {
+	idStr fileName;
 
-	for ( i = 0; i < 999; i++ ) {
-		sprintf( filename, format, i );
-		int len = fileSystem->ReadFile( filename, nullptr, nullptr );
-		if ( len <= 0 ) {
-			return filename; // file doesn't exist
+	for ( int i = 0; i < 999; i++ ) {
+		sprintf( fileName, "%s%03i%s", prefix, i, extension );
+		if ( fileSystem->ReadFile( fileName, nullptr, nullptr ) <= 0 ) {
+			break;
 		}
 	}
 
-	return filename;
+	return fileName;
 }
 
 /*
@@ -635,7 +597,7 @@ Session_DemoShot_f
 */
 static void Session_DemoShot_f( const idCmdArgs &args ) {
 	if ( args.Argc() != 2 ) {
-		idStr filename = FindUnusedFileName( "demos/shot%03i.demo" );
+		idStr filename = FindUnusedFileName( "demos/shot", ".demo" );
 		sessLocal.DemoShot( filename );
 	} else {
 		sessLocal.DemoShot( va( "demos/shot_%s.demo", args.Argv( 1 ) ) );
@@ -649,7 +611,7 @@ Session_RecordDemo_f
 */
 static void Session_RecordDemo_f( const idCmdArgs &args ) {
 	if ( args.Argc() != 2 ) {
-		idStr filename = FindUnusedFileName( "demos/demo%03i.demo" );
+		idStr filename = FindUnusedFileName( "demos/demo", ".demo" );
 		sessLocal.StartRecordingRenderDemo( filename );
 	} else {
 		sessLocal.StartRecordingRenderDemo(
@@ -752,7 +714,7 @@ Session_WriteCmdDemo_f
 */
 static void Session_WriteCmdDemo_f( const idCmdArgs &args ) {
 	if ( args.Argc() == 1 ) {
-		idStr filename = FindUnusedFileName( "demos/cmdDemo%03i.cdemo" );
+		idStr filename = FindUnusedFileName( "demos/cmdDemo", ".cdemo" );
 		sessLocal.WriteCmdDemo( filename );
 	} else if ( args.Argc() == 2 ) {
 		sessLocal.WriteCmdDemo( va( "demos/%s.cdemo", args.Argv( 1 ) ) );
@@ -1051,20 +1013,22 @@ void idSessionLocal::EndAVICapture() {
 
 	sw->AVIClose();
 
-	// write a .roqParam file so the demo can be converted to a roq file
-	idFile *f = fileSystem->OpenFileWrite( va( "demos/%s/%s.roqParam",
-		aviDemoShortName.c_str(), aviDemoShortName.c_str() ) );
-	f->Printf( "INPUT_DIR demos/%s\n", aviDemoShortName.c_str() );
-	f->Printf( "FILENAME demos/%s/%s.RoQ\n", aviDemoShortName.c_str(),
-		aviDemoShortName.c_str() );
-	f->Printf( "\nINPUT\n" );
-	f->Printf( "%s_*.tga [00000-%05i]\n", aviDemoShortName.c_str(),
-		(int)( aviDemoFrameCount - 1 ) );
-	f->Printf( "END_INPUT\n" );
-	delete f;
+	const char *name = aviDemoShortName.c_str();
+	const int   numFrames = aviDemoFrameCount;
 
-	common->Printf( "captured %i frames for %s.\n", (int)aviDemoFrameCount,
-		aviDemoShortName.c_str() );
+	// write a .roqParam file so the demo can be converted to a roq file
+	idFile *f =
+		fileSystem->OpenFileWrite( va( "demos/%s/%s.roqParam", name, name ) );
+	if ( f ) {
+		f->Printf( "INPUT_DIR demos/%s\n", name );
+		f->Printf( "FILENAME demos/%s/%s.RoQ\n", name, name );
+		f->Printf( "\nINPUT\n" );
+		f->Printf( "%s_*.tga [00000-%05i]\n", name, numFrames - 1 );
+		f->Printf( "END_INPUT\n" );
+		fileSystem->CloseFile( f );
+	}
+
+	common->Printf( "captured %i frames for %s.\n", numFrames, name );
 
 	aviCaptureMode = false;
 }
@@ -1118,18 +1082,19 @@ void idSessionLocal::AVIGame( const char *demoName ) {
 
 	if ( !mapSpawned ) {
 		common->Printf( "No map spawned.\n" );
+		return;
 	}
 
-	if ( !demoName || !demoName[0] ) {
-		idStr filename = FindUnusedFileName( "demos/game%03i.game" );
-		demoName = filename.c_str();
+	idStr filename = demoName;
+	if ( !filename.Length() ) {
+		filename = FindUnusedFileName( "demos/game", ".game" );
 
 		// write a one byte stub .game file just so the FindUnusedFileName
-		// works,
-		fileSystem->WriteFile( demoName, demoName, 1 );
+		// works
+		fileSystem->WriteFile( filename, filename.c_str(), 1 );
 	}
 
-	BeginAVICapture( demoName );
+	BeginAVICapture( filename );
 }
 
 /*
@@ -1151,37 +1116,40 @@ void idSessionLocal::CompressDemoFile(
 	cvarSystem->SetCVarBool( "com_preloadDemos", false );
 	cvarSystem->SetCVarInteger( "com_compressDemos", atoi( scheme ) );
 
+	auto restoreCVars = [&]() {
+		cvarSystem->SetCVarBool( "com_preloadDemos", savedPreload );
+		cvarSystem->SetCVarInteger( "com_compressDemos", savedCompression );
+	};
+
 	idDemoFile demoread, demowrite;
 	if ( !demoread.OpenForReading( fullDemoName ) ) {
 		common->Printf(
 			"Could not open %s for reading\n", fullDemoName.c_str() );
+		restoreCVars();
 		return;
 	}
 	if ( !demowrite.OpenForWriting( compressedName ) ) {
 		common->Printf(
 			"Could not open %s for writing\n", compressedName.c_str() );
 		demoread.Close();
-		cvarSystem->SetCVarBool( "com_preloadDemos", savedPreload );
-		cvarSystem->SetCVarInteger( "com_compressDemos", savedCompression );
+		restoreCVars();
 		return;
 	}
 	common->SetRefreshOnPrint( true );
 	common->Printf( "Compressing %s to %s...\n", fullDemoName.c_str(),
 		compressedName.c_str() );
 
-	static const int bufferSize = 65535;
-	char             buffer[bufferSize];
-	int              bytesRead;
-	while ( 0 != ( bytesRead = demoread.Read( buffer, bufferSize ) ) ) {
-		demowrite.Write( buffer, bytesRead );
+	std::vector<char> buffer( 65535 );
+	int               bytesRead;
+	while (
+		( bytesRead = demoread.Read( buffer.data(), buffer.size() ) ) > 0 ) {
+		demowrite.Write( buffer.data(), bytesRead );
 		common->Printf( "." );
 	}
 
 	demoread.Close();
 	demowrite.Close();
-
-	cvarSystem->SetCVarBool( "com_preloadDemos", savedPreload );
-	cvarSystem->SetCVarInteger( "com_compressDemos", savedCompression );
+	restoreCVars();
 
 	common->Printf( "Done\n" );
 	common->SetRefreshOnPrint( false );
@@ -1261,7 +1229,7 @@ void idSessionLocal::MoveToNewMap( const char *mapName ) {
 
 /*
 ==============
-SaveCmdDemoFromFile
+idSessionLocal::SaveCmdDemoToFile
 ==============
 */
 void idSessionLocal::SaveCmdDemoToFile( idFile *file ) {
@@ -1275,11 +1243,7 @@ void idSessionLocal::SaveCmdDemoToFile( idFile *file ) {
 	file->Write(
 		&mapSpawnData.mapSpawnUsercmd, sizeof( mapSpawnData.mapSpawnUsercmd ) );
 
-	if ( numClients < 1 ) {
-		numClients = 1;
-	}
-	file->Write(
-		loggedUsercmds, numClients * logIndex * sizeof( loggedUsercmds[0] ) );
+	file->Write( loggedUsercmds, logIndex * sizeof( loggedUsercmds[0] ) );
 }
 
 /*
@@ -1306,17 +1270,10 @@ Dumps the accumulated commands for the current level.
 This should still work after disconnecting from a level
 ==============
 */
-void idSessionLocal::WriteCmdDemo( const char *demoName, bool save ) {
+void idSessionLocal::WriteCmdDemo( const char *demoName ) {
 	if ( !demoName[0] ) {
 		common->Printf( "idSessionLocal::WriteCmdDemo: no name specified\n" );
 		return;
-	}
-
-	idStr statsName;
-	if ( save ) {
-		statsName = demoName;
-		statsName.StripFileExtension();
-		statsName.DefaultFileExtension( ".stats" );
 	}
 
 	common->Printf( "writing save data to %s\n", demoName );
@@ -1327,31 +1284,9 @@ void idSessionLocal::WriteCmdDemo( const char *demoName, bool save ) {
 		return;
 	}
 
-	if ( save ) {
-		cmdDemoFile->Write( &logIndex, sizeof( logIndex ) );
-	}
-
 	SaveCmdDemoToFile( cmdDemoFile );
-
-	if ( save ) {
-		idFile *statsFile = fileSystem->OpenFileWrite( statsName );
-		if ( statsFile ) {
-			statsFile->Write( &statIndex, sizeof( statIndex ) );
-			statsFile->Write( loggedStats,
-				numClients * statIndex * sizeof( loggedStats[0] ) );
-			fileSystem->CloseFile( statsFile );
-		}
-	}
-
 	fileSystem->CloseFile( cmdDemoFile );
 }
-
-/*
-===============
-idSessionLocal::FinishCmdLoad
-===============
-*/
-void idSessionLocal::FinishCmdLoad() {}
 
 /*
 ===============
@@ -1372,18 +1307,15 @@ void idSessionLocal::StartPlayingCmdDemo( const char *demoName ) {
 		return;
 	}
 
-	guiLoading =
-		uiManager->FindGui( "guis/map/loading.gui", true, false, true );
-	// cmdDemoFile->Read(&loadGameTime, sizeof(loadGameTime));
-
 	LoadCmdDemoFromFile( cmdDemoFile );
 
-	// start the map
+	// start the map, which closes the file
 	ExecuteMapChange();
 
 	cmdDemoFile = fileSystem->OpenFileRead( fullDemoName );
-
-	// have to do this twice as the execmapchange clears the cmddemofile
+	if ( cmdDemoFile == nullptr ) {
+		return;
+	}
 	LoadCmdDemoFromFile( cmdDemoFile );
 
 	// run one frame to get the view angles correct
@@ -1397,6 +1329,9 @@ idSessionLocal::TimeCmdDemo
 */
 void idSessionLocal::TimeCmdDemo( const char *demoName ) {
 	StartPlayingCmdDemo( demoName );
+	if ( !cmdDemoFile ) {
+		return;
+	}
 	ClearWipe();
 	UpdateScreen();
 
@@ -1590,11 +1525,7 @@ void idSessionLocal::FinishMapChange() {
 
 	LoadMap();
 
-	if ( loadingSaveGame ) {
-		fileSystem->CloseFile( savegameFile );
-		loadingSaveGame = false;
-		savegameFile = nullptr;
-	}
+	CloseSaveGame();
 
 	if ( autoSaveNewMap ) {
 		SaveGame(
@@ -1603,6 +1534,20 @@ void idSessionLocal::FinishMapChange() {
 	}
 
 	SetGUI( nullptr, nullptr );
+}
+
+/*
+===============
+idSessionLocal::CloseSaveGame
+
+The next map starts from its beginning again
+===============
+*/
+void idSessionLocal::CloseSaveGame() {
+	if ( savegameFile ) {
+		fileSystem->CloseFile( savegameFile );
+		savegameFile = nullptr;
+	}
 }
 
 /*
@@ -1757,15 +1702,13 @@ void idSessionLocal::LoadMap() {
 	}
 
 	// load and spawn all other entities ( from a savegame possibly )
-	if ( loadingSaveGame && savegameFile ) {
+	if ( savegameFile ) {
 		if ( game->InitFromSaveGame(
 				 fullMapName + ".map", rw, sw, savegameFile )
 			== false ) {
 			// If the loadgame failed, restart the map with the player
 			// persistent data
-			loadingSaveGame = false;
-			fileSystem->CloseFile( savegameFile );
-			savegameFile = nullptr;
+			CloseSaveGame();
 
 			game->SetServerInfo( mapSpawnData.serverInfo );
 			game->InitFromNewMap( fullMapName + ".map", rw, sw,
@@ -1779,7 +1722,7 @@ void idSessionLocal::LoadMap() {
 			idAsyncNetwork::client.IsActive(), eventLoop->Milliseconds() );
 	}
 
-	if ( !idAsyncNetwork::IsActive() && !loadingSaveGame ) {
+	if ( !idAsyncNetwork::IsActive() && !savegameFile ) {
 		// spawn players
 		for ( i = 0; i < numClients; i++ ) {
 			game->SpawnPlayer( i );
@@ -1796,7 +1739,7 @@ void idSessionLocal::LoadMap() {
 	}
 	uiManager->EndLevelLoad();
 
-	if ( !idAsyncNetwork::IsActive() && !loadingSaveGame ) {
+	if ( !idAsyncNetwork::IsActive() && !savegameFile ) {
 		// run a few frames to allow everything to settle
 		for ( i = 0; i < 10; i++ ) {
 			game->RunFrame( mapSpawnData.mapSpawnUsercmd );
@@ -1834,8 +1777,6 @@ void idSessionLocal::LoadMap() {
 
 	// start saving commands for possible writeCmdDemo usage
 	logIndex = 0;
-	statIndex = 0;
-	lastSaveIndex = 0;
 
 	// don't bother spinning over all the tics we spent loading
 	lastGameTic = latchedTicNumber = com_ticNumber;
@@ -2246,8 +2187,6 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 		return false;
 	}
 
-	loadingSaveGame = true;
-
 	// Read in save game header
 	// Game Name / Version / Map Name / Persistant Player Info
 
@@ -2259,9 +2198,7 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 		common->Warning(
 			"Attempted to load an invalid savegame: %s", in.c_str() );
 
-		loadingSaveGame = false;
-		fileSystem->CloseFile( savegameFile );
-		savegameFile = nullptr;
+		CloseSaveGame();
 		return false;
 	}
 
@@ -2284,9 +2221,7 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 			&& SAVEGAME_VERSION == 17 ) ) { // handle savegame v16 in v17
 		common->Warning( "Savegame Version mismatch: aborting loadgame and "
 						 "starting level with persistent data" );
-		loadingSaveGame = false;
-		fileSystem->CloseFile( savegameFile );
-		savegameFile = nullptr;
+		CloseSaveGame();
 	}
 
 	common->DPrintf( "loading a v%d savegame\n", savegameVersion );
@@ -2313,10 +2248,8 @@ bool idSessionLocal::LoadGame( const char *saveName ) {
 		// closes the file when it has read it
 		StartMapChange( false );
 
-	} else if ( loadingSaveGame ) {
-		fileSystem->CloseFile( savegameFile );
-		loadingSaveGame = false;
-		savegameFile = nullptr;
+	} else {
+		CloseSaveGame();
 	}
 
 	return true;
@@ -2566,7 +2499,7 @@ void idSessionLocal::Draw() {
 		if ( guiLoading ) {
 			guiLoading->Redraw( com_frameTime );
 		}
-		if ( guiActive == guiMsg ) {
+		if ( guiMsg && guiActive == guiMsg ) {
 			guiMsg->Redraw( com_frameTime );
 		}
 	} else if ( guiTest ) {
@@ -2640,8 +2573,6 @@ idSessionLocal::UpdateScreen
 void idSessionLocal::UpdateScreen( bool outOfSequence ) {
 	if ( insideUpdateScreen ) {
 		return;
-		//		common->FatalError( "idSessionLocal::UpdateScreen: recursively
-		// called" );
 	}
 
 	insideUpdateScreen = true;
@@ -2725,6 +2656,63 @@ bool idSessionLocal::IsPlaying() {
 
 /*
 ===============
+idSessionLocal::CaptureAVIFrame
+
+Saves the screenshot and the audio from the last draw
+===============
+*/
+void idSessionLocal::CaptureAVIFrame() {
+	auto takeScreenshot = [&]() {
+		renderSystem->TakeScreenshot( com_aviDemoWidth.GetInteger(),
+			com_aviDemoHeight.GetInteger(),
+			va( "demos/%s/%s_%05i.tga", aviDemoShortName.c_str(),
+				aviDemoShortName.c_str(), aviTicStart ),
+			com_aviDemoSamples.GetInteger(), nullptr );
+	};
+
+	float ratio =
+		30.0f / ( 1000.0f / USERCMD_MSEC / com_aviDemoTics.GetInteger() );
+	aviDemoFrameCount += ratio;
+	if ( aviTicStart + 1 != (int)aviDemoFrameCount ) {
+		// skipped frames so write them out
+		int c = aviDemoFrameCount - aviTicStart;
+		while ( c-- ) {
+			takeScreenshot();
+			++aviTicStart;
+		}
+	}
+
+	// remove any printed lines at the top before taking the screenshot
+	console->ClearNotifyLines();
+
+	// this will call Draw, possibly multiple times if com_aviDemoSamples is
+	// > 1
+	takeScreenshot();
+	aviTicStart = aviDemoFrameCount;
+}
+
+/*
+===============
+idSessionLocal::CheckAuthTimeout
+
+No reply from the master means that a firewall may be blocking it, that
+lets the player through
+===============
+*/
+void idSessionLocal::CheckAuthTimeout() {
+	if ( !authEmitTimeout || Sys_Milliseconds() <= authEmitTimeout ) {
+		return;
+	}
+
+	common->DPrintf( "no reply from auth\n" );
+
+	// maintain this empty as it's set by auth denials
+	authMsg.Empty();
+	EndGameAuth( CDKEY_OK );
+}
+
+/*
+===============
 idSessionLocal::Frame
 ===============
 */
@@ -2743,37 +2731,8 @@ void idSessionLocal::Frame() {
 		Sys_GrabMouseCursor( true );
 	}
 
-	// save the screenshot and audio from the last draw if needed
 	if ( aviCaptureMode ) {
-		idStr name;
-
-		name = va( "demos/%s/%s_%05i.tga", aviDemoShortName.c_str(),
-			aviDemoShortName.c_str(), aviTicStart );
-
-		float ratio =
-			30.0f / ( 1000.0f / USERCMD_MSEC / com_aviDemoTics.GetInteger() );
-		aviDemoFrameCount += ratio;
-		if ( aviTicStart + 1 != (int)aviDemoFrameCount ) {
-			// skipped frames so write them out
-			int c = aviDemoFrameCount - aviTicStart;
-			while ( c-- ) {
-				renderSystem->TakeScreenshot( com_aviDemoWidth.GetInteger(),
-					com_aviDemoHeight.GetInteger(), name,
-					com_aviDemoSamples.GetInteger(), nullptr );
-				name = va( "demos/%s/%s_%05i.tga", aviDemoShortName.c_str(),
-					aviDemoShortName.c_str(), ++aviTicStart );
-			}
-		}
-		aviTicStart = aviDemoFrameCount;
-
-		// remove any printed lines at the top before taking the screenshot
-		console->ClearNotifyLines();
-
-		// this will call Draw, possibly multiple times if com_aviDemoSamples is
-		// > 1
-		renderSystem->TakeScreenshot( com_aviDemoWidth.GetInteger(),
-			com_aviDemoHeight.GetInteger(), name,
-			com_aviDemoSamples.GetInteger(), nullptr );
+		CaptureAVIFrame();
 	}
 
 	// at startup, we may be backwards
@@ -2795,30 +2754,7 @@ void idSessionLocal::Frame() {
 		common->WaitForTic();
 	}
 
-	if ( authEmitTimeout ) {
-		// waiting for a game auth
-		if ( Sys_Milliseconds() > authEmitTimeout ) {
-			// expired with no reply
-			// means that if a firewall is blocking the master, we will let
-			// through
-			common->DPrintf( "no reply from auth\n" );
-			if ( authWaitBox ) {
-				// close the wait box
-				StopBox();
-				authWaitBox = false;
-			}
-			if ( cdkey_state == CDKEY_CHECKING ) {
-				cdkey_state = CDKEY_OK;
-			}
-			if ( xpkey_state == CDKEY_CHECKING ) {
-				xpkey_state = CDKEY_OK;
-			}
-			// maintain this empty as it's set by auth denials
-			authMsg.Empty();
-			authEmitTimeout = 0;
-			SetCDKeyGuiVars();
-		}
-	}
+	CheckAuthTimeout();
 
 	// send frame and mouse events to active guis
 	GuiFrameEvents();
@@ -2862,6 +2798,37 @@ void idSessionLocal::Frame() {
 		cvarSystem->ClearModifiedFlags( CVAR_USERINFO );
 	}
 
+	const int gameTicsToRun = LatchGameTics();
+
+	// create client commands, which will be sent directly
+	// to the game
+	if ( com_showTics.GetBool() ) {
+		common->Printf( "%i ", gameTicsToRun );
+	}
+
+	for ( int i = 0; i < gameTicsToRun; i++ ) {
+		RunGameTic();
+		if ( !mapSpawned ) {
+			// exited game play
+			break;
+		}
+		if ( syncNextGameFrame ) {
+			// long game frame, so break out and continue executing as if there
+			// was no hitch
+			break;
+		}
+	}
+}
+
+/*
+===============
+idSessionLocal::LatchGameTics
+
+Sets lastGameTic so that the tics after it are the ones to run this frame,
+returns how many
+===============
+*/
+int idSessionLocal::LatchGameTics() {
 	// see how many usercmds we are going to run
 	int numCmdsToRun = latchedTicNumber - lastGameTic;
 
@@ -2905,26 +2872,7 @@ void idSessionLocal::Frame() {
 		syncNextGameFrame = false;
 	}
 
-	// create client commands, which will be sent directly
-	// to the game
-	if ( com_showTics.GetBool() ) {
-		common->Printf( "%i ", latchedTicNumber - lastGameTic );
-	}
-
-	int gameTicsToRun = latchedTicNumber - lastGameTic;
-	int i;
-	for ( i = 0; i < gameTicsToRun; i++ ) {
-		RunGameTic();
-		if ( !mapSpawned ) {
-			// exited game play
-			break;
-		}
-		if ( syncNextGameFrame ) {
-			// long game frame, so break out and continue executing as if there
-			// was no hitch
-			break;
-		}
-	}
+	return latchedTicNumber - lastGameTic;
 }
 
 /*
@@ -2938,7 +2886,8 @@ void idSessionLocal::RunGameTic() {
 
 	// if we are doing a command demo, read or write from the file
 	if ( cmdDemoFile ) {
-		if ( !cmdDemoFile->Read( &logCmd, sizeof( logCmd ) ) ) {
+		if ( cmdDemoFile->Read( &logCmd, sizeof( logCmd ) )
+			!= sizeof( logCmd ) ) {
 			common->Printf(
 				"Command demo completed at logIndex %i\n", logIndex );
 			fileSystem->CloseFile( cmdDemoFile );
@@ -2991,13 +2940,6 @@ void idSessionLocal::RunGameTic() {
 		loggedUsercmds[logIndex].cmd = cmd;
 		// save the consistencyHash for demo playback verification
 		loggedUsercmds[logIndex].consistencyHash = ret.consistencyHash;
-		if ( logIndex % 30 == 0 && statIndex < MAX_LOGGED_STATS ) {
-			loggedStats[statIndex].health = ret.health;
-			loggedStats[statIndex].heartRate = ret.heartRate;
-			loggedStats[statIndex].stamina = ret.stamina;
-			loggedStats[statIndex].combat = ret.combat;
-			statIndex++;
-		}
 		logIndex++;
 	}
 
@@ -3141,15 +3083,18 @@ void idSessionLocal::Init() {
 	idAsyncNetwork::client.serverList.GUIConfig( guiMainMenu, "serverList" );
 	guiRestartMenu =
 		uiManager->FindGui( "guis/restart.gui", true, false, true );
-	guiGameOver = uiManager->FindGui( "guis/gameover.gui", true, false, true );
 	guiMsg = uiManager->FindGui( "guis/msg.gui", true, false, true );
 	guiTakeNotes =
 		uiManager->FindGui( "guis/takeNotes.gui", true, false, true );
 	guiIntro = uiManager->FindGui( "guis/intro.gui", true, false, true );
 
+	for ( idUserInterface *gui :
+		{ guiMainMenu, guiRestartMenu, guiMsg, guiTakeNotes, guiIntro } ) {
+		uiManager->KeepLoaded( gui );
+	}
+
 	whiteMaterial = declManager->FindMaterial( "_white" );
 
-	guiInGame = nullptr;
 	guiTest = nullptr;
 
 	guiActive = nullptr;
@@ -3323,6 +3268,52 @@ const char *idSessionLocal::GetCDKey( bool xp ) {
 
 /*
 ===============
+HasKeyDigits
+
+True for a whole key of valid characters, its checksum may still be wrong
+===============
+*/
+static bool HasKeyDigits( const char *key, int length ) {
+	return strlen( key ) == length && strspn( key, CDKEY_DIGITS ) == length;
+}
+
+/*
+===============
+idSessionLocal::SettleKeys
+
+The keys that were being checked are now all good or all bad
+===============
+*/
+void idSessionLocal::SettleKeys( cdKeyState_t state ) {
+	if ( cdkey_state == CDKEY_CHECKING ) {
+		cdkey_state = state;
+	}
+	if ( xpkey_state == CDKEY_CHECKING ) {
+		xpkey_state = state;
+	}
+}
+
+/*
+===============
+idSessionLocal::EndGameAuth
+
+The master answered or never will
+===============
+*/
+void idSessionLocal::EndGameAuth( cdKeyState_t state ) {
+	if ( authWaitBox ) {
+		// close the wait box
+		StopBox();
+		authWaitBox = false;
+	}
+
+	SettleKeys( state );
+	authEmitTimeout = 0;
+	SetCDKeyGuiVars();
+}
+
+/*
+===============
 idSessionLocal::EmitGameAuth
 we toggled some key state to CDKEY_CHECKING. send a standalone auth packet to
 validate
@@ -3339,12 +3330,7 @@ void idSessionLocal::EmitGameAuth() {
 	} else {
 		// net is not available
 		common->DPrintf( "sendAuthCheck failed\n" );
-		if ( cdkey_state == CDKEY_CHECKING ) {
-			cdkey_state = CDKEY_OK;
-		}
-		if ( xpkey_state == CDKEY_CHECKING ) {
-			xpkey_state = CDKEY_OK;
-		}
+		SettleKeys( CDKEY_OK );
 	}
 }
 
@@ -3386,13 +3372,9 @@ bool idSessionLocal::CheckKey(
 	}
 	offline_valid[0] = offline_valid[1] = true;
 	for ( i_key = 0; i_key < imax; i_key++ ) {
-		// check that the characters are from the valid set
-		int i;
-		for ( i = 0; i < CDKEY_BUF_LEN - 1; i++ ) {
-			if ( !strchr( CDKEY_DIGITS, lkey[i_key][i] ) ) {
-				offline_valid[i_key] = false;
-				continue;
-			}
+		if ( !HasKeyDigits( lkey[i_key], CDKEY_BUF_LEN - 1 ) ) {
+			offline_valid[i_key] = false;
+			continue;
 		}
 
 		if ( edited_key[i_key] ) {
@@ -3420,10 +3402,10 @@ bool idSessionLocal::CheckKey(
 
 	// set the keys, don't send a game auth if we are net connecting
 	idStr::Copynz( cdkey, lkey[0], CDKEY_BUF_LEN );
-	netConnect ? cdkey_state = CDKEY_OK : cdkey_state = CDKEY_CHECKING;
+	cdkey_state = netConnect ? CDKEY_OK : CDKEY_CHECKING;
 	if ( fileSystem->HasD3XP() ) {
 		idStr::Copynz( xpkey, lkey[1], CDKEY_BUF_LEN );
-		netConnect ? xpkey_state = CDKEY_OK : xpkey_state = CDKEY_CHECKING;
+		xpkey_state = netConnect ? CDKEY_OK : CDKEY_CHECKING;
 	} else {
 		xpkey_state = CDKEY_NA;
 	}
@@ -3444,42 +3426,24 @@ emit an auth packet to the master if possible and needed
 ===============
 */
 bool idSessionLocal::CDKeysAreValid( bool strict ) {
-	int  i;
 	bool emitAuth = false;
 
 	if ( cdkey_state == CDKEY_UNKNOWN ) {
-		if ( strlen( cdkey ) != CDKEY_BUF_LEN - 1 ) {
-			cdkey_state = CDKEY_INVALID;
-		} else {
-			for ( i = 0; i < CDKEY_BUF_LEN - 1; i++ ) {
-				if ( !strchr( CDKEY_DIGITS, cdkey[i] ) ) {
-					cdkey_state = CDKEY_INVALID;
-					break;
-				}
-			}
-		}
-		if ( cdkey_state == CDKEY_UNKNOWN ) {
+		if ( HasKeyDigits( cdkey, CDKEY_BUF_LEN - 1 ) ) {
 			cdkey_state = CDKEY_CHECKING;
 			emitAuth = true;
+		} else {
+			cdkey_state = CDKEY_INVALID;
 		}
 	}
 	if ( xpkey_state == CDKEY_UNKNOWN ) {
-		if ( fileSystem->HasD3XP() ) {
-			if ( strlen( xpkey ) != CDKEY_BUF_LEN - 1 ) {
-				xpkey_state = CDKEY_INVALID;
-			} else {
-				for ( i = 0; i < CDKEY_BUF_LEN - 1; i++ ) {
-					if ( !strchr( CDKEY_DIGITS, xpkey[i] ) ) {
-						xpkey_state = CDKEY_INVALID;
-					}
-				}
-			}
-			if ( xpkey_state == CDKEY_UNKNOWN ) {
-				xpkey_state = CDKEY_CHECKING;
-				emitAuth = true;
-			}
-		} else {
+		if ( !fileSystem->HasD3XP() ) {
 			xpkey_state = CDKEY_NA;
+		} else if ( HasKeyDigits( xpkey, CDKEY_BUF_LEN - 1 ) ) {
+			xpkey_state = CDKEY_CHECKING;
+			emitAuth = true;
+		} else {
+			xpkey_state = CDKEY_INVALID;
 		}
 	}
 	if ( emitAuth ) {
@@ -3514,31 +3478,14 @@ idSessionLocal::CDKeysAuthReply
 */
 void idSessionLocal::CDKeysAuthReply( bool valid, const char *auth_msg ) {
 	assert( authEmitTimeout > 0 );
-	if ( authWaitBox ) {
-		// close the wait box
-		StopBox();
-		authWaitBox = false;
-	}
-	if ( !valid ) {
+
+	if ( valid ) {
+		common->DPrintf( "client is authed in\n" );
+	} else {
 		common->DPrintf( "auth key is invalid\n" );
 		authMsg = auth_msg;
-		if ( cdkey_state == CDKEY_CHECKING ) {
-			cdkey_state = CDKEY_INVALID;
-		}
-		if ( xpkey_state == CDKEY_CHECKING ) {
-			xpkey_state = CDKEY_INVALID;
-		}
-	} else {
-		common->DPrintf( "client is authed in\n" );
-		if ( cdkey_state == CDKEY_CHECKING ) {
-			cdkey_state = CDKEY_OK;
-		}
-		if ( xpkey_state == CDKEY_CHECKING ) {
-			xpkey_state = CDKEY_OK;
-		}
 	}
-	authEmitTimeout = 0;
-	SetCDKeyGuiVars();
+	EndGameAuth( valid ? CDKEY_OK : CDKEY_INVALID );
 }
 
 /*

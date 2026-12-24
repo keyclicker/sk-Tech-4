@@ -70,6 +70,14 @@ entityDef player_doommarine_mp {
 	"inherit"			"player_doommarine"
 }
 
+// the kill command
+entityDef damage_suicide {
+	"damage"			"10000"
+	"gib"				"0"
+	"noGod"				"1"
+	"noarmor"			"1"
+}
+
 // what falling hard does
 entityDef damage_fatalfall {
 	"damage"			"1000"

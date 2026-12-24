@@ -86,13 +86,9 @@ void idUserInterfaceManagerLocal::SetSize( float width, float height ) {
 void idUserInterfaceManagerLocal::BeginLevelLoad() {
 	int c = guis.Num();
 	for ( int i = 0; i < c; i++ ) {
-		if ( ( guis[i]->GetDesktop()->GetFlags() & WIN_MENUGUI ) == 0 ) {
+		if ( !guis[i]->IsKeptLoaded()
+			&& ( guis[i]->GetDesktop()->GetFlags() & WIN_MENUGUI ) == 0 ) {
 			guis[i]->ClearRefs();
-			/*
-			delete guis[ i ];
-			guis.RemoveIndex( i );
-			i--; c--;
-			*/
 		}
 	}
 }
@@ -218,6 +214,12 @@ idUserInterface *idUserInterfaceManagerLocal::FindGui(
 		}
 	}
 	return nullptr;
+}
+
+void idUserInterfaceManagerLocal::KeepLoaded( idUserInterface *gui ) {
+	if ( gui ) {
+		static_cast<idUserInterfaceLocal *>( gui )->KeepLoaded();
+	}
 }
 
 idUserInterface *idUserInterfaceManagerLocal::FindDemoGui( const char *qpath ) {

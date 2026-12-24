@@ -157,6 +157,10 @@ public:
 	virtual idUserInterface *FindGui( const char *qpath, bool autoLoad = false,
 		bool needUnique = false, bool forceUnique = false ) = 0;
 
+	// A gui that outlives the level. The others are freed when the next level
+	// doesn't use them, unless they say "menugui". The gui may be NULL
+	virtual void KeepLoaded( idUserInterface *gui ) = 0;
+
 	// Returns NULL if gui by that name does not exist.
 	virtual idUserInterface *FindDemoGui( const char *qpath ) = 0;
 

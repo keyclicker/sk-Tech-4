@@ -74,6 +74,9 @@ void idSessionLocal::StartMenu( bool playIntro ) {
 	soundSystem->SetPlayingSoundWorld( menuSoundWorld );
 
 	SetGUI( guiMainMenu, nullptr );
+	if ( !guiMainMenu ) {
+		return;
+	}
 	guiMainMenu->HandleNamedEvent( playIntro ? "playIntro" : "noIntro" );
 
 	if ( fileSystem->HasD3XP() ) {
@@ -93,15 +96,17 @@ idSessionLocal::SetGUI
 =================
 */
 void idSessionLocal::SetGUI( idUserInterface *gui, HandleGuiCommand_t handle ) {
-	const char *cmd;
+	// whoever waits for an answer of an open box gets none
+	if ( msgRunning && guiActive == guiMsg && gui != guiMsg ) {
+		common->DPrintf(
+			"idSessionLocal::SetGUI: cleared an active message box\n" );
+		msgRunning = false;
+		msgRetIndex = -1;
+	}
+	guiMsgRestore = nullptr;
 
 	guiActive = gui;
 	guiHandle = handle;
-	if ( guiMsgRestore ) {
-		common->DPrintf(
-			"idSessionLocal::SetGUI: cleared an active message box\n" );
-		guiMsgRestore = nullptr;
-	}
 	if ( !guiActive ) {
 		return;
 	}
@@ -117,7 +122,7 @@ void idSessionLocal::SetGUI( idUserInterface *gui, HandleGuiCommand_t handle ) {
 	memset( &ev, 0, sizeof( ev ) );
 	ev.evType = SE_NONE;
 
-	cmd = guiActive->HandleEvent( &ev, com_frameTime );
+	guiActive->HandleEvent( &ev, com_frameTime );
 	guiActive->Activate( true, com_frameTime );
 }
 
@@ -140,12 +145,14 @@ void idSessionLocal::ExitMenu() {
 
 /*
 ===============
-idListSaveGameCompare
+CompareSaveGameTimes
+
+The newest first
 ===============
 */
-ID_INLINE int idListSaveGameCompare(
-	const fileTIME_T *a, const fileTIME_T *b ) {
-	return b->timeStamp - a->timeStamp;
+static int CompareSaveGameTimes(
+	const saveGameTime_t *a, const saveGameTime_t *b ) {
+	return ( a->timeStamp < b->timeStamp ) - ( a->timeStamp > b->timeStamp );
 }
 
 /*
@@ -154,7 +161,7 @@ idSessionLocal::GetSaveGameList
 ===============
 */
 void idSessionLocal::GetSaveGameList(
-	idStrList &fileList, idList<fileTIME_T> &fileTimes ) {
+	idStrList &fileList, idList<saveGameTime_t> &fileTimes ) {
 	int         i;
 	idFileList *files;
 
@@ -177,13 +184,13 @@ void idSessionLocal::GetSaveGameList(
 		fileList[i].StripLeading( '/' );
 		fileList[i].StripFileExtension();
 
-		fileTIME_T ft;
+		saveGameTime_t ft;
 		ft.index = i;
 		ft.timeStamp = timeStamp;
 		fileTimes.Append( ft );
 	}
 
-	fileTimes.Sort( idListSaveGameCompare );
+	fileTimes.Sort( CompareSaveGameTimes );
 }
 
 /*
@@ -192,10 +199,10 @@ idSessionLocal::SetSaveGameGuiVars
 ===============
 */
 void idSessionLocal::SetSaveGameGuiVars() {
-	int                i;
-	idStr              name;
-	idStrList          fileList;
-	idList<fileTIME_T> fileTimes;
+	int                    i;
+	idStr                  name;
+	idStrList              fileList;
+	idList<saveGameTime_t> fileTimes;
 
 	loadGameList.Clear();
 	fileList.Clear();
@@ -288,13 +295,6 @@ void idSessionLocal::SetMainMenuSkin() {
 
 /*
 ===============
-idSessionLocal::SetPbMenuGuiVars
-===============
-*/
-void idSessionLocal::SetPbMenuGuiVars() {}
-
-/*
-===============
 idSessionLocal::SetMainMenuGuiVars
 ===============
 */
@@ -328,16 +328,16 @@ void idSessionLocal::SetMainMenuGuiVars() {
 	// Mods Menu
 	SetModsMenuGuiVars();
 
-	guiMsg->SetStateString(
-		"visible_hasxp", fileSystem->HasD3XP() ? "1" : "0" );
+	if ( guiMsg ) {
+		guiMsg->SetStateString(
+			"visible_hasxp", fileSystem->HasD3XP() ? "1" : "0" );
+	}
 
 #if defined( __linux__ )
 	guiMainMenu->SetStateString( "driver_prompt", "1" );
 #else
 	guiMainMenu->SetStateString( "driver_prompt", "0" );
 #endif
-
-	SetPbMenuGuiVars();
 }
 
 /*
@@ -575,6 +575,234 @@ void idSessionLocal::UpdateMPLevelShot() {
 
 /*
 ==============
+idSessionLocal::FillMapList
+
+The maps that know the game type of the server
+==============
+*/
+void idSessionLocal::FillMapList() {
+	const char *gametype = cvarSystem->GetCVarString( "si_gameType" );
+	if ( gametype == nullptr || *gametype == 0
+		|| idStr::Icmp( gametype, "singleplayer" ) == 0 ) {
+		gametype = "Deathmatch";
+	}
+
+	int           i, num;
+	idStr         si_map = cvarSystem->GetCVarString( "si_map" );
+	const idDict *dict;
+
+	guiMainMenu_MapList->Clear();
+	guiMainMenu_MapList->SetSelection( 0 );
+	num = fileSystem->GetNumMaps();
+	for ( i = 0; i < num; i++ ) {
+		dict = fileSystem->GetMapDecl( i );
+		if ( dict && dict->GetBool( gametype ) ) {
+			const char *mapName = dict->GetString( "name" );
+			if ( mapName[0] == '\0' ) {
+				mapName = dict->GetString( "path" );
+			}
+			mapName = common->GetLanguageDict()->GetString( mapName );
+			guiMainMenu_MapList->Add( i, mapName );
+			if ( !si_map.Icmp( dict->GetString( "path" ) ) ) {
+				guiMainMenu_MapList->SetSelection(
+					guiMainMenu_MapList->Num() - 1 );
+			}
+		}
+	}
+	i = guiMainMenu_MapList->GetSelection( nullptr, 0 );
+	if ( i >= 0 ) {
+		dict = fileSystem->GetMapDecl( i );
+	} else {
+		dict = nullptr;
+	}
+	cvarSystem->SetCVarString(
+		"si_map", ( dict ? dict->GetString( "path" ) : "" ) );
+
+	// set the current level shot
+	UpdateMPLevelShot();
+}
+
+/*
+==============
+IsAccepted
+
+A box that was closed another way has no answer
+==============
+*/
+static bool IsAccepted( const char *answer ) {
+	return answer && answer[0];
+}
+
+/*
+==============
+idSessionLocal::StartMultiplayer
+
+Returns false if the player thought better of it
+==============
+*/
+bool idSessionLocal::StartMultiplayer() {
+	int dedicated = guiActive->State().GetInt( "dedicated" );
+	cvarSystem->SetCVarBool(
+		"net_LANServer", guiActive->State().GetBool( "server_type" ) );
+	if ( gui_configServerRate.GetInteger() > 0 ) {
+		// guess the best rate for upstream, number of internet clients
+		if ( gui_configServerRate.GetInteger() == 5
+			|| cvarSystem->GetCVarBool( "net_LANServer" ) ) {
+			cvarSystem->SetCVarInteger( "net_serverMaxClientRate", 25600 );
+		} else {
+			// internet players
+			int n_clients = cvarSystem->GetCVarInteger( "si_maxPlayers" );
+			if ( !dedicated ) {
+				n_clients--;
+			}
+			int maxclients = 0;
+			switch ( gui_configServerRate.GetInteger() ) {
+				case 1:
+					// 128 kbits
+					cvarSystem->SetCVarInteger(
+						"net_serverMaxClientRate", 8000 );
+					maxclients = 2;
+					break;
+				case 2:
+					// 256 kbits
+					cvarSystem->SetCVarInteger(
+						"net_serverMaxClientRate", 9500 );
+					maxclients = 3;
+					break;
+				case 3:
+					// 384 kbits
+					cvarSystem->SetCVarInteger(
+						"net_serverMaxClientRate", 10500 );
+					maxclients = 4;
+					break;
+				case 4:
+					// 512 and above..
+					cvarSystem->SetCVarInteger(
+						"net_serverMaxClientRate", 14000 );
+					maxclients = 4;
+					break;
+			}
+			if ( n_clients > maxclients ) {
+				if ( !IsAccepted( MessageBox( MSG_OKCANCEL,
+						 va( common->GetLanguageDict()->GetString(
+								 "#str_04315" ),
+							 dedicated ? maxclients
+									   : Min( 8, maxclients + 1 ) ),
+						 common->GetLanguageDict()->GetString( "#str_04316" ),
+						 true, "OK" ) ) ) {
+					return false;
+				}
+				cvarSystem->SetCVarInteger( "si_maxPlayers",
+					dedicated ? maxclients : Min( 8, maxclients + 1 ) );
+			}
+		}
+	}
+
+	if ( !dedicated && !cvarSystem->GetCVarBool( "net_LANServer" )
+		&& cvarSystem->GetCVarInteger( "si_maxPlayers" ) > 4 ) {
+		// "Dedicated server mode is recommended for internet servers
+		// with more than 4 players. Continue in listen mode?"
+		if ( !IsAccepted( MessageBox( MSG_YESNO,
+				 common->GetLanguageDict()->GetString( "#str_00100625" ),
+				 common->GetLanguageDict()->GetString( "#str_00100626" ), true,
+				 "yes" ) ) ) {
+			return false;
+		}
+	}
+
+	if ( dedicated ) {
+		cvarSystem->SetCVarInteger( "net_serverDedicated", 1 );
+	} else {
+		cvarSystem->SetCVarInteger( "net_serverDedicated", 0 );
+	}
+
+	ExitMenu();
+	// may trigger a reloadEngine - APPEND
+	cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "SpawnServer\n" );
+	return true;
+}
+
+/*
+==============
+idSessionLocal::RestartSoundForSpeakers
+==============
+*/
+void idSessionLocal::RestartSoundForSpeakers() {
+	int old = cvarSystem->GetCVarInteger( "s_numberOfSpeakers" );
+	cmdSystem->BufferCommandText( CMD_EXEC_NOW, "s_restart\n" );
+	if ( old != cvarSystem->GetCVarInteger( "s_numberOfSpeakers" ) ) {
+		// a message that doesn't mention the windows control panel
+		MessageBox( MSG_OK,
+			common->GetLanguageDict()->GetString( "#str_07230" ),
+			common->GetLanguageDict()->GetString( "#str_04141" ), true );
+	}
+}
+
+/*
+==============
+idSessionLocal::RunVideoCommand
+==============
+*/
+void idSessionLocal::RunVideoCommand( const char *command ) {
+	int oldSpec = com_machineSpec.GetInteger();
+
+	if ( idStr::Icmp( command, "low" ) == 0 ) {
+		com_machineSpec.SetInteger( 0 );
+	} else if ( idStr::Icmp( command, "medium" ) == 0 ) {
+		com_machineSpec.SetInteger( 1 );
+	} else if ( idStr::Icmp( command, "high" ) == 0 ) {
+		com_machineSpec.SetInteger( 2 );
+	} else if ( idStr::Icmp( command, "ultra" ) == 0 ) {
+		com_machineSpec.SetInteger( 3 );
+	} else if ( idStr::Icmp( command, "recommended" ) == 0 ) {
+		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "setMachineSpec\n" );
+	}
+
+	if ( oldSpec != com_machineSpec.GetInteger() ) {
+		guiActive->SetStateInt(
+			"com_machineSpec", com_machineSpec.GetInteger() );
+		guiActive->StateChanged( com_frameTime );
+		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "execMachineSpec\n" );
+	}
+
+	if ( idStr::Icmp( command, "restart" ) == 0 ) {
+		guiActive->HandleNamedEvent( "cvar write render" );
+		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "vid_restart\n" );
+	}
+}
+
+/*
+==============
+idSessionLocal::RunMenuCommand
+==============
+*/
+void idSessionLocal::RunMenuCommand( const char *command ) {
+	// Backup the language so we can restore it after defaults.
+	idStr lang = cvarSystem->GetCVarString( "sys_lang" );
+
+	cmdSystem->BufferCommandText( CMD_EXEC_NOW, command );
+	if ( idStr::Icmp( "cvar_restart", command ) == 0 ) {
+		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "exec default.cfg" );
+		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "setMachineSpec\n" );
+
+		// Make sure that any r_brightness changes take effect
+		float bright = cvarSystem->GetCVarFloat( "r_brightness" );
+		cvarSystem->SetCVarFloat( "r_brightness", 0.0f );
+		cvarSystem->SetCVarFloat( "r_brightness", bright );
+
+		// Force user info modified after a reset to defaults
+		cvarSystem->SetModifiedFlags( CVAR_USERINFO );
+
+		guiActive->SetStateInt(
+			"com_machineSpec", com_machineSpec.GetInteger() );
+
+		// Restore the language
+		cvarSystem->SetCVarString( "sys_lang", lang );
+	}
+}
+
+/*
+==============
 idSessionLocal::HandleMainMenuCommands
 
 Executes any commands returned by the gui
@@ -612,6 +840,9 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			// time in the past
 			common->GUIFrame( false, false );
 			SetGUI( guiIntro, nullptr );
+			if ( !guiIntro ) {
+				continue;
+			}
 			guiIntro->StateChanged( com_frameTime, true );
 			// stop playing the game sounds
 			soundSystem->SetPlayingSoundWorld( menuSoundWorld );
@@ -700,45 +931,7 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 		}
 
 		if ( !idStr::Icmp( cmd, "MAPScan" ) ) {
-			const char *gametype = cvarSystem->GetCVarString( "si_gameType" );
-			if ( gametype == nullptr || *gametype == 0
-				|| idStr::Icmp( gametype, "singleplayer" ) == 0 ) {
-				gametype = "Deathmatch";
-			}
-
-			int           i, num;
-			idStr         si_map = cvarSystem->GetCVarString( "si_map" );
-			const idDict *dict;
-
-			guiMainMenu_MapList->Clear();
-			guiMainMenu_MapList->SetSelection( 0 );
-			num = fileSystem->GetNumMaps();
-			for ( i = 0; i < num; i++ ) {
-				dict = fileSystem->GetMapDecl( i );
-				if ( dict && dict->GetBool( gametype ) ) {
-					const char *mapName = dict->GetString( "name" );
-					if ( mapName[0] == '\0' ) {
-						mapName = dict->GetString( "path" );
-					}
-					mapName = common->GetLanguageDict()->GetString( mapName );
-					guiMainMenu_MapList->Add( i, mapName );
-					if ( !si_map.Icmp( dict->GetString( "path" ) ) ) {
-						guiMainMenu_MapList->SetSelection(
-							guiMainMenu_MapList->Num() - 1 );
-					}
-				}
-			}
-			i = guiMainMenu_MapList->GetSelection( nullptr, 0 );
-			if ( i >= 0 ) {
-				dict = fileSystem->GetMapDecl( i );
-			} else {
-				dict = nullptr;
-			}
-			cvarSystem->SetCVarString(
-				"si_map", ( dict ? dict->GetString( "path" ) : "" ) );
-
-			// set the current level shot
-			UpdateMPLevelShot();
+			FillMapList();
 			continue;
 		}
 
@@ -766,90 +959,9 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 		}
 
 		if ( !idStr::Icmp( cmd, "startMultiplayer" ) ) {
-			int dedicated = guiActive->State().GetInt( "dedicated" );
-			cvarSystem->SetCVarBool(
-				"net_LANServer", guiActive->State().GetBool( "server_type" ) );
-			if ( gui_configServerRate.GetInteger() > 0 ) {
-				// guess the best rate for upstream, number of internet clients
-				if ( gui_configServerRate.GetInteger() == 5
-					|| cvarSystem->GetCVarBool( "net_LANServer" ) ) {
-					cvarSystem->SetCVarInteger(
-						"net_serverMaxClientRate", 25600 );
-				} else {
-					// internet players
-					int n_clients =
-						cvarSystem->GetCVarInteger( "si_maxPlayers" );
-					if ( !dedicated ) {
-						n_clients--;
-					}
-					int maxclients = 0;
-					switch ( gui_configServerRate.GetInteger() ) {
-						case 1:
-							// 128 kbits
-							cvarSystem->SetCVarInteger(
-								"net_serverMaxClientRate", 8000 );
-							maxclients = 2;
-							break;
-						case 2:
-							// 256 kbits
-							cvarSystem->SetCVarInteger(
-								"net_serverMaxClientRate", 9500 );
-							maxclients = 3;
-							break;
-						case 3:
-							// 384 kbits
-							cvarSystem->SetCVarInteger(
-								"net_serverMaxClientRate", 10500 );
-							maxclients = 4;
-							break;
-						case 4:
-							// 512 and above..
-							cvarSystem->SetCVarInteger(
-								"net_serverMaxClientRate", 14000 );
-							maxclients = 4;
-							break;
-					}
-					if ( n_clients > maxclients ) {
-						if ( MessageBox( MSG_OKCANCEL,
-								 va( common->GetLanguageDict()->GetString(
-										 "#str_04315" ),
-									 dedicated ? maxclients
-											   : Min( 8, maxclients + 1 ) ),
-								 common->GetLanguageDict()->GetString(
-									 "#str_04316" ),
-								 true, "OK" )[0]
-							== '\0' ) {
-							continue;
-						}
-						cvarSystem->SetCVarInteger( "si_maxPlayers",
-							dedicated ? maxclients : Min( 8, maxclients + 1 ) );
-					}
-				}
+			if ( !StartMultiplayer() ) {
+				continue;
 			}
-
-			if ( !dedicated && !cvarSystem->GetCVarBool( "net_LANServer" )
-				&& cvarSystem->GetCVarInteger( "si_maxPlayers" ) > 4 ) {
-				// "Dedicated server mode is recommended for internet servers
-				// with more than 4 players. Continue in listen mode?"
-				if ( !MessageBox( MSG_YESNO,
-						 common->GetLanguageDict()->GetString(
-							 "#str_00100625" ),
-						 common->GetLanguageDict()->GetString(
-							 "#str_00100626" ),
-						 true, "yes" )[0] ) {
-					continue;
-				}
-			}
-
-			if ( dedicated ) {
-				cvarSystem->SetCVarInteger( "net_serverDedicated", 1 );
-			} else {
-				cvarSystem->SetCVarInteger( "net_serverDedicated", 0 );
-			}
-
-			ExitMenu();
-			// may trigger a reloadEngine - APPEND
-			cmdSystem->BufferCommandText( CMD_EXEC_APPEND, "SpawnServer\n" );
 			return;
 		}
 
@@ -919,16 +1031,7 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 				vcmd = args.Argv( icmd++ );
 			}
 			if ( !vcmd.Length() || !vcmd.Icmp( "speakers" ) ) {
-				int old = cvarSystem->GetCVarInteger( "s_numberOfSpeakers" );
-				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "s_restart\n" );
-				if ( old
-					!= cvarSystem->GetCVarInteger( "s_numberOfSpeakers" ) ) {
-					// a message that doesn't mention the windows control panel
-					MessageBox( MSG_OK,
-						common->GetLanguageDict()->GetString( "#str_07230" ),
-						common->GetLanguageDict()->GetString( "#str_04141" ),
-						true );
-				}
+				RestartSoundForSpeakers();
 			}
 			if ( !vcmd.Icmp( "drivar" ) ) {
 				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "s_restart\n" );
@@ -942,34 +1045,7 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 				vcmd = args.Argv( icmd++ );
 			}
 
-			int oldSpec = com_machineSpec.GetInteger();
-
-			if ( idStr::Icmp( vcmd, "low" ) == 0 ) {
-				com_machineSpec.SetInteger( 0 );
-			} else if ( idStr::Icmp( vcmd, "medium" ) == 0 ) {
-				com_machineSpec.SetInteger( 1 );
-			} else if ( idStr::Icmp( vcmd, "high" ) == 0 ) {
-				com_machineSpec.SetInteger( 2 );
-			} else if ( idStr::Icmp( vcmd, "ultra" ) == 0 ) {
-				com_machineSpec.SetInteger( 3 );
-			} else if ( idStr::Icmp( vcmd, "recommended" ) == 0 ) {
-				cmdSystem->BufferCommandText(
-					CMD_EXEC_NOW, "setMachineSpec\n" );
-			}
-
-			if ( oldSpec != com_machineSpec.GetInteger() ) {
-				guiActive->SetStateInt(
-					"com_machineSpec", com_machineSpec.GetInteger() );
-				guiActive->StateChanged( com_frameTime );
-				cmdSystem->BufferCommandText(
-					CMD_EXEC_NOW, "execMachineSpec\n" );
-			}
-
-			if ( idStr::Icmp( vcmd, "restart" ) == 0 ) {
-				guiActive->HandleNamedEvent( "cvar write render" );
-				cmdSystem->BufferCommandText( CMD_EXEC_NOW, "vid_restart\n" );
-			}
-
+			RunVideoCommand( vcmd );
 			continue;
 		}
 
@@ -981,39 +1057,8 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			continue;
 		}
 
-		// FIXME: obsolete
-		if ( !idStr::Icmp( cmd, "chatdone" ) ) {
-			idStr temp = guiActive->State().GetString( "chattext" );
-			temp += "\r";
-			guiActive->SetStateString( "chattext", "" );
-			continue;
-		}
-
 		if ( !idStr::Icmp( cmd, "exec" ) ) {
-			// Backup the language so we can restore it after defaults.
-			idStr lang = cvarSystem->GetCVarString( "sys_lang" );
-
-			cmdSystem->BufferCommandText( CMD_EXEC_NOW, args.Argv( icmd++ ) );
-			if ( idStr::Icmp( "cvar_restart", args.Argv( icmd - 1 ) ) == 0 ) {
-				cmdSystem->BufferCommandText(
-					CMD_EXEC_NOW, "exec default.cfg" );
-				cmdSystem->BufferCommandText(
-					CMD_EXEC_NOW, "setMachineSpec\n" );
-
-				// Make sure that any r_brightness changes take effect
-				float bright = cvarSystem->GetCVarFloat( "r_brightness" );
-				cvarSystem->SetCVarFloat( "r_brightness", 0.0f );
-				cvarSystem->SetCVarFloat( "r_brightness", bright );
-
-				// Force user info modified after a reset to defaults
-				cvarSystem->SetModifiedFlags( CVAR_USERINFO );
-
-				guiActive->SetStateInt(
-					"com_machineSpec", com_machineSpec.GetInteger() );
-
-				// Restore the language
-				cvarSystem->SetCVarString( "sys_lang", lang );
-			}
+			RunMenuCommand( args.Argv( icmd++ ) );
 			continue;
 		}
 
@@ -1045,56 +1090,11 @@ void idSessionLocal::HandleMainMenuCommands( const char *menuCommand ) {
 			continue;
 		}
 
-		if ( !idStr::Icmp( cmd, "checkKeys" ) ) {
-			continue;
-		}
-
 		// triggered from mainmenu or mpmain
 		if ( !idStr::Icmp( cmd, "punkbuster" ) ) {
-			idStr vcmd;
-			if ( args.Argc() - icmd >= 1 ) {
-				vcmd = args.Argv( icmd++ );
-			}
-			// filtering PB based on enabled/disabled
+			// it says whether to turn the filter on, the list reads a cvar
+			icmd++;
 			idAsyncNetwork::client.serverList.ApplyFilter();
-			SetPbMenuGuiVars();
-			continue;
-		}
-	}
-}
-
-/*
-==============
-idSessionLocal::HandleChatMenuCommands
-
-Executes any commands returned by the gui
-==============
-*/
-void idSessionLocal::HandleChatMenuCommands( const char *menuCommand ) {
-	// execute the command from the menu
-	int       i;
-	idCmdArgs args;
-
-	args.TokenizeString( menuCommand, false );
-
-	for ( i = 0; i < args.Argc(); ) {
-		const char *cmd = args.Argv( i++ );
-
-		if ( idStr::Icmp( cmd, "chatactive" ) == 0 ) {
-			// chat.chatMode = CHAT_GLOBAL;
-			continue;
-		}
-		if ( idStr::Icmp( cmd, "chatabort" ) == 0 ) {
-			// chat.chatMode = CHAT_NONE;
-			continue;
-		}
-		if ( idStr::Icmp( cmd, "netready" ) == 0 ) {
-			bool b = cvarSystem->GetCVarBool( "ui_ready" );
-			cvarSystem->SetCVarBool( "ui_ready", !b );
-			continue;
-		}
-		if ( idStr::Icmp( cmd, "netstart" ) == 0 ) {
-			cmdSystem->BufferCommandText( CMD_EXEC_NOW, "netcommand start\n" );
 			continue;
 		}
 	}
@@ -1116,10 +1116,9 @@ void idSessionLocal::HandleInGameCommands( const char *menuCommand ) {
 	const char *cmd = args.Argv( 0 );
 	if ( !idStr::Icmp( cmd, "close" ) ) {
 		if ( guiActive ) {
-			sysEvent_t ev;
+			sysEvent_t ev{};
 			ev.evType = SE_NONE;
-			const char *cmd;
-			cmd = guiActive->HandleEvent( &ev, com_frameTime );
+			guiActive->HandleEvent( &ev, com_frameTime );
 			guiActive->Activate( false, com_frameTime );
 			guiActive = nullptr;
 		}
@@ -1511,8 +1510,9 @@ void idSessionLocal::DownloadProgressBox( backgroundDownload_t *bgl,
 					guiMsg->SetStateString( "progress",
 						va( "%d",
 							progress_start
-								+ dlnow * ( progress_end - progress_start )
-									/ dltotal ) );
+								+ int( (int64_t)dlnow
+									* ( progress_end - progress_start )
+									/ dltotal ) ) );
 				} else {
 					guiMsg->SetStateString( "progress", "0" );
 				}
@@ -1581,26 +1581,10 @@ void idSessionLocal::HandleMsgCommands( const char *menuCommand ) {
 idSessionLocal::HandleNoteCommands
 =================
 */
-#define NOTEDATFILE "C:/notenumber.dat"
-
 void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
 	guiActive = nullptr;
 
 	if ( idStr::Icmp( menuCommand, "note" ) == 0 && mapSpawned ) {
-		idFile *file = nullptr;
-		for ( int tries = 0; tries < 10; tries++ ) {
-			file = fileSystem->OpenExplicitFileRead( NOTEDATFILE );
-			if ( file != nullptr ) {
-				break;
-			}
-			Sys_Sleep( 500 );
-		}
-		int noteNumber = 1000;
-		if ( file ) {
-			file->Read( &noteNumber, 4 );
-			fileSystem->CloseFile( file );
-		}
-
 		int       i;
 		idStr     str, noteNum, shotName, workName, fileName = "viewnotes/";
 		idStrList fileList;
@@ -1658,7 +1642,7 @@ void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
 			workName = fileList[i];
 			workName += "/";
 			workName += p;
-			int workNote = noteNumber;
+			int workNote = 1000;
 			R_ScreenshotFilename( workNote, workName, shotName );
 
 			noteNum = shotName;
@@ -1681,21 +1665,6 @@ void idSessionLocal::HandleNoteCommands( const char *menuCommand ) {
 			renderSystem->TakeScreenshot( renderSystem->GetScreenWidth(),
 				renderSystem->GetScreenHeight(), shotName, 1, nullptr );
 		}
-		noteNumber++;
-
-		for ( int tries = 0; tries < 10; tries++ ) {
-			file = fileSystem->OpenExplicitFileWrite(
-				"p:/viewnotes/notenumber.dat" );
-			if ( file != nullptr ) {
-				break;
-			}
-			Sys_Sleep( 500 );
-		}
-		if ( file ) {
-			file->Write( &noteNumber, 4 );
-			fileSystem->CloseFile( file );
-		}
-
 		cmdSystem->BufferCommandText( CMD_EXEC_NOW, "closeViewNotes\n" );
 		cvarSystem->SetCVarBool( "con_noPrint", bCon );
 	}
