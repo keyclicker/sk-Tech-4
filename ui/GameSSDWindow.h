@@ -66,11 +66,30 @@ enum {
 	SSD_ENTITY_POWERUP
 };
 
+/*
+================================================
+The entities of one kind in a game. A save names them by their number.
+================================================
+*/
+template<class type, int size>
+class SSDPool {
+public:
+	// an entity that is not in use, null when there is none left
+	type *Take();
+	type *Get( int id );
+
+	void WriteToSaveGame( idFile *savefile );
+	void ReadFromSaveGame( idFile *savefile, idGameSSDWindow *game );
+
+private:
+	type entities[size];
+};
+
 class SSDEntity {
 public:
 	// SSDEntity Information
 	int               type;
-	int               id;
+	int               id = 0; // its place in the pool
 	idStr             materialName;
 	const idMaterial *material;
 	idVec3            position;
@@ -174,12 +193,6 @@ public:
 	static SSDAsteroid *GetNewAsteroid( idGameSSDWindow *_game,
 		const idVec3 &startPosition, const idVec2 &_size, float _speed,
 		float rotate, int _health );
-	static SSDAsteroid *GetSpecificAsteroid( int id );
-	static void WriteAsteroids( idFile *savefile );
-	static void ReadAsteroids( idFile *savefile, idGameSSDWindow *_game );
-
-protected:
-	static SSDAsteroid asteroidPool[MAX_ASTEROIDS];
 };
 
 /*
@@ -204,12 +217,6 @@ public:
 
 	static SSDAstronaut *GetNewAstronaut( idGameSSDWindow *_game,
 		const idVec3 &startPosition, float _speed, float rotate, int _health );
-	static SSDAstronaut *GetSpecificAstronaut( int id );
-	static void WriteAstronauts( idFile *savefile );
-	static void ReadAstronauts( idFile *savefile, idGameSSDWindow *_game );
-
-protected:
-	static SSDAstronaut astronautPool[MAX_ASTRONAUT];
 };
 
 /*
@@ -227,7 +234,7 @@ public:
 	int    endTime;
 	int    explosionType;
 
-	// The entity that is exploding
+	// The entity that is exploding, null when a save came without it
 	SSDEntity *buddy;
 	bool       killBuddy;
 	bool       followBuddy;
@@ -251,12 +258,6 @@ public:
 	static SSDExplosion *GetNewExplosion( idGameSSDWindow *_game,
 		const idVec3 &_position, const idVec2 &_size, int _length, int _type,
 		SSDEntity *_buddy, bool _killBuddy = true, bool _followBuddy = true );
-	static SSDExplosion *GetSpecificExplosion( int id );
-	static void WriteExplosions( idFile *savefile );
-	static void ReadExplosions( idFile *savefile, idGameSSDWindow *_game );
-
-protected:
-	static SSDExplosion explosionPool[MAX_EXPLOSIONS];
 };
 
 #define MAX_POINTS 16
@@ -286,12 +287,6 @@ public:
 
 	static SSDPoints *GetNewPoints( idGameSSDWindow *_game, SSDEntity *_ent,
 		int _points, int _length, int _distance, const idVec4 &color );
-	static SSDPoints *GetSpecificPoints( int id );
-	static void WritePoints( idFile *savefile );
-	static void ReadPoints( idFile *savefile, idGameSSDWindow *_game );
-
-protected:
-	static SSDPoints pointsPool[MAX_POINTS];
 };
 
 #define MAX_PROJECTILES 64
@@ -318,12 +313,6 @@ public:
 	static SSDProjectile *GetNewProjectile( idGameSSDWindow *_game,
 		const idVec3 &_beginPosition, const idVec3 &_endPosition, float _speed,
 		float _size );
-	static SSDProjectile *GetSpecificProjectile( int id );
-	static void WriteProjectiles( idFile *savefile );
-	static void ReadProjectiles( idFile *savefile, idGameSSDWindow *_game );
-
-protected:
-	static SSDProjectile projectilePool[MAX_PROJECTILES];
 };
 
 #define MAX_POWERUPS 64
@@ -376,12 +365,6 @@ public:
 
 	static SSDPowerup *GetNewPowerup(
 		idGameSSDWindow *_game, float _speed, float _rotation );
-	static SSDPowerup *GetSpecificPowerup( int id );
-	static void WritePowerups( idFile *savefile );
-	static void ReadPowerups( idFile *savefile, idGameSSDWindow *_game );
-
-protected:
-	static SSDPowerup powerupPool[MAX_POWERUPS];
 };
 
 struct SSDLevelData_t {
@@ -476,11 +459,18 @@ public:
 	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
 		drawWin_t *owner = nullptr ) override;
 
+	void PostParse() override;
 	void Draw( int time, float x, float y ) override;
 
 	void AddHealth( int health );
 	void AddScore( SSDEntity *ent, int points );
 	void AddDamage( int damage );
+
+	void AddEntity( SSDEntity *ent );
+
+	// what exploded goes away with the explosion if it is killed
+	void AddExplosion( SSDEntity *ent, const idVec2 &size, int length, int type,
+		bool kill = true, bool follow = true );
 
 	void OnNuke();
 	void OnRescueAll();
@@ -496,6 +486,8 @@ public:
 private:
 	// Initialization
 	bool ParseInternalVar( const char *name, idParser *src ) override;
+	void SetLevelCount( int count );
+	void SetWeaponCount( int count );
 	void ParseLevelData( int level, const idStr &levelDataString );
 	void ParseAsteroidData( int level, const idStr &asteroidDataString );
 	void ParseWeaponData( int weapon, const idStr &weaponDataString );
@@ -575,7 +567,14 @@ public:
 	// All current game data is stored in this structure (except the entity
 	// list)
 	SSDGameStats_t      gameStats;
-	idList<SSDEntity *> entities;
+	idList<SSDEntity *> entities; // in use, from the pools
+
+	SSDPool<SSDAsteroid, MAX_ASTEROIDS>     asteroids;
+	SSDPool<SSDAstronaut, MAX_ASTRONAUT>    astronauts;
+	SSDPool<SSDExplosion, MAX_EXPLOSIONS>   explosions;
+	SSDPool<SSDPoints, MAX_POINTS>          points;
+	SSDPool<SSDProjectile, MAX_PROJECTILES> projectiles;
+	SSDPool<SSDPowerup, MAX_POWERUPS>       powerups;
 
 	int currentSound;
 };

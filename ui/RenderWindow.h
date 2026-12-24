@@ -54,13 +54,13 @@ private:
 	void Render( int time );
 	void PreRender();
 	void BuildAnimation( int time );
-	renderView_t     refdef;
+	void FreeJoints();
+
 	idRenderWorld   *world;
-	renderEntity_t   worldEntity;
-	renderLight_t    rLight;
+	renderEntity_t   worldEntity{}; // its joints are ours
+	renderLight_t    rLight{};
 	const idMD5Anim *modelAnim;
 
-	qhandle_t worldModelDef;
 	qhandle_t lightDef;
 	qhandle_t modelDef;
 	idWinStr  modelName;

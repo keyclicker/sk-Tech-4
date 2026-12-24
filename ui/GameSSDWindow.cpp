@@ -33,6 +33,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 */
 
 // 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
+#include <algorithm>
+#include <iterator>
+
 #include "../idlib/precompiled.h"
 
 #include "../framework/Session_local.h"
@@ -70,6 +73,8 @@ void SSDCrossHair::ReadFromSaveGame( idFile *savefile ) {
 	InitCrosshairs();
 
 	savefile->Read( &currentCrosshair, sizeof( currentCrosshair ) );
+	currentCrosshair =
+		idMath::ClampInt( 0, CROSSHAIR_COUNT - 1, currentCrosshair );
 	savefile->Read( &crosshairWidth, sizeof( crosshairWidth ) );
 	savefile->Read( &crosshairHeight, sizeof( crosshairHeight ) );
 }
@@ -92,6 +97,80 @@ void SSDCrossHair::Draw( idDeviceContext *dc, const idVec2 &cursor ) {
 	y = cursor.y - ( crosshairHeight / 2 );
 	dc->DrawMaterial( x, y, crosshairWidth, crosshairHeight,
 		crosshairMaterial[currentCrosshair], colorWhite, 1.0f, 1.0f );
+}
+
+/*
+*****************************************************************************
+* SSDPool
+****************************************************************************
+*/
+
+/*
+================
+SSDPool::Take
+================
+*/
+template<class type, int size>
+type *SSDPool<type, size>::Take() {
+	for ( int i = 0; i < size; i++ ) {
+		if ( !entities[i].inUse ) {
+			entities[i].id = i;
+			return &entities[i];
+		}
+	}
+	return nullptr;
+}
+
+/*
+================
+SSDPool::Get
+================
+*/
+template<class type, int size>
+type *SSDPool<type, size>::Get( int id ) {
+	if ( id < 0 || id >= size ) {
+		common->Error( "The save has an entity %i of %i", id, size );
+	}
+	return &entities[id];
+}
+
+/*
+================
+SSDPool::WriteToSaveGame
+================
+*/
+template<class type, int size>
+void SSDPool<type, size>::WriteToSaveGame( idFile *savefile ) {
+	savefile->WriteInt( std::count_if( std::begin( entities ),
+		std::end( entities ), []( const type &ent ) { return ent.inUse; } ) );
+
+	for ( type &ent : entities ) {
+		if ( ent.inUse ) {
+			savefile->WriteInt( ent.id );
+			ent.WriteToSaveGame( savefile );
+		}
+	}
+}
+
+/*
+================
+SSDPool::ReadFromSaveGame
+================
+*/
+template<class type, int size>
+void SSDPool<type, size>::ReadFromSaveGame(
+	idFile *savefile, idGameSSDWindow *game ) {
+	int count = 0;
+	savefile->ReadInt( count );
+
+	for ( int i = 0; i < count; i++ ) {
+		int id = -1;
+		savefile->ReadInt( id );
+
+		type *ent = Get( id );
+		ent->ReadFromSaveGame( savefile, game );
+		ent->id = id;
+	}
 }
 
 /*
@@ -175,6 +254,7 @@ void SSDEntity::EntityInit() {
 
 	currentTime = 0;
 	lastUpdate = 0;
+	elapsed = 0;
 
 	destroyed = false;
 	noHit = false;
@@ -371,8 +451,6 @@ void SSDMover::EntityUpdate() {
 ****************************************************************************
 */
 
-SSDAsteroid SSDAsteroid::asteroidPool[MAX_ASTEROIDS];
-
 #define ASTEROID_MATERIAL "game/SSD/asteroid"
 
 SSDAsteroid::SSDAsteroid() = default;
@@ -417,49 +495,12 @@ void SSDAsteroid::EntityUpdate() {
 SSDAsteroid *SSDAsteroid::GetNewAsteroid( idGameSSDWindow *_game,
 	const idVec3 &startPosition, const idVec2 &_size, float _speed,
 	float rotate, int _health ) {
-	for ( int i = 0; i < MAX_ASTEROIDS; i++ ) {
-		if ( !asteroidPool[i].inUse ) {
-			asteroidPool[i].Init(
-				_game, startPosition, _size, _speed, rotate, _health );
-			asteroidPool[i].inUse = true;
-			asteroidPool[i].id = i;
-
-			return &asteroidPool[i];
-		}
+	SSDAsteroid *ent = _game->asteroids.Take();
+	if ( ent ) {
+		ent->Init( _game, startPosition, _size, _speed, rotate, _health );
+		ent->inUse = true;
 	}
-	return nullptr;
-}
-
-SSDAsteroid *SSDAsteroid::GetSpecificAsteroid( int id ) {
-	return &asteroidPool[id];
-}
-
-void SSDAsteroid::WriteAsteroids( idFile *savefile ) {
-	int count = 0;
-	for ( int i = 0; i < MAX_ASTEROIDS; i++ ) {
-		if ( asteroidPool[i].inUse ) {
-			count++;
-		}
-	}
-	savefile->Write( &count, sizeof( count ) );
-	for ( int i = 0; i < MAX_ASTEROIDS; i++ ) {
-		if ( asteroidPool[i].inUse ) {
-			savefile->Write(
-				&( asteroidPool[i].id ), sizeof( asteroidPool[i].id ) );
-			asteroidPool[i].WriteToSaveGame( savefile );
-		}
-	}
-}
-
-void SSDAsteroid::ReadAsteroids( idFile *savefile, idGameSSDWindow *_game ) {
-	int count;
-	savefile->Read( &count, sizeof( count ) );
-	for ( int i = 0; i < count; i++ ) {
-		int id;
-		savefile->Read( &id, sizeof( id ) );
-		SSDAsteroid *ent = GetSpecificAsteroid( id );
-		ent->ReadFromSaveGame( savefile, _game );
-	}
+	return ent;
 }
 
 /*
@@ -467,8 +508,6 @@ void SSDAsteroid::ReadAsteroids( idFile *savefile, idGameSSDWindow *_game ) {
 * SSDAstronaut
 ****************************************************************************
 */
-
-SSDAstronaut SSDAstronaut::astronautPool[MAX_ASTRONAUT];
 
 #define ASTRONAUT_MATERIAL "game/SSD/astronaut"
 
@@ -509,48 +548,12 @@ void SSDAstronaut::Init( idGameSSDWindow *_game, const idVec3 &startPosition,
 
 SSDAstronaut *SSDAstronaut::GetNewAstronaut( idGameSSDWindow *_game,
 	const idVec3 &startPosition, float _speed, float rotate, int _health ) {
-	for ( int i = 0; i < MAX_ASTRONAUT; i++ ) {
-		if ( !astronautPool[i].inUse ) {
-			astronautPool[i].Init(
-				_game, startPosition, _speed, rotate, _health );
-			astronautPool[i].inUse = true;
-			astronautPool[i].id = i;
-			return &astronautPool[i];
-		}
+	SSDAstronaut *ent = _game->astronauts.Take();
+	if ( ent ) {
+		ent->Init( _game, startPosition, _speed, rotate, _health );
+		ent->inUse = true;
 	}
-	return nullptr;
-}
-
-SSDAstronaut *SSDAstronaut::GetSpecificAstronaut( int id ) {
-	return &astronautPool[id];
-}
-
-void SSDAstronaut::WriteAstronauts( idFile *savefile ) {
-	int count = 0;
-	for ( int i = 0; i < MAX_ASTRONAUT; i++ ) {
-		if ( astronautPool[i].inUse ) {
-			count++;
-		}
-	}
-	savefile->Write( &count, sizeof( count ) );
-	for ( int i = 0; i < MAX_ASTRONAUT; i++ ) {
-		if ( astronautPool[i].inUse ) {
-			savefile->Write(
-				&( astronautPool[i].id ), sizeof( astronautPool[i].id ) );
-			astronautPool[i].WriteToSaveGame( savefile );
-		}
-	}
-}
-
-void SSDAstronaut::ReadAstronauts( idFile *savefile, idGameSSDWindow *_game ) {
-	int count;
-	savefile->Read( &count, sizeof( count ) );
-	for ( int i = 0; i < count; i++ ) {
-		int id;
-		savefile->Read( &id, sizeof( id ) );
-		SSDAstronaut *ent = GetSpecificAstronaut( id );
-		ent->ReadFromSaveGame( savefile, _game );
-	}
+	return ent;
 }
 
 /*
@@ -558,8 +561,6 @@ void SSDAstronaut::ReadAstronauts( idFile *savefile, idGameSSDWindow *_game ) {
 * SSDExplosion
 ****************************************************************************
 */
-
-SSDExplosion SSDExplosion::explosionPool[MAX_EXPLOSIONS];
 
 // #define EXPLOSION_MATERIAL "game/SSD/fball"
 // #define EXPLOSION_TELEPORT "game/SSD/teleport"
@@ -583,8 +584,10 @@ void SSDExplosion::WriteToSaveGame( idFile *savefile ) {
 	savefile->Write( &endTime, sizeof( endTime ) );
 	savefile->Write( &explosionType, sizeof( explosionType ) );
 
-	savefile->Write( &( buddy->type ), sizeof( buddy->type ) );
-	savefile->Write( &( buddy->id ), sizeof( buddy->id ) );
+	// it may be gone before the explosion is over
+	const bool hasBuddy = buddy && buddy->inUse;
+	savefile->WriteInt( hasBuddy ? buddy->type : SSD_ENTITY_BASE );
+	savefile->WriteInt( hasBuddy ? buddy->id : 0 );
 
 	savefile->Write( &killBuddy, sizeof( killBuddy ) );
 	savefile->Write( &followBuddy, sizeof( followBuddy ) );
@@ -604,7 +607,7 @@ void SSDExplosion::ReadFromSaveGame(
 	savefile->Read( &type, sizeof( type ) );
 	savefile->Read( &id, sizeof( id ) );
 
-	// Get a pointer to my buddy
+	// Get a pointer to my buddy, if it is still there
 	buddy = _game->GetSpecificEntity( type, id );
 
 	savefile->Read( &killBuddy, sizeof( killBuddy ) );
@@ -647,10 +650,10 @@ void SSDExplosion::EntityUpdate() {
 
 	// Always set my position to my buddies position except change z to be on
 	// top
-	if ( followBuddy ) {
+	if ( buddy && followBuddy ) {
 		position = buddy->position;
 		position.z -= 50;
-	} else {
+	} else if ( buddy ) {
 		// Only mess with the z if we are not following
 		position.z = buddy->position.z - 50;
 	}
@@ -662,7 +665,7 @@ void SSDExplosion::EntityUpdate() {
 	if ( currentTime > endTime ) {
 		destroyed = true;
 
-		if ( killBuddy ) {
+		if ( buddy && killBuddy ) {
 			// Destroy the exploding object
 			buddy->destroyed = true;
 		}
@@ -672,47 +675,13 @@ void SSDExplosion::EntityUpdate() {
 SSDExplosion *SSDExplosion::GetNewExplosion( idGameSSDWindow *_game,
 	const idVec3 &_position, const idVec2 &_size, int _length, int _type,
 	SSDEntity *_buddy, bool _killBuddy, bool _followBuddy ) {
-	for ( int i = 0; i < MAX_EXPLOSIONS; i++ ) {
-		if ( !explosionPool[i].inUse ) {
-			explosionPool[i].Init( _game, _position, _size, _length, _type,
-				_buddy, _killBuddy, _followBuddy );
-			explosionPool[i].inUse = true;
-			return &explosionPool[i];
-		}
+	SSDExplosion *ent = _game->explosions.Take();
+	if ( ent ) {
+		ent->Init( _game, _position, _size, _length, _type, _buddy, _killBuddy,
+			_followBuddy );
+		ent->inUse = true;
 	}
-	return nullptr;
-}
-
-SSDExplosion *SSDExplosion::GetSpecificExplosion( int id ) {
-	return &explosionPool[id];
-}
-
-void SSDExplosion::WriteExplosions( idFile *savefile ) {
-	int count = 0;
-	for ( int i = 0; i < MAX_EXPLOSIONS; i++ ) {
-		if ( explosionPool[i].inUse ) {
-			count++;
-		}
-	}
-	savefile->Write( &count, sizeof( count ) );
-	for ( int i = 0; i < MAX_EXPLOSIONS; i++ ) {
-		if ( explosionPool[i].inUse ) {
-			savefile->Write(
-				&( explosionPool[i].id ), sizeof( explosionPool[i].id ) );
-			explosionPool[i].WriteToSaveGame( savefile );
-		}
-	}
-}
-
-void SSDExplosion::ReadExplosions( idFile *savefile, idGameSSDWindow *_game ) {
-	int count;
-	savefile->Read( &count, sizeof( count ) );
-	for ( int i = 0; i < count; i++ ) {
-		int id;
-		savefile->Read( &id, sizeof( id ) );
-		SSDExplosion *ent = GetSpecificExplosion( id );
-		ent->ReadFromSaveGame( savefile, _game );
-	}
+	return ent;
 }
 
 /*
@@ -720,8 +689,6 @@ void SSDExplosion::ReadExplosions( idFile *savefile, idGameSSDWindow *_game ) {
 * SSDPoints
 ****************************************************************************
 */
-
-SSDPoints SSDPoints::pointsPool[MAX_POINTS];
 
 SSDPoints::SSDPoints() {
 	type = SSD_ENTITY_POINTS;
@@ -769,6 +736,8 @@ void SSDPoints::Init( idGameSSDWindow *_game, SSDEntity *_ent, int _points,
 	distance = _distance;
 	beginTime = game->ssdTime;
 	endTime = beginTime + length;
+
+	type = SSD_ENTITY_POINTS;
 
 	textScale = 0.4f;
 	text = va( "%d", _points );
@@ -818,47 +787,12 @@ void SSDPoints::EntityUpdate() {
 
 SSDPoints *SSDPoints::GetNewPoints( idGameSSDWindow *_game, SSDEntity *_ent,
 	int _points, int _length, int _distance, const idVec4 &color ) {
-	for ( int i = 0; i < MAX_POINTS; i++ ) {
-		if ( !pointsPool[i].inUse ) {
-			pointsPool[i].Init(
-				_game, _ent, _points, _length, _distance, color );
-			pointsPool[i].inUse = true;
-			return &pointsPool[i];
-		}
+	SSDPoints *ent = _game->points.Take();
+	if ( ent ) {
+		ent->Init( _game, _ent, _points, _length, _distance, color );
+		ent->inUse = true;
 	}
-	return nullptr;
-}
-
-SSDPoints *SSDPoints::GetSpecificPoints( int id ) {
-	return &pointsPool[id];
-}
-
-void SSDPoints::WritePoints( idFile *savefile ) {
-	int count = 0;
-	for ( int i = 0; i < MAX_POINTS; i++ ) {
-		if ( pointsPool[i].inUse ) {
-			count++;
-		}
-	}
-	savefile->Write( &count, sizeof( count ) );
-	for ( int i = 0; i < MAX_POINTS; i++ ) {
-		if ( pointsPool[i].inUse ) {
-			savefile->Write(
-				&( pointsPool[i].id ), sizeof( pointsPool[i].id ) );
-			pointsPool[i].WriteToSaveGame( savefile );
-		}
-	}
-}
-
-void SSDPoints::ReadPoints( idFile *savefile, idGameSSDWindow *_game ) {
-	int count;
-	savefile->Read( &count, sizeof( count ) );
-	for ( int i = 0; i < count; i++ ) {
-		int id;
-		savefile->Read( &id, sizeof( id ) );
-		SSDPoints *ent = GetSpecificPoints( id );
-		ent->ReadFromSaveGame( savefile, _game );
-	}
+	return ent;
 }
 
 /*
@@ -866,8 +800,6 @@ void SSDPoints::ReadPoints( idFile *savefile, idGameSSDWindow *_game ) {
 * SSDProjectile
 ****************************************************************************
 */
-
-SSDProjectile SSDProjectile::projectilePool[MAX_PROJECTILES];
 
 #define PROJECTILE_MATERIAL "game/SSD/fball"
 
@@ -906,6 +838,8 @@ void SSDProjectile::Init( idGameSSDWindow *_game, const idVec3 &_beginPosition,
 
 	SetGame( _game );
 
+	type = SSD_ENTITY_PROJECTILE;
+
 	SetMaterial( PROJECTILE_MATERIAL );
 	size.Set( _size, _size );
 
@@ -937,48 +871,12 @@ void SSDProjectile::EntityUpdate() {
 SSDProjectile *SSDProjectile::GetNewProjectile( idGameSSDWindow *_game,
 	const idVec3 &_beginPosition, const idVec3 &_endPosition, float _speed,
 	float _size ) {
-	for ( int i = 0; i < MAX_PROJECTILES; i++ ) {
-		if ( !projectilePool[i].inUse ) {
-			projectilePool[i].Init(
-				_game, _beginPosition, _endPosition, _speed, _size );
-			projectilePool[i].inUse = true;
-			return &projectilePool[i];
-		}
+	SSDProjectile *ent = _game->projectiles.Take();
+	if ( ent ) {
+		ent->Init( _game, _beginPosition, _endPosition, _speed, _size );
+		ent->inUse = true;
 	}
-	return nullptr;
-}
-
-SSDProjectile *SSDProjectile::GetSpecificProjectile( int id ) {
-	return &projectilePool[id];
-}
-
-void SSDProjectile::WriteProjectiles( idFile *savefile ) {
-	int count = 0;
-	for ( int i = 0; i < MAX_PROJECTILES; i++ ) {
-		if ( projectilePool[i].inUse ) {
-			count++;
-		}
-	}
-	savefile->Write( &count, sizeof( count ) );
-	for ( int i = 0; i < MAX_PROJECTILES; i++ ) {
-		if ( projectilePool[i].inUse ) {
-			savefile->Write(
-				&( projectilePool[i].id ), sizeof( projectilePool[i].id ) );
-			projectilePool[i].WriteToSaveGame( savefile );
-		}
-	}
-}
-
-void SSDProjectile::ReadProjectiles(
-	idFile *savefile, idGameSSDWindow *_game ) {
-	int count;
-	savefile->Read( &count, sizeof( count ) );
-	for ( int i = 0; i < count; i++ ) {
-		int id;
-		savefile->Read( &id, sizeof( id ) );
-		SSDProjectile *ent = GetSpecificProjectile( id );
-		ent->ReadFromSaveGame( savefile, _game );
-	}
+	return ent;
 }
 
 /*
@@ -998,8 +896,6 @@ const char *powerupMaterials[][2] = {
 };
 
 #define POWERUP_MATERIAL_COUNT 6
-
-SSDPowerup SSDPowerup::powerupPool[MAX_POWERUPS];
 
 SSDPowerup::SSDPowerup() = default;
 
@@ -1022,18 +918,15 @@ void SSDPowerup::ReadFromSaveGame( idFile *savefile, idGameSSDWindow *_game ) {
 void SSDPowerup::OnHit( int key ) {
 	if ( powerupState == POWERUP_STATE_CLOSED ) {
 		// Small explosion to indicate it is opened
-		SSDExplosion *explosion =
-			SSDExplosion::GetNewExplosion( game, position, size * 2.0f, 300,
-				SSDExplosion::EXPLOSION_NORMAL, this, false, true );
-		game->entities.Append( explosion );
+		game->AddExplosion(
+			this, size * 2, 300, SSDExplosion::EXPLOSION_NORMAL, false );
 
 		powerupState = POWERUP_STATE_OPEN;
 		SetMaterial( powerupMaterials[powerupType][powerupState] );
 	} else {
 		// Destory the powerup with a big explosion
-		SSDExplosion *explosion = SSDExplosion::GetNewExplosion( game, position,
-			size * 2, 300, SSDExplosion::EXPLOSION_NORMAL, this );
-		game->entities.Append( explosion );
+		game->AddExplosion(
+			this, size * 2, 300, SSDExplosion::EXPLOSION_NORMAL );
 		game->PlaySound( "arcade_explode" );
 
 		noHit = true;
@@ -1120,46 +1013,12 @@ void SSDPowerup::Init( idGameSSDWindow *_game, float _speed, float _rotation ) {
 
 SSDPowerup *SSDPowerup::GetNewPowerup(
 	idGameSSDWindow *_game, float _speed, float _rotation ) {
-	for ( int i = 0; i < MAX_POWERUPS; i++ ) {
-		if ( !powerupPool[i].inUse ) {
-			powerupPool[i].Init( _game, _speed, _rotation );
-			powerupPool[i].inUse = true;
-			return &powerupPool[i];
-		}
+	SSDPowerup *ent = _game->powerups.Take();
+	if ( ent ) {
+		ent->Init( _game, _speed, _rotation );
+		ent->inUse = true;
 	}
-	return nullptr;
-}
-
-SSDPowerup *SSDPowerup::GetSpecificPowerup( int id ) {
-	return &powerupPool[id];
-}
-
-void SSDPowerup::WritePowerups( idFile *savefile ) {
-	int count = 0;
-	for ( int i = 0; i < MAX_POWERUPS; i++ ) {
-		if ( powerupPool[i].inUse ) {
-			count++;
-		}
-	}
-	savefile->Write( &count, sizeof( count ) );
-	for ( int i = 0; i < MAX_POWERUPS; i++ ) {
-		if ( powerupPool[i].inUse ) {
-			savefile->Write(
-				&( powerupPool[i].id ), sizeof( powerupPool[i].id ) );
-			powerupPool[i].WriteToSaveGame( savefile );
-		}
-	}
-}
-
-void SSDPowerup::ReadPowerups( idFile *savefile, idGameSSDWindow *_game ) {
-	int count;
-	savefile->Read( &count, sizeof( count ) );
-	for ( int i = 0; i < count; i++ ) {
-		int id;
-		savefile->Read( &id, sizeof( id ) );
-		SSDPowerup *ent = GetSpecificPowerup( id );
-		ent->ReadFromSaveGame( savefile, _game );
-	}
+	return ent;
 }
 
 /*
@@ -1209,12 +1068,12 @@ void idGameSSDWindow::WriteToSaveGame( idFile *savefile ) {
 	savefile->Write( &gameStats, sizeof( SSDGameStats_t ) );
 
 	// Write All Static Entities
-	SSDAsteroid::WriteAsteroids( savefile );
-	SSDAstronaut::WriteAstronauts( savefile );
-	SSDExplosion::WriteExplosions( savefile );
-	SSDPoints::WritePoints( savefile );
-	SSDProjectile::WriteProjectiles( savefile );
-	SSDPowerup::WritePowerups( savefile );
+	asteroids.WriteToSaveGame( savefile );
+	astronauts.WriteToSaveGame( savefile );
+	explosions.WriteToSaveGame( savefile );
+	points.WriteToSaveGame( savefile );
+	projectiles.WriteToSaveGame( savefile );
+	powerups.WriteToSaveGame( savefile );
 
 	int entCount = entities.Num();
 	savefile->Write( &entCount, sizeof( entCount ) );
@@ -1226,6 +1085,7 @@ void idGameSSDWindow::WriteToSaveGame( idFile *savefile ) {
 
 void idGameSSDWindow::ReadFromSaveGame( idFile *savefile ) {
 	idWindow::ReadFromSaveGame( savefile );
+	ResetEntities();
 
 	savefile->Read( &ssdTime, sizeof( ssdTime ) );
 
@@ -1237,30 +1097,28 @@ void idGameSSDWindow::ReadFromSaveGame( idFile *savefile ) {
 	crosshair.ReadFromSaveGame( savefile );
 	savefile->Read( &screenBounds, sizeof( screenBounds ) );
 
-	savefile->Read( &levelCount, sizeof( levelCount ) );
+	// the gui file has set the levels and the weapons already
+	int numLevels = 0;
+	savefile->ReadInt( numLevels );
+	if ( numLevels != levelCount ) {
+		common->Error( "The save has %i levels where the gui has %i", numLevels,
+			levelCount );
+	}
 	for ( int i = 0; i < levelCount; i++ ) {
-		SSDLevelData_t newLevel;
-		savefile->Read( &newLevel, sizeof( SSDLevelData_t ) );
-		levelData.Append( newLevel );
-
-		SSDAsteroidData_t newAsteroid;
-		savefile->Read( &newAsteroid, sizeof( SSDAsteroidData_t ) );
-		asteroidData.Append( newAsteroid );
-
-		SSDAstronautData_t newAstronaut;
-		savefile->Read( &newAstronaut, sizeof( SSDAstronautData_t ) );
-		astronautData.Append( newAstronaut );
-
-		SSDPowerupData_t newPowerup;
-		savefile->Read( &newPowerup, sizeof( SSDPowerupData_t ) );
-		powerupData.Append( newPowerup );
+		savefile->Read( &levelData[i], sizeof( levelData[i] ) );
+		savefile->Read( &asteroidData[i], sizeof( asteroidData[i] ) );
+		savefile->Read( &astronautData[i], sizeof( astronautData[i] ) );
+		savefile->Read( &powerupData[i], sizeof( powerupData[i] ) );
 	}
 
-	savefile->Read( &weaponCount, sizeof( weaponCount ) );
+	int numWeapons = 0;
+	savefile->ReadInt( numWeapons );
+	if ( numWeapons != weaponCount ) {
+		common->Error( "The save has %i weapons where the gui has %i",
+			numWeapons, weaponCount );
+	}
 	for ( int i = 0; i < weaponCount; i++ ) {
-		SSDWeaponData_t newWeapon;
-		savefile->Read( &newWeapon, sizeof( SSDWeaponData_t ) );
-		weaponData.Append( newWeapon );
+		savefile->Read( &weaponData[i], sizeof( weaponData[i] ) );
 	}
 
 	savefile->Read( &superBlasterTimeout, sizeof( superBlasterTimeout ) );
@@ -1268,13 +1126,17 @@ void idGameSSDWindow::ReadFromSaveGame( idFile *savefile ) {
 	savefile->Read( &gameStats, sizeof( SSDGameStats_t ) );
 	// Reset this because it is no longer valid
 	gameStats.levelStats.targetEnt = nullptr;
+	gameStats.currentLevel =
+		idMath::ClampInt( 0, levelCount - 1, gameStats.currentLevel );
+	gameStats.currentWeapon =
+		idMath::ClampInt( 0, weaponCount - 1, gameStats.currentWeapon );
 
-	SSDAsteroid::ReadAsteroids( savefile, this );
-	SSDAstronaut::ReadAstronauts( savefile, this );
-	SSDExplosion::ReadExplosions( savefile, this );
-	SSDPoints::ReadPoints( savefile, this );
-	SSDProjectile::ReadProjectiles( savefile, this );
-	SSDPowerup::ReadPowerups( savefile, this );
+	asteroids.ReadFromSaveGame( savefile, this );
+	astronauts.ReadFromSaveGame( savefile, this );
+	explosions.ReadFromSaveGame( savefile, this );
+	points.ReadFromSaveGame( savefile, this );
+	projectiles.ReadFromSaveGame( savefile, this );
+	powerups.ReadFromSaveGame( savefile, this );
 
 	int entCount;
 	savefile->Read( &entCount, sizeof( entCount ) );
@@ -1285,9 +1147,7 @@ void idGameSSDWindow::ReadFromSaveGame( idFile *savefile ) {
 		savefile->Read( &id, sizeof( id ) );
 
 		SSDEntity *ent = GetSpecificEntity( type, id );
-		if ( ent ) {
-			entities.Append( ent );
-		}
+		AddEntity( ent );
 	}
 }
 
@@ -1386,33 +1246,11 @@ bool idGameSSDWindow::ParseInternalVar( const char *_name, idParser *src ) {
 	}
 
 	if ( idStr::Icmp( _name, "levelcount" ) == 0 ) {
-		levelCount = src->ParseInt();
-		for ( int i = 0; i < levelCount; i++ ) {
-			SSDLevelData_t newLevel;
-			memset( &newLevel, 0, sizeof( SSDLevelData_t ) );
-			levelData.Append( newLevel );
-
-			SSDAsteroidData_t newAsteroid;
-			memset( &newAsteroid, 0, sizeof( SSDAsteroidData_t ) );
-			asteroidData.Append( newAsteroid );
-
-			SSDAstronautData_t newAstronaut;
-			memset( &newAstronaut, 0, sizeof( SSDAstronautData_t ) );
-			astronautData.Append( newAstronaut );
-
-			SSDPowerupData_t newPowerup;
-			memset( &newPowerup, 0, sizeof( SSDPowerupData_t ) );
-			powerupData.Append( newPowerup );
-		}
+		SetLevelCount( src->ParseInt() );
 		return true;
 	}
 	if ( idStr::Icmp( _name, "weaponCount" ) == 0 ) {
-		weaponCount = src->ParseInt();
-		for ( int i = 0; i < weaponCount; i++ ) {
-			SSDWeaponData_t newWeapon;
-			memset( &newWeapon, 0, sizeof( SSDWeaponData_t ) );
-			weaponData.Append( newWeapon );
-		}
+		SetWeaponCount( src->ParseInt() );
 		return true;
 	}
 
@@ -1469,10 +1307,53 @@ bool idGameSSDWindow::ParseInternalVar( const char *_name, idParser *src ) {
 	return idWindow::ParseInternalVar( _name, src );
 }
 
+/*
+================
+idGameSSDWindow::SetLevelCount
+================
+*/
+void idGameSSDWindow::SetLevelCount( int count ) {
+	levelCount = Max( count, 0 );
+
+	// what is there is kept
+	levelData.AssureSize( levelCount, {} );
+	asteroidData.AssureSize( levelCount, {} );
+	astronautData.AssureSize( levelCount, {} );
+	powerupData.AssureSize( levelCount, {} );
+}
+
+/*
+================
+idGameSSDWindow::SetWeaponCount
+================
+*/
+void idGameSSDWindow::SetWeaponCount( int count ) {
+	weaponCount = Max( count, 0 );
+	weaponData.AssureSize( weaponCount, {} );
+}
+
+/*
+================
+idGameSSDWindow::PostParse
+================
+*/
+void idGameSSDWindow::PostParse() {
+	idWindow::PostParse();
+
+	// a level and both blasters are always there
+	SetLevelCount( Max( levelCount, 1 ) );
+	SetWeaponCount( Max( weaponCount, 2 ) );
+}
+
 void idGameSSDWindow::ParseLevelData(
 	int level, const idStr &levelDataString ) {
+	if ( level < 0 || level >= levelCount ) {
+		common->Warning(
+			"gui '%s': there is no level %i", gui->GetSourceFile(), level + 1 );
+		return;
+	}
+
 	idParser parser;
-	idToken  token;
 	parser.LoadMemory(
 		levelDataString.c_str(), levelDataString.Length(), "LevelData" );
 
@@ -1482,8 +1363,13 @@ void idGameSSDWindow::ParseLevelData(
 
 void idGameSSDWindow::ParseAsteroidData(
 	int level, const idStr &asteroidDataString ) {
+	if ( level < 0 || level >= levelCount ) {
+		common->Warning(
+			"gui '%s': there is no level %i", gui->GetSourceFile(), level + 1 );
+		return;
+	}
+
 	idParser parser;
-	idToken  token;
 	parser.LoadMemory( asteroidDataString.c_str(), asteroidDataString.Length(),
 		"AsteroidData" );
 
@@ -1512,8 +1398,13 @@ void idGameSSDWindow::ParseAsteroidData(
 
 void idGameSSDWindow::ParsePowerupData(
 	int level, const idStr &powerupDataString ) {
+	if ( level < 0 || level >= levelCount ) {
+		common->Warning(
+			"gui '%s': there is no level %i", gui->GetSourceFile(), level + 1 );
+		return;
+	}
+
 	idParser parser;
-	idToken  token;
 	parser.LoadMemory(
 		powerupDataString.c_str(), powerupDataString.Length(), "PowerupData" );
 
@@ -1532,8 +1423,13 @@ void idGameSSDWindow::ParsePowerupData(
 
 void idGameSSDWindow::ParseWeaponData(
 	int weapon, const idStr &weaponDataString ) {
+	if ( weapon < 0 || weapon >= weaponCount ) {
+		common->Warning( "gui '%s': there is no weapon %i",
+			gui->GetSourceFile(), weapon + 1 );
+		return;
+	}
+
 	idParser parser;
-	idToken  token;
 	parser.LoadMemory(
 		weaponDataString.c_str(), weaponDataString.Length(), "WeaponData" );
 
@@ -1544,8 +1440,13 @@ void idGameSSDWindow::ParseWeaponData(
 
 void idGameSSDWindow::ParseAstronautData(
 	int level, const idStr &astronautDataString ) {
+	if ( level < 0 || level >= levelCount ) {
+		common->Warning(
+			"gui '%s': there is no level %i", gui->GetSourceFile(), level + 1 );
+		return;
+	}
+
 	idParser parser;
-	idToken  token;
 	parser.LoadMemory( astronautDataString.c_str(),
 		astronautDataString.Length(), "AstronautData" );
 
@@ -1631,6 +1532,35 @@ void idGameSSDWindow::ResetEntities() {
 	entities.Clear();
 }
 
+/*
+================
+idGameSSDWindow::AddEntity
+
+Nothing happens without an entity, there are only so many of each kind.
+================
+*/
+void idGameSSDWindow::AddEntity( SSDEntity *ent ) {
+	if ( ent ) {
+		entities.Append( ent );
+	}
+}
+
+/*
+================
+idGameSSDWindow::AddExplosion
+================
+*/
+void idGameSSDWindow::AddExplosion( SSDEntity *ent, const idVec2 &size,
+	int length, int type, bool kill, bool follow ) {
+	SSDExplosion *explosion = SSDExplosion::GetNewExplosion(
+		this, ent->position, size, length, type, ent, kill, follow );
+
+	if ( !explosion && kill ) {
+		ent->destroyed = true;
+	}
+	AddEntity( explosion );
+}
+
 void idGameSSDWindow::StartGame() {
 	gameStats.gameRunning = true;
 }
@@ -1648,7 +1578,7 @@ void idGameSSDWindow::GameOver() {
 void idGameSSDWindow::BeginLevel( int level ) {
 	ResetLevelStats();
 
-	gameStats.currentLevel = level;
+	gameStats.currentLevel = idMath::ClampInt( 0, levelCount - 1, level );
 
 	StartGame();
 }
@@ -1865,7 +1795,7 @@ void idGameSSDWindow::SpawnAsteroid() {
 	SSDAsteroid *asteroid = SSDAsteroid::GetNewAsteroid( this, startPosition,
 		idVec2( size, size ), speed, rotate,
 		asteroidData[gameStats.currentLevel].asteroidHealth );
-	entities.Append( asteroid );
+	AddEntity( asteroid );
 
 	gameStats.levelStats.nextAsteroidSpawnTime = currentTime
 		+ random.RandomInt( asteroidData[gameStats.currentLevel].spawnMax
@@ -1893,12 +1823,12 @@ void idGameSSDWindow::FireWeapon( int key ) {
 				idVec3( 0, -180, 0 ), gameStats.levelStats.targetEnt->position,
 				weaponData[gameStats.currentWeapon].speed,
 				weaponData[gameStats.currentWeapon].size );
-			entities.Append( newProj );
+			AddEntity( newProj );
 			// newProj = SSDProjectile::GetNewProjectile(this,
 			// idVec3(-320,-0,0), gameStats.levelStats.targetEnt->position,
 			// weaponData[gameStats.currentWeapon].speed,
 			// weaponData[gameStats.currentWeapon].size);
-			// entities.Append(newProj);
+			// AddEntity(newProj);
 
 			// We hit something
 			gameStats.levelStats.hitCount++;
@@ -1933,7 +1863,7 @@ void idGameSSDWindow::FireWeapon( int key ) {
 				SSDProjectile::GetNewProjectile( this, idVec3( 0, -180, 0 ),
 					vec, weaponData[gameStats.currentWeapon].speed,
 					weaponData[gameStats.currentWeapon].size );
-			entities.Append( newProj );
+			AddEntity( newProj );
 		}
 
 		// Play the blaster sound
@@ -1965,10 +1895,8 @@ void idGameSSDWindow::HitAsteroid( SSDAsteroid *asteroid, int key ) {
 
 	if ( asteroid->health <= 0 ) {
 		// The asteroid has been destroyed
-		SSDExplosion *explosion = SSDExplosion::GetNewExplosion( this,
-			asteroid->position, asteroid->size * 2, 300,
-			SSDExplosion::EXPLOSION_NORMAL, asteroid );
-		entities.Append( explosion );
+		AddExplosion(
+			asteroid, asteroid->size * 2, 300, SSDExplosion::EXPLOSION_NORMAL );
 		PlaySound( "arcade_explode" );
 
 		AddScore(
@@ -1984,10 +1912,8 @@ void idGameSSDWindow::HitAsteroid( SSDAsteroid *asteroid, int key ) {
 
 	} else {
 		// This was a damage hit so create a real small quick explosion
-		SSDExplosion *explosion = SSDExplosion::GetNewExplosion( this,
-			asteroid->position, asteroid->size / 2.0f, 200,
-			SSDExplosion::EXPLOSION_NORMAL, asteroid, false, false );
-		entities.Append( explosion );
+		AddExplosion( asteroid, asteroid->size / 2.0f, 200,
+			SSDExplosion::EXPLOSION_NORMAL, false, false );
 	}
 }
 
@@ -1997,10 +1923,8 @@ void idGameSSDWindow::AsteroidStruckPlayer( SSDAsteroid *asteroid ) {
 
 	AddDamage( asteroidData[gameStats.currentLevel].asteroidDamage );
 
-	SSDExplosion *explosion =
-		SSDExplosion::GetNewExplosion( this, asteroid->position,
-			asteroid->size * 2, 300, SSDExplosion::EXPLOSION_NORMAL, asteroid );
-	entities.Append( explosion );
+	AddExplosion(
+		asteroid, asteroid->size * 2, 300, SSDExplosion::EXPLOSION_NORMAL );
 	PlaySound( "arcade_explode" );
 }
 
@@ -2014,7 +1938,7 @@ void idGameSSDWindow::AddScore( SSDEntity *ent, int points ) {
 		pointsEnt = SSDPoints::GetNewPoints(
 			this, ent, points, 1000, 50, idVec4( 1, 0, 0, 1 ) );
 	}
-	entities.Append( pointsEnt );
+	AddEntity( pointsEnt );
 
 	gameStats.score += points;
 	gui->SetStateString( "player_score", va( "%i", gameStats.score ) );
@@ -2044,10 +1968,8 @@ void idGameSSDWindow::OnNuke() {
 	for ( int i = 0; i < entities.Num(); i++ ) {
 		if ( entities[i]->type == SSD_ENTITY_ASTEROID ) {
 			// The asteroid has been destroyed
-			SSDExplosion *explosion = SSDExplosion::GetNewExplosion( this,
-				entities[i]->position, entities[i]->size * 2, 300,
-				SSDExplosion::EXPLOSION_NORMAL, entities[i] );
-			entities.Append( explosion );
+			AddExplosion( entities[i], entities[i]->size * 2, 300,
+				SSDExplosion::EXPLOSION_NORMAL );
 
 			AddScore( entities[i],
 				asteroidData[gameStats.currentLevel].asteroidPoints );
@@ -2170,7 +2092,7 @@ void idGameSSDWindow::SpawnAstronaut() {
 	SSDAstronaut *astronaut =
 		SSDAstronaut::GetNewAstronaut( this, startPosition, speed, rotate,
 			astronautData[gameStats.currentLevel].health );
-	entities.Append( astronaut );
+	AddEntity( astronaut );
 
 	gameStats.levelStats.nextAstronautSpawnTime = currentTime
 		+ random.RandomInt( astronautData[gameStats.currentLevel].spawnMax
@@ -2186,10 +2108,8 @@ void idGameSSDWindow::HitAstronaut( SSDAstronaut *astronaut, int key ) {
 			gameStats.levelStats.killedAstronauts++;
 
 			// The astronaut has been destroyed
-			SSDExplosion *explosion = SSDExplosion::GetNewExplosion( this,
-				astronaut->position, astronaut->size * 2, 300,
-				SSDExplosion::EXPLOSION_NORMAL, astronaut );
-			entities.Append( explosion );
+			AddExplosion( astronaut, astronaut->size * 2, 300,
+				SSDExplosion::EXPLOSION_NORMAL );
 			PlaySound( "arcade_explode" );
 
 			// Add the penalty for killing the astronaut
@@ -2200,10 +2120,8 @@ void idGameSSDWindow::HitAstronaut( SSDAstronaut *astronaut, int key ) {
 			astronaut->noHit = true;
 		} else {
 			// This was a damage hit so create a real small quick explosion
-			SSDExplosion *explosion = SSDExplosion::GetNewExplosion( this,
-				astronaut->position, astronaut->size / 2.0f, 200,
-				SSDExplosion::EXPLOSION_NORMAL, astronaut, false, false );
-			entities.Append( explosion );
+			AddExplosion( astronaut, astronaut->size / 2.0f, 200,
+				SSDExplosion::EXPLOSION_NORMAL, false, false );
 		}
 	}
 }
@@ -2215,10 +2133,8 @@ void idGameSSDWindow::AstronautStruckPlayer( SSDAstronaut *astronaut ) {
 	astronaut->noHit = true;
 
 	// We are saving an astronaut
-	SSDExplosion *explosion = SSDExplosion::GetNewExplosion( this,
-		astronaut->position, astronaut->size * 2, 300,
-		SSDExplosion::EXPLOSION_TELEPORT, astronaut );
-	entities.Append( explosion );
+	AddExplosion(
+		astronaut, astronaut->size * 2, 300, SSDExplosion::EXPLOSION_TELEPORT );
 	PlaySound( "arcade_capture" );
 
 	// Give the player points for saving the astronaut
@@ -2247,7 +2163,7 @@ void idGameSSDWindow::SpawnPowerup() {
 		+ powerupData[gameStats.currentLevel].rotateMin;
 
 	SSDPowerup *powerup = SSDPowerup::GetNewPowerup( this, speed, rotate );
-	entities.Append( powerup );
+	AddEntity( powerup );
 
 	gameStats.levelStats.nextPowerupSpawnTime = currentTime
 		+ random.RandomInt( powerupData[gameStats.currentLevel].spawnMax
@@ -2269,22 +2185,12 @@ void idGameSSDWindow::StopSuperBlaster() {
 SSDEntity *idGameSSDWindow::GetSpecificEntity( int type, int id ) {
 	SSDEntity *ent = nullptr;
 	switch ( type ) {
-		case SSD_ENTITY_ASTEROID:
-			ent = SSDAsteroid::GetSpecificAsteroid( id );
-			break;
-		case SSD_ENTITY_ASTRONAUT:
-			ent = SSDAstronaut::GetSpecificAstronaut( id );
-			break;
-		case SSD_ENTITY_EXPLOSION:
-			ent = SSDExplosion::GetSpecificExplosion( id );
-			break;
-		case SSD_ENTITY_POINTS: ent = SSDPoints::GetSpecificPoints( id ); break;
-		case SSD_ENTITY_PROJECTILE:
-			ent = SSDProjectile::GetSpecificProjectile( id );
-			break;
-		case SSD_ENTITY_POWERUP:
-			ent = SSDPowerup::GetSpecificPowerup( id );
-			break;
+		case SSD_ENTITY_ASTEROID: ent = asteroids.Get( id ); break;
+		case SSD_ENTITY_ASTRONAUT: ent = astronauts.Get( id ); break;
+		case SSD_ENTITY_EXPLOSION: ent = explosions.Get( id ); break;
+		case SSD_ENTITY_POINTS: ent = points.Get( id ); break;
+		case SSD_ENTITY_PROJECTILE: ent = projectiles.Get( id ); break;
+		case SSD_ENTITY_POWERUP: ent = powerups.Get( id ); break;
 	}
 	return ent;
 }

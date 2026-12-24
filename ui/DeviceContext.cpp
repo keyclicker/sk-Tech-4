@@ -1000,7 +1000,10 @@ int idDeviceContext::DrawText( const char *text, float textScale, int textAlign,
 		// if statement below should be removed
 		nextCharWidth = 0;
 
-		if ( !lineBreak && ( textWidth + nextCharWidth ) > rectDraw.w ) {
+		const bool bufferFull = len == sizeof( buff ) - 1;
+
+		if ( !lineBreak
+			&& ( bufferFull || textWidth + nextCharWidth > rectDraw.w ) ) {
 			// The next character will cause us to overflow, if we haven't yet
 			// found a suitable break spot, set it to be this character
 			if ( len > 0 && newLine == 0 ) {

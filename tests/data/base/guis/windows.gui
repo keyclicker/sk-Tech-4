@@ -1,0 +1,75 @@
+// The windows that do more than show something
+
+windowDef Desktop {
+	rect		0, 0, 640, 480
+
+	// less text than a cvar or a script may bring
+	editDef Line {
+		rect		0, 0, 200, 20
+		maxchars	8
+		textscale	0.3
+	}
+
+	editDef Box {
+		rect		0, 20, 200, 100
+		maxchars	5000
+		wrap		1
+		textscale	0.3
+	}
+
+	editDef Readonly {
+		rect		0, 120, 200, 100
+		source		"guis/there_is_no_such.txt"
+		text		"what the gui says"
+		readonly	1
+		wrap		1
+		textscale	0.3
+	}
+
+	choiceDef NoChoices {
+		rect		200, 0, 200, 20
+		currentchoice	3
+	}
+
+	choiceDef FewValues {
+		rect		200, 20, 200, 20
+		choices		"one;two;three"
+		values		"1;2"
+		choicetype	1
+		gui		"few"
+	}
+
+	listDef List {
+		rect		200, 40, 200, 100
+		listname	"list"
+		tabstops	"0, 100, 150"
+		tabaligns	"0, 1, 2"
+		tabtypes	"0, 0, 1"
+		tabiconsizes	"16, 8, 16, 8, 32, 16"
+		textscale	0.3
+	}
+
+	// more of everything than there is room for
+	gameSSDDef Space {
+		rect		0, 0, 640, 480
+		levelcount	2
+		leveldata01	"0 10000"
+		asteroiddata01	"10 20 60 120 0 1 1 2 1 1 10"
+		astronautdata01	"200 400 0 1 1 100 1 10 -10"
+		powerupdata01	"2000 3000 0 1 1 50"
+		leveldata02	"0 10"
+		leveldata03	"0 10"
+		weaponcount	2
+		weapondata01	"1000 1 30"
+		weapondata02	"1000 10 30"
+	}
+
+	gameBustOutDef Bricks {
+		rect		0, 0, 640, 480
+		numLevels	2
+	}
+
+	gameBearShootDef Bear {
+		rect		0, 0, 640, 480
+	}
+}

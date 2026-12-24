@@ -87,11 +87,11 @@ public:
 
 private:
 	void CommonInit();
+	BSEntity *ReadEntity( idFile *savefile );
 	void ResetGameState();
 
 	void UpdateBear();
 	void UpdateHelicopter();
-	void UpdateTurret();
 	void UpdateButtons();
 	void UpdateGame();
 	void UpdateScore();

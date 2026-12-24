@@ -3234,6 +3234,45 @@ void idWindow::InsertChild( idWindow *win ) {
 
 /*
 ================
+idWindow::AddScroller
+================
+*/
+idSliderWindow *idWindow::AddScroller( bool horizontal, float &sizeBias ) {
+	const char *thumbImage = "guis/assets/scrollbar_thumb.tga";
+	const char *barImage = "guis/assets/scrollbarv.tga";
+	const char *scrollerName = "_scrollerWinV";
+
+	if ( horizontal ) {
+		barImage = "guis/assets/scrollbarh.tga";
+		scrollerName = "_scrollerWinH";
+	}
+
+	const idMaterial *mat = declManager->FindMaterial( barImage );
+	mat->SetSort( SS_GUI );
+
+	idRectangle scrollRect( 0, 0, clientRect.w, clientRect.h );
+	if ( horizontal ) {
+		sizeBias = mat->GetImageHeight();
+		scrollRect.y = clientRect.h - sizeBias;
+		scrollRect.h = sizeBias;
+	} else {
+		sizeBias = mat->GetImageWidth();
+		scrollRect.x = clientRect.w - sizeBias;
+		scrollRect.w = sizeBias;
+	}
+
+	auto *scroller = new idSliderWindow( dc, gui );
+
+	scroller->InitWithDefaults( scrollerName, scrollRect, foreColor, matColor,
+		mat->GetName(), thumbImage, !horizontal, true );
+	InsertChild( scroller );
+	scroller->SetBuddy( this );
+
+	return scroller;
+}
+
+/*
+================
 idWindow::ScreenToClient
 ================
 */
