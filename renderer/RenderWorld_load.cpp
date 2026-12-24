@@ -38,17 +38,14 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 /*
 ================
-idRenderWorldLocal::FreeWorld
+idRenderWorldLocal::FreeAreas
+
+  the portal areas, their portals and the nodes above them
 ================
 */
-void idRenderWorldLocal::FreeWorld() {
-	int i;
-
-	// this will free all the lightDefs and entityDefs
-	FreeDefs();
-
+void idRenderWorldLocal::FreeAreas() {
 	// free all the portals and check light/model references
-	for ( i = 0; i < numPortalAreas; i++ ) {
+	for ( int i = 0; i < numPortalAreas; i++ ) {
 		portalArea_t *area;
 		portal_t     *portal, *nextPortal;
 
@@ -85,12 +82,25 @@ void idRenderWorldLocal::FreeWorld() {
 	if ( areaNodes ) {
 		R_StaticFree( areaNodes );
 		areaNodes = nullptr;
+		numAreaNodes = 0;
 	}
+}
+
+/*
+================
+idRenderWorldLocal::FreeWorld
+================
+*/
+void idRenderWorldLocal::FreeWorld() {
+	// this will free all the lightDefs and entityDefs
+	FreeDefs();
+
+	FreeAreas();
 
 	// free all the inline idRenderModels
-	for ( i = 0; i < localModels.Num(); i++ ) {
-		renderModelManager->RemoveModel( localModels[i] );
-		delete localModels[i];
+	for ( idRenderModel *localModel : localModels ) {
+		renderModelManager->RemoveModel( localModel );
+		delete localModel;
 	}
 	localModels.Clear();
 
@@ -114,77 +124,101 @@ void idRenderWorldLocal::TouchWorldModels() {
 	}
 }
 
+// More than any map has, and small enough to allocate
+static const int MAX_PROC_ELEMENTS = 1 << 24;
+
+/*
+================
+R_ParseProcInt
+
+  an integer of a .proc file that has to be from 0 to max
+================
+*/
+static int R_ParseProcInt( idLexer *src, const char *what, int max ) {
+	const int value = src->ParseInt();
+
+	if ( value < 0 || value > max ) {
+		src->Error( "bad %s: %i", what, value );
+	}
+
+	return value;
+}
+
+/*
+================
+R_ParseProcIndexes
+================
+*/
+static void R_ParseProcIndexes( idLexer *src, srfTriangles_t *tri ) {
+	if ( tri->numIndexes % 3 ) {
+		src->Error( "bad number of indexes: %i", tri->numIndexes );
+	}
+
+	R_AllocStaticTriSurfIndexes( tri, tri->numIndexes );
+	for ( int i = 0; i < tri->numIndexes; i++ ) {
+		tri->indexes[i] = R_ParseProcInt( src, "index", tri->numVerts - 1 );
+	}
+}
+
 /*
 ================
 idRenderWorldLocal::ParseModel
 ================
 */
 idRenderModel *idRenderWorldLocal::ParseModel( idLexer *src ) {
-	idRenderModel  *model;
-	idToken         token;
-	int             i, j;
-	srfTriangles_t *tri;
-	modelSurface_t  surf;
+	idToken token;
 
 	src->ExpectTokenString( "{" );
 
 	// parse the name
 	src->ExpectAnyToken( &token );
 
-	model = renderModelManager->AllocModel();
+	std::unique_ptr<idRenderModel> model( renderModelManager->AllocModel() );
 	model->InitEmpty( token );
 
-	int numSurfaces = src->ParseInt();
-	if ( numSurfaces < 0 ) {
-		src->Error( "R_ParseModel: bad numSurfaces" );
-	}
-
-	for ( i = 0; i < numSurfaces; i++ ) {
+	const int numSurfaces =
+		R_ParseProcInt( src, "number of surfaces", MAX_PROC_ELEMENTS );
+	for ( int i = 0; i < numSurfaces; i++ ) {
 		src->ExpectTokenString( "{" );
 
 		src->ExpectAnyToken( &token );
 
+		modelSurface_t surf = {};
 		surf.shader = declManager->FindMaterial( token );
+		surf.geometry = R_AllocStaticTriSurf();
 
-		( (idMaterial *)surf.shader )->AddReference();
+		const_cast<idMaterial *>( surf.shader )->AddReference();
 
-		tri = R_AllocStaticTriSurf();
-		surf.geometry = tri;
+		// the model frees it, also after an error
+		model->AddSurface( surf );
 
-		tri->numVerts = src->ParseInt();
-		tri->numIndexes = src->ParseInt();
+		srfTriangles_t *tri = surf.geometry;
+
+		tri->numVerts =
+			R_ParseProcInt( src, "number of vertices", MAX_PROC_ELEMENTS );
+		tri->numIndexes =
+			R_ParseProcInt( src, "number of indexes", MAX_PROC_ELEMENTS );
 
 		R_AllocStaticTriSurfVerts( tri, tri->numVerts );
-		for ( j = 0; j < tri->numVerts; j++ ) {
+		for ( int j = 0; j < tri->numVerts; j++ ) {
 			float vec[8];
 
 			src->Parse1DMatrix( 8, vec );
 
-			tri->verts[j].xyz[0] = vec[0];
-			tri->verts[j].xyz[1] = vec[1];
-			tri->verts[j].xyz[2] = vec[2];
-			tri->verts[j].st[0] = vec[3];
-			tri->verts[j].st[1] = vec[4];
-			tri->verts[j].normal[0] = vec[5];
-			tri->verts[j].normal[1] = vec[6];
-			tri->verts[j].normal[2] = vec[7];
+			tri->verts[j].xyz.Set( vec[0], vec[1], vec[2] );
+			tri->verts[j].st.Set( vec[3], vec[4] );
+			tri->verts[j].normal.Set( vec[5], vec[6], vec[7] );
 		}
 
-		R_AllocStaticTriSurfIndexes( tri, tri->numIndexes );
-		for ( j = 0; j < tri->numIndexes; j++ ) {
-			tri->indexes[j] = src->ParseInt();
-		}
+		R_ParseProcIndexes( src, tri );
 		src->ExpectTokenString( "}" );
-
-		// add the completed surface to the model
-		model->AddSurface( surf );
 	}
 
 	src->ExpectTokenString( "}" );
 
 	model->FinishSurfaces();
 
-	return model;
+	return model.release();
 }
 
 /*
@@ -193,60 +227,62 @@ idRenderWorldLocal::ParseShadowModel
 ================
 */
 idRenderModel *idRenderWorldLocal::ParseShadowModel( idLexer *src ) {
-	idRenderModel  *model;
-	idToken         token;
-	int             j;
-	srfTriangles_t *tri;
-	modelSurface_t  surf;
+	idToken token;
 
 	src->ExpectTokenString( "{" );
 
 	// parse the name
 	src->ExpectAnyToken( &token );
 
-	model = renderModelManager->AllocModel();
+	std::unique_ptr<idRenderModel> model( renderModelManager->AllocModel() );
 	model->InitEmpty( token );
 
-	surf.shader = tr.defaultMaterial;
+	srfTriangles_t *tri = R_AllocStaticTriSurf();
 
-	tri = R_AllocStaticTriSurf();
-	surf.geometry = tri;
+	// the bounds that AddSurface adds are known after the vertexes
+	std::unique_ptr<srfTriangles_t, void ( * )( srfTriangles_t * )> owner(
+		tri, R_FreeStaticTriSurf );
 
-	tri->numVerts = src->ParseInt();
-	tri->numShadowIndexesNoCaps = src->ParseInt();
-	tri->numShadowIndexesNoFrontCaps = src->ParseInt();
-	tri->numIndexes = src->ParseInt();
+	tri->numVerts =
+		R_ParseProcInt( src, "number of vertices", MAX_PROC_ELEMENTS );
+	tri->numShadowIndexesNoCaps =
+		R_ParseProcInt( src, "number of indexes", MAX_PROC_ELEMENTS );
+	tri->numShadowIndexesNoFrontCaps =
+		R_ParseProcInt( src, "number of indexes", MAX_PROC_ELEMENTS );
+	tri->numIndexes =
+		R_ParseProcInt( src, "number of indexes", MAX_PROC_ELEMENTS );
 	tri->shadowCapPlaneBits = src->ParseInt();
+
+	if ( tri->numShadowIndexesNoCaps > tri->numIndexes
+		|| tri->numShadowIndexesNoFrontCaps > tri->numIndexes ) {
+		src->Error( "shadow has more indexes without caps than with them" );
+	}
 
 	R_AllocStaticTriSurfShadowVerts( tri, tri->numVerts );
 	tri->bounds.Clear();
-	for ( j = 0; j < tri->numVerts; j++ ) {
-		float vec[8];
+	for ( int j = 0; j < tri->numVerts; j++ ) {
+		idVec3 vec;
 
-		src->Parse1DMatrix( 3, vec );
-		tri->shadowVertexes[j].xyz[0] = vec[0];
-		tri->shadowVertexes[j].xyz[1] = vec[1];
-		tri->shadowVertexes[j].xyz[2] = vec[2];
-		tri->shadowVertexes[j].xyz[3] = 1; // no homogenous value
+		src->Parse1DMatrix( 3, vec.ToFloatPtr() );
+		tri->shadowVertexes[j].xyz.Set( vec.x, vec.y, vec.z, 1 );
 
-		tri->bounds.AddPoint( tri->shadowVertexes[j].xyz.ToVec3() );
+		tri->bounds.AddPoint( vec );
 	}
 
-	R_AllocStaticTriSurfIndexes( tri, tri->numIndexes );
-	for ( j = 0; j < tri->numIndexes; j++ ) {
-		tri->indexes[j] = src->ParseInt();
-	}
+	R_ParseProcIndexes( src, tri );
+	src->ExpectTokenString( "}" );
 
 	// add the completed surface to the model
+	modelSurface_t surf = {};
+	surf.shader = tr.defaultMaterial;
+	surf.geometry = owner.release();
 	model->AddSurface( surf );
-
-	src->ExpectTokenString( "}" );
 
 	// we do NOT do a model->FinishSurfaceces, because we don't need sil edges,
 	// planes, tangents, etc.
 	//	model->FinishSurfaces();
 
-	return model;
+	return model.release();
 }
 
 /*
@@ -277,11 +313,12 @@ void idRenderWorldLocal::ParseInterAreaPortals( idLexer *src ) {
 
 	src->ExpectTokenString( "{" );
 
-	numPortalAreas = src->ParseInt();
-	if ( numPortalAreas < 0 ) {
-		src->Error( "R_ParseInterAreaPortals: bad numPortalAreas" );
-		return;
+	if ( portalAreas ) {
+		src->Error( "interAreaPortals twice" );
 	}
+
+	numPortalAreas =
+		R_ParseProcInt( src, "number of areas", MAX_PROC_ELEMENTS );
 	portalAreas = (portalArea_t *)R_ClearedStaticAlloc(
 		numPortalAreas * sizeof( portalAreas[0] ) );
 	areaScreenRect = (idScreenRect *)R_ClearedStaticAlloc(
@@ -290,11 +327,8 @@ void idRenderWorldLocal::ParseInterAreaPortals( idLexer *src ) {
 	// set the doubly linked lists
 	SetupAreaRefs();
 
-	numInterAreaPortals = src->ParseInt();
-	if ( numInterAreaPortals < 0 ) {
-		src->Error( "R_ParseInterAreaPortals: bad numInterAreaPortals" );
-		return;
-	}
+	numInterAreaPortals =
+		R_ParseProcInt( src, "number of portals", MAX_PROC_ELEMENTS );
 
 	doublePortals = (doublePortal_t *)R_ClearedStaticAlloc(
 		numInterAreaPortals * sizeof( doublePortals[0] ) );
@@ -304,18 +338,20 @@ void idRenderWorldLocal::ParseInterAreaPortals( idLexer *src ) {
 		idWinding *w;
 		portal_t  *p;
 
-		numPoints = src->ParseInt();
-		a1 = src->ParseInt();
-		a2 = src->ParseInt();
+		numPoints = R_ParseProcInt(
+			src, "number of points of a portal", MAX_POINTS_ON_WINDING );
+		a1 = R_ParseProcInt( src, "area of a portal", numPortalAreas - 1 );
+		a2 = R_ParseProcInt( src, "area of a portal", numPortalAreas - 1 );
 
-		w = new idWinding( numPoints );
-		w->SetNumPoints( numPoints );
+		idFixedWinding points;
+		points.SetNumPoints( numPoints );
 		for ( j = 0; j < numPoints; j++ ) {
-			src->Parse1DMatrix( 3, ( *w )[j].ToFloatPtr() );
+			src->Parse1DMatrix( 3, points[j].ToFloatPtr() );
 			// no texture coordinates
-			( *w )[j][3] = 0;
-			( *w )[j][4] = 0;
+			points[j][3] = 0;
+			points[j][4] = 0;
 		}
+		w = points.Copy();
 
 		// add the portal to a1
 		p = (portal_t *)R_ClearedStaticAlloc( sizeof( *p ) );
@@ -355,10 +391,11 @@ void idRenderWorldLocal::ParseNodes( idLexer *src ) {
 
 	src->ExpectTokenString( "{" );
 
-	numAreaNodes = src->ParseInt();
-	if ( numAreaNodes < 0 ) {
-		src->Error( "R_ParseNodes: bad numAreaNodes" );
+	if ( areaNodes ) {
+		src->Error( "nodes twice" );
 	}
+
+	numAreaNodes = R_ParseProcInt( src, "number of nodes", MAX_PROC_ELEMENTS );
 	areaNodes = (areaNode_t *)R_ClearedStaticAlloc(
 		numAreaNodes * sizeof( areaNodes[0] ) );
 
@@ -368,8 +405,15 @@ void idRenderWorldLocal::ParseNodes( idLexer *src ) {
 		node = &areaNodes[i];
 
 		src->Parse1DMatrix( 4, node->plane.ToFloatPtr() );
-		node->children[0] = src->ParseInt();
-		node->children[1] = src->ParseInt();
+
+		// another node, always a later one, or an area
+		for ( int &child : node->children ) {
+			child = src->ParseInt();
+			if ( child > 0 ? child <= i || child >= numAreaNodes
+						   : child < -MAX_PROC_ELEMENTS ) {
+				src->Error( "node %i has bad child %i", i, child );
+			}
+		}
 	}
 
 	src->ExpectTokenString( "}" );
@@ -427,9 +471,23 @@ void idRenderWorldLocal::ClearWorld() {
 
 	SetupAreaRefs();
 
-	// even though we only have a single area, create a node
-	// that has both children pointing at it so we don't need to
-	//
+	CreateSingleNode();
+}
+
+/*
+=================
+idRenderWorldLocal::CreateSingleNode
+
+Even without a BSP tree there is a node, with both children pointing at the
+first area, so that nobody has to check for one
+=================
+*/
+void idRenderWorldLocal::CreateSingleNode() {
+	if ( areaNodes ) {
+		R_StaticFree( areaNodes );
+	}
+
+	numAreaNodes = 1;
 	areaNodes = (areaNode_t *)R_ClearedStaticAlloc( sizeof( areaNodes[0] ) );
 	areaNodes[0].plane[3] = 1;
 	areaNodes[0].children[0] = -1;
@@ -485,7 +543,6 @@ is still useful for displaying a bare model
 =================
 */
 bool idRenderWorldLocal::InitFromMap( const char *name ) {
-	idLexer       *src;
 	idToken        token;
 	idStr          filename;
 	idRenderModel *lastModel;
@@ -524,39 +581,38 @@ bool idRenderWorldLocal::InitFromMap( const char *name ) {
 
 	FreeWorld();
 
-	src = new idLexer(
-		filename, LEXFL_NOSTRINGCONCAT | LEXFL_NODOLLARPRECOMPILE );
-	if ( !src->IsLoaded() ) {
+	idLexer src( filename, LEXFL_NOSTRINGCONCAT | LEXFL_NODOLLARPRECOMPILE );
+	if ( !src.IsLoaded() ) {
 		common->Printf( "idRenderWorldLocal::InitFromMap: %s not found\n",
 			filename.c_str() );
 		ClearWorld();
 		return false;
 	}
 
+	if ( !src.ReadToken( &token ) || token.Icmp( PROC_FILE_ID ) ) {
+		common->Printf(
+			"idRenderWorldLocal::InitFromMap: bad id '%s' instead of '%s'\n",
+			token.c_str(), PROC_FILE_ID );
+		ClearWorld();
+		return false;
+	}
+
 	mapName = name;
-	mapTimeStamp = currentTimeStamp;
+	mapTimeStamp = FILE_NOT_FOUND_TIMESTAMP; // until it is loaded
 
 	// if we are writing a demo, archive the load command
 	if ( session->writeDemo ) {
 		WriteLoadMap();
 	}
 
-	if ( !src->ReadToken( &token ) || token.Icmp( PROC_FILE_ID ) ) {
-		common->Printf(
-			"idRenderWorldLocal::InitFromMap: bad id '%s' instead of '%s'\n",
-			token.c_str(), PROC_FILE_ID );
-		delete src;
-		return false;
-	}
-
 	// parse the file
 	while ( true ) {
-		if ( !src->ReadToken( &token ) ) {
+		if ( !src.ReadToken( &token ) ) {
 			break;
 		}
 
 		if ( token == "model" ) {
-			lastModel = ParseModel( src );
+			lastModel = ParseModel( &src );
 
 			// add it to the model manager list
 			renderModelManager->AddModel( lastModel );
@@ -567,7 +623,7 @@ bool idRenderWorldLocal::InitFromMap( const char *name ) {
 		}
 
 		if ( token == "shadowModel" ) {
-			lastModel = ParseShadowModel( src );
+			lastModel = ParseShadowModel( &src );
 
 			// add it to the model manager list
 			renderModelManager->AddModel( lastModel );
@@ -578,24 +634,34 @@ bool idRenderWorldLocal::InitFromMap( const char *name ) {
 		}
 
 		if ( token == "interAreaPortals" ) {
-			ParseInterAreaPortals( src );
+			ParseInterAreaPortals( &src );
 			continue;
 		}
 
 		if ( token == "nodes" ) {
-			ParseNodes( src );
+			ParseNodes( &src );
 			continue;
 		}
 
-		src->Error( "idRenderWorldLocal::InitFromMap: bad token \"%s\"",
+		src.Error( "idRenderWorldLocal::InitFromMap: bad token \"%s\"",
 			token.c_str() );
 	}
 
-	delete src;
-
 	// if it was a trivial map without any areas, create a single area
 	if ( !numPortalAreas ) {
+		FreeAreas();
 		ClearWorld();
+	} else if ( !numAreaNodes ) {
+		CreateSingleNode();
+	}
+
+	// the areas may come after the nodes
+	for ( int i = 0; i < numAreaNodes; i++ ) {
+		for ( const int child : areaNodes[i].children ) {
+			if ( child < -numPortalAreas ) {
+				common->Error( "node %i has bad area %i", i, -1 - child );
+			}
+		}
 	}
 
 	// find the points where we can early-our of reference pushing into the BSP
@@ -604,6 +670,8 @@ bool idRenderWorldLocal::InitFromMap( const char *name ) {
 
 	AddWorldModelEntities();
 	ClearPortalStates();
+
+	mapTimeStamp = currentTimeStamp;
 
 	// done!
 	return true;

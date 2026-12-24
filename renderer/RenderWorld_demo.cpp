@@ -46,6 +46,24 @@ struct demoHeader_t {
 
 /*
 ==============
+R_ReadDemoCount
+
+A damaged demo can't ask for more than anything in the engine has
+==============
+*/
+int R_ReadDemoCount( idDemoFile *demo ) {
+	int count = 0;
+
+	demo->ReadInt( count );
+	if ( count < 0 || count > 1 << 24 ) {
+		common->Error( "Bad number of elements in the demo: %i", count );
+	}
+
+	return count;
+}
+
+/*
+==============
 StartWritingDemo
 ==============
 */
@@ -694,7 +712,7 @@ void idRenderWorldLocal::ReadRenderEntity() {
 		session->readDemo->ReadInt( gui[i] );
 	}
 	session->readDemo->ReadInt( tmp ); // ent.remoteRenderView
-	session->readDemo->ReadInt( ent.numJoints );
+	ent.numJoints = R_ReadDemoCount( session->readDemo );
 	session->readDemo->ReadInt( tmp ); // ent.joints
 	session->readDemo->ReadFloat( ent.modelDepthHack );
 	session->readDemo->ReadBool( ent.noSelfShadow );

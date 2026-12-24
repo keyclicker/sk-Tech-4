@@ -1413,17 +1413,7 @@ void idRenderModelStatic::ReadFromDemoFile( class idDemoFile *f ) {
 
 	InitEmpty( f->ReadHashString() );
 
-	// a damaged demo can't ask for more than any model has
-	auto readCount = [&]() {
-		int count = 0;
-		f->ReadInt( count );
-		if ( count < 0 || count > 1 << 24 ) {
-			common->Error( "Bad model '%s' in the demo", name.c_str() );
-		}
-		return count;
-	};
-
-	const int numSurfaces = readCount();
+	const int numSurfaces = R_ReadDemoCount( f );
 	for ( int i = 0; i < numSurfaces; i++ ) {
 		modelSurface_t surf;
 
@@ -1436,13 +1426,13 @@ void idRenderModelStatic::ReadFromDemoFile( class idDemoFile *f ) {
 
 		srfTriangles_t *tri = surf.geometry;
 
-		tri->numIndexes = readCount();
+		tri->numIndexes = R_ReadDemoCount( f );
 		R_AllocStaticTriSurfIndexes( tri, tri->numIndexes );
 		for ( int j = 0; j < tri->numIndexes; ++j ) {
 			f->ReadInt( (int &)tri->indexes[j] );
 		}
 
-		tri->numVerts = readCount();
+		tri->numVerts = R_ReadDemoCount( f );
 		R_AllocStaticTriSurfVerts( tri, tri->numVerts );
 		for ( int j = 0; j < tri->numVerts; ++j ) {
 			f->ReadVec3( tri->verts[j].xyz );

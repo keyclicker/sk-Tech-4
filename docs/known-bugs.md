@@ -57,6 +57,9 @@ These have callers in the game or the engine.
   the floor below. **Pinned** as above.
 - `renderer/Image_init.cpp` `R_FogImage`: the corners of the fog image wrap
   from opaque to clear. Stays, it is the picture id shipped.
+- `renderer/tr_deform.cpp` `R_TubeDeform`: a surface of more than one quad
+  reads the indexes of the wrong quad, `deform tube` draws the first one right
+  only. It stays: such a surface in real content would look different.
 
 ## Game
 

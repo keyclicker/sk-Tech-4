@@ -106,18 +106,21 @@ void idGuiModel::WriteToDemo( idDemoFile *demo ) {
 	}
 }
 
+// Tell whether a range of elements is a part of the whole
+static bool IsInside( int first, int count, int total ) {
+	return first >= 0 && count >= 0 && first <= total - count;
+}
+
 /*
 ================
 idGuiModel::ReadFromDemo
 ================
 */
 void idGuiModel::ReadFromDemo( idDemoFile *demo ) {
-	int i, j, material;
+	int j, material;
 
-	i = verts.Num();
-	demo->ReadInt( i );
-	verts.SetNum( i, false );
-	for ( j = 0; j < i; j++ ) {
+	verts.SetNum( R_ReadDemoCount( demo ), false );
+	for ( j = 0; j < verts.Num(); j++ ) {
 		demo->ReadVec3( verts[j].xyz );
 		demo->ReadVec2( verts[j].st );
 		demo->ReadVec3( verts[j].normal );
@@ -129,18 +132,15 @@ void idGuiModel::ReadFromDemo( idDemoFile *demo ) {
 		demo->ReadUnsignedChar( verts[j].color[3] );
 	}
 
-	i = indexes.Num();
-	demo->ReadInt( i );
-	indexes.SetNum( i, false );
-	for ( j = 0; j < i; j++ ) {
+	indexes.SetNum( R_ReadDemoCount( demo ), false );
+	for ( j = 0; j < indexes.Num(); j++ ) {
 		demo->ReadInt( indexes[j] );
 	}
 
-	i = surfaces.Num();
-	demo->ReadInt( i );
-	surfaces.SetNum( i, false );
-	for ( j = 0; j < i; j++ ) {
-		guiModelSurface_t *surf = &surfaces[j];
+	const int numSurfaces = R_ReadDemoCount( demo );
+	surfaces.SetNum( 0, false );
+	for ( j = 0; j < numSurfaces; j++ ) {
+		guiModelSurface_t *surf = &surfaces.Alloc();
 
 		demo->ReadInt( material ); // a pointer, once
 		demo->ReadFloat( surf->color[0] );
@@ -152,6 +152,13 @@ void idGuiModel::ReadFromDemo( idDemoFile *demo ) {
 		demo->ReadInt( surf->firstIndex );
 		demo->ReadInt( surf->numIndexes );
 		surf->material = declManager->FindMaterial( demo->ReadHashString() );
+
+		if ( !IsInside( surf->firstVert, surf->numVerts, verts.Num() )
+			|| !IsInside(
+				surf->firstIndex, surf->numIndexes, indexes.Num() ) ) {
+			Clear();
+			common->Error( "Bad gui surface in the demo" );
+		}
 	}
 }
 
@@ -195,8 +202,7 @@ void idGuiModel::EmitSurface( guiModelSurface_t *surf, float modelMatrix[16],
 		return;
 	}
 
-	renderEntity_t renderEntity;
-	memset( &renderEntity, 0, sizeof( renderEntity ) );
+	renderEntity_t renderEntity = {};
 	memcpy( renderEntity.shaderParms, surf->color, sizeof( surf->color ) );
 
 	viewEntity_t *guiSpace =

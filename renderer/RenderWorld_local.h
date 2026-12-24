@@ -219,8 +219,10 @@ public:
 	void ParseInterAreaPortals( idLexer *src );
 	void ParseNodes( idLexer *src );
 	int CommonChildrenArea_r( areaNode_t *node );
+	void FreeAreas();
 	void FreeWorld();
 	void ClearWorld();
+	void CreateSingleNode();
 	void FreeDefs();
 	void TouchWorldModels();
 	void AddWorldModelEntities();

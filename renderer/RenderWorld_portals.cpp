@@ -981,8 +981,8 @@ bool idRenderWorldLocal::AreasAreConnected(
 	if ( areaNum1 == -1 || areaNum2 == -1 ) {
 		return false;
 	}
-	if ( areaNum1 > numPortalAreas || areaNum2 > numPortalAreas || areaNum1 < 0
-		|| areaNum2 < 0 ) {
+	if ( areaNum1 >= numPortalAreas || areaNum2 >= numPortalAreas
+		|| areaNum1 < 0 || areaNum2 < 0 ) {
 		common->Error(
 			"idRenderWorldLocal::AreAreasConnected: bad parms: %i, %i",
 			areaNum1, areaNum2 );

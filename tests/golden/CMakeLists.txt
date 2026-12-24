@@ -21,6 +21,7 @@ add_executable( sktech4-golden
 	save_test.cpp
 	script_test.cpp
 	sound_test.cpp
+	world_test.cpp
 	../Test.cpp
 )
 target_sources( sktech4-golden PRIVATE $<FILTER:
@@ -71,7 +72,13 @@ function( sktech4_add_golden_test group game )
 endfunction()
 
 list( GET games 0 first_game )
-foreach( group cinematic cm console decl files gui image map model renderbump roq sound )
+
+# plays a map, and the game leaves some memory behind
+sktech4_add_golden_test( cm ${first_game} )
+
+foreach( group
+	cinematic console decl files gui image map model renderbump roq sound world
+)
 	sktech4_add_golden_test( ${group} ${first_game} )
 
 	# with no map loaded, nothing leaks
