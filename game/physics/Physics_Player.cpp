@@ -840,9 +840,6 @@ void idPhysics_Player::SpectatorMove() {
 	idVec3 wishdir;
 	float  scale;
 
-	trace_t trace;
-	idVec3  end;
-
 	// fly movement
 
 	idPhysics_Player::Friction();
@@ -871,7 +868,7 @@ idPhysics_Player::LadderMove
 ============
 */
 void idPhysics_Player::LadderMove() {
-	idVec3 wishdir, wishvel, right;
+	idVec3 wishvel, right;
 	float  wishspeed, scale;
 	float  upscale;
 
@@ -980,9 +977,8 @@ idPhysics_Player::CheckGround
 =============
 */
 void idPhysics_Player::CheckGround() {
-	int    i, contents;
-	idVec3 point;
-	bool   hadGroundContacts;
+	int  i, contents;
+	bool hadGroundContacts;
 
 	hadGroundContacts = HasGroundContacts();
 

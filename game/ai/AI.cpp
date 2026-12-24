@@ -577,10 +577,9 @@ idAI::Restore
 =====================
 */
 void idAI::Restore( idRestoreGame *savefile ) {
-	bool     restorePhysics;
-	int      i;
-	int      num;
-	idBounds bounds;
+	bool restorePhysics;
+	int  i;
+	int  num;
 
 	savefile->ReadInt( travelFlags );
 	move.Restore( savefile );
@@ -1585,11 +1584,10 @@ into shorter distances.
 =====================
 */
 float idAI::TravelDistance( const idVec3 &start, const idVec3 &end ) const {
-	int       fromArea;
-	int       toArea;
-	float     dist;
-	idVec2    delta;
-	aasPath_t path;
+	int    fromArea;
+	int    toArea;
+	float  dist;
+	idVec2 delta;
 
 	if ( !aas ) {
 		// no aas, so just take the straight line distance
@@ -1948,7 +1946,6 @@ bool idAI::MoveOutOfRange( idEntity *ent, float range ) {
 	int           areaNum;
 	aasObstacle_t obstacle;
 	aasGoal_t     goal;
-	idBounds      bounds;
 	idVec3        pos;
 
 	if ( !aas || !ent ) {
@@ -2006,7 +2003,6 @@ bool idAI::MoveToAttackPosition( idEntity *ent, int attack_anim ) {
 	int           areaNum;
 	aasObstacle_t obstacle;
 	aasGoal_t     goal;
-	idBounds      bounds;
 	idVec3        pos;
 
 	if ( !aas || !ent ) {
@@ -2109,7 +2105,6 @@ bool idAI::MoveToCover( idEntity *entity, const idVec3 &hideFromPos ) {
 	int           areaNum;
 	aasObstacle_t obstacle;
 	aasGoal_t     hideGoal;
-	idBounds      bounds;
 
 	if ( !aas || !entity ) {
 		StopMove( MOVE_STATUS_DEST_UNREACHABLE );
@@ -3576,7 +3571,6 @@ idAI::Killed
 */
 void idAI::Killed( idEntity *inflictor, idEntity *attacker, int damage,
 	const idVec3 &dir, int location ) {
-	idAngles    ang;
 	const char *modelDeath;
 
 	// make sure the monster is activated
@@ -3941,8 +3935,6 @@ idAI::EnemyPositionValid
 */
 bool idAI::EnemyPositionValid() const {
 	trace_t tr;
-	idVec3  muzzle;
-	idMat3  axis;
 
 	if ( !enemy.GetEntity() ) {
 		return false;
@@ -4063,13 +4055,12 @@ idAI::UpdateEnemyPosition
 =====================
 */
 void idAI::UpdateEnemyPosition() {
-	idActor        *enemyEnt = enemy.GetEntity();
-	int             enemyAreaNum;
-	int             areaNum;
-	aasPath_t       path;
-	predictedPath_t predictedPath;
-	idVec3          enemyPos;
-	bool            onGround;
+	idActor  *enemyEnt = enemy.GetEntity();
+	int       enemyAreaNum;
+	int       areaNum;
+	aasPath_t path;
+	idVec3    enemyPos;
+	bool      onGround;
 
 	if ( !enemyEnt ) {
 		return;
@@ -5221,21 +5212,17 @@ idAI::UpdateAnimationControllers
 ================
 */
 bool idAI::UpdateAnimationControllers() {
-	idVec3          local;
 	idVec3          focusPos;
-	idQuat          jawQuat;
 	idVec3          left;
 	idVec3          dir;
 	idVec3          orientationJointPos;
 	idVec3          localDir;
 	idAngles        newLookAng;
 	idAngles        diff;
-	idMat3          mat;
 	idMat3          axis;
 	idMat3          orientationJointAxis;
 	idAFAttachment *headEnt = head.GetEntity();
 	idVec3          eyepos;
-	idVec3          pos;
 	int             i;
 	idAngles        jointAng;
 	float           orientationJointYaw;

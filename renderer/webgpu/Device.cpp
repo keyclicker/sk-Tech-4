@@ -51,8 +51,11 @@ static int  openRequest; // of gpu.device
 static int  lostRequest; // of the last device that got lost
 static bool recovering;
 
+// A browser paces the frames by itself
+#ifndef __EMSCRIPTEN__
 const int  MAX_SUBMITS_IN_FLIGHT = 3;
 static int numSubmits; // to gpu.device
+#endif
 
 // not idStr, whose memory is gone before static objects are
 static std::string vendorName;
@@ -287,7 +290,10 @@ bool OpenDevice() {
 
 	openRequest = numRequests;
 	recovering = false;
+
+#ifndef __EMSCRIPTEN__
 	numSubmits = 0;
+#endif
 
 	return true;
 }

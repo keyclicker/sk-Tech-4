@@ -80,6 +80,8 @@ void Session_RescanSI_f( const idCmdArgs &args ) {
 	}
 }
 
+#ifndef ID_DEDICATED
+
 /*
 ==================
 StartMap
@@ -163,6 +165,8 @@ static void Session_TestMap_f( const idCmdArgs &args ) {
 	sprintf( string, "devmap %s", map.c_str() );
 	cmdSystem->BufferCommandText( CMD_EXEC_NOW, string );
 }
+
+#endif
 
 /*
 ==================
@@ -604,6 +608,8 @@ static void Session_DemoShot_f( const idCmdArgs &args ) {
 	}
 }
 
+#ifndef ID_DEDICATED
+
 /*
 ================
 Session_RecordDemo_f
@@ -743,19 +749,6 @@ static void Session_TimeCmdDemo_f( const idCmdArgs &args ) {
 
 /*
 ================
-Session_Disconnect_f
-================
-*/
-static void Session_Disconnect_f( const idCmdArgs &args ) {
-	sessLocal.Stop();
-	sessLocal.StartMenu();
-	if ( soundSystem ) {
-		soundSystem->SetMute( false );
-	}
-}
-
-/*
-================
 Session_ExitCmdDemo_f
 ================
 */
@@ -768,6 +761,21 @@ static void Session_ExitCmdDemo_f( const idCmdArgs &args ) {
 	common->Printf(
 		"Command demo exited at logIndex %i\n", sessLocal.logIndex );
 	sessLocal.cmdDemoFile = nullptr;
+}
+
+#endif
+
+/*
+================
+Session_Disconnect_f
+================
+*/
+static void Session_Disconnect_f( const idCmdArgs &args ) {
+	sessLocal.Stop();
+	sessLocal.StartMenu();
+	if ( soundSystem ) {
+		soundSystem->SetMute( false );
+	}
 }
 
 /*
@@ -3271,7 +3279,7 @@ HasKeyDigits
 True for a whole key of valid characters, its checksum may still be wrong
 ===============
 */
-static bool HasKeyDigits( const char *key, int length ) {
+static bool HasKeyDigits( const char *key, size_t length ) {
 	return strlen( key ) == length && strspn( key, CDKEY_DIGITS ) == length;
 }
 

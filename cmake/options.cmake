@@ -18,33 +18,12 @@ target_compile_options( sktech4-options INTERFACE
 	-fvisibility=hidden
 )
 
-target_compile_options( sktech4-options INTERFACE -Wall )
-
-# Habits of the original code, each a few dozen places or more. A module
-# without them sets SKTECH4_ALL_WARNINGS on its target
-set( old_habits
-	# structs with vectors in them are cleared with memset
-	$<$<CXX_COMPILER_ID:GNU>:-Wno-class-memaccess>
-	$<$<CXX_COMPILER_ID:Clang>:-Wno-nontrivial-memcall>
-
-	# a switch handles the values it cares about
-	-Wno-switch
-
-	# ints for sizes, enums among floats
-	-Wno-sign-compare
-	-Wno-deprecated-enum-float-conversion
-
-	# leftovers of debugging
-	-Wno-unused-variable
-	-Wno-unused-but-set-variable
-	-Wno-unused-function
-	$<$<CXX_COMPILER_ID:Clang>:-Wno-unused-private-field>
-)
+# GCC has all of these in -Wall
 target_compile_options( sktech4-options INTERFACE
-	"$<$<NOT:$<BOOL:$<TARGET_PROPERTY:SKTECH4_ALL_WARNINGS>>>:${old_habits}>" )
-
-# Gives them back to the sources of a clean directory, see sys/CMakeLists.txt
-string( REPLACE "-Wno-" "-W" all_warnings "${old_habits}" )
+	-Wall
+	-Wsign-compare
+	$<$<CXX_COMPILER_ID:Clang>:-Wnontrivial-memcall>
+)
 
 set_property( TARGET sktech4-options
 	PROPERTY INTERFACE_POSITION_INDEPENDENT_CODE ON )

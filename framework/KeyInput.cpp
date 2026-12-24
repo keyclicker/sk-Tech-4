@@ -178,10 +178,9 @@ idKeyInput::ArgCompletion_KeyName
 void idKeyInput::ArgCompletion_KeyName(
 	const idCmdArgs &args, void ( *callback )( const char *s ) ) {
 	const keyname_t *kn;
-	int              i;
 
-	for ( i = 0; i < sizeof( unnamedkeys ) - 1; i++ ) {
-		callback( va( "%s %c", args.Argv( 0 ), unnamedkeys[i] ) );
+	for ( const char *key = unnamedkeys; *key; key++ ) {
+		callback( va( "%s %c", args.Argv( 0 ), *key ) );
 	}
 
 	for ( kn = keynames; kn->name; kn++ ) {

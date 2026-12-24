@@ -72,20 +72,6 @@ set( game_sources
 	script/Script_Thread.cpp
 )
 
-# These directories are clean, so they get back the warnings that
-# cmake/options.cmake turns off. New ones show up in the build
-set( clean_sources ${game_sources} physics/Force_Grab.cpp )
-list( FILTER clean_sources INCLUDE REGEX "^(ai|anim|gamesys|physics|script)/" )
-set_property( SOURCE ${clean_sources} APPEND PROPERTY COMPILE_OPTIONS
-	-Wswitch
-	-Wsign-compare
-	-Wdeprecated-enum-float-conversion
-	-Wunused-variable
-	-Wunused-but-set-variable
-	-Wunused-function
-	$<$<CXX_COMPILER_ID:Clang>:-Wunused-private-field>
-)
-
 sktech4_add_game( base ${game_sources} )
 
 sktech4_add_game( d3xp ${game_sources}
@@ -95,9 +81,3 @@ sktech4_add_game( d3xp ${game_sources}
 if( TARGET d3xp )
 	target_compile_definitions( d3xp PRIVATE _D3XP )
 endif()
-
-# These files are clean of what cmake/options.cmake still turns off
-set( clean_sources ${game_sources} Grabber.cpp )
-list( FILTER clean_sources EXCLUDE REGEX "/" )
-set_source_files_properties( ${clean_sources} PROPERTIES COMPILE_OPTIONS
-	"-Wswitch;-Wsign-compare;-Wdeprecated-enum-float-conversion;-Wunused-variable;-Wunused-but-set-variable;-Wunused-function;$<$<CXX_COMPILER_ID:GNU>:-Wclass-memaccess>;$<$<CXX_COMPILER_ID:Clang>:-Wnontrivial-memcall>;$<$<CXX_COMPILER_ID:Clang>:-Wunused-private-field>" )
