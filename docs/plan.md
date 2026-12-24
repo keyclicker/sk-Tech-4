@@ -160,10 +160,10 @@ Outline:
             - [x] Documents of a session, dry runs, atomic batches (#100)
             - [x] The operations on top of it: maps and entities, brushes and
                   patches (#102, #103, #104)
-      - [ ] 3.1.3 Assets
+      - [x] 3.1.3 Assets
             - [x] Find, show and check decls, show classes (#101)
             - [x] Change and rename decls, references (#105)
-            - [ ] Images, models, sounds, compilers
+            - [x] Images, models, sounds, compilers (#106)
       - [ ] 3.1.4 The running game: state, input, pictures, tests
 - [ ] 3.2 UI toolkit on WebGPU, standalone
 - [ ] 3.3 Editor: viewports, outliner, inspector, asset browser

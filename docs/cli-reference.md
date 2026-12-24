@@ -183,6 +183,33 @@ what can't be found there. Needs the files of the engine.
   `image`, or `file` for models, sounds, GUIs and maps
 - `name` (string, required): of the decl, or the path of the file
 
+## `image.info`
+
+The files of an image, their format and size. The engine takes the first that it
+can use: the compressed one in `dds/` if the source isn't newer, but not for
+bump maps and lights, then the .tga, then the .jpg. A cube has a file for each
+side. Needs the files of the engine.
+
+- `name` (string, required): as a material names it, like
+  `textures/base_wall/lfwall13f3`
+
+## `model.info`
+
+The surfaces of a model with their materials, its bounds, and the joints if it
+is animated. The numbers are those of the engine, which merges vertices and
+doubles a surface that is seen from both sides. Needs the decls of the engine.
+
+- `name` (string, required): a file like `models/a.lwo`, or a decl of the type
+  `model`
+
+## `sound.info`
+
+The files of a sound, their format and length. An .ogg takes the place of a .wav
+with the same name. Needs the files of the engine.
+
+- `name` (string, required): a decl of the type `sound`, or a file like
+  `sound/a.wav`
+
 ## `map.create`
 
 Make a map with nothing in it but the world, the entity #0. Needs the files of
@@ -205,6 +232,21 @@ maps that shipped have dozens. Finding some is no failure. Leaks are for the
 compiler to find. Needs the files of the engine.
 
 - `map` (string, required): like `game/a`, which is `maps/game/a.map`
+
+## `map.compile`
+
+Compile a map for the game: the surfaces and shadows of the level (.proc), what
+things collide with (.cm, unless the one that is there fits), and where monsters
+can walk (.aas*). All of it goes into the project, for a map of the game as
+well. A leak is the error `map-leaks`, with the way through the hole. A dry run
+doesn't know the files for monsters. Needs the files of the engine. Changes
+files.
+
+- `map` (string, required): like `game/a`, which is `maps/game/a.map`
+- `--noAAS` (boolean, default `false`): nothing for monsters
+- `--noFlood` (boolean, default `false`): compile it with a leak, and with all
+  that is outside
+- `--timeout` (number, default `0`): give up after so many seconds, 0 is never
 
 ## `entity.find`
 
@@ -553,6 +595,7 @@ The version of the engine, and which game data and project are in use.
 | `no-project` | 1 | the operation needs a project, and there is none |
 | `not-supported` | 1 | this build can't do it |
 | `game-failed` | 1 | the game ended with an error |
+| `map-leaks` | 1 | the outside of the map can get in, see `details` |
 | `timeout` | 1 | it took longer than it may |
 | `changed-on-disk` | 1 | somebody else wrote the file since it was read |
 | `nothing-to-undo` | 1 | there is no step to undo or redo |

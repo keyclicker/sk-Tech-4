@@ -7,7 +7,7 @@
 import json
 import unittest
 
-from harness import CALLED_WRONG, DONE, FAILED, Sk4Test
+from harness import CALLED_WRONG, DONE, FAILED, DemoTest, Sk4Test
 
 
 class MapTest(Sk4Test):
@@ -285,13 +285,19 @@ class MapTest(Sk4Test):
         check = json.loads(run.stdout.splitlines()[-2])["result"]
         self.assertEqual(check["findings"], [])
 
-        # a hole in the walls would leave a .lin with the way out
         maps = project / "my_project/maps"
-        self.result("project", "run", "--headless", "--timeout", "50", "--map",
-                    "", "--", "+dmap", "level", "+quit", cwd=project)
+        dry = self.result("map", "compile", "level", "--dry-run", cwd=project)
+        self.assertEqual([file["path"] for file in dry["files"]],
+                         ["maps/level.proc", "maps/level.cm"])
+        self.assertFalse((maps / "level.proc").exists())
+
+        # a hole in the walls would be an error
+        done = self.result("map", "compile", "level", cwd=project)
+        self.assertEqual(done["problems"], [])
+        self.assertEqual({(file["path"], file["new"])
+                          for file in done["files"]},
+                         {("maps/level.proc", True), ("maps/level.cm", True)})
         self.assertTrue((maps / "level.proc").exists())
-        self.assertTrue((maps / "level.cm").exists())
-        self.assertFalse((maps / "level.lin").exists())
 
         # the world is one of them
         run = self.start("project", "run", "--headless", "--timeout", "50",
@@ -299,6 +305,49 @@ class MapTest(Sk4Test):
                          cwd=project)
         self.assertEqual(run.returncode, DONE, run.stdout)
         self.assertRegex(run.stderr, r"[.]5 entities spawned")
+
+        # without the wall at -x
+        self.result("brush", "delete", "level", "#0", "2",
+                    cwd=project)
+        leak = self.error(FAILED, "map", "compile", "level", cwd=project)
+        self.assertEqual((leak["code"], leak["file"]),
+                         ("map-leaks", "maps/level.map"))
+        self.assertGreater(leak["line"], 0)
+        self.assertIn(leak["details"]["leaksTo"],
+                      ("light_1", "info_player_start_1", "lift", "trigger"))
+        self.assertGreater(len(leak["details"]["leak"]), 1)
+        self.assertFalse((maps / "level.lin").exists())
+        self.result("map", "compile", "level", "--noFlood", cwd=project)
+
+    def test_compiler_error(self):
+        """The compiler says where the light is, sk4 which one."""
+        project = self.create()
+        self.result("map", "create", "dark", cwd=project)
+        self.result("entity", "create", "dark", "light", "origin=1 2 3",
+                    cwd=project)
+        self.result("entity", "unset", "dark", "light_1", "name", cwd=project)
+
+        error = self.error(FAILED, "map", "compile", "dark", cwd=project)
+        self.assertEqual((error["code"], error["file"]),
+                         ("game-failed", "maps/dark.map"))
+        self.assertEqual(error["details"]["entity"], "#1")
+        self.assertGreater(error["line"], 0)
+
+
+class DemoMapTest(DemoTest):
+    def test_compile(self):
+        """A map in a pk4 is compiled into the project."""
+        project = self.create()
+        done = self.result("map", "compile", "game/demo_mars_city1",
+                           "--noAAS", cwd=project)
+        self.assertEqual([file["path"] for file in done["files"]],
+                         ["maps/game/demo_mars_city1.proc"])
+        self.assertTrue(
+            (project / "my_project" / done["files"][0]["path"]).exists())
+
+        # one brush of it has a side twice
+        problem, = done["problems"]
+        self.assertEqual((problem["entity"], problem["brush"]), ("#0", 798))
 
 
 if __name__ == "__main__":

@@ -15,13 +15,16 @@ add_library( edit STATIC
 	EditDecls.cpp
 	EditError.cpp
 	EditFiles.cpp
+	EditGame.cpp
 	EditHistory.cpp
 	EditMap.cpp
 	EditMapChanges.cpp
 	EditMapCheck.cpp
+	EditMapCompile.cpp
 	EditMapGeometry.cpp
 	EditMapParser.cpp
 	EditMapQuery.cpp
+	EditMedia.cpp
 	EditOperation.cpp
 	EditPrimitive.cpp
 	EditProject.cpp
@@ -35,11 +38,14 @@ add_library( edit STATIC
 	EngineOperations.cpp
 	EntityOperations.cpp
 	FileOperations.cpp
+	ImageOperations.cpp
 	Json.cpp
 	MapOperations.cpp
 	MapParms.cpp
+	ModelOperations.cpp
 	PatchOperations.cpp
 	ProjectOperations.cpp
+	SoundOperations.cpp
 )
 target_link_libraries( edit PUBLIC idlib )
 
