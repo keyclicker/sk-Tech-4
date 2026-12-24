@@ -201,7 +201,6 @@ GL wrapper/helper functions
 
 void GL_SelectTexture( int unit );
 void GL_CheckErrors();
-void GL_ClearStateDelta();
 void GL_State( int stateVector );
 void GL_TexEnv( int env );
 void GL_Cull( int cullType );
@@ -224,13 +223,11 @@ void RB_RenderDrawSurfListWithFunction( drawSurf_t **drawSurfs,
 	int numDrawSurfs, void ( *triFunc_ )( const drawSurf_t * ) );
 void RB_RenderDrawSurfChainWithFunction(
 	const drawSurf_t *drawSurfs, void ( *triFunc_ )( const drawSurf_t * ) );
-void RB_DrawShaderPasses( drawSurf_t **drawSurfs, int numDrawSurfs );
 void RB_LoadShaderTextureMatrix(
 	const float *shaderRegisters, const textureStage_t *texture );
 
 void RB_DrawView( const void *data );
 
-void RB_STD_LightScale();
 void RB_BeginDrawingView();
 
 /*
@@ -247,10 +244,6 @@ void RB_DrawShadowElementsWithCounters(
 void RB_STD_FillDepthBuffer( drawSurf_t **drawSurfs, int numDrawSurfs );
 void RB_BindVariableStageImage(
 	const textureStage_t *texture, const float *shaderRegisters );
-void RB_BindStageTexture( const float *shaderRegisters,
-	const textureStage_t *texture, const drawSurf_t *surf );
-void RB_FinishStageTexture(
-	const textureStage_t *texture, const drawSurf_t *surf );
 void RB_StencilShadowPass( const drawSurf_t *drawSurfs );
 void RB_STD_DrawView();
 void RB_STD_FogAllLights();
@@ -277,8 +270,6 @@ TR_RENDERTOOLS
 
 void RB_DrawBounds( const idBounds &bounds );
 void RB_PolygonClear();
-void RB_ScanStencilBuffer();
-void RB_ShowDestinationAlpha();
 void RB_RenderDebugTools( drawSurf_t **drawSurfs, int numDrawSurfs );
 
 /*

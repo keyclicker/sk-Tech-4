@@ -147,52 +147,6 @@ void RB_PolygonClear() {
 }
 
 /*
-====================
-RB_ShowDestinationAlpha
-====================
-*/
-void RB_ShowDestinationAlpha() {
-	GL_State( GLS_SRCBLEND_DST_ALPHA | GLS_DSTBLEND_ZERO | GLS_DEPTHMASK
-		| GLS_DEPTHFUNC_ALWAYS );
-	qglColor3f( 1, 1, 1 );
-	RB_PolygonClear();
-}
-
-/*
-===================
-RB_ScanStencilBuffer
-
-Debugging tool to see what values are in the stencil buffer
-===================
-*/
-void RB_ScanStencilBuffer() {
-	int   counts[256];
-	int   i;
-	byte *stencilReadback;
-
-	memset( counts, 0, sizeof( counts ) );
-
-	stencilReadback =
-		(byte *)R_StaticAlloc( glConfig.vidWidth * glConfig.vidHeight );
-	qglReadPixels( 0, 0, glConfig.vidWidth, glConfig.vidHeight,
-		GL_STENCIL_INDEX, GL_UNSIGNED_BYTE, stencilReadback );
-
-	for ( i = 0; i < glConfig.vidWidth * glConfig.vidHeight; i++ ) {
-		counts[stencilReadback[i]]++;
-	}
-
-	R_StaticFree( stencilReadback );
-
-	// print some stats (not supposed to do from back end in SMP...)
-	common->Printf( "stencil values:\n" );
-	for ( i = 0; i < 255; i++ ) {
-		if ( counts[i] ) {
-			common->Printf( "%i: %i\n", i, counts[i] );
-		}
-	}
-}
-
-/*
 ===================
 RB_CountStencilBuffer
 
@@ -588,30 +542,6 @@ static void RB_ShowShadowCount() {
 	}
 
 	GL_Cull( CT_FRONT_SIDED );
-}
-
-/*
-===============
-RB_T_RenderTriangleSurfaceAsLines
-
-===============
-*/
-void RB_T_RenderTriangleSurfaceAsLines( const drawSurf_t *surf ) {
-	const srfTriangles_t *tri = surf->geo;
-
-	if ( !tri->verts ) {
-		return;
-	}
-
-	qglBegin( GL_LINES );
-	for ( int i = 0; i < tri->numIndexes; i += 3 ) {
-		for ( int j = 0; j < 3; j++ ) {
-			int k = ( j + 1 ) % 3;
-			qglVertex3fv( tri->verts[tri->silIndexes[i + j]].xyz.ToFloatPtr() );
-			qglVertex3fv( tri->verts[tri->silIndexes[i + k]].xyz.ToFloatPtr() );
-		}
-	}
-	qglEnd();
 }
 
 /*
@@ -1110,83 +1040,6 @@ static void RB_ShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
 		}
 	}
 
-	qglEnable( GL_STENCIL_TEST );
-}
-
-/*
-=====================
-RB_ShowNormals
-
-Debugging tool
-=====================
-*/
-static void RB_AltShowNormals( drawSurf_t **drawSurfs, int numDrawSurfs ) {
-	int                   i, j, k;
-	drawSurf_t           *drawSurf;
-	idVec3                end;
-	const srfTriangles_t *tri;
-
-	if ( r_showNormals.GetFloat() == 0.0f ) {
-		return;
-	}
-
-	GL_State( GLS_DEFAULT );
-	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
-
-	GL_BindNull();
-	qglDisable( GL_STENCIL_TEST );
-	qglDisable( GL_DEPTH_TEST );
-
-	for ( i = 0; i < numDrawSurfs; i++ ) {
-		drawSurf = drawSurfs[i];
-
-		RB_SimpleSurfaceSetup( drawSurf );
-
-		tri = drawSurf->geo;
-		qglBegin( GL_LINES );
-		for ( j = 0; j < tri->numIndexes; j += 3 ) {
-			const idDrawVert *v[3];
-			idVec3            mid;
-
-			v[0] = &tri->verts[tri->indexes[j + 0]];
-			v[1] = &tri->verts[tri->indexes[j + 1]];
-			v[2] = &tri->verts[tri->indexes[j + 2]];
-
-			// make the midpoint slightly above the triangle
-			mid = ( v[0]->xyz + v[1]->xyz + v[2]->xyz ) * ( 1.0f / 3.0f );
-			mid += 0.1f * tri->facePlanes[j / 3].Normal();
-
-			for ( k = 0; k < 3; k++ ) {
-				idVec3 pos;
-
-				pos = ( mid + v[k]->xyz * 3.0f ) * 0.25f;
-
-				qglColor3f( 0, 0, 1 );
-				qglVertex3fv( pos.ToFloatPtr() );
-				VectorMA( pos, r_showNormals.GetFloat(), v[k]->normal, end );
-				qglVertex3fv( end.ToFloatPtr() );
-
-				qglColor3f( 1, 0, 0 );
-				qglVertex3fv( pos.ToFloatPtr() );
-				VectorMA(
-					pos, r_showNormals.GetFloat(), v[k]->tangents[0], end );
-				qglVertex3fv( end.ToFloatPtr() );
-
-				qglColor3f( 0, 1, 0 );
-				qglVertex3fv( pos.ToFloatPtr() );
-				VectorMA(
-					pos, r_showNormals.GetFloat(), v[k]->tangents[1], end );
-				qglVertex3fv( end.ToFloatPtr() );
-
-				qglColor3f( 1, 1, 1 );
-				qglVertex3fv( pos.ToFloatPtr() );
-				qglVertex3fv( v[k]->xyz.ToFloatPtr() );
-			}
-		}
-		qglEnd();
-	}
-
-	qglEnable( GL_DEPTH_TEST );
 	qglEnable( GL_STENCIL_TEST );
 }
 

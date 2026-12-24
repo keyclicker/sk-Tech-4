@@ -378,13 +378,11 @@ static void FillSurfaceDepth( const drawSurf_t *surf ) {
 	uniforms.color.Set( 0.0f, 0.0f, 0.0f, 1.0f );
 	uniforms.clipPlane.Set( 0.0f, 0.0f, 0.0f, 1.0f );
 
-	// subviews will just down-modulate the color buffer by overbright,
-	// others just draw black
+	// subviews keep the color buffer, others just draw black
 	if ( shader->GetSort() == SS_SUBVIEW ) {
 		frame.state.stateBits =
 			GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_ZERO | GLS_DEPTHFUNC_LESS;
-		uniforms.color.ToVec3().Set( 1.0f / backEnd.overBright,
-			1.0f / backEnd.overBright, 1.0f / backEnd.overBright );
+		uniforms.color.ToVec3().Set( 1.0f, 1.0f, 1.0f );
 	}
 
 	// alpha is zero behind the plane of a mirror
@@ -1110,44 +1108,6 @@ static void DrawFogLights() {
 
 /*
 ================
-ScaleLight
-
-Perform extra blending passes to multiply the entire buffer by
-a floating point value
-================
-*/
-static void ScaleLight() {
-	if ( backEnd.overBright == 1.0f || r_skipLightScale.GetBool() ) {
-		return;
-	}
-
-	RB_LogComment( "---------- ScaleLight ----------\n" );
-
-	// the scissor may be smaller than the viewport for subviews
-	SetViewScissor( backEnd.viewDef->scissor );
-
-	const drawState_t oldState = frame.state;
-	frame.state = {};
-	frame.state.stateBits = GLS_SRCBLEND_DST_COLOR | GLS_DSTBLEND_SRC_COLOR;
-	frame.state.cull = CT_TWO_SIDED; // so mirror views also get it
-	frame.state.depthTest = false;
-	frame.SetVertexes( vertexLayout_t::NONE, nullptr );
-
-	float value = 1.0f;
-	// a little extra slop
-	while ( idMath::Fabs( value - backEnd.overBright ) > 0.01f ) {
-		const float factor = Min( backEnd.overBright / value / 2.0f, 1.0f );
-		value *= factor * 2.0f;
-
-		frame.SetUniforms( idVec4( factor, factor, factor, 1.0f ) );
-		frame.Draw( BuiltinShader( builtin_t::FILL ), 3 );
-	}
-
-	frame.state = oldState;
-}
-
-/*
-================
 BeginView
 
 Any mirrored or portaled views have already been drawn, so prepare
@@ -1221,17 +1181,11 @@ void DrawView( const drawSurfsCommand_t *command ) {
 
 	BeginView();
 
-	// decide how much overbrighting we are going to do
-	RB_DetermineLightScale();
-
 	// fill the depth buffer and clear color buffer to black except on
 	// subviews
 	FillDepthBuffer( drawSurfs, numDrawSurfs );
 
 	DrawInteractions();
-
-	// uplight the entire screen to crutch up not having better blending range
-	ScaleLight();
 
 	// now draw any non-light dependent shading passes
 	const int processed = DrawAllShaderPasses( drawSurfs, numDrawSurfs );

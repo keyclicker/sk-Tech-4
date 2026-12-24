@@ -266,15 +266,10 @@ R_FreeStaticTriSurfVertexCaches
 ==============
 */
 void R_FreeStaticTriSurfVertexCaches( srfTriangles_t *tri ) {
+	// a light interaction surface references the vertexes of another surface
 	if ( tri->ambientSurface == nullptr ) {
-		// this is a real model surface
 		vertexCache.Free( tri->ambientCache );
 		tri->ambientCache = nullptr;
-	} else {
-		// this is a light interaction surface that references
-		// a different ambient model surface
-		vertexCache.Free( tri->lightingCache );
-		tri->lightingCache = nullptr;
 	}
 	if ( tri->indexCache ) {
 		vertexCache.Free( tri->indexCache );
@@ -487,30 +482,11 @@ void R_AllocStaticTriSurfPlanes( srfTriangles_t *tri, int numIndexes ) {
 
 /*
 =================
-R_ResizeStaticTriSurfVerts
-=================
-*/
-void R_ResizeStaticTriSurfVerts( srfTriangles_t *tri, int numVerts ) {
-	tri->verts = triVertexAllocator.Resize( tri->verts, numVerts );
-}
-
-/*
-=================
 R_ResizeStaticTriSurfIndexes
 =================
 */
 void R_ResizeStaticTriSurfIndexes( srfTriangles_t *tri, int numIndexes ) {
 	tri->indexes = triIndexAllocator.Resize( tri->indexes, numIndexes );
-}
-
-/*
-=================
-R_ResizeStaticTriSurfShadowVerts
-=================
-*/
-void R_ResizeStaticTriSurfShadowVerts( srfTriangles_t *tri, int numVerts ) {
-	tri->shadowVertexes =
-		triShadowVertexAllocator.Resize( tri->shadowVertexes, numVerts );
 }
 
 /*
@@ -1290,15 +1266,6 @@ void R_DeriveTangentsWithoutNormals( srfTriangles_t *tri ) {
 	Mem_FreeA( faceTangents, faceTangentsOnStack );
 }
 
-static ID_INLINE void VectorNormalizeFast2( const idVec3 &v, idVec3 &out ) {
-	float ilength;
-
-	ilength = idMath::RSqrt( v[0] * v[0] + v[1] * v[1] + v[2] * v[2] );
-	out[0] = v[0] * ilength;
-	out[1] = v[1] * ilength;
-	out[2] = v[2] * ilength;
-}
-
 /*
 ===================
 R_BuildDominantTris
@@ -1508,53 +1475,6 @@ void R_DeriveTangents( srfTriangles_t *tri, bool allocFacePlanes ) {
 	tri->facePlanesCalculated = true;
 
 	Mem_FreeA( planes, planesOnStack );
-}
-
-/*
-=================
-R_RemoveDuplicatedTriangles
-
-silIndexes must have already been calculated
-
-silIndexes are used instead of indexes, because duplicated
-triangles could have different texture coordinates.
-=================
-*/
-void R_RemoveDuplicatedTriangles( srfTriangles_t *tri ) {
-	int c_removed;
-	int i, j, r;
-	int a, b, c;
-
-	c_removed = 0;
-
-	// check for completely duplicated triangles
-	// any rotation of the triangle is still the same, but a mirroring
-	// is considered different
-	for ( i = 0; i < tri->numIndexes; i += 3 ) {
-		for ( r = 0; r < 3; r++ ) {
-			a = tri->silIndexes[i + r];
-			b = tri->silIndexes[i + ( r + 1 ) % 3];
-			c = tri->silIndexes[i + ( r + 2 ) % 3];
-			for ( j = i + 3; j < tri->numIndexes; j += 3 ) {
-				if ( tri->silIndexes[j] == a && tri->silIndexes[j + 1] == b
-					&& tri->silIndexes[j + 2] == c ) {
-					c_removed++;
-					memmove( tri->indexes + j, tri->indexes + j + 3,
-						( tri->numIndexes - j - 3 )
-							* sizeof( tri->indexes[0] ) );
-					memmove( tri->silIndexes + j, tri->silIndexes + j + 3,
-						( tri->numIndexes - j - 3 )
-							* sizeof( tri->silIndexes[0] ) );
-					tri->numIndexes -= 3;
-					j -= 3;
-				}
-			}
-		}
-	}
-
-	if ( c_removed ) {
-		common->Printf( "removed %i duplicated triangles\n", c_removed );
-	}
 }
 
 /*
@@ -1794,8 +1714,7 @@ void R_CleanupTriangles( srfTriangles_t *tri, bool createNormals,
 
 	R_CreateSilIndexes( tri );
 
-	//	R_RemoveDuplicatedTriangles( tri );	// this may remove valid overlapped
-	// transparent triangles
+	// duplicated triangles stay, they may be valid overlapped transparent ones
 
 	R_RemoveDegenerateTriangles( tri );
 
@@ -1869,7 +1788,6 @@ deformInfo_t *R_BuildDeformInfo( int numVerts, const idDrawVert *verts,
 
 	// should we order the indexes here?
 
-	//	R_RemoveDuplicatedTriangles( &tri );
 	//	R_RemoveDegenerateTriangles( &tri );
 	//	R_RemoveUnusedVerts( &tri );
 	// we cannot remove coplanar edges, because

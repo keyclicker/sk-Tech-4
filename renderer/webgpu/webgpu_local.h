@@ -72,7 +72,6 @@ void LoseDevice_f( const idCmdArgs &args );
 
 // Fill what glConfig says about the device.
 void DescribeDevice();
-void PrintDevice();
 
 // Run the callbacks that are due. Waits for all the work if asked to, a
 // browser never does.

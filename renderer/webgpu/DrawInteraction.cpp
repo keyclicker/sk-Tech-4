@@ -53,9 +53,7 @@ static void DrawShadow( const drawSurf_t *surf ) {
 	bool      external;
 	const int numIndexes = RB_GetShadowIndexes( surf, external );
 
-	const shader_t *shader = r_useShadowVertexProgram.GetBool()
-		? FlatProgramShader( VPROG_STENCIL_SHADOW )
-		: &BuiltinShader( builtin_t::FLAT );
+	const shader_t *shader = FlatProgramShader( VPROG_STENCIL_SHADOW );
 	if ( !shader ) {
 		common->FatalError( "shadow.vp is missing or broken" );
 	}
@@ -65,18 +63,8 @@ static void DrawShadow( const drawSurf_t *surf ) {
 		color.ToVec3() = RB_GetShadowColor( tri, numIndexes, external );
 	}
 
-	if ( r_useShadowVertexProgram.GetBool() ) {
-		SetProgramUniforms( *shader );
-		frame.SetUniforms( programType_t::FRAGMENT, &color, sizeof( color ) );
-	} else {
-		struct {
-			idVec4 mvp[4];
-			idVec4 color;
-		} uniforms;
-		memcpy( uniforms.mvp, matrices.mvp, sizeof( uniforms.mvp ) );
-		uniforms.color = color;
-		frame.SetUniforms( uniforms );
-	}
+	SetProgramUniforms( *shader );
+	frame.SetUniforms( programType_t::FRAGMENT, &color, sizeof( color ) );
 
 	if ( r_showShadows.GetInteger() ) {
 		frame.state.stencil = stencilMode_t::OFF;

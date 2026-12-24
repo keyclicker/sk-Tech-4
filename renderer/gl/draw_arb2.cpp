@@ -314,8 +314,7 @@ RB_ARB2_DrawInteractions
 ==================
 */
 void RB_ARB2_DrawInteractions() {
-	viewLight_t      *vLight;
-	const idMaterial *lightShader;
+	viewLight_t *vLight;
 
 	GL_SelectTexture( 0 );
 	qglDisableClientState( GL_TEXTURE_COORD_ARRAY );
@@ -340,8 +339,6 @@ void RB_ARB2_DrawInteractions() {
 			continue;
 		}
 
-		lightShader = vLight->lightShader;
-
 		// clear the stencil buffer if needed
 		if ( vLight->globalShadows || vLight->localShadows ) {
 			backEnd.currentScissor = vLight->scissorRect;
@@ -360,24 +357,17 @@ void RB_ARB2_DrawInteractions() {
 			qglStencilFunc( GL_ALWAYS, 128, 255 );
 		}
 
-		if ( r_useShadowVertexProgram.GetBool() ) {
-			qglEnable( GL_VERTEX_PROGRAM_ARB );
-			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_STENCIL_SHADOW );
-			RB_StencilShadowPass( vLight->globalShadows );
-			RB_ARB2_CreateDrawInteractions( vLight->localInteractions );
-			qglEnable( GL_VERTEX_PROGRAM_ARB );
-			qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_STENCIL_SHADOW );
-			RB_StencilShadowPass( vLight->localShadows );
-			RB_ARB2_CreateDrawInteractions( vLight->globalInteractions );
+		qglEnable( GL_VERTEX_PROGRAM_ARB );
+		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_STENCIL_SHADOW );
+		RB_StencilShadowPass( vLight->globalShadows );
+		RB_ARB2_CreateDrawInteractions( vLight->localInteractions );
+		qglEnable( GL_VERTEX_PROGRAM_ARB );
+		qglBindProgramARB( GL_VERTEX_PROGRAM_ARB, VPROG_STENCIL_SHADOW );
+		RB_StencilShadowPass( vLight->localShadows );
+		RB_ARB2_CreateDrawInteractions( vLight->globalInteractions );
 
-			// if there weren't any globalInteractions, it would have stayed on
-			qglDisable( GL_VERTEX_PROGRAM_ARB );
-		} else {
-			RB_StencilShadowPass( vLight->globalShadows );
-			RB_ARB2_CreateDrawInteractions( vLight->localInteractions );
-			RB_StencilShadowPass( vLight->localShadows );
-			RB_ARB2_CreateDrawInteractions( vLight->globalInteractions );
-		}
+		// if there weren't any globalInteractions, it would have stayed on
+		qglDisable( GL_VERTEX_PROGRAM_ARB );
 
 		// translucent surfaces never get stencil shadowed
 		if ( r_skipTranslucent.GetBool() ) {

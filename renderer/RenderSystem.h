@@ -247,10 +247,6 @@ extern idRenderSystem *renderSystem;
 // functions mainly intended for editor and dmap integration
 //
 
-// returns the frustum planes in world space
-void R_RenderLightFrustum(
-	const struct renderLight_t &renderLight, idPlane lightFrustum[6] );
-
 // for use by dmap to do the carving-on-light-boundaries and for the editor for
 // display
 void R_LightProjectionMatrix(
