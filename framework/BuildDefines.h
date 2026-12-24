@@ -45,8 +45,8 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 // set by the build for the dedicated server executable
 // #define ID_DEDICATED
 
-// print backtraces in debug builds only, release builds have no symbols to
-// show. In a page the browser prints them
-#if !defined( _DEBUG ) || defined( __EMSCRIPTEN__ )
+// A crash prints a backtrace, addr2line finds the place in the source even of a
+// release build. In a page the browser prints them
+#ifdef __EMSCRIPTEN__
 #define ID_BT_STUB
 #endif
