@@ -249,7 +249,7 @@ idAFConstraint::Restore
 */
 void idAFConstraint::Restore( idRestoreGame *saveFile ) {
 	constraintType_t t;
-	saveFile->ReadInt( (int &)t );
+	saveFile->ReadInt( t );
 	assert( t == type );
 }
 

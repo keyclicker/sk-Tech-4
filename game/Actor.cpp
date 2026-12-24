@@ -97,15 +97,15 @@ idAnimState::Restore
 =====================
 */
 void idAnimState::Restore( idRestoreGame *savefile ) {
-	savefile->ReadObject( reinterpret_cast<idClass *&>( self ) );
+	savefile->ReadObject( self );
 
 	idEntity *animowner;
-	savefile->ReadObject( reinterpret_cast<idClass *&>( animowner ) );
+	savefile->ReadObject( animowner );
 	if ( animowner ) {
 		animator = animowner->GetAnimator();
 	}
 
-	savefile->ReadObject( reinterpret_cast<idClass *&>( thread ) );
+	savefile->ReadObject( thread );
 
 	savefile->ReadString( state );
 
@@ -956,7 +956,7 @@ void idActor::Restore( idRestoreGame *savefile ) {
 
 	savefile->ReadInt( num );
 	for ( i = 0; i < num; i++ ) {
-		savefile->ReadObject( reinterpret_cast<idClass *&>( ent ) );
+		savefile->ReadObject( ent );
 		assert( ent );
 		if ( ent ) {
 			ent->enemyNode.AddToEnd( enemyList );
@@ -1012,7 +1012,7 @@ void idActor::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( blink_min );
 	savefile->ReadInt( blink_max );
 
-	savefile->ReadObject( reinterpret_cast<idClass *&>( scriptThread ) );
+	savefile->ReadObject( scriptThread );
 
 	savefile->ReadString( waitState );
 

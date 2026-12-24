@@ -45,6 +45,17 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 /*
 ============
+XorSign
+
+Flips the sign of a number if the sign bit is set in the argument.
+============
+*/
+static float XorSign( const float f, const unsigned int signBit ) {
+	return std::bit_cast<float>( std::bit_cast<unsigned int>( f ) ^ signBit );
+}
+
+/*
+============
 idSIMDProcessor::Add
 
   dst[i] = constant + src[i];
@@ -659,9 +670,8 @@ idSIMDProcessor::Negate16
 ============
 */
 void idSIMDProcessor::Negate16( float *dst, const int count ) {
-	unsigned int *ptr = reinterpret_cast<unsigned int *>( dst );
 	for ( int i = 0; i < count; i++ ) {
-		ptr[i] ^= ( 1 << 31 );
+		dst[i] = XorSign( dst[i], 1u << 31 );
 	}
 }
 
@@ -2690,7 +2700,7 @@ void idSIMDProcessor::DeriveTangents( idPlane *planes, idDrawVert *verts,
 
 		// area sign bit
 		area = d0[3] * d1[4] - d0[4] * d1[3];
-		signBit = ( *(unsigned int *)&area ) & ( 1 << 31 );
+		signBit = std::bit_cast<unsigned int>( area ) & ( 1 << 31 );
 
 		// first tangent
 		t0[0] = d0[0] * d1[4] - d0[4] * d1[0];
@@ -2698,7 +2708,7 @@ void idSIMDProcessor::DeriveTangents( idPlane *planes, idDrawVert *verts,
 		t0[2] = d0[2] * d1[4] - d0[4] * d1[2];
 
 		f = idMath::RSqrt( t0.x * t0.x + t0.y * t0.y + t0.z * t0.z );
-		*(unsigned int *)&f ^= signBit;
+		f = XorSign( f, signBit );
 
 		t0.x *= f;
 		t0.y *= f;
@@ -2710,7 +2720,7 @@ void idSIMDProcessor::DeriveTangents( idPlane *planes, idDrawVert *verts,
 		t1[2] = d0[3] * d1[2] - d0[2] * d1[3];
 
 		f = idMath::RSqrt( t1.x * t1.x + t1.y * t1.y + t1.z * t1.z );
-		*(unsigned int *)&f ^= signBit;
+		f = XorSign( f, signBit );
 
 		t1.x *= f;
 		t1.y *= f;

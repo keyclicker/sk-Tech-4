@@ -108,8 +108,8 @@ idCameraView::Restore
 */
 void idCameraView::Restore( idRestoreGame *savefile ) {
 	savefile->ReadFloat( fov );
-	savefile->ReadObject( reinterpret_cast<idClass *&>( attachedTo ) );
-	savefile->ReadObject( reinterpret_cast<idClass *&>( attachedView ) );
+	savefile->ReadObject( attachedTo );
+	savefile->ReadObject( attachedView );
 }
 
 /*

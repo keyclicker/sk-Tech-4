@@ -534,8 +534,7 @@ ASE_Load
 std::unique_ptr<aseModel_t> ASE_Load( const char *fileName ) {
 	char     *buf;
 	ID_TIME_T timeStamp;
-	const int length =
-		fileSystem->ReadFile( fileName, (void **)&buf, &timeStamp );
+	const int length = fileSystem->ReadFile( fileName, &buf, &timeStamp );
 	if ( !buf ) {
 		return nullptr;
 	}

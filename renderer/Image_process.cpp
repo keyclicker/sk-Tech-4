@@ -300,14 +300,13 @@ Flip the image in place
 */
 void R_HorizontalFlip( byte *data, int width, int height ) {
 	int i, j;
-	int temp;
 
 	for ( i = 0; i < height; i++ ) {
 		for ( j = 0; j < width / 2; j++ ) {
-			temp = *( (int *)data + i * width + j );
-			*( (int *)data + i * width + j ) =
-				*( (int *)data + i * width + width - 1 - j );
-			*( (int *)data + i * width + width - 1 - j ) = temp;
+			byte *left = data + ( i * width + j ) * 4;
+			byte *right = data + ( i * width + width - 1 - j ) * 4;
+
+			std::swap_ranges( left, left + 4, right );
 		}
 	}
 }
@@ -330,14 +329,15 @@ void R_VerticalFlip( byte *data, int width, int height ) {
 }
 
 void R_RotatePic( byte *data, int width ) {
-	int  i, j;
-	int *temp;
+	int   i, j;
+	byte *temp;
 
-	temp = (int *)R_StaticAlloc( width * width * 4 );
+	temp = (byte *)R_StaticAlloc( width * width * 4 );
 
 	for ( i = 0; i < width; i++ ) {
 		for ( j = 0; j < width; j++ ) {
-			*( temp + i * width + j ) = *( (int *)data + j * width + i );
+			memcpy(
+				temp + ( i * width + j ) * 4, data + ( j * width + i ) * 4, 4 );
 		}
 	}
 

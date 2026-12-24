@@ -2121,7 +2121,7 @@ idVacuumSeparatorEntity::Restore
 void idVacuumSeparatorEntity::Restore( idRestoreGame *savefile ) {
 	int state;
 
-	savefile->ReadInt( (int &)portal );
+	savefile->ReadInt( portal );
 	savefile->ReadInt( state );
 
 	gameLocal.SetPortalState( portal, state );
@@ -2791,7 +2791,7 @@ idFuncPortal::Restore
 ===============
 */
 void idFuncPortal::Restore( idRestoreGame *savefile ) {
-	savefile->ReadInt( (int &)portal );
+	savefile->ReadInt( portal );
 	savefile->ReadBool( state );
 	gameLocal.SetPortalState( portal, state ? PS_BLOCK_ALL : PS_BLOCK_NONE );
 }
@@ -3629,7 +3629,7 @@ void idFuncMountedObject::Restore( idRestoreGame *savefile ) {
 		? gameLocal.program.FindFunction( funcName )
 		: nullptr;
 
-	savefile->ReadObject( reinterpret_cast<idClass *&>( mountedPlayer ) );
+	savefile->ReadObject( mountedPlayer );
 }
 
 /*

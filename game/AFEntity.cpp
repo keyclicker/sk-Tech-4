@@ -375,7 +375,7 @@ unarchives object from save game file
 ================
 */
 void idAFAttachment::Restore( idRestoreGame *savefile ) {
-	savefile->ReadObject( reinterpret_cast<idClass *&>( body ) );
+	savefile->ReadObject( body );
 	savefile->ReadInt( idleAnim );
 	savefile->ReadJoint( attachJoint );
 
@@ -1779,7 +1779,7 @@ idAFEntity_Vehicle::Restore
 ================
 */
 void idAFEntity_Vehicle::Restore( idRestoreGame *savefile ) {
-	savefile->ReadObject( reinterpret_cast<idClass *&>( player ) );
+	savefile->ReadObject( player );
 	savefile->ReadJoint( eyesJoint );
 	savefile->ReadJoint( steeringWheelJoint );
 	savefile->ReadFloat( wheelRadius );

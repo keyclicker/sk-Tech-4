@@ -236,6 +236,16 @@ public:
 	// other uses.
 	virtual int ReadFile( const char *relativePath, void **buffer,
 		ID_TIME_T *timestamp = nullptr ) = 0;
+	// The same for a pointer to anything that a file is made of.
+	template<class type>
+	int ReadFile( const char *relativePath, type **buffer,
+		ID_TIME_T *timestamp = nullptr ) {
+		void     *contents = nullptr;
+		const int length = ReadFile( relativePath, &contents, timestamp );
+
+		*buffer = static_cast<type *>( contents );
+		return length;
+	}
 	// Frees the memory allocated by ReadFile.
 	virtual void FreeFile( void *buffer ) = 0;
 	// Writes a complete file, will create any needed subdirectories.

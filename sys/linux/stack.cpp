@@ -42,7 +42,7 @@ Sys_GetCallStack
 */
 void Sys_GetCallStack( address_t *callStack, const int callStackSize ) {
 	for ( int i = 0; i < callStackSize; i++ ) {
-		callStack[i] = 0;
+		callStack[i] = nullptr;
 	}
 }
 
@@ -75,9 +75,9 @@ Sys_GetCallStack
 ==================
 */
 void Sys_GetCallStack( address_t *callStack, const int callStackSize ) {
-	int i = backtrace( (void **)callStack, callStackSize );
+	int i = backtrace( callStack, callStackSize );
 	while ( i < callStackSize ) {
-		callStack[i++] = 0;
+		callStack[i++] = nullptr;
 	}
 }
 
@@ -90,7 +90,7 @@ const char *Sys_GetCallStackStr(
 	const address_t *callStack, int callStackSize ) {
 	static char string[MAX_STRING_CHARS * 8];
 
-	char **names = backtrace_symbols( (void **)callStack, callStackSize );
+	char **names = backtrace_symbols( callStack, callStackSize );
 	if ( !names ) {
 		return "";
 	}
@@ -112,7 +112,7 @@ Sys_GetCallStackCurStr
 const char *Sys_GetCallStackCurStr( int depth ) {
 	address_t callStack[32];
 
-	const int size = backtrace( (void **)callStack, Min( 32, depth ) );
+	const int size = backtrace( callStack, Min( 32, depth ) );
 	return Sys_GetCallStackStr( callStack, size );
 }
 

@@ -530,26 +530,25 @@ enum renderCommand_t {
 	RC_SWAP_BUFFERS
 };
 
+// the start of every command
 struct emptyCommand_t {
-	renderCommand_t commandId, *next;
+	renderCommand_t commandId;
+	emptyCommand_t *next;
 };
 
-struct setBufferCommand_t {
-	renderCommand_t commandId, *next;
-	bool            frontBuffer;
-	int             frameCount;
+struct setBufferCommand_t : emptyCommand_t {
+	bool frontBuffer;
+	int  frameCount;
 };
 
-struct drawSurfsCommand_t {
-	renderCommand_t commandId, *next;
-	viewDef_t      *viewDef;
+struct drawSurfsCommand_t : emptyCommand_t {
+	viewDef_t *viewDef;
 };
 
-struct copyRenderCommand_t {
-	renderCommand_t commandId, *next;
-	int             x, y, imageWidth, imageHeight;
-	idImage        *image;
-	int             cubeFace; // when copying to a cubeMap
+struct copyRenderCommand_t : emptyCommand_t {
+	int      x, y, imageWidth, imageHeight;
+	idImage *image;
+	int      cubeFace; // when copying to a cubeMap
 };
 
 //=======================================================================
@@ -603,8 +602,6 @@ void R_AddDrawViewCmd( viewDef_t *parms );
 
 void R_ReloadGuis_f( const idCmdArgs &args );
 void R_ListGuis_f( const idCmdArgs &args );
-
-void *R_GetCommandBuffer( int bytes );
 
 // this allows a global override of all materials
 bool R_GlobalShaderOverride( const idMaterial **shader );
@@ -1602,6 +1599,24 @@ int R_CountFrameData();
 void R_ToggleSmpFrame();
 void *R_FrameAlloc( int bytes );
 void *R_ClearedFrameAlloc( int bytes );
+
+void R_LinkCommand( emptyCommand_t *cmd );
+
+/*
+============
+R_GetCommandBuffer
+
+Returns memory for a command, linked to the end of the current command
+chain. The caller sets its id.
+============
+*/
+template<class command_t>
+command_t *R_GetCommandBuffer() {
+	auto *cmd = static_cast<command_t *>( R_FrameAlloc( sizeof( command_t ) ) );
+
+	R_LinkCommand( cmd );
+	return cmd;
+}
 
 void *R_StaticAlloc( int bytes );        // just malloc with error checking
 void *R_ClearedStaticAlloc( int bytes ); // with memset

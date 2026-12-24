@@ -2523,11 +2523,11 @@ void idPlayer::Restore( idRestoreGame *savefile ) {
 	savefile->ReadFloat( influenceFov );
 	savefile->ReadInt( influenceActive );
 	savefile->ReadFloat( influenceRadius );
-	savefile->ReadObject( reinterpret_cast<idClass *&>( influenceEntity ) );
+	savefile->ReadObject( influenceEntity );
 	savefile->ReadMaterial( influenceMaterial );
 	savefile->ReadSkin( influenceSkin );
 
-	savefile->ReadObject( reinterpret_cast<idClass *&>( privateCameraView ) );
+	savefile->ReadObject( privateCameraView );
 
 	for ( i = 0; i < NUM_LOGGED_VIEW_ANGLES; i++ ) {
 		savefile->ReadAngles( loggedViewAngles[i] );
@@ -2538,13 +2538,13 @@ void idPlayer::Restore( idRestoreGame *savefile ) {
 	}
 	savefile->ReadInt( currentLoggedAccel );
 
-	savefile->ReadObject( reinterpret_cast<idClass *&>( focusGUIent ) );
+	savefile->ReadObject( focusGUIent );
 	// can't save focusUI
 	focusUI = nullptr;
-	savefile->ReadObject( reinterpret_cast<idClass *&>( focusCharacter ) );
+	savefile->ReadObject( focusCharacter );
 	savefile->ReadInt( talkCursor );
 	savefile->ReadInt( focusTime );
-	savefile->ReadObject( reinterpret_cast<idClass *&>( focusVehicle ) );
+	savefile->ReadObject( focusVehicle );
 	savefile->ReadUserInterface( cursor );
 
 	savefile->ReadInt( oldMouseX );
@@ -2601,7 +2601,7 @@ void idPlayer::Restore( idRestoreGame *savefile ) {
 		}
 		weaponToggles.Set( newToggle.name, newToggle );
 	}
-	savefile->ReadObject( reinterpret_cast<idClass *&>( mountedObject ) );
+	savefile->ReadObject( mountedObject );
 	enviroSuitLight.Restore( savefile );
 	savefile->ReadBool( healthRecharge );
 	savefile->ReadInt( lastHealthRechargeTime );

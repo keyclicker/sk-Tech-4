@@ -1422,7 +1422,7 @@ void idCommonLocal::LocalizeMapData(
 
 	common->SetRefreshOnPrint( true );
 
-	if ( fileSystem->ReadFile( fileName, (void **)&buffer ) > 0 ) {
+	if ( fileSystem->ReadFile( fileName, &buffer ) > 0 ) {
 		src.LoadMemory( buffer, strlen( buffer ), fileName );
 		if ( src.IsLoaded() ) {
 			common->Printf( "Processing %s\n", fileName );
@@ -1471,7 +1471,7 @@ void idCommonLocal::LocalizeGui( const char *fileName, idLangDict &langDict ) {
 	char    nl = 'n';
 	idLexer src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
 		| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
-	if ( fileSystem->ReadFile( fileName, (void **)&buffer ) > 0 ) {
+	if ( fileSystem->ReadFile( fileName, &buffer ) > 0 ) {
 		src.LoadMemory( buffer, strlen( buffer ), fileName );
 		if ( src.IsLoaded() ) {
 			idFile *outFile = fileSystem->OpenFileWrite( fileName );
@@ -1563,7 +1563,7 @@ void LoadMapLocalizeData( ListHash &listHash ) {
 	idLexer     src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
 			| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
-	if ( fileSystem->ReadFile( fileName, (void **)&buffer ) > 0 ) {
+	if ( fileSystem->ReadFile( fileName, &buffer ) > 0 ) {
 		src.LoadMemory( buffer, strlen( buffer ), fileName );
 		if ( src.IsLoaded() ) {
 			idStr   classname;
@@ -1594,7 +1594,7 @@ void LoadGuiParmExcludeList( idStrList &list ) {
 	idLexer     src( LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
 			| LEXFL_ALLOWMULTICHARLITERALS | LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
 
-	if ( fileSystem->ReadFile( fileName, (void **)&buffer ) > 0 ) {
+	if ( fileSystem->ReadFile( fileName, &buffer ) > 0 ) {
 		src.LoadMemory( buffer, strlen( buffer ), fileName );
 		if ( src.IsLoaded() ) {
 			idStr   classname;

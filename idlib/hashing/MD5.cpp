@@ -27,9 +27,9 @@ will fill a supplied 16-byte array with the digest.
 
 /* MD5 context. */
 struct MD5_CTX {
-	unsigned int  state[4];
-	unsigned int  bits[2];
-	unsigned char in[64];
+	unsigned int state[4];
+	unsigned int bits[2];
+	unsigned int in[16];
 };
 
 /* The four core functions - F1 is optimized somewhat */
@@ -187,7 +187,7 @@ void MD5_Update( MD5_CTX *ctx, unsigned char const *buf, unsigned int len ) {
 			return;
 		}
 		memcpy( p, buf, t );
-		MD5_Transform( ctx->state, (unsigned int *)ctx->in );
+		MD5_Transform( ctx->state, ctx->in );
 		buf += t;
 		len -= t;
 	}
@@ -195,7 +195,7 @@ void MD5_Update( MD5_CTX *ctx, unsigned char const *buf, unsigned int len ) {
 
 	while ( len >= 64 ) {
 		memcpy( ctx->in, buf, 64 );
-		MD5_Transform( ctx->state, (unsigned int *)ctx->in );
+		MD5_Transform( ctx->state, ctx->in );
 		buf += 64;
 		len -= 64;
 	}
@@ -221,7 +221,7 @@ void MD5_Final( MD5_CTX *ctx, unsigned char digest[16] ) {
 
 	/* Set the first char of padding to 0x80.  This is safe since there is
 	   always at least one byte free */
-	p = ctx->in + count;
+	p = (unsigned char *)ctx->in + count;
 	*p++ = 0x80;
 
 	/* Bytes of padding needed to make 64 bytes */
@@ -231,7 +231,7 @@ void MD5_Final( MD5_CTX *ctx, unsigned char digest[16] ) {
 	if ( count < 8 ) {
 		/* Two lots of padding:  Pad the first block to 64 bytes */
 		memset( p, 0, count );
-		MD5_Transform( ctx->state, (unsigned int *)ctx->in );
+		MD5_Transform( ctx->state, ctx->in );
 
 		/* Now fill the next block with 56 bytes */
 		memset( ctx->in, 0, 56 );
@@ -244,10 +244,10 @@ void MD5_Final( MD5_CTX *ctx, unsigned char digest[16] ) {
 	unsigned int val0 = ctx->bits[0];
 	unsigned int val1 = ctx->bits[1];
 
-	( (unsigned int *)ctx->in )[14] = LittleLong( val0 );
-	( (unsigned int *)ctx->in )[15] = LittleLong( val1 );
+	ctx->in[14] = LittleLong( val0 );
+	ctx->in[15] = LittleLong( val1 );
 
-	MD5_Transform( ctx->state, (unsigned int *)ctx->in );
+	MD5_Transform( ctx->state, ctx->in );
 	memcpy( digest, ctx->state, 16 );
 	memset( ctx, 0, sizeof( MD5_CTX ) ); /* In case it's sensitive */
 }

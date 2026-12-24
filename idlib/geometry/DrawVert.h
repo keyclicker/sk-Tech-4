@@ -101,9 +101,9 @@ ID_INLINE void idDrawVert::LerpAll(
 }
 
 ID_INLINE void idDrawVert::SetColor( dword color ) {
-	*reinterpret_cast<dword *>( this->color ) = color;
+	memcpy( this->color, &color, sizeof( color ) );
 }
 
 ID_INLINE dword idDrawVert::GetColor() const {
-	return *reinterpret_cast<const dword *>( this->color );
+	return std::bit_cast<dword>( color );
 }

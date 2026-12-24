@@ -91,6 +91,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #define ALIGN16( x ) alignas( 16 ) x
 #define PACKED       __attribute__( ( packed ) )
 
+// For a class that looks at the memory of another type: the first three
+// numbers of an idVec4 as an idVec3. The compiler must not take it for
+// granted that writes through one don't change the other
+#define ID_MAY_ALIAS __attribute__( ( may_alias ) )
+
 #define PATHSEPERATOR_STR  "/"
 #define PATHSEPERATOR_CHAR '/'
 
@@ -181,7 +186,7 @@ struct sysEvent_t {
 	void *evPtr;       // this must be manually freed if not NULL
 };
 
-using address_t = uintptr_t;
+using address_t = void *;
 
 // for Sys_ListFiles
 template<class type>

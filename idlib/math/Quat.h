@@ -115,12 +115,12 @@ ID_INLINE idQuat::idQuat( float x, float y, float z, float w ) {
 
 ID_INLINE float idQuat::operator[]( int index ) const {
 	assert( ( index >= 0 ) && ( index < 4 ) );
-	return ( &x )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE float &idQuat::operator[]( int index ) {
 	assert( ( index >= 0 ) && ( index < 4 ) );
-	return ( &x )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE idQuat idQuat::operator-() const {
@@ -340,12 +340,12 @@ ID_INLINE void idCQuat::Set( float x, float y, float z ) {
 
 ID_INLINE float idCQuat::operator[]( int index ) const {
 	assert( ( index >= 0 ) && ( index < 3 ) );
-	return ( &x )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE float &idCQuat::operator[]( int index ) {
 	assert( ( index >= 0 ) && ( index < 3 ) );
-	return ( &x )[index];
+	return ToFloatPtr()[index];
 }
 
 ID_INLINE bool idCQuat::Compare( const idCQuat &a ) const {

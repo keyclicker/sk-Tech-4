@@ -91,7 +91,7 @@ void idIK::Restore( idRestoreGame *savefile ) {
 
 	savefile->ReadBool( initialized );
 	savefile->ReadBool( ik_activate );
-	savefile->ReadObject( reinterpret_cast<idClass *&>( self ) );
+	savefile->ReadObject( self );
 	savefile->ReadString( anim );
 	savefile->ReadVec3( modelOffset );
 
@@ -393,21 +393,21 @@ void idIK_Walk::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( numLegs );
 	savefile->ReadInt( enabledLegs );
 	for ( i = 0; i < MAX_LEGS; i++ ) {
-		savefile->ReadInt( (int &)footJoints[i] );
+		savefile->ReadInt( footJoints[i] );
 	}
 	for ( i = 0; i < MAX_LEGS; i++ ) {
-		savefile->ReadInt( (int &)ankleJoints[i] );
+		savefile->ReadInt( ankleJoints[i] );
 	}
 	for ( i = 0; i < MAX_LEGS; i++ ) {
-		savefile->ReadInt( (int &)kneeJoints[i] );
+		savefile->ReadInt( kneeJoints[i] );
 	}
 	for ( i = 0; i < MAX_LEGS; i++ ) {
-		savefile->ReadInt( (int &)hipJoints[i] );
+		savefile->ReadInt( hipJoints[i] );
 	}
 	for ( i = 0; i < MAX_LEGS; i++ ) {
-		savefile->ReadInt( (int &)dirJoints[i] );
+		savefile->ReadInt( dirJoints[i] );
 	}
-	savefile->ReadInt( (int &)waistJoint );
+	savefile->ReadInt( waistJoint );
 
 	for ( i = 0; i < MAX_LEGS; i++ ) {
 		savefile->ReadVec3( hipForward[i] );

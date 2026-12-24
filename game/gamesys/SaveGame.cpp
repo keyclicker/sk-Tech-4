@@ -732,7 +732,7 @@ void idSaveGame::WriteTrace( const trace_t &trace ) {
 void idSaveGame::WriteTraceModel( const idTraceModel &trace ) {
 	int j, k;
 
-	WriteInt( (int &)trace.type );
+	WriteInt( trace.type );
 	WriteInt( trace.numVerts );
 	for ( j = 0; j < MAX_TRACEMODEL_VERTS; j++ ) {
 		WriteVec3( trace.verts[j] );

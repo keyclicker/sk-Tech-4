@@ -780,7 +780,7 @@ void idEntity::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( dormantStart );
 	savefile->ReadBool( cinematic );
 
-	savefile->ReadObject( reinterpret_cast<idClass *&>( cameraTarget ) );
+	savefile->ReadObject( cameraTarget );
 
 	savefile->ReadInt( health );
 
@@ -809,11 +809,11 @@ void idEntity::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( modelDefHandle );
 	savefile->ReadRefSound( refSound );
 
-	savefile->ReadObject( reinterpret_cast<idClass *&>( bindMaster ) );
+	savefile->ReadObject( bindMaster );
 	savefile->ReadJoint( bindJoint );
 	savefile->ReadInt( bindBody );
-	savefile->ReadObject( reinterpret_cast<idClass *&>( teamMaster ) );
-	savefile->ReadObject( reinterpret_cast<idClass *&>( teamChain ) );
+	savefile->ReadObject( teamMaster );
+	savefile->ReadObject( teamChain );
 
 	savefile->ReadStaticObject( defaultPhysicsObj );
 	RestorePhysics( &defaultPhysicsObj );

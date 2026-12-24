@@ -1484,7 +1484,7 @@ bool idGameLocal::InitFromSaveGame( const char *mapName,
 	}
 
 	for ( i = 0; i < MAX_GENTITIES; i++ ) {
-		savegame.ReadObject( reinterpret_cast<idClass *&>( entities[i] ) );
+		savegame.ReadObject( entities[i] );
 
 		// restore the entityNumber
 		if ( entities[i] != nullptr ) {
@@ -1499,11 +1499,11 @@ bool idGameLocal::InitFromSaveGame( const char *mapName,
 
 	// enityHash is restored by idEntity::Restore setting the entity name.
 
-	savegame.ReadObject( reinterpret_cast<idClass *&>( world ) );
+	savegame.ReadObject( world );
 
 	savegame.ReadInt( num );
 	for ( i = 0; i < num; i++ ) {
-		savegame.ReadObject( reinterpret_cast<idClass *&>( ent ) );
+		savegame.ReadObject( ent );
 		assert( ent );
 		if ( ent ) {
 			ent->spawnNode.AddToEnd( spawnedEntities );
@@ -1512,7 +1512,7 @@ bool idGameLocal::InitFromSaveGame( const char *mapName,
 
 	savegame.ReadInt( num );
 	for ( i = 0; i < num; i++ ) {
-		savegame.ReadObject( reinterpret_cast<idClass *&>( ent ) );
+		savegame.ReadObject( ent );
 		assert( ent );
 		if ( ent ) {
 			ent->activeNode.AddToEnd( activeEntities );
@@ -1531,7 +1531,7 @@ bool idGameLocal::InitFromSaveGame( const char *mapName,
 	int randomSeed;
 	savegame.ReadInt( randomSeed );
 
-	savegame.ReadObject( reinterpret_cast<idClass *&>( frameCommandThread ) );
+	savegame.ReadObject( frameCommandThread );
 
 	// clip
 	// push
@@ -1551,7 +1551,7 @@ bool idGameLocal::InitFromSaveGame( const char *mapName,
 	savegame.ReadBool( skipCinematic );
 
 	savegame.ReadBool( isMultiplayer );
-	savegame.ReadInt( (int &)gameType );
+	savegame.ReadInt( gameType );
 
 	savegame.ReadInt( framenum );
 	savegame.ReadInt( previousTime );
@@ -1594,12 +1594,11 @@ bool idGameLocal::InitFromSaveGame( const char *mapName,
 
 		locationEntities = new idLocationEntity *[num];
 		for ( i = 0; i < num; i++ ) {
-			savegame.ReadObject(
-				reinterpret_cast<idClass *&>( locationEntities[i] ) );
+			savegame.ReadObject( locationEntities[i] );
 		}
 	}
 
-	savegame.ReadObject( reinterpret_cast<idClass *&>( camera ) );
+	savegame.ReadObject( camera );
 
 	savegame.ReadMaterial( globalMaterial );
 

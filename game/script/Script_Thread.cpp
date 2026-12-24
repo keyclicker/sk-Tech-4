@@ -428,7 +428,7 @@ idThread::Restore
 void idThread::Restore( idRestoreGame *savefile ) {
 	savefile->ReadInt( threadNum );
 
-	savefile->ReadObject( reinterpret_cast<idClass *&>( waitingForThread ) );
+	savefile->ReadObject( waitingForThread );
 	savefile->ReadInt( waitingFor );
 	savefile->ReadInt( waitingUntil );
 
