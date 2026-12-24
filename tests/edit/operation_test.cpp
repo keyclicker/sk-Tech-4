@@ -15,7 +15,7 @@
 ==============================================================================
 */
 
-static editResult_t Echo( idEditSession &, const idEditParms &parms ) {
+static editResult_t<idJson> Echo( idEditSession &, const idEditParms &parms ) {
 	idJson result = idJson::Object( {
 		{ "text", parms.GetString( "text" ) },
 		{ "number", parms.GetNumber( "number" ) },
@@ -38,7 +38,7 @@ static editResult_t Echo( idEditSession &, const idEditParms &parms ) {
 	return result;
 }
 
-static editResult_t Fail( idEditSession &, const idEditParms & ) {
+static editResult_t<idJson> Fail( idEditSession &, const idEditParms & ) {
 	return std::unexpected( editError_t{ .code = EDIT_NOT_FOUND,
 		.message = "gone",
 		.file = "maps/a.map",
@@ -47,15 +47,17 @@ static editResult_t Fail( idEditSession &, const idEditParms & ) {
 		.details = idJson::Object( { { "name", "a" } } ) } );
 }
 
-static editResult_t EngineError( idEditSession &, const idEditParms & ) {
+static editResult_t<idJson> EngineError(
+	idEditSession &, const idEditParms & ) {
 	throw idException( "file maps/a.map, line 3: bad token\n" );
 }
 
-static editResult_t FatalError( idEditSession &, const idEditParms & ) {
+static editResult_t<idJson> FatalError( idEditSession &, const idEditParms & ) {
 	throw idEditFatalException( "out of everything" );
 }
 
-static editResult_t Warn( idEditSession &session, const idEditParms & ) {
+static editResult_t<idJson> Warn(
+	idEditSession &session, const idEditParms & ) {
 	session.AddWarning( "mine" );
 	return idJson::Object();
 }

@@ -2,6 +2,8 @@
 
 #include "precompiled.h"
 
+#include <algorithm>
+
 #include "EditSession.h"
 
 /*
@@ -96,7 +98,7 @@ void idEditSession::AddWarning( std::string_view text ) {
 idEditSession::RunOperation
 ================
 */
-editResult_t idEditSession::RunOperation(
+editResult_t<idJson> idEditSession::RunOperation(
 	std::string_view name, const idJson &parms ) {
 	const idEditOperation *operation = table.Find( name );
 	if ( !operation ) {
@@ -121,18 +123,119 @@ editResult_t idEditSession::RunOperation(
 			return std::unexpected( started.error() );
 		}
 	}
-	return operation->function( *this, *checked );
+	return operation->changes ? RunChange( *operation, *checked )
+							  : operation->function( *this, *checked );
+}
+
+void idEditSession::AddFile( editFileChange_t file ) {
+	files.push_back( std::move( file ) );
 }
 
 /*
 ================
-idEditSession::Run
+idEditSession::FilesToJson
 ================
 */
-editAnswer_t idEditSession::Run( std::string_view name, const idJson &parms ) {
-	const auto run = [&]() -> editResult_t {
+idJson idEditSession::FilesToJson(
+	const std::vector<editFileChange_t> &list ) const {
+	idJson json = idJson::Array();
+
+	for ( const editFileChange_t &file : list ) {
+		idJson entry = idJson::Object( {
+			{ "path", idJson::FromUTF8( file.path ) },
+			{ "file", idJson::FromUTF8( file.file.string() ) },
+			{ "new", file.isNew },
+		} );
+		if ( IsDryRun() ) {
+			entry.Set( "diff", idJson::FromUTF8( file.diff ) );
+		}
+		json.Append( std::move( entry ) );
+	}
+	return json;
+}
+
+/*
+================
+idEditSession::RunChange
+
+An operation as a step of the history, which leaves nothing behind if it fails
+================
+*/
+editResult_t<idJson> idEditSession::RunChange(
+	const idEditOperation &operation, const idEditParms &parms ) {
+	if ( operation.writesFiles && settings.saving == EDIT_SAVE_AT_END ) {
+		return EditFail( EDIT_NOT_SUPPORTED,
+			std::string( operation.name )
+				+ " writes files by itself, an atomic batch can't undo it" );
+	}
+
+	if ( !settings.project.empty() ) {
+		const auto opened = GetProject();
+		if ( !opened ) {
+			return std::unexpected( opened.error() );
+		}
+		documents.SetContentFolder(
+			( *opened )->folder / ( *opened )->content );
+	}
+
+	files.clear();
+	const auto run = [&]() -> editResult_t<idJson> {
+		idEditStep step( history, operation.name, settings.author );
+
+		editResult_t<idJson> result = operation.function( *this, parms );
+		if ( result ) {
+			step.Commit();
+		}
+		return result;
+	};
+
+	// whatever ends the operation, an exception too
+	struct cleanup_t {
+		idEditDocuments &documents;
+
+		~cleanup_t() {
+			documents.DropCreated();
+			documents.TakeChanges();
+		}
+	} cleanup{ documents };
+
+	editResult_t<idJson> result = run();
+	if ( !result ) {
+		return result;
+	}
+
+	std::vector<editFileChange_t> changes = documents.TakeChanges();
+	if ( settings.saving == EDIT_SAVE_EACH ) {
+		if ( const auto saved = documents.Save(); !saved ) {
+			documents.CloseChanged();
+			return std::unexpected( saved.error() );
+		}
+	}
+	if ( settings.saving == EDIT_SAVE_AT_END ) {
+		unsaved.append_range( changes );
+	}
+
+	changes.append_range( std::exchange( files, {} ) );
+	result->Set( "files", FilesToJson( changes ) );
+	if ( IsDryRun() ) {
+		result->Set( "dryRun", true );
+	}
+	return result;
+}
+
+/*
+================
+idEditSession::Answer
+
+Call a function that gives a result, and turn whatever can happen in it into
+an answer
+================
+*/
+template<class function_t>
+editAnswer_t idEditSession::Answer( const function_t &function ) {
+	const auto run = [&]() -> editResult_t<idJson> {
 		try {
-			return RunOperation( name, parms );
+			return function();
 		} catch ( const idEditFatalException &fatal ) {
 			return std::unexpected(
 				EditError_FromEngine( EDIT_ENGINE_BROKEN, fatal.error ) );
@@ -152,5 +255,38 @@ editAnswer_t idEditSession::Run( std::string_view name, const idJson &parms ) {
 		AddWarning( warning );
 	}
 	answer.warnings = std::move( warnings );
+
+	hasFailed |= !answer.result;
 	return answer;
+}
+
+editAnswer_t idEditSession::Run( std::string_view name, const idJson &parms ) {
+	return Answer( [&] { return RunOperation( name, parms ); } );
+}
+
+/*
+================
+idEditSession::Finish
+================
+*/
+editAnswer_t idEditSession::Finish() {
+	return Answer( [&]() -> editResult_t<idJson> {
+		if ( hasFailed ) {
+			return EditFail( EDIT_BATCH_FAILED,
+				"an operation has failed, so nothing was written" );
+		}
+		if ( const auto saved = documents.Save(); !saved ) {
+			return std::unexpected( saved.error() );
+		}
+
+		// a file once, though many operations have changed it
+		std::vector<editFileChange_t> written;
+		for ( editFileChange_t &change : std::exchange( unsaved, {} ) ) {
+			if ( !std::ranges::contains(
+					 written, change.path, &editFileChange_t::path ) ) {
+				written.push_back( std::move( change ) );
+			}
+		}
+		return idJson::Object( { { "files", FilesToJson( written ) } } );
+	} );
 }

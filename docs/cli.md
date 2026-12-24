@@ -39,7 +39,9 @@ JSON to a result or an error. They are in one table.
   names, or a list. The table says which are required, what the others are by
   default, and which need no name on a command line. The check comes from the
   table: a function gets only valid parameters.
-- An operation reads and changes documents, never a file behind their back.
+- An operation reads and changes documents, never a file behind their back. The
+  session has them (`idEditDocuments`) and saves them. The few that write files
+  by themselves, `project.create` and compilers, say so in the table.
 - What it works on is a parameter. A selection is a query or a list of names,
   passed in.
 - An entity is addressed by its `name` if that is unique, else as `#<number>`,
@@ -81,11 +83,15 @@ JSON to a result or an error. They are in one table.
 
   A line that is wrong or fails doesn't stop the others, and the exit code is 1
   then. Only `engine-broken` ends a batch. Documents stay open between the
-  lines, `--atomic` saves all or nothing. It is how a program should do many
-  things.
-- `--dry-run` for everything that changes something: the answer and the diff,
-  and no file is written. This and `--atomic` come with the documents, in step
-  2.
+  lines. It is how a program should do many things.
+- With `--atomic` a batch writes at its end, if no line has failed. Lines see
+  what those before them have changed. One more answer at the end has the files,
+  or the error `batch-failed`.
+- What an operation has written is in `files` of its result, by the path in the
+  game and of the OS.
+- `--dry-run` for everything that changes something: the answer with a diff for
+  each file, and no file is written. A batch goes on from the changes that were
+  not written. On a terminal it is only the diff, which `git apply` takes.
 
 ## Documents
 
@@ -98,6 +104,9 @@ JSON to a result or an error. They are in one table.
   replaces the text of a key or of a decl.
 - Every operation makes one step of the history, by itself, with an author. A
   step can cover several documents: a rename in ten files is undone at once.
+- Every kind of document is an `idEditDocument`, and `EditDocument_ForPath` knows
+  which class fits to a path. If an operation fails, or one of its files can't
+  be written, all of them are as they were.
 - Saving fails if the file has changed on disk since it was read. A file in a
   pk4 is read-only, a change makes a loose copy in the project.
 

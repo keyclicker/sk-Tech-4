@@ -72,6 +72,8 @@ public:
 	const std::string &Path() const { return path; }
 	// The bytes are not those on disk. Undo can make it false again
 	bool IsModified() const;
+	// The file on disk is not the one that was read or written last
+	bool IsStale() const;
 
 private:
 	// What a file had in it. Contents, not times: a clock is too coarse for

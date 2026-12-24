@@ -192,6 +192,8 @@ class CliTest(unittest.TestCase):
             ("invalid-parameter", "file", "read", "a", "--json", "{}"),
             ("invalid-parameter", "file", "read", "--json", "[]"),
             ("invalid-parameter", "batch", "now"),
+            ("invalid-parameter", "file", "list", "--dry-run"),
+            ("invalid-parameter", "file", "write", "a", "b", "--atomic"),
             ("bad-json", "file", "read", "--json", "{"),
         ):
             with self.subTest(arguments):
@@ -288,6 +290,12 @@ class CliTest(unittest.TestCase):
 
     def create(self, *options):
         project = self.folder / "My Project"
+        dry = self.result("project", "create", project, *options, "--dry-run",
+                          data=False)
+        self.assertEqual([file["path"] for file in dry["files"]][0],
+                         "project.json")
+        self.assertFalse((project / "project.json").exists())
+
         self.result("project", "create", project, *options, data=False)
         return project
 
@@ -389,6 +397,99 @@ class CliTest(unittest.TestCase):
         error = self.error(FAILED, "project", "run", "--headless", "--timeout",
                            "0.5", cwd=self.project)
         self.assertEqual(error["code"], "timeout")
+
+    # ------------------------------------------------------------ changes
+
+    def test_write(self):
+        project = self.create()
+        text = "// caf\xe9\nvoid main() {\n}\n"
+        write = ["file", "write", "script/Mine.script", text]
+        file = project / "my_project/script/mine.script"
+
+        dry = self.result(*write, "--dry-run", cwd=project)
+        self.assertTrue(dry["dryRun"])
+        self.assertIn("+// caf\xe9\n", dry["files"][0]["diff"])
+        self.assertFalse(file.exists())
+
+        written, = self.result(*write, cwd=project)["files"]
+        self.assertEqual(written, {"path": "script/mine.script",
+                                   "file": str(file), "new": True})
+        self.assertEqual(file.read_bytes(), text.encode("latin-1"))
+
+        for code, path in (("no-project", "a.txt"),
+                           ("invalid-parameter", "../a.txt"),
+                           ("invalid-file", "packed/image.bin")):
+            exit = CALLED_WRONG if code == "invalid-parameter" else FAILED
+            options = {} if code == "no-project" else {"cwd": project}
+            error = self.error(exit, "file", "write", path, "x", **options)
+            self.assertEqual(error["code"], code)
+        self.assertFalse((self.data / "base/a.txt").exists())
+
+        # a map has to stay one
+        error = self.error(FAILED, "file", "write", "maps/new.map",
+                           "Version 2\n{\n\"classname\"\n}\n", cwd=project)
+        self.assertEqual((error["code"], error["file"], error["line"]),
+                         ("invalid-file", "maps/new.map", 4))
+
+    def test_write_over_game(self):
+        """A file of the game stays, the project gets one over it."""
+        project = self.create()
+        before = (self.data / "base/maps/rooms.map").read_bytes()
+        after = before.replace(b"classname", b"CLASSNAME", 1) + b"// end\n"
+
+        run = self.start("file", "write", "maps/rooms.map",
+                         after.decode("latin-1"), "--dry-run", "--output",
+                         "text", cwd=project)
+        self.assertEqual((run.returncode, run.stderr), (DONE, ""))
+
+        # the diff is one that other tools understand
+        (self.folder / "maps").mkdir()
+        (self.folder / "maps/rooms.map").write_bytes(before)
+        subprocess.run(["patch", "-p1", "--fuzz=0"], input=run.stdout,
+                       encoding="latin-1", cwd=self.folder, check=True,
+                       stdout=subprocess.DEVNULL)
+        self.assertEqual((self.folder / "maps/rooms.map").read_bytes(), after)
+
+        self.result("file", "write", "maps/rooms.map", after.decode("latin-1"),
+                    cwd=project)
+        self.assertEqual((project / "my_project/maps/rooms.map").read_bytes(),
+                         after)
+        self.assertEqual((self.data / "base/maps/rooms.map").read_bytes(),
+                         before)
+
+    def test_batch_saving(self):
+        project = self.create()
+        first, second = (project / "my_project" / name for name in "ab")
+
+        def batch(*options, fails=False, code=DONE):
+            lines = [{"operation": "file.write",
+                      "parameters": {"path": name, "text": name}}
+                     for name in ("a", "b")]
+            lines.append({"operation": "file.read",
+                          "parameters": {"path": "nix" if fails else "a"}})
+            run = self.start("batch", *options, cwd=project,
+                             text="\n".join(map(json.dumps, lines)))
+            self.assertEqual(run.returncode, code)
+            return [json.loads(line) for line in run.stdout.splitlines()]
+
+        # what is not written yet can be read
+        answers = batch("--dry-run")
+        self.assertEqual(answers[-1]["result"]["text"], "a")
+        self.assertEqual(len(answers), 3)
+        self.assertFalse(first.exists())
+
+        answers = batch("--atomic", fails=True, code=FAILED)
+        self.assertEqual(answers[-1]["error"]["code"], "batch-failed")
+        self.assertFalse(first.exists())
+
+        answers = batch("--atomic")
+        self.assertEqual([file["path"] for file in answers[-1]["result"]["files"]],
+                         ["a", "b"])
+        self.assertTrue(first.exists() and second.exists())
+
+        first.unlink()
+        batch(fails=True, code=FAILED)
+        self.assertTrue(first.exists())
 
     # ------------------------------------------------------------ the engine
 

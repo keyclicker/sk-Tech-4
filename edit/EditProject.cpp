@@ -115,37 +115,69 @@ std::expected<idEditProject, editError_t> idEditProject::Open(
 
 /*
 ================
-idEditProject::IgnoreLocalFolder
+FileChange
 
-Tell Git about LOCAL_FOLDER, and keep what somebody else has told it
+A file in the folder of a project that gets a text at its end, or starts with
+it
 ================
 */
-std::expected<void, editError_t> idEditProject::IgnoreLocalFolder() const {
-	const fs::path    path = folder / ".gitignore";
+static editFileChange_t FileChange( const fs::path &folder, const char *name,
+	const std::string &before, const std::string &added ) {
+	const fs::path file = folder / name;
+	const bool     isNew = !fs::exists( file );
+
+	return { .path = name,
+		.file = file,
+		.isNew = isNew,
+		.diff = EditDiff_Unified( { isNew ? "" : name, name }, before + added,
+			{ { before.size(), "", added } } ) };
+}
+
+/*
+================
+idEditProject::IgnoreLocalFolder
+
+Tell Git about LOCAL_FOLDER, and keep what somebody else has told it. Gives
+the text to add, empty if Git knows
+================
+*/
+editFileChange_t idEditProject::IgnoreLocalFolder( std::string &text ) const {
+	const char       *name = ".gitignore";
 	const std::string wanted = std::string( LOCAL_FOLDER ) + "/";
 
-	bool        hasLineEnd = true;
-	std::string line;
+	std::ifstream     file( folder / name, std::ios::binary );
+	const std::string before( std::istreambuf_iterator<char>( file ), {} );
 
-	for ( std::ifstream old( path, std::ios::binary );
-		std::getline( old, line ); ) {
-		hasLineEnd = !old.eof();
+	std::istringstream lines( before );
+	for ( std::string line; std::getline( lines, line ); ) {
 		if ( line.ends_with( '\r' ) ) {
 			line.pop_back();
 		}
 		if ( line == wanted || line == LOCAL_FOLDER || line == "/" + wanted ) {
+			text = "";
 			return {};
 		}
 	}
 
-	std::ofstream file( path, std::ios::binary | std::ios::app );
-	file << ( hasLineEnd ? "" : "\n" ) << wanted << '\n';
-	file.close();
+	const bool hasLineEnd = before.empty() || before.ends_with( '\n' );
+	text = ( hasLineEnd ? "" : "\n" ) + wanted + "\n";
+	return FileChange( folder, name, before, text );
+}
 
+/*
+================
+Append
+================
+*/
+static editResult_t<void> Append(
+	const fs::path &path, const std::string &text ) {
+	std::ofstream file( path, std::ios::binary | std::ios::app );
+
+	file << text;
+	file.close();
 	if ( !file ) {
-		return std::unexpected( editError_t{ .code = EDIT_FILE_ERROR,
-			.message = "can't write the file",
-			.file = path.string() } );
+		return EditFail(
+			EDIT_FILE_ERROR, "can't write the file", path.string() );
 	}
 	return {};
 }
@@ -155,7 +187,8 @@ std::expected<void, editError_t> idEditProject::IgnoreLocalFolder() const {
 idEditProject::Create
 ================
 */
-std::expected<void, editError_t> idEditProject::Create() {
+editResult_t<std::vector<editFileChange_t>> idEditProject::Create(
+	bool isDryRun ) {
 	const fs::path  path = folder / FILE_NAME;
 	std::error_code error;
 
@@ -163,38 +196,47 @@ std::expected<void, editError_t> idEditProject::Create() {
 		content = ContentName( name );
 	}
 	if ( const auto checked = CheckContent(); !checked ) {
-		return checked;
+		return std::unexpected( checked.error() );
 	}
 	if ( fs::exists( path, error ) ) {
-		return std::unexpected( editError_t{ .code = EDIT_ALREADY_EXISTS,
-			.message = "there is a project already",
-			.file = path.string() } );
+		return EditFail(
+			EDIT_ALREADY_EXISTS, "there is a project already", path.string() );
+	}
+
+	const std::string json = idJson::Object( {
+												 { "name", name },
+												 { "game", game },
+												 { "content", content },
+												 { "startMap", startMap },
+											 } )
+								 .Write( true )
+		+ "\n";
+
+	std::string                   ignored;
+	const editFileChange_t        ignoreChange = IgnoreLocalFolder( ignored );
+	std::vector<editFileChange_t> files = {
+		FileChange( folder, FILE_NAME, "", json ),
+	};
+	if ( !ignored.empty() ) {
+		files.push_back( ignoreChange );
+	}
+	if ( isDryRun ) {
+		return files;
 	}
 
 	fs::create_directories( folder / content, error );
 	if ( error ) {
-		return std::unexpected( editError_t{ .code = EDIT_FILE_ERROR,
-			.message = "can't make the folder: " + error.message(),
-			.file = ( folder / content ).string() } );
+		return EditFail( EDIT_FILE_ERROR,
+			"can't make the folder: " + error.message(),
+			( folder / content ).string() );
 	}
 
-	std::ofstream file( path, std::ios::binary );
-	file << idJson::Object( {
-								{ "name", name },
-								{ "game", game },
-								{ "content", content },
-								{ "startMap", startMap },
-							} )
-				.Write( true )
-		 << '\n';
-	file.close();
-
-	if ( !file ) {
-		return std::unexpected( editError_t{ .code = EDIT_FILE_ERROR,
-			.message = "can't write the file",
-			.file = path.string() } );
-	}
-	return IgnoreLocalFolder();
+	return Append( path, json )
+		.and_then( [&] {
+			return ignored.empty() ? editResult_t<void>()
+								   : Append( ignoreChange.file, ignored );
+		} )
+		.transform( [&] { return files; } );
 }
 
 idJson idEditProject::ToJson() const {

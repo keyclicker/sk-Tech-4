@@ -460,3 +460,12 @@ A rename in ten files is one step (47), but two maps that have nothing in
 common need not wait for each other. Undo in a document takes back its last
 step, unless a later step in another document of that step builds on it.
 Passed over: a stack per document, which would tear such a step apart.
+
+## 56. The session saves documents, an operation only changes them
+
+An operation is a step of the history. When it is done the session writes the
+files, all or none, and a dry run is the same without that: it can't show
+something else than what would happen. A batch keeps its documents, so a dry
+run of many lines works, too.
+Passed over: `--dry-run` as a parameter that each operation has to respect; a
+copy of the project to try things in.

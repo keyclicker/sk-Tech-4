@@ -89,6 +89,10 @@ std::expected<editSettings_t, editError_t> FindSettings(
 	settings.project = line.project
 		? fs::absolute( *line.project ).lexically_normal()
 		: FindProject();
+	settings.saving = line.isDryRun ? EDIT_SAVE_NEVER
+		: line.isAtomic             ? EDIT_SAVE_AT_END
+									: EDIT_SAVE_EACH;
+	settings.author = "sk4";
 	settings.programs = fs::path( Sys_EXEPath() ).parent_path();
 	return settings;
 }

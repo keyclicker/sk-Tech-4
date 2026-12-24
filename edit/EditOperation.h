@@ -8,7 +8,7 @@
 #include <string>
 #include <vector>
 
-#include "EditError.h"
+#include "EditResult.h"
 #include "Json.h"
 
 class idEditSession;
@@ -81,10 +81,8 @@ enum editNeeds_t {
 	EDIT_NEEDS_GAME
 };
 
-using editResult_t = std::expected<idJson, editError_t>;
-
 // Gives an object
-using editFunction_t = editResult_t ( * )(
+using editFunction_t = editResult_t<idJson> ( * )(
 	idEditSession &session, const idEditParms &parms );
 
 class idEditOperation {
@@ -94,7 +92,12 @@ public:
 	std::vector<editParm_t> parms;
 	editNeeds_t             needs = EDIT_NEEDS_NOTHING;
 	bool                    changes = false;
-	editFunction_t          function;
+
+	// It writes files by itself instead of changing documents, and asks the
+	// session if it may
+	bool writesFiles = false;
+
+	editFunction_t function;
 
 	// The member of the result that a person wants to see, all of it if empty
 	const char *text = "";

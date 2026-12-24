@@ -16,7 +16,7 @@
 
     The names of operations and their parameters come from the table. Here is
     only what belongs to sk4: --json, --output, --data, --project, --verbose,
-    --help and the commands `describe` and `batch`.
+    --dry-run, --atomic, --help and the commands `describe` and `batch`.
 
 ==============================================================================
 */
@@ -44,7 +44,9 @@ struct commandLine_t {
 	std::optional<std::string> data;
 	std::optional<std::string> project;
 	toolOutput_t               output = OUTPUT_AUTO;
-	bool isVerbose = false; // shows what the engine prints
+	bool                       isVerbose = false; // the engine may print
+	bool                       isDryRun = false;
+	bool                       isAtomic = false; // a batch saves all or nothing
 };
 
 class idCommandLineParser {

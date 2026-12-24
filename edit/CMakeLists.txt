@@ -5,7 +5,9 @@
 # the engine, a test what stands in for it.
 
 add_library( edit STATIC
+	EditDiff.cpp
 	EditDocument.cpp
+	EditDocuments.cpp
 	EditError.cpp
 	EditHistory.cpp
 	EditMap.cpp

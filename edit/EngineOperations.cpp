@@ -13,7 +13,7 @@ Tells what is wrong with the data or the project instead of failing: this is
 where somebody looks who has a problem with them
 ================
 */
-static editResult_t EngineInfo(
+static editResult_t<idJson> EngineInfo(
 	idEditSession &session, const idEditParms &parms ) {
 	const editSettings_t &settings = session.GetSettings();
 

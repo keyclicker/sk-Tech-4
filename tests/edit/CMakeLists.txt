@@ -1,6 +1,8 @@
 # Tests of the editing API, without the engine and its files
 
 add_executable( sktech4-edit-tests
+	diff_test.cpp
+	documents_test.cpp
 	geometry_test.cpp
 	history_test.cpp
 	json_test.cpp
@@ -19,7 +21,7 @@ target_link_libraries( sktech4-edit-tests PRIVATE edit miniz )
 target_compile_definitions( sktech4-edit-tests PRIVATE
 	EDIT_TEST_DATA="${PROJECT_SOURCE_DIR}/tests/data" )
 
-set( groups geometry history json map operation project text )
+set( groups diff documents geometry history json map operation project text )
 if( EMSCRIPTEN )
 	# in Node, with the files of the machine
 	target_link_options( sktech4-edit-tests PRIVATE

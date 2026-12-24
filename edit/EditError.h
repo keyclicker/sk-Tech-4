@@ -41,6 +41,7 @@ enum editErrorCode_t {
 	EDIT_CHANGED_ON_DISK,
 	EDIT_NOTHING_TO_UNDO,
 	EDIT_STEP_BLOCKED,
+	EDIT_BATCH_FAILED,
 
 	// the engine broke
 	EDIT_ENGINE_ERROR,

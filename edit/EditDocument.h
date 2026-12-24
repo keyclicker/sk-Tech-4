@@ -36,9 +36,14 @@ public:
 	idEditDocument( const idEditDocument & ) = delete;
 	idEditDocument &operator=( const idEditDocument & ) = delete;
 
+	// What the document is made of, once after it was constructed. A name has
+	// no file yet if the text has none
+	editResult_t<void> Open( idEditText start, std::string startName );
+
 	const idEditText &Text() const { return text; }
 
-	// The name in errors: the path, or what the document is called without one
+	// The name in errors: the path, or what the document is called without one.
+	// Another path changes it only if it was the path
 	const std::string &Name() const { return name; }
 
 	editResult_t<void> Save() { return text.Save(); }
