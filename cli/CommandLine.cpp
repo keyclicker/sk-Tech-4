@@ -199,6 +199,10 @@ std::expected<void, editError_t> idCommandLineParser::ParseOption(
 		wantsHelp = true;
 		return {};
 	}
+	if ( name == "verbose" ) {
+		line.isVerbose = true;
+		return {};
+	}
 
 	// true needs no value
 	const editParm_t *parm =

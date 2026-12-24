@@ -115,6 +115,43 @@ std::expected<idEditProject, editError_t> idEditProject::Open(
 
 /*
 ================
+idEditProject::IgnoreLocalFolder
+
+Tell Git about LOCAL_FOLDER, and keep what somebody else has told it
+================
+*/
+std::expected<void, editError_t> idEditProject::IgnoreLocalFolder() const {
+	const fs::path    path = folder / ".gitignore";
+	const std::string wanted = std::string( LOCAL_FOLDER ) + "/";
+
+	bool        hasLineEnd = true;
+	std::string line;
+
+	for ( std::ifstream old( path, std::ios::binary );
+		std::getline( old, line ); ) {
+		hasLineEnd = !old.eof();
+		if ( line.ends_with( '\r' ) ) {
+			line.pop_back();
+		}
+		if ( line == wanted || line == LOCAL_FOLDER || line == "/" + wanted ) {
+			return {};
+		}
+	}
+
+	std::ofstream file( path, std::ios::binary | std::ios::app );
+	file << ( hasLineEnd ? "" : "\n" ) << wanted << '\n';
+	file.close();
+
+	if ( !file ) {
+		return std::unexpected( editError_t{ .code = EDIT_FILE_ERROR,
+			.message = "can't write the file",
+			.file = path.string() } );
+	}
+	return {};
+}
+
+/*
+================
 idEditProject::Create
 ================
 */
@@ -157,7 +194,7 @@ std::expected<void, editError_t> idEditProject::Create() {
 			.message = "can't write the file",
 			.file = path.string() } );
 	}
-	return {};
+	return IgnoreLocalFolder();
 }
 
 idJson idEditProject::ToJson() const {

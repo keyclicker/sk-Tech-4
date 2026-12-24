@@ -15,8 +15,8 @@
     What sk4 was asked to do
 
     The names of operations and their parameters come from the table. Here is
-    only what belongs to sk4: --json, --output, --data, --project, --help and
-    the commands `describe` and `batch`.
+    only what belongs to sk4: --json, --output, --data, --project, --verbose,
+    --help and the commands `describe` and `batch`.
 
 ==============================================================================
 */
@@ -44,6 +44,7 @@ struct commandLine_t {
 	std::optional<std::string> data;
 	std::optional<std::string> project;
 	toolOutput_t               output = OUTPUT_AUTO;
+	bool isVerbose = false; // shows what the engine prints
 };
 
 class idCommandLineParser {

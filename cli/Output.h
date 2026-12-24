@@ -13,7 +13,7 @@
     What sk4 writes
 
     One JSON object per answer, or text for a person: the result on stdout,
-    an error on stderr.
+    warnings and an error on stderr.
 
 ==============================================================================
 */

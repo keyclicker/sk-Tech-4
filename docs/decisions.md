@@ -428,9 +428,9 @@ can download.
 ## 52. sk4 has an `idCommon` of its own
 
 `idCommonLocal` starts the whole engine and shuts it down after an error. In
-`sk4` another `idCommon` starts only what an operation needs, writes to stderr,
-collects warnings and throws for `Error` and `FatalError`. So `sk4` answers in
-milliseconds, and an error of the engine is an answer.
+`sk4` another `idCommon` starts only what an operation needs, prints only when
+asked to, collects warnings and throws for `Error` and `FatalError`. So `sk4`
+answers in milliseconds, and an error of the engine is an answer.
 Passed over: parts of `idCommonLocal::Init` behind flags, which the engine and
 the game don't need; parsing what `sktech4-headless` prints.
 

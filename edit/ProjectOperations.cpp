@@ -60,12 +60,13 @@ static editResult_t ProjectInfo(
 ================
 GameCommand
 
-The command line that plays the project
+The command line that plays the project. What the person or the program adds
+comes last and wins
 ================
 */
 static std::vector<std::string> GameCommand( const idEditSession &session,
-	const editVariables_t &variables, const idEditParms &parms,
-	const std::string &map ) {
+	const idEditProject &project, const editVariables_t &variables,
+	const idEditParms &parms, const std::string &map ) {
 	const char *program =
 		parms.GetBool( "headless" ) ? "sktech4-headless" : "sktech4";
 	std::vector<std::string> command = {
@@ -75,6 +76,8 @@ static std::vector<std::string> GameCommand( const idEditSession &session,
 	for ( const auto &[name, value] : variables ) {
 		command.insert( command.end(), { "+set", name, value } );
 	}
+	command.insert( command.end(),
+		{ "+set", "fs_savepath", project.SaveFolder().string() } );
 	if ( !map.empty() ) {
 		command.insert( command.end(), { "+map", map } );
 	}
@@ -104,7 +107,7 @@ static editResult_t ProjectRun(
 	const std::string map =
 		parms.Has( "map" ) ? parms.GetString( "map" ) : ( *project )->startMap;
 	const std::vector<std::string> command =
-		GameCommand( session, *variables, parms, map );
+		GameCommand( session, **project, *variables, parms, map );
 
 	// a warning comes again in the summary after a load
 	std::vector<std::string> warnings;
@@ -214,7 +217,8 @@ void Project_AddOperations( idEditOperationTable &table ) {
 	table.Add( {
 		.name = "project.run",
 		.help = "Play the project and wait until the game ends. It fails if "
-				"the game reports an error, too.",
+				"the game reports an error, too. Saves and configuration are "
+				"in `.sk4/save` of the project.",
 		.parms = {
 			{ .name = "arguments",
 				.help = "more arguments for the game, like `+wait 300 +quit`",

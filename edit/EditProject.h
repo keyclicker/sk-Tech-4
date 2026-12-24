@@ -32,6 +32,9 @@ class idEditProject {
 public:
 	static constexpr char FILE_NAME[] = "project.json";
 
+	// what tools and the game keep in the project, not for its repository
+	static constexpr char LOCAL_FOLDER[] = ".sk4";
+
 	std::filesystem::path folder;
 	std::string           name;
 	std::string           game = BASE_GAMEDIR; // what it builds on
@@ -41,14 +44,22 @@ public:
 	static std::expected<idEditProject, editError_t> Open(
 		const std::filesystem::path &folder );
 
-	// Make the folder with its project.json and the folder for the content.
+	// Make the folder with its project.json, the folder for the content, and a
+	// .gitignore, or add to the one that is there.
 	// Without a name for the content it is made from the name of the project
 	std::expected<void, editError_t> Create();
+
+	// Where the game has its saves and its configuration when it plays the
+	// project. Those of the user belong to another game
+	std::filesystem::path SaveFolder() const {
+		return folder / LOCAL_FOLDER / "save";
+	}
 
 	idJson ToJson() const;
 
 private:
 	std::expected<void, editError_t> CheckContent() const;
+	std::expected<void, editError_t> IgnoreLocalFolder() const;
 };
 
 // Is there a game in this folder?

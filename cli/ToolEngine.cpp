@@ -29,8 +29,11 @@ std::vector<std::string> idToolCommon::TakeWarnings() {
 }
 
 void idToolCommon::VPrintf( const char *fmt, va_list arg ) {
-	char text[MAX_STRING_CHARS * 4];
+	if ( !isVerbose ) {
+		return;
+	}
 
+	char text[MAX_STRING_CHARS * 4];
 	idStr::vsnPrintf( text, sizeof( text ), fmt, arg );
 	Sys_Printf( "%s", idStr::RemoveColors( text ) );
 }
@@ -97,7 +100,7 @@ void idToolCommon::Quit() {
 ==============================================================================
 */
 
-idToolEngine::idToolEngine() {
+idToolEngine::idToolEngine( bool isVerbose ) : toolCommon( isVerbose ) {
 	common = &toolCommon;
 
 	idLib::sys = sys;

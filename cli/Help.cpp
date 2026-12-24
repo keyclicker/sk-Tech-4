@@ -196,6 +196,7 @@ static std::string GeneralHelp( const idEditOperationTable &table ) {
 		{ "--project <folder>",
 			"the project. Otherwise the one that this "
 			"folder is in" },
+		{ "--verbose", "all that the engine prints, on stderr" },
 		{ "--help", "about sk4, a noun or an operation" },
 		{ "--", "no options after this" },
 	};
