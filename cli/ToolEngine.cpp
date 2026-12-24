@@ -121,15 +121,27 @@ idToolEngine::Start
 */
 std::expected<void, editError_t> idToolEngine::Start(
 	editNeeds_t needs, const editVariables_t &variables ) {
-	if ( needs > EDIT_NEEDS_FILES ) {
+	if ( needs > EDIT_NEEDS_DECLS ) {
 		return std::unexpected( editError_t{ .code = EDIT_NOT_SUPPORTED,
-			.message = "sk4 starts only the files of the engine so far" } );
+			.message = "sk4 doesn't start the game so far" } );
 	}
 
-	if ( needs == EDIT_NEEDS_NOTHING || fileSystem->IsInitialized() ) {
-		return {};
+	if ( needs >= EDIT_NEEDS_FILES && !fileSystem->IsInitialized() ) {
+		StartFiles( variables );
 	}
+	if ( needs >= EDIT_NEEDS_DECLS && !hasDecls ) {
+		StartDecls();
+		hasDecls = true;
+	}
+	return {};
+}
 
+/*
+================
+idToolEngine::StartFiles
+================
+*/
+void idToolEngine::StartFiles( const editVariables_t &variables ) {
 	for ( const auto &[name, value] : variables ) {
 		cvarSystem->SetCVarString( name.c_str(), value.c_str() );
 	}
@@ -141,7 +153,35 @@ std::expected<void, editError_t> idToolEngine::Start(
 	cvarSystem->SetCVarString( "fs_savepath", devpath[0] ? devpath : basepath );
 
 	fileSystem->Init();
-	return {};
+}
+
+/*
+================
+idToolEngine::StartDecls
+
+The decl manager and what the parsers ask for: images and models, which are
+not drawn. The game would register the rest of the folders, and load what an
+entityDef names
+================
+*/
+void idToolEngine::StartDecls() {
+	com_editors |= EDITOR_TOOL;
+	cvarSystem->SetCVarBool( "image_preload", false );
+
+	declManager->Init();
+	renderSystem->Init();
+
+	// these have their parser in the game, or none at all
+	declManager->RegisterDeclType(
+		"model", DECL_MODELDEF, idDeclAllocator<idDecl> );
+	declManager->RegisterDeclType(
+		"export", DECL_MODELEXPORT, idDeclAllocator<idDecl> );
+
+	// those that it has already are left alone
+	for ( const editDeclFolder_t &folder : EditDecl_Folders() ) {
+		declManager->RegisterDeclFolder(
+			folder.folder, folder.extension, folder.type );
+	}
 }
 
 std::vector<std::string> idToolEngine::TakeWarnings() {

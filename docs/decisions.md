@@ -469,3 +469,15 @@ something else than what would happen. A batch keeps its documents, so a dry
 run of many lines works, too.
 Passed over: `--dry-run` as a parameter that each operation has to respect; a
 copy of the project to try things in.
+
+## 57. Decls are an index of text, parsers only check
+
+To list, show and change a decl nobody has to parse it, only to know where it
+is. So `sk4` scans the text of all of them, 60 ms for the demo, and has no
+trouble with parsers that load media or are in the game. The inheritance of an
+`entityDef` is a few lines on top. Only `decl.check` starts the decl manager,
+with a flag that keeps an `entityDef` from asking the game for its media. The
+AAS compiler has one like it.
+Passed over: `idDeclManager` for everything, which keeps no places, forgets
+comments and doesn't see what isn't saved; loading the game module for the
+three folders that it registers, and with it entities, scripts and physics.

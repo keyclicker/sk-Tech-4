@@ -81,4 +81,8 @@ public:
 
 private:
 	idToolCommon toolCommon;
+	bool         hasDecls = false;
+
+	void StartFiles( const editVariables_t &variables );
+	void StartDecls();
 };

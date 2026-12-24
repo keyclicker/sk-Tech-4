@@ -23,9 +23,8 @@ four ways to call it.
   into text. No logic that the editor would miss.
 - `sk4` starts only the parts of the engine that an operation says it needs:
   nothing (5 ms), files (10 ms with the demo), decls or a running game. It has
-  an `idCommon` of its own for that (decision 52). Decls come with step 3 and
-  the game with step 4, until then an operation that needs them answers
-  `not-supported`.
+  an `idCommon` of its own for that (decision 52). The game comes with step 4,
+  until then an operation that needs it answers `not-supported`.
 
 ## Operations
 
@@ -109,6 +108,21 @@ JSON to a result or an error. They are in one table.
   be written, all of them are as they were.
 - Saving fails if the file has changed on disk since it was read. A file in a
   pk4 is read-only, a change makes a loose copy in the project.
+
+## Decls
+
+- `idEditDecls` is an index of the text of all decls, with their places:
+  12000 of the demo in 60 ms. Listing, showing and changing decls works on it,
+  so it needs no parsers, no media and no game (decision 57).
+- `idEditDeclFile` finds decls as the engine does, with its lexer. It opens
+  damaged files too, how else could they be repaired.
+- The first decl of a name counts, in the order in which the engine reads
+  folders and files. `decl.check` tells of those that it hides.
+- `decl.check` runs the parsers of the engine, on text that isn't saved, too.
+  A damaged decl is a result, `"valid": false`, not an error. The parser of
+  `model` is in the game: of these only the braces are checked.
+- `class.show` is an `entityDef` for whoever sets keys of an entity: `editor_*`
+  keys are the help and the types of others.
 
 ## Projects
 

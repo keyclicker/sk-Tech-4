@@ -12,6 +12,8 @@
 ==============================================================================
 */
 
+void Class_AddOperations( idEditOperationTable &table );
+void Decl_AddOperations( idEditOperationTable &table );
 void Engine_AddOperations( idEditOperationTable &table );
 void File_AddOperations( idEditOperationTable &table );
 void Project_AddOperations( idEditOperationTable &table );
@@ -21,6 +23,8 @@ ID_INLINE idEditOperationTable EditOperations_All() {
 
 	Project_AddOperations( table );
 	File_AddOperations( table );
+	Decl_AddOperations( table );
+	Class_AddOperations( table );
 	Engine_AddOperations( table );
 	return table;
 }

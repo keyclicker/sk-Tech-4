@@ -65,6 +65,52 @@ gets a file that takes its place. Needs the files of the engine. Changes files.
 - `path` (string, required): like `script/my_mod.script`
 - `text` (string, required): all of the file, in characters of Latin-1
 
+## `decl.types`
+
+The types of decls, and the folder and extension of files that have them.
+
+## `decl.list`
+
+List decls of the game and the project. Needs the files of the engine.
+
+- `pattern` (string, default `"*"`): for the whole name, `*` is any text and `?`
+  any character
+- `--type` (`table` or `material` or `skin` or `sound` or `entityDef` or
+  `mapDef` or `fx` or `particle` or `articulatedFigure` or `pda` or `email` or
+  `video` or `audio` or `model`): `sk4 decl types` tells what they are
+- `--from` (`all` or `project` or `game`, default `"all"`): files of the
+  project, files of the game, or both
+
+## `decl.show`
+
+The text of a decl, and where it is. For an entityDef also its keys, each with
+the entityDef that it comes from. Needs the files of the engine.
+
+- `type` (`table` or `material` or `skin` or `sound` or `entityDef` or `mapDef`
+  or `fx` or `particle` or `articulatedFigure` or `pda` or `email` or `video` or
+  `audio` or `model`, required): `sk4 decl types` tells what they are
+- `name` (string, required): like `textures/base_wall/lfwall13f3`
+
+## `decl.check`
+
+Parse decls as the engine does and tell what it doesn't like: one, those of a
+file, or all of the project. Of a `model` only the braces are checked. Needs the
+decls of the engine.
+
+- `--type` (`table` or `material` or `skin` or `sound` or `entityDef` or
+  `mapDef` or `fx` or `particle` or `articulatedFigure` or `pda` or `email` or
+  `video` or `audio` or `model`): `sk4 decl types` tells what they are
+- `--name` (string): of one decl, with its `type`
+- `--file` (string): like `materials/my_mod.mtr`
+
+## `class.show`
+
+What can be set on an entity of a class: the keys of its entityDef and of those
+it inherits from, with their types and help. A key that nobody has described has
+no type. Needs the files of the engine.
+
+- `name` (string, required): the classname, like `light`
+
 ## `engine.info`
 
 The version of the engine, and which game data and project are in use.
