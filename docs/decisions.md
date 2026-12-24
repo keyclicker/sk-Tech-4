@@ -241,25 +241,21 @@ a mismatch does not compile. A class's `EVENT( ... )` line sees only an
 startup, for all of them at once. Moving the 500 declarations to the headers
 would buy little for a change in every class.
 
-<<<<<<< HEAD
 ## 32. No GitHub CI
 
 The user turned it off. The same checks run locally, before a pull
 request and on the merged tree, where the game data and a GPU are too.
 The workflow file stays, disabled: `gh workflow enable CI` brings it back.
-=======
-## 32. The compiler vectorizes the inner loops
+
+## 33. The compiler vectorizes the inner loops
 
 `idSIMDProcessor` has one implementation, plain loops, so there is no
 dispatch by processor. Its file alone is built with `-O3`, and for wasm with
 `-msimd128`, which every browser with WebGPU has. Results stay the same to
 the bit: no `-ffast-math`, sums keep their order.
 Passed over: intrinsics, a second version to keep equal to this one.
-<<<<<<< HEAD
->>>>>>> bc8c9b5 (refactor(idlib): make vector loops up to 4x faster, drop the dispatch)
-=======
 
-## 33. The system's allocator, not id's
+## 34. The system's allocator, not id's
 
 `Mem_Alloc()` is `malloc()` with counters. id's heap, the string pool and
 the block allocators for triangles, sounds and events are gone: loading two
@@ -271,4 +267,10 @@ Strings can outlive `idLib::ShutDown()`.
 `idBlockAlloc` stays for small objects of one type.
 Passed over: another allocator from outside, as nothing measured asks for
 one.
->>>>>>> 754daed (refactor(idlib): load maps 10% faster with the system's allocator)
+
+## 35. `OrthogonalBasis` keeps id's sign error until stage 4
+
+`idVec3::OrthogonalBasis` is wrong for steep vectors, and ragdoll joints and
+parallel lights are built with it. A fix (#67) moved ragdolls by up to two
+units: the content was tuned with the error, so before the
+`stage-2-modernized-idtech4` tag it stays, pinned by a test.
