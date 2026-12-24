@@ -34,6 +34,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "../idlib/precompiled.h"
 
+#include <memory>
+#include <utility>
+
 #include "Model_local.h"
 // just for R_FreeWorldInteractions and R_CreateWorldInteractions
 #include "tr_local.h"
@@ -293,30 +296,27 @@ idRenderModel *idRenderModelManagerLocal::GetModel(
 
 	// see if we can load it
 
-	// determine which subclass of idRenderModel to initialize
+	// determine which subclass of idRenderModel to initialize, a file that
+	// can't be loaded may throw
 
-	idRenderModel *model;
+	std::unique_ptr<idRenderModel> model;
 
 	canonical.ExtractFileExtension( extension );
 
-	if ( ( extension.Icmp( "ase" ) == 0 ) || ( extension.Icmp( "lwo" ) == 0 )
-		|| ( extension.Icmp( "flt" ) == 0 ) ) {
-		model = new idRenderModelStatic;
-		model->InitFromFile( modelName );
-	} else if ( extension.Icmp( "ma" ) == 0 ) {
-		model = new idRenderModelStatic;
-		model->InitFromFile( modelName );
+	if ( extension.Icmp( "ase" ) == 0 || extension.Icmp( "lwo" ) == 0
+		|| extension.Icmp( "ma" ) == 0 ) {
+		model = std::make_unique<idRenderModelStatic>();
 	} else if ( extension.Icmp( MD5_MESH_EXT ) == 0 ) {
-		model = new idRenderModelMD5;
-		model->InitFromFile( modelName );
+		model = std::make_unique<idRenderModelMD5>();
 	} else if ( extension.Icmp( "md3" ) == 0 ) {
-		model = new idRenderModelMD3;
-		model->InitFromFile( modelName );
+		model = std::make_unique<idRenderModelMD3>();
 	} else if ( extension.Icmp( "prt" ) == 0 ) {
-		model = new idRenderModelPrt;
-		model->InitFromFile( modelName );
+		model = std::make_unique<idRenderModelPrt>();
 	} else if ( extension.Icmp( "liquid" ) == 0 ) {
-		model = new idRenderModelLiquid;
+		model = std::make_unique<idRenderModelLiquid>();
+	}
+
+	if ( model ) {
 		model->InitFromFile( modelName );
 	} else {
 		if ( extension.Length() ) {
@@ -327,25 +327,22 @@ idRenderModel *idRenderModelManagerLocal::GetModel(
 			return nullptr;
 		}
 
-		idRenderModelStatic *smodel = new idRenderModelStatic;
+		auto smodel = std::make_unique<idRenderModelStatic>();
 		smodel->InitEmpty( modelName );
 		smodel->MakeDefaultModel();
 
-		model = smodel;
+		model = std::move( smodel );
 	}
 
 	model->SetLevelLoadReferenced( true );
 
 	if ( !createIfNotFound && model->IsDefaultModel() ) {
-		delete model;
-		model = nullptr;
-
 		return nullptr;
 	}
 
-	AddModel( model );
-
-	return model;
+	idRenderModel *added = model.release();
+	AddModel( added );
+	return added;
 }
 
 /*

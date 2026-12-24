@@ -34,6 +34,9 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #pragma once
 
+#include <memory>
+#include <vector>
+
 /*
 ==============================================================================
 
@@ -42,103 +45,36 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ==============================================================================
 */
 
-struct maNodeHeader_t {
-	char name[128];
-	char parent[128];
-};
-
-struct maAttribHeader_t {
-	char name[128];
-	int  size;
-};
-
-struct maTransform_t {
-	idVec3         translate;
-	idVec3         rotate;
-	idVec3         scale;
-	maTransform_t *parent;
-};
-
 struct maFace_t {
 	int    edge[3];
 	int    vertexNum[3];
 	int    tVertexNum[3];
-	int    vertexColors[3];
+	int    vertexColors[3]; // negative without one
 	idVec3 vertexNormals[3];
 };
 
 struct maMesh_t {
-	// Transform to be applied
-	maTransform_t *transform;
-
-	// Verts
-	int     numVertexes;
-	idVec3 *vertexes;
-	int     numVertTransforms;
-	idVec4 *vertTransforms;
-	int     nextVertTransformIndex;
-
-	// Texture Coordinates
-	int     numTVertexes;
-	idVec2 *tvertexes;
-
-	// Edges
-	int     numEdges;
-	idVec3 *edges;
-
-	// Colors
-	int   numColors;
-	byte *colors;
-
-	// Faces
-	int       numFaces;
-	maFace_t *faces;
-
-	// Normals
-	int     numNormals;
-	idVec3 *normals;
-	bool    normalsParsed;
-	int     nextNormal;
+	std::vector<idVec3>   vertexes;
+	std::vector<idVec2>   tvertexes;
+	std::vector<idVec4>   colors;
+	std::vector<maFace_t> faces;
+	bool                  normalsParsed = false;
 };
 
 struct maMaterial_t {
-	char  name[128];
-	float uOffset,
-		vOffset; // max lets you offset by material without changing texCoords
-	float uTiling, vTiling; // multiply tex coords by this
-	float angle;            // in clockwise radians
+	idStr name;
 };
 
 struct maObject_t {
-	char name[128];
-	int  materialRef;
-	char materialName[128];
-
+	int      materialRef = -1;
 	maMesh_t mesh;
 };
 
-struct maFileNode_t {
-	char name[128];
-	char path[1024];
-};
-
-struct maMaterialNode_t {
-	char name[128];
-
-	maMaterialNode_t *child;
-	maFileNode_t     *file;
-};
-
 struct maModel_t {
-	ID_TIME_T                    timeStamp;
-	idList<maMaterial_t *>       materials;
-	idList<maObject_t *>         objects;
-	idHashTable<maTransform_t *> transforms;
-
-	// Material Resolution
-	idHashTable<maFileNode_t *>     fileNodes;
-	idHashTable<maMaterialNode_t *> materialNodes;
+	ID_TIME_T                 timeStamp = 0;
+	std::vector<maMaterial_t> materials;
+	std::vector<maObject_t>   objects;
 };
 
-maModel_t *MA_Load( const char *fileName );
-void MA_Free( maModel_t *ma );
+// null, with a warning, when there is no such file or it is damaged
+std::unique_ptr<maModel_t> MA_Load( const char *fileName );

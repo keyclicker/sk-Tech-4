@@ -332,3 +332,16 @@ there is a core dump and an honest exit code.
 Passed over: id's way, `common->Quit()` out of the handler, which ran the
 whole shutdown on broken memory and, for a signal in the middle of SDL's
 event loop, inside SDL.
+
+## 42. The LightWave loader reads only what is drawn
+
+It takes points, polygons, texture coordinates, colors, and the name, color
+and smoothing of the surfaces, and skips the rest of the file. id's was the
+sample of the LightWave SDK: it also built the envelopes, clips, textures
+and shaders, 3500 lines without a bounds check, and freed them again unread.
+Every static model of the demo comes out the same to the last bit.
+Passed over: bounds checks for all of the sample.
+
+A static model that is damaged is a warning and the default model, in every
+format. `.flt` height maps are gone, an experiment that only drew the
+default material.

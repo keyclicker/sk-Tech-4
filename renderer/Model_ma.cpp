@@ -36,6 +36,11 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 
 #include "Model_ma.h"
 
+#include <deque>
+#include <string>
+#include <unordered_map>
+#include <utility>
+
 /*
 ======================================================================
 
@@ -44,48 +49,169 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ======================================================================
 */
 
-#define MA_VERBOSE( x )           \
-	{                             \
-		if ( maGlobal.verbose ) { \
-			common->Printf x;     \
-		}                         \
-	}
-
-// working variables used during parsing
-struct ma_t {
-	bool        verbose;
-	maModel_t  *model;
-	maObject_t *currentObject;
+struct maTransform_t {
+	idVec3               translate = idVec3( 0.0f, 0.0f, 0.0f );
+	idVec3               rotate = idVec3( 0.0f, 0.0f, 0.0f );
+	idVec3               scale = idVec3( 1.0f, 1.0f, 1.0f );
+	const maTransform_t *parent = nullptr;
 };
 
-static ma_t maGlobal;
+// a file, or a material that leads to one
+struct maMaterialNode_t {
+	idStr                   path; // of a file
+	const maMaterialNode_t *child = nullptr;
+	const maMaterialNode_t *file = nullptr;
+};
 
-void MA_ParseNodeHeader( idParser &parser, maNodeHeader_t *header ) {
-	memset( header, 0, sizeof( maNodeHeader_t ) );
+struct maNodeHeader_t {
+	idStr name;
+	idStr parent;
+};
 
-	idToken token;
+struct maAttribHeader_t {
+	idStr name;
+	int   size = 0;
+};
+
+// what is only needed until the mesh is complete
+struct maMeshNode_t {
+	idStr                name;
+	idStr                materialName;
+	const maTransform_t *transform = nullptr;
+
+	std::vector<idVec4> vertTransforms; // w is the vertex
+	std::vector<idVec3> edges;          // two vertexes, and 1 for a smooth one
+	std::vector<idVec3> normals;
+};
+
+class idMAParser {
+public:
+	idMAParser( const char *buffer, int length, const char *fileName );
+
+	// throws idException when the file makes no sense
+	std::unique_ptr<maModel_t> Parse();
+
+private:
+	idParser parser;
+	int      length; // of the file
+
+	std::unique_ptr<maModel_t> model;
+	std::vector<maMeshNode_t>  meshNodes; // for each object of the model
+
+	// a later node can take the name of an earlier one, which its children
+	// still point to
+	std::deque<maTransform_t>                        transforms;
+	std::unordered_map<std::string, maTransform_t *> transformNames;
+
+	std::deque<maMaterialNode_t>                        materialNodes;
+	std::unordered_map<std::string, maMaterialNode_t *> materialNames;
+	std::unordered_map<std::string, maMaterialNode_t *> fileNames;
+
+	// the one that is being read
+	maMesh_t &Mesh() { return model->objects.back().mesh; }
+	maMeshNode_t &MeshNode() { return meshNodes.back(); }
+
+	[[noreturn]] void Error( const char *text ) const;
+
+	bool IsNodeComplete( const idToken &token );
+	bool NextAttribute();
+	maNodeHeader_t ParseNodeHeader();
+	maAttribHeader_t ParseAttribHeader();
+	bool ParseHeaderIndex( const maAttribHeader_t &header, int &minIndex,
+		int &maxIndex, const char *skipString = nullptr );
+	void SkipType( const char *type );
+	idVec3 ParsePosition();
+	idVec3 ParseVec3();
+
+	template<class T>
+	bool ParseRange( const maAttribHeader_t &header, std::vector<T> &list,
+		int &minIndex, int &maxIndex, const char *skipString = nullptr );
+
+	void ParseCreateNode();
+	void ParseConnectAttr();
+	void ParseTransform();
+	void ParseFileNode();
+	void ParseMaterialNode();
+
+	void ParseMesh();
+	void ParseVertex( const maAttribHeader_t &header );
+	void ParseVertexTransforms( const maAttribHeader_t &header );
+	void ParseEdge( const maAttribHeader_t &header );
+	void ParseNormal( const maAttribHeader_t &header );
+	void ParseFace( const maAttribHeader_t &header );
+	void ParseColor( const maAttribHeader_t &header );
+	void ParseTVert( const maAttribHeader_t &header );
+
+	const idVec3 &FaceEdge( const maFace_t &face, int num ) const;
+	bool GetSharedNormal( int faceNum, int vertNum, idVec3 &normal );
+	void FinishMesh();
+	void ApplyTransformation( maMesh_t &mesh, const maTransform_t *transform );
+	int AddMaterial( const idStr &materialName );
+};
+
+/*
+=================
+idMAParser::idMAParser
+=================
+*/
+idMAParser::idMAParser( const char *buffer, int length, const char *fileName )
+	: length( length ) {
+	parser.SetFlags( LEXFL_NOSTRINGCONCAT );
+	parser.LoadMemory( buffer, length, fileName );
+}
+
+void idMAParser::Error( const char *text ) const {
+	throw idException( text );
+}
+
+// The node with a name, null without one
+template<class T>
+static T *MA_FindNode(
+	const std::unordered_map<std::string, T *> &nodes, const idStr &name ) {
+	const auto node = nodes.find( name.c_str() );
+	return node != nodes.end() ? node->second : nullptr;
+}
+
+/*
+=================
+idMAParser::ParseNodeHeader
+=================
+*/
+maNodeHeader_t idMAParser::ParseNodeHeader() {
+	maNodeHeader_t header;
+	idToken        token;
+
 	while ( parser.ReadToken( &token ) ) {
 		if ( !token.Icmp( "-" ) ) {
 			parser.ReadToken( &token );
 			if ( !token.Icmp( "n" ) ) {
 				parser.ReadToken( &token );
-				strcpy( header->name, token.c_str() );
+				header.name = token;
 			} else if ( !token.Icmp( "p" ) ) {
 				parser.ReadToken( &token );
-				strcpy( header->parent, token.c_str() );
+				header.parent = token;
 			}
 		} else if ( !token.Icmp( ";" ) ) {
 			break;
 		}
 	}
+	return header;
 }
 
-bool MA_ParseHeaderIndex( maAttribHeader_t *header, int &minIndex,
-	int &maxIndex, const char *headerType, const char *skipString ) {
+/*
+=================
+idMAParser::ParseHeaderIndex
+
+Reads the "[first:last]" of an attribute, false when there is none
+=================
+*/
+bool idMAParser::ParseHeaderIndex( const maAttribHeader_t &header,
+	int &minIndex, int &maxIndex, const char *skipString ) {
 	idParser miniParse;
 	idToken  token;
 
-	miniParse.LoadMemory( header->name, strlen( header->name ), headerType );
+	miniParse.LoadMemory(
+		header.name, header.name.Length(), "MayaAttributeHeader" );
 	if ( skipString ) {
 		miniParse.SkipUntilString( skipString );
 	}
@@ -101,295 +227,242 @@ bool MA_ParseHeaderIndex( maAttribHeader_t *header, int &minIndex,
 	} else {
 		maxIndex = miniParse.ParseInt();
 	}
+
+	// Every element takes some text
+	if ( minIndex < 0 || maxIndex >= length ) {
+		Error( va( "bad index in '%s'", header.name.c_str() ) );
+	}
 	return true;
 }
 
-bool MA_ParseAttribHeader( idParser &parser, maAttribHeader_t *header ) {
-	idToken token;
+/*
+=================
+idMAParser::ParseRange
 
-	memset( header, 0, sizeof( maAttribHeader_t ) );
+Makes room for the elements an attribute has, false when it has none
+=================
+*/
+template<class T>
+bool idMAParser::ParseRange( const maAttribHeader_t &header,
+	std::vector<T> &list, int &minIndex, int &maxIndex,
+	const char *skipString ) {
+	if ( !ParseHeaderIndex( header, minIndex, maxIndex, skipString ) ) {
+		return false;
+	}
+
+	if ( maxIndex >= static_cast<int>( list.size() ) ) {
+		list.resize( Max( maxIndex + 1, Min( header.size, length ) ) );
+	}
+	return true;
+}
+
+maAttribHeader_t idMAParser::ParseAttribHeader() {
+	maAttribHeader_t header;
+	idToken          token;
 
 	parser.ReadToken( &token );
 	if ( !token.Icmp( "-" ) ) {
 		parser.ReadToken( &token );
 		if ( !token.Icmp( "s" ) ) {
-			header->size = parser.ParseInt();
+			header.size = parser.ParseInt();
 			parser.ReadToken( &token );
 		}
 	}
-	strcpy( header->name, token.c_str() );
-	return true;
+	header.name = token;
+	return header;
 }
 
-bool MA_ReadVec3( idParser &parser, idVec3 &vec ) {
-	idToken token;
+/*
+=================
+idMAParser::SkipType
+
+Skips the "-type name" some attributes have before their data
+=================
+*/
+void idMAParser::SkipType( const char *type ) {
+	idToken dash, token;
+
+	parser.ReadToken( &dash );
+	if ( !dash.Icmp( "-" ) ) {
+		parser.ReadToken( &token );
+		if ( !token.Icmp( "type" ) ) {
+			parser.SkipUntilString( type );
+			return;
+		}
+		parser.UnreadToken( &token );
+	}
+	parser.UnreadToken( &dash );
+}
+
+// We need to flip y and z because of the maya coordinate system
+idVec3 idMAParser::ParsePosition() {
+	idVec3 vec;
+
+	vec.x = parser.ParseFloat();
+	vec.z = parser.ParseFloat();
+	vec.y = -parser.ParseFloat();
+	return vec;
+}
+
+idVec3 idMAParser::ParseVec3() {
 	if ( !parser.SkipUntilString( "double3" ) ) {
-		throw idException(
-			va( "Maya Loader '%s': Invalid Vec3", parser.GetFileName() ) );
-		return false;
+		Error( "invalid vector" );
 	}
 
-	// We need to flip y and z because of the maya coordinate system
+	idVec3 vec;
+
 	vec.x = parser.ParseFloat();
 	vec.z = parser.ParseFloat();
 	vec.y = parser.ParseFloat();
-
-	return true;
+	return vec;
 }
 
-bool IsNodeComplete( idToken &token ) {
-	if ( !token.Icmp( "createNode" ) || !token.Icmp( "connectAttr" )
-		|| !token.Icmp( "select" ) ) {
-		return true;
+/*
+=================
+idMAParser::IsNodeComplete
+
+The token that starts the next node is left for the next one
+=================
+*/
+bool idMAParser::IsNodeComplete( const idToken &token ) {
+	return !token.Icmp( "createNode" ) || !token.Icmp( "connectAttr" )
+		|| !token.Icmp( "select" );
+}
+
+/*
+=================
+idMAParser::NextAttribute
+
+Goes past the next setAttr of the node, false when there is no other
+=================
+*/
+bool idMAParser::NextAttribute() {
+	idToken token;
+
+	while ( parser.ReadToken( &token ) ) {
+		if ( IsNodeComplete( token ) ) {
+			parser.UnreadToken( &token );
+			return false;
+		}
+		if ( !token.Icmp( "setAttr" ) ) {
+			return true;
+		}
 	}
 	return false;
 }
 
-bool MA_ParseTransform( idParser &parser ) {
-	maNodeHeader_t header;
-	maTransform_t *transform;
-	memset( &header, 0, sizeof( header ) );
+void idMAParser::ParseTransform() {
+	const maNodeHeader_t header = ParseNodeHeader();
+	maTransform_t        transform;
 
-	// Allocate room for the transform
-	transform = (maTransform_t *)Mem_Alloc( sizeof( maTransform_t ) );
-	memset( transform, 0, sizeof( maTransform_t ) );
-	transform->scale.x = transform->scale.y = transform->scale.z = 1;
+	while ( NextAttribute() ) {
+		idToken token;
 
-	// Get the header info from the transform
-	MA_ParseNodeHeader( parser, &header );
-
-	// Read the transform attributes
-	idToken token;
-	while ( parser.ReadToken( &token ) ) {
-		if ( IsNodeComplete( token ) ) {
-			parser.UnreadToken( &token );
-			break;
-		}
-		if ( !token.Icmp( "setAttr" ) ) {
-			parser.ReadToken( &token );
-			if ( !token.Icmp( ".t" ) ) {
-				if ( !MA_ReadVec3( parser, transform->translate ) ) {
-					return false;
-				}
-				transform->translate.y *= -1;
-			} else if ( !token.Icmp( ".r" ) ) {
-				if ( !MA_ReadVec3( parser, transform->rotate ) ) {
-					return false;
-				}
-			} else if ( !token.Icmp( ".s" ) ) {
-				if ( !MA_ReadVec3( parser, transform->scale ) ) {
-					return false;
-				}
-			} else {
-				parser.SkipRestOfLine();
-			}
-		}
-	}
-
-	if ( header.parent[0] != 0 ) {
-		// Find the parent
-		maTransform_t **parent;
-		maGlobal.model->transforms.Get( header.parent, &parent );
-		if ( parent ) {
-			transform->parent = *parent;
-		}
-	}
-
-	// Add this transform to the list
-	maGlobal.model->transforms.Set( header.name, transform );
-	return true;
-}
-
-bool MA_ParseVertex( idParser &parser, maAttribHeader_t *header ) {
-	maMesh_t *pMesh = &maGlobal.currentObject->mesh;
-	idToken   token;
-
-	// Allocate enough space for all the verts if this is the first attribute
-	// for verticies
-	if ( !pMesh->vertexes ) {
-		pMesh->numVertexes = header->size;
-		pMesh->vertexes =
-			(idVec3 *)Mem_Alloc( sizeof( idVec3 ) * pMesh->numVertexes );
-	}
-
-	// Get the start and end index for this attribute
-	int minIndex, maxIndex;
-	if ( !MA_ParseHeaderIndex(
-			 header, minIndex, maxIndex, "VertexHeader", nullptr ) ) {
-		// This was just a header
-		return true;
-	}
-
-	// Read each vert
-	for ( int i = minIndex; i <= maxIndex; i++ ) {
-		pMesh->vertexes[i].x = parser.ParseFloat();
-		pMesh->vertexes[i].z = parser.ParseFloat();
-		pMesh->vertexes[i].y = -parser.ParseFloat();
-	}
-
-	return true;
-}
-
-bool MA_ParseVertexTransforms( idParser &parser, maAttribHeader_t *header ) {
-	maMesh_t *pMesh = &maGlobal.currentObject->mesh;
-	idToken   token;
-
-	// Allocate enough space for all the verts if this is the first attribute
-	// for verticies
-	if ( !pMesh->vertTransforms ) {
-		if ( header->size == 0 ) {
-			header->size = 1;
-		}
-
-		pMesh->numVertTransforms = header->size;
-		pMesh->vertTransforms =
-			(idVec4 *)Mem_Alloc( sizeof( idVec4 ) * pMesh->numVertTransforms );
-		pMesh->nextVertTransformIndex = 0;
-	}
-
-	// Get the start and end index for this attribute
-	int minIndex, maxIndex;
-	if ( !MA_ParseHeaderIndex(
-			 header, minIndex, maxIndex, "VertexTransformHeader", nullptr ) ) {
-		// This was just a header
-		return true;
-	}
-
-	parser.ReadToken( &token );
-	if ( !token.Icmp( "-" ) ) {
-		idToken tk2;
-		parser.ReadToken( &tk2 );
-		if ( !tk2.Icmp( "type" ) ) {
-			parser.SkipUntilString( "float3" );
+		parser.ReadToken( &token );
+		if ( !token.Icmp( ".t" ) ) {
+			transform.translate = ParseVec3();
+			transform.translate.y *= -1;
+		} else if ( !token.Icmp( ".r" ) ) {
+			transform.rotate = ParseVec3();
+		} else if ( !token.Icmp( ".s" ) ) {
+			transform.scale = ParseVec3();
 		} else {
-			parser.UnreadToken( &tk2 );
-			parser.UnreadToken( &token );
+			parser.SkipRestOfLine();
 		}
-	} else {
-		parser.UnreadToken( &token );
 	}
 
-	// Read each vert
-	for ( int i = minIndex; i <= maxIndex; i++ ) {
-		pMesh->vertTransforms[pMesh->nextVertTransformIndex].x =
-			parser.ParseFloat();
-		pMesh->vertTransforms[pMesh->nextVertTransformIndex].z =
-			parser.ParseFloat();
-		pMesh->vertTransforms[pMesh->nextVertTransformIndex].y =
-			-parser.ParseFloat();
+	transform.parent = MA_FindNode( transformNames, header.parent );
 
-		// w hold the vert index
-		pMesh->vertTransforms[pMesh->nextVertTransformIndex].w = i;
-
-		pMesh->nextVertTransformIndex++;
-	}
-
-	return true;
+	transforms.push_back( transform );
+	transformNames[header.name.c_str()] = &transforms.back();
 }
 
-bool MA_ParseEdge( idParser &parser, maAttribHeader_t *header ) {
-	maMesh_t *pMesh = &maGlobal.currentObject->mesh;
-	idToken   token;
+void idMAParser::ParseVertex( const maAttribHeader_t &header ) {
+	std::vector<idVec3> &vertexes = Mesh().vertexes;
 
-	// Allocate enough space for all the verts if this is the first attribute
-	// for verticies
-	if ( !pMesh->edges ) {
-		pMesh->numEdges = header->size;
-		pMesh->edges =
-			(idVec3 *)Mem_Alloc( sizeof( idVec3 ) * pMesh->numEdges );
-	}
-
-	// Get the start and end index for this attribute
 	int minIndex, maxIndex;
-	if ( !MA_ParseHeaderIndex(
-			 header, minIndex, maxIndex, "EdgeHeader", nullptr ) ) {
-		// This was just a header
-		return true;
+	if ( !ParseRange( header, vertexes, minIndex, maxIndex ) ) {
+		return;
 	}
 
-	// Read each vert
 	for ( int i = minIndex; i <= maxIndex; i++ ) {
-		pMesh->edges[i].x = parser.ParseFloat();
-		pMesh->edges[i].y = parser.ParseFloat();
-		pMesh->edges[i].z = parser.ParseFloat();
+		vertexes[i] = ParsePosition();
 	}
-
-	return true;
 }
 
-bool MA_ParseNormal( idParser &parser, maAttribHeader_t *header ) {
-	maMesh_t *pMesh = &maGlobal.currentObject->mesh;
-	idToken   token;
-
-	// Allocate enough space for all the verts if this is the first attribute
-	// for verticies
-	if ( !pMesh->normals ) {
-		pMesh->numNormals = header->size;
-		pMesh->normals =
-			(idVec3 *)Mem_Alloc( sizeof( idVec3 ) * pMesh->numNormals );
-	}
-
-	// Get the start and end index for this attribute
+void idMAParser::ParseVertexTransforms( const maAttribHeader_t &header ) {
 	int minIndex, maxIndex;
-	if ( !MA_ParseHeaderIndex(
-			 header, minIndex, maxIndex, "NormalHeader", nullptr ) ) {
-		// This was just a header
-		return true;
+	if ( !ParseHeaderIndex( header, minIndex, maxIndex ) ) {
+		return;
 	}
 
-	parser.ReadToken( &token );
-	if ( !token.Icmp( "-" ) ) {
-		idToken tk2;
-		parser.ReadToken( &tk2 );
-		if ( !tk2.Icmp( "type" ) ) {
-			parser.SkipUntilString( "float3" );
-		} else {
-			parser.UnreadToken( &tk2 );
-			parser.UnreadToken( &token );
-		}
-	} else {
-		parser.UnreadToken( &token );
-	}
+	SkipType( "float3" );
 
-	// Read each vert
 	for ( int i = minIndex; i <= maxIndex; i++ ) {
-		pMesh->normals[i].x = parser.ParseFloat();
+		const idVec3 offset = ParsePosition();
 
+		MeshNode().vertTransforms.emplace_back(
+			offset.x, offset.y, offset.z, i );
+	}
+}
+
+void idMAParser::ParseEdge( const maAttribHeader_t &header ) {
+	std::vector<idVec3> &edges = MeshNode().edges;
+
+	int minIndex, maxIndex;
+	if ( !ParseRange( header, edges, minIndex, maxIndex ) ) {
+		return;
+	}
+
+	for ( int i = minIndex; i <= maxIndex; i++ ) {
+		edges[i].x = parser.ParseFloat();
+		edges[i].y = parser.ParseFloat();
+		edges[i].z = parser.ParseFloat();
+	}
+}
+
+void idMAParser::ParseNormal( const maAttribHeader_t &header ) {
+	std::vector<idVec3> &normals = MeshNode().normals;
+
+	int minIndex, maxIndex;
+	if ( !ParseRange( header, normals, minIndex, maxIndex ) ) {
+		return;
+	}
+
+	SkipType( "float3" );
+
+	for ( int i = minIndex; i <= maxIndex; i++ ) {
 		// Adjust the normals for the change in coordinate systems
-		pMesh->normals[i].z = parser.ParseFloat();
-		pMesh->normals[i].y = -parser.ParseFloat();
-
-		pMesh->normals[i].Normalize();
+		normals[i] = ParsePosition();
+		normals[i].Normalize();
 	}
 
-	pMesh->normalsParsed = true;
-	pMesh->nextNormal = 0;
-
-	return true;
+	Mesh().normalsParsed = true;
 }
 
-bool MA_ParseFace( idParser &parser, maAttribHeader_t *header ) {
-	maMesh_t *pMesh = &maGlobal.currentObject->mesh;
-	idToken   token;
+void idMAParser::ParseFace( const maAttribHeader_t &header ) {
+	std::vector<maFace_t> &faces = Mesh().faces;
 
-	// Allocate enough space for all the verts if this is the first attribute
-	// for verticies
-	if ( !pMesh->faces ) {
-		pMesh->numFaces = header->size;
-		pMesh->faces =
-			(maFace_t *)Mem_Alloc( sizeof( maFace_t ) * pMesh->numFaces );
-	}
-
-	// Get the start and end index for this attribute
 	int minIndex, maxIndex;
-	if ( !MA_ParseHeaderIndex(
-			 header, minIndex, maxIndex, "FaceHeader", nullptr ) ) {
-		// This was just a header
-		return true;
+	if ( !ParseRange( header, faces, minIndex, maxIndex ) ) {
+		return;
 	}
 
-	// Read the face data
-	int currentFace = minIndex - 1;
+	// The three numbers of the current face
+	int  currentFace = minIndex - 1;
+	auto parseCorners = [&]( int ( maFace_t::*corners )[3], const char *what ) {
+		if ( parser.ParseInt() != 3 ) {
+			Error( va( "%s is not for a triangle", what ) );
+		}
+		if ( currentFace < minIndex || currentFace > maxIndex ) {
+			Error( va( "%s of no face", what ) );
+		}
+		for ( int &corner : faces[currentFace].*corners ) {
+			corner = parser.ParseInt();
+		}
+	};
+
+	idToken token;
 	while ( parser.ReadToken( &token ) ) {
 		if ( IsNodeComplete( token ) ) {
 			parser.UnreadToken( &token );
@@ -397,509 +470,335 @@ bool MA_ParseFace( idParser &parser, maAttribHeader_t *header ) {
 		}
 
 		if ( !token.Icmp( "f" ) ) {
-			int count = parser.ParseInt();
-			if ( count != 3 ) {
-				throw idException(
-					va( "Maya Loader '%s': Face is not a triangle.",
-						parser.GetFileName() ) );
-				return false;
-			}
 			// Increment the face number because a new face always starts with
 			// an "f" token
 			currentFace++;
 
 			// We cannot reorder edges until later because the normal processing
 			// assumes the edges are in the original order
-			pMesh->faces[currentFace].edge[0] = parser.ParseInt();
-			pMesh->faces[currentFace].edge[1] = parser.ParseInt();
-			pMesh->faces[currentFace].edge[2] = parser.ParseInt();
+			parseCorners( &maFace_t::edge, "face" );
 
-			// Some more init stuff
-			pMesh->faces[currentFace].vertexColors[0] =
-				pMesh->faces[currentFace].vertexColors[1] =
-					pMesh->faces[currentFace].vertexColors[2] = -1;
-
+			for ( int &color : faces[currentFace].vertexColors ) {
+				color = -1;
+			}
 		} else if ( !token.Icmp( "mu" ) ) {
-			int uvstIndex = parser.ParseInt();
-			int count = parser.ParseInt();
-			if ( count != 3 ) {
-				throw idException(
-					va( "Maya Loader '%s': Invalid texture coordinates.",
-						parser.GetFileName() ) );
-				return false;
-			}
-			pMesh->faces[currentFace].tVertexNum[0] = parser.ParseInt();
-			pMesh->faces[currentFace].tVertexNum[1] = parser.ParseInt();
-			pMesh->faces[currentFace].tVertexNum[2] = parser.ParseInt();
-
+			parser.ParseInt(); // the set of texture coordinates
+			parseCorners( &maFace_t::tVertexNum, "texture coordinate" );
 		} else if ( !token.Icmp( "mf" ) ) {
-			int count = parser.ParseInt();
-			if ( count != 3 ) {
-				throw idException(
-					va( "Maya Loader '%s': Invalid texture coordinates.",
-						parser.GetFileName() ) );
-				return false;
-			}
-			pMesh->faces[currentFace].tVertexNum[0] = parser.ParseInt();
-			pMesh->faces[currentFace].tVertexNum[1] = parser.ParseInt();
-			pMesh->faces[currentFace].tVertexNum[2] = parser.ParseInt();
-
+			parseCorners( &maFace_t::tVertexNum, "texture coordinate" );
 		} else if ( !token.Icmp( "fc" ) ) {
-			int count = parser.ParseInt();
-			if ( count != 3 ) {
-				throw idException(
-					va( "Maya Loader '%s': Invalid vertex color.",
-						parser.GetFileName() ) );
-				return false;
-			}
-			pMesh->faces[currentFace].vertexColors[0] = parser.ParseInt();
-			pMesh->faces[currentFace].vertexColors[1] = parser.ParseInt();
-			pMesh->faces[currentFace].vertexColors[2] = parser.ParseInt();
+			parseCorners( &maFace_t::vertexColors, "vertex color" );
 		}
 	}
-
-	return true;
 }
 
-bool MA_ParseColor( idParser &parser, maAttribHeader_t *header ) {
-	maMesh_t *pMesh = &maGlobal.currentObject->mesh;
-	idToken   token;
+void idMAParser::ParseColor( const maAttribHeader_t &header ) {
+	std::vector<idVec4> &colors = Mesh().colors;
 
-	// Allocate enough space for all the verts if this is the first attribute
-	// for verticies
-	if ( !pMesh->colors ) {
-		pMesh->numColors = header->size;
-		pMesh->colors =
-			(byte *)Mem_Alloc( sizeof( byte ) * pMesh->numColors * 4 );
-	}
-
-	// Get the start and end index for this attribute
 	int minIndex, maxIndex;
-	if ( !MA_ParseHeaderIndex(
-			 header, minIndex, maxIndex, "ColorHeader", nullptr ) ) {
-		// This was just a header
-		return true;
+	if ( !ParseRange( header, colors, minIndex, maxIndex ) ) {
+		return;
 	}
 
-	// Read each vert
 	for ( int i = minIndex; i <= maxIndex; i++ ) {
-		pMesh->colors[i * 4] = parser.ParseFloat() * 255;
-		pMesh->colors[i * 4 + 1] = parser.ParseFloat() * 255;
-		pMesh->colors[i * 4 + 2] = parser.ParseFloat() * 255;
-		pMesh->colors[i * 4 + 3] = parser.ParseFloat() * 255;
+		for ( int j = 0; j < 4; j++ ) {
+			colors[i][j] = parser.ParseFloat();
+		}
 	}
-
-	return true;
 }
 
-bool MA_ParseTVert( idParser &parser, maAttribHeader_t *header ) {
-	maMesh_t *pMesh = &maGlobal.currentObject->mesh;
-	idToken   token;
-
+void idMAParser::ParseTVert( const maAttribHeader_t &header ) {
 	// This is not the texture coordinates. It is just the name so ignore it
-	if ( strstr( header->name, "uvsn" ) ) {
-		return true;
+	if ( header.name.Find( "uvsn" ) != -1 ) {
+		return;
 	}
 
-	// Allocate enough space for all the data
-	if ( !pMesh->tvertexes ) {
-		pMesh->numTVertexes = header->size;
-		pMesh->tvertexes =
-			(idVec2 *)Mem_Alloc( sizeof( idVec2 ) * pMesh->numTVertexes );
-	}
+	std::vector<idVec2> &tvertexes = Mesh().tvertexes;
 
-	// Get the start and end index for this attribute
 	int minIndex, maxIndex;
-	if ( !MA_ParseHeaderIndex(
-			 header, minIndex, maxIndex, "TextureCoordHeader", "uvsp" ) ) {
-		// This was just a header
-		return true;
+	if ( !ParseRange( header, tvertexes, minIndex, maxIndex, "uvsp" ) ) {
+		return;
 	}
 
-	parser.ReadToken( &token );
-	if ( !token.Icmp( "-" ) ) {
-		idToken tk2;
-		parser.ReadToken( &tk2 );
-		if ( !tk2.Icmp( "type" ) ) {
-			parser.SkipUntilString( "float2" );
-		} else {
-			parser.UnreadToken( &tk2 );
-			parser.UnreadToken( &token );
-		}
-	} else {
-		parser.UnreadToken( &token );
-	}
+	SkipType( "float2" );
 
-	// Read each tvert
 	for ( int i = minIndex; i <= maxIndex; i++ ) {
-		pMesh->tvertexes[i].x = parser.ParseFloat();
-		pMesh->tvertexes[i].y = 1.0f - parser.ParseFloat();
+		tvertexes[i].x = parser.ParseFloat();
+		tvertexes[i].y = 1.0f - parser.ParseFloat();
 	}
-
-	return true;
 }
 
 /*
- *	Quick check to see if the vert participates in a shared normal
- */
-bool MA_QuickIsVertShared( int faceIndex, int vertIndex ) {
-	maMesh_t *pMesh = &maGlobal.currentObject->mesh;
-	int       vertNum = pMesh->faces[faceIndex].vertexNum[vertIndex];
+=================
+idMAParser::FaceEdge
 
-	for ( int i = 0; i < 3; i++ ) {
-		int edge = pMesh->faces[faceIndex].edge[i];
-		if ( edge < 0 ) {
-			edge = idMath::Fabs( edge ) - 1;
-		}
-		if ( pMesh->edges[edge].z == 1
-			&& ( pMesh->edges[edge].x == vertNum
-				|| pMesh->edges[edge].y == vertNum ) ) {
-			return true;
+A negative number is an edge the other way around
+=================
+*/
+const idVec3 &idMAParser::FaceEdge( const maFace_t &face, int num ) const {
+	const std::vector<idVec3> &edges = meshNodes.back().edges;
+
+	const int edge =
+		face.edge[num] < 0 ? -( face.edge[num] + 1 ) : face.edge[num];
+	if ( edge >= static_cast<int>( edges.size() ) ) {
+		Error( va( "bad edge index %i", face.edge[num] ) );
+	}
+	return edges[edge];
+}
+
+/*
+=================
+idMAParser::GetSharedNormal
+
+The normal of an earlier face, when a smooth edge joins this one to it
+=================
+*/
+bool idMAParser::GetSharedNormal( int faceNum, int vertNum, idVec3 &normal ) {
+	const std::vector<maFace_t> &faces = Mesh().faces;
+	const int                    vertex = faces[faceNum].vertexNum[vertNum];
+
+	// Find a smooth edge on this face that contains the vert
+	bool isShared = false;
+	for ( int i = 0; i < 3 && !isShared; i++ ) {
+		const idVec3 &edge = FaceEdge( faces[faceNum], i );
+
+		isShared = edge.z == 1 && ( edge.x == vertex || edge.y == vertex );
+	}
+	if ( !isShared ) {
+		return false;
+	}
+
+	// The last face before this one that has the vert
+	for ( int i = faceNum - 1; i >= 0; i-- ) {
+		for ( int j = 0; j < 3; j++ ) {
+			if ( faces[i].vertexNum[j] == vertex ) {
+				normal = faces[i].vertexNormals[j];
+				return true;
+			}
 		}
 	}
 	return false;
 }
 
-void MA_GetSharedFace(
-	int faceIndex, int vertIndex, int &sharedFace, int &sharedVert ) {
-	maMesh_t *pMesh = &maGlobal.currentObject->mesh;
-	int       vertNum = pMesh->faces[faceIndex].vertexNum[vertIndex];
-
-	sharedFace = -1;
-	sharedVert = -1;
-
-	// Find a shared edge on this face that contains the specified vert
-	for ( int edgeIndex = 0; edgeIndex < 3; edgeIndex++ ) {
-		int edge = pMesh->faces[faceIndex].edge[edgeIndex];
-		if ( edge < 0 ) {
-			edge = idMath::Fabs( edge ) - 1;
-		}
-
-		if ( pMesh->edges[edge].z == 1
-			&& ( pMesh->edges[edge].x == vertNum
-				|| pMesh->edges[edge].y == vertNum ) ) {
-			for ( int i = 0; i < faceIndex; i++ ) {
-				for ( int j = 0; j < 3; j++ ) {
-					if ( pMesh->faces[i].vertexNum[j] == vertNum ) {
-						sharedFace = i;
-						sharedVert = j;
-						break;
-					}
-				}
-			}
-		}
-		if ( sharedFace != -1 ) {
-			break;
-		}
-	}
-}
-
-void MA_ParseMesh( idParser &parser ) {
-	maObject_t *object;
-	object = (maObject_t *)Mem_Alloc( sizeof( maObject_t ) );
-	memset( object, 0, sizeof( maObject_t ) );
-	maGlobal.model->objects.Append( object );
-	maGlobal.currentObject = object;
-	object->materialRef = -1;
-
-	// Get the header info from the mesh
-	maNodeHeader_t header;
-	MA_ParseNodeHeader( parser, &header );
-
-	// Find my parent
-	if ( header.parent[0] != 0 ) {
-		// Find the parent
-		maTransform_t **parent;
-		maGlobal.model->transforms.Get( header.parent, &parent );
-		if ( parent ) {
-			maGlobal.currentObject->mesh.transform = *parent;
-		}
-	}
-
-	strcpy( object->name, header.name );
-
-	// Read the transform attributes
-	idToken token;
-	while ( parser.ReadToken( &token ) ) {
-		if ( IsNodeComplete( token ) ) {
-			parser.UnreadToken( &token );
-			break;
-		}
-		if ( !token.Icmp( "setAttr" ) ) {
-			maAttribHeader_t header;
-			MA_ParseAttribHeader( parser, &header );
-
-			if ( strstr( header.name, ".vt" ) ) {
-				MA_ParseVertex( parser, &header );
-			} else if ( strstr( header.name, ".ed" ) ) {
-				MA_ParseEdge( parser, &header );
-			} else if ( strstr( header.name, ".pt" ) ) {
-				MA_ParseVertexTransforms( parser, &header );
-			} else if ( strstr( header.name, ".n" ) ) {
-				MA_ParseNormal( parser, &header );
-			} else if ( strstr( header.name, ".fc" ) ) {
-				MA_ParseFace( parser, &header );
-			} else if ( strstr( header.name, ".clr" ) ) {
-				MA_ParseColor( parser, &header );
-			} else if ( strstr( header.name, ".uvst" ) ) {
-				MA_ParseTVert( parser, &header );
-			} else {
-				parser.SkipRestOfLine();
-			}
-		}
-	}
-
-	maMesh_t *pMesh = &maGlobal.currentObject->mesh;
+/*
+=================
+idMAParser::FinishMesh
+=================
+*/
+void idMAParser::FinishMesh() {
+	maMesh_t           &mesh = Mesh();
+	const maMeshNode_t &node = MeshNode();
 
 	// Get the verts from the edge
-	for ( int i = 0; i < pMesh->numFaces; i++ ) {
+	for ( maFace_t &face : mesh.faces ) {
 		for ( int j = 0; j < 3; j++ ) {
-			int edge = pMesh->faces[i].edge[j];
-			if ( edge < 0 ) {
-				edge = idMath::Fabs( edge ) - 1;
-				pMesh->faces[i].vertexNum[j] = pMesh->edges[edge].y;
-			} else {
-				pMesh->faces[i].vertexNum[j] = pMesh->edges[edge].x;
-			}
+			const idVec3 &edge = FaceEdge( face, j );
+
+			face.vertexNum[j] = face.edge[j] < 0 ? edge.y : edge.x;
 		}
 	}
 
 	// Get the normals
-	if ( pMesh->normalsParsed ) {
-		for ( int i = 0; i < pMesh->numFaces; i++ ) {
+	if ( mesh.normalsParsed ) {
+		size_t nextNormal = 0;
+
+		for ( int i = 0; i < static_cast<int>( mesh.faces.size() ); i++ ) {
 			for ( int j = 0; j < 3; j++ ) {
-				// Is this vertex shared
-				int sharedFace = -1;
-				int sharedVert = -1;
+				idVec3 &normal = mesh.faces[i].vertexNormals[j];
 
-				if ( MA_QuickIsVertShared( i, j ) ) {
-					MA_GetSharedFace( i, j, sharedFace, sharedVert );
+				if ( GetSharedNormal( i, j, normal ) ) {
+					continue;
 				}
 
-				if ( sharedFace != -1 ) {
-					// Get the normal from the share
-					pMesh->faces[i].vertexNormals[j] =
-						pMesh->faces[sharedFace].vertexNormals[sharedVert];
-
-				} else {
-					// The vertex is not shared so get the next normal
-					if ( pMesh->nextNormal >= pMesh->numNormals ) {
-						// We are using more normals than exist
-						throw idException(
-							va( "Maya Loader '%s': Invalid Normals Index.",
-								parser.GetFileName() ) );
-					}
-					pMesh->faces[i].vertexNormals[j] =
-						pMesh->normals[pMesh->nextNormal];
-					pMesh->nextNormal++;
+				// The vertex is not shared so get the next normal
+				if ( nextNormal >= node.normals.size() ) {
+					Error( "more normals used than there are" );
 				}
+				normal = node.normals[nextNormal++];
 			}
 		}
 	}
 
 	// Now that the normals are good...lets reorder the verts to make the tris
 	// face the right way
-	for ( int i = 0; i < pMesh->numFaces; i++ ) {
-		int tmp = pMesh->faces[i].vertexNum[1];
-		pMesh->faces[i].vertexNum[1] = pMesh->faces[i].vertexNum[2];
-		pMesh->faces[i].vertexNum[2] = tmp;
-
-		idVec3 tmpVec = pMesh->faces[i].vertexNormals[1];
-		pMesh->faces[i].vertexNormals[1] = pMesh->faces[i].vertexNormals[2];
-		pMesh->faces[i].vertexNormals[2] = tmpVec;
-
-		tmp = pMesh->faces[i].tVertexNum[1];
-		pMesh->faces[i].tVertexNum[1] = pMesh->faces[i].tVertexNum[2];
-		pMesh->faces[i].tVertexNum[2] = tmp;
-
-		tmp = pMesh->faces[i].vertexColors[1];
-		pMesh->faces[i].vertexColors[1] = pMesh->faces[i].vertexColors[2];
-		pMesh->faces[i].vertexColors[2] = tmp;
+	for ( maFace_t &face : mesh.faces ) {
+		std::swap( face.vertexNum[1], face.vertexNum[2] );
+		std::swap( face.vertexNormals[1], face.vertexNormals[2] );
+		std::swap( face.tVertexNum[1], face.tVertexNum[2] );
+		std::swap( face.vertexColors[1], face.vertexColors[2] );
 	}
 
 	// Now apply the pt transformations
-	for ( int i = 0; i < pMesh->numVertTransforms; i++ ) {
-		pMesh->vertexes[(int)pMesh->vertTransforms[i].w] +=
-			pMesh->vertTransforms[i].ToVec3();
-	}
-
-	MA_VERBOSE( ( "MESH %s - parent %s\n", header.name, header.parent ) );
-	MA_VERBOSE( ( "\tverts:%d\n", maGlobal.currentObject->mesh.numVertexes ) );
-	MA_VERBOSE( ( "\tfaces:%d\n", maGlobal.currentObject->mesh.numFaces ) );
-}
-
-void MA_ParseFileNode( idParser &parser ) {
-	// Get the header info from the node
-	maNodeHeader_t header;
-	MA_ParseNodeHeader( parser, &header );
-
-	// Read the transform attributes
-	idToken token;
-	while ( parser.ReadToken( &token ) ) {
-		if ( IsNodeComplete( token ) ) {
-			parser.UnreadToken( &token );
-			break;
+	for ( const idVec4 &offset : node.vertTransforms ) {
+		if ( offset.w >= mesh.vertexes.size() ) {
+			Error( "an offset for a vertex that isn't there" );
 		}
-		if ( !token.Icmp( "setAttr" ) ) {
-			maAttribHeader_t attribHeader;
-			MA_ParseAttribHeader( parser, &attribHeader );
-
-			if ( strstr( attribHeader.name, ".ftn" ) ) {
-				parser.SkipUntilString( "string" );
-				parser.ReadToken( &token );
-				if ( !token.Icmp( "(" ) ) {
-					parser.ReadToken( &token );
-				}
-
-				maFileNode_t *fileNode;
-				fileNode = (maFileNode_t *)Mem_Alloc( sizeof( maFileNode_t ) );
-				strcpy( fileNode->name, header.name );
-				strcpy( fileNode->path, token.c_str() );
-
-				maGlobal.model->fileNodes.Set( fileNode->name, fileNode );
-			} else {
-				parser.SkipRestOfLine();
-			}
-		}
+		mesh.vertexes[static_cast<int>( offset.w )] += offset.ToVec3();
 	}
 }
 
-void MA_ParseMaterialNode( idParser &parser ) {
-	// Get the header info from the node
-	maNodeHeader_t header;
-	MA_ParseNodeHeader( parser, &header );
+void idMAParser::ParseMesh() {
+	const maNodeHeader_t header = ParseNodeHeader();
 
-	maMaterialNode_t *matNode;
-	matNode = (maMaterialNode_t *)Mem_Alloc( sizeof( maMaterialNode_t ) );
-	memset( matNode, 0, sizeof( maMaterialNode_t ) );
+	model->objects.emplace_back();
+	meshNodes.emplace_back();
+	MeshNode().name = header.name;
+	MeshNode().transform = MA_FindNode( transformNames, header.parent );
 
-	strcpy( matNode->name, header.name );
+	while ( NextAttribute() ) {
+		const maAttribHeader_t attrib = ParseAttribHeader();
 
-	maGlobal.model->materialNodes.Set( matNode->name, matNode );
+		if ( attrib.name.Find( ".vt" ) != -1 ) {
+			ParseVertex( attrib );
+		} else if ( attrib.name.Find( ".ed" ) != -1 ) {
+			ParseEdge( attrib );
+		} else if ( attrib.name.Find( ".pt" ) != -1 ) {
+			ParseVertexTransforms( attrib );
+		} else if ( attrib.name.Find( ".n" ) != -1 ) {
+			ParseNormal( attrib );
+		} else if ( attrib.name.Find( ".fc" ) != -1 ) {
+			ParseFace( attrib );
+		} else if ( attrib.name.Find( ".clr" ) != -1 ) {
+			ParseColor( attrib );
+		} else if ( attrib.name.Find( ".uvst" ) != -1 ) {
+			ParseTVert( attrib );
+		} else {
+			parser.SkipRestOfLine();
+		}
+	}
+
+	FinishMesh();
 }
 
-void MA_ParseCreateNode( idParser &parser ) {
+void idMAParser::ParseFileNode() {
+	const maNodeHeader_t header = ParseNodeHeader();
+
+	while ( NextAttribute() ) {
+		if ( ParseAttribHeader().name.Find( ".ftn" ) == -1 ) {
+			parser.SkipRestOfLine();
+			continue;
+		}
+
+		idToken token;
+		parser.SkipUntilString( "string" );
+		parser.ReadToken( &token );
+		if ( !token.Icmp( "(" ) ) {
+			parser.ReadToken( &token );
+		}
+
+		materialNodes.emplace_back();
+		materialNodes.back().path = token;
+		fileNames[header.name.c_str()] = &materialNodes.back();
+	}
+}
+
+void idMAParser::ParseMaterialNode() {
+	const maNodeHeader_t header = ParseNodeHeader();
+
+	materialNodes.emplace_back();
+	materialNames[header.name.c_str()] = &materialNodes.back();
+}
+
+void idMAParser::ParseCreateNode() {
 	idToken token;
 	parser.ReadToken( &token );
 
 	if ( !token.Icmp( "transform" ) ) {
-		MA_ParseTransform( parser );
+		ParseTransform();
 	} else if ( !token.Icmp( "mesh" ) ) {
-		MA_ParseMesh( parser );
+		ParseMesh();
 	} else if ( !token.Icmp( "file" ) ) {
-		MA_ParseFileNode( parser );
+		ParseFileNode();
 	} else if ( !token.Icmp( "shadingEngine" ) || !token.Icmp( "lambert" )
 		|| !token.Icmp( "phong" ) || !token.Icmp( "blinn" ) ) {
-		MA_ParseMaterialNode( parser );
+		ParseMaterialNode();
 	}
 }
 
-int MA_AddMaterial( const char *materialName ) {
-	maMaterialNode_t **destNode;
-	maGlobal.model->materialNodes.Get( materialName, &destNode );
-	if ( destNode ) {
-		maMaterialNode_t *matNode = *destNode;
+/*
+=================
+idMAParser::AddMaterial
+=================
+*/
+int idMAParser::AddMaterial( const idStr &materialName ) {
+	const maMaterialNode_t *node = MA_FindNode( materialNames, materialName );
 
-		// Iterate down the tree until we get a file
-		while ( matNode && !matNode->file ) {
-			matNode = matNode->child;
-		}
-		if ( matNode && matNode->file ) {
-			// Got the file
-			maMaterial_t *material;
-			material = (maMaterial_t *)Mem_Alloc( sizeof( maMaterial_t ) );
-			memset( material, 0, sizeof( maMaterial_t ) );
-
-			// Remove the OS stuff
-			idStr qPath;
-			qPath = fileSystem->OSPathToRelativePath( matNode->file->path );
-
-			strcpy( material->name, qPath.c_str() );
-
-			maGlobal.model->materials.Append( material );
-			return maGlobal.model->materials.Num() - 1;
-		}
+	// Iterate down the tree until we get a file, it can't be deeper than all
+	// the nodes unless it goes in circles
+	for ( size_t i = 0; i < materialNodes.size() && node && !node->file; i++ ) {
+		node = node->child;
 	}
-	return -1;
+	if ( !node || !node->file ) {
+		return -1;
+	}
+
+	// Remove the OS stuff
+	maMaterial_t material;
+	material.name = fileSystem->OSPathToRelativePath( node->file->path );
+
+	model->materials.push_back( material );
+	return static_cast<int>( model->materials.size() ) - 1;
 }
 
-bool MA_ParseConnectAttr( idParser &parser ) {
-	idStr temp;
-	idStr srcName;
-	idStr srcType;
-	idStr destName;
-	idStr destType;
+/*
+=================
+idMAParser::ParseConnectAttr
+=================
+*/
+void idMAParser::ParseConnectAttr() {
+	auto parseAttribute = [this]( idStr &name, idStr &type ) {
+		idToken token;
+		parser.ReadToken( &token );
 
-	idToken token;
-	parser.ReadToken( &token );
-	temp = token;
-	int dot = temp.Find( "." );
-	if ( dot == -1 ) {
-		throw idException( va( "Maya Loader '%s': Invalid Connect Attribute.",
-			parser.GetFileName() ) );
-		return false;
-	}
-	srcName = temp.Left( dot );
-	srcType = temp.Right( temp.Length() - dot - 1 );
+		const int dot = token.Find( '.' );
+		if ( dot == -1 ) {
+			Error( "invalid connectAttr" );
+		}
+		name = token.Left( dot );
+		type = token.Right( token.Length() - dot - 1 );
+	};
 
-	parser.ReadToken( &token );
-	temp = token;
-	dot = temp.Find( "." );
-	if ( dot == -1 ) {
-		throw idException( va( "Maya Loader '%s': Invalid Connect Attribute.",
-			parser.GetFileName() ) );
-		return false;
-	}
-	destName = temp.Left( dot );
-	destType = temp.Right( temp.Length() - dot - 1 );
+	idStr srcName, srcType;
+	idStr destName, destType;
+
+	parseAttribute( srcName, srcType );
+	parseAttribute( destName, destType );
 
 	if ( srcType.Find( "oc" ) != -1 ) {
-		// Is this attribute a material node attribute
-		maMaterialNode_t **matNode;
-		maGlobal.model->materialNodes.Get( srcName, &matNode );
-		if ( matNode ) {
-			maMaterialNode_t **destNode;
-			maGlobal.model->materialNodes.Get( destName, &destNode );
-			if ( destNode ) {
-				( *destNode )->child = *matNode;
+		if ( maMaterialNode_t *dest = MA_FindNode( materialNames, destName ) ) {
+			// Is this attribute a material node attribute
+			if ( const maMaterialNode_t *child =
+					 MA_FindNode( materialNames, srcName ) ) {
+				dest->child = child;
 			}
-		}
 
-		// Is this attribute a file node
-		maFileNode_t **fileNode;
-		maGlobal.model->fileNodes.Get( srcName, &fileNode );
-		if ( fileNode ) {
-			maMaterialNode_t **destNode;
-			maGlobal.model->materialNodes.Get( destName, &destNode );
-			if ( destNode ) {
-				( *destNode )->file = *fileNode;
+			// Is this attribute a file node
+			if ( const maMaterialNode_t *file =
+					 MA_FindNode( fileNames, srcName ) ) {
+				dest->file = file;
 			}
 		}
 	}
 
 	if ( srcType.Find( "iog" ) != -1 ) {
 		// Is this an attribute for one of our meshes
-		for ( int i = 0; i < maGlobal.model->objects.Num(); i++ ) {
-			if ( !strcmp( maGlobal.model->objects[i]->name, srcName ) ) {
-				// maGlobal.model->objects[i]->materialRef =
-				// MA_AddMaterial(destName);
-				strcpy( maGlobal.model->objects[i]->materialName, destName );
+		for ( maMeshNode_t &node : meshNodes ) {
+			if ( node.name == srcName ) {
+				node.materialName = destName;
 				break;
 			}
 		}
 	}
-
-	return true;
 }
 
-void MA_BuildScale( idMat4 &mat, float x, float y, float z ) {
+static void MA_BuildScale( idMat4 &mat, float x, float y, float z ) {
 	mat.Identity();
 	mat[0][0] = x;
 	mat[1][1] = y;
 	mat[2][2] = z;
 }
 
-void MA_BuildAxisRotation( idMat4 &mat, float ang, int axis ) {
+static void MA_BuildAxisRotation( idMat4 &mat, float ang, int axis ) {
 	float sinAng = idMath::Sin( ang );
 	float cosAng = idMath::Cos( ang );
 
@@ -926,90 +825,62 @@ void MA_BuildAxisRotation( idMat4 &mat, float ang, int axis ) {
 	}
 }
 
-void MA_ApplyTransformation( maModel_t *model ) {
-	for ( int i = 0; i < model->objects.Num(); i++ ) {
-		maMesh_t      *mesh = &model->objects[i]->mesh;
-		maTransform_t *transform = mesh->transform;
+/*
+=================
+idMAParser::ApplyTransformation
+=================
+*/
+void idMAParser::ApplyTransformation(
+	maMesh_t &mesh, const maTransform_t *transform ) {
+	for ( ; transform; transform = transform->parent ) {
+		idMat4 rotx, roty, rotz;
+		idMat4 scale;
 
-		while ( transform ) {
-			idMat4 rotx, roty, rotz;
-			idMat4 scale;
+		MA_BuildAxisRotation( rotx, DEG2RAD( -transform->rotate.x ), 0 );
+		MA_BuildAxisRotation( roty, DEG2RAD( transform->rotate.y ), 1 );
+		MA_BuildAxisRotation( rotz, DEG2RAD( -transform->rotate.z ), 2 );
+		MA_BuildScale(
+			scale, transform->scale.x, transform->scale.y, transform->scale.z );
 
-			rotx.Identity();
-			roty.Identity();
-			rotz.Identity();
+		// Apply the transformation to each vert
+		for ( idVec3 &vertex : mesh.vertexes ) {
+			vertex = scale * vertex;
 
-			if ( fabs( transform->rotate.x ) > 0.0f ) {
-				MA_BuildAxisRotation(
-					rotx, DEG2RAD( -transform->rotate.x ), 0 );
-			}
-			if ( fabs( transform->rotate.y ) > 0.0f ) {
-				MA_BuildAxisRotation( roty, DEG2RAD( transform->rotate.y ), 1 );
-			}
-			if ( fabs( transform->rotate.z ) > 0.0f ) {
-				MA_BuildAxisRotation(
-					rotz, DEG2RAD( -transform->rotate.z ), 2 );
-			}
+			vertex = rotx * vertex;
+			vertex = rotz * vertex;
+			vertex = roty * vertex;
 
-			MA_BuildScale( scale, transform->scale.x, transform->scale.y,
-				transform->scale.z );
-
-			// Apply the transformation to each vert
-			for ( int j = 0; j < mesh->numVertexes; j++ ) {
-				mesh->vertexes[j] = scale * mesh->vertexes[j];
-
-				mesh->vertexes[j] = rotx * mesh->vertexes[j];
-				mesh->vertexes[j] = rotz * mesh->vertexes[j];
-				mesh->vertexes[j] = roty * mesh->vertexes[j];
-
-				mesh->vertexes[j] = mesh->vertexes[j] + transform->translate;
-			}
-
-			transform = transform->parent;
+			vertex += transform->translate;
 		}
 	}
 }
 
 /*
 =================
-MA_Parse
+idMAParser::Parse
 =================
 */
-maModel_t *MA_Parse( const char *buffer, const char *filename, bool verbose ) {
-	memset( &maGlobal, 0, sizeof( maGlobal ) );
-
-	maGlobal.verbose = verbose;
-
-	maGlobal.currentObject = nullptr;
-
-	// NOTE: using new operator because aseModel_t contains idList class objects
-	maGlobal.model = new maModel_t;
-	maGlobal.model->objects.Resize( 32, 32 );
-	maGlobal.model->materials.Resize( 32, 32 );
-
-	idParser parser;
-	parser.SetFlags( LEXFL_NOSTRINGCONCAT );
-	parser.LoadMemory( buffer, strlen( buffer ), filename );
+std::unique_ptr<maModel_t> idMAParser::Parse() {
+	model = std::make_unique<maModel_t>();
 
 	idToken token;
 	while ( parser.ReadToken( &token ) ) {
 		if ( !token.Icmp( "createNode" ) ) {
-			MA_ParseCreateNode( parser );
+			ParseCreateNode();
 		} else if ( !token.Icmp( "connectAttr" ) ) {
-			MA_ParseConnectAttr( parser );
+			ParseConnectAttr();
 		}
 	}
 
-	// Resolve The Materials
-	for ( int i = 0; i < maGlobal.model->objects.Num(); i++ ) {
-		maGlobal.model->objects[i]->materialRef =
-			MA_AddMaterial( maGlobal.model->objects[i]->materialName );
+	// The materials are only connected at the end of the file
+	for ( size_t i = 0; i < meshNodes.size(); i++ ) {
+		maObject_t &object = model->objects[i];
+
+		object.materialRef = AddMaterial( meshNodes[i].materialName );
+		ApplyTransformation( object.mesh, meshNodes[i].transform );
 	}
 
-	// Apply Transformation
-	MA_ApplyTransformation( maGlobal.model );
-
-	return maGlobal.model;
+	return std::move( model );
 }
 
 /*
@@ -1017,102 +888,24 @@ maModel_t *MA_Parse( const char *buffer, const char *filename, bool verbose ) {
 MA_Load
 =================
 */
-maModel_t *MA_Load( const char *fileName ) {
-	char      *buf;
-	ID_TIME_T  timeStamp;
-	maModel_t *ma;
-
-	fileSystem->ReadFile( fileName, (void **)&buf, &timeStamp );
+std::unique_ptr<maModel_t> MA_Load( const char *fileName ) {
+	char     *buf;
+	ID_TIME_T timeStamp;
+	const int length =
+		fileSystem->ReadFile( fileName, (void **)&buf, &timeStamp );
 	if ( !buf ) {
 		return nullptr;
 	}
 
+	std::unique_ptr<maModel_t> ma;
 	try {
-		ma = MA_Parse( buf, fileName, false );
+		ma = idMAParser( buf, length, fileName ).Parse();
 		ma->timeStamp = timeStamp;
-	} catch ( idException &e ) {
-		common->Warning( "%s", e.error );
-		if ( maGlobal.model ) {
-			MA_Free( maGlobal.model );
-		}
-		ma = nullptr;
+	} catch ( const idException &e ) {
+		common->Warning( "Maya file '%s': %s", fileName, e.error );
 	}
 
 	fileSystem->FreeFile( buf );
 
 	return ma;
-}
-
-/*
-=================
-MA_Free
-=================
-*/
-void MA_Free( maModel_t *ma ) {
-	int           i;
-	maObject_t   *obj;
-	maMesh_t     *mesh;
-	maMaterial_t *material;
-
-	if ( !ma ) {
-		return;
-	}
-	for ( i = 0; i < ma->objects.Num(); i++ ) {
-		obj = ma->objects[i];
-
-		// free the base nesh
-		mesh = &obj->mesh;
-
-		if ( mesh->vertexes ) {
-			Mem_Free( mesh->vertexes );
-		}
-		if ( mesh->vertTransforms ) {
-			Mem_Free( mesh->vertTransforms );
-		}
-		if ( mesh->normals ) {
-			Mem_Free( mesh->normals );
-		}
-		if ( mesh->tvertexes ) {
-			Mem_Free( mesh->tvertexes );
-		}
-		if ( mesh->edges ) {
-			Mem_Free( mesh->edges );
-		}
-		if ( mesh->colors ) {
-			Mem_Free( mesh->colors );
-		}
-		if ( mesh->faces ) {
-			Mem_Free( mesh->faces );
-		}
-		Mem_Free( obj );
-	}
-	ma->objects.Clear();
-
-	for ( i = 0; i < ma->materials.Num(); i++ ) {
-		material = ma->materials[i];
-		Mem_Free( material );
-	}
-	ma->materials.Clear();
-
-	maTransform_t **trans;
-	for ( i = 0; i < ma->transforms.Num(); i++ ) {
-		trans = ma->transforms.GetIndex( i );
-		Mem_Free( *trans );
-	}
-	ma->transforms.Clear();
-
-	maFileNode_t **fileNode;
-	for ( i = 0; i < ma->fileNodes.Num(); i++ ) {
-		fileNode = ma->fileNodes.GetIndex( i );
-		Mem_Free( *fileNode );
-	}
-	ma->fileNodes.Clear();
-
-	maMaterialNode_t **matNode;
-	for ( i = 0; i < ma->materialNodes.Num(); i++ ) {
-		matNode = ma->materialNodes.GetIndex( i );
-		Mem_Free( *matNode );
-	}
-	ma->materialNodes.Clear();
-	delete ma;
 }

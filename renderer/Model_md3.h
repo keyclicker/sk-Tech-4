@@ -111,7 +111,6 @@ struct md3Surface_t {
 
 struct md3Shader_t {
 	char name[MAX_MD3PATH];
-	// const idMaterial *	shader;			// for in-game use
 	int  shaderIndex; // DG: can't use a pointer, that breaks on 64bit!
 };
 

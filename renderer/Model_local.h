@@ -98,15 +98,11 @@ public:
 
 	bool LoadASE( const char *fileName );
 	bool LoadLWO( const char *fileName );
-	bool LoadFLT( const char *fileName );
 	bool LoadMA( const char *filename );
 
-	bool ConvertASEToModelSurfaces( const struct aseModel_t *ase );
-	bool ConvertLWOToModelSurfaces( const struct lwObject *lwo );
-	bool ConvertMAToModelSurfaces( const struct maModel_t *ma );
-
-	struct aseModel_t *ConvertLWOToASE(
-		const struct lwObject *obj, const char *fileName );
+	bool ConvertASEToModelSurfaces( const struct aseModel_t &ase );
+	bool ConvertLWOToModelSurfaces( const struct lwoModel_t &lwo );
+	bool ConvertMAToModelSurfaces( const struct maModel_t &ma );
 
 	bool DeleteSurfaceWithId( int id );
 	void DeleteSurfacesWithNegativeId();
@@ -129,6 +125,10 @@ protected:
 	bool            reloadable;    // if not, reloadModels won't check timestamp
 	bool      levelLoadReferenced; // for determining if it needs to be freed
 	ID_TIME_T timeStamp;
+
+	// the surface that takes the triangles of a material, new when it has to be
+	int SurfaceForMaterial( const idMaterial *material, bool merge );
+	void AddToSurface( int surfaceNum, srfTriangles_t *tri );
 
 	// combine model surfaces with the same material
 	static idCVar r_mergeModelSurfaces;
@@ -226,7 +226,7 @@ struct md3Surface_t;
 
 class idRenderModelMD3 : public idRenderModelStatic {
 public:
-	idRenderModelMD3();
+	~idRenderModelMD3() override;
 
 	void InitFromFile( const char *fileName ) override;
 	dynamicModel_t IsDynamicModel() const override;
@@ -235,14 +235,13 @@ public:
 	idBounds Bounds( const struct renderEntity_t *ent ) const override;
 
 private:
-	int                 index;    // model = tr.models[model->index]
-	int                 dataSize; // just for listing purposes
-	struct md3Header_t *md3;      // only if type == MOD_MESH
-	int                 numLods;
+	md3Header_t *md3 = nullptr; // null when the file is damaged
 
 	// DG: md3Shader_t::shaderIndex indexes into this array
 	idList<const idMaterial *> shaders;
 
+	const char *Validate( int size ) const;
+	int FrameNum( float parm ) const;
 	void LerpMeshVertexes( srfTriangles_t *tri, const struct md3Surface_t *surf,
 		const float backlerp, const int frame, const int oldframe ) const;
 };

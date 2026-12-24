@@ -47,9 +47,22 @@ static const char *MD5_SnapshotName = "_MD5_Snapshot_";
 
 ***********************************************************************/
 
-static int c_numVerts = 0;
-static int c_numWeights = 0;
-static int c_numWeightJoints = 0;
+// more than any model has, a damaged file can't ask for all the memory
+static constexpr int MAX_MD5_COUNT = 1 << 20;
+static constexpr int MAX_MD5_JOINTS = 1 << 12;
+
+/*
+====================
+ParseCount
+====================
+*/
+static int ParseCount( idLexer &parser, int max = MAX_MD5_COUNT ) {
+	const int count = parser.ParseInt();
+	if ( count < 0 || count > max ) {
+		parser.Error( "Invalid size: %d", count );
+	}
+	return count;
+}
 
 struct vertexWeight_t {
 	int    vert;
@@ -129,10 +142,7 @@ void idMD5Mesh::ParseMesh(
 	// parse texture coordinates
 	//
 	parser.ExpectTokenString( "numverts" );
-	count = parser.ParseInt();
-	if ( count < 0 ) {
-		parser.Error( "Invalid size: %s", token.c_str() );
-	}
+	count = ParseCount( parser );
 
 	texCoords.SetNum( count );
 	firstWeightForVertex.SetNum( count );
@@ -149,8 +159,13 @@ void idMD5Mesh::ParseMesh(
 		firstWeightForVertex[i] = parser.ParseInt();
 		numWeightsForVertex[i] = parser.ParseInt();
 
-		if ( !numWeightsForVertex[i] ) {
+		if ( numWeightsForVertex[i] <= 0 ) {
 			parser.Error( "Vertex without any joint weights." );
+		}
+		if ( firstWeightForVertex[i] < 0
+			|| firstWeightForVertex[i] > MAX_MD5_COUNT
+			|| numWeightsForVertex[i] > MAX_MD5_COUNT - numWeights ) {
+			parser.Error( "Vertex with bad joint weights." );
 		}
 
 		numWeights += numWeightsForVertex[i];
@@ -163,10 +178,7 @@ void idMD5Mesh::ParseMesh(
 	// parse tris
 	//
 	parser.ExpectTokenString( "numtris" );
-	count = parser.ParseInt();
-	if ( count < 0 ) {
-		parser.Error( "Invalid size: %d", count );
-	}
+	count = ParseCount( parser );
 
 	tris.SetNum( count * 3 );
 	numTris = count;
@@ -174,23 +186,25 @@ void idMD5Mesh::ParseMesh(
 		parser.ExpectTokenString( "tri" );
 		parser.ParseInt();
 
-		tris[i * 3 + 0] = parser.ParseInt();
-		tris[i * 3 + 1] = parser.ParseInt();
-		tris[i * 3 + 2] = parser.ParseInt();
+		for ( j = 0; j < 3; j++ ) {
+			const int vert = parser.ParseInt();
+			if ( vert < 0 || vert >= texCoords.Num() ) {
+				parser.Error( "Vertex index out of range(%d): %d",
+					texCoords.Num(), vert );
+			}
+			tris[i * 3 + j] = vert;
+		}
 	}
 
 	//
 	// parse weights
 	//
 	parser.ExpectTokenString( "numweights" );
-	count = parser.ParseInt();
-	if ( count < 0 ) {
-		parser.Error( "Invalid size: %d", count );
-	}
+	count = ParseCount( parser );
 
 	if ( maxweight > count ) {
-		parser.Warning( "Vertices reference out of range weights in model (%d "
-						"of %d weights).",
+		parser.Error( "Vertices reference out of range weights in model (%d "
+					  "of %d weights).",
 			maxweight, count );
 	}
 
@@ -238,14 +252,6 @@ void idMD5Mesh::ParseMesh(
 
 	parser.ExpectTokenString( "}" );
 
-	// update counters
-	c_numVerts += texCoords.Num();
-	c_numWeights += numWeights;
-	c_numWeightJoints++;
-	for ( i = 0; i < numWeights; i++ ) {
-		c_numWeightJoints += weightIndex[i * 2 + 1];
-	}
-
 	//
 	// build the information that will be common to all animations of this mesh:
 	// silhouette edge connectivity and normal / tangent generation information
@@ -285,12 +291,17 @@ deaths
 */
 void idMD5Mesh::TransformScaledVerts(
 	idDrawVert *verts, const idJointMat *entJoints, float scale ) {
-	idVec4 *scaledWeights =
-		(idVec4 *)_alloca16( numWeights * sizeof( scaledWeights[0] ) );
-	SIMDProcessor->Mul( scaledWeights[0].ToFloatPtr(), scale,
-		scaledWeights[0].ToFloatPtr(), numWeights * 4 );
+	idVec4 *skinWeights =
+		(idVec4 *)_alloca16( numWeights * sizeof( skinWeights[0] ) );
+
+	// closer to the joints or further away, the joints stay where they are
+	for ( int i = 0; i < numWeights; i++ ) {
+		skinWeights[i].ToVec3() = scaledWeights[i].ToVec3() * scale;
+		skinWeights[i].w = scaledWeights[i].w;
+	}
+
 	SIMDProcessor->TransformVerts( verts, texCoords.Num(), entJoints,
-		scaledWeights, weightIndex, numWeights );
+		skinWeights, weightIndex, numWeights );
 }
 
 /*
@@ -492,7 +503,8 @@ void idRenderModelMD5::ParseJoint(
 	if ( num < 0 ) {
 		joint->parent = nullptr;
 	} else {
-		if ( num >= joints.Num() - 1 ) {
+		// the parents come first
+		if ( num >= joint - joints.Ptr() ) {
 			parser.Error(
 				"Invalid parent for joint '%s'", joint->name.c_str() );
 		}
@@ -540,6 +552,7 @@ void idRenderModelMD5::LoadModel() {
 		PurgeModel();
 	}
 	purged = false;
+	defaulted = false;
 
 	if ( !parser.LoadFile( name ) ) {
 		MakeDefaultModel();
@@ -562,7 +575,7 @@ void idRenderModelMD5::LoadModel() {
 
 	// parse num joints
 	parser.ExpectTokenString( "numJoints" );
-	num = parser.ParseInt();
+	num = ParseCount( parser, MAX_MD5_JOINTS );
 	joints.SetGranularity( 1 );
 	joints.SetNum( num );
 	defaultPose.SetGranularity( 1 );
@@ -571,10 +584,7 @@ void idRenderModelMD5::LoadModel() {
 
 	// parse num meshes
 	parser.ExpectTokenString( "numMeshes" );
-	num = parser.ParseInt();
-	if ( num < 0 ) {
-		parser.Error( "Invalid size: %d", num );
-	}
+	num = ParseCount( parser );
 	meshes.SetGranularity( 1 );
 	meshes.SetNum( num );
 
@@ -942,11 +952,6 @@ int idRenderModelMD5::NearestJoint(
 	int surfaceNum, int a, int b, int c ) const {
 	int              i;
 	const idMD5Mesh *mesh;
-
-	if ( surfaceNum > meshes.Num() ) {
-		common->Error(
-			"idRenderModelMD5::NearestJoint: surfaceNum > meshes.Num()" );
-	}
 
 	for ( mesh = meshes.Ptr(), i = 0; i < meshes.Num(); i++, mesh++ ) {
 		if ( mesh->surfaceNum == surfaceNum ) {
