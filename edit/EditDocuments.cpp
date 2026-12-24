@@ -374,21 +374,24 @@ editResult_t<void> idEditDocuments::Save() {
 			fs::create_directories( file.parent_path(), error );
 			saved = entry->document->SaveAs( file.string(), false );
 		} else {
-			if ( auto old = idEditText::Load( file.string() ) ) {
-				backup.before = std::move( *old );
-			}
-			saved = entry->document->Save();
+			// without a backup there is no way back, so don't write
+			saved = idEditText::Load( file.string() )
+						.and_then( [&]( idEditText old ) {
+							backup.before = std::move( old );
+							return entry->document->Save();
+						} );
 		}
 
 		if ( !saved ) {
 			for ( written_t &old : written ) {
 				std::error_code error;
+				const bool      isRestored = old.before
+						 ? old.before->SaveAs( old.file.string(), true ).has_value()
+						 : fs::remove( old.file, error );
 
-				if ( old.before ) {
-					static_cast<void>(
-						old.before->SaveAs( old.file.string(), true ) );
-				} else {
-					fs::remove( old.file, error );
+				if ( !isRestored ) {
+					saved.error().message +=
+						", and " + old.file.string() + " keeps its change";
 				}
 			}
 			return saved;

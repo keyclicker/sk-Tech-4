@@ -69,7 +69,6 @@ static std::optional<std::string> Patch(
 	std::getline( lines, line );
 
 	std::string *last = nullptr;
-	std::string  expected;
 	while ( std::getline( lines, line ) ) {
 		if ( line.starts_with( "@@" ) ) {
 			int start = 0;
