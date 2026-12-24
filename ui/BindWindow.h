@@ -36,7 +36,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 class idUserInterfaceLocal;
 class idBindWindow : public idWindow {
 public:
-	idBindWindow( idUserInterfaceLocal *gui );
 	idBindWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
 	~idBindWindow() override;
 
@@ -48,7 +47,7 @@ public:
 	//
 	//
 	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
-		drawWin_t **owner = nullptr ) override;
+		drawWin_t *owner = nullptr ) override;
 	//
 	void Activate( bool activate, idStr &act ) override;
 

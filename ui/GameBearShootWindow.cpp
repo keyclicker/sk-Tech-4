@@ -79,7 +79,7 @@ BSEntity::WriteToSaveGame
 ======================
 */
 void BSEntity::WriteToSaveGame( idFile *savefile ) {
-	game->WriteSaveGameString( materialName, savefile );
+	savefile->WriteString( materialName );
 
 	savefile->Write( &width, sizeof( width ) );
 	savefile->Write( &height, sizeof( height ) );
@@ -104,7 +104,7 @@ void BSEntity::ReadFromSaveGame(
 	idFile *savefile, idGameBearShootWindow *_game ) {
 	game = _game;
 
-	game->ReadSaveGameString( materialName, savefile );
+	savefile->ReadString( materialName );
 	SetMaterial( materialName );
 
 	savefile->Read( &width, sizeof( width ) );
@@ -204,14 +204,6 @@ void BSEntity::Draw( idDeviceContext *dc ) {
 idGameBearShootWindow::idGameBearShootWindow(
 	idDeviceContext *d, idUserInterfaceLocal *g )
 	: idWindow( d, g ) {
-	dc = d;
-	gui = g;
-	CommonInit();
-}
-
-idGameBearShootWindow::idGameBearShootWindow( idUserInterfaceLocal *g )
-	: idWindow( g ) {
-	gui = g;
 	CommonInit();
 }
 
@@ -500,7 +492,7 @@ idGameBearShootWindow::GetWinVarByName
 =============================
 */
 idWinVar *idGameBearShootWindow::GetWinVarByName(
-	const char *_name, bool winLookup, drawWin_t **owner ) {
+	const char *_name, bool winLookup, drawWin_t *owner ) {
 	idWinVar *retVar = nullptr;
 
 	if ( idStr::Icmp( _name, "gamerunning" ) == 0 ) {

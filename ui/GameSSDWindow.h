@@ -465,7 +465,6 @@ struct SSDGameStats_t {
 
 class idGameSSDWindow : public idWindow {
 public:
-	idGameSSDWindow( idUserInterfaceLocal *gui );
 	idGameSSDWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
 	~idGameSSDWindow() override;
 
@@ -475,7 +474,7 @@ public:
 	const char *HandleEvent(
 		const sysEvent_t *event, bool *updateVisuals ) override;
 	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
-		drawWin_t **owner = nullptr ) override;
+		drawWin_t *owner = nullptr ) override;
 
 	void Draw( int time, float x, float y ) override;
 

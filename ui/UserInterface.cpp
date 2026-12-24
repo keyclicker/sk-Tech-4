@@ -65,8 +65,11 @@ void idUserInterfaceManagerLocal::Shutdown() {
 
 void idUserInterfaceManagerLocal::Touch( const char *name ) {
 	idUserInterface *gui = Alloc();
-	gui->InitFromFile( name );
-	//	delete gui;
+
+	// the manager keeps those that could be loaded
+	if ( !gui->InitFromFile( name ) ) {
+		delete gui;
+	}
 }
 
 void idUserInterfaceManagerLocal::WritePrecacheCommands( idFile *f ) {
@@ -284,19 +287,16 @@ bool idUserInterfaceLocal::IsInteractive() const {
 bool idUserInterfaceLocal::InitFromFile(
 	const char *qpath, bool rebuild, bool cache ) {
 	if ( !( qpath && *qpath ) ) {
-		// FIXME: Memory leak!!
 		return false;
 	}
 
-	int sz = sizeof( idWindow );
-	sz = sizeof( idSimpleWindow );
 	loading = true;
 
-	if ( rebuild ) {
+	if ( rebuild || !desktop ) {
+		bindHandler = nullptr;
 		delete desktop;
-		desktop = new idWindow( this );
-	} else if ( desktop == nullptr ) {
-		desktop = new idWindow( this );
+		desktop = nullptr;
+		desktop = new idWindow( &uiManagerLocal.dc, this );
 	}
 
 	source = qpath;
@@ -491,7 +491,7 @@ void idUserInterfaceLocal::ReadFromDemoFile( class idDemoFile *f ) {
 
 	if ( desktop == nullptr ) {
 		f->Log( "creating new gui\n" );
-		desktop = new idWindow( this );
+		desktop = new idWindow( &uiManagerLocal.dc, this );
 		desktop->SetFlag( WIN_DESKTOP );
 		desktop->SetDC( &uiManagerLocal.dc );
 		desktop->ReadFromDemoFile( f );
@@ -529,42 +529,24 @@ void idUserInterfaceLocal::WriteToDemoFile( class idDemoFile *f ) {
 }
 
 bool idUserInterfaceLocal::WriteToSaveGame( idFile *savefile ) const {
-	int               len;
-	const idKeyValue *kv;
-	const char       *string;
+	savefile->WriteInt( state.GetNumKeyVals() );
+	for ( int i = 0; i < state.GetNumKeyVals(); i++ ) {
+		const idKeyValue *kv = state.GetKeyVal( i );
 
-	int num = state.GetNumKeyVals();
-	savefile->Write( &num, sizeof( num ) );
-
-	for ( int i = 0; i < num; i++ ) {
-		kv = state.GetKeyVal( i );
-		len = kv->GetKey().Length();
-		string = kv->GetKey().c_str();
-		savefile->Write( &len, sizeof( len ) );
-		savefile->Write( string, len );
-
-		len = kv->GetValue().Length();
-		string = kv->GetValue().c_str();
-		savefile->Write( &len, sizeof( len ) );
-		savefile->Write( string, len );
+		savefile->WriteString( kv->GetKey() );
+		savefile->WriteString( kv->GetValue() );
 	}
 
-	savefile->Write( &active, sizeof( active ) );
-	savefile->Write( &interactive, sizeof( interactive ) );
-	savefile->Write( &uniqued, sizeof( uniqued ) );
-	savefile->Write( &time, sizeof( time ) );
-	len = activateStr.Length();
-	savefile->Write( &len, sizeof( len ) );
-	savefile->Write( activateStr.c_str(), len );
-	len = pendingCmd.Length();
-	savefile->Write( &len, sizeof( len ) );
-	savefile->Write( pendingCmd.c_str(), len );
-	len = returnCmd.Length();
-	savefile->Write( &len, sizeof( len ) );
-	savefile->Write( returnCmd.c_str(), len );
+	savefile->WriteBool( active );
+	savefile->WriteBool( interactive );
+	savefile->WriteBool( uniqued );
+	savefile->WriteInt( time );
+	savefile->WriteString( activateStr );
+	savefile->WriteString( pendingCmd );
+	savefile->WriteString( returnCmd );
 
-	savefile->Write( &cursorX, sizeof( cursorX ) );
-	savefile->Write( &cursorY, sizeof( cursorY ) );
+	savefile->WriteFloat( cursorX );
+	savefile->WriteFloat( cursorY );
 
 	desktop->WriteToSaveGame( savefile );
 
@@ -572,43 +554,29 @@ bool idUserInterfaceLocal::WriteToSaveGame( idFile *savefile ) const {
 }
 
 bool idUserInterfaceLocal::ReadFromSaveGame( idFile *savefile ) {
-	int   num;
-	int   i, len;
-	idStr key;
-	idStr value;
-
-	savefile->Read( &num, sizeof( num ) );
+	int num;
+	savefile->ReadInt( num );
 
 	state.Clear();
-	for ( i = 0; i < num; i++ ) {
-		savefile->Read( &len, sizeof( len ) );
-		key.Fill( ' ', len );
-		savefile->Read( &key[0], len );
+	for ( int i = 0; i < num; i++ ) {
+		idStr key;
+		idStr value;
 
-		savefile->Read( &len, sizeof( len ) );
-		value.Fill( ' ', len );
-		savefile->Read( &value[0], len );
-
+		savefile->ReadString( key );
+		savefile->ReadString( value );
 		state.Set( key, value );
 	}
 
-	savefile->Read( &active, sizeof( active ) );
-	savefile->Read( &interactive, sizeof( interactive ) );
-	savefile->Read( &uniqued, sizeof( uniqued ) );
-	savefile->Read( &time, sizeof( time ) );
+	savefile->ReadBool( active );
+	savefile->ReadBool( interactive );
+	savefile->ReadBool( uniqued );
+	savefile->ReadInt( time );
+	savefile->ReadString( activateStr );
+	savefile->ReadString( pendingCmd );
+	savefile->ReadString( returnCmd );
 
-	savefile->Read( &len, sizeof( len ) );
-	activateStr.Fill( ' ', len );
-	savefile->Read( &activateStr[0], len );
-	savefile->Read( &len, sizeof( len ) );
-	pendingCmd.Fill( ' ', len );
-	savefile->Read( &pendingCmd[0], len );
-	savefile->Read( &len, sizeof( len ) );
-	returnCmd.Fill( ' ', len );
-	savefile->Read( &returnCmd[0], len );
-
-	savefile->Read( &cursorX, sizeof( cursorX ) );
-	savefile->Read( &cursorY, sizeof( cursorY ) );
+	savefile->ReadFloat( cursorX );
+	savefile->ReadFloat( cursorY );
 
 	desktop->ReadFromSaveGame( savefile );
 

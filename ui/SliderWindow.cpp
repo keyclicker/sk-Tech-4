@@ -64,13 +64,6 @@ void idSliderWindow::CommonInit() {
 
 idSliderWindow::idSliderWindow( idDeviceContext *d, idUserInterfaceLocal *g )
 	: idWindow( d, g ) {
-	dc = d;
-	gui = g;
-	CommonInit();
-}
-
-idSliderWindow::idSliderWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
-	gui = g;
 	CommonInit();
 }
 
@@ -111,7 +104,7 @@ bool idSliderWindow::ParseInternalVar( const char *_name, idParser *src ) {
 }
 
 idWinVar *idSliderWindow::GetWinVarByName(
-	const char *_name, bool fixup, drawWin_t **owner ) {
+	const char *_name, bool fixup, drawWin_t *owner ) {
 	if ( idStr::Icmp( _name, "value" ) == 0 ) {
 		return &value;
 	}

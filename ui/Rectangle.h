@@ -116,11 +116,11 @@ public:
 	int operator==( const idRectangle &a ) const;
 	float &operator[]( const int index );
 	char *String() const;
-	const idVec4 &ToVec4() const;
+	idVec4 ToVec4() const;
 };
 
-ID_INLINE const idVec4 &idRectangle::ToVec4() const {
-	return *reinterpret_cast<const idVec4 *>( &x );
+ID_INLINE idVec4 idRectangle::ToVec4() const {
+	return idVec4( x, y, w, h );
 }
 
 ID_INLINE idRectangle &idRectangle::operator+=( const idRectangle &a ) {
@@ -178,7 +178,7 @@ ID_INLINE idRectangle &idRectangle::operator=( const idVec4 v ) {
 }
 
 ID_INLINE int idRectangle::operator==( const idRectangle &a ) const {
-	return ( x == a.x && y == a.y && w == a.w && a.h );
+	return ( x == a.x && y == a.y && w == a.w && h == a.h );
 }
 
 ID_INLINE float &idRectangle::operator[]( int index ) {

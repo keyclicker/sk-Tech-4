@@ -79,7 +79,7 @@ BOEntity::WriteToSaveGame
 void BOEntity::WriteToSaveGame( idFile *savefile ) {
 	savefile->Write( &visible, sizeof( visible ) );
 
-	game->WriteSaveGameString( materialName, savefile );
+	savefile->WriteString( materialName );
 
 	savefile->Write( &width, sizeof( width ) );
 	savefile->Write( &height, sizeof( height ) );
@@ -104,7 +104,7 @@ void BOEntity::ReadFromSaveGame(
 
 	savefile->Read( &visible, sizeof( visible ) );
 
-	game->ReadSaveGameString( materialName, savefile );
+	savefile->ReadString( materialName );
 	SetMaterial( materialName );
 
 	savefile->Read( &width, sizeof( width ) );
@@ -417,14 +417,6 @@ collideDir_t BOBrick::checkCollision( idVec2 pos, idVec2 vel ) {
 idGameBustOutWindow::idGameBustOutWindow(
 	idDeviceContext *d, idUserInterfaceLocal *g )
 	: idWindow( d, g ) {
-	dc = d;
-	gui = g;
-	CommonInit();
-}
-
-idGameBustOutWindow::idGameBustOutWindow( idUserInterfaceLocal *g )
-	: idWindow( g ) {
-	gui = g;
 	CommonInit();
 }
 
@@ -736,7 +728,7 @@ idGameBustOutWindow::GetWinVarByName
 =============================
 */
 idWinVar *idGameBustOutWindow::GetWinVarByName(
-	const char *_name, bool winLookup, drawWin_t **owner ) {
+	const char *_name, bool winLookup, drawWin_t *owner ) {
 	idWinVar *retVar = nullptr;
 
 	if ( idStr::Icmp( _name, "gamerunning" ) == 0 ) {

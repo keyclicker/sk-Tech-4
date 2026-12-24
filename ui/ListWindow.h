@@ -52,7 +52,6 @@ struct idTabRect {
 
 class idListWindow : public idWindow {
 public:
-	idListWindow( idUserInterfaceLocal *gui );
 	idListWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
 
 	const char *HandleEvent(
@@ -64,7 +63,7 @@ public:
 	void StateChanged( bool redraw = false ) override;
 	size_t Allocated() override { return idWindow::Allocated(); };
 	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
-		drawWin_t **owner = nullptr ) override;
+		drawWin_t *owner = nullptr ) override;
 
 	void UpdateList();
 

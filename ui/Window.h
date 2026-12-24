@@ -32,8 +32,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
-
 #pragma once
 
 #include "Rectangle.h"
@@ -71,17 +69,7 @@ const int WIN_WANTENTER = 0x01000000;
 
 const int WIN_DESKTOP = 0x10000000;
 
-const char CAPTION_HEIGHT[] = "16.0";
-const char SCROLLER_SIZE[] = "16.0";
-const int  SCROLLBAR_SIZE = 16;
-
-const int MAX_WINDOW_NAME = 32;
 const int MAX_LIST_ITEMS = 1024;
-
-const char DEFAULT_BACKCOLOR[] = "1 1 1 1";
-const char DEFAULT_FORECOLOR[] = "0 0 0 1";
-const char DEFAULT_BORDERCOLOR[] = "0 0 0 1";
-const char DEFAULT_TEXTSCALE[] = "0.4";
 
 enum wexpOpType_t {
 	WOP_TYPE_ADD,
@@ -100,9 +88,6 @@ enum wexpOpType_t {
 	WOP_TYPE_OR,
 	WOP_TYPE_VAR,
 	WOP_TYPE_VARS,
-	WOP_TYPE_VARF,
-	WOP_TYPE_VARI,
-	WOP_TYPE_VARB,
 	WOP_TYPE_COND
 };
 
@@ -111,51 +96,59 @@ enum wexpRegister_t {
 	WEXP_REG_NUM_PREDEFINED
 };
 
+// Expressions are compiled to a list of operations on registers. The first
+// registers are predefined, then come constants and results.
 struct wexpOp_t {
 	wexpOpType_t opType;
-	intptr_t     a, b, c, d;
+	int          a = 0; // registers, a is an index with WOP_TYPE_TABLE
+	int          b = 0;
+	int          c = 0; // the result
+	int          d = 0;
+
+	// WOP_TYPE_VAR: its number, or component b of a vector unless that is -1
+	// WOP_TYPE_VARS: the number in its text
+	idWinVar *var = nullptr;
+};
+
+// A variable that an expression names before it is there
+struct wexpName_t {
+	int   op;
+	idStr name;
 };
 
 struct idRegEntry {
 	const char         *name;
 	idRegister::REGTYPE type;
-	int                 index;
 };
 
 class idWindow;
 
 struct idTimeLineEvent {
-	idTimeLineEvent() { event = new idGuiScriptList; }
-	~idTimeLineEvent() { delete event; }
-	int              time;
-	idGuiScriptList *event;
-	bool             pending;
-	size_t Size() { return sizeof( *this ) + event->Size(); }
+	int             time = 0;
+	idGuiScriptList event;
+	bool            pending = false;
+
+	size_t Size() { return sizeof( *this ) + event.Size(); }
 };
 
 class rvNamedEvent {
 public:
-	rvNamedEvent( const char *name ) {
-		mEvent = new idGuiScriptList;
-		mName = name;
-	}
-	~rvNamedEvent() { delete mEvent; }
-	size_t Size() { return sizeof( *this ) + mEvent->Size(); }
+	explicit rvNamedEvent( const char *name ) : mName( name ) {}
+	size_t Size() { return sizeof( *this ) + mEvent.Size(); }
 
-	idStr            mName;
-	idGuiScriptList *mEvent;
+	idStr           mName;
+	idGuiScriptList mEvent;
 };
 
+// A variable on its way from one value to another
 struct idTransitionData {
 	idWinVar                             *data;
-	int                                   offset;
 	idInterpolateAccelDecelLinear<idVec4> interp;
 };
 
 class idUserInterfaceLocal;
 class idWindow {
 public:
-	idWindow( idUserInterfaceLocal *gui );
 	idWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
 	virtual ~idWindow();
 
@@ -174,22 +167,7 @@ public:
 		SCRIPT_COUNT
 	};
 
-	enum {
-		ADJUST_MOVE = 0,
-		ADJUST_TOP,
-		ADJUST_RIGHT,
-		ADJUST_BOTTOM,
-		ADJUST_LEFT,
-		ADJUST_TOPLEFT,
-		ADJUST_BOTTOMRIGHT,
-		ADJUST_TOPRIGHT,
-		ADJUST_BOTTOMLEFT
-	};
-
 	static const char *ScriptNames[SCRIPT_COUNT];
-
-	static const idRegEntry RegisterVars[];
-	static const int        NumRegisterVars;
 
 	void SetDC( idDeviceContext *d );
 
@@ -202,26 +180,22 @@ public:
 	void SetFlag( unsigned int f );
 	void ClearFlag( unsigned int f );
 	unsigned GetFlags() { return flags; };
-	void Move( float x, float y );
 	void BringToTop( idWindow *w );
-	void Adjust( float xd, float yd );
-	void SetAdjustMode( idWindow *child );
 	void Size( float x, float y, float w, float h );
 	void SetupFromState();
 	void SetupBackground();
-	drawWin_t *FindChildByName( const char *name );
-	idSimpleWindow *FindSimpleWinByName( const char *_name );
+	drawWin_t FindChildByName( const char *name );
 	idWindow *GetParent() { return parent; }
 	idUserInterfaceLocal *GetGui() { return gui; };
 	bool Contains( float x, float y );
 	size_t Size();
 	virtual size_t Allocated();
-	idStr *GetStrPtrByName( const char *_name );
 
-	virtual idWinVar *GetWinVarByName( const char *_name,
-		bool winLookup = false, drawWin_t **owner = nullptr );
+	virtual idWinVar *GetWinVarByName(
+		const char *_name, bool winLookup = false, drawWin_t *owner = nullptr );
 
-	intptr_t GetWinVarOffset( idWinVar *wv, drawWin_t *dw );
+	idWinVar *GetTransitionVar( int index );
+	int FindTransitionVar( const idWinVar *var, drawWin_t &owner );
 	float GetMaxCharHeight();
 	float GetMaxCharWidth();
 	void SetFont();
@@ -232,7 +206,6 @@ public:
 	void CommonInit();
 	void CleanUp();
 	void DrawBorderAndCaption( const idRectangle &drawRect );
-	void DrawCaption( int time, float x, float y );
 	void SetupTransforms( float x, float y );
 	bool Contains( const idRectangle &sr, float x, float y );
 	const char *GetName() { return name; };
@@ -243,8 +216,6 @@ public:
 	void CalcRects( float x, float y );
 	virtual void Redraw( float x, float y );
 
-	virtual void ArchiveToDictionary( idDict *dict, bool useNames = true );
-	virtual void InitFromDictionary( idDict *dict, bool byName = true );
 	virtual void PostParse();
 	virtual void Activate( bool activate, idStr &act );
 	virtual void Trigger();
@@ -252,8 +223,6 @@ public:
 	virtual void LoseFocus();
 	virtual void GainCapture();
 	virtual void LoseCapture();
-	virtual void Sized();
-	virtual void Moved();
 	virtual void Draw( int time, float x, float y );
 	virtual void MouseExit();
 	virtual void MouseEnter();
@@ -266,22 +235,17 @@ public:
 	virtual void WriteToDemoFile( class idDemoFile *f );
 
 	// SaveGame support
-	void WriteSaveGameString( const char *string, idFile *savefile );
-	void WriteSaveGameTransition( idTransitionData &trans, idFile *savefile );
+	void WriteSaveGameTransition(
+		const idTransitionData &trans, idFile *savefile );
 	virtual void WriteToSaveGame( idFile *savefile );
-	void ReadSaveGameString( idStr &string, idFile *savefile );
-	void ReadSaveGameTransition( idTransitionData &trans, idFile *savefile );
+	void ReadSaveGameTransition( idFile *savefile );
 	virtual void ReadFromSaveGame( idFile *savefile );
-	void FixupTransitions();
-	virtual void HasAction() {};
-	virtual void HasScripts() {};
 
 	void FixupParms();
-	void GetScriptString( const char *name, idStr &out );
-	void SetScriptParams();
 	bool HasOps() { return ( ops.Num() > 0 ); };
 	float EvalRegs( int test = -1, bool force = false );
 	void StartTransition();
+	static bool CanTransition( const idWinVar *var );
 	void AddTransition( idWinVar *dest, idVec4 from, idVec4 to, int time,
 		float accelTime, float decelTime );
 	void ResetTime( int time );
@@ -289,25 +253,20 @@ public:
 
 	int NumTransitions();
 
-	bool ParseScript( idParser *src, idGuiScriptList &list,
-		int *timeParm = nullptr, bool allowIf = false );
+	bool ParseScript(
+		idParser *src, idGuiScriptList &list, bool elseBlock = false );
 	bool RunScript( int n );
 	bool RunScriptList( idGuiScriptList *src );
-	void SetRegs( const char *key, const char *val );
-	intptr_t ParseExpression(
-		idParser *src, idWinVar *var = nullptr, intptr_t component = 0 );
-	int ExpressionConstant( float f );
+	int ParseExpression( idParser *src );
 	idRegisterList *RegList() { return &regList; }
 	void AddCommand( const char *cmd );
 	void AddUpdateVar( idWinVar *var );
 	bool Interactive();
-	bool ContainsStateVars();
 	void SetChildWinVarVal(
 		const char *name, const char *var, const char *val );
 	idWindow *GetFocusedChild();
 	idWindow *GetCaptureChild();
 	const char *GetComment() { return comment; }
-	void SetComment( const char *p ) { comment = p; }
 
 	idStr cmd;
 
@@ -315,22 +274,15 @@ public:
 
 	void AddDefinedVar( idWinVar *var );
 
-	idWindow *FindChildByPoint( float x, float y, idWindow *below = nullptr );
 	int GetChildIndex( idWindow *window );
 	int GetChildCount();
 	idWindow *GetChild( int index );
-	void RemoveChild( idWindow *win );
-	bool InsertChild( idWindow *win, idWindow *before );
+	void InsertChild( idWindow *win );
 
 	void ScreenToClient( idRectangle *rect );
 	void ClientToScreen( idRectangle *rect );
 
-	bool UpdateFromDictionary( idDict &dict );
-
 protected:
-	idWindow *FindChildByPoint( float x, float y, idWindow **below );
-	void SetDefaults();
-
 	friend class idSimpleWindow;
 	friend class idUserInterfaceLocal;
 	bool IsSimple();
@@ -339,29 +291,34 @@ protected:
 	void Transition();
 	void Time();
 	bool RunTimeEvents( int time );
-	void Dump();
 
-	int ExpressionTemporary();
-	wexpOp_t *ExpressionOp();
-	intptr_t EmitOp(
-		intptr_t a, intptr_t b, wexpOpType_t opType, wexpOp_t **opp = nullptr );
-	intptr_t ParseEmitOp( idParser *src, intptr_t a, wexpOpType_t opType,
-		int priority, wexpOp_t **opp = nullptr );
-	intptr_t ParseTerm(
-		idParser *src, idWinVar *var = nullptr, intptr_t component = 0 );
-	intptr_t ParseExpressionPriority( idParser *src, int priority,
-		idWinVar *var = nullptr, intptr_t component = 0 );
+	int AddRegister( float value, bool temporary );
+	int ExpressionConstant( float f );
+	int EmitOp( wexpOp_t op );
+	int ParseTerm( idParser *src );
+	int ParseVariable( idParser *src, const idToken &name );
+	int ParseCondition( idParser *src, int a, int priority );
+	int ParseExpressionPriority( idParser *src, int priority );
 	void EvaluateRegisters( float *registers );
-	void SaveExpressionParseState();
-	void RestoreExpressionParseState();
-	void ParseBracedExpression( idParser *src );
+	idWindow *NewChild( const char *type );
+	void ParseWindow( idParser *src, bool rebuild );
+	void DefineVar( idParser *src, idWinVar *var, idRegister::REGTYPE type );
 	bool ParseScriptEntry( const char *name, idParser *src );
 	bool ParseRegEntry( const char *name, idParser *src );
 	virtual bool ParseInternalVar( const char *name, idParser *src );
 	void ParseString( idParser *src, idStr &out );
 	void ParseVec4( idParser *src, idVec4 &out );
-	void ConvertRegEntry(
-		const char *name, idParser *src, idStr &out, int tabs );
+
+	void RunChildCommand( idWindow *child );
+	bool HitsChild( idWindow *child );
+	bool ReleaseCapture();
+	const char *SendToFocusedChild(
+		const sysEvent_t *event, bool *updateVisuals );
+	const char *HandleKey( const sysEvent_t *event, bool *updateVisuals );
+	const char *HandleMouse1( const sysEvent_t *event, bool *updateVisuals );
+	const char *HandleMouse2( const sysEvent_t *event, bool *updateVisuals );
+	const char *HandleMouse3( const sysEvent_t *event );
+	void MoveFocus( int direction );
 
 	float        actualX; // physical coords
 	float        actualY; // ''
@@ -427,20 +384,16 @@ protected:
 	static idCVar gui_debug;
 	static idCVar gui_edit;
 
-	idGuiScriptList *scripts[SCRIPT_COUNT];
-	bool            *saveTemps;
+	std::unique_ptr<idGuiScriptList> scripts[SCRIPT_COUNT];
 
 	idList<idTimeLineEvent *> timeLineEvents;
 	idList<idTransitionData>  transitions;
+	idList<rvNamedEvent *>    namedEvents;
 
-	// statics to assist during parsing
-	static bool registerIsTemporary[MAX_EXPRESSION_REGISTERS];
-
-	idList<wexpOp_t>       ops; // evaluate to make expressionRegisters
-	idList<float>          expressionRegisters;
-	idList<wexpOp_t>      *saveOps;     // evaluate to make expressionRegisters
-	idList<rvNamedEvent *> namedEvents; //  added named events
-	idList<float>         *saveRegs;
+	idList<wexpOp_t>   ops; // evaluate to make expressionRegisters
+	idList<wexpName_t> unresolvedNames;
+	idList<float>      expressionRegisters;
+	idList<bool>       registerIsTemporary;
 
 	idRegisterList regList;
 

@@ -32,8 +32,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
-
 #include "../idlib/precompiled.h"
 
 #include "DeviceContext.h"
@@ -52,18 +50,22 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 #include "GameBearShootWindow.h"
 #include "GameBustOutWindow.h"
 
-// statics to assist during parsing
-bool idWindow::registerIsTemporary[MAX_EXPRESSION_REGISTERS];
-// float idWindow::shaderRegisters[MAX_EXPRESSION_REGISTERS];
-// wexpOp_t idWindow::shaderOps[MAX_EXPRESSION_OPS];
+// The registers of the window whose expressions were evaluated last
+static float           evalRegisters[MAX_EXPRESSION_REGISTERS];
+static const idWindow *evalWindow = nullptr;
+
+// Whether the event at hand has run an action already, only the innermost
+// window under the cursor does.
+static bool actionDownRun = false;
+static bool actionUpRun = false;
 
 idCVar idWindow::gui_debug( "gui_debug", "0", CVAR_GUI | CVAR_BOOL, "" );
 idCVar idWindow::gui_edit( "gui_edit", "0", CVAR_GUI | CVAR_BOOL, "" );
 
 extern idCVar r_skipGuiShaders; // 1 = don't render any gui elements on surfaces
 
-//  made RegisterVars a member of idWindow
-const idRegEntry idWindow::RegisterVars[] = {
+// The variables that take an expression
+static const idRegEntry registerVars[] = {
 	{ "forecolor", idRegister::VEC4 },
 	{ "hovercolor", idRegister::VEC4 },
 	{ "backcolor", idRegister::VEC4 },
@@ -92,9 +94,6 @@ const idRegEntry idWindow::RegisterVars[] = {
 	{ "hideCursor", idRegister::BOOL },
 };
 
-const int idWindow::NumRegisterVars =
-	sizeof( RegisterVars ) / sizeof( idRegEntry );
-
 const char *idWindow::ScriptNames[] = {
 	"onMouseEnter",
 	"onMouseExit",
@@ -115,6 +114,7 @@ idWindow::CommonInit
 ================
 */
 void idWindow::CommonInit() {
+	actualX = actualY = 0.0f;
 	childID = 0;
 	flags = 0;
 	lastTimeRun = 0;
@@ -148,15 +148,8 @@ void idWindow::CommonInit() {
 	captureChild = nullptr;
 	overChild = nullptr;
 	parent = nullptr;
-	saveOps = nullptr;
-	saveRegs = nullptr;
-	timeLine = -1;
 	textShadow = 0;
 	hover = false;
-
-	for ( int i = 0; i < SCRIPT_COUNT; i++ ) {
-		scripts[i] = nullptr;
-	}
 
 	hideCursor = false;
 }
@@ -182,50 +175,29 @@ idWindow::Allocated
 ================
 */
 size_t idWindow::Allocated() {
-	int i, c;
-	int sz = name.Allocated();
-	sz += text.Size();
-	sz += backGroundName.Size();
+	size_t sz = name.Allocated() + text.Size() + backGroundName.Size();
 
-	c = definedVars.Num();
-	for ( i = 0; i < c; i++ ) {
+	for ( int i = 0; i < definedVars.Num(); i++ ) {
 		sz += definedVars[i]->Size();
 	}
-
-	for ( i = 0; i < SCRIPT_COUNT; i++ ) {
-		if ( scripts[i] ) {
-			sz += scripts[i]->Size();
+	for ( const auto &script : scripts ) {
+		if ( script ) {
+			sz += script->Size();
 		}
 	}
-	c = timeLineEvents.Num();
-	for ( i = 0; i < c; i++ ) {
+	for ( int i = 0; i < timeLineEvents.Num(); i++ ) {
 		sz += timeLineEvents[i]->Size();
 	}
-
-	c = namedEvents.Num();
-	for ( i = 0; i < c; i++ ) {
+	for ( int i = 0; i < namedEvents.Num(); i++ ) {
 		sz += namedEvents[i]->Size();
 	}
-
-	c = drawWindows.Num();
-	for ( i = 0; i < c; i++ ) {
+	for ( int i = 0; i < drawWindows.Num(); i++ ) {
 		if ( drawWindows[i].simp ) {
 			sz += drawWindows[i].simp->Size();
 		}
 	}
 
 	return sz;
-}
-
-/*
-================
-idWindow::idWindow
-================
-*/
-idWindow::idWindow( idUserInterfaceLocal *ui ) {
-	dc = nullptr;
-	gui = ui;
-	CommonInit();
 }
 
 /*
@@ -245,28 +217,32 @@ idWindow::CleanUp
 ================
 */
 void idWindow::CleanUp() {
-	int i, c = drawWindows.Num();
-	for ( i = 0; i < c; i++ ) {
+	for ( int i = 0; i < drawWindows.Num(); i++ ) {
 		delete drawWindows[i].simp;
 	}
 
 	// ensure the register list gets cleaned up
 	regList.Reset();
 
-	// Cleanup the named events
-	namedEvents.DeleteContents( true );
-
 	// Cleanup the operations and update vars
 	// (if it is not fixed, orphane register references are possible)
 	ops.Clear();
+	unresolvedNames.Clear();
+	expressionRegisters.Clear();
+	registerIsTemporary.Clear();
 	updateVars.Clear();
+	if ( evalWindow == this ) {
+		evalWindow = nullptr;
+	}
 
 	drawWindows.Clear();
+	transitions.Clear();
 	children.DeleteContents( true );
 	definedVars.DeleteContents( true );
 	timeLineEvents.DeleteContents( true );
-	for ( i = 0; i < SCRIPT_COUNT; i++ ) {
-		delete scripts[i];
+	namedEvents.DeleteContents( true );
+	for ( auto &script : scripts ) {
+		script = nullptr;
 	}
 	CommonInit();
 }
@@ -278,22 +254,6 @@ idWindow::~idWindow
 */
 idWindow::~idWindow() {
 	CleanUp();
-}
-
-/*
-================
-idWindow::Move
-================
-*/
-void idWindow::Move( float x, float y ) {
-	idRectangle rct = rect;
-	rct.x = x;
-	rct.y = y;
-	idRegister *reg = RegList()->FindReg( "rect" );
-	if ( reg ) {
-		reg->Enable( false );
-	}
-	rect = rct;
 }
 
 /*
@@ -429,11 +389,36 @@ void idWindow::MouseExit() {
 
 /*
 ================
+idWindow::HitsChild
+
+Whether the cursor is over a child that takes events
+================
+*/
+bool idWindow::HitsChild( idWindow *child ) {
+	return child->visible && !child->noEvents
+		&& child->Contains( child->drawRect, gui->CursorX(), gui->CursorY() );
+}
+
+/*
+================
+idWindow::RunChildCommand
+
+Pass on what the scripts of a child have asked for.
+================
+*/
+void idWindow::RunChildCommand( idWindow *child ) {
+	if ( child->cmd.Length() ) {
+		gui->GetDesktop()->AddCommand( child->cmd );
+		child->cmd = "";
+	}
+}
+
+/*
+================
 idWindow::RouteMouseCoords
 ================
 */
 const char *idWindow::RouteMouseCoords( float xd, float yd ) {
-	idStr str;
 	if ( GetCaptureChild() ) {
 		// FIXME: unkludge this whole mechanism
 		return GetCaptureChild()->RouteMouseCoords( xd, yd );
@@ -443,46 +428,33 @@ const char *idWindow::RouteMouseCoords( float xd, float yd ) {
 		return "";
 	}
 
-	int c = children.Num();
-	while ( c > 0 ) {
-		idWindow *child = children[--c];
-		if ( child->visible && !child->noEvents
-			&& child->Contains(
-				child->drawRect, gui->CursorX(), gui->CursorY() ) ) {
-			dc->SetCursor( child->cursor );
-			child->hover = true;
+	for ( int i = children.Num() - 1; i >= 0; i-- ) {
+		idWindow *child = children[i];
 
-			if ( overChild != child ) {
-				if ( overChild ) {
-					overChild->MouseExit();
-					str = overChild->cmd;
-					if ( str.Length() ) {
-						gui->GetDesktop()->AddCommand( str );
-						overChild->cmd = "";
-					}
-				}
-				overChild = child;
-				overChild->MouseEnter();
-				str = overChild->cmd;
-				if ( str.Length() ) {
-					gui->GetDesktop()->AddCommand( str );
-					overChild->cmd = "";
-				}
-			} else {
-				if ( !( child->flags & WIN_HOLDCAPTURE ) ) {
-					child->RouteMouseCoords( xd, yd );
-				}
-			}
-			return "";
+		if ( !HitsChild( child ) ) {
+			continue;
 		}
+
+		dc->SetCursor( child->cursor );
+		child->hover = true;
+
+		if ( overChild != child ) {
+			if ( overChild ) {
+				overChild->MouseExit();
+				RunChildCommand( overChild );
+			}
+			overChild = child;
+			overChild->MouseEnter();
+			RunChildCommand( overChild );
+		} else if ( !( child->flags & WIN_HOLDCAPTURE ) ) {
+			child->RouteMouseCoords( xd, yd );
+		}
+		return "";
 	}
+
 	if ( overChild ) {
 		overChild->MouseExit();
-		str = overChild->cmd;
-		if ( str.Length() ) {
-			gui->GetDesktop()->AddCommand( str );
-			overChild->cmd = "";
-		}
+		RunChildCommand( overChild );
 		overChild = nullptr;
 	}
 	return "";
@@ -660,7 +632,7 @@ void idWindow::RunNamedEvent( const char *eventName ) {
 			EvalRegs( -1, true );
 		}
 
-		RunScriptList( namedEvents[i]->mEvent );
+		RunScriptList( &namedEvents[i]->mEvent );
 
 		break;
 	}
@@ -714,14 +686,277 @@ void idWindow::AddCommand( const char *_cmd ) {
 
 /*
 ================
+idWindow::ReleaseCapture
+================
+*/
+bool idWindow::ReleaseCapture() {
+	if ( !GetCaptureChild() ) {
+		return false;
+	}
+
+	GetCaptureChild()->LoseCapture();
+	gui->GetDesktop()->captureChild = nullptr;
+	return true;
+}
+
+/*
+================
+idWindow::SendToFocusedChild
+
+Returns the command of the child, or null if it has none.
+================
+*/
+const char *idWindow::SendToFocusedChild(
+	const sysEvent_t *event, bool *updateVisuals ) {
+	if ( GetFocusedChild() ) {
+		const char *childRet =
+			GetFocusedChild()->HandleEvent( event, updateVisuals );
+		if ( childRet && *childRet ) {
+			return childRet;
+		}
+	}
+	return nullptr;
+}
+
+/*
+================
+idWindow::HandleMouse1
+
+These return what HandleEvent() has to, or null to go on with the event.
+================
+*/
+const char *idWindow::HandleMouse1(
+	const sysEvent_t *event, bool *updateVisuals ) {
+	const bool down = event->evValue2 != 0;
+
+	if ( !down && ReleaseCapture() ) {
+		return "";
+	}
+
+	for ( int i = children.Num() - 1; i >= 0; i-- ) {
+		idWindow *child = children[i];
+
+		if ( !HitsChild( child ) ) {
+			continue;
+		}
+
+		if ( down ) {
+			BringToTop( child );
+			SetFocus( child );
+			if ( child->flags & WIN_HOLDCAPTURE ) {
+				SetCapture( child );
+			}
+		}
+
+		if ( child->Contains(
+				 child->clientRect, gui->CursorX(), gui->CursorY() ) ) {
+			SetFocus( child );
+			const char *childRet = child->HandleEvent( event, updateVisuals );
+			if ( childRet && *childRet ) {
+				return childRet;
+			}
+			if ( child->flags & WIN_MODAL ) {
+				return "";
+			}
+		} else if ( down ) {
+			// on the border
+			SetFocus( child );
+			if ( ( child->flags & WIN_MOVABLE ) || gui_edit.GetBool() ) {
+				SetCapture( child );
+			}
+			return "";
+		}
+	}
+
+	if ( down && !actionDownRun ) {
+		actionDownRun = RunScript( ON_ACTION );
+	} else if ( !actionUpRun ) {
+		actionUpRun = RunScript( ON_ACTIONRELEASE );
+	}
+	return nullptr;
+}
+
+/*
+================
+idWindow::HandleMouse2
+================
+*/
+const char *idWindow::HandleMouse2(
+	const sysEvent_t *event, bool *updateVisuals ) {
+	const bool down = event->evValue2 != 0;
+
+	if ( !down && ReleaseCapture() ) {
+		return "";
+	}
+
+	for ( int i = children.Num() - 1; i >= 0; i-- ) {
+		idWindow *child = children[i];
+
+		if ( !HitsChild( child ) ) {
+			continue;
+		}
+
+		if ( down ) {
+			BringToTop( child );
+			SetFocus( child );
+		}
+
+		if ( child->Contains(
+				 child->clientRect, gui->CursorX(), gui->CursorY() )
+			|| GetCaptureChild() == child ) {
+			if ( child->flags
+				& ( gui_edit.GetBool() ? WIN_SELECTED : WIN_MOVABLE ) ) {
+				SetCapture( child );
+			}
+
+			const char *childRet = child->HandleEvent( event, updateVisuals );
+			if ( childRet && *childRet ) {
+				return childRet;
+			}
+			if ( child->flags & WIN_MODAL ) {
+				return "";
+			}
+		}
+	}
+	return nullptr;
+}
+
+/*
+================
+idWindow::HandleMouse3
+================
+*/
+const char *idWindow::HandleMouse3( const sysEvent_t *event ) {
+	if ( !gui_edit.GetBool() || !event->evValue2 ) {
+		return nullptr;
+	}
+
+	for ( int i = 0; i < children.Num(); i++ ) {
+		idWindow *child = children[i];
+
+		if ( child->drawRect.Contains( gui->CursorX(), gui->CursorY() ) ) {
+			child->flags ^= WIN_SELECTED;
+			if ( child->flags & WIN_SELECTED ) {
+				flags &= ~WIN_SELECTED;
+				return "childsel";
+			}
+		}
+	}
+	return nullptr;
+}
+
+/*
+================
+idWindow::MoveFocus
+
+Focus the next window that can have it, or the previous one.
+================
+*/
+void idWindow::MoveFocus( int direction ) {
+	idWindow *currentFocus = GetFocusedChild();
+	idWindow *child = currentFocus;
+	idWindow *owner = child->GetParent();
+
+	while ( owner ) {
+		bool foundFocus = false;
+		bool recurse = false;
+		int  index = 0;
+
+		if ( child ) {
+			index = owner->GetChildIndex( child ) + direction;
+		} else if ( direction < 0 ) {
+			index = owner->GetChildCount() - 1;
+		}
+
+		while ( index < owner->GetChildCount() && index >= 0 ) {
+			idWindow *testWindow = owner->GetChild( index );
+
+			if ( testWindow == currentFocus ) {
+				// we managed to wrap around and get back to our starting
+				// window
+				foundFocus = true;
+				break;
+			}
+			if ( testWindow && !testWindow->noEvents && testWindow->visible ) {
+				if ( testWindow->flags & WIN_CANFOCUS ) {
+					SetFocus( testWindow );
+					foundFocus = true;
+					break;
+				} else if ( testWindow->GetChildCount() > 0 ) {
+					owner = testWindow;
+					child = nullptr;
+					recurse = true;
+					break;
+				}
+			}
+			index += direction;
+		}
+
+		if ( foundFocus ) {
+			// We found a child to focus on
+			break;
+		} else if ( recurse ) {
+			// We found a child with children
+			continue;
+		}
+
+		// We didn't find anything, so go back up to our parent
+		child = owner;
+		owner = child->GetParent();
+		if ( owner == gui->GetDesktop() ) {
+			// We got back to the desktop, so wrap around but don't actually
+			// go to the desktop
+			owner = nullptr;
+			child = nullptr;
+		}
+	}
+}
+
+/*
+================
+idWindow::HandleKey
+================
+*/
+const char *idWindow::HandleKey(
+	const sysEvent_t *event, bool *updateVisuals ) {
+	const int  key = event->evValue;
+	const bool down = event->evValue2 != 0;
+
+	if ( key == K_MOUSE1 ) {
+		return HandleMouse1( event, updateVisuals );
+	}
+	if ( key == K_MOUSE2 ) {
+		return HandleMouse2( event, updateVisuals );
+	}
+	if ( key == K_MOUSE3 ) {
+		return HandleMouse3( event );
+	}
+
+	const char *childRet = SendToFocusedChild( event, updateVisuals );
+	if ( childRet ) {
+		return childRet;
+	}
+
+	// what the focused window has left alone
+	if ( key == K_TAB && down ) {
+		if ( GetFocusedChild() ) {
+			MoveFocus( idKeyInput::IsDown( K_SHIFT ) ? -1 : 1 );
+		}
+	} else if ( key == K_ESCAPE && down ) {
+		RunScript( ON_ESC );
+	} else if ( key == K_ENTER && ( flags & WIN_WANTENTER ) ) {
+		RunScript( down ? ON_ACTION : ON_ACTIONRELEASE );
+	}
+	return nullptr;
+}
+
+/*
+================
 idWindow::HandleEvent
 ================
 */
 const char *idWindow::HandleEvent(
 	const sysEvent_t *event, bool *updateVisuals ) {
-	static bool actionDownRun;
-	static bool actionUpRun;
-
 	cmd = "";
 
 	if ( flags & WIN_DESKTOP ) {
@@ -736,230 +971,14 @@ const char *idWindow::HandleEvent(
 	}
 
 	if ( visible && !noEvents ) {
+		const char *ret = nullptr;
+
 		if ( event->evType == SE_KEY ) {
 			EvalRegs( -1, true );
 			if ( updateVisuals ) {
 				*updateVisuals = true;
 			}
-
-			if ( event->evValue == K_MOUSE1 ) {
-				if ( !event->evValue2 && GetCaptureChild() ) {
-					GetCaptureChild()->LoseCapture();
-					gui->GetDesktop()->captureChild = nullptr;
-					return "";
-				}
-
-				int c = children.Num();
-				while ( --c >= 0 ) {
-					if ( children[c]->visible
-						&& children[c]->Contains( children[c]->drawRect,
-							gui->CursorX(), gui->CursorY() )
-						&& !( children[c]->noEvents ) ) {
-						idWindow *child = children[c];
-						if ( event->evValue2 ) {
-							BringToTop( child );
-							SetFocus( child );
-							if ( child->flags & WIN_HOLDCAPTURE ) {
-								SetCapture( child );
-							}
-						}
-						if ( child->Contains( child->clientRect, gui->CursorX(),
-								 gui->CursorY() ) ) {
-							// if ((gui_edit.GetBool() && (child->flags &
-							// WIN_SELECTED)) || (!gui_edit.GetBool() &&
-							// (child->flags & WIN_MOVABLE))) {
-							//	SetCapture(child);
-							// }
-							SetFocus( child );
-							const char *childRet =
-								child->HandleEvent( event, updateVisuals );
-							if ( childRet && *childRet ) {
-								return childRet;
-							}
-							if ( child->flags & WIN_MODAL ) {
-								return "";
-							}
-						} else {
-							if ( event->evValue2 ) {
-								SetFocus( child );
-								bool capture = true;
-								if ( capture
-									&& ( ( child->flags & WIN_MOVABLE )
-										|| gui_edit.GetBool() ) ) {
-									SetCapture( child );
-								}
-								return "";
-							} else {
-							}
-						}
-					}
-				}
-				if ( event->evValue2 && !actionDownRun ) {
-					actionDownRun = RunScript( ON_ACTION );
-				} else if ( !actionUpRun ) {
-					actionUpRun = RunScript( ON_ACTIONRELEASE );
-				}
-			} else if ( event->evValue == K_MOUSE2 ) {
-				if ( !event->evValue2 && GetCaptureChild() ) {
-					GetCaptureChild()->LoseCapture();
-					gui->GetDesktop()->captureChild = nullptr;
-					return "";
-				}
-
-				int c = children.Num();
-				while ( --c >= 0 ) {
-					if ( children[c]->visible
-						&& children[c]->Contains( children[c]->drawRect,
-							gui->CursorX(), gui->CursorY() )
-						&& !( children[c]->noEvents ) ) {
-						idWindow *child = children[c];
-						if ( event->evValue2 ) {
-							BringToTop( child );
-							SetFocus( child );
-						}
-						if ( child->Contains( child->clientRect, gui->CursorX(),
-								 gui->CursorY() )
-							|| GetCaptureChild() == child ) {
-							if ( ( gui_edit.GetBool()
-									 && ( child->flags & WIN_SELECTED ) )
-								|| ( !gui_edit.GetBool()
-									&& ( child->flags & WIN_MOVABLE ) ) ) {
-								SetCapture( child );
-							}
-							const char *childRet =
-								child->HandleEvent( event, updateVisuals );
-							if ( childRet && *childRet ) {
-								return childRet;
-							}
-							if ( child->flags & WIN_MODAL ) {
-								return "";
-							}
-						}
-					}
-				}
-			} else if ( event->evValue == K_MOUSE3 ) {
-				if ( gui_edit.GetBool() ) {
-					int c = children.Num();
-					for ( int i = 0; i < c; i++ ) {
-						if ( children[i]->drawRect.Contains(
-								 gui->CursorX(), gui->CursorY() ) ) {
-							if ( event->evValue2 ) {
-								children[i]->flags ^= WIN_SELECTED;
-								if ( children[i]->flags & WIN_SELECTED ) {
-									flags &= ~WIN_SELECTED;
-									return "childsel";
-								}
-							}
-						}
-					}
-				}
-			} else if ( event->evValue == K_TAB && event->evValue2 ) {
-				if ( GetFocusedChild() ) {
-					const char *childRet =
-						GetFocusedChild()->HandleEvent( event, updateVisuals );
-					if ( childRet && *childRet ) {
-						return childRet;
-					}
-
-					// If the window didn't handle the tab, then move the focus
-					// to the next window or the previous window if shift is
-					// held down
-
-					int direction = 1;
-					if ( idKeyInput::IsDown( K_SHIFT ) ) {
-						direction = -1;
-					}
-
-					idWindow *currentFocus = GetFocusedChild();
-					idWindow *child = GetFocusedChild();
-					idWindow *parent = child->GetParent();
-					while ( parent ) {
-						bool foundFocus = false;
-						bool recurse = false;
-						int  index = 0;
-						if ( child ) {
-							index = parent->GetChildIndex( child ) + direction;
-						} else if ( direction < 0 ) {
-							index = parent->GetChildCount() - 1;
-						}
-						while (
-							index < parent->GetChildCount() && index >= 0 ) {
-							idWindow *testWindow = parent->GetChild( index );
-							if ( testWindow == currentFocus ) {
-								// we managed to wrap around and get back to our
-								// starting window
-								foundFocus = true;
-								break;
-							}
-							if ( testWindow && !testWindow->noEvents
-								&& testWindow->visible ) {
-								if ( testWindow->flags & WIN_CANFOCUS ) {
-									SetFocus( testWindow );
-									foundFocus = true;
-									break;
-								} else if ( testWindow->GetChildCount() > 0 ) {
-									parent = testWindow;
-									child = nullptr;
-									recurse = true;
-									break;
-								}
-							}
-							index += direction;
-						}
-						if ( foundFocus ) {
-							// We found a child to focus on
-							break;
-						} else if ( recurse ) {
-							// We found a child with children
-							continue;
-						} else {
-							// We didn't find anything, so go back up to our
-							// parent
-							child = parent;
-							parent = child->GetParent();
-							if ( parent == gui->GetDesktop() ) {
-								// We got back to the desktop, so wrap around
-								// but don't actually go to the desktop
-								parent = nullptr;
-								child = nullptr;
-							}
-						}
-					}
-				}
-			} else if ( event->evValue == K_ESCAPE && event->evValue2 ) {
-				if ( GetFocusedChild() ) {
-					const char *childRet =
-						GetFocusedChild()->HandleEvent( event, updateVisuals );
-					if ( childRet && *childRet ) {
-						return childRet;
-					}
-				}
-				RunScript( ON_ESC );
-			} else if ( event->evValue == K_ENTER ) {
-				if ( GetFocusedChild() ) {
-					const char *childRet =
-						GetFocusedChild()->HandleEvent( event, updateVisuals );
-					if ( childRet && *childRet ) {
-						return childRet;
-					}
-				}
-				if ( flags & WIN_WANTENTER ) {
-					if ( event->evValue2 ) {
-						RunScript( ON_ACTION );
-					} else {
-						RunScript( ON_ACTIONRELEASE );
-					}
-				}
-			} else {
-				if ( GetFocusedChild() ) {
-					const char *childRet =
-						GetFocusedChild()->HandleEvent( event, updateVisuals );
-					if ( childRet && *childRet ) {
-						return childRet;
-					}
-				}
-			}
-
+			ret = HandleKey( event, updateVisuals );
 		} else if ( event->evType == SE_MOUSE ) {
 			if ( updateVisuals ) {
 				*updateVisuals = true;
@@ -967,17 +986,14 @@ const char *idWindow::HandleEvent(
 			const char *mouseRet =
 				RouteMouseCoords( event->evValue, event->evValue2 );
 			if ( mouseRet && *mouseRet ) {
-				return mouseRet;
+				ret = mouseRet;
 			}
-		} else if ( event->evType == SE_NONE ) {
 		} else if ( event->evType == SE_CHAR ) {
-			if ( GetFocusedChild() ) {
-				const char *childRet =
-					GetFocusedChild()->HandleEvent( event, updateVisuals );
-				if ( childRet && *childRet ) {
-					return childRet;
-				}
-			}
+			ret = SendToFocusedChild( event, updateVisuals );
+		}
+
+		if ( ret ) {
+			return ret;
 		}
 	}
 
@@ -997,42 +1013,32 @@ idWindow::DebugDraw
 ================
 */
 void idWindow::DebugDraw( int time, float x, float y ) {
-	static char buff[16384];
-	if ( dc ) {
-		dc->EnableClipping( false );
-		if ( gui_debug.GetInteger() == 1 ) {
-			dc->DrawRect( drawRect.x, drawRect.y, drawRect.w, drawRect.h, 1,
-				idDeviceContext::colorRed );
-		} else if ( gui_debug.GetInteger() == 2 ) {
-			char  out[1024];
-			idStr str;
-			str = text.c_str();
-
-			if ( str.Length() ) {
-				sprintf( buff, "%s\n", str.c_str() );
-			}
-
-			sprintf( out, "Rect: %0.1f, %0.1f, %0.1f, %0.1f\n", rect.x(),
-				rect.y(), rect.w(), rect.h() );
-			strcat( buff, out );
-			sprintf( out, "Draw Rect: %0.1f, %0.1f, %0.1f, %0.1f\n", drawRect.x,
-				drawRect.y, drawRect.w, drawRect.h );
-			strcat( buff, out );
-			sprintf( out, "Client Rect: %0.1f, %0.1f, %0.1f, %0.1f\n",
-				clientRect.x, clientRect.y, clientRect.w, clientRect.h );
-			strcat( buff, out );
-			sprintf( out, "Cursor: %0.1f : %0.1f\n", gui->CursorX(),
-				gui->CursorY() );
-			strcat( buff, out );
-
-			// idRectangle tempRect = textRect;
-			// tempRect.x += offsetX;
-			// drawRect.y += offsetY;
-			dc->DrawText(
-				buff, textScale, textAlign, foreColor, textRect, true );
-		}
-		dc->EnableClipping( true );
+	if ( !dc ) {
+		return;
 	}
+
+	dc->EnableClipping( false );
+	if ( gui_debug.GetInteger() == 1 ) {
+		dc->DrawRect( drawRect.x, drawRect.y, drawRect.w, drawRect.h, 1,
+			idDeviceContext::colorRed );
+	} else if ( gui_debug.GetInteger() == 2 ) {
+		idStr info;
+
+		if ( text.Length() ) {
+			info = text.c_str();
+			info += "\n";
+		}
+		info += va( "Rect: %0.1f, %0.1f, %0.1f, %0.1f\n", rect.x(), rect.y(),
+			rect.w(), rect.h() );
+		info += va( "Draw Rect: %0.1f, %0.1f, %0.1f, %0.1f\n", drawRect.x,
+			drawRect.y, drawRect.w, drawRect.h );
+		info += va( "Client Rect: %0.1f, %0.1f, %0.1f, %0.1f\n", clientRect.x,
+			clientRect.y, clientRect.w, clientRect.h );
+		info += va( "Cursor: %0.1f : %0.1f\n", gui->CursorX(), gui->CursorY() );
+
+		dc->DrawText( info, textScale, textAlign, foreColor, textRect, true );
+	}
+	dc->EnableClipping( true );
 }
 
 /*
@@ -1041,44 +1047,24 @@ idWindow::Transition
 ================
 */
 void idWindow::Transition() {
-	int  i, c = transitions.Num();
-	bool clear = true;
+	const int time = gui->GetTime();
+	bool      clear = true;
 
-	for ( i = 0; i < c; i++ ) {
-		idTransitionData *data = &transitions[i];
-		idWinRectangle   *r = nullptr;
-		idWinVec4        *v4 = dynamic_cast<idWinVec4 *>( data->data );
-		idWinFloat       *val = nullptr;
-		if ( v4 == nullptr ) {
-			r = dynamic_cast<idWinRectangle *>( data->data );
-			if ( !r ) {
-				val = dynamic_cast<idWinFloat *>( data->data );
-			}
+	for ( int i = 0; i < transitions.Num(); i++ ) {
+		idTransitionData &trans = transitions[i];
+		const bool        done = trans.interp.IsDone( time );
+		const idVec4      value = done ? trans.interp.GetEndValue()
+									   : trans.interp.GetCurrentValue( time );
+
+		if ( auto *vec4 = dynamic_cast<idWinVec4 *>( trans.data ) ) {
+			*vec4 = value;
+		} else if ( auto *val = dynamic_cast<idWinFloat *>( trans.data ) ) {
+			*val = value.x;
+		} else if ( auto *r = dynamic_cast<idWinRectangle *>( trans.data ) ) {
+			*r = value;
 		}
-		if ( data->interp.IsDone( gui->GetTime() ) && data->data ) {
-			if ( v4 ) {
-				*v4 = data->interp.GetEndValue();
-			} else if ( val ) {
-				*val = data->interp.GetEndValue()[0];
-			} else {
-				*r = data->interp.GetEndValue();
-			}
-		} else {
-			clear = false;
-			if ( data->data ) {
-				if ( v4 ) {
-					*v4 = data->interp.GetCurrentValue( gui->GetTime() );
-				} else if ( val ) {
-					*val = data->interp.GetCurrentValue( gui->GetTime() )[0];
-				} else {
-					*r = data->interp.GetCurrentValue( gui->GetTime() );
-				}
-			} else {
-				common->Warning(
-					"Invalid transitional data for window %s in gui %s",
-					GetName(), gui->GetSourceFile() );
-			}
-		}
+
+		clear &= done;
 	}
 
 	if ( clear ) {
@@ -1109,7 +1095,7 @@ void idWindow::Time() {
 			if ( timeLineEvents[i]->pending
 				&& gui->GetTime() - timeLine >= timeLineEvents[i]->time ) {
 				timeLineEvents[i]->pending = false;
-				RunScriptList( timeLineEvents[i]->event );
+				RunScriptList( &timeLineEvents[i]->event );
 			}
 		}
 	}
@@ -1121,30 +1107,27 @@ void idWindow::Time() {
 /*
 ================
 idWindow::EvalRegs
+
+Evaluate the expressions and set the variables they are for. Returns the
+register "test", for which the last evaluation is good enough unless forced.
 ================
 */
 float idWindow::EvalRegs( int test, bool force ) {
-	static float     regs[MAX_EXPRESSION_REGISTERS];
-	static idWindow *lastEval = nullptr;
+	const bool isRegister = test >= 0 && test < MAX_EXPRESSION_REGISTERS;
 
-	if ( !force && test >= 0 && test < MAX_EXPRESSION_REGISTERS
-		&& lastEval == this ) {
-		return regs[test];
+	if ( !force && isRegister && evalWindow == this ) {
+		return evalRegisters[test];
 	}
 
-	lastEval = this;
+	evalWindow = this;
 
 	if ( expressionRegisters.Num() ) {
-		regList.SetToRegs( regs );
-		EvaluateRegisters( regs );
-		regList.GetFromRegs( regs );
+		regList.SetToRegs( evalRegisters );
+		EvaluateRegisters( evalRegisters );
+		regList.GetFromRegs( evalRegisters );
 	}
 
-	if ( test >= 0 && test < MAX_EXPRESSION_REGISTERS ) {
-		return regs[test];
-	}
-
-	return 0.0;
+	return isRegister ? evalRegisters[test] : 0.0f;
 }
 
 /*
@@ -1190,22 +1173,15 @@ idWindow::SetupTransforms
 ================
 */
 void idWindow::SetupTransforms( float x, float y ) {
-	static idMat3 trans;
-	static idVec3 org;
-
-	trans.Identity();
-	org.Set( origin.x + x, origin.y + y, 0 );
+	const idVec3 org( origin.x + x, origin.y + y, 0 );
+	idMat3       trans = mat3_identity;
 
 	if ( rotate ) {
-		static idRotation rot;
-		static idVec3     vec( 0, 0, 1 );
-		rot.Set( org, vec, rotate );
-		trans = rot.ToMat3();
+		trans = idRotation( org, idVec3( 0, 0, 1 ), rotate ).ToMat3();
 	}
 
 	if ( shear.x || shear.y ) {
-		static idMat3 smat;
-		smat.Identity();
+		idMat3 smat = mat3_identity;
 		smat[0][1] = shear.x;
 		smat[1][0] = shear.y;
 		trans *= smat;
@@ -1375,32 +1351,6 @@ void idWindow::SetDC( idDeviceContext *d ) {
 
 /*
 ================
-idWindow::ArchiveToDictionary
-================
-*/
-void idWindow::ArchiveToDictionary( idDict *dict, bool useNames ) {
-	// FIXME: rewrite without state
-	int c = children.Num();
-	for ( int i = 0; i < c; i++ ) {
-		children[i]->ArchiveToDictionary( dict );
-	}
-}
-
-/*
-================
-idWindow::InitFromDictionary
-================
-*/
-void idWindow::InitFromDictionary( idDict *dict, bool byName ) {
-	// FIXME: rewrite without state
-	int c = children.Num();
-	for ( int i = 0; i < c; i++ ) {
-		children[i]->InitFromDictionary( dict );
-	}
-}
-
-/*
-================
 idWindow::CalcClientRect
 ================
 */
@@ -1455,7 +1405,7 @@ void idWindow::SetupBackground() {
 	if ( backGroundName.Length() ) {
 		background = declManager->FindMaterial( backGroundName );
 		background->SetImageClassifications( 1 ); // just for resource tracking
-		if ( background && !background->TestMaterialFlag( MF_DEFAULTED ) ) {
+		if ( !background->TestMaterialFlag( MF_DEFAULTED ) ) {
 			background->SetSort( SS_GUI );
 		}
 	}
@@ -1468,7 +1418,6 @@ idWindow::SetupFromState
 ================
 */
 void idWindow::SetupFromState() {
-	idStr str;
 	background = nullptr;
 
 	SetupBackground();
@@ -1487,20 +1436,6 @@ void idWindow::SetupFromState() {
 		flags |= WIN_CANFOCUS;
 	}
 }
-
-/*
-================
-idWindow::Moved
-================
-*/
-void idWindow::Moved() {}
-
-/*
-================
-idWindow::Sized
-================
-*/
-void idWindow::Sized() {}
 
 /*
 ================
@@ -1620,35 +1555,26 @@ idWindow *idWindow::SetFocus( idWindow *w, bool scripts ) {
 /*
 ================
 idWindow::ParseScript
+
+Scripts are commands with a ; behind them between { and }, or conditions with
+more of them. "elseBlock" is for what comes after an else, which can also be
+one more condition.
 ================
 */
 bool idWindow::ParseScript(
-	idParser *src, idGuiScriptList &list, int *timeParm, bool elseBlock ) {
+	idParser *src, idGuiScriptList &list, bool elseBlock ) {
 	bool ifElseBlock = false;
 
 	idToken token;
 
-	// scripts start with { ( unless parm is true ) and have ; separated command
-	// lists.. commands are command, arg.. basically we want everything between
-	// the { } as it will be interpreted at run time
-
 	if ( elseBlock ) {
 		src->ReadToken( &token );
-
-		if ( !token.Icmp( "if" ) ) {
-			ifElseBlock = true;
-		}
-
+		ifElseBlock = token.Icmp( "if" ) == 0;
 		src->UnreadToken( &token );
-
-		if ( !ifElseBlock && !src->ExpectTokenString( "{" ) ) {
-			return false;
-		}
-	} else if ( !src->ExpectTokenString( "{" ) ) {
+	}
+	if ( !ifElseBlock && !src->ExpectTokenString( "{" ) ) {
 		return false;
 	}
-
-	int nest = 0;
 
 	while ( true ) {
 		if ( !src->ReadToken( &token ) ) {
@@ -1656,75 +1582,47 @@ bool idWindow::ParseScript(
 			return false;
 		}
 
-		if ( token == "{" ) {
-			nest++;
-		}
-
 		if ( token == "}" ) {
-			if ( nest-- <= 0 ) {
-				return true;
-			}
-		}
-
-		idGuiScript *gs = new idGuiScript();
-		if ( token.Icmp( "if" ) == 0 ) {
-			gs->conditionReg = ParseExpression( src );
-			gs->ifList = new idGuiScriptList();
-			ParseScript( src, *gs->ifList, nullptr );
-			if ( src->ReadToken( &token ) ) {
-				if ( token == "else" ) {
-					gs->elseList = new idGuiScriptList();
-					// pass true to indicate we are parsing an else condition
-					ParseScript( src, *gs->elseList, nullptr, true );
-				} else {
-					src->UnreadToken( &token );
-				}
-			}
-
-			list.Append( gs );
-
-			// if we are parsing an else if then return out so
-			// the initial "if" parser can handle the rest of the tokens
-			if ( ifElseBlock ) {
-				return true;
-			}
-			continue;
-		} else {
-			src->UnreadToken( &token );
+			return true;
 		}
 
 		// empty { } is not allowed
 		if ( token == "{" ) {
+			src->UnreadToken( &token );
 			src->Error( "Unexpected {" );
-			delete gs;
 			return false;
 		}
 
-		gs->Parse( src );
-		list.Append( gs );
+		auto gs = std::make_unique<idGuiScript>();
+
+		if ( token.Icmp( "if" ) != 0 ) {
+			src->UnreadToken( &token );
+			gs->Parse( src );
+			list.Append( std::move( gs ) );
+			continue;
+		}
+
+		gs->conditionReg = ParseExpression( src );
+		gs->ifList = std::make_unique<idGuiScriptList>();
+		ParseScript( src, *gs->ifList );
+
+		if ( src->ReadToken( &token ) ) {
+			if ( token == "else" ) {
+				gs->elseList = std::make_unique<idGuiScriptList>();
+				ParseScript( src, *gs->elseList, true );
+			} else {
+				src->UnreadToken( &token );
+			}
+		}
+
+		list.Append( std::move( gs ) );
+
+		// if we are parsing an else if then return out so
+		// the initial "if" parser can handle the rest of the tokens
+		if ( ifElseBlock ) {
+			return true;
+		}
 	}
-}
-
-/*
-================
-idWindow::SaveExpressionParseState
-================
-*/
-void idWindow::SaveExpressionParseState() {
-	saveTemps = (bool *)Mem_Alloc( MAX_EXPRESSION_REGISTERS * sizeof( bool ) );
-	memcpy( saveTemps, registerIsTemporary,
-		MAX_EXPRESSION_REGISTERS * sizeof( bool ) );
-}
-
-/*
-================
-idWindow::RestoreExpressionParseState
-================
-*/
-void idWindow::RestoreExpressionParseState() {
-	memcpy( registerIsTemporary, saveTemps,
-		MAX_EXPRESSION_REGISTERS * sizeof( bool ) );
-	Mem_Free( saveTemps );
 }
 
 /*
@@ -1735,8 +1633,7 @@ idWindow::ParseScriptEntry
 bool idWindow::ParseScriptEntry( const char *name, idParser *src ) {
 	for ( int i = 0; i < SCRIPT_COUNT; i++ ) {
 		if ( idStr::Icmp( name, ScriptNames[i] ) == 0 ) {
-			delete scripts[i];
-			scripts[i] = new idGuiScriptList;
+			scripts[i] = std::make_unique<idGuiScriptList>();
 			return ParseScript( src, *scripts[i] );
 		}
 	}
@@ -1764,130 +1661,112 @@ void idWindow::PostParse() {}
 
 /*
 ================
-idWindow::GetWinVarOffset
+idWindow::GetTransitionVar
 ================
 */
-intptr_t idWindow::GetWinVarOffset( idWinVar *wv, drawWin_t *owner ) {
-	intptr_t ret = -1;
-
-	if ( wv == &rect ) {
-		ret = (ptrdiff_t)&this->rect - (ptrdiff_t)this;
+idWinVar *idWindow::GetTransitionVar( int index ) {
+	switch ( index ) {
+		case TRANSITION_RECT: return &rect;
+		case TRANSITION_BACKCOLOR: return &backColor;
+		case TRANSITION_MATCOLOR: return &matColor;
+		case TRANSITION_FORECOLOR: return &foreColor;
+		case TRANSITION_HOVERCOLOR: return &hoverColor;
+		case TRANSITION_BORDERCOLOR: return &borderColor;
+		case TRANSITION_TEXTSCALE: return &textScale;
+		case TRANSITION_ROTATE: return &rotate;
+		default: break;
 	}
 
-	if ( wv == &backColor ) {
-		ret = (ptrdiff_t)&this->backColor - (ptrdiff_t)this;
+	index -= TRANSITION_DEFINED;
+	if ( index >= 0 && index < definedVars.Num() ) {
+		return definedVars[index];
 	}
+	return nullptr;
+}
 
-	if ( wv == &matColor ) {
-		ret = (ptrdiff_t)&this->matColor - (ptrdiff_t)this;
-	}
+/*
+================
+idWindow::FindTransitionVar
 
-	if ( wv == &foreColor ) {
-		ret = (ptrdiff_t)&this->foreColor - (ptrdiff_t)this;
-	}
-
-	if ( wv == &hoverColor ) {
-		ret = (ptrdiff_t)&this->hoverColor - (ptrdiff_t)this;
-	}
-
-	if ( wv == &borderColor ) {
-		ret = (ptrdiff_t)&this->borderColor - (ptrdiff_t)this;
-	}
-
-	if ( wv == &textScale ) {
-		ret = (ptrdiff_t)&this->textScale - (ptrdiff_t)this;
-	}
-
-	if ( wv == &rotate ) {
-		ret = (ptrdiff_t)&this->rotate - (ptrdiff_t)this;
-	}
-
-	if ( ret != -1 ) {
-		owner->win = this;
-		return ret;
+Find a variable of this window or one below it. Returns its number, or
+TRANSITION_NONE.
+================
+*/
+int idWindow::FindTransitionVar( const idWinVar *var, drawWin_t &owner ) {
+	for ( int i = 0; i < TRANSITION_DEFINED + definedVars.Num(); i++ ) {
+		if ( GetTransitionVar( i ) == var ) {
+			owner = { this, nullptr };
+			return i;
+		}
 	}
 
 	for ( int i = 0; i < drawWindows.Num(); i++ ) {
-		if ( drawWindows[i].win ) {
-			ret = drawWindows[i].win->GetWinVarOffset( wv, owner );
-		} else {
-			ret = drawWindows[i].simp->GetWinVarOffset( wv, owner );
+		idSimpleWindow *simple = drawWindows[i].simp;
+
+		if ( !simple ) {
+			const int index =
+				drawWindows[i].win->FindTransitionVar( var, owner );
+			if ( index != TRANSITION_NONE ) {
+				return index;
+			}
+			continue;
 		}
-		if ( ret != -1 ) {
-			break;
+
+		for ( int j = 0; j < TRANSITION_DEFINED; j++ ) {
+			if ( simple->GetTransitionVar( j ) == var ) {
+				owner = { nullptr, simple };
+				return j;
+			}
 		}
 	}
-
-	return ret;
+	return TRANSITION_NONE;
 }
 
 /*
 ================
 idWindow::GetWinVarByName
+
+A variable of this window, one of the state of the gui, or with "fixup"
+"window::variable" of any window. The register of the variable goes off with
+"fixup": a script or an expression is after it.
 ================
 */
 idWinVar *idWindow::GetWinVarByName(
-	const char *_name, bool fixup, drawWin_t **owner ) {
+	const char *_name, bool fixup, drawWin_t *owner ) {
+	const struct {
+		const char *name;
+		idWinVar   *var;
+	} vars[] = {
+		{ "notime", &noTime },
+		{ "background", &backGroundName },
+		{ "backGroundName", &backGroundName },
+		{ "visible", &visible },
+		{ "rect", &rect },
+		{ "backColor", &backColor },
+		{ "matColor", &matColor },
+		{ "foreColor", &foreColor },
+		{ "hoverColor", &hoverColor },
+		{ "borderColor", &borderColor },
+		{ "textScale", &textScale },
+		{ "rotate", &rotate },
+		{ "noEvents", &noEvents },
+		{ "text", &text },
+		{ "hidecursor", &hideCursor },
+	};
 	idWinVar *retVar = nullptr;
 
 	if ( owner ) {
-		*owner = nullptr;
+		*owner = {};
 	}
 
-	if ( idStr::Icmp( _name, "notime" ) == 0 ) {
-		retVar = &noTime;
+	for ( const auto &entry : vars ) {
+		if ( idStr::Icmp( _name, entry.name ) == 0 ) {
+			retVar = entry.var;
+			break;
+		}
 	}
-	if ( idStr::Icmp( _name, "background" ) == 0 ) {
-		retVar = &backGroundName;
-	}
-	if ( idStr::Icmp( _name, "visible" ) == 0 ) {
-		retVar = &visible;
-	}
-	if ( idStr::Icmp( _name, "rect" ) == 0 ) {
-		retVar = &rect;
-	}
-	if ( idStr::Icmp( _name, "backColor" ) == 0 ) {
-		retVar = &backColor;
-	}
-	if ( idStr::Icmp( _name, "matColor" ) == 0 ) {
-		retVar = &matColor;
-	}
-	if ( idStr::Icmp( _name, "foreColor" ) == 0 ) {
-		retVar = &foreColor;
-	}
-	if ( idStr::Icmp( _name, "hoverColor" ) == 0 ) {
-		retVar = &hoverColor;
-	}
-	if ( idStr::Icmp( _name, "borderColor" ) == 0 ) {
-		retVar = &borderColor;
-	}
-	if ( idStr::Icmp( _name, "textScale" ) == 0 ) {
-		retVar = &textScale;
-	}
-	if ( idStr::Icmp( _name, "rotate" ) == 0 ) {
-		retVar = &rotate;
-	}
-	if ( idStr::Icmp( _name, "noEvents" ) == 0 ) {
-		retVar = &noEvents;
-	}
-	if ( idStr::Icmp( _name, "text" ) == 0 ) {
-		retVar = &text;
-	}
-	if ( idStr::Icmp( _name, "backGroundName" ) == 0 ) {
-		retVar = &backGroundName;
-	}
-	if ( idStr::Icmp( _name, "hidecursor" ) == 0 ) {
-		retVar = &hideCursor;
-	}
-
-	idStr key = _name;
-	bool  guiVar = ( key.Find( VAR_GUIPREFIX ) >= 0 );
-	int   c = definedVars.Num();
-	for ( int i = 0; i < c; i++ ) {
-		if ( idStr::Icmp( _name,
-				 ( guiVar ) ? va( "%s", definedVars[i]->GetName() )
-							: definedVars[i]->GetName() )
-			== 0 ) {
+	for ( int i = 0; i < definedVars.Num(); i++ ) {
+		if ( idStr::Icmp( _name, definedVars[i]->GetName() ) == 0 ) {
 			retVar = definedVars[i];
 			break;
 		}
@@ -1897,39 +1776,37 @@ idWinVar *idWindow::GetWinVarByName(
 		if ( fixup && *_name != '$' ) {
 			DisableRegister( _name );
 		}
-
 		if ( owner && parent ) {
 			*owner = parent->FindChildByName( name );
 		}
-
 		return retVar;
 	}
 
-	int len = key.Length();
-	if ( len > 5 && guiVar ) {
+	const idStr key = _name;
+
+	if ( key.Length() > VAR_GUIPREFIX_LEN && key.Find( VAR_GUIPREFIX ) >= 0 ) {
 		idWinVar *var = new idWinStr;
 		var->Init( _name, this );
 		definedVars.Append( var );
 		return var;
-	} else if ( fixup ) {
-		int n = key.Find( "::" );
-		if ( n > 0 ) {
-			idStr      winName = key.Left( n );
-			idStr      var = key.Right( key.Length() - n - 2 );
-			drawWin_t *win = GetGui()->GetDesktop()->FindChildByName( winName );
-			if ( win ) {
-				if ( win->win ) {
-					return win->win->GetWinVarByName( var, false, owner );
-				} else {
-					if ( owner ) {
-						*owner = win;
-					}
-					return win->simp->GetWinVarByName( var );
-				}
-			}
-		}
 	}
-	return nullptr;
+
+	const int separator = fixup ? key.Find( "::" ) : -1;
+	if ( separator <= 0 ) {
+		return nullptr;
+	}
+
+	const idStr     var = key.Right( key.Length() - separator - 2 );
+	const drawWin_t win =
+		gui->GetDesktop()->FindChildByName( key.Left( separator ) );
+
+	if ( win.win ) {
+		return win.win->GetWinVarByName( var, false, owner );
+	}
+	if ( owner ) {
+		*owner = win;
+	}
+	return win.GetWinVarByName( var );
 }
 
 /*
@@ -2106,59 +1983,38 @@ idWindow::ParseRegEntry
 ================
 */
 bool idWindow::ParseRegEntry( const char *name, idParser *src ) {
-	idStr work;
-	work = name;
+	idStr work = name;
 	work.ToLower();
 
 	idWinVar *var = GetWinVarByName( work );
 	if ( var ) {
-		for ( int i = 0; i < NumRegisterVars; i++ ) {
-			if ( idStr::Icmp( work, RegisterVars[i].name ) == 0 ) {
-				regList.AddReg( work, RegisterVars[i].type, src, this, var );
+		for ( const idRegEntry &entry : registerVars ) {
+			if ( work.Icmp( entry.name ) == 0 ) {
+				regList.AddReg( work, entry.type, src, this, var );
 				return true;
 			}
 		}
 	}
 
 	// not predefined so just read the next token and add it to the state
-	idToken     tok;
-	idVec4      v;
-	idWinInt   *vari;
-	idWinFloat *varf;
-	idWinStr   *vars;
-	if ( src->ReadToken( &tok ) ) {
-		if ( var ) {
-			var->Set( tok );
-			return true;
-		}
-		switch ( tok.type ) {
-			case TT_NUMBER:
-				if ( tok.subtype & TT_INTEGER ) {
-					vari = new idWinInt();
-					*vari = atoi( tok );
-					vari->SetName( work );
-					definedVars.Append( vari );
-				} else if ( tok.subtype & TT_FLOAT ) {
-					varf = new idWinFloat();
-					*varf = atof( tok );
-					varf->SetName( work );
-					definedVars.Append( varf );
-				} else {
-					vars = new idWinStr();
-					*vars = tok;
-					vars->SetName( work );
-					definedVars.Append( vars );
-				}
-				break;
-			default:
-				vars = new idWinStr();
-				*vars = tok;
-				vars->SetName( work );
-				definedVars.Append( vars );
-				break;
-		}
+	idToken token;
+	if ( !src->ReadToken( &token ) ) {
+		return true;
 	}
 
+	if ( !var ) {
+		if ( token.type == TT_NUMBER && ( token.subtype & TT_INTEGER ) ) {
+			var = new idWinInt();
+		} else if ( token.type == TT_NUMBER && ( token.subtype & TT_FLOAT ) ) {
+			var = new idWinFloat();
+		} else {
+			var = new idWinStr();
+		}
+		var->SetName( work );
+		definedVars.Append( var );
+	}
+
+	var->Set( token );
 	return true;
 }
 
@@ -2180,23 +2036,120 @@ void idWindow::SetInitialState( const char *_name ) {
 
 /*
 ================
+idWindow::NewChild
+
+Returns null if there is no such type of window.
+================
+*/
+idWindow *idWindow::NewChild( const char *type ) {
+	if ( idStr::Cmp( type, "editDef" ) == 0 ) {
+		return new idEditWindow( dc, gui );
+	}
+	if ( idStr::Cmp( type, "choiceDef" ) == 0 ) {
+		return new idChoiceWindow( dc, gui );
+	}
+	if ( idStr::Cmp( type, "sliderDef" ) == 0 ) {
+		return new idSliderWindow( dc, gui );
+	}
+	if ( idStr::Cmp( type, "markerDef" ) == 0 ) {
+		return new idMarkerWindow( dc, gui );
+	}
+	if ( idStr::Cmp( type, "bindDef" ) == 0 ) {
+		return new idBindWindow( dc, gui );
+	}
+	if ( idStr::Cmp( type, "listDef" ) == 0 ) {
+		return new idListWindow( dc, gui );
+	}
+	if ( idStr::Cmp( type, "fieldDef" ) == 0 ) {
+		return new idFieldWindow( dc, gui );
+	}
+	if ( idStr::Cmp( type, "renderDef" ) == 0 ) {
+		return new idRenderWindow( dc, gui );
+	}
+	if ( idStr::Cmp( type, "gameSSDDef" ) == 0 ) {
+		return new idGameSSDWindow( dc, gui );
+	}
+	if ( idStr::Cmp( type, "gameBearShootDef" ) == 0 ) {
+		return new idGameBearShootWindow( dc, gui );
+	}
+	if ( idStr::Cmp( type, "gameBustOutDef" ) == 0 ) {
+		return new idGameBustOutWindow( dc, gui );
+	}
+	return nullptr;
+}
+
+/*
+================
+idWindow::ParseWindow
+
+A plain window. One that does nothing but draw becomes a simple one.
+================
+*/
+void idWindow::ParseWindow( idParser *src, bool rebuild ) {
+	idToken token;
+
+	src->ExpectTokenType( TT_NAME, 0, &token );
+	src->UnreadToken( &token );
+
+	// a second definition replaces the first
+	const drawWin_t old = FindChildByName( token );
+	if ( old.win ) {
+		idWindow *const oldParent = old.win->parent;
+		const int       oldID = old.win->childID;
+
+		old.win->Parse( src, rebuild );
+		old.win->parent = oldParent;
+		old.win->childID = oldID;
+		return;
+	}
+
+	auto win = std::make_unique<idWindow>( dc, gui );
+	win->Parse( src, rebuild );
+	win->SetParent( this );
+
+	if ( win->IsSimple() ) {
+		drawWindows.Append( { nullptr, new idSimpleWindow( win.get() ) } );
+	} else {
+		idWindow *child = win.release();
+		InsertChild( child );
+		SetFocus( child, false );
+	}
+}
+
+/*
+================
+idWindow::DefineVar
+
+Take in a new variable, its name and expressions are next in the source.
+================
+*/
+void idWindow::DefineVar(
+	idParser *src, idWinVar *var, idRegister::REGTYPE type ) {
+	idToken token;
+
+	src->ReadToken( &token );
+	token.ToLower();
+
+	var->SetName( token );
+	definedVars.Append( var );
+	regList.AddReg( token, type, src, this, var );
+}
+
+/*
+================
 idWindow::Parse
 ================
 */
 bool idWindow::Parse( idParser *src, bool rebuild ) {
-	idToken token, token2, token3, token4, token5, token6, token7;
-	idStr   work;
+	idToken token;
 
 	if ( rebuild ) {
 		CleanUp();
 	}
 
-	drawWin_t dwt;
-
-	timeLineEvents.Clear();
-	transitions.Clear();
-
+	timeLineEvents.DeleteContents( true );
 	namedEvents.DeleteContents( true );
+	transitions.Clear();
 
 	src->ExpectTokenType( TT_NAME, 0, &token );
 
@@ -2207,268 +2160,58 @@ bool idWindow::Parse( idParser *src, bool rebuild ) {
 
 	bool ret = true;
 
-	// attach a window wrapper to the window if the gui editor is running
-
 	while ( token != "}" ) {
-		// track what was parsed so we can maintain it for the guieditor
-		src->SetMarker();
-
-		if ( token == "windowDef" || token == "animationDef" ) {
-			if ( token == "animationDef" ) {
-				visible = false;
-				rect = idRectangle( 0, 0, 0, 0 );
-			}
-			src->ExpectTokenType( TT_NAME, 0, &token );
-			token2 = token;
-			src->UnreadToken( &token );
-			drawWin_t *dw = FindChildByName( token2.c_str() );
-			if ( dw && dw->win ) {
-				SaveExpressionParseState();
-				dw->win->Parse( src, rebuild );
-				RestoreExpressionParseState();
-			} else {
-				idWindow *win = new idWindow( dc, gui );
-				SaveExpressionParseState();
-				win->Parse( src, rebuild );
-				RestoreExpressionParseState();
-				win->SetParent( this );
-				dwt.simp = nullptr;
-				dwt.win = nullptr;
-				if ( win->IsSimple() ) {
-					idSimpleWindow *simple = new idSimpleWindow( win );
-					dwt.simp = simple;
-					drawWindows.Append( dwt );
-					delete win;
-				} else {
-					AddChild( win );
-					SetFocus( win, false );
-					dwt.win = win;
-					drawWindows.Append( dwt );
-				}
-			}
-		} else if ( token == "editDef" ) {
-			idEditWindow *win = new idEditWindow( dc, gui );
-			SaveExpressionParseState();
-			win->Parse( src, rebuild );
-			RestoreExpressionParseState();
-			AddChild( win );
-			win->SetParent( this );
-			dwt.simp = nullptr;
-			dwt.win = win;
-			drawWindows.Append( dwt );
-		} else if ( token == "choiceDef" ) {
-			idChoiceWindow *win = new idChoiceWindow( dc, gui );
-			SaveExpressionParseState();
-			win->Parse( src, rebuild );
-			RestoreExpressionParseState();
-			AddChild( win );
-			win->SetParent( this );
-			dwt.simp = nullptr;
-			dwt.win = win;
-			drawWindows.Append( dwt );
-		} else if ( token == "sliderDef" ) {
-			idSliderWindow *win = new idSliderWindow( dc, gui );
-			SaveExpressionParseState();
-			win->Parse( src, rebuild );
-			RestoreExpressionParseState();
-			AddChild( win );
-			win->SetParent( this );
-			dwt.simp = nullptr;
-			dwt.win = win;
-			drawWindows.Append( dwt );
-		} else if ( token == "markerDef" ) {
-			idMarkerWindow *win = new idMarkerWindow( dc, gui );
-			SaveExpressionParseState();
-			win->Parse( src, rebuild );
-			RestoreExpressionParseState();
-			AddChild( win );
-			win->SetParent( this );
-			dwt.simp = nullptr;
-			dwt.win = win;
-			drawWindows.Append( dwt );
-		} else if ( token == "bindDef" ) {
-			idBindWindow *win = new idBindWindow( dc, gui );
-			SaveExpressionParseState();
-			win->Parse( src, rebuild );
-			RestoreExpressionParseState();
-			AddChild( win );
-			win->SetParent( this );
-			dwt.simp = nullptr;
-			dwt.win = win;
-			drawWindows.Append( dwt );
-		} else if ( token == "listDef" ) {
-			idListWindow *win = new idListWindow( dc, gui );
-			SaveExpressionParseState();
-			win->Parse( src, rebuild );
-			RestoreExpressionParseState();
-			AddChild( win );
-			win->SetParent( this );
-			dwt.simp = nullptr;
-			dwt.win = win;
-			drawWindows.Append( dwt );
-		} else if ( token == "fieldDef" ) {
-			idFieldWindow *win = new idFieldWindow( dc, gui );
-			SaveExpressionParseState();
-			win->Parse( src, rebuild );
-			RestoreExpressionParseState();
-			AddChild( win );
-			win->SetParent( this );
-			dwt.simp = nullptr;
-			dwt.win = win;
-			drawWindows.Append( dwt );
-		} else if ( token == "renderDef" ) {
-			idRenderWindow *win = new idRenderWindow( dc, gui );
-			SaveExpressionParseState();
-			win->Parse( src, rebuild );
-			RestoreExpressionParseState();
-			AddChild( win );
-			win->SetParent( this );
-			dwt.simp = nullptr;
-			dwt.win = win;
-			drawWindows.Append( dwt );
-		} else if ( token == "gameSSDDef" ) {
-			idGameSSDWindow *win = new idGameSSDWindow( dc, gui );
-			SaveExpressionParseState();
-			win->Parse( src, rebuild );
-			RestoreExpressionParseState();
-			AddChild( win );
-			win->SetParent( this );
-			dwt.simp = nullptr;
-			dwt.win = win;
-			drawWindows.Append( dwt );
-		} else if ( token == "gameBearShootDef" ) {
-			idGameBearShootWindow *win = new idGameBearShootWindow( dc, gui );
-			SaveExpressionParseState();
-			win->Parse( src, rebuild );
-			RestoreExpressionParseState();
-			AddChild( win );
-			win->SetParent( this );
-			dwt.simp = nullptr;
-			dwt.win = win;
-			drawWindows.Append( dwt );
-		} else if ( token == "gameBustOutDef" ) {
-			idGameBustOutWindow *win = new idGameBustOutWindow( dc, gui );
-			SaveExpressionParseState();
-			win->Parse( src, rebuild );
-			RestoreExpressionParseState();
-			AddChild( win );
-			win->SetParent( this );
-			dwt.simp = nullptr;
-			dwt.win = win;
-			drawWindows.Append( dwt );
-		}
-		//
-		//  added new onEvent
-		else if ( token == "onNamedEvent" ) {
-			// Read the event name
+		if ( token == "windowDef" ) {
+			ParseWindow( src, rebuild );
+		} else if ( token == "animationDef" ) {
+			visible = false;
+			rect = idRectangle( 0, 0, 0, 0 );
+			ParseWindow( src, rebuild );
+		} else if ( idWindow *child = NewChild( token ) ) {
+			child->Parse( src, rebuild );
+			InsertChild( child );
+		} else if ( token == "onNamedEvent" ) {
 			if ( !src->ReadToken( &token ) ) {
 				src->Error( "Expected event name" );
-				return false;
-			}
-
-			rvNamedEvent *ev = new rvNamedEvent( token );
-
-			src->SetMarker();
-
-			if ( !ParseScript( src, *ev->mEvent ) ) {
 				ret = false;
 				break;
 			}
 
-			// If we are in the gui editor then add the internal var to the
-			// the wrapper
+			auto *ev = new rvNamedEvent( token );
 			namedEvents.Append( ev );
-		} else if ( token == "onTime" ) {
-			idTimeLineEvent *ev = new idTimeLineEvent;
 
+			if ( !ParseScript( src, ev->mEvent ) ) {
+				ret = false;
+				break;
+			}
+		} else if ( token == "onTime" ) {
 			if ( !src->ReadToken( &token ) ) {
 				src->Error( "Unexpected end of file" );
-				return false;
-			}
-			ev->time = atoi( token.c_str() );
-
-			// reset the mark since we dont want it to include the time
-			src->SetMarker();
-
-			if ( !ParseScript( src, *ev->event, &ev->time ) ) {
 				ret = false;
 				break;
 			}
 
-			// add the script to the wrappers script list
-			// If we are in the gui editor then add the internal var to the
-			// the wrapper
-			// this is a timeline event
+			auto *ev = new idTimeLineEvent;
+			ev->time = atoi( token );
 			ev->pending = true;
 			timeLineEvents.Append( ev );
-		} else if ( token == "definefloat" ) {
-			src->ReadToken( &token );
-			work = token;
-			work.ToLower();
-			idWinFloat *varf = new idWinFloat();
-			varf->SetName( work );
-			definedVars.Append( varf );
 
-			// add the float to the editors wrapper dict
-			// Set the marker after the float name
-			src->SetMarker();
-
-			// Read in the float
-			regList.AddReg( work, idRegister::FLOAT, src, this, varf );
-
-			// If we are in the gui editor then add the float to the defines
+			if ( !ParseScript( src, ev->event ) ) {
+				ret = false;
+				break;
+			}
+		} else if ( token == "definefloat" || token == "float" ) {
+			DefineVar( src, new idWinFloat(), idRegister::FLOAT );
 		} else if ( token == "definevec4" ) {
-			src->ReadToken( &token );
-			work = token;
-			work.ToLower();
-			idWinVec4 *var = new idWinVec4();
-			var->SetName( work );
-
-			// set the marker so we can determine what was parsed
-			// set the marker after the vec4 name
-			src->SetMarker();
-
-			// FIXME: how about we add the var to the desktop instead of this
-			// window so it won't get deleted
-			//        when this window is destoyed which even happens during
-			//        parsing with simple windows ?
-			// definedVars.Append(var);
-			gui->GetDesktop()->definedVars.Append( var );
-			gui->GetDesktop()->regList.AddReg(
-				work, idRegister::VEC4, src, gui->GetDesktop(), var );
-
-			// store the original vec4 for the editor
-			// If we are in the gui editor then add the float to the defines
-		} else if ( token == "float" ) {
-			src->ReadToken( &token );
-			work = token;
-			work.ToLower();
-			idWinFloat *varf = new idWinFloat();
-			varf->SetName( work );
-			definedVars.Append( varf );
-
-			// add the float to the editors wrapper dict
-			// set the marker to after the float name
-			src->SetMarker();
-
-			// Parse the float
-			regList.AddReg( work, idRegister::FLOAT, src, this, varf );
-
-			// If we are in the gui editor then add the float to the defines
-		} else if ( ParseScriptEntry( token, src ) ) {
-			// add the script to the wrappers script list
-			// If we are in the gui editor then add the internal var to the
-			// the wrapper
-		} else if ( ParseInternalVar( token, src ) ) {
-			// gui editor support
-			// If we are in the gui editor then add the internal var to the
-			// the wrapper
-		} else {
+			// Only the desktop is sure to stay: a simple window is replaced
+			// once it has been parsed.
+			gui->GetDesktop()->DefineVar(
+				src, new idWinVec4(), idRegister::VEC4 );
+		} else if ( !ParseScriptEntry( token, src )
+			&& !ParseInternalVar( token, src ) ) {
 			ParseRegEntry( token, src );
-			// hook into the main window parsing for the gui editor
-			// If we are in the gui editor then add the internal var to the
-			// the wrapper
 		}
+
 		if ( !src->ReadToken( &token ) ) {
 			src->Error( "Unexpected end of file" );
 			ret = false;
@@ -2483,69 +2226,80 @@ bool idWindow::Parse( idParser *src, bool rebuild ) {
 	SetupFromState();
 	PostParse();
 
-	// hook into the main window parsing for the gui editor
-	// If we are in the gui editor then add the internal var to the
-	// the wrapper
-
 	return ret;
 }
 
 /*
 ================
-idWindow::FindSimpleWinByName
-================
-*/
-idSimpleWindow *idWindow::FindSimpleWinByName( const char *_name ) {
-	int c = drawWindows.Num();
-	for ( int i = 0; i < c; i++ ) {
-		if ( drawWindows[i].simp == nullptr ) {
-			continue;
-		}
-		if ( idStr::Icmp( drawWindows[i].simp->name, _name ) == 0 ) {
-			return drawWindows[i].simp;
-		}
-	}
-	return nullptr;
-}
-
-/*
-================
 idWindow::FindChildByName
+
+This window or one below it
 ================
 */
-drawWin_t *idWindow::FindChildByName( const char *_name ) {
-	static drawWin_t dw;
+drawWin_t idWindow::FindChildByName( const char *_name ) {
 	if ( idStr::Icmp( name, _name ) == 0 ) {
-		dw.simp = nullptr;
-		dw.win = this;
-		return &dw;
+		return { this, nullptr };
 	}
-	int c = drawWindows.Num();
-	for ( int i = 0; i < c; i++ ) {
+
+	for ( int i = 0; i < drawWindows.Num(); i++ ) {
 		if ( drawWindows[i].win ) {
-			if ( idStr::Icmp( drawWindows[i].win->name, _name ) == 0 ) {
-				return &drawWindows[i];
-			}
-			drawWin_t *win = drawWindows[i].win->FindChildByName( _name );
+			const drawWin_t win = drawWindows[i].win->FindChildByName( _name );
 			if ( win ) {
 				return win;
 			}
-		} else {
-			if ( idStr::Icmp( drawWindows[i].simp->name, _name ) == 0 ) {
-				return &drawWindows[i];
-			}
+		} else if ( idStr::Icmp( drawWindows[i].simp->name, _name ) == 0 ) {
+			return drawWindows[i];
 		}
 	}
-	return nullptr;
+	return {};
 }
 
 /*
 ================
-idWindow::GetStrPtrByName
+drawWin_t::GetName
 ================
 */
-idStr *idWindow::GetStrPtrByName( const char *_name ) {
-	return nullptr;
+const char *drawWin_t::GetName() const {
+	if ( win ) {
+		return win->GetName();
+	}
+	return simp ? simp->name.c_str() : "";
+}
+
+/*
+================
+drawWin_t::GetParent
+================
+*/
+idWindow *drawWin_t::GetParent() const {
+	if ( win ) {
+		return win->GetParent();
+	}
+	return simp ? simp->GetParent() : nullptr;
+}
+
+/*
+================
+drawWin_t::GetWinVarByName
+================
+*/
+idWinVar *drawWin_t::GetWinVarByName( const char *name ) const {
+	if ( win ) {
+		return win->GetWinVarByName( name );
+	}
+	return simp ? simp->GetWinVarByName( name ) : nullptr;
+}
+
+/*
+================
+drawWin_t::GetTransitionVar
+================
+*/
+idWinVar *drawWin_t::GetTransitionVar( int index ) const {
+	if ( win ) {
+		return win->GetTransitionVar( index );
+	}
+	return simp ? simp->GetTransitionVar( index ) : nullptr;
 }
 
 /*
@@ -2560,6 +2314,19 @@ void idWindow::AddTransition( idWinVar *dest, idVec4 from, idVec4 to, int time,
 	data.interp.Init(
 		gui->GetTime(), accelTime * time, decelTime * time, time, from, to );
 	transitions.Append( data );
+}
+
+/*
+================
+idWindow::CanTransition
+
+Whether transitions know the type of a variable
+================
+*/
+bool idWindow::CanTransition( const idWinVar *var ) {
+	return dynamic_cast<const idWinVec4 *>( var )
+		|| dynamic_cast<const idWinRectangle *>( var )
+		|| dynamic_cast<const idWinFloat *>( var );
 }
 
 /*
@@ -2601,8 +2368,7 @@ void idWindow::ResetTime( int t ) {
 
 	c = transitions.Num();
 	for ( i = 0; i < c; i++ ) {
-		idTransitionData *data = &transitions[i];
-		if ( data->interp.IsDone( gui->GetTime() ) && data->data ) {
+		if ( transitions[i].interp.IsDone( gui->GetTime() ) ) {
 			transitions.RemoveIndex( i );
 			i--;
 			c--;
@@ -2630,9 +2396,33 @@ idWindow::RunScript
 */
 bool idWindow::RunScript( int n ) {
 	if ( n >= ON_MOUSEENTER && n < SCRIPT_COUNT ) {
-		return RunScriptList( scripts[n] );
+		return RunScriptList( scripts[n].get() );
 	}
 	return false;
+}
+
+/*
+================
+idWindow::AddRegister
+
+Returns -1 if there are too many.
+================
+*/
+int idWindow::AddRegister( float value, bool temporary ) {
+	// these get their values with each evaluation
+	while ( expressionRegisters.Num() < WEXP_REG_NUM_PREDEFINED ) {
+		expressionRegisters.Append( 0.0f );
+		registerIsTemporary.Append( true );
+	}
+
+	if ( expressionRegisters.Num() >= MAX_EXPRESSION_REGISTERS ) {
+		common->Warning(
+			"gui %s hit MAX_EXPRESSION_REGISTERS", gui->GetSourceFile() );
+		return -1;
+	}
+
+	registerIsTemporary.Append( temporary );
+	return expressionRegisters.Append( value );
 }
 
 /*
@@ -2641,132 +2431,37 @@ idWindow::ExpressionConstant
 ================
 */
 int idWindow::ExpressionConstant( float f ) {
-	int i;
-
-	for ( i = WEXP_REG_NUM_PREDEFINED; i < expressionRegisters.Num(); i++ ) {
+	for ( int i = WEXP_REG_NUM_PREDEFINED; i < expressionRegisters.Num();
+		i++ ) {
 		if ( !registerIsTemporary[i] && expressionRegisters[i] == f ) {
 			return i;
 		}
 	}
-	if ( expressionRegisters.Num() == MAX_EXPRESSION_REGISTERS ) {
-		common->Warning(
-			"expressionConstant: gui %s hit MAX_EXPRESSION_REGISTERS",
-			gui->GetSourceFile() );
-		return 0;
-	}
 
-	int c = expressionRegisters.Num();
-	if ( i > c ) {
-		while ( i > c ) {
-			expressionRegisters.Append( -9999999 );
-			i--;
-		}
-	}
-
-	i = expressionRegisters.Append( f );
-	registerIsTemporary[i] = false;
-	return i;
-}
-
-/*
-================
-idWindow::ExpressionTemporary
-================
-*/
-int idWindow::ExpressionTemporary() {
-	if ( expressionRegisters.Num() == MAX_EXPRESSION_REGISTERS ) {
-		common->Warning(
-			"expressionTemporary: gui %s hit MAX_EXPRESSION_REGISTERS",
-			gui->GetSourceFile() );
-		return 0;
-	}
-	int i = expressionRegisters.Num();
-	registerIsTemporary[i] = true;
-	i = expressionRegisters.Append( 0 );
-	return i;
-}
-
-/*
-================
-idWindow::ExpressionOp
-================
-*/
-wexpOp_t *idWindow::ExpressionOp() {
-	if ( ops.Num() == MAX_EXPRESSION_OPS ) {
-		common->Warning( "expressionOp: gui %s hit MAX_EXPRESSION_OPS",
-			gui->GetSourceFile() );
-		return &ops[0];
-	}
-	wexpOp_t wop;
-	memset( &wop, 0, sizeof( wexpOp_t ) );
-	int i = ops.Append( wop );
-	return &ops[i];
+	return Max( 0, AddRegister( f, false ) );
 }
 
 /*
 ================
 idWindow::EmitOp
+
+Returns the register of the result.
 ================
 */
-
-intptr_t idWindow::EmitOp(
-	intptr_t a, intptr_t b, wexpOpType_t opType, wexpOp_t **opp ) {
-	wexpOp_t *op;
-	/*
-	// optimize away identity operations
-	if ( opType == WOP_TYPE_ADD ) {
-	    if ( !registerIsTemporary[a] && shaderRegisters[a] == 0 ) {
-	        return b;
-	    }
-	    if ( !registerIsTemporary[b] && shaderRegisters[b] == 0 ) {
-	        return a;
-	    }
-	    if ( !registerIsTemporary[a] && !registerIsTemporary[b] ) {
-	        return ExpressionConstant( shaderRegisters[a] +
-	            shaderRegisters[b] );
-	    }
+int idWindow::EmitOp( wexpOp_t op ) {
+	if ( ops.Num() >= MAX_EXPRESSION_OPS ) {
+		common->Warning(
+			"gui %s hit MAX_EXPRESSION_OPS", gui->GetSourceFile() );
+		return 0;
 	}
-	if ( opType == WOP_TYPE_MULTIPLY ) {
-	    if ( !registerIsTemporary[a] && shaderRegisters[a] == 1 ) {
-	        return b;
-	    }
-	    if ( !registerIsTemporary[a] && shaderRegisters[a] == 0 ) {
-	        return a;
-	    }
-	    if ( !registerIsTemporary[b] && shaderRegisters[b] == 1 ) {
-	        return a;
-	    }
-	    if ( !registerIsTemporary[b] && shaderRegisters[b] == 0 ) {
-	        return b;
-	    }
-	    if ( !registerIsTemporary[a] && !registerIsTemporary[b] ) {
-	        return ExpressionConstant( shaderRegisters[a] *
-	            shaderRegisters[b] );
-	    }
+
+	op.c = AddRegister( 0.0f, true );
+	if ( op.c < 0 ) {
+		return 0;
 	}
-*/
-	op = ExpressionOp();
 
-	op->opType = opType;
-	op->a = a;
-	op->b = b;
-	op->c = ExpressionTemporary();
-
-	if ( opp ) {
-		*opp = op;
-	}
-	return op->c;
-}
-
-/*
-================
-idWindow::ParseEmitOp
-================
-*/
-intptr_t idWindow::ParseEmitOp( idParser *src, intptr_t a, wexpOpType_t opType,
-	int priority, wexpOp_t **opp ) {
-	intptr_t b = ParseExpressionPriority( src, priority );
-	return EmitOp( a, b, opType, opp );
+	ops.Append( op );
+	return op.c;
 }
 
 /*
@@ -2776,15 +2471,13 @@ idWindow::ParseTerm
 Returns a register index
 =================
 */
-intptr_t idWindow::ParseTerm(
-	idParser *src, idWinVar *var, intptr_t component ) {
-	idToken  token;
-	intptr_t a, b;
+int idWindow::ParseTerm( idParser *src ) {
+	idToken token;
 
 	src->ReadToken( &token );
 
 	if ( token == "(" ) {
-		a = ParseExpression( src );
+		const int a = ParseExpression( src );
 		src->ExpectTokenString( ")" );
 		return a;
 	}
@@ -2803,61 +2496,99 @@ intptr_t idWindow::ParseTerm(
 		return 0;
 	}
 
-	if ( token.type == TT_NUMBER || token == "." || token == "-" ) {
+	if ( token.type == TT_NUMBER || token == "." ) {
 		return ExpressionConstant( token.GetFloatValue() );
 	}
 
 	// see if it is a table name
-	const idDeclTable *table = static_cast<const idDeclTable *>(
-		declManager->FindType( DECL_TABLE, token.c_str(), false ) );
+	const idDecl *table =
+		declManager->FindType( DECL_TABLE, token.c_str(), false );
 	if ( table ) {
-		a = table->Index();
-		// parse a table expression
+		wexpOp_t op{ .opType = WOP_TYPE_TABLE, .a = table->Index() };
 		src->ExpectTokenString( "[" );
-		b = ParseExpression( src );
+		op.b = ParseExpression( src );
 		src->ExpectTokenString( "]" );
-		return EmitOp( a, b, WOP_TYPE_TABLE );
+		return EmitOp( op );
 	}
 
-	if ( var == nullptr ) {
-		var = GetWinVarByName( token, true );
-	}
-	if ( var ) {
-		a = (intptr_t)var;
-		// assert(dynamic_cast<idWinVec4*>(var));
-		var->Init( token, this );
-		b = component;
-		if ( dynamic_cast<idWinVec4 *>( var ) ) {
-			if ( src->ReadToken( &token ) ) {
-				if ( token == "[" ) {
-					b = ParseExpression( src );
-					src->ExpectTokenString( "]" );
-				} else {
-					src->UnreadToken( &token );
-				}
-			}
-			return EmitOp( a, b, WOP_TYPE_VAR );
-		} else if ( dynamic_cast<idWinFloat *>( var ) ) {
-			return EmitOp( a, b, WOP_TYPE_VARF );
-		} else if ( dynamic_cast<idWinInt *>( var ) ) {
-			return EmitOp( a, b, WOP_TYPE_VARI );
-		} else if ( dynamic_cast<idWinBool *>( var ) ) {
-			return EmitOp( a, b, WOP_TYPE_VARB );
-		} else if ( dynamic_cast<idWinStr *>( var ) ) {
-			return EmitOp( a, b, WOP_TYPE_VARS );
-		} else {
-			src->Warning(
-				"Var expression not vec4, float or int '%s'", token.c_str() );
+	return ParseVariable( src, token );
+}
+
+/*
+================
+idWindow::ParseVariable
+
+Returns a register index
+=================
+*/
+int idWindow::ParseVariable( idParser *src, const idToken &name ) {
+	wexpOp_t op{ .opType = WOP_TYPE_VAR, .b = -1 };
+	op.var = GetWinVarByName( name, true );
+
+	const bool resolved = op.var != nullptr;
+
+	if ( resolved ) {
+		op.var->Init( name, this );
+
+		if ( dynamic_cast<idWinStr *>( op.var ) ) {
+			op.opType = WOP_TYPE_VARS;
+			return EmitOp( op );
 		}
-		return 0;
-	} else {
-		// ugly but used for post parsing to fixup named vars
-		char *p = new char[token.Length() + 1];
-		strcpy( p, token );
-		a = (intptr_t)p;
-		b = -2;
-		return EmitOp( a, b, WOP_TYPE_VAR );
+		if ( dynamic_cast<idWinFloat *>( op.var )
+			|| dynamic_cast<idWinInt *>( op.var )
+			|| dynamic_cast<idWinBool *>( op.var ) ) {
+			return EmitOp( op );
+		}
+		if ( !dynamic_cast<idWinVec4 *>( op.var ) ) {
+			src->Warning(
+				"Var expression not vec4, float or int '%s'", name.c_str() );
+			return 0;
+		}
 	}
+
+	idToken token;
+	if ( src->ReadToken( &token ) ) {
+		if ( token == "[" ) {
+			op.b = ParseExpression( src );
+			src->ExpectTokenString( "]" );
+		} else {
+			src->UnreadToken( &token );
+		}
+	}
+
+	const int numOps = ops.Num();
+	const int result = EmitOp( op );
+
+	// the window may still come, FixupParms() looks again
+	if ( !resolved && ops.Num() > numOps ) {
+		unresolvedNames.Append( { numOps, name } );
+	}
+	return result;
+}
+
+// of the operators that go last: && || ?
+static constexpr int TOP_PRIORITY = 4;
+
+/*
+=================
+idWindow::ParseCondition
+
+a ? b : d, of which the first two characters are gone. Returns a register
+index.
+=================
+*/
+int idWindow::ParseCondition( idParser *src, int a, int priority ) {
+	wexpOp_t op{ .opType = WOP_TYPE_COND, .a = a };
+
+	op.b = ParseExpressionPriority( src, priority );
+	if ( src->ExpectTokenString( ":" ) ) {
+		op.d = ParseExpressionPriority( src, priority - 1 );
+	} else {
+		op.d = ExpressionConstant( 0.0f );
+	}
+
+	// it has to come after all it depends on
+	return EmitOp( op );
 }
 
 /*
@@ -2867,17 +2598,33 @@ idWindow::ParseExpressionPriority
 Returns a register index
 =================
 */
-#define TOP_PRIORITY 4
-intptr_t idWindow::ParseExpressionPriority(
-	idParser *src, int priority, idWinVar *var, intptr_t component ) {
-	idToken  token;
-	intptr_t a;
+int idWindow::ParseExpressionPriority( idParser *src, int priority ) {
+	static const struct {
+		const char  *token;
+		int          priority;
+		wexpOpType_t opType;
+	} operators[] = {
+		{ "*", 1, WOP_TYPE_MULTIPLY },
+		{ "/", 1, WOP_TYPE_DIVIDE },
+		{ "%", 1, WOP_TYPE_MOD }, // implied truncate both to integer
+		{ "+", 2, WOP_TYPE_ADD },
+		{ "-", 2, WOP_TYPE_SUBTRACT },
+		{ ">", 3, WOP_TYPE_GT },
+		{ ">=", 3, WOP_TYPE_GE },
+		{ "<", 3, WOP_TYPE_LT },
+		{ "<=", 3, WOP_TYPE_LE },
+		{ "==", 3, WOP_TYPE_EQ },
+		{ "!=", 3, WOP_TYPE_NE },
+		{ "&&", 4, WOP_TYPE_AND },
+		{ "||", 4, WOP_TYPE_OR },
+	};
 
 	if ( priority == 0 ) {
-		return ParseTerm( src, var, component );
+		return ParseTerm( src );
 	}
 
-	a = ParseExpressionPriority( src, priority - 1, var, component );
+	const int a = ParseExpressionPriority( src, priority - 1 );
+	idToken   token;
 
 	if ( !src->ReadToken( &token ) ) {
 		// we won't get EOF in a real file, but we can
@@ -2885,56 +2632,15 @@ intptr_t idWindow::ParseExpressionPriority(
 		return a;
 	}
 
-	if ( priority == 1 && token == "*" ) {
-		return ParseEmitOp( src, a, WOP_TYPE_MULTIPLY, priority );
-	}
-	if ( priority == 1 && token == "/" ) {
-		return ParseEmitOp( src, a, WOP_TYPE_DIVIDE, priority );
-	}
-	if ( priority == 1 && token == "%" ) { // implied truncate both to integer
-		return ParseEmitOp( src, a, WOP_TYPE_MOD, priority );
-	}
-	if ( priority == 2 && token == "+" ) {
-		return ParseEmitOp( src, a, WOP_TYPE_ADD, priority );
-	}
-	if ( priority == 2 && token == "-" ) {
-		return ParseEmitOp( src, a, WOP_TYPE_SUBTRACT, priority );
-	}
-	if ( priority == 3 && token == ">" ) {
-		return ParseEmitOp( src, a, WOP_TYPE_GT, priority );
-	}
-	if ( priority == 3 && token == ">=" ) {
-		return ParseEmitOp( src, a, WOP_TYPE_GE, priority );
-	}
-	if ( priority == 3 && token == "<" ) {
-		return ParseEmitOp( src, a, WOP_TYPE_LT, priority );
-	}
-	if ( priority == 3 && token == "<=" ) {
-		return ParseEmitOp( src, a, WOP_TYPE_LE, priority );
-	}
-	if ( priority == 3 && token == "==" ) {
-		return ParseEmitOp( src, a, WOP_TYPE_EQ, priority );
-	}
-	if ( priority == 3 && token == "!=" ) {
-		return ParseEmitOp( src, a, WOP_TYPE_NE, priority );
-	}
-	if ( priority == 4 && token == "&&" ) {
-		return ParseEmitOp( src, a, WOP_TYPE_AND, priority );
-	}
-	if ( priority == 4 && token == "||" ) {
-		return ParseEmitOp( src, a, WOP_TYPE_OR, priority );
-	}
-	if ( priority == 4 && token == "?" ) {
-		wexpOp_t *oop = nullptr;
-		intptr_t  o = ParseEmitOp( src, a, WOP_TYPE_COND, priority, &oop );
-		if ( !src->ReadToken( &token ) ) {
-			return o;
+	for ( const auto &entry : operators ) {
+		if ( entry.priority == priority && token == entry.token ) {
+			// the rest goes first, so a - b - c is a - ( b - c )
+			const int b = ParseExpressionPriority( src, priority );
+			return EmitOp( { .opType = entry.opType, .a = a, .b = b } );
 		}
-		if ( token == ":" ) {
-			a = ParseExpressionPriority( src, priority - 1, var );
-			oop->d = a;
-		}
-		return o;
+	}
+	if ( priority == TOP_PRIORITY && token == "?" ) {
+		return ParseCondition( src, a, priority );
 	}
 
 	// assume that anything else terminates the expression
@@ -2952,154 +2658,81 @@ idWindow::ParseExpression
 Returns a register index
 ================
 */
-intptr_t idWindow::ParseExpression(
-	idParser *src, idWinVar *var, intptr_t component ) {
-	return ParseExpressionPriority( src, TOP_PRIORITY, var );
-}
-
-/*
-================
-idWindow::ParseBracedExpression
-================
-*/
-void idWindow::ParseBracedExpression( idParser *src ) {
-	src->ExpectTokenString( "{" );
-	ParseExpression( src );
-	src->ExpectTokenString( "}" );
+int idWindow::ParseExpression( idParser *src ) {
+	return ParseExpressionPriority( src, TOP_PRIORITY );
 }
 
 /*
 ===============
 idWindow::EvaluateRegisters
 
-Parameters are taken from the localSpace and the renderView,
-then all expressions are evaluated, leaving the shader registers
-set to their apropriate values.
+Fills in the constants and the time, then all expressions are evaluated.
 ===============
 */
 void idWindow::EvaluateRegisters( float *registers ) {
-	int       i, b;
-	wexpOp_t *op;
-	idVec4    v;
-
-	int erc = expressionRegisters.Num();
-	int oc = ops.Num();
-	// copy the constants
-	for ( i = WEXP_REG_NUM_PREDEFINED; i < erc; i++ ) {
+	for ( int i = WEXP_REG_NUM_PREDEFINED; i < expressionRegisters.Num();
+		i++ ) {
 		registers[i] = expressionRegisters[i];
 	}
-
-	// copy the local and global parameters
 	registers[WEXP_REG_TIME] = gui->GetTime();
 
-	for ( i = 0; i < oc; i++ ) {
-		op = &ops[i];
-		if ( op->b == -2 ) {
+	for ( int i = 0; i < ops.Num(); i++ ) {
+		const wexpOp_t &op = ops[i];
+		float          &result = registers[op.c];
+
+		// the operands of variables and tables are not registers
+		if ( op.opType == WOP_TYPE_VAR ) {
+			result = op.var ? op.var->x() : 0.0f;
+
+			// only vectors have components
+			if ( op.var && op.b >= 0 && registers[op.b] >= 0
+				&& registers[op.b] < 4 ) {
+				const idVec4 &vec = *static_cast<const idWinVec4 *>( op.var );
+				result = vec[(int)registers[op.b]];
+			}
 			continue;
 		}
-		switch ( op->opType ) {
-			case WOP_TYPE_ADD:
-				registers[op->c] = registers[op->a] + registers[op->b];
-				break;
-			case WOP_TYPE_SUBTRACT:
-				registers[op->c] = registers[op->a] - registers[op->b];
-				break;
-			case WOP_TYPE_MULTIPLY:
-				registers[op->c] = registers[op->a] * registers[op->b];
-				break;
+		if ( op.opType == WOP_TYPE_VARS ) {
+			result = atof( op.var->c_str() );
+			continue;
+		}
+		if ( op.opType == WOP_TYPE_TABLE ) {
+			const idDeclTable *table = static_cast<const idDeclTable *>(
+				declManager->DeclByIndex( DECL_TABLE, op.a ) );
+			result = table->TableLookup( registers[op.b] );
+			continue;
+		}
+
+		const float a = registers[op.a];
+		const float b = registers[op.b];
+
+		switch ( op.opType ) {
+			case WOP_TYPE_ADD: result = a + b; break;
+			case WOP_TYPE_SUBTRACT: result = a - b; break;
+			case WOP_TYPE_MULTIPLY: result = a * b; break;
 			case WOP_TYPE_DIVIDE:
-				if ( registers[op->b] == 0.0f ) {
+				if ( b == 0.0f ) {
 					common->Warning( "Divide by zero in window '%s' in %s",
 						GetName(), gui->GetSourceFile() );
-					registers[op->c] = registers[op->a];
+					result = a;
 				} else {
-					registers[op->c] = registers[op->a] / registers[op->b];
+					result = a / b;
 				}
 				break;
-			case WOP_TYPE_MOD:
-				b = (int)registers[op->b];
-				b = b != 0 ? b : 1;
-				registers[op->c] = (int)registers[op->a] % b;
+			case WOP_TYPE_MOD: {
+				const int divisor = (int)b;
+				result = (int)a % ( divisor != 0 ? divisor : 1 );
 				break;
-			case WOP_TYPE_TABLE: {
-				const idDeclTable *table = static_cast<const idDeclTable *>(
-					declManager->DeclByIndex( DECL_TABLE, op->a ) );
-				registers[op->c] = table->TableLookup( registers[op->b] );
-			} break;
-			case WOP_TYPE_GT:
-				registers[op->c] = registers[op->a] > registers[op->b];
-				break;
-			case WOP_TYPE_GE:
-				registers[op->c] = registers[op->a] >= registers[op->b];
-				break;
-			case WOP_TYPE_LT:
-				registers[op->c] = registers[op->a] < registers[op->b];
-				break;
-			case WOP_TYPE_LE:
-				registers[op->c] = registers[op->a] <= registers[op->b];
-				break;
-			case WOP_TYPE_EQ:
-				registers[op->c] = registers[op->a] == registers[op->b];
-				break;
-			case WOP_TYPE_NE:
-				registers[op->c] = registers[op->a] != registers[op->b];
-				break;
-			case WOP_TYPE_COND:
-				registers[op->c] =
-					( registers[op->a] ) ? registers[op->b] : registers[op->d];
-				break;
-			case WOP_TYPE_AND:
-				registers[op->c] = registers[op->a] && registers[op->b];
-				break;
-			case WOP_TYPE_OR:
-				registers[op->c] = registers[op->a] || registers[op->b];
-				break;
-			case WOP_TYPE_VAR:
-				if ( !op->a ) {
-					registers[op->c] = 0.0f;
-					break;
-				}
-				if ( op->b >= 0 && registers[op->b] >= 0
-					&& registers[op->b] < 4 ) {
-					// grabs vector components
-					idWinVec4 *var = (idWinVec4 *)( op->a );
-					registers[op->c] = ( (idVec4 &)var )[registers[op->b]];
-				} else {
-					registers[op->c] = ( (idWinVar *)( op->a ) )->x();
-				}
-				break;
-			case WOP_TYPE_VARS:
-				if ( op->a ) {
-					idWinStr *var = (idWinStr *)( op->a );
-					registers[op->c] = atof( var->c_str() );
-				} else {
-					registers[op->c] = 0;
-				}
-				break;
-			case WOP_TYPE_VARF:
-				if ( op->a ) {
-					idWinFloat *var = (idWinFloat *)( op->a );
-					registers[op->c] = *var;
-				} else {
-					registers[op->c] = 0;
-				}
-				break;
-			case WOP_TYPE_VARI:
-				if ( op->a ) {
-					idWinInt *var = (idWinInt *)( op->a );
-					registers[op->c] = *var;
-				} else {
-					registers[op->c] = 0;
-				}
-				break;
-			case WOP_TYPE_VARB:
-				if ( op->a ) {
-					idWinBool *var = (idWinBool *)( op->a );
-					registers[op->c] = *var;
-				} else {
-					registers[op->c] = 0;
-				}
-				break;
+			}
+			case WOP_TYPE_GT: result = a > b; break;
+			case WOP_TYPE_GE: result = a >= b; break;
+			case WOP_TYPE_LT: result = a < b; break;
+			case WOP_TYPE_LE: result = a <= b; break;
+			case WOP_TYPE_EQ: result = a == b; break;
+			case WOP_TYPE_NE: result = a != b; break;
+			case WOP_TYPE_AND: result = a && b; break;
+			case WOP_TYPE_OR: result = a || b; break;
+			case WOP_TYPE_COND: result = a ? b : registers[op.d]; break;
 			default: common->FatalError( "R_EvaluateExpression: bad opcode" );
 		}
 	}
@@ -3127,39 +2760,25 @@ void idWindow::WriteToDemoFile( class idDemoFile *f ) {
 
 /*
 ===============
-idWindow::WriteString
-===============
-*/
-void idWindow::WriteSaveGameString( const char *string, idFile *savefile ) {
-	int len = strlen( string );
-
-	savefile->Write( &len, sizeof( len ) );
-	savefile->Write( string, len );
-}
-
-/*
-===============
 idWindow::WriteSaveGameTransition
 ===============
 */
 void idWindow::WriteSaveGameTransition(
-	idTransitionData &trans, idFile *savefile ) {
-	drawWin_t dw, *fdw;
-	idStr     winName( "" );
-	dw.simp = nullptr;
-	dw.win = nullptr;
-	int offset = gui->GetDesktop()->GetWinVarOffset( trans.data, &dw );
-	if ( dw.win || dw.simp ) {
-		winName = ( dw.win ) ? dw.win->GetName() : dw.simp->name.c_str();
+	const idTransitionData &trans, idFile *savefile ) {
+	idWindow *desktop = gui->GetDesktop();
+	drawWin_t owner;
+	int       index = desktop->FindTransitionVar( trans.data, owner );
+
+	// a name may be there more than once, and only the first can be found
+	if ( desktop->FindChildByName( owner.GetName() ).GetTransitionVar( index )
+		!= trans.data ) {
+		index = TRANSITION_NONE;
 	}
-	fdw = gui->GetDesktop()->FindChildByName( winName );
-	if ( offset != -1 && fdw && ( fdw->win || fdw->simp ) ) {
-		savefile->Write( &offset, sizeof( offset ) );
-		WriteSaveGameString( winName, savefile );
+
+	savefile->WriteInt( index );
+	if ( index != TRANSITION_NONE ) {
+		savefile->WriteString( owner.GetName() );
 		savefile->Write( &trans.interp, sizeof( trans.interp ) );
-	} else {
-		offset = -1;
-		savefile->Write( &offset, sizeof( offset ) );
 	}
 }
 
@@ -3168,22 +2787,22 @@ void idWindow::WriteSaveGameTransition(
 idWindow::ReadSaveGameTransition
 ===============
 */
-void idWindow::ReadSaveGameTransition(
-	idTransitionData &trans, idFile *savefile ) {
-	int offset;
+void idWindow::ReadSaveGameTransition( idFile *savefile ) {
+	int              index;
+	idStr            winName;
+	idTransitionData trans;
 
-	savefile->Read( &offset, sizeof( offset ) );
-	if ( offset != -1 ) {
-		idStr winName;
-		ReadSaveGameString( winName, savefile );
-		savefile->Read( &trans.interp, sizeof( trans.interp ) );
-		trans.data = nullptr;
-		trans.offset = offset;
-		if ( winName.Length() ) {
-			idWinStr *strVar = new idWinStr();
-			strVar->Set( winName );
-			trans.data = dynamic_cast<idWinVar *>( strVar );
-		}
+	savefile->ReadInt( index );
+	if ( index == TRANSITION_NONE ) {
+		return;
+	}
+	savefile->ReadString( winName );
+	savefile->Read( &trans.interp, sizeof( trans.interp ) );
+
+	trans.data =
+		gui->GetDesktop()->FindChildByName( winName ).GetTransitionVar( index );
+	if ( CanTransition( trans.data ) ) {
+		transitions.Append( trans );
 	}
 }
 
@@ -3195,7 +2814,7 @@ idWindow::WriteToSaveGame
 void idWindow::WriteToSaveGame( idFile *savefile ) {
 	int i;
 
-	WriteSaveGameString( cmd, savefile );
+	savefile->WriteString( cmd );
 
 	savefile->Write( &actualX, sizeof( actualX ) );
 	savefile->Write( &actualY, sizeof( actualY ) );
@@ -3221,8 +2840,8 @@ void idWindow::WriteToSaveGame( idFile *savefile ) {
 	savefile->Write( &textShadow, sizeof( textShadow ) );
 	savefile->Write( &shear, sizeof( shear ) );
 
-	WriteSaveGameString( name, savefile );
-	WriteSaveGameString( comment, savefile );
+	savefile->WriteString( name );
+	savefile->WriteString( comment );
 
 	// WinVars
 	noTime.WriteToSaveGame( savefile );
@@ -3268,15 +2887,9 @@ void idWindow::WriteToSaveGame( idFile *savefile ) {
 
 	// TimeLine Events
 	for ( i = 0; i < timeLineEvents.Num(); i++ ) {
-		if ( timeLineEvents[i] ) {
-			savefile->Write( &timeLineEvents[i]->pending,
-				sizeof( timeLineEvents[i]->pending ) );
-			savefile->Write(
-				&timeLineEvents[i]->time, sizeof( timeLineEvents[i]->time ) );
-			if ( timeLineEvents[i]->event ) {
-				timeLineEvents[i]->event->WriteToSaveGame( savefile );
-			}
-		}
+		savefile->WriteBool( timeLineEvents[i]->pending );
+		savefile->WriteInt( timeLineEvents[i]->time );
+		timeLineEvents[i]->event.WriteToSaveGame( savefile );
 	}
 
 	// Transitions
@@ -3289,12 +2902,8 @@ void idWindow::WriteToSaveGame( idFile *savefile ) {
 
 	// Named Events
 	for ( i = 0; i < namedEvents.Num(); i++ ) {
-		if ( namedEvents[i] ) {
-			WriteSaveGameString( namedEvents[i]->mName, savefile );
-			if ( namedEvents[i]->mEvent ) {
-				namedEvents[i]->mEvent->WriteToSaveGame( savefile );
-			}
-		}
+		savefile->WriteString( namedEvents[i]->mName );
+		namedEvents[i]->mEvent.WriteToSaveGame( savefile );
 	}
 
 	// regList
@@ -3314,23 +2923,6 @@ void idWindow::WriteToSaveGame( idFile *savefile ) {
 
 /*
 ===============
-idWindow::ReadSaveGameString
-===============
-*/
-void idWindow::ReadSaveGameString( idStr &string, idFile *savefile ) {
-	int len;
-
-	savefile->Read( &len, sizeof( len ) );
-	if ( len < 0 ) {
-		common->Warning( "idWindow::ReadSaveGameString: invalid length" );
-	}
-
-	string.Fill( ' ', len );
-	savefile->Read( &string[0], len );
-}
-
-/*
-===============
 idWindow::ReadFromSaveGame
 ===============
 */
@@ -3339,7 +2931,7 @@ void idWindow::ReadFromSaveGame( idFile *savefile ) {
 
 	transitions.Clear();
 
-	ReadSaveGameString( cmd, savefile );
+	savefile->ReadString( cmd );
 
 	savefile->Read( &actualX, sizeof( actualX ) );
 	savefile->Read( &actualY, sizeof( actualY ) );
@@ -3365,8 +2957,8 @@ void idWindow::ReadFromSaveGame( idFile *savefile ) {
 	savefile->Read( &textShadow, sizeof( textShadow ) );
 	savefile->Read( &shear, sizeof( shear ) );
 
-	ReadSaveGameString( name, savefile );
-	ReadSaveGameString( comment, savefile );
+	savefile->ReadString( name );
+	savefile->ReadString( comment );
 
 	// WinVars
 	noTime.ReadFromSaveGame( savefile );
@@ -3427,37 +3019,22 @@ void idWindow::ReadFromSaveGame( idFile *savefile ) {
 
 	// TimeLine Events
 	for ( i = 0; i < timeLineEvents.Num(); i++ ) {
-		if ( timeLineEvents[i] ) {
-			savefile->Read( &timeLineEvents[i]->pending,
-				sizeof( timeLineEvents[i]->pending ) );
-			savefile->Read(
-				&timeLineEvents[i]->time, sizeof( timeLineEvents[i]->time ) );
-			if ( timeLineEvents[i]->event ) {
-				timeLineEvents[i]->event->ReadFromSaveGame( savefile );
-			}
-		}
+		savefile->ReadBool( timeLineEvents[i]->pending );
+		savefile->ReadInt( timeLineEvents[i]->time );
+		timeLineEvents[i]->event.ReadFromSaveGame( savefile );
 	}
 
 	// Transitions
 	int num;
 	savefile->Read( &num, sizeof( num ) );
 	for ( i = 0; i < num; i++ ) {
-		idTransitionData trans;
-		trans.data = nullptr;
-		ReadSaveGameTransition( trans, savefile );
-		if ( trans.data ) {
-			transitions.Append( trans );
-		}
+		ReadSaveGameTransition( savefile );
 	}
 
 	// Named Events
 	for ( i = 0; i < namedEvents.Num(); i++ ) {
-		if ( namedEvents[i] ) {
-			ReadSaveGameString( namedEvents[i]->mName, savefile );
-			if ( namedEvents[i]->mEvent ) {
-				namedEvents[i]->mEvent->ReadFromSaveGame( savefile );
-			}
-		}
+		savefile->ReadString( namedEvents[i]->mName );
+		namedEvents[i]->mEvent.ReadFromSaveGame( savefile );
 	}
 
 	// regList
@@ -3472,10 +3049,6 @@ void idWindow::ReadFromSaveGame( idFile *savefile ) {
 		} else if ( window.win ) {
 			window.win->ReadFromSaveGame( savefile );
 		}
-	}
-
-	if ( flags & WIN_DESKTOP ) {
-		FixupTransitions();
 	}
 }
 
@@ -3494,78 +3067,6 @@ int idWindow::NumTransitions() {
 
 /*
 ===============
-idWindow::FixupTransitions
-===============
-*/
-void idWindow::FixupTransitions() {
-	int i, c = transitions.Num();
-	for ( i = 0; i < c; i++ ) {
-		drawWin_t *dw = gui->GetDesktop()->FindChildByName(
-			( (idWinStr *)transitions[i].data )->c_str() );
-		delete transitions[i].data;
-		transitions[i].data = nullptr;
-		if ( dw && ( dw->win || dw->simp ) ) {
-			if ( dw->win ) {
-				if ( transitions[i].offset
-					== (ptrdiff_t)&this->rect - (ptrdiff_t)this ) {
-					transitions[i].data = &dw->win->rect;
-				} else if ( transitions[i].offset
-					== (ptrdiff_t)&this->backColor - (ptrdiff_t)this ) {
-					transitions[i].data = &dw->win->backColor;
-				} else if ( transitions[i].offset
-					== (ptrdiff_t)&this->matColor - (ptrdiff_t)this ) {
-					transitions[i].data = &dw->win->matColor;
-				} else if ( transitions[i].offset
-					== (ptrdiff_t)&this->foreColor - (ptrdiff_t)this ) {
-					transitions[i].data = &dw->win->foreColor;
-				} else if ( transitions[i].offset
-					== (ptrdiff_t)&this->borderColor - (ptrdiff_t)this ) {
-					transitions[i].data = &dw->win->borderColor;
-				} else if ( transitions[i].offset
-					== (ptrdiff_t)&this->textScale - (ptrdiff_t)this ) {
-					transitions[i].data = &dw->win->textScale;
-				} else if ( transitions[i].offset
-					== (ptrdiff_t)&this->rotate - (ptrdiff_t)this ) {
-					transitions[i].data = &dw->win->rotate;
-				}
-			} else {
-				if ( transitions[i].offset
-					== (ptrdiff_t)&this->rect - (ptrdiff_t)this ) {
-					transitions[i].data = &dw->simp->rect;
-				} else if ( transitions[i].offset
-					== (ptrdiff_t)&this->backColor - (ptrdiff_t)this ) {
-					transitions[i].data = &dw->simp->backColor;
-				} else if ( transitions[i].offset
-					== (ptrdiff_t)&this->matColor - (ptrdiff_t)this ) {
-					transitions[i].data = &dw->simp->matColor;
-				} else if ( transitions[i].offset
-					== (ptrdiff_t)&this->foreColor - (ptrdiff_t)this ) {
-					transitions[i].data = &dw->simp->foreColor;
-				} else if ( transitions[i].offset
-					== (ptrdiff_t)&this->borderColor - (ptrdiff_t)this ) {
-					transitions[i].data = &dw->simp->borderColor;
-				} else if ( transitions[i].offset
-					== (ptrdiff_t)&this->textScale - (ptrdiff_t)this ) {
-					transitions[i].data = &dw->simp->textScale;
-				} else if ( transitions[i].offset
-					== (ptrdiff_t)&this->rotate - (ptrdiff_t)this ) {
-					transitions[i].data = &dw->simp->rotate;
-				}
-			}
-		}
-		if ( transitions[i].data == nullptr ) {
-			transitions.RemoveIndex( i );
-			i--;
-			c--;
-		}
-	}
-	for ( c = 0; c < children.Num(); c++ ) {
-		children[c]->FixupTransitions();
-	}
-}
-
-/*
-===============
 idWindow::AddChild
 ===============
 */
@@ -3579,38 +3080,31 @@ idWindow::FixupParms
 ================
 */
 void idWindow::FixupParms() {
-	int i;
-	int c = children.Num();
-	for ( i = 0; i < c; i++ ) {
+	for ( int i = 0; i < children.Num(); i++ ) {
 		children[i]->FixupParms();
 	}
-	for ( i = 0; i < SCRIPT_COUNT; i++ ) {
-		if ( scripts[i] ) {
-			scripts[i]->FixupParms( this );
+	for ( const auto &script : scripts ) {
+		if ( script ) {
+			script->FixupParms( this );
 		}
 	}
-
-	c = timeLineEvents.Num();
-	for ( i = 0; i < c; i++ ) {
-		timeLineEvents[i]->event->FixupParms( this );
+	for ( int i = 0; i < timeLineEvents.Num(); i++ ) {
+		timeLineEvents[i]->event.FixupParms( this );
+	}
+	for ( int i = 0; i < namedEvents.Num(); i++ ) {
+		namedEvents[i]->mEvent.FixupParms( this );
 	}
 
-	c = namedEvents.Num();
-	for ( i = 0; i < c; i++ ) {
-		namedEvents[i]->mEvent->FixupParms( this );
-	}
+	// all windows are there now
+	for ( int i = 0; i < unresolvedNames.Num(); i++ ) {
+		wexpOp_t &op = ops[unresolvedNames[i].op];
 
-	c = ops.Num();
-	for ( i = 0; i < c; i++ ) {
-		if ( ops[i].b == -2 ) {
-			// need to fix this up
-			const char *p = (const char *)( ops[i].a );
-			idWinVar   *var = GetWinVarByName( p, true );
-			delete[] p;
-			ops[i].a = (intptr_t)var;
-			ops[i].b = -1;
+		op.var = GetWinVarByName( unresolvedNames[i].name, true );
+		if ( !dynamic_cast<idWinVec4 *>( op.var ) ) {
+			op.b = -1;
 		}
 	}
+	unresolvedNames.Clear();
 
 	if ( flags & WIN_DESKTOP ) {
 		CalcRects( 0, 0 );
@@ -3655,24 +3149,6 @@ bool idWindow::IsSimple() {
 
 /*
 ================
-idWindow::ContainsStateVars
-================
-*/
-bool idWindow::ContainsStateVars() {
-	if ( updateVars.Num() ) {
-		return true;
-	}
-	int c = children.Num();
-	for ( int i = 0; i < c; i++ ) {
-		if ( children[i]->ContainsStateVars() ) {
-			return true;
-		}
-	}
-	return false;
-}
-
-/*
-================
 idWindow::Interactive
 ================
 */
@@ -3696,61 +3172,12 @@ idWindow::SetChildWinVarVal
 */
 void idWindow::SetChildWinVarVal(
 	const char *name, const char *var, const char *val ) {
-	drawWin_t *dw = FindChildByName( name );
-	idWinVar  *wv = nullptr;
-	if ( dw && dw->simp ) {
-		wv = dw->simp->GetWinVarByName( var );
-	} else if ( dw && dw->win ) {
-		wv = dw->win->GetWinVarByName( var );
-	}
+	idWinVar *wv = FindChildByName( name ).GetWinVarByName( var );
+
 	if ( wv ) {
 		wv->Set( val );
 		wv->SetEval( false );
 	}
-}
-
-/*
-================
-idWindow::FindChildByPoint
-
-Finds the window under the given point
-================
-*/
-idWindow *idWindow::FindChildByPoint( float x, float y, idWindow **below ) {
-	int c = children.Num();
-
-	// If we are looking for a window below this one then
-	// the next window should be good, but this one wasnt it
-	if ( *below == this ) {
-		*below = nullptr;
-		return nullptr;
-	}
-
-	if ( !Contains( drawRect, x, y ) ) {
-		return nullptr;
-	}
-
-	for ( int i = c - 1; i >= 0; i-- ) {
-		idWindow *found = children[i]->FindChildByPoint( x, y, below );
-		if ( found ) {
-			if ( *below ) {
-				continue;
-			}
-
-			return found;
-		}
-	}
-
-	return this;
-}
-
-/*
-================
-idWindow::FindChildByPoint
-================
-*/
-idWindow *idWindow::FindChildByPoint( float x, float y, idWindow *below ) {
-	return FindChildByPoint( x, y, &below );
 }
 
 /*
@@ -3794,54 +3221,15 @@ int idWindow::GetChildIndex( idWindow *window ) {
 
 /*
 ================
-idWindow::RemoveChild
-
-Removes the child from the list of children.   Note that the child window being
-removed must still be deallocated by the caller
-================
-*/
-void idWindow::RemoveChild( idWindow *win ) {
-	int find;
-
-	// Remove the child window
-	children.Remove( win );
-
-	for ( find = 0; find < drawWindows.Num(); find++ ) {
-		if ( drawWindows[find].win == win ) {
-			drawWindows.RemoveIndex( find );
-			break;
-		}
-	}
-}
-
-/*
-================
 idWindow::InsertChild
 
-Inserts the given window as a child into the given location in the zorder.
+Take in a window that no gui file defines, on top of the others.
 ================
 */
-bool idWindow::InsertChild( idWindow *win, idWindow *before ) {
+void idWindow::InsertChild( idWindow *win ) {
 	AddChild( win );
-
-	win->parent = this;
-
-	drawWin_t dwt;
-	dwt.simp = nullptr;
-	dwt.win = win;
-
-	// If not inserting before anything then just add it at the end
-	if ( before ) {
-		int index;
-		index = GetChildIndex( before );
-		if ( index != -1 ) {
-			drawWindows.Insert( dwt, index );
-			return true;
-		}
-	}
-
-	drawWindows.Append( dwt );
-	return true;
+	win->SetParent( this );
+	drawWindows.Append( { win, nullptr } );
 }
 
 /*
@@ -3880,88 +3268,4 @@ void idWindow::ClientToScreen( idRectangle *r ) {
 
 	r->x += x;
 	r->y += y;
-}
-
-/*
-================
-idWindow::SetDefaults
-
-Set the window do a default window with no text, no background and
-default colors, etc..
-================
-*/
-void idWindow::SetDefaults() {
-	forceAspectWidth = 640.0f;
-	forceAspectHeight = 480.0f;
-	matScalex = 1;
-	matScaley = 1;
-	borderSize = 0;
-	noTime = false;
-	visible = true;
-	textAlign = 0;
-	textAlignx = 0;
-	textAligny = 0;
-	noEvents = false;
-	rotate = 0;
-	shear.Zero();
-	textScale = 0.35f;
-	backColor.Zero();
-	foreColor = idVec4( 1, 1, 1, 1 );
-	hoverColor = idVec4( 1, 1, 1, 1 );
-	matColor = idVec4( 1, 1, 1, 1 );
-	borderColor.Zero();
-	text = "";
-
-	background = nullptr;
-	backGroundName = "";
-}
-
-/*
-================
-idWindow::UpdateFromDictionary
-
-The editor only has a dictionary to work with so the easiest way to push the
-values of the dictionary onto the window is for the window to interpret the
-dictionary as if were a file being parsed.
-================
-*/
-bool idWindow::UpdateFromDictionary( idDict &dict ) {
-	const idKeyValue *kv;
-	int               i;
-
-	SetDefaults();
-
-	// Clear all registers since they will get recreated
-	regList.Reset();
-	expressionRegisters.Clear();
-	ops.Clear();
-
-	for ( i = 0; i < dict.GetNumKeyVals(); i++ ) {
-		kv = dict.GetKeyVal( i );
-
-		// Special case name
-		if ( !kv->GetKey().Icmp( "name" ) ) {
-			name = kv->GetValue();
-			continue;
-		}
-
-		idParser src( kv->GetValue().c_str(), kv->GetValue().Length(), "",
-			LEXFL_NOFATALERRORS | LEXFL_NOSTRINGCONCAT
-				| LEXFL_ALLOWMULTICHARLITERALS
-				| LEXFL_ALLOWBACKSLASHSTRINGCONCAT );
-		if ( !ParseInternalVar( kv->GetKey(), &src ) ) {
-			// Kill the old register since the parse reg entry will add a new
-			// one
-			if ( !ParseRegEntry( kv->GetKey(), &src ) ) {
-				continue;
-			}
-		}
-	}
-
-	EvalRegs( -1, true );
-
-	SetupFromState();
-	PostParse();
-
-	return true;
 }

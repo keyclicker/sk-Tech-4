@@ -67,13 +67,6 @@ void idListWindow::CommonInit() {
 
 idListWindow::idListWindow( idDeviceContext *d, idUserInterfaceLocal *g )
 	: idWindow( d, g ) {
-	dc = d;
-	gui = g;
-	CommonInit();
-}
-
-idListWindow::idListWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
-	gui = g;
 	CommonInit();
 }
 
@@ -312,7 +305,7 @@ bool idListWindow::ParseInternalVar( const char *_name, idParser *src ) {
 }
 
 idWinVar *idListWindow::GetWinVarByName(
-	const char *_name, bool fixup, drawWin_t **owner ) {
+	const char *_name, bool fixup, drawWin_t *owner ) {
 	return idWindow::GetWinVarByName( _name, fixup, owner );
 }
 
@@ -479,7 +472,7 @@ void idListWindow::InitScroller( bool horizontal ) {
 
 	scroller->InitWithDefaults( scrollerName, scrollRect, foreColor, matColor,
 		mat->GetName(), thumbImage, !horizontal, true );
-	InsertChild( scroller, nullptr );
+	InsertChild( scroller );
 	scroller->SetBuddy( this );
 }
 

@@ -38,11 +38,35 @@ class idUserInterfaceLocal;
 class idDeviceContext;
 class idSimpleWindow;
 
+// One of the two kinds of window, or none
 struct drawWin_t {
-	idWindow       *win;
-	idSimpleWindow *simp;
+	idWindow       *win = nullptr;
+	idSimpleWindow *simp = nullptr;
+
+	explicit operator bool() const { return win || simp; }
+
+	const char *GetName() const;
+	idWindow *GetParent() const;
+	idWinVar *GetWinVarByName( const char *name ) const;
+	idWinVar *GetTransitionVar( int index ) const;
 };
 
+// The variables a transition can change, by their number in a saved game. The
+// ones that a gui defines come after them.
+enum transitionVar_t {
+	TRANSITION_NONE = -1,
+	TRANSITION_RECT,
+	TRANSITION_BACKCOLOR,
+	TRANSITION_MATCOLOR,
+	TRANSITION_FORECOLOR,
+	TRANSITION_HOVERCOLOR,
+	TRANSITION_BORDERCOLOR,
+	TRANSITION_TEXTSCALE,
+	TRANSITION_ROTATE,
+	TRANSITION_DEFINED
+};
+
+// A window that only draws: no children, scripts or expressions
 class idSimpleWindow {
 	friend class idWindow;
 
@@ -55,7 +79,7 @@ public:
 	idStr name;
 
 	idWinVar *GetWinVarByName( const char *_name );
-	intptr_t GetWinVarOffset( idWinVar *wv, drawWin_t *owner );
+	idWinVar *GetTransitionVar( int index );
 	size_t Size();
 
 	idWindow *GetParent() { return mParent; }

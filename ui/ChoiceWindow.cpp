@@ -77,13 +77,6 @@ void idChoiceWindow::CommonInit() {
 
 idChoiceWindow::idChoiceWindow( idDeviceContext *d, idUserInterfaceLocal *g )
 	: idWindow( d, g ) {
-	dc = d;
-	gui = g;
-	CommonInit();
-}
-
-idChoiceWindow::idChoiceWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
-	gui = g;
 	CommonInit();
 }
 
@@ -267,7 +260,7 @@ bool idChoiceWindow::ParseInternalVar( const char *_name, idParser *src ) {
 }
 
 idWinVar *idChoiceWindow::GetWinVarByName(
-	const char *_name, bool fixup, drawWin_t **owner ) {
+	const char *_name, bool fixup, drawWin_t *owner ) {
 	if ( idStr::Icmp( _name, "choices" ) == 0 ) {
 		return &choicesStr;
 	}

@@ -46,13 +46,6 @@ void idBindWindow::CommonInit() {
 
 idBindWindow::idBindWindow( idDeviceContext *d, idUserInterfaceLocal *g )
 	: idWindow( d, g ) {
-	dc = d;
-	gui = g;
-	CommonInit();
-}
-
-idBindWindow::idBindWindow( idUserInterfaceLocal *g ) : idWindow( g ) {
-	gui = g;
 	CommonInit();
 }
 
@@ -90,7 +83,7 @@ const char *idBindWindow::HandleEvent(
 }
 
 idWinVar *idBindWindow::GetWinVarByName(
-	const char *_name, bool fixup, drawWin_t **owner ) {
+	const char *_name, bool fixup, drawWin_t *owner ) {
 	if ( idStr::Icmp( _name, "bind" ) == 0 ) {
 		return &bindName;
 	}

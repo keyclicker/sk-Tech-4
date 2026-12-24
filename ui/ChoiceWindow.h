@@ -38,7 +38,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 class idUserInterfaceLocal;
 class idChoiceWindow : public idWindow {
 public:
-	idChoiceWindow( idUserInterfaceLocal *gui );
 	idChoiceWindow( idDeviceContext *d, idUserInterfaceLocal *gui );
 	~idChoiceWindow() override;
 
@@ -50,7 +49,7 @@ public:
 	size_t Allocated() override { return idWindow::Allocated(); };
 
 	idWinVar *GetWinVarByName( const char *_name, bool winLookup = false,
-		drawWin_t **owner = nullptr ) override;
+		drawWin_t *owner = nullptr ) override;
 
 	void RunNamedEvent( const char *eventName ) override;
 

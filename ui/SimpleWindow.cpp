@@ -32,8 +32,6 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
-
 #include "../idlib/precompiled.h"
 
 #include "DeviceContext.h"
@@ -71,54 +69,25 @@ idSimpleWindow::idSimpleWindow( idWindow *win ) {
 	rotate = win->rotate;
 	shear = win->shear;
 	backGroundName = win->backGroundName;
+	backGroundName.SetMaterialPtr( &background );
 	if ( backGroundName.Length() ) {
 		background = declManager->FindMaterial( backGroundName );
 		background->SetSort( SS_GUI );
 		background->SetImageClassifications( 1 ); // just for resource tracking
 	}
-	backGroundName.SetMaterialPtr( &background );
 
-	//
-	//  added parent
 	mParent = win->GetParent();
-	//
-
 	hideCursor = win->hideCursor;
 
-	idWindow *parent = win->GetParent();
-	if ( parent ) {
-		if ( text.NeedsUpdate() ) {
-			parent->AddUpdateVar( &text );
-		}
-		if ( visible.NeedsUpdate() ) {
-			parent->AddUpdateVar( &visible );
-		}
-		if ( rect.NeedsUpdate() ) {
-			parent->AddUpdateVar( &rect );
-		}
-		if ( backColor.NeedsUpdate() ) {
-			parent->AddUpdateVar( &backColor );
-		}
-		if ( matColor.NeedsUpdate() ) {
-			parent->AddUpdateVar( &matColor );
-		}
-		if ( foreColor.NeedsUpdate() ) {
-			parent->AddUpdateVar( &foreColor );
-		}
-		if ( borderColor.NeedsUpdate() ) {
-			parent->AddUpdateVar( &borderColor );
-		}
-		if ( textScale.NeedsUpdate() ) {
-			parent->AddUpdateVar( &textScale );
-		}
-		if ( rotate.NeedsUpdate() ) {
-			parent->AddUpdateVar( &rotate );
-		}
-		if ( shear.NeedsUpdate() ) {
-			parent->AddUpdateVar( &shear );
-		}
-		if ( backGroundName.NeedsUpdate() ) {
-			parent->AddUpdateVar( &backGroundName );
+	if ( mParent ) {
+		idWinVar *const vars[] = { &text, &visible, &rect, &backColor,
+			&matColor, &foreColor, &borderColor, &textScale, &rotate, &shear,
+			&backGroundName };
+
+		for ( idWinVar *var : vars ) {
+			if ( var->NeedsUpdate() ) {
+				mParent->AddUpdateVar( var );
+			}
 		}
 	}
 }
@@ -132,21 +101,15 @@ void idSimpleWindow::StateChanged( bool redraw ) {
 }
 
 void idSimpleWindow::SetupTransforms( float x, float y ) {
-	static idMat3 trans;
-	static idVec3 org;
+	const idVec3 org( origin.x + x, origin.y + y, 0 );
+	idMat3       trans = mat3_identity;
 
-	trans.Identity();
-	org.Set( origin.x + x, origin.y + y, 0 );
 	if ( rotate ) {
-		static idRotation rot;
-		static idVec3     vec( 0, 0, 1 );
-		rot.Set( org, vec, rotate );
-		trans = rot.ToMat3();
+		trans = idRotation( org, idVec3( 0, 0, 1 ), rotate ).ToMat3();
 	}
 
-	static idMat3 smat;
-	smat.Identity();
 	if ( shear.x() || shear.y() ) {
+		idMat3 smat = mat3_identity;
 		smat[0][1] = shear.x();
 		smat[1][0] = shear.y();
 		trans *= smat;
@@ -257,41 +220,22 @@ void idSimpleWindow::Redraw( float x, float y ) {
 	textRect.Offset( -x, -y );
 }
 
-intptr_t idSimpleWindow::GetWinVarOffset( idWinVar *wv, drawWin_t *owner ) {
-	intptr_t ret = -1;
-
-	if ( wv == &rect ) {
-		ret = (ptrdiff_t)&this->rect - (ptrdiff_t)this;
+/*
+========================
+idSimpleWindow::GetTransitionVar
+========================
+*/
+idWinVar *idSimpleWindow::GetTransitionVar( int index ) {
+	switch ( index ) {
+		case TRANSITION_RECT: return &rect;
+		case TRANSITION_BACKCOLOR: return &backColor;
+		case TRANSITION_MATCOLOR: return &matColor;
+		case TRANSITION_FORECOLOR: return &foreColor;
+		case TRANSITION_BORDERCOLOR: return &borderColor;
+		case TRANSITION_TEXTSCALE: return &textScale;
+		case TRANSITION_ROTATE: return &rotate;
+		default: return nullptr;
 	}
-
-	if ( wv == &backColor ) {
-		ret = (ptrdiff_t)&this->backColor - (ptrdiff_t)this;
-	}
-
-	if ( wv == &matColor ) {
-		ret = (ptrdiff_t)&this->matColor - (ptrdiff_t)this;
-	}
-
-	if ( wv == &foreColor ) {
-		ret = (ptrdiff_t)&this->foreColor - (ptrdiff_t)this;
-	}
-
-	if ( wv == &borderColor ) {
-		ret = (ptrdiff_t)&this->borderColor - (ptrdiff_t)this;
-	}
-
-	if ( wv == &textScale ) {
-		ret = (ptrdiff_t)&this->textScale - (ptrdiff_t)this;
-	}
-
-	if ( wv == &rotate ) {
-		ret = (ptrdiff_t)&this->rotate - (ptrdiff_t)this;
-	}
-
-	if ( ret != -1 ) {
-		owner->simp = this;
-	}
-	return ret;
 }
 
 idWinVar *idSimpleWindow::GetWinVarByName( const char *_name ) {
@@ -364,16 +308,7 @@ void idSimpleWindow::WriteToSaveGame( idFile *savefile ) {
 	shear.WriteToSaveGame( savefile );
 	backGroundName.WriteToSaveGame( savefile );
 
-	int stringLen;
-
-	if ( background ) {
-		stringLen = strlen( background->GetName() );
-		savefile->Write( &stringLen, sizeof( stringLen ) );
-		savefile->Write( background->GetName(), stringLen );
-	} else {
-		stringLen = 0;
-		savefile->Write( &stringLen, sizeof( stringLen ) );
-	}
+	savefile->WriteString( background ? background->GetName() : "" );
 }
 
 /*
@@ -408,19 +343,13 @@ void idSimpleWindow::ReadFromSaveGame( idFile *savefile ) {
 	shear.ReadFromSaveGame( savefile );
 	backGroundName.ReadFromSaveGame( savefile );
 
-	int stringLen;
+	idStr materialName;
+	savefile->ReadString( materialName );
 
-	savefile->Read( &stringLen, sizeof( stringLen ) );
-	if ( stringLen > 0 ) {
-		idStr backName;
-
-		backName.Fill( ' ', stringLen );
-		savefile->Read( &( backName )[0], stringLen );
-
-		background = declManager->FindMaterial( backName );
+	background = nullptr;
+	if ( materialName.Length() ) {
+		background = declManager->FindMaterial( materialName );
 		background->SetSort( SS_GUI );
-	} else {
-		background = nullptr;
 	}
 }
 

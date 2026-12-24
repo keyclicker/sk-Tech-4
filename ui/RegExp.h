@@ -32,18 +32,25 @@ terms, you may contact in writing id Software LLC, c/o ZeniMax Media Inc., Suite
 ===========================================================================
 */
 
-// 64-bit and portability fixes from dhewm3, https://github.com/dhewm/dhewm3
-
 #pragma once
+
+/*
+==============================================================================
+
+    Registers
+
+    A variable of a window can be given by an expression. Its register says
+    which registers of the evaluated window hold the components, and copies
+    them between the two.
+
+==============================================================================
+*/
 
 class idWindow;
 class idWinVar;
 
 class idRegister {
 public:
-	idRegister();
-	idRegister( const char *p, int t );
-
 	enum REGTYPE {
 		VEC4 = 0,
 		FLOAT,
@@ -55,66 +62,46 @@ public:
 		RECTANGLE,
 		NUMTYPES
 	};
-	static int REGCOUNT[NUMTYPES];
 
-	bool           enabled;
-	short          type;
-	idStr          name;
-	int            regCount;
-	unsigned short regs[4];
-	idWinVar      *var;
+	idRegister( const char *name, REGTYPE type, idWinVar *var );
 
-	void SetToRegs( float *registers );
-	void GetFromRegs( float *registers );
-	void CopyRegs( idRegister *src );
+	// how many registers a variable of the type takes
+	static int NumRegs( REGTYPE type );
+
+	void SetToRegs( float *registers ) const;
+	void GetFromRegs( const float *registers ) const;
+
+	// a disabled one leaves the variable alone
 	void Enable( bool b ) { enabled = b; }
-	void ReadFromDemoFile( idDemoFile *f );
-	void WriteToDemoFile( idDemoFile *f );
-	void WriteToSaveGame( idFile *savefile );
+
+	void WriteToSaveGame( idFile *savefile ) const;
 	void ReadFromSaveGame( idFile *savefile );
+
+	idStr          name;
+	unsigned short regs[4] = {};
+
+private:
+	bool IsActive() const;
+
+	bool      enabled;
+	REGTYPE   type;
+	idWinVar *var;
 };
-
-ID_INLINE idRegister::idRegister() {
-	enabled = false;
-	type = -1;
-	regCount = 0;
-	memset( regs, 0, sizeof( regs ) );
-	var = nullptr;
-}
-
-ID_INLINE idRegister::idRegister( const char *p, int t ) {
-	name = p;
-	type = t;
-	assert( t >= 0 && t < NUMTYPES );
-	regCount = REGCOUNT[t];
-	memset( regs, 0, sizeof( regs ) );
-	enabled = ( type == STRING ) ? false : true;
-	var = nullptr;
-};
-
-ID_INLINE void idRegister::CopyRegs( idRegister *src ) {
-	regs[0] = src->regs[0];
-	regs[1] = src->regs[1];
-	regs[2] = src->regs[2];
-	regs[3] = src->regs[3];
-}
 
 class idRegisterList {
 public:
 	idRegisterList();
 	~idRegisterList();
 
-	void AddReg( const char *name, int type, idParser *src, idWindow *win,
-		idWinVar *var );
-	void AddReg(
-		const char *name, int type, idVec4 data, idWindow *win, idWinVar *var );
+	// Parse the expressions, or the text, that a variable is given by.
+	void AddReg( const char *name, idRegister::REGTYPE type, idParser *src,
+		idWindow *win, idWinVar *var );
 
 	idRegister *FindReg( const char *name );
 	void SetToRegs( float *registers );
-	void GetFromRegs( float *registers );
+	void GetFromRegs( const float *registers );
 	void Reset();
-	void ReadFromDemoFile( idDemoFile *f );
-	void WriteToDemoFile( idDemoFile *f );
+
 	void WriteToSaveGame( idFile *savefile );
 	void ReadFromSaveGame( idFile *savefile );
 
@@ -122,11 +109,3 @@ private:
 	idList<idRegister *> regs;
 	idHashIndex          regHash;
 };
-
-ID_INLINE idRegisterList::idRegisterList() {
-	regs.SetGranularity( 4 );
-	regHash.SetGranularity( 4 );
-	regHash.Clear( 32, 4 );
-}
-
-ID_INLINE idRegisterList::~idRegisterList() = default;
