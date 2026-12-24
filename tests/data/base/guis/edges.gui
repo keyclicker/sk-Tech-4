@@ -19,6 +19,12 @@ windowDef Desktop {
 		set "Label::text" ;
 	}
 
+	// a semicolon is missing
+	onNamedEvent long {
+		transition "Mover::rect" "0 0 10 10" "50 0 10 10" "10" "0" "0"
+		set "Label::text" "not a label" ;
+	}
+
 	// one of them comes after the window
 	windowDef Components {
 		rect		"Desktop::tint"[ 1 ] * 100, "Desktop::tint"[ 1 + 1 ] * 100, "Desktop::late"[ 3 ] * 100, "Desktop::tint" * 10

@@ -165,6 +165,19 @@ TEST( model, lwo ) {
 	CHECK_EQ( numColored, 1 );
 }
 
+// Exporters forget the type in the size of the file, or a part of a chunk. What
+// matters is that every chunk begins before the end
+TEST( model, lwoShortSize ) {
+	std::string file = MakeLwo( {} );
+
+	file.replace( 4, 4,
+		BigEndian( static_cast<unsigned int>( file.size() ) - 8 - 4, 4 ) );
+	CHECK( LoadsModel( "models/short.lwo", file ) );
+
+	// what comes after the end is no chunk
+	CHECK( LoadsModel( "models/short.lwo", MakeLwo( {} ) + "more" ) );
+}
+
 TEST( model, lwoDamaged ) {
 	CHECK( LoadsModel( "models/damaged.lwo", MakeLwo( {} ) ) );
 	CHECK_EQ( CountCutOff( "models/damaged.lwo", MakeLwo( {} ), 1 ), 0 );
