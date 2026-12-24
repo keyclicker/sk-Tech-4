@@ -5,10 +5,13 @@
 # the engine, a test what stands in for it.
 
 add_library( edit STATIC
+	EditDocument.cpp
 	EditError.cpp
+	EditHistory.cpp
 	EditOperation.cpp
 	EditProject.cpp
 	EditSession.cpp
+	EditText.cpp
 	EngineOperations.cpp
 	FileOperations.cpp
 	Json.cpp

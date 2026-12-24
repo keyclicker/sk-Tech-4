@@ -5,30 +5,9 @@
 #include "../../edit/EditProject.h"
 #include "../../sys/sys_process.h"
 #include "../Test.h"
+#include "TestFolder.h"
 
 namespace fs = std::filesystem;
-
-// a folder that goes away with the test
-class idTestFolder {
-public:
-	explicit idTestFolder( const char *name )
-		: path( fs::temp_directory_path()
-			  / ( std::string( "sktech4-edit-" ) + name ) ) {
-		fs::remove_all( path );
-		fs::create_directories( path );
-	}
-	~idTestFolder() { fs::remove_all( path ); }
-
-	idTestFolder( const idTestFolder & ) = delete;
-	idTestFolder &operator=( const idTestFolder & ) = delete;
-
-	void Write( const fs::path &name, const char *text ) const {
-		fs::create_directories( ( path / name ).parent_path() );
-		std::ofstream( path / name ) << text;
-	}
-
-	const fs::path path;
-};
 
 TEST( project, create ) {
 	const idTestFolder folder( "create" );

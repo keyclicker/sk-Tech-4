@@ -37,6 +37,9 @@ enum editErrorCode_t {
 	EDIT_NOT_SUPPORTED,
 	EDIT_GAME_FAILED,
 	EDIT_TIMEOUT,
+	EDIT_CHANGED_ON_DISK,
+	EDIT_NOTHING_TO_UNDO,
+	EDIT_STEP_BLOCKED,
 
 	// the engine broke
 	EDIT_ENGINE_ERROR,
@@ -50,8 +53,9 @@ struct editError_t {
 	std::string     message;
 	std::string     file; // where, if it is about a place in a file
 	int             line = 0;
-	std::string     hint;    // what to do about it
-	idJson          details; // more for programs, an object or null
+	std::string     hint;       // what to do about it
+	idJson          details;    // more for programs, an object or null
+	int             column = 0; // in the line, 0 if nobody knows
 };
 
 // what the engine warned about while an operation ran

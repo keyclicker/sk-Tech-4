@@ -77,5 +77,8 @@ The version of the engine, and which game data and project are in use.
 | `not-supported` | 1 | this build can't do it |
 | `game-failed` | 1 | the game ended with an error |
 | `timeout` | 1 | it took longer than it may |
+| `changed-on-disk` | 1 | somebody else wrote the file since it was read |
+| `nothing-to-undo` | 1 | there is no step to undo or redo |
+| `step-blocked` | 1 | a step can't be undone or redone before another one |
 | `engine-error` | 3 | the engine gave up on the operation, others may work |
 | `engine-broken` | 3 | the engine crashed or can't go on, sk4 ends |
