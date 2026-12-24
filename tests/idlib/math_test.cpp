@@ -74,6 +74,10 @@ TEST( math, Random2Sequence ) {
 		digest.Add( random.CRandomFloat() );
 	}
 	CHECK_EQ( digest.Get(), 0x3635df4b );
+
+	// more than there is
+	CHECK( random.RandomInt( 65536 ) <= idRandom2::MAX_RAND );
+	CHECK( random.RandomInt( INT_MAX ) <= idRandom2::MAX_RAND );
 }
 
 TEST( math, Integers ) {
@@ -104,6 +108,9 @@ TEST( math, Integers ) {
 	CHECK_EQ( idMath::FloorPowerOfTwo( 64 ), 32 );
 
 	CHECK_EQ( idMath::IPow( 3, 5 ), 243 );
+	CHECK_EQ( idMath::IPow( 3, 0 ), 1 );
+	CHECK_EQ( idMath::BitsForInteger( 0 ), 0 );
+	CHECK_EQ( idMath::BitsForInteger( 0x01ffffff ), 25 );
 	CHECK_EQ( idMath::ILog2( 0.3f ), -2 );
 	CHECK_EQ( idMath::ClampChar( 200 ), 127 );
 	CHECK_EQ( idMath::ClampShort( -40000 ), -32768 );
@@ -285,6 +292,9 @@ TEST( math, Vec3Cases ) {
 	CHECK( idVec3( 0.0f, 1.0f, -1.0f )
 			.ToAngles()
 			.Compare( idAngles( -315.0f, 90.0f, 0.0f ), 1e-3f ) );
+
+	const idVec3 point( -1.0f, 2.0f, 3.0f );
+	CHECK( point.ToPolar().ToVec3().Compare( point, 1e-5f ) );
 
 	v.SLerp( idVec3( 1.0f, 0.0f, 0.0f ), idVec3( 0.0f, 1.0f, 0.0f ), 0.5f );
 	CHECK( v.Compare( idVec3( 0.70710f, 0.70710f, 0.0f ), 1e-4f ) );

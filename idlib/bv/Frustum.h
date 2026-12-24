@@ -239,7 +239,7 @@ ID_INLINE const idMat3 &idFrustum::GetAxis() const {
 }
 
 ID_INLINE idVec3 idFrustum::GetCenter() const {
-	return ( origin + axis[0] * ( ( dFar - dNear ) * 0.5f ) );
+	return ( origin + axis[0] * ( ( dNear + dFar ) * 0.5f ) );
 }
 
 ID_INLINE bool idFrustum::IsValid() const {

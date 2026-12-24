@@ -45,8 +45,7 @@ static idPlane RandomPlane( idRandom &random, float dist ) {
 ================
 Square
 
-Of 128 units, on the floor, the front is up. The copy constructor of windings
-is broken, so copies are assigned
+Of 128 units, on the floor, the front is up
 ================
 */
 static idWinding Square() {
@@ -86,6 +85,24 @@ TEST( geometry, Winding ) {
 	CHECK( huge.IsHuge() );
 	huge.GetPlane( plane );
 	CHECK( plane.Compare( idPlane( 0.0f, 0.0f, 1.0f, -8.0f ), 1e-4f ) );
+}
+
+TEST( geometry, WindingCopies ) {
+	const idWinding      square = Square();
+	const idFixedWinding fixed( square );
+	idWinding            copy = square;
+	idFixedWinding       same = fixed;
+
+	CHECK_EQ( copy.GetArea(), square.GetArea() );
+	CHECK_EQ( same.GetArea(), square.GetArea() );
+
+	same.Clear();
+	CHECK_EQ( fixed.GetNumPoints(), 4 );
+	copy.Clear();
+	CHECK_EQ( copy.GetNumPoints(), 0 );
+	copy.AddPoint( vec3_origin );
+	CHECK_EQ( copy.GetNumPoints(), 1 );
+	CHECK_EQ( square.GetNumPoints(), 4 );
 }
 
 TEST( geometry, WindingSplit ) {
@@ -214,9 +231,8 @@ TEST( geometry, WindingLines ) {
 TEST( geometry, WindingMerge ) {
 	const idVec3    normal( 0.0f, 0.0f, 1.0f );
 	const idWinding square = Square();
-	idWinding       next;
+	idWinding       next = square;
 
-	next = square;
 	for ( int i = 0; i < 4; i++ ) {
 		next[i].x += 128.0f;
 	}
@@ -242,12 +258,12 @@ TEST( geometry, WindingMerge ) {
 TEST( geometry, Winding2D ) {
 	idWinding2D w;
 
-	// clockwise, and the area is below zero then
+	// clockwise
 	w.AddPoint( idVec2( 0.0f, 0.0f ) );
 	w.AddPoint( idVec2( 0.0f, 10.0f ) );
 	w.AddPoint( idVec2( 10.0f, 10.0f ) );
 	w.AddPoint( idVec2( 10.0f, 0.0f ) );
-	CHECK_EQ( w.GetArea(), -100.0f );
+	CHECK_EQ( w.GetArea(), 100.0f );
 	CHECK( w.GetCenter() == idVec2( 5.0f, 5.0f ) );
 	CHECK( w.PointInside( idVec2( 1.0f, 9.0f ), 0.0f ) );
 	CHECK( !w.PointInside( idVec2( -1.0f, 9.0f ), 0.0f ) );
@@ -259,7 +275,7 @@ TEST( geometry, Winding2D ) {
 
 	idWinding2D expanded = w;
 	expanded.Expand( 2.0f );
-	CHECK_NEAR( expanded.GetArea(), -196.0f, 1e-3f );
+	CHECK_NEAR( expanded.GetArea(), 196.0f, 1e-3f );
 	const idVec2 box[2] = { idVec2( -1.0f, -1.0f ), idVec2( 1.0f, 1.0f ) };
 	expanded = w;
 	expanded.ExpandForAxialBox( box );
@@ -269,10 +285,21 @@ TEST( geometry, Winding2D ) {
 	idWinding2D *front, *back;
 	CHECK_EQ( w.Split( idVec3( 0.6f, 0.8f, -4.0f ), 0.1f, &front, &back ),
 		SIDE_CROSS );
-	CHECK_NEAR( front->GetArea(), -83.33333f, 1e-4f );
-	CHECK_NEAR( back->GetArea(), -16.66667f, 1e-4f );
+	CHECK_NEAR( front->GetArea(), 83.33333f, 1e-4f );
+	CHECK_NEAR( back->GetArea(), 16.66667f, 1e-4f );
 	delete front;
 	delete back;
+
+	// along an axis
+	CHECK_EQ( w.Split( idVec3( 1.0f, 0.0f, -4.0f ), 0.1f, &front, &back ),
+		SIDE_CROSS );
+	CHECK_EQ( front->GetArea(), 60.0f );
+	CHECK_EQ( back->GetArea(), 40.0f );
+	delete front;
+	delete back;
+	idWinding2D clipped = w;
+	CHECK( clipped.ClipInPlace( idVec3( 0.0f, -1.0f, 4.0f ) ) );
+	CHECK_EQ( clipped.GetArea(), 40.0f );
 
 	float scale1, scale2;
 	int   edges[2];
@@ -330,6 +357,12 @@ TEST( geometry, Surface ) {
 	CHECK( !cube.LineIntersection(
 		idVec3( 1.0f, 2.0f, 20.0f ), idVec3( 1.0f, 2.0f, 9.0f ) ) );
 
+	// from the inside, whatever is behind
+	CHECK( cube.LineIntersection(
+		idVec3( 1.0f, 2.0f, -7.0f ), idVec3( 1.0f, 2.0f, 9.0f ) ) );
+	CHECK( !cube.LineIntersection(
+		idVec3( 1.0f, 2.0f, -7.0f ), idVec3( 1.0f, 2.0f, 7.0f ) ) );
+
 	idSurface   *front, *back;
 	idTestDigest digest;
 	CHECK_EQ( cube.Split( plane, 0.1f, &front, &back ), SIDE_CROSS );
@@ -365,6 +398,21 @@ static void CheckPolytope(
 	CHECK_EQ( surface.GetNumVertices(), numVerts );
 	CHECK_EQ( surface.GetNumIndexes(), numTriangles * 3 );
 	CHECK( surface.IsClosed() );
+	CHECK( surface.IsPolytope() );
+
+	// either way through the middle leaves two of them
+	for ( const idVec3 &normal :
+		{ idVec3( 0.0f, 0.0f, 1.0f ), idVec3( 0.6f, 0.0f, 0.8f ) } ) {
+		idSurface_Polytope *front, *back;
+
+		CHECK_EQ( surface.SplitPolytope(
+					  idPlane( normal, 0.5f ), 0.1f, &front, &back ),
+			SIDE_CROSS );
+		CHECK( front->IsPolytope() );
+		CHECK( back->IsPolytope() );
+		delete front;
+		delete back;
+	}
 }
 
 TEST( geometry, Polytopes ) {
@@ -376,6 +424,16 @@ TEST( geometry, Polytopes ) {
 	CheckPolytope( surface, 4, 4 );
 	surface.SetupOctahedron( bounds );
 	CheckPolytope( surface, 6, 8 );
+	surface.SetupHexahedron( bounds );
+	CheckPolytope( surface, 8, 12 );
+	surface.SetupDodecahedron( bounds );
+	CheckPolytope( surface, 20, 36 );
+	surface.SetupIcosahedron( bounds );
+	CheckPolytope( surface, 12, 20 );
+	surface.SetupCylinder( bounds, 8 );
+	CheckPolytope( surface, 16, 28 );
+	surface.SetupCone( bounds, 8 );
+	CheckPolytope( surface, 9, 14 );
 }
 
 /*

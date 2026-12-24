@@ -127,12 +127,63 @@ TEST( curves, CatmullRom ) {
 	CHECK( !spline.IsDone( 10000.0f ) );
 }
 
-// reads the tension of knots there are not up to the first and after the last
 TEST( curves, KochanekBartels ) {
 	idCurve_KochanekBartelsSpline<idVec3> spline;
 	spline.AddValue( 600.0f, idVec3( 0.0f, 0.0f, 40.0f ), 0.5f, -0.3f, 0.2f );
 	CheckSpline( spline, 0x1cd2d2e8, 0x1cd2d2e8, 0xca4511a0, 12.5f, 700.0f );
 	CHECK( GoesThroughKnots( spline ) );
+
+	// the first and the last knot tell the tension outside
+	const idVec3 before = spline.GetCurrentValue( -50.0f );
+	const idVec3 after = spline.GetCurrentValue( 750.0f );
+	CHECK( before.Length() < 100.0f );
+	CHECK( after.Length() < 100.0f );
+}
+
+/*
+================
+IsSmooth
+
+No steps in the place, the speed and the acceleration at a knot
+================
+*/
+static bool IsSmooth( const idCurve<idVec3> &curve, float knot ) {
+	const float before = knot - 0.01f, after = knot + 0.01f;
+
+	return curve.GetCurrentValue( before ).Compare(
+			   curve.GetCurrentValue( after ), 0.1f )
+		&& curve.GetCurrentFirstDerivative( before ).Compare(
+			curve.GetCurrentFirstDerivative( after ), 5e-3f )
+		&& curve.GetCurrentSecondDerivative( before ).Compare(
+			curve.GetCurrentSecondDerivative( after ), 1e-4f );
+}
+
+TEST( curves, NaturalCubic ) {
+	using spline_t = idCurve_NaturalCubicSpline<idVec3>;
+	spline_t spline;
+	AddPoints( spline );
+
+	for ( const auto type :
+		{ spline_t::BT_FREE, spline_t::BT_CLAMPED, spline_t::BT_CLOSED } ) {
+		spline.SetBoundaryType( type );
+		spline.SetCloseTime( 150.0f );
+		CHECK( GoesThroughKnots( spline ) );
+		for ( int i = 1; i < 5; i++ ) {
+			CHECK( IsSmooth( spline, spline.GetTime( i ) ) );
+		}
+	}
+
+	// closed: back to the first knot, and smooth there too
+	CHECK( IsSmooth( spline, 700.0f ) );
+	CHECK( spline.GetCurrentValue( 850.0f ).Compare(
+		spline.GetValue( 0 ), 1e-3f ) );
+	CHECK( spline.GetCurrentFirstDerivative( 850.0f ).Compare(
+		spline.GetCurrentFirstDerivative( 0.0f ), 1e-3f ) );
+
+	// free: straight on after the end
+	spline.SetBoundaryType( spline_t::BT_FREE );
+	CHECK( IsSmooth( spline, 700.0f ) );
+	CHECK( spline.GetCurrentSecondDerivative( 750.0f ) == vec3_origin );
 }
 
 // only near its points, but smooth. The game uses it for cameras

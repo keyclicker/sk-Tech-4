@@ -1453,6 +1453,10 @@ public:
 	idVecX();
 	explicit idVecX( int length );
 	explicit idVecX( int length, float *data );
+
+	// a copy owns its memory, also that of a vector on data set with SetData
+	idVecX( const idVecX &a );
+	idVecX( idVecX &&a ) noexcept;
 	~idVecX();
 
 	float operator[]( const int index ) const;
@@ -1515,6 +1519,7 @@ private:
 	static int    tempIndex; // index into memory pool, wraps around
 
 	void SetTempSize( int size );
+	bool OwnsMemory() const;
 };
 
 ID_INLINE idVecX::idVecX() {
@@ -1534,12 +1539,25 @@ ID_INLINE idVecX::idVecX( int length, float *data ) {
 	SetData( length, data );
 }
 
+ID_INLINE idVecX::idVecX( const idVecX &a ) : idVecX() {
+	*this = a;
+}
+
+ID_INLINE idVecX::idVecX( idVecX &&a ) noexcept
+	: size( std::exchange( a.size, 0 ) ),
+	  alloced( std::exchange( a.alloced, 0 ) ),
+	  p( std::exchange( a.p, nullptr ) ) {}
+
 ID_INLINE idVecX::~idVecX() {
-	// if not temp memory
-	if ( p && ( p < idVecX::tempPtr || p >= idVecX::tempPtr + VECX_MAX_TEMP )
-		&& alloced != -1 ) {
+	if ( OwnsMemory() ) {
 		Mem_Free16( p );
 	}
+}
+
+// neither temporary memory nor data set with SetData
+ID_INLINE bool idVecX::OwnsMemory() const {
+	return p != nullptr && alloced != -1
+		&& ( p < tempPtr || p >= tempPtr + VECX_MAX_TEMP );
 }
 
 ID_INLINE float idVecX::operator[]( const int index ) const {
@@ -1676,7 +1694,7 @@ ID_INLINE bool idVecX::operator!=( const idVecX &a ) const {
 ID_INLINE void idVecX::SetSize( int newSize ) {
 	int alloc = ( newSize + 3 ) & ~3;
 	if ( alloc > alloced && alloced != -1 ) {
-		if ( p ) {
+		if ( OwnsMemory() ) {
 			Mem_Free16( p );
 		}
 		p = (float *)Mem_Alloc16( alloc * sizeof( float ) );
@@ -1689,13 +1707,16 @@ ID_INLINE void idVecX::SetSize( int newSize ) {
 ID_INLINE void idVecX::ChangeSize( int newSize, bool makeZero ) {
 	int alloc = ( newSize + 3 ) & ~3;
 	if ( alloc > alloced && alloced != -1 ) {
-		float *oldVec = p;
+		float     *oldVec = p;
+		const bool ownsOld = OwnsMemory();
 		p = (float *)Mem_Alloc16( alloc * sizeof( float ) );
 		alloced = alloc;
 		if ( oldVec ) {
 			for ( int i = 0; i < size; i++ ) {
 				p[i] = oldVec[i];
 			}
+		}
+		if ( ownsOld ) {
 			Mem_Free16( oldVec );
 		}
 		if ( makeZero ) {
@@ -1722,8 +1743,7 @@ ID_INLINE void idVecX::SetTempSize( int newSize ) {
 }
 
 ID_INLINE void idVecX::SetData( int length, float *data ) {
-	if ( p && ( p < idVecX::tempPtr || p >= idVecX::tempPtr + VECX_MAX_TEMP )
-		&& alloced != -1 ) {
+	if ( OwnsMemory() ) {
 		Mem_Free16( p );
 	}
 	assert( ( ( (uintptr_t)data ) & 15 ) == 0 ); // data must be 16 byte aligned
@@ -1875,6 +1895,7 @@ ID_INLINE float *idVecX::ToFloatPtr() {
 //
 //===============================================================
 
+// theta turns around the z axis, phi goes up from the xy plane, in radians
 class idPolar3 {
 public:
 	float radius, theta, phi;
@@ -1895,7 +1916,7 @@ public:
 
 ID_INLINE idPolar3::idPolar3(
 	const float radius, const float theta, const float phi ) {
-	assert( radius > 0 );
+	assert( radius >= 0 );
 	this->radius = radius;
 	this->theta = theta;
 	this->phi = phi;
@@ -1903,7 +1924,7 @@ ID_INLINE idPolar3::idPolar3(
 
 ID_INLINE void idPolar3::Set(
 	const float radius, const float theta, const float phi ) {
-	assert( radius > 0 );
+	assert( radius >= 0 );
 	this->radius = radius;
 	this->theta = theta;
 	this->phi = phi;

@@ -21,10 +21,9 @@ These have callers in the game or the engine.
   32 as well.
 - `idlib/BitMsg.cpp:320` `WriteDeltaDict`: values are compared without
   case, `Foo` to `foo` is not sent.
-- `idlib/geometry/TraceModel.cpp:689` `SetupCone`: the tip is at x = y = 0,
-  not above the center of the bounds.
-- `idlib/geometry/TraceModel.cpp:1038` `idTraceModel::Rotate` leaves
-  `offset` where it was.
+- `idlib/geometry/TraceModel.cpp` `SetupCone`: the tip is at x = y = 0,
+  not above the center of the bounds. It stays until somebody checks the
+  ragdolls and items of real content: their cones would change shape.
 - `idlib/Dict.cpp:277`: keys live in one pool without case, the first
   spelling in the process wins. Written files and `Checksum` depend on
   what ran before.
@@ -48,54 +47,6 @@ These have callers in the game or the engine.
 - `idlib/MapFile.cpp` `ParseQ3`: shift, rotation and scale of Quake 3
   brushes are dropped. It stays: they are in texels, and idlib does not know
   the size of a texture.
-
-## Math
-
-- `idlib/math/Random.h:141` `idRandom2::RandomInt( max )` shifts by a
-  negative count from 65536 up.
-- `idlib/math/Math.h:699` `BitsForInteger( 0 )` is -126.
-- `idlib/math/Vector.cpp:163` `ToPolar` gives degrees, `Vector.h:1978`
-  `idPolar3::ToVec3` wants radians.
-- `idlib/math/Vector.h:1435` `idVecX` and `Matrix.h:1814` `idMatX` have no
-  copy constructor: a copy frees the same memory twice.
-- `idlib/math/Matrix.cpp:539`, `:564` `InertiaTranslate`: the sign is the
-  opposite of the parallel axis theorem.
-- `idlib/math/Matrix.cpp:4832` `QR_MultiplyFactors` reads R from the wrong
-  triangle, `:5262` `SVD_MultiplyFactors` scales with `w[r]` instead of
-  `w[j]`. Neither gives the matrix back.
-- `idlib/math/Matrix.cpp:5394` `Cholesky_UpdateRowColumn` reads the upper
-  triangle, which `Cholesky_Factor` leaves as it was. `:5622`
-  `Cholesky_UpdateDecrement` fails for the same reason.
-- `idlib/math/Ode.cpp:257` `idODE_RK4Adaptive` starts its second half step
-  from the first state, so it goes half as far as it should.
-- `idlib/math/Curve.h:1104` `idCurve_NaturalCubicSpline` takes the
-  coefficients of the wrong interval, those of the last point are not
-  set, and `SetupClosed` at `:1295` solves a matrix it never cleared.
-- `idlib/math/Curve.h:1707`: `idCurve_KochanekBartelsSpline` reads the
-  tension of a knot that is not there, up to the first knot and after the
-  last.
-
-## Volumes and geometry
-
-- `idlib/bv/Frustum.h:200` `GetCenter` forgets the near distance,
-  `Frustum.cpp:1494` `ToPlanes` the origin and the far distance.
-- `idlib/bv/Sphere.h:195` `AddSphere` ignores a sphere that touches, and
-  moves the center too little.
-- `idlib/bv/Box.cpp:719`-`:753`: `FromPointTranslation` and the three after
-  it are empty.
-- `idlib/geometry/Winding.h:171`: the copy constructor reads its own size
-  and pointer before they are set. `:249` `Clear` leaves the size, the next
-  point is written to null.
-- `idlib/geometry/Winding2D.cpp:232`, `:244`, `:342`: a cut along an axis has
-  the wrong sign. `:400` `GetArea` is negative for the order that all the
-  others need (**pinned**).
-- `idlib/geometry/Surface.cpp:676` `IsPolytope` is false for the polytopes
-  that idlib makes: they face the other way.
-- `idlib/geometry/Surface.cpp:776` `LineIntersection` from inside a surface
-  misses if a side behind the start is closer.
-- `idlib/geometry/Surface_Polytope.cpp:241`-`:265`: the dodecahedron,
-  icosahedron, cylinder and cone are empty. `:273`
-  `SplitPolytope` closes the halves the wrong way around, and leaks.
 
 ## Engine and tools
 

@@ -56,7 +56,7 @@ public:
 	// base winding for plane
 	explicit idWinding( const idPlane &plane );
 
-	explicit idWinding( const idWinding &winding );
+	idWinding( const idWinding &winding );
 	virtual ~idWinding();
 
 	idWinding &operator=( const idWinding &winding );
@@ -197,16 +197,8 @@ ID_INLINE idWinding::idWinding( const idPlane &plane ) {
 	BaseForPlane( plane );
 }
 
-ID_INLINE idWinding::idWinding( const idWinding &winding ) {
-	int i;
-	if ( !EnsureAlloced( winding.GetNumPoints() ) ) {
-		numPoints = 0;
-		return;
-	}
-	for ( i = 0; i < winding.GetNumPoints(); i++ ) {
-		p[i] = winding[i];
-	}
-	numPoints = winding.GetNumPoints();
+ID_INLINE idWinding::idWinding( const idWinding &winding ) : idWinding() {
+	*this = winding;
 }
 
 ID_INLINE idWinding::~idWinding() {
@@ -276,9 +268,9 @@ ID_INLINE void idWinding::SetNumPoints( int n ) {
 }
 
 ID_INLINE void idWinding::Clear() {
-	numPoints = 0;
 	delete[] p;
 	p = nullptr;
+	numPoints = allocedSize = 0;
 }
 
 ID_INLINE void idWinding::BaseForPlane( const idPlane &plane ) {
@@ -314,10 +306,11 @@ public:
 	explicit idFixedWinding( const idVec3 &normal, const float dist );
 	explicit idFixedWinding( const idPlane &plane );
 	explicit idFixedWinding( const idWinding &winding );
-	explicit idFixedWinding( const idFixedWinding &winding );
+	idFixedWinding( const idFixedWinding &winding );
 	~idFixedWinding() override;
 
 	idFixedWinding &operator=( const idWinding &winding );
+	idFixedWinding &operator=( const idFixedWinding &winding );
 
 	void Clear() override;
 
@@ -376,34 +369,14 @@ ID_INLINE idFixedWinding::idFixedWinding( const idPlane &plane ) {
 	BaseForPlane( plane );
 }
 
-ID_INLINE idFixedWinding::idFixedWinding( const idWinding &winding ) {
-	int i;
-
-	p = data;
-	allocedSize = MAX_POINTS_ON_WINDING;
-	if ( !EnsureAlloced( winding.GetNumPoints() ) ) {
-		numPoints = 0;
-		return;
-	}
-	for ( i = 0; i < winding.GetNumPoints(); i++ ) {
-		p[i] = winding[i];
-	}
-	numPoints = winding.GetNumPoints();
+ID_INLINE idFixedWinding::idFixedWinding( const idWinding &winding )
+	: idFixedWinding() {
+	*this = winding;
 }
 
-ID_INLINE idFixedWinding::idFixedWinding( const idFixedWinding &winding ) {
-	int i;
-
-	p = data;
-	allocedSize = MAX_POINTS_ON_WINDING;
-	if ( !EnsureAlloced( winding.GetNumPoints() ) ) {
-		numPoints = 0;
-		return;
-	}
-	for ( i = 0; i < winding.GetNumPoints(); i++ ) {
-		p[i] = winding[i];
-	}
-	numPoints = winding.GetNumPoints();
+ID_INLINE idFixedWinding::idFixedWinding( const idFixedWinding &winding )
+	: idFixedWinding() {
+	*this = winding;
 }
 
 ID_INLINE idFixedWinding::~idFixedWinding() {
@@ -423,6 +396,11 @@ ID_INLINE idFixedWinding &idFixedWinding::operator=(
 	}
 	numPoints = winding.GetNumPoints();
 	return *this;
+}
+
+ID_INLINE idFixedWinding &idFixedWinding::operator=(
+	const idFixedWinding &winding ) {
+	return *this = static_cast<const idWinding &>( winding );
 }
 
 ID_INLINE void idFixedWinding::Clear() {

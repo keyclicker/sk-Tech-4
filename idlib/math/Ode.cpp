@@ -228,6 +228,7 @@ idODE_RK4Adaptive::idODE_RK4Adaptive(
 	userData = ud;
 	maxError = 0.01f;
 	tmpState = new float[dim];
+	midState = new float[dim];
 	d1 = new float[dim];
 	d1half = new float[dim];
 	d2 = new float[dim];
@@ -242,6 +243,7 @@ idODE_RK4Adaptive::~idODE_RK4Adaptive
 */
 idODE_RK4Adaptive::~idODE_RK4Adaptive() {
 	delete[] tmpState;
+	delete[] midState;
 	delete[] d1;
 	delete[] d1half;
 	delete[] d2;
@@ -297,32 +299,32 @@ float idODE_RK4Adaptive::Evaluate(
 
 		sixthDelta = halfDelta * ( 1.0 / 6.0 );
 		for ( i = 0; i < dimension; i++ ) {
-			tmpState[i] = state[i]
+			midState[i] = state[i]
 				+ sixthDelta * ( d1[i] + 2.0 * ( d2[i] + d3[i] ) + d4[i] );
 		}
 
 		// first step of second half delta
-		derive( t0 + halfDelta, userData, tmpState, d1half );
+		derive( t0 + halfDelta, userData, midState, d1half );
 		for ( i = 0; i < dimension; i++ ) {
-			tmpState[i] = state[i] + fourthDelta * d1half[i];
+			tmpState[i] = midState[i] + fourthDelta * d1half[i];
 		}
 		// second step of second half delta
 		derive( t0 + halfDelta + fourthDelta, userData, tmpState, d2 );
 		for ( i = 0; i < dimension; i++ ) {
-			tmpState[i] = state[i] + fourthDelta * d2[i];
+			tmpState[i] = midState[i] + fourthDelta * d2[i];
 		}
 		// third step of second half delta
 		derive( t0 + halfDelta + fourthDelta, userData, tmpState, d3 );
 		for ( i = 0; i < dimension; i++ ) {
-			tmpState[i] = state[i] + halfDelta * d3[i];
+			tmpState[i] = midState[i] + halfDelta * d3[i];
 		}
 		// fourth step of second half delta
 		derive( t0 + delta, userData, tmpState, d4 );
 
 		sixthDelta = halfDelta * ( 1.0 / 6.0 );
 		for ( i = 0; i < dimension; i++ ) {
-			newState[i] = state[i]
-				+ sixthDelta * ( d1[i] + 2.0 * ( d2[i] + d3[i] ) + d4[i] );
+			newState[i] = midState[i]
+				+ sixthDelta * ( d1half[i] + 2.0 * ( d2[i] + d3[i] ) + d4[i] );
 		}
 
 		// first step of full delta

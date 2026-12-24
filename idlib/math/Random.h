@@ -113,7 +113,7 @@ public:
 	unsigned int GetSeed() const;
 
 	int RandomInt();          // random integer in the range [0, MAX_RAND]
-	int RandomInt( int max ); // random integer in the range [0, max]
+	int RandomInt( int max ); // random integer in the range [0, max[
 	float RandomFloat();      // random number in the range [0.0f, 1.0f]
 	float CRandomFloat();     // random number in the range [-1.0f, 1.0f]
 
@@ -147,19 +147,21 @@ ID_INLINE int idRandom2::RandomInt( int max ) {
 	if ( max == 0 ) {
 		return 0; // avoid divide by zero error
 	}
-	return ( RandomInt() >> ( 16 - idMath::BitsForInteger( max ) ) ) % max;
+	// the high bits are the more random ones, but there are only 15 of them
+	const int shift = 16 - idMath::BitsForInteger( max );
+	return ( RandomInt() >> Max( shift, 0 ) ) % max;
 }
 
 ID_INLINE float idRandom2::RandomFloat() {
 	unsigned int i;
 	seed = 1664525 * seed + 1013904223;
 	i = idRandom2::IEEE_ONE | ( seed & idRandom2::IEEE_MASK );
-	return ( ( *(float *)&i ) - 1.0f );
+	return ( std::bit_cast<float>( i ) - 1.0f );
 }
 
 ID_INLINE float idRandom2::CRandomFloat() {
 	unsigned int i;
 	seed = 1664525 * seed + 1013904223;
 	i = idRandom2::IEEE_ONE | ( seed & idRandom2::IEEE_MASK );
-	return ( 2.0f * ( *(float *)&i ) - 3.0f );
+	return ( 2.0f * std::bit_cast<float>( i ) - 3.0f );
 }

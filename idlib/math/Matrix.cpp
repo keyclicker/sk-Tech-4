@@ -398,32 +398,17 @@ idMat3::InertiaTranslate
 */
 idMat3 idMat3::InertiaTranslate( const float mass, const idVec3 &centerOfMass,
 	const idVec3 &translation ) const {
-	idMat3 m;
-	idVec3 newCenter;
+	const idVec3 newCenter = centerOfMass + translation;
 
-	newCenter = centerOfMass + translation;
+	// what a point with all the mass adds, at v from the origin
+	const auto pointInertia = [mass]( const idVec3 &v ) {
+		return mass
+			* idMat3( v.y * v.y + v.z * v.z, -v.x * v.y, -v.x * v.z, //
+				-v.x * v.y, v.x * v.x + v.z * v.z, -v.y * v.z,       //
+				-v.x * v.z, -v.y * v.z, v.x * v.x + v.y * v.y );
+	};
 
-	m[0][0] = mass
-		* ( ( centerOfMass[1] * centerOfMass[1]
-				+ centerOfMass[2] * centerOfMass[2] )
-			- ( newCenter[1] * newCenter[1] + newCenter[2] * newCenter[2] ) );
-	m[1][1] = mass
-		* ( ( centerOfMass[0] * centerOfMass[0]
-				+ centerOfMass[2] * centerOfMass[2] )
-			- ( newCenter[0] * newCenter[0] + newCenter[2] * newCenter[2] ) );
-	m[2][2] = mass
-		* ( ( centerOfMass[0] * centerOfMass[0]
-				+ centerOfMass[1] * centerOfMass[1] )
-			- ( newCenter[0] * newCenter[0] + newCenter[1] * newCenter[1] ) );
-
-	m[0][1] = m[1][0] = mass
-		* ( newCenter[0] * newCenter[1] - centerOfMass[0] * centerOfMass[1] );
-	m[1][2] = m[2][1] = mass
-		* ( newCenter[1] * newCenter[2] - centerOfMass[1] * centerOfMass[2] );
-	m[0][2] = m[2][0] = mass
-		* ( newCenter[0] * newCenter[2] - centerOfMass[0] * centerOfMass[2] );
-
-	return ( *this ) + m;
+	return *this + pointInertia( newCenter ) - pointInertia( centerOfMass );
 }
 
 /*
@@ -433,34 +418,8 @@ idMat3::InertiaTranslateSelf
 */
 idMat3 &idMat3::InertiaTranslateSelf(
 	const float mass, const idVec3 &centerOfMass, const idVec3 &translation ) {
-	idMat3 m;
-	idVec3 newCenter;
-
-	newCenter = centerOfMass + translation;
-
-	m[0][0] = mass
-		* ( ( centerOfMass[1] * centerOfMass[1]
-				+ centerOfMass[2] * centerOfMass[2] )
-			- ( newCenter[1] * newCenter[1] + newCenter[2] * newCenter[2] ) );
-	m[1][1] = mass
-		* ( ( centerOfMass[0] * centerOfMass[0]
-				+ centerOfMass[2] * centerOfMass[2] )
-			- ( newCenter[0] * newCenter[0] + newCenter[2] * newCenter[2] ) );
-	m[2][2] = mass
-		* ( ( centerOfMass[0] * centerOfMass[0]
-				+ centerOfMass[1] * centerOfMass[1] )
-			- ( newCenter[0] * newCenter[0] + newCenter[1] * newCenter[1] ) );
-
-	m[0][1] = m[1][0] = mass
-		* ( newCenter[0] * newCenter[1] - centerOfMass[0] * centerOfMass[1] );
-	m[1][2] = m[2][1] = mass
-		* ( newCenter[1] * newCenter[2] - centerOfMass[1] * centerOfMass[2] );
-	m[0][2] = m[2][0] = mass
-		* ( newCenter[0] * newCenter[2] - centerOfMass[0] * centerOfMass[2] );
-
-	( *this ) += m;
-
-	return ( *this );
+	*this = InertiaTranslate( mass, centerOfMass, translation );
+	return *this;
 }
 
 /*
@@ -2233,7 +2192,8 @@ idMatX::ChangeSize
 void idMatX::ChangeSize( int rows, int columns, bool makeZero ) {
 	int alloc = ( rows * columns + 3 ) & ~3;
 	if ( alloc > alloced && alloced != -1 ) {
-		float *oldMat = mat;
+		float     *oldMat = mat;
+		const bool ownsOld = OwnsMemory();
 		mat = (float *)Mem_Alloc16( alloc * sizeof( float ) );
 		if ( makeZero ) {
 			memset( mat, 0, alloc * sizeof( float ) );
@@ -2247,6 +2207,8 @@ void idMatX::ChangeSize( int rows, int columns, bool makeZero ) {
 					mat[i * columns + j] = oldMat[i * numColumns + j];
 				}
 			}
+		}
+		if ( ownsOld ) {
 			Mem_Free16( oldMat );
 		}
 	} else {
@@ -4146,9 +4108,9 @@ void idMatX::QR_MultiplyFactors(
 
 	for ( i = 0; i < numRows; i++ ) {
 		for ( j = 0; j < numColumns; j++ ) {
-			sum = Q[i][j] * d[i];
-			for ( k = 0; k < i; k++ ) {
-				sum += Q[i][k] * ( *this )[j][k];
+			sum = Q[i][j] * d[j];
+			for ( k = 0; k < j; k++ ) {
+				sum += Q[i][k] * ( *this )[k][j];
 			}
 			m[i][j] = sum;
 		}
@@ -4558,25 +4520,17 @@ idMatX::SVD_MultiplyFactors
 */
 void idMatX::SVD_MultiplyFactors(
 	idMatX &m, const idVecX &w, const idMatX &V ) const {
-	int    r, i, j;
-	double sum;
-
 	m.SetSize( numRows, V.GetNumRows() );
 
-	for ( r = 0; r < numRows; r++ ) {
-		// calculate row of matrix
-		if ( w[r] >= idMath::FLT_EPSILON ) {
-			for ( i = 0; i < V.GetNumRows(); i++ ) {
-				sum = 0.0f;
-				for ( j = 0; j < numColumns; j++ ) {
-					sum += ( *this )[r][j] * V[i][j];
+	for ( int r = 0; r < numRows; r++ ) {
+		for ( int i = 0; i < V.GetNumRows(); i++ ) {
+			double sum = 0.0f;
+			for ( int j = 0; j < numColumns; j++ ) {
+				if ( w[j] >= idMath::FLT_EPSILON ) {
+					sum += ( *this )[r][j] * w[j] * V[i][j];
 				}
-				m[r][i] = sum * w[r];
 			}
-		} else {
-			for ( i = 0; i < V.GetNumRows(); i++ ) {
-				m[r][i] = 0.0f;
-			}
+			m[r][i] = sum;
 		}
 	}
 }
@@ -4725,7 +4679,7 @@ bool idMatX::Cholesky_UpdateRowColumn( const idVecX &v, int r ) {
 		// calculate original row/column of matrix
 		for ( i = 0; i < numRows; i++ ) {
 			sum = 0.0f;
-			for ( j = 0; j <= i; j++ ) {
+			for ( j = 0; j <= Min( i, r ); j++ ) {
 				sum += ( *this )[r][j] * ( *this )[i][j];
 			}
 			original[i] = sum;
@@ -6350,7 +6304,7 @@ void idMatX::Eigen_SortIncreasing( idVecX &eigenValues ) {
 	int   i, j, k;
 	float min;
 
-	for ( i = 0, j; i <= numRows - 2; i++ ) {
+	for ( i = 0; i <= numRows - 2; i++ ) {
 		j = i;
 		min = eigenValues[j];
 		for ( k = i + 1; k < numRows; k++ ) {
@@ -6375,7 +6329,7 @@ void idMatX::Eigen_SortDecreasing( idVecX &eigenValues ) {
 	int   i, j, k;
 	float max;
 
-	for ( i = 0, j; i <= numRows - 2; i++ ) {
+	for ( i = 0; i <= numRows - 2; i++ ) {
 		j = i;
 		max = eigenValues[j];
 		for ( k = i + 1; k < numRows; k++ ) {

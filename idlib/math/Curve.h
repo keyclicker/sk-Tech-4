@@ -1130,7 +1130,7 @@ class idCurve_NaturalCubicSpline : public idCurve_Spline<type> {
 public:
 	idCurve_NaturalCubicSpline();
 
-	virtual void Clear() {
+	void Clear() override {
 		idCurve_Spline<type>::Clear();
 		this->values.Clear();
 		b.Clear();
@@ -1138,16 +1138,19 @@ public:
 		d.Clear();
 	}
 
-	virtual type GetCurrentValue( const float time ) const;
-	virtual type GetCurrentFirstDerivative( const float time ) const;
-	virtual type GetCurrentSecondDerivative( const float time ) const;
+	type GetCurrentValue( const float time ) const override;
+	type GetCurrentFirstDerivative( const float time ) const override;
+	type GetCurrentSecondDerivative( const float time ) const override;
 
 protected:
 	mutable idList<type> b;
 	mutable idList<type> c;
 	mutable idList<type> d;
 
+	int SegmentForTime( const float time ) const;
+
 	void Setup() const;
+	void SetupTail() const;
 	void SetupFree() const;
 	void SetupClamped() const;
 	void SetupClosed() const;
@@ -1164,6 +1167,20 @@ ID_INLINE idCurve_NaturalCubicSpline<type>::idCurve_NaturalCubicSpline() =
 
 /*
 ====================
+idCurve_NaturalCubicSpline::SegmentForTime
+
+  the segments start at their knots. One starts at the last as well: a straight
+  line, or the way back to the first knot if the curve is closed
+====================
+*/
+template<class type>
+ID_INLINE int idCurve_NaturalCubicSpline<type>::SegmentForTime(
+	const float time ) const {
+	return Max( this->IndexForTime( time ) - 1, 0 );
+}
+
+/*
+====================
 idCurve_NaturalCubicSpline::GetCurrentValue
 
   get the value for the given time
@@ -1173,8 +1190,8 @@ template<class type>
 ID_INLINE type idCurve_NaturalCubicSpline<type>::GetCurrentValue(
 	const float time ) const {
 	float clampedTime = this->ClampedTime( time );
-	int   i = this->IndexForTime( clampedTime );
-	float s = time - this->TimeForIndex( i );
+	int   i = SegmentForTime( clampedTime );
+	float s = clampedTime - this->TimeForIndex( i );
 	Setup();
 	return ( this->values[i] + s * ( b[i] + s * ( c[i] + s * d[i] ) ) );
 }
@@ -1190,8 +1207,8 @@ template<class type>
 ID_INLINE type idCurve_NaturalCubicSpline<type>::GetCurrentFirstDerivative(
 	const float time ) const {
 	float clampedTime = this->ClampedTime( time );
-	int   i = this->IndexForTime( clampedTime );
-	float s = time - this->TimeForIndex( i );
+	int   i = SegmentForTime( clampedTime );
+	float s = clampedTime - this->TimeForIndex( i );
 	Setup();
 	return ( b[i] + s * ( 2.0f * c[i] + 3.0f * s * d[i] ) );
 }
@@ -1207,8 +1224,8 @@ template<class type>
 ID_INLINE type idCurve_NaturalCubicSpline<type>::GetCurrentSecondDerivative(
 	const float time ) const {
 	float clampedTime = this->ClampedTime( time );
-	int   i = this->IndexForTime( clampedTime );
-	float s = time - this->TimeForIndex( i );
+	int   i = SegmentForTime( clampedTime );
+	float s = clampedTime - this->TimeForIndex( i );
 	Setup();
 	return ( 2.0f * c[i] + 6.0f * s * d[i] );
 }
@@ -1228,6 +1245,23 @@ ID_INLINE void idCurve_NaturalCubicSpline<type>::Setup() const {
 		}
 		this->changed = false;
 	}
+}
+
+/*
+====================
+idCurve_NaturalCubicSpline::SetupTail
+
+  go straight on after the last knot
+====================
+*/
+template<class type>
+ID_INLINE void idCurve_NaturalCubicSpline<type>::SetupTail() const {
+	const int   last = this->values.Num() - 1;
+	const float length = this->times[last] - this->times[last - 1];
+
+	b[last] = b[last - 1] + length * ( c[last - 1] + c[last] );
+	c[last].Zero();
+	d[last].Zero();
 }
 
 /*
@@ -1278,9 +1312,9 @@ ID_INLINE void idCurve_NaturalCubicSpline<type>::SetupFree() const {
 	beta[this->values.Num() - 1] = 1.0f;
 	delta[this->values.Num() - 1] = this->values[0] - this->values[0];
 
-	b.AssureSize( this->values.Num() );
-	c.AssureSize( this->values.Num() );
-	d.AssureSize( this->values.Num() );
+	b.SetNum( this->values.Num(), false );
+	c.SetNum( this->values.Num(), false );
+	d.SetNum( this->values.Num(), false );
 
 	c[this->values.Num() - 1] = this->values[0] - this->values[0];
 
@@ -1291,6 +1325,8 @@ ID_INLINE void idCurve_NaturalCubicSpline<type>::SetupFree() const {
 			- ( 1.0f / 3.0f ) * d0[i] * ( c[i + 1] + 2.0f * c[i] );
 		d[i] = ( 1.0f / 3.0f ) * inv * ( c[i + 1] - c[i] );
 	}
+
+	SetupTail();
 }
 
 /*
@@ -1354,9 +1390,9 @@ ID_INLINE void idCurve_NaturalCubicSpline<type>::SetupClamped() const {
 		* ( alpha[this->values.Num() - 1]
 			- d0[this->values.Num() - 2] * delta[this->values.Num() - 2] );
 
-	b.AssureSize( this->values.Num() );
-	c.AssureSize( this->values.Num() );
-	d.AssureSize( this->values.Num() );
+	b.SetNum( this->values.Num(), false );
+	c.SetNum( this->values.Num(), false );
+	d.SetNum( this->values.Num(), false );
 
 	c[this->values.Num() - 1] = delta[this->values.Num() - 1];
 
@@ -1367,6 +1403,8 @@ ID_INLINE void idCurve_NaturalCubicSpline<type>::SetupClamped() const {
 			- ( 1.0f / 3.0f ) * d0[i] * ( c[i + 1] + 2.0f * c[i] );
 		d[i] = ( 1.0f / 3.0f ) * inv * ( c[i + 1] - c[i] );
 	}
+
+	SetupTail();
 }
 
 /*
@@ -1376,71 +1414,52 @@ idCurve_NaturalCubicSpline::SetupClosed
 */
 template<class type>
 ID_INLINE void idCurve_NaturalCubicSpline<type>::SetupClosed() const {
-	int    i, j;
-	float  c0, c1;
-	float *d0;
+	const int num = this->values.Num();
+
+	b.SetNum( num, false );
+	c.SetNum( num, false );
+	d.SetNum( num, false );
+
+	// one equation for each knot: the curve bends the same on both sides of it
+	float *length = (float *)_alloca16( num * sizeof( float ) );
+	type  *slope = (type *)_alloca16( num * sizeof( type ) );
 	idMatX mat;
-	idVecX x;
 
-	d0 = (float *)_alloca16( ( this->values.Num() - 1 ) * sizeof( float ) );
-	x.SetData( this->values.Num(), VECX_ALLOCA( this->values.Num() ) );
-	mat.SetData( this->values.Num(), this->values.Num(),
-		MATX_ALLOCA( this->values.Num() * this->values.Num() ) );
-
-	b.AssureSize( this->values.Num() );
-	c.AssureSize( this->values.Num() );
-	d.AssureSize( this->values.Num() );
-
-	for ( i = 0; i < this->values.Num() - 1; i++ ) {
-		d0[i] = this->times[i + 1] - this->times[i];
+	for ( int i = 0; i < num; i++ ) {
+		length[i] = this->TimeForIndex( i + 1 ) - this->TimeForIndex( i );
+		slope[i] = ( this->ValueForIndex( i + 1 ) - this->values[i] )
+			* ( 1.0f / length[i] );
 	}
 
-	// matrix of system
-	mat[0][0] = 1.0f;
-	mat[0][this->values.Num() - 1] = -1.0f;
-	for ( i = 1; i <= this->values.Num() - 2; i++ ) {
-		mat[i][i - 1] = d0[i - 1];
-		mat[i][i] = 2.0f * ( d0[i - 1] + d0[i] );
-		mat[i][i + 1] = d0[i];
-	}
-	mat[this->values.Num() - 1][this->values.Num() - 2] =
-		d0[this->values.Num() - 2];
-	mat[this->values.Num() - 1][0] =
-		2.0f * ( d0[this->values.Num() - 2] + d0[0] );
-	mat[this->values.Num() - 1][1] = d0[0];
+	mat.SetData( num, num, MATX_ALLOCA( num * num ) );
+	mat.Zero();
+	for ( int i = 0; i < num; i++ ) {
+		const int prev = ( i + num - 1 ) % num;
 
-	// right-hand side
-	c[0].Zero();
-	for ( i = 1; i <= this->values.Num() - 2; i++ ) {
-		c0 = 1.0f / d0[i];
-		c1 = 1.0f / d0[i - 1];
-		c[i] = 3.0f
-			* ( c0 * ( this->values[i + 1] - this->values[i] )
-				- c1 * ( this->values[i] - this->values[i - 1] ) );
+		mat[i][prev] += length[prev];
+		mat[i][i] += 2.0f * ( length[prev] + length[i] );
+		mat[i][( i + 1 ) % num] += length[i];
 	}
-	c0 = 1.0f / d0[0];
-	c1 = 1.0f / d0[this->values.Num() - 2];
-	c[this->values.Num() - 1] = 3.0f
-		* ( c0 * ( this->values[1] - this->values[0] )
-			- c1 * ( this->values[0] - this->values[this->values.Num() - 2] ) );
+	mat.LU_Factor( nullptr );
 
 	// solve system for each dimension
-	mat.LU_Factor( nullptr );
-	for ( i = 0; i < this->values[0].GetDimension(); i++ ) {
-		for ( j = 0; j < this->values.Num(); j++ ) {
-			x[j] = c[j][i];
+	idVecX x;
+	x.SetData( num, VECX_ALLOCA( num ) );
+	for ( int i = 0; i < this->values[0].GetDimension(); i++ ) {
+		for ( int j = 0; j < num; j++ ) {
+			x[j] = 3.0f * ( slope[j][i] - slope[( j + num - 1 ) % num][i] );
 		}
 		mat.LU_Solve( x, x, nullptr );
-		for ( j = 0; j < this->values.Num(); j++ ) {
+		for ( int j = 0; j < num; j++ ) {
 			c[j][i] = x[j];
 		}
 	}
 
-	for ( i = 0; i < this->values.Num() - 1; i++ ) {
-		c0 = 1.0f / d0[i];
-		b[i] = c0 * ( this->values[i + 1] - this->values[i] )
-			- ( 1.0f / 3.0f ) * ( c[i + 1] + 2.0f * c[i] ) * d0[i];
-		d[i] = ( 1.0f / 3.0f ) * c0 * ( c[i + 1] - c[i] );
+	for ( int i = 0; i < num; i++ ) {
+		const type &next = c[( i + 1 ) % num];
+
+		b[i] = slope[i] - ( 1.0f / 3.0f ) * length[i] * ( next + 2.0f * c[i] );
+		d[i] = ( 1.0f / ( 3.0f * length[i] ) ) * ( next - c[i] );
 	}
 }
 
@@ -1677,6 +1696,7 @@ protected:
 	idList<float> continuity;
 	idList<float> bias;
 
+	int KnotForIndex( const int index ) const;
 	void TangentsForIndex( const int index, type &t0, type &t1 ) const;
 
 	void Basis( const int index, const float t, float *bvals ) const;
@@ -1831,6 +1851,24 @@ ID_INLINE type idCurve_KochanekBartelsSpline<type>::GetCurrentSecondDerivative(
 
 /*
 ====================
+idCurve_KochanekBartelsSpline::KnotForIndex
+
+  the knot that tells the tension before the first and after the last one
+====================
+*/
+template<class type>
+ID_INLINE int idCurve_KochanekBartelsSpline<type>::KnotForIndex(
+	const int index ) const {
+	const int num = this->values.Num();
+
+	if ( this->boundaryType == idCurve_Spline<type>::BT_CLOSED ) {
+		return ( index % num + num ) % num;
+	}
+	return idMath::ClampInt( 0, num - 1, index );
+}
+
+/*
+====================
 idCurve_KochanekBartelsSpline::TangentsForIndex
 ====================
 */
@@ -1840,14 +1878,17 @@ ID_INLINE void idCurve_KochanekBartelsSpline<type>::TangentsForIndex(
 	float dt, omt, omc, opc, omb, opb, adj, s0, s1;
 	type  delta;
 
+	const int knot = KnotForIndex( index );
+	const int nextKnot = KnotForIndex( index + 1 );
+
 	delta = this->ValueForIndex( index + 1 ) - this->ValueForIndex( index );
 	dt = this->TimeForIndex( index + 1 ) - this->TimeForIndex( index );
 
-	omt = 1.0f - tension[index];
-	omc = 1.0f - continuity[index];
-	opc = 1.0f + continuity[index];
-	omb = 1.0f - bias[index];
-	opb = 1.0f + bias[index];
+	omt = 1.0f - tension[knot];
+	omc = 1.0f - continuity[knot];
+	opc = 1.0f + continuity[knot];
+	omb = 1.0f - bias[knot];
+	opb = 1.0f + bias[knot];
 	adj = 2.0f * dt
 		/ ( this->TimeForIndex( index + 1 ) - this->TimeForIndex( index - 1 ) );
 	s0 = 0.5f * adj * omt * opc * opb;
@@ -1859,11 +1900,11 @@ ID_INLINE void idCurve_KochanekBartelsSpline<type>::TangentsForIndex(
 			* ( this->ValueForIndex( index )
 				- this->ValueForIndex( index - 1 ) );
 
-	omt = 1.0f - tension[index + 1];
-	omc = 1.0f - continuity[index + 1];
-	opc = 1.0f + continuity[index + 1];
-	omb = 1.0f - bias[index + 1];
-	opb = 1.0f + bias[index + 1];
+	omt = 1.0f - tension[nextKnot];
+	omc = 1.0f - continuity[nextKnot];
+	opc = 1.0f + continuity[nextKnot];
+	omb = 1.0f - bias[nextKnot];
+	opb = 1.0f + bias[nextKnot];
 	adj = 2.0f * dt
 		/ ( this->TimeForIndex( index + 2 ) - this->TimeForIndex( index ) );
 	s0 = 0.5f * adj * omt * omc * opb;
