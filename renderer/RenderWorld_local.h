@@ -230,12 +230,16 @@ public:
 	void FreeAreas();
 	void FreeWorld();
 	void ClearWorld();
+	void AllocAreas( int num );
+	int AddGridNode_r( const idBounds &bounds, const int ( &first )[3],
+		const int ( &num )[3], const int ( &total )[3], float cubeSize );
 	void CreateSingleNode();
 	void FreeDefs();
 	void TouchWorldModels();
 	void AddWorldModelEntities();
 	void ClearPortalStates();
 	bool InitFromMap( const char *mapName ) override;
+	void InitGrid( const idBounds &bounds, float cubeSize ) override;
 
 	//--------------------------
 	// RenderWorld_portals.cpp
@@ -300,6 +304,7 @@ public:
 	//--------------------------
 	// RenderWorld.cpp
 
+	void BuildInteractionTable( int width, int height );
 	void ResizeInteractionTable();
 
 	void AddEntityRefToArea( idRenderEntityLocal *def, portalArea_t *area );

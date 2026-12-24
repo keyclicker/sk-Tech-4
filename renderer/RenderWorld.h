@@ -510,4 +510,10 @@ public:
 	virtual void DrawText( const char *text, const idVec3 &origin, float scale,
 		const idVec4 &color, const idMat3 &viewAxis, const int align = 1,
 		const int lifetime = 0, bool depthTest = false ) = 0;
+
+	// An empty world for a level that nobody has compiled, instead of
+	// InitFromMap. Its areas are the cubes of a grid, without portals, so
+	// that a light looks for entities only where it shines. Draw it with
+	// r_usePortals 0, or only the cube of the camera can be seen
+	virtual void InitGrid( const idBounds &bounds, float cubeSize ) = 0;
 };

@@ -319,13 +319,7 @@ void idRenderWorldLocal::ParseInterAreaPortals( idLexer *src ) {
 
 	numPortalAreas =
 		R_ParseProcInt( src, "number of areas", MAX_PROC_ELEMENTS );
-	portalAreas = (portalArea_t *)R_ClearedStaticAlloc(
-		numPortalAreas * sizeof( portalAreas[0] ) );
-	areaScreenRect = (idScreenRect *)R_ClearedStaticAlloc(
-		numPortalAreas * sizeof( idScreenRect ) );
-
-	// set the doubly linked lists
-	SetupAreaRefs();
+	AllocAreas( numPortalAreas );
 
 	numInterAreaPortals =
 		R_ParseProcInt( src, "number of portals", MAX_PROC_ELEMENTS );
@@ -463,15 +457,99 @@ Sets up for a single area world
 =================
 */
 void idRenderWorldLocal::ClearWorld() {
-	numPortalAreas = 1;
-	portalAreas =
-		(portalArea_t *)R_ClearedStaticAlloc( sizeof( portalAreas[0] ) );
-	areaScreenRect =
-		(idScreenRect *)R_ClearedStaticAlloc( sizeof( idScreenRect ) );
-
-	SetupAreaRefs();
-
+	AllocAreas( 1 );
 	CreateSingleNode();
+}
+
+/*
+=================
+idRenderWorldLocal::AllocAreas
+=================
+*/
+void idRenderWorldLocal::AllocAreas( int num ) {
+	numPortalAreas = num;
+	portalAreas =
+		(portalArea_t *)R_ClearedStaticAlloc( num * sizeof( portalAreas[0] ) );
+	areaScreenRect =
+		(idScreenRect *)R_ClearedStaticAlloc( num * sizeof( idScreenRect ) );
+
+	// set the doubly linked lists
+	SetupAreaRefs();
+}
+
+/*
+=================
+idRenderWorldLocal::InitGrid
+=================
+*/
+void idRenderWorldLocal::InitGrid( const idBounds &bounds, float cubeSize ) {
+	const int first[3] = {};
+	int       num[3];
+
+	FreeWorld();
+	mapName.Clear();
+
+	for ( int i = 0; i < 3; i++ ) {
+		const float size = bounds[1][i] - bounds[0][i];
+		num[i] = Max( 1, idMath::FtoiFast( idMath::Ceil( size / cubeSize ) ) );
+	}
+	const int numCubes = num[0] * num[1] * num[2];
+	AllocAreas( numCubes );
+	BuildInteractionTable( 100, 100 ); // it grows
+
+	if ( numCubes == 1 ) {
+		CreateSingleNode();
+		return;
+	}
+	areaNodes = (areaNode_t *)R_ClearedStaticAlloc(
+		( numCubes - 1 ) * sizeof( areaNodes[0] ) );
+	numAreaNodes = 0;
+	AddGridNode_r( bounds, first, num, num, cubeSize );
+	CommonChildrenArea_r( &areaNodes[0] );
+}
+
+/*
+=================
+idRenderWorldLocal::AddGridNode_r
+
+Halve a block of cubes along its longest side, until it is one. Returns the
+child of a node: another node, or an area. What is outside of the grid belongs
+to the cube that is the nearest
+=================
+*/
+int idRenderWorldLocal::AddGridNode_r( const idBounds &bounds,
+	const int ( &first )[3], const int ( &num )[3], const int ( &total )[3],
+	float cubeSize ) {
+	int axis = 0;
+	for ( int i = 1; i < 3; i++ ) {
+		if ( num[i] > num[axis] ) {
+			axis = i;
+		}
+	}
+	if ( num[axis] == 1 ) {
+		const int area =
+			( first[2] * total[1] + first[1] ) * total[0] + first[0];
+		return -1 - area;
+	}
+
+	const int half = num[axis] / 2;
+	int       upperFirst[3] = { first[0], first[1], first[2] };
+	int       upperNum[3] = { num[0], num[1], num[2] };
+	int       lowerNum[3] = { num[0], num[1], num[2] };
+	upperFirst[axis] += half;
+	upperNum[axis] -= half;
+	lowerNum[axis] = half;
+
+	const int   index = numAreaNodes++;
+	areaNode_t &node = areaNodes[index];
+	node.plane.Zero();
+	node.plane[axis] = 1.0f;
+	node.plane[3] = -( bounds[0][axis] + upperFirst[axis] * cubeSize );
+	node.children[0] =
+		AddGridNode_r( bounds, upperFirst, upperNum, total, cubeSize );
+	node.children[1] =
+		AddGridNode_r( bounds, first, lowerNum, total, cubeSize );
+	return index;
 }
 
 /*
