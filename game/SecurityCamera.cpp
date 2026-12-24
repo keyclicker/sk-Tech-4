@@ -147,7 +147,7 @@ void idSecurityCamera::Spawn() {
 	negativeSweep = ( sweepAngle < 0 ) ? true : false;
 	sweepAngle = abs( sweepAngle );
 
-	scanFovCos = cos( scanFov * idMath::PI / 360.0f );
+	scanFovCos = idMath::Cos( scanFov * idMath::PI / 360.0f );
 
 	angle = GetPhysics()->GetAxis().ToAngles().yaw;
 	StartSweep();
@@ -202,7 +202,7 @@ void idSecurityCamera::Event_AddLight() {
 	dir.NormalVectors( right, up );
 	target = GetPhysics()->GetOrigin() + dir * scanDist;
 
-	radius = tan( scanFov * idMath::PI / 360.0f );
+	radius = idMath::Tan( scanFov * idMath::PI / 360.0f );
 	up = dir + up * radius;
 	up.Normalize();
 	up = GetPhysics()->GetOrigin() + up * scanDist;
@@ -243,7 +243,7 @@ void idSecurityCamera::DrawFov() {
 	idVec3 dir = GetAxis();
 	dir.NormalVectors( right, up );
 
-	radius = tan( scanFov * idMath::PI / 360.0f );
+	radius = idMath::Tan( scanFov * idMath::PI / 360.0f );
 	halfRadius = radius * 0.5f;
 	lastPoint = dir + up * radius;
 	lastPoint.Normalize();

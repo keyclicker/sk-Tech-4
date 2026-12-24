@@ -5974,8 +5974,8 @@ void idPlayer::BobCycle( const idVec3 &pushVelocity ) {
 		old = bobCycle;
 		bobCycle = (int)( old + bobmove * gameLocal.msec ) & 255;
 		bobFoot = ( bobCycle & 128 ) >> 7;
-		bobfracsin =
-			idMath::Fabs( sin( ( bobCycle & 127 ) / 127.0 * idMath::PI ) );
+		bobfracsin = idMath::Fabs(
+			idMath::Sin( ( bobCycle & 127 ) / 127.0 * idMath::PI ) );
 	}
 
 	// calculate angles for view bobbing
@@ -8821,7 +8821,7 @@ float idPlayer::CalcFov( bool honorZoom ) {
 
 	if ( fxFov ) {
 		return DefaultFov() + 10.0f
-			+ cos( ( gameLocal.time + 2000 ) * 0.01 ) * 10.0f;
+			+ idMath::Cos( ( gameLocal.time + 2000 ) * 0.01 ) * 10.0f;
 	}
 
 	if ( influenceFov ) {
@@ -8937,7 +8937,7 @@ idVec3 idPlayer::GunAcceleratingOffset() {
 		}
 
 		f = t / weaponOffsetTime;
-		f = ( cos( f * 2.0f * idMath::PI ) - 1.0f ) * 0.5f;
+		f = ( idMath::Cos( f * 2.0f * idMath::PI ) - 1.0f ) * 0.5f;
 		ofs += f * weaponOffsetScale * acc->dir;
 	}
 
@@ -9005,7 +9005,7 @@ void idPlayer::CalculateViewWeaponPos( idVec3 &origin, idMat3 &axis ) {
 
 	// speed sensitive idle drift
 	scale = xyspeed + 40.0f;
-	fracsin = scale * sin( MS2SEC( gameLocal.time ) ) * 0.01f;
+	fracsin = scale * idMath::Sin( MS2SEC( gameLocal.time ) ) * 0.01f;
 	angles.roll += fracsin;
 	angles.yaw += fracsin;
 	angles.pitch += fracsin;
@@ -9080,7 +9080,7 @@ void idPlayer::OffsetThirdPersonView(
 		focusDist = 1.0f; // should never happen
 	}
 
-	angles.pitch = -RAD2DEG( atan2( focusPoint.z, focusDist ) );
+	angles.pitch = -RAD2DEG( idMath::ATan( focusPoint.z, focusDist ) );
 	angles.yaw -= angle;
 
 	renderView->vieworg = view;

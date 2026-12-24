@@ -2802,8 +2802,8 @@ void idGameLocal::CalcFov( float base_fov, float &fov_x, float &fov_y ) const {
 	}
 
 	// first, calculate the vertical fov based on a 640x480 view
-	x = 640.0f / tan( base_fov / 360.0f * idMath::PI );
-	y = atan2( 480.0f, x );
+	x = 640.0f / idMath::Tan( base_fov / 360.0f * idMath::PI );
+	y = idMath::ATan( 480.0f, x );
 	fov_y = y * 360.0f / idMath::PI;
 
 	// FIXME: somehow, this is happening occasionally
@@ -2844,13 +2844,13 @@ void idGameLocal::CalcFov( float base_fov, float &fov_x, float &fov_y ) const {
 			break;
 	}
 
-	y = ratio_y / tan( fov_y / 360.0f * idMath::PI );
-	fov_x = atan2( ratio_x, y ) * 360.0f / idMath::PI;
+	y = ratio_y / idMath::Tan( fov_y / 360.0f * idMath::PI );
+	fov_x = idMath::ATan( ratio_x, y ) * 360.0f / idMath::PI;
 
 	if ( fov_x < base_fov ) {
 		fov_x = base_fov;
-		x = ratio_x / tan( fov_x / 360.0f * idMath::PI );
-		fov_y = atan2( ratio_y, x ) * 360.0f / idMath::PI;
+		x = ratio_x / idMath::Tan( fov_x / 360.0f * idMath::PI );
+		fov_y = idMath::ATan( ratio_y, x ) * 360.0f / idMath::PI;
 	}
 
 	// FIXME: somehow, this is happening occasionally
@@ -3177,8 +3177,10 @@ void idGameLocal::TestAAS( const idPlayer *player ) const {
 				idVec3          velocity;
 				predictedPath_t path;
 
-				velocity.x = cos( DEG2RAD( player->viewAngles.yaw ) ) * 100.0f;
-				velocity.y = sin( DEG2RAD( player->viewAngles.yaw ) ) * 100.0f;
+				velocity.x =
+					idMath::Cos( DEG2RAD( player->viewAngles.yaw ) ) * 100.0f;
+				velocity.y =
+					idMath::Sin( DEG2RAD( player->viewAngles.yaw ) ) * 100.0f;
 				velocity.z = 0.0f;
 				idAI::PredictPath( player, aas, origin, velocity, 1000, 100,
 					SE_ENTER_OBSTACLE | SE_BLOCKED | SE_ENTER_LEDGE_AREA,
@@ -4849,8 +4851,7 @@ idEntity *idGameLocal::FarSpawnSpot(
 	}
 
 	// sort the list
-	qsort( (void *)spots.Ptr(), spots.Num(), sizeof( spawnSpot_t ),
-		sortSpawnPoints );
+	idSort( spots.Ptr(), spots.Num(), sortSpawnPoints );
 
 	// choose a random one in the top half
 	return spots[random.RandomInt( spots.Num() / 2 )].ent;

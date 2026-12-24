@@ -222,6 +222,81 @@ static idVec3 RandomVec3( idRandom &random, float scale = 1.0f ) {
 	return v;
 }
 
+/*
+================
+SameTrigEverywhere
+
+The digests are the same for every compiler and C library: a simulation in
+a browser must not drift away from the one on a server
+================
+*/
+TEST( math, SameTrigEverywhere ) {
+	idTestDigest digest;
+
+	for ( int i = -20000; i <= 20000; i++ ) {
+		const float a = i * 0.0007f;
+		const float far = i * 97.0f;
+
+		digest.Add( idMath::Sin( a ) ).Add( idMath::Cos( a ) );
+		digest.Add( idMath::Sin( far ) ).Add( idMath::Cos( far ) );
+		digest.Add( idMath::Tan( a ) ).Add( idMath::ATan( a ) );
+		digest.Add( idMath::ATan( a, 0.3f ) ).Add( idMath::ATan( 0.3f, a ) );
+
+		const float unit = i / 20000.0f;
+		digest.Add( idMath::ASin( unit ) ).Add( idMath::ACos( unit ) );
+	}
+	CHECK_EQ( digest.Get(), 0xc479118f );
+}
+
+// the C library is right to the last bit or the one before
+TEST( math, TrigPrecision ) {
+	double worst = 0.0;
+
+	const auto compare = [&worst]( double value, double expected ) {
+		worst = Max( worst, fabs( value - expected ) );
+	};
+
+	for ( int i = -30000; i <= 30000; i++ ) {
+		const double a = i * 0.0011;
+		const double unit = i / 30000.0;
+
+		compare( idMath::Sin64( a ), sin( a ) );
+		compare( idMath::Cos64( a ), cos( a ) );
+		compare( idMath::ATan64( a ), atan( a ) );
+		compare( idMath::ATan64( a, 0.7 ), atan2( a, 0.7 ) );
+		compare( idMath::ATan64( -0.7, a ), atan2( -0.7, a ) );
+		compare( idMath::ASin64( unit ), asin( unit ) );
+		compare( idMath::ACos64( unit ), acos( unit ) );
+
+		const double t = tan( a );
+		compare( idMath::Tan64( a ) / t, i ? 1.0 : idMath::Tan64( a ) / t );
+	}
+	CHECK( worst < 1e-15 );
+}
+
+TEST( math, TrigCases ) {
+	const float inf = idMath::INFINITY;
+
+	// the axes, and zeros with a sign
+	CHECK_EQ( idMath::ATan( 0.0f, 1.0f ), 0.0f );
+	CHECK_EQ( idMath::ATan( 1.0f, 0.0f ), idMath::HALF_PI );
+	CHECK_EQ( idMath::ATan( -1.0f, 0.0f ), -idMath::HALF_PI );
+	CHECK_EQ( idMath::ATan( 0.0f, -1.0f ), idMath::PI );
+	CHECK_EQ( idMath::ATan( -0.0f, -1.0f ), -idMath::PI );
+	CHECK_EQ( idMath::ATan( 0.0f, 0.0f ), 0.0f );
+	CHECK_EQ( idMath::ATan( 5.0f, 5.0f ), idMath::ONEFOURTH_PI );
+	CHECK_EQ( idMath::ATan( inf, 5.0f ), idMath::HALF_PI );
+
+	// out of range is clamped
+	CHECK_EQ( idMath::ASin( 2.0f ), idMath::HALF_PI );
+	CHECK_EQ( idMath::ACos( -2.0f ), idMath::PI );
+
+	// no longer precise, but still an angle
+	CHECK( idMath::Fabs( idMath::Sin( 1e30f ) ) <= 1.0f );
+	CHECK( isnan( idMath::Sin( std::numeric_limits<float>::infinity() ) ) );
+	CHECK( isnan( idMath::ATan( NAN, 1.0f ) ) );
+}
+
 TEST( math, Vec3 ) {
 	idRandom     random( 3 );
 	idTestDigest digest;
@@ -236,7 +311,8 @@ TEST( math, Vec3 ) {
 		digest.Add( n ).Add( length ).Add( a / length ).Add( a * b );
 		digest.Add( a.Cross( b ) ).Add( a.LengthFast() );
 
-		// not a basis for a steep vector. The joints of ragdolls use it
+		// not a basis for a steep vector. It stays, ragdolls were tuned
+		// with it: decision 35
 		idVec3 left, up;
 		n.OrthogonalBasis( left, up );
 		if ( idMath::Fabs( n.z ) <= 0.7f ) {

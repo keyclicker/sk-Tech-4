@@ -1466,7 +1466,7 @@ idActor::setFov
 =====================
 */
 void idActor::SetFOV( float fov ) {
-	fovDot = cos( DEG2RAD( fov * 0.5f ) );
+	fovDot = idMath::Cos( DEG2RAD( fov * 0.5f ) );
 }
 
 /*

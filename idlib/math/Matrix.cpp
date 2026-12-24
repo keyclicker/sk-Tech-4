@@ -137,16 +137,16 @@ idAngles idMat3::ToAngles() const {
 		sp = -1.0f;
 	}
 
-	theta = -asin( sp );
-	cp = cos( theta );
+	theta = -idMath::ASin( sp );
+	cp = idMath::Cos64( theta );
 
 	if ( cp > 8192.0f * idMath::FLT_EPSILON ) {
 		angles.pitch = RAD2DEG( theta );
-		angles.yaw = RAD2DEG( atan2( mat[0][1], mat[0][0] ) );
-		angles.roll = RAD2DEG( atan2( mat[1][2], mat[2][2] ) );
+		angles.yaw = RAD2DEG( idMath::ATan( mat[0][1], mat[0][0] ) );
+		angles.roll = RAD2DEG( idMath::ATan( mat[1][2], mat[2][2] ) );
 	} else {
 		angles.pitch = RAD2DEG( theta );
-		angles.yaw = RAD2DEG( -atan2( mat[1][0], mat[1][1] ) );
+		angles.yaw = RAD2DEG( -idMath::ATan( mat[1][0], mat[1][1] ) );
 		angles.roll = 0;
 	}
 	return angles;

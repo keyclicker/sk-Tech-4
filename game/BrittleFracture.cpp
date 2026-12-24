@@ -757,8 +757,8 @@ void idBrittleFracture::ProjectDecal( const idVec3 &point, const idVec3 &dir,
 	}
 
 	a = gameLocal.random.RandomFloat() * idMath::TWO_PI;
-	c = cos( a );
-	s = -sin( a );
+	c = idMath::Cos( a );
+	s = -idMath::Sin( a );
 
 	axis[2] = -dir;
 	axis[2].Normalize();
@@ -1093,8 +1093,8 @@ void idBrittleFracture::Fracture_r( idFixedWinding &w ) {
 #else
 		a = gameLocal.random.RandomFloat() * idMath::TWO_PI;
 #endif
-		c = cos( a );
-		s = -sin( a );
+		c = idMath::Cos( a );
+		s = -idMath::Sin( a );
 		axis[2].NormalVectors( axistemp[0], axistemp[1] );
 		axis[0] = axistemp[0] * c + axistemp[1] * s;
 		axis[1] = axistemp[0] * s + axistemp[1] * -c;

@@ -163,13 +163,13 @@ public:
 
 	// sine with 16 bits precision, maximum absolute error is 2.3082e-09
 	static float Sin16( float a );
-	static double Sin64( float a ); // sine with 64 bits precision
+	static double Sin64( double a ); // sine with 64 bits precision
 
 	static float Cos( float a ); // cosine with 32 bits precision
 
 	// cosine with 16 bits precision, maximum absolute error is 2.3082e-09
 	static float Cos16( float a );
-	static double Cos64( float a ); // cosine with 64 bits precision
+	static double Cos64( double a ); // cosine with 64 bits precision
 
 	// sine and cosine with 32 bits precision
 	static void SinCos( float a, float &s, float &c );
@@ -178,13 +178,13 @@ public:
 	static void SinCos16( float a, float &s, float &c );
 
 	// sine and cosine with 64 bits precision
-	static void SinCos64( float a, double &s, double &c );
+	static void SinCos64( double a, double &s, double &c );
 
 	static float Tan( float a ); // tangent with 32 bits precision
 
 	// tangent with 16 bits precision, maximum absolute error is 1.8897e-08
 	static float Tan16( float a );
-	static double Tan64( float a ); // tangent with 64 bits precision
+	static double Tan64( double a ); // tangent with 64 bits precision
 
 	// arc sine with 32 bits precision, input is clamped to [-1, 1] to avoid a
 	// silent NaN
@@ -192,7 +192,7 @@ public:
 
 	// arc sine with 16 bits precision, maximum absolute error is 6.7626e-05
 	static float ASin16( float a );
-	static double ASin64( float a ); // arc sine with 64 bits precision
+	static double ASin64( double a ); // arc sine with 64 bits precision
 
 	// arc cosine with 32 bits precision, input is clamped to [-1, 1] to avoid a
 	// silent NaN
@@ -200,7 +200,7 @@ public:
 
 	// arc cosine with 16 bits precision, maximum absolute error is 6.7626e-05
 	static float ACos16( float a );
-	static double ACos64( float a ); // arc cosine with 64 bits precision
+	static double ACos64( double a ); // arc cosine with 64 bits precision
 
 	static float ATan( float a ); // arc tangent with 32 bits precision
 
@@ -208,7 +208,7 @@ public:
 	static float ATan16( float a );
 
 	// arc tangent with 64 bits precision
-	static double ATan64( float a );
+	static double ATan64( double a );
 
 	static float ATan( float y, float x ); // arc tangent with 32 bits precision
 
@@ -216,7 +216,7 @@ public:
 	static float ATan16( float y, float x );
 
 	// arc tangent with 64 bits precision
-	static double ATan64( float y, float x );
+	static double ATan64( double y, double x );
 
 	// x raised to the power y with 32 bits precision
 	static float Pow( float x, float y );
@@ -406,7 +406,7 @@ ID_INLINE double idMath::Sqrt64( float x ) {
 }
 
 ID_INLINE float idMath::Sin( float a ) {
-	return sinf( a );
+	return (float)Sin64( a );
 }
 
 ID_INLINE float idMath::Sin16( float a ) {
@@ -436,12 +436,8 @@ ID_INLINE float idMath::Sin16( float a ) {
 			+ 1.0f );
 }
 
-ID_INLINE double idMath::Sin64( float a ) {
-	return sin( a );
-}
-
 ID_INLINE float idMath::Cos( float a ) {
-	return cosf( a );
+	return (float)Cos64( a );
 }
 
 ID_INLINE float idMath::Cos16( float a ) {
@@ -476,13 +472,12 @@ ID_INLINE float idMath::Cos16( float a ) {
 			+ 1.0f );
 }
 
-ID_INLINE double idMath::Cos64( float a ) {
-	return cos( a );
-}
-
 ID_INLINE void idMath::SinCos( float a, float &s, float &c ) {
-	s = sinf( a );
-	c = cosf( a );
+	double s64, c64;
+
+	SinCos64( a, s64, c64 );
+	s = (float)s64;
+	c = (float)c64;
 }
 
 ID_INLINE void idMath::SinCos16( float a, float &s, float &c ) {
@@ -524,13 +519,8 @@ ID_INLINE void idMath::SinCos16( float a, float &s, float &c ) {
 			+ 1.0f );
 }
 
-ID_INLINE void idMath::SinCos64( float a, double &s, double &c ) {
-	s = sin( a );
-	c = cos( a );
-}
-
 ID_INLINE float idMath::Tan( float a ) {
-	return tanf( a );
+	return (float)Tan64( a );
 }
 
 ID_INLINE float idMath::Tan16( float a ) {
@@ -575,10 +565,6 @@ ID_INLINE float idMath::Tan16( float a ) {
 	}
 }
 
-ID_INLINE double idMath::Tan64( float a ) {
-	return tan( a );
-}
-
 ID_INLINE float idMath::ASin( float a ) {
 	if ( a <= -1.0f ) {
 		return -HALF_PI;
@@ -586,7 +572,7 @@ ID_INLINE float idMath::ASin( float a ) {
 	if ( a >= 1.0f ) {
 		return HALF_PI;
 	}
-	return asinf( a );
+	return (float)ASin64( a );
 }
 
 ID_INLINE float idMath::ASin16( float a ) {
@@ -610,16 +596,6 @@ ID_INLINE float idMath::ASin16( float a ) {
 	}
 }
 
-ID_INLINE double idMath::ASin64( float a ) {
-	if ( a <= -1.0f ) {
-		return -HALF_PI;
-	}
-	if ( a >= 1.0f ) {
-		return HALF_PI;
-	}
-	return asin( a );
-}
-
 ID_INLINE float idMath::ACos( float a ) {
 	if ( a <= -1.0f ) {
 		return PI;
@@ -627,7 +603,7 @@ ID_INLINE float idMath::ACos( float a ) {
 	if ( a >= 1.0f ) {
 		return 0.0f;
 	}
-	return acosf( a );
+	return (float)ACos64( a );
 }
 
 ID_INLINE float idMath::ACos16( float a ) {
@@ -650,18 +626,8 @@ ID_INLINE float idMath::ACos16( float a ) {
 	}
 }
 
-ID_INLINE double idMath::ACos64( float a ) {
-	if ( a <= -1.0f ) {
-		return PI;
-	}
-	if ( a >= 1.0f ) {
-		return 0.0f;
-	}
-	return acos( a );
-}
-
 ID_INLINE float idMath::ATan( float a ) {
-	return atanf( a );
+	return (float)ATan64( a );
 }
 
 ID_INLINE float idMath::ATan16( float a ) {
@@ -710,12 +676,8 @@ ID_INLINE float idMath::ATan16( float a ) {
 	}
 }
 
-ID_INLINE double idMath::ATan64( float a ) {
-	return atan( a );
-}
-
 ID_INLINE float idMath::ATan( float y, float x ) {
-	return atan2f( y, x );
+	return (float)ATan64( y, x );
 }
 
 ID_INLINE float idMath::ATan16( float y, float x ) {
@@ -763,10 +725,6 @@ ID_INLINE float idMath::ATan16( float y, float x ) {
 				   + 1.0f )
 			* a;
 	}
-}
-
-ID_INLINE double idMath::ATan64( float y, float x ) {
-	return atan2( y, x );
 }
 
 ID_INLINE float idMath::Pow( float x, float y ) {
