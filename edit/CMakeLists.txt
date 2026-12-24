@@ -9,6 +9,7 @@ add_library( edit STATIC
 	EditDiff.cpp
 	EditDocument.cpp
 	EditDocuments.cpp
+	EditAssets.cpp
 	EditDeclCheck.cpp
 	EditDeclFile.cpp
 	EditDecls.cpp
@@ -28,6 +29,7 @@ add_library( edit STATIC
 	EditSession.cpp
 	EditText.cpp
 	EditTransform.cpp
+	AssetOperations.cpp
 	ClassOperations.cpp
 	DeclOperations.cpp
 	EngineOperations.cpp

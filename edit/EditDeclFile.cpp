@@ -3,8 +3,11 @@
 #include "precompiled.h"
 
 #include <algorithm>
+#include <ranges>
 
 #include "EditDeclFile.h"
+#include "EditLexer.h"
+#include "EditPrimitive.h"
 #include "EditReferences.h"
 
 /*
@@ -19,21 +22,28 @@
 */
 
 static const editDeclType_t declTypes[] = {
-	{ "table", DECL_TABLE, "numbers that a material looks up" },
-	{ "material", DECL_MATERIAL, "how a surface or a light looks" },
-	{ "skin", DECL_SKIN, "other materials for a model" },
-	{ "sound", DECL_SOUND, "a sound shader: sound files and how they play" },
+	{ "table", DECL_TABLE, "numbers that a material looks up", DECL_MATERIAL },
+	{ "material", DECL_MATERIAL, "how a surface or a light looks",
+		DECL_MATERIAL },
+	{ "skin", DECL_SKIN, "other materials for a model", DECL_SKIN },
+	{ "sound", DECL_SOUND, "a sound shader: sound files and how they play",
+		DECL_SOUND },
 	{ "entityDef", DECL_ENTITYDEF,
-		"a class of entities, or other keys and values of the game" },
-	{ "mapDef", DECL_MAPDEF, "a map for the menus and multiplayer" },
-	{ "fx", DECL_FX, "an effect of lights, sounds, models and particles" },
-	{ "particle", DECL_PARTICLE, "a particle system" },
-	{ "articulatedFigure", DECL_AF, "bodies and joints of a ragdoll" },
-	{ "pda", DECL_PDA, "a PDA with its emails, audio and video logs" },
-	{ "email", DECL_EMAIL, "an email of a PDA" },
-	{ "video", DECL_VIDEO, "a video log of a PDA" },
-	{ "audio", DECL_AUDIO, "an audio log of a PDA" },
-	{ "model", DECL_MODELDEF, "an animated model: a mesh and its animations" },
+		"a class of entities, or other keys and values of the game",
+		DECL_ENTITYDEF },
+	{ "mapDef", DECL_MAPDEF, "a map for the menus and multiplayer",
+		DECL_ENTITYDEF },
+	{ "fx", DECL_FX, "an effect of lights, sounds, models and particles",
+		DECL_FX },
+	{ "particle", DECL_PARTICLE, "a particle system", DECL_PARTICLE },
+	{ "articulatedFigure", DECL_AF, "bodies and joints of a ragdoll", DECL_AF },
+	{ "pda", DECL_PDA, "a PDA with its emails, audio and video logs",
+		DECL_PDA },
+	{ "email", DECL_EMAIL, "an email of a PDA", DECL_PDA },
+	{ "video", DECL_VIDEO, "a video log of a PDA", DECL_PDA },
+	{ "audio", DECL_AUDIO, "an audio log of a PDA", DECL_PDA },
+	{ "model", DECL_MODELDEF, "an animated model: a mesh and its animations",
+		DECL_ENTITYDEF },
 };
 
 // for the exporter of Maya, which is gone. The engine skips them
@@ -93,6 +103,13 @@ const editDeclFolder_t *EditDecl_FolderForPath( std::string_view path ) {
 	return nullptr;
 }
 
+const editDeclFolder_t &EditDecl_FolderForType( declType_t type ) {
+	const auto known =
+		std::ranges::find( declTypes, type, &editDeclType_t::type );
+	return *std::ranges::find(
+		declFolders, known->home, &editDeclFolder_t::type );
+}
+
 std::string EditDecl_CanonicalName( std::string_view name ) {
 	std::string canonical;
 
@@ -102,6 +119,16 @@ std::string EditDecl_CanonicalName( std::string_view name ) {
 	return canonical;
 }
 
+bool EditDecl_IsPlainName( std::string_view name ) {
+	const std::string text( name );
+	idEditLexer       src( text, 0, text.size() );
+	idToken           token;
+
+	return src.Read( token ) && token.type == TT_NAME && name == token.c_str()
+		&& !EditDecl_CanonicalName( name ).empty()
+		&& EditDecl_TypeFromName( name ) == DECL_MAX_TYPES;
+}
+
 /*
 ==============================================================================
 
@@ -109,39 +136,6 @@ std::string EditDecl_CanonicalName( std::string_view name ) {
 
 ==============================================================================
 */
-
-// The lexer of the decl manager, that keeps what is wrong to itself
-class idDeclLexer {
-public:
-	idDeclLexer( const std::string &text, size_t begin, size_t end )
-		: begin( begin ),
-		  src( DECL_LEXER_FLAGS | LEXFL_NOERRORS | LEXFL_NOWARNINGS ) {
-		src.LoadMemory( text.data() + begin, end - begin, "decl" );
-	}
-
-	bool Read( idToken &token ) { return src.ReadToken( &token ); }
-	void Unread( const idToken &token ) { src.UnreadToken( &token ); }
-	bool SkipBraces( bool isOpen ) { return src.SkipBracedSection( !isOpen ); }
-
-	// it met something that it can't read, and stopped there
-	bool IsStuck() const { return src.HadError(); }
-
-	// of the token that was read last
-	mapRange_t Range() const {
-		return { begin + src.GetLastWhiteSpaceEnd(), End() };
-	}
-	size_t End() const {
-		return begin + const_cast<idLexer &>( src ).GetFileOffset();
-	}
-
-private:
-	size_t  begin;
-	idLexer src;
-};
-
-static bool IsOpenBrace( const idToken &token ) {
-	return token.type == TT_PUNCTUATION && token == "{";
-}
 
 /*
 ================
@@ -155,7 +149,7 @@ editResult_t<void> idEditDeclFile::Parse( const editHunks_t & ) {
 	const editDeclFolder_t *folder = EditDecl_FolderForPath( name );
 	const declType_t defaultType = folder ? folder->type : DECL_MAX_TYPES;
 
-	idDeclLexer src( bytes, 0, bytes.size() );
+	idEditLexer src( bytes, 0, bytes.size() );
 	idToken     token;
 
 	// lines are counted along, PlaceOf would start at the top for each
@@ -177,7 +171,7 @@ editResult_t<void> idEditDeclFile::Parse( const editHunks_t & ) {
 		const int        firstLine = lineOf( first.begin );
 		declType_t       type = EditDecl_TypeFromName( token.c_str() );
 
-		if ( IsOpenBrace( token ) ) {
+		if ( idEditLexer::IsSign( token, '{' ) ) {
 			problems.push_back( { "a decl without a name", firstLine } );
 			src.SkipBraces( true );
 			continue;
@@ -195,7 +189,7 @@ editResult_t<void> idEditDeclFile::Parse( const editHunks_t & ) {
 			problems.push_back( { "a type without a decl", firstLine } );
 			break;
 		}
-		if ( IsOpenBrace( token ) ) {
+		if ( idEditLexer::IsSign( token, '{' ) ) {
 			problems.push_back( { "a decl without a name", firstLine } );
 			src.SkipBraces( true );
 			continue;
@@ -211,7 +205,7 @@ editResult_t<void> idEditDeclFile::Parse( const editHunks_t & ) {
 			.nameRange = src.Range(),
 			.line = firstLine };
 
-		if ( !src.Read( token ) || !IsOpenBrace( token ) ) {
+		if ( !src.Read( token ) || !idEditLexer::IsSign( token, '{' ) ) {
 			problems.push_back(
 				{ "expected { after the name \"" + decl.name + "\"",
 					lineOf( decl.nameRange.begin ) } );
@@ -254,7 +248,7 @@ What idDeclEntityDef::Parse does with a decl
 std::vector<editDeclKey_t> idEditDeclFile::KeysOf( const editDecl_t &decl,
 	std::vector<editDeclProblem_t> *keyProblems ) const {
 	std::vector<editDeclKey_t> keys;
-	idDeclLexer src( text.Bytes(), decl.body.begin, decl.body.end );
+	idEditLexer src( text.Bytes(), decl.body.begin, decl.body.end );
 	idToken     token;
 
 	size_t lineOffset = decl.range.begin;
@@ -289,4 +283,285 @@ std::vector<editDeclKey_t> idEditDeclFile::KeysOf( const editDecl_t &decl,
 		keys.push_back( std::move( key ) );
 	}
 	return keys;
+}
+
+/*
+==============================================================================
+
+    Changes
+
+==============================================================================
+*/
+
+editHunk_t idEditDeclFile::Hunk(
+	mapRange_t range, std::string inserted ) const {
+	return { range.begin, std::string( range.In( text.Bytes() ) ),
+		std::move( inserted ) };
+}
+
+/*
+================
+idEditDeclFile::RemoveLines
+
+Remove a range, and all of its lines if there is nothing else on them
+================
+*/
+editHunk_t idEditDeclFile::RemoveLines( mapRange_t range ) const {
+	const std::string_view bytes = text.Bytes();
+	const size_t           start = EditText_LineStart( bytes, range.begin );
+	const size_t           stop = EditText_LineEnd( bytes, range.end );
+	std::string_view       after = mapRange_t{ range.end, stop }.In( bytes );
+
+	if ( after.ends_with( '\n' ) ) {
+		after.remove_suffix( 1 );
+	}
+	if ( EditText_IsBlank( mapRange_t{ start, range.begin }.In( bytes ) )
+		&& EditText_IsBlank( after ) ) {
+		range = { start, stop };
+	}
+	return Hunk( range, {} );
+}
+
+/*
+================
+idEditDeclFile::CompleteText
+
+A decl as it goes into the file. The file reads it before anybody sees it
+================
+*/
+editResult_t<std::string> idEditDeclFile::CompleteText(
+	declType_t type, std::string_view declName, std::string_view given ) const {
+	const std::string trimmed( given.substr(
+		std::min( given.find_first_not_of( " \t\r\n" ), given.size() ) ) );
+	std::string       complete;
+
+	if ( trimmed.starts_with( '{' ) ) {
+		// nobody writes the type of a material
+		if ( type != DECL_MATERIAL ) {
+			complete = std::string( EditDecl_TypeName( type ) ) + " ";
+		}
+		complete += declName;
+		complete += trimmed.starts_with( "{\n" ) || trimmed.starts_with( "{\r" )
+			? "\n"
+			: " ";
+	}
+	complete += trimmed;
+	complete.erase( complete.find_last_not_of( " \t\r\n" ) + 1 );
+
+	idEditDeclFile file;
+	if ( const auto opened = file.Open( idEditText( complete ), name );
+		!opened ) {
+		return std::unexpected( opened.error() );
+	}
+
+	std::string message;
+	int         line = 0;
+	if ( !file.problems.empty() ) {
+		message = file.problems[0].message;
+		line = file.problems[0].line;
+	} else if ( file.decls.size() != 1 ) {
+		message =
+			"there are " + std::to_string( file.decls.size() ) + " decls in it";
+	} else if ( file.decls[0].type != type
+		|| file.decls[0].name != EditDecl_CanonicalName( declName ) ) {
+		message = "it is "
+			+ std::string( EditDecl_TypeName( file.decls[0].type ) ) + " \""
+			+ file.decls[0].name + "\"";
+	}
+
+	if ( !message.empty() ) {
+		return std::unexpected( editError_t{ .code = EDIT_INVALID_PARAMETER,
+			.message = "the text is not the decl \"" + std::string( declName )
+				+ "\": " + message,
+			.line = line } );
+	}
+	return text.WithLineEnds( complete );
+}
+
+editResult_t<void> idEditDeclFile::Replace(
+	const editDecl_t &decl, std::string_view given ) {
+	const std::string_view trimmed = given.substr(
+		std::min( given.find_first_not_of( " \t\r\n" ), given.size() ) );
+
+	return CompleteText( decl.type, decl.name, given )
+		.and_then( [&]( std::string complete ) {
+			// the name keeps its spelling if there is none in the text
+			if ( trimmed.starts_with( '{' ) ) {
+				return Change( { Hunk(
+					decl.body, complete.substr( complete.find( '{' ) ) ) } );
+			}
+			return Change( { Hunk( decl.range, std::move( complete ) ) } );
+		} );
+}
+
+editResult_t<void> idEditDeclFile::Add(
+	declType_t type, std::string_view declName, std::string_view given ) {
+	return CompleteText( type, declName, given )
+		.and_then( [&]( const std::string &complete ) {
+			const std::string &bytes = text.Bytes();
+			const std::string  lineEnd( text.LineEnd() );
+			std::string        added;
+
+			if ( !bytes.empty() ) {
+				added = bytes.ends_with( '\n' ) ? lineEnd : lineEnd + lineEnd;
+			}
+			added += complete + lineEnd;
+			return Change( { { bytes.size(), "", std::move( added ) } } );
+		} );
+}
+
+/*
+================
+idEditDeclFile::Remove
+================
+*/
+editResult_t<void> idEditDeclFile::Remove( const editDecl_t &decl ) {
+	const std::string_view bytes = text.Bytes();
+	editHunk_t             hunk = RemoveLines( decl.range );
+	size_t                 begin = hunk.offset;
+	size_t                 end = hunk.End();
+
+	const auto lineAt = [&]( size_t offset ) {
+		std::string_view line =
+			bytes.substr( offset, EditText_LineEnd( bytes, offset ) - offset );
+		return line.substr( 0, line.find_last_not_of( "\r\n" ) + 1 );
+	};
+	const auto above = [&] { return EditText_LineStart( bytes, begin - 1 ); };
+
+	if ( begin == EditText_LineStart( bytes, begin )
+		&& end == EditText_LineEnd( bytes, end - 1 ) ) {
+		while ( begin > 0 ) {
+			const std::string_view line = lineAt( above() );
+			const size_t           word = line.find_first_not_of( " \t" );
+
+			if ( word == std::string_view::npos
+				|| !line.substr( word ).starts_with( "//" ) ) {
+				break;
+			}
+			begin = above();
+		}
+
+		// one empty line is left of two
+		if ( end < bytes.size() && EditText_IsBlank( lineAt( end ) )
+			&& ( begin == 0 || EditText_IsBlank( lineAt( above() ) ) ) ) {
+			end = EditText_LineEnd( bytes, end );
+		}
+	}
+	return Change( { Hunk( { begin, end }, {} ) } );
+}
+
+/*
+================
+NewKey
+
+A key like the one above it: the same indent, and the value in the same column
+================
+*/
+static std::string NewKey( std::string_view bytes, const editDeclKey_t &above,
+	std::string_view key, std::string_view value ) {
+	const size_t start = EditText_LineStart( bytes, above.keyRange.begin );
+	const std::string_view indent =
+		mapRange_t{ start, above.keyRange.begin }.In( bytes );
+	const std::string_view gap =
+		mapRange_t{ above.keyRange.end, above.valueRange.begin }.In( bytes );
+	std::string       line = "\"" + std::string( key ) + "\"";
+	const std::string quoted = "\"" + std::string( value ) + "\"";
+
+	// it shares the line with others
+	if ( !EditText_IsBlank( indent ) ) {
+		return " " + line + " " + quoted;
+	}
+
+	const auto columnOf = []( std::string_view text ) {
+		int column = 0;
+		for ( const char c : text ) {
+			column = c == '\t' ? ( column / 4 + 1 ) * 4 : column + 1;
+		}
+		return column;
+	};
+	const int wanted =
+		columnOf( mapRange_t{ start, above.valueRange.begin }.In( bytes ) );
+
+	line.insert( 0, indent );
+	do {
+		line += gap.contains( '\t' ) ? '\t' : ' ';
+	} while ( !gap.contains( '\n' ) && columnOf( line ) < wanted );
+	return "\n" + line + quoted;
+}
+
+/*
+================
+idEditDeclFile::SetKey
+
+The last one counts if a key is there more than once
+================
+*/
+editResult_t<void> idEditDeclFile::SetKey(
+	const editDecl_t &decl, std::string_view key, std::string_view value ) {
+	for ( const editResult_t<void> &checked :
+		{ EditText_CheckString( key, "a key" ),
+			EditText_CheckString( value, "a value" ) } ) {
+		if ( !checked ) {
+			return checked;
+		}
+	}
+
+	if ( !text.Get( decl.body.end - 1, 1 ).starts_with( '}' ) ) {
+		return ErrorAt( decl.range.begin, EDIT_INVALID_FILE,
+			"\"" + decl.name + "\" has no closing brace" );
+	}
+
+	const std::vector<editDeclKey_t> keys = KeysOf( decl );
+	for ( const editDeclKey_t &known : keys | std::views::reverse ) {
+		if ( EditText_Equal( known.key, key ) ) {
+			return Change( { Hunk(
+				known.valueRange, "\"" + std::string( value ) + "\"" ) } );
+		}
+	}
+
+	if ( !keys.empty() ) {
+		const std::string added =
+			NewKey( text.Bytes(), keys.back(), key, value );
+		size_t at = keys.back().valueRange.end;
+
+		// a comment stays with its key
+		const size_t           stop = EditText_LineEnd( text.Bytes(), at );
+		const std::string_view rest = mapRange_t{ at, stop }.In( text.Bytes() );
+		const size_t           word = rest.find_first_not_of( " \t" );
+		if ( added.starts_with( '\n' ) && word != std::string_view::npos
+			&& rest.substr( word ).starts_with( "//" ) ) {
+			at += rest.find_last_not_of( "\r\n" ) + 1;
+		}
+		return Change( { { at, "", text.WithLineEnds( added ) } } );
+	}
+
+	std::string line = "\n";
+	EditText_AppendKey( line, key, value, "\t" );
+
+	// what is between the braces already has its line end, or gets one
+	const mapRange_t inside = { decl.body.begin + 1, decl.body.end - 1 };
+	if ( inside.In( text.Bytes() ).contains( '\n' ) ) {
+		line.pop_back();
+		return Change( { { inside.begin, "", text.WithLineEnds( line ) } } );
+	}
+	return Change( { Hunk( inside, text.WithLineEnds( line ) ) } );
+}
+
+editResult_t<void> idEditDeclFile::RemoveKey(
+	const editDecl_t &decl, std::string_view key ) {
+	editHunks_t hunks;
+
+	for ( const editDeclKey_t &known : KeysOf( decl ) ) {
+		if ( EditText_Equal( known.key, key ) ) {
+			hunks.push_back(
+				RemoveLines( { known.keyRange.begin, known.valueRange.end } ) );
+		}
+	}
+	if ( hunks.empty() ) {
+		return EditFail( EDIT_NOT_FOUND,
+			"\"" + decl.name + "\" has no key \"" + std::string( key )
+				+ "\" of its own",
+			name );
+	}
+	return Change( std::move( hunks ) );
 }

@@ -126,6 +126,14 @@ JSON to a result or an error. They are in one table.
 - `decl.check` runs the parsers of the engine, on text that isn't saved, too.
   A damaged decl is a result, `"valid": false`, not an error. The parser of
   `model` is in the game: of these only the braces are checked.
+- `decl.set` changes keys of an `entityDef`, or the text of any decl. What it
+  gets has to be this one decl, with its braces closed, whatever else is wrong
+  with it: `decl.check` tells that.
+- `asset.references` knows from the parsers of the engine and the game which
+  word is followed by the name of what (`EditAssets.cpp`). A string that is the
+  name but could be anything is in `maybe`, and `limits` says what can't be
+  found. `decl.rename` changes the first kind and never the second
+  (decision 58).
 - `class.show` is an `entityDef` for whoever sets keys of an entity: `editor_*`
   keys are the help and the types of others.
 

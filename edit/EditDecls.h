@@ -73,6 +73,9 @@ public:
 
 	// nullptr if there is none. The name can be written in any way
 	const editDeclPlace_t *Find( declType_t type, std::string_view name ) const;
+	// one that EditDecl_CanonicalName has made
+	const editDeclPlace_t *FindCanonical(
+		declType_t type, std::string_view name ) const;
 
 	// The keys of an entityDef as the game sees them, but without `inherit`,
 	// and without `classname`, which is always the name

@@ -122,8 +122,12 @@ editResult_t<void> idEditDecls::Refresh() {
 
 const editDeclPlace_t *idEditDecls::Find(
 	declType_t type, std::string_view name ) const {
-	const auto found =
-		byName.find( KeyOf( type, EditDecl_CanonicalName( name ) ) );
+	return FindCanonical( type, EditDecl_CanonicalName( name ) );
+}
+
+const editDeclPlace_t *idEditDecls::FindCanonical(
+	declType_t type, std::string_view name ) const {
+	const auto found = byName.find( KeyOf( type, name ) );
 	return found != byName.end() ? &decls[found->second] : nullptr;
 }
 

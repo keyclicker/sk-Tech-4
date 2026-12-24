@@ -30,6 +30,7 @@ struct editDeclType_t {
 	const char *name; // the word before the name of a decl
 	declType_t  type;
 	const char *help;
+	declType_t  home; // the type whose folder it is in
 };
 
 // a folder that the engine or the game reads decls from
@@ -44,6 +45,8 @@ std::span<const editDeclType_t> EditDecl_Types();
 std::span<const editDeclFolder_t> EditDecl_Folders();
 
 const char *EditDecl_TypeName( declType_t type );
+// where new decls of a type go
+const editDeclFolder_t &EditDecl_FolderForType( declType_t type );
 // DECL_MAX_TYPES if there is no such type
 declType_t EditDecl_TypeFromName( std::string_view name );
 // the folder that a file is read with, nullptr if it isn't
@@ -51,6 +54,9 @@ const editDeclFolder_t *EditDecl_FolderForPath( std::string_view path );
 
 // a name as the engine compares it: lower case, slashes and no extension
 std::string EditDecl_CanonicalName( std::string_view name );
+// Whether the engine reads the name everywhere without quotes. All decls of
+// the game have such names
+bool EditDecl_IsPlainName( std::string_view name );
 
 struct editDecl_t {
 	declType_t  type;
@@ -94,10 +100,35 @@ public:
 	std::vector<editDeclKey_t> KeysOf( const editDecl_t &decl,
 		std::vector<editDeclProblem_t> *keyProblems = nullptr ) const;
 
+	//
+	// Changes, of a decl in Decls(). Everything around it keeps its bytes
+	//
+
+	// The text is all of the decl, or its braces and what is in them. It has
+	// to be this one decl and nothing else
+	editResult_t<void> Replace( const editDecl_t &decl, std::string_view text );
+	// the same at the end of the file
+	editResult_t<void> Add(
+		declType_t type, std::string_view declName, std::string_view text );
+	// comments right above it go with it
+	editResult_t<void> Remove( const editDecl_t &decl );
+
+	// A key of an entityDef. A new one goes behind the others
+	editResult_t<void> SetKey(
+		const editDecl_t &decl, std::string_view key, std::string_view value );
+	// fails with EDIT_NOT_FOUND if it is inherited, or not there
+	editResult_t<void> RemoveKey(
+		const editDecl_t &decl, std::string_view key );
+
 protected:
 	editResult_t<void> Parse( const editHunks_t &hunks ) override;
 
 private:
 	std::vector<editDecl_t>        decls;
 	std::vector<editDeclProblem_t> problems;
+
+	editHunk_t Hunk( mapRange_t range, std::string inserted ) const;
+	editHunk_t RemoveLines( mapRange_t range ) const;
+	editResult_t<std::string> CompleteText( declType_t type,
+		std::string_view declName, std::string_view given ) const;
 };

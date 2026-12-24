@@ -145,3 +145,120 @@ TEST( decl, change ) {
 	CHECK_EQ( file.Decls()[0].name.c_str(), "a" );
 	CHECK_EQ( file.Decls()[1].line, 2 );
 }
+
+// what is left of a text after a change
+template<class change_t>
+static std::string Changed( const char *bytes, const change_t &change,
+	const char *path = "def/a.def" ) {
+	idEditDeclFile file;
+	Open( file, bytes, path );
+
+	const editResult_t<void> changed = change( file, file.Decls()[0] );
+	return changed ? file.Text().Bytes() : "error: " + changed.error().message;
+}
+
+TEST( decl, setKey ) {
+	const auto set = []( const char *bytes, const char *key,
+						 const char *value ) {
+		return Changed( bytes, [&]( idEditDeclFile &file, const auto &decl ) {
+			return file.SetKey( decl, key, value );
+		} );
+	};
+
+	// the last one counts
+	CHECK_EQ( set( "a { \"b\" \"1\" \"B\" \"2\" }", "b", "3" ).c_str(),
+		"a { \"b\" \"1\" \"B\" \"3\" }" );
+
+	// a new one looks like the one before it, whose comment stays with it
+	CHECK_EQ(
+		set( "a {\r\n\t\"key\"\t\t\t\"1\" // one\r\n}\r\n", "longer", "2" )
+			.c_str(),
+		"a {\r\n\t\"key\"\t\t\t\"1\" // one\r\n"
+		"\t\"longer\"\t\t\"2\"\r\n}\r\n" );
+	CHECK_EQ( set( "a {\n  \"k\" \"1\"\n}", "b", "2" ).c_str(),
+		"a {\n  \"k\" \"1\"\n  \"b\" \"2\"\n}" );
+	CHECK_EQ( set( "a { \"k\" \"1\" }", "b", "2" ).c_str(),
+		"a { \"k\" \"1\" \"b\" \"2\" }" );
+	CHECK_EQ( set( "a { }", "b", "2" ).c_str(), "a {\n\t\"b\" \"2\"\n}" );
+	CHECK_EQ(
+		set( "a\n{\n}\n", "b", "2" ).c_str(), "a\n{\n\t\"b\" \"2\"\n}\n" );
+
+	CHECK( set( "a { }", "b", "\"" ).starts_with( "error" ) );
+	CHECK( set( "a { }", "b\n", "" ).starts_with( "error" ) );
+	CHECK( set( "a { \"b\" \"1\"", "b", "2" ).starts_with( "error" ) );
+}
+
+TEST( decl, removeKey ) {
+	const auto remove = []( const char *bytes ) {
+		return Changed( bytes, []( idEditDeclFile &file, const auto &decl ) {
+			return file.RemoveKey( decl, "K" );
+		} );
+	};
+
+	CHECK_EQ( remove( "a {\n\t\"k\" \"1\"\n\t\"b\" \"k\"\n}" ).c_str(),
+		"a {\n\t\"b\" \"k\"\n}" );
+	CHECK_EQ( remove( "a { \"k\" \"1\" \"k\" \"2\" }" ).c_str(), "a {   }" );
+	CHECK( remove( "a { }" ).starts_with( "error" ) );
+}
+
+TEST( decl, replace ) {
+	const auto replace = []( const char *bytes, const char *text ) {
+		return Changed( bytes, [&]( idEditDeclFile &file, const auto &decl ) {
+			return file.Replace( decl, text );
+		} );
+	};
+
+	// the name is written as before
+	CHECK_EQ( replace( "// one\r\nentityDef  A\r\n{ }\r\nb { }",
+				  "{\n\t\"x\" \"}\"\n}\n" )
+				  .c_str(),
+		"// one\r\nentityDef  A\r\n{\r\n\t\"x\" \"}\"\r\n}\r\nb { }" );
+	CHECK_EQ(
+		replace( "a { }\nb { }", "  entityDef A { \"x\" \"1\" }\n" ).c_str(),
+		"entityDef A { \"x\" \"1\" }\nb { }" );
+
+	for ( const char *text : { "", "{", "{ } }", "{ } b { }", "b { }",
+			  "model a { }", "{ } @", "\"x\"" } ) {
+		CHECK( replace( "a { }", text ).starts_with( "error" ) );
+	}
+}
+
+TEST( decl, add ) {
+	const auto add = []( const char *bytes, const char *text,
+						 const char *path = "def/a.def" ) {
+		idEditDeclFile file;
+		Open( file, bytes, path );
+		CHECK( file.Add( DECL_MATERIAL, "c", text ).has_value() );
+		return file.Text().Bytes();
+	};
+
+	CHECK_EQ( add( "", "{ }", "materials/a.mtr" ).c_str(), "c { }\n" );
+	CHECK_EQ( add( "a { }\r\n", "{\n}", "materials/a.mtr" ).c_str(),
+		"a { }\r\n\r\nc\r\n{\r\n}\r\n" );
+	CHECK_EQ(
+		add( "a { }", "material c { }" ).c_str(), "a { }\n\nmaterial c { }\n" );
+}
+
+TEST( decl, remove ) {
+	const auto remove = []( const char *bytes ) {
+		return Changed( bytes, []( idEditDeclFile &file, const auto &decl ) {
+			return file.Remove( decl );
+		} );
+	};
+
+	CHECK_EQ( remove( "// file\n\n// a\n// b\na {\n}\n\nb { }\n" ).c_str(),
+		"// file\n\nb { }\n" );
+	CHECK_EQ( remove( "a { } b { }" ).c_str(), " b { }" );
+	CHECK_EQ( remove( "a { }" ).c_str(), "" );
+	CHECK_EQ( remove( "a { }\r\n\r\nb { }" ).c_str(), "b { }" );
+}
+
+TEST( decl, names ) {
+	for ( const char *name : { "a", "textures/base_1/a", "a.prt", "_x" } ) {
+		CHECK( EditDecl_IsPlainName( name ) );
+	}
+	for ( const char *name :
+		{ "", "a b", "1a", "a{", "\"a\"", "a/*b", "material", ".x", "a\n" } ) {
+		CHECK( !EditDecl_IsPlainName( name ) );
+	}
+}

@@ -12,6 +12,7 @@
 ==============================================================================
 */
 
+void Asset_AddOperations( idEditOperationTable &table );
 void Brush_AddOperations( idEditOperationTable &table );
 void Class_AddOperations( idEditOperationTable &table );
 void Decl_AddOperations( idEditOperationTable &table );
@@ -29,6 +30,7 @@ ID_INLINE idEditOperationTable EditOperations_All() {
 	File_AddOperations( table );
 	Decl_AddOperations( table );
 	Class_AddOperations( table );
+	Asset_AddOperations( table );
 	Map_AddOperations( table );
 	Entity_AddOperations( table );
 	Brush_AddOperations( table );

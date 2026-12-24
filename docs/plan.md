@@ -162,7 +162,7 @@ Outline:
                   patches (#102, #103, #104)
       - [ ] 3.1.3 Assets
             - [x] Find, show and check decls, show classes (#101)
-            - [ ] Change decls, references
+            - [x] Change and rename decls, references (#105)
             - [ ] Images, models, sounds, compilers
       - [ ] 3.1.4 The running game: state, input, pictures, tests
 - [ ] 3.2 UI toolkit on WebGPU, standalone

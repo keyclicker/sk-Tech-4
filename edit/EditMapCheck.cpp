@@ -8,12 +8,14 @@
 
 #include "EditMap.h"
 #include "EditMapCheck.h"
+#include "EditMapQuery.h"
 #include "EditReferences.h"
 
 class idEditMapChecker {
 public:
-	idEditMapChecker( const idEditMap &map, const editClassTest_t &isClass )
-		: map( map ), isClass( isClass ) {}
+	idEditMapChecker( const idEditMap &map, const editClassTest_t &isClass,
+		const editMaterialTest_t &isMaterial )
+		: map( map ), isClass( isClass ), isMaterial( isMaterial ) {}
 
 	std::vector<editFinding_t> Run();
 
@@ -27,14 +29,17 @@ private:
 
 	const idEditMap           &map;
 	const editClassTest_t     &isClass;
+	const editMaterialTest_t  &isMaterial;
 	std::vector<editFinding_t> findings;
 
-	std::map<std::string, int, less_t> names; // to the first entity
+	std::map<std::string, int, less_t> names;     // to the first entity
+	std::set<std::string, less_t>      materials; // those we have looked for
 
 	void Add( const char *code, std::string message, int entity );
 	void CheckClass( int entity );
 	void CheckKeys( int entity );
 	void CheckPrimitives( int entity );
+	void CheckMaterials( int entity, int primitive );
 	void FindLines();
 };
 
@@ -120,6 +125,24 @@ void idEditMapChecker::CheckPrimitives( int entity ) {
 				.side = defect.side,
 			} );
 		}
+		if ( isMaterial ) {
+			CheckMaterials( entity, i );
+		}
+	}
+}
+
+void idEditMapChecker::CheckMaterials( int entity, int primitive ) {
+	for ( const std::string &material :
+		EditMap_Materials( map, entity, primitive ) ) {
+		if ( materials.insert( material ).second && !isMaterial( material ) ) {
+			findings.push_back( {
+				.code = "no-material",
+				.message = "there is no material " + Quoted( material )
+					+ ", and no image",
+				.entity = entity,
+				.primitive = primitive,
+			} );
+		}
 	}
 }
 
@@ -186,9 +209,9 @@ std::vector<editFinding_t> idEditMapChecker::Run() {
 	return std::move( findings );
 }
 
-std::vector<editFinding_t> EditMap_Check(
-	const idEditMap &map, const editClassTest_t &isClass ) {
-	return idEditMapChecker( map, isClass ).Run();
+std::vector<editFinding_t> EditMap_Check( const idEditMap &map,
+	const editClassTest_t &isClass, const editMaterialTest_t &isMaterial ) {
+	return idEditMapChecker( map, isClass, isMaterial ).Run();
 }
 
 bool EditFinding_IsError( const editFinding_t &finding ) {
@@ -196,6 +219,7 @@ bool EditFinding_IsError( const editFinding_t &finding ) {
 		"dead-target",
 		"duplicate-key",
 		"duplicate-side",
+		"no-material",
 		"unknown-class",
 		"unused-side",
 	};
