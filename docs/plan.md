@@ -9,7 +9,7 @@ Status: `[ ]` open, `[~]` in progress, `[x]` merged (with the PR).
 
 Stage 2 is done: one game tree in one style, every module gone through by
 hand, every warning and sanitizer check on, and still the same picture and
-simulation. Stage 3 has begun, with the CLI (3.1).
+simulation. Stage 3 has begun, with the CLI (3.1) and the UI toolkit (3.2).
 
 ## Stage 1: engine foundation
 
@@ -165,7 +165,12 @@ Outline:
             - [x] Change and rename decls, references (#105)
             - [x] Images, models, sounds, compilers (#106)
       - [ ] 3.1.4 The running game: state, input, pictures, tests
-- [ ] 3.2 UI toolkit on WebGPU, standalone
+- [ ] 3.2 UI toolkit on WebGPU, standalone: [toolkit.md](toolkit.md)
+      - [x] 3.2.1 Design (#107)
+      - [ ] 3.2.2 Core: tree, layout, input, focus
+      - [ ] 3.2.3 Drawing: renderer, text, pictures to compare with
+      - [ ] 3.2.4 Widgets: fields, menus, lists, areas
+      - [ ] 3.2.5 Gallery, in a window and a page
 - [ ] 3.3 Editor: viewports, outliner, inspector, asset browser
 - [ ] 3.4 Self-hosted web editor
 - [ ] Tag `stage-3-editor`
