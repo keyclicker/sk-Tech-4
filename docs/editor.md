@@ -47,8 +47,12 @@ and a drag are the same thing for the scene.
   units, and only a cube with a change is made again.
 - `idGameEdit` of the game turns keys into lights and models, with the defaults
   of the class. So a mod's entity looks as in the mod.
-- No `.proc` is read, so a map that was never compiled opens like any other. All
-  is in one area: there is no visibility, everything in the view is drawn.
+- No `.proc` is read, so a map that was never compiled opens like any other.
+  `idRenderWorld::InitGrid` divides space into cubes instead of rooms, so that a
+  light only looks at what is near it. There is no visibility: everything in the
+  view is drawn, and a mirror shows nothing.
+- An entity with brushes is turned by "rotation" only. "angle" is the direction
+  of a door, as for the game.
 
 ## Changing
 
@@ -153,7 +157,8 @@ view of 1920 x 1080, on the integrated GPU of the reference machine:
 
 - `tests/editor`: geometry, picking, cameras, gestures, selection, without a GPU.
 - Scripts of `idKitRobot` for the whole program: `sktech4-editor --script`, on
-  levels of our own, with the same commands as the gallery and `expect`.
+  `tests/editor/studio`, a project of our own, with the same commands as the
+  gallery and `expect`.
 - Pictures only of our own content.
 
 ## Parts

@@ -1,0 +1,19 @@
+!!ARBvp1.0
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# The edges of a shadow, our own: a vertex with w = 0 is moved away from the
+# light to infinity.
+
+TEMP	away;
+
+PARAM	light = program.env[4];
+
+MAD		away, light, vertex.position.w, -light;
+ADD		away, away, vertex.position;
+MOV		away.w, vertex.position.w;
+
+DP4		result.position.x, away, state.matrix.mvp.row[0];
+DP4		result.position.y, away, state.matrix.mvp.row[1];
+DP4		result.position.z, away, state.matrix.mvp.row[2];
+DP4		result.position.w, away, state.matrix.mvp.row[3];
+END

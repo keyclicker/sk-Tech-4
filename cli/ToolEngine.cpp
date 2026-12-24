@@ -28,6 +28,19 @@ std::vector<std::string> idToolCommon::TakeWarnings() {
 	return std::exchange( warnings, {} );
 }
 
+void idToolCommon::LoadLanguage() {
+	idFileList *files = fileSystem->ListFilesTree( "strings", ".lang", true );
+
+	languageDict.Clear();
+	for ( int i = 0; i < files->GetNumFiles(); i++ ) {
+		const char *file = files->GetFile( i );
+		if ( idStr::FindText( file, "/english", false ) != -1 ) {
+			languageDict.Load( file, false );
+		}
+	}
+	fileSystem->FreeFileList( files );
+}
+
 void idToolCommon::VPrintf( const char *fmt, va_list arg ) {
 	if ( !isVerbose ) {
 		return;

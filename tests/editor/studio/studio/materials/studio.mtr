@@ -1,0 +1,15 @@
+// A small level to try the editor with. All of it is our own work
+
+textures/studio/panel {
+	diffusemap	textures/studio/panel.jpg
+}
+
+textures/studio/floor {
+	stone
+	diffusemap	textures/studio/floor.jpg
+}
+
+textures/studio/door {
+	metal
+	diffusemap	textures/studio/door.jpg
+}

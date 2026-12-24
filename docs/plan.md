@@ -177,7 +177,7 @@ Outline:
       - [x] 3.2.4 Widgets: fields, menus, lists, areas (#110)
       - [x] 3.2.5 Gallery, in a window and a page (#111)
 - [ ] 3.3 Editor: [editor.md](editor.md)
-      - [ ] 3.3.1 Design
+      - [x] 3.3.1 Design (#112)
       - [ ] 3.3.2 The scene in viewports, cameras, grid
       - [ ] 3.3.3 Selection, outliner, inspector
       - [ ] 3.3.4 Tools: move, rotate, scale, create, undo, save
