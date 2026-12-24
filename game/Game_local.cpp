@@ -453,6 +453,7 @@ void idGameLocal::Shutdown() {
 	// delete the .map file
 	delete mapFile;
 	mapFile = nullptr;
+	wholeMapFile.reset();
 
 	// free the collision map
 	collisionModelManager->FreeMap();
@@ -981,6 +982,9 @@ void idGameLocal::LoadMap( const char *mapName, int randseed ) {
 		}
 	}
 	mapFileName = mapFile->GetName();
+
+	// what was edited and not saved is gone, as the level starts without it
+	wholeMapFile.reset();
 
 	// load the collision map
 	collisionModelManager->LoadMap( mapFile );
@@ -2942,10 +2946,24 @@ void idGameLocal::HandleMainMenuCommands(
 ================
 idGameLocal::GetLevelMap
 
-  should only be used for in-game level editing
+  should only be used for in-game level editing. Always the whole map, what is
+  edited is saved over the .map file
 ================
 */
 idMapFile *idGameLocal::GetLevelMap() {
+	// the region stays what is played
+	if ( mapFile && mapFile->IsRegion() ) {
+		if ( !wholeMapFile ) {
+			wholeMapFile = std::make_unique<idMapFile>();
+			if ( !wholeMapFile->Parse( mapFile->GetName(), true ) ) {
+				Warning( "%s can't be edited, there is only a region of it",
+					mapFile->GetName() );
+				wholeMapFile.reset();
+			}
+		}
+		return wholeMapFile.get();
+	}
+
 	if ( mapFile && mapFile->HasPrimitiveData() ) {
 		return mapFile;
 	}
@@ -2956,7 +2974,7 @@ idMapFile *idGameLocal::GetLevelMap() {
 	delete mapFile;
 
 	mapFile = new idMapFile;
-	if ( !mapFile->Parse( mapFileName ) ) {
+	if ( !mapFile->Parse( mapFileName, true ) ) {
 		delete mapFile;
 		mapFile = nullptr;
 	}
@@ -3872,11 +3890,12 @@ idEntity *idGameLocal::FindEntityUsingDef(
 idGameLocal::FindTraceEntity
 
 Searches all active entities for the closest ( to start ) match that intersects
-the line start,end
+the line start,end. Skips the player and what he wears: his weapon is in front
+of all that he looks at
 =============
 */
 idEntity *idGameLocal::FindTraceEntity( idVec3 start, idVec3 end,
-	const idTypeInfo &c, const idEntity *skip ) const {
+	const idTypeInfo &c, const idPlayer *skip ) const {
 	idEntity *ent;
 	idEntity *bestEnt;
 	float     scale;
@@ -3887,7 +3906,7 @@ idEntity *idGameLocal::FindTraceEntity( idVec3 start, idVec3 end,
 	bestScale = 1.0f;
 	for ( ent = spawnedEntities.Next(); ent != nullptr;
 		ent = ent->spawnNode.Next() ) {
-		if ( ent->IsType( c ) && ent != skip ) {
+		if ( ent->IsType( c ) && !skip->Wears( ent ) ) {
 			b = ent->GetPhysics()->GetAbsBounds().Expand( 16 );
 			if ( b.RayIntersection( start, end - start, scale ) ) {
 				if ( scale >= 0.0f && scale < bestScale ) {

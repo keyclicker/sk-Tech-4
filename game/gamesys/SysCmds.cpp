@@ -964,6 +964,28 @@ void Cmd_Remove_f( const idCmdArgs &args ) {
 }
 
 /*
+==================
+FreeEntityName
+
+Returns a name that nothing has in the game and in the map. The map can have
+more: entities that were removed, or that are not in the region that is played.
+==================
+*/
+static idStr FreeEntityName( const char *prefix ) {
+	idMapFile *mapFile = gameLocal.GetLevelMap();
+	idStr      name;
+
+	for ( int i = 0; i < 9999; i++ ) {
+		name = va( "%s_%d", prefix, i );
+		if ( !gameLocal.FindEntity( name )
+			&& !( mapFile && mapFile->FindEntity( name ) ) ) {
+			break;
+		}
+	}
+	return name;
+}
+
+/*
 ===================
 Cmd_TestLight_f
 ===================
@@ -971,7 +993,7 @@ Cmd_TestLight_f
 void Cmd_TestLight_f( const idCmdArgs &args ) {
 	int         i;
 	idStr       filename;
-	const char *key, *value, *name;
+	const char *key, *value;
 	idPlayer   *player;
 	idDict      dict;
 
@@ -1007,14 +1029,8 @@ void Cmd_TestLight_f( const idCmdArgs &args ) {
 		dict.Set( key, value );
 	}
 
-	for ( i = 0; i < MAX_GENTITIES; i++ ) {
-		// not just light_, or it might pick up a prelight shadow
-		name = va( "spawned_light_%d", i );
-		if ( !gameLocal.FindEntity( name ) ) {
-			break;
-		}
-	}
-	dict.Set( "name", name );
+	// not just light_, or it might pick up a prelight shadow
+	dict.Set( "name", FreeEntityName( "spawned_light" ) );
 
 	gameLocal.SpawnEntityDef( dict );
 
@@ -1027,7 +1043,7 @@ Cmd_TestPointLight_f
 ===================
 */
 void Cmd_TestPointLight_f( const idCmdArgs &args ) {
-	const char *key, *value, *name;
+	const char *key, *value;
 	int         i;
 	idPlayer   *player;
 	idDict      dict;
@@ -1054,13 +1070,7 @@ void Cmd_TestPointLight_f( const idCmdArgs &args ) {
 		dict.Set( key, value );
 	}
 
-	for ( i = 0; i < MAX_GENTITIES; i++ ) {
-		name = va( "light_%d", i );
-		if ( !gameLocal.FindEntity( name ) ) {
-			break;
-		}
-	}
-	dict.Set( "name", name );
+	dict.Set( "name", FreeEntityName( "light" ) );
 
 	gameLocal.SpawnEntityDef( dict );
 
@@ -1101,7 +1111,7 @@ void Cmd_PopLight_f( const idCmdArgs &args ) {
 
 	if ( lastLight ) {
 		// find map file entity
-		mapEnt = mapFile->FindEntity( lastLight->name );
+		mapEnt = mapFile ? mapFile->FindEntity( lastLight->name ) : nullptr;
 
 		if ( removeFromMap && mapEnt ) {
 			mapFile->RemoveEntity( mapEnt );
@@ -1136,7 +1146,7 @@ void Cmd_ClearLights_f( const idCmdArgs &args ) {
 		}
 
 		light = static_cast<idLight *>( ent );
-		mapEnt = mapFile->FindEntity( light->name );
+		mapEnt = mapFile ? mapFile->FindEntity( light->name ) : nullptr;
 
 		if ( removeFromMap && mapEnt ) {
 			mapFile->RemoveEntity( mapEnt );
@@ -1631,21 +1641,63 @@ static void Cmd_WeaponSplat_f( const idCmdArgs &args ) {
 
 /*
 ==================
+AddMapEntity
+
+Adds an entity that is not in the map to it, under a new name.
+==================
+*/
+static idMapEntity *AddMapEntity( idMapFile *mapFile, idEntity *ent ) {
+	ent->SetName( FreeEntityName( ent->GetEntityDefName() ) );
+
+	idMapEntity *mapEnt = new idMapEntity();
+	mapEnt->epairs.Set( "classname", ent->GetEntityDefName() );
+	mapEnt->epairs.Set( "name", ent->GetName() );
+	mapFile->AddEntity( mapEnt );
+
+	return mapEnt;
+}
+
+/*
+==================
+SetChangedKeys
+
+Sets what differs from the map entity and, for keys it doesn't have, from its
+entityDef. Copies of the defaults would hide later changes of the entityDef.
+==================
+*/
+static void SetChangedKeys( idMapEntity *mapEnt, const idDict &state ) {
+	const idDict *defaults = gameLocal.FindEntityDefDict(
+		mapEnt->epairs.GetString( "classname" ), false );
+
+	for ( int i = 0; i < state.GetNumKeyVals(); i++ ) {
+		const idKeyValue *live = state.GetKeyVal( i );
+
+		const idKeyValue *saved = mapEnt->epairs.FindKey( live->GetKey() );
+		if ( !saved && defaults ) {
+			saved = defaults->FindKey( live->GetKey() );
+		}
+
+		if ( !saved || saved->GetValue() != live->GetValue() ) {
+			mapEnt->epairs.Set( live->GetKey(), live->GetValue() );
+		}
+	}
+}
+
+/*
+==================
 Cmd_SaveSelected_f
 ==================
 */
 static void Cmd_SaveSelected_f( const idCmdArgs &args ) {
-	int          i;
 	idPlayer    *player;
 	idEntity    *s;
 	idMapEntity *mapEnt;
 	idMapFile   *mapFile = gameLocal.GetLevelMap();
 	idDict       dict;
 	idStr        mapName;
-	const char  *name;
 
 	player = gameLocal.GetLocalPlayer();
-	if ( !player || !gameLocal.CheatsOk() ) {
+	if ( !player || !mapFile || !gameLocal.CheatsOk() ) {
 		return;
 	}
 
@@ -1665,19 +1717,8 @@ static void Cmd_SaveSelected_f( const idCmdArgs &args ) {
 
 	// find map file entity
 	mapEnt = mapFile->FindEntity( s->name );
-	// create new map file entity if there isn't one for this articulated figure
 	if ( !mapEnt ) {
-		mapEnt = new idMapEntity();
-		mapFile->AddEntity( mapEnt );
-		for ( i = 0; i < 9999; i++ ) {
-			name = va( "%s_%d", s->GetEntityDefName(), i );
-			if ( !gameLocal.FindEntity( name ) ) {
-				break;
-			}
-		}
-		s->name = name;
-		mapEnt->epairs.Set( "classname", s->GetEntityDefName() );
-		mapEnt->epairs.Set( "name", s->name );
+		mapEnt = AddMapEntity( mapFile, s );
 	}
 
 	if ( s->IsType( idMoveable::Type ) ) {
@@ -1722,23 +1763,23 @@ Cmd_SaveMoveables_f
 ==================
 */
 static void Cmd_SaveMoveables_f( const idCmdArgs &args ) {
-	int          e, i;
+	int          e;
+	idEntity    *ent;
 	idMoveable  *m;
 	idMapEntity *mapEnt;
 	idMapFile   *mapFile = gameLocal.GetLevelMap();
 	idStr        mapName;
-	const char  *name;
 
-	if ( !gameLocal.CheatsOk() ) {
+	if ( !mapFile || !gameLocal.CheatsOk() ) {
 		return;
 	}
 
 	for ( e = 0; e < MAX_GENTITIES; e++ ) {
-		m = static_cast<idMoveable *>( gameLocal.entities[e] );
-
-		if ( !m || !m->IsType( idMoveable::Type ) ) {
+		ent = gameLocal.entities[e];
+		if ( !ent || !ent->IsType( idMoveable::Type ) ) {
 			continue;
 		}
+		m = static_cast<idMoveable *>( ent );
 
 		if ( m->IsBound() ) {
 			continue;
@@ -1764,11 +1805,11 @@ static void Cmd_SaveMoveables_f( const idCmdArgs &args ) {
 	}
 
 	for ( e = 0; e < MAX_GENTITIES; e++ ) {
-		m = static_cast<idMoveable *>( gameLocal.entities[e] );
-
-		if ( !m || !m->IsType( idMoveable::Type ) ) {
+		ent = gameLocal.entities[e];
+		if ( !ent || !ent->IsType( idMoveable::Type ) ) {
 			continue;
 		}
+		m = static_cast<idMoveable *>( ent );
 
 		if ( m->IsBound() ) {
 			continue;
@@ -1776,20 +1817,8 @@ static void Cmd_SaveMoveables_f( const idCmdArgs &args ) {
 
 		// find map file entity
 		mapEnt = mapFile->FindEntity( m->name );
-		// create new map file entity if there isn't one for this articulated
-		// figure
 		if ( !mapEnt ) {
-			mapEnt = new idMapEntity();
-			mapFile->AddEntity( mapEnt );
-			for ( i = 0; i < 9999; i++ ) {
-				name = va( "%s_%d", m->GetEntityDefName(), i );
-				if ( !gameLocal.FindEntity( name ) ) {
-					break;
-				}
-			}
-			m->name = name;
-			mapEnt->epairs.Set( "classname", m->GetEntityDefName() );
-			mapEnt->epairs.Set( "name", m->name );
+			mapEnt = AddMapEntity( mapFile, m );
 		}
 		// save the moveable state
 		mapEnt->epairs.Set(
@@ -1808,15 +1837,15 @@ Cmd_SaveRagdolls_f
 ==================
 */
 static void Cmd_SaveRagdolls_f( const idCmdArgs &args ) {
-	int              e, i;
+	int              e;
+	idEntity        *ent;
 	idAFEntity_Base *af;
 	idMapEntity     *mapEnt;
 	idMapFile       *mapFile = gameLocal.GetLevelMap();
 	idDict           dict;
 	idStr            mapName;
-	const char      *name;
 
-	if ( !gameLocal.CheatsOk() ) {
+	if ( !mapFile || !gameLocal.CheatsOk() ) {
 		return;
 	}
 
@@ -1828,16 +1857,16 @@ static void Cmd_SaveRagdolls_f( const idCmdArgs &args ) {
 	}
 
 	for ( e = 0; e < MAX_GENTITIES; e++ ) {
-		af = static_cast<idAFEntity_Base *>( gameLocal.entities[e] );
-
-		if ( !af ) {
+		ent = gameLocal.entities[e];
+		if ( !ent ) {
 			continue;
 		}
 
-		if ( !af->IsType( idAFEntity_WithAttachedHead::Type )
-			&& !af->IsType( idAFEntity_Generic::Type ) ) {
+		if ( !ent->IsType( idAFEntity_WithAttachedHead::Type )
+			&& !ent->IsType( idAFEntity_Generic::Type ) ) {
 			continue;
 		}
+		af = static_cast<idAFEntity_Base *>( ent );
 
 		if ( af->IsBound() ) {
 			continue;
@@ -1854,20 +1883,8 @@ static void Cmd_SaveRagdolls_f( const idCmdArgs &args ) {
 
 		// find map file entity
 		mapEnt = mapFile->FindEntity( af->name );
-		// create new map file entity if there isn't one for this articulated
-		// figure
 		if ( !mapEnt ) {
-			mapEnt = new idMapEntity();
-			mapFile->AddEntity( mapEnt );
-			for ( i = 0; i < 9999; i++ ) {
-				name = va( "%s_%d", af->GetEntityDefName(), i );
-				if ( !gameLocal.FindEntity( name ) ) {
-					break;
-				}
-			}
-			af->name = name;
-			mapEnt->epairs.Set( "classname", af->GetEntityDefName() );
-			mapEnt->epairs.Set( "name", af->name );
+			mapEnt = AddMapEntity( mapFile, af );
 		}
 		// save the articulated figure state
 		mapEnt->epairs.Copy( dict );
@@ -1928,15 +1945,15 @@ Cmd_SaveLights_f
 ==================
 */
 static void Cmd_SaveLights_f( const idCmdArgs &args ) {
-	int          e, i;
+	int          e;
+	idEntity    *ent;
 	idLight     *light;
 	idMapEntity *mapEnt;
 	idMapFile   *mapFile = gameLocal.GetLevelMap();
 	idDict       dict;
 	idStr        mapName;
-	const char  *name;
 
-	if ( !gameLocal.CheatsOk() ) {
+	if ( !mapFile || !gameLocal.CheatsOk() ) {
 		return;
 	}
 
@@ -1948,33 +1965,22 @@ static void Cmd_SaveLights_f( const idCmdArgs &args ) {
 	}
 
 	for ( e = 0; e < MAX_GENTITIES; e++ ) {
-		light = static_cast<idLight *>( gameLocal.entities[e] );
-
-		if ( !light || !light->IsType( idLight::Type ) ) {
+		ent = gameLocal.entities[e];
+		if ( !ent || !ent->IsType( idLight::Type ) ) {
 			continue;
 		}
-
-		dict.Clear();
-		light->SaveState( &dict );
+		light = static_cast<idLight *>( ent );
 
 		// find map file entity
 		mapEnt = mapFile->FindEntity( light->name );
-		// create new map file entity if there isn't one for this light
 		if ( !mapEnt ) {
-			mapEnt = new idMapEntity();
-			mapFile->AddEntity( mapEnt );
-			for ( i = 0; i < 9999; i++ ) {
-				name = va( "%s_%d", light->GetEntityDefName(), i );
-				if ( !gameLocal.FindEntity( name ) ) {
-					break;
-				}
-			}
-			light->name = name;
-			mapEnt->epairs.Set( "classname", light->GetEntityDefName() );
-			mapEnt->epairs.Set( "name", light->name );
+			mapEnt = AddMapEntity( mapFile, light );
 		}
-		// save the light state
-		mapEnt->epairs.Copy( dict );
+		// save the light state, a new light has a new name
+		dict.Clear();
+		light->SaveState( &dict );
+		dict.Set( "name", light->name );
+		SetChangedKeys( mapEnt, dict );
 	}
 
 	// write out the map file
@@ -1994,7 +2000,7 @@ static void Cmd_SaveParticles_f( const idCmdArgs &args ) {
 	idDict       dict;
 	idStr        mapName, strModel;
 
-	if ( !gameLocal.CheatsOk() ) {
+	if ( !mapFile || !gameLocal.CheatsOk() ) {
 		return;
 	}
 
@@ -2006,7 +2012,7 @@ static void Cmd_SaveParticles_f( const idCmdArgs &args ) {
 	}
 
 	for ( e = 0; e < MAX_GENTITIES; e++ ) {
-		ent = static_cast<idStaticEntity *>( gameLocal.entities[e] );
+		ent = gameLocal.entities[e];
 
 		if ( !ent ) {
 			continue;
@@ -2025,7 +2031,7 @@ static void Cmd_SaveParticles_f( const idCmdArgs &args ) {
 				continue;
 			}
 			// save the particle state
-			mapEnt->epairs.Copy( dict );
+			SetChangedKeys( mapEnt, dict );
 		}
 	}
 

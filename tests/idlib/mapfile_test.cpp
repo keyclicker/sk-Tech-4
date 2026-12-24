@@ -169,7 +169,9 @@ TEST( mapfile, Region ) {
 		"maps/part.reg", "Version 2\n{\n\"classname\" \"worldspawn\"\n}\n" );
 	CHECK( map.Parse( "maps/part.map" ) );
 	CHECK_EQ( map.GetNumEntities(), 1 );
+	CHECK( map.IsRegion() );
 	CHECK( map.Parse( "maps/part.map", true ) );
+	CHECK( !map.IsRegion() );
 	CHECK_EQ( map.GetNumEntities(), 3 );
 }
 

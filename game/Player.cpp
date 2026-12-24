@@ -3468,6 +3468,15 @@ void idPlayer::StopFiring() {
 
 /*
 ===============
+idPlayer::Wears
+===============
+*/
+bool idPlayer::Wears( const idEntity *ent ) const {
+	return ent == this || ent == weapon.GetEntity() || ent->IsBoundTo( this );
+}
+
+/*
+===============
 idPlayer::FireWeapon
 ===============
 */

@@ -313,7 +313,7 @@ public:
 	void BindToBody( idEntity *master, int bodyId, bool orientated );
 	void Unbind();
 	bool IsBound() const;
-	bool IsBoundTo( idEntity *master ) const;
+	bool IsBoundTo( const idEntity *master ) const;
 	idEntity *GetBindMaster() const;
 	jointHandle_t GetBindJoint() const;
 	int GetBindBody() const;
