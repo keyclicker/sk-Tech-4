@@ -35,6 +35,9 @@ public:
 	// what tools and the game keep in the project, not for its repository
 	static constexpr char LOCAL_FOLDER[] = ".sk4";
 
+	// tests of the project, which are not content of the game
+	static constexpr char TEST_FOLDER[] = "tests";
+
 	std::filesystem::path folder;
 	std::string           name;
 	std::string           game = BASE_GAMEDIR; // what it builds on

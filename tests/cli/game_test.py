@@ -86,6 +86,11 @@ class GameTest(Sk4Test):
         self.assertEqual(len(answers), len(lines))
         return answers
 
+    def write_tests(self, name, *lines):
+        folder = self.project / "tests"
+        folder.mkdir(exist_ok=True)
+        (folder / name).write_text("\n".join(lines) + "\n")
+
     def start_game(self, **parameters):
         return line("game.start", timeout=TIMEOUT, **parameters)
 
@@ -259,6 +264,86 @@ class GameTest(Sk4Test):
         error, state = broken("freeze 1000", timeout=15)
         self.assertEqual(error["code"], "timeout")
         self.assertEqual(state["error"]["code"], "no-game")
+
+    # ------------------------------------------------------------ tests
+
+    def test_tests(self):
+        begin = {"map": "level", "timeout": TIMEOUT}
+        self.write_tests(
+            "door.jsonl",
+            "// what the trigger does",
+            json.dumps({"test": "The door opens", **begin}),
+            *WALK,
+            "",
+            json.dumps({"test": "Fails on purpose", **begin}),
+            line("game.step", tics=5),
+            line("game.check", entity="door", property="door.state",
+                 equals="open"),
+            line("game.command", command="not reached"),
+            json.dumps({"test": "Crashes", **begin,
+                        "cvars": {"developer": "1"}}),
+            line("game.command", command="error 1"),
+        )
+
+        listed = self.result("test", "list", cwd=self.project)["tests"]
+        self.assertEqual(
+            [(test["file"], test["line"], test["test"]) for test in listed],
+            [("tests/door.jsonl", 2, "The door opens"),
+             ("tests/door.jsonl", 11, "Fails on purpose"),
+             ("tests/door.jsonl", 15, "Crashes")])
+
+        passed = self.result("test", "run", "--name", "the *",
+                             cwd=self.project)
+        self.assertEqual((passed["passed"], passed["failed"]), (1, 0))
+
+        error = self.error(FAILED, "test", "run", cwd=self.project)
+        self.assertEqual(error["code"], "tests-failed")
+        self.assertIn("2 of 3 tests failed", error["message"])
+        self.assertIn('tests/door.jsonl:13: Fails on purpose: "door.state" of '
+                      '"door" is "closed", not "open"', error["message"])
+
+        good, failed, crashed = error["details"]["tests"]
+        self.assertTrue(good["passed"])
+        self.assertEqual((failed["line"], failed["error"]["code"]),
+                         (13, "check-failed"))
+        self.assertEqual((crashed["line"], crashed["error"]["code"]),
+                         (16, "game-failed"))
+
+        folder = self.project / ".sk4/tests/tests_door/fails-on-purpose"
+        state = json.loads((folder / "state.json").read_text())
+        self.assertEqual(state["entity"]["name"], "door")
+        self.assertIn("map level", (folder / "log.txt").read_text().lower()
+                      .replace("maps/", "map "))
+
+        # a machine without a GPU says so
+        if (folder / "picture.png").exists():
+            self.assertIn(str(folder / "picture.png"), failed["files"])
+        else:
+            self.assertIn("there is no picture",
+                          failed["warnings"][-1]["message"])
+        self.assertEqual(
+            [file.rsplit("/", 1)[1] for file in crashed["files"]],
+            ["log.txt"])
+
+    def test_wrong_tests(self):
+        def check(message, number, *lines):
+            self.write_tests("a.jsonl", *lines)
+            error = self.error(FAILED, "test", "run", cwd=self.project)
+            self.assertEqual((error["code"], error["line"]),
+                             ("invalid-file", number))
+            self.assertIn(message, error["message"])
+
+        error = self.error(FAILED, "test", "run", cwd=self.project)
+        self.assertEqual(error["code"], "not-found")
+
+        begin = '{"test": "a"}'
+        check("no test has begun", 1, line("game.step"))
+        check("no parameter \"mpa\"", 1, '{"test": "a", "mpa": "level"}')
+        check("no operation", 3, begin, "", line("game.stp"))
+        check("no parameter \"tic\"", 2, begin, line("game.step", tic=1))
+        check("changes no files", 2, begin,
+              line("map.create", map="b"))
+        check("almost", 2, begin, '{"test": "A!"}')
 
     # ------------------------------------------------------------ pictures
 

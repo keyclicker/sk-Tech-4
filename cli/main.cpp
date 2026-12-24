@@ -2,6 +2,7 @@
 
 #include "../edit/precompiled.h"
 
+#include "../edit/EditBatch.h"
 #include "../edit/Operations.h"
 #include "../sys/sys_tool.h"
 #include "CommandLine.h"
@@ -34,26 +35,7 @@ private:
 	editResult_t<idJson> Describe(
 		const std::vector<std::string> &words ) const;
 	toolExit_t RunBatch( idEditSession &session, idToolOutput &output ) const;
-
-	static editAnswer_t RunLine(
-		idEditSession &session, std::string_view line );
 };
-
-/*
-================
-ParseJson
-
-A text that comes from outside as JSON
-================
-*/
-static std::expected<idJson, editError_t> ParseJson( std::string_view text ) {
-	return idJson::Parse( text ).transform_error(
-		[]( const jsonError_t &error ) {
-			return editError_t{ .code = EDIT_BAD_JSON,
-				.message = error.message,
-				.line = error.line };
-		} );
-}
 
 /*
 ================
@@ -95,49 +77,6 @@ editResult_t<idJson> idTool::Describe(
 
 /*
 ================
-idTool::RunLine
-
-One line of a batch
-================
-*/
-editAnswer_t idTool::RunLine( idEditSession &session, std::string_view line ) {
-	const auto invalid = []( std::string message ) {
-		return editAnswer_t{
-			std::unexpected( editError_t{ .code = EDIT_INVALID_PARAMETER,
-				.message = std::move( message ),
-				.hint = "a line is {\"operation\": \"file.read\", "
-						"\"parameters\": {\"path\": \"default.cfg\"}}" } ),
-			{}
-		};
-	};
-
-	const auto json = ParseJson( line );
-	if ( !json ) {
-		return { std::unexpected( json.error() ), {} };
-	}
-	if ( !json->IsObject() ) {
-		return invalid( "a line has to be an object" );
-	}
-
-	std::string operation;
-	idJson      parms = idJson::Object();
-	for ( const auto &[name, value] : json->GetObject() ) {
-		if ( name == "operation" && value.IsString() ) {
-			operation = value.GetUTF8();
-		} else if ( name == "parameters" ) {
-			parms = value;
-		} else {
-			return invalid( "\"" + name + "\" is unknown or no string" );
-		}
-	}
-	if ( operation.empty() ) {
-		return invalid( "\"operation\" is missing" );
-	}
-	return session.Run( operation, parms );
-}
-
-/*
-================
 idTool::RunBatch
 
 An operation that fails doesn't stop the others, a broken engine does
@@ -149,7 +88,10 @@ toolExit_t idTool::RunBatch(
 	std::string line;
 
 	while ( std::getline( std::cin, line ) ) {
-		const editAnswer_t answer = RunLine( session, line );
+		const auto         call = EditBatch_ParseLine( line );
+		const editAnswer_t answer = call
+			? session.Run( call->operation, call->parms )
+			: editAnswer_t{ std::unexpected( call.error() ), {} };
 		output.Write( answer );
 
 		if ( answer.result ) {
@@ -218,7 +160,7 @@ toolExit_t idTool::Run( std::vector<std::string> arguments ) {
 		const std::string text = *line->json == "-"
 			? std::string( std::istreambuf_iterator<char>( std::cin ), {} )
 			: *line->json;
-		const auto        json = ParseJson( text );
+		const auto        json = EditBatch_ParseJson( text );
 		if ( !json ) {
 			return fail( json.error() );
 		}

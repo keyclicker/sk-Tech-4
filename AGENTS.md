@@ -141,8 +141,8 @@ node web/serve.mjs build/web-debug/www
   Unlike the exit code of the engine, that of `project run` tells if a map
   didn't load.
 - `sk4 batch` plays a game step by step, without a clock: `game.start`,
-  `game.input`, `game.wait`, `game.get`, `game.picture`. Look at a
-  bug of a level or of the game this way first.
+  `game.input`, `game.wait`, `game.get`, `game.picture`. `sk4 test run` does it
+  from files. Look at a bug of a level or of the game this way first.
 - A new operation goes into the table of its noun in `edit/*Operations.cpp`,
   with a test in `tests/cli/cli_test.py`. Then run `scripts/cli_reference.py`.
   Sources of `edit/` and `cli/` begin with `edit/precompiled.h`.

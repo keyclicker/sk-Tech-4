@@ -151,7 +151,7 @@ Decided from the study: decisions 45-48.
 
 Outline:
 
-- [ ] 3.1 CLI, JSON in and out, and the editing API below it. Design:
+- [x] 3.1 CLI, JSON in and out, and the editing API below it. Design:
       [cli.md](cli.md)
       - [x] 3.1.1 `edit/`, `sk4`, operations, batch, projects, run (#92,
             #94, #95, #99)
@@ -165,7 +165,11 @@ Outline:
             - [x] Find, show and check decls, show classes (#101)
             - [x] Change and rename decls, references (#105)
             - [x] Images, models, sounds, compilers (#106)
-      - [ ] 3.1.4 The running game: state, input, pictures, tests
+      - [x] 3.1.4 The running game
+            - [x] Design, entities as JSON, a game that takes requests (#113,
+                  #114, #115)
+            - [x] Step, input, state, pictures, conditions (#116, #117)
+            - [x] Tests of a project (#118)
 - [x] 3.2 UI toolkit on WebGPU, standalone: [toolkit.md](toolkit.md)
       - [x] 3.2.1 Design (#107)
       - [x] 3.2.2 Core: tree, layout, input, focus (#108)
