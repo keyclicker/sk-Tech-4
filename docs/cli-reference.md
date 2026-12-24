@@ -594,9 +594,13 @@ The version of the engine, and which game data and project are in use.
 | `no-data` | 1 | the operation needs game data, and nobody said where it is |
 | `no-project` | 1 | the operation needs a project, and there is none |
 | `not-supported` | 1 | this build can't do it |
-| `game-failed` | 1 | the game ended with an error |
+| `no-game` | 1 | the operation needs a running game, and there is none |
+| `no-gpu` | 1 | the game can't draw on this machine |
+| `game-failed` | 1 | the game reported an error, crashed or ended |
 | `map-leaks` | 1 | the outside of the map can get in, see `details` |
 | `timeout` | 1 | it took longer than it may |
+| `check-failed` | 1 | the game is not in the state that was asked for |
+| `tests-failed` | 1 | a test of the project failed |
 | `changed-on-disk` | 1 | somebody else wrote the file since it was read |
 | `nothing-to-undo` | 1 | there is no step to undo or redo |
 | `step-blocked` | 1 | a step can't be undone or redone before another one |

@@ -121,11 +121,6 @@ idToolEngine::Start
 */
 std::expected<void, editError_t> idToolEngine::Start(
 	editNeeds_t needs, const editVariables_t &variables ) {
-	if ( needs > EDIT_NEEDS_DECLS ) {
-		return std::unexpected( editError_t{ .code = EDIT_NOT_SUPPORTED,
-			.message = "sk4 doesn't start the game so far" } );
-	}
-
 	if ( needs >= EDIT_NEEDS_FILES && !fileSystem->IsInitialized() ) {
 		StartFiles( variables );
 	}

@@ -32,6 +32,8 @@ def wrap(text, indent=""):
 def type_name(schema):
     if "enum" in schema:
         return " or ".join(f"`{value}`" for value in schema["enum"])
+    if isinstance(schema["type"], list):
+        return " or ".join(schema["type"])
     if schema["type"] == "array":
         if schema.get("maxItems") == 3:
             return "vector"

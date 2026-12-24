@@ -4,6 +4,7 @@
 
 #include <algorithm>
 
+#include "EditGame.h"
 #include "EditSession.h"
 
 /*
@@ -105,6 +106,97 @@ std::vector<editWarning_t> idEditSession::TakeEngineWarnings() {
 editResult_t<const idEditDecls *> idEditSession::Decls() {
 	return decls.Refresh().transform(
 		[&]() -> const idEditDecls * { return &decls; } );
+}
+
+/*
+================
+idEditSession::StartGame
+================
+*/
+editResult_t<idEditLiveGame *> idEditSession::StartGame(
+	const editLiveGame_t &setup ) {
+	if ( game ) {
+		return std::unexpected( editError_t{ .code = EDIT_ALREADY_EXISTS,
+			.message = "a game runs already",
+			.hint = "`game.stop` ends it" } );
+	}
+	if ( !documents.ChangedPaths().empty() ) {
+		return std::unexpected( editError_t{ .code = EDIT_NOT_SUPPORTED,
+			.message = "there are changes that no file has yet, the game "
+					   "would not see them",
+			.hint = "a batch without --atomic and --dry-run writes each of "
+					"them" } );
+	}
+
+	const auto project = GetProject();
+	if ( !project ) {
+		return std::unexpected( project.error() );
+	}
+	auto command = EditGame_Command( *this, idEditLiveGame::Program( setup ) );
+	if ( !command ) {
+		return std::unexpected( command.error() );
+	}
+
+	return idEditLiveGame::Start( setup, *std::move( command ),
+		( *project )->folder / idEditProject::LOCAL_FOLDER / "games" )
+		.transform( [&]( std::unique_ptr<idEditLiveGame> started ) {
+			game = std::move( started );
+			return game.get();
+		} );
+}
+
+/*
+================
+idEditSession::Game
+================
+*/
+editResult_t<idEditLiveGame *> idEditSession::Game() {
+	if ( !game ) {
+		return std::unexpected( editError_t{ .code = EDIT_NO_GAME,
+			.message = "no game runs",
+			.hint = "`game.start` starts one for the lines of a `sk4 batch` "
+					"that come after it" } );
+	}
+	return game.get();
+}
+
+/*
+================
+idEditSession::AskGame
+
+After an answer that was the last one there is no game
+================
+*/
+editResult_t<idJson> idEditSession::AskGame(
+	std::string_view operation, const idJson &parms ) {
+	const auto running = Game();
+	if ( !running ) {
+		return std::unexpected( running.error() );
+	}
+
+	std::vector<std::string> said;
+	editResult_t<idJson> result = ( *running )->Ask( operation, parms, said );
+	for ( const std::string &warning : said ) {
+		AddWarning( warning );
+	}
+	if ( !( *running )->IsRunning() ) {
+		game.reset();
+	}
+	return result;
+}
+
+editResult_t<void> idEditSession::StopGame() {
+	return Game().and_then( [&]( idEditLiveGame * ) {
+		const std::unique_ptr<idEditLiveGame> last = std::move( game );
+		return last->Stop();
+	} );
+}
+
+idEditSession idEditSession::Separate() const {
+	editSettings_t readOnly = settings;
+
+	readOnly.saving = EDIT_SAVE_NEVER;
+	return idEditSession( table, engine, std::move( readOnly ) );
 }
 
 /*
