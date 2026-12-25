@@ -7,10 +7,12 @@ Status: `[ ]` open, `[~]` in progress, `[x]` merged (with the PR).
 
 ## Now
 
-Stage 2 is done: one game tree in one style, every module gone through by
-hand, every warning and sanitizer check on, and still the same picture and
-simulation. Stage 3 has begun, with the CLI (3.1), the UI toolkit (3.2) and the
-editor (3.3).
+Stages 1-3 are done. Stage 3 added tools next to the engine: a CLI for people
+and agents (3.1), a UI toolkit (3.2) and a level editor, in a window (3.3) and
+in a browser (3.4). The engine still draws and simulates the same as before it.
+
+Next is stage 4, which may break compatibility with id Tech 4. It has no plan
+yet.
 
 ## Stage 1: engine foundation
 
@@ -179,7 +181,7 @@ Outline:
       - [x] 3.2.3 Drawing: renderer, text, pictures to compare with (#109)
       - [x] 3.2.4 Widgets: fields, menus, lists, areas (#110)
       - [x] 3.2.5 Gallery, in a window and a page (#111)
-- [ ] 3.3 Editor: [editor.md](editor.md)
+- [x] 3.3 Editor: [editor.md](editor.md)
       - [x] 3.3.1 Design (#112)
       - [x] 3.3.2 The scene in viewports, cameras, grid (#119-#122)
       - [x] 3.3.3 Selection, outliner, inspector (#124)
@@ -196,7 +198,7 @@ Outline:
       - [x] The editor in a page, to look at (#146)
       - [x] Save, recover, one user at a time (#147)
       - [x] Compile and play (#148)
-- [ ] Tag `stage-3-editor`
+- [x] Tag `stage-3-editor`
 
 ## Open questions
 
