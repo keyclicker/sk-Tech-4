@@ -113,6 +113,11 @@ class MapTest(Sk4Test):
         self.assertEqual([one["code"] for one in check["findings"]],
                          ["unknown-class"])
 
+        # what has the value of a key comes with it
+        found = self.result("entity", "find", "a", "--key", "name",
+                            cwd=project)["entities"]
+        self.assertEqual([one["value"] for one in found], ["lihgt_1"])
+
         # so can a material
         self.result("brush", "create", "a", "--min", "0 0 0", "--max", "8 8 8",
                     "--material", "mine/wall", cwd=project)
@@ -134,6 +139,39 @@ class MapTest(Sk4Test):
         found = self.result("entity", "find", "a", "--name", "twin",
                             cwd=project)["entities"]
         self.assertEqual([one["entity"] for one in found], ["#1", "#2"])
+
+    def test_missing_assets(self):
+        """Files that a map or its materials use and that aren't there."""
+        project = self.create()
+
+        def call(*arguments):
+            return self.result(*arguments, cwd=project)
+
+        call("map", "create", "a")
+        call("decl", "create", "material", "mine/wall",
+             "{ diffusemap textures/mine/wall.tga "
+             "bumpmap textures/mine/wall_local.tga }")
+        for low in "0 0 0", "16 0 0":
+            call("brush", "create", "a", "mine/wall", "--min", low, "--max",
+                 "32 32 32")
+        call("entity", "create", "a", "test_scripted", "name=box",
+             "model=models/mine/box.ase")
+
+        # brushes are the model of their entity
+        call("entity", "create", "a", "test_mover", "name=lift", "model=lift")
+        call("brush", "create", "a", "textures/test/wall", "--min", "0 0 0",
+             "--max", "8 8 8", "--entity", "lift")
+
+        check = call("map", "check", "a")
+        self.assertEqual((check["errors"], check["warnings"]), (0, 2))
+        model, wall = check["findings"]
+        self.assertEqual((model["code"], model["entity"]),
+                         ("missing-asset", "box"))
+        self.assertIn("models/mine/box.ase", model["message"])
+        self.assertEqual((wall["code"], wall["entity"]),
+                         ("missing-asset", "#0"))
+        self.assertIn('"textures/mine/wall", "textures/mine/wall_local"',
+                      wall["message"])
 
     def test_only_what_changed(self):
         """A map of the game keeps every other line."""
@@ -211,8 +249,20 @@ class MapTest(Sk4Test):
         self.assertEqual(given["brushes"][1]["bounds"], patch["bounds"])
         self.assertEqual(call("brush", "delete", "door", "0", "1")["left"], 1)
 
+        # a new brush can have its texture at once
+        texture = [[0.0078125, 0, 0.5], [0, 0.0078125, 0]]
+        rows = [part for row in texture
+                for part in ("--texture", " ".join(map(str, row)))]
+        call("brush", "create", wall, "--min", "0 0 0", "--max", "8 8 8",
+             *rows, "--entity", "door")
+        sides = call("brush", "get", "door", "1")["sides"]
+        self.assertEqual([side["texture"] for side in sides], [texture] * 6)
+        call("brush", "delete", "door", "1")
+
         for code, *arguments in (
             ("invalid-parameter", "brush", "create", "a", wall),
+            ("invalid-parameter", "brush", "create", "a", wall,
+             "--min", "0 0 0", "--max", "1 1 1", "--texture", "1 0 0"),
             ("invalid-parameter", "brush", "create", "a", wall,
              "--min", "0 0 0", "--max", "0 1 1"),
             ("invalid-parameter", "brush", "create", "a", wall,
@@ -298,6 +348,19 @@ class MapTest(Sk4Test):
                           for file in done["files"]},
                          {("maps/level.proc", True), ("maps/level.cm", True)})
         self.assertTrue((maps / "level.proc").exists())
+
+        # one side of a portal makes it, the others are in its way
+        portal = self.result("brush", "create", "level",
+                             "textures/editor/visportal", "--min",
+                             "-256 -4 0", "--max", "256 4 192", cwd=project)
+        problem, *_ = self.result("map", "compile", "level", "--noAAS",
+                                  cwd=project)["problems"]
+        self.assertIn("multiple area portal sides", problem["message"])
+        self.assertEqual((problem["entity"], problem["brush"]),
+                         ("#0", portal["brush"]))
+        self.result("brush", "delete", "level", "#0", str(portal["brush"]),
+                    cwd=project)
+        self.result("map", "compile", "level", cwd=project)
 
         # the world is one of them
         run = self.start("project", "run", "--headless", "--timeout", "50",

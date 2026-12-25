@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <map>
+#include <set>
 
 #include "precompiled.h"
 
@@ -11,6 +12,7 @@
 #include "EditMapCheck.h"
 #include "EditMapCompile.h"
 #include "EditMapQuery.h"
+#include "EditReferences.h"
 #include "MapParms.h"
 #include "Operations.h"
 
@@ -118,6 +120,69 @@ static idJson FindingToJson(
 
 /*
 ================
+FindMissingAssets
+
+What the engine replaces without an error: a model by a box, an image by
+black. One finding for each material, or name in a key
+================
+*/
+static std::vector<editFinding_t> FindMissingAssets( const idEditMap &map,
+	const idEditDecls &decls, const idEditAssets &assets ) {
+	const editReferences_t uses =
+		EditAssets_InFile( map.Name(), map.Text().Bytes() );
+	std::vector<editFinding_t> findings;
+	std::set<std::string>      known;
+
+	// the owner of a reference is the entity
+	const auto add = [&]( int entity, std::string message ) {
+		findings.push_back( { .code = "missing-asset",
+			.message = std::move( message ),
+			.entity = entity,
+			.line = map.PlaceOf( entity ).line } );
+	};
+
+	for ( const editReference_t &missing : assets.MissingOf( uses ) ) {
+		// EditMap_Check tells of these, and brushes are a model by the name of
+		// their entity
+		const bool isKnown = missing.key == "material"
+			|| EditText_Equal( missing.key, "classname" )
+			|| ( missing.asset.type == "model"
+				&& !map.Find( missing.asset.name ).empty() );
+
+		if ( !isKnown && known.insert( missing.asset.name ).second ) {
+			add( missing.owner,
+				"there is no " + std::string( missing.asset.type ) + " \""
+					+ missing.asset.name + "\", which \"" + missing.key
+					+ "\" names" );
+		}
+	}
+
+	for ( const editReference_t &use : uses.list ) {
+		const editDeclPlace_t *material = use.asset.type == "material"
+			? decls.FindCanonical( DECL_MATERIAL, use.asset.name )
+			: nullptr;
+		if ( !material || !known.insert( use.asset.name ).second ) {
+			continue;
+		}
+
+		std::string names;
+		for ( const editReference_t &missing :
+			assets.MissingOf( EditAssets_InDecl(
+				*material->source->file, *material->decl ) ) ) {
+			names +=
+				( names.empty() ? "\"" : ", \"" ) + missing.asset.name + "\"";
+		}
+		if ( !names.empty() ) {
+			add( use.owner,
+				"the material \"" + use.asset.name
+					+ "\" uses files that are not there: " + names );
+		}
+	}
+	return findings;
+}
+
+/*
+================
 MapCheck
 ================
 */
@@ -141,6 +206,9 @@ static editResult_t<idJson> MapCheck(
 	return OpenMap( session, parms ).transform( [&]( const idEditMap *map ) {
 		std::vector<editFinding_t> findings =
 			EditMap_Check( *map, *isClass, isMaterial );
+		std::ranges::move( FindMissingAssets( *map, **decls, assets ),
+			std::back_inserter( findings ) );
+
 		const auto numErrors =
 			std::ranges::count_if( findings, EditFinding_IsError );
 

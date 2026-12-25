@@ -125,7 +125,9 @@ JSON to a result or an error. They are in one table.
   folders and files. `decl.check` tells of those that it hides.
 - `decl.check` runs the parsers of the engine, on text that isn't saved, too.
   A damaged decl is a result, `"valid": false`, not an error. The parser of
-  `model` is in the game: of these only the braces are checked.
+  `model` is in the game: of these only the braces are checked. What a decl
+  uses and nobody has made is in `missing`. The engine draws black for it and
+  goes on, so it is no mistake: shipped decls miss things, too.
 - `decl.set` changes keys of an `entityDef`, or the text of any decl. What it
   gets has to be this one decl, with its braces closed, whatever else is wrong
   with it: `decl.check` tells that.
@@ -135,7 +137,8 @@ JSON to a result or an error. They are in one table.
   found. `decl.rename` changes the first kind and never the second
   (decision 58).
 - `class.show` is an `entityDef` for whoever sets keys of an entity: `editor_*`
-  keys are the help and the types of others.
+  keys are the help and the types of others. The keys of a light that only the
+  engine knows are `from` the `engine`.
 
 ## Images, models, sounds and compilers
 
@@ -147,6 +150,8 @@ JSON to a result or an error. They are in one table.
 - `map.compile` runs `dmap` and the AAS compiler in a process of its own, as
   `project.run` does (decision 59). What it writes goes into the project, also
   for a map in a pk4.
+- `map.check` warns with `missing-asset` of images, models and sounds that a map
+  or its materials use and that aren't there.
 - `problems` of `map.compile` have the entity, the brush and the line in the
   map. A leak is the error `map-leaks`: `details` has the points from the
   outside to an entity, and no `.lin` file stays behind.
@@ -226,9 +231,10 @@ after it play:
   not.
 - `game.input` is what the player holds until the next one: movement, buttons
   and the direction of the view. It goes into the user commands beside keyboard
-  and mouse, so the player moves by his own physics.
+  and mouse, so the player moves by his own physics. `at` looks at an entity, at
+  its screen if it has one, and `toward` at a place.
 - `game.get` shows an entity in JSON. `dumpState`, which `game_state.py` uses,
-  prints the same JSON as text. `game.picture` is the `screenshot` of the
+  prints the same JSON as text, without `screens`. `game.picture` is the `screenshot` of the
   console, which `screenshots.py` uses.
 - `game.check` and `game.wait` take a condition on a property, a path into the
   JSON of `game.get`: `door.state` equals `open`. `sk4` looks after every tic,

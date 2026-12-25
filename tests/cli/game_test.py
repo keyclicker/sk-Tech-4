@@ -149,6 +149,54 @@ class GameTest(Sk4Test):
                            aimed["result"]["player"]["origin"][2] + 5)
         self.assertTrue(left["ok"])
 
+    def test_look(self):
+        """At a screen, which is not the middle of its entity, or a place."""
+        def stand(**parameters):
+            return line("brush.create", map="level", entity="stand",
+                        **parameters)
+
+        # the player is at -200 and looks along x
+        self.play(
+            line("file.write", path="materials/screen.mtr",
+                 text="mine/screen { guiSurf entity }"),
+            line("entity.create", map="level", keys={
+                "name": "stand", "origin": "-140 0 0",
+                "gui": "guis/test.gui"}, **{"class": "test_scripted"}),
+            stand(material="textures/test/wall", min=[-140, -8, 0],
+                  max=[-120, 8, 60]),
+            stand(material="mine/screen", min=[-140, -8, 80],
+                  max=[-136, 8, 96]),
+            line("map.compile", map="level"))
+        stand, _, seen, _, walked, _ = self.play(
+            self.start_game(),
+            line("game.get", entity="stand"),
+            line("game.input", at="stand"),
+            line("game.step"),
+            line("game.input", toward=[-200, 100, 0], forward=1),
+            line("game.step", tics=30),
+            line("game.input", at="stand", toward=[0, 0, 0]),
+            code=FAILED)[1:]
+        self.assertEqual(len(stand["result"]["screens"]), 6)
+        pitch, yaw, _ = seen["result"]["player"]["view"]
+        self.assertLess(pitch, -5)
+        self.assertAlmostEqual(yaw, 0, delta=0.5)
+
+        x, y, _ = walked["result"]["player"]["origin"]
+        self.assertAlmostEqual(x, -200, delta=4)
+        self.assertGreater(y, 20)
+
+    def test_death(self):
+        """The game goes back to the menu, and an error says why."""
+        *_, answer = self.play(
+            self.start_game(),
+            line("game.command", command="kill"),
+            line("game.step", tics=300),
+            line("game.input", attack=True),
+            line("game.step", tics=300),
+            line("game.get", entity="door"),
+            code=FAILED)
+        self.assertIn("death", answer["error"]["hint"])
+
     def test_change(self):
         """Without the player: triggers, events and commands."""
         answers = self.play(

@@ -102,6 +102,7 @@ idEditDeclCheck::Check
 void idEditDeclCheck::Check( const editDeclPlace_t &place ) {
 	const editDecl_t &decl = *place.decl;
 
+	result.checked.push_back( place );
 	if ( !IsParsed( decl.type ) ) {
 		result.notParsed.push_back( decl.name );
 		return;

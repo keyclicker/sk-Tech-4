@@ -267,28 +267,54 @@ static idVec3 ToVector( const idJson &json ) {
 
 /*
 ================
-AnglesAt
+PlaceToLookAt
 
-The view of the player at the middle of an entity
+The nearest screen of an entity that has some, or its middle
 ================
 */
-static editResult_t<idAngles> AnglesAt(
-	idEditSession &session, const idJson &entity ) {
-	const auto player = session.AskGame(
-		"game.get", idJson::Object( { { "entity", "player" } } ) );
-	if ( !player ) {
-		return std::unexpected( player.error() );
-	}
+static editResult_t<idVec3> PlaceToLookAt(
+	idEditSession &session, const idJson &entity, const idVec3 &eye ) {
 	const auto target = session.AskGame(
 		"game.get", idJson::Object( { { "entity", entity } } ) );
 	if ( !target ) {
 		return std::unexpected( target.error() );
 	}
 
+	if ( const idJson *screens = target->Find( "screens" ) ) {
+		std::vector<idVec3> places;
+		std::ranges::transform(
+			screens->GetArray(), std::back_inserter( places ), ToVector );
+		return std::ranges::min( places, {}, [&]( const idVec3 &place ) {
+			return ( place - eye ).LengthSqr();
+		} );
+	}
+
 	const idVec3 min = ToVector( *FindProperty( *target, "bounds.min" ) );
 	const idVec3 max = ToVector( *FindProperty( *target, "bounds.max" ) );
+	return ( min + max ) * 0.5f;
+}
+
+/*
+================
+FindView
+
+The view that `at` or `toward` asks for
+================
+*/
+static editResult_t<idAngles> FindView(
+	idEditSession &session, const idEditParms &parms ) {
+	const auto player = session.AskGame(
+		"game.get", idJson::Object( { { "entity", "player" } } ) );
+	if ( !player ) {
+		return std::unexpected( player.error() );
+	}
 	const idVec3 eye = ToVector( *FindProperty( *player, "player.eye" ) );
-	return ( ( min + max ) * 0.5f - eye ).ToAngles();
+
+	const auto place = parms.Has( "at" )
+		? PlaceToLookAt( session, parms.Get( "at" ), eye )
+		: parms.GetVector( "toward" );
+	return place.transform(
+		[&]( const idVec3 &place ) { return ( place - eye ).ToAngles(); } );
 }
 
 /*
@@ -305,9 +331,14 @@ static editResult_t<idJson> GameInput(
 		}
 	}
 
+	if ( parms.Has( "at" ) && parms.Has( "toward" ) ) {
+		return EditFail( EDIT_INVALID_PARAMETER,
+			"the player looks either \"at\" an entity or \"toward\" a place" );
+	}
+
 	idJson request = parms.All();
-	if ( parms.Has( "at" ) ) {
-		const auto angles = AnglesAt( session, parms.Get( "at" ) );
+	if ( parms.Has( "at" ) || parms.Has( "toward" ) ) {
+		const auto angles = FindView( session, parms );
 		if ( !angles ) {
 			return std::unexpected( angles.error() );
 		}
@@ -459,7 +490,12 @@ void Game_AddOperations( idEditOperationTable &table ) {
 				.type = EDIT_NUMBER,
 				.defaultValue = 0 },
 			{ .name = "at",
-				.help = "look at the middle of this entity, once" },
+				.help = "look at the screen of this entity, or at the middle "
+						"of one without, once" },
+			{ .name = "toward",
+				.help = "look at this place, once. With `forward` the player "
+						"walks there",
+				.type = EDIT_VECTOR },
 			{ .name = "yaw",
 				.help = "look in this direction, 0 is along x and 90 along y",
 				.type = EDIT_NUMBER },
@@ -515,7 +551,8 @@ void Game_AddOperations( idEditOperationTable &table ) {
 		.name = "game.get",
 		.help = "Show the state of an entity: place, health, what a door, a "
 				"light, a mover or the player does, animations, variables of "
-				"its script, spawn arguments.",
+				"its script, spawn arguments. `screens` is where its GUIs "
+				"are.",
 		.parms = { entityParm,
 			{ .name = "physics",
 				.help = "its bodies too",

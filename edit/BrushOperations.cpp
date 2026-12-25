@@ -178,15 +178,48 @@ static editResult_t<editBrush_t> FindShape( const idEditParms &parms ) {
 
 /*
 ================
+FindTexture
+
+The rows of `texture`, none if it isn't given
+================
+*/
+static editResult_t<std::vector<idVec3>> FindTexture(
+	const idEditParms &parms ) {
+	if ( !parms.Has( "texture" ) ) {
+		return {};
+	}
+
+	std::vector<idVec3> rows = parms.GetVectors( "texture" );
+	if ( rows.size() != 2 ) {
+		return EditFail( EDIT_INVALID_PARAMETER,
+			"\"texture\" has to be two rows of three numbers" );
+	}
+	return rows;
+}
+
+/*
+================
 BrushCreate
 ================
 */
 static editResult_t<idJson> BrushCreate(
 	idEditSession &session, const idEditParms &parms ) {
+	const auto texture = FindTexture( parms );
+	if ( !texture ) {
+		return std::unexpected( texture.error() );
+	}
+
 	return WithEntity( session, parms, [&]( idEditMap &map, int entity ) {
 		return FindShape( parms )
 			.and_then( [&]( const editBrush_t &brush ) {
 				return EditMap_AddBrushInWorld( map, entity, brush );
+			} )
+			.and_then( [&]( int primitive ) -> editResult_t<int> {
+				if ( texture->empty() ) {
+					return primitive;
+				}
+				return map.SetTexture( entity, primitive, -1, texture->data() )
+					.transform( [&] { return primitive; } );
 			} )
 			.transform( [&]( int primitive ) {
 				return Summary( map, entity, primitive );
@@ -265,20 +298,17 @@ BrushSet
 */
 static editResult_t<idJson> BrushSet(
 	idEditSession &session, const idEditParms &parms ) {
-	const int side = parms.Has( "side" ) ? parms.GetInteger( "side" ) : -1;
-	const std::vector<idVec3> texture = parms.Has( "texture" )
-		? parms.GetVectors( "texture" )
-		: std::vector<idVec3>();
+	const int  side = parms.Has( "side" ) ? parms.GetInteger( "side" ) : -1;
+	const auto texture = FindTexture( parms );
 
 	if ( parms.Has( "side" ) && side < 0 ) {
 		return EditFail(
 			EDIT_INVALID_PARAMETER, "\"side\" can't be less than 0" );
 	}
-	if ( parms.Has( "texture" ) && texture.size() != 2 ) {
-		return EditFail( EDIT_INVALID_PARAMETER,
-			"\"texture\" has to be two rows of three numbers" );
+	if ( !texture ) {
+		return std::unexpected( texture.error() );
 	}
-	if ( !parms.Has( "material" ) && texture.empty() ) {
+	if ( !parms.Has( "material" ) && texture->empty() ) {
 		return EditFail( EDIT_INVALID_PARAMETER,
 			"there is nothing to set, neither \"material\" nor \"texture\"" );
 	}
@@ -294,9 +324,9 @@ static editResult_t<idJson> BrushSet(
 					done = map.SetMaterial(
 						entity, brush, side, parms.GetString( "material" ) );
 				}
-				if ( done && !texture.empty() ) {
+				if ( done && !texture->empty() ) {
 					done =
-						map.SetTexture( entity, brush, side, texture.data() );
+						map.SetTexture( entity, brush, side, texture->data() );
 				}
 				if ( !done ) {
 					return std::unexpected( done.error() );
@@ -339,6 +369,17 @@ static editResult_t<idJson> BrushTransform(
 
 ==============================================================================
 */
+
+static editParm_t TextureParm() {
+	return { .name = "texture",
+		.help = "the matrix from places on a side to the texture, two rows of "
+				"three numbers: a scale and a shear, and a shift. "
+				"`\"0.015625 0 0\" \"0 0.015625 0\"` repeats it every 64 "
+				"units, as a new brush does. An option for each row on a "
+				"command line",
+		.type = EDIT_LIST,
+		.elements = EDIT_VECTOR };
+}
 
 static editParm_t BrushesParm() {
 	return { .name = "brushes",
@@ -412,7 +453,7 @@ void Brush_AddOperations( idEditOperationTable &table ) {
 						"On a command line one `--points \"x y z\"` for each",
 				.type = EDIT_LIST,
 				.elements = EDIT_VECTOR },
-			OwnerParm() },
+			TextureParm(), OwnerParm() },
 		.needs = EDIT_NEEDS_FILES,
 		.changes = true,
 		.function = BrushCreate,
@@ -423,15 +464,7 @@ void Brush_AddOperations( idEditOperationTable &table ) {
 		.help = "Change the material or the texture of brushes, and the "
 				"material of patches.",
 		.parms = { MapParm(), EntityParm(), BrushesParm(),
-			{ .name = "material", .help = "the new one" },
-			{ .name = "texture",
-				.help = "the matrix from places on a side to the texture, two "
-						"rows of three numbers: a scale and a shear, and a "
-						"shift. `\"0.015625 0 0\" \"0 0.015625 0\"` repeats "
-						"it every 64 units. An option for each row on a "
-						"command line",
-				.type = EDIT_LIST,
-				.elements = EDIT_VECTOR },
+			{ .name = "material", .help = "the new one" }, TextureParm(),
 			{ .name = "side",
 				.help = "only this side of a brush, as `brush.get` numbers "
 						"them. All of them if there is none",

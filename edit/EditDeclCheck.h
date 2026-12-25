@@ -24,6 +24,8 @@ struct editDeclCheck_t {
 	std::vector<editWarning_t> problems;
 	std::vector<std::string>   damaged; // names of decls the engine gives up
 	std::vector<std::string>   notParsed;
+
+	std::vector<editDeclPlace_t> checked;
 };
 
 class idEditDeclCheck {

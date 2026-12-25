@@ -177,6 +177,57 @@ static std::string OperationHelp( const idEditOperation &operation ) {
 
 /*
 ================
+BatchHelp
+================
+*/
+static std::string BatchHelp() {
+	const helpRows_t options = {
+		{ "--atomic",
+			"write the changes at the end, if no line has failed. One more "
+			"answer says so" },
+		{ "--dry-run",
+			"write nothing, and answer to each line with its changes as a "
+			"diff" },
+	};
+
+	return "usage: sk4 batch [options] < <file>\n\n"
+		+ Wrap( "Read operations from stdin, a JSON object per line, and "
+				"answer to each with a line. It is much faster than a call "
+				"for each, and a game that `game.start` has started lives "
+				"until the batch ends.",
+			0 )
+		+ "\nlike this:\n"
+		  "  {\"operation\": \"map.create\", \"parameters\": {\"map\": "
+		  "\"room\"}}\n"
+		  "  {\"operation\": \"entity.create\", \"parameters\": {\"map\": "
+		  "\"room\", \"class\": \"light\"}}\n\n"
+		+ Wrap( "Names and parameters are those of `sk4 describe "
+				"<operation>`: numbers are numbers, a vector is a list of "
+				"three, and `keys` is an object of strings.",
+			0 )
+		+ "\n"
+		+ Wrap( "A line that fails doesn't stop those that follow. The exit "
+				"code is 1 if one has failed.",
+			0 )
+		+ "\noptions:\n" + Table( options )
+		+ "\n`sk4 --help` has the options of all operations.\n";
+}
+
+/*
+================
+DescribeHelp
+================
+*/
+static std::string DescribeHelp() {
+	return "usage: sk4 describe [<operation>]\n\n"
+		+ Wrap( "Show an operation, like `brush.create`, or all of them: what "
+				"they do and their parameters as JSON Schema. The parameters "
+				"are those of `--json` and of a line of `sk4 batch`.",
+			0 );
+}
+
+/*
+================
 GeneralHelp
 ================
 */
@@ -225,6 +276,12 @@ std::string HelpText(
 	const idEditOperationTable &table, const std::vector<std::string> &words ) {
 	if ( words.empty() ) {
 		return GeneralHelp( table );
+	}
+	if ( words[0] == "batch" ) {
+		return BatchHelp();
+	}
+	if ( words[0] == "describe" ) {
+		return DescribeHelp();
 	}
 
 	const idEditOperation *operation =

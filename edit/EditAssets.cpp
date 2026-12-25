@@ -936,6 +936,25 @@ editAsset_t idEditAssets::Resolve( const editAsset_t &asset ) const {
 
 /*
 ================
+idEditAssets::MissingOf
+================
+*/
+std::vector<editReference_t> idEditAssets::MissingOf(
+	const editReferences_t &references ) const {
+	std::vector<editReference_t> missing;
+
+	for ( const editReference_t &reference : references.list ) {
+		if ( reference.asset.type != ASSET_UNKNOWN
+			&& !EditText_Equal( reference.key, "qer_editorimage" )
+			&& !Exists( Resolve( reference.asset ) ) ) {
+			missing.push_back( reference );
+		}
+	}
+	return missing;
+}
+
+/*
+================
 idEditAssets::FilesToSearch
 ================
 */

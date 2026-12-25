@@ -169,6 +169,33 @@ static requestResult_t GameFind( const idJson &parms ) {
 
 /*
 ================
+Screens
+
+Where the surfaces of a model with a GUI are: one looks there to press
+something
+================
+*/
+static idJson Screens( idEntity *entity ) {
+	const renderEntity_t *render = entity->GetRenderEntity();
+	idJson                places = idJson::Array();
+
+	if ( !render || !render->hModel ) {
+		return places;
+	}
+
+	for ( int i = 0; i < render->hModel->NumSurfaces(); i++ ) {
+		const modelSurface_t *surface = render->hModel->Surface( i );
+
+		if ( surface->geometry && surface->shader->HasGui() ) {
+			places.Append( render->origin
+				+ surface->geometry->bounds.GetCenter() * render->axis );
+		}
+	}
+	return places;
+}
+
+/*
+================
 GameGet
 ================
 */
@@ -177,6 +204,9 @@ static requestResult_t GameGet( const idJson &parms ) {
 		const idJson *physics = parms.Find( "physics" );
 		idJson        json = EntityState_ToJson( entity );
 
+		if ( idJson screens = Screens( entity ); !screens.GetArray().empty() ) {
+			json.Set( "screens", std::move( screens ) );
+		}
 		if ( physics && physics->GetBool() ) {
 			json.Set( "physics", EntityState_Physics( entity->GetPhysics() ) );
 		}
@@ -424,7 +454,10 @@ void idGameEditLocal::HandleRequest(
 			}
 			if ( request.needsMap
 				&& gameLocal.GameState() != GAMESTATE_ACTIVE ) {
-				return Fail( "not-found", "the game has no map loaded" );
+				return Fail( "not-found", "the game has no map loaded",
+					"`game.start` takes a `map`. A game that had one leaves "
+					"it for the menu after the death of the player, and at "
+					"the end of the last level" );
 			}
 			return request.function( idJson::Parse( parms ).value() );
 		}
