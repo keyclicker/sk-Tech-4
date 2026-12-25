@@ -145,6 +145,7 @@ idFrame::FreeTargets
 */
 void idFrame::FreeTargets( targets_t &targets ) {
 	FreeTexture( targets.color );
+	FreeTexture( targets.samples );
 	FreeTexture( targets.depth );
 	FreeTexture( targets.filtered );
 
@@ -170,9 +171,14 @@ void idFrame::ResizeTargets() {
 	const int  height = glConfig.vidHeight;
 	const bool filter = r_showDepth.GetBool() || r_showIntensity.GetBool();
 
+	// WebGPU has nothing between one and four. A host draws over the scene and
+	// a tool reads its depth, both know only one
+	const bool smooth = r_multiSamples.GetInteger() > 1;
+	const int  numSamples = smooth && !filter && !HostTarget() ? 4 : 1;
+
 	const auto fits = [&]( const targets_t &targets ) {
 		return targets.color.width == width && targets.color.height == height
-			&& targets.filterable == filter;
+			&& targets.numSamples == numSamples && targets.filterable == filter;
 	};
 	if ( fits( scene ) ) {
 		return;
@@ -206,8 +212,13 @@ void idFrame::ResizeTargets() {
 
 	scene.color =
 		CreateTexture( width, height, SCENE_COLOR_FORMAT, colorUsage );
-	scene.depth =
-		CreateTexture( width, height, SCENE_DEPTH_FORMAT, depthUsage );
+	if ( numSamples > 1 ) {
+		scene.samples = CreateTexture( width, height, SCENE_COLOR_FORMAT,
+			WGPUTextureUsage_RenderAttachment, numSamples );
+	}
+	scene.depth = CreateTexture(
+		width, height, SCENE_DEPTH_FORMAT, depthUsage, numSamples );
+	scene.numSamples = numSamples;
 	scene.filterable = filter;
 
 	if ( filter ) {
@@ -252,12 +263,20 @@ void idFrame::ClearDepth() {
 /*
 ================
 idFrame::BeginScenePass
+
+The end of each pass brings the color up to date, as copies and the window
+read it
 ================
 */
 void idFrame::BeginScenePass() {
 	WGPURenderPassColorAttachment color =
 		WGPU_RENDER_PASS_COLOR_ATTACHMENT_INIT;
-	color.view = scene.color.view;
+	if ( scene.samples.view ) {
+		color.view = scene.samples.view;
+		color.resolveTarget = scene.color.view;
+	} else {
+		color.view = scene.color.view;
+	}
 	color.loadOp = clearColor ? WGPULoadOp_Clear : WGPULoadOp_Load;
 	color.storeOp = WGPUStoreOp_Store;
 	color.clearValue = {
@@ -531,6 +550,7 @@ bool idFrame::PreparePipeline( const shader_t &shader, target_t target ) {
 	key.stencil = state.stencil;
 	key.layout = layout;
 	key.target = target;
+	key.samples = target == target_t::SCENE ? scene.numSamples : 1;
 	key.mirror = mirror
 		&& ( state.stencil == stencilMode_t::VOLUME_EXTERNAL
 			|| state.stencil == stencilMode_t::VOLUME_INTERNAL );

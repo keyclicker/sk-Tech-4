@@ -90,8 +90,8 @@ static texture_t CreateTexture( const WGPUTextureDescriptor &descriptor,
 	return texture;
 }
 
-texture_t CreateTexture(
-	int width, int height, WGPUTextureFormat format, WGPUTextureUsage usage ) {
+texture_t CreateTexture( int width, int height, WGPUTextureFormat format,
+	WGPUTextureUsage usage, int samples ) {
 	WGPUTextureDescriptor descriptor = WGPU_TEXTURE_DESCRIPTOR_INIT;
 	descriptor.size = {
 		static_cast<uint32_t>( width ),
@@ -100,6 +100,7 @@ texture_t CreateTexture(
 	};
 	descriptor.format = format;
 	descriptor.usage = usage;
+	descriptor.sampleCount = samples;
 
 	BeginObject();
 	const texture_t texture =

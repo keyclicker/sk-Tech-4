@@ -613,7 +613,11 @@ WebGPU, so `Tools.cpp` differs from GL in the means:
 |---|---|
 | MegaTexture | The demo does not use it. The stage is skipped with a warning |
 | `TG_GLASSWARP` | Needs `arbFP_glasswarp`, a file id did not ship in the demo. Skipped with a warning |
-| `r_multiSamples` | Mid-frame copies would need resolves. Default is 0 |
+
+`r_multiSamples` came later. More than 1 is 4, WebGPU has nothing else. Every
+pass over the scene resolves into the target of 4.1 when it ends, so copies
+and the present pass read the same texture as before. A tool that reads the
+depth and a host with an overlay draw without it.
 
 ### 4.10 Brightness and gamma
 
