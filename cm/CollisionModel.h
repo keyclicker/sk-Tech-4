@@ -94,8 +94,9 @@ class idCollisionModelManager {
 public:
 	virtual ~idCollisionModelManager() = default;
 
-	// Loads collision models from a map file.
-	virtual void LoadMap( const idMapFile *mapFile ) = 0;
+	// Loads the collision models of a map from their file, if that fits the
+	// map. Else, and always for a compiler, they are made and written.
+	virtual void LoadMap( const idMapFile *mapFile, bool isCompiling ) = 0;
 	// Frees all the collision models.
 	virtual void FreeMap() = 0;
 

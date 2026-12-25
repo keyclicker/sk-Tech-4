@@ -291,11 +291,10 @@ compiler to find. Needs the files of the engine.
 ## `map.compile`
 
 Compile a map for the game: the surfaces and shadows of the level (.proc), what
-things collide with (.cm, unless the one that is there fits), and where monsters
-can walk (.aas*). All of it goes into the project, for a map of the game as
-well. A leak is the error `map-leaks`, with the way through the hole. A dry run
-doesn't know the files for monsters. Needs the files of the engine. Changes
-files.
+things collide with (.cm), and where monsters can walk (.aas*). All of it goes
+into the project, for a map of the game as well. A leak is the error
+`map-leaks`, with the way through the hole. A dry run doesn't know the files for
+monsters. Needs the files of the engine. Changes files.
 
 - `map` (string, required): like `game/a`, which is `maps/game/a.map`
 - `--noAAS` (boolean, default `false`): nothing for monsters

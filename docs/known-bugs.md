@@ -51,9 +51,9 @@ These have callers in the game or the engine.
 - `idlib/MapFile.cpp` `GetGeometryCRC`: the numbers of all planes are put
   together with XOR, so two that are the same cancel out. For a room that is
   the same in all directions it is 0 for every size, and 0 means "don't
-  compare": `map compile` and the game keep the old `.cm`, with the old walls.
-  Until then delete the `.cm`. Found with a game outside of this repo. A fix
-  makes every `.cm` out of date once, also those of id's levels.
+  compare": a game that loads a map which wasn't compiled again keeps the old
+  `.cm`, with the old walls. `dmap` doesn't ask, it always makes a new one. A
+  fix makes every `.cm` out of date once, also those of id's levels.
 - `tools/compilers/dmap/tritjunction.cpp` `HashStaticModels`: the world is
   joined with every third vertex of a static model, not with all.
   **Pinned**: maps would come out different.

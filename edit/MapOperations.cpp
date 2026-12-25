@@ -512,8 +512,8 @@ void Map_AddOperations( idEditOperationTable &table ) {
 	table.Add( {
 		.name = "map.compile",
 		.help = "Compile a map for the game: the surfaces and shadows of the "
-				"level (.proc), what things collide with (.cm, unless the one "
-				"that is there fits), and where monsters can walk (.aas*). "
+				"level (.proc), what things collide with (.cm), and where "
+				"monsters can walk (.aas*). "
 				"All of it goes into the project, for a map of the game as "
 				"well. A leak is the error `map-leaks`, with the way through "
 				"the hole. A dry run doesn't know the files for monsters.",
