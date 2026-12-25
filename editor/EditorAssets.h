@@ -75,6 +75,9 @@ public:
 	// may be KIT_NO_IMAGE
 	kitImage_t PictureOf( const editorAsset_t &asset ) const;
 
+	// the one that the user has clicked on last, of the kind that is shown
+	std::optional<editorAsset_t> Chosen() const;
+
 	// Look for files and draw pictures for so many milliseconds. True if
 	// something is to be described again
 	bool HasWork() const;

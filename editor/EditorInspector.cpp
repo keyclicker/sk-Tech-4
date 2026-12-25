@@ -279,7 +279,8 @@ idEditorInspector::DescribeField
 An inherited value is a hint in an empty field: it is there, but not here
 ================
 */
-void idEditorInspector::DescribeField( idKit &ui, field_t &field, bool isOwn ) {
+void idEditorInspector::DescribeField(
+	idKit &ui, field_t &field, bool isOwn, const offer_t &offerOf ) {
 	const classKey_t &known = field.known;
 	const std::string tip = known.help
 		+ ( isOwn || known.from.empty() ? ""
@@ -320,6 +321,15 @@ void idEditorInspector::DescribeField( idKit &ui, field_t &field, bool isOwn ) {
 		}
 	}
 
+	const auto offer = offerOf( known.key, known.type );
+	if ( offer && ( *offer != field.value || field.isMixed ) ) {
+		const std::string label = "Take asset for " + known.key;
+		if ( KitIconButton( ui, ui.Keep( label ), kitIcon_t::PLUS,
+				 { .tip = ui.Keep(
+					   "Take " + *offer + " from the asset browser" ) } ) ) {
+			SetKey( known.key, *offer );
+		}
+	}
 	if ( isOwn && known.key != "classname" && known.key != "name" ) {
 		const std::string label = "Remove " + known.key;
 		if ( KitIconButton( ui, ui.Keep( label ), kitIcon_t::CLOSE,
@@ -418,7 +428,8 @@ std::optional<editorItem_t> idEditorInspector::DescribeLinks( idKit &ui ) {
 }
 
 std::optional<editorItem_t> idEditorInspector::Describe( idKit &ui,
-	const idEditorLevel &level, const idEditorSelection &selection ) {
+	const idEditorLevel &level, const idEditorSelection &selection,
+	const offer_t &offerOf ) {
 	if ( levelRevision != level.Revision()
 		|| selectionRevision != selection.Revision() ) {
 		Read( level, selection );
@@ -464,14 +475,14 @@ std::optional<editorItem_t> idEditorInspector::Describe( idKit &ui,
 		DescribePlace( ui );
 		if ( const idKitSection section( ui, "Set here" ); section ) {
 			for ( field_t &field : own ) {
-				DescribeField( ui, field, true );
+				DescribeField( ui, field, true, offerOf );
 			}
 			DescribeNewKey( ui );
 		}
 		if ( !inherited.empty() ) {
 			if ( const idKitSection section( ui, "From the class" ); section ) {
 				for ( field_t &field : inherited ) {
-					DescribeField( ui, field, false );
+					DescribeField( ui, field, false, offerOf );
 				}
 			}
 		}

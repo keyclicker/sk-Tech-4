@@ -32,9 +32,14 @@ public:
 	idEditorInspector( idEditSession &session, editorDo_t change )
 		: session( session ), change( std::move( change ) ) {}
 
+	// The value that the asset browser has for a key of a type, as class.show
+	// tells it. Nothing if what is chosen there doesn't fit
+	using offer_t = std::function<std::optional<std::string>(
+		const std::string &key, const std::string &type )>;
+
 	// Returns an entity to select, if one was pressed that this one names
 	std::optional<editorItem_t> Describe( idKit &ui, const idEditorLevel &level,
-		const idEditorSelection &selection );
+		const idEditorSelection &selection, const offer_t &offerOf );
 
 	// Classes may be others now
 	void ForgetClasses() { classes.clear(); }
@@ -97,7 +102,8 @@ private:
 
 	void SetKey( const std::string &key, const std::string &value );
 	void RemoveKey( const std::string &key );
-	void DescribeField( idKit &ui, field_t &field, bool isOwn );
+	void DescribeField(
+		idKit &ui, field_t &field, bool isOwn, const offer_t &offerOf );
 	void DescribeNewKey( idKit &ui );
 	void DescribePlace( idKit &ui );
 	std::optional<editorItem_t> DescribeLinks( idKit &ui );

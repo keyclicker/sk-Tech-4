@@ -493,6 +493,29 @@ class AssetsTest(EditorCase):
             expect Inspector > classname = studio_door_slow
             """)
 
+    def test_take(self):
+        """A key takes what is chosen, if it names such a thing."""
+        self.use(self.BESIDE + """
+            click Kind > Models
+            finish
+            click Assets > figure
+            click Assets > Place
+            expect no Inspector > Take asset for model
+            click Assets > models/normals.ase
+            click Inspector > Take asset for model
+            expect Inspector > model = models/normals.ase
+            key ctrl+Z
+            click Kind > Particles
+            finish
+            click Assets > test_smoke
+            click Inspector > Take asset for model
+            expect Inspector > model = test_smoke.prt
+            click Kind > Materials
+            finish
+            click Assets > textures/studio/door
+            expect no Inspector > Take asset for model
+            """)
+
     def test_drop_material(self):
         """On one brush, or on all that are selected."""
         map_path = self.project / "studio/maps/studio.map"

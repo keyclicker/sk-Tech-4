@@ -47,6 +47,11 @@ editAsset_t EditAsset_OfModel( std::string_view name );
 // One of those that EditAssets_Find has found
 editAsset_t EditAsset_OfKind( std::string_view kind, std::string_view name );
 
+// What a key of an entity says to name one of a kind: a particle in `model` is
+// `smoke.prt`. Nothing if the key doesn't name such a thing
+std::optional<std::string> EditAsset_InKey(
+	std::string_view key, std::string_view kind, const std::string &name );
+
 // The names of a kind that a pattern fits to. A kind is a type of decls, and
 // models are the files that the renderer can load as well
 std::vector<std::string> EditAssets_Find( const idEditDecls &decls,

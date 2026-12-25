@@ -109,7 +109,8 @@ editResult_t<editPlaced_t> EditAsset_ToPlace(
 		? PlaceClass( decls, name )
 		: asset.type == EditDecl_TypeName( DECL_PARTICLE )
 		? editPlaced_t{ .className = "func_emitter",
-			  .keys = { { "model", name + ".prt" } } }
+			  .keys = { { "model",
+				  *EditAsset_InKey( "model", "particle", name ) } } }
 		: PlaceModel( decls, asset );
 
 	if ( placed && !decls.Find( DECL_ENTITYDEF, placed->className ) ) {
