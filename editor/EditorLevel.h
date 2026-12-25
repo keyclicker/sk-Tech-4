@@ -3,7 +3,9 @@
 #pragma once
 
 #include "../edit/EditSession.h"
+#include "EditorPicking.h"
 #include "EditorScene.h"
+#include "EditorSelection.h"
 
 /*
 ==============================================================================
@@ -34,14 +36,33 @@ public:
 	const idEditorGeometry &Geometry() const { return geometry; }
 	const idEditorScene &Scene() const { return scene; }
 
-	// Look whether the document has changed, and follow it
-	void Follow();
+	// Look whether the document has changed, and follow it. The selection does
+	// too
+	void Follow( idEditorSelection &selection );
 
 	// Of all that is made of the document. Another number is another look
 	int Revision() const { return revision; }
 
 	// Everything that can be seen
 	idBounds Bounds() const;
+	idBounds Bounds( const idEditorSelection &selection ) const;
+
+	// How far it is to a wall, or to anything else that is drawn and made of
+	// brushes
+	std::optional<float> Distance( const editorRay_t &ray ) const;
+
+	// What the user can see at a pixel, the nearest first
+	struct sight_t {
+		const idEditorCamera &camera;
+		bool                  isWire;
+		bool                  hasMarks; // of what has no model
+	};
+	std::vector<editorItem_t> Pick(
+		const sight_t &sight, kitVec_t pixel ) const;
+	// All that is wholly in a rectangle, hidden or not
+	std::vector<editorItem_t> PickInside(
+		const sight_t &sight, const kitRect_t &rect ) const;
+
 	// Where the player starts, or somewhere to see the level from
 	void Enter( idEditorCamera &camera ) const;
 
@@ -60,5 +81,11 @@ private:
 
 	void DocumentChanged(
 		const idEditDocument &document, const editHunks_t &hunks ) override;
-	void Remake();
+	void Remake( idEditorSelection &selection );
+	std::vector<editorHit_t> DrawnHits( const editorRay_t &ray ) const;
+	std::vector<editorItem_t> PickSurfaces(
+		const sight_t &sight, const editorRay_t &ray ) const;
+	std::vector<editorItem_t> PickLines(
+		const sight_t &sight, kitVec_t pixel ) const;
+	editorItem_t ItemAt( editorPlace_t place ) const;
 };

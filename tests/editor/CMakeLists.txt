@@ -3,6 +3,7 @@
 add_executable( sktech4-editor-tests
 	camera_test.cpp
 	geometry_test.cpp
+	selection_test.cpp
 	../Test.cpp
 	../TestMain.cpp
 	../TestSystem.cpp
@@ -21,7 +22,7 @@ if( EMSCRIPTEN )
 	)
 endif()
 
-foreach( group camera geometry lines picking )
+foreach( group camera geometry lines picking selection )
 	add_test( NAME editor-${group}
 		COMMAND sktech4-editor-tests ${group}. )
 endforeach()

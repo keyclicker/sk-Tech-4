@@ -69,6 +69,71 @@ class EditorTest(unittest.TestCase):
             expect label:Grid 4
             """)
 
+    def test_select(self):
+        """By the list, by a click, and by a box."""
+        self.use("""
+            click Outliner > Entities > light
+            click lamp
+            expect Inspector > lamp
+            ctrl+click lamp_blue
+            expect label:2 selected
+            key escape
+            expect no Selected
+
+            click Outliner > Search
+            type door
+            expect Outliner > Entities > door
+            expect no Outliner > Entities > lamp
+
+            # from above, the lamp is up and to the right of the start
+            size 1000 800
+            areas x0.7(1,5)
+            click Top > Top @ 0.66 0.334
+            expect Inspector > lamp
+            click Top > Top @ 0.6 0.6
+            expect no Inspector > lamp
+            press Top > Top @ 0.6 0.25
+            move Top > Top @ 0.75 0.4
+            release
+            expect Inspector > lamp
+
+            areas x0.7(0,5)
+            click Camera > Camera @ 0.5 0.95
+            expect Inspector > a brush of the world
+            """)
+
+    def test_change_keys(self):
+        self.use("""
+            click Outliner > Entities > light
+            click lamp
+            ctrl+click lamp_blue
+            click Inspector > light_radius
+            key ctrl+A
+            type 96 96 96
+            key enter
+            expect label:Set light_radius
+            click lamp_blue
+            expect Inspector > light_radius = 96 96 96
+            click Inspector > Remove light_radius
+            expect no Inspector > Remove light_radius
+            key ctrl+Z
+            expect Inspector > light_radius = 96 96 96
+            key ctrl+S
+            expect label:Saved maps/studio.map
+
+            # what a class has is a hint, and is set by typing
+            click Outliner > Entities > studio_door
+            click Outliner > Entities > door
+            click Inspector > speed
+            type 55
+            key enter
+            click Inspector > locked
+            expect Inspector > Remove speed
+            """)
+        text = (self.project / "studio/maps/studio.map").read_text()
+        self.assertEqual(text.count('"light_radius" "96 96 96"'), 2)
+        self.assertNotIn('"speed" "55"', text)
+
     def test_expect(self):
         """The robot tells what it doesn't find."""
         run = self.start("expect Nothing like this")

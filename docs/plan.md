@@ -179,7 +179,7 @@ Outline:
 - [ ] 3.3 Editor: [editor.md](editor.md)
       - [x] 3.3.1 Design (#112)
       - [x] 3.3.2 The scene in viewports, cameras, grid (#119-#122)
-      - [ ] 3.3.3 Selection, outliner, inspector
+      - [x] 3.3.3 Selection, outliner, inspector (#124)
       - [ ] 3.3.4 Tools: move, rotate, scale, create, undo, save
       - [ ] 3.3.5 Problems, compile, run
       - [ ] 3.3.6 Faces, textures, points of patches

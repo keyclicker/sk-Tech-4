@@ -6,7 +6,9 @@
 
 #include "../edit/Operations.h"
 #include "EditorEngine.h"
+#include "EditorInspector.h"
 #include "EditorLevel.h"
+#include "EditorOutliner.h"
 #include "EditorViewport.h"
 
 /*
@@ -31,6 +33,8 @@ public:
 		TOP,
 		FRONT,
 		SIDE,
+		OUTLINER,
+		INSPECTOR,
 		NUM_CONTENTS
 	};
 
@@ -62,6 +66,7 @@ public:
 
 	idEditorLevel &Level() { return *level; }
 	idEditorViewport *Viewport( editorViewKind_t kind );
+	const idEditorSelection &Selection() const { return selection; }
 	const std::string &Status() const { return status; }
 	bool HasFailed() const { return hasFailed; }
 
@@ -83,6 +88,23 @@ private:
 	idKitAreas                                     areas;
 	std::map<idKitAreas::area_t, idEditorViewport> viewports;
 	editorGrid_t                                   grid;
+
+	idEditorSelection selection;
+	idEditorOutliner  outliner;
+	idEditorInspector inspector;
+
+	// a rectangle that the user draws in a viewport, pixels of it
+	struct box_t {
+		idKitAreas::area_t area = -1;
+		kitVec_t           from;
+		kitVec_t           to;
+	};
+	box_t    box;
+	kitVec_t lastClick;
+
+	// Until all widgets have heard of the event that asked for it: a field
+	// that loses the keyboard still has something to say
+	std::vector<std::function<void()>> soon;
 
 	std::string           status;
 	bool                  hasFailed = false; // status is an error
@@ -109,6 +131,13 @@ private:
 		hasFailed = false;
 	}
 	void Fail( const editError_t &error );
+
+	// One step of the history. True if it was done
+	bool Do( const std::string &step, const std::vector<editCall_t> &calls );
+	void Undo( bool isRedo );
+	void Save();
+	void Select( std::vector<editorItem_t> items );
+	void LookAtSelection();
 	editResult_t<void> StartEngine();
 	void FindMaps();
 	void ChooseMap();
@@ -118,6 +147,10 @@ private:
 	void DescribeMaps( idKit &ui );
 	void DescribeArea( idKit &ui, idKitAreas::area_t area, idKitItem &item );
 	void DescribeViewport( idKit &ui, idKitAreas::area_t area );
+	void DescribeOutliner( idKit &ui );
+	void DescribeInspector( idKit &ui );
+	void Point( idKit &ui, idKitAreas::area_t area, const kitSignal_t &signal );
+	void DescribeBox( idKit &ui, const kitRect_t &rect ) const;
 	void DescribeStatus( idKit &ui );
 	void DescribeMessage( idKit &ui, std::string_view text );
 };

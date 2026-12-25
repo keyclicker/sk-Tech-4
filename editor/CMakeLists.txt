@@ -8,6 +8,7 @@ add_library( editor STATIC
 	EditorGeometry.cpp
 	EditorLines.cpp
 	EditorPicking.cpp
+	EditorSelection.cpp
 )
 target_link_libraries( editor PUBLIC edit toolkit )
 
@@ -20,7 +21,9 @@ add_subdirectory( webgpu )
 add_executable( sktech4-editor
 	Editor.cpp
 	EditorEngine.cpp
+	EditorInspector.cpp
 	EditorLevel.cpp
+	EditorOutliner.cpp
 	EditorScene.cpp
 	EditorScript.cpp
 	EditorViewport.cpp

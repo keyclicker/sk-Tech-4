@@ -19,6 +19,7 @@ public:
 		  height( ui.Pixels( ui.Theme().rowHeight ) ) {}
 
 	kitListEvent_t Describe();
+	void Reveal( int row );
 
 private:
 	idKit                  &ui;
@@ -45,6 +46,18 @@ void idListWidget::GoTo( int row, uint8_t modifiers ) {
 	const float top = height * static_cast<float>( row );
 	memory.scroll.y = std::clamp(
 		memory.scroll.y, std::max( 0.0f, top + height - memory.room ), top );
+}
+
+// In the middle, if it can't be seen already
+void idListWidget::Reveal( int row ) {
+	memory.current = std::clamp( row, 0, numRows - 1 );
+
+	const float top = height * static_cast<float>( memory.current );
+	if ( top < memory.scroll.y
+		|| top + height > memory.scroll.y + memory.room ) {
+		memory.scroll.y =
+			std::max( 0.0f, top - ( memory.room - height ) * 0.5f );
+	}
 }
 
 void idListWidget::TakeKeys() {
@@ -174,7 +187,7 @@ kitListEvent_t idListWidget::Describe() {
 } // namespace
 
 kitListEvent_t KitList( idKit &ui, std::string_view label, int numRows,
-	const kitDescribeRow_t &describe, kitLayout_t layout ) {
+	const kitDescribeRow_t &describe, kitLayout_t layout, int reveal ) {
 	const idKitItem frame = ui.Row( { .width = layout.width,
 		.height = layout.height,
 		.align = kitAlign_t::START } );
@@ -183,8 +196,11 @@ kitListEvent_t KitList( idKit &ui, std::string_view label, int numRows,
 	list->value = ui.Keep( std::to_string( numRows ) );
 	list->layout = { .width = KitGrow(), .height = KitGrow(), .scrollY = true };
 
-	const kitListEvent_t event =
-		idListWidget( ui, list, numRows, describe ).Describe();
+	idListWidget widget( ui, list, numRows, describe );
+	if ( reveal >= 0 && numRows > 0 ) {
+		widget.Reveal( reveal );
+	}
+	const kitListEvent_t event = widget.Describe();
 
 	const kitId_t id = list.Id();
 	list.Close();

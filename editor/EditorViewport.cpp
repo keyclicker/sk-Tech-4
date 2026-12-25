@@ -44,8 +44,8 @@ static void AddEntity( idEditorLines &lines, const editorLook_t &look ) {
 	}
 }
 
-static void AddShapes(
-	idEditorLines &lines, const editorEntity_t &entity, kitColor_t color ) {
+static void AddShapes( idEditorLines &lines, const editorEntity_t &entity,
+	kitColor_t color, float width = 1.0f ) {
 	for ( const editorShapePtr_t &shape : entity.shapes ) {
 		for ( size_t i = 0; i < shape->edges.size(); i += 2 ) {
 			lines.Line( entity.ToWorld( shape->edges[i] ),
@@ -54,15 +54,72 @@ static void AddShapes(
 	}
 }
 
-void idEditorOverlay::Update(
-	const idEditorLevel &level, const kitTheme_t &newTheme ) {
-	if ( revision == level.Revision() && theme == &newTheme ) {
+void idEditorOverlay::Update( const idEditorLevel &level,
+	const idEditorSelection &selection, const kitTheme_t &newTheme ) {
+	const bool isLevelSame =
+		levelRevision == level.Revision() && theme == &newTheme;
+	if ( isLevelSame && selectionRevision == selection.Revision() ) {
 		return;
 	}
-	constexpr uint8_t WORLD_ALPHA = 130; // there is so much of it
-
-	revision = level.Revision();
+	levelRevision = level.Revision();
+	selectionRevision = selection.Revision();
 	theme = &newTheme;
+	revision++;
+
+	if ( !isLevelSame ) {
+		UpdateLevel( level );
+	}
+	UpdateSelection( level, selection );
+}
+
+/*
+================
+idEditorOverlay::UpdateSelection
+
+A light shows how far it shines
+================
+*/
+void idEditorOverlay::UpdateSelection(
+	const idEditorLevel &level, const idEditorSelection &selection ) {
+	constexpr float   WIDTH = 2.0f;
+	constexpr uint8_t RADIUS_ALPHA = 110;
+
+	const idEditorGeometry &geometry = level.Geometry();
+	idEditorLines           lines;
+
+	for ( const editorItem_t &item : selection.Items() ) {
+		const int index = geometry.IndexOf( item.id );
+		if ( index == -1 ) {
+			continue;
+		}
+		const editorEntity_t &entity = geometry.Entities()[index];
+		const kitColor_t      color =
+            item == selection.Active() ? theme->accentHover : theme->accent;
+
+		if ( item.IsPrimitive() ) {
+			lines.Segments(
+				entity.shapes[item.primitive]->edges, color, WIDTH );
+			continue;
+		}
+		AddShapes( lines, entity, color, WIDTH );
+
+		const editorLook_t *look = level.Scene().Look( item.id );
+		if ( !look ) {
+			continue;
+		}
+		if ( entity.shapes.empty() ) {
+			lines.Box( look->bounds, look->origin, look->axis, color, WIDTH );
+		}
+		if ( look->isLight && look->lightRadius != vec3_origin ) {
+			lines.Box( idBounds( -look->lightRadius, look->lightRadius ),
+				look->origin, look->axis, color.WithAlpha( RADIUS_ALPHA ) );
+		}
+	}
+	selected.Set( lines );
+}
+
+void idEditorOverlay::UpdateLevel( const idEditorLevel &level ) {
+	constexpr uint8_t WORLD_ALPHA = 130; // there is so much of it
 
 	idEditorLines all;
 	idEditorLines unseen;
@@ -111,12 +168,7 @@ idVec3 idEditorViewport::PointAt(
 	if ( camera.IsFlat() ) {
 		return ray.start;
 	}
-	const idEditorGeometry        &geometry = level.Geometry();
-	const std::vector<editorHit_t> hits =
-		EditorPicking_Hits( geometry, ray, [&]( int material ) {
-			return idEditorScene::IsDrawn( geometry.Material( material ) );
-		} );
-	return ray.At( hits.empty() ? NOTHING : hits.front().distance );
+	return ray.At( level.Distance( ray ).value_or( NOTHING ) );
 }
 
 /*
@@ -185,7 +237,8 @@ void idEditorViewport::Move(
 	}
 }
 
-void idEditorViewport::Describe( idKit &ui, const idEditorLevel &level ) {
+kitSignal_t idEditorViewport::Describe(
+	idKit &ui, const idEditorLevel &level ) {
 	idKitItem item =
 		ui.Open( kitRole_t::IMAGE, EditorView_Name( camera.Kind() ), "view" );
 	item->look = kitLook_t::IMAGE;
@@ -200,6 +253,7 @@ void idEditorViewport::Describe( idKit &ui, const idEditorLevel &level ) {
 	const kitSignal_t signal =
 		ui.Behave( item, KIT_FOCUSABLE | KIT_TRACKS | KIT_ANY_BUTTON );
 	Move( ui, signal, level );
+	return signal;
 }
 
 /*
@@ -285,7 +339,7 @@ void idEditorViewport::Resize( int width, int height ) {
 
 bool idEditorViewport::Draw( idEditorDrawing &drawing, const scene_t &scene ) {
 	const drawn_t wanted = {
-		.revision = scene.level.Revision(),
+		.revision = scene.overlay.Revision(),
 		.milliseconds = scene.milliseconds,
 		.shading = shading,
 		.origin = camera.Origin(),
@@ -308,20 +362,29 @@ bool idEditorViewport::Draw( idEditorDrawing &drawing, const scene_t &scene ) {
 	gridLines.Set( grid );
 
 	const bool isWire = shading == editorShading_t::WIRE;
-	const std::array<editorLayer_t, 2> layers = { {
-		{ .lines = &gridLines },
-		{ .lines = isWire ? &scene.overlay.Wire() : &scene.overlay.Marks(),
-			.onTop = isWire },
-	} };
-	const size_t numLayers = isWire || scene.hasMarks ? 2 : 1;
-	const auto   render = [&]() {
-        scene.level.Scene().Render( camera,
-            shading == editorShading_t::LIT ? editorLighting_t::LEVEL
-											  : editorLighting_t::EVEN,
-			  scene.milliseconds );
+
+	// what is selected can be told behind a wall, but not as well
+	std::vector<editorLayer_t> layers = { { .lines = &gridLines } };
+	if ( isWire ) {
+		layers.push_back( { .lines = &scene.overlay.Wire(), .onTop = true } );
+		layers.push_back(
+			{ .lines = &scene.overlay.Selected(), .onTop = true } );
+	} else {
+		if ( scene.hasMarks ) {
+			layers.push_back( { .lines = &scene.overlay.Marks() } );
+		}
+		layers.push_back( { .lines = &scene.overlay.Selected(),
+			.onTop = true,
+			.fade = 0.35f } );
+		layers.push_back( { .lines = &scene.overlay.Selected() } );
+	}
+	const auto render = [&]() {
+		scene.level.Scene().Render( camera,
+			shading == editorShading_t::LIT ? editorLighting_t::LEVEL
+											: editorLighting_t::EVEN,
+			scene.milliseconds );
 	};
 	drawing.Draw( *picture, camera, scene.theme.field,
-		isWire ? std::function<void()>() : render,
-		std::span( layers ).first( numLayers ) );
+		isWire ? std::function<void()>() : render, layers );
 	return true;
 }

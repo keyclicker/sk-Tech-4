@@ -122,3 +122,64 @@ std::vector<editorHit_t> EditorPicking_Hits( const idEditorGeometry &geometry,
 	std::ranges::sort( hits, {}, &editorHit_t::distance );
 	return hits;
 }
+
+/*
+==============================================================================
+
+    In pixels
+
+==============================================================================
+*/
+
+std::optional<float> EditorPicking_LineDistance( const idEditorCamera &camera,
+	const idVec3 &from, const idVec3 &to, kitVec_t pixel ) {
+	std::optional<kitVec_t> start = camera.Project( from );
+	std::optional<kitVec_t> end = camera.Project( to );
+	if ( !start && !end ) {
+		return std::nullopt;
+	}
+
+	// a little in front of the camera, where the line leaves it
+	if ( !start || !end ) {
+		const idVec3 forward = camera.Axis()[0];
+		const idVec3 inside = start ? from : to;
+		const idVec3 outside = start ? to : from;
+		const float  depthInside = forward * ( inside - camera.Origin() );
+		const float  depthOutside = forward * ( outside - camera.Origin() );
+		const float  part = ( depthInside - idEditorCamera::NEAR_PLANE )
+			/ ( depthInside - depthOutside );
+		const auto cut =
+			camera.Project( inside + ( outside - inside ) * part * 0.999f );
+		if ( !cut ) {
+			return std::nullopt;
+		}
+		( start ? end : start ) = cut;
+	}
+
+	const kitVec_t along = *end - *start;
+	const kitVec_t offset = pixel - *start;
+	const float    lengthSqr = along.x * along.x + along.y * along.y;
+	const float    part = lengthSqr > 0.0f
+		   ? std::clamp( ( offset.x * along.x + offset.y * along.y ) / lengthSqr,
+				 0.0f, 1.0f )
+		   : 0.0f;
+	return ( offset - along * part ).Length();
+}
+
+std::optional<kitRect_t> EditorPicking_RectOf( const idEditorCamera &camera,
+	const idBounds &bounds, const idVec3 &origin, const idMat3 &axis ) {
+	kitVec_t low = { idMath::INFINITY, idMath::INFINITY };
+	kitVec_t high = { -idMath::INFINITY, -idMath::INFINITY };
+
+	for ( int i = 0; i < 8; i++ ) {
+		const idVec3 corner( bounds[i & 1].x, bounds[( i >> 1 ) & 1].y,
+			bounds[( i >> 2 ) & 1].z );
+		const auto   pixel = camera.Project( corner * axis + origin );
+		if ( !pixel ) {
+			return std::nullopt;
+		}
+		low = { std::min( low.x, pixel->x ), std::min( low.y, pixel->y ) };
+		high = { std::max( high.x, pixel->x ), std::max( high.y, pixel->y ) };
+	}
+	return kitRect_t{ low.x, low.y, high.x - low.x, high.y - low.y };
+}
