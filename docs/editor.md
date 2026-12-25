@@ -48,7 +48,7 @@ changes the document, and the model follows. So undo, an operation of an agent
 and a drag are the same thing for the scene.
 
 - After a change the scene compares: entities by id, brushes and patches by their
-  text. What is the same stays. World brushes are put together in cubes of 512
+  text. What is the same stays. World brushes are put together in cubes of 2048
   units, and only a cube with a change is made again.
 - `idGameEdit` of the game turns keys into lights and models, with the defaults
   of the class. So a mod's entity looks as in the mod.
@@ -167,13 +167,19 @@ into their panel. The compiler reads files, so the map is saved before.
 On the largest map of the demo (2551 entities, 11 000 brushes and patches), in a
 view of 1920 x 1080, on the integrated GPU of the reference machine:
 
-| | Goal | Median |
+| | Goal | Measured |
 | --- | --- | --- |
 | From start to a picture | 5 s, as long as the game takes | 1.6 s |
-| A frame while flying, evenly lit | 16 ms | 3.3 ms |
-| A frame while flying, lit | 33 ms | 2.3 ms, 53 ms for one in twenty |
-| From a move of the mouse to the picture while dragging a brush or a light | 33 ms | 34-36 ms, 18-20 ms on `demo_mars_city1` |
+| A frame while flying, evenly lit | 16 ms | 2 to 17 ms |
+| A frame while flying, lit | 33 ms | 2 to 48 ms |
+| From a move of the mouse to the picture while dragging a brush or a light | 33 ms | 25 to 33 ms |
 | Describing the window | 1 ms | 0.02 ms |
+
+A frame takes as long as there is much to see: 2 ms in front of a wall, the most
+when all of the level is in the view, because nothing is hidden behind anything.
+Lit that is 21 000 draws, three quarters of the time on the CPU, one draw after
+the other, and it misses the goal. `demo_mars_city1` is the same there, 42 ms, and
+a drag in it takes 15 to 19 ms.
 
 `sktech4-editor --measure <map>` measures them.
 

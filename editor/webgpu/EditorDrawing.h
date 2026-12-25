@@ -60,7 +60,7 @@ struct editorLayer_t {
 
 class idEditorDrawing {
 public:
-	static constexpr int MAX_LAYERS = 16;
+	static constexpr int MAX_LAYERS = 64;
 
 	explicit idEditorDrawing( const idKitDevice &device );
 	~idEditorDrawing();

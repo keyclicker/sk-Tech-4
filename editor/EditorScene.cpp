@@ -5,7 +5,9 @@
 #include "../host/HostMaterials.h"
 #include "EditorScene.h"
 
-constexpr float CUBE_SIZE = 512.0f;
+// Smaller ones are faster to make again, and more to draw. Every frame of a
+// drag needs both
+constexpr float CUBE_SIZE = 2048.0f;
 
 // of a view, so that a light can be in one and not in the other
 enum : int {
